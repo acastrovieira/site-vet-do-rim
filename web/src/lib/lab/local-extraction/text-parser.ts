@@ -13,7 +13,7 @@ import {
 } from './parameter-catalog.ts'
 import { findLocalNumberTokens, parseLocalNumber } from './number-parser.ts'
 
-export const LOCAL_PARSER_VERSION = '1.2.1'
+export const LOCAL_PARSER_VERSION = '1.2.2'
 
 const UNIT_PATTERNS: Array<[RegExp, string]> = [
   [/(?:x|×)?\s*10\s*(?:\^|[*])?\s*6\s*\/\s*(?:(?:u|µ|μ)l|mm(?:\^?3|³))/i, '×10⁶/µL'],
@@ -89,14 +89,23 @@ function markUnits(line: string) {
 }
 
 /**
- * Números que nunca são resultado nem limite: datas e horas/temperatura de
- * método ('Jejum 8-12h', '37ºC'). Fora da evidência, não formam faixa falsa.
+ * Números que nunca são resultado nem limite: datas, horas de jejum e
+ * temperatura de método ('Jejum 8-12h', '37ºC'). Fora da evidência, não
+ * formam faixa falsa. Cada regra é estreita de propósito: remover demais
+ * apaga resultado.
  */
 function removeNonResultNumbers(evidence: string) {
   return evidence
-    .replace(/(?<![\d.,])\d{4}[-/.]\d{1,2}[-/.]\d{1,2}(?![\d])/g, ' ')
-    .replace(/(?<![\d.,])\d{1,2}[-/.]\d{1,2}[-/.]\d{2,4}(?![\d])/g, ' ')
-    .replace(/(?<![\d.,])\d+(?:[.,]\d+)?(?:\s*[-–]\s*\d+(?:[.,]\d+)?)?\s*(?:[º°]\s*C\b|h(?:s|oras?)?\b)/gi, ' ')
+    // Datas: os dois separadores precisam ser IGUAIS. Com separadores mistos,
+    // '60.0-77.0' (faixa colada com decimal em ponto) seria lido como data.
+    .replace(/(?<![\d.,])\d{4}([-/.])\d{1,2}\1\d{1,2}(?![\d])/g, ' ')
+    .replace(/(?<![\d.,])\d{1,2}([-/.])\d{1,2}\1\d{2,4}(?![\d])/g, ' ')
+    // Horas de jejum: só depois da palavra 'jejum' ou como intervalo com 'h'
+    // minúsculo ('8-12h'). Um 'H' solto depois do número é a marca de
+    // resultado ALTO do laboratório e nunca pode levar o valor junto.
+    .replace(/jejum\D{0,12}\d+(?:\s*(?:-|–|a)\s*\d+)?\s*(?:h(?:s|oras?)?\b)?/gi, ' ')
+    .replace(/(?<![\d.,])\d+\s*[-–]\s*\d+\s*h(?:s|oras?)?\b/g, ' ')
+    .replace(/(?<![\d.,])\d+(?:[.,]\d+)?\s*[º°]\s*C\b/gi, ' ')
 }
 
 /**

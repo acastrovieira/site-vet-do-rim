@@ -584,3 +584,50 @@ test('ITER-001 QA-4th: dates, fasting hours, lot, age and page numbers never rep
     assert.equal(item?.selected, true, line)
   }
 })
+
+// ── ITER-001 / QA gate 5 ───────────────────────────────────────────────────
+
+test('ITER-001 QA-5th F1: a tight interval with dot decimals is never mistaken for a date', () => {
+  const cases: Array<[line: string, value: number, min: number, max: number]> = [
+    ['VCM 60.0-77.0 fL 70', 70, 60, 77],
+    ['Hemoglobina 12.0-18.0 g/dL 14.5', 14.5, 12, 18],
+    ['Hemacias 5.5-10.5 x10^6/µL 6.5', 6.5, 5.5, 10.5],
+    ['VCM 70 fL 60.0-77.0', 70, 60, 77],
+    ['Hemoglobina 14.5 g/dL 12.0-18.0', 14.5, 12, 18],
+    ['Hemacias 6.5 x10^6/µL 5.5-10.5', 6.5, 5.5, 10.5],
+    ['Sodio 148.0 mEq/L 140.0-155.0', 148, 140, 155],
+  ]
+  for (const [line, value, min, max] of cases) {
+    const item = parseLocalLabText([line], 'pdf-text').items[0]
+    assert.deepEqual([item?.value, item?.referenceMin, item?.referenceMax], [value, min, max], line)
+  }
+  // Datas de verdade continuam fora da evidência.
+  for (const tail of ['2026-11-15', '15-11-2026', '15/11/2026', '2.1.2026', '1/2/26']) {
+    const line = `Ureia 85 mg/dL 21 - 60 Coleta ${tail}`
+    const item = parseLocalLabText([line], 'pdf-text').items[0]
+    assert.deepEqual([item?.value, item?.referenceMin, item?.referenceMax], [85, 21, 60], line)
+  }
+})
+
+test('ITER-001 QA-5th F2: the laboratory "H" (high) flag never erases the flagged result', () => {
+  const cases: Array<[line: string, value: number]> = [
+    ['Creatinina 2,1 H 0,5 - 1,8 mg/dL', 2.1],
+    ['Creatinina 0,5 - 1,8 2,1 H', 2.1],
+    ['Creatinina 2,1H mg/dL 0,5 - 1,8', 2.1],
+    ['Creatinina 2,1 H mg/dL 0,5 - 1,8', 2.1],
+    ['Creatinina 2,1 mg/dL H 0,5 - 1,8', 2.1],
+    ['Creatinina 0,3 L 0,5 - 1,8 mg/dL', 0.3],
+    ['Ureia 85 h 21 - 60', 85],
+  ]
+  for (const [line, value] of cases) {
+    const item = parseLocalLabText([line], 'pdf-text').items[0]
+    assert.equal(item?.value, value, line)
+    assert.equal(item?.selected, true, line)
+  }
+  // Horas de jejum e temperatura de método continuam fora da evidência.
+  for (const tail of ['Jejum 8-12h', 'Jejum de 12 horas', 'jejum 8 a 12 h', 'Método Jaffé 37ºC 2-8']) {
+    const line = `Ureia 85 mg/dL 21 - 60 ${tail}`
+    const item = parseLocalLabText([line], 'pdf-text').items[0]
+    assert.deepEqual([item?.value, item?.referenceMin, item?.referenceMax], [85, 21, 60], line)
+  }
+})

@@ -6,14 +6,19 @@ import {
   assertJsonMatchesSchema,
   callProviderWithRetries,
   canFinalizeWithinLease,
+  confirmRefund,
   containClinicalInference,
   createDeadline,
+  decidePreClaim,
   extractGeminiOutputText,
   extractOpenAIOutputText,
   FINALIZE_CUTOFF_MS,
   getCorsHeaders,
   isIsoCivilDate,
   LAUDO_IA_LEASE_MS,
+  LAUDO_NOT_FOUND_MESSAGE,
+  laudoNotFoundResponse,
+  mapClaimRpcError,
   MAX_OUTPUT_TOKENS,
   MAX_PROVIDER_RESPONSE_BYTES,
   planClaimDisposition,
@@ -21,7 +26,14 @@ import {
   ProviderFailure,
   publicFailureMessage,
   readBoundedJsonResponse,
+  QUOTA_KEPT_SENTENCE,
+  QUOTA_RETURNED_SENTENCE,
+  QUOTA_UNCONFIRMED_SENTENCE,
   readRequestBody,
+  REFUND_FAILURE_LOG_CODES,
+  type QuotaOutcome,
+  type RefundLaudoIaArgs,
+  type RefundRpcResult,
   withDeadline,
 } from '../../../supabase/functions/parse-laudo/contracts.ts'
 
@@ -195,10 +207,16 @@ test('parse-laudo edge function calls claim/finalize/refund RPCs and never the o
 
   // refund_laudo_ia nunca e chamado antes de activeClaim existir: a unica
   // chamada a refund no arquivo fica dentro do bloco guardado por
-  // `if (supabase && activeClaim)`.
+  // `if (supabase && activeClaim)`. ITER-002.1 (AC4): o alvo passou a ser a
+  // chamada de `confirmRefund(` (que executa o rpc e confere a disposicao);
+  // continua exigida uma unica ocorrencia, depois da guarda. O literal do rpc
+  // segue unico e dentro da mesma guarda (lambda injetada em confirmRefund).
   const guardIndex = source.indexOf('if (supabase && activeClaim)')
+  const confirmIndex = source.indexOf('await confirmRefund(')
   const refundIndex = source.indexOf('.rpc("refund_laudo_ia",')
-  assert.ok(guardIndex >= 0 && refundIndex > guardIndex)
+  assert.ok(guardIndex >= 0 && confirmIndex > guardIndex)
+  assert.equal(source.match(/confirmRefund\(/g)?.length, 1)
+  assert.ok(refundIndex > confirmIndex)
   assert.equal(source.match(/\.rpc\("refund_laudo_ia",/g)?.length, 1)
 
   // PROMPT_VERSION versionado localmente e presente na proveniencia gravada
@@ -249,11 +267,12 @@ test('parse-laudo accepts only the current clinic-scoped storage contract', () =
     'utf8',
   )
 
-  assert.match(
-    source,
-    /const expectedStoragePath = `clinics\/\$\{laudo\.clinic_id\}\/laudos\/\$\{laudo\.id\}\/original\.pdf`/,
-  )
-  assert.match(source, /laudo\.storage_path !== expectedStoragePath/)
+  // ITER-002.1 (D1/AC7): o path canônico deixou de ser conferido na Edge
+  // antes do claim (resposta distinguível para terceiros); quem confere é
+  // claim_laudo_ia (`path_mismatch`, depois de autorizar), e o download usa o
+  // bucket/path devolvidos pelo claim. Execução coberta nos testes AC7.
+  assert.doesNotMatch(source, /expectedStoragePath/)
+  assert.match(source, /\.from\(claimResult\.storage_bucket\)\s*\.download\(claimResult\.storage_path\)/)
   assert.doesNotMatch(source, /storage_path\.startsWith\(`\$\{user\.id\}\//)
 })
 
@@ -555,8 +574,8 @@ test('AC1/AC10: disposições do claim viram respostas coerentes (processing sem
   }
 
   // Falha recuperável promete que a reserva foi mantida; terminal, que voltou.
-  assert.match(publicFailureMessage('provider_timeout', true), /mantida/)
-  assert.match(publicFailureMessage('result_too_large', false), /devolvida/)
+  assert.match(publicFailureMessage('provider_timeout', 'kept'), /mantida/)
+  assert.match(publicFailureMessage('result_too_large', 'returned'), /devolvida/)
 })
 
 test('ITER-002: parse-laudo usa a chave da requisição no finalize/refund, prazo global e revisão', () => {
@@ -603,4 +622,226 @@ test('ITER-002: parse-laudo usa a chave da requisição no finalize/refund, praz
   const codes = [...contracts.matchAll(/"([a-z_]+)"\s*,\s*(?:true|false)\s*,?\s*\)/g)].map((match) => match[1])
   assert.ok(codes.length >= 10)
   for (const code of codes) assert.ok(allowlist.has(code), `error_code fora da allowlist: ${code}`)
+})
+
+// ── ITER-002.1 (Q-02): desfecho da cota pela disposição do refund ──────
+//    Os testes abaixo EXECUTAM confirmRefund com cliente de RPC e logger
+//    simulados (AC1, AC2, AC4) e publicFailureMessage (AC3).
+
+const SYNTHETIC_IDS = {
+  clinic: '00000000-0000-4000-8000-0000000000c1',
+  actor: '00000000-0000-4000-8000-0000000000a1',
+  laudo: '00000000-0000-4000-8000-0000000000b1',
+  claim: '00000000-0000-4000-8000-0000000000d1',
+  token: '00000000-0000-4000-8000-0000000000e1',
+  key: '00000000-0000-4000-8000-0000000000f1',
+}
+
+function refundArgs(retryable: boolean): RefundLaudoIaArgs {
+  return {
+    p_clinic_id: SYNTHETIC_IDS.clinic,
+    p_actor_user_id: SYNTHETIC_IDS.actor,
+    p_laudo_id: SYNTHETIC_IDS.laudo,
+    p_claim_id: SYNTHETIC_IDS.claim,
+    p_claim_token: SYNTHETIC_IDS.token,
+    p_idempotency_key: SYNTHETIC_IDS.key,
+    p_retryable: retryable,
+    p_error_code: retryable ? 'provider_timeout' : 'result_too_large',
+  }
+}
+
+async function runRefund(retryable: boolean, reply: RefundRpcResult | Error) {
+  const calls: RefundLaudoIaArgs[] = []
+  const logs: string[] = []
+  const outcome = await confirmRefund(
+    {
+      callRefund: async (args) => {
+        calls.push(args)
+        if (reply instanceof Error) throw reply
+        return reply
+      },
+      logRefundFailure: (code) => logs.push(code),
+    },
+    refundArgs(retryable),
+  )
+  return { outcome, calls, logs }
+}
+
+const row = (disposition: unknown) => ({ data: [{ disposition, quota_used: 1, quota_limit: 5 }], error: null })
+
+test('AC1/AC4: reserva mantida só com retryable_reserved/already_retryable em pedido recuperável', async () => {
+  for (const disposition of ['retryable_reserved', 'already_retryable']) {
+    const { outcome, calls, logs } = await runRefund(true, row(disposition))
+    assert.equal(outcome.outcome, 'kept', disposition)
+    assert.equal(calls.length, 1)
+    assert.deepEqual(calls[0], refundArgs(true), 'argumentos repassados sem alteração')
+    assert.deepEqual(logs, [], 'desfecho confirmado não loga refund_failed')
+  }
+  // Disposição de "mantida" num pedido terminal é incoerente: não confirmada.
+  const incoherent = await runRefund(false, row('retryable_reserved'))
+  assert.equal(incoherent.outcome.outcome, 'unconfirmed')
+  assert.deepEqual(incoherent.logs, ['unexpected_disposition'])
+})
+
+test('AC1/AC4: devolução confirmada, inclusive refunded na 3ª tentativa de pedido recuperável', async () => {
+  for (const disposition of ['refunded', 'already_refunded']) {
+    const terminal = await runRefund(false, row(disposition))
+    assert.equal(terminal.outcome.outcome, 'returned', disposition)
+    assert.deepEqual(terminal.logs, [])
+  }
+  // p_retryable = true + refunded = attempt_count >= 3: o banco liberou a reserva.
+  const third = await runRefund(true, row('refunded'))
+  assert.equal(third.outcome.outcome, 'returned')
+  const message = publicFailureMessage('provider_timeout', third.outcome.outcome)
+  assert.match(message, /A cota foi devolvida/)
+  assert.doesNotMatch(message, /mantida/)
+})
+
+test('AC1/AC2/AC4: erro de RPC, exceção, resposta vazia e disposição desconhecida não confirmam e logam só código', async () => {
+  const rawDbMessage = `stale_or_invalid_claim detail ${SYNTHETIC_IDS.laudo} clinics/${SYNTHETIC_IDS.clinic}/laudos/x.pdf`
+  const cases: Array<[string, RefundRpcResult | Error, string]> = [
+    ['erro de RPC conhecido', { data: null, error: { message: 'claim_not_found', code: 'P0002' } }, 'claim_not_found'],
+    ['erro de RPC service_role', { data: null, error: { message: 'service_role_required', code: '42501' } }, 'service_role_required'],
+    ['erro de RPC com texto cru', { data: null, error: { message: rawDbMessage, code: 'P0001' } }, 'unknown'],
+    ['exceção de rede', new Error(`fetch failed ${SYNTHETIC_IDS.claim}`), 'rpc_exception'],
+    ['data vazio', { data: [], error: null }, 'empty_response'],
+    ['data nulo', { data: null, error: null }, 'empty_response'],
+    ['linha sem disposição', { data: [{}], error: null }, 'empty_response'],
+    ['disposição desconhecida', row('surpresa'), 'unexpected_disposition'],
+  ]
+  for (const [label, reply, expectedCode] of cases) {
+    for (const retryable of [true, false]) {
+      const { outcome, logs } = await runRefund(retryable, reply)
+      assert.equal(outcome.outcome, 'unconfirmed', label)
+      assert.deepEqual(logs, [expectedCode], label)
+      for (const logged of logs) {
+        assert.ok((REFUND_FAILURE_LOG_CODES as readonly string[]).includes(logged), `${label}: código fora da allowlist`)
+        for (const id of Object.values(SYNTHETIC_IDS)) assert.ok(!logged.includes(id), `${label}: id no log`)
+        assert.ok(!logged.includes('clinics/'), `${label}: path no log`)
+      }
+    }
+  }
+})
+
+test('AC3: mensagem pública segue o desfecho confirmado, nunca a classificação sozinha', () => {
+  const codes = [
+    'provider_timeout', 'provider_rate_limited', 'provider_unavailable', 'provider_rejected',
+    'storage_missing', 'invalid_pdf', 'invalid_provider_response', 'invalid_result_schema',
+    'result_too_large', 'worker_crashed', 'internal_processing_error', 'attempts_exhausted',
+  ] as const
+  const outcomes: QuotaOutcome[] = ['kept', 'returned', 'unconfirmed']
+  for (const code of codes) {
+    for (const outcome of outcomes) {
+      const message = publicFailureMessage(code, outcome)
+      const saysKept = /mantida/.test(message)
+      const saysReturned = /devolvida/.test(message)
+      assert.equal(saysKept, outcome === 'kept', `${code}/${outcome}: "mantida"`)
+      assert.equal(saysReturned, outcome === 'returned', `${code}/${outcome}: "devolvida"`)
+      if (outcome === 'kept') assert.ok(message.includes(QUOTA_KEPT_SENTENCE))
+      if (outcome === 'returned') assert.ok(message.includes(QUOTA_RETURNED_SENTENCE))
+      if (outcome === 'unconfirmed') assert.ok(message.includes(QUOTA_UNCONFIRMED_SENTENCE))
+    }
+  }
+})
+
+// ── ITER-002.1 (D1/AC7): sem pré-filtro por vet_id, nada do laudo antes do
+//    claim. Executa decidePreClaim e mapClaimRpcError e simula o percurso
+//    "busca do laudo → claim" com um banco falso que aplica a regra do claim.
+
+type FakeLaudo = { clinic_id: string | null; storage_path: string; vet_id: string; created_by: string | null }
+type FakeActor = { id: string; clinicId: string | null; role: 'vet' | 'clinic_admin' | null }
+
+const CLINIC_A = '00000000-0000-4000-8000-00000000000a'
+const CLINIC_B = '00000000-0000-4000-8000-00000000000b'
+const LAUDO_ID = '00000000-0000-4000-8000-0000000000aa'
+const canonicalPath = (clinicId: string | null) => `clinics/${clinicId}/laudos/${LAUDO_ID}/original.pdf`
+
+/**
+ * Percurso do handler até o claim, com dependências injetadas: a busca
+ * (service role) só alimenta decidePreClaim; o "claim" falso segue a regra do
+ * banco (membership + autoria/clinic_admin antes de path). Devolve a resposta
+ * pública e os logs emitidos.
+ */
+function runUntilClaim(laudo: FakeLaudo | null, actor: FakeActor) {
+  const logs: string[] = []
+  const decision = decidePreClaim({ data: laudo ? { clinic_id: laudo.clinic_id } : null, error: null }, (event) => logs.push(event))
+  if (!decision.proceed) return { response: decision.response, logs, reachedClaim: false }
+
+  let claimError: string | null = null
+  if (!laudo || actor.clinicId !== decision.clinicId || !actor.role) claimError = 'laudo_not_found'
+  else if (actor.role !== 'clinic_admin' && laudo.vet_id !== actor.id && laudo.created_by !== actor.id) claimError = 'laudo_not_found'
+  else if (laudo.storage_path !== canonicalPath(laudo.clinic_id)) claimError = 'path_mismatch'
+
+  if (claimError) {
+    return { response: mapClaimRpcError(claimError, (event) => logs.push(event)), logs, reachedClaim: true }
+  }
+  return { response: null, logs, reachedClaim: true }
+}
+
+test('AC7(c): autor por vet_id, autor por created_by e clinic_admin não autor seguem para o claim', () => {
+  const author = { id: 'u-vet', clinicId: CLINIC_A, role: 'vet' as const }
+  const creator = { id: 'u-creator', clinicId: CLINIC_A, role: 'vet' as const }
+  const admin = { id: 'u-admin', clinicId: CLINIC_A, role: 'clinic_admin' as const }
+  const laudo: FakeLaudo = { clinic_id: CLINIC_A, storage_path: canonicalPath(CLINIC_A), vet_id: 'u-vet', created_by: 'u-creator' }
+
+  assert.deepEqual(decidePreClaim({ data: { clinic_id: CLINIC_A }, error: null }, () => assert.fail('sem log')), {
+    proceed: true, clinicId: CLINIC_A,
+  })
+  for (const actor of [author, creator, admin]) {
+    const run = runUntilClaim(laudo, actor)
+    assert.equal(run.reachedClaim, true, actor.id)
+    assert.equal(run.response, null, `${actor.id} é aceito pelo claim`)
+  }
+})
+
+test('AC7(b)/(c): todo ator recusado recebe resposta idêntica à de laudo inexistente, sem log com dados', () => {
+  const notFound = JSON.stringify(laudoNotFoundResponse())
+  assert.deepEqual(laudoNotFoundResponse(), { status: 200, body: { success: false, error: LAUDO_NOT_FOUND_MESSAGE } })
+
+  const nonAuthorMember = { id: 'u-other', clinicId: CLINIC_A, role: 'vet' as const }
+  const otherClinic = { id: 'u-b', clinicId: CLINIC_B, role: 'clinic_admin' as const }
+  const healthy: FakeLaudo = { clinic_id: CLINIC_A, storage_path: canonicalPath(CLINIC_A), vet_id: 'u-vet', created_by: 'u-vet' }
+  const noClinic: FakeLaudo = { ...healthy, clinic_id: null }
+  const badPath: FakeLaudo = { ...healthy, storage_path: 'legacy/u-vet/x.pdf' }
+
+  const scenarios: Array<[string, FakeLaudo | null, FakeActor]> = [
+    ['laudo inexistente', null, nonAuthorMember],
+    ['membro não autor nem admin', healthy, nonAuthorMember],
+    ['ator de outra clínica', healthy, otherClinic],
+    ['clinic_id nulo, ator recusado', noClinic, otherClinic],
+    ['clinic_id nulo, até para o autor', noClinic, { id: 'u-vet', clinicId: CLINIC_A, role: 'vet' }],
+    ['path não canônico, membro não autor', badPath, nonAuthorMember],
+    ['path não canônico, outra clínica', badPath, otherClinic],
+  ]
+  for (const [label, laudo, actor] of scenarios) {
+    const run = runUntilClaim(laudo, actor)
+    assert.equal(JSON.stringify(run.response), notFound, `${label}: corpo e status iguais ao de laudo inexistente`)
+    assert.ok(!('code' in (run.response?.body ?? {})), `${label}: sem code`)
+    for (const logged of run.logs) {
+      assert.match(logged, /^[a-z_]+$/, `${label}: log só com evento`)
+      for (const secret of [LAUDO_ID, CLINIC_A, CLINIC_B, actor.id, 'clinics/', 'legacy/']) {
+        assert.ok(!logged.includes(secret), `${label}: log contém dado`)
+      }
+    }
+  }
+  // Erro de leitura com service role também é indistinguível.
+  const lookupError = decidePreClaim({ data: null, error: new Error('db down') }, () => undefined)
+  assert.equal(lookupError.proceed, false)
+  if (!lookupError.proceed) assert.equal(JSON.stringify(lookupError.response), notFound)
+})
+
+test('AC7(b)/(c): path_mismatch do claim (ator autorizado) mostra arquivo não pronto', () => {
+  const author = { id: 'u-vet', clinicId: CLINIC_A, role: 'vet' as const }
+  const badPath: FakeLaudo = { clinic_id: CLINIC_A, storage_path: 'legacy/u-vet/x.pdf', vet_id: 'u-vet', created_by: null }
+  const run = runUntilClaim(badPath, author)
+  assert.equal(run.reachedClaim, true)
+  assert.match(String(run.response?.body.error), /não está pronto para análise/)
+  assert.notEqual(JSON.stringify(run.response), JSON.stringify(laudoNotFoundResponse()))
+
+  // Demais erros do claim: cota esgotada tem code próprio; indisponível é 503.
+  assert.equal(mapClaimRpcError('quota_exhausted', () => undefined).body.code, 'quota_exhausted')
+  assert.equal(mapClaimRpcError('service_role_required', () => undefined).status, 503)
+  const events: string[] = []
+  mapClaimRpcError(`erro cru ${LAUDO_ID}`, (event) => events.push(event))
+  assert.deepEqual(events, ['claim_unexpected_failure'])
 })

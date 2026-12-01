@@ -131,7 +131,8 @@ Sequência:
 | Edge Function **nova** + banco **antigo** | **Não fazer.** O claim antigo devolve `already_processing` em vez de reaproveitar a reserva; o finalize antigo grava `concluido` direto, mas a função responde "aguarda revisão" e o app novo abre uma revisão cuja confirmação falha (a RPC `confirm_laudo_ia_review` não existe). A lease antiga é de 90 s e o orçamento novo vai até 135 s: o finalize pode ser recusado (`stale_or_invalid_claim`) depois de a leitura ser paga ao provedor. | **Não** |
 | App **antigo** + banco **novo** | Laudos em `aguardando_revisao` aparecem como "Aguardando extração" sem saída; `results-local` e lançamento manual continuam gravando direto (sem idempotência), como hoje. A rota de cron não existe ainda: nada recupera claims. | Só pelos minutos da janela |
 | App **novo** + banco **antigo** | **Não fazer.** `results-local`, lançamento manual, revisão e cron chamam RPCs inexistentes e respondem 503 (`SAVE_FAILED`/`REVIEW_FAILED`); o lançamento manual fica indisponível. | **Não** |
-| App **novo** + Edge Function **antiga** (banco novo) | A Edge antiga devolve o resultado sem `reviewRequired`; o app novo o trata como resultado já concluído e mostra "Análise concluída", mas o laudo está em `aguardando_revisao` (aparece na lista com "Revisar"). Confuso para o usuário. | Evitar: suba a Edge Function antes do app |
+| App **novo** + Edge Function **antiga** (banco novo) | A Edge antiga devolve o resultado sem `reviewRequired`; o app (com a `ITER-002.1`) trata qualquer sucesso como leitura a revisar e abre a revisão, o que está certo, porque o laudo está em `aguardando_revisao`. Falhas não trazem o desfecho da cota e a tela usa o texto neutro. | Evitar: suba a Edge Function antes do app |
+| App da `ITER-002.1` + Edge Function da `ITER-002` **sem** a `ITER-002.1` (banco novo) | A ação "Analisar com IA novamente" aparece na lista, mas a resposta de falha não traz `quotaOutcome` e a tela cai no texto neutro ("o status da sua cota será reconciliado automaticamente"). A Edge sem a `ITER-002.1` ainda pré-filtra por `vet_id`: o autor por `created_by` e o `clinic_admin` que não é o vet do laudo veem a ação e recebem "Não foi possível acessar este laudo" até a Edge desta story ser implantada. | Evitar: a ordem Edge Function → app se mantém |
 
 **(a) Variável `CRON_SECRET` (Vercel, ambiente Production).** Já é usada por `purge-claim-events`, `keep-alive` e `health/security`. Confira no painel da Vercel (Settings → Environment Variables) que existe e tem **pelo menos 32 caracteres**; não copie o valor para nenhum arquivo, ticket ou chat. Se faltar ou for curta, a rota nova responde `503` e não executa nada. Para criar: gere um valor aleatório longo (por exemplo `openssl rand -base64 48`) e cadastre direto no painel. A Vercel envia `Authorization: Bearer <CRON_SECRET>` automaticamente nas execuções de cron.
 
@@ -144,22 +145,44 @@ supabase functions deploy parse-laudo --project-ref <ref-de-producao>
 - Não muda variável nem segredo: continua usando `GEMINI_API_KEY`/`GEMINI_MODEL` ou `OPENAI_API_KEY`/`OPENAI_MODEL`, `PARSE_LAUDO_EXTRA_ORIGINS` e `PARSE_LAUDO_INTERPRETATION`, como hoje.
 - `verify_jwt = true` continua em `supabase/config.toml` (conferido por `npm run check:edge`).
 - O que mudou: chave por requisição usada também no finalize/refund (D1); prazo global de 120 s para download + provedor + backoff e corte de 135 s para o finalize (D2, abaixo do limite de 150 s de resposta das Edge Functions); leitura de todas as partes da resposta e recusa de resposta truncada (AC9, D6); resposta com `reviewRequired: true` e `laudoStatus: "aguardando_revisao"` (AC10); sem `populate_exam_result_items` (D4).
+- `ITER-002.1` (mesma janela): o retorno de `refund_laudo_ia` é conferido e a resposta de falha traz `quotaOutcome` (`kept`, `returned` ou `unconfirmed`), com a mensagem escolhida por ele; erro do refund registra `event=refund_failed` só com código. O pré-filtro por `vet_id` saiu: quem pode acionar a IA é o autor do laudo (`vet_id` ou `created_by`) ou o `clinic_admin`, exatamente quem o `claim_laudo_ia` aceita. Antes do claim, laudo inexistente, sem clínica ou recusado recebem a mesma resposta; o path canônico passa a ser conferido só pelo claim.
 
 **(c) Deploy do app (Vercel).** Pelo fluxo usual do @devops (merge/promoção do commit aprovado). O deploy inclui:
 
 - rotas `POST /api/laudos/:id/review` (confirmar) e `POST /api/laudos/:id/review/reject` (rejeitar), e a página `/lab/pacientes/:petId/laudos/:laudoId/revisao`;
 - `results-local` e `exames-manuais` gravando por `save_local_laudo_result`/`create_manual_lab_exam` com chave de idempotência do formulário;
-- rota `GET /api/cron/recover-laudo-claims` e o agendamento em `web/vercel.json`.
+- rota `GET /api/cron/recover-laudo-claims` e o agendamento em `web/vercel.json`;
+- `ITER-002.1`: ação "Analisar com IA novamente" na lista de laudos (laudo em `erro` elegível; autor ou `clinic_admin`), com passo de confirmação e aviso de cota; rota somente leitura `GET /api/laudos/:id/status`, usada para conferir o estado real depois de um 504 ou falha de rede antes de liberar nova tentativa.
 
-**Cron da Vercel.** O agendamento entregue é **diário**, `30 6 * * *` (06:30 UTC, 03:30 em Brasília), porque o plano Hobby da Vercel só aceita cron no máximo uma vez por dia e recusa o deploy se a expressão for mais frequente; diário funciona em qualquer plano. Consequência: uma reserva presa (lease vencida ou `retryable_error` ocioso) pode esperar até ~24 h pela devolução automática. No banco, reenviar o mesmo laudo reaproveita a reserva na hora (D1), mas **a tela só oferece o reenvio na mesma sessão do upload** (`LaudoUploader`): não há botão de reenviar na lista de laudos, e depois de um 504 o botão fica bloqueado (achado Q-03 do QA gate). Fora desse caso, a reserva só volta pelo cron, ou seja, em até ~24 h. **Para aumentar a frequência** (só em plano Pro ou superior): troque o `schedule` da entrada `/api/cron/recover-laudo-claims` em `web/vercel.json` para, por exemplo, `*/10 * * * *` (a cada 10 min; o contrato sugeria 5 a 15 min), por story/PR normal. A rota tem limite de 10 chamadas por minuto por IP e processa até 100 claims por execução.
+**Cron da Vercel.** O agendamento entregue é **diário**, `30 6 * * *` (06:30 UTC, 03:30 em Brasília), porque o plano Hobby da Vercel só aceita cron no máximo uma vez por dia e recusa o deploy se a expressão for mais frequente; diário funciona em qualquer plano. **O reenvio imediato é feito pela lista de laudos** (`ITER-002.1`): em qualquer sessão, o autor do laudo (`vet_id` ou `created_by`) ou o `clinic_admin` vê "Analisar com IA novamente" nos laudos em `erro` elegíveis, e o banco reaproveita a reserva aberta do mesmo ator na hora (D1). Depois de um 504 ou falha de rede, a tela consulta o estado real do laudo antes de liberar nova tentativa (laudo ainda `processando` continua bloqueado). **O cron diário é só a rede de segurança** para quem não reenvia: devolve, em até ~24 h, reservas presas (lease vencida ou `retryable_error` ocioso) e libera laudos `processando` sem claim (PROD-1). **Para aumentar a frequência** (só em plano Pro ou superior): troque o `schedule` da entrada `/api/cron/recover-laudo-claims` em `web/vercel.json` para, por exemplo, `*/10 * * * *` (a cada 10 min; o contrato sugeria 5 a 15 min), por story/PR normal. A rota tem limite de 10 chamadas por minuto por IP e processa até 100 claims por execução.
 
 **(d) Verificação pós-deploy (somente leitura e sem dado de paciente):**
 
 1. No painel da Vercel → Cron Jobs: a entrada `/api/cron/recover-laudo-claims` aparece. Use **"Run"** uma vez (a própria Vercel envia o segredo) e confira nos logs da função uma resposta `200` com `{"ok":true,"recovered":N,"failed":N,"orphansReleased":N}`. Na primeira execução, `orphansReleased = 1` (PROD-1), salvo se o laudo já foi reenviado. `failed > 0` → incidente (seção 3, `falhas_reaper_24h_esperado_0`).
 2. Sem segredo, a rota recusa: `curl -s -o /dev/null -w '%{http_code}\n' https://<dominio>/api/cron/recover-laudo-claims` deve responder `401` (ou `503` se o segredo não estiver configurado — corrija antes de seguir).
 3. Supabase → Edge Functions → `parse-laudo`: a versão implantada tem a data do deploy; nos logs, nenhum `event=claim_unexpected_disposition` nem `event=exam_items_population_failed` depois do deploy.
-4. Com uma conta de teste do dono e um **paciente e PDF sintéticos**: enviar PDF → "Analisar com IA" → a tela "Revisar valores lidos pela IA" aparece; informar as unidades e confirmar → o laudo vai para a evolução. Repetir com outro PDF e "Rejeitar leitura da IA" → a lista mostra "Leitura da IA rejeitada". Lançamento manual com duplo clique em "Salvar" cria um único exame. Se o dono preferir não gastar cota, faça só o lançamento manual e a abertura da tela de revisão de um laudo que já esteja `aguardando_revisao`.
+4. Com uma conta de teste do dono e um **paciente e PDF sintéticos**: enviar PDF → "Analisar com IA" → a tela "Revisar valores lidos pela IA" aparece; informar as unidades e confirmar → o laudo vai para a evolução. Repetir com outro PDF e "Rejeitar leitura da IA" → a lista mostra "Leitura da IA rejeitada". Lançamento manual com duplo clique em "Salvar" cria um único exame. Se o dono preferir não gastar cota, faça só o lançamento manual e a abertura da tela de revisão de um laudo que já esteja `aguardando_revisao`. **Reenvio pela lista (`ITER-002.1`)**, com o mesmo paciente e PDF sintéticos: num laudo em `erro` (por exemplo o que foi rejeitado acima), recarregue a lista, clique em "Analisar com IA novamente" e confira que **o aviso de cota aparece antes** da chamada ("consome 1 análise" para leitura rejeitada); confirme e verifique que a revisão abre e que o contador só muda depois do sucesso. Com outra conta da mesma clínica que não seja autora nem `clinic_admin`, a ação **não** aparece.
 5. Rodar a seção 3 (itens "logo após") e, depois da execução do cron do item 1, os itens "após o cron".
+6. **PROD-1 alcançável pela tela (`ITER-002.1`, AC12)**, somente leitura e só contagens, depois do cron:
+
+```sql
+BEGIN TRANSACTION READ ONLY;
+SET LOCAL statement_timeout = '15s';
+SELECT
+  (SELECT count(*) FROM public.laudos_pdf
+     WHERE status = 'erro' AND erro_ia = 'stale_processing_recovered') AS prod1_em_erro_reenviavel_info,
+  (SELECT count(*) FROM public.laudos_pdf
+     WHERE status = 'erro' AND erro_ia IN (
+       'provider_timeout','provider_rate_limited','provider_unavailable','storage_missing','worker_crashed',
+       'provider_rejected','invalid_provider_response','invalid_result_schema','result_too_large',
+       'attempts_exhausted','internal_processing_error','review_rejected','stale_processing_recovered')) AS laudos_erro_elegiveis_reenvio_info,
+  (SELECT count(*) FROM public.laudos_pdf l WHERE l.status = 'processando' AND l.updated_at <= now() - interval '15 minutes'
+     AND NOT EXISTS (SELECT 1 FROM private.laudo_ia_claims c WHERE c.laudo_id = l.id
+       AND c.state IN ('processing','retryable_error') AND c.quota_state = 'reserved')) AS processando_sem_claim_esperado_0;
+ROLLBACK;
+```
+
+Esperado: `processando_sem_claim_esperado_0 = 0`; `prod1_em_erro_reenviavel_info >= 1` (o laudo de PROD-1 saiu de `processando`, salvo se já reenviado) e incluído em `laudos_erro_elegiveis_reenvio_info`. A lista mostra a ação com o aviso "consome 1 análise". **Não reenvie nem altere o laudo real**: a decisão é do veterinário dono do laudo.
 
 **Rollback do app e da Edge Function (sem tocar no banco).**
 

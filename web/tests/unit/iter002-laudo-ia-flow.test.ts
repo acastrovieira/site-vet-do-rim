@@ -388,13 +388,19 @@ test('A1: tela avisa o custo da rejeição e a lista rotula review_rejected', ()
     const source = read(path)
     assert.match(source, /(?:erro_ia|erroIa) === 'review_rejected'/)
     assert.match(source, /Leitura da IA rejeitada/)
-    assert.match(source, /status, erro_ia, created_at/)
+    assert.match(source, /status, erro_ia, (?:vet_id, created_by, )?created_at/)
   }
 })
 
-test('B3: parse-laudo trata idempotency_conflict do claim sem refund', () => {
-  const edge = readFileSync(resolve(webRoot, '../supabase/functions/parse-laudo/index.ts'), 'utf8')
-  const handler = edge.slice(edge.indexOf('function handleClaimRpcError('), edge.indexOf('// ── Handler principal'))
-  assert.match(handler, /message\.includes\("idempotency_conflict"\)/)
-  assert.doesNotMatch(handler, /refund_laudo_ia/)
+test('B3: parse-laudo trata idempotency_conflict do claim sem refund', async () => {
+  // ITER-002.1: a tradução saiu do index.ts para mapClaimRpcError (pura).
+  const { mapClaimRpcError } = await import('../../../supabase/functions/parse-laudo/contracts.ts')
+  const events: string[] = []
+  const response = mapClaimRpcError('idempotency_conflict', (event) => events.push(event))
+  assert.equal(response.status, 200)
+  assert.equal(response.body.code, 'processing')
+  assert.equal(response.body.retryable, true)
+  assert.deepEqual(events, ['claim_idempotency_conflict'])
+  // Erro do claim nunca gera refund: não há reserva (a função nem recebe RPC).
+  assert.equal(mapClaimRpcError.length, 2)
 })

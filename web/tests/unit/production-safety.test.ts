@@ -1000,7 +1000,11 @@ test('parse-laudo keeps bounded attempts, transactional claim and sanitized fail
   assert.match(source, /!\["vet", "admin"\]\.includes\(profile\.role\)/)
   assert.match(source, /return authorizationUnavailable\(corsHeaders\)/)
   assert.match(source, /return forbidden\(corsHeaders\)/)
-  assert.match(source, /laudoError \|\| !laudo \|\| laudo\.vet_id !== user\.id/)
+  // ITER-002.1 (D1): o pré-filtro por vet_id saiu; a autorização efetiva é
+  // do claim_laudo_ia e, antes dele, só existe a resposta de laudo
+  // inexistente (decidePreClaim; execução coberta em parse-laudo-contracts).
+  assert.doesNotMatch(source, /laudo\.vet_id !== user\.id/)
+  assert.match(source, /decidePreClaim\(/)
   assert.doesNotMatch(source, /Acesso negado a este laudo/)
 
   // O padrao antigo (SELECT de cota + update manual de status + RPC de

@@ -2,7 +2,7 @@
 
 ## Status
 
-InProgress
+InReview
 
 **Executor:** @dev para a Edge Function `parse-laudo`, a lista de laudos, o `LaudoUploader` e os testes; @data-engineer **somente** para o pgTAP do AC11 (arquivo de teste, sem migration); @devops para push/PR e para a aplicação em produção, na mesma janela da `ITER-002`, pelo runbook e com confirmação do dono.
 **Quality gate:** @qa (`*qa-gate`), diferente dos executores. CodeRabbit: a CLI só roda em WSL; se estiver indisponível, o @qa registra revisão manual em QA Results (mesmo padrão da `ITER-000` e da `ITER-002`).
@@ -117,15 +117,15 @@ Cada critério indica o achado (Q-02, Q-03), o objetivo da Sprint 2 ou o item do
 - [ ] Revisar os textos da D3 registrados pelo @dev (AC3, AC8, AC9)
 
 ### @dev
-- [ ] Registrar D3 e D4 no Dev Agent Record (AC3, AC8, AC10)
-- [ ] `parse-laudo`: extrair e usar a função de confirmação do refund com cliente de RPC e logger injetados; evento `refund_failed` com código da allowlist; mensagem e campo estruturado conforme o desfecho (AC1, AC2, AC3)
-- [ ] Testes do refund executando a lógica (AC4)
-- [ ] `parse-laudo`: aplicar a D1 (remover o pré-filtro `vet_id`; `clinic_id` nulo e path não canônico sem resposta distinguível antes do claim; `path_mismatch` do claim mapeado) com teste que executa a decisão de acesso e prova a resposta idêntica à de laudo inexistente (AC7(a) a (c))
-- [ ] Lista de laudos: ler `vet_id` e `created_by`; ação "Analisar com IA novamente" com função pura de elegibilidade (D2, D5, AC7(d)), passo de confirmação com aviso de cota, tradução da resposta e `router.refresh()` (AC5, AC6, AC8, AC9)
-- [ ] `LaudoUploader` e ação da lista: função pura de saída segura depois de desfecho desconhecido, consulta ao estado real, guarda de reentrância (AC10)
-- [ ] Testes de elegibilidade, aviso, tradução de resposta e saída segura, registrados no script `test` de `web/package.json` (AC5, AC6, AC8, AC9, AC10)
-- [ ] Corrigir `docs/runbooks/iter-002-aplicacao-producao.md` (parágrafo da linha 154, item 4 da linha 161, tabela de combinações, passo pós-aplicação de PROD-1) (AC12, AC13)
-- [ ] `npm run lint`, `typecheck`, `test`, `check:edge`, `check:migrations`, `deno check` e `deno lint` do CI (AC14)
+- [x] Registrar D3 e D4 no Dev Agent Record (AC3, AC8, AC10)
+- [x] `parse-laudo`: extrair e usar a função de confirmação do refund com cliente de RPC e logger injetados; evento `refund_failed` com código da allowlist; mensagem e campo estruturado conforme o desfecho (AC1, AC2, AC3)
+- [x] Testes do refund executando a lógica (AC4)
+- [x] `parse-laudo`: aplicar a D1 (remover o pré-filtro `vet_id`; `clinic_id` nulo e path não canônico sem resposta distinguível antes do claim; `path_mismatch` do claim mapeado) com teste que executa a decisão de acesso e prova a resposta idêntica à de laudo inexistente (AC7(a) a (c))
+- [x] Lista de laudos: ler `vet_id` e `created_by`; ação "Analisar com IA novamente" com função pura de elegibilidade (D2, D5, AC7(d)), passo de confirmação com aviso de cota, tradução da resposta e `router.refresh()` (AC5, AC6, AC8, AC9)
+- [x] `LaudoUploader` e ação da lista: função pura de saída segura depois de desfecho desconhecido, consulta ao estado real, guarda de reentrância (AC10)
+- [x] Testes de elegibilidade, aviso, tradução de resposta e saída segura, registrados no script `test` de `web/package.json` (AC5, AC6, AC8, AC9, AC10)
+- [x] Corrigir `docs/runbooks/iter-002-aplicacao-producao.md` (parágrafo da linha 154, item 4 da linha 161, tabela de combinações, passo pós-aplicação de PROD-1) (AC12, AC13)
+- [x] `npm run lint`, `typecheck`, `test`, `check:edge`, `check:migrations`, `deno check` e `deno lint` do CI (AC14)
 
 ### @data-engineer (somente teste, sem migration)
 - [x] Cenário pgTAP do 504 com worker vivo, reenvio após `review_rejected`, erro terminal e `stale_processing_recovered`, ou citação dos cenários existentes que já provam cada percurso (AC11)
@@ -186,12 +186,80 @@ Nada no banco foi alterado por isso.
 - `test db --local`: `Files=10, Tests=253, Result: PASS`.
 - `npm run check:migrations`: `Migration integrity PASS: 37 active file(s)`.
 
+### @dev (Dex) — Edge Function, lista, `LaudoUploader`, testes e runbook, 2026-12-01
+
+Nenhuma migration, nenhuma alteração em `supabase/tests/`. Nada em produção; sem commit/push do @dev (`71f4a22` é checkpoint do orquestrador).
+
+#### D3 — desfecho estruturado e textos de cota (para revisão do @po)
+
+- **Resposta da Edge (AC3).** Toda falha com claim ativo traz `quotaOutcome`: `kept` (o banco devolveu `retryable_reserved`/`already_retryable` para um pedido recuperável), `returned` (`refunded`/`already_refunded`, inclusive `refunded` na 3ª tentativa de pedido recuperável) ou `unconfirmed` (erro de RPC, exceção, resposta vazia, disposição desconhecida, "mantida" em pedido terminal, ou falha sem claim). `success`, `code`, `retryable` e `error` continuam. O sucesso passa a trazer também `claimDisposition` (`claimed` = reserva nova; `reclaimed` = reserva anterior reaproveitada), só informativo; a tela não depende dele.
+- **Mensagem da Edge (escolhida pelo desfecho, `publicFailureMessage(code, quotaOutcome)`):** causa do erro + uma de três frases: `kept` → "A cota reservada foi mantida; tente novamente."; `returned` → "A cota foi devolvida. Você pode tentar novamente pela lista de laudos ou usar a extração gratuita." (para `invalid_pdf`: "… Verifique o arquivo ou use a extração gratuita."); `unconfirmed` → "O status da sua cota será reconciliado automaticamente; você pode tentar novamente pela lista de laudos."
+- **Aviso ANTES do reenvio (AC8), `REANALYSIS_NOTICE_TEXT`:**
+  - (a) `new_analysis`: "Esta nova análise consome 1 análise da sua cota mensal. A tentativa anterior não pode ser reaproveitada."
+  - (b) `may_reuse_reservation`: "A análise anterior foi interrompida. Se a reserva daquela tentativa ainda estiver aberta, ela será reaproveitada sem nova cobrança; se o sistema já a tiver devolvido, esta análise consome 1 análise da sua cota. O resultado da cobrança é informado depois da resposta." (não afirma que a reserva existe)
+  - (c) `neutral`: "Esta análise pode consumir 1 análise da sua cota mensal. O resultado da cobrança é informado depois da resposta."
+- **Depois da resposta (AC9), `OUTCOME_TEXT`:** falha `kept` → "A análise não foi concluída. O servidor confirmou que a cota reservada foi mantida; tente novamente."; `returned` → "… O servidor confirmou que a cota foi devolvida."; `unconfirmed`/Edge antiga → "… O status da sua cota será reconciliado automaticamente; você pode tentar novamente pela lista de laudos."; `processing` → "Este laudo já está em processamento. Aguarde alguns minutos e confira a lista de laudos." (sem falar de cobrança); `awaiting_review` → texto + link "Revisar", sem nova chamada; laudo não encontrado → "Não foi possível acessar este laudo. Confira se a clínica ativa é a do paciente." (sem nova tentativa); desfecho desconhecido → "Não foi possível confirmar o resultado da análise. Verifique o status do laudo antes de tentar de novo." O contador só sobe em sucesso; `router.refresh()` depois de todo desfecho.
+- **Justificativa:** a tela não lê `private.laudo_ia_claims`, então antes da chamada só há certeza nos casos (a); o resto é condicional. Depois da chamada, a única fonte de verdade é a disposição do refund, por isso o campo vem dela e não de `retryable`.
+
+#### D4 — consulta do estado real (AC10)
+
+Rota **`GET /api/laudos/:id/status`** (nova, somente leitura): `authorizeClinicAccess` → clínica ativa obrigatória → `laudos_pdf` lido pelo cliente do **usuário** (RLS), filtrado por `clinic_id` da clínica ativa → devolve só `{ status, erroIa }` (sem resultado, path ou ids). Sem service role, sem migration. Escolhida em vez da leitura direta no navegador para aplicar o filtro de clínica ativa no servidor, igual às demais rotas `/api/laudos/*`. Decisão por `decideAfterStatusCheck`: `erro` → libera, com o aviso do AC8; `aguardando_revisao` → "Revisar"; `concluido` → "já processado"; `processando` → continua bloqueado, com "Verificar status do laudo"; leitura que falhou, 404 ou estado desconhecido → bloqueado. `pendente` (nenhum claim chegou a existir) → libera com aviso neutro (único acréscimo à lista do AC10; registrado aqui). A consulta é automática logo após o desfecho desconhecido e pode ser repetida manualmente.
+
+#### D1 aplicada (AC7)
+
+- `index.ts` lê **só `clinic_id`** do laudo antes do claim; o pré-filtro `vet_id === user.id` e a checagem de path saíram. `decidePreClaim`: erro de leitura, laudo inexistente e `clinic_id` nulo → **a mesma** `laudoNotFoundResponse()` (`{ success: false, error: "Laudo não encontrado. Tente fazer o upload novamente." }`, 200, sem `code`); `clinic_id` nulo loga só `event=missing_clinic_context`.
+- `mapClaimRpcError` (antes `handleClaimRpcError` inline): `laudo_not_found` → a mesma `laudoNotFoundResponse()`; `path_mismatch` (só chega para ator já autorizado) → "O arquivo salvo não está pronto para análise…" (`code: file_not_ready`); `quota_exhausted` ganhou `code: quota_exhausted`. O download continua usando bucket/path devolvidos pelo claim.
+- Na lista, a ação só aparece para autor (`vet_id`/`created_by`) ou `clinic_admin` da clínica ativa (só UX).
+
+#### Q-02 aplicada (AC1, AC2)
+
+`confirmRefund(deps, args)` em `contracts.ts`, com `callRefund` e `logRefundFailure` injetados; no `index.ts` é chamada uma única vez, dentro de `if (supabase && activeClaim)`, com `callRefund: (args) => client.rpc("refund_laudo_ia", args)`. Desfecho não confirmado → `console.error("[parse-laudo] event=refund_failed", { code })`, com `code` da allowlist `REFUND_FAILURE_LOG_CODES` (`claim_not_found`, `service_role_required`, `invalid_request`, `stale_or_invalid_claim`, `invalid_claim_state`, `laudo_not_found`, `idempotency_conflict`, `unexpected_disposition`, `empty_response`, `rpc_exception`, `unknown`); texto cru do banco vira `unknown`.
+
+#### Ajustes de testes existentes (alvo, mesma intenção)
+
+- `parse-laudo-contracts.test.ts` (teste "calls claim/finalize/refund RPCs…", antigo trecho `:196-202`): passou a exigir **uma** chamada `confirmRefund(` depois de `if (supabase && activeClaim)`; continua exigindo o literal `.rpc("refund_laudo_ia",` único e depois da guarda (agora dentro da lambda injetada).
+- `parse-laudo-contracts.test.ts` ("accepts only the current clinic-scoped storage contract"): em vez de exigir a checagem de path na Edge, exige que ela **não** exista antes do claim e que o download use `claimResult.storage_bucket`/`storage_path`; a recusa de prefixo de usuário continua proibida. A execução está nos testes AC7.
+- `parse-laudo-contracts.test.ts` (AC1/AC10 da ITER-002): `publicFailureMessage` com o novo segundo argumento (`'kept'`/`'returned'`).
+- `production-safety.test.ts`: em vez de exigir `laudo.vet_id !== user.id`, exige que ele **não** exista e que `decidePreClaim(` seja usado.
+- `iter002-laudo-ia-flow.test.ts`: o teste B3 passou de regex a execução de `mapClaimRpcError`; o teste A1 aceita as colunas novas no `select` da lista.
+
+Estes testes por regex são regressão estrutural; a evidência dos ACs são os testes que executam a lógica, listados abaixo.
+
+#### Evidências (local, 2026-12-01)
+
+- `npm run lint`: `eslint src/`, sem saída, exit 0. `npm run typecheck`: `tsc --noEmit`, exit 0. `npm test`: `tests 251, pass 251, fail 0`. `npm run check:edge`: `Edge Function configuration PASS`. `npm run check:migrations`: `Migration integrity PASS: 37 active file(s)` (manifesto inalterado). `npm run build`: exit 0, `✓ Compiled successfully`, rotas `/api/laudos/[id]/status` e `/lab/pacientes/[petId]/laudos` geradas.
+- CI `edge-contract` com o mesmo digest `denoland/deno@sha256:3bf758…`: `deno check --frozen --lock=deno.lock index.ts` exit 0; `deno lint --rules-include=no-deprecated-deno-api .` → `Checked 3 files`, exit 0. **Não rodou:** o `bundle` com `public.ecr.aws/supabase/edge-runtime` (download bloqueado pelo proxy, como na `ITER-002`).
+- **Testes que executam a lógica:** `web/tests/unit/parse-laudo-contracts.test.ts` (+7: AC1/AC4 mantida; AC1/AC4 devolvida e 3ª tentativa; AC1/AC2/AC4 não confirmada × 8 casos × `p_retryable` com logs só da allowlist e sem ids/path; AC3 matriz 12 códigos × 3 desfechos; AC7(c) autores e `clinic_admin` seguem; AC7(b)/(c) 7 cenários de recusa com resposta igual byte a byte à de laudo inexistente e logs sem dados; AC7 `path_mismatch` e demais erros do claim) e `web/tests/unit/laudo-reanalysis.test.ts` (9, novo, no script `test`: AC5/D2/D5 percorrendo 6 status × 16 valores de `erro_ia`; AC7(d); AC8; AC6/AC9 com os corpos reais montados por `planClaimDisposition`/`mapClaimRpcError`/`laudoNotFoundResponse`; AC6/AC9 cota mantida/devolvida/não confirmada; AC10 decisão por estado; AC10/D4 `fetchLaudoStatus` com `fetch` simulado e snapshot; AC10 reentrância).
+- **Navegador** (Chrome via Playwright, `next dev` com página temporária, já removida; `web/AGENTS.md` restaurado; `parse-laudo` e `/status` simulados, sessão falsa em cookie, sem banco): o clique em "Analisar com IA novamente" **não** chama a função e mostra o aviso (a); duplo clique em "Confirmar e analisar" → **1** invocação; resposta `quotaOutcome: kept` → texto "O servidor confirmou que a cota reservada foi mantida"; aviso (b) exibido para laudo com falha recuperável; 504 → consulta automática ao `/status` (1 chamada) → `processando` mantém bloqueado com "Verificar status do laudo" e sem botão de reenvio. Achado e corrigido no próprio teste: o 2º clique de um duplo clique caía no botão da linha seguinte por salto de layout; o passo de confirmação agora fica montado e desabilitado durante a chamada.
+- **Não exercitados em navegador:** a página real da lista com sessão e banco (filtro por autoria e `router.refresh()` reais), o `LaudoUploader` (fluxo novo de desfecho desconhecido), a resposta real da Edge implantada.
+
+#### Riscos e pendências
+
+- Risco residual da D1 (tempo de resposta de laudo existente recusado × inexistente), aceito pelo @po.
+- Edge da `ITER-002` com app desta story: texto neutro e "não encontrado" para `created_by`/`clinic_admin` até a Edge nova (linha na tabela do runbook §2.1). Ordem Edge Function → app mantida.
+- `pendente` após desfecho desconhecido libera nova tentativa com aviso neutro (acréscimo da D4; a lista continua sem ação para `pendente`, D5).
+
 ## File List
 
 | Arquivo | Ação | Autor |
 |---|---|---|
 | `supabase/tests/laudo_ia_resend_test.sql` | criado (AC11) | @data-engineer |
 | `docs/stories/ITER-002.1.reenvio-laudo-e-refund.md` | alterado (checkboxes do @data-engineer, Dev Agent Record, File List, Change Log) | @data-engineer |
+| `supabase/functions/parse-laudo/contracts.ts` | alterado (`confirmRefund`, `publicFailureMessage` por desfecho, `decidePreClaim`, `mapClaimRpcError`, `laudoNotFoundResponse`) | @dev |
+| `supabase/functions/parse-laudo/index.ts` | alterado (D1 sem pré-filtro `vet_id` nem path antes do claim; refund conferido; `quotaOutcome`; `claimDisposition`) | @dev |
+| `web/src/lib/lab/laudo-reanalysis.ts` | criado (elegibilidade, avisos, tradução da resposta, decisão após status, `fetchLaudoStatus`, single-flight) | @dev |
+| `web/src/lib/lab/parse-laudo-client.ts` | criado (invocação única de `parse-laudo` para lista e uploader) | @dev |
+| `web/src/app/api/laudos/[id]/status/route.ts` | criado (D4) | @dev |
+| `web/src/components/lab/ReanalyzeLaudoAction.tsx` | criado (AC5, AC8, AC9, AC10) | @dev |
+| `web/src/app/lab/pacientes/[petId]/laudos/page.tsx` | alterado (lê `vet_id`/`created_by`; ação de reenvio) | @dev |
+| `web/src/components/lab/LaudoUploader.tsx` | alterado (tradução pela função pura, aviso de cota, consulta de status após desfecho desconhecido) | @dev |
+| `web/tests/unit/laudo-reanalysis.test.ts` | criado | @dev |
+| `web/tests/unit/parse-laudo-contracts.test.ts` | alterado (testes de execução novos; alvo de 3 testes estruturais ajustado) | @dev |
+| `web/tests/unit/production-safety.test.ts` | alterado (alvo do teste do pré-filtro) | @dev |
+| `web/tests/unit/iter002-laudo-ia-flow.test.ts` | alterado (B3 por execução; colunas da lista) | @dev |
+| `web/package.json` | alterado (teste novo no script `test`) | @dev |
+| `docs/runbooks/iter-002-aplicacao-producao.md` | alterado (§2.1: tabela de combinações, (b), (c), cron, item 4 e item 6 PROD-1) | @dev |
+| `docs/stories/ITER-002.1.reenvio-laudo-e-refund.md` | alterado (Status, checkboxes do @dev, Dev Agent Record, File List, Change Log) | @dev |
 
 ## QA Results
 
@@ -205,3 +273,5 @@ _(vazio — preenchido pelo @qa)_
 | 2026-12-01 | 0.2.0 | Validação @po: D1 decidida (pré-filtro `vet_id` removido; alternativa de manter apagada do AC7) com AC7(b)/(c) de não vazamento antes do claim (`clinic_id` nulo e path não canônico com resposta idêntica à de laudo inexistente; `path_mismatch` só pelo claim) e AC7(d) para a tela; D2 decidida (todos os `erro_ia` conhecidos menos `invalid_pdf`; nulo e desconhecido fora); D5 decidida (`pendente` fora, candidato a story seguinte); AC1 e AC4 corrigidos (desfecho pela disposição: `refunded` com `p_retryable = true` na terceira tentativa é "devolvida", não "não confirmada"; ajuste do teste por regex de `parse-laudo-contracts.test.ts:196-202`, que quebraria com a extração); AC11 cita o cenário D; AC13 sem referência à opção descartada; Definição de pronto explicita que D6 não bloqueia o Done; riscos de vazamento e de teste estrutural | @po (Pax) |
 | 2026-12-01 | 0.2.1 | Validated GO (9/10) — Status: Draft → Ready | @po (Pax) |
 | 2026-12-01 | 0.2.2 | AC11: pgTAP `laudo_ia_resend_test.sql` (cenários N e S, 20 testes); J, C e D citados do `laudo_ia_flow_behavior_test.sql`; divergência de redação sobre o total após erro terminal registrada | @data-engineer (Dara) |
+| 2026-12-01 | 0.3.0 | Status: Ready → InProgress (início do @dev) | @dev (Dex) |
+| 2026-12-01 | 0.3.1 | Refund conferido pela disposição com `quotaOutcome` e mensagem por desfecho (AC1-AC4); D1 aplicada sem vazamento antes do claim (AC7); reenvio pela lista com aviso de cota, tradução honesta da resposta e consulta do estado real após desfecho desconhecido (AC5, AC6, AC8-AC10); runbook §2.1 corrigido (AC12, AC13); D3 e D4 registradas. Status: InProgress → InReview | @dev (Dex) |

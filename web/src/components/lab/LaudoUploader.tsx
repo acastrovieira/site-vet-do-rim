@@ -4,7 +4,14 @@ import { useState, useCallback, useTransition, useEffect, useId, useRef } from '
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
-import { resolveLaudoFunctionFailure } from '@/lib/lab/function-error'
+import {
+  decideAfterStatusCheck,
+  fetchLaudoStatus,
+  interpretParseLaudoOutcome,
+  REANALYSIS_NOTICE_TEXT,
+  type ReanalysisNotice,
+} from '@/lib/lab/laudo-reanalysis'
+import { invokeParseLaudo } from '@/lib/lab/parse-laudo-client'
 import type { ResultadoIA } from '@/lib/lab/transform-laudo-data'
 import type { HemogramaKey } from '@/lib/lab/reference-values'
 import { LocalExtractionReview } from './LocalExtractionReview'
@@ -20,41 +27,11 @@ const SUPPORT_HREF = `https://wa.me/5527997987058?text=${encodeURIComponent(
 
 const GENERIC_UPLOAD_ERROR = 'Não foi possível enviar o PDF. Verifique sua conexão e tente novamente.'
 const GENERIC_AI_ERROR = 'Não foi possível processar o laudo agora. Tente novamente em instantes.'
-const UNKNOWN_AI_OUTCOME = 'A resposta da análise não pôde ser confirmada. Recarregue a página e confira o status antes de tentar novamente.'
-
 class LaudoUserError extends Error {
   constructor(message: string) {
     super(message)
     this.name = 'LaudoUserError'
   }
-}
-
-/**
- * Códigos públicos devolvidos pela Edge Function `parse-laudo` (ITER-002).
- * Para eles a mensagem do servidor é uma frase fixa, sem dado interno, e pode
- * ser mostrada; qualquer outra resposta cai nas regras abaixo.
- */
-const KNOWN_PARSE_LAUDO_CODES = new Set([
-  'processing', 'already_completed', 'awaiting_review', 'attempts_exhausted', 'terminal',
-  'provider_timeout', 'provider_rate_limited', 'provider_unavailable', 'provider_rejected',
-  'storage_missing', 'invalid_pdf', 'invalid_provider_response', 'invalid_result_schema',
-  'result_too_large', 'worker_crashed', 'internal_processing_error',
-])
-
-function safeLaudoServiceMessage(value: unknown, code?: unknown) {
-  if (typeof value !== 'string') return GENERIC_AI_ERROR
-  if (typeof code === 'string' && KNOWN_PARSE_LAUDO_CODES.has(code) && value.length <= 300) return value
-  if (value.startsWith('Limite de análises gratuitas atingido')) {
-    return 'O limite mensal de análises foi atingido. Aguarde a renovação ou contate o suporte.'
-  }
-  if (value.includes('já foi processado')) return 'Este laudo já foi processado anteriormente.'
-  if (value.includes('esta em processamento') || value.includes('está em processamento')) {
-    return 'Este laudo já está em processamento. Aguarde antes de tentar novamente.'
-  }
-  if (value.includes('Não autorizado') || value.includes('Acesso negado')) {
-    return 'Sua sessão não autoriza esta operação. Entre novamente.'
-  }
-  return GENERIC_AI_ERROR
 }
 
 function ValueRow({ label, value, unit }: { label: string; value: number | null; unit?: string }) {
@@ -123,6 +100,10 @@ export function LaudoUploader({ petId }: { petId: string }) {
   const [aiReviewPendingElsewhere, setAiReviewPendingElsewhere] = useState(false)
   // A1: leitura descartada => laudo em `erro`; a extração local não se aplica.
   const [aiReadingRejected, setAiReadingRejected] = useState(false)
+  // ITER-002.1 (AC8/AC10): aviso de cota da próxima tentativa e consulta do
+  // estado real depois de desfecho desconhecido.
+  const [retryNotice, setRetryNotice] = useState<ReanalysisNotice | null>(null)
+  const [statusCheckAvailable, setStatusCheckAvailable] = useState(false)
   const operationInFlightRef = useRef(false)
 
   // Busca cota de IA do usuário
@@ -196,6 +177,8 @@ export function LaudoUploader({ petId }: { petId: string }) {
     setAiReview(null)
     setAiReviewPendingElsewhere(false)
     setAiReadingRejected(false)
+    setRetryNotice(null)
+    setStatusCheckAvailable(false)
     setStatus('idle')
     setResult(null)
   }, [])
@@ -209,6 +192,8 @@ export function LaudoUploader({ petId }: { petId: string }) {
     setAiReview(null)
     setAiReviewPendingElsewhere(false)
     setAiReadingRejected(false)
+    setRetryNotice(null)
+    setStatusCheckAvailable(false)
     setResult(null)
     setStatus('idle')
   }, [])
@@ -350,52 +335,95 @@ export function LaudoUploader({ petId }: { petId: string }) {
     })
   }
 
+  /**
+   * ITER-002.1 (AC10): depois de desfecho desconhecido, consulta o estado
+   * real do laudo no servidor antes de liberar nova tentativa. Chamado só
+   * com `operationInFlightRef` já tomado (sem reentrância).
+   */
+  async function applyStatusCheck(reservedLaudoId: string, prefix?: string) {
+    const decision = decideAfterStatusCheck(await fetchLaudoStatus(reservedLaudoId))
+    const message = prefix ? `${prefix} ${decision.message}` : decision.message
+    if (decision.kind === 'retry_allowed') {
+      setAiRetryBlocked(false)
+      setStatusCheckAvailable(false)
+      setRetryNotice(decision.notice)
+      setErrorMsg(message)
+      setStatus('error')
+    } else if (decision.kind === 'review') {
+      setAiRetryBlocked(false)
+      setStatusCheckAvailable(false)
+      setAiReviewPendingElsewhere(true)
+      setErrorMsg(message)
+      setStatus('error')
+    } else if (decision.kind === 'completed') {
+      setAiRetryBlocked(true)
+      setStatusCheckAvailable(false)
+      setErrorMsg(message)
+      setStatus('error')
+    } else {
+      // `processando`, leitura falhou ou estado desconhecido: continua bloqueado.
+      setAiRetryBlocked(true)
+      setStatusCheckAvailable(true)
+      setErrorMsg(message)
+      setStatus('error')
+    }
+    router.refresh()
+  }
+
+  async function handleCheckStatus() {
+    if (!laudoId || operationInFlightRef.current) return
+    operationInFlightRef.current = true
+    try {
+      await applyStatusCheck(laudoId)
+    } finally {
+      operationInFlightRef.current = false
+    }
+  }
+
   /** Etapa 2 (opcional): Aciona a análise por IA para laudo já salvo. */
   async function handleAnalyzeWithAI() {
     if (!laudoId || operationInFlightRef.current) return
     operationInFlightRef.current = true
     setErrorMsg(null)
+    const reservedLaudoId = laudoId
 
     startTransition(async () => {
       try {
         setStatus('analyzing')
-        const { data: { session }, error: sessionError } = await supabase.auth.getSession()
-        if (sessionError || !session?.access_token) {
-          throw new LaudoUserError('Sessão expirada. Faça login novamente.')
+        // AC6/AC9: a tela só afirma o que o servidor confirmou.
+        const outcome = interpretParseLaudoOutcome(await invokeParseLaudo(supabase, reservedLaudoId))
+
+        if (outcome.kind === 'review') {
+          // Única saída que conta análise (sucesso confirmado pelo servidor).
+          setAiQuota((quota) => quota ? { ...quota, used: quota.used + 1 } : quota)
+          setRetryNotice(null)
+          setAiReview(outcome.data)
+          setStatus('done')
+          router.refresh()
+          return
         }
 
-        const fnRes = await supabase.functions.invoke('parse-laudo', {
-          body: { laudoId },
-          headers: { Authorization: `Bearer ${session.access_token}` },
-        })
+        if (outcome.kind === 'unknown_outcome') {
+          setAiRetryBlocked(true)
+          await applyStatusCheck(reservedLaudoId, outcome.message)
+          return
+        }
 
-        if (fnRes.error) {
-          const failure = await resolveLaudoFunctionFailure(fnRes.error, fnRes.data)
-          if (failure.outcomeUnknown) setAiRetryBlocked(true)
-          throw new LaudoUserError(
-            failure.outcomeUnknown
-              ? UNKNOWN_AI_OUTCOME
-              : safeLaudoServiceMessage(failure.serviceError),
+        if (outcome.kind === 'awaiting_review') setAiReviewPendingElsewhere(true)
+        if (outcome.kind === 'not_found' || outcome.kind === 'already_completed' || outcome.kind === 'session_expired') {
+          setAiRetryBlocked(true)
+        }
+        if (outcome.kind === 'failure' || outcome.kind === 'attempts_exhausted' || outcome.kind === 'terminal') {
+          setRetryNotice(
+            outcome.quota === 'kept'
+              ? 'may_reuse_reservation'
+              : outcome.quota === 'returned'
+                ? 'new_analysis'
+                : 'neutral',
           )
         }
-        if (!fnRes.data?.success) {
-          if (fnRes.data?.reviewRequired === true) {
-            // Já lido pela IA em outra tentativa: revisar pela lista de laudos.
-            setAiReviewPendingElsewhere(true)
-          }
-          throw new LaudoUserError(safeLaudoServiceMessage(fnRes.data?.error, fnRes.data?.code))
-        }
-        if (!fnRes.data?.data) throw new LaudoUserError(GENERIC_AI_ERROR)
-
-        setAiQuota((quota) => quota ? { ...quota, used: quota.used + 1 } : quota)
-        if (fnRes.data.reviewRequired === true || fnRes.data.laudoStatus === 'aguardando_revisao') {
-          // AC10: o resultado ainda não está na evolução; abre a revisão.
-          setAiReview(fnRes.data.data)
-        } else {
-          // Compatibilidade com a função anterior (grava direto como concluído).
-          setResult(fnRes.data.data as ResultadoIA)
-        }
-        setStatus('done')
+        setErrorMsg(outcome.message)
+        setStatus('error')
         router.refresh()
       } catch (err) {
         if (process.env.NODE_ENV !== 'production') {
@@ -403,7 +431,7 @@ export function LaudoUploader({ petId }: { petId: string }) {
             type: err instanceof Error ? err.name : 'UnknownError',
           })
         }
-        setErrorMsg(err instanceof LaudoUserError ? err.message : GENERIC_AI_ERROR)
+        setErrorMsg(GENERIC_AI_ERROR)
         setStatus('error')
       } finally {
         operationInFlightRef.current = false
@@ -607,13 +635,28 @@ export function LaudoUploader({ petId }: { petId: string }) {
                     : aiQuotaStatus === 'error'
                       ? 'Análise temporariamente indisponível'
                       : aiRetryBlocked
-                        ? 'Recarregue para confirmar o status'
+                        ? 'Análise bloqueada até confirmar o status'
                         : aiQuota !== null && aiQuota.used >= aiQuota.limit
                           ? 'Limite de análises atingido'
                           : status === 'error'
                             ? 'Tentar análise novamente'
                             : '2. Analisar com IA e gerar tabela'}
                 </button>
+                {status === 'error' && !aiRetryBlocked && retryNotice && (
+                  <p className="text-center text-xs text-amber-800 dark:text-amber-200">
+                    {REANALYSIS_NOTICE_TEXT[retryNotice]}
+                  </p>
+                )}
+                {statusCheckAvailable && (
+                  <button
+                    type="button"
+                    onClick={() => void handleCheckStatus()}
+                    disabled={isPending}
+                    className="w-full flex min-h-11 items-center justify-center rounded-xl border border-slate-300 bg-white px-5 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-white/15 dark:bg-white/5 dark:text-science-100"
+                  >
+                    Verificar status do laudo
+                  </button>
+                )}
                 {aiQuotaStatus === 'error' && (
                   <p role="alert" className="text-center text-xs text-amber-700 dark:text-amber-300">
                     Não foi possível confirmar sua cota. Recarregue a página antes de solicitar a análise.
@@ -637,7 +680,7 @@ export function LaudoUploader({ petId }: { petId: string }) {
                       {cleanupBlocked
                         ? 'Não repita o envio nesta tela. O suporte deverá verificar o armazenamento e o registro antes de uma nova tentativa.'
                         : laudoId && aiRetryBlocked
-                          ? 'O PDF já está salvo. Recarregue a página e confirme o status da análise antes de qualquer nova tentativa. Evite enviar dados sensíveis pelo WhatsApp.'
+                          ? 'O PDF já está salvo. Confirme o status da análise (botão acima ou lista de laudos) antes de qualquer nova tentativa. Evite enviar dados sensíveis pelo WhatsApp.'
                           : laudoId
                             ? 'O PDF já está salvo. Não o envie novamente; tente apenas a análise opcional ou acione o suporte. Evite enviar dados sensíveis pelo WhatsApp.'
                             : 'Se a falha persistir, tente reenviar o PDF ou acione o suporte para análise manual. Evite enviar dados sensíveis pelo WhatsApp.'}

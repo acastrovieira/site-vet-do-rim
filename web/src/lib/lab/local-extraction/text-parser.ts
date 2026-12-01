@@ -13,7 +13,7 @@ import {
 } from './parameter-catalog.ts'
 import { findLocalNumberTokens, parseLocalNumber } from './number-parser.ts'
 
-export const LOCAL_PARSER_VERSION = '1.0.0'
+export const LOCAL_PARSER_VERSION = '1.1.0'
 
 const UNIT_PATTERNS: Array<[RegExp, string]> = [
   [/(?:x|×)?\s*10\s*(?:\^|[*])?\s*6\s*\/\s*(?:(?:u|µ|μ)l|mm(?:\^?3|³))/i, '×10⁶/µL'],
@@ -113,7 +113,7 @@ function confidenceFor(source: LocalExtractionSource, flags: string[], unit: str
 
 /**
  * Faixa de referência impressa no próprio laudo, em qualquer posição da linha:
- * '0,5 - 1,8', '0,5 a 1,8', 'VR 21 até 60'. Reconhecê-la explicitamente é o que
+ * '0,5 - 1,8', '0,5 a 1,8', 'VR 21 até 60' (com ou sem acento). Reconhecê-la explicitamente é o que
  * permite ler layouts em que a referência vem ANTES do resultado — nesses, a
  * leitura posicional (primeiro número = valor) devolvia o limite inferior da
  * faixa como se fosse o resultado do paciente.
@@ -124,7 +124,7 @@ function confidenceFor(source: LocalExtractionSource, flags: string[], unit: str
  */
 function findPrintedReferenceInterval(evidence: string) {
   const match = evidence.match(
-    /(?<![\d.,])([+-]?\d[\d.,]*)\s*(?:-|a|ate|to)\s*([+-]?\d[\d.,]*)(?![\d.,])/i,
+    /(?<![\d.,])([+-]?\d[\d.,]*)\s*(?:-|at[eé]|a|to)\s*([+-]?\d[\d.,]*)(?![\d.,])/i,
   )
   if (!match) return null
 
@@ -140,6 +140,16 @@ function findPrintedReferenceInterval(evidence: string) {
     max,
     remainingEvidence: `${evidence.slice(0, match.index)} ${evidence.slice((match.index ?? 0) + match[0].length)}`,
   }
+}
+
+/**
+ * Faixa unilateral ('até 60', 'VR: até 60'): só o limite superior foi impresso.
+ * O número não é resultado do paciente nem limite inferior, então sai da
+ * evidência numérica. Nenhum limite é gravado: o tratamento de faixa unilateral
+ * depende de decisão do patologista (auditoria clínica de 2026-08-23, item 2).
+ */
+function removeOneSidedUpperLimit(evidence: string) {
+  return evidence.replace(/(?<![\p{L}\d])at[eé]\s*[+-]?\d[\d.,]*/giu, ' ')
 }
 
 function createItem(
@@ -163,6 +173,7 @@ function createItem(
 
   const printedReference = findPrintedReferenceInterval(numericEvidence)
   if (printedReference) numericEvidence = printedReference.remainingEvidence
+  numericEvidence = removeOneSidedUpperLimit(numericEvidence)
 
   const tokens = findLocalNumberTokens(numericEvidence)
   // Sem a faixa impressa sobra apenas o rótulo: o laudo trouxe a referência e
@@ -178,7 +189,7 @@ function createItem(
   if (!unit) flags.push('unit_missing')
   if (definition.absoluteOnly && unit === '%') flags.push('percentage_not_absolute')
 
-  const parsedRemaining = tokens.slice(1).map(parseLocalNumber)
+  const parsedRemaining = tokens.slice(1).map((token) => parseLocalNumber(token))
   const positionalCandidates = parsedRemaining.filter(
     (candidate) => candidate.value !== null && !candidate.ambiguous && !candidate.qualifier,
   )

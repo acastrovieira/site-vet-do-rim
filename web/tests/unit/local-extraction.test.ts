@@ -308,3 +308,47 @@ test('the PDF review flow never accepts a manual provenance, and manual results 
   assert.equal(result.interpretacao_ia.estadiamento_iris_sugerido, null)
   assert.match(result.interpretacao_ia.resumo, /lançados manualmente/)
 })
+
+// ── ITER-001 / AC1 ─────────────────────────────────────────────────────────
+// Regressão do P0-1: 'Ureia 21 até 60 mg/dL 85' era lido como valor 21 com
+// referência 60–85, e o item ia pré-selecionado para a planilha.
+
+test('ITER-001 P0-1: reference interval written with "até" is never read as the patient value', () => {
+  for (const line of [
+    'Ureia 21 até 60 mg/dL 85',
+    'Ureia 21 ate 60 mg/dL 85',
+    'Ureia 21 ATÉ 60 mg/dL 85',
+    'Ureia 85 mg/dL 21 até 60',
+  ]) {
+    const ureia = parseLocalLabText([line], 'pdf-text').items.find((item) => item.key === 'ureia')
+    assert.equal(ureia?.value, 85, line)
+    assert.equal(ureia?.referenceMin, 21, line)
+    assert.equal(ureia?.referenceMax, 60, line)
+    assert.equal(ureia?.referenceText, '21 - 60', line)
+  }
+})
+
+test('ITER-001 P0-1: "até" and "a" produce the same reading', () => {
+  const read = (line: string) => {
+    const item = parseLocalLabText([line], 'pdf-text').items[0]
+    return [item?.value, item?.referenceMin, item?.referenceMax, item?.selected]
+  }
+  assert.deepEqual(read('Creatinina 0,5 até 1,8 mg/dL 2,1'), read('Creatinina 0,5 a 1,8 mg/dL 2,1'))
+  assert.deepEqual(read('Creatinina 0,5 até 1,8 mg/dL 2,1'), [2.1, 0.5, 1.8, true])
+})
+
+test('ITER-001: one-sided "até N" is never stored as the lower limit nor as the measured value', () => {
+  const after = parseLocalLabText(['Ureia 85 mg/dL VR: até 60'], 'pdf-text').items[0]
+  assert.equal(after?.value, 85)
+  assert.equal(after?.referenceMin, null)
+  assert.equal(after?.referenceMax, null)
+  assert.equal(after?.referenceText, null)
+
+  const before = parseLocalLabText(['Ureia até 60 mg/dL 85'], 'pdf-text').items[0]
+  assert.equal(before?.value, 85)
+  assert.equal(before?.referenceMin, null)
+  assert.equal(before?.referenceMax, null)
+
+  // Só a faixa unilateral, sem resultado: não existe valor medido na linha.
+  assert.equal(parseLocalLabText(['Ureia até 60 mg/dL'], 'pdf-text').items.length, 0)
+})

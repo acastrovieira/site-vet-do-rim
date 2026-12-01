@@ -11,7 +11,20 @@ export function findLocalNumberTokens(value: string) {
   return value.match(NUMBER_TOKEN)?.map((token) => token.trim()) ?? []
 }
 
-export function parseLocalNumber(rawToken: string): ParsedLocalNumber {
+export interface ParseLocalNumberOptions {
+  /**
+   * Número digitado por uma pessoa em formulário pt-BR (lançamento manual):
+   * a vírgula é sempre o separador decimal, então '6,123' vale 6,123. Texto
+   * lido de PDF/OCR não usa esta opção e continua tratando '6,123' como
+   * ambíguo. O ponto único com 3 dígitos ('12.500') é ambíguo nos dois modos.
+   */
+  decimalComma?: boolean
+}
+
+export function parseLocalNumber(
+  rawToken: string,
+  options: ParseLocalNumberOptions = {},
+): ParsedLocalNumber {
   const compact = rawToken.replace(/\s+/g, '')
   const qualifierMatch = compact.match(/^(<=|>=|<|>|≤|≥)/)
   const qualifier = qualifierMatch?.[1]
@@ -29,7 +42,11 @@ export function parseLocalNumber(rawToken: string): ParsedLocalNumber {
   let normalized = numeric
   let ambiguous = false
 
-  if (commaIndex >= 0 && dotIndex >= 0) {
+  const commaCount = unsigned.split(',').length - 1
+  if (options.decimalComma && (commaCount > 1 || (commaCount === 1 && commaIndex < dotIndex))) {
+    // Com vírgula decimal, '1,2,3' e '1,234.56' não têm leitura válida.
+    ambiguous = true
+  } else if (commaIndex >= 0 && dotIndex >= 0) {
     const decimalSeparator = commaIndex > dotIndex ? ',' : '.'
     const thousandsSeparator = decimalSeparator === ',' ? '.' : ','
     normalized = numeric.split(thousandsSeparator).join('').replace(decimalSeparator, '.')
@@ -44,7 +61,7 @@ export function parseLocalNumber(rawToken: string): ParsedLocalNumber {
         } else {
           ambiguous = true
         }
-      } else if (parts[1]?.length === 3 && parts[0] !== '0') {
+      } else if (parts[1]?.length === 3 && parts[0] !== '0' && !(options.decimalComma && separator === ',')) {
         ambiguous = true
       } else {
         normalized = numeric.replace(separator, '.')

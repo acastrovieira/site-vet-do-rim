@@ -2,7 +2,7 @@
 
 ## Status
 
-Ready
+InProgress
 
 **Executor:** @dev (Dex), com @analyst (Alex) na proveniência das faixas e @qa (Quinn) no gate.
 **Quality gate:** @qa `*qa-gate`.
@@ -62,10 +62,12 @@ Ponto de atenção para o dono (não é correção desta story): o documento de 
 
 | # | Decisão | Opções levantadas | Resposta | Data |
 |---|---|---|---|---|
-| D1 | Faixas de ureia e creatinina por espécie | SQL; `reference-values.ts`; Knoll/Tufts; nenhuma faixa fixa; outra informada pelo dono | _pendente_ | |
-| D2 | Δ creatinina na IRA em 48 h | `> 0,3` (código atual) ou `≥ 0,3` (texto atual) | _pendente_ | |
-| D3 | Número digitado com separador único e 3 dígitos (`12.500`, `6,123`) | rejeitar sempre; vírgula é decimal e ponto com 3 dígitos é rejeitado; outra | _pendente_ | |
-| D4 | A faixa aprovada em D1 passa a classificar resultado quando o laudo não traz faixa? | não nesta sprint (só fonte única registrada); sim | _pendente_ | |
+| D1 | Faixas de ureia e creatinina por espécie | SQL; `reference-values.ts`; Knoll/Tufts; nenhuma faixa fixa; outra informada pelo dono | **Nenhuma faixa fixa.** Vale só a faixa impressa no laudo; os números sem fonte saem do código TypeScript; o SQL fica para a Sprint 2 | 2026-12-01 |
+| D2 | Δ creatinina na IRA em 48 h | `> 0,3` (código atual) ou `≥ 0,3` (texto atual) | **≥ 0,3 mg/dL** | 2026-12-01 |
+| D3 | Número digitado com separador único e 3 dígitos (`12.500`, `6,123`) | rejeitar sempre; vírgula é decimal e ponto com 3 dígitos é rejeitado; outra | **Vírgula é decimal** (`6,123` = 6,123); ponto único com 3 dígitos (`12.500`) é recusado com mensagem; `1.8` continua aceito | 2026-12-01 |
+| D4 | A faixa aprovada em D1 passa a classificar resultado quando o laudo não traz faixa? | não nesta sprint (só fonte única registrada); sim | **Sim, como reserva**, quando existir faixa aprovada. Como D1 não aprovou nenhuma, não há o que usar como reserva nesta sprint: a tela segue classificando só pela faixa do laudo | 2026-12-01 |
+
+Respostas dadas pelo dono (acastrovieira) na sessão de desenvolvimento de 2026-12-01, por pergunta direta do agente.
 
 ## Critérios de aceitação
 
@@ -166,3 +168,4 @@ _A preencher após D1 e D2; assinatura do dono (nome e data) obrigatória._
 |------|--------|-----------|-------|
 | 2026-12-01 | 0.1 | Story criada em Draft a partir da Sprint 1 do plano de iteração | @sm (River) |
 | 2026-12-01 | 0.2.0 | Validated GO (9/10) — Status: Draft → Ready. Ajuste: AC9 passa a incluir `graphify update .`, gate comum do plano. Observações aceitas: faixa unilateral (AC1) e sinônimo de unidade (AC3b) não constam do plano, mas derivam de evidência reproduzida e da mesma causa; AC4, AC5 e a parte (c) do AC3 só iniciam com D1–D4 registradas | @po (Pax) |
+| 2026-12-01 | 0.3.0 | Status: Ready → InProgress. Decisões D1–D4 registradas pelo dono | @dev (Dex) |

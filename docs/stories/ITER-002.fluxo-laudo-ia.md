@@ -2,7 +2,7 @@
 
 ## Status
 
-InReview
+Done
 
 **Executor:** @data-engineer (com o squad db-sage) para migrations e pgTAP; @dev para a Edge Function `parse-laudo`, rotas e UI; @devops para push/PR. A aplicação em produção, também pelo @devops, ocorre só depois do Done, pelo runbook e com confirmação do dono (ver "Definição de pronto").
 **Quality gate:** @qa (`*qa-gate`), diferente dos executores. Migrations e pgTAP passam antes pela revisão do squad db-sage. CodeRabbit: a CLI só roda em WSL; se estiver indisponível no ambiente, o @qa registra revisão manual em QA Results (mesmo padrão da `ITER-000`).
@@ -363,7 +363,99 @@ Todas as RPCs abaixo são chamadas pelo cliente de **service role** via Data API
 
 ## QA Results
 
-_(vazio: preenchido pelo @qa)_
+### QA Gate 2026-12-01 — @qa (Quinn) — `git diff 0ee568e..HEAD` (HEAD `070adf6`)
+
+**Veredito: CONCERNS** (aprovado com observações). Nenhum achado de severidade alta. Todos os gates foram reexecutados nesta sessão, sem usar os relatos do Dev Agent Record. A implementação cobre os 18 ACs. Dois ACs ficam **PARCIAL apenas na evidência de teste da camada web/Edge** (AC2 e AC12): o comportamento está implementado e provado no pgTAP, mas os handlers não são executados por nenhum teste. Há quatro achados medium (Q-01 a Q-04) a tratar em story seguinte. Status: `InReview → Done`. Pela Definição de pronto, aplicar em produção não faz parte do Done.
+
+[AUTO-DECISION] Criar arquivo de gate em `docs/qa/gates/`? → não (motivo: o pedido restringe a saída à seção QA Results, Status e Change Log. A pasta `docs/qa/` não existe, e a `ITER-000` registrou o gate só na story).
+
+**Gates executados (saída real, 2026-12-01)**
+
+| Gate | Resultado |
+|---|---|
+| `npm run lint` | exit 0 (`eslint src/`, sem saída) |
+| `npm run typecheck` | exit 0 (`tsc --noEmit`) |
+| `npm test` | exit 0: `tests 235, pass 235, fail 0` |
+| `npm run check:migrations` | exit 0: `Migration integrity PASS: 37 active file(s), SHA-256 raw bytes, 7 disclosed transition(s).` |
+| `npm run check:edge` | exit 0: `parse-laudo: 3 recursive source file(s), 2 exact dependency pin(s), Deno lock v4, JWT required` / `Edge Function configuration PASS.` |
+| `npm run audit:staging` | exit 0, 8 arquivos `01`–`08` validados offline |
+| `npm run build` (CI) | exit 0: `Next.js 16.4.5 (Turbopack)`, `✓ Compiled successfully in 10.8s`, rota `/lab/pacientes/[petId]/laudos/[laudoId]/revisao` gerada |
+| `supabase db reset --local --no-seed` (CLI 2.107.0, `DO_NOT_TRACK=1`) | exit 0: `Finished supabase db reset` (erro de certificado do `pg-delta` impresso e inofensivo) |
+| `supabase test db --local` | exit 0: `Files=9, Tests=233`, `Result: PASS` (os 9 arquivos `ok`) |
+| `supabase db lint --local --schema public,private --level warning --fail-on warning` | exit 0: `No schema errors found` |
+| `supabase db advisors --local --type security --fail-on warn` | exit 0: `No issues found` |
+| `supabase db advisors --local --type performance` | exit 0: `No issues found` |
+| CI `edge-contract` (`denoland/deno@sha256:3bf758…`, mesmo digest do CI, com o CA do proxy) | `deno check --frozen --lock=deno.lock index.ts` exit 0; `deno lint --rules-include=no-deprecated-deno-api .` → `Checked 3 files`, exit 0 |
+| CI `edge-contract`, passo `bundle` (`public.ecr.aws/supabase/edge-runtime`) | **não executado** (imagem no ECR, fora do alcance deste ambiente) |
+| CodeRabbit | **não executado** (CLI só em WSL). Em seu lugar, revisão manual linha a linha do diff de aplicação: Edge Function, 5 rotas, 6 componentes, libs e testes |
+| Verificação de privilégio (psql local) | `authenticated` sem `UPDATE` em `laudos_pdf.status/resultado_ia/reviewed_by` e em `profiles.ai_quota_*`; `laudos_pdf` só tem policy `SELECT`. O cliente não consegue pular a revisão gravando `concluido` direto |
+
+**7 checks do gate**
+
+| # | Check | Resultado |
+|---|---|---|
+| 1 | Code review | OK com observações (Q-02, Q-05, Q-06, Q-08) |
+| 2 | Testes | CONCERNS. 235 unitários e 233 pgTAP verdes; os handlers web e Edge não são executados por teste nenhum (Q-01) |
+| 3 | Critérios de aceite | 16 ATENDIDO e 2 PARCIAL (só evidência de teste, ver tabela) |
+| 4 | Regressões | OK. Os testes alterados mantêm a intenção (ver abaixo); build verde |
+| 5 | Performance | OK. Advisors sem achados; reaper com lote de 100 e `SKIP LOCKED` |
+| 6 | Segurança | OK. Autorização por clínica antes do service role, CSRF, rate limit, payload estrito, sem PII nos logs, segredos fora do código |
+| 7 | Documentação | OK com observações (Q-03, Q-07) |
+
+**AC por AC**
+
+| AC | Veredito | Evidência |
+|---|---|---|
+| 1 | ATENDIDO | pgTAP cenário A (`laudo_ia_flow_behavior_test.sql:202-247`: `reclaimed`, mesmo claim, tentativa 2, `ai_quota_used` = 1, chave rotacionada) e cenários B/C (`:407-508`: nova tentativa após erro terminal cobra de novo; replay da chave terminal devolve `terminal`). Na Edge, chave por requisição (`index.ts:709`), usada no finalize/refund (`index.ts:873`, `:940`) |
+| 2 | **PARCIAL** | Banco: ATENDIDO. Cenário A percorre claim → `retryable_reserved` → `reclaimed` → finalize → `aguardando_revisao` → confirm → `concluido`, com `ai_quota_used = 1`, 0 claims abertos e 1 claim (`:178-405`). Edge: o teste `parse-laudo-contracts.test.ts:303` só cobre timeout seguido de nova tentativa **dentro** da mesma requisição (`callProviderWithRetries`). O percurso entre requisições (refund `retryable` → nova requisição `reclaimed` → finalize com a chave nova) aparece só como regex sobre o fonte (`:562`). Nenhum teste executa o handler de `index.ts` (Q-01) |
+| 3 | ATENDIDO | `iter002-laudo-ia-flow.test.ts:47` (segredo ausente ou curto → 503), `:54` (cabeçalho ausente, errado, sem `Bearer` ou com espaço → 401; correto → ok), `:63` (resposta só com contagens), `:79` (ordem rate limit → segredo → evento → service role; agenda em `vercel.json`). Rota: `recover-laudo-claims/route.ts:43-116`, que loga só `code`/`failed` |
+| 4 | ATENDIDO | pgTAP cenário E (`:570-707`: lote com claim "envenenado" e claims válidos; válidos recuperados; falha registrada só com SQLSTATE) |
+| 5 | ATENDIDO (banco) | Cenário E: L05 vai para `erro` (`stale_processing_recovered`) sem mexer em cota; L06 recente fica intocado. Runbook §3 `prod1_preso_esperado_0_apos_cron`. Ressalva de UX em Q-03: a UI não oferece reenvio de laudo existente |
+| 6 | ATENDIDO | `:164-177` (perfil novo), cenário M (`:1173+`: corpo literal do backfill, idempotente, contador intocado) |
+| 7 | ATENDIDO | Cenários F e L (`:708-816`, `:1121-1172`): mesmo ciclo, virada de ciclo, refund repetido, contador zerado por fora, prorrogação administrativa (B2) |
+| 8 | ATENDIDO | `createDeadline` antes do claim (`index.ts:714`); download e `arrayBuffer` sob `withDeadline` (`:766-781`); Gemini e OpenAI pela mesma `callProviderWithRetries(deadline)` (`:458`, `:520`); tentativa limitada a `min(45 s, restante)` e backoff só se couber (`contracts.ts:454-464`); corte do finalize em 135 s (`index.ts:859`). Testes `:287`, `:332` (pior caso ≤ 120 s, `provider_timeout` recuperável), `:371`. Refund após 135 s: ver Q-02 |
+| 9 | ATENDIDO | `extractGeminiOutputText` concatena todas as partes e ignora `thought` (`contracts.ts:535-571`); `MAX_TOKENS` → `result_too_large` terminal; OpenAI `incomplete/max_output_tokens` também (`:579-622`). Terminal → refund com `p_retryable=false` (cota volta) e mensagem "A cota foi devolvida" (`:705`), coerente com D6. Testes `:449`, `:480` (1 chamada, sem retentativa paga), `:512`. Ressalva menor em Q-06 |
+| 10 | ATENDIDO | Grep de `status`/`resultado_ia`/`laudos_pdf` em `web/src`: evolução (`LabEvolutionTable.tsx:70`), transformação (`transform-laudo-data.ts:114-116`, `:267`), página do paciente (`page.tsx:362`) e export (`export/route.ts:104`) leem só `concluido`. Portal, dashboard e ferramentas públicas não leem `laudos_pdf`. A página `/revisao` e as rotas de revisão são os únicos leitores de `aguardando_revisao`. Testes `iter002…:126`, `:152` |
+| 11 | ATENDIDO | Rota `review/route.ts`: `authorizeClinicAccess` (`:52`) → CSRF (`:55`) → rate limit (`:59`) → clínica e membership (`:72-81`) → payload estrito (`:84`, `ai-review.ts:223-278`) → laudo pela RLS do usuário filtrado por clínica (`:86-91`) → autoria/`clinic_admin` (`:100-113`) → service role (`:125`). `p_clinic_id`/`p_actor_user_id` vêm da sessão; o resultado é montado do `resultado_ia` gravado (`applyAiReview`). pgTAP cenário A (`:282-387`): sem unidade, outra clínica, vet não autor, confirmação repetida, `review_conflict`. Unidade em texto livre (pendência Sprint 1 registrada) |
+| 12 | **PARCIAL** | Banco: cenários G e H (`:818-987`) cobrem sucesso, mesma chave → `already_applied`, conflito, falha no meio sem laudo parcial (`:877`). Cliente: `createIdempotentSubmitter` gera a chave uma vez por formulário (`useState(() => …)` em `LocalExtractionReview.tsx:41` e `ManualExamForm.tsx:126`) e a reaproveita em duplo clique e reenvio (`iter002…:284`). O "teste de rota cobre duplo envio" do AC não existe como execução da rota; há só regex (`:334`) (Q-01) |
+| 13 | ATENDIDO | `grep -iE "drop (table\|column)\|truncate"` nas 6 migrations novas: 0 ocorrências (também em `sprint0-security-contracts.test.ts`). `populate_exam_result_items` em `web/src`/`supabase/functions`: só no tipo gerado (`database.ts:457`) e num comentário (`index.ts:897`), sem chamada. ADR-005 coerente com o código. D4 registrada; remoção física é passo opcional do runbook (§5) |
+| 14 | ATENDIDO | `laudo_ia_flow_behavior_test.sql` (cenários A–M) e `iter002_laudo_ia_structural_test.sql`; cabeçalho de `laudo_transaction_test.sql` atualizado sem tocar a lógica |
+| 15 | ATENDIDO | `pet_death_workflow_test.sql` passa a conferir a ACL efetiva (`aclexplode`, grantee 0, ACL nula reprova), com a mesma exigência; suíte 9/9 verde |
+| 16 | ATENDIDO | Manifesto com 6 entradas; `check:migrations` PASS; nenhuma migration existente editada (`git diff --stat` só adiciona). Runbook: pré-checagens somente leitura e sem PII (§1), critério "pare" por item, ordem e janela única (§2), compatibilidade e rollback dos deploys (§2.1), pós-checagens somente leitura (§3), rollback SQL com o que não é reversível (§4), passo destrutivo opcional (§5), confirmação do dono (linha 7). Os trechos do @data-engineer e do @dev são consistentes, exceto pela afirmação de reenvio em Q-03 |
+| 17 | ATENDIDO | Logs da Edge só com `event=`/`errorCode`; rotas logam só `code`; cron devolve contagens; fixtures sintéticas. Nenhum arquivo `'use client'` importa `supabase/service`, nem há `NEXT_PUBLIC_*SERVICE*`. Contrato de `search_path`/`REVOKE`/`GRANT service_role` em `sprint0-security-contracts.test.ts` |
+| 18 | ATENDIDO | Tabela de gates acima |
+
+**Regressão (testes alterados pelo @dev):** a intenção foi preservada em todos. `production-safety.test.ts`: o limite de 3 tentativas e `ProviderFailure` com `LaudoIaErrorCode` passaram a ser conferidos em `contracts.ts`, para onde o código foi movido. `frontend-safety.test.ts`: a condição do painel "PDF salvo" só ganhou os dois estados novos. `local-extraction.test.ts`: o `UPDATE … .eq('status','pendente')` virou RPC, e a garantia de "só `pendente`" agora é do banco, provada no pgTAP (`invalid_laudo_state`, cenário G). `sprint0-security-contracts.test.ts`: `origem 'manual'` + `storage_path NULL` passaram a ser conferidos no corpo de `create_manual_lab_exam`. Os fluxos de upload/reserva, extração local, lançamento manual e export continuam cobertos e o build compila.
+
+**Achados**
+
+| ID | Severidade | Categoria | Achado | Recomendação |
+|---|---|---|---|---|
+| Q-01 | medium | tests | AC2 (camada Edge) e AC12 (teste de rota): nenhum teste executa o handler de `parse-laudo/index.ts:577-958` nem as rotas `review`, `review/reject`, `results-local`, `exames-manuais` e `cron/recover-laudo-claims`. A cobertura web/Edge combina funções puras com asserções por regex/ordem de `indexOf` sobre o fonte, que pegam remoções mas não erros de fluxo. O percurso timeout → refund `retryable` → nova requisição `reclaimed` → finalize com a chave nova só é provado no pgTAP | Extrair o handler para uma função com dependências injetadas (cliente RPC, storage, fetch, relógio) e testar no Node: 1ª requisição em timeout → `refund(p_retryable=true)` com a chave A; 2ª requisição `reclaimed` → `finalize` com a chave B → `reviewRequired`. Para as rotas, teste de duplo envio com cliente Supabase simulado (mesma chave → mesmo `laudo_id`, 201/200) |
+| Q-02 | medium | code | `index.ts:932-948`: `supabase.rpc("refund_laudo_ia", …)` não lança em erro, devolve `{ error }`, e o retorno é ignorado. Falha de refund (rede, lease vencida depois de 135 s, `claim_not_found`) passa em silêncio: o log `event=refund_failed` só dispara em exceção, e a mensagem pública afirma "A cota reservada foi mantida" ou "A cota foi devolvida" sem confirmar. Não há perda permanente de cota (a lease de 180 s vence, e a nova tentativa do mesmo ator vira `reclaimed` ou o reaper devolve), mas o cliente recebe uma afirmação possivelmente falsa | Conferir `error` e a disposição do refund, logar só `code`, e trocar a mensagem por uma neutra ("o status será reconciliado automaticamente") quando o refund não confirmar |
+| Q-03 | medium | requirements/docs | A recuperação depende de reenvio que a UI não oferece. Só o `LaudoUploader` da sessão atual chama `parse-laudo`; a lista de laudos não tem "Analisar de novo" para laudo `erro`/`processando`, e depois de 504/estado incerto o botão fica bloqueado (`LaudoUploader.tsx:374`, "Recarregue"). Saindo da tela, a reserva `retryable_error` só volta pelo reaper, e o cron é **diário** (`vercel.json`, `30 6 * * *`): até ~24 h presa. O runbook §2.1 (linha 154) diz "Isso não bloqueia o usuário: reenviar o mesmo laudo reaproveita a reserva na hora", o que só vale na mesma tela. O laudo de PROD-1 devolvido a `erro` também só é "reenviável" no banco | Story seguinte: ação "Analisar com IA novamente" na lista para laudos `erro`/`processando` ociosos, ou agenda do cron a cada 5–15 min se o plano Vercel permitir. Corrigir agora a frase do runbook §2.1 para descrever a limitação |
+| Q-04 | medium | requirements | Agenda diária do cron (plano Hobby **não confirmado** na documentação da Vercel) contra a sugestão de 5–15 min do contrato e os 15 min de D8: os limites de D8 só valem na prática quando o usuário reenvia | Dono confirma o plano da Vercel antes da aplicação; se Pro, trocar para `*/10 * * * *` no mesmo PR de aplicação |
+| Q-05 | low | code | A Edge pré-filtra `laudo.vet_id !== user.id` (`index.ts:679`), enquanto claim, revisão e rejeição aceitam `vet_id`/`created_by` ou `clinic_admin`. É mais restritivo e não é brecha, mas um autor via `created_by` (ou `clinic_admin`) recebe "Laudo não encontrado" na IA e consegue revisar | Alinhar à regra do claim (ou remover o pré-filtro e deixar a autorização para `claim_laudo_ia`) em story própria, como o @dev propôs |
+| Q-06 | low | code | `extractGeminiOutputText` aceita `finishReason` ausente como término normal (`contracts.ts:554`). Truncamento sem sinal ainda cai no `JSON.parse`/validador como terminal, então o risco é baixo | Considerar exigir `STOP` explícito ou registrar a decisão |
+| Q-07 | low | docs | `ai-review.ts:12` cita `tests/unit/ai-review.test.ts`, que não existe; os testes estão em `iter002-laudo-ia-flow.test.ts` | Corrigir o comentário |
+| Q-08 | low | code | Revisão e rejeição consomem o escopo de rate limit `laudo_local_extraction` (`review/route.ts:59`, `reject/route.ts:42`), que divide o orçamento com a gravação da extração local | Escopo próprio quando a allowlist do banco for ampliada |
+| Q-09 | low | process | D4 foi decidida pelo @data-engineer por delegação, e não proposta pelo @architect como previa a tabela de decisões. O checkbox do dono "Confirmar a decisão D4" segue aberto. Não bloqueia: a decisão é não destrutiva, e qualquer remoção exige o dono | Dono confirma D4 junto com a autorização da janela |
+
+**Divergência conhecida (Edge × claim):** avaliada em Q-05. É mais restritiva, não é brecha de tenancy; a autorização efetiva por clínica e membership ocorre em `claim_laudo_ia` (D5).
+
+**Não verificado (classificado)**
+
+| Item | Classificação |
+|---|---|
+| E2E Playwright; navegador com sessão e banco reais (o @dev usou só página temporária com rotas simuladas) | Limitação de ambiente. Risco coberto parcialmente por pgTAP e build. O runbook §2.1(d) item 4 prevê o teste com conta e dados sintéticos do dono |
+| Bundle da Edge Function no `edge-runtime` | Limitação de ambiente (imagem ECR). `deno check`/`deno lint` com o digest do CI passaram |
+| CodeRabbit | Indisponível (WSL); substituído por revisão manual |
+| Concorrência real com duas sessões após a `…120500` | Não reexecutada. A prova do db-sage é anterior à 120500, e o pgTAP é de sessão única |
+| Plano da Vercel (cron diário) e limite de 150 s da Edge no plano contratado | Pendente do dono (Q-04) |
+
+### Gate Status
+
+Gate: CONCERNS (registrado nesta seção; sem arquivo em `docs/qa/gates/`, ver AUTO-DECISION). Próximo passo: @devops `*push`. Q-01 a Q-04 seguem para @po/@dev como story seguinte. A aplicação em produção continua dependendo do runbook e da confirmação do dono.
 
 ## Change Log
 
@@ -376,3 +468,4 @@ _(vazio: preenchido pelo @qa)_
 | 2026-12-01 | 0.3.1 | Correções da revisão db-sage na migration forward `20261201120500` (A1 rejeição da revisão, M1, M3, B1, B2, B3, B5, B7, B8); pgTAP ampliado (233 testes no total); runbook com janela única obrigatória, CHECKs na pré-checagem e rollback em SQL pronto; ADR-005 corrigido | @data-engineer (Dara) |
 | 2026-12-01 | 0.4.0 | Status: Ready → InProgress (início do @dev) | @dev (Dex) |
 | 2026-12-01 | 0.4.1 | Edge Function (D1, D2 com prazo global de 120 s e corte de 135 s, AC9, D6, AC10), cron de recuperação (AC3), revisão com unidade por analito e rejeição (AC11, A1), exclusão de `aguardando_revisao` da evolução/export (AC10), RPCs transacionais com chave do cliente (AC12), testes e §2.1 do runbook. Status: InProgress → InReview | @dev (Dex) |
+| 2026-12-01 | 0.4.2 | QA Gate CONCERNS — Status: InReview → Done. Gates reexecutados verdes (235 unitários, 233 pgTAP, build, db lint/advisors, deno check/lint); AC2 e AC12 PARCIAL só na evidência de teste web/Edge; 4 achados medium (Q-01 a Q-04) e 5 low para story seguinte; aplicação em produção fora do Done | @qa (Quinn) |

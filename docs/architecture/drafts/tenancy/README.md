@@ -4,6 +4,8 @@
 
 Status: `QUARANTINED / ARCHITECTURE REVIEW ONLY` | Data da revisão estática: 2026-07-16 | ADR: `docs/architecture/ADR-001-tenancy-clinica-rls.md`
 
+> **NOTA (2026-12-01, ITER-000):** o conteúdo deste draft já foi promovido por migrations novas na cadeia ativa (`20260718100000_tenancy_expand.sql`, `20260830000000_sprint0_tenancy_fks_rls_and_remediation.sql`, `20261118120000_security_audit_total_hardening.sql`); ver a seção 0 do [ADR-001](../../ADR-001-tenancy-clinica-rls.md). Os arquivos daqui seguem quarentenados como registro de projeto e são lidos por `web/tests/unit/production-safety.test.ts` — não mover nem editar os `.sql`. A frase abaixo "não foram aplicados" refere-se a estes arquivos de draft, não às migrations derivadas. Estado vigente: [`docs/STATUS.md`](../../../STATUS.md).
+
 Este diretório contém uma implementação SQL candidata do ADR-001. Os arquivos foram escritos contra o schema reconstruído pelas migrations atuais, mas não foram aplicados local ou remotamente. A promoção exige gerar migrations novas pelo Supabase CLI, revisar o diff e executar os gates abaixo em um projeto descartável.
 
 `01-expand.sql` e `02-enforce.sql` possuem uma sentinela logo após `BEGIN` que sempre lança exceção. Isso torna a quarentena mecânica, não apenas documental. A promoção deve derivar migrations novas e remover conscientemente a sentinela somente nessas cópias revisadas; os drafts deste diretório devem permanecer bloqueados.

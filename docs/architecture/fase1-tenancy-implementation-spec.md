@@ -1,5 +1,7 @@
 # Fase 1 (Tenancy) — Spec de implementação executável para o db-sage
 
+> **Documento histórico, mantido no lugar** porque migrations append-only (`supabase/migrations/20260718100000_tenancy_expand.sql:3`, `20260718100100_tenancy_backfill_default_clinic.sql:2`) e comentários de código citam este caminho. A spec foi implementada pelas migrations listadas no estado de implementação do [ADR-001](ADR-001-tenancy-clinica-rls.md); a Fase 4 em `supabase/migrations_staged/` está SUPERSEDED. Estado vigente: [`docs/STATUS.md`](../STATUS.md). Aviso adicionado em 2026-12-01 (ITER-000).
+
 - **Autor:** Architect (squad AIOX)
 - **Data:** 2026-07-18
 - **Baseia-se em:** `docs/architecture/ADR-001-tenancy-clinica-rls.md` (Aprovado pelo owner em 2026-07-18) e nos drafts quarentenados em `docs/architecture/drafts/tenancy/`

@@ -1,5 +1,7 @@
 # 📄 PRD & Arquitetura Técnica: Ecossistema Digital "Vete do Rim"
 
+> **Estado vigente: ver [`docs/STATUS.md`](../STATUS.md).** As seções de status, roadmap e stack abaixo são de 2026-07-06 e podem estar desatualizadas; a atualização do PRD ao estado real é da Sprint 8 (@pm). Aviso adicionado em 2026-12-01 (ITER-000).
+
 *Documento Estratégico - Engenharia de Produto & Arquitetura de Software*
 *Nível: Arquiteto Staff / Solo Founder*
 

@@ -1,3 +1,24 @@
+> **SUPERSEDED (ITER-000, 2026-12-01) — NÃO PROMOVER.**
+> O conteúdo deste diretório foi superado pela cadeia ativa em `supabase/migrations/`.
+> O enforcement de tenancy que `20260718100200_tenancy_enforce.sql.staged` previa já foi
+> aplicado por outro caminho: `20260823234842_sprint0_security_forward_hardening.sql`
+> (RLS por membership de clínica em todas as tabelas clínicas, FORCE RLS, sem UPDATE direto
+> de `authenticated` em `laudos_pdf`), `20260830000000_sprint0_tenancy_fks_rls_and_remediation.sql`
+> (FKs por clínica e remoção das policies legadas `owner_*` de storage, deixando só as de
+> reserva criadas em `20260718120000_laudo_upload_reservation.sql`) e
+> `20261118120000_security_audit_total_hardening.sql` (`clinic_id NOT NULL` nas 6 tabelas,
+> imutabilidade de tenant, unicidade de e-mail por clínica, grants por coluna).
+> Promover o `.staged` agora duplicaria/conflitaria com esses objetos.
+>
+> **O que ainda falta e vai virar migration NOVA na Sprint 3** (não promoção deste arquivo):
+> 1. trigger/constraint "clínica ativa exige `clinic_admin` ativo";
+> 2. preflight da allowlist de policies em `storage.objects` (conferir com P-07 do
+>    `docs/runbooks/iter-000-conferencia-producao.md`);
+> 3. teste negativo de isolamento Vet A × Vet B com usuários Auth reais.
+>
+> O arquivo `.staged` é preservado como registro histórico; não mover, não renomear, não editar.
+> O texto abaixo descreve o plano original e está mantido apenas para referência.
+
 # `supabase/migrations_staged/` — candidatos de promoção (NÃO ativos)
 
 Este diretório guarda migrations **revisadas mas ainda não promovidas** para a

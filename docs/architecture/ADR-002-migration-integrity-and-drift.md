@@ -1,6 +1,6 @@
 # ADR-002 — Integridade append-only das migrations e tratamento de drift
 
-- **Status:** aceito como baseline local; reconciliação remota pendente
+- **Status:** aceito como baseline local; reconciliação remota feita em 2026-11-04 até a migration `20261104000000` ([relatório](../relatorios/reconciliacao-producao-2026-11-04.md)); migrations posteriores sem evidência em produção — ver [`docs/STATUS.md`](../STATUS.md) (nota de 2026-12-01)
 - **Data:** 2026-07-17
 - **Story:** `AUDIT-001`
 - **Escopo:** `supabase/migrations/*.sql`

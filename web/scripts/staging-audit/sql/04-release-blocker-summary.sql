@@ -3,6 +3,9 @@ BEGIN TRANSACTION READ ONLY;
 SET LOCAL statement_timeout = '15s';
 SET LOCAL lock_timeout = '3s';
 
+-- SQL Editor do Supabase (ITER-000, P-10): destaque so o bloco abaixo e use
+-- "Run selected"; rodar o arquivo inteiro mostra apenas o ROLLBACK final.
+-- >>> SELECIONE DAQUI
 WITH checks AS (
   SELECT
     'SEC-001-tenancy-tables'::text AS check_id,
@@ -196,5 +199,6 @@ SELECT pg_catalog.jsonb_build_object(
   )
 )::text AS release_gate_json
 FROM checks;
+-- <<< ATE AQUI
 
 ROLLBACK;

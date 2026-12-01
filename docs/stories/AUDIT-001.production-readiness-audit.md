@@ -1,5 +1,7 @@
 # Story AUDIT-001: Auditoria integral e readiness de produção
 
+> **Estado vigente: ver [`docs/STATUS.md`](../STATUS.md).** As seções de status abaixo podem estar desatualizadas (ex.: produção só atestada até a migration `20261104000000`). Documentos citados como `docs/<nome>.md` que foram arquivados estão em `docs/_archive/` (ver [`docs/README.md`](../README.md)). Aviso adicionado em 2026-12-01 (ITER-000); AC e escopo inalterados.
+
 ## Status
 
 Completed

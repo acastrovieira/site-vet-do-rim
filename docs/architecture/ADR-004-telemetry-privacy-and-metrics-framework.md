@@ -1,11 +1,29 @@
 # ADR-004: Telemetria, Métricas e Framework de Privacidade de Dados (Data Squad Tier 0–2)
 
-**Data:** 2026-11-04  
-**Status:** Aprovado  
+**Data:** 2026-11-04 — estado de implementação revisado em 2026-12-01 (ITER-000)  
+**Status:** Aprovado como política; **implementação parcial e divergente** do texto original (ver seção 0)  
 **Autores:** `@data-engineer`, `@analyst`, `@legal-chief`, `@security`  
 **Contexto:** Ecossistema Digital Vet do Rim  
 
 ---
+
+## 0. Estado de implementação (revisado em 2026-12-01)
+
+As regras de privacidade (tiers, proibição de PII e de valores clínicos em eventos, opt-in) continuam valendo. O que o texto original descreve como implementado diverge do código:
+
+| Afirmação do ADR | Estado real | Evidência |
+|---|---|---|
+| §5: tracking centralizado em `web/src/lib/telemetry.ts` | O arquivo não existe. Eventos são enviados direto com `posthog.capture()` no componente | `web/src/components/ferramentas/TFGCalculator.tsx:288-292` |
+| §5: toda chamada passa por `sanitizeEventPayload()` | A função não existe em `web/src/`. Não há filtro central; a proteção vem da escolha manual das propriedades e de `mask_personal_data_properties: true` | `web/src/components/providers/PostHogProvider.tsx:36` |
+| Diagrama §2: "PostHog (Self-hosted ou EU Cloud)" | Usa PostHog US Cloud por padrão (`NEXT_PUBLIC_POSTHOG_HOST` pode sobrescrever) e a CSP libera `us.i.posthog.com` e `app.posthog.com` | `web/src/components/providers/PostHogProvider.tsx:30`; `web/src/lib/security-headers.ts:2` |
+| Tier 1 fail-closed: SDK não inicializa sem "Aceitar" | Implementado: só inicializa com consentimento `accepted`, chave presente e rota permitida; fora disso chama `opt_out_capturing()` | `web/src/components/providers/PostHogProvider.tsx:21-39` |
+| Tier 1: `/lab/*` protegido | Implementado por exclusão: `/auth`, `/lab`, `/portal`, `/admin`, `/dashboard` nunca carregam analytics | `web/src/lib/analytics-consent.ts:7-11` |
+| Session replay com `maskAllInputs` | Session replay desligado (`disable_session_recording: true`); autocapture e pageview automáticos também desligados | `web/src/components/providers/PostHogProvider.tsx:32-35` |
+| Matriz §3 (`tfg_calculator_computed`, `manual_exam_saved`, ...) | Nenhum desses eventos existe. O único evento emitido é `iris_staging_used` com `species`, `stage`, `requires_auth` (sem valores de exame) | `web/src/components/ferramentas/TFGCalculator.tsx:288-292` |
+| Tier 0 em "Datadog / Vercel / Supabase Logs" | Não há integração com Datadog. Tier 0 = logs da Vercel/Supabase e telemetria de segurança em memória por instância (`recordSecurityEvent()`), sem PII | `web/src/lib/security-telemetry.ts:1-11`, `:225`; [runbook de alertas](../runbooks/observabilidade-alertas-seguranca.md) |
+| Tier 2 (k ≥ 50, BI) | Não implementado; nenhum relatório agregado existe | ausência de código em `web/src/` |
+
+**Pendências derivadas (sem story ainda):** decidir US × EU/self-hosted (afeta transferência internacional na LGPD e a política em `web/src/app/legal/privacidade/page.tsx:100`); criar o utilitário central com allowlist de propriedades antes de adicionar novos eventos.
 
 ## 1. Contexto e Motivação
 
@@ -44,8 +62,8 @@ flowchart TD
         T2_C["Médias Epidemiológicas Regionais (k >= 50)"]
     end
 
-    TIER_0 -->|Sempre Ativo| Monitoramento["Datadog / Vercel / Supabase Logs"]
-    TIER_1 -->|Consentimento do Usuário| Analytics["PostHog (Self-hosted ou EU Cloud)"]
+    TIER_0 -->|Sempre Ativo| Monitoramento["Vercel / Supabase Logs (Datadog não integrado)"]
+    TIER_1 -->|Consentimento do Usuário| Analytics["PostHog (hoje US Cloud; EU/self-hosted pendente de decisão)"]
     TIER_2 -->|Relatórios Trimestrais Internos| Dashboards["BI / Data Warehouse Seguro"]
 ```
 
@@ -125,7 +143,7 @@ flowchart TD
 
 ## 5. Implementação Técnica
 
-- O utilitário centralizador de tracking deve residir em `web/src/lib/telemetry.ts`.
-- Qualquer chamada deve passar pelo filtro de sanitização `sanitizeEventPayload()`.
+- **Alvo (ainda não implementado, ver seção 0):** o utilitário centralizador de tracking deve residir em `web/src/lib/telemetry.ts`.
+- **Alvo (ainda não implementado, ver seção 0):** qualquer chamada deve passar pelo filtro de sanitização `sanitizeEventPayload()`.
 - Em ambiente de testes e desenvolvimento, os eventos devem ser encaminhados para `console.debug` ou mock provider sem tráfego de rede.
 

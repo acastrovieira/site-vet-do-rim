@@ -27,6 +27,9 @@ FROM pg_catalog.pg_policies
 WHERE schemaname IN ('public', 'storage')
 ORDER BY schemaname, tablename, policyname;
 
+-- SQL Editor do Supabase (ITER-000, P-10.b): destaque so o bloco abaixo e use
+-- "Run selected" para ver funcoes SECURITY DEFINER e quem pode executa-las.
+-- >>> SELECIONE DAQUI
 SELECT
   n.nspname AS schema_name,
   p.proname AS function_name,
@@ -47,6 +50,7 @@ FROM pg_catalog.pg_proc AS p
 JOIN pg_catalog.pg_namespace AS n ON n.oid = p.pronamespace
 WHERE n.nspname IN ('public', 'private')
 ORDER BY n.nspname, p.proname, identity_arguments;
+-- <<< ATE AQUI
 
 SELECT
   b.id AS bucket_id,

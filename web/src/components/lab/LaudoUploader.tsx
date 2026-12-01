@@ -9,6 +9,7 @@ import {
   fetchLaudoStatus,
   interpretParseLaudoOutcome,
   REANALYSIS_NOTICE_TEXT,
+  reanalysisNoticeAfterFailure,
   type ReanalysisNotice,
 } from '@/lib/lab/laudo-reanalysis'
 import { invokeParseLaudo } from '@/lib/lab/parse-laudo-client'
@@ -414,13 +415,7 @@ export function LaudoUploader({ petId }: { petId: string }) {
           setAiRetryBlocked(true)
         }
         if (outcome.kind === 'failure' || outcome.kind === 'attempts_exhausted' || outcome.kind === 'terminal') {
-          setRetryNotice(
-            outcome.quota === 'kept'
-              ? 'may_reuse_reservation'
-              : outcome.quota === 'returned'
-                ? 'new_analysis'
-                : 'neutral',
-          )
+          setRetryNotice(reanalysisNoticeAfterFailure(outcome.quota))
         }
         setErrorMsg(outcome.message)
         setStatus('error')

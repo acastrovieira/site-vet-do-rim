@@ -17,6 +17,7 @@ import {
   REANALYSIS_NOTICE_TEXT,
   reanalysisEligibility,
   reanalysisNotice,
+  reanalysisNoticeAfterFailure,
   RECOVERABLE_ERRO_IA,
   SESSION_EXPIRED_CODE,
   toLaudoStatusSnapshot,
@@ -258,4 +259,33 @@ test('AC10: guarda de reentrância — duplo clique gera uma única invocação'
   await assert.rejects(() => flight.run(async () => { throw new Error('falhou') }), /falhou/)
   assert.equal(flight.busy, false)
   assert.equal(await flight.run(async () => 'de novo'), 'de novo')
+})
+
+test('AC8 (Q-01): depois de uma falha, o aviso segue a cota informada pelo servidor, não o erro antigo', () => {
+  assert.equal(reanalysisNoticeAfterFailure('kept'), 'may_reuse_reservation')
+  assert.equal(reanalysisNoticeAfterFailure('returned'), 'new_analysis')
+  assert.equal(reanalysisNoticeAfterFailure('unconfirmed'), 'neutral')
+  assert.equal(reanalysisNoticeAfterFailure(undefined), 'neutral')
+
+  // Cenário do achado: laudo com leitura rejeitada (aviso inicial "consome
+  // 1 análise") → reenvio falha de forma recuperável e o servidor confirma
+  // que a reserva foi mantida. O aviso seguinte não pode mais dizer que a
+  // tentativa anterior não será reaproveitada.
+  assert.equal(reanalysisNotice('review_rejected'), 'new_analysis')
+  const outcome = interpretParseLaudoOutcome({
+    outcomeUnknown: false,
+    body: { success: false, code: 'provider_timeout', retryable: true, quotaOutcome: 'kept', error: 'x' },
+  })
+  assert.equal(outcome.kind, 'failure')
+  assert.match(outcome.message, /cota reservada foi mantida/)
+  const next = reanalysisNoticeAfterFailure(outcome.kind === 'failure' ? outcome.quota : undefined)
+  assert.doesNotMatch(REANALYSIS_NOTICE_TEXT[next], /não pode ser reaproveitada/)
+  assert.match(REANALYSIS_NOTICE_TEXT[next], /reaproveitada\s+sem nova cobrança/)
+
+  // Limite de tentativas: o servidor devolveu a cota; a próxima cobra de novo.
+  const exhausted = interpretParseLaudoOutcome({ outcomeUnknown: false, body: { success: false, code: 'attempts_exhausted' } })
+  assert.equal(reanalysisNoticeAfterFailure(exhausted.kind === 'attempts_exhausted' ? exhausted.quota : undefined), 'new_analysis')
+  // Solicitação encerrada sem cota informada: aviso neutro.
+  const terminal = interpretParseLaudoOutcome({ outcomeUnknown: false, body: { success: false, code: 'terminal' } })
+  assert.equal(reanalysisNoticeAfterFailure(terminal.kind === 'terminal' ? terminal.quota : undefined), 'neutral')
 })

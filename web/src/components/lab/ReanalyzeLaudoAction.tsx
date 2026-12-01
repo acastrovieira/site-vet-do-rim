@@ -11,6 +11,7 @@ import {
   fetchLaudoStatus,
   interpretParseLaudoOutcome,
   REANALYSIS_NOTICE_TEXT,
+  reanalysisNoticeAfterFailure,
   type ReanalysisNotice,
 } from '@/lib/lab/laudo-reanalysis'
 import { invokeParseLaudo } from '@/lib/lab/parse-laudo-client'
@@ -81,6 +82,11 @@ export function ReanalyzeLaudoAction({
         // Antes de liberar outro envio, confere o estado real no servidor.
         await applyStatusCheck(outcome.message)
         return
+      }
+      if (outcome.kind === 'failure' || outcome.kind === 'attempts_exhausted' || outcome.kind === 'terminal') {
+        // O aviso recebido por prop vem do `erro_ia` anterior; depois de uma
+        // resposta nova, vale a situação de cota que o servidor informou.
+        setCurrentNotice(reanalysisNoticeAfterFailure(outcome.quota))
       }
       setPhase({
         kind: 'message',

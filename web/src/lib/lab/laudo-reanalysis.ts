@@ -132,6 +132,18 @@ export type ParseLaudoScreenOutcome =
     quota?: QuotaOutcome
   }
 
+/**
+ * AC8 — aviso de cota para a PRÓXIMA tentativa, depois de uma falha cuja
+ * situação de cota o servidor informou. Substitui o aviso derivado do
+ * `erro_ia` antigo do laudo, que deixa de valer assim que há uma resposta
+ * nova (QA gate ITER-002.1, Q-01).
+ */
+export function reanalysisNoticeAfterFailure(quota: QuotaOutcome | undefined): ReanalysisNotice {
+  if (quota === 'kept') return 'may_reuse_reservation'
+  if (quota === 'returned') return 'new_analysis'
+  return 'neutral'
+}
+
 /** D3 — textos DEPOIS da resposta: só afirmam o que o servidor confirmou. */
 export const OUTCOME_TEXT = {
   review: 'A IA leu o laudo. Revise os valores e informe as unidades antes de incluí-los na evolução.',

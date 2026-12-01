@@ -51,3 +51,18 @@ export function formatSaoPauloTimestampDate(value: string, locale = 'pt-BR') {
     timeZone: 'America/Sao_Paulo',
   }).format(new Date(timestamp))
 }
+
+/**
+ * Data civil de "hoje" no fuso de operação da clínica. O relógio é injetável
+ * para que a regra de data futura seja testável.
+ */
+export function todayInSaoPaulo(now: Date = new Date()): string {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Sao_Paulo',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(now)
+  const part = (type: string) => parts.find((entry) => entry.type === type)?.value ?? ''
+  return `${part('year')}-${part('month')}-${part('day')}`
+}

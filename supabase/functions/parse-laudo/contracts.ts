@@ -9,7 +9,8 @@ const MAX_SCHEMA_ARRAY_ITEMS = 100;
 const MAX_SCHEMA_STRING_BYTES = 2048;
 const MAX_REGISTRATION_STRING_BYTES = 256;
 const MAX_CLINICAL_NUMBER = 100_000_000;
-// Intencional: o objetivo é justamente detectar caracteres de controle.
+// Intencional: a regex existe justamente para rejeitar caracteres de controle
+// em strings vindas do modelo e do cadastro.
 // deno-lint-ignore no-control-regex
 const CONTROL_CHAR_RE = /[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/;
 const textEncoder = new TextEncoder();

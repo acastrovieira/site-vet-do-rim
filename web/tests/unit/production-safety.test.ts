@@ -56,7 +56,6 @@ import {
   type ResultadoIA,
 } from '../../src/lib/lab/transform-laudo-data.ts'
 import {
-  getRefForSpecies,
   resolveReferenceSpecies,
 } from '../../src/lib/lab/reference-values.ts'
 import {
@@ -135,12 +134,22 @@ test('AKI requires evidence and respects the official reported ranges', () => {
   })?.grade, 2)
 
   assert.equal(gradeAKI({
-    creatinineMgDl: 1.3,
+    creatinineMgDl: 1.29,
     previousCreatinineMgDl: 1,
     intervalHours: 48,
     urineOutputStatus: 'nao_avaliado',
     hasClinicalEvidence: false,
   }), null)
+
+  // ITER-001/D2 (2026-12-01): o critério passou de "> 0,3" para "≥ 0,3".
+  // Golden cases completos em aki-delta-golden.test.ts.
+  assert.equal(gradeAKI({
+    creatinineMgDl: 1.3,
+    previousCreatinineMgDl: 1,
+    intervalHours: 48,
+    urineOutputStatus: 'nao_avaliado',
+    hasClinicalEvidence: false,
+  })?.grade, 1)
 
   assert.equal(gradeAKI({
     creatinineMgDl: 1.31,
@@ -775,7 +784,7 @@ test('laboratory references never fall back across unsupported species', () => {
   assert.equal(resolveReferenceSpecies('Cão'), 'canino')
   assert.equal(resolveReferenceSpecies('felino'), 'felino')
   assert.equal(resolveReferenceSpecies('equino'), null)
-  assert.throws(() => getRefForSpecies('equino'), /indisponível/i)
+  // ITER-001/D1: getRefForSpecies e as faixas legadas foram removidos.
 
   const equineResult = {
     bioquimica: { creatinina: 1.2 },

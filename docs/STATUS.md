@@ -9,12 +9,13 @@
 
 | Item | Estado |
 |---|---|
-| `main` | `6af9705` (2026-12-01) |
+| `main` | `efd29aa` (2026-12-01, inclui a Sprint 1 via PR #28) |
 | Branch de trabalho | `claude/practical-albattani-qnh8nn` (Sprint 0 / `ITER-000`) |
-| Gates (2026-12-01) | `npm run lint` OK · `npm run typecheck` OK · `npm test` **206/206** OK. Build e E2E não executados |
+| Gates (2026-12-01) | `npm run lint` OK · `npm run typecheck` OK · `npm test` **258/258** OK (após merge do `main` com a Sprint 1). Build e E2E não executados |
 | Auditoria geral | **61/100** — [`relatorios/auditoria-geral-2026-12-01.md`](relatorios/auditoria-geral-2026-12-01.md) |
 | Migrations no repositório | 31 em `supabase/migrations/` (última: `20261119120000`), protegidas por `supabase/migration-integrity.json` |
-| Sprint em andamento | Sprint 0 — [`stories/ITER-000.verdade-producao-base-documental.md`](stories/ITER-000.verdade-producao-base-documental.md) |
+| Sprint 0 | **Concluída** em 2026-12-01 — [`stories/ITER-000.verdade-producao-base-documental.md`](stories/ITER-000.verdade-producao-base-documental.md) (Done) |
+| Sprint 1 | **InReview** — [`stories/ITER-001.integridade-dado-clinico.md`](stories/ITER-001.integridade-dado-clinico.md): código no `main` (PR #28); aguarda o dono assinar os golden cases |
 
 ## 2. Produção
 
@@ -40,14 +41,14 @@ Execução: runbook [`runbooks/iter-000-conferencia-producao.md`](runbooks/iter-
 | P-09 | Indícios do app legado no banco (ex.: `to_regclass('public.subscriptions')`) | **ATENÇÃO — banco compartilhado com o legado:** `public.subscriptions` existe (1 linha, 1 policy), não declarada por nenhuma migration. **Bucket público `assets`** não declarado pelo repositório (conteúdo não verificado). Nenhuma coluna ou função extra em `public` por nome. | 2026-12-01 |
 | P-10 | Bloqueadores de segurança (grants, SECURITY DEFINER, policies — pacote `01`–`05`) | **OK após ajuste do verificador** — 11/12 passaram de primeira; a SEC-010 acusou só `service_role_insert_profile` (`{service_role}`, `WITH CHECK true`), que não abre acesso a cliente. SEC-010 passou a ignorar policies exclusivas do `service_role` (validado em Postgres local: ainda reprova `true` para `authenticated`). | 2026-12-01 |
 | P-10.b | Funções SECURITY DEFINER e quem pode executá-las (bloco do `02`) | **ATENÇÃO (drift baixo):** nenhuma função executável por `PUBLIC`; todas as SECURITY DEFINER com `search_path` fixo. Porém existe `public.current_user_is_admin()` — SECURITY DEFINER, `search_path=public`, executável por `anon` e `authenticated` — que o repositório **remove** em `20260624000100:86`. Provável resquício/uso do legado (`subscriptions`). `consume_clinical_rate_limit` com `search_path` não vazio (já conhecido). | 2026-12-01 |
-| V-01 | Vercel: projetos e domínios | PENDENTE — aguardando execução do runbook docs/runbooks/iter-000-conferencia-producao.md | — |
-| V-02 | Vercel: legado publicado? `vetdorim.com.br/lab_evolution` aponta para ele? | PENDENTE — aguardando execução do runbook docs/runbooks/iter-000-conferencia-producao.md | — |
-| S-01 | Supabase: project ref deste site | PENDENTE — aguardando execução do runbook docs/runbooks/iter-000-conferencia-producao.md | — |
-| S-02 | Supabase: ref igual ao do legado (`ycclyzoslirpnnwgzrqx`)? | PENDENTE — aguardando execução do runbook docs/runbooks/iter-000-conferencia-producao.md | — |
-| S-03 | Supabase: Edge Functions publicadas (`parse-laudo`, `drive-manager`) | PENDENTE — aguardando execução do runbook docs/runbooks/iter-000-conferencia-producao.md | — |
-| S-04 | Supabase: configuração de Auth (painel × `supabase/config.toml`) | PENDENTE — aguardando execução do runbook docs/runbooks/iter-000-conferencia-producao.md | — |
-| S-06 | Supabase: conteúdo do bucket público `assets` (só imagens institucionais ou há dado de paciente/tutor?) | PENDENTE — aguardando execução do runbook docs/runbooks/iter-000-conferencia-producao.md | — |
-| S-05 | Supabase: backups (existência, retenção, último restore testado) | PENDENTE — aguardando execução do runbook docs/runbooks/iter-000-conferencia-producao.md | — |
+| V-01 | Vercel: projetos e domínios | **OK** — 2 projetos: o deste site (`web-sepia-eta-30.vercel.app`, última implantação = merge do PR #26 em 20/11, ou seja, `main` `6af9705`) e o do legado. O domínio próprio não aparece na captura; não verificado qual projeto o atende, mas o legado não tem produção. | 2026-12-01 |
+| V-02 | Vercel: legado publicado? `vetdorim.com.br/lab_evolution` aponta para ele? | **OK** — `vet-do-rim-analise-laboratorial` existe na Vercel **sem implantação em produção** (último commit 14/05); `/lab_evolution` não está no ar (dono). Excluir o projeto na Sprint 3 para eliminar implantações de preview. | 2026-12-01 |
+| S-01 | Supabase: project ref deste site | **OK** — `ycclyzoslirpnnwgzrqx` (URL confirmada pelo dono). | 2026-12-01 |
+| S-02 | Supabase: ref igual ao do legado (`ycclyzoslirpnnwgzrqx`)? | **SIM — mesmo projeto do legado.** O ref coincide com o do `.env.example` do app antigo; confirma P-09 (banco compartilhado). | 2026-12-01 |
+| S-03 | Supabase: Edge Functions publicadas (`parse-laudo`, `drive-manager`) | **OK** — só `parse-laudo` publicada; `drive-manager` (do legado) **não existe** no projeto. | 2026-12-01 |
+| S-04 | Supabase: configuração de Auth (painel × `supabase/config.toml`) | Confirmação de e-mail **mantida**; MFA **não será adotado** (decisão do dono). Configuração de e-mail a melhorar na Sprint 3. | 2026-12-01 |
+| S-06 | Supabase: conteúdo do bucket público `assets` (só imagens institucionais ou há dado de paciente/tutor?) | **Resolvido pelo dono:** continha só uma logo antiga, já excluída. Bucket `assets` (público) segue existindo vazio — remover na Sprint 3. | 2026-12-01 |
+| S-05 | Supabase: backups (existência, retenção, último restore testado) | **Sem backup acessível ao dono** no plano Free. Backup lógico agendado entra na Sprint 7. | 2026-12-01 |
 
 Resultado que revele migration não aplicada ou bloqueador de segurança **não** é corrigido nesta tabela: vira story própria (ver `ITER-000`, Definição de pronto).
 
@@ -57,8 +58,8 @@ Fonte: [auditoria 2026-12-01, seção 3](relatorios/auditoria-geral-2026-12-01.m
 
 | # | Achado | Sprint |
 |---|---|---|
-| P0-1 | Faixa de referência com "até" vira valor do paciente (`text-parser.ts:127`) | 1 |
-| P0-2 | Lançamento manual lê milhar pt-BR como decimal (`12.500` → 12,5) | 1 |
+| ~~P0-1~~ | ~~Faixa de referência com "até" vira valor do paciente~~ — corrigido na Sprint 1 (ITER-001, no `main`) | 1 |
+| ~~P0-2~~ | ~~Lançamento manual lê milhar pt-BR como decimal~~ — corrigido na Sprint 1 (`12.500` agora é recusado com mensagem, decisão D3) | 1 |
 | P0-3 | Laudo por IA trava após falha recuperável e prende 1 unidade de cota | 2 |
 | P0-4 | `recover_expired_laudo_claims` não é chamada por nada | 2 |
 | P0-5 | Cota mensal de IA nunca renova (`ai_quota_reset_date` nulo) — **confirmado em produção: 10/10 perfis** (P-04) | 2 |
@@ -71,7 +72,7 @@ Fonte: [auditoria 2026-12-01, seção 3](relatorios/auditoria-geral-2026-12-01.m
 | PROD-1 | 1 laudo preso em `processando` sem claim; a recuperação automática não o alcança | P-05.2, P-06.1 | 2 |
 | PROD-2 | Clínica ativa sem `clinic_admin` (só 2 vets); bloqueia a regra planejada "clínica ativa exige admin" | P-08.3 | 3 (escrita em produção com runbook) |
 | PROD-3 | Banco compartilhado com o app legado: `public.subscriptions` (1 linha) e `public.current_user_is_admin()` (SECURITY DEFINER, `search_path=public`, executável por `anon`), ambos fora do repositório | P-09.1–3, P-10.b | 3 (remover após confirmar S-02/S-03 e dependências) |
-| PROD-4 | Bucket público `assets` não declarado pelo repositório | P-09.6 | conferir já (S-06); remediar na 3 se houver dado pessoal |
+| PROD-4 | Bucket público `assets` não declarado pelo repositório | P-09.6, S-06 | conteúdo (logo antiga) excluído pelo dono; remover o bucket vazio na 3 |
 
 ## 4. Decisões
 
@@ -81,6 +82,10 @@ Fonte: [auditoria 2026-12-01, seção 3](relatorios/auditoria-geral-2026-12-01.m
 |---|---|---|
 | 2026-12-01 | **Projeto único:** a evolução acontece só neste repositório. `acastrovieira/vet-do-rim-analise-laboratorial` é **legado**. | Dono |
 | 2026-12-01 | **Decisão #6:** arquivar `acastrovieira/vet-do-rim-analise-laboratorial`. O proxy desta sessão bloqueia a mudança de configuração do repositório; o arquivamento é feito pelo dono em Settings → Danger Zone. | Dono |
+| 2026-12-01 | **Sem MFA.** Manter a confirmação de e-mail e melhorar sua configuração. Risco aceito: conta de veterinário protegida só por senha (mitigar com requisitos de senha, proteção contra senha vazada e captcha). | Dono |
+| 2026-12-01 | **Plano Free do Supabase:** sem backup pelo painel; adotar backup lógico agendado (Sprint 7). | Dono |
+| 2026-12-01 | **Faixas de ureia/creatinina (D1 da ITER-001):** nenhuma faixa fixa; vale a faixa impressa no laudo. O SQL de `populate_exam_result_items` fica para a Sprint 2. | Dono |
+| 2026-12-01 | **Δ creatinina na IRA (D2 da ITER-001):** ≥ 0,3 mg/dL em 48 h. | Dono |
 
 ### Pendentes do dono
 
@@ -88,8 +93,6 @@ Fonte: [plano, "Decisões pendentes do dono"](plano-iteracao-2026-12.md).
 
 | # | Decisão | Bloqueia |
 |---|---|---|
-| 1 | Faixas de referência de ureia e creatinina por espécie | Sprint 1 |
-| 2 | Δ creatinina na IRA: `>` 0,3 ou `≥` 0,3 | Sprint 1 |
 | 3 | Resultado dos estágios IRIS 2–4: aberto com aviso ou só com conta profissional | Sprint 5 |
 | 4 | Prazos de retenção de laudos e cadastros | Sprint 7 |
 | 5 | Quais funções do legado valem trazer | Sprint 8 |

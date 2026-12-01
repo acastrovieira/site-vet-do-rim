@@ -331,3 +331,347 @@ test('the PDF review flow never accepts a manual provenance, and manual results 
   assert.equal(result.interpretacao_ia.estadiamento_iris_sugerido, null)
   assert.match(result.interpretacao_ia.resumo, /lançados manualmente/)
 })
+
+// ── ITER-001 / AC1 ─────────────────────────────────────────────────────────
+// Regressão do P0-1: 'Ureia 21 até 60 mg/dL 85' era lido como valor 21 com
+// referência 60–85, e o item ia pré-selecionado para a planilha.
+
+test('ITER-001 P0-1: reference interval written with "até" is never read as the patient value', () => {
+  for (const line of [
+    'Ureia 21 até 60 mg/dL 85',
+    'Ureia 21 ate 60 mg/dL 85',
+    'Ureia 21 ATÉ 60 mg/dL 85',
+    'Ureia 85 mg/dL 21 até 60',
+  ]) {
+    const ureia = parseLocalLabText([line], 'pdf-text').items.find((item) => item.key === 'ureia')
+    assert.equal(ureia?.value, 85, line)
+    assert.equal(ureia?.referenceMin, 21, line)
+    assert.equal(ureia?.referenceMax, 60, line)
+    assert.equal(ureia?.referenceText, '21 - 60', line)
+  }
+})
+
+test('ITER-001 P0-1: "até" and "a" produce the same reading', () => {
+  const read = (line: string) => {
+    const item = parseLocalLabText([line], 'pdf-text').items[0]
+    return [item?.value, item?.referenceMin, item?.referenceMax, item?.selected]
+  }
+  assert.deepEqual(read('Creatinina 0,5 até 1,8 mg/dL 2,1'), read('Creatinina 0,5 a 1,8 mg/dL 2,1'))
+  assert.deepEqual(read('Creatinina 0,5 até 1,8 mg/dL 2,1'), [2.1, 0.5, 1.8, true])
+})
+
+test('ITER-001: one-sided "até N" is never stored as the lower limit nor as the measured value', () => {
+  const after = parseLocalLabText(['Ureia 85 mg/dL VR: até 60'], 'pdf-text').items[0]
+  assert.equal(after?.value, 85)
+  assert.equal(after?.referenceMin, null)
+  assert.equal(after?.referenceMax, null)
+  assert.equal(after?.referenceText, null)
+
+  const before = parseLocalLabText(['Ureia até 60 mg/dL 85'], 'pdf-text').items[0]
+  assert.equal(before?.value, 85)
+  assert.equal(before?.referenceMin, null)
+  assert.equal(before?.referenceMax, null)
+
+  // Só a faixa unilateral, sem resultado: não existe valor medido na linha.
+  assert.equal(parseLocalLabText(['Ureia até 60 mg/dL'], 'pdf-text').items.length, 0)
+})
+
+// ── ITER-001 / QA gate, achado 1 ───────────────────────────────────────────
+// A primeira correção do "até" lia 'valor + unidade + até + limite' como faixa
+// bilateral: o resultado sumia sem aviso ou era trocado pelo "Anterior".
+
+test('ITER-001 QA-1: a measured value followed by a unit and "até N" is never swallowed as an interval', () => {
+  for (const [line, expected] of [
+    ['Ureia 85 mg/dL até 60 mg/dL', 85],
+    ['Creatinina 2,1 mg/dL até 1,8 mg/dL', 2.1],
+    ['Ureia 85 mg/dL - 60', 85],
+    ['Ureia 85 até 60', 85],
+  ] as const) {
+    const item = parseLocalLabText([line], 'pdf-text').items[0]
+    assert.equal(item?.value, expected, line)
+    assert.equal(item?.referenceMin, null, line)
+    assert.equal(item?.referenceMax, null, line)
+  }
+})
+
+test('ITER-001 QA-1: a previous-result column never replaces the current value', () => {
+  // 'Anterior: 1,1' é resultado antigo: nunca é o valor atual nem um limite.
+  const withRange = parseLocalLabText(
+    ['Creatinina 2,1 mg/dL 0,5 a 1,8 Anterior: 1,1'],
+    'pdf-text',
+  ).items[0]
+  assert.deepEqual(
+    [withRange?.value, withRange?.referenceMin, withRange?.referenceMax],
+    [2.1, 0.5, 1.8],
+  )
+
+  const upperLimit = parseLocalLabText(
+    ['Ureia 85 mg/dL até 60 mg/dL Resultado anterior: 70 mg/dL'],
+    'pdf-text',
+  ).items[0]
+  assert.deepEqual(
+    [upperLimit?.value, upperLimit?.referenceMin, upperLimit?.referenceMax],
+    [85, null, null],
+  )
+
+  // Sem o resultado anterior, sobra 'N até M': indecidível, vai para conferência.
+  for (const line of [
+    'Creatinina 1,5 até 1,8 Anterior: 1,1',
+    'Creatinina 1,5 mg/dL até 1,8 mg/dL Anterior: 1,1',
+    'Creatinina 1,5 mg/dL até 1,8 mg/dL',
+  ]) {
+    const item = parseLocalLabText([line], 'pdf-text').items[0]
+    assert.equal(item?.value, null, line)
+    assert.equal(item?.selected, false, line)
+    assert.ok(item?.flags.includes('ambiguous_upper_limit'), line)
+  }
+})
+
+test('ITER-001 QA-1: "N até M" with nothing else is kept for review, unselected, never dropped silently', () => {
+  // Sem unidade nem outro número não dá para saber se 1,5 é o resultado (com
+  // limite superior 1,8) ou o início da faixa. Vai para conferência manual.
+  const draft = parseLocalLabText(['Creatinina 1,5 até 1,8'], 'pdf-text')
+  const item = draft.items[0]
+  assert.equal(item?.value, null)
+  assert.equal(item?.valueText, '1,5')
+  assert.equal(item?.selected, false)
+  assert.equal(item?.confidence, 'low')
+  assert.ok(item?.flags.includes('ambiguous_upper_limit'))
+  assert.equal(item?.referenceMin, null)
+  assert.equal(item?.referenceMax, null)
+  assert.ok(draft.warnings.some((warning) => /não foram pré-selecionados/.test(warning)))
+})
+
+test('ITER-001 QA-1/QA-4: an inverted or date-polluted reference is discarded instead of stored', () => {
+  const dated = parseLocalLabText(
+    ['Creatinina 2,1 mg/dL Ref: até 1,8 Liberado até 31/12/2026'],
+    'pdf-text',
+  ).items[0]
+  assert.equal(dated?.value, 2.1)
+  assert.equal(dated?.referenceMin, null)
+  assert.equal(dated?.referenceMax, null)
+  assert.equal(dated?.referenceText, null)
+
+  // Formas corretas continuam lidas como antes.
+  const ok = parseLocalLabText(['Fósforo 7,2 mg/dL 2,6 a 6,2'], 'pdf-text').items[0]
+  assert.deepEqual([ok?.value, ok?.referenceMin, ok?.referenceMax], [7.2, 2.6, 6.2])
+})
+
+// ── ITER-001 / QA gate, achado 2 ───────────────────────────────────────────
+
+test('ITER-001 QA-2: a malformed thousands group is never silently merged into the number', () => {
+  for (const raw of ['12.5,3', '1.8,5', '1.23,4', '1,23.4', '1234.567,8']) {
+    for (const options of [{}, { decimalComma: true }]) {
+      const parsed = parseLocalNumber(raw, options)
+      assert.equal(parsed.value, null, raw)
+      assert.equal(parsed.ambiguous, true, raw)
+    }
+  }
+  assert.equal(parseLocalNumber('1.234,56').value, 1234.56)
+  assert.equal(parseLocalNumber('1.234.567,8').value, 1234567.8)
+  assert.equal(parseLocalNumber('1,234.56').value, 1234.56)
+  assert.equal(parseLocalNumber('12.500,5', { decimalComma: true }).value, 12500.5)
+})
+
+// ── ITER-001 / QA gate 2, achados N1, N2 e N4 ──────────────────────────────
+// Layouts que o parser de 6af9705 lia corretamente e que precisam continuar
+// assim: faixa com a unidade repetida em cada limite.
+
+test('ITER-001 QA-N1: an interval whose limits each carry the unit is still an interval', () => {
+  const cases: Array<[line: string, value: number, min: number, max: number]> = [
+    ['Creatinina 0,5 mg/dL - 1,8 mg/dL 2,1', 2.1, 0.5, 1.8],
+    ['Creatinina 0,5 mg/dL a 1,8 mg/dL 2,1', 2.1, 0.5, 1.8],
+    ['Potassio 3,5 mEq/L a 5,8 mEq/L 6,1 mEq/L', 6.1, 3.5, 5.8],
+    ['Leucocitos 6000 /µL a 17000 /µL 12000', 12000, 6000, 17000],
+    ['Hematocrito 37 % - 55 % 45', 45, 37, 55],
+    ['Ureia VR: 21 mg/dL a 60 mg/dL Resultado: 85', 85, 21, 60],
+    ['Ureia 21 mg/dL até 60 mg/dL 85', 85, 21, 60],
+    ['Ureia 85 mg/dL 21 mg/dL até 60 mg/dL', 85, 21, 60],
+    ['Creatinina 2,1 mg/dL (0,5 – 1,8)', 2.1, 0.5, 1.8],
+    ['Hemácias x10^6/µL 6,50 5,50 - 8,50', 6.5, 5.5, 8.5],
+    ['Plaquetas 250 x10^3/µL 175 - 500', 250, 175, 500],
+    ['Neutrofilos segmentados 8400 /µL 70 % 3000 - 11500', 8400, 3000, 11500],
+    ['Linfocitos 25% 1500 1000 - 4800 /mm3', 1500, 1000, 4800],
+  ]
+  for (const [line, value, min, max] of cases) {
+    const item = parseLocalLabText([line], 'pdf-text').items[0]
+    assert.deepEqual([item?.value, item?.referenceMin, item?.referenceMax], [value, min, max], line)
+    assert.equal(item?.selected, true, line)
+  }
+})
+
+test('ITER-001 QA-N2: a lone leftover number is never stored as a one-sided reference', () => {
+  for (const line of ['Ureia 85 mg/dL - 60', 'Creatinina 2,1 mg/dL 1,1', 'Ureia 85 mg/dL VR: até 60']) {
+    const item = parseLocalLabText([line], 'pdf-text').items[0]
+    assert.equal(item?.referenceMin, null, line)
+    assert.equal(item?.referenceMax, null, line)
+    assert.equal(item?.referenceText, null, line)
+  }
+})
+
+test('ITER-001 QA-N4: a thousands group cannot start with zero', () => {
+  for (const raw of ['0.123,4', '00.500', '0,123.4']) {
+    for (const options of [{}, { decimalComma: true }]) {
+      assert.equal(parseLocalNumber(raw, options).value, null, raw)
+    }
+  }
+  assert.equal(parseLocalNumber('0,125').value, 0.125)
+  assert.equal(parseLocalNumber('0.5').value, 0.5)
+})
+
+// ── ITER-001 / QA gate 3, achados R1 e R2 ──────────────────────────────────
+
+test('ITER-001 QA-R1: a value separated from its interval by a dash is never taken as the lower limit', () => {
+  // Só aparece com resultado ABAIXO da faixa: o valor baixo sumia e o limite
+  // superior entrava como resultado do paciente.
+  const cases: Array<[line: string, value: number, min: number, max: number]> = [
+    ['Albumina 2,1 g/dL – 2,6 a 3,3', 2.1, 2.6, 3.3],
+    ['Albumina 2,1 g/dL — 2,6 a 3,3', 2.1, 2.6, 3.3],
+    ['Albumina 2,1 g/dL - 2,6 a 3,3', 2.1, 2.6, 3.3],
+    ['Creatinina 0,3 mg/dL — 0,5 a 1,8', 0.3, 0.5, 1.8],
+    ['Albumina 2,1 - 2,6 a 3,3', 2.1, 2.6, 3.3],
+    ['Albumina 2,1 g/dL - 2,6-3,3', 2.1, 2.6, 3.3],
+    ['Albumina 2,6-3,3 - 2,1 g/dL', 2.1, 2.6, 3.3],
+    ['Creatinina 0,5 mg/dL-1,8 - 0,3', 0.3, 0.5, 1.8],
+  ]
+  for (const [line, value, min, max] of cases) {
+    const item = parseLocalLabText([line], 'pdf-text').items[0]
+    assert.deepEqual([item?.value, item?.referenceMin, item?.referenceMax], [value, min, max], line)
+  }
+})
+
+test('ITER-001 QA-R1: three chained numbers with the same kind of dash are sent to review, never guessed', () => {
+  // '0,3 – 0,5 – 1,8' (resultado abaixo da faixa) e '0,5 – 1,8 – 2,1'
+  // (resultado acima) têm a mesma forma. Nenhuma leitura é presumida.
+  for (const line of [
+    'Creatinina 0,3 mg/dL – 0,5 – 1,8',
+    'Creatinina 0,5 – 1,8 – 2,1 mg/dL',
+    'Albumina 2,1 – 2,6 – 3,3 g/dL',
+    'Creatinina 0,3 - 0,5 mg/dL - 1,8',
+  ]) {
+    const draft = parseLocalLabText([line], 'pdf-text')
+    const item = draft.items[0]
+    assert.equal(item?.value, null, line)
+    assert.equal(item?.selected, false, line)
+    assert.equal(item?.confidence, 'low', line)
+    assert.ok(item?.flags.includes('ambiguous_interval'), line)
+    assert.equal(item?.referenceMin, null, line)
+    assert.ok(draft.warnings.some((warning) => /não foram pré-selecionados/.test(warning)), line)
+  }
+})
+
+test('ITER-001 QA-R2: only a labelled previous-result column is removed', () => {
+  const reference = parseLocalLabText(['Ureia ref. anterior 21 a 60 mg/dL 85'], 'pdf-text').items[0]
+  assert.deepEqual(
+    [reference?.value, reference?.referenceMin, reference?.referenceMax],
+    [85, 21, 60],
+  )
+  const loose = parseLocalLabText(['Creatinina anterior 2,1 mg/dL 0,5 a 1,8'], 'pdf-text').items[0]
+  assert.deepEqual([loose?.value, loose?.referenceMin, loose?.referenceMax], [2.1, 0.5, 1.8])
+
+  for (const line of [
+    'Creatinina 2,1 mg/dL 0,5 a 1,8 Anterior: 1,1',
+    'Creatinina 2,1 mg/dL 0,5 a 1,8 Resultados anteriores: 1,1',
+    'Creatinina 2,1 mg/dL 0,5 a 1,8 Anterior = 1,1 mg/dL',
+  ]) {
+    const item = parseLocalLabText([line], 'pdf-text').items[0]
+    assert.deepEqual([item?.value, item?.referenceMin, item?.referenceMax], [2.1, 0.5, 1.8], line)
+  }
+})
+
+// ── ITER-001 / QA gate 4 ───────────────────────────────────────────────────
+// Texto solto na linha (data, jejum, lote, idade, página) nunca vence a faixa
+// impressa: a força do conector só desempata números encadeados.
+
+test('ITER-001 QA-4th: dates, fasting hours, lot, age and page numbers never replace the printed interval', () => {
+  const cases: Array<[line: string, value: number, min: number, max: number]> = [
+    ['Ureia 21 - 60 mg/dL 85 Coleta 2026-11-15', 85, 21, 60],
+    ['Ureia 21 - 60 mg/dL 85 15-11-2026', 85, 21, 60],
+    ['Ureia 21 - 60 mg/dL 85 Jejum 8-12h', 85, 21, 60],
+    ['Creatinina 0,5 - 1,8 mg/dL 2,1 (cães 1 a 7 anos)', 2.1, 0.5, 1.8],
+    ['Ureia 85 mg/dL 21 - 60 Coleta 2026-11-15', 85, 21, 60],
+    ['Ureia 85 mg/dL 21 - 60 15-11-2026', 85, 21, 60],
+    ['Ureia 85 mg/dL 21 - 60 Jejum 8-12h', 85, 21, 60],
+    ['Ureia 85 mg/dL 21 - 60 Amostra 1 a 2', 85, 21, 60],
+    ['Creatinina 2,1 mg/dL 0,5 - 1,8 (cães 1 a 7 anos)', 2.1, 0.5, 1.8],
+    ['Creatinina 2,1 mg/dL 0,5 - 1,8 Lote 12-34', 2.1, 0.5, 1.8],
+    ['Creatinina 2,1 mg/dL 0,5 - 1,8 Tel 3333-4444', 2.1, 0.5, 1.8],
+    ['Creatinina 2,1 mg/dL 0,5 - 1,8 Pag 1 a 3', 2.1, 0.5, 1.8],
+    ['Creatinina 2,1 mg/dL 0,5 - 1,8 Método Jaffé 37ºC 2-8', 2.1, 0.5, 1.8],
+    ['Ureia 85 mg/dL 21 - 60 Liberado em 01/12/2026', 85, 21, 60],
+    ['Ureia 85 mg/dL Coleta 15/11/2026 21 a 60', 85, 21, 60],
+  ]
+  for (const [line, value, min, max] of cases) {
+    const item = parseLocalLabText([line], 'pdf-text').items[0]
+    assert.deepEqual([item?.value, item?.referenceMin, item?.referenceMax], [value, min, max], line)
+    assert.equal(item?.selected, true, line)
+  }
+})
+
+// ── ITER-001 / QA gate 5 ───────────────────────────────────────────────────
+
+test('ITER-001 QA-5th F1: a tight interval with dot decimals is never mistaken for a date', () => {
+  const cases: Array<[line: string, value: number, min: number, max: number]> = [
+    ['VCM 60.0-77.0 fL 70', 70, 60, 77],
+    ['Hemoglobina 12.0-18.0 g/dL 14.5', 14.5, 12, 18],
+    ['Hemacias 5.5-10.5 x10^6/µL 6.5', 6.5, 5.5, 10.5],
+    ['VCM 70 fL 60.0-77.0', 70, 60, 77],
+    ['Hemoglobina 14.5 g/dL 12.0-18.0', 14.5, 12, 18],
+    ['Hemacias 6.5 x10^6/µL 5.5-10.5', 6.5, 5.5, 10.5],
+    ['Sodio 148.0 mEq/L 140.0-155.0', 148, 140, 155],
+  ]
+  for (const [line, value, min, max] of cases) {
+    const item = parseLocalLabText([line], 'pdf-text').items[0]
+    assert.deepEqual([item?.value, item?.referenceMin, item?.referenceMax], [value, min, max], line)
+  }
+  // Datas de verdade continuam fora da evidência.
+  for (const tail of ['2026-11-15', '15-11-2026', '15/11/2026', '2.1.2026', '1/2/26']) {
+    const line = `Ureia 85 mg/dL 21 - 60 Coleta ${tail}`
+    const item = parseLocalLabText([line], 'pdf-text').items[0]
+    assert.deepEqual([item?.value, item?.referenceMin, item?.referenceMax], [85, 21, 60], line)
+  }
+})
+
+test('ITER-001 QA-5th F2: the laboratory "H" (high) flag never erases the flagged result', () => {
+  const cases: Array<[line: string, value: number]> = [
+    ['Creatinina 2,1 H 0,5 - 1,8 mg/dL', 2.1],
+    ['Creatinina 0,5 - 1,8 2,1 H', 2.1],
+    ['Creatinina 2,1H mg/dL 0,5 - 1,8', 2.1],
+    ['Creatinina 2,1 H mg/dL 0,5 - 1,8', 2.1],
+    ['Creatinina 2,1 mg/dL H 0,5 - 1,8', 2.1],
+    ['Creatinina 0,3 L 0,5 - 1,8 mg/dL', 0.3],
+    ['Ureia 85 h 21 - 60', 85],
+  ]
+  for (const [line, value] of cases) {
+    const item = parseLocalLabText([line], 'pdf-text').items[0]
+    assert.equal(item?.value, value, line)
+    assert.equal(item?.selected, true, line)
+  }
+  // Horas de jejum e temperatura de método continuam fora da evidência.
+  for (const tail of ['Jejum 8-12h', 'Jejum de 12 horas', 'jejum 8 a 12 h', 'Método Jaffé 37ºC 2-8']) {
+    const line = `Ureia 85 mg/dL 21 - 60 ${tail}`
+    const item = parseLocalLabText([line], 'pdf-text').items[0]
+    assert.deepEqual([item?.value, item?.referenceMin, item?.referenceMax], [85, 21, 60], line)
+  }
+})
+
+// ── ITER-001 / QA gate 6 ───────────────────────────────────────────────────
+
+test('ITER-001 QA-6th J1: the word "jejum" never erases or truncates the result that follows it', () => {
+  const cases: Array<[line: string, value: number, min: number, max: number]> = [
+    ['Creatinina em jejum 2,1 mg/dL 0,5 - 1,8', 2.1, 0.5, 1.8],
+    ['Creatinina pos-jejum 2,1 mg/dL 0,5 a 1,8', 2.1, 0.5, 1.8],
+    ['Ureia (jejum) 85 mg/dL 21 a 60', 85, 21, 60],
+    ['Ureia em jejum: 85 mg/dL 21 - 60', 85, 21, 60],
+    ['Ureia jejum 85 21 a 60 mg/dL', 85, 21, 60],
+    ['Creatinina 2,1 mg/dL Jejum 0,5 - 1,8', 2.1, 0.5, 1.8],
+    ['Ureia JEJUM 85 H 21 a 60 mg/dL', 85, 21, 60],
+    // J2: faixa colada seguida de 'h' não é hora de jejum.
+    ['Ureia 85 mg/dL 21-60h', 85, 21, 60],
+  ]
+  for (const [line, value, min, max] of cases) {
+    const item = parseLocalLabText([line], 'pdf-text').items[0]
+    assert.deepEqual([item?.value, item?.referenceMin, item?.referenceMax], [value, min, max], line)
+    assert.equal(item?.selected, true, line)
+  }
+})

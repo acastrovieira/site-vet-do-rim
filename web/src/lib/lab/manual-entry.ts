@@ -12,7 +12,7 @@
  */
 
 import { ApiValidationError, assertAllowedKeys, optionalText } from '../api-validation.ts'
-import { isCivilDate } from '../civil-date.ts'
+import { isCivilDate, todayInSaoPaulo } from '../civil-date.ts'
 import { parseItem } from './local-extraction/reviewed-result.ts'
 import type { ReviewedLocalExtractionPayload } from './local-extraction/types.ts'
 
@@ -40,8 +40,14 @@ function optionalCivilDate(value: unknown, field: string) {
   return value
 }
 
+export interface ManualLabEntryOptions {
+  /** Data civil de hoje (America/Sao_Paulo). Injetável para teste. */
+  today?: string
+}
+
 export function parseManualLabEntryPayload(
   body: Record<string, unknown>,
+  options: ManualLabEntryOptions = {},
 ): ReviewedLocalExtractionPayload {
   assertAllowedKeys(body, ['items', 'laboratory', 'collectionDate', 'resultDate'])
 
@@ -49,7 +55,8 @@ export function parseManualLabEntryPayload(
     throw new ApiValidationError('Informe entre 1 e 25 parametros')
   }
 
-  const items = body.items.map(parseItem)
+  // Valor digitado: vírgula é decimal (decisão D3 da story ITER-001).
+  const items = body.items.map((item, index) => parseItem(item, index, { decimalComma: true }))
   if (items.some((item) => item.page !== MANUAL_PAGE)) {
     throw new ApiValidationError('Lancamento manual nao referencia pagina de PDF')
   }
@@ -65,6 +72,11 @@ export function parseManualLabEntryPayload(
   if (resultDate && resultDate < collectionDate) {
     throw new ApiValidationError('Data do resultado anterior a data de coleta')
   }
+  // Um exame não pode ter sido coletado nem liberado depois de hoje: ponto
+  // futuro na planilha evolutiva distorce a tendência sem que ninguém perceba.
+  const today = options.today ?? todayInSaoPaulo()
+  if (collectionDate > today) throw new ApiValidationError('Data de coleta no futuro')
+  if (resultDate && resultDate > today) throw new ApiValidationError('Data do resultado no futuro')
 
   return {
     items,

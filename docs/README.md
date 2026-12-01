@@ -18,7 +18,8 @@ Nada é aplicado em produção (migration, deploy, exclusão, teste com dados re
 | [`relatorios/auditoria-geral-2026-12-01.md`](relatorios/auditoria-geral-2026-12-01.md) | Auditoria vigente: notas, achados P0/P1/P2, mapa graphify | 2026-12-01 |
 | [`relatorios/reconciliacao-producao-2026-11-04.md`](relatorios/reconciliacao-producao-2026-11-04.md) | Último estado de produção atestado (até `20261104000000`) | 2026-11-05 |
 | [`relatorios/auditoria-cybersecurity-blindagem-2026-11-18.md`](relatorios/auditoria-cybersecurity-blindagem-2026-11-18.md) | Origem da migration de blindagem `20261118120000` | 2026-11-19 |
-| [`stories/ITER-000.verdade-producao-base-documental.md`](stories/ITER-000.verdade-producao-base-documental.md) | Story da Sprint 0 (em andamento) | 2026-12-01 |
+| [`stories/ITER-000.verdade-producao-base-documental.md`](stories/ITER-000.verdade-producao-base-documental.md) | Story da Sprint 0 (Done) | 2026-12-01 |
+| [`stories/ITER-001.integridade-dado-clinico.md`](stories/ITER-001.integridade-dado-clinico.md) | Story da Sprint 1 (InReview, aguarda assinatura dos golden cases) | 2026-12-01 |
 | [`stories/LAB-ING-001.ingestao-segura-exames.md`](stories/LAB-ING-001.ingestao-segura-exames.md) | Contrato da fila de ingestão de exames (base do ADR-003) | 2026-08-24 |
 | [`stories/LAB-EVO-001.plano-sprints-lab-evolution.md`](stories/LAB-EVO-001.plano-sprints-lab-evolution.md) | Story em andamento do Lab Evolution (status no topo pode estar desatualizado) | 2026-12-01 (aviso) |
 | [`stories/AUDIT-001.production-readiness-audit.md`](stories/AUDIT-001.production-readiness-audit.md) | Rastreabilidade da auditoria de julho e seus findings | 2026-12-01 (aviso) |
@@ -33,6 +34,7 @@ Nada é aplicado em produção (migration, deploy, exclusão, teste com dados re
 | [`clinical/clinical-engine-revalidation-plan.md`](clinical/clinical-engine-revalidation-plan.md) | Gates para reativar motores clínicos | 2026-11-19 |
 | [`clinical/homologacao-clinica-checklist-2026-11-19.md`](clinical/homologacao-clinica-checklist-2026-11-19.md) | Inventário das ferramentas e decisões veterinárias pendentes | 2026-12-01 (link) |
 | [`clinical/referencias-laboratoriais-extracao-2026-08-30.md`](clinical/referencias-laboratoriais-extracao-2026-08-30.md) | Fonte da biblioteca de referências (citada por `web/scripts/build-reference-library.mjs`) | 2026-08-31 |
+| [`clinical/fontes-faixas-referencia-2026-12.md`](clinical/fontes-faixas-referencia-2026-12.md) | Proveniência das faixas de referência (Sprint 1, decisão D1) | 2026-12-01 |
 | [`runbooks/iter-000-conferencia-producao.md`](runbooks/iter-000-conferencia-producao.md) | Conferência de produção somente leitura + painéis (Sprint 0) | 2026-12-01 |
 | [`runbooks/staging-homologacao-e2e-runbook.md`](runbooks/staging-homologacao-e2e-runbook.md) | E2E autenticado e pgTAP em staging/local | 2026-11-19 |
 | [`runbooks/observabilidade-alertas-seguranca.md`](runbooks/observabilidade-alertas-seguranca.md) | Eventos de segurança e alertas zero-PII | 2026-11-19 |
@@ -49,7 +51,7 @@ Nada é aplicado em produção (migration, deploy, exclusão, teste com dados re
 
 | Arquivo | Motivo |
 |---|---|
-| `relatorios/auditoria-geral-2026-12-01.md`, `plano-iteracao-2026-12.md`, `stories/ITER-000…` | Base da iteração atual |
+| `relatorios/auditoria-geral-2026-12-01.md`, `plano-iteracao-2026-12.md`, `stories/ITER-000…`, `stories/ITER-001…`, `clinical/fontes-faixas-referencia-2026-12.md` | Base da iteração atual |
 | `relatorios/reconciliacao-producao-2026-11-04.md` | Única evidência de produção atestada |
 | `relatorios/auditoria-cybersecurity-blindagem-2026-11-18.md` | Explica a `20261118120000`, ainda sem evidência em produção |
 | `architecture/ADR-003…`, `stories/LAB-ING-001…` | Decisão vigente de ingestão; ADR-003 é lido por `clinical-data-contract.test.ts` |

@@ -11,6 +11,11 @@ import {
   type ResultadoIA,
 } from '@/lib/lab/transform-laudo-data'
 import { getCategoryForLabKey, type HemogramaKey } from '@/lib/lab/reference-values'
+import {
+  EXPORT_LAUDO_LIMIT,
+  exportTruncationNotice,
+  sortExportItemsMostRecentFirst,
+} from '@/lib/lab/export-selection'
 import { CLINICAL_RATE_LIMIT_SCOPES, consumeClinicalRateLimit } from '@/lib/server-rate-limit'
 import { recordSecurityEvent } from '@/lib/security-telemetry'
 
@@ -96,21 +101,25 @@ export async function GET(request: Request) {
     return privateApiJson({ error: 'Pet não encontrado.' }, { status: 404 })
   }
 
-  const { data: laudos, error: queryError } = await supabase
+  // Os laudos MAIS RECENTES primeiro: com mais laudos do que o limite, o que
+  // fica de fora é o histórico antigo, e o arquivo avisa (ITER-001/AC8).
+  const { data: laudos, error: queryError, count: totalLaudos } = await supabase
     .from('laudos_pdf')
-    .select('id, nome_arquivo, tipo_exame, created_at, resultado_ia')
+    .select('id, nome_arquivo, tipo_exame, created_at, resultado_ia', { count: 'exact' })
     .eq('pet_id', petId)
     .eq('clinic_id', authorization.clinicId)
     .eq('status', EVOLUTION_LAUDO_STATUS)
-    .order('created_at', { ascending: true })
-    .limit(200)
+    .order('created_at', { ascending: false })
+    .limit(EXPORT_LAUDO_LIMIT)
 
   if (queryError) {
     console.error('[Export] query_error', { code: queryError.code })
     return privateApiJson({ error: 'Erro ao buscar dados.' }, { status: 500 })
   }
 
-  const items: ExamItem[] = []
+  const truncationNotice = exportTruncationNotice(totalLaudos ?? null, EXPORT_LAUDO_LIMIT)
+
+  const collected: ExamItem[] = []
   for (const laudo of laudos ?? []) {
     if (!laudo.resultado_ia || typeof laudo.resultado_ia !== 'object' || Array.isArray(laudo.resultado_ia)) continue
     const result = laudo.resultado_ia as unknown as ResultadoIA
@@ -138,7 +147,7 @@ export async function GET(request: Request) {
             ? 'normal'
             : 'indisponivel'
 
-      items.push({
+      collected.push({
         parametro: key,
         categoria: categoryKey(key),
         valor: value,
@@ -161,7 +170,9 @@ export async function GET(request: Request) {
     }
   }
 
-  if (!items || items.length === 0) {
+  const items = sortExportItemsMostRecentFirst(collected)
+
+  if (items.length === 0) {
     return privateApiJson(
       { error: 'Nenhum resultado encontrado para este pet no período.' },
       { status: 404 },
@@ -170,16 +181,20 @@ export async function GET(request: Request) {
 
   const petNome = pet.nome.replace(/[^a-zA-Z0-9_-]/g, '_')
   const dateStr = new Date().toISOString().split('T')[0]
-  const filename = `resultados_${petNome}_${dateStr}`
+  const filename = `resultados_${petNome}_${dateStr}${truncationNotice ? '_parcial' : ''}`
+  const truncationHeaders: Record<string, string> = truncationNotice
+    ? { 'X-Export-Truncated': `total=${totalLaudos}; limit=${EXPORT_LAUDO_LIMIT}` }
+    : {}
 
   if (format === 'csv') {
-    const csv = buildCsv(items)
+    const csv = buildCsv(items, truncationNotice)
     return new NextResponse(csv, {
       status: 200,
       headers: {
         'Content-Type': 'text/csv; charset=utf-8',
         'Content-Disposition': `attachment; filename="${filename}.csv"`,
       'Cache-Control': 'no-store',
+      ...truncationHeaders,
       ...(rateLimitDegraded ? { 'X-RateLimit-Policy': 'degraded-read-only' } : {}),
       },
     })
@@ -187,13 +202,14 @@ export async function GET(request: Request) {
 
   // XLSX: construção manual em XML (formato OpenXML simplificado)
   // Não depende de dependências externas para manter o bundle pequeno
-  const xlsx = buildXlsx(items, pet.nome)
+  const xlsx = buildXlsx(items, pet.nome, truncationNotice)
   return new NextResponse(new Uint8Array(xlsx), {
     status: 200,
     headers: {
       'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
       'Content-Disposition': `attachment; filename="${filename}.xlsx"`,
         'Cache-Control': 'no-store',
+        ...truncationHeaders,
         ...(rateLimitDegraded ? { 'X-RateLimit-Policy': 'degraded-read-only' } : {}),
     },
   })
@@ -289,7 +305,7 @@ function escapeCsvCell(value: string | number | null | undefined): string {
   return str
 }
 
-function buildCsv(items: ExamItem[]): string {
+function buildCsv(items: ExamItem[], truncationNotice: string | null): string {
   const headers = [
     'Data Coleta',
     'Categoria',
@@ -318,7 +334,9 @@ function buildCsv(items: ExamItem[]): string {
     item.laudos_pdf?.tipo_exame ?? '',
   ])
 
-  const allRows = [headers, ...rows]
+  // O aviso de arquivo parcial vai como última linha, para não deslocar o
+  // cabeçalho de quem importa o CSV.
+  const allRows = [headers, ...rows, ...(truncationNotice ? [[truncationNotice]] : [])]
   return '\uFEFF' + allRows.map((row) => row.map(escapeCsvCell).join(',')).join('\r\n')
   // \uFEFF = BOM para UTF-8, garante que Excel abre corretamente com acentos
 }
@@ -337,7 +355,7 @@ function escapeXml(str: string): string {
     .replace(/'/g, '&apos;')
 }
 
-function buildXlsx(items: ExamItem[], petNome: string): Buffer {
+function buildXlsx(items: ExamItem[], petNome: string, truncationNotice: string | null): Buffer {
   const headers = [
     'Data Coleta', 'Categoria', 'Parâmetro', 'Valor',
     'Unidade', 'Ref. Mín.', 'Ref. Máx.', 'Status', 'Espécie',
@@ -379,6 +397,8 @@ function buildXlsx(items: ExamItem[], petNome: string): Buffer {
       { t: 's', v: ss(item.laudos_pdf?.tipo_exame ?? '') },
     ])
   }
+
+  if (truncationNotice) sheetRows.push([{ t: 's', v: ss(truncationNotice) }])
 
   const colLetters = ['A','B','C','D','E','F','G','H','I','J','K']
 

@@ -1365,7 +1365,10 @@ test('free laboratory screens preserve an explicit dark-mode surface', () => {
 
 test('laboratory references classify only complete numeric evidence', () => {
   assert.equal(parseLabNumber('1,8'), 1.8)
-  assert.equal(parseLabNumber('-2.5e-2'), -0.025)
+  // ITER-001/AC2: parser numérico único; notação científica deixou de ser aceita
+  // (fica sem classificação em vez de ser interpretada).
+  assert.equal(parseLabNumber('-2.5e-2'), null)
+  assert.equal(parseLabNumber('-2,5'), -2.5)
   assert.equal(parseLabNumber('1.8 mg/dL'), null)
   assert.equal(parseLabNumber('1,2.3'), null)
 

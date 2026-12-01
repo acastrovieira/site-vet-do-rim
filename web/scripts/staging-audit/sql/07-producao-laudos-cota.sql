@@ -36,13 +36,26 @@ WITH ctx AS (
           AND a.attname IN ('ai_quota_used', 'ai_quota_limit', 'ai_quota_reset_date', 'role')
           AND NOT a.attisdropped
       ) = 4 AS profiles_ok,
+    -- laudos_pdf: tabela legivel e as colunas usadas presentes
     pg_catalog.to_regclass('public.laudos_pdf') IS NOT NULL
       AND pg_catalog.has_table_privilege(pg_catalog.to_regclass('public.laudos_pdf'), 'SELECT') IS TRUE
-      AS laudos_ok,
+      AND (
+        SELECT count(*)
+        FROM pg_catalog.pg_attribute AS a
+        WHERE a.attrelid = pg_catalog.to_regclass('public.laudos_pdf')
+          AND a.attname IN ('status', 'updated_at')
+          AND NOT a.attisdropped
+      ) = 2 AS laudos_ok,
     pg_catalog.to_regclass('private.laudo_ia_claims') IS NOT NULL
       AND pg_catalog.has_schema_privilege(pg_catalog.to_regnamespace('private'), 'USAGE') IS TRUE
       AND pg_catalog.has_table_privilege(pg_catalog.to_regclass('private.laudo_ia_claims'), 'SELECT') IS TRUE
-      AS claims_ok,
+      AND (
+        SELECT count(*)
+        FROM pg_catalog.pg_attribute AS a
+        WHERE a.attrelid = pg_catalog.to_regclass('private.laudo_ia_claims')
+          AND a.attname IN ('state', 'quota_state', 'lease_expires_at', 'updated_at')
+          AND NOT a.attisdropped
+      ) = 4 AS claims_ok,
     pg_catalog.to_regclass('cron.job') IS NOT NULL
       AND pg_catalog.has_schema_privilege(pg_catalog.to_regnamespace('cron'), 'USAGE') IS TRUE
       AND pg_catalog.has_table_privilege(pg_catalog.to_regclass('cron.job'), 'SELECT') IS TRUE

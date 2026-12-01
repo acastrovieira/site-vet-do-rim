@@ -35,7 +35,14 @@ SELECT
   p.proname AS function_name,
   pg_catalog.pg_get_function_identity_arguments(p.oid) AS identity_arguments,
   p.prosecdef AS security_definer,
-  p.proconfig AS runtime_settings,
+  -- Mantem so search_path; outras chaves de configuracao aparecem como chave=<oculto>.
+  ARRAY(
+    SELECT CASE
+      WHEN cfg LIKE 'search\_path=%' THEN cfg
+      ELSE pg_catalog.split_part(cfg, '=', 1) || '=<oculto>'
+    END
+    FROM pg_catalog.unnest(p.proconfig) AS cfg
+  ) AS runtime_settings,
   EXISTS (
     SELECT 1
     FROM pg_catalog.aclexplode(

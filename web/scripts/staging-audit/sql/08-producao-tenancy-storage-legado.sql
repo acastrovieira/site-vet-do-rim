@@ -6,7 +6,14 @@
 -- Somente catalogo e contagens agregadas. Nenhum nome de clinica, e-mail,
 -- id de usuario ou caminho de arquivo e devolvido. Os textos de policy sao
 -- expressoes do catalogo (nao contem dados de linha). Nomes de tabela,
--- coluna, funcao e bucket sao metadados de schema.
+-- coluna, funcao e bucket sao metadados de schema; mesmo assim UUIDs e
+-- e-mails sao mascarados nas listas, e literais longos, numeros longos e
+-- JWTs sao mascarados nas expressoes de policy.
+--
+-- Limitacao conhecida: P-09.5 compara funcoes de public so pelo NOME, nao
+-- pela assinatura (uma sobrecarga legada com nome igual a uma funcao do repo
+-- nao aparece). O bloco de funcoes do 02 (P-10.b) compensa, listando todas
+-- as assinaturas com SECURITY DEFINER e privilegios de EXECUTE.
 --
 -- O SQL Editor do Supabase mostra apenas o resultado do ULTIMO comando. Para
 -- ver a tabela, destaque somente o bloco entre os marcadores
@@ -21,6 +28,11 @@ SET LOCAL lock_timeout = '3s';
 -- >>> SELECIONE DAQUI
 WITH ctx AS (
   SELECT
+    COALESCE((
+      SELECT r.rolbypassrls OR r.rolsuper
+      FROM pg_catalog.pg_roles AS r
+      WHERE r.rolname = current_user
+    ), false) AS bypass_rls,
     pg_catalog.to_regclass('public.clinics') IS NOT NULL
       AND pg_catalog.to_regclass('public.clinic_memberships') IS NOT NULL
       AND pg_catalog.has_table_privilege(pg_catalog.to_regclass('public.clinics'), 'SELECT') IS TRUE
@@ -120,23 +132,63 @@ storage_policies AS (
     p.cmd::text AS cmd,
     p.roles::text AS roles,
     p.permissive::text AS permissive,
-    -- Mascara UUIDs e e-mails que uma policy legada possa ter fixado no texto.
-    pg_catalog.regexp_replace(
-      pg_catalog.regexp_replace(
-        p.qual,
-        '[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}', '<uuid>', 'g'
-      ),
-      '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}', '<email>', 'g'
-    ) AS qual,
-    pg_catalog.regexp_replace(
-      pg_catalog.regexp_replace(
-        p.with_check,
-        '[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}', '<uuid>', 'g'
-      ),
-      '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}', '<email>', 'g'
-    ) AS with_check,
-    p.policyname IN ('reserved_upload_laudos', 'reserved_read_laudos') AS esperada
+    m.qual,
+    m.with_check,
+    -- Esperada = nome na allowlist + comando certo + so authenticated + expressao
+    -- com bucket 'laudos' e private.can_access_reserved_laudo_object
+    -- (20260718120000_laudo_upload_reservation.sql, policies reserved_*).
+    p.roles::text = '{authenticated}'
+      AND (
+        (
+          p.policyname = 'reserved_upload_laudos'
+          AND p.cmd = 'INSERT'
+          AND COALESCE(p.with_check, '') LIKE '%can_access_reserved_laudo_object%'
+          AND COALESCE(p.with_check, '') LIKE '%''laudos''%'
+        )
+        OR (
+          p.policyname = 'reserved_read_laudos'
+          AND p.cmd = 'SELECT'
+          AND COALESCE(p.qual, '') LIKE '%can_access_reserved_laudo_object%'
+          AND COALESCE(p.qual, '') LIKE '%''laudos''%'
+        )
+      ) AS esperada
   FROM pg_catalog.pg_policies AS p
+  CROSS JOIN LATERAL (
+    -- Mascara, nesta ordem: JWT, UUID, e-mail, literal com mais de 24
+    -- caracteres e sequencia numerica longa. 'laudos' (curto) continua visivel.
+    SELECT
+      max(z.t) FILTER (WHERE src.k = 'q') AS qual,
+      max(z.t) FILTER (WHERE src.k = 'c') AS with_check
+    FROM (VALUES ('q', p.qual), ('c', p.with_check)) AS src(k, raw)
+    CROSS JOIN LATERAL (
+      SELECT pg_catalog.regexp_replace(
+        pg_catalog.regexp_replace(
+          pg_catalog.regexp_replace(
+            src.raw,
+            'eyJ[A-Za-z0-9_-]{10,}(\.[A-Za-z0-9_-]+)*', '<jwt>', 'g'
+          ),
+          '[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}', '<uuid>', 'g'
+        ),
+        '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}', '<email>', 'g'
+      ) AS m1
+    ) AS a
+    CROSS JOIN LATERAL (
+      -- Quebra o texto em literais e trechos fora de literal, na ordem, e
+      -- troca so os literais com mais de 24 caracteres por '<lit>'.
+      SELECT pg_catalog.string_agg(
+        CASE
+          WHEN r.m[1] LIKE '''%' AND pg_catalog.length(r.m[1]) > 26 THEN '''<lit>'''
+          ELSE r.m[1]
+        END,
+        '' ORDER BY r.ord
+      ) AS m2
+      FROM pg_catalog.regexp_matches(a.m1, '''(?:[^'']|'''')*''|[^'']+', 'g')
+        WITH ORDINALITY AS r(m, ord)
+    ) AS b
+    CROSS JOIN LATERAL (
+      SELECT pg_catalog.regexp_replace(b.m2, '[0-9][0-9./ -]{7,}[0-9]', '<num>', 'g') AS t
+    ) AS z
+  ) AS m
   WHERE p.schemaname = 'storage'
     AND p.tablename = 'objects'
 ),
@@ -200,8 +252,15 @@ unknown_functions AS (
     )
 ),
 resultados AS (
-  SELECT 0 AS ordem, 'P-07.1'::text AS check_id,
-    'RLS habilitada em storage.objects'::text AS verificacao,
+  SELECT -1 AS ordem, 'P-08.0'::text AS check_id,
+    'contexto: o papel atual enxerga todas as linhas (ignora RLS); senao as contagens deste arquivo nao valem'::text AS verificacao,
+    ctx.bypass_rls::text AS resultado, 'true'::text AS esperado,
+    CASE WHEN ctx.bypass_rls THEN 'OK' ELSE 'FALHA' END AS status
+  FROM ctx
+
+  UNION ALL
+  SELECT 0, 'P-07.1',
+    'RLS habilitada em storage.objects',
     COALESCE((
       SELECT c.relrowsecurity::text FROM pg_catalog.pg_class AS c
       WHERE c.oid = pg_catalog.to_regclass('storage.objects')
@@ -214,7 +273,7 @@ resultados AS (
 
   UNION ALL
   SELECT 1, 'P-07.2',
-    'policies em storage.objects: total | fora de {reserved_upload_laudos, reserved_read_laudos} | esperadas presentes',
+    'policies em storage.objects: total | fora do padrao (nome, comando, papel ou expressao) | esperadas presentes',
     (SELECT count(*) FROM storage_policies)::text
       || ' | ' || (SELECT count(*) FROM storage_policies WHERE NOT esperada)::text
       || ' | ' || (SELECT count(*) FROM storage_policies WHERE esperada)::text,
@@ -294,7 +353,10 @@ resultados AS (
   SELECT 22, 'P-09.3', 'tabelas/views em public que nenhuma migration deste repo declara',
     (SELECT count(*) FROM unknown_relations)::text
       || COALESCE(': ' || pg_catalog.left((
-        SELECT pg_catalog.string_agg(u.relname || '(' || u.relkind::text || ')', ', ' ORDER BY u.relname)
+        SELECT pg_catalog.regexp_replace(pg_catalog.regexp_replace(
+          pg_catalog.string_agg(u.relname || '(' || u.relkind::text || ')', ', ' ORDER BY u.relname),
+          '[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}', '<uuid>', 'g'),
+          '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}', '<email>', 'g')
         FROM unknown_relations AS u
       ), 600), ''),
     '0',
@@ -304,7 +366,10 @@ resultados AS (
   SELECT 23, 'P-09.4', 'colunas de public.profiles que nenhuma migration deste repo declara',
     (SELECT count(*) FROM unknown_profile_columns)::text
       || COALESCE(': ' || (
-        SELECT pg_catalog.string_agg(u.attname, ', ' ORDER BY u.attname)
+        SELECT pg_catalog.regexp_replace(pg_catalog.regexp_replace(
+          pg_catalog.string_agg(u.attname, ', ' ORDER BY u.attname),
+          '[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}', '<uuid>', 'g'),
+          '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}', '<email>', 'g')
         FROM unknown_profile_columns AS u
       ), ''),
     '0',
@@ -314,7 +379,10 @@ resultados AS (
   SELECT 24, 'P-09.5', 'funcoes em public que nenhuma migration deste repo declara (fora de extensoes)',
     (SELECT count(*) FROM unknown_functions)::text
       || COALESCE(': ' || pg_catalog.left((
-        SELECT pg_catalog.string_agg(u.proname, ', ' ORDER BY u.proname)
+        SELECT pg_catalog.regexp_replace(pg_catalog.regexp_replace(
+          pg_catalog.string_agg(u.proname, ', ' ORDER BY u.proname),
+          '[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}', '<uuid>', 'g'),
+          '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}', '<email>', 'g')
         FROM unknown_functions AS u
       ), 600), ''),
     '0',
@@ -322,7 +390,10 @@ resultados AS (
 
   UNION ALL
   SELECT 25, 'P-09.6', 'buckets de storage alem de laudos',
-    COALESCE(v.b_outros_n || COALESCE(': ' || v.b_outros_ids, ''), 'storage.buckets ilegivel'),
+    COALESCE(v.b_outros_n || COALESCE(': ' || pg_catalog.regexp_replace(pg_catalog.regexp_replace(
+      v.b_outros_ids,
+      '[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}', '<uuid>', 'g'),
+      '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}', '<email>', 'g'), ''), 'storage.buckets ilegivel'),
     '0',
     CASE WHEN v.b_outros_n IS NULL THEN 'FALHA' WHEN v.b_outros_n::bigint = 0 THEN 'OK' ELSE 'ATENCAO' END
   FROM v

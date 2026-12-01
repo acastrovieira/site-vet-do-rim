@@ -7,14 +7,27 @@
 
 ---
 
-## 0. Garantias (leia antes de começar)
+## 0. Antes de começar: o que é garantido e o que fazer se algo sair do normal
 
-- **Somente leitura.** Cada arquivo abre com `BEGIN TRANSACTION READ ONLY;` e termina com `ROLLBACK;`. O bloco que você vai destacar contém apenas um `SELECT` (consulta). Nada é criado, alterado ou apagado.
-- **Sem dados pessoais nem clínicos.** As consultas devolvem só nomes de objetos do banco (tabelas, funções, policies), `true/false` e **contagens**. Não aparecem nomes de tutores, pets, clínicas ou veterinários, e-mails, CPF, telefones, caminhos de arquivo nem conteúdo de laudo.
-- **Verificação automática.** Todos esses arquivos passam no teste `web/tests/unit/staging-audit-safety.test.ts`, que reprova qualquer comando de escrita.
-- **Se aparecer um erro:** não tente consertar. Copie a mensagem de erro inteira (texto vermelho), cole na conversa e **pare**. Não rode os próximos passos até receber orientação.
-- **NÃO rode** o arquivo `05-role-escalation-audit.sql` nesta conferência: ele foi feito para outra finalidade e mostra e-mails e IDs.
-- Os arquivos `01` e `03` também **não** são necessários aqui: o que eles verificam já está coberto pelos arquivos `06`, `07` e `08`.
+**Só leitura.**
+- O trecho que você vai destacar em cada arquivo é **uma única consulta** (`SELECT`). Uma consulta só lê; ela não cria, não altera e não apaga nada, mesmo rodando sozinha, sem o `BEGIN`/`ROLLBACK` do começo e do fim do arquivo.
+- Cada trecho foi revisado linha a linha (pela equipe de dados e pela revisão de segurança).
+- **Não edite o texto no Editor.** Cole como está; se mudar uma letra, a revisão deixa de valer.
+- O teste automático do repositório confere o **arquivo inteiro**; ele não acompanha o que você destaca na tela. Por isso o cuidado de destacar exatamente entre os marcadores.
+
+**Pare imediatamente se:**
+- **O Supabase mostrar um aviso de "operação destrutiva"** (*destructive operation*) ou pedir para confirmar algo: clique em **Cancelar** e pare. Isso não deveria acontecer com estas consultas.
+- **A consulta passar de 30 segundos rodando:** cancele, anote qual arquivo era e pare.
+- **Aparecer um erro (texto vermelho):** **não** use o botão de IA do Supabase (*Debug with Assistant* / *Fix with Assistant*) e **não** aceite nenhum SQL que ele sugerir. Copie a mensagem de erro inteira, cole na conversa e pare.
+
+**Dados pessoais.**
+- As consultas foram feitas para devolver só nomes de objetos do banco (tabelas, funções, regras de acesso), `true/false` e **contagens**. Elas não leem nomes de tutores, pets, clínicas ou veterinários, e-mails, CPF, telefones, caminhos de arquivo nem conteúdo de laudo.
+- Mesmo assim, **antes de colar**, dê uma olhada nas linhas **P-07.3**, **P-09.3 a P-09.6** e no resultado do arquivo **02**. Se algo parecer e-mail, telefone, CPF, nome de pessoa ou de clínica, ou um código longo e aleatório (por exemplo, que comece com `eyJ` ou `sk_`), troque esse pedaço por `<oculto>` antes de colar.
+
+**Quais arquivos rodar.**
+- Rode só os indicados na seção 3 (06, 07, 08, 04 e o bloco do 02).
+- **NÃO rode** o `05-role-escalation-audit.sql`: ele foi feito para outra finalidade e mostra e-mails e IDs.
+- `01` e `03` não são necessários aqui: o que eles verificam já está coberto por `06`, `07` e `08`.
 
 ## 1. Abrir o SQL Editor do projeto de PRODUÇÃO
 
@@ -88,15 +101,18 @@ Arquivo: `07-producao-laudos-cota.sql`. Saída: 17 linhas.
 | P-06.6 | Função `recover_expired_laudo_claims()` existe (privada e pública) | `true \| true` |
 | P-06.7 | Jobs agendados (pg_cron) que chamam a recuperação | informativo (`0` ou “ausente” confirma P0-4) |
 
+Se **P-04.0** (arquivo 07) ou **P-08.0** (arquivo 08) vier `FALHA`, as contagens desse arquivo não valem (o usuário do Editor não enxerga todas as linhas). Cole assim mesmo e avise.
+
 ### 3.3 Arquivo 08 — storage, clínicas e app legado (P-07, P-08, P-09)
 
 Arquivo: `08-producao-tenancy-storage-legado.sql`. Saída: ~15 a 25 linhas.
 
 | ID | O que confere | Resultado “ok” |
 |---|---|---|
+| P-08.0 | (primeira linha) O usuário do SQL Editor enxerga todas as linhas | `true` — se `FALHA`, veja o aviso da seção 3.2 |
 | P-07.1 | RLS ligada em `storage.objects` | `true` |
-| P-07.2 | Policies de arquivos: total, fora da lista permitida, esperadas presentes | `2 \| 0 \| 2` |
-| P-07.3 | Uma linha por policy de arquivos (comando, papéis e expressão; UUIDs/e-mails mascarados) | só `reserved_upload_laudos` (INSERT) e `reserved_read_laudos` (SELECT) |
+| P-07.2 | Policies de arquivos: total, fora do padrão (nome, comando, papel ou expressão), esperadas presentes | `2 \| 0 \| 2` |
+| P-07.3 | Uma linha por policy de arquivos (comando, papéis e expressão; JWT, UUID, e-mail, textos longos e números longos aparecem mascarados como `<jwt>`, `<uuid>`, `<email>`, `'<lit>'`, `<num>`) | só `reserved_upload_laudos` (INSERT) e `reserved_read_laudos` (SELECT) |
 | P-08.1 | Clínicas: total, ativas, suspensas | informativo |
 | P-08.2 | Vínculos por papel (ativos/inativos) e usuários distintos | `outros papeis = 0` |
 | P-08.3 | Clínicas ativas sem `clinic_admin` ativo | `0` |
@@ -107,6 +123,8 @@ Arquivo: `08-producao-tenancy-storage-legado.sql`. Saída: ~15 a 25 linhas.
 | P-09.4 | Colunas extras em `profiles` (só nomes) | `0` |
 | P-09.5 | Funções extras em `public` (só nomes) | `0` |
 | P-09.6 | Buckets de arquivos além de `laudos` (só nomes) | `0` |
+
+Limitação conhecida: P-09.5 compara funções só pelo **nome**, não pela lista de parâmetros; uma função legada com o mesmo nome de uma deste repositório não aparece ali. O bloco de funções do arquivo 02 (P-10.b) compensa, porque lista todas as funções com seus parâmetros e permissões.
 
 `ATENCAO` em P-09 indica que este projeto Supabase provavelmente é **compartilhado** com o app legado `vet-do-rim-analise-laboratorial`. Só anote; a decisão é sua (decisão #6).
 
@@ -122,7 +140,7 @@ Arquivo: `04-release-blocker-summary.sql`. Mesmo procedimento (marcadores `>>> S
 
 Arquivo: `02-access-control.sql`. Esse arquivo tem vários comandos; destaque **apenas** o bloco entre os marcadores (lista de funções).
 
-- Saída: uma linha por função dos schemas `public` e `private` (nome, se é SECURITY DEFINER, e quem pode executar). Sem dados de usuários.
+- Saída: uma linha por função dos schemas `public` e `private` (nome, parâmetros, se é SECURITY DEFINER, `search_path` e quem pode executar; outras configurações aparecem como `chave=<oculto>`). Sem dados de usuários.
 - Cole como **P-10.b**. “Ok” = nenhuma linha com `public_can_execute = true` junto de `security_definer = true`, e nenhuma com `anon_can_execute = true` nas funções de laudo, óbito, cota ou claims.
 
 ## 4. Checklist manual de painéis (sem SQL)
@@ -170,4 +188,4 @@ Responda cada item com uma frase curta ou um print **sem** chaves/segredos (não
 | S-04 | Painel Supabase | Confirmação de e-mail, MFA, senha, provedores, redirect URLs |
 | S-05 | Painel Supabase | Backups diários / PITR / retenção |
 
-Basta colar os arquivos inteiros (06, 07, 08) de uma vez; o orquestrador separa por ID.
+Pode colar de uma vez os **resultados** dos arquivos 06, 07 e 08; o orquestrador separa por ID.

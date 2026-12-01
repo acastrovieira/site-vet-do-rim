@@ -2,7 +2,7 @@
 
 ## Status
 
-InProgress
+InReview
 
 **Executor:** @dev (Dex), com @analyst (Alex) na proveniência das faixas e @qa (Quinn) no gate.
 **Quality gate:** @qa `*qa-gate`.
@@ -221,7 +221,7 @@ Nos ACs em que a lógica estava presa a componente React ou a `jspdf`, o primeir
 
 ### Verificação
 
-- `npm run lint`, `npm run typecheck`: sem erros. `npm test`: 249/249. `npm run build`: concluído.
+- `npm run lint`, `npm run typecheck`: sem erros. `npm test`: 250/250. `npm run build`: concluído.
 - Não verificado: uso dos formulários no navegador e E2E (dependem de credenciais e de Supabase local).
 - `graphify update .`: não executado; a instalação da ferramenta foi bloqueada pela política de permissões da sessão.
 
@@ -242,7 +242,7 @@ Cada achado ganhou teste vermelho antes da correção (9 testes falhando: `ITER-
 
 ### Rodadas 2 a 5 do QA gate (todas FAIL) e o que mudou no parser
 
-A primeira correção do "até" era um remendo sobre a regex original, e cada remendo seguinte abriu outra regressão. A partir da rodada 4 a detecção de faixa foi reescrita (`findPrintedReferenceInterval`, `LOCAL_PARSER_VERSION` 1.2.2):
+A primeira correção do "até" era um remendo sobre a regex original, e cada remendo seguinte abriu outra regressão. A partir da rodada 4 a detecção de faixa foi reescrita (`findPrintedReferenceInterval`, `LOCAL_PARSER_VERSION` 1.2.3):
 
 - todas as unidades da linha viram um marcador, sem mexer no espaçamento;
 - cada par de números vizinhos separado só por conector (com unidade opcional antes) é candidato a faixa, se mínimo ≤ máximo;
@@ -257,12 +257,14 @@ A primeira correção do "até" era um remendo sobre a regex original, e cada re
 | 3 | `Albumina 2,1 g/dL – 2,6 a 3,3` lia 3,3 como valor; "anterior" sem `:` engolia números | Busca por candidatos vizinhos; "Anterior" exige `:` ou `=` |
 | 4 | Conector forte em data, lote ou idade vencia a faixa real | Primeira faixa da linha; força só em cadeia; remoção de datas e horas |
 | 5 | `60.0-77.0` lido como data; marca "H" apagava o resultado alto | Data exige separadores iguais; hora só com "jejum" ou intervalo com `h` minúsculo |
+| 6 | `Creatinina em jejum 2,1` virava 1; `21-60h` perdia a faixa | Hora só é removida com "jejum" + inteiro + unidade de hora explícita; regra de hora solta retirada |
 
 **Verificação própria além da suíte:** gerador de linhas com resposta conhecida, comparando com o parser de `6af9705` (três baterias, 196.992 linhas: vírgula decimal; com ruído no fim da linha; ponto decimal com marca "H"). Resultado: nenhuma linha com valor errado selecionado nem com faixa errada; 91.394 corretas antes e depois; 100.846 que o original lia errado (valor ou faixa) agora corretas; 3.308 que o original lia errado agora vão para conferência; 1.444 que o original lia corretamente (três números encadeados pelo mesmo tipo de traço) agora vão para conferência. O gerador não está no repositório; cobre só os formatos que eu soube imaginar.
 
 ### Dívida registrada (achados aceitos, não corrigidos)
 
 - Linhas que o parser original já lia errado e continuam assim: ruído **antes** da faixa (`Creatinina (cães 1 a 7 anos) 2,1 mg/dL 0,5 - 1,8`, `Ureia 85 mg/dL Lote 12-34 21 - 60`), "Anterior" sem dois-pontos, faixa por idade (`3 a 5 anos: 0,5 a 1,8`) e OCR com espaço dentro do número (`2 , 1` lido como 2). O último deixa passar valor errado e merece story própria.
+- R7-1 (rodada 7): resultado omitido quando "jejum" precede um inteiro seguido de `h` minúsculo. J3 (rodada 6): `2,1 °C mg/dL`, entrada artificial, sem item.
 - QA-6: no export, o limite de 200 laudos é aplicado antes do filtro `from`/`to`; com período antigo e mais de 200 laudos a API responde 404 sem avisar do corte. A tela não usa `from`/`to`. Candidato à Sprint 4 (testes de rota) ou 7.
 - QA-8: o teste de fonte única cobre as pastas de laboratório e o padrão `min: N, max: N`. Existe um texto de demonstração com faixa em `web/src/components/marketing/ProductDemo.tsx:241` ("referência: 0.5–1.4"), fora do alcance do teste. Decisão do dono: manter, trocar ou remover.
 - QA-9: o AC5 pedia "fonte, quem aprovou e data por faixa" na biblioteca. Com D1 (nenhuma faixa aprovada) não há aprovador a registrar; a biblioteca ficou inalterada. Leitura a confirmar pelo @po.
@@ -319,21 +321,25 @@ A primeira correção do "até" era um remendo sobre a regex original, e cada re
 
 ```yaml
 storyId: ITER-001
-verdict: FAIL
-iterations: 5   # limite do QA loop atingido (max_iterations_reached) -> escalado ao dono
+verdict: CONCERNS
+iterations: 7   # 5 do loop + 2 autorizadas pelo dono após a escalação
 issues:
-  - severity: high
+  - severity: low
     category: code
-    description: "Rodada 5: faixa colada com decimal em ponto ('60.0-77.0') lida como data; marca 'H' de resultado alto apagava o valor."
-    recommendation: "Corrigido após a rodada 5 (parser 1.2.2), com teste de regressão. NÃO revisado pelo QA."
+    description: "R7-1: com a palavra 'jejum' antes de um resultado inteiro seguido de 'h'/'hs' minúsculo (marca de alto), o resultado é omitido ('Ureia jejum 85 h 21 a 60'). Nunca é trocado por valor errado."
+    recommendation: "Dívida. Escopo do parser de texto congelado."
   - severity: medium
     category: tests
     description: "Partes dos ACs 2, 3b e 8 verificadas por leitura de código-fonte, não por execução de rota ou componente."
     recommendation: "Sprint 4 (testes que executam as rotas)."
   - severity: low
+    category: code
+    description: "Heurísticas do parser de texto ficaram complexas após sete rodadas."
+    recommendation: "Não ampliar; qualquer mudança futura entra com o gerador de linhas como teste permanente."
+  - severity: low
     category: requirements
     description: "Golden cases dos ACs 4 e 5 sem assinatura do dono; graphify update não executado."
-    recommendation: "Dono assina; graphify depende de permissão de instalação."
+    recommendation: "Dono assina (condição da Definição de Pronto); graphify depende de permissão de instalação."
 ```
 
 | Rodada | Veredito | Motivo |
@@ -343,10 +349,12 @@ issues:
 | 3 | FAIL | Resultado abaixo da faixa separado por travessão virava limite inferior |
 | 4 | FAIL | Data, lote ou idade venciam a faixa real |
 | 5 | FAIL | `60.0-77.0` lido como data; marca "H" apagava o resultado |
+| 6 | FAIL | Regra de "jejum" larga demais: `Creatinina em jejum 2,1` virava 1 |
+| 7 | CONCERNS | Nenhum valor errado selecionado; resta R7-1 (baixa) |
 
-Checks na rodada 5: code review CONCERNS; testes CONCERNS; ACs FAIL (AC1); regressões FAIL; performance PASS; segurança PASS; documentação CONCERNS. Restrição "nenhum valor de referência alterado sem decisão": respeitada. Fora do parser de texto, os achados das rodadas 1 e 2 (número, mensagens, planilha gratuita, export, IRA) foram confirmados como corrigidos pelo QA.
+Checks na rodada 7: code review CONCERNS; testes CONCERNS; ACs PASS (ressalva no AC5, lido à luz de D1); regressões CONCERNS (R7-1); performance PASS; segurança PASS; documentação CONCERNS. Restrição "nenhum valor de referência alterado sem decisão": respeitada.
 
-**Estado:** os dois achados da rodada 5 foram corrigidos pelo @dev depois do veredito, com teste vermelho antes; essa correção **não passou por nova revisão do QA**. A story volta a `InProgress`. Próximo passo é decisão do dono: autorizar uma sexta rodada de QA (fora do limite do loop) ou outro encaminhamento.
+**Estado:** gate CONCERNS. A story fica em `InReview` e só vai a `Done` quando o dono assinar os golden cases dos ACs 4 e 5, como exige a Definição de Pronto. Se o dono preferir aprovar sem assinar, o veredito passa a WAIVED, com a dispensa registrada aqui.
 
 ## Change Log
 
@@ -357,3 +365,4 @@ Checks na rodada 5: code review CONCERNS; testes CONCERNS; ACs FAIL (AC1); regre
 | 2026-12-01 | 0.3.0 | Status: Ready → InProgress. Decisões D1–D4 registradas pelo dono | @dev (Dex) |
 | 2026-12-01 | 0.4.0 | Status: InProgress → InReview. AC1–AC8 implementados com TDD; AC5 cumprido na forma da decisão D1 (nenhuma faixa fixa: faixas legadas removidas do TypeScript, biblioteca segue rascunho sem consumidor); documento de proveniência entregue (AC6). Pendente: assinatura dos golden cases e `graphify update .` | @dev (Dex) |
 | 2026-12-01 | 0.5.0 | QA gate FAIL em 5 rodadas (limite do loop). Status: InReview → InProgress. Detecção de faixa impressa reescrita (parser 1.2.2); número com milhar malformado recusado; mensagens de reescrita corrigidas; `LocalExtractionReview` usa o parser único. Mudança de comportamento: linhas indecidíveis (`N até M` sozinho, três números encadeados pelo mesmo traço) passam a ir para conferência manual em vez de serem lidas | @qa (Quinn) / @dev (Dex) |
+| 2026-12-01 | 0.6.0 | QA gate CONCERNS na rodada 7. Status: InProgress → InReview, aguardando assinatura dos golden cases pelo dono. Parser 1.2.3; escopo do parser de texto congelado | @qa (Quinn) |

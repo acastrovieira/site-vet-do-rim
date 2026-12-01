@@ -495,3 +495,63 @@ test('ITER-001 QA-N4: a thousands group cannot start with zero', () => {
   assert.equal(parseLocalNumber('0,125').value, 0.125)
   assert.equal(parseLocalNumber('0.5').value, 0.5)
 })
+
+// ── ITER-001 / QA gate 3, achados R1 e R2 ──────────────────────────────────
+
+test('ITER-001 QA-R1: a value separated from its interval by a dash is never taken as the lower limit', () => {
+  // Só aparece com resultado ABAIXO da faixa: o valor baixo sumia e o limite
+  // superior entrava como resultado do paciente.
+  const cases: Array<[line: string, value: number, min: number, max: number]> = [
+    ['Albumina 2,1 g/dL – 2,6 a 3,3', 2.1, 2.6, 3.3],
+    ['Albumina 2,1 g/dL — 2,6 a 3,3', 2.1, 2.6, 3.3],
+    ['Albumina 2,1 g/dL - 2,6 a 3,3', 2.1, 2.6, 3.3],
+    ['Creatinina 0,3 mg/dL — 0,5 a 1,8', 0.3, 0.5, 1.8],
+    ['Albumina 2,1 - 2,6 a 3,3', 2.1, 2.6, 3.3],
+    ['Albumina 2,1 g/dL - 2,6-3,3', 2.1, 2.6, 3.3],
+    ['Albumina 2,6-3,3 - 2,1 g/dL', 2.1, 2.6, 3.3],
+    ['Creatinina 0,5 mg/dL-1,8 - 0,3', 0.3, 0.5, 1.8],
+  ]
+  for (const [line, value, min, max] of cases) {
+    const item = parseLocalLabText([line], 'pdf-text').items[0]
+    assert.deepEqual([item?.value, item?.referenceMin, item?.referenceMax], [value, min, max], line)
+  }
+})
+
+test('ITER-001 QA-R1: three chained numbers with the same kind of dash are sent to review, never guessed', () => {
+  // '0,3 – 0,5 – 1,8' (resultado abaixo da faixa) e '0,5 – 1,8 – 2,1'
+  // (resultado acima) têm a mesma forma. Nenhuma leitura é presumida.
+  for (const line of [
+    'Creatinina 0,3 mg/dL – 0,5 – 1,8',
+    'Creatinina 0,5 – 1,8 – 2,1 mg/dL',
+    'Albumina 2,1 – 2,6 – 3,3 g/dL',
+    'Creatinina 0,3 - 0,5 mg/dL - 1,8',
+  ]) {
+    const draft = parseLocalLabText([line], 'pdf-text')
+    const item = draft.items[0]
+    assert.equal(item?.value, null, line)
+    assert.equal(item?.selected, false, line)
+    assert.equal(item?.confidence, 'low', line)
+    assert.ok(item?.flags.includes('ambiguous_interval'), line)
+    assert.equal(item?.referenceMin, null, line)
+    assert.ok(draft.warnings.some((warning) => /não foram pré-selecionados/.test(warning)), line)
+  }
+})
+
+test('ITER-001 QA-R2: only a labelled previous-result column is removed', () => {
+  const reference = parseLocalLabText(['Ureia ref. anterior 21 a 60 mg/dL 85'], 'pdf-text').items[0]
+  assert.deepEqual(
+    [reference?.value, reference?.referenceMin, reference?.referenceMax],
+    [85, 21, 60],
+  )
+  const loose = parseLocalLabText(['Creatinina anterior 2,1 mg/dL 0,5 a 1,8'], 'pdf-text').items[0]
+  assert.deepEqual([loose?.value, loose?.referenceMin, loose?.referenceMax], [2.1, 0.5, 1.8])
+
+  for (const line of [
+    'Creatinina 2,1 mg/dL 0,5 a 1,8 Anterior: 1,1',
+    'Creatinina 2,1 mg/dL 0,5 a 1,8 Resultados anteriores: 1,1',
+    'Creatinina 2,1 mg/dL 0,5 a 1,8 Anterior = 1,1 mg/dL',
+  ]) {
+    const item = parseLocalLabText([line], 'pdf-text').items[0]
+    assert.deepEqual([item?.value, item?.referenceMin, item?.referenceMax], [2.1, 0.5, 1.8], line)
+  }
+})

@@ -13,7 +13,7 @@ import {
 } from './parameter-catalog.ts'
 import { findLocalNumberTokens, parseLocalNumber } from './number-parser.ts'
 
-export const LOCAL_PARSER_VERSION = '1.1.2'
+export const LOCAL_PARSER_VERSION = '1.2.0'
 
 const UNIT_PATTERNS: Array<[RegExp, string]> = [
   [/(?:x|×)?\s*10\s*(?:\^|[*])?\s*6\s*\/\s*(?:(?:u|µ|μ)l|mm(?:\^?3|³))/i, '×10⁶/µL'],
@@ -83,18 +83,19 @@ const UNIT_MARK = '§'
  */
 function markUnits(line: string) {
   return UNIT_PATTERNS.reduce(
-    (text, [pattern]) => text.replace(new RegExp(pattern.source, `${pattern.flags.replace('g', '')}g`), ` ${UNIT_MARK} `),
+    (text, [pattern]) => text.replace(new RegExp(pattern.source, `${pattern.flags.replace('g', '')}g`), UNIT_MARK),
     line,
   )
 }
 
 /**
  * Coluna de resultado anterior ('Anterior: 1,1', 'Resultado anterior: 70'):
- * o número é de outro exame e não pode virar valor atual nem limite.
+ * o número é de outro exame e não pode virar valor atual nem limite. Exige
+ * ':' ou '=' para não engolir números de 'ref. anterior 21 a 60'.
  */
 function removePreviousResult(evidence: string) {
   return evidence.replace(
-    /(?:resultados?\s+)?anterior(?:es)?\s*[:=]?\s*(?:<=|>=|<|>|≤|≥)?\s*[+-]?\d[\d.,]*/gi,
+    /(?:resultados?\s+)?anterior(?:es)?\s*[:=]\s*(?:<=|>=|<|>|≤|≥)?\s*[+-]?\d[\d.,]*/gi,
     ' ',
   )
 }
@@ -144,31 +145,90 @@ function confidenceFor(source: LocalExtractionSource, flags: string[], unit: str
  * qualificador; caso contrário devolve null e a leitura posicional continua
  * valendo.
  */
-function findPrintedReferenceInterval(evidence: string) {
-  const pattern = new RegExp(
-    `(?<![\\d.,])([+-]?\\d[\\d.,]*)\\s*(?:${UNIT_MARK}\\s*)?(-|–|—|at[eé]|a|to)\\s*([+-]?\\d[\\d.,]*)(?![\\d.,])`,
-    'gi',
-  )
-  for (const match of evidence.matchAll(pattern)) {
-    const min = parseLocalNumber(match[1])
-    const max = parseLocalNumber(match[3])
-    const usable = [min, max].every(
-      (candidate) => candidate.value !== null && !candidate.ambiguous && !candidate.qualifier,
-    )
-    if (!usable) continue
-    // Faixa invertida não é faixa: 'Ureia 85 mg/dL até 60' é resultado + limite
-    // superior. Tenta o próximo candidato da linha.
-    if ((min.value as number) > (max.value as number)) continue
+interface IntervalCandidate {
+  first: number
+  min: ReturnType<typeof parseLocalNumber>
+  max: ReturnType<typeof parseLocalNumber>
+  start: number
+  end: number
+  strength: number
+  writtenWithUpTo: boolean
+}
 
-    return {
-      min,
-      max,
-      /** 'N até M' também pode ser resultado + limite superior; ver createItem. */
-      writtenWithUpTo: /^at/i.test(match[2]),
-      remainingEvidence: `${evidence.slice(0, match.index)} ${evidence.slice(match.index + match[0].length)}`,
-    }
+type PrintedReference =
+  | { kind: 'interval'; min: IntervalCandidate['min']; max: IntervalCandidate['max']; writtenWithUpTo: boolean; remainingEvidence: string }
+  | { kind: 'ambiguous'; firstNumberText: string }
+
+/**
+ * Força com que o trecho entre dois números indica "isto é uma faixa":
+ * 3 — conector por palavra ('a', 'até', 'to'), que não tem outro uso;
+ * 2 — traço colado ('0,5-1,8');
+ * 1 — traço com espaços ('0,5 - 1,8'), que também separa resultado e faixa.
+ * A presença de unidade não muda a força: '0,3 mg/dL – 0,5 – 1,8' e
+ * '0,3 - 0,5 mg/dL - 1,8' pedem leituras opostas, então empate vai para
+ * conferência em vez de ser adivinhado.
+ */
+function connectorStrength(gap: string): { strength: number; upTo: boolean } | null {
+  const match = new RegExp(`^(\\s*)(${UNIT_MARK})?(\\s*)(-|–|—|at[eé]|a|to)(\\s*)$`, 'i').exec(gap)
+  if (!match) return null
+  const [, lead, unit, before, connector, after] = match
+  if (/^[a-z]/i.test(connector)) {
+    // Palavra exige separação dos dois lados; senão é pedaço de outro texto.
+    const separatedBefore = Boolean(before) || (!unit && Boolean(lead))
+    if (!separatedBefore || !after) return null
+    return { strength: 3, upTo: /^at/i.test(connector) }
   }
-  return null
+  const tight = !before && !after && (Boolean(unit) || !lead)
+  if (tight) return { strength: 2, upTo: false }
+  return { strength: 1, upTo: false }
+}
+
+/**
+ * Localiza a faixa impressa entre todos os pares de números vizinhos da linha.
+ * Quando dois pares que compartilham um número empatam em força
+ * ('2,1 – 2,6 – 3,3'), não há como saber qual número é o resultado: devolve
+ * 'ambiguous' e o item vai para conferência, sem pré-seleção.
+ */
+function findPrintedReferenceInterval(evidence: string): PrintedReference | null {
+  const numbers = [...evidence.matchAll(/(?<![\d.,])\d[\d.,]*/g)].map((match) => ({
+    text: match[0].replace(/[.,]+$/, ''),
+    start: match.index,
+    qualified: /(?:<=|>=|<|>|≤|≥)\s*$/.test(evidence.slice(0, match.index)),
+  })).map((number) => ({ ...number, end: number.start + number.text.length }))
+
+  const candidates: IntervalCandidate[] = []
+  for (let index = 0; index < numbers.length - 1; index += 1) {
+    const left = numbers[index]
+    const right = numbers[index + 1]
+    if (left.qualified || right.qualified) continue
+    const connector = connectorStrength(evidence.slice(left.end, right.start))
+    if (!connector) continue
+    const min = parseLocalNumber(left.text)
+    const max = parseLocalNumber(right.text)
+    if (min.value === null || max.value === null || min.ambiguous || max.ambiguous) continue
+    // Faixa invertida não é faixa: 'Ureia 85 até 60' é resultado + limite superior.
+    if (min.value > max.value) continue
+    candidates.push({
+      first: index, min, max, start: left.start, end: right.end,
+      strength: connector.strength, writtenWithUpTo: connector.upTo,
+    })
+  }
+  if (candidates.length === 0) return null
+
+  const strongest = Math.max(...candidates.map((candidate) => candidate.strength))
+  const best = candidates.filter((candidate) => candidate.strength === strongest)
+  const chosen = best[0]
+  if (best.some((other) => other !== chosen && Math.abs(other.first - chosen.first) === 1)) {
+    return { kind: 'ambiguous', firstNumberText: numbers[chosen.first].text }
+  }
+
+  return {
+    kind: 'interval',
+    min: chosen.min,
+    max: chosen.max,
+    writtenWithUpTo: chosen.writtenWithUpTo,
+    remainingEvidence: `${evidence.slice(0, chosen.start)} ${evidence.slice(chosen.end)}`,
+  }
 }
 
 /**
@@ -202,22 +262,29 @@ function createItem(
   }
   numericEvidence = removePreviousResult(markUnits(numericEvidence))
 
-  const printedReference = findPrintedReferenceInterval(numericEvidence)
+  const found = findPrintedReferenceInterval(numericEvidence)
+  const printedReference = found?.kind === 'interval' ? found : null
   if (printedReference) numericEvidence = printedReference.remainingEvidence
   numericEvidence = removeOneSidedUpperLimit(numericEvidence)
 
   const tokens = findLocalNumberTokens(numericEvidence)
 
-  // 'Creatinina 1,5 até 1,8', sem mais nada na linha: não dá para saber se 1,5
-  // é o resultado (com limite superior 1,8) ou o início da faixa. Nada é
+  // Indecidível de duas formas: três números encadeados com o mesmo tipo de
+  // traço ('2,1 – 2,6 – 3,3'), ou 'N até M' sem mais nada na linha (1,5 pode
+  // ser o resultado com limite superior 1,8, ou o início da faixa). Nada é
   // presumido: o item vai para conferência, sem valor e sem pré-seleção.
-  if (tokens.length === 0 && printedReference?.writtenWithUpTo) {
+  const undecidable = found?.kind === 'ambiguous'
+    ? { flag: 'ambiguous_interval', text: found.firstNumberText }
+    : tokens.length === 0 && printedReference?.writtenWithUpTo
+      ? { flag: 'ambiguous_upper_limit', text: printedReference.min.raw }
+      : null
+  if (undecidable) {
     return {
       id: `${page}-${definition.key}-${index}`,
       key: definition.key,
       label: definition.label,
       value: null,
-      valueText: printedReference.min.raw,
+      valueText: undecidable.text,
       qualifier: null,
       unit,
       referenceMin: null,
@@ -228,7 +295,7 @@ function createItem(
       rawLine: line.slice(0, 500),
       page,
       confidence: 'low',
-      flags: ['ambiguous_upper_limit'],
+      flags: [undecidable.flag],
       selected: false,
     }
   }

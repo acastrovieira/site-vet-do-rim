@@ -44,7 +44,7 @@ Execução: runbook [`runbooks/iter-000-conferencia-producao.md`](runbooks/iter-
 | V-02 | Vercel: legado publicado? `vetdorim.com.br/lab_evolution` aponta para ele? | PENDENTE — aguardando execução do runbook docs/runbooks/iter-000-conferencia-producao.md | — |
 | S-01 | Supabase: project ref deste site | **OK** — `ycclyzoslirpnnwgzrqx` (URL confirmada pelo dono). | 2026-12-01 |
 | S-02 | Supabase: ref igual ao do legado (`ycclyzoslirpnnwgzrqx`)? | **SIM — mesmo projeto do legado.** O ref coincide com o do `.env.example` do app antigo; confirma P-09 (banco compartilhado). | 2026-12-01 |
-| S-03 | Supabase: Edge Functions publicadas (`parse-laudo`, `drive-manager`) | PENDENTE — aguardando execução do runbook docs/runbooks/iter-000-conferencia-producao.md | — |
+| S-03 | Supabase: Edge Functions publicadas (`parse-laudo`, `drive-manager`) | **OK** — só `parse-laudo` publicada; `drive-manager` (do legado) **não existe** no projeto. | 2026-12-01 |
 | S-04 | Supabase: configuração de Auth (painel × `supabase/config.toml`) | Confirmação de e-mail **mantida**; MFA **não será adotado** (decisão do dono). Configuração de e-mail a melhorar na Sprint 3. | 2026-12-01 |
 | S-06 | Supabase: conteúdo do bucket público `assets` (só imagens institucionais ou há dado de paciente/tutor?) | **Resolvido pelo dono:** continha só uma logo antiga, já excluída. Bucket `assets` (público) segue existindo vazio — remover na Sprint 3. | 2026-12-01 |
 | S-05 | Supabase: backups (existência, retenção, último restore testado) | **Sem backup acessível ao dono** no plano Free. Backup lógico agendado entra na Sprint 7. | 2026-12-01 |

@@ -100,7 +100,7 @@ InReview — parte de repositorio aprovada pelo @qa (CONCERNS); aguardando evide
 - [ ] Rodar o pacote no SQL Editor e colar resultados em `docs/STATUS.md` (AC9)
 - [ ] Conferir paineis Vercel e Supabase pelo checklist (AC9)
 - [x] Decidir sobre arquivar o repo legado (AC9) — decidido: arquivar (2026-12-01); execução no GitHub pelo dono
-- [ ] Remover `drive-manager` se publicada (AC9)
+- [x] Remover `drive-manager` se publicada (AC9) — não publicada (S-03, 2026-12-01)
 
 ## Riscos
 
@@ -196,3 +196,4 @@ M (2-3 dias de agente, mais tempo do dono para colar evidencias).
 | 2026-12-01 | 0.3.2 | Decisao #6 registrada: arquivar o repo legado. Arquivamento via API bloqueado pelo proxy da sessao; dono executa em Settings → Danger Zone | @aiox-master (Orion) |
 | 2026-12-01 | 0.3.3 | Evidencias P-01 a P-10.b registradas no STATUS; SEC-010 ajustada (falso positivo de service_role); achados PROD-1 a PROD-4; S-06 (bucket `assets`) adicionado ao checklist | @aiox-master (Orion) |
 | 2026-12-01 | 0.3.4 | Respostas do dono: S-01/S-02 (mesmo projeto do legado), S-04 (sem MFA, manter confirmacao de e-mail), S-05 (plano Free sem backup), S-06 (logo antiga excluida). Pendentes: S-03, V-01, V-02 | @aiox-master (Orion) |
+| 2026-12-01 | 0.3.5 | S-03: so `parse-laudo` publicada; `drive-manager` inexistente. Pendentes: V-01, V-02 | @aiox-master (Orion) |

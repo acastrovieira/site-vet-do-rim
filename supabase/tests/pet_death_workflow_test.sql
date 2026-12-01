@@ -54,11 +54,18 @@ SELECT is(
   'pet_death_events keeps an append-only BEFORE UPDATE/DELETE trigger'
 );
 
+-- ITER-002 (AC15): 'PUBLIC' nao e nome de papel para has_function_privilege
+-- (erro role "PUBLIC" does not exist). O grant a PUBLIC e conferido direto na
+-- ACL efetiva da funcao (grantee 0 = PUBLIC; ACL nula = default, que concede
+-- EXECUTE a PUBLIC e portanto tambem reprova).
 SELECT ok(
-  NOT has_function_privilege(
-    'PUBLIC',
-    'private.record_pet_death(uuid, uuid, uuid, date, text, text)',
-    'EXECUTE'
+  NOT EXISTS (
+    SELECT 1
+    FROM pg_proc AS p
+    CROSS JOIN LATERAL aclexplode(COALESCE(p.proacl, acldefault('f', p.proowner))) AS a
+    WHERE p.oid = 'private.record_pet_death(uuid, uuid, uuid, date, text, text)'::regprocedure
+      AND a.grantee = 0
+      AND a.privilege_type = 'EXECUTE'
   )
     AND NOT has_function_privilege(
       'authenticated',

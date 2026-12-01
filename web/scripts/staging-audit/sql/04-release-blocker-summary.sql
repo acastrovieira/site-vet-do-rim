@@ -145,13 +145,16 @@ WITH checks AS (
     'SEC-010-unconditional-core-policy',
     'P0',
     count(*) = 0,
-    'core policies must not use an unconditional true predicate'
+    'core policies for client roles must not use an unconditional true predicate'
   FROM pg_catalog.pg_policies
   WHERE schemaname = 'public'
     AND tablename IN (
       'profiles', 'tutores', 'pets', 'colaboradores',
       'laudos_pdf', 'triagens', 'follow_ups'
     )
+    -- Policies exclusivas do service_role nao abrem acesso a clientes
+    -- (service_role ja ignora RLS); ex.: service_role_insert_profile.
+    AND roles <> ARRAY['service_role']::name[]
     AND (
       btrim(COALESCE(qual, '')) IN ('true', '(true)')
       OR btrim(COALESCE(with_check, '')) IN ('true', '(true)')

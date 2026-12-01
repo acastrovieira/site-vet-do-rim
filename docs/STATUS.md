@@ -2,7 +2,7 @@
 
 > **Fonte única de estado do projeto.** Se outro documento contradiz este, vale este. Atualize aqui (com data e evidência) em vez de escrever status em outros arquivos.
 
-- **Última atualização:** 2026-12-01 (story `ITER-000`, @architect)
+- **Última atualização:** 2026-12-01 (story `ITER-000`, evidências de produção P-01 a P-10.b)
 - **Índice da documentação:** [`docs/README.md`](README.md) · **Plano vigente:** [`docs/plano-iteracao-2026-12.md`](plano-iteracao-2026-12.md)
 
 ## 1. Repositório
@@ -11,16 +11,16 @@
 |---|---|
 | `main` | `6af9705` (2026-12-01) |
 | Branch de trabalho | `claude/practical-albattani-qnh8nn` (Sprint 0 / `ITER-000`) |
-| Gates (2026-12-01) | `npm run lint` OK · `npm run typecheck` OK · `npm test` **198/198** OK. Build e E2E não executados |
+| Gates (2026-12-01) | `npm run lint` OK · `npm run typecheck` OK · `npm test` **206/206** OK. Build e E2E não executados |
 | Auditoria geral | **61/100** — [`relatorios/auditoria-geral-2026-12-01.md`](relatorios/auditoria-geral-2026-12-01.md) |
 | Migrations no repositório | 31 em `supabase/migrations/` (última: `20261119120000`), protegidas por `supabase/migration-integrity.json` |
 | Sprint em andamento | Sprint 0 — [`stories/ITER-000.verdade-producao-base-documental.md`](stories/ITER-000.verdade-producao-base-documental.md) |
 
 ## 2. Produção
 
-- **Último estado atestado:** reconciliação de 2026-11-04 — histórico de produção igual ao repositório **até a migration `20261104000000`** (29 versões). Fonte: [`relatorios/reconciliacao-producao-2026-11-04.md`](relatorios/reconciliacao-producao-2026-11-04.md).
-- **`20261118120000`** (blindagem de segurança): **sem evidência de aplicação**.
-- **`20261119120000`** (fluxo de óbito, `record_pet_death`): **sem evidência de aplicação** — o código em `main` já chama a função (P0-6).
+- **Último estado atestado:** 2026-12-01, pacote somente leitura da `ITER-000` — **as 31 migrations do repositório estão aplicadas em produção**, sem versões extras (P-01). A anterior era a reconciliação de 2026-11-04 ([`relatorios/reconciliacao-producao-2026-11-04.md`](relatorios/reconciliacao-producao-2026-11-04.md)).
+- **`20261118120000`** (blindagem) e **`20261119120000`** (óbito): **aplicadas e com objetos conferidos** (P-02, P-03). P0-6 encerrado.
+- **Volume em produção (2026-12-01):** 10 perfis (2 vet/admin), 1 clínica, 3 laudos — operação piloto.
 - Edge Function `parse-laudo`: v11 publicada em 2026-11-05 (mesma fonte). Nada verificado depois disso.
 
 ### 2.1 Evidências de produção
@@ -29,23 +29,24 @@ Execução: runbook [`runbooks/iter-000-conferencia-producao.md`](runbooks/iter-
 
 | ID | Verificação | Resultado | Data |
 |---|---|---|---|
-| P-01 | Migrations aplicadas em produção × as 31 do repositório | PENDENTE — aguardando execução do runbook docs/runbooks/iter-000-conferencia-producao.md | — |
-| P-02 | Objetos da `20261118120000` presentes | PENDENTE — aguardando execução do runbook docs/runbooks/iter-000-conferencia-producao.md | — |
-| P-03 | Objetos da `20261119120000` presentes (`record_pet_death`, `pet_death_events`) | PENDENTE — aguardando execução do runbook docs/runbooks/iter-000-conferencia-producao.md | — |
-| P-04 | Cota de IA: `profiles` com `ai_quota_reset_date` nulo (contagem) | PENDENTE — aguardando execução do runbook docs/runbooks/iter-000-conferencia-producao.md | — |
-| P-05 | Laudos por status (contagem; em especial `processando`) | PENDENTE — aguardando execução do runbook docs/runbooks/iter-000-conferencia-producao.md | — |
-| P-06 | Claims de IA presos (`retryable_error`/`processing` com lease vencida) | PENDENTE — aguardando execução do runbook docs/runbooks/iter-000-conferencia-producao.md | — |
-| P-07 | Policies de `storage.objects` | PENDENTE — aguardando execução do runbook docs/runbooks/iter-000-conferencia-producao.md | — |
-| P-08 | Número de clínicas e de memberships `clinic_admin` | PENDENTE — aguardando execução do runbook docs/runbooks/iter-000-conferencia-producao.md | — |
-| P-09 | Indícios do app legado no banco (ex.: `to_regclass('public.subscriptions')`) | PENDENTE — aguardando execução do runbook docs/runbooks/iter-000-conferencia-producao.md | — |
-| P-10 | Bloqueadores de segurança (grants, SECURITY DEFINER, policies — pacote `01`–`05`) | PENDENTE — aguardando execução do runbook docs/runbooks/iter-000-conferencia-producao.md | — |
-| P-10.b | Funções SECURITY DEFINER e quem pode executá-las (bloco do `02`) | PENDENTE — aguardando execução do runbook docs/runbooks/iter-000-conferencia-producao.md | — |
+| P-01 | Migrations aplicadas em produção × as 31 do repositório | **OK** — 31 de 31 aplicadas; nenhuma versão extra; última `20261119120000`. | 2026-12-01 |
+| P-02 | Objetos da `20261118120000` presentes | **OK** — FORCE RLS em `profiles`; `clinic_id` NOT NULL 6/6; `profiles_select_own` presente e a antiga ausente; `authenticated` sem INSERT/UPDATE/DELETE em `laudos_pdf`; índices/constraint e trigger de óbito presentes. | 2026-12-01 |
+| P-03 | Objetos da `20261119120000` presentes (`record_pet_death`, `pet_death_events`) | **OK** — `pet_death_events` com RLS forçada; `record_pet_death` (public e private) executável só por `service_role`; trigger append-only e policy presentes. | 2026-12-01 |
+| P-04 | Cota de IA: `profiles` com `ai_quota_reset_date` nulo (contagem) | **ATENÇÃO — P0-5 confirmado:** 10 de 10 perfis (2 de 2 vet/admin) com `ai_quota_reset_date` nulo. Nenhum perfil com cota esgotada hoje; nenhum com cota mal configurada. Papel da consulta ignora RLS (P-04.0 OK). | 2026-12-01 |
+| P-05 | Laudos por status (contagem; em especial `processando`) | **ATENÇÃO:** 3 laudos (0 pendente, 1 processando, 1 concluído, 1 erro). **1 laudo preso em `processando`** há mais de 30 min, sem claim associado (hipótese não confirmada: resquício do fluxo anterior ao controle de claims). | 2026-12-01 |
+| P-06 | Claims de IA presos (`retryable_error`/`processing` com lease vencida) | **OK** — 0 claims no banco; nenhuma cota presa. Função de recuperação existe, mas **pg_cron ausente/ilegível**: nada a agenda (confirma P0-4). | 2026-12-01 |
+| P-07 | Policies de `storage.objects` | **OK** — RLS em `storage.objects`; só `reserved_upload_laudos` (INSERT) e `reserved_read_laudos` (SELECT), ambas `{authenticated}`, bucket `laudos` + `can_access_reserved_laudo_object` restrito a vet/clinic_admin. | 2026-12-01 |
+| P-08 | Número de clínicas e de memberships `clinic_admin` | **ATENÇÃO:** 1 clínica ativa; 2 memberships `vet` ativas; **0 `clinic_admin`** (clínica sem administrador). Nenhum vet/admin sem membership. | 2026-12-01 |
+| P-09 | Indícios do app legado no banco (ex.: `to_regclass('public.subscriptions')`) | **ATENÇÃO — banco compartilhado com o legado:** `public.subscriptions` existe (1 linha, 1 policy), não declarada por nenhuma migration. **Bucket público `assets`** não declarado pelo repositório (conteúdo não verificado). Nenhuma coluna ou função extra em `public` por nome. | 2026-12-01 |
+| P-10 | Bloqueadores de segurança (grants, SECURITY DEFINER, policies — pacote `01`–`05`) | **OK após ajuste do verificador** — 11/12 passaram de primeira; a SEC-010 acusou só `service_role_insert_profile` (`{service_role}`, `WITH CHECK true`), que não abre acesso a cliente. SEC-010 passou a ignorar policies exclusivas do `service_role` (validado em Postgres local: ainda reprova `true` para `authenticated`). | 2026-12-01 |
+| P-10.b | Funções SECURITY DEFINER e quem pode executá-las (bloco do `02`) | **ATENÇÃO (drift baixo):** nenhuma função executável por `PUBLIC`; todas as SECURITY DEFINER com `search_path` fixo. Porém existe `public.current_user_is_admin()` — SECURITY DEFINER, `search_path=public`, executável por `anon` e `authenticated` — que o repositório **remove** em `20260624000100:86`. Provável resquício/uso do legado (`subscriptions`). `consume_clinical_rate_limit` com `search_path` não vazio (já conhecido). | 2026-12-01 |
 | V-01 | Vercel: projetos e domínios | PENDENTE — aguardando execução do runbook docs/runbooks/iter-000-conferencia-producao.md | — |
 | V-02 | Vercel: legado publicado? `vetdorim.com.br/lab_evolution` aponta para ele? | PENDENTE — aguardando execução do runbook docs/runbooks/iter-000-conferencia-producao.md | — |
 | S-01 | Supabase: project ref deste site | PENDENTE — aguardando execução do runbook docs/runbooks/iter-000-conferencia-producao.md | — |
 | S-02 | Supabase: ref igual ao do legado (`ycclyzoslirpnnwgzrqx`)? | PENDENTE — aguardando execução do runbook docs/runbooks/iter-000-conferencia-producao.md | — |
 | S-03 | Supabase: Edge Functions publicadas (`parse-laudo`, `drive-manager`) | PENDENTE — aguardando execução do runbook docs/runbooks/iter-000-conferencia-producao.md | — |
 | S-04 | Supabase: configuração de Auth (painel × `supabase/config.toml`) | PENDENTE — aguardando execução do runbook docs/runbooks/iter-000-conferencia-producao.md | — |
+| S-06 | Supabase: conteúdo do bucket público `assets` (só imagens institucionais ou há dado de paciente/tutor?) | PENDENTE — aguardando execução do runbook docs/runbooks/iter-000-conferencia-producao.md | — |
 | S-05 | Supabase: backups (existência, retenção, último restore testado) | PENDENTE — aguardando execução do runbook docs/runbooks/iter-000-conferencia-producao.md | — |
 
 Resultado que revele migration não aplicada ou bloqueador de segurança **não** é corrigido nesta tabela: vira story própria (ver `ITER-000`, Definição de pronto).
@@ -60,8 +61,17 @@ Fonte: [auditoria 2026-12-01, seção 3](relatorios/auditoria-geral-2026-12-01.m
 | P0-2 | Lançamento manual lê milhar pt-BR como decimal (`12.500` → 12,5) | 1 |
 | P0-3 | Laudo por IA trava após falha recuperável e prende 1 unidade de cota | 2 |
 | P0-4 | `recover_expired_laudo_claims` não é chamada por nada | 2 |
-| P0-5 | Cota mensal de IA nunca renova (`ai_quota_reset_date` nulo) — dado de produção em P-04 | 2 |
-| P0-6 | `20261118120000` e `20261119120000` sem evidência em produção — conferência em P-01 a P-03 | 0 |
+| P0-5 | Cota mensal de IA nunca renova (`ai_quota_reset_date` nulo) — **confirmado em produção: 10/10 perfis** (P-04) | 2 |
+| ~~P0-6~~ | ~~`20261118120000` e `20261119120000` sem evidência em produção~~ — **encerrado:** aplicadas (P-01 a P-03) | 0 |
+
+### 3.1 Achados novos da conferência de produção (2026-12-01)
+
+| # | Achado | Evidência | Sprint |
+|---|---|---|---|
+| PROD-1 | 1 laudo preso em `processando` sem claim; a recuperação automática não o alcança | P-05.2, P-06.1 | 2 |
+| PROD-2 | Clínica ativa sem `clinic_admin` (só 2 vets); bloqueia a regra planejada "clínica ativa exige admin" | P-08.3 | 3 (escrita em produção com runbook) |
+| PROD-3 | Banco compartilhado com o app legado: `public.subscriptions` (1 linha) e `public.current_user_is_admin()` (SECURITY DEFINER, `search_path=public`, executável por `anon`), ambos fora do repositório | P-09.1–3, P-10.b | 3 (remover após confirmar S-02/S-03 e dependências) |
+| PROD-4 | Bucket público `assets` não declarado pelo repositório | P-09.6 | conferir já (S-06); remediar na 3 se houver dado pessoal |
 
 ## 4. Decisões
 

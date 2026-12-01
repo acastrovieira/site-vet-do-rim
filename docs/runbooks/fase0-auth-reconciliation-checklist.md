@@ -352,11 +352,11 @@ compartilhado publicamente):
    - Ao fazer esses testes, não printe nem cole tokens, chaves de API, ou senhas em
      nenhum lugar (chat, ticket, documento). Só descreva o resultado ("passou"/"falhou").
 
-7. **Registre o resultado:** depois de rodar esta verificação, atualize a seção "P1 —
-   configuração Auth/Edge remota não reconciliada" da auditoria de produção
-   (`docs/auditoria-production-readiness-2026-07-16.md`) ou crie uma nota de acompanhamento
-   confirmando que o Dashboard e o `config.toml` estão reconciliados, com a data em que isso
-   foi verificado.
+7. **Registre o resultado:** depois de rodar esta verificação, registre a data e o
+   resultado ("reconciliado" / "divergente", sem segredos) na linha **S-04** de
+   [`docs/STATUS.md`](../STATUS.md). A auditoria de produção de 2026-07-16 citada em
+   versões anteriores deste checklist foi arquivada em
+   `docs/_archive/auditoria-production-readiness-2026-07-16.md` e não recebe mais atualizações.
 
 ---
 

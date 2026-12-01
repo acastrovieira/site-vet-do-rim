@@ -96,6 +96,8 @@ Sprints 1 e 5 podem rodar em paralelo com a 0. A 2 e a 3 só depois da 0, porque
 6. RPC transacional com idempotência para `results-local` e lançamento manual (evita exame duplicado por duplo clique).
 7. Decidir o destino de `exam_result_items` (fonte de verdade ou remoção).
 8. Teste comportamental pgTAP de claim, retry, expiração e refund.
+9. Destravar o laudo preso em `processando` sem claim (PROD-1, `docs/STATUS.md` §3.1) com runbook, e cobrir esse caso na recuperação.
+10. Backfill de `ai_quota_reset_date` nos 10 perfis de produção (P0-5 confirmado em P-04).
 
 **Critério de pronto:** teste que simula timeout seguido de nova tentativa termina em laudo concluído e cota correta; migrations novas no manifesto de integridade; runbook de aplicação em produção.
 
@@ -115,11 +117,12 @@ Sprints 1 e 5 podem rodar em paralelo com a 0. A 2 e a 3 só depois da 0, porque
 2. Migration que aborta se houver policy fora da lista aprovada em `storage.objects`; trigger "clínica ativa exige admin".
 3. Fechar escrita direta via Data API em `tutores`, `pets`, `triagens`, `follow_ups`, `colaboradores` (RPC) ou adicionar `CHECK` de tamanho e rate limit em trigger.
 4. Exigir clínica ativa em todas as rotas clínicas (403 `CLINIC_REQUIRED`).
-5. Autenticação: MFA TOTP (obrigatório para `clinic_admin`), requisitos de senha, senha vazada, confirmação de e-mail, captcha.
+5. Autenticação, **sem MFA** (decisão do dono, 2026-12-01): manter a confirmação de e-mail e melhorar sua configuração (redirect URLs, expiração do link, templates, SMTP próprio, limites de envio), requisitos de senha, proteção contra senha vazada e captcha no cadastro e login.
 6. Link de e-mail: página intermediária com POST no lugar do consumo por GET.
 7. Rate limit distribuído e alerta real (log drain); Edge Function falha fechada sem rate limit.
 8. CSP com nonce e host exato do Supabase; uma única fonte de headers.
 9. Tirar a service-role key do workflow de keep-alive.
+10. Achados da conferência de produção (`docs/STATUS.md` §3.1): promover o dono a `clinic_admin` (PROD-2); remover `public.subscriptions` e `public.current_user_is_admin()` do app legado após checar dependências (PROD-3); remover o bucket público vazio `assets` (PROD-4); excluir o projeto `vet-do-rim-analise-laboratorial` na Vercel (V-02). Tudo com runbook, executado pelo dono.
 
 **Critério de pronto:** teste negativo roda no CI; advisors de segurança sem warning; itens verificados também no painel de produção.
 
@@ -203,7 +206,7 @@ Sprints 1 e 5 podem rodar em paralelo com a 0. A 2 e a 3 só depois da 0, porque
 2. Fluxo de eliminação/anonimização do titular; revisão das FKs `RESTRICT`.
 3. Avaliar cifrar ou hashear CPF; minimizar o que vai ao provedor de IA.
 4. Correção e exclusão de exame concluído com trilha de auditoria.
-5. Backup e restore testados, com RPO/RTO; runbook único de deploy e rollback.
+5. Backup e restore testados, com RPO/RTO. No plano Free do Supabase o painel não oferece backup ao dono (S-05): backup lógico agendado (`pg_dump` via GitHub Actions para armazenamento cifrado) até eventual mudança de plano; runbook único de deploy e rollback.
 6. Alertas reais e error tracking; cron consolidado em um orquestrador.
 
 **Decisão sua antes de começar:** prazos de retenção; revisão jurídica da política de privacidade e dos contratos com operadores.

@@ -1,30 +1,103 @@
-# Governanca da documentacao
+# Documentação — índice
 
-**Estado de release vigente (2026-07-17): NO-GO para dados e pacientes reais.**
+- **Estado do projeto:** [`STATUS.md`](STATUS.md) é a fonte única (produção, migrations, gates, pendências, decisões). Nenhum outro documento substitui o que está lá.
+- **Plano vigente:** [`plano-iteracao-2026-12.md`](plano-iteracao-2026-12.md), a partir da [auditoria geral de 2026-12-01](relatorios/auditoria-geral-2026-12-01.md).
+- **Histórico:** documentos superados ficam em [`_archive/`](_archive/README.md). São registro do que se sabia na época e não autorizam nada.
+- Índice reescrito em 2026-12-01 pela story `ITER-000` (o índice anterior apontava para o NO-GO de julho como estado vigente).
 
-A fonte atual de decisao e o [relatorio integral de readiness](auditoria-production-readiness-2026-07-16.md). Nenhum checklist, dashboard ou registro historico anterior pode substituir esse veredito.
+## Regra para operações remotas
 
-## Documentos normativos atuais
+Nada é aplicado em produção (migration, deploy, exclusão, teste com dados reais) sem runbook ativo deste índice e confirmação explícita do dono. Ambientes de homologação seguem o gate de [`runbooks/staging-homologacao-e2e-runbook.md`](runbooks/staging-homologacao-e2e-runbook.md) (projeto declarado, `SUPABASE_ENVIRONMENT=staging`, confirmação vinculada ao project ref, dados sintéticos e limpeza verificável).
 
-- [Auditoria e plano de remediacao](auditoria-production-readiness-2026-07-16.md): decisao, evidencias, riscos e sprints.
-- [Story de auditoria](stories/AUDIT-001.production-readiness-audit.md): rastreabilidade do trabalho e findings.
-- [ADR de tenancy/RLS](architecture/ADR-001-tenancy-clinica-rls.md): arquitetura proposta; nao autoriza migration remota.
-- [Draft de tenancy](architecture/drafts/tenancy/README.md): SQL em quarentena para revisao e ambiente efemero.
-- [Draft transacional de laudos/IA](architecture/drafts/laudos-ia/README.md): contrato em quarentena para revisao.
-- [Plano de revalidacao clinica](clinical/clinical-engine-revalidation-plan.md): gates humanos e tecnicos antes de reativar motores.
-- [Auditoria AIOX e configuracao raiz](aiox-root-config-audit-2026-07-16.md): limita o papel do framework vendorizado e registra drift de versao, paths, agentes, IDEs e documentos.
+## Documentos ativos
 
-## Evidencia historica, nao autorizacao operacional
+| Caminho | Propósito | Última atualização |
+|---|---|---|
+| [`STATUS.md`](STATUS.md) | Fonte única de estado e evidências de produção | 2026-12-01 |
+| [`plano-iteracao-2026-12.md`](plano-iteracao-2026-12.md) | Sprints 0–8, agentes, comandos e decisões pendentes | 2026-12-01 |
+| [`relatorios/auditoria-geral-2026-12-01.md`](relatorios/auditoria-geral-2026-12-01.md) | Auditoria vigente: notas, achados P0/P1/P2, mapa graphify | 2026-12-01 |
+| [`relatorios/reconciliacao-producao-2026-11-04.md`](relatorios/reconciliacao-producao-2026-11-04.md) | Último estado de produção atestado (até `20261104000000`) | 2026-11-05 |
+| [`relatorios/auditoria-cybersecurity-blindagem-2026-11-18.md`](relatorios/auditoria-cybersecurity-blindagem-2026-11-18.md) | Origem da migration de blindagem `20261118120000` | 2026-11-19 |
+| [`stories/ITER-000.verdade-producao-base-documental.md`](stories/ITER-000.verdade-producao-base-documental.md) | Story da Sprint 0 (Done) | 2026-12-01 |
+| [`stories/ITER-001.integridade-dado-clinico.md`](stories/ITER-001.integridade-dado-clinico.md) | Story da Sprint 1 (InReview, aguarda assinatura dos golden cases) | 2026-12-01 |
+| [`stories/LAB-ING-001.ingestao-segura-exames.md`](stories/LAB-ING-001.ingestao-segura-exames.md) | Contrato da fila de ingestão de exames (base do ADR-003) | 2026-08-24 |
+| [`stories/LAB-EVO-001.plano-sprints-lab-evolution.md`](stories/LAB-EVO-001.plano-sprints-lab-evolution.md) | Story em andamento do Lab Evolution (status no topo pode estar desatualizado) | 2026-12-01 (aviso) |
+| [`stories/AUDIT-001.production-readiness-audit.md`](stories/AUDIT-001.production-readiness-audit.md) | Rastreabilidade da auditoria de julho e seus findings | 2026-12-01 (aviso) |
+| [`architecture/ADR-001-tenancy-clinica-rls.md`](architecture/ADR-001-tenancy-clinica-rls.md) | Tenancy por clínica e RLS por membership; seção 0 = estado real | 2026-12-01 |
+| [`architecture/ADR-002-migration-integrity-and-drift.md`](architecture/ADR-002-migration-integrity-and-drift.md) | Migrations append-only e manifesto de integridade | 2026-12-01 (status) |
+| [`architecture/ADR-003-exam-ingestion-evidence-preservation.md`](architecture/ADR-003-exam-ingestion-evidence-preservation.md) | Ingestão de exames e preservação de evidência (lido por teste) | 2026-08-24 |
+| [`architecture/ADR-004-telemetry-privacy-and-metrics-framework.md`](architecture/ADR-004-telemetry-privacy-and-metrics-framework.md) | Telemetria e privacidade; seção 0 = estado real | 2026-12-01 |
+| [`architecture/command-authority-matrix.md`](architecture/command-authority-matrix.md) | Matriz de autoridade de comandos dos agentes (lido por teste) | 2026-07-18 |
+| [`architecture/fase1-tenancy-implementation-spec.md`](architecture/fase1-tenancy-implementation-spec.md) | Spec histórica da Fase 1, citada por migrations imutáveis | 2026-12-01 (aviso) |
+| [`architecture/drafts/tenancy/README.md`](architecture/drafts/tenancy/README.md) | Drafts SQL em quarentena (lidos por teste) | 2026-12-01 (nota) |
+| [`architecture/drafts/laudos-ia/README.md`](architecture/drafts/laudos-ia/README.md) | Contrato claim/finalize/refund em quarentena (lido por teste) | 2026-12-01 (nota) |
+| [`clinical/clinical-engine-revalidation-plan.md`](clinical/clinical-engine-revalidation-plan.md) | Gates para reativar motores clínicos | 2026-11-19 |
+| [`clinical/homologacao-clinica-checklist-2026-11-19.md`](clinical/homologacao-clinica-checklist-2026-11-19.md) | Inventário das ferramentas e decisões veterinárias pendentes | 2026-12-01 (link) |
+| [`clinical/referencias-laboratoriais-extracao-2026-08-30.md`](clinical/referencias-laboratoriais-extracao-2026-08-30.md) | Fonte da biblioteca de referências (citada por `web/scripts/build-reference-library.mjs`) | 2026-08-31 |
+| [`clinical/fontes-faixas-referencia-2026-12.md`](clinical/fontes-faixas-referencia-2026-12.md) | Proveniência das faixas de referência (Sprint 1, decisão D1) | 2026-12-01 |
+| [`runbooks/iter-000-conferencia-producao.md`](runbooks/iter-000-conferencia-producao.md) | Conferência de produção somente leitura + painéis (Sprint 0) | 2026-12-01 |
+| [`runbooks/staging-homologacao-e2e-runbook.md`](runbooks/staging-homologacao-e2e-runbook.md) | E2E autenticado e pgTAP em staging/local | 2026-11-19 |
+| [`runbooks/observabilidade-alertas-seguranca.md`](runbooks/observabilidade-alertas-seguranca.md) | Eventos de segurança e alertas zero-PII | 2026-11-19 |
+| [`runbooks/fase0-auth-reconciliation-checklist.md`](runbooks/fase0-auth-reconciliation-checklist.md) | Conferência do painel de Auth × `config.toml` (alimenta S-04) | 2026-12-01 (passo 7) |
+| [`runbooks/sprint-3-release-privacy-backup.md`](runbooks/sprint-3-release-privacy-backup.md) | Release, privacidade, backup e rollback (lido por teste e script) | 2026-08-24 |
+| [`prd/VETDORIM_PRD_ECOSYSTEM.md`](prd/VETDORIM_PRD_ECOSYSTEM.md) | PRD do ecossistema (atualização prevista na Sprint 8) | 2026-12-01 (aviso) |
+| [`manual-marca-vet-do-rim.md`](manual-marca-vet-do-rim.md) | Manual de identidade visual | 2026-07-06 |
+| [`identidade_institucional.md`](identidade_institucional.md) | Missão, posicionamento e tom da marca | 2026-07-06 |
+| [`aiox-root-config-audit-2026-07-16.md`](aiox-root-config-audit-2026-07-16.md) | Limites do AIOX vendorizado (citado por `AGENTS.md`) | 2026-07-18 |
 
-Os demais runbooks, planos de sprint, dashboards e relatorios registram o estado observado quando foram escritos. Marcacoes como "passou" ou "concluido" nesses arquivos nao comprovam o estado atual, nao aprovam producao e nao autorizam `db push`, deploy, exclusao ou teste com dados reais.
+## Inventário de 2026-12-01
 
-## Gate obrigatorio para operacoes remotas
+### Mantidos (sem alteração de conteúdo)
 
-1. usar somente homologacao isolada e dados sinteticos;
-2. declarar `SUPABASE_PROJECT_REF` e URL coincidente, sem fallback;
-3. declarar `SUPABASE_ENVIRONMENT=staging`;
-4. confirmar o alvo com `SUPABASE_MUTATION_CONFIRMATION=CONFIRM_STAGING_MUTATION:<project-ref>`;
-5. revisar dry-run/diff e obter confirmacao humana explicita antes de migration, deploy ou exclusao;
-6. preservar manifesto de dados temporarios, evidencias e limpeza verificavel.
+| Arquivo | Motivo |
+|---|---|
+| `relatorios/auditoria-geral-2026-12-01.md`, `plano-iteracao-2026-12.md`, `stories/ITER-000…`, `stories/ITER-001…`, `clinical/fontes-faixas-referencia-2026-12.md` | Base da iteração atual |
+| `relatorios/reconciliacao-producao-2026-11-04.md` | Única evidência de produção atestada |
+| `relatorios/auditoria-cybersecurity-blindagem-2026-11-18.md` | Explica a `20261118120000`, ainda sem evidência em produção |
+| `architecture/ADR-003…`, `stories/LAB-ING-001…` | Decisão vigente de ingestão; ADR-003 é lido por `clinical-data-contract.test.ts` |
+| `architecture/command-authority-matrix.md` | Vigente; lido por `production-safety.test.ts` |
+| `clinical/clinical-engine-revalidation-plan.md`, `clinical/referencias-laboratoriais-extracao-2026-08-30.md` | Gates clínicos vigentes; fonte da biblioteca de referências |
+| `runbooks/staging-homologacao-e2e-runbook.md`, `runbooks/observabilidade-alertas-seguranca.md` | Procedimentos vigentes |
+| `runbooks/sprint-3-release-privacy-backup.md` | Proposto para arquivo, **mantido**: `production-safety.test.ts:1129` e `web/scripts/verify-sprint-3-safety.mjs:29` exigem o arquivo neste caminho |
+| `aiox-root-config-audit-2026-07-16.md` | Avaliado: ainda descreve o AIOX vendorizado como não homologado como gate; citado no bloco gerenciado de `AGENTS.md` |
+| `manual-marca-vet-do-rim.md`, `identidade_institucional.md` | Marca, sem relação com estado |
 
-Producao permanece bloqueada ate todos os criterios de GO do relatorio integral serem comprovados.
+### Atualizados
+
+| Arquivo | O que mudou |
+|---|---|
+| `README.md` | Reescrito como índice (antes apontava o NO-GO de 2026-07-17 como vigente) |
+| `STATUS.md` | Criado: fonte única de estado |
+| `architecture/ADR-001…` | Status "implementado" + seção 0 com as migrations reais (arquivo:linha) |
+| `architecture/ADR-004…` | Seção 0: `telemetry.ts`/`sanitizeEventPayload()` inexistentes, PostHog US, eventos reais (arquivo:linha) |
+| `architecture/ADR-002…` | Status: reconciliação remota feita até `20261104000000` |
+| `architecture/fase1-tenancy-implementation-spec.md` | Proposto para arquivo, **mantido** com aviso: citado por migrations append-only (`20260718100000:3`, `20260718100100:2`), por `web/src/` e por testes |
+| `architecture/drafts/**` | Proposto para arquivo, **mantido** com nota nos READMEs: os `.sql` são lidos por `production-safety.test.ts:1180-1198` |
+| `prd/…`, `stories/AUDIT-001…`, `stories/LAB-EVO-001…` | Só aviso no topo apontando para `STATUS.md` (AC e escopo são do @po) |
+| `clinical/homologacao-clinica-checklist-2026-11-19.md` | Link para a auditoria de ferramentas arquivada |
+| `runbooks/fase0-auth-reconciliation-checklist.md` | Passo 7 registra o resultado em `STATUS.md` (S-04) |
+
+### Arquivados em `_archive/` (caminho espelhado)
+
+| Arquivo | Motivo |
+|---|---|
+| `auditoria-production-readiness-2026-07-16.md` | NO-GO de julho; superado pelas auditorias de 11/2026 e 12/2026 |
+| `auditoria-completa-plano-acao-2026-07-18.md` | Plano de ação de julho, executado ou absorvido pelo plano 2026-12 |
+| `auditoria-completa-2026-09-23.md` | Auditoria de setembro; superada pela de 2026-12-01 |
+| `auditoria-ferramentas-clinicas-2026-07-22.md` | Estado das calculadoras desatualizado; substituída pelo checklist de homologação de 2026-11-19 |
+| `auditoria-laboratorio-release-2026-08-23.md` | Release do laboratório de agosto; superada |
+| `sprint-execution-status.md`, `sprint-master-execution-plan.md` | Status e plano de sprints de julho; substituídos por `STATUS.md` e pelo plano 2026-12 |
+| `production-readiness-checklist.md` | Checklist legado que remetia ao NO-GO de julho |
+| `lab-crud-real-sprint.md`, `lab-crud-real-runbook.md` | Sprint de julho concluída; runbook marcado "legado em revisão" |
+| `upload-ia-laudos-sprint.md`, `upload-ia-laudos-runbook.md` | Descrevem o fluxo de IA antes do claim/finalize transacional |
+| `mobile-ux-runbook.md` | Validação de viewport de julho; UX será refeita na Sprint 5 |
+| `auth-rls-functional-validation.md` | Teste de 2026-06-25, anterior à tenancy por clínica |
+| `observability-production-runbook.md` | Substituído por `runbooks/observabilidade-alertas-seguranca.md` |
+| `stories/EXECUTION_DASHBOARD.md` | Dashboard de 2026-11-04 que afirmava sprints "totalmente implementadas"; substituído por `STATUS.md` |
+| `clinical/sprint-1-clinical-data-audit-2026-08-23.md` | Auditoria de agosto; absorvida pelo checklist de homologação e pela auditoria 2026-12-01 |
+| `relatorios/fase0-relatorio-execucao.md`, `relatorios/fase1-relatorio-execucao.md` | Relatórios de execução de julho, fases concluídas |
+| `relatorios/revisao-migrations-2026-08-30.md` | Revisão de 6 migrations já atestadas no manifesto e reconciliadas em 11/2026 |
+| `relatorios/AUDITORIA-ITERACOES-2026-09-23.md` | Auditoria de setembro; superada pela de 2026-12-01 |
+| `runbooks/fase0-ci-first-run.md` | Primeira execução do CI (julho), já ocorrida |
+| `runbooks/fase0-auditoria-remota-runbook.md` | Substituído pelo runbook `iter-000-conferencia-producao.md` |
+| `runbooks/fase1-validacao-tenancy-runbook.md` | Validação da Fase 1 de julho; estado real no ADR-001 seção 0 |

@@ -1,7 +1,7 @@
 # Checklist e Dossiê de Homologação Clínica — Vet do Rim
 
 - **Data de Consolidação Técnica:** 2026-11-19
-- **Referências Normativas Internas:** [`clinical-engine-revalidation-plan.md`](../../docs/clinical/clinical-engine-revalidation-plan.md), [`auditoria-ferramentas-clinicas-2026-07-22.md`](../../docs/auditoria-ferramentas-clinicas-2026-07-22.md)
+- **Referências Normativas Internas:** [`clinical-engine-revalidation-plan.md`](../../docs/clinical/clinical-engine-revalidation-plan.md), [`auditoria-ferramentas-clinicas-2026-07-22.md`](../_archive/auditoria-ferramentas-clinicas-2026-07-22.md) (histórico, arquivado em 2026-12-01)
 - **Regra Inviolável:** nenhuma calculadora prescritiva contida (`fluidoterapia`, `reposicao-eletrolitica`, `dieta-renal`) nem o catálogo de referências em rascunho podem ser reativados sem a homologação clínica formal exclusiva do **Clínico e Administrador responsável** e a respectiva validação técnica automatizada.
 
 ---
@@ -22,7 +22,7 @@
 
 ## 2. Decisões Veterinárias Pendentes
 
-### 2.1 Calculadoras Prescritivas Contidas (`docs/auditoria-ferramentas-clinicas-2026-07-22.md`)
+### 2.1 Calculadoras Prescritivas Contidas (`docs/_archive/auditoria-ferramentas-clinicas-2026-07-22.md`)
 
 - [ ] **P1 (Alta) — Corte de Hipercalemia (`K⁺`):** definir o teto sérico (ex.: `≥ 5,0` ou `≥ 5,5 mEq/L`) a partir do qual suplementação de potássio é **bloqueada (`blocked`)** sem resposta numérica.
 - [ ] **P2 (Alta) — Pré-requisito Renal/Diurese (`K⁺` e eletrólitos):** exigir confirmação explícita de débito urinário adequado (ausência de oligúria/anúria) e avaliação de função renal antes de calcular reposição.

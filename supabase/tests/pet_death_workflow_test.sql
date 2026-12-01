@@ -55,10 +55,18 @@ SELECT is(
 );
 
 SELECT ok(
-  NOT has_function_privilege(
-    'PUBLIC',
-    'private.record_pet_death(uuid, uuid, uuid, date, text, text)',
-    'EXECUTE'
+  -- PUBLIC nao e um papel nomeado: has_function_privilege('PUBLIC', ...)
+  -- falha com "role PUBLIC does not exist". O grant a PUBLIC aparece na
+  -- ACL como grantee = 0.
+  NOT EXISTS (
+    SELECT 1
+    FROM pg_catalog.pg_proc AS p
+    CROSS JOIN LATERAL pg_catalog.aclexplode(
+      COALESCE(p.proacl, pg_catalog.acldefault('f', p.proowner))
+    ) AS function_acl
+    WHERE p.oid = 'private.record_pet_death(uuid, uuid, uuid, date, text, text)'::regprocedure
+      AND function_acl.grantee = 0
+      AND function_acl.privilege_type = 'EXECUTE'
   )
     AND NOT has_function_privilege(
       'authenticated',

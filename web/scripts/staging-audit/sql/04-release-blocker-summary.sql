@@ -3,6 +3,9 @@ BEGIN TRANSACTION READ ONLY;
 SET LOCAL statement_timeout = '15s';
 SET LOCAL lock_timeout = '3s';
 
+-- SQL Editor do Supabase (ITER-000, P-10): destaque so o bloco abaixo e use
+-- "Run selected"; rodar o arquivo inteiro mostra apenas o ROLLBACK final.
+-- >>> SELECIONE DAQUI
 WITH checks AS (
   SELECT
     'SEC-001-tenancy-tables'::text AS check_id,
@@ -142,13 +145,16 @@ WITH checks AS (
     'SEC-010-unconditional-core-policy',
     'P0',
     count(*) = 0,
-    'core policies must not use an unconditional true predicate'
+    'core policies for client roles must not use an unconditional true predicate'
   FROM pg_catalog.pg_policies
   WHERE schemaname = 'public'
     AND tablename IN (
       'profiles', 'tutores', 'pets', 'colaboradores',
       'laudos_pdf', 'triagens', 'follow_ups'
     )
+    -- Policies exclusivas do service_role nao abrem acesso a clientes
+    -- (service_role ja ignora RLS); ex.: service_role_insert_profile.
+    AND roles <> ARRAY['service_role']::name[]
     AND (
       btrim(COALESCE(qual, '')) IN ('true', '(true)')
       OR btrim(COALESCE(with_check, '')) IN ('true', '(true)')
@@ -196,5 +202,6 @@ SELECT pg_catalog.jsonb_build_object(
   )
 )::text AS release_gate_json
 FROM checks;
+-- <<< ATE AQUI
 
 ROLLBACK;

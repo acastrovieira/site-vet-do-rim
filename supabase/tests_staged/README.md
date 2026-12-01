@@ -1,3 +1,20 @@
+> **SUPERSEDED (ITER-000, 2026-12-01) — NÃO PROMOVER.**
+> Este teste estava acoplado a `supabase/migrations_staged/20260718100200_tenancy_enforce.sql.staged`,
+> que foi superado pela cadeia ativa (`20260823234842_sprint0_security_forward_hardening.sql`,
+> `20260830000000_sprint0_tenancy_fks_rls_and_remediation.sql` e
+> `20261118120000_security_audit_total_hardening.sql` já aplicaram o enforcement por membership).
+> Os nomes de objetos que ele espera (`private.enforce_tenant_row`,
+> `private.assert_active_clinic_has_admin`, `storage_laudos_*_exact_record`) **não existem**
+> na cadeia ativa; promovê-lo falharia por motivo errado.
+>
+> **O que ainda falta e vai virar artefato NOVO na Sprint 3:** teste negativo Vet A × Vet B
+> escrito contra os nomes reais da cadeia ativa, junto com a migration nova de
+> "clínica ativa exige `clinic_admin`" e o preflight de policies de `storage.objects`
+> (ver aviso em `supabase/migrations_staged/README.md`).
+>
+> O arquivo `.staged` é preservado como registro histórico; não mover, não renomear, não editar.
+> O texto abaixo descreve o plano original e está mantido apenas para referência.
+
 # `supabase/tests_staged/` — testes acoplados a migrations ainda não promovidas
 
 Este diretório é o espelho, em testes, de `supabase/migrations_staged/`: guarda

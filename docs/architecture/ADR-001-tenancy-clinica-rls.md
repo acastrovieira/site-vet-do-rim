@@ -1,11 +1,32 @@
 # ADR-001 — Tenancy por clínica e autorização RLS
 
-- **Status:** Aprovado (owner, 2026-07-18) — defaults registrados
-- **Data:** 2026-07-16
+- **Status:** Aprovado (owner, 2026-07-18) — **implementado no repositório** (expand, backfill, FKs compostas, RLS por membership e enforcement). Em produção, atestado até a migration `20261104000000`; o enforcement `NOT NULL` da `20261118120000` está sem evidência de aplicação (ver seção 0 e [`docs/STATUS.md`](../STATUS.md)).
+- **Data:** 2026-07-16 — estado de implementação revisado em 2026-12-01 (ITER-000)
 - **Responsáveis pela decisão:** Architect / DB Security
 - **Story:** `AUDIT-001`
 - **Escopo:** Auth, PostgreSQL, Data API, Storage, Edge Functions, rotas Next.js e tipos
-- **Natureza deste documento:** desenho não executável; nenhuma migration ou alteração remota foi aplicada
+- **Natureza deste documento:** desenho aprovado. As seções 1 a 13 preservam o texto de 2026-07-16 (antes da implementação); o que mudou desde então está na seção 0.
+
+## 0. Estado de implementação (revisado em 2026-12-01)
+
+O texto original dizia "nenhuma migration ou alteração remota foi aplicada". Isso não vale mais. Cada divergência, com a evidência:
+
+| Item do ADR | Estado real | Evidência |
+|---|---|---|
+| Entidades `clinics` e `clinic_memberships` (§3.1) | Criadas, com papéis `clinic_admin`/`vet`/`recepcao` e FORCE RLS | `supabase/migrations/20260718100000_tenancy_expand.sql:45`, `:56`, `:62`, `:163-165` |
+| Helper privado de membership (§4.1) | `private.has_clinic_role(uuid, text[])` criado e recriado por remediação | `20260718100000_tenancy_expand.sql:129-158`; `20260828000000_remediation_001_recreate_has_clinic_role.sql:2` |
+| Fase 1 — Expand (§8) | `clinic_id`/`created_by` nulos adicionados às tabelas legadas | `20260718100000_tenancy_expand.sql:207-230` |
+| Fase 2 — Backfill (§8) | Clínica única "Vet do Rim" com manifesto `private.tenant_backfill_manifest`; em produção a clínica não usa o UUID da migration (aplicação manual) | `20260718100000_tenancy_expand.sql:72`; `20260718100100_tenancy_backfill_default_clinic.sql:1-13`; [`reconciliacao-producao-2026-11-04.md`](../relatorios/reconciliacao-producao-2026-11-04.md) linhas 8-11 |
+| FKs compostas (§3.3, gate 10) | Recriadas por `(clinic_id, …)` em pets, triagens, follow_ups, colaboradores, laudos | `20260830000000_sprint0_tenancy_fks_rls_and_remediation.sql:265-451` |
+| Imutabilidade de tenant (§3.3) | Trigger bloqueia troca de `clinic_id`/`created_by` (`clinic_id_immutable`) | `20260830000000_…sql:507-508`; `20261118120000_security_audit_total_hardening.sql:506` |
+| Fase 4 — Enforcement (§8) | `clinic_id SET NOT NULL` em tutores, pets, triagens, follow_ups, colaboradores, laudos_pdf e FORCE RLS em todas as tabelas clínicas. **Sem evidência de aplicação em produção.** | `20261118120000_security_audit_total_hardening.sql:412-417`, `:419-429` |
+| Storage por reserva + membership (§7.1) | Policies `reserved_upload_laudos`/`reserved_read_laudos` via `private.can_access_reserved_laudo_object`; policies por prefixo `auth.uid()` removidas | `20260718120000_laudo_upload_reservation.sql:424-450`; `20260830000000_…sql:551-552` |
+| Candidato de enforcement em `migrations_staged` | Superado pela cadeia ativa acima; não promover | `supabase/migrations_staged/README.md` |
+| Rotas Next.js (§6.2) | Autorização por clínica centralizada em `authorizeClinicAccess()`; o comentário do helper registra que ausência de membership não bloqueia a autorização base (estado pré-backfill) | `web/src/lib/server-authorization.ts:94-111` |
+| Tipos (§6.4) | Ainda escritos à mão, não gerados pela CLI | `web/src/types/database.ts:7-14` |
+| Teste Vet A × Vet B (§9, gate 10) | Não roda no CI; o único teste negativo está em `supabase/tests_staged/`, preso ao `.staged` superado | `supabase/tests_staged/README.md`; auditoria [2026-12-01](../relatorios/auditoria-geral-2026-12-01.md) §3 P1 |
+
+Os gates da seção 10 continuam desmarcados: nenhum deles foi atestado formalmente em produção. Reabrir este ADR é trabalho da Sprint 3 (blindagem e isolamento) de [`docs/plano-iteracao-2026-12.md`](../plano-iteracao-2026-12.md).
 
 ## 1. Decisão executiva
 

@@ -1,5 +1,7 @@
 # LAB-EVO-001 — Plano de sprints: custo zero de IA, referências IRIS e acesso do tutor
 
+> **Estado vigente: ver [`docs/STATUS.md`](../STATUS.md).** As seções de status abaixo podem estar desatualizadas. `docs/relatorios/revisao-migrations-2026-08-30.md` foi arquivado em `docs/_archive/relatorios/`. Aviso adicionado em 2026-12-01 (ITER-000); AC e escopo inalterados.
+
 **Criado:** 2026-08-30
 **Status:** In Progress — Sprints 0 e 2 concluídos e verificados em staging-audit/predeploy local (2026-11-04)
 **Entradas:** revisão em `docs/relatorios/revisao-migrations-2026-08-30.md`; JSON de referências clínicas fornecido pelo responsável técnico em 2026-08-30.

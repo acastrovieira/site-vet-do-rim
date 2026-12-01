@@ -2,7 +2,7 @@
 
 ## Status
 
-InReview
+Done
 
 **ID:** `LAB-ING-002` (confirmado pelo @po em 2026-12-01). O prefixo `LAB-ING` já nomeia a trilha de ingestão de exames (`LAB-ING-001`) e esta story amplia o que entra na extração local. `ITER-008.1` foi descartado: daria a entender que a Sprint 8 já foi detalhada, e o plano diz que ela só se detalha depois da Sprint 4 (`docs/plano-iteracao-2026-12.md`, linha 218). Atenção para não confundir: a `LAB-ING-001` especifica um bounded context **separado** (`exam_ingestion`, conectores, fila de revisão). Esta story **não** pertence a ele e trabalha dentro do pipeline atual de `laudos_pdf`.
 
@@ -312,7 +312,89 @@ Screenshots e scripts de verificação em `/tmp/claude-0/-home-user-site-vet-do-
 
 ## QA Results
 
-_(a preencher pelo @qa)_
+### Review Date: 2026-12-01
+
+### Reviewed By: Quinn (Guardian) — `*qa-gate`, gate independente
+
+**Escopo revisado:** `git diff 6f5fa49..HEAD` (`97e9e07`), 18 arquivos. Li o código de `photo-intake.ts`, `photo-pdf.ts`, `image-extractor.client.ts`, `ocr-worker.client.ts`, `photo-preprocess.ts`, `photo-confidence.ts`, `local-review.ts`, o diff de `pdf-extractor.client.ts`, `reviewed-result.ts`, `types.ts`, `transform-laudo-data.ts`, `LaudoUploader.tsx` (da escolha do arquivo até o `upload` do Storage), `LocalExtractionReview.tsx`, a rota `results-local` (uso de `parseReviewedLocalExtractionPayload`) e os testes novos. O Dev Agent Record não foi usado como evidência: os gates foram reexecutados, e o teste adversarial de metadados é meu.
+
+[AUTO-DECISION] Criar arquivo de gate em `docs/qa/gates/`? → não (motivo: o pedido proíbe arquivos novos no repositório; mesmo padrão da `ITER-002.1`).
+[AUTO-DECISION] CodeRabbit → indisponível (só roda em WSL); substituído por revisão manual do diff, registrada nos achados.
+[AUTO-DECISION] Servidor dos E2E → `next start` sobre o build reexecutado (`PLAYWRIGHT_USE_PRODUCTION_SERVER=1`), em vez de `next dev` (motivo: o `next dev` reescreve `web/AGENTS.md`; o build de produção também é o alvo mais fiel).
+
+#### Gates (saída real, 2026-12-01, árvore limpa em `97e9e07`)
+
+| Gate | Comando | Resultado |
+|---|---|---|
+| Fora de escopo intocado | `git diff 6f5fa49..HEAD --stat -- supabase web/vercel.json web/src/lib/security-headers.ts` | vazio (nem `text-parser.ts` nem `parameter-catalog.ts` no diff) |
+| Lint | `npm run lint` | `eslint src/` sem saída, exit 0 |
+| Typecheck | `npm run typecheck` | `tsc --noEmit`, exit 0 |
+| Testes unitários | `npm test` | `tests 275, pass 275, fail 0`, exit 0 (com `photo-intake.test.ts` no script `test`) |
+| Build | `npm run build` | exit 0, `✓ Compiled successfully`, `Finished TypeScript`; rota `ƒ /lab/pacientes/[petId]/laudos` gerada |
+| Manifesto | `npm run check:migrations` | `Migration integrity PASS: 37 active file(s), SHA-256 raw bytes, 7 disclosed transition(s).` (inalterado) |
+| Edge | `npm run check:edge` | `Edge Function configuration PASS.` |
+| E2E Chromium | `PLAYWRIGHT_USE_PRODUCTION_SERVER=1 npx playwright test tests/e2e/photo-intake.spec.ts tests/e2e/local-ocr-assets.spec.ts --project=chromium --trace off` | `4 passed (3.5s)` (o log do servidor mostra `NEXT_PUBLIC_SUPABASE_URL is not configured` numa rota não usada pelos testes; ruído do ambiente) |
+| Árvore após os E2E | `git status --short` | vazia |
+
+#### Teste adversarial de metadados (fora do repositório)
+
+Scripts em `/tmp/claude-0/-home-user-site-vet-do-rim/486afabb-5b8d-5f87-bf5e-333c7e0c3f38/scratchpad/qa-adv/` (`adv-node.mts`, `adv-browser.mjs`, `info.mts`).
+
+**Fluxo real no Chromium** (`preparePhotoEvidence` de produção, com tipos removidos, `jsPDF` real; nome de arquivo sentinela): entradas decodificáveis com (1) APP0 JFXX e APP14 carregando GPS em texto, dois APP1 EXIF (texto e GPS binário TIFF), XMP, APP2 ICC, APP13, COM; (2) EXIF e GPS binário **depois do EOI** (trailer); (3) APP1 com GPS binário sem cabeçalho `Exif\0\0`; (4) PNG com `eXIf` (GPS binário), `tEXt`, `iTXt` (XMP) e `zTXt`, com CRC correto. **Resultado: as quatro foram aceitas e, em todas, nem o PDF nem a cópia exibida contêm o GPS em texto, o GPS binário ou o nome; a cópia sanitizada tem só APP0 (JFIF), DQT, SOF e DHT antes do SOS (nenhum APP1/APP2); nenhuma requisição externa.** O reencode por canvas acontece sempre antes do `jsPDF` (`image-extractor.client.ts:76-93`; único chamador de `buildSanitizedPhotoPdf`), PNG vira JPEG, e o original só é usado para validar o cabeçalho e para `createImageBitmap`; o `blob:` exibido, o OCR e o upload usam só a cópia sanitizada (`LaudoUploader.tsx:217-249`, `:359`, upload de `pdfFile`).
+
+**Travas puras isoladas (sem o canvas)** — aqui o metadado sobrevive (ver Q-01): `stripJpegMetadata` mantém GPS posto em APP0/APP14 e copia o trailer depois do EOI; `assertPhotoPdfSafe` aceita PDF com GPS binário (sem `Exif\0\0`) e `buildSanitizedPhotoPdf` aceitou um JPEG com GPS binário no trailer e GPS em APP0/APP14, devolvendo PDF com o dado. Para PNG, a trava (b) só enxergou o `<x:xmpmeta` do `iTXt`, não o `eXIf`. Proteção efetiva hoje: o reencode por canvas, não as travas.
+
+#### Critérios de aceitação
+
+| AC | Veredito | Evidência |
+|---|---|---|
+| 1 | PARCIAL | Implementado: `accept="image/jpeg,image/png"`, câmera com `capture="environment"` (`LaudoUploader.tsx:617`), sem `getUserMedia`; PDF intacto; rótulos (`aria-label`, texto visível), `min-h-11`, `focus-visible:outline`, erro em `role="alert"` ligado por `aria-describedby`. **Falta o teste pedido** (E2E ou componente) no repositório: a verificação do @dev foi uma página temporária removida (Q-02). Foco visível não reconferido por Tab (Q-05) |
+| 2 | ATENDIDO | `validatePhotoBytes`/`validatePhotoFile` (assinatura, 10 MB antes de ler, SOF/IHDR antes de decodificar, mín./máx. em constantes, truncado/corrompido); HEIC/GIF/WebP/SVG/PDF/vazio recusados; testes de unidade e E2E executados. Teto de 50 MP alto (Q-03) |
+| 3 | ATENDIDO (com Q-01) | Reencode sempre antes de exibir/OCR/PDF/envio; trava (a) e (b) conforme a letra do AC; teste com `jsPDF` real prova que (b) enxerga o vazamento sem (a). Meu teste adversarial no Chromium: sem vazamento. As travas sozinhas são contornáveis (Q-01) |
+| 4 | ATENDIDO | Nenhuma requisição externa no E2E nem no meu teste; assets `/vendor/tesseract`; `jspdf` e `tesseract.js` por `import()`; CSP e `Permissions-Policy` sem diff; "fluxo sem provedor" cobre os 7 módulos |
+| 5 | ATENDIDO | `photo-preprocess.ts` puro; correção só abaixo de ±8° e fora disso `null`; derivado só vai ao `recognize` (`image-extractor.client.ts:140-148`); testes de cinza, contraste, inclinação 4°/−3° e recusa de 12°/20°/−25° |
+| 6 | ATENDIDO | `openLocalOcrSession` compartilhado (PDF e foto), `source: 'ocr'`, `pageCount 1`, `page 1` (E2E com Tesseract real), teto `MAX_OCR_IMAGE_PIXELS`, canvas liberado, erros viram mensagem fixa |
+| 7 | ATENDIDO | `canSaveLocalReview` exige conferência; `updateItem` e demais edições chamam `setConfirmed(false)` (`LocalExtractionReview.tsx:62-67`, `:130`, `:254`); texto "comparando com a foto"; gravação pela mesma rota |
+| 8 | ATENDIDO | Rótulo "Leitura de foto (OCR local)" e aviso fixo; `parseInputKind` só aceita `'photo'` com `source === 'ocr'` (`reviewed-result.ts:46-52`), usado pela rota `results-local`; `input_kind` gravado; sem a chave nada muda (testes) |
+| 9 | PARCIAL | Implementado: `alt`, "Ampliar" com `aria-pressed`, revogação no efeito, ordem acima no celular. **Falta o teste pedido** no repositório (Q-02) |
+| 10 | ATENDIDO | Plano A: `photo-confidence.ts` nunca devolve acima de `medium`; `low` abaixo de 70; limiar declarado "não calibrado" no código e não exibido ao usuário. Itens `low` continuam pré-selecionados (Q-04) |
+| 11 | ATENDIDO | PDF de uma página, `%PDF-`, `application/pdf`, nome fixo `laudo-foto.pdf`, conferido de novo antes da reserva (`LaudoUploader.tsx:359`); mesmo caminho de reserva/upload; nada em `supabase/` |
+| 12 | PARCIAL | Ramo de foto não mostra o botão e `handleAnalyzeWithAI` retorna cedo (`LaudoUploader.tsx:474`, `:818`); D2 dita honestamente como UX na story e no Dev Agent Record. O teste executa só `localReviewPresentation` e a ausência de invocação nos módulos novos; **o ramo do `LaudoUploader` não tem teste** (Q-02) |
+| 13 | ATENDIDO | `security-headers.ts` e `vercel.json` sem diff |
+| 14 | ATENDIDO | Só imagens sintéticas; nenhum texto de UI, teste ou doc promete acurácia (busca no diff) |
+| 15 | ATENDIDO | Mensagens fixas por código; `photoErrorMessage` não repassa texto bruto; teste com nome sentinela e console capturado; módulos novos sem `console.*`; nome do arquivo não vai ao DOM nem ao PDF |
+| 16 | ATENDIDO | Gates verdes (acima); testes existentes sem mudança de expectativa; bundle registrado no Dev Agent Record |
+
+#### Achados
+
+| # | Sev. | Categoria | Achado | Recomendação |
+|---|---|---|---|---|
+| Q-01 | medium | security | As travas (a) e (b) não seguram metadado sozinhas: `stripJpegMetadata` mantém APP0 e APP14 (`photo-intake.ts:241-243`) e copia tudo depois do SOS, inclusive o trailer após o EOI (`:273-275`); a trava (b) procura só 4 literais (`:291-296`) e deixa passar GPS binário em TIFF sem `Exif\0\0` e `eXIf` de PNG. `embedJpegInPdf` (sem sanitizar) é exportado (`photo-pdf.ts:33`). Hoje não há vazamento porque o canvas reencoda antes (provado no Chromium), mas a "dupla trava" do AC3 é mais fraca do que a story descreve | Cortar no primeiro EOI depois do SOS; trocar a remoção por lista de permissão (aceitar só APP0 JFIF sem miniatura, DQT, SOF, DHT, DRI, SOS); acrescentar à trava (b) `MM\0*`, `II*\0`, `ICC_PROFILE`, `JFXX`, `8BIM`; deixar `embedJpegInPdf` fora da API pública (ou só teste); incluir os casos do meu teste adversarial em `photo-intake.test.ts` |
+| Q-02 | medium | tests | AC1, AC9 e AC12 pedem teste automatizado da UI (atributos, rótulo acessível, `alt`, revogação, ausência do botão de IA no ramo de foto). Não há nenhum no repositório; a verificação do @dev foi uma página temporária removida. O E2E novo cobre só os módulos de lógica | E2E com a página real (ou teste de componente) que confira atributos, `aria-describedby`, `alt`, revogação do `blob:` e ausência de "Analisar com IA" depois do envio de foto |
+| Q-03 | medium | performance | `MAX_PHOTO_PIXELS = 50_000_000` (`photo-intake.ts:26`): um PNG de poucos KB com 7000×7000 passa no cabeçalho e o `createImageBitmap` decodifica cerca de 196 MB antes de reduzir. Risco de travar aba em celular (V3) | Reduzir o teto (por exemplo, 24 MP) ou decodificar já reduzido (`createImageBitmap` com `resizeWidth`/`resizeHeight`), e medir na V3 |
+| Q-04 | low | requirements | Item que o próprio Tesseract marcou como incerto (`low`, `ocr_low_word_confidence`) continua pré-selecionado (`photo-confidence.ts:72-84` não altera `selected`). A conferência obrigatória cobre, mas o padrão facilita salvar sem olhar | Avaliar com o @po deixar itens `low` de foto desmarcados |
+| Q-05 | low | docs | O Dev Agent Record diz "foco visível (`:focus-visible`, contorno sólido)", mas o próprio `ui-check.json` do @dev registra `outline: none`, `focusVisible: false` (foco programático). As classes `focus-visible:outline…` existem; não reconferi por Tab | Reconferir por teclado no teste do Q-02 |
+| Q-06 | low | tests | O E2E carrega os fontes reais com tipos removidos e `tesseract.js`/`jspdf` em UMD por *shim*: testa a lógica de produção, não o bundle do Next nem os componentes. Não está no CI (do @devops) | Aceitável para a lógica; incluir no CI e complementar com Q-02 |
+| Q-07 | low | security | O PDF leva `/Producer (jsPDF 4.2.1)` e `/CreationDate` com o fuso do aparelho. Não é PII nem dado da foto | Aceitar; registrar |
+| Q-08 | low | tests | O "1 Issue" do overlay do Next na screenshot de desenvolvimento é o aviso de modo dev "eval() is not supported… React requires eval() in development mode" (CSP sem `unsafe-eval`), que aparece também nos logs de `next dev` da `ITER-002.1` (página de outra tela); o outro registro de console é o "Estimating resolution" do worker do Tesseract. Nenhum erro de hidratação nos logs. É ruído do ambiente, não da tela nova | Nenhuma; não afrouxar a CSP |
+| Q-09 | low | security | Ausência de APP1/APP2 na saída do canvas provada só no Chromium; Safari e Firefox não verificados | Incluir na V3 a checagem dos bytes do PDF gerado no Safari |
+
+**Regressão (item 5):** a refatoração do OCR do PDF é só extração do trecho comum para `ocr-worker.client.ts` (mesmos parâmetros, cancelamento e progresso; ganhou um `assertNotAborted` depois do `import`). Testes existentes de extração local, `iter002-laudo-ia-flow` e `laudo-reanalysis` passam sem mudança de expectativa; no PDF, `offerAiAnalysis` é `true` e o fluxo de IA não muda. O filtro de avisos no rascunho de foto (`image-extractor.client.ts:153`) remove só o aviso genérico de OCR; valores conflitantes, ambíguos e "nenhum parâmetro" continuam.
+
+#### Não verificado
+
+- V1 (câmera com `capture` sob `camera=()`), V2 (HEIC no Safari do iPhone) e V3 (memória e tempo com foto de 12 MP ou mais, orientação no PDF): sem aparelho. Pela Definição de pronto, o veredito fica no máximo em CONCERNS e a V1–V3 vira condição de liberação (L2).
+- Fluxo autenticado com Supabase (`local-extraction-auth.spec.ts`): Docker indisponível, não executado.
+- UI real (`LaudoUploader`) no navegador: não reexecutada pelo @qa (exigiria página temporária no repositório); avaliada por leitura de código e pelas screenshots do @dev.
+- Foco visível por teclado (Q-05).
+
+#### Decisão
+
+Sem achado high ou critical e sem caminho de vazamento de metadados no fluxo real. Concerns: Q-01 a Q-03 (medium), Q-04 a Q-09 (low); AC1, AC9 e AC12 parciais por falta de teste automatizado da UI. Liberação em produção continua bloqueada por L1 (P0-1), L2 (V1–V3) e L3 (dono + @devops pelo runbook).
+
+### Gate Status
+
+Gate: CONCERNS → registrado nesta seção (sem arquivo em `docs/qa/gates/`, ver AUTO-DECISION). Próximo passo: @devops `*push` (incluir os E2E novos no CI); @po `*review-concerns LAB-ING-002` (Q-01 a Q-04).
 
 ## Change Log
 
@@ -323,3 +405,4 @@ _(a preencher pelo @qa)_
 | 2026-12-01 | 0.2.1 | Validated GO (10/10) — Status: Draft → Ready | @po (Pax) |
 | 2026-12-01 | 0.3.0 | Status: Ready → InProgress (início do `*develop`, @dev) | @dev (Dex) |
 | 2026-12-01 | 0.4.0 | Implementação concluída (AC1 a AC16; plano A do AC10; V1 a V3 não verificados, sem aparelho); gates verdes. Status: InProgress → InReview | @dev (Dex) |
+| 2026-12-01 | 0.4.1 | QA Gate CONCERNS — Status: InReview → Done. Gates reexecutados verdes (lint, typecheck, 275 testes, build, check:migrations, check:edge, 4 E2E em Chromium); `supabase/`, CSP e `Permissions-Policy` intocados; teste adversarial de metadados sem vazamento no fluxo real (Chromium). Teto máximo CONCERNS por V1 a V3 não verificados. AC1, AC9 e AC12 parciais (sem teste automatizado persistente da UI, Q-02); Q-01 e Q-03 medium, Q-04 a Q-09 low. Liberação em produção segue bloqueada por L1 a L3 | @qa (Quinn) |

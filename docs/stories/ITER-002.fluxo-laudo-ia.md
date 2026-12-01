@@ -137,20 +137,20 @@ Cada critério indica o item do plano (Sprint 2), o critério de pronto do plano
 ## Tasks / Subtasks
 
 ### @data-engineer (squad db-sage)
-- [ ] Registrar as decisões D1, D2, D3, D5 e D8 (AC1, AC8, AC10, AC12, AC5)
-- [ ] Migration: idempotência/reaproveitamento de claim após falha recuperável e nova tentativa após erro terminal (AC1)
-- [ ] Migration: `recover_expired_laudo_claims` cobrindo `retryable_error`, isolamento por claim, contagem de falhas e laudo preso sem claim (AC4, AC5)
-- [ ] Migration: inicialização e backfill de `ai_quota_reset_date`; ciclo registrado no claim e refund por ciclo (AC6, AC7)
-- [ ] Migration: estado de revisão em `laudos.status` e `finalize_laudo_ia` gravando esse estado; confirmação da revisão (AC10, AC11)
-- [ ] Migration: RPC transacional idempotente para `results-local` e lançamento manual (AC12)
-- [ ] Registrar cada migration em `supabase/migration-integrity.json`; `npm run check:migrations` verde (AC16)
-- [ ] pgTAP comportamental de claim, retry, expiração e refund (AC14)
-- [ ] Corrigir `supabase/tests/pet_death_workflow_test.sql:74` (achado de linha de base) e confirmar a suíte inteira verde (AC15)
-- [ ] Replay das migrations do zero e `supabase test db --local` (AC15, AC18)
-- [ ] Redigir o runbook de aplicação em produção para o @devops (AC16)
+- [x] Registrar as decisões D1, D2, D3, D5 e D8 (AC1, AC8, AC10, AC12, AC5)
+- [x] Migration: idempotência/reaproveitamento de claim após falha recuperável e nova tentativa após erro terminal (AC1)
+- [x] Migration: `recover_expired_laudo_claims` cobrindo `retryable_error`, isolamento por claim, contagem de falhas e laudo preso sem claim (AC4, AC5)
+- [x] Migration: inicialização e backfill de `ai_quota_reset_date`; ciclo registrado no claim e refund por ciclo (AC6, AC7)
+- [x] Migration: estado de revisão em `laudos.status` e `finalize_laudo_ia` gravando esse estado; confirmação da revisão (AC10, AC11)
+- [x] Migration: RPC transacional idempotente para `results-local` e lançamento manual (AC12)
+- [x] Registrar cada migration em `supabase/migration-integrity.json`; `npm run check:migrations` verde (AC16)
+- [x] pgTAP comportamental de claim, retry, expiração e refund (AC14)
+- [x] Corrigir `supabase/tests/pet_death_workflow_test.sql:74` (achado de linha de base) e confirmar a suíte inteira verde (AC15)
+- [x] Replay das migrations do zero e `supabase test db --local` (AC15, AC18)
+- [x] Redigir o runbook de aplicação em produção para o @devops (AC16)
 
 ### @architect
-- [ ] Propor e registrar D4 (destino de `exam_result_items`) com justificativa; se for remoção, apenas descrever o passo opcional do runbook (AC13)
+- [x] Propor e registrar D4 (destino de `exam_result_items`) com justificativa; se for remoção, apenas descrever o passo opcional do runbook (AC13)
 
 ### @dev
 - [ ] Registrar a decisão D6 (AC9)
@@ -196,11 +196,74 @@ L (5-7 dias de agente), por envolver migrations em funções críticas de cota, 
 
 ## Dev Agent Record
 
-_(vazio: preenchido pelo @data-engineer e @dev durante a implementação)_
+### @data-engineer (Dara) — parte de banco, 2026-12-01
+
+**Status desta parte:** concluída localmente; revisão do squad db-sage pendente. Nada aplicado em produção.
+
+#### Decisões
+
+- **D1 — reaproveitamento do claim aberto por laudo; chave de idempotência continua por requisição.** Com chave nova e claim aberto do **mesmo ator** (`retryable_error`, ou `processing` com lease vencida), `claim_laudo_ia` rotaciona a `idempotency_key` do claim para a chave da requisição e devolve `reclaimed` (tentativa +1, mesma reserva, `ai_quota_used` inalterado). Depois de erro terminal não existe claim aberto: chave nova abre claim novo com nova reserva; só o replay da **mesma** chave terminal devolve `terminal`. Escolhida porque atende aos dois comportamentos do AC1 sem mexer na `UNIQUE (clinic_id, actor_user_id, idempotency_key)` e sem chave fixa que "congela" o laudo. **Outro ator da mesma clínica** tentando de novo um laudo com reserva aberta de outro ator: a reserva do ator original é devolvida a ele (respeitando o ciclo, evento `refunded`) e o ator atual abre claim novo pagando a própria tentativa — cada um responde pela própria cota. Claim concorrente com lease válida devolve a disposição `processing` (antes era exceção `already_processing`). Limite de 3 tentativas mantido: a 4ª chamada sobre o mesmo claim devolve `attempts_exhausted` com refund, e a chamada seguinte abre claim novo.
+- **D2 — lease de 180 s (antes 90 s).** Pior caso atual da Edge Function: 3 × 30 s + 2 s + 4 s ≈ 96 s, mais o download do PDF, > 90 s. **Orçamento para o @dev:** download + chamadas ao provedor (com backoff) devem terminar em **≤ 120 s** contados a partir do retorno do `claim`, e o `finalize` deve ser chamado antes de 150 s; se o orçamento estourar, a função chama `refund_laudo_ia` com `p_retryable = true` (`provider_timeout`) em vez de finalizar. Folga de 60 s entre o orçamento e a lease cobre a latência do `finalize`. 180 s também fica acima do tempo máximo de requisição de Edge Function que costuma ser documentado (~150 s; **o @dev deve confirmar no plano contratado**), então um worker vivo não perde a lease. O `finalize` continua recusando lease vencida (`stale_or_invalid_claim`).
+- **D3 — estado `aguardando_revisao`.** Transições: `pendente|erro → processando` (claim) → `aguardando_revisao` (finalize; cota consumida aqui) → `concluido` (confirm_laudo_ia_review). Falhas: `processando → erro` (refund/reaper). `concluido` legado sem revisão (D7) não é tocado e não pode ser "reconfirmado".
+- **D4 — `exam_result_items` deixa de ser escrita (não é fonte de verdade).** ADR: `docs/architecture/ADR-005-exam-result-items-destino.md`. Assumida pelo @data-engineer por delegação do orquestrador; revisão do squad db-sage pendente. Nenhuma migration nova tem `DROP TABLE`; remoção física fica como passo opcional do runbook, só com confirmação do dono.
+- **D5 — RPCs `service_role`-only E validação de membership dentro da função.** A rota autentica, aplica CSRF/rate limit e só então usa o cliente de serviço; a função revalida clínica ativa + membership ativa `vet`/`clinic_admin`, e papel `vet` só age sobre laudo próprio (`vet_id`/`created_by` na revisão; `vet_id` em results-local, como a rota atual). Sem acesso → `laudo_not_found`/`pet_not_found` (não revela existência).
+- **D8 — 15 minutos sem atividade.** Laudo `processando` sem claim aberto e com `updated_at` há mais de 15 min é devolvido a `erro` (`erro_ia = 'stale_processing_recovered'`) pelo reaper, sem mexer em cota; o `claim` também aceita reenviar esse laudo. O mesmo limite vale para claim `retryable_error` ocioso (reaper devolve a reserva). 15 min ≫ lease (3 min) e dão tempo ao usuário de reenviar reaproveitando a reserva.
+- **Cota por ciclo (AC6/AC7).** Mantida a regra vigente (ciclo de 30 dias a partir do reset). `profiles.ai_quota_reset_date` passa a ter default `now() + 30 dias`; `claim` com reset nulo abre o ciclo **sem zerar** o contador; ciclo vencido zera e abre novo. Cada claim grava `quota_cycle_ends_at`; o refund só decrementa se o perfil ainda está no mesmo ciclo (`returned`), senão `cycle_rolled_over`; contador já em 0 → `counter_already_zero`. Nunca lança `quota_state_inconsistent`, nunca fica negativo.
+- **Backfill (AC6).** Só perfis com reset nulo recebem `now() + 30 dias`; `ai_quota_used` não é alterado (nem zerado, nem inflado), porque não há como saber quando o "ciclo" de um perfil nulo começou. Idempotente. Claims abertos sem ciclo recebem o ciclo vigente do perfil.
+- **Reaper (AC4/AC5).** `recover_expired_laudo_claims(p_limit integer DEFAULT 100)` devolve `(recovered, failed, orphans_released)`. Cada claim roda em bloco próprio; falha vira evento `recovery_failed` só com SQLSTATE e o claim só é retentado após 60 min (não monopoliza o lote). Locks na ordem laudo → claim → perfil, com `SKIP LOCKED` no laudo.
+
+#### Desvio de processo registrado
+
+O orquestrador fez um commit de checkpoint (`17fb4dc`, já no remoto) com as migrations 1–4 antes da validação. O `db lint` acusou variável não lida no reaper da migration `…120200`; como o arquivo já estava publicado, a correção foi feita **forward** na migration nova `20261201120400_iter002_reaper_lint_fix.sql` (sem editar a publicada). `check:migrations` passa com base `HEAD` e com base `0ee568e`.
+
+#### Contrato para o @dev
+
+Todas as RPCs abaixo são chamadas pelo cliente de **service role** via Data API (wrapper `public.*`, `SECURITY INVOKER`, que chama `private.*` `SECURITY DEFINER`). `anon`/`authenticated` não executam nenhuma. Erros chegam com `message` = código abaixo.
+
+1. **`claim_laudo_ia(p_clinic_id uuid, p_actor_user_id uuid, p_laudo_id uuid, p_idempotency_key uuid)`** → `(claim_id, claim_token, disposition, attempt_count, lease_expires_at, storage_bucket, storage_path, quota_used, quota_limit)`. Assinatura inalterada.
+   - Disposições: `claimed`, `reclaimed` (seguir processando), `processing` (outra requisição tem lease válida; `claim_id` pode vir nulo), `already_completed` (laudo `concluido`), **`awaiting_review` (nova)**, `attempts_exhausted`, `terminal` (só replay da mesma chave).
+   - Erros: `service_role_required`, `invalid_request`, `laudo_not_found`, `path_mismatch`, `idempotency_conflict`, `quota_not_configured`, `quota_exhausted`, `invalid_claim_state`, `already_processing` (laudo `processando` sem claim e com atividade < 15 min, ou status `abandonado`), `claim_conflict`.
+   - Mudanças: continue gerando **chave nova por requisição** (`crypto.randomUUID()` está correto com D1) e use a chave **desta requisição** no `finalize`/`refund` (a função rotaciona a chave do claim reaproveitado). Lease agora 180 s (D2).
+2. **`refund_laudo_ia(p_clinic_id, p_actor_user_id, p_laudo_id, p_claim_id, p_claim_token, p_idempotency_key, p_retryable boolean, p_error_code text)`** → `(disposition, quota_used, quota_limit)`. Assinatura e disposições inalteradas (`retryable_reserved`, `already_retryable`, `refunded`, `already_refunded`). Deixa de lançar `quota_state_inconsistent`. Laudo/claim inexistente → `claim_not_found`.
+3. **`finalize_laudo_ia(…mesma assinatura…)`** → `(disposition, quota_used, quota_limit)`. Disposição `completed`/`already_completed` inalterada, mas o laudo vai para **`aguardando_revisao`** (não `concluido`). Depois dele, **não** chamar `populate_exam_result_items` (D4; hoje falharia com `laudo_not_concluded`). A resposta ao usuário deve dizer que o resultado aguarda revisão.
+4. **`recover_expired_laudo_claims(p_limit integer DEFAULT 100)`** → `(recovered integer, failed integer, orphans_released integer)`. **Assinatura e retorno mudaram** (antes `() → integer`). Rota de cron: validar `CRON_SECRET` antes de criar o cliente de serviço, chamar `rpc('recover_expired_laudo_claims', { p_limit: 100 })`, logar/devolver só as três contagens. Erro: `service_role_required`, `invalid_request` (limite fora de 1..500). Sugestão de agenda: a cada 5–15 min (limite do plano Vercel).
+5. **`confirm_laudo_ia_review(p_clinic_id uuid, p_actor_user_id uuid, p_laudo_id uuid, p_reviewed_result jsonb, p_units jsonb)`** → `(disposition, laudo_id)`. Nova.
+   - `p_reviewed_result`: objeto no mesmo formato de `resultado_ia`, com os valores revisados. `p_units`: objeto `{"<analito>": "<unidade>"}`; analito = chave numérica de `serie_vermelha`, `serie_branca`, `bioquimica`; em `plaquetas` a chave é prefixada (`plaquetas_contagem`, `plaquetas_vpm`), igual ao catálogo local. Todo analito com valor numérico exige unidade não vazia (texto livre, até 32 caracteres). Unidades extras são descartadas.
+   - Grava `resultado_ia = p_reviewed_result || {"unidades": {…}}`, preserva o original em `resultado_ia_original`, `reviewed_at`, `reviewed_by`, status `concluido`.
+   - Disposições: `confirmed`, `already_confirmed` (repetição; nada muda). Erros: `service_role_required`, `invalid_request`, `laudo_not_found` (inclui outra clínica e vet que não é autor), `invalid_laudo_state` (não está em `aguardando_revisao`), `invalid_reviewed_result`, `result_too_large`, `invalid_units`, `missing_unit` (a `details` traz a chave do analito, sem valor), `empty_reviewed_result`.
+6. **`save_local_laudo_result(p_clinic_id uuid, p_actor_user_id uuid, p_laudo_id uuid, p_idempotency_key uuid, p_result jsonb)`** → `(disposition, laudo_id)`. Nova; substitui o `UPDATE` + `populate` da rota `results-local`. Grava `concluido`, `tipo_exame = 'laboratorial_local'`, `origem_resultado = 'pdf_local'`, `reviewed_at/by`. Disposições `applied`, `already_applied`. Erros: `laudo_not_found`, `invalid_laudo_state` (não `pendente`), `path_mismatch`, `idempotency_conflict` (mesma chave, conteúdo diferente), `invalid_result`, `result_too_large`. A rota continua conferindo o objeto no Storage antes de chamar (a função não consulta `storage.objects`).
+7. **`create_manual_lab_exam(p_clinic_id uuid, p_actor_user_id uuid, p_pet_id uuid, p_idempotency_key uuid, p_result jsonb, p_laboratory text DEFAULT NULL)`** → `(disposition, laudo_id)`. Nova; substitui o `INSERT` + `populate` da rota `exames-manuais`. O id do laudo é gerado no banco; `nome_arquivo` = `Lançamento manual[ - <laboratório>]`. Disposições `created`, `already_applied` (mesmo `laudo_id`). Erros: `pet_not_found`, `idempotency_conflict`, `invalid_request`, `invalid_result`, `result_too_large`.
+   - Nas duas rotas, a chave de idempotência vem do cliente (uma por envio de formulário, reaproveitada em duplo clique/reenvio). Mapeie `idempotency_conflict` → 409.
+8. **Tipos:** `LaudoStatus` ganha `'aguardando_revisao'`; `laudos_pdf` ganha `reviewed_at`, `reviewed_by`, `resultado_ia_original`; `recover_expired_laudo_claims` muda de retorno; três RPCs novas. Evolução, gráficos e export continuam lendo só `concluido`.
+9. **Pacote de conferência:** `web/scripts/staging-audit/sql/07-producao-laudos-cota.sql` (P-06.6) procura `recover_expired_laudo_claims()` sem argumento; após a aplicação deve procurar `(integer)`.
+
+#### Evidências (local, 2026-12-01, Supabase CLI 2.107.0, Postgres 17)
+
+- `supabase db reset --local --no-seed`: 36 migrations aplicadas, `Finished supabase db reset` (erro de certificado do `@supabase/pg-delta` é inofensivo e não é SQL).
+- `supabase test db --local`: `Files=9, Tests=208, Result: PASS` (novos: `laudo_ia_flow_behavior_test.sql` 88 testes, `iter002_laudo_ia_structural_test.sql` 10 testes; `pet_death_workflow_test.sql` corrigido).
+- `supabase db lint --local --schema public,private --level warning --fail-on warning`: `No schema errors found` (exit 0 com `DO_NOT_TRACK=1`; sem isso a CLI sai 1 por timeout de telemetria PostHog bloqueada pelo proxy).
+- `supabase db advisors --local --type security --fail-on warn` e `--type performance`: `No issues found`.
+- `npm run check:migrations`: PASS (36 arquivos); também com `MIGRATION_BASE_REF` = `HEAD` e = `0ee568e`.
+- `npm test`: 206/206 (após `npm ci` em `web/`, que não tinha `node_modules`).
+- AC15: a asserção de `pet_death_workflow_test.sql` passou a conferir a ACL efetiva (`aclexplode`, grantee 0 = PUBLIC; ACL nula = default reprova), mantendo a mesma exigência.
 
 ## File List
 
-_(vazia: mantida pelo @data-engineer e @dev)_
+| Arquivo | Ação | Autor |
+|---|---|---|
+| `supabase/migrations/20261201120000_iter002_laudo_ia_schema.sql` | criado | @data-engineer |
+| `supabase/migrations/20261201120100_iter002_quota_reset_backfill.sql` | criado | @data-engineer |
+| `supabase/migrations/20261201120200_iter002_laudo_ia_claim_lifecycle.sql` | criado | @data-engineer |
+| `supabase/migrations/20261201120300_iter002_review_and_transactional_results.sql` | criado | @data-engineer |
+| `supabase/migrations/20261201120400_iter002_reaper_lint_fix.sql` | criado | @data-engineer |
+| `supabase/migration-integrity.json` | alterado (5 entradas) | @data-engineer |
+| `supabase/tests/laudo_ia_flow_behavior_test.sql` | criado | @data-engineer |
+| `supabase/tests/iter002_laudo_ia_structural_test.sql` | criado | @data-engineer |
+| `supabase/tests/laudo_transaction_test.sql` | alterado (só cabeçalho) | @data-engineer |
+| `supabase/tests/pet_death_workflow_test.sql` | alterado (AC15) | @data-engineer |
+| `docs/architecture/ADR-005-exam-result-items-destino.md` | criado | @data-engineer |
+| `docs/runbooks/iter-002-aplicacao-producao.md` | criado | @data-engineer |
+| `docs/stories/ITER-002.fluxo-laudo-ia.md` | alterado (checkboxes, Dev Agent Record, File List, Change Log) | @data-engineer |
 
 ## QA Results
 
@@ -213,3 +276,4 @@ _(vazio: preenchido pelo @qa)_
 | 2026-12-01 | 0.1 | Story criada em Draft a partir da Sprint 2 do plano de iteração | @sm (River) |
 | 2026-12-01 | 0.2.0 | Validação @po: AC2 alinhado ao critério de pronto do plano (revisão → `concluido`); AC9 mantido e delimitado (D6); AC5 com D8; AC11 com a dependência condicional da Sprint 1; AC13 verificável (sem `DROP TABLE` nas migrations novas); D7 (laudos já concluídos) como decisão pendente do dono, não bloqueante; Definição de pronto sem aplicação em produção; quality gate explícito | @po (Pax) |
 | 2026-12-01 | 0.2.1 | Validated GO (9/10) — Status: Draft → Ready | @po (Pax) |
+| 2026-12-01 | 0.3.0 | Parte de banco: 5 migrations, pgTAP comportamental e estrutural, correção do teste de óbito, ADR-005 (D4), runbook de produção; decisões D1, D2, D3, D5, D8 e contrato para o @dev no Dev Agent Record | @data-engineer (Dara) |

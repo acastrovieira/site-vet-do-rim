@@ -148,6 +148,10 @@
     {
       "file": "20261201120400_iter002_reaper_lint_fix.sql",
       "sha256": "f353a555c1f56fa3bc9af999e0ea3f7708825794e2b088b7a6f1ab02b0bf536c"
+    },
+    {
+      "file": "20261201120500_iter002_review_fixes.sql",
+      "sha256": "3e1e7ae27bc1e9b68c708aea1d84c12b99f54d7a3742f31b3c856641ab8d3846"
     }
   ],
   "approvedHistoricalTransitions": [

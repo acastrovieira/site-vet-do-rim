@@ -18,11 +18,19 @@
 --   vet externo (c2)  aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3
 --   vet D (c1, cota)  aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa4
 --   usuario novo .... aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa5
+--   admin (c1) ...... aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa6 (clinic_admin)
 --   pet (c1) ........ dddddddd-dddd-4ddd-8ddd-ddddddddddd1
---   laudos L01..L14 . eeeeeeee-eeee-4eee-8eee-eeeeeeeeee01 .. 14
+--   laudos L01..L20 . eeeeeeee-eeee-4eee-8eee-eeeeeeeeee01 .. 20 (autor: vet A;
+--                     L10-L12 e L18-L20: vet D)
+--
+-- Revisao db-sage (migration 20261201120500): cenarios I a M cobrem rejeicao
+-- da revisao (A1), validacao estrita do resultado revisado (M1), regra de
+-- autoria do claim (M3), reaproveitamento apos virada de ciclo (B1), ajuste
+-- administrativo da data do ciclo (B2), idempotency_conflict (B3),
+-- review_conflict (B5), finalize com lease vencida e o corpo do backfill.
 
 BEGIN;
-SELECT plan(88);
+SELECT plan(110);
 
 -- ---------------------------------------------------------------------------
 -- Fixtures
@@ -32,7 +40,8 @@ VALUES
   ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', 'authenticated', 'authenticated'),
   ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2', 'authenticated', 'authenticated'),
   ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3', 'authenticated', 'authenticated'),
-  ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa4', 'authenticated', 'authenticated');
+  ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa4', 'authenticated', 'authenticated'),
+  ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa6', 'authenticated', 'authenticated');
 
 UPDATE public.profiles
 SET role = 'vet'
@@ -40,7 +49,8 @@ WHERE id IN (
   'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1',
   'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2',
   'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3',
-  'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa4'
+  'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa4',
+  'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa6'
 );
 
 INSERT INTO public.clinics (id, nome)
@@ -53,7 +63,8 @@ VALUES
   ('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', 'vet'),
   ('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2', 'vet'),
   ('22222222-2222-4222-8222-222222222222', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3', 'vet'),
-  ('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa4', 'vet');
+  ('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa4', 'vet'),
+  ('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa6', 'clinic_admin');
 
 INSERT INTO public.tutores (id, nome, telefone, clinic_id)
 VALUES (
@@ -88,8 +99,22 @@ SELECT
   'pdf_ia'
 FROM (
   SELECT format('eeeeeeee-eeee-4eee-8eee-eeeeeeeeee%s', lpad(n::text, 2, '0'))::uuid AS id
-  FROM generate_series(1, 14) AS n
+  FROM generate_series(1, 20) AS n
 ) AS l;
+
+-- Vet A usa a IA em muitos cenarios: limite sintetico maior que o default 5.
+UPDATE public.profiles SET ai_quota_limit = 20
+WHERE id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1';
+
+-- Laudos dos cenarios de ciclo de cota (F e L) sao do vet D.
+UPDATE public.laudos_pdf
+SET vet_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa4',
+    created_by = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa4'
+WHERE id IN (
+  'eeeeeeee-eeee-4eee-8eee-eeeeeeeeee10', 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeee11',
+  'eeeeeeee-eeee-4eee-8eee-eeeeeeeeee12', 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeee18',
+  'eeeeeeee-eeee-4eee-8eee-eeeeeeeeee19', 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeee20'
+);
 
 CREATE TEMP TABLE t_claim (
   label text PRIMARY KEY,
@@ -338,10 +363,23 @@ FROM public.confirm_laudo_ia_review(
   '11111111-1111-4111-8111-111111111111',
   'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1',
   'eeeeeeee-eeee-4eee-8eee-eeeeeeeeee01',
-  '{"serie_vermelha": {"hemacias": 9.9}}'::jsonb,
-  '{"hemacias": "outra"}'::jsonb);
+  '{"serie_vermelha": {"hemacias": 6.2, "hemoglobina": 14.2, "vcm": null},
+    "plaquetas": {"contagem": 310},
+    "interpretacao_ia": {"resumo": "sintetico"}}'::jsonb,
+  '{"hemacias": "x10^6/uL", "hemoglobina": "g/dL", "plaquetas_contagem": "x10^3/uL"}'::jsonb);
 
-SELECT is((SELECT disposition FROM t_rpc WHERE label = 'A8'), 'already_confirmed', 'AC11: confirmacao repetida e idempotente');
+SELECT is((SELECT disposition FROM t_rpc WHERE label = 'A8'), 'already_confirmed', 'AC11: confirmacao repetida (mesmo conteudo) e idempotente');
+
+SELECT throws_ok(
+  $$SELECT * FROM public.confirm_laudo_ia_review(
+      '11111111-1111-4111-8111-111111111111',
+      'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1',
+      'eeeeeeee-eeee-4eee-8eee-eeeeeeeeee01',
+      '{"serie_vermelha": {"hemacias": 9.9}}'::jsonb,
+      '{"hemacias": "outra"}'::jsonb)$$,
+  'P0001', 'review_conflict',
+  'B5: segunda confirmacao com conteudo diferente devolve review_conflict'
+);
 SELECT is(
   (SELECT (resultado_ia #>> '{serie_vermelha,hemacias}')::numeric FROM public.laudos_pdf WHERE id = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeee01'),
   6.2,
@@ -469,14 +507,13 @@ SELECT ok(
 );
 
 -- ---------------------------------------------------------------------------
--- Cenario D (AC1, D1): outro ator da clinica tenta de novo um laudo com
--- reserva aberta do ator original -> reserva devolvida ao original, novo claim
--- cobra o ator atual.
+-- Cenario D (M3, D1): so o autor do laudo (vet_id/created_by) ou clinic_admin
+-- aciona a IA. Reserva aberta de outro ator nunca e transferida: o admin
+-- recebe 'processing' e nao paga nada.
 -- ---------------------------------------------------------------------------
 INSERT INTO t_claim
 SELECT 'D1', claim_id, claim_token, disposition, attempt_count, quota_used
-FROM public.claim_laudo_ia('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1',
-  'eeeeeeee-eeee-4eee-8eee-eeeeeeeeee09', 'f0000000-0000-4000-8000-000000000040');
+FROM public.claim_laudo_ia('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeee09', 'f0000000-0000-4000-8000-000000000040');
 INSERT INTO t_rpc (label, disposition) SELECT 'R3', disposition FROM public.refund_laudo_ia('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1',
   'eeeeeeee-eeee-4eee-8eee-eeeeeeeeee09', (SELECT claim_id FROM t_claim WHERE label = 'D1'),
   (SELECT claim_token FROM t_claim WHERE label = 'D1'), 'f0000000-0000-4000-8000-000000000040', true, 'provider_timeout');
@@ -484,22 +521,50 @@ INSERT INTO t_rpc (label, disposition) SELECT 'R3', disposition FROM public.refu
 SELECT is((SELECT ai_quota_used FROM public.profiles WHERE id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1'), 3,
   'D: vet A com 3 unidades (A concluido, C2 aberto, D1 reservado)');
 
+SELECT throws_ok(
+  $$SELECT * FROM public.claim_laudo_ia('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2',
+      'eeeeeeee-eeee-4eee-8eee-eeeeeeeeee09', 'f0000000-0000-4000-8000-000000000041')$$,
+  'P0002', 'laudo_not_found',
+  'M3: vet da clinica que nao e autor nao aciona a IA sobre laudo alheio'
+);
+
 INSERT INTO t_claim
 SELECT 'D2', claim_id, claim_token, disposition, attempt_count, quota_used
-FROM public.claim_laudo_ia('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2',
-  'eeeeeeee-eeee-4eee-8eee-eeeeeeeeee09', 'f0000000-0000-4000-8000-000000000041');
+FROM public.claim_laudo_ia('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa6', 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeee09', 'f0000000-0000-4000-8000-000000000042');
 
 SELECT ok(
-  (SELECT disposition = 'claimed' AND quota_used = 1 AND claim_id <> (SELECT claim_id FROM t_claim WHERE label = 'D1')
-   FROM t_claim WHERE label = 'D2'),
-  'D1: outro ator abre claim proprio e paga a propria tentativa'
+  (SELECT disposition = 'processing' AND claim_id IS NULL AND quota_used = 0 FROM t_claim WHERE label = 'D2'),
+  'M3: clinic_admin sobre laudo com reserva aberta de outro ator recebe processing e nao paga'
+);
+SELECT ok(
+  (SELECT c.state = 'retryable_error' AND c.quota_state = 'reserved' AND p.ai_quota_used = 3
+   FROM private.laudo_ia_claims AS c JOIN public.profiles AS p ON p.id = c.actor_user_id
+   WHERE c.id = (SELECT claim_id FROM t_claim WHERE label = 'D1')),
+  'M3: a reserva do ator original fica intacta (nada transferido)'
+);
+
+-- Encerra D1 (erro terminal) para os cenarios seguintes.
+INSERT INTO t_rpc (label, disposition) SELECT 'R5', disposition FROM public.refund_laudo_ia('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1',
+  'eeeeeeee-eeee-4eee-8eee-eeeeeeeeee09', (SELECT claim_id FROM t_claim WHERE label = 'D1'),
+  (SELECT claim_token FROM t_claim WHERE label = 'D1'), 'f0000000-0000-4000-8000-000000000040', false, 'provider_rejected');
+
+INSERT INTO t_claim
+SELECT 'D3', claim_id, claim_token, disposition, attempt_count, quota_used
+FROM public.claim_laudo_ia('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa6', 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeee09', 'f0000000-0000-4000-8000-000000000043');
+
+SELECT ok(
+  (SELECT disposition = 'claimed' AND quota_used = 1 FROM t_claim WHERE label = 'D3'),
+  'M3: sem reserva aberta, clinic_admin aciona a IA cobrando a propria cota'
 );
 SELECT is((SELECT ai_quota_used FROM public.profiles WHERE id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1'), 2,
-  'D1: reserva do ator original devolvida a ele');
-SELECT is(
-  (SELECT quota_refund_outcome FROM private.laudo_ia_claims WHERE id = (SELECT claim_id FROM t_claim WHERE label = 'D1')),
-  'returned',
-  'D1: claim do ator original encerrado com refund returned'
+  'D: reserva de D1 devolvida ao vet A no refund terminal');
+
+-- B3: mesma chave reutilizada em outro laudo.
+SELECT throws_ok(
+  $$SELECT * FROM public.claim_laudo_ia('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1',
+      'eeeeeeee-eeee-4eee-8eee-eeeeeeeeee03', 'f0000000-0000-4000-8000-000000000015')$$,
+  'P0001', 'idempotency_conflict',
+  'B3: chave ja usada em outro laudo devolve idempotency_conflict (nao claim_conflict)'
 );
 
 -- ---------------------------------------------------------------------------
@@ -920,15 +985,232 @@ SELECT is(
   'D4: nenhuma escrita em exam_result_items pelas RPCs novas'
 );
 
--- AC17: nenhum evento de claim carrega campo livre (so codigos enumerados).
+-- ---------------------------------------------------------------------------
+-- Cenario I: finalize com lease vencida.
+-- ---------------------------------------------------------------------------
+INSERT INTO t_claim
+SELECT 'I1', claim_id, claim_token, disposition, attempt_count, quota_used
+FROM public.claim_laudo_ia('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeee15', 'f0000000-0000-4000-8000-000000000080');
+
+UPDATE private.laudo_ia_claims
+SET lease_expires_at = clock_timestamp() - interval '1 second'
+WHERE id = (SELECT claim_id FROM t_claim WHERE label = 'I1');
+
+SELECT throws_ok(
+  format($f$SELECT * FROM public.finalize_laudo_ia(%L, %L, %L, %L, %L, %L, '{"serie_vermelha": {"hemacias": 6}}'::jsonb, 'gemini', NULL)$f$,
+    '11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeee15',
+    (SELECT claim_id FROM t_claim WHERE label = 'I1'),
+    (SELECT claim_token FROM t_claim WHERE label = 'I1'),
+    'f0000000-0000-4000-8000-000000000080'),
+  'P0001', 'stale_or_invalid_claim',
+  'finalize recusa lease vencida (stale_or_invalid_claim)'
+);
+
+-- ---------------------------------------------------------------------------
+-- Cenario J (A1): saida de aguardando_revisao por rejeicao.
+-- ---------------------------------------------------------------------------
+INSERT INTO t_claim
+SELECT 'J1', claim_id, claim_token, disposition, attempt_count, quota_used
+FROM public.claim_laudo_ia('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeee16', 'f0000000-0000-4000-8000-000000000081');
+
+INSERT INTO t_rpc (label, disposition, n1)
+SELECT 'J2', disposition, quota_used
+FROM public.finalize_laudo_ia('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeee16',
+  (SELECT claim_id FROM t_claim WHERE label = 'J1'),
+  (SELECT claim_token FROM t_claim WHERE label = 'J1'),
+  'f0000000-0000-4000-8000-000000000081', '{"serie_vermelha": {"hemacias": null}}'::jsonb, 'gemini', NULL);
+
+SELECT throws_ok(
+  $$SELECT * FROM public.confirm_laudo_ia_review('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1',
+      'eeeeeeee-eeee-4eee-8eee-eeeeeeeeee16', '{"serie_vermelha": {"hemacias": null}}'::jsonb, '{}'::jsonb)$$,
+  '22023', 'empty_reviewed_result',
+  'A1: leitura sem nenhum analito numerico nao pode ser confirmada'
+);
+
+SELECT throws_ok(
+  $$SELECT * FROM public.reject_laudo_ia_review('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2',
+      'eeeeeeee-eeee-4eee-8eee-eeeeeeeeee16')$$,
+  'P0002', 'laudo_not_found',
+  'A1: vet que nao e autor nao rejeita'
+);
+
+INSERT INTO t_rpc (label, disposition, laudo_id)
+SELECT 'J3', disposition, laudo_id
+FROM public.reject_laudo_ia_review('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeee16');
+
+SELECT is((SELECT disposition FROM t_rpc WHERE label = 'J3'), 'rejected', 'A1: rejeicao da revisao');
+SELECT ok(
+  (SELECT status = 'erro' AND erro_ia = 'review_rejected' AND resultado_ia IS NULL
+          AND resultado_ia_original ? 'serie_vermelha' AND reviewed_at IS NULL
+   FROM public.laudos_pdf WHERE id = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeee16'),
+  'A1: aguardando_revisao -> erro (review_rejected), leitura preservada em resultado_ia_original'
+);
+
+INSERT INTO t_rpc (label, disposition, laudo_id)
+SELECT 'J4', disposition, laudo_id
+FROM public.reject_laudo_ia_review('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeee16');
+
+SELECT is((SELECT disposition FROM t_rpc WHERE label = 'J4'), 'already_rejected', 'A1: rejeicao repetida e idempotente');
+
+SELECT throws_ok(
+  $$SELECT * FROM public.confirm_laudo_ia_review('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1',
+      'eeeeeeee-eeee-4eee-8eee-eeeeeeeeee16', '{"serie_vermelha": {"hemacias": 6}}'::jsonb, '{"hemacias": "u"}'::jsonb)$$,
+  'P0001', 'invalid_laudo_state',
+  'A1: laudo rejeitado nao pode ser confirmado'
+);
+
+INSERT INTO t_claim
+SELECT 'J5', claim_id, claim_token, disposition, attempt_count, quota_used
+FROM public.claim_laudo_ia('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeee16', 'f0000000-0000-4000-8000-000000000082');
+
+SELECT ok(
+  (SELECT j.disposition = 'claimed' AND j.quota_used = (SELECT n1 + 1 FROM t_rpc WHERE label = 'J2')
+          AND j.claim_id <> (SELECT claim_id FROM t_claim WHERE label = 'J1')
+   FROM t_claim AS j WHERE j.label = 'J5'),
+  'A1: apos rejeicao o laudo aceita nova leitura com NOVA reserva (a leitura rejeitada ja foi consumida)'
+);
+
+-- ---------------------------------------------------------------------------
+-- Cenario K (M1, B5): validacao estrita do resultado revisado.
+-- ---------------------------------------------------------------------------
+INSERT INTO t_claim
+SELECT 'K1', claim_id, claim_token, disposition, attempt_count, quota_used
+FROM public.claim_laudo_ia('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeee17', 'f0000000-0000-4000-8000-000000000083');
+
+INSERT INTO t_rpc (label, disposition)
+SELECT 'K2', disposition
+FROM public.finalize_laudo_ia('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeee17',
+  (SELECT claim_id FROM t_claim WHERE label = 'K1'),
+  (SELECT claim_token FROM t_claim WHERE label = 'K1'),
+  'f0000000-0000-4000-8000-000000000083', '{"serie_vermelha": {"hemacias": 6.0}}'::jsonb, 'gemini', NULL);
+
+SELECT throws_ok(
+  $$SELECT * FROM public.confirm_laudo_ia_review('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1',
+      'eeeeeeee-eeee-4eee-8eee-eeeeeeeeee17',
+      '{"serie_vermelha": {"hemacias": "6.2", "hemoglobina": 14}}'::jsonb, '{"hemoglobina": "g/dL"}'::jsonb)$$,
+  '22023', 'invalid_reviewed_result',
+  'M1: numero enviado como texto e recusado'
+);
+SELECT throws_ok(
+  $$SELECT * FROM public.confirm_laudo_ia_review('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1',
+      'eeeeeeee-eeee-4eee-8eee-eeeeeeeeee17',
+      '{"serie_vermelha": {"hemacias": 6.2}, "bioquimica": {"creatinina": {"valor": 9.9}}}'::jsonb, '{"hemacias": "u"}'::jsonb)$$,
+  '22023', 'invalid_reviewed_result',
+  'M1: valor aninhado em secao de analitos e recusado'
+);
+SELECT throws_ok(
+  $$SELECT * FROM public.confirm_laudo_ia_review('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1',
+      'eeeeeeee-eeee-4eee-8eee-eeeeeeeeee17',
+      '{"serie_vermelha": {"hemacias": 6.2}, "urinalise": {"densidade": 1.030}}'::jsonb, '{"hemacias": "u"}'::jsonb)$$,
+  '22023', 'invalid_reviewed_result',
+  'M1: secao fora do contrato do resultado e recusada'
+);
 SELECT is(
-  (SELECT count(*) FROM private.laudo_ia_claim_events AS e
-   JOIN private.laudo_ia_claims AS c ON c.id = e.claim_id
-   WHERE c.clinic_id IN ('11111111-1111-4111-8111-111111111111', '22222222-2222-4222-8222-222222222222')
-     AND e.failure_sqlstate IS NOT NULL
-     AND e.failure_sqlstate !~ '^[0-9A-Z]{5}$'),
-  0::bigint,
-  'AC17: eventos so carregam codigos (SQLSTATE no formato de 5 caracteres)'
+  (SELECT status FROM public.laudos_pdf WHERE id = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeee17'),
+  'aguardando_revisao',
+  'M1: tentativas invalidas nao alteram o laudo'
+);
+
+SELECT throws_ok(
+  $$SELECT * FROM public.confirm_laudo_ia_review('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1',
+      'eeeeeeee-eeee-4eee-8eee-eeeeeeeeee13', '{"serie_vermelha": {"hemacias": 6.0}}'::jsonb, '{"hemacias": "u"}'::jsonb)$$,
+  'P0001', 'invalid_laudo_state',
+  'B5: laudo concluido por results-local (sem revisao de IA) e recusado pelo confirm'
+);
+
+-- ---------------------------------------------------------------------------
+-- Cenario L (B1, B2): ciclo de cota no reaproveitamento e ajuste da data.
+-- vet D: contador 0 apos o cenario F.
+-- ---------------------------------------------------------------------------
+INSERT INTO t_claim
+SELECT 'L1', claim_id, claim_token, disposition, attempt_count, quota_used
+FROM public.claim_laudo_ia('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa4', 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeee18', 'f0000000-0000-4000-8000-000000000090');
+INSERT INTO t_rpc (label, disposition)
+SELECT 'L2', disposition FROM public.refund_laudo_ia('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa4', 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeee18',
+  (SELECT claim_id FROM t_claim WHERE label = 'L1'),
+  (SELECT claim_token FROM t_claim WHERE label = 'L1'), 'f0000000-0000-4000-8000-000000000090', true, 'provider_timeout');
+
+-- O ciclo vence; uma reserva em outro laudo faz o reset (contador 0 -> 1).
+UPDATE public.profiles SET ai_quota_reset_date = now() - interval '1 second' WHERE id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa4';
+INSERT INTO t_claim
+SELECT 'L3', claim_id, claim_token, disposition, attempt_count, quota_used
+FROM public.claim_laudo_ia('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa4', 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeee19', 'f0000000-0000-4000-8000-000000000091');
+
+INSERT INTO t_claim
+SELECT 'L4', claim_id, claim_token, disposition, attempt_count, quota_used
+FROM public.claim_laudo_ia('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa4', 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeee18', 'f0000000-0000-4000-8000-000000000092');
+
+SELECT ok(
+  (SELECT disposition = 'claimed' AND quota_used = 2
+          AND claim_id <> (SELECT claim_id FROM t_claim WHERE label = 'L1')
+   FROM t_claim WHERE label = 'L4'),
+  'B1: reserva de ciclo encerrado nao e reaproveitada; nova tentativa cobra no ciclo vigente'
+);
+SELECT is(
+  (SELECT quota_refund_outcome FROM private.laudo_ia_claims WHERE id = (SELECT claim_id FROM t_claim WHERE label = 'L1')),
+  'cycle_rolled_over',
+  'B1: claim antigo encerrado como cycle_rolled_over'
+);
+
+-- B2: prorrogacao administrativa da data nao troca o ciclo das reservas.
+INSERT INTO t_claim
+SELECT 'L5', claim_id, claim_token, disposition, attempt_count, quota_used
+FROM public.claim_laudo_ia('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa4', 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeee20', 'f0000000-0000-4000-8000-000000000093');
+UPDATE public.profiles SET ai_quota_reset_date = ai_quota_reset_date + interval '10 days' WHERE id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa4';
+
+INSERT INTO t_rpc (label, disposition, n1)
+SELECT 'L6', disposition, quota_used FROM public.refund_laudo_ia('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa4', 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeee20',
+  (SELECT claim_id FROM t_claim WHERE label = 'L5'),
+  (SELECT claim_token FROM t_claim WHERE label = 'L5'), 'f0000000-0000-4000-8000-000000000093', false, 'provider_rejected');
+
+SELECT ok(
+  (SELECT t.n1 = 2 AND c.quota_refund_outcome = 'returned'
+   FROM t_rpc AS t, private.laudo_ia_claims AS c
+   WHERE t.label = 'L6' AND c.id = (SELECT claim_id FROM t_claim WHERE label = 'L5')),
+  'B2: ajuste administrativo da data do ciclo nao impede a devolucao (3 -> 2)'
+);
+
+-- ---------------------------------------------------------------------------
+-- Cenario M (AC6, B6): corpo do backfill de 20261201120100, copiado sem
+-- alteracao, sobre perfis sinteticos.
+-- ---------------------------------------------------------------------------
+UPDATE public.profiles SET ai_quota_reset_date = NULL, ai_quota_used = 4
+WHERE id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2';
+UPDATE public.profiles SET ai_quota_reset_date = now() + interval '3 days', ai_quota_used = 2
+WHERE id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3';
+
+UPDATE public.profiles AS p
+SET ai_quota_reset_date = pg_catalog.now() + interval '30 days'
+WHERE p.ai_quota_reset_date IS NULL;
+
+UPDATE private.laudo_ia_claims AS c
+SET quota_cycle_ends_at = p.ai_quota_reset_date
+FROM public.profiles AS p
+WHERE p.id = c.actor_user_id
+  AND c.quota_cycle_ends_at IS NULL
+  AND c.quota_state = 'reserved'
+  AND c.state IN ('processing', 'retryable_error');
+
+SELECT ok(
+  (SELECT ai_quota_reset_date = now() + interval '30 days' AND ai_quota_used = 4
+   FROM public.profiles WHERE id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2'),
+  'AC6 backfill: perfil nulo recebe now() + 30 dias e o contador nao muda'
+);
+SELECT ok(
+  (SELECT ai_quota_reset_date = now() + interval '3 days' AND ai_quota_used = 2
+   FROM public.profiles WHERE id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3'),
+  'AC6 backfill: perfil ja preenchido nao e alterado'
+);
+
+-- Reaplicar (idempotencia): nenhum perfil mais e nulo; nada muda.
+UPDATE public.profiles AS p
+SET ai_quota_reset_date = pg_catalog.now() + interval '30 days'
+WHERE p.ai_quota_reset_date IS NULL;
+
+SELECT ok(
+  NOT EXISTS (SELECT 1 FROM public.profiles WHERE ai_quota_reset_date IS NULL)
+    AND (SELECT ai_quota_used = 4 FROM public.profiles WHERE id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2'),
+  'AC6 backfill: reaplicar e idempotente'
 );
 
 SELECT * FROM finish();

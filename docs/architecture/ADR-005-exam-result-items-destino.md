@@ -1,6 +1,6 @@
 # ADR-005 — Destino de `exam_result_items` (decisão D4 da ITER-002)
 
-- **Status:** Proposta do @data-engineer (Dara), 2026-12-01. Pendente de revisão do squad db-sage. A parte não destrutiva (parar de escrever) vale para a ITER-002; qualquer remoção física depende de confirmação explícita do dono e **não** está autorizada por este documento.
+- **Status:** Decidida pelo @data-engineer (Dara) em 2026-12-01, por delegação do orquestrador (a story previa proposta do @architect), e revisada pelo squad db-sage na mesma data. A parte não destrutiva (parar de escrever) vale para a ITER-002; qualquer remoção física depende de confirmação explícita do dono e **não** está autorizada por este documento.
 - **Story:** `docs/stories/ITER-002.fluxo-laudo-ia.md` (AC13, decisão D4)
 - **Relacionados:** ADR-001 (tenancy por clínica), ADR-003 §3 itens 5-7 (achados sobre `exam_result_items`)
 
@@ -30,7 +30,7 @@ Evidência levantada:
 
 ## 3. Por que não "fonte de verdade"
 
-Torná-la fonte de verdade exigiria: RLS por `clinic_id` + membership revalidada, leitura pelo app, unidades vindas da revisão (não fixas), remoção das faixas e classificações clínicas embutidas (Sprint 1) e backfill a partir de laudos revisados. É uma story própria, sem demanda de produto hoje. Parar de escrever é reversível; manter a escrita perpetua dado clínico não revisado numa tabela sem leitor.
+Torná-la fonte de verdade exigiria: RLS por `clinic_id` + membership revalidada, leitura pelo app, unidades vindas da revisão (não fixas), remoção das faixas e classificações clínicas embutidas (Sprint 1) e backfill a partir de laudos revisados. É uma story própria, sem demanda de produto hoje. Parar de escrever não destrói nada, mas **não é reversível de graça**: os laudos concluídos depois desta decisão não terão linhas na tabela, e voltar a usá-la exigiria um backfill a partir de `laudos_pdf.resultado_ia` (já revisado, com `unidades`). Manter a escrita perpetua dado clínico não revisado numa tabela sem leitor.
 
 ## 4. Remoção física (opcional, pendente do dono)
 
@@ -47,4 +47,4 @@ Esse passo **não** faz parte da ITER-002 e está marcado como opcional no runbo
 
 - Laudos novos não geram linhas em `exam_result_items`; as linhas antigas ficam congeladas.
 - O teste pgTAP `laudo_ia_flow_behavior_test.sql` confere que as RPCs novas não escrevem na tabela.
-- Reverter a decisão = voltar a chamar a função (sem mudança de schema).
+- Reverter a decisão = voltar a chamar a função (sem mudança de schema) **e** fazer backfill dos laudos concluídos no intervalo, já que a tabela fica sem as linhas deles. Esse backfill teria de ler as unidades revisadas, não as fixas da função atual.

@@ -7,7 +7,7 @@
 -- tabela privada de idempotencia fechada. Nada persiste.
 
 BEGIN;
-SELECT plan(10);
+SELECT plan(13);
 
 -- 1. Funcoes private novas/alteradas: SECURITY DEFINER, dono postgres,
 --    search_path vazio.
@@ -26,7 +26,8 @@ SELECT is(
         'clinical_actor_role',
         'confirm_laudo_ia_review',
         'save_local_laudo_result',
-        'create_manual_lab_exam'
+        'create_manual_lab_exam',
+        'reject_laudo_ia_review'
       )
       AND p.prosecdef
       AND pg_get_userbyid(p.proowner) = 'postgres'
@@ -36,7 +37,7 @@ SELECT is(
         'search_path='''''
       )
   ),
-  9::bigint,
+  10::bigint,
   'ITER-002 private functions are postgres-owned SECURITY DEFINER with empty search_path'
 );
 
@@ -57,7 +58,9 @@ SELECT is(
         'clinical_actor_role',
         'confirm_laudo_ia_review',
         'save_local_laudo_result',
-        'create_manual_lab_exam'
+        'create_manual_lab_exam',
+        'reject_laudo_ia_review',
+        'validate_reviewed_laudo_result'
       )
       AND a.grantee = 0
       AND a.privilege_type = 'EXECUTE'
@@ -83,7 +86,9 @@ SELECT is(
         'clinical_actor_role',
         'confirm_laudo_ia_review',
         'save_local_laudo_result',
-        'create_manual_lab_exam'
+        'create_manual_lab_exam',
+        'reject_laudo_ia_review',
+        'validate_reviewed_laudo_result'
       )
       AND has_function_privilege(r.role_name, p.oid, 'EXECUTE')
   ),
@@ -105,12 +110,13 @@ SELECT is(
         'recover_expired_laudo_claims',
         'confirm_laudo_ia_review',
         'save_local_laudo_result',
-        'create_manual_lab_exam'
+        'create_manual_lab_exam',
+        'reject_laudo_ia_review'
       )
       AND has_function_privilege('service_role', p.oid, 'EXECUTE')
   ),
-  14::bigint,
-  'service_role executes the 7 ITER-002 RPCs in private and public'
+  16::bigint,
+  'service_role executes the 8 ITER-002 RPCs in private and public'
 );
 
 -- 5. Helpers internos nao sao executaveis nem por service_role.
@@ -120,7 +126,7 @@ SELECT is(
     FROM pg_proc AS p
     JOIN pg_namespace AS n ON n.oid = p.pronamespace
     WHERE n.nspname = 'private'
-      AND p.proname IN ('release_laudo_ia_reservation', 'clinical_actor_role')
+      AND p.proname IN ('release_laudo_ia_reservation', 'clinical_actor_role', 'validate_reviewed_laudo_result')
       AND has_function_privilege('service_role', p.oid, 'EXECUTE')
   ),
   0::bigint,
@@ -138,7 +144,8 @@ SELECT is(
         'recover_expired_laudo_claims',
         'confirm_laudo_ia_review',
         'save_local_laudo_result',
-        'create_manual_lab_exam'
+        'create_manual_lab_exam',
+        'reject_laudo_ia_review'
       )
       AND NOT p.prosecdef
       AND pg_get_userbyid(p.proowner) = 'postgres'
@@ -148,7 +155,7 @@ SELECT is(
         'search_path='''''
       )
   ),
-  4::bigint,
+  5::bigint,
   'ITER-002 public wrappers are SECURITY INVOKER with empty search_path'
 );
 
@@ -186,6 +193,7 @@ SELECT ok(
 SELECT ok(
   (
     SELECT c.relrowsecurity
+      AND c.relforcerowsecurity
       AND NOT has_table_privilege('anon', c.oid, 'SELECT')
       AND NOT has_table_privilege('authenticated', c.oid, 'SELECT')
       AND NOT has_table_privilege('service_role', c.oid, 'SELECT')
@@ -193,7 +201,7 @@ SELECT ok(
     FROM pg_class AS c
     WHERE c.oid = 'private.lab_result_submissions'::regclass
   ),
-  'private.lab_result_submissions is closed to API roles and has RLS enabled'
+  'private.lab_result_submissions is closed to API roles and has FORCE RLS'
 );
 
 -- 10. Perfis nascem com fim de ciclo (default) e nenhum perfil fica nulo
@@ -209,6 +217,46 @@ SELECT ok(
   )
     AND NOT EXISTS (SELECT 1 FROM public.profiles WHERE ai_quota_reset_date IS NULL),
   'profiles.ai_quota_reset_date defaults to now() + 30 days and has no NULLs'
+);
+
+-- 11. Eventos de claim nao tem coluna de texto livre: o conjunto de colunas e
+--     fixo (AC17). Falha se alguem acrescentar coluna sem revisar privacidade.
+SELECT is(
+  (
+    SELECT string_agg(a.attname, ',' ORDER BY a.attname)
+    FROM pg_attribute AS a
+    WHERE a.attrelid = 'private.laudo_ia_claim_events'::regclass
+      AND a.attnum > 0
+      AND NOT a.attisdropped
+  ),
+  'attempt_count,claim_id,created_at,error_code,event_code,failure_sqlstate,id',
+  'AC17: laudo_ia_claim_events has only enumerated/code columns (no free text)'
+);
+
+-- 12. validate_reviewed_laudo_result e INVOKER (nao acessa tabela) e search_path vazio.
+SELECT ok(
+  (
+    SELECT NOT p.prosecdef
+      AND coalesce(array_to_string(p.proconfig, ','), '') IN ('search_path=', 'search_path=""', 'search_path=''''')
+    FROM pg_proc AS p
+    WHERE p.oid = 'private.validate_reviewed_laudo_result(jsonb, jsonb)'::regprocedure
+  ),
+  'validate_reviewed_laudo_result is SECURITY INVOKER with empty search_path'
+);
+
+-- 13. Numero do ciclo de cota existe no perfil (NOT NULL, default 0) e no claim.
+SELECT ok(
+  (
+    SELECT a.attnotnull AND pg_get_expr(d.adbin, d.adrelid) = '0'
+    FROM pg_attribute AS a
+    JOIN pg_attrdef AS d ON d.adrelid = a.attrelid AND d.adnum = a.attnum
+    WHERE a.attrelid = 'public.profiles'::regclass AND a.attname = 'ai_quota_cycle_seq'
+  )
+    AND EXISTS (
+      SELECT 1 FROM pg_attribute
+      WHERE attrelid = 'private.laudo_ia_claims'::regclass AND attname = 'quota_cycle_seq' AND NOT attisdropped
+    ),
+  'B1/B2: ai_quota_cycle_seq (profiles) and quota_cycle_seq (claims) exist'
 );
 
 SELECT * FROM finish();

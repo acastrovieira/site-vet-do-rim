@@ -4,7 +4,8 @@ import { useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { requestJsonMutation } from '@/lib/client-mutation'
 import type { HemogramaKey } from '@/lib/lab/reference-values'
-import type { ReviewedLocalItem } from '@/lib/lab/local-extraction/types'
+import { todayInSaoPaulo } from '@/lib/civil-date'
+import { buildManualItems, validateManualDates } from '@/lib/lab/manual-entry-input'
 
 export interface ManualExamFormProps {
   petId: string
@@ -53,7 +54,7 @@ const PARAMETER_CATEGORIES: ParameterCategory[] = [
     title: 'Série Vermelha (Eritrograma)',
     description: 'Avaliação de anemia e índices hematimétricos.',
     parameters: [
-      { key: 'hemacias', label: 'Hemácias', defaultUnit: 'milhões/µL' },
+      { key: 'hemacias', label: 'Hemácias', defaultUnit: '×10⁶/µL' },
       { key: 'hemoglobina', label: 'Hemoglobina', defaultUnit: 'g/dL' },
       { key: 'hematocrito', label: 'Hematócrito', defaultUnit: '%' },
       { key: 'vcm', label: 'VCM', defaultUnit: 'fL' },
@@ -109,14 +110,6 @@ function createInitialParamState(): Record<HemogramaKey, ParameterInputState> {
   return initial
 }
 
-function parseNumericField(raw: string): number | null {
-  const normalized = raw.trim().replace(',', '.')
-  if (!normalized) return null
-  if (!/^\d+(\.\d+)?$/.test(normalized)) return Number.NaN
-  const parsed = Number(normalized)
-  return Number.isFinite(parsed) ? parsed : Number.NaN
-}
-
 export function ManualExamForm({ petId, petSpecies }: ManualExamFormProps) {
   const router = useRouter()
   const submitInFlightRef = useRef(false)
@@ -154,80 +147,23 @@ export function ManualExamForm({ petId, petSpecies }: ManualExamFormProps) {
     setErrorMessage(null)
     setSuccessMessage(null)
 
-    if (!collectionDate.trim()) {
-      setErrorMessage('Informe a data da coleta do exame.')
+    const dateError = validateManualDates(collectionDate, resultDate, todayInSaoPaulo())
+    if (dateError) {
+      setErrorMessage(dateError)
       return
     }
 
-    if (resultDate.trim() && resultDate.trim() < collectionDate.trim()) {
-      setErrorMessage('A data do resultado não pode ser anterior à data da coleta.')
+    const built = buildManualItems(
+      PARAMETER_CATEGORIES.flatMap((category) => category.parameters.map((param) => ({
+        ...param,
+        ...paramState[param.key],
+      }))),
+    )
+    if (!built.ok) {
+      setErrorMessage(built.message)
       return
     }
-
-    const items: ReviewedLocalItem[] = []
-
-    for (const category of PARAMETER_CATEGORIES) {
-      for (const param of category.parameters) {
-        const entry = paramState[param.key]
-        const rawVal = entry.value.trim()
-        if (!rawVal) continue
-
-        const numericValue = parseNumericField(rawVal)
-        if (numericValue === null || Number.isNaN(numericValue) || numericValue < 0) {
-          setErrorMessage(`Valor inválido para ${param.label}. Informe um número válido (ex: 1.8).`)
-          return
-        }
-
-        const hasRefMin = entry.refMin.trim().length > 0
-        const hasRefMax = entry.refMax.trim().length > 0
-
-        let referenceMin: number | null = null
-        let referenceMax: number | null = null
-        let referenceText: string | null = null
-
-        if (hasRefMin || hasRefMax) {
-          if (!hasRefMin || !hasRefMax) {
-            setErrorMessage(
-              `Para ${param.label}, informe tanto a referência mínima quanto a máxima (ou deixe ambas em branco).`,
-            )
-            return
-          }
-          const parsedMin = parseNumericField(entry.refMin)
-          const parsedMax = parseNumericField(entry.refMax)
-          if (
-            parsedMin === null
-            || parsedMax === null
-            || Number.isNaN(parsedMin)
-            || Number.isNaN(parsedMax)
-            || parsedMin < 0
-            || parsedMax < 0
-            || parsedMin > parsedMax
-          ) {
-            setErrorMessage(`Faixa de referência inválida para ${param.label}.`)
-            return
-          }
-          referenceMin = parsedMin
-          referenceMax = parsedMax
-          referenceText = `${parsedMin} a ${parsedMax}`
-        }
-
-        items.push({
-          key: param.key,
-          value: numericValue,
-          valueText: String(numericValue),
-          unit: entry.unit.trim() || param.defaultUnit || null,
-          referenceMin,
-          referenceMax,
-          referenceText,
-          page: 0,
-        })
-      }
-    }
-
-    if (items.length === 0) {
-      setErrorMessage('Preencha ao menos 1 parâmetro laboratorial antes de salvar.')
-      return
-    }
+    const items = built.items
 
     submitInFlightRef.current = true
     setSubmitting(true)
@@ -315,6 +251,7 @@ export function ManualExamForm({ petId, petSpecies }: ManualExamFormProps) {
                 id="manual-exam-collection-date"
                 type="date"
                 required
+                max={todayInSaoPaulo()}
                 value={collectionDate}
                 onChange={(e) => setCollectionDate(e.target.value)}
                 className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-teal-500 focus:outline-none dark:border-white/15 dark:bg-slate-900/60 dark:text-white"
@@ -331,6 +268,7 @@ export function ManualExamForm({ petId, petSpecies }: ManualExamFormProps) {
               <input
                 id="manual-exam-result-date"
                 type="date"
+                max={todayInSaoPaulo()}
                 value={resultDate}
                 onChange={(e) => setResultDate(e.target.value)}
                 className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-teal-500 focus:outline-none dark:border-white/15 dark:bg-slate-900/60 dark:text-white"

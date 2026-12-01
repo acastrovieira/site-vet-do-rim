@@ -13,7 +13,7 @@ import {
 } from './parameter-catalog.ts'
 import { findLocalNumberTokens, parseLocalNumber } from './number-parser.ts'
 
-export const LOCAL_PARSER_VERSION = '1.0.0'
+export const LOCAL_PARSER_VERSION = '1.2.3'
 
 const UNIT_PATTERNS: Array<[RegExp, string]> = [
   [/(?:x|×)?\s*10\s*(?:\^|[*])?\s*6\s*\/\s*(?:(?:u|µ|μ)l|mm(?:\^?3|³))/i, '×10⁶/µL'],
@@ -72,9 +72,55 @@ function parseUnit(line: string) {
   return UNIT_PATTERNS.find(([pattern]) => pattern.test(line))?.[1] ?? null
 }
 
-function lineWithoutUnitScale(line: string) {
-  const matchedPattern = UNIT_PATTERNS.find(([pattern]) => pattern.test(line))?.[0]
-  return matchedPattern ? line.replace(matchedPattern, ' ') : line
+/** Marcador neutro que ocupa o lugar de cada unidade na evidência numérica. */
+const UNIT_MARK = '§'
+
+/**
+ * Troca TODAS as unidades da linha por um marcador. Dois efeitos:
+ * - os dígitos de escala ('10^6', 'mm3') deixam de ser lidos como números;
+ * - a posição da unidade é preservada, então 'N unidade até M unidade' ainda
+ *   é reconhecível como faixa (o marcador é aceito entre o limite e o conector).
+ */
+function markUnits(line: string) {
+  return UNIT_PATTERNS.reduce(
+    (text, [pattern]) => text.replace(new RegExp(pattern.source, `${pattern.flags.replace('g', '')}g`), UNIT_MARK),
+    line,
+  )
+}
+
+/**
+ * Números que nunca são resultado nem limite: datas, horas de jejum e
+ * temperatura de método ('Jejum 8-12h', '37ºC'). Fora da evidência, não
+ * formam faixa falsa. Cada regra é estreita de propósito: remover demais
+ * apaga resultado.
+ */
+function removeNonResultNumbers(evidence: string) {
+  return evidence
+    // Datas: os dois separadores precisam ser IGUAIS. Com separadores mistos,
+    // '60.0-77.0' (faixa colada com decimal em ponto) seria lido como data.
+    .replace(/(?<![\d.,])\d{4}([-/.])\d{1,2}\1\d{1,2}(?![\d])/g, ' ')
+    .replace(/(?<![\d.,])\d{1,2}([-/.])\d{1,2}\1\d{2,4}(?![\d])/g, ' ')
+    // Horas de jejum: só com a palavra 'jejum', número inteiro e unidade de
+    // hora explícita em minúsculas ('Jejum 8-12h', 'jejum de 12 horas'). Sem a
+    // unidade, o número depois de 'jejum' é o resultado ('Ureia em jejum 85');
+    // 'H' maiúsculo é a marca de resultado ALTO do laboratório.
+    .replace(
+      /(?:[Jj]ejum|JEJUM)[^\d]{0,12}\d+(?![.,]?\d)(?:\s*(?:-|–|a)\s*\d+(?![.,]?\d))?\s*(?:horas?|hs|h)\b/g,
+      ' ',
+    )
+    .replace(/(?<![\d.,])\d+(?:[.,]\d+)?\s*[º°]\s*C\b/gi, ' ')
+}
+
+/**
+ * Coluna de resultado anterior ('Anterior: 1,1', 'Resultado anterior: 70'):
+ * o número é de outro exame e não pode virar valor atual nem limite. Exige
+ * ':' ou '=' para não engolir números de 'ref. anterior 21 a 60'.
+ */
+function removePreviousResult(evidence: string) {
+  return evidence.replace(
+    /(?:resultados?\s+)?anterior(?:es)?\s*[:=]\s*(?:<=|>=|<|>|≤|≥)?\s*[+-]?\d[\d.,]*/gi,
+    ' ',
+  )
 }
 
 function parseCivilDateToken(raw: string) {
@@ -113,7 +159,7 @@ function confidenceFor(source: LocalExtractionSource, flags: string[], unit: str
 
 /**
  * Faixa de referência impressa no próprio laudo, em qualquer posição da linha:
- * '0,5 - 1,8', '0,5 a 1,8', 'VR 21 até 60'. Reconhecê-la explicitamente é o que
+ * '0,5 - 1,8', '0,5 a 1,8', 'VR 21 até 60' (com ou sem acento). Reconhecê-la explicitamente é o que
  * permite ler layouts em que a referência vem ANTES do resultado — nesses, a
  * leitura posicional (primeiro número = valor) devolvia o limite inferior da
  * faixa como se fosse o resultado do paciente.
@@ -122,24 +168,106 @@ function confidenceFor(source: LocalExtractionSource, flags: string[], unit: str
  * qualificador; caso contrário devolve null e a leitura posicional continua
  * valendo.
  */
-function findPrintedReferenceInterval(evidence: string) {
-  const match = evidence.match(
-    /(?<![\d.,])([+-]?\d[\d.,]*)\s*(?:-|a|ate|to)\s*([+-]?\d[\d.,]*)(?![\d.,])/i,
-  )
-  if (!match) return null
+interface IntervalCandidate {
+  first: number
+  min: ReturnType<typeof parseLocalNumber>
+  max: ReturnType<typeof parseLocalNumber>
+  start: number
+  end: number
+  strength: number
+  writtenWithUpTo: boolean
+}
 
-  const min = parseLocalNumber(match[1])
-  const max = parseLocalNumber(match[2])
-  const usable = [min, max].every(
-    (candidate) => candidate.value !== null && !candidate.ambiguous && !candidate.qualifier,
-  )
-  if (!usable) return null
+type PrintedReference =
+  | { kind: 'interval'; min: IntervalCandidate['min']; max: IntervalCandidate['max']; writtenWithUpTo: boolean; remainingEvidence: string }
+  | { kind: 'ambiguous'; firstNumberText: string }
+
+/**
+ * Força com que o trecho entre dois números indica "isto é uma faixa":
+ * 3 — conector por palavra ('a', 'até', 'to'), que não tem outro uso;
+ * 2 — traço colado ('0,5-1,8');
+ * 1 — traço com espaços ('0,5 - 1,8'), que também separa resultado e faixa.
+ * A presença de unidade não muda a força: '0,3 mg/dL – 0,5 – 1,8' e
+ * '0,3 - 0,5 mg/dL - 1,8' pedem leituras opostas, então empate vai para
+ * conferência em vez de ser adivinhado.
+ */
+function connectorStrength(gap: string): { strength: number; upTo: boolean } | null {
+  const match = new RegExp(`^(\\s*)(${UNIT_MARK})?(\\s*)(-|–|—|at[eé]|a|to)(\\s*)$`, 'i').exec(gap)
+  if (!match) return null
+  const [, lead, unit, before, connector, after] = match
+  if (/^[a-z]/i.test(connector)) {
+    // Palavra exige separação dos dois lados; senão é pedaço de outro texto.
+    const separatedBefore = Boolean(before) || (!unit && Boolean(lead))
+    if (!separatedBefore || !after) return null
+    return { strength: 3, upTo: /^at/i.test(connector) }
+  }
+  const tight = !before && !after && (Boolean(unit) || !lead)
+  if (tight) return { strength: 2, upTo: false }
+  return { strength: 1, upTo: false }
+}
+
+/**
+ * Localiza a faixa impressa entre todos os pares de números vizinhos da linha.
+ * Quando dois pares que compartilham um número empatam em força
+ * ('2,1 – 2,6 – 3,3'), não há como saber qual número é o resultado: devolve
+ * 'ambiguous' e o item vai para conferência, sem pré-seleção.
+ */
+function findPrintedReferenceInterval(evidence: string): PrintedReference | null {
+  const numbers = [...evidence.matchAll(/(?<![\d.,])\d[\d.,]*/g)].map((match) => ({
+    text: match[0].replace(/[.,]+$/, ''),
+    start: match.index,
+    qualified: /(?:<=|>=|<|>|≤|≥)\s*$/.test(evidence.slice(0, match.index)),
+  })).map((number) => ({ ...number, end: number.start + number.text.length }))
+
+  const candidates: IntervalCandidate[] = []
+  for (let index = 0; index < numbers.length - 1; index += 1) {
+    const left = numbers[index]
+    const right = numbers[index + 1]
+    if (left.qualified || right.qualified) continue
+    const connector = connectorStrength(evidence.slice(left.end, right.start))
+    if (!connector) continue
+    const min = parseLocalNumber(left.text)
+    const max = parseLocalNumber(right.text)
+    if (min.value === null || max.value === null || min.ambiguous || max.ambiguous) continue
+    // Faixa invertida não é faixa: 'Ureia 85 até 60' é resultado + limite superior.
+    if (min.value > max.value) continue
+    candidates.push({
+      first: index, min, max, start: left.start, end: right.end,
+      strength: connector.strength, writtenWithUpTo: connector.upTo,
+    })
+  }
+  if (candidates.length === 0) return null
+
+  // Vale a primeira faixa da linha. A força do conector só desempata números
+  // ENCADEADOS ('2,1 - 2,6 a 3,3'); comparada na linha inteira, deixaria um
+  // 'Lote 12-34' ou '1 a 7 anos' vencer a faixa real '0,5 - 1,8'.
+  let chosen = candidates[0]
+  const chained = candidates[1]?.first === chosen.first + 1 ? candidates[1] : null
+  if (chained) {
+    if (chained.strength === chosen.strength) {
+      return { kind: 'ambiguous', firstNumberText: numbers[chosen.first].text }
+    }
+    if (chained.strength > chosen.strength) chosen = chained
+  }
 
   return {
-    min,
-    max,
-    remainingEvidence: `${evidence.slice(0, match.index)} ${evidence.slice((match.index ?? 0) + match[0].length)}`,
+    kind: 'interval',
+    min: chosen.min,
+    max: chosen.max,
+    writtenWithUpTo: chosen.writtenWithUpTo,
+    remainingEvidence: `${evidence.slice(0, chosen.start)} ${evidence.slice(chosen.end)}`,
   }
+}
+
+/**
+ * Faixa unilateral ('até 60', 'VR: até 60'): só o limite superior foi impresso.
+ * O número não é resultado do paciente nem limite inferior, então sai da
+ * evidência numérica. Nenhum limite é gravado: o tratamento de faixa unilateral
+ * depende de decisão do patologista (auditoria clínica de 2026-08-23, item 2).
+ */
+function removeOneSidedUpperLimit(evidence: string) {
+  // O lookahead impede cortar o começo de uma data ('até 31/12/2026').
+  return evidence.replace(/(?<![\p{L}\d])at[eé]\s*[+-]?\d[\d.,]*(?![\d.,/])/giu, ' ')
 }
 
 function createItem(
@@ -150,7 +278,7 @@ function createItem(
   index: number,
 ): LocalExtractedItem | null {
   const unit = parseUnit(line)
-  let numericEvidence = lineWithoutUnitScale(line)
+  let numericEvidence = line
 
   // Diferenciais leucocitários frequentemente trazem percentual e contagem
   // absoluta na mesma linha. Campos absolutos nunca podem receber o percentual.
@@ -160,11 +288,45 @@ function createItem(
       ' ',
     )
   }
+  numericEvidence = removePreviousResult(removeNonResultNumbers(markUnits(numericEvidence)))
 
-  const printedReference = findPrintedReferenceInterval(numericEvidence)
+  const found = findPrintedReferenceInterval(numericEvidence)
+  const printedReference = found?.kind === 'interval' ? found : null
   if (printedReference) numericEvidence = printedReference.remainingEvidence
+  numericEvidence = removeOneSidedUpperLimit(numericEvidence)
 
   const tokens = findLocalNumberTokens(numericEvidence)
+
+  // Indecidível de duas formas: três números encadeados com o mesmo tipo de
+  // traço ('2,1 – 2,6 – 3,3'), ou 'N até M' sem mais nada na linha (1,5 pode
+  // ser o resultado com limite superior 1,8, ou o início da faixa). Nada é
+  // presumido: o item vai para conferência, sem valor e sem pré-seleção.
+  const undecidable = found?.kind === 'ambiguous'
+    ? { flag: 'ambiguous_interval', text: found.firstNumberText }
+    : tokens.length === 0 && printedReference?.writtenWithUpTo
+      ? { flag: 'ambiguous_upper_limit', text: printedReference.min.raw }
+      : null
+  if (undecidable) {
+    return {
+      id: `${page}-${definition.key}-${index}`,
+      key: definition.key,
+      label: definition.label,
+      value: null,
+      valueText: undecidable.text,
+      qualifier: null,
+      unit,
+      referenceMin: null,
+      referenceMax: null,
+      referenceMinText: '',
+      referenceMaxText: '',
+      referenceText: null,
+      rawLine: line.slice(0, 500),
+      page,
+      confidence: 'low',
+      flags: [undecidable.flag],
+      selected: false,
+    }
+  }
   // Sem a faixa impressa sobra apenas o rótulo: o laudo trouxe a referência e
   // não o resultado. Antes de detectar o intervalo, o limite inferior era lido
   // como se fosse o valor medido e ia pré-selecionado para a planilha.
@@ -178,17 +340,25 @@ function createItem(
   if (!unit) flags.push('unit_missing')
   if (definition.absoluteOnly && unit === '%') flags.push('percentage_not_absolute')
 
-  const parsedRemaining = tokens.slice(1).map(parseLocalNumber)
+  const parsedRemaining = tokens.slice(1).map((token) => parseLocalNumber(token))
   const positionalCandidates = parsedRemaining.filter(
     (candidate) => candidate.value !== null && !candidate.ambiguous && !candidate.qualifier,
   )
   const referenceCandidates = printedReference
     ? [printedReference.min, printedReference.max]
     : positionalCandidates
-  const referenceMin = referenceCandidates[0]?.value ?? null
-  const referenceMax = referenceCandidates[1]?.value ?? null
-  const referenceMinText = referenceCandidates[0]?.raw ?? ''
-  const referenceMaxText = referenceCandidates[1]?.raw ?? ''
+  // A leitura posicional só vale como faixa completa e ordenada. Um número
+  // solto, ou um par invertido, é ruído (data, código, outro resultado): não
+  // vira limite de referência.
+  const positionalIsInterval = positionalCandidates.length >= 2
+    && (positionalCandidates[0].value as number) <= (positionalCandidates[1].value as number)
+  const usableReference = printedReference
+    ? referenceCandidates
+    : positionalIsInterval ? referenceCandidates : []
+  const referenceMin = usableReference[0]?.value ?? null
+  const referenceMax = usableReference[1]?.value ?? null
+  const referenceMinText = usableReference[0]?.raw ?? ''
+  const referenceMaxText = usableReference[1]?.raw ?? ''
   const referenceText = referenceMin !== null && referenceMax !== null
     ? `${referenceMinText} - ${referenceMaxText}`
     : null

@@ -1,20 +1,54 @@
 import type { LabParameter } from './types'
+import { parseLocalNumber } from '../lab/local-extraction/number-parser.ts'
+import { ambiguousNumberMessage } from '../lab/manual-entry-input.ts'
 
 export type LabReferenceStatus = 'unavailable' | 'normal' | 'abnormal'
 
+const NUMERIC_SHAPE = /^[+-]?\d[\d.,]*$/
+
 /**
- * Parses a complete laboratory number without accepting partial values such as
- * "1.2 mg". Both decimal comma and decimal point are supported.
+ * Lê um número completo digitado na planilha gratuita, sem aceitar valor
+ * parcial como "1.2 mg". Usa o parser numérico único do produto
+ * (`parseLocalNumber`) com a regra de digitação: vírgula é decimal; ponto
+ * único seguido de 3 dígitos ("12.500") é ambíguo e devolve null, nunca 12,5.
  */
 export function parseLabNumber(raw: string | undefined): number | null {
   if (!raw) return null
-  const normalized = raw.trim().replace(/\s+/g, '')
-  if (!/^[+-]?(?:\d+(?:[.,]\d*)?|[.,]\d+)(?:[eE][+-]?\d+)?$/.test(normalized)) {
-    return null
-  }
+  const text = compactNumberText(raw)
+  if (!NUMERIC_SHAPE.test(text)) return null
+  const parsed = parseLocalNumber(text, { decimalComma: true })
+  return parsed.ambiguous ? null : parsed.value
+}
 
-  const parsed = Number(normalized.replace(',', '.'))
-  return Number.isFinite(parsed) ? parsed : null
+/** Remove espaços e completa o zero de '.5' e ',5'. */
+function compactNumberText(raw: string) {
+  return raw.trim().replace(/\s+/g, '').replace(/^([+-]?)([.,]\d)/, '$10$2')
+}
+
+function isAmbiguousNumber(raw: string | undefined) {
+  if (!raw) return false
+  const text = compactNumberText(raw)
+  return NUMERIC_SHAPE.test(text) && parseLabNumber(text) === null
+}
+
+/**
+ * Mensagem para o primeiro número ambíguo de um exame, ou null. Texto
+ * qualitativo ("Negativo") não é número e não é bloqueado.
+ */
+export function findAmbiguousLabInput(parameters: readonly LabParameter[]): string | null {
+  for (const parameter of parameters) {
+    const name = parameter.name.trim() || 'parâmetro sem nome'
+    const candidates: Array<[string, string | undefined]> = [
+      [name, parameter.value],
+      [`a referência mínima de ${name}`, parameter.refMin],
+      [`a referência máxima de ${name}`, parameter.refMax],
+    ]
+    for (const [what, raw] of candidates) {
+      if (!isAmbiguousNumber(raw)) continue
+      return ambiguousNumberMessage(what, raw ?? '')
+    }
+  }
+  return null
 }
 
 export function getLabReferenceStatus(parameter: LabParameter): LabReferenceStatus {

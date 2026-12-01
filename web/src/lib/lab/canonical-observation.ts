@@ -97,6 +97,8 @@ export function canonicalizeLaboratoryUnit(unit: string | null): string | null {
   if (/^(?:cel(?:ulas?)?)?\/(?:ul|mm3)$/.test(compact)) return '/µL'
   if (/^x?103\/(?:ul|mm3)$/.test(compact)) return '×10³/µL'
   if (/^x?106\/(?:ul|mm3)$/.test(compact)) return '×10⁶/µL'
+  // 'milhões/µL' é a mesma escala escrita por extenso; o número não muda.
+  if (/^milhoes\/(?:ul|mm3)$/.test(compact)) return '×10⁶/µL'
   if (compact === 'mg/dl') return 'mg/dL'
   if (compact === 'g/dl') return 'g/dL'
   if (compact === 'mmol/l') return 'mmol/L'

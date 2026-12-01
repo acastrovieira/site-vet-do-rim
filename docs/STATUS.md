@@ -9,12 +9,13 @@
 
 | Item | Estado |
 |---|---|
-| `main` | `6af9705` (2026-12-01) |
+| `main` | `efd29aa` (2026-12-01, inclui a Sprint 1 via PR #28) |
 | Branch de trabalho | `claude/practical-albattani-qnh8nn` (Sprint 0 / `ITER-000`) |
-| Gates (2026-12-01) | `npm run lint` OK · `npm run typecheck` OK · `npm test` **206/206** OK. Build e E2E não executados |
+| Gates (2026-12-01) | `npm run lint` OK · `npm run typecheck` OK · `npm test` **258/258** OK (após merge do `main` com a Sprint 1). Build e E2E não executados |
 | Auditoria geral | **61/100** — [`relatorios/auditoria-geral-2026-12-01.md`](relatorios/auditoria-geral-2026-12-01.md) |
 | Migrations no repositório | 31 em `supabase/migrations/` (última: `20261119120000`), protegidas por `supabase/migration-integrity.json` |
 | Sprint 0 | **Concluída** em 2026-12-01 — [`stories/ITER-000.verdade-producao-base-documental.md`](stories/ITER-000.verdade-producao-base-documental.md) (Done) |
+| Sprint 1 | **InReview** — [`stories/ITER-001.integridade-dado-clinico.md`](stories/ITER-001.integridade-dado-clinico.md): código no `main` (PR #28); aguarda o dono assinar os golden cases |
 
 ## 2. Produção
 
@@ -57,8 +58,8 @@ Fonte: [auditoria 2026-12-01, seção 3](relatorios/auditoria-geral-2026-12-01.m
 
 | # | Achado | Sprint |
 |---|---|---|
-| P0-1 | Faixa de referência com "até" vira valor do paciente (`text-parser.ts:127`) | 1 |
-| P0-2 | Lançamento manual lê milhar pt-BR como decimal (`12.500` → 12,5) | 1 |
+| ~~P0-1~~ | ~~Faixa de referência com "até" vira valor do paciente~~ — corrigido na Sprint 1 (ITER-001, no `main`) | 1 |
+| ~~P0-2~~ | ~~Lançamento manual lê milhar pt-BR como decimal~~ — corrigido na Sprint 1 (`12.500` agora é recusado com mensagem, decisão D3) | 1 |
 | P0-3 | Laudo por IA trava após falha recuperável e prende 1 unidade de cota | 2 |
 | P0-4 | `recover_expired_laudo_claims` não é chamada por nada | 2 |
 | P0-5 | Cota mensal de IA nunca renova (`ai_quota_reset_date` nulo) — **confirmado em produção: 10/10 perfis** (P-04) | 2 |
@@ -83,6 +84,8 @@ Fonte: [auditoria 2026-12-01, seção 3](relatorios/auditoria-geral-2026-12-01.m
 | 2026-12-01 | **Decisão #6:** arquivar `acastrovieira/vet-do-rim-analise-laboratorial`. O proxy desta sessão bloqueia a mudança de configuração do repositório; o arquivamento é feito pelo dono em Settings → Danger Zone. | Dono |
 | 2026-12-01 | **Sem MFA.** Manter a confirmação de e-mail e melhorar sua configuração. Risco aceito: conta de veterinário protegida só por senha (mitigar com requisitos de senha, proteção contra senha vazada e captcha). | Dono |
 | 2026-12-01 | **Plano Free do Supabase:** sem backup pelo painel; adotar backup lógico agendado (Sprint 7). | Dono |
+| 2026-12-01 | **Faixas de ureia/creatinina (D1 da ITER-001):** nenhuma faixa fixa; vale a faixa impressa no laudo. O SQL de `populate_exam_result_items` fica para a Sprint 2. | Dono |
+| 2026-12-01 | **Δ creatinina na IRA (D2 da ITER-001):** ≥ 0,3 mg/dL em 48 h. | Dono |
 
 ### Pendentes do dono
 
@@ -90,8 +93,6 @@ Fonte: [plano, "Decisões pendentes do dono"](plano-iteracao-2026-12.md).
 
 | # | Decisão | Bloqueia |
 |---|---|---|
-| 1 | Faixas de referência de ureia e creatinina por espécie | Sprint 1 |
-| 2 | Δ creatinina na IRA: `>` 0,3 ou `≥` 0,3 | Sprint 1 |
 | 3 | Resultado dos estágios IRIS 2–4: aberto com aviso ou só com conta profissional | Sprint 5 |
 | 4 | Prazos de retenção de laudos e cadastros | Sprint 7 |
 | 5 | Quais funções do legado valem trazer | Sprint 8 |

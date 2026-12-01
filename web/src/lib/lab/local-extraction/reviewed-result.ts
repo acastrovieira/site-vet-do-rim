@@ -4,7 +4,11 @@ import type { ResultadoIA } from '../transform-laudo-data.ts'
 import { buildCanonicalLaboratoryObservation } from '../canonical-observation.ts'
 import { LOCAL_PARAMETER_KEYS } from './parameter-catalog.ts'
 import { LOCAL_PARSER_VERSION } from './text-parser.ts'
-import { findLocalNumberTokens, parseLocalNumber } from './number-parser.ts'
+import {
+  findLocalNumberTokens,
+  parseLocalNumber,
+  type ParseLocalNumberOptions,
+} from './number-parser.ts'
 import type {
   LocalExtractionSource,
   ReviewedLocalExtractionPayload,
@@ -43,8 +47,16 @@ function parseSource(value: unknown): LocalExtractionSource {
  * duas entradas passam pelas MESMAS travas: parametro na allowlist, valor
  * numerico limitado, e transcricao (valueText/referenceText) coerente com os
  * numeros gravados.
+ *
+ * `numberOptions` so muda a leitura da transcricao: o lancamento manual usa
+ * virgula decimal (decisao D3 da story ITER-001); o fluxo de PDF nao passa
+ * opcao alguma. A trava "texto e numero precisam concordar" vale para ambos.
  */
-export function parseItem(value: unknown, index: number): ReviewedLocalItem {
+export function parseItem(
+  value: unknown,
+  index: number,
+  numberOptions: ParseLocalNumberOptions = {},
+): ReviewedLocalItem {
   if (!value || typeof value !== 'object' || Array.isArray(value)) {
     throw new ApiValidationError(`Item ${index + 1} invalido`)
   }
@@ -66,7 +78,7 @@ export function parseItem(value: unknown, index: number): ReviewedLocalItem {
     throw new ApiValidationError(`Valor ${index + 1} invalido`)
   }
   const valueText = optionalText(item.valueText, `Texto do valor ${index + 1}`, 24)
-  const parsedValueText = valueText ? parseLocalNumber(valueText) : null
+  const parsedValueText = valueText ? parseLocalNumber(valueText, numberOptions) : null
   if (!valueText || parsedValueText?.value !== item.value || parsedValueText.ambiguous || parsedValueText.qualifier) {
     throw new ApiValidationError(`Evidencia do valor ${index + 1} invalida`)
   }
@@ -81,7 +93,8 @@ export function parseItem(value: unknown, index: number): ReviewedLocalItem {
     throw new ApiValidationError(`Evidencia da referencia ${index + 1} ausente`)
   }
   if (referenceText) {
-    const parsedReference = findLocalNumberTokens(referenceText).map(parseLocalNumber)
+    const parsedReference = findLocalNumberTokens(referenceText)
+      .map((token) => parseLocalNumber(token, numberOptions))
     if (
       parsedReference.length !== 2
       || parsedReference.some((number) => number.value === null || number.ambiguous || number.qualifier)
@@ -116,7 +129,7 @@ export function parseReviewedLocalExtractionPayload(
     throw new ApiValidationError('Selecione entre 1 e 25 parametros revisados')
   }
 
-  const items = body.items.map(parseItem)
+  const items = body.items.map((item, index) => parseItem(item, index))
   if (new Set(items.map((item) => item.key)).size !== items.length) {
     throw new ApiValidationError('Cada parametro pode ser salvo apenas uma vez')
   }

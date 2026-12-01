@@ -12,6 +12,7 @@ import {
 } from 'lucide-react'
 import type { ResultadoIA } from '@/lib/lab/transform-laudo-data'
 import { LOCAL_PARAMETER_CATALOG } from '@/lib/lab/local-extraction/parameter-catalog'
+import { parseLocalNumber } from '@/lib/lab/local-extraction/number-parser'
 import { extractLocalDraftFromPdf } from '@/lib/lab/local-extraction/pdf-extractor.client'
 import type { LocalPdfExtractionProgress } from '@/lib/lab/local-extraction/pdf-extractor.client'
 import type {
@@ -29,9 +30,11 @@ interface Props {
 function parseEditableNumber(value: string) {
   const trimmed = value.trim()
   if (!trimmed) return null
-  if (!/^[+]?(?:\d+(?:[.,]\d+)?|[.,]\d+)$/.test(trimmed)) return null
-  const parsed = Number(trimmed.replace(',', '.'))
-  return Number.isFinite(parsed) && parsed >= 0 && parsed <= 1_000_000_000 ? parsed : null
+  // Parser numérico único do produto (ITER-001): '12.500' é ambíguo e fica sem
+  // valor, em vez de virar 12,5 aqui e ser recusado só no servidor.
+  const parsed = parseLocalNumber(trimmed)
+  if (parsed.value === null || parsed.ambiguous || parsed.qualifier) return null
+  return parsed.value >= 0 ? parsed.value : null
 }
 
 function optionalEditableNumber(value: string) {

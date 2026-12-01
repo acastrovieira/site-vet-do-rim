@@ -6,8 +6,9 @@
 import jsPDF from 'jspdf'
 import autoTable from 'jspdf-autotable'
 import type { FreePatient, FreeLabExam } from './types'
-import { getParamCategory, CATEGORY_ORDER, type LabCategory } from './categories'
+import { getParamCategory, CATEGORY_ORDER } from './categories'
 import { getLabReferenceStatus } from './reference-status'
+import { buildCategoryTable } from './pdf-table'
 
 /**
  * Gera e dispara download de PDF com a planilha evolutiva completa.
@@ -53,7 +54,7 @@ export async function exportToPdf(
       startY = 14
     }
 
-    const tableData = buildCategoryTable(group.category, group.params, exams)
+    const tableData = buildCategoryTable(group.params, exams)
 
     autoTable(doc, {
       startY,
@@ -121,26 +122,4 @@ export async function exportToPdf(
   // ─── Download ──────────────────────────────────────────────────────────
   const fileName = `VetDoRim_${patient.petName.replace(/\s+/g, '_')}_${new Date().toISOString().slice(0, 10)}.pdf`
   doc.save(fileName)
-}
-
-/**
- * Constrói a matriz de dados de uma categoria para a tabela PDF.
- */
-function buildCategoryTable(
-  _category: LabCategory,
-  params: string[],
-  exams: FreeLabExam[]
-): string[][] {
-  return params.map(paramName => {
-    let unit = ''
-    const values = exams.map(exam => {
-      const found = exam.parameters.find(p => p.name === paramName)
-      if (found) {
-        if (!unit && found.unit) unit = found.unit
-        return found.value
-      }
-      return '—'
-    })
-    return [paramName, unit, ...values]
-  })
 }

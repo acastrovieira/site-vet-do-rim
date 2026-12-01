@@ -631,3 +631,24 @@ test('ITER-001 QA-5th F2: the laboratory "H" (high) flag never erases the flagge
     assert.deepEqual([item?.value, item?.referenceMin, item?.referenceMax], [85, 21, 60], line)
   }
 })
+
+// ── ITER-001 / QA gate 6 ───────────────────────────────────────────────────
+
+test('ITER-001 QA-6th J1: the word "jejum" never erases or truncates the result that follows it', () => {
+  const cases: Array<[line: string, value: number, min: number, max: number]> = [
+    ['Creatinina em jejum 2,1 mg/dL 0,5 - 1,8', 2.1, 0.5, 1.8],
+    ['Creatinina pos-jejum 2,1 mg/dL 0,5 a 1,8', 2.1, 0.5, 1.8],
+    ['Ureia (jejum) 85 mg/dL 21 a 60', 85, 21, 60],
+    ['Ureia em jejum: 85 mg/dL 21 - 60', 85, 21, 60],
+    ['Ureia jejum 85 21 a 60 mg/dL', 85, 21, 60],
+    ['Creatinina 2,1 mg/dL Jejum 0,5 - 1,8', 2.1, 0.5, 1.8],
+    ['Ureia JEJUM 85 H 21 a 60 mg/dL', 85, 21, 60],
+    // J2: faixa colada seguida de 'h' não é hora de jejum.
+    ['Ureia 85 mg/dL 21-60h', 85, 21, 60],
+  ]
+  for (const [line, value, min, max] of cases) {
+    const item = parseLocalLabText([line], 'pdf-text').items[0]
+    assert.deepEqual([item?.value, item?.referenceMin, item?.referenceMax], [value, min, max], line)
+    assert.equal(item?.selected, true, line)
+  }
+})

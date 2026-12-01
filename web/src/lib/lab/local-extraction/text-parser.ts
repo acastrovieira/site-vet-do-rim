@@ -13,7 +13,7 @@ import {
 } from './parameter-catalog.ts'
 import { findLocalNumberTokens, parseLocalNumber } from './number-parser.ts'
 
-export const LOCAL_PARSER_VERSION = '1.2.2'
+export const LOCAL_PARSER_VERSION = '1.2.3'
 
 const UNIT_PATTERNS: Array<[RegExp, string]> = [
   [/(?:x|×)?\s*10\s*(?:\^|[*])?\s*6\s*\/\s*(?:(?:u|µ|μ)l|mm(?:\^?3|³))/i, '×10⁶/µL'],
@@ -100,11 +100,14 @@ function removeNonResultNumbers(evidence: string) {
     // '60.0-77.0' (faixa colada com decimal em ponto) seria lido como data.
     .replace(/(?<![\d.,])\d{4}([-/.])\d{1,2}\1\d{1,2}(?![\d])/g, ' ')
     .replace(/(?<![\d.,])\d{1,2}([-/.])\d{1,2}\1\d{2,4}(?![\d])/g, ' ')
-    // Horas de jejum: só depois da palavra 'jejum' ou como intervalo com 'h'
-    // minúsculo ('8-12h'). Um 'H' solto depois do número é a marca de
-    // resultado ALTO do laboratório e nunca pode levar o valor junto.
-    .replace(/jejum\D{0,12}\d+(?:\s*(?:-|–|a)\s*\d+)?\s*(?:h(?:s|oras?)?\b)?/gi, ' ')
-    .replace(/(?<![\d.,])\d+\s*[-–]\s*\d+\s*h(?:s|oras?)?\b/g, ' ')
+    // Horas de jejum: só com a palavra 'jejum', número inteiro e unidade de
+    // hora explícita em minúsculas ('Jejum 8-12h', 'jejum de 12 horas'). Sem a
+    // unidade, o número depois de 'jejum' é o resultado ('Ureia em jejum 85');
+    // 'H' maiúsculo é a marca de resultado ALTO do laboratório.
+    .replace(
+      /(?:[Jj]ejum|JEJUM)[^\d]{0,12}\d+(?![.,]?\d)(?:\s*(?:-|–|a)\s*\d+(?![.,]?\d))?\s*(?:horas?|hs|h)\b/g,
+      ' ',
+    )
     .replace(/(?<![\d.,])\d+(?:[.,]\d+)?\s*[º°]\s*C\b/gi, ' ')
 }
 

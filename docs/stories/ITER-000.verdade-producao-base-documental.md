@@ -2,7 +2,7 @@
 
 ## Status
 
-Ready
+InReview — parte de repositorio aprovada pelo @qa (CONCERNS); aguardando evidencia do dono (AC9).
 
 **Executor:** @aiox-master orquestrando @data-engineer, squad cyber-chief, @architect, @qa, @devops.
 **Fonte:** `docs/plano-iteracao-2026-12.md` (Sprint 0) e `docs/relatorios/auditoria-geral-2026-12-01.md` (P0-4, P0-5, P0-6).
@@ -69,32 +69,32 @@ Ready
 ## Tasks / Subtasks
 
 ### @data-engineer
-- [ ] Criar `web/scripts/staging-audit/sql/06-*.sql` e seguintes cobrindo os itens (a) a (g) do AC1, somente leitura, so catalogo e contagens agregadas
-- [ ] Rodar `web/tests/unit/staging-audit-safety.test.ts` e ajustar ate passar
-- [ ] Redigir o runbook de execucao e o formato de colagem dos resultados (AC2)
+- [x] Criar `web/scripts/staging-audit/sql/06-*.sql` e seguintes cobrindo os itens (a) a (g) do AC1, somente leitura, so catalogo e contagens agregadas
+- [x] Rodar `web/tests/unit/staging-audit-safety.test.ts` e ajustar ate passar
+- [x] Redigir o runbook de execucao e o formato de colagem dos resultados (AC2)
 
 ### Squad cyber-chief
-- [ ] Revisao adversarial do pacote completo (`01` a `05` e `06+`): sem escrita, sem DDL, sem PII, sem paths nem conteudo clinico (AC3)
-- [ ] Registrar achados e correcoes no Dev Agent Record (AC3)
+- [x] Revisao adversarial do pacote completo (`01` a `05` e `06+`): sem escrita, sem DDL, sem PII, sem paths nem conteudo clinico (AC3)
+- [x] Registrar achados e correcoes no Dev Agent Record (AC3)
 
 ### @architect
-- [ ] Escrever `docs/STATUS.md` com campos de evidencia "pendente" (AC4)
-- [ ] Inventariar cada arquivo de `docs/` na raiz (manter/arquivar, com motivo) (AC5)
-- [ ] Reescrever `docs/README.md` como indice, incluindo o inventario (AC5)
-- [ ] Mover (sem apagar) os docs marcados "arquivar" para `docs/_archive/` e corrigir links nos docs ativos (AC5)
-- [ ] Corrigir ADR-001 e ADR-004 ao estado real, citando evidencia arquivo:linha para cada divergencia (AC5)
-- [ ] Enxugar `.claude/CLAUDE.md` mantendo regras essenciais do AIOX (AC6)
-- [ ] Marcar `supabase/migrations_staged/` e `supabase/tests_staged/` como SUPERSEDED (AC7)
-- [ ] Incluir o checklist manual de paineis Vercel/Supabase no runbook (AC2)
+- [x] Escrever `docs/STATUS.md` com campos de evidencia "pendente" (AC4)
+- [x] Inventariar cada arquivo de `docs/` na raiz (manter/arquivar, com motivo) (AC5)
+- [x] Reescrever `docs/README.md` como indice, incluindo o inventario (AC5)
+- [x] Mover (sem apagar) os docs marcados "arquivar" para `docs/_archive/` e corrigir links nos docs ativos (AC5)
+- [x] Corrigir ADR-001 e ADR-004 ao estado real, citando evidencia arquivo:linha para cada divergencia (AC5)
+- [x] Enxugar `.claude/CLAUDE.md` mantendo regras essenciais do AIOX (AC6)
+- [x] Marcar `supabase/migrations_staged/` e `supabase/tests_staged/` como SUPERSEDED (AC7)
+- [x] Incluir o checklist manual de paineis Vercel/Supabase no runbook (AC2)
 
 ### @qa
-- [ ] Executar `npm run check:migrations`, `npm run lint`, `npm run typecheck`, `npm test` e `graphify update .` (AC7, AC8)
-- [ ] Verificar links relativos nos docs ativos e registrar o resultado em QA Results (AC5)
-- [ ] Confirmar que nenhum arquivo foi apagado (so movido para `docs/_archive/` ou marcado SUPERSEDED)
-- [ ] `*qa-gate` e registrar veredito em QA Results (AC8)
+- [x] Executar `npm run check:migrations`, `npm run lint`, `npm run typecheck`, `npm test` e `graphify update .` (AC7, AC8)
+- [x] Verificar links relativos nos docs ativos e registrar o resultado em QA Results (AC5)
+- [x] Confirmar que nenhum arquivo foi apagado (so movido para `docs/_archive/` ou marcado SUPERSEDED)
+- [x] `*qa-gate` e registrar veredito em QA Results (AC8)
 
 ### @devops
-- [ ] Apos o gate, commit/push/PR conforme autoridade exclusiva
+- [x] Apos o gate, commit/push/PR conforme autoridade exclusiva
 
 ### Dono (humano)
 - [ ] Rodar o pacote no SQL Editor e colar resultados em `docs/STATUS.md` (AC9)
@@ -114,9 +114,74 @@ M (2-3 dias de agente, mais tempo do dono para colar evidencias).
 
 ## Dev Agent Record
 
+- **@data-engineer:** pacote 06–08 com saída consolidada `(check_id, verificacao, resultado, esperado, status)` e marcadores para "Run selected"; blocos P-10 marcados em 02 e 04; o 05 fica fora (seleciona e-mails e IDs). Sintaxe validada em Postgres 16 local descartável (banco vazio e stub), apagado depois; nada rodou em banco do projeto.
+- **Squad cyber-chief (AC3):** APROVADO COM AJUSTES, sem achado Alto. Ajustes aplicados: M1 checagem de RLS no 08 (P-08.0); M2 seção 0 do runbook reescrita; M3 máscara de JWT, números longos e literais longos nas policies; M4 verificador endurecido (lexer próprio, SQL dinâmico em `query_to_xml`, funções de negócio, SET restrito, teste do bloco "Run selected"); B1 `proconfig` mascarado; B3 colunas checadas em `pg_attribute`; B4 P-07.2 confere papel, comando e expressão; B5 limitação de sobrecarga registrada; B6 texto do runbook. Testes 198 → 206.
+- **@architect:** `STATUS.md`, `README.md` como índice, 24 docs arquivados (nada apagado), ADR-001/002/004 corrigidos com arquivo:linha, avisos no PRD, AUDIT-001 e LAB-EVO-001, `.claude/CLAUDE.md` 356 → 106 linhas com marcadores AIOX preservados. Não movidos por serem lidos por testes, scripts ou migrations: `runbooks/sprint-3-release-privacy-backup.md`, `architecture/drafts/**`, `architecture/fase1-tenancy-implementation-spec.md`, `aiox-root-config-audit-2026-07-16.md`.
+- **Follow-ups registrados:** `.claude/rules/` com caminhos de outros projetos (`handoff-consolidation.md`, `coderabbit-integration.md`, `tool-examples.md`, `ids-principles.md`); decidir PostHog US × EU (LGPD); lint não cobre `web/scripts` e `web/tests` (Sprint 4); comentário em `server-authorization.ts:94-99` sobre membership a verificar na Sprint 3.
+
 ## File List
 
+- Criados: `docs/STATUS.md`, `docs/_archive/README.md`, `docs/runbooks/iter-000-conferencia-producao.md`, `web/scripts/staging-audit/sql/06-producao-migrations-objetos.sql`, `web/scripts/staging-audit/sql/07-producao-laudos-cota.sql`, `web/scripts/staging-audit/sql/08-producao-tenancy-storage-legado.sql`
+- Alterados: `.claude/CLAUDE.md`, `docs/README.md`, `docs/architecture/ADR-001-tenancy-clinica-rls.md`, `docs/architecture/ADR-002-migration-integrity-and-drift.md`, `docs/architecture/ADR-004-telemetry-privacy-and-metrics-framework.md`, `docs/architecture/drafts/laudos-ia/README.md`, `docs/architecture/drafts/tenancy/README.md`, `docs/architecture/fase1-tenancy-implementation-spec.md`, `docs/clinical/homologacao-clinica-checklist-2026-11-19.md`, `docs/prd/VETDORIM_PRD_ECOSYSTEM.md`, `docs/runbooks/fase0-auth-reconciliation-checklist.md`, `docs/stories/AUDIT-001.production-readiness-audit.md`, `docs/stories/LAB-EVO-001.plano-sprints-lab-evolution.md`, `supabase/migrations_staged/README.md`, `supabase/tests_staged/README.md`, `web/scripts/lib/staging-audit-safety.mjs`, `web/tests/unit/staging-audit-safety.test.ts`, `web/scripts/staging-audit/sql/02-access-control.sql`, `web/scripts/staging-audit/sql/04-release-blocker-summary.sql`
+- Movidos para `docs/_archive/` (24): 5 auditorias antigas da raiz, 3 status/planos de sprint, 7 sprints e runbooks antigos, `stories/EXECUTION_DASHBOARD.md`, `clinical/sprint-1-clinical-data-audit-2026-08-23.md`, 4 relatórios, 3 runbooks de fase 0/1 (lista completa em `docs/README.md`)
+
 ## QA Results
+
+### QA Gate 2026-12-01 — @qa (Quinn) — parte de repositorio (AC1 a AC8)
+
+**Veredito: CONCERNS** (aprovado com observacoes). Nenhum achado de severidade alta. Revisado o working tree (commit `a515bc6` + 7 arquivos ainda nao commitados, ver Q-01). AC9 pendente por definicao (dono). Status → `InReview` conforme a Definicao de pronto desta story (que prevalece sobre a regra geral PASS → Done de `story-lifecycle.md`).
+
+**Gates executados**
+
+| Gate | Resultado |
+|---|---|
+| `npm run lint` (web) | exit 0 |
+| `npm run typecheck` (web) | exit 0 |
+| `npm test` (web) | 206/206 pass, 0 fail |
+| `npm run audit:staging` | exit 0; 8 arquivos `01`–`08` verificados offline |
+| `npm run check:migrations` | PASS: 31 ativas, SHA-256, 7 transicoes declaradas |
+| Links relativos (`checklinks.py`) | files=34, relative_links=151, **broken=0** |
+| Nada apagado | `git diff --name-status a515bc6~1`: 0 `D` no repositorio inteiro; 24 `R100` para `docs/_archive/` |
+| `.staged` intocados | `git diff 6af9705 --stat -- supabase/migrations_staged supabase/tests_staged`: so os 2 `README.md` (+38 linhas) |
+| `graphify update .` | exit 0; `graphify-out/` confirmado ignorado pelo git |
+| CodeRabbit | nao executado (CLI so em WSL, indisponivel neste ambiente) |
+
+**7 checks do gate**
+
+| # | Check | Resultado |
+|---|---|---|
+| 1 | Code review | OK — SQL legivel, saida padronizada `(check_id, verificacao, resultado, esperado, status)`, leitura dinamica so com literais fixos em `query_to_xml` |
+| 2 | Testes | OK — 206 pass; teste de "Run selected" (`staging-audit-safety.test.ts:176`) e de literais de `query_to_xml` (`:135`, `:146`) |
+| 3 | Criterios de aceite | OK — AC1 a AC8 atendidos (tabela abaixo); AC9 pendente do dono |
+| 4 | Regressoes | OK — sem codigo de aplicacao alterado; check:migrations e testes verdes |
+| 5 | Performance | OK — `statement_timeout` 15s / `lock_timeout` 3s em `06`–`08`; so catalogo e `count(*)` |
+| 6 | Seguranca | OK — somente leitura, sem PII; 05 explicitamente proibido no runbook |
+| 7 | Documentacao | OK com observacoes (Q-02, Q-04, Q-05) |
+
+**AC por AC**
+
+| AC | Situacao | Evidencia |
+|---|---|---|
+| 1 | Atendido | (a) `06-…sql:19-127`; (b) `06-…sql:128-330`; (c) `07-…sql:70,74`; (d) `07-…sql:84-89,104-106`; (e) `08-…sql:129-194,262-297`; (f) `08-…sql:55-81,306-335`; (g) `08-…sql:44-46,338-350`. Envelope READ ONLY/ROLLBACK em `06:14/342`, `07:17/278`, `08:24/406`. Blocos "Run selected" lidos linha a linha: so catalogo, booleanos e contagens; expressoes de policy mascaradas (`08:157-190`); nenhuma coluna identificavel. `01`–`05` reaproveitados (runbook §3.4–3.5) |
+| 2 | Atendido | Runbook `docs/runbooks/iter-000-conferencia-producao.md`: §0 seguranca e "pare se" (linhas 10-30), **NAO rode o 05** (linha 29), passo a passo leigo (§1-§2), formato de colagem (§5), checklist Vercel V-01/V-02 e Supabase S-01..S-05 (linhas 146-166) |
+| 3 | Atendido | Dev Agent Record (linha do cyber-chief): APROVADO COM AJUSTES, sem Alto; ajustes conferidos no codigo (ex.: B1 `proconfig` mascarado em `02-access-control.sql:38-45`; M1 `08:255-258`; M3 `08:157-190`) |
+| 4 | Atendido | `docs/STATUS.md:32-48` — P-01..P-10, V-01, V-02, S-01..S-05 todos PENDENTE |
+| 5 | Atendido | `docs/README.md:46-101` inventario manter/atualizar/arquivar com motivo; 24 movidos (R100); links broken=0; ADR-001/004 com arquivo:linha (amostra conferida: `20260718100000…:45`, `20261118120000…:506`, `PostHogProvider.tsx:30,36`, `TFGCalculator.tsx:288-292` — corretas) |
+| 6 | Atendido | `.claude/CLAUDE.md` (106 linhas): todos os ~35 caminhos citados existem; scripts raiz `lint/typecheck/test/check:predeploy/check:migrations/audit:staging` existem em `package.json`; Constitution, autoridade de agentes e story-driven preservados |
+| 7 | Atendido | Aviso SUPERSEDED no topo de `supabase/migrations_staged/README.md:1-20` e `supabase/tests_staged/README.md:1-17`; `.staged` intocados; check:migrations PASS |
+| 8 | Atendido | Gates acima verdes; `graphify update .` executado; este gate registrado |
+| 9 | Pendente (dono) | Nao e falha da parte de repositorio |
+
+**Achados**
+
+| ID | Severidade | Categoria | Descricao | Recomendacao |
+|---|---|---|---|---|
+| Q-01 | Media (pre-push) | process | 7 arquivos com ajustes do cyber-chief ainda **nao commitados** (`02`, `07`, `08`, `staging-audit-safety.mjs`, teste, runbook, esta story). Este gate vale para o working tree; o commit `a515bc6` sozinho nao contem M1–M4/B1 | Commitar os 7 arquivos antes do push (@dev commit, @devops push) |
+| Q-02 | Baixa | docs | Checkboxes de Tasks/Subtasks todos desmarcados apesar do trabalho feito; Status nao passou por InProgress/InReview antes do gate | @dev marcar os itens concluidos (exceto @devops e Dono) |
+| Q-03 | Baixa | security | "Run selected" roda fora do `BEGIN TRANSACTION READ ONLY` | Aceito: bloco e um unico SELECT verificado pelo teste `:176`; runbook §0 explica. Sem acao |
+| Q-04 | Baixa | docs | Runbook §5 pede colar **P-10.b** (bloco do 02), mas `docs/STATUS.md` nao tem linha P-10.b (so P-10 "pacote 01–05") | Adicionar subcampo P-10.b em STATUS.md ou citar P-10.b na linha P-10 |
+| Q-05 | Baixa | docs | Runbook §2 passo 1 manda abrir o arquivo "no GitHub": so funciona apos o push/merge | Garantir push antes de o dono executar, ou indicar a branch |
+| Q-06 | Info | tests | Lint nao cobre `web/scripts` e `web/tests` (follow-up ja registrado para Sprint 4) | — |
 
 ## Change Log
 
@@ -124,3 +189,5 @@ M (2-3 dias de agente, mais tempo do dono para colar evidencias).
 |------|--------|-----------|-------|
 | 2026-12-01 | 0.1 | Story criada em Draft a partir da Sprint 0 do plano de iteracao | @sm (River) |
 | 2026-12-01 | 0.2.0 | Validated GO (9/10) — Status: Draft → Ready. Ajustes: secao Dependencias; restricao explicita de arquivar sem apagar; AC1 reaproveita `01`-`05` e exige envelope READ ONLY/ROLLBACK; AC3 cobre pacote completo; AC4 separa parte de repositorio da evidencia de producao; AC5 com inventario, criterio de links e evidencia nas ADRs; AC7 preserva `.staged`; AC8 inclui check:migrations e graphify; Definicao de pronto (InReview ate AC9) | @po (Pax) |
+| 2026-12-01 | 0.3.0 | QA gate da parte de repositorio: CONCERNS (AC1–AC8 atendidos, gates verdes, links broken=0, nada apagado; achados Q-01..Q-06 baixa/media). Status: Ready → InReview, aguardando evidencia do dono (AC9) | @qa (Quinn) |
+| 2026-12-01 | 0.3.1 | Achados do gate: Q-01 resolvido no commit `acd1adb`; Q-02 tasks concluidas marcadas; Q-04 linha P-10.b no STATUS; Q-05 runbook aponta a branch `claude/practical-albattani-qnh8nn` | @aiox-master (Orion) |

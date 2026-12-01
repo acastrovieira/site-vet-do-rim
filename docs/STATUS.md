@@ -39,6 +39,7 @@ Execução: runbook [`runbooks/iter-000-conferencia-producao.md`](runbooks/iter-
 | P-08 | Número de clínicas e de memberships `clinic_admin` | PENDENTE — aguardando execução do runbook docs/runbooks/iter-000-conferencia-producao.md | — |
 | P-09 | Indícios do app legado no banco (ex.: `to_regclass('public.subscriptions')`) | PENDENTE — aguardando execução do runbook docs/runbooks/iter-000-conferencia-producao.md | — |
 | P-10 | Bloqueadores de segurança (grants, SECURITY DEFINER, policies — pacote `01`–`05`) | PENDENTE — aguardando execução do runbook docs/runbooks/iter-000-conferencia-producao.md | — |
+| P-10.b | Funções SECURITY DEFINER e quem pode executá-las (bloco do `02`) | PENDENTE — aguardando execução do runbook docs/runbooks/iter-000-conferencia-producao.md | — |
 | V-01 | Vercel: projetos e domínios | PENDENTE — aguardando execução do runbook docs/runbooks/iter-000-conferencia-producao.md | — |
 | V-02 | Vercel: legado publicado? `vetdorim.com.br/lab_evolution` aponta para ele? | PENDENTE — aguardando execução do runbook docs/runbooks/iter-000-conferencia-producao.md | — |
 | S-01 | Supabase: project ref deste site | PENDENTE — aguardando execução do runbook docs/runbooks/iter-000-conferencia-producao.md | — |

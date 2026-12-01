@@ -40,7 +40,7 @@
 
 O SQL Editor do Supabase mostra **apenas o resultado do último comando**. Como o último comando de cada arquivo é `ROLLBACK`, rodar o arquivo inteiro mostraria só “Success. No rows returned”. Por isso usamos **Run selected** (rodar só o trecho destacado):
 
-1. Abra o arquivo no GitHub (ou no seu editor), selecione **todo** o conteúdo e copie (Ctrl+C / Cmd+C).
+1. Abra o arquivo no GitHub, na branch `claude/practical-albattani-qnh8nn` (enquanto ela não for mesclada na `main`), ou no seu editor, selecione **todo** o conteúdo e copie (Ctrl+C / Cmd+C).
 2. Cole na área de texto do SQL Editor (Ctrl+V / Cmd+V), apagando o que houver antes.
 3. Procure a linha `-- >>> SELECIONE DAQUI`. Com o mouse, clique logo **abaixo** dela e arraste até a linha **acima** de `-- <<< ATE AQUI`, deixando o trecho destacado (azul).
    - Dica: não destaque as linhas `BEGIN ...`, `SET LOCAL ...` nem `ROLLBACK;`.

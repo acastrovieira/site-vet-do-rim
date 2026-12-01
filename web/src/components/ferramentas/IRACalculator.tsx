@@ -134,7 +134,7 @@ function classifyAKI(
   const finalGrade = grading.grade
   const finalEntry = IRIS_AKI_GRADES.find(g => g.grade === finalGrade) ?? IRIS_AKI_GRADES[0]
   const deltaCriteria = grading.deltaMgDl !== undefined
-    ? `Δ creatinina = ${grading.deltaMgDl.toFixed(2)} mg/dL em ${hoursInterval}h (> 0,3 mg/dL / 48h)`
+    ? `Δ creatinina = ${grading.deltaMgDl.toFixed(2)} mg/dL em ${hoursInterval}h (≥ 0,3 mg/dL / 48h)`
     : undefined
   const uoCriteria = grading.urineSubgrade
     ? `Subgrau urinário ${grading.urineSubgrade} — o débito urinário não altera o grau IRIS AKI`

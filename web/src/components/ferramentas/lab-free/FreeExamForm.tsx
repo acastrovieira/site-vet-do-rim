@@ -10,6 +10,7 @@ import {
   saveExam,
 } from '@/lib/lab-free/storage'
 import { generateId } from '@/lib/lab-free/id'
+import { findAmbiguousLabInput } from '@/lib/lab-free/reference-status'
 import { FileText, X, Plus, Check, Trash2 } from 'lucide-react'
 import { LeadGate } from './LeadGate'
 import { useAccessibleDialog } from '@/hooks/useAccessibleDialog'
@@ -85,6 +86,11 @@ export function FreeExamForm({ patientId, revision, onSaved, onCancel, onRefresh
     }
     if (validParams.length === 0) {
       setErrorMsg('Informe ao menos um parâmetro e seu respectivo valor.')
+      return
+    }
+    const ambiguousNumber = findAmbiguousLabInput(validParams)
+    if (ambiguousNumber) {
+      setErrorMsg(ambiguousNumber)
       return
     }
     if (saveInFlightRef.current) return
@@ -249,7 +255,7 @@ export function FreeExamForm({ patientId, revision, onSaved, onCancel, onRefresh
                             maxLength={FREE_LAB_LIMITS.parameterValue}
                             onChange={e => updateParam(i, 'value', e.target.value)}
                             aria-label={`Valor do parâmetro ${p.name || i + 1}`}
-                            placeholder="0.0"
+                            placeholder="0,0"
                           />
                         </td>
                         <td className="px-2 py-1.5">

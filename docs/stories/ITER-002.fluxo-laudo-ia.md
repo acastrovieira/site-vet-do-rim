@@ -2,7 +2,7 @@
 
 ## Status
 
-Ready
+InProgress
 
 **Executor:** @data-engineer (com o squad db-sage) para migrations e pgTAP; @dev para a Edge Function `parse-laudo`, rotas e UI; @devops para push/PR. A aplicação em produção, também pelo @devops, ocorre só depois do Done, pelo runbook e com confirmação do dono (ver "Definição de pronto").
 **Quality gate:** @qa (`*qa-gate`), diferente dos executores. Migrations e pgTAP passam antes pela revisão do squad db-sage. CodeRabbit: a CLI só roda em WSL; se estiver indisponível no ambiente, o @qa registra revisão manual em QA Results (mesmo padrão da `ITER-000`).

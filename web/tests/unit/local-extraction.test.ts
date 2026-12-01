@@ -555,3 +555,32 @@ test('ITER-001 QA-R2: only a labelled previous-result column is removed', () => 
     assert.deepEqual([item?.value, item?.referenceMin, item?.referenceMax], [2.1, 0.5, 1.8], line)
   }
 })
+
+// ── ITER-001 / QA gate 4 ───────────────────────────────────────────────────
+// Texto solto na linha (data, jejum, lote, idade, página) nunca vence a faixa
+// impressa: a força do conector só desempata números encadeados.
+
+test('ITER-001 QA-4th: dates, fasting hours, lot, age and page numbers never replace the printed interval', () => {
+  const cases: Array<[line: string, value: number, min: number, max: number]> = [
+    ['Ureia 21 - 60 mg/dL 85 Coleta 2026-11-15', 85, 21, 60],
+    ['Ureia 21 - 60 mg/dL 85 15-11-2026', 85, 21, 60],
+    ['Ureia 21 - 60 mg/dL 85 Jejum 8-12h', 85, 21, 60],
+    ['Creatinina 0,5 - 1,8 mg/dL 2,1 (cães 1 a 7 anos)', 2.1, 0.5, 1.8],
+    ['Ureia 85 mg/dL 21 - 60 Coleta 2026-11-15', 85, 21, 60],
+    ['Ureia 85 mg/dL 21 - 60 15-11-2026', 85, 21, 60],
+    ['Ureia 85 mg/dL 21 - 60 Jejum 8-12h', 85, 21, 60],
+    ['Ureia 85 mg/dL 21 - 60 Amostra 1 a 2', 85, 21, 60],
+    ['Creatinina 2,1 mg/dL 0,5 - 1,8 (cães 1 a 7 anos)', 2.1, 0.5, 1.8],
+    ['Creatinina 2,1 mg/dL 0,5 - 1,8 Lote 12-34', 2.1, 0.5, 1.8],
+    ['Creatinina 2,1 mg/dL 0,5 - 1,8 Tel 3333-4444', 2.1, 0.5, 1.8],
+    ['Creatinina 2,1 mg/dL 0,5 - 1,8 Pag 1 a 3', 2.1, 0.5, 1.8],
+    ['Creatinina 2,1 mg/dL 0,5 - 1,8 Método Jaffé 37ºC 2-8', 2.1, 0.5, 1.8],
+    ['Ureia 85 mg/dL 21 - 60 Liberado em 01/12/2026', 85, 21, 60],
+    ['Ureia 85 mg/dL Coleta 15/11/2026 21 a 60', 85, 21, 60],
+  ]
+  for (const [line, value, min, max] of cases) {
+    const item = parseLocalLabText([line], 'pdf-text').items[0]
+    assert.deepEqual([item?.value, item?.referenceMin, item?.referenceMax], [value, min, max], line)
+    assert.equal(item?.selected, true, line)
+  }
+})

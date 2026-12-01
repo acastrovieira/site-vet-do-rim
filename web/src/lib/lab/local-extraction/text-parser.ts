@@ -13,7 +13,7 @@ import {
 } from './parameter-catalog.ts'
 import { findLocalNumberTokens, parseLocalNumber } from './number-parser.ts'
 
-export const LOCAL_PARSER_VERSION = '1.2.0'
+export const LOCAL_PARSER_VERSION = '1.2.1'
 
 const UNIT_PATTERNS: Array<[RegExp, string]> = [
   [/(?:x|×)?\s*10\s*(?:\^|[*])?\s*6\s*\/\s*(?:(?:u|µ|μ)l|mm(?:\^?3|³))/i, '×10⁶/µL'],
@@ -86,6 +86,17 @@ function markUnits(line: string) {
     (text, [pattern]) => text.replace(new RegExp(pattern.source, `${pattern.flags.replace('g', '')}g`), UNIT_MARK),
     line,
   )
+}
+
+/**
+ * Números que nunca são resultado nem limite: datas e horas/temperatura de
+ * método ('Jejum 8-12h', '37ºC'). Fora da evidência, não formam faixa falsa.
+ */
+function removeNonResultNumbers(evidence: string) {
+  return evidence
+    .replace(/(?<![\d.,])\d{4}[-/.]\d{1,2}[-/.]\d{1,2}(?![\d])/g, ' ')
+    .replace(/(?<![\d.,])\d{1,2}[-/.]\d{1,2}[-/.]\d{2,4}(?![\d])/g, ' ')
+    .replace(/(?<![\d.,])\d+(?:[.,]\d+)?(?:\s*[-–]\s*\d+(?:[.,]\d+)?)?\s*(?:[º°]\s*C\b|h(?:s|oras?)?\b)/gi, ' ')
 }
 
 /**
@@ -215,11 +226,16 @@ function findPrintedReferenceInterval(evidence: string): PrintedReference | null
   }
   if (candidates.length === 0) return null
 
-  const strongest = Math.max(...candidates.map((candidate) => candidate.strength))
-  const best = candidates.filter((candidate) => candidate.strength === strongest)
-  const chosen = best[0]
-  if (best.some((other) => other !== chosen && Math.abs(other.first - chosen.first) === 1)) {
-    return { kind: 'ambiguous', firstNumberText: numbers[chosen.first].text }
+  // Vale a primeira faixa da linha. A força do conector só desempata números
+  // ENCADEADOS ('2,1 - 2,6 a 3,3'); comparada na linha inteira, deixaria um
+  // 'Lote 12-34' ou '1 a 7 anos' vencer a faixa real '0,5 - 1,8'.
+  let chosen = candidates[0]
+  const chained = candidates[1]?.first === chosen.first + 1 ? candidates[1] : null
+  if (chained) {
+    if (chained.strength === chosen.strength) {
+      return { kind: 'ambiguous', firstNumberText: numbers[chosen.first].text }
+    }
+    if (chained.strength > chosen.strength) chosen = chained
   }
 
   return {
@@ -260,7 +276,7 @@ function createItem(
       ' ',
     )
   }
-  numericEvidence = removePreviousResult(markUnits(numericEvidence))
+  numericEvidence = removePreviousResult(removeNonResultNumbers(markUnits(numericEvidence)))
 
   const found = findPrintedReferenceInterval(numericEvidence)
   const printedReference = found?.kind === 'interval' ? found : null

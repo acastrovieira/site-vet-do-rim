@@ -258,7 +258,7 @@ A primeira correção do "até" era um remendo sobre a regex original, e cada re
 | 4 | Conector forte em data, lote ou idade vencia a faixa real | Primeira faixa da linha; força só em cadeia; remoção de datas e horas |
 | 5 | `60.0-77.0` lido como data; marca "H" apagava o resultado alto | Data exige separadores iguais; hora só com "jejum" ou intervalo com `h` minúsculo |
 
-**Verificação própria além da suíte:** gerador de linhas com resposta conhecida, comparando com o parser de `6af9705` (três baterias, 196.992 linhas: vírgula decimal; com ruído no fim da linha; ponto decimal com marca "H"). Resultado: nenhuma linha com valor errado selecionado nem com faixa errada; 137.248 iguais ao original; 54.800 que o original lia errado agora corretas; 3.308 que o original lia errado agora vão para conferência; 1.636 que o original lia corretamente (três números encadeados pelo mesmo tipo de traço) agora vão para conferência. O gerador não está no repositório; cobre só os formatos que eu soube imaginar.
+**Verificação própria além da suíte:** gerador de linhas com resposta conhecida, comparando com o parser de `6af9705` (três baterias, 196.992 linhas: vírgula decimal; com ruído no fim da linha; ponto decimal com marca "H"). Resultado: nenhuma linha com valor errado selecionado nem com faixa errada; 91.394 corretas antes e depois; 100.846 que o original lia errado (valor ou faixa) agora corretas; 3.308 que o original lia errado agora vão para conferência; 1.444 que o original lia corretamente (três números encadeados pelo mesmo tipo de traço) agora vão para conferência. O gerador não está no repositório; cobre só os formatos que eu soube imaginar.
 
 ### Dívida registrada (achados aceitos, não corrigidos)
 

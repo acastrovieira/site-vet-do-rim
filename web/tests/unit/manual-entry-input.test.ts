@@ -223,7 +223,7 @@ test('ITER-001 QA-3: a rewrite is suggested only when it cannot mislead', () => 
   // Único caso com duas leituras claras: ponto único seguido de 3 dígitos.
   assert.match(message('12.500'), /Escreva 12500 \(sem ponto de milhar\) ou 12,5 \(com vírgula decimal\)/)
   // Antes: '1,234.5' sugeria "Escreva 1,2345", um erro de 1000×.
-  for (const raw of ['1,234.5', '12.5,3', '1.2.3']) {
+  for (const raw of ['1,234.5', '12.5,3', '1.2.3', '00.500']) {
     assert.doesNotMatch(message(raw), /Escreva \d/, raw)
     assert.match(message(raw), /sem separador de milhar/, raw)
     assert.match(message(raw), new RegExp(raw.replace(/[.]/g, '\\.')), raw)

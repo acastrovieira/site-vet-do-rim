@@ -361,7 +361,7 @@ test('ITER-001 QA-1: a measured value followed by a unit and "até N" is never s
   for (const [line, expected] of [
     ['Ureia 85 mg/dL até 60 mg/dL', 85],
     ['Creatinina 2,1 mg/dL até 1,8 mg/dL', 2.1],
-    ['Creatinina 1,5 mg/dL até 1,8 mg/dL', 1.5],
+    ['Ureia 85 mg/dL - 60', 85],
     ['Ureia 85 até 60', 85],
   ] as const) {
     const item = parseLocalLabText([line], 'pdf-text').items[0]
@@ -372,12 +372,36 @@ test('ITER-001 QA-1: a measured value followed by a unit and "até N" is never s
 })
 
 test('ITER-001 QA-1: a previous-result column never replaces the current value', () => {
-  const item = parseLocalLabText(
-    ['Creatinina 1,5 mg/dL até 1,8 mg/dL Anterior: 1,1'],
+  // 'Anterior: 1,1' é resultado antigo: nunca é o valor atual nem um limite.
+  const withRange = parseLocalLabText(
+    ['Creatinina 2,1 mg/dL 0,5 a 1,8 Anterior: 1,1'],
     'pdf-text',
   ).items[0]
-  assert.equal(item?.value, 1.5)
-  assert.equal(item?.referenceText, null)
+  assert.deepEqual(
+    [withRange?.value, withRange?.referenceMin, withRange?.referenceMax],
+    [2.1, 0.5, 1.8],
+  )
+
+  const upperLimit = parseLocalLabText(
+    ['Ureia 85 mg/dL até 60 mg/dL Resultado anterior: 70 mg/dL'],
+    'pdf-text',
+  ).items[0]
+  assert.deepEqual(
+    [upperLimit?.value, upperLimit?.referenceMin, upperLimit?.referenceMax],
+    [85, null, null],
+  )
+
+  // Sem o resultado anterior, sobra 'N até M': indecidível, vai para conferência.
+  for (const line of [
+    'Creatinina 1,5 até 1,8 Anterior: 1,1',
+    'Creatinina 1,5 mg/dL até 1,8 mg/dL Anterior: 1,1',
+    'Creatinina 1,5 mg/dL até 1,8 mg/dL',
+  ]) {
+    const item = parseLocalLabText([line], 'pdf-text').items[0]
+    assert.equal(item?.value, null, line)
+    assert.equal(item?.selected, false, line)
+    assert.ok(item?.flags.includes('ambiguous_upper_limit'), line)
+  }
 })
 
 test('ITER-001 QA-1: "N até M" with nothing else is kept for review, unselected, never dropped silently', () => {
@@ -424,4 +448,50 @@ test('ITER-001 QA-2: a malformed thousands group is never silently merged into t
   assert.equal(parseLocalNumber('1.234.567,8').value, 1234567.8)
   assert.equal(parseLocalNumber('1,234.56').value, 1234.56)
   assert.equal(parseLocalNumber('12.500,5', { decimalComma: true }).value, 12500.5)
+})
+
+// ── ITER-001 / QA gate 2, achados N1, N2 e N4 ──────────────────────────────
+// Layouts que o parser de 6af9705 lia corretamente e que precisam continuar
+// assim: faixa com a unidade repetida em cada limite.
+
+test('ITER-001 QA-N1: an interval whose limits each carry the unit is still an interval', () => {
+  const cases: Array<[line: string, value: number, min: number, max: number]> = [
+    ['Creatinina 0,5 mg/dL - 1,8 mg/dL 2,1', 2.1, 0.5, 1.8],
+    ['Creatinina 0,5 mg/dL a 1,8 mg/dL 2,1', 2.1, 0.5, 1.8],
+    ['Potassio 3,5 mEq/L a 5,8 mEq/L 6,1 mEq/L', 6.1, 3.5, 5.8],
+    ['Leucocitos 6000 /µL a 17000 /µL 12000', 12000, 6000, 17000],
+    ['Hematocrito 37 % - 55 % 45', 45, 37, 55],
+    ['Ureia VR: 21 mg/dL a 60 mg/dL Resultado: 85', 85, 21, 60],
+    ['Ureia 21 mg/dL até 60 mg/dL 85', 85, 21, 60],
+    ['Ureia 85 mg/dL 21 mg/dL até 60 mg/dL', 85, 21, 60],
+    ['Creatinina 2,1 mg/dL (0,5 – 1,8)', 2.1, 0.5, 1.8],
+    ['Hemácias x10^6/µL 6,50 5,50 - 8,50', 6.5, 5.5, 8.5],
+    ['Plaquetas 250 x10^3/µL 175 - 500', 250, 175, 500],
+    ['Neutrofilos segmentados 8400 /µL 70 % 3000 - 11500', 8400, 3000, 11500],
+    ['Linfocitos 25% 1500 1000 - 4800 /mm3', 1500, 1000, 4800],
+  ]
+  for (const [line, value, min, max] of cases) {
+    const item = parseLocalLabText([line], 'pdf-text').items[0]
+    assert.deepEqual([item?.value, item?.referenceMin, item?.referenceMax], [value, min, max], line)
+    assert.equal(item?.selected, true, line)
+  }
+})
+
+test('ITER-001 QA-N2: a lone leftover number is never stored as a one-sided reference', () => {
+  for (const line of ['Ureia 85 mg/dL - 60', 'Creatinina 2,1 mg/dL 1,1', 'Ureia 85 mg/dL VR: até 60']) {
+    const item = parseLocalLabText([line], 'pdf-text').items[0]
+    assert.equal(item?.referenceMin, null, line)
+    assert.equal(item?.referenceMax, null, line)
+    assert.equal(item?.referenceText, null, line)
+  }
+})
+
+test('ITER-001 QA-N4: a thousands group cannot start with zero', () => {
+  for (const raw of ['0.123,4', '00.500', '0,123.4']) {
+    for (const options of [{}, { decimalComma: true }]) {
+      assert.equal(parseLocalNumber(raw, options).value, null, raw)
+    }
+  }
+  assert.equal(parseLocalNumber('0,125').value, 0.125)
+  assert.equal(parseLocalNumber('0.5').value, 0.5)
 })

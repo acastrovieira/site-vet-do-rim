@@ -49,11 +49,11 @@ export function parseLocalNumber(
   } else if (commaIndex >= 0 && dotIndex >= 0) {
     const decimalSeparator = commaIndex > dotIndex ? ',' : '.'
     const thousandsSeparator = decimalSeparator === ',' ? '.' : ','
-    // Milhar só vale em grupos de exatamente 3 dígitos. '12.5,3' não é 125,3:
+    // Milhar só vale em grupos de exatamente 3 dígitos, sem zero à esquerda. '12.5,3' não é 125,3:
     // é texto malformado, e fundir os dígitos erraria o valor em 10×.
     const wellGrouped = decimalSeparator === ','
-      ? /^\d{1,3}(?:\.\d{3})+,\d+$/.test(unsigned)
-      : /^\d{1,3}(?:,\d{3})+\.\d+$/.test(unsigned)
+      ? /^[1-9]\d{0,2}(?:\.\d{3})+,\d+$/.test(unsigned)
+      : /^[1-9]\d{0,2}(?:,\d{3})+\.\d+$/.test(unsigned)
     if (wellGrouped) {
       normalized = numeric.split(thousandsSeparator).join('').replace(decimalSeparator, '.')
     } else {

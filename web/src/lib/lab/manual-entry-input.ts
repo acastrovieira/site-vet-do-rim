@@ -59,7 +59,7 @@ export function parseManualNumber(raw: string): ManualNumberResult {
  */
 export function ambiguousNumberMessage(what: string, typedText: string) {
   const typed = typedText.trim()
-  if (/^\d+\.\d{3}$/.test(typed)) {
+  if (/^[1-9]\d{0,2}\.\d{3}$/.test(typed)) {
     const withoutSeparator = typed.replace('.', '')
     const asDecimal = typed.replace('.', ',').replace(/0+$/, '').replace(/,$/, '')
     return `Valor ambíguo para ${what}: "${typed}". Escreva ${withoutSeparator} (sem ponto de milhar) ou ${asDecimal} (com vírgula decimal).`

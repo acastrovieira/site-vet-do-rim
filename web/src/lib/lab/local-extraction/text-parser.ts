@@ -13,7 +13,7 @@ import {
 } from './parameter-catalog.ts'
 import { findLocalNumberTokens, parseLocalNumber } from './number-parser.ts'
 
-export const LOCAL_PARSER_VERSION = '1.1.1'
+export const LOCAL_PARSER_VERSION = '1.1.2'
 
 const UNIT_PATTERNS: Array<[RegExp, string]> = [
   [/(?:x|×)?\s*10\s*(?:\^|[*])?\s*6\s*\/\s*(?:(?:u|µ|μ)l|mm(?:\^?3|³))/i, '×10⁶/µL'],
@@ -72,11 +72,31 @@ function parseUnit(line: string) {
   return UNIT_PATTERNS.find(([pattern]) => pattern.test(line))?.[1] ?? null
 }
 
-function lineWithoutUnitScale(line: string) {
-  const matchedPattern = UNIT_PATTERNS.find(([pattern]) => pattern.test(line))?.[0]
-  // A unidade vira separador, não espaço: em 'Ureia 85 mg/dL até 60' o 85 e o
-  // 60 não são vizinhos e não podem ser lidos como faixa '85 até 60'.
-  return matchedPattern ? line.replace(matchedPattern, ' | ') : line
+/** Marcador neutro que ocupa o lugar de cada unidade na evidência numérica. */
+const UNIT_MARK = '§'
+
+/**
+ * Troca TODAS as unidades da linha por um marcador. Dois efeitos:
+ * - os dígitos de escala ('10^6', 'mm3') deixam de ser lidos como números;
+ * - a posição da unidade é preservada, então 'N unidade até M unidade' ainda
+ *   é reconhecível como faixa (o marcador é aceito entre o limite e o conector).
+ */
+function markUnits(line: string) {
+  return UNIT_PATTERNS.reduce(
+    (text, [pattern]) => text.replace(new RegExp(pattern.source, `${pattern.flags.replace('g', '')}g`), ` ${UNIT_MARK} `),
+    line,
+  )
+}
+
+/**
+ * Coluna de resultado anterior ('Anterior: 1,1', 'Resultado anterior: 70'):
+ * o número é de outro exame e não pode virar valor atual nem limite.
+ */
+function removePreviousResult(evidence: string) {
+  return evidence.replace(
+    /(?:resultados?\s+)?anterior(?:es)?\s*[:=]?\s*(?:<=|>=|<|>|≤|≥)?\s*[+-]?\d[\d.,]*/gi,
+    ' ',
+  )
 }
 
 function parseCivilDateToken(raw: string) {
@@ -125,27 +145,30 @@ function confidenceFor(source: LocalExtractionSource, flags: string[], unit: str
  * valendo.
  */
 function findPrintedReferenceInterval(evidence: string) {
-  const match = evidence.match(
-    /(?<![\d.,])([+-]?\d[\d.,]*)\s*(-|at[eé]|a|to)\s*([+-]?\d[\d.,]*)(?![\d.,])/i,
+  const pattern = new RegExp(
+    `(?<![\\d.,])([+-]?\\d[\\d.,]*)\\s*(?:${UNIT_MARK}\\s*)?(-|–|—|at[eé]|a|to)\\s*([+-]?\\d[\\d.,]*)(?![\\d.,])`,
+    'gi',
   )
-  if (!match) return null
+  for (const match of evidence.matchAll(pattern)) {
+    const min = parseLocalNumber(match[1])
+    const max = parseLocalNumber(match[3])
+    const usable = [min, max].every(
+      (candidate) => candidate.value !== null && !candidate.ambiguous && !candidate.qualifier,
+    )
+    if (!usable) continue
+    // Faixa invertida não é faixa: 'Ureia 85 mg/dL até 60' é resultado + limite
+    // superior. Tenta o próximo candidato da linha.
+    if ((min.value as number) > (max.value as number)) continue
 
-  const min = parseLocalNumber(match[1])
-  const max = parseLocalNumber(match[3])
-  const usable = [min, max].every(
-    (candidate) => candidate.value !== null && !candidate.ambiguous && !candidate.qualifier,
-  )
-  if (!usable) return null
-  // Faixa invertida não é faixa: 'Ureia 85 até 60' é resultado + limite superior.
-  if ((min.value as number) > (max.value as number)) return null
-
-  return {
-    min,
-    max,
-    /** 'N até M' também pode ser resultado + limite superior; ver createItem. */
-    writtenWithUpTo: /^at/i.test(match[2]),
-    remainingEvidence: `${evidence.slice(0, match.index)} ${evidence.slice((match.index ?? 0) + match[0].length)}`,
+    return {
+      min,
+      max,
+      /** 'N até M' também pode ser resultado + limite superior; ver createItem. */
+      writtenWithUpTo: /^at/i.test(match[2]),
+      remainingEvidence: `${evidence.slice(0, match.index)} ${evidence.slice(match.index + match[0].length)}`,
+    }
   }
+  return null
 }
 
 /**
@@ -167,7 +190,7 @@ function createItem(
   index: number,
 ): LocalExtractedItem | null {
   const unit = parseUnit(line)
-  let numericEvidence = lineWithoutUnitScale(line)
+  let numericEvidence = line
 
   // Diferenciais leucocitários frequentemente trazem percentual e contagem
   // absoluta na mesma linha. Campos absolutos nunca podem receber o percentual.
@@ -177,6 +200,7 @@ function createItem(
       ' ',
     )
   }
+  numericEvidence = removePreviousResult(markUnits(numericEvidence))
 
   const printedReference = findPrintedReferenceInterval(numericEvidence)
   if (printedReference) numericEvidence = printedReference.remainingEvidence
@@ -228,12 +252,14 @@ function createItem(
   const referenceCandidates = printedReference
     ? [printedReference.min, printedReference.max]
     : positionalCandidates
-  // Leitura posicional com mínimo maior que máximo é ruído (data, código,
-  // resultado anterior), não faixa: descarta os dois limites.
-  const invertedPositional = !printedReference
-    && referenceCandidates.length >= 2
-    && (referenceCandidates[0].value as number) > (referenceCandidates[1].value as number)
-  const usableReference = invertedPositional ? [] : referenceCandidates
+  // A leitura posicional só vale como faixa completa e ordenada. Um número
+  // solto, ou um par invertido, é ruído (data, código, outro resultado): não
+  // vira limite de referência.
+  const positionalIsInterval = positionalCandidates.length >= 2
+    && (positionalCandidates[0].value as number) <= (positionalCandidates[1].value as number)
+  const usableReference = printedReference
+    ? referenceCandidates
+    : positionalIsInterval ? referenceCandidates : []
   const referenceMin = usableReference[0]?.value ?? null
   const referenceMax = usableReference[1]?.value ?? null
   const referenceMinText = usableReference[0]?.raw ?? ''

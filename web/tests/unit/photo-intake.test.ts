@@ -17,6 +17,9 @@ import {
   readJpegDimensions,
   readPngDimensions,
   scaleToPixelBudget,
+  inspectJpegStructure,
+  inspectPdfEmbeddedJpegs,
+  MAX_PHOTO_PIXELS,
   stripJpegMetadata,
   validatePhotoBytes,
   validatePhotoFile,
@@ -24,7 +27,7 @@ import {
 } from '../../src/lib/lab/local-extraction/photo-intake.ts'
 import {
   buildSanitizedPhotoPdf,
-  embedJpegInPdf,
+  unsafeEmbedJpegInPdf,
 } from '../../src/lib/lab/local-extraction/photo-pdf.ts'
 import {
   deskewGray,
@@ -206,6 +209,17 @@ test('AC2: dimensões lidas do cabeçalho e limitadas por constantes nomeadas', 
     validatePhotoBytes(syntheticJpeg({ width: 9000, height: 9000 })),
     { ok: false, code: 'PHOTO_DIMENSIONS_TOO_LARGE' },
   )
+  // Q-03: o teto é 25 MP. Uma foto padrão de 24 MP passa; uma imagem de
+  // poucos bytes que declara 49 MP (7000 x 7000) é recusada antes de decodificar.
+  assert.equal(MAX_PHOTO_PIXELS, 25_000_000)
+  assert.equal(validatePhotoBytes(syntheticJpeg({ width: 6000, height: 4000 })).ok, true)
+  const bomb = syntheticPng(7000, 7000)
+  assert.ok(bomb.length < 1024)
+  assert.deepEqual(validatePhotoBytes(bomb), { ok: false, code: 'PHOTO_DIMENSIONS_TOO_LARGE' })
+  assert.deepEqual(
+    validatePhotoBytes(syntheticJpeg({ width: 6000, height: 5000 })),
+    { ok: false, code: 'PHOTO_DIMENSIONS_TOO_LARGE' },
+  )
 })
 
 test('AC2: cabeçalho truncado ou corrompido é recusado sem lançar exceção', () => {
@@ -257,7 +271,7 @@ test('AC3/AC11: jsPDF real com JPEG de EXIF/GPS fictício — trava (a) limpa e 
   const jpeg = syntheticJpeg({ exif: true, xmp: true, iptc: true })
 
   // Sem a trava (a), o jsPDF embute o JPEG byte a byte e o GPS vai para o PDF.
-  const leaked = await embedJpegInPdf(jpeg)
+  const leaked = await unsafeEmbedJpegInPdf(jpeg)
   assert.equal(Buffer.from(leaked.subarray(0, 5)).toString('latin1'), '%PDF-')
   assert.equal(contains(leaked, FAKE_GPS), true, 'o teste precisa enxergar o vazamento')
   assert.deepEqual(findImageMetadataMarkers(leaked), ['exif', 'xmp-namespace', 'xmp-packet', 'photoshop-iptc'])
@@ -545,7 +559,7 @@ test('AC15: caminhos de erro com nome sentinela não expõem o nome nem logam na
     if (!corrupt.ok) collected.push(photoErrorMessage(new PhotoIntakeError(corrupt.code)))
 
     try {
-      assertPhotoPdfSafe(await embedJpegInPdf(syntheticJpeg({ exif: true })))
+      assertPhotoPdfSafe(await unsafeEmbedJpegInPdf(syntheticJpeg({ exif: true })))
       assert.fail('a trava (b) deveria recusar')
     } catch (reason) {
       collected.push(photoErrorMessage(reason))
@@ -575,4 +589,117 @@ test('AC15: caminhos de erro com nome sentinela não expõem o nome nem logam na
   for (const message of Object.values(PHOTO_ERROR_MESSAGES)) {
     assert.doesNotMatch(message, /precis[ãa]o|confi[áa]vel|garantid/i, 'nenhuma promessa de acurácia')
   }
+})
+
+// ---------------------------------------------------------------------------
+// QA gate LAB-ING-002, Q-01 — as travas valem sozinhas, sem depender do
+// reencode do navegador. Casos que a busca por texto não enxergava.
+// ---------------------------------------------------------------------------
+
+/** GPS em TIFF binário, sem nenhuma das palavras procuradas pela trava por texto. */
+const BINARY_GPS = [0x4d, 0x4d, 0x00, 0x2a, 0x00, 0x00, 0x00, 0x08, 0x88, 0x25, 0xde, 0xad, 0xbe, 0xef, 0x17, 0x2f]
+
+function adversarialJpeg(kind: 'app1-binary' | 'jfxx' | 'app14-payload' | 'app2' | 'trailer' | 'unknown-segment') {
+  const head = [0xff, 0xd8, ...segment(0xe0, latin1('JFIF\0\x01\x01\0\0\x01\0\x01\0\0'))]
+  const extra = kind === 'app1-binary' ? segment(0xe1, BINARY_GPS)
+    : kind === 'jfxx' ? segment(0xe0, [...latin1('JFXX\0\x13'), ...BINARY_GPS])
+    : kind === 'app14-payload' ? segment(0xee, [...latin1('Adobe'), ...BINARY_GPS])
+    : kind === 'app2' ? segment(0xe2, [...latin1('MPF\0'), ...BINARY_GPS])
+    : kind === 'unknown-segment' ? segment(0xf0, BINARY_GPS)
+    : []
+  const body = [
+    ...segment(0xdb, [0x00, ...new Array(64).fill(1)]),
+    ...segment(0xc0, [8, 600 >> 8, 600 & 0xff, 800 >> 8, 800 & 0xff, 1, 1, 0x11, 0]),
+    ...segment(0xc4, [0x00, ...new Array(16).fill(0), 0]),
+    ...segment(0xda, [1, 1, 0, 0, 63, 0]),
+    // Dados comprimidos com byte stuffing e marcador de reinício: fazem parte da imagem.
+    0x12, 0xff, 0x00, 0x34, 0xff, 0xd0, 0x56, 0x78,
+    0xff, 0xd9,
+  ]
+  const trailer = kind === 'trailer' ? BINARY_GPS : []
+  return new Uint8Array([...head, ...extra, ...body, ...trailer])
+}
+
+function containsBytes(haystack: Uint8Array, needle: number[]) {
+  return Buffer.from(haystack).indexOf(Buffer.from(needle)) !== -1
+}
+
+const ADVERSARIAL_KINDS = ['app1-binary', 'jfxx', 'app14-payload', 'app2', 'trailer', 'unknown-segment'] as const
+
+test('Q-01: a trava (a) remove metadado binário, miniatura, segmento desconhecido e sobra depois do fim da imagem', () => {
+  for (const kind of ADVERSARIAL_KINDS) {
+    const jpeg = adversarialJpeg(kind)
+    assert.equal(containsBytes(jpeg, BINARY_GPS), true, `${kind}: a entrada precisa conter o metadado`)
+    const stripped = stripJpegMetadata(jpeg)
+    assert.equal(containsBytes(stripped, BINARY_GPS), false, `${kind}: metadado sobreviveu à trava (a)`)
+    assert.deepEqual(inspectJpegStructure(stripped).disallowed, [], kind)
+    assert.equal(inspectJpegStructure(stripped).end, stripped.length, `${kind}: nada depois do EOI`)
+    assert.deepEqual([...stripped.subarray(-2)], [0xff, 0xd9])
+    // Os dados comprimidos, com byte stuffing e RST, ficam intactos.
+    assert.equal(containsBytes(stripped, [0x12, 0xff, 0x00, 0x34, 0xff, 0xd0, 0x56, 0x78]), true, kind)
+    assert.deepEqual(readJpegDimensions(stripped), { width: 800, height: 600 })
+    assert.deepEqual(stripJpegMetadata(stripped), stripped)
+  }
+  // APP14 Adobe legítimo (12 bytes) é mantido: é necessário para as cores.
+  const adobe = new Uint8Array([
+    0xff, 0xd8,
+    ...segment(0xee, [...latin1('Adobe'), 0, 100, 0, 0, 0, 0, 1]),
+    ...segment(0xdb, [0x00, ...new Array(64).fill(1)]),
+    ...segment(0xc0, [8, 600 >> 8, 600 & 0xff, 800 >> 8, 800 & 0xff, 1, 1, 0x11, 0]),
+    ...segment(0xda, [1, 1, 0, 0, 63, 0]),
+    0x12, 0x34,
+    0xff, 0xd9,
+  ])
+  assert.deepEqual(stripJpegMetadata(adobe), adobe)
+  // Sem EOI a estrutura é recusada, em vez de copiada às cegas.
+  const semFim = adversarialJpeg('trailer').subarray(0, -BINARY_GPS.length - 2)
+  assert.throws(() => stripJpegMetadata(semFim), (error) => error instanceof PhotoIntakeError && error.code === 'PHOTO_CORRUPT')
+})
+
+test('Q-01: a trava (b) sozinha recusa o PDF quando a trava (a) é pulada, mesmo sem palavra conhecida', async () => {
+  for (const kind of ADVERSARIAL_KINDS) {
+    const jpeg = adversarialJpeg(kind)
+    const leaked = await unsafeEmbedJpegInPdf(jpeg)
+    assert.equal(containsBytes(leaked, BINARY_GPS), true, `${kind}: o teste precisa enxergar o vazamento`)
+    const inspection = inspectPdfEmbeddedJpegs(leaked)
+    assert.equal(inspection.count, 1, kind)
+    assert.ok(inspection.problems.length > 0, `${kind}: a conferência estrutural não viu o problema`)
+    assert.throws(
+      () => assertPhotoPdfSafe(leaked),
+      (error) => error instanceof PhotoIntakeError && error.code === 'PHOTO_METADATA_IN_PDF',
+      kind,
+    )
+    // Com a trava (a), o mesmo arquivo gera um PDF limpo e aceito.
+    const pdf = await buildSanitizedPhotoPdf(jpeg)
+    assert.equal(containsBytes(pdf, BINARY_GPS), false, kind)
+    assert.deepEqual(inspectPdfEmbeddedJpegs(pdf), { count: 1, problems: [] }, kind)
+    assert.doesNotThrow(() => assertPhotoPdfSafe(pdf))
+  }
+  // PDF sem nenhuma imagem JPEG não é a evidência esperada.
+  const semImagem = new TextEncoder().encode('%PDF-1.3\n1 0 obj\n<< >>\nendobj\n%%EOF\n')
+  assert.throws(() => assertPhotoPdfSafe(semImagem), (error) => error instanceof PhotoIntakeError && error.code === 'PHOTO_ENCODE_FAILED')
+})
+
+test('Q-04: valor que o OCR leu com baixa confiança sai desmarcado e não entra no envio sem o veterinário marcar', () => {
+  const draft = parseLocalLabText(['Creatinina 1,8 mg/dL 0,5 a 1,8\nUreia 85 mg/dL 21 a 60'], 'ocr')
+  assert.ok(draft.items.length >= 2)
+  assert.ok(draft.items.every((item) => item.selected), 'o parser seleciona os dois itens')
+  const lines = [
+    { text: 'Creatinina 1,8 mg/dL 0,5 a 1,8', words: [{ text: 'Creatinina', confidence: 95 }, { text: '1,8', confidence: PHOTO_LOW_WORD_CONFIDENCE - 1 }] },
+    { text: 'Ureia 85 mg/dL 21 a 60', words: [{ text: 'Ureia', confidence: 95 }, { text: '85', confidence: PHOTO_LOW_WORD_CONFIDENCE }] },
+  ]
+  const adjusted = applyPhotoOcrConfidence(draft, lines)
+  const creatinina = adjusted.items.find((item) => item.key === 'creatinina')
+  const ureia = adjusted.items.find((item) => item.key === 'ureia')
+  assert.equal(creatinina?.selected, false)
+  assert.equal(creatinina?.confidence, 'low')
+  assert.ok(creatinina?.flags.includes(PHOTO_LOW_CONFIDENCE_FLAG))
+  // No limiar exato não é baixa confiança: segue selecionado.
+  assert.equal(ureia?.selected, true)
+  assert.deepEqual(selectedReviewItems(adjusted).map((item) => item.key), ['ureia'])
+  // Sem evidência por palavra, a seleção do parser é preservada.
+  assert.ok(applyPhotoOcrConfidence(draft, []).items.every((item) => item.selected))
+  // Um item que o parser já desmarcou não é remarcado.
+  const unselected = { ...draft, items: draft.items.map((item) => ({ ...item, selected: false })) }
+  assert.ok(applyPhotoOcrConfidence(unselected, lines).items.every((item) => !item.selected))
 })

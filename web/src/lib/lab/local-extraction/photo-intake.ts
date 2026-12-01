@@ -22,8 +22,14 @@ export const MAX_PHOTO_PDF_BYTES = 10 * 1024 * 1024
 export const MIN_PHOTO_SIDE_PX = 400
 /** Lado máximo aceito no cabeçalho, antes de qualquer decodificação. */
 export const MAX_PHOTO_SIDE_PX = 12_000
-/** Total máximo de pixels aceito no cabeçalho (cerca de 50 MP). */
-export const MAX_PHOTO_PIXELS = 50_000_000
+/**
+ * Total máximo de pixels aceito no cabeçalho (25 MP). Decodificar a imagem
+ * custa cerca de 4 bytes por pixel: 25 MP são ~100 MB, o que cobre as fotos
+ * padrão de celular (12 MP e 24 MP) sem arriscar travar a aba. Uma imagem
+ * pequena em bytes pode declarar dimensões enormes; por isso o limite vale
+ * antes de qualquer decodificação. Não calibrado em aparelho real (V3).
+ */
+export const MAX_PHOTO_PIXELS = 25_000_000
 /** Teto de pixels da cópia sanitizada que vira evidência (PDF) e é exibida. */
 export const MAX_EVIDENCE_PIXELS = 8_000_000
 /** Teto de pixels da imagem entregue ao OCR; mesma referência do PDF escaneado. */
@@ -234,57 +240,102 @@ export async function validatePhotoFile(file: Blob): Promise<PhotoValidation & {
 }
 
 /**
- * Segmentos de metadados removidos do JPEG (trava "a" do AC3): APP1 a APP13
- * (EXIF, XMP, ICC, IPTC/Photoshop e afins), APP15 e COM. Ficam APP0 (JFIF) e
- * APP14 (Adobe, necessário para interpretar as cores).
+ * Trava "a" do AC3 — lista de segmentos PERMITIDOS (tudo o mais é removido):
+ * tabelas e quadros necessários para decodificar (SOFn, DHT, DAC, DQT, DRI,
+ * DNL, SOS com os dados comprimidos), APP0 só quando é o cabeçalho JFIF e
+ * APP14 só quando é o marcador Adobe de 12 bytes (interpretação das cores).
+ * APP0 "JFXX" (miniatura), APP1 a APP13, APP15, COM e qualquer segmento
+ * desconhecido saem. Nada depois do EOI é mantido.
  */
-function isMetadataSegment(marker: number) {
-  return (marker >= 0xe1 && marker <= 0xed) || marker === 0xef || marker === 0xfe
+function isAllowedJpegSegment(marker: number, bytes: Uint8Array, payloadStart: number, payloadEnd: number) {
+  if (marker >= 0xc0 && marker <= 0xcf) return marker !== 0xc8
+  if (marker === 0xdb || marker === 0xdd || marker === 0xdc || marker === 0xda) return true
+  if (marker === 0xe0) return payloadEnd - payloadStart >= 5 && ascii(bytes, payloadStart, 4) === 'JFIF' && bytes[payloadStart + 4] === 0
+  if (marker === 0xee) return payloadEnd - payloadStart === 12 && ascii(bytes, payloadStart, 5) === 'Adobe'
+  return false
+}
+
+interface JpegSegment {
+  marker: number
+  /** Início do segmento (primeiro 0xFF) e fim exclusivo (inclui os dados comprimidos, no SOS). */
+  start: number
+  end: number
+  allowed: boolean
 }
 
 /**
- * Devolve uma cópia do JPEG sem os segmentos de metadados. Tudo a partir do
- * SOS (dados comprimidos) é copiado sem alteração. Lança `PHOTO_CORRUPT` se a
- * estrutura de segmentos estiver quebrada.
+ * Percorre a estrutura do JPEG a partir de `from` até o EOI. No SOS, avança
+ * pelos dados comprimidos (0xFF00, RSTn e preenchimento fazem parte deles)
+ * até o próximo marcador, para que nenhum trecho seja copiado sem ser lido.
+ * Lança `PHOTO_CORRUPT` se a estrutura estiver quebrada ou não houver EOI.
  */
-export function stripJpegMetadata(bytes: Uint8Array): Uint8Array {
-  if (!startsWith(bytes, [0xff, 0xd8])) throw new PhotoIntakeError('PHOTO_CORRUPT')
-  const kept: Uint8Array[] = [bytes.subarray(0, 2)]
-  let offset = 2
+function walkJpegSegments(bytes: Uint8Array, from = 0): { segments: JpegSegment[]; end: number } {
+  if (bytes[from] !== 0xff || bytes[from + 1] !== 0xd8) throw new PhotoIntakeError('PHOTO_CORRUPT')
+  const segments: JpegSegment[] = []
+  let offset = from + 2
   while (offset < bytes.length) {
     if (bytes[offset] !== 0xff) throw new PhotoIntakeError('PHOTO_CORRUPT')
-    const segmentStart = offset
+    const start = offset
     while (offset < bytes.length && bytes[offset] === 0xff) offset += 1
     if (offset >= bytes.length) throw new PhotoIntakeError('PHOTO_CORRUPT')
     const marker = bytes[offset]
     offset += 1
-    if (isStandaloneJpegMarker(marker)) {
-      kept.push(bytes.subarray(segmentStart, offset))
-      continue
-    }
-    if (marker === 0xd9) {
-      kept.push(bytes.subarray(segmentStart, offset))
-      break
-    }
+    if (marker === 0xd9) return { segments, end: offset }
+    if (isStandaloneJpegMarker(marker)) continue
     if (offset + 2 > bytes.length) throw new PhotoIntakeError('PHOTO_CORRUPT')
     const length = (bytes[offset] << 8) | bytes[offset + 1]
     if (length < 2 || offset + length > bytes.length) throw new PhotoIntakeError('PHOTO_CORRUPT')
-    const segmentEnd = offset + length
+    const payloadStart = offset + 2
+    let end = offset + length
+    const allowed = isAllowedJpegSegment(marker, bytes, payloadStart, end)
     if (marker === 0xda) {
-      kept.push(bytes.subarray(segmentStart))
-      break
+      // Dados comprimidos: param no primeiro 0xFF seguido de marcador real.
+      while (end < bytes.length) {
+        if (bytes[end] !== 0xff) { end += 1; continue }
+        const next = bytes[end + 1]
+        if (next === 0x00 || (next >= 0xd0 && next <= 0xd7)) { end += 2; continue }
+        if (next === 0xff) { end += 1; continue }
+        break
+      }
+      if (end >= bytes.length) throw new PhotoIntakeError('PHOTO_CORRUPT')
     }
-    if (!isMetadataSegment(marker)) kept.push(bytes.subarray(segmentStart, segmentEnd))
-    offset = segmentEnd
+    segments.push({ marker, start, end, allowed })
+    offset = end
   }
-  const total = kept.reduce((sum, part) => sum + part.length, 0)
+  throw new PhotoIntakeError('PHOTO_CORRUPT')
+}
+
+/**
+ * Devolve uma cópia do JPEG só com os segmentos permitidos, terminada no EOI
+ * (dados depois do fim da imagem são descartados). Lança `PHOTO_CORRUPT` se a
+ * estrutura de segmentos estiver quebrada.
+ */
+export function stripJpegMetadata(bytes: Uint8Array): Uint8Array {
+  const { segments } = walkJpegSegments(bytes)
+  const kept = segments.filter((segment) => segment.allowed)
+  const total = 4 + kept.reduce((sum, segment) => sum + (segment.end - segment.start), 0)
   const out = new Uint8Array(total)
-  let position = 0
-  for (const part of kept) {
-    out.set(part, position)
-    position += part.length
+  out.set([0xff, 0xd8], 0)
+  let position = 2
+  for (const segment of kept) {
+    out.set(bytes.subarray(segment.start, segment.end), position)
+    position += segment.end - segment.start
   }
+  out.set([0xff, 0xd9], position)
   return out
+}
+
+/**
+ * Confere a estrutura de um JPEG embutido a partir de `from`: devolve os
+ * marcadores (em hexadecimal, nunca o conteúdo) de segmentos fora da lista de
+ * permitidos e a posição logo após o EOI.
+ */
+export function inspectJpegStructure(bytes: Uint8Array, from = 0): { disallowed: string[]; end: number } {
+  const { segments, end } = walkJpegSegments(bytes, from)
+  return {
+    disallowed: segments.filter((segment) => !segment.allowed).map((segment) => `0x${segment.marker.toString(16)}`),
+    end,
+  }
 }
 
 /** Marcadores de metadado de imagem procurados nos bytes finais do PDF (trava "b"). */
@@ -293,6 +344,8 @@ export const PDF_IMAGE_METADATA_MARKERS: ReadonlyArray<{ name: string; bytes: Ui
   { name: 'xmp-namespace', bytes: new TextEncoder().encode('http://ns.adobe.com/xap') },
   { name: 'xmp-packet', bytes: new TextEncoder().encode('<x:xmpmeta') },
   { name: 'photoshop-iptc', bytes: new TextEncoder().encode('Photoshop 3.0') },
+  { name: 'icc-profile', bytes: new TextEncoder().encode('ICC_PROFILE') },
+  { name: 'jfxx-thumbnail', bytes: new Uint8Array([0x4a, 0x46, 0x58, 0x58, 0x00]) },
 ]
 
 function indexOfBytes(haystack: Uint8Array, needle: Uint8Array) {
@@ -320,14 +373,67 @@ export function findImageMetadataMarkers(bytes: Uint8Array): string[] {
     .map((marker) => marker.name)
 }
 
+const PDF_STREAM_KEYWORD = new TextEncoder().encode('stream')
+const PDF_ENDSTREAM_KEYWORD = new TextEncoder().encode('endstream')
+
+function matchesAt(bytes: Uint8Array, offset: number, needle: Uint8Array) {
+  if (offset < 0 || offset + needle.length > bytes.length) return false
+  for (let index = 0; index < needle.length; index += 1) {
+    if (bytes[offset + index] !== needle[index]) return false
+  }
+  return true
+}
+
 /**
- * Trava "b" do AC3: o PDF final não pode conter marcador de metadado de
- * imagem, ter outra assinatura que não `%PDF-` nem passar do limite do bucket.
+ * Localiza cada JPEG embutido como stream do PDF (`stream` + fim de linha +
+ * SOI) e confere a estrutura dele: só segmentos permitidos e, logo depois do
+ * EOI, o `endstream`. Diferente da busca por texto, isto não depende de o
+ * metadado trazer uma palavra conhecida: GPS em binário, miniatura ou dados
+ * depois do fim da imagem aparecem como segmento não permitido ou como sobra
+ * antes do `endstream`. Exige o PDF sem compressão de stream.
+ */
+export function inspectPdfEmbeddedJpegs(bytes: Uint8Array): { count: number; problems: string[] } {
+  const problems: string[] = []
+  let count = 0
+  for (let index = 0; index + PDF_STREAM_KEYWORD.length + 3 < bytes.length; index += 1) {
+    if (!matchesAt(bytes, index, PDF_STREAM_KEYWORD)) continue
+    if (index >= 3 && matchesAt(bytes, index - 3, PDF_ENDSTREAM_KEYWORD)) continue
+    let dataStart = index + PDF_STREAM_KEYWORD.length
+    if (bytes[dataStart] === 0x0d) dataStart += 1
+    if (bytes[dataStart] !== 0x0a) continue
+    dataStart += 1
+    if (bytes[dataStart] !== 0xff || bytes[dataStart + 1] !== 0xd8) continue
+    count += 1
+    let inspection: { disallowed: string[]; end: number }
+    try {
+      inspection = inspectJpegStructure(bytes, dataStart)
+    } catch {
+      problems.push('jpeg-structure')
+      continue
+    }
+    for (const marker of inspection.disallowed) problems.push(`segment-${marker}`)
+    let after = inspection.end
+    if (bytes[after] === 0x0d) after += 1
+    if (bytes[after] === 0x0a) after += 1
+    if (!matchesAt(bytes, after, PDF_ENDSTREAM_KEYWORD)) problems.push('trailing-data')
+    index = inspection.end
+  }
+  return { count, problems }
+}
+
+/**
+ * Trava "b" do AC3: o PDF final precisa ter a assinatura `%PDF-`, caber no
+ * limite do bucket, não conter marcador de metadado de imagem em texto e ter
+ * exatamente uma imagem JPEG cuja estrutura só tem segmentos permitidos, sem
+ * sobra depois do fim da imagem.
  */
 export function assertPhotoPdfSafe(bytes: Uint8Array) {
   if (ascii(bytes, 0, 5) !== '%PDF-') throw new PhotoIntakeError('PHOTO_ENCODE_FAILED')
   if (bytes.length > MAX_PHOTO_PDF_BYTES) throw new PhotoIntakeError('PHOTO_PDF_TOO_LARGE')
   if (findImageMetadataMarkers(bytes).length > 0) throw new PhotoIntakeError('PHOTO_METADATA_IN_PDF')
+  const embedded = inspectPdfEmbeddedJpegs(bytes)
+  if (embedded.count !== 1) throw new PhotoIntakeError('PHOTO_ENCODE_FAILED')
+  if (embedded.problems.length > 0) throw new PhotoIntakeError('PHOTO_METADATA_IN_PDF')
 }
 
 /**

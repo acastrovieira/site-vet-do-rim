@@ -161,7 +161,9 @@ test.describe('Entrada por foto (LAB-ING-002) com os módulos reais e OCR same-o
       }
     })
 
-    expect(outcome.inputHadMarker).toEqual(['exif'])
+    // A entrada vem de `canvas.toBlob`: conforme o navegador, traz também um
+    // perfil ICC (APP2), que a trava passou a reconhecer. O que importa é o EXIF.
+    expect(outcome.inputHadMarker).toContain('exif')
     expect(outcome.pdfMarkers).toEqual([])
     expect(outcome.imageMarkers).toEqual([])
     expect(outcome.pdfHasGps).toBe(false)

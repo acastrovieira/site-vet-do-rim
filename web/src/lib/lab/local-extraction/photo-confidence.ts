@@ -62,7 +62,12 @@ export function photoItemConfidence(
   return 'medium'
 }
 
-/** Aplica a confiança por palavra a todos os itens do rascunho de foto. */
+/**
+ * Aplica a confiança por palavra a todos os itens do rascunho de foto. Item
+ * cuja palavra do valor ficou abaixo do limiar sai desmarcado (QA gate
+ * LAB-ING-002, Q-04); o item continua visível, sinalizado, e pode ser
+ * marcado depois de conferido.
+ */
 export function applyPhotoOcrConfidence(
   draft: LocalExtractionDraft,
   lines: readonly OcrLineEvidence[],
@@ -77,6 +82,9 @@ export function applyPhotoOcrConfidence(
       return {
         ...item,
         confidence,
+        // Leitura que o próprio OCR marcou como incerta não vem pronta para
+        // gravar: o veterinário precisa conferir e marcar o item.
+        selected: lowByWord ? false : item.selected,
         flags: lowByWord && !item.flags.includes(PHOTO_LOW_CONFIDENCE_FLAG)
           ? [...item.flags, PHOTO_LOW_CONFIDENCE_FLAG]
           : item.flags,

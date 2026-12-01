@@ -27,10 +27,12 @@ export const PHOTO_PDF_PROPERTIES = Object.freeze({
 
 /**
  * Embute o JPEG recebido numa página proporcional à imagem, SEM sanitizar.
- * Uso interno e de teste (prova de que a trava "b" enxerga o vazamento); o
- * fluxo do aplicativo chama apenas `buildSanitizedPhotoPdf`.
+ * NÃO use no aplicativo: o `jsPDF` copia o JPEG byte a byte, metadados
+ * inclusive. Só `buildSanitizedPhotoPdf` pode gerar a evidência. O nome
+ * `unsafe` existe para que um uso indevido apareça na revisão; a exportação
+ * serve ao teste que prova que a trava "b" enxerga o vazamento.
  */
-export async function embedJpegInPdf(jpeg: Uint8Array): Promise<Uint8Array> {
+export async function unsafeEmbedJpegInPdf(jpeg: Uint8Array): Promise<Uint8Array> {
   const dimensions = readJpegDimensions(jpeg)
   if (!dimensions) throw new PhotoIntakeError('PHOTO_CORRUPT')
   const page = photoPdfPageSize(dimensions.width, dimensions.height)
@@ -51,7 +53,7 @@ export async function buildSanitizedPhotoPdf(jpeg: Uint8Array): Promise<Uint8Arr
   const sanitized = stripJpegMetadata(jpeg)
   let pdf: Uint8Array
   try {
-    pdf = await embedJpegInPdf(sanitized)
+    pdf = await unsafeEmbedJpegInPdf(sanitized)
   } catch (reason) {
     if (reason instanceof PhotoIntakeError) throw reason
     throw new PhotoIntakeError('PHOTO_ENCODE_FAILED')

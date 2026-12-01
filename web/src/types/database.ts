@@ -474,6 +474,15 @@ export interface Database {
         }
         Returns: { disposition: 'confirmed' | 'already_confirmed'; laudo_id: string }[]
       }
+      // ITER-002 A1 (20261201120500): aguardando_revisao -> erro ('review_rejected').
+      reject_laudo_ia_review: {
+        Args: {
+          p_clinic_id: string
+          p_actor_user_id: string
+          p_laudo_id: string
+        }
+        Returns: { disposition: 'rejected' | 'already_rejected'; laudo_id: string }[]
+      }
       save_local_laudo_result: {
         Args: {
           p_clinic_id: string

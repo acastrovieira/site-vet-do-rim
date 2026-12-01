@@ -61,7 +61,6 @@ const ANALYTE_BY_KEY = new Map(AI_REVIEW_ANALYTES.map((analyte) => [analyte.key,
 export const AI_REVIEW_UNIT_MAX_LENGTH = 32
 const MAX_LAB_VALUE = 1_000_000_000
 // Intencional: recusar caracteres de controle na unidade digitada.
-// eslint-disable-next-line no-control-regex
 const CONTROL_CHAR_RE = /[\u0000-\u001f\u007f]/
 
 export function aiReviewAnalyteLabel(key: string): string | null {
@@ -279,15 +278,27 @@ export function parseAiReviewPayload(body: Record<string, unknown>): AiReviewPay
 }
 
 /**
+ * Chaves de topo aceitas por `confirm_laudo_ia_review` (contrato do resultado
+ * da IA, migration 20261201120500). `unidades` é gravado pela própria RPC.
+ */
+const REVIEWED_RESULT_KEYS = [
+  'paciente', 'serie_vermelha', 'serie_branca', 'plaquetas', 'bioquimica',
+  'interpretacao_ia', 'laboratorio', 'data_coleta', 'data_resultado',
+] as const
+
+/**
  * Aplica a revisão sobre o `resultado_ia` lido do banco (nunca sobre um
  * objeto vindo do cliente): cada analito recebe o valor confirmado ou null
- * (o que não foi confirmado não entra na evolução). O bloco `unidades` é
- * removido; a RPC grava o mapa revisado.
+ * (o que não foi confirmado não entra na evolução). Só as chaves do contrato
+ * seguem; o bloco `unidades` sai (a RPC grava o mapa revisado).
  */
 export function applyAiReview(stored: unknown, payload: AiReviewPayload): Record<string, unknown> {
   if (!isRecord(stored)) throw new ApiValidationError('Resultado da IA indisponivel para revisao')
-  const reviewed: Record<string, unknown> = JSON.parse(JSON.stringify(stored))
-  delete reviewed.unidades
+  const copy: Record<string, unknown> = JSON.parse(JSON.stringify(stored))
+  const reviewed: Record<string, unknown> = {}
+  for (const key of REVIEWED_RESULT_KEYS) {
+    if (Object.prototype.hasOwnProperty.call(copy, key)) reviewed[key] = copy[key]
+  }
 
   for (const [section] of SECTION_FIELDS) {
     if (!isRecord(reviewed[section])) reviewed[section] = {}
@@ -340,7 +351,27 @@ export function mapConfirmReviewError(
       return { status: 404, code: 'NOT_FOUND', error: 'Laudo não encontrado.' }
     case 'invalid_laudo_state':
       return { status: 409, code: 'STATE_CONFLICT', error: 'Este laudo não está aguardando revisão.' }
+    case 'review_conflict':
+      return { status: 409, code: 'STATE_CONFLICT', error: 'Este laudo já foi revisado com outros valores. Recarregue a página.' }
     default:
       return { status: 503, code: 'REVIEW_FAILED', error: 'Não foi possível confirmar a revisão agora.' }
+  }
+}
+
+/**
+ * Erros controlados de `reject_laudo_ia_review` (A1, migration
+ * 20261201120500): descartar a leitura da IA leva o laudo a `erro`
+ * (`review_rejected`); a cota da leitura já consumida não volta.
+ */
+export function mapRejectReviewError(message: string | null | undefined): MappedReviewError {
+  switch ((message ?? '').trim()) {
+    case 'laudo_not_found':
+      return { status: 404, code: 'NOT_FOUND', error: 'Laudo não encontrado.' }
+    case 'invalid_laudo_state':
+      return { status: 409, code: 'STATE_CONFLICT', error: 'Este laudo não está aguardando revisão.' }
+    case 'invalid_request':
+      return { status: 400, code: 'VALIDATION', error: 'Solicitação inválida.' }
+    default:
+      return { status: 503, code: 'REVIEW_FAILED', error: 'Não foi possível descartar a leitura agora.' }
   }
 }

@@ -23,6 +23,8 @@ const PAGE_SIZE = 25
 const LAUDO_STATUS: Record<string, { label: string; color: string }> = {
   pendente: { label: 'Aguardando extração', color: 'bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-science-100' },
   processando: { label: 'Processando', color: 'bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-300' },
+  // ITER-002 (AC10): lido pela IA, fora da evolução até a confirmação.
+  aguardando_revisao: { label: 'Aguardando revisão', color: 'bg-orange-50 text-orange-800 dark:bg-orange-500/10 dark:text-orange-300' },
   concluido: { label: 'Concluído', color: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300' },
   erro: { label: 'Falha', color: 'bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300' },
   abandonado: { label: 'Descartado', color: 'bg-slate-100 text-slate-400 dark:bg-white/5 dark:text-science-500' },
@@ -163,6 +165,14 @@ export default async function LaudosPacientePage({ params, searchParams }: Props
                   <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${status.color}`}>
                     {status.label}
                   </span>
+                  {laudo.status === 'aguardando_revisao' && (
+                    <Link
+                      href={`/lab/pacientes/${petId}/laudos/${laudo.id}/revisao`}
+                      className="inline-flex min-h-9 shrink-0 items-center rounded-lg bg-amber-700 px-3 text-xs font-semibold text-white hover:bg-amber-800"
+                    >
+                      Revisar
+                    </Link>
+                  )}
                 </article>
               )
             })}

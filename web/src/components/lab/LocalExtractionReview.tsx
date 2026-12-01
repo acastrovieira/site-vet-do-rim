@@ -18,30 +18,14 @@ import type {
   LocalExtractedItem,
   LocalExtractionDraft,
 } from '@/lib/lab/local-extraction/types'
+import { createIdempotentSubmitter } from '@/lib/lab/lab-submission'
+import { ReviewItemCard, ReviewMetadataFields } from './ReviewFields'
 
 interface Props {
   file: File
   laudoId: string | null
   disabled?: boolean
   onSaved: (result: ResultadoIA) => void
-}
-
-function parseEditableNumber(value: string) {
-  const trimmed = value.trim()
-  if (!trimmed) return null
-  if (!/^[+]?(?:\d+(?:[.,]\d+)?|[.,]\d+)$/.test(trimmed)) return null
-  const parsed = Number(trimmed.replace(',', '.'))
-  return Number.isFinite(parsed) && parsed >= 0 && parsed <= 1_000_000_000 ? parsed : null
-}
-
-function optionalEditableNumber(value: string) {
-  return value.trim() ? parseEditableNumber(value) : null
-}
-
-function confidenceLabel(item: LocalExtractedItem) {
-  if (item.confidence === 'high') return 'Boa leitura'
-  if (item.confidence === 'medium') return 'Conferir'
-  return 'Revisão necessária'
 }
 
 export function LocalExtractionReview({ file, laudoId, disabled = false, onSaved }: Props) {
@@ -52,6 +36,9 @@ export function LocalExtractionReview({ file, laudoId, disabled = false, onSaved
   const [confirmed, setConfirmed] = useState(false)
   const [manualKey, setManualKey] = useState(LOCAL_PARAMETER_CATALOG[0].key)
   const controllerRef = useRef<AbortController | null>(null)
+  // ITER-002 (AC12): uma chave de idempotência por revisão aberta, reenviada
+  // em duplo clique ou nova tentativa; o servidor devolve o mesmo resultado.
+  const [submitter] = useState(() => createIdempotentSubmitter())
 
   useEffect(() => () => controllerRef.current?.abort(), [])
 
@@ -129,36 +116,37 @@ export function LocalExtractionReview({ file, laudoId, disabled = false, onSaved
 
   async function saveReviewedResults() {
     if (!draft || !laudoId || !confirmed || selectedItems.length === 0 || duplicateSelected) return
+    if (submitter.inFlight) return
     setPhase('saving')
     setError(null)
 
+    type SaveBody = { ok?: boolean; error?: string; data?: ResultadoIA } | null
     try {
-      const response = await fetch(`/api/laudos/${laudoId}/results-local`, {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({
-          items: selectedItems.map((item) => ({
-            key: item.key,
-            value: item.value,
-            valueText: item.valueText,
-            unit: item.unit,
-            referenceMin: item.referenceMin,
-            referenceMax: item.referenceMax,
-            referenceText: item.referenceText,
-            page: item.page,
-          })),
-          laboratory: draft.metadata.laboratory,
-          collectionDate: draft.metadata.collectionDate,
-          resultDate: draft.metadata.resultDate,
-          source: draft.source,
-        }),
-      })
-      const body = await response.json().catch(() => null) as {
-        ok?: boolean
-        error?: string
-        data?: ResultadoIA
-      } | null
+      const { response, body } = await submitter.submit(async (idempotencyKey) => {
+        const sent = await fetch(`/api/laudos/${laudoId}/results-local`, {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({
+            idempotencyKey,
+            items: selectedItems.map((item) => ({
+              key: item.key,
+              value: item.value,
+              valueText: item.valueText,
+              unit: item.unit,
+              referenceMin: item.referenceMin,
+              referenceMax: item.referenceMax,
+              referenceText: item.referenceText,
+              page: item.page,
+            })),
+            laboratory: draft.metadata.laboratory,
+            collectionDate: draft.metadata.collectionDate,
+            resultDate: draft.metadata.resultDate,
+            source: draft.source,
+          }),
+        })
+        return { response: sent, body: await sent.json().catch(() => null) as SaveBody }
+      }, ({ response: sent, body: parsed }) => sent.ok && Boolean(parsed?.ok))
       if (!response.ok || !body?.ok || !body.data) {
         throw new Error(body?.error ?? 'Não foi possível salvar os valores revisados.')
       }
@@ -242,140 +230,21 @@ export function LocalExtractionReview({ file, laudoId, disabled = false, onSaved
             {draft.warnings.map((warning) => <p key={warning} className="mt-1 text-amber-700 dark:text-amber-300">{warning}</p>)}
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-3">
-            <label className="text-xs font-semibold text-slate-600 dark:text-science-200 sm:col-span-1">
-              Laboratório
-              <input
-                value={draft.metadata.laboratory ?? ''}
-                onChange={(event) => {
-                  setDraft({ ...draft, metadata: { ...draft.metadata, laboratory: event.target.value.slice(0, 120) || null } })
-                  setConfirmed(false)
-                }}
-                maxLength={120}
-                className="mt-1 min-h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 dark:border-white/10 dark:bg-[#0F2244] dark:text-white"
-              />
-            </label>
-            <label className="text-xs font-semibold text-slate-600 dark:text-science-200">
-              Data da coleta
-              <input
-                type="date"
-                value={draft.metadata.collectionDate ?? ''}
-                onChange={(event) => {
-                  setDraft({ ...draft, metadata: { ...draft.metadata, collectionDate: event.target.value || null } })
-                  setConfirmed(false)
-                }}
-                className="mt-1 min-h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 dark:border-white/10 dark:bg-[#0F2244] dark:text-white"
-              />
-            </label>
-            <label className="text-xs font-semibold text-slate-600 dark:text-science-200">
-              Data do resultado
-              <input
-                type="date"
-                value={draft.metadata.resultDate ?? ''}
-                onChange={(event) => {
-                  setDraft({ ...draft, metadata: { ...draft.metadata, resultDate: event.target.value || null } })
-                  setConfirmed(false)
-                }}
-                className="mt-1 min-h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 dark:border-white/10 dark:bg-[#0F2244] dark:text-white"
-              />
-            </label>
-          </div>
+          <ReviewMetadataFields
+            metadata={draft.metadata}
+            onChange={(metadata) => {
+              setDraft({ ...draft, metadata })
+              setConfirmed(false)
+            }}
+          />
 
           <div className="space-y-3">
             {draft.items.map((item) => (
-              <article key={item.id} className="rounded-xl border border-slate-200 bg-white p-3 dark:border-white/10 dark:bg-[#0F2244]">
-                <div className="flex items-start gap-3">
-                  <input
-                    type="checkbox"
-                    aria-label={`Incluir ${item.label}`}
-                    checked={item.selected}
-                    disabled={item.value === null}
-                    onChange={(event) => updateItem(item.id, (current) => ({ ...current, selected: event.target.checked }))}
-                    className="mt-1 h-5 w-5 shrink-0 accent-emerald-700"
-                  />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <p className="text-sm font-bold text-slate-900 dark:text-white">{item.label}</p>
-                      <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                        item.confidence === 'high'
-                          ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300'
-                          : item.confidence === 'medium'
-                            ? 'bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300'
-                            : 'bg-red-100 text-red-800 dark:bg-red-500/15 dark:text-red-300'
-                      }`}>{confidenceLabel(item)}</span>
-                    </div>
-                    <p className="mt-1 truncate text-[11px] text-slate-400" title={item.rawLine}>{item.rawLine}</p>
-                    <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-                      <label className="text-[11px] font-semibold text-slate-500 dark:text-science-300">
-                        Valor
-                        <input
-                          value={item.valueText}
-                          inputMode="decimal"
-                          onChange={(event) => {
-                            const valueText = event.target.value.slice(0, 24)
-                            const value = parseEditableNumber(valueText)
-                            updateItem(item.id, (current) => ({
-                              ...current,
-                              valueText,
-                              value,
-                              selected: value !== null ? current.selected : false,
-                              flags: current.flags.filter((flag) => flag !== 'ambiguous_number' && flag !== 'qualified_value'),
-                            }))
-                          }}
-                          className="mt-1 min-h-11 w-full rounded-lg border border-slate-200 px-2 text-sm text-slate-900 dark:border-white/10 dark:bg-white/5 dark:text-white"
-                        />
-                      </label>
-                      <label className="text-[11px] font-semibold text-slate-500 dark:text-science-300">
-                        Unidade
-                        <input
-                          value={item.unit ?? ''}
-                          onChange={(event) => updateItem(item.id, (current) => ({ ...current, unit: event.target.value.slice(0, 32) || null }))}
-                          maxLength={32}
-                          className="mt-1 min-h-11 w-full rounded-lg border border-slate-200 px-2 text-sm text-slate-900 dark:border-white/10 dark:bg-white/5 dark:text-white"
-                        />
-                      </label>
-                      <label className="text-[11px] font-semibold text-slate-500 dark:text-science-300">
-                        Ref. mínima
-                        <input
-                          value={item.referenceMinText}
-                          inputMode="decimal"
-                          onChange={(event) => {
-                            const referenceMinText = event.target.value.slice(0, 24)
-                            updateItem(item.id, (current) => ({
-                              ...current,
-                              referenceMinText,
-                              referenceMin: optionalEditableNumber(referenceMinText),
-                              referenceText: referenceMinText.trim() && current.referenceMaxText.trim()
-                                ? `${referenceMinText.trim()} - ${current.referenceMaxText.trim()}`
-                                : null,
-                            }))
-                          }}
-                          className="mt-1 min-h-11 w-full rounded-lg border border-slate-200 px-2 text-sm text-slate-900 dark:border-white/10 dark:bg-white/5 dark:text-white"
-                        />
-                      </label>
-                      <label className="text-[11px] font-semibold text-slate-500 dark:text-science-300">
-                        Ref. máxima
-                        <input
-                          value={item.referenceMaxText}
-                          inputMode="decimal"
-                          onChange={(event) => {
-                            const referenceMaxText = event.target.value.slice(0, 24)
-                            updateItem(item.id, (current) => ({
-                              ...current,
-                              referenceMaxText,
-                              referenceMax: optionalEditableNumber(referenceMaxText),
-                              referenceText: current.referenceMinText.trim() && referenceMaxText.trim()
-                                ? `${current.referenceMinText.trim()} - ${referenceMaxText.trim()}`
-                                : null,
-                            }))
-                          }}
-                          className="mt-1 min-h-11 w-full rounded-lg border border-slate-200 px-2 text-sm text-slate-900 dark:border-white/10 dark:bg-white/5 dark:text-white"
-                        />
-                      </label>
-                    </div>
-                  </div>
-                </div>
-              </article>
+              <ReviewItemCard
+                key={item.id}
+                item={item}
+                onChange={(updater) => updateItem(item.id, updater)}
+              />
             ))}
           </div>
 

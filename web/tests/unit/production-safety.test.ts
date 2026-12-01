@@ -987,7 +987,10 @@ test('parse-laudo keeps bounded attempts, transactional claim and sanitized fail
     'utf8',
   )
 
-  assert.match(source, /const MAX_ATTEMPTS = 3/)
+  // ITER-002 (D2): as tentativas continuam limitadas (3) e agora ficam todas
+  // dentro de um prazo global (contracts.ts).
+  assert.match(contracts, /export const PROVIDER_MAX_ATTEMPTS = 3/)
+  assert.match(source, /callProviderWithRetries\(\{/)
   assert.equal(source.match(/redirect:\s*"error"/g)?.length, 2)
   // AUDIT-001 Fase 2 (Tarefa 2.2): a cota deixou de ser lida/decidida localmente
   // (TOCTOU) — o profile so e consultado para o papel profissional; a reserva
@@ -1031,8 +1034,10 @@ test('parse-laudo keeps bounded attempts, transactional claim and sanitized fail
   // error_code enviado a refund precisa vir de um classificador tipado restrito
   // a allowlist da migration 20260718110000 — nunca de texto livre inventado
   // no catch geral.
-  assert.match(source, /class ProviderFailure extends Error/)
-  assert.match(source, /errorCode: LaudoIaErrorCode/)
+  // ITER-002: o erro tipado mudou para contracts.ts (testado no Node).
+  assert.match(contracts, /class ProviderFailure extends Error/)
+  assert.match(contracts, /errorCode: LaudoIaErrorCode/)
+  assert.match(source, /ProviderFailure,/)
   assert.match(source, /p_error_code: classified\.code/)
 
   // Contrato de metadados/schema import da allowlist fechada (fonte de

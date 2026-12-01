@@ -159,7 +159,10 @@ test('local flow stays provider-free and server persistence is narrowly authoriz
   assert.match(route, /authorization\.clinicId/)
   assert.match(route, /\['vet', 'clinic_admin'\]\.includes\(authorization\.membershipRole\)/)
   assert.match(route, /authorization\.membershipRole !== 'clinic_admin'/)
-  assert.match(route, /\.eq\('status', 'pendente'\)/)
+  // ITER-002 (AC12): o UPDATE condicional virou a RPC transacional, que só
+  // aceita laudo 'pendente' (ou reenvio idempotente da mesma chave).
+  assert.match(route, /\.rpc\('save_local_laudo_result'/)
+  assert.match(route, /laudo\.status !== 'pendente' && laudo\.status !== 'concluido'/)
   assert.match(route, /expectedPath = `clinics\/\$\{authorization\.clinicId\}\/laudos\/\$\{id\}\/original\.pdf`/)
   assert.match(csp, /worker-src 'self' blob:/)
 })

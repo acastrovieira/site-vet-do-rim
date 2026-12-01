@@ -8,6 +8,7 @@ import { resolveLaudoFunctionFailure } from '@/lib/lab/function-error'
 import type { ResultadoIA } from '@/lib/lab/transform-laudo-data'
 import type { HemogramaKey } from '@/lib/lab/reference-values'
 import { LocalExtractionReview } from './LocalExtractionReview'
+import { AiResultReview } from './AiResultReview'
 import {
   Upload, FileText, Loader2, CheckCircle2, AlertTriangle,
   ChevronDown, ChevronUp, Zap, FlaskConical, MessageCircle, ExternalLink
@@ -28,8 +29,21 @@ class LaudoUserError extends Error {
   }
 }
 
-function safeLaudoServiceMessage(value: unknown) {
+/**
+ * Códigos públicos devolvidos pela Edge Function `parse-laudo` (ITER-002).
+ * Para eles a mensagem do servidor é uma frase fixa, sem dado interno, e pode
+ * ser mostrada; qualquer outra resposta cai nas regras abaixo.
+ */
+const KNOWN_PARSE_LAUDO_CODES = new Set([
+  'processing', 'already_completed', 'awaiting_review', 'attempts_exhausted', 'terminal',
+  'provider_timeout', 'provider_rate_limited', 'provider_unavailable', 'provider_rejected',
+  'storage_missing', 'invalid_pdf', 'invalid_provider_response', 'invalid_result_schema',
+  'result_too_large', 'worker_crashed', 'internal_processing_error',
+])
+
+function safeLaudoServiceMessage(value: unknown, code?: unknown) {
   if (typeof value !== 'string') return GENERIC_AI_ERROR
+  if (typeof code === 'string' && KNOWN_PARSE_LAUDO_CODES.has(code) && value.length <= 300) return value
   if (value.startsWith('Limite de análises gratuitas atingido')) {
     return 'O limite mensal de análises foi atingido. Aguarde a renovação ou contate o suporte.'
   }
@@ -55,6 +69,10 @@ function ValueRow({ label, value, unit }: { label: string; value: number | null;
 }
 
 function reviewedUnit(result: ResultadoIA, key: HemogramaKey, legacyUnit: string) {
+  // ITER-002: resultado da IA revisado traz a unidade informada pelo veterinário.
+  const aiReviewedUnit = result.unidades?.[key]
+  if (aiReviewedUnit) return aiReviewedUnit
+  if (result.unidades) return ''
   if (!result.extracao_local?.reviewed) return legacyUnit
   return result.extracao_local.items.find((item) => item.parametro === key)?.unidade ?? ''
 }
@@ -100,6 +118,11 @@ export function LaudoUploader({ petId }: { petId: string }) {
   const [laudoId, setLaudoId] = useState<string | null>(null)
   const [cleanupBlocked, setCleanupBlocked] = useState(false)
   const [aiRetryBlocked, setAiRetryBlocked] = useState(false)
+  // ITER-002 (AC10/AC11): resultado da IA aguardando revisão humana.
+  const [aiReview, setAiReview] = useState<unknown>(null)
+  const [aiReviewPendingElsewhere, setAiReviewPendingElsewhere] = useState(false)
+  // A1: leitura descartada => laudo em `erro`; a extração local não se aplica.
+  const [aiReadingRejected, setAiReadingRejected] = useState(false)
   const operationInFlightRef = useRef(false)
 
   // Busca cota de IA do usuário
@@ -170,6 +193,9 @@ export function LaudoUploader({ petId }: { petId: string }) {
     setLaudoId(null)
     setCleanupBlocked(false)
     setAiRetryBlocked(false)
+    setAiReview(null)
+    setAiReviewPendingElsewhere(false)
+    setAiReadingRejected(false)
     setStatus('idle')
     setResult(null)
   }, [])
@@ -180,6 +206,9 @@ export function LaudoUploader({ petId }: { petId: string }) {
     setLaudoId(null)
     setCleanupBlocked(false)
     setAiRetryBlocked(false)
+    setAiReview(null)
+    setAiReviewPendingElsewhere(false)
+    setAiReadingRejected(false)
     setResult(null)
     setStatus('idle')
   }, [])
@@ -229,7 +258,9 @@ export function LaudoUploader({ petId }: { petId: string }) {
 
   async function handleClearPdf() {
     if (isPending || operationInFlightRef.current) return
-    if (laudoId && !result) {
+    // Laudo já lido pela IA fica salvo aguardando revisão (lista de laudos);
+    // não há reserva a descartar.
+    if (laudoId && !result && !aiReview && !aiReviewPendingElsewhere && !aiReadingRejected) {
       const confirmed = window.confirm(
         'Este PDF já foi enviado. Ao trocar o arquivo, a reserva pendente será descartada e o PDF removido. Deseja continuar?',
       )
@@ -348,12 +379,22 @@ export function LaudoUploader({ petId }: { petId: string }) {
           )
         }
         if (!fnRes.data?.success) {
-          throw new LaudoUserError(safeLaudoServiceMessage(fnRes.data?.error))
+          if (fnRes.data?.reviewRequired === true) {
+            // Já lido pela IA em outra tentativa: revisar pela lista de laudos.
+            setAiReviewPendingElsewhere(true)
+          }
+          throw new LaudoUserError(safeLaudoServiceMessage(fnRes.data?.error, fnRes.data?.code))
         }
         if (!fnRes.data?.data) throw new LaudoUserError(GENERIC_AI_ERROR)
 
-        setResult(fnRes.data.data as ResultadoIA)
         setAiQuota((quota) => quota ? { ...quota, used: quota.used + 1 } : quota)
+        if (fnRes.data.reviewRequired === true || fnRes.data.laudoStatus === 'aguardando_revisao') {
+          // AC10: o resultado ainda não está na evolução; abre a revisão.
+          setAiReview(fnRes.data.data)
+        } else {
+          // Compatibilidade com a função anterior (grava direto como concluído).
+          setResult(fnRes.data.data as ResultadoIA)
+        }
         setStatus('done')
         router.refresh()
       } catch (err) {
@@ -466,7 +507,7 @@ export function LaudoUploader({ petId }: { petId: string }) {
 
             {/* Mantém o rascunho montado durante upload/reserva. Desmontar este
                 componente apagava a revisão local antes de o laudoId existir. */}
-            {!result && status !== 'analyzing' && (
+            {!result && !aiReview && !aiReadingRejected && status !== 'analyzing' && (
               <LocalExtractionReview
                 key={`${pdfFile.name}-${pdfFile.size}-${pdfFile.lastModified}`}
                 file={pdfFile}
@@ -508,8 +549,41 @@ export function LaudoUploader({ petId }: { petId: string }) {
               </div>
             )}
 
+            {/* ITER-002: revisão humana obrigatória do resultado da IA */}
+            {laudoId && aiReview !== null && !result && (
+              <AiResultReview
+                laudoId={laudoId}
+                result={aiReview}
+                disabled={isPending}
+                onConfirmed={(reviewed) => {
+                  setAiReview(null)
+                  setErrorMsg(null)
+                  if (reviewed) setResult(reviewed)
+                  setStatus('done')
+                  router.refresh()
+                }}
+                onRejected={() => {
+                  // Laudo vai para `erro`: só uma nova análise por IA o registra.
+                  setAiReview(null)
+                  setAiReadingRejected(true)
+                  setErrorMsg('Leitura da IA descartada. Nada foi incluído na evolução.')
+                  setStatus('error')
+                  router.refresh()
+                }}
+              />
+            )}
+
+            {laudoId && aiReviewPendingElsewhere && !result && (
+              <Link
+                href={`/lab/pacientes/${petId}/laudos/${laudoId}/revisao`}
+                className="flex min-h-11 items-center justify-center rounded-xl bg-amber-700 px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-amber-800"
+              >
+                Revisar valores lidos pela IA
+              </Link>
+            )}
+
             {/* Sucesso: PDF salvo, sem análise de IA ainda */}
-            {laudoId && !result && (status === 'done' || status === 'error') && (
+            {laudoId && !result && aiReview === null && !aiReviewPendingElsewhere && (status === 'done' || status === 'error') && (
               <div className="space-y-3">
                 <div role="status" aria-live="polite" className="flex items-start gap-3 px-5 py-4 rounded-xl bg-green-50 dark:bg-green-500/10 border border-green-100 dark:border-green-500/20">
                   <CheckCircle2 className="h-5 w-5 text-green-500 shrink-0 mt-0.5" aria-hidden />
@@ -596,7 +670,7 @@ export function LaudoUploader({ petId }: { petId: string }) {
                   <div className="flex items-center gap-2 mb-3">
                     <CheckCircle2 className="h-5 w-5 text-brand-500" aria-hidden />
                     <span className="font-semibold text-brand-800 dark:text-science-100 text-sm">
-                      {isLocalResult ? 'Resultados conferidos' : 'Análise concluída'}
+                      {isLocalResult ? 'Resultados conferidos' : result.unidades ? 'Revisão confirmada' : 'Análise concluída'}
                     </span>
                     {result.interpretacao_ia.estadiamento_iris_sugerido && (
                       <span className="ml-auto px-2.5 py-0.5 rounded-full bg-brand-500 text-white text-xs font-bold">

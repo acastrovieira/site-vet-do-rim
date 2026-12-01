@@ -99,7 +99,7 @@ InReview — parte de repositorio aprovada pelo @qa (CONCERNS); aguardando evide
 ### Dono (humano)
 - [ ] Rodar o pacote no SQL Editor e colar resultados em `docs/STATUS.md` (AC9)
 - [ ] Conferir paineis Vercel e Supabase pelo checklist (AC9)
-- [ ] Decidir sobre arquivar o repo legado (AC9)
+- [x] Decidir sobre arquivar o repo legado (AC9) — decidido: arquivar (2026-12-01); execução no GitHub pelo dono
 - [ ] Remover `drive-manager` se publicada (AC9)
 
 ## Riscos
@@ -191,3 +191,4 @@ M (2-3 dias de agente, mais tempo do dono para colar evidencias).
 | 2026-12-01 | 0.2.0 | Validated GO (9/10) — Status: Draft → Ready. Ajustes: secao Dependencias; restricao explicita de arquivar sem apagar; AC1 reaproveita `01`-`05` e exige envelope READ ONLY/ROLLBACK; AC3 cobre pacote completo; AC4 separa parte de repositorio da evidencia de producao; AC5 com inventario, criterio de links e evidencia nas ADRs; AC7 preserva `.staged`; AC8 inclui check:migrations e graphify; Definicao de pronto (InReview ate AC9) | @po (Pax) |
 | 2026-12-01 | 0.3.0 | QA gate da parte de repositorio: CONCERNS (AC1–AC8 atendidos, gates verdes, links broken=0, nada apagado; achados Q-01..Q-06 baixa/media). Status: Ready → InReview, aguardando evidencia do dono (AC9) | @qa (Quinn) |
 | 2026-12-01 | 0.3.1 | Achados do gate: Q-01 resolvido no commit `acd1adb`; Q-02 tasks concluidas marcadas; Q-04 linha P-10.b no STATUS; Q-05 runbook aponta a branch `claude/practical-albattani-qnh8nn` | @aiox-master (Orion) |
+| 2026-12-01 | 0.3.2 | Decisao #6 registrada: arquivar o repo legado. Arquivamento via API bloqueado pelo proxy da sessao; dono executa em Settings → Danger Zone | @aiox-master (Orion) |

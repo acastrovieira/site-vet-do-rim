@@ -70,6 +70,7 @@ Fonte: [auditoria 2026-12-01, seção 3](relatorios/auditoria-geral-2026-12-01.m
 | Data | Decisão | Quem |
 |---|---|---|
 | 2026-12-01 | **Projeto único:** a evolução acontece só neste repositório. `acastrovieira/vet-do-rim-analise-laboratorial` é **legado**. | Dono |
+| 2026-12-01 | **Decisão #6:** arquivar `acastrovieira/vet-do-rim-analise-laboratorial`. O proxy desta sessão bloqueia a mudança de configuração do repositório; o arquivamento é feito pelo dono em Settings → Danger Zone. | Dono |
 
 ### Pendentes do dono
 
@@ -82,7 +83,6 @@ Fonte: [plano, "Decisões pendentes do dono"](plano-iteracao-2026-12.md).
 | 3 | Resultado dos estágios IRIS 2–4: aberto com aviso ou só com conta profissional | Sprint 5 |
 | 4 | Prazos de retenção de laudos e cadastros | Sprint 7 |
 | 5 | Quais funções do legado valem trazer | Sprint 8 |
-| 6 | Arquivar o repositório `vet-do-rim-analise-laboratorial` no GitHub | "Done" da Sprint 0 |
 
 ## 5. Como atualizar este arquivo
 

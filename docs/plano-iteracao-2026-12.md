@@ -115,7 +115,7 @@ Sprints 1 e 5 podem rodar em paralelo com a 0. A 2 e a 3 só depois da 0, porque
 2. Migration que aborta se houver policy fora da lista aprovada em `storage.objects`; trigger "clínica ativa exige admin".
 3. Fechar escrita direta via Data API em `tutores`, `pets`, `triagens`, `follow_ups`, `colaboradores` (RPC) ou adicionar `CHECK` de tamanho e rate limit em trigger.
 4. Exigir clínica ativa em todas as rotas clínicas (403 `CLINIC_REQUIRED`).
-5. Autenticação: MFA TOTP (obrigatório para `clinic_admin`), requisitos de senha, senha vazada, confirmação de e-mail, captcha.
+5. Autenticação, **sem MFA** (decisão do dono, 2026-12-01): manter a confirmação de e-mail e melhorar sua configuração (redirect URLs, expiração do link, templates, SMTP próprio, limites de envio), requisitos de senha, proteção contra senha vazada e captcha no cadastro e login.
 6. Link de e-mail: página intermediária com POST no lugar do consumo por GET.
 7. Rate limit distribuído e alerta real (log drain); Edge Function falha fechada sem rate limit.
 8. CSP com nonce e host exato do Supabase; uma única fonte de headers.
@@ -203,7 +203,7 @@ Sprints 1 e 5 podem rodar em paralelo com a 0. A 2 e a 3 só depois da 0, porque
 2. Fluxo de eliminação/anonimização do titular; revisão das FKs `RESTRICT`.
 3. Avaliar cifrar ou hashear CPF; minimizar o que vai ao provedor de IA.
 4. Correção e exclusão de exame concluído com trilha de auditoria.
-5. Backup e restore testados, com RPO/RTO; runbook único de deploy e rollback.
+5. Backup e restore testados, com RPO/RTO. No plano Free do Supabase o painel não oferece backup ao dono (S-05): backup lógico agendado (`pg_dump` via GitHub Actions para armazenamento cifrado) até eventual mudança de plano; runbook único de deploy e rollback.
 6. Alertas reais e error tracking; cron consolidado em um orquestrador.
 
 **Decisão sua antes de começar:** prazos de retenção; revisão jurídica da política de privacidade e dos contratos com operadores.

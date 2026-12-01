@@ -42,12 +42,12 @@ Execução: runbook [`runbooks/iter-000-conferencia-producao.md`](runbooks/iter-
 | P-10.b | Funções SECURITY DEFINER e quem pode executá-las (bloco do `02`) | **ATENÇÃO (drift baixo):** nenhuma função executável por `PUBLIC`; todas as SECURITY DEFINER com `search_path` fixo. Porém existe `public.current_user_is_admin()` — SECURITY DEFINER, `search_path=public`, executável por `anon` e `authenticated` — que o repositório **remove** em `20260624000100:86`. Provável resquício/uso do legado (`subscriptions`). `consume_clinical_rate_limit` com `search_path` não vazio (já conhecido). | 2026-12-01 |
 | V-01 | Vercel: projetos e domínios | PENDENTE — aguardando execução do runbook docs/runbooks/iter-000-conferencia-producao.md | — |
 | V-02 | Vercel: legado publicado? `vetdorim.com.br/lab_evolution` aponta para ele? | PENDENTE — aguardando execução do runbook docs/runbooks/iter-000-conferencia-producao.md | — |
-| S-01 | Supabase: project ref deste site | PENDENTE — aguardando execução do runbook docs/runbooks/iter-000-conferencia-producao.md | — |
-| S-02 | Supabase: ref igual ao do legado (`ycclyzoslirpnnwgzrqx`)? | PENDENTE — aguardando execução do runbook docs/runbooks/iter-000-conferencia-producao.md | — |
+| S-01 | Supabase: project ref deste site | **OK** — `ycclyzoslirpnnwgzrqx` (URL confirmada pelo dono). | 2026-12-01 |
+| S-02 | Supabase: ref igual ao do legado (`ycclyzoslirpnnwgzrqx`)? | **SIM — mesmo projeto do legado.** O ref coincide com o do `.env.example` do app antigo; confirma P-09 (banco compartilhado). | 2026-12-01 |
 | S-03 | Supabase: Edge Functions publicadas (`parse-laudo`, `drive-manager`) | PENDENTE — aguardando execução do runbook docs/runbooks/iter-000-conferencia-producao.md | — |
-| S-04 | Supabase: configuração de Auth (painel × `supabase/config.toml`) | PENDENTE — aguardando execução do runbook docs/runbooks/iter-000-conferencia-producao.md | — |
-| S-06 | Supabase: conteúdo do bucket público `assets` (só imagens institucionais ou há dado de paciente/tutor?) | PENDENTE — aguardando execução do runbook docs/runbooks/iter-000-conferencia-producao.md | — |
-| S-05 | Supabase: backups (existência, retenção, último restore testado) | PENDENTE — aguardando execução do runbook docs/runbooks/iter-000-conferencia-producao.md | — |
+| S-04 | Supabase: configuração de Auth (painel × `supabase/config.toml`) | Confirmação de e-mail **mantida**; MFA **não será adotado** (decisão do dono). Configuração de e-mail a melhorar na Sprint 3. | 2026-12-01 |
+| S-06 | Supabase: conteúdo do bucket público `assets` (só imagens institucionais ou há dado de paciente/tutor?) | **Resolvido pelo dono:** continha só uma logo antiga, já excluída. Bucket `assets` (público) segue existindo vazio — remover na Sprint 3. | 2026-12-01 |
+| S-05 | Supabase: backups (existência, retenção, último restore testado) | **Sem backup acessível ao dono** no plano Free. Backup lógico agendado entra na Sprint 7. | 2026-12-01 |
 
 Resultado que revele migration não aplicada ou bloqueador de segurança **não** é corrigido nesta tabela: vira story própria (ver `ITER-000`, Definição de pronto).
 
@@ -71,7 +71,7 @@ Fonte: [auditoria 2026-12-01, seção 3](relatorios/auditoria-geral-2026-12-01.m
 | PROD-1 | 1 laudo preso em `processando` sem claim; a recuperação automática não o alcança | P-05.2, P-06.1 | 2 |
 | PROD-2 | Clínica ativa sem `clinic_admin` (só 2 vets); bloqueia a regra planejada "clínica ativa exige admin" | P-08.3 | 3 (escrita em produção com runbook) |
 | PROD-3 | Banco compartilhado com o app legado: `public.subscriptions` (1 linha) e `public.current_user_is_admin()` (SECURITY DEFINER, `search_path=public`, executável por `anon`), ambos fora do repositório | P-09.1–3, P-10.b | 3 (remover após confirmar S-02/S-03 e dependências) |
-| PROD-4 | Bucket público `assets` não declarado pelo repositório | P-09.6 | conferir já (S-06); remediar na 3 se houver dado pessoal |
+| PROD-4 | Bucket público `assets` não declarado pelo repositório | P-09.6, S-06 | conteúdo (logo antiga) excluído pelo dono; remover o bucket vazio na 3 |
 
 ## 4. Decisões
 
@@ -81,6 +81,8 @@ Fonte: [auditoria 2026-12-01, seção 3](relatorios/auditoria-geral-2026-12-01.m
 |---|---|---|
 | 2026-12-01 | **Projeto único:** a evolução acontece só neste repositório. `acastrovieira/vet-do-rim-analise-laboratorial` é **legado**. | Dono |
 | 2026-12-01 | **Decisão #6:** arquivar `acastrovieira/vet-do-rim-analise-laboratorial`. O proxy desta sessão bloqueia a mudança de configuração do repositório; o arquivamento é feito pelo dono em Settings → Danger Zone. | Dono |
+| 2026-12-01 | **Sem MFA.** Manter a confirmação de e-mail e melhorar sua configuração. Risco aceito: conta de veterinário protegida só por senha (mitigar com requisitos de senha, proteção contra senha vazada e captcha). | Dono |
+| 2026-12-01 | **Plano Free do Supabase:** sem backup pelo painel; adotar backup lógico agendado (Sprint 7). | Dono |
 
 ### Pendentes do dono
 

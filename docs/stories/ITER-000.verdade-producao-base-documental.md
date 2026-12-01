@@ -195,3 +195,4 @@ M (2-3 dias de agente, mais tempo do dono para colar evidencias).
 | 2026-12-01 | 0.3.1 | Achados do gate: Q-01 resolvido no commit `acd1adb`; Q-02 tasks concluidas marcadas; Q-04 linha P-10.b no STATUS; Q-05 runbook aponta a branch `claude/practical-albattani-qnh8nn` | @aiox-master (Orion) |
 | 2026-12-01 | 0.3.2 | Decisao #6 registrada: arquivar o repo legado. Arquivamento via API bloqueado pelo proxy da sessao; dono executa em Settings → Danger Zone | @aiox-master (Orion) |
 | 2026-12-01 | 0.3.3 | Evidencias P-01 a P-10.b registradas no STATUS; SEC-010 ajustada (falso positivo de service_role); achados PROD-1 a PROD-4; S-06 (bucket `assets`) adicionado ao checklist | @aiox-master (Orion) |
+| 2026-12-01 | 0.3.4 | Respostas do dono: S-01/S-02 (mesmo projeto do legado), S-04 (sem MFA, manter confirmacao de e-mail), S-05 (plano Free sem backup), S-06 (logo antiga excluida). Pendentes: S-03, V-01, V-02 | @aiox-master (Orion) |

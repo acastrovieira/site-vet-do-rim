@@ -221,9 +221,31 @@ Nos ACs em que a lógica estava presa a componente React ou a `jspdf`, o primeir
 
 ### Verificação
 
-- `npm run lint`, `npm run typecheck`: sem erros. `npm test`: 231/231. `npm run build`: concluído.
+- `npm run lint`, `npm run typecheck`: sem erros. `npm test`: 240/240. `npm run build`: concluído.
 - Não verificado: uso dos formulários no navegador e E2E (dependem de credenciais e de Supabase local).
 - `graphify update .`: não executado; a instalação da ferramenta foi bloqueada pela política de permissões da sessão.
+
+### Correções após o primeiro QA gate (FAIL)
+
+Cada achado ganhou teste vermelho antes da correção (9 testes falhando: `ITER-001 QA-1` a `QA-5`).
+
+| Achado | Correção |
+|---|---|
+| QA-1 (HIGH): `Ureia 85 mg/dL até 60 mg/dL` sumia; `... Anterior: 1,1` trocava o valor | A unidade vira separador na evidência numérica; faixa com mínimo > máximo é recusada; `N até M` sozinho na linha vira item sem valor, não selecionado, com flag `ambiguous_upper_limit` |
+| QA-2 (MEDIUM): `12.5,3` virava 125,3 | Com vírgula e ponto, milhar só em grupos de 3 dígitos; o resto é ambíguo |
+| QA-3 (MEDIUM): sugestão de reescrita enganosa | Sugestão só para ponto único seguido de 3 dígitos; nos demais casos, orientação genérica |
+| QA-4 (LOW): "até" cortava datas | `removeOneSidedUpperLimit` não toca em `dd/mm/aaaa`; referência posicional invertida é descartada |
+| QA-5 (LOW): `.5` virava "indisponível" | `.5` e `,5` voltam a ser lidos na planilha gratuita. `1e3` (notação científica) segue sem leitura, por desenho |
+| QA-7 (LOW): terceiro parser numérico em `LocalExtractionReview.tsx` | Passou a usar `parseLocalNumber` |
+
+`LOCAL_PARSER_VERSION` 1.1.0 → 1.1.1.
+
+### Dívida registrada (achados aceitos, não corrigidos)
+
+- QA-6: no export, o limite de 200 laudos é aplicado antes do filtro `from`/`to`; com período antigo e mais de 200 laudos a API responde 404 sem avisar do corte. A tela não usa `from`/`to`. Candidato à Sprint 4 (testes de rota) ou 7.
+- QA-8: o teste de fonte única cobre as pastas de laboratório e o padrão `min: N, max: N`. Existe um texto de demonstração com faixa em `web/src/components/marketing/ProductDemo.tsx:241` ("referência: 0.5–1.4"), fora do alcance do teste. Decisão do dono: manter, trocar ou remover.
+- QA-9: o AC5 pedia "fonte, quem aprovou e data por faixa" na biblioteca. Com D1 (nenhuma faixa aprovada) não há aprovador a registrar; a biblioteca ficou inalterada. Leitura a confirmar pelo @po.
+- Parte dos ACs 2, 3b e 8 é verificada por leitura do código-fonte, não por execução da rota ou do componente (testes de rota são escopo da Sprint 4).
 
 ### Achados fora do escopo
 
@@ -260,6 +282,7 @@ Nos ACs em que a lógica estava presa a componente React ou a `jspdf`, o primeir
 - `web/src/components/lab/ManualExamForm.tsx`
 - `web/src/components/ferramentas/lab-free/FreeExamForm.tsx`
 - `web/src/components/ferramentas/IRACalculator.tsx`
+- `web/src/components/lab/LocalExtractionReview.tsx`
 - `web/src/app/api/lab/export/route.ts`
 - `web/tests/unit/local-extraction.test.ts`
 - `web/tests/unit/production-safety.test.ts`

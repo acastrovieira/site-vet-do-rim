@@ -22,6 +22,20 @@ export interface AKIGradingResult {
 }
 
 /**
+ * Aumento de creatinina que qualifica IRA: ≥ 0,3 mg/dL em até 48 h.
+ * Decisão clínica D2 da story ITER-001 (dono do produto, 2026-12-01).
+ * Não alterar sem nova decisão registrada.
+ */
+export const AKI_DELTA_THRESHOLD_MG_DL = 0.3
+export const AKI_DELTA_WINDOW_HOURS = 48
+/**
+ * Tolerância de ponto flutuante: 1,2 − 0,9 resulta em 0,29999999999999993 e,
+ * sem ela, um aumento de exatamente 0,30 seria recusado. É muito menor do que
+ * a resolução de qualquer laudo (0,01 mg/dL).
+ */
+const DELTA_TOLERANCE = 1e-9
+
+/**
  * Classifica a faixa IRIS AKI 2026 sem usar o débito urinário para elevar
  * o grau. O débito urinário é um subgrau independente (O/NO).
  */
@@ -42,8 +56,8 @@ export function gradeAKI(input: AKIGradingInput): AKIGradingResult | null {
     intervalHours !== null &&
     intervalHours !== undefined &&
     intervalHours > 0 &&
-    intervalHours <= 48 &&
-    creatinineMgDl - previousCreatinineMgDl > 0.3000001
+    intervalHours <= AKI_DELTA_WINDOW_HOURS &&
+    creatinineMgDl - previousCreatinineMgDl >= AKI_DELTA_THRESHOLD_MG_DL - DELTA_TOLERANCE
 
   const hasOliguriaEvidence =
     urineOutputStatus === 'oliguria' || urineOutputStatus === 'anuria'

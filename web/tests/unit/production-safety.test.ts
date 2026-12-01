@@ -135,12 +135,22 @@ test('AKI requires evidence and respects the official reported ranges', () => {
   })?.grade, 2)
 
   assert.equal(gradeAKI({
-    creatinineMgDl: 1.3,
+    creatinineMgDl: 1.29,
     previousCreatinineMgDl: 1,
     intervalHours: 48,
     urineOutputStatus: 'nao_avaliado',
     hasClinicalEvidence: false,
   }), null)
+
+  // ITER-001/D2 (2026-12-01): o critério passou de "> 0,3" para "≥ 0,3".
+  // Golden cases completos em aki-delta-golden.test.ts.
+  assert.equal(gradeAKI({
+    creatinineMgDl: 1.3,
+    previousCreatinineMgDl: 1,
+    intervalHours: 48,
+    urineOutputStatus: 'nao_avaliado',
+    hasClinicalEvidence: false,
+  })?.grade, 1)
 
   assert.equal(gradeAKI({
     creatinineMgDl: 1.31,

@@ -552,6 +552,13 @@ function handleClaimRpcError(
     // recente (< 15 min, D8) ou laudo descartado.
     return ok({ success: false, code: "processing", retryable: true, error: "Este laudo já está em processamento. Aguarde alguns minutos e tente novamente." }, corsHeaders);
   }
+  if (message.includes("idempotency_conflict")) {
+    // ITER-002 (B3): chave desta requisicao ja usada com outro laudo/ator.
+    // A chave e gerada por requisicao, entao isto so ocorre por defeito; nao
+    // ha reserva a compensar.
+    console.error("[parse-laudo] event=claim_idempotency_conflict");
+    return ok({ success: false, code: "processing", retryable: true, error: "Não foi possível iniciar o processamento agora. Tente novamente." }, corsHeaders);
+  }
   if (message.includes("claim_conflict")) {
     return ok({ success: false, error: "Não foi possível iniciar o processamento agora. Tente novamente." }, corsHeaders);
   }

@@ -566,7 +566,7 @@ export function LaudoUploader({ petId }: { petId: string }) {
                   // Laudo vai para `erro`: só uma nova análise por IA o registra.
                   setAiReview(null)
                   setAiReadingRejected(true)
-                  setErrorMsg('Leitura da IA descartada. Nada foi incluído na evolução.')
+                  setErrorMsg('Leitura da IA rejeitada. Nada foi incluído na evolução. Uma nova análise por IA consome outra unidade da cota.')
                   setStatus('error')
                   router.refresh()
                 }}

@@ -83,6 +83,15 @@ const LAUDO_STATUS_INFO: Record<string, { label: string; color: string }> = {
   abandonado: { label: 'Descartado', color: 'bg-slate-100 text-slate-400 dark:bg-white/5 dark:text-science-500' },
 }
 
+// ITER-002 (A1): `erro` com erro_ia = 'review_rejected' é leitura da IA
+// rejeitada pelo veterinário, não falha técnica.
+const LAUDO_REVIEW_REJECTED_INFO = { label: 'Leitura da IA rejeitada', color: 'bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-science-200' }
+
+function laudoStatusInfo(status: string, erroIa: string | null) {
+  if (status === 'erro' && erroIa === 'review_rejected') return LAUDO_REVIEW_REJECTED_INFO
+  return LAUDO_STATUS_INFO[status] ?? LAUDO_STATUS_INFO.pendente
+}
+
 export default async function PacienteDetailPage({ params }: Props) {
   const { petId } = await params
   if (!isUuid(petId)) notFound()
@@ -136,13 +145,14 @@ export default async function PacienteDetailPage({ params }: Props) {
     nome_arquivo: string
     tipo_exame: string
     status: string
+    erro_ia: string | null
     created_at: string
     resultado_ia: ResultadoIA | null
   }
 
   let laudosQuery = supabase
     .from('laudos_pdf')
-    .select('id, nome_arquivo, tipo_exame, status, created_at, resultado_ia')
+    .select('id, nome_arquivo, tipo_exame, status, erro_ia, created_at, resultado_ia')
     .eq('pet_id', petId)
     .order('created_at', { ascending: false })
     .order('id', { ascending: false })
@@ -324,9 +334,9 @@ export default async function PacienteDetailPage({ params }: Props) {
                   </p>
                 </div>
                 <span className={`shrink-0 text-xs font-semibold px-2 py-0.5 rounded-full ${
-                  (LAUDO_STATUS_INFO[laudo.status] ?? LAUDO_STATUS_INFO.pendente).color
+                  laudoStatusInfo(laudo.status, laudo.erro_ia).color
                 }`}>
-                  {(LAUDO_STATUS_INFO[laudo.status] ?? LAUDO_STATUS_INFO.pendente).label}
+                  {laudoStatusInfo(laudo.status, laudo.erro_ia).label}
                 </span>
                 {laudo.status === 'aguardando_revisao' && (
                   <Link

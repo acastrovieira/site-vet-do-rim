@@ -83,8 +83,8 @@ export function AiResultReview({ laudoId, result, disabled = false, onConfirmed,
   async function rejectReading() {
     if (inFlightRef.current) return
     const accepted = window.confirm(
-      'Descartar a leitura da IA? Nada será incluído na evolução. A análise já usada não é devolvida; '
-      + 'para registrar este laudo depois, será preciso uma nova análise por IA.',
+      'Rejeitar a leitura da IA? Nada será incluído na evolução. Esta leitura já consumiu 1 análise da sua cota '
+      + 'e ela não é devolvida. Reenviar o laudo para a IA consome outra análise.',
     )
     if (!accepted) return
     inFlightRef.current = true
@@ -198,8 +198,11 @@ export function AiResultReview({ laudoId, result, disabled = false, onConfirmed,
         className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/15 dark:bg-white/5 dark:text-science-100"
       >
         {phase === 'rejecting' ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null}
-        Descartar leitura da IA
+        Rejeitar leitura da IA
       </button>
+      <p className="text-center text-[11px] text-slate-500 dark:text-science-300">
+        Rejeitar não devolve a análise já consumida; reenviar para a IA consome outra.
+      </p>
     </section>
   )
 }

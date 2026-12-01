@@ -21,6 +21,7 @@ import {
   buildAiReviewRequestBody,
   checkAiReviewDraft,
   mapConfirmReviewError,
+  mapRejectReviewError,
   parseAiReviewPayload,
 } from '../../src/lib/lab/ai-review.ts'
 import {
@@ -356,4 +357,44 @@ test('AC12/D4: results-local e exames-manuais gravam só pela RPC transacional',
     assert.match(source, /submitter\.inFlight/)
     assert.match(source, /idempotencyKey/)
   }
+})
+
+// ── A1 (revisão db-sage): rejeitar a leitura da IA ─────────────────────
+
+test('A1: rejeição autoriza por clínica antes do service role e é idempotente', () => {
+  const route = read('src/app/api/laudos/[id]/review/reject/route.ts')
+  const authIndex = route.indexOf("authorizeClinicAccess(supabase, ['vet', 'admin'])")
+  const csrfIndex = route.indexOf('assertSameOriginMutation(request)')
+  const clinicFilterIndex = route.indexOf(".eq('clinic_id', authorization.clinicId)")
+  const serviceIndex = route.indexOf('createServiceClient()')
+  assert.ok(authIndex > 0 && csrfIndex > authIndex && clinicFilterIndex > csrfIndex && serviceIndex > clinicFilterIndex)
+  assert.match(route, /consumeClinicalRateLimit/)
+  assert.match(route, /\.rpc\('reject_laudo_ia_review', \{\s*p_clinic_id: authorization\.clinicId,\s*p_actor_user_id: authorization\.userId,\s*p_laudo_id: id,?\s*\}\)/)
+  assert.doesNotMatch(route, /readJsonObject|request\.json\(/, 'sem corpo: só o id da URL')
+
+  assert.equal(mapRejectReviewError('laudo_not_found').status, 404)
+  assert.equal(mapRejectReviewError('invalid_laudo_state').status, 409)
+  assert.equal(mapRejectReviewError('service_role_required').status, 503)
+})
+
+test('A1: tela avisa o custo da rejeição e a lista rotula review_rejected', () => {
+  const review = read('src/components/lab/AiResultReview.tsx')
+  assert.match(review, /review\/reject/)
+  assert.match(review, /já consumiu 1 análise/)
+  assert.match(review, /consome outra análise/)
+  assert.match(review, /window\.confirm\(/)
+
+  for (const path of ['src/app/lab/pacientes/[petId]/page.tsx', 'src/app/lab/pacientes/[petId]/laudos/page.tsx']) {
+    const source = read(path)
+    assert.match(source, /(?:erro_ia|erroIa) === 'review_rejected'/)
+    assert.match(source, /Leitura da IA rejeitada/)
+    assert.match(source, /status, erro_ia, created_at/)
+  }
+})
+
+test('B3: parse-laudo trata idempotency_conflict do claim sem refund', () => {
+  const edge = readFileSync(resolve(webRoot, '../supabase/functions/parse-laudo/index.ts'), 'utf8')
+  const handler = edge.slice(edge.indexOf('function handleClaimRpcError('), edge.indexOf('// ── Handler principal'))
+  assert.match(handler, /message\.includes\("idempotency_conflict"\)/)
+  assert.doesNotMatch(handler, /refund_laudo_ia/)
 })

@@ -59,6 +59,8 @@ export interface Database {
           ai_quota_limit: number | null
           ai_quota_used: number | null
           ai_quota_reset_date: string | null
+          // ITER-002 (20261201120500, B2): número do ciclo de cota.
+          ai_quota_cycle_seq: number
           created_at: string | null
         }
         Insert: {
@@ -71,6 +73,7 @@ export interface Database {
           ai_quota_limit?: number | null
           ai_quota_used?: number | null
           ai_quota_reset_date?: string | null
+          ai_quota_cycle_seq?: number
           created_at?: string | null
         }
         Update: {
@@ -83,6 +86,7 @@ export interface Database {
           ai_quota_limit?: number | null
           ai_quota_used?: number | null
           ai_quota_reset_date?: string | null
+          ai_quota_cycle_seq?: number
           created_at?: string | null
         }
         Relationships: []
@@ -262,6 +266,7 @@ export interface Database {
           tipo_exame: string
           status: LaudoStatus
           resultado_ia: Json | null
+          // ITER-002: inclui 'review_rejected' (A1) e 'stale_processing_recovered' (D8).
           erro_ia: string | null
           tamanho_bytes: number | null
           clinic_id: string | null

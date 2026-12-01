@@ -2,7 +2,7 @@
 
 ## Status
 
-InProgress
+InReview
 
 **Executor:** @data-engineer (com o squad db-sage) para migrations e pgTAP; @dev para a Edge Function `parse-laudo`, rotas e UI; @devops para push/PR. A aplicação em produção, também pelo @devops, ocorre só depois do Done, pelo runbook e com confirmação do dono (ver "Definição de pronto").
 **Quality gate:** @qa (`*qa-gate`), diferente dos executores. Migrations e pgTAP passam antes pela revisão do squad db-sage. CodeRabbit: a CLI só roda em WSL; se estiver indisponível no ambiente, o @qa registra revisão manual em QA Results (mesmo padrão da `ITER-000`).
@@ -153,16 +153,16 @@ Cada critério indica o item do plano (Sprint 2), o critério de pronto do plano
 - [x] Propor e registrar D4 (destino de `exam_result_items`) com justificativa; se for remoção, apenas descrever o passo opcional do runbook (AC13)
 
 ### @dev
-- [ ] Registrar a decisão D6 (AC9)
-- [ ] `parse-laudo`: chave de idempotência/retentativa conforme D1; orçamento de tempo × lease (D2); leitura de todas as partes, `maxOutputTokens` e rejeição de resposta encerrada por limite de tokens (AC1, AC2, AC8, AC9)
-- [ ] Teste da Edge Function: timeout seguido de nova tentativa (AC2); multi-parte, uma parte e truncada (AC9); orçamento de tempo (AC8)
-- [ ] Rota cron `web/src/app/api/cron/...` com `CRON_SECRET`, agendamento em `web/vercel.json` e testes de segredo (AC3)
-- [ ] Tipos e UI: novo estado em `LaudoStatus`, exclusão em `LabEvolutionTable.tsx`, `transform-laudo-data.ts`, gráficos e `api/lab/export/route.ts`, com testes (AC10)
-- [ ] Tela/rota de revisão com unidade por analito e confirmação idempotente com autorização por clínica (AC11)
-- [ ] `results-local` e `exames-manuais` usando a RPC transacional com chave de idempotência; teste de duplo envio (AC12)
-- [ ] Parar de escrever em `exam_result_items`, **somente se** D4 e o dono assim decidirem (AC13)
-- [ ] Ampliar `web/tests/unit/sprint0-security-contracts.test.ts` para as funções novas (AC17)
-- [ ] `npm run lint`, `typecheck`, `test`, `check:edge` (AC18)
+- [x] Registrar a decisão D6 (AC9)
+- [x] `parse-laudo`: chave de idempotência/retentativa conforme D1; orçamento de tempo × lease (D2); leitura de todas as partes, `maxOutputTokens` e rejeição de resposta encerrada por limite de tokens (AC1, AC2, AC8, AC9)
+- [x] Teste da Edge Function: timeout seguido de nova tentativa (AC2); multi-parte, uma parte e truncada (AC9); orçamento de tempo (AC8)
+- [x] Rota cron `web/src/app/api/cron/...` com `CRON_SECRET`, agendamento em `web/vercel.json` e testes de segredo (AC3)
+- [x] Tipos e UI: novo estado em `LaudoStatus`, exclusão em `LabEvolutionTable.tsx`, `transform-laudo-data.ts`, gráficos e `api/lab/export/route.ts`, com testes (AC10)
+- [x] Tela/rota de revisão com unidade por analito e confirmação idempotente com autorização por clínica (AC11)
+- [x] `results-local` e `exames-manuais` usando a RPC transacional com chave de idempotência; teste de duplo envio (AC12)
+- [x] Parar de escrever em `exam_result_items`, **somente se** D4 e o dono assim decidirem (AC13)
+- [x] Ampliar `web/tests/unit/sprint0-security-contracts.test.ts` para as funções novas (AC17)
+- [x] `npm run lint`, `typecheck`, `test`, `check:edge` (AC18)
 
 ### @qa
 - [ ] Executar todos os gates do AC18 e conferir AC1 a AC17 com evidência
@@ -273,6 +273,38 @@ Todas as RPCs abaixo são chamadas pelo cliente de **service role** via Data API
 - `npm test`: 232/232 (inclui os testes que o @dev está escrevendo em paralelo; `npm ci` em `web/` foi necessário na primeira rodada).
 - AC15: a asserção de `pet_death_workflow_test.sql` passou a conferir a ACL efetiva (`aclexplode`, grantee 0 = PUBLIC; ACL nula = default reprova), mantendo a mesma exigência.
 
+### @dev (Dex) — Edge Function, rotas, UI e testes, 2026-12-01
+
+**Status desta parte:** implementada localmente; nada em produção, nenhum commit/push do @dev (os commits `6d9fd7e` e `83ad7f3` são checkpoints do orquestrador). Incorpora o contrato revisado (`20261201120500`: A1, M1, M3, B3, B5).
+
+#### Decisões do @dev
+
+- **D2 (parte do @dev) — prazo global explícito.** Em `contracts.ts`: `PROVIDER_BUDGET_MS = 120 s` (download do PDF + todas as tentativas + backoff), contado de **antes** da chamada a `claim_laudo_ia` (cobre também a latência do claim, onde a lease começa); `FINALIZE_CUTOFF_MS = 135 s` (o finalize só é chamado antes disso); timeout por tentativa `min(45 s, restante)`; no máximo 3 tentativas; backoff 2 s/4 s só se couber no prazo com pelo menos 5 s para a tentativa. Download e `arrayBuffer` correm sob `withDeadline`. Estouro em qualquer ponto → `ProviderFailure("provider_timeout", retryable=true)` → `refund_laudo_ia(p_retryable = true)` com a chave desta requisição; a próxima requisição recebe `reclaimed` e reaproveita a reserva. Vale para Gemini e OpenAI (mesma função `callProviderWithRetries`). Timeout, falha de rede, 429 e 5xx passam a gerar nova tentativa **dentro** da requisição (antes só 429), sempre limitada pelo prazo. Pior caso simulado (todas as tentativas em timeout): 45 + 2 + 45 + 4 + 24 = 120 s.
+  - **Limite da plataforma (confirmado):** documentação pública "Edge Functions limits" do Supabase — arquivo `apps/docs/content/guides/functions/limits.mdx` do repositório `supabase/supabase` (branch `master`, fonte de `supabase.com/docs/guides/functions/limits`), lido em 2026-12-01: *wall clock* **150 s no plano Free e 400 s nos planos pagos**; **request idle timeout de 150 s** em todos (sem resposta até lá, o cliente recebe 504); CPU 2 s por worker. A página `supabase.com` em si foi bloqueada pelo proxy desta sessão; o conteúdo foi lido do repositório-fonte. Por isso o corte do finalize é 135 s (abaixo dos 150 s) e não 150 s.
+- **D6 — truncamento é terminal; `maxOutputTokens = 8192`.** Resposta encerrada por limite de tokens (Gemini `finishReason = "MAX_TOKENS"`; OpenAI Responses `status = "incomplete"` com `incomplete_details.reason = "max_output_tokens"`) vira `ProviderFailure("result_too_large", retryable=false)`: refund terminal (a cota volta na hora) e o laudo vai para `erro`; o usuário pode reenviar (claim novo, D1) ou usar a extração gratuita. Justificativa: com `temperature: 0`, o mesmo PDF e a mesma configuração, repetir tende a truncar de novo; recuperável prenderia a reserva por até 3 chamadas pagas sem chance real de sucesso. Outros términos anormais (`SAFETY`, `RECITATION`, `OTHER`, `promptFeedback.blockReason`, `refusal`, `status` diferente de `completed`) também são terminais (`provider_rejected`/`invalid_provider_response`). **Valor 8192** (antes 4096, Gemini e OpenAI): o JSON do schema econômico tem ~40 campos (≈ 0,6 a 1 mil tokens); o modo com interpretação acrescenta texto livre limitado pelo validador; nos modelos Gemini 2.5 os tokens de raciocínio consomem o **mesmo** limite, o que torna 4096 apertado; 8192 ≈ 32 KiB de texto, bem abaixo dos 256 KiB aceitos por resultado. Não mexi em `thinkingConfig` (mudaria o comportamento do modelo, fora de escopo).
+- **AC9 — leitura de todas as partes.** `extractGeminiOutputText` concatena (sem separador) o texto de todas as partes do primeiro candidato, ignorando partes `thought: true`; `extractOpenAIOutputText` concatena todos os blocos `output_text` (antes juntava com `\n`, o que corrompe JSON cortado no meio de um valor).
+- **AC10 — resposta da função.** Sucesso responde `{ success: true, reviewRequired: true, laudoStatus: "aguardando_revisao", data, provider }`; disposição `awaiting_review` responde `success: false` com `reviewRequired: true`; toda falha traz `code` e `retryable`, e a mensagem diz se a reserva foi mantida ou devolvida. `populate_exam_result_items` removida da função e das duas rotas (D4/ADR-005; não grava mais em `exam_result_items`, sem remover nada).
+- **Disposições e erros do claim:** tratados por `planClaimDisposition` (puro, testado): `processing` não depende de `claim_id`; `idempotency_conflict` (B3) tratado em `handleClaimRpcError` sem refund.
+- **Revisão (AC11).** Rota `POST /api/laudos/[id]/review`: `authorizeClinicAccess` → CSRF → rate limit (escopo existente `laudo_local_extraction`, a allowlist de escopos é fechada no banco) → clínica ativa → leitura do laudo pela RLS do usuário, filtrada por clínica e autoria (vet_id/created_by ou `clinic_admin`) → service role só então. O cliente envia **apenas** valores confirmados, unidades e datas/laboratório (`parseAiReviewPayload`, estrito); o `p_reviewed_result` é montado no servidor a partir do `resultado_ia` gravado, só com as 9 chaves de topo do contrato (M1) e sem `unidades` (vai em `p_units`). Analito desmarcado vira `null`. Unidade: **texto livre obrigatório** (1 a 32 caracteres, sem controle) — a Sprint 1 ainda não definiu unidade canônica; **pendência**: alinhar quando a Sprint 1 fechar. Nenhuma faixa de referência é definida. Repetição idêntica → `already_confirmed`; diferente → `review_conflict` (409, "recarregue"). Rejeição (A1): `POST /api/laudos/[id]/review/reject`, mesma cadeia, sem corpo; a tela avisa que a leitura rejeitada já consumiu 1 análise e que reenviar consome outra; a lista rotula `erro` + `review_rejected` como "Leitura da IA rejeitada".
+- **UI reaproveitada.** O cartão de item e os campos de laboratório/datas da revisão local foram extraídos para `ReviewFields.tsx` e usados pelas duas telas (`LocalExtractionReview` e `AiResultReview`); a revisão da IA só esconde as faixas de referência e exige unidade. A revisão aparece logo após a análise (no `LaudoUploader`, ao lado do PDF) e ao reabrir pela lista ("Revisar" → `/lab/pacientes/[petId]/laudos/[laudoId]/revisao`, com link temporário de 5 min para o PDF original, se a policy de Storage permitir).
+- **AC10 — exclusão.** `EVOLUTION_LAUDO_STATUS`/`isLaudoInEvolution` em `transform-laudo-data.ts`, usados por `LabEvolutionTable`, `transformLaudosToEvolution`, página do paciente e export (`.eq('status', EVOLUTION_LAUDO_STATUS)`). Unidade revisada (`resultado_ia.unidades`) aparece na evolução e no export.
+- **AC12.** `createIdempotentSubmitter` (puro): uma chave por formulário aberto, mesma promessa em duplo clique, mesma chave em reenvio após falha, chave nova só depois de sucesso. Rotas exigem `idempotencyKey` (UUID) via `takeIdempotencyKey` e chamam `save_local_laudo_result`/`create_manual_lab_exam`; `idempotency_conflict` → 409. `results-local` deixa `concluido` chegar à RPC para o reenvio idempotente. Corrigido de passagem: `ManualExamForm` ignorava o resultado de `requestJsonMutation` (mostrava sucesso mesmo com erro).
+- **AC3 — cron.** `GET /api/cron/recover-laudo-claims` no padrão de `purge-claim-events` (lógica do segredo extraída para `authorizeCronRequest`, testável), `p_limit = 100`, resposta só com contagens. Agenda **diária** `30 6 * * *` em `web/vercel.json`: o plano Hobby da Vercel só aceita cron diário e recusa o deploy com expressão mais frequente; como aumentar está no runbook (§2.1). Limite de plano **não confirmado na documentação da Vercel nesta sessão** (proxy bloqueou `vercel.com`); baseado no conhecimento do limite "1x/dia no Hobby".
+- **Pacote de conferência.** `07-producao-laudos-cota.sql`: P-06.6 procura `(integer)` e mostra a assinatura antiga (`ATENCAO` antes da aplicação, `OK` depois); P-05.1 ganhou a contagem de `aguardando_revisao` no fim. Rodado em leitura no banco local: P-06.6 = `true | true | false | false` → `OK`.
+- **Lint Deno pré-existente.** `deno lint` (CI) falhava já no `HEAD` anterior por `no-control-regex` em `contracts.ts:10`; adicionado `// deno-lint-ignore no-control-regex` com justificativa (a regex existe para detectar caracteres de controle).
+
+#### Pontos de atenção para o @qa
+
+- A Edge Function ainda pré-filtra o laudo por `vet_id === user.id` (regra anterior, coberta por teste existente); o claim (M3) aceita também `created_by` e `clinic_admin`. Resultado: `clinic_admin` que não é o vet do laudo não consegue pedir leitura por IA, mas consegue revisar/rejeitar. Mais restritivo, não é brecha; alinhar em story própria se desejado.
+- Unidade de cada analito é texto livre (pendência Sprint 1).
+
+#### Evidências (local, 2026-12-01)
+
+- `npm run lint`: sem erros. `npm run typecheck`: sem erros. `npm test`: `tests 235, pass 235, fail 0`. `npm run check:migrations`: `Migration integrity PASS: 37 active file(s)`. `npm run check:edge`: `Edge Function configuration PASS`. `npm run audit:staging`: `ok: true` (plano offline).
+- CI `edge-contract` reproduzido com `denoland/deno@sha256:3bf758…` (mesmo digest do CI): `deno check --frozen --lock=deno.lock index.ts` → exit 0; `deno lint --rules-include=no-deprecated-deno-api .` → `Checked 3 files`, exit 0. **Não rodou:** o passo `bundle` com `public.ecr.aws/supabase/edge-runtime` (download da imagem bloqueado pelo proxy).
+- Navegador (Chrome via Playwright, `next dev` com página de teste temporária, já removida; rotas de API simuladas, sem banco): revisão da IA recusa confirmar sem unidade e lista os analitos; desmarcar/editar valor reflete no corpo enviado (só chaves do contrato); duplo clique em "Confirmar" gera **1** POST; "Rejeitar leitura" mostra o aviso de cota e chama a rota de rejeição; lançamento manual com duplo clique gera 1 POST e, após 503, o reenvio usa a **mesma** chave e conclui. **Não exercitados em navegador:** `LaudoUploader` com IA real, a página `/revisao` com sessão e banco, a extração local salvando pelo `results-local`.
+- Testes novos: `web/tests/unit/iter002-laudo-ia-flow.test.ts` (18), `web/tests/unit/parse-laudo-contracts.test.ts` (+10: timeout→nova tentativa, pior caso dentro do prazo, download estourando o prazo, 429/5xx/4xx, várias partes, uma parte, truncada Gemini/OpenAI, disposições, contrato do fonte), `web/tests/unit/sprint0-security-contracts.test.ts` (+1, AC17: `search_path` fixo, `REVOKE` de `PUBLIC`/`anon`/`authenticated`, `GRANT` só a `service_role` em todas as funções das 6 migrations; sem `DROP TABLE`). Ajustados (mesma intenção, contrato novo): `production-safety`, `frontend-safety`, `local-extraction`, `sprint0-security-contracts` (lançamento manual verificado na RPC).
+
 ## File List
 
 | Arquivo | Ação | Autor |
@@ -292,6 +324,42 @@ Todas as RPCs abaixo são chamadas pelo cliente de **service role** via Data API
 | `docs/runbooks/iter-002-aplicacao-producao.md` | criado | @data-engineer |
 | `docs/runbooks/iter-002-rollback.sql` | criado (anexo do runbook; não é migration) | @data-engineer |
 | `docs/stories/ITER-002.fluxo-laudo-ia.md` | alterado (checkboxes, Dev Agent Record, File List, Change Log) | @data-engineer |
+| `supabase/functions/parse-laudo/index.ts` | alterado (D1, D2, AC9, AC10, D4) | @dev |
+| `supabase/functions/parse-laudo/contracts.ts` | alterado (prazo global, retentativa, leitura da resposta, disposições, mensagens) | @dev |
+| `supabase/functions/parse-laudo/database.types.ts` | alterado (`aguardando_revisao`, disposições; sem `populate_exam_result_items`) | @dev |
+| `web/src/app/api/cron/recover-laudo-claims/route.ts` | criado (AC3) | @dev |
+| `web/src/lib/cron-auth.ts` | criado (AC3) | @dev |
+| `web/vercel.json` | alterado (cron diário) | @dev |
+| `web/src/app/api/laudos/[id]/review/route.ts` | criado (AC11) | @dev |
+| `web/src/app/api/laudos/[id]/review/reject/route.ts` | criado (A1) | @dev |
+| `web/src/lib/lab/ai-review.ts` | criado (AC11) | @dev |
+| `web/src/lib/lab/lab-submission.ts` | criado (AC12) | @dev |
+| `web/src/lib/lab/local-extraction/editable-number.ts` | criado (extraído de `LocalExtractionReview`) | @dev |
+| `web/src/components/lab/ReviewFields.tsx` | criado (extraído de `LocalExtractionReview`) | @dev |
+| `web/src/components/lab/AiResultReview.tsx` | criado (AC11, A1) | @dev |
+| `web/src/components/lab/AiReviewStandalone.tsx` | criado | @dev |
+| `web/src/app/lab/pacientes/[petId]/laudos/[laudoId]/revisao/page.tsx` | criado | @dev |
+| `web/src/components/lab/LaudoUploader.tsx` | alterado | @dev |
+| `web/src/components/lab/LocalExtractionReview.tsx` | alterado (campos compartilhados, chave de idempotência) | @dev |
+| `web/src/components/lab/ManualExamForm.tsx` | alterado (chave de idempotência, tratamento de erro) | @dev |
+| `web/src/components/lab/LabEvolutionTable.tsx` | alterado (AC10) | @dev |
+| `web/src/lib/lab/transform-laudo-data.ts` | alterado (AC10, `unidades`) | @dev |
+| `web/src/app/api/lab/export/route.ts` | alterado (AC10, `unidades`) | @dev |
+| `web/src/app/lab/pacientes/[petId]/page.tsx` | alterado (rótulos, "Revisar") | @dev |
+| `web/src/app/lab/pacientes/[petId]/laudos/page.tsx` | alterado (rótulos, "Revisar") | @dev |
+| `web/src/app/api/laudos/[id]/results-local/route.ts` | alterado (AC12) | @dev |
+| `web/src/app/api/lab/pacientes/[petId]/exames-manuais/route.ts` | alterado (AC12) | @dev |
+| `web/src/types/database.ts` | alterado (status, colunas, RPCs) | @dev |
+| `web/scripts/staging-audit/sql/07-producao-laudos-cota.sql` | alterado (P-06.6, P-05.1) | @dev |
+| `web/package.json` | alterado (teste novo no script `test`) | @dev |
+| `web/tests/unit/iter002-laudo-ia-flow.test.ts` | criado | @dev |
+| `web/tests/unit/parse-laudo-contracts.test.ts` | alterado | @dev |
+| `web/tests/unit/sprint0-security-contracts.test.ts` | alterado (AC17) | @dev |
+| `web/tests/unit/production-safety.test.ts` | alterado | @dev |
+| `web/tests/unit/frontend-safety.test.ts` | alterado | @dev |
+| `web/tests/unit/local-extraction.test.ts` | alterado | @dev |
+| `docs/runbooks/iter-002-aplicacao-producao.md` | alterado (§2 passo 4, pacote de conferência, §2.1) | @dev |
+| `docs/stories/ITER-002.fluxo-laudo-ia.md` | alterado (Status, checkboxes do @dev, Dev Agent Record, File List, Change Log) | @dev |
 
 ## QA Results
 
@@ -306,3 +374,5 @@ _(vazio: preenchido pelo @qa)_
 | 2026-12-01 | 0.2.1 | Validated GO (9/10) — Status: Draft → Ready | @po (Pax) |
 | 2026-12-01 | 0.3.0 | Parte de banco: 5 migrations, pgTAP comportamental e estrutural, correção do teste de óbito, ADR-005 (D4), runbook de produção; decisões D1, D2, D3, D5, D8 e contrato para o @dev no Dev Agent Record | @data-engineer (Dara) |
 | 2026-12-01 | 0.3.1 | Correções da revisão db-sage na migration forward `20261201120500` (A1 rejeição da revisão, M1, M3, B1, B2, B3, B5, B7, B8); pgTAP ampliado (233 testes no total); runbook com janela única obrigatória, CHECKs na pré-checagem e rollback em SQL pronto; ADR-005 corrigido | @data-engineer (Dara) |
+| 2026-12-01 | 0.4.0 | Status: Ready → InProgress (início do @dev) | @dev (Dex) |
+| 2026-12-01 | 0.4.1 | Edge Function (D1, D2 com prazo global de 120 s e corte de 135 s, AC9, D6, AC10), cron de recuperação (AC3), revisão com unidade por analito e rejeição (AC11, A1), exclusão de `aguardando_revisao` da evolução/export (AC10), RPCs transacionais com chave do cliente (AC12), testes e §2.1 do runbook. Status: InProgress → InReview | @dev (Dex) |

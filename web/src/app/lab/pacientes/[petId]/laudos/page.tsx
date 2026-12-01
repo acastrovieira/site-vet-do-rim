@@ -30,6 +30,10 @@ const LAUDO_STATUS: Record<string, { label: string; color: string }> = {
   abandonado: { label: 'Descartado', color: 'bg-slate-100 text-slate-400 dark:bg-white/5 dark:text-science-500' },
 }
 
+// ITER-002 (A1): `erro` com erro_ia = 'review_rejected' é leitura da IA
+// rejeitada pelo veterinário, não falha técnica.
+const LAUDO_REVIEW_REJECTED = { label: 'Leitura da IA rejeitada', color: 'bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-science-200' }
+
 export function generateMetadata(): Metadata {
   return {
     title: `Laudos do Paciente — Lab Evolution`,
@@ -68,12 +72,13 @@ export default async function LaudosPacientePage({ params, searchParams }: Props
     nome_arquivo: string
     tipo_exame: string
     status: string
+    erro_ia: string | null
     created_at: string
   }
 
   let laudosQuery = supabase
     .from('laudos_pdf')
-    .select('id, nome_arquivo, tipo_exame, status, created_at', { count: 'exact' })
+    .select('id, nome_arquivo, tipo_exame, status, erro_ia, created_at', { count: 'exact' })
     .eq('pet_id', petId)
     .order('created_at', { ascending: false })
     .order('id', { ascending: false })
@@ -152,7 +157,9 @@ export default async function LaudosPacientePage({ params, searchParams }: Props
         ) : (
           <div className="space-y-2">
             {laudos.map((laudo) => {
-              const status = LAUDO_STATUS[laudo.status] ?? LAUDO_STATUS.pendente
+              const status = laudo.status === 'erro' && laudo.erro_ia === 'review_rejected'
+                ? LAUDO_REVIEW_REJECTED
+                : LAUDO_STATUS[laudo.status] ?? LAUDO_STATUS.pendente
               return (
                 <article key={laudo.id} className="flex items-center gap-3 rounded-xl border border-slate-100 bg-white px-4 py-3 dark:border-white/10 dark:bg-white/5">
                   <FileText className="h-4 w-4 shrink-0 text-slate-400 dark:text-science-400" aria-hidden />

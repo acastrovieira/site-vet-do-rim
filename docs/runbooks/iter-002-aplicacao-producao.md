@@ -2,7 +2,7 @@
 
 **Story:** `docs/stories/ITER-002.fluxo-laudo-ia.md` (AC16)
 **Para quem:** @devops (Gage), com o dono acompanhando.
-**Escrito por:** @data-engineer (Dara), 2026-12-01; revisado após a revisão do squad db-sage. A parte de Edge Function e cron está marcada para o @dev completar.
+**Escrito por:** @data-engineer (Dara), 2026-12-01; revisado após a revisão do squad db-sage. Seção 2.1 (Edge Function, app, cron, compatibilidade e rollback dos deploys) pelo @dev (Dex), 2026-12-01.
 
 > **Pré-condição absoluta:** a story está `Done` (QA gate registrado) **e** o dono confirmou explicitamente a janela de aplicação. Sem isso, nada deste runbook é executado. Nenhum agente recebe credenciais de produção; quem aplica é o @devops com o acesso do dono.
 
@@ -115,11 +115,58 @@ Sequência:
 1. Avise os usuários da janela; peça que não enviem laudos para leitura por IA durante ela.
 2. **Migrations** (as 6, na ordem da tabela), pelo fluxo usual do @devops: `supabase db push` para o projeto de produção a partir do commit aprovado. Antes, confira com `supabase migration list` que só essas 6 aparecem como pendentes. Se a migration 6 abortar com `iter002_incompatible_*`, a transação dela é desfeita; as 1–5 já aplicadas são compatíveis com o código antigo, exceto pelos sintomas acima: **não suba os deploys**, mantenha a janela aberta e chame o @data-engineer.
 3. **Verificação pós-migration** (seção 3, itens "logo após").
-4. **[@dev completa: deploy da Edge Function `parse-laudo` (D1 chave por requisição + reaproveitamento, D2 orçamento ≤ 120 s, AC9, disposição `awaiting_review`), variável `CRON_SECRET` no Vercel e cron do Vercel da rota de recuperação de claims (AC3); deploy do app com a tela de revisão (confirmar e rejeitar, AC11/A1), as rotas `results-local`/`exames-manuais` usando as RPCs novas (AC12) e sem chamadas a `populate_exam_result_items` (D4)]**
+4. **Deploys da Edge Function e do app**, logo em seguida, nesta ordem (detalhes na seção 2.1): (a) conferir `CRON_SECRET` no Vercel; (b) deploy da Edge Function `parse-laudo`; (c) deploy do app (tela de revisão com confirmar e rejeitar, rotas `results-local`/`exames-manuais` pelas RPCs novas, rota de cron `recover-laudo-claims` agendada em `web/vercel.json`); (d) verificação pós-deploy da seção 2.1.
 5. **Laudos que caíram em `aguardando_revisao` durante a janela:** depois do deploy do app eles aparecem na tela de revisão. O veterinário confirma (vai para `concluido`, sem nova cobrança) ou rejeita (vai para `erro`, pode reenviar com nova reserva). Contagem em `laudos_em_revisao_info` (seção 3). Não corrija esses laudos por SQL.
 6. **Verificação após a primeira execução do cron** (seção 3, itens "após o cron").
 
-**Pacote de conferência:** a linha `P-06.6` de `web/scripts/staging-audit/sql/07-producao-laudos-cota.sql` procurava a assinatura antiga `recover_expired_laudo_claims()`; confira que a versão do commit aplicado já procura `(integer)` (o @dev está ajustando). Na dúvida, use `reaper_nova_assinatura` abaixo.
+**Pacote de conferência:** a linha `P-06.6` de `web/scripts/staging-audit/sql/07-producao-laudos-cota.sql` agora procura `recover_expired_laudo_claims(integer)` e mostra também a assinatura antiga: **antes** da aplicação o esperado é `ATENCAO` (só a antiga existe); **depois**, `OK` (`true | true | false | false`). A linha `P-05.1` ganhou, no fim, a contagem de `aguardando_revisao`.
+
+### 2.1 Edge Function, app e cron (escrito pelo @dev)
+
+**Por que a ordem é migrations → Edge Function → app, e por que a janela é única.** O código novo depende das RPCs e disposições novas; o código antigo sobre o banco novo produz os sintomas da tabela acima. Combinações possíveis durante a janela:
+
+| Combinação | O que acontece | Aceitável? |
+|---|---|---|
+| Edge Function **antiga** + banco **novo** | Funciona, mas a leitura vai para `aguardando_revisao` e some da evolução; o reenvio responde "Não foi possível processar" (não conhece `awaiting_review`); depois do finalize, a chamada a `populate_exam_result_items` falha com `laudo_not_concluded` (só log). Mantém o timeout antigo por tentativa (até ~96 s), que cabe na lease nova de 180 s. | Só pelos minutos da janela |
+| Edge Function **nova** + banco **antigo** | **Não fazer.** O claim antigo devolve `already_processing` em vez de reaproveitar a reserva; o finalize antigo grava `concluido` direto, mas a função responde "aguarda revisão" e o app novo abre uma revisão cuja confirmação falha (a RPC `confirm_laudo_ia_review` não existe). A lease antiga é de 90 s e o orçamento novo vai até 135 s: o finalize pode ser recusado (`stale_or_invalid_claim`) depois de a leitura ser paga ao provedor. | **Não** |
+| App **antigo** + banco **novo** | Laudos em `aguardando_revisao` aparecem como "Aguardando extração" sem saída; `results-local` e lançamento manual continuam gravando direto (sem idempotência), como hoje. A rota de cron não existe ainda: nada recupera claims. | Só pelos minutos da janela |
+| App **novo** + banco **antigo** | **Não fazer.** `results-local`, lançamento manual, revisão e cron chamam RPCs inexistentes e respondem 503 (`SAVE_FAILED`/`REVIEW_FAILED`); o lançamento manual fica indisponível. | **Não** |
+| App **novo** + Edge Function **antiga** (banco novo) | A Edge antiga devolve o resultado sem `reviewRequired`; o app novo o trata como resultado já concluído e mostra "Análise concluída", mas o laudo está em `aguardando_revisao` (aparece na lista com "Revisar"). Confuso para o usuário. | Evitar: suba a Edge Function antes do app |
+
+**(a) Variável `CRON_SECRET` (Vercel, ambiente Production).** Já é usada por `purge-claim-events`, `keep-alive` e `health/security`. Confira no painel da Vercel (Settings → Environment Variables) que existe e tem **pelo menos 32 caracteres**; não copie o valor para nenhum arquivo, ticket ou chat. Se faltar ou for curta, a rota nova responde `503` e não executa nada. Para criar: gere um valor aleatório longo (por exemplo `openssl rand -base64 48`) e cadastre direto no painel. A Vercel envia `Authorization: Bearer <CRON_SECRET>` automaticamente nas execuções de cron.
+
+**(b) Deploy da Edge Function `parse-laudo`** (a partir do commit aprovado, da raiz do repositório):
+
+```bash
+supabase functions deploy parse-laudo --project-ref <ref-de-producao>
+```
+
+- Não muda variável nem segredo: continua usando `GEMINI_API_KEY`/`GEMINI_MODEL` ou `OPENAI_API_KEY`/`OPENAI_MODEL`, `PARSE_LAUDO_EXTRA_ORIGINS` e `PARSE_LAUDO_INTERPRETATION`, como hoje.
+- `verify_jwt = true` continua em `supabase/config.toml` (conferido por `npm run check:edge`).
+- O que mudou: chave por requisição usada também no finalize/refund (D1); prazo global de 120 s para download + provedor + backoff e corte de 135 s para o finalize (D2, abaixo do limite de 150 s de resposta das Edge Functions); leitura de todas as partes da resposta e recusa de resposta truncada (AC9, D6); resposta com `reviewRequired: true` e `laudoStatus: "aguardando_revisao"` (AC10); sem `populate_exam_result_items` (D4).
+
+**(c) Deploy do app (Vercel).** Pelo fluxo usual do @devops (merge/promoção do commit aprovado). O deploy inclui:
+
+- rotas `POST /api/laudos/:id/review` (confirmar) e `POST /api/laudos/:id/review/reject` (rejeitar), e a página `/lab/pacientes/:petId/laudos/:laudoId/revisao`;
+- `results-local` e `exames-manuais` gravando por `save_local_laudo_result`/`create_manual_lab_exam` com chave de idempotência do formulário;
+- rota `GET /api/cron/recover-laudo-claims` e o agendamento em `web/vercel.json`.
+
+**Cron da Vercel.** O agendamento entregue é **diário**, `30 6 * * *` (06:30 UTC, 03:30 em Brasília), porque o plano Hobby da Vercel só aceita cron no máximo uma vez por dia e recusa o deploy se a expressão for mais frequente; diário funciona em qualquer plano. Consequência: uma reserva presa (lease vencida ou `retryable_error` ocioso) pode esperar até ~24 h pela devolução automática. Isso não bloqueia o usuário: reenviar o mesmo laudo reaproveita a reserva na hora (D1). **Para aumentar a frequência** (só em plano Pro ou superior): troque o `schedule` da entrada `/api/cron/recover-laudo-claims` em `web/vercel.json` para, por exemplo, `*/10 * * * *` (a cada 10 min; o contrato sugeria 5 a 15 min), por story/PR normal. A rota tem limite de 10 chamadas por minuto por IP e processa até 100 claims por execução.
+
+**(d) Verificação pós-deploy (somente leitura e sem dado de paciente):**
+
+1. No painel da Vercel → Cron Jobs: a entrada `/api/cron/recover-laudo-claims` aparece. Use **"Run"** uma vez (a própria Vercel envia o segredo) e confira nos logs da função uma resposta `200` com `{"ok":true,"recovered":N,"failed":N,"orphansReleased":N}`. Na primeira execução, `orphansReleased = 1` (PROD-1), salvo se o laudo já foi reenviado. `failed > 0` → incidente (seção 3, `falhas_reaper_24h_esperado_0`).
+2. Sem segredo, a rota recusa: `curl -s -o /dev/null -w '%{http_code}\n' https://<dominio>/api/cron/recover-laudo-claims` deve responder `401` (ou `503` se o segredo não estiver configurado — corrija antes de seguir).
+3. Supabase → Edge Functions → `parse-laudo`: a versão implantada tem a data do deploy; nos logs, nenhum `event=claim_unexpected_disposition` nem `event=exam_items_population_failed` depois do deploy.
+4. Com uma conta de teste do dono e um **paciente e PDF sintéticos**: enviar PDF → "Analisar com IA" → a tela "Revisar valores lidos pela IA" aparece; informar as unidades e confirmar → o laudo vai para a evolução. Repetir com outro PDF e "Rejeitar leitura da IA" → a lista mostra "Leitura da IA rejeitada". Lançamento manual com duplo clique em "Salvar" cria um único exame. Se o dono preferir não gastar cota, faça só o lançamento manual e a abertura da tela de revisão de um laudo que já esteja `aguardando_revisao`.
+5. Rodar a seção 3 (itens "logo após") e, depois da execução do cron do item 1, os itens "após o cron".
+
+**Rollback do app e da Edge Function (sem tocar no banco).**
+
+- **App:** na Vercel, "Promote to Production"/"Instant Rollback" para o deploy anterior. Efeito sobre o banco novo: o da linha "App antigo + banco novo" acima (sem tela de revisão; laudos em `aguardando_revisao` ficam sem saída até o app novo voltar). O cron some junto com o deploy anterior; reservas presas voltam a depender de reenvio. Só faça isso junto com a decisão de voltar também o banco (seção 4) ou por poucas horas.
+- **Edge Function:** reimplante a versão anterior a partir do commit anterior (`git checkout <commit-anterior> -- supabase/functions/parse-laudo` numa cópia de trabalho e `supabase functions deploy parse-laudo --project-ref <ref>`). Efeito: linha "Edge Function antiga + banco novo".
+- **Se o banco for revertido (seção 4), Edge Function e app têm de voltar ANTES** (o próprio procedimento da seção 4 exige), porque as combinações "nova + banco antigo" acima não funcionam.
+- Nada no deploy do app ou da função escreve dado; reverter os deploys não exige correção de dados. Laudos confirmados ou rejeitados enquanto o app novo esteve no ar continuam como estão.
 
 ## 3. Verificação pós-aplicação (somente leitura)
 

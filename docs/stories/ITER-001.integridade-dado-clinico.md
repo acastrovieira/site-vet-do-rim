@@ -2,7 +2,7 @@
 
 ## Status
 
-InProgress
+InReview
 
 **Executor:** @dev (Dex), com @analyst (Alex) na proveniência das faixas e @qa (Quinn) no gate.
 **Quality gate:** @qa `*qa-gate`.
@@ -100,21 +100,21 @@ Respostas dadas pelo dono (acastrovieira) na sessão de desenvolvimento de 2026-
 ## Tasks / Subtasks
 
 ### @dev (TDD: vermelho → verde → refatorar, um item por vez)
-- [ ] T1 (AC1): testes de "até" e de faixa unilateral em `tests/unit/local-extraction.test.ts`; corrigir `findPrintedReferenceInterval`; incrementar `LOCAL_PARSER_VERSION`
-- [ ] T2 (AC2): extrair a leitura dos campos do `ManualExamForm` para módulo puro (`web/src/lib/lab/manual-entry-input.ts`) com testes; trocar o parser do formulário; enviar o texto digitado em `valueText`
-- [ ] T3 (AC2): `parseLabNumber` delega a `parseLocalNumber`; mensagem de rejeição no `FreeExamForm`; testes
-- [ ] T4 (AC3a): relógio injetável em `parseManualLabEntryPayload`; rejeitar data futura; `max` no campo de data; testes
-- [ ] T5 (AC3b): unidade padrão de hemácias e sinônimo em `canonicalizeLaboratoryUnit`; testes
-- [ ] T6 (AC3c): 3 decimais conforme D3; testes
-- [ ] T7 (AC7): extrair `buildCategoryTable` para `web/src/lib/lab-free/pdf-table.ts`; testes; corrigir
-- [ ] T8 (AC8): extrair seleção, ordenação e aviso do export para função pura; testes; corrigir rota, CSV e XLSX
-- [ ] T9 (AC4, após D2): golden cases; alinhar código, texto e testes
-- [ ] T10 (AC5, após D1 e D4): módulo de leitura da biblioteca; remover números de `reference-values.ts`; teste de contrato de fonte única
-- [ ] Atualizar o script `test` de `web/package.json` com os arquivos de teste novos (AC9)
+- [x] T1 (AC1): testes de "até" e de faixa unilateral em `tests/unit/local-extraction.test.ts`; corrigir `findPrintedReferenceInterval`; incrementar `LOCAL_PARSER_VERSION`
+- [x] T2 (AC2): extrair a leitura dos campos do `ManualExamForm` para módulo puro (`web/src/lib/lab/manual-entry-input.ts`) com testes; trocar o parser do formulário; enviar o texto digitado em `valueText`
+- [x] T3 (AC2): `parseLabNumber` delega a `parseLocalNumber`; mensagem de rejeição no `FreeExamForm`; testes
+- [x] T4 (AC3a): relógio injetável em `parseManualLabEntryPayload`; rejeitar data futura; `max` no campo de data; testes
+- [x] T5 (AC3b): unidade padrão de hemácias e sinônimo em `canonicalizeLaboratoryUnit`; testes
+- [x] T6 (AC3c): 3 decimais conforme D3; testes
+- [x] T7 (AC7): extrair `buildCategoryTable` para `web/src/lib/lab-free/pdf-table.ts`; testes; corrigir
+- [x] T8 (AC8): extrair seleção, ordenação e aviso do export para função pura; testes; corrigir rota, CSV e XLSX
+- [x] T9 (AC4, após D2): golden cases; alinhar código, texto e testes
+- [x] T10 (AC5, após D1 e D4): módulo de leitura da biblioteca; remover números de `reference-values.ts`; teste de contrato de fonte única
+- [x] Atualizar o script `test` de `web/package.json` com os arquivos de teste novos (AC9)
 
 ### @analyst
-- [ ] Redigir `docs/clinical/fontes-faixas-referencia-2026-12.md` (AC6)
-- [ ] Registrar a fonte do critério de Δ creatinina consultada para D2
+- [x] Redigir `docs/clinical/fontes-faixas-referencia-2026-12.md` (AC6)
+- [x] Registrar a fonte do critério de Δ creatinina consultada para D2
 
 ### @qa
 - [ ] Conferir que cada defeito tem evidência de teste vermelho anterior à correção
@@ -122,7 +122,7 @@ Respostas dadas pelo dono (acastrovieira) na sessão de desenvolvimento de 2026-
 - [ ] `*qa-gate` e veredito em QA Results
 
 ### Dono (humano)
-- [ ] Responder D1 a D4
+- [x] Responder D1 a D4
 - [ ] Assinar os golden cases dos AC4 e AC5
 
 ## Dev Notes
@@ -154,11 +154,120 @@ M (2 a 3 dias de agente, mais as decisões do dono).
 
 ## Golden cases
 
-_A preencher após D1 e D2; assinatura do dono (nome e data) obrigatória._
+### AC4 — Δ creatinina (critério D2: ≥ 0,3 mg/dL em até 48 h)
+
+Executados em `web/tests/unit/aki-delta-golden.test.ts`.
+
+| Creatinina anterior | Creatinina atual | Intervalo | Δ | Qualifica IRA pelo Δ? |
+|---|---|---|---|---|
+| 1,00 | 1,29 | 48 h | 0,29 | não |
+| 1,00 | 1,30 | 48 h | 0,30 | sim |
+| 0,90 | 1,20 | 48 h | 0,30 | sim |
+| 0,70 | 1,00 | 48 h | 0,30 | sim |
+| 1,00 | 1,31 | 48 h | 0,31 | sim |
+| 1,00 | 1,30 | 24 h | 0,30 | sim |
+| 1,00 | 1,30 | 49 h | 0,30 | não |
+| 1,00 | 1,50 | 72 h | 0,50 | não |
+| 1,30 | 1,00 | 24 h | −0,30 | não |
+
+### AC5 — ureia e creatinina (critério D1: nenhuma faixa fixa)
+
+Executados em `web/tests/unit/clinical-reference-single-source.test.ts`.
+
+| Caso | Resultado esperado |
+|---|---|
+| Creatinina 2,1 mg/dL, laudo imprime 0,5–1,8 mg/dL (cão ou gato) | acima da faixa do laudo |
+| Ureia 85 mg/dL, laudo imprime 21–60 mg/dL | acima da faixa do laudo |
+| Creatinina 2,1 mg/dL, laudo sem faixa impressa | sem classificação |
+| Ureia 85 mg/dL, laudo sem faixa impressa | sem classificação |
+| Qualquer valor, qualquer espécie | nenhuma faixa por espécie vinda do código é aplicada |
+
+**Assinatura do dono:** _pendente_ (nome e data). As decisões D1 e D2 foram dadas na sessão; falta a conferência destas tabelas.
 
 ## Dev Agent Record
 
+**Agente:** @dev (Dex). **Modo:** interativo. **Data:** 2026-12-01. **Baseline:** 198 testes verdes em `6af9705`.
+
+### Evidência de teste vermelho antes de cada correção
+
+| AC | Teste | Falha observada antes da correção |
+|---|---|---|
+| AC1 | `local-extraction.test.ts`, 3 testes "ITER-001" | `expected: 85, actual: 21` (valor); `referenceMin` 60 na faixa unilateral |
+| AC2 | `manual-entry-input.test.ts` | 7 de 12 falhando contra o servidor e o formulário antigos (texto × número, 3 decimais, formulário com parser próprio) |
+| AC2 | `lab-free-integrity.test.ts` | execução direta do código antigo: `parseLabNumber("12.500") = 12.5`; status `normal` contra 6–17 |
+| AC3a | `manual-entry-input.test.ts` | `collectionDate: 2099-01-01` aceito |
+| AC3b | idem | `canonicalizeLaboratoryUnit('milhões/µL')` devolvia `null`; formulário com `milhões/µL` |
+| AC3c | idem | `6.123` recusado com "Evidencia do valor 1 invalida" |
+| AC4 | `aki-delta-golden.test.ts` | "Δ 0,30 em 48 h qualifica" falhou; texto com `> 0,3 mg/dL` |
+| AC5 | `clinical-reference-single-source.test.ts` | 3 de 5 falhando (faixas em `reference-values.ts`) |
+| AC7 | `lab-free-integrity.test.ts` | código antigo devolvia `['Creatinina','mg/dL','1,9','168','—']`; o módulo novo nasceu com o teste (função era privada e dependia de `jspdf`) |
+| AC8 | `lab-export-selection.test.ts` | 2 de 4 falhando (`ascending: true`, sem aviso) |
+
+Nos ACs em que a lógica estava presa a componente React ou a `jspdf`, o primeiro vermelho foi "módulo inexistente"; por isso o comportamento errado foi reproduzido também por execução direta do código antigo (tabela de Contexto e linhas acima).
+
+### Decisões de implementação
+
+- `parseLocalNumber` ganhou a opção `decimalComma` (D3). Só o lançamento manual e a planilha gratuita a usam; texto de PDF/OCR continua tratando `6,123` como ambíguo.
+- A trava do servidor "texto e número precisam concordar" foi mantida e agora recebe o texto digitado.
+- Faixa unilateral `até N`: o número sai da evidência e nenhum limite é gravado (o tratamento de faixa unilateral segue pendente de decisão do patologista).
+- Δ creatinina usa tolerância de 1e-9 para ponto flutuante (0,9 → 1,2 resulta em 0,29999999999999993).
+- Export: o aviso de arquivo parcial vai na última linha, para não deslocar o cabeçalho de quem importa.
+- `LOCAL_PARSER_VERSION` 1.0.0 → 1.1.0.
+
+### Testes existentes alterados (e por quê)
+
+- `production-safety.test.ts`: Δ 0,30 passou a qualificar (D2); removida a asserção de `getRefForSpecies` (D1).
+- `frontend-safety.test.ts`: `parseLabNumber('-2.5e-2')` passou de −0,025 para `null`. O parser único não lê notação científica; o valor fica sem classificação.
+
+### Verificação
+
+- `npm run lint`, `npm run typecheck`: sem erros. `npm test`: 231/231. `npm run build`: concluído.
+- Não verificado: uso dos formulários no navegador e E2E (dependem de credenciais e de Supabase local).
+- `graphify update .`: não executado; a instalação da ferramenta foi bloqueada pela política de permissões da sessão.
+
+### Achados fora do escopo
+
+- Ureia × nitrogênio ureico (BUN) no catálogo do parser e na biblioteca: ver `docs/clinical/fontes-faixas-referencia-2026-12.md`.
+- O SQL de `populate_exam_result_items` segue com faixas sem fonte e espécie canina como padrão (Sprint 2).
+- Graus de IRA têm lacunas entre faixas (1,6; 2,55; 5,05), tratadas como "sem grau" por desenho; item 4 de "Requer decisão do veterinário" na auditoria.
+
 ## File List
+
+**Criados**
+- `docs/stories/ITER-001.integridade-dado-clinico.md`
+- `docs/clinical/fontes-faixas-referencia-2026-12.md`
+- `web/src/lib/lab/manual-entry-input.ts`
+- `web/src/lib/lab/export-selection.ts`
+- `web/src/lib/lab-free/pdf-table.ts`
+- `web/tests/unit/manual-entry-input.test.ts`
+- `web/tests/unit/lab-free-integrity.test.ts`
+- `web/tests/unit/lab-export-selection.test.ts`
+- `web/tests/unit/aki-delta-golden.test.ts`
+- `web/tests/unit/clinical-reference-single-source.test.ts`
+
+**Alterados**
+- `web/package.json` (script `test`)
+- `web/src/lib/lab/local-extraction/text-parser.ts`
+- `web/src/lib/lab/local-extraction/number-parser.ts`
+- `web/src/lib/lab/local-extraction/reviewed-result.ts`
+- `web/src/lib/lab/manual-entry.ts`
+- `web/src/lib/lab/canonical-observation.ts`
+- `web/src/lib/lab/reference-values.ts`
+- `web/src/lib/civil-date.ts`
+- `web/src/lib/aki-grading.ts`
+- `web/src/lib/lab-free/reference-status.ts`
+- `web/src/lib/lab-free/pdf-export.ts`
+- `web/src/components/lab/ManualExamForm.tsx`
+- `web/src/components/ferramentas/lab-free/FreeExamForm.tsx`
+- `web/src/components/ferramentas/IRACalculator.tsx`
+- `web/src/app/api/lab/export/route.ts`
+- `web/tests/unit/local-extraction.test.ts`
+- `web/tests/unit/production-safety.test.ts`
+- `web/tests/unit/frontend-safety.test.ts`
+
+**Trazidos de outro branch (cherry-pick de `claude/practical-albattani-qnh8nn`, sem alteração)**
+- `docs/plano-iteracao-2026-12.md`
+- `docs/relatorios/auditoria-geral-2026-12-01.md`
 
 ## QA Results
 
@@ -169,3 +278,4 @@ _A preencher após D1 e D2; assinatura do dono (nome e data) obrigatória._
 | 2026-12-01 | 0.1 | Story criada em Draft a partir da Sprint 1 do plano de iteração | @sm (River) |
 | 2026-12-01 | 0.2.0 | Validated GO (9/10) — Status: Draft → Ready. Ajuste: AC9 passa a incluir `graphify update .`, gate comum do plano. Observações aceitas: faixa unilateral (AC1) e sinônimo de unidade (AC3b) não constam do plano, mas derivam de evidência reproduzida e da mesma causa; AC4, AC5 e a parte (c) do AC3 só iniciam com D1–D4 registradas | @po (Pax) |
 | 2026-12-01 | 0.3.0 | Status: Ready → InProgress. Decisões D1–D4 registradas pelo dono | @dev (Dex) |
+| 2026-12-01 | 0.4.0 | Status: InProgress → InReview. AC1–AC8 implementados com TDD; AC5 cumprido na forma da decisão D1 (nenhuma faixa fixa: faixas legadas removidas do TypeScript, biblioteca segue rascunho sem consumidor); documento de proveniência entregue (AC6). Pendente: assinatura dos golden cases e `graphify update .` | @dev (Dex) |

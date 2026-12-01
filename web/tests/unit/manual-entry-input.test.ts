@@ -205,3 +205,27 @@ test('ITER-001 AC2: the manual form has no numeric parser of its own', () => {
   assert.match(form, /buildManualItems/)
   assert.match(form, /validateManualDates/)
 })
+
+// ── QA gate, achados 2 e 3 ─────────────────────────────────────────────────
+
+test('ITER-001 QA-2: malformed thousands groups are refused in manual entry', () => {
+  for (const raw of ['12.5,3', '1.8,5', '1.23,4']) {
+    const parsed = parseManualNumber(raw)
+    assert.equal(parsed.ok, false, raw)
+  }
+})
+
+test('ITER-001 QA-3: a rewrite is suggested only when it cannot mislead', () => {
+  const message = (value: string) => {
+    const result = buildManualItems([field({ value })])
+    return result.ok ? '' : result.message
+  }
+  // Único caso com duas leituras claras: ponto único seguido de 3 dígitos.
+  assert.match(message('12.500'), /Escreva 12500 \(sem ponto de milhar\) ou 12,5 \(com vírgula decimal\)/)
+  // Antes: '1,234.5' sugeria "Escreva 1,2345", um erro de 1000×.
+  for (const raw of ['1,234.5', '12.5,3', '1.2.3']) {
+    assert.doesNotMatch(message(raw), /Escreva \d/, raw)
+    assert.match(message(raw), /sem separador de milhar/, raw)
+    assert.match(message(raw), new RegExp(raw.replace(/[.]/g, '\\.')), raw)
+  }
+})

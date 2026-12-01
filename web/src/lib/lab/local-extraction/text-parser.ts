@@ -13,7 +13,7 @@ import {
 } from './parameter-catalog.ts'
 import { findLocalNumberTokens, parseLocalNumber } from './number-parser.ts'
 
-export const LOCAL_PARSER_VERSION = '1.1.0'
+export const LOCAL_PARSER_VERSION = '1.1.1'
 
 const UNIT_PATTERNS: Array<[RegExp, string]> = [
   [/(?:x|×)?\s*10\s*(?:\^|[*])?\s*6\s*\/\s*(?:(?:u|µ|μ)l|mm(?:\^?3|³))/i, '×10⁶/µL'],
@@ -74,7 +74,9 @@ function parseUnit(line: string) {
 
 function lineWithoutUnitScale(line: string) {
   const matchedPattern = UNIT_PATTERNS.find(([pattern]) => pattern.test(line))?.[0]
-  return matchedPattern ? line.replace(matchedPattern, ' ') : line
+  // A unidade vira separador, não espaço: em 'Ureia 85 mg/dL até 60' o 85 e o
+  // 60 não são vizinhos e não podem ser lidos como faixa '85 até 60'.
+  return matchedPattern ? line.replace(matchedPattern, ' | ') : line
 }
 
 function parseCivilDateToken(raw: string) {
@@ -124,20 +126,24 @@ function confidenceFor(source: LocalExtractionSource, flags: string[], unit: str
  */
 function findPrintedReferenceInterval(evidence: string) {
   const match = evidence.match(
-    /(?<![\d.,])([+-]?\d[\d.,]*)\s*(?:-|at[eé]|a|to)\s*([+-]?\d[\d.,]*)(?![\d.,])/i,
+    /(?<![\d.,])([+-]?\d[\d.,]*)\s*(-|at[eé]|a|to)\s*([+-]?\d[\d.,]*)(?![\d.,])/i,
   )
   if (!match) return null
 
   const min = parseLocalNumber(match[1])
-  const max = parseLocalNumber(match[2])
+  const max = parseLocalNumber(match[3])
   const usable = [min, max].every(
     (candidate) => candidate.value !== null && !candidate.ambiguous && !candidate.qualifier,
   )
   if (!usable) return null
+  // Faixa invertida não é faixa: 'Ureia 85 até 60' é resultado + limite superior.
+  if ((min.value as number) > (max.value as number)) return null
 
   return {
     min,
     max,
+    /** 'N até M' também pode ser resultado + limite superior; ver createItem. */
+    writtenWithUpTo: /^at/i.test(match[2]),
     remainingEvidence: `${evidence.slice(0, match.index)} ${evidence.slice((match.index ?? 0) + match[0].length)}`,
   }
 }
@@ -149,7 +155,8 @@ function findPrintedReferenceInterval(evidence: string) {
  * depende de decisão do patologista (auditoria clínica de 2026-08-23, item 2).
  */
 function removeOneSidedUpperLimit(evidence: string) {
-  return evidence.replace(/(?<![\p{L}\d])at[eé]\s*[+-]?\d[\d.,]*/giu, ' ')
+  // O lookahead impede cortar o começo de uma data ('até 31/12/2026').
+  return evidence.replace(/(?<![\p{L}\d])at[eé]\s*[+-]?\d[\d.,]*(?![\d.,/])/giu, ' ')
 }
 
 function createItem(
@@ -176,6 +183,31 @@ function createItem(
   numericEvidence = removeOneSidedUpperLimit(numericEvidence)
 
   const tokens = findLocalNumberTokens(numericEvidence)
+
+  // 'Creatinina 1,5 até 1,8', sem mais nada na linha: não dá para saber se 1,5
+  // é o resultado (com limite superior 1,8) ou o início da faixa. Nada é
+  // presumido: o item vai para conferência, sem valor e sem pré-seleção.
+  if (tokens.length === 0 && printedReference?.writtenWithUpTo) {
+    return {
+      id: `${page}-${definition.key}-${index}`,
+      key: definition.key,
+      label: definition.label,
+      value: null,
+      valueText: printedReference.min.raw,
+      qualifier: null,
+      unit,
+      referenceMin: null,
+      referenceMax: null,
+      referenceMinText: '',
+      referenceMaxText: '',
+      referenceText: null,
+      rawLine: line.slice(0, 500),
+      page,
+      confidence: 'low',
+      flags: ['ambiguous_upper_limit'],
+      selected: false,
+    }
+  }
   // Sem a faixa impressa sobra apenas o rótulo: o laudo trouxe a referência e
   // não o resultado. Antes de detectar o intervalo, o limite inferior era lido
   // como se fosse o valor medido e ia pré-selecionado para a planilha.
@@ -196,10 +228,16 @@ function createItem(
   const referenceCandidates = printedReference
     ? [printedReference.min, printedReference.max]
     : positionalCandidates
-  const referenceMin = referenceCandidates[0]?.value ?? null
-  const referenceMax = referenceCandidates[1]?.value ?? null
-  const referenceMinText = referenceCandidates[0]?.raw ?? ''
-  const referenceMaxText = referenceCandidates[1]?.raw ?? ''
+  // Leitura posicional com mínimo maior que máximo é ruído (data, código,
+  // resultado anterior), não faixa: descarta os dois limites.
+  const invertedPositional = !printedReference
+    && referenceCandidates.length >= 2
+    && (referenceCandidates[0].value as number) > (referenceCandidates[1].value as number)
+  const usableReference = invertedPositional ? [] : referenceCandidates
+  const referenceMin = usableReference[0]?.value ?? null
+  const referenceMax = usableReference[1]?.value ?? null
+  const referenceMinText = usableReference[0]?.raw ?? ''
+  const referenceMaxText = usableReference[1]?.raw ?? ''
   const referenceText = referenceMin !== null && referenceMax !== null
     ? `${referenceMinText} - ${referenceMaxText}`
     : null

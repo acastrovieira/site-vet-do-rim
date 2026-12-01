@@ -51,13 +51,25 @@ export function parseManualNumber(raw: string): ManualNumberResult {
   return { ok: true, value: parsed.value, text }
 }
 
+/**
+ * Mensagem para número ambíguo. Só sugere uma reescrita no único caso com duas
+ * leituras claras (ponto único seguido de 3 dígitos, '12.500'); em qualquer
+ * outro formato uma sugestão montada a partir do texto poderia induzir um erro
+ * de 1000×, então a orientação é genérica.
+ */
+export function ambiguousNumberMessage(what: string, typedText: string) {
+  const typed = typedText.trim()
+  if (/^\d+\.\d{3}$/.test(typed)) {
+    const withoutSeparator = typed.replace('.', '')
+    const asDecimal = typed.replace('.', ',').replace(/0+$/, '').replace(/,$/, '')
+    return `Valor ambíguo para ${what}: "${typed}". Escreva ${withoutSeparator} (sem ponto de milhar) ou ${asDecimal} (com vírgula decimal).`
+  }
+  return `Valor ambíguo para ${what}: "${typed}". Reescreva sem separador de milhar e com vírgula para decimais (ex.: 1234,5).`
+}
+
 function rejectionMessage(what: string, rejection: Extract<ManualNumberResult, { ok: false }>) {
   const typed = `"${rejection.text}"`
-  if (rejection.reason === 'ambiguous') {
-    const withoutSeparator = rejection.text.replace(/\./g, '')
-    const asDecimal = rejection.text.replace('.', ',').replace(/0+$/, '').replace(/,$/, '')
-    return `Valor ambíguo para ${what}: ${typed}. Escreva ${withoutSeparator} (sem ponto de milhar) ou ${asDecimal} (com vírgula decimal).`
-  }
+  if (rejection.reason === 'ambiguous') return ambiguousNumberMessage(what, rejection.text)
   if (rejection.reason === 'qualified') {
     return `Valor inválido para ${what}: ${typed}. O lançamento manual não aceita resultado com sinal de menor ou maior.`
   }

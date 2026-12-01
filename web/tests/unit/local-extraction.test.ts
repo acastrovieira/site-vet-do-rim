@@ -352,3 +352,76 @@ test('ITER-001: one-sided "até N" is never stored as the lower limit nor as the
   // Só a faixa unilateral, sem resultado: não existe valor medido na linha.
   assert.equal(parseLocalLabText(['Ureia até 60 mg/dL'], 'pdf-text').items.length, 0)
 })
+
+// ── ITER-001 / QA gate, achado 1 ───────────────────────────────────────────
+// A primeira correção do "até" lia 'valor + unidade + até + limite' como faixa
+// bilateral: o resultado sumia sem aviso ou era trocado pelo "Anterior".
+
+test('ITER-001 QA-1: a measured value followed by a unit and "até N" is never swallowed as an interval', () => {
+  for (const [line, expected] of [
+    ['Ureia 85 mg/dL até 60 mg/dL', 85],
+    ['Creatinina 2,1 mg/dL até 1,8 mg/dL', 2.1],
+    ['Creatinina 1,5 mg/dL até 1,8 mg/dL', 1.5],
+    ['Ureia 85 até 60', 85],
+  ] as const) {
+    const item = parseLocalLabText([line], 'pdf-text').items[0]
+    assert.equal(item?.value, expected, line)
+    assert.equal(item?.referenceMin, null, line)
+    assert.equal(item?.referenceMax, null, line)
+  }
+})
+
+test('ITER-001 QA-1: a previous-result column never replaces the current value', () => {
+  const item = parseLocalLabText(
+    ['Creatinina 1,5 mg/dL até 1,8 mg/dL Anterior: 1,1'],
+    'pdf-text',
+  ).items[0]
+  assert.equal(item?.value, 1.5)
+  assert.equal(item?.referenceText, null)
+})
+
+test('ITER-001 QA-1: "N até M" with nothing else is kept for review, unselected, never dropped silently', () => {
+  // Sem unidade nem outro número não dá para saber se 1,5 é o resultado (com
+  // limite superior 1,8) ou o início da faixa. Vai para conferência manual.
+  const draft = parseLocalLabText(['Creatinina 1,5 até 1,8'], 'pdf-text')
+  const item = draft.items[0]
+  assert.equal(item?.value, null)
+  assert.equal(item?.valueText, '1,5')
+  assert.equal(item?.selected, false)
+  assert.equal(item?.confidence, 'low')
+  assert.ok(item?.flags.includes('ambiguous_upper_limit'))
+  assert.equal(item?.referenceMin, null)
+  assert.equal(item?.referenceMax, null)
+  assert.ok(draft.warnings.some((warning) => /não foram pré-selecionados/.test(warning)))
+})
+
+test('ITER-001 QA-1/QA-4: an inverted or date-polluted reference is discarded instead of stored', () => {
+  const dated = parseLocalLabText(
+    ['Creatinina 2,1 mg/dL Ref: até 1,8 Liberado até 31/12/2026'],
+    'pdf-text',
+  ).items[0]
+  assert.equal(dated?.value, 2.1)
+  assert.equal(dated?.referenceMin, null)
+  assert.equal(dated?.referenceMax, null)
+  assert.equal(dated?.referenceText, null)
+
+  // Formas corretas continuam lidas como antes.
+  const ok = parseLocalLabText(['Fósforo 7,2 mg/dL 2,6 a 6,2'], 'pdf-text').items[0]
+  assert.deepEqual([ok?.value, ok?.referenceMin, ok?.referenceMax], [7.2, 2.6, 6.2])
+})
+
+// ── ITER-001 / QA gate, achado 2 ───────────────────────────────────────────
+
+test('ITER-001 QA-2: a malformed thousands group is never silently merged into the number', () => {
+  for (const raw of ['12.5,3', '1.8,5', '1.23,4', '1,23.4', '1234.567,8']) {
+    for (const options of [{}, { decimalComma: true }]) {
+      const parsed = parseLocalNumber(raw, options)
+      assert.equal(parsed.value, null, raw)
+      assert.equal(parsed.ambiguous, true, raw)
+    }
+  }
+  assert.equal(parseLocalNumber('1.234,56').value, 1234.56)
+  assert.equal(parseLocalNumber('1.234.567,8').value, 1234567.8)
+  assert.equal(parseLocalNumber('1,234.56').value, 1234.56)
+  assert.equal(parseLocalNumber('12.500,5', { decimalComma: true }).value, 12500.5)
+})

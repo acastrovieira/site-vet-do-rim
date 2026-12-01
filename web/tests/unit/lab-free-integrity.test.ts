@@ -128,3 +128,18 @@ test('ITER-001 AC7: with a single unit the PDF row stays as before', () => {
     ['Ureia', '', '—', '—', '—'],
   ])
 })
+
+// ── QA gate, achados 3 e 5 ─────────────────────────────────────────────────
+
+test('ITER-001 QA-3: the free sheet never suggests a misleading rewrite', () => {
+  const message = findAmbiguousLabInput([{ name: 'Leucócitos', value: '12.5,3', unit: '/µL' }]) ?? ''
+  assert.match(message, /Leucócitos/)
+  assert.doesNotMatch(message, /Escreva \d/)
+  assert.match(message, /sem separador de milhar/)
+})
+
+test('ITER-001 QA-5: a leading decimal separator keeps being read as a number', () => {
+  assert.equal(parseLabNumber('.5'), 0.5)
+  assert.equal(parseLabNumber(',5'), 0.5)
+  assert.equal(parseLabNumber('-.5'), -0.5)
+})

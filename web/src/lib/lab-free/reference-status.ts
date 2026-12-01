@@ -1,5 +1,6 @@
 import type { LabParameter } from './types'
 import { parseLocalNumber } from '../lab/local-extraction/number-parser.ts'
+import { ambiguousNumberMessage } from '../lab/manual-entry-input.ts'
 
 export type LabReferenceStatus = 'unavailable' | 'normal' | 'abnormal'
 
@@ -13,15 +14,20 @@ const NUMERIC_SHAPE = /^[+-]?\d[\d.,]*$/
  */
 export function parseLabNumber(raw: string | undefined): number | null {
   if (!raw) return null
-  const text = raw.trim().replace(/\s+/g, '')
+  const text = compactNumberText(raw)
   if (!NUMERIC_SHAPE.test(text)) return null
   const parsed = parseLocalNumber(text, { decimalComma: true })
   return parsed.ambiguous ? null : parsed.value
 }
 
+/** Remove espaços e completa o zero de '.5' e ',5'. */
+function compactNumberText(raw: string) {
+  return raw.trim().replace(/\s+/g, '').replace(/^([+-]?)([.,]\d)/, '$10$2')
+}
+
 function isAmbiguousNumber(raw: string | undefined) {
   if (!raw) return false
-  const text = raw.trim().replace(/\s+/g, '')
+  const text = compactNumberText(raw)
   return NUMERIC_SHAPE.test(text) && parseLabNumber(text) === null
 }
 
@@ -39,10 +45,7 @@ export function findAmbiguousLabInput(parameters: readonly LabParameter[]): stri
     ]
     for (const [what, raw] of candidates) {
       if (!isAmbiguousNumber(raw)) continue
-      const typed = (raw ?? '').trim()
-      const withoutSeparator = typed.replace(/\./g, '')
-      const asDecimal = typed.replace('.', ',').replace(/0+$/, '').replace(/,$/, '')
-      return `Valor ambíguo para ${what}: "${typed}". Escreva ${withoutSeparator} (sem ponto de milhar) ou ${asDecimal} (com vírgula decimal).`
+      return ambiguousNumberMessage(what, raw ?? '')
     }
   }
   return null

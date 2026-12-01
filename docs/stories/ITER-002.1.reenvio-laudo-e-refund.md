@@ -2,7 +2,7 @@
 
 ## Status
 
-InReview
+Done
 
 **Executor:** @dev para a Edge Function `parse-laudo`, a lista de laudos, o `LaudoUploader` e os testes; @data-engineer **somente** para o pgTAP do AC11 (arquivo de teste, sem migration); @devops para push/PR e para a aplicação em produção, na mesma janela da `ITER-002`, pelo runbook e com confirmação do dono.
 **Quality gate:** @qa (`*qa-gate`), diferente dos executores. CodeRabbit: a CLI só roda em WSL; se estiver indisponível, o @qa registra revisão manual em QA Results (mesmo padrão da `ITER-000` e da `ITER-002`).
@@ -263,7 +263,114 @@ Estes testes por regex são regressão estrutural; a evidência dos ACs são os 
 
 ## QA Results
 
-_(vazio — preenchido pelo @qa)_
+### Review Date: 2026-12-01
+
+### Reviewed By: Quinn (Guardian) — `*qa-gate`, gate independente
+
+**Escopo revisado:** `git diff 99847c9..HEAD` (`f06e96b`), 16 arquivos. Código lido do início do handler da Edge até o claim, `contracts.ts`, `laudo-reanalysis.ts`, `parse-laudo-client.ts`, rota `GET /api/laudos/:id/status`, `ReanalyzeLaudoAction.tsx`, `LaudoUploader.tsx`, `laudos/page.tsx`, os 4 arquivos de teste, `laudo_ia_resend_test.sql`, runbook §2.1, e as funções vigentes `private.claim_laudo_ia` (`20261201120500_iter002_review_fixes.sql:270-549`) e `private.refund_laudo_ia` (`20261201120200_…sql:181-355`). O Dev Agent Record não foi usado como evidência: todos os gates abaixo foram reexecutados.
+
+[AUTO-DECISION] Criar arquivo de gate em `docs/qa/gates/`? → não (motivo: o pedido restringe a saída a QA Results, Status e Change Log; `docs/qa/` não existe; mesmo padrão da `ITER-000` e da `ITER-002`).
+[AUTO-DECISION] CodeRabbit → indisponível (sem WSL e sem `~/.local/bin/coderabbit` neste ambiente); substituído por revisão manual linha a linha do diff, registrada nos achados.
+
+#### Gates (saída real, 2026-12-01, árvore limpa em `f06e96b`)
+
+| Gate | Comando | Resultado |
+|---|---|---|
+| Migrations intocadas | `git diff 99847c9..HEAD --stat -- supabase/migrations supabase/migration-integrity.json` | vazio |
+| Lint | `npm run lint` | `eslint src/` sem saída, exit 0 |
+| Typecheck | `npm run typecheck` | `tsc --noEmit`, exit 0 |
+| Testes unitários | `npm test` | `tests 251, pass 251, fail 0`, exit 0 (inclui `laudo-reanalysis.test.ts` no script `test`) |
+| Edge config | `npm run check:edge` | `parse-laudo: 3 recursive source file(s), 2 exact dependency pin(s), Deno lock v4, JWT required` / `Edge Function configuration PASS.` |
+| Manifesto | `npm run check:migrations` | `Migration integrity PASS: 37 active file(s), SHA-256 raw bytes, 7 disclosed transition(s).` |
+| Build | `npm run build` | exit 0, `✓ Compiled successfully`; rotas `ƒ /api/laudos/[id]/status` e `ƒ /lab/pacientes/[petId]/laudos` geradas |
+| Banco local | `DO_NOT_TRACK=1 npx --yes supabase@2.107.0 db reset --local --no-seed` | `Finished supabase db reset`, exit 0 |
+| pgTAP | `… test db --local` | 10 arquivos `ok` (inclui `laudo_ia_resend_test.sql`), `Files=10, Tests=253`, `Result: PASS` |
+| CI `edge-contract` (check) | `denoland/deno@sha256:3bf7587…16e34` → `deno check --frozen --lock=deno.lock index.ts` | `Check file:///app/index.ts`, exit 0 (rodado com `--network host` e `DENO_CERT` do proxy; sem isso falha por certificado do proxy, não pelo código) |
+| CI `edge-contract` (lint) | mesmo digest → `deno lint --rules-include=no-deprecated-deno-api .` | `Checked 3 files`, exit 0 |
+| CI `edge-contract` (bundle) | `public.ecr.aws/supabase/edge-runtime@sha256:a826762…` | **não rodou**: pull recusado pelo proxy (`Forbidden`, host do CloudFront da ECR). Fica para o CI |
+
+#### Prova no banco local (AC7, via psql, `BEGIN … ROLLBACK`, `request.jwt.claim.role = service_role`, fixtures sintéticas)
+
+`public.claim_laudo_ia` chamado com o `p_clinic_id` do laudo, exatamente como a Edge faz:
+
+| Caso | Resultado |
+|---|---|
+| vet da mesma clínica, não autor nem `clinic_admin` | `P0002 laudo_not_found` |
+| `clinic_admin` de OUTRA clínica (com o `clinic_id` do laudo) | `P0002 laudo_not_found` |
+| idem, com o `clinic_id` da própria clínica | `P0002 laudo_not_found` |
+| laudo inexistente | `P0002 laudo_not_found` |
+| `storage_path` não canônico (linha legada simulada derrubando o CHECK `NOT VALID` dentro da transação), não autor | `P0002 laudo_not_found` |
+| idem, ator de outra clínica | `P0002 laudo_not_found` |
+| idem, **autor** | `P0001 path_mismatch` |
+
+Depois dos 7 casos: `ai_quota_used = 0` para os três atores e **0** claims criados. O CHECK `chk_laudos_pdf_canonical_storage_path` existe de novo após o `ROLLBACK` (conferido).
+
+#### Resposta ao foco da revisão
+
+**1. AC7 / D1 (segurança) — sem vazamento.**
+- (a) Antes do claim a Edge lê **só** `clinic_id` (`index.ts:677-681`, `.maybeSingle()`). `decidePreClaim` (`contracts.ts`) devolve `laudoNotFoundResponse()` para erro de leitura, laudo inexistente e `clinic_id` nulo; o único log é `event=missing_clinic_context`, sem id. O `clinic_id` só alimenta o `p_clinic_id` do claim e não aparece em resposta, header, status nem log. No banco, o primeiro passo depois de `service_role`/`invalid_request` é `clinical_actor_role(p_clinic_id, actor)` e a autoria (`:326-356`), **antes** de path, lock, idempotência e cota; provado acima.
+- (b) Inexistente, outra clínica e mesma clínica de outro vet produzem o mesmo `{ status: 200, body: { success: false, error: "Laudo não encontrado. Tente fazer o upload novamente." } }`, serializado pela mesma `respond()` (`index.ts:549-554`) com os mesmos headers (CORS pela origem da requisição, `Content-Type`, `Cache-Control: no-store`); antes do claim pelo `decidePreClaim`, depois pelo `mapClaimRpcError('laudo_not_found')`. **UUID inválido** responde "ID do laudo invalido." (`index.ts:665-667`): é diferente, mas depende só do formato da entrada, sem leitura nenhuma; não é vazamento. Diferença de tempo: risco residual aceito na D1.
+- (c) Papel profissional (`index.ts:625-637`), rate limit por instância (`:639-643`) e distribuído (`:645-660`) continuam antes da validação do body e de qualquer leitura de `laudos_pdf`.
+- (d) O teste "byte a byte" executa as funções **reais** da decisão (`decidePreClaim`, `mapClaimRpcError`, `laudoNotFoundResponse`), mas o claim é uma **réplica em JS** da regra do banco e a `respond()` do `index.ts` (status/headers) não é executada (achado Q-05). A lacuna fica coberta pela prova em psql acima e pelo cenário D do `laudo_ia_flow_behavior_test.sql`.
+
+**2. Rota `GET /api/laudos/:id/status`.** `authorizeClinicAccess(['vet','admin'])` → clínica ativa obrigatória → cliente do **usuário** (`@/lib/supabase/server`, RLS) com `.eq('clinic_id', clinicaAtiva)` → só `{ status, erroIa }`. Sem service role. Outra clínica e inexistente → o mesmo 404 `NOT_FOUND`. Log só com `error.code` ou `safeErrorSummary`. `privateApiJson` (no-store) e `authorizationFailureJson`, como as rotas irmãs. **Sem rate limit** (achado Q-04).
+
+**3. AC1–AC4 (Q-02).** `confirmRefund` cobre `{error}` (código da allowlist ou `unknown`), exceção (`rpc_exception`), `data` vazio, nulo ou sem disposição (`empty_response`), disposição desconhecida e "mantida" em pedido terminal (`unexpected_disposition`); `refunded` com `p_retryable = true` → `returned`. `publicFailureMessage(code, quotaOutcome)` só diz "mantida" com `kept` e "devolvida" com `returned`; a matriz de 12 códigos × 3 desfechos é executada em teste. O log é `console.error("[parse-laudo] event=refund_failed", { code })`, só com o código. Ressalva: dois erros reais do banco caem em `unknown` (achado Q-08).
+
+**4. AC5, AC8–AC10 (Q-03).** Elegibilidade segue D2/D5/AC7(d): o teste percorre 6 status × 16 valores. Avisos coerentes com o banco no caso do **mesmo ator**: terminal devolve e o reenvio cobra 1 (cenário C); `review_rejected` não devolve (J); falha recuperável reaproveita (N) ou cobra se o reaper devolveu. Duas incoerências: o aviso fica velho na lista depois de uma falha confirmada (Q-01), e o reenvio de outro ator encontra `processing` (Q-02, provado em psql). Guarda de duplo clique: `createSingleFlight` com teste de execução e botão desabilitado. **`pendente` após 504 libera nova tentativa** (acréscimo do @dev): é **seguro**. O claim põe o laudo em `processando` na mesma transação, então `pendente` significa que nenhum claim foi gravado. Uma requisição original atrasada e o reenvio se serializam pelo `FOR UPDATE` do laudo, e o segundo recebe `processing` sem cobrança (cenário N(2), que parte de `pendente`). Mas está fora da lista literal do AC10, por isso o achado Q-03 (low, para o @po ratificar).
+
+**5. AC11.** `laudo_ia_resend_test.sql` (20 testes, passa) prova N(1)→(4) com exatamente 1 unidade, o `finalize` do worker antigo recusado e S (stale → `claimed`, 1→2). J, C e D foram citados e conferidos. **Divergência de redação confirmada:** depois de erro terminal o refund devolve a unidade (B6: 2→1) e o reenvio cobra 1 (C2: 1→2). O total líquido do percurso é **1**, não 2 (achado Q-07, para o @po).
+
+**6. Testes alterados.** `parse-laudo-contracts.test.ts`: o alvo do teste estrutural passou a `confirmRefund(` única, depois da guarda, e o literal `.rpc("refund_laudo_ia",` continua único e depois dela. A intenção foi preservada. O teste de path troca "existe na Edge" por "não existe na Edge" e "download usa o path do claim": é coerente com a D1. `production-safety.test.ts`: troca o pré-filtro por sua ausência mais `decidePreClaim(`, também coerente com a D1. `iter002-laudo-ia-flow.test.ts`: o B3 agora executa `mapClaimRpcError`, mas a parte "sem refund" ficou só em `mapClaimRpcError.length === 2`, uma prova fraca (achado Q-06). Os testes novos executam lógica: `confirmRefund` com RPC simulado, matrizes de mensagem, elegibilidade, interpretação com corpos montados pelas funções reais da Edge, `fetchLaudoStatus` com `fetch` simulado e single-flight.
+
+**7. Regressão.** pgTAP completo verde (253), inclusive revisão, confirmação, rejeição, reaper (cron), results-local e exames-manuais. Os 251 testes unitários continuam verdes. `LaudoUploader`: a remoção do ramo de compatibilidade "grava direto como concluído" é segura, porque todo sucesso vira revisão e o banco novo grava `aguardando_revisao`. Runbook §2.1 coerente: ordem Edge → app mantida, linha nova "app 002.1 + Edge 002" correta ("Não foi possível acessar este laudo" para `created_by`/`clinic_admin`, texto neutro sem `quotaOutcome`), parágrafo do cron reescrito, item 4 com reenvio e aviso, item 6 PROD-1 só com contagens. Não sobrou "mesma sessão" no runbook. Lacuna: o runbook não menciona o caso de Q-02.
+
+#### AC × veredito
+
+| AC | Veredito | Evidência |
+|---|---|---|
+| 1 | ATENDIDO | `confirmRefund` em `contracts.ts`, injetado no `index.ts:929-946`; testes AC1/AC4 (mantida, devolvida, 3ª tentativa) |
+| 2 | ATENDIDO (ressalva Q-08) | `refund_failed` só com código da allowlist; teste com 8 casos × `p_retryable` sem ids nem path |
+| 3 | ATENDIDO | `quotaOutcome` na resposta (`index.ts:953-959`); `publicFailureMessage` por desfecho; matriz 12×3 executada |
+| 4 | ATENDIDO | testes de execução; regex estrutural ajustado sem afrouxar |
+| 5 | ATENDIDO | `reanalysisEligibility` + `page.tsx`; teste 6 status × 16 `erro_ia` |
+| 6 | ATENDIDO | `interpretParseLaudoOutcome` executado para todas as disposições (corpos montados por `planClaimDisposition`/`mapClaimRpcError`), not found, cota, mantida/devolvida/não confirmada |
+| 7 | ATENDIDO | (a)(b) código + psql; (c) funções reais executadas, claim simulado (Q-05); (d) teste da função pura |
+| 8 | **PARCIAL** | tabela `erro_ia` → aviso correta e testada; aviso desatualizado depois de falha na lista (Q-01) e falso para ator que não é dono da reserva (Q-02) |
+| 9 | ATENDIDO (ressalva Q-02) | só afirma o confirmado; contador só em sucesso; `router.refresh()` em todo desfecho |
+| 10 | ATENDIDO (ressalva Q-03) | `decideAfterStatusCheck` + rota de status + single-flight, todos executados |
+| 11 | ATENDIDO (doc Q-07) | pgTAP N e S passam; J/C/D citados e conferidos |
+| 12 | ATENDIDO | elegibilidade de `stale_processing_recovered` com aviso (a) testada; runbook item 6 só leitura e contagens |
+| 13 | ATENDIDO | runbook §2.1 (tabela, (b), (c), cron, item 4) |
+| 14 | ATENDIDO | todos os gates listados no AC verdes (tabela acima); sem PII nos logs novos |
+
+#### Achados
+
+| # | Severidade | Categoria | Achado | Recomendação |
+|---|---|---|---|---|
+| Q-01 | medium | requirements (AC8) | `ReanalyzeLaudoAction.tsx:46` guarda o aviso em `useState(notice)` e só o atualiza após a consulta de status (`:55`). Depois de uma falha **confirmada** (`:85-91`, `canRetry: true`), o botão volta com o aviso antigo. Exemplo: laudo `review_rejected` → reenvio cobra 1 → `provider_timeout` com `quotaOutcome: kept`. A tela mostra "O servidor confirmou que a cota reservada foi mantida" e, no clique seguinte, "Esta nova análise consome 1 análise… A tentativa anterior não pode ser reaproveitada", o que é falso (o banco devolve `reclaimed`). O `router.refresh()` não corrige, porque o estado local ignora a prop nova. O `LaudoUploader` faz certo (`kept` → (b), `returned` → (a), resto → neutro). O erro é conservador (exagera a cobrança, nunca promete devolução). | Derivar o aviso do desfecho, como no uploader: `kept` → `may_reuse_reservation`, `returned` → `new_analysis`, demais → `neutral`. Teste da derivação |
+| Q-02 | medium | requirements (AC8/AC9, D1) | Quem não é o dono da reserva aberta (`clinic_admin`, ou autor por `created_by` diferente do ator que reservou) vê a ação num laudo `erro` recuperável. O banco devolve `processing` sem cobrança (**provado em psql**: autor `claimed` → refund `retryable_reserved` → laudo `erro`/`provider_timeout` → `clinic_admin` recebe `processing`, cota 0). A tela diz "Este laudo já está em processamento. Aguarde alguns minutos" e esconde o botão, mas a lista continua mostrando "erro" e a reserva só sai pelo reaper, que roda **diariamente** (até ~24 h). O aviso (b), "será reaproveitada sem nova cobrança", não vale para esse ator. Sem impacto de cota nem de segurança. | @po decide: texto específico para esse caso (por exemplo "outra pessoa tem uma tentativa aberta; ela será liberada automaticamente") ou restringir a ação nos erros recuperáveis. Registrar o caso no runbook §2.1 |
+| Q-03 | low | requirements (AC10, escopo) | `decideAfterStatusCheck` libera `pendente` (`laudo-reanalysis.ts:258-259`). O AC10 não lista `pendente`. É **seguro**: o claim grava `processando` na mesma transação, e requisições concorrentes se serializam pelo `FOR UPDATE` e recebem `processing` (cenário N(2)). No uploader `pendente` é o estado normal da primeira análise. Foi registrado pelo @dev, mas não foi validado pelo @po. | @po ratifica (ou pede bloqueio) no `*review-concerns` |
+| Q-04 | low | security | `GET /api/laudos/:id/status` não tem rate limit (as mutações e `lab/export` usam `consumeClinicalRateLimit`). É somente leitura, por RLS, devolve só códigos e respeita a mesma visibilidade da lista. | Adicionar escopo de rate limit de leitura numa story futura (com @data-engineer se precisar de escopo novo) |
+| Q-05 | low | tests (AC7(c)) | O teste "byte a byte" executa as funções reais da decisão, mas simula o claim em JS e não executa `respond()`/headers do `index.ts`; compara `JSON.stringify({status, body})`, não a `Response`. Coberto por esta revisão (mesma `respond()` nos dois caminhos) e pela prova em psql. | Junto com o Q-01 da `ITER-002` (handler executável), testar a `Response` real |
+| Q-06 | low | tests | O B3 de `iter002-laudo-ia-flow.test.ts` passou a provar "sem refund" com `mapClaimRpcError.length === 2`, que não prova nada. A garantia real continua no teste estrutural (uma única chamada de refund, dentro de `if (supabase && activeClaim)`). | Remover a asserção ou trocar por uma que verifique que `handleClaimRpcError` não referencia refund |
+| Q-07 | low | docs (AC11) | Confirmada a divergência de **redação** apontada pelo @data-engineer: depois de erro terminal, o total líquido do percurso é 1 (B6 2→1, C2 1→2), não 2. O comportamento está certo, o texto do AC não. | @po corrige a redação do AC11 |
+| Q-08 | low | code (AC2) | `refund_laudo_ia` levanta `completed_claim_cannot_be_refunded` e `claim_token_required` (`20261201120200_…sql:279`, `:284`), que não estão em `REFUND_FAILURE_LOG_CODES` e viram `unknown`. É seguro (sem PII), mas perde diagnóstico. | Incluir os dois códigos na allowlist |
+| Q-09 | low | process | A tarefa do @po "Revisar os textos da D3" continua aberta. | @po revisa os textos D3 junto com Q-01/Q-02 |
+
+Nenhum achado high. **Nenhum vazamento em AC7.** Nenhuma PII nos logs novos (`refund_failed {code}`, `missing_clinic_context`, `claim_*`, `lookup failed {code}`).
+
+#### Não verificado (limitações classificadas)
+
+- **Bundle no edge-runtime** (último passo do job `edge-contract`): imagem bloqueada pelo proxy. Risco baixo, porque `deno check --frozen` passou com o mesmo lock. Fica para o CI.
+- **E2E com sessão e banco reais** (fora de escopo pela story): a página real da lista, o filtro por autoria com membership real, o `router.refresh()` real e a Edge implantada não foram exercitados. Mitigação: runbook §2.1(d) itens 4 e 6, com conta e PDF sintéticos.
+- **Navegador**: o @dev usou rotas simuladas e sessão falsa. Esta revisão não repetiu, e a conclusão vem da leitura do código e dos testes de lógica. O `LaudoUploader` com desfecho desconhecido não foi exercitado em navegador por ninguém.
+- **CodeRabbit**: indisponível; substituído por revisão manual.
+- **Tempo de resposta** (inexistente × recusado pelo claim): risco residual aceito na D1, não medido.
+
+### Gate Status
+
+Gate: CONCERNS → registrado nesta seção (sem arquivo em `docs/qa/gates/`, ver AUTO-DECISION). Motivo: AC1–AC7 e AC9–AC14 atendidos, com a segurança do AC7 provada no código e no banco. AC8 fica parcial por dois problemas de texto de aviso de cota (Q-01, Q-02, medium), sem impacto de cota nem de segurança. Próximo passo: @devops `*push`; @po `*review-concerns ITER-002.1` (Q-01, Q-02, Q-03, Q-07, Q-09). Produção continua fora do Done: aplicação pelo runbook, na janela da `ITER-002` e com confirmação do dono.
 
 ## Change Log
 
@@ -275,3 +382,4 @@ _(vazio — preenchido pelo @qa)_
 | 2026-12-01 | 0.2.2 | AC11: pgTAP `laudo_ia_resend_test.sql` (cenários N e S, 20 testes); J, C e D citados do `laudo_ia_flow_behavior_test.sql`; divergência de redação sobre o total após erro terminal registrada | @data-engineer (Dara) |
 | 2026-12-01 | 0.3.0 | Status: Ready → InProgress (início do @dev) | @dev (Dex) |
 | 2026-12-01 | 0.3.1 | Refund conferido pela disposição com `quotaOutcome` e mensagem por desfecho (AC1-AC4); D1 aplicada sem vazamento antes do claim (AC7); reenvio pela lista com aviso de cota, tradução honesta da resposta e consulta do estado real após desfecho desconhecido (AC5, AC6, AC8-AC10); runbook §2.1 corrigido (AC12, AC13); D3 e D4 registradas. Status: InProgress → InReview | @dev (Dex) |
+| 2026-12-01 | 0.3.2 | QA Gate CONCERNS — Status: InReview → Done. Gates reexecutados verdes (lint, typecheck, 251 testes, check:edge, check:migrations, build, db reset, pgTAP 253, deno check/lint do CI); AC7 sem vazamento (provado no banco). AC8 parcial: Q-01 e Q-02 (medium), mais Q-03 a Q-09 (low). Produção fora do Done | @qa (Quinn) |

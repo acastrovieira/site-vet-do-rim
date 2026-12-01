@@ -692,30 +692,258 @@ export function planClaimDisposition(disposition: unknown): ClaimDispositionPlan
   }
 }
 
-/** Mensagens públicas por código de falha, sem detalhe interno. */
-export function publicFailureMessage(code: LaudoIaErrorCode, retryable: boolean): string {
+// ── ITER-002.1: desfecho da cota confirmado pelo banco (Q-02) ──────────────
+
+/**
+ * Desfecho da cota depois de uma falha com claim ativo (D3 da ITER-002.1):
+ * - `kept`: o banco confirmou que a reserva foi mantida (retryable_reserved,
+ *   already_retryable) — a próxima tentativa do mesmo ator reaproveita.
+ * - `returned`: o banco confirmou a devolução (refunded, already_refunded).
+ * - `unconfirmed`: nada foi confirmado (erro de RPC, exceção, resposta vazia
+ *   ou disposição inesperada). A tela não pode afirmar nada sobre a cota.
+ */
+export type QuotaOutcome = "kept" | "returned" | "unconfirmed";
+
+/** Códigos que podem aparecer no log `event=refund_failed` (allowlist fechada). */
+export const REFUND_FAILURE_LOG_CODES = [
+  "claim_not_found",
+  "service_role_required",
+  "invalid_request",
+  "stale_or_invalid_claim",
+  "invalid_claim_state",
+  "laudo_not_found",
+  "idempotency_conflict",
+  "unexpected_disposition",
+  "empty_response",
+  "rpc_exception",
+  "unknown",
+] as const;
+export type RefundFailureLogCode = typeof REFUND_FAILURE_LOG_CODES[number];
+
+export interface RefundLaudoIaArgs {
+  p_clinic_id: string;
+  p_actor_user_id: string;
+  p_laudo_id: string;
+  p_claim_id: string;
+  p_claim_token: string | null;
+  p_idempotency_key: string;
+  p_retryable: boolean;
+  p_error_code: LaudoIaErrorCode;
+}
+
+export interface RefundRpcResult {
+  data: unknown;
+  error: { message?: string | null; code?: string | null } | null;
+}
+
+export interface ConfirmRefundDeps {
+  /** Chama `refund_laudo_ia` (no index.ts: `supabase.rpc("refund_laudo_ia", args)`). */
+  callRefund: (args: RefundLaudoIaArgs) => PromiseLike<RefundRpcResult>;
+  /** Recebe só um código da allowlist; nunca mensagem crua nem ids. */
+  logRefundFailure: (code: RefundFailureLogCode) => void;
+}
+
+export interface ConfirmedRefund {
+  outcome: QuotaOutcome;
+  /** Disposição devolvida pelo banco, quando reconhecida. */
+  disposition: "retryable_reserved" | "already_retryable" | "refunded" | "already_refunded" | null;
+}
+
+const KEPT_DISPOSITIONS = new Set(["retryable_reserved", "already_retryable"]);
+const RETURNED_DISPOSITIONS = new Set(["refunded", "already_refunded"]);
+
+function refundErrorLogCode(message: unknown): RefundFailureLogCode {
+  if (typeof message !== "string") return "unknown";
+  const trimmed = message.trim();
+  return (REFUND_FAILURE_LOG_CODES as readonly string[]).includes(trimmed)
+    && trimmed !== "unexpected_disposition"
+    && trimmed !== "empty_response"
+    && trimmed !== "rpc_exception"
+    ? trimmed as RefundFailureLogCode
+    : "unknown";
+}
+
+/**
+ * AC1/AC2 (ITER-002.1): executa `refund_laudo_ia` e decide o desfecho da cota
+ * PELA DISPOSIÇÃO devolvida pelo banco — não pelo `p_retryable` enviado.
+ * Com `p_retryable = true`, `refunded` é a 3ª tentativa (o banco libera a
+ * reserva). Disposição de "mantida" em pedido terminal é incoerente e conta
+ * como não confirmada. Qualquer desfecho não confirmado registra
+ * `event=refund_failed` com um código da allowlist.
+ */
+export async function confirmRefund(
+  deps: ConfirmRefundDeps,
+  args: RefundLaudoIaArgs,
+): Promise<ConfirmedRefund> {
+  let result: RefundRpcResult;
+  try {
+    result = await deps.callRefund(args);
+  } catch {
+    deps.logRefundFailure("rpc_exception");
+    return { outcome: "unconfirmed", disposition: null };
+  }
+
+  if (result?.error) {
+    deps.logRefundFailure(refundErrorLogCode(result.error.message));
+    return { outcome: "unconfirmed", disposition: null };
+  }
+
+  const rows = Array.isArray(result?.data) ? result.data : [];
+  const row = rows[0];
+  const disposition = isRecord(row) ? row.disposition : undefined;
+  if (disposition === undefined) {
+    deps.logRefundFailure("empty_response");
+    return { outcome: "unconfirmed", disposition: null };
+  }
+
+  if (typeof disposition === "string" && KEPT_DISPOSITIONS.has(disposition) && args.p_retryable) {
+    return { outcome: "kept", disposition: disposition as ConfirmedRefund["disposition"] };
+  }
+  if (typeof disposition === "string" && RETURNED_DISPOSITIONS.has(disposition)) {
+    return { outcome: "returned", disposition: disposition as ConfirmedRefund["disposition"] };
+  }
+
+  deps.logRefundFailure("unexpected_disposition");
+  return { outcome: "unconfirmed", disposition: null };
+}
+
+function failureCause(code: LaudoIaErrorCode): string {
   switch (code) {
     case "provider_rate_limited":
     case "provider_unavailable":
-      return "Serviço de IA temporariamente indisponível. A cota reservada foi mantida; tente novamente em alguns minutos.";
+      return "Serviço de IA temporariamente indisponível.";
     case "provider_timeout":
-      return "O processamento demorou demais. A cota reservada foi mantida; tente novamente.";
+      return "O processamento demorou demais.";
     case "provider_rejected":
-      return "O serviço de IA recusou este laudo. A cota foi devolvida; use a extração gratuita ou fale com o suporte.";
+      return "O serviço de IA recusou este laudo.";
     case "result_too_large":
-      return "A resposta da IA veio incompleta e foi descartada. A cota foi devolvida; tente novamente ou use a extração gratuita.";
+      return "A resposta da IA veio incompleta e foi descartada.";
     case "storage_missing":
-      return "Erro ao acessar o arquivo PDF no armazenamento. Tente novamente; se persistir, faça o upload de novo.";
+      return "Erro ao acessar o arquivo PDF no armazenamento.";
     case "invalid_pdf":
-      return "Arquivo PDF inválido ou corrompido. Verifique o arquivo e tente novamente.";
+      return "Arquivo PDF inválido ou corrompido.";
     case "invalid_provider_response":
     case "invalid_result_schema":
-      return "Não foi possível interpretar a resposta da IA. A cota foi devolvida; tente novamente ou use a extração gratuita.";
+      return "Não foi possível interpretar a resposta da IA.";
     case "internal_processing_error":
       return "Serviço de IA não configurado. Contate o suporte técnico.";
     default:
-      return retryable
-        ? "Não foi possível processar o laudo agora. Tente novamente."
-        : "Não foi possível processar o laudo. Use a extração gratuita ou fale com o suporte.";
+      return "Não foi possível processar o laudo agora.";
   }
+}
+
+export const QUOTA_KEPT_SENTENCE = "A cota reservada foi mantida; tente novamente.";
+export const QUOTA_RETURNED_SENTENCE = "A cota foi devolvida.";
+export const QUOTA_UNCONFIRMED_SENTENCE =
+  "O status da sua cota será reconciliado automaticamente; você pode tentar novamente pela lista de laudos.";
+
+/**
+ * AC3 (ITER-002.1): mensagem pública escolhida pelo DESFECHO CONFIRMADO da
+ * cota, não só pela classificação do erro. "Mantida" e "devolvida" só
+ * aparecem quando o banco confirmou; `unconfirmed` usa texto neutro.
+ */
+export function publicFailureMessage(code: LaudoIaErrorCode, quota: QuotaOutcome): string {
+  const cause = failureCause(code);
+  switch (quota) {
+    case "kept":
+      return `${cause} ${QUOTA_KEPT_SENTENCE}`;
+    case "returned":
+      return code === "invalid_pdf"
+        ? `${cause} ${QUOTA_RETURNED_SENTENCE} Verifique o arquivo ou use a extração gratuita.`
+        : `${cause} ${QUOTA_RETURNED_SENTENCE} Você pode tentar novamente pela lista de laudos ou usar a extração gratuita.`;
+    default:
+      return `${cause} ${QUOTA_UNCONFIRMED_SENTENCE}`;
+  }
+}
+
+// ── ITER-002.1 (D1/AC7): nada do laudo antes do claim ─────────────────────
+
+export interface PublicResponse {
+  status: 200 | 503;
+  body: Record<string, unknown>;
+}
+
+/**
+ * Corpo ÚNICO de "laudo não encontrado". Usado para laudo inexistente, para
+ * laudo sem clínica e para TODA recusa do claim (`laudo_not_found`: sem
+ * membership, outra clínica, membro que não é autor nem clinic_admin). Sem
+ * `code` nem campo extra: as respostas são idênticas byte a byte.
+ */
+export const LAUDO_NOT_FOUND_MESSAGE = "Laudo não encontrado. Tente fazer o upload novamente.";
+export function laudoNotFoundResponse(): PublicResponse {
+  return { status: 200, body: { success: false, error: LAUDO_NOT_FOUND_MESSAGE } };
+}
+
+export type PreClaimLogEvent = "missing_clinic_context";
+
+export type PreClaimDecision =
+  | { proceed: true; clinicId: string }
+  | { proceed: false; response: PublicResponse };
+
+/**
+ * Etapa "laudo lido com service role → seguir para o claim ou responder"
+ * (D1). Não há mais pré-filtro por `vet_id` nem checagem de path: quem pode
+ * acionar a IA é decidido só por `claim_laudo_ia` (autor por vet_id ou
+ * created_by, ou clinic_admin), que também confere o path canônico
+ * (`path_mismatch`) depois de autorizar. Antes do claim, a única resposta
+ * possível é a de laudo inexistente.
+ */
+export function decidePreClaim(
+  lookup: { data: { clinic_id: string | null } | null; error: unknown },
+  log: (event: PreClaimLogEvent) => void,
+): PreClaimDecision {
+  if (lookup.error || !lookup.data) return { proceed: false, response: laudoNotFoundResponse() };
+  if (!lookup.data.clinic_id) {
+    // Sem id nenhum no log; a resposta é a de laudo inexistente.
+    log("missing_clinic_context");
+    return { proceed: false, response: laudoNotFoundResponse() };
+  }
+  return { proceed: true, clinicId: lookup.data.clinic_id };
+}
+
+export type ClaimErrorLogEvent = "claim_idempotency_conflict" | "claim_unexpected_failure";
+
+/**
+ * Traduz o erro de `claim_laudo_ia` (nenhuma reserva existe; nunca há refund
+ * aqui). `laudo_not_found` devolve exatamente `laudoNotFoundResponse()`.
+ * `path_mismatch` só chega para ator já autorizado pelo banco.
+ */
+export function mapClaimRpcError(
+  message: string,
+  log: (event: ClaimErrorLogEvent) => void,
+): PublicResponse {
+  if (message.includes("laudo_not_found")) return laudoNotFoundResponse();
+  if (message.includes("quota_exhausted") || message.includes("quota_cycle_expired")) {
+    return {
+      status: 200,
+      body: { success: false, code: "quota_exhausted", error: "Limite de análises gratuitas atingido. Aguarde a renovação mensal." },
+    };
+  }
+  if (message.includes("path_mismatch")) {
+    return {
+      status: 200,
+      body: { success: false, code: "file_not_ready", error: "O arquivo salvo não está pronto para análise. Faça o upload novamente." },
+    };
+  }
+  if (message.includes("already_processing")) {
+    return {
+      status: 200,
+      body: { success: false, code: "processing", retryable: true, error: "Este laudo já está em processamento. Aguarde alguns minutos e tente novamente." },
+    };
+  }
+  if (message.includes("idempotency_conflict")) {
+    log("claim_idempotency_conflict");
+    return {
+      status: 200,
+      body: { success: false, code: "processing", retryable: true, error: "Não foi possível iniciar o processamento agora. Tente novamente." },
+    };
+  }
+  if (message.includes("claim_conflict")) {
+    return { status: 200, body: { success: false, error: "Não foi possível iniciar o processamento agora. Tente novamente." } };
+  }
+  if (message.includes("service_role_required") || message.includes("quota_not_configured")) {
+    return { status: 503, body: { success: false, error: "Não foi possível validar a autorização." } };
+  }
+  log("claim_unexpected_failure");
+  return { status: 200, body: { success: false, error: "Não foi possível processar o laudo agora. Tente novamente." } };
 }

@@ -2,7 +2,7 @@
 
 ## Status
 
-Ready
+InProgress
 
 **Executor:** @dev para a Edge Function `parse-laudo`, a lista de laudos, o `LaudoUploader` e os testes; @data-engineer **somente** para o pgTAP do AC11 (arquivo de teste, sem migration); @devops para push/PR e para a aplicação em produção, na mesma janela da `ITER-002`, pelo runbook e com confirmação do dono.
 **Quality gate:** @qa (`*qa-gate`), diferente dos executores. CodeRabbit: a CLI só roda em WSL; se estiver indisponível, o @qa registra revisão manual em QA Results (mesmo padrão da `ITER-000` e da `ITER-002`).
@@ -128,8 +128,8 @@ Cada critério indica o achado (Q-02, Q-03), o objetivo da Sprint 2 ou o item do
 - [ ] `npm run lint`, `typecheck`, `test`, `check:edge`, `check:migrations`, `deno check` e `deno lint` do CI (AC14)
 
 ### @data-engineer (somente teste, sem migration)
-- [ ] Cenário pgTAP do 504 com worker vivo, reenvio após `review_rejected`, erro terminal e `stale_processing_recovered`, ou citação dos cenários existentes que já provam cada percurso (AC11)
-- [ ] `supabase db reset --local --no-seed` e `supabase test db --local` verdes (AC11, AC14)
+- [x] Cenário pgTAP do 504 com worker vivo, reenvio após `review_rejected`, erro terminal e `stale_processing_recovered`, ou citação dos cenários existentes que já provam cada percurso (AC11)
+- [x] `supabase db reset --local --no-seed` e `supabase test db --local` verdes (AC11, AC14)
 
 ### @qa
 - [ ] Executar os gates do AC14 e conferir AC1 a AC14 com evidência (testes que executam a lógica, não regex)
@@ -163,11 +163,35 @@ M (2 a 3 dias de agente): Edge Function (função de refund e mensagens), lista 
 
 ## Dev Agent Record
 
-_(vazio — preenchido pelos agentes executores)_
+### @data-engineer (Dara) — AC11, 2026-12-01 (somente teste; nenhuma migration, nenhuma função alterada)
+
+**Arquivo novo:** `supabase/tests/laudo_ia_resend_test.sql` (20 testes, fixtures sintéticas próprias dentro de `BEGIN … ROLLBACK`).
+
+| Percurso do AC11 | Onde está provado |
+|---|---|
+| 504 com worker vivo: (1) `claimed`, 1 unidade → (2) chave nova com lease válida → `processing`, sem cobrança, sem claim novo, claim do worker intacto → (3) lease vence → chave nova → `reclaimed`, mesmo claim, tentativa 2, cota inalterada; o `finalize` do worker antigo (chave e token antigos) é recusado com `claim_not_found` → (4) `finalize` → `aguardando_revisao`, **exatamente 1 unidade** no percurso, 1 claim consumido, 0 abertos | **novo**: cenário N de `laudo_ia_resend_test.sql` |
+| Reenvio de `stale_processing_recovered` cobra 1 | **novo**: cenário S de `laudo_ia_resend_test.sql`. O reaper libera o laudo sem mexer na cota; o reenvio devolve `claimed` e a cota vai de 1 para 2 |
+| Reenvio após `review_rejected` cobra 1 nova unidade (total 2) | citado: cenário J de `supabase/tests/laudo_ia_flow_behavior_test.sql:1010-1071` (J5: `claimed`, `quota_used` = valor após o finalize + 1, claim novo) |
+| Reenvio após erro terminal cobra 1 nova reserva | citado: cenário C de `laudo_ia_flow_behavior_test.sql:467-507`. B6: refund terminal devolve, 2 → 1. C2: chave nova → `claimed`, 1 → 2. C3: refund repetido idempotente |
+| Recusa sem cobrança para quem não é autor nem `clinic_admin` (base do AC7) | citado: cenário D de `laudo_ia_flow_behavior_test.sql:510-568` |
+
+**Divergência de redação (não de comportamento):** o AC11 diz que o reenvio após `review_rejected` **e** após erro terminal "cobra exatamente 1 nova unidade (total 2 no percurso)".
+- **Após `review_rejected`:** o total é 2, porque a leitura rejeitada foi consumida no `finalize` e não volta (D3 da `ITER-002`).
+- **Após erro terminal:** o banco **devolve** a unidade no refund. O reenvio cobra 1 nova, mas o total líquido do percurso é **1** (2 reservas, 1 devolvida); é o que o cenário C prova.
+
+Nada no banco foi alterado por isso.
+
+**Evidências (local, CLI 2.107.0, `DO_NOT_TRACK=1`):**
+- `db reset --local --no-seed`: exit 0, `Finished supabase db reset`.
+- `test db --local`: `Files=10, Tests=253, Result: PASS`.
+- `npm run check:migrations`: `Migration integrity PASS: 37 active file(s)`.
 
 ## File List
 
-_(vazia — preenchida pelo @dev e pelo @data-engineer)_
+| Arquivo | Ação | Autor |
+|---|---|---|
+| `supabase/tests/laudo_ia_resend_test.sql` | criado (AC11) | @data-engineer |
+| `docs/stories/ITER-002.1.reenvio-laudo-e-refund.md` | alterado (checkboxes do @data-engineer, Dev Agent Record, File List, Change Log) | @data-engineer |
 
 ## QA Results
 
@@ -180,3 +204,4 @@ _(vazio — preenchido pelo @qa)_
 | 2026-12-01 | 0.1 | Story criada em Draft a partir dos achados Q-02 e Q-03 do QA gate da `ITER-002` (Q-01, Q-04 e Q-06 a Q-09 fora de escopo; Q-05 como decisão D1 do @po) | @sm (River) |
 | 2026-12-01 | 0.2.0 | Validação @po: D1 decidida (pré-filtro `vet_id` removido; alternativa de manter apagada do AC7) com AC7(b)/(c) de não vazamento antes do claim (`clinic_id` nulo e path não canônico com resposta idêntica à de laudo inexistente; `path_mismatch` só pelo claim) e AC7(d) para a tela; D2 decidida (todos os `erro_ia` conhecidos menos `invalid_pdf`; nulo e desconhecido fora); D5 decidida (`pendente` fora, candidato a story seguinte); AC1 e AC4 corrigidos (desfecho pela disposição: `refunded` com `p_retryable = true` na terceira tentativa é "devolvida", não "não confirmada"; ajuste do teste por regex de `parse-laudo-contracts.test.ts:196-202`, que quebraria com a extração); AC11 cita o cenário D; AC13 sem referência à opção descartada; Definição de pronto explicita que D6 não bloqueia o Done; riscos de vazamento e de teste estrutural | @po (Pax) |
 | 2026-12-01 | 0.2.1 | Validated GO (9/10) — Status: Draft → Ready | @po (Pax) |
+| 2026-12-01 | 0.2.2 | AC11: pgTAP `laudo_ia_resend_test.sql` (cenários N e S, 20 testes); J, C e D citados do `laudo_ia_flow_behavior_test.sql`; divergência de redação sobre o total após erro terminal registrada | @data-engineer (Dara) |

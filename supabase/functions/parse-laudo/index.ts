@@ -3,18 +3,23 @@ import { createClient } from "@supabase/supabase-js";
 import {
   callProviderWithRetries,
   canFinalizeWithinLease,
+  confirmRefund,
   containClinicalInference,
   createDeadline,
   type Deadline,
+  decidePreClaim,
   extractGeminiOutputText,
   extractOpenAIOutputText,
   getCorsHeaders,
+  mapClaimRpcError,
   MAX_OUTPUT_TOKENS,
   MAX_PDF_BYTES,
   planClaimDisposition,
   PROVIDER_BUDGET_MS,
   ProviderFailure,
+  type PublicResponse,
   publicFailureMessage,
+  type QuotaOutcome,
   readBoundedJsonResponse,
   readRequestBody,
   withDeadline,
@@ -537,39 +542,31 @@ async function callOpenAI(
   });
 }
 
-// ── Tratamento das falhas de claim_laudo_ia (nenhum claim existe ainda,
-//    portanto nunca chamamos refund aqui — so ha o que compensar depois que
-//    o claim tiver sucesso). Mensagens publicas sem detalhe interno. ────────
+// ── Respostas decididas por funções puras de contracts.ts (ITER-002.1) ──
+// Erros de claim_laudo_ia: nenhuma reserva existe, portanto nunca ha refund
+// aqui. A traducao (inclusive a resposta identica de "laudo nao encontrado")
+// fica em mapClaimRpcError, testada no Node.
+function respond(decision: PublicResponse, corsHeaders: Record<string, string>): Response {
+  return new Response(JSON.stringify(decision.body), {
+    status: decision.status,
+    headers: { ...corsHeaders, "Content-Type": "application/json", "Cache-Control": "no-store" },
+  });
+}
+
 function handleClaimRpcError(
   message: string,
   corsHeaders: Record<string, string>,
 ): Response {
-  if (message.includes("quota_exhausted") || message.includes("quota_cycle_expired")) {
-    return ok({ success: false, error: "Limite de análises gratuitas atingido. Aguarde a renovação mensal." }, corsHeaders);
-  }
-  if (message.includes("already_processing")) {
-    // ITER-002: só ocorre para laudo `processando` sem claim com atividade
-    // recente (< 15 min, D8) ou laudo descartado.
-    return ok({ success: false, code: "processing", retryable: true, error: "Este laudo já está em processamento. Aguarde alguns minutos e tente novamente." }, corsHeaders);
-  }
-  if (message.includes("idempotency_conflict")) {
-    // ITER-002 (B3): chave desta requisicao ja usada com outro laudo/ator.
-    // A chave e gerada por requisicao, entao isto so ocorre por defeito; nao
-    // ha reserva a compensar.
-    console.error("[parse-laudo] event=claim_idempotency_conflict");
-    return ok({ success: false, code: "processing", retryable: true, error: "Não foi possível iniciar o processamento agora. Tente novamente." }, corsHeaders);
-  }
-  if (message.includes("claim_conflict")) {
-    return ok({ success: false, error: "Não foi possível iniciar o processamento agora. Tente novamente." }, corsHeaders);
-  }
-  if (message.includes("laudo_not_found")) {
-    return ok({ success: false, error: "Laudo não encontrado. Tente fazer o upload novamente." }, corsHeaders);
-  }
-  if (message.includes("service_role_required") || message.includes("quota_not_configured")) {
-    return authorizationUnavailable(corsHeaders);
-  }
-  console.error("[parse-laudo] event=claim_unexpected_failure");
-  return ok({ success: false, error: "Não foi possível processar o laudo agora. Tente novamente." }, corsHeaders);
+  return respond(
+    mapClaimRpcError(message, (event) => {
+      if (event === "claim_idempotency_conflict") {
+        console.error("[parse-laudo] event=claim_idempotency_conflict");
+      } else {
+        console.error("[parse-laudo] event=claim_unexpected_failure");
+      }
+    }),
+    corsHeaders,
+  );
 }
 
 // ── Handler principal ────────────────────────────────────────────────────
@@ -669,36 +666,27 @@ Deno.serve(async (req: Request) => {
       return ok({ success: false, error: "ID do laudo invalido." }, corsHeaders);
     }
 
-    // ── Busca laudo ─────────────────────────────────────────────────────
-    const { data: laudo, error: laudoError } = await supabase
+    // ── Busca laudo (ITER-002.1, D1/AC7) ────────────────────────────────
+    // So a clinica do laudo e lida antes do claim, para montar a chamada.
+    // NAO ha pre-filtro por vet_id nem checagem de path aqui: quem pode
+    // acionar a IA e decidido so por claim_laudo_ia (autor por vet_id ou
+    // created_by, ou clinic_admin, com membership ativa), que tambem confere
+    // o path canonico (path_mismatch) depois de autorizar. Antes do claim, a
+    // unica resposta possivel e a de laudo inexistente (decidePreClaim), para
+    // nao revelar existencia, clinica ou path a quem o claim recusaria.
+    const laudoLookup = await supabase
       .from("laudos_pdf")
-      .select("id, storage_path, status, vet_id, clinic_id")
+      .select("clinic_id")
       .eq("id", laudoId)
-      .single();
+      .maybeSingle();
 
-    if (laudoError || !laudo || laudo.vet_id !== user.id) {
-      return ok({ success: false, error: "Laudo não encontrado. Tente fazer o upload novamente." }, corsHeaders);
-    }
-    // Dependencia de ordem de deploy: as migrations de tenancy
-    // (20260718100000_tenancy_expand e 20260718100100_tenancy_backfill_default_clinic)
-    // precisam ja estar aplicadas ANTES do deploy desta funcao. Se clinic_id vier
-    // nulo aqui (backfill nao rodou), falhamos cedo e sem detalhe interno — o
-    // proprio claim_laudo_ia rejeitaria com invalid_request de qualquer forma,
-    // mas checar aqui evita depender da mensagem crua da RPC para esse caso.
-    if (!laudo.clinic_id) {
-      console.error("[parse-laudo] event=missing_clinic_context");
-      return ok({ success: false, error: "Servico temporariamente indisponivel." }, corsHeaders);
-    }
-
-    // O upload e reservado pelo servidor no caminho canonico da clinica.
-    // A verificacao antiga por prefixo de usuario rejeitava todos os laudos
-    // criados pelo fluxo atual (clinics/{clinic}/laudos/{laudo}/original.pdf)
-    // antes mesmo de a IA ser chamada.
-    const expectedStoragePath = `clinics/${laudo.clinic_id}/laudos/${laudo.id}/original.pdf`;
-    if (laudo.storage_path !== expectedStoragePath) {
-      console.error("[parse-laudo] event=storage_path_contract_violation");
-      return ok({ success: false, error: "O arquivo salvo não está pronto para análise. Faça o upload novamente." }, corsHeaders);
-    }
+    const preClaim = decidePreClaim(
+      { data: laudoLookup.data, error: laudoLookup.error },
+      // Unico evento possivel; sem id nenhum.
+      () => console.error("[parse-laudo] event=missing_clinic_context"),
+    );
+    if (!preClaim.proceed) return respond(preClaim.response, corsHeaders);
+    const laudoClinicId = preClaim.clinicId;
 
     // ── claim_laudo_ia: reserva atomica de cota + estado ANTES de qualquer
     //    chamada externa. ITER-002 (D1): a chave de idempotencia continua
@@ -714,7 +702,7 @@ Deno.serve(async (req: Request) => {
     const deadline = createDeadline(PROVIDER_BUDGET_MS);
     const { data: claimRows, error: claimError } = await supabase
       .rpc("claim_laudo_ia", {
-        p_clinic_id: laudo.clinic_id,
+        p_clinic_id: laudoClinicId,
         p_actor_user_id: user.id,
         p_laudo_id: laudoId,
         p_idempotency_key: idempotencyKey,
@@ -754,7 +742,7 @@ Deno.serve(async (req: Request) => {
     // ser compensada via refund_laudo_ia (nunca por update direto de status).
     activeClaim = {
       laudoId,
-      clinicId: laudo.clinic_id,
+      clinicId: laudoClinicId,
       actorUserId: user.id,
       idempotencyKey,
       claimId: claimResult.claim_id,
@@ -918,6 +906,9 @@ Deno.serve(async (req: Request) => {
       laudoStatus: "aguardando_revisao",
       data: resultadoIa,
       provider: providerUsed,
+      // D3 (ITER-002.1): `claimed` = reserva nova nesta requisicao;
+      // `reclaimed` = reserva de uma tentativa anterior reaproveitada.
+      claimDisposition: claimResult.disposition,
     }, corsHeaders);
 
   } catch (error) {
@@ -929,9 +920,19 @@ Deno.serve(async (req: Request) => {
     // (auth, validacao de body, laudo nao encontrado, erros da propria
     // claim_laudo_ia) ja retornaram acima e nunca chegam neste catch com
     // activeClaim nulo tendo reservado algo.
+    // ITER-002.1 (Q-02/AC1-AC3): o desfecho da cota vem da DISPOSICAO devolvida
+    // pelo banco (confirmRefund), nunca so da classificacao do erro. Sem claim
+    // ativo nao ha o que compensar nem o que afirmar: `unconfirmed`.
+    let quotaOutcome: QuotaOutcome = "unconfirmed";
     if (supabase && activeClaim) {
-      try {
-        await supabase.rpc("refund_laudo_ia", {
+      const client = supabase;
+      const refund = await confirmRefund(
+        {
+          callRefund: (args) => client.rpc("refund_laudo_ia", args),
+          // Nunca mensagem crua do banco nem ids: so o codigo da allowlist.
+          logRefundFailure: (code) => console.error("[parse-laudo] event=refund_failed", { code }),
+        },
+        {
           p_clinic_id: activeClaim.clinicId,
           p_actor_user_id: activeClaim.actorUserId,
           p_laudo_id: activeClaim.laudoId,
@@ -940,19 +941,21 @@ Deno.serve(async (req: Request) => {
           p_idempotency_key: activeClaim.idempotencyKey,
           p_retryable: classified.retryable,
           p_error_code: classified.code,
-        });
-      } catch {
-        // Nao propaga: o reaper/proxima tentativa reconcilia via expiracao de
-        // lease. Propagar aqui so trocaria uma mensagem generica por outra.
-        console.error("[parse-laudo] event=refund_failed");
-      }
+        },
+      );
+      quotaOutcome = refund.outcome;
     }
 
-    // Mensagem pública sem expor detalhes sensíveis. `retryable` diz ao
-    // cliente se a reserva foi mantida (nova tentativa reaproveita o claim).
-    const publicMsg = publicFailureMessage(classified.code, classified.retryable);
+    // Mensagem pública escolhida pelo desfecho confirmado (AC3).
+    const publicMsg = publicFailureMessage(classified.code, quotaOutcome);
 
     // Sempre retorna 200 para que o cliente consiga ler o corpo da resposta
-    return ok({ success: false, code: classified.code, retryable: classified.retryable, error: publicMsg }, corsHeaders);
+    return ok({
+      success: false,
+      code: classified.code,
+      retryable: classified.retryable,
+      quotaOutcome,
+      error: publicMsg,
+    }, corsHeaders);
   }
 });

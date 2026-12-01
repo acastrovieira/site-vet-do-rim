@@ -14,6 +14,14 @@ import type { ResultadoIA } from '@/lib/lab/transform-laudo-data'
 import { LOCAL_PARAMETER_CATALOG } from '@/lib/lab/local-extraction/parameter-catalog'
 import { extractLocalDraftFromPdf } from '@/lib/lab/local-extraction/pdf-extractor.client'
 import type { LocalPdfExtractionProgress } from '@/lib/lab/local-extraction/pdf-extractor.client'
+import { extractLocalDraftFromImage } from '@/lib/lab/local-extraction/image-extractor.client'
+import { photoErrorMessage } from '@/lib/lab/local-extraction/photo-intake'
+import {
+  buildLocalReviewBody,
+  canSaveLocalReview,
+  localReviewPresentation,
+  selectedReviewItems,
+} from '@/lib/lab/local-extraction/local-review'
 import type {
   LocalExtractedItem,
   LocalExtractionDraft,
@@ -23,12 +31,18 @@ import { ReviewItemCard, ReviewMetadataFields } from './ReviewFields'
 
 interface Props {
   file: File
+  /**
+   * LAB-ING-002: cópia sanitizada da foto (sem metadados). Quando presente, a
+   * leitura é feita sobre ela, e não sobre o PDF gerado a partir dela.
+   */
+  photoImage?: Blob | null
   laudoId: string | null
   disabled?: boolean
   onSaved: (result: ResultadoIA) => void
 }
 
-export function LocalExtractionReview({ file, laudoId, disabled = false, onSaved }: Props) {
+export function LocalExtractionReview({ file, photoImage = null, laudoId, disabled = false, onSaved }: Props) {
+  const input = photoImage ? 'photo' as const : 'pdf' as const
   const [draft, setDraft] = useState<LocalExtractionDraft | null>(null)
   const [progress, setProgress] = useState<LocalPdfExtractionProgress | null>(null)
   const [phase, setPhase] = useState<'idle' | 'extracting' | 'review' | 'saving' | 'saved' | 'error'>('idle')
@@ -42,10 +56,7 @@ export function LocalExtractionReview({ file, laudoId, disabled = false, onSaved
 
   useEffect(() => () => controllerRef.current?.abort(), [])
 
-  const selectedItems = useMemo(
-    () => draft?.items.filter((item) => item.selected && item.value !== null) ?? [],
-    [draft],
-  )
+  const selectedItems = useMemo(() => selectedReviewItems(draft), [draft])
   const duplicateSelected = new Set(selectedItems.map((item) => item.key)).size !== selectedItems.length
 
   function updateItem(id: string, updater: (item: LocalExtractedItem) => LocalExtractedItem) {
@@ -64,14 +75,19 @@ export function LocalExtractionReview({ file, laudoId, disabled = false, onSaved
     setConfirmed(false)
 
     try {
-      const extracted = await extractLocalDraftFromPdf(file, {
-        signal: controller.signal,
-        onProgress: setProgress,
-      })
+      const options = { signal: controller.signal, onProgress: setProgress }
+      const extracted = photoImage
+        ? await extractLocalDraftFromImage(photoImage, options)
+        : await extractLocalDraftFromPdf(file, options)
       setDraft(extracted)
       setPhase('review')
     } catch (reason) {
-      if (reason instanceof DOMException && reason.name === 'AbortError') {
+      if (photoImage) {
+        // AC15: mensagens fixas; o texto bruto do erro nunca chega à tela.
+        const aborted = reason instanceof DOMException && reason.name === 'AbortError'
+        setPhase(aborted ? 'idle' : 'error')
+        setError(photoErrorMessage(reason))
+      } else if (reason instanceof DOMException && reason.name === 'AbortError') {
         setPhase('idle')
         setError('Extração cancelada. O PDF não foi alterado.')
       } else {
@@ -114,8 +130,18 @@ export function LocalExtractionReview({ file, laudoId, disabled = false, onSaved
     setConfirmed(false)
   }
 
+  const presentation = localReviewPresentation(input, draft?.source ?? 'ocr')
+  const canSave = canSaveLocalReview({
+    disabled,
+    saving: phase === 'saving',
+    laudoId,
+    confirmed,
+    selectedCount: selectedItems.length,
+    duplicateSelected,
+  })
+
   async function saveReviewedResults() {
-    if (!draft || !laudoId || !confirmed || selectedItems.length === 0 || duplicateSelected) return
+    if (!draft || !canSave) return
     if (submitter.inFlight) return
     setPhase('saving')
     setError(null)
@@ -127,23 +153,7 @@ export function LocalExtractionReview({ file, laudoId, disabled = false, onSaved
           method: 'POST',
           credentials: 'same-origin',
           headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-          body: JSON.stringify({
-            idempotencyKey,
-            items: selectedItems.map((item) => ({
-              key: item.key,
-              value: item.value,
-              valueText: item.valueText,
-              unit: item.unit,
-              referenceMin: item.referenceMin,
-              referenceMax: item.referenceMax,
-              referenceText: item.referenceText,
-              page: item.page,
-            })),
-            laboratory: draft.metadata.laboratory,
-            collectionDate: draft.metadata.collectionDate,
-            resultDate: draft.metadata.resultDate,
-            source: draft.source,
-          }),
+          body: JSON.stringify(buildLocalReviewBody(draft, selectedItems, input, idempotencyKey)),
         })
         return { response: sent, body: await sent.json().catch(() => null) as SaveBody }
       }, ({ response: sent, body: parsed }) => sent.ok && Boolean(parsed?.ok))
@@ -210,7 +220,11 @@ export function LocalExtractionReview({ file, laudoId, disabled = false, onSaved
               Cancelar
             </button>
           </div>
-          <p className="text-xs text-emerald-700 dark:text-emerald-300">Em PDFs escaneados, o OCR pode demorar mais em celulares e tablets.</p>
+          <p className="text-xs text-emerald-700 dark:text-emerald-300">
+            {photoImage
+              ? 'A leitura de foto pode demorar mais em celulares e tablets.'
+              : 'Em PDFs escaneados, o OCR pode demorar mais em celulares e tablets.'}
+          </p>
         </div>
       )}
 
@@ -225,8 +239,11 @@ export function LocalExtractionReview({ file, laudoId, disabled = false, onSaved
         <div className="space-y-4">
           <div className="rounded-xl border border-emerald-200 bg-white p-3 text-xs text-slate-600 dark:border-emerald-500/20 dark:bg-white/5 dark:text-science-200">
             <p className="font-semibold text-slate-800 dark:text-white">
-              {draft.items.length} leitura{draft.items.length === 1 ? '' : 's'} encontrada{draft.items.length === 1 ? '' : 's'} · {draft.source === 'ocr' ? 'OCR local' : 'texto do PDF'}
+              {draft.items.length} leitura{draft.items.length === 1 ? '' : 's'} encontrada{draft.items.length === 1 ? '' : 's'} · {presentation.sourceLabel}
             </p>
+            {presentation.fixedWarning && (
+              <p className="mt-1 font-semibold text-amber-800 dark:text-amber-200">{presentation.fixedWarning}</p>
+            )}
             {draft.warnings.map((warning) => <p key={warning} className="mt-1 text-amber-700 dark:text-amber-300">{warning}</p>)}
           </div>
 
@@ -271,19 +288,24 @@ export function LocalExtractionReview({ file, laudoId, disabled = false, onSaved
 
           <label className="flex items-start gap-3 rounded-xl border border-slate-200 bg-white p-3 text-xs leading-relaxed text-slate-700 dark:border-white/10 dark:bg-white/5 dark:text-science-100">
             <input type="checkbox" checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-emerald-700" />
-            <span>Conferi os parâmetros selecionados, os números, as unidades e as faixas comparando com o PDF original.</span>
+            <span>
+              {presentation.confirmationText
+                ?? 'Conferi os parâmetros selecionados, os números, as unidades e as faixas comparando com o PDF original.'}
+            </span>
           </label>
 
           {!laudoId && (
             <p className="rounded-xl border border-blue-200 bg-blue-50 p-3 text-xs text-blue-800 dark:border-blue-500/20 dark:bg-blue-500/10 dark:text-blue-200">
-              Revisão pronta. Use “Enviar PDF ao histórico” acima; depois salve estes valores sem precisar repetir a extração.
+              {photoImage
+                ? 'Revisão pronta. Use “Enviar foto ao histórico” acima; depois salve estes valores sem precisar repetir a leitura.'
+                : 'Revisão pronta. Use “Enviar PDF ao histórico” acima; depois salve estes valores sem precisar repetir a extração.'}
             </p>
           )}
 
           <button
             type="button"
             onClick={() => void saveReviewedResults()}
-            disabled={disabled || phase === 'saving' || !laudoId || !confirmed || selectedItems.length === 0 || duplicateSelected}
+            disabled={!canSave}
             className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 py-3 text-sm font-bold text-white transition-colors hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {phase === 'saving' ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <ShieldCheck className="h-4 w-4" aria-hidden />}

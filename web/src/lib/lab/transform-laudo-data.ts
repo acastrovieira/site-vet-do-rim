@@ -89,6 +89,8 @@ export interface ResultadoIA {
     parser_version: string
     /** 'manual' = digitado na planilha, sem PDF e sem IA. */
     source: 'pdf-text' | 'ocr' | 'manual'
+    /** LAB-ING-002 (D4): presente só em laudo vindo de foto (com `source: 'ocr'`). */
+    input_kind?: 'photo'
     reviewed: true
     items: Array<{
       parametro: HemogramaKey

@@ -154,6 +154,26 @@ test('local flow stays provider-free and server persistence is narrowly authoriz
 
   assert.doesNotMatch(component, /functions\.invoke|OPENAI_API_KEY|GEMINI_API_KEY/)
   assert.doesNotMatch(extractor, /openai|gemini|cdn\.jsdelivr|unpkg/i)
+  // LAB-ING-002 (AC4): o fluxo de foto segue a mesma regra, sem provedor nem CDN.
+  for (const photoModule of [
+    'image-extractor.client.ts',
+    'ocr-worker.client.ts',
+    'photo-intake.ts',
+    'photo-pdf.ts',
+    'photo-preprocess.ts',
+    'photo-confidence.ts',
+    'local-review.ts',
+  ]) {
+    const source = readFileSync(
+      resolve(import.meta.dirname, '../../src/lib/lab/local-extraction', photoModule),
+      'utf8',
+    )
+    assert.doesNotMatch(source, /openai|gemini|cdn\.jsdelivr|unpkg/i, photoModule)
+  }
+  assert.match(
+    readFileSync(resolve(import.meta.dirname, '../../src/lib/lab/local-extraction/ocr-worker.client.ts'), 'utf8'),
+    /workerPath: '\/vendor\/tesseract\/worker\.min\.js'/,
+  )
   assert.match(component, /Conferi os parâmetros selecionados/)
   assert.match(route, /authorizeClinicAccess/)
   assert.match(route, /authorization\.clinicId/)

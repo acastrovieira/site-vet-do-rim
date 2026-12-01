@@ -7,6 +7,7 @@ import { LOCAL_PARSER_VERSION } from './text-parser.ts'
 import { findLocalNumberTokens, parseLocalNumber } from './number-parser.ts'
 import type {
   LocalExtractionSource,
+  LocalInputKind,
   ReviewedLocalExtractionPayload,
   ReviewedLocalItem,
 } from './types.ts'
@@ -33,6 +34,19 @@ function optionalCivilDate(value: unknown, field: string) {
 function parseSource(value: unknown): LocalExtractionSource {
   if (value !== 'pdf-text' && value !== 'ocr') {
     throw new ApiValidationError('Origem da extracao invalida')
+  }
+  return value
+}
+
+/**
+ * LAB-ING-002 (D4): `inputKind` e opcional e so aceita 'photo' junto de
+ * `source === 'ocr'` (a foto e lida por OCR). Qualquer outra combinacao e
+ * recusada; ausente, o resultado fica identico ao de antes.
+ */
+function parseInputKind(value: unknown, source: LocalExtractionSource): LocalInputKind | undefined {
+  if (value === undefined) return undefined
+  if (value !== 'photo' || source !== 'ocr') {
+    throw new ApiValidationError('Meio de captura invalido')
   }
   return value
 }
@@ -111,7 +125,7 @@ export function parseItem(value: unknown, index: number): ReviewedLocalItem {
 export function parseReviewedLocalExtractionPayload(
   body: Record<string, unknown>,
 ): ReviewedLocalExtractionPayload {
-  assertAllowedKeys(body, ['items', 'laboratory', 'collectionDate', 'resultDate', 'source'])
+  assertAllowedKeys(body, ['items', 'laboratory', 'collectionDate', 'resultDate', 'source', 'inputKind'])
   if (!Array.isArray(body.items) || body.items.length === 0 || body.items.length > MAX_ITEMS) {
     throw new ApiValidationError('Selecione entre 1 e 25 parametros revisados')
   }
@@ -121,12 +135,16 @@ export function parseReviewedLocalExtractionPayload(
     throw new ApiValidationError('Cada parametro pode ser salvo apenas uma vez')
   }
 
+  const source = parseSource(body.source)
+  const inputKind = parseInputKind(body.inputKind, source)
+
   return {
     items,
     laboratory: optionalText(body.laboratory, 'Laboratorio', 120),
     collectionDate: optionalCivilDate(body.collectionDate, 'Data de coleta'),
     resultDate: optionalCivilDate(body.resultDate, 'Data do resultado'),
-    source: parseSource(body.source),
+    source,
+    ...(inputKind ? { inputKind } : {}),
   }
 }
 
@@ -189,6 +207,7 @@ export function buildReviewedLocalResult(
       schema_version: 2,
       parser_version: LOCAL_PARSER_VERSION,
       source: payload.source,
+      ...(payload.inputKind === 'photo' && payload.source === 'ocr' ? { input_kind: 'photo' as const } : {}),
       reviewed: true,
       items: payload.items.map((item) => {
         const observation = buildCanonicalLaboratoryObservation({

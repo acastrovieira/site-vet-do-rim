@@ -2,7 +2,7 @@
 
 ## Status
 
-Ready
+InReview
 
 **ID:** `LAB-ING-002` (confirmado pelo @po em 2026-12-01). O prefixo `LAB-ING` já nomeia a trilha de ingestão de exames (`LAB-ING-001`) e esta story amplia o que entra na extração local. `ITER-008.1` foi descartado: daria a entender que a Sprint 8 já foi detalhada, e o plano diz que ela só se detalha depois da Sprint 4 (`docs/plano-iteracao-2026-12.md`, linha 218). Atenção para não confundir: a `LAB-ING-001` especifica um bounded context **separado** (`exam_ingestion`, conectores, fila de revisão). Esta story **não** pertence a ele e trabalha dentro do pipeline atual de `laudos_pdf`.
 
@@ -173,19 +173,19 @@ Não pode ser feita neste ambiente (sem celular). Responsável: o @dev, se tiver
 ## Tasks / Subtasks
 
 ### @dev
-- [ ] Verificar `blocks`/`confidence` por palavra com imagem sintética, no máximo meio dia, e escolher plano A ou B (AC10); registrar no Dev Agent Record
-- [ ] Validação por assinatura, tamanho e dimensões em funções puras + testes (AC2)
-- [ ] Decodificação com orientação, reencode, trava (a) de segmentos e trava (b) nos bytes finais do PDF + teste com `jsPDF` real e JPEG sintético com EXIF/GPS fictício (AC3)
-- [ ] Pré-processamento (cinza, contraste, inclinação) em funções puras + testes (AC5)
-- [ ] Extrator de imagem reutilizando worker, progresso, cancelamento e parser; extrair o trecho comum de `pdf-extractor.client.ts`; teto de pixels (AC6)
-- [ ] Controles de entrada no uploader (imagem e câmera), acessíveis (AC1)
-- [ ] Revisão de foto: texto da confirmação, origem visível, aviso fixo, imagem ao lado, confiança conforme plano A/B (AC7, AC9, AC10)
-- [ ] `inputKind`/`input_kind` em `reviewed-result.ts` e no tipo `ResultadoIA` + testes de aceitação e recusa (AC8)
-- [ ] Montagem do PDF com `import()` dinâmico do `jspdf` e envio pelo fluxo existente (AC11)
-- [ ] Ocultar "Analisar com IA" no fluxo de foto + teste (AC12)
-- [ ] Teste "fluxo sem provedor" ampliado; testes de PII com nome sentinela; E2E públicos com imagens sintéticas (AC4, AC14, AC15)
-- [ ] `npm run lint`, `typecheck`, `test`, `build`, `check:migrations`; registrar tamanho do bundle (AC16)
-- [ ] V1 a V3 em aparelho, se houver aparelho; senão, registrar "não verificado" no Dev Agent Record
+- [x] Verificar `blocks`/`confidence` por palavra com imagem sintética, no máximo meio dia, e escolher plano A ou B (AC10); registrar no Dev Agent Record
+- [x] Validação por assinatura, tamanho e dimensões em funções puras + testes (AC2)
+- [x] Decodificação com orientação, reencode, trava (a) de segmentos e trava (b) nos bytes finais do PDF + teste com `jsPDF` real e JPEG sintético com EXIF/GPS fictício (AC3)
+- [x] Pré-processamento (cinza, contraste, inclinação) em funções puras + testes (AC5)
+- [x] Extrator de imagem reutilizando worker, progresso, cancelamento e parser; extrair o trecho comum de `pdf-extractor.client.ts`; teto de pixels (AC6)
+- [x] Controles de entrada no uploader (imagem e câmera), acessíveis (AC1)
+- [x] Revisão de foto: texto da confirmação, origem visível, aviso fixo, imagem ao lado, confiança conforme plano A/B (AC7, AC9, AC10)
+- [x] `inputKind`/`input_kind` em `reviewed-result.ts` e no tipo `ResultadoIA` + testes de aceitação e recusa (AC8)
+- [x] Montagem do PDF com `import()` dinâmico do `jspdf` e envio pelo fluxo existente (AC11)
+- [x] Ocultar "Analisar com IA" no fluxo de foto + teste (AC12)
+- [x] Teste "fluxo sem provedor" ampliado; testes de PII com nome sentinela; E2E públicos com imagens sintéticas (AC4, AC14, AC15)
+- [x] `npm run lint`, `typecheck`, `test`, `build`, `check:migrations`; registrar tamanho do bundle (AC16)
+- [x] V1 a V3 em aparelho, se houver aparelho; senão, registrar "não verificado" no Dev Agent Record (registrado: **não verificado**, sem aparelho)
 
 ### @qa
 - [ ] Executar os gates e conferir AC1 a AC16 com evidência de **execução**, não de regex; revisar ausência de PII, de promessa de acurácia e de qualquer mudança em `supabase/`, headers e catálogo
@@ -218,7 +218,72 @@ Não pode ser feita neste ambiente (sem celular). Responsável: o @dev, se tiver
 
 ## Dev Agent Record
 
-_(a preencher pelo @dev: plano A ou B do AC10 com evidência; D6/V1 a V3 ou "não verificado"; evidências dos gates; tamanho do bundle; qualquer dependência nova com justificativa)_
+**Agente:** @dev (Dex), modo YOLO, 2026-12-01. Sem commit e sem push. Nenhuma alteração em `supabase/`, `security-headers.ts`, `vercel.json`, `text-parser.ts`, `parameter-catalog.ts`, faixas ou unidades (`git diff --stat -- supabase` vazio). Nenhuma dependência nova (`jspdf`, `tesseract.js` e `pdfjs-dist` já instalados), por isso `check:audit` não foi necessário. Nenhuma necessidade de migration apareceu.
+
+### AC10: plano A (confirmado)
+
+Verificação feita no primeiro passo, com Chromium (Playwright) e os assets same-origin de `/vendor/tesseract`: `worker.recognize(canvas, {}, { text: true, blocks: true })` com o texto sintético "Creatinina 1,8 mg/dL 0,5 a 1,8" devolveu `blocks` com `confidence` numérica por palavra (`Creatinina` 92, `1,8` 96, `mg/dL` 96, `0,5` 95, `a` 95, `1,8` 96; reconhecimento em 156 ms). Com a segunda linha desfocada (`blur(2.2px)`), a palavra `mg/dL` caiu para 55, o que mostra que a confiança varia por palavra. Implementação: `photo-confidence.ts` acha a linha do OCR igual à `rawLine` do item e usa a menor confiança das palavras que contêm o `valueText`; abaixo de `PHOTO_LOW_WORD_CONFIDENCE = 70` o item vira `low` ("Revisão necessária", flag `ocr_low_word_confidence`). Sem evidência (linha ou palavra não encontradas), o item fica em `medium`. Em qualquer caso, item de foto **nunca** passa de `medium` (teste). O limiar **não é calibrado**: não há medição com laudos reais. O item de baixa confiança continua pré-selecionado como no parser (decisão abaixo); a caixa de conferência continua obrigatória.
+
+### D2/AC12: UX, não controle de acesso
+
+No fluxo de foto a tela não mostra "Analisar com IA" (mostra "A leitura de foto é gratuita e feita neste aparelho. A análise por IA não está disponível para laudos enviados como foto.") e `handleAnalyzeWithAI` retorna cedo quando `localReviewPresentation(...).offerAiAnalysis` é falso. Isso é **UX, não controle de acesso**: o servidor não distingue o PDF gerado de foto, e um membro autorizado que chamasse a API diretamente consumiria a cota da própria clínica, como com qualquer PDF.
+
+### Decisões autônomas
+
+- [AUTO-DECISION] Limites em constantes (`photo-intake.ts`) → lado mínimo 400 px; lado máximo 12.000 px; até 50 MP no cabeçalho; cópia sanitizada até 8 MP em JPEG qualidade 0,85; OCR até 2,5 MP (`MAX_OCR_IMAGE_PIXELS`, mesma referência do PDF) (motivo: 12 MP de celular passam; 48 MP são recusados antes de decodificar; o PDF fica muito abaixo de 10 MB).
+- [AUTO-DECISION] Inclinação → corrige até ±8° (`MAX_DESKEW_DEGREES`), busca até ±30° para reconhecer inclinação maior e recusá-la (`null`, sem girar); tolerância documentada 0,5° em imagem sintética; abaixo de 0,3° não reamostra (motivo: sem a busca ampla, 20° caía num máximo local de 7,2° e a imagem seria girada errado; o teste cobre 12°, 20° e −25°).
+- [AUTO-DECISION] Trava "b" roda duas vezes: ao montar o PDF e de novo sobre os bytes do `File` imediatamente antes da reserva (motivo: "aborta o envio"). O PDF é gerado com `compress: false` para que a trava enxergue os bytes da imagem.
+- [AUTO-DECISION] Nome fixo `laudo-foto.pdf` e propriedades fixas (título "Laudo laboratorial (foto)"); o nome do arquivo original nunca é lido.
+- [AUTO-DECISION] O aviso genérico do parser "O texto veio de OCR local e exige conferência cuidadosa com o PDF." é removido do rascunho de foto no extrator de imagem (pós-processamento, `text-parser.ts` intacto); vale o aviso fixo do AC8, que fala em foto.
+- [AUTO-DECISION] No celular, a foto fica **acima** da revisão (`order-1`, altura máxima 40dvh, botão "Ampliar"/"Reduzir" com `aria-pressed`); no desktop fica ao lado, como o visualizador de PDF (motivo: comparar número a número sem a imagem cobrir campos).
+- [AUTO-DECISION] O texto de confirmação do PDF continua literal no componente (o teste existente `local-extraction.test.ts:157` procura esse texto no arquivo; AC16 pede expectativas inalteradas); o texto de foto vem de `local-review.ts`.
+- [AUTO-DECISION] E2E público sem login: a página de teste é servida pela interceptação do Playwright, na mesma origem do app e com os cabeçalhos reais de `security-headers.ts` (CSP e `Permissions-Policy`), e carrega os módulos reais de `src/lib/lab/local-extraction/` com os tipos removidos (`node:module` `stripTypeScriptTypes`). Assim o E2E exercita o código real sem precisar de sessão ou banco.
+- [AUTO-DECISION] Trecho comum do OCR extraído para `ocr-worker.client.ts` (`openLocalOcrSession`), usado pelo PDF escaneado e pela foto; `LocalPdfExtractionProgress` continua exportado de `pdf-extractor.client.ts` e ganhou a fase `preprocessing`.
+
+### IDS (reuso)
+
+REUSE: worker/parâmetros do Tesseract (extraídos de `pdf-extractor.client.ts`), `parseLocalLabText`, `LocalExtractionReview`, `ReviewItemCard`, `createIdempotentSubmitter`, fluxo de reserva/upload/`results-local`, `jspdf` instalado. ADAPT: `reviewed-result.ts` (chave opcional `inputKind`), `LaudoUploader.tsx`, `LocalExtractionReview.tsx`. CREATE (sem equivalente no repositório): validação por assinatura e remoção de segmentos JPEG, trava sobre o PDF, pré-processamento de pixels, confiança por palavra, decisões puras da revisão.
+
+### Evidência dos gates (saída real, da raiz)
+
+- `npm run lint` → `eslint src/` sem erros nem avisos.
+- `npm run typecheck` → `tsc --noEmit` sem erros.
+- `npm test` → `# tests 275 / # pass 275 / # fail 0` (inclui `tests/unit/photo-intake.test.ts`, 23 testes, registrado no script `test`).
+- `npm run build` → `✓ Compiled successfully`, `Finished TypeScript`, rota `ƒ /lab/pacientes/[petId]/laudos` gerada; saída 0.
+- `npm run check:migrations` → `Migration integrity PASS: 37 active file(s), SHA-256 raw bytes, 7 disclosed transition(s).` (manifesto inalterado).
+- `npm run check:edge` → `Edge Function configuration PASS.`
+- E2E públicos em Chromium (Chrome local, `--project=chromium`): `tests/e2e/photo-intake.spec.ts` (3 testes) e `tests/e2e/local-ocr-assets.spec.ts` (1) → `4 passed`.
+- CodeRabbit: não executado (só roda em WSL, indisponível neste ambiente); revisão manual fica com o @qa, como na `ITER-002.1`.
+
+### Testes novos (o que executam)
+
+`tests/unit/photo-intake.test.ts`: assinatura (JPEG, PNG, HEIC por marca principal e compatível, AVIF, GIF, WebP, SVG com BOM, PDF, vazio, desconhecido, extensão/`type` trocados), 10 MB, dimensões mínimas/máximas/área, cabeçalho truncado e corrompido; trava "a" (APP1 EXIF/XMP, APP13, COM removidos; dados após SOS idênticos; idempotente); **`jsPDF` real em node** com JPEG sintético contendo EXIF com GPS fictício: sem a trava "a" o GPS aparece no PDF e a trava "b" o detecta (`PHOTO_METADATA_IN_PDF`); com a trava "a" o PDF começa com `%PDF-`, tem uma página `DCTDecode`, `MediaBox` proporcional e nenhum marcador; escala pelo teto de pixels; cinza BT.601; contraste monotônico sem saturar; inclinação sintética de 4° e −3° estimada e corrigida dentro de 0,5°; imagem uniforme e 12°/20°/−25° não giram; cópia derivada não altera a entrada; plano A (nunca acima de `medium`, `low` abaixo do limiar); habilitação do salvar; apresentação de foto/PDF; `inputKind` aceito só com `ocr` e recusado com `pdf-text`, `manual`, valor ou tipo errado; PDF sem a chave produz `extracao_local` com as mesmas chaves de antes; módulos de foto sem IA, rede, CDN ou `console.*`; caminhos de erro com nome sentinela sem vazamento e sem log. `tests/unit/local-extraction.test.ts`: o teste "fluxo sem provedor" passou a cobrir os sete módulos novos. `tests/e2e/photo-intake.spec.ts`: foto sintética desenhada em canvas, com EXIF/GPS fictício inserido → cópia e PDF sem marcador, sem GPS e sem o nome; OCR Tesseract real → rascunho `source: 'ocr'`, `pageCount: 1`, itens na página 1, nenhum `high`; nenhuma requisição a outra origem; assinatura trocada, HEIC e JPEG corrompido recusados com código fixo; orientação EXIF 6 aplicada nos pixels (1200×800 → 800×1200, canto conferido) e tag removida.
+
+### Navegador real (Chromium, `next dev` com página temporária)
+
+Página temporária `src/app/tmp-lab-ing-002/page.tsx` renderizando `LaudoUploader`, Supabase fictício (`https://ficticio-lab-ing-002.supabase.co`, interceptado pelo Playwright), `/api/laudos/reserve`, `/abandon` e `/results-local` interceptados (o `results-local` simulado responde com `buildReviewedLocalResult` real), sem sessão e sem banco. A página foi removida, `web/AGENTS.md` (reescrito pelo `next dev`) restaurado com `git checkout` e `.next/dev` apagado. Resultados: `Permissions-Policy: camera=(), microphone=(), geolocation=(), interest-cohort=()` e CSP inalteradas na resposta; controle de PDF com `accept="application/pdf"`; imagem com `accept="image/jpeg,image/png"`; câmera com `capture="environment"`; botões com nome acessível, `min-height: 44px`, foco visível (`:focus-visible`, contorno sólido) e Enter abrindo o seletor; recusas com mensagem em `role="alert"` ligada por `aria-describedby` (GIF com nome `.jpg`, HEIC, JPEG corrompido), tela respondendo e nome sentinela ausente do DOM; foto sintética 1400×1000 com EXIF/GPS → cópia `blob:` exibida sem EXIF (preparo em ~210 ms); OCR real em ~0,9 s → "3 leituras encontradas · Leitura de foto (OCR local)", aviso fixo, confirmação "comparando com a foto", Creatinina 1,8, Ureia 85, Fósforo 5,2, todos "Conferir"; salvar desabilitado antes do envio e sem conferência; alterar um valor desmarcou a conferência; envio: 1 reserva, upload multipart com parte `application/pdf` que contém `%PDF-`, sem `Exif`, sem GPS, sem o nome; "Foto salva com sucesso!", nenhum botão "Analisar com IA"; duplo clique em salvar → **um** POST com `inputKind: 'photo'`, `source: 'ocr'`, itens na página 1, resultado com `input_kind: 'photo'`; origens contatadas: só o app e o Supabase fictício; nenhuma chamada a `claim`/`parse-laudo`. Celular (390×844): imagem no topo (356×254), 0 sobreposições com 19 campos, sem rolagem horizontal; "Ampliar" com `aria-pressed="true"`; ao "Trocar", a URL `blob:` da foto foi revogada. Regressão do PDF escaneado após a extração do trecho comum: um PDF só-imagem gerado por `buildSanitizedPhotoPdf` caiu no OCR ("2 leituras encontradas · OCR local", valores 2,1/0,5/1,8 e 85/21/60, texto de confirmação do PDF, sem aviso de foto).
+
+### Tamanho do bundle (AC16)
+
+Medido em `.next` (`page_client-reference-manifest.js` da rota `/lab/pacientes/[petId]/laudos`, soma dos `entryJSFiles`; o `next build` 16 não imprime tamanhos). Antes (HEAD `6f5fa49`): 12 chunks, 914.463 B (289.278 B gzip). Depois: 12 chunks, 935.080 B (296.192 B gzip), ou seja +20.617 B (+6.914 B gzip), referente às funções puras e ao extrator de imagem. O `jspdf` entra só por `import()` dinâmico (chunks lazy, fora do carregamento inicial da rota); o `tesseract.js` continua lazy como antes.
+
+### Verificação manual em aparelho (V1 a V3): **não verificado**
+
+Sem aparelho neste ambiente. V1 (câmera com `capture` sob `camera=()`), V2 (HEIC no Safari do iPhone) e V3 (memória/tempo com foto de 12 MP ou mais e orientação no PDF) ficam para o dono. Pela regra de Done, o gate fica no máximo em CONCERNS e a liberação depende de L2.
+
+### Achados e riscos para o @qa
+
+- A CSP não tem `blob:` em `connect-src`: `fetch(blob:)` é bloqueado. O fluxo não depende disso (`createImageBitmap` e `<img>` usam `img-src`), e a CSP não foi alterada.
+- Em imagem desfocada, o Tesseract leu "a" como "à" (`21 à 60`); o regex de intervalo do parser não aceita "à", e a faixa cai na leitura posicional. É território da P0-1/Sprint 1 (`text-parser.ts` intocado), reforça a condição L1.
+- O worker do Tesseract escreve "Estimating resolution as …" no console (interno, sem PII; já acontece no PDF escaneado).
+- `createImageBitmap(..., { imageOrientation: 'from-image' })` em Safari antigo pode falhar; a falha vira `PHOTO_DECODE_FAILED` com mensagem fixa. Coberto por V2/V3.
+- Fotos até 50 MP passam no cabeçalho; decodificar isso exige ~200 MB em memória. Ver V3; se necessário, reduzir `MAX_PHOTO_PIXELS`.
+- O E2E novo não está no workflow de CI (é do @devops, depois do gate). O `next dev` usado pelo Playwright reescreve `web/AGENTS.md`; restaurar antes de commitar.
+- Contrato existente: nada atrapalhou. `results-local`, `save_local_laudo_result` e a rota não mudaram; só `parseReviewedLocalExtractionPayload` aceita a chave opcional e `ResultadoIA['extracao_local']` ganhou `input_kind?: 'photo'`.
+
+### Arquivos temporários (fora do repositório)
+
+Screenshots e scripts de verificação em `/tmp/claude-0/-home-user-site-vet-do-rim/486afabb-5b8d-5f87-bf5e-333c7e0c3f38/scratchpad/` (01 a 12, `ui-check.json`).
 
 ## File List
 
@@ -226,6 +291,24 @@ _(a preencher pelo @dev: plano A ou B do AC10 com evidência; D6/V1 a V3 ou "nã
 |---|---|---|
 | `docs/stories/LAB-ING-002.entrada-por-foto.md` | criado | @sm |
 | `docs/stories/LAB-ING-002.entrada-por-foto.md` | validado e editado (decisões, ACs) | @po |
+| `docs/stories/LAB-ING-002.entrada-por-foto.md` | status, tasks, Dev Agent Record, File List, Change Log | @dev |
+| `web/src/lib/lab/local-extraction/photo-intake.ts` | criado (assinatura, dimensões, trava "a", trava "b", limites, erros fixos) | @dev |
+| `web/src/lib/lab/local-extraction/photo-pdf.ts` | criado (montagem do PDF com `import()` do `jspdf`) | @dev |
+| `web/src/lib/lab/local-extraction/photo-preprocess.ts` | criado (cinza, contraste, inclinação) | @dev |
+| `web/src/lib/lab/local-extraction/photo-confidence.ts` | criado (plano A do AC10) | @dev |
+| `web/src/lib/lab/local-extraction/local-review.ts` | criado (apresentação, habilitação do salvar, corpo do POST) | @dev |
+| `web/src/lib/lab/local-extraction/ocr-worker.client.ts` | criado (trecho comum do Tesseract) | @dev |
+| `web/src/lib/lab/local-extraction/image-extractor.client.ts` | criado (sanitização no navegador e OCR da foto) | @dev |
+| `web/src/lib/lab/local-extraction/pdf-extractor.client.ts` | alterado (usa `ocr-worker.client.ts`) | @dev |
+| `web/src/lib/lab/local-extraction/reviewed-result.ts` | alterado (`inputKind` → `input_kind`) | @dev |
+| `web/src/lib/lab/local-extraction/types.ts` | alterado (`LocalInputKind`, `inputKind?`) | @dev |
+| `web/src/lib/lab/transform-laudo-data.ts` | alterado (`input_kind?: 'photo'`) | @dev |
+| `web/src/components/lab/LaudoUploader.tsx` | alterado (entrada por foto, imagem ao lado, sem IA na foto) | @dev |
+| `web/src/components/lab/LocalExtractionReview.tsx` | alterado (revisão de foto) | @dev |
+| `web/tests/unit/photo-intake.test.ts` | criado | @dev |
+| `web/tests/unit/local-extraction.test.ts` | alterado ("fluxo sem provedor" cobre os módulos novos) | @dev |
+| `web/tests/e2e/photo-intake.spec.ts` | criado | @dev |
+| `web/package.json` | alterado (script `test` inclui `photo-intake.test.ts`) | @dev |
 
 ## QA Results
 
@@ -238,3 +321,5 @@ _(a preencher pelo @qa)_
 | 2026-12-01 | 0.1.0 | Rascunho (`Draft`): story aberta por pedido do dono, antecipando o candidato "foto do laudo pela câmera" da Sprint 8; investigação de OCR, armazenamento, CSP, IA e testes; decisões D1 a D6 em aberto | @sm (River) |
 | 2026-12-01 | 0.2.0 | Decisões registradas: D1 = A (dono), D2 indisponível só na interface, D3 HEIC fora com recusa orientada, D4 `source: 'ocr'` + `input_kind: 'photo'` (verificado que o SQL não valida o conteúdo do resultado), D5 como condição de liberação; ID `LAB-ING-002` mantido. Removido das seções normativas tudo que valia só para B/C. ACs consolidados de 23 para 16; AC10 com plano B e limite de tempo; AC3 reescrito após verificar que o `jsPDF` 4.2.1 embute o JPEG byte a byte; verificação manual em aparelho separada (V1 a V3) e regra de Done sem aparelho; condições de liberação L1 a L3 | @po (Pax) |
 | 2026-12-01 | 0.2.1 | Validated GO (10/10) — Status: Draft → Ready | @po (Pax) |
+| 2026-12-01 | 0.3.0 | Status: Ready → InProgress (início do `*develop`, @dev) | @dev (Dex) |
+| 2026-12-01 | 0.4.0 | Implementação concluída (AC1 a AC16; plano A do AC10; V1 a V3 não verificados, sem aparelho); gates verdes. Status: InProgress → InReview | @dev (Dex) |

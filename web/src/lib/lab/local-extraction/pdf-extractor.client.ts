@@ -2,28 +2,19 @@
 
 import { parseLocalLabText } from './text-parser.ts'
 import type { LocalExtractionDraft } from './types.ts'
+import {
+  assertNotAborted,
+  openLocalOcrSession,
+  type ExtractOptions,
+} from './ocr-worker.client.ts'
+
+export type { LocalPdfExtractionProgress } from './ocr-worker.client.ts'
 
 const MAX_PDF_BYTES = 10 * 1024 * 1024
 const MAX_PAGES = 20
 const MAX_OCR_PAGES = 10
 const MAX_CANVAS_PIXELS = 2_500_000
 const MIN_DIGITAL_TEXT_CHARS = 40
-
-export interface LocalPdfExtractionProgress {
-  phase: 'reading' | 'text' | 'ocr-loading' | 'ocr'
-  current: number
-  total: number
-  message: string
-}
-
-interface ExtractOptions {
-  signal?: AbortSignal
-  onProgress?: (progress: LocalPdfExtractionProgress) => void
-}
-
-function assertNotAborted(signal?: AbortSignal) {
-  if (signal?.aborted) throw new DOMException('Operação cancelada', 'AbortError')
-}
 
 function textItemLines(items: readonly unknown[]) {
   const positioned = items
@@ -118,34 +109,10 @@ export async function extractLocalDraftFromPdf(
       throw new Error(`O PDF parece escaneado. O OCR local aceita até ${MAX_OCR_PAGES} páginas por vez.`)
     }
 
-    options.onProgress?.({ phase: 'ocr-loading', current: 0, total: pdf.numPages, message: 'Preparando OCR local…' })
-    const { createWorker, OEM, PSM } = await import('tesseract.js')
-    let workerTerminated = false
-    const worker = await createWorker('por', OEM.LSTM_ONLY, {
-      workerPath: '/vendor/tesseract/worker.min.js',
-      corePath: '/vendor/tesseract/core',
-      langPath: '/vendor/tesseract/lang',
-      logger(message) {
-        if (message.status !== 'recognizing text') return
-        options.onProgress?.({
-          phase: 'ocr', current: Math.max(0, message.progress), total: 1,
-          message: `Reconhecendo texto localmente… ${Math.round(message.progress * 100)}%`,
-        })
-      },
-    })
-
-    const terminateWorker = () => {
-      if (workerTerminated) return
-      workerTerminated = true
-      void worker.terminate()
-    }
-    options.signal?.addEventListener('abort', terminateWorker, { once: true })
+    const ocr = await openLocalOcrSession(options, pdf.numPages)
+    const { worker } = ocr
 
     try {
-      await worker.setParameters({
-        tessedit_pageseg_mode: PSM.AUTO,
-        preserve_interword_spaces: '1',
-      })
       const ocrPages: string[] = []
 
       for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
@@ -174,8 +141,7 @@ export async function extractLocalDraftFromPdf(
       assertNotAborted(options.signal)
       return parseLocalLabText(ocrPages, 'ocr')
     } finally {
-      options.signal?.removeEventListener('abort', terminateWorker)
-      if (!workerTerminated) await worker.terminate()
+      await ocr.dispose()
     }
   } finally {
     await loadingTask.destroy()

@@ -8,6 +8,12 @@ import type { CanonicalLaboratoryObservation } from '../canonical-observation.ts
  */
 export type LocalExtractionSource = 'pdf-text' | 'ocr' | 'manual'
 export type LocalConfidenceLevel = 'high' | 'medium' | 'low'
+/**
+ * LAB-ING-002 (D4): meio de captura declarado pelo cliente. Só existe para
+ * foto; ausência = PDF (ou resultado anterior a esta marcação). É proveniência,
+ * não autorização: o servidor não distingue o PDF gerado de foto.
+ */
+export type LocalInputKind = 'photo'
 
 export interface LocalExtractedItem {
   id: string
@@ -63,6 +69,8 @@ export interface ReviewedLocalExtractionPayload {
   collectionDate: string | null
   resultDate: string | null
   source: LocalExtractionSource
+  /** LAB-ING-002 (D4): presente só quando o laudo veio de foto (`source === 'ocr'`). */
+  inputKind?: LocalInputKind
 }
 
 export interface PersistedLocalItem extends ReviewedLocalItem {

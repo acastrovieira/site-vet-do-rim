@@ -96,6 +96,8 @@ Sprints 1 e 5 podem rodar em paralelo com a 0. A 2 e a 3 só depois da 0, porque
 6. RPC transacional com idempotência para `results-local` e lançamento manual (evita exame duplicado por duplo clique).
 7. Decidir o destino de `exam_result_items` (fonte de verdade ou remoção).
 8. Teste comportamental pgTAP de claim, retry, expiração e refund.
+9. Destravar o laudo preso em `processando` sem claim (PROD-1, `docs/STATUS.md` §3.1) com runbook, e cobrir esse caso na recuperação.
+10. Backfill de `ai_quota_reset_date` nos 10 perfis de produção (P0-5 confirmado em P-04).
 
 **Critério de pronto:** teste que simula timeout seguido de nova tentativa termina em laudo concluído e cota correta; migrations novas no manifesto de integridade; runbook de aplicação em produção.
 
@@ -120,6 +122,7 @@ Sprints 1 e 5 podem rodar em paralelo com a 0. A 2 e a 3 só depois da 0, porque
 7. Rate limit distribuído e alerta real (log drain); Edge Function falha fechada sem rate limit.
 8. CSP com nonce e host exato do Supabase; uma única fonte de headers.
 9. Tirar a service-role key do workflow de keep-alive.
+10. Achados da conferência de produção (`docs/STATUS.md` §3.1): promover o dono a `clinic_admin` (PROD-2); remover `public.subscriptions` e `public.current_user_is_admin()` do app legado após checar dependências (PROD-3); remover o bucket público vazio `assets` (PROD-4); excluir o projeto `vet-do-rim-analise-laboratorial` na Vercel (V-02). Tudo com runbook, executado pelo dono.
 
 **Critério de pronto:** teste negativo roda no CI; advisors de segurança sem warning; itens verificados também no painel de produção.
 

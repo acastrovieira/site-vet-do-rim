@@ -14,7 +14,7 @@
 | Gates (2026-12-01) | `npm run lint` OK · `npm run typecheck` OK · `npm test` **206/206** OK. Build e E2E não executados |
 | Auditoria geral | **61/100** — [`relatorios/auditoria-geral-2026-12-01.md`](relatorios/auditoria-geral-2026-12-01.md) |
 | Migrations no repositório | 31 em `supabase/migrations/` (última: `20261119120000`), protegidas por `supabase/migration-integrity.json` |
-| Sprint em andamento | Sprint 0 — [`stories/ITER-000.verdade-producao-base-documental.md`](stories/ITER-000.verdade-producao-base-documental.md) |
+| Sprint 0 | **Concluída** em 2026-12-01 — [`stories/ITER-000.verdade-producao-base-documental.md`](stories/ITER-000.verdade-producao-base-documental.md) (Done) |
 
 ## 2. Produção
 
@@ -40,8 +40,8 @@ Execução: runbook [`runbooks/iter-000-conferencia-producao.md`](runbooks/iter-
 | P-09 | Indícios do app legado no banco (ex.: `to_regclass('public.subscriptions')`) | **ATENÇÃO — banco compartilhado com o legado:** `public.subscriptions` existe (1 linha, 1 policy), não declarada por nenhuma migration. **Bucket público `assets`** não declarado pelo repositório (conteúdo não verificado). Nenhuma coluna ou função extra em `public` por nome. | 2026-12-01 |
 | P-10 | Bloqueadores de segurança (grants, SECURITY DEFINER, policies — pacote `01`–`05`) | **OK após ajuste do verificador** — 11/12 passaram de primeira; a SEC-010 acusou só `service_role_insert_profile` (`{service_role}`, `WITH CHECK true`), que não abre acesso a cliente. SEC-010 passou a ignorar policies exclusivas do `service_role` (validado em Postgres local: ainda reprova `true` para `authenticated`). | 2026-12-01 |
 | P-10.b | Funções SECURITY DEFINER e quem pode executá-las (bloco do `02`) | **ATENÇÃO (drift baixo):** nenhuma função executável por `PUBLIC`; todas as SECURITY DEFINER com `search_path` fixo. Porém existe `public.current_user_is_admin()` — SECURITY DEFINER, `search_path=public`, executável por `anon` e `authenticated` — que o repositório **remove** em `20260624000100:86`. Provável resquício/uso do legado (`subscriptions`). `consume_clinical_rate_limit` com `search_path` não vazio (já conhecido). | 2026-12-01 |
-| V-01 | Vercel: projetos e domínios | PENDENTE — aguardando execução do runbook docs/runbooks/iter-000-conferencia-producao.md | — |
-| V-02 | Vercel: legado publicado? `vetdorim.com.br/lab_evolution` aponta para ele? | PENDENTE — aguardando execução do runbook docs/runbooks/iter-000-conferencia-producao.md | — |
+| V-01 | Vercel: projetos e domínios | **OK** — 2 projetos: o deste site (`web-sepia-eta-30.vercel.app`, última implantação = merge do PR #26 em 20/11, ou seja, `main` `6af9705`) e o do legado. O domínio próprio não aparece na captura; não verificado qual projeto o atende, mas o legado não tem produção. | 2026-12-01 |
+| V-02 | Vercel: legado publicado? `vetdorim.com.br/lab_evolution` aponta para ele? | **OK** — `vet-do-rim-analise-laboratorial` existe na Vercel **sem implantação em produção** (último commit 14/05); `/lab_evolution` não está no ar (dono). Excluir o projeto na Sprint 3 para eliminar implantações de preview. | 2026-12-01 |
 | S-01 | Supabase: project ref deste site | **OK** — `ycclyzoslirpnnwgzrqx` (URL confirmada pelo dono). | 2026-12-01 |
 | S-02 | Supabase: ref igual ao do legado (`ycclyzoslirpnnwgzrqx`)? | **SIM — mesmo projeto do legado.** O ref coincide com o do `.env.example` do app antigo; confirma P-09 (banco compartilhado). | 2026-12-01 |
 | S-03 | Supabase: Edge Functions publicadas (`parse-laudo`, `drive-manager`) | **OK** — só `parse-laudo` publicada; `drive-manager` (do legado) **não existe** no projeto. | 2026-12-01 |

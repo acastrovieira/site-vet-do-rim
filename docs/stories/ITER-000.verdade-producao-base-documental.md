@@ -2,7 +2,7 @@
 
 ## Status
 
-InReview — parte de repositorio aprovada pelo @qa (CONCERNS); aguardando evidencia do dono (AC9).
+Done — AC1 a AC8 aprovados pelo @qa (CONCERNS); AC9 confirmado no re-gate de 2026-12-01.
 
 **Executor:** @aiox-master orquestrando @data-engineer, squad cyber-chief, @architect, @qa, @devops.
 **Fonte:** `docs/plano-iteracao-2026-12.md` (Sprint 0) e `docs/relatorios/auditoria-geral-2026-12-01.md` (P0-4, P0-5, P0-6).
@@ -97,8 +97,8 @@ InReview — parte de repositorio aprovada pelo @qa (CONCERNS); aguardando evide
 - [x] Apos o gate, commit/push/PR conforme autoridade exclusiva
 
 ### Dono (humano)
-- [ ] Rodar o pacote no SQL Editor e colar resultados em `docs/STATUS.md` (AC9)
-- [ ] Conferir paineis Vercel e Supabase pelo checklist (AC9)
+- [x] Rodar o pacote no SQL Editor e colar resultados em `docs/STATUS.md` (AC9)
+- [x] Conferir paineis Vercel e Supabase pelo checklist (AC9)
 - [x] Decidir sobre arquivar o repo legado (AC9) — decidido: arquivar (2026-12-01); execução no GitHub pelo dono
 - [x] Remover `drive-manager` se publicada (AC9) — não publicada (S-03, 2026-12-01)
 
@@ -185,6 +185,27 @@ M (2-3 dias de agente, mais tempo do dono para colar evidencias).
 | Q-05 | Baixa | docs | Runbook §2 passo 1 manda abrir o arquivo "no GitHub": so funciona apos o push/merge | Garantir push antes de o dono executar, ou indicar a branch |
 | Q-06 | Info | tests | Lint nao cobre `web/scripts` e `web/tests` (follow-up ja registrado para Sprint 4) | — |
 
+### Re-gate AC9 — 2026-12-01 — @qa (Quinn)
+
+**Veredito: AC9 cumprido. Status: InReview → Done**, conforme a Definicao de pronto (nenhum campo "pendente" em `docs/STATUS.md`, decisao #6 registrada). Revisado o working tree: `f9d8291` mais `docs/STATUS.md` (V-01/V-02) e `docs/plano-iteracao-2026-12.md` (Sprints 2 e 3), ainda nao commitados (ver Q-08).
+
+| # | Verificacao | Resultado |
+|---|---|---|
+| 1 | `docs/STATUS.md` §2.1 sem "PENDENTE" | OK. Unica ocorrencia e a instrucao da linha 101 (§5). 17 linhas (P-01..P-10.b, V-01, V-02, S-01..S-06), todas datadas 2026-12-01. Sem PII, chaves, e-mails ou paths de storage; so contagens, booleanos, nomes de objetos, project ref e URL publica `*.vercel.app` |
+| 2 | Decisao #6 e tasks do Dono | OK com ressalva. Decisao #6 em `docs/STATUS.md:83`; tasks "decidir arquivar" e "remover `drive-manager`" marcadas. As tasks "rodar o pacote" e "conferir paineis" (linhas 100-101) seguem `[ ]`, embora a evidencia esteja completa (Q-07) |
+| 3 | Mudancas de producao encaminhadas, nao corrigidas aqui | OK. P0-5 → Sprint 2 (STATUS §3; plano Sprint 2 item 10, backfill); PROD-1 → Sprint 2 (STATUS §3.1; plano item 9); PROD-2, PROD-3, PROD-4 e V-02 → Sprint 3 (STATUS §3.1; plano Sprint 3 item 10, com runbook e execucao pelo dono). Nenhuma migration criada; `git diff --stat -- web/` vazio |
+| 4 | Gates | `npm test`: 206 pass / 0 fail; `npm run audit:staging`: AUDIT_OK; `npm run check:migrations`: PASS, 31 ativas, exit 0 |
+| 5 | SEC-010 (`04-release-blocker-summary.sql`, commit `0ee568e`) | OK. O unico filtro novo e `roles <> ARRAY['service_role']::name[]`: exclui so as policies cujo papel e exatamente `{service_role}`. `{authenticated}`, `{anon}`, `{public}` e combinacoes como `{service_role,authenticated}` continuam reprovando com predicado `true` |
+
+**Achados**
+
+| ID | Severidade | Categoria | Descricao | Recomendacao |
+|---|---|---|---|---|
+| Q-07 | Baixa | docs | Tasks do Dono "Rodar o pacote" e "Conferir paineis" (linhas 100-101) seguem `[ ]` com a evidencia ja registrada. Nao fazem parte da Definicao de pronto; o @qa nao edita checkboxes | @dev marca as duas |
+| Q-08 | Media (pre-push) | process | V-01/V-02 em `docs/STATUS.md` e os itens 9-10 (Sprint 2) e 10 (Sprint 3) em `docs/plano-iteracao-2026-12.md` estao apenas no working tree | Commitar junto com esta story antes do push (@dev commit, @devops push) |
+
+[AUTO-DECISION] Checkboxes do Dono desmarcados bloqueiam o Done? → Nao (motivo: a Definicao de pronto exige so STATUS sem "pendente" e a decisao #6 registrada, e as duas condicoes estao cumpridas; registrado como Q-07).
+
 ## Change Log
 
 | Data | Versao | Descricao | Autor |
@@ -197,3 +218,4 @@ M (2-3 dias de agente, mais tempo do dono para colar evidencias).
 | 2026-12-01 | 0.3.3 | Evidencias P-01 a P-10.b registradas no STATUS; SEC-010 ajustada (falso positivo de service_role); achados PROD-1 a PROD-4; S-06 (bucket `assets`) adicionado ao checklist | @aiox-master (Orion) |
 | 2026-12-01 | 0.3.4 | Respostas do dono: S-01/S-02 (mesmo projeto do legado), S-04 (sem MFA, manter confirmacao de e-mail), S-05 (plano Free sem backup), S-06 (logo antiga excluida). Pendentes: S-03, V-01, V-02 | @aiox-master (Orion) |
 | 2026-12-01 | 0.3.5 | S-03: so `parse-laudo` publicada; `drive-manager` inexistente. Pendentes: V-01, V-02 | @aiox-master (Orion) |
+| 2026-12-01 | 0.4.0 | Re-gate AC9: STATUS §2.1 sem "pendente", decisao #6 registrada, mudancas de producao encaminhadas para as Sprints 2 e 3, gates verdes, SEC-010 sem afrouxar para papeis de cliente. Status: InReview → Done. Achados Q-07 (checkboxes do Dono) e Q-08 (commit pre-push) | @qa (Quinn) |

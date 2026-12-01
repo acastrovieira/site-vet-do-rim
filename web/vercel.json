@@ -86,6 +86,10 @@
     {
       "path": "/api/cron/keep-alive",
       "schedule": "0 22 * * *"
+    },
+    {
+      "path": "/api/cron/recover-laudo-claims",
+      "schedule": "30 6 * * *"
     }
   ]
 }

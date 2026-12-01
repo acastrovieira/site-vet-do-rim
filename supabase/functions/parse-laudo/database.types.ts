@@ -1,5 +1,13 @@
 export type ProfileRole = "vet" | "tutor" | "admin";
-export type LaudoStatus = "pendente" | "processando" | "concluido" | "erro" | "abandonado";
+// ITER-002 (D3): 'aguardando_revisao' — resultado de IA finalizado, ainda
+// sem confirmacao humana (migration 20261201120000).
+export type LaudoStatus =
+  | "pendente"
+  | "processando"
+  | "aguardando_revisao"
+  | "concluido"
+  | "erro"
+  | "abandonado";
 export type JsonObject = Record<string, unknown>;
 
 // AUDIT-001 Fase 2 (Tarefas 2.2/2.3): allowlist fechada de error_code aceita por
@@ -22,6 +30,19 @@ export type LaudoIaErrorCode =
   | "attempts_exhausted";
 
 export type LaudoIaProviderCode = "gemini" | "openai";
+
+/**
+ * Disposicoes de claim_laudo_ia (contrato ITER-002). `processing` pode vir
+ * com claim_id nulo; `awaiting_review` e nova.
+ */
+export type ClaimLaudoIaDisposition =
+  | "claimed"
+  | "reclaimed"
+  | "processing"
+  | "already_completed"
+  | "awaiting_review"
+  | "attempts_exhausted"
+  | "terminal";
 
 export type ClaimLaudoIaRow = {
   claim_id: string | null;
@@ -132,11 +153,6 @@ export type Database = {
           p_error_code: LaudoIaErrorCode;
         };
         Returns: FinalizeRefundLaudoIaRow[];
-      };
-      // FEAT-001: normaliza resultado_ia → exam_result_items
-      populate_exam_result_items: {
-        Args: { p_laudo_id: string };
-        Returns: number;  // linhas inseridas/atualizadas
       };
       consume_clinical_rate_limit: {
         Args: { p_scope: string };

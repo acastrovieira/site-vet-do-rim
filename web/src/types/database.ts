@@ -27,7 +27,16 @@ export type UserRole = 'vet' | 'tutor' | 'admin'
 // 'abandonado' foi adicionado em 20260718120000_laudo_upload_reservation.sql
 // (Tarefa 2.5): compensacao deterministica de uma reserva de upload nunca
 // concluida por private.abandon_laudo_upload.
-export type LaudoStatus = 'pendente' | 'processando' | 'concluido' | 'erro' | 'abandonado'
+// 'aguardando_revisao' (ITER-002, D3; migration 20261201120000): resultado de
+// IA finalizado que ainda nao passou pela revisao humana. Nao entra na
+// evolucao, nos graficos nem no export (que leem apenas 'concluido').
+export type LaudoStatus =
+  | 'pendente'
+  | 'processando'
+  | 'aguardando_revisao'
+  | 'concluido'
+  | 'erro'
+  | 'abandonado'
 
 // ADR-001 tenancy — ver supabase/migrations/20260718100000_tenancy_expand.sql
 export type ClinicStatus = 'active' | 'suspended'
@@ -263,6 +272,10 @@ export interface Database {
           // Tarefa 2.5 (20260718120000): trilha de compensacao de reserva.
           abandoned_at: string | null
           abandoned_by: string | null
+          // ITER-002 (20261201120000): revisao humana do resultado.
+          reviewed_at: string | null
+          reviewed_by: string | null
+          resultado_ia_original: Json | null
           created_at: string
           updated_at: string
         }
@@ -284,6 +297,9 @@ export interface Database {
           origem_resultado?: LaudoResultadoOrigem
           abandoned_at?: string | null
           abandoned_by?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          resultado_ia_original?: Json | null
           created_at?: string
           updated_at?: string
         }
@@ -440,6 +456,44 @@ export interface Database {
       purge_old_claim_events: {
         Args: Record<PropertyKey, never>
         Returns: number
+      }
+      // ITER-002 (20261201120200): assinatura e retorno mudaram (antes () -> integer).
+      recover_expired_laudo_claims: {
+        Args: { p_limit?: number }
+        Returns: { recovered: number; failed: number; orphans_released: number }[]
+      }
+      // ITER-002 (20261201120300): RPCs service_role-only; a rota autoriza
+      // antes e a funcao revalida clinica + membership (D5).
+      confirm_laudo_ia_review: {
+        Args: {
+          p_clinic_id: string
+          p_actor_user_id: string
+          p_laudo_id: string
+          p_reviewed_result: Json
+          p_units: Json
+        }
+        Returns: { disposition: 'confirmed' | 'already_confirmed'; laudo_id: string }[]
+      }
+      save_local_laudo_result: {
+        Args: {
+          p_clinic_id: string
+          p_actor_user_id: string
+          p_laudo_id: string
+          p_idempotency_key: string
+          p_result: Json
+        }
+        Returns: { disposition: 'applied' | 'already_applied'; laudo_id: string }[]
+      }
+      create_manual_lab_exam: {
+        Args: {
+          p_clinic_id: string
+          p_actor_user_id: string
+          p_pet_id: string
+          p_idempotency_key: string
+          p_result: Json
+          p_laboratory?: string | null
+        }
+        Returns: { disposition: 'created' | 'already_applied'; laudo_id: string }[]
       }
       record_pet_death: {
         Args: {

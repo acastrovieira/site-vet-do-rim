@@ -331,7 +331,7 @@ Fluxo em ondas. Uma onda só começa quando o critério de saída da anterior es
 - [x] Contrato do `Field`, padrão de foco e de erro, política de toasts e do diálogo (AC1b, c, f; D2, D6, D7)
 - [x] Tela única de IRIS: base, redação por estágio entre textos existentes, **proposta do texto do aviso com a origem de cada frase** (AC1d; D4, D5)
 - [x] Alternativa textual dos gráficos e CTAs do funil por papel (AC1e, h; D10, D14)
-- [ ] (@qa) Lista de páginas e estados do axe e inventário do que é verificável aqui e do que exige leitor de tela real (AC1g, AC26, AC29)
+- [x] (@qa) Lista de páginas e estados do axe e inventário do que é verificável aqui e do que exige leitor de tela real (AC1g, AC26, AC29) — feito na Onda 4: lista final em `tests/e2e/accessibility-axe.spec.ts` e `lab-acessivel-axe.spec.ts`; inventário no registro "@qa — Onda 4" e em `docs/qa/roteiro-leitor-de-tela-iter-005.md`
 - [ ] (@dev, leitura) Conferir o que a doc do Next 16 diz sobre `error.tsx`, `redirects`, `Link` (D9, D11) e registrar
 
 ### Onda 1: tokens e `Field` (@dev)
@@ -365,10 +365,10 @@ Fluxo em ondas. Uma onda só começa quando o critério de saída da anterior es
 
 ### Onda 4: axe, teclado, fechamento e gate (@qa; @dev para STATUS)
 **Depende de:** Ondas 1 a 3. **Saída:** `check:predeploy` verde com o axe no grupo `public` (0 violações, exceções versionadas com motivo); mutações do @qa pegas; tentativa do AC27 registrada (executado ou "não executado" com o passo que falhou); STATUS e README atualizados (AC25, AC31); veredito em QA Results. ACs: AC25 (registro), AC26 a AC32.
-- [ ] Dependência do axe, spec no grupo `public`, lista de exceções, dois temas (AC26; D8)
-- [ ] Spec autenticado dormente e execução local se possível (AC27)
-- [ ] Specs de teclado e `ariaSnapshot` (AC28)
-- [ ] Roteiro de leitor de tela (AC29)
+- [x] Dependência do axe, spec no grupo `public`, lista de exceções, dois temas (AC26; D8) — spec entregue e **vermelho de propósito**: 46 de 46 estados com violação (lista no registro "@qa — Onda 4"); o critério de saída (0 violações) depende das correções do @dev
+- [x] Spec autenticado dormente e execução local se possível (AC27) — **executado** no stack local (ciclo `--local --local-extraction`): 4 de 7 testes verdes, os 3 do axe vermelhos com violações reais (registro "@qa — Onda 4")
+- [x] Specs de teclado e `ariaSnapshot` (AC28) — 22/22 verdes
+- [x] Roteiro de leitor de tela (AC29) — `docs/qa/roteiro-leitor-de-tela-iter-005.md`; execução humana fora do Done
 - [ ] Mutações do @qa: reintroduzir um contraste ruim, remover um `aria-describedby`, voltar um `<Link>` para `/lab`, remover a região viva; confirmar que cada uma é pega (AC32)
 - [ ] (@dev) `docs/STATUS.md` (decisão #3 em Registradas; Sprint 5; débitos e follow-up CSP-404), `docs/README.md` (inclusive `:101`), `graphify update .` (AC25, AC31)
 - [ ] `@qa *qa-gate` (AC32)
@@ -506,6 +506,16 @@ _Preenchida pelos executores (@ux-design-expert, @dev, @qa) conforme implementam
 - Modificado: `web/src/components/lab/LabEvolutionTable.tsx` (AC15), `web/src/components/ferramentas/lab-free/FreeChartsView.tsx` (AC16, T17, T18), `web/src/components/ui/Toast.tsx` (AC17), `web/src/app/error.tsx` (D9: `retry` e log pelo helper), `web/src/components/lab/AiResultReview.tsx` e `web/src/components/lab/LaudoUploader.tsx` (AC20), `web/src/app/lab/perfil/ProfileForm.tsx` e `web/src/app/auth/redefinir-senha/ResetForm.tsx` (AC19, seção 5.6)
 - Modificado (testes e infraestrutura de E2E): `web/tests/unit/guardrails/rotas-e-autorizacao.test.ts` (A1: `window.confirm` → `askConfirmation`, com a confirmação ainda obrigatória), `web/tests/unit/e2e-groups.test.ts` (lista exata do grupo `public` + specs acrescentados com story), `web/tests/e2e-groups.json`, `web/scripts/e2e-upload-ia-cycle.mjs` (o ciclo `--local` também roda `lab-acessivel.spec.ts`)
 - `supabase/`, `src/lib/tfg-calculator.ts`, as três calculadoras contidas, `tests/unit/support/` e os 3 consumidores de `useToast` sem diff da Onda 3
+
+**Onda 4 (@qa, construção dos testes)**
+- Criado: `web/tests/e2e/accessibility-axe.spec.ts` (grupo `public`; AC26), `web/tests/e2e/accessibility-keyboard.spec.ts` (grupo `public`; AC28), `web/tests/e2e/lab-acessivel-axe.spec.ts` (grupo `authenticated-local`; AC27)
+- Criado: `web/tests/e2e/axe-utils.ts` (varredura, exceções e relatório sem conteúdo), `web/tests/e2e/axe-exceptions.json` (lista versionada; vazia), `web/tests/e2e/free-lab-utils.ts` (paciente e exames sintéticos pela interface)
+- Criado: `docs/qa/roteiro-leitor-de-tela-iter-005.md` (AC29)
+- Modificado: `web/package.json` e `web/package-lock.json` (`@axe-core/playwright` 4.14.1 exato, devDependency; `axe-core` transitivo 4.11.4 → 4.14.1; D8)
+- Modificado: `web/tests/e2e-groups.json` e `web/tests/unit/e2e-groups.test.ts` (2 specs no `public`, 1 no `authenticated-local`)
+- Modificado: `web/scripts/e2e-upload-ia-cycle.mjs` (roda `lab-acessivel-axe.spec.ts` no modo `--local-extraction`; fixture da clínica corrigida para a regra do M2 da ITER-003, ver registro)
+- Modificado: `docs/stories/ITER-005.acessibilidade-e-ux.md` (checkboxes, File List, Dev Agent Record, Change Log)
+- Nenhum arquivo de `web/src/` nem de `supabase/` alterado
 
 ## Dev Agent Record
 
@@ -661,6 +671,98 @@ Base: `79ed357` + árvore com a Onda 2 em andamento por outro @dev (arquivos dis
 - Pendência da Onda 1 não feita aqui: cartão "Em breve" de `/ferramentas` (opacidade) está em `ferramentas/page.tsx`/`FerramentasShowcase`, arquivos da Onda 2; fica com ela ou com o @qa.
 - Checkbox da Onda 0 "(@dev, leitura) Conferir a doc do Next 16" fica aberto: a parte de `error.tsx` (D9) está registrada acima; `redirects` e `Link` (D11) são da Onda 2.
 
+### @qa — Onda 4 (construção dos testes) (2026-12-02)
+
+Base: `2b03ba9` (Ondas 0 a 3; árvore limpa). Isto **não é o QA gate**: aqui os testes de acessibilidade foram construídos e executados, e as violações ficam listadas para o @dev corrigir. Nenhum arquivo de `web/src/` foi alterado. Os specs do axe ficam **vermelhos de propósito**, sem exceção para mascarar.
+
+**D8: dependência do axe**
+- Escolha: `@axe-core/playwright` **4.14.1** (versão exata, sem `^`), como devDependency, instalada com `npm --prefix web install -D --save-exact`. Ela traz `axe-core` ~4.14.1, e o lockfile resolve um `axe-core` 4.14.1 único: o `eslint-plugin-jsx-a11y` aceita `^4.10` e passou a usar o mesmo, deduplicado. Com isso o projeto deixa de depender do 4.11.4 transitivo.
+- Supply-chain: pacote oficial da Deque Labs (mantenedores dqlabs, wilcofiers, dylanb, npmdeque e stephendeque; repositório `dequelabs/axe-core-npm`), licença MPL-2.0, igual à do `axe-core` que já estava no lockfile. Não tem script de instalação: o `prepare` só roda no repositório de origem, não na instalação pelo registro. Peer `playwright-core >= 1.0.0` (o projeto usa 1.61.1). Integridade sha512 vinda de `registry.npmjs.org`. O pacote só é importado em `tests/e2e/` e não entra no bundle do Next.
+- Lockfile: o npm 10.9.9 deste ambiente apagava 70 campos `libc` de pacotes nativos, porque o lockfile foi gerado por um npm mais novo. O lockfile foi recomposto com a diferença mínima: +1 pacote, `axe-core` 4.11.4 → 4.14.1 e +1 linha em `devDependencies`, 20 linhas ao todo.
+- Guardrails: `verify-supply-chain.mjs` PASS (684 pacotes do registro, 4 com lifecycle revisados, sem mudança); `verify-dependency-audit.mjs` PASS (0 vulnerabilidades em runtime, 0 não permitidas na árvore). `npm ls`: `@axe-core/playwright@4.14.1 → axe-core@4.14.1`, e o mesmo `axe-core` atende o `eslint-plugin-jsx-a11y`.
+
+**Injeção do axe sob a CSP com nonce (verificado, sem `bypassCSP`)**
+- Funciona. O `@axe-core/playwright` injeta o axe com `frame.evaluate` (avaliação pelo protocolo do navegador, sem `<script>` no DOM), e a CSP não se aplica a essa avaliação. O `finishRun` roda numa página `about:blank` do mesmo contexto. Isso foi conferido em `/auth/login` com o build de produção: a CSP tem `script-src 'self' 'nonce-…' 'wasm-unsafe-eval'`, sem `'unsafe-inline'`; o axe avaliou 24 regras com sucesso, e na mesma página um `<script>` inline sem nonce foi **barrado** (o console registra a violação de CSP).
+- Teste fixo: `accessibility-axe.spec.ts`, "a CSP com nonce continua ativa em /auth/login enquanto o axe roda (sem bypassCSP)". Ele afirma o cabeçalho com nonce e sem `unsafe-inline`, mais de 10 regras avaliadas pelo axe e o script inline barrado. Na área logada (classe A), o axe também rodou no ciclo local (abaixo). Não foi preciso injetar com o nonce da página.
+
+**AC26: spec do axe (grupo `public`)**
+- `tests/e2e/accessibility-axe.spec.ts` varre 23 estados × 2 temas com as tags `wcag2a`, `wcag2aa`, `wcag21a` e `wcag21aa`. O tema vem por `emulateMedia({ colorScheme, reducedMotion: 'reduce' })`, e o spec confere a classe `dark` do `<html>`.
+- Estados: `/` rolada até o fim; `/` com o banner de cookies; `/ferramentas`; IRIS vazio, com resultado do estágio 3 e o aviso, e com erro; controle de peso vazio e com erro; IRA anônima bloqueada; planilha vazia, com a tabela, com os gráficos e "Ver dados" aberto, e na aba Avançado (paciente e 2 exames criados **pela interface**); as 3 páginas contidas; `/blog` e o post `estadiamento-iris-doenca-renal-cronica`; `/legal/privacidade`; `/auth/login`; `/auth/cadastro` vazio e com erro (o envio vazio mostra só o balão nativo, fora do DOM, então o estado de erro usa uma senha fora da política); `/auth/recuperar-senha`.
+- Exceções: só por regra + página (+ tema) em `tests/e2e/axe-exceptions.json`, com `reason`, `owner` e `story`. Exceção `*` é recusada, e uma exceção sem violação correspondente faz o teste falhar. A lista está **vazia**.
+- Relatório: regra, impacto, seletor e o resumo do axe, cortado em 240 caracteres. Não traz `node.html` nem conteúdo digitado. Também anexa o JSON por estado e anota os `incomplete`.
+- **`background-clip: text`: verificado, o axe não mede.** O texto em gradiente (`.text-gradient-brand` no título do IRIS e do blog; `.text-gradient-sky` no hero da home) cai em `incomplete` com "background color could not be determined due to a background gradient" e nunca vira violação. Um teste fixa esse limite: "o axe não mede texto com background-clip: text". A cobertura desse texto vem do teste `a11y-contrast-tokens` (AC2) e da sonda `scripts/a11y-contrast-probe.mjs`, não do axe. **Atenção:** o `.text-gradient-sky` do hero (2,26:1 pela sonda da Onda 1) não está no teste do AC2 nem é medido pelo axe; continua reprovado e sem gate (lista abaixo).
+- `incomplete` de `color-contrast` por estado (claro): home 145, IRIS 22, controle de peso 19 a 22, blog 16 a 17, `/auth` 2 a 5. Quase tudo é fundo em gradiente (Header, Footer, hero) ou texto sobre imagem. Esses textos não são verificados pelo axe; a cobertura é a sonda da Onda 0/1.
+
+**Violações do axe (AC26, público). Lista de trabalho do @dev; 46 de 46 estados vermelhos**
+
+| # | Páginas/estados | Tema | Regra (WCAG) | Seletor / trecho | Impacto | Arquivo provável |
+|---|---|---|---|---|---|---|
+| P1 | todas com Header (19 estados) | ambos | `label-content-name-mismatch` (2.5.3, A) | `a[aria-label="Vet do Rim — Início"]`: o nome acessível não contém o texto visível "Nefrologia e Urologia Veterinária" | serious | `src/components/marketing/Header.tsx:81` |
+| P2 | todas com Footer (19 estados) | ambos | `label-content-name-mismatch` | `a[aria-label="Vet do Rim"]` (logotipo do rodapé) | serious | `src/components/marketing/Footer.tsx:66` |
+| P3 | `/auth/login`, `/auth/cadastro` (vazio e erro), `/auth/recuperar-senha` | ambos | `label-content-name-mismatch` | `a[aria-label="Vet do Rim — Voltar ao site"]`; o texto visível inclui "Nefrologia e Urologia Veterinária" e "Lab Evolution" | serious | `src/app/auth/login/page.tsx:45`, `src/app/auth/cadastro/page.tsx:20`, `src/app/auth/recuperar-senha/page.tsx:27` (o mesmo padrão existe em `redefinir-senha/page.tsx:31` e `confirmar/page.tsx:77`, fora do AC26) |
+| P4 | planilha: tabela, gráficos e Avançado | ambos | `label-content-name-mismatch` | aba "Laboratorial" com `aria-label={t.label}`, enquanto o texto visível inclui a contagem de exames ("Laboratorial2") | serious | `src/components/ferramentas/lab-free/FreeDashboard.tsx:183` |
+| P5 | `/ferramentas` | claro | `color-contrast` (1.4.3, AA) | selo "Em breve" do cartão "Portal do Tutor" (`.bg-slate-200`): 3,13:1, `#7a8698` sobre `#e8edf5`, 11 px | serious | `src/app/ferramentas/page.tsx:197` (`opacity-70` no cartão) e `:204` |
+| P6 | `/ferramentas` | claro | `color-contrast` | descrição do mesmo cartão (`.min-w-0.flex-1 > .text-muted`): 2,87:1 | serious | `src/app/ferramentas/page.tsx:197,208` |
+| P7 | `/auth/cadastro` (vazio e erro) | claro 2,05:1; escuro 1,26:1 | `link-in-text-block` (1.4.1, A) | links "Termos de Uso" e "Política de Privacidade" no parágrafo LGPD, sem sublinhado e sem contraste de 3:1 com o texto em volta | serious | `src/components/auth/CadastroForm.tsx:213` e o link seguinte (sublinhar sempre) |
+
+Notas da lista pública:
+- P1 a P4 respondem por todos os vermelhos fora de P5 a P7. Corrigir a regra 2.5.3 no logotipo (tirar o `aria-label` ou fazer o nome começar pelo texto visível) e na aba resolve 41 dos 46 estados.
+- P3 e P7 tocam arquivos de `/auth`. D13 manda corrigir "no ponto", mas a mudança não é só de classe de cor, e P3 está em arquivos da lista "só por cor" da seção 1.6. O @dev deve confirmar com o @po.
+- **`incomplete` que pede ação (não é violação):** `aria-prohibited-attr` na planilha com tabela. O contêiner rolável de `FreeEvolutionTable.tsx:180-184` tem `aria-label` num `div` sem papel, então o nome "Planilha evolutiva; deslize horizontalmente…" **não é exposto** (o `ariaSnapshot` confirma). Correção sugerida: `role="region"`, como já é feito no `LabEvolutionTable` (AC15). Severidade média. `th-has-data-cells` (1 nó, linha de categoria) fica como `incomplete`, sem ação.
+- Fora das tags WCAG, sem violação: as páginas de `/auth` não têm `<main>` (regra de boa prática do axe, fora do AC26).
+
+**AC27: axe na área logada (grupo `authenticated-local`)**
+- `tests/e2e/lab-acessivel-axe.spec.ts` (dormente; roda pelo ciclo) cobre, nos dois temas: `/lab`, `/lab/pacientes`, `/lab/pacientes/novo` vazio e com erro, `/lab/tutores/novo` com erro **e o toast de aviso persistente**, `/lab/perfil`, o lançamento manual com erro, o revisor (`ReviewFields`) depois da leitura local de um PDF sintético, o `ConfirmDialog` **aberto** e a tabela evolutiva do paciente sintético. As asserções usam `expect.soft`, então todos os estados são varridos mesmo depois da primeira falha. O spec espera o fim da animação de opacidade do toast: o framer-motion mantém a opacidade mesmo com movimento reduzido, e sem a espera o axe mede no meio do esmaecimento. O spec entrou no ciclo `scripts/e2e-upload-ia-cycle.mjs`, modo `--local-extraction`.
+- **Execução local: EXECUTADA.** Passos: `nohup dockerd …` (daemon 29.9.3 subiu); `supabase start -x edge-runtime,imgproxy,logflare,mailpit,postgres-meta,realtime,studio,supavisor,vector` (CLI 2.107.0, `DO_NOT_TRACK=1`). Faltavam duas imagens: `kong:2.8.1` veio de `docker.io/library/kong:2.8.1` e `postgrest:v14.13` de `docker.io/postgrest/postgrest:v14.13`, as duas retagueadas para `public.ecr.aws/supabase/…`, sem nenhum pull de `public.ecr.aws`. Depois `supabase db reset --local --no-seed` aplicou 44 de 44 migrations. A tentativa da CLI de baixar `@supabase/pg-delta` falhou por TLS e não impediu nada. Por fim: `cd web && LOCAL_SUPABASE_URL=… NEXT_PUBLIC_SUPABASE_URL=… NEXT_PUBLIC_SUPABASE_ANON_KEY=… SUPABASE_SERVICE_ROLE_KEY=… E2E_LOCAL_PROJECTS=chromium node scripts/e2e-upload-ia-cycle.mjs --local --local-extraction`, com as chaves do `supabase status -o env` só no ambiente do processo, sem gravar em arquivo.
+- **Defeito do fixture achado e corrigido (script de teste):** a 1ª execução falhou com `Failed to create E2E clinic: active_clinic_requires_admin`. Desde a ITER-003 (M2, `20261202120100`), clínica `active` exige um `clinic_admin` ativo no COMMIT, e cada chamada do PostgREST é uma transação. Correção em `e2e-upload-ia-cycle.mjs`: a clínica nasce `suspended`, recebe um admin sintético (`e2e-clinic-admin-<runId>@example.test`) e então vira `active`. Na limpeza, a clínica é suspensa antes de remover os vínculos, e o admin é removido junto. Nenhuma trava do banco foi contornada. **O mesmo defeito existe em `scripts/e2e-lab-crud-cycle.mjs:86-90`**, que não foi alterado nem executado aqui (inferido pela leitura do código e pelo erro reproduzido acima). Ele quebraria o job "E2E Authenticated (local)" do CI assim que `vars.E2E_AUTH_LOCAL_ENABLED` for ligado. Pendência do @dev.
+- Resultado da execução final: **7 testes, 4 passed, 3 failed** (`local-extraction-auth.spec.ts` 1/1; `lab-acessivel.spec.ts` 2/2, primeira execução real dos specs da Onda 3, com diálogo, tabela evolutiva e toast verdes; `lab-acessivel-axe.spec.ts` 1/4, só "revisor, diálogo e tabela [escuro]" verde). Limpeza verificada: 0 usuários, 0 pets, 0 laudos e 0 objetos de storage residuais; resta só a clínica padrão das migrations. Depois rodou `supabase stop --no-backup`. Efeito colateral: o `next dev` do ciclo reescreve `web/AGENTS.md`, revertido com `git checkout`.
+- Observação de comportamento (sem violação do axe): no lançamento manual, o envio com a "Data da coleta" vazia é barrado pelo `required` **nativo** (`ManualExamForm.tsx:302`). O balão nativo aparece, mas a mensagem própria `#manual-exam-erro`, o `aria-invalid` e o resumo não aparecem. Os erros próprios só surgem com a data preenchida. Severidade baixa; o @dev decide se deixa a validação nativa ou a do formulário (AC9).
+
+**Violações do axe (AC27, área logada; executado)**
+
+| # | Estado | Tema | Regra | Seletor / trecho | Arquivo provável |
+|---|---|---|---|---|---|
+| L1 | `/lab`, `/lab/tutores/novo`, `/lab/perfil`, laudos | claro | `color-contrast` | "Lab Evolution" no menu lateral (`text-gold-400`, 10 px): 2,1:1 | `src/components/lab/LabShell.tsx:177` |
+| L2 | idem | claro | `color-contrast` | item ativo do menu (`a[aria-current="page"]`, `text-gold-400` sobre `bg-gold-400/10`): 1,97:1 | `src/components/lab/LabShell.tsx:197` |
+| L3 | idem | claro | `color-contrast` | rótulo do papel (`text-[10px] text-slate-500`): 4,48:1 | `src/components/lab/LabShell.tsx:219` |
+| L4 | `/lab/perfil` | claro | `color-contrast` | subtítulo (`text-slate-500 … mt-0.5`) sobre `#f5f8ff`: 4,48:1 | `src/app/lab/perfil/page.tsx:41` |
+| L5 | revisor, diálogo aberto | claro | `color-contrast` | botão "Trocar" (`text-slate-400`): 2,63:1 | `src/components/lab/LaudoUploader.tsx:680` |
+| L6 | revisor, diálogo aberto | claro | `color-contrast` | textos `text-slate-400 dark:text-science-400`: 2,47:1 | `src/components/lab/LaudoUploader.tsx:722,867` |
+| L7 | diálogo aberto (PDF salvo) | claro | `color-contrast` | `text-green-600` sobre verde-claro: 3,07:1 | `src/components/lab/LaudoUploader.tsx:815` |
+| L8 | laudos com o lançamento manual | claro | `color-contrast` | "ou clique para selecionar o arquivo" (`text-slate-400`): 2,47:1 | `src/components/lab/LaudoUploader.tsx:556` |
+| L9 | idem | claro 1,39:1; escuro 3,38:1 | `color-contrast` | "PDF · máx. 10 MB" (`text-slate-300 dark:text-science-500`) | `src/components/lab/LaudoUploader.tsx:557` |
+| L10 | idem | ambos | `label-content-name-mismatch` | área de upload `role="button"` com `aria-label="Área de upload de laudo PDF"`; o texto visível "Arraste o laudo PDF aqui" não está no nome | `src/components/lab/LaudoUploader.tsx:545` |
+| L11 | idem | ambos | `color-contrast` | botão "Salvar Exame Manual" (`bg-teal-600`, texto branco 12 px): 3,66:1 | `src/components/lab/ManualExamForm.tsx:440` |
+
+Sem violação: `/lab/pacientes`, `/lab/pacientes/novo` (vazio e com erro), a tabela evolutiva e, no escuro, `/lab`, `/lab/tutores/novo` com o toast, `/lab/perfil`, o revisor e o diálogo. **`LaudoUploader.tsx` (L5 a L10) está fora da lista fechada de D1** ("Fora da lista", registro da Onda 1). Corrigir exige o @po: ou aprovar o arquivo, ou registrar uma exceção versionada com motivo e dono. O @qa não criou nenhuma exceção. `LabShell.tsx` também não aparece na lista de D1: conferir com o @po.
+
+**AC28: teclado e árvore de acessibilidade (`accessibility-keyboard.spec.ts`, grupo `public`): 22/22 verdes**
+- Complementa, sem repetir, `tools-functional.spec.ts`, `weight-history-safety.spec.ts`, `lab-free-graficos.spec.ts`, `accessibility-navigation.spec.ts` e `lab-acessivel.spec.ts`. Os itens (e) e (g) do diálogo estão no autenticado.
+- (a)/(g) IRIS: a ordem de Tab exata da seção 7.2, do link de pular até o botão, e a saída para o rodapé sem foco no resultado. `toMatchAriaSnapshot` dos grupos "Espécie" e "Linguagem" (`[pressed]`) e dos 4 `spinbutton` nomeados, antes e depois de alternar por Espaço/Enter.
+- (b) A região `status` (`aria-live=polite`) está montada e vazia antes. Depois do fluxo inteiro **só por teclado**, `status: /Estágio 3 — Azotemia Moderada/`; o estágio atual fica marcado e o foco não é roubado.
+- (c) IRIS: envio inválido por Enter leva o foco à creatinina, e todo id de `aria-describedby` existe e contém o erro e a dica (também nos 3 campos opcionais).
+- (d) Planilha a 390 px: a tabela transborda, o contêiner rolável é alcançado por Tab, e ArrowRight/ArrowLeft rolam a tabela (`scrollLeft` > 0, depois 0).
+- Planilha: abas por setas (padrão tablist), chip "Creatinina" (`aria-pressed`) e "Ver dados do gráfico" alcançados por Tab, Enter abre a tabela.
+- Menu móvel do Header: ordem de Tab (logotipo → tema → "Abrir menu" recolhido), Enter, `toMatchAriaSnapshot` da "Navegação mobile" com 4 links, foco no 1º e Tab pelos demais.
+- (f) Sem armadilha de teclado nas 15 páginas do AC26: Tab percorre cada página até o foco sair do documento, com limite de 400. Observação sem falha: com o menu móvel aberto, o Tab depois de "Entrar" segue para o conteúdo com o menu ainda aberto. É o padrão de disclosure (não modal) e não é armadilha.
+
+**AC29:** roteiro em `docs/qa/roteiro-leitor-de-tela-iter-005.md`, com os fluxos A a F (IRIS, formulário com erro, tabela e gráficos, diálogo, toast, menu móvel), o que deve ser anunciado (nomes e papéis do `ariaSnapshot` real) e uma tabela para o executor. Execução humana **fora do Done**; não executado.
+
+**Gates (2026-12-02)**
+- `npm run lint`: 0 problemas. `npm run typecheck`: OK. `npm test`: **744 testes, 744 pass**, piso de cobertura OK.
+- `npm --prefix web run build` (placeholders do `ci.yml`): exit 0; as rotas `ƒ` públicas continuam só `/ferramentas/injuria-renal-aguda`, mais a classe A.
+- `npm run check:predeploy` (raiz): **exit 1, só pelo axe**. Supply-chain, migrations (44, PASS), edge, auditoria, sprint-3, lint, typecheck, test e build passam. E2E público (14 specs, `--workers=1`): **107 passed, 46 failed, 4 skipped, em 3,5 min**. Os 46 vermelhos são os estados de `accessibility-axe.spec.ts`; nenhum outro spec falhou.
+- `e2e-groups.test.ts` verde (o grupo `public` tem 14 specs, com os 2 novos registrados com a story).
+
+**O que o axe não cobre (registrar no gate)**
+- Texto com `background-clip: text`: fica em `incomplete`. A cobertura vem do AC2 e da sonda, e `.text-gradient-sky` está sem gate.
+- Texto sobre foto e sobre gradiente: centenas de `incomplete` (home 145). A cobertura é a sonda e a revisão visual.
+- Anúncio real, ordem de leitura e verbosidade: cobertos só pelo roteiro do AC29.
+- Firefox e WebKit: o axe roda só no Chromium (grupo `public`).
+- Estados não varridos: telas de `/lab` além das do AC27 (tutores, detalhe de tutor, `/portal`) e o 404.
+
+**Não feito (fora desta etapa):** mutações do AC32 e o `*qa-gate` (etapa separada); `docs/STATUS.md` e `docs/README.md` (são do @dev).
+
 ## QA Results
 
 _A preencher pelo @qa (`*qa-gate`). Registrar o que foi verificado, o que não foi (leitor de tela real, fluxos autenticados sem stack, produção) e os achados com severidade._
@@ -680,3 +782,4 @@ _Pendente._
 | 2026-12-02 | 0.5 | Onda 1 iniciada e concluída pelo @dev. **Status: Ready → InProgress.** Tokens (AC2 a AC6, lista fechada da seção 1.6), `Field` único com foco no primeiro erro e resumo (AC7 a AC9), guardrail e `jsx-a11y` como erro nos migrados (AC10), caracterização idêntica (AC11). Desvios e pendências no Dev Agent Record | @dev (Dex) |
 | 2026-12-02 | 0.6 | Onda 3 (lab) pelo @dev: tabela evolutiva do `/lab` com cabeçalhos e região rolável (AC15), alternativa textual dos gráficos e chips T17/T18 (AC16), política de toasts pura e regiões vivas fixas (AC17), `app/lab/error.tsx` com `retry` (AC18, D9), `ProfileForm`/`ResetForm` conforme a seção 5.6 (AC19), `ConfirmDialog` no lugar de `window.confirm` (AC20, D7); specs E2E registrados (público e autenticado), sem execução em navegador nesta onda. Status inalterado | @dev (Dex) |
 | 2026-12-02 | 0.7 | Onda 2 (IRIS e funil) pelo @dev: tela única de IRIS sem gate, com aviso no resultado, `Field`, `aria-pressed`, região viva sempre montada e `aria-current` (AC12 a AC14, T11); `TFGCalculator` e a página antiga removidos, 308 por `redirects()` (AC21, D11); funil com "Entrar" e helper `isProfessionalRole` (AC22, D10, D15); flag morta removida (AC23); `<a href>` da classe B para a A com guardrail por AST (AC24). Três itens provisórios do IRIS em `web/src/lib/iris-staging-content.ts`, **aguardando aprovação do dono — bloqueia o merge**. Status inalterado | @dev (Dex) |
+| 2026-12-02 | 0.8 | Onda 4, construção dos testes (não é o gate). D8: `@axe-core/playwright` 4.14.1 exato (devDependency; `axe-core` 4.14.1 único no lockfile). axe sob a CSP com nonce sem `bypassCSP`: funciona, com teste. Specs `accessibility-axe` (público, 46 estados, **vermelho de propósito**: 7 violações distintas), `accessibility-keyboard` (22/22 verdes) e `lab-acessivel-axe` (autenticado, **executado no stack local**: 11 violações distintas, 3 de 4 vermelhos). Fixture de `e2e-upload-ia-cycle.mjs` corrigido para a regra do M2; o mesmo defeito ficou registrado em `e2e-lab-crud-cycle.mjs`. Roteiro de leitor de tela em `docs/qa/roteiro-leitor-de-tela-iter-005.md`. Status inalterado | @qa (Quinn) |

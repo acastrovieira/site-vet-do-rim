@@ -1,0 +1,4 @@
+{
+  "$comment": "ITER-005 (AC26, AC27): exceções do axe. Cada entrada desativa UMA regra numa página/estado (\"page\" = id do estado no spec; \"theme\" opcional: light|dark), com motivo, dono e story. Exceção global (\"*\") é proibida, e uma exceção sem violação correspondente faz o spec falhar. Lido por tests/e2e/axe-utils.ts. Vazio de propósito: nenhuma exceção aprovada até agora.",
+  "exceptions": []
+}

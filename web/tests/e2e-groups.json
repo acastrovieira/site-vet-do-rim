@@ -16,7 +16,9 @@
         "seo-metadata.spec.ts",
         "accessibility-navigation.spec.ts",
         "weight-history-safety.spec.ts",
-        "lab-free-graficos.spec.ts"
+        "lab-free-graficos.spec.ts",
+        "accessibility-axe.spec.ts",
+        "accessibility-keyboard.spec.ts"
       ]
     },
     "cross-browser": {
@@ -33,7 +35,7 @@
       "description": "Autenticados contra o stack Supabase LOCAL (127.0.0.1), com usuários sintéticos criados e removidos pelos ciclos scripts/e2e-*-cycle.mjs --local. No CI: job \"E2E Authenticated (local)\", dormente até vars.E2E_AUTH_LOCAL_ENABLED == 'true'. Nunca produção.",
       "runner": "cycle-scripts",
       "projects": ["chromium", "chromium-mobile-auth", "chromium-tablet-auth", "webkit-auth"],
-      "specs": ["auth.spec.ts", "lab-crud.spec.ts", "local-extraction-auth.spec.ts", "lab-acessivel.spec.ts"]
+      "specs": ["auth.spec.ts", "lab-crud.spec.ts", "local-extraction-auth.spec.ts", "lab-acessivel.spec.ts", "lab-acessivel-axe.spec.ts"]
     },
     "authenticated-remote": {
       "description": "Autenticados e destrutivos contra o projeto de TESTE/STAGING hospedado, com confirmação explícita (SUPABASE_ENVIRONMENT=staging e SUPABASE_MUTATION_CONFIRMATION). No CI: job \"E2E Authenticated (hosted)\", dormente até o dono configurar o Environment e os segredos. Nunca produção.",

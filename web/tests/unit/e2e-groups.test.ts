@@ -38,6 +38,8 @@ const PUBLIC_BEFORE_ITER004 = [
 // A igualdade abaixo continua exata: spec novo no grupo "public" entra aqui.
 const PUBLIC_ADDED_AFTER_ITER004 = [
   'lab-free-graficos.spec.ts', // ITER-005, Onda 3 (AC16)
+  'accessibility-axe.spec.ts', // ITER-005, Onda 4 (AC26)
+  'accessibility-keyboard.spec.ts', // ITER-005, Onda 4 (AC28)
 ]
 
 test('todo *.spec.ts de tests/e2e está em pelo menos um grupo, e todo spec listado existe', () => {

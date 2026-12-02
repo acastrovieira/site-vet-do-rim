@@ -2,7 +2,7 @@
 
 ## Status
 
-InReview
+Done
 
 **Executor:** @ux-design-expert, com o squad **design-chief**, especifica (tokens de contraste com medição, contrato do componente `Field`, padrão de foco e erro, texto do aviso IRIS, alternativa textual dos gráficos, política de toasts) **antes** de qualquer implementação; @dev implementa; @qa adiciona o axe ao Playwright, escreve os testes de teclado e de árvore de acessibilidade, entrega o roteiro de leitor de tela e fecha com `*qa-gate`; @devops faz push e PR depois do Done (exclusivo).
 **Quality gate:** @qa (`*qa-gate`), diferente dos executores. CodeRabbit: a CLI só roda em WSL e este ambiente não tem WSL (mesmo padrão de `ITER-000` a `ITER-004`); revisão manual do @qa, registrada em QA Results.
@@ -1033,9 +1033,44 @@ O pressionado agora difere do solto pelo preenchimento (5,32:1 contra o cartão,
 
 **CodeRabbit:** não executado (sem WSL). Revisão manual registrada acima e no gate.
 
+### Review Date: 2026-12-02 (iteração 2, re-gate)
+
+### Reviewed By: Quinn (@qa). Delta `3b22df1..577cf2e`
+
+**Veredito: CONCERNS → Done.** Os dois bloqueadores da iteração 1 foram corrigidos e conferidos (DOC-001 e N1), e o UX-001 foi resolvido, verificado visualmente. **Done não é merge:** o merge segue bloqueado até o dono responder os 3 pontos do IRIS (texto do aviso, textos por estágio e teto de creatinina), porque o merge publica em produção.
+
+**Gates reexecutados pelo @qa:** lint e typecheck exit 0; `npm test` **746/746**, piso OK (`src/lib/**` 92,09/91,76/94,33); `check:migrations` PASS (44); build (placeholders do CI) exit 0, com a tabela de rotas igual à linha de base exceto a saída de `/ferramentas/calculadora-tfg`; `check:predeploy` **exit 0**: 153 passed, 4 skipped (`auth.spec.ts`), 0 failed, `accessibility-axe` 46 estados e `accessibility-keyboard` 22. `axe-exceptions.json` vazio e 0 `disableRules`. Em `next start`, cada uma das três páginas conferidas tem 1 CSP, e `calculadora-tfg` responde 308. Ciclos locais não reexecutados: o delta só toca `ListPagination`, que só aparece em `/lab/pacientes`, ainda não verificável por B1. Valem os resultados da iteração 1.
+
+**Conferências**
+- **DOC-001 (resolvido).**
+  - STATUS: decisão #3 em "Registradas", com a ressalva do que o dono não ditou; os 3 pontos D5 em "Pendentes do dono", bloqueando o merge; seção 5 com LAB-FIX-001 (B1 "não verificado"), CSP-404 e os débitos do AC31.
+  - Conferi as contagens: `text-slate-400` sem `dark:` dá 47 ocorrências em 10 arquivos (total 51); `a67c640` tem 44 migrations; `main` = `a67c640` (PR #31).
+  - Nada de produção está marcado como feito.
+  - README: documentos novos indexados e linha 101 corrigida.
+  - Ressalva **DOC-002 (low):** a linha "Branch de trabalho" do §1 ainda diz que a ref remota aponta para `3b22df1` e que as correções estão sem commit. Hoje é `577cf2e`, já commitado.
+- **N1 (resolvido no código).** `ListPagination.tsx:44,71`: `text-slate-500` virou `text-muted`, só a classe. O par `text-muted` sobre `#F5F8FF` (5,15:1) está no teste de tokens. **`/lab/pacientes` renderizado continua "não verificado" até B1 (LAB-FIX-001) estar no `main`.**
+- **UX-001 (resolvido).** Capturei a tela com `next start` e o Chromium 1243, estágio 3, a 1440 px e a 390 px, nos dois temas, e olhei as imagens.
+  - No escuro, o botão "Classificar" e os pressionados de Espécie e Linguagem (`brand-300` com texto `brand-800`) se destacam claramente do cartão, e o não pressionado mantém o contorno.
+  - Ficou coerente com o azul da tela e da marca (é o mesmo azul do texto secundário escuro) e não parece elemento estranho.
+  - O tema claro não mudou.
+- **MNT-001 (resolvido).** A pasta tem 8 arquivos e 1,2 MB, e as imagens mostram o estado atual. A planilha ainda mostra "FREEMIUM", fiel ao código (REQ-001 é do @po).
+- **Invariantes.** `git diff a67c640..HEAD` vazio em `tfg-calculator.ts`, nas libs e nos componentes contidos, no harness, na caracterização, em `clinical-homologation-gates.test.ts` e em `supabase/`. `git diff 3b22df1..HEAD -- web/src/lib/iris-staging-content.ts` vazio.
+- **Mutações.** Reverti as classes do botão "Classificar" (U1), da Linguagem pressionada (U2) e do `ListPagination` (N1m), uma por vez, com `git checkout --` depois de cada uma. **Nenhuma foi detectada** por teste de unidade, porque o teste de tokens mede pares de cor e não o uso da classe; o axe não mede contraste de componente. Vira **TEST-002 (low)**: falta um guardrail textual que prenda essas classes. O N1 volta a ser pego pelo axe autenticado quando B1 entrar.
+- **`teal-700` (achado do @dev).** Aparece em `ControlePesoTool.tsx:303,463,516` (`/ferramentas/controle-de-peso`, AC26) e em `ManualExamForm.tsx:442` (lançamento manual, AC27).
+  - O preenchimento contra o cartão escuro dá 2,94:1.
+  - O axe não acusa: `color-contrast` mede texto contra fundo (branco sobre `teal-700` dá 5,36:1) e não mede contraste de componente (1.4.11).
+  - Um botão identificado pelo próprio texto não exige contorno de 3:1, e na captura ele é claramente um botão, diferente do UX-001, que ficava entre 1,0 e 1,4:1.
+  - Classificação: **débito aceitável (UX-003, low)**, já no STATUS §5.2. Não é correção devida nesta story.
+
+**Issues remanescentes (todas low):** TEST-002, DOC-002, UX-003, REQ-001 (Freemium, @po) e UX-002 (decorativos no escuro e banner a 390 px, débito).
+
+**Não verificado:** `/lab/pacientes` renderizado (B1); leitor de tela real (AC29); E2E autenticado no CI; Firefox e WebKit no axe; CI remoto; produção.
+
+**Pendências do dono:** (1) os 3 pontos do IRIS, que **bloqueiam o merge**; (2) ciência de que `requires_auth` saiu do evento; (3) roteiro de leitor de tela e `E2E_AUTH_LOCAL_ENABLED`; (4) o merge publica em produção.
+
 ### Gate Status
 
-Gate: FAIL → docs/qa/gates/ITER-005-acessibilidade-e-ux.yml
+Gate: CONCERNS → docs/qa/gates/ITER-005-acessibilidade-e-ux.yml (iteração 2; iteração 1: FAIL)
 
 ## Change Log
 
@@ -1056,3 +1091,4 @@ Gate: FAIL → docs/qa/gates/ITER-005-acessibilidade-e-ux.yml
 | 2026-12-02 | 0.13 | Fechamento pelo @dev. B3: `lab-crud.spec.ts` localiza "Enviar e estruturar laudo" (texto desde `8853e78`) e confere o `href`. AC27: helper `expectPatientListLoaded` (falha com mensagem explícita citando B1); `/lab/pacientes` virou teste próprio do axe, com a linha do paciente sintético; `lab-crud` prova a lista antes das asserções de presença e ausência. Gates: lint, typecheck, test 746/746, `check:predeploy` exit 0 (153 passed, 4 skipped). Ciclos locais: upload-ia 8 passed, 2 failed (`/lab/pacientes` [light, dark], por B1); lab-crud 1 passed, 1 failed (B2). Experimento revertido com B1/B2 achou B4 (E2E espera 422; a rota responde 409 desde a ITER-003) e N1 (`ListPagination.tsx`, 4,48:1 no tema claro, fora de D1), para decisão do @po. **Status: InProgress → InReview** | @dev (Dex) |
 | 2026-12-02 | 0.14 | QA Gate FAIL — Status: InReview → InProgress — AC25 e AC31 sem a atualização de `docs/STATUS.md` e `docs/README.md` (DOC-001) e contraste N1 em `ListPagination.tsx:44,71` (arquivo no D1). Gates reexecutados: lint, typecheck e test 746/746 OK; `check:predeploy` exit 0 (153 passed, 4 skipped, axe 46 estados, teclado 22); build com a tabela de rotas igual à linha de base menos `calculadora-tfg`; invariantes clínicas, de CSP e de banco intactas; 10/10 mutações detectadas; ciclos locais como os do @dev (`/lab/pacientes` "não verificado" por B1). Recomendado no mesmo ciclo: UX-001 (botão do IRIS no tema escuro). Gate em `docs/qa/gates/ITER-005-acessibilidade-e-ux.yml` | @qa (Quinn) |
 | 2026-12-02 | 0.15 | Correções do QA gate (iteração 1) pelo @dev. **DOC-001:** `docs/STATUS.md` (decisão #3 em Registradas; os 3 pontos do IRIS em Pendentes do dono, bloqueando o merge; seção 5 com `LAB-FIX-001` Ready, CSP-404, REQ-001 e os débitos do AC31, `text-slate-400` 169/47 → 47/10; `main` `a67c640` com as 44 migrations, produção continua 31) e `docs/README.md` (`:101` e índice dos documentos novos); `graphify update .`. **N1:** `ListPagination.tsx:44,71` → `text-muted`. **UX-001:** botão "Classificar" e pressionados de Espécie e Linguagem no escuro com `brand-300`/`brand-800` (preenchimento × cartão 1,40/1,87/1,00 → 5,32:1; texto 6,10:1; claro sem mudança), coberto no teste do AC2. **MNT-001:** evidências 24 arquivos/14 MB → 8 arquivos/1,2 MB, atuais. **REQ-001:** selo da planilha não coberto pelo AC22, vai ao @po. **UX-002:** débito. **TEST-001:** checkboxes das Ondas 0 e 3 marcados. Gates: lint, typecheck, test 746/746, build, `check:predeploy` exit 0 (153 passed, 4 skipped; axe 46, teclado 22). **Status: InProgress → InReview** | @dev (Dex) |
+| 2026-12-02 | 0.16 | QA Gate CONCERNS — Status: InReview → Done (iteração 2). DOC-001, N1, UX-001 e MNT-001 resolvidos; gates reexecutados (746/746; `check:predeploy` exit 0, 153 passed, 4 skipped, axe 46 estados); invariantes intactas. Abertos (low): TEST-002, DOC-002, UX-003, REQ-001, UX-002. `/lab/pacientes` "não verificado" até B1. **Done não é merge: o merge segue bloqueado pelos 3 pontos do dono no IRIS (D5)** | @qa |

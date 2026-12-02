@@ -3,6 +3,17 @@
 import { useRef, useState, useTransition } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { Eye, EyeOff, Loader2, UserPlus, CheckCircle2 } from 'lucide-react'
+import { publicCaptchaConfig, resolveCaptchaGate, withCaptchaToken } from '@/lib/captcha'
+import {
+  PASSWORD_MAX_LENGTH,
+  PASSWORD_MIN_LENGTH,
+  PASSWORD_REQUIREMENTS_HINT,
+  passwordPolicyError,
+} from '@/lib/password-policy'
+import { CaptchaWidget } from './CaptchaWidget'
+
+// Captcha dormente (ITER-003, AC15): null sem as variáveis públicas.
+const captchaConfig = publicCaptchaConfig()
 
 /**
  * Formulário de cadastro com Supabase Auth.
@@ -15,6 +26,8 @@ export function CadastroForm() {
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState(false)
   const submitInFlightRef = useRef(false)
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null)
+  const [captchaReset, setCaptchaReset] = useState(0)
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -29,8 +42,18 @@ export function CadastroForm() {
     const fullName = String(form.get('full_name') ?? '').trim()
     const roleValue = form.get('role')
 
-    if (!email || !fullName || password.length < 8 || roleValue !== 'tutor') {
-      setError('Preencha todos os campos e use uma senha com pelo menos 8 caracteres.')
+    if (!email || !fullName || roleValue !== 'tutor') {
+      setError('Preencha todos os campos para continuar.')
+      return
+    }
+    const passwordError = passwordPolicyError(password)
+    if (passwordError) {
+      setError(passwordError)
+      return
+    }
+    const captchaGate = resolveCaptchaGate(captchaConfig, captchaToken)
+    if (!captchaGate.ok) {
+      setError(captchaGate.message)
       return
     }
 
@@ -44,11 +67,13 @@ export function CadastroForm() {
         const { error } = await supabase.auth.signUp({
           email,
           password,
-          options: {
+          options: withCaptchaToken({
             data: { full_name: fullName },
             emailRedirectTo: `${window.location.origin}/auth/callback`,
-          },
+          }, captchaGate),
         })
+        // O token do captcha é de uso único: pede um novo desafio após a chamada.
+        if (captchaConfig) setCaptchaReset((value) => value + 1)
 
         if (error) {
           setError('Não foi possível concluir o cadastro agora. Revise os dados ou tente novamente em instantes.')
@@ -152,10 +177,10 @@ export function CadastroForm() {
             type={showPassword ? 'text' : 'password'}
             autoComplete="new-password"
             required
-            minLength={8}
-            maxLength={128}
+            minLength={PASSWORD_MIN_LENGTH}
+            maxLength={PASSWORD_MAX_LENGTH}
             disabled={isPending}
-            placeholder="Mínimo 8 caracteres"
+            placeholder="Mínimo 10 caracteres"
             className="w-full px-4 py-3 pr-11 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder:text-science-500 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all duration-200 disabled:opacity-60"
           />
           <button
@@ -167,7 +192,12 @@ export function CadastroForm() {
             {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
           </button>
         </div>
+        <p className="mt-2 text-xs text-slate-400 dark:text-science-300">{PASSWORD_REQUIREMENTS_HINT}</p>
       </div>
+
+      {captchaConfig && (
+        <CaptchaWidget config={captchaConfig} onToken={setCaptchaToken} resetSignal={captchaReset} />
+      )}
 
       {/* Erro */}
       {error && (

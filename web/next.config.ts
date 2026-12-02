@@ -1,18 +1,31 @@
 import type { NextConfig } from 'next'
 import path from 'node:path'
-import { SECURITY_HEADERS } from './src/lib/security-headers'
+import {
+  PROXY_EXCLUDED_STATIC_SOURCES,
+  SECURITY_HEADERS,
+  STATIC_ASSET_CONTENT_SECURITY_POLICY,
+} from './src/lib/security-headers'
 
 const nextConfig: NextConfig = {
   // ── Segurança ─────────────────────────────────────────────
   // Remove o header "X-Powered-By: Next.js" para não expor informações do servidor
   poweredByHeader: false,
 
+  // Fonte única de headers (ITER-003, D12): headers sem CSP para tudo; CSP
+  // com nonce vem do proxy (documentos e /api). Aqui a CSP entra só nos
+  // estáticos excluídos do matcher do proxy, para nenhuma resposta ter duas.
   async headers() {
     return [
       {
         source: '/(.*)',
         headers: [...SECURITY_HEADERS],
       },
+      ...PROXY_EXCLUDED_STATIC_SOURCES.map((source) => ({
+        source,
+        headers: [
+          { key: 'Content-Security-Policy', value: STATIC_ASSET_CONTENT_SECURITY_POLICY },
+        ],
+      })),
       {
         source: '/api/(.*)',
         headers: [
@@ -30,6 +43,11 @@ const nextConfig: NextConfig = {
             value: 'no-referrer',
           },
         ],
+      },
+      {
+        // Página intermediária de link de e-mail (ITER-003, AC17): fora de indexação.
+        source: '/auth/confirmar/:path*',
+        headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }],
       },
     ]
   },

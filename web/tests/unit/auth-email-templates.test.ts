@@ -14,31 +14,38 @@ const expectations = [
   ['invite.html', 'invite'],
 ] as const
 
-test('auth email templates are branded Vet do Rim and link only to vetdorim.com.br callback', () => {
+test('auth email templates are branded Vet do Rim and link only to the intermediate confirmation page', () => {
   for (const [file, type] of expectations) {
     const html = readFileSync(resolve(templatesDir, file), 'utf8')
     assert.match(html, /Vet do Rim/)
     assert.match(html, /vetdorim\.com\.br/)
     assert.ok(
-      html.includes(`{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=${type}`),
-      `${file} deve usar token_hash com type=${type}`,
+      html.includes(`{{ .SiteURL }}/auth/confirmar?token_hash={{ .TokenHash }}&type=${type}`),
+      `${file} deve usar token_hash com type=${type} na página intermediária (ITER-003, AC18)`,
     )
+    assert.doesNotMatch(html, /\/auth\/callback/, `${file} nao pode apontar para o callback GET`)
     assert.doesNotMatch(html, /supabase\.co/i, `${file} nao pode expor supabase.co`)
     assert.doesNotMatch(html, /ConfirmationURL/, `${file} nao pode usar ConfirmationURL`)
     assert.doesNotMatch(html, /<script/i)
   }
 })
 
-test('auth callback verifies allowlisted email token hashes without leaking provider errors', () => {
+test('email token hashes are verified only by the POST handler with an allowlist and without leaking provider errors', () => {
   const callback = readFileSync(resolve(webRoot, 'src/app/auth/callback/route.ts'), 'utf8')
+  const confirmation = readFileSync(resolve(webRoot, 'src/lib/auth-email-confirmation.ts'), 'utf8')
+  const verify = readFileSync(resolve(webRoot, 'src/app/auth/confirmar/verificar/route.ts'), 'utf8')
+  const shared = readFileSync(resolve(webRoot, 'src/lib/auth-callback.ts'), 'utf8')
 
-  for (const type of ['signup', 'email_change', 'magiclink', 'invite', 'email']) {
-    assert.match(callback, new RegExp(`'${type}'`))
+  for (const type of ['recovery', 'signup', 'email_change', 'magiclink', 'invite', 'email']) {
+    assert.match(confirmation, new RegExp(`'${type}'`))
   }
-  assert.match(callback, /ALLOWED_EMAIL_OTP_TYPES\.has\(type\)/)
-  assert.match(callback, /verifyOtp\(\{\s*token_hash: tokenHash,\s*type: type as NonRecoveryEmailOtpType/)
-  assert.match(callback, /notice=email_confirmado/)
-  assert.doesNotMatch(callback, /error\.message|console\.(?:error|warn|log)/)
+  assert.match(confirmation, /EMAIL_OTP_TYPE_SET\.has\(value\)/)
+  assert.doesNotMatch(callback, /verifyOtp/)
+  assert.match(verify, /auth\.verifyOtp\(\{ token_hash, type \}\)/)
+  assert.match(shared, /notice=email_confirmado/)
+  for (const source of [callback, confirmation, verify, shared]) {
+    assert.doesNotMatch(source, /error\.message|console\.(?:error|warn|log)/)
+  }
 })
 
 test('password recovery classifies email cooldown and rate limit errors', () => {

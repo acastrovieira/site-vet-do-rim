@@ -500,7 +500,7 @@ test('local Auth redirects match every supported development and E2E callback or
     assert.match(config, new RegExp(`"http:\\/\\/127\\.0\\.0\\.1:${port}\\/\\*\\*"`))
   }
   assert.doesNotMatch(config, /https:\/\/(?:localhost|127\.0\.0\.1)/)
-  assert.match(config, /minimum_password_length = 8/)
+  assert.match(config, /minimum_password_length = 10/)
   assert.match(config, /Production must use its exact HTTPS callback/)
 })
 
@@ -808,10 +808,11 @@ test('proxy responses carrying authenticated state are explicitly non-cacheable'
   assert.match(source, /private, no-store, no-cache/)
   assert.match(source, /markAuthResponsePrivate\(response\)/)
   assert.match(source, /sessionResponse\.cookies\.getAll\(\)/)
-  assert.match(source, /if \(!isProtected\) return NextResponse\.next\(\)/)
+  // ITER-003 (D12): a resposta pública leva os headers com o nonce da CSP.
+  assert.match(source, /if \(!isProtected\) return nextWithNonce\(request, csp\)/)
   assert.match(source, /return markAuthResponsePrivate\(supabaseResponse\)/)
   assert.ok(
-    source.indexOf("if (!isProtected) return NextResponse.next()")
+    source.indexOf('if (!isProtected) return nextWithNonce(request, csp)')
       < source.indexOf('createServerClient('),
   )
 })
@@ -1252,5 +1253,5 @@ test('local Supabase Auth rejects passwords shorter than the UI contract', () =>
   const repoRoot = resolve(import.meta.dirname, '../../..')
   const config = readFileSync(resolve(repoRoot, 'supabase/config.toml'), 'utf8')
 
-  assert.match(config, /^minimum_password_length\s*=\s*8$/m)
+  assert.match(config, /^minimum_password_length\s*=\s*10$/m)
 })

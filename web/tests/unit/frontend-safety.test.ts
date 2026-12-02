@@ -514,20 +514,18 @@ test('JSON-LD serialization cannot terminate its script element', () => {
   assert.deepEqual(JSON.parse(serialized), { title: '</script><script>alert(1)</script>' })
 })
 
-test('production CSP excludes eval and direct browser access to the AI provider', () => {
-  const config = JSON.parse(readFileSync(
-    resolve(import.meta.dirname, '../../vercel.json'),
-    'utf8',
-  )) as {
-    headers: Array<{ headers: Array<{ key: string; value: string }> }>
-  }
-  const csp = config.headers
-    .flatMap((entry) => entry.headers)
-    .find((header) => header.key === 'Content-Security-Policy')?.value
+test('production CSP excludes eval and direct browser access to the AI provider', async () => {
+  // ITER-003 (AC24): a CSP vem da fonte única (security-headers.ts), não de vercel.json.
+  const { buildContentSecurityPolicy, STATIC_ASSET_CONTENT_SECURITY_POLICY } = await import('../../src/lib/security-headers.ts')
+  const csp = buildContentSecurityPolicy({
+    nonce: 'dGVzdC1ub25jZS0xMjM0NTY=',
+    env: { NODE_ENV: 'production', NEXT_PUBLIC_SUPABASE_URL: 'https://abcdefghijklmnopqrst.supabase.co' },
+  })
 
-  assert.ok(csp)
-  assert.doesNotMatch(csp, /'unsafe-eval'|api\.openai\.com/)
-  assert.match(csp, /object-src 'none'/)
+  for (const policy of [csp, STATIC_ASSET_CONTENT_SECURITY_POLICY]) {
+    assert.doesNotMatch(policy, /'unsafe-eval'|api\.openai\.com/)
+    assert.match(policy, /object-src 'none'/)
+  }
 })
 
 test('rendered logos use bounded optimized derivatives', () => {

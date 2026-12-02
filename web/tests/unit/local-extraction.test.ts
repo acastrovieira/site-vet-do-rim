@@ -9,6 +9,7 @@ import {
   parseReviewedLocalExtractionPayload,
 } from '../../src/lib/lab/local-extraction/reviewed-result.ts'
 import { parseManualLabEntryPayload } from '../../src/lib/lab/manual-entry.ts'
+import { STATIC_ASSET_CONTENT_SECURITY_POLICY, buildContentSecurityPolicy } from '../../src/lib/security-headers.ts'
 
 test('local number parser handles pt-BR and en-US without guessing ambiguous thousands', () => {
   assert.equal(parseLocalNumber('2,15').value, 2.15)
@@ -150,7 +151,12 @@ test('local flow stays provider-free and server persistence is narrowly authoriz
     resolve(import.meta.dirname, '../../src/app/api/laudos/[id]/results-local/route.ts'),
     'utf8',
   )
-  const csp = readFileSync(resolve(import.meta.dirname, '../../vercel.json'), 'utf8')
+  // ITER-003 (AC24): fonte única de headers em security-headers.ts; o worker
+  // de OCR/PDF precisa de worker-src na CSP de documento e na de estáticos.
+  const csp = [
+    buildContentSecurityPolicy({ nonce: 'dGVzdC1ub25jZS0xMjM0NTY=', env: { NODE_ENV: 'production' } }),
+    STATIC_ASSET_CONTENT_SECURITY_POLICY,
+  ]
 
   assert.doesNotMatch(component, /functions\.invoke|OPENAI_API_KEY|GEMINI_API_KEY/)
   assert.doesNotMatch(extractor, /openai|gemini|cdn\.jsdelivr|unpkg/i)
@@ -184,7 +190,7 @@ test('local flow stays provider-free and server persistence is narrowly authoriz
   assert.match(route, /\.rpc\('save_local_laudo_result'/)
   assert.match(route, /laudo\.status !== 'pendente' && laudo\.status !== 'concluido'/)
   assert.match(route, /expectedPath = `clinics\/\$\{authorization\.clinicId\}\/laudos\/\$\{id\}\/original\.pdf`/)
-  assert.match(csp, /worker-src 'self' blob:/)
+  for (const policy of csp) assert.match(policy, /worker-src 'self' blob:/)
 })
 
 test('parser reads the printed reference interval even when it precedes the result', () => {

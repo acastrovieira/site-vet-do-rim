@@ -12,6 +12,15 @@ import {
   safeInternalRedirectPath,
 } from '@/lib/route-authorization'
 import { recordSecurityEvent } from '@/lib/security-telemetry'
+import {
+  EMAIL_CONFIRMATION_PATH,
+  emailConfirmationRedirectUrl,
+} from '@/lib/auth-email-confirmation'
+import {
+  generateCspNonce,
+  resolveCspResponseHeaders,
+  type CspResponseKind,
+} from '@/lib/security-headers'
 
 const AUTH_NO_STORE = 'private, no-store, no-cache, max-age=0, must-revalidate'
 
@@ -35,21 +44,81 @@ function redirectPreservingSession(
   return markAuthResponsePrivate(response)
 }
 
+type CspContext = {
+  kind: CspResponseKind
+  response: Array<[string, string]>
+  request: string | null
+  nonce: string
+}
+
+function cspEnv() {
+  return {
+    NODE_ENV: process.env.NODE_ENV,
+    VERCEL_ENV: process.env.VERCEL_ENV,
+    NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
+    NEXT_PUBLIC_CAPTCHA_PROVIDER: process.env.NEXT_PUBLIC_CAPTCHA_PROVIDER,
+    NEXT_PUBLIC_CAPTCHA_SITE_KEY: process.env.NEXT_PUBLIC_CAPTCHA_SITE_KEY,
+    CSP_REPORT_ONLY: process.env.CSP_REPORT_ONLY,
+  }
+}
+
+/**
+ * Cabeçalhos da requisição repassados à renderização: o Next extrai o nonce do
+ * `Content-Security-Policy` da requisição e o layout lê `x-nonce`. Valores
+ * enviados pelo cliente nesses nomes são sempre sobrescritos/removidos.
+ */
+function requestHeadersWithNonce(request: NextRequest, csp: CspContext) {
+  const requestHeaders = new Headers(request.headers)
+  requestHeaders.delete('x-nonce')
+  requestHeaders.delete('Content-Security-Policy')
+  requestHeaders.delete('Content-Security-Policy-Report-Only')
+  if (csp.request) {
+    requestHeaders.set('x-nonce', csp.nonce)
+    requestHeaders.set('Content-Security-Policy', csp.request)
+  }
+  return requestHeaders
+}
+
+function nextWithNonce(request: NextRequest, csp: CspContext) {
+  return NextResponse.next({ request: { headers: requestHeadersWithNonce(request, csp) } })
+}
+
+function withSecurityPolicy(response: NextResponse, csp: CspContext) {
+  response.headers.delete('Content-Security-Policy')
+  response.headers.delete('Content-Security-Policy-Report-Only')
+  for (const [name, value] of csp.response) response.headers.set(name, value)
+  return response
+}
+
 /**
  * Proxy de autenticação — Next.js 16.2+ renomeou middleware para proxy.
  * Arquivo: proxy.ts | Função: proxy (era middleware)
  *
  * Protege rotas do SaaS (/lab, /portal, /admin) exigindo sessão válida.
  * Rotas públicas (/, /blog, /ferramentas, /auth) são sempre acessíveis.
+ * Também gera o nonce da CSP por requisição (ITER-003, D12): toda resposta
+ * que sai daqui leva exatamente uma CSP imposta.
  */
 export async function proxy(request: NextRequest) {
+  const nonce = generateCspNonce()
+  const kind: CspResponseKind = matchesRoutePrefix(request.nextUrl.pathname, '/api') ? 'api' : 'document'
+  const headers = resolveCspResponseHeaders({ nonce, env: cspEnv(), kind })
+  const csp: CspContext = { kind, nonce, ...headers }
+  return withSecurityPolicy(await handleProxy(request, csp), csp)
+}
+
+async function handleProxy(request: NextRequest, csp: CspContext): Promise<NextResponse> {
   const pathname = request.nextUrl.pathname
   const code = request.nextUrl.searchParams.get('code')
   const tokenHash = request.nextUrl.searchParams.get('token_hash')
 
-  // Defesa: um código PKCE/token de recuperação pode cair na raiz se o Site URL
-  // estiver incorreto. O callback fará a troca; não é preciso consultar Auth aqui.
-  if ((code || tokenHash) && pathname !== '/auth/callback') {
+  // Links de e-mail (`token_hash`) vão para a página intermediária, que só
+  // verifica o token em POST (ITER-003, AC17). Um `code` PKCE que caia fora do
+  // callback (Site URL incorreto) segue para o callback, que faz a troca.
+  if (tokenHash && pathname !== EMAIL_CONFIRMATION_PATH) {
+    return markAuthResponsePrivate(NextResponse.redirect(emailConfirmationRedirectUrl(request.nextUrl), 303))
+  }
+  if (code && !tokenHash && pathname !== '/auth/callback') {
     const url = request.nextUrl.clone()
     url.pathname = '/auth/callback'
     return markAuthResponsePrivate(NextResponse.redirect(url))
@@ -68,13 +137,13 @@ export async function proxy(request: NextRequest) {
 
   const isProtected = requiresAuthentication(pathname)
   if (!isProtected && matchesRoutePrefix(pathname, '/auth')) {
-    return markAuthResponsePrivate(NextResponse.next())
+    return markAuthResponsePrivate(nextWithNonce(request, csp))
   }
   // Rotas públicas e APIs com autenticação própria não pagam uma chamada remota
   // a Auth. Liveness/readiness também permanecem independentes da sessão.
-  if (!isProtected) return NextResponse.next()
+  if (!isProtected) return nextWithNonce(request, csp)
 
-  let supabaseResponse = NextResponse.next({ request })
+  let supabaseResponse = nextWithNonce(request, csp)
 
   const supabase = createServerClient(
     requirePublicEnv('NEXT_PUBLIC_SUPABASE_URL'),
@@ -88,7 +157,7 @@ export async function proxy(request: NextRequest) {
           cookiesToSet.forEach(({ name, value }) =>
             request.cookies.set(name, value)
           )
-          supabaseResponse = NextResponse.next({ request })
+          supabaseResponse = nextWithNonce(request, csp)
           cookiesToSet.forEach(({ name, value, options }) =>
             supabaseResponse.cookies.set(name, value, options)
           )

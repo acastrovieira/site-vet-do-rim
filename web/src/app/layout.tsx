@@ -1,5 +1,6 @@
 import { Inter, Playfair_Display } from 'next/font/google'
 import type { Metadata } from 'next'
+import { headers } from 'next/headers'
 import { PostHogProvider } from '@/components/providers/PostHogProvider'
 import { ThemeProvider } from '@/components/providers/ThemeProvider'
 import { MotionPreferencesProvider } from '@/components/providers/MotionPreferencesProvider'
@@ -75,7 +76,11 @@ export const metadata: Metadata = {
   alternates: { canonical: siteUrl },
 }
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  // Nonce por requisição gerado no proxy (ITER-003, D12). Ler headers() torna
+  // todas as rotas dinâmicas: custo aceito e medido na story. O único script
+  // inline próprio do app é o de tema do next-themes.
+  const nonce = (await headers()).get('x-nonce') ?? undefined
   return (
     <html
       lang="pt-BR"
@@ -88,7 +93,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {supabaseUrl && <link rel="dns-prefetch" href={supabaseUrl} />}
       </head>
       <body className="min-h-full flex flex-col transition-colors duration-300">
-        <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
+        <ThemeProvider attribute="class" defaultTheme="system" enableSystem nonce={nonce}>
           <MotionPreferencesProvider>
             <PostHogProvider>
               {children}

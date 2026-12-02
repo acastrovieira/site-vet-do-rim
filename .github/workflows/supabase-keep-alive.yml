@@ -20,70 +20,37 @@ jobs:
     timeout-minutes: 5
 
     steps:
-      - name: Ping Supabase Database & Site Cron
+      # ITER-003 (AC25, D13): só o endpoint do site com CRON_SECRET. A rota
+      # /api/cron/keep-alive faz a consulta real ao banco com a chave de serviço
+      # guardada na Vercel; a service role não passa mais pelo GitHub.
+      - name: Ping site keep-alive cron
         env:
-          SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL || secrets.SUPABASE_URL }}
-          # Só a service role lê tabelas: desde 2026-11-04 o papel anon não tem
-          # acesso direto a nenhuma tabela de public (AUDIT-001).
-          SUPABASE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           SITE_URL: ${{ secrets.SITE_URL || 'https://www.vetdorim.com.br' }}
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: |
           set -euo pipefail
           echo "=== Início do Keep-Alive ==="
-          STATUS_SUCCESS=0
 
-          if [ -z "${CRON_SECRET:-}" ] && [ -z "${SUPABASE_KEY:-}" ]; then
+          if [ -z "${CRON_SECRET:-}" ]; then
             echo "✗ ERRO: configure o segredo CRON_SECRET (mesmo valor da variável CRON_SECRET da Vercel)"
             echo "  em: Repositório > Settings > Secrets and variables > Actions."
-            echo "  Alternativa: SUPABASE_SERVICE_ROLE_KEY para consulta direta ao banco."
             exit 1
           fi
 
-          # 1. Se SITE_URL e CRON_SECRET estiverem configurados, aciona o endpoint do site
-          if [ -n "${SITE_URL:-}" ] && [ -n "${CRON_SECRET:-}" ]; then
-            echo "-> Testando endpoint do site: $SITE_URL/api/cron/keep-alive"
-            HTTP_CODE=$(curl -s --max-time 30 -o /tmp/site_response.json -w "%{http_code}" \
-              -H "Authorization: Bearer $CRON_SECRET" \
-              "$SITE_URL/api/cron/keep-alive" || echo "000")
-            rm -f /tmp/site_response.json
+          echo "-> Acionando endpoint do site: $SITE_URL/api/cron/keep-alive"
+          HTTP_CODE=$(curl -s --max-time 30 -o /tmp/site_response.json -w "%{http_code}" \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            "$SITE_URL/api/cron/keep-alive" || echo "000")
+          rm -f /tmp/site_response.json
 
-            echo "   Resposta HTTP: $HTTP_CODE"
+          echo "   Resposta HTTP: $HTTP_CODE"
 
-            if [ "$HTTP_CODE" -ge 200 ] && [ "$HTTP_CODE" -lt 300 ]; then
-              echo "✓ Endpoint do site executou e validou dependências com sucesso."
-              STATUS_SUCCESS=1
-            else
-              echo "⚠ Endpoint do site retornou status $HTTP_CODE. Tentando consulta direta ao Supabase..."
-            fi
-          fi
-
-          # 2. Consulta direta à REST API do Supabase (garantia infalível de query real no banco)
-          if [ -n "${SUPABASE_URL:-}" ] && [ -n "${SUPABASE_KEY:-}" ]; then
-            echo "-> Executando query direta no banco de dados do Supabase..."
-            SUPABASE_HTTP_CODE=$(curl -s --max-time 30 -o /tmp/supabase_response.json -w "%{http_code}" \
-              -X GET "$SUPABASE_URL/rest/v1/profiles?select=id&limit=1" \
-              -H "apikey: $SUPABASE_KEY" \
-              -H "Authorization: Bearer $SUPABASE_KEY" \
-              -H "Content-Type: application/json" || echo "000")
-            rm -f /tmp/supabase_response.json
-
-            echo "   Supabase REST HTTP: $SUPABASE_HTTP_CODE"
-
-            if [ "$SUPABASE_HTTP_CODE" -ge 200 ] && [ "$SUPABASE_HTTP_CODE" -lt 300 ]; then
-              echo "✓ Atividade registrada no banco de dados com sucesso. Supabase acordado e ativo!"
-              STATUS_SUCCESS=1
-            else
-              echo "✗ Falha ao consultar Supabase REST (HTTP $SUPABASE_HTTP_CODE)."
-            fi
-          fi
-
-          if [ "$STATUS_SUCCESS" -eq 1 ]; then
-            echo "=== Keep-Alive concluído com sucesso! ==="
-          else
-            echo "=== Keep-Alive falhou em todas as tentativas! Verifique as credenciais. ==="
+          if [ "$HTTP_CODE" -lt 200 ] || [ "$HTTP_CODE" -ge 300 ]; then
+            echo "=== Keep-Alive falhou (HTTP $HTTP_CODE). Verifique CRON_SECRET, SITE_URL e a rota na Vercel. ==="
             exit 1
           fi
+          echo "✓ Endpoint do site executou a consulta real e validou dependências."
+          echo "=== Keep-Alive concluído com sucesso! ==="
 
       # Expurgo de eventos de claim com mais de 90 dias (M-04). Roda junto com o
       # keep-alive porque o endpoint usa o mesmo CRON_SECRET, mas não depende

@@ -59,7 +59,7 @@ function render({ type, title, body, button, footer }) {
     ${body}
   </p>
   <p style="margin: 24px 0;">
-    <a href="{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=${type}"
+    <a href="{{ .SiteURL }}/auth/confirmar?token_hash={{ .TokenHash }}&type=${type}"
        style="display: inline-block; background-color: #0f766e; color: #ffffff; text-decoration: none; font-weight: 600; font-size: 15px; padding: 12px 24px; border-radius: 10px;">
       ${button}
     </a>

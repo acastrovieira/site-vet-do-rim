@@ -10,6 +10,11 @@ import {
   roleHome,
   safeInternalRedirectPath,
 } from '@/lib/route-authorization'
+import { publicCaptchaConfig, resolveCaptchaGate, withCaptchaToken } from '@/lib/captcha'
+import { CaptchaWidget } from './CaptchaWidget'
+
+// Captcha dormente (ITER-003, AC15): null sem as variáveis públicas.
+const captchaConfig = publicCaptchaConfig()
 
 type AuthProfile = {
   role: string | null
@@ -53,6 +58,8 @@ export function LoginForm({ redirectTo }: LoginFormProps) {
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const submitInFlightRef = useRef(false)
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null)
+  const [captchaReset, setCaptchaReset] = useState(0)
 
   async function handleGoogleLogin() {
     if (isPending || isGooglePending) return
@@ -104,13 +111,24 @@ export function LoginForm({ redirectTo }: LoginFormProps) {
       setError('Preencha o e-mail e a senha para continuar.')
       return
     }
+    const captchaGate = resolveCaptchaGate(captchaConfig, captchaToken)
+    if (!captchaGate.ok) {
+      setError(captchaGate.message)
+      return
+    }
     if (submitInFlightRef.current) return
     submitInFlightRef.current = true
 
     startTransition(async () => {
       try {
         const supabase = createClient()
-        const { error } = await supabase.auth.signInWithPassword({ email, password })
+        const { error } = await supabase.auth.signInWithPassword({
+          email,
+          password,
+          options: withCaptchaToken({}, captchaGate),
+        })
+        // O token do captcha é de uso único: pede um novo desafio após a chamada.
+        if (captchaConfig) setCaptchaReset((value) => value + 1)
 
         if (error) {
           setError(
@@ -251,6 +269,10 @@ export function LoginForm({ redirectTo }: LoginFormProps) {
             </button>
           </div>
         </div>
+
+        {captchaConfig && (
+          <CaptchaWidget config={captchaConfig} onToken={setCaptchaToken} resetSignal={captchaReset} />
+        )}
 
         {/* Erro */}
         {error && (

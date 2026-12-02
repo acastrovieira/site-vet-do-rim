@@ -28,6 +28,11 @@
       "projects": ["chromium"],
       "specs": ["photo-intake.spec.ts"]
     },
+    "a11y-baseline": {
+      "description": "ITER-005 (Onda 0b): medição da linha de base do axe nas rotas e estados públicos de docs/qa/plano-axe-ITER-005.md, temas claro e escuro. Não falha por violação (só mede e grava o resumo em A11Y_BASELINE_OUT). Fora do CI: roda à mão contra o build de produção com scripts/run-e2e-group.mjs a11y-baseline --workers=1. O spec que exige zero violações (AC22) entra no grupo public na Onda 5.",
+      "projects": ["chromium"],
+      "specs": ["accessibility-axe-baseline.spec.ts"]
+    },
     "authenticated-local": {
       "description": "Autenticados contra o stack Supabase LOCAL (127.0.0.1), com usuários sintéticos criados e removidos pelos ciclos scripts/e2e-*-cycle.mjs --local. No CI: job \"E2E Authenticated (local)\", dormente até vars.E2E_AUTH_LOCAL_ENABLED == 'true'. Nunca produção.",
       "runner": "cycle-scripts",

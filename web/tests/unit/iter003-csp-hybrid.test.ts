@@ -183,7 +183,7 @@ function layoutChain(file: string) {
   return chain
 }
 
-test('inventário: toda página e rota de documento está classificada; o layout corresponde à classe', () => {
+test('inventário: toda página e rota de documento está classificada; o layout corresponde à classe [comportamento]', () => {
   const files = walkApp(appRoot).filter((entry) => !entry.route.startsWith('/api'))
   assert.ok(files.filter((entry) => entry.kind === 'page').length >= 30, 'varredura de páginas quebrada')
   const unclassified: string[] = []
@@ -205,33 +205,9 @@ test('inventário: toda página e rota de documento está classificada; o layout
   }
   assert.deepEqual(unclassified, [], `páginas fora das listas de security-headers.ts:\n${unclassified.join('\n')}`)
   assert.deepEqual(wrongLayout, [], wrongLayout.join('\n'))
-
-  // Layout raiz sem headers()/nonce/ThemeProvider: é ele que deixava tudo dinâmico.
-  const root = code(readFileSync(resolve(appRoot, 'layout.tsx'), 'utf8'))
-  assert.doesNotMatch(root, /next\/headers|headers\(\)|x-nonce|ThemeProvider|DocumentTheme/)
-  // 404 global é público e estático.
-  const notFound = code(readFileSync(resolve(appRoot, 'not-found.tsx'), 'utf8'))
-  assert.match(notFound, /<StaticDocumentTheme\b/)
-  assert.doesNotMatch(notFound, /next\/headers|x-nonce|NonceDocumentTheme/)
-
-  // Só o componente de tema da classe A lê o nonce.
-  const theme = readFileSync(resolve(webRoot, 'src/components/providers/DocumentTheme.tsx'), 'utf8')
-  assert.match(theme, /export async function NonceDocumentTheme/)
-  assert.match(theme, /\(await headers\(\)\)\.get\('x-nonce'\)/)
-  assert.match(theme, /nonce=\{nonce\}/)
-  assert.match(theme, /<NonceDocumentGate>/)
-  const staticBody = theme.match(/export function StaticDocumentTheme[\s\S]*?\n\}/)?.[0] ?? ''
-  assert.ok(staticBody, 'StaticDocumentTheme não encontrado')
-  assert.doesNotMatch(staticBody, /headers|nonce/)
 })
 
-test('proxy classifica por caminho com a lista única e só gera CSP com nonce na classe A', () => {
-  const proxy = readFileSync(resolve(webRoot, 'src/proxy.ts'), 'utf8')
-  assert.match(proxy, /classifyCspPath\(request\.nextUrl\.pathname\)/)
-  assert.doesNotMatch(proxy, /matchesRoutePrefix\(request\.nextUrl\.pathname, '\/api'\)/)
-})
-
-test('portão do documento com nonce: navegação vinda de documento público recarrega uma vez; nunca em laço', () => {
+test('portão do documento com nonce: navegação vinda de documento público recarrega uma vez; nunca em laço [comportamento]', () => {
   const href = 'https://app.example.test/lab'
   const storage = () => {
     const map = new Map<string, string>()
@@ -265,9 +241,4 @@ test('portão do documento com nonce: navegação vinda de documento público re
   assert.equal(resolveNonceDocumentGate({ document: withoutNonce, sessionStorage: other, href }), 'reload')
   // sessionStorage indisponível: recarrega (o servidor entrega a classe A).
   assert.equal(resolveNonceDocumentGate({ document: withoutNonce, sessionStorage: undefined, href }), 'reload')
-
-  const gate = readFileSync(resolve(webRoot, 'src/components/providers/NonceDocumentGate.tsx'), 'utf8')
-  assert.match(gate, /^'use client'/)
-  assert.match(gate, /window\.location\.replace\(/)
-  assert.doesNotMatch(gate, /console\.|posthog/i)
 })

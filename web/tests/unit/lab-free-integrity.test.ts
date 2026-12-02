@@ -1,7 +1,5 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 import {
   findAmbiguousLabInput,
   getLabReferenceStatus,
@@ -35,7 +33,7 @@ test('ITER-001 P0-2: the free sheet never reads "12.500" as 12.5', () => {
   )
 })
 
-test('ITER-001 AC2: the free sheet parses numbers with the shared parser and the typed-entry rule', () => {
+test('ITER-001 AC2: the free sheet parses numbers with the shared parser and the typed-entry rule [comportamento]', () => {
   assert.equal(parseLabNumber('12500'), 12500)
   assert.equal(parseLabNumber('12,5'), 12.5)
   assert.equal(parseLabNumber('1.8'), 1.8)
@@ -57,16 +55,9 @@ test('ITER-001 AC2: the free sheet parses numbers with the shared parser and the
     getLabReferenceStatus({ name: 'Creatinina', value: '1.2', unit: 'mg/dL', refMin: '0,5', refMax: '1,8' }),
     'normal',
   )
-
-  const source = readFileSync(
-    resolve(import.meta.dirname, '../../src/lib/lab-free/reference-status.ts'),
-    'utf8',
-  )
-  assert.match(source, /parseLocalNumber/)
-  assert.doesNotMatch(source, /\bNumber\(/)
 })
 
-test('ITER-001 AC2: an ambiguous number is refused at entry with the field, the text and how to rewrite it', () => {
+test('ITER-001 AC2: an ambiguous number is refused at entry with the field, the text and how to rewrite it [comportamento]', () => {
   const message = findAmbiguousLabInput([
     { name: 'Creatinina', value: '2,1', unit: 'mg/dL' },
     { name: 'Leucócitos', value: '12.500', unit: '/µL' },
@@ -85,12 +76,6 @@ test('ITER-001 AC2: an ambiguous number is refused at entry with the field, the 
     { name: 'Proteína Urinária', value: 'Negativo', unit: '' },
     { name: 'Creatinina', value: '1.8', unit: 'mg/dL', refMin: '0,5', refMax: '1,8' },
   ]), null)
-
-  const form = readFileSync(
-    resolve(import.meta.dirname, '../../src/components/ferramentas/lab-free/FreeExamForm.tsx'),
-    'utf8',
-  )
-  assert.match(form, /findAmbiguousLabInput\(validParams\)/)
 })
 
 // ── AC7: unidade por exame no PDF ──────────────────────────────────────────

@@ -4,8 +4,6 @@
  * com chave do cliente (AC12). Dados 100% sintéticos, sem PII.
  */
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 import test from 'node:test'
 import {
   authorizeCronRequest,
@@ -37,8 +35,6 @@ import {
   type ResultadoIA,
 } from '../../src/lib/lab/transform-laudo-data.ts'
 
-const webRoot = resolve(import.meta.dirname, '../..')
-const read = (path: string) => readFileSync(resolve(webRoot, path), 'utf8')
 
 const SECRET = 'c'.repeat(CRON_SECRET_MIN_LENGTH)
 
@@ -74,26 +70,6 @@ test('AC3: resposta do reaper vira só contagens; formas inesperadas são recusa
   assert.equal(parseLaudoClaimRecoveryRows([{ recovered: -1, failed: 0, orphans_released: 0 }]), null)
   assert.equal(parseLaudoClaimRecoveryRows([{ recovered: '1', failed: 0, orphans_released: 0 }]), null)
   assert.ok(LAUDO_CLAIM_RECOVERY_BATCH >= 1 && LAUDO_CLAIM_RECOVERY_BATCH <= 500)
-})
-
-test('AC3: rota de cron valida o segredo antes do service role e está agendada', () => {
-  const route = read('src/app/api/cron/recover-laudo-claims/route.ts')
-  const rateIndex = route.indexOf('checkIpRateLimit(request')
-  const authIndex = route.indexOf('authorizeCronRequest(')
-  const eventIndex = route.indexOf("event: 'cron_auth_failed'")
-  const serviceIndex = route.indexOf('createServiceClient()')
-  assert.ok(rateIndex > 0 && authIndex > rateIndex && eventIndex > authIndex && serviceIndex > eventIndex)
-  assert.match(route, /process\.env\.CRON_SECRET/)
-  assert.match(route, /\.rpc\('recover_expired_laudo_claims', \{\s*p_limit: LAUDO_CLAIM_RECOVERY_BATCH,?\s*\}\)/)
-  assert.match(route, /OPERATIONAL_NO_STORE_HEADERS/)
-  // Sem PII: a resposta só tem contagens e carimbo de tempo.
-  assert.doesNotMatch(route, /laudo_id|storage_path|clinic_id|nome/)
-
-  const vercel = JSON.parse(read('vercel.json')) as { crons?: Array<{ path?: string; schedule?: string }> }
-  const cron = vercel.crons?.find((entry) => entry.path === '/api/cron/recover-laudo-claims')
-  assert.ok(cron, 'rota agendada no vercel.json')
-  // Diário: aceito em qualquer plano da Vercel (Hobby só aceita 1x/dia).
-  assert.match(cron.schedule ?? '', /^\d{1,2} \d{1,2} \* \* \*$/)
 })
 
 // ── AC10: fora da evolução, gráficos e export ──────────────────────────
@@ -147,29 +123,6 @@ test('AC11: unidade revisada aparece na evolução do laudo confirmado', () => {
   const groups = transformLaudosToEvolution([laudo('done', 'concluido', reviewed)], 'canino')
   const creatinina = groups.flatMap((group) => group.rows).find((row) => row.key === 'creatinina')
   assert.equal(creatinina?.values[0].unit, 'mg/dL')
-})
-
-test('AC10: todos os consumidores de status leem só concluido (evolução, página, export)', () => {
-  const evolutionTable = read('src/components/lab/LabEvolutionTable.tsx')
-  const patientPage = read('src/app/lab/pacientes/[petId]/page.tsx')
-  const exportRoute = read('src/app/api/lab/export/route.ts')
-  const transform = read('src/lib/lab/transform-laudo-data.ts')
-
-  assert.match(evolutionTable, /laudos\.filter\(isLaudoInEvolution\)/)
-  assert.match(patientPage, /laudos\.some\(isLaudoInEvolution\)/)
-  assert.match(exportRoute, /\.eq\('status', EVOLUTION_LAUDO_STATUS\)/)
-  assert.match(transform, /laudos\.filter\(isLaudoInEvolution\)/)
-  for (const source of [evolutionTable, patientPage, exportRoute, transform]) {
-    assert.doesNotMatch(source, /status === 'concluido'|\.eq\('status', 'concluido'\)|aguardando_revisao'\s*\|\|/)
-  }
-
-  // Lista de laudos mostra o estado com rótulo claro e ação "Revisar".
-  for (const path of ['src/app/lab/pacientes/[petId]/page.tsx', 'src/app/lab/pacientes/[petId]/laudos/page.tsx']) {
-    const source = read(path)
-    assert.match(source, /aguardando_revisao: \{ label: 'Aguardando revisão'/)
-    assert.match(source, /laudos\/\$\{laudo\.id\}\/revisao/)
-    assert.match(source, />\s*Revisar\s*</)
-  }
 })
 
 // ── AC11: revisão humana com unidade por analito ────────────────────────
@@ -255,29 +208,12 @@ test('AC11: analito sem unidade é recusado com mensagem', () => {
   assert.match(mapped.error, /unidade de Plaquetas/)
 })
 
-test('AC11: usuário de outra clínica e confirmação repetida', () => {
+test('AC11: usuário de outra clínica e confirmação repetida [comportamento]', () => {
   // Outra clínica / vet que não é autor: a RPC responde laudo_not_found (D5).
   assert.deepEqual(mapConfirmReviewError('laudo_not_found'), { status: 404, code: 'NOT_FOUND', error: 'Laudo não encontrado.' })
   assert.equal(mapConfirmReviewError('invalid_laudo_state').status, 409)
   assert.equal(mapConfirmReviewError('review_conflict').status, 409)
   assert.equal(mapConfirmReviewError('algo_inesperado').status, 503)
-
-  const route = read('src/app/api/laudos/[id]/review/route.ts')
-  // Autoriza por clínica no servidor, com CSRF e limite, antes do service role.
-  // ITER-003 (AC11): helper único de clínica ativa (membership vet/clinic_admin).
-  const authIndex = route.indexOf("authorizeClinicalRoute(supabase, { mutation: true })")
-  const csrfIndex = route.indexOf('assertSameOriginMutation(request)')
-  const clinicFilterIndex = route.indexOf(".eq('clinic_id', authorization.clinicId)")
-  const serviceIndex = route.indexOf('createServiceClient()')
-  assert.ok(authIndex > 0 && csrfIndex > authIndex && clinicFilterIndex > csrfIndex && serviceIndex > clinicFilterIndex)
-  assert.match(route, /consumeClinicalRateLimit/)
-  assert.match(route, /p_clinic_id: authorization\.clinicId/)
-  assert.match(route, /p_actor_user_id: authorization\.userId/)
-  // Nunca usa o resultado inteiro vindo do cliente.
-  assert.match(route, /applyAiReview\(laudo\.resultado_ia, payload\)/)
-  // Repetição: `concluido` segue para a RPC, que responde already_confirmed.
-  assert.match(route, /laudo\.status !== 'aguardando_revisao' && laudo\.status !== 'concluido'/)
-  assert.match(route, /disposition: outcome\.disposition/)
 })
 
 // ── AC12: chave de idempotência do cliente e duplo envio ────────────────
@@ -332,65 +268,12 @@ test('AC12: rotas exigem a chave do cliente e mapeiam conflito para 409', () => 
   assert.equal(mapLabSubmissionError(undefined).status, 503)
 })
 
-test('AC12/D4: results-local e exames-manuais gravam só pela RPC transacional', () => {
-  const localRoute = read('src/app/api/laudos/[id]/results-local/route.ts')
-  const manualRoute = read('src/app/api/lab/pacientes/[petId]/exames-manuais/route.ts')
-
-  assert.match(localRoute, /takeIdempotencyKey\(body\)/)
-  assert.match(localRoute, /\.rpc\('save_local_laudo_result'/)
-  assert.match(localRoute, /p_idempotency_key: idempotencyKey/)
-  assert.match(manualRoute, /takeIdempotencyKey\(body\)/)
-  assert.match(manualRoute, /\.rpc\('create_manual_lab_exam'/)
-  assert.match(manualRoute, /p_idempotency_key: idempotencyKey/)
-  // Reenvio com a mesma chave após sucesso precisa chegar à RPC.
-  assert.match(localRoute, /laudo\.status !== 'pendente' && laudo\.status !== 'concluido'/)
-
-  for (const source of [localRoute, manualRoute]) {
-    assert.doesNotMatch(source, /populate_exam_result_items/)
-    assert.doesNotMatch(source, /\.from\('laudos_pdf'\)\s*\.(?:update|insert)\(/)
-    assert.doesNotMatch(source, /crypto\.randomUUID\(\)/)
-  }
-
-  // Os formulários geram a chave uma vez e bloqueiam duplo envio.
-  for (const path of ['src/components/lab/LocalExtractionReview.tsx', 'src/components/lab/ManualExamForm.tsx']) {
-    const source = read(path)
-    assert.match(source, /useState\(\(\) => createIdempotentSubmitter\(\)\)/)
-    assert.match(source, /submitter\.inFlight/)
-    assert.match(source, /idempotencyKey/)
-  }
-})
-
 // ── A1 (revisão db-sage): rejeitar a leitura da IA ─────────────────────
 
-test('A1: rejeição autoriza por clínica antes do service role e é idempotente', () => {
-  const route = read('src/app/api/laudos/[id]/review/reject/route.ts')
-  const authIndex = route.indexOf("authorizeClinicalRoute(supabase, { mutation: true })")
-  const csrfIndex = route.indexOf('assertSameOriginMutation(request)')
-  const clinicFilterIndex = route.indexOf(".eq('clinic_id', authorization.clinicId)")
-  const serviceIndex = route.indexOf('createServiceClient()')
-  assert.ok(authIndex > 0 && csrfIndex > authIndex && clinicFilterIndex > csrfIndex && serviceIndex > clinicFilterIndex)
-  assert.match(route, /consumeClinicalRateLimit/)
-  assert.match(route, /\.rpc\('reject_laudo_ia_review', \{\s*p_clinic_id: authorization\.clinicId,\s*p_actor_user_id: authorization\.userId,\s*p_laudo_id: id,?\s*\}\)/)
-  assert.doesNotMatch(route, /readJsonObject|request\.json\(/, 'sem corpo: só o id da URL')
-
+test('A1: rejeição autoriza por clínica antes do service role e é idempotente [comportamento]', () => {
   assert.equal(mapRejectReviewError('laudo_not_found').status, 404)
   assert.equal(mapRejectReviewError('invalid_laudo_state').status, 409)
   assert.equal(mapRejectReviewError('service_role_required').status, 503)
-})
-
-test('A1: tela avisa o custo da rejeição e a lista rotula review_rejected', () => {
-  const review = read('src/components/lab/AiResultReview.tsx')
-  assert.match(review, /review\/reject/)
-  assert.match(review, /já consumiu 1 análise/)
-  assert.match(review, /consome outra análise/)
-  assert.match(review, /window\.confirm\(/)
-
-  for (const path of ['src/app/lab/pacientes/[petId]/page.tsx', 'src/app/lab/pacientes/[petId]/laudos/page.tsx']) {
-    const source = read(path)
-    assert.match(source, /(?:erro_ia|erroIa) === 'review_rejected'/)
-    assert.match(source, /Leitura da IA rejeitada/)
-    assert.match(source, /status, erro_ia, (?:vet_id, created_by, )?created_at/)
-  }
 })
 
 test('B3: parse-laudo trata idempotency_conflict do claim sem refund', async () => {

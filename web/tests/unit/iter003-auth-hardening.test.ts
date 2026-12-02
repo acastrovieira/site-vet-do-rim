@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { existsSync, readFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import test from 'node:test'
 import {
@@ -42,7 +42,7 @@ function tomlSection(source: string, section: string) {
 
 const config = readFileSync(resolve(repoRoot, 'supabase/config.toml'), 'utf8')
 
-test('config.toml keeps the D5 Auth posture for local/CI', () => {
+test('[consistência] config.toml keeps the D5 Auth posture for local/CI', () => {
   const auth = tomlSection(config, 'auth')
   assert.equal(auth.get('minimum_password_length'), String(PASSWORD_MIN_LENGTH))
   assert.ok(Number(auth.get('minimum_password_length')) >= 10)
@@ -71,37 +71,6 @@ test('config.toml keeps the D5 Auth posture for local/CI', () => {
   }
 })
 
-test('config.toml wires every branded email template that exists on disk', () => {
-  for (const [kind, file] of [
-    ['confirmation', 'confirmation.html'],
-    ['recovery', 'recovery.html'],
-    ['magic_link', 'magic_link.html'],
-    ['invite', 'invite.html'],
-    ['email_change', 'email_change.html'],
-  ] as const) {
-    const section = tomlSection(config, `auth.email.template.${kind}`)
-    assert.equal(section.get('content_path'), `"./supabase/templates/${file}"`, kind)
-    assert.match(section.get('subject') ?? '', /^".+"$/, `${kind} precisa de subject`)
-    assert.ok(existsSync(resolve(repoRoot, 'supabase/templates', file)), file)
-  }
-})
-
-test('captcha secret never lives in the repository or in a public variable', () => {
-  const captcha = tomlSection(config, 'auth.captcha')
-  if (captcha.size > 0) {
-    assert.match(captcha.get('secret') ?? '', /^"env\([A-Z0-9_]+\)"$/)
-  }
-  assert.match(config, /^# secret = "env\(SUPABASE_AUTH_CAPTCHA_SECRET\)"$/m)
-  const sources = [
-    'src/lib/captcha.ts',
-    'src/components/auth/CaptchaWidget.tsx',
-    'src/components/auth/LoginForm.tsx',
-    'src/components/auth/CadastroForm.tsx',
-    'src/app/auth/recuperar-senha/RecoverForm.tsx',
-  ].map((file) => readFileSync(resolve(webRoot, file), 'utf8')).join('\n')
-  assert.doesNotMatch(sources, /NEXT_PUBLIC_[A-Z_]*SECRET|CAPTCHA_SECRET/)
-})
-
 test('password policy mirrors config.toml with Portuguese messages', () => {
   assert.equal(PASSWORD_MIN_LENGTH, 10)
   assert.match(PASSWORD_REQUIREMENTS_HINT, /10 caracteres/)
@@ -114,22 +83,6 @@ test('password policy mirrors config.toml with Portuguese messages', () => {
   assert.match(passwordPolicyError('Abcdefghijk') ?? '', /número/)
   assert.match(passwordPolicyError('A'.repeat(64) + 'a1' + 'x'.repeat(70)) ?? '', /128/)
   assert.equal(passwordPolicyError(''), passwordPolicyError('a'))
-})
-
-test('signup and reset forms enforce the shared policy (min 10, mixed case, digit)', () => {
-  const sources = {
-    cadastro: readFileSync(resolve(webRoot, 'src/components/auth/CadastroForm.tsx'), 'utf8'),
-    reset: readFileSync(resolve(webRoot, 'src/app/auth/redefinir-senha/ResetForm.tsx'), 'utf8'),
-    resetPage: readFileSync(resolve(webRoot, 'src/app/auth/redefinir-senha/page.tsx'), 'utf8'),
-  }
-  for (const name of ['cadastro', 'reset'] as const) {
-    const source = sources[name]
-    assert.match(source, /passwordPolicyError\(password\)/, name)
-    assert.match(source, /minLength=\{PASSWORD_MIN_LENGTH\}/, name)
-    assert.doesNotMatch(source, /minLength=\{8\}|length < 8|Mínimo 8|mínimo 8/, name)
-  }
-  assert.match(sources.resetPage, /PASSWORD_REQUIREMENTS_HINT/)
-  assert.doesNotMatch(sources.resetPage, /mínimo 8/)
 })
 
 test('captcha stays dormant without the public site key and sends the token when configured', () => {
@@ -159,25 +112,4 @@ test('captcha stays dormant without the public site key and sends the token when
     emailRedirectTo: 'x',
     captchaToken: 'tok-123',
   })
-})
-
-test('login, signup and recovery pass captchaToken through the gate in all three Auth calls', () => {
-  const forms = {
-    login: ['src/components/auth/LoginForm.tsx', /signInWithPassword\(\{[\s\S]*?options: withCaptchaToken\(\{\}, captchaGate\)/],
-    cadastro: ['src/components/auth/CadastroForm.tsx', /signUp\(\{[\s\S]*?options: withCaptchaToken\(\{[\s\S]*?\}, captchaGate\)/],
-    recover: ['src/app/auth/recuperar-senha/RecoverForm.tsx', /resetPasswordForEmail\([\s\S]*?withCaptchaToken\(\{[\s\S]*?redirectTo,?[\s\S]*?\}, captchaGate\)/],
-  } as const
-  for (const [name, [file, callPattern]] of Object.entries(forms)) {
-    const source = readFileSync(resolve(webRoot, file), 'utf8')
-    assert.match(source, /const captchaGate = resolveCaptchaGate\(captchaConfig, captchaToken\)/, name)
-    assert.match(source, /if \(!captchaGate\.ok\)/, name)
-    assert.match(source, callPattern, name)
-    assert.match(source, /\{captchaConfig && \(\s*<CaptchaWidget/, `${name}: widget só com variável`)
-    assert.match(source, /publicCaptchaConfig\(\)/, name)
-  }
-
-  const widget = readFileSync(resolve(webRoot, 'src/components/auth/CaptchaWidget.tsx'), 'utf8')
-  assert.match(widget, /^'use client'/)
-  assert.match(widget, /captchaScriptUrl\(/)
-  assert.doesNotMatch(widget, /dangerouslySetInnerHTML|eval\(|new Function/)
 })

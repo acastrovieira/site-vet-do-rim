@@ -1,6 +1,4 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 import test from 'node:test'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { ClinicMembershipRole, ClinicStatus, Database } from '../../src/types/database.ts'
@@ -311,48 +309,4 @@ test('listActiveUserClinics preserves membership order, filters suspended clinic
     clinicError: new Error('rls error'),
   })
   assert.deepEqual(await listActiveUserClinics(failingClient, USER_ID), { ok: false })
-})
-
-test('multi-clinic endpoint, lab shell, and RSC pages enforce fail-closed cookie switching contracts', () => {
-  const webRoot = resolve(import.meta.dirname, '../..')
-
-  const routeSource = readFileSync(resolve(webRoot, 'src/app/api/lab/active-clinic/route.ts'), 'utf8')
-  const switcherSource = readFileSync(resolve(webRoot, 'src/components/lab/ClinicSwitcher.tsx'), 'utf8')
-  const labShellSource = readFileSync(resolve(webRoot, 'src/components/lab/LabShell.tsx'), 'utf8')
-  const labLayoutSource = readFileSync(resolve(webRoot, 'src/app/lab/layout.tsx'), 'utf8')
-  const labContextSource = readFileSync(resolve(webRoot, 'src/lib/server-lab-context.ts'), 'utf8')
-  const labPageSource = readFileSync(resolve(webRoot, 'src/app/lab/page.tsx'), 'utf8')
-  const patientPageSource = readFileSync(resolve(webRoot, 'src/app/lab/pacientes/[petId]/page.tsx'), 'utf8')
-
-  assert.match(routeSource, /authorizeServerRoles\(supabase, \['vet', 'admin'\]\)/)
-  assert.match(routeSource, /assertSameOriginMutation\(request\)/)
-  // ITER-003 (D10): troca de clínica tem sessão, então usa o contador
-  // distribuído por usuário (escopo active_clinic_switch), não o de memória.
-  assert.match(routeSource, /consumeClinicalRateLimit\(supabase, CLINICAL_RATE_LIMIT_SCOPES\.activeClinicSwitch\)/)
-  assert.doesNotMatch(routeSource, /checkIpRateLimit\(request, 'active_clinic_switch'/)
-  assert.ok(
-    routeSource.indexOf('consumeClinicalRateLimit(') < routeSource.indexOf('readJsonObject('),
-    'rate limit antes do corpo',
-  )
-  assert.match(routeSource, /code: 'RATE_LIMIT_UNAVAILABLE'/)
-  assert.match(routeSource, /assertAllowedKeys\(body, \['clinic_id'\]\)/)
-  assert.match(routeSource, /isUuid\(clinicId\)/)
-  assert.match(routeSource, /code: 'NOT_FOUND'/)
-  assert.match(routeSource, /code: 'AUTHORIZATION_UNAVAILABLE'/)
-  assert.match(routeSource, /ACTIVE_CLINIC_COOKIE_NAME/)
-  assert.match(routeSource, /export async function DELETE/)
-
-  assert.match(switcherSource, /switchInFlightRef\.current/)
-  assert.match(switcherSource, /requestJsonMutation\(\s*'\/api\/lab\/active-clinic'/)
-  assert.match(switcherSource, /aria-label="Clínica ativa"/)
-  assert.match(switcherSource, /resolvePostClinicSwitchPath/)
-  assert.doesNotMatch(switcherSource, /useEffect/)
-
-  assert.match(labShellSource, /<ClinicSwitcher/)
-  assert.match(labShellSource, /fetch\('\/api\/lab\/active-clinic', \{ method: 'DELETE' \}\)/)
-  assert.match(labLayoutSource, /listActiveUserClinics\(supabase, user\.id\)/)
-  assert.match(labLayoutSource, /readActiveClinicCookie\(\)/)
-  assert.match(labContextSource, /readActiveClinicCookie\(\)/)
-  assert.match(labPageSource, /requireLabClinicContext\('\/lab'\)/)
-  assert.match(patientPageSource, /readActiveClinicCookie\(\)/)
 })

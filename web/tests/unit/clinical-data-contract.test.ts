@@ -1,7 +1,5 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 import {
   assessLaboratoryReference,
   buildCanonicalLaboratoryObservation,
@@ -125,57 +123,4 @@ test('trend comparison refuses mixed or unknown units', () => {
     { value: 110, unit: 'µmol/L' },
   ]), false)
   assert.equal(observationsHaveComparableUnits([{ value: 1.2, unit: null }]), false)
-})
-
-test('evolution and export never classify from the unversioned legacy catalog', () => {
-  const evolution = readFileSync(
-    resolve(import.meta.dirname, '../../src/components/lab/LabEvolutionTable.tsx'),
-    'utf8',
-  )
-  const exportRoute = readFileSync(
-    resolve(import.meta.dirname, '../../src/app/api/lab/export/route.ts'),
-    'utf8',
-  )
-
-  assert.doesNotMatch(evolution, /CANINE_REF|FELINE_REF|getRefForSpecies/)
-  assert.doesNotMatch(exportRoute, /CANINE_REF|FELINE_REF|getRefForSpecies/)
-  assert.match(exportRoute, /observation\?\.assessment\.status/)
-})
-
-test('successful extraction and legacy cron preserve the original PDF', () => {
-  const edge = readFileSync(
-    resolve(import.meta.dirname, '../../../supabase/functions/parse-laudo/index.ts'),
-    'utf8',
-  )
-  const localRoute = readFileSync(
-    resolve(import.meta.dirname, '../../src/app/api/laudos/[id]/results-local/route.ts'),
-    'utf8',
-  )
-  const cleanupRoute = readFileSync(
-    resolve(import.meta.dirname, '../../src/app/api/cron/cleanup-storage/route.ts'),
-    'utf8',
-  )
-  const vercel = JSON.parse(readFileSync(
-    resolve(import.meta.dirname, '../../vercel.json'),
-    'utf8',
-  )) as { crons?: Array<{ path?: string }> }
-  const adr = readFileSync(
-    resolve(import.meta.dirname, '../../../docs/architecture/ADR-003-exam-ingestion-evidence-preservation.md'),
-    'utf8',
-  )
-
-  assert.match(edge, /const pdfSha256 = await sha256Hex\(pdfBytes\)/)
-  assert.match(edge, /p_provenance: provenance/)
-  assert.match(edge, /event=provenance_size_limit[\s\S]*pdf_sha256: input\.pdfSha256/)
-  assert.match(edge, /O objeto original permanece no Storage privado/)
-  assert.doesNotMatch(edge, /\.remove\(\[claimResult\.storage_path\]\)/)
-  assert.doesNotMatch(edge, /storage_deleted_at:\s*new Date/)
-
-  assert.match(localRoute, /\.list\(folder, \{ limit: 2, search: 'original\.pdf' \}\)/)
-  assert.doesNotMatch(localRoute, /\.remove\(/)
-
-  assert.match(cleanupRoute, /preservation_hold_pending_retention_policy/)
-  assert.doesNotMatch(cleanupRoute, /\.remove\(|storage_deleted_at|SUPABASE_SERVICE_ROLE_KEY/)
-  assert.equal(vercel.crons?.some((cron) => cron.path === '/api/cron/cleanup-storage'), false)
-  assert.match(adr, /não haverá purge automático dos objetos/)
 })

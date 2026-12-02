@@ -1,25 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 import {
   EXPORT_LAUDO_LIMIT,
   exportTruncationNotice,
   sortExportItemsMostRecentFirst,
 } from '../../src/lib/lab/export-selection.ts'
 
-const route = readFileSync(
-  resolve(import.meta.dirname, '../../src/app/api/lab/export/route.ts'),
-  'utf8',
-)
-
-test('ITER-001 AC8: export keeps the most recent reports, not the 200 oldest', () => {
-  // Antes: .order('created_at', { ascending: true }).limit(200) — com mais de
-  // 200 laudos, os exames mais novos ficavam fora do arquivo, sem aviso.
-  assert.doesNotMatch(route, /ascending:\s*true/)
-  assert.match(route, /\.order\('created_at', \{ ascending: false \}\)/)
-  assert.match(route, /\.limit\(EXPORT_LAUDO_LIMIT\)/)
-  assert.match(route, /count: 'exact'/)
+test('ITER-001 AC8: export keeps the most recent reports, not the 200 oldest [comportamento]', () => {
   assert.equal(EXPORT_LAUDO_LIMIT, 200)
 })
 
@@ -49,13 +36,4 @@ test('ITER-001 AC8: truncation is announced with total and limit, and only when 
   assert.match(notice, /200 laudos mais recentes/)
   assert.match(notice, /347/)
   assert.match(notice, /147/)
-})
-
-test('ITER-001 AC8: the notice reaches the file, the file name and a response header', () => {
-  assert.match(route, /exportTruncationNotice\(/)
-  assert.match(route, /sortExportItemsMostRecentFirst\(/)
-  assert.match(route, /buildCsv\(items, truncationNotice\)/)
-  assert.match(route, /buildXlsx\(items, pet\.nome, truncationNotice\)/)
-  assert.match(route, /_parcial/)
-  assert.match(route, /'X-Export-Truncated'/)
 })

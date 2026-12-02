@@ -32,7 +32,7 @@ test('distributed clinical limiter accepts only the fixed RPC scope and handles 
   )
 })
 
-test('ITER-003: escopos do contador com sessão são exatamente os aceitos por consume_clinical_rate_limit (M6)', async () => {
+test('[consistência] ITER-003: escopos do contador com sessão são exatamente os aceitos por consume_clinical_rate_limit (M6)', async () => {
   const { readFileSync } = await import('node:fs')
   const { resolve } = await import('node:path')
   const migration = readFileSync(

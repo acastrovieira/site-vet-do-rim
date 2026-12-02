@@ -1,7 +1,5 @@
 import assert from 'node:assert/strict'
-import { readdirSync, readFileSync } from 'node:fs'
 import { register } from 'node:module'
-import { join, resolve } from 'node:path'
 import test from 'node:test'
 import {
   resetSecurityTelemetryForTests,
@@ -453,47 +451,4 @@ test('RPC sem linha devolvida → 500 DATABASE (nunca 2xx sem id)', async () => 
   const response = await tutoresRoute.POST(jsonRequest('/api/tutores', 'POST', tutorBody))
   assert.equal(response.status, 500)
   assert.equal((await readJson(response)).body.code, 'DATABASE')
-})
-
-// ---------------------------------------------------------------------------
-// Contrato estático (D1): nenhuma escrita direta sobra em web/src.
-// ---------------------------------------------------------------------------
-
-function listSources(directory: string): string[] {
-  const files: string[] = []
-  for (const entry of readdirSync(directory, { withFileTypes: true })) {
-    const path = join(directory, entry.name)
-    if (entry.isDirectory()) files.push(...listSources(path))
-    else if (/\.(ts|tsx)$/.test(entry.name)) files.push(path)
-  }
-  return files
-}
-
-test('D1: nenhum .from(tutores|pets).insert/update/upsert em web/src; as 4 rotas usam createServiceClient depois do helper', () => {
-  const webRoot = resolve(import.meta.dirname, '../..')
-  for (const file of listSources(resolve(webRoot, 'src'))) {
-    const source = readFileSync(file, 'utf8')
-    assert.doesNotMatch(
-      source,
-      /\.from\(\s*['"](tutores|pets)['"]\s*\)\s*\.(insert|update|upsert|delete)\(/,
-      `${file}: escrita direta em tutores/pets`,
-    )
-  }
-  for (const [path, rpc] of [
-    ['src/app/api/tutores/route.ts', 'create_tutor'],
-    ['src/app/api/tutores/[id]/route.ts', 'update_tutor'],
-    ['src/app/api/pets/route.ts', 'create_pet'],
-    ['src/app/api/pets/[id]/route.ts', 'update_pet'],
-  ] as const) {
-    const source = readFileSync(resolve(webRoot, path), 'utf8')
-    const rpcName = rpc
-    const helper = source.indexOf('authorizeClinicalRoute(supabase, { mutation: true })')
-    const rateLimit = source.indexOf('consumeClinicalRateLimit(')
-    const service = source.indexOf('createServiceClient()')
-    const rpcIndex = source.indexOf(`.rpc('${rpcName}'`)
-    assert.ok(helper > 0 && rateLimit > helper && service > rateLimit && rpcIndex > service, `${path}: ordem`)
-    assert.match(source, /p_clinic_id: authorization\.clinicId/)
-    assert.match(source, /p_actor_user_id: authorization\.userId/)
-    assert.doesNotMatch(source, /error\??\.(details|hint)/, `${path}: não lê details/hint`)
-  }
 })

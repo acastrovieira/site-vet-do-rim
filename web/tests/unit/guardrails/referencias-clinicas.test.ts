@@ -4,9 +4,10 @@
 // (só `node:*` e `typescript` para AST); conferido por guardrails-sem-import.test.ts.
 // Tema: referências clínicas e contenção das calculadoras.
 import assert from 'node:assert/strict'
-import { readFileSync, readdirSync } from 'node:fs'
-import { join, relative, resolve } from 'node:path'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
+import { dirname, join, relative, resolve } from 'node:path'
 import test from 'node:test'
+import ts from 'typescript'
 
 // Diretório `tests/unit`: os caminhos relativos dos testes movidos continuam válidos.
 const testsUnitDir = resolve(import.meta.dirname, '..')
@@ -55,6 +56,109 @@ test('unapproved prescriptive clinical tools remain strictly fail-closed and non
     assert.match(source, /robots:\s*\{\s*index:\s*false,\s*follow:\s*true\s*\}/)
     assert.doesNotMatch(source, new RegExp(tool.forbiddenComponent))
   }
+})
+
+// ---------------------------------------------------------------------------
+// ITER-004 AC9: contenção das três calculadoras depois da extração dos motores
+// (sitemap e grafo de imports das páginas indexáveis, lidos como texto/AST).
+// ---------------------------------------------------------------------------
+
+const CONTAINED_ROUTES = ['/ferramentas/fluidoterapia', '/ferramentas/reposicao-eletrolitica', '/ferramentas/dieta-renal'] as const
+
+test('ITER-004 AC9: as três calculadoras contidas continuam fora do sitemap', () => {
+  const sitemap = readFileSync(resolve(testsUnitDir, '../../src/app/sitemap.ts'), 'utf8')
+  // Não vazio: a lista de rotas públicas continua lá (senão o teste passaria por arquivo trocado).
+  assert.match(sitemap, /'\/ferramentas\/calculadora-tfg'/)
+  for (const route of CONTAINED_ROUTES) {
+    assert.ok(!sitemap.includes(route), `${route} não pode estar em sitemap.ts`)
+  }
+})
+
+const appSrcRoot = resolve(testsUnitDir, '../../src')
+const SOURCE_SUFFIXES = ['.ts', '.tsx', '/index.ts', '/index.tsx']
+
+function resolveSourceImport(fromFile: string, specifier: string): string | null {
+  let base: string
+  if (specifier.startsWith('@/')) base = resolve(appSrcRoot, specifier.slice(2))
+  else if (specifier.startsWith('.')) base = resolve(dirname(fromFile), specifier)
+  else return null // pacote externo
+  if (/\.(?:ts|tsx)$/.test(base) && existsSync(base)) return base
+  for (const suffix of SOURCE_SUFFIXES) {
+    if (existsSync(base + suffix)) return base + suffix
+  }
+  return null
+}
+
+function sourceImports(file: string): string[] {
+  const sf = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
+  const specifiers: string[] = []
+  const visit = (node: ts.Node) => {
+    if ((ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) && node.moduleSpecifier && ts.isStringLiteral(node.moduleSpecifier)) {
+      specifiers.push(node.moduleSpecifier.text)
+    } else if (
+      ts.isCallExpression(node) &&
+      node.expression.kind === ts.SyntaxKind.ImportKeyword &&
+      node.arguments[0] &&
+      ts.isStringLiteralLike(node.arguments[0])
+    ) {
+      specifiers.push(node.arguments[0].text)
+    }
+    ts.forEachChild(node, visit)
+  }
+  visit(sf)
+  return specifiers.flatMap((specifier) => {
+    const target = resolveSourceImport(file, specifier)
+    return target ? [target] : []
+  })
+}
+
+function appEntryFiles(dir: string): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(dir, entry.name)
+    if (entry.isDirectory()) return appEntryFiles(path)
+    return /^(?:page|layout|template)\.tsx$/.test(entry.name) ? [path] : []
+  })
+}
+
+test('ITER-004 AC9: nenhuma página indexável alcança os motores extraídos nem os componentes das calculadoras contidas', () => {
+  const forbidden = [
+    'lib/fluidoterapia-calculator.ts',
+    'lib/reposicao-eletrolitica-calculator.ts',
+    'components/ferramentas/FluidoterapiaCalculator.tsx',
+    'components/ferramentas/ReposicaoEletroliticaCalculator.tsx',
+    'components/ferramentas/DietaRenalCalculator.tsx',
+  ]
+  for (const file of forbidden) assert.ok(existsSync(resolve(appSrcRoot, file)), `${file} sumiu: atualize o guardrail`)
+  const forbiddenPaths = new Set(forbidden.map((file) => resolve(appSrcRoot, file)))
+
+  // Página indexável = page.tsx sem `robots: { index: false ... }`; layouts e templates
+  // envolvem páginas indexáveis, então entram sempre.
+  const entries = appEntryFiles(resolve(appSrcRoot, 'app')).filter((file) => {
+    if (!file.endsWith('page.tsx')) return true
+    return !/robots:\s*\{\s*index:\s*false\b/.test(readFileSync(file, 'utf8'))
+  })
+  assert.ok(entries.length >= 10, `varredura de páginas quebrada: ${entries.length}`)
+  for (const route of CONTAINED_ROUTES) {
+    const page = resolve(appSrcRoot, `app${route}/page.tsx`)
+    assert.ok(!entries.includes(page), `${route} deveria ser noindex`)
+  }
+
+  const offenders: string[] = []
+  for (const entry of entries) {
+    const seen = new Set<string>([entry])
+    const queue = [entry]
+    while (queue.length > 0) {
+      const current = queue.shift() as string
+      for (const target of sourceImports(current)) {
+        if (forbiddenPaths.has(target)) offenders.push(`${relative(appSrcRoot, entry)} -> ${relative(appSrcRoot, target)}`)
+        if (!seen.has(target)) {
+          seen.add(target)
+          queue.push(target)
+        }
+      }
+    }
+  }
+  assert.deepEqual(offenders, [])
 })
 
 test('staging/local E2E cycles and remote-readiness cover Iteracoes C/D and security migrations', () => {

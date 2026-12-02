@@ -151,6 +151,55 @@ A regra de D1 manda parar e chamar o @po se o limite passar de ~25 arquivos de c
 - **Total ≈ 44 arquivos > 25.** O AC26 exige 0 violação do axe (inclusive `color-contrast`) em `/`, `/blog`, post, `/legal/privacidade` e `/auth/*`, e o AC3/AC4 exigem ≥ 4,5:1 nessas páginas: com o limite de 25, os ACs ficam contraditórios.
 - **Opções para o @po:** (a) **recomendada:** ampliar o limite para esta **lista fechada** (mudança só de classe de cor, mecânica, revisável por diff; a proibição de sobrescrever a paleta continua); o restante de `text-slate-400` (fora das páginas do AC26/AC27) segue como débito; (b) manter 25: corrigir só a primeira lista + `globals.css` + `Footer`, e o @po ajusta AC3/AC4/AC26 para aceitar exceções `color-contrast` versionadas por página (home, blog, legal, auth, páginas do lab sem formulário) com motivo "débito D1, Sprint 6".
 
+### 1.7 `.text-gradient-sky` (adendo, 2026-12-02)
+
+Escopo pelo @po (Change Log 0.9, AC5). Uso único: `app/page.tsx:240`, a palavra "especializada" do `<h1>` do hero (`font-display text-5xl sm:text-6xl lg:text-[4.5rem] font-bold`, ou seja 48/60/72 px, peso 700). **Alvo: 3:1** (texto grande: ≥ 24 px, ou ≥ 18,66 px em negrito; 48 px bold passa com folga já no celular).
+
+**Fundo:** não é cor sólida. A seção tem `background` inline (`app/page.tsx:189`, `linear-gradient(160deg, #F5F8FF 0%, #EBF1FC 45%, #E2ECFA 100%)`) e é **igual nos dois temas** (estilo inline, sem variante `.dark`; a sonda mediu o mesmo par no claro e no escuro, Apêndice B). Por cima: `.aurora-light::before` (`rgba(30,77,140,0.06)` no centro, animada, pode passar sob o título) e o `.medical-grid` (pontos de 1 px, `rgba(30,77,140,0.055)`, a cada 28 px). **Pior ponto adotado:** aurora no pico sobre a parada mais escura da seção = `#D6E2F3`. O ponto de 1 px da grade fica fora do alvo (decoração de 1 px, não é o fundo adjacente ao traço), mas está na saída como informação.
+
+**Medição** (lib `src/lib/a11y-contrast.ts`, mesmas `parseColor`/`compositeOver`/`contrastRatio` do teste do AC2; script descartável fora do repositório, sem renderização):
+
+```
+$ cd web && node --experimental-strip-types <scratchpad>/sky.mts
+ANTES
+#38A4F5 #F5F8FF (0%): 2.53 | #EBF1FC (45%): 2.38 | #E2ECFA (100%): 2.26 | aurora #D6E2F3: 2.06
+#0E87E0 #F5F8FF (0%): 3.55 | #EBF1FC (45%): 3.33 | #E2ECFA (100%): 3.17 | aurora #D6E2F3: 2.88
+#0068BF #F5F8FF (0%): 5.29 | #EBF1FC (45%): 4.96 | #E2ECFA (100%): 4.72 | aurora #D6E2F3: 4.30
+
+#38A4F5 HSL h=205.7 s=90.4% l=59.0%
+  primeiro >=3,05 no pior fundo: #0B82DC (l=45.3%) pior=3.06
+
+#0E87E0 HSL h=205.4 s=88.2% l=46.7%
+  primeiro >=3,05 no pior fundo: #0D82D8 (l=44.9%) pior=3.08
+
+DEPOIS (proposta)
+#0B82DC #F5F8FF (0%): 3.77 | #EBF1FC (45%): 3.53 | #E2ECFA (100%): 3.36 | aurora #D6E2F3: 3.06
+#0D82D8 #F5F8FF (0%): 3.80 | #EBF1FC (45%): 3.56 | #E2ECFA (100%): 3.39 | aurora #D6E2F3: 3.08
+#0068BF #F5F8FF (0%): 5.29 | #EBF1FC (45%): 4.96 | #E2ECFA (100%): 4.72 | aurora #D6E2F3: 4.30
+
+aurora+ponto (1px, informativo): #0B82DC 2.83 | #0D82D8 2.85 | #0068BF 3.97
+```
+
+Método da menor mudança: mesma matiz e saturação HSL de cada parada, escurecendo só a luminosidade até o primeiro valor ≥ 3,05:1 (folga de arredondamento) no pior fundo; a parada que já passa não muda.
+
+| Parada | Tema | Antes | Razão (`#E2ECFA` / pior `#D6E2F3`) | Depois | Razão (`#E2ECFA` / pior `#D6E2F3`) | Alvo |
+|---|---|---|---|---|---|---|
+| 0% | claro e escuro (mesmo fundo) | `#38A4F5` | 2,26 / 2,06 — reprova | `#0B82DC` | 3,36 / 3,06 — passa | 3:1 |
+| 50% | claro e escuro | `#0E87E0` | 3,17 / 2,88 — reprova no pior | `#0D82D8` | 3,39 / 3,08 — passa | 3:1 |
+| 100% | claro e escuro | `#0068BF` | 4,72 / 4,30 — passa | `#0068BF` (sem mudança) | 4,72 / 4,30 | 3:1 |
+
+**Valor a aplicar** (`globals.css`, regra `.text-gradient-sky`; sem variante por tema, porque o fundo não muda com o tema):
+
+```css
+background: linear-gradient(135deg, #0B82DC 0%, #0D82D8 50%, #0068BF 100%);
+```
+
+Para o teste do AC2: as três paradas contra `#E2ECFA` composto com `rgba(30, 77, 140, 0.06)` (= `#D6E2F3`), ≥ 3:1, nos dois temas (mesmo par).
+
+**Para o dono:** a palavra "especializada" fica um azul médio mais firme do começo ao meio (some o azul-céu claro do início) e termina no mesmo azul de hoje; a cor e a família continuam, o degradê fica mais curto e menos brilhante.
+
+**Limite da medição:** cálculo por leitura do CSS, sem renderizar (o `.next` está em uso por outro agente; nada de `next build`/`next start`). A posição real da aurora sob o título não foi capturada; por isso a medição usa o pico dela como pior caso. Confirmação renderizada: rodar a sonda (`scripts/a11y-contrast-probe.mjs`) depois que o @dev aplicar.
+
 ---
 
 ## 2. Componente `Field`, foco e erro (AC1b, AC1c; D2; AC7 a AC10)

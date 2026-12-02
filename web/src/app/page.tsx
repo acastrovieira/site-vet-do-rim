@@ -114,7 +114,7 @@ const artigosFeatured = [
     categoria: 'Nutrição',
     leitura: '12 min',
     icon: BookOpen,
-    accentColor: '#8E7020',
+    accentColor: '#6B5318',
     accentBg: '#FAF7F2',
   },
 ]
@@ -258,7 +258,7 @@ export default function HomePage() {
                   style={{ animationDelay: '0.24s' }}
                 >
                   <Link
-                    href="/ferramentas/calculadora-tfg"
+                    href="/ferramentas/estadiamento-iris"
                     className="btn-primary shimmer-gold"
                     id="hero-cta-primary"
                   >
@@ -776,7 +776,7 @@ export default function HomePage() {
                         >
                           {artigo.categoria}
                         </span>
-                        <span className="artigo-time text-xs" style={{ color: '#7A9BC8' }}>
+                        <span className="artigo-time text-xs text-slate-500">
                           {artigo.leitura} de leitura
                         </span>
                       </div>
@@ -791,7 +791,7 @@ export default function HomePage() {
                       </p>
                       <Link
                         href={`/blog/${artigo.slug}`}
-                        className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold transition-all duration-200 hover:gap-2.5"
+                        className="artigo-cta mt-4 inline-flex items-center gap-1.5 text-xs font-semibold transition-all duration-200 hover:gap-2.5"
                         style={{ color: artigo.accentColor }}
                         aria-label={`Ler artigo: ${artigo.title}`}
                       >
@@ -908,7 +908,7 @@ export default function HomePage() {
                     <ArrowRight className="h-4 w-4" aria-hidden />
                   </Link>
                   <Link
-                    href="/ferramentas/calculadora-tfg"
+                    href="/ferramentas/estadiamento-iris"
                     className="btn-secondary"
                     id="cta-final-secondary"
                   >

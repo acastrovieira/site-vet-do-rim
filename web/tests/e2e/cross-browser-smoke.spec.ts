@@ -72,8 +72,8 @@ test.describe('public cross-browser smoke', () => {
       tutorName: string,
     ) {
       await target.getByRole('button', { name: /Cadastrar Primeiro Paciente|Novo Paciente/i }).first().click()
-      await target.getByLabel('Nome do Pet *', { exact: true }).fill(petName)
-      await target.getByLabel('Nome do Tutor *', { exact: true }).fill(tutorName)
+      await target.getByLabel('Nome do Pet (obrigatório)', { exact: true }).fill(petName)
+      await target.getByLabel('Nome do Tutor (obrigatório)', { exact: true }).fill(tutorName)
     }
 
     await preparePatient(pageA, 'Paciente Aba A', 'Tutor A')

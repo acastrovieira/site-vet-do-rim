@@ -180,7 +180,6 @@ export function FreeDashboard({
             role="tab"
             aria-selected={tab === t.id}
             aria-controls={`free-dashboard-panel-${t.id}`}
-            aria-label={t.label}
             tabIndex={tab === t.id ? 0 : -1}
             className={`flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-xs font-semibold transition-all sm:flex-none sm:px-3 ${
               tab === t.id
@@ -188,8 +187,10 @@ export function FreeDashboard({
                 : 'text-slate-500 hover:text-slate-700 dark:text-science-300 dark:hover:text-white'
             }`}
           >
-            {t.icon}
-            <span className="sr-only sm:not-sr-only">{t.label}</span>
+            {/* Nome acessível = conteúdo: rótulo (visível a partir de sm, sr-only no celular) e
+                contador. Sem aria-label: o nome começa pelo texto visível (WCAG 2.5.3). */}
+            <span aria-hidden="true" className="contents">{t.icon}</span>
+            <span className="sr-only sm:not-sr-only">{t.label}</span>{' '}
             {t.count !== undefined && t.count > 0 && (
               <span
                 className={`ml-1 rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
@@ -237,7 +238,7 @@ export function FreeDashboard({
             />
             <LeadGate
               title="Gestão de Prontuários Completa"
-              description="Armazenamento na nuvem com histórico, laudos de imagem (ultrassom, raio-x) e muito mais criando uma conta gratuita."
+              description="Armazenamento na nuvem com histórico, laudos de imagem (ultrassom, raio-x) e muito mais."
             />
           </div>
         )}

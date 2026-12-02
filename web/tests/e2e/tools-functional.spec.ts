@@ -6,7 +6,6 @@ const publicToolRoutes = [
   '/ferramentas/planilha-laboratorial',
   '/ferramentas/controle-de-peso',
   '/ferramentas/dieta-renal',
-  '/ferramentas/calculadora-tfg',
 ]
 
 const professionalToolRoutes = [
@@ -64,33 +63,41 @@ test.describe('public clinical tools', () => {
     })
   }
 
-  test('IRIS range tool returns a result and signup gate for advanced stages', async ({ page }) => {
-    await page.goto('/ferramentas/calculadora-tfg')
+  // ITER-005 Onda 4 (AC20, AC21): tela única de IRIS; estágios 2-4 abertos com aviso (ramo A).
+  // 308 da rota antiga, teclado e região viva: iris-unificada.spec.ts.
+  test('IRIS staging returns the full open result with substages for advanced stages', async ({ page }) => {
+    await page.goto('/ferramentas/estadiamento-iris')
 
-    await page.locator('#species').selectOption('gato')
+    await page.getByRole('button', { name: 'Gato', exact: true }).click()
     await page.locator('#creatinina').fill('2.4')
     await page.locator('#sdma').fill('25')
     await page.locator('#upc').fill('0.7')
     await page.locator('#pressao').fill('165')
     await page.getByRole('button', { name: /Classificar faixa/i }).click()
 
-    await expect(page.getByText(/Estágio/i).first()).toBeVisible()
-    await expect(page.getByRole('heading', { name: /Ver estadiamento completo/i })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 2, name: 'Estágio 2 — DRC Leve' })).toBeVisible()
+    await expect(page.getByText('O resultado precisa ser confirmado pelo médico-veterinário.', { exact: true })).toBeVisible()
+    await expect(page.getByText(/^Proteinúria: Proteinúrico/)).toBeVisible()
+    await expect(page.getByText(/^PA: Hipertenso/)).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Observações para interpretação — IRIS 2026' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: /Ver estadiamento completo/i })).toHaveCount(0)
+    await expect(page.locator('main a[href^="/auth/cadastro"]')).toHaveCount(0)
     await expectNoHorizontalOverflow(page)
   })
 
-  test('IRIS staging model updates result from clinical inputs', async ({ page }) => {
+  test('IRIS staging requires a species and recomputes only on submit', async ({ page }) => {
     await page.goto('/ferramentas/estadiamento-iris')
 
-    const inputs = page.locator('input[type="number"]')
-    await inputs.nth(0).fill('2.4')
-    await inputs.nth(1).fill('28')
-    await inputs.nth(2).fill('0.7')
-    await inputs.nth(3).fill('165')
+    await page.locator('#creatinina').fill('2.4')
+    await page.locator('#sdma').fill('28')
+    await page.getByRole('button', { name: /Classificar faixa/i }).click()
+    await expect(page.getByText('Selecione a espécie')).toBeVisible()
+    await expect(page.getByRole('heading', { level: 2, name: /^Estágio [1-4] — / })).toHaveCount(0)
 
-    await expect(page.getByText(/Estágio [234]/).first()).toBeVisible()
-    await expect(page.getByText(/Proteinúria/i).first()).toBeVisible()
-    await expect(page.getByText(/PA:/i).first()).toBeVisible()
+    await page.getByRole('button', { name: 'Cão', exact: true }).click()
+    await page.getByRole('button', { name: /Classificar faixa/i }).click()
+    await expect(page.getByRole('heading', { level: 2, name: 'Estágio 2 — DRC Leve' })).toBeVisible()
+    await expect(page.getByText('via ambos', { exact: true })).toBeVisible()
   })
 
   test('renal diet calculator is contained during clinical review', async ({ page }) => {
@@ -132,17 +139,29 @@ test.describe('public clinical tools', () => {
 
     const dialog = page.getByRole('dialog', { name: 'Novo Paciente' })
     await expect(dialog).toBeVisible()
-    await expect(page.getByLabel('Nome do Pet *', { exact: true })).toBeFocused()
+    const petName = page.getByLabel('Nome do Pet (obrigatório)', { exact: true })
+    const tutorName = page.getByLabel('Nome do Tutor (obrigatório)', { exact: true })
+    await expect(petName).toBeFocused()
     await page.getByRole('button', { name: /Salvar Paciente/i }).click()
-    await expect(dialog.getByRole('alert')).toContainText('Nome do pet é obrigatório')
+    // ITER-005 AC8: o erro fica no campo (aria-invalid + aria-describedby), o foco volta ao
+    // primeiro inválido e o resumo (contagem + nomes) sai na região viva role="status".
+    await expect(petName).toBeFocused()
+    await expect(petName).toHaveAttribute('aria-invalid', 'true')
+    await expect(petName).toHaveAccessibleDescription(/Nome do pet é obrigatório/)
+    await expect(tutorName).toHaveAttribute('aria-invalid', 'true')
+    await expect(tutorName).toHaveAccessibleDescription(/Nome do tutor é obrigatório/)
+    await expect(dialog.getByRole('status')).toHaveText('2 campos com erro: Nome do Pet, Nome do Tutor.')
+    await petName.fill('Rex')
+    await expect(petName).not.toHaveAttribute('aria-invalid', 'true')
+    await expect(dialog.getByText('Nome do pet é obrigatório.')).toHaveCount(0)
 
     await page.keyboard.press('Escape')
     await expect(dialog).toBeHidden()
     await expect(newPatientButton).toBeFocused()
 
     await newPatientButton.click()
-    await page.getByLabel('Nome do Pet *', { exact: true }).fill('Rex E2E')
-    await page.getByLabel('Nome do Tutor *', { exact: true }).fill('Maria E2E')
+    await page.getByLabel('Nome do Pet (obrigatório)', { exact: true }).fill('Rex E2E')
+    await page.getByLabel('Nome do Tutor (obrigatório)', { exact: true }).fill('Maria E2E')
     await page.getByRole('button', { name: /Salvar Paciente/i }).click()
 
     await expect(page.getByRole('heading', { name: 'Rex E2E', exact: true })).toBeVisible()
@@ -165,8 +184,8 @@ test.describe('public clinical tools', () => {
 
     await page.getByRole('button', { name: /Cadastrar Primeiro Paciente|Novo Paciente/i }).first().click()
     const dialog = page.getByRole('dialog', { name: 'Novo Paciente' })
-    await page.getByLabel('Nome do Pet *', { exact: true }).fill('Rex E2E')
-    await page.getByLabel('Nome do Tutor *', { exact: true }).fill('Maria E2E')
+    await page.getByLabel('Nome do Pet (obrigatório)', { exact: true }).fill('Rex E2E')
+    await page.getByLabel('Nome do Tutor (obrigatório)', { exact: true }).fill('Maria E2E')
     await page.getByRole('button', { name: /Salvar Paciente/i }).click()
 
     await expect(dialog).toBeVisible()

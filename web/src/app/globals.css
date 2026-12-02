@@ -69,6 +69,9 @@
   --color-gold-400: #C8A97A;
   --color-gold-500: #B8922A;
   --color-gold-600: #8E7020;
+  /* ITER-005 AC3: dourado para TEXTO sobre fundo claro (mesmo valor de --color-sand-700,
+     sem hex novo). Uso: `text-gold-700 dark:text-gold-400`; preenchimentos e logos não mudam. */
+  --color-gold-700: var(--color-sand-700);
 
   /* Clinical aliases → navy */
   --color-clinical-50:  #EEF3FA;
@@ -79,6 +82,17 @@
   --color-clinical-700: #152F58;
   --color-clinical-800: #0F2244;
   --color-clinical-900: #091530;
+
+  /* ── ITER-005 AC2: cor de TEXTO do texto secundário ────────
+     No Tailwind v4 a utilidade `text-*` procura primeiro `--text-color-*` e só depois
+     `--color-*`; bg-, border-, fill-, stroke-, ring- e placeholder- continuam em
+     `--color-slate-*`. Assim `text-slate-400`, `text-slate-500`, `placeholder:text-slate-400`
+     e `dark:text-slate-400` passam a usar `--text-muted` (valor por tema, abaixo).
+     Especificação: docs/ux/especificacao-contraste-e-field.md §3. */
+  --text-color-slate-400: var(--text-muted);
+  --text-color-slate-500: var(--text-muted);
+  /* Permite trocar o texto science-500 só no tema escuro (.dark, abaixo). */
+  --text-color-science-500: var(--color-science-500);
 }
 
 /* ── Base ───────────────────────────────────────────────── */
@@ -88,7 +102,11 @@
     --bg-alt: #EBF1FC;
     --text-heading: #0D1F3C;
     --text-body: #2B4A7A;
-    --text-muted: #7A9BC8;
+    /* ITER-005 AC2: era #7A9BC8 (2,68:1 sobre --bg-main). #53647D = passo
+       oklch(50% 0.045 257.4) da rampa slate; mínimo 5,31:1 nos fundos claros reais. */
+    --text-muted: #53647D;
+    /* Constante: texto secundário dentro das ilhas claras do tema escuro (.ilha-clara). */
+    --text-muted-on-light: #53647D;
     --card-bg: #FFFFFF;
     --card-border: #D4E2F5;
     --card-shadow: rgba(30, 77, 140, 0.08);
@@ -160,6 +178,24 @@
   .text-gradient-gold,
   .dark .dark\:text-gradient-gold {
     background: linear-gradient(135deg, #D8C8A4 0%, #C8A97A 50%, #B8922A 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  /* ITER-005 AC4: no escuro, o gradiente de marca usa o gradiente dourado já existente
+     (o navy sobre navy caía para 1,00:1). Menor amostra: 5,39:1 sobre #0F2244. */
+  .dark .text-gradient-brand,
+  .dark .text-gradient-clinical {
+    background: linear-gradient(135deg, #D8C8A4 0%, #C8A97A 50%, #B8922A 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  /* ...exceto dentro das ilhas claras (.ilha-clara), onde o navy original passa. */
+  .dark .ilha-clara .text-gradient-brand,
+  .dark .ilha-clara .text-gradient-clinical {
+    background: linear-gradient(135deg, #3E71B8 0%, #1A3A6B 60%, #091530 100%);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     background-clip: text;
@@ -562,7 +598,8 @@
   --tw-prose-headings: #0D1F3C;
   --tw-prose-links: #1A3A6B;
   --tw-prose-bold: #0D1F3C;
-  --tw-prose-quotes: #7A9BC8;
+  /* ITER-005 AC2: era #7A9BC8 (2,68:1 sobre --bg-main). */
+  --tw-prose-quotes: var(--text-muted);
   --tw-prose-code: #1A3A6B;
   max-width: 72ch;
   color: var(--tw-prose-body);
@@ -641,7 +678,10 @@
     --bg-alt: #091530;
     --text-heading: #EEF3FA;
     --text-body: #ACC5E7;
-    --text-muted: #6F98D1;
+    /* ITER-005 AC2: era #6F98D1; = slate-400, sem mudança visual no escuro. */
+    --text-muted: #90A1B9;
+    /* ITER-005 AC2: science-500 (3,21:1 sobre #0F2244) passa a valer science-400 no escuro. */
+    --text-color-science-500: var(--color-science-400);
     --card-bg: #0F2244;
     --card-border: rgba(200, 169, 122, 0.14);
     --card-shadow: rgba(0, 0, 0, 0.3);
@@ -655,6 +695,16 @@
   .dark ::-webkit-scrollbar-thumb { background: rgba(200,169,122,0.25); border-radius: 3px; }
   .dark ::-webkit-scrollbar-thumb:hover { background: rgba(200,169,122,0.45); }
   .dark ::selection { background: rgba(200,169,122,0.2); color: #EEF3FA; }
+
+  /* ITER-005 AC2: ilha clara no tema escuro. Páginas que continuam claras no escuro
+     (sem `dark:bg-` no <main>) recebem a classe EXPLÍCITA `.ilha-clara` no contêiner,
+     arquivo a arquivo: o texto secundário volta ao valor do tema claro. Opt-in por classe,
+     não por seletor de atributo (`[class*="dark:bg-"]` é frágil). */
+  .dark .ilha-clara {
+    --text-color-slate-400: var(--text-muted-on-light);
+    --text-color-slate-500: var(--text-muted-on-light);
+    --text-color-science-500: var(--color-science-500);
+  }
 }
 
 /* ── 2. Backgrounds adaptativos (light ↔ dark) ──────────── */
@@ -727,6 +777,9 @@
   .dark .artigo-card h3                     { color: #D5E2F3 !important; }
   .dark .artigo-card p                      { color: #6F98D1 !important; }
   .dark .artigo-card .artigo-time           { color: #7A9BC8 !important; }
+  /* ITER-005 AC2: o link "Ler artigo" herda a cor de destaque (inline) do cartão, que no
+     escuro caía para 1,39 a 3,36:1 sobre #0F2244; dourado = 7,06:1. */
+  .dark .artigo-card .artigo-cta            { color: #C8A97A !important; }
 
   /* ── 7. CTA Final (lado esquerdo claro) ────────────────── */
   .dark .cta-light-content h2               { color: #D5E2F3 !important; }

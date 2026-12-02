@@ -168,7 +168,7 @@ Sprints 1 e 5 podem rodar em paralelo com a 0. A 2 e a 3 só depois da 0, porque
 6. Funil do LeadGate alinhado à política de papéis; remover a flag morta; unificar as duas telas de IRIS.
 7. axe no E2E.
 
-**Decisão sua antes de começar:** o resultado dos estágios 2–4 fica aberto com aviso ou exige conta profissional?
+**Decisão sua antes de começar:** o resultado dos estágios 2–4 fica aberto com aviso ou exige conta profissional? **Decidida em 2026-12-02: aberto com aviso.**
 
 **Meta:** Frontend 61 → 78.
 
@@ -242,7 +242,7 @@ Sprints 1 e 5 podem rodar em paralelo com a 0. A 2 e a 3 só depois da 0, porque
 |---|---|---|
 | 1 | Faixas de referência de ureia e creatinina por espécie | Sprint 1 |
 | 2 | Δ creatinina na IRA: `>` 0,3 ou `≥` 0,3 | Sprint 1 |
-| 3 | Resultado dos estágios IRIS 2–4: aberto com aviso ou só com conta profissional | Sprint 5 |
+| 3 | ~~Resultado dos estágios IRIS 2–4: aberto com aviso ou só com conta profissional~~ — **decidida em 2026-12-02: aberto com aviso** (ver `STATUS.md` §4) | ~~Sprint 5~~ |
 | 4 | Prazos de retenção de laudos e cadastros | Sprint 7 |
 | 5 | Quais funções do legado valem trazer | Sprint 8 |
 | 6 | Arquivar o repositório `vet-do-rim-analise-laboratorial` | Sprint 0 |

@@ -24,7 +24,7 @@ const footerLinks = {
   conteudo: [
     { href: '/blog', label: 'Blog Científico' },
     { href: '/ferramentas', label: 'Ferramentas Clínicas' },
-    { href: '/ferramentas/calculadora-tfg', label: 'Estadiamento IRIS' },
+    { href: '/ferramentas/estadiamento-iris', label: 'Estadiamento IRIS' },
   ],
   institucional: [
     { href: '/#sobre', label: 'Sobre' },
@@ -64,7 +64,7 @@ export function Footer() {
 
           {/* Brand — logo PNG dourada */}
           <div className="md:col-span-2">
-            <Link href="/" className="mb-6 inline-flex items-center gap-3 group" aria-label="Vet do Rim">
+            <Link href="/" className="mb-6 inline-flex items-center gap-3 group">
               <Image
                 src="/logo/symbol-gold.webp"
                 alt=""
@@ -75,7 +75,7 @@ export function Footer() {
                 className="h-20 w-20 object-contain logo-glow-dark group-hover:scale-105 transition-transform duration-300"
                 draggable={false}
               />
-              <span aria-hidden className="text-gold-400">
+              <span className="text-gold-400">
                 <span className="block whitespace-nowrap font-display text-xl font-semibold tracking-[0.13em]">
                   VET DO RIM
                 </span>

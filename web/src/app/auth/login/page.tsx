@@ -42,7 +42,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
       </div>
 
       {/* Logo + marca */}
-      <Link href="/" className="flex flex-col items-center gap-2 mb-10 group" aria-label="Vet do Rim — Voltar ao site">
+      <Link href="/" className="flex flex-col items-center gap-2 mb-10 group">
         <VetDoRimLogo
           className="h-24 w-40 group-hover:scale-103 transition-all duration-300"
           variant="auto"

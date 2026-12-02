@@ -246,10 +246,11 @@ export function FreeLabApp() {
         <div className="mt-8 rounded-xl border border-amber-200/60 bg-amber-50 p-3 text-center dark:border-amber-500/20 dark:bg-amber-500/10">
         <p className="text-xs leading-relaxed text-amber-700 dark:text-amber-300">
           <strong>💡 Seus dados ficam salvos neste navegador</strong> (localStorage).
-          Para backup na nuvem, sincronização segura e leitura automática de PDFs via Inteligência Artificial,{' '}
-          <a href="/auth/cadastro" className="font-bold text-brand-600 underline hover:text-brand-700 dark:text-gold-400 dark:hover:text-gold-400/80">
-            crie sua conta gratuita
-          </a>.
+          {/* ITER-005 AC19: sem promessa ao auto cadastro; acesso profissional por aprovação */}
+          {'Backup na nuvem, sincronização segura e leitura automática de PDFs via Inteligência Artificial fazem parte do acesso profissional, em implantação.'}{' '}
+          <a href="/auth/login" className="font-bold text-brand-600 underline hover:text-brand-700 dark:text-gold-400 dark:hover:text-gold-400/80">
+            Já tenho conta — entrar
+          </a>
         </p>
         </div>
       )}

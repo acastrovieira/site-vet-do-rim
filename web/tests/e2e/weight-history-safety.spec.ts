@@ -52,8 +52,8 @@ test.describe('weight history safety', () => {
     await page.goto('/ferramentas/controle-de-peso')
     await page.getByRole('button', { name: 'Registrar Peso' }).click()
 
-    const dateInput = page.getByLabel('Data *')
-    await expect(page.getByLabel('Nome do paciente *')).toHaveAttribute('required', '')
+    const dateInput = page.getByLabel('Data (obrigatório)', { exact: true })
+    await expect(page.getByLabel('Nome do paciente (obrigatório)', { exact: true })).toHaveAttribute('required', '')
     await dateInput.fill('2999-01-01')
     await page.getByRole('button', { name: 'Salvar Registro' }).click()
 

@@ -57,12 +57,12 @@ export default async function InjuriaRenalAgudaPage() {
   return (
     <>
       <Header />
-      <main id="main-content" className="min-h-screen bg-science-50 pt-28 pb-20">
+      <main id="main-content" className="ilha-clara min-h-screen bg-science-50 pt-28 pb-20">
         <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
 
           {/* Hero */}
           <div className="text-center mb-10">
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-red-50 border border-red-100 text-xs font-semibold text-red-600 mb-5">
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-red-50 border border-red-100 text-xs font-semibold text-red-700 mb-5">
               <Zap className="h-3.5 w-3.5" aria-hidden />
               Ferramenta Clínica Veterinária
             </div>

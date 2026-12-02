@@ -52,7 +52,7 @@ export function Header() {
     <>
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only fixed left-4 top-4 z-[110] rounded-lg bg-white px-4 py-2 text-sm font-semibold text-brand-800 shadow-lg outline-none ring-2 ring-gold-400"
+        className="sr-only focus:not-sr-only fixed left-4 top-4 z-[110] rounded-lg bg-white px-4 py-2 text-sm font-semibold text-brand-800 shadow-lg outline-none ring-2 ring-brand-500 dark:ring-gold-400"
       >
         Pular para o conteúdo principal
       </a>
@@ -79,7 +79,6 @@ export function Header() {
           <Link
             href="/"
             className="group relative z-10 flex items-center gap-2.5"
-            aria-label="Vet do Rim — Início"
           >
             <Image
               src="/logo/symbol-gold.webp"
@@ -94,7 +93,7 @@ export function Header() {
               }}
               draggable={false}
             />
-            <span aria-hidden className="min-w-0 text-gold-400">
+            <span className="min-w-0 text-gold-400">
               <span className="block whitespace-nowrap font-display text-base font-semibold tracking-[0.13em] sm:text-xl">
                 VET DO RIM
               </span>

@@ -17,7 +17,7 @@ export default function ReposicaoEletroliticaPage() {
   return (
     <>
       <Header />
-      <main id="main-content" className="min-h-screen bg-science-50 pt-28 pb-20">
+      <main id="main-content" className="ilha-clara min-h-screen bg-science-50 pt-28 pb-20">
         <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-10">
             <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-brand-50 border border-brand-100 text-xs font-semibold text-brand-500 mb-5">

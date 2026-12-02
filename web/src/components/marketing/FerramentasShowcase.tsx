@@ -19,7 +19,7 @@ const ferramentas = [
     icon: Calculator,
     title: 'Faixas IRIS 2026',
     description: 'Compare creatinina, SDMA, UPC e pressão arterial com as faixas IRIS 2026.',
-    href: '/ferramentas/calculadora-tfg',
+    href: '/ferramentas/estadiamento-iris',
     cor: 'from-blue-500/20 to-blue-600/10 border-blue-500/20',
     iconCor: 'text-blue-400',
     badge: 'Mais usado',
@@ -121,7 +121,7 @@ export function FerramentasShowcase() {
           }}
         >
           {badge && (
-            <span className="absolute top-3 right-3 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-gold-400/20 text-gold-400 border border-gold-400/30">
+            <span className="absolute top-3 right-3 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-gold-400/20 text-sand-300 border border-gold-400/30">
               {badge}
             </span>
           )}

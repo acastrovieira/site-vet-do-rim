@@ -375,8 +375,18 @@ test('free laboratory dashboard keeps mobile icon controls accessible', () => {
   assert.match(dashboard, /aria-label="Voltar para pacientes"/)
   assert.match(dashboard, /role="tablist"/)
   assert.match(dashboard, /aria-selected=\{tab === t\.id\}/)
-  assert.match(dashboard, /aria-label=\{t\.label\}/)
-  assert.match(dashboard, /sr-only sm:not-sr-only/)
+  // ITER-005 (WCAG 2.5.3, axe label-content-name-mismatch): cada aba tem nome derivado de
+  // `t.label` em todos os tamanhos de tela, e o nome COMEÇA pelo texto visível do rótulo.
+  // O nome vem do conteúdo do botão: o ícone fica fora da árvore (aria-hidden) e o primeiro
+  // texto é `{t.label}` num span `sr-only sm:not-sr-only` (lido no celular, visível do sm em
+  // diante). Nenhum aria-label/aria-labelledby no botão de aba substitui esse conteúdo.
+  const tabButton = /<button\b(?:(?!<\/button>)[^])*?role="tab"(?:(?!<\/button>)[^])*<\/button>/.exec(dashboard)?.[0]
+  assert.ok(tabButton, 'botão de aba (role="tab") não encontrado')
+  assert.doesNotMatch(tabButton, /aria-label(?:ledby)?=/, 'aba com nome que não começa pelo texto visível')
+  const content = tabButton.slice(tabButton.indexOf('>', tabButton.indexOf('className=')) + 1)
+  const firstNamed = /<span aria-hidden="true"[^>]*>\{t\.icon\}<\/span>\s*<span className="sr-only sm:not-sr-only">\{t\.label\}<\/span>/
+  assert.match(content.replace(/\{\/\*[^]*?\*\/\}/g, ''), firstNamed, 'o nome da aba deve começar por {t.label}, depois do ícone oculto')
+  assert.doesNotMatch(dashboard, /icon: <\w+ className="[^"]*" aria-label/, 'ícone de aba não pode ter nome próprio')
   assert.match(dashboard, /flex flex-wrap items-center/)
 })
 

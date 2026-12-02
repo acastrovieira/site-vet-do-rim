@@ -46,13 +46,24 @@ export default function EstadiamentoIRISPage() {
               Compare os marcadores com as faixas IRIS após o diagnóstico de DRC.
               O resultado precisa ser confirmado pelo médico-veterinário.
             </p>
+            {/* Subtítulo da antiga /ferramentas/calculadora-tfg (unificação, ITER-005 AC21) */}
+            <p className="mt-2 text-slate-500 dark:text-science-200 text-base max-w-2xl mx-auto leading-relaxed">
+              Compare creatinina, SDMA, UPC e pressão arterial com as faixas IRIS 2026.
+              Esta ferramenta não mede nem estima a TFG.
+            </p>
           </div>
 
           <IRISStagingModel />
 
           <p className="mt-8 text-center text-xs text-slate-400 dark:text-science-400 max-w-lg mx-auto leading-relaxed">
-            ⚠️ Baseado nas diretrizes IRIS 2026. O estadiamento só se aplica a paciente estável,
+            <span aria-hidden="true">⚠️</span> Baseado nas diretrizes IRIS 2026. O estadiamento só se aplica a paciente estável,
             hidratado e com DRC diagnosticada. Não substitui avaliação clínica presencial.
+          </p>
+          {/* Aviso científico da antiga /ferramentas/calculadora-tfg (unificação, ITER-005 AC21) */}
+          <p className="mt-3 text-center text-xs text-slate-400 dark:text-science-400 max-w-lg mx-auto leading-relaxed">
+            <span aria-hidden="true">⚠️</span> Ferramenta educativa baseada nas faixas IRIS 2026. O estadiamento só se aplica após
+            diagnóstico de DRC em paciente estável e hidratado, com resultados confirmados. Não
+            substitui avaliação clínica presencial nem o julgamento do médico-veterinário.
           </p>
         </div>
       </main>

@@ -59,10 +59,10 @@ export async function submitIris(
   expectedTitle: RegExp,
 ) {
   await page.getByRole('button', { name: species, exact: true }).click()
-  await page.getByRole('spinbutton', { name: /^Creatinina sérica/ }).fill(values.creat)
-  if (values.sdma) await page.getByRole('spinbutton', { name: /^SDMA/ }).fill(values.sdma)
-  if (values.upc) await page.getByRole('spinbutton', { name: /^Razão UPC/ }).fill(values.upc)
-  if (values.pas) await page.getByRole('spinbutton', { name: /^Pressão arterial sistólica/ }).fill(values.pas)
+  await page.getByRole('textbox', { name: /^Creatinina sérica/ }).fill(values.creat)
+  if (values.sdma) await page.getByRole('textbox', { name: /^SDMA/ }).fill(values.sdma)
+  if (values.upc) await page.getByRole('textbox', { name: /^Razão UPC/ }).fill(values.upc)
+  if (values.pas) await page.getByRole('textbox', { name: /^Pressão arterial sistólica/ }).fill(values.pas)
   await page.getByRole('button', { name: /Classificar faixa/i }).click()
   await expect(page.getByRole('heading', { level: 2, name: expectedTitle })).toBeVisible()
   await expect(page.getByText(IRIS_NOTICE, { exact: true })).toBeVisible()

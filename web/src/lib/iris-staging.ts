@@ -16,6 +16,7 @@ import {
   type Species,
   type TFGInput,
 } from './tfg-calculator.ts'
+import { readDecimalInput } from './forms/decimal-input.ts'
 
 export type IrisBasis = 'creatinina' | 'sdma' | 'ambos'
 export type IrisFieldKey = 'species' | 'creatinina' | 'sdma' | 'upc' | 'pressao'
@@ -55,15 +56,14 @@ type OptionalRead = { value: number | undefined; invalid: boolean }
 
 /**
  * Campo opcional: em branco → não informado (o motor devolve "não avaliado"); preenchido
- * com zero, negativo ou algo que não é número → inválido. `Number` (e não `parseFloat`)
- * para que "1,5" ou "12abc" sejam recusados em vez de lidos pela metade.
+ * com zero ou com algo que não é um número válido → inválido. Vírgula e ponto valem como
+ * decimal (`readDecimalInput`).
  */
 function readOptional(raw: string | null): OptionalRead {
-  const text = (raw ?? '').trim()
-  if (text === '') return { value: undefined, invalid: false }
-  const value = Number(text)
-  if (!Number.isFinite(value) || value <= 0) return { value: undefined, invalid: true }
-  return { value, invalid: false }
+  const read = readDecimalInput(raw)
+  if (read.kind === 'empty') return { value: undefined, invalid: false }
+  if (read.kind === 'invalid' || read.value <= 0) return { value: undefined, invalid: true }
+  return { value: read.value, invalid: false }
 }
 
 /**
@@ -76,7 +76,8 @@ export function parseIrisForm(raw: IrisRawForm): IrisParseResult {
   const species = raw.species
   if (!isSpecies(species)) errors.species = IRIS_ERROR_MESSAGES.species
 
-  const creatinina = parseFloat(raw.creatinina ?? '')
+  const creatininaRead = readDecimalInput(raw.creatinina)
+  const creatinina = creatininaRead.kind === 'value' ? creatininaRead.value : NaN
   if (isNaN(creatinina) || creatinina <= 0 || creatinina > 30) {
     errors.creatinina = IRIS_ERROR_MESSAGES.creatinina
   }

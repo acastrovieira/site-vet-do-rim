@@ -99,7 +99,12 @@ test('ITER-005 AC20: a tela de IRIS não consulta sessão nem bloqueia o resulta
     'posthog-js/react',
     'react',
   ])
-  assert.deepEqual([...read(IRIS_LIB).matchAll(/from '([^']+)'/g)].map((m) => m[1]), ['./tfg-calculator.ts'])
+  // Lista fechada: o motor e o leitor de número digitado (função pura, sem DOM nem rede).
+  assert.deepEqual([...read(IRIS_LIB).matchAll(/from '([^']+)'/g)].map((m) => m[1]), [
+    './tfg-calculator.ts',
+    './forms/decimal-input.ts',
+  ])
+  assert.deepEqual([...read('src/lib/forms/decimal-input.ts').matchAll(/from '([^']+)'/g)], [])
 })
 
 test('ITER-005 AC20: aviso literal no resultado e no fim da região viva; evento sem requires_auth', () => {

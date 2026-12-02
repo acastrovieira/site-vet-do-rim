@@ -179,10 +179,10 @@ test.describe('teclado: estadiamento IRIS', () => {
         page.getByRole('button', { name: 'Gato', exact: true }),
         page.getByRole('button', { name: 'Tutor', exact: true }),
         page.getByRole('button', { name: 'Veterinário', exact: true }),
-        page.getByRole('spinbutton', { name: /^Creatinina sérica/ }),
-        page.getByRole('spinbutton', { name: /^SDMA/ }),
-        page.getByRole('spinbutton', { name: /^Razão UPC/ }),
-        page.getByRole('spinbutton', { name: /^Pressão arterial sistólica/ }),
+        page.getByRole('textbox', { name: /^Creatinina sérica/ }),
+        page.getByRole('textbox', { name: /^SDMA/ }),
+        page.getByRole('textbox', { name: /^Razão UPC/ }),
+        page.getByRole('textbox', { name: /^Pressão arterial sistólica/ }),
         page.getByRole('button', { name: 'Classificar faixa de estadiamento IRIS' }),
       ]
       let previous = await describeFocused(page)
@@ -213,7 +213,7 @@ test.describe('teclado: estadiamento IRIS', () => {
     await page.keyboard.press('Tab')
     await page.keyboard.press('Tab')
     await page.keyboard.press('Tab')
-    const creat = page.getByRole('spinbutton', { name: /^Creatinina sérica/ })
+    const creat = page.getByRole('textbox', { name: /^Creatinina sérica/ })
     await expect(creat).toBeFocused()
     await page.keyboard.type('2.0')
     await page.keyboard.press('Enter')

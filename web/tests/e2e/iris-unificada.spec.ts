@@ -17,7 +17,7 @@ test.beforeEach(async ({ page }) => {
 })
 
 const speciesButton = (page: Page, name: 'Cão' | 'Gato') => page.getByRole('button', { name, exact: true })
-const creatinine = (page: Page) => page.getByRole('spinbutton', { name: /^Creatinina sérica \(mg\/dL\)/ })
+const creatinine = (page: Page) => page.getByRole('textbox', { name: /^Creatinina sérica \(mg\/dL\)/ })
 const submit = (page: Page) => page.getByRole('button', { name: 'Classificar faixa de estadiamento IRIS' })
 const liveRegion = (page: Page) => page.locator('main p.sr-only[role="status"][aria-live="polite"]')
 const resultHeading = (page: Page) => page.getByRole('heading', { level: 2, name: /^Estágio [1-4] — / })
@@ -25,9 +25,9 @@ const resultHeading = (page: Page) => page.getByRole('heading', { level: 2, name
 async function stage(page: Page, species: 'Cão' | 'Gato', values: { creat: string; sdma?: string; upc?: string; pas?: string }) {
   await speciesButton(page, species).click()
   await creatinine(page).fill(values.creat)
-  await page.getByRole('spinbutton', { name: /^SDMA/ }).fill(values.sdma ?? '')
-  await page.getByRole('spinbutton', { name: /^Razão UPC/ }).fill(values.upc ?? '')
-  await page.getByRole('spinbutton', { name: /^Pressão arterial sistólica/ }).fill(values.pas ?? '')
+  await page.getByRole('textbox', { name: /^SDMA/ }).fill(values.sdma ?? '')
+  await page.getByRole('textbox', { name: /^Razão UPC/ }).fill(values.upc ?? '')
+  await page.getByRole('textbox', { name: /^Pressão arterial sistólica/ }).fill(values.pas ?? '')
   await submit(page).click()
 }
 
@@ -83,10 +83,10 @@ test.describe('IRIS unificada (ITER-005 Onda 4)', () => {
 
     // Campos nomeados pelo rótulo (não pelo placeholder) e com a dica associada.
     await expect(creatinine(page)).toHaveAccessibleDescription(/IRIS 2026: cão < 1,4 · gato < 1,6 no estágio 1/)
-    await expect(page.getByRole('spinbutton', { name: /^SDMA \(µg\/dL\)$/ })).toHaveAccessibleDescription(/Normal: < 18/)
-    await expect(page.getByRole('spinbutton', { name: /^Razão UPC \(proteína\/creatinina urinária\)$/ })).toBeVisible()
-    await expect(page.getByRole('spinbutton', { name: /^Pressão arterial sistólica \(mmHg\)$/ })).toBeVisible()
-    await expect(page.getByRole('spinbutton', { name: '0,00' })).toHaveCount(0)
+    await expect(page.getByRole('textbox', { name: /^SDMA \(µg\/dL\)$/ })).toHaveAccessibleDescription(/Normal: < 18/)
+    await expect(page.getByRole('textbox', { name: /^Razão UPC \(proteína\/creatinina urinária\)$/ })).toBeVisible()
+    await expect(page.getByRole('textbox', { name: /^Pressão arterial sistólica \(mmHg\)$/ })).toBeVisible()
+    await expect(page.getByRole('textbox', { name: '0,00' })).toHaveCount(0)
 
     // Botões de escolha: nome sem emoji, aria-pressed coerente; espécie sem valor padrão.
     await expect(speciesButton(page, 'Cão')).toHaveAttribute('aria-pressed', 'false')
@@ -103,10 +103,10 @@ test.describe('IRIS unificada (ITER-005 Onda 4)', () => {
       - group /Linguagem/:
         - button "Tutor" [pressed=true]
         - button "Veterinário" [pressed=false]
-      - spinbutton /Creatinina sérica \\(mg\\/dL\\)/
-      - spinbutton /SDMA/
-      - spinbutton /Razão UPC/
-      - spinbutton /Pressão arterial sistólica \\(mmHg\\)/
+      - textbox /Creatinina sérica \\(mg\\/dL\\)/
+      - textbox /SDMA/
+      - textbox /Razão UPC/
+      - textbox /Pressão arterial sistólica \\(mmHg\\)/
       - button "Classificar faixa de estadiamento IRIS"
     `)
   })
@@ -165,15 +165,54 @@ test.describe('IRIS unificada (ITER-005 Onda 4)', () => {
     await expect(page.getByText('Creatinina inválida (0–30 mg/dL)')).toHaveCount(0)
   })
 
+  // CLIN-007 (QA gate): com type="number" o Chrome descartava a vírgula — "1,5" virava 15
+  // (Estágio 4) e "0,05" no UPC virava 5 (Proteinúrico). Digitação real, tecla a tecla.
+  test('CLIN-007: vírgula decimal digitada dá o mesmo resultado que ponto', async ({ page }) => {
+    await page.goto(IRIS)
+    await speciesButton(page, 'Cão').click()
+    const upc = page.getByRole('textbox', { name: /Razão UPC/ })
+
+    await creatinine(page).pressSequentially('1,5')
+    await upc.pressSequentially('0,05')
+    await expect(creatinine(page)).toHaveValue('1,5')
+    await upc.press('Enter')
+    const comVirgula = await liveRegion(page).textContent()
+    await expect(page.getByRole('heading', { name: /Estágio 2/ })).toBeVisible()
+    await expect(page.getByRole('heading', { name: /Estágio 4/ })).toHaveCount(0)
+    await expect(page.getByText('Proteinúria: Não Proteinúrico')).toBeVisible()
+
+    await creatinine(page).fill('1.5')
+    await upc.fill('0.05')
+    await upc.press('Enter')
+    await expect(page.getByRole('heading', { name: /Estágio 2/ })).toBeVisible()
+    await expect(page.getByText('Proteinúria: Não Proteinúrico')).toBeVisible()
+    expect(await liveRegion(page).textContent()).toBe(comVirgula)
+  })
+
+  // CLIN-008 (QA gate): entrada malformada não pode virar "não avaliado" em silêncio.
+  test('CLIN-008: entrada malformada em campo opcional é erro no campo', async ({ page }) => {
+    await page.goto(IRIS)
+    await speciesButton(page, 'Gato').click()
+    await creatinine(page).fill('2')
+    const upc = page.getByRole('textbox', { name: /Razão UPC/ })
+    for (const bad of ['1e', '--5', '-', '1,5,2']) {
+      await upc.fill(bad)
+      await upc.press('Enter')
+      await expect(upc, bad).toHaveAttribute('aria-invalid', 'true')
+      await expect(upc, bad).toHaveAccessibleDescription(/Resultado não é válido/)
+      await expect(liveRegion(page), bad).toHaveText('')
+    }
+  })
+
   // Decisão clínica do dono (2026-12-02): zero digitado em campo opcional é resultado
   // inválido; campo em branco é "não avaliado".
   test('decisão do dono: UPC, SDMA ou pressão igual a zero é inválido; em branco é não avaliado', async ({ page }) => {
     await page.goto(IRIS)
     await speciesButton(page, 'Gato').click()
     await creatinine(page).fill('3.5')
-    const upc = page.getByRole('spinbutton', { name: /Razão UPC/ })
-    const sdma = page.getByRole('spinbutton', { name: /SDMA/ })
-    const pressao = page.getByRole('spinbutton', { name: /Pressão arterial sistólica/ })
+    const upc = page.getByRole('textbox', { name: /Razão UPC/ })
+    const sdma = page.getByRole('textbox', { name: /SDMA/ })
+    const pressao = page.getByRole('textbox', { name: /Pressão arterial sistólica/ })
 
     await upc.fill('0')
     await upc.press('Enter')

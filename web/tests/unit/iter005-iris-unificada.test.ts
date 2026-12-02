@@ -217,6 +217,45 @@ test('decisão do dono: opcional em branco é não avaliado; zero, negativo ou n
   assert.deepEqual(ok.input, { species: 'gato', creatininaMgDl: 2, sdmaMcgDl: 18, upcRatio: 0.1, pressaoSistolicaMmhg: 140 })
 })
 
+// CLIN-007 (QA gate): com `type="number"`, "1,5" na creatinina virava 15 (Estágio 4) e "0,5"
+// no UPC virava 5 (Proteinúrico). A leitura passa a aceitar vírgula ou ponto como decimal.
+test('CLIN-007: vírgula decimal dá o mesmo resultado que ponto, em todos os campos', () => {
+  const comma = parseIrisForm({ species: 'cao', creatinina: '1,5', sdma: '18,5', upc: '0,5', pressao: '150,0' })
+  const dot = parseIrisForm({ species: 'cao', creatinina: '1.5', sdma: '18.5', upc: '0.5', pressao: '150.0' })
+  assert.deepEqual(comma, dot)
+  assert.deepEqual(comma.input, {
+    species: 'cao', creatininaMgDl: 1.5, sdmaMcgDl: 18.5, upcRatio: 0.5, pressaoSistolicaMmhg: 150,
+  })
+  assert.ok(comma.input)
+  const view = buildIrisStagingView(comma.input)
+  assert.deepEqual(view.result, calcularTFG({
+    species: 'cao', creatininaMgDl: 1.5, sdmaMcgDl: 18.5, upcRatio: 0.5, pressaoSistolicaMmhg: 150,
+  }))
+  assert.notEqual(view.result.stage, 4, 'creatinina 1,5 não pode cair no Estágio 4')
+
+  const baixo = parseIrisForm({ species: 'gato', creatinina: '1,2', sdma: null, upc: '0,05', pressao: null })
+  assert.equal(baixo.input?.upcRatio, 0.05)
+  assert.ok(baixo.input)
+  assert.equal(buildIrisStagingView(baixo.input).result.proteinuriaSubstage, 'nao-proteinurico')
+})
+
+// CLIN-008 (QA gate): entrada malformada não pode virar "não avaliado" em silêncio.
+test('CLIN-008: entrada malformada é erro no campo, nunca "não avaliado"', () => {
+  const base = { species: 'gato', creatinina: '2', sdma: null, upc: null, pressao: null }
+  for (const field of ['sdma', 'upc', 'pressao'] as const) {
+    for (const bad of ['1e', '--5', '-', '1,5,2', '1.234,5', '5 mg']) {
+      const parsed = parseIrisForm({ ...base, [field]: bad })
+      assert.equal(parsed.input, null, `${field}=${bad}`)
+      assert.deepEqual(parsed.errors, { [field]: 'Resultado não é válido' }, `${field}=${bad}`)
+    }
+  }
+  for (const bad of ['1e', '--5', '1,5,2', '1.234,5', '', '-2']) {
+    assert.deepEqual(parseIrisForm({ ...base, creatinina: bad }).errors, {
+      creatinina: 'Creatinina inválida (0–30 mg/dL)',
+    }, `creatinina=${bad}`)
+  }
+})
+
 test('AC20: aviso do ramo A é o texto literal da página de IRIS (sem redação nova)', () => {
   const page = readFileSync(resolve(webRoot, 'src/app/ferramentas/estadiamento-iris/page.tsx'), 'utf8')
   assert.ok(page.includes(IRIS_RESULT_NOTICE))

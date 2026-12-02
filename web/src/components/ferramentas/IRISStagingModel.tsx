@@ -324,12 +324,10 @@ export function IRISStagingModel() {
                   <input
                     {...control}
                     className={`${control.className} pr-16`}
-                    type="number"
+                    type="text"
                     inputMode="decimal"
-                    step="0.1"
-                    min="0.1"
-                    max="30"
-                    placeholder="Ex: 2.4"
+                    autoComplete="off"
+                    placeholder="Ex: 2,4"
                     onChange={() => handleFieldChange('creatinina')}
                   />
                   <span aria-hidden="true" className={unitClass}>mg/dL</span>
@@ -349,11 +347,9 @@ export function IRISStagingModel() {
                   <input
                     {...control}
                     className={`${control.className} pr-16`}
-                    type="number"
+                    type="text"
                     inputMode="decimal"
-                    step="1"
-                    min="1"
-                    max="100"
+                    autoComplete="off"
                     placeholder="Ex: 18"
                     onChange={() => handleFieldChange('sdma')}
                   />
@@ -376,12 +372,10 @@ export function IRISStagingModel() {
               {(control) => (
                 <input
                   {...control}
-                  type="number"
+                  type="text"
                   inputMode="decimal"
-                  step="0.01"
-                  min="0"
-                  max="20"
-                  placeholder="Ex: 0.35"
+                  autoComplete="off"
+                  placeholder="Ex: 0,35"
                   onChange={() => handleFieldChange('upc')}
                 />
               )}
@@ -399,11 +393,9 @@ export function IRISStagingModel() {
                   <input
                     {...control}
                     className={`${control.className} pr-16`}
-                    type="number"
-                    inputMode="numeric"
-                    step="1"
-                    min="60"
-                    max="280"
+                    type="text"
+                    inputMode="decimal"
+                    autoComplete="off"
                     placeholder="Ex: 160"
                     onChange={() => handleFieldChange('pressao')}
                   />

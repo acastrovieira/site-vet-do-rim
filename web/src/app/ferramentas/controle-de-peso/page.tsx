@@ -56,7 +56,7 @@ export default function ControlePesoPage() {
                 Peso
               </span>
             </h1>
-            <p className="text-slate-500 dark:text-science-200 text-lg max-w-xl mx-auto leading-relaxed">
+            <p className="text-muted dark:text-science-200 text-lg max-w-xl mx-auto leading-relaxed">
               Registre e acompanhe a evolução do peso e do{' '}
               <strong className="text-slate-700 dark:text-white">Escore de Condição Corporal (ECC)</strong> do seu
               paciente ao longo do tempo. Sem cadastro. Gratuito.
@@ -76,7 +76,7 @@ export default function ControlePesoPage() {
           <ControlePesoTool />
 
           {/* Disclaimer */}
-          <p className="mt-10 text-center text-xs text-slate-400 dark:text-science-400 max-w-lg mx-auto leading-relaxed">
+          <p className="mt-10 text-center text-xs text-muted max-w-lg mx-auto leading-relaxed">
             ⚠️ Esta ferramenta é de apoio ao acompanhamento clínico. Variações de peso significativas
             devem ser avaliadas pelo médico veterinário responsável. O Escore de Condição Corporal
             (ECC) segue a escala de 9 pontos da{' '}
@@ -84,7 +84,7 @@ export default function ControlePesoPage() {
               href="https://www.wsava.org"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-teal-600 dark:text-gold-400 hover:underline font-medium"
+              className="text-teal-700 dark:text-gold-400 hover:underline font-medium"
             >
               WSAVA
             </a>

@@ -46,7 +46,7 @@ export default function BlogPage() {
               Blog{' '}
               <span className="text-gradient-brand dark:text-gradient-gold">Científico</span>
             </h1>
-            <p className="text-slate-500 dark:text-science-200 text-lg max-w-xl mx-auto leading-relaxed">
+            <p className="text-muted dark:text-science-200 text-lg max-w-xl mx-auto leading-relaxed">
               Artigos baseados em evidências sobre nefrologia e urologia veterinária,
               escritos para médicos veterinários e tutores informados.
             </p>
@@ -54,7 +54,7 @@ export default function BlogPage() {
 
           {/* Grid de artigos */}
           {posts.length === 0 ? (
-            <div className="text-center py-24 text-slate-400">
+            <div className="text-center py-24 text-muted">
               <BookOpen className="h-12 w-12 mx-auto mb-4 opacity-30" />
               <p className="text-lg font-medium">Artigos em breve</p>
               <p className="text-sm mt-1">Novos conteúdos científicos serão publicados em breve.</p>
@@ -71,7 +71,7 @@ export default function BlogPage() {
                     {/* Thumbnail placeholder */}
                     <div className="h-44 flex items-center justify-center border-b border-slate-200 dark:border-white/5" style={{ background: 'rgba(128,128,128,0.05)' }}>
                       <BookOpen
-                        className="h-12 w-12 text-slate-300 dark:text-white/20 group-hover:text-brand-300 dark:group-hover:text-gold-400 transition-colors duration-300"
+                        className="h-12 w-12 text-muted dark:text-white/20 group-hover:text-brand-300 dark:group-hover:text-gold-400 transition-colors duration-300"
                         strokeWidth={1.5}
                         aria-hidden
                       />
@@ -83,7 +83,7 @@ export default function BlogPage() {
                         <span className={`text-xs font-semibold px-2.5 py-0.5 rounded-full ${colorClass}`}>
                           {post.frontmatter.categoria}
                         </span>
-                        <span className="text-xs text-slate-400 dark:text-white/40 flex items-center gap-1">
+                        <span className="text-xs text-muted flex items-center gap-1">
                           <Calendar className="h-3 w-3" aria-hidden />
                           {formatCivilDate(post.frontmatter.date, {
                             day: '2-digit',
@@ -91,7 +91,7 @@ export default function BlogPage() {
                             year: 'numeric',
                           })}
                         </span>
-                        <span className="text-xs text-slate-400 dark:text-white/40 ml-auto">{post.frontmatter.leitura}</span>
+                        <span className="text-xs text-muted ml-auto">{post.frontmatter.leitura}</span>
                       </div>
 
                       {/* Título */}
@@ -100,14 +100,14 @@ export default function BlogPage() {
                       </h2>
 
                       {/* Excerpt */}
-                      <p className="text-sm text-slate-500 dark:text-science-200 leading-relaxed mb-4 line-clamp-2">
+                      <p className="text-sm text-muted dark:text-science-200 leading-relaxed mb-4 line-clamp-2">
                         {post.frontmatter.description}
                       </p>
 
                       {/* CTA */}
                       <Link
                         href={`/blog/${post.slug}`}
-                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand-600 hover:gap-2.5 transition-all duration-200"
+                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand-600 dark:text-gold-400 hover:gap-2.5 transition-all duration-200"
                         aria-label={`Ler artigo: ${post.frontmatter.title}`}
                       >
                         Ler artigo

@@ -89,7 +89,7 @@ export function VetOnlyGate({
         <h2 className="font-display font-bold text-xl text-slate-900 mb-3">
           Não foi possível validar seu acesso
         </h2>
-        <p className="text-slate-500 text-sm leading-relaxed mb-6">
+        <p className="text-slate-600 text-sm leading-relaxed mb-6">
           A ferramenta permanece bloqueada por segurança. Verifique sua conexão e tente novamente.
         </p>
         <div className="flex flex-col gap-3 sm:flex-row sm:justify-center">
@@ -131,7 +131,7 @@ export function VetOnlyGate({
         {isTutor ? 'Área exclusiva para veterinários' : 'Acesso restrito a profissionais'}
       </h2>
 
-      <p className="text-slate-500 text-sm leading-relaxed mb-6">
+      <p className="text-slate-600 text-sm leading-relaxed mb-6">
         {isTutor
           ? 'Esta ferramenta de cálculo clínico destina-se exclusivamente a médicos veterinários. Ela envolve informações técnicas e dosagens que devem ser interpretadas e aplicadas por um profissional habilitado. Consulte o veterinário responsável pelo seu pet.'
           : 'Esta ferramenta de cálculo clínico é exclusiva para médicos veterinários verificados. O auto cadastro profissional permanece indisponível até a implantação do processo seguro de aprovação.'
@@ -166,7 +166,7 @@ export function VetOnlyGate({
         )}
       </div>
 
-      <p className="mt-6 text-xs text-slate-400">
+      <p className="mt-6 text-xs text-slate-600">
         Informação médica veterinária · Uso profissional exclusivo
       </p>
     </div>

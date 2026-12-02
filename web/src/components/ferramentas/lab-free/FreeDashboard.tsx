@@ -112,7 +112,7 @@ export function FreeDashboard({
             <button
               type="button"
               onClick={onBack}
-              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl p-2 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600 dark:text-science-400 dark:hover:bg-white/5 dark:hover:text-white"
+              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl p-2 text-muted transition-colors hover:bg-slate-100 hover:text-slate-600 dark:text-science-400 dark:hover:bg-white/5 dark:hover:text-white"
               aria-label="Voltar para pacientes"
             >
               <ArrowLeft className="h-4 w-4" />
@@ -125,11 +125,11 @@ export function FreeDashboard({
             </div>
             <div className="min-w-0">
               <h2 className="break-words text-xl font-extrabold tracking-tight text-slate-900 dark:text-white">{patient.petName}</h2>
-              <p className="break-words mt-0.5 text-sm text-slate-500 dark:text-science-200">
+              <p className="break-words mt-0.5 text-sm text-muted dark:text-science-200">
                 {patient.species}{patient.breed ? ` · ${patient.breed}` : ''}
                 {getAge() && ` · ${getAge()}`}
               </p>
-              <p className="break-words mt-0.5 text-xs text-slate-400 dark:text-science-400">Tutor: {patient.tutorName}</p>
+              <p className="break-words mt-0.5 text-xs text-muted">Tutor: {patient.tutorName}</p>
             </div>
           </div>
 
@@ -151,11 +151,11 @@ export function FreeDashboard({
             <div className="flex items-center gap-2">
               <FlaskConical className="h-4 w-4 text-brand-500" />
               <span className="text-sm font-semibold text-slate-700 dark:text-science-100">{exams.length}</span>
-              <span className="text-sm text-slate-400 dark:text-science-400">exame{exams.length !== 1 ? 's' : ''}</span>
+              <span className="text-sm text-muted">exame{exams.length !== 1 ? 's' : ''}</span>
             </div>
             <div className="flex items-center gap-2">
-              <CalendarDays className="h-4 w-4 text-slate-400 dark:text-science-400" />
-              <span className="text-sm text-slate-400 dark:text-science-400">
+              <CalendarDays className="h-4 w-4 text-muted" />
+              <span className="text-sm text-muted">
                 Último: {format(parseISO(exams[exams.length - 1].examDate), "dd 'de' MMM 'de' yyyy", { locale: ptBR })}
               </span>
             </div>
@@ -185,7 +185,7 @@ export function FreeDashboard({
             className={`flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-xs font-semibold transition-all sm:flex-none sm:px-3 ${
               tab === t.id
                 ? 'bg-white text-brand-600 shadow-sm dark:bg-white/10 dark:text-gold-400'
-                : 'text-slate-500 hover:text-slate-700 dark:text-science-300 dark:hover:text-white'
+                : 'text-muted hover:text-slate-700 dark:text-science-300 dark:hover:text-white'
             }`}
           >
             {t.icon}
@@ -193,7 +193,7 @@ export function FreeDashboard({
             {t.count !== undefined && t.count > 0 && (
               <span
                 className={`ml-1 rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
-                  tab === t.id ? 'bg-brand-50 text-brand-600 dark:bg-gold-400/10 dark:text-gold-400' : 'bg-slate-200 text-slate-500 dark:bg-white/10 dark:text-science-300'
+                  tab === t.id ? 'bg-brand-50 text-brand-600 dark:bg-gold-400/10 dark:text-gold-400' : 'bg-slate-200 text-muted dark:bg-white/10 dark:text-science-300'
                 }`}
               >
                 {t.count}
@@ -278,7 +278,7 @@ function PatientInfoCard({ patient, age }: { patient: FreePatient; age: string |
       <dl className="space-y-3">
         {rows.map(([label, value]) => (
           <div key={label} className="flex justify-between gap-6">
-            <dt className="shrink-0 text-sm text-slate-400 dark:text-science-400">{label}</dt>
+            <dt className="shrink-0 text-sm text-muted">{label}</dt>
             <dd className="break-all text-right text-sm font-semibold text-slate-700 dark:text-science-100">{value}</dd>
           </div>
         ))}

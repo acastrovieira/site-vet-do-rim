@@ -99,7 +99,7 @@ function FreeChartsViewInner({ exams, allParams }: { exams: FreeLabExam[]; allPa
           <TrendingUp className="h-6 w-6 text-brand-300" />
         </div>
         <p className="font-semibold text-slate-600 dark:text-science-100">Gráficos disponíveis a partir de 2 exames</p>
-        <p className="mt-1 text-sm text-slate-400 dark:text-science-400">Adicione mais exames para visualizar a evolução.</p>
+        <p className="mt-1 text-sm text-muted">Adicione mais exames para visualizar a evolução.</p>
       </div>
     )
   }
@@ -108,7 +108,7 @@ function FreeChartsViewInner({ exams, allParams }: { exams: FreeLabExam[]; allPa
     <div className="space-y-6">
       {/* Parameter selector */}
       <div>
-        <p className="mb-3 text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-science-400">Parâmetros</p>
+        <p className="mb-3 text-xs font-bold uppercase tracking-wider text-muted">Parâmetros</p>
         <div className="flex flex-wrap gap-2">
           {allParams.map((p, i) => (
             <button
@@ -118,7 +118,7 @@ function FreeChartsViewInner({ exams, allParams }: { exams: FreeLabExam[]; allPa
               className={`max-w-full break-all rounded-full border px-3 py-1.5 text-left text-xs font-semibold transition-all ${
                 selected.includes(p)
                   ? 'border-transparent text-white shadow-sm'
-                  : 'border-slate-200 bg-white text-slate-500 hover:border-brand-300 dark:border-white/10 dark:bg-white/5 dark:text-science-200 dark:hover:border-gold-400/30'
+                  : 'border-slate-200 bg-white text-muted hover:border-brand-300 dark:border-white/10 dark:bg-white/5 dark:text-science-200 dark:hover:border-gold-400/30'
               }`}
               style={
                 selected.includes(p)
@@ -135,7 +135,7 @@ function FreeChartsViewInner({ exams, allParams }: { exams: FreeLabExam[]; allPa
       {/* Charts */}
       {selected.length === 0 ? (
         <div className="rounded-2xl border border-slate-100 bg-white p-8 text-center shadow-sm dark:border-white/10 dark:bg-[#0F2244]">
-          <p className="text-slate-400 dark:text-science-400">Selecione ao menos um parâmetro acima.</p>
+          <p className="text-muted">Selecione ao menos um parâmetro acima.</p>
         </div>
       ) : selected.length <= 3 ? (
         <div className="space-y-5">
@@ -147,7 +147,7 @@ function FreeChartsViewInner({ exams, allParams }: { exams: FreeLabExam[]; allPa
               <div key={param} className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-[#0F2244]">
                 <h4 className="mb-4 break-all font-semibold text-slate-800 dark:text-white">
                   {param}
-                  {unit && <span className="ml-2 text-sm font-normal text-slate-400 dark:text-science-400">({unit})</span>}
+                  {unit && <span className="ml-2 text-sm font-normal text-muted">({unit})</span>}
                 </h4>
                 <ResponsiveContainer width="100%" height={220}>
                   <LineChart data={chartData} margin={{ top: 8, right: 16, left: 0, bottom: 0 }}>

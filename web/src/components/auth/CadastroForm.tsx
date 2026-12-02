@@ -96,7 +96,7 @@ export function CadastroForm() {
         <h2 className="font-display font-bold text-slate-900 dark:text-white text-lg mb-2">
           Conta criada com sucesso!
         </h2>
-        <p className="text-sm text-slate-500 dark:text-science-200">
+        <p className="text-sm text-muted dark:text-science-200">
           Sua conta de tutor foi criada. Se a confirmação de e-mail estiver
           habilitada neste ambiente, siga o link recebido antes de entrar.
         </p>
@@ -186,13 +186,13 @@ export function CadastroForm() {
           <button
             type="button"
             onClick={() => setShowPassword(!showPassword)}
-            className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600 dark:text-science-400 dark:hover:text-white transition-colors"
+            className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-muted hover:text-slate-600 dark:text-science-400 dark:hover:text-white transition-colors"
             aria-label={showPassword ? 'Ocultar campo de senha' : 'Mostrar campo de senha'}
           >
             {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
           </button>
         </div>
-        <p className="mt-2 text-xs text-slate-400 dark:text-science-300">{PASSWORD_REQUIREMENTS_HINT}</p>
+        <p className="mt-2 text-xs text-muted dark:text-science-300">{PASSWORD_REQUIREMENTS_HINT}</p>
       </div>
 
       {captchaConfig && (
@@ -208,7 +208,7 @@ export function CadastroForm() {
       )}
 
       {/* LGPD */}
-      <p className="text-xs text-slate-400 dark:text-science-300 leading-relaxed">
+      <p className="text-xs text-muted dark:text-science-300 leading-relaxed">
         Ao criar conta, você concorda com nossos{' '}
         <a href="/legal/termos" className="text-brand-600 dark:text-gold-400 hover:underline">Termos de Uso</a>{' '}
         e{' '}

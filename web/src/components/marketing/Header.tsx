@@ -57,7 +57,7 @@ export function Header() {
         Pular para o conteúdo principal
       </a>
       <header
-      className="fixed top-0 inset-x-0 z-50 transition-all duration-400"
+      className="fixed top-0 inset-x-0 z-50 transition-all duration-400 [--focus-ring:#C8A97A]"
       style={{
         background: scrolled
           ? 'rgba(12, 30, 61, 0.98)'

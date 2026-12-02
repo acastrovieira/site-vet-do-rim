@@ -148,7 +148,7 @@ export function FreeExamForm({ patientId, revision, onSaved, onCancel, onRefresh
             </div>
             <h2 id="free-exam-dialog-title" className="font-display text-lg font-bold text-slate-900 dark:text-white">Adicionar Exame Laboratorial</h2>
           </div>
-          <button type="button" onClick={onCancel} disabled={saving} aria-label="Fechar cadastro de exame" className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600 disabled:cursor-not-allowed disabled:opacity-50 dark:text-science-400 dark:hover:bg-white/5 dark:hover:text-white">
+          <button type="button" onClick={onCancel} disabled={saving} aria-label="Fechar cadastro de exame" className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg p-1.5 text-muted transition-colors hover:bg-slate-100 hover:text-slate-600 disabled:cursor-not-allowed disabled:opacity-50 dark:text-science-400 dark:hover:bg-white/5 dark:hover:text-white">
             <X className="h-4 w-4" aria-hidden />
           </button>
         </div>
@@ -197,18 +197,18 @@ export function FreeExamForm({ patientId, revision, onSaved, onCancel, onRefresh
                   Gratuito
                 </span>
               </div>
-              <span className="text-xs text-slate-400 dark:text-science-400">{params.filter(p => p.name && p.value).length} parâmetro(s)</span>
+              <span className="text-xs text-muted">{params.filter(p => p.name && p.value).length} parâmetro(s)</span>
             </div>
 
             <div className="overflow-x-auto rounded-xl border border-slate-100 dark:border-white/10">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-slate-100 bg-slate-50 text-left dark:border-white/10 dark:bg-white/5">
-                    <th className="px-3 py-2.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">Parâmetro</th>
-                    <th className="px-3 py-2.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">Valor</th>
-                    <th className="px-3 py-2.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">Unidade</th>
-                    <th className="px-3 py-2.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">Ref Min</th>
-                    <th className="px-3 py-2.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">Ref Max</th>
+                    <th className="px-3 py-2.5 text-[10px] font-bold uppercase tracking-wider text-muted">Parâmetro</th>
+                    <th className="px-3 py-2.5 text-[10px] font-bold uppercase tracking-wider text-muted">Valor</th>
+                    <th className="px-3 py-2.5 text-[10px] font-bold uppercase tracking-wider text-muted">Unidade</th>
+                    <th className="px-3 py-2.5 text-[10px] font-bold uppercase tracking-wider text-muted">Ref Min</th>
+                    <th className="px-3 py-2.5 text-[10px] font-bold uppercase tracking-wider text-muted">Ref Max</th>
                     <th className="w-10 px-2 py-2.5"></th>
                   </tr>
                 </thead>
@@ -294,7 +294,7 @@ export function FreeExamForm({ patientId, revision, onSaved, onCancel, onRefresh
                             onClick={() => removeParam(i)}
                             disabled={saving}
                             aria-label={`Remover parâmetro ${p.name || i + 1}`}
-                            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-slate-300 transition-colors hover:bg-red-50 hover:text-red-500 disabled:cursor-not-allowed disabled:opacity-50 dark:text-science-500 dark:hover:bg-red-500/10 dark:hover:text-red-300"
+                            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-muted transition-colors hover:bg-red-50 hover:text-red-500 disabled:cursor-not-allowed disabled:opacity-50 dark:text-muted dark:hover:bg-red-500/10 dark:hover:text-red-300"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
@@ -310,7 +310,7 @@ export function FreeExamForm({ patientId, revision, onSaved, onCancel, onRefresh
               type="button"
               onClick={addParam}
               disabled={saving || params.length >= FREE_LAB_LIMITS.parametersPerExam}
-              className="mt-3 flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-slate-200 py-2.5 text-xs font-semibold text-slate-500 transition-colors hover:border-brand-300 hover:bg-brand-50/50 hover:text-brand-600 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/10 dark:text-science-200 dark:hover:border-gold-400/30 dark:hover:bg-gold-400/5 dark:hover:text-gold-400"
+              className="mt-3 flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-slate-200 py-2.5 text-xs font-semibold text-muted transition-colors hover:border-brand-300 hover:bg-brand-50/50 hover:text-brand-600 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/10 dark:text-science-200 dark:hover:border-gold-400/30 dark:hover:bg-gold-400/5 dark:hover:text-gold-400"
             >
               <Plus className="h-3.5 w-3.5" /> Adicionar Parâmetro
             </button>

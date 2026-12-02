@@ -159,7 +159,7 @@ export function IRISStagingModel() {
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
           {/* Species toggle */}
           <div>
-            <p className="text-xs font-semibold text-slate-500 dark:text-science-300 uppercase tracking-wider mb-2">Espécie</p>
+            <p className="text-xs font-semibold text-muted dark:text-science-300 uppercase tracking-wider mb-2">Espécie</p>
             <div className="inline-flex rounded-xl border border-slate-200 dark:border-white/10 overflow-hidden">
               {(['cao', 'gato'] as Species[]).map((sp) => (
                 <button
@@ -179,7 +179,7 @@ export function IRISStagingModel() {
 
           {/* Mode toggle */}
           <div>
-            <p className="text-xs font-semibold text-slate-500 dark:text-science-300 uppercase tracking-wider mb-2">Linguagem</p>
+            <p className="text-xs font-semibold text-muted dark:text-science-300 uppercase tracking-wider mb-2">Linguagem</p>
             <div className="inline-flex rounded-xl border border-slate-200 dark:border-white/10 overflow-hidden">
               {(['tutor', 'vet'] as ViewMode[]).map((m) => (
                 <button
@@ -207,7 +207,7 @@ export function IRISStagingModel() {
             <div key={label}>
               <label className="block text-xs font-semibold text-slate-700 dark:text-science-200 mb-1.5">
                 {label}
-                {!required && <span className="text-slate-400 dark:text-science-400 font-normal ml-1">(opcional)</span>}
+                {!required && <span className="text-muted font-normal ml-1">(opcional)</span>}
               </label>
               <div className="relative">
                 <input
@@ -220,10 +220,10 @@ export function IRISStagingModel() {
                   className="w-full rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 px-3 py-2.5 text-sm text-slate-900 dark:text-white placeholder-slate-300 dark:placeholder-science-400 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
                 />
                 {unit && (
-                  <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400 dark:text-science-400">{unit}</span>
+                  <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted">{unit}</span>
                 )}
               </div>
-              <p className="text-[11px] text-slate-400 dark:text-science-400 mt-1">{hint}</p>
+              <p className="text-[11px] text-muted mt-1">{hint}</p>
             </div>
           ))}
         </div>
@@ -246,7 +246,7 @@ export function IRISStagingModel() {
               <div className="flex flex-wrap items-center gap-2 mb-1">
                 <h2 className="font-display text-xl font-bold text-slate-900 dark:text-white">{meta.label}</h2>
                 <span className={`text-xs px-2.5 py-0.5 rounded-full font-semibold ${meta.badge}`}>{meta.sub}</span>
-                <span className="text-xs text-slate-400 dark:text-science-300">via {result.basis}</span>
+                <span className="text-xs text-muted dark:text-science-300">via {result.basis}</span>
               </div>
               <p className="text-sm text-slate-700 dark:text-science-200 leading-relaxed mb-3">
                 {mode === 'tutor' ? meta.tutorDesc : meta.vetDesc}
@@ -272,7 +272,7 @@ export function IRISStagingModel() {
 
               {/* Signs */}
               <div className="mt-3 flex items-start gap-2 text-xs text-slate-600 dark:text-science-200 bg-white/60 dark:bg-white/5 rounded-xl px-3 py-2">
-                <Info className="h-3.5 w-3.5 shrink-0 mt-0.5 text-slate-400 dark:text-science-400" aria-hidden />
+                <Info className="h-3.5 w-3.5 shrink-0 mt-0.5 text-muted" aria-hidden />
                 <span>
                   <strong>Sinais clínicos:</strong>{' '}
                   {mode === 'tutor' ? meta.signs.tutor : meta.signs.vet}
@@ -288,7 +288,7 @@ export function IRISStagingModel() {
               <ul className="space-y-1.5">
                 {(mode === 'tutor' ? meta.tutorRecs : meta.vetRecs).map((r: string, i: number) => (
                   <li key={i} className="flex items-start gap-1.5 text-xs text-slate-700 dark:text-science-200">
-                    <ChevronRight className="h-3.5 w-3.5 shrink-0 mt-0.5 text-slate-400 dark:text-science-400" aria-hidden />
+                    <ChevronRight className="h-3.5 w-3.5 shrink-0 mt-0.5 text-muted" aria-hidden />
                     {r}
                   </li>
                 ))}
@@ -298,16 +298,16 @@ export function IRISStagingModel() {
         </div>
       ) : (
         <div className="rounded-2xl border border-dashed border-slate-200 dark:border-white/10 bg-slate-50/50 dark:bg-[#0F2244]/50 p-8 text-center">
-          <Activity className="h-10 w-10 text-slate-300 dark:text-science-400 mx-auto mb-3" strokeWidth={1.5} />
-          <p className="text-slate-500 dark:text-science-200 font-medium text-sm">Insira a creatinina sérica para calcular o estadiamento</p>
-          <p className="text-slate-400 dark:text-science-400 text-xs mt-1">Os demais campos são opcionais e refinam o resultado</p>
+          <Activity className="h-10 w-10 text-muted mx-auto mb-3" strokeWidth={1.5} />
+          <p className="text-muted dark:text-science-200 font-medium text-sm">Insira a creatinina sérica para calcular o estadiamento</p>
+          <p className="text-muted text-xs mt-1">Os demais campos são opcionais e refinam o resultado</p>
         </div>
       )}
 
       {/* ── Progressão visual — todos os estágios ──── */}
       <div>
         <h2 className="font-display text-lg font-bold text-slate-900 dark:text-white mb-1">Progressão da Doença Renal Crônica</h2>
-        <p className="text-slate-500 dark:text-science-200 text-sm mb-5">
+        <p className="text-muted dark:text-science-200 text-sm mb-5">
           Faixas de estadiamento segundo as diretrizes IRIS 2026
         </p>
 
@@ -347,7 +347,7 @@ export function IRISStagingModel() {
                 {/* Status icon */}
                 {isPast && (
                   <div className="absolute top-3 right-3">
-                    <CheckCircle2 className="h-4 w-4 text-slate-400 dark:text-science-400" />
+                    <CheckCircle2 className="h-4 w-4 text-muted" />
                   </div>
                 )}
                 {isActive && (
@@ -360,7 +360,7 @@ export function IRISStagingModel() {
                 )}
                 {isFuture && (
                   <div className="absolute top-3 right-3">
-                    <AlertTriangle className="h-4 w-4 text-slate-300 dark:text-science-400" />
+                    <AlertTriangle className="h-4 w-4 text-muted" />
                   </div>
                 )}
 
@@ -368,8 +368,8 @@ export function IRISStagingModel() {
                   Estágio {s}
                 </span>
                 <p className="font-display font-bold text-sm text-slate-900 dark:text-white leading-tight">{m.sub}</p>
-                <p className="text-[11px] text-slate-500 dark:text-science-200 mt-1">{m.creat[species]}</p>
-                <p className="text-[11px] text-slate-400 dark:text-science-400 mt-0.5">SDMA {m.sdmaRange[species]}</p>
+                <p className="text-[11px] text-muted dark:text-science-200 mt-1">{m.creat[species]}</p>
+                <p className="text-[11px] text-muted mt-0.5">SDMA {m.sdmaRange[species]}</p>
 
                 <div className="mt-3 pt-3 border-t border-slate-100/80 dark:border-white/10">
                   <p className="text-[11px] text-slate-600 dark:text-science-200 leading-relaxed line-clamp-3">
@@ -396,7 +396,7 @@ export function IRISStagingModel() {
                 result?.prot === key ? val.color + ' ring-1 ring-current' : 'bg-slate-50 dark:bg-white/5 text-slate-800 dark:text-science-200'
               }`}>
                 <span className="text-xs font-semibold">{val.label}</span>
-                <span className="text-xs text-slate-500 dark:text-science-300">{val.desc.split('—')[0].trim()}</span>
+                <span className="text-xs text-muted dark:text-science-300">{val.desc.split('—')[0].trim()}</span>
               </div>
             ))}
           </div>
@@ -414,7 +414,7 @@ export function IRISStagingModel() {
                 result?.bp === key ? val.color + ' ring-1 ring-current' : 'bg-slate-50 dark:bg-white/5 text-slate-800 dark:text-science-200'
               }`}>
                 <span className="text-xs font-semibold">{val.label}</span>
-                <span className="text-xs text-slate-500 dark:text-science-300">{val.desc.split('—')[0].trim()}</span>
+                <span className="text-xs text-muted dark:text-science-300">{val.desc.split('—')[0].trim()}</span>
               </div>
             ))}
           </div>

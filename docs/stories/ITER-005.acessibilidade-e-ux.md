@@ -2,7 +2,7 @@
 
 ## Status
 
-Ready
+InProgress
 
 **Executor:** @ux-design-expert, com o squad **design-chief**, especifica (tokens de contraste com medição, contrato do componente `Field`, padrão de foco e erro, texto do aviso IRIS, alternativa textual dos gráficos, política de toasts) **antes** de qualquer implementação; @dev implementa; @qa adiciona o axe ao Playwright, escreve os testes de teclado e de árvore de acessibilidade, entrega o roteiro de leitor de tela e fecha com `*qa-gate`; @devops faz push e PR depois do Done (exclusivo).
 **Quality gate:** @qa (`*qa-gate`), diferente dos executores. CodeRabbit: a CLI só roda em WSL e este ambiente não tem WSL (mesmo padrão de `ITER-000` a `ITER-004`); revisão manual do @qa, registrada em QA Results.
@@ -336,13 +336,13 @@ Fluxo em ondas. Uma onda só começa quando o critério de saída da anterior es
 
 ### Onda 1: tokens e `Field` (@dev)
 **Depende de:** Onda 0. **Saída:** `lint`, `typecheck` e `test` verdes (piso mantido); teste de contraste do AC2 verde; `Field` aplicado onde não depende do IRIS; caracterização com `git diff` vazio e a mesma contagem de casos da linha de base. ACs: AC2 a AC11.
-- [ ] Função de contraste em `src/lib/` e teste que lê `globals.css` (AC2)
-- [ ] Ajustar tokens, `--text-muted`, dourado, `.text-gradient-brand` escuro e badges (AC3 a AC6)
-- [ ] Criar `Field`; aplicar a `IRACalculator`, `ControlePesoTool`, `ManualExamForm`, `PacienteForm`, `TutorForm`, `ProfileForm`, `ReviewFields`, `TutorPetActions` (AC7, AC8)
-- [ ] Foco no primeiro erro e resumo (AC9)
-- [ ] Guardrail e regras `jsx-a11y` como erro nos arquivos migrados (AC10)
-- [ ] Rodar a caracterização e confirmar `git diff` vazio nas fixtures (AC11)
-- [ ] `npm run lint`, `typecheck`, `test`
+- [x] Função de contraste em `src/lib/` e teste que lê `globals.css` (AC2)
+- [x] Ajustar tokens, `--text-muted`, dourado, `.text-gradient-brand` escuro e badges (AC3 a AC6) — exceto o que a especificação atribui à tela única de IRIS (opacidade dos cartões, T11) e a T17/T18 do `FreeChartsView`, que ficam para as Ondas 2 e 3 (ver Dev Agent Record)
+- [x] Criar `Field`; aplicar a `IRACalculator`, `ControlePesoTool`, `ManualExamForm`, `PacienteForm`, `TutorForm`, `ProfileForm`, `ReviewFields`, `TutorPetActions` (AC7, AC8)
+- [x] Foco no primeiro erro e resumo (AC9)
+- [x] Guardrail e regras `jsx-a11y` como erro nos arquivos migrados (AC10)
+- [x] Rodar a caracterização e confirmar `git diff` vazio nas fixtures (AC11)
+- [x] `npm run lint`, `typecheck`, `test`
 
 ### Onda 2: IRIS e funil (@dev)
 **Depende de:** Onda 1 (`Field`). **Saída:** tela única, gate removido, aviso (texto provisório marcado como "aguardando aprovação do dono"), navegação comum; `lint`, `typecheck`, `test` e `build` verdes; `iter003-csp-hybrid.test.ts` verde; tabela de rotas sem rota pública dinâmica nova. ACs: AC12 a AC14, AC21 a AC24.
@@ -472,6 +472,21 @@ _Preenchida pelos executores (@ux-design-expert, @dev, @qa) conforme implementam
 - Modificado: `docs/stories/ITER-005.acessibilidade-e-ux.md` (checkboxes da Onda 0, File List, Dev Agent Record, Change Log)
 - Nenhum arquivo de `web/src/`, `web/tests/` ou `supabase/` alterado
 
+**Onda 1 (@dev)**
+- Criado: `web/src/lib/a11y-contrast.ts` (razão de contraste WCAG com alfa; leitura de regras e tokens de CSS; AC2)
+- Criado: `web/src/lib/form-field-a11y.ts` (ids, `aria-describedby`, `aria-invalid`, primeiro inválido, resumo; AC7 a AC9)
+- Criado: `web/src/components/ui/Field.tsx` (`Field` render-prop, `FormErrorSummary`, classes de borda; AC7 a AC9)
+- Criado: `web/src/hooks/useFocusFirstInvalid.ts` (foco no primeiro inválido; AC9)
+- Criado: `web/tests/unit/a11y-contrast-tokens.test.ts` (AC2 a AC6), `web/tests/unit/form-field-a11y.test.ts` (AC7 a AC9), `web/tests/unit/guardrails/field-unico.test.ts` (AC10, AC11)
+- Criado: `docs/ux/evidencias/ITER-005/` (16 capturas antes/depois: home, `/ferramentas`, planilha, controle de peso com erro; claro e escuro; deviceScaleFactor 2)
+- Modificado (tokens): `web/src/app/globals.css`
+- Modificado (`Field` + cor): `web/src/components/ferramentas/IRACalculator.tsx`, `web/src/components/ferramentas/ControlePesoTool.tsx`, `web/src/components/lab/ManualExamForm.tsx`, `web/src/components/lab/ReviewFields.tsx`, `web/src/app/lab/pacientes/novo/PacienteForm.tsx`, `web/src/app/lab/tutores/novo/TutorForm.tsx`, `web/src/app/lab/perfil/ProfileForm.tsx`, `web/src/app/lab/tutores/[id]/TutorPetActions.tsx`
+- Modificado (só classe de cor, lista fechada da seção 1.6): `web/src/components/ferramentas/IRISStagingModel.tsx`, `web/src/app/ferramentas/estadiamento-iris/page.tsx`, `web/src/components/ferramentas/VetOnlyGate.tsx`, `web/src/app/ferramentas/injuria-renal-aguda/page.tsx`, `web/src/components/ferramentas/lab-free/FreeChartsView.tsx`, `web/src/components/ferramentas/lab-free/FreeDashboard.tsx`, `web/src/components/ferramentas/lab-free/FreeExamForm.tsx`, `web/src/components/lab/LabEvolutionTable.tsx`, `web/src/components/marketing/Footer.tsx`, `web/src/components/marketing/Header.tsx` (só variável de foco), `web/src/app/page.tsx`, `web/src/app/not-found.tsx`, `web/src/app/ferramentas/page.tsx`, `web/src/components/marketing/FerramentasShowcase.tsx`, `web/src/app/ferramentas/controle-de-peso/page.tsx`, `web/src/app/ferramentas/planilha-laboratorial/page.tsx`, `web/src/components/ferramentas/lab-free/FreePatientList.tsx`, `web/src/components/ferramentas/lab-free/FreePatientForm.tsx`, `web/src/components/ferramentas/lab-free/FreeEvolutionTable.tsx`, `web/src/components/marketing/ProductDemo.tsx`, `web/src/app/blog/page.tsx`, `web/src/app/blog/[slug]/page.tsx`, `web/src/app/legal/privacidade/page.tsx`, `web/src/app/auth/login/page.tsx`, `web/src/components/auth/LoginForm.tsx`, `web/src/app/auth/cadastro/page.tsx`, `web/src/components/auth/CadastroForm.tsx`, `web/src/app/auth/recuperar-senha/page.tsx`, `web/src/app/auth/recuperar-senha/RecoverForm.tsx`, `web/src/components/auth/CaptchaWidget.tsx`, `web/src/app/ferramentas/dieta-renal/page.tsx`, `web/src/app/lab/pacientes/page.tsx`, `web/src/app/lab/pacientes/novo/page.tsx`, `web/src/app/lab/tutores/novo/page.tsx`, `web/src/app/lab/pacientes/[petId]/page.tsx`, `web/src/app/lab/pacientes/[petId]/laudos/page.tsx`
+- Modificado: `web/eslint.config.mjs` (bloco `jsx-a11y` como erro nos migrados; AC10)
+- Modificado: `web/tests/e2e/weight-history-safety.spec.ts` (rótulo "(obrigatório)" no lugar de "*"; asserções de `aria-invalid`, descrição acessível, foco e resumo)
+- Modificado: `docs/stories/ITER-005.acessibilidade-e-ux.md` (Status, checkboxes da Onda 1, File List, Dev Agent Record, Change Log)
+- Nenhum arquivo fora da lista fechada da seção 1.6 alterado; `supabase/`, `src/lib/tfg-calculator.ts`, as três calculadoras contidas, `TFGCalculator.tsx` e `tests/unit/support/characterization/` com `git diff` vazio
+
 ## Dev Agent Record
 
 _Registro por onda: decisões D1 a D15, medições de contraste antes e depois, contagem de testes, provas de mutação, exceções do axe._
@@ -501,6 +516,57 @@ Especificação: `docs/ux/ITER-005-especificacao-acessibilidade-e-ux.md`. Base: 
 
 **Não verificado:** contraste renderizado da área logada (sem stack local) e da planilha preenchida (medidos por leitura); texto sobre foto na home; injeção do axe sob a CSP com nonce; comportamento do `role="application"` do recharts com leitor de tela.
 
+### @dev — Onda 1 (2026-12-02)
+
+Base: `7f04910` (árvore limpa). Modo YOLO com TDD: cada teste novo foi visto falhar antes da implementação (módulo ausente; tokens antigos; `@theme` não encontrado, que expôs um defeito real do leitor de CSS com `@import`/`@custom-variant` antes do primeiro bloco; regra `.dark .text-gradient-brand` ausente).
+
+**Decisões**
+- **D1 (opção A, lista fechada):** `--text-muted` claro `#7A9BC8 → #4A6A9C`; utilitário `text-muted` por `@theme inline { --color-muted: var(--text-muted) }`; `--color-gold-700: #6B5318` (= `sand-700`); `.dark .text-gradient-brand`/`.text-gradient-clinical` com as paradas da `.text-gradient-gold`; `--tw-prose-quotes: var(--text-muted)`; foco visível global `:focus-visible` com `--focus-ring` (`#1E4D8C` claro, `#C8A97A` escuro; Header e Footer fixam `#C8A97A` no contêiner). Paleta `slate-*` intocada (teste). Trocas de classe só nos arquivos da seção 1.6.
+- **D2:** render-prop conforme a seção 2.2, com `useId`, `aria-describedby` = erro, depois dica; `required` → "(obrigatório)" + `aria-required`, sem injetar `required` nativo; `optional` → "(opcional)". Foco no primeiro `[aria-invalid="true"]` por `useFocusFirstInvalid(formRef, tentativa)` (sem `setTimeout`; abre `<details>` fechados). Resumo `FormErrorSummary` com `role="alert"` sempre montado, título "Corrija {n} campos:" com mais de um erro.
+- **Testes do `Field` (escolha registrada):** os testes unitários não renderizam componentes (o único harness de React é o stub de caracterização, que não pode ser estendido, D3). A lógica pura foi para `src/lib/form-field-a11y.ts` (100% de cobertura) e a renderização real foi verificada no navegador (abaixo) e no E2E público existente `weight-history-safety.spec.ts`. Nenhuma infraestrutura nova.
+- **AC2:** o teste lê `globals.css` e `node_modules/tailwindcss/theme.css` e cobre os pares "depois" da especificação (o teste exige pelo menos 90 e falha se a lista encolher) (todas as paradas do gradiente nos dois temas, `text-muted` nos 10 fundos, dourado, badges do IRIS, pastilhas, cabeçalho das tabelas, Field, anel de foco, prose). `scripts/a11y-contrast.mjs` continua como relatório (exit 0; 78 pares "depois" passam); o gate é o teste em `npm test`. Mutações conferidas: voltar `--text-muted` a `#7A9BC8`, apagar a regra escura do gradiente e trocar `gold-700` por `#8E7020` fazem o teste falhar.
+
+**Desvios da especificação (registrados)**
+1. **Extensões do contrato do `Field`:** `labelClassName` (cada formulário mantém o estilo do rótulo), `aside` (unidade ao lado do rótulo no `ManualExamForm`), `externalErrorId` (erro que já mora num resumo ou alerta geral; equivale ao override manual do exemplo 2.5 sem repetir código) e `id` do rótulo `<id>-rotulo` (usado pelo botão do ECC). Contrato da seção 2.2 preservado.
+2. **ECC do `ControlePesoTool`** é um botão com lista própria: recebe o `id` do `Field` e `aria-labelledby="ecc-rotulo ecc-valor"` (nome = rótulo + valor atual; o E2E que procura "Selecione o ECC" continua válido); `aria-required` não é aplicado a `role=button`.
+3. **Superfícies claras no tema escuro:** o cartão da IRA e as páginas cujo `<main>` é `bg-science-50` sem variante `dark:` (IRA, e as contidas Fluidoterapia e Reposição) continuam claros no escuro. Para não reprovar ali, `globals.css` ganhou `.surface-light` (fixa `--text-muted` e `--focus-ring` claros; aplicado ao cartão da IRA) e uma regra que mantém o gradiente azul nessas superfícies (`.dark main.bg-science-50:not([class*="dark:bg-"]) .text-gradient-brand`). A sonda tinha medido a regressão (1,55:1 no dourado sobre claro) antes da correção; depois, 0. Coberto pelo teste. As páginas contidas não foram tocadas.
+4. **Arquivos de fundo claro fixo** (`VetOnlyGate`, `injuria-renal-aguda/page`): `text-slate-400/500 → text-slate-600` (fixo), porque `text-muted` escuro reprovaria sobre o branco.
+5. **Guardrail AC10:** a lista de exceção tem as três contidas **e, temporariamente, `TFGCalculator.InputField`**, porque o componente só sai na Onda 2 (AC21) e não podia ser tocado agora. Comentário na lista; a Onda 2 remove a linha (o teste falha se a exceção ficar desatualizada).
+6. **`dieta-renal/page`:** a única troca foi o parágrafo sob o título (`text-slate-500`, 4,48:1), que é o único texto reprovado da página fora do `ClinicalReviewNotice`; o componente contido, o aviso e o `noindex` estão intocados. A especificação chama esse texto de "rodapé".
+7. **Microtexto novo:** só os da especificação ("(obrigatório)", "Corrija {n} campos:").
+
+**Formulários migrados e validação (AC8, sem mudança de regra nem de mensagem)**
+- `ControlePesoTool`: 6 campos; erros por campo como antes, agora com `aria-invalid`, `aria-describedby` (erro + dica) e resumo com links; foco no primeiro inválido. Botões teal-600 → teal-700 (T19).
+- `IRACalculator`: 5 campos com rótulo e dica associados. **A IRA não tem mensagem de erro por campo** (creatinina vazia retorna sem mensagem, `IRACalculator.tsx`, `if (!creat || creat <= 0) return`); criar uma seria texto novo, então o comportamento ficou igual e o alerta geral continua. Pendência para o @po/UX se quiser mensagem.
+- `ManualExamForm`: o alerta geral (`role="alert"`, agora com `id`) continua sendo a mensagem; o campo responsável (coleta, resultado, valor ou referências do parâmetro) recebe `aria-invalid` + `aria-describedby` para o alerta, localizado chamando **as mesmas** `validateManualDates`/`buildManualItems` por campo; foco vai a ele (abre a categoria fechada).
+- `PacienteForm`, `TutorForm`: os toasts e textos continuam idênticos; a mesma frase aparece no resumo do formulário, e os obrigatórios vazios (ou os inválidos pela validação nativa depois de `reportValidity()`) apontam para o resumo.
+- `ProfileForm`: as mensagens de seção continuam; o campo a que cada uma se refere (e-mail, senha atual, nova senha, confirmação) recebe `aria-invalid` e aponta para o `role="alert"` da seção; foco nele.
+- `ReviewFields`: rótulos por aninhamento viraram `htmlFor`; a mensagem "Informe a unidade deste analito." passou a ser o erro do campo Unidade (mesmo texto, agora associado).
+- `TutorPetActions`: 5 campos dos dois diálogos com rótulo e obrigatório em texto; o envio continua desabilitado até os campos valerem, então não há estado de erro a associar.
+- Definições locais removidas: `IRACalculator.Field`, `ControlePesoTool.InputField`. Permanecem só as das contidas e a do `TFGCalculator` (Onda 2).
+
+**Contagens (de `web/`, comandos da seção 6 da especificação)**
+- `text-slate-400` sem `dark:`: antes **169 em 47 arquivos**; depois **55 em 12 arquivos** (`grep -rnoE "(^|[^:a-z-])text-slate-400\b" src --include=*.tsx --include=*.ts --include=*.css | wc -l` e `grep -rlE ... | wc -l`). Restantes: contidas (18), `TFGCalculator` e `calculadora-tfg/page` (4, Onda 2), fora da lista (`LaudoUploader` 6, `lab/tutores/[id]/page` 7, `lab/tutores/page` 5, `auth/redefinir-senha` 4, `auth/confirmar` 2) e 7 ícones decorativos `aria-hidden` do `ProfileForm`. Débito para a Sprint 6.
+- Total com `dark:`: 64; `dark:text-science-400`: 26 (era 89); `var(--text-muted)`: 10 (era 0); usos de `text-muted`: 193.
+
+**Evidências reais**
+- `npm run lint` OK (0 problemas); `npm run typecheck` OK; `npm test`: **60 arquivos, 689 testes, 689 pass**, piso OK (`src/lib/**` 91,69/91,46/93,73; `a11y-contrast.ts` e `form-field-a11y.ts` com 100/100/100).
+- Caracterização: **26 testes, 26 pass**; fixtures sem diff (373 casos); `git diff` vazio em `tfg-calculator.ts`, nas três libs e nos três componentes contidos, em `TFGCalculator.tsx`, `tests/unit/support/`, `clinical-homologation-gates.test.ts` e `supabase/`.
+- `next build` (placeholders do CI) exit 0; **tabela de rotas idêntica** à linha de base (diff só nas linhas de tempo); `iter003-csp-hybrid.test.ts` verde; nenhum `headers()`/`cookies()`/script inline novo.
+- `npm run check:predeploy` exit 0 (E2E público: 78 passed, 4 skipped, 0 failed); `npm run check:migrations` PASS.
+- Navegador (build de produção, `next start`, Chromium 1243 por `executablePath`): em `/ferramentas/controle-de-peso` enviado com nome vazio e data futura, nos dois temas: foco em `#nomePaciente`; 5 controles com `aria-invalid="true"`; todos os ids de `aria-describedby` existem e contêm a mensagem (nome: erro + dica); rótulos "… (obrigatório)"; resumo `role="alert"` "Corrija 5 campos:"; corrigido o nome e reenviado, o foco vai para `#data`. **0 erros de console/CSP** em `/`, `/ferramentas`, controle de peso, IRA, planilha, `/blog` e `/auth/login` nos dois temas.
+- Sonda renderizada (`scripts/a11y-contrast-probe.mjs`, 38 páginas/estados): reprovados **447 → 63**. 0 em controle de peso (vazio e com erro), IRA, planilha, contidas, blog, post, legal, login, cadastro e IRIS vazio, nos dois temas. Restantes: `calculadora-tfg` (19, componente removido na Onda 2), IRIS com resultado (24, opacidade dos cartões T11, Onda 2), home (16: texto sobre foto/gradiente, "fundo incerto", e o `.text-gradient-sky` do hero, 2,26:1, que a especificação não mediu nem propôs valor), `/ferramentas` claro (2: cartão "Em breve" com opacidade) e o botão desabilitado de `/auth/recuperar-senha` (isento).
+- Capturas em `docs/ux/evidencias/ITER-005/` (`antes-*` e `depois-*`; nos `depois` em página inteira, o Header fixo aparece no meio da imagem, efeito da captura).
+
+**Pendências para as Ondas 2 a 4**
+- Onda 2: tela única de IRIS com `Field` (sai a exceção `TFGCalculator` do guardrail e do `eslint.config.mjs` entra o novo arquivo), T11 (opacidade e `aria-current`), `calculadora-tfg/page`.
+- Onda 3: T17/T18 do `FreeChartsView` (chips e rótulos Mín/Máx), cartão "Em breve" de `/ferramentas` (opacidade), `ProfileForm` sem apagar sucesso por tempo (AC19).
+- Onda 4 (@qa): axe confirma o que a sonda não mede (foto da home, `text-gradient-sky`); E2E de teclado do AC28; contraste do `/lab` só foi medido por leitura (sem stack local).
+- Fora da lista (precisa do @po para mexer): `LaudoUploader`, `lab/tutores/[id]/page`, `lab/tutores/page`, `auth/redefinir-senha`, `auth/confirmar`; `not-found` tem título `text-slate-900` sem variante escura (não medido; fora do AC26).
+- Sem mensagem de erro por campo na IRA (ver acima).
+
+**Não verificado:** formulários do `/lab` renderizados (exigem sessão; validados por leitura, lint e typecheck); leitor de tela real; axe.
+
 ## QA Results
 
 _A preencher pelo @qa (`*qa-gate`). Registrar o que foi verificado, o que não foi (leitor de tela real, fluxos autenticados sem stack, produção) e os achados com severidade._
@@ -517,3 +583,4 @@ _Pendente._
 | 2026-12-02 | 0.2 | Validated GO (9/10). Status: Draft → Ready. Decisões do @po: D10 ("Entrar" mais texto honesto; nenhum gate profissional leva ao cadastro), D12 (CSP-404 fora, vira follow-up), D13 (`Field` fora de `/auth` e `lab-free`), D3 (contidas intocadas; caracterização idêntica), limite de D1 (páginas do AC26/AC27; sem sobrescrever paleta; resto vira débito), `README.md:101` não amplia o escopo. AC12 separa o gate de acesso do cálculo e trata explicitamente o teste de homologação; AC27 ganhou forma verificável; seção Escopo e critérios de saída por onda | @po (Pax) |
 | 2026-12-02 | 0.3 | Onda 0: especificação UX em `docs/ux/ITER-005-especificacao-acessibilidade-e-ux.md` (AC1 a–h), scripts de medição `web/scripts/a11y-contrast.mjs` e `web/scripts/a11y-contrast-probe.mjs`, linha de base no Dev Agent Record; decisões D1 (com escalonamento do limite ao @po), D2, D4, D6, D7 (padrão), D14; proposta do aviso IRIS e textos por estágio aguardando o dono (D5). Status inalterado | @ux-design-expert (Uma) |
 | 2026-12-02 | 0.4 | Decisões do @po sobre os pontos da Onda 0. **D1:** opção (a); o teto de ~25 arquivos vira a lista fechada da seção 1.6 da especificação (só trocas de classe de cor; paleta intocada; arquivo fora da lista exige o @po). **D10:** aprovados "Entrar no Lab Evolution", "Sem cadastro", a remoção do bloco "Portal do Tutor", o cabeçalho e o banner da área profissional; a descrição da planilha foi ajustada, porque "interpretação clínica automática" não existe no código (a planilha só marca valores fora da referência digitada, faz gráficos e exporta PDF). **D5 e AC13:** regra provisória (proposta do UX, três pontos isolados num lugar único, merge bloqueado até o dono responder; nenhum agente decide). **AC31:** débito `text-science-600` em `AnimatedStats.tsx:49`. Status continua Ready | @po (Pax) |
+| 2026-12-02 | 0.5 | Onda 1 iniciada e concluída pelo @dev. **Status: Ready → InProgress.** Tokens (AC2 a AC6, lista fechada da seção 1.6), `Field` único com foco no primeiro erro e resumo (AC7 a AC9), guardrail e `jsx-a11y` como erro nos migrados (AC10), caracterização idêntica (AC11). Desvios e pendências no Dev Agent Record | @dev (Dex) |

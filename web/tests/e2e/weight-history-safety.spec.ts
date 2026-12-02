@@ -52,13 +52,25 @@ test.describe('weight history safety', () => {
     await page.goto('/ferramentas/controle-de-peso')
     await page.getByRole('button', { name: 'Registrar Peso' }).click()
 
-    const dateInput = page.getByLabel('Data *')
-    await expect(page.getByLabel('Nome do paciente *')).toHaveAttribute('required', '')
+    // ITER-005 (AC7): obrigatório indicado em texto no rótulo.
+    const dateInput = page.getByLabel('Data (obrigatório)')
+    const nameInput = page.getByLabel('Nome do paciente (obrigatório)')
+    await expect(nameInput).toHaveAttribute('required', '')
     await dateInput.fill('2999-01-01')
     await page.getByRole('button', { name: 'Salvar Registro' }).click()
 
-    await expect(page.getByText('Informe o nome do paciente')).toBeVisible()
-    await expect(page.getByText('A data não pode estar no futuro')).toBeVisible()
+    await expect(page.getByText('Informe o nome do paciente').first()).toBeVisible()
+    await expect(page.getByText('A data não pode estar no futuro').first()).toBeVisible()
+
+    // ITER-005 (AC8, AC9): erro associado ao campo e foco no primeiro inválido.
+    await expect(nameInput).toBeFocused()
+    await expect(nameInput).toHaveAttribute('aria-invalid', 'true')
+    await expect(nameInput).toHaveAccessibleDescription(/Informe o nome do paciente/)
+    await expect(dateInput).toHaveAttribute('aria-invalid', 'true')
+    await expect(dateInput).toHaveAccessibleDescription(/A data não pode estar no futuro/)
+    // Mais de um erro: resumo anunciado (role="alert") com a contagem.
+    await expect(page.locator('#peso-resumo')).toHaveAttribute('role', 'alert')
+    await expect(page.locator('#peso-resumo')).toContainText(/Corrija \d+ campos:/)
   })
 
   test('warns instead of silently replacing a corrupted local history', async ({ page }) => {

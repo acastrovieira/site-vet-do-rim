@@ -29,7 +29,7 @@ function SceneDashboard() {
     <div className="flex flex-col gap-3 h-full">
       <div className="flex items-center justify-between mb-1">
         <div>
-          <p className="text-xs text-white/50">Bem-vindo de volta</p>
+          <p className="text-xs text-white/70">Bem-vindo de volta</p>
           <p className="font-display font-semibold text-white text-sm">Bom dia, Dra. Ana Castro 👋</p>
         </div>
         <div className="h-7 w-7 rounded-full bg-gold-400/20 border border-gold-400/30 flex items-center justify-center text-gold-400 text-[10px] font-bold">AC</div>
@@ -54,7 +54,7 @@ function SceneDashboard() {
             </div>
             <div>
               <p className="text-base font-bold text-white font-display">{value}</p>
-              <p className="text-[10px] text-white/40">{label}</p>
+              <p className="text-[10px] text-white/70">{label}</p>
             </div>
           </motion.div>
         ))}
@@ -66,7 +66,7 @@ function SceneDashboard() {
         transition={{ delay: 0.4 }}
         className="flex-1 rounded-xl border border-white/5 bg-white/5 p-3"
       >
-        <p className="text-[10px] font-semibold text-white/40 uppercase tracking-wider mb-2">Pacientes recentes</p>
+        <p className="text-[10px] font-semibold text-white/70 uppercase tracking-wider mb-2">Pacientes recentes</p>
         {[
           { nome: 'Thor', especie: 'Labrador, 9a', status: 'DRC Est. 3' },
           { nome: 'Mimi', especie: 'Persa, 12a', status: 'Pós-obstrução' },
@@ -84,7 +84,7 @@ function SceneDashboard() {
             </div>
             <div className="flex-1 min-w-0">
               <p className="text-xs font-semibold text-white truncate">{p.nome}</p>
-              <p className="text-[10px] text-white/40 truncate">{p.especie}</p>
+              <p className="text-[10px] text-white/70 truncate">{p.especie}</p>
             </div>
             <span className="text-[10px] text-gold-400 font-medium shrink-0">{p.status}</span>
             <ChevronRight className="w-3 h-3 text-white/20 shrink-0" />
@@ -137,7 +137,7 @@ function SceneCadastro({ active, showFinal }: SceneActivityProps) {
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: i * 0.12 }}
         >
-          <p className="text-[10px] text-white/40 mb-1">{label}</p>
+          <p className="text-[10px] text-white/70 mb-1">{label}</p>
           <div className="px-3 py-2 rounded-lg border border-white/10 bg-white/5 text-xs text-white flex items-center gap-1">
             {value || <span className="text-white/20">{placeholder}</span>}
             {isAnimated && displayedName.length < fullName.length && (
@@ -202,7 +202,7 @@ function SceneIRIS({ active, showFinal }: SceneActivityProps) {
           { label: 'UPC', value: '0,3' },
         ].map(({ label, value }) => (
           <div key={label} className="px-3 py-2 rounded-lg border border-white/10 bg-white/5">
-            <p className="text-[10px] text-white/40">{label}</p>
+            <p className="text-[10px] text-white/70">{label}</p>
             <p className="text-xs font-semibold text-white">{value}</p>
           </div>
         ))}
@@ -210,7 +210,7 @@ function SceneIRIS({ active, showFinal }: SceneActivityProps) {
 
       <div className="rounded-xl border border-white/10 bg-white/5 p-3">
         <div className="flex items-center justify-between mb-2">
-          <p className="text-[10px] text-white/40">Comparando faixas IRIS…</p>
+          <p className="text-[10px] text-white/70">Comparando faixas IRIS…</p>
           <p className="text-[10px] text-gold-400 font-semibold">{displayedProgress}%</p>
         </div>
         <div className="h-1.5 rounded-full bg-white/10 overflow-hidden">
@@ -229,7 +229,7 @@ function SceneIRIS({ active, showFinal }: SceneActivityProps) {
         >
           <p className="text-[10px] text-emerald-400/70 mb-0.5">Faixa de estadiamento</p>
           <p className="text-2xl font-bold font-display text-emerald-400">IRIS 2</p>
-          <p className="text-[10px] text-white/40 mt-1">Requer confirmação veterinária</p>
+          <p className="text-[10px] text-white/70 mt-1">Requer confirmação veterinária</p>
         </motion.div>
       )}
     </div>
@@ -320,7 +320,7 @@ function SceneHistorico() {
             transition={{ delay: i * 0.12 }}
             className="flex items-center gap-3 px-3 py-2 rounded-lg border border-white/5 bg-white/5"
           >
-            <span className="text-[10px] text-white/40 w-10 shrink-0">{data}</span>
+            <span className="text-[10px] text-white/70 w-10 shrink-0">{data}</span>
             <div className="flex-1">
               <div className="h-1.5 rounded-full bg-white/10 overflow-hidden">
                 <div
@@ -331,7 +331,7 @@ function SceneHistorico() {
             </div>
             <div className="text-right shrink-0">
               <p className={`text-xs font-bold ${cor}`}>{creat}</p>
-              <p className="text-[9px] text-white/30">mg/dL</p>
+              <p className="text-[9px] text-white/70">mg/dL</p>
             </div>
           </motion.div>
         ))}
@@ -427,11 +427,11 @@ export function ProductDemo() {
           <div className="flex-1 mx-4">
             <div className="flex items-center gap-2 px-3 py-1 rounded-lg bg-white/5 border border-white/5 max-w-xs mx-auto">
               <div className="w-2 h-2 rounded-full bg-emerald-400 shrink-0" />
-              <span className="text-[10px] text-white/30 truncate">vetdorim.com.br/lab</span>
+              <span className="text-[10px] text-white/70 truncate">vetdorim.com.br/lab</span>
             </div>
           </div>
           {/* Tab ativa */}
-          <div className="hidden sm:flex items-center gap-2 px-3 py-1 rounded-t-lg border-x border-t border-white/10 bg-white/5 text-[10px] text-white/50">
+          <div className="hidden sm:flex items-center gap-2 px-3 py-1 rounded-t-lg border-x border-t border-white/10 bg-white/5 text-[10px] text-white/70">
             <span className="w-2 h-2 rounded-sm bg-brand-400/60" />
             Lab Evolution
           </div>
@@ -448,7 +448,7 @@ export function ProductDemo() {
                 className={`text-left px-3 py-2 rounded-lg text-[10px] font-medium transition-all duration-200 ${
                   i === cenaIdx
                     ? 'bg-brand-500/20 text-brand-300 border border-brand-500/20'
-                    : 'text-white/30 hover:text-white/60 hover:bg-white/5'
+                    : 'text-white/70 hover:text-white hover:bg-white/5'
                 }`}
               >
                 {label}
@@ -527,7 +527,7 @@ export function ProductDemo() {
         </div>
       </div>
 
-      <p className="text-center text-xs text-white/45 mt-3">
+      <p className="text-center text-xs text-white/70 mt-3">
         Demonstração ilustrativa com dados fictícios — não representa paciente nem resultado clínico real
       </p>
     </div>

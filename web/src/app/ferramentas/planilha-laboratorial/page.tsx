@@ -57,7 +57,7 @@ export default function PlanilhaLaboratorialPage() {
               Planilha{' '}
               <span className="text-gradient-brand">Laboratorial</span>
             </h1>
-            <p className="mx-auto max-w-2xl text-lg leading-relaxed text-slate-500 dark:text-science-200">
+            <p className="mx-auto max-w-2xl text-lg leading-relaxed text-muted dark:text-science-200">
               Cadastre pacientes, insira exames manualmente e acompanhe a evolução dos
               parâmetros laboratoriais ao longo do tempo. Exporte em PDF gratuitamente.
             </p>
@@ -67,7 +67,7 @@ export default function PlanilhaLaboratorialPage() {
           <FreeLabApp />
 
           {/* Disclaimer */}
-          <p className="mx-auto mt-10 max-w-lg text-center text-xs leading-relaxed text-slate-400 dark:text-science-400">
+          <p className="mx-auto mt-10 max-w-lg text-center text-xs leading-relaxed text-muted">
             ⚠️ Ferramenta de caráter educacional e de suporte clínico.
             Não substitui a avaliação veterinária presencial nem o
             julgamento do médico veterinário responsável.

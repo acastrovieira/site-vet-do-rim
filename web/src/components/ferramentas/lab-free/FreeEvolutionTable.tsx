@@ -101,7 +101,7 @@ export function FreeEvolutionTable({ patient, exams, revision, onExamsChange, on
           <TableIcon className="h-6 w-6 text-brand-300" />
         </div>
         <p className="font-bold text-slate-600 dark:text-science-100">Nenhum exame laboratorial registrado</p>
-        <p className="mt-1.5 text-sm text-slate-400 dark:text-science-400">Use o botão &ldquo;Adicionar Exame&rdquo; acima para começar.</p>
+        <p className="mt-1.5 text-sm text-muted">Use o botão &ldquo;Adicionar Exame&rdquo; acima para começar.</p>
       </div>
     )
   }
@@ -135,7 +135,7 @@ export function FreeEvolutionTable({ patient, exams, revision, onExamsChange, on
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 className="text-sm font-bold text-slate-700 dark:text-white">Planilha Evolutiva</h3>
-          <p className="mt-0.5 text-xs text-slate-400 dark:text-science-400">
+          <p className="mt-0.5 text-xs text-muted">
             {exams.length} exame{exams.length !== 1 ? 's' : ''} · {allParams.length} parâmetro{allParams.length !== 1 ? 's' : ''}
           </p>
         </div>
@@ -160,7 +160,7 @@ export function FreeEvolutionTable({ patient, exams, revision, onExamsChange, on
           <button
             type="button"
             disabled
-            className="inline-flex min-h-11 cursor-not-allowed items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-400 dark:border-white/10 dark:bg-white/5 dark:text-science-500"
+            className="inline-flex min-h-11 cursor-not-allowed items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-muted dark:border-white/10 dark:bg-white/5 dark:text-muted"
             title="Disponível no Lab Evolution Premium"
           >
             <Lock className="h-3 w-3" /> Excel
@@ -189,19 +189,19 @@ export function FreeEvolutionTable({ patient, exams, revision, onExamsChange, on
                 <th scope="col" className="sticky left-0 min-w-[180px] whitespace-nowrap px-4 py-3 text-left text-[10px] font-bold uppercase tracking-wider text-white/80" style={{ background: 'linear-gradient(135deg, #1A2E5A 0%, #152245 100%)' }}>
                   Parâmetro
                 </th>
-                <th scope="col" className="min-w-[80px] px-3 py-3 text-left text-[10px] font-bold uppercase tracking-wider text-white/60">
+                <th scope="col" className="min-w-[80px] px-3 py-3 text-left text-[10px] font-bold uppercase tracking-wider text-white/80">
                   Unidade
                 </th>
                 {exams.map(e => (
                   <th scope="col" key={e.id} className="min-w-[110px] px-3 py-3">
                     <div className="text-center">
                       <div className="text-xs font-bold text-white">{e.examDate}</div>
-                      {e.labName && <div className="mt-0.5 text-[10px] font-medium text-white/40">{e.labName}</div>}
+                      {e.labName && <div className="mt-0.5 text-[10px] font-medium text-white/80">{e.labName}</div>}
                     </div>
                     <button
                       type="button"
                       onClick={() => { setPendingDelete({ id: e.id, revision }); setOperationError('') }}
-                      className="mx-auto mt-1 inline-flex min-h-11 min-w-11 items-center justify-center text-white/40 transition-colors hover:text-red-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
+                      className="mx-auto mt-1 inline-flex min-h-11 min-w-11 items-center justify-center text-white/80 transition-colors hover:text-red-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
                       aria-label={`Excluir exame de ${e.examDate}`}
                     >
                       <Trash2 className="h-3 w-3" />
@@ -227,7 +227,7 @@ export function FreeEvolutionTable({ patient, exams, revision, onExamsChange, on
       </div>
 
       {/* Legend */}
-      <p className="flex items-center gap-1.5 text-[11px] text-slate-400 dark:text-science-400">
+      <p className="flex items-center gap-1.5 text-[11px] text-muted">
         <span className="inline-block h-2 w-2 rounded-full bg-red-400" />
         Valores com ponto vermelho estão fora do intervalo de referência informado.
       </p>
@@ -245,7 +245,7 @@ export function FreeEvolutionTable({ patient, exams, revision, onExamsChange, on
             className="w-full max-w-sm max-h-[calc(100dvh-1.5rem)] overflow-y-auto rounded-2xl border border-slate-100 bg-white p-6 shadow-2xl dark:border-white/10 dark:bg-[#0F2244]"
           >
             <h3 id="free-delete-exam-title" className="mb-2 font-display text-lg font-bold text-slate-900 dark:text-white">Excluir exame?</h3>
-            <p id="free-delete-exam-description" className="mb-5 text-sm text-slate-500 dark:text-science-200">Esta ação não pode ser desfeita.</p>
+            <p id="free-delete-exam-description" className="mb-5 text-sm text-muted dark:text-science-200">Esta ação não pode ser desfeita.</p>
             {operationError && <p role="alert" className="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-500/10 dark:text-red-300">{operationError}</p>}
             <div className="flex gap-3">
               <button
@@ -289,7 +289,7 @@ function CategoryGroup({
         <th
           scope="rowgroup"
           colSpan={exams.length + 2}
-          className="border-t border-slate-100 bg-slate-50 px-4 py-2 text-[10px] font-bold uppercase tracking-widest text-slate-400 dark:border-white/10 dark:bg-white/5 dark:text-science-400"
+          className="border-t border-slate-100 bg-slate-50 px-4 py-2 text-[10px] font-bold uppercase tracking-widest text-muted dark:border-white/10 dark:bg-white/5 dark:text-science-400"
         >
           {category}
         </th>
@@ -309,7 +309,7 @@ function CategoryGroup({
           >
             {param}
           </th>
-          <td className="px-3 py-2.5 text-xs font-medium text-slate-400 dark:text-science-400">{getUnit(param)}</td>
+          <td className="px-3 py-2.5 text-xs font-medium text-muted">{getUnit(param)}</td>
           {exams.map(e => {
             const val = getValue(e, param)
             const referenceStatus = val === '—' ? 'unavailable' : getReferenceStatus(e, param)
@@ -319,9 +319,9 @@ function CategoryGroup({
                 key={e.id}
                 className={`px-3 py-2.5 text-center text-[13px] font-semibold transition-colors ${
                   val === '—'
-                    ? 'text-slate-200 dark:text-science-700'
+                    ? 'text-slate-200 dark:text-muted'
                     : bad
-                      ? 'bg-red-50/70 text-red-600 dark:bg-red-500/10 dark:text-red-300'
+                      ? 'bg-red-50/70 text-red-700 dark:bg-red-500/10 dark:text-red-300'
                       : 'text-slate-800 dark:text-science-100'
                 }`}
               >

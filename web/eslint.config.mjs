@@ -35,6 +35,32 @@ const eslintConfig = defineConfig([
       ],
     },
   },
+  {
+    // ITER-005 AC10: nos arquivos migrados para o `Field` compartilhado, as regras
+    // jsx-a11y escolhidas na especificação viram ERRO (no resto do projeto seguem
+    // como aviso, herdadas do eslint-config-next). Lista fechada; o guardrail
+    // tests/unit/guardrails/field-unico.test.ts confere que ela cobre os migrados.
+    files: [
+      "src/components/ui/Field.tsx",
+      "src/components/ferramentas/IRACalculator.tsx",
+      "src/components/ferramentas/ControlePesoTool.tsx",
+      "src/components/lab/ManualExamForm.tsx",
+      "src/components/lab/ReviewFields.tsx",
+      "src/app/lab/pacientes/novo/PacienteForm.tsx",
+      "src/app/lab/tutores/novo/TutorForm.tsx",
+      "src/app/lab/perfil/ProfileForm.tsx",
+      "src/app/lab/tutores/[[]id]/TutorPetActions.tsx",
+    ],
+    rules: {
+      "jsx-a11y/label-has-associated-control": ["error", { assert: "either", depth: 3 }],
+      "jsx-a11y/alt-text": "error",
+      "jsx-a11y/aria-props": "error",
+      "jsx-a11y/aria-proptypes": "error",
+      "jsx-a11y/aria-unsupported-elements": "error",
+      "jsx-a11y/role-has-required-aria-props": "error",
+      "jsx-a11y/role-supports-aria-props": "error",
+    },
+  },
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:

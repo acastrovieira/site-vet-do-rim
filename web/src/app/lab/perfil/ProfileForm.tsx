@@ -4,6 +4,12 @@ import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { User, Mail, Phone, MapPin, Lock, Eye, EyeOff, CheckCircle, AlertCircle } from 'lucide-react'
+import { Field } from '@/components/ui/Field'
+import { useFocusFirstInvalid } from '@/hooks/useFocusFirstInvalid'
+
+const LABEL_CLASS = 'block text-sm font-medium text-slate-700 dark:text-science-100 mb-1.5'
+const CONTACT_FEEDBACK_ID = 'perfil-contato-status'
+const PASSWORD_FEEDBACK_ID = 'perfil-senha-status'
 
 interface ProfileFormProps {
   initialData: {
@@ -49,6 +55,26 @@ export function ProfileForm({ initialData }: ProfileFormProps) {
   const personalTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const contactTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const passwordTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  // AC8/AC9: campo ao qual a mensagem de erro da seção se refere (mesmas mensagens de antes).
+  const [invalidField, setInvalidField] = useState<string | null>(null)
+  const contactFormRef = useRef<HTMLFormElement>(null)
+  const passwordFormRef = useRef<HTMLFormElement>(null)
+  const [contactAttempt, setContactAttempt] = useState(0)
+  const [passwordAttempt, setPasswordAttempt] = useState(0)
+  useFocusFirstInvalid(contactFormRef, contactAttempt)
+  useFocusFirstInvalid(passwordFormRef, passwordAttempt)
+  const erroDe = (id: string) => {
+    if (invalidField !== id) return null
+    return id === 'email' || id === 'contact-current-pw' ? CONTACT_FEEDBACK_ID : PASSWORD_FEEDBACK_ID
+  }
+  function markContactInvalid(id: string) {
+    setInvalidField(id)
+    setContactAttempt((n) => n + 1)
+  }
+  function markPasswordInvalid(id: string) {
+    setInvalidField(id)
+    setPasswordAttempt((n) => n + 1)
+  }
 
   useEffect(() => () => {
     if (personalTimerRef.current) clearTimeout(personalTimerRef.current)
@@ -101,10 +127,12 @@ export function ProfileForm({ initialData }: ProfileFormProps) {
     contactInFlightRef.current = true
     setContactStatus('loading')
     setContactMsg('')
+    setInvalidField(null)
     const nextEmail = email.trim()
     if (!nextEmail) {
       setContactStatus('error')
       setContactMsg('Informe um e-mail válido.')
+      markContactInvalid('email')
       contactInFlightRef.current = false
       return
     }
@@ -123,6 +151,7 @@ export function ProfileForm({ initialData }: ProfileFormProps) {
         if (!contactPassword) {
           setContactStatus('error')
           setContactMsg('Informe sua senha atual para alterar o e-mail de acesso.')
+          markContactInvalid('contact-current-pw')
           return
         }
         const { error: reauthError } = await supabase.auth.signInWithPassword({
@@ -132,6 +161,7 @@ export function ProfileForm({ initialData }: ProfileFormProps) {
         if (reauthError) {
           setContactStatus('error')
           setContactMsg('Senha atual incorreta. Não foi possível autorizar a alteração de e-mail.')
+          markContactInvalid('contact-current-pw')
           return
         }
         const { error: emailError } = await supabase.auth.updateUser(
@@ -179,14 +209,15 @@ export function ProfileForm({ initialData }: ProfileFormProps) {
 
   async function handlePasswordSave(e: React.FormEvent) {
     e.preventDefault()
+    setInvalidField(null)
     if (!currentPassword) {
-      setPwStatus('error'); setPwMsg('Informe sua senha atual.'); return
+      setPwStatus('error'); setPwMsg('Informe sua senha atual.'); markPasswordInvalid('current-pw'); return
     }
     if (newPassword !== confirmPassword) {
-      setPwStatus('error'); setPwMsg('As senhas não coincidem.'); return
+      setPwStatus('error'); setPwMsg('As senhas não coincidem.'); markPasswordInvalid('confirm-pw'); return
     }
     if (newPassword.length < 8) {
-      setPwStatus('error'); setPwMsg('A senha deve ter no mínimo 8 caracteres.'); return
+      setPwStatus('error'); setPwMsg('A senha deve ter no mínimo 8 caracteres.'); markPasswordInvalid('new-pw'); return
     }
     if (passwordInFlightRef.current) return
     passwordInFlightRef.current = true
@@ -201,6 +232,7 @@ export function ProfileForm({ initialData }: ProfileFormProps) {
       if (reauthError) {
         setPwStatus('error')
         setPwMsg('Senha atual incorreta.')
+        markPasswordInvalid('current-pw')
         return
       }
       const { error } = await supabase.auth.updateUser({ password: newPassword })
@@ -237,20 +269,21 @@ export function ProfileForm({ initialData }: ProfileFormProps) {
         </h2>
         <form onSubmit={handlePersonalSave} className="space-y-4" aria-busy={personalStatus === 'loading'}>
           <div>
-            <label htmlFor="full-name" className="block text-sm font-medium text-slate-700 dark:text-science-100 mb-1.5">
-              Nome completo
-            </label>
-            <input
-              id="full-name"
-              type="text"
-              autoComplete="name"
-              maxLength={120}
-              disabled={personalStatus === 'loading'}
-              value={fullName}
-              onChange={(e) => setFullName(e.target.value)}
-              placeholder="Seu nome completo"
-              className="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-400 focus:border-transparent placeholder:text-slate-400 dark:placeholder:text-science-500 transition-all"
-            />
+            <Field id="full-name" label="Nome completo" labelClassName={LABEL_CLASS}>
+              {(control) => (
+                <input
+                  {...control}
+                  type="text"
+                  autoComplete="name"
+                  maxLength={120}
+                  disabled={personalStatus === 'loading'}
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  placeholder="Seu nome completo"
+                  className="w-full px-4 py-2.5 rounded-xl border border-slate-500 dark:border-white/40 aria-[invalid=true]:border-red-600 dark:aria-[invalid=true]:border-red-400 bg-white dark:bg-white/5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-400 focus:border-transparent placeholder:text-muted transition-all"
+                />
+              )}
+            </Field>
           </div>
           <StatusFeedback status={personalStatus} message={personalMsg} />
           <button
@@ -269,88 +302,92 @@ export function ProfileForm({ initialData }: ProfileFormProps) {
           <Mail className="h-5 w-5 text-brand-500" strokeWidth={2} aria-hidden />
           Contato e endereço
         </h2>
-        <form onSubmit={handleContactSave} className="space-y-4" aria-busy={contactStatus === 'loading'}>
+        <form ref={contactFormRef} onSubmit={handleContactSave} className="space-y-4" aria-busy={contactStatus === 'loading'}>
           <div>
-            <label htmlFor="email" className="block text-sm font-medium text-slate-700 dark:text-science-100 mb-1.5">
-              E-mail
-            </label>
-            <div className="relative">
-              <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-              <input
-                id="email"
-                type="email"
-                autoComplete="email"
-                required
-                maxLength={254}
-                disabled={contactStatus === 'loading'}
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="seu@email.com"
-                className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-400 focus:border-transparent placeholder:text-slate-400 dark:placeholder:text-science-500 transition-all"
-              />
-            </div>
+            <Field id="email" label="E-mail" required labelClassName={LABEL_CLASS} externalErrorId={erroDe('email')}>
+              {(control) => (
+                <div className="relative">
+                  <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" aria-hidden />
+                  <input
+                    {...control}
+                    type="email"
+                    autoComplete="email"
+                    required
+                    maxLength={254}
+                    disabled={contactStatus === 'loading'}
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="seu@email.com"
+                    className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-500 dark:border-white/40 aria-[invalid=true]:border-red-600 dark:aria-[invalid=true]:border-red-400 bg-white dark:bg-white/5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-400 focus:border-transparent placeholder:text-muted transition-all"
+                  />
+                </div>
+              )}
+            </Field>
           </div>
           {email.trim() !== lastRequestedEmail && (
             <div>
-              <label htmlFor="contact-current-pw" className="block text-sm font-medium text-slate-700 dark:text-science-100 mb-1.5">
-                Senha atual (confirmação para alterar e-mail)
-              </label>
-              <div className="relative">
-                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-                <input
-                  id="contact-current-pw"
-                  type="password"
-                  autoComplete="current-password"
-                  required
-                  maxLength={128}
-                  disabled={contactStatus === 'loading'}
-                  value={contactPassword}
-                  onChange={(e) => setContactPassword(e.target.value)}
-                  placeholder="Digite sua senha atual"
-                  className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-400 focus:border-transparent placeholder:text-slate-400 dark:placeholder:text-science-500 transition-all"
-                />
-              </div>
+              <Field id="contact-current-pw" label="Senha atual (confirmação para alterar e-mail)" required labelClassName={LABEL_CLASS} externalErrorId={erroDe('contact-current-pw')}>
+                {(control) => (
+                  <div className="relative">
+                    <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" aria-hidden />
+                    <input
+                      {...control}
+                      type="password"
+                      autoComplete="current-password"
+                      required
+                      maxLength={128}
+                      disabled={contactStatus === 'loading'}
+                      value={contactPassword}
+                      onChange={(e) => setContactPassword(e.target.value)}
+                      placeholder="Digite sua senha atual"
+                      className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-500 dark:border-white/40 aria-[invalid=true]:border-red-600 dark:aria-[invalid=true]:border-red-400 bg-white dark:bg-white/5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-400 focus:border-transparent placeholder:text-muted transition-all"
+                    />
+                  </div>
+                )}
+              </Field>
             </div>
           )}
           <div>
-            <label htmlFor="phone" className="block text-sm font-medium text-slate-700 dark:text-science-100 mb-1.5">
-              Telefone / WhatsApp
-            </label>
-            <div className="relative">
-              <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-              <input
-                id="phone"
-                type="tel"
-                autoComplete="tel"
-                maxLength={32}
-                disabled={contactStatus === 'loading'}
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                placeholder="(00) 00000-0000"
-                className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-400 focus:border-transparent placeholder:text-slate-400 dark:placeholder:text-science-500 transition-all"
-              />
-            </div>
+            <Field id="phone" label="Telefone / WhatsApp" labelClassName={LABEL_CLASS}>
+              {(control) => (
+                <div className="relative">
+                  <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" aria-hidden />
+                  <input
+                    {...control}
+                    type="tel"
+                    autoComplete="tel"
+                    maxLength={32}
+                    disabled={contactStatus === 'loading'}
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    placeholder="(00) 00000-0000"
+                    className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-500 dark:border-white/40 aria-[invalid=true]:border-red-600 dark:aria-[invalid=true]:border-red-400 bg-white dark:bg-white/5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-400 focus:border-transparent placeholder:text-muted transition-all"
+                  />
+                </div>
+              )}
+            </Field>
           </div>
           <div>
-            <label htmlFor="address" className="block text-sm font-medium text-slate-700 dark:text-science-100 mb-1.5">
-              Endereço
-            </label>
-            <div className="relative">
-              <MapPin className="absolute left-3 top-3 h-4 w-4 text-slate-400" />
-              <textarea
-                id="address"
-                rows={2}
-                autoComplete="street-address"
-                maxLength={300}
-                disabled={contactStatus === 'loading'}
-                value={address}
-                onChange={(e) => setAddress(e.target.value)}
-                placeholder="Rua, número, bairro, cidade, estado"
-                className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-400 focus:border-transparent placeholder:text-slate-400 dark:placeholder:text-science-500 transition-all resize-none"
-              />
-            </div>
+            <Field id="address" label="Endereço" labelClassName={LABEL_CLASS}>
+              {(control) => (
+                <div className="relative">
+                  <MapPin className="absolute left-3 top-3 h-4 w-4 text-slate-400" aria-hidden />
+                  <textarea
+                    {...control}
+                    rows={2}
+                    autoComplete="street-address"
+                    maxLength={300}
+                    disabled={contactStatus === 'loading'}
+                    value={address}
+                    onChange={(e) => setAddress(e.target.value)}
+                    placeholder="Rua, número, bairro, cidade, estado"
+                    className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-500 dark:border-white/40 aria-[invalid=true]:border-red-600 dark:aria-[invalid=true]:border-red-400 bg-white dark:bg-white/5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-400 focus:border-transparent placeholder:text-muted transition-all resize-none"
+                  />
+                </div>
+              )}
+            </Field>
           </div>
-          <StatusFeedback status={contactStatus} message={contactMsg} />
+          <StatusFeedback id={CONTACT_FEEDBACK_ID} status={contactStatus} message={contactMsg} />
           <button
             type="submit"
             disabled={contactStatus === 'loading'}
@@ -367,77 +404,80 @@ export function ProfileForm({ initialData }: ProfileFormProps) {
           <Lock className="h-5 w-5 text-brand-500" strokeWidth={2} aria-hidden />
           Alterar senha
         </h2>
-        <form onSubmit={handlePasswordSave} className="space-y-4" aria-busy={pwStatus === 'loading'}>
+        <form ref={passwordFormRef} onSubmit={handlePasswordSave} className="space-y-4" aria-busy={pwStatus === 'loading'}>
           <div>
-            <label htmlFor="current-pw" className="block text-sm font-medium text-slate-700 dark:text-science-100 mb-1.5">
-              Senha atual
-            </label>
-            <div className="relative">
-              <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-              <input
-                id="current-pw"
-                type={showPw ? 'text' : 'password'}
-                autoComplete="current-password"
-                required
-                maxLength={128}
-                disabled={pwStatus === 'loading'}
-                value={currentPassword}
-                onChange={(e) => setCurrentPassword(e.target.value)}
-                placeholder="Digite sua senha atual"
-                className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-400 focus:border-transparent placeholder:text-slate-400 dark:placeholder:text-science-500 transition-all"
-              />
-            </div>
+            <Field id="current-pw" label="Senha atual" required labelClassName={LABEL_CLASS} externalErrorId={erroDe('current-pw')}>
+              {(control) => (
+                <div className="relative">
+                  <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" aria-hidden />
+                  <input
+                    {...control}
+                    type={showPw ? 'text' : 'password'}
+                    autoComplete="current-password"
+                    required
+                    maxLength={128}
+                    disabled={pwStatus === 'loading'}
+                    value={currentPassword}
+                    onChange={(e) => setCurrentPassword(e.target.value)}
+                    placeholder="Digite sua senha atual"
+                    className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-500 dark:border-white/40 aria-[invalid=true]:border-red-600 dark:aria-[invalid=true]:border-red-400 bg-white dark:bg-white/5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-400 focus:border-transparent placeholder:text-muted transition-all"
+                  />
+                </div>
+              )}
+            </Field>
           </div>
           <div>
-            <label htmlFor="new-pw" className="block text-sm font-medium text-slate-700 dark:text-science-100 mb-1.5">
-              Nova senha
-            </label>
-            <div className="relative">
-              <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-              <input
-                id="new-pw"
-                type={showPw ? 'text' : 'password'}
-                autoComplete="new-password"
-                minLength={8}
-                maxLength={128}
-                disabled={pwStatus === 'loading'}
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                placeholder="Mínimo 8 caracteres"
-                className="w-full pl-10 pr-12 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-400 focus:border-transparent placeholder:text-slate-400 dark:placeholder:text-science-500 transition-all"
-              />
-              <button
-                type="button"
-                onClick={() => setShowPw((v) => !v)}
-                disabled={pwStatus === 'loading'}
-                className="absolute right-0 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-50 hover:text-slate-600 dark:text-science-400 dark:hover:bg-white/5 dark:hover:text-white"
-                aria-label={showPw ? 'Ocultar campo de senha' : 'Mostrar campo de senha'}
-              >
-                {showPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-              </button>
-            </div>
+            <Field id="new-pw" label="Nova senha" labelClassName={LABEL_CLASS} externalErrorId={erroDe('new-pw')}>
+              {(control) => (
+                <div className="relative">
+                  <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" aria-hidden />
+                  <input
+                    {...control}
+                    type={showPw ? 'text' : 'password'}
+                    autoComplete="new-password"
+                    minLength={8}
+                    maxLength={128}
+                    disabled={pwStatus === 'loading'}
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    placeholder="Mínimo 8 caracteres"
+                    className="w-full pl-10 pr-12 py-2.5 rounded-xl border border-slate-500 dark:border-white/40 aria-[invalid=true]:border-red-600 dark:aria-[invalid=true]:border-red-400 bg-white dark:bg-white/5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-400 focus:border-transparent placeholder:text-muted transition-all"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPw((v) => !v)}
+                    disabled={pwStatus === 'loading'}
+                    className="absolute right-0 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-lg text-muted hover:bg-slate-50 hover:text-slate-600 dark:hover:bg-white/5 dark:hover:text-white"
+                    aria-label={showPw ? 'Ocultar campo de senha' : 'Mostrar campo de senha'}
+                  >
+                    {showPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
+              )}
+            </Field>
           </div>
           <div>
-            <label htmlFor="confirm-pw" className="block text-sm font-medium text-slate-700 dark:text-science-100 mb-1.5">
-              Confirmar nova senha
-            </label>
-            <div className="relative">
-              <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-              <input
-                id="confirm-pw"
-                type={showPw ? 'text' : 'password'}
-                autoComplete="new-password"
-                minLength={8}
-                maxLength={128}
-                disabled={pwStatus === 'loading'}
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                placeholder="Repita a senha"
-                className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-400 focus:border-transparent placeholder:text-slate-400 dark:placeholder:text-science-500 transition-all"
-              />
-            </div>
+            <Field id="confirm-pw" label="Confirmar nova senha" labelClassName={LABEL_CLASS} externalErrorId={erroDe('confirm-pw')}>
+              {(control) => (
+                <div className="relative">
+                  <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" aria-hidden />
+                  <input
+                    {...control}
+                    type={showPw ? 'text' : 'password'}
+                    autoComplete="new-password"
+                    minLength={8}
+                    maxLength={128}
+                    disabled={pwStatus === 'loading'}
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    placeholder="Repita a senha"
+                    className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-500 dark:border-white/40 aria-[invalid=true]:border-red-600 dark:aria-[invalid=true]:border-red-400 bg-white dark:bg-white/5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-400 focus:border-transparent placeholder:text-muted transition-all"
+                  />
+                </div>
+              )}
+            </Field>
           </div>
-          <StatusFeedback status={pwStatus} message={pwMsg} />
+          <StatusFeedback id={PASSWORD_FEEDBACK_ID} status={pwStatus} message={pwMsg} />
           <button
             type="submit"
             disabled={pwStatus === 'loading' || !currentPassword || !newPassword || !confirmPassword}
@@ -452,7 +492,7 @@ export function ProfileForm({ initialData }: ProfileFormProps) {
 }
 
 /** Componente de feedback de status reutilizável. */
-function StatusFeedback({ status, message }: { status: SectionStatus; message: string }) {
+function StatusFeedback({ id, status, message }: { id?: string; status: SectionStatus; message: string }) {
   if (!message) return null
   if (status === 'success') {
     return (
@@ -464,7 +504,7 @@ function StatusFeedback({ status, message }: { status: SectionStatus; message: s
   }
   if (status === 'error') {
     return (
-      <div role="alert" className="flex items-center gap-2 text-sm text-red-600 dark:text-red-300 bg-red-50 dark:bg-red-500/10 border border-red-100 dark:border-red-500/20 rounded-lg px-3 py-2">
+      <div id={id} role="alert" className="flex items-center gap-2 text-sm text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-500/10 border border-red-100 dark:border-red-500/20 rounded-lg px-3 py-2">
         <AlertCircle className="h-4 w-4 shrink-0" />
         {message}
       </div>

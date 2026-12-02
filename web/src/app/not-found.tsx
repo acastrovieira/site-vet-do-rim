@@ -43,7 +43,7 @@ export default function NotFound() {
           >
             Página não encontrada
           </h1>
-          <p className="text-slate-500 leading-relaxed mb-8 max-w-sm mx-auto">
+          <p className="text-muted leading-relaxed mb-8 max-w-sm mx-auto">
             A página que você procura não existe ou foi movida.
             Verifique o endereço ou use um dos links abaixo.
           </p>
@@ -66,7 +66,7 @@ export default function NotFound() {
           </div>
 
           {/* Links úteis */}
-          <div className="text-sm text-slate-400">
+          <div className="text-sm text-muted">
             <p className="mb-2">Links úteis:</p>
             <div className="flex gap-4 justify-center flex-wrap">
               <Link href="/blog" className="text-brand-600 hover:underline">Blog Científico</Link>

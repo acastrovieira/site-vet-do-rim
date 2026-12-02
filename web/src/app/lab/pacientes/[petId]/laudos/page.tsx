@@ -29,7 +29,7 @@ const LAUDO_STATUS: Record<string, { label: string; color: string }> = {
   aguardando_revisao: { label: 'Aguardando revisão', color: 'bg-orange-50 text-orange-800 dark:bg-orange-500/10 dark:text-orange-300' },
   concluido: { label: 'Concluído', color: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300' },
   erro: { label: 'Falha', color: 'bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300' },
-  abandonado: { label: 'Descartado', color: 'bg-slate-100 text-slate-400 dark:bg-white/5 dark:text-science-500' },
+  abandonado: { label: 'Descartado', color: 'bg-slate-100 text-muted dark:bg-white/5 dark:text-muted' },
 }
 
 // ITER-002 (A1): `erro` com erro_ia = 'review_rejected' é leitura da IA
@@ -112,19 +112,19 @@ export default async function LaudosPacientePage({ params, searchParams }: Props
       <div className="flex min-w-0 items-center gap-3">
         <Link
           href="/lab/pacientes"
-          className="flex shrink-0 items-center gap-1.5 text-sm text-slate-500 dark:text-science-200 hover:text-slate-900 dark:hover:text-white transition-colors"
+          className="flex shrink-0 items-center gap-1.5 text-sm text-muted dark:text-science-200 hover:text-slate-900 dark:hover:text-white transition-colors"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden />
           Pacientes
         </Link>
-        <span className="shrink-0 text-slate-300 dark:text-science-700">/</span>
+        <span className="shrink-0 text-muted dark:text-muted">/</span>
         <Link
           href={`/lab/pacientes/${pet.id}`}
           className="min-w-0 truncate text-sm font-medium text-slate-700 dark:text-science-100 hover:text-brand-600 dark:hover:text-gold-400 transition-colors"
         >
           {pet.nome}
         </Link>
-        <span className="shrink-0 text-slate-300 dark:text-science-700">/</span>
+        <span className="shrink-0 text-muted dark:text-muted">/</span>
         <span className="shrink-0 text-sm font-semibold text-slate-900 dark:text-white">Laudos</span>
       </div>
 
@@ -133,7 +133,7 @@ export default async function LaudosPacientePage({ params, searchParams }: Props
         <h1 className="font-display text-2xl font-bold text-slate-900 dark:text-white">
           Laudos — {pet.nome}
         </h1>
-        <p className="text-sm text-slate-500 dark:text-science-200 mt-1">
+        <p className="text-sm text-muted dark:text-science-200 mt-1">
           {pet.especie}{pet.raca ? ` · ${pet.raca}` : ''} · Análise de hemograma e bioquímica por IA
         </p>
       </div>
@@ -149,14 +149,14 @@ export default async function LaudosPacientePage({ params, searchParams }: Props
           <h2 id="report-history-heading" className="font-display text-xl font-bold text-slate-900 dark:text-white">
             Histórico de laudos
           </h2>
-          <p className="mt-1 text-sm text-slate-500 dark:text-science-200">
+          <p className="mt-1 text-sm text-muted dark:text-science-200">
             Todos os registros do paciente, organizados do mais recente para o mais antigo.
           </p>
         </div>
 
         {!laudos || laudos.length === 0 ? (
           <div className="rounded-2xl border border-slate-100 bg-white p-8 text-center dark:border-white/10 dark:bg-white/5">
-            <FileText className="mx-auto mb-3 h-9 w-9 text-slate-300 dark:text-science-700" aria-hidden />
+            <FileText className="mx-auto mb-3 h-9 w-9 text-muted dark:text-muted" aria-hidden />
             <p className="text-sm font-medium text-slate-600 dark:text-science-100">Nenhum laudo registrado.</p>
           </div>
         ) : (
@@ -176,10 +176,10 @@ export default async function LaudosPacientePage({ params, searchParams }: Props
               })
               return (
                 <article key={laudo.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-slate-100 bg-white px-4 py-3 dark:border-white/10 dark:bg-white/5">
-                  <FileText className="h-4 w-4 shrink-0 text-slate-400 dark:text-science-400" aria-hidden />
+                  <FileText className="h-4 w-4 shrink-0 text-muted" aria-hidden />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium text-slate-800 dark:text-white">{laudo.nome_arquivo}</p>
-                    <p className="text-xs text-slate-400 dark:text-science-400">
+                    <p className="text-xs text-muted">
                       {laudo.tipo_exame} · {new Date(laudo.created_at).toLocaleDateString('pt-BR')}
                     </p>
                   </div>

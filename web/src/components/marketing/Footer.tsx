@@ -42,7 +42,7 @@ const footerLinks = {
 export function Footer() {
   return (
     <footer
-      className="relative z-10 mt-auto overflow-hidden"
+      className="relative z-10 mt-auto overflow-hidden [--focus-ring:#C8A97A]"
       style={{
         background: 'linear-gradient(180deg, #0F2244 0%, #091530 100%)',
         borderTop: '1px solid rgba(200, 169, 122, 0.15)',
@@ -188,7 +188,7 @@ export function Footer() {
           className="mt-12 pt-6 flex flex-col sm:flex-row justify-between gap-3 text-xs"
           style={{
             borderTop: '1px solid rgba(200,230,215,0.08)',
-            color: 'rgba(200,230,215,0.28)',
+            color: 'rgba(220,235,255,0.72)', // ITER-005 (T15): era 0.28 (2,17:1); mesma cor dos links do Footer
           }}
         >
           <p>© {new Date().getFullYear()} Vet do Rim. Todos os direitos reservados.</p>

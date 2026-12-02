@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { Heart, Archive, AlertTriangle, X } from 'lucide-react'
 import { useToast } from '@/components/ui/Toast'
 import { useAccessibleDialog } from '@/hooks/useAccessibleDialog'
+import { Field } from '@/components/ui/Field'
 import {
   getMutationErrorCopy,
   isMutationOutcomeAmbiguous,
@@ -15,6 +16,9 @@ import {
   PET_DEATH_REASON_PRESETS,
   todayCivilDateSaoPaulo,
 } from '@/lib/lab/pet-death'
+
+const LABEL_CLASS = 'block text-sm font-medium text-slate-700 dark:text-science-100 mb-1.5'
+const INPUT_BASE = 'w-full px-4 py-2.5 rounded-xl border border-slate-500 dark:border-white/40 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2'
 
 interface Pet {
   id: string
@@ -32,8 +36,8 @@ const STATUS_LABELS: Record<string, { label: string; color: string }> = {
   ativo: { label: 'Ativo', color: 'bg-green-100 text-green-700 dark:bg-green-500/10 dark:text-green-300' },
   em_tratamento: { label: 'Em tratamento', color: 'bg-blue-100 text-blue-700 dark:bg-blue-500/10 dark:text-blue-300' },
   alta: { label: 'Alta', color: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300' },
-  obito: { label: 'Óbito', color: 'bg-slate-200 text-slate-500 dark:bg-white/10 dark:text-science-200' },
-  inativo: { label: 'Inativo', color: 'bg-slate-100 text-slate-400 dark:bg-white/10 dark:text-science-400' },
+  obito: { label: 'Óbito', color: 'bg-slate-200 text-slate-700 dark:bg-white/10 dark:text-science-200' },
+  inativo: { label: 'Inativo', color: 'bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-science-200' },
 }
 
 /**
@@ -233,7 +237,7 @@ export function TutorPetActions({ pet }: TutorPetActionsProps) {
               type="button"
               onClick={() => setDeleteModal(true)}
               disabled={mutationLocked || isPending}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-red-100 px-3 text-xs font-medium text-red-500 transition-colors hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-red-500/20 dark:text-red-300 dark:hover:bg-red-500/10"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-red-100 px-3 text-xs font-medium text-red-700 transition-colors hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-red-500/20 dark:text-red-300 dark:hover:bg-red-500/10"
               aria-label={`Inativar ${pet.nome}`}
             >
               <Archive className="h-3.5 w-3.5" aria-hidden />
@@ -260,7 +264,7 @@ export function TutorPetActions({ pet }: TutorPetActionsProps) {
               type="button"
               onClick={() => setDeathModal(false)}
               disabled={isPending || mutationLocked}
-              className="absolute right-4 top-4 inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600 disabled:cursor-not-allowed disabled:opacity-50 dark:text-science-400 dark:hover:bg-white/5 dark:hover:text-white sm:right-5 sm:top-5"
+              className="absolute right-4 top-4 inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-muted transition-colors hover:bg-slate-100 hover:text-slate-600 disabled:cursor-not-allowed disabled:opacity-50 dark:hover:bg-white/5 dark:hover:text-white sm:right-5 sm:top-5"
               aria-label="Fechar"
             >
               <X className="h-5 w-5" aria-hidden />
@@ -274,18 +278,16 @@ export function TutorPetActions({ pet }: TutorPetActionsProps) {
                 <h2 id="death-modal-title" className="break-words font-display text-xl font-bold text-slate-900 [overflow-wrap:anywhere] dark:text-white mb-1.5">
                   Registrar óbito de {pet.nome}
                 </h2>
-                <p id="death-modal-description" className="break-words text-sm text-slate-500 [overflow-wrap:anywhere] dark:text-science-200 leading-relaxed">
+                <p id="death-modal-description" className="break-words text-sm text-slate-600 [overflow-wrap:anywhere] dark:text-science-200 leading-relaxed">
                   Em uma única transação auditável, o status passará para <strong>óbito</strong>, eventuais triagens em aberto serão encerradas e lembretes pendentes do tutor serão silenciados.
                 </p>
               </div>
 
               <div className="space-y-4 mb-6">
-                <div>
-                  <label htmlFor="death-date" className="block text-sm font-medium text-slate-700 dark:text-science-100 mb-1.5">
-                    Data do óbito
-                  </label>
+                <Field id="death-date" label="Data do óbito" required labelClassName={LABEL_CLASS}>
+                  {(control) => (
                   <input
-                    id="death-date"
+                    {...control}
                     type="date"
                     required
                     min={PET_DEATH_MIN_DATE}
@@ -293,20 +295,20 @@ export function TutorPetActions({ pet }: TutorPetActionsProps) {
                     value={deathDate}
                     onChange={(e) => setDeathDate(e.target.value)}
                     disabled={isPending || mutationLocked}
-                    className="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-400"
+                    className={`${INPUT_BASE} bg-white dark:bg-white/5 focus:ring-amber-400`}
                   />
-                </div>
+                  )}
+                </Field>
 
-                <div>
-                  <label htmlFor="death-preset" className="block text-sm font-medium text-slate-700 dark:text-science-100 mb-1.5">
-                    Motivo clínico
-                  </label>
+                <Field id="death-preset" label="Motivo clínico" required labelClassName={LABEL_CLASS}>
+                  {(control) => (
+                  <>
                   <select
-                    id="death-preset"
+                    {...control}
                     value={deathPreset}
                     onChange={(e) => handlePresetChange(e.target.value)}
                     disabled={isPending || mutationLocked}
-                    className="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#0C1C38] text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-400 mb-2"
+                    className={`${INPUT_BASE} bg-white dark:bg-[#0C1C38] focus:ring-amber-400 mb-2`}
                   >
                     {PET_DEATH_REASON_PRESETS.map((preset) => (
                       <option key={preset} value={preset}>
@@ -325,41 +327,41 @@ export function TutorPetActions({ pet }: TutorPetActionsProps) {
                     disabled={isPending || mutationLocked}
                     placeholder="Descreva o motivo clínico (mín. 3 caracteres)"
                     aria-label="Descrição do motivo clínico"
-                    className="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-400"
+                    className={`${INPUT_BASE} bg-white dark:bg-white/5 placeholder:text-muted focus:ring-amber-400`}
                   />
-                </div>
+                  </>
+                  )}
+                </Field>
 
-                <div>
-                  <label htmlFor="death-notes" className="block text-sm font-medium text-slate-700 dark:text-science-100 mb-1.5">
-                    Observações clínicas (opcional)
-                  </label>
+                <Field id="death-notes" label="Observações clínicas" optional labelClassName={LABEL_CLASS}>
+                  {(control) => (
                   <textarea
-                    id="death-notes"
+                    {...control}
                     rows={2}
                     maxLength={1000}
                     value={deathNotes}
                     onChange={(e) => setDeathNotes(e.target.value)}
                     disabled={isPending || mutationLocked}
                     placeholder="Contexto clínico para histórico e auditoria"
-                    className="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-400 resize-none"
+                    className={`${INPUT_BASE} bg-white dark:bg-white/5 placeholder:text-muted focus:ring-amber-400 resize-none`}
                   />
-                </div>
+                  )}
+                </Field>
 
-                <div>
-                  <label htmlFor="death-confirm" className="block text-sm font-medium text-slate-700 dark:text-science-100 mb-1.5">
-                    Digite <strong>{pet.nome}</strong> para confirmar
-                  </label>
+                <Field id="death-confirm" label={<>Digite <strong>{pet.nome}</strong> para confirmar</>} required labelClassName={LABEL_CLASS}>
+                  {(control) => (
                   <input
-                    id="death-confirm"
+                    {...control}
                     type="text"
                     required
                     value={deathConfirm}
                     onChange={(e) => setDeathConfirm(e.target.value)}
                     disabled={isPending || mutationLocked}
                     placeholder={pet.nome}
-                    className="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-400"
+                    className={`${INPUT_BASE} bg-white dark:bg-white/5 placeholder:text-muted focus:ring-amber-400`}
                   />
-                </div>
+                  )}
+                </Field>
               </div>
 
               {requiresVerification && (
@@ -424,7 +426,7 @@ export function TutorPetActions({ pet }: TutorPetActionsProps) {
               type="button"
               onClick={() => setDeleteModal(false)}
               disabled={isPending || mutationLocked}
-              className="absolute right-4 top-4 inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600 disabled:cursor-not-allowed disabled:opacity-50 dark:text-science-400 dark:hover:bg-white/5 dark:hover:text-white sm:right-5 sm:top-5"
+              className="absolute right-4 top-4 inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-muted transition-colors hover:bg-slate-100 hover:text-slate-600 disabled:cursor-not-allowed disabled:opacity-50 dark:hover:bg-white/5 dark:hover:text-white sm:right-5 sm:top-5"
               aria-label="Fechar"
             >
               <X className="h-5 w-5" aria-hidden />
@@ -437,26 +439,25 @@ export function TutorPetActions({ pet }: TutorPetActionsProps) {
               <h2 id="delete-modal-title" className="break-words font-display text-xl font-bold text-slate-900 [overflow-wrap:anywhere] dark:text-white mb-2">
                 Inativar {pet.nome}?
               </h2>
-              <p id="delete-modal-description" className="break-words text-sm text-slate-500 [overflow-wrap:anywhere] dark:text-science-200 leading-relaxed">
+              <p id="delete-modal-description" className="break-words text-sm text-slate-600 [overflow-wrap:anywhere] dark:text-science-200 leading-relaxed">
                 O registro de <strong>{pet.nome}</strong> será marcado como inativo e não aparecerá
                 mais nas listagens. O histórico clínico será preservado para fins de auditoria.
               </p>
             </div>
 
-            <div className="mb-6">
-              <label htmlFor="delete-confirm" className="block text-sm font-medium text-slate-700 dark:text-science-100 mb-1.5">
-                Digite <strong>{pet.nome}</strong> para confirmar
-              </label>
+            <Field id="delete-confirm" className="mb-6" label={<>Digite <strong>{pet.nome}</strong> para confirmar</>} required labelClassName={LABEL_CLASS}>
+              {(control) => (
               <input
-                id="delete-confirm"
+                {...control}
                 type="text"
                 value={deleteConfirm}
                 onChange={(e) => setDeleteConfirm(e.target.value)}
                 disabled={isPending || mutationLocked}
                 placeholder={pet.nome}
-                className="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-red-400 focus:border-transparent"
+                className={`${INPUT_BASE} bg-white dark:bg-white/5 placeholder:text-muted focus:ring-red-400 focus:border-transparent`}
               />
-            </div>
+              )}
+            </Field>
 
             {requiresVerification && (
               <div

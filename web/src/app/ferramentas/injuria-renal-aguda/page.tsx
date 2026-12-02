@@ -62,7 +62,7 @@ export default async function InjuriaRenalAgudaPage() {
 
           {/* Hero */}
           <div className="text-center mb-10">
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-red-50 border border-red-100 text-xs font-semibold text-red-600 mb-5">
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-red-50 border border-red-100 text-xs font-semibold text-red-700 mb-5">
               <Zap className="h-3.5 w-3.5" aria-hidden />
               Ferramenta Clínica Veterinária
             </div>
@@ -84,9 +84,9 @@ export default async function InjuriaRenalAgudaPage() {
               <table className="w-full text-xs text-slate-700" role="table">
                 <thead>
                   <tr className="border-b border-slate-100">
-                    <th className="text-left py-2 pr-4 font-semibold text-slate-500 uppercase tracking-wider">Grau IRIS AKI</th>
-                    <th className="text-left py-2 pr-4 font-semibold text-slate-500 uppercase tracking-wider">Creatinina (mg/dL)</th>
-                    <th className="text-left py-2 font-semibold text-slate-500 uppercase tracking-wider">Subgrau urinário</th>
+                    <th className="text-left py-2 pr-4 font-semibold text-slate-600 uppercase tracking-wider">Grau IRIS AKI</th>
+                    <th className="text-left py-2 pr-4 font-semibold text-slate-600 uppercase tracking-wider">Creatinina (mg/dL)</th>
+                    <th className="text-left py-2 font-semibold text-slate-600 uppercase tracking-wider">Subgrau urinário</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-50">
@@ -106,7 +106,7 @@ export default async function InjuriaRenalAgudaPage() {
                 </tbody>
               </table>
             </div>
-            <p className="mt-3 text-[11px] text-slate-400">
+            <p className="mt-3 text-[11px] text-slate-600">
               Subgrau O: débito &lt; 1 mL/kg/h ou ausência de produção de urina por 6 horas.
               O subgrau não eleva automaticamente o grau.
             </p>

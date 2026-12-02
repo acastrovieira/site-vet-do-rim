@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { PawPrint, User, Scale, Loader2 } from 'lucide-react'
 import { useToast } from '@/components/ui/Toast'
+import { Field, FormErrorSummary, FORM_ERROR_SUMMARY_CLASS } from '@/components/ui/Field'
+import { useFocusFirstInvalid } from '@/hooks/useFocusFirstInvalid'
 import {
   getMutationErrorCopy,
   isMutationOutcomeAmbiguous,
@@ -22,6 +24,23 @@ const especies = [
   { value: 'reptil', label: 'Réptil' },
   { value: 'outro', label: 'Outro' },
 ]
+
+const LABEL_CLASS = 'block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5'
+const SUMMARY_ID = 'paciente-resumo'
+const REQUIRED_MESSAGE = 'Preencha o nome do animal, espécie e selecione um tutor.'
+const INVALID_FORMAT_MESSAGE = 'Há um campo com formato inválido. Corrija o valor indicado antes de salvar.'
+
+/** Nomes dos controles que o navegador considera inválidos (mesma validação nativa de antes). */
+function invalidControlNames(form: HTMLFormElement): Set<string> {
+  const names = new Set<string>()
+  for (const element of Array.from(form.elements)) {
+    if ('validity' in element && 'name' in element) {
+      const control = element as HTMLInputElement
+      if (control.name && !control.validity.valid) names.add(control.name)
+    }
+  }
+  return names
+}
 
 const statusOptions = [
   { value: 'ativo', label: 'Ativo' },
@@ -46,6 +65,12 @@ export function PacienteForm({ tutores, defaultTutorId }: Props) {
   const [submissionLocked, setSubmissionLocked] = useState(false)
   const [requiresVerification, setRequiresVerification] = useState(false)
   const submitInFlightRef = useRef(false)
+  const formRef = useRef<HTMLFormElement>(null)
+  const [invalidos, setInvalidos] = useState<Set<string>>(() => new Set())
+  const [resumo, setResumo] = useState<string | null>(null)
+  const [tentativa, setTentativa] = useState(0)
+  useFocusFirstInvalid(formRef, tentativa)
+  const erroDe = (name: string) => (invalidos.has(name) ? SUMMARY_ID : null)
 
   const temTutores = tutores.length > 0
 
@@ -57,21 +82,30 @@ export function PacienteForm({ tutores, defaultTutorId }: Props) {
     const nome = (fd.get('nome') as string)?.trim()
     const tutor_id = (fd.get('tutor_id') as string)?.trim()
     const especie = (fd.get('especie') as string)?.trim()
+    setInvalidos(new Set())
+    setResumo(null)
 
     if (!nome || !tutor_id || !especie) {
+      // AC8/AC9: mesma regra e mesmo texto; o texto também fica no resumo do formulário.
+      setInvalidos(new Set([!nome && 'nome', !especie && 'especie', !tutor_id && 'tutor_id'].filter((n): n is string => Boolean(n))))
+      setResumo(REQUIRED_MESSAGE)
+      setTentativa((n) => n + 1)
       toast({
         type: 'warning',
         title: 'Campos obrigatórios',
-        message: 'Preencha o nome do animal, espécie e selecione um tutor.',
+        message: REQUIRED_MESSAGE,
       })
       return
     }
 
     if (!form.reportValidity()) {
+      setInvalidos(invalidControlNames(form))
+      setResumo(INVALID_FORMAT_MESSAGE)
+      setTentativa((n) => n + 1)
       toast({
         type: 'warning',
         title: 'Revise os campos',
-        message: 'Há um campo com formato inválido. Corrija o valor indicado antes de salvar.',
+        message: INVALID_FORMAT_MESSAGE,
       })
       return
     }
@@ -131,7 +165,7 @@ export function PacienteForm({ tutores, defaultTutorId }: Props) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6" noValidate aria-busy={isPending}>
+    <form ref={formRef} onSubmit={handleSubmit} className="space-y-6" noValidate aria-busy={isPending}>
       {/* Dados do paciente */}
       <div className="bg-white dark:bg-white/5 rounded-2xl border border-slate-100 dark:border-white/10 p-6 space-y-5">
         <div className="flex items-center gap-2 mb-1">
@@ -143,65 +177,69 @@ export function PacienteForm({ tutores, defaultTutorId }: Props) {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
           <div className="sm:col-span-2">
-            <label htmlFor="nome" className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
-              Nome do animal <span className="text-red-500">*</span>
-            </label>
-            <input
-              id="nome"
-              name="nome"
-              type="text"
-              required
-              maxLength={120}
-              placeholder="Ex: Thor, Luna, Mia…"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
-            />
+            <Field id="nome" label="Nome do animal" required labelClassName={LABEL_CLASS} externalErrorId={erroDe('nome')}>
+              {(control) => (
+              <input
+                {...control}
+                name="nome"
+                type="text"
+                required
+                maxLength={120}
+                placeholder="Ex: Thor, Luna, Mia…"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-500 dark:border-white/40 aria-[invalid=true]:border-red-600 dark:aria-[invalid=true]:border-red-400 bg-white dark:bg-white/5 text-sm text-slate-900 dark:text-white placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
+              />
+              )}
+            </Field>
           </div>
 
           <div>
-            <label htmlFor="especie" className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
-              Espécie <span className="text-red-500">*</span>
-            </label>
-            <select
-              id="especie"
-              name="especie"
-              required
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
-            >
-              <option value="">Selecione…</option>
-              {especies.map(e => (
-                <option key={e.value} value={e.value}>{e.label}</option>
-              ))}
-            </select>
+            <Field id="especie" label="Espécie" required labelClassName={LABEL_CLASS} externalErrorId={erroDe('especie')}>
+              {(control) => (
+              <select
+                {...control}
+                name="especie"
+                required
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-500 dark:border-white/40 aria-[invalid=true]:border-red-600 dark:aria-[invalid=true]:border-red-400 bg-white dark:bg-white/5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
+              >
+                <option value="">Selecione…</option>
+                {especies.map(e => (
+                  <option key={e.value} value={e.value}>{e.label}</option>
+                ))}
+              </select>
+              )}
+            </Field>
           </div>
 
           <div>
-            <label htmlFor="raca" className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
-              Raça
-            </label>
-            <input
-              id="raca"
-              name="raca"
-              type="text"
-              maxLength={120}
-              placeholder="Ex: Golden Retriever, SRD…"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
-            />
+            <Field id="raca" label="Raça" labelClassName={LABEL_CLASS} externalErrorId={erroDe('raca')}>
+              {(control) => (
+              <input
+                {...control}
+                name="raca"
+                type="text"
+                maxLength={120}
+                placeholder="Ex: Golden Retriever, SRD…"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-500 dark:border-white/40 aria-[invalid=true]:border-red-600 dark:aria-[invalid=true]:border-red-400 bg-white dark:bg-white/5 text-sm text-slate-900 dark:text-white placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
+              />
+              )}
+            </Field>
           </div>
 
           <div>
-            <label htmlFor="status_paciente" className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
-              Status clínico
-            </label>
-            <select
-              id="status_paciente"
-              name="status_paciente"
-              defaultValue="ativo"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
-            >
-              {statusOptions.map(s => (
-                <option key={s.value} value={s.value}>{s.label}</option>
-              ))}
-            </select>
+            <Field id="status_paciente" label="Status clínico" labelClassName={LABEL_CLASS} externalErrorId={erroDe('status_paciente')}>
+              {(control) => (
+              <select
+                {...control}
+                name="status_paciente"
+                defaultValue="ativo"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-500 dark:border-white/40 aria-[invalid=true]:border-red-600 dark:aria-[invalid=true]:border-red-400 bg-white dark:bg-white/5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
+              >
+                {statusOptions.map(s => (
+                  <option key={s.value} value={s.value}>{s.label}</option>
+                ))}
+              </select>
+              )}
+            </Field>
           </div>
         </div>
       </div>
@@ -215,24 +253,26 @@ export function PacienteForm({ tutores, defaultTutorId }: Props) {
           </h2>
         </div>
 
-        <div>
-          <label htmlFor="tutor_id" className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
-            Tutor <span className="text-red-500">*</span>
-          </label>
-          {temTutores ? (
+        {temTutores ? (
+          <Field id="tutor_id" label="Tutor" required labelClassName={LABEL_CLASS} externalErrorId={erroDe('tutor_id')}>
+            {(control) => (
             <select
-              id="tutor_id"
+              {...control}
               name="tutor_id"
               required
               defaultValue={defaultTutorId ?? ''}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-500 dark:border-white/40 aria-[invalid=true]:border-red-600 dark:aria-[invalid=true]:border-red-400 bg-white dark:bg-white/5 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
             >
               <option value="">Selecione o tutor…</option>
               {tutores.map(t => (
                 <option key={t.id} value={t.id}>{t.nome}</option>
               ))}
             </select>
-          ) : (
+            )}
+          </Field>
+        ) : (
+          <div>
+            <p className={LABEL_CLASS}>Tutor (obrigatório)</p>
             <div className="px-4 py-3 rounded-xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/20 text-sm text-amber-800 dark:text-amber-300">
               Nenhum tutor cadastrado.{' '}
               <Link href="/lab/tutores/novo" className="font-semibold underline hover:no-underline">
@@ -240,8 +280,8 @@ export function PacienteForm({ tutores, defaultTutorId }: Props) {
               </Link>{' '}
               e volte aqui.
             </div>
-          )}
-        </div>
+          </div>
+        )}
       </div>
 
       {/* Dados físicos */}
@@ -249,62 +289,71 @@ export function PacienteForm({ tutores, defaultTutorId }: Props) {
         <div className="flex items-center gap-2 mb-1">
           <Scale className="h-4 w-4 text-brand-500" aria-hidden />
           <h2 className="font-semibold text-slate-800 dark:text-white text-sm uppercase tracking-wider">
-            Dados físicos <span className="text-slate-400 font-normal normal-case">(opcional)</span>
+            Dados físicos <span className="text-muted font-normal normal-case">(opcional)</span>
           </h2>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
           <div>
-            <label htmlFor="idade_anos" className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
-              Idade (anos)
-            </label>
-            <input
-              id="idade_anos"
-              name="idade_anos"
-              type="number"
-              min={0}
-              max={40}
-              step={1}
-              placeholder="0"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
-            />
+            <Field id="idade_anos" label="Idade (anos)" labelClassName={LABEL_CLASS} externalErrorId={erroDe('idade_anos')}>
+              {(control) => (
+              <input
+                {...control}
+                name="idade_anos"
+                type="number"
+                min={0}
+                max={40}
+                step={1}
+                placeholder="0"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-500 dark:border-white/40 aria-[invalid=true]:border-red-600 dark:aria-[invalid=true]:border-red-400 bg-white dark:bg-white/5 text-sm text-slate-900 dark:text-white placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
+              />
+              )}
+            </Field>
           </div>
 
           <div>
-            <label htmlFor="idade_meses" className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
-              Idade (meses)
-            </label>
-            <input
-              id="idade_meses"
-              name="idade_meses"
-              type="number"
-              min={0}
-              max={11}
-              step={1}
-              placeholder="0"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
-            />
+            <Field id="idade_meses" label="Idade (meses)" labelClassName={LABEL_CLASS} externalErrorId={erroDe('idade_meses')}>
+              {(control) => (
+              <input
+                {...control}
+                name="idade_meses"
+                type="number"
+                min={0}
+                max={11}
+                step={1}
+                placeholder="0"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-500 dark:border-white/40 aria-[invalid=true]:border-red-600 dark:aria-[invalid=true]:border-red-400 bg-white dark:bg-white/5 text-sm text-slate-900 dark:text-white placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
+              />
+              )}
+            </Field>
           </div>
 
           <div>
-            <label htmlFor="peso_atual" className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
-              Peso (kg)
-            </label>
-            <input
-              id="peso_atual"
-              name="peso_atual"
-              type="number"
-              min={0.01}
-              max={250}
-              step={0.1}
-              placeholder="0.0"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
-            />
+            <Field id="peso_atual" label="Peso (kg)" labelClassName={LABEL_CLASS} externalErrorId={erroDe('peso_atual')}>
+              {(control) => (
+              <input
+                {...control}
+                name="peso_atual"
+                type="number"
+                min={0.01}
+                max={250}
+                step={0.1}
+                placeholder="0.0"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-500 dark:border-white/40 aria-[invalid=true]:border-red-600 dark:aria-[invalid=true]:border-red-400 bg-white dark:bg-white/5 text-sm text-slate-900 dark:text-white placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
+              />
+              )}
+            </Field>
           </div>
         </div>
       </div>
 
       {/* Ações */}
+      <FormErrorSummary
+        id={SUMMARY_ID}
+        minimum={1}
+        className={FORM_ERROR_SUMMARY_CLASS}
+        items={resumo ? [{ message: resumo }] : []}
+      />
       {requiresVerification && (
         <div
           role="alert"

@@ -200,7 +200,7 @@ export function LoginForm({ redirectTo }: LoginFormProps) {
         className="w-full flex items-center justify-center gap-3 px-4 py-3 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 text-slate-700 dark:text-white font-medium text-sm hover:bg-slate-50 dark:hover:bg-white/10 hover:border-slate-300 dark:hover:border-white/20 transition-all duration-200 shadow-sm disabled:opacity-60 disabled:cursor-not-allowed group"
       >
         {isGooglePending ? (
-          <Loader2 className="h-5 w-5 animate-spin text-slate-500" aria-hidden />
+          <Loader2 className="h-5 w-5 animate-spin text-muted" aria-hidden />
         ) : (
           <GoogleIcon className="h-5 w-5 group-hover:scale-105 transition-transform duration-200" />
         )}
@@ -210,7 +210,7 @@ export function LoginForm({ redirectTo }: LoginFormProps) {
       {/* Divisor "ou continue com email" */}
       <div className="relative flex items-center justify-center">
         <div className="border-t border-slate-200 dark:border-white/10 w-full" />
-        <span className="bg-white dark:bg-[#0A0A0C] px-3 text-xs font-medium text-slate-400 uppercase tracking-wider shrink-0">
+        <span className="bg-white dark:bg-[#0A0A0C] px-3 text-xs font-medium text-muted uppercase tracking-wider shrink-0">
           ou com e-mail
         </span>
       </div>
@@ -262,7 +262,7 @@ export function LoginForm({ redirectTo }: LoginFormProps) {
             <button
               type="button"
               onClick={() => setShowPassword(!showPassword)}
-              className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600 dark:text-science-400 dark:hover:text-white transition-colors"
+              className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-muted hover:text-slate-600 dark:text-science-400 dark:hover:text-white transition-colors"
               aria-label={showPassword ? 'Ocultar campo de senha' : 'Mostrar campo de senha'}
             >
               {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}

@@ -49,14 +49,14 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
           showText
           orientation="vertical"
         />
-        <span className="text-xs font-semibold uppercase tracking-widest text-slate-400 dark:text-science-500">Lab Evolution</span>
+        <span className="text-xs font-semibold uppercase tracking-widest text-muted">Lab Evolution</span>
       </Link>
 
       {/* Card */}
       <div className="w-full max-w-md">
         <div className="glass-card rounded-2xl border border-slate-200 dark:border-white/10 shadow-xl shadow-slate-200/50 dark:shadow-none p-8">
           <h1 className="font-display text-2xl font-bold text-slate-900 dark:text-white mb-1">Entrar na plataforma</h1>
-          <p className={`text-sm text-slate-500 dark:text-science-200 ${authErrorMessage ? 'mb-4' : 'mb-8'}`}>Acesse o painel clínico do Lab Evolution</p>
+          <p className={`text-sm text-muted dark:text-science-200 ${authErrorMessage ? 'mb-4' : 'mb-8'}`}>Acesse o painel clínico do Lab Evolution</p>
           {authErrorMessage && (
             <p className="mb-5 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-300" role="alert">
               {authErrorMessage}
@@ -70,13 +70,13 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
           <LoginForm redirectTo={redirectTo} />
         </div>
 
-        <p className="text-center text-sm text-slate-400 mt-4">
+        <p className="text-center text-sm text-muted mt-4">
           <Link href="/auth/recuperar-senha" className="text-brand-600 dark:text-gold-400 font-semibold hover:underline">
             Esqueci minha senha
           </Link>
         </p>
 
-        <p className="text-center text-sm text-slate-400 mt-2">
+        <p className="text-center text-sm text-muted mt-2">
           Não tem conta?{' '}
           <Link href="/auth/cadastro" className="text-brand-600 dark:text-gold-400 font-semibold hover:underline">
             Solicitar acesso

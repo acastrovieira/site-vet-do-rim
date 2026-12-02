@@ -4,6 +4,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { Zap, AlertTriangle, CheckCircle2, Info, ExternalLink, ArrowRight } from 'lucide-react'
 import { gradeAKI } from '@/lib/aki-grading'
+import { Field } from '@/components/ui/Field'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -167,18 +168,11 @@ function classifyAKI(
 
 // ─── UI helpers ───────────────────────────────────────────────────────────────
 
-const inputCls  = 'w-full px-4 py-3 rounded-xl border border-slate-200 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500 bg-white'
+// O cartão da calculadora é claro nos dois temas (`surface-light` fixa os tokens
+// claros): rótulo e borda não usam variantes `dark:`.
+const inputCls  = 'w-full px-4 py-3 rounded-xl border border-slate-500 text-sm text-slate-900 placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-brand-500 bg-white'
 const selectCls = inputCls
-
-function Field({ id, label, hint, children }: { id: string; label: string; hint?: string; children: React.ReactNode }) {
-  return (
-    <div>
-      <label htmlFor={id} className="block text-sm font-medium text-slate-700 mb-1.5">{label}</label>
-      {children}
-      {hint && <p className="mt-1 text-xs text-slate-400">{hint}</p>}
-    </div>
-  )
-}
+const labelCls  = 'block text-sm font-medium text-slate-700 mb-1.5'
 
 function References() {
   const refs = [
@@ -242,7 +236,7 @@ export function IRACalculator() {
   }
 
   return (
-    <div className="bg-white rounded-3xl border border-slate-100 shadow-xl shadow-slate-200/40 overflow-hidden">
+    <div className="surface-light bg-white rounded-3xl border border-slate-100 shadow-xl shadow-slate-200/40 overflow-hidden">
       <div className="p-6 sm:p-8">
 
         {/* Criteria banner */}
@@ -257,24 +251,29 @@ export function IRACalculator() {
         <form onSubmit={handleSubmit} noValidate>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
 
-            <Field id="creat" label="Creatinina sérica atual (mg/dL) *"
+            <Field id="creat" label="Creatinina sérica atual (mg/dL)" required labelClassName={labelCls}
               hint="A faixa de creatinina não diferencia IRA de DRC sem contexto clínico.">
-              <input id="creat" name="creat" type="number" step="0.01" min="0.1" max="40"
-                placeholder="Ex: 3.8" className={inputCls} required />
+              {(control) => (
+                <input {...control} name="creat" type="number" step="0.01" min="0.1" max="40"
+                  placeholder="Ex: 3.8" className={inputCls} required />
+              )}
             </Field>
 
-            <Field id="uoStatus" label="Débito urinário (após fluidoterapia)"
+            <Field id="uoStatus" label="Débito urinário (após fluidoterapia)" labelClassName={labelCls}
               hint="IRIS 2026: subgrau O se < 1 mL/kg/h ou ausência de urina por 6h.">
-              <select id="uoStatus" name="uoStatus" className={selectCls}>
+              {(control) => (
+              <select {...control} name="uoStatus" className={selectCls}>
                 <option value="normal">Normal (≥ 1 mL/kg/h)</option>
                 <option value="oliguria">Oligúria (&lt; 1 mL/kg/h)</option>
                 <option value="anuria">Sem produção de urina por 6h</option>
                 <option value="nao_avaliado">Não avaliado</option>
               </select>
+              )}
             </Field>
 
-            <Field id="cause" label="Causa suspeita (informativo)">
-              <select id="cause" name="cause" className={selectCls}>
+            <Field id="cause" label="Causa suspeita (informativo)" labelClassName={labelCls}>
+              {(control) => (
+              <select {...control} name="cause" className={selectCls}>
                 <option value="">Não identificada</option>
                 <option value="prerenal">Pré-renal (desidratação, hipotensão, choque)</option>
                 <option value="isquemia">Isquemia renal</option>
@@ -283,6 +282,7 @@ export function IRACalculator() {
                 <option value="infeccioso">Infeccioso (leptospirose, pielonefrite)</option>
                 <option value="outro">Outro</option>
               </select>
+              )}
             </Field>
           </div>
 
@@ -310,13 +310,17 @@ export function IRACalculator() {
 
           {showPrev && (
             <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-5 p-4 bg-slate-50 rounded-xl border border-slate-100">
-              <Field id="prevCreat" label="Creatinina anterior (mg/dL)">
-                <input id="prevCreat" name="prevCreat" type="number" step="0.01" min="0.1" max="40"
-                  placeholder="Ex: 1.2" className={inputCls} />
+              <Field id="prevCreat" label="Creatinina anterior (mg/dL)" labelClassName={labelCls}>
+                {(control) => (
+                  <input {...control} name="prevCreat" type="number" step="0.01" min="0.1" max="40"
+                    placeholder="Ex: 1.2" className={inputCls} />
+                )}
               </Field>
-              <Field id="hours" label="Intervalo entre dosagens (horas)">
-                <input id="hours" name="hours" type="number" step="1" min="1" max="168"
-                  placeholder="Ex: 24" className={inputCls} />
+              <Field id="hours" label="Intervalo entre dosagens (horas)" labelClassName={labelCls}>
+                {(control) => (
+                  <input {...control} name="hours" type="number" step="1" min="1" max="168"
+                    placeholder="Ex: 24" className={inputCls} />
+                )}
               </Field>
             </div>
           )}
@@ -412,7 +416,7 @@ export function IRACalculator() {
               <div className="rounded-2xl bg-slate-50 border border-slate-100 p-5 flex flex-col sm:flex-row items-center justify-between gap-4">
                 <div>
                   <p className="font-semibold text-slate-800 text-sm">Acompanhe a evolução no Lab Evolution</p>
-                  <p className="text-xs text-slate-500 mt-1">Registre creatinina seriada e condutas no prontuário digital</p>
+                  <p className="text-xs text-muted mt-1">Registre creatinina seriada e condutas no prontuário digital</p>
                 </div>
                 <Link href="/lab" className="shrink-0 inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-brand-600 text-white font-semibold text-sm hover:bg-brand-700 transition-colors">
                   Acessar Lab <ArrowRight className="h-4 w-4" aria-hidden />

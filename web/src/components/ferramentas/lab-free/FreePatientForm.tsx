@@ -109,7 +109,7 @@ export function FreePatientForm({ revision, onSave, onCancel, onRefresh, onStora
             </div>
             <h2 id="free-patient-dialog-title" className="font-display text-lg font-bold text-slate-900 dark:text-white">Novo Paciente</h2>
           </div>
-          <button type="button" onClick={onCancel} disabled={saving} aria-label="Fechar cadastro de paciente" className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600 disabled:cursor-not-allowed disabled:opacity-50 dark:text-science-400 dark:hover:bg-white/5 dark:hover:text-white">
+          <button type="button" onClick={onCancel} disabled={saving} aria-label="Fechar cadastro de paciente" className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg p-1.5 text-muted transition-colors hover:bg-slate-100 hover:text-slate-600 disabled:cursor-not-allowed disabled:opacity-50 dark:text-science-400 dark:hover:bg-white/5 dark:hover:text-white">
             <X className="h-4 w-4" aria-hidden />
           </button>
         </div>
@@ -213,7 +213,7 @@ export function FreePatientForm({ revision, onSave, onCancel, onRefresh, onStora
           </div>
 
           {errors.length > 0 && (
-            <div id="free-patient-errors" role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-600 dark:border-red-500/20 dark:bg-red-500/10 dark:text-red-300">
+            <div id="free-patient-errors" role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700 dark:border-red-500/20 dark:bg-red-500/10 dark:text-red-300">
               {errors.map((error) => <p key={error}>{error}</p>)}
             </div>
           )}

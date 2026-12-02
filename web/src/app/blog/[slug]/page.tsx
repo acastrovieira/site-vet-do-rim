@@ -88,7 +88,7 @@ export default async function BlogPostPage({ params }: Props) {
           <nav className="mb-8" aria-label="Navegação de breadcrumb">
             <Link
               href="/blog"
-              className="inline-flex items-center gap-1.5 text-sm text-slate-500 dark:text-science-200 hover:text-slate-900 dark:hover:text-white transition-colors"
+              className="inline-flex items-center gap-1.5 text-sm text-muted dark:text-science-200 hover:text-slate-900 dark:hover:text-white transition-colors"
             >
               <ArrowLeft className="h-4 w-4" aria-hidden />
               Blog Científico
@@ -102,7 +102,7 @@ export default async function BlogPostPage({ params }: Props) {
                 <Tag className="h-3 w-3" aria-hidden />
                 {frontmatter.categoria}
               </span>
-              <span className="inline-flex items-center gap-1.5 text-xs text-slate-400 dark:text-science-300">
+              <span className="inline-flex items-center gap-1.5 text-xs text-muted dark:text-science-300">
                 <Calendar className="h-3.5 w-3.5" aria-hidden />
                 {formatCivilDate(frontmatter.date, {
                   day: '2-digit',
@@ -110,7 +110,7 @@ export default async function BlogPostPage({ params }: Props) {
                   year: 'numeric',
                 })}
               </span>
-              <span className="inline-flex items-center gap-1.5 text-xs text-slate-400 dark:text-science-300">
+              <span className="inline-flex items-center gap-1.5 text-xs text-muted dark:text-science-300">
                 <Clock className="h-3.5 w-3.5" aria-hidden />
                 {frontmatter.leitura} de leitura
               </span>
@@ -120,7 +120,7 @@ export default async function BlogPostPage({ params }: Props) {
               {frontmatter.title}
             </h1>
 
-            <p className="text-lg text-slate-500 dark:text-science-200 leading-relaxed">
+            <p className="text-lg text-muted dark:text-science-200 leading-relaxed">
               {frontmatter.description}
             </p>
 
@@ -131,7 +131,7 @@ export default async function BlogPostPage({ params }: Props) {
               <div>
                 <p className="text-sm font-semibold text-slate-900 dark:text-white">{frontmatter.autor}</p>
                 {frontmatter.crmv && (
-                  <p className="text-xs text-slate-400 dark:text-science-300">{frontmatter.crmv}</p>
+                  <p className="text-xs text-muted dark:text-science-300">{frontmatter.crmv}</p>
                 )}
               </div>
             </div>
@@ -148,7 +148,7 @@ export default async function BlogPostPage({ params }: Props) {
 
           {/* Footer do artigo */}
           <footer className="mt-12 pt-8 border-t border-slate-100 dark:border-white/10">
-            <p className="text-xs text-slate-400 dark:text-science-300 leading-relaxed mb-6">
+            <p className="text-xs text-muted dark:text-science-300 leading-relaxed mb-6">
               ⚠️ Este artigo tem caráter educacional e informativo. Não substitui avaliação clínica
               presencial nem o julgamento do médico veterinário responsável pelo paciente.
             </p>

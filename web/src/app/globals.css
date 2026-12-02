@@ -69,6 +69,9 @@
   --color-gold-400: #C8A97A;
   --color-gold-500: #B8922A;
   --color-gold-600: #8E7020;
+  /* ITER-005 (AC4, D1): dourado como texto sobre fundo claro. Alias do
+     --color-sand-700 (nenhuma cor nova); uso: text-gold-700 dark:text-gold-400. */
+  --color-gold-700: #6B5318;
 
   /* Clinical aliases → navy */
   --color-clinical-50:  #EEF3FA;
@@ -81,6 +84,12 @@
   --color-clinical-900: #091530;
 }
 
+/* ITER-005 (AC3, D1): utilitário `text-muted` (e `placeholder:text-muted`)
+   para texto secundário. Lê --text-muted, que troca com o tema (.dark). */
+@theme inline {
+  --color-muted: var(--text-muted);
+}
+
 /* ── Base ───────────────────────────────────────────────── */
 @layer base {
   :root {
@@ -88,7 +97,7 @@
     --bg-alt: #EBF1FC;
     --text-heading: #0D1F3C;
     --text-body: #2B4A7A;
-    --text-muted: #7A9BC8;
+    --text-muted: #4A6A9C; /* ITER-005 (AC3): era #7A9BC8 (2,69:1); >= 4,83:1 nos fundos claros */
     --card-bg: #FFFFFF;
     --card-border: #D4E2F5;
     --card-shadow: rgba(30, 77, 140, 0.08);
@@ -96,6 +105,8 @@
     --navy-primary-hover: #152F58;
     --navy-accent-bg: #EEF3FA;
     --sky-accent: #0E87E0;
+    /* ITER-005: anel de foco visível global (1.4.11, >= 3:1 nos fundos do tema) */
+    --focus-ring: #1E4D8C;
   }
 
   html {
@@ -117,6 +128,13 @@
   }
 
   :target { scroll-margin-top: 5rem; }
+
+  /* ITER-005 (especificação 1.4, item 6): foco visível global. Componentes com
+     focus:outline-none + focus:ring-* continuam com o anel próprio (utilitário vence a base). */
+  :focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
 
   ::-webkit-scrollbar { width: 5px; }
   ::-webkit-scrollbar-track { background: #EBF1FC; }
@@ -160,6 +178,36 @@
   .text-gradient-gold,
   .dark .dark\:text-gradient-gold {
     background: linear-gradient(135deg, #D8C8A4 0%, #C8A97A 50%, #B8922A 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  /* ITER-005 (AC5): no tema escuro o gradiente da marca usa as paradas douradas
+     já existentes (pior parada 5,39:1; as azuis chegavam a 1,00:1 no navy). */
+  .dark .text-gradient-brand,
+  .dark .text-gradient-clinical {
+    background: linear-gradient(135deg, #D8C8A4 0%, #C8A97A 50%, #B8922A 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  /* ITER-005: superfície clara nos dois temas (ex.: cartão da calculadora de IRA).
+     Fixa os tokens claros para `text-muted` e o anel de foco não herdarem os do .dark. */
+  .surface-light {
+    --text-muted: #4A6A9C;
+    --focus-ring: #1E4D8C;
+  }
+
+  /* ITER-005 (AC5): superfícies que continuam claras no tema escuro (cartão
+     .surface-light e as páginas cujo <main> é bg-science-50 sem variante dark:)
+     mantêm o gradiente azul da marca, que passa sobre fundo claro (>= 4,35:1);
+     o dourado do tema escuro reprovaria ali (1,55:1). */
+  .dark .surface-light .text-gradient-brand,
+  .dark .surface-light .text-gradient-clinical,
+  .dark main.bg-science-50:not([class*="dark:bg-"]) .text-gradient-brand,
+  .dark main.bg-science-50:not([class*="dark:bg-"]) .text-gradient-clinical {
+    background: linear-gradient(135deg, #3E71B8 0%, #1A3A6B 60%, #091530 100%);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     background-clip: text;
@@ -562,7 +610,7 @@
   --tw-prose-headings: #0D1F3C;
   --tw-prose-links: #1A3A6B;
   --tw-prose-bold: #0D1F3C;
-  --tw-prose-quotes: #7A9BC8;
+  --tw-prose-quotes: var(--text-muted); /* ITER-005: era #7A9BC8 (2,69:1) */
   --tw-prose-code: #1A3A6B;
   max-width: 72ch;
   color: var(--tw-prose-body);
@@ -649,6 +697,7 @@
     --navy-primary-hover: #6F98D1;
     --navy-accent-bg: rgba(200, 169, 122, 0.1);
     --sky-accent: #38A4F5;
+    --focus-ring: #C8A97A;
   }
 
   .dark ::-webkit-scrollbar-track { background: #091530; }

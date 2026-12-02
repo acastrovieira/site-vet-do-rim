@@ -42,7 +42,7 @@ export default function EstadiamentoIRISPage() {
               Estadiamento{' '}
               <span className="text-gradient-brand">IRIS da DRC</span>
             </h1>
-            <p className="text-slate-500 dark:text-science-200 text-lg max-w-2xl mx-auto leading-relaxed">
+            <p className="text-muted dark:text-science-200 text-lg max-w-2xl mx-auto leading-relaxed">
               Compare os marcadores com as faixas IRIS após o diagnóstico de DRC.
               O resultado precisa ser confirmado pelo médico-veterinário.
             </p>
@@ -50,7 +50,7 @@ export default function EstadiamentoIRISPage() {
 
           <IRISStagingModel />
 
-          <p className="mt-8 text-center text-xs text-slate-400 dark:text-science-400 max-w-lg mx-auto leading-relaxed">
+          <p className="mt-8 text-center text-xs text-muted max-w-lg mx-auto leading-relaxed">
             ⚠️ Baseado nas diretrizes IRIS 2026. O estadiamento só se aplica a paciente estável,
             hidratado e com DRC diagnosticada. Não substitui avaliação clínica presencial.
           </p>

@@ -80,7 +80,7 @@ export default async function PacientesPage({ searchParams }: PacientesPageProps
     ativo: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300',
     em_tratamento: 'bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-300',
     alta: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300',
-    inativo: 'bg-slate-50 text-slate-500 dark:bg-white/10 dark:text-science-300',
+    inativo: 'bg-slate-50 text-muted dark:bg-white/10 dark:text-science-300',
     obito: 'bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300',
   }
 
@@ -90,7 +90,7 @@ export default async function PacientesPage({ searchParams }: PacientesPageProps
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="font-display text-2xl font-bold text-slate-900 dark:text-white">Pacientes</h1>
-          <p className="text-slate-500 dark:text-science-200 mt-1 text-sm">
+          <p className="text-muted dark:text-science-200 mt-1 text-sm">
             Pacientes renais cadastrados · Lab Evolution
           </p>
         </div>
@@ -107,7 +107,7 @@ export default async function PacientesPage({ searchParams }: PacientesPageProps
 
       <form action="/lab/pacientes" method="get" className="flex flex-col gap-2 sm:flex-row" role="search">
         <div className="relative flex-1">
-        <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 dark:text-science-400" aria-hidden />
+        <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted" aria-hidden />
         <input
           name="q"
           type="search"
@@ -134,7 +134,7 @@ export default async function PacientesPage({ searchParams }: PacientesPageProps
           <div className="flex flex-col items-center justify-center px-6 py-16 text-center" role="alert">
             <AlertTriangle className="h-11 w-11 mb-4 text-amber-500" strokeWidth={1.5} aria-hidden />
             <p className="font-semibold text-slate-700 dark:text-science-100">Não foi possível carregar os pacientes</p>
-            <p className="text-sm text-slate-500 dark:text-science-200 mt-1 max-w-md">
+            <p className="text-sm text-muted dark:text-science-200 mt-1 max-w-md">
               Nenhum dado foi alterado. Verifique sua conexão e tente novamente.
             </p>
             <Link
@@ -146,9 +146,9 @@ export default async function PacientesPage({ searchParams }: PacientesPageProps
             </Link>
           </div>
         ) : !pets || pets.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-20 text-slate-400 dark:text-science-400">
+          <div className="flex flex-col items-center justify-center py-20 text-muted">
             <FlaskConical className="h-12 w-12 mb-4 opacity-30" strokeWidth={1.5} aria-hidden />
-            <p className="font-semibold text-slate-500 dark:text-science-200">{query ? 'Nenhum paciente encontrado' : 'Nenhum paciente cadastrado'}</p>
+            <p className="font-semibold text-muted dark:text-science-200">{query ? 'Nenhum paciente encontrado' : 'Nenhum paciente cadastrado'}</p>
             <p className="text-sm mt-1">{query ? 'Tente outro nome ou limpe a busca.' : 'Adicione o primeiro paciente para começar.'}</p>
           </div>
         ) : (
@@ -156,10 +156,10 @@ export default async function PacientesPage({ searchParams }: PacientesPageProps
             <table className="w-full text-sm" role="table" aria-label="Lista de pacientes">
               <thead>
                 <tr className="border-b border-slate-100 dark:border-white/10 bg-slate-50/50 dark:bg-white/5">
-                  <th className="text-left px-5 py-3.5 text-xs font-semibold text-slate-500 dark:text-science-200 uppercase tracking-wider">Paciente</th>
-                  <th className="text-left px-5 py-3.5 text-xs font-semibold text-slate-500 dark:text-science-200 uppercase tracking-wider hidden sm:table-cell">Espécie</th>
-                  <th className="text-left px-5 py-3.5 text-xs font-semibold text-slate-500 dark:text-science-200 uppercase tracking-wider hidden md:table-cell">Tutor</th>
-                  <th className="text-left px-5 py-3.5 text-xs font-semibold text-slate-500 dark:text-science-200 uppercase tracking-wider">Status</th>
+                  <th className="text-left px-5 py-3.5 text-xs font-semibold text-muted dark:text-science-200 uppercase tracking-wider">Paciente</th>
+                  <th className="text-left px-5 py-3.5 text-xs font-semibold text-muted dark:text-science-200 uppercase tracking-wider hidden sm:table-cell">Espécie</th>
+                  <th className="text-left px-5 py-3.5 text-xs font-semibold text-muted dark:text-science-200 uppercase tracking-wider hidden md:table-cell">Tutor</th>
+                  <th className="text-left px-5 py-3.5 text-xs font-semibold text-muted dark:text-science-200 uppercase tracking-wider">Status</th>
                   <th className="px-5 py-3.5" aria-label="Ações" />
                 </tr>
               </thead>
@@ -178,7 +178,7 @@ export default async function PacientesPage({ searchParams }: PacientesPageProps
                           >
                             {pet.nome}
                           </Link>
-                          <p className="text-xs text-slate-400 dark:text-science-400">{pet.raca ?? 'Raça não informada'}</p>
+                          <p className="text-xs text-muted">{pet.raca ?? 'Raça não informada'}</p>
                         </div>
                       </div>
                     </td>
@@ -187,7 +187,7 @@ export default async function PacientesPage({ searchParams }: PacientesPageProps
                       {pet.tutores?.nome ?? '—'}
                     </td>
                     <td className="px-5 py-4">
-                      <span className={`inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold capitalize ${statusColors[pet.status_paciente] ?? 'bg-slate-50 text-slate-500 dark:bg-white/10 dark:text-science-300'}`}>
+                      <span className={`inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold capitalize ${statusColors[pet.status_paciente] ?? 'bg-slate-50 text-muted dark:bg-white/10 dark:text-science-300'}`}>
                         {pet.status_paciente}
                       </span>
                     </td>

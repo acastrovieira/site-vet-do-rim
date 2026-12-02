@@ -88,7 +88,7 @@ export function LabEvolutionTable({ laudos, especie }: Props) {
           <Activity className="h-6 w-6 text-brand-300" />
         </div>
         <p className="font-bold text-slate-600 dark:text-science-100">Nenhum exame estruturado ainda</p>
-        <p className="mt-1.5 text-sm text-slate-400 dark:text-science-400">
+        <p className="mt-1.5 text-sm text-muted">
           Envie um laudo e extraia os valores gratuitamente no dispositivo para gerar a tabela evolutiva.
         </p>
       </div>
@@ -104,7 +104,7 @@ export function LabEvolutionTable({ laudos, especie }: Props) {
             <Activity className="h-4 w-4 text-brand-500" />
             Evolução Laboratorial
           </h3>
-          <p className="mt-0.5 text-xs text-slate-400 dark:text-science-400">
+          <p className="mt-0.5 text-xs text-muted">
             {validLaudos.length} exame{validLaudos.length !== 1 ? 's' : ''} estruturado{validLaudos.length !== 1 ? 's' : ''}
             {' · '}
             Faixa impressa no laudo quando completa; registros sem evidência permanecem sem classificação
@@ -131,10 +131,10 @@ export function LabEvolutionTable({ laudos, especie }: Props) {
                 >
                   Parâmetro
                 </th>
-                <th className="min-w-[70px] px-3 py-3 text-left text-[10px] font-bold uppercase tracking-wider text-white/60">
+                <th className="min-w-[70px] px-3 py-3 text-left text-[10px] font-bold uppercase tracking-wider text-white/80">
                   Unidade
                 </th>
-                <th className="min-w-[80px] px-3 py-3 text-center text-[10px] font-bold uppercase tracking-wider text-white/60">
+                <th className="min-w-[80px] px-3 py-3 text-center text-[10px] font-bold uppercase tracking-wider text-white/80">
                   Ref.
                 </th>
                 {validLaudos.map((laudo) => {
@@ -150,7 +150,7 @@ export function LabEvolutionTable({ laudos, especie }: Props) {
                           </div>
                         )}
                         {lab && (
-                          <div className="mt-0.5 text-[10px] font-medium text-white/40 truncate max-w-[90px]">
+                          <div className="mt-0.5 text-[10px] font-medium text-white/80 truncate max-w-[90px]">
                             {lab}
                           </div>
                         )}
@@ -158,7 +158,7 @@ export function LabEvolutionTable({ laudos, especie }: Props) {
                     </th>
                   )
                 })}
-                <th className="min-w-[50px] px-2 py-3 text-center text-[10px] font-bold uppercase tracking-wider text-white/60">
+                <th className="min-w-[50px] px-2 py-3 text-center text-[10px] font-bold uppercase tracking-wider text-white/80">
                   Tend.
                 </th>
               </tr>
@@ -184,7 +184,7 @@ export function LabEvolutionTable({ laudos, especie }: Props) {
       </div>
 
       {/* Legenda */}
-      <div className="flex flex-wrap items-center gap-4 text-[11px] text-slate-400 dark:text-science-400">
+      <div className="flex flex-wrap items-center gap-4 text-[11px] text-muted">
         <span className="flex items-center gap-1.5">
           <span className="inline-block h-2 w-2 rounded-full bg-red-400" />
           Acima da referência
@@ -238,15 +238,15 @@ function CategorySection({
             className="flex w-full items-center gap-2 px-4 py-2.5 text-left"
           >
             <span className="text-sm">{CATEGORY_EMOJI[category] ?? '📋'}</span>
-            <span className="text-[11px] font-bold uppercase tracking-widest text-slate-500 dark:text-science-200">
+            <span className="text-[11px] font-bold uppercase tracking-widest text-muted dark:text-science-200">
               {category}
             </span>
             {isCollapsed ? (
-              <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
+              <ChevronDown className="h-3.5 w-3.5 text-muted" />
             ) : (
-              <ChevronUp className="h-3.5 w-3.5 text-slate-400" />
+              <ChevronUp className="h-3.5 w-3.5 text-muted" />
             )}
-            <span className="text-[10px] text-slate-300 dark:text-science-500 ml-auto">
+            <span className="text-[10px] text-muted ml-auto">
               {rows.length} parâmetro{rows.length !== 1 ? 's' : ''}
             </span>
           </button>
@@ -297,12 +297,12 @@ function CategorySection({
               </td>
 
               {/* Unidade */}
-              <td className="px-3 py-2.5 text-xs font-medium text-slate-400 dark:text-science-400">
+              <td className="px-3 py-2.5 text-xs font-medium text-muted">
                 {unitLabel}
               </td>
 
               {/* Referência */}
-              <td className="px-3 py-2.5 text-center text-[11px] text-slate-300 dark:text-science-500">
+              <td className="px-3 py-2.5 text-center text-[11px] text-muted">
                 {hasLaboratoryReference ? 'por laudo' : '—'}
               </td>
 
@@ -317,9 +317,9 @@ function CategorySection({
                     key={v.laudoId}
                     className={`px-3 py-2.5 text-center text-[13px] font-semibold transition-colors ${
                       v.value === null
-                        ? 'text-slate-200 dark:text-science-700'
+                        ? 'text-slate-200 dark:text-muted'
                         : isAbove
-                        ? 'bg-red-50/70 text-red-600 dark:bg-red-500/10 dark:text-red-300'
+                        ? 'bg-red-50/70 text-red-700 dark:bg-red-500/10 dark:text-red-300'
                         : isBelow
                         ? 'bg-blue-50/70 text-blue-600 dark:bg-blue-500/10 dark:text-blue-300'
                         : 'text-slate-800 dark:text-white'

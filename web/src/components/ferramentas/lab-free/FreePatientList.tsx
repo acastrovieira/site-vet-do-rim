@@ -124,7 +124,7 @@ export function FreePatientList({ patients, exams, revision, onSelect, onNew, on
           >
             Pacientes
           </h2>
-          <p className="mt-0.5 text-sm text-slate-400 dark:text-science-400">
+          <p className="mt-0.5 text-sm text-muted">
             {patients.length === 0
               ? 'Nenhum paciente cadastrado'
               : `${patients.length} paciente${patients.length !== 1 ? 's' : ''} · ${totalExams} exame${totalExams !== 1 ? 's' : ''}`}
@@ -148,7 +148,7 @@ export function FreePatientList({ patients, exams, revision, onSelect, onNew, on
       {/* Search */}
       {patients.length > 2 && (
         <div className="relative mb-5">
-          <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400 dark:text-science-400" />
+          <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
           <input
             className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-11 pr-4 text-sm text-slate-900 outline-none transition-colors focus:border-brand-300 focus:bg-white focus:ring-2 focus:ring-brand-100 dark:border-white/10 dark:bg-white/5 dark:text-white dark:placeholder:text-science-500 dark:focus:bg-white/10 dark:focus:ring-gold-400/20"
             placeholder="Buscar por nome, tutor, espécie ou raça..."
@@ -174,7 +174,7 @@ export function FreePatientList({ patients, exams, revision, onSelect, onNew, on
             <h2 className="mb-2 text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">
               Planilha Laboratorial
             </h2>
-            <p className="mx-auto mb-8 max-w-md leading-relaxed text-slate-500 dark:text-science-200">
+            <p className="mx-auto mb-8 max-w-md leading-relaxed text-muted dark:text-science-200">
               Cadastre pacientes e acompanhe a evolução dos exames laboratoriais com planilha visual interativa e exportação em PDF.
             </p>
 
@@ -189,7 +189,7 @@ export function FreePatientList({ patients, exams, revision, onSelect, onNew, on
                     <span className="flex h-6 w-6 items-center justify-center rounded-full bg-brand-50 text-xs font-bold text-brand-600">{step}</span>
                     <p className="font-semibold text-slate-700 dark:text-science-100">{title}</p>
                   </div>
-                  <p className="ml-8 text-xs leading-relaxed text-slate-400 dark:text-science-400">{desc}</p>
+                  <p className="ml-8 text-xs leading-relaxed text-muted">{desc}</p>
                 </div>
               ))}
             </div>
@@ -205,7 +205,7 @@ export function FreePatientList({ patients, exams, revision, onSelect, onNew, on
         </div>
       ) : filtered.length === 0 ? (
         <div className="rounded-2xl border border-slate-100 bg-white py-12 text-center shadow-sm dark:border-white/10 dark:bg-[#0F2244]">
-          <p className="break-all text-slate-500 dark:text-science-200">Nenhum paciente encontrado para &ldquo;{query}&rdquo;</p>
+          <p className="break-all text-muted dark:text-science-200">Nenhum paciente encontrado para &ldquo;{query}&rdquo;</p>
         </div>
       ) : (
         <div className="space-y-3">
@@ -230,7 +230,7 @@ export function FreePatientList({ patients, exams, revision, onSelect, onNew, on
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-[15px] font-bold tracking-tight text-slate-900 dark:text-white">{p.petName}</p>
-                    <p className="mt-0.5 truncate text-sm text-slate-500 dark:text-science-200">
+                    <p className="mt-0.5 truncate text-sm text-muted dark:text-science-200">
                       {p.species}{p.breed ? ` · ${p.breed}` : ''} · Tutor: {p.tutorName}
                     </p>
                     {examCount > 0 && (
@@ -242,7 +242,7 @@ export function FreePatientList({ patients, exams, revision, onSelect, onNew, on
                     )}
                   </div>
                   <div className="ml-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-slate-50 dark:bg-white/5">
-                    <ChevronRight className="h-4 w-4 text-slate-400 dark:text-science-400" aria-hidden />
+                    <ChevronRight className="h-4 w-4 text-muted" aria-hidden />
                   </div>
                 </button>
 
@@ -253,7 +253,7 @@ export function FreePatientList({ patients, exams, revision, onSelect, onNew, on
                     setDeleteError('')
                     setOperationError('')
                   }}
-                  className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl p-2 text-slate-400 transition-all duration-150 hover:bg-red-50 hover:text-red-500 dark:text-science-400 dark:hover:bg-red-500/10 dark:hover:text-red-300"
+                  className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl p-2 text-muted transition-all duration-150 hover:bg-red-50 hover:text-red-500 dark:text-science-400 dark:hover:bg-red-500/10 dark:hover:text-red-300"
                   aria-label={`Excluir paciente ${p.petName}`}
                 >
                   <Trash2 className="h-4 w-4" aria-hidden />
@@ -277,7 +277,7 @@ export function FreePatientList({ patients, exams, revision, onSelect, onNew, on
             className="w-full max-w-sm max-h-[calc(100dvh-1.5rem)] overflow-y-auto rounded-2xl border border-slate-100 bg-white p-6 shadow-2xl dark:border-white/10 dark:bg-[#0F2244]"
           >
             <h3 id="free-delete-patient-title" className="mb-2 font-display text-lg font-bold text-slate-900 dark:text-white">Excluir paciente?</h3>
-            <p id="free-delete-patient-description" className="mb-5 text-sm text-slate-500 dark:text-science-200">
+            <p id="free-delete-patient-description" className="mb-5 text-sm text-muted dark:text-science-200">
               {pendingDelete.patient.petName} e {pendingDelete.examCount} exame{pendingDelete.examCount === 1 ? '' : 's'} serão removidos. Esta ação não pode ser desfeita.
             </p>
             {deleteError && <p role="alert" className="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-500/10 dark:text-red-300">{deleteError}</p>}

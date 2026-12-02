@@ -19,7 +19,7 @@ export default function PrivacidadePage() {
       <main id="main-content" className="pt-24 pb-16">
         <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
           <nav className="mb-8" aria-label="Breadcrumb">
-            <Link href="/" className="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white transition-colors">
+            <Link href="/" className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-slate-900 dark:text-slate-300 dark:hover:text-white transition-colors">
               <ArrowLeft className="h-4 w-4" aria-hidden />
               Início
             </Link>
@@ -29,7 +29,7 @@ export default function PrivacidadePage() {
             <h1 className="font-display text-3xl sm:text-4xl font-bold text-slate-900 dark:text-slate-100 mb-3">
               Política de Privacidade
             </h1>
-            <p className="text-slate-500 dark:text-slate-300 text-sm">
+            <p className="text-muted dark:text-slate-300 text-sm">
               Última atualização: 17 de julho de 2026 · Versão preliminar
             </p>
           </header>
@@ -152,7 +152,7 @@ export default function PrivacidadePage() {
           <div className="mt-10 pt-6 border-t border-slate-100 dark:border-slate-700">
             <Link
               href="/legal/termos"
-              className="text-sm text-brand-600 font-semibold hover:underline"
+              className="text-sm text-brand-600 dark:text-gold-400 font-semibold hover:underline"
             >
               Ver Termos de Uso →
             </Link>

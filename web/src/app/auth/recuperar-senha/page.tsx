@@ -31,14 +31,14 @@ export default async function RecuperarSenhaPage({ searchParams }: RecuperarSenh
           showText
           orientation="vertical"
         />
-        <span className="text-xs font-semibold uppercase tracking-widest text-slate-400 dark:text-science-500">Lab Evolution</span>
+        <span className="text-xs font-semibold uppercase tracking-widest text-muted">Lab Evolution</span>
       </Link>
 
       {/* Card */}
       <div className="w-full max-w-md">
         <div className="bg-white dark:bg-[#0F2244] rounded-2xl border border-slate-100 dark:border-white/10 shadow-xl shadow-slate-200/50 dark:shadow-black/20 p-8">
           <h1 className="font-display text-2xl font-bold text-slate-900 dark:text-white mb-1">Recuperar senha</h1>
-          <p className={`text-sm text-slate-500 dark:text-science-200 ${linkError ? 'mb-4' : 'mb-8'}`}>
+          <p className={`text-sm text-muted dark:text-science-200 ${linkError ? 'mb-4' : 'mb-8'}`}>
             Informe seu e-mail cadastrado e enviaremos um link para redefinir sua senha.
           </p>
           {linkError && (
@@ -49,7 +49,7 @@ export default async function RecuperarSenhaPage({ searchParams }: RecuperarSenh
           <RecoverForm />
         </div>
 
-        <p className="text-center text-sm text-slate-400 dark:text-science-400 mt-6">
+        <p className="text-center text-sm text-muted mt-6">
           Lembrou a senha?{' '}
           <Link href="/auth/login" className="text-brand-600 dark:text-gold-400 font-semibold hover:underline">
             Entrar

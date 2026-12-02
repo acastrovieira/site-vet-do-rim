@@ -121,7 +121,7 @@ export function FerramentasShowcase() {
           }}
         >
           {badge && (
-            <span className="absolute top-3 right-3 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-gold-400/20 text-gold-400 border border-gold-400/30">
+            <span className="absolute top-3 right-3 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-gold-400/20 text-sand-300 border border-gold-400/30">
               {badge}
             </span>
           )}
@@ -134,12 +134,12 @@ export function FerramentasShowcase() {
             <h3 className="font-display font-semibold text-white text-sm leading-snug mb-1">
               {title}
             </h3>
-            <p className="text-xs text-white/50 leading-relaxed">
+            <p className="text-xs text-white/75 leading-relaxed">
               {description}
             </p>
           </div>
 
-          <div className="mt-auto flex items-center gap-1 text-xs font-semibold text-white/40 group-hover:text-white/70 transition-colors duration-200">
+          <div className="mt-auto flex items-center gap-1 text-xs font-semibold text-white/75 group-hover:text-white transition-colors duration-200">
             {cta}
             <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform duration-200" aria-hidden />
           </div>

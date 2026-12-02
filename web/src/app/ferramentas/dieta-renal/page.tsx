@@ -40,7 +40,7 @@ export default function DietaRenalPage() {
                 Terapêutica Renal
               </span>
             </h1>
-            <p className="text-slate-500 dark:text-science-200 text-lg max-w-2xl mx-auto leading-relaxed">
+            <p className="text-muted dark:text-science-200 text-lg max-w-2xl mx-auto leading-relaxed">
               Esta calculadora está temporariamente indisponível enquanto as tabelas por produto,
               critérios de ingestão e limites de uso passam por revisão independente.
             </p>

@@ -1,12 +1,14 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { isMutationOutcomeAmbiguous, requestJsonMutation } from '@/lib/client-mutation'
 import { createIdempotentSubmitter } from '@/lib/lab/lab-submission'
 import type { HemogramaKey } from '@/lib/lab/reference-values'
 import { todayInSaoPaulo } from '@/lib/civil-date'
 import { buildManualItems, validateManualDates } from '@/lib/lab/manual-entry-input'
+import { Field } from '@/components/ui/Field'
+import { useFocusFirstInvalid } from '@/hooks/useFocusFirstInvalid'
 
 export interface ManualExamFormProps {
   petId: string
@@ -89,6 +91,19 @@ const PARAMETER_CATEGORIES: ParameterCategory[] = [
   },
 ]
 
+/** Campo que provocou o erro geral (AC8): o alerta geral continua sendo a mensagem única. */
+type InvalidTarget =
+  | { kind: 'collection' }
+  | { kind: 'result' }
+  | { kind: 'param'; key: HemogramaKey; part: 'value' | 'refs' }
+
+const ERROR_ID = 'manual-exam-erro'
+const LABEL_CLASS = 'block text-xs font-medium text-slate-700 dark:text-slate-200'
+const DATE_INPUT_CLASS =
+  'mt-1 w-full rounded-lg border border-slate-500 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-muted focus:border-teal-500 focus:outline-none aria-[invalid=true]:border-red-600 dark:border-white/40 dark:bg-slate-900/60 dark:text-white dark:aria-[invalid=true]:border-red-400'
+const REF_INPUT_CLASS =
+  'rounded border border-slate-500 bg-slate-50 px-2 py-1 text-xs text-slate-700 placeholder:text-muted focus:border-teal-500 focus:outline-none aria-[invalid=true]:border-red-600 dark:border-white/40 dark:bg-slate-900/40 dark:text-slate-200 dark:aria-[invalid=true]:border-red-400'
+
 interface ParameterInputState {
   value: string
   unit: string
@@ -126,6 +141,10 @@ export function ManualExamForm({ petId, petSpecies }: ManualExamFormProps) {
   const [submitting, setSubmitting] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [successMessage, setSuccessMessage] = useState<string | null>(null)
+  const [invalidTarget, setInvalidTarget] = useState<InvalidTarget | null>(null)
+  const [attempt, setAttempt] = useState(0)
+  const formRef = useRef<HTMLFormElement>(null)
+  useFocusFirstInvalid(formRef, attempt)
 
   function updateParameter(key: HemogramaKey, field: keyof ParameterInputState, nextValue: string) {
     setParamState((prev) => ({
@@ -150,21 +169,32 @@ export function ManualExamForm({ petId, petSpecies }: ManualExamFormProps) {
 
     setErrorMessage(null)
     setSuccessMessage(null)
+    setInvalidTarget(null)
 
-    const dateError = validateManualDates(collectionDate, resultDate, todayInSaoPaulo())
+    const today = todayInSaoPaulo()
+    const dateError = validateManualDates(collectionDate, resultDate, today)
     if (dateError) {
       setErrorMessage(dateError)
+      // Mesma regra, só para localizar o campo: sem a data do resultado, o erro é da coleta.
+      setInvalidTarget({ kind: validateManualDates(collectionDate, '', today) ? 'collection' : 'result' })
+      setAttempt((n) => n + 1)
       return
     }
 
-    const built = buildManualItems(
-      PARAMETER_CATEGORIES.flatMap((category) => category.parameters.map((param) => ({
-        ...param,
-        ...paramState[param.key],
-      }))),
-    )
+    const fields = PARAMETER_CATEGORIES.flatMap((category) => category.parameters.map((param) => ({
+      ...param,
+      ...paramState[param.key],
+    })))
+    const built = buildManualItems(fields)
     if (!built.ok) {
       setErrorMessage(built.message)
+      // Mesma função, parâmetro a parâmetro, só para localizar o campo da mensagem.
+      const failing = fields.find((field) => !buildManualItems([field]).ok)
+      if (failing) {
+        const valueOk = buildManualItems([{ ...failing, refMin: '', refMax: '' }]).ok
+        setInvalidTarget({ kind: 'param', key: failing.key, part: valueOk ? 'refs' : 'value' })
+      }
+      setAttempt((n) => n + 1)
       return
     }
     const items = built.items
@@ -246,9 +276,10 @@ export function ManualExamForm({ petId, petSpecies }: ManualExamFormProps) {
       )}
 
       {isOpen && (
-        <form onSubmit={handleSubmit} className="border-t border-slate-200 p-4 dark:border-white/10 sm:p-5">
+        <form ref={formRef} onSubmit={handleSubmit} className="border-t border-slate-200 p-4 dark:border-white/10 sm:p-5">
           {errorMessage && (
             <div
+              id={ERROR_ID}
               role="alert"
               className="mb-4 rounded-lg border border-rose-500/30 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-800 dark:bg-rose-500/15 dark:text-rose-200"
             >
@@ -257,58 +288,58 @@ export function ManualExamForm({ petId, petSpecies }: ManualExamFormProps) {
           )}
 
           <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <div>
-              <label
-                htmlFor="manual-exam-collection-date"
-                className="block text-xs font-medium text-slate-700 dark:text-slate-200"
-              >
-                Data da coleta <span className="text-rose-500">*</span>
-              </label>
-              <input
-                id="manual-exam-collection-date"
-                type="date"
-                required
-                max={todayInSaoPaulo()}
-                value={collectionDate}
-                onChange={(e) => setCollectionDate(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-teal-500 focus:outline-none dark:border-white/15 dark:bg-slate-900/60 dark:text-white"
-              />
-            </div>
+            <Field
+              id="manual-exam-collection-date"
+              label="Data da coleta"
+              required
+              labelClassName={LABEL_CLASS}
+              externalErrorId={invalidTarget?.kind === 'collection' ? ERROR_ID : null}
+            >
+              {(control) => (
+                <input
+                  {...control}
+                  type="date"
+                  required
+                  max={todayInSaoPaulo()}
+                  value={collectionDate}
+                  onChange={(e) => setCollectionDate(e.target.value)}
+                  className={DATE_INPUT_CLASS}
+                />
+              )}
+            </Field>
 
-            <div>
-              <label
-                htmlFor="manual-exam-result-date"
-                className="block text-xs font-medium text-slate-700 dark:text-slate-200"
-              >
-                Data do resultado (opcional)
-              </label>
-              <input
-                id="manual-exam-result-date"
-                type="date"
-                max={todayInSaoPaulo()}
-                value={resultDate}
-                onChange={(e) => setResultDate(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-teal-500 focus:outline-none dark:border-white/15 dark:bg-slate-900/60 dark:text-white"
-              />
-            </div>
+            <Field
+              id="manual-exam-result-date"
+              label="Data do resultado"
+              optional
+              labelClassName={LABEL_CLASS}
+              externalErrorId={invalidTarget?.kind === 'result' ? ERROR_ID : null}
+            >
+              {(control) => (
+                <input
+                  {...control}
+                  type="date"
+                  max={todayInSaoPaulo()}
+                  value={resultDate}
+                  onChange={(e) => setResultDate(e.target.value)}
+                  className={DATE_INPUT_CLASS}
+                />
+              )}
+            </Field>
 
-            <div>
-              <label
-                htmlFor="manual-exam-laboratory"
-                className="block text-xs font-medium text-slate-700 dark:text-slate-200"
-              >
-                Laboratório (opcional)
-              </label>
-              <input
-                id="manual-exam-laboratory"
-                type="text"
-                maxLength={120}
-                placeholder="Ex: LabVet Central"
-                value={laboratory}
-                onChange={(e) => setLaboratory(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-teal-500 focus:outline-none dark:border-white/15 dark:bg-slate-900/60 dark:text-white dark:placeholder:text-slate-500"
-              />
-            </div>
+            <Field id="manual-exam-laboratory" label="Laboratório" optional labelClassName={LABEL_CLASS}>
+              {(control) => (
+                <input
+                  {...control}
+                  type="text"
+                  maxLength={120}
+                  placeholder="Ex: LabVet Central"
+                  value={laboratory}
+                  onChange={(e) => setLaboratory(e.target.value)}
+                  className={DATE_INPUT_CLASS}
+                />
+              )}
+            </Field>
           </div>
 
           <div className="space-y-4">
@@ -322,11 +353,11 @@ export function ManualExamForm({ petId, petSpecies }: ManualExamFormProps) {
                   <div className="flex items-center justify-between">
                     <div>
                       <span className="text-sm font-semibold">{category.title}</span>
-                      <p className="text-xs font-normal text-slate-500 dark:text-slate-400">
+                      <p className="text-xs font-normal text-muted">
                         {category.description}
                       </p>
                     </div>
-                    <span className="text-xs text-slate-500 transition group-open:rotate-180 dark:text-slate-400">
+                    <span className="text-xs text-muted transition group-open:rotate-180" aria-hidden>
                       ▼
                     </span>
                   </div>
@@ -335,53 +366,54 @@ export function ManualExamForm({ petId, petSpecies }: ManualExamFormProps) {
                 <div className="mt-3.5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   {category.parameters.map((param) => {
                     const state = paramState[param.key]
+                    const target = invalidTarget?.kind === 'param' && invalidTarget.key === param.key ? invalidTarget : null
+                    const refsInvalid = target?.part === 'refs'
                     return (
-                      <div
+                      <Field
                         key={param.key}
+                        id={`param-val-${param.key}`}
+                        label={param.label}
+                        labelClassName="text-xs font-semibold text-slate-800 dark:text-slate-100"
+                        aside={<span className="text-[11px] text-muted">{state.unit || param.defaultUnit}</span>}
+                        externalErrorId={target?.part === 'value' ? ERROR_ID : null}
                         className="rounded-lg border border-slate-200/80 bg-white p-2.5 dark:border-white/10 dark:bg-[#0F2244]"
                       >
-                        <div className="mb-1.5 flex items-center justify-between gap-2">
-                          <label
-                            htmlFor={`param-val-${param.key}`}
-                            className="text-xs font-semibold text-slate-800 dark:text-slate-100"
-                          >
-                            {param.label}
-                          </label>
-                          <span className="text-[11px] text-slate-400 dark:text-slate-400">
-                            {state.unit || param.defaultUnit}
-                          </span>
-                        </div>
-
-                        <div className="grid grid-cols-3 gap-1.5">
-                          <input
-                            id={`param-val-${param.key}`}
-                            type="text"
-                            inputMode="decimal"
-                            placeholder="Valor"
-                            value={state.value}
-                            onChange={(e) => updateParameter(param.key, 'value', e.target.value)}
-                            className="rounded border border-slate-300 bg-white px-2 py-1 text-xs text-slate-900 focus:border-teal-500 focus:outline-none dark:border-white/15 dark:bg-slate-900/70 dark:text-white"
-                          />
-                          <input
-                            type="text"
-                            inputMode="decimal"
-                            aria-label={`Referência mínima de ${param.label}`}
-                            placeholder="Ref. mín"
-                            value={state.refMin}
-                            onChange={(e) => updateParameter(param.key, 'refMin', e.target.value)}
-                            className="rounded border border-slate-200 bg-slate-50 px-2 py-1 text-xs text-slate-700 focus:border-teal-500 focus:outline-none dark:border-white/10 dark:bg-slate-900/40 dark:text-slate-200"
-                          />
-                          <input
-                            type="text"
-                            inputMode="decimal"
-                            aria-label={`Referência máxima de ${param.label}`}
-                            placeholder="Ref. máx"
-                            value={state.refMax}
-                            onChange={(e) => updateParameter(param.key, 'refMax', e.target.value)}
-                            className="rounded border border-slate-200 bg-slate-50 px-2 py-1 text-xs text-slate-700 focus:border-teal-500 focus:outline-none dark:border-white/10 dark:bg-slate-900/40 dark:text-slate-200"
-                          />
-                        </div>
-                      </div>
+                        {(control) => (
+                          <div className="mt-1.5 grid grid-cols-3 gap-1.5">
+                            <input
+                              {...control}
+                              type="text"
+                              inputMode="decimal"
+                              placeholder="Valor"
+                              value={state.value}
+                              onChange={(e) => updateParameter(param.key, 'value', e.target.value)}
+                              className="rounded border border-slate-500 bg-white px-2 py-1 text-xs text-slate-900 placeholder:text-muted focus:border-teal-500 focus:outline-none aria-[invalid=true]:border-red-600 dark:border-white/40 dark:bg-slate-900/70 dark:text-white dark:aria-[invalid=true]:border-red-400"
+                            />
+                            <input
+                              type="text"
+                              inputMode="decimal"
+                              aria-label={`Referência mínima de ${param.label}`}
+                              aria-invalid={refsInvalid || undefined}
+                              aria-describedby={refsInvalid ? ERROR_ID : undefined}
+                              placeholder="Ref. mín"
+                              value={state.refMin}
+                              onChange={(e) => updateParameter(param.key, 'refMin', e.target.value)}
+                              className={REF_INPUT_CLASS}
+                            />
+                            <input
+                              type="text"
+                              inputMode="decimal"
+                              aria-label={`Referência máxima de ${param.label}`}
+                              aria-invalid={refsInvalid || undefined}
+                              aria-describedby={refsInvalid ? ERROR_ID : undefined}
+                              placeholder="Ref. máx"
+                              value={state.refMax}
+                              onChange={(e) => updateParameter(param.key, 'refMax', e.target.value)}
+                              className={REF_INPUT_CLASS}
+                            />
+                          </div>
+                        )}
+                      </Field>
                     )
                   })}
                 </div>
@@ -396,6 +428,7 @@ export function ManualExamForm({ petId, petSpecies }: ManualExamFormProps) {
               onClick={() => {
                 resetForm()
                 setErrorMessage(null)
+                setInvalidTarget(null)
               }}
               className="rounded-lg border border-slate-300 px-3.5 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-100 disabled:opacity-50 dark:border-white/15 dark:text-slate-200 dark:hover:bg-white/5"
             >

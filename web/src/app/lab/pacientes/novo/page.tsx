@@ -78,7 +78,7 @@ export default async function NovoPacientePage({ searchParams }: PageProps) {
       <div className="flex items-center gap-4">
         <Link
           href={safeDefaultTutorId ? `/lab/tutores/${safeDefaultTutorId}` : '/lab/pacientes'}
-          className="p-2 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 transition-colors"
+          className="p-2 rounded-xl text-muted hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 transition-colors"
           aria-label="Voltar"
         >
           <ArrowLeft className="h-5 w-5" />
@@ -87,7 +87,7 @@ export default async function NovoPacientePage({ searchParams }: PageProps) {
           <h1 className="font-display text-2xl font-bold text-slate-900 dark:text-white">
             Novo paciente
           </h1>
-          <p className="text-slate-500 dark:text-slate-400 mt-0.5 text-sm">
+          <p className="text-muted dark:text-slate-400 mt-0.5 text-sm">
             Cadastre o animal para acompanhamento renal
           </p>
         </div>

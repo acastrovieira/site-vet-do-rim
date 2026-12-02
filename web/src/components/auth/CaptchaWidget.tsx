@@ -105,7 +105,7 @@ export function CaptchaWidget({ config, onToken, resetSignal }: CaptchaWidgetPro
   return (
     <div className="flex flex-col items-center gap-1">
       <div ref={containerRef} />
-      <p className="text-xs text-slate-400 dark:text-science-400">Verificação de segurança</p>
+      <p className="text-xs text-muted">Verificação de segurança</p>
     </div>
   )
 }

@@ -84,11 +84,11 @@ export function RecoverForm() {
       <div role="status" aria-live="polite" className="flex flex-col items-center gap-4 py-4 text-center">
         <CheckCircle className="h-12 w-12 text-green-500" />
         <h2 className="font-display text-xl font-bold text-slate-900 dark:text-white">E-mail enviado!</h2>
-        <p className="text-sm text-slate-500 dark:text-science-200 max-w-xs">
+        <p className="text-sm text-muted dark:text-science-200 max-w-xs">
           Verifique sua caixa de entrada em <strong className="break-all">{email}</strong> e clique no link para
           redefinir sua senha.
         </p>
-        <p className="text-xs text-slate-400 dark:text-science-400 mt-2">
+        <p className="text-xs text-muted mt-2">
           Não recebeu?{' '}
           <button
             type="button"
@@ -100,7 +100,7 @@ export function RecoverForm() {
         </p>
         <Link
           href="/auth/login"
-          className="mt-2 text-sm text-slate-500 dark:text-science-200 hover:text-slate-700 dark:hover:text-white flex items-center gap-1"
+          className="mt-2 text-sm text-muted dark:text-science-200 hover:text-slate-700 dark:hover:text-white flex items-center gap-1"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           Voltar ao login
@@ -116,7 +116,7 @@ export function RecoverForm() {
           E-mail cadastrado
         </label>
         <div className="relative">
-          <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 dark:text-science-400" />
+          <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted" />
           <input
             id="recover-email"
             type="email"
@@ -129,7 +129,7 @@ export function RecoverForm() {
             placeholder="seu@email.com"
             className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 text-sm text-slate-900 dark:text-white
                        focus:outline-none focus:ring-2 focus:ring-brand-400 focus:border-transparent
-                       placeholder:text-slate-400 dark:placeholder:text-science-500 transition-all"
+                       placeholder:text-muted transition-all"
           />
         </div>
       </div>
@@ -139,7 +139,7 @@ export function RecoverForm() {
       )}
 
       {status === 'error' && (
-        <p role="alert" className="text-sm text-red-600 dark:text-red-300 bg-red-50 dark:bg-red-500/10 border border-red-100 dark:border-red-500/20 rounded-lg px-3 py-2">
+        <p role="alert" className="text-sm text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-500/10 border border-red-100 dark:border-red-500/20 rounded-lg px-3 py-2">
           {errorMsg}
         </p>
       )}
@@ -157,7 +157,7 @@ export function RecoverForm() {
       <div className="text-center">
         <Link
           href="/auth/login"
-          className="text-sm text-slate-500 dark:text-science-200 hover:text-slate-700 dark:hover:text-white flex items-center justify-center gap-1"
+          className="text-sm text-muted dark:text-science-200 hover:text-slate-700 dark:hover:text-white flex items-center justify-center gap-1"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           Voltar ao login

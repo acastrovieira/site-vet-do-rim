@@ -69,8 +69,8 @@ const STATUS_LABELS: Record<string, { label: string; color: string }> = {
   ativo: { label: 'Ativo', color: 'bg-green-100 text-green-700 dark:bg-green-500/10 dark:text-green-300' },
   em_tratamento: { label: 'Em tratamento', color: 'bg-blue-100 text-blue-700 dark:bg-blue-500/10 dark:text-blue-300' },
   alta: { label: 'Alta', color: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300' },
-  obito: { label: 'Óbito', color: 'bg-slate-200 text-slate-500 dark:bg-white/10 dark:text-science-200' },
-  inativo: { label: 'Inativo', color: 'bg-slate-100 text-slate-400 dark:bg-white/10 dark:text-science-400' },
+  obito: { label: 'Óbito', color: 'bg-slate-200 text-slate-700 dark:bg-white/10 dark:text-science-200' },
+  inativo: { label: 'Inativo', color: 'bg-slate-100 text-muted dark:bg-white/10 dark:text-science-400' },
 }
 
 const LAUDO_STATUS_INFO: Record<string, { label: string; color: string }> = {
@@ -79,8 +79,8 @@ const LAUDO_STATUS_INFO: Record<string, { label: string; color: string }> = {
   // ITER-002 (AC10): lido pela IA, fora da evolução até a confirmação.
   aguardando_revisao: { label: 'Aguardando revisão', color: 'bg-orange-100 text-orange-800 dark:bg-orange-500/10 dark:text-orange-300' },
   concluido: { label: 'Estruturado', color: 'bg-green-100 text-green-700 dark:bg-green-500/10 dark:text-green-300' },
-  erro: { label: 'Erro na análise', color: 'bg-red-100 text-red-600 dark:bg-red-500/10 dark:text-red-300' },
-  abandonado: { label: 'Descartado', color: 'bg-slate-100 text-slate-400 dark:bg-white/5 dark:text-science-500' },
+  erro: { label: 'Erro na análise', color: 'bg-red-100 text-red-700 dark:bg-red-500/10 dark:text-red-300' },
+  abandonado: { label: 'Descartado', color: 'bg-slate-100 text-muted dark:bg-white/5 dark:text-muted' },
 }
 
 // ITER-002 (A1): `erro` com erro_ia = 'review_rejected' é leitura da IA
@@ -195,7 +195,7 @@ export default async function PacienteDetailPage({ params }: Props) {
     ? formatCivilDate(formattedDeathDateRaw, { day: '2-digit', month: '2-digit', year: 'numeric' })
     : null
 
-  const statusInfo = STATUS_LABELS[pet.status_paciente] ?? { label: pet.status_paciente, color: 'bg-slate-100 text-slate-500 dark:bg-white/10 dark:text-science-200' }
+  const statusInfo = STATUS_LABELS[pet.status_paciente] ?? { label: pet.status_paciente, color: 'bg-slate-100 text-muted dark:bg-white/10 dark:text-science-200' }
 
   const idadeStr = [
     pet.idade_anos ? `${pet.idade_anos} ano${pet.idade_anos !== 1 ? 's' : ''}` : null,
@@ -205,7 +205,7 @@ export default async function PacienteDetailPage({ params }: Props) {
   return (
     <div className="space-y-6">
       {/* Breadcrumb */}
-      <div className="flex items-center gap-2 text-sm text-slate-500 dark:text-science-200">
+      <div className="flex items-center gap-2 text-sm text-muted dark:text-science-200">
         <Link
           href="/lab/pacientes"
           className="inline-flex items-center gap-1.5 hover:text-slate-800 dark:hover:text-white transition-colors"
@@ -213,7 +213,7 @@ export default async function PacienteDetailPage({ params }: Props) {
           <ArrowLeft className="h-4 w-4" aria-hidden />
           Pacientes
         </Link>
-        <span className="text-slate-300 dark:text-science-700">/</span>
+        <span className="text-muted dark:text-muted">/</span>
         <span className="text-slate-700 dark:text-science-100 font-medium truncate">{pet.nome}</span>
       </div>
 
@@ -230,12 +230,12 @@ export default async function PacienteDetailPage({ params }: Props) {
                 {statusInfo.label}
               </span>
             </div>
-            <p className="text-sm text-slate-500 dark:text-science-200 mt-0.5 capitalize">
+            <p className="text-sm text-muted dark:text-science-200 mt-0.5 capitalize">
               {pet.especie}{pet.raca ? ` · ${pet.raca}` : ''}
               {idadeStr ? ` · ${idadeStr}` : ''}
               {pet.peso_atual ? ` · ${pet.peso_atual} kg` : ''}
             </p>
-            <p className="text-xs text-slate-400 dark:text-science-400 mt-1">
+            <p className="text-xs text-muted mt-1">
               Cadastrado em {new Date(pet.criado_em).toLocaleDateString('pt-BR')}
             </p>
           </div>
@@ -251,12 +251,12 @@ export default async function PacienteDetailPage({ params }: Props) {
                 {deathEvent ? ` — ${deathEvent.motivo}` : ''}
               </p>
               {deathEvent?.observacoes && (
-                <p className="text-slate-500 dark:text-science-300">
+                <p className="text-muted dark:text-science-300">
                   Observações: {deathEvent.observacoes}
                 </p>
               )}
               {deathEvent && (
-                <p className="text-slate-400 dark:text-science-400">
+                <p className="text-muted">
                   Triagens encerradas: {deathEvent.triagens_encerradas} · Follow-ups silenciados: {deathEvent.follow_ups_cancelados}
                 </p>
               )}
@@ -275,10 +275,10 @@ export default async function PacienteDetailPage({ params }: Props) {
               </div>
               <div className="min-w-0">
                 <p className="text-sm font-semibold text-slate-900 dark:text-white flex items-center gap-1.5">
-                  <User className="h-3.5 w-3.5 text-slate-400" aria-hidden />
+                  <User className="h-3.5 w-3.5 text-muted" aria-hidden />
                   {tutor.nome}
                 </p>
-                <p className="break-words text-xs text-slate-500 dark:text-science-200">{tutor.telefone}{tutor.email ? ' · ' : ''}{tutor.email && <span className="break-all">{tutor.email}</span>}</p>
+                <p className="break-words text-xs text-muted dark:text-science-200">{tutor.telefone}{tutor.email ? ' · ' : ''}{tutor.email && <span className="break-all">{tutor.email}</span>}</p>
               </div>
             </div>
             <Link
@@ -310,8 +310,8 @@ export default async function PacienteDetailPage({ params }: Props) {
         {!laudos || laudos.length === 0 ? (
           <div className="bg-white dark:bg-white/5 rounded-2xl border border-slate-100 dark:border-white/10 p-10 text-center">
             <FlaskConical className="h-10 w-10 mx-auto mb-3 text-slate-200" strokeWidth={1.5} />
-            <p className="font-medium text-slate-500 dark:text-science-200">Nenhum laudo estruturado ainda</p>
-            <p className="text-sm text-slate-400 dark:text-science-400 mt-1">
+            <p className="font-medium text-muted dark:text-science-200">Nenhum laudo estruturado ainda</p>
+            <p className="text-sm text-muted mt-1">
               Envie um hemograma ou bioquímica e extraia os parâmetros gratuitamente no dispositivo.
             </p>
             <Link
@@ -326,10 +326,10 @@ export default async function PacienteDetailPage({ params }: Props) {
           <div className="space-y-2">
             {laudos.slice(0, 10).map((laudo) => (
               <div key={laudo.id} className="bg-white dark:bg-white/5 rounded-xl border border-slate-100 dark:border-white/10 px-4 py-3 flex items-center gap-3">
-                <FileText className="h-4 w-4 text-slate-400 shrink-0" aria-hidden />
+                <FileText className="h-4 w-4 text-muted shrink-0" aria-hidden />
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-medium text-slate-800 dark:text-white truncate">{laudo.nome_arquivo}</p>
-                  <p className="text-xs text-slate-400 dark:text-science-400">
+                  <p className="text-xs text-muted">
                     {laudo.tipo_exame} · {new Date(laudo.created_at).toLocaleDateString('pt-BR')}
                   </p>
                 </div>
@@ -362,7 +362,7 @@ export default async function PacienteDetailPage({ params }: Props) {
       {laudos && laudos.some(isLaudoInEvolution) && (
         <div id="evolucao-laboratorial" className="scroll-mt-6">
           <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-xs text-slate-500 dark:text-science-200">
+            <p className="text-xs text-muted dark:text-science-200">
               Janela evolutiva: até os 50 laudos mais recentes.
             </p>
             <div className="flex flex-wrap gap-2">
@@ -405,29 +405,29 @@ export default async function PacienteDetailPage({ params }: Props) {
         </h2>
         <dl className="grid grid-cols-2 sm:grid-cols-4 gap-4">
           <div>
-            <dt className="text-xs text-slate-400 dark:text-science-400 mb-0.5">Espécie</dt>
+            <dt className="text-xs text-muted mb-0.5">Espécie</dt>
             <dd className="text-sm font-semibold text-slate-800 dark:text-white capitalize">{pet.especie}</dd>
           </div>
           {pet.raca && (
             <div>
-              <dt className="text-xs text-slate-400 dark:text-science-400 mb-0.5">Raça</dt>
+              <dt className="text-xs text-muted mb-0.5">Raça</dt>
               <dd className="text-sm font-semibold text-slate-800 dark:text-white">{pet.raca}</dd>
             </div>
           )}
           {idadeStr && (
             <div>
-              <dt className="text-xs text-slate-400 dark:text-science-400 mb-0.5">Idade</dt>
+              <dt className="text-xs text-muted mb-0.5">Idade</dt>
               <dd className="text-sm font-semibold text-slate-800 dark:text-white">{idadeStr}</dd>
             </div>
           )}
           {pet.peso_atual && (
             <div>
-              <dt className="text-xs text-slate-400 dark:text-science-400 mb-0.5">Peso</dt>
+              <dt className="text-xs text-muted mb-0.5">Peso</dt>
               <dd className="text-sm font-semibold text-slate-800 dark:text-white">{pet.peso_atual} kg</dd>
             </div>
           )}
           <div>
-            <dt className="text-xs text-slate-400 dark:text-science-400 mb-0.5">Status</dt>
+            <dt className="text-xs text-muted mb-0.5">Status</dt>
             <dd>
               <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${statusInfo.color}`}>
                 {statusInfo.label}

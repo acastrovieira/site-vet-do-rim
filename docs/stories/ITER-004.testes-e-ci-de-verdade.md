@@ -2,7 +2,7 @@
 
 ## Status
 
-InReview
+Done — pronto em local/CI; nada ativado pelo dono; nada em produção (QA gate CONCERNS, iteração 2)
 
 **Executor:** @qa para a estratégia de testes e o piso de cobertura (antes de qualquer implementação); @dev para o script de teste por glob e cobertura, lint em `scripts/` e `tests/`, testes que executam handlers, arquivo de guardrails, extração dos motores clínicos e eliminação dos casts; @devops para o workflow único, a lista única de E2E, a geração de tipos com `git diff --exit-code`, staging, proteção da `main`, deploy da Edge Function e checagem de drift de schema.
 **Quality gate:** @qa (`*qa-gate`), diferente dos executores. CodeRabbit: não disponível neste ambiente (a CLI só roda em WSL); revisão por @qa, registrada em QA Results (mesmo padrão de `ITER-000` a `ITER-003`).
@@ -631,9 +631,73 @@ Os 9 checks do ruleset batem com os `name:` reais e todos deram success. Artefat
 
 [AUTO-DECISION] Status no FAIL → mantido `InReview` por instrução explícita do orquestrador (a task `qa-gate.md` prevê `InProgress`); o orquestrador decide a transição.
 
+### Re-gate (iteração 2), 2026-12-02 — Quinn, base `1536316`, HEAD `134fe2e`
+
+**Decisão: CONCERNS.** REL-001 está fechado e provado. Nenhum bloqueador. Status → `Done`: pronto em local/CI; nada ativado pelo dono; nada em produção.
+
+**Escopo:** só o delta `1536316..HEAD` (`624f0e6`, registro do gate da iteração 1, e `134fe2e`, a correção). O delta de código é `ci.yml` (+2 linhas) e `guardrails/ci-workflows.test.ts` (+17); o piso final e `coverage-floor.test.ts` vieram da iteração 1. O resto não mudou desde a iteração 1.
+
+**Correção de REL-001:**
+- O passo "Check activation" do job `e2e-auth-local` ganhou `working-directory: .`. O passo só usa `vars`, `GITHUB_OUTPUT` e `GITHUB_STEP_SUMMARY`, então rodar na raiz do workspace está correto.
+- O guardrail novo, "REL-001: passo run anterior ao checkout não herda working-directory inexistente", vale para todo workflow e todo job com `defaults.run.working-directory: web`.
+- **Mutação do @qa:** removi a linha `working-directory: .` e o teste REL-001 falhou (`ci.yml: passo antes do checkout sem working-directory: .`, 12/13 no arquivo). Reverti com `git checkout`: 13/13 e árvore limpa.
+- O guardrail tem limites, registrados em MNT-003 (low): é regex sobre o YAML e não cobre `defaults` no nível do workflow nem `working-directory` diferente de `web`.
+
+**Gates reexecutados pelo @qa (Node 22.23.5, da raiz):**
+- `lint`: exit 0.
+- `typecheck`: exit 0.
+- `test`: exit 0, **663/663** (0 fail, 0 skipped). São os 662 de antes mais o guardrail REL-001.
+- Piso final OK: `src/lib/**` 91,51/91,22/93,41 contra o piso 90/90/92; `src/app/api/**` 21/21 rotas, 92,39/79,55/94,55 contra 91/78/93.
+- Não reexecutei localmente `check:migrations`, `check:edge`, `audit:staging`, `build` e `check:predeploy`, porque o delta não toca `supabase/`, `web/src` nem specs E2E. Build e E2E foram cobertos pela run abaixo.
+
+**CI real, run `46905488168` (`workflow_dispatch`, `134fe2e`), `run_attempt` 2, conclusão final `success`:**
+
+| Tentativa | Conclusão | Jobs |
+|---|---|---|
+| 1 | `cancelled` | 11 jobs no estado esperado: os 10 que rodam deram success e "E2E Authenticated (hosted)" ficou skipped, como deve. **E2E Authenticated (local): success em 7 s, "Check activation" ok, demais passos skipped, annotation warning "E2E autenticado não executado"** (AC14 cumprido). E2E Smoke (webkit-smoke): `cancelled`, porque "Install webkit runtime" rodou de 14:42:42 a 15:02:31 e estourou o `timeout-minutes: 20` do job |
+| 2 (`rerun-failed-jobs`, só o webkit) | `success` | webkit-smoke success: instalação em 28 s, Playwright 3 passed |
+
+Os 9 checks do ruleset ficaram success no estado final da run.
+
+**Veredito sobre o WebKit:** é instabilidade de infraestrutura do runner, não defeito do workflow. No log da tentativa 1:
+- o `apt update` levou 3 s;
+- depois o `--with-deps` precisou baixar 139 MB (187 pacotes) do espelho `us-west-2.ec2.archive.ubuntu.com`, em ritmo de dezenas de KB/s, com pausas de até cerca de 2,5 min entre pacotes;
+- o download avançava (chegou ao pacote 160 de cerca de 187) até o cancelamento, então não houve travamento do Playwright.
+
+O mesmo comando levou 28 s na tentativa 2. Mesmo assim, o workflow não se defende: não tem timeout por passo, retry nem cache. Como o webkit-smoke será check obrigatório da `main`, cada episódio bloqueia o merge até alguém reexecutar o job. Isso vira **REL-004 (medium, @devops)**, a tratar antes de importar o ruleset (AC16a).
+
+**AC14** passa a atendido. **AC23** fica atendido com ressalva: CI success na tentativa 2 e `graphify` não executado (DOC-001).
+
+**Não verificado:**
+- E2E autenticado local e hospedado com a ativação ligada (nenhum rodou);
+- workflows dormentes;
+- runs em `push`/`pull_request` e na `main`;
+- ruleset importado e PR bloqueado (AC16a);
+- CodeRabbit (sem WSL; revisão manual no lugar);
+- gates locais não reexecutados, listados acima.
+
+### Follow-ups (abertos, não bloqueantes)
+
+| ID | Severidade | Dono | Item |
+|---|---|---|---|
+| REL-004 | medium | @devops | Instalação de navegador sem timeout por passo, retry nem cache. Proposta: `timeout-minutes` por passo, 2-3 tentativas e cache de `~/.cache/ms-playwright`, ou contêiner oficial do Playwright fixado por digest. Fazer antes de tornar os E2E checks obrigatórios |
+| REQ-001 | medium | @dev (decisão de produto do dono) | `lab/export` descarta laudo malformado em silêncio. Proposta: `X-Export-Skipped`, aviso na UI e log sem PII |
+| REQ-002 | medium | @dev | `exames-manuais` grava `tutor=''` quando a leitura falha. Falhar fechado (503) ou registrar evento sem PII |
+| CLIN-001 | medium | @po + veterinário (dono) | Levar os 8 achados clínicos que faltam ao checklist de homologação antes de qualquer reativação; manter a contenção |
+| REL-002 | low | @dev | Erro de banco ao ler o pet vira 404; o certo é 503 `LOOKUP_FAILED` |
+| TEST-001 | low | @dev | Caso de cloreto de cálcio com volume grande, para matar a mutação 27,2→27,21 |
+| TEST-002 | low | @dev | Renomear o marcador `[DIVERGÊNCIA §4.1]` para o contrato decidido (404 uniforme) |
+| MNT-001 | low | @dev | `coverage-floor.test.ts`: derivar a expectativa do `historico` |
+| MNT-002 | low | @dev / @data-engineer | Guardrail que amarre `CLINIC_MEMBERSHIP_ROLES` ao CHECK |
+| MNT-003 | low | @dev | Guardrail REL-001 por regex: generalizar ou usar parser de YAML |
+| REL-003 | low | @devops | Conferir o `psql` no runner do `schema-drift.yml` na 1ª ativação |
+| DOC-001 | low | @devops | Rodar `graphify update .` quando disponível |
+
+[AUTO-DECISION] PASS ou CONCERNS? → CONCERNS (razão: há itens medium abertos, REL-004, REQ-001, REQ-002 e CLIN-001; nenhum bloqueia o Done desta story).
+
 ### Gate Status
 
-Gate: FAIL → docs/qa/gates/ITER-004-testes-e-ci-de-verdade.yml
+Gate: CONCERNS (iteração 2; iteração 1: FAIL) → docs/qa/gates/ITER-004-testes-e-ci-de-verdade.yml
 
 ## Change Log
 
@@ -645,3 +709,4 @@ Gate: FAIL → docs/qa/gates/ITER-004-testes-e-ci-de-verdade.yml
 | 2026-12-02 | 0.4.0 | Status: Ready → InProgress. Onda 1 (AC2, AC3, AC4, AC6): `npm test` por glob com proteção, cobertura nativa com piso de `tests/coverage-floor.json`, ESLint em `scripts/` e `tests/`, guardrails em `tests/unit/guardrails/`; 476 testes verdes, contagem de asserções preservada; D2 e D3 confirmados | @dev (Dex) |
 | 2026-12-02 | 0.5.0 | Status: InProgress → InReview. Onda 3 (@dev): AC10 (app usa o `Database` gerado, `database.ts` só deriva e mantém tipos auxiliares) e AC11 (8 casts eliminados, regra de lint com prova). Story consolidada: checkboxes das Ondas 2 a 4, File List e Dev Agent Record das Ondas 2a, 2b, 3 e 4; STATUS e README atualizados; 662 testes verdes; graphify não executado | @dev (Dex) |
 | 2026-12-02 | 0.5.1 | QA Gate FAIL (iteração 1). Status mantido em InReview por instrução do orquestrador. Motivo: REL-001, o job "E2E Authenticated (local)" falha antes do checkout e deixa a run 46903089618 em failure (os 9 checks obrigatórios passaram). Piso de cobertura final fixado (lib 90/90/92; api 91/78/93). ACHADO-4 decidido: 404 uniforme, estratégia §4.1 ajustada | @qa (Quinn) |
+| 2026-12-02 | 0.6.0 | QA Gate CONCERNS (iteração 2, HEAD 134fe2e). Status: InReview → Done (pronto em local/CI; nada ativado pelo dono; nada em produção). REL-001 fechado: correção, guardrail com mutação provada e run 46905488168 (tentativa 1 `cancelled` pelo apt lento do WebKit; tentativa 2 `success`). Gates: lint, typecheck, test 663/663 e piso final OK. Novos: REL-004 (medium, @devops) e MNT-003 (low). Follow-ups listados em QA Results | @qa (Quinn) |

@@ -2,23 +2,116 @@ schema: 1
 storyId: ITER-004
 story: 'ITER-004'
 title: 'Testes e CI de verdade (Sprint 4)'
-verdict: FAIL
-gate: FAIL
-iteration: 1
+verdict: CONCERNS
+gate: CONCERNS
+iteration: 2
 status_reason: >-
-  O código, os testes, os motores clínicos e os 9 checks obrigatórios estão verdes, em local e no CI
-  real (run 46903089618). Mas o job novo "E2E Authenticated (local)" falha antes de checar a ativação:
-  o passo roda sem checkout, com working-directory web. Com isso a run do CI termina em failure, e o
-  AC14 ("pula com aviso explícito") e o AC23 (CI remoto verde) não estão cumpridos. A correção é de uma
-  linha no workflow e precisa de uma nova run como evidência (REL-001).
+  REL-001, o único bloqueador da iteração 1, está corrigido e provado: o passo "Check activation" do
+  job "E2E Authenticated (local)" ganhou working-directory: ., e um guardrail novo (REL-001 em
+  ci-workflows.test.ts) reprova a regressão (mutação do @qa: removendo a linha, o teste falha). Na run
+  46905488168 (134fe2e) o job local pulou com warning e success. A run terminou success na tentativa 2;
+  a tentativa 1 foi cancelada porque a instalação do WebKit (apt de 139 MB via --with-deps) estourou o
+  timeout de 20 min do job por lentidão do espelho apt do runner. Classificação: instabilidade de
+  infraestrutura, amplificada por falta de timeout por passo e de retry no workflow (REL-004, medium,
+  não bloqueia). CONCERNS, e não PASS, porque continuam abertos itens medium (REQ-001, REQ-002,
+  CLIN-001, REL-004) e os low da iteração 1, todos não bloqueantes.
 reviewer: 'Quinn (@qa)'
-updated: '2026-12-02T14:45:00Z'
+updated: '2026-12-02T15:30:00Z'
 base: 525aaa3
-head: 1536316
+head: 134fe2e
 branch: claude/great-euler-fw4v1w
 story_status_transition: >-
-  Nenhuma. O Status continua InReview, por instrução explícita do orquestrador para FAIL
-  (qa-gate.md prevê InReview -> InProgress). Ver [AUTO-DECISION] em QA Results.
+  InReview -> Done (iteração 2, CONCERNS sem bloqueador). Ressalva: pronto em local/CI; nada ativado
+  pelo dono; nada em produção.
+
+iteration_2:
+  date: '2026-12-02'
+  scope: >-
+    Só o delta 1536316..HEAD (624f0e6, commit do gate da iteração 1, e 134fe2e, correção de REL-001).
+    O restante foi verificado na iteração 1 e não mudou: o delta toca apenas ci.yml (+2 linhas),
+    ci-workflows.test.ts (+17), coverage-floor.json/coverage-floor.test.ts (piso final da iteração 1)
+    e docs.
+  diff_review:
+    fix: >-
+      .github/workflows/ci.yml, job e2e-auth-local, passo "Check activation": working-directory: .
+      com comentário. O passo só usa ENABLED (vars), GITHUB_OUTPUT e GITHUB_STEP_SUMMARY, sem
+      arquivo do repositório, então rodar na raiz do workspace é correto. Os passos seguintes
+      continuam condicionados a steps.gate.outputs.enabled == 'true'.
+    guardrail: >-
+      Teste "REL-001: passo run anterior ao checkout não herda working-directory inexistente".
+      Para cada workflow, divide em jobs (chave com 2 espaços), filtra jobs com
+      defaults.run.working-directory: web, pega o trecho antes de uses: actions/checkout@ e exige
+      working-directory: . em todo passo com run:. Robusto para o caso real (inclusive o reaparecimento
+      em outro job). Limites aceitos (low, MNT-003): não cobre defaults no nível do workflow,
+      working-directory diferente de "web" (por exemplo ./web ou entre aspas) nem passo com
+      working-directory explícito para outro diretório inexistente; é regex sobre YAML, não parser.
+    mutation_by_qa: >-
+      Removida a linha working-directory: . do ci.yml -> "not ok 13 - REL-001 ... ci.yml: passo antes
+      do checkout sem working-directory: ." (12/13 no arquivo). Revertido com git checkout; 13/13 de
+      novo e árvore limpa.
+  gates_rerun_by_qa:
+    node_local: 'v22.23.5'
+    lint: 'exit 0 (eslint src/ scripts/ tests/)'
+    typecheck: 'exit 0'
+    unit_tests: >-
+      exit 0. 663/663 pass, 0 fail, 0 skipped, 0 cancelled (662 + o guardrail REL-001). Piso final OK:
+      src/lib/** 64/71, 91,51/91,22/93,41 (piso 90/90/92); src/app/api/** 21/21, 92,39/79,55/94,55
+      (piso 91/78/93); src/** 36,33% só relatório.
+    not_rerun: >-
+      check:migrations, check:edge, audit:staging, build e check:predeploy não foram reexecutados
+      localmente nesta iteração: o delta não toca supabase/, web/src nem specs E2E. Build, E2E Public
+      e Smoke foram cobertos pela run 46905488168.
+  ci_real:
+    run_id: 46905488168
+    event: workflow_dispatch
+    head_sha: 134fe2ebba44ebcbddac933270c290c68fdf53bc
+    run_attempt: 2
+    conclusion_final: success
+    attempt_1:
+      conclusion: cancelled
+      jobs: >-
+        11 jobs no estado esperado: Quality Gates, Build, Database Contract, Database Types, Edge
+        Runtime Contract, E2E Public, E2E Smoke (chromium-tablet-smoke), E2E Smoke (firefox-smoke),
+        E2E Authenticated (hosted) gate e E2E Authenticated (local) success; E2E Authenticated
+        (hosted) skipped (correto). E2E Smoke (webkit-smoke) cancelled: passo "Install webkit runtime"
+        de 14:42:42 a 15:02:31 (timeout-minutes: 20 do job).
+      e2e_auth_local: >-
+        success em 7 s: "Check activation" success, demais passos skipped, annotation warning
+        "E2E autenticado não executado ... E2E_AUTH_LOCAL_ENABLED não é 'true'". AC14 cumprido.
+    attempt_2:
+      mode: 'rerun-failed-jobs (só o webkit-smoke reexecutado; os demais herdados da tentativa 1)'
+      conclusion: success
+      webkit_smoke: 'success; "Install webkit runtime" em 28 s; Playwright 3 passed (46,7 s)'
+    required_checks: 'Os 9 contexts do ruleset deram success no estado final da run.'
+  webkit_hang_classification:
+    verdict: 'Instabilidade de infraestrutura do runner (espelho apt), não defeito do workflow; workflow frágil a ela (REL-004).'
+    evidence: >-
+      Log do job 143547095229 (tentativa 1): apt update rápido (5347 kB em 3 s); depois
+      "187 newly installed ... Need to get 139 MB of archives" do espelho
+      us-west-2.ec2.archive.ubuntu.com, com pacotes de dezenas de KB levando segundos e intervalos de
+      até ~2,5 min (Get:110 libdnnl3.6 8,7 MB às 14:54:07, Get:111 às 14:56:42). Em ~20 min chegou ao
+      Get:160 de ~187; "The operation was canceled" às 15:02:31. Não é travamento do Playwright nem
+      do script: o download avançava, só que lento. Na tentativa 2, mesmo comando, 28 s.
+  waiver: { active: false }
+
+history:
+  - iteration: 1
+    date: '2026-12-02T14:45:00Z'
+    head: 1536316
+    verdict: FAIL
+    reason: 'REL-001 (high, bloqueante): "Check activation" antes do checkout com working-directory web; run 46903089618 em failure.'
+    story_status: 'mantido InReview por instrução do orquestrador'
+  - iteration: 2
+    date: '2026-12-02T15:30:00Z'
+    head: 134fe2e
+    verdict: CONCERNS
+    reason: 'REL-001 fechado e provado (guardrail + mutação + run 46905488168 success na tentativa 2). Novo REL-004 (medium) e MNT-003 (low).'
+    story_status: 'InReview -> Done'
+
+# ---------------------------------------------------------------------------
+# Abaixo: registro da iteração 1 (base 525aaa3, head 1536316), preservado.
+# Os status das issues foram atualizados na iteração 2.
+# ---------------------------------------------------------------------------
 
 gates_rerun_by_qa:
   node_local: 'v22.23.5 (o CI usa 22.18.0)'
@@ -144,7 +237,7 @@ issues:
     category: reliability
     owner: '@devops'
     blocking: true
-    status: open
+    status: 'closed (iteração 2): corrigido em 134fe2e, guardrail REL-001 com mutação provada, run 46905488168 com o job pulando com warning e success'
     finding: >-
       O job "E2E Authenticated (local)" (.github/workflows/ci.yml:428-450) tem
       defaults.run.working-directory: web, e o primeiro passo, "Check activation", roda antes do
@@ -265,6 +358,37 @@ issues:
       Registrar os 8 achados que ainda não estão em docs/clinical/homologacao-clinica-checklist-2026-11-19.md
       (lá só constam P1 e P3) e levar ao veterinário antes de qualquer reativação (Sprint 8).
       Manter a contenção.
+  - id: REL-004
+    severity: medium
+    category: reliability
+    owner: '@devops'
+    blocking: false
+    status: open (iteração 2)
+    finding: >-
+      Os passos "Install <browser> runtime" (E2E Smoke da matriz, e "Install Chromium runtime" em E2E
+      Public e nos E2E autenticados) rodam playwright install --with-deps sem timeout-minutes por passo,
+      sem retry e sem cache. Na run 46905488168, tentativa 1, o apt do WebKit (139 MB, 187 pacotes)
+      ficou lento no espelho do runner e consumiu os 20 min do job, cancelando a run inteira. Como
+      "E2E Smoke (webkit-smoke)" será check obrigatório da main, cada episódio bloqueia o merge até
+      alguém reexecutar o job. Origem externa; o workflow não se defende.
+    suggested_action: >-
+      Issue/story curta para @devops: (1) timeout-minutes por passo de instalação (ex.: 6-8 min) para
+      falhar cedo e com mensagem clara; (2) retry limitado da instalação (2-3 tentativas, com backoff);
+      (3) cache de ~/.cache/ms-playwright por versão do @playwright/test (acelera o binário do navegador,
+      não as dependências apt), ou, para eliminar o apt, rodar os jobs de navegador no contêiner
+      oficial mcr.microsoft.com/playwright fixado por digest e na mesma versão do pacote. Não instalar
+      Playwright nem dependências fora do lockfile.
+  - id: MNT-003
+    severity: low
+    category: maintainability
+    owner: '@dev'
+    blocking: false
+    status: open (iteração 2)
+    finding: >-
+      O guardrail REL-001 é regex sobre o YAML: cobre o caso real, mas não defaults no nível do
+      workflow, working-directory diferente de "web" (./web, entre aspas, outro subdiretório) nem
+      jobs com indentação diferente de 2 espaços.
+    suggested_action: 'Na próxima mexida em ci-workflows.test.ts, parsear o YAML (dependência já presente, se houver) ou generalizar o padrão de working-directory.'
 
 ac_trace:
   AC1: 'Atendido (Onda 0; estratégia com inventário, base medida, D1, D12; §4.1 ajustado neste gate).'
@@ -280,7 +404,7 @@ ac_trace:
   AC11: 'Atendido. 0 "as unknown as" em web/src, com regra de lint provada; 2 mudanças de comportamento classificadas acima.'
   AC12: 'Atendido no repositório; node.js.yml removido, um build com artefato, smoke contra next start, os 9 checks verdes no CI.'
   AC13: 'Atendido. tests/e2e-groups.json é a fonte única, consumida por CI e predeploy; teste de spec sem grupo.'
-  AC14: 'NÃO ATENDIDO na parte "pronto no repositório": o job local não pula com aviso, falha (REL-001). O hosted pula corretamente. AC14a [Dono]: pendente, não bloqueia.'
+  AC14: 'Atendido (iteração 2). Iteração 1: não atendido (REL-001). Run 46905488168: o job local pula com warning e success; o hosted pula corretamente. AC14a [Dono]: pendente, não bloqueia.'
   AC15: 'Atendido no repositório (staging.yml dormente, falha fechado; runbook staging-supabase.md). AC15a [Dono] pendente.'
   AC16: 'Atendido no repositório (ruleset com os 9 checks = nomes reais dos jobs; runbook). AC16a [Dono] pendente.'
   AC17: 'Atendido no repositório (deploy-edge-function.yml dormente, Environment, pré-condição das migrations). AC17a [Dono] pendente.'
@@ -289,7 +413,7 @@ ac_trace:
   AC20: 'Atendido. Database Types está no ruleset pelo name exato.'
   AC21: 'Atendido. Runbook iter-004-ativacao-ci-staging.md existe e está indexado.'
   AC22: 'Atendido. Security scan sem achado; nenhuma migration nova.'
-  AC23: 'Parcial. Gates locais todos verdes, inclusive predeploy; CI remoto com failure (REL-001); graphify não executado (DOC-001).'
+  AC23: 'Atendido com ressalva (iteração 2). Gates locais verdes (663/663); CI remoto success na run 46905488168, tentativa 2 (tentativa 1 cancelada por REL-004, infraestrutura); graphify não executado (DOC-001).'
   AC24: 'Este gate.'
 
 coverage_floor_final:
@@ -312,5 +436,7 @@ observations_not_verifiable_here:
 waiver: { active: false }
 next:
   agent: '@devops'
-  command: 'corrigir REL-001 em ci.yml e disparar nova run de workflow_dispatch nesta branch'
-  then: '@qa re-gate (iteração 2), focado em REL-001 e na run nova; os demais itens são follow-up não bloqueante'
+  command: '*push da branch (story em Done); abrir follow-up de REL-004 antes de tornar os checks de E2E obrigatórios na main'
+  then: 'Follow-ups não bloqueantes por dono: ver "Follow-ups" em QA Results da story'
+  history:
+    - 'iteração 1: @devops corrige REL-001 e dispara nova run; @qa re-gate'

@@ -2,7 +2,7 @@
 
 ## Status
 
-InProgress
+InReview
 
 **Executor:** @qa para a estratégia de testes e o piso de cobertura (antes de qualquer implementação); @dev para o script de teste por glob e cobertura, lint em `scripts/` e `tests/`, testes que executam handlers, arquivo de guardrails, extração dos motores clínicos e eliminação dos casts; @devops para o workflow único, a lista única de E2E, a geração de tipos com `git diff --exit-code`, staging, proteção da `main`, deploy da Edge Function e checagem de drift de schema.
 **Quality gate:** @qa (`*qa-gate`), diferente dos executores. CodeRabbit: não disponível neste ambiente (a CLI só roda em WSL); revisão por @qa, registrada em QA Results (mesmo padrão de `ITER-000` a `ITER-003`).
@@ -213,35 +213,35 @@ Fluxo em ondas. Uma onda só começa quando o critério de saída da anterior es
 
 ### Onda 2 — Handlers e motores clínicos (@dev; blocos 2a e 2b em paralelo)
 **Depende de:** Onda 1 (glob e cobertura). **Saída:** gates verdes e cobertura acima do piso. ACs: AC5, AC7, AC8, AC9.
-- [ ] 2a. Testes que executam os handlers das 17 rotas restantes de `api/` com os fakes de `tests/unit/support/`; teste de inventário (AC5)
-- [ ] 2b. **Primeiro:** testes de caracterização de dieta, fluidoterapia e cada cálculo de eletrólitos, verdes no código atual (AC7)
-- [ ] 2b. **Depois:** extrair fluidoterapia e eletrólitos para `web/src/lib/` como funções puras; componentes só chamam; testes do AC7 sem alterar valor esperado (AC8)
-- [ ] 2b. Conferir contenção: `ClinicalReviewNotice`, `noindex`, sitemap (AC9)
-- [ ] `npm run lint`, `typecheck`, `test`, `build`
+- [x] 2a. Testes que executam os handlers das 17 rotas restantes de `api/` com os fakes de `tests/unit/support/`; teste de inventário (AC5)
+- [x] 2b. **Primeiro:** testes de caracterização de dieta, fluidoterapia e cada cálculo de eletrólitos, verdes no código atual (AC7)
+- [x] 2b. **Depois:** extrair fluidoterapia e eletrólitos para `web/src/lib/` como funções puras; componentes só chamam; testes do AC7 sem alterar valor esperado (AC8)
+- [x] 2b. Conferir contenção: `ClinicalReviewNotice`, `noindex`, sitemap (AC9)
+- [x] `npm run lint`, `typecheck`, `test`, `build`
 
 ### Onda 3 — Tipos gerados e casts (@devops para o gate de CI; @dev para o código)
 **Depende de:** Onda 1 (gates) e Onda 2 (testes de rota protegem a mexida nos casts). ACs: AC10, AC11.
-- [ ] @devops: gerar tipos a partir do replay local, script `gen:types`, passo do CI com `git diff --exit-code` e prova de falha (AC10; D10)
-- [ ] @dev: commitar o arquivo gerado; ajustar o que o `tsc` apontar sem mudar comportamento; **se surgir necessidade de migration, parar e sinalizar** (AC10, AC11)
-- [ ] @dev: eliminar os 8 `as unknown`, com guarda de tipo para dado externo; regra de lint ou guardrail contra reintrodução (AC11)
-- [ ] `npm run typecheck`, `lint`, `test`
+- [x] @devops: gerar tipos a partir do replay local, script `gen:types`, passo do CI com `git diff --exit-code` e prova de falha (AC10; D10)
+- [x] @dev: commitar o arquivo gerado; ajustar o que o `tsc` apontar sem mudar comportamento; **se surgir necessidade de migration, parar e sinalizar** (AC10, AC11)
+- [x] @dev: eliminar os 8 `as unknown`, com guarda de tipo para dado externo; regra de lint ou guardrail contra reintrodução (AC11)
+- [x] `npm run typecheck`, `lint`, `test`
 
 ### Onda 4 — Workflow, E2E, staging, proteção, deploy e drift (@devops; blocos paralelos entre si depois do 4a)
 **Depende de:** Ondas 1 a 3 (os checks que serão obrigatórios têm de existir e estar estáveis). ACs: AC12 a AC21.
-- [ ] 4a. Workflow único e build reaproveitado, nomes dos jobs estáveis, cobertura publicada no resumo e como artefato (AC12, AC19; D11)
-- [ ] 4a. Lista única de E2E consumida por CI e por `predeploy-check.mjs`, com teste de spec sem grupo (AC13)
-- [ ] 4b. Job de E2E autenticado, pulando com aviso sem alvo/segredo (AC14; D7)
-- [ ] 4c. Workflow de staging dormente e runbook de staging (AC15; D4, D5)
-- [ ] 4d. Runbook e ruleset da proteção da `main` com a lista exata de checks (AC16; D6)
-- [ ] 4e. Workflow de deploy da Edge Function e atualização do passo do runbook das iterações anteriores (AC17; D8)
-- [ ] 4f. Workflow de drift somente leitura e adendo no ADR-002 (AC18; D9)
-- [ ] 4g. `docs/runbooks/iter-004-ativacao-ci-staging.md` com ordem, pré-condições e rollback (AC21)
-- [ ] Validar os YAML (sintaxe e permissões) e simular localmente o que for possível sem segredo (`check:predeploy`)
+- [x] 4a. Workflow único e build reaproveitado, nomes dos jobs estáveis, cobertura publicada no resumo e como artefato (AC12, AC19; D11)
+- [x] 4a. Lista única de E2E consumida por CI e por `predeploy-check.mjs`, com teste de spec sem grupo (AC13)
+- [x] 4b. Job de E2E autenticado, pulando com aviso sem alvo/segredo (AC14; D7)
+- [x] 4c. Workflow de staging dormente e runbook de staging (AC15; D4, D5)
+- [x] 4d. Runbook e ruleset da proteção da `main` com a lista exata de checks (AC16; D6)
+- [x] 4e. Workflow de deploy da Edge Function e atualização do passo do runbook das iterações anteriores (AC17; D8)
+- [x] 4f. Workflow de drift somente leitura e adendo no ADR-002 (AC18; D9)
+- [x] 4g. `docs/runbooks/iter-004-ativacao-ci-staging.md` com ordem, pré-condições e rollback (AC21)
+- [x] Validar os YAML (sintaxe e permissões) e simular localmente o que for possível sem segredo (`check:predeploy`)
 
 ### Onda 5 — Fechamento (@dev, @devops e @qa)
 **Depende de:** Ondas 0 a 4. ACs: AC22, AC23, AC24.
-- [ ] @dev/@devops: gates completos do AC23; busca textual por segredo, URL ou ref de produção e por PII nos arquivos novos (AC22)
-- [ ] @devops: atualizar `docs/STATUS.md` (corrigir `main`/branch, contagens, cobertura base, Sprint 4; nada de painel/produção como feito) e `docs/README.md`; `graphify update .` (AC23)
+- [x] @dev/@devops: gates completos do AC23; busca textual por segredo, URL ou ref de produção e por PII nos arquivos novos (AC22)
+- [ ] @devops: atualizar `docs/STATUS.md` (corrigir `main`/branch, contagens, cobertura base, Sprint 4; nada de painel/produção como feito) e `docs/README.md`; `graphify update .` (AC23) — STATUS e README atualizados pelo @dev em 2026-12-02; **`graphify update .` não executado** (`graphify` não instalado neste ambiente)
 - [ ] @qa: `*qa-gate` com revisão manual (sem CodeRabbit), prova do AC10, conferência de movimento puro do AC8, veredito em QA Results (AC24)
 
 ### Depois do Done (fora do Done desta story)
@@ -341,6 +341,30 @@ _Preenchida pelos executores (@qa, @dev, @devops) conforme implementam. Registra
 - Removidos (conteúdo integral movido para `guardrails/`): `web/tests/unit/{auth-email-templates,clinical-references,iter003-keep-alive-workflow,iter003-tenancy-negative-guard,sprint0-security-contracts}.test.ts`
 - Modificado: `docs/stories/ITER-004.testes-e-ci-de-verdade.md` (Status, checkboxes da Onda 1, File List, Dev Agent Record, Change Log)
 - `web/src/`, `supabase/` e `.github/workflows/`: sem alteração. `web/.gitignore` já ignorava `/coverage` (linha 14): sem alteração.
+- `docs/stories/ITER-004.testes-e-ci-de-verdade.md` registrada no commit `4f932f5`.
+
+_Ondas 2 a 5 consolidadas pelo @dev em 2026-12-02 a partir de `git diff --name-status 525aaa3..HEAD` e `git show --name-status` por commit._
+
+**Onda 2a (@dev, AC5; `2f61ece`, `25ab51a`, `1b296fb`, `0a24e91`, `a50bf38`, `4d0ab97`)**
+- Criados: `web/tests/unit/api-handlers-{health,cron,lab,pets-obito,laudos}.test.ts`, `web/tests/unit/support/route-test-harness.ts`, `web/tests/unit/support/route-handler-exemptions.json`, `web/tests/unit/guardrails/inventario-handlers-de-rota.test.ts`
+- Modificados: `web/tests/unit/support/fake-supabase.ts`, `web/tests/coverage-floor.json`
+
+**Onda 2b (@dev, AC7 a AC9; `926a057`, `747a5db`, `1ec2e9a`, `447ffd4`)**
+- Criados: `web/src/lib/fluidoterapia-calculator.ts`, `web/src/lib/reposicao-eletrolitica-calculator.ts`, `web/tests/unit/caracterizacao-{dieta,fluidoterapia,eletrolitos}.test.ts`, `web/tests/unit/support/characterization/{component-adapters,harness,dieta.cases,fluidoterapia.cases,eletrolitos.cases}.ts`, `web/tests/unit/support/characterization/tsx-harness-hooks.mjs`, `web/tests/unit/support/characterization/stubs/{lucide-react,next-link,react-jsx-runtime,react}.mjs`
+- Modificados: `web/src/components/ferramentas/FluidoterapiaCalculator.tsx`, `web/src/components/ferramentas/ReposicaoEletroliticaCalculator.tsx`, `web/tests/coverage-floor.json`, `web/tests/unit/guardrails/referencias-clinicas.test.ts`
+
+**Onda 3 (@devops `bfe5add`; @dev `a193556` AC10 e `80bfdb3` AC11)**
+- Criados: `web/src/types/database.generated.ts` (gerado, nunca editado à mão), `web/scripts/gen-db-types.mjs`, `web/scripts/check-generated-file-drift.mjs`, `web/scripts/lib/db-types.mjs`, `web/tests/unit/db-types-generation.test.ts`, `web/src/lib/json.ts`, `web/tests/unit/json-rpc.test.ts`, `web/tests/unit/lint-no-unknown-cast.test.ts`, `web/tests/unit/guardrails/tipos-do-banco.test.ts`
+- Modificados: `package.json`, `web/package.json`, `web/eslint.config.mjs`, `web/src/types/database.ts`, `web/src/lib/server-clinic-context.ts`, `web/src/lib/lab/transform-laudo-data.ts`, `web/src/lib/lab/laudo-reanalysis.ts`, `web/src/lib/lab-free/storage.ts`, `web/src/app/api/cron/purge-claim-events/route.ts`, `web/src/app/api/lab/export/route.ts`, `web/src/app/api/lab/pacientes/[petId]/exames-manuais/route.ts`, `web/src/app/api/laudos/[id]/results-local/route.ts`, `web/src/app/api/laudos/[id]/review/route.ts`, `web/tests/unit/{api-handlers-lab,frontend-safety,multi-clinic-switcher}.test.ts`, `web/tests/unit/guardrails/rotas-e-autorizacao.test.ts`
+
+**Onda 4 (@devops, AC12 a AC21; `9e5742f`, `ea8c95e`, `2cef1d6`, `2a12970`, `0ad6404`, `e7e167c`)**
+- Criados: `.github/workflows/{staging,deploy-edge-function,schema-drift}.yml`, `.github/rulesets/main.json`, `docs/runbooks/staging-supabase.md`, `docs/runbooks/iter-004-ativacao-ci-staging.md`, `web/tests/e2e-groups.json`, `web/scripts/{run-e2e-group,e2e-report-summary,schema-drift-check}.mjs`, `web/scripts/lib/{e2e-groups,schema-drift}.mjs`, `web/tests/unit/{e2e-groups,schema-drift}.test.ts`, `web/tests/unit/guardrails/ci-workflows.test.ts`
+- Modificados: `.github/workflows/ci.yml`, `web/package.json`, `web/playwright.config.ts`, `web/scripts/predeploy-check.mjs`, `docs/runbooks/staging-homologacao-e2e-runbook.md`, `docs/runbooks/iter-002-aplicacao-producao.md`, `docs/runbooks/iter-003-aplicacao-producao.md`, `docs/architecture/ADR-002-migration-integrity-and-drift.md`
+- Removido: `.github/workflows/node.js.yml` (fundido em `ci.yml`)
+
+**Onda 5 (@dev, docs)**
+- Modificados: `docs/STATUS.md`, `docs/README.md`, `docs/stories/ITER-004.testes-e-ci-de-verdade.md`
+- `supabase/` (migrations, testes, `.staged`) e `supabase/functions/parse-laudo/database.types.ts`: sem alteração em toda a story (`git diff --name-only 525aaa3..HEAD -- supabase/` vazio).
 
 ## Dev Agent Record
 
@@ -449,6 +473,83 @@ Reconciliação teste a teste pelo nome (sem os sufixos ` [comportamento]`/` [gu
 - AC19 (@devops): publicar `web/coverage/coverage-summary.md` no `GITHUB_STEP_SUMMARY` e `web/coverage/` como artefato; o passo `npm test` do `ci.yml` já passa a aplicar o piso sem mudança no workflow.
 - Onda 2: ao fechar o AC5, `exigirTodosCarregados` do escopo de API passa a `true` (@qa) e `route-handler-exemptions.json` (D12) ainda não existe no repositório.
 
+### Onda 2a — @dev, AC5 (registro consolidado em 2026-12-02 a partir do relatório do executor)
+
+- 21/21 rotas de `src/app/api/` com handler executado; 111 testes novos; `exigirTodosCarregados: true` no escopo `src/app/api/**` de `web/tests/coverage-floor.json` (conferido); `route-handler-exemptions.json` vazio (D12). Cobertura `src/app/api/**` no fim da Onda 2a: 92,40% linhas (escopo inteiro) / 79,37% branches / 94,55% funções.
+- **Achados não corrigidos, fixados em teste** (`[ACHADO-n]` nos testes): (1) `lab/export` devolve 404 "Pet não encontrado" quando o banco falha ao ler o pet, sem log; (2) `exames-manuais` grava o exame com `paciente.tutor=''` quando a leitura do tutor falha, sem log; (3) `results-local` devolve 404 `PET_NOT_FOUND` em falha do banco ao ler o pet (esperado: 503 `LOOKUP_FAILED`); (4) `lab/active-clinic` POST devolve 404 (não 403) para clínica sem membership/inativa: divergência com o §4.1 da estratégia (marcada `[DIVERGÊNCIA §4.1]` no teste), a decidir pelo @qa.
+- Observações: `results-local` confere autoria só por `vet_id`; `lab/export` usa `require('adm-zip')` em módulo ESM. Pendência: `coverage-floor.mjs` não lê `route-handler-exemptions.json`.
+
+### Onda 2b — @dev, AC7 a AC9 (registro consolidado)
+
+- Commits: `926a057` (A, caracterização), `747a5db` (A2, base da extração), `1ec2e9a` (B, extração), `447ffd4` (C, contenção). Fixtures `support/characterization/*.cases.ts` com diff zero entre `747a5db` e `1ec2e9a` (conferido: só os `caracterizacao-*.test.ts` mudaram, para chamar as funções puras). Casos: dieta 190, fluidoterapia 98, eletrólitos 85 (conferido por contagem dos arrays). Cobertura dos motores: dieta 99,54/94,12/100; fluidoterapia e eletrólitos 100/100/100.
+- Auto-decisões: a validação de formulário de `DietaRenalCalculator.tsx` não foi extraída; `round1`/`round0` ficam no componente.
+- **Achados clínicos para decisão do dono (veterinário), nenhum corrigido:** (1) K⁺ ≥ 3,5 mEq/L, inclusive hipercalemia, cai em "manutenção" e recebe KCl, sem teto; (2) a coluna `maxRate` de `K_TABLE` não é usada e o alerta só sai acima de 0,5 mEq/kg/h (0,5 exato não alerta); (3) valores negativos passam pelas guardas (bicarbonato gera dose negativa); (4) sem concentração de KCl o resultado é `NaN` (só com DOM manipulado); (5) cálcio: produto diferente de "gluconato" usa os números do cloreto; (6) perdas negativas na fluidoterapia são subtraídas da taxa; (7) a dieta extrapola peso fora da tabela do fabricante e só adverte acima de 1,2× o máximo; (8) fronteira 1,2× em gato: 7,2 kg já adverte por ponto flutuante; (9) ECC 4 recebe ajuste "ideal" e ECC ≤ 3 usa o peso atual; (10) peso ≤ 0 dá 1 g/dia e 0 refeições dá `Infinity` (fora da UI).
+
+### Ondas 3 e 4 — @devops, AC10 (gate), AC12 a AC21 (registro consolidado)
+
+- Commits: `bfe5add`, `9e5742f`, `ea8c95e`, `2cef1d6`, `2a12970`, `0ad6404`, `e7e167c`. 9 checks obrigatórios, nomes exatos em `.github/rulesets/main.json` (conferido): Quality Gates, Build, Database Contract, Database Types, Edge Runtime Contract, E2E Public, E2E Smoke (chromium-tablet-smoke), E2E Smoke (firefox-smoke), E2E Smoke (webkit-smoke).
+- D10: tipos gerados de verdade localmente por replay (CLI 2.107.0, imagens via Docker Hub), segunda geração com o mesmo SHA-256; prova do gate por adulteração (`db-types-generation.test.ts` reproduz: coluna adulterada → `check-generated-file-drift.mjs` sai 1). actionlint 1.7.7 OK nos 5 workflows.
+- **Só no GitHub (não verificado localmente):** execução do workflow; smoke contra `next start` (antes `npm run dev`, D11); `fs.globSync` no Node 22.18.0; job de E2E autenticado; workflows dormentes.
+- **Decisões D4 a D9 — recomendação do @devops, aguardando o dono** (detalhe e fonte no §12 de `docs/runbooks/iter-004-ativacao-ci-staging.md`): D4 projeto Supabase Free separado como staging (branching no Free: não confirmado por frase literal da documentação; página de preços não verificada); D5 Environments `staging`, `production`, `e2e-staging`; D6 PR obrigatório com 0 aprovações, 9 checks, sem bypass, e o **conflito com instrução de agente que usa force-push na `main`** (decidir explicitamente); D7 stack local efêmero obrigatório + hospedado opcional; D8 deploy só por `workflow_dispatch` com aprovação; D9 role `drift_reader`. D10 e D11 conforme implementado.
+- Pendências: `photo-intake.spec.ts` no grupo `public-manual` (decidir com @qa); divergência `devDependency supabase@2.115.0` × CLI 2.107.0 do CI; diretório `/tmp/pgdrift-iter004` remanescente no ambiente do @devops (fora do repositório).
+
+### Onda 3 — @dev (Dex), AC10 (código) e AC11, 2026-12-02
+
+Commits locais (sem push): `a193556` (AC10), `80bfdb3` (AC11).
+
+**AC10.** `web/src/types/database.ts` não declara mais tabelas nem RPCs: importa `Database`/`Json` de `database.generated.ts` e deriva o `Database` do app trocando só `public.Functions` para ampliar com `| null` três argumentos `DEFAULT NULL` (`create_manual_lab_exam.p_laboratory`, `record_pet_death.p_observacoes`, `update_pet.p_expected_status`). A CLI gera argumento com default como `arg?: string` sem `null`, mas as rotas enviam `null` explícito e o Postgres trata igual ao default; manter o `null` preserva o payload em tempo de execução. `ArgName<>` faz o `tsc` falhar se a RPC/argumento sumir do gerado. Tipos auxiliares mantidos (`UserRole`, `LaudoStatus`, `ClinicStatus`, `ClinicMembershipRole`, `ClinicMembershipStatus`, `LaudoResultadoOrigem`, `ExamResultStatusRef`), documentados como espelho de CHECK constraints. Imports `@/types/database` inalterados; só `database.ts` importa o gerado (guardrail). O guardrail de rotas passou a ler as tabelas com `clinic_id` do gerado (mesmo conjunto de 9 tabelas).
+
+**Divergências tipo manual × schema gerado (nenhuma exige migration):**
+
+| Item | Manual | Gerado (schema) | Efeito no app |
+|---|---|---|---|
+| `clinic_id` em `tutores`, `pets`, `triagens`, `follow_ups`, `colaboradores`, `laudos_pdf` | `string \| null` | `string` (NOT NULL) | só estreita; nenhum ajuste |
+| `clinic_memberships.role`/`status`, `clinics.status`, `profiles.role`, `laudos_pdf.status`/`origem_resultado`, `exam_result_items.especie`/`status_ref` | uniões literais | `string` (CHECK, não enum) | `server-clinic-context.ts`: guarda `isClinicMembershipRole`; demais leitores já comparavam strings |
+| `consume_clinical_rate_limit.p_scope`, `consume_anonymous_rate_limit.p_scope` | uniões literais | `string` | nenhum ajuste (o app passa constantes) |
+| Retornos `disposition` das RPCs | uniões literais | `string` | nenhum ajuste |
+| `abandon_laudo_upload` retorno `storage_bucket`/`storage_path` | `string \| null` | `string` | limitação da CLI em `RETURNS TABLE`; o código segue tratando nulo |
+| `p_laboratory`, `p_observacoes`, `p_expected_status` | `?: string \| null` | `?: string` | ampliados em `NullDefaultArgs` (conferidos contra `DEFAULT NULL` por guardrail) |
+| `laudos_pdf.ia_provenance` | ausente | `Json \| null` | nenhum uso no app |
+| `colaboradores.nivel_acesso`, `profiles.role` no Insert | obrigatórios | opcionais (têm default) | nenhum uso de Insert no app |
+| `claim_laudo_ia`, `finalize_laudo_ia`, `refund_laudo_ia`, `increment_ai_quota` | ausentes | presentes | usadas só pela Edge Function (tipos próprios, fora de escopo) |
+
+Nenhuma RPC usada pelo app falta no gerado; `purge_old_claim_events` agora tipada (`Args: never`, `Returns: number`).
+
+**AC11 — os 8 casts (antes × agora para dado inválido):**
+
+| # | Local | Agora | Dado válido | Dado inválido: antes → agora |
+|---|---|---|---|---|
+| 1 | `cron/purge-claim-events/route.ts:53` | `service.rpc('purge_old_claim_events')` tipado pelo gerado | idêntico | n/a (sem entrada) |
+| 2 | `lab/export/route.ts:123` | guarda `isStoredResultadoIA` (`lib/lab/transform-laudo-data.ts`) | idêntico | item nulo/não-objeto em `extracao_local.items` ou `observation` sem `measurement`/`reference`/`assessment`: **antes** `TypeError` e a exportação inteira falhava (500); **agora** o laudo é descartado e os demais exportam (teste `[ITER-004 AC11]` em `api-handlers-lab`, que falha no código antigo) |
+| 3 | `lab/pacientes/[petId]/exames-manuais/route.ts:113` | `toRpcJson(result)` (`lib/json.ts`) | mesmo objeto, sem cópia | valor não-JSON (função, bigint, Date, ciclo, `undefined` em array; inatingível pelo corpo HTTP): antes serializado com perda pelo supabase-js ou erro dele; agora `TypeError` antes da RPC, tratado pelo `catch` da rota |
+| 4 | `laudos/[id]/results-local/route.ts:156` | `toRpcJson(result)` | idem | idem |
+| 5 | `laudos/[id]/review/route.ts:120` | `toRpcJson(reviewedResult)` | idem | idem |
+| 6 | `laudos/[id]/review/route.ts:121` | `payload.units` direto (já compatível com `Json`) | idêntico | n/a (só tipo) |
+| 7 | `lib/lab/laudo-reanalysis.ts:301` | `const body: unknown = ...` (anotação) | idêntico | idêntico (`{ ok: false }`, testes existentes) |
+| 8 | `lib/lab-free/storage.ts:313` | guarda `isStoredFreeLabState` | idêntico | idêntico: `CORRUPT` (os itens antes eram validados em `validateCollections` logo depois); teste novo em `frontend-safety` passa no código antigo e no novo, sem gravação e com o documento preservado |
+
+**Regra contra reintrodução:** `no-restricted-syntax` em `web/eslint.config.mjs` para `src/**/*.{ts,tsx}` (`x as unknown as T` e `<T><unknown>x`). Exceção só com `eslint-disable-next-line no-restricted-syntax -- <motivo>`. **Prova:** `tests/unit/lint-no-unknown-cast.test.ts` executa o ESLint real: `as unknown as` em `.ts`, aninhado em rota e em `.tsx` dá erro (severidade 2); anotação `unknown`, cast único e `tests/` não acusam; varre `src/` e falha se houver `eslint-disable` dessa regra sem motivo. Manual: arquivo de prova em `src/` → `eslint` exit 1 com a mensagem da regra. `grep "as unknown" web/src` → só o comentário de `lib/json.ts`.
+
+**Outros testes novos:** `json-rpc.test.ts` (3: `toRpcJson` devolve a mesma referência, recusa 9 formas não-JSON, `isStoredResultadoIA`); `guardrails/tipos-do-banco.test.ts` (3; adulterar `NullDefaultArgs` para um argumento sem `DEFAULT NULL` faz o teste falhar, conferido); caso de papel fora do CHECK em `multi-clinic-switcher.test.ts` (papel inválido = sem vínculo; antes o contexto saía com o papel desconhecido). Sem `any`, sem `@ts-expect-error`; nenhuma migration; `parse-laudo/database.types.ts` intocado.
+
+**Gates finais (da raiz, depois de `80bfdb3`, Node 22.23.5):**
+
+| Gate | Resultado |
+|---|---|
+| `npm run lint` | exit 0 (0 erros, 0 avisos) |
+| `npm run typecheck` | exit 0 |
+| `npm test` | exit 0: 57 arquivos, **662 testes, 662 pass, 0 fail, 0 skipped**; piso OK |
+| Cobertura `src/lib/**` | 64/71 carregados; linhas 91,51% (piso 85), branches 91,22% (88), funções 93,41% (92) |
+| Cobertura `src/app/api/**` | 21/21; linhas 92,39% (piso 16), branches 79,55%, funções 94,55% |
+| Cobertura `src/**` (relatório) | 89/209; linhas 36,33% |
+| `npm run check:migrations` | PASS, 44 migrations, 7 transições declaradas |
+| `npm run check:edge` | PASS |
+| `npm run audit:staging` | exit 0 (`ok: true`, `plan-only`, sem rede) |
+| `npm run build` | exit 0 |
+| `npm run check:predeploy` | exit 0; Playwright 78 passed, 4 skipped (pré-existentes de `auth.spec.ts`, credencial), 0 failed |
+
+Busca AC22 nas linhas adicionadas desde `525aaa3` (fora de `docs/stories/`): 0 ocorrências do ref de produção (STATUS S-01) e de `vetdorim.com.br`; e-mails só de domínio reservado (`example.test`). `graphify update .`: **não executado** (`graphify` não instalado). CodeRabbit indisponível (sem WSL); revisão fica com o @qa.
+
 ## QA Results
 
 _A preencher pelo @qa em `*qa-gate`._
@@ -461,3 +562,4 @@ _A preencher pelo @qa em `*qa-gate`._
 | 2026-12-02 | 0.2.0 | Validated GO (9/10) — Status: Draft → Ready. Corrigidas referências AC17/AC18, constante `LINHAS_ALIMENTO` (AC8), critério das rotas de health (AC5), evidência de Done do AC19/AC20; adicionado "Quality gate tools" | @po (Pax) |
 | 2026-12-02 | 0.3.0 | Onda 0: estratégia de testes, inventário dos 37 arquivos, cobertura base medida, D1 (piso provisório) e D12 registrados em `docs/qa/estrategia-de-testes-e-cobertura.md` | @qa (Quinn) |
 | 2026-12-02 | 0.4.0 | Status: Ready → InProgress. Onda 1 (AC2, AC3, AC4, AC6): `npm test` por glob com proteção, cobertura nativa com piso de `tests/coverage-floor.json`, ESLint em `scripts/` e `tests/`, guardrails em `tests/unit/guardrails/`; 476 testes verdes, contagem de asserções preservada; D2 e D3 confirmados | @dev (Dex) |
+| 2026-12-02 | 0.5.0 | Status: InProgress → InReview. Onda 3 (@dev): AC10 (app usa o `Database` gerado, `database.ts` só deriva e mantém tipos auxiliares) e AC11 (8 casts eliminados, regra de lint com prova). Story consolidada: checkboxes das Ondas 2 a 4, File List e Dev Agent Record das Ondas 2a, 2b, 3 e 4; STATUS e README atualizados; 662 testes verdes; graphify não executado | @dev (Dex) |

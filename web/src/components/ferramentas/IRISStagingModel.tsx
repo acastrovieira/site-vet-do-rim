@@ -1,39 +1,88 @@
 'use client'
 
-import { useState, useMemo } from 'react'
-import { AlertTriangle, CheckCircle2, Info, Activity, Droplets, Heart, ChevronRight } from 'lucide-react'
+// Tela única de estadiamento IRIS (ITER-005 AC11, AC16, AC18 a AC21; D1 = ramo A, D2).
+// Rota: /ferramentas/estadiamento-iris (a antiga /ferramentas/calculadora-tfg redireciona
+// com 308, next.config.ts). Formulário com envio; cálculo síncrono por `calcularTFG`
+// (src/lib/tfg-calculator.ts, motor único, via src/lib/iris-staging.ts). Resultado
+// completo aberto para qualquer visitante, com o aviso de confirmação veterinária.
+// Página estática: sem sessão e sem cliente de dados. Especificação:
+// docs/ux/especificacao-contraste-e-field.md §5 e §7.
+import { Fragment, useRef, useState, type FormEvent } from 'react'
+import { usePostHog } from 'posthog-js/react'
 import {
-  getHypertensionSubstage,
-  getProteinuriaSubstage,
-  getStageByCreatinine,
-  getStageBySdma,
-  type IRISStage as Stage,
-  type Species,
-} from '@/lib/tfg-calculator'
+  AlertTriangle,
+  CheckCircle2,
+  Check,
+  Info,
+  Activity,
+  Droplets,
+  Heart,
+  ChevronRight,
+  FlaskConical,
+} from 'lucide-react'
+import { Field, FieldGroup, FormErrorSummary } from '@/components/ui/Field'
+import { useFormErrorFeedback } from '@/hooks/useFormErrorFeedback'
+import { orderedErrorLabels, withoutFieldError } from '@/lib/forms/field-a11y'
+import {
+  IRIS_RESULT_NOTICE,
+  buildIrisStagingView,
+  parseIrisForm,
+  type HypertensionKey as BPSubstage,
+  type IrisFieldErrors,
+  type IrisFieldKey,
+  type IrisStagingView,
+  type ProteinuriaKey as ProtSubstage,
+} from '@/lib/iris-staging'
+import { type IRISStage as Stage, type Species } from '@/lib/tfg-calculator'
 
-type ProtSubstage = 'NP' | 'BP' | 'P'
-type BPSubstage = 'NT' | 'PH' | 'H' | 'SH'
 type ViewMode = 'tutor' | 'vet'
 
-interface StagingResult {
-  stage: Stage
-  basis: 'creatinina' | 'sdma' | 'ambos'
-  prot: ProtSubstage | null
-  bp: BPSubstage | null
+/** Rótulos do formulário (ordem do DOM), usados no resumo de erros. */
+const SPECIES_LABEL = 'Espécie'
+const CREATININA_LABEL = 'Creatinina sérica (mg/dL)'
+const ERROR_FIELDS: { key: IrisFieldKey; label: string }[] = [
+  { key: 'species', label: SPECIES_LABEL },
+  { key: 'creatinina', label: CREATININA_LABEL },
+]
+
+/** Rótulos de proteinúria e pressão do cartão de métricas (textos do antigo TFGCalculator). */
+const PROTEINURIA_LABEL: Record<string, string> = {
+  'nao-proteinurico': 'Não proteinúrico',
+  borderline: 'Borderline',
+  proteinurico: 'Proteinúrico',
+  'nao-avaliado': 'Não avaliado',
 }
 
-function protStage(v: number, species: Species): ProtSubstage {
-  const stage = getProteinuriaSubstage(v, species)
-  return stage === 'nao-proteinurico' ? 'NP' : stage === 'borderline' ? 'BP' : 'P'
+const HYPERTENSION_LABEL: Record<string, string> = {
+  normotenso: 'Normotenso',
+  'pre-hipertensivo': 'Pré-hipertensivo',
+  hipertensivo: 'Hipertensivo',
+  'gravemente-hipertensivo': 'Gravemente hipertensivo',
+  'nao-avaliado': 'Não avaliado',
 }
 
-function bpStage(v: number): BPSubstage {
-  const stage = getHypertensionSubstage(v)
-  if (stage === 'normotenso') return 'NT'
-  if (stage === 'pre-hipertensivo') return 'PH'
-  if (stage === 'hipertensivo') return 'H'
-  return 'SH'
+/**
+ * Dica em várias linhas (§7.2): cada linha em bloco, separadas por espaço no texto para
+ * a descrição acessível (`aria-describedby`) não juntar as frases.
+ */
+function HintLines({ lines }: { lines: (string | null | false)[] }) {
+  const visible = lines.filter((line): line is string => typeof line === 'string' && line !== '')
+  return (
+    <>
+      {visible.map((line, index) => (
+        <Fragment key={line}>
+          {index > 0 && ' '}
+          <span className="block">{line}</span>
+        </Fragment>
+      ))}
+    </>
+  )
 }
+
+/** Anel de foco visível nos dois temas (especificação §4). */
+const FOCUS_RING =
+  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 ' +
+  'dark:focus-visible:ring-gold-400 dark:focus-visible:ring-offset-[#0F2244]'
 
 const STAGE_META = {
   1: {
@@ -120,117 +169,258 @@ const BP_META: Record<BPSubstage, { label: string; color: string; desc: string }
 }
 
 export function IRISStagingModel() {
-  const [species, setSpecies] = useState<Species>('cao')
-  const [creat, setCreat] = useState('')
-  const [sdma, setSdma] = useState('')
-  const [upc, setUpc] = useState('')
-  const [sbp, setSbp] = useState('')
+  const posthog = usePostHog()
+  const formRef = useRef<HTMLFormElement>(null)
+  const { summary, reportErrors, clearSummary } = useFormErrorFeedback(formRef)
+  const [species, setSpecies] = useState<Species | null>(null)
   const [mode, setMode] = useState<ViewMode>('tutor')
+  const [errors, setErrors] = useState<IrisFieldErrors>({})
+  const [view, setView] = useState<IrisStagingView | null>(null)
+  const [liveText, setLiveText] = useState('')
 
-  const result = useMemo<StagingResult | null>(() => {
-    const c = parseFloat(creat.replace(',', '.'))
-    if (isNaN(c) || c <= 0) return null
+  const result = view?.result ?? null
+  const meta = view ? STAGE_META[view.result.stage] : null
+  // Faixas da progressão: espécie escolhida; antes da escolha, as de cão (como a tela mostrava).
+  const rangeSpecies: Species = species ?? 'cao'
 
-    const creatStage = getStageByCreatinine(c, species)
-    const sdmaVal = parseFloat(sdma.replace(',', '.'))
-    const sdmaStage = !isNaN(sdmaVal) && sdmaVal > 0 ? getStageBySdma(sdmaVal, species) : null
-    const stage = sdmaStage ? (Math.max(creatStage, sdmaStage) as Stage) : creatStage
-    const basis = sdmaStage
-      ? sdmaStage > creatStage ? 'sdma' : sdmaStage === creatStage ? 'ambos' : 'creatinina'
-      : 'creatinina'
+  /** Resultado desatualizado: qualquer mudança de entrada esvazia o resultado e a região viva, em silêncio. */
+  function invalidateResult() {
+    setView(null)
+    setLiveText('')
+  }
 
-    const upcVal = parseFloat(upc.replace(',', '.'))
-    const sbpVal = parseFloat(sbp.replace(',', '.'))
+  function handleFieldChange(key: IrisFieldKey | null) {
+    invalidateResult()
+    if (key) setErrors((current) => withoutFieldError(current, key))
+  }
 
-    return {
-      stage,
-      basis,
-      prot: !isNaN(upcVal) && upcVal >= 0 ? protStage(upcVal, species) : null,
-      bp: !isNaN(sbpVal) && sbpVal > 0 ? bpStage(sbpVal) : null,
+  function selectSpecies(next: Species) {
+    if (next !== species) invalidateResult()
+    setSpecies(next)
+    setErrors((current) => withoutFieldError(current, 'species'))
+  }
+
+  function handleSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    const data = new FormData(e.currentTarget)
+    const text = (name: string) => {
+      const value = data.get(name)
+      return typeof value === 'string' ? value : null
     }
-  }, [species, creat, sdma, upc, sbp])
+    const { input, errors: nextErrors } = parseIrisForm({
+      species: text('species'),
+      creatinina: text('creatinina'),
+      sdma: text('sdma'),
+      upc: text('upc'),
+      pressao: text('pressao'),
+    })
+    setErrors(nextErrors)
 
-  const meta = result ? STAGE_META[result.stage] : null
+    if (!input) {
+      invalidateResult()
+      reportErrors(orderedErrorLabels(ERROR_FIELDS, nextErrors))
+      return
+    }
+
+    clearSummary()
+    const nextView = buildIrisStagingView(input)
+    setView(nextView)
+    // Esvazia e repreenche no quadro seguinte: um novo envio é anunciado mesmo com o mesmo texto.
+    setLiveText('')
+    requestAnimationFrame(() => setLiveText(nextView.liveText))
+
+    // Rastreio de produto (PostHog). Ramo A (D1): só espécie e estágio; sem marca de bloqueio.
+    if (posthog) {
+      posthog.capture('iris_staging_used', {
+        species: input.species,
+        stage: nextView.result.stage,
+      })
+    }
+  }
+
+  const pressedSpecies = 'bg-brand-500 text-white'
+  const pressedMode = 'bg-slate-800 dark:bg-brand-700 text-white'
+  const unpressed = 'text-slate-600 dark:text-science-200 hover:bg-slate-50 dark:hover:bg-white/5'
+  const unitClass =
+    'pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-500 dark:text-science-400'
 
   return (
     <div className="space-y-8">
       {/* ── Controles ──────────────────────────────── */}
       <div className="bg-white dark:bg-[#0F2244] rounded-2xl border border-slate-100 dark:border-white/10 p-6 shadow-sm">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
-          {/* Species toggle */}
-          <div>
-            <p className="text-xs font-semibold text-slate-500 dark:text-science-300 uppercase tracking-wider mb-2">Espécie</p>
-            <div className="inline-flex rounded-xl border border-slate-200 dark:border-white/10 overflow-hidden">
-              {(['cao', 'gato'] as Species[]).map((sp) => (
-                <button
-                  key={sp}
-                  onClick={() => setSpecies(sp)}
-                  className={`px-5 py-2 text-sm font-semibold transition-colors ${
-                    species === sp
-                      ? 'bg-brand-500 text-white'
-                      : 'text-slate-600 dark:text-science-200 hover:bg-slate-50 dark:hover:bg-white/5'
-                  }`}
-                >
-                  {sp === 'cao' ? '🐕 Cão' : '🐈 Gato'}
-                </button>
-              ))}
-            </div>
-          </div>
+        <form ref={formRef} onSubmit={handleSubmit} noValidate>
+          <FormErrorSummary text={summary} />
 
-          {/* Mode toggle */}
-          <div>
-            <p className="text-xs font-semibold text-slate-500 dark:text-science-300 uppercase tracking-wider mb-2">Linguagem</p>
-            <div className="inline-flex rounded-xl border border-slate-200 dark:border-white/10 overflow-hidden">
-              {(['tutor', 'vet'] as ViewMode[]).map((m) => (
-                <button
-                  key={m}
-                  onClick={() => setMode(m)}
-                  className={`px-4 py-2 text-sm font-semibold transition-colors ${
-                    mode === m ? 'bg-slate-800 dark:bg-brand-700 text-white' : 'text-slate-600 dark:text-science-200 hover:bg-slate-50 dark:hover:bg-white/5'
-                  }`}
-                >
-                  {m === 'tutor' ? '👤 Tutor' : '🩺 Veterinário'}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        {/* Inputs */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {[
-            { label: 'Creatinina sérica *', value: creat, set: setCreat, unit: 'mg/dL', required: true, hint: species === 'cao' ? 'Normal: < 1,4' : 'Normal: < 1,6' },
-            { label: 'SDMA', value: sdma, set: setSdma, unit: 'μg/dL', required: false, hint: 'Normal: < 18' },
-            { label: 'Razão P:C Urinária (UPC)', value: upc, set: setUpc, unit: '', required: false, hint: 'Normal: < 0,2' },
-            { label: 'Pressão arterial sistólica', value: sbp, set: setSbp, unit: 'mmHg', required: false, hint: 'Normal: < 140' },
-          ].map(({ label, value, set, unit, required, hint }) => (
-            <div key={label}>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-science-200 mb-1.5">
-                {label}
-                {!required && <span className="text-slate-400 dark:text-science-400 font-normal ml-1">(opcional)</span>}
-              </label>
-              <div className="relative">
-                <input
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  value={value}
-                  onChange={(e) => set(e.target.value)}
-                  placeholder="0,00"
-                  className="w-full rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 px-3 py-2.5 text-sm text-slate-900 dark:text-white placeholder-slate-300 dark:placeholder-science-400 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
-                />
-                {unit && (
-                  <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400 dark:text-science-400">{unit}</span>
-                )}
+          <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 mb-6">
+            {/* Espécie: sem valor padrão (faixas diferem entre as espécies) */}
+            <FieldGroup legend={SPECIES_LABEL} id="species" requirement="required" error={errors.species}>
+              <input type="hidden" name="species" value={species ?? ''} />
+              <div className="inline-flex gap-1 rounded-xl border border-slate-200 dark:border-white/10 p-1">
+                {(['cao', 'gato'] as Species[]).map((sp) => (
+                  <button
+                    key={sp}
+                    type="button"
+                    aria-pressed={species === sp}
+                    onClick={() => selectSpecies(sp)}
+                    className={`inline-flex items-center gap-1.5 rounded-lg px-5 py-2 text-sm font-semibold transition-colors ${FOCUS_RING} ${
+                      species === sp ? pressedSpecies : unpressed
+                    }`}
+                  >
+                    {species === sp && <Check className="h-4 w-4" aria-hidden />}
+                    <span aria-hidden="true">{sp === 'cao' ? '🐕' : '🐈'}</span>
+                    {sp === 'cao' ? 'Cão' : 'Gato'}
+                  </button>
+                ))}
               </div>
-              <p className="text-[11px] text-slate-400 dark:text-science-400 mt-1">{hint}</p>
-            </div>
-          ))}
-        </div>
+            </FieldGroup>
+
+            {/* Linguagem: só muda a apresentação (não esvazia o resultado) */}
+            <FieldGroup legend="Linguagem" id="linguagem">
+              <div className="inline-flex gap-1 rounded-xl border border-slate-200 dark:border-white/10 p-1">
+                {(['tutor', 'vet'] as ViewMode[]).map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    aria-pressed={mode === m}
+                    onClick={() => setMode(m)}
+                    className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${FOCUS_RING} ${
+                      mode === m ? pressedMode : unpressed
+                    }`}
+                  >
+                    {mode === m && <Check className="h-4 w-4" aria-hidden />}
+                    <span aria-hidden="true">{m === 'tutor' ? '👤' : '🩺'}</span>
+                    {m === 'tutor' ? 'Tutor' : 'Veterinário'}
+                  </button>
+                ))}
+              </div>
+            </FieldGroup>
+          </div>
+
+          {/* Campos: rótulo real (`label for`), unidade visível sem repetir na leitura, dicas ligadas */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <Field
+              id="creatinina"
+              name="creatinina"
+              label={CREATININA_LABEL}
+              requirement="required"
+              error={errors.creatinina}
+              hint={
+                <HintLines
+                  lines={[
+                    'IRIS 2026: cão < 1,4 · gato < 1,6 no estágio 1',
+                    species && (species === 'cao' ? 'Normal: < 1,4' : 'Normal: < 1,6'),
+                  ]}
+                />
+              }
+            >
+              {(control) => (
+                <div className="relative">
+                  <input
+                    {...control}
+                    className={`${control.className} pr-16`}
+                    type="number"
+                    inputMode="decimal"
+                    step="0.1"
+                    min="0.1"
+                    max="30"
+                    placeholder="Ex: 2.4"
+                    onChange={() => handleFieldChange('creatinina')}
+                  />
+                  <span aria-hidden="true" className={unitClass}>mg/dL</span>
+                </div>
+              )}
+            </Field>
+
+            <Field
+              id="sdma"
+              name="sdma"
+              label="SDMA (µg/dL)"
+              hint={<HintLines lines={['Opcional — IRIS detecta DRC mais precocemente', 'Normal: < 18']} />}
+            >
+              {(control) => (
+                <div className="relative">
+                  <input
+                    {...control}
+                    className={`${control.className} pr-16`}
+                    type="number"
+                    inputMode="decimal"
+                    step="1"
+                    min="1"
+                    max="100"
+                    placeholder="Ex: 18"
+                    onChange={() => handleFieldChange(null)}
+                  />
+                  <span aria-hidden="true" className={unitClass}>μg/dL</span>
+                </div>
+              )}
+            </Field>
+
+            <Field
+              id="upc"
+              name="upc"
+              label="Razão UPC (proteína/creatinina urinária)"
+              hint={
+                <HintLines
+                  lines={['Razão P:C Urinária (UPC)', 'Opcional — subestadiamento por proteinúria', 'Normal: < 0,2']}
+                />
+              }
+            >
+              {(control) => (
+                <input
+                  {...control}
+                  type="number"
+                  inputMode="decimal"
+                  step="0.01"
+                  min="0"
+                  max="20"
+                  placeholder="Ex: 0.35"
+                  onChange={() => handleFieldChange(null)}
+                />
+              )}
+            </Field>
+
+            <Field
+              id="pressao"
+              name="pressao"
+              label="Pressão arterial sistólica (mmHg)"
+              hint={<HintLines lines={['Opcional — subestadiamento hipertensivo', 'Normal: < 140']} />}
+            >
+              {(control) => (
+                <div className="relative">
+                  <input
+                    {...control}
+                    className={`${control.className} pr-16`}
+                    type="number"
+                    inputMode="numeric"
+                    step="1"
+                    min="60"
+                    max="280"
+                    placeholder="Ex: 160"
+                    onChange={() => handleFieldChange(null)}
+                  />
+                  <span aria-hidden="true" className={unitClass}>mmHg</span>
+                </div>
+              )}
+            </Field>
+          </div>
+
+          <button
+            type="submit"
+            className={`mt-6 w-full flex items-center justify-center gap-2 px-6 py-4 rounded-xl bg-brand-500 text-white font-bold text-sm hover:bg-brand-600 transition-colors shadow-lg shadow-brand-500/20 ${FOCUS_RING}`}
+          >
+            <FlaskConical className="h-4 w-4" aria-hidden />
+            Classificar faixa de estadiamento IRIS
+          </button>
+        </form>
       </div>
 
+      {/* Região viva: montada desde o primeiro render, vazia até o primeiro envio válido */}
+      <p role="status" aria-live="polite" aria-atomic="true" className="sr-only">
+        {liveText}
+      </p>
+
       {/* ── Resultado ──────────────────────────────── */}
-      {result && meta ? (
+      {view && result && meta ? (
         <div className={`rounded-2xl border-2 ${meta.border} ${meta.bg} p-6`}>
           <div className="flex flex-col sm:flex-row sm:items-start gap-6">
             {/* Stage badge */}
@@ -244,28 +434,38 @@ export function IRISStagingModel() {
             {/* Stage info */}
             <div className="flex-1 min-w-0">
               <div className="flex flex-wrap items-center gap-2 mb-1">
-                <h2 className="font-display text-xl font-bold text-slate-900 dark:text-white">{meta.label}</h2>
+                <h2 className="font-display text-xl font-bold text-slate-900 dark:text-white">{result.stageName}</h2>
                 <span className={`text-xs px-2.5 py-0.5 rounded-full font-semibold ${meta.badge}`}>{meta.sub}</span>
-                <span className="text-xs text-slate-400 dark:text-science-300">via {result.basis}</span>
+                <span className="text-xs text-slate-500 dark:text-science-300">via {view.basis}</span>
               </div>
+
+              {/* Aviso do ramo A (D1): todos os estágios, qualquer visitante */}
+              <p className="mb-3 flex items-start gap-1.5 text-sm font-medium text-slate-700 dark:text-science-200">
+                <Info className="h-4 w-4 shrink-0 mt-0.5" aria-hidden />
+                <span>{IRIS_RESULT_NOTICE}</span>
+              </p>
+
+              <p className="text-sm text-slate-700 dark:text-science-200 leading-relaxed mb-2">
+                {result.stageDescription}
+              </p>
               <p className="text-sm text-slate-700 dark:text-science-200 leading-relaxed mb-3">
                 {mode === 'tutor' ? meta.tutorDesc : meta.vetDesc}
               </p>
 
               {/* Sub-stagings */}
               <div className="flex flex-wrap gap-2">
-                {result.prot && (
-                  <div className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold ${PROT_META[result.prot].color}`}>
+                {view.prot && (
+                  <div className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold ${PROT_META[view.prot].color}`}>
                     <Droplets className="h-3.5 w-3.5" aria-hidden />
-                    Proteinúria: {PROT_META[result.prot].label}
-                    <span className="font-normal">· {PROT_META[result.prot].desc}</span>
+                    Proteinúria: {PROT_META[view.prot].label}
+                    <span className="font-normal">· {PROT_META[view.prot].desc}</span>
                   </div>
                 )}
-                {result.bp && (
-                  <div className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold ${BP_META[result.bp].color}`}>
+                {view.bp && (
+                  <div className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold ${BP_META[view.bp].color}`}>
                     <Heart className="h-3.5 w-3.5" aria-hidden />
-                    PA: {BP_META[result.bp].label}
-                    <span className="font-normal">· {BP_META[result.bp].desc}</span>
+                    PA: {BP_META[view.bp].label}
+                    <span className="font-normal">· {BP_META[view.bp].desc}</span>
                   </div>
                 )}
               </div>
@@ -295,15 +495,57 @@ export function IRISStagingModel() {
               </ul>
             </div>
           </div>
+
+          {/* Métricas e observações do motor (antigo TFGCalculator) */}
+          <div className="mt-6 space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              {[
+                { label: 'Creatinina', value: result.creatininaRef },
+                { label: 'SDMA', value: result.sdmaRef },
+                { label: 'Proteinúria', value: PROTEINURIA_LABEL[result.proteinuriaSubstage] },
+              ].map(({ label, value }) => (
+                <div key={label} className="bg-white dark:bg-white/5 rounded-xl border border-slate-100 dark:border-white/10 p-3 text-center">
+                  <p className="text-[10px] text-slate-500 dark:text-science-300 uppercase tracking-wider mb-1">{label}</p>
+                  <p className="text-sm font-semibold text-slate-800 dark:text-white">{value}</p>
+                </div>
+              ))}
+            </div>
+
+            {result.hypertensionSubstage !== 'nao-avaliado' && (
+              <div className="flex items-center gap-2 px-4 py-3 rounded-xl bg-white dark:bg-white/5 border border-slate-100 dark:border-white/10 text-sm">
+                <AlertTriangle className="h-4 w-4 text-amber-500 shrink-0" aria-hidden />
+                <span className="text-slate-700 dark:text-science-200">
+                  Pressão arterial:{' '}
+                  <strong>{HYPERTENSION_LABEL[result.hypertensionSubstage]}</strong>
+                </span>
+              </div>
+            )}
+
+            <div className="bg-white dark:bg-white/5 rounded-2xl border border-slate-100 dark:border-white/10 p-5">
+              <h3 className="font-display font-semibold text-slate-900 dark:text-white mb-4 text-sm">
+                Observações para interpretação — IRIS 2026
+              </h3>
+              <ul className="space-y-2">
+                {result.recommendations.map((rec) => (
+                  <li key={rec} className="flex items-start gap-2.5 text-sm text-slate-700 dark:text-science-200">
+                    <CheckCircle2 className="h-4 w-4 text-brand-500 mt-0.5 shrink-0" aria-hidden />
+                    {rec}
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-4 text-xs text-slate-500 dark:text-science-300 border-t border-slate-100 dark:border-white/10 pt-3">
+                <span aria-hidden="true">⏱</span> {result.monitoringInterval}
+              </p>
+            </div>
+          </div>
         </div>
       ) : (
         <div className="rounded-2xl border border-dashed border-slate-200 dark:border-white/10 bg-slate-50/50 dark:bg-[#0F2244]/50 p-8 text-center">
-          <Activity className="h-10 w-10 text-slate-300 dark:text-science-400 mx-auto mb-3" strokeWidth={1.5} />
+          <Activity className="h-10 w-10 text-slate-300 dark:text-science-400 mx-auto mb-3" strokeWidth={1.5} aria-hidden />
           <p className="text-slate-500 dark:text-science-200 font-medium text-sm">Insira a creatinina sérica para calcular o estadiamento</p>
           <p className="text-slate-400 dark:text-science-400 text-xs mt-1">Os demais campos são opcionais e refinam o resultado</p>
         </div>
       )}
-
       {/* ── Progressão visual — todos os estágios ──── */}
       <div>
         <h2 className="font-display text-lg font-bold text-slate-900 dark:text-white mb-1">Progressão da Doença Renal Crônica</h2>
@@ -311,8 +553,8 @@ export function IRISStagingModel() {
           Faixas de estadiamento segundo as diretrizes IRIS 2026
         </p>
 
-        {/* Progress bar */}
-        <div className="relative flex h-2 rounded-full overflow-hidden mb-8">
+        {/* Progress bar (decorativa) */}
+        <div className="relative flex h-2 rounded-full overflow-hidden mb-8" aria-hidden="true">
           {([1, 2, 3, 4] as Stage[]).map((s) => (
             <div
               key={s}
@@ -334,6 +576,7 @@ export function IRISStagingModel() {
             return (
               <div
                 key={s}
+                aria-current={isActive ? 'true' : undefined}
                 className={`relative rounded-2xl border-2 p-4 transition-all duration-300 ${
                   isActive
                     ? `${m.border} ${m.bg} shadow-lg ring-2 ${m.ring} ring-offset-2 dark:ring-offset-[#0A1628]`
@@ -347,12 +590,12 @@ export function IRISStagingModel() {
                 {/* Status icon */}
                 {isPast && (
                   <div className="absolute top-3 right-3">
-                    <CheckCircle2 className="h-4 w-4 text-slate-400 dark:text-science-400" />
+                    <CheckCircle2 className="h-4 w-4 text-slate-400 dark:text-science-400" aria-hidden />
                   </div>
                 )}
                 {isActive && (
                   <div className="absolute top-3 right-3">
-                    <span className={`flex h-3 w-3`}>
+                    <span className={`flex h-3 w-3`} aria-hidden="true">
                       <span className={`animate-ping absolute inline-flex h-full w-full rounded-full ${m.bar} opacity-50`} />
                       <span className={`relative inline-flex rounded-full h-3 w-3 ${m.bar}`} />
                     </span>
@@ -360,7 +603,7 @@ export function IRISStagingModel() {
                 )}
                 {isFuture && (
                   <div className="absolute top-3 right-3">
-                    <AlertTriangle className="h-4 w-4 text-slate-300 dark:text-science-400" />
+                    <AlertTriangle className="h-4 w-4 text-slate-300 dark:text-science-400" aria-hidden />
                   </div>
                 )}
 
@@ -368,8 +611,8 @@ export function IRISStagingModel() {
                   Estágio {s}
                 </span>
                 <p className="font-display font-bold text-sm text-slate-900 dark:text-white leading-tight">{m.sub}</p>
-                <p className="text-[11px] text-slate-500 dark:text-science-200 mt-1">{m.creat[species]}</p>
-                <p className="text-[11px] text-slate-400 dark:text-science-400 mt-0.5">SDMA {m.sdmaRange[species]}</p>
+                <p className="text-[11px] text-slate-500 dark:text-science-200 mt-1">{m.creat[rangeSpecies]}</p>
+                <p className="text-[11px] text-slate-400 dark:text-science-400 mt-0.5">SDMA {m.sdmaRange[rangeSpecies]}</p>
 
                 <div className="mt-3 pt-3 border-t border-slate-100/80 dark:border-white/10">
                   <p className="text-[11px] text-slate-600 dark:text-science-200 leading-relaxed line-clamp-3">
@@ -392,8 +635,8 @@ export function IRISStagingModel() {
           </div>
           <div className="space-y-2">
             {(Object.entries(PROT_META) as [ProtSubstage, typeof PROT_META[ProtSubstage]][]).map(([key, val]) => (
-              <div key={key} className={`flex items-center justify-between px-3 py-2 rounded-xl ${
-                result?.prot === key ? val.color + ' ring-1 ring-current' : 'bg-slate-50 dark:bg-white/5 text-slate-800 dark:text-science-200'
+              <div key={key} aria-current={view?.prot === key ? 'true' : undefined} className={`flex items-center justify-between px-3 py-2 rounded-xl ${
+                view?.prot === key ? val.color + ' ring-1 ring-current' : 'bg-slate-50 dark:bg-white/5 text-slate-800 dark:text-science-200'
               }`}>
                 <span className="text-xs font-semibold">{val.label}</span>
                 <span className="text-xs text-slate-500 dark:text-science-300">{val.desc.split('—')[0].trim()}</span>
@@ -410,8 +653,8 @@ export function IRISStagingModel() {
           </div>
           <div className="space-y-2">
             {(Object.entries(BP_META) as [BPSubstage, typeof BP_META[BPSubstage]][]).map(([key, val]) => (
-              <div key={key} className={`flex items-center justify-between px-3 py-2 rounded-xl ${
-                result?.bp === key ? val.color + ' ring-1 ring-current' : 'bg-slate-50 dark:bg-white/5 text-slate-800 dark:text-science-200'
+              <div key={key} aria-current={view?.bp === key ? 'true' : undefined} className={`flex items-center justify-between px-3 py-2 rounded-xl ${
+                view?.bp === key ? val.color + ' ring-1 ring-current' : 'bg-slate-50 dark:bg-white/5 text-slate-800 dark:text-science-200'
               }`}>
                 <span className="text-xs font-semibold">{val.label}</span>
                 <span className="text-xs text-slate-500 dark:text-science-300">{val.desc.split('—')[0].trim()}</span>

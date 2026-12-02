@@ -160,11 +160,11 @@ export default function FerramentasPage() {
                         Login vet
                       </span>
                     ) : tool.access === 'Em revisão' ? (
-                      <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-400/10 border border-amber-400/20 text-amber-600 dark:text-amber-300">
+                      <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-400/10 border border-amber-400/20 text-amber-800 dark:text-amber-300">
                         Em revisão
                       </span>
                     ) : (
-                      <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-400/10 border border-emerald-400/20 text-emerald-400">
+                      <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-400/10 border border-emerald-400/20 text-emerald-800 dark:text-emerald-300">
                         Sem cadastro
                       </span>
                     )}

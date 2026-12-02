@@ -338,9 +338,9 @@ export function IRISStagingModel() {
                   isActive
                     ? `${m.border} ${m.bg} shadow-lg ring-2 ${m.ring} ring-offset-2 dark:ring-offset-[#0A1628]`
                     : isPast
-                    ? `${m.border} ${m.bg} opacity-50`
+                    ? `${m.border} ${m.bg}`
                     : isFuture
-                    ? 'border-slate-100 dark:border-white/10 bg-slate-50 dark:bg-white/5 opacity-60'
+                    ? 'border-slate-100 dark:border-white/10 bg-slate-50 dark:bg-white/5'
                     : 'border-slate-100 dark:border-white/10 bg-white dark:bg-[#0F2244]'
                 }`}
               >

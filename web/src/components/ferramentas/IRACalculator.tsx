@@ -99,11 +99,11 @@ const GRADE_INTERVENTIONS: Record<number, string[]> = {
 }
 
 const GRADE_COLORS = {
-  green:   { bg: 'bg-emerald-50', border: 'border-emerald-300', text: 'text-emerald-800', badge: 'bg-emerald-500' },
-  yellow:  { bg: 'bg-amber-50',   border: 'border-amber-300',   text: 'text-amber-800',   badge: 'bg-amber-500'   },
-  orange:  { bg: 'bg-orange-50',  border: 'border-orange-300',  text: 'text-orange-800',  badge: 'bg-orange-500'  },
-  red:     { bg: 'bg-red-50',     border: 'border-red-300',     text: 'text-red-800',     badge: 'bg-red-500'     },
-  darkred: { bg: 'bg-red-100',    border: 'border-red-500',     text: 'text-red-900',     badge: 'bg-red-700'     },
+  green:   { bg: 'bg-emerald-50', border: 'border-emerald-300', text: 'text-emerald-800', badge: 'bg-emerald-700' },
+  yellow:  { bg: 'bg-amber-50',   border: 'border-amber-300',   text: 'text-amber-800',   badge: 'bg-amber-700'   },
+  orange:  { bg: 'bg-orange-50',  border: 'border-orange-300',  text: 'text-orange-800',  badge: 'bg-orange-700'  },
+  red:     { bg: 'bg-red-50',     border: 'border-red-300',     text: 'text-red-800',     badge: 'bg-red-700'     },
+  darkred: { bg: 'bg-red-100',    border: 'border-red-500',     text: 'text-red-900',     badge: 'bg-red-900'     },
 }
 
 const URGENCY_LABELS = {

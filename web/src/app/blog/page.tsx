@@ -83,7 +83,7 @@ export default function BlogPage() {
                         <span className={`text-xs font-semibold px-2.5 py-0.5 rounded-full ${colorClass}`}>
                           {post.frontmatter.categoria}
                         </span>
-                        <span className="text-xs text-slate-400 dark:text-white/40 flex items-center gap-1">
+                        <span className="text-xs text-slate-400 dark:text-white/60 flex items-center gap-1">
                           <Calendar className="h-3 w-3" aria-hidden />
                           {formatCivilDate(post.frontmatter.date, {
                             day: '2-digit',
@@ -91,7 +91,7 @@ export default function BlogPage() {
                             year: 'numeric',
                           })}
                         </span>
-                        <span className="text-xs text-slate-400 dark:text-white/40 ml-auto">{post.frontmatter.leitura}</span>
+                        <span className="text-xs text-slate-400 dark:text-white/60 ml-auto">{post.frontmatter.leitura}</span>
                       </div>
 
                       {/* Título */}
@@ -107,7 +107,7 @@ export default function BlogPage() {
                       {/* CTA */}
                       <Link
                         href={`/blog/${post.slug}`}
-                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand-600 hover:gap-2.5 transition-all duration-200"
+                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand-600 dark:text-gold-400 hover:gap-2.5 transition-all duration-200"
                         aria-label={`Ler artigo: ${post.frontmatter.title}`}
                       >
                         Ler artigo

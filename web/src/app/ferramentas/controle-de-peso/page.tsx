@@ -84,7 +84,7 @@ export default function ControlePesoPage() {
               href="https://www.wsava.org"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-teal-600 dark:text-gold-400 hover:underline font-medium"
+              className="text-teal-700 dark:text-gold-400 hover:underline font-medium"
             >
               WSAVA
             </a>

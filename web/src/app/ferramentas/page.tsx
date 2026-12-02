@@ -198,7 +198,7 @@ export default function FerramentasPage() {
           </div>
 
           {/* Card em breve — sem interatividade, Server Component safe */}
-          <div className="rounded-2xl border border-dashed border-slate-300 dark:border-white/20 p-6 flex flex-col sm:flex-row items-start sm:items-center gap-4 opacity-70">
+          <div className="rounded-2xl border border-dashed border-slate-300 dark:border-white/20 p-6 flex flex-col sm:flex-row items-start sm:items-center gap-4">
             <div className="p-2.5 rounded-xl bg-slate-100 dark:bg-white/5 shrink-0">
               <Lock className="h-5 w-5 text-slate-500 dark:text-science-500" strokeWidth={1.75} aria-hidden />
             </div>

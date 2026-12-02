@@ -294,7 +294,7 @@ export function FreeExamForm({ patientId, revision, onSaved, onCancel, onRefresh
                             onClick={() => removeParam(i)}
                             disabled={saving}
                             aria-label={`Remover parâmetro ${p.name || i + 1}`}
-                            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-slate-300 transition-colors hover:bg-red-50 hover:text-red-500 disabled:cursor-not-allowed disabled:opacity-50 dark:text-science-500 dark:hover:bg-red-500/10 dark:hover:text-red-300"
+                            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-red-50 hover:text-red-500 disabled:cursor-not-allowed disabled:opacity-50 dark:text-science-500 dark:hover:bg-red-500/10 dark:hover:text-red-300"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>

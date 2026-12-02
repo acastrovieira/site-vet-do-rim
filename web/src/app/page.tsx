@@ -776,7 +776,7 @@ export default function HomePage() {
                         >
                           {artigo.categoria}
                         </span>
-                        <span className="artigo-time text-xs" style={{ color: '#7A9BC8' }}>
+                        <span className="artigo-time text-xs text-slate-500">
                           {artigo.leitura} de leitura
                         </span>
                       </div>

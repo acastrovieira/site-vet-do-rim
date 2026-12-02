@@ -17,7 +17,7 @@ export default function FluidoterapiaPage() {
   return (
     <>
       <Header />
-      <main id="main-content" className="min-h-screen bg-science-50 pt-28 pb-20">
+      <main id="main-content" className="ilha-clara min-h-screen bg-science-50 pt-28 pb-20">
         <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
           {/* Hero */}
           <div className="text-center mb-10">

@@ -599,7 +599,7 @@ export function ControlePesoTool() {
                   ) : (
                     <button
                       onClick={() => setConfirmDeletar(r.id)}
-                      className="shrink-0 p-1.5 rounded-lg text-slate-300 dark:text-science-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors"
+                      className="shrink-0 p-1.5 rounded-lg text-slate-500 dark:text-science-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors"
                       title="Remover registro"
                       aria-label={`Solicitar remoção do registro de ${r.nomePaciente ?? 'paciente'}`}
                     >

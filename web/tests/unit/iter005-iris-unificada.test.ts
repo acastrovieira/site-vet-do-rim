@@ -11,6 +11,7 @@ import test from 'node:test'
 
 import {
   IRIS_ERROR_MESSAGES,
+  IRIS_OPTIONAL_INVALID_MESSAGE,
   IRIS_RESULT_NOTICE,
   buildIrisStagingView,
   hypertensionKey,
@@ -169,12 +170,51 @@ test('AC21/AC8: validação igual à do antigo TFGCalculator (mesmas mensagens)'
     input: null,
     errors: { species: 'Selecione a espécie' },
   })
-  // Limite superior aceito (30) e opcionais zerados viram "não informado".
-  const edge = parseIrisForm({ species: 'cao', creatinina: '30', sdma: '0', upc: 'abc', pressao: '' })
+  // Limite superior aceito (30) e opcionais em branco viram "não informado".
+  const edge = parseIrisForm({ species: 'cao', creatinina: '30', sdma: '', upc: null, pressao: '  ' })
   assert.deepEqual(edge, {
     input: { species: 'cao', creatininaMgDl: 30, sdmaMcgDl: undefined, upcRatio: undefined, pressaoSistolicaMmhg: undefined },
     errors: {},
   })
+})
+
+// Decisão clínica do dono (2026-12-02; fecha CLIN-005 e CLIN-006 do QA gate): nos campos
+// opcionais, zero digitado é resultado inválido; só o campo em branco conta como "não avaliado".
+test('decisão do dono: opcional em branco é não avaliado; zero, negativo ou não numérico é inválido', () => {
+  const base = { species: 'gato', creatinina: '2', sdma: null, upc: null, pressao: null }
+  assert.equal(IRIS_OPTIONAL_INVALID_MESSAGE, 'Resultado não é válido')
+
+  for (const blank of [null, '', '   ']) {
+    const parsed = parseIrisForm({ ...base, sdma: blank, upc: blank, pressao: blank })
+    assert.deepEqual(parsed.errors, {})
+    assert.equal(parsed.input?.sdmaMcgDl, undefined)
+    assert.equal(parsed.input?.upcRatio, undefined)
+    assert.equal(parsed.input?.pressaoSistolicaMmhg, undefined)
+    assert.ok(parsed.input)
+    const view = buildIrisStagingView(parsed.input)
+    assert.equal(view.result.proteinuriaSubstage, 'nao-avaliado')
+    assert.equal(view.result.hypertensionSubstage, 'nao-avaliado')
+  }
+
+  for (const field of ['sdma', 'upc', 'pressao'] as const) {
+    for (const invalid of ['0', '0.0', '0,0', '-1', '-0.2', 'abc']) {
+      const parsed = parseIrisForm({ ...base, [field]: invalid })
+      assert.equal(parsed.input, null, `${field}=${invalid} não pode gerar resultado`)
+      assert.deepEqual(parsed.errors, { [field]: 'Resultado não é válido' }, `${field}=${invalid}`)
+    }
+  }
+
+  // Vários inválidos de uma vez: um erro por campo, na ordem do formulário.
+  assert.deepEqual(parseIrisForm({ ...base, creatinina: '0', sdma: '0', upc: '0', pressao: '0' }).errors, {
+    creatinina: 'Creatinina inválida (0–30 mg/dL)',
+    sdma: 'Resultado não é válido',
+    upc: 'Resultado não é válido',
+    pressao: 'Resultado não é válido',
+  })
+
+  // Valores positivos seguem intactos para o motor.
+  const ok = parseIrisForm({ ...base, sdma: '18', upc: '0.1', pressao: '140' })
+  assert.deepEqual(ok.input, { species: 'gato', creatininaMgDl: 2, sdmaMcgDl: 18, upcRatio: 0.1, pressaoSistolicaMmhg: 140 })
 })
 
 test('AC20: aviso do ramo A é o texto literal da página de IRIS (sem redação nova)', () => {

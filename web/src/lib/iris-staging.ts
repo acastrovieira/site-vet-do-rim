@@ -18,7 +18,7 @@ import {
 } from './tfg-calculator.ts'
 
 export type IrisBasis = 'creatinina' | 'sdma' | 'ambos'
-export type IrisFieldKey = 'species' | 'creatinina'
+export type IrisFieldKey = 'species' | 'creatinina' | 'sdma' | 'upc' | 'pressao'
 export type IrisFieldErrors = Partial<Record<IrisFieldKey, string>>
 
 /** Aviso do ramo A (D1): texto já existente em `estadiamento-iris/page.tsx`, sem redação nova. */
@@ -28,7 +28,13 @@ export const IRIS_RESULT_NOTICE = 'O resultado precisa ser confirmado pelo médi
 export const IRIS_ERROR_MESSAGES = {
   species: 'Selecione a espécie',
   creatinina: 'Creatinina inválida (0–30 mg/dL)',
-} as const satisfies Record<IrisFieldKey, string>
+} as const satisfies Record<'species' | 'creatinina', string>
+
+/**
+ * Decisão clínica do dono (2026-12-02): nos campos opcionais (SDMA, UPC, pressão arterial),
+ * zero digitado não é um resultado válido; só o campo em branco conta como "não avaliado".
+ */
+export const IRIS_OPTIONAL_INVALID_MESSAGE = 'Resultado não é válido'
 
 /** Valores crus do formulário (`FormData.get`), `null` quando o campo não veio. */
 export type IrisRawForm = {
@@ -45,15 +51,25 @@ function isSpecies(value: string | null): value is Species {
   return value === 'cao' || value === 'gato'
 }
 
-/** `parseFloat(x) || undefined`, como o `TFGCalculator` fazia para os campos opcionais. */
-function optionalNumber(raw: string | null): number | undefined {
-  return parseFloat(raw ?? '') || undefined
+type OptionalRead = { value: number | undefined; invalid: boolean }
+
+/**
+ * Campo opcional: em branco → não informado (o motor devolve "não avaliado"); preenchido
+ * com zero, negativo ou algo que não é número → inválido. `Number` (e não `parseFloat`)
+ * para que "1,5" ou "12abc" sejam recusados em vez de lidos pela metade.
+ */
+function readOptional(raw: string | null): OptionalRead {
+  const text = (raw ?? '').trim()
+  if (text === '') return { value: undefined, invalid: false }
+  const value = Number(text)
+  if (!Number.isFinite(value) || value <= 0) return { value: undefined, invalid: true }
+  return { value, invalid: false }
 }
 
 /**
- * Validação do envio, igual à do antigo `TFGCalculator.validate` (mesmas regras e
- * mensagens): espécie obrigatória; creatinina > 0 e ≤ 30; opcionais vazios, zero ou
- * não numéricos viram `undefined`.
+ * Validação do envio: espécie obrigatória; creatinina > 0 e ≤ 30 (regras e mensagens do
+ * antigo `TFGCalculator.validate`); opcionais em branco viram `undefined`, e opcionais
+ * preenchidos com zero, negativo ou texto não numérico são erro (decisão do dono).
  */
 export function parseIrisForm(raw: IrisRawForm): IrisParseResult {
   const errors: IrisFieldErrors = {}
@@ -65,15 +81,22 @@ export function parseIrisForm(raw: IrisRawForm): IrisParseResult {
     errors.creatinina = IRIS_ERROR_MESSAGES.creatinina
   }
 
-  if (!isSpecies(species) || errors.creatinina) return { input: null, errors }
+  const sdma = readOptional(raw.sdma)
+  const upc = readOptional(raw.upc)
+  const pressao = readOptional(raw.pressao)
+  if (sdma.invalid) errors.sdma = IRIS_OPTIONAL_INVALID_MESSAGE
+  if (upc.invalid) errors.upc = IRIS_OPTIONAL_INVALID_MESSAGE
+  if (pressao.invalid) errors.pressao = IRIS_OPTIONAL_INVALID_MESSAGE
+
+  if (!isSpecies(species) || Object.keys(errors).length > 0) return { input: null, errors }
 
   return {
     input: {
       species,
       creatininaMgDl: creatinina,
-      sdmaMcgDl: optionalNumber(raw.sdma),
-      upcRatio: optionalNumber(raw.upc),
-      pressaoSistolicaMmhg: optionalNumber(raw.pressao),
+      sdmaMcgDl: sdma.value,
+      upcRatio: upc.value,
+      pressaoSistolicaMmhg: pressao.value,
     },
     errors: {},
   }

@@ -164,6 +164,42 @@ test.describe('IRIS unificada (ITER-005 Onda 4)', () => {
     await expect(creatinine(page)).not.toHaveAttribute('aria-invalid', 'true')
     await expect(page.getByText('Creatinina inválida (0–30 mg/dL)')).toHaveCount(0)
   })
+
+  // Decisão clínica do dono (2026-12-02): zero digitado em campo opcional é resultado
+  // inválido; campo em branco é "não avaliado".
+  test('decisão do dono: UPC, SDMA ou pressão igual a zero é inválido; em branco é não avaliado', async ({ page }) => {
+    await page.goto(IRIS)
+    await speciesButton(page, 'Gato').click()
+    await creatinine(page).fill('3.5')
+    const upc = page.getByRole('spinbutton', { name: /Razão UPC/ })
+    const sdma = page.getByRole('spinbutton', { name: /SDMA/ })
+    const pressao = page.getByRole('spinbutton', { name: /Pressão arterial sistólica/ })
+
+    await upc.fill('0')
+    await upc.press('Enter')
+    await expect(upc).toBeFocused()
+    await expect(upc).toHaveAttribute('aria-invalid', 'true')
+    await expect(upc).toHaveAccessibleDescription(/Resultado não é válido/)
+    await expect(page.locator('form [role="status"]')).toHaveText(/1 campo com erro: Razão UPC/)
+    await expect(liveRegion(page)).toHaveText('')
+    await expect(page.getByRole('heading', { name: /Estágio 3/ })).toHaveCount(0)
+
+    await upc.fill('')
+    await sdma.fill('0')
+    await pressao.fill('0')
+    await pressao.press('Enter')
+    await expect(sdma).toBeFocused()
+    await expect(sdma).toHaveAccessibleDescription(/Resultado não é válido/)
+    await expect(pressao).toHaveAccessibleDescription(/Resultado não é válido/)
+    await expect(page.getByRole('heading', { name: /Estágio 3/ })).toHaveCount(0)
+
+    await sdma.fill('')
+    await pressao.fill('')
+    await pressao.press('Enter')
+    await expect(page.getByRole('heading', { name: /Estágio 3/ })).toBeVisible()
+    await expect(page.getByText('Resultado não é válido')).toHaveCount(0)
+    await expect(page.getByText(/Não avaliad[oa]/).first()).toBeVisible()
+  })
 })
 
 test.describe('funil da planilha gratuita alinhado à política de papéis (ITER-005 AC19)', () => {

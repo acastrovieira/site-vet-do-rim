@@ -181,7 +181,7 @@ Cada critério indica o item do plano (Sprint 5, 1 a 7), a meta do plano, o coma
 
 | # | Pendência | Estado atual mantido |
 |---|---|---|
-| (a) | **UPC = 0**: a tela unificada lê 0 como "não avaliado" (regra da tela antiga `TFGCalculator`), enquanto a tela que sobreviveu mostrava "Não proteinúrico". Decisão clínica do veterinário | Comportamento atual (0 = "não avaliado") até a decisão |
+| (a) | **UPC = 0 — DECIDIDA pelo dono em 2026-12-02 (fecha CLIN-005 e CLIN-006):** nos campos opcionais da tela de IRIS (SDMA, UPC e pressão arterial), zero digitado mostra "Resultado não é válido", com erro no campo e sem classificação; campo em branco é "não avaliado". Negativo e texto não numérico seguem a mesma regra do zero (extensão do orquestrador: entrada impossível). Implementado em `web/src/lib/iris-staging.ts` (`parseIrisForm`), com teste unitário escrito antes e teste de navegador em `iris-unificada.spec.ts`. `lib/tfg-calculator.ts` sem mudança. | Implementada |
 | (b) | **Pares P1–P6** de textos clínicos equivalentes (§7.7 da especificação): mantidos os dois textos de cada par (caminho conservador do orquestrador); enxugar é revisão clínica do dono | Os dois textos de cada par |
 | (c) | **Revisão visual:** `slate-400` e `slate-500` com a mesma cor no tema claro; gradiente da marca dourado no tema escuro | Como implementado na Onda 1 |
 
@@ -520,3 +520,4 @@ Gate: CONCERNS → docs/qa/gates/ITER-005-acessibilidade-e-ux.yml
 | 2026-12-02 | 0.3.0 | Status: Ready → InProgress (Onda 0 a 4: especificação, plano/linha de base, tokens, `Field`, gráficos, IRIS e funil; commits `0a5e1e2`…`7f4d210`) | @ux-design-expert, @qa, @dev |
 | 2026-12-02 | 0.4.0 | Onda 5 e Onda 6 (parte do @dev): AC19 (resto), AC22 (axe zero violações, 62 medições), AC23 (teclado), AC24 (roteiro final), AC25 (invariantes), AC26 (STATUS, README). File List e Dev Agent Record consolidados. Status: InProgress → InReview | @dev (Dex) |
 | 2026-12-02 | 0.5.0 | `*qa-gate` **CONCERNS** (iteração 1). Gates locais verdes (747/747; predeploy 153/4/0); CI run `46966960036` success na tentativa 1. Issues: CLIN-005 e CLIN-006 (medium; bloqueiam só a produção até decisão do dono), CLIN-007 e REL-005 (high, pré-existentes), TEST-005 (medium), SEC-004, A11Y-005 e DOC-006 (low). Status: InReview → Done (pronto em local/CI; nada em produção; leitor de tela real pendente do dono) | @qa (Quinn) |
+| 2026-12-02 | 0.5.1 | Decisão do dono sobre zero em campo opcional da IRIS implementada (fecha CLIN-005 e CLIN-006): zero, negativo ou não numérico → "Resultado não é válido"; em branco → "não avaliado". Gates: lint, typecheck, test 748/748, `check:predeploy` exit 0 (Playwright 154 passed, 4 skipped). Reavaliação do @qa só deste delta pendente. | orquestrador (@dev) |

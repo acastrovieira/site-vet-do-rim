@@ -40,9 +40,15 @@ type ViewMode = 'tutor' | 'vet'
 /** Rótulos do formulário (ordem do DOM), usados no resumo de erros. */
 const SPECIES_LABEL = 'Espécie'
 const CREATININA_LABEL = 'Creatinina sérica (mg/dL)'
+const SDMA_LABEL = 'SDMA (µg/dL)'
+const UPC_LABEL = 'Razão UPC (proteína/creatinina urinária)'
+const PRESSAO_LABEL = 'Pressão arterial sistólica (mmHg)'
 const ERROR_FIELDS: { key: IrisFieldKey; label: string }[] = [
   { key: 'species', label: SPECIES_LABEL },
   { key: 'creatinina', label: CREATININA_LABEL },
+  { key: 'sdma', label: SDMA_LABEL },
+  { key: 'upc', label: UPC_LABEL },
+  { key: 'pressao', label: PRESSAO_LABEL },
 ]
 
 /** Rótulos de proteinúria e pressão do cartão de métricas (textos do antigo TFGCalculator). */
@@ -334,7 +340,8 @@ export function IRISStagingModel() {
             <Field
               id="sdma"
               name="sdma"
-              label="SDMA (µg/dL)"
+              label={SDMA_LABEL}
+              error={errors.sdma}
               hint={<HintLines lines={['Opcional — IRIS detecta DRC mais precocemente', 'Normal: < 18']} />}
             >
               {(control) => (
@@ -348,7 +355,7 @@ export function IRISStagingModel() {
                     min="1"
                     max="100"
                     placeholder="Ex: 18"
-                    onChange={() => handleFieldChange(null)}
+                    onChange={() => handleFieldChange('sdma')}
                   />
                   <span aria-hidden="true" className={unitClass}>μg/dL</span>
                 </div>
@@ -358,7 +365,8 @@ export function IRISStagingModel() {
             <Field
               id="upc"
               name="upc"
-              label="Razão UPC (proteína/creatinina urinária)"
+              label={UPC_LABEL}
+              error={errors.upc}
               hint={
                 <HintLines
                   lines={['Razão P:C Urinária (UPC)', 'Opcional — subestadiamento por proteinúria', 'Normal: < 0,2']}
@@ -374,7 +382,7 @@ export function IRISStagingModel() {
                   min="0"
                   max="20"
                   placeholder="Ex: 0.35"
-                  onChange={() => handleFieldChange(null)}
+                  onChange={() => handleFieldChange('upc')}
                 />
               )}
             </Field>
@@ -382,7 +390,8 @@ export function IRISStagingModel() {
             <Field
               id="pressao"
               name="pressao"
-              label="Pressão arterial sistólica (mmHg)"
+              label={PRESSAO_LABEL}
+              error={errors.pressao}
               hint={<HintLines lines={['Opcional — subestadiamento hipertensivo', 'Normal: < 140']} />}
             >
               {(control) => (
@@ -396,7 +405,7 @@ export function IRISStagingModel() {
                     min="60"
                     max="280"
                     placeholder="Ex: 160"
-                    onChange={() => handleFieldChange(null)}
+                    onChange={() => handleFieldChange('pressao')}
                   />
                   <span aria-hidden="true" className={unitClass}>mmHg</span>
                 </div>

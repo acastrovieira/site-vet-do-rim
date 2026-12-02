@@ -54,7 +54,9 @@ export const SECURITY_ALERT_THRESHOLDS: Record<
   proxy_invalid_path: { count: 10, severity: 'medium' },
   authorization_forbidden: { count: 15, severity: 'medium' },
   rate_limit_exceeded: { count: 20, severity: 'medium' },
-  distributed_rate_limit_unavailable: { count: 3, severity: 'critical' },
+  // Limiar 1: condição do dono (2026-12-02) para aceitar a falha fechada do
+  // login (AC20): uma ocorrência em produção já alerta a equipe.
+  distributed_rate_limit_unavailable: { count: 1, severity: 'critical' },
   privileged_rpc_denied: { count: 1, severity: 'critical' },
   auth_confirm_failed: { count: 10, severity: 'medium' },
   client_ip_unresolved: { count: 3, severity: 'critical' },

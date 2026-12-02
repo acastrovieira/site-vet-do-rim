@@ -18,6 +18,8 @@
 > **Pré-condição absoluta (passo 0).** (a) A story ITER-003 está `Done`, com o QA gate registrado em "QA Results"; (b) o PR foi revisado e está **aprovado, mas ainda não mesclado** (o merge é o deploy do app, passo 6); (c) o dono escreveu, na conversa, a confirmação da janela: *"Confirmo a aplicação da ITER-003 em produção na janela de <data/hora>"*. Sem as três, nada deste runbook é executado.
 >
 > **Antes de cada bloco marcado com 🔒** o @devops pergunta e o dono responde "confirmo o passo N". Sem a resposta, o passo não começa.
+>
+> **Decisões do dono de 2026-12-02 que este runbook já incorpora:** (1) **caminho A** da ITER-002 (seção 1.3): ela vai em janela própria, validada pelo runbook dela, antes de qualquer passo desta; (2) **D14 pendente** (seção 3): enquanto o dono não identificar e decidir qual membership vira `clinic_admin`, as permissões ficam como estão e **o passo 5 (`db push`) não começa**; (3) **falha fechada do login aceita** com condições (seções 4.5 e 9): segredo `RATE_LIMIT_IP_PEPPER` validado **antes** de promover o deploy, alerta à equipe e página de indisponibilidade temporária para o usuário; (4) **CSP híbrida** (D12 revista): nonce só na área logada e em `/auth`; páginas públicas estáticas, com cache de borda, verificadas no Preview (seção 4.6) antes do merge.
 
 ---
 
@@ -53,18 +55,18 @@ O SQL Editor mostra **só o resultado do último comando** executado. Por isso:
 ### 0.4 Dados pessoais e segredos
 
 - As consultas devolvem só contagens, `true`/`false` e nomes de objetos do banco (tabelas, funções, policies, buckets).
-- **Nunca cole na conversa, em arquivo ou em ticket:** chaves (`eyJ…`, `sb_secret_…`, `sk_…`), senhas, `CRON_SECRET`, o pepper, e-mails, nomes de pessoas ou de clínica, CPF, telefone, IDs de usuário ou de clínica, caminhos de arquivo. Os IDs do passo 3 são digitados só no SQL Editor e não são salvos.
+- **Nunca cole na conversa, em arquivo ou em ticket:** chaves (`eyJ…`, `sb_secret_…`, `sk_…`), senhas, `CRON_SECRET`, o pepper, e-mails, nomes de pessoas ou de clínica, CPF, telefone, IDs de usuário ou de clínica, caminhos de arquivo. Os IDs do passo 3 são digitados só no SQL Editor e não são salvos. **Única exceção (decisão do dono, 2026-12-02):** para comunicar a decisão D14 na conversa, o dono pode escrever só os dois IDs da membership escolhida (`clinic_id` e `user_id`, saída do 3.0), nunca e-mail ou nome; esses IDs não vão para arquivo, STATUS nem story.
 - Se uma saída parecer conter algo assim, troque o trecho por `<oculto>` antes de colar.
 
 ### 0.5 Resumo da ordem
 
 | Passo | O quê | Escreve em produção? | Dá para voltar atrás? |
 |---|---|---|---|
-| 1 | Dependência: ITER-002 aplicada (ou na mesma janela) | não (só confere) | — |
+| 1 | Dependência: ITER-002 **já aplicada e validada** em janela própria (caminho A) | não (só confere) | — |
 | 2 | Pré-checagens somente leitura | não | — |
-| 3 🔒 | **PROD-2**: promover o dono a `clinic_admin` | sim, 1 linha | sim |
-| 4 🔒 | Variáveis de ambiente novas (Vercel; conferência na Edge Function) | sim (config) | sim |
-| 5 🔒 | `supabase db push` (7 migrations da ITER-003, mais as da ITER-002 pendentes) | sim (estrutura) | parcial (seção 13) |
+| 3 🔒 | **PROD-2**: identificar as memberships (3.0, somente leitura) e, **só com D14 decidida**, promover a escolhida a `clinic_admin` | sim, 1 linha | sim |
+| 4 🔒 | Variáveis de ambiente novas (Vercel; conferência na Edge Function); **validação do segredo e do cache da CSP no Preview do PR (4.5, 4.6), antes do merge** | sim (config) | sim |
+| 5 🔒 | `supabase db push` (**exatamente** as 7 migrations da ITER-003) | sim (estrutura) | parcial (seção 13) |
 | 6 🔒 | Deploy do app **logo em seguida** | sim | sim |
 | 7 🔒 | Deploy da Edge Function `parse-laudo` | sim | sim |
 | 8 🔒 | Painel do Auth (obrigatório) e opcionais D7, D8, D9; CSP de transição → imposta | sim (config) | sim |
@@ -92,14 +94,11 @@ Os passos 1 a 7 acontecem **na mesma janela**, sem pausa entre 5, 6 e 7. Os pass
 
 **1.2 Qual código está publicado na Vercel (conferência visual).** Vercel → projeto do site → *Deployments* → a linha marcada *Production* → anote o **commit** (7 caracteres). O `main` remoto passou a conter o código da ITER-002 em 2026-12-01 (merge do PR #29, `34a5e17`). Se a Vercel publica o `main` automaticamente (**não verificado**; a evidência V-01 sugere que sim), o app da ITER-002 pode já estar no ar **sem** as migrations dela. Nesse caso o runbook da ITER-002 descreve os sintomas (linha "App novo + banco antigo": lançamento manual e revisão respondem erro). Informe o commit ao @devops antes de seguir.
 
-**1.3 Decisão de janela (com o @devops).**
+**1.3 Caminho A (decisão do dono, 2026-12-02).** A ITER-002 vai **antes**, **em janela própria**, e só volta-se a este runbook com ela validada.
 
-- **Caminho A (preferido):** se `iter002 = 0`, aplique primeiro a ITER-002 **pelo runbook dela, em janela própria**, a partir de um commit do `main` **anterior** ao merge da ITER-003, com as pré e pós-checagens dela. Depois volte aqui com `iter002 = 6`. Assim cada janela tem um só conjunto de mudanças e um rollback simples. Ao seguir aquele runbook, **pule** o item "Backup" da pré-checagem dele: no plano Free não há backup acessível pelo painel (STATUS S-05); guarde em vez disso as saídas das pré-checagens (só contagens).
-- **Caminho B (mesma janela):** se o dono preferir uma janela só, rode as pré-checagens das seções 1 e 3 (até antes da "Ordem de aplicação") do runbook da ITER-002 **além** das deste runbook. Ajustes que valem nesse caso:
-  - no passo 5, a lista de pendentes terá **13** migrations, não 6 (o runbook da ITER-002 diz "só essas 6"; aqui o esperado são as 13: 6 da ITER-002 + 7 da ITER-003);
-  - nos passos 6 e 7, **inverta a ordem**: Edge Function primeiro (leva cerca de 1 minuto) e o app logo depois, como exige a tabela de compatibilidade do runbook da ITER-002 ("suba a Edge Function antes do app");
-  - depois do passo 7, rode também a verificação pós-aplicação da ITER-002 (seção 3 dela).
-- `iter002 = 6`: siga direto para o passo 2.
+- Se `iter002 = 0`: **pare este runbook.** Aplique a ITER-002 **pelo runbook dela** ([`iter-002-aplicacao-producao.md`](iter-002-aplicacao-producao.md)), a partir de um commit do `main` **anterior** ao merge da ITER-003, com as pré e pós-checagens dela, e registre as evidências dela no `docs/STATUS.md`. Ao seguir aquele runbook, **pule** o item "Backup" da pré-checagem dele: no plano Free não há backup acessível pelo painel (STATUS S-05); guarde em vez disso as saídas das pré-checagens (só contagens). Só depois, em outra janela, volte aqui e rode o 1.1 de novo: o esperado passa a ser `iter002 = 6`.
+- Se `iter002 = 6`: confira no `docs/STATUS.md` que a verificação pós-aplicação da ITER-002 (seção 3 do runbook dela) está registrada. Registrada: siga para o passo 2. Não registrada: rode-a agora; só siga com ela OK.
+- **Caminho B (ITER-002 e ITER-003 na mesma janela): não escolhido pelo dono.** Não use. Se alguém propuser, a resposta é "o dono decidiu pelo caminho A em 2026-12-02"; mudar isso exige nova decisão escrita do dono.
 
 ---
 
@@ -131,23 +130,51 @@ Os passos 1 a 7 acontecem **na mesma janela**, sem pausa entre 5, 6 e 7. Os pass
 | `recepcao_ativas` | qualquer | Informativo: contas `recepcao` perdem a escrita direta de tutor/paciente pela Data API (consequência da decisão D1; o app nunca aceitou `recepcao` nessas telas) |
 | `policies_storage_objects` | `2` | Pare (confere com I3-01) |
 | `helper_storage_existe` | `true` | Pare |
-| `clinical_actor_role_existe` | `true` se a ITER-002 já foi aplicada; `false` se ela vem no mesmo push (caminho B) | Pare se for `false` com `iter002 = 6` |
+| `clinical_actor_role_existe` | `true` (a ITER-002 já foi aplicada, caminho A) | **Pare** se for `false`: a ITER-002 não está completa |
 | `tabela_rate_limit_anonimo_ja_existe`, `rpc_create_tutor_ja_existe` | `false` | Pare |
 
 **Critério para seguir:** I3-01, I3-02 e I3-04 `OK`; I3-03 = `1 de 1`; tabela 2.3 conforme. Cole as saídas (só contagens e nomes de objetos) na conversa.
 
 ---
 
-## 3. 🔒 PROD-2: promover o dono a `clinic_admin` (decisão D14)
+## 3. 🔒 PROD-2: promover uma membership a `clinic_admin` (decisão D14, **pendente**)
 
-**Por quê agora.** A migration M2 cria a regra "clínica ativa exige pelo menos um `clinic_admin` ativo". Ela não aborta o push, mas depois dela qualquer alteração na clínica ou nas memberships de uma clínica sem admin passa a falhar. Por isso o admin vem **antes** do `db push`. Promover continua possível depois da M2 (está provado no teste `active_clinic_admin_test.sql`), caso a ordem precise ser refeita.
+> **Estado em 2026-12-02: D14 pendente de identificação.** O dono ainda não sabe qual das duas memberships `vet` vira `clinic_admin`. **Enquanto D14 não for decidida: as permissões ficam como estão (ninguém é promovido) e o passo 5 (`db push` da ITER-003) não começa.** Para decidir, faça só o 3.0 (somente leitura). O 3.1 em diante espera a decisão escrita do dono.
 
-**O que muda:** uma linha de `clinic_memberships`, papel `vet` → `clinic_admin`, na mesma clínica, para a membership **já ativa** do dono. Nada é criado. A decisão D14 (qual membership) é do dono; o esperado é a do próprio dono.
+**Por quê antes do push.** A migration M2 cria a regra "clínica ativa exige pelo menos um `clinic_admin` ativo". **Se alguém aplicasse a M2 sem admin** (conferido em `20261202120100` e no registro do @data-engineer): a migration aplica sem erro e não muda nenhum dado (não aborta sobre dado existente); a clínica continua ativa e sem admin; a partir daí, qualquer gravação que (re)marque a clínica como `active` (criar, reativar ou atualizar o `status` dela mantendo `active`) passa a ser recusada com `active_clinic_requires_admin`, enquanto mudanças nas memberships, inclusive promover um `vet`, continuam possíveis, porque a regra das memberships só dispara quando a linha antiga já era `clinic_admin` ativo. Por isso o admin vem **antes** do `db push`. Promover continua possível depois da M2 (está provado no teste `active_clinic_admin_test.sql`), caso a ordem precise ser refeita.
 
-**3.1 Obter os dois identificadores (só na tela, não salvar, não colar na conversa).**
-- `<OWNER_USER_ID>`: *Authentication* → *Users* → a sua conta → copie o **User UID**.
-- `<CLINIC_ID>`: *Table Editor* → tabela `clinics` → há uma linha só (P-08) → copie a coluna `id`.
-  (O bloco P3 diz que o `clinic_id` sai da "consulta 08"; a `08` não devolve IDs, por desenho. Use o Table Editor.)
+**O que muda:** uma linha de `clinic_memberships`, papel `vet` → `clinic_admin`, na mesma clínica, para a membership **já ativa** escolhida pelo dono em D14. Nada é criado.
+
+**3.0 Identificar as memberships (somente leitura; pode ser feito antes da janela).** No SQL Editor, cole o bloco abaixo, destaque só o `SELECT` (até o `;` antes do `ROLLBACK`) e rode. Ele só lê; uma membership é identificada pelo par `clinic_id` + `user_id` (é a chave da tabela `public.clinic_memberships`; nomes de colunas conferidos em `supabase/migrations/20260718100000_tenancy_expand.sql` e `20260830000000_sprint0_tenancy_fks_rls_and_remediation.sql`). A coluna `membership_id` mostra a coluna `id` **se** a tabela de produção tiver uma (drift do legado); no esquema do repositório ela não existe e a coluna vem vazia.
+
+```sql
+BEGIN TRANSACTION READ ONLY;
+
+SELECT
+  to_jsonb(m) ->> 'id'  AS membership_id,
+  m.clinic_id,
+  m.user_id,
+  c.nome                AS clinica,
+  m.role                AS papel,
+  m.status,
+  m.criado_em
+FROM public.clinic_memberships AS m
+JOIN public.clinics AS c ON c.id = m.clinic_id
+WHERE m.status = 'active'
+  AND c.status = 'active'
+ORDER BY c.nome, m.criado_em, m.user_id;
+
+ROLLBACK;
+```
+
+Esperado (P-08): 2 linhas, papel `vet`, status `active`, a mesma clínica. Validação do bloco: escrito e conferido **só contra o esquema lido das migrations** (o Postgres local não estava de pé no ajuste de 2026-12-02); se aparecer erro de coluna, pare e chame o @data-engineer.
+
+Para saber de quem é cada linha: abra *Authentication* → *Users* e compare o `user_id` com a coluna **User UID**. **Não cole e-mail nem nome em documento nem na conversa.** Para comunicar a decisão ao @devops/@data-engineer basta escrever, na conversa: "D14: promover a membership `clinic_id` = …, `user_id` = …" (só os IDs). Os IDs não vão para o `docs/STATUS.md` nem para a story (seções 0.4 e 14); lá entra só "D14 decidida em <data>".
+
+**3.1 Obter os dois identificadores (só depois de D14 decidida; só na tela, não salvar).**
+- `<OWNER_USER_ID>`: o `user_id` da linha escolhida no 3.0 (o bloco P3 chama de "dono" a membership escolhida em D14).
+- `<CLINIC_ID>`: o `clinic_id` da mesma linha do 3.0 (ou *Table Editor* → tabela `clinics` → há uma linha só, P-08 → coluna `id`).
+  (O bloco P3 diz que o `clinic_id` sai da "consulta 08"; a `08` não devolve IDs, por desenho. Use o 3.0 ou o Table Editor.)
 
 **3.2 Executar.** Cole o bloco **P3** inteiro no SQL Editor. Substitua `<CLINIC_ID>` e `<OWNER_USER_ID>` (mantenha as aspas simples). Destaque **do `BEGIN;` até o `COMMIT;`** e rode.
 - A guarda do bloco exige que **exatamente uma** linha mude; se não, ele dá erro `prod2_membership_vet_ativa_nao_encontrada` ou `prod2_clinica_nao_ativa` e **nada é gravado** (a transação inteira é desfeita).
@@ -216,7 +243,40 @@ Conferência (o @devops conduz; o dono só precisa de dois aparelhos em **redes 
 4. Ainda dentro do mesmo minuto, no celular (rede 2), faça o mesmo **uma vez**. Esperado: a página de "link expirado/inválido", **não** "Too many requests". Se der "Too many requests", a premissa falhou: **pare** e avise o @devops (não abre brecha de segurança, mas transforma o limite em global; vira story de correção antes de ampliar o uso).
 5. Opcional, com o @devops: forjar o cabeçalho (`curl -X POST -H "x-real-ip: 203.0.113.<n>" -H "Origin: https://<endereço-do-deploy>" …` com `n` diferente a cada chamada). Esperado: **429 na 11ª** mesmo assim (a Vercel ignora o valor enviado pelo cliente).
 
-**Critério para seguir:** `RATE_LIMIT_IP_PEPPER` salva em Production e Preview; `CSP_REPORT_ONLY` salva em Production; conferências 4.1 e 4.2 OK; 4.4 feita em Preview com resultado esperado, ou marcada para logo depois do passo 6.
+### 4.5 Validar o segredo `RATE_LIMIT_IP_PEPPER` antes de promover (condição do dono, 2026-12-02)
+
+O dono aceitou a falha fechada (resposta 503 quando o contador está indisponível ou falta o pepper) com três condições: o segredo é validado **antes** de promover o deploy; se acontecer em produção, a equipe recebe alerta (seção 9; o limiar do evento `distributed_rate_limit_unavailable` passou a ser **1** ocorrência); e o usuário vê uma página de indisponibilidade temporária ("Acesso temporariamente indisponível … tente novamente em alguns minutos", HTTP 503 com `Retry-After: 120`, sem detalhe interno). Este item cobre a primeira condição. **Faça antes do merge (passo 6) e repita se o valor for trocado.**
+
+1. **Existe nos dois ambientes.** Vercel → *Settings* → *Environment Variables*: a linha `RATE_LIMIT_IP_PEPPER` mostra **Production** e **Preview**. Com a CLI da Vercel, se o @devops preferir (somente leitura; lista nomes e ambientes, nunca valores): `vercel env ls production` e `vercel env ls preview`, procurando `RATE_LIMIT_IP_PEPPER`.
+2. **Tem pelo menos 32 caracteres.** O painel não mostra o valor salvo. Se você gerou com `openssl rand -hex 32` e colou sem cortar, são 64. Na dúvida, **gere de novo** (`openssl rand -hex 32`), cole direto no painel e salve; trocar o valor só zera as janelas de contagem (60 s). A prova objetiva do tamanho é o item 3: com menos de 32 caracteres o app se comporta como se ela não existisse.
+3. **Teste no Preview do PR** (deploy de Preview feito **depois** de salvar a variável; se o Preview é anterior, *Redeploy*). Abra `https://<endereço-do-preview>/auth/confirmar?token_hash=teste&type=recovery` e clique no botão **uma vez** (é um link inválido: nada é consumido).
+   - Se o Preview usa um banco que **já tem** a M6: esperado a página de link expirado/inválido. Apareceu "Acesso temporariamente indisponível": **pare**; o pepper falta ou é curto no Preview (ou falta a service role).
+   - Se o Preview aponta para o banco de **produção** (que só recebe a M6 no passo 5): a página de indisponibilidade é **esperada** aqui, porque o contador ainda não existe nesse banco. A prova vem do log: Vercel → *Deployments* → o Preview → *Logs* (ou *Functions*), procure `event=distributed_rate_limit_unavailable` e leia o campo `code`. **`RATE_LIMIT_UNAVAILABLE`** = o pepper está presente e com tamanho válido (o app chegou a chamar o contador): OK. **`RATE_LIMIT_PEPPER_MISSING`** = pepper ausente ou com menos de 32 caracteres no Preview: **pare** e corrija.
+   - Repita o mesmo teste para Production logo depois do passo 6 (item 5 do 6.2), onde o esperado é sempre a página de link expirado/inválido.
+4. Production não tem deploy de Preview para testar antes: a conferência de Production antes do merge é o item 1 (existe) mais a regra do item 2 (gerado com 64 caracteres). A confirmação final é o 6.2 item 5, com a janela ainda aberta.
+
+### 4.6 CSP híbrida: cache das páginas públicas e nonce da área logada, no Preview do PR (antes do merge)
+
+O que mudou (D12 revista pelo dono em 2026-12-02): as páginas públicas (`/`, `/blog/**`, `/ferramentas/**`, `/legal/**` e a página 404) voltaram a ser estáticas, com CSP **sem nonce** e cache de borda; a área logada (`/lab`, `/portal`) e as páginas de autenticação (`/auth/**`, inclusive `/auth/cadastro`) recebem nonce novo a cada requisição. Localmente isso foi verificado com `next start` (registro do @dev na story). O cache **da borda da Vercel** só pode ser visto no Preview. Comandos somente leitura (o @devops roda; `D` é o endereço do Preview):
+
+```bash
+D=https://<endereço-do-preview>
+# 1) Página pública: duas requisições. Esperado nas duas: UMA linha content-security-policy
+#    com script-src 'self' 'unsafe-inline' e SEM 'nonce-'; cache-control sem "private"/"no-store";
+#    na 2ª, x-vercel-cache: HIT (ou PRERENDER/STALE: também servido do cache).
+for i in 1 2; do curl -sI "$D/" | grep -iE '^(content-security-policy|cache-control|x-vercel-cache|age):'; echo ---; done
+for i in 1 2; do curl -sI "$D/blog/estadiamento-iris-doenca-renal-cronica" | grep -iE '^(content-security-policy|cache-control|x-vercel-cache|age):'; echo ---; done
+# 2) Autenticação e área logada: nonce diferente a cada requisição; cache-control "private, no-store".
+for i in 1 2; do curl -sI "$D/auth/login" | grep -io "nonce-[A-Za-z0-9+/=]*"; done
+for i in 1 2; do curl -sI "$D/lab" | grep -iE '^(cache-control):'; curl -sI "$D/lab" | grep -io "nonce-[A-Za-z0-9+/=]*"; done
+```
+
+- **Pare** se: a página pública vier com `nonce-` ou com `private`/`no-store`; `x-vercel-cache` for `MISS` nas duas requisições à mesma página pública (repita uma terceira vez antes de concluir); `/auth/login` ou `/lab` vierem **sem** `nonce-` ou com o **mesmo** nonce nas duas; qualquer resposta tiver **duas** linhas `content-security-policy`.
+- Preview com proteção de acesso da Vercel: o `curl` recebe a página de login da Vercel (401/redirect) e não serve. Nesse caso, abra as mesmas URLs no navegador logado na Vercel, F12 → aba *Network* → clique na requisição do documento → *Response Headers*, e confira os mesmos itens (recarregue para a 2ª requisição). Nome exato dos valores de `x-vercel-cache` neste projeto: **não verificado**.
+- No mesmo navegador, F12 → *Console*, visite `/`, um post do blog, uma ferramenta e `/auth/login` (tema claro e escuro): nenhuma mensagem "Content Security Policy".
+- Registre só o resultado (`público: cache HIT, 1 CSP sem nonce; auth/lab: nonces distintos`), nunca o endereço do Preview com token.
+
+**Critério para seguir:** `RATE_LIMIT_IP_PEPPER` salva em Production e Preview e validada no 4.5; `CSP_REPORT_ONLY` salva em Production; conferências 4.1 e 4.2 OK; 4.4 feita em Preview com resultado esperado, ou marcada para logo depois do passo 6; 4.6 OK no Preview.
 
 ---
 
@@ -248,7 +308,9 @@ supabase migration list                    # confere o que está pendente
 supabase db push --dry-run                 # mostra o que seria aplicado, sem aplicar
 ```
 
-Esperado no `--dry-run`: **7** migrations (`20261202120000` a `20261202120600`) ou **13** no caminho B do passo 1 (as seis `20261201…` antes). Qualquer outra lista: **pare**.
+Esperado no `--dry-run`: **exatamente 7** migrations, `20261202120000` a `20261202120600` (caminho A: as seis `20261201…` da ITER-002 já foram aplicadas na janela dela). Qualquer outra lista, inclusive com alguma `20261201…`: **pare**.
+
+**Pré-condição deste passo:** D14 decidida e passo 3 concluído (`ativas_sem_admin = 0`). Sem isso, este passo **não começa**.
 
 ```bash
 supabase db push
@@ -256,7 +318,6 @@ supabase db push
 
 - A senha do banco é digitada só pelo dono.
 - **Se a M1 ou a M7 abortarem** (`storage_policy_drift`) ou **a M3 abortar** (`check_violation`): a migration que falhou é desfeita por inteiro; as anteriores a ela ficam aplicadas. **Não faça o passo 6.** Rode o `09` de novo (I3-01, I3-04, I3-06), cole o resultado e chame o @data-engineer. As migrations anteriores à M4 não mudam o comportamento do app atual (só acrescentam verificação e limites iguais aos das telas).
-- **Se o push parar numa migration da ITER-002** (caminho B): siga o runbook da ITER-002 para esse caso.
 
 **5.3 Conferência rápida.** Linhas I3-05 a I3-10 do `09`: I3-06 = `7 de 7`; I3-07 = `nenhum`; I3-08 = `2`; I3-09 = `20`; I3-10 = `5`; I3-10b = `2`. Siga **imediatamente** para o passo 6.
 
@@ -277,14 +338,12 @@ supabase db push
 2. Abrir o site e entrar em `/lab` com a conta do dono: a lista de pacientes abre.
 3. **Recomendado:** cadastrar um tutor e um paciente **sintéticos** (por exemplo, nome "TESTE RUNBOOK", sem CPF, telefone fictício) e editar o paciente. Isso prova o caminho novo de gravação. Depois, marque o paciente como `inativo`. (Esses registros ficam no banco: o app não apaga cadastros. Se o dono preferir não criar, registre "gravação não testada" nas evidências.)
 4. Abrir `/auth/confirmar` sem parâmetros: a página carrega (não precisa fazer nada nela).
-5. Testar o contador sem login: abrir `https://<domínio-do-site>/auth/confirmar?token_hash=teste&type=recovery` e clicar no botão **uma vez**. Esperado: página de link expirado/inválido. Se aparecer "Service unavailable" (HTTP 503), o pepper (4.1) ou a service role faltam no ambiente Production: corrija no painel e faça *Redeploy* (a janela continua aberta até isso).
+5. Testar o contador sem login: abrir `https://<domínio-do-site>/auth/confirmar?token_hash=teste&type=recovery` e clicar no botão **uma vez**. Esperado: página de link expirado/inválido. Se aparecer a página "Acesso temporariamente indisponível" (HTTP 503), o pepper (4.1) ou a service role faltam no ambiente Production, ou o contador não responde: o log mostra `event=distributed_rate_limit_unavailable` com `code` (`RATE_LIMIT_PEPPER_MISSING` = pepper; `RATE_LIMIT_UNAVAILABLE` = service role/contador). Corrija no painel e faça *Redeploy* (a janela continua aberta até isso).
 6. Se a conferência 4.4 não pôde ser feita em Preview, faça-a agora, em produção.
 
 ---
 
 ## 7. 🔒 Deploy da Edge Function `parse-laudo`
-
-No caminho B do passo 1, este passo vem **antes** do 6.
 
 ```bash
 supabase functions deploy parse-laudo --project-ref <ref-de-produção>
@@ -363,20 +422,24 @@ A CSP libera os domínios do provedor só quando as variáveis existem (já est�
 
 ### 8.4 CSP: transição → imposta
 
-O primeiro deploy saiu com `CSP_REPORT_ONLY=1`: a política nova só **relata** violações, sem bloquear.
+A flag `CSP_REPORT_ONLY` vale só para a **classe com nonce** (área logada e `/auth`). As páginas públicas já saem com a CSP estática definitiva (sem nonce) desde o primeiro deploy e não mudam neste passo.
+
+O primeiro deploy saiu com `CSP_REPORT_ONLY=1`: nas páginas da área logada e de `/auth`, a política com nonce só **relata** violações, sem bloquear.
 1. No navegador (computador), abra o console (tecla F12 → aba *Console*) e visite: `/`, `/blog`, uma página de `/ferramentas`, `/auth/login`, `/auth/cadastro`, e `/lab` depois do login, incluindo a tela de envio de laudo (a leitura local de PDF e de foto usa WebAssembly).
 2. Esperado: **nenhuma** mensagem com "Content Security Policy" ou "Content-Security-Policy-Report-Only".
 3. Sem mensagens: Vercel → *Environment Variables* → **apague** `CSP_REPORT_ONLY` → *Deployments* → *Redeploy* da produção. Repita o item 1: as páginas funcionam e o console continua limpo.
-   Conferência do cabeçalho real (somente leitura): `curl -sI https://<domínio-do-site>/ | grep -i '^content-security-policy'`. Esperado: **uma** linha `Content-Security-Policy` com `'nonce-…'` em `script-src` e **sem** `'unsafe-inline'` em `script-src` (o `'unsafe-inline'` de `style-src` é esperado), e nenhuma linha `Content-Security-Policy-Report-Only`. O aviso `csp_report_only_active` para de aparecer no log drain em até 15 min.
+   Conferência do cabeçalho real (somente leitura): `curl -sI https://<domínio-do-site>/auth/login | grep -i '^content-security-policy'`. Esperado: **uma** linha `Content-Security-Policy` com `'nonce-…'` em `script-src` e **sem** `'unsafe-inline'` em `script-src` (o `'unsafe-inline'` de `style-src` é esperado), e nenhuma linha `Content-Security-Policy-Report-Only`. Para a página pública, `curl -sI https://<domínio-do-site>/ | grep -i '^content-security-policy'` continua com **uma** linha, `script-src 'self' 'unsafe-inline'` e **sem** `nonce-` (esperado: classe pública). O aviso `csp_report_only_active` para de aparecer no log drain em até 15 min.
 4. Com mensagens: copie só o nome da diretiva (por exemplo `script-src-elem`) e o domínio bloqueado para o @devops; mantenha a transição e abra story de correção.
 
-Custo aceito pelo dono (D12): as páginas públicas deixam de ser estáticas e passam a ser geradas a cada visita (registro do @dev: 16 páginas). Se o site ficar lento ou o uso da Vercel subir, avise o @devops.
+Desenho decidido pelo dono (D12 revista, 2026-12-02): as páginas públicas **continuam estáticas** e com cache de borda (15 das 16 que a primeira versão da story tinha tornado dinâmicas; `/auth/cadastro` ficou dinâmica de propósito, por coletar senha). O custo de renderizar a cada visita fica só na área logada e em `/auth`, que já eram dinâmicas. O que as páginas públicas perdem em relação ao nonce está no registro do @dev na story (um script injetado nelas não seria barrado pela CSP; elas não renderizam conteúdo de usuário).
 
 ---
 
 ## 9. 🔒 Log drain e alerta (decisão D11)
 
 Hoje os eventos de segurança só ficam no log de cada servidor da Vercel e somem em pouco tempo. O alerta real exige mandar esses logs a um serviço que conta eventos e avisa o dono (*log drain*). **Se o dono não decidir D11 agora, pule este passo**: os eventos continuam sendo registrados, sem alerta.
+
+**Ligado à falha fechada do login (condição do dono, 2026-12-02).** O dono aceitou que `/auth/callback` e `/auth/confirmar/verificar` respondam 503 quando o contador ou o pepper faltam **desde que a equipe receba alerta**. Esse alerta é a regra de `distributed_rate_limit_unavailable` (crítica, **limiar 1**) deste passo. Enquanto o passo 9 não for feito, essa condição fica **pendente**: o evento aparece só no log da Vercel e como alerta ativo em `/api/health/security`, sem aviso a ninguém.
 
 **9.1 Decidir (dono):** o serviço de destino (conta, custo, quem recebe o aviso: e-mail ou celular). Disponibilidade de *Log Drains* no plano atual da Vercel: **não verificada** (pode exigir plano pago). Log drain do Supabase (logs da Edge Function): **não verificado** no plano Free.
 
@@ -478,7 +541,7 @@ Qualquer **outro** aviso: copie só o título e o nome do objeto para o @devops;
 | Supabase → *Authentication* | os valores do 8.1 salvos; 5 templates com link `/auth/confirmar`; captcha e SMTP conforme D7/D9 (ou registrados como não ativados) |
 | Supabase → *Edge Functions* | `parse-laudo` com a data do deploy |
 | Supabase → *Storage* | só o bucket `laudos` (se o 11.2 foi feito) |
-| Vercel → projeto do site | deploy de produção = commit mesclado; `RATE_LIMIT_IP_PEPPER` presente; `CSP_REPORT_ONLY` ausente depois do 8.4 (e o `curl -sI` do 8.4 item 3 sem `'unsafe-inline'` em `script-src`); nenhum `csp_report_only_active` nem `client_ip_unresolved` no log drain |
+| Vercel → projeto do site | deploy de produção = commit mesclado; `RATE_LIMIT_IP_PEPPER` presente; `CSP_REPORT_ONLY` ausente depois do 8.4 (e o `curl -sI` de `/auth/login` do 8.4 item 3 sem `'unsafe-inline'` em `script-src`); página pública com `x-vercel-cache: HIT` na 2ª requisição (como no 4.6); nenhum `csp_report_only_active`, `client_ip_unresolved` nem `distributed_rate_limit_unavailable` no log drain |
 | Vercel → lista de projetos | só o projeto do site (se o 11.3 foi feito) |
 | GitHub → *Secrets* de Actions | sem `SUPABASE_SERVICE_ROLE_KEY`; workflow *Supabase Keep-Alive* verde |
 | Navegador | login; recuperação de senha pelo link com botão; `/lab` abre; console sem violação de CSP |
@@ -535,11 +598,12 @@ Só contagens, booleanos, nomes de objetos, datas e commits. **Nunca** PII, chav
 
 | ID sugerido | Evidência | Origem | Exemplo do formato |
 |---|---|---|---|
-| I3-P1 | ITER-002 e ITER-003 antes da janela | passo 1 (P1) | `iter002=0, iter003=0, ultima=20261119120000` |
+| I3-P0 | Preview do PR antes do merge | 4.5, 4.6 | `pepper Preview: code=RATE_LIMIT_UNAVAILABLE (banco sem M6) ou link inválido sem 503; público: 1 CSP sem nonce, x-vercel-cache HIT na 2ª; auth/lab: nonces distintos` |
+| I3-P1 | ITER-002 (já aplicada, caminho A) e ITER-003 antes da janela | passo 1 (P1) | `iter002=6, iter003=0, ultima=20261201120500` |
 | I3-P2 | Pré-checagem | passo 2 (`09` I3-01..I3-04; P2) | `I3-01 OK; I3-02 OK; I3-03 1 de 1; I3-04 OK; policies_storage_objects=2` |
 | I3-P3 | PROD-2 | passo 3 | `ativas_sem_admin 1→0; clinic_admin ativo=1` |
 | I3-P4 | Variáveis criadas/conferidas | passo 4 | `RATE_LIMIT_IP_PEPPER: Production sim, Preview sim; CSP_REPORT_ONLY: sim; SUPABASE_ANON_KEY (função): sim; premissa de IP (4.4): ok / falhou / não testada` (nunca valores) |
-| I3-P5 | `db push` | passo 5 | `7 (ou 13) aplicadas; I3-06 7 de 7; I3-08=2; I3-09=20; I3-10=5; I3-10b=2` |
+| I3-P5 | `db push` | passo 5 | `7 aplicadas; I3-06 7 de 7; I3-08=2; I3-09=20; I3-10=5; I3-10b=2` |
 | I3-P6 | Deploy do app | passo 6 | `commit <7 caracteres>; gravação sintética: ok / não testada; link inválido sem 503: ok` |
 | I3-P7 | Edge Function | passo 7 | `parse-laudo publicada em <data>` |
 | I3-P8 | Auth | passo 8 | `confirmação: on; senha: 10 + requisitos; OTP 1800 s; redirect URLs: 2 exatas; templates: 5 novos; D7: ativo/pendente; D8: ativo/indisponível/pendente; D9: ativo/pendente; CSP imposta: sim/não` |
@@ -554,13 +618,15 @@ Só contagens, booleanos, nomes de objetos, datas e commits. **Nunca** PII, chav
 
 | Decisão | Passo | Se não decidir |
 |---|---|---|
-| Confirmação da janela (passo 0) e caminho A ou B da ITER-002 | 0, 1 | nada é aplicado |
-| D14: qual membership vira `clinic_admin` | 3 | **bloqueia** o passo 5 |
-| D12: aceitar o custo de páginas dinâmicas e a troca da CSP de transição para imposta | 6, 8.4 | o 8.4 fica em transição (sem bloqueio) |
+| Confirmação da janela (passo 0) | 0 | nada é aplicado |
+| Caminho A da ITER-002 (**decidido** em 2026-12-02: ITER-002 em janela própria, validada, antes) | 1 | — |
+| D14: qual membership vira `clinic_admin` (**pendente**: falta o dono identificar, pelo 3.0, o `clinic_id` + `user_id` de cada membership e designar uma) | 3 | **bloqueia** o passo 3 (escrita) e o passo 5; permissões ficam como estão |
+| D12: CSP híbrida (**decidida** em 2026-12-02) e a troca da CSP de transição para imposta na classe com nonce | 4.6, 8.4 | o 8.4 fica em transição (sem bloqueio) |
+| Falha fechada do login (SEC-001, **aceita** em 2026-12-02 com condições) | 4.5, 6.2, 9 | sem 4.5 OK, não há merge/promoção; sem o passo 9 (D11), a condição "equipe recebe alerta" **não está atendida** (só `/api/health/security` e o log da Vercel mostram o evento) |
 | D8: proteção contra senha vazada | 8.2 | pule; risco registrado |
 | D7: captcha | 8.3 | pule; código dormente |
 | D9: SMTP próprio | 8.3 | pule; limites de e-mail não sobem |
-| D11: destino do log drain e do alerta | 9 | pule; sem alerta real |
+| D11: destino do log drain e do alerta | 9 | pule; sem alerta real (e a condição de alerta da falha fechada do login fica pendente) |
 | D13: rotação da service role | 10.3 | pule; o segredo sai do GitHub mesmo assim (10.2) |
 | D15: PROD-3, PROD-4, V-02 (cada um) | 11 | pule o item; fica `ATENCAO` no `09` |
 | D6 (produto): a recepção deve cadastrar tutor/paciente pelo app? | — | sem efeito neste runbook |

@@ -2,7 +2,7 @@
 
 > **Fonte única de estado do projeto.** Se outro documento contradiz este, vale este. Atualize aqui (com data e evidência) em vez de escrever status em outros arquivos.
 
-- **Última atualização:** 2026-12-02 (story `ITER-003` em andamento: contagem de migrations corrigida, `main` e Sprint 3; evidências de produção continuam as de 2026-12-01, P-01 a P-10.b)
+- **Última atualização:** 2026-12-02 (story `ITER-003`: decisões do dono de 2026-12-02 registradas em §4 e ajuste pós-gate em re-gate; evidências de produção continuam as de 2026-12-01, P-01 a P-10.b)
 - **Índice da documentação:** [`docs/README.md`](README.md) · **Plano vigente:** [`docs/plano-iteracao-2026-12.md`](plano-iteracao-2026-12.md)
 
 ## 1. Repositório
@@ -19,7 +19,7 @@
 | Sprint 0 | **Concluída** em 2026-12-01 — [`stories/ITER-000.verdade-producao-base-documental.md`](stories/ITER-000.verdade-producao-base-documental.md) (Done) |
 | Sprint 1 | **InReview** — [`stories/ITER-001.integridade-dado-clinico.md`](stories/ITER-001.integridade-dado-clinico.md): código no `main` (PR #28); aguarda o dono assinar os golden cases |
 | Sprint 2 | **Done no repositório** — [`stories/ITER-002.fluxo-laudo-ia.md`](stories/ITER-002.fluxo-laudo-ia.md) e [`ITER-002.1`](stories/ITER-002.1.reenvio-laudo-e-refund.md) no `main`; **não aplicada em produção** (runbook [`runbooks/iter-002-aplicacao-producao.md`](runbooks/iter-002-aplicacao-producao.md), aguardando o dono) |
-| Sprint 3 | **Done em local/CI** (2026-12-02, QA gate CONCERNS na iteração 2; **não aplicada em produção**, aguarda o dono executar o runbook) — [`stories/ITER-003.blindagem-e-isolamento.md`](stories/ITER-003.blindagem-e-isolamento.md): banco (Onda 1, 7 migrations), app (Onda 2), runbook de produção [`runbooks/iter-003-aplicacao-producao.md`](runbooks/iter-003-aplicacao-producao.md) e alertas (Onda 3) e revisão adversarial com correções (Onda 4) prontos na branch; nada aplicado em produção |
+| Sprint 3 | **InReview: ajuste pós-gate pelas decisões do dono de 2026-12-02** (CSP híbrida, página de indisponibilidade no 503 com alerta de limiar 1, runbook com caminho A, D14 pendente e validações de Preview), implementado pelo @dev e aguardando re-gate do @qa. Antes: Done em local/CI (QA gate CONCERNS na iteração 2). **Não aplicada em produção**; o `db push` espera D14 — [`stories/ITER-003.blindagem-e-isolamento.md`](stories/ITER-003.blindagem-e-isolamento.md): banco (Onda 1, 7 migrations), app (Onda 2), runbook de produção [`runbooks/iter-003-aplicacao-producao.md`](runbooks/iter-003-aplicacao-producao.md) e alertas (Onda 3) e revisão adversarial com correções (Onda 4) prontos na branch; nada aplicado em produção |
 
 ## 2. Produção
 
@@ -93,6 +93,10 @@ Fonte: [auditoria 2026-12-01, seção 3](relatorios/auditoria-geral-2026-12-01.m
 | 2026-12-01 | **Plano Free do Supabase:** sem backup pelo painel; adotar backup lógico agendado (Sprint 7). | Dono |
 | 2026-12-01 | **Faixas de ureia/creatinina (D1 da ITER-001):** nenhuma faixa fixa; vale a faixa impressa no laudo. O SQL de `populate_exam_result_items` fica para a Sprint 2. | Dono |
 | 2026-12-01 | **Δ creatinina na IRA (D2 da ITER-001):** ≥ 0,3 mg/dL em 48 h. | Dono |
+| 2026-12-02 | **CSP híbrida (ITER-003, D12 revista):** nonce só na área logada e nas páginas de autenticação que coletam credencial; páginas públicas voltam a ser estáticas, com cache de borda, e CSP compatível com conteúdo estático (sem nonce). Verificação: duas requisições à mesma página pública reutilizam o HTML em cache; duas requisições autenticadas recebem nonces diferentes (local feito; cache de borda real no Preview, runbook ITER-003 §4.6). | Dono |
+| 2026-12-02 | **Falha fechada do login aceita (ITER-003, SEC-001/ADV-04c):** `/auth/callback` e `/auth/confirmar/verificar` respondem 503 se o contador estiver indisponível ou faltar `RATE_LIMIT_IP_PEPPER`. Condições: segredo validado antes de promover o deploy (runbook §4.5); alerta à equipe se ocorrer em produção (evento `distributed_rate_limit_unavailable`, limiar 1; depende do log drain, D11); usuário vê página de indisponibilidade temporária em português. | Dono |
+| 2026-12-02 | **ITER-002 antes da ITER-003 (caminho A, D16):** as 6 migrations da `ITER-002` vão em janela própria, validadas pelo runbook dela; só depois as 7 da `ITER-003`. Caminho B (mesma janela) não escolhido. | Dono |
+| 2026-12-02 | **PROD-2 (ITER-003, D14) pendente de identificação:** o dono não sabe qual das duas memberships `vet` vira `clinic_admin`; até decidir, as permissões ficam como estão e o `db push` da `ITER-003` não começa. Ver pendência D14 abaixo. | Dono |
 
 ### Pendentes do dono
 
@@ -103,14 +107,14 @@ Fonte: [plano, "Decisões pendentes do dono"](plano-iteracao-2026-12.md).
 | 3 | Resultado dos estágios IRIS 2–4: aberto com aviso ou só com conta profissional | Sprint 5 |
 | 4 | Prazos de retenção de laudos e cadastros | Sprint 7 |
 | 5 | Quais funções do legado valem trazer | Sprint 8 |
-| ITER-003 D14 | Qual membership vira `clinic_admin` (PROD-2) | **Aplicação** da `ITER-003` em produção (runbook, passo 3) |
+| ITER-003 D14 | Qual membership vira `clinic_admin` (PROD-2). **Falta:** o dono rodar a consulta somente leitura do runbook ITER-003 §3.0 (devolve `clinic_id` + `user_id`, clínica, papel, status e data de cada membership ativa), comparar o `user_id` em *Authentication* → *Users* (sem copiar e-mail ou nome para documento ou conversa) e designar uma membership. Até lá, permissões inalteradas | **Aplicação** da `ITER-003` em produção (runbook, passo 3 e, por consequência, o `db push` do passo 5) |
 | ITER-003 D15 | Confirmar, passo a passo, PROD-3 (`DROP` de `public.subscriptions` e `public.current_user_is_admin()`), PROD-4 (bucket `assets`) e V-02 (projeto legado na Vercel) | Só a execução de cada passo (runbook, passo 11) |
 | ITER-003 D7 | Captcha: Turnstile ou hCaptcha, conta e chaves | Só a ativação (código dormente) |
 | ITER-003 D8 | Proteção contra senha vazada: disponível no plano? Se não, aceitar o risco | Só a ativação |
 | ITER-003 D9 | SMTP próprio: provedor, domínio remetente, SPF/DKIM/DMARC | Só a elevação dos limites de e-mail |
-| ITER-003 D11 | Destino do log drain e do alerta (conta, custo, quem recebe) | Só o alerta real |
+| ITER-003 D11 | Destino do log drain e do alerta (conta, custo, quem recebe) | O alerta real, inclusive a condição "equipe recebe alerta" da falha fechada do login (decisão de 2026-12-02) |
 | ITER-003 D13 | Rotacionar a service role depois de retirá-la do GitHub | Só a rotação (a retirada do segredo não espera) |
-| ITER-003 D12 | Aceitar o custo de as páginas públicas deixarem de ser estáticas (CSP com nonce) e trocar a CSP de transição pela imposta | Só a troca para imposta (runbook, passo 8.4) |
+| ITER-003 `/auth/cadastro` | Confirmar o desvio conservador do @dev: `/auth/cadastro` (antes estática) ficou na classe com nonce, por coletar senha | Nada (reversível) |
 | ITER-003 D6 | Produto: a recepção deve cadastrar tutor/paciente pelo app? (hoje não pode; com a `ITER-003` também perde a escrita direta pela Data API) | Nada; mudança de produto futura |
 
 ## 5. Como atualizar este arquivo

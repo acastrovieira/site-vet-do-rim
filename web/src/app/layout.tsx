@@ -1,8 +1,6 @@
 import { Inter, Playfair_Display } from 'next/font/google'
 import type { Metadata } from 'next'
-import { headers } from 'next/headers'
 import { PostHogProvider } from '@/components/providers/PostHogProvider'
-import { ThemeProvider } from '@/components/providers/ThemeProvider'
 import { MotionPreferencesProvider } from '@/components/providers/MotionPreferencesProvider'
 import { WhatsAppFloat } from '@/components/marketing/WhatsAppFloat'
 import { CookieBanner } from '@/components/ui/CookieBanner'
@@ -76,11 +74,12 @@ export const metadata: Metadata = {
   alternates: { canonical: siteUrl },
 }
 
-export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  // Nonce por requisição gerado no proxy (ITER-003, D12). Ler headers() torna
-  // todas as rotas dinâmicas: custo aceito e medido na story. O único script
-  // inline próprio do app é o de tema do next-themes.
-  const nonce = (await headers()).get('x-nonce') ?? undefined
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  // CSP híbrida (ITER-003, D12 revista em 2026-12-02): o layout raiz não lê
+  // headers() nem o nonce, para as páginas públicas continuarem estáticas. O
+  // tema (único script inline próprio do app) fica nos layouts de segmento:
+  // `StaticDocumentTheme` nas públicas e `NonceDocumentTheme` (lê o nonce) na
+  // área logada e em /auth. Ver `src/components/providers/DocumentTheme.tsx`.
   return (
     <html
       lang="pt-BR"
@@ -93,15 +92,13 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         {supabaseUrl && <link rel="dns-prefetch" href={supabaseUrl} />}
       </head>
       <body className="min-h-full flex flex-col transition-colors duration-300">
-        <ThemeProvider attribute="class" defaultTheme="system" enableSystem nonce={nonce}>
-          <MotionPreferencesProvider>
-            <PostHogProvider>
-              {children}
-            </PostHogProvider>
-            <WhatsAppFloat />
-            <CookieBanner />
-          </MotionPreferencesProvider>
-        </ThemeProvider>
+        <MotionPreferencesProvider>
+          <PostHogProvider>
+            {children}
+          </PostHogProvider>
+          <WhatsAppFloat />
+          <CookieBanner />
+        </MotionPreferencesProvider>
       </body>
     </html>
   )

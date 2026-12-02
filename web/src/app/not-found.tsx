@@ -3,6 +3,7 @@ import { Header } from '@/components/marketing/Header'
 import { Footer } from '@/components/marketing/Footer'
 import { Search, ArrowLeft } from 'lucide-react'
 import type { Metadata } from 'next'
+import { StaticDocumentTheme } from '@/components/providers/DocumentTheme'
 
 export const metadata: Metadata = {
   title: 'Página não encontrada',
@@ -13,8 +14,9 @@ export const metadata: Metadata = {
  * Página 404 global — exibida quando uma rota não existe.
  */
 export default function NotFound() {
+  // 404 global: público e estático (classe B da CSP híbrida), tema sem nonce.
   return (
-    <>
+    <StaticDocumentTheme>
       <Header />
       <main
         id="main-content"
@@ -75,6 +77,6 @@ export default function NotFound() {
         </div>
       </main>
       <Footer />
-    </>
+    </StaticDocumentTheme>
   )
 }

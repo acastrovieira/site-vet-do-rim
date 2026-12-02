@@ -15,7 +15,9 @@ import {
  */
 
 const NEW_EVENTS = {
-  distributed_rate_limit_unavailable: { count: 3, severity: 'critical' },
+  // Condição do dono (2026-12-02) para aceitar a falha fechada do login: se
+  // ocorrer em produção, a equipe recebe alerta. Limiar 1 (era 3).
+  distributed_rate_limit_unavailable: { count: 1, severity: 'critical' },
   privileged_rpc_denied: { count: 1, severity: 'critical' },
   auth_confirm_failed: { count: 10, severity: 'medium' },
   // Revisão adversarial: ADV-04 (IP não resolvido em produção) e ADV-05
@@ -68,6 +70,27 @@ test('AC21: eventos novos entram no snapshot e disparam alerta no limiar', () =>
       snapshot.activeAlerts.map((alert) => alert.event).sort(),
       ['distributed_rate_limit_unavailable', 'privileged_rpc_denied'],
     )
+  } finally {
+    setSecurityEventSinkForTests(null)
+    resetSecurityTelemetryForTests()
+  }
+})
+
+test('AC20 (condição do dono): uma única falha fechada do contador distribuído já é alerta ativo', () => {
+  resetSecurityTelemetryForTests()
+  setSecurityEventSinkForTests(() => undefined)
+  try {
+    recordSecurityEvent({
+      event: 'distributed_rate_limit_unavailable',
+      status: 503,
+      layer: 'rate_limit_db',
+      scope: 'auth_callback',
+      code: 'RATE_LIMIT_PEPPER_MISSING',
+    })
+    const snapshot = getSecurityTelemetrySnapshot()
+    const alert = snapshot.activeAlerts.find((entry) => entry.event === 'distributed_rate_limit_unavailable')
+    assert.ok(alert, 'uma ocorrência basta para o alerta')
+    assert.equal(alert.severity, 'critical')
   } finally {
     setSecurityEventSinkForTests(null)
     resetSecurityTelemetryForTests()

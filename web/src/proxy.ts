@@ -17,6 +17,7 @@ import {
   emailConfirmationRedirectUrl,
 } from '@/lib/auth-email-confirmation'
 import {
+  classifyCspPath,
   generateCspNonce,
   resolveCspResponseHeaders,
   type CspResponseKind,
@@ -64,8 +65,9 @@ function cspEnv() {
 
 /**
  * Cabeçalhos da requisição repassados à renderização: o Next extrai o nonce do
- * `Content-Security-Policy` da requisição e o layout lê `x-nonce`. Valores
- * enviados pelo cliente nesses nomes são sempre sobrescritos/removidos.
+ * `Content-Security-Policy` da requisição e o layout da classe A lê `x-nonce`.
+ * Valores enviados pelo cliente nesses nomes são sempre sobrescritos/removidos;
+ * na classe B e em /api nada é repassado (página pública segue estática).
  */
 function requestHeadersWithNonce(request: NextRequest, csp: CspContext) {
   const requestHeaders = new Headers(request.headers)
@@ -96,12 +98,14 @@ function withSecurityPolicy(response: NextResponse, csp: CspContext) {
  *
  * Protege rotas do SaaS (/lab, /portal, /admin) exigindo sessão válida.
  * Rotas públicas (/, /blog, /ferramentas, /auth) são sempre acessíveis.
- * Também gera o nonce da CSP por requisição (ITER-003, D12): toda resposta
- * que sai daqui leva exatamente uma CSP imposta.
+ * Também aplica a CSP híbrida (ITER-003, D12 revista em 2026-12-02): nonce por
+ * requisição só na classe A (área logada e /auth); CSP estática sem nonce nas
+ * páginas públicas (classe B). Toda resposta que sai daqui leva exatamente
+ * uma CSP imposta. Classificação: `classifyCspPath` (security-headers.ts).
  */
 export async function proxy(request: NextRequest) {
   const nonce = generateCspNonce()
-  const kind: CspResponseKind = matchesRoutePrefix(request.nextUrl.pathname, '/api') ? 'api' : 'document'
+  const kind: CspResponseKind = classifyCspPath(request.nextUrl.pathname)
   const headers = resolveCspResponseHeaders({ nonce, env: cspEnv(), kind })
   const csp: CspContext = { kind, nonce, ...headers }
   return withSecurityPolicy(await handleProxy(request, csp), csp)

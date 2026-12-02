@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation'
 import type { Metadata } from 'next'
 import { createClient } from '@/lib/supabase/server'
 import { LabShell } from '@/components/lab/LabShell'
+import { NonceDocumentTheme } from '@/components/providers/DocumentTheme'
 import { parseAppRole, roleHome } from '@/lib/route-authorization'
 import { readActiveClinicCookie } from '@/lib/server-active-clinic'
 import {
@@ -50,13 +51,17 @@ export default async function LabLayout({ children }: { children: React.ReactNod
   }
   const activeClinic = resolveActiveClinicFromList(clinicsResult.clinics, preferredClinicId)
 
+  // Classe A da CSP híbrida (ITER-003, D12 revista): tema com nonce e portão
+  // que só monta a área logada em documento entregue com a CSP com nonce.
   return (
-    <LabShell
-      profile={{ fullName: rawProfile.full_name, role }}
-      clinics={clinicsResult.clinics}
-      activeClinicId={activeClinic?.clinicId ?? null}
-    >
-      {children}
-    </LabShell>
+    <NonceDocumentTheme>
+      <LabShell
+        profile={{ fullName: rawProfile.full_name, role }}
+        clinics={clinicsResult.clinics}
+        activeClinicId={activeClinic?.clinicId ?? null}
+      >
+        {children}
+      </LabShell>
+    </NonceDocumentTheme>
   )
 }

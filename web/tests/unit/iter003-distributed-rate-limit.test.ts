@@ -443,6 +443,58 @@ test('POST /auth/confirmar/verificar: contador indisponível → 503 sem verifyO
   resetIpRateLimitForTests()
 })
 
+// AC20 (condição do dono, 2026-12-02): na falha fechada o usuário vê uma
+// página em português de indisponibilidade temporária (503 preservado, com
+// Retry-After), sem detalhe interno; o alerta à equipe continua pelo evento
+// crítico distributed_rate_limit_unavailable.
+async function assertUnavailablePage(response: Response, label: string) {
+  assert.equal(response.status, 503, label)
+  assert.equal(response.headers.get('retry-after'), '120', label)
+  assert.match(response.headers.get('content-type') ?? '', /^text\/html; charset=utf-8$/, label)
+  assert.equal(response.headers.get('cache-control')?.includes('no-store'), true, label)
+  assert.equal(response.headers.get('location'), null, label)
+  const body = await response.text()
+  assert.match(body, /<html lang="pt-BR">/, label)
+  assert.match(body, /temporariamente indisponível/, label)
+  assert.match(body, /tente novamente em alguns minutos/i, label)
+  assert.match(body, /href="\/auth\/login"/, label)
+  assert.doesNotMatch(body, /<script|\son[a-z]+=|<style|\sstyle=/i, `${label}: página sem script nem estilo inline`)
+  assert.doesNotMatch(body, /pepper|rate|limit|supabase|service|unavailable|503|RATE_LIMIT|token/i, `${label}: sem detalhe interno`)
+}
+
+test('falha fechada (503) mostra página de indisponibilidade temporária em português e dispara o evento crítico', async () => {
+  capture()
+  resetIpRateLimitForTests()
+  await withEnv({ VERCEL: '1', RATE_LIMIT_IP_PEPPER: PEPPER }, async () => {
+    setupService({ data: null, error: { code: '08006', message: 'down' } })
+    await assertUnavailablePage(
+      await callbackRoute.GET(new Request(callbackUrl, { headers: { 'x-real-ip': CLIENT_IP } })),
+      'callback, contador fora',
+    )
+    setupService({ data: [], error: null })
+    await assertUnavailablePage(
+      await confirmRoute.POST(confirmRequest({ token_hash: 'abcdefgh1234', type: 'signup' })),
+      'confirmação, contador fora',
+    )
+  })
+  await withEnv({ VERCEL: '1', RATE_LIMIT_IP_PEPPER: undefined }, async () => {
+    setupService({ data: [{ allowed: true, retry_after_seconds: 0 }], error: null })
+    await assertUnavailablePage(
+      await callbackRoute.GET(new Request(callbackUrl, { headers: { 'x-real-ip': CLIENT_IP } })),
+      'callback, sem pepper',
+    )
+    await assertUnavailablePage(
+      await confirmRoute.POST(confirmRequest({ token_hash: 'abcdefgh1234', type: 'signup' })),
+      'confirmação, sem pepper',
+    )
+  })
+  const unavailableEvents = lines.filter((line) => /"event":"distributed_rate_limit_unavailable"/.test(line))
+  assert.equal(unavailableEvents.length, 4, 'cada falha fechada gera o evento crítico (alerta da equipe)')
+  assert.ok(unavailableEvents.some((line) => /"code":"RATE_LIMIT_PEPPER_MISSING"/.test(line)))
+  assert.doesNotMatch(lines.join('\n'), /203\.0\.113\.7|abcdefgh1234/)
+  resetIpRateLimitForTests()
+})
+
 test('rotas de autenticação usam o contador distribuído (sem TODO pendente)', () => {
   const webRoot = resolve(import.meta.dirname, '../..')
   for (const [path, scope] of [

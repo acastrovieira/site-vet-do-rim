@@ -10,6 +10,7 @@ import { isVerifiedRecoveryExchange } from '@/lib/auth-recovery'
 import {
   AUTH_REDIRECT_HEADERS,
   authRedirect,
+  authTemporarilyUnavailableResponse,
   resolveSessionRedirect,
 } from '@/lib/auth-callback'
 import { emailConfirmationRedirectUrl } from '@/lib/auth-email-confirmation'
@@ -29,7 +30,8 @@ export const runtime = 'nodejs'
 export async function GET(request: Request) {
   // ITER-003 (AC20, D10): memória por instância + contador distribuído sem
   // sessão (service role restrito a consume_anonymous_rate_limit; chave =
-  // HMAC do IP). Contador indisponível ou pepper ausente → 503 (falha fechada).
+  // HMAC do IP). Contador indisponível ou pepper ausente → 503 (falha fechada)
+  // com página de indisponibilidade temporária em português.
   const rateLimit = await checkAuthRouteRateLimit(
     request,
     ANONYMOUS_RATE_LIMIT_SCOPES.authCallback,
@@ -37,7 +39,7 @@ export async function GET(request: Request) {
     { createClient: createServiceClient },
   )
   if (!rateLimit.allowed && rateLimit.unavailable) {
-    return new NextResponse('Service unavailable', { status: 503, headers: AUTH_REDIRECT_HEADERS })
+    return authTemporarilyUnavailableResponse()
   }
   if (!rateLimit.allowed) {
     return new NextResponse('Too many requests', {

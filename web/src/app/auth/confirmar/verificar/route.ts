@@ -8,6 +8,7 @@ import { createServiceClient } from '@/lib/supabase/service'
 import {
   AUTH_REDIRECT_HEADERS,
   authRedirect,
+  authTemporarilyUnavailableResponse,
   resolveSessionRedirect,
 } from '@/lib/auth-callback'
 import {
@@ -60,12 +61,11 @@ export async function POST(request: Request) {
         303,
       )
     case 'error':
+      // Falha fechada (contador/pepper indisponível): página em português com
+      // Retry-After (AC20, condição do dono de 2026-12-02).
+      if (outcome.status === 503) return authTemporarilyUnavailableResponse()
       return new NextResponse(
-        outcome.status === 429
-          ? 'Too many requests'
-          : outcome.status === 503
-            ? 'Service unavailable'
-            : 'Request rejected',
+        outcome.status === 429 ? 'Too many requests' : 'Request rejected',
         {
           status: outcome.status,
           headers: {

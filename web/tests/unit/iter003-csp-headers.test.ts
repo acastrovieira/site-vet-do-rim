@@ -476,9 +476,15 @@ test('proxy generates a nonce per request, forwards it to rendering and sets CSP
   assert.equal((proxy.match(/export (?:async )?function/g) ?? []).length, 1)
   assert.doesNotMatch(proxy, /NextResponse\.next\(\{\s*request\s*\}\)/, 'NextResponse.next deve levar os headers com nonce')
 
-  const layout = readFileSync(resolve(webRoot, 'src/app/layout.tsx'), 'utf8')
-  assert.match(layout, /\(await headers\(\)\)\.get\('x-nonce'\)/)
-  assert.match(layout, /<ThemeProvider[^>]*nonce=\{nonce\}/)
+  // CSP híbrida (D12 revista em 2026-12-02): o nonce é lido só no tema da
+  // classe A (área logada e /auth); o layout raiz não lê headers().
+  const theme = readFileSync(resolve(webRoot, 'src/components/providers/DocumentTheme.tsx'), 'utf8')
+  assert.match(theme, /\(await headers\(\)\)\.get\('x-nonce'\)/)
+  assert.match(theme, /<ThemeProvider[^>]*nonce=\{nonce\}/)
+  for (const segment of ['lab', 'portal', 'auth']) {
+    const layout = readFileSync(resolve(webRoot, `src/app/${segment}/layout.tsx`), 'utf8')
+    assert.match(layout, /<NonceDocumentTheme>/, `${segment}/layout.tsx precisa do tema com nonce`)
+  }
 })
 
 test('repository no longer ships the *.supabase.co CSP wildcard in any header source', () => {

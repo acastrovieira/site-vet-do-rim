@@ -4,7 +4,10 @@ import { resolve } from 'node:path'
 
 test('same-origin Portuguese OCR loads and recognizes a laboratory label without an API', async ({ page }) => {
   test.setTimeout(90_000)
-  await page.goto('/')
+  // CSP híbrida (ITER-003, D12 revista em 2026-12-02): o OCR roda na área
+  // logada (classe A, nonce + 'wasm-unsafe-eval'). As páginas públicas (classe
+  // B) não liberam WebAssembly; /auth/login usa a mesma política da área logada.
+  await page.goto('/auth/login')
 
   for (const asset of [
     '/vendor/tesseract/worker.min.js',

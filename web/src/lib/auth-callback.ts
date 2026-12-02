@@ -92,3 +92,44 @@ export async function resolveSessionRedirect(
     : roleHome(role)
   return authRedirect(request, destination, false, status)
 }
+
+/** Segundos sugeridos ao navegador/cliente antes de tentar de novo (AC20). */
+export const AUTH_UNAVAILABLE_RETRY_AFTER_SECONDS = 120
+
+const AUTH_UNAVAILABLE_HTML = `<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Acesso temporariamente indisponível | Vet do Rim</title>
+</head>
+<body>
+<main>
+<h1>Acesso temporariamente indisponível</h1>
+<p>Não conseguimos concluir o seu acesso agora. Isso é temporário e não foi causado por você.</p>
+<p>Por favor, tente novamente em alguns minutos. Se você chegou aqui por um link de e-mail, pode abrir o mesmo link de novo depois.</p>
+<p><a href="/auth/login">Voltar para a página de entrada</a></p>
+</main>
+</body>
+</html>
+`
+
+/**
+ * Falha fechada do rate limit distribuído (ITER-003, AC20; condição do dono de
+ * 2026-12-02): contador indisponível ou `RATE_LIMIT_IP_PEPPER` ausente. A
+ * resposta mantém o status 503 (monitoramento e clientes veem a falha) e o
+ * navegador exibe o corpo HTML, em português, sem detalhe interno, sem script e
+ * sem estilo inline (passa em qualquer CSP). O alerta da equipe vem do evento
+ * crítico `distributed_rate_limit_unavailable`, emitido pelo contador.
+ */
+export function authTemporarilyUnavailableResponse() {
+  return new NextResponse(AUTH_UNAVAILABLE_HTML, {
+    status: 503,
+    headers: {
+      ...AUTH_REDIRECT_HEADERS,
+      'Content-Type': 'text/html; charset=utf-8',
+      'Retry-After': String(AUTH_UNAVAILABLE_RETRY_AFTER_SECONDS),
+    },
+  })
+}

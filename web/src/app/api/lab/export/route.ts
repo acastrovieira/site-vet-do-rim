@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { createClient as createServerClient } from '@/lib/supabase/server'
-import { authorizeClinicAccess } from '@/lib/server-authorization'
+import { authorizeClinicalRoute } from '@/lib/server-authorization'
 import { authorizationFailureJson, privateApiJson } from '@/lib/server-api-response'
 import { isUuid } from '@/lib/identifiers'
 import { isCivilDate } from '@/lib/civil-date'
@@ -67,7 +67,8 @@ export async function GET(request: Request) {
   }
 
   const supabase = await createServerClient()
-  const authorization = await authorizeClinicAccess(supabase, ['vet', 'admin'])
+  // ITER-003 (AC11): clínica ativa confirmada ANTES de consumir o contador.
+  const authorization = await authorizeClinicalRoute(supabase, { mutation: false })
   if (!authorization.ok) return authorizationFailureJson(authorization)
   const rateLimit = await consumeClinicalRateLimit(supabase, CLINICAL_RATE_LIMIT_SCOPES.export)
   if (rateLimit.state === 'limited') {
@@ -85,9 +86,6 @@ export async function GET(request: Request) {
   // bloquear acesso a um dado já autorizado. O cabeçalho permite observação
   // operacional sem registrar PII ou conteúdo clínico.
   const rateLimitDegraded = rateLimit.state === 'unavailable'
-  if (!authorization.clinicId || !authorization.membershipRole) {
-    return privateApiJson({ error: 'Clínica ativa não confirmada.' }, { status: 403 })
-  }
 
   // Busca informações do pet para o nome do arquivo
   const { data: pet } = await supabase

@@ -167,6 +167,16 @@ export function assertAllowedKeys(
   }
 }
 
+/**
+ * Algum caractere visível. Espelha a classe de `private.tenant_payload_text`
+ * (migration 20261202120600, ADV-08): espaços, controles C0/C1 e caracteres de
+ * formatação/invisíveis (U+00AD, U+034F, U+061C, preenchedores Hangul, U+180E,
+ * U+2000–U+200F, U+2028–U+202F, U+205F–U+206F, U+2800, U+3000, U+FEFF,
+ * U+FFF9–U+FFFB, tags U+E0000–U+E007F) não contam como conteúdo.
+ */
+const VISIBLE_CHARACTER =
+  /[^\s\u0000-\u001F\u007F-\u00A0\u00AD\u034F\u061C\u115F\u1160\u1680\u180E\u2000-\u200F\u2028-\u202F\u205F-\u206F\u2800\u3000\u3164\uFEFF\uFFA0\uFFF9-\uFFFB\u{E0000}-\u{E007F}]/u
+
 export function requiredText(
   value: unknown,
   field: string,
@@ -174,7 +184,9 @@ export function requiredText(
 ) {
   if (typeof value !== 'string') throw new ApiValidationError(`${field} invalido`)
   const trimmed = value.trim()
-  if (!trimmed) throw new ApiValidationError(`${field} e obrigatorio`)
+  // Sem caractere visível o banco recusa com 22023 (400 genérico); a rota
+  // devolve antes a mensagem específica do campo.
+  if (!trimmed || !VISIBLE_CHARACTER.test(trimmed)) throw new ApiValidationError(`${field} e obrigatorio`)
   if (trimmed.length > maxLength) throw new ApiValidationError(`${field} excede o limite permitido`)
   return trimmed
 }

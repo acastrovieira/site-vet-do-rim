@@ -451,6 +451,8 @@ export interface Database {
           | 'pets_mutation'
           | 'tutores_mutation'
           | 'profile_mutation'
+          // ITER-003 (M6, 20261202120500): troca de clínica ativa, 30/60 s.
+          | 'active_clinic_switch'
         }
         Returns: { allowed: boolean; retry_after_seconds: number }[]
       }
@@ -528,6 +530,36 @@ export interface Database {
           follow_ups_cancelados: number
           recorded_at: string
         }[]
+      }
+      // ITER-003 (D1 = i) — escritos à mão a partir de
+      // 20261202120300_iter003_tutores_pets_write_rpc.sql e
+      // 20261202120500_iter003_anonymous_rate_limit.sql (a CLI não gera tipos
+      // neste ambiente). EXECUTE só para service_role; payload é lista fechada.
+      create_tutor: {
+        Args: { p_clinic_id: string; p_actor_user_id: string; p_payload: Json }
+        Returns: { disposition: string; tutor_id: string }[]
+      }
+      update_tutor: {
+        Args: { p_clinic_id: string; p_actor_user_id: string; p_tutor_id: string; p_payload: Json }
+        Returns: { disposition: string; tutor_id: string }[]
+      }
+      create_pet: {
+        Args: { p_clinic_id: string; p_actor_user_id: string; p_payload: Json }
+        Returns: { disposition: string; pet_id: string }[]
+      }
+      update_pet: {
+        Args: {
+          p_clinic_id: string
+          p_actor_user_id: string
+          p_pet_id: string
+          p_payload: Json
+          p_expected_status?: string | null
+        }
+        Returns: { disposition: string; pet_id: string }[]
+      }
+      consume_anonymous_rate_limit: {
+        Args: { p_scope: 'auth_callback' | 'auth_confirm'; p_key_hash: string }
+        Returns: { allowed: boolean; retry_after_seconds: number }[]
       }
     }
     Enums: Record<string, never>

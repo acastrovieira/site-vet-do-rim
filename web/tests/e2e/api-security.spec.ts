@@ -48,7 +48,23 @@ test('public responses carry hardened security headers and proxy blocks percent-
   expect(homeResponse.ok()).toBe(true)
 
   const headers = homeResponse.headers()
-  expect(headers['content-security-policy']).toContain("'wasm-unsafe-eval'")
+  // CSP híbrida (ITER-003, D12 revista em 2026-12-02): página pública com CSP
+  // estática, sem nonce e sem WebAssembly; HTML cacheável.
+  const publicScriptSrc = headers['content-security-policy']
+    .split(';')
+    .map((part) => part.trim())
+    .find((part) => part.startsWith('script-src '))
+  expect(publicScriptSrc).toBe("script-src 'self' 'unsafe-inline'")
+  expect(headers['content-security-policy']).toContain("object-src 'none'")
+  expect(headers['content-security-policy']).toContain("frame-ancestors 'none'")
+  expect(headers['cache-control']).not.toContain('no-store')
+  // Área de autenticação (classe A): nonce por requisição, WebAssembly para o
+  // OCR e nenhum 'unsafe-inline' em script-src.
+  const loginCsp = (await request.get('/auth/login')).headers()['content-security-policy']
+  const loginScriptSrc = loginCsp.split(';').map((part) => part.trim()).find((part) => part.startsWith('script-src '))
+  expect(loginScriptSrc).toMatch(/'nonce-[A-Za-z0-9+/]+={0,2}'/)
+  expect(loginScriptSrc).toContain("'wasm-unsafe-eval'")
+  expect(loginScriptSrc).not.toContain("'unsafe-inline'")
   expect(headers['x-frame-options']).toBe('DENY')
   expect(headers['x-content-type-options']).toBe('nosniff')
   expect(headers['x-xss-protection']).toBe('0')

@@ -2,27 +2,32 @@
 
 > **Fonte única de estado do projeto.** Se outro documento contradiz este, vale este. Atualize aqui (com data e evidência) em vez de escrever status em outros arquivos.
 
-- **Última atualização:** 2026-12-01 (story `ITER-000`, evidências de produção P-01 a P-10.b)
+- **Última atualização:** 2026-12-02 (story `ITER-003`: decisões do dono de 2026-12-02 registradas em §4 e ajuste pós-gate em re-gate; evidências de produção continuam as de 2026-12-01, P-01 a P-10.b)
 - **Índice da documentação:** [`docs/README.md`](README.md) · **Plano vigente:** [`docs/plano-iteracao-2026-12.md`](plano-iteracao-2026-12.md)
 
 ## 1. Repositório
 
 | Item | Estado |
 |---|---|
-| `main` | `efd29aa` (2026-12-01, inclui a Sprint 1 via PR #28) |
-| Branch de trabalho | `claude/practical-albattani-qnh8nn` (Sprint 0 / `ITER-000`) |
+| `main` | `34a5e17` (2026-12-01, merge do PR #29; inclui as Sprints 0, 1 e 2). Fonte: `git ls-remote origin main` em 2026-12-02 |
+| Branch de trabalho | `claude/vigilant-ride-mvsuc5` (Sprint 3 / `ITER-003`) |
 | Gates (2026-12-01) | `npm run lint` OK · `npm run typecheck` OK · `npm test` **258/258** OK (após merge do `main` com a Sprint 1). Build e E2E não executados |
+| Gates da `ITER-003` | **QA gate CONCERNS (iteração 3, 2026-12-02, @qa)**: re-gate do ajuste pós-gate pelas decisões do dono de 2026-12-02, com security scan; story em `Done` (pronta em local/CI; **nada aplicado em produção**). Iteração 1: FAIL (E2E de OCR sob a CSP, corrigido). Iteração 2: CONCERNS. Iteração 3: lint e typecheck OK, test 442/442, check:migrations (44), check:edge, `check:predeploy` exit 0 (Playwright 78 passed, 4 skipped pré-existentes de `auth.spec.ts` por credencial, 0 failed); `supabase/` sem mudança (pgTAP 16/529 da iteração 2). CSP híbrida verificada com `next start` e Playwright: uma CSP por resposta, páginas públicas cacheáveis e iguais com e sem sessão, navegação suave para a área logada recarrega com nonce, 0 violações; 13 mutações, 12 detectadas. Novos itens baixos: CSP-404, TEST-004, SEC-003, DOC-005. CI remoto só depois do push; cache de borda e pepper no Preview (runbook §4.5/§4.6). Detalhes em "QA Results" da [story](stories/ITER-003.blindagem-e-isolamento.md) e em [`qa/gates/ITER-003-blindagem-e-isolamento.yml`](qa/gates/ITER-003-blindagem-e-isolamento.yml) |
 | Auditoria geral | **61/100** — [`relatorios/auditoria-geral-2026-12-01.md`](relatorios/auditoria-geral-2026-12-01.md) |
-| Migrations no repositório | 31 em `supabase/migrations/` (última: `20261119120000`), protegidas por `supabase/migration-integrity.json` |
+| Migrations **no repositório** | **44** em `supabase/migrations/` na branch da `ITER-003` (última: `20261202120600`): 31 até a blindagem/óbito (`20261119120000`) + 6 da `ITER-002` (`20261201120000`–`20261201120500`, já no `main`, que tem 37) + 7 da `ITER-003` (`20261202120000`–`20261202120600`, ainda fora do `main`; a sétima, `20261202120600`, traz as correções de banco da revisão adversarial). Protegidas por `supabase/migration-integrity.json` (`npm run check:migrations`: PASS com 44, 2026-12-02) |
+| Migrations **aplicadas em produção** | **31** (última `20261119120000`), atestado em 2026-12-01 (P-01). As 13 seguintes (6 da `ITER-002` + 7 da `ITER-003`) **não** têm evidência de aplicação; ver §2 |
 | Sprint 0 | **Concluída** em 2026-12-01 — [`stories/ITER-000.verdade-producao-base-documental.md`](stories/ITER-000.verdade-producao-base-documental.md) (Done) |
 | Sprint 1 | **InReview** — [`stories/ITER-001.integridade-dado-clinico.md`](stories/ITER-001.integridade-dado-clinico.md): código no `main` (PR #28); aguarda o dono assinar os golden cases |
+| Sprint 2 | **Done no repositório** — [`stories/ITER-002.fluxo-laudo-ia.md`](stories/ITER-002.fluxo-laudo-ia.md) e [`ITER-002.1`](stories/ITER-002.1.reenvio-laudo-e-refund.md) no `main`; **não aplicada em produção** (runbook [`runbooks/iter-002-aplicacao-producao.md`](runbooks/iter-002-aplicacao-producao.md), aguardando o dono) |
+| Sprint 3 | **Done em local/CI** (2026-12-02, QA gate CONCERNS na iteração 3, re-gate do ajuste pós-gate: CSP híbrida, página de indisponibilidade no 503 com alerta de limiar 1, runbook com caminho A e D14 pendente). **Não aplicada em produção**; o `db push` espera D14 — [`stories/ITER-003.blindagem-e-isolamento.md`](stories/ITER-003.blindagem-e-isolamento.md): banco (Onda 1, 7 migrations), app (Onda 2), runbook de produção [`runbooks/iter-003-aplicacao-producao.md`](runbooks/iter-003-aplicacao-producao.md) e alertas (Onda 3) e revisão adversarial com correções (Onda 4) prontos na branch; nada aplicado em produção |
 
 ## 2. Produção
 
-- **Último estado atestado:** 2026-12-01, pacote somente leitura da `ITER-000` — **as 31 migrations do repositório estão aplicadas em produção**, sem versões extras (P-01). A anterior era a reconciliação de 2026-11-04 ([`relatorios/reconciliacao-producao-2026-11-04.md`](relatorios/reconciliacao-producao-2026-11-04.md)).
+- **Último estado atestado:** 2026-12-01, pacote somente leitura da `ITER-000` — **as 31 migrations que o repositório tinha naquela data estão aplicadas em produção**, sem versões extras (P-01). A anterior era a reconciliação de 2026-11-04 ([`relatorios/reconciliacao-producao-2026-11-04.md`](relatorios/reconciliacao-producao-2026-11-04.md)).
 - **`20261118120000`** (blindagem) e **`20261119120000`** (óbito): **aplicadas e com objetos conferidos** (P-02, P-03). P0-6 encerrado.
 - **Volume em produção (2026-12-01):** 10 perfis (2 vet/admin), 1 clínica, 3 laudos — operação piloto.
 - Edge Function `parse-laudo`: v11 publicada em 2026-11-05 (mesma fonte). Nada verificado depois disso.
+- **Repositório × produção (2026-12-02):** o repositório tem 44 migrations (última `20261202120600`); produção atestada tem 31. As 13 pendentes (6 da `ITER-002` + 7 da `ITER-003`) só entram pelos runbooks [`iter-002-aplicacao-producao.md`](runbooks/iter-002-aplicacao-producao.md) e [`iter-003-aplicacao-producao.md`](runbooks/iter-003-aplicacao-producao.md), nessa ordem, com confirmação do dono. **Não verificado:** qual commit está publicado hoje na Vercel (se o `main` com o código da `ITER-002` já foi implantado sem as migrations dela); o passo 1.2 do runbook da `ITER-003` confere.
 
 ### 2.1 Evidências de produção
 
@@ -74,6 +79,8 @@ Fonte: [auditoria 2026-12-01, seção 3](relatorios/auditoria-geral-2026-12-01.m
 | PROD-3 | Banco compartilhado com o app legado: `public.subscriptions` (1 linha) e `public.current_user_is_admin()` (SECURITY DEFINER, `search_path=public`, executável por `anon`), ambos fora do repositório | P-09.1–3, P-10.b | 3 (remover após confirmar S-02/S-03 e dependências) |
 | PROD-4 | Bucket público `assets` não declarado pelo repositório | P-09.6, S-06 | conteúdo (logo antiga) excluído pelo dono; remover o bucket vazio na 3 |
 
+**Sprint 3 (2026-12-02):** PROD-2, PROD-3, PROD-4 e V-02 (exclusão do projeto legado na Vercel) têm passo pronto no runbook [`iter-003-aplicacao-producao.md`](runbooks/iter-003-aplicacao-producao.md) (passos 3 e 11). **Continuam abertos** até o dono executar o runbook e colar aqui as evidências da seção 14 dele.
+
 ## 4. Decisões
 
 ### Registradas
@@ -86,6 +93,10 @@ Fonte: [auditoria 2026-12-01, seção 3](relatorios/auditoria-geral-2026-12-01.m
 | 2026-12-01 | **Plano Free do Supabase:** sem backup pelo painel; adotar backup lógico agendado (Sprint 7). | Dono |
 | 2026-12-01 | **Faixas de ureia/creatinina (D1 da ITER-001):** nenhuma faixa fixa; vale a faixa impressa no laudo. O SQL de `populate_exam_result_items` fica para a Sprint 2. | Dono |
 | 2026-12-01 | **Δ creatinina na IRA (D2 da ITER-001):** ≥ 0,3 mg/dL em 48 h. | Dono |
+| 2026-12-02 | **CSP híbrida (ITER-003, D12 revista):** nonce só na área logada e nas páginas de autenticação que coletam credencial; páginas públicas voltam a ser estáticas, com cache de borda, e CSP compatível com conteúdo estático (sem nonce). Verificação: duas requisições à mesma página pública reutilizam o HTML em cache; duas requisições autenticadas recebem nonces diferentes (local feito; cache de borda real no Preview, runbook ITER-003 §4.6). | Dono |
+| 2026-12-02 | **Falha fechada do login aceita (ITER-003, SEC-001/ADV-04c):** `/auth/callback` e `/auth/confirmar/verificar` respondem 503 se o contador estiver indisponível ou faltar `RATE_LIMIT_IP_PEPPER`. Condições: segredo validado antes de promover o deploy (runbook §4.5); alerta à equipe se ocorrer em produção (evento `distributed_rate_limit_unavailable`, limiar 1; depende do log drain, D11); usuário vê página de indisponibilidade temporária em português. | Dono |
+| 2026-12-02 | **ITER-002 antes da ITER-003 (caminho A, D16):** as 6 migrations da `ITER-002` vão em janela própria, validadas pelo runbook dela; só depois as 7 da `ITER-003`. Caminho B (mesma janela) não escolhido. | Dono |
+| 2026-12-02 | **PROD-2 (ITER-003, D14) pendente de identificação:** o dono não sabe qual das duas memberships `vet` vira `clinic_admin`; até decidir, as permissões ficam como estão e o `db push` da `ITER-003` não começa. Ver pendência D14 abaixo. | Dono |
 
 ### Pendentes do dono
 
@@ -96,6 +107,15 @@ Fonte: [plano, "Decisões pendentes do dono"](plano-iteracao-2026-12.md).
 | 3 | Resultado dos estágios IRIS 2–4: aberto com aviso ou só com conta profissional | Sprint 5 |
 | 4 | Prazos de retenção de laudos e cadastros | Sprint 7 |
 | 5 | Quais funções do legado valem trazer | Sprint 8 |
+| ITER-003 D14 | Qual membership vira `clinic_admin` (PROD-2). **Falta:** o dono rodar a consulta somente leitura do runbook ITER-003 §3.0 (devolve `clinic_id` + `user_id`, clínica, papel, status e data de cada membership ativa), comparar o `user_id` em *Authentication* → *Users* (sem copiar e-mail ou nome para documento ou conversa) e designar uma membership. Até lá, permissões inalteradas | **Aplicação** da `ITER-003` em produção (runbook, passo 3 e, por consequência, o `db push` do passo 5) |
+| ITER-003 D15 | Confirmar, passo a passo, PROD-3 (`DROP` de `public.subscriptions` e `public.current_user_is_admin()`), PROD-4 (bucket `assets`) e V-02 (projeto legado na Vercel) | Só a execução de cada passo (runbook, passo 11) |
+| ITER-003 D7 | Captcha: Turnstile ou hCaptcha, conta e chaves | Só a ativação (código dormente) |
+| ITER-003 D8 | Proteção contra senha vazada: disponível no plano? Se não, aceitar o risco | Só a ativação |
+| ITER-003 D9 | SMTP próprio: provedor, domínio remetente, SPF/DKIM/DMARC | Só a elevação dos limites de e-mail |
+| ITER-003 D11 | Destino do log drain e do alerta (conta, custo, quem recebe) | O alerta real, inclusive a condição "equipe recebe alerta" da falha fechada do login (decisão de 2026-12-02) |
+| ITER-003 D13 | Rotacionar a service role depois de retirá-la do GitHub | Só a rotação (a retirada do segredo não espera) |
+| ITER-003 `/auth/cadastro` | Confirmar o desvio conservador do @dev: `/auth/cadastro` (antes estática) ficou na classe com nonce, por coletar senha | Nada (reversível) |
+| ITER-003 D6 | Produto: a recepção deve cadastrar tutor/paciente pelo app? (hoje não pode; com a `ITER-003` também perde a escrita direta pela Data API) | Nada; mudança de produto futura |
 
 ## 5. Como atualizar este arquivo
 

@@ -8,6 +8,7 @@ import {
   RECOVERY_COOKIE_NAME,
   RECOVERY_COOKIE_VALUE,
 } from '@/lib/auth-recovery'
+import { PASSWORD_REQUIREMENTS_HINT } from '@/lib/password-policy'
 
 export const dynamic = 'force-dynamic'
 
@@ -42,7 +43,7 @@ export default async function RedefinirSenhaPage() {
         <div className="bg-white dark:bg-[#0F2244] rounded-2xl border border-slate-100 dark:border-white/10 shadow-xl shadow-slate-200/50 dark:shadow-black/20 p-8">
           <h1 className="font-display text-2xl font-bold text-slate-900 dark:text-white mb-1">Nova senha</h1>
           <p className="text-sm text-slate-500 dark:text-science-200 mb-8">
-            Escolha uma senha segura com no mínimo 8 caracteres.
+            Escolha uma senha segura. {PASSWORD_REQUIREMENTS_HINT}
           </p>
           <ResetForm recoveryAuthorized={recoveryAuthorized} />
         </div>

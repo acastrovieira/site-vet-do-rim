@@ -20,6 +20,7 @@ import { FerramentasShowcase } from '@/components/marketing/FerramentasShowcase'
 import { PublicEvidenceCommitments } from '@/components/marketing/TestimonialsCarousel'
 import { ProductDemo } from '@/components/marketing/ProductDemo'
 import { serializeJsonLd } from '@/lib/json-ld'
+import { StaticDocumentTheme } from '@/components/providers/DocumentTheme'
 
 export const metadata: Metadata = {
   title: 'Nefrologia e Urologia Veterinária Avançada',
@@ -167,8 +168,9 @@ function SectionHeading({
    PÁGINA PRINCIPAL
 ═══════════════════════════════════════════════════════════════ */
 export default function HomePage() {
+  // Página pública estática (classe B da CSP híbrida): tema sem nonce.
   return (
-    <>
+    <StaticDocumentTheme>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(organizationSchema) }}
@@ -958,6 +960,6 @@ export default function HomePage() {
       </main>
 
       <Footer />
-    </>
+    </StaticDocumentTheme>
   )
 }

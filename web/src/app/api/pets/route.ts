@@ -12,14 +12,15 @@ import {
   requiredText,
   safeErrorSummary,
 } from '@/lib/api-validation'
-import { authorizeClinicAccess } from '@/lib/server-authorization'
+import { authorizeClinicalRoute } from '@/lib/server-authorization'
 import {
   authorizationFailureJson,
   privateApiJson,
 } from '@/lib/server-api-response'
 import { isUuid } from '@/lib/identifiers'
 import { CLINICAL_RATE_LIMIT_SCOPES, consumeClinicalRateLimit } from '@/lib/server-rate-limit'
-import { recordSecurityEvent } from '@/lib/security-telemetry'
+import { createServiceClient } from '@/lib/supabase/service'
+import { mapTenantWriteRpcError, tenantWriteLogFields } from '@/lib/tenant-write-rpc'
 
 const ESPECIES = new Set(['canino', 'felino', 'equino', 'bovino', 'suino', 'ave', 'roedor', 'reptil', 'outro'])
 const STATUS = new Set(['ativo', 'em_tratamento', 'alta', 'inativo'])
@@ -31,7 +32,7 @@ function badRequest(error: string) {
 export async function POST(request: Request) {
   try {
     const supabase = await createClient()
-    const authorization = await authorizeClinicAccess(supabase, ['vet', 'admin'])
+    const authorization = await authorizeClinicalRoute(supabase, { mutation: true })
     if (!authorization.ok) return authorizationFailureJson(authorization)
 
     assertSameOriginMutation(request)
@@ -87,39 +88,14 @@ export async function POST(request: Request) {
     }
     if (!STATUS.has(statusPaciente)) return badRequest('Status invalido')
 
-    // Fase 1.5 (ADR-001): quando ja existe contexto de clinica, o tutor
-    // precisa pertencer a mesma clinica antes do insert (defesa em
-    // profundidade alem da FK composta `fk_pets_tutor_same_clinic`, que ainda
-    // esta NOT VALID nesta fase). Tutor de outra clinica -> 404, nunca 403,
-    // para nao confirmar a existencia do registro (ADR §6.2).
-    if (authorization.clinicId) {
-      const { data: tutorRow, error: tutorLookupError } = await supabase
-        .from('tutores')
-        .select('id')
-        .eq('id', tutorId)
-        .eq('clinic_id', authorization.clinicId)
-        .maybeSingle()
-
-      if (tutorLookupError) {
-        console.error('[POST /api/pets] Tutor lookup failed', {
-          code: tutorLookupError.code ?? 'UNKNOWN',
-        })
-        return privateApiJson(
-          { ok: false, error: 'Nao foi possivel confirmar o tutor.', code: 'DATABASE' },
-          { status: 500 },
-        )
-      }
-      if (!tutorRow) {
-        return privateApiJson(
-          { ok: false, error: 'Tutor nao encontrado.', code: 'NOT_FOUND' },
-          { status: 404 },
-        )
-      }
-    }
-
-    const { data, error } = await supabase
-      .from('pets')
-      .insert({
+    // ITER-003 (D1 = i): RPC service role SÓ depois do helper e do rate limit.
+    // A RPC confere que o tutor é da mesma clínica (tutor de outra clínica ou
+    // inexistente → 404, nunca 403) e grava clinic_id/created_by da sessão.
+    const service = createServiceClient()
+    const { data: rows, error } = await service.rpc('create_pet', {
+      p_clinic_id: authorization.clinicId,
+      p_actor_user_id: authorization.userId,
+      p_payload: {
         nome,
         tutor_id: tutorId,
         especie,
@@ -128,47 +104,20 @@ export async function POST(request: Request) {
         idade_meses: idadeMeses,
         peso_atual: pesoAtual,
         status_paciente: statusPaciente,
-        // clinic_id/created_by nunca vem do body (assertAllowedKeys ja
-        // bloqueia campos extras); so gravamos quando ha contexto de clinica
-        // resolvido no servidor (ver server-clinic-context.ts).
-        ...(authorization.clinicId
-          ? { clinic_id: authorization.clinicId, created_by: authorization.userId }
-          : {}),
-      })
-      .select('id')
-      .single()
+      },
+    })
+    const data = rows?.[0]
 
-    if (error || !data) {
-      console.error('[POST /api/pets]', {
-        code: error?.code ?? 'UNKNOWN',
-      })
-
-      const isRLS = error?.code === '42501' || error?.message?.toLowerCase().includes('row-level')
-      if (isRLS) {
-        recordSecurityEvent({
-          event: 'rls_denied',
-          status: 403,
-          layer: 'api',
-          scope: '/api/pets',
-          code: 'RLS_DENIED',
-        })
-      }
-      const isConstraint = error?.code === '23503' || error?.code === '23514' || error?.code === '22P02'
+    if (error || !data?.pet_id) {
+      console.error('[POST /api/pets]', tenantWriteLogFields(error))
+      const failure = mapTenantWriteRpcError('create_pet', error)
       return privateApiJson(
-        {
-          ok: false,
-          error: isRLS
-            ? 'Permissao insuficiente para criar paciente.'
-            : isConstraint
-              ? 'Dados invalidos para criar paciente.'
-              : 'Nao foi possivel criar o paciente.',
-          code: isRLS ? 'RLS_DENIED' : isConstraint ? 'VALIDATION' : 'DATABASE',
-        },
-        { status: isRLS ? 403 : isConstraint ? 400 : 500 }
+        { ok: false, error: failure.error, code: failure.code },
+        { status: failure.status },
       )
     }
 
-    return privateApiJson({ ok: true, id: data.id }, { status: 201 })
+    return privateApiJson({ ok: true, id: data.pet_id }, { status: 201 })
   } catch (err) {
     if (err instanceof ApiCsrfError) {
       return privateApiJson(

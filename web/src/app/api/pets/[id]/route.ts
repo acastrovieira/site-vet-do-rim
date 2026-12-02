@@ -12,14 +12,15 @@ import {
   requiredText,
   safeErrorSummary,
 } from '@/lib/api-validation'
-import { authorizeClinicAccess } from '@/lib/server-authorization'
+import { authorizeClinicalRoute } from '@/lib/server-authorization'
 import {
   authorizationFailureJson,
   privateApiJson,
 } from '@/lib/server-api-response'
 import { isUuid } from '@/lib/identifiers'
 import { CLINICAL_RATE_LIMIT_SCOPES, consumeClinicalRateLimit } from '@/lib/server-rate-limit'
-import { recordSecurityEvent } from '@/lib/security-telemetry'
+import { createServiceClient } from '@/lib/supabase/service'
+import { mapTenantWriteRpcError, tenantWriteLogFields } from '@/lib/tenant-write-rpc'
 
 interface Params {
   params: Promise<{ id: string }>
@@ -40,7 +41,7 @@ export async function PATCH(request: Request, { params }: Params) {
     }
 
     const supabase = await createClient()
-    const authorization = await authorizeClinicAccess(supabase, ['vet', 'admin'])
+    const authorization = await authorizeClinicalRoute(supabase, { mutation: true })
     if (!authorization.ok) return authorizationFailureJson(authorization)
 
     assertSameOriginMutation(request)
@@ -81,7 +82,6 @@ export async function PATCH(request: Request, { params }: Params) {
       peso_atual?: number | null
       status_paciente?: string
     } = {}
-    let expectedStatus: string | null = null
 
     if (body.nome !== undefined) {
       updates.nome = requiredText(body.nome, 'Nome', 120)
@@ -90,34 +90,7 @@ export async function PATCH(request: Request, { params }: Params) {
     if (body.tutor_id !== undefined) {
       const tutorId = requiredText(body.tutor_id, 'Tutor', 36)
       if (!isUuid(tutorId)) return badRequest('Tutor invalido')
-
-      // Fase 1.5 (ADR-001): mesma defesa em profundidade do POST — o novo
-      // tutor precisa pertencer a clinica ativa quando ha contexto resolvido.
-      if (authorization.clinicId) {
-        const { data: tutorRow, error: tutorLookupError } = await supabase
-          .from('tutores')
-          .select('id')
-          .eq('id', tutorId)
-          .eq('clinic_id', authorization.clinicId)
-          .maybeSingle()
-
-        if (tutorLookupError) {
-          console.error('[PATCH /api/pets/:id] Tutor lookup failed', {
-            code: tutorLookupError.code ?? 'UNKNOWN',
-          })
-          return privateApiJson(
-            { ok: false, error: 'Nao foi possivel confirmar o tutor.', code: 'DATABASE' },
-            { status: 500 },
-          )
-        }
-        if (!tutorRow) {
-          return privateApiJson(
-            { ok: false, error: 'Tutor nao encontrado.', code: 'NOT_FOUND' },
-            { status: 404 },
-          )
-        }
-      }
-
+      // A RPC confere que o novo tutor é da mesma clínica (senão 404).
       updates.tutor_id = tutorId
     }
 
@@ -146,47 +119,6 @@ export async function PATCH(request: Request, { params }: Params) {
         )
       }
 
-      let currentPetQuery = supabase
-        .from('pets')
-        .select('status_paciente')
-        .eq('id', id)
-      if (authorization.clinicId) {
-        currentPetQuery = currentPetQuery.eq('clinic_id', authorization.clinicId)
-      }
-      const { data: currentPet, error: currentPetError } = await currentPetQuery.maybeSingle()
-
-      if (currentPetError || !currentPet) {
-        console.error('[PATCH /api/pets/:id] Status lookup failed', {
-          code: currentPetError?.code ?? 'NOT_FOUND',
-        })
-        const isRLS = currentPetError?.code === '42501'
-          || currentPetError?.message?.toLowerCase().includes('row-level')
-        return privateApiJson(
-          {
-            ok: false,
-            error: isRLS
-              ? 'Permissao insuficiente para atualizar paciente.'
-              : currentPetError
-                ? 'Nao foi possivel confirmar o estado do paciente.'
-                : 'Paciente nao encontrado.',
-            code: isRLS ? 'RLS_DENIED' : currentPetError ? 'DATABASE' : 'NOT_FOUND',
-          },
-          { status: isRLS ? 403 : currentPetError ? 500 : 404 },
-        )
-      }
-
-      if (currentPet.status_paciente === 'obito') {
-        return privateApiJson(
-          {
-            ok: false,
-            error: 'O status de obito exige um fluxo auditavel de correcao.',
-            code: 'DEATH_STATUS_IMMUTABLE',
-          },
-          { status: 409 },
-        )
-      }
-
-      expectedStatus = currentPet.status_paciente
       updates.status_paciente = status
     }
 
@@ -194,76 +126,31 @@ export async function PATCH(request: Request, { params }: Params) {
       return badRequest('Nenhum campo para atualizar')
     }
 
-    let updateQuery = supabase
-      .from('pets')
-      .update(updates)
-      .eq('id', id)
+    // ITER-003 (D1 = i): RPC service role SÓ depois do helper e do rate limit.
+    // A RPC trava a linha (FOR UPDATE) e, sob a trava, recusa troca de status
+    // de pet em óbito (DEATH_STATUS_IMMUTABLE) — substitui a leitura prévia do
+    // status + `.eq('status_paciente', expectedStatus)` que a rota fazia.
+    // `p_expected_status` fica nulo: a tela não envia o status que mostrou.
+    const service = createServiceClient()
+    const { data: rows, error } = await service.rpc('update_pet', {
+      p_clinic_id: authorization.clinicId,
+      p_actor_user_id: authorization.userId,
+      p_pet_id: id,
+      p_payload: updates,
+      p_expected_status: null,
+    })
+    const data = rows?.[0]
 
-    // Fase 1.5 (ADR-001): filtra por clinica ativa quando ha contexto
-    // resolvido. UUID de outro tenant nao pode ser confirmado nem alterado —
-    // a ausencia de linha correspondente vira 404 abaixo (nunca 403).
-    if (authorization.clinicId) {
-      updateQuery = updateQuery.eq('clinic_id', authorization.clinicId)
-    }
-
-    if (expectedStatus !== null) {
-      updateQuery = updateQuery.eq('status_paciente', expectedStatus)
-    }
-
-    const { data, error } = await updateQuery
-      .select('id')
-      .maybeSingle()
-
-    if (error || !data) {
-      console.error('[PATCH /api/pets/:id]', {
-        code: error?.code ?? 'UNKNOWN',
-      })
-
-      const isRLS = error?.code === '42501' || error?.message?.toLowerCase().includes('row-level')
-      if (isRLS) {
-        recordSecurityEvent({
-          event: 'rls_denied',
-          status: 403,
-          layer: 'api',
-          scope: '/api/pets/:id',
-          code: 'RLS_DENIED',
-        })
-      }
-      const isNotFound = error?.code === 'PGRST116'
-      const isConstraint = error?.code === '23503' || error?.code === '23514' || error?.code === '22P02'
-      const isMissing = expectedStatus === null && !error && !data
-      const isStateConflict = expectedStatus !== null && !data && (!error || isNotFound)
+    if (error || !data?.pet_id) {
+      console.error('[PATCH /api/pets/:id]', tenantWriteLogFields(error))
+      const failure = mapTenantWriteRpcError('update_pet', error)
       return privateApiJson(
-        {
-          ok: false,
-          error: isRLS
-            ? 'Permissao insuficiente para atualizar paciente.'
-            : isMissing
-              ? 'Paciente nao encontrado.'
-            : isStateConflict
-              ? 'O paciente foi alterado por outra operacao. Atualize a tela antes de tentar novamente.'
-            : isNotFound
-              ? 'Paciente nao encontrado.'
-              : isConstraint
-                ? 'Dados invalidos para atualizar paciente.'
-                : 'Nao foi possivel atualizar o paciente.',
-          code: isRLS
-            ? 'RLS_DENIED'
-            : isMissing
-              ? 'NOT_FOUND'
-            : isStateConflict
-              ? 'STATE_CONFLICT'
-              : isNotFound
-                ? 'NOT_FOUND'
-                : isConstraint
-                  ? 'VALIDATION'
-                  : 'DATABASE',
-        },
-        { status: isRLS ? 403 : isMissing ? 404 : isStateConflict ? 409 : isNotFound ? 404 : isConstraint ? 400 : 500 }
+        { ok: false, error: failure.error, code: failure.code },
+        { status: failure.status },
       )
     }
 
-    return privateApiJson({ ok: true, id: data.id })
+    return privateApiJson({ ok: true, id: data.pet_id })
   } catch (err) {
     if (err instanceof ApiCsrfError) {
       return privateApiJson(

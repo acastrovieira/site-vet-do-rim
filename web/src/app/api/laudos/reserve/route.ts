@@ -10,7 +10,7 @@ import {
   requiredText,
   safeErrorSummary,
 } from '@/lib/api-validation'
-import { authorizeClinicAccess } from '@/lib/server-authorization'
+import { authorizeClinicalRoute } from '@/lib/server-authorization'
 import {
   authorizationFailureJson,
   privateApiJson,
@@ -34,7 +34,7 @@ function badRequest(error: string) {
 export async function POST(request: Request) {
   try {
     const supabase = await createClient()
-    const authorization = await authorizeClinicAccess(supabase, ['vet', 'admin'])
+    const authorization = await authorizeClinicalRoute(supabase, { mutation: true })
     if (!authorization.ok) return authorizationFailureJson(authorization)
 
     assertSameOriginMutation(request)

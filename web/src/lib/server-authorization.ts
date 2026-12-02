@@ -2,8 +2,16 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import type { ClinicMembershipRole, Database } from '../types/database.ts'
 import { parseAppRole, type AppRole } from './route-authorization.ts'
 import { recordSecurityEvent } from './security-telemetry.ts'
-import { readActiveClinicCookie } from './server-active-clinic.ts'
-import { resolveActiveClinicResult } from './server-clinic-context.ts'
+import {
+  readActiveClinicCookie,
+  readActiveClinicCookieState,
+  type ActiveClinicCookieState,
+} from './server-active-clinic.ts'
+import {
+  listActiveUserClinics,
+  resolveActiveClinicFromList,
+  resolveActiveClinicResult,
+} from './server-clinic-context.ts'
 
 type ServerSupabaseClient = SupabaseClient<Database>
 
@@ -136,5 +144,94 @@ export async function authorizeClinicAccess(
     userId: base.userId,
     clinicId: clinicLookup.context?.clinicId ?? null,
     membershipRole: clinicLookup.context?.membershipRole ?? null,
+  }
+}
+
+/** Papéis de membership que podem usar rotas clínicas (D4, D6: sem `recepcao`). */
+export const CLINICAL_MEMBERSHIP_ROLES = ['vet', 'clinic_admin'] as const
+export type ClinicalMembershipRole = (typeof CLINICAL_MEMBERSHIP_ROLES)[number]
+
+/** Papéis de `profiles` aceitos como barreira adicional (AND) nas rotas clínicas. */
+const CLINICAL_PROFILE_ROLES: readonly AppRole[] = ['vet', 'admin']
+
+export type ClinicalRouteAuthorizationResult =
+  | {
+    ok: true
+    role: AppRole
+    userId: string
+    clinicId: string
+    membershipRole: ClinicalMembershipRole
+  }
+  | {
+    ok: false
+    code: 'UNAUTHENTICATED' | 'FORBIDDEN' | 'AUTHORIZATION_UNAVAILABLE' | 'CLINIC_REQUIRED'
+    status: 401 | 403 | 503
+  }
+
+function isClinicalMembershipRole(value: ClinicMembershipRole): value is ClinicalMembershipRole {
+  return (CLINICAL_MEMBERSHIP_ROLES as readonly string[]).includes(value)
+}
+
+function clinicRequired(): ClinicalRouteAuthorizationResult {
+  recordSecurityEvent({
+    event: 'authorization_forbidden',
+    status: 403,
+    layer: 'authz',
+    scope: 'clinic_membership',
+    code: 'CLINIC_REQUIRED',
+  })
+  return { ok: false, code: 'CLINIC_REQUIRED', status: 403 }
+}
+
+/**
+ * Helper único das rotas clínicas (ITER-003, AC11–AC13, D4).
+ *
+ * Ordem: sessão → `profiles.role` (barreira adicional, nunca suficiente) →
+ * membership ativa em clínica ativa com papel `vet`/`clinic_admin`. Sem isso,
+ * 403 `CLINIC_REQUIRED`. Deve ser chamado ANTES de CSRF, rate limit, cota,
+ * leitura do corpo e de qualquer cliente service role.
+ *
+ * A clínica é a mesma que o layout de `/lab` mostra (`listActiveUserClinics` +
+ * `resolveActiveClinicFromList`). Em MUTAÇÃO, cookie de clínica presente e
+ * inválido (malformado, sem membership ativa ou clínica não ativa) responde
+ * 403 em vez de cair na primeira membership (T-ISO-10): a escrita nunca vai
+ * para uma clínica diferente da escolhida pelo usuário.
+ */
+export async function authorizeClinicalRoute(
+  supabase: ServerSupabaseClient,
+  options: { mutation: boolean; activeClinicCookie?: ActiveClinicCookieState },
+): Promise<ClinicalRouteAuthorizationResult> {
+  const base = await authorizeServerRoles(supabase, CLINICAL_PROFILE_ROLES)
+  if (!base.ok) return base
+
+  const cookie = options.activeClinicCookie ?? await readActiveClinicCookieState()
+  const clinicsResult = await listActiveUserClinics(supabase, base.userId)
+  if (!clinicsResult.ok) {
+    recordSecurityEvent({
+      event: 'authorization_unavailable',
+      status: 503,
+      layer: 'authz',
+      scope: 'clinic_memberships',
+      code: 'AUTHORIZATION_UNAVAILABLE',
+    })
+    return { ok: false, code: 'AUTHORIZATION_UNAVAILABLE', status: 503 }
+  }
+
+  if (options.mutation && cookie.present) {
+    const chosen = cookie.clinicId
+      ? clinicsResult.clinics.find((clinic) => clinic.clinicId === cookie.clinicId)
+      : undefined
+    if (!chosen) return clinicRequired()
+  }
+
+  const active = resolveActiveClinicFromList(clinicsResult.clinics, cookie.clinicId)
+  if (!active || !isClinicalMembershipRole(active.membershipRole)) return clinicRequired()
+
+  return {
+    ok: true,
+    role: base.role,
+    userId: base.userId,
+    clinicId: active.clinicId,
+    membershipRole: active.membershipRole,
   }
 }

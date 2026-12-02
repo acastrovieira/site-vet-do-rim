@@ -121,7 +121,7 @@ test('20261119120000 migration and /api/pets/[id]/obito enforce atomic tenancy, 
     resolve(webRoot, 'src/app/api/pets/[id]/obito/route.ts'),
     'utf8',
   )
-  assert.match(routeSource, /authorizeClinicAccess\(supabase, \['vet', 'admin'\]\)/)
+  assert.match(routeSource, /authorizeClinicalRoute\(supabase, \{ mutation: true \}\)/)
   assert.match(routeSource, /assertSameOriginMutation\(request\)/)
   assert.match(routeSource, /consumeClinicalRateLimit/)
   assert.match(routeSource, /confirm_pet_name/)

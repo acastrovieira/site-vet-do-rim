@@ -4,6 +4,11 @@ import { useRef, useState } from 'react'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/client'
 import { Mail, ArrowLeft, CheckCircle } from 'lucide-react'
+import { publicCaptchaConfig, resolveCaptchaGate, withCaptchaToken } from '@/lib/captcha'
+import { CaptchaWidget } from '@/components/auth/CaptchaWidget'
+
+// Captcha dormente (ITER-003, AC15): null sem as variáveis públicas.
+const captchaConfig = publicCaptchaConfig()
 
 /**
  * Formulário de recuperação de senha.
@@ -15,11 +20,19 @@ export function RecoverForm() {
   const [status, setStatus] = useState<'idle' | 'loading' | 'sent' | 'error'>('idle')
   const [errorMsg, setErrorMsg] = useState('')
   const submitInFlightRef = useRef(false)
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null)
+  const [captchaReset, setCaptchaReset] = useState(0)
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
     if (!e.currentTarget.reportValidity()) return
     if (!email.trim()) return
+    const captchaGate = resolveCaptchaGate(captchaConfig, captchaToken)
+    if (!captchaGate.ok) {
+      setStatus('error')
+      setErrorMsg(captchaGate.message)
+      return
+    }
     if (submitInFlightRef.current) return
     submitInFlightRef.current = true
 
@@ -30,9 +43,11 @@ export function RecoverForm() {
     const redirectTo = new URL('/auth/callback', window.location.origin).toString()
 
     try {
-      const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+      const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), withCaptchaToken({
         redirectTo,
-      })
+      }, captchaGate))
+      // O token do captcha é de uso único: pede um novo desafio após a chamada.
+      if (captchaConfig) setCaptchaReset((value) => value + 1)
 
       if (error) {
         if (process.env.NODE_ENV !== 'production') {
@@ -118,6 +133,10 @@ export function RecoverForm() {
           />
         </div>
       </div>
+
+      {captchaConfig && (
+        <CaptchaWidget config={captchaConfig} onToken={setCaptchaToken} resetSignal={captchaReset} />
+      )}
 
       {status === 'error' && (
         <p role="alert" className="text-sm text-red-600 dark:text-red-300 bg-red-50 dark:bg-red-500/10 border border-red-100 dark:border-red-500/20 rounded-lg px-3 py-2">

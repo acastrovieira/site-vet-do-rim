@@ -18,7 +18,12 @@ import {
 } from '../../src/lib/ip-rate-limit.ts'
 import { hasValidBearerSecret } from '../../src/lib/operational-health.ts'
 import { assertJsonMatchesSchema } from '../../../supabase/functions/parse-laudo/contracts.ts'
-import { SECURITY_CSP, SECURITY_HEADERS } from '../../src/lib/security-headers.ts'
+import {
+  PROXY_EXCLUDED_STATIC_SOURCES,
+  SECURITY_HEADERS,
+  STATIC_ASSET_CONTENT_SECURITY_POLICY,
+  buildContentSecurityPolicy,
+} from '../../src/lib/security-headers.ts'
 
 const webRoot = resolve(import.meta.dirname, '../..')
 const repoRoot = resolve(webRoot, '..')
@@ -160,30 +165,34 @@ test('hasValidBearerSecret compares fixed-size SHA-256 digests safely', () => {
   assert.equal(hasValidBearerSecret(`Bearer ${'x'.repeat(20)}`, 'x'.repeat(20)), false)
 })
 
-test('next.config.ts and vercel.json keep hardened CSP, wasm-unsafe-eval and security headers synchronized', () => {
+test('single-source security headers keep hardened CSP, wasm-unsafe-eval and no duplicate in vercel.json (ITER-003)', () => {
   const vercel = JSON.parse(readFileSync(resolve(webRoot, 'vercel.json'), 'utf8')) as {
-    headers: Array<{ source: string; headers: Array<{ key: string; value: string }> }>
+    headers?: Array<{ source: string; headers: Array<{ key: string; value: string }> }>
   }
-  const rootRule = vercel.headers.find((rule) => rule.source === '/(.*)')
-  assert.ok(rootRule)
-  const authRule = vercel.headers.find((rule) => rule.source === '/auth/(.*)')
-  assert.ok(authRule)
-  const authHeaderMap = new Map(authRule.headers.map((h) => [h.key, h.value]))
-  assert.equal(authHeaderMap.get('Referrer-Policy'), 'no-referrer')
+  // ITER-003 (AC24): vercel.json não duplica CSP nem headers de segurança.
+  const vercelKeys = (vercel.headers ?? []).flatMap((rule) => rule.headers.map((h) => h.key.toLowerCase()))
+  for (const key of ['content-security-policy', 'referrer-policy', 'x-frame-options', 'strict-transport-security']) {
+    assert.equal(vercelKeys.includes(key), false, `vercel.json duplica ${key}`)
+  }
 
-  const headerMap = new Map(rootRule.headers.map((h) => [h.key, h.value]))
-  assert.equal(headerMap.get('Content-Security-Policy'), SECURITY_CSP)
-  assert.match(SECURITY_CSP, /'wasm-unsafe-eval'/)
-  assert.doesNotMatch(SECURITY_CSP, /script-src[^;]*posthog\.com/)
-  assert.equal(headerMap.get('X-XSS-Protection'), '0')
-  assert.equal(headerMap.get('Cross-Origin-Opener-Policy'), 'same-origin')
-  assert.equal(headerMap.get('Cross-Origin-Resource-Policy'), 'same-origin')
+  const csp = buildContentSecurityPolicy({
+    nonce: 'dGVzdC1ub25jZS0xMjM0NTY=',
+    env: { NODE_ENV: 'production', NEXT_PUBLIC_SUPABASE_URL: 'https://abcdefghijklmnopqrst.supabase.co' },
+  })
+  assert.match(csp, /'wasm-unsafe-eval'/)
+  assert.match(STATIC_ASSET_CONTENT_SECURITY_POLICY, /'wasm-unsafe-eval'/)
+  assert.doesNotMatch(csp, /script-src[^;]*posthog\.com/)
+  assert.doesNotMatch(csp, /script-src[^;]*'unsafe-inline'/)
+  assert.doesNotMatch(csp, /\*\.supabase\.co/)
 
   const nextConfig = readFileSync(resolve(webRoot, 'next.config.ts'), 'utf8')
   assert.match(nextConfig, /SECURITY_HEADERS/)
+  assert.match(nextConfig, /PROXY_EXCLUDED_STATIC_SOURCES/)
   assert.match(nextConfig, /async headers\(\)/)
   assert.match(nextConfig, /\/auth\/\(\.\*\)/)
   assert.match(nextConfig, /no-referrer/)
+  // ADV-03: `:path+` (não `:path*`) para `/vendor` sem barra ficar só com a CSP do proxy.
+  assert.ok(PROXY_EXCLUDED_STATIC_SOURCES.includes('/vendor/:path+'))
 
   const nextHeaderMap = new Map(SECURITY_HEADERS.map((h) => [h.key, h.value]))
   assert.equal(nextHeaderMap.get('X-XSS-Protection'), '0')

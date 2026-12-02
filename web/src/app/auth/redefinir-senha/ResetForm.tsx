@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { isRecoveryCompletionPayload, type RecoveryDestination } from '@/lib/auth-recovery'
 import { Lock, Eye, EyeOff, CheckCircle } from 'lucide-react'
+import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH, passwordPolicyError } from '@/lib/password-policy'
 
 /**
  * Formulário de redefinição de senha.
@@ -71,8 +72,9 @@ export function ResetForm({ recoveryAuthorized }: { recoveryAuthorized: boolean 
       setStatus('error')
       return
     }
-    if (password.length < 8) {
-      setErrorMsg('A senha deve ter no mínimo 8 caracteres.')
+    const passwordError = passwordPolicyError(password)
+    if (passwordError) {
+      setErrorMsg(passwordError)
       setStatus('error')
       return
     }
@@ -181,12 +183,12 @@ export function ResetForm({ recoveryAuthorized }: { recoveryAuthorized: boolean 
             type={showPw ? 'text' : 'password'}
             autoComplete="new-password"
             required
-            minLength={8}
-            maxLength={128}
+            minLength={PASSWORD_MIN_LENGTH}
+            maxLength={PASSWORD_MAX_LENGTH}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             disabled={status === 'loading'}
-            placeholder="Mínimo 8 caracteres"
+            placeholder="Mínimo 10 caracteres"
             className="w-full pl-10 pr-10 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 text-sm text-slate-900 dark:text-white
                        focus:outline-none focus:ring-2 focus:ring-brand-400 focus:border-transparent
                        placeholder:text-slate-400 dark:placeholder:text-science-500 transition-all"
@@ -215,8 +217,8 @@ export function ResetForm({ recoveryAuthorized }: { recoveryAuthorized: boolean 
             type={showPw ? 'text' : 'password'}
             autoComplete="new-password"
             required
-            minLength={8}
-            maxLength={128}
+            minLength={PASSWORD_MIN_LENGTH}
+            maxLength={PASSWORD_MAX_LENGTH}
             value={confirm}
             onChange={(e) => setConfirm(e.target.value)}
             disabled={status === 'loading'}

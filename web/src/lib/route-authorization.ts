@@ -1,6 +1,6 @@
 export type AppRole = 'admin' | 'vet' | 'tutor'
 
-const AUTHENTICATED_PREFIXES = ['/lab', '/portal', '/dashboard', '/admin'] as const
+export const AUTHENTICATED_PREFIXES = ['/lab', '/portal', '/dashboard', '/admin'] as const
 const ROLE_RULES: ReadonlyArray<{
   prefix: string
   roles: readonly AppRole[]

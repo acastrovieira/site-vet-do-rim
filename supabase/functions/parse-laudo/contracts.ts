@@ -948,3 +948,44 @@ export function mapClaimRpcError(
   log("claim_unexpected_failure");
   return { status: 200, body: { success: false, error: "Não foi possível processar o laudo agora. Tente novamente." } };
 }
+
+// ── ITER-003 (AC19, T-RL-1): contador distribuído com falha FECHADA ─────────
+
+export type DistributedRateLimitDecision =
+  | { kind: "allow" }
+  | { kind: "limited"; retryAfterSeconds: number }
+  | { kind: "unavailable" };
+
+/**
+ * Decide o resultado de `consume_clinical_rate_limit('laudo_ai_parse')`.
+ * Sem `SUPABASE_ANON_KEY` (não há como chamar o contador como o usuário),
+ * erro do RPC ou resposta vazia/malformada → `unavailable`: a função responde
+ * 503 antes de ler o corpo, de `claim_laudo_ia` (cota), do download e do
+ * provedor de IA. Antes desta story, os três casos seguiam em frente.
+ */
+export function decideDistributedRateLimit(input: {
+  anonKeyPresent: boolean;
+  rpcError: unknown;
+  rows: unknown;
+}): DistributedRateLimitDecision {
+  if (!input.anonKeyPresent || input.rpcError) return { kind: "unavailable" };
+  const row = Array.isArray(input.rows) ? input.rows[0] : undefined;
+  if (!row || typeof row !== "object") return { kind: "unavailable" };
+  const { allowed, retry_after_seconds: retryAfter } = row as {
+    allowed?: unknown;
+    retry_after_seconds?: unknown;
+  };
+  if (typeof allowed !== "boolean") return { kind: "unavailable" };
+  if (allowed) return { kind: "allow" };
+  const retryAfterSeconds = typeof retryAfter === "number" && Number.isFinite(retryAfter)
+    ? Math.max(1, Math.ceil(retryAfter))
+    : 60;
+  return { kind: "limited", retryAfterSeconds };
+}
+
+export function distributedRateLimitUnavailableResponse(): PublicResponse {
+  return {
+    status: 503,
+    body: { success: false, error: "Serviço temporariamente indisponível. Tente novamente em instantes." },
+  };
+}

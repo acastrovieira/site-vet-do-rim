@@ -1,5 +1,8 @@
 import { NextResponse } from 'next/server'
-import type { ServerAuthorizationResult } from '@/lib/server-authorization'
+import type {
+  ClinicalRouteAuthorizationResult,
+  ServerAuthorizationResult,
+} from '@/lib/server-authorization'
 
 const PRIVATE_API_HEADERS = {
   'Cache-Control': 'private, no-store, no-cache, max-age=0, must-revalidate',
@@ -18,13 +21,17 @@ export function privateApiJson(body: unknown, init: ResponseInit = {}) {
 }
 
 export function authorizationFailureJson(
-  failure: Extract<ServerAuthorizationResult, { ok: false }>,
+  failure:
+    | Extract<ServerAuthorizationResult, { ok: false }>
+    | Extract<ClinicalRouteAuthorizationResult, { ok: false }>,
 ) {
   const error = failure.code === 'UNAUTHENTICATED'
     ? 'Nao autenticado'
     : failure.code === 'FORBIDDEN'
       ? 'Acesso nao autorizado'
-      : 'Nao foi possivel validar a autorizacao'
+      : failure.code === 'CLINIC_REQUIRED'
+        ? 'Clinica ativa nao confirmada'
+        : 'Nao foi possivel validar a autorizacao'
 
   return privateApiJson(
     { ok: false, error, code: failure.code },

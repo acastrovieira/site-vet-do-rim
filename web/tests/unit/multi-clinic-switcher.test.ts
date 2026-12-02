@@ -326,7 +326,15 @@ test('multi-clinic endpoint, lab shell, and RSC pages enforce fail-closed cookie
 
   assert.match(routeSource, /authorizeServerRoles\(supabase, \['vet', 'admin'\]\)/)
   assert.match(routeSource, /assertSameOriginMutation\(request\)/)
-  assert.match(routeSource, /checkIpRateLimit\(request, 'active_clinic_switch'/)
+  // ITER-003 (D10): troca de clínica tem sessão, então usa o contador
+  // distribuído por usuário (escopo active_clinic_switch), não o de memória.
+  assert.match(routeSource, /consumeClinicalRateLimit\(supabase, CLINICAL_RATE_LIMIT_SCOPES\.activeClinicSwitch\)/)
+  assert.doesNotMatch(routeSource, /checkIpRateLimit\(request, 'active_clinic_switch'/)
+  assert.ok(
+    routeSource.indexOf('consumeClinicalRateLimit(') < routeSource.indexOf('readJsonObject('),
+    'rate limit antes do corpo',
+  )
+  assert.match(routeSource, /code: 'RATE_LIMIT_UNAVAILABLE'/)
   assert.match(routeSource, /assertAllowedKeys\(body, \['clinic_id'\]\)/)
   assert.match(routeSource, /isUuid\(clinicId\)/)
   assert.match(routeSource, /code: 'NOT_FOUND'/)

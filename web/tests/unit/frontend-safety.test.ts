@@ -453,6 +453,46 @@ test('API JSON validation rejects null, arrays and oversized text', async () => 
   assert.throws(() => requiredText('x'.repeat(121), 'Nome', 120), ApiValidationError)
 })
 
+test('requiredText (QA REQ-002): valor sem caractere visível é obrigatório vazio, como private.tenant_payload_text', () => {
+  const invisibleOnly = [
+    '\u200B',
+    '\u200C\u200D',
+    '\u2060',
+    '\u00AD',
+    '\uFEFF',
+    '\u034F',
+    '\u061C',
+    '\u115F\u1160\u3164\uFFA0',
+    '\u180E',
+    '\u200E\u200F',
+    '\u202A\u202E',
+    '\u2061\u206F',
+    '\u2800',
+    '\uFFF9\uFFFB',
+    '\u{E0001}\u{E007F}',
+    '\u0001\u001F\u007F\u009F',
+    ' \u00A0\u2000\u3000\u200B ',
+  ]
+  for (const value of invisibleOnly) {
+    assert.throws(
+      () => requiredText(value, 'Nome', 120),
+      (error: unknown) => error instanceof ApiValidationError && error.message === 'Nome e obrigatorio',
+      `sem caractere visível: ${JSON.stringify(value)}`,
+    )
+  }
+  // Controle positivo: com ao menos um caractere visível o valor segue como antes
+  // (trim nas pontas, invisíveis internos preservados — o banco faz o mesmo).
+  assert.equal(requiredText('  Rex  ', 'Nome', 120), 'Rex')
+  assert.equal(requiredText('\u200BRex', 'Nome', 120), '\u200BRex')
+  assert.equal(requiredText('Ana\u00ADMaria', 'Nome', 120), 'Ana\u00ADMaria')
+  assert.equal(requiredText('José', 'Nome', 120), 'José')
+  assert.equal(requiredText('2026-12-02', 'Data do óbito', 10), '2026-12-02')
+  assert.equal(requiredText('\u732B', 'Nome', 120), '\u732B')
+  assert.equal(requiredText('\u{1F436}', 'Nome', 120), '\u{1F436}')
+  assert.throws(() => requiredText('', 'Nome', 120), /Nome e obrigatorio/)
+  assert.throws(() => requiredText('   ', 'Nome', 120), /Nome e obrigatorio/)
+})
+
 test('API JSON validation cancels an oversized streamed body before buffering it all', async () => {
   let pulls = 0
   let cancelled = false
@@ -514,20 +554,18 @@ test('JSON-LD serialization cannot terminate its script element', () => {
   assert.deepEqual(JSON.parse(serialized), { title: '</script><script>alert(1)</script>' })
 })
 
-test('production CSP excludes eval and direct browser access to the AI provider', () => {
-  const config = JSON.parse(readFileSync(
-    resolve(import.meta.dirname, '../../vercel.json'),
-    'utf8',
-  )) as {
-    headers: Array<{ headers: Array<{ key: string; value: string }> }>
-  }
-  const csp = config.headers
-    .flatMap((entry) => entry.headers)
-    .find((header) => header.key === 'Content-Security-Policy')?.value
+test('production CSP excludes eval and direct browser access to the AI provider', async () => {
+  // ITER-003 (AC24): a CSP vem da fonte única (security-headers.ts), não de vercel.json.
+  const { buildContentSecurityPolicy, STATIC_ASSET_CONTENT_SECURITY_POLICY } = await import('../../src/lib/security-headers.ts')
+  const csp = buildContentSecurityPolicy({
+    nonce: 'dGVzdC1ub25jZS0xMjM0NTY=',
+    env: { NODE_ENV: 'production', NEXT_PUBLIC_SUPABASE_URL: 'https://abcdefghijklmnopqrst.supabase.co' },
+  })
 
-  assert.ok(csp)
-  assert.doesNotMatch(csp, /'unsafe-eval'|api\.openai\.com/)
-  assert.match(csp, /object-src 'none'/)
+  for (const policy of [csp, STATIC_ASSET_CONTENT_SECURITY_POLICY]) {
+    assert.doesNotMatch(policy, /'unsafe-eval'|api\.openai\.com/)
+    assert.match(policy, /object-src 'none'/)
+  }
 })
 
 test('rendered logos use bounded optimized derivatives', () => {

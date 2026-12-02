@@ -264,7 +264,8 @@ test('AC11: usuário de outra clínica e confirmação repetida', () => {
 
   const route = read('src/app/api/laudos/[id]/review/route.ts')
   // Autoriza por clínica no servidor, com CSRF e limite, antes do service role.
-  const authIndex = route.indexOf("authorizeClinicAccess(supabase, ['vet', 'admin'])")
+  // ITER-003 (AC11): helper único de clínica ativa (membership vet/clinic_admin).
+  const authIndex = route.indexOf("authorizeClinicalRoute(supabase, { mutation: true })")
   const csrfIndex = route.indexOf('assertSameOriginMutation(request)')
   const clinicFilterIndex = route.indexOf(".eq('clinic_id', authorization.clinicId)")
   const serviceIndex = route.indexOf('createServiceClient()')
@@ -363,7 +364,7 @@ test('AC12/D4: results-local e exames-manuais gravam só pela RPC transacional',
 
 test('A1: rejeição autoriza por clínica antes do service role e é idempotente', () => {
   const route = read('src/app/api/laudos/[id]/review/reject/route.ts')
-  const authIndex = route.indexOf("authorizeClinicAccess(supabase, ['vet', 'admin'])")
+  const authIndex = route.indexOf("authorizeClinicalRoute(supabase, { mutation: true })")
   const csrfIndex = route.indexOf('assertSameOriginMutation(request)')
   const clinicFilterIndex = route.indexOf(".eq('clinic_id', authorization.clinicId)")
   const serviceIndex = route.indexOf('createServiceClient()')

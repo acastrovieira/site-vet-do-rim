@@ -42,9 +42,9 @@ SELECT ok(
     FROM pg_proc AS p
     CROSS JOIN LATERAL unnest(COALESCE(p.proconfig, ARRAY[]::text[])) AS setting
     WHERE p.oid = 'public.consume_clinical_rate_limit(text)'::regprocedure
-      AND setting = 'search_path=pg_catalog, private, auth'
+      AND setting IN ('search_path=', 'search_path=""', 'search_path=''''')
   ),
-  'rate-limit RPC fixes its search path'
+  'rate-limit RPC fixes its search path (empty since ITER-003 M6)'
 );
 
 CREATE TEMP TABLE rate_limit_attempts (

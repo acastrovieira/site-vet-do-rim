@@ -9,7 +9,7 @@ import {
   readJsonObject,
   safeErrorSummary,
 } from '@/lib/api-validation'
-import { authorizeClinicAccess } from '@/lib/server-authorization'
+import { authorizeClinicalRoute } from '@/lib/server-authorization'
 import { authorizationFailureJson, privateApiJson } from '@/lib/server-api-response'
 import { isUuid } from '@/lib/identifiers'
 import {
@@ -49,7 +49,7 @@ export async function POST(request: Request, { params }: Params) {
     if (!isUuid(id)) return validationError('Laudo invalido')
 
     const supabase = await createClient()
-    const authorization = await authorizeClinicAccess(supabase, ['vet', 'admin'])
+    const authorization = await authorizeClinicalRoute(supabase, { mutation: true })
     if (!authorization.ok) return authorizationFailureJson(authorization)
 
     assertSameOriginMutation(request)
@@ -67,16 +67,6 @@ export async function POST(request: Request, { params }: Params) {
       return privateApiJson(
         { ok: false, error: 'Não foi possível validar o limite da operação.', code: 'RATE_LIMIT_UNAVAILABLE' },
         { status: 503 },
-      )
-    }
-    if (
-      !authorization.clinicId
-      || !authorization.membershipRole
-      || !['vet', 'clinic_admin'].includes(authorization.membershipRole)
-    ) {
-      return privateApiJson(
-        { ok: false, error: 'Clinica ativa nao confirmada', code: 'CLINIC_REQUIRED' },
-        { status: 403 },
       )
     }
 

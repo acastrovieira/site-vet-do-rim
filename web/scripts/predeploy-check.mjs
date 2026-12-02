@@ -119,22 +119,13 @@ const commands = [
   npmRun('typecheck'),
   npmRun('test'),
   npmRun('build'),
+  // ITER-004 (AC13): os specs vêm da lista única `tests/e2e-groups.json`
+  // (grupo "public"), a mesma que o job "E2E Public" do CI usa.
   {
     command: process.execPath,
     args: [
-      join(process.cwd(), 'node_modules', '@playwright', 'test', 'cli.js'),
-      'test',
-      'tests/e2e/api-security.spec.ts',
-      'tests/e2e/auth.spec.ts',
-      'tests/e2e/public-smoke.spec.ts',
-      'tests/e2e/public-flows.spec.ts',
-      'tests/e2e/mobile-layout.spec.ts',
-      'tests/e2e/tools-functional.spec.ts',
-      'tests/e2e/seo-metadata.spec.ts',
-      'tests/e2e/accessibility-navigation.spec.ts',
-      'tests/e2e/motion-runtime.spec.ts',
-      'tests/e2e/weight-history-safety.spec.ts',
-      'tests/e2e/local-ocr-assets.spec.ts',
+      join(process.cwd(), 'scripts', 'run-e2e-group.mjs'),
+      'public',
       '--workers=1',
     ],
     env: {

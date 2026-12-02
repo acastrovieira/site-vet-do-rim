@@ -27,6 +27,7 @@
     "audit:staging": "node scripts/staging-audit.mjs",
     "test:e2e": "cross-env PORT=3310 PLAYWRIGHT_HOST=127.0.0.1 PLAYWRIGHT_REUSE_EXISTING_SERVER=0 playwright test --project=chromium --workers=1",
     "test:e2e:cross-browser": "cross-env PORT=3312 PLAYWRIGHT_HOST=127.0.0.1 PLAYWRIGHT_REUSE_EXISTING_SERVER=0 playwright test tests/e2e/cross-browser-smoke.spec.ts --project=chromium-tablet-smoke --project=firefox-smoke --project=webkit-smoke --workers=3",
+    "test:e2e:group": "node scripts/run-e2e-group.mjs",
     "test:e2e:auth-rls": "node scripts/e2e-auth-rls-cycle.mjs",
     "test:e2e:auth-rls:local": "node scripts/e2e-auth-rls-cycle.mjs --local",
     "test:e2e:lab-crud": "node scripts/e2e-lab-crud-cycle.mjs",

@@ -19,12 +19,44 @@ SET LOCAL lock_timeout = '3s';
 -- >>> SELECIONE DAQUI
 WITH approved (policyname, cmd, expr_kind, expr) AS (
   -- Mesma allowlist de private.storage_policy_drift()
-  -- (supabase/migrations/20261202120000_iter003_storage_policy_preflight.sql).
+  -- (supabase/migrations/20261202120000_iter003_storage_policy_preflight.sql,
+  -- substituida em 20261202120600_iter003_adversarial_review_fixes.sql).
   VALUES
     ('reserved_upload_laudos', 'INSERT', 'with_check',
      '((bucket_id = ''laudos''::text) AND private.can_access_reserved_laudo_object(name, ARRAY[''vet''::text, ''clinic_admin''::text], true))'),
     ('reserved_read_laudos', 'SELECT', 'qual',
      '((bucket_id = ''laudos''::text) AND private.can_access_reserved_laudo_object(name, ARRAY[''vet''::text, ''clinic_admin''::text], false))')
+),
+raw_txt (k, txt) AS (
+  -- Textos a normalizar: expressoes das policies, allowlist e corpo do helper.
+  SELECT 'q:' || p.policyname, COALESCE(p.qual, '')
+  FROM pg_catalog.pg_policies AS p
+  WHERE p.schemaname = 'storage' AND p.tablename = 'objects'
+  UNION ALL
+  SELECT 'c:' || p.policyname, COALESCE(p.with_check, '')
+  FROM pg_catalog.pg_policies AS p
+  WHERE p.schemaname = 'storage' AND p.tablename = 'objects'
+  UNION ALL
+  SELECT 'a:' || a.policyname, a.expr FROM approved AS a
+  UNION ALL
+  SELECT 'h:helper', COALESCE(f.prosrc, '')
+  FROM pg_catalog.pg_proc AS f
+  WHERE f.oid = pg_catalog.to_regprocedure('private.can_access_reserved_laudo_object(text, text[], boolean)')
+),
+squashed AS (
+  -- Mesma normalizacao de private.sql_squash_outside_literals()
+  -- (20261202120600, ADV-06): remove espaco so FORA de literais '...' e de
+  -- identificadores "..."; o conteudo dos literais e preservado. Inline porque
+  -- a pre-checagem roda antes de a funcao existir.
+  SELECT t.k, COALESCE((
+    SELECT pg_catalog.string_agg(
+      CASE WHEN r.m[1] ~ '^[''"]' THEN r.m[1]
+           ELSE pg_catalog.regexp_replace(r.m[1], '\s+', '', 'g') END,
+      '' ORDER BY r.ord)
+    FROM pg_catalog.regexp_matches(t.txt, '(''(?:[^'']|'''')*''|"(?:[^"]|"")*"|[^''"]+)', 'g')
+      WITH ORDINALITY AS r(m, ord)
+  ), '') AS ns
+  FROM raw_txt AS t
 ),
 cur AS (
   SELECT
@@ -32,10 +64,13 @@ cur AS (
     p.cmd::text AS cmd,
     p.permissive::text AS permissive,
     p.roles::text[] AS roles,
-    pg_catalog.regexp_replace(COALESCE(p.qual, ''), '\s+', '', 'g') AS qual_ns,
-    pg_catalog.regexp_replace(COALESCE(p.with_check, ''), '\s+', '', 'g') AS check_ns
+    (SELECT s.ns FROM squashed AS s WHERE s.k = 'q:' || p.policyname) AS qual_ns,
+    (SELECT s.ns FROM squashed AS s WHERE s.k = 'c:' || p.policyname) AS check_ns
   FROM pg_catalog.pg_policies AS p
   WHERE p.schemaname = 'storage' AND p.tablename = 'objects'
+),
+helper AS (
+  SELECT pg_catalog.to_regprocedure('private.can_access_reserved_laudo_object(text, text[], boolean)') AS oid
 ),
 drift AS (
   SELECT 'unexpected:' || c.policyname AS d
@@ -52,12 +87,34 @@ drift AS (
   WHERE c.cmd IS DISTINCT FROM a.cmd
     OR c.permissive IS DISTINCT FROM 'PERMISSIVE'
     OR c.roles IS DISTINCT FROM ARRAY['authenticated']::text[]
-    OR (a.expr_kind = 'qual' AND (c.qual_ns IS DISTINCT FROM pg_catalog.regexp_replace(a.expr, '\s+', '', 'g') OR c.check_ns <> ''))
-    OR (a.expr_kind = 'with_check' AND (c.check_ns IS DISTINCT FROM pg_catalog.regexp_replace(a.expr, '\s+', '', 'g') OR c.qual_ns <> ''))
+    OR (a.expr_kind = 'qual' AND (c.qual_ns IS DISTINCT FROM (SELECT s.ns FROM squashed AS s WHERE s.k = 'a:' || a.policyname) OR c.check_ns <> ''))
+    OR (a.expr_kind = 'with_check' AND (c.check_ns IS DISTINCT FROM (SELECT s.ns FROM squashed AS s WHERE s.k = 'a:' || a.policyname) OR c.qual_ns <> ''))
   UNION ALL
   SELECT 'rls_disabled:storage.objects'
   FROM pg_catalog.pg_class AS r
   WHERE r.oid = pg_catalog.to_regclass('storage.objects') AND NOT r.relrowsecurity
+  UNION ALL
+  SELECT 'missing:private.can_access_reserved_laudo_object'
+  FROM helper AS h
+  WHERE h.oid IS NULL
+  UNION ALL
+  -- Mesma assinatura aprovada do helper que 20261202120600 (ADV-06) verifica:
+  -- se divergir aqui, o db push aborta na M7.
+  SELECT 'altered:private.can_access_reserved_laudo_object'
+  FROM helper AS h
+  JOIN pg_catalog.pg_proc AS f ON f.oid = h.oid
+  JOIN pg_catalog.pg_language AS l ON l.oid = f.prolang
+  WHERE pg_catalog.md5((SELECT s.ns FROM squashed AS s WHERE s.k = 'h:helper'))
+          IS DISTINCT FROM 'c994368a58ad4e1aa8411eb3011360da'
+    OR l.lanname IS DISTINCT FROM 'sql'
+    OR f.provolatile IS DISTINCT FROM 's'
+    OR NOT f.prosecdef
+    OR f.prorettype IS DISTINCT FROM 'boolean'::regtype
+    OR pg_catalog.pg_get_userbyid(f.proowner) IS DISTINCT FROM 'postgres'
+    OR COALESCE(pg_catalog.array_to_string(f.proconfig, ','), '')
+         NOT IN ('search_path=', 'search_path=""', 'search_path=''''')
+    OR pg_catalog.has_function_privilege('anon', f.oid, 'EXECUTE')
+    OR NOT pg_catalog.has_function_privilege('authenticated', f.oid, 'EXECUTE')
 ),
 storage_other AS (
   SELECT pg_catalog.string_agg(p.tablename || ':' || p.policyname, ', ' ORDER BY p.tablename, p.policyname) AS names,
@@ -116,7 +173,7 @@ mig AS (
   SELECT pg_catalog.query_to_xml(
     CASE WHEN mig_ctx.mig_ok THEN
       'SELECT count(*) FILTER (WHERE version BETWEEN ''20261201120000'' AND ''20261201120500'') AS iter002,'
-      || ' count(*) FILTER (WHERE version BETWEEN ''20261202120000'' AND ''20261202120500'') AS iter003,'
+      || ' count(*) FILTER (WHERE version BETWEEN ''20261202120000'' AND ''20261202120600'') AS iter003,'
       || ' max(version) AS ultima'
       || ' FROM supabase_migrations.schema_migrations'
     ELSE 'SELECT NULL::bigint AS iter002' END,
@@ -180,10 +237,12 @@ post AS (
        AND p.proname IN ('create_tutor', 'update_tutor', 'create_pet', 'update_pet', 'consume_anonymous_rate_limit')
        AND pg_catalog.has_function_privilege('service_role', p.oid, 'EXECUTE')
        AND NOT pg_catalog.has_function_privilege('authenticated', p.oid, 'EXECUTE')
-       AND NOT pg_catalog.has_function_privilege('anon', p.oid, 'EXECUTE')) AS rpcs_service_only
+       AND NOT pg_catalog.has_function_privilege('anon', p.oid, 'EXECUTE')) AS rpcs_service_only,
+    (CASE WHEN pg_catalog.to_regclass('private.clinic_admin_guard') IS NOT NULL THEN 1 ELSE 0 END
+     + CASE WHEN pg_catalog.to_regprocedure('private.sql_squash_outside_literals(text)') IS NOT NULL THEN 1 ELSE 0 END) AS m7_objetos
 )
 SELECT * FROM (
-  SELECT 'I3-01' AS check_id, 'policies de storage.objects = allowlist aprovada (M1 aborta se divergir)' AS verificacao,
+  SELECT 'I3-01' AS check_id, 'policies de storage.objects e helper can_access_reserved_laudo_object = aprovados (M1/M7 abortam se divergir)' AS verificacao,
          COALESCE((SELECT pg_catalog.string_agg(d, ', ' ORDER BY d) FROM drift), 'nenhuma divergencia') AS resultado,
          'nenhuma divergencia' AS esperado,
          CASE WHEN EXISTS (SELECT 1 FROM drift) THEN 'FALHA' ELSE 'OK' END AS status
@@ -209,7 +268,7 @@ SELECT * FROM (
   FROM mig_v
   UNION ALL
   SELECT 'I3-06', 'migrations da ITER-003 aplicadas',
-         COALESCE(iter003, 'sem acesso') || ' de 6', 'antes: 0; depois: 6', 'INFO'
+         COALESCE(iter003, 'sem acesso') || ' de 7', 'antes: 0; depois: 7', 'INFO'
   FROM mig_v
   UNION ALL
   SELECT 'I3-07', 'INSERT/UPDATE de authenticated/anon nas 5 tabelas (M5)',
@@ -226,6 +285,9 @@ SELECT * FROM (
   UNION ALL
   SELECT 'I3-10', 'RPCs novas executaveis so por service_role (M4, M6)',
          rpcs_service_only::text, 'antes: 0; depois: 5', 'INFO' FROM post
+  UNION ALL
+  SELECT 'I3-10b', 'M7 (revisao adversarial): guarda de admin e normalizador do drift de storage',
+         m7_objetos::text, 'antes: 0; depois: 2', 'INFO' FROM post
   UNION ALL
   SELECT 'I3-11', 'legado: public.subscriptions existe (PROD-3)',
          CASE WHEN subscriptions THEN 'sim' ELSE 'nao' END, 'nao (depois do PROD-3)',

@@ -1,6 +1,20 @@
 -- ITER-003 — SQL de ROLLBACK de banco (anexo do runbook de aplicação da
 -- ITER-003; insumo SQL entregue pelo @data-engineer na Onda 1).
 --
+-- !!! AVISO: ESTE ROLLBACK REABRE A ESCRITA DIRETA PELA DATA API !!!
+-- A seção M5 devolve INSERT/UPDATE por coluna a `authenticated` nas cinco
+-- tabelas clínicas (inclui `recepcao` e `clinic_id` gravável sob RLS): reabre
+-- o achado P1 da auditoria (escrita direta). A seção M2 remove a regra
+-- "clínica ativa exige clinic_admin": a PROD-2 deixa de ser imposta pelo
+-- banco. A seção M1/M7 remove o preflight de storage (drift de policies e do
+-- helper). Só rode sabendo disso; registre o incidente e planeje o
+-- forward-fix que fecha de novo.
+--
+-- Reverter SÓ a M5 (caso provável de incidente: app antigo precisando gravar
+-- direto): copie apenas o bloco "===== M5" para a migration nova. As RPCs,
+-- a regra de admin, o drift e a M7 continuam valendo; o aviso acima vale
+-- igual para a escrita direta.
+--
 -- USO SOMENTE EM INCIDENTE e com confirmação explícita do dono. Prefira
 -- forward-fix. Antes de rodar:
 --   1. Volte o app (rotas tutores/pets, auth/confirmar, active-clinic) para a
@@ -11,12 +25,22 @@
 --      manifesto, revise e aplique pelo fluxo normal). Não rode solto no SQL
 --      Editor.
 --   3. Depois, rode web/scripts/staging-audit/sql/09-iter003-blindagem.sql:
---      I3-07 volta a listar a escrita direta, I3-08 = 0, I3-10 = 0.
+--      I3-07 volta a listar a escrita direta, I3-08 = 0, I3-10 = 0,
+--      I3-10b = 1 (só a tabela de guarda fica).
 --
 -- Testado localmente em 2026-12-02 (replay das 43 migrations + este arquivo
 -- + checagens de catálogo; banco restaurado com supabase db reset).
+-- Retestado em 2026-12-02 com as 44 migrations (inclui M7 = 20261202120600):
+-- aplicado com ON_ERROR_STOP; 09 mostrou I3-07 = 10 grants de escrita
+-- direta, I3-08 = 0, I3-10 = 0, I3-10b = 1; as 5 funções private
+-- substituídas/criadas pela M7 removidas; banco restaurado com db reset.
 --
--- O que este SQL faz:
+-- O que este SQL faz (M1..M7 = 20261202120000..120600):
+--   M7: (20261202120600, revisão adversarial) as funções que ela substituiu
+--       (enforce_active_clinic_admin, storage_policy_drift,
+--       tenant_payload_text, assert_tenant_payload_keys) já são removidas
+--       pelas seções M4, M2 e M1; a seção M7 remove o normalizador
+--       private.sql_squash_outside_literals.
 --   M6: remove as funções do contador sem sessão e restaura
 --       public.consume_clinical_rate_limit (cópia sem alteração do corpo de
 --       20261118120000; o escopo active_clinic_switch deixa de existir).
@@ -32,6 +56,10 @@
 --   * M3 (CHECKs de tamanho): ficam. Têm os mesmos limites das rotas antigas,
 --     então não quebram o app anterior. Remover CHECK é reversível, mas não há
 --     ganho; se o dono quiser, ALTER TABLE ... DROP CONSTRAINT chk_<tabela>_<coluna>_len.
+--   * A tabela private.clinic_admin_guard (M7) fica: sem GRANT a ninguém,
+--     só (clinic_id, version), sem dado de negócio; sem a trigger da M2
+--     ninguém grava nela. Remover tabela exige aprovação do dono
+--     (DROP TABLE private.clinic_admin_guard;).
 --   * A tabela private.anonymous_rate_limit_windows fica (sem GRANT a ninguém,
 --     só contadores com hash). Remover tabela exige aprovação do dono.
 --   * Dados gravados pelas RPCs (tutores/pets criados ou editados) ficam: são
@@ -111,6 +139,9 @@ END;
 $function$;
 
 -- ===== M5 ===================================================================
+-- !!! REABRE A ESCRITA DIRETA (achado P1 da auditoria): authenticated volta a
+-- ter INSERT/UPDATE por coluna nas 5 tabelas, inclusive recepcao e clinic_id
+-- gravável sob RLS. Só com confirmação explícita do dono. !!!
 -- Copiado de 20261118120000_security_audit_total_hardening.sql:606-650.
 GRANT INSERT (
   clinic_id, created_by, nome, cpf, telefone, email,
@@ -177,6 +208,7 @@ DROP FUNCTION IF EXISTS private.assert_tenant_payload_keys(jsonb, text[]);
 DROP FUNCTION IF EXISTS private.assert_service_role_request();
 
 -- ===== M2 ===================================================================
+-- !!! A PROD-2 (clínica ativa exige clinic_admin) deixa de ser imposta. !!!
 DROP TRIGGER IF EXISTS ctrg_memberships_keep_active_admin ON public.clinic_memberships;
 DROP TRIGGER IF EXISTS ctrg_clinics_active_requires_admin ON public.clinics;
 DROP FUNCTION IF EXISTS private.enforce_active_clinic_admin();
@@ -184,5 +216,9 @@ DROP FUNCTION IF EXISTS private.enforce_active_clinic_admin();
 -- ===== M1 ===================================================================
 DROP FUNCTION IF EXISTS private.assert_storage_policy_allowlist();
 DROP FUNCTION IF EXISTS private.storage_policy_drift();
+
+-- ===== M7 ===================================================================
+-- Depois do M1: storage_policy_drift (removida acima) usava o normalizador.
+DROP FUNCTION IF EXISTS private.sql_squash_outside_literals(text);
 
 COMMIT;

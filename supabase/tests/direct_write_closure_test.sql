@@ -25,7 +25,7 @@
 --   pet A em obito 42000000-0000-4000-8000-0000000000d0
 
 BEGIN;
-SELECT plan(85);
+SELECT plan(93);
 
 -- ---------------------------------------------------------------------------
 -- Fixtures (como postgres)
@@ -463,6 +463,41 @@ SELECT throws_ok(
       '40000000-0000-4000-8000-0000000000a1', '[]'::jsonb)$$,
   '22023', 'invalid_request', 'create_tutor: payload que nao e objeto recusado');
 
+-- ADV-08 (20261202120600): obrigatorio sem caractere visivel = vazio.
+SELECT throws_ok(
+  $$SELECT * FROM public.create_tutor('c4000000-0000-4000-8000-00000000000a',
+      '40000000-0000-4000-8000-0000000000a1', jsonb_build_object('nome', E'\t\n', 'telefone', '1'))$$,
+  '22023', 'invalid_field', 'ADV-08: nome so com tab/quebra de linha recusado');
+SELECT throws_ok(
+  $$SELECT * FROM public.create_tutor('c4000000-0000-4000-8000-00000000000a',
+      '40000000-0000-4000-8000-0000000000a1', jsonb_build_object('nome', U&'\200B', 'telefone', '1'))$$,
+  '22023', 'invalid_field', 'ADV-08: nome so com zero-width space (U+200B) recusado');
+SELECT is(
+  pg_temp.err_info($$SELECT * FROM public.create_tutor('c4000000-0000-4000-8000-00000000000a',
+      '40000000-0000-4000-8000-0000000000a1',
+      jsonb_build_object('nome', U&' \00A0\FEFF\2060\200D\3000\00AD\+0E0020 ', 'telefone', '1'))$$),
+  '22023|invalid_field|nome',
+  'ADV-08: nome so com NBSP/BOM/word-joiner/ZWJ/espaco ideografico/soft hyphen/tag recusado (DETAIL = nome do campo)');
+SELECT throws_ok(
+  $$SELECT * FROM public.create_tutor('c4000000-0000-4000-8000-00000000000a',
+      '40000000-0000-4000-8000-0000000000a1', jsonb_build_object('nome', 'Nome Sintetico', 'telefone', E'\r​'))$$,
+  '22023', 'invalid_field', 'ADV-08: telefone obrigatorio invisivel recusado');
+SELECT is(
+  pg_temp.err_info($$SELECT * FROM public.create_tutor('c4000000-0000-4000-8000-00000000000a',
+      '40000000-0000-4000-8000-0000000000a1',
+      jsonb_build_object('nome', 'Nome Sintetico', 'telefone', '1', 'email_de_fulano@example.test', 'x'))$$),
+  '22023|unknown_field|payload_key_not_allowed',
+  'ADV-09 INFO-b: unknown_field nao ecoa a chave enviada pelo cliente no DETAIL');
+SELECT lives_ok(
+  $$SELECT * FROM public.create_tutor('c4000000-0000-4000-8000-00000000000a',
+      '40000000-0000-4000-8000-0000000000a1',
+      jsonb_build_object('nome', U&'Tutor Invisivel\200B', 'telefone', '1', 'cidade', U&'\200B\00A0'))$$,
+  'ADV-08: nome com caractere visivel aceito; opcional so invisivel nao bloqueia');
+SELECT ok(
+  (SELECT count(*) = 1 AND bool_and(cidade IS NULL)
+   FROM public.tutores WHERE nome = U&'Tutor Invisivel\200B'),
+  'ADV-08: campo opcional so com caracteres invisiveis vira NULL (como string vazia)');
+
 -- update_tutor
 SELECT results_eq(
   $$SELECT disposition, tutor_id FROM public.update_tutor('c4000000-0000-4000-8000-00000000000a',
@@ -642,6 +677,11 @@ SELECT throws_ok(
       '40000000-0000-4000-8000-0000000000a1', '42000000-0000-4000-8000-00000000000a',
       jsonb_build_object('nome', repeat('x', 121)))$$,
   '23514', 'field_too_long', 'update_pet: nome com 121 caracteres recusado');
+SELECT throws_ok(
+  $$SELECT * FROM public.update_pet('c4000000-0000-4000-8000-00000000000a',
+      '40000000-0000-4000-8000-0000000000a1', '42000000-0000-4000-8000-00000000000a',
+      jsonb_build_object('nome', E'​\t⁠'))$$,
+  '22023', 'invalid_field', 'ADV-08: update_pet com nome obrigatorio invisivel recusado');
 SELECT lives_ok(
   $$SELECT * FROM public.update_pet('c4000000-0000-4000-8000-00000000000a',
       '40000000-0000-4000-8000-0000000000a2', '42000000-0000-4000-8000-0000000000d0',

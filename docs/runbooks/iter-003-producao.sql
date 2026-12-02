@@ -20,7 +20,8 @@
 --   P1  dependência ITER-002 (runbook dela; db push aplica pendentes em ordem)
 --   P2  pré-checagens somente leitura (09 + bloco P2 abaixo) -> "pare" se FALHA
 --   P3  PROD-2: promover a membership do dono a clinic_admin (escrita mínima)
---   P4  supabase db push (CLI; aplica ITER-002 pendentes + ITER-003 M1..M6)
+--   P4  supabase db push (CLI; aplica ITER-002 pendentes + ITER-003 M1..M7:
+--       7 migrations, 20261202120000..20261202120600)
 --       e, IMEDIATAMENTE, deploy do app que usa as RPCs (janela de baixo uso:
 --       entre o push e o deploy o app antigo não salva tutor/paciente)
 --   P5  pós-checagens somente leitura (09 + bloco P5)
@@ -34,7 +35,7 @@
 -- Esperado antes da janela: iter002 = 0 (será aplicada junto, pelo runbook
 -- docs/runbooks/iter-002-aplicacao-producao.md, com as pré e pós-checagens
 -- dela) ou 6 (já aplicada). Qualquer valor entre 1 e 5: PARE (aplicação
--- parcial). iter003 tem de ser 0.
+-- parcial). iter003 tem de ser 0 (de 7).
 BEGIN TRANSACTION READ ONLY;
 SET LOCAL statement_timeout = '15s';
 SELECT
@@ -42,7 +43,7 @@ SELECT
   (SELECT count(*) FROM supabase_migrations.schema_migrations
     WHERE version BETWEEN '20261201120000' AND '20261201120500') AS iter002,
   (SELECT count(*) FROM supabase_migrations.schema_migrations
-    WHERE version BETWEEN '20261202120000' AND '20261202120500') AS iter003;
+    WHERE version BETWEEN '20261202120000' AND '20261202120600') AS iter003;
 ROLLBACK;
 
 -- ===========================================================================
@@ -135,15 +136,18 @@ COMMIT;  -- só se ativas_sem_admin = 0; senão ROLLBACK;
 -- P4 — db push (CLI) e deploy imediato do app (ver runbook em prosa)
 -- ===========================================================================
 -- supabase db push aplica, em ordem, as pendentes: ITER-002 (se faltarem) e
--- ITER-003 M1..M6. Se a M1 abortar (storage_policy_drift, DETAIL com os nomes)
--- ou a M3 abortar (check_violation), nada da migration que falhou fica
--- aplicado; volte ao P2.
+-- ITER-003 M1..M7 (7 migrations). Se a M1 ou a M7 abortarem
+-- (storage_policy_drift, DETAIL com os nomes; a M7 também confere o helper
+-- private.can_access_reserved_laudo_object) ou a M3 abortar
+-- (check_violation), nada da migration que falhou fica aplicado; volte ao P2.
+-- A pré-checagem I3-01 do 09 mostra o mesmo resultado que a M7 antes do push.
 
 -- ===========================================================================
 -- P5 — Pós-checagens (somente leitura)
 -- ===========================================================================
 -- 1. Rode 09-iter003-blindagem.sql de novo. Esperado: I3-01..I3-04 OK;
---    I3-06 = 6 de 6; I3-07 'nenhum'; I3-08 = 2; I3-09 = 20; I3-10 = 5.
+--    I3-06 = 7 de 7; I3-07 'nenhum'; I3-08 = 2; I3-09 = 20; I3-10 = 5;
+--    I3-10b = 2 (M7: private.clinic_admin_guard e normalizador do drift).
 -- 2. Bloco complementar:
 BEGIN TRANSACTION READ ONLY;
 SET LOCAL statement_timeout = '15s';
@@ -155,9 +159,11 @@ SELECT
   pg_catalog.has_function_privilege('authenticated', 'public.create_tutor(uuid,uuid,jsonb)', 'EXECUTE') AS authenticated_executa_create_tutor,
   pg_catalog.has_function_privilege('anon', 'public.consume_anonymous_rate_limit(text,text)', 'EXECUTE') AS anon_executa_rate_limit,
   pg_catalog.has_any_column_privilege('authenticated', 'public.tutores', 'INSERT') AS authenticated_insere_tutores,
-  (SELECT count(*) FROM private.anonymous_rate_limit_windows) AS janelas_rate_limit_anonimo;
+  (SELECT count(*) FROM private.anonymous_rate_limit_windows) AS janelas_rate_limit_anonimo,
+  pg_catalog.has_table_privilege('service_role', 'private.clinic_admin_guard', 'SELECT') AS service_role_le_guarda_admin;
 ROLLBACK;
--- Esperado: storage_drift = 0; ativas_sem_admin = 0; os três booleanos false;
+-- Esperado: storage_drift = 0 (inclui o helper de storage, M7);
+-- ativas_sem_admin = 0; os quatro booleanos false;
 -- janelas_rate_limit_anonimo: qualquer número (só hashes; informativo).
 
 -- ===========================================================================

@@ -8,9 +8,12 @@
 -- afrouxa o corpo e os papeis de uma policy aprovada e remove outra; a
 -- funcao acusa e private.assert_storage_policy_allowlist() (a mesma chamada
 -- pela migration) aborta com storage_policy_drift. Nada persiste.
+-- ADV-06 (20261202120600): espaco dentro de literal deixa de ser ignorado e o
+-- helper private.can_access_reserved_laudo_object (corpo, SECURITY DEFINER,
+-- EXECUTE) entra no drift.
 
 BEGIN;
-SELECT plan(18);
+SELECT plan(26);
 
 -- ---------------------------------------------------------------------------
 -- Catalogo e privilegios
@@ -152,6 +155,88 @@ ALTER POLICY reserved_upload_laudos ON storage.objects
 SELECT is_empty(
   'SELECT * FROM private.storage_policy_drift()',
   'upload restaurado: limpo de novo'
+);
+
+-- ---------------------------------------------------------------------------
+-- ADV-06 (20261202120600): espaco dentro de literal e corpo do helper.
+-- ---------------------------------------------------------------------------
+SELECT is(
+  private.sql_squash_outside_literals($$ ( bucket_id = 'lau dos'::text )  AND "a b" = x $$),
+  $$(bucket_id='lau dos'::text)AND"a b"=x$$,
+  'ADV-06a: normalizacao remove espaco so FORA de literais e identificadores entre aspas'
+);
+
+SAVEPOINT adv06;
+
+ALTER POLICY reserved_read_laudos ON storage.objects
+  USING (
+    bucket_id = 'lau dos'
+    AND private.can_access_reserved_laudo_object(name, ARRAY['vet', 'clinic_admin']::text[], false)
+  );
+
+SELECT results_eq(
+  'SELECT * FROM private.storage_policy_drift()',
+  $$VALUES ('altered:reserved_read_laudos'::text)$$,
+  'ADV-06a: bucket reescrito com espaco dentro do literal (''lau dos'') e acusado'
+);
+
+ROLLBACK TO SAVEPOINT adv06;
+
+CREATE OR REPLACE FUNCTION private.can_access_reserved_laudo_object(
+  p_object_name text,
+  p_allowed_roles text[],
+  p_require_pending boolean
+)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $fn$ SELECT true $fn$;
+
+SELECT results_eq(
+  'SELECT * FROM private.storage_policy_drift()',
+  $$VALUES ('altered:private.can_access_reserved_laudo_object'::text)$$,
+  'ADV-06b: helper de storage trocado por SELECT true e acusado (mesmo com policies intactas)'
+);
+
+SELECT throws_ok(
+  'SELECT private.assert_storage_policy_allowlist()',
+  'P0001', 'storage_policy_drift',
+  'ADV-06b: a checagem da migration aborta com o helper frouxo'
+);
+
+ROLLBACK TO SAVEPOINT adv06;
+
+GRANT EXECUTE ON FUNCTION private.can_access_reserved_laudo_object(text, text[], boolean) TO anon;
+
+SELECT results_eq(
+  'SELECT * FROM private.storage_policy_drift()',
+  $$VALUES ('altered:private.can_access_reserved_laudo_object'::text)$$,
+  'ADV-06b: helper executavel por anon e acusado'
+);
+
+ROLLBACK TO SAVEPOINT adv06;
+
+ALTER FUNCTION private.can_access_reserved_laudo_object(text, text[], boolean) SECURITY INVOKER;
+
+SELECT results_eq(
+  'SELECT * FROM private.storage_policy_drift()',
+  $$VALUES ('altered:private.can_access_reserved_laudo_object'::text)$$,
+  'ADV-06b: helper sem SECURITY DEFINER e acusado'
+);
+
+ROLLBACK TO SAVEPOINT adv06;
+
+SELECT ok(
+  has_function_privilege('authenticated', 'private.can_access_reserved_laudo_object(text, text[], boolean)', 'EXECUTE')
+  AND NOT has_function_privilege('anon', 'private.can_access_reserved_laudo_object(text, text[], boolean)', 'EXECUTE'),
+  'ADV-09 INFO-d: helper executavel por authenticated (exigido: a policy roda como quem consulta) e nao por anon'
+);
+
+SELECT is_empty(
+  'SELECT * FROM private.storage_policy_drift()',
+  'ADV-06: helper e policies restaurados: limpo de novo'
 );
 
 -- Negativo 5: policy aprovada ausente.

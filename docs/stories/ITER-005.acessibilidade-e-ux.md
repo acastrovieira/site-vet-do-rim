@@ -543,9 +543,44 @@ Falhou 3/10 em HEAD e 2/10 em `a67c640` (worktree temporário, removido), então
 
 **Não verificado nesta iteração:** leitor de tela real (AC24a do dono); badInput e vírgula em Firefox, Safari e celular; mutações no componente (cobertura pelo E2E novo, conferida por leitura); Vercel.
 
+### Re-gate — iteração 3 (delta `c1791a6..4c86a4b`)
+
+**Revisor:** Quinn (@qa) · **Data:** 2026-12-02 · **Veredito: CONCERNS, sem bloqueador.** **CLIN-007 e CLIN-008 fechados** na tela de IRIS (correção autorizada pelo dono: "Pode corrigir a vírgula agora, antes do PR"). Status segue `Done` (local/CI; nada em produção).
+
+- **Delta lido inteiro.** `tfg-calculator.ts` com diff vazio desde `a67c640`. Nenhum texto clínico novo (só placeholders "Ex: 2,4" e "Ex: 0,35"); µ/μ intactos. Os 4 campos: `type="text"`, `inputMode="decimal"`, `autoComplete="off"`; `step/min/max` saem sem perda (com `noValidate` nunca bloquearam).
+- **Ataque ao leitor (Chrome canal `chrome`, build de produção, en-US e pt-BR, digitação tecla a tecla):** "1,5" = "1.5" na creatinina (Estágio 2 do cão); "0,05" = "0.05" (Não Proteinúrico) e "0,5" = "0.5" (Limítrofe) no UPC. Recusados com erro no campo: "1e", "--5", "-", "1,5,2", "2,4 mg/dL", dígitos arábico-índicos, separador "٫", NBSP no meio, largura total. Aceitos sem ambiguidade: " 2,4 ", "2,", ",5". **Nenhuma entrada plausível lida errado.** "1.500"/"1,500" → 1,5 é aceitável (nenhum campo chega a mil na unidade do rótulo; era igual na base). Único caso teórico: creatinina em µmol/L com ponto de milhar ("1.200") lida como 1,2 mg/dL → CLIN-010 (low). SDMA/UPC/PA sem teto: igual à base (PA "1500" → "Hipertenso", observação).
+- **Celular emulado (Pixel 7, iPhone 13):** os 4 campos com `inputmode="decimal"`; "1,5" e "0,05" funcionam. O teclado virtual real não é emulado.
+- **Mutações (todas revertidas):** remover separadores (×10), sem trocar a vírgula, aceitar "-" ou "+/-", sem `trim`, `invalid` tratado como em branco: **7 detectadas.** 2 sobrevivem e são equivalentes (regex com vários separadores; `\p{Nd}` com flag `u`), porque `Number()` recusa o que passaria.
+- **Guardrail de imports:** mais forte (lista fechada exata + o leitor não pode importar nada).
+- **Acessibilidade:** `spinbutton` → `textbox`. Perde-se o anúncio de "caixa de rotação", as setas e o mín/máx exposto pelo Chrome; nada disso era texto falado e a faixa da creatinina continua na mensagem de erro. Nome, dica, erro, obrigatório e `aria-invalid` preservados. axe + teclado no predeploy: 71/71. axe ad hoc no erro dos 3 opcionais: **0 violações** nos dois temas. Roteiro de leitor de tela atualizado para **1.2** (placeholder "Ex: 2,4", campo de edição sem setas, passo 1.8b da vírgula, 4.1 com o teclado decimal).
+- **CLIN-009 (novo, high, pré-existente, fora do escopo):** o mesmo defeito segue fora da IRIS. **Controle de peso: "4,5" kg vira 45 kg e é registrado sem aviso** (provado no navegador). **IRA: creatinina "1,5" vira 15** (markup exato do componente no Chrome; a página exige sessão de veterinário, que não existe aqui). PacienteForm e as 3 contidas: mesmo padrão, por leitura. Dono: @dev + @ux; priorização pelo dono.
+
+| Gate (reexecutado pelo @qa) | Resultado |
+|---|---|
+| `npm run lint` / `typecheck` | exit 0 / exit 0 |
+| `npm test` | **753/753**, piso OK |
+| `npm run check:predeploy` | exit 0; Playwright `public` **156 passed / 4 skipped / 0 failed** |
+
+**CI real em `4c86a4b`:** runs `46979028508` (`workflow_dispatch`) e `46979041243` (`pull_request`, PR #32), as duas **success na tentativa 1**. Nas duas: Quality Gates (753/753), Build, Database Contract, Database Types, Edge Runtime Contract, E2E Public (156/4), os 3 E2E Smoke (3 passed cada, **sem flaky**), gate hosted success, local dormente success, hosted skipped. Nenhuma reexecução. O REL-005 não apareceu, mas segue aberto (é intermitente).
+
+| ID | Sev. | Dono | Estado |
+|---|---|---|---|
+| CLIN-007 | high | @dev + @ux | **fechado** (4c86a4b) na IRIS |
+| CLIN-008 | medium | @dev | **fechado** (4c86a4b) |
+| CLIN-009 | high | @dev + @ux (prioridade: dono) | **novo**, aberto: vírgula em IRA, peso, PacienteForm e contidas |
+| REL-005 | high | @dev (+ @devops) | aberto (sem flaky nas 2 runs) |
+| TEST-005 | medium | @dev | aberto |
+| CLIN-010 | low | dono + @ux | **novo**, aberto: µmol/L com milhar lido como mg/dL (teórico; igual à base) |
+| DOC-007 | low | @dev | **novo**, aberto: exemplo do `Field.tsx` ainda com `type="number"` |
+| SEC-004 | low | @architect | aberto |
+| A11Y-005 | low | @ux | aceito |
+| DOC-006 | low | @dev | aberto |
+
+**Não verificado nesta iteração:** teclado virtual de celular real; leitor de tela real (AC24a); Firefox/WebKit locais (o smoke do CI não digita vírgula); a IRA dentro da página real (sem sessão); PacienteForm e contidas no navegador; CodeRabbit (CLI só em WSL).
+
 ### Gate Status
 
-Gate: CONCERNS (iteração 2) → docs/qa/gates/ITER-005-acessibilidade-e-ux.yml
+Gate: CONCERNS (iteração 3) → docs/qa/gates/ITER-005-acessibilidade-e-ux.yml
 
 ## Change Log
 
@@ -560,3 +595,4 @@ Gate: CONCERNS (iteração 2) → docs/qa/gates/ITER-005-acessibilidade-e-ux.yml
 | 2026-12-02 | 0.5.1 | Decisão do dono sobre zero em campo opcional da IRIS implementada (fecha CLIN-005 e CLIN-006): zero, negativo ou não numérico → "Resultado não é válido"; em branco → "não avaliado". Gates: lint, typecheck, test 748/748, `check:predeploy` exit 0 (Playwright 154 passed, 4 skipped). Reavaliação do @qa só deste delta pendente. | orquestrador (@dev) |
 | 2026-12-02 | 0.5.2 | Re-gate `*qa-gate` **CONCERNS** (iteração 2, delta `df056b8..39a305e`): CLIN-005 e CLIN-006 fechados, então a condição de produção da iteração 1 está cumprida. Gates reexecutados: 748/748; predeploy 154/4/0. CI run `46971935232` success na tentativa 1 (firefox-smoke com 1 flaky do REL-005). 5 mutações detectadas; axe ad hoc no novo estado de erro com 0 violações nos dois temas. Novo CLIN-008 (medium). CLIN-007 provado também no UPC. Roteiro de leitor de tela 1.1 (passo 1.8a). Status: Done (sem mudança) | @qa (Quinn) |
 | 2026-12-02 | 0.5.3 | CLIN-007 e CLIN-008 corrigidos a pedido do dono ("pode corrigir a vírgula agora, antes do PR"): os 4 campos numéricos da tela de IRIS passam de `type="number"` para `type="text"` com `inputMode="decimal"`; leitura por `web/src/lib/forms/decimal-input.ts` (vírgula ou ponto como decimal, um separador só, sem milhar; sinal, expoente e texto recusados). Entrada malformada: creatinina → "Creatinina inválida (0–30 mg/dL)"; opcionais → "Resultado não é válido". Placeholders "Ex: 2.4" e "Ex: 0.35" passam a "Ex: 2,4" e "Ex: 0,35". Guardrail de imports da tela: lista fechada ampliada só com o leitor puro. `lib/tfg-calculator.ts` sem mudança. Testes escritos antes (vermelho → verde). Gates: lint, typecheck, test 753/753, `check:predeploy` exit 0 (Playwright 156 passed, 4 skipped). Fora do escopo, mesmo padrão `type="number"` ainda em `IRACalculator`, `ControlePesoTool`, `PacienteForm` e nas 3 calculadoras contidas (follow-up CLIN-009). | orquestrador (@dev) |
+| 2026-12-02 | 0.5.4 | Re-gate `*qa-gate` **CONCERNS** (iteração 3, delta `c1791a6..4c86a4b`): **CLIN-007 e CLIN-008 fechados** na tela de IRIS. Gates reexecutados: 753/753; predeploy 156/4/0. CI runs `46979028508` e `46979041243` (PR #32) success na tentativa 1, sem flaky. 7 mutações detectadas (2 equivalentes sobrevivem). Nenhuma entrada plausível lida errado. Novos: CLIN-009 (high, pré-existente: vírgula em IRA, controle de peso, PacienteForm e contidas; "4,5" kg vira 45), CLIN-010 e DOC-007 (low). Roteiro de leitor de tela 1.2. Status: Done (sem mudança) | @qa (Quinn) |

@@ -15,7 +15,8 @@
         "tools-functional.spec.ts",
         "seo-metadata.spec.ts",
         "accessibility-navigation.spec.ts",
-        "weight-history-safety.spec.ts"
+        "weight-history-safety.spec.ts",
+        "iris-unificada.spec.ts"
       ]
     },
     "cross-browser": {

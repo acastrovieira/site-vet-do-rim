@@ -59,8 +59,6 @@ export async function vectorizeTwoColorPng(inputPath, outputPath, colors) {
   for (let i = 0; i < total; i++) {
     const idx = i * 4;
     const r = data[idx];
-    const g = data[idx + 1];
-    const b = data[idx + 2];
     const a = data[idx + 3];
 
     // Initialize both as transparent

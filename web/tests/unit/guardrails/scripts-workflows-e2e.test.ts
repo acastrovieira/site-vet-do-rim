@@ -38,3 +38,13 @@ test('AC3: npm test mede cobertura de src/** com lcov e chama o verificador do p
   assert.doesNotMatch(checker, /process\.env/)
   assert.match(gitignore, /^\/coverage$/m)
 })
+
+test('AC4: npm run lint cobre src/, scripts/ e tests/, e o único override é o de CommonJS em scripts/', () => {
+  const packageJson = JSON.parse(readFileSync(resolve(testsUnitDir, '../../package.json'), 'utf8'))
+  const eslintConfig = readFileSync(resolve(testsUnitDir, '../../eslint.config.mjs'), 'utf8')
+
+  assert.equal(packageJson.scripts.lint, 'eslint src/ scripts/ tests/')
+  assert.equal(packageJson.scripts['lint:fix'], 'eslint src/ scripts/ tests/ --fix')
+  assert.equal(eslintConfig.match(/": "off"/g)?.length, 1)
+  assert.match(eslintConfig, /files: \["scripts\/\*\*\/\*\.js", "scripts\/\*\*\/\*\.cjs"\],\n\s*rules: \{\n\s*"@typescript-eslint\/no-require-imports": "off",\n\s*\},/)
+})

@@ -397,8 +397,6 @@ const discoveredRoutes = listRouteFiles(appRoot)
 
 // --- análise estática pela AST do TypeScript --------------------------------
 
-type CallSite = { pos: number; text: string; kind: 'data' | 'helper' | 'failure' | 'other'; node: ts.CallExpression }
-
 type RouteAnalysis = {
   handlers: Map<string, ts.FunctionDeclaration>
   /** Exportações de método HTTP que não são `export function` (não inspecionáveis). */

@@ -278,6 +278,7 @@ test('POST /api/tutores chama create_tutor com clínica/ator da sessão e payloa
 test('POST /api/tutores sem aceite LGPD envia lgpd_aceito=false', async () => {
   captureTelemetry()
   const ctx = setup({})
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- o campo é descartado de propósito para montar o corpo sem aceite LGPD
   const { lgpd_aceito: _ignored, ...withoutConsent } = tutorBody
   const response = await tutoresRoute.POST(jsonRequest('/api/tutores', 'POST', withoutConsent))
   assert.equal(response.status, 201)

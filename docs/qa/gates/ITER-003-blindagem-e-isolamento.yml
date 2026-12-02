@@ -2,178 +2,181 @@ schema: 1
 storyId: ITER-003
 story: 'ITER-003'
 title: 'Blindagem e isolamento (Sprint 3)'
-verdict: FAIL
-gate: FAIL
+verdict: CONCERNS
+gate: CONCERNS
+iteration: 2
 status_reason: >-
-  Uma regressão de teste bloqueia o gate. A CSP com nonce faz o E2E
-  tests/e2e/local-ocr-assets.spec.ts falhar, o que deixa `npm run check:predeploy`
-  com saída 1 e vai deixar vermelho o job "Public UI" do CI (node.js.yml).
-  O produto está correto: o OCR funciona sob a CSP imposta. A correção é só no teste.
-  Todo o resto (segurança, banco, ACs) passou na verificação independente.
+  O bloqueio da iteração 1 (TEST-001) foi corrigido: `check:predeploy` sai com 0 e o E2E de OCR
+  passa sob a CSP imposta. Os demais itens da iteração 1 (TEST-003, DOC-001, DOC-002, REQ-002)
+  também foram fechados e verificados. Restam SEC-001 (medium, decisão do dono) e itens low,
+  nenhum bloqueante.
 reviewer: 'Quinn (@qa)'
-updated: '2026-12-02T02:50:45Z'
+updated: '2026-12-02T03:02:58Z'
 base: 34a5e17
-head: 6d28e46
+head: 8d529f4
 branch: claude/vigilant-ride-mvsuc5
+story_status_transition: 'InReview -> Done (Done = pronto em local/CI; nada aplicado em produção)'
 
-gates_rerun_by_qa:
+history:
+  - iteration: 1
+    head: 6d28e46
+    verdict: FAIL
+    updated: '2026-12-02T02:50:45Z'
+    reason: >-
+      TEST-001 (high): a CSP com nonce bloqueava page.addScriptTag em tests/e2e/local-ocr-assets.spec.ts.
+      Com isso, `check:predeploy` saía com 1 (77 passed, 4 skipped, 1 failed) e o job "Public UI" do CI
+      falharia. Além disso: DOC-001 (contagens do STATUS depois da M7) e DOC-002 (checkboxes).
+      Verdes já na iteração 1: lint, typecheck, test 430/430, migrations 44, edge, staging, build,
+      replay de 44, pgTAP 16/529, db lint, advisors, npm audit 0. Foram 8 mutações próprias:
+      7 detectadas por teste e 1 só pelo typecheck.
+  - iteration: 2
+    head: 8d529f4
+    verdict: CONCERNS
+    updated: '2026-12-02T03:02:58Z'
+
+gates_rerun_by_qa_iteration_2:
   lint: 'exit 0'
   typecheck: 'exit 0'
-  unit_tests: '430/430 pass, 0 fail'
+  unit_tests: '433/433 pass, 0 fail'
   check_migrations: 'PASS, 44 active files, 7 disclosed transitions'
-  check_edge: 'PASS (deno check/lint not installed locally)'
-  audit_staging: 'ok: true (09-iter003-blindagem.sql included)'
-  build: 'exit 0 (CI placeholder envs); only /apple-icon.png, /icon.png, /robots.txt, /sitemap.xml remain static'
-  check_predeploy: 'EXIT 1: 77 E2E passed, 4 skipped (need real Supabase credentials), 1 failed (local-ocr-assets.spec.ts, CSP blocks page.addScriptTag inline injection). All steps before Playwright passed (supply chain, migrations, edge, audit 0 vulns, sprint-3 safety, lint, typecheck, test, build).'
-  db_reset: 'exit 0, 44 migrations applied (known pg-delta network warning only)'
-  pgtap: 'Files=16, Tests=529, Result: PASS'
-  db_lint: 'No schema errors found (exit 0)'
-  advisors_security: 'No issues found (exit 0)'
-  advisors_performance: 'No issues found (exit 0)'
-  npm_audit_prod: 'found 0 vulnerabilities'
-  append_only: 'git diff --name-status: 7 x A in supabase/migrations; 0 changes in migrations_staged/tests_staged; no DROP/TRUNCATE in new migrations'
+  check_edge: 'PASS'
+  audit_staging: 'ok: true'
+  check_predeploy: >-
+    exit 0 ("Predeploy check completed"). Passaram supply chain, migrations, edge, audit
+    (0 vulnerabilidades), sprint-3 safety, lint, typecheck, test, build e Playwright: 78 passed,
+    4 skipped, 0 failed. local-ocr-assets.spec.ts passou em 1.8s. Os 4 skipped estão em
+    tests/e2e/auth.spec.ts:21/33/43/53, com test.skip condicionado às credenciais E2E_*; o arquivo
+    não mudou desde 34a5e17 (último commit fadb805), então são pré-existentes.
+  pgtap: 'Files=16, Tests=529, Result: PASS (sem mudança em supabase/ desde a iteração 1; sem db reset)'
+  db_lint: 'exit 0, No schema errors found'
+  advisors_security: 'No issues found'
+  advisors_performance: 'No issues found'
+
+verifications_iteration_2:
+  test_001: >-
+    Fechado. O spec injeta tesseract.min.js com o nonce de `script[nonce]` da página, falha se não
+    houver nonce e afirma que typeof Tesseract é 'object'. Não usa bypassCSP. `git diff 77d76e2..HEAD`
+    não toca security-headers.ts nem proxy.ts; em web/src, só api-validation.ts mudou. O teste ainda
+    prova worker, core WASM, por.traineddata e o reconhecimento do texto.
+  test_003: >-
+    Fechado. A mutação `if (!authorization.ok && Math.random() > 2)` em laudos/[id]/abandon faz
+    `npm test` dar 432/433 (not ok 18). A variante `if (!authorization.ok) void authorizationFailureJson(...)`
+    em lab/export dá not ok 13. As duas foram revertidas com git checkout.
+  doc_001: 'Fechado. STATUS: 44 migrations, última 20261202120600, 7 da ITER-003, 13 pendentes (6+7), 31 atestadas em produção. Runbook caminho B: 13. Nenhum item de produção encerrado.'
+  req_002: >-
+    Fechado sem regressão. requiredText aceita "José Antônio", "Ana  Maria da Silva" (espaço interno preservado),
+    "Conceição", "D'Ávila", "Ana-Clara", "ÇÃO", emoji, CJK, árabe, NBSP interno, ZWSP interno, "Pet 2" e ".".
+    Recusa só invisíveis: ZWSP, NBSP, \t\n, BOM+WJ, U+00AD, tag, U+3164, U+3000 e espaços.
+  doc_002: 'Fechado. Ficam abertos só os itens do @qa, "Depois do Done" (@devops) e os do dono. graphify-out/ existe (ignorado pelo git).'
+  doc_004: 'Encontrado e fechado pelo @qa. O bloco da File List da iteração 1 do @dev estava dentro da QA Results; foi movido para a File List com o conteúdo intacto.'
 
 issues:
-  - id: TEST-001
-    severity: high
-    category: tests
-    description: >-
-      A CSP imposta (`script-src 'self' 'nonce-…' 'wasm-unsafe-eval'`, sem 'unsafe-inline') bloqueia o
-      `page.addScriptTag({ path })` de web/tests/e2e/local-ocr-assets.spec.ts:20, porque o Playwright
-      injeta o conteúdo como script inline. Resultado: `npm run check:predeploy` sai com 1, e o mesmo spec
-      está no passo "Run non-mutating public flows" de .github/workflows/node.js.yml:51, então o CI fica
-      vermelho depois do push. Isso viola o "CI remoto verde" do AC28 e a regra de que não se aprova
-      story com teste falhando. Reprodução: `npm run check:predeploy` →
-      "Executing inline script violates the following Content Security Policy directive 'script-src
-      'self' 'nonce-…' 'wasm-unsafe-eval''". O produto NÃO está quebrado: uma cópia temporária do spec
-      (já apagada) injetou o mesmo tesseract.min.js com o nonce da página, e o OCR (worker em
-      /vendor/tesseract, core WASM, lang por) reconheceu o texto sob a CSP imposta (1 passed).
-    recommendation: >-
-      @dev: ajustar só o spec, sem afrouxar a CSP. Injetar o script com o nonce da página
-      (`page.evaluate` criando `<script>` com `nonce = document.querySelector('script[nonce]').nonce`)
-      ou servi-lo de URL de mesma origem. Não usar `bypassCSP`, porque o teste perderia o valor de
-      provar o OCR sob a CSP real. Depois, rodar `npm run check:predeploy` inteiro até sair com 0 e
-      registrar o resultado no Dev Agent Record.
-  - id: DOC-001
-    severity: medium
-    category: docs
-    description: >-
-      docs/STATUS.md não acompanhou a M7. As linhas 17 e 30 falam em 43 migrations e última
-      20261202120500, com "6 da ITER-003" e "12 pendentes". O repositório tem 44, a última é
-      20261202120600, são 7 da ITER-003 e 13 pendentes. A linha 22 ainda descreve a Sprint 3 como
-      "parte do app". O AC32 pede contagem e última migration corretas. O runbook já está certo
-      (7 ou 13 no --dry-run).
-    recommendation: '@devops/@architect: corrigir as linhas 17, 22 e 30 do STATUS (44 / 20261202120600 / 7 / 13). Nenhum item de produção deve ser marcado como encerrado.'
-  - id: DOC-002
-    severity: low
-    category: docs
-    description: >-
-      Há checkboxes desatualizados na story. Onda 1, "Guarda de existência…": a guarda já está no script
-      `test` (conferido: todos os 43 arquivos de tests/unit estão no script). Onda 3, runbook e alertas:
-      os marcadores PENDENTE-@dev já foram preenchidos (0 ocorrências em docs/runbooks). Onda 4,
-      revisão adversarial e correções: feitas.
-    recommendation: '@dev/@data-engineer: marcar os itens concluídos, deixando abertos só os de QA, graphify e "Depois do Done".'
   - id: SEC-001
     severity: medium
     category: security
+    status: open (decisão do dono; observação, não bloqueia)
     description: >-
-      ADV-04(c), trade-off de disponibilidade. Sem RATE_LIMIT_IP_PEPPER, sem service role ou sem o
-      contador, /auth/callback (inclusive o retorno PKCE do login com Google) e /auth/confirmar/verificar
-      respondem 503 para todos os usuários. Confirmado localmente: POST de mesma origem sem pepper → 503.
-      A falha fechada é coerente com o AC20 e com D10, mas a decisão de aceitar o risco é do dono.
-    recommendation: 'Dono: confirmar D10/ADV-04(c) ou pedir story para degradar só o ramo `code` para o limite em memória. Runbook §4.1: criar o pepper antes do deploy (já ordenado).'
+      ADV-04(c). Sem RATE_LIMIT_IP_PEPPER, sem service role ou com o contador distribuído
+      indisponível, /auth/callback (inclusive o retorno PKCE do login com Google) e
+      /auth/confirmar/verificar respondem 503 para todos os usuários. É coerente com AC20 e D10.
+    recommendation: 'Dono: confirmar D10 ou pedir story para degradar o ramo `code` para o limite em memória. O runbook §4.1 já exige o pepper antes do deploy.'
   - id: TEST-002
     severity: low
     category: tests
-    description: >-
-      O pgTAP active_clinic_admin_race_test.sql usa dblink para inet_server_addr() com a senha padrão
-      local `postgres`. Ele ainda não rodou no GitHub Actions. O roteiro é determinístico: os COMMITs são
-      sequenciais e não há espera por lock. Se cair num erro fora de throws_ok/lives_ok, ficam commitadas
-      4 clínicas e 8 usuários sintéticos. O banco do CI é efêmero e a limpeza do início do teste é
-      idempotente, então o impacto é baixo. Na minha mutação ADV-01 o teste falhou nos itens 5 e 6 e
-      ainda limpou tudo (0 linhas restantes).
-    recommendation: '@devops: acompanhar o primeiro run do job Database Contract. Se ficar instável, isolar o teste num job próprio ou trocar por variável de conexão do CLI.'
-  - id: TEST-003
-    severity: low
-    category: tests
-    description: >-
-      O inventário de rotas (AC12) confere a presença e a ordem de `authorizationFailureJson(authorization)`,
-      mas não confere que o retorno depende só de `!authorization.ok`. Na mutação
-      `if (!authorization.ok && Math.random() > 2)` em laudos/[id]/abandon, os 430 testes de unidade
-      passaram. O typecheck pegou (TS2339 em `clinicId`, pela união discriminada), então o conjunto de
-      gates detecta. Em tutores/pets os testes de handler também pegaram.
-    recommendation: 'Melhoria opcional: o teste AST exigir `if (!authorization.ok) return authorizationFailureJson(authorization)` literal.'
+    status: open
+    description: 'active_clinic_admin_race_test.sql (dblink, senha padrão local) ainda não rodou no GitHub Actions. O roteiro é determinístico e o banco do CI é efêmero.'
+    recommendation: '@devops: acompanhar o 1º run do job Database Contract depois do push.'
   - id: SEC-002
     severity: low
     category: security
-    description: 'O redirect 308 de barra final do Next (/lab/) sai sem nenhum header de segurança. É pré-existente, o corpo não tem HTML, e foi confirmado com curl local.'
-    recommendation: 'Story futura: skipTrailingSlashRedirect + redirect no proxy, se o dono quiser.'
+    status: open
+    description: 'O redirect 308 de barra final do Next sai sem headers de segurança (pré-existente; corpo sem HTML).'
+    recommendation: 'Story futura, se o dono quiser (skipTrailingSlashRedirect + redirect no proxy).'
   - id: REQ-001
     severity: low
     category: requirements
-    description: >-
-      AC1(a), interpretação. Com D1=(i), o controle positivo de escrita é o upload em storage como
-      `authenticated` mais create_tutor como service_role pelo Vet A. É aceitável como consequência
-      de D1, e a matriz prova leitura positiva nas 10 tabelas. O texto do AC ainda diz "escreve"
-      sem ressalva.
-    recommendation: '@po: registrar a interpretação como nota de AC (não exige código).'
-  - id: REQ-002
-    severity: low
-    category: requirements
-    description: >-
-      requiredText/optionalText da rota usam trim(), que não remove U+200B–U+200D, U+2060, U+00AD nem tags.
-      Um nome só com esses caracteres passa na rota e a RPC recusa com 22023 → 400 VALIDATION genérico.
-      Nada é gravado. É só UX/mensagem, sem impacto de segurança.
-    recommendation: '@dev (opcional): espelhar a classe de invisíveis do banco em requiredText.'
+    status: open
+    description: 'AC1(a): o controle positivo de escrita (storage como authenticated + RPC como service_role) é consequência de D1 e foi aceito pelo @qa.'
+    recommendation: '@po: registrar a nota de interpretação no AC.'
   - id: PERF-001
     severity: low
     category: performance
-    description: >-
-      D12/AC24: as 16 páginas públicas deixam de ser estáticas (build confirma: só 4 rotas de metadados
-      seguem estáticas), o que custa uma invocação de função por visita na Vercel. O impacto não foi
-      medido na Vercel. É uma decisão do dono, já listada em STATUS §4.
-    recommendation: 'Dono: aceitar o custo no passo 8.4 do runbook ou pedir alternativa.'
+    status: open (decisão do dono)
+    description: '16 páginas públicas deixam de ser estáticas por causa do nonce; custo de invocação na Vercel não medido.'
+    recommendation: 'Dono: aceitar no passo 8.4 do runbook ou pedir alternativa.'
   - id: DOC-003
     severity: low
     category: docs
-    description: >-
-      Runbook P3: o SQL Editor executa o COMMIT sem condição, e a conferência `ativas_sem_admin` dentro
-      da transação não aparece na tela. A guarda "exatamente 1 linha" e a conferência 3.3 mitigam. A
-      sugestão do @devops de mover a checagem para dentro do DO segue aberta.
+    status: open
+    description: 'Runbook P3: COMMIT incondicional no SQL Editor (mitigado pela guarda de exatamente 1 linha e pela conferência 3.3).'
     recommendation: '@data-engineer (opcional): RAISE dentro do DO se ativas_sem_admin <> 0.'
+  - id: TEST-001
+    severity: high
+    category: tests
+    status: closed (iteração 2)
+    description: 'O E2E de OCR era bloqueado pela CSP (addScriptTag inline).'
+    recommendation: '—'
+  - id: TEST-003
+    severity: low
+    category: tests
+    status: closed (iteração 2)
+    description: 'O inventário de rotas não exigia retorno incondicional da guarda.'
+    recommendation: '—'
+  - id: DOC-001
+    severity: medium
+    category: docs
+    status: closed (iteração 2)
+    description: 'Contagens do STATUS desatualizadas depois da M7.'
+    recommendation: '—'
+  - id: DOC-002
+    severity: low
+    category: docs
+    status: closed (iteração 2)
+    description: 'Checkboxes desatualizados.'
+    recommendation: '—'
+  - id: REQ-002
+    severity: low
+    category: requirements
+    status: closed (iteração 2)
+    description: 'requiredText divergia do banco para valores só com caracteres invisíveis.'
+    recommendation: '—'
+  - id: DOC-004
+    severity: low
+    category: docs
+    status: closed (iteração 2, pelo @qa)
+    description: 'Bloco da File List inserido dentro da QA Results.'
+    recommendation: '—'
 
-security_scan:
-  secrets: 'Nenhum segredo no diff. A única ocorrência eyJ é o header JWT `eyJhbGciOiJIUzI1NiJ9` usado como amostra em teste de redação. sb_secret_ aparece só em texto de runbook e em asserção. Nenhum service_role com valor. O ref de produção (S-01) não aparece no diff. Hosts: só abcdefghijklmnopqrst.supabase.co e example.supabase.co (placeholders).'
-  pii: 'E-mails só @example.invalid/@example.test. CPF 529.982.247-25 e telefones 11999990000/1133334444 são sintéticos de teste. Senha `postgres` no race test é a padrão do banco local do CLI.'
-  dependencies: 'web/package.json só mudou o script test. Nenhuma dependência nova. npm audit --omit=dev: 0 vulnerabilidades. check:audit no predeploy: 0.'
-  catalog: 'As funções DEFINER novas (private.create/update_tutor/pet, consume_anonymous_rate_limit, enforce_active_clinic_admin) têm search_path="" e dono postgres, sem EXECUTE para anon/authenticated/PUBLIC. RPCs só para service_role; trigger e helpers sem grant. consume_clinical_rate_limit é exceção por desenho (authenticated). INSERT/UPDATE/DELETE/TRUNCATE de anon/authenticated nas 5 tabelas: 0 por tabela e 0 por coluna. As tabelas private.clinic_admin_guard e anonymous_rate_limit_windows têm RLS+FORCE e nenhum grant. storage.objects tem exatamente as 2 policies aprovadas, e storage_policy_drift() está vazio. As 2 constraint triggers são DEFERRABLE INITIALLY DEFERRED.'
-  routes: 'O inventário AST passa. Nas rotas clínicas o helper vem antes do service role. clinic_id e ator vêm da sessão. Nenhum error.details em resposta ou log das rotas novas; o único uso, em laudos/[id]/review, é pré-existente e só serve ao mapeamento. O service role só aparece em lib/supabase/service.ts, que não é use client. Nenhuma NEXT_PUBLIC_* sensível. Os 4 crons exigem CRON_SECRET com hasValidBearerSecret. Nenhuma ocorrência de SERVICE_ROLE em .github/workflows.'
-  csp_next_start: 'Exatamente 1 header CSP (0 Report-Only) em /, /blog, /auth/login, /lab (307), /nao-existe, /favicon.icoX, /robots.txtX, /icon.png (com nonce); em /api/health e /api/nao-existe (default-src none); e em chunk real, /favicon.ico, /vendor/tesseract/worker.min.js e /FAVICON.ICO (estática, sem nonce). script-src sem unsafe-inline. Nonce diferente em 3 requisições. Nenhum curinga *.supabase.co. Único script sem nonce: application/ld+json.'
-  email_link: 'GET /auth/confirmar não tem cliente Supabase e só renderiza o formulário. next=//evil.example vira value="". POST com Origin evil → 403, com Sec-Fetch-Site cross-site → 403, sem Origin → 403. Mesma origem sem pepper → 503 sem verifyOtp. GET em /verificar → 405. Link antigo /auth/callback?token_hash → 303 para /auth/confirmar, sem next. token_hash em / via proxy → 303, sem next.'
-  owasp:
-    broken_access_control: PASS
-    injection: PASS
-    authentication_failures: 'PASS (sem MFA por decisão do dono; senha 10+ com classes; confirmação de e-mail; captcha dormente)'
-    security_misconfiguration: 'PASS com ressalva (SEC-002, 308 sem headers, pré-existente)'
-    logging_monitoring: 'PASS (eventos allowlisted sem PII; log drain depende do dono, D11)'
+acceptance_criteria:
+  summary: 'AC1 a AC32 atendidos em local/CI. Na iteração 2, AC24, AC28 e AC32 passaram de parcial/não atendido para atendido. Ativação em produção, pelo runbook e pelo dono, não conta para o Done.'
 
-qa_mutations:
-  - 'ADV-02a: GET sem helper em api/pets/route.ts → detectado (not ok 12, 13 em clinic-required-routes). Revertido.'
-  - 'ADV-02b: retorno do helper ignorado em tutores/[id] → detectado (iter003-tutores-pets-routes not ok 16, 17; tsc TS2339). Revertido.'
-  - 'ADV-02c: retorno ignorado em laudos/[id]/abandon → não detectado por npm test (430/430), detectado por typecheck (TS2339). Revertido. Ver TEST-003.'
-  - 'ADV-03: âncora /?$ do favicon.ico removida no matcher → detectado (iter003-csp-headers not ok 16, 17: /favicon.icoX proxy=false static=false). Revertido.'
-  - 'ADV-04b: IPv6 por /128 → detectado (not ok 3, 4, 5). Revertido.'
-  - 'ADV-04c: contador indisponível falha aberto → detectado (not ok 168, 171, 172). Revertido.'
-  - 'ADV-01: função da trigger voltou ao corpo da M2, sem guarda → detectado (race test not ok 5 "caught: no exception, wanted: 40001", not ok 6 "have 0 want 1"; fixtures limpas). Restaurado por db reset; pgTAP 529 PASS.'
-  - 'AC1: policy SELECT USING(true) em exam_result_items → detectado (tenancy_negative not ok 4, 42; sprint0_security_forward 3 falhas). Policy removida; pgTAP PASS.'
+security_scan_iteration_1_summary: >-
+  Sem segredo ou PII no diff. O catálogo do banco confirma DEFINER com search_path="" e EXECUTE
+  restrito, 0 grants de escrita de anon/authenticated nas 5 tabelas e storage com as 2 policies
+  aprovadas. Rotas autorizam antes do service role. Com next start local: exatamente 1 CSP por
+  resposta, nonce por requisição, sem unsafe-inline em script-src. Link de e-mail: GET não consome
+  o token, POST cross-origin dá 403, `next` malicioso neutralizado. Workflows sem service role.
+  OWASP básico: PASS. A iteração 2 não altera nada disso: em web/src, só api-validation.ts mudou,
+  e ficou mais estrito.
 
-not_verified:
-  - 'Comportamento real da Vercel (x-real-ip, fusão de headers, VERCEL=1), injeção de SUPABASE_ANON_KEY na Edge Function e deno check/lint: sem acesso.'
-  - '/lab com sessão sintética no navegador e os 4 E2E autenticados pulados (exigem Supabase com Auth/REST, indisponível aqui).'
-  - 'cross-browser-smoke (Firefox/WebKit) não executado.'
-  - 'Primeiro run do race test no GitHub Actions.'
-  - 'CodeRabbit: a CLI só roda em WSL, indisponível neste ambiente. Revisão manual registrada.'
+observations_not_verifiable_here:
+  - 'CI remoto (jobs Public UI e Database Contract) depois do push pelo @devops.'
+  - 'Vercel: x-real-ip, VERCEL=1, fusão de headers; SUPABASE_ANON_KEY na Edge Function; deno check/lint.'
+  - '/lab com sessão e os 4 E2E autenticados (exigem Auth real); cross-browser-smoke em Firefox/WebKit.'
+  - 'CodeRabbit: a CLI só roda em WSL, indisponível aqui. Revisão manual registrada.'
+
+owner_pending:
+  - 'D7, D8, D9, D11, D13 (só a ativação)'
+  - 'D14 antes da janela (PROD-2)'
+  - 'D15 por passo destrutivo (PROD-3, PROD-4, V-02)'
+  - 'D6 (produto: recepção)'
+  - 'D12/PERF-001 (páginas dinâmicas)'
+  - 'SEC-001 (falha fechada 503)'
+  - 'Confirmação explícita da janela de aplicação'
 
 waiver: { active: false }
 next:
-  on_fail: '@dev corrige TEST-001 (e DOC-002); @devops/@architect corrige DOC-001; @dev devolve para InReview; @qa re-gate (escopo: check:predeploy + conferência de STATUS).'
+  agent: '@devops'
+  command: '*push'
+  note: 'Depois do push, conferir os jobs Public UI e Database Contract. Aplicação em produção só pelo runbook, com confirmação do dono.'
+  alternative: '@po *review-concerns ITER-003 (SEC-001, REQ-001, PERF-001)'

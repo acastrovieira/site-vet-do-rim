@@ -2,7 +2,7 @@
 
 ## Status
 
-InReview
+Done
 
 **Executor:** squad **cyber-chief** para o desenho (threat model) antes da implementação e a revisão adversarial depois; @data-engineer para migrations e pgTAP; @dev para rotas, proxy, CSP, páginas de autenticação e workflow; @devops para push/PR e, depois do Done, para aplicar em produção pelo runbook (executado com o dono).
 **Quality gate:** @qa (`*qa-gate`, incluindo security scan), diferente dos executores. CodeRabbit: a CLI só roda em WSL; se estiver indisponível no ambiente, o @qa registra revisão manual em QA Results (mesmo padrão da `ITER-000` e da `ITER-002`).
@@ -793,6 +793,20 @@ Uma migration nova, append-only (as M1–M6 já estão publicadas no remoto e n�
 | `docs/runbooks/observabilidade-alertas-seguranca.md` | alterado (§2, §4 itens 8–9, §5.2) | ADV-04, ADV-05 |
 | `docs/runbooks/iter-003-aplicacao-producao.md` | alterado (§4.1, §4.4, §8.4 item 3, §12.3) | ADV-04, ADV-05 |
 
+### @dev — correções do QA gate (iteração 1)
+
+| Arquivo | Ação | Item do gate |
+|---|---|---|
+| `web/tests/e2e/local-ocr-assets.spec.ts` | alterado (injeção com o nonce da página, sem `addScriptTag`) | TEST-001 |
+| `web/tests/unit/clinic-required-routes.test.ts` | alterado (forma literal da guarda do helper; teste de mutações sintéticas) | TEST-003 |
+| `web/src/lib/api-validation.ts` | alterado (`requiredText` recusa valor sem caractere visível) | REQ-002 |
+| `web/tests/unit/frontend-safety.test.ts` | alterado (teste de `requiredText` com invisíveis e controles positivos) | REQ-002 |
+| `web/tests/unit/iter003-tutores-pets-routes.test.ts` | alterado (nome invisível → 400 com mensagem do campo, sem RPC) | REQ-002 |
+| `docs/STATUS.md` | alterado (44 / `20261202120600` / 7 / 13; Sprint 3) | DOC-001 |
+| `docs/runbooks/iter-003-aplicacao-producao.md` | alterado (caminho B: 13 pendentes) | DOC-001 |
+| `docs/README.md` | alterado (status da story no índice) | DOC-001 |
+| `docs/stories/ITER-003.blindagem-e-isolamento.md` | alterado (checkboxes, registro, File List, Change Log, Status) | DOC-002 |
+
 ## QA Results
 
 ### Review Date: 2026-12-02
@@ -930,23 +944,70 @@ Comportamento real da Vercel (`x-real-ip`, `VERCEL=1`, fusão de headers), inje�
 
 D7, D8, D9, D11, D13, D14 (antes da janela), D15 (cada passo destrutivo), D6 (produto), D12/PERF-001 (custo das páginas dinâmicas), ADV-04(c)/SEC-001 (falha fechada) e a confirmação explícita da janela de aplicação. **Done não significa aplicado em produção**: PROD-2, PROD-3, PROD-4 e V-02 continuam abertos até o runbook ser executado.
 
+### Iteração 2 (re-gate), 2026-12-02, Quinn (@qa)
+
+**Escopo:** `77d76e2..8d529f4`, ou seja, as correções do @dev para o FAIL da iteração 1. Rodei tudo de novo, sem reaproveitar os números do Dev Agent Record. O diff mexe em `web/src` só em `web/src/lib/api-validation.ts`: nada em `security-headers.ts`, `proxy.ts` ou `supabase/`.
+
+[AUTO-DECISION] O bloco da File List "@dev — correções do QA gate (iteração 1)" tinha sido inserido dentro desta seção, entre "Gate Status" e a linha do gate. Movo para a File List ou deixo? → movi para o fim da File List, sem alterar o conteúdo (motivo: preservar a integridade da QA Results, que é exclusiva do @qa, e manter a File List completa). DOC-004 (low), já resolvido.
+
+#### Veredito da iteração 2: **CONCERNS** → Status `Done`
+
+Os três itens bloqueantes da iteração 1 (TEST-001, DOC-001, DOC-002) estão corrigidos e verificados. TEST-003 e REQ-002 também. O que resta são decisões do dono, itens baixos e o que não dá para verificar neste ambiente. Nada disso bloqueia o Done.
+
+#### Gates (saída real)
+
+| Gate | Resultado |
+|---|---|
+| `npm run lint` | exit 0 |
+| `npm run typecheck` | exit 0 |
+| `npm test` | **433/433** (430 + 3 novos) |
+| `npm run check:migrations` | PASS, 44 arquivos, 7 transições |
+| `npm run check:edge` | PASS |
+| `npm run audit:staging` | `"ok": true` |
+| `npm run check:predeploy` | **exit 0**, "Predeploy check completed". Passaram supply chain, migrations, edge, audit (0 vulnerabilidades), sprint-3 safety, lint, typecheck, test, build e Playwright: **78 passed, 4 skipped, 0 failed**. `local-ocr-assets.spec.ts` passou em 1.8s |
+| Os 4 skipped | `tests/e2e/auth.spec.ts:21/33/43/53` ("authenticated flows" e os 3 "role-based Auth/RLS flows"), com `test.skip` condicionado a credenciais `E2E_*`. Arquivo sem alteração desde `34a5e17` (último commit `fadb805`), ou seja, pré-existente |
+| `supabase test db --local` | Files=16, Tests=529, PASS (sem `db reset`: o diff não toca `supabase/`, e o banco foi restaurado por reset na iteração 1) |
+| `supabase db lint` / advisors security / performance | exit 0 / "No issues found" / "No issues found" |
+
+#### Conferências pedidas
+
+1. **TEST-001: corrigido.** O spec lê `tesseract.min.js` e injeta um `<script>` com o nonce da própria página. Falha explicitamente se não houver `<script nonce>` e afirma que `typeof Tesseract === 'object'`. Não usa `bypassCSP` e a CSP não foi tocada (`git diff 77d76e2..HEAD --stat` não inclui `security-headers.ts`/`proxy.ts`). O teste continua provando worker, core WASM e `por.traineddata` locais, com o reconhecimento feito sob a CSP imposta.
+2. **Mutação que escapou (TEST-003): agora é detectada.** Com `if (!authorization.ok && Math.random() > 2)` em `laudos/[id]/abandon/route.ts`, `npm test` deu 432/433 (`not ok 18`, rota citada). Variante extra minha: `if (!authorization.ok) void authorizationFailureJson(...)` em `lab/export` → `not ok 13`. As duas foram revertidas com `git checkout --`.
+3. **DOC-001: corrigido.** `docs/STATUS.md` agora diz 44 migrations, última `20261202120600`, 7 da ITER-003, 13 pendentes (6+7) e 31 atestadas em produção, nas linhas de repositório, produção e §2. O runbook (caminho B) diz 13. Nenhum item de produção foi encerrado.
+4. **REQ-002: corrigido sem regressão.** Exercitei `requiredText` direto. Aceitos sem mudança: "José Antônio", "Ana  Maria da Silva" (espaço interno duplo preservado), "Conceição", "D'Ávila", "Ana-Clara", "ÇÃO", "Rex 🐶", "犬", "كلب", "Ana Maria", "Ana​Maria" (invisível interno preservado, como no banco), "Pet 2" e ".". Recusados com "nome e obrigatorio": só U+200B, só NBSP, `\t\n`, BOM+WJ, U+00AD, tag U+E0041, U+3164, U+3000 e só espaços. `optionalText` inalterado (o banco grava `NULL`).
+5. **Checkboxes: coerentes.** Abertos só os do @qa (este gate), "Depois do Done" (@devops) e os do dono. `graphify update .` está marcado: confirmei que `graphify-out/` existe (ignorado pelo git) e o log do @dev registra "4136 nodes".
+
+#### Tabela de ACs: o que mudou desde a iteração 1
+
+| AC | Iteração 1 | Iteração 2 | Evidência |
+|---|---|---|---|
+| 24 | P | **A**, com observação | A suíte Playwright do repositório está verde sob a CSP imposta (78/0). `/lab` com sessão não foi verificado (exige Auth real; observação). O custo das 16 páginas dinâmicas fica com o dono (PERF-001) |
+| 28 | N | **A** (local) | Todos os gates locais verdes, inclusive `check:predeploy` exit 0 e `graphify update .`. "CI remoto verde após o push" só pode ser confirmado depois do push pelo @devops (observação) |
+| 32 | P | **A** | STATUS com 44/`120600`/7/13/31 e nenhum item de produção encerrado |
+
+Os demais ACs seguem atendidos como na iteração 1, sem mudança de código que os afete: só `api-validation.ts` mudou em `web/src`, e ficou mais estrito.
+
+#### Issues remanescentes
+
+| ID | Sev. | Situação |
+|---|---|---|
+| SEC-001 | medium | Decisão do dono: falha fechada 503 no login Google e na confirmação por e-mail se o pepper ou o contador faltarem (ADV-04(c)). Observação, não bloqueia |
+| TEST-002 | low | Race test com `dblink` ainda sem run no Actions; @devops acompanha o 1º run do job Database Contract |
+| SEC-002 | low | 308 de barra final sem headers (pré-existente) |
+| REQ-001 | low | @po registra a interpretação do AC1(a) |
+| PERF-001 | low | Dono aceita o custo das páginas dinâmicas no passo 8.4 |
+| DOC-003 | low | P3 do runbook com COMMIT incondicional no SQL Editor (a guarda de 1 linha mitiga) |
+| TEST-001, TEST-003, DOC-001, DOC-002, REQ-002 | — | **Fechados** nesta iteração |
+| DOC-004 | low | File List fora do lugar; **fechado** (movido pelo @qa, conteúdo intacto) |
+
+**Observações (não verificáveis aqui; não contam contra o Done):** CI remoto (jobs "Public UI" e "Database Contract") depois do push; comportamento da Vercel (`x-real-ip`, `VERCEL=1`, fusão de headers); `SUPABASE_ANON_KEY` na Edge; `deno check`/`deno lint`; `cross-browser-smoke` em Firefox/WebKit; CodeRabbit (CLI só em WSL, revisão manual registrada).
+
+**Pendências do dono (não bloqueiam o Done):** D7, D8, D9, D11, D13, D14 (antes da janela), D15 (cada passo destrutivo), D6 (produto), D12/PERF-001, SEC-001 e a confirmação explícita da janela. **Done = pronto em local/CI; nada foi aplicado em produção.** PROD-2, PROD-3, PROD-4 e V-02 seguem abertos até o runbook ser executado.
+
 ### Gate Status
 
-### @dev — correções do QA gate (iteração 1)
-
-| Arquivo | Ação | Item do gate |
-|---|---|---|
-| `web/tests/e2e/local-ocr-assets.spec.ts` | alterado (injeção com o nonce da página, sem `addScriptTag`) | TEST-001 |
-| `web/tests/unit/clinic-required-routes.test.ts` | alterado (forma literal da guarda do helper; teste de mutações sintéticas) | TEST-003 |
-| `web/src/lib/api-validation.ts` | alterado (`requiredText` recusa valor sem caractere visível) | REQ-002 |
-| `web/tests/unit/frontend-safety.test.ts` | alterado (teste de `requiredText` com invisíveis e controles positivos) | REQ-002 |
-| `web/tests/unit/iter003-tutores-pets-routes.test.ts` | alterado (nome invisível → 400 com mensagem do campo, sem RPC) | REQ-002 |
-| `docs/STATUS.md` | alterado (44 / `20261202120600` / 7 / 13; Sprint 3) | DOC-001 |
-| `docs/runbooks/iter-003-aplicacao-producao.md` | alterado (caminho B: 13 pendentes) | DOC-001 |
-| `docs/README.md` | alterado (status da story no índice) | DOC-001 |
-| `docs/stories/ITER-003.blindagem-e-isolamento.md` | alterado (checkboxes, registro, File List, Change Log, Status) | DOC-002 |
-
-Gate: FAIL → docs/qa/gates/ITER-003-blindagem-e-isolamento.yml
+Gate (iteração 1): FAIL → docs/qa/gates/ITER-003-blindagem-e-isolamento.yml
+Gate (iteração 2): CONCERNS → docs/qa/gates/ITER-003-blindagem-e-isolamento.yml
 
 ## Change Log
 
@@ -966,3 +1027,4 @@ Gate: FAIL → docs/qa/gates/ITER-003-blindagem-e-isolamento.yml
 | 2026-12-02 | 0.12.0 | Status `InProgress → InReview`: Ondas 0 a 3 concluídas e correções da revisão adversarial aplicadas; entrega ao @qa para `*qa-gate` com security scan | @dev (Dex) |
 | 2026-12-02 | 0.12.1 | QA Gate FAIL — Status: InReview → InProgress — TEST-001 (high): a CSP com nonce faz o E2E `local-ocr-assets.spec.ts` falhar (`check:predeploy` exit 1; o job "Public UI" do CI vai falhar); o produto foi verificado como correto e a correção é só no teste. Também: DOC-001 (contagens do STATUS depois da M7) e DOC-002 (checkboxes). Demais gates verdes (test 430/430, pgTAP 16/529, lint/advisors limpos); 8 mutações próprias, 7 detectadas pelos testes e 1 pelo typecheck. Gate em `docs/qa/gates/ITER-003-blindagem-e-isolamento.yml` | @qa (Quinn) |
 | 2026-12-02 | 0.12.2 | Correções do QA gate (iteração 1): TEST-001 (E2E de OCR injeta o bundle com o nonce da página, sem `bypassCSP` e sem afrouxar a CSP), TEST-003 (inventário exige `if (!authorization.ok) return authorizationFailureJson(authorization)` literal logo após o helper em toda rota clínica), DOC-001 (STATUS 44 / `20261202120600` / 7 / 13; runbook caminho B 13), REQ-002 (`requiredText` espelha a classe de invisíveis do banco), DOC-002 (checkboxes), `graphify update .` (AC28). Gates: lint, typecheck, test 433/433, check:migrations, check:edge, check:predeploy exit 0 (Playwright 78 passed, 4 skipped por credenciais, 0 failed). Status: InProgress → InReview. ACs, título e escopo inalterados | @dev (Dex) |
+| 2026-12-02 | 0.12.3 | QA Gate CONCERNS — Status: InReview → Done — re-gate (iteração 2): TEST-001, TEST-003, DOC-001, DOC-002 e REQ-002 fechados; `check:predeploy` exit 0 (Playwright 78 passed, 4 skipped pré-existentes, 0 failed), test 433/433, pgTAP 16/529, lint e advisors limpos. Restam SEC-001 (medium, decisão do dono) e itens low. Bloco da File List da iteração 1 movido para fora da QA Results (DOC-004). Done não significa aplicado em produção | @qa (Quinn) |

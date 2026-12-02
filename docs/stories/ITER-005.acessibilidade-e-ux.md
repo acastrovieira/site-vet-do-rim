@@ -298,10 +298,10 @@ Fluxo em ondas. Uma onda só começa quando o critério de saída da anterior es
 
 ### Onda 0: especificação UX (@ux-design-expert com design-chief; @qa e @po em paralelo)
 **Entrada:** story `Ready` (D3, D10, D12, D13 e o limite de D1 já fixados pelo @po). **Saída:** `docs/ux/ITER-005-especificacao-acessibilidade-e-ux.md` com os itens (a) a (h) do AC1; o roteiro de leitor de tela em rascunho; e, no Dev Agent Record, a linha de base (contagem de `text-slate-400`, contagem e resultado dos testes de caracterização, tabela de rotas do `next build`). ACs: AC1.
-- [ ] Medir o contraste atual e proposto, par a par, nos dois temas, com o comando versionado (AC1a; D1)
-- [ ] Contrato do `Field`, padrão de foco e de erro, política de toasts e do diálogo (AC1b, c, f; D2, D6, D7)
-- [ ] Tela única de IRIS: base, redação por estágio entre textos existentes, **proposta do texto do aviso com a origem de cada frase** (AC1d; D4, D5)
-- [ ] Alternativa textual dos gráficos e CTAs do funil por papel (AC1e, h; D10, D14)
+- [x] Medir o contraste atual e proposto, par a par, nos dois temas, com o comando versionado (AC1a; D1)
+- [x] Contrato do `Field`, padrão de foco e de erro, política de toasts e do diálogo (AC1b, c, f; D2, D6, D7)
+- [x] Tela única de IRIS: base, redação por estágio entre textos existentes, **proposta do texto do aviso com a origem de cada frase** (AC1d; D4, D5)
+- [x] Alternativa textual dos gráficos e CTAs do funil por papel (AC1e, h; D10, D14)
 - [ ] (@qa) Lista de páginas e estados do axe e inventário do que é verificável aqui e do que exige leitor de tela real (AC1g, AC26, AC29)
 - [ ] (@dev, leitura) Conferir o que a doc do Next 16 diz sobre `error.tsx`, `redirects`, `Link` (D9, D11) e registrar
 
@@ -436,9 +436,41 @@ Fluxo em ondas. Uma onda só começa quando o critério de saída da anterior es
 
 _Preenchida pelos executores (@ux-design-expert, @dev, @qa) conforme implementam. Registrar caminhos criados, modificados e removidos, por onda._
 
+**Onda 0 (@ux-design-expert)**
+- Criado: `docs/ux/ITER-005-especificacao-acessibilidade-e-ux.md` (especificação, AC1 a–h)
+- Criado: `web/scripts/a11y-contrast.mjs` (medição de contraste por tokens lidos de `globals.css`, antes e depois)
+- Criado: `web/scripts/a11y-contrast-probe.mjs` (sonda de contraste renderizada com Playwright, temas claro e escuro)
+- Modificado: `docs/stories/ITER-005.acessibilidade-e-ux.md` (checkboxes da Onda 0, File List, Dev Agent Record, Change Log)
+- Nenhum arquivo de `web/src/`, `web/tests/` ou `supabase/` alterado
+
 ## Dev Agent Record
 
 _Registro por onda: decisões D1 a D15, medições de contraste antes e depois, contagem de testes, provas de mutação, exceções do axe._
+
+### @ux-design-expert — Onda 0 (2026-12-02)
+
+Especificação: `docs/ux/ITER-005-especificacao-acessibilidade-e-ux.md`. Base: `4778b8e` (sem diff em `web/` e `supabase/` em relação a `a67c640`). Nenhum código de produto alterado.
+
+**Decisões**
+- **D1 (opção A, dentro do limite do @po):** `--text-muted` claro `#7A9BC8 → #4A6A9C` (4,83:1 no pior fundo claro, `#EBF1FC`; 5,15:1 no `#F5F8FF`), exposto como utilitário `text-muted` que troca com o tema (escuro mantém `#6F98D1`, ≥ 4,83:1); dourado como texto no claro = `text-gold-700 dark:text-gold-400`, com `--color-gold-700` alias do `sand-700` existente (`#6B5318`, ≥ 6,33:1); `.dark .text-gradient-brand` usa as paradas da `.text-gradient-gold` existente (pior parada 5,39:1; hoje 1,00:1); paleta `slate-*` intocada. Tabela antes/depois na seção 1.3 da especificação; 228 pares no Apêndice A; sonda renderizada no Apêndice B. **Escalonamento ao @po (bloqueia o item de tokens da Onda 1):** os arquivos com texto reprovado medido nas páginas do AC26/AC27 somam ~44 (> 25), e o AC26 (0 violação em `/`, `/blog`, `/legal`, `/auth`) torna AC3/AC4 contraditórios com o limite; opções (a) ampliar o limite para a lista fechada da seção 1.6 (recomendada) ou (b) manter 25 e ajustar AC3/AC4/AC26 com exceções `color-contrast` versionadas.
+- **D2:** `Field` com render-prop (`children(controlProps)`), `useId`, `aria-describedby` = erro + dica, obrigatório em texto, `required` não injeta o atributo nativo (validação inalterada); foco no primeiro `[aria-invalid]` por hook; resumo `role="alert"` com mais de um erro.
+- **D4:** tela única = `IRISStagingModel`; canônica `/ferramentas/estadiamento-iris`; `/ferramentas/calculadora-tfg` com redirecionamento permanente (mecanismo é D11 do @dev); cálculo por botão "Classificar faixa de estadiamento IRIS" (resultado some quando os valores mudam); Espécie e Linguagem com `aria-pressed` em `role="group"`; região `role="status"` sempre montada com resumo do resultado; estágio atual com `aria-current` e rótulo visível; sem `opacity` no texto dos cartões.
+- **D5 (proposta; aguarda o dono):** aviso de 5 frases, todas existentes com origem `arquivo:linha` (seção 3.5); textos por estágio divergentes entre as telas (seção 3.6); limite de creatinina 0–30 (tela TFG) × qualquer valor > 0 (tela canônica). Bloco "Para aprovação do dono" na seção 9.
+- **D6:** `error`/`warning` persistentes; `success`/`info` 8 s com pausa por ponteiro ou foco na área de notificações; repetidos agrupados; até 5 visíveis, despeja só o mais antigo que expira, erro nunca; duas regiões vivas fixas no provider; função pura `src/lib/toast-policy.ts`.
+- **D7 (padrão proposto ao @dev):** `ConfirmDialog` + `useConfirm()` sobre `useAccessibleDialog`, `role="alertdialog"`, foco inicial em "Cancelar"; rótulos dos 2 usos na seção 5.5.
+- **D10 (aplicada):** CTAs na seção 4; "Entrar" + frase de `VetOnlyGate.tsx:137`; bloco "Portal do Tutor" sai; links da classe B para a A por `<a href>`. Microtextos novos marcados para o @po (ex.: "Entrar no Lab Evolution" no lugar de "Acessar gratuitamente"; "Sem cadastro" no lugar de "Freemium").
+- **D14:** ambos: nome e descrição do gráfico (fatos dos dados) e tabela de dados visível em `<details>` "Ver dados do gráfico".
+- **AC19 (avaliação):** `ProfileForm` deixa de apagar a mensagem de sucesso por tempo; `ResetForm` mantém o redirecionamento de 3 s com `role="status"` (justificativa na seção 5.6).
+
+**Linha de base (critério de saída da Onda 0)**
+- `text-slate-400` sem `dark:`: **169 ocorrências em 47 arquivos**; total com `dark:`: 193; `dark:text-science-400`: 89; `var(--text-muted)`: 0 (comandos na seção 6 da especificação).
+- Caracterização: `caracterizacao-dieta` 7 testes, `caracterizacao-eletrolitos` 12, `caracterizacao-fluidoterapia` 7 = **26 testes, 26 pass, 0 fail**; casos nas fixtures: 190 + 85 + 98 = **373**. Blobs de `HEAD` dos protegidos registrados na seção 6.
+- `npm test` completo: 57 arquivos, 663 testes, 663 pass, piso de cobertura OK.
+- `next build` (placeholders do CI, exit 0): tabela completa na seção 6; públicas dinâmicas hoje: só `/ferramentas/injuria-renal-aguda` (mais a classe A de `/auth`).
+
+**Não feito por ser de outro agente:** a lista final do axe e o inventário do verificável (checkbox do @qa; a especificação traz a lista como insumo, seção 7) e a leitura da doc do Next 16 (checkbox do @dev). O roteiro de leitor de tela em rascunho (saída da Onda 0) é do @qa (AC29).
+
+**Não verificado:** contraste renderizado da área logada (sem stack local) e da planilha preenchida (medidos por leitura); texto sobre foto na home; injeção do axe sob a CSP com nonce; comportamento do `role="application"` do recharts com leitor de tela.
 
 ## QA Results
 
@@ -454,3 +486,4 @@ _Pendente._
 |------|--------|-----------|-------|
 | 2026-12-02 | 0.1 | Story criada em Draft a partir da Sprint 5 do plano de iteração. Levantamento do estado real em `a67c640`; decisão do dono sobre o IRIS (aberto, com aviso) registrada; texto do aviso fica como entregável do @ux-design-expert, a aprovar pelo dono antes do merge; SEC-003 incorporado; CSP-404 como opcional do @po | @sm (River) |
 | 2026-12-02 | 0.2 | Validated GO (9/10). Status: Draft → Ready. Decisões do @po: D10 ("Entrar" mais texto honesto; nenhum gate profissional leva ao cadastro), D12 (CSP-404 fora, vira follow-up), D13 (`Field` fora de `/auth` e `lab-free`), D3 (contidas intocadas; caracterização idêntica), limite de D1 (páginas do AC26/AC27; sem sobrescrever paleta; resto vira débito), `README.md:101` não amplia o escopo. AC12 separa o gate de acesso do cálculo e trata explicitamente o teste de homologação; AC27 ganhou forma verificável; seção Escopo e critérios de saída por onda | @po (Pax) |
+| 2026-12-02 | 0.3 | Onda 0: especificação UX em `docs/ux/ITER-005-especificacao-acessibilidade-e-ux.md` (AC1 a–h), scripts de medição `web/scripts/a11y-contrast.mjs` e `web/scripts/a11y-contrast-probe.mjs`, linha de base no Dev Agent Record; decisões D1 (com escalonamento do limite ao @po), D2, D4, D6, D7 (padrão), D14; proposta do aviso IRIS e textos por estágio aguardando o dono (D5). Status inalterado | @ux-design-expert (Uma) |

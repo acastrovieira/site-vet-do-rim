@@ -183,6 +183,24 @@
     background-clip: text;
   }
 
+  /* ITER-005 AC4: no escuro, o gradiente de marca usa o gradiente dourado já existente
+     (o navy sobre navy caía para 1,00:1). Menor amostra: 5,39:1 sobre #0F2244. */
+  .dark .text-gradient-brand,
+  .dark .text-gradient-clinical {
+    background: linear-gradient(135deg, #D8C8A4 0%, #C8A97A 50%, #B8922A 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  /* ...exceto dentro das ilhas claras (.ilha-clara), onde o navy original passa. */
+  .dark .ilha-clara .text-gradient-brand,
+  .dark .ilha-clara .text-gradient-clinical {
+    background: linear-gradient(135deg, #3E71B8 0%, #1A3A6B 60%, #091530 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
   /* ── CARDS CLÍNICOS ──────────────────────────────────── */
 
   .card-clinical {

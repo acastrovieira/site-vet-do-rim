@@ -204,6 +204,15 @@ function pares(): Par[] {
   out.push({ uso: 'anel ring-brand-400 sobre cartão escuro', fg: 'theme:brand-400', bg: BG.escuroCard, alvo: 'ui' })
   // 9. citação do blog (prose quotes) usa --text-muted
   out.push({ uso: 'prose quotes claro', fg: resolveCssVar(customProperties(findRuleBody(css, '.prose-vet') ?? '')['--tw-prose-quotes'] ?? '', rootVars), bg: BG.claroPagina, alvo: 'normal' })
+  // 10. IRIS (UX-001 do QA gate): botão "Classificar" e botões pressionados de Espécie/Linguagem.
+  // Preenchimento contra o cartão (1.4.11) e texto contra o preenchimento (1.4.3), nos dois temas.
+  for (const [fill, texto] of [['theme:brand-600', '#FFFFFF'], ['theme:brand-500', '#FFFFFF'], ['tw:slate-800', '#FFFFFF']] as const) {
+    out.push({ uso: `IRIS botão ${fill} sobre cartão claro`, fg: fill, bg: BG.claroCard, alvo: 'ui' })
+    out.push({ uso: `IRIS texto ${texto} sobre ${fill}`, fg: texto, bg: fill, alvo: 'normal' })
+  }
+  out.push({ uso: 'IRIS botão dark:bg-brand-300 sobre cartão escuro', fg: 'theme:brand-300', bg: BG.escuroCard, alvo: 'ui' })
+  out.push({ uso: 'IRIS texto dark:text-brand-800 sobre brand-300', fg: 'theme:brand-800', bg: 'theme:brand-300', alvo: 'normal' })
+  out.push({ uso: 'IRIS texto dark:text-brand-800 sobre brand-200 (hover)', fg: 'theme:brand-800', bg: 'theme:brand-200', alvo: 'normal' })
   return out
 }
 

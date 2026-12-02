@@ -217,7 +217,7 @@ export function IRISStagingModel() {
                       if (!pressed) invalidate()
                       setSpecies(value)
                     }}
-                    className={`${TOGGLE_BASE} ${pressed ? 'bg-brand-500 text-white' : TOGGLE_IDLE}`}
+                    className={`${TOGGLE_BASE} ${pressed ? 'bg-brand-500 text-white dark:bg-brand-300 dark:text-brand-800' : TOGGLE_IDLE}`}
                   >
                     {pressed && <Check className="h-3.5 w-3.5" aria-hidden />}
                     <span aria-hidden="true">{emoji}</span>
@@ -240,7 +240,7 @@ export function IRISStagingModel() {
                     type="button"
                     aria-pressed={pressed}
                     onClick={() => setMode(value)}
-                    className={`${TOGGLE_BASE} ${pressed ? 'bg-slate-800 dark:bg-brand-700 text-white' : TOGGLE_IDLE}`}
+                    className={`${TOGGLE_BASE} ${pressed ? 'bg-slate-800 text-white dark:bg-brand-300 dark:text-brand-800' : TOGGLE_IDLE}`}
                   >
                     {pressed && <Check className="h-3.5 w-3.5" aria-hidden />}
                     <span aria-hidden="true">{emoji}</span>
@@ -295,7 +295,7 @@ export function IRISStagingModel() {
 
         <button
           type="submit"
-          className="mt-6 w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-brand-600 text-white font-semibold text-sm hover:bg-brand-700 transition-colors"
+          className="mt-6 w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-brand-600 text-white font-semibold text-sm hover:bg-brand-700 dark:bg-brand-300 dark:text-brand-800 dark:hover:bg-brand-200 transition-colors"
         >
           <FlaskConical className="h-4 w-4" aria-hidden />
           Classificar faixa de estadiamento IRIS

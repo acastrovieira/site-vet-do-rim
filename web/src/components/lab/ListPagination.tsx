@@ -41,7 +41,7 @@ export function ListPagination({
       className="flex flex-col items-center justify-between gap-3 sm:flex-row"
       aria-label="Paginação da lista"
     >
-      <p className="text-sm text-slate-500 dark:text-science-200" aria-live="polite">
+      <p className="text-sm text-muted dark:text-science-200" aria-live="polite">
         Mostrando {firstItem}–{lastItem} de {totalItems}
       </p>
       {reachedOperationalLimit && currentPage === MAX_LIST_PAGE && (
@@ -68,7 +68,7 @@ export function ListPagination({
             Anterior
           </span>
         )}
-        <span className="min-w-20 text-center text-xs font-medium text-slate-500 dark:text-science-200">
+        <span className="min-w-20 text-center text-xs font-medium text-muted dark:text-science-200">
           {currentPage} de {totalPages}
         </span>
         {currentPage < totalPages ? (

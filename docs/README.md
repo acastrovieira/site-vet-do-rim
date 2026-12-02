@@ -22,6 +22,12 @@ Nada é aplicado em produção (migration, deploy, exclusão, teste com dados re
 | [`stories/ITER-001.integridade-dado-clinico.md`](stories/ITER-001.integridade-dado-clinico.md) | Story da Sprint 1 (InReview, aguarda assinatura dos golden cases) | 2026-12-01 |
 | [`stories/ITER-003.blindagem-e-isolamento.md`](stories/ITER-003.blindagem-e-isolamento.md) | Story da Sprint 3 (Done (local/CI; não aplicada em produção), ajuste pós-gate pelas decisões do dono de 2026-12-02): isolamento entre clínicas, escrita direta, link de e-mail, rate limit, CSP, keep-alive, legado | 2026-12-02 |
 | [`stories/ITER-004.testes-e-ci-de-verdade.md`](stories/ITER-004.testes-e-ci-de-verdade.md) | Story da Sprint 4 (InReview local; CI remoto não executado; nada ativado pelo dono): testes por glob com cobertura e piso, handlers de rota, motores extraídos, tipos gerados, workflow único, staging/deploy/drift dormentes | 2026-12-02 |
+| [`stories/ITER-005.acessibilidade-e-ux.md`](stories/ITER-005.acessibilidade-e-ux.md) | Story da Sprint 5 (acessibilidade e UX): contraste medido e testado, `Field` único, tela única de IRIS aberta com aviso (decisão #3), funil, lab acessível, axe no E2E. Estado em [`STATUS.md`](STATUS.md); o merge espera o dono aprovar os 3 pontos do IRIS | 2026-12-02 |
+| [`stories/LAB-FIX-001.lista-pacientes-embed-e-peso-do-formulario.md`](stories/LAB-FIX-001.lista-pacientes-embed-e-peso-do-formulario.md) | Correção urgente (Ready): lista de pacientes do `/lab` que não carrega (B1, provavelmente quebrada em produção, não verificado), peso do formulário (B2) e E2E de óbito (B4) | 2026-12-02 |
+| [`ux/ITER-005-especificacao-acessibilidade-e-ux.md`](ux/ITER-005-especificacao-acessibilidade-e-ux.md) | Especificação UX da Sprint 5: tokens de contraste com medição, contrato do `Field`, IRIS (proposta do aviso para o dono, seção 9), funil, toasts, linha de base | 2026-12-02 |
+| [`ux/evidencias/ITER-005/`](ux/evidencias/ITER-005/) | Capturas para o dono aprovar: IRIS com estágio 3 (claro e escuro), título da home antes e depois, controle de peso com erro, planilha com gráfico | 2026-12-02 |
+| [`qa/roteiro-leitor-de-tela-iter-005.md`](qa/roteiro-leitor-de-tela-iter-005.md) | Roteiro de leitor de tela da Sprint 5 (AC29); execução humana, resultado vai ao `STATUS.md` | 2026-12-02 |
+| [`qa/gates/ITER-005-acessibilidade-e-ux.yml`](qa/gates/ITER-005-acessibilidade-e-ux.yml) | QA gate da `ITER-005` (iteração 1: FAIL; lista de correção) | 2026-12-02 |
 | [`qa/estrategia-de-testes-e-cobertura.md`](qa/estrategia-de-testes-e-cobertura.md) | Estratégia de testes, inventário, cobertura base e piso (ITER-004, AC1) | 2026-12-02 |
 | [`security/ITER-003-threat-model.md`](security/ITER-003-threat-model.md) | Threat model da Sprint 3 e dependências de ordem da aplicação em produção (§6.5) | 2026-12-02 |
 | [`stories/LAB-ING-001.ingestao-segura-exames.md`](stories/LAB-ING-001.ingestao-segura-exames.md) | Contrato da fila de ingestão de exames (base do ADR-003) | 2026-08-24 |
@@ -98,7 +104,7 @@ Nada é aplicado em produção (migration, deploy, exclusão, teste com dados re
 | `production-readiness-checklist.md` | Checklist legado que remetia ao NO-GO de julho |
 | `lab-crud-real-sprint.md`, `lab-crud-real-runbook.md` | Sprint de julho concluída; runbook marcado "legado em revisão" |
 | `upload-ia-laudos-sprint.md`, `upload-ia-laudos-runbook.md` | Descrevem o fluxo de IA antes do claim/finalize transacional |
-| `mobile-ux-runbook.md` | Validação de viewport de julho; UX será refeita na Sprint 5 |
+| `mobile-ux-runbook.md` | Validação de viewport de julho. A Sprint 5 ([`ITER-005`](stories/ITER-005.acessibilidade-e-ux.md)) entregou acessibilidade (contraste, `Field`, IRIS, axe e teclado no E2E) sem redesenho nem nova revisão de viewport; regressão de layout continua pega por `web/tests/e2e/mobile-layout.spec.ts`. Redesenho e design system ficam para a Sprint 6 |
 | `auth-rls-functional-validation.md` | Teste de 2026-06-25, anterior à tenancy por clínica |
 | `observability-production-runbook.md` | Substituído por `runbooks/observabilidade-alertas-seguranca.md` |
 | `stories/EXECUTION_DASHBOARD.md` | Dashboard de 2026-11-04 que afirmava sprints "totalmente implementadas"; substituído por `STATUS.md` |

@@ -51,6 +51,26 @@ export function findAmbiguousLabInput(parameters: readonly LabParameter[]): stri
   return null
 }
 
+export type AmbiguousLabInputTarget = {
+  /** Posição do parâmetro na lista recebida. */
+  index: number
+  field: 'value' | 'refMin' | 'refMax'
+}
+
+/**
+ * Onde está o número ambíguo que `findAmbiguousLabInput` acusa (mesma ordem de busca),
+ * para ligar a mensagem ao campo certo (ITER-005 AC8: `aria-invalid` e foco). null se não há.
+ */
+export function findAmbiguousLabInputTarget(parameters: readonly LabParameter[]): AmbiguousLabInputTarget | null {
+  const fields = ['value', 'refMin', 'refMax'] as const
+  for (const [index, parameter] of parameters.entries()) {
+    for (const field of fields) {
+      if (isAmbiguousNumber(parameter[field])) return { index, field }
+    }
+  }
+  return null
+}
+
 export function getLabReferenceStatus(parameter: LabParameter): LabReferenceStatus {
   const value = parseLabNumber(parameter.value)
   const minimum = parseLabNumber(parameter.refMin)

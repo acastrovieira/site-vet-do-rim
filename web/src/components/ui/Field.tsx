@@ -14,7 +14,7 @@ import {
 // ITER-005 AC7 e AC8: componente único de campo de formulário (substitui os `Field`/
 // `InputField` locais das calculadoras montadas e da planilha gratuita, na Onda 2b).
 // Especificação: docs/ux/especificacao-contraste-e-field.md §6.
-// CSP: só classes literais; nada de `style`, `<style>` ou `<script>`.
+// CSP: só classes literais; nenhum atributo style nem elemento style/script inline.
 // Foco no primeiro inválido e resumo em região viva: `useFormErrorFeedback`
 // (src/hooks/useFormErrorFeedback.ts) + `FormErrorSummary` (abaixo).
 

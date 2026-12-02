@@ -24,7 +24,9 @@
     }
   },
   "porArquivo": {
-    "src/lib/dieta-renal-calculator.ts": { "linhas": 95, "branches": 90, "funcoes": 100, "aPartirDe": "onda-2" }
+    "src/lib/dieta-renal-calculator.ts": { "linhas": 95, "branches": 90, "funcoes": 100, "aPartirDe": "onda-2" },
+    "src/lib/fluidoterapia-calculator.ts": { "linhas": 95, "branches": 90, "funcoes": 100, "aPartirDe": "onda-2" },
+    "src/lib/reposicao-eletrolitica-calculator.ts": { "linhas": 95, "branches": 90, "funcoes": 100, "aPartirDe": "onda-2" }
   },
   "historico": [
     {

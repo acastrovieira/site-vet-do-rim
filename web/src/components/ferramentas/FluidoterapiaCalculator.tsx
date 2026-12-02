@@ -4,128 +4,28 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { Droplets, AlertTriangle, CheckCircle2, ExternalLink, ArrowRight, Info } from 'lucide-react'
 
-// ─── Types ───────────────────────────────────────────────────────────────────
+import {
+  BAG_SIZES,
+  DEHYDRATION_OPTIONS,
+  DEHYDRATION_SIGNS,
+  FLUID_LABELS,
+  FLUID_NOTES,
+  RECOMMENDED_HOURS,
+  prepararFluidoterapia,
+  type BagSize,
+  type FluidResult,
+  type FluidType,
+  type Goal,
+} from '@/lib/fluidoterapia-calculator'
 
-type Species = 'cao' | 'gato'
-type Goal    = 'manutencao' | 'deficit_manutencao' | 'choque'
-type BagSize = 100 | 250 | 500 | 1000
-type FluidType = 'rl' | 'rs' | 'nacl09'
-
-const FLUID_LABELS: Record<FluidType, string> = {
-  rl:     'Ringer Lactato (isotônico balanceado)',
-  rs:     'Ringer Simples (isotônico)',
-  nacl09: 'NaCl 0,9% (soro fisiológico)',
-}
-
-const FLUID_NOTES: Record<FluidType, string> = {
-  rl:     'Escolha preferencial em acidose metabólica leve, desidratação geral e choque.',
-  rs:     'Alternativa ao RL. Sem lactato — evitar em hepatopatia grave.',
-  nacl09: 'Preferido em alcalose metabólica, hipercalemia e quando o RL é contraindicado. Risco de acidose hiperclorêmica em grandes volumes.',
-}
-
-const BAG_SIZES: BagSize[] = [100, 250, 500, 1000]
-
-interface FluidResult {
-  maintenancePerDay: number
-  maintenancePerHour: number
-  deficitVolume: number
-  deficitRatePerHour: number
-  additionalLossesPerHour: number
-  totalRatePerHour: number
-  shockBolusVolume?: number
-  shockBolusDurationMin?: number
-  maxShockDog?: number
-  goal: Goal
-  dehydrationPct: number
-  species: Species
-  weightKg: number
-  correctionHours: number
-  bagSize: BagSize
-  fluidType: FluidType
-  bagDurationHours: number      // quantas horas dura 1 frasco
-  bagsPerDay: number            // frascos necessários por dia
-}
-
-// ─── Lookup tables ────────────────────────────────────────────────────────────
-
-const DEHYDRATION_OPTIONS = [
-  { value: '0',  label: '0% — Sem desidratação',                          pct: 0,    severity: 'ok'       },
-  { value: '5',  label: '<5% — Sutil (apenas histórico clínico)',          pct: 4,    severity: 'low'      },
-  { value: '6',  label: '5–6% — Leve perda de elasticidade cutânea',      pct: 5.5,  severity: 'low'      },
-  { value: '8',  label: '6–8% — Turgor reduzido, mucosas pegajosas',      pct: 7,    severity: 'moderate' },
-  { value: '10', label: '8–10% — Turgor prolongado, taquicardia',         pct: 9,    severity: 'high'     },
-  { value: '12', label: '10–12% — Olhos fundos, pulso fraco',             pct: 11,   severity: 'critical' },
-  { value: '15', label: '12–15% — Crítico, choque iminente',              pct: 13.5, severity: 'critical' },
-] as const
-
-const RECOMMENDED_HOURS: Record<string, number> = {
-  '0': 24, '5': 24, '6': 24, '8': 12, '10': 8, '12': 6, '15': 4,
-}
-
-const DEHYDRATION_SIGNS: Record<string, string[]> = {
-  '0':  ['Sem sinais clínicos de desidratação'],
-  '5':  ['Anamnese sugere possível perda hídrica', 'Sem sinais físicos detectáveis'],
-  '6':  ['Leve perda de elasticidade cutânea (turgor < 2s)', 'Mucosas levemente pegajosas'],
-  '8':  ['Turgor cutâneo reduzido (2–3s)', 'Mucosas pegajosas', 'Olhos levemente fundos', 'Considerar acesso venoso'],
-  '10': ['Turgor cutâneo prolongado (> 3s)', 'Taquicardia leve-moderada', 'Mucosas secas', 'Pulsos fracos', 'Acesso IV obrigatório'],
-  '12': ['Turgor muito prolongado', 'Olhos fundos, lacrimejamento reduzido', 'Pulsos fracos a ausentes', 'Torpor/depressão', 'Emergência clínica'],
-  '15': ['Choque iminente ou instalado', 'Colapso cardiovascular', 'Requer bolus IV imediato', 'Monitorização contínua'],
-}
+// Motor (tabelas, calcMaintenance, calculate e validação da entrada) em
+// src/lib/fluidoterapia-calculator.ts (ITER-004, AC8). Aqui ficam só leitura do
+// formulário, formatação de exibição (round1/round0) e renderização.
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
-function calcMaintenance(species: Species, weightKg: number): number {
-  // DiBartola 4ª ed. / AAHA-AAFP 2013
-  return species === 'cao'
-    ? 132 * Math.pow(weightKg, 0.75)   // mL/dia
-    : 80  * Math.pow(weightKg, 0.75)   // mL/dia
-}
-
 function round1(n: number) { return Math.round(n * 10) / 10 }
 function round0(n: number) { return Math.round(n) }
-
-function calculate(
-  species: Species,
-  weightKg: number,
-  dehydrationKey: string,
-  goal: Goal,
-  correctionHours: number,
-  additionalLossesPerHour: number,
-  bagSize: BagSize,
-  fluidType: FluidType,
-): FluidResult {
-  const option = DEHYDRATION_OPTIONS.find(d => d.value === dehydrationKey)!
-  const maintenancePerDay  = calcMaintenance(species, weightKg)
-  const maintenancePerHour = maintenancePerDay / 24
-  const deficitVolume      = (option.pct / 100) * weightKg * 1000
-
-  let deficitRatePerHour = 0
-  let shockBolusVolume: number | undefined
-  let shockBolusDurationMin: number | undefined
-  let maxShockDog: number | undefined
-
-  if (goal === 'manutencao') {
-    deficitRatePerHour = 0
-  } else if (goal === 'deficit_manutencao') {
-    deficitRatePerHour = correctionHours > 0 ? deficitVolume / correctionHours : 0
-  } else {
-    shockBolusVolume      = species === 'cao' ? 20 * weightKg : 10 * weightKg
-    shockBolusDurationMin = species === 'cao' ? 20 : 30
-    maxShockDog           = species === 'cao' ? 90 * weightKg : undefined
-    deficitRatePerHour    = correctionHours > 0 ? deficitVolume / correctionHours : 0
-  }
-
-  const totalRatePerHour   = maintenancePerHour + deficitRatePerHour + additionalLossesPerHour
-  const bagDurationHours   = totalRatePerHour > 0 ? bagSize / totalRatePerHour : 999
-  const bagsPerDay         = totalRatePerHour > 0 ? (24 * totalRatePerHour) / bagSize : 0
-
-  return {
-    maintenancePerDay, maintenancePerHour, deficitVolume, deficitRatePerHour,
-    additionalLossesPerHour, totalRatePerHour, shockBolusVolume, shockBolusDurationMin,
-    maxShockDog, goal, dehydrationPct: option.pct, species, weightKg, correctionHours,
-    bagSize, fluidType, bagDurationHours, bagsPerDay,
-  }
-}
 
 // ─── Sub-components ──────────────────────────────────────────────────────────
 
@@ -416,21 +316,21 @@ export function FluidoterapiaCalculator() {
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const fd   = new FormData(e.currentTarget)
-    const errs: Record<string, string> = {}
+    const outcome = prepararFluidoterapia({
+      species: fd.get('species') as string | null,
+      weight: parseFloat(fd.get('weight') as string),
+      correctionHours: parseInt(fd.get('correctionHours') as string),
+      additionalLosses: parseFloat(fd.get('additionalLosses') as string),
+      dehydrationKey,
+      goal,
+      bagSize,
+      fluidType,
+    })
 
-    const species = fd.get('species') as Species
-    if (!species) errs.species = 'Selecione a espécie'
-
-    const weight = parseFloat(fd.get('weight') as string)
-    if (!weight || weight <= 0 || weight > 200) errs.weight = 'Peso inválido (0,1–200 kg)'
-
-    if (Object.keys(errs).length) { setErrors(errs); return }
+    if ('erros' in outcome) { setErrors(outcome.erros); return }
     setErrors({})
 
-    const corrHours = parseInt(fd.get('correctionHours') as string) || RECOMMENDED_HOURS[dehydrationKey]
-    const addLosses = parseFloat(fd.get('additionalLosses') as string) || 0
-
-    setResult(calculate(species, weight, dehydrationKey, goal, corrHours, addLosses, bagSize, fluidType))
+    setResult(outcome.resultado)
   }
 
   return (

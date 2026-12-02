@@ -4,6 +4,25 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { AlertTriangle, Info, ExternalLink, ArrowRight, CheckCircle2 } from 'lucide-react'
 
+import {
+  BAG_SIZES_ML,
+  KCL_CONCENTRATIONS,
+  calcularBicarbonato,
+  calcularCalcio,
+  calcularFosforo,
+  calcularMagnesio,
+  calcularPotassio,
+  type BicarbonatoRes,
+  type CalcioRes,
+  type FosforoRes,
+  type KRes,
+  type MagnesioRes,
+} from '@/lib/reposicao-eletrolitica-calculator'
+
+// Motores (K_TABLE, constantes e as cinco contas) em
+// src/lib/reposicao-eletrolitica-calculator.ts (ITER-004, AC8). Aqui ficam só a
+// leitura do FormData, a chamada da função e a renderização.
+
 type Tab = 'potassio' | 'bicarbonato' | 'calcio' | 'fosforo' | 'magnesio'
 
 const inputCls = 'w-full px-4 py-3 rounded-xl border border-slate-200 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500 bg-white'
@@ -45,55 +64,22 @@ function Alert({ type, children }: { type: 'warning' | 'info' | 'danger'; childr
 
 // ─── POTÁSSIO ────────────────────────────────────────────────────────────────
 
-const K_TABLE = [
-  { max: 2.0,  kcl250: 20, maxRate: 0.50, label: '< 2,0' },
-  { max: 2.5,  kcl250: 15, maxRate: 0.25, label: '2,0 – 2,5' },
-  { max: 3.0,  kcl250: 10, maxRate: 0.15, label: '2,5 – 3,0' },
-  { max: 3.5,  kcl250:  7, maxRate: 0.10, label: '3,0 – 3,5' },
-  { max: 99,   kcl250:  5, maxRate: 0.05, label: '3,5 – 5,0 (manutenção)' },
-]
-
-// KCl concentrations available in Brazil
-const KCL_CONCENTRATIONS = [
-  { label: 'KCl 10% (1,34 mEq/mL)',   value: 1.34 },
-  { label: 'KCl 19,1% (2,56 mEq/mL)', value: 2.56 },
-] as const
-
-const BAG_SIZES_ML = [100, 250, 500, 1000] as const
-
 function PotassioCalc() {
-  interface KRes {
-    kclMeqPerBag: number; kclMlToAdd: number
-    kclConcInBag: number; deliveryRateMeqH: number; deliveryRatePerKg: number
-    exceedsLimit: boolean; safeFluidRate: number; safeKclMlToAdd: number
-    row: typeof K_TABLE[0]; bagSize: number; kclConc: number; fluidRateMlH: number
-  }
   const [res, setRes] = useState<KRes | null>(null)
 
   function calc(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const fd        = new FormData(e.currentTarget)
-    const k         = parseFloat(fd.get('kSerum') as string)
-    const w         = parseFloat(fd.get('weight') as string)
-    const fluidRate = parseFloat(fd.get('fluidRate') as string)
-    const bagSize   = parseInt(fd.get('bagSize') as string)
-    const kclConc   = parseFloat(fd.get('kclConc') as string)
-    if (!k || !w || !fluidRate || !bagSize) return
+    const result = calcularPotassio({
+      k: parseFloat(fd.get('kSerum') as string),
+      w: parseFloat(fd.get('weight') as string),
+      fluidRate: parseFloat(fd.get('fluidRate') as string),
+      bagSize: parseInt(fd.get('bagSize') as string),
+      kclConc: parseFloat(fd.get('kclConc') as string),
+    })
+    if (!result) return
 
-    const row           = K_TABLE.find(r => k < r.max) ?? K_TABLE[K_TABLE.length - 1]
-    const kclMeqPerBag  = row.kcl250 * (bagSize / 250)      // escala p/ tamanho do frasco
-    const kclMlToAdd    = kclMeqPerBag / kclConc             // mL de KCl a adicionar
-    const kclConcInBag  = kclMeqPerBag / bagSize             // mEq/mL no frasco
-    const deliveryRateMeqH  = kclConcInBag * fluidRate
-    const deliveryRatePerKg = deliveryRateMeqH / w
-    const exceedsLimit      = deliveryRatePerKg > 0.5
-    const safeFluidRate     = (0.5 * w) / kclConcInBag
-    const safeKclMeq        = 0.5 * w * (bagSize / fluidRate)
-    const safeKclMlToAdd    = safeKclMeq / kclConc
-
-    setRes({ kclMeqPerBag, kclMlToAdd, kclConcInBag, deliveryRateMeqH,
-      deliveryRatePerKg, exceedsLimit, safeFluidRate, safeKclMlToAdd,
-      row, bagSize, kclConc, fluidRateMlH: fluidRate })
+    setRes(result)
   }
 
   return (
@@ -193,32 +179,26 @@ function PotassioCalc() {
 }
 
 function BicarbonatoCalc() {
-  const [res, setRes] = useState<{ deficit: number; dose25: number; dose50: number; volume84: number } | null>(null)
+  const [res, setRes] = useState<BicarbonatoRes | null>(null)
   const [blocked, setBlocked] = useState<string | null>(null)
 
   function calc(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const fd = new FormData(e.currentTarget)
-    const hco3m = parseFloat(fd.get('hco3m') as string)
-    const w = parseFloat(fd.get('weight') as string)
-    const target = parseFloat(fd.get('target') as string) || 14
-    if (!hco3m || !w) return
+    const outcome = calcularBicarbonato({
+      hco3m: parseFloat(fd.get('hco3m') as string),
+      w: parseFloat(fd.get('weight') as string),
+      target: parseFloat(fd.get('target') as string),
+    })
+    if (!outcome) return
     // Fail-closed: sem alvo acima do medido não existe déficit positivo (nunca exibir dose negativa).
-    if (target <= hco3m) {
+    if ('bloqueado' in outcome) {
       setRes(null)
-      setBlocked(
-        `HCO₃⁻ medido (${hco3m} mEq/L) já está no alvo ou acima dele (${target} mEq/L). Não há déficit a repor — reavalie a indicação com o veterinário responsável.`,
-      )
+      setBlocked(outcome.bloqueado)
       return
     }
     setBlocked(null)
-    const deficit = (target - hco3m) * 0.3 * w
-    setRes({
-      deficit: Math.round(deficit * 10) / 10,
-      dose25: Math.round(deficit * 0.25 * 10) / 10,
-      dose50: Math.round(deficit * 0.50 * 10) / 10,
-      volume84: Math.round(deficit * 10) / 10,  // NaHCO3 8,4% = 1 mEq/mL
-    })
+    setRes(outcome.resultado)
   }
 
   return (
@@ -267,23 +247,18 @@ function BicarbonatoCalc() {
 // ─── CÁLCIO ──────────────────────────────────────────────────────────────────
 
 function CalcioCalc() {
-  const [res, setRes] = useState<{ product: string; volume: number; elementalCa: number; infTime: string } | null>(null)
+  const [res, setRes] = useState<CalcioRes | null>(null)
 
   function calc(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const fd = new FormData(e.currentTarget)
-    const w = parseFloat(fd.get('weight') as string)
-    const product = fd.get('product') as string
-    const dose = parseFloat(fd.get('dose') as string)
-    if (!w || !dose) return
-    const volume = dose * w
-    const elementalPerMl = product === 'gluconato' ? 9.3 : 27.2
-    setRes({
-      product: product === 'gluconato' ? 'Gluconato de Ca 10%' : 'Cloreto de Ca 10%',
-      volume: Math.round(volume * 10) / 10,
-      elementalCa: Math.round(volume * elementalPerMl),
-      infTime: product === 'gluconato' ? '10–20 min (hipocalcemia) / 5–15 min (hipercalemia)' : '10–20 min (apenas IV central)',
+    const result = calcularCalcio({
+      w: parseFloat(fd.get('weight') as string),
+      product: fd.get('product') as string | null,
+      dose: parseFloat(fd.get('dose') as string),
     })
+    if (!result) return
+    setRes(result)
   }
 
   return (
@@ -328,17 +303,17 @@ function CalcioCalc() {
 // ─── FÓSFORO ─────────────────────────────────────────────────────────────────
 
 function FosforoCalc() {
-  const [res, setRes] = useState<{ mmolH: number; duration: number; totalMmol: number } | null>(null)
+  const [res, setRes] = useState<FosforoRes | null>(null)
 
   function calc(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const fd = new FormData(e.currentTarget)
-    const w = parseFloat(fd.get('weight') as string)
-    const level = fd.get('level') as string
-    if (!w) return
-    const rate = level === 'grave' ? 0.045 : 0.02
-    const duration = level === 'grave' ? 6 : 6
-    setRes({ mmolH: Math.round(rate * w * 100) / 100, duration, totalMmol: Math.round(rate * w * duration * 100) / 100 })
+    const result = calcularFosforo({
+      w: parseFloat(fd.get('weight') as string),
+      level: fd.get('level') as string | null,
+    })
+    if (!result) return
+    setRes(result)
   }
 
   return (
@@ -380,18 +355,17 @@ function FosforoCalc() {
 // ─── MAGNÉSIO ────────────────────────────────────────────────────────────────
 
 function MagnesioCalc() {
-  const [res, setRes] = useState<{ dailyMeq: number; dailyMl: number; ratePerH: number } | null>(null)
+  const [res, setRes] = useState<MagnesioRes | null>(null)
 
   function calc(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const fd = new FormData(e.currentTarget)
-    const w = parseFloat(fd.get('weight') as string)
-    const sp = fd.get('species') as string
-    if (!w) return
-    const mEqKgDay = sp === 'cao' ? 0.875 : 0.225
-    const dailyMeq = mEqKgDay * w
-    const dailyMl = dailyMeq / 4   // MgSO4 50% = 4 mEq/mL
-    setRes({ dailyMeq: Math.round(dailyMeq * 10) / 10, dailyMl: Math.round(dailyMl * 100) / 100, ratePerH: Math.round(dailyMl / 24 * 1000) / 1000 })
+    const result = calcularMagnesio({
+      w: parseFloat(fd.get('weight') as string),
+      sp: fd.get('species') as string | null,
+    })
+    if (!result) return
+    setRes(result)
   }
 
   return (

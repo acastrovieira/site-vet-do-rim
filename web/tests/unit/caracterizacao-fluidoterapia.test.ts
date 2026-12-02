@@ -2,8 +2,10 @@
 // Os valores esperados ficam em support/characterization/fluidoterapia.cases.ts e foram
 // capturados executando o código de `web/src` em 4f932f5. Mudar um valor esperado exige
 // decisão clínica (`docs/clinical/`) e não faz parte da ITER-004.
-// "Antes": executa `FluidoterapiaCalculator.tsx` pelo harness (transpilado em memória,
-// React por stub), inclusive o `handleSubmit` do formulário. O arquivo em disco não muda.
+// "Antes" (componente): executa `FluidoterapiaCalculator.tsx` pelo harness (transpilado em
+// memória, React por stub), inclusive o `handleSubmit` do formulário; depois da extração
+// (AC8) prova que a ligação componente → função pura dá o mesmo resultado.
+// "Depois" (função pura): `src/lib/fluidoterapia-calculator.ts` contra a mesma fixture.
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
@@ -16,38 +18,78 @@ import {
   CONSTANTES_FLUIDOTERAPIA,
 } from './support/characterization/fluidoterapia.cases.ts'
 import { loadTsxModule, submitComponentForm } from './support/characterization/harness.ts'
+import * as motor from '../../src/lib/fluidoterapia-calculator.ts'
+import type { BagSize, FluidType, Goal, Species } from '../../src/lib/fluidoterapia-calculator.ts'
 
 const COMPONENTE = 'components/ferramentas/FluidoterapiaCalculator.tsx'
 const CONSTANTES = Object.keys(CONSTANTES_FLUIDOTERAPIA)
-const componente = await loadTsxModule(COMPONENTE, ['calcMaintenance', 'calculate', 'round1', 'round0', ...CONSTANTES])
-const calcMaintenance = componente.calcMaintenance as (species: string, weightKg: number) => number
-const calculate = componente.calculate as (...args: unknown[]) => unknown
+// round1/round0 são formatação de exibição e continuam no componente.
+const componente = await loadTsxModule(COMPONENTE, ['round1', 'round0'])
 const arredondar = { round1: componente.round1, round0: componente.round0 } as Record<string, (n: number) => number>
 
-test('caracterização fluidoterapia (antes, componente): calcMaintenance', () => {
+/** Campo numérico do FormData: o componente lê com parseFloat/parseInt; ausente => NaN. */
+function lerNumero(valor: number | null): number {
+  if (valor === null) return NaN
+  // A fixture só traz números que voltam iguais de String(n) (sem -0): ler o texto dá o mesmo número.
+  assert.ok(Object.is(parseFloat(String(valor)), valor), `número sem ida e volta: ${valor}`)
+  return valor
+}
+
+test('caracterização fluidoterapia (depois, função pura): calcMaintenance', () => {
   for (const caso of CASOS_CALC_MAINTENANCE) {
     const { species, weightKg } = caso.entrada
-    assert.deepStrictEqual(capturar(() => calcMaintenance(species, weightKg)), caso.esperado, caso.nome)
+    assert.deepStrictEqual(capturar(() => motor.calcMaintenance(species as Species, weightKg)), caso.esperado, caso.nome)
   }
 })
 
-test('caracterização fluidoterapia (antes, componente): calculate', () => {
+test('caracterização fluidoterapia (depois, função pura): calculate', () => {
   for (const caso of CASOS_CALCULATE) {
     const e = caso.entrada
     const desfecho = capturar(() =>
-      calculate(e.species, e.weightKg, e.dehydrationKey, e.goal, e.correctionHours, e.additionalLossesPerHour, e.bagSize, e.fluidType),
+      motor.calculate(
+        e.species as Species,
+        e.weightKg,
+        e.dehydrationKey,
+        e.goal as Goal,
+        e.correctionHours,
+        e.additionalLossesPerHour,
+        e.bagSize as BagSize,
+        e.fluidType as FluidType,
+      ),
     )
     assert.deepStrictEqual(desfecho, caso.esperado, caso.nome)
   }
 })
 
-test('caracterização fluidoterapia (antes, componente): round1/round0 de exibição', () => {
+test('caracterização fluidoterapia (depois, função pura): prepararFluidoterapia (entrada do formulário)', () => {
+  for (const caso of CASOS_FORMULARIO_FLUIDOTERAPIA) {
+    const { campos, estado } = caso.entrada
+    const desfecho = motor.prepararFluidoterapia({
+      species: campos.species,
+      weight: lerNumero(campos.weight),
+      correctionHours: lerNumero(campos.correctionHours),
+      additionalLosses: lerNumero(campos.additionalLosses),
+      dehydrationKey: estado.dehydrationKey,
+      goal: estado.goal as Goal,
+      bagSize: estado.bagSize as BagSize,
+      fluidType: estado.fluidType as FluidType,
+    })
+    assert.deepStrictEqual(desfecho, caso.esperado, caso.nome)
+  }
+})
+
+test('caracterização fluidoterapia (depois, função pura): constantes movidas sem mudança', () => {
+  const exportadas = motor as unknown as Record<string, unknown>
+  assert.deepStrictEqual(Object.fromEntries(CONSTANTES.map((nome) => [nome, exportadas[nome]])), CONSTANTES_FLUIDOTERAPIA)
+})
+
+test('caracterização fluidoterapia (componente): round1/round0 de exibição', () => {
   for (const caso of CASOS_ARREDONDAMENTO) {
     assert.deepStrictEqual(capturar(() => arredondar[caso.entrada.fn](caso.entrada.n)), caso.esperado, caso.nome)
   }
 })
 
-test('caracterização fluidoterapia (antes, componente): handleSubmit valida, normaliza e calcula', () => {
+test('caracterização fluidoterapia (componente → função pura): handleSubmit dá o mesmo desfecho', () => {
   for (const caso of CASOS_FORMULARIO_FLUIDOTERAPIA) {
     const { campos, estado } = caso.entrada
     const log = submitComponentForm(componente.FluidoterapiaCalculator, campos, {
@@ -58,10 +100,6 @@ test('caracterização fluidoterapia (antes, componente): handleSubmit valida, n
     })
     assert.deepStrictEqual(desfechoFormularioFluidoterapia(log), caso.esperado, caso.nome)
   }
-})
-
-test('caracterização fluidoterapia (antes, componente): constantes de módulo', () => {
-  assert.deepStrictEqual(Object.fromEntries(CONSTANTES.map((nome) => [nome, componente[nome]])), CONSTANTES_FLUIDOTERAPIA)
 })
 
 test('caracterização fluidoterapia: a fixture cobre os casos mínimos do §5.2', () => {

@@ -8,9 +8,8 @@
 // isso o script recusa outra versão.
 export const PINNED_SUPABASE_CLI_VERSION = '2.107.0'
 
-// Caminho relativo a `web/`. O arquivo escrito à mão (`src/types/database.ts`)
-// continua existindo com os tipos auxiliares; a troca para importar `Database`
-// deste arquivo é do @dev (AC10/AC11).
+// Caminho relativo a `web/`. `src/types/database.ts` (ponto único `@/types/database`)
+// deriva o `Database` deste arquivo e só acrescenta os tipos auxiliares (AC10).
 export const DEFAULT_TYPES_OUTPUT = 'src/types/database.generated.ts'
 
 export const GENERATED_SCHEMAS = ['public']

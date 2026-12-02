@@ -144,9 +144,9 @@ const ROUTE_INVENTORY: Record<string, RouteClass> = {
   },
 }
 
-/** Tabelas com `clinic_id` em `public` (lidas dos tipos gerados): dado por clínica. */
+/** Tabelas com `clinic_id` em `public` (lidas dos tipos GERADOS pela CLI, ITER-004 AC10): dado por clínica. */
 function clinicScopedTables() {
-  const types = readFileSync(resolve(webRoot, 'src/types/database.ts'), 'utf8')
+  const types = readFileSync(resolve(webRoot, 'src/types/database.generated.ts'), 'utf8')
   const publicSchema = types.slice(types.indexOf('public: {'))
   const tablesBlock = publicSchema.slice(publicSchema.indexOf('Tables: {'), publicSchema.indexOf('Views: {'))
   const tables: string[] = []

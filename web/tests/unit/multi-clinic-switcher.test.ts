@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import type { SupabaseClient } from '@supabase/supabase-js'
-import type { ClinicMembershipRole, ClinicStatus, Database } from '../../src/types/database.ts'
+import type { ClinicStatus, Database } from '../../src/types/database.ts'
 import {
   ACTIVE_CLINIC_COOKIE_MAX_AGE_SECONDS,
   ACTIVE_CLINIC_COOKIE_NAME,
@@ -12,6 +12,7 @@ import {
 } from '../../src/lib/active-clinic-cookie.ts'
 import { authorizeClinicAccess } from '../../src/lib/server-authorization.ts'
 import {
+  isClinicMembershipRole,
   listActiveUserClinics,
   resolveActiveClinicFromList,
   resolveActiveClinicResult,
@@ -25,7 +26,8 @@ const USER_ID = '00000000-0000-4000-8000-000000000099'
 interface FakeMembershipRow {
   clinic_id: string
   user_id: string
-  role: ClinicMembershipRole
+  // `text` com CHECK no banco: o tipo gerado é `string` (ITER-004 AC10).
+  role: string
   status: 'active' | 'inactive'
 }
 
@@ -94,7 +96,7 @@ function fakeMultiClinicClient({
             }
           },
           then: (
-            onFulfilled: (value: { data: { clinic_id: string; role: ClinicMembershipRole }[] | null; error: unknown }) => unknown,
+            onFulfilled: (value: { data: { clinic_id: string; role: string }[] | null; error: unknown }) => unknown,
             onRejected?: (reason: unknown) => unknown,
           ) => {
             if (membershipError) {
@@ -309,4 +311,36 @@ test('listActiveUserClinics preserves membership order, filters suspended clinic
     clinicError: new Error('rls error'),
   })
   assert.deepEqual(await listActiveUserClinics(failingClient, USER_ID), { ok: false })
+})
+
+test('ITER-004 AC10: papel de membership fora do CHECK (drift de schema) não vira papel — falha fechada', async () => {
+  const client = fakeMultiClinicClient({
+    memberships: [
+      { clinic_id: CLINIC_1_ID, user_id: USER_ID, role: 'owner', status: 'active' },
+      { clinic_id: CLINIC_2_ID, user_id: USER_ID, role: 'vet', status: 'active' },
+    ],
+    clinics: [
+      { id: CLINIC_1_ID, nome: 'Clinica Alfa', status: 'active' },
+      { id: CLINIC_2_ID, nome: 'Clinica Beta', status: 'active' },
+    ],
+  })
+
+  assert.equal(isClinicMembershipRole('owner'), false)
+  assert.equal(isClinicMembershipRole(null), false)
+  for (const role of ['clinic_admin', 'vet', 'recepcao']) assert.equal(isClinicMembershipRole(role), true)
+
+  // Preferida com papel inválido: tratada como sem vínculo; a primeira por ingresso
+  // também é inválida, então não há contexto (antes: contexto com papel 'owner').
+  assert.deepEqual(await resolveActiveClinicResult(client, USER_ID, CLINIC_1_ID), { ok: true, context: null })
+  assert.deepEqual(await resolveActiveClinicResult(client, USER_ID), { ok: true, context: null })
+  // Preferida válida continua resolvendo normalmente.
+  assert.deepEqual(await resolveActiveClinicResult(client, USER_ID, CLINIC_2_ID), {
+    ok: true,
+    context: { clinicId: CLINIC_2_ID, membershipRole: 'vet' },
+  })
+  // A lista omite a clínica cujo papel não é reconhecido (antes: aparecia com 'owner').
+  assert.deepEqual(await listActiveUserClinics(client, USER_ID), {
+    ok: true,
+    clinics: [{ clinicId: CLINIC_2_ID, clinicName: 'Clinica Beta', membershipRole: 'vet' }],
+  })
 })

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useCallback, useEffect } from 'react'
+import { useState, useCallback, useEffect, useRef } from 'react'
 import {
   salvarPeso,
   listarPesos,
@@ -26,6 +26,9 @@ import {
   X,
   PawPrint,
 } from 'lucide-react'
+import { Field, FormErrorSummary } from '@/components/ui/Field'
+import { useFormErrorFeedback } from '@/hooks/useFormErrorFeedback'
+import { orderedErrorLabels, withoutFieldError } from '@/lib/forms/field-a11y'
 
 // ─── Mini gráfico SVG de linha ─────────────────────────────────────────────
 
@@ -159,20 +162,31 @@ function registroAnterior(
     )[0]
 }
 
-function InputField({
-  id, label, hint, required, children,
-}: {
-  id: string; label: string; hint?: string; required?: boolean; children: React.ReactNode
-}) {
-  return (
-    <div>
-      <label htmlFor={id} className="block text-sm font-medium text-slate-700 dark:text-science-200 mb-1.5">
-        {label} {required && <span className="text-brand-500">*</span>}
-      </label>
-      {children}
-      {hint && <p className="mt-1 text-xs text-slate-400 dark:text-science-400">{hint}</p>}
-    </div>
-  )
+/** Campos do formulário em ordem de DOM (rótulos do resumo de erros, ITER-005 AC8). */
+const CAMPOS_FORM: { key: keyof FormState; label: string }[] = [
+  { key: 'nomePaciente', label: 'Nome do paciente' },
+  { key: 'data', label: 'Data' },
+  { key: 'especie', label: 'Espécie' },
+  { key: 'pesoKg', label: 'Peso atual (kg)' },
+  { key: 'ecc', label: 'Escore de Condição Corporal (ECC)' },
+  { key: 'observacoes', label: 'Observações' },
+]
+
+/**
+ * Cor de TEXTO do rótulo de cada ECC nesta tela (ITER-005 AC22: ≥ 4,5:1 nos dois temas).
+ * Substitui só a apresentação do campo `cor` de `ECC_DESCRICOES` (tons -500/-600 reprovavam);
+ * rótulo, descrição e escala não mudam. Pares medidos em tests/unit/iter005-contraste-selos.test.ts.
+ */
+const ECC_COR_TEXTO: Record<ECC, string> = {
+  1: 'text-red-700 dark:text-red-300',
+  2: 'text-red-700 dark:text-red-300',
+  3: 'text-orange-700 dark:text-orange-300',
+  4: 'text-amber-700 dark:text-amber-300',
+  5: 'text-emerald-700 dark:text-emerald-300',
+  6: 'text-yellow-800 dark:text-yellow-300',
+  7: 'text-orange-700 dark:text-orange-300',
+  8: 'text-red-700 dark:text-red-300',
+  9: 'text-red-800 dark:text-red-300',
 }
 
 // ─── Componente Principal ──────────────────────────────────────────────────
@@ -186,6 +200,8 @@ export function ControlePesoTool() {
   const [confirmLimpar, setConfirmLimpar] = useState(false)
   const [confirmDeletar, setConfirmDeletar] = useState<string | null>(null)
   const [eccAberto, setEccAberto] = useState(false)
+  const formRef = useRef<HTMLFormElement>(null)
+  const { summary, reportErrors, clearSummary } = useFormErrorFeedback(formRef)
 
   const carregarRegistros = useCallback(() => {
     setRegistros(listarPesos())
@@ -197,7 +213,7 @@ export function ControlePesoTool() {
     return () => window.clearTimeout(timer)
   }, [carregarRegistros])
 
-  function validar(): boolean {
+  function validar(): typeof erros {
     const e: typeof erros = {}
     const nome = form.nomePaciente.trim()
     if (!nome) e.nomePaciente = 'Informe o nome do paciente'
@@ -208,13 +224,20 @@ export function ControlePesoTool() {
     if (!form.ecc) e.ecc = 'Selecione o ECC'
     if (!form.data) e.data = 'Informe a data'
     else if (form.data > dataAtualISO()) e.data = 'A data não pode estar no futuro'
-    setErros(e)
-    return Object.keys(e).length === 0
+    return e
+  }
+
+  function alterar<K extends keyof FormState>(campo: K, valor: FormState[K]) {
+    setForm((atual) => ({ ...atual, [campo]: valor }))
+    setErros((atuais) => withoutFieldError(atuais, campo))
   }
 
   function handleSalvar(e: React.FormEvent) {
     e.preventDefault()
-    if (!validar()) return
+    const errosValidacao = validar()
+    setErros(errosValidacao)
+    reportErrors(orderedErrorLabels(CAMPOS_FORM, errosValidacao))
+    if (Object.keys(errosValidacao).length > 0) return
     try {
       salvarPeso({
         nomePaciente: form.nomePaciente.trim(),
@@ -226,6 +249,7 @@ export function ControlePesoTool() {
       })
       setForm(criarFormInicial())
       setErros({})
+      clearSummary()
       setMostrarForm(false)
       carregarRegistros()
     } catch (error) {
@@ -295,7 +319,7 @@ export function ControlePesoTool() {
           )}
           <button
             onClick={() => setMostrarForm(!mostrarForm)}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-teal-600 text-white font-semibold text-sm hover:bg-teal-700 transition-colors shadow-sm shadow-teal-600/20"
+            className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-teal-700 text-white font-semibold text-sm hover:bg-teal-800 transition-colors shadow-sm shadow-teal-700/20"
           >
             <Plus className="h-4 w-4" aria-hidden />
             Registrar Peso
@@ -317,145 +341,148 @@ export function ControlePesoTool() {
               <X className="h-5 w-5" aria-hidden />
             </button>
           </div>
-          <form onSubmit={handleSalvar} noValidate>
+          <form ref={formRef} onSubmit={handleSalvar} noValidate>
+            <FormErrorSummary text={summary} />
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {/* Nome do paciente */}
-              <InputField
+              <Field
                 id="nomePaciente"
                 label="Nome do paciente"
+                requirement="required"
                 hint="Usado com a espécie para separar o histórico de cada paciente"
-                required
+                error={erros.nomePaciente}
               >
-                <input
-                  id="nomePaciente"
-                  value={form.nomePaciente}
-                  onChange={(e) => setForm({ ...form, nomePaciente: e.target.value })}
-                  placeholder="Ex: Thor, Mia…"
-                  maxLength={120}
-                  required
-                  aria-invalid={Boolean(erros.nomePaciente)}
-                  aria-describedby={erros.nomePaciente ? 'nomePaciente-erro' : undefined}
-                  className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-science-400 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
-                />
-                {erros.nomePaciente && (
-                  <p id="nomePaciente-erro" className="mt-1 text-xs text-red-600 dark:text-red-400">
-                    {erros.nomePaciente}
-                  </p>
+                {(control) => (
+                  <input
+                    {...control}
+                    value={form.nomePaciente}
+                    onChange={(e) => alterar('nomePaciente', e.target.value)}
+                    placeholder="Ex: Thor, Mia…"
+                    maxLength={120}
+                  />
                 )}
-              </InputField>
+              </Field>
 
-              {/* Data */}
-              <InputField id="data" label="Data" required>
-                <input
-                  id="data"
-                  type="date"
-                  value={form.data}
-                  onChange={(e) => setForm({ ...form, data: e.target.value })}
-                  max={dataAtualISO()}
-                  required
-                  aria-invalid={Boolean(erros.data)}
-                  aria-describedby={erros.data ? 'data-erro' : undefined}
-                  className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
-                />
-                {erros.data && <p id="data-erro" className="mt-1 text-xs text-red-600 dark:text-red-400">{erros.data}</p>}
-              </InputField>
+              <Field id="data" label="Data" requirement="required" error={erros.data}>
+                {(control) => (
+                  <input
+                    {...control}
+                    type="date"
+                    value={form.data}
+                    onChange={(e) => alterar('data', e.target.value)}
+                    max={dataAtualISO()}
+                  />
+                )}
+              </Field>
 
-              {/* Espécie */}
-              <InputField id="especie" label="Espécie" required>
-                <select
-                  id="especie"
-                  value={form.especie}
-                  onChange={(e) => setForm({ ...form, especie: e.target.value as Especie })}
-                  className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 bg-white dark:bg-white/5"
-                >
-                  <option value="">Selecione…</option>
-                  <option value="cao">Cão</option>
-                  <option value="gato">Gato</option>
-                </select>
-                {erros.especie && <p className="mt-1 text-xs text-red-600 dark:text-red-400">{erros.especie}</p>}
-              </InputField>
-
-              {/* Peso */}
-              <InputField id="pesoKg" label="Peso atual (kg)" required>
-                <input
-                  id="pesoKg"
-                  type="number"
-                  step="0.05"
-                  min="0.1"
-                  max="200"
-                  value={form.pesoKg}
-                  onChange={(e) => setForm({ ...form, pesoKg: e.target.value })}
-                  placeholder="Ex: 8.5"
-                  className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-science-400 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
-                />
-                {erros.pesoKg && <p className="mt-1 text-xs text-red-600 dark:text-red-400">{erros.pesoKg}</p>}
-              </InputField>
-
-              {/* ECC com dropdown visual */}
-              <div className="sm:col-span-2">
-                <label className="block text-sm font-medium text-slate-700 dark:text-science-200 mb-1.5">
-                  Escore de Condição Corporal (ECC) <span className="text-brand-500">*</span>
-                </label>
-                <div className="relative">
-                  <button
-                    type="button"
-                    onClick={() => setEccAberto(!eccAberto)}
-                    className="w-full flex items-center justify-between px-4 py-3 rounded-xl border border-slate-200 dark:border-white/10 text-sm bg-white dark:bg-white/5 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500 hover:bg-slate-50 dark:hover:bg-white/10 transition-colors"
+              <Field id="especie" label="Espécie" requirement="required" error={erros.especie}>
+                {(control) => (
+                  <select
+                    {...control}
+                    value={form.especie}
+                    onChange={(e) => alterar('especie', e.target.value as Especie)}
                   >
-                    {form.ecc
-                      ? <span className={ECC_DESCRICOES[form.ecc as ECC].cor + ' font-medium'}>{ECC_DESCRICOES[form.ecc as ECC].label}</span>
-                      : <span className="text-slate-400 dark:text-science-400">Selecione o ECC (1–9)…</span>
-                    }
-                    <ChevronDown className={`h-4 w-4 text-slate-400 dark:text-science-400 transition-transform ${eccAberto ? 'rotate-180' : ''}`} aria-hidden />
-                  </button>
-                  {eccAberto && (
-                    <div className="absolute top-full mt-1 left-0 right-0 bg-white dark:bg-[#0F2244] border border-slate-200 dark:border-white/10 rounded-2xl shadow-xl z-20 overflow-hidden">
-                      {(Object.entries(ECC_DESCRICOES) as [string, { label: string; descricao: string; cor: string }][]).map(([ecc, info]) => (
-                        <button
-                          key={ecc}
-                          type="button"
-                          onClick={() => {
-                            setForm({ ...form, ecc: Number(ecc) as ECC })
-                            setEccAberto(false)
-                          }}
-                          className={`w-full text-left px-4 py-3 hover:bg-slate-50 dark:hover:bg-white/5 transition-colors border-b border-slate-50 dark:border-white/10 last:border-0 ${form.ecc === Number(ecc) ? 'bg-teal-50 dark:bg-white/10' : ''}`}
-                        >
-                          <p className={`text-sm font-semibold ${info.cor}`}>{info.label}</p>
-                          <p className="text-xs text-slate-500 dark:text-science-300 mt-0.5">{info.descricao}</p>
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
-                {erros.ecc && <p className="mt-1 text-xs text-red-600 dark:text-red-400">{erros.ecc}</p>}
-              </div>
+                    <option value="">Selecione…</option>
+                    <option value="cao">Cão</option>
+                    <option value="gato">Gato</option>
+                  </select>
+                )}
+              </Field>
 
-              {/* Observações */}
-              <div className="sm:col-span-2">
-                <InputField id="observacoes" label="Observações" hint="Opcional — condição clínica, eventos relevantes…">
+              <Field id="pesoKg" label="Peso atual (kg)" requirement="required" error={erros.pesoKg}>
+                {(control) => (
+                  <input
+                    {...control}
+                    type="number"
+                    step="0.05"
+                    min="0.1"
+                    max="200"
+                    value={form.pesoKg}
+                    onChange={(e) => alterar('pesoKg', e.target.value)}
+                    placeholder="Ex: 8.5"
+                  />
+                )}
+              </Field>
+
+              {/* ECC com menu visual: botão nomeado por rótulo + valor (aria-labelledby), sem
+                  aria-invalid (não admitido em button); o foco no primeiro inválido o alcança
+                  por [data-field-invalid] (ITER-005 AC8, especificação §6.7). */}
+              <Field
+                id="ecc"
+                label="Escore de Condição Corporal (ECC)"
+                requirement="required"
+                error={erros.ecc}
+                className="sm:col-span-2"
+              >
+                {(control, meta) => (
+                  <div className="relative" data-field-invalid={meta.invalid ? '' : undefined}>
+                    <button
+                      id={control.id}
+                      type="button"
+                      onClick={() => setEccAberto(!eccAberto)}
+                      aria-labelledby={`${meta.labelId} ${control.id}`}
+                      aria-describedby={control['aria-describedby']}
+                      aria-expanded={eccAberto}
+                      data-invalid={meta.invalid ? '' : undefined}
+                      className={`${control.className} flex items-center justify-between text-left hover:bg-slate-50 dark:hover:bg-white/10 data-invalid:border-red-600 dark:data-invalid:border-red-400`}
+                    >
+                      {form.ecc
+                        ? <span className={`${ECC_COR_TEXTO[form.ecc as ECC]} font-medium`}>{ECC_DESCRICOES[form.ecc as ECC].label}</span>
+                        : <span className="text-slate-400 dark:text-science-400">Selecione o ECC (1–9)…</span>
+                      }
+                      <ChevronDown className={`h-4 w-4 text-slate-400 dark:text-science-400 transition-transform ${eccAberto ? 'rotate-180' : ''}`} aria-hidden />
+                    </button>
+                    {eccAberto && (
+                      <div className="absolute top-full mt-1 left-0 right-0 bg-white dark:bg-[#0F2244] border border-slate-200 dark:border-white/10 rounded-2xl shadow-xl z-20 overflow-hidden">
+                        {(Object.entries(ECC_DESCRICOES) as [string, { label: string; descricao: string; cor: string }][]).map(([ecc, info]) => (
+                          <button
+                            key={ecc}
+                            type="button"
+                            onClick={() => {
+                              alterar('ecc', Number(ecc) as ECC)
+                              setEccAberto(false)
+                            }}
+                            className={`w-full text-left px-4 py-3 hover:bg-slate-50 dark:hover:bg-white/5 transition-colors border-b border-slate-50 dark:border-white/10 last:border-0 ${form.ecc === Number(ecc) ? 'bg-teal-50 dark:bg-white/10' : ''}`}
+                          >
+                            <p className={`text-sm font-semibold ${ECC_COR_TEXTO[Number(ecc) as ECC]}`}>{info.label}</p>
+                            <p className="text-xs text-slate-500 dark:text-science-300 mt-0.5">{info.descricao}</p>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </Field>
+
+              <Field
+                id="observacoes"
+                label="Observações"
+                hint="Opcional — condição clínica, eventos relevantes…"
+                className="sm:col-span-2"
+              >
+                {(control) => (
                   <textarea
-                    id="observacoes"
+                    {...control}
                     rows={2}
                     value={form.observacoes}
-                    onChange={(e) => setForm({ ...form, observacoes: e.target.value })}
+                    onChange={(e) => alterar('observacoes', e.target.value)}
                     placeholder="Ex: Consulta de retorno, paciente hidratado…"
-                    className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-science-400 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 resize-none"
+                    className={`${control.className} resize-none`}
                   />
-                </InputField>
-              </div>
+                )}
+              </Field>
             </div>
 
             <div className="flex gap-3 mt-5">
               <button
                 type="submit"
-                className="flex-1 flex items-center justify-center gap-2 py-3 rounded-xl bg-teal-600 text-white font-bold text-sm hover:bg-teal-700 transition-colors"
+                className="flex-1 flex items-center justify-center gap-2 py-3 rounded-xl bg-teal-700 text-white font-bold text-sm hover:bg-teal-800 transition-colors"
               >
                 <CheckCircle2 className="h-4 w-4" aria-hidden />
                 Salvar Registro
               </button>
               <button
                 type="button"
-                onClick={() => { setMostrarForm(false); setForm(criarFormInicial()); setErros({}) }}
+                onClick={() => { setMostrarForm(false); setForm(criarFormInicial()); setErros({}); clearSummary() }}
                 className="px-4 py-3 rounded-xl border border-slate-200 dark:border-white/10 text-sm font-medium text-slate-600 dark:text-science-200 hover:bg-slate-50 dark:hover:bg-white/5 transition-colors"
               >
                 Cancelar
@@ -501,7 +528,7 @@ export function ControlePesoTool() {
           </p>
           <button
             onClick={() => setMostrarForm(true)}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-teal-600 text-white font-semibold text-sm hover:bg-teal-700 transition-colors"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-teal-700 text-white font-semibold text-sm hover:bg-teal-800 transition-colors"
           >
             <Plus className="h-4 w-4" aria-hidden />
             Registrar primeiro peso
@@ -531,7 +558,7 @@ export function ControlePesoTool() {
                 Apagar todos os {registros.length} registros? Esta ação não pode ser desfeita.
               </p>
               <div className="flex gap-2">
-                <button onClick={handleLimpar} className="px-3 py-1.5 rounded-lg bg-red-500 text-white text-xs font-bold hover:bg-red-600 transition-colors">
+                <button onClick={handleLimpar} className="px-3 py-1.5 rounded-lg bg-red-700 text-white text-xs font-bold hover:bg-red-800 transition-colors">
                   Apagar tudo
                 </button>
                 <button onClick={() => setConfirmLimpar(false)} className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-white/10 text-xs font-medium text-slate-600 dark:text-science-200 hover:bg-slate-50 dark:hover:bg-white/5 transition-colors">
@@ -565,7 +592,7 @@ export function ControlePesoTool() {
                       <span className="text-[10px] px-1.5 py-0.5 bg-slate-100 dark:bg-white/10 text-slate-500 dark:text-science-200 rounded font-medium">
                         {especiesLabel[r.especie]}
                       </span>
-                      <span className={`text-[10px] font-semibold ${ECC_DESCRICOES[r.ecc].cor}`}>
+                      <span className={`text-[10px] font-semibold ${ECC_COR_TEXTO[r.ecc]}`}>
                         ECC {r.ecc}
                       </span>
                     </div>

@@ -1,9 +1,12 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import Link from 'next/link'
 import { Zap, AlertTriangle, CheckCircle2, Info, ExternalLink, ArrowRight } from 'lucide-react'
 import { gradeAKI } from '@/lib/aki-grading'
+import { Field, FormErrorSummary } from '@/components/ui/Field'
+import { useFormErrorFeedback } from '@/hooks/useFormErrorFeedback'
+import { orderedErrorLabels, withoutFieldError } from '@/lib/forms/field-a11y'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -167,18 +170,13 @@ function classifyAKI(
 
 // ─── UI helpers ───────────────────────────────────────────────────────────────
 
-const inputCls  = 'w-full px-4 py-3 rounded-xl border border-slate-200 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-brand-500 bg-white'
-const selectCls = inputCls
-
-function Field({ id, label, hint, children }: { id: string; label: string; hint?: string; children: React.ReactNode }) {
-  return (
-    <div>
-      <label htmlFor={id} className="block text-sm font-medium text-slate-700 mb-1.5">{label}</label>
-      {children}
-      {hint && <p className="mt-1 text-xs text-slate-400">{hint}</p>}
-    </div>
-  )
-}
+// Campos com erro possível, em ordem de DOM (rótulos do resumo de erros, ITER-005 AC8).
+// O cartão do IRA continua claro no tema escuro (página `.ilha-clara`): os campos usam
+// `tone="light"` (sem variantes `dark:` sobre fundo branco).
+type IRAFieldKey = 'creat'
+const IRA_FIELDS: { key: IRAFieldKey; label: string }[] = [
+  { key: 'creat', label: 'Creatinina sérica atual (mg/dL)' },
+]
 
 function References() {
   const refs = [
@@ -216,6 +214,9 @@ export function IRACalculator() {
   const [result, setResult] = useState<AKIResult | null>(null)
   const [showPrev, setShowPrev] = useState(false)
   const [validationMessage, setValidationMessage] = useState('')
+  const [fieldErrors, setFieldErrors] = useState<Partial<Record<IRAFieldKey, string>>>({})
+  const formRef = useRef<HTMLFormElement>(null)
+  const { summary, reportErrors } = useFormErrorFeedback(formRef)
 
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -225,7 +226,11 @@ export function IRACalculator() {
     const hours     = showPrev ? parseFloat(fd.get('hours') as string) : null
     const uoStatus  = fd.get('uoStatus') as UOStatus
     const hasClinicalEvidence = fd.get('acuteEvidence') === 'on'
-    if (!creat || creat <= 0) return
+    const errors: Partial<Record<IRAFieldKey, string>> = {}
+    if (!creat || creat <= 0) errors.creat = 'Informe a creatinina sérica atual'
+    setFieldErrors(errors)
+    reportErrors(orderedErrorLabels(IRA_FIELDS, errors))
+    if (errors.creat) return
     const nextResult = classifyAKI(
       creat,
       prevCreat,
@@ -254,35 +259,44 @@ export function IRACalculator() {
           </p>
         </div>
 
-        <form onSubmit={handleSubmit} noValidate>
+        <form ref={formRef} onSubmit={handleSubmit} noValidate>
+          <FormErrorSummary text={summary} tone="light" />
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
 
-            <Field id="creat" label="Creatinina sérica atual (mg/dL) *"
-              hint="A faixa de creatinina não diferencia IRA de DRC sem contexto clínico.">
-              <input id="creat" name="creat" type="number" step="0.01" min="0.1" max="40"
-                placeholder="Ex: 3.8" className={inputCls} required />
+            <Field id="creat" name="creat" label="Creatinina sérica atual (mg/dL)" requirement="required"
+              hint="A faixa de creatinina não diferencia IRA de DRC sem contexto clínico."
+              error={fieldErrors.creat} tone="light">
+              {(control) => (
+                <input {...control} type="number" step="0.01" min="0.1" max="40"
+                  placeholder="Ex: 3.8"
+                  onChange={() => setFieldErrors(prev => withoutFieldError(prev, 'creat'))} />
+              )}
             </Field>
 
-            <Field id="uoStatus" label="Débito urinário (após fluidoterapia)"
-              hint="IRIS 2026: subgrau O se < 1 mL/kg/h ou ausência de urina por 6h.">
-              <select id="uoStatus" name="uoStatus" className={selectCls}>
-                <option value="normal">Normal (≥ 1 mL/kg/h)</option>
-                <option value="oliguria">Oligúria (&lt; 1 mL/kg/h)</option>
-                <option value="anuria">Sem produção de urina por 6h</option>
-                <option value="nao_avaliado">Não avaliado</option>
-              </select>
+            <Field id="uoStatus" name="uoStatus" label="Débito urinário (após fluidoterapia)"
+              hint="IRIS 2026: subgrau O se < 1 mL/kg/h ou ausência de urina por 6h." tone="light">
+              {(control) => (
+                <select {...control}>
+                  <option value="normal">Normal (≥ 1 mL/kg/h)</option>
+                  <option value="oliguria">Oligúria (&lt; 1 mL/kg/h)</option>
+                  <option value="anuria">Sem produção de urina por 6h</option>
+                  <option value="nao_avaliado">Não avaliado</option>
+                </select>
+              )}
             </Field>
 
-            <Field id="cause" label="Causa suspeita (informativo)">
-              <select id="cause" name="cause" className={selectCls}>
-                <option value="">Não identificada</option>
-                <option value="prerenal">Pré-renal (desidratação, hipotensão, choque)</option>
-                <option value="isquemia">Isquemia renal</option>
-                <option value="nefrotoxina">Nefrotóxico (AINEs, aminoglicosídeos, contraste)</option>
-                <option value="ureteral">Obstrução ureteral</option>
-                <option value="infeccioso">Infeccioso (leptospirose, pielonefrite)</option>
-                <option value="outro">Outro</option>
-              </select>
+            <Field id="cause" name="cause" label="Causa suspeita (informativo)" tone="light">
+              {(control) => (
+                <select {...control}>
+                  <option value="">Não identificada</option>
+                  <option value="prerenal">Pré-renal (desidratação, hipotensão, choque)</option>
+                  <option value="isquemia">Isquemia renal</option>
+                  <option value="nefrotoxina">Nefrotóxico (AINEs, aminoglicosídeos, contraste)</option>
+                  <option value="ureteral">Obstrução ureteral</option>
+                  <option value="infeccioso">Infeccioso (leptospirose, pielonefrite)</option>
+                  <option value="outro">Outro</option>
+                </select>
+              )}
             </Field>
           </div>
 
@@ -310,13 +324,15 @@ export function IRACalculator() {
 
           {showPrev && (
             <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-5 p-4 bg-slate-50 rounded-xl border border-slate-100">
-              <Field id="prevCreat" label="Creatinina anterior (mg/dL)">
-                <input id="prevCreat" name="prevCreat" type="number" step="0.01" min="0.1" max="40"
-                  placeholder="Ex: 1.2" className={inputCls} />
+              <Field id="prevCreat" name="prevCreat" label="Creatinina anterior (mg/dL)" tone="light">
+                {(control) => (
+                  <input {...control} type="number" step="0.01" min="0.1" max="40" placeholder="Ex: 1.2" />
+                )}
               </Field>
-              <Field id="hours" label="Intervalo entre dosagens (horas)">
-                <input id="hours" name="hours" type="number" step="1" min="1" max="168"
-                  placeholder="Ex: 24" className={inputCls} />
+              <Field id="hours" name="hours" label="Intervalo entre dosagens (horas)" tone="light">
+                {(control) => (
+                  <input {...control} type="number" step="1" min="1" max="168" placeholder="Ex: 24" />
+                )}
               </Field>
             </div>
           )}

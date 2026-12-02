@@ -10,10 +10,13 @@ import {
   saveExam,
 } from '@/lib/lab-free/storage'
 import { generateId } from '@/lib/lab-free/id'
-import { findAmbiguousLabInput } from '@/lib/lab-free/reference-status'
+import { findAmbiguousLabInput, findAmbiguousLabInputTarget } from '@/lib/lab-free/reference-status'
 import { FileText, X, Plus, Check, Trash2 } from 'lucide-react'
 import { LeadGate } from './LeadGate'
 import { useAccessibleDialog } from '@/hooks/useAccessibleDialog'
+import { Field, FormErrorSummary } from '@/components/ui/Field'
+import { useFormErrorFeedback } from '@/hooks/useFormErrorFeedback'
+import { describedBy, orderedErrorLabels, withoutFieldError } from '@/lib/forms/field-a11y'
 
 interface Props {
   patientId: string
@@ -29,6 +32,26 @@ function getLocalIsoDate(now = new Date()) {
   return localTime.toISOString().slice(0, 10)
 }
 
+type ExamFieldKey = 'examDate' | 'params'
+/** Campo da tabela de parâmetros ligado ao erro dos parâmetros (aria-invalid e foco). */
+type ParamErrorTarget = { index: number; field: 'name' | 'value' | 'refMin' | 'refMax' }
+
+const PARAMS_ERROR_ID = 'free-exam-params-erro'
+
+/** Nome acessível de cada campo da tabela (o mesmo `aria-label` dos inputs). */
+function paramInputLabel(target: ParamErrorTarget, param: LabParameter | undefined): string {
+  const ref = param?.name || target.index + 1
+  if (target.field === 'name') return `Parâmetro ${target.index + 1}`
+  if (target.field === 'value') return `Valor do parâmetro ${ref}`
+  if (target.field === 'refMin') return `Referência mínima do parâmetro ${ref}`
+  return `Referência máxima do parâmetro ${ref}`
+}
+
+/** Classes do tema escuro dos inputs da tabela (antes vinham do contêiner, por `[&_input]`). */
+const PARAM_INPUT_DARK =
+  'dark:border-white/10 dark:bg-white/5 dark:text-white dark:placeholder:text-science-500 dark:focus:bg-white/10 ' +
+  'aria-invalid:border-red-600 dark:aria-invalid:border-red-400'
+
 /**
  * Modal de inserção manual de exame laboratorial.
  * Modo file/OCR bloqueado exigindo cadastro.
@@ -41,7 +64,12 @@ export function FreeExamForm({ patientId, revision, onSaved, onCancel, onRefresh
     { name: '', value: '', unit: '' },
   ])
   const [showSuggestions, setShowSuggestions] = useState<number | null>(null)
+  // Erros de campo (data; parâmetros) × mensagem geral (limite, gravação) com role="alert".
   const [errorMsg, setErrorMsg] = useState('')
+  const [fieldErrors, setFieldErrors] = useState<Partial<Record<ExamFieldKey, string>>>({})
+  const [paramTarget, setParamTarget] = useState<ParamErrorTarget | null>(null)
+  const formRef = useRef<HTMLFormElement>(null)
+  const { summary, reportErrors } = useFormErrorFeedback(formRef)
   const [saving, setSaving] = useState(false)
   const saveInFlightRef = useRef(false)
   const examDateRef = useRef<HTMLInputElement>(null)
@@ -55,6 +83,8 @@ export function FreeExamForm({ patientId, revision, onSaved, onCancel, onRefresh
   function updateParam(idx: number, field: keyof LabParameter, value: string) {
     setParams(ps => ps.map((p, i) => (i === idx ? { ...p, [field]: value } : p)))
     setErrorMsg('')
+    setFieldErrors(prev => withoutFieldError(prev, 'params'))
+    setParamTarget(null)
   }
 
   function removeParam(idx: number) {
@@ -77,22 +107,38 @@ export function FreeExamForm({ patientId, revision, onSaved, onCancel, onRefresh
     ).slice(0, 6)
   }
 
-  async function handleSave() {
-    const validParams = params.filter(p => p.name.trim() && p.value.trim())
+  async function handleSave(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const validIndexes = params.flatMap((p, i) => (p.name.trim() && p.value.trim() ? [i] : []))
+    const validParams = validIndexes.map(i => params[i])
+    // Data e parâmetros são validados juntos, para o resumo listar os dois (especificação §6.7).
+    const errors: Partial<Record<ExamFieldKey, string>> = {}
+    let target: ParamErrorTarget | null = null
     if (!/^\d{4}-\d{2}-\d{2}$/.test(examDate) || examDate > today) {
-      setErrorMsg('Informe uma data de exame válida, igual ou anterior à data local de hoje.')
-      examDateRef.current?.focus()
-      return
+      errors.examDate = 'Informe uma data de exame válida, igual ou anterior à data local de hoje.'
     }
     if (validParams.length === 0) {
-      setErrorMsg('Informe ao menos um parâmetro e seu respectivo valor.')
-      return
+      errors.params = 'Informe ao menos um parâmetro e seu respectivo valor.'
+      target = { index: 0, field: 'name' }
+    } else {
+      const ambiguousNumber = findAmbiguousLabInput(validParams)
+      if (ambiguousNumber) {
+        errors.params = ambiguousNumber
+        const located = findAmbiguousLabInputTarget(validParams)
+        target = located ? { index: validIndexes[located.index], field: located.field } : { index: 0, field: 'name' }
+      }
     }
-    const ambiguousNumber = findAmbiguousLabInput(validParams)
-    if (ambiguousNumber) {
-      setErrorMsg(ambiguousNumber)
-      return
-    }
+    setFieldErrors(errors)
+    setParamTarget(target)
+    setErrorMsg('')
+    reportErrors(orderedErrorLabels(
+      [
+        { key: 'examDate', label: 'Data do Exame' },
+        { key: 'params', label: target ? paramInputLabel(target, params[target.index]) : 'Parâmetro 1' },
+      ],
+      errors,
+    ))
+    if (errors.examDate || errors.params) return
     if (saveInFlightRef.current) return
     saveInFlightRef.current = true
     setSaving(true)
@@ -136,7 +182,6 @@ export function FreeExamForm({ patientId, revision, onSaved, onCancel, onRefresh
         role="dialog"
         aria-modal="true"
         aria-labelledby="free-exam-dialog-title"
-        aria-describedby={errorMsg ? 'free-exam-error' : undefined}
         tabIndex={-1}
         className="w-full max-w-3xl max-h-[calc(100dvh-1.5rem)] animate-fade-up overflow-y-auto rounded-2xl border border-slate-100 bg-white shadow-2xl dark:border-white/10 dark:bg-[#0F2244]"
       >
@@ -153,33 +198,43 @@ export function FreeExamForm({ patientId, revision, onSaved, onCancel, onRefresh
           </button>
         </div>
 
-        <div aria-busy={saving} className="space-y-5 px-4 py-5 sm:px-6 dark:[&_h2]:text-white dark:[&_h3]:text-white dark:[&_label]:text-science-100 dark:[&_th]:text-science-400 dark:[&_input]:border-white/10 dark:[&_input]:bg-white/5 dark:[&_input]:text-white dark:[&_input]:placeholder:text-science-500 dark:[&_input:focus]:bg-white/10">
+        <form
+          ref={formRef}
+          onSubmit={handleSave}
+          noValidate
+          aria-busy={saving}
+          className="space-y-5 px-4 py-5 sm:px-6 dark:[&_h2]:text-white dark:[&_h3]:text-white dark:[&_th]:text-science-400"
+        >
+          <FormErrorSummary text={summary} className="empty:mb-0" />
           {/* Metadados */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div>
-              <label htmlFor="free-exam-date" className="mb-1 block text-xs font-semibold text-slate-600">Data do Exame *</label>
-              <input
-                ref={examDateRef}
-                id="free-exam-date"
-                type="date"
-                required
-                max={today}
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 outline-none transition-colors focus:border-brand-300 focus:bg-white"
-                value={examDate}
-                onChange={e => { setExamDate(e.target.value); setErrorMsg('') }}
-              />
-            </div>
-            <div>
-              <label htmlFor="free-exam-lab" className="mb-1 block text-xs font-semibold text-slate-600">Laboratório</label>
-              <input
-                id="free-exam-lab"
-                maxLength={120}
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 outline-none transition-colors focus:border-brand-300 focus:bg-white"
-                value={labName}
-                onChange={e => setLabName(e.target.value)}
-                placeholder="Nome do laboratório"
-              />
-            </div>
+            <Field id="free-exam-date" label="Data do Exame" requirement="required" error={fieldErrors.examDate}>
+              {(control) => (
+                <input
+                  {...control}
+                  ref={examDateRef}
+                  type="date"
+                  max={today}
+                  value={examDate}
+                  onChange={e => {
+                    setExamDate(e.target.value)
+                    setErrorMsg('')
+                    setFieldErrors(prev => withoutFieldError(prev, 'examDate'))
+                  }}
+                />
+              )}
+            </Field>
+            <Field id="free-exam-lab" label="Laboratório">
+              {(control) => (
+                <input
+                  {...control}
+                  maxLength={120}
+                  value={labName}
+                  onChange={e => setLabName(e.target.value)}
+                  placeholder="Nome do laboratório"
+                />
+              )}
+            </Field>
           </div>
 
           {/* Zona Lead — Upload bloqueado */}
@@ -219,7 +274,9 @@ export function FreeExamForm({ patientId, revision, onSaved, onCancel, onRefresh
                       <tr key={i} className="group transition-colors hover:bg-slate-50/50 dark:hover:bg-white/[0.03]">
                         <td className="relative px-2 py-1.5">
                           <input
-                            className="w-36 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs outline-none transition-colors focus:border-brand-300 focus:ring-1 focus:ring-brand-100"
+                            className={`w-36 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs outline-none transition-colors focus:border-brand-300 focus:ring-1 focus:ring-brand-100 ${PARAM_INPUT_DARK}`}
+                            aria-invalid={paramTarget?.index === i && paramTarget.field === 'name' ? true : undefined}
+                            aria-describedby={describedBy(null, paramTarget?.index === i && paramTarget.field === 'name' ? PARAMS_ERROR_ID : null)}
                             value={p.name}
                             maxLength={FREE_LAB_LIMITS.parameterName}
                             onChange={e => { updateParam(i, 'name', e.target.value); setShowSuggestions(i) }}
@@ -250,7 +307,9 @@ export function FreeExamForm({ patientId, revision, onSaved, onCancel, onRefresh
                         </td>
                         <td className="px-2 py-1.5">
                           <input
-                            className="w-20 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs outline-none transition-colors focus:border-brand-300"
+                            className={`w-20 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs outline-none transition-colors focus:border-brand-300 ${PARAM_INPUT_DARK}`}
+                            aria-invalid={paramTarget?.index === i && paramTarget.field === 'value' ? true : undefined}
+                            aria-describedby={describedBy(null, paramTarget?.index === i && paramTarget.field === 'value' ? PARAMS_ERROR_ID : null)}
                             value={p.value}
                             maxLength={FREE_LAB_LIMITS.parameterValue}
                             onChange={e => updateParam(i, 'value', e.target.value)}
@@ -260,7 +319,7 @@ export function FreeExamForm({ patientId, revision, onSaved, onCancel, onRefresh
                         </td>
                         <td className="px-2 py-1.5">
                           <input
-                            className="w-20 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs outline-none transition-colors focus:border-brand-300"
+                            className={`w-20 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs outline-none transition-colors focus:border-brand-300 ${PARAM_INPUT_DARK}`}
                             value={p.unit}
                             maxLength={FREE_LAB_LIMITS.unit}
                             onChange={e => updateParam(i, 'unit', e.target.value)}
@@ -270,7 +329,9 @@ export function FreeExamForm({ patientId, revision, onSaved, onCancel, onRefresh
                         </td>
                         <td className="px-2 py-1.5">
                           <input
-                            className="w-16 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs outline-none transition-colors focus:border-brand-300"
+                            className={`w-16 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs outline-none transition-colors focus:border-brand-300 ${PARAM_INPUT_DARK}`}
+                            aria-invalid={paramTarget?.index === i && paramTarget.field === 'refMin' ? true : undefined}
+                            aria-describedby={describedBy(null, paramTarget?.index === i && paramTarget.field === 'refMin' ? PARAMS_ERROR_ID : null)}
                             value={p.refMin ?? ''}
                             maxLength={FREE_LAB_LIMITS.reference}
                             onChange={e => updateParam(i, 'refMin', e.target.value)}
@@ -280,7 +341,9 @@ export function FreeExamForm({ patientId, revision, onSaved, onCancel, onRefresh
                         </td>
                         <td className="px-2 py-1.5">
                           <input
-                            className="w-16 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs outline-none transition-colors focus:border-brand-300"
+                            className={`w-16 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs outline-none transition-colors focus:border-brand-300 ${PARAM_INPUT_DARK}`}
+                            aria-invalid={paramTarget?.index === i && paramTarget.field === 'refMax' ? true : undefined}
+                            aria-describedby={describedBy(null, paramTarget?.index === i && paramTarget.field === 'refMax' ? PARAMS_ERROR_ID : null)}
                             value={p.refMax ?? ''}
                             maxLength={FREE_LAB_LIMITS.reference}
                             onChange={e => updateParam(i, 'refMax', e.target.value)}
@@ -314,6 +377,12 @@ export function FreeExamForm({ patientId, revision, onSaved, onCancel, onRefresh
             >
               <Plus className="h-3.5 w-3.5" /> Adicionar Parâmetro
             </button>
+            {fieldErrors.params && (
+              <p id={PARAMS_ERROR_ID} className="mt-2 flex items-start gap-1 text-xs font-medium text-red-700 dark:text-red-300">
+                <span className="sr-only">Erro: </span>
+                {fieldErrors.params}
+              </p>
+            )}
           </div>
 
           {errorMsg && (
@@ -325,8 +394,7 @@ export function FreeExamForm({ patientId, revision, onSaved, onCancel, onRefresh
           {/* Actions */}
           <div className="flex gap-3 border-t border-slate-100 pt-4 dark:border-white/10">
             <button
-              type="button"
-              onClick={handleSave}
+              type="submit"
               disabled={saving || !params.some(p => p.name.trim() && p.value.trim())}
               className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-brand-500 px-4 py-2.5 text-sm font-bold text-white shadow-md transition-all hover:-translate-y-0.5 hover:bg-brand-600 hover:shadow-lg disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0"
             >
@@ -341,7 +409,7 @@ export function FreeExamForm({ patientId, revision, onSaved, onCancel, onRefresh
               Cancelar
             </button>
           </div>
-        </div>
+        </form>
       </div>
     </div>
   )

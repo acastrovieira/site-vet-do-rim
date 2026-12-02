@@ -50,8 +50,8 @@ async function openWeightForm(page: Page) {
 
 async function createFreePatient(page: Page) {
   await page.getByRole('button', { name: /Cadastrar Primeiro Paciente|Novo Paciente/i }).first().click()
-  await page.getByLabel('Nome do Pet *', { exact: true }).fill('Rex E2E')
-  await page.getByLabel('Nome do Tutor *', { exact: true }).fill('Tutor E2E')
+  await page.getByLabel('Nome do Pet (obrigatório)', { exact: true }).fill('Rex E2E')
+  await page.getByLabel('Nome do Tutor (obrigatório)', { exact: true }).fill('Tutor E2E')
   await page.getByRole('button', { name: /Salvar Paciente/i }).click()
   await expect(page.getByRole('heading', { name: 'Rex E2E', exact: true })).toBeVisible()
 }

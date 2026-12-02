@@ -132,17 +132,29 @@ test.describe('public clinical tools', () => {
 
     const dialog = page.getByRole('dialog', { name: 'Novo Paciente' })
     await expect(dialog).toBeVisible()
-    await expect(page.getByLabel('Nome do Pet *', { exact: true })).toBeFocused()
+    const petName = page.getByLabel('Nome do Pet (obrigatório)', { exact: true })
+    const tutorName = page.getByLabel('Nome do Tutor (obrigatório)', { exact: true })
+    await expect(petName).toBeFocused()
     await page.getByRole('button', { name: /Salvar Paciente/i }).click()
-    await expect(dialog.getByRole('alert')).toContainText('Nome do pet é obrigatório')
+    // ITER-005 AC8: o erro fica no campo (aria-invalid + aria-describedby), o foco volta ao
+    // primeiro inválido e o resumo (contagem + nomes) sai na região viva role="status".
+    await expect(petName).toBeFocused()
+    await expect(petName).toHaveAttribute('aria-invalid', 'true')
+    await expect(petName).toHaveAccessibleDescription(/Nome do pet é obrigatório/)
+    await expect(tutorName).toHaveAttribute('aria-invalid', 'true')
+    await expect(tutorName).toHaveAccessibleDescription(/Nome do tutor é obrigatório/)
+    await expect(dialog.getByRole('status')).toHaveText('2 campos com erro: Nome do Pet, Nome do Tutor.')
+    await petName.fill('Rex')
+    await expect(petName).not.toHaveAttribute('aria-invalid', 'true')
+    await expect(dialog.getByText('Nome do pet é obrigatório.')).toHaveCount(0)
 
     await page.keyboard.press('Escape')
     await expect(dialog).toBeHidden()
     await expect(newPatientButton).toBeFocused()
 
     await newPatientButton.click()
-    await page.getByLabel('Nome do Pet *', { exact: true }).fill('Rex E2E')
-    await page.getByLabel('Nome do Tutor *', { exact: true }).fill('Maria E2E')
+    await page.getByLabel('Nome do Pet (obrigatório)', { exact: true }).fill('Rex E2E')
+    await page.getByLabel('Nome do Tutor (obrigatório)', { exact: true }).fill('Maria E2E')
     await page.getByRole('button', { name: /Salvar Paciente/i }).click()
 
     await expect(page.getByRole('heading', { name: 'Rex E2E', exact: true })).toBeVisible()
@@ -165,8 +177,8 @@ test.describe('public clinical tools', () => {
 
     await page.getByRole('button', { name: /Cadastrar Primeiro Paciente|Novo Paciente/i }).first().click()
     const dialog = page.getByRole('dialog', { name: 'Novo Paciente' })
-    await page.getByLabel('Nome do Pet *', { exact: true }).fill('Rex E2E')
-    await page.getByLabel('Nome do Tutor *', { exact: true }).fill('Maria E2E')
+    await page.getByLabel('Nome do Pet (obrigatório)', { exact: true }).fill('Rex E2E')
+    await page.getByLabel('Nome do Tutor (obrigatório)', { exact: true }).fill('Maria E2E')
     await page.getByRole('button', { name: /Salvar Paciente/i }).click()
 
     await expect(dialog).toBeVisible()

@@ -59,3 +59,12 @@ O primeiro comando prova autoconsistência local. O segundo compara a branch com
 3. Comparar catálogo, policies, grants, funções e schema efetivo com a baseline esperada.
 4. Registrar o hash do artefato remoto apenas se houver evidência byte a byte confiável; caso contrário, manter `remoteArtifactSha256: null` e reconciliar pelo estado estrutural.
 5. Produzir nova migration forward para qualquer correção remota. Não editar novamente um arquivo histórico.
+
+## Adendo ITER-004 (2026-12-02): atestação remota por workflow somente leitura
+
+- **O manifesto não muda de natureza.** `supabase/migration-integrity.json` continua com `remoteAttestation: false`: ele prova o histórico do Git, não o estado de um banco.
+- **A atestação remota passa a ter fonte automatizada:** o workflow `.github/workflows/schema-drift.yml` (dormente até o dono criar a credencial) executa `web/scripts/schema-drift-check.mjs`, que compara as versões em `supabase_migrations.schema_migrations` do alvo com `supabase/migrations/` e com o manifesto e falha com relatório sem PII (só versões e contagens) quando há versão desconhecida no alvo, divergência entre repositório e manifesto, ou migration pendente (esta última tolerável por `allow_pending`, para produção enquanto os runbooks de iteração não forem executados). Opcionalmente roda os pacotes somente leitura de `web/scripts/staging-audit/sql/` e falha em status `FALHA`.
+- **Somente leitura por construção:** role dedicada `drift_reader` com `SELECT (version)` apenas, `default_transaction_read_only = on` na role e na sessão, transação `READ ONLY`, timeouts, TLS por padrão, conexão por variáveis `PG*` (nunca na linha de comando nem no log). Nada de `db push`, `migration repair` ou `db diff --linked` (Decisão 7 continua valendo).
+- **Alvo:** staging sempre que existir; produção só com autorização explícita do dono (`DRIFT_PRODUCTION_ENABLED`). O resultado de cada execução em produção entra em `docs/STATUS.md` como evidência (contagens), no lugar da conferência manual pelo SQL Editor.
+- **Tipos gerados:** o job `Database Types` do `ci.yml` regenera `web/src/types/database.generated.ts` a partir do replay local das migrations e falha com `git diff --exit-code` se o arquivo commitado divergir. Isso prova coerência entre migrations e tipos do app, não igualdade com produção.
+- Runbook: [`docs/runbooks/iter-004-ativacao-ci-staging.md`](../runbooks/iter-004-ativacao-ci-staging.md), §7.

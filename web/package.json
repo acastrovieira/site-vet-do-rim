@@ -23,6 +23,7 @@
     "check:audit": "node scripts/verify-dependency-audit.mjs",
     "check:predeploy": "node scripts/predeploy-check.mjs",
     "check:remote-readiness": "node scripts/remote-readiness-check.mjs",
+    "check:schema-drift": "node scripts/schema-drift-check.mjs",
     "prepare:ocr-assets": "node scripts/prepare-ocr-assets.mjs",
     "audit:staging": "node scripts/staging-audit.mjs",
     "test:e2e": "cross-env PORT=3310 PLAYWRIGHT_HOST=127.0.0.1 PLAYWRIGHT_REUSE_EXISTING_SERVER=0 playwright test --project=chromium --workers=1",

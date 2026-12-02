@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
-import { expectLabArea, getE2ECredentials, loginWithSupabaseCredentials } from './auth-utils'
+import { expectLabArea, expectPatientListLoaded, getE2ECredentials, loginWithSupabaseCredentials } from './auth-utils'
 import { expectDocumentTheme, expectNoAxeViolations, emulateColorScheme, type ColorScheme } from './axe-utils'
 
 /**
@@ -105,9 +105,6 @@ test.describe('axe: área logada (AC27)', () => {
       await visit(page, '/lab', theme)
       await expectNoAxeViolations(page, testInfo, '/lab', theme)
 
-      await visit(page, '/lab/pacientes', theme)
-      await expectNoAxeViolations(page, testInfo, '/lab/pacientes', theme)
-
       await visit(page, '/lab/pacientes/novo', theme)
       await expectNoAxeViolations(page, testInfo, '/lab/pacientes/novo#vazio', theme)
       await page.getByRole('button', { name: /Salvar paciente/i }).click()
@@ -142,6 +139,24 @@ test.describe('axe: área logada (AC27)', () => {
       await expect(page.locator('#manual-exam-erro')).toBeVisible()
       await expect(manual.getByRole('textbox', { name: 'Creatinina', exact: true })).toHaveAttribute('aria-invalid', 'true')
       await expectNoAxeViolations(page, testInfo, '/lab/pacientes/[petId]/laudos#lancamento-manual-erro', theme)
+    })
+
+    // Estado separado (nota do @po 0.12): o axe só mede `/lab/pacientes` depois de
+    // provar que a lista renderizou com a linha do paciente sintético e sem a tela
+    // "Não foi possível carregar os pacientes". Enquanto o defeito B1 (embed ambíguo
+    // `tutores(nome)`, PGRST201; story própria) não estiver no main, este teste
+    // falha com mensagem explícita e o estado fica "não verificado" no gate, sem
+    // derrubar os demais estados do /lab. Não usar skip/fixme aqui.
+    test(`/lab/pacientes: lista renderizada (sem a tela de erro; B1) [${theme}]`, async ({ page }, testInfo) => {
+      test.setTimeout(60_000)
+      await login(page, theme)
+      await visit(page, '/lab/pacientes', theme)
+      const patientList = await expectPatientListLoaded(page)
+      await expect(patientList).toBeVisible()
+      await expect(
+        patientList.getByRole('row').filter({ has: page.locator(`a[href="/lab/pacientes/${petId}"]`) }),
+      ).toBeVisible()
+      await expectNoAxeViolations(page, testInfo, '/lab/pacientes', theme)
     })
 
     test(`revisor de leitura, diálogo de confirmação e tabela evolutiva [${theme}]`, async ({ page }, testInfo) => {

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { expectLabArea, getE2ECredentials, loginWithSupabaseCredentials } from './auth-utils'
+import { expectLabArea, expectPatientListLoaded, getE2ECredentials, loginWithSupabaseCredentials } from './auth-utils'
 
 const vetCredentials = getE2ECredentials('vet')
 
@@ -72,9 +72,10 @@ test.describe('Lab Evolution real CRUD', () => {
     expect(petId).toBeTruthy()
 
     await page.goto('/lab/pacientes')
-    await expect(page.getByRole('table', { name: /Lista de pacientes/i })).toBeVisible()
-    await expect(page.getByText(petName)).toBeVisible()
-    await expect(page.getByText(tutorEditedName)).toBeVisible()
+    const patientList = await expectPatientListLoaded(page)
+    await expect(patientList).toBeVisible()
+    await expect(patientList.getByText(petName)).toBeVisible()
+    await expect(patientList.getByText(tutorEditedName)).toBeVisible()
 
     const petPatch = await page.evaluate(async ({ petId, petEditedName }) => {
       const res = await fetch(`/api/pets/${petId}`, {
@@ -96,7 +97,11 @@ test.describe('Lab Evolution real CRUD', () => {
     await expect(page.getByText('SRD renal', { exact: true })).toBeVisible()
     await expect(page.getByText('13.1 kg', { exact: true })).toBeVisible()
     await expect(page.getByText('Em tratamento', { exact: true }).first()).toBeVisible()
-    await expect(page.getByRole('link', { name: /Analisar laudo/i })).toBeVisible()
+    // B3 (ITER-005): o link do cabeçalho "Laudos e Exames" mudou de "Analisar laudo"
+    // para "Enviar e estruturar laudo" em 8853e78 (2026-08-24); confere também o destino.
+    const laudosLink = page.getByRole('link', { name: 'Enviar e estruturar laudo', exact: true })
+    await expect(laudosLink).toBeVisible()
+    await expect(laudosLink).toHaveAttribute('href', `/lab/pacientes/${petId}/laudos`)
 
     await page.goto(`/lab/pacientes/${petId}/laudos`)
     await expect(page.getByRole('button', { name: /Arraste o laudo PDF aqui/i })).toBeVisible()
@@ -151,6 +156,8 @@ test.describe('Lab Evolution real CRUD', () => {
       ])
 
       await page.goto('/lab/pacientes')
+      // Ausência só prova isolamento se a lista renderizou (não a tela de erro).
+      await expectPatientListLoaded(page)
       await expect(page.getByText(petEditedName)).toHaveCount(0)
 
       const crossClinicPatch = await page.evaluate(async ({ currentPetId }) => {
@@ -174,7 +181,7 @@ test.describe('Lab Evolution real CRUD', () => {
       ])
 
       await page.goto('/lab/pacientes')
-      await expect(page.getByText(petEditedName)).toBeVisible()
+      await expect((await expectPatientListLoaded(page)).getByText(petEditedName)).toBeVisible()
     }
   })
 })

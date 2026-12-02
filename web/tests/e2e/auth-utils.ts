@@ -58,6 +58,31 @@ export async function expectLabArea(page: Page) {
   await expect(page.getByRole('button', { name: /Abrir menu/i })).toBeVisible()
 }
 
+export const PATIENT_LIST_LOAD_ERROR = 'Não foi possível carregar os pacientes'
+
+/**
+ * ITER-005 (AC27, nota do @po 0.12): prova que `/lab/pacientes` renderizou a
+ * lista (tabela ou estado vazio) e NÃO a tela de erro da consulta. Sem isso, o
+ * axe e as asserções de ausência passavam medindo a tela de erro. Enquanto o
+ * defeito B1 (embed ambíguo `tutores(nome)`, PGRST201; story própria) não
+ * estiver corrigido, esta asserção falha com a mensagem abaixo, de propósito.
+ */
+export async function expectPatientListLoaded(page: Page) {
+  const list = page.getByRole('table', { name: 'Lista de pacientes', exact: true })
+  const empty = page.getByText(/^Nenhum paciente (?:cadastrado|encontrado)$/)
+  const loadError = page.getByText(PATIENT_LIST_LOAD_ERROR, { exact: true })
+
+  await expect(list.or(empty).or(loadError).first()).toBeVisible()
+  await expect(
+    loadError,
+    `/lab/pacientes mostrou "${PATIENT_LIST_LOAD_ERROR}": a consulta da lista falhou. `
+      + 'Defeito B1 (embed ambíguo tutores(nome), PGRST201; story própria, fora da ITER-005). '
+      + 'O estado /lab/pacientes do AC27 fica "não verificado" até B1 estar no main.',
+  ).toHaveCount(0)
+  await expect(list.or(empty).first()).toBeVisible()
+  return list
+}
+
 export async function expectTutorPortal(page: Page) {
   await expect(page).toHaveURL(/\/portal(?:[/?#]|$)/)
   await expect(page.getByRole('heading', { name: /portal do tutor|ola/i })).toBeVisible()

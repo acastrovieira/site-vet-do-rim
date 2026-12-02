@@ -26,7 +26,7 @@ export function LeadGate({ title, description }: LeadGateProps) {
           <Lock className="h-5 w-5 text-brand-500 dark:text-gold-400" strokeWidth={2} aria-hidden />
         </div>
 
-        <h4 className="font-display text-sm font-bold text-slate-700 dark:text-white">{title}</h4>
+        <h3 className="font-display text-sm font-bold text-slate-700 dark:text-white">{title}</h3>
         <p className="max-w-xs text-xs leading-relaxed text-slate-500 dark:text-science-200">{description}</p>
         <p className="max-w-xs text-xs leading-relaxed text-slate-500 dark:text-science-200">
           {'Recurso do acesso profissional. O auto cadastro profissional permanece indisponível até a implantação do processo seguro de aprovação.'}

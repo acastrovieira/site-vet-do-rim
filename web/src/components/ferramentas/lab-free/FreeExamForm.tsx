@@ -240,7 +240,7 @@ export function FreeExamForm({ patientId, revision, onSaved, onCancel, onRefresh
           {/* Zona Lead — Upload bloqueado */}
           <LeadGate
             title="Upload Automático de Exames"
-            description="Envie PDFs, fotos ou imagens de exames e o sistema extrai os parâmetros automaticamente via IA. Crie uma conta gratuita para testar."
+            description="Envie PDFs, fotos ou imagens de exames e o sistema extrai os parâmetros automaticamente via IA."
           />
 
           {/* Inserção Manual */}

@@ -238,7 +238,7 @@ export function FreeDashboard({
             />
             <LeadGate
               title="Gestão de Prontuários Completa"
-              description="Armazenamento na nuvem com histórico, laudos de imagem (ultrassom, raio-x) e muito mais criando uma conta gratuita."
+              description="Armazenamento na nuvem com histórico, laudos de imagem (ultrassom, raio-x) e muito mais."
             />
           </div>
         )}

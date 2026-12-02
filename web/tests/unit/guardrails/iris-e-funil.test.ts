@@ -199,3 +199,16 @@ test('ITER-005 AC19: LeadGate e banner da planilha usam o vocabulário de aprova
   assert.match(app, /fazem parte do acesso profissional, em implantação\./)
   assert.match(app, /<a href="\/auth\/login"[^>]*>\s*Já tenho conta — entrar\s*<\/a>/)
 })
+
+test('ITER-005 AC19: nenhum "conta gratuita" na planilha gratuita; LeadGate sem botão de envio implícito', () => {
+  const files = sourceFiles('src/components/ferramentas/lab-free')
+  assert.ok(files.length >= 8, 'varredura de lab-free vazia')
+  const offenders = files.filter((file) => /conta gratuita/i.test(read(file)))
+  assert.deepEqual(offenders, [])
+  // O LeadGate é renderizado dentro do <form> do FreeExamForm: um <button> sem type="button"
+  // enviaria o formulário. Todo <button> dele precisa declarar type="button".
+  const gate = read('src/components/ferramentas/lab-free/LeadGate.tsx')
+  const buttons = [...gate.matchAll(/<button\b[^>]*>/g)].map((m) => m[0])
+  assert.deepEqual(buttons.filter((tag) => !/type="button"/.test(tag)), [])
+  assert.match(gate, /<h3 className="[^"]*">\{title\}<\/h3>/, 'título do gate segue a hierarquia (h2 do painel/diálogo → h3)')
+})

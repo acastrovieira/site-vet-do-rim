@@ -2,7 +2,7 @@
 
 ## Status
 
-InReview
+InProgress
 
 **Executor:** @ux-design-expert, com o squad **design-chief**, especifica (tokens de contraste com medição, contrato do componente `Field`, padrão de foco e erro, texto do aviso IRIS, alternativa textual dos gráficos, política de toasts) **antes** de qualquer implementação; @dev implementa; @qa adiciona o axe ao Playwright, escreve os testes de teclado e de árvore de acessibilidade, entrega o roteiro de leitor de tela e fecha com `*qa-gate`; @devops faz push e PR depois do Done (exclusivo).
 **Quality gate:** @qa (`*qa-gate`), diferente dos executores. CodeRabbit: a CLI só roda em WSL e este ambiente não tem WSL (mesmo padrão de `ITER-000` a `ITER-004`); revisão manual do @qa, registrada em QA Results.
@@ -882,11 +882,111 @@ Base: `7b1a717` + edições do @po na story (0.12). Escopo: só B3 e a prova da 
 
 ## QA Results
 
-_A preencher pelo @qa (`*qa-gate`). Registrar o que foi verificado, o que não foi (leitor de tela real, fluxos autenticados sem stack, produção) e os achados com severidade._
+### Review Date: 2026-12-02 (iteração 1)
+
+### Reviewed By: Quinn (@qa), `*qa-gate`. Base `a67c640`, HEAD `04bb31a` (o último commit só toca a LAB-FIX-001)
+
+**Veredito: FAIL.** O código está bom: invariantes intactas, gates verdes, axe sem exceção e 10 de 10 mutações detectadas. A story volta por dois ACs de entrega não cumpridos (AC25 e AC31) e por um defeito conhecido de troca trivial (N1). Lista de correção no fim desta seção. Todos os números abaixo foram reexecutados pelo @qa.
+
+**Gates (saída real, Node 22.23.5)**
+- `npm run lint` exit 0 · `npm run typecheck` exit 0 · `npm test` **746/746**, piso OK (`src/lib/**` 92,09/91,76/94,33; `src/app/api/**` 92,39/79,55/94,55; `coverage-floor.json` sem diff) · `check:migrations` PASS (44) · `check:edge` PASS.
+- `npm --prefix web run build` (placeholders do `ci.yml`) exit 0, 29/29 páginas. A tabela de rotas, comparada com a seção 6 da especificação, tem uma única diferença: a linha `/ferramentas/calculadora-tfg` saiu. A única `ƒ` pública continua `/ferramentas/injuria-renal-aguda`.
+- `npm run check:predeploy` **exit 0**: E2E public **153 passed, 4 skipped** (os de `auth.spec.ts`, por credencial), **0 failed**. Rodaram `accessibility-axe` (**46** estados) e `accessibility-keyboard` (**22**). `axe-exceptions.json` está com `"exceptions": []`, sem `disableRules` nem `bypassCSP`.
+- Lockfile: `npm ci --ignore-scripts` numa cópia limpa terminou com exit 0 e o lockfile inalterado; `@axe-core/playwright@4.14.1` → `axe-core@4.14.1`, deduplicado.
+- `graphify update .` foi rodado pelo @qa, exit 0.
+
+**Ciclos locais** (stack com imagens em cache, sem pull; 44 migrations; ao final, 0 usuários, pets, tutores e objetos; `supabase stop --no-backup`; `web/AGENTS.md` revertido)
+- `E2E_LOCAL_PROJECTS=chromium node scripts/e2e-upload-ia-cycle.mjs --local --local-extraction`: **8 passed, 2 failed**. Verdes: axe "páginas e formulários do /lab" e "revisor, diálogo e tabela" [light, dark]; `lab-acessivel` 3/3; `local-extraction-auth` 1/1. Vermelhos: `/lab/pacientes: lista renderizada (B1)` [light, dark].
+- `node scripts/e2e-lab-crud-cycle.mjs --local`: **1 passed** (mobile shell) e **1 failed** (CRUD; para em `waitForURL`, `:67`, por B2). O fixture corrigido funciona.
+- Classificação do AC27: os estados autenticados medidos têm 0 violações nos dois temas, sem exceção. **`/lab/pacientes`: "não verificado"** até B1 (LAB-FIX-001) estar no `main`.
+
+**Invariantes e IRIS**
+- `git diff a67c640..HEAD` está vazio em `tfg-calculator.ts`, nas 3 libs e nos 3 componentes contidos, em `tests/unit/support/`, em `clinical-homologation-gates.test.ts` (sem nem o comentário), em `caracterizacao-*.test.ts`, em `aki-delta-golden.test.ts` e em `supabase/`. Caracterização: **26/26**, com 190 + 85 + 98 = **373** casos.
+- `computeStaging` é o corpo do `useMemo` de `a67c640`, sem mudança de regra: maior estágio entre creatinina e SDMA (SDMA > 0), `basis`, UPC ≥ 0 e PA > 0. `parseCreatinina` tem a mesma regra (> 0, vírgula aceita, sem teto).
+- Textos do IRIS: diff programático de `STAGE_META`/`PROT_META`/`BP_META` de `a67c640` contra `iris-staging-content.ts`: **78 folhas, 0 diferenças**.
+- Os 3 itens provisórios ficam em ponto único, marcados "aguardando aprovação do dono — bloqueia o merge". As 5 frases do aviso foram conferidas na origem (`calculadora-tfg/page.tsx:63-65`, `estadiamento-iris/page.tsx:47`, `tfg-calculator.ts:123` em `a67c640`); o único texto novo é o rótulo "Aviso". O AC13 e a DoD bloqueiam o merge até a resposta do dono.
+- CSP (`next start`): `/` e `/ferramentas/estadiamento-iris` têm 1 CSP, sem nonce, prerender e `s-maxage=31536000`. `/auth/login` tem 1 CSP com nonce e `private, no-store`. `/ferramentas/calculadora-tfg?x=1` responde 308 e preserva a query.
+- Piso do inventário 30 → 29: é o total real (30 `page.tsx` em `a67c640`, 29 hoje). Nenhuma asserção de classificação foi afrouxada. Os testes antigos alterados (`rotas-e-autorizacao` A1, `ui-e-textos`, `e2e-groups`, `referencias-clinicas`) mantêm a garantia original ou ficaram mais estritos.
+- Funil: `isProfessionalRole` usa os papéis de `/lab` em `ROLE_RULES` (admin e vet), a mesma regra de antes, e `ROLE_RULES` não tem diff. Nenhum link para `/auth/cadastro` fora de `/auth`. Os textos aprovados estão presentes, e a planilha não promete "interpretação clínica automática". O evento envia só `{ species, stage }`.
+- Segurança e PII: a única dependência nova é `@axe-core/playwright` 4.14.1 exata (dev). Não há segredo nem PII no diff.
+
+**Mutações (AC32), uma por vez, revertidas com `git checkout`: 10/10 detectadas**
+| # | Mutação | Detectada por |
+|---|---|---|
+| M1 | `--text-muted` claro → `#7A9BC8` | `a11y-contrast-tokens.test.ts` (2 testes) |
+| M2 | `window.confirm` em `AiResultReview` | guardrail `lab-acessivel` (AC20) + `rotas-e-autorizacao` A1 |
+| M3 | `<Link href="/auth/login">` em `not-found.tsx` | guardrail `iris-e-funil` (AC24) |
+| M4 | componente lendo `requiresAuth` | guardrail `iris-e-funil` (AC12) |
+| M5 | `function Field` local em `IRACalculator` | guardrail `field-unico` (AC10) |
+| M6 | `<th>` sem `scope` no `LabEvolutionTable` | guardrail `lab-acessivel` (AC15) |
+| M7 | toast de erro expira | `toast-policy.test.ts` (3 testes) |
+| M8 | região `role="status"` do IRIS removida | guardrail `iris-e-funil` (AC14) |
+| M9 | `await headers()` em `/legal/privacidade` | `iter003-csp-hybrid.test.ts` (inventário) |
+| M10 | `aria-label` do logotipo sem o texto visível (build de produção) | `accessibility-axe.spec.ts`: `label-content-name-mismatch` em 4/4 estados rodados |
+
+**Revisão visual** (Chromium 1243, build de produção; home, `/ferramentas`, IRIS com estágio 3, planilha com gráfico e `/auth/login`, claro e escuro, 1440 px e 390 px; imagens conferidas)
+- Não há quebra de layout nem sobreposição a 390 px. O aviso do IRIS, o gráfico e "Ver dados" estão legíveis nos dois temas.
+- **UX-001 (medium):** no tema escuro do IRIS, o botão "Classificar faixa de estadiamento IRIS" (`bg-brand-600` sobre o cartão `#0F2244`, cerca de 1,3:1) parece texto solto. O botão pressionado da Linguagem (`bg-brand-700`) tem a mesma cor do cartão, e o estado só aparece pelo check. O axe não mede isso.
+- Home: o texto sobre foto ou gradiente (legenda da citação, cartão sobre a foto) está legível mas fraco, como no débito registrado. No escuro, os ícones decorativos dos cartões e os check da "Formação" ficam quase invisíveis (UX-002, low). A 390 px, o banner de cookies cobre o botão do modal da planilha até ser dispensado (pré-existente).
+- Evidências (`docs/ux/evidencias/ITER-005/`, 24 arquivos, **14 MB**): os dois pares `*-home-hero-{claro,escuro}.png` são byte a byte idênticos. Os `depois-*` da Onda 1 não mostram o estado final, e só os `onda2-iris-*` batem com o atual (MNT-001, low).
+
+**Conferência dos ACs**
+| AC | Situação | Evidência / observação |
+|---|---|---|
+| 1 | Atendido | especificação com (a)–(h) |
+| 2 | Atendido | `a11y-contrast.ts` + teste de tokens (todas as paradas, inclusive `.text-gradient-sky`); M1 detectada |
+| 3 | Atendido | `--text-muted` consumido pelo utilitário `text-muted`; teste |
+| 4 | Atendido | `gold-700` no claro; teste |
+| 5 | Atendido | `.dark .text-gradient-brand` + `.text-gradient-sky` testados |
+| 6 | Atendido | badges no teste; "Estágio N" em texto |
+| 7 | Atendido | `Field` único; M5 detectada |
+| 8 | Atendido | migrações; mensagens idênticas (strings comparadas com `a67c640`) |
+| 9 | Atendido | foco e resumo; AC9 da data no E2E autenticado verde |
+| 10 | Atendido | guardrail + `jsx-a11y` como erro; lint verde |
+| 11 | Atendido | diff vazio; 26 testes / 373 casos |
+| 12 | Atendido | gate removido; lib e homologação sem diff; M4 |
+| 13 | Parcial (dono) | aviso no bloco e marcado como provisório; **aprovação do dono bloqueia o merge, não o Done** |
+| 14 | Atendido | região viva, `aria-pressed`, `aria-current`; M8; teclado 22/22 |
+| 15 | Atendido | `LabEvolutionTable` + `role="region"` na `FreeEvolutionTable`; M6 |
+| 16 | Atendido | `figure` + "Ver dados"; E2E `lab-free-graficos` |
+| 17 | Atendido | política pura; E2E autenticado AC17 verde; M7 |
+| 18 | Atendido | `app/lab/error.tsx`, `retry`, sem `message`; teste |
+| 19 | Atendido | atraso do TFG saiu; o da Dieta (contida) é débito |
+| 20 | Atendido | `ConfirmDialog`, texto preservado; M2 |
+| 21 | Atendido | 308, sitemap, links; rotas do build |
+| 22 | Atendido | regra única, sem cadastro em gate profissional; "Freemium" residual (REQ-001, low) |
+| 23 | Atendido | 0 ocorrências + guardrail |
+| 24 | Atendido | `<a href>` + E2E de documento; M3 |
+| 25 | **Não atendido** | CSP-404 ausente do STATUS (DOC-001) |
+| 26 | Atendido | 46/46 sem exceção; M10 |
+| 27 | Atendido no que conta para o Done | (a) spec no grupo e (b) execução registrada; `/lab/pacientes` "não verificado" (B1); **N1 aberto** |
+| 28 | Atendido | teclado 22/22; diálogo e tabela no autenticado |
+| 29 | Atendido (entrega) | roteiro entregue; execução humana fora do Done, não verificada |
+| 30 | Atendido | invariantes acima; build sem `ƒ` pública nova |
+| 31 | **Parcial** | gates verdes; graphify rodado pelo @qa; **STATUS e README não atualizados** (DOC-001); o @qa preencheu só as linhas de gate e da Sprint 5 |
+| 32 | Atendido | este gate |
+
+**Issues** (o gate traz detalhes e reprodução)
+- **DOC-001 (medium, bloqueia):** AC25 e AC31. Faltam em `docs/STATUS.md`: a decisão #3 em "Registradas" (hoje em "Pendentes", `:108`), o CSP-404 e os débitos do AC31. Falta em `docs/README.md` a linha `:101` e o índice dos documentos novos.
+- **N1 (medium, bloqueia):** `ListPagination.tsx:44,71`, `text-slate-500` (4,48:1 sobre `#F5F8FF`). **Decisão do @qa:** volta ao @dev agora, sem esperar a LAB-FIX-001. A troca para `text-muted` (5,15:1, par já coberto pelo teste do AC2) é uma classe num arquivo que o @po já pôs no D1, e a story volta de qualquer forma por DOC-001. Fechar o Done com um defeito conhecido obrigaria a reabrir a ITER-005 depois da LAB-FIX-001. A verificação renderizada continua "não verificado" até B1 estar no `main`; o re-gate confere o diff e o teste de tokens.
+- **UX-001 (medium, não bloqueia sozinho; recomendado no mesmo ciclo):** botão primário e botão pressionado do IRIS no tema escuro. Reprodução: `next start`, `/ferramentas/estadiamento-iris` com `prefers-color-scheme: dark`. O @ux-design-expert indica a variante e o @dev troca só a classe (o arquivo já está no D1).
+- **MNT-001 (low):** evidências com 14 MB, duplicatas e capturas desatualizadas. **REQ-001 (low):** "Freemium" em `planilha-laboratorial/page.tsx:54` e na meta de `/ferramentas` (decisão do @po). **UX-002 (low):** ícones decorativos no escuro e banner de cookies a 390 px. **TEST-001 (low):** checkboxes de typecheck/build da Onda 3 e de leitura da doc do Next 16 da Onda 0 abertos (o conteúdo está registrado, e o @qa confirmou typecheck e build).
+- **B4:** é da LAB-FIX-001 (decisão do @po, Change Log 0.3 daquela story), não desta.
+
+**Lista de correção para o @dev (re-gate só do delta)**
+1. DOC-001: `docs/STATUS.md` (§4 decisão #3 Registrada; pendências técnicas com CSP-404 e os débitos do AC31, com as contagens) e `docs/README.md` (`:101` e índice).
+2. N1: `ListPagination.tsx:44,71` → `text-muted` (só a classe).
+3. Recomendado: UX-001 (só classe no `IRISStagingModel`, com o valor indicado pelo @ux-design-expert e medido pelo teste do AC2).
+
+**Não verificado:** `/lab/pacientes` renderizado (B1); leitor de tela real (AC29); E2E autenticado no CI (`E2E_AUTH_LOCAL_ENABLED`); Firefox/WebKit no axe; CI remoto (depois do push); produção.
+
+**Pendências do dono:** (1) responder os 3 pontos do IRIS (aviso, textos por estágio, teto de creatinina): bloqueia o **merge**; (2) saber que `requires_auth` saiu do evento; (3) roteiro de leitor de tela e `E2E_AUTH_LOCAL_ENABLED`; (4) o merge publica em produção.
+
+**CodeRabbit:** não executado (sem WSL). Revisão manual registrada acima e no gate.
 
 ### Gate Status
 
-_Pendente._
+Gate: FAIL → docs/qa/gates/ITER-005-acessibilidade-e-ux.yml
 
 ## Change Log
 
@@ -905,3 +1005,4 @@ _Pendente._
 | 2026-12-02 | 0.11 | Correções do axe pelo @dev (Onda 4): P1–P7, L1–L11, AC15 (`role="region"`), AC9 (data da coleta pela validação do formulário, TDD) e `.text-gradient-sky` com os valores do adendo (teste do AC2 ampliado). Axe público 46/46 e autenticado 4/4 verdes sem exceção; `check:predeploy` exit 0 (153 passed, 4 skipped). Fixture do `e2e-lab-crud-cycle.mjs` corrigido; o ciclo segue vermelho por defeitos de produto anteriores (B1 `PGRST201` na lista de pacientes, B2 passo do peso, B3 texto do link) que pedem decisão do @po. Status inalterado (InProgress) | @dev (Dex) |
 | 2026-12-02 | 0.12 | Decisões do @po sobre os defeitos pré-existentes achados pelo ciclo `lab-crud`. B1 (embed ambíguo `tutores(nome)`, `PGRST201`, alta) e B2 (`step` do peso) vão para uma story própria e urgente, fora desta story, que é de acessibilidade e cujo merge está bloqueado pelo dono. B3 (texto do link no spec) entra como correção de teste. Os specs passam a provar que a lista de pacientes renderizou (sem a tela de erro), e `/lab/pacientes` fica "não verificado" no AC27 até B1 estar no `main`. `VetDoRimLogo.tsx` entra na lista de D1 (só o nó de espaço). `text-green-800` em L7 é aceito, com ratificação do @ux-design-expert na especificação. Status inalterado | @po (Pax) |
 | 2026-12-02 | 0.13 | Fechamento pelo @dev. B3: `lab-crud.spec.ts` localiza "Enviar e estruturar laudo" (texto desde `8853e78`) e confere o `href`. AC27: helper `expectPatientListLoaded` (falha com mensagem explícita citando B1); `/lab/pacientes` virou teste próprio do axe, com a linha do paciente sintético; `lab-crud` prova a lista antes das asserções de presença e ausência. Gates: lint, typecheck, test 746/746, `check:predeploy` exit 0 (153 passed, 4 skipped). Ciclos locais: upload-ia 8 passed, 2 failed (`/lab/pacientes` [light, dark], por B1); lab-crud 1 passed, 1 failed (B2). Experimento revertido com B1/B2 achou B4 (E2E espera 422; a rota responde 409 desde a ITER-003) e N1 (`ListPagination.tsx`, 4,48:1 no tema claro, fora de D1), para decisão do @po. **Status: InProgress → InReview** | @dev (Dex) |
+| 2026-12-02 | 0.14 | QA Gate FAIL — Status: InReview → InProgress — AC25 e AC31 sem a atualização de `docs/STATUS.md` e `docs/README.md` (DOC-001) e contraste N1 em `ListPagination.tsx:44,71` (arquivo no D1). Gates reexecutados: lint, typecheck e test 746/746 OK; `check:predeploy` exit 0 (153 passed, 4 skipped, axe 46 estados, teclado 22); build com a tabela de rotas igual à linha de base menos `calculadora-tfg`; invariantes clínicas, de CSP e de banco intactas; 10/10 mutações detectadas; ciclos locais como os do @dev (`/lab/pacientes` "não verificado" por B1). Recomendado no mesmo ciclo: UX-001 (botão do IRIS no tema escuro). Gate em `docs/qa/gates/ITER-005-acessibilidade-e-ux.yml` | @qa (Quinn) |

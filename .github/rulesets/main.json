@@ -1,0 +1,44 @@
+{
+  "name": "main protegida (ITER-004)",
+  "target": "branch",
+  "enforcement": "active",
+  "conditions": {
+    "ref_name": {
+      "include": ["~DEFAULT_BRANCH"],
+      "exclude": []
+    }
+  },
+  "bypass_actors": [],
+  "rules": [
+    { "type": "deletion" },
+    { "type": "non_fast_forward" },
+    {
+      "type": "pull_request",
+      "parameters": {
+        "required_approving_review_count": 0,
+        "dismiss_stale_reviews_on_push": true,
+        "require_code_owner_review": false,
+        "require_last_push_approval": false,
+        "required_review_thread_resolution": true
+      }
+    },
+    {
+      "type": "required_status_checks",
+      "parameters": {
+        "strict_required_status_checks_policy": true,
+        "do_not_enforce_on_create": false,
+        "required_status_checks": [
+          { "context": "Quality Gates" },
+          { "context": "Build" },
+          { "context": "Database Contract" },
+          { "context": "Database Types" },
+          { "context": "Edge Runtime Contract" },
+          { "context": "E2E Public" },
+          { "context": "E2E Smoke (chromium-tablet-smoke)" },
+          { "context": "E2E Smoke (firefox-smoke)" },
+          { "context": "E2E Smoke (webkit-smoke)" }
+        ]
+      }
+    }
+  ]
+}

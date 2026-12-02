@@ -207,8 +207,12 @@ async function handleProxy(request: NextRequest, csp: CspContext): Promise<NextR
   return markAuthResponsePrivate(supabaseResponse)
 }
 
+// Gerado de PROXY_EXCLUDED_STATIC_PATHS (security-headers.ts) e conferido por
+// iter003-csp-headers.test.ts (ADV-03): exclui só `prefixo/<algo>` e o nome
+// exato (fim ancorado, sem diferenciar maiúsculas), complemento exato das
+// regras de CSP estática do next.config.ts. Precisa ser literal (Next).
 export const config = {
   matcher: [
-    '/((?!_next/static|_next/image|favicon\\.ico|robots\\.txt|sitemap\\.xml|vendor/|images/|logo/|apple-touch-icon\\.png|favicon\\.png|icon-192\\.png|icon-512\\.png).*)',
+    '/((?!_[nN][eE][xX][tT]/[sS][tT][aA][tT][iI][cC]/[^/]|[vV][eE][nN][dD][oO][rR]/[^/]|[iI][mM][aA][gG][eE][sS]/[^/]|[lL][oO][gG][oO]/[^/]|_[nN][eE][xX][tT]/[iI][mM][aA][gG][eE]/?$|[fF][aA][vV][iI][cC][oO][nN]\\.[iI][cC][oO]/?$|[rR][oO][bB][oO][tT][sS]\\.[tT][xX][tT]/?$|[sS][iI][tT][eE][mM][aA][pP]\\.[xX][mM][lL]/?$|[aA][pP][pP][lL][eE]-[tT][oO][uU][cC][hH]-[iI][cC][oO][nN]\\.[pP][nN][gG]/?$|[fF][aA][vV][iI][cC][oO][nN]\\.[pP][nN][gG]/?$|[iI][cC][oO][nN]-192\\.[pP][nN][gG]/?$|[iI][cC][oO][nN]-512\\.[pP][nN][gG]/?$).*)',
   ],
 }

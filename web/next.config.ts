@@ -60,14 +60,10 @@ const nextConfig: NextConfig = {
     qualities: [75, 95],
     // Cache TTL mínimo para imagens otimizadas (60 dias)
     minimumCacheTTL: 5184000,
-    // Domínios externos permitidos (Supabase Storage)
-    remotePatterns: [
-      {
-        protocol: 'https',
-        hostname: '*.supabase.co',
-        pathname: '/storage/v1/object/**',
-      },
-    ],
+    // Sem origem remota (ITER-003, revisão adversarial ADV-07): next/image só
+    // otimiza arquivos de /public. Um padrão remoto (antes, curinga do Supabase)
+    // transformaria /_next/image em proxy de imagens de terceiros. Teste de
+    // guarda: iter003-csp-headers.test.ts.
   },
 
   // ── Performance ───────────────────────────────────────────

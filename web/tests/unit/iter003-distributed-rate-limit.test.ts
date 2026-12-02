@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { register } from 'node:module'
 import { resolve } from 'node:path'
 import test from 'node:test'
-import { resolveClientIp } from '../../src/lib/client-ip.ts'
+import { rateLimitClientKey, resolveClientIp } from '../../src/lib/client-ip.ts'
 import {
   ANONYMOUS_RATE_LIMIT_SCOPES,
   anonymousRateLimitKey,
@@ -13,7 +13,7 @@ import {
   MIN_RATE_LIMIT_PEPPER_LENGTH,
 } from '../../src/lib/distributed-ip-rate-limit.ts'
 import { decideEmailConfirmation } from '../../src/lib/auth-email-confirmation.ts'
-import { resetIpRateLimitForTests } from '../../src/lib/ip-rate-limit.ts'
+import { checkIpRateLimit, resetIpRateLimitForTests } from '../../src/lib/ip-rate-limit.ts'
 import {
   resetSecurityTelemetryForTests,
   setSecurityEventSinkForTests,
@@ -71,6 +71,109 @@ test('resolveClientIp: na Vercel usa só x-real-ip (sobrescrito pela plataforma)
   for (const bogus of ['', 'not-an-ip', '203.0.113.7, 198.51.100.1', '999.1.1.1', 'a'.repeat(100)]) {
     assert.equal(resolveClientIp(req({ 'x-real-ip': bogus }), VERCEL), 'unknown', bogus)
   }
+})
+
+// ---------------------------------------------------------------------------
+// Revisão adversarial ADV-04 (b): IPv6 chaveado pelo prefixo /64; IPv4 inteiro;
+// IPv4 mapeado em IPv6 vira o IPv4. Normalização ANTES do HMAC.
+// ---------------------------------------------------------------------------
+
+test('ADV-04: rateLimitClientKey mantém IPv4, reduz IPv6 ao /64 canônico e desfaz IPv4 mapeado', () => {
+  assert.equal(rateLimitClientKey('203.0.113.7'), '203.0.113.7')
+  assert.equal(rateLimitClientKey('unknown'), 'unknown')
+  const sameSlash64 = [
+    '2001:db8:1:2::1',
+    '2001:db8:1:2:ffff:ffff:ffff:ffff',
+    '2001:0db8:0001:0002:0000:0000:0000:0001',
+    '2001:DB8:1:2:abcd::9',
+    '2001:db8:1:2:a:b:c:d',
+  ]
+  for (const ip of sameSlash64) assert.equal(rateLimitClientKey(ip), '2001:db8:1:2::/64', ip)
+  assert.notEqual(rateLimitClientKey('2001:db8:1:3::1'), rateLimitClientKey('2001:db8:1:2::1'))
+  assert.equal(rateLimitClientKey('::1'), '0:0:0:0::/64')
+  assert.equal(rateLimitClientKey('2001:db8::'), '2001:db8:0:0::/64')
+  for (const mapped of ['::ffff:203.0.113.7', '::FFFF:203.0.113.7', '::ffff:cb00:7107', '0:0:0:0:0:ffff:203.0.113.7']) {
+    assert.equal(rateLimitClientKey(mapped), '203.0.113.7', mapped)
+  }
+})
+
+test('ADV-04: contador distribuído recebe a MESMA chave para dois IPv6 do mesmo /64 (sem 2^64 baldes)', async () => {
+  capture()
+  const fake = rpcClient({ data: [{ allowed: true, retry_after_seconds: 0 }], error: null })
+  for (const ip of ['2001:db8:1:2::1', '2001:db8:1:2:dead:beef:0:1']) {
+    await consumeAnonymousRateLimit(req({ 'x-real-ip': ip }), 'auth_confirm', {
+      env: VERCEL,
+      createClient: () => fake.client as never,
+    })
+  }
+  const expected = anonymousRateLimitKey(PEPPER, 'auth_confirm', '2001:db8:1:2::/64')
+  assert.deepEqual(fake.rpcCalls().map((call) => call.args?.p_key_hash), [expected, expected])
+  assert.doesNotMatch(JSON.stringify(fake.rpcCalls()), /2001|db8/i)
+})
+
+test('ADV-04: limite em memória também compartilha o balde do /64', () => {
+  capture()
+  resetIpRateLimitForTests()
+  try {
+    assert.deepEqual(
+      checkIpRateLimit(req({ 'x-real-ip': '2001:db8:1:2::1' }), 'auth_confirm', 1, 60_000, VERCEL),
+      { allowed: true },
+    )
+    const second = checkIpRateLimit(req({ 'x-real-ip': '2001:db8:1:2::99' }), 'auth_confirm', 1, 60_000, VERCEL)
+    assert.equal(second.allowed, false)
+    assert.deepEqual(
+      checkIpRateLimit(req({ 'x-real-ip': '2001:db8:1:3::1' }), 'auth_confirm', 1, 60_000, VERCEL),
+      { allowed: true },
+    )
+  } finally {
+    resetIpRateLimitForTests()
+  }
+})
+
+// ---------------------------------------------------------------------------
+// ADV-04 (a): IP não resolvido em produção na Vercel vira evento crítico (sem
+// PII). O balde único `unknown` continua (não há alternativa segura).
+// ---------------------------------------------------------------------------
+
+test('ADV-04: IP não resolvido com VERCEL_ENV=production registra client_ip_unresolved uma vez por requisição', async () => {
+  capture()
+  resetIpRateLimitForTests()
+  try {
+    const production = { ...VERCEL, VERCEL_ENV: 'production' }
+    const fake = rpcClient({ data: [{ allowed: true, retry_after_seconds: 0 }], error: null })
+    const forged = req({ 'x-forwarded-for': '198.51.100.9' })
+    const decision = await checkAuthRouteRateLimit(forged, 'auth_callback', { limit: 20, windowMs: 60_000 }, {
+      env: production,
+      createClient: () => fake.client as never,
+    })
+    assert.deepEqual(decision, { allowed: true }, 'o balde unknown continua valendo')
+    assert.equal(fake.rpcCalls()[0]?.args?.p_key_hash, anonymousRateLimitKey(PEPPER, 'auth_callback', 'unknown'))
+    const unresolved = lines.filter((line) => /"event":"client_ip_unresolved"/.test(line))
+    assert.equal(unresolved.length, 1, 'memória + contador na mesma requisição = um evento')
+    assert.match(unresolved[0], /"scope":"auth_callback"/)
+    assert.match(unresolved[0], /"code":"CLIENT_IP_UNRESOLVED"/)
+    assert.doesNotMatch(lines.join('\n'), /198\.51\.100\.9|x-forwarded/)
+  } finally {
+    resetIpRateLimitForTests()
+  }
+})
+
+test('ADV-04: sem evento fora de produção, fora da Vercel sem VERCEL_ENV, ou com IP resolvido', async () => {
+  for (const [label, env, headers] of [
+    ['preview', { ...VERCEL, VERCEL_ENV: 'preview' }, {}],
+    ['local/CI', { RATE_LIMIT_IP_PEPPER: PEPPER }, {}],
+    ['produção com IP', { ...VERCEL, VERCEL_ENV: 'production' }, { 'x-real-ip': CLIENT_IP }],
+  ] as const) {
+    capture()
+    resetIpRateLimitForTests()
+    const fake = rpcClient({ data: [{ allowed: true, retry_after_seconds: 0 }], error: null })
+    await checkAuthRouteRateLimit(req({ ...headers }), 'auth_confirm', { limit: 20, windowMs: 60_000 }, {
+      env,
+      createClient: () => fake.client as never,
+    })
+    assert.equal(lines.filter((line) => /client_ip_unresolved/.test(line)).length, 0, label)
+  }
+  resetIpRateLimitForTests()
 })
 
 // ---------------------------------------------------------------------------

@@ -95,6 +95,14 @@ test('POST requires strict same origin: cross-site, foreign Origin and missing h
   assert.equal(isStrictSameOriginPost(make({ 'sec-fetch-site': 'same-site' })), false)
   assert.equal(isStrictSameOriginPost(make({ 'sec-fetch-site': 'none' })), false)
   assert.equal(isStrictSameOriginPost(make({ referer: `${ORIGIN}/auth/confirmar` })), false, 'Referer sozinho não basta')
+
+  // ADV-09 (INFO-a): x-forwarded-host forjado junto com Origin só "passa" para
+  // cliente não navegador; o que um navegador cross-site sempre manda
+  // (Sec-Fetch-Site cross-site/same-site) é recusado antes de olhar o host.
+  const spoofed = { origin: 'https://evil.example', 'x-forwarded-host': 'evil.example' }
+  assert.equal(isStrictSameOriginPost(make({ ...spoofed, 'sec-fetch-site': 'cross-site' })), false)
+  assert.equal(isStrictSameOriginPost(make({ ...spoofed, 'sec-fetch-site': 'same-site' })), false)
+  assert.equal(isStrictSameOriginPost(make({ ...spoofed })), true, 'documenta a dependência da borda (não verificado na Vercel)')
 })
 
 test('cross-origin POST is refused before rate limit and before verifyOtp', async () => {

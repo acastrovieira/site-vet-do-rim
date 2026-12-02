@@ -18,6 +18,10 @@ const NEW_EVENTS = {
   distributed_rate_limit_unavailable: { count: 3, severity: 'critical' },
   privileged_rpc_denied: { count: 1, severity: 'critical' },
   auth_confirm_failed: { count: 10, severity: 'medium' },
+  // Revisão adversarial: ADV-04 (IP não resolvido em produção) e ADV-05
+  // (CSP_REPORT_ONLY ativo em produção).
+  client_ip_unresolved: { count: 3, severity: 'critical' },
+  csp_report_only_active: { count: 1, severity: 'high' },
 } as const
 
 test('AC21: eventos novos da ITER-003 estão na allowlist com limiar e severidade', () => {

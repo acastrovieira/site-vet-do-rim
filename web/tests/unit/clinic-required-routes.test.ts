@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
 import test from 'node:test'
+import ts from 'typescript'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '../../src/types/database.ts'
 import { authorizeClinicalRoute } from '../../src/lib/server-authorization.ts'
@@ -251,44 +252,132 @@ test('authorizeClinicalRoute registra CLINIC_REQUIRED na telemetria sem identifi
 
 // ---------------------------------------------------------------------------
 // AC12: inventário de rotas. Toda `route.ts` de `web/src/app` precisa estar
-// classificada aqui; rota nova sem classificação reprova.
+// classificada aqui; rota nova sem classificação reprova. Revisão adversarial
+// ADV-02: as asserções valem para CADA handler exportado (análise pela AST do
+// TypeScript, sem depender de aspas, ordem ou primeira ocorrência).
 // ---------------------------------------------------------------------------
 
+const HTTP_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'] as const
+type HttpMethod = (typeof HTTP_METHODS)[number]
+
+/** `mutation` de cada handler clínico (valor exigido em authorizeClinicalRoute). */
+type ClinicalHandlers = Partial<Record<HttpMethod, { mutation: boolean }>>
+
 type RouteClass =
-  | { kind: 'clinical'; mutation: boolean }
-  | { kind: 'cron'; why: string }
-  | { kind: 'health'; why: string }
-  | { kind: 'clinic-selection'; why: string }
-  | { kind: 'auth'; why: string }
+  | { kind: 'clinical'; handlers: ClinicalHandlers; serviceRole?: string }
+  | {
+      kind: 'cron' | 'health' | 'clinic-selection' | 'auth'
+      why: string
+      handlers: HttpMethod[]
+      /** Justificativa obrigatória para importar o cliente service role. */
+      serviceRole?: string
+      /** Tabelas que a rota pode ler/escrever com `.from('<literal>')`. */
+      tables?: string[]
+      /** RPCs que a rota pode chamar com `.rpc('<literal>')`. */
+      rpcs?: string[]
+    }
+
+const MUTATION = { mutation: true }
+const READ = { mutation: false }
+const CLINICAL_SERVICE_ROLE = 'escrita/leitura via RPC service role só depois de authorizeClinicalRoute (D1)'
 
 const ROUTE_INVENTORY: Record<string, RouteClass> = {
-  'api/lab/export/route.ts': { kind: 'clinical', mutation: false },
-  'api/lab/pacientes/[petId]/exames-manuais/route.ts': { kind: 'clinical', mutation: true },
-  'api/laudos/[id]/abandon/route.ts': { kind: 'clinical', mutation: true },
-  'api/laudos/[id]/results-local/route.ts': { kind: 'clinical', mutation: true },
-  'api/laudos/[id]/review/reject/route.ts': { kind: 'clinical', mutation: true },
-  'api/laudos/[id]/review/route.ts': { kind: 'clinical', mutation: true },
-  'api/laudos/[id]/status/route.ts': { kind: 'clinical', mutation: false },
-  'api/laudos/reserve/route.ts': { kind: 'clinical', mutation: true },
-  'api/pets/[id]/obito/route.ts': { kind: 'clinical', mutation: true },
-  'api/pets/[id]/route.ts': { kind: 'clinical', mutation: true },
-  'api/pets/route.ts': { kind: 'clinical', mutation: true },
-  'api/tutores/[id]/route.ts': { kind: 'clinical', mutation: true },
-  'api/tutores/route.ts': { kind: 'clinical', mutation: true },
-  'api/cron/cleanup-storage/route.ts': { kind: 'cron', why: 'agendada pela Vercel; exige CRON_SECRET (invariante 4)' },
-  'api/cron/keep-alive/route.ts': { kind: 'cron', why: 'agendada; exige CRON_SECRET' },
-  'api/cron/purge-claim-events/route.ts': { kind: 'cron', why: 'agendada; exige CRON_SECRET' },
-  'api/cron/recover-laudo-claims/route.ts': { kind: 'cron', why: 'agendada; exige CRON_SECRET' },
-  'api/health/route.ts': { kind: 'health', why: 'liveness pública sem dado clínico' },
-  'api/health/readiness/route.ts': { kind: 'health', why: 'readiness sem dado clínico' },
-  'api/health/security/route.ts': { kind: 'health', why: 'snapshot agregado de telemetria, sem PII' },
+  'api/lab/export/route.ts': { kind: 'clinical', handlers: { GET: READ } },
+  'api/lab/pacientes/[petId]/exames-manuais/route.ts': {
+    kind: 'clinical',
+    handlers: { POST: MUTATION },
+    serviceRole: CLINICAL_SERVICE_ROLE,
+  },
+  'api/laudos/[id]/abandon/route.ts': {
+    kind: 'clinical',
+    handlers: { POST: MUTATION },
+    serviceRole: 'remoção do objeto reservado no storage depois da RPC autorizada',
+  },
+  'api/laudos/[id]/results-local/route.ts': {
+    kind: 'clinical',
+    handlers: { POST: MUTATION },
+    serviceRole: CLINICAL_SERVICE_ROLE,
+  },
+  'api/laudos/[id]/review/reject/route.ts': {
+    kind: 'clinical',
+    handlers: { POST: MUTATION },
+    serviceRole: CLINICAL_SERVICE_ROLE,
+  },
+  'api/laudos/[id]/review/route.ts': { kind: 'clinical', handlers: { POST: MUTATION }, serviceRole: CLINICAL_SERVICE_ROLE },
+  'api/laudos/[id]/status/route.ts': { kind: 'clinical', handlers: { GET: READ } },
+  'api/laudos/reserve/route.ts': { kind: 'clinical', handlers: { POST: MUTATION } },
+  'api/pets/[id]/obito/route.ts': { kind: 'clinical', handlers: { POST: MUTATION }, serviceRole: CLINICAL_SERVICE_ROLE },
+  'api/pets/[id]/route.ts': { kind: 'clinical', handlers: { PATCH: MUTATION }, serviceRole: CLINICAL_SERVICE_ROLE },
+  'api/pets/route.ts': { kind: 'clinical', handlers: { POST: MUTATION }, serviceRole: CLINICAL_SERVICE_ROLE },
+  'api/tutores/[id]/route.ts': { kind: 'clinical', handlers: { PATCH: MUTATION }, serviceRole: CLINICAL_SERVICE_ROLE },
+  'api/tutores/route.ts': { kind: 'clinical', handlers: { POST: MUTATION }, serviceRole: CLINICAL_SERVICE_ROLE },
+  'api/cron/cleanup-storage/route.ts': {
+    kind: 'cron',
+    why: 'agendada pela Vercel; exige CRON_SECRET (invariante 4)',
+    handlers: ['GET'],
+  },
+  'api/cron/keep-alive/route.ts': {
+    kind: 'cron',
+    why: 'agendada; exige CRON_SECRET',
+    handlers: ['GET'],
+    serviceRole: 'chave service role só no fetch REST de profiles (keep-alive), depois do CRON_SECRET',
+  },
+  'api/cron/purge-claim-events/route.ts': {
+    kind: 'cron',
+    why: 'agendada; exige CRON_SECRET',
+    handlers: ['GET'],
+    serviceRole: 'RPC de manutenção sem dado por clínica, depois do CRON_SECRET',
+    rpcs: ['purge_old_claim_events'],
+  },
+  'api/cron/recover-laudo-claims/route.ts': {
+    kind: 'cron',
+    why: 'agendada; exige CRON_SECRET',
+    handlers: ['GET'],
+    serviceRole: 'RPC de manutenção de claims expirados, depois do CRON_SECRET',
+    rpcs: ['recover_expired_laudo_claims'],
+  },
+  'api/health/route.ts': { kind: 'health', why: 'liveness pública sem dado clínico', handlers: ['GET'] },
+  'api/health/readiness/route.ts': { kind: 'health', why: 'readiness sem dado clínico', handlers: ['GET'] },
+  'api/health/security/route.ts': {
+    kind: 'health',
+    why: 'snapshot agregado de telemetria, sem PII',
+    handlers: ['GET'],
+  },
   'api/lab/active-clinic/route.ts': {
     kind: 'clinic-selection',
     why: 'escolhe a clínica ativa; valida a membership pedida, não pode exigir uma clínica já ativa',
+    handlers: ['POST', 'DELETE'],
+    tables: ['clinic_memberships', 'clinics'],
   },
-  'auth/callback/route.ts': { kind: 'auth', why: 'callback PKCE do Supabase Auth, sem sessão prévia' },
-  'auth/confirmar/verificar/route.ts': { kind: 'auth', why: 'POST do link de e-mail, sem sessão prévia' },
-  'auth/redefinir-senha/concluir/route.ts': { kind: 'auth', why: 'troca de senha da própria conta, sem dado clínico' },
+  'auth/callback/route.ts': {
+    kind: 'auth',
+    why: 'callback PKCE do Supabase Auth, sem sessão prévia',
+    handlers: ['GET'],
+    serviceRole: 'só o contador sem sessão consume_anonymous_rate_limit (AC20)',
+  },
+  'auth/confirmar/verificar/route.ts': {
+    kind: 'auth',
+    why: 'POST do link de e-mail, sem sessão prévia',
+    handlers: ['POST'],
+    serviceRole: 'só o contador sem sessão consume_anonymous_rate_limit (AC20)',
+  },
+  'auth/redefinir-senha/concluir/route.ts': {
+    kind: 'auth',
+    why: 'troca de senha da própria conta, sem dado clínico',
+    handlers: ['POST'],
+  },
+}
+
+/** Tabelas com `clinic_id` em `public` (lidas dos tipos gerados): dado por clínica. */
+function clinicScopedTables() {
+  const types = readFileSync(resolve(webRoot, 'src/types/database.ts'), 'utf8')
+  const publicSchema = types.slice(types.indexOf('public: {'))
+  const tablesBlock = publicSchema.slice(publicSchema.indexOf('Tables: {'), publicSchema.indexOf('Views: {'))
+  const tables: string[] = []
+  for (const match of tablesBlock.matchAll(/\n {6}(\w+): \{\n {8}Row: \{([\s\S]*?)\n {8}\}/g)) {
+    if (/\bclinic_id\b/.test(match[2])) tables.push(match[1])
+  }
+  return tables
 }
 
 function listRouteFiles(directory: string): string[] {
@@ -306,6 +395,183 @@ const discoveredRoutes = listRouteFiles(appRoot)
   .map((path) => relative(appRoot, path).replaceAll('\\', '/'))
   .sort()
 
+// --- análise estática pela AST do TypeScript --------------------------------
+
+type CallSite = { pos: number; text: string; kind: 'data' | 'helper' | 'failure' | 'other'; node: ts.CallExpression }
+
+type RouteAnalysis = {
+  handlers: Map<string, ts.FunctionDeclaration>
+  /** Exportações de método HTTP que não são `export function` (não inspecionáveis). */
+  opaqueExports: string[]
+  importsServiceModule: boolean
+  sourceFile: ts.SourceFile
+}
+
+const SERVICE_MODULE = /(^|\/)lib\/supabase\/service(\.ts)?$/
+const REQUEST_BODY_METHODS = new Set(['json', 'formData', 'text', 'arrayBuffer', 'blob'])
+const NON_DATA_FROM_RECEIVERS = new Set(['Buffer', 'Array', 'Object', 'Uint8Array'])
+
+function hasExportModifier(node: ts.Node) {
+  return (ts.getModifiers(node as ts.HasModifiers) ?? []).some((m) => m.kind === ts.SyntaxKind.ExportKeyword)
+}
+
+function analyzeRoute(path: string): RouteAnalysis {
+  const source = readFileSync(join(appRoot, path), 'utf8')
+  const sourceFile = ts.createSourceFile(path, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS)
+  const handlers = new Map<string, ts.FunctionDeclaration>()
+  const opaqueExports: string[] = []
+  let importsServiceModule = false
+
+  for (const statement of sourceFile.statements) {
+    if (ts.isImportDeclaration(statement) && ts.isStringLiteral(statement.moduleSpecifier)) {
+      if (SERVICE_MODULE.test(statement.moduleSpecifier.text)) importsServiceModule = true
+    }
+    if (ts.isFunctionDeclaration(statement) && hasExportModifier(statement) && statement.name) {
+      if ((HTTP_METHODS as readonly string[]).includes(statement.name.text)) {
+        handlers.set(statement.name.text, statement)
+      }
+    }
+    if (ts.isVariableStatement(statement) && hasExportModifier(statement)) {
+      for (const declaration of statement.declarationList.declarations) {
+        if (ts.isIdentifier(declaration.name) && (HTTP_METHODS as readonly string[]).includes(declaration.name.text)) {
+          opaqueExports.push(`export const ${declaration.name.text}`)
+        }
+      }
+    }
+    if (ts.isExportDeclaration(statement)) {
+      if (!statement.exportClause) opaqueExports.push('export *')
+      else if (ts.isNamedExports(statement.exportClause)) {
+        for (const element of statement.exportClause.elements) {
+          if ((HTTP_METHODS as readonly string[]).includes(element.name.text)) {
+            opaqueExports.push(`export { ${element.name.text} }`)
+          }
+        }
+      }
+    }
+    if (ts.isExportAssignment(statement)) opaqueExports.push('export default')
+  }
+
+  // `import('…/supabase/service')` dinâmico também conta como uso do módulo.
+  const visit = (node: ts.Node) => {
+    if (
+      ts.isCallExpression(node) &&
+      node.expression.kind === ts.SyntaxKind.ImportKeyword &&
+      node.arguments.some((arg) => !ts.isStringLiteralLike(arg) || SERVICE_MODULE.test(arg.text))
+    ) {
+      importsServiceModule = true
+    }
+    ts.forEachChild(node, visit)
+  }
+  visit(sourceFile)
+  return { handlers, opaqueExports, importsServiceModule, sourceFile }
+}
+
+/**
+ * Nome da função chamada. `plain`: chamada direta (`f()`); senão método, com
+ * `receiver` = identificador do objeto ou `null` se for expressão complexa
+ * (`a.b.from()`, `(x as T).from()`, `client().from()`).
+ */
+function calleeName(call: ts.CallExpression): { plain: boolean; receiver: string | null; name: string } | null {
+  let callee: ts.Expression = call.expression
+  while (ts.isNonNullExpression(callee) || ts.isParenthesizedExpression(callee)) callee = callee.expression
+  if (ts.isIdentifier(callee)) return { plain: true, receiver: null, name: callee.text }
+  if (ts.isPropertyAccessExpression(callee)) {
+    const receiver = ts.isIdentifier(callee.expression) ? callee.expression.text : null
+    return { plain: false, receiver, name: callee.name.text }
+  }
+  if (ts.isElementAccessExpression(callee) && ts.isStringLiteralLike(callee.argumentExpression)) {
+    return { plain: false, receiver: null, name: callee.argumentExpression.text }
+  }
+  return null
+}
+
+/** Chamada que lê corpo, consome cota ou toca banco/storage/service role. */
+function isDataAccess(call: ts.CallExpression) {
+  const callee = calleeName(call)
+  if (!callee) return false
+  if (callee.plain) {
+    return ['createServiceClient', 'consumeClinicalRateLimit', 'readJsonObject'].includes(callee.name)
+  }
+  if (callee.name === 'from') return !NON_DATA_FROM_RECEIVERS.has(callee.receiver ?? '')
+  if (callee.name === 'rpc' || callee.name === 'storage') return true
+  if (callee.receiver === 'request' && REQUEST_BODY_METHODS.has(callee.name)) return true
+  return false
+}
+
+function collectCalls(root: ts.Node): ts.CallExpression[] {
+  const calls: ts.CallExpression[] = []
+  const visit = (node: ts.Node) => {
+    if (ts.isCallExpression(node)) calls.push(node)
+    ts.forEachChild(node, visit)
+  }
+  visit(root)
+  return calls.sort((a, b) => a.getStart() - b.getStart())
+}
+
+function literalArgument(call: ts.CallExpression): string | null {
+  const [first] = call.arguments
+  return first && ts.isStringLiteralLike(first) ? first.text : null
+}
+
+function mutationFlagOf(call: ts.CallExpression): boolean | null {
+  const options = call.arguments[1]
+  if (!options || !ts.isObjectLiteralExpression(options)) return null
+  for (const property of options.properties) {
+    if (ts.isPropertyAssignment(property) && ts.isIdentifier(property.name) && property.name.text === 'mutation') {
+      if (property.initializer.kind === ts.SyntaxKind.TrueKeyword) return true
+      if (property.initializer.kind === ts.SyntaxKind.FalseKeyword) return false
+    }
+  }
+  return null
+}
+
+/** Problemas de um handler clínico: helper primeiro, falha tratada, depois dados. */
+function clinicalHandlerProblems(name: string, handler: ts.FunctionDeclaration, mutation: boolean): string[] {
+  const problems: string[] = []
+  if (!handler.body) return [`${name}: sem corpo`]
+  const calls = collectCalls(handler.body)
+  const helperCalls = calls.filter((call) => calleeName(call)?.name === 'authorizeClinicalRoute')
+  if (helperCalls.length !== 1) return [`${name}: precisa chamar authorizeClinicalRoute exatamente uma vez`]
+  const helper = helperCalls[0]
+  const [clientArg] = helper.arguments
+  if (!clientArg || !ts.isIdentifier(clientArg) || clientArg.text !== 'supabase') {
+    problems.push(`${name}: authorizeClinicalRoute precisa receber o cliente de sessão \`supabase\``)
+  }
+  if (mutationFlagOf(helper) !== mutation) problems.push(`${name}: authorizeClinicalRoute com mutation: ${mutation}`)
+  const failure = calls.find(
+    (call) =>
+      calleeName(call)?.name === 'authorizationFailureJson' &&
+      call.getStart() > helper.getStart() &&
+      call.arguments.length === 1 &&
+      ts.isIdentifier(call.arguments[0]) &&
+      call.arguments[0].text === 'authorization',
+  )
+  if (!failure) problems.push(`${name}: sem authorizationFailureJson(authorization) depois do helper`)
+  const barrier = failure?.getStart() ?? helper.getStart()
+  for (const call of calls) {
+    if (call === helper || !isDataAccess(call)) continue
+    if (call.getStart() < barrier) {
+      problems.push(`${name}: ${call.expression.getText()}(…) antes do helper/resposta de falha`)
+    }
+  }
+  return problems
+}
+
+/** Acesso a dados fora dos handlers (funções auxiliares do módulo) em rota clínica. */
+function moduleLevelDataAccess(analysis: RouteAnalysis): string[] {
+  const handlerNodes = new Set<ts.Node>(analysis.handlers.values())
+  const found: string[] = []
+  for (const statement of analysis.sourceFile.statements) {
+    if (handlerNodes.has(statement)) continue
+    for (const call of collectCalls(statement)) {
+      if (isDataAccess(call)) found.push(call.expression.getText())
+    }
+  }
+  return found
+}
+
+// --- testes do inventário ----------------------------------------------------
+
 test('AC12: toda route.ts de src/app está classificada no inventário (rota nova reprova)', () => {
   assert.ok(discoveredRoutes.length >= 24, 'inventário vazio ou varredura quebrada')
   const unclassified = discoveredRoutes.filter((path) => !Object.hasOwn(ROUTE_INVENTORY, path))
@@ -314,46 +580,98 @@ test('AC12: toda route.ts de src/app está classificada no inventário (rota nov
   assert.deepEqual(stale, [], `inventário cita rota inexistente: ${stale.join(', ')}`)
 })
 
-test('AC11/AC12: rota clínica usa authorizeClinicalRoute antes de corpo, rate limit, cota e service role', () => {
+test('AC12/ADV-02: cada route.ts exporta só os handlers listados, como `export function` inspecionável', () => {
+  for (const [path, classification] of Object.entries(ROUTE_INVENTORY)) {
+    const analysis = analyzeRoute(path)
+    assert.deepEqual(analysis.opaqueExports, [], `${path}: handler exportado fora de \`export function\``)
+    const expected =
+      classification.kind === 'clinical' ? Object.keys(classification.handlers) : [...classification.handlers]
+    assert.deepEqual(
+      [...analysis.handlers.keys()].sort(),
+      expected.sort(),
+      `${path}: handlers exportados diferem do inventário (handler novo precisa ser classificado)`,
+    )
+  }
+})
+
+test('AC11/AC12/ADV-02: cada handler clínico chama authorizeClinicalRoute antes de corpo, cota, banco e service role', () => {
   for (const [path, classification] of Object.entries(ROUTE_INVENTORY)) {
     if (classification.kind !== 'clinical') continue
-    const source = readFileSync(join(appRoot, path), 'utf8')
-    const call = `authorizeClinicalRoute(supabase, { mutation: ${classification.mutation} })`
-    const helperIndex = source.indexOf(call)
-    assert.ok(helperIndex > 0, `${path}: precisa chamar ${call}`)
+    const analysis = analyzeRoute(path)
+    const source = analysis.sourceFile.getFullText()
     assert.doesNotMatch(source, /authorizeClinicAccess\(|authorizeServerRoles\(/, `${path}: helper antigo`)
     assert.doesNotMatch(source, /authorization\.clinicId \?/, `${path}: condicional de clinic_id`)
     assert.doesNotMatch(source, /if \(authorization\.clinicId\)/, `${path}: condicional de clinic_id`)
-    assert.doesNotMatch(source, /'CLINIC_REQUIRED'/, `${path}: bloco repetido em vez do helper`)
-    assert.match(source, /authorizationFailureJson\(authorization\)/, `${path}: resposta única de falha`)
-    for (const later of [
-      'consumeClinicalRateLimit(',
-      'readJsonObject(',
-      'request.json(',
-      'request.formData(',
-      'createServiceClient()',
-      '.rpc(',
-    ]) {
-      const index = source.indexOf(later)
-      if (index !== -1) assert.ok(index > helperIndex, `${path}: ${later} antes do helper`)
+    assert.doesNotMatch(source, /['"`]CLINIC_REQUIRED['"`]/, `${path}: bloco repetido em vez do helper`)
+    for (const [method, handler] of analysis.handlers) {
+      const spec: { mutation: boolean } | undefined = classification.handlers[method as HttpMethod]
+      assert.ok(spec, `${path}: ${method} fora do inventário`)
+      assert.deepEqual(clinicalHandlerProblems(method, handler, spec.mutation), [], path)
+    }
+    assert.deepEqual(
+      moduleLevelDataAccess(analysis),
+      [],
+      `${path}: acesso a dados fora dos handlers (função auxiliar escapa da ordem do helper)`,
+    )
+  }
+})
+
+test('AC12/ADV-02: cliente service role só em rotas da allowlist justificada', () => {
+  for (const [path, classification] of Object.entries(ROUTE_INVENTORY)) {
+    const analysis = analyzeRoute(path)
+    if (classification.serviceRole) {
+      assert.ok(classification.serviceRole.length > 10, `${path}: justificativa de service role`)
+      assert.ok(
+        analysis.importsServiceModule || /process\.env\.SUPABASE_SERVICE_ROLE_KEY/.test(analysis.sourceFile.getFullText()),
+        `${path}: allowlist de service role obsoleta`,
+      )
+    } else {
+      assert.equal(
+        analysis.importsServiceModule,
+        false,
+        `${path}: importa @/lib/supabase/service sem estar na allowlist`,
+      )
+    }
+    const source = analysis.sourceFile.getFullText()
+    if (!classification.serviceRole) {
+      assert.doesNotMatch(source, /createServiceClient|SUPABASE_SERVICE_ROLE_KEY/, `${path}: service role fora da allowlist`)
     }
   }
 })
 
-test('AC12: rotas não clínicas mantêm o controle da sua classe', () => {
+test('AC12/ADV-02: rotas não clínicas mantêm o controle da sua classe e não tocam dado por clínica', () => {
+  const clinicTablesList = clinicScopedTables()
+  for (const table of ['tutores', 'pets', 'laudos_pdf', 'exam_result_items', 'pet_death_events']) {
+    assert.ok(clinicTablesList.includes(table), `tipos gerados sem ${table}: varredura quebrada`)
+  }
   for (const [path, classification] of Object.entries(ROUTE_INVENTORY)) {
-    const source = readFileSync(join(appRoot, path), 'utf8')
+    if (classification.kind === 'clinical') continue
+    const analysis = analyzeRoute(path)
+    const source = analysis.sourceFile.getFullText()
     if (classification.kind === 'cron') {
       assert.match(source, /process\.env\.CRON_SECRET/, `${path}: cron sem CRON_SECRET`)
-      assert.match(
-        source,
-        /authorizeCronRequest\(|hasValidBearerSecret\(/,
-        `${path}: cron sem comparação do segredo`,
-      )
+      assert.match(source, /authorizeCronRequest\(|hasValidBearerSecret\(/, `${path}: cron sem comparação do segredo`)
     }
-    if (classification.kind !== 'clinical') {
-      assert.ok(classification.why.length > 10, `${path}: justificativa obrigatória`)
-      assert.doesNotMatch(source, /\.from\('(tutores|pets|laudos_pdf|triagens|follow_ups)'\)/, `${path}: dado clínico fora de rota clínica`)
+    assert.ok(classification.why.length > 10, `${path}: justificativa obrigatória`)
+    const allowedTables = new Set(classification.tables ?? [])
+    const allowedRpcs = new Set(classification.rpcs ?? [])
+    for (const call of collectCalls(analysis.sourceFile)) {
+      const callee = calleeName(call)
+      if (!callee || callee.plain) continue
+      if (callee.name === 'from' && !NON_DATA_FROM_RECEIVERS.has(callee.receiver ?? '')) {
+        const table = literalArgument(call)
+        assert.ok(table !== null, `${path}: .from() com argumento não literal`)
+        assert.ok(allowedTables.has(table), `${path}: .from('${table}') fora da allowlist da rota`)
+        if (classification.kind !== 'clinic-selection') {
+          assert.ok(!clinicTablesList.includes(table), `${path}: dado clínico (${table}) fora de rota clínica`)
+        }
+      }
+      if (callee.name === 'rpc') {
+        const rpc = literalArgument(call)
+        assert.ok(rpc !== null, `${path}: .rpc() com argumento não literal`)
+        assert.ok(allowedRpcs.has(rpc), `${path}: .rpc('${rpc}') fora da allowlist da rota`)
+      }
+      if (callee.name === 'storage') assert.fail(`${path}: storage fora de rota clínica`)
     }
   }
 })

@@ -6,6 +6,7 @@ import test from 'node:test'
 import {
   API_CONTENT_SECURITY_POLICY,
   STATIC_ASSET_CONTENT_SECURITY_POLICY,
+  PROXY_EXCLUDED_STATIC_PATHS,
   PROXY_EXCLUDED_STATIC_SOURCES,
   isCspReportOnly,
   SECURITY_HEADERS,
@@ -13,7 +14,14 @@ import {
   generateCspNonce,
   resolveCspResponseHeaders,
   resolveSupabaseCspOrigin,
+  resetCspTransitionReportForTests,
 } from '../../src/lib/security-headers.ts'
+import {
+  getSecurityTelemetrySnapshot,
+  resetSecurityTelemetryForTests,
+  SECURITY_TELEMETRY_WINDOW_MS,
+  setSecurityEventSinkForTests,
+} from '../../src/lib/security-telemetry.ts'
 
 // ITER-003 (AC22 a AC24, D12): CSP com nonce, host exato do Supabase e fonte
 // única de headers. Os valores de URL são sintéticos (nenhum ref real).
@@ -235,6 +243,63 @@ test('proxy response headers: exactly one enforced CSP; Report-Only phase keeps 
   assert.match(API_CONTENT_SECURITY_POLICY, /frame-ancestors 'none'/)
 })
 
+// ADV-05 (revisão adversarial): o runbook usa CSP_REPORT_ONLY=1 em produção por
+// um período (passo 4 → 8.4), então a guarda não bloqueia: enquanto a política
+// imposta tiver 'unsafe-inline', a produção emite um aviso de telemetria
+// recorrente (um por janela de alerta por instância), visível no log drain e
+// no /api/health/security, até a variável ser apagada.
+test('ADV-05: CSP_REPORT_ONLY=1 em produção emite csp_report_only_active recorrente, sem PII e sem bloquear', () => {
+  resetSecurityTelemetryForTests()
+  resetCspTransitionReportForTests()
+  const lines: Array<{ severity: string; line: string }> = []
+  setSecurityEventSinkForTests((severity, line) => lines.push({ severity, line }))
+  try {
+    const roProduction = { ...productionEnv, VERCEL_ENV: 'production', CSP_REPORT_ONLY: '1' }
+    const t0 = 1_800_000_000_000
+    const first = resolveCspResponseHeaders({ nonce: NONCE, env: roProduction, kind: 'document', now: t0 })
+    // A flag continua valendo (fase de transição prevista no runbook).
+    assert.deepEqual(first.response.map(([name]) => name), ['Content-Security-Policy', 'Content-Security-Policy-Report-Only'])
+    assert.equal(lines.length, 1)
+    assert.equal(lines[0].severity, 'warn')
+    assert.match(lines[0].line, /"event":"csp_report_only_active"/)
+    assert.match(lines[0].line, /"code":"CSP_REPORT_ONLY_ACTIVE"/)
+    assert.doesNotMatch(lines[0].line, new RegExp(NONCE.replace(/[+/=]/g, '\\$&')))
+    assert.doesNotMatch(lines[0].line, /supabase|unsafe/)
+
+    // Dentro da janela: sem repetir (não enche o log a cada página).
+    resolveCspResponseHeaders({ nonce: NONCE, env: roProduction, kind: 'document', now: t0 + 1_000 })
+    assert.equal(lines.length, 1)
+    // Depois da janela: aviso de novo (não some sozinho se esquecida).
+    resolveCspResponseHeaders({
+      nonce: NONCE,
+      env: roProduction,
+      kind: 'document',
+      now: t0 + SECURITY_TELEMETRY_WINDOW_MS,
+    })
+    assert.equal(lines.length, 2)
+    const alert = getSecurityTelemetrySnapshot().activeAlerts.find((entry) => entry.event === 'csp_report_only_active')
+    assert.ok(alert, 'alerta ativo no snapshot de /api/health/security')
+    assert.equal(alert.severity, 'high')
+
+    // Fora de produção, sem a flag, ou em /api: nenhum aviso.
+    lines.length = 0
+    resetCspTransitionReportForTests()
+    for (const env of [
+      { ...productionEnv, VERCEL_ENV: 'preview', CSP_REPORT_ONLY: '1' },
+      { ...productionEnv, CSP_REPORT_ONLY: '1' },
+      { ...productionEnv, VERCEL_ENV: 'production' },
+    ]) {
+      resolveCspResponseHeaders({ nonce: NONCE, env, kind: 'document', now: t0 })
+      resolveCspResponseHeaders({ nonce: NONCE, env, kind: 'api', now: t0 })
+    }
+    assert.equal(lines.length, 0)
+  } finally {
+    setSecurityEventSinkForTests(null)
+    resetSecurityTelemetryForTests()
+    resetCspTransitionReportForTests()
+  }
+})
+
 test('static assets outside the proxy matcher get a nonce-free CSP from the single source', () => {
   const scriptSrc = directive(STATIC_ASSET_CONTENT_SECURITY_POLICY, 'script-src') ?? ''
   assert.match(scriptSrc, /'self'/)
@@ -244,21 +309,115 @@ test('static assets outside the proxy matcher get a nonce-free CSP from the sing
   assert.match(STATIC_ASSET_CONTENT_SECURITY_POLICY, /frame-ancestors 'none'/)
   assert.doesNotMatch(STATIC_ASSET_CONTENT_SECURITY_POLICY, /supabase|\*/)
 
-  // Cada exclusão do matcher do proxy tem uma regra de CSP estática em next.config.ts.
-  const proxySource = readFileSync(resolve(webRoot, 'src/proxy.ts'), 'utf8')
-  const matcher = proxySource.match(/'\/\(\(\?!([^']+)\)\.\*\)'/)
-  assert.ok(matcher, 'matcher do proxy não encontrado')
-  const exclusions = matcher[1].split('|').map((entry) => entry.replace(/\\\\/g, '').replace(/\\/g, ''))
-  assert.ok(exclusions.length >= 10)
-  for (const exclusion of exclusions) {
-    const prefix = `/${exclusion.replace(/\/$/, '')}`
-    assert.ok(
-      PROXY_EXCLUDED_STATIC_SOURCES.some((source) => source === prefix || source.startsWith(`${prefix}/`)),
-      `exclusão ${exclusion} do matcher sem CSP estática`,
-    )
-  }
+  // Cada exclusão do matcher do proxy tem uma regra de CSP estática em next.config.ts:
+  // o literal do matcher é exatamente o gerado a partir da lista única.
+  assert.equal(readProxyMatcherLiteral(), expectedProxyMatcherSource())
+  assert.ok(PROXY_EXCLUDED_STATIC_SOURCES.length >= 10)
   for (const source of PROXY_EXCLUDED_STATIC_SOURCES) {
     assert.doesNotMatch(source, /^\/api|^\/auth|^\/lab|^\/\(/, `${source} não pode cobrir caminho do proxy`)
+  }
+})
+
+// ---------------------------------------------------------------------------
+// ADV-03 (revisão adversarial): o matcher do proxy e as regras de CSP estática
+// do next.config.ts precisam ser complementos exatos. Caminho que começa com um
+// nome excluído (`/favicon.icoX`, `/favicon.ico/lab`) não pode sair sem CSP, e
+// caminho com o nome em maiúsculas não pode sair com duas.
+// ---------------------------------------------------------------------------
+
+function caseInsensitive(literal: string) {
+  return literal.replace(/[a-z]/g, (letter) => `[${letter}${letter.toUpperCase()}]`)
+}
+
+/** Literal esperado do matcher, gerado da lista única de `security-headers.ts`. */
+function expectedProxyMatcherSource() {
+  const escape = (value: string) => value.replace(/\./g, '\\.')
+  const alternatives = [
+    ...PROXY_EXCLUDED_STATIC_PATHS.prefixes.map((prefix) => `${caseInsensitive(escape(prefix))}/[^/]`),
+    ...PROXY_EXCLUDED_STATIC_PATHS.exact.map((path) => `${caseInsensitive(escape(path))}/?$`),
+  ]
+  return `/((?!${alternatives.join('|')}).*)`
+}
+
+function readProxyMatcherLiteral() {
+  const proxySource = readFileSync(resolve(webRoot, 'src/proxy.ts'), 'utf8')
+  const block = proxySource.match(/matcher:\s*\[\s*'([^']+)',?\s*\]/)
+  assert.ok(block, 'matcher do proxy não encontrado (precisa ser um literal único)')
+  // O literal no fonte TS escapa a barra invertida; o valor em runtime não.
+  return block[1].replace(/\\\\/g, '\\')
+}
+
+type NextMatcherInternals = {
+  proxy: (pathname: string) => boolean
+  staticCsp: (pathname: string) => boolean
+}
+
+/** Compila matcher e regras de header com o próprio código do Next instalado. */
+function compileWithNext(matcherSource: string): NextMatcherInternals {
+  const require = createRequire(import.meta.url)
+  const { getMiddlewareMatchers } = require('next/dist/build/analysis/get-page-static-info.js') as {
+    getMiddlewareMatchers: (matchers: string[], config: object) => unknown[]
+  }
+  const { getMiddlewareRouteMatcher } = require('next/dist/shared/lib/router/utils/middleware-route-matcher.js') as {
+    getMiddlewareRouteMatcher: (matchers: unknown[]) => (pathname: string, req: object, query: object) => boolean
+  }
+  const { getPathMatch } = require('next/dist/shared/lib/router/utils/path-match.js') as {
+    getPathMatch: (
+      path: string,
+      options: { strict: boolean; removeUnnamedParams: boolean; regexModifier: (regex: string) => string },
+    ) => (pathname: string) => false | object
+  }
+  const { modifyRouteRegex } = require('next/dist/lib/redirect-status.js') as {
+    modifyRouteRegex: (regex: string) => string
+  }
+  const proxy = getMiddlewareRouteMatcher(getMiddlewareMatchers([matcherSource], {}))
+  // Mesmas opções de `buildCustomRoute` em next/dist/server/lib/router-utils/filesystem.js
+  // (caseSensitiveRoutes desligado: header casa sem diferenciar maiúsculas).
+  const headerMatchers = PROXY_EXCLUDED_STATIC_SOURCES.map((source) =>
+    getPathMatch(source, { strict: true, removeUnnamedParams: true, regexModifier: modifyRouteRegex }),
+  )
+  return {
+    proxy: (pathname) => proxy(pathname, { headers: {} }, {}),
+    staticCsp: (pathname) => headerMatchers.some((match) => match(pathname) !== false),
+  }
+}
+
+function adversarialCorpus() {
+  const names = [...PROXY_EXCLUDED_STATIC_PATHS.prefixes, ...PROXY_EXCLUDED_STATIC_PATHS.exact]
+  const suffixes = ['', '/', 'X', '.bak', '-preview', '/lab', '/x', '/x/', '/x/y', '//', '.rsc', '.json', '%2f']
+  const corpus = new Set(['/', '/lab', '/lab/x', '/api/health', '/auth/login', '/nao-existe', '/_next/data/b/x.json'])
+  for (const name of names) {
+    for (const suffix of suffixes) {
+      corpus.add(`/${name}${suffix}`)
+      corpus.add(`/${name.toUpperCase()}${suffix}`)
+      corpus.add(`/${name[0].toUpperCase()}${name.slice(1)}${suffix}`)
+    }
+  }
+  // Caminhos exatos da reprodução do relatório.
+  for (const path of [
+    '/favicon.icoX', '/robots.txtX', '/sitemap.xmlX', '/favicon.pngX', '/icon-192.pngX',
+    '/apple-touch-icon.pngX', '/_next/imageX', '/favicon.ico/lab', '/robots.txt.bak', '/icon-512.png-preview',
+  ]) corpus.add(path)
+  return [...corpus]
+}
+
+test('ADV-03: every path gets exactly one CSP source (proxy XOR static rule), using Next\'s own matchers', () => {
+  const { proxy, staticCsp } = compileWithNext(readProxyMatcherLiteral())
+  const broken: string[] = []
+  for (const path of adversarialCorpus()) {
+    const viaProxy = proxy(path)
+    const viaStatic = staticCsp(path)
+    if (viaProxy === viaStatic) broken.push(`${path} (proxy=${viaProxy}, static=${viaStatic})`)
+  }
+  assert.deepEqual(broken, [], `caminhos sem CSP ou com duas:\n${broken.join('\n')}`)
+
+  // Controles: documentos e /api passam pelo proxy; estáticos exatos não.
+  for (const path of ['/', '/lab', '/api/health', '/favicon.icoX', '/favicon.ico/lab', '/_next/imageX', '/vendor']) {
+    assert.equal(proxy(path), true, `${path} precisa passar pelo proxy`)
+  }
+  for (const path of ['/favicon.ico', '/robots.txt', '/_next/image', '/_next/static/chunks/a.js', '/vendor/pdf.worker.mjs']) {
+    assert.equal(proxy(path), false, `${path} fica fora do proxy (CSP estática)`)
+    assert.equal(staticCsp(path), true, `${path} precisa da CSP estática`)
   }
 })
 
@@ -327,4 +486,38 @@ test('repository no longer ships the *.supabase.co CSP wildcard in any header so
     const source = readFileSync(resolve(repoRoot, file), 'utf8')
     assert.doesNotMatch(source, /(?:https|wss):\/\/\*\.supabase\.co/, file)
   }
+})
+
+// ADV-07 (revisão adversarial): o otimizador de imagens não pode buscar host
+// externo. O app só usa next/image com arquivos de /public; um curinga em
+// `images.remotePatterns` faria de /_next/image um proxy aberto de imagens.
+test('ADV-07: next/image só com src local e sem remotePatterns/domains no next.config.ts', async () => {
+  const nextConfigSource = readFileSync(resolve(webRoot, 'next.config.ts'), 'utf8')
+  assert.doesNotMatch(nextConfigSource, /remotePatterns|domains\s*:|supabase\.co/)
+  assert.match(nextConfigSource, /images: \{/, 'bloco images esperado (formatos/qualidades)')
+
+  const { readdirSync } = await import('node:fs')
+  const files: string[] = []
+  const walk = (dir: string) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const path = resolve(dir, entry.name)
+      if (entry.isDirectory()) walk(path)
+      else if (/\.(tsx?|jsx?)$/.test(entry.name)) files.push(path)
+    }
+  }
+  walk(resolve(webRoot, 'src'))
+  let usages = 0
+  for (const file of files) {
+    const source = readFileSync(file, 'utf8')
+    if (!/from ['"]next\/(legacy\/)?image['"]/.test(source)) continue
+    for (const match of source.matchAll(/<Image\b([\s\S]*?)\/?>/g)) {
+      usages += 1
+      const src = match[1].match(/\bsrc=(?:"([^"]*)"|'([^']*)'|\{([^}]*)\})/)
+      assert.ok(src, `${file}: <Image> sem src`)
+      const literal = src[1] ?? src[2]
+      assert.ok(literal !== undefined, `${file}: <Image src={…}> dinâmico exige revisão (ADV-07)`)
+      assert.match(literal, /^\/[^/]/, `${file}: <Image src="${literal}"> precisa ser arquivo local`)
+    }
+  }
+  assert.ok(usages >= 5, 'varredura de next/image quebrada')
 })

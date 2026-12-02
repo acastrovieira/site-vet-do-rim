@@ -1,4 +1,5 @@
 import { captchaCspSources, resolveCaptchaConfig } from './captcha.ts'
+import { recordSecurityEvent, SECURITY_TELEMETRY_WINDOW_MS } from './security-telemetry.ts'
 
 /**
  * Fonte única dos headers de segurança (ITER-003, AC22 a AC24, decisão D12).
@@ -178,23 +179,41 @@ export const STATIC_ASSET_CONTENT_SECURITY_POLICY = serialize([
 ])
 
 /**
- * Caminhos excluídos do `matcher` de `web/src/proxy.ts`. Mantidos em sincronia
- * por teste (`iter003-csp-headers.test.ts`); o matcher precisa ser literal.
+ * Caminhos que ficam FORA do proxy (estáticos), fonte única de duas coisas que
+ * precisam ser complementos exatos (ITER-003 AC24; revisão adversarial ADV-03):
+ *
+ * - o `matcher` de `web/src/proxy.ts` (literal, exigência do Next), cujo
+ *   lookahead exclui `prefixo/<algo>` e o nome exato (com `/` final opcional),
+ *   ancorado no fim (`$`) e sem diferenciar maiúsculas (classes `[aA]`), porque
+ *   o Next compara as regras de header do `next.config.ts` sem diferenciar
+ *   maiúsculas e o matcher do proxy diferenciando;
+ * - as regras de CSP estática do `next.config.ts` (`PROXY_EXCLUDED_STATIC_SOURCES`).
+ *
+ * Assim todo caminho recebe exatamente uma CSP: a do proxy (nonce/API) ou a
+ * estática. Um caminho que só COMEÇA com um desses nomes (`/favicon.icoX`,
+ * `/favicon.ico/lab`) passa pelo proxy. O teste `iter003-csp-headers.test.ts`
+ * gera o literal esperado a partir desta lista e confere o complemento com os
+ * próprios compiladores de rota do Next sobre um corpus "prefixo + sufixo".
  */
-export const PROXY_EXCLUDED_STATIC_SOURCES = [
-  '/_next/static/:path*',
-  '/_next/image',
-  '/favicon.ico',
-  '/robots.txt',
-  '/sitemap.xml',
-  '/vendor/:path*',
-  '/images/:path*',
-  '/logo/:path*',
-  '/apple-touch-icon.png',
-  '/favicon.png',
-  '/icon-192.png',
-  '/icon-512.png',
-] as const
+export const PROXY_EXCLUDED_STATIC_PATHS = {
+  prefixes: ['_next/static', 'vendor', 'images', 'logo'],
+  exact: [
+    '_next/image',
+    'favicon.ico',
+    'robots.txt',
+    'sitemap.xml',
+    'apple-touch-icon.png',
+    'favicon.png',
+    'icon-192.png',
+    'icon-512.png',
+  ],
+} as const
+
+/** Regras de header do `next.config.ts` que levam a CSP estática. */
+export const PROXY_EXCLUDED_STATIC_SOURCES: readonly string[] = [
+  ...PROXY_EXCLUDED_STATIC_PATHS.prefixes.map((prefix) => `/${prefix}/:path+`),
+  ...PROXY_EXCLUDED_STATIC_PATHS.exact.map((path) => `/${path}`),
+]
 
 export type CspResponseKind = 'document' | 'api'
 
@@ -203,20 +222,53 @@ export type CspResponseKind = 'document' | 'api'
  * `Content-Security-Policy` da REQUISIÇÃO (de onde o Next extrai o nonce para
  * os scripts do framework). Sempre exatamente uma política imposta.
  */
+// Último aviso `csp_report_only_active` desta instância (ADV-05).
+let lastCspTransitionReportMs: number | null = null
+
+export function resetCspTransitionReportForTests() {
+  lastCspTransitionReportMs = null
+}
+
+/**
+ * Guarda da fase de transição (revisão adversarial ADV-05). O runbook de
+ * produção da ITER-003 usa `CSP_REPORT_ONLY=1` em produção por um período
+ * (passo 4 até o 8.4), então a flag NÃO é ignorada nem bloqueada. Enquanto ela
+ * estiver ativa na produção da Vercel, a política imposta tem `'unsafe-inline'`
+ * e cada instância emite o aviso `csp_report_only_active` uma vez por janela
+ * de alerta (15 min): aparece no log drain e no `/api/health/security`
+ * (alerta `high`) enquanto a variável existir, sem encher o log a cada página.
+ */
+function reportCspTransitionMode(env: CspEnv, now: number) {
+  if (env.VERCEL_ENV !== 'production') return
+  if (lastCspTransitionReportMs !== null && now - lastCspTransitionReportMs < SECURITY_TELEMETRY_WINDOW_MS) return
+  lastCspTransitionReportMs = now
+  recordSecurityEvent({
+    event: 'csp_report_only_active',
+    status: 200,
+    layer: 'csp',
+    scope: 'document',
+    code: 'CSP_REPORT_ONLY_ACTIVE',
+    severity: 'warn',
+  })
+}
+
 export function resolveCspResponseHeaders({
   nonce,
   env,
   kind,
+  now = Date.now(),
 }: {
   nonce: string
   env: CspEnv
   kind: CspResponseKind
+  now?: number
 }): { response: Array<[string, string]>; request: string | null } {
   if (kind === 'api') {
     return { response: [['Content-Security-Policy', API_CONTENT_SECURITY_POLICY]], request: null }
   }
   const policy = buildContentSecurityPolicy({ nonce, env })
   if (isCspReportOnly(env)) {
+    reportCspTransitionMode(env, now)
     return {
       response: [
         ['Content-Security-Policy', buildTransitionalEnforcedPolicy(env, nonce)],

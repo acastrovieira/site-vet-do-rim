@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto'
-import { resolveClientIp } from './client-ip.ts'
+import { resolveRateLimitClientKey, type ClientIpEnv } from './client-ip.ts'
 import { recordSecurityEvent } from './security-telemetry.ts'
 
 const EPHEMERAL_SALT = randomBytes(16)
@@ -34,13 +34,15 @@ export function checkIpRateLimit(
   scope: string,
   limit: number,
   windowMs: number,
+  env: ClientIpEnv = process.env as ClientIpEnv,
 ): { allowed: true } | { allowed: false; retryAfterSeconds: number } {
   const now = Date.now()
   pruneBuckets(now)
 
   // ITER-003 (T-RL-2): IP só do cabeçalho que a plataforma sobrescreve; fora
   // da Vercel a chave é fixa e cabeçalhos forjados não trocam o balde.
-  const key = hashKey(scope, resolveClientIp(request))
+  // IPv6 pelo /64 (ADV-04); IP não resolvido em produção vira evento.
+  const key = hashKey(scope, resolveRateLimitClientKey(request, scope, env))
   const current = buckets.get(key)
 
   if (!current || now >= current.resetAt) {

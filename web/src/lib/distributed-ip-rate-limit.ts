@@ -1,7 +1,7 @@
 import { createHmac } from 'node:crypto'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '../types/database.ts'
-import { resolveClientIp, type ClientIpEnv } from './client-ip.ts'
+import { resolveRateLimitClientKey, type ClientIpEnv } from './client-ip.ts'
 import { checkIpRateLimit } from './ip-rate-limit.ts'
 import { recordSecurityEvent } from './security-telemetry.ts'
 import type { DistributedRateLimitResult } from './server-rate-limit.ts'
@@ -69,7 +69,8 @@ export async function consumeAnonymousRateLimit(
     return unavailable(scope, 'RATE_LIMIT_PEPPER_MISSING')
   }
 
-  const keyHash = anonymousRateLimitKey(pepper, scope, resolveClientIp(request, env))
+  // IPv6 pelo prefixo /64 e IPv4 mapeado → IPv4, antes do HMAC (ADV-04).
+  const keyHash = anonymousRateLimitKey(pepper, scope, resolveRateLimitClientKey(request, scope, env))
 
   let row: { allowed?: unknown; retry_after_seconds?: unknown } | undefined
   try {
@@ -119,7 +120,7 @@ export async function checkAuthRouteRateLimit(
   memory: { limit: number; windowMs: number },
   deps: AnonymousRateLimitDeps,
 ): Promise<AuthRouteRateLimitDecision> {
-  const local = checkIpRateLimit(request, scope, memory.limit, memory.windowMs)
+  const local = checkIpRateLimit(request, scope, memory.limit, memory.windowMs, deps.env)
   if (!local.allowed) return { allowed: false, retryAfterSeconds: local.retryAfterSeconds }
 
   const distributed = await consumeAnonymousRateLimit(request, scope, deps)

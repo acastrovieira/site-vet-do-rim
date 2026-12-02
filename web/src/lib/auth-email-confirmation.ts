@@ -66,6 +66,25 @@ export function emailConfirmationRedirectUrl(source: { origin: string; searchPar
   return target
 }
 
+/**
+ * Host esperado da origem estrita. Revisão adversarial ADV-09 (INFO-a): o
+ * `x-forwarded-host` vem antes do `host`. Avaliado e mantido, sem env nova:
+ *
+ * - Não há fonte de configuração confiável para o host: `NEXT_PUBLIC_SITE_URL`
+ *   tem padrões divergentes no código (`www.` em robots/sitemap, sem `www.` no
+ *   layout) e não cobre os domínios de preview da Vercel; fixá-la quebraria o
+ *   link de e-mail em preview ou no domínio alternativo.
+ * - O cabeçalho só decide contra clientes que NÃO são navegador: um navegador
+ *   não envia `x-forwarded-host` num POST de formulário, e um `fetch`
+ *   cross-site com esse cabeçalho exige preflight CORS, que a rota não
+ *   aprova; além disso `Sec-Fetch-Site` (cabeçalho proibido ao script) é
+ *   conferido ANTES e recusa `cross-site`/`same-site`. Um cliente não
+ *   navegador que forja os dois cabeçalhos só age em nome próprio (não há
+ *   sessão de vítima a sequestrar), e ainda passa pelo rate limit.
+ * - Na Vercel, a borda define `x-forwarded-host` com o host requisitado
+ *   (premissa de plataforma NÃO verificada nesta sessão, sem rede externa;
+ *   mesma premissa do `x-real-ip`, runbook §4.4).
+ */
 function expectedHost(request: Request) {
   const forwardedHost = request.headers.get('x-forwarded-host')?.split(',')[0]?.trim()
   const hostHeader = request.headers.get('host')?.trim()

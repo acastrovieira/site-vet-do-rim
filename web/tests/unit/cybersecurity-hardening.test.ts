@@ -191,7 +191,8 @@ test('single-source security headers keep hardened CSP, wasm-unsafe-eval and no 
   assert.match(nextConfig, /async headers\(\)/)
   assert.match(nextConfig, /\/auth\/\(\.\*\)/)
   assert.match(nextConfig, /no-referrer/)
-  assert.ok(PROXY_EXCLUDED_STATIC_SOURCES.includes('/vendor/:path*'))
+  // ADV-03: `:path+` (não `:path*`) para `/vendor` sem barra ficar só com a CSP do proxy.
+  assert.ok(PROXY_EXCLUDED_STATIC_SOURCES.includes('/vendor/:path+'))
 
   const nextHeaderMap = new Map(SECURITY_HEADERS.map((h) => [h.key, h.value]))
   assert.equal(nextHeaderMap.get('X-XSS-Protection'), '0')

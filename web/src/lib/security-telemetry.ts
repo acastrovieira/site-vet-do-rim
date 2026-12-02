@@ -14,6 +14,11 @@ export const SECURITY_EVENT_TYPES = [
   'distributed_rate_limit_unavailable',
   'privileged_rpc_denied',
   'auth_confirm_failed',
+  // Revisão adversarial da ITER-003: IP do cliente não resolvido na produção
+  // da Vercel (todos caem no balde `unknown`, ADV-04) e CSP em modo de
+  // transição (`CSP_REPORT_ONLY=1`, `'unsafe-inline'` imposto) em produção (ADV-05).
+  'client_ip_unresolved',
+  'csp_report_only_active',
 ] as const
 
 export type SecurityEventType = (typeof SECURITY_EVENT_TYPES)[number]
@@ -26,6 +31,7 @@ export type SecurityEventLayer =
   | 'authz'
   | 'cron'
   | 'auth'
+  | 'csp'
 
 export type SecurityEventLogSeverity = 'warn' | 'error'
 export type SecurityAlertSeverity = 'medium' | 'high' | 'critical'
@@ -51,6 +57,8 @@ export const SECURITY_ALERT_THRESHOLDS: Record<
   distributed_rate_limit_unavailable: { count: 3, severity: 'critical' },
   privileged_rpc_denied: { count: 1, severity: 'critical' },
   auth_confirm_failed: { count: 10, severity: 'medium' },
+  client_ip_unresolved: { count: 3, severity: 'critical' },
+  csp_report_only_active: { count: 1, severity: 'high' },
 }
 
 export type SecurityEventInput = {

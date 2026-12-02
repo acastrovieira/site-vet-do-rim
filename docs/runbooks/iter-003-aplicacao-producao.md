@@ -64,7 +64,7 @@ O SQL Editor mostra **só o resultado do último comando** executado. Por isso:
 | 2 | Pré-checagens somente leitura | não | — |
 | 3 🔒 | **PROD-2**: promover o dono a `clinic_admin` | sim, 1 linha | sim |
 | 4 🔒 | Variáveis de ambiente novas (Vercel; conferência na Edge Function) | sim (config) | sim |
-| 5 🔒 | `supabase db push` (6 migrations da ITER-003, mais as da ITER-002 pendentes) | sim (estrutura) | parcial (seção 13) |
+| 5 🔒 | `supabase db push` (7 migrations da ITER-003, mais as da ITER-002 pendentes) | sim (estrutura) | parcial (seção 13) |
 | 6 🔒 | Deploy do app **logo em seguida** | sim | sim |
 | 7 🔒 | Deploy da Edge Function `parse-laudo` | sim | sim |
 | 8 🔒 | Painel do Auth (obrigatório) e opcionais D7, D8, D9; CSP de transição → imposta | sim (config) | sim |
@@ -80,7 +80,7 @@ Os passos 1 a 7 acontecem **na mesma janela**, sem pausa entre 5, 6 e 7. Os pass
 
 ## 1. Dependência: ITER-002 em produção
 
-**Por quê.** O `supabase db push` aplica **todas** as migrations pendentes, em ordem de data. As seis da ITER-003 (`20261202120000`–`20261202120500`) vêm depois das seis da ITER-002 (`20261201120000`–`20261201120500`). Até 2026-12-02 o `docs/STATUS.md` não registra a aplicação da ITER-002 em produção (a última atestada é `20261119120000`, P-01). Se ela não estiver aplicada, ela sobe junto.
+**Por quê.** O `supabase db push` aplica **todas** as migrations pendentes, em ordem de data. As sete da ITER-003 (`20261202120000`–`20261202120600`) vêm depois das seis da ITER-002 (`20261201120000`–`20261201120500`). Até 2026-12-02 o `docs/STATUS.md` não registra a aplicação da ITER-002 em produção (a última atestada é `20261119120000`, P-01). Se ela não estiver aplicada, ela sobe junto.
 
 **1.1 Contagem (somente leitura).** No SQL Editor, cole o bloco **P1** de `iter-003-producao.sql` e rode só o `SELECT`.
 
@@ -111,14 +111,14 @@ Os passos 1 a 7 acontecem **na mesma janela**, sem pausa entre 5, 6 e 7. Os pass
 
 | Checagem | Esperado antes | Se não for |
 |---|---|---|
-| **I3-01** policies de `storage.objects` = lista aprovada | `nenhuma divergencia`, status `OK` | **Pare.** A migration M1 compara o texto completo das duas policies aprovadas (`reserved_upload_laudos`, `reserved_read_laudos`) e **aborta o `db push`** se houver qualquer policy extra, ausente ou com texto diferente. O resultado traz só nomes, com prefixo `unexpected:`, `missing:`, `altered:` ou `rls_disabled:`. Não mexa na policy pelo painel: chame o @data-engineer |
+| **I3-01** policies de `storage.objects` e helper de storage = aprovados | `nenhuma divergencia`, status `OK` | **Pare.** As migrations M1 e M7 comparam o texto completo das duas policies aprovadas (`reserved_upload_laudos`, `reserved_read_laudos`) e a M7 também a assinatura do helper `private.can_access_reserved_laudo_object` (corpo, `SECURITY DEFINER`, `search_path`, EXECUTE); qualquer policy extra, ausente, com texto diferente ou helper diferente **aborta o `db push`**. O resultado traz só nomes, com prefixo `unexpected:`, `missing:`, `altered:` ou `rls_disabled:`. Não mexa na policy pelo painel: chame o @data-engineer |
 | **I3-02** policies em outras tabelas do schema `storage` | `nenhuma` | **Pare** e chame o @data-engineer (não aborta a migration, mas é regra do D2) |
 | **I3-03** clínicas ativas sem `clinic_admin` | `1 de 1 ativas`, status `FALHA` (é o PROD-2) | Valor **esperado** antes do passo 3. Se for outro número, pare |
 | **I3-04** linhas acima dos limites de tamanho | `nenhuma`, status `OK` | **Pare.** A migration M3 abortaria. O resultado mostra só `tabela.coluna=quantidade`. Os registros são corrigidos pelo app, não por SQL |
 | I3-05 | `0 de 6` ou `6 de 6` (igual ao passo 1) | Pare se diferente do passo 1 |
-| I3-06 | `0 de 6` | Pare |
+| I3-06 | `0 de 7` | Pare |
 | I3-07 | lista de privilégios de escrita direta (status `INFO`) | Informativo: a M5 os remove |
-| I3-08, I3-09, I3-10 | `0` | Informativo |
+| I3-08, I3-09, I3-10, I3-10b | `0` | Informativo |
 | I3-11, I3-12, I3-13 | `sim`, `sim`, `existe=1, publico=1, objetos=0` (estado de P-09/S-06) | Informativo (passo 11). Se I3-13 mostrar `objetos` > 0, anote: o passo 11.2 vai parar |
 | I3-14, I3-15 | nomes de objetos que dependem dos itens do legado | Anote para o passo 11.1 |
 
@@ -179,7 +179,7 @@ Ambiente: **Production**, e também **Preview** onde a coluna "Ambientes" disser
 | Variável | Ambientes | Ação | Valor / regra | Se faltar ou estiver errada |
 |---|---|---|---|---|
 | `RATE_LIMIT_IP_PEPPER` | Production **e** Preview | **criar** (nova), **antes** do deploy | Segredo **só do servidor**: o nome nunca pode começar com `NEXT_PUBLIC_`. **Pelo menos 32 caracteres** (`MIN_RATE_LIMIT_PEPPER_LENGTH` em `web/src/lib/distributed-ip-rate-limit.ts`). Gere no terminal do dono com `openssl rand -hex 32` (64 caracteres) e cole direto no painel; use valores **diferentes** em Production e Preview. Trocar o valor depois só zera as janelas de contagem (efeito de 60 s) | Sem ela, ou com menos de 32 caracteres, `/auth/callback` (login com Google e retorno de links) e `/auth/confirmar/verificar` (botão do link de e-mail) respondem **503** (falha fechada; evento `distributed_rate_limit_unavailable`, código `RATE_LIMIT_PEPPER_MISSING`) |
-| `CSP_REPORT_ONLY` | Production (Preview opcional) | **criar** com valor `1` | Fase de transição da CSP (D12). Sai no passo 8.4 | Sem ela, a CSP nova já entra imposta no primeiro deploy (sem a fase de observação) |
+| `CSP_REPORT_ONLY` | Production (Preview opcional) | **criar** com valor `1` | Fase de transição da CSP (D12). Sai no passo 8.4. Enquanto existir em Production, o app emite a cada 15 min o aviso `csp_report_only_active` (log `warn`, alerta `high` no `/api/health/security`; revisão adversarial ADV-05): **esperado** até o 8.4, esquecimento depois dele | Sem ela, a CSP nova já entra imposta no primeiro deploy (sem a fase de observação) |
 | `SUPABASE_SERVICE_ROLE_KEY` | Production e Preview | **só conferir** que existe (não mudar; rotação é o passo 10) | Com a ITER-003 ela passa a ser exigida **também** pelas rotas de autenticação (contador sem login) e pelas de tutor/paciente (gravação pelas funções novas) | Ausente: rotas de autenticação respondem **503**; salvar tutor/paciente responde **500**. Chave errada/sem permissão: salvar tutor/paciente responde 500 e gera o evento crítico `privileged_rpc_denied` |
 | `NEXT_PUBLIC_SUPABASE_URL` | Production | **só conferir** | deve ser exatamente `https://<ref-de-produção>.supabase.co` (ref em `docs/STATUS.md`, S-01), sem barra no fim | A CSP passa a liberar só esse host exato. Valor inválido ⇒ a CSP sai **sem** o Supabase ⇒ login e `/lab` param de funcionar |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Production | **só conferir** que existe | — | — |
@@ -207,7 +207,7 @@ O `secret` do captcha (D7) e a senha do SMTP (D9) vão **só** para o painel do 
 
 O contador de tentativas sem login separa os visitantes pelo IP, guardando só um código derivado dele (HMAC com o pepper), nunca o IP. O código (`web/src/lib/client-ip.ts`) só confia no IP quando roda na Vercel (`VERCEL=1`) e, ali, lê **apenas** o cabeçalho `x-real-ip`, que a borda da Vercel preenche com o IP real de quem conectou. Essa premissa **não foi verificada** na documentação da Vercel (o acesso estava bloqueado na sessão do @dev).
 
-**Sintoma se a premissa falhar:** todos os visitantes caem no mesmo "balde". O site inteiro passa a ter um limite global de **10 confirmações de link de e-mail por minuto** (`/auth/confirmar/verificar`) e **20 retornos de login por minuto** (`/auth/callback`, usado pelo login com Google e pelos links). Com 2 veterinários isso dificilmente aparece; com mais usuários, aparece como "Too many requests" (HTTP 429) para quem não abusou. Os limites em memória de crons e de `/api/health` usam o mesmo resolvedor e também ficariam globais por servidor.
+**Sintoma se a premissa falhar:** todos os visitantes caem no mesmo "balde", e a produção registra o evento crítico `client_ip_unresolved` (sem IP; runbook de alertas §4 item 8; revisão adversarial ADV-04). Endereços IPv6 são agrupados pelo prefixo /64 (um assinante = um balde), IPv4 pelo endereço inteiro. O site inteiro passa a ter um limite global de **10 confirmações de link de e-mail por minuto** (`/auth/confirmar/verificar`) e **20 retornos de login por minuto** (`/auth/callback`, usado pelo login com Google e pelos links). Com 2 veterinários isso dificilmente aparece; com mais usuários, aparece como "Too many requests" (HTTP 429) para quem não abusou. Os limites em memória de crons e de `/api/health` usam o mesmo resolvedor e também ficariam globais por servidor.
 
 Conferência (o @devops conduz; o dono só precisa de dois aparelhos em **redes diferentes**, por exemplo o computador no Wi-Fi e o celular no 4G, com o Wi-Fi desligado):
 1. Vercel → *Settings* → *Environment Variables*: a opção de expor as variáveis de sistema (*Automatically expose System Environment Variables*) está **ligada** (nome do menu: **não verificado**). Sem ela, `VERCEL` pode não existir em tempo de execução.
@@ -232,6 +232,7 @@ Conferência (o @devops conduz; o dono só precisa de dois aparelhos em **redes 
 | M4 | `20261202120300_iter003_tutores_pets_write_rpc.sql` | Funções `create_tutor`, `update_tutor`, `create_pet`, `update_pet`, só para o servidor | — |
 | M5 | `20261202120400_iter003_revoke_direct_writes.sql` | **Fecha a escrita direta** em `tutores`, `pets`, `triagens`, `follow_ups`, `colaboradores` | — |
 | M6 | `20261202120500_iter003_anonymous_rate_limit.sql` | Contador de tentativas sem login (só hashes, nunca IP) e escopo novo do contador com login | — |
+| M7 | `20261202120600_iter003_adversarial_review_fixes.sql` | Correções da revisão adversarial: regra de admin resistente a corrida em `REPEATABLE READ` (tabela de guarda `private.clinic_admin_guard`), drift de storage sem ignorar espaço dentro de literal e conferindo o helper, nome obrigatório invisível recusado, `unknown_field` sem eco da chave | erro `storage_policy_drift` (mesmo resultado da I3-01 na pré-checagem) |
 
 Locks: todos breves; as tabelas são pequenas (operação piloto, STATUS §2). Mesmo assim, use a janela de baixo uso do passo 6.
 
@@ -247,17 +248,17 @@ supabase migration list                    # confere o que está pendente
 supabase db push --dry-run                 # mostra o que seria aplicado, sem aplicar
 ```
 
-Esperado no `--dry-run`: **6** migrations (`20261202120000` a `20261202120500`) ou **12** no caminho B do passo 1 (as seis `20261201…` antes). Qualquer outra lista: **pare**.
+Esperado no `--dry-run`: **7** migrations (`20261202120000` a `20261202120600`) ou **13** no caminho B do passo 1 (as seis `20261201…` antes). Qualquer outra lista: **pare**.
 
 ```bash
 supabase db push
 ```
 
 - A senha do banco é digitada só pelo dono.
-- **Se a M1 abortar** (`storage_policy_drift`) ou **a M3 abortar** (`check_violation`): a migration que falhou é desfeita por inteiro; as anteriores a ela ficam aplicadas. **Não faça o passo 6.** Rode o `09` de novo (I3-01, I3-04, I3-06), cole o resultado e chame o @data-engineer. As migrations anteriores à M4 não mudam o comportamento do app atual (só acrescentam verificação e limites iguais aos das telas).
+- **Se a M1 ou a M7 abortarem** (`storage_policy_drift`) ou **a M3 abortar** (`check_violation`): a migration que falhou é desfeita por inteiro; as anteriores a ela ficam aplicadas. **Não faça o passo 6.** Rode o `09` de novo (I3-01, I3-04, I3-06), cole o resultado e chame o @data-engineer. As migrations anteriores à M4 não mudam o comportamento do app atual (só acrescentam verificação e limites iguais aos das telas).
 - **Se o push parar numa migration da ITER-002** (caminho B): siga o runbook da ITER-002 para esse caso.
 
-**5.3 Conferência rápida.** Linhas I3-05 a I3-10 do `09`: I3-06 = `6 de 6`; I3-07 = `nenhum`; I3-08 = `2`; I3-09 = `20`; I3-10 = `5`. Siga **imediatamente** para o passo 6.
+**5.3 Conferência rápida.** Linhas I3-05 a I3-10 do `09`: I3-06 = `7 de 7`; I3-07 = `nenhum`; I3-08 = `2`; I3-09 = `20`; I3-10 = `5`; I3-10b = `2`. Siga **imediatamente** para o passo 6.
 
 ---
 
@@ -366,6 +367,7 @@ O primeiro deploy saiu com `CSP_REPORT_ONLY=1`: a política nova só **relata** 
 1. No navegador (computador), abra o console (tecla F12 → aba *Console*) e visite: `/`, `/blog`, uma página de `/ferramentas`, `/auth/login`, `/auth/cadastro`, e `/lab` depois do login, incluindo a tela de envio de laudo (a leitura local de PDF e de foto usa WebAssembly).
 2. Esperado: **nenhuma** mensagem com "Content Security Policy" ou "Content-Security-Policy-Report-Only".
 3. Sem mensagens: Vercel → *Environment Variables* → **apague** `CSP_REPORT_ONLY` → *Deployments* → *Redeploy* da produção. Repita o item 1: as páginas funcionam e o console continua limpo.
+   Conferência do cabeçalho real (somente leitura): `curl -sI https://<domínio-do-site>/ | grep -i '^content-security-policy'`. Esperado: **uma** linha `Content-Security-Policy` com `'nonce-…'` em `script-src` e **sem** `'unsafe-inline'` em `script-src` (o `'unsafe-inline'` de `style-src` é esperado), e nenhuma linha `Content-Security-Policy-Report-Only`. O aviso `csp_report_only_active` para de aparecer no log drain em até 15 min.
 4. Com mensagens: copie só o nome da diretiva (por exemplo `script-src-elem`) e o domínio bloqueado para o @devops; mantenha a transição e abra story de correção.
 
 Custo aceito pelo dono (D12): as páginas públicas deixam de ser estáticas e passam a ser geradas a cada visita (registro do @dev: 16 páginas). Se o site ficar lento ou o uso da Vercel subir, avise o @devops.
@@ -454,9 +456,9 @@ Recomendação de ordem: faça o **11.3 (V-02) antes ou na mesma sessão do 11.1
 | Item | Esperado |
 |---|---|
 | I3-01, I3-02, I3-03, I3-04 | `OK` (I3-03 = `0 de 1 ativas`) |
-| I3-05 / I3-06 | `6 de 6` / `6 de 6` |
+| I3-05 / I3-06 | `6 de 6` / `7 de 7` |
 | I3-07 | `nenhum` |
-| I3-08 / I3-09 / I3-10 | `2` / `20` / `5` |
+| I3-08 / I3-09 / I3-10 / I3-10b | `2` / `20` / `5` / `2` |
 | I3-11, I3-12, I3-13 | `OK` só se o passo 11 foi feito; senão `ATENCAO` (registre como pendente) |
 | P5 `storage_drift` | `0` |
 | P5 `ativas_sem_admin` | `0` |
@@ -476,7 +478,7 @@ Qualquer **outro** aviso: copie só o título e o nome do objeto para o @devops;
 | Supabase → *Authentication* | os valores do 8.1 salvos; 5 templates com link `/auth/confirmar`; captcha e SMTP conforme D7/D9 (ou registrados como não ativados) |
 | Supabase → *Edge Functions* | `parse-laudo` com a data do deploy |
 | Supabase → *Storage* | só o bucket `laudos` (se o 11.2 foi feito) |
-| Vercel → projeto do site | deploy de produção = commit mesclado; `RATE_LIMIT_IP_PEPPER` presente; `CSP_REPORT_ONLY` ausente depois do 8.4 |
+| Vercel → projeto do site | deploy de produção = commit mesclado; `RATE_LIMIT_IP_PEPPER` presente; `CSP_REPORT_ONLY` ausente depois do 8.4 (e o `curl -sI` do 8.4 item 3 sem `'unsafe-inline'` em `script-src`); nenhum `csp_report_only_active` nem `client_ip_unresolved` no log drain |
 | Vercel → lista de projetos | só o projeto do site (se o 11.3 foi feito) |
 | GitHub → *Secrets* de Actions | sem `SUPABASE_SERVICE_ROLE_KEY`; workflow *Supabase Keep-Alive* verde |
 | Navegador | login; recuperação de senha pelo link com botão; `/lab` abre; console sem violação de CSP |
@@ -497,7 +499,7 @@ Qualquer **outro** aviso: copie só o título e o nome do objeto para o @devops;
 
 ### 13.2 Banco: [`iter-003-rollback.sql`](iter-003-rollback.sql)
 
-Aplicado como **migration nova** (copiar para `supabase/migrations/<timestamp>_iter003_rollback.sql`, registrar no manifesto, revisar, PR, `db push`), nunca solto no SQL Editor. Antes, volte o app (13.1). Depois, `09`: I3-07 volta a listar a escrita direta, I3-08 = `0`, I3-10 = `0`. Testado localmente pelo @data-engineer (2026-12-02).
+Aplicado como **migration nova** (copiar para `supabase/migrations/<timestamp>_iter003_rollback.sql`, registrar no manifesto, revisar, PR, `db push`), nunca solto no SQL Editor. Antes, volte o app (13.1). Depois, `09`: I3-07 volta a listar a escrita direta, I3-08 = `0`, I3-10 = `0`, I3-10b = `1`. **Atenção: o rollback reabre a escrita direta pela Data API (achado P1) e a PROD-2 deixa de ser imposta pelo banco**; o arquivo traz também a opção de reverter só a M5. Testado localmente pelo @data-engineer (2026-12-02, também com a M7).
 
 | Migration | Revertida? | O que fica |
 |---|---|---|
@@ -506,6 +508,7 @@ Aplicado como **migration nova** (copiar para `supabase/migrations/<timestamp>_i
 | M4 funções de gravação | sim: removidas | tutores/pacientes gravados por elas (linhas normais) |
 | M3 limites de tamanho | **não**, por desenho | os 20 `CHECK` (mesmos limites das telas antigas; não quebram o app antigo) |
 | M2 clínica ativa exige admin | sim: triggers e função removidas | — |
+| M7 correções da revisão adversarial | sim: as funções que ela substituiu saem com M4/M2/M1; normalizador removido | a tabela `private.clinic_admin_guard` (sem acesso de cliente, sem dado de negócio) |
 | M1 verificação de policies | sim: funções removidas | — |
 
 ### 13.3 Painel e configuração
@@ -536,7 +539,7 @@ Só contagens, booleanos, nomes de objetos, datas e commits. **Nunca** PII, chav
 | I3-P2 | Pré-checagem | passo 2 (`09` I3-01..I3-04; P2) | `I3-01 OK; I3-02 OK; I3-03 1 de 1; I3-04 OK; policies_storage_objects=2` |
 | I3-P3 | PROD-2 | passo 3 | `ativas_sem_admin 1→0; clinic_admin ativo=1` |
 | I3-P4 | Variáveis criadas/conferidas | passo 4 | `RATE_LIMIT_IP_PEPPER: Production sim, Preview sim; CSP_REPORT_ONLY: sim; SUPABASE_ANON_KEY (função): sim; premissa de IP (4.4): ok / falhou / não testada` (nunca valores) |
-| I3-P5 | `db push` | passo 5 | `6 (ou 12) aplicadas; I3-06 6 de 6; I3-08=2; I3-09=20; I3-10=5` |
+| I3-P5 | `db push` | passo 5 | `7 (ou 13) aplicadas; I3-06 7 de 7; I3-08=2; I3-09=20; I3-10=5; I3-10b=2` |
 | I3-P6 | Deploy do app | passo 6 | `commit <7 caracteres>; gravação sintética: ok / não testada; link inválido sem 503: ok` |
 | I3-P7 | Edge Function | passo 7 | `parse-laudo publicada em <data>` |
 | I3-P8 | Auth | passo 8 | `confirmação: on; senha: 10 + requisitos; OTP 1800 s; redirect URLs: 2 exatas; templates: 5 novos; D7: ativo/pendente; D8: ativo/indisponível/pendente; D9: ativo/pendente; CSP imposta: sim/não` |

@@ -14,6 +14,27 @@ const eslintConfig = defineConfig([
       "@typescript-eslint/no-require-imports": "off",
     },
   },
+  {
+    // ITER-004 AC11: `x as unknown as T` desliga a checagem de tipos sem deixar
+    // rastro. Para dado externo use guarda de tipo/validação em runtime; para
+    // argumento `jsonb` de RPC, `toRpcJson` (`src/lib/json.ts`). Exceção só com
+    // `// eslint-disable-next-line no-restricted-syntax -- <motivo>` (o teste
+    // `tests/unit/lint-no-unknown-cast.test.ts` exige o motivo).
+    files: ["src/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "TSAsExpression > TSAsExpression.expression[typeAnnotation.type='TSUnknownKeyword']",
+          message: "Não use `as unknown as`: use tipo gerado, guarda de tipo ou toRpcJson (ITER-004 AC11).",
+        },
+        {
+          selector: "TSTypeAssertion > TSTypeAssertion.expression[typeAnnotation.type='TSUnknownKeyword']",
+          message: "Não use `<T><unknown>x`: use tipo gerado, guarda de tipo ou toRpcJson (ITER-004 AC11).",
+        },
+      ],
+    },
+  },
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:

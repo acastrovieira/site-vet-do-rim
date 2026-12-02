@@ -1058,3 +1058,69 @@ test('laboratory references classify only complete numeric evidence', () => {
   assert.equal(getLabReferenceStatus({ name: 'Creatinina', value: '1,2', unit: 'mg/dL', refMin: '0,5', refMax: '1,4' }), 'normal')
   assert.equal(getLabReferenceStatus({ name: 'Creatinina', value: '1,2', unit: 'mg/dL', refMin: '2', refMax: '1' }), 'unavailable')
 })
+
+test('ITER-004 AC11: o documento v2 do localStorage passa por guarda de tipo; inválido continua CORRUPT e nunca é sobrescrito', async () => {
+  const patient = {
+    id: 'patient-1',
+    petName: 'Rex',
+    species: 'Canino',
+    breed: '',
+    sex: 'Macho' as const,
+    birthDate: '',
+    tutorName: 'Tutor Sintetico',
+    createdAt: '2026-07-17T12:00:00.000Z',
+  }
+  // Gera um documento v2 válido pelo próprio fluxo de escrita.
+  const seed = installMockLocalStorage({ [PATIENTS_KEY]: JSON.stringify([]), [EXAMS_KEY]: JSON.stringify([]) })
+  let validRaw: string
+  try {
+    await savePatient(patient, 0)
+    validRaw = seed.values.get(FREE_LAB_STATE_KEY) ?? ''
+  } finally {
+    seed.restore()
+  }
+  const valid = JSON.parse(validRaw)
+  assert.equal(valid.revision, 1)
+
+  // Dado válido: leitura igual à de antes.
+  const ok = installMockLocalStorage({ [PATIENTS_KEY]: '[]', [EXAMS_KEY]: '[]', [FREE_LAB_STATE_KEY]: validRaw })
+  try {
+    const snapshot = await getFreeLabSnapshot()
+    assert.deepEqual(snapshot.patients, [patient])
+    assert.deepEqual(snapshot.exams, [])
+  } finally {
+    ok.restore()
+  }
+
+  const cases: Array<[string, unknown, 'CORRUPT' | 'UNSUPPORTED_VERSION']> = [
+    ['paciente com campo inválido', { ...valid, patients: [{ ...patient, sex: 'X' }] }, 'CORRUPT'],
+    ['paciente nulo', { ...valid, patients: [null] }, 'CORRUPT'],
+    ['exame sem parâmetros', { ...valid, exams: [{ id: 'e1', patientId: patient.id, examDate: '2026-07-17', labName: '', parameters: [], createdAt: patient.createdAt }] }, 'CORRUPT'],
+    ['revisão zero', { ...valid, revision: 0 }, 'CORRUPT'],
+    ['revisão não inteira', { ...valid, revision: 1.5 }, 'CORRUPT'],
+    ['impressão digital curta', { ...valid, legacyFingerprint: { patients: 'abc', exams: 'abc' } }, 'CORRUPT'],
+    ['pacientes não é array', { ...valid, patients: {} }, 'CORRUPT'],
+    ['documento é array', [valid], 'CORRUPT'],
+    ['versão futura', { ...valid, schemaVersion: 3 }, 'UNSUPPORTED_VERSION'],
+  ]
+  for (const [label, document, code] of cases) {
+    const raw = JSON.stringify(document)
+    const storage = installMockLocalStorage({ [PATIENTS_KEY]: '[]', [EXAMS_KEY]: '[]', [FREE_LAB_STATE_KEY]: raw })
+    try {
+      await assert.rejects(
+        () => getFreeLabSnapshot(),
+        (error: unknown) => error instanceof FreeLabStorageError && error.code === code,
+        label,
+      )
+      await assert.rejects(
+        () => savePatient({ ...patient, petName: 'Rex 2' }, 1),
+        (error: unknown) => error instanceof FreeLabStorageError && error.code === code,
+        label,
+      )
+      assert.equal(storage.setCalls, 0, `${label}: não pode gravar`)
+      assert.equal(storage.values.get(FREE_LAB_STATE_KEY), raw, `${label}: documento preservado`)
+    } finally {
+      storage.restore()
+    }
+  }
+})

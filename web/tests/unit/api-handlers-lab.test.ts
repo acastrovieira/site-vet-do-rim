@@ -346,6 +346,27 @@ test('GET /api/lab/export: mais de 200 laudos → arquivo parcial avisado; perí
   assert.deepEqual((await readJson(empty)).body, { error: 'Nenhum resultado encontrado para este pet no período.' })
 })
 
+test('GET /api/lab/export [ITER-004 AC11]: resultado_ia malformado é descartado pela guarda; o restante exporta', async () => {
+  // Antes da guarda: item nulo em `extracao_local.items` fazia o handler lançar
+  // TypeError (`item.parametro` de null) e a exportação inteira falhava (erro 500 do Next).
+  const valid = laudoRow({ id: IDS.laudoA, clinicId: IDS.clinicA, creatinina: 2.1, dataColeta: '2025-09-30' })
+  const malformed = {
+    ...laudoRow({ id: IDS.laudoB, clinicId: IDS.clinicA, creatinina: 9.9, dataColeta: '2025-09-29' }),
+    resultado_ia: { bioquimica: { creatinina: 9.9 }, data_coleta: '2025-09-29', extracao_local: { items: [null] } },
+  }
+  const notObject = { ...laudoRow({ id: IDS.eventA, clinicId: IDS.clinicA, creatinina: 7.7, dataColeta: '2025-09-28' }), resultado_ia: ['x'] }
+  setupClinical({ tables: { pets: [exportPet()], laudos_pdf: [valid, malformed, notObject] } })
+  const response = await doExport()
+  assert.equal(response.status, 200)
+  const csv = await response.text()
+  assert.ok(csv.includes('2025-09-30,Bioquímica Renal,Creatinina,"2,1",mg/dL'), 'laudo válido exportado')
+  assert.ok(!csv.includes('9,9') && !csv.includes('7,7'), 'laudo malformado ou não-objeto entrou no arquivo')
+
+  setupClinical({ tables: { pets: [exportPet()], laudos_pdf: [malformed] } })
+  const onlyMalformed = await doExport()
+  assert.equal(onlyMalformed.status, 404)
+})
+
 test('GET /api/lab/export (XLSX): devolve um ZIP OpenXML com a planilha', async () => {
   // O handler usa `require('adm-zip')`, que o bundler do Next resolve. No Node
   // puro um módulo ESM não tem `require`: o teste injeta um equivalente.

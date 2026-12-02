@@ -298,7 +298,7 @@ export async function fetchLaudoStatus(
     })
     if (response.status === 404) return { ok: true, laudo: null }
     if (!response.ok) return { ok: false }
-    const body = await response.json().catch(() => null) as unknown
+    const body: unknown = await response.json().catch(() => null)
     if (!isRecord(body) || body.ok !== true || !isRecord(body.laudo)) return { ok: false }
     const status = body.laudo.status
     const erroIa = body.laudo.erroIa

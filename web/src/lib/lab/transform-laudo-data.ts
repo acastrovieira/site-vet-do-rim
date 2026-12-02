@@ -113,6 +113,36 @@ export interface ResultadoIA {
  */
 export const EVOLUTION_LAUDO_STATUS = 'concluido' as const
 
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function isStoredLocalEvidenceItem(value: unknown): boolean {
+  if (!isPlainRecord(value)) return false
+  const observation = value.observation
+  if (observation === undefined || observation === null) return true
+  return isPlainRecord(observation)
+    && isPlainRecord(observation.measurement)
+    && isPlainRecord(observation.reference)
+    && isPlainRecord(observation.assessment)
+}
+
+/**
+ * ITER-004 (AC11): guarda do `resultado_ia` lido do banco (coluna `jsonb`,
+ * tipada como `Json`) antes de tratá-lo como `ResultadoIA`. Laudos antigos não
+ * trazem todas as seções e os leitores (`extractResultValue`, export) já usam
+ * encadeamento opcional e `finiteLabNumber` nelas; por isso a guarda exige só o
+ * que, se malformado, faria o leitor lançar: o objeto de topo e, quando
+ * `extracao_local.items` é array, cada item como objeto com `observation`
+ * ausente, nula ou com `measurement`, `reference` e `assessment` objetos.
+ */
+export function isStoredResultadoIA(value: unknown): value is ResultadoIA {
+  if (!isPlainRecord(value)) return false
+  const localExtraction = value.extracao_local
+  if (!isPlainRecord(localExtraction) || !Array.isArray(localExtraction.items)) return true
+  return localExtraction.items.every(isStoredLocalEvidenceItem)
+}
+
 export function isLaudoInEvolution(laudo: Pick<LaudoRow, 'status' | 'resultado_ia'>): boolean {
   return laudo.status === EVOLUTION_LAUDO_STATUS && Boolean(laudo.resultado_ia)
 }

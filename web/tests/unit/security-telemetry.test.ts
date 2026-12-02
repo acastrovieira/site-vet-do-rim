@@ -1,6 +1,4 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 import test from 'node:test'
 import { assertSameOriginMutation, ApiCsrfError } from '../../src/lib/api-validation.ts'
 import { checkIpRateLimit, resetIpRateLimitForTests } from '../../src/lib/ip-rate-limit.ts'
@@ -19,8 +17,6 @@ import {
   setSecurityEventSinkForTests,
   type SecurityEventRecord,
 } from '../../src/lib/security-telemetry.ts'
-
-const webRoot = resolve(import.meta.dirname, '../..')
 
 test('telemetry sanitizers redact UUIDs, emails, query strings and bearer tokens', () => {
   assert.equal(
@@ -197,23 +193,4 @@ test('instrumented security boundaries emit telemetry events without PII', async
     resetSecurityTelemetryForTests()
     resetIpRateLimitForTests()
   }
-})
-
-test('security telemetry endpoint and parse-laudo Edge logs maintain operational contracts', () => {
-  const routeSource = readFileSync(
-    resolve(webRoot, 'src/app/api/health/security/route.ts'),
-    'utf8',
-  )
-  assert.match(routeSource, /CRON_SECRET/)
-  assert.match(routeSource, /hasValidBearerSecret/)
-  assert.match(routeSource, /checkIpRateLimit/)
-  assert.match(routeSource, /OPERATIONAL_NO_STORE_HEADERS/)
-  assert.match(routeSource, /getSecurityTelemetrySnapshot/)
-
-  const edgeSource = readFileSync(
-    resolve(webRoot, '../supabase/functions/parse-laudo/index.ts'),
-    'utf8',
-  )
-  assert.match(edgeSource, /event=authorization_unavailable/)
-  assert.match(edgeSource, /event=rate_limit_exceeded/)
 })

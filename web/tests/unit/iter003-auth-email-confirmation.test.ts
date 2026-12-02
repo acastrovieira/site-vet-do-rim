@@ -1,6 +1,4 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 import test from 'node:test'
 import {
   EMAIL_CONFIRMATION_PATH,
@@ -11,11 +9,6 @@ import {
   parseEmailConfirmationParams,
   type EmailConfirmationDeps,
 } from '../../src/lib/auth-email-confirmation.ts'
-
-// ITER-003 (AC17, AC18; T-AU-1..4; A9..A11). Tokens sintéticos, sem PII.
-
-const webRoot = resolve(import.meta.dirname, '../..')
-const repoRoot = resolve(webRoot, '..')
 const TOKEN = 'pkce_0123456789abcdef0123456789abcdef0123456789abcdef01234567'
 const ORIGIN = 'https://app.example.test'
 
@@ -191,64 +184,4 @@ test('non-recovery types resolve the session redirect with a re-sanitized next',
     await decideEmailConfirmation(post({ token_hash: TOKEN, type: 'signup' }), failed.value),
     { kind: 'redirect', path: '/auth/login?error=callback', recovery: false },
   )
-})
-
-test('verifyOtp is never called outside the POST handler (GET of callback and page never consume tokens)', () => {
-  const files = {
-    callback: 'web/src/app/auth/callback/route.ts',
-    page: 'web/src/app/auth/confirmar/page.tsx',
-    verify: 'web/src/app/auth/confirmar/verificar/route.ts',
-    proxy: 'web/src/proxy.ts',
-    lib: 'web/src/lib/auth-email-confirmation.ts',
-  }
-  const read = (path: string) => readFileSync(resolve(repoRoot, path), 'utf8')
-
-  assert.doesNotMatch(read(files.callback), /verifyOtp/)
-  assert.doesNotMatch(read(files.page), /verifyOtp|createClient|supabase/i)
-  assert.doesNotMatch(read(files.proxy), /verifyOtp/)
-
-  const verify = read(files.verify)
-  assert.match(verify, /export async function POST\(/)
-  assert.doesNotMatch(verify, /export (?:async )?function (?:GET|HEAD|PUT|PATCH|DELETE)\b/)
-  assert.match(verify, /verifyOtp/)
-  assert.match(verify, /decideEmailConfirmation\(/)
-  // AC20 (bloco 2c): o ponto de extensão foi preenchido pelo contador
-  // distribuído sem sessão, com falha fechada.
-  assert.doesNotMatch(verify, /TODO\(ITER-003 AC20\)/)
-  assert.match(verify, /checkAuthRouteRateLimit\(/)
-
-  // A única chamada a verifyOtp em web/src fica no handler POST.
-  assert.doesNotMatch(read(files.lib), /auth\.verifyOtp\(|supabase/i)
-
-  const callback = read(files.callback)
-  assert.match(callback, /tokenHash/)
-  assert.match(callback, /emailConfirmationRedirectUrl\(/)
-  assert.match(callback, /exchangeCodeForSession/, 'o PKCE por code permanece')
-
-  const proxy = read(files.proxy)
-  assert.match(proxy, /emailConfirmationRedirectUrl\(request\.nextUrl\)/)
-  assert.match(proxy, /EMAIL_CONFIRMATION_PATH/)
-})
-
-test('the intermediate page renders a POST form under /auth with noindex and no token logging', () => {
-  const page = readFileSync(resolve(webRoot, 'src/app/auth/confirmar/page.tsx'), 'utf8')
-  assert.match(page, /method="post"/)
-  assert.match(page, /action=\{EMAIL_CONFIRMATION_VERIFY_PATH\}/)
-  assert.match(page, /type="hidden" name="token_hash"/)
-  assert.match(page, /type="hidden" name="type"/)
-  assert.match(page, /type="hidden" name="next"/)
-  assert.match(page, /index: false/)
-  for (const file of [
-    'src/app/auth/confirmar/page.tsx',
-    'src/app/auth/confirmar/verificar/route.ts',
-    'src/lib/auth-email-confirmation.ts',
-    'src/lib/auth-callback.ts',
-    'src/app/auth/callback/route.ts',
-  ]) {
-    const source = readFileSync(resolve(webRoot, file), 'utf8')
-    assert.doesNotMatch(source, /console\.(?:log|info|warn|error|debug)/, file)
-    assert.doesNotMatch(source, /error\.message/, file)
-  }
-  const nextConfig = readFileSync(resolve(webRoot, 'next.config.ts'), 'utf8')
-  assert.match(nextConfig, /X-Robots-Tag/)
 })

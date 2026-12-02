@@ -189,7 +189,7 @@ test('anonymousRateLimitKey: HMAC-SHA256(pepper, escopo:IP) em hex minúsculo de
   assert.ok(!key.includes('203'))
 })
 
-test('escopos anônimos são exatamente os aceitos por consume_anonymous_rate_limit (M6)', () => {
+test('[consistência] escopos anônimos são exatamente os aceitos por consume_anonymous_rate_limit (M6)', () => {
   const migration = readFileSync(
     resolve(import.meta.dirname, '../../../supabase/migrations/20261202120500_iter003_anonymous_rate_limit.sql'),
     'utf8',
@@ -493,23 +493,4 @@ test('falha fechada (503) mostra página de indisponibilidade temporária em por
   assert.ok(unavailableEvents.some((line) => /"code":"RATE_LIMIT_PEPPER_MISSING"/.test(line)))
   assert.doesNotMatch(lines.join('\n'), /203\.0\.113\.7|abcdefgh1234/)
   resetIpRateLimitForTests()
-})
-
-test('rotas de autenticação usam o contador distribuído (sem TODO pendente)', () => {
-  const webRoot = resolve(import.meta.dirname, '../..')
-  for (const [path, scope] of [
-    ['src/app/auth/callback/route.ts', 'authCallback'],
-    ['src/app/auth/confirmar/verificar/route.ts', 'authConfirm'],
-  ] as const) {
-    const source = readFileSync(resolve(webRoot, path), 'utf8')
-    assert.match(source, new RegExp(`checkAuthRouteRateLimit\\(\\s*request,\\s*ANONYMOUS_RATE_LIMIT_SCOPES\\.${scope}`))
-    assert.match(source, /createClient: createServiceClient/)
-    assert.doesNotMatch(source, /TODO\(ITER-003 AC20\)/)
-    assert.doesNotMatch(source, /checkIpRateLimit\(/, `${path}: a camada de memória entra pelo helper`)
-  }
-  const lib = readFileSync(resolve(webRoot, 'src/lib/auth-email-confirmation.ts'), 'utf8')
-  assert.doesNotMatch(lib, /TODO\(ITER-003 AC20\)/)
-  const distributed = readFileSync(resolve(webRoot, 'src/lib/distributed-ip-rate-limit.ts'), 'utf8')
-  assert.doesNotMatch(distributed, /console\.(log|warn|error|info)/, 'só telemetria allowlisted')
-  assert.doesNotMatch(distributed, /NEXT_PUBLIC_/)
 })

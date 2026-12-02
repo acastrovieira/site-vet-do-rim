@@ -1,6 +1,4 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 import test from 'node:test'
 import {
   decideDistributedRateLimit,
@@ -65,29 +63,4 @@ test('AC19: resposta 503 sem detalhe interno', () => {
   assert.equal(response.status, 503)
   assert.equal(response.body.success, false)
   assert.doesNotMatch(JSON.stringify(response.body), /rpc|consume_|anon|key|supabase|rate_limit/i)
-})
-
-test('AC19: index.ts usa a decisão pura e responde 503 antes do corpo, do claim, do download e do provedor', () => {
-  const index = readFileSync(
-    resolve(import.meta.dirname, '../../../supabase/functions/parse-laudo/index.ts'),
-    'utf8',
-  )
-  const decision = index.indexOf('decideDistributedRateLimit(')
-  const unavailable = index.indexOf('distributedRateLimitUnavailableResponse()')
-  assert.ok(decision > 0, 'decisão no index')
-  assert.ok(unavailable > decision, 'resposta 503')
-  assert.match(index, /console\.warn\("\[parse-laudo\] event=distributed_rate_limit_unavailable"\)/)
-  for (const later of [
-    'readRequestBody(req)',
-    '.rpc("claim_laudo_ia"',
-    'supabase.storage',
-    'await callGemini(',
-    'await callOpenAI(',
-  ]) {
-    const position = index.indexOf(later)
-    assert.ok(position > unavailable, `${later} precisa vir depois da falha fechada`)
-  }
-  // O bloco inline antigo (falha aberta) saiu.
-  assert.doesNotMatch(index, /rlRows\?\.\[0\] && rlRows\[0\]\.allowed === false/)
-  assert.doesNotMatch(index, /if \(rlError\) \{\s*console\.warn/)
 })

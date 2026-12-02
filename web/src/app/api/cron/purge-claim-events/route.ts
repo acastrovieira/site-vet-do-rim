@@ -49,14 +49,7 @@ export async function GET(request: Request) {
 
   try {
     const service = createServiceClient()
-    const { data, error } = await (
-      service as unknown as {
-        rpc: (fn: string) => Promise<{
-          data: number | null
-          error: { code?: string; message?: string } | null
-        }>
-      }
-    ).rpc('purge_old_claim_events')
+    const { data, error } = await service.rpc('purge_old_claim_events')
 
     if (error) {
       console.error('[GET /api/cron/purge-claim-events]', {

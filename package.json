@@ -7,6 +7,7 @@
     "check:edge": "npm --prefix web run check:edge",
     "check:migrations": "npm --prefix web run check:migrations",
     "check:predeploy": "npm --prefix web run check:predeploy",
+    "gen:types": "npm --prefix web run gen:types",
     "lint": "npm --prefix web run lint",
     "test": "npm --prefix web test",
     "typecheck": "npm --prefix web run typecheck",

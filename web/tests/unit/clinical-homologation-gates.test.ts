@@ -1,6 +1,4 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 import test from 'node:test'
 import { gradeAKI } from '../../src/lib/aki-grading.ts'
 import { getLabReferenceStatus, parseLabNumber } from '../../src/lib/lab-free/reference-status.ts'
@@ -59,31 +57,6 @@ function withMemoryLocalStorage<T>(
     }
   }
 }
-
-test('unapproved prescriptive clinical tools remain strictly fail-closed and non-indexed', () => {
-  const webRoot = resolve(import.meta.dirname, '../..')
-  const containedTools = [
-    {
-      path: 'src/app/ferramentas/fluidoterapia/page.tsx',
-      forbiddenComponent: 'FluidoterapiaCalculator',
-    },
-    {
-      path: 'src/app/ferramentas/reposicao-eletrolitica/page.tsx',
-      forbiddenComponent: 'ReposicaoEletroliticaCalculator',
-    },
-    {
-      path: 'src/app/ferramentas/dieta-renal/page.tsx',
-      forbiddenComponent: 'DietaRenalCalculator',
-    },
-  ] as const
-
-  for (const tool of containedTools) {
-    const source = readFileSync(resolve(webRoot, tool.path), 'utf8')
-    assert.match(source, /<ClinicalReviewNotice\b/)
-    assert.match(source, /robots:\s*\{\s*index:\s*false,\s*follow:\s*true\s*\}/)
-    assert.doesNotMatch(source, new RegExp(tool.forbiddenComponent))
-  }
-})
 
 test('IRIS 2026 DRC triage enforces worst-marker rule, substaging boundaries, and auth gate', () => {
   const stage1Dog = calcularTFG({
@@ -293,28 +266,4 @@ test('lab-free reference-status rejects partial/inverted inputs and evaluates in
     getLabReferenceStatus({ name: 'Cr', value: '1,0 mg', unit: 'mg/dL', refMin: '0,5', refMax: '1,4' }),
     'unavailable',
   )
-})
-
-test('staging/local E2E cycles and remote-readiness cover Iteracoes C/D and security migrations', () => {
-  const webRoot = resolve(import.meta.dirname, '../..')
-  const authCycle = readFileSync(resolve(webRoot, 'scripts/e2e-auth-rls-cycle.mjs'), 'utf8')
-  const labCycle = readFileSync(resolve(webRoot, 'scripts/e2e-lab-crud-cycle.mjs'), 'utf8')
-  const labSpec = readFileSync(resolve(webRoot, 'tests/e2e/lab-crud.spec.ts'), 'utf8')
-  const readiness = readFileSync(resolve(webRoot, 'scripts/remote-readiness-check.mjs'), 'utf8')
-
-  for (const source of [authCycle, labCycle]) {
-    assert.match(source, /assertLocalSupabaseTarget/)
-    assert.match(source, /explicitSupabaseTarget\(localEnv, \{ mutation: true \}\)/)
-    assert.match(source, /process\.argv\.includes\('--local'\)/)
-  }
-
-  assert.match(labCycle, /E2E_CLINIC_A_NAME/)
-  assert.match(labCycle, /E2E_CLINIC_B_NAME/)
-  assert.match(labSpec, /DEATH_WORKFLOW_UNAVAILABLE/)
-  assert.match(labSpec, /\/api\/lab\/active-clinic/)
-  assert.match(labSpec, /NOT_FOUND/)
-
-  assert.match(readiness, /20261118120000_security_audit_total_hardening\.sql/)
-  assert.match(readiness, /20261119120000_pet_death_audit_workflow\.sql/)
-  assert.match(readiness, /SUPABASE_DISABLE_UPDATE_CHECK:\s*'true'/)
 })

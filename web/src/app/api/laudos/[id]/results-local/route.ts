@@ -16,7 +16,7 @@ import {
   buildReviewedLocalResult,
   parseReviewedLocalExtractionPayload,
 } from '@/lib/lab/local-extraction/reviewed-result'
-import type { Json } from '@/types/database'
+import { toRpcJson } from '@/lib/json'
 import { mapLabSubmissionError, takeIdempotencyKey } from '@/lib/lab/lab-submission'
 import { CLINICAL_RATE_LIMIT_SCOPES, consumeClinicalRateLimit } from '@/lib/server-rate-limit'
 import { recordSecurityEvent } from '@/lib/security-telemetry'
@@ -153,7 +153,7 @@ export async function POST(request: Request, { params }: Params) {
       p_actor_user_id: authorization.userId,
       p_laudo_id: id,
       p_idempotency_key: idempotencyKey,
-      p_result: result as unknown as Json,
+      p_result: toRpcJson(result),
     })
 
     const outcome = rows?.[0]

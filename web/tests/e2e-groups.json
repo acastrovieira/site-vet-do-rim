@@ -1,0 +1,44 @@
+{
+  "$comment": "ITER-004 (AC13): fonte única dos grupos de E2E. Consumida por .github/workflows/ci.yml (via scripts/run-e2e-group.mjs), por scripts/predeploy-check.mjs e por playwright.config.ts. Todo *.spec.ts de tests/e2e precisa estar em pelo menos um grupo (tests/unit/e2e-groups.test.ts). Caminhos relativos a tests/e2e/.",
+  "groups": {
+    "public": {
+      "description": "Fluxos públicos, sem login e sem mutação. Rodam no CI (job \"E2E Public\") e no check:predeploy contra o build de produção (PLAYWRIGHT_USE_PRODUCTION_SERVER=1, --workers=1). Os casos autenticados de auth.spec.ts pulam aqui por falta de credencial e aparecem contados no resumo do job.",
+      "projects": ["chromium"],
+      "specs": [
+        "api-security.spec.ts",
+        "auth.spec.ts",
+        "local-ocr-assets.spec.ts",
+        "motion-runtime.spec.ts",
+        "public-smoke.spec.ts",
+        "public-flows.spec.ts",
+        "mobile-layout.spec.ts",
+        "tools-functional.spec.ts",
+        "seo-metadata.spec.ts",
+        "accessibility-navigation.spec.ts",
+        "weight-history-safety.spec.ts"
+      ]
+    },
+    "cross-browser": {
+      "description": "Smoke público em Chromium tablet, Firefox e WebKit. No CI, um job por projeto (\"E2E Smoke (<projeto>)\"), contra o build de produção.",
+      "projects": ["chromium-tablet-smoke", "firefox-smoke", "webkit-smoke"],
+      "specs": ["cross-browser-smoke.spec.ts"]
+    },
+    "public-manual": {
+      "description": "Público (sem login e sem banco), mas fora do CI por ora: o harness de foto carrega o OCR real e ainda não foi medido no runner. Roda à mão com scripts/run-e2e-group.mjs public-manual. Entrar no grupo public é decisão registrada (ITER-004, pendência do @devops/@qa).",
+      "projects": ["chromium"],
+      "specs": ["photo-intake.spec.ts"]
+    },
+    "authenticated-local": {
+      "description": "Autenticados contra o stack Supabase LOCAL (127.0.0.1), com usuários sintéticos criados e removidos pelos ciclos scripts/e2e-*-cycle.mjs --local. No CI: job \"E2E Authenticated (local)\", dormente até vars.E2E_AUTH_LOCAL_ENABLED == 'true'. Nunca produção.",
+      "runner": "cycle-scripts",
+      "projects": ["chromium", "chromium-mobile-auth", "chromium-tablet-auth", "webkit-auth"],
+      "specs": ["auth.spec.ts", "lab-crud.spec.ts", "local-extraction-auth.spec.ts"]
+    },
+    "authenticated-remote": {
+      "description": "Autenticados e destrutivos contra o projeto de TESTE/STAGING hospedado, com confirmação explícita (SUPABASE_ENVIRONMENT=staging e SUPABASE_MUTATION_CONFIRMATION). No CI: job \"E2E Authenticated (hosted)\", dormente até o dono configurar o Environment e os segredos. Nunca produção.",
+      "runner": "cycle-scripts",
+      "projects": ["chromium"],
+      "specs": ["auth.spec.ts", "lab-crud.spec.ts", "upload-ia.spec.ts"]
+    }
+  }
+}

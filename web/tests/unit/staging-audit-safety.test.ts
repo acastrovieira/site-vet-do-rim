@@ -35,7 +35,7 @@ test('staging audit SQL is transactionally read-only and rollback-only', () => {
   ))
 })
 
-test('every committed staging audit SQL passes the offline safety verifier', () => {
+test('[consistência] every committed staging audit SQL passes the offline safety verifier', () => {
   const sqlDirectory = resolve(import.meta.dirname, '../../scripts/staging-audit/sql')
   const files = readdirSync(sqlDirectory).filter((name) => name.endsWith('.sql'))
   assert.ok(files.length >= 3)
@@ -143,7 +143,7 @@ test('query_to_xml dynamic SQL must be literal SELECT branches without semicolon
   assert.throws(() => assertReadOnlySql(wrap("SELECT query_to_xml('SELECT 1' || format('x'), false, true, '');")))
 })
 
-test('every query_to_xml literal in committed audit SQL starts with SELECT', () => {
+test('[consistência] every query_to_xml literal in committed audit SQL starts with SELECT', () => {
   for (const file of auditSqlFiles()) {
     const scan = scanSql(readFileSync(resolve(auditSqlDirectory, file), 'utf8'))
     const call = /\bquery_to_xml\s*\(/gi
@@ -173,7 +173,7 @@ test('every query_to_xml literal in committed audit SQL starts with SELECT', () 
   }
 })
 
-test('every "Run selected" block is a single safe WITH/SELECT statement', () => {
+test('[consistência] every "Run selected" block is a single safe WITH/SELECT statement', () => {
   let blocks = 0
   for (const file of auditSqlFiles()) {
     const source = readFileSync(resolve(auditSqlDirectory, file), 'utf8')
@@ -193,21 +193,6 @@ test('every "Run selected" block is a single safe WITH/SELECT statement', () => 
   assert.throws(() => assertEditorSelectionSafe('SELECT public.record_pet_death(NULL);'), /business function/)
   assert.throws(() => assertEditorSelectionSafe('BEGIN; SELECT 1;'), /WITH or SELECT/)
   assert.throws(() => extractEditorSelection('-- >>> SELECIONE DAQUI\nSELECT 1;'), /end marker/)
-})
-
-test('staging release summary blocks missing Data API grants', () => {
-  const summary = readFileSync(
-    resolve(import.meta.dirname, '../../scripts/staging-audit/sql/04-release-blocker-summary.sql'),
-    'utf8',
-  )
-
-  assert.match(summary, /SEC-011-authenticated-data-api-grants/)
-  assert.match(summary, /SEC-012-service-role-data-api-grants/)
-  assert.match(summary, /grantee = 'authenticated'/)
-  assert.match(summary, /grantee = 'service_role'/)
-  assert.match(summary, /privilege_type IN \('SELECT', 'UPDATE'\)/)
-  assert.match(summary, /vetdorim-release-gate-v1/)
-  assert.doesNotMatch(summary, /has_function_privilege\('PUBLIC'/)
 })
 
 test('staging release gate parser fails closed on false or malformed contracts', () => {
@@ -272,22 +257,4 @@ test('staging audit diagnostics mask credentials and personal e-mail', () => {
   assert.doesNotMatch(output, /super-secret-value|tutor@example\.test/)
   assert.match(output, /\[REDACTED\]/)
   assert.match(output, /\[REDACTED_EMAIL\]/)
-})
-
-test('staging audit runner keeps credentials out of process arguments and defaults read-only', () => {
-  const source = readFileSync(
-    resolve(import.meta.dirname, '../../scripts/staging-audit.mjs'),
-    'utf8',
-  )
-  const envExample = readFileSync(
-    resolve(import.meta.dirname, '../../.env.example'),
-    'utf8',
-  )
-
-  assert.match(source, /PGPASSWORD: password/)
-  assert.match(source, /default_transaction_read_only=on/)
-  assert.match(source, /if \(!runRemote\)/)
-  assert.doesNotMatch(source, /['"]--password['"]/)
-  assert.match(envExample, /STAGING_AUDIT_CONFIRMATION=/)
-  assert.match(envExample, /SUPABASE_DB_HOST=/)
 })

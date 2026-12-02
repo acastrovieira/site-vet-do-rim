@@ -1,5 +1,13 @@
 name: CI - Vet do Rim
 
+# ITER-004 (AC12): workflow único (o antigo node.js.yml foi fundido aqui).
+# Os `name:` dos jobs são os checks obrigatórios da `main` (AC16): não renomear
+# sem atualizar .github/rulesets/main.json e docs/runbooks/iter-004-ativacao-ci-staging.md.
+#   Quality Gates · Build · Database Contract · Database Types · Edge Runtime Contract
+#   E2E Public · E2E Smoke (chromium-tablet-smoke) · E2E Smoke (firefox-smoke) · E2E Smoke (webkit-smoke)
+# Fora da lista (dormentes, pulam com aviso): E2E Authenticated (local),
+# E2E Authenticated (hosted) gate / E2E Authenticated (hosted).
+
 on:
   push:
     branches: [main, develop]
@@ -13,6 +21,10 @@ permissions:
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
+
+env:
+  NEXT_TELEMETRY_DISABLED: '1'
+  DO_NOT_TRACK: '1'
 
 jobs:
   quality:
@@ -56,8 +68,31 @@ jobs:
       - name: Type check
         run: npm run typecheck
 
-      - name: Unit tests
+      # npm test = testes por glob + cobertura nativa + piso de tests/coverage-floor.json.
+      - name: Unit tests with coverage floor
         run: npm test
+
+      # AC19: resumo da cobertura (só caminhos de código e percentuais) no job.
+      - name: Publish coverage summary
+        if: ${{ !cancelled() }}
+        run: |
+          if [ -f coverage/coverage-summary.md ]; then
+            cat coverage/coverage-summary.md >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "### Cobertura" >> "$GITHUB_STEP_SUMMARY"
+            echo "Resumo não gerado: os testes falharam antes do verificador de piso." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload coverage report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: coverage
+          path: |
+            web/coverage/lcov.info
+            web/coverage/coverage-summary.md
+          if-no-files-found: warn
+          retention-days: 14
 
       - name: Dependency audit
         run: npm run check:audit
@@ -67,11 +102,53 @@ jobs:
           npm sbom --omit=dev --sbom-format=cyclonedx > "$RUNNER_TEMP/vetdorim-web.cdx.json"
           node -e "const fs=require('fs');const p=process.env.RUNNER_TEMP+'/vetdorim-web.cdx.json';const b=JSON.parse(fs.readFileSync(p,'utf8'));if(b.bomFormat!=='CycloneDX'||!Array.isArray(b.components))process.exit(1)"
 
+  # AC12 (D11): um único `npm run build` por commit; o `.next` vai como artefato
+  # para os jobs de E2E, que servem o build de produção com `next start`.
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # Placeholders públicos: este job nunca fala com Supabase real.
+      NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiYW5vbiJ9.placeholder
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22.18.0'
+          cache: 'npm'
+          cache-dependency-path: web/package-lock.json
+
+      - name: Verify lockfile supply-chain metadata
+        run: node scripts/verify-supply-chain.mjs
+
+      - name: Install dependencies
+        run: npm ci --no-fund --no-audit
+
       - name: Build
         run: npm run build
-        env:
-          NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
-          NEXT_PUBLIC_SUPABASE_ANON_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiYW5vbiJ9.placeholder
+
+      # tar preserva o diretório oculto `.next` (o upload-artifact ignora ocultos)
+      # e leva os assets do OCR que o `prebuild` copia para `public/vendor/tesseract`.
+      - name: Package production build
+        run: tar --exclude='.next/cache' -czf "$RUNNER_TEMP/web-build.tgz" .next public/vendor/tesseract
+
+      - name: Upload production build
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: web-build
+          path: ${{ runner.temp }}/web-build.tgz
+          if-no-files-found: error
+          retention-days: 3
 
   database-contract:
     name: Database Contract
@@ -111,6 +188,55 @@ jobs:
 
       - name: Run performance advisor
         run: supabase db advisors --local --type performance --fail-on warn
+
+      - name: Stop isolated PostgreSQL
+        if: always()
+        run: supabase stop --project-id site-vet-do-rim --no-backup --yes
+
+  # AC10/AC20: tipos gerados do replay local; drift de tipos quebra o build.
+  database-types:
+    name: Database Types
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22.18.0'
+
+      - name: Setup audited Supabase CLI
+        uses: supabase/setup-cli@3c2f5e2ae34c34e428e8e206e2c4d21fa2d20fbf # v2.1.1
+        with:
+          version: 2.107.0
+
+      - name: Confirm Supabase CLI pin
+        run: test "$(supabase --version)" = "2.107.0"
+
+      - name: Start isolated PostgreSQL
+        run: supabase db start
+
+      - name: Replay all active migrations
+        run: supabase db reset --local --no-seed
+
+      - name: Generate database types from the local replay
+        run: node web/scripts/gen-db-types.mjs
+
+      - name: Fail if generated types differ from the committed file
+        run: node web/scripts/check-generated-file-drift.mjs web/src/types/database.generated.ts
+
+      - name: Upload regenerated types for review
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: database-types
+          path: web/src/types/database.generated.ts
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Stop isolated PostgreSQL
         if: always()
@@ -169,3 +295,359 @@ jobs:
               bundle --entrypoint /app/index.ts --output "/tmp/${function_name}.eszip" \
               --checksum sha256 --disable-module-cache --timeout 120
           done
+
+  # AC13: specs do grupo "public" de web/tests/e2e-groups.json, contra o build de produção.
+  e2e-public:
+    name: E2E Public
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # Placeholders públicos: este job nunca fala com Supabase real.
+      NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiYW5vbiJ9.placeholder
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22.18.0'
+          cache: 'npm'
+          cache-dependency-path: web/package-lock.json
+
+      # O lockfile deste commit já foi verificado no job "Build" (needs).
+      - name: Install dependencies
+        run: npm ci --no-fund --no-audit
+
+      - name: Install Chromium runtime
+        run: node node_modules/@playwright/test/cli.js install --with-deps chromium
+
+      - name: Download production build
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: web-build
+          path: ${{ runner.temp }}/web-build
+
+      - name: Restore production build
+        run: tar -xzf "$RUNNER_TEMP/web-build/web-build.tgz"
+
+      - name: Run public, non-mutating flows
+        run: node scripts/run-e2e-group.mjs public --workers=1
+        env:
+          PLAYWRIGHT_USE_PRODUCTION_SERVER: '1'
+          PLAYWRIGHT_JSON_REPORT: ${{ runner.temp }}/e2e-public.json
+
+      - name: Publish executed and skipped counts
+        if: ${{ !cancelled() }}
+        run: node scripts/e2e-report-summary.mjs "$RUNNER_TEMP/e2e-public.json" --title "E2E Public"
+
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: playwright-report-public
+          path: web/playwright-report
+          if-no-files-found: ignore
+          retention-days: 7
+
+  e2e-cross-browser:
+    name: E2E Smoke (${{ matrix.project }})
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - project: chromium-tablet-smoke
+            browser: chromium
+          - project: firefox-smoke
+            browser: firefox
+          - project: webkit-smoke
+            browser: webkit
+    env:
+      # Placeholders públicos: este job nunca fala com Supabase real.
+      NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiYW5vbiJ9.placeholder
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22.18.0'
+          cache: 'npm'
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci --no-fund --no-audit
+
+      - name: Install ${{ matrix.browser }} runtime
+        env:
+          PLAYWRIGHT_BROWSER: ${{ matrix.browser }}
+        run: node node_modules/@playwright/test/cli.js install --with-deps "$PLAYWRIGHT_BROWSER"
+
+      - name: Download production build
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: web-build
+          path: ${{ runner.temp }}/web-build
+
+      - name: Restore production build
+        run: tar -xzf "$RUNNER_TEMP/web-build/web-build.tgz"
+
+      - name: Run non-mutating browser smoke
+        env:
+          PLAYWRIGHT_PROJECT: ${{ matrix.project }}
+          PLAYWRIGHT_USE_PRODUCTION_SERVER: '1'
+          PLAYWRIGHT_JSON_REPORT: ${{ runner.temp }}/e2e-smoke.json
+        run: node scripts/run-e2e-group.mjs cross-browser --project="$PLAYWRIGHT_PROJECT" --workers=1
+
+      - name: Publish executed and skipped counts
+        if: ${{ !cancelled() }}
+        env:
+          PLAYWRIGHT_PROJECT: ${{ matrix.project }}
+        run: node scripts/e2e-report-summary.mjs "$RUNNER_TEMP/e2e-smoke.json" --title "E2E Smoke ($PLAYWRIGHT_PROJECT)"
+
+  # AC14 (D7, opção a): E2E autenticado contra stack Supabase LOCAL e efêmero no
+  # runner (127.0.0.1; os ciclos recusam outro alvo). Sem segredo. Dormente até
+  # o dono definir a variável de repositório E2E_AUTH_LOCAL_ENABLED=true.
+  e2e-auth-local:
+    name: E2E Authenticated (local)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - name: Check activation
+        id: gate
+        # Roda antes do checkout: o diretório `web/` ainda não existe.
+        working-directory: .
+        env:
+          ENABLED: ${{ vars.E2E_AUTH_LOCAL_ENABLED }}
+        run: |
+          if [ "$ENABLED" = "true" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            msg="E2E autenticado local PULADO: a variável E2E_AUTH_LOCAL_ENABLED não é 'true' (ativação em docs/runbooks/iter-004-ativacao-ci-staging.md)."
+            echo "::warning title=E2E autenticado não executado::$msg"
+            printf '### E2E Authenticated (local)\n\n**Pulado.** %s\n' "$msg" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Checkout repository
+        if: steps.gate.outputs.enabled == 'true'
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js 22
+        if: steps.gate.outputs.enabled == 'true'
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22.18.0'
+          cache: 'npm'
+          cache-dependency-path: web/package-lock.json
+
+      - name: Verify lockfile supply-chain metadata
+        if: steps.gate.outputs.enabled == 'true'
+        run: node scripts/verify-supply-chain.mjs
+
+      - name: Install dependencies
+        if: steps.gate.outputs.enabled == 'true'
+        run: npm ci --no-fund --no-audit
+
+      - name: Install Chromium runtime
+        if: steps.gate.outputs.enabled == 'true'
+        run: node node_modules/@playwright/test/cli.js install --with-deps chromium
+
+      - name: Setup audited Supabase CLI
+        if: steps.gate.outputs.enabled == 'true'
+        uses: supabase/setup-cli@3c2f5e2ae34c34e428e8e206e2c4d21fa2d20fbf # v2.1.1
+        with:
+          version: 2.107.0
+
+      - name: Start ephemeral local Supabase stack
+        if: steps.gate.outputs.enabled == 'true'
+        working-directory: .
+        run: |
+          set -euo pipefail
+          test "$(supabase --version)" = "2.107.0"
+          supabase start -x studio,imgproxy,logflare,vector,supavisor,edge-runtime,realtime
+          supabase db reset --local --no-seed
+
+      # Chaves do stack LOCAL (efêmero, descartado no fim do job): mascaradas no log.
+      - name: Export local stack target
+        if: steps.gate.outputs.enabled == 'true'
+        working-directory: .
+        run: |
+          set -euo pipefail
+          status_env="$(supabase status -o env)"
+          value() { printf '%s\n' "$status_env" | sed -n "s/^$1=\"\{0,1\}\([^\"]*\)\"\{0,1\}$/\1/p" | head -n1; }
+          api_url="$(value API_URL)"
+          anon_key="$(value ANON_KEY)"
+          service_key="$(value SERVICE_ROLE_KEY)"
+          case "$api_url" in
+            http://127.0.0.1:*|http://localhost:*) ;;
+            *) echo "::error::Alvo local inesperado; abortando."; exit 1 ;;
+          esac
+          if [ -z "$anon_key" ] || [ -z "$service_key" ]; then
+            echo "::error::Chaves do stack local ausentes em supabase status."; exit 1
+          fi
+          echo "::add-mask::$anon_key"
+          echo "::add-mask::$service_key"
+          {
+            echo "LOCAL_SUPABASE_URL=$api_url"
+            echo "NEXT_PUBLIC_SUPABASE_URL=$api_url"
+            echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=$anon_key"
+            echo "SUPABASE_SERVICE_ROLE_KEY=$service_key"
+          } >> "$GITHUB_ENV"
+
+      - name: Auth and RLS cycle (local)
+        if: steps.gate.outputs.enabled == 'true'
+        env:
+          PLAYWRIGHT_JSON_REPORT: ${{ runner.temp }}/e2e-auth-local.json
+        run: npm run test:e2e:auth-rls:local
+
+      - name: Lab CRUD cycle (local)
+        if: steps.gate.outputs.enabled == 'true' && !cancelled()
+        env:
+          PLAYWRIGHT_JSON_REPORT: ${{ runner.temp }}/e2e-lab-crud-local.json
+        run: npm run test:e2e:lab-crud:local
+
+      - name: Publish executed and skipped counts
+        if: steps.gate.outputs.enabled == 'true' && !cancelled()
+        run: |
+          node scripts/e2e-report-summary.mjs "$RUNNER_TEMP/e2e-auth-local.json" --title "E2E Authenticated (local): auth.spec.ts"
+          node scripts/e2e-report-summary.mjs "$RUNNER_TEMP/e2e-lab-crud-local.json" --title "E2E Authenticated (local): lab-crud.spec.ts"
+
+      - name: Stop local Supabase stack
+        if: always() && steps.gate.outputs.enabled == 'true'
+        working-directory: .
+        run: supabase stop --project-id site-vet-do-rim --no-backup --yes
+
+  # AC14 (D7, opção b): E2E autenticado e destrutivo contra o projeto de TESTE
+  # hospedado (nunca produção). Só em push na main ou dispatch, e só quando o
+  # dono habilitar E2E_HOSTED_ENABLED=true e criar o Environment "e2e-staging".
+  e2e-auth-hosted-gate:
+    name: E2E Authenticated (hosted) gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    outputs:
+      enabled: ${{ steps.gate.outputs.enabled }}
+    steps:
+      - name: Check activation
+        id: gate
+        env:
+          ENABLED: ${{ vars.E2E_HOSTED_ENABLED }}
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+        run: |
+          reason=""
+          if [ "$ENABLED" != "true" ]; then
+            reason="a variável E2E_HOSTED_ENABLED não é 'true'"
+          elif [ "$EVENT" != "workflow_dispatch" ] && { [ "$EVENT" != "push" ] || [ "$REF" != "refs/heads/main" ]; }; then
+            reason="só roda em push na main ou workflow_dispatch (evento atual: $EVENT)"
+          fi
+          if [ -z "$reason" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::warning title=E2E autenticado hospedado não executado::PULADO: $reason."
+            printf '### E2E Authenticated (hosted)\n\n**Pulado:** %s.\n' "$reason" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  e2e-auth-hosted:
+    name: E2E Authenticated (hosted)
+    needs: e2e-auth-hosted-gate
+    if: needs.e2e-auth-hosted-gate.outputs.enabled == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    environment: e2e-staging
+    concurrency:
+      group: e2e-hosted-staging
+      cancel-in-progress: false
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22.18.0'
+          cache: 'npm'
+          cache-dependency-path: web/package-lock.json
+
+      - name: Check hosted test target (fail closed)
+        env:
+          STAGING_PROJECT_REF: ${{ vars.STAGING_PROJECT_REF }}
+          PRODUCTION_PROJECT_REF: ${{ vars.PRODUCTION_PROJECT_REF }}
+          STAGING_MUTATION_CONFIRMATION: ${{ vars.STAGING_MUTATION_CONFIRMATION }}
+          STAGING_ANON_KEY: ${{ secrets.STAGING_ANON_KEY }}
+          STAGING_SERVICE_ROLE_KEY: ${{ secrets.STAGING_SERVICE_ROLE_KEY }}
+        run: |
+          set -euo pipefail
+          missing=""
+          for name in STAGING_PROJECT_REF PRODUCTION_PROJECT_REF STAGING_MUTATION_CONFIRMATION STAGING_ANON_KEY STAGING_SERVICE_ROLE_KEY; do
+            if [ -z "${!name:-}" ]; then missing="$missing $name"; fi
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::Configuração ausente no Environment e2e-staging:$missing. Nada foi executado."
+            exit 1
+          fi
+          if [ "$STAGING_PROJECT_REF" = "$PRODUCTION_PROJECT_REF" ]; then
+            echo "::error::STAGING_PROJECT_REF é igual ao ref de produção. E2E mutante recusado."
+            exit 1
+          fi
+          {
+            echo "SUPABASE_PROJECT_REF=$STAGING_PROJECT_REF"
+            echo "NEXT_PUBLIC_SUPABASE_URL=https://$STAGING_PROJECT_REF.supabase.co"
+            echo "SUPABASE_ENVIRONMENT=staging"
+            echo "SUPABASE_MUTATION_CONFIRMATION=$STAGING_MUTATION_CONFIRMATION"
+          } >> "$GITHUB_ENV"
+
+      - name: Install dependencies
+        run: npm ci --no-fund --no-audit
+
+      - name: Install Chromium runtime
+        run: node node_modules/@playwright/test/cli.js install --with-deps chromium
+
+      - name: Auth and RLS cycle (hosted test project)
+        env:
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.STAGING_ANON_KEY }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.STAGING_SERVICE_ROLE_KEY }}
+          PLAYWRIGHT_JSON_REPORT: ${{ runner.temp }}/e2e-auth-hosted.json
+        run: npm run test:e2e:auth-rls
+
+      - name: Lab CRUD cycle (hosted test project)
+        if: ${{ !cancelled() }}
+        env:
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.STAGING_ANON_KEY }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.STAGING_SERVICE_ROLE_KEY }}
+          PLAYWRIGHT_JSON_REPORT: ${{ runner.temp }}/e2e-lab-crud-hosted.json
+        run: npm run test:e2e:lab-crud
+
+      - name: Publish executed and skipped counts
+        if: ${{ !cancelled() }}
+        run: |
+          node scripts/e2e-report-summary.mjs "$RUNNER_TEMP/e2e-auth-hosted.json" --title "E2E Authenticated (hosted): auth.spec.ts"
+          node scripts/e2e-report-summary.mjs "$RUNNER_TEMP/e2e-lab-crud-hosted.json" --title "E2E Authenticated (hosted): lab-crud.spec.ts"

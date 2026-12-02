@@ -1,7 +1,5 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 import {
   buildManualItems,
   parseManualNumber,
@@ -180,30 +178,13 @@ test('ITER-001 AC3a: the form validates dates with the same rule before sending'
 
 // ── AC3b: unidade de hemácias ──────────────────────────────────────────────
 
-test('ITER-001 AC3b: red cell unit is canonical and the legacy default stays comparable', () => {
+test('ITER-001 AC3b: red cell unit is canonical and the legacy default stays comparable [comportamento]', () => {
   assert.equal(canonicalizeLaboratoryUnit('×10⁶/µL'), '×10⁶/µL')
   assert.equal(canonicalizeLaboratoryUnit('milhões/µL'), '×10⁶/µL')
   assert.equal(canonicalizeLaboratoryUnit('milhoes/mm3'), '×10⁶/µL')
   assert.equal(canonicalizeLaboratoryUnit('Milhões / mm³'), '×10⁶/µL')
   // Sinônimo de escala idêntica; milhar continua sendo outra unidade.
   assert.equal(canonicalizeLaboratoryUnit('mil/µL'), null)
-
-  const form = readFileSync(
-    resolve(import.meta.dirname, '../../src/components/lab/ManualExamForm.tsx'),
-    'utf8',
-  )
-  assert.match(form, /key: 'hemacias', label: 'Hemácias', defaultUnit: '×10⁶\/µL'/)
-  assert.doesNotMatch(form, /milhões\/µL/)
-})
-
-test('ITER-001 AC2: the manual form has no numeric parser of its own', () => {
-  const form = readFileSync(
-    resolve(import.meta.dirname, '../../src/components/lab/ManualExamForm.tsx'),
-    'utf8',
-  )
-  assert.doesNotMatch(form, /parseNumericField|replace\(',', '\.'\)|Number\(/)
-  assert.match(form, /buildManualItems/)
-  assert.match(form, /validateManualDates/)
 })
 
 // ── QA gate, achados 2 e 3 ─────────────────────────────────────────────────

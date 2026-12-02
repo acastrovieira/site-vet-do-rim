@@ -1,0 +1,55 @@
+{
+  "schema": 1,
+  "fase": "final",
+  "decididoPor": "@qa",
+  "fonte": "docs/qa/estrategia-de-testes-e-cobertura.md",
+  "lcov": "coverage/lcov.info",
+  "escopos": {
+    "src/lib/**": {
+      "linhasEscopoInteiro": 90,
+      "branches": 90,
+      "funcoes": 92,
+      "excluir": [
+        { "glob": "src/lib/supabase/{client,server,service}.ts", "motivo": "invólucro do SDK trocado por fake; coberto por E2E autenticado" },
+        { "glob": "src/lib/**/*.client.ts", "motivo": "navegador/Worker/WASM; coberto por E2E photo-intake e local-extraction-auth" },
+        { "glob": "src/lib/lab/local-extraction/types.ts", "motivo": "só tipos; nunca carregado em tempo de execução" }
+      ]
+    },
+    "src/app/api/**": {
+      "linhasEscopoInteiro": 91,
+      "branches": 78,
+      "funcoes": 93,
+      "exigirTodosCarregados": true,
+      "excluir": []
+    }
+  },
+  "porArquivo": {
+    "src/lib/dieta-renal-calculator.ts": { "linhas": 95, "branches": 90, "funcoes": 100, "aPartirDe": "onda-2" },
+    "src/lib/fluidoterapia-calculator.ts": { "linhas": 95, "branches": 90, "funcoes": 100, "aPartirDe": "onda-2" },
+    "src/lib/reposicao-eletrolitica-calculator.ts": { "linhas": 95, "branches": 90, "funcoes": 100, "aPartirDe": "onda-2" }
+  },
+  "historico": [
+    {
+      "data": "2026-12-02",
+      "story": "ITER-004",
+      "por": "@qa",
+      "fase": "provisorio",
+      "motivo": "base medida em 525aaa3: lib 86,37/89,32/93,02; api 17,06 linhas",
+      "valores": {
+        "src/lib/**": { "linhasEscopoInteiro": 85, "branches": 88, "funcoes": 92 },
+        "src/app/api/**": { "linhasEscopoInteiro": 16, "branches": null, "funcoes": null }
+      }
+    },
+    {
+      "data": "2026-12-02",
+      "story": "ITER-004",
+      "por": "@qa",
+      "fase": "final",
+      "motivo": "piso final no *qa-gate, regra max(provisório, floor(medido) − 1); medido em 1536316 (local Node 22.23.5 e CI run 46903089618 Node 22.18.0, números iguais): lib 91,51/91,22/93,41 → 90/90/92; api 92,39/79,55/94,55 com 21/21 rotas → 91/78/93. porArquivo dos motores mantido em 95/90/100 (§3.4 fixa só os escopos A e B)",
+      "valores": {
+        "src/lib/**": { "linhasEscopoInteiro": 90, "branches": 90, "funcoes": 92 },
+        "src/app/api/**": { "linhasEscopoInteiro": 91, "branches": 78, "funcoes": 93 }
+      }
+    }
+  ]
+}

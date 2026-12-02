@@ -1,5 +1,7 @@
 # Runbook de Homologação E2E Autenticada e SQL (`pgTAP`) — Staging / Loopback Local
 
+> **Defasado (nota da ITER-004, 2026-12-02).** Contagens e versões abaixo são de 2026-11-19 (31 migrations, 17 suítes, CLI 2.115.0); o repositório tem 44 migrations e o CI fixa a Supabase CLI em 2.107.0. Para criar e operar o staging, use [`staging-supabase.md`](staging-supabase.md); para a ordem de ativação do CI, do E2E autenticado no CI, do drift e do deploy da Edge Function, use [`iter-004-ativacao-ci-staging.md`](iter-004-ativacao-ci-staging.md). Os grupos de E2E vivem em `web/tests/e2e-groups.json`. Este documento continua como referência da matriz de comandos manuais e do modo local.
+
 - **Última atualização:** 2026-11-19
 - **Regra de Segurança Inviolável:** **NUNCA** executar scripts de mutação E2E ou resets SQL contra o projeto de produção (`<production-project-ref>`). Os scripts exigem confirmação explícita do projeto alvo de staging (`SUPABASE_ENVIRONMENT=staging` + `SUPABASE_MUTATION_CONFIRMATION=CONFIRM_STAGING_MUTATION:<ref>`) ou instância efêmera exclusivamente `http://127.0.0.1:<porta>` via flag `--local`.
 

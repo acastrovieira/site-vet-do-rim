@@ -8,6 +8,7 @@ import {
   ALL_LAB_KEYS,
   EVOLUTION_LAUDO_STATUS,
   extractResultValue,
+  isStoredResultadoIA,
   type ResultadoIA,
 } from '@/lib/lab/transform-laudo-data'
 import { getCategoryForLabKey, type HemogramaKey } from '@/lib/lab/reference-values'
@@ -119,8 +120,10 @@ export async function GET(request: Request) {
 
   const collected: ExamItem[] = []
   for (const laudo of laudos ?? []) {
-    if (!laudo.resultado_ia || typeof laudo.resultado_ia !== 'object' || Array.isArray(laudo.resultado_ia)) continue
-    const result = laudo.resultado_ia as unknown as ResultadoIA
+    // Mesmo descarte de antes para resultado ausente ou que não é objeto; a
+    // guarda também descarta item de `extracao_local` malformado (ITER-004 AC11).
+    const result = laudo.resultado_ia
+    if (!isStoredResultadoIA(result)) continue
     const collectionDate = isCivilDate(result.data_coleta) ? result.data_coleta : null
     if (fromDate && (!collectionDate || collectionDate < fromDate)) continue
     if (toDate && (!collectionDate || collectionDate > toDate)) continue

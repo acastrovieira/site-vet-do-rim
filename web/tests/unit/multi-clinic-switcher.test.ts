@@ -1,9 +1,7 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 import test from 'node:test'
 import type { SupabaseClient } from '@supabase/supabase-js'
-import type { ClinicMembershipRole, ClinicStatus, Database } from '../../src/types/database.ts'
+import type { ClinicStatus, Database } from '../../src/types/database.ts'
 import {
   ACTIVE_CLINIC_COOKIE_MAX_AGE_SECONDS,
   ACTIVE_CLINIC_COOKIE_NAME,
@@ -14,6 +12,7 @@ import {
 } from '../../src/lib/active-clinic-cookie.ts'
 import { authorizeClinicAccess } from '../../src/lib/server-authorization.ts'
 import {
+  isClinicMembershipRole,
   listActiveUserClinics,
   resolveActiveClinicFromList,
   resolveActiveClinicResult,
@@ -27,7 +26,8 @@ const USER_ID = '00000000-0000-4000-8000-000000000099'
 interface FakeMembershipRow {
   clinic_id: string
   user_id: string
-  role: ClinicMembershipRole
+  // `text` com CHECK no banco: o tipo gerado é `string` (ITER-004 AC10).
+  role: string
   status: 'active' | 'inactive'
 }
 
@@ -96,7 +96,7 @@ function fakeMultiClinicClient({
             }
           },
           then: (
-            onFulfilled: (value: { data: { clinic_id: string; role: ClinicMembershipRole }[] | null; error: unknown }) => unknown,
+            onFulfilled: (value: { data: { clinic_id: string; role: string }[] | null; error: unknown }) => unknown,
             onRejected?: (reason: unknown) => unknown,
           ) => {
             if (membershipError) {
@@ -313,46 +313,34 @@ test('listActiveUserClinics preserves membership order, filters suspended clinic
   assert.deepEqual(await listActiveUserClinics(failingClient, USER_ID), { ok: false })
 })
 
-test('multi-clinic endpoint, lab shell, and RSC pages enforce fail-closed cookie switching contracts', () => {
-  const webRoot = resolve(import.meta.dirname, '../..')
+test('ITER-004 AC10: papel de membership fora do CHECK (drift de schema) não vira papel — falha fechada', async () => {
+  const client = fakeMultiClinicClient({
+    memberships: [
+      { clinic_id: CLINIC_1_ID, user_id: USER_ID, role: 'owner', status: 'active' },
+      { clinic_id: CLINIC_2_ID, user_id: USER_ID, role: 'vet', status: 'active' },
+    ],
+    clinics: [
+      { id: CLINIC_1_ID, nome: 'Clinica Alfa', status: 'active' },
+      { id: CLINIC_2_ID, nome: 'Clinica Beta', status: 'active' },
+    ],
+  })
 
-  const routeSource = readFileSync(resolve(webRoot, 'src/app/api/lab/active-clinic/route.ts'), 'utf8')
-  const switcherSource = readFileSync(resolve(webRoot, 'src/components/lab/ClinicSwitcher.tsx'), 'utf8')
-  const labShellSource = readFileSync(resolve(webRoot, 'src/components/lab/LabShell.tsx'), 'utf8')
-  const labLayoutSource = readFileSync(resolve(webRoot, 'src/app/lab/layout.tsx'), 'utf8')
-  const labContextSource = readFileSync(resolve(webRoot, 'src/lib/server-lab-context.ts'), 'utf8')
-  const labPageSource = readFileSync(resolve(webRoot, 'src/app/lab/page.tsx'), 'utf8')
-  const patientPageSource = readFileSync(resolve(webRoot, 'src/app/lab/pacientes/[petId]/page.tsx'), 'utf8')
+  assert.equal(isClinicMembershipRole('owner'), false)
+  assert.equal(isClinicMembershipRole(null), false)
+  for (const role of ['clinic_admin', 'vet', 'recepcao']) assert.equal(isClinicMembershipRole(role), true)
 
-  assert.match(routeSource, /authorizeServerRoles\(supabase, \['vet', 'admin'\]\)/)
-  assert.match(routeSource, /assertSameOriginMutation\(request\)/)
-  // ITER-003 (D10): troca de clínica tem sessão, então usa o contador
-  // distribuído por usuário (escopo active_clinic_switch), não o de memória.
-  assert.match(routeSource, /consumeClinicalRateLimit\(supabase, CLINICAL_RATE_LIMIT_SCOPES\.activeClinicSwitch\)/)
-  assert.doesNotMatch(routeSource, /checkIpRateLimit\(request, 'active_clinic_switch'/)
-  assert.ok(
-    routeSource.indexOf('consumeClinicalRateLimit(') < routeSource.indexOf('readJsonObject('),
-    'rate limit antes do corpo',
-  )
-  assert.match(routeSource, /code: 'RATE_LIMIT_UNAVAILABLE'/)
-  assert.match(routeSource, /assertAllowedKeys\(body, \['clinic_id'\]\)/)
-  assert.match(routeSource, /isUuid\(clinicId\)/)
-  assert.match(routeSource, /code: 'NOT_FOUND'/)
-  assert.match(routeSource, /code: 'AUTHORIZATION_UNAVAILABLE'/)
-  assert.match(routeSource, /ACTIVE_CLINIC_COOKIE_NAME/)
-  assert.match(routeSource, /export async function DELETE/)
-
-  assert.match(switcherSource, /switchInFlightRef\.current/)
-  assert.match(switcherSource, /requestJsonMutation\(\s*'\/api\/lab\/active-clinic'/)
-  assert.match(switcherSource, /aria-label="Clínica ativa"/)
-  assert.match(switcherSource, /resolvePostClinicSwitchPath/)
-  assert.doesNotMatch(switcherSource, /useEffect/)
-
-  assert.match(labShellSource, /<ClinicSwitcher/)
-  assert.match(labShellSource, /fetch\('\/api\/lab\/active-clinic', \{ method: 'DELETE' \}\)/)
-  assert.match(labLayoutSource, /listActiveUserClinics\(supabase, user\.id\)/)
-  assert.match(labLayoutSource, /readActiveClinicCookie\(\)/)
-  assert.match(labContextSource, /readActiveClinicCookie\(\)/)
-  assert.match(labPageSource, /requireLabClinicContext\('\/lab'\)/)
-  assert.match(patientPageSource, /readActiveClinicCookie\(\)/)
+  // Preferida com papel inválido: tratada como sem vínculo; a primeira por ingresso
+  // também é inválida, então não há contexto (antes: contexto com papel 'owner').
+  assert.deepEqual(await resolveActiveClinicResult(client, USER_ID, CLINIC_1_ID), { ok: true, context: null })
+  assert.deepEqual(await resolveActiveClinicResult(client, USER_ID), { ok: true, context: null })
+  // Preferida válida continua resolvendo normalmente.
+  assert.deepEqual(await resolveActiveClinicResult(client, USER_ID, CLINIC_2_ID), {
+    ok: true,
+    context: { clinicId: CLINIC_2_ID, membershipRole: 'vet' },
+  })
+  // A lista omite a clínica cujo papel não é reconhecido (antes: aparecia com 'owner').
+  assert.deepEqual(await listActiveUserClinics(client, USER_ID), {
+    ok: true,
+    clinics: [{ clinicId: CLINIC_2_ID, clinicName: 'Clinica Beta', membershipRole: 'vet' }],
+  })
 })

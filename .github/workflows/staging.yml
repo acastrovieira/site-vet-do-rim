@@ -1,0 +1,138 @@
+name: Staging - migrations e Edge Function
+
+# ITER-004 (AC15): DORMENTE. Só roda por workflow_dispatch e só faz algo com
+# vars.STAGING_ENABLED == 'true' e o Environment "staging" criado pelo dono
+# (docs/runbooks/staging-supabase.md e iter-004-ativacao-ci-staging.md).
+# Nunca aponta para produção: recusa se o ref de staging for igual ao de produção.
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Só mostrar o que seria aplicado (db push --dry-run), sem aplicar'
+        type: boolean
+        default: true
+      deploy_function:
+        description: 'Implantar a Edge Function parse-laudo em staging depois das migrations'
+        type: boolean
+        default: false
+
+permissions: {}
+
+concurrency:
+  group: staging-supabase
+  cancel-in-progress: false
+
+env:
+  DO_NOT_TRACK: '1'
+
+jobs:
+  gate:
+    name: Staging gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions: {}
+    outputs:
+      enabled: ${{ steps.gate.outputs.enabled }}
+    steps:
+      - name: Check activation
+        id: gate
+        env:
+          ENABLED: ${{ vars.STAGING_ENABLED }}
+        run: |
+          if [ "$ENABLED" = "true" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::warning title=Staging desativado::STAGING_ENABLED não é 'true'. Nada foi executado (docs/runbooks/staging-supabase.md)."
+            printf '### Staging\n\n**Não executado:** a variável STAGING_ENABLED não é `true`.\n' >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  apply:
+    name: Staging apply
+    needs: gate
+    if: needs.gate.outputs.enabled == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: staging
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22.18.0'
+
+      - name: Setup audited Supabase CLI
+        uses: supabase/setup-cli@3c2f5e2ae34c34e428e8e206e2c4d21fa2d20fbf # v2.1.1
+        with:
+          version: 2.107.0
+
+      - name: Check staging target and secrets (fail closed)
+        env:
+          STAGING_PROJECT_REF: ${{ vars.STAGING_PROJECT_REF }}
+          PRODUCTION_PROJECT_REF: ${{ vars.PRODUCTION_PROJECT_REF }}
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.STAGING_DB_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test "$(supabase --version)" = "2.107.0"
+          missing=""
+          for name in STAGING_PROJECT_REF PRODUCTION_PROJECT_REF SUPABASE_ACCESS_TOKEN SUPABASE_DB_PASSWORD; do
+            if [ -z "${!name:-}" ]; then missing="$missing $name"; fi
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::Configuração ausente no Environment staging:$missing. Nada foi executado."
+            exit 1
+          fi
+          if ! printf '%s' "$STAGING_PROJECT_REF" | grep -Eq '^[a-z0-9]{20}$'; then
+            echo "::error::STAGING_PROJECT_REF não tem o formato de project ref."
+            exit 1
+          fi
+          if [ "$STAGING_PROJECT_REF" = "$PRODUCTION_PROJECT_REF" ]; then
+            echo "::error::STAGING_PROJECT_REF é igual ao ref de produção. Recusado."
+            exit 1
+          fi
+
+      - name: Verify migration integrity and Edge Function pins
+        run: |
+          node web/scripts/verify-migration-integrity.mjs --check
+          node web/scripts/verify-edge-functions.mjs
+
+      - name: Link staging project
+        env:
+          STAGING_PROJECT_REF: ${{ vars.STAGING_PROJECT_REF }}
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.STAGING_DB_PASSWORD }}
+        run: supabase link --project-ref "$STAGING_PROJECT_REF"
+
+      - name: Migrations pending on staging (dry run)
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.STAGING_DB_PASSWORD }}
+        run: supabase db push --linked --dry-run
+
+      - name: Apply migrations to staging
+        if: ${{ !inputs.dry_run }}
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.STAGING_DB_PASSWORD }}
+        run: supabase db push --linked
+
+      - name: Migration history on staging
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.STAGING_DB_PASSWORD }}
+        run: supabase migration list --linked
+
+      - name: Deploy parse-laudo to staging
+        if: ${{ !inputs.dry_run && inputs.deploy_function }}
+        env:
+          STAGING_PROJECT_REF: ${{ vars.STAGING_PROJECT_REF }}
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: supabase functions deploy parse-laudo --project-ref "$STAGING_PROJECT_REF"

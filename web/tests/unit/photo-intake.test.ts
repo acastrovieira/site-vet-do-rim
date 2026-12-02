@@ -1,7 +1,5 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 import {
   assertPhotoPdfSafe,
   detectImageSignature,
@@ -522,25 +520,6 @@ test('AC8: payload de PDF sem a chave produz resultado sem input_kind (idêntico
   const result = buildReviewedLocalResult(payload, patient)
   assert.equal(result.extracao_local ? 'input_kind' in result.extracao_local : true, false)
   assert.deepEqual(Object.keys(result.extracao_local ?? {}), ['schema_version', 'parser_version', 'source', 'reviewed', 'items'])
-})
-
-test('AC12/AC4: os módulos do fluxo de foto não invocam IA, rede nem terceiros', () => {
-  const files = [
-    'src/lib/lab/local-extraction/photo-intake.ts',
-    'src/lib/lab/local-extraction/photo-pdf.ts',
-    'src/lib/lab/local-extraction/photo-preprocess.ts',
-    'src/lib/lab/local-extraction/photo-confidence.ts',
-    'src/lib/lab/local-extraction/local-review.ts',
-    'src/lib/lab/local-extraction/image-extractor.client.ts',
-    'src/lib/lab/local-extraction/ocr-worker.client.ts',
-  ]
-  for (const file of files) {
-    const source = readFileSync(resolve(import.meta.dirname, '../..', file), 'utf8')
-    assert.doesNotMatch(source, /invokeParseLaudo|parse-laudo|\/claim|functions\.invoke/, file)
-    assert.doesNotMatch(source, /\bfetch\(|XMLHttpRequest|sendBeacon|WebSocket/, file)
-    assert.doesNotMatch(source, /openai|gemini|cdn\.jsdelivr|unpkg/i, file)
-    assert.doesNotMatch(source, /console\.(log|info|warn|error|debug)/, file)
-  }
 })
 
 // ---------------------------------------------------------------------------

@@ -136,7 +136,7 @@ Sequência:
 
 **(a) Variável `CRON_SECRET` (Vercel, ambiente Production).** Já é usada por `purge-claim-events`, `keep-alive` e `health/security`. Confira no painel da Vercel (Settings → Environment Variables) que existe e tem **pelo menos 32 caracteres**; não copie o valor para nenhum arquivo, ticket ou chat. Se faltar ou for curta, a rota nova responde `503` e não executa nada. Para criar: gere um valor aleatório longo (por exemplo `openssl rand -base64 48`) e cadastre direto no painel. A Vercel envia `Authorization: Bearer <CRON_SECRET>` automaticamente nas execuções de cron.
 
-**(b) Deploy da Edge Function `parse-laudo`** (a partir do commit aprovado, da raiz do repositório):
+**(b) Deploy da Edge Function `parse-laudo`** (a partir do commit aprovado). Caminho preferencial desde a `ITER-004` (AC17), se já ativado pelo dono: workflow *Deploy Edge Function parse-laudo* na `main`, `target=production`, com aprovação do Environment `production` e a variável `EDGE_DEPLOY_PRODUCTION_PRECONDITION` definida só depois das migrations desta janela e da `ITER-003` (ver [`iter-004-ativacao-ci-staging.md`](iter-004-ativacao-ci-staging.md), §8). Contingência manual, da raiz do repositório:
 
 ```bash
 supabase functions deploy parse-laudo --project-ref <ref-de-producao>

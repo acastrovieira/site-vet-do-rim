@@ -290,29 +290,38 @@ function parseStoredState(raw: string): StoredFreeLabState {
     throw new FreeLabStorageError('UNSUPPORTED_VERSION')
   }
 
-  if (
-    !isRecord(parsed)
-    || parsed.kind !== FREE_LAB_STATE_KIND
-    || parsed.schemaVersion !== FREE_LAB_SCHEMA_VERSION
-    || !isBoundedString(parsed.documentId, FREE_LAB_LIMITS.id, true)
-    || !Number.isSafeInteger(parsed.revision)
-    || Number(parsed.revision) < 1
-    || !isTimestamp(parsed.updatedAt)
-    || !isBoundedString(parsed.lastMutationId, FREE_LAB_LIMITS.id, true)
-    || !isRecord(parsed.legacyFingerprint)
-    || typeof parsed.legacyFingerprint.patients !== 'string'
-    || parsed.legacyFingerprint.patients.length !== SHA256_HEX_LENGTH
-    || typeof parsed.legacyFingerprint.exams !== 'string'
-    || parsed.legacyFingerprint.exams.length !== SHA256_HEX_LENGTH
-    || !Array.isArray(parsed.patients)
-    || !Array.isArray(parsed.exams)
-  ) {
+  if (!isStoredFreeLabState(parsed)) {
     throw new FreeLabStorageError('CORRUPT')
   }
 
-  const state = parsed as unknown as StoredFreeLabState
-  validateCollections(state.patients, state.exams)
-  return state
+  validateCollections(parsed.patients, parsed.exams)
+  return parsed
+}
+
+/**
+ * ITER-004 (AC11): guarda do documento v2 lido do `localStorage` (dado
+ * externo, editável pelo usuário). Mesmas condições que já eram exigidas antes
+ * do cast, mais cada paciente e exame validado item a item (o que antes só
+ * acontecia em `validateCollections`, logo depois, com o mesmo erro `CORRUPT`).
+ */
+function isStoredFreeLabState(value: unknown): value is StoredFreeLabState {
+  return isRecord(value)
+    && value.kind === FREE_LAB_STATE_KIND
+    && value.schemaVersion === FREE_LAB_SCHEMA_VERSION
+    && isBoundedString(value.documentId, FREE_LAB_LIMITS.id, true)
+    && Number.isSafeInteger(value.revision)
+    && Number(value.revision) >= 1
+    && isTimestamp(value.updatedAt)
+    && isBoundedString(value.lastMutationId, FREE_LAB_LIMITS.id, true)
+    && isRecord(value.legacyFingerprint)
+    && typeof value.legacyFingerprint.patients === 'string'
+    && value.legacyFingerprint.patients.length === SHA256_HEX_LENGTH
+    && typeof value.legacyFingerprint.exams === 'string'
+    && value.legacyFingerprint.exams.length === SHA256_HEX_LENGTH
+    && Array.isArray(value.patients)
+    && value.patients.every(isFreePatient)
+    && Array.isArray(value.exams)
+    && value.exams.every(isFreeLabExam)
 }
 
 async function sha256(raw: string | null) {

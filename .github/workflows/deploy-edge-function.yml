@@ -1,0 +1,161 @@
+name: Deploy Edge Function parse-laudo
+
+# ITER-004 (AC17, D8): DORMENTE. Só por workflow_dispatch, com aprovação do
+# GitHub Environment escolhido (staging ou production) e vars.EDGE_DEPLOY_ENABLED.
+#
+# NÃO ATIVAR PARA PRODUÇÃO antes de as migrations da ITER-002 e da ITER-003
+# estarem aplicadas em produção (docs/runbooks/iter-002-aplicacao-producao.md e
+# iter-003-aplicacao-producao.md). A função nova falha fechada (503) sem as RPCs
+# e o contador dessas migrations. Por isso a produção exige ainda a variável
+# EDGE_DEPLOY_PRODUCTION_PRECONDITION com o valor exato abaixo, que só o dono
+# define depois de colar a evidência das migrations em docs/STATUS.md.
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: 'Ambiente de destino'
+        type: choice
+        options: [staging, production]
+        default: staging
+
+permissions: {}
+
+concurrency:
+  group: deploy-edge-function-${{ inputs.target }}
+  cancel-in-progress: false
+
+env:
+  DO_NOT_TRACK: '1'
+
+jobs:
+  gate:
+    name: Edge deploy gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions: {}
+    outputs:
+      enabled: ${{ steps.gate.outputs.enabled }}
+    steps:
+      - name: Check activation and preconditions
+        id: gate
+        env:
+          ENABLED: ${{ vars.EDGE_DEPLOY_ENABLED }}
+          TARGET: ${{ inputs.target }}
+          PRECONDITION: ${{ vars.EDGE_DEPLOY_PRODUCTION_PRECONDITION }}
+          REF: ${{ github.ref }}
+        run: |
+          reason=""
+          if [ "$ENABLED" != "true" ]; then
+            reason="a variável EDGE_DEPLOY_ENABLED não é 'true'"
+          elif [ "$TARGET" = "production" ] && [ "$REF" != "refs/heads/main" ]; then
+            reason="produção só a partir da main (ref atual: $REF)"
+          elif [ "$TARGET" = "production" ] && [ "$PRECONDITION" != "ITER-002-e-ITER-003-aplicadas-em-producao" ]; then
+            reason="EDGE_DEPLOY_PRODUCTION_PRECONDITION não confirma as migrations da ITER-002 e da ITER-003 em produção"
+          fi
+          if [ -z "$reason" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::warning title=Deploy da Edge Function não executado::$reason."
+            printf '### Deploy parse-laudo\n\n**Não executado:** %s.\n' "$reason" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  verify:
+    name: Edge deploy verify
+    needs: gate
+    if: needs.gate.outputs.enabled == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22.18.0'
+
+      - name: Verify Edge Function contract
+        run: node web/scripts/verify-edge-functions.mjs
+
+      # Mesmo check/bundle do job "Edge Runtime Contract" do ci.yml, só para parse-laudo.
+      - name: Type-check and bundle parse-laudo
+        run: |
+          set -euo pipefail
+          mount_source="${GITHUB_WORKSPACE}/supabase/functions/parse-laudo"
+          docker run --rm \
+            --mount "type=bind,source=${mount_source},target=/app,readonly" \
+            --workdir /app \
+            denoland/deno@sha256:3bf75873714baa410dcf7fabaf76d806d20f0ac8a7579df11577b4ed97416e34 \
+            deno check --frozen --lock=deno.lock index.ts
+          docker run --rm \
+            --mount "type=bind,source=${mount_source},target=/app,readonly" \
+            --workdir /app \
+            public.ecr.aws/supabase/edge-runtime@sha256:a82676277615aee03c4f288cbbbf68dedb5ba8693073e567ab8dbfdd11ba5d45 \
+            bundle --entrypoint /app/index.ts --output /tmp/parse-laudo.eszip \
+            --checksum sha256 --disable-module-cache --timeout 120
+
+  deploy:
+    name: Edge deploy (${{ inputs.target }})
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: ${{ inputs.target }}
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+
+      - name: Setup audited Supabase CLI
+        uses: supabase/setup-cli@3c2f5e2ae34c34e428e8e206e2c4d21fa2d20fbf # v2.1.1
+        with:
+          version: 2.107.0
+
+      - name: Check target and token (fail closed)
+        env:
+          TARGET: ${{ inputs.target }}
+          PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+          STAGING_PROJECT_REF: ${{ vars.STAGING_PROJECT_REF }}
+          PRODUCTION_PROJECT_REF: ${{ vars.PRODUCTION_PROJECT_REF }}
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          set -euo pipefail
+          test "$(supabase --version)" = "2.107.0"
+          if [ -z "${SUPABASE_ACCESS_TOKEN:-}" ] || [ -z "${PROJECT_REF:-}" ]; then
+            echo "::error::SUPABASE_ACCESS_TOKEN ou SUPABASE_PROJECT_REF ausente no Environment $TARGET. Nada foi implantado."
+            exit 1
+          fi
+          if ! printf '%s' "$PROJECT_REF" | grep -Eq '^[a-z0-9]{20}$'; then
+            echo "::error::SUPABASE_PROJECT_REF não tem o formato de project ref."
+            exit 1
+          fi
+          # O ref do Environment precisa bater com o alvo escolhido.
+          if [ "$TARGET" = "staging" ] && { [ -z "${STAGING_PROJECT_REF:-}" ] || [ "$PROJECT_REF" != "$STAGING_PROJECT_REF" ] || [ "$PROJECT_REF" = "${PRODUCTION_PROJECT_REF:-}" ]; }; then
+            echo "::error::Environment staging não aponta para STAGING_PROJECT_REF (ou aponta para produção). Recusado."
+            exit 1
+          fi
+          if [ "$TARGET" = "production" ] && [ "$PROJECT_REF" != "${PRODUCTION_PROJECT_REF:-}" ]; then
+            echo "::error::Environment production não aponta para PRODUCTION_PROJECT_REF. Recusado."
+            exit 1
+          fi
+
+      - name: Deploy parse-laudo
+        env:
+          PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: supabase functions deploy parse-laudo --project-ref "$PROJECT_REF"
+
+      - name: Record deployed commit
+        env:
+          TARGET: ${{ inputs.target }}
+          SHA: ${{ github.sha }}
+        run: |
+          printf '### Deploy parse-laudo\n\nAlvo: `%s` · commit `%s`. Confira a versão em Supabase > Edge Functions.\n' "$TARGET" "$SHA" >> "$GITHUB_STEP_SUMMARY"

@@ -17,7 +17,7 @@ import {
   mapConfirmReviewError,
   parseAiReviewPayload,
 } from '@/lib/lab/ai-review'
-import type { Json } from '@/types/database'
+import { toRpcJson } from '@/lib/json'
 import { CLINICAL_RATE_LIMIT_SCOPES, consumeClinicalRateLimit } from '@/lib/server-rate-limit'
 import { recordSecurityEvent } from '@/lib/security-telemetry'
 
@@ -117,8 +117,8 @@ export async function POST(request: Request, { params }: Params) {
       p_clinic_id: authorization.clinicId,
       p_actor_user_id: authorization.userId,
       p_laudo_id: id,
-      p_reviewed_result: reviewedResult as unknown as Json,
-      p_units: payload.units as unknown as Json,
+      p_reviewed_result: toRpcJson(reviewedResult),
+      p_units: payload.units,
     })
 
     const outcome = rows?.[0]

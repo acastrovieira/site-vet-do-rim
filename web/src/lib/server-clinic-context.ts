@@ -23,6 +23,17 @@ export type ActiveClinicListResult =
   | { ok: true; clinics: ActiveClinicOption[] }
   | { ok: false }
 
+const CLINIC_MEMBERSHIP_ROLES: readonly ClinicMembershipRole[] = ['clinic_admin', 'vet', 'recepcao']
+
+/**
+ * `clinic_memberships.role` é `text` com CHECK no banco; o tipo gerado é
+ * `string`. Valor fora do CHECK (só possível com drift de schema) não vira
+ * papel: a membership é tratada como inexistente (falha fechada).
+ */
+export function isClinicMembershipRole(value: unknown): value is ClinicMembershipRole {
+  return typeof value === 'string' && (CLINIC_MEMBERSHIP_ROLES as readonly string[]).includes(value)
+}
+
 /**
  * Resolve a clinica ativa do usuario autenticado falhando fechado em caso de
  * erro de consulta no banco (`ok: false`), diferenciando erro de infra de
@@ -53,7 +64,7 @@ export async function resolveActiveClinicResult(
 
     if (preferredError) return { ok: false }
 
-    if (preferred) {
+    if (preferred && isClinicMembershipRole(preferred.role)) {
       const { data: activeClinicRow, error: clinicError } = await supabase
         .from('clinics')
         .select('id')
@@ -82,7 +93,7 @@ export async function resolveActiveClinicResult(
     .maybeSingle()
 
   if (error) return { ok: false }
-  if (!data) return { ok: true, context: null }
+  if (!data || !isClinicMembershipRole(data.role)) return { ok: true, context: null }
 
   return {
     ok: true,
@@ -140,7 +151,7 @@ export async function listActiveUserClinics(
   const clinics: ActiveClinicOption[] = []
   for (const membership of memberships) {
     const clinicName = clinicNameById.get(membership.clinic_id)
-    if (!clinicName) continue
+    if (!clinicName || !isClinicMembershipRole(membership.role)) continue
     clinics.push({
       clinicId: membership.clinic_id,
       clinicName,

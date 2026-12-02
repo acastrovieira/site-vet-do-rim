@@ -1,0 +1,95 @@
+name: Schema drift (somente leitura)
+
+# ITER-004 (AC18, D9): DORMENTE até o dono criar a credencial SOMENTE LEITURA e
+# definir vars.DRIFT_ENABLED=true. Compara as versões aplicadas no banco alvo com
+# supabase/migrations/ e supabase/migration-integrity.json (web/scripts/schema-drift-check.mjs).
+# Nenhum INSERT/UPDATE/DELETE/DDL: transação READ ONLY e default_transaction_read_only=on.
+# Produção só com vars.DRIFT_PRODUCTION_ENABLED=true (autorização do dono).
+
+on:
+  schedule:
+    - cron: '0 9 * * 1'
+  workflow_dispatch:
+    inputs:
+      target:
+        description: 'Banco alvo'
+        type: choice
+        options: [staging, production]
+        default: staging
+      allow_pending:
+        description: 'Tolerar migrations do repositório ainda não aplicadas (versão desconhecida no alvo continua falhando)'
+        type: boolean
+        default: false
+
+permissions: {}
+
+concurrency:
+  group: schema-drift-${{ inputs.target || 'staging' }}
+  cancel-in-progress: false
+
+jobs:
+  drift:
+    name: Schema drift (${{ inputs.target || 'staging' }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Check activation
+        id: gate
+        env:
+          ENABLED: ${{ vars.DRIFT_ENABLED }}
+          PRODUCTION_ENABLED: ${{ vars.DRIFT_PRODUCTION_ENABLED }}
+          TARGET: ${{ inputs.target || 'staging' }}
+        run: |
+          reason=""
+          if [ "$ENABLED" != "true" ]; then
+            reason="a variável DRIFT_ENABLED não é 'true'"
+          elif [ "$TARGET" = "production" ] && [ "$PRODUCTION_ENABLED" != "true" ]; then
+            reason="checagem em produção exige DRIFT_PRODUCTION_ENABLED=true (autorização do dono)"
+          fi
+          if [ -z "$reason" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::warning title=Checagem de drift não executada::$reason."
+            printf '### Drift de schema\n\n**Não executado:** %s.\n' "$reason" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Checkout repository
+        if: steps.gate.outputs.enabled == 'true'
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js 22
+        if: steps.gate.outputs.enabled == 'true'
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22.18.0'
+
+      - name: Compare applied migrations with the repository
+        if: steps.gate.outputs.enabled == 'true'
+        working-directory: web
+        env:
+          DRIFT_TARGET: ${{ inputs.target || 'staging' }}
+          ALLOW_PENDING: ${{ inputs.allow_pending && 'true' || 'false' }}
+          STAGING_URL: ${{ secrets.DRIFT_STAGING_DATABASE_URL }}
+          PRODUCTION_URL: ${{ secrets.DRIFT_PRODUCTION_DATABASE_URL }}
+        run: |
+          set -euo pipefail
+          psql --version
+          if [ "$DRIFT_TARGET" = "production" ]; then
+            DRIFT_DATABASE_URL="$PRODUCTION_URL"
+          else
+            DRIFT_DATABASE_URL="$STAGING_URL"
+          fi
+          export DRIFT_DATABASE_URL
+          unset STAGING_URL PRODUCTION_URL
+          if [ -z "$DRIFT_DATABASE_URL" ]; then
+            echo "::error::Credencial somente leitura de $DRIFT_TARGET ausente. Nada foi executado."
+            exit 1
+          fi
+          args=()
+          if [ "$ALLOW_PENDING" = "true" ]; then args+=(--allow-pending); fi
+          node scripts/schema-drift-check.mjs "${args[@]}"

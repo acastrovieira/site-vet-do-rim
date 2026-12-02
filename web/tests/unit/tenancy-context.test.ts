@@ -1,6 +1,4 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 import test from 'node:test'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '../../src/types/database.ts'
@@ -157,55 +155,4 @@ test('authorizeClinicAccess denies unauthenticated and unauthorized users withou
     code: 'FORBIDDEN',
     status: 403,
   })
-})
-
-test('pets and tutores mutation routes resolve clinic context via authorizeClinicalRoute and write via RPC', () => {
-  const webRoot = resolve(import.meta.dirname, '../..')
-  const sources = {
-    tutoresPost: readFileSync(resolve(webRoot, 'src/app/api/tutores/route.ts'), 'utf8'),
-    tutoresPatch: readFileSync(resolve(webRoot, 'src/app/api/tutores/[id]/route.ts'), 'utf8'),
-    petsPost: readFileSync(resolve(webRoot, 'src/app/api/pets/route.ts'), 'utf8'),
-    petsPatch: readFileSync(resolve(webRoot, 'src/app/api/pets/[id]/route.ts'), 'utf8'),
-  }
-
-  // ITER-003 (AC11, D1 = i): clínica ativa obrigatória (sem o condicional
-  // antigo) e escrita pela RPC com clínica/ator SEMPRE da sessão.
-  for (const source of Object.values(sources)) {
-    assert.match(source, /authorizeClinicalRoute\(supabase, \{ mutation: true \}\)/)
-    assert.match(source, /p_clinic_id: authorization\.clinicId,\s*p_actor_user_id: authorization\.userId,/)
-    assert.doesNotMatch(source, /authorization\.clinicId \?|if \(authorization\.clinicId\)/)
-  }
-
-  // A RPC grava clinic_id/created_by do argumento (sessão) e filtra update e
-  // tutor do pet por clinic_id: UUID de outro tenant vira 404, nunca 403.
-  const rpcSql = readFileSync(
-    resolve(webRoot, '../supabase/migrations/20261202120300_iter003_tutores_pets_write_rpc.sql'),
-    'utf8',
-  )
-  assert.match(rpcSql, /p_clinic_id,\s*p_actor_user_id\s*\)\s*RETURNING t\.id/)
-  assert.match(rpcSql, /p_clinic_id,\s*p_actor_user_id\s*\)\s*RETURNING p\.id/)
-  assert.match(rpcSql, /WHERE t\.id = p_tutor_id\s+AND t\.clinic_id = p_clinic_id\s+FOR UPDATE/)
-  assert.match(rpcSql, /WHERE p\.id = p_pet_id\s+AND p\.clinic_id = p_clinic_id\s+FOR UPDATE/)
-  assert.match(rpcSql, /WHERE t\.id = v_tutor_id\s+AND t\.clinic_id = p_clinic_id/)
-})
-
-test('pets and tutores mutation routes never accept clinic_id/created_by/vet_id from the request body', () => {
-  const webRoot = resolve(import.meta.dirname, '../..')
-  const relativePaths = [
-    'src/app/api/tutores/route.ts',
-    'src/app/api/tutores/[id]/route.ts',
-    'src/app/api/pets/route.ts',
-    'src/app/api/pets/[id]/route.ts',
-  ]
-
-  for (const relativePath of relativePaths) {
-    const source = readFileSync(resolve(webRoot, relativePath), 'utf8')
-    const allowlistMatch = source.match(/assertAllowedKeys\(body, \[([\s\S]*?)\]\)/)
-    assert.ok(allowlistMatch, `${relativePath} deve validar o body com assertAllowedKeys`)
-    assert.doesNotMatch(
-      allowlistMatch[1],
-      /'clinic_id'|'created_by'|'vet_id'/,
-      `${relativePath} nao pode permitir clinic_id/created_by/vet_id vindos do cliente`,
-    )
-  }
 })

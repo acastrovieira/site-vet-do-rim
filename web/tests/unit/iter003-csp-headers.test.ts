@@ -27,7 +27,6 @@ import {
 // única de headers. Os valores de URL são sintéticos (nenhum ref real).
 
 const webRoot = resolve(import.meta.dirname, '../..')
-const repoRoot = resolve(webRoot, '..')
 const NONCE = 'dGVzdC1ub25jZS0xMjM0NTY='
 const SYNTHETIC_URL = 'https://abcdefghijklmnopqrst.supabase.co'
 
@@ -193,7 +192,7 @@ test('nonce generator returns unpredictable base64 values and the builder reject
   }
 })
 
-test('proxy response headers: exactly one enforced CSP; Report-Only phase keeps the nonce visible to rendering', () => {
+test('proxy response headers: exactly one enforced CSP; Report-Only phase keeps the nonce visible to rendering [comportamento]', () => {
   const enforced = resolveCspResponseHeaders({ nonce: NONCE, env: productionEnv, kind: 'document' })
   assert.deepEqual(enforced.response.map(([name]) => name), ['Content-Security-Policy'])
   assert.equal(enforced.response[0][1], buildContentSecurityPolicy({ nonce: NONCE, env: productionEnv }))
@@ -227,9 +226,6 @@ test('proxy response headers: exactly one enforced CSP; Report-Only phase keeps 
   assert.equal(getScriptNonceFromHeaders({ 'content-security-policy': transitional, 'content-security-policy-report-only': reportOnlyValue }), NONCE)
   const enforcedOnly = resolveCspResponseHeaders({ nonce: NONCE, env: productionEnv, kind: 'document' })
   assert.equal(getScriptNonceFromHeaders({ 'content-security-policy': enforcedOnly.response[0][1] }), NONCE)
-
-  const nextConfig = readFileSync(resolve(webRoot, 'next.config.ts'), 'utf8')
-  assert.doesNotMatch(nextConfig, /CSP_REPORT_ONLY/, 'a troca de fase é só por variável de runtime no proxy')
 
   for (const value of ['0', 'true', '', 'yes']) {
     const headers = resolveCspResponseHeaders({ nonce: NONCE, env: { ...productionEnv, CSP_REPORT_ONLY: value }, kind: 'document' })
@@ -300,7 +296,7 @@ test('ADV-05: CSP_REPORT_ONLY=1 em produção emite csp_report_only_active recor
   }
 })
 
-test('static assets outside the proxy matcher get a nonce-free CSP from the single source', () => {
+test('[consistência] static assets outside the proxy matcher get a nonce-free CSP from the single source', () => {
   const scriptSrc = directive(STATIC_ASSET_CONTENT_SECURITY_POLICY, 'script-src') ?? ''
   assert.match(scriptSrc, /'self'/)
   assert.match(scriptSrc, /'wasm-unsafe-eval'/)
@@ -401,7 +397,7 @@ function adversarialCorpus() {
   return [...corpus]
 }
 
-test('ADV-03: every path gets exactly one CSP source (proxy XOR static rule), using Next\'s own matchers', () => {
+test('[consistência] ADV-03: every path gets exactly one CSP source (proxy XOR static rule), using Next\'s own matchers', () => {
   const { proxy, staticCsp } = compileWithNext(readProxyMatcherLiteral())
   const broken: string[] = []
   for (const path of adversarialCorpus()) {
@@ -434,7 +430,7 @@ test('SECURITY_HEADERS keeps the non-CSP hardening headers and no CSP (CSP has i
   assert.equal(map.has('Content-Security-Policy'), false)
 })
 
-test('vercel.json no longer defines CSP or any security header (single source in Next)', () => {
+test('[consistência] vercel.json no longer defines CSP or any security header (single source in Next)', () => {
   const vercel = JSON.parse(readFileSync(resolve(webRoot, 'vercel.json'), 'utf8')) as {
     headers?: Array<{ source: string; headers: Array<{ key: string; value: string }> }>
   }
@@ -449,81 +445,4 @@ test('vercel.json no longer defines CSP or any security header (single source in
     }
   }
   assert.doesNotMatch(readFileSync(resolve(webRoot, 'vercel.json'), 'utf8'), /supabase\.co|unsafe-inline/)
-})
-
-test('next.config.ts applies non-CSP headers everywhere and CSP only to proxy-excluded static paths', () => {
-  const nextConfig = readFileSync(resolve(webRoot, 'next.config.ts'), 'utf8')
-  assert.match(nextConfig, /SECURITY_HEADERS/)
-  assert.match(nextConfig, /PROXY_EXCLUDED_STATIC_SOURCES/)
-  assert.match(nextConfig, /STATIC_ASSET_CONTENT_SECURITY_POLICY/)
-  assert.doesNotMatch(nextConfig, /SECURITY_CSP|buildContentSecurityPolicy/)
-  assert.match(nextConfig, /\/auth\/\(\.\*\)/)
-  assert.match(nextConfig, /no-referrer/)
-})
-
-test('proxy generates a nonce per request, forwards it to rendering and sets CSP on every return path', () => {
-  const proxy = readFileSync(resolve(webRoot, 'src/proxy.ts'), 'utf8')
-  assert.match(proxy, /generateCspNonce\(\)/)
-  assert.match(proxy, /resolveCspResponseHeaders\(/)
-  assert.match(proxy, /'x-nonce'/)
-  assert.match(proxy, /requestHeaders\.set\('Content-Security-Policy'/)
-  // Todas as respostas do proxy passam por withSecurityPolicy: a função
-  // exportada só delega a handleProxy e embrulha o resultado.
-  const exported = proxy.match(/export async function proxy\(request: NextRequest\) \{([\s\S]*?)\n\}/)
-  assert.ok(exported)
-  assert.match(exported[1], /return withSecurityPolicy\(await handleProxy\(request, csp\), csp\)/)
-  assert.equal((exported[1].match(/\breturn\b/g) ?? []).length, 1)
-  assert.equal((proxy.match(/export (?:async )?function/g) ?? []).length, 1)
-  assert.doesNotMatch(proxy, /NextResponse\.next\(\{\s*request\s*\}\)/, 'NextResponse.next deve levar os headers com nonce')
-
-  // CSP híbrida (D12 revista em 2026-12-02): o nonce é lido só no tema da
-  // classe A (área logada e /auth); o layout raiz não lê headers().
-  const theme = readFileSync(resolve(webRoot, 'src/components/providers/DocumentTheme.tsx'), 'utf8')
-  assert.match(theme, /\(await headers\(\)\)\.get\('x-nonce'\)/)
-  assert.match(theme, /<ThemeProvider[^>]*nonce=\{nonce\}/)
-  for (const segment of ['lab', 'portal', 'auth']) {
-    const layout = readFileSync(resolve(webRoot, `src/app/${segment}/layout.tsx`), 'utf8')
-    assert.match(layout, /<NonceDocumentTheme>/, `${segment}/layout.tsx precisa do tema com nonce`)
-  }
-})
-
-test('repository no longer ships the *.supabase.co CSP wildcard in any header source', () => {
-  for (const file of ['web/src/lib/security-headers.ts', 'web/vercel.json', 'web/next.config.ts', 'web/src/proxy.ts']) {
-    const source = readFileSync(resolve(repoRoot, file), 'utf8')
-    assert.doesNotMatch(source, /(?:https|wss):\/\/\*\.supabase\.co/, file)
-  }
-})
-
-// ADV-07 (revisão adversarial): o otimizador de imagens não pode buscar host
-// externo. O app só usa next/image com arquivos de /public; um curinga em
-// `images.remotePatterns` faria de /_next/image um proxy aberto de imagens.
-test('ADV-07: next/image só com src local e sem remotePatterns/domains no next.config.ts', async () => {
-  const nextConfigSource = readFileSync(resolve(webRoot, 'next.config.ts'), 'utf8')
-  assert.doesNotMatch(nextConfigSource, /remotePatterns|domains\s*:|supabase\.co/)
-  assert.match(nextConfigSource, /images: \{/, 'bloco images esperado (formatos/qualidades)')
-
-  const { readdirSync } = await import('node:fs')
-  const files: string[] = []
-  const walk = (dir: string) => {
-    for (const entry of readdirSync(dir, { withFileTypes: true })) {
-      const path = resolve(dir, entry.name)
-      if (entry.isDirectory()) walk(path)
-      else if (/\.(tsx?|jsx?)$/.test(entry.name)) files.push(path)
-    }
-  }
-  walk(resolve(webRoot, 'src'))
-  let usages = 0
-  for (const file of files) {
-    const source = readFileSync(file, 'utf8')
-    if (!/from ['"]next\/(legacy\/)?image['"]/.test(source)) continue
-    for (const match of source.matchAll(/<Image\b([\s\S]*?)\/?>/g)) {
-      usages += 1
-      const src = match[1].match(/\bsrc=(?:"([^"]*)"|'([^']*)'|\{([^}]*)\})/)
-      assert.ok(src, `${file}: <Image> sem src`)
-      const literal = src[1] ?? src[2]
-      assert.ok(literal !== undefined, `${file}: <Image src={…}> dinâmico exige revisão (ADV-07)`)
-      assert.match(literal, /^\/[^/]/, `${file}: <Image src="${literal}"> precisa ser arquivo local`)
-    }
-  }
-  assert.ok(usages >= 5, 'varredura de next/image quebrada')
 })

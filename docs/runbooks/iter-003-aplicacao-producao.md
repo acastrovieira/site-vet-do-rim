@@ -345,6 +345,10 @@ supabase db push
 
 ## 7. 🔒 Deploy da Edge Function `parse-laudo`
 
+**Caminho preferencial (ITER-004, AC17), se já ativado pelo dono:** *Actions → Deploy Edge Function parse-laudo → Run workflow* na `main`, `target=production`, e aprovar o Environment `production`. Pré-requisito do próprio workflow: a variável `EDGE_DEPLOY_PRODUCTION_PRECONDITION` só recebe o valor exigido **depois** dos passos 5 e 6 desta janela (migrations da `ITER-002` e da `ITER-003` aplicadas e app implantado). Ativação e detalhes: [`iter-004-ativacao-ci-staging.md`](iter-004-ativacao-ci-staging.md), §8. O workflow roda `verify-edge-functions.mjs` e o bundle antes do deploy.
+
+**Contingência (manual, como antes),** se o workflow não estiver ativado ou falhar:
+
 ```bash
 supabase functions deploy parse-laudo --project-ref <ref-de-produção>
 ```

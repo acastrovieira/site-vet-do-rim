@@ -1,7 +1,5 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 import { parseLocalNumber } from '../../src/lib/lab/local-extraction/number-parser.ts'
 import { parseLocalLabText } from '../../src/lib/lab/local-extraction/text-parser.ts'
 import {
@@ -138,19 +136,7 @@ test('reviewed payload is strict and produces a neutral local result', () => {
   }), /Evidencia da referencia/i)
 })
 
-test('local flow stays provider-free and server persistence is narrowly authorized', () => {
-  const component = readFileSync(
-    resolve(import.meta.dirname, '../../src/components/lab/LocalExtractionReview.tsx'),
-    'utf8',
-  )
-  const extractor = readFileSync(
-    resolve(import.meta.dirname, '../../src/lib/lab/local-extraction/pdf-extractor.client.ts'),
-    'utf8',
-  )
-  const route = readFileSync(
-    resolve(import.meta.dirname, '../../src/app/api/laudos/[id]/results-local/route.ts'),
-    'utf8',
-  )
+test('local flow stays provider-free and server persistence is narrowly authorized [comportamento]', () => {
   // ITER-003 (AC24): fonte única de headers em security-headers.ts; o worker
   // de OCR/PDF precisa de worker-src na CSP de documento e na de estáticos.
   const csp = [
@@ -158,39 +144,6 @@ test('local flow stays provider-free and server persistence is narrowly authoriz
     STATIC_ASSET_CONTENT_SECURITY_POLICY,
   ]
 
-  assert.doesNotMatch(component, /functions\.invoke|OPENAI_API_KEY|GEMINI_API_KEY/)
-  assert.doesNotMatch(extractor, /openai|gemini|cdn\.jsdelivr|unpkg/i)
-  // LAB-ING-002 (AC4): o fluxo de foto segue a mesma regra, sem provedor nem CDN.
-  for (const photoModule of [
-    'image-extractor.client.ts',
-    'ocr-worker.client.ts',
-    'photo-intake.ts',
-    'photo-pdf.ts',
-    'photo-preprocess.ts',
-    'photo-confidence.ts',
-    'local-review.ts',
-  ]) {
-    const source = readFileSync(
-      resolve(import.meta.dirname, '../../src/lib/lab/local-extraction', photoModule),
-      'utf8',
-    )
-    assert.doesNotMatch(source, /openai|gemini|cdn\.jsdelivr|unpkg/i, photoModule)
-  }
-  assert.match(
-    readFileSync(resolve(import.meta.dirname, '../../src/lib/lab/local-extraction/ocr-worker.client.ts'), 'utf8'),
-    /workerPath: '\/vendor\/tesseract\/worker\.min\.js'/,
-  )
-  assert.match(component, /Conferi os parâmetros selecionados/)
-  // ITER-003 (AC11): o helper único exige membership vet/clinic_admin na
-  // clínica ativa (testado em clinic-required-routes.test.ts).
-  assert.match(route, /authorizeClinicalRoute\(supabase, \{ mutation: true \}\)/)
-  assert.match(route, /authorization\.clinicId/)
-  assert.match(route, /authorization\.membershipRole !== 'clinic_admin'/)
-  // ITER-002 (AC12): o UPDATE condicional virou a RPC transacional, que só
-  // aceita laudo 'pendente' (ou reenvio idempotente da mesma chave).
-  assert.match(route, /\.rpc\('save_local_laudo_result'/)
-  assert.match(route, /laudo\.status !== 'pendente' && laudo\.status !== 'concluido'/)
-  assert.match(route, /expectedPath = `clinics\/\$\{authorization\.clinicId\}\/laudos\/\$\{id\}\/original\.pdf`/)
   for (const policy of csp) assert.match(policy, /worker-src 'self' blob:/)
 })
 

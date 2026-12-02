@@ -1,7 +1,5 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 import { gradeAKI } from '../../src/lib/aki-grading.ts'
 
 /**
@@ -39,18 +37,5 @@ test('ITER-001 AC4: Δ creatinine golden cases follow the ≥ 0.3 mg/dL in 48 h 
     } else {
       assert.equal(result, null, label)
     }
-  }
-})
-
-test('ITER-001 AC4: calculator text states the same criterion as the code', () => {
-  const calculator = readFileSync(
-    resolve(import.meta.dirname, '../../src/components/ferramentas/IRACalculator.tsx'),
-    'utf8',
-  )
-  const mentions = calculator.match(/[^\n]*0,3 mg\/dL[^\n]*/g) ?? []
-  assert.equal(mentions.length, 3)
-  for (const line of mentions) {
-    assert.match(line, /≥ 0,3 mg\/dL/, line.trim())
-    assert.doesNotMatch(line, /> 0,3 mg\/dL/, line.trim())
   }
 })

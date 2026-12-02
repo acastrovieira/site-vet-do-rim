@@ -1,0 +1,586 @@
+import assert from 'node:assert/strict'
+import { createRequire, register } from 'node:module'
+import { afterEach, beforeEach, test } from 'node:test'
+import {
+  assertLogsClean,
+  assertNoInternalDetail,
+  assertNothingWritten,
+  EVIL_ORIGIN,
+  getRequest,
+  hasEvent,
+  IDS,
+  jsonRequest,
+  logs,
+  petIdParams,
+  readJson,
+  resetRouteTestState,
+  restoreRouteTestState,
+  sentinelError,
+  setCookies,
+  setupClinical,
+  type ClinicalSetupInput,
+} from './support/route-test-harness.ts'
+
+/**
+ * ITER-004, AC5: handlers REAIS de `lab/active-clinic` (POST/DELETE),
+ * `lab/export` (GET) e `lab/pacientes/[petId]/exames-manuais` (POST).
+ * Classes da estratégia §4.1: "Seleção de clínica", "Clínica: leitura" e
+ * "Clínica: mutação". Testes marcados `[ACHADO-n]` fixam um comportamento
+ * atual que o @dev considera suspeito: o esperado está no comentário e no
+ * relatório da Onda 2; a rota NÃO foi alterada.
+ */
+
+register('./support/route-module-hooks.mjs', import.meta.url)
+
+const activeClinicRoute = await import('../../src/app/api/lab/active-clinic/route.ts')
+const exportRoute = await import('../../src/app/api/lab/export/route.ts')
+const manualExamRoute = await import('../../src/app/api/lab/pacientes/[petId]/exames-manuais/route.ts')
+
+beforeEach(resetRouteTestState)
+afterEach(restoreRouteTestState)
+
+const COOKIE = 'vetdorim_active_clinic'
+
+// ===========================================================================
+// POST/DELETE /api/lab/active-clinic (seleção de clínica)
+// ===========================================================================
+
+const twoClinics: ClinicalSetupInput = {
+  memberships: [{ clinic_id: IDS.clinicA, role: 'vet' }, { clinic_id: IDS.clinicB, role: 'clinic_admin' }],
+}
+const selectClinic = (body: unknown, options: Parameters<typeof jsonRequest>[3] = {}) =>
+  activeClinicRoute.POST(jsonRequest('/api/lab/active-clinic', 'POST', body, options))
+const clearClinic = (options: Parameters<typeof jsonRequest>[3] = {}) =>
+  activeClinicRoute.DELETE(jsonRequest('/api/lab/active-clinic', 'DELETE', undefined, options))
+
+test('POST/DELETE /api/lab/active-clinic: sem sessão → 401 sem cota e sem cookie', async () => {
+  const ctx = setupClinical({ userId: null })
+  const post = await selectClinic({ clinic_id: IDS.clinicA })
+  assert.equal(post.status, 401)
+  assert.deepEqual(setCookies(post), [])
+  const del = await clearClinic()
+  assert.equal(del.status, 401)
+  assert.deepEqual(setCookies(del), [])
+  assert.deepEqual(ctx.rateLimitCalls(), [])
+})
+
+test('POST /api/lab/active-clinic: profiles.role fora de vet/admin → 403 FORBIDDEN sem cookie', async () => {
+  const ctx = setupClinical({ profileRole: 'tutor' })
+  const response = await selectClinic({ clinic_id: IDS.clinicA })
+  assert.equal(response.status, 403)
+  assert.equal((await readJson(response)).body.code, 'FORBIDDEN')
+  assert.deepEqual(setCookies(response), [])
+  assert.deepEqual(ctx.rateLimitCalls(), [])
+})
+
+test('POST /api/lab/active-clinic [DIVERGÊNCIA §4.1: 404, não 403]: clínica sem membership ativa ou inativa → 404 uniforme, sem cookie', async () => {
+  // A estratégia §4.1 pede 403; a rota responde 404 NOT_FOUND, igual para
+  // "sem membership", "membership inativa" e "clínica inativa" (não revela
+  // existência). Registrado no relatório para decisão do @qa.
+  const cases: Array<[string, ClinicalSetupInput]> = [
+    ['sem membership na clínica B', { memberships: [{ clinic_id: IDS.clinicA, role: 'vet' }] }],
+    ['membership inativa em B', { memberships: [{ clinic_id: IDS.clinicA, role: 'vet' }, { clinic_id: IDS.clinicB, role: 'vet', status: 'revoked' }] }],
+    ['clínica B inativa', { ...twoClinics, clinics: [{ id: IDS.clinicA }, { id: IDS.clinicB, status: 'suspended' }] }],
+  ]
+  for (const [label, input] of cases) {
+    const ctx = setupClinical(input)
+    const response = await selectClinic({ clinic_id: IDS.clinicB })
+    assert.equal(response.status, 404, label)
+    assert.deepEqual((await readJson(response)).body, { ok: false, error: 'Clínica não encontrada', code: 'NOT_FOUND' }, label)
+    assert.deepEqual(setCookies(response), [], `${label}: cookie gravado`)
+    const [membershipLookup] = ctx.user.fromCalls('clinic_memberships')
+    assert.deepEqual(membershipLookup.filters, [
+      ['eq', 'user_id', IDS.userA],
+      ['eq', 'clinic_id', IDS.clinicB],
+      ['eq', 'status', 'active'],
+    ], label)
+  }
+})
+
+test('POST/DELETE /api/lab/active-clinic: origem cruzada → 403 CSRF_REJECTED sem cota e sem cookie', async () => {
+  for (const options of [{ origin: EVIL_ORIGIN }, { secFetchSite: 'cross-site' }]) {
+    const ctx = setupClinical(twoClinics)
+    const post = await selectClinic({ clinic_id: IDS.clinicB }, options)
+    assert.equal(post.status, 403)
+    assert.equal((await readJson(post)).body.code, 'CSRF_REJECTED')
+    assert.deepEqual(setCookies(post), [])
+    const del = await clearClinic(options)
+    assert.equal(del.status, 403)
+    assert.deepEqual(setCookies(del), [])
+    assert.deepEqual(ctx.rateLimitCalls(), [])
+  }
+})
+
+test('POST /api/lab/active-clinic: corpo inválido → 400/415 sem consulta de membership e sem cookie', async () => {
+  const cases: Array<[string, unknown, Parameters<typeof jsonRequest>[3], number]> = [
+    ['uuid inválido', { clinic_id: 'clinica-b' }, {}, 400],
+    ['campo extra', { clinic_id: IDS.clinicB, role: 'clinic_admin' }, {}, 400],
+    ['sem clinic_id', {}, {}, 400],
+    ['JSON malformado', undefined, { rawBody: '{"clinic_id":' }, 400],
+    ['content-type errado', undefined, { rawBody: 'clinic_id=x', contentType: 'application/x-www-form-urlencoded' }, 415],
+  ]
+  for (const [label, body, options, status] of cases) {
+    const ctx = setupClinical(twoClinics)
+    const response = await selectClinic(body, options)
+    assert.equal(response.status, status, label)
+    assert.deepEqual(setCookies(response), [], label)
+    assert.equal(ctx.user.fromCalls('clinic_memberships').length, 0, label)
+  }
+})
+
+test('POST /api/lab/active-clinic: caminho feliz grava o cookie HttpOnly com a clínica validada', async () => {
+  const ctx = setupClinical(twoClinics)
+  const response = await selectClinic({ clinic_id: IDS.clinicB })
+  assert.equal(response.status, 200)
+  assert.deepEqual((await readJson(response)).body, {
+    ok: true,
+    id: IDS.clinicB,
+    clinicId: IDS.clinicB,
+    clinicName: 'Clinica sintetica',
+    membershipRole: 'clinic_admin',
+  })
+  const [cookie] = setCookies(response)
+  assert.match(cookie, new RegExp(`^${COOKIE}=${IDS.clinicB};`))
+  assert.match(cookie, /HttpOnly/i)
+  assert.match(cookie, /SameSite=lax/i)
+  assert.match(cookie, /Path=\//)
+  assert.match(cookie, /Max-Age=2592000/)
+  assert.deepEqual(ctx.rateLimitCalls(), [{ p_scope: 'active_clinic_switch' }])
+  assert.deepEqual(ctx.user.fromCalls('clinics').at(-1)?.filters, [['eq', 'id', IDS.clinicB], ['eq', 'status', 'active']])
+  assertNothingWritten(ctx)
+})
+
+test('POST /api/lab/active-clinic: falha do banco → 503 AUTHORIZATION_UNAVAILABLE sem detalhe e sem cookie', async () => {
+  for (const table of ['clinic_memberships', 'clinics']) {
+    resetRouteTestState()
+    setupClinical({ ...twoClinics, tableErrors: { [table]: sentinelError() } })
+    const response = await selectClinic({ clinic_id: IDS.clinicB })
+    assert.equal(response.status, 503, table)
+    const text = await response.text()
+    assert.equal(JSON.parse(text).code, 'AUTHORIZATION_UNAVAILABLE')
+    assertNoInternalDetail(text, table)
+    assert.deepEqual(setCookies(response), [])
+    assert.ok(hasEvent('authorization_unavailable'))
+  }
+
+  setupClinical({ tableErrors: { profiles: sentinelError() } })
+  const profileFailure = await selectClinic({ clinic_id: IDS.clinicA })
+  assert.equal(profileFailure.status, 503)
+  assertNoInternalDetail(await profileFailure.text())
+  assertLogsClean()
+})
+
+test('POST /api/lab/active-clinic: cota negada → 429; contador indisponível → 503; sem consulta e sem cookie', async () => {
+  const limited = setupClinical({ ...twoClinics, rateLimit: 'limited' })
+  const limitedResponse = await selectClinic({ clinic_id: IDS.clinicB })
+  assert.equal(limitedResponse.status, 429)
+  assert.equal(limitedResponse.headers.get('retry-after'), '17')
+  assert.equal((await readJson(limitedResponse)).body.code, 'RATE_LIMITED')
+  assert.deepEqual(setCookies(limitedResponse), [])
+  assert.equal(limited.user.fromCalls('clinic_memberships').length, 0)
+
+  setupClinical({ ...twoClinics, rateLimit: 'unavailable' })
+  const unavailable = await selectClinic({ clinic_id: IDS.clinicB })
+  assert.equal(unavailable.status, 503)
+  assert.equal((await readJson(unavailable)).body.code, 'RATE_LIMIT_UNAVAILABLE')
+  assert.deepEqual(setCookies(unavailable), [])
+})
+
+test('DELETE /api/lab/active-clinic: limpa o cookie (Max-Age=0) e respeita o limite por IP (30/min)', async () => {
+  const ctx = setupClinical(twoClinics)
+  const response = await clearClinic()
+  assert.equal(response.status, 200)
+  assert.deepEqual((await readJson(response)).body, { ok: true })
+  const [cookie] = setCookies(response)
+  assert.match(cookie, new RegExp(`^${COOKIE}=;`))
+  assert.match(cookie, /Max-Age=0/)
+  assert.match(cookie, /HttpOnly/i)
+  assert.deepEqual(ctx.rateLimitCalls(), [], 'DELETE usa o limite por IP, não o contador distribuído')
+
+  for (let i = 1; i < 30; i += 1) assert.equal((await clearClinic()).status, 200)
+  const limited = await clearClinic()
+  assert.equal(limited.status, 429)
+  assert.ok(Number(limited.headers.get('retry-after')) >= 1)
+  assert.deepEqual(setCookies(limited), [])
+})
+
+// ===========================================================================
+// GET /api/lab/export (clínica: leitura)
+// ===========================================================================
+
+const exportPet = (clinicId: string = IDS.clinicA) => ({ id: IDS.petA, clinic_id: clinicId, nome: 'Pet Sintetico', especie: 'canino' })
+const laudoRow = (input: { id: string; clinicId: string; status?: string; creatinina: number; dataColeta: string; laboratorio?: string }) => ({
+  id: input.id,
+  pet_id: IDS.petA,
+  clinic_id: input.clinicId,
+  status: input.status ?? 'concluido',
+  nome_arquivo: 'laudo-sintetico.pdf',
+  tipo_exame: 'bioquimica',
+  created_at: '2025-10-01T12:00:00.000Z',
+  resultado_ia: {
+    bioquimica: { creatinina: input.creatinina, ureia: 85 },
+    data_coleta: input.dataColeta,
+    laboratorio: input.laboratorio ?? 'Lab Sintetico',
+    unidades: { creatinina: 'mg/dL', ureia: 'mg/dL' },
+  },
+})
+const exportTables = () => ({
+  pets: [exportPet()],
+  laudos_pdf: [
+    laudoRow({ id: IDS.laudoA, clinicId: IDS.clinicA, creatinina: 2.1, dataColeta: '2025-09-30', laboratorio: '=HYPERLINK("x")' }),
+    // Mesmo pet_id em outra clínica e laudo não concluído: não podem sair no arquivo.
+    laudoRow({ id: IDS.laudoB, clinicId: IDS.clinicB, creatinina: 9.9, dataColeta: '2025-09-29' }),
+    laudoRow({ id: IDS.eventA, clinicId: IDS.clinicA, status: 'pendente', creatinina: 7.7, dataColeta: '2025-09-28' }),
+  ],
+})
+const exportUrl = (query = `petId=${IDS.petA}&format=csv`) => `/api/lab/export?${query}`
+const doExport = (query?: string, headers: Record<string, string> = {}) => exportRoute.GET(getRequest(exportUrl(query), headers))
+
+test('GET /api/lab/export: sem sessão → 401; sem membership → 403 CLINIC_REQUIRED; sem cota consumida', async () => {
+  const anonymous = setupClinical({ userId: null, tables: exportTables() })
+  const unauth = await doExport()
+  assert.equal(unauth.status, 401)
+  assert.deepEqual(anonymous.rateLimitCalls(), [])
+  assert.equal(anonymous.user.fromCalls('laudos_pdf').length, 0)
+
+  for (const memberships of [[], [{ clinic_id: IDS.clinicA, role: 'recepcao' }]]) {
+    const ctx = setupClinical({ memberships, tables: exportTables() })
+    const response = await doExport()
+    assert.equal(response.status, 403)
+    assert.equal((await readJson(response)).body.code, 'CLINIC_REQUIRED')
+    assert.deepEqual(ctx.rateLimitCalls(), [])
+    assert.equal(ctx.user.fromCalls('pets').length, 0)
+  }
+})
+
+test('GET /api/lab/export: Sec-Fetch-Site cross-site → 403 antes de qualquer consulta', async () => {
+  const ctx = setupClinical({ tables: exportTables() })
+  const response = await doExport(undefined, { 'sec-fetch-site': 'cross-site' })
+  assert.equal(response.status, 403)
+  assert.equal(ctx.user.calls.length, 0)
+  assert.ok(hasEvent('csrf_rejected', 'CSRF_REJECTED'))
+})
+
+test('GET /api/lab/export: parâmetros inválidos → 400 antes de autenticar', async () => {
+  const queries = [
+    '',
+    'petId=nao-uuid',
+    `petId=${IDS.petA}&format=pdf`,
+    `petId=${IDS.petA}&from=2025-13-01`,
+    `petId=${IDS.petA}&to=ontem`,
+    `petId=${IDS.petA}&from=2025-10-02&to=2025-10-01`,
+  ]
+  for (const query of queries) {
+    const ctx = setupClinical({ tables: exportTables() })
+    const response = await doExport(query)
+    assert.equal(response.status, 400, query)
+    assert.equal(ctx.user.calls.length, 0, query)
+  }
+})
+
+test('GET /api/lab/export: outra clínica → recurso da clínica A visto por membro de B dá 404; cookie sem membership não troca o filtro', async () => {
+  const cross = setupClinical({
+    userId: IDS.userB,
+    memberships: [{ clinic_id: IDS.clinicB, role: 'vet' }],
+    tables: exportTables(),
+  })
+  const notFound = await doExport()
+  assert.equal(notFound.status, 404)
+  assert.deepEqual((await readJson(notFound)).body, { error: 'Pet não encontrado.' })
+  assert.deepEqual(cross.user.fromCalls('pets')[0].filters, [['eq', 'id', IDS.petA], ['eq', 'clinic_id', IDS.clinicB]])
+  assert.equal(cross.user.fromCalls('laudos_pdf').length, 0)
+
+  // Leitura (mutation: false): cookie de clínica sem membership cai na clínica da sessão.
+  const cookie = setupClinical({ cookieClinicId: IDS.clinicB, tables: exportTables() })
+  const response = await doExport()
+  assert.equal(response.status, 200)
+  assert.deepEqual(cookie.user.fromCalls('pets')[0].filters, [['eq', 'id', IDS.petA], ['eq', 'clinic_id', IDS.clinicA]])
+})
+
+test('GET /api/lab/export (CSV): filtra pela clínica da sessão, ordena, limita a 200 e neutraliza fórmula', async () => {
+  const ctx = setupClinical({ tables: exportTables() })
+  const response = await doExport()
+  assert.equal(response.status, 200)
+  assert.equal(response.headers.get('content-type'), 'text/csv; charset=utf-8')
+  assert.equal(response.headers.get('cache-control'), 'no-store')
+  assert.match(response.headers.get('content-disposition') ?? '', /^attachment; filename="resultados_Pet_Sintetico_\d{4}-\d{2}-\d{2}\.csv"$/)
+  assert.equal(response.headers.get('x-export-truncated'), null)
+  assert.equal(response.headers.get('x-ratelimit-policy'), null)
+
+  const bytes = new Uint8Array(await response.arrayBuffer())
+  assert.deepEqual([...bytes.slice(0, 3)], [0xef, 0xbb, 0xbf], 'BOM UTF-8 para o Excel')
+  const csv = new TextDecoder().decode(bytes)
+  const lines = csv.split('\r\n')
+  assert.equal(lines[0], 'Data Coleta,Categoria,Parâmetro,Valor,Unidade,Ref. Mín.,Ref. Máx.,Status,Espécie,Laboratório,Tipo Exame')
+  assert.equal(lines.length, 3, 'só ureia e creatinina do laudo concluído da clínica A')
+  assert.ok(lines.some((line) => line.startsWith('2025-09-30,Bioquímica Renal,Creatinina,"2,1",mg/dL')))
+  assert.ok(!csv.includes('9,9') && !csv.includes('7,7'), 'laudo de outra clínica ou não concluído vazou')
+  assert.ok(csv.includes(`"'=HYPERLINK(""x"")"`), 'fórmula neutralizada com apóstrofo')
+
+  assert.deepEqual(ctx.rateLimitCalls(), [{ p_scope: 'lab_export' }])
+  const [laudosQuery] = ctx.user.fromCalls('laudos_pdf')
+  assert.deepEqual(laudosQuery.filters, [
+    ['eq', 'pet_id', IDS.petA],
+    ['eq', 'clinic_id', IDS.clinicA],
+    ['eq', 'status', 'concluido'],
+  ])
+  assert.deepEqual(laudosQuery.modifiers, [
+    ['select', 'id, nome_arquivo, tipo_exame, created_at, resultado_ia', { count: 'exact' }],
+    ['order', 'created_at', { ascending: false }],
+    ['limit', 200],
+  ])
+  assertNothingWritten(ctx)
+})
+
+test('GET /api/lab/export: mais de 200 laudos → arquivo parcial avisado; período sem dados → 404', async () => {
+  setupClinical({ tables: exportTables(), tableCounts: { laudos_pdf: 250 } })
+  const partial = await doExport()
+  assert.equal(partial.status, 200)
+  assert.equal(partial.headers.get('x-export-truncated'), 'total=250; limit=200')
+  assert.match(partial.headers.get('content-disposition') ?? '', /_parcial\.csv"$/)
+  assert.match(await partial.text(), /AVISO: arquivo parcial\. Exportados os 200 laudos mais recentes de 250/)
+
+  setupClinical({ tables: exportTables() })
+  const empty = await doExport(`petId=${IDS.petA}&format=csv&from=2025-10-01`)
+  assert.equal(empty.status, 404)
+  assert.deepEqual((await readJson(empty)).body, { error: 'Nenhum resultado encontrado para este pet no período.' })
+})
+
+test('GET /api/lab/export (XLSX): devolve um ZIP OpenXML com a planilha', async () => {
+  // O handler usa `require('adm-zip')`, que o bundler do Next resolve. No Node
+  // puro um módulo ESM não tem `require`: o teste injeta um equivalente.
+  const globals = globalThis as { require?: unknown }
+  const previous = globals.require
+  globals.require = createRequire(import.meta.url)
+  try {
+    setupClinical({ tables: exportTables() })
+    const response = await doExport(`petId=${IDS.petA}&format=xlsx`)
+    assert.equal(response.status, 200)
+    assert.equal(response.headers.get('content-type'), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+    assert.match(response.headers.get('content-disposition') ?? '', /\.xlsx"$/)
+    const bytes = new Uint8Array(await response.arrayBuffer())
+    assert.deepEqual([...bytes.slice(0, 2)], [0x50, 0x4b], 'assinatura ZIP "PK"')
+  } finally {
+    if (previous === undefined) delete globals.require
+    else globals.require = previous
+  }
+})
+
+test('GET /api/lab/export: cota negada → 429 sem leitura; contador indisponível → leitura liberada com cabeçalho degradado', async () => {
+  const limited = setupClinical({ tables: exportTables(), rateLimit: 'limited' })
+  const limitedResponse = await doExport()
+  assert.equal(limitedResponse.status, 429)
+  assert.equal(limitedResponse.headers.get('retry-after'), '17')
+  assert.equal(limited.user.fromCalls('pets').length, 0)
+
+  setupClinical({ tables: exportTables(), rateLimit: 'unavailable' })
+  const degraded = await doExport()
+  assert.equal(degraded.status, 200)
+  assert.equal(degraded.headers.get('x-ratelimit-policy'), 'degraded-read-only')
+})
+
+test('GET /api/lab/export: falha do banco nos laudos → 500 sem detalhe interno', async () => {
+  setupClinical({ tables: exportTables(), tableErrors: { laudos_pdf: sentinelError() } })
+  const response = await doExport()
+  assert.equal(response.status, 500)
+  const text = await response.text()
+  assert.deepEqual(JSON.parse(text), { error: 'Erro ao buscar dados.' })
+  assertNoInternalDetail(text)
+  assertLogsClean(['Pet Sintetico'])
+})
+
+test('GET /api/lab/export [ACHADO-1]: falha do banco ao ler o pet vira 404 "Pet não encontrado" (esperado: 5xx)', async () => {
+  // Comportamento atual fixado, NÃO o desejado: a rota ignora `error` da
+  // consulta de `pets` e responde como se o paciente não existisse. Estratégia
+  // §4.1 (7): falha do banco → 5xx sem detalhe. Ver relatório da Onda 2.
+  const ctx = setupClinical({ tables: exportTables(), tableErrors: { pets: sentinelError() } })
+  const response = await doExport()
+  assert.equal(response.status, 404)
+  const text = await response.text()
+  assert.deepEqual(JSON.parse(text), { error: 'Pet não encontrado.' })
+  assertNoInternalDetail(text)
+  assert.equal(ctx.user.fromCalls('laudos_pdf').length, 0)
+  assert.equal(logs.length, 0, 'a falha nem é registrada em log')
+})
+
+// ===========================================================================
+// POST /api/lab/pacientes/[petId]/exames-manuais (clínica: mutação)
+// ===========================================================================
+
+const manualPet = (clinicId: string = IDS.clinicA) => ({
+  id: IDS.petA,
+  tutor_id: IDS.tutorA,
+  nome: 'Pet Sintetico',
+  especie: 'canino',
+  raca: null,
+  idade_anos: 7,
+  idade_meses: 1,
+  peso_atual: 12.5,
+  clinic_id: clinicId,
+})
+const manualTables = () => ({
+  pets: [manualPet()],
+  tutores: [{ id: IDS.tutorA, clinic_id: IDS.clinicA, nome: 'Tutor Sintetico' }],
+})
+const manualBody = {
+  idempotencyKey: IDS.idempotencyKey.toUpperCase(),
+  items: [{
+    key: 'creatinina', value: 2.1, valueText: '2,1', unit: 'mg/dL',
+    referenceMin: null, referenceMax: null, referenceText: null, page: 0,
+  }],
+  collectionDate: '2025-11-30',
+  laboratory: 'Lab Sintetico',
+}
+const createdRpc = () => ({ data: [{ laudo_id: IDS.laudoA, disposition: 'created' }], error: null })
+const setupManual = (input: ClinicalSetupInput = {}) => setupClinical({ tables: manualTables(), serviceRpc: createdRpc, ...input })
+const postManual = (body: unknown = manualBody, options: Parameters<typeof jsonRequest>[3] = {}, petId: string = IDS.petA) =>
+  manualExamRoute.POST(jsonRequest(`/api/lab/pacientes/${petId}/exames-manuais`, 'POST', body, options), petIdParams(petId))
+
+test('POST exames-manuais: sem sessão → 401; sem membership → 403 CLINIC_REQUIRED; cookie de outra clínica → 403', async () => {
+  const cases: Array<[ClinicalSetupInput, number, string]> = [
+    [{ userId: null }, 401, 'UNAUTHENTICATED'],
+    [{ memberships: [] }, 403, 'CLINIC_REQUIRED'],
+    [{ memberships: [{ clinic_id: IDS.clinicA, role: 'recepcao' }] }, 403, 'CLINIC_REQUIRED'],
+    [{ cookieClinicId: IDS.clinicB }, 403, 'CLINIC_REQUIRED'],
+    [{ cookieClinicId: 'cookie-malformado' }, 403, 'CLINIC_REQUIRED'],
+  ]
+  for (const [input, status, code] of cases) {
+    const ctx = setupManual(input)
+    const response = await postManual()
+    assert.equal(response.status, status, JSON.stringify(input))
+    assert.equal((await readJson(response)).body.code, code)
+    assert.deepEqual(ctx.rateLimitCalls(), [])
+    assertNothingWritten(ctx, JSON.stringify(input))
+  }
+})
+
+test('POST exames-manuais: paciente de outra clínica → 404 PET_NOT_FOUND sem RPC', async () => {
+  const ctx = setupManual({
+    userId: IDS.userB,
+    memberships: [{ clinic_id: IDS.clinicB, role: 'vet' }],
+  })
+  const response = await postManual()
+  assert.equal(response.status, 404)
+  assert.equal((await readJson(response)).body.code, 'PET_NOT_FOUND')
+  assert.deepEqual(ctx.user.fromCalls('pets')[0].filters, [['eq', 'id', IDS.petA], ['eq', 'clinic_id', IDS.clinicB]])
+  assertNothingWritten(ctx)
+})
+
+test('POST exames-manuais: origem cruzada → 403 CSRF_REJECTED sem cota', async () => {
+  const ctx = setupManual()
+  const response = await postManual(manualBody, { origin: EVIL_ORIGIN })
+  assert.equal(response.status, 403)
+  assert.equal((await readJson(response)).body.code, 'CSRF_REJECTED')
+  assert.deepEqual(ctx.rateLimitCalls(), [])
+  assertNothingWritten(ctx)
+})
+
+test('POST exames-manuais: entrada inválida → 400 sem leitura do paciente nem RPC', async () => {
+  const notUuid = setupManual()
+  const badPet = await postManual(manualBody, {}, 'nao-uuid')
+  assert.equal(badPet.status, 400)
+  assert.equal(notUuid.user.calls.length, 0)
+
+  const cases: Array<[string, unknown]> = [
+    ['clinic_id no corpo', { ...manualBody, clinic_id: IDS.clinicB }],
+    ['sem chave de idempotência', { ...manualBody, idempotencyKey: undefined }],
+    ['chave não UUID', { ...manualBody, idempotencyKey: 'abc' }],
+    ['sem itens', { ...manualBody, items: [] }],
+    ['página de PDF', { ...manualBody, items: [{ ...manualBody.items[0], page: 1 }] }],
+    ['data futura', { ...manualBody, collectionDate: '2999-01-01' }],
+    ['texto e número divergem', { ...manualBody, items: [{ ...manualBody.items[0], value: 21 }] }],
+  ]
+  for (const [label, body] of cases) {
+    const ctx = setupManual()
+    const response = await postManual(body)
+    assert.equal(response.status, 400, label)
+    assert.equal((await readJson(response)).body.code, 'VALIDATION', label)
+    assert.equal(ctx.user.fromCalls('pets').length, 0, label)
+    assertNothingWritten(ctx, label)
+  }
+})
+
+test('POST exames-manuais: caminho feliz chama create_manual_lab_exam com clínica/ator da sessão (201; reenvio 200)', async () => {
+  const ctx = setupManual()
+  const response = await postManual()
+  assert.equal(response.status, 201)
+  const { body } = await readJson(response)
+  assert.equal(body.ok, true)
+  assert.equal(body.id, IDS.laudoA)
+  assert.equal(body.disposition, 'created')
+  assert.deepEqual(ctx.rateLimitCalls(), [{ p_scope: 'laudo_local_extraction' }])
+  assert.deepEqual(ctx.user.fromCalls('tutores')[0].filters, [['eq', 'id', IDS.tutorA], ['eq', 'clinic_id', IDS.clinicA]])
+  const [call] = ctx.service.rpcCalls()
+  assert.equal(ctx.service.rpcCalls().length, 1)
+  assert.equal(call.name, 'create_manual_lab_exam')
+  const args = call.args as Record<string, unknown>
+  assert.deepEqual(Object.keys(args).sort(), ['p_actor_user_id', 'p_clinic_id', 'p_idempotency_key', 'p_laboratory', 'p_pet_id', 'p_result'])
+  assert.equal(args.p_clinic_id, IDS.clinicA)
+  assert.equal(args.p_actor_user_id, IDS.userA)
+  assert.equal(args.p_pet_id, IDS.petA)
+  assert.equal(args.p_idempotency_key, IDS.idempotencyKey, 'chave normalizada em minúsculas')
+  assert.equal(args.p_laboratory, 'Lab Sintetico')
+  const result = args.p_result as { paciente: Record<string, unknown>; bioquimica: Record<string, unknown> }
+  assert.deepEqual(result.paciente, {
+    nome: 'Pet Sintetico', especie: 'canino', raca: '', idade: '7 anos e 1 mês', peso_kg: 12.5, tutor: 'Tutor Sintetico',
+  })
+  assert.equal(result.bioquimica.creatinina, 2.1)
+
+  setupManual({ serviceRpc: () => ({ data: [{ laudo_id: IDS.laudoA, disposition: 'replayed' }], error: null }) })
+  const replay = await postManual()
+  assert.equal(replay.status, 200)
+  assert.equal((await readJson(replay)).body.disposition, 'replayed')
+})
+
+test('POST exames-manuais: falhas do banco → 503 LOOKUP_FAILED / mapeamento da RPC, sem detalhe interno', async () => {
+  const lookup = setupManual({ tableErrors: { pets: sentinelError() } })
+  const lookupFailure = await postManual()
+  assert.equal(lookupFailure.status, 503)
+  const lookupText = await lookupFailure.text()
+  assert.equal(JSON.parse(lookupText).code, 'LOOKUP_FAILED')
+  assertNoInternalDetail(lookupText)
+  assertNothingWritten(lookup)
+
+  const cases: Array<{ error: ReturnType<typeof sentinelError> | null; data?: unknown; status: number; code: string }> = [
+    { error: sentinelError(), status: 503, code: 'SAVE_FAILED' },
+    { error: null, data: [], status: 503, code: 'SAVE_FAILED' },
+    { error: { ...sentinelError('P0001'), message: 'idempotency_conflict' }, status: 409, code: 'IDEMPOTENCY_CONFLICT' },
+    { error: { ...sentinelError('P0002'), message: 'pet_not_found' }, status: 404, code: 'PET_NOT_FOUND' },
+    { error: { ...sentinelError('22023'), message: 'invalid_result' }, status: 400, code: 'VALIDATION' },
+    { error: { ...sentinelError('54000'), message: 'result_too_large' }, status: 413, code: 'PAYLOAD_TOO_LARGE' },
+  ]
+  for (const item of cases) {
+    resetRouteTestState()
+    setupManual({ serviceRpc: () => ({ data: item.data ?? null, error: item.error }) })
+    const response = await postManual()
+    const label = String(item.error?.message)
+    assert.equal(response.status, item.status, label)
+    const text = await response.text()
+    assert.equal(JSON.parse(text).code, item.code, label)
+    assertNoInternalDetail(text, label)
+    assertLogsClean(['Pet Sintetico', 'Tutor Sintetico'])
+  }
+})
+
+test('POST exames-manuais [ACHADO-2]: falha ao ler o tutor é ignorada e o exame é gravado com tutor vazio (esperado: falhar ou registrar)', async () => {
+  // Comportamento atual fixado, NÃO o desejado: o `error` da consulta de
+  // `tutores` é descartado; o resultado persistido leva `tutor: ''` sem log.
+  const ctx = setupManual({ tableErrors: { tutores: sentinelError() } })
+  const response = await postManual()
+  assert.equal(response.status, 201)
+  const args = ctx.service.rpcCalls()[0].args as { p_result: { paciente: { tutor: string } } }
+  assert.equal(args.p_result.paciente.tutor, '')
+  assert.equal(logs.length, 0, 'a falha nem é registrada em log')
+})
+
+test('POST exames-manuais: cota negada → 429; contador indisponível → 503; nada lido nem escrito', async () => {
+  for (const [state, status, code] of [['limited', 429, 'RATE_LIMITED'], ['unavailable', 503, 'RATE_LIMIT_UNAVAILABLE']] as const) {
+    const ctx = setupManual({ rateLimit: state })
+    const response = await postManual()
+    assert.equal(response.status, status)
+    assert.equal((await readJson(response)).body.code, code)
+    if (state === 'limited') assert.equal(response.headers.get('retry-after'), '17')
+    assert.equal(ctx.user.fromCalls('pets').length, 0)
+    assertNothingWritten(ctx)
+  }
+})

@@ -19,7 +19,7 @@
       "linhasEscopoInteiro": 16,
       "branches": null,
       "funcoes": null,
-      "exigirTodosCarregados": false,
+      "exigirTodosCarregados": true,
       "excluir": []
     }
   },

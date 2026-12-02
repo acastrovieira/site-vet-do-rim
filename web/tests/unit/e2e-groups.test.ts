@@ -35,8 +35,8 @@ const PUBLIC_BEFORE_ITER004 = [
 ]
 
 // Specs públicos acrescentados depois (lista explícita: o grupo continua exato, nada sai
-// nem entra sem passar por aqui). ITER-005 Onda 4: tela única de IRIS, 308 e funil.
-const PUBLIC_ADDED_AFTER_ITER004 = ['iris-unificada.spec.ts']
+// nem entra sem passar por aqui). ITER-005 Onda 4: tela única de IRIS, 308 e funil; Onda 5: axe (AC22).
+const PUBLIC_ADDED_AFTER_ITER004 = ['iris-unificada.spec.ts', 'accessibility-axe.spec.ts']
 
 test('todo *.spec.ts de tests/e2e está em pelo menos um grupo, e todo spec listado existe', () => {
   const manifest = loadE2eGroups()

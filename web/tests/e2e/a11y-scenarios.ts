@@ -1,25 +1,17 @@
-// ITER-005 (Onda 0b, AC22 insumo): MEDIÇÃO da linha de base do axe nas rotas e
-// estados públicos do plano `docs/qa/plano-axe-ITER-005.md`, nos temas claro e
-// escuro. Este spec NÃO falha por violação: ele só mede e grava um resumo.
-// Por isso fica no grupo `a11y-baseline` (fora do CI) e não no `public`.
-// O spec que exige zero violações (AC22) é outro, escrito na Onda 5.
+// ITER-005 (AC22): rotas e estados públicos do axe, fonte única (docs/qa/plano-axe-ITER-005.md §2,
+// com o ajuste da Onda 4: os estados `tfg-*` migraram para a tela única de IRIS e
+// /ferramentas/calculadora-tfg é só redirecionamento 308, provado em iris-unificada.spec.ts).
+// Consumido por accessibility-axe.spec.ts. Não é spec (não termina em .spec.ts).
 //
-// Uso (de dentro de web/, depois de `npm run build`):
-//   A11Y_BASELINE_OUT=<dir> PLAYWRIGHT_USE_PRODUCTION_SERVER=1 \
-//     node scripts/run-e2e-group.mjs a11y-baseline --workers=1
-//
-// Sem PII: o resumo guarda só regra, impacto, contagem de nós e seletor CSS.
-// Nunca guarda `html`, `failureSummary` nem texto digitado. Dados sintéticos.
-import AxeBuilder from '@axe-core/playwright'
-import { expect, test, type Page } from '@playwright/test'
-import { mkdirSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+// Sem PII: dados sintéticos (`Rex E2E`, `Tutor E2E`, `Thor E2E`, e-mail `.invalid`) e
+// valores clínicos fixos. O resumo do axe guarda só regra, impacto, contagem e seletor.
+import { expect, type Page } from '@playwright/test'
 
-const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']
-const THEMES = ['light', 'dark'] as const
-type Theme = (typeof THEMES)[number]
+export const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']
+export const THEMES = ['light', 'dark'] as const
+export type Theme = (typeof THEMES)[number]
 
-type Scenario = {
+export type A11yScenario = {
   id: string
   route: string
   /** Sem consentimento gravado: o banner de cookies aparece. */
@@ -27,10 +19,40 @@ type Scenario = {
   setup?: (page: Page) => Promise<void>
 }
 
-// Tela única de IRIS (ITER-005 Onda 4, D2): os antigos estados `tfg-*` migraram para
-// /ferramentas/estadiamento-iris; /ferramentas/calculadora-tfg é só redirecionamento 308
-// (asserção em iris-unificada.spec.ts, fora do axe).
-async function submitIris(
+/** Tema, movimento reduzido, consentimento e rede do Supabase de placeholder, antes da navegação. */
+export async function prepareA11yPage(page: Page, theme: Theme, scenario: A11yScenario) {
+  await page.route(/example\.supabase\.co/, (route) => route.abort())
+  await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' })
+  await page.addInitScript(
+    ({ themeValue, consent }) => {
+      localStorage.setItem('theme', themeValue)
+      if (consent) localStorage.setItem('vetdorim_analytics_consent', 'declined')
+    },
+    { themeValue: theme, consent: !scenario.withCookieBanner },
+  )
+}
+
+/** Navega, espera a página e monta o estado do cenário; confere o tema aplicado em <html>. */
+export async function openA11yScenario(page: Page, theme: Theme, scenario: A11yScenario) {
+  await prepareA11yPage(page, theme, scenario)
+  const response = await page.goto(scenario.route)
+  expect(response?.status() ?? 0).toBeLessThan(400)
+  await expect(page.locator('h1').first()).toBeVisible()
+  if (scenario.setup) await scenario.setup(page)
+  // Rola ao topo (evita "incomplete" por sobreposição do cabeçalho fixo) e confere o tema.
+  await page.evaluate(() => window.scrollTo(0, 0))
+  const htmlDark = await page.evaluate(() => document.documentElement.classList.contains('dark'))
+  expect(htmlDark, `classe .dark em <html> no tema ${theme}`).toBe(theme === 'dark')
+}
+
+// ---------------------------------------------------------------------------
+// Passos reaproveitados pelos cenários
+// ---------------------------------------------------------------------------
+
+export const IRIS_NOTICE = 'O resultado precisa ser confirmado pelo médico-veterinário.'
+export const IRIS_STAGE3 = { creat: '3.5', sdma: '30', upc: '0.7', pas: '165' }
+
+export async function submitIris(
   page: Page,
   species: 'Cão' | 'Gato',
   values: { creat: string; sdma?: string; upc?: string; pas?: string },
@@ -43,17 +65,15 @@ async function submitIris(
   if (values.pas) await page.getByRole('spinbutton', { name: /^Pressão arterial sistólica/ }).fill(values.pas)
   await page.getByRole('button', { name: /Classificar faixa/i }).click()
   await expect(page.getByRole('heading', { level: 2, name: expectedTitle })).toBeVisible()
-  await expect(page.getByText('O resultado precisa ser confirmado pelo médico-veterinário.', { exact: true })).toBeVisible()
+  await expect(page.getByText(IRIS_NOTICE, { exact: true })).toBeVisible()
 }
 
-const IRIS_STAGE3 = { creat: '3.5', sdma: '30', upc: '0.7', pas: '165' }
-
-async function openWeightForm(page: Page) {
+export async function openWeightForm(page: Page) {
   await page.getByRole('button', { name: /Registrar primeiro peso/i }).click()
   await expect(page.locator('#nomePaciente')).toBeVisible()
 }
 
-async function createFreePatient(page: Page) {
+export async function createFreePatient(page: Page) {
   await page.getByRole('button', { name: /Cadastrar Primeiro Paciente|Novo Paciente/i }).first().click()
   await page.getByLabel('Nome do Pet (obrigatório)', { exact: true }).fill('Rex E2E')
   await page.getByLabel('Nome do Tutor (obrigatório)', { exact: true }).fill('Tutor E2E')
@@ -61,7 +81,7 @@ async function createFreePatient(page: Page) {
   await expect(page.getByRole('heading', { name: 'Rex E2E', exact: true })).toBeVisible()
 }
 
-async function createFreeExam(page: Page, date: string, value: string) {
+export async function createFreeExam(page: Page, date: string, value: string) {
   await page.getByRole('button', { name: /Adicionar Exame/i }).click()
   const dialog = page.getByRole('dialog')
   await expect(dialog).toBeVisible()
@@ -72,10 +92,28 @@ async function createFreeExam(page: Page, date: string, value: string) {
   await expect(dialog).toBeHidden()
 }
 
-const SCENARIOS: Scenario[] = [
+async function freePatientWithTwoExams(page: Page) {
+  await createFreePatient(page)
+  await createFreeExam(page, '2025-01-10', '45')
+  await createFreeExam(page, '2025-02-10', '60')
+}
+
+async function openFreeCharts(page: Page) {
+  await freePatientWithTwoExams(page)
+  await page.getByRole('tab', { name: /^Gráficos/ }).click()
+  await expect(page.getByText('Parâmetros', { exact: true })).toBeVisible()
+}
+
+// ---------------------------------------------------------------------------
+// Cenários (plano §2, atualizado para a tela única de IRIS)
+// ---------------------------------------------------------------------------
+
+export const A11Y_SCENARIOS: A11yScenario[] = [
   { id: 'home', route: '/' },
   { id: 'home-cookie-banner', route: '/', withCookieBanner: true },
   { id: 'blog', route: '/blog' },
+  // Recomendação do @qa (plano §6.6): ao menos um post, página pública de entrada.
+  { id: 'blog-post', route: '/blog/estadiamento-iris-doenca-renal-cronica' },
   { id: 'ferramentas', route: '/ferramentas' },
   { id: 'iris-carga', route: '/ferramentas/estadiamento-iris' },
   {
@@ -110,7 +148,7 @@ const SCENARIOS: Scenario[] = [
     },
   },
   {
-    // Substitui `tfg-estagio3-gate`: o mesmo cálculo (gato, creatinina 3,5) agora abre o resultado (D1, ramo A).
+    // Antigo `tfg-estagio3-gate`: o mesmo cálculo (gato, creatinina 3,5) agora abre o resultado (D1, ramo A).
     id: 'iris-estagio3-gato',
     route: '/ferramentas/estadiamento-iris',
     setup: (page) => submitIris(page, 'Gato', { creat: '3.5' }, /^Estágio 3 — /),
@@ -135,6 +173,15 @@ const SCENARIOS: Scenario[] = [
     },
   },
   {
+    id: 'peso-ecc-aberto',
+    route: '/ferramentas/controle-de-peso',
+    setup: async (page) => {
+      await openWeightForm(page)
+      await page.getByRole('button', { name: /Selecione o ECC/i }).click()
+      await expect(page.getByText('ECC 5 — Ideal')).toBeVisible()
+    },
+  },
+  {
     id: 'peso-resultado',
     route: '/ferramentas/controle-de-peso',
     setup: async (page) => {
@@ -155,7 +202,7 @@ const SCENARIOS: Scenario[] = [
     setup: async (page) => {
       await page.getByRole('button', { name: /Cadastrar Primeiro Paciente|Novo Paciente/i }).first().click()
       await page.getByRole('button', { name: /Salvar Paciente/i }).click()
-      await expect(page.getByRole('dialog').getByRole('alert')).toBeVisible()
+      await expect(page.getByRole('dialog').locator('[aria-invalid="true"]').first()).toBeVisible()
     },
   },
   { id: 'planilha-paciente-criado', route: '/ferramentas/planilha-laboratorial', setup: createFreePatient },
@@ -169,27 +216,33 @@ const SCENARIOS: Scenario[] = [
       await page.getByLabel('Parâmetro 1', { exact: true }).fill('Ureia')
       await page.getByLabel(/^Valor do parâmetro/).first().fill('45')
       await page.getByRole('button', { name: /Salvar Exame/i }).click()
-      await expect(page.locator('#free-exam-error')).toBeVisible()
+      await expect(page.locator('#free-exam-date')).toHaveAttribute('aria-invalid', 'true')
     },
   },
   {
+    // Dois exames: aba "Laboratorial" com a tabela evolutiva gratuita, e os gates da aba avançada.
     id: 'planilha-dois-exames',
     route: '/ferramentas/planilha-laboratorial',
-    setup: async (page) => {
-      await createFreePatient(page)
-      await createFreeExam(page, '2025-01-10', '45')
-      await createFreeExam(page, '2025-02-10', '60')
-    },
+    setup: freePatientWithTwoExams,
   },
   {
-    id: 'planilha-graficos',
+    id: 'planilha-avancado',
     route: '/ferramentas/planilha-laboratorial',
     setup: async (page) => {
       await createFreePatient(page)
-      await createFreeExam(page, '2025-01-10', '45')
-      await createFreeExam(page, '2025-02-10', '60')
-      await page.getByRole('tab', { name: 'Gráficos' }).click()
-      await expect(page.getByText('Parâmetros', { exact: true })).toBeVisible()
+      await page.getByRole('tab', { name: /^Avançado/ }).click()
+      await expect(page.getByRole('heading', { name: 'Leitura com Inteligência Artificial' })).toBeVisible()
+    },
+  },
+  { id: 'planilha-graficos', route: '/ferramentas/planilha-laboratorial', setup: openFreeCharts },
+  {
+    // AC13: a alternativa textual aberta (o <details> é controle de abrir e fechar: os dois estados entram).
+    id: 'planilha-graficos-tabela',
+    route: '/ferramentas/planilha-laboratorial',
+    setup: async (page) => {
+      await openFreeCharts(page)
+      await page.getByText('Ver dados do gráfico em tabela').first().click()
+      await expect(page.getByRole('table').first()).toBeVisible()
     },
   },
   { id: 'login-carga', route: '/auth/login' },
@@ -220,22 +273,27 @@ const SCENARIOS: Scenario[] = [
   { id: 'contida-reposicao-eletrolitica', route: '/ferramentas/reposicao-eletrolitica' },
 ]
 
-// Só metadados técnicos do axe (seletor, motivo, cores e razão de contraste).
-type NodeSummary = { target: string; reason?: string; fg?: string; bg?: string; ratio?: number }
-type RuleSummary = { id: string; impact: string | null; nodes: number; targets: NodeSummary[] }
-type CheckData = { messageKey?: string; fgColor?: string; bgColor?: string; contrastRatio?: number }
+// ---------------------------------------------------------------------------
+// Resumo sem PII (só metadados técnicos do axe)
+// ---------------------------------------------------------------------------
 
-function summarize(
-  results: { id: string; impact?: string | null; nodes: { target: unknown[]; any: { data?: unknown }[] }[] }[],
-): RuleSummary[] {
+export type NodeSummary = { target: string; reason?: string; fg?: string; bg?: string; ratio?: number }
+export type RuleSummary = { id: string; impact: string | null; nodes: number; targets: NodeSummary[] }
+type CheckData = { messageKey?: string; fgColor?: string; bgColor?: string; contrastRatio?: number }
+type AxeRuleResult = {
+  id: string
+  impact?: string | null
+  nodes: { target: unknown[]; any: { data?: unknown }[]; all?: { data?: unknown }[]; none?: { data?: unknown }[] }[]
+}
+
+export function summarizeAxe(results: AxeRuleResult[], maxNodes = 40): RuleSummary[] {
   return results.map((rule) => ({
     id: rule.id,
     impact: rule.impact ?? null,
     nodes: rule.nodes.length,
-    targets: rule.nodes.slice(0, 40).map((node) => {
-      const data = node.any.find((check) => check.data && typeof check.data === 'object')?.data as
-        | CheckData
-        | undefined
+    targets: rule.nodes.slice(0, maxNodes).map((node) => {
+      const checks = [...node.any, ...(node.all ?? []), ...(node.none ?? [])]
+      const data = checks.find((check) => check.data && typeof check.data === 'object')?.data as CheckData | undefined
       return {
         target: node.target.map(String).join(' >> '),
         ...(data?.messageKey ? { reason: data.messageKey } : {}),
@@ -247,50 +305,14 @@ function summarize(
   }))
 }
 
-test.describe('a11y baseline (medição, não falha por violação)', () => {
-  for (const theme of THEMES) {
-    for (const scenario of SCENARIOS) {
-      test(`${scenario.id} [${theme}]`, async ({ page }, testInfo) => {
-        test.setTimeout(60_000)
-        await page.route(/example\.supabase\.co/, (route) => route.abort())
-        await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' })
-        await page.addInitScript(
-          ({ themeValue, consent }) => {
-            localStorage.setItem('theme', themeValue)
-            if (consent) localStorage.setItem('vetdorim_analytics_consent', 'declined')
-          },
-          { themeValue: theme as Theme, consent: !scenario.withCookieBanner },
-        )
-
-        const response = await page.goto(scenario.route)
-        expect(response?.status() ?? 0).toBeLessThan(400)
-        await expect(page.locator('h1').first()).toBeVisible()
-        if (scenario.setup) await scenario.setup(page)
-        await page.waitForTimeout(300)
-
-        const htmlDark = await page.evaluate(() => document.documentElement.classList.contains('dark'))
-        const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze()
-
-        const record = {
-          scenario: scenario.id,
-          route: scenario.route,
-          theme,
-          htmlDark,
-          axeVersion: results.testEngine.version,
-          violations: summarize(results.violations),
-          incomplete: summarize(results.incomplete),
-        }
-
-        await testInfo.attach('axe-summary', {
-          body: JSON.stringify(record, null, 2),
-          contentType: 'application/json',
-        })
-        const outDir = process.env.A11Y_BASELINE_OUT
-        if (outDir) {
-          mkdirSync(outDir, { recursive: true })
-          writeFileSync(join(outDir, `${scenario.id}.${theme}.json`), JSON.stringify(record, null, 2))
-        }
-      })
+/** Contagem de "incomplete" por motivo (plano §4): registrada, não reprova o spec. */
+export function incompleteByReason(summary: RuleSummary[]): Record<string, number> {
+  const out: Record<string, number> = {}
+  for (const rule of summary) {
+    for (const node of rule.targets) {
+      const key = `${rule.id}:${node.reason ?? 'sem-motivo'}`
+      out[key] = (out[key] ?? 0) + 1
     }
   }
-})
+  return out
+}

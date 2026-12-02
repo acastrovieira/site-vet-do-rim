@@ -168,10 +168,10 @@ function FreeChartsViewInner({ exams, allParams }: { exams: FreeLabExam[]; allPa
             return (
               <figure key={param} className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-[#0F2244]">
                 <figcaption>
-                  <h4 className="mb-4 break-all font-semibold text-slate-800 dark:text-white">
+                  <h3 className="mb-4 break-all font-semibold text-slate-800 dark:text-white">
                     {param}
                     {unit && <span className="ml-2 text-sm font-normal text-slate-400 dark:text-science-400">({unit})</span>}
-                  </h4>
+                  </h3>
                 </figcaption>
                 <div aria-hidden="true">
                   <ResponsiveContainer width="100%" height={220}>
@@ -235,7 +235,7 @@ function FreeChartsViewInner({ exams, allParams }: { exams: FreeLabExam[]; allPa
       ) : (
         <figure className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-[#0F2244]">
           <figcaption>
-            <h4 className="mb-4 font-semibold text-slate-800 dark:text-white">Evolução Comparativa</h4>
+            <h3 className="mb-4 font-semibold text-slate-800 dark:text-white">Evolução Comparativa</h3>
           </figcaption>
           <div aria-hidden="true">
             <ResponsiveContainer width="100%" height={320}>

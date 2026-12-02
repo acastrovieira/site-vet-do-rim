@@ -1,0 +1,4 @@
+{
+  "$comment": "ITER-005 (AC22, D4): exceções do axe por regra × rota × estado × tema × seletor. Política: docs/qa/plano-axe-ITER-005.md §3.3. Por padrão, nenhuma. O @dev propõe; só entra com aprovação do @qa (approvedBy/approvedOn). Formato conferido por tests/unit/a11y-exceptions.test.ts; lida por tests/e2e/accessibility-axe.spec.ts.",
+  "exceptions": []
+}

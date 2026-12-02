@@ -2,7 +2,7 @@
 
 ## Status
 
-Ready
+InProgress
 
 **Executor:** @qa para a estratégia de testes e o piso de cobertura (antes de qualquer implementação); @dev para o script de teste por glob e cobertura, lint em `scripts/` e `tests/`, testes que executam handlers, arquivo de guardrails, extração dos motores clínicos e eliminação dos casts; @devops para o workflow único, a lista única de E2E, a geração de tipos com `git diff --exit-code`, staging, proteção da `main`, deploy da Edge Function e checagem de drift de schema.
 **Quality gate:** @qa (`*qa-gate`), diferente dos executores. CodeRabbit: não disponível neste ambiente (a CLI só roda em WSL); revisão por @qa, registrada em QA Results (mesmo padrão de `ITER-000` a `ITER-003`).
@@ -205,11 +205,11 @@ Fluxo em ondas. Uma onda só começa quando o critério de saída da anterior es
 
 ### Onda 1 — Base de testes (@dev)
 **Depende de:** Onda 0 (piso e inventário). **Saída:** `npm test` por glob, com cobertura, piso e lint ampliado, verde. ACs: AC2, AC3, AC4, AC6.
-- [ ] `npm test` por glob, ignorando `support/`; teste de proteção contra arquivo não executado (AC2)
-- [ ] Cobertura (relatório texto + `lcov`) e piso lido de um lugar versionado (AC3)
-- [ ] Ampliar ESLint a `scripts/` e `tests/`, medir os erros, corrigir sem mudar comportamento (AC4)
-- [ ] Separar os textuais em `guardrails.test.ts`, com contagem de testes e asserções antes e depois (AC6)
-- [ ] `npm run lint`, `typecheck`, `test`
+- [x] `npm test` por glob, ignorando `support/`; teste de proteção contra arquivo não executado (AC2)
+- [x] Cobertura (relatório texto + `lcov`) e piso lido de um lugar versionado (AC3)
+- [x] Ampliar ESLint a `scripts/` e `tests/`, medir os erros, corrigir sem mudar comportamento (AC4)
+- [x] Separar os textuais em `guardrails.test.ts`, com contagem de testes e asserções antes e depois (AC6) — em `tests/unit/guardrails/<tema>.test.ts` (D3)
+- [x] `npm run lint`, `typecheck`, `test`
 
 ### Onda 2 — Handlers e motores clínicos (@dev; blocos 2a e 2b em paralelo)
 **Depende de:** Onda 1 (glob e cobertura). **Saída:** gates verdes e cobertura acima do piso. ACs: AC5, AC7, AC8, AC9.
@@ -335,6 +335,13 @@ _Preenchida pelos executores (@qa, @dev, @devops) conforme implementam. Registra
 - Criado: `docs/qa/estrategia-de-testes-e-cobertura.md`
 - Modificado: `docs/stories/ITER-004.testes-e-ci-de-verdade.md` (checkboxes da Onda 0, File List, Dev Agent Record, Change Log)
 
+**Onda 1 (@dev, 2026-12-02)**
+- Criados: `web/scripts/run-unit-tests.mjs`, `web/scripts/lib/unit-test-discovery.mjs`, `web/scripts/check-coverage-floor.mjs`, `web/scripts/lib/coverage-floor.mjs`, `web/tests/coverage-floor.json`, `web/tests/unit/unit-test-discovery.test.ts`, `web/tests/unit/coverage-floor.test.ts`, `web/tests/unit/guardrails/{csp-e-headers,guardrails-sem-import,referencias-clinicas,rotas-e-autorizacao,scripts-workflows-e2e,sql-e-migrations,ui-e-textos}.test.ts`
+- Modificados: `web/package.json` (`test`, `check:coverage`, `lint`, `lint:fix`), `web/eslint.config.mjs`, `web/scripts/vectorize.mjs`, `web/scripts/vectorize-all.mjs`; em `web/tests/unit/`: `aki-delta-golden`, `clinic-required-routes`, `clinical-data-contract`, `clinical-homologation-gates`, `clinical-reference-single-source`, `cybersecurity-hardening`, `frontend-safety`, `iter002-laudo-ia-flow`, `iter003-auth-email-confirmation`, `iter003-auth-hardening`, `iter003-csp-headers`, `iter003-csp-hybrid`, `iter003-distributed-rate-limit`, `iter003-parse-laudo-rate-limit`, `iter003-tutores-pets-routes`, `lab-export-selection`, `lab-free-integrity`, `laudo-reservation-contracts`, `local-extraction`, `manual-entry-input`, `multi-clinic-switcher`, `parse-laudo-contracts`, `pet-death-workflow`, `photo-intake`, `production-safety`, `security-telemetry`, `server-rate-limit`, `staging-audit-safety`, `tenancy-context` (`.test.ts`)
+- Removidos (conteúdo integral movido para `guardrails/`): `web/tests/unit/{auth-email-templates,clinical-references,iter003-keep-alive-workflow,iter003-tenancy-negative-guard,sprint0-security-contracts}.test.ts`
+- Modificado: `docs/stories/ITER-004.testes-e-ci-de-verdade.md` (Status, checkboxes da Onda 1, File List, Dev Agent Record, Change Log)
+- `web/src/`, `supabase/` e `.github/workflows/`: sem alteração. `web/.gitignore` já ignorava `/coverage` (linha 14): sem alteração.
+
 ## Dev Agent Record
 
 _A preencher pelos executores: decisões D1 a D12, evidência dos gates, contagem de testes e asserções antes e depois da separação dos guardrails, cobertura base e final, prova do gate de tipos, divergências encontradas._
@@ -349,6 +356,99 @@ Detalhe completo em `docs/qa/estrategia-de-testes-e-cobertura.md`. Base medida e
 - **D12 (@qa, 2026-12-02):** nenhuma rota de `api/` dispensada; lista vazia em `web/tests/unit/support/route-handler-exemptions.json`, com critério cumulativo para exceção futura (nunca rota clínica, cron ou com service role).
 - **D2/D3 (posição do @qa, a confirmar pelo @dev):** cobertura nativa do Node + `lcov` + verificador próprio (as flags `--test-coverage-lines/branches/functions` não separam escopo nem contam arquivos não carregados); guardrails em `web/tests/unit/guardrails/` por tema, sem import de código em tempo de execução.
 
+### Onda 1 — @dev (Dex), 2026-12-02
+
+Commits locais (sem push): `1f40eb9` (AC2), `4ed4ce7` (AC3), `98f8df3` (AC4), `45e051d` (AC6). Node 22.23.5 local; o CI fixa 22.18.0.
+
+**Scripts npm (nomes finais, para o workflow do @devops):**
+
+| Script (`web/`; da raiz via `npm test`/`npm run lint`) | O que faz |
+|---|---|
+| `npm test` → `node scripts/run-unit-tests.mjs` | (1) confere glob × varredura de `tests/unit`; (2) `node --test "tests/unit/**/*.test.ts"` com `--experimental-test-coverage --test-coverage-include=src/**`, reporter `spec` no terminal (inclui a tabela de cobertura por arquivo) e `lcov` em `web/coverage/lcov.info`; (3) `scripts/check-coverage-floor.mjs`. Exit != 0 se teste falhar **ou** o piso não for atendido. Apaga `coverage/` antes de rodar (lcov velho nunca passa) |
+| `npm run check:coverage` → `node scripts/check-coverage-floor.mjs [--config <json>] [--lcov <arquivo>] [--summary <md>]` | Só o verificador, sobre um lcov existente. Imprime a tabela em Markdown e grava `web/coverage/coverage-summary.md` (para `cat ... >> $GITHUB_STEP_SUMMARY`, AC19). Sem variável de ambiente |
+| `npm run lint` → `eslint src/ scripts/ tests/` (e `lint:fix` com `--fix`) | AC4 |
+
+Decisão: `npm test` **já roda com cobertura e piso** (story "Quality gate tools" e estratégia §7.1); não há `test:coverage` separado. Artefatos para o CI: `web/coverage/lcov.info` e `web/coverage/coverage-summary.md`.
+
+**D2 (confirmado):** cobertura nativa do Node, sem dependência nova; verificador próprio em `scripts/lib/coverage-floor.mjs`. `path.matchesGlob` e `fs.globSync` do Node 22 (sem flag) fazem o casamento de escopos/exclusões e a expansão do glob.
+**D3 (confirmado):** diretório `web/tests/unit/guardrails/` com 6 temas mais `guardrails-sem-import.test.ts`. Agrupamento por arquivo de origem dentro do tema (cada bloco com comentário `Origem: tests/unit/<arquivo>.test.ts`); caminhos relativos preservados por `const testsUnitDir = resolve(import.meta.dirname, '..')`.
+
+**AC2.** `scripts/lib/unit-test-discovery.mjs` (`UNIT_TEST_GLOB = 'tests/unit/**/*.test.ts'`, varredura recursiva independente, comparação). O runner recusa rodar se a expansão do glob divergir da varredura. `unit-test-discovery.test.ts` (3 testes): repositório real sem arquivo fora; árvore sintética com subpastas, `support/` e `tests/e2e`; padrão sem `**` deixa `guardrails/b.test.ts` de fora e a proteção **falha**; diretório sem testes falha. Guardrail textual: `package.json` sem nenhum `.test.ts` listado. Lista manual de 37 arquivos removida.
+
+**AC3.** `web/tests/coverage-floor.json` com os valores e escopos do @qa (§3.6): `src/lib/**` 85 linhas no escopo inteiro / 88 branches / 92 funções, 3 exclusões com motivo; `src/app/api/**` 16 linhas no escopo inteiro, branches/funções `null`, `exigirTodosCarregados: false`; `porArquivo` da dieta 95/90/100 `aPartirDe: onda-2`. Único acréscimo ao formato proposto: `historico[].valores` (fotografia dos pisos), necessária para o teste de catraca pedido no §3.6. Regras do verificador: arquivo `.ts/.tsx` do escopo ausente do lcov entra no denominador de linhas com as linhas físicas (= `LF` do Node); branches/funções sobre carregados; escopo sem registro no lcov, lcov ausente, configuração inválida ou `historico` inconsistente → exit 1; `porArquivo` com `aPartirDe` fica "pendente" enquanto o arquivo não é carregado e passa a ser exigido assim que é (sem `aPartirDe`, arquivo não carregado já é violação). `coverage-floor.test.ts` (12 testes, lcov sintético): exatamente no piso passa; abaixo falha (linhas, branches, funções); não carregado entra no denominador; exclusão; escopo sem registro falha; `exigirTodosCarregados`; piso por arquivo pendente/exigido; configuração inválida; catraca (queda sem `motivoBaixa` falha); valores reais = os do @qa; CLI sai com 1 abaixo do piso, sem lcov e com configuração inválida.
+**Prova por adulteração descartável (não commitada):** `branches` de `src/lib/**` 88 → 95 em `tests/coverage-floor.json` (escopo e histórico) → `npm test` exit 1 com `src/lib/**: branches 89.32% abaixo do piso 95%` e `Piso de cobertura não atendido`; arquivo restaurado, exit 0.
+
+**AC4.** Medido antes (`eslint src/ scripts/ tests/`): 3 erros (`no-require-imports` em `scripts/generate-icons.js`) e 6 avisos. Correções sem efeito funcional: `g`/`b` não usados removidos de `scripts/vectorize.mjs` e `vectorize-all.mjs`; tipo morto `CallSite` em `clinic-required-routes.test.ts`. **Regras desligadas:** (1) `@typescript-eslint/no-require-imports` só para `scripts/**/*.{js,cjs}`, em `eslint.config.mjs`, com comentário: `web/package.json` não declara `"type": "module"`, então `.js` em `scripts/` é CommonJS e `require()` é o import correto; (2) `eslint-disable-next-line @typescript-eslint/no-unused-vars` em uma linha de `iter003-tutores-pets-routes.test.ts`, com motivo (descarte proposital de `lgpd_aceito` por desestruturação). Depois: 0 erros e 0 avisos (`--max-warnings=0`). Nada em `web/src` mudou.
+
+**AC6: contagem antes e depois (AST do TypeScript, chamadas `assert`/`assert.*`, por teste).**
+
+| | Testes | `assert` nos corpos de teste | `assert` em auxiliares de módulo |
+|---|---:|---:|---:|
+| Antes (37 arquivos, `9da218e`) | 442 | 2652 | 13 |
+| Depois, mesmos testes de origem (pares divididos somados) | 455 | 2652 | 13 |
+
+Reconciliação teste a teste pelo nome (sem os sufixos ` [comportamento]`/` [guardrail]` e o prefixo `[consistência] `): 442/442 encontrados, **0 divergências** de contagem de `assert`. Auxiliares compartilhados foram **copiados** (não movidos) quando a origem ainda os usa.
+
+| Origem | Testes antes | `assert` antes | Testes depois | `assert` depois | em `guardrails/` |
+|---|---:|---:|---:|---:|---:|
+| aki-delta-golden | 2 | 6 | 2 | 6 | 1 |
+| auth-email-templates | 3 | 16 | 3 | 16 | 3 |
+| clinic-required-routes | 16 | 49 | 16 | 49 | 6 |
+| clinical-data-contract | 7 | 38 | 7 | 38 | 2 |
+| clinical-homologation-gates | 6 | 60 | 6 | 60 | 2 |
+| clinical-reference-single-source | 6 | 19 | 7 | 19 | 4 |
+| clinical-references | 7 | 35 | 7 | 35 | 7 |
+| cybersecurity-hardening | 7 | 61 | 8 | 61 | 2 |
+| frontend-safety | 51 | 300 | 51 | 300 | 12 |
+| iter002-laudo-ia-flow | 18 | 137 | 20 | 137 | 6 |
+| iter003-auth-email-confirmation | 10 | 66 | 10 | 66 | 2 |
+| iter003-auth-hardening | 7 | 61 | 7 | 61 | 4 |
+| iter003-csp-headers | 16 | 125 | 17 | 125 | 5 |
+| iter003-csp-hybrid | 7 | 48 | 9 | 48 | 3 |
+| iter003-distributed-rate-limit | 20 | 81 | 20 | 81 | 1 |
+| iter003-keep-alive-workflow | 2 | 14 | 2 | 14 | 2 |
+| iter003-parse-laudo-rate-limit | 7 | 16 | 7 | 16 | 1 |
+| iter003-security-events | 4 | 13 | 4 | 13 | 0 |
+| iter003-tenancy-negative-guard | 5 | 20 | 5 | 20 | 5 |
+| iter003-tutores-pets-routes | 15 | 65 | 15 | 65 | 1 |
+| lab-export-selection | 4 | 19 | 5 | 19 | 2 |
+| lab-free-integrity | 8 | 36 | 10 | 36 | 2 |
+| laudo-reanalysis | 10 | 92 | 10 | 92 | 0 |
+| laudo-reservation-contracts | 6 | 56 | 6 | 56 | 4 |
+| local-extraction | 31 | 155 | 32 | 155 | 1 |
+| manual-entry-input | 14 | 67 | 15 | 67 | 2 |
+| migration-integrity | 8 | 20 | 8 | 20 | 0 |
+| multi-clinic-switcher | 5 | 55 | 5 | 55 | 1 |
+| parse-laudo-contracts | 23 | 157 | 23 | 157 | 3 |
+| pet-death-workflow | 3 | 33 | 3 | 33 | 1 |
+| photo-intake | 26 | 176 | 26 | 176 | 1 |
+| production-safety | 45 | 347 | 46 | 347 | 20 |
+| security-telemetry | 4 | 39 | 4 | 39 | 1 |
+| server-rate-limit | 2 | 6 | 2 | 6 | 0 |
+| sprint0-security-contracts | 11 | 80 | 11 | 80 | 11 |
+| staging-audit-safety | 16 | 64 | 16 | 64 | 2 |
+| tenancy-context | 10 | 20 | 10 | 20 | 2 |
+| **Total** | **442** | **2652** | **455** | **2652** | **122** |
+
+- Movidos inteiros: 109 (os 108 T da lista §1.3 mais o N `clinic-required-routes:751`, que acompanha o helper de AST). Divididos: **13** (lista §1.4; a tabela do @qa diz "14", mas as linhas listadas somam 13). Consistência no lugar com prefixo `[consistência]`: **9** (`iter003-auth-hardening:45`, `iter003-csp-headers:303 :404 :437`, `iter003-distributed-rate-limit:192`, `server-rate-limit:35`, `staging-audit-safety:38 :146 :176`; o @qa diz "8", mas lista 9). 13 + 9 = 22 mistos, igual ao inventário. `production-safety:1174` (N, hook de git por `spawnSync`) fica como comportamento.
+- Divisão de `iter003-csp-hybrid:186`: a metade `[comportamento]` mantém, além de `isExplicitlyClassifiedDocumentPath`/`classifyCspPath` sobre a lista de rotas, a conferência classe × layout (`wrongLayout`), porque ela depende do resultado de `classifyCspPath` e não pode ir para um guardrail sem importar `src/`; as leituras puramente textuais (`layout.tsx`, `not-found.tsx`, `DocumentTheme.tsx`) foram para `guardrails/csp-e-headers.test.ts`. Nenhuma asserção perdida.
+- `guardrails/guardrails-sem-import.test.ts` (3 testes): por AST, nenhum arquivo de `guardrails/` importa em tempo de execução nada além de `node:*` e `typescript` (sem `import()` de caminho calculado, `require`, `createRequire`, `register`); cabeçalho obrigatório em todos; o próprio detector é testado com amostra que deve falhar.
+- **Guardrails não mexem na cobertura:** `src/lib/**` 86,37 / 89,32 / 93,02 e `src/app/api/**` 17,06 antes e depois da separação (iguais à base do @qa).
+
+**Gates finais (da raiz, `45e051d`):** `npm run lint` exit 0 (0 erros, 0 avisos); `npm run typecheck` exit 0; `npm test` exit 0: **41 arquivos, 476 testes, 476 pass, 0 fail, 0 skipped** (348 em arquivos de comportamento, 128 em `guardrails/`). 476 = 442 originais + 13 metades de divisão + 21 novos (3 de descoberta, 12 do verificador, 3 guardrails de AC2/AC3/AC4, 3 de `guardrails-sem-import`).
+
+| Escopo | Arquivos carregados | Linhas (escopo inteiro) | Piso | Branches | Piso | Funções | Piso |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `src/lib/**` | 60/68 | 86,37% | 85 | 89,32% | 88 | 93,02% | 92 |
+| `src/app/api/**` | 4/21 | 17,06% | 16 | 60,84% | só relatório | 83,33% | só relatório |
+| `src/**` (só relatório) | 66/205 | 26,56% | — | | | | |
+
+**Pendências e divergências para as próximas ondas:**
+- `fs.globSync` e `path.matchesGlob` são experimentais no Node 22 (sem flag, sem aviso no 22.23.5); não verificado no 22.18.0 do CI. A primeira execução no CI (AC19, @devops) confirma.
+- Docs históricos (`docs/stories/ITER-001..003`, `docs/security/ITER-003-threat-model.md`, `docs/clinical/homologacao-clinica-checklist-2026-11-19.md`) citam por nome arquivos de teste que agora vivem em `guardrails/`; não foram reescritos (registro histórico). `docs/STATUS.md` (contagem 258 desatualizada) fica para o fechamento (AC23).
+- AC19 (@devops): publicar `web/coverage/coverage-summary.md` no `GITHUB_STEP_SUMMARY` e `web/coverage/` como artefato; o passo `npm test` do `ci.yml` já passa a aplicar o piso sem mudança no workflow.
+- Onda 2: ao fechar o AC5, `exigirTodosCarregados` do escopo de API passa a `true` (@qa) e `route-handler-exemptions.json` (D12) ainda não existe no repositório.
+
 ## QA Results
 
 _A preencher pelo @qa em `*qa-gate`._
@@ -360,3 +460,4 @@ _A preencher pelo @qa em `*qa-gate`._
 | 2026-12-02 | 0.1 | Story criada em Draft a partir da Sprint 4 do plano de iteração. Levantamento do estado real em `525aaa3`; divergências do plano registradas no Contexto | @sm (River) |
 | 2026-12-02 | 0.2.0 | Validated GO (9/10) — Status: Draft → Ready. Corrigidas referências AC17/AC18, constante `LINHAS_ALIMENTO` (AC8), critério das rotas de health (AC5), evidência de Done do AC19/AC20; adicionado "Quality gate tools" | @po (Pax) |
 | 2026-12-02 | 0.3.0 | Onda 0: estratégia de testes, inventário dos 37 arquivos, cobertura base medida, D1 (piso provisório) e D12 registrados em `docs/qa/estrategia-de-testes-e-cobertura.md` | @qa (Quinn) |
+| 2026-12-02 | 0.4.0 | Status: Ready → InProgress. Onda 1 (AC2, AC3, AC4, AC6): `npm test` por glob com proteção, cobertura nativa com piso de `tests/coverage-floor.json`, ESLint em `scripts/` e `tests/`, guardrails em `tests/unit/guardrails/`; 476 testes verdes, contagem de asserções preservada; D2 e D3 confirmados | @dev (Dex) |

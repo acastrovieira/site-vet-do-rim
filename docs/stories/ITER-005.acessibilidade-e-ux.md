@@ -2,7 +2,7 @@
 
 ## Status
 
-Ready
+InReview
 
 > **Corte de escopo do @po (2026-12-02):** esta story entrega os **fluxos públicos** (ferramentas, IRIS, funil, planilha gratuita, tokens, axe no grupo `public`), todos provados por máquina no CI. O que só é alcançável na área `/lab` (tabela evolutiva, toast, `lab/error.tsx`, diálogo no lugar de `window.confirm`, `Field` nos formulários do lab e o axe/teclado autenticados) vai para a **`ITER-005.1`** (a redigir pelo @sm): AC12, AC14, AC15, AC17, AC1(e) e as partes "lab" de AC8, AC9, AC22, AC23 e AC24. Os números dos ACs foram mantidos para preservar a rastreabilidade; os que saíram estão marcados **→ ITER-005.1**.
 
@@ -177,6 +177,14 @@ Cada critério indica o item do plano (Sprint 5, 1 a 7), a meta do plano, o coma
 | D4 | Versão exata de `@axe-core/playwright` e a política de exceções do axe (lista versionada, quem aprova) | @qa, com @dev | Dev Agent Record e especificação do @qa (Onda 0b) | AC22 |
 | D5 | Nomes e valores dos tokens de contraste (claro e escuro) e como a correção alcança os usos de `text-slate-400`/`text-science-*`/`text-gold-*` sem ainda adotar o sistema de variáveis semânticas da Sprint 6 | @ux-design-expert (design-chief) | Especificação do AC1 | AC2 a AC5 |
 
+### Pendentes do dono (registradas pelo @dev na Onda 6; não bloqueiam o InReview)
+
+| # | Pendência | Estado atual mantido |
+|---|---|---|
+| (a) | **UPC = 0**: a tela unificada lê 0 como "não avaliado" (regra da tela antiga `TFGCalculator`), enquanto a tela que sobreviveu mostrava "Não proteinúrico". Decisão clínica do veterinário | Comportamento atual (0 = "não avaliado") até a decisão |
+| (b) | **Pares P1–P6** de textos clínicos equivalentes (§7.7 da especificação): mantidos os dois textos de cada par (caminho conservador do orquestrador); enxugar é revisão clínica do dono | Os dois textos de cada par |
+| (c) | **Revisão visual:** `slate-400` e `slate-500` com a mesma cor no tema claro; gradiente da marca dourado no tema escuro | Como implementado na Onda 1 |
+
 ## Definição de pronto
 
 - **AC1 (a-d), AC2 a AC11, AC13, AC16, AC18 a AC23 e AC25 a AC27 atendidos e evidenciados** (saídas dos gates, relatório do axe sem PII, razões de contraste, nomes dos testes) no Dev Agent Record, no escopo desta story (os itens marcados **→ ITER-005.1** não contam aqui). **AC20** no ramo A (D1, 2026-12-02).
@@ -216,7 +224,7 @@ Cada critério indica o item do plano (Sprint 5, 1 a 7), a meta do plano, o coma
 - Consulta: @architect (lugar do `Field` em `components/ui/` e a unificação de rotas), @po (D2, D3, corte da story, ramo de D1 aplicado).
 
 **Quality Gates (como não há CodeRabbit, cada ponto é manual)**
-- [ ] Pre-Commit (@dev): lint, typecheck e `npm test` antes de marcar a story para revisão; conferência de que `*.cases.ts` não mudou; contagem de `style={{`/inline antes e depois.
+- [x] Pre-Commit (@dev): lint, typecheck e `npm test` antes de marcar a story para revisão; conferência de que `*.cases.ts` não mudou; contagem de `style={{`/inline antes e depois.
 - [ ] Pre-PR (@devops): conferir o spec novo no `e2e-groups.json`, o tempo do job "E2E Public", a dependência nova (versão exata, supply chain), ausência de PII no relatório do axe.
 - [ ] Pre-Deployment: não se aplica a esta story; sem migration.
 
@@ -230,54 +238,54 @@ Fluxo em ondas. Uma onda só começa quando o critério de saída da anterior es
 
 ### Onda 0 — Especificação e linha de base (0a @ux-design-expert + design-chief; 0b @qa; paralelas)
 **Entrada:** story `Ready`. **Saída:** `docs/ux/especificacao-contraste-e-field.md` (AC1) e `docs/qa/` com a lista de rotas/estados do axe, a política de exceções (D4) e a **linha de base de violações** medida antes de qualquer mudança. ACs: AC1; insumo de AC22 a AC24.
-- [ ] 0a. Medir e tabelar os pares de contraste reais (claro/escuro, fundos reais), propor tokens (D5) e o mapeamento para `text-slate-400`/`text-science-*`/`text-gold-*`, `.text-gradient-brand` e badges (AC1 a, b)
-- [ ] 0a. Especificar o `Field` (API, estados, associação ARIA, foco no primeiro erro, resumo) e o inventário de textos clínicos das duas telas de IRIS (AC1 c, d)
-- [ ] 0b. Definir as rotas e os estados do axe do grupo `public` (AC22), a política de exceções e a versão de `@axe-core/playwright` (D4)
-- [ ] 0b. Se o ambiente permitir, rodar o axe sobre `a67c640` e registrar a linha de base (violações por regra e rota; sem PII); se não permitir, declarar a limitação
-- [ ] 0b. Rascunhar o roteiro de leitor de tela (AC24)
+- [x] 0a. Medir e tabelar os pares de contraste reais (claro/escuro, fundos reais), propor tokens (D5) e o mapeamento para `text-slate-400`/`text-science-*`/`text-gold-*`, `.text-gradient-brand` e badges (AC1 a, b)
+- [x] 0a. Especificar o `Field` (API, estados, associação ARIA, foco no primeiro erro, resumo) e o inventário de textos clínicos das duas telas de IRIS (AC1 c, d)
+- [x] 0b. Definir as rotas e os estados do axe do grupo `public` (AC22), a política de exceções e a versão de `@axe-core/playwright` (D4)
+- [x] 0b. Se o ambiente permitir, rodar o axe sobre `a67c640` e registrar a linha de base (violações por regra e rota; sem PII); se não permitir, declarar a limitação
+- [x] 0b. Rascunhar o roteiro de leitor de tela (AC24)
 
 ### Onda 1 — Tokens de contraste (@dev)
 **Depende de:** 0a. **Saída:** AC2 a AC6 verdes. ACs: AC2 a AC6.
-- [ ] Teste de contraste calculado em `tests/unit/` com auxiliar em `tests/unit/support/`, escrito **primeiro** (falha nos pares atuais) (AC6)
-- [ ] Implementar os tokens e o mapeamento em `globals.css` e nos usos, sem `style` inline novo e sem tocar em logotipos (AC2 a AC5)
-- [ ] Corrigir `.text-gradient-brand` no escuro e os 7 usos sem par `dark:` (AC4)
-- [ ] `npm run lint`, `typecheck`, `test`
+- [x] Teste de contraste calculado em `tests/unit/` com auxiliar em `tests/unit/support/`, escrito **primeiro** (falha nos pares atuais) (AC6)
+- [x] Implementar os tokens e o mapeamento em `globals.css` e nos usos, sem `style` inline novo e sem tocar em logotipos (AC2 a AC5)
+- [x] Corrigir `.text-gradient-brand` no escuro e os 7 usos sem par `dark:` (AC4)
+- [x] `npm run lint`, `typecheck`, `test`
 
 ### Onda 2 — `Field` e formulários públicos (@dev; 2b depois do 2a)
 **Depende de:** 0a e 1. **Saída:** AC7 a AC10. ACs: AC7 a AC10.
-- [ ] 2a. Implementar o `Field` em `components/ui/` com testes do que for função pura (AC7); o harness de caracterização **não** é tocado (D3)
-- [ ] 2a. Foco no primeiro erro e resumo em região viva (AC8)
-- [ ] 2b. Migrar `ControlePesoTool`, `IRACalculator` (IRA), `FreePatientForm` e `FreeExamForm` (AC9); o `InputField` do `TFGCalculator` sai na Onda 4 (unificação)
-- [ ] Guardrail contra `Field`/`InputField` local novo, com exceção nominal só para as 3 contidas (AC9); conferir diff vazio das contidas e de `tests/unit/support/characterization/` (AC10)
-- [ ] `npm run lint`, `typecheck`, `test`
+- [x] 2a. Implementar o `Field` em `components/ui/` com testes do que for função pura (AC7); o harness de caracterização **não** é tocado (D3)
+- [x] 2a. Foco no primeiro erro e resumo em região viva (AC8)
+- [x] 2b. Migrar `ControlePesoTool`, `IRACalculator` (IRA), `FreePatientForm` e `FreeExamForm` (AC9); o `InputField` do `TFGCalculator` sai na Onda 4 (unificação)
+- [x] Guardrail contra `Field`/`InputField` local novo, com exceção nominal só para as 3 contidas (AC9); conferir diff vazio das contidas e de `tests/unit/support/characterization/` (AC10)
+- [x] `npm run lint`, `typecheck`, `test`
 
 ### Onda 3 — Gráficos da planilha gratuita (@dev)
 **Depende de:** 0a e 1. **Saída:** AC13. (AC12, AC14, AC15 e AC17 → `ITER-005.1`; o AC16 é feito na Onda 4, junto da unificação, porque o atraso está no `TFGCalculator`.)
-- [ ] 3b. `FreeChartsView` com alternativa textual e `aria-pressed` (AC13)
-- [ ] `npm run lint`, `typecheck`, `test`, `build`
+- [x] 3b. `FreeChartsView` com alternativa textual e `aria-pressed` (AC13)
+- [x] `npm run lint`, `typecheck`, `test`, `build`
 
 ### Onda 4 — IRIS e funil (@dev)
 **Depende de:** Ondas 1 e 2 (D1 registrada em 2026-12-02: ramo A). **Saída:** AC11, AC16, AC18 a AC21. ACs: AC11, AC16, AC18 a AC21.
-- [ ] Unificar as duas rotas de IRIS (D2): componente único, redirecionamento permanente, `canonical`, JSON-LD, `sitemap.ts`, links internos, MDX e testes (AC21)
-- [ ] Nomes acessíveis, `aria-pressed`, região `aria-live` sempre montada (AC11)
-- [ ] Remover `vetdorim_leads_unlocked` e o desbloqueio por qualquer sessão (AC18)
-- [ ] Remover o atraso artificial do `TFGCalculator.tsx:281` (ou eliminá-lo com o componente) e o estado de "calculando" que sobrar; guardrail com exceção nominal da Dieta (AC16)
-- [ ] Alinhar `lab-free/LeadGate`, `FreeLabApp.tsx:250` e qualquer convite de acesso na tela de IRIS à política de papéis (AC19)
-- [ ] Desfecho dos estágios 2-4 no **ramo A** (AC20): resultado completo aberto com aviso reaproveitado; sem `LeadGateOverlay`, `isUnlocked`, `getSession`; `requires_auth` fora do evento; `lib/tfg-calculator.ts` intocado
-- [ ] Conferir o inventário de textos clínicos antes/depois e que `lib/tfg-calculator.ts` não mudou (AC21, AC25)
-- [ ] `npm run lint`, `typecheck`, `test`, `build`
+- [x] Unificar as duas rotas de IRIS (D2): componente único, redirecionamento permanente, `canonical`, JSON-LD, `sitemap.ts`, links internos, MDX e testes (AC21)
+- [x] Nomes acessíveis, `aria-pressed`, região `aria-live` sempre montada (AC11)
+- [x] Remover `vetdorim_leads_unlocked` e o desbloqueio por qualquer sessão (AC18)
+- [x] Remover o atraso artificial do `TFGCalculator.tsx:281` (ou eliminá-lo com o componente) e o estado de "calculando" que sobrar; guardrail com exceção nominal da Dieta (AC16)
+- [x] Alinhar `lab-free/LeadGate`, `FreeLabApp.tsx:250` e qualquer convite de acesso na tela de IRIS à política de papéis (AC19)
+- [x] Desfecho dos estágios 2-4 no **ramo A** (AC20): resultado completo aberto com aviso reaproveitado; sem `LeadGateOverlay`, `isUnlocked`, `getSession`; `requires_auth` fora do evento; `lib/tfg-calculator.ts` intocado
+- [x] Conferir o inventário de textos clínicos antes/depois e que `lib/tfg-calculator.ts` não mudou (AC21, AC25)
+- [x] `npm run lint`, `typecheck`, `test`, `build`
 
 ### Onda 5 — axe, teclado e roteiro (@qa; com @dev para o que o axe acusar)
 **Depende de:** Ondas 1 a 4. **Saída:** AC22 a AC24. ACs: AC22 a AC24.
-- [ ] Escrever o spec do axe, registrá-lo em `e2e-groups.json` (grupo `public`) e fazer `tests/unit/e2e-groups.test.ts` passar (AC22)
-- [ ] Spec de teclado dos fluxos alterados (AC23)
-- [ ] Tratar as violações com o @dev; exceções só pela lista versionada (AC22)
-- [ ] Concluir o roteiro de leitor de tela (AC24) e a limitação declarada
+- [x] Escrever o spec do axe, registrá-lo em `e2e-groups.json` (grupo `public`) e fazer `tests/unit/e2e-groups.test.ts` passar (AC22)
+- [x] Spec de teclado dos fluxos alterados (AC23)
+- [x] Tratar as violações com o @dev; exceções só pela lista versionada (AC22)
+- [x] Concluir o roteiro de leitor de tela (AC24) e a limitação declarada
 
 ### Onda 6 — Fechamento (@dev, @devops e @qa)
 **Depende de:** Ondas 0 a 5. ACs: AC25 a AC27.
-- [ ] Gates completos (AC26); busca textual por inline novo, PII e dependências (AC25)
-- [ ] Atualizar `docs/STATUS.md` (corrigir `main`) e `docs/README.md`; `graphify update .` (AC26)
+- [x] Gates completos (AC26); busca textual por inline novo, PII e dependências (AC25)
+- [x] Atualizar `docs/STATUS.md` (corrigir `main`) e `docs/README.md`; `graphify update .` (AC26) — `graphify` não instalado neste ambiente: não executado (registrado)
 - [ ] `@qa *qa-gate` (AC27)
 
 ### Dono (humano; nada aqui bloqueia o Done)
@@ -374,11 +382,73 @@ Fluxo em ondas. Uma onda só começa quando o critério de saída da anterior es
 
 ## File List
 
-_Vazia. Preenchida pelos executores (@ux-design-expert, @dev, @qa) conforme implementam. Registrar caminhos criados, modificados e removidos, por onda._
+Fonte: `git diff --name-status a67c640..HEAD` (A = criado, M = modificado, D = removido), consolidada pelo @dev na Onda 6.
+
+**Docs (Ondas 0, 5, 6):** A `docs/stories/ITER-005.acessibilidade-e-ux.md` · A `docs/ux/especificacao-contraste-e-field.md` (0a) · A `docs/qa/plano-axe-ITER-005.md` (0b) · A `docs/qa/roteiro-leitor-de-tela-ITER-005.md` (0b rascunho, 5 final) · M `docs/STATUS.md` · M `docs/README.md` · M `docs/plano-iteracao-2026-12.md` (D1 registrada pelo @po)
+
+**Dependência (0b, D4):** M `web/package.json` (`@axe-core/playwright` `4.14.1` exato, devDependency) · M `web/package-lock.json`
+
+**Tema e contraste (Onda 1):** M `web/src/app/globals.css` · M `web/src/app/page.tsx` · M `web/src/app/blog/page.tsx` · M `web/src/app/ferramentas/page.tsx` · M `web/src/app/ferramentas/controle-de-peso/page.tsx` · M `web/src/app/ferramentas/fluidoterapia/page.tsx` · M `web/src/app/ferramentas/reposicao-eletrolitica/page.tsx` · M `web/src/app/ferramentas/injuria-renal-aguda/page.tsx` · M `web/src/app/not-found.tsx` · M `web/src/app/auth/login/page.tsx` · M `web/src/app/auth/cadastro/page.tsx` · M `web/src/components/auth/CadastroForm.tsx` · M `web/src/components/marketing/Header.tsx` · M `web/src/components/marketing/Footer.tsx` · M `web/src/components/marketing/FerramentasShowcase.tsx` · A `web/tests/unit/support/contrast.ts` · A `web/tests/unit/iter005-contraste-{texto,dourado,gradiente,selos,field,ferramentas}.test.ts`
+
+**`Field` e formulários (Onda 2):** A `web/src/components/ui/Field.tsx` · A `web/src/hooks/useFormErrorFeedback.ts` · A `web/src/lib/forms/field-a11y.ts` · M `web/src/components/ferramentas/ControlePesoTool.tsx` · M `web/src/components/ferramentas/IRACalculator.tsx` · M `web/src/components/ferramentas/lab-free/FreePatientForm.tsx` · M `web/src/components/ferramentas/lab-free/FreeExamForm.tsx` · M `web/src/components/ferramentas/lab-free/FreeDashboard.tsx` · A `web/tests/unit/iter005-field-a11y.test.ts` · A `web/tests/unit/guardrails/field-e-graficos.test.ts` · M `web/tests/unit/guardrails/ui-e-textos.test.ts`
+
+**Gráficos da planilha (Onda 3):** M `web/src/components/ferramentas/lab-free/FreeChartsView.tsx` · M `web/src/components/ferramentas/lab-free/FreeEvolutionTable.tsx` · A `web/src/lib/lab-free/chart-text-alternative.ts` · M `web/src/lib/lab-free/reference-status.ts` · A `web/tests/unit/iter005-planilha-a11y.test.ts`
+
+**IRIS e funil (Onda 4):** M `web/src/components/ferramentas/IRISStagingModel.tsx` · A `web/src/lib/iris-staging.ts` · M `web/src/app/ferramentas/estadiamento-iris/page.tsx` · D `web/src/app/ferramentas/calculadora-tfg/page.tsx` · D `web/src/components/ferramentas/TFGCalculator.tsx` · M `web/next.config.ts` (`redirects()`, 308) · M `web/src/app/sitemap.ts` · M `web/src/components/ferramentas/lab-free/LeadGate.tsx` · M `web/src/components/ferramentas/lab-free/FreeLabApp.tsx` · A `web/tests/unit/iter005-iris-unificada.test.ts` · A `web/tests/unit/guardrails/iris-e-funil.test.ts` · M `web/tests/unit/guardrails/referencias-clinicas.test.ts` · M `web/tests/unit/iter003-csp-hybrid.test.ts` · A `web/tests/e2e/iris-unificada.spec.ts` · M `web/tests/e2e/public-flows.spec.ts` · M `web/tests/e2e/tools-functional.spec.ts` · M `web/tests/e2e/weight-history-safety.spec.ts` · M `web/tests/e2e/cross-browser-smoke.spec.ts`
+
+**axe, teclado e roteiro (Onda 5):** A `web/tests/e2e/accessibility-axe.spec.ts` · A `web/tests/e2e/accessibility-keyboard.spec.ts` · A `web/tests/e2e/a11y-scenarios.ts` · A `web/tests/e2e/a11y-exceptions.json` · A `web/tests/unit/a11y-exceptions.test.ts` · M `web/tests/e2e-groups.json` · M `web/tests/unit/e2e-groups.test.ts` · `web/tests/e2e/accessibility-axe-baseline.spec.ts` criado na Onda 0b e **removido** na Onda 5 (substituído pelo spec definitivo; não aparece no diff líquido). Arquivos de `web/src` tocados de novo na Onda 5: `Field.tsx`, `Header.tsx`, `FreeExamForm.tsx`, `FreeDashboard.tsx`, `LeadGate.tsx`, `FreeChartsView.tsx`, `FreeEvolutionTable.tsx`.
+
+**Diff vazio (AC10, AC25):** `supabase/`, `web/src/lib/tfg-calculator.ts`, `web/src/lib/{dieta-renal,fluidoterapia,reposicao-eletrolitica}-calculator.ts`, `web/src/lib/aki-grading.ts`, `DietaRenalCalculator.tsx`, `FluidoterapiaCalculator.tsx`, `ReposicaoEletroliticaCalculator.tsx`, `web/tests/unit/support/characterization/**`.
 
 ## Dev Agent Record
 
-_Vazio. Cada executor registra por onda: decisões, comandos e resultados dos gates, razões de contraste medidas, contagens antes/depois, ajustes no harness, lista de exceções do axe._
+Consolidado pelo @dev (Dex) na Onda 6 a partir dos commits `59ed1b7`…`58373d7` (os executores anteriores não editaram esta seção). Modo YOLO.
+
+### Onda 0 (@ux-design-expert, @qa)
+- Especificação do @ux: `docs/ux/especificacao-contraste-e-field.md` (pares medidos, tokens D5, `Field`, tela de IRIS, inventário dos textos clínicos §7.7).
+- Plano e linha de base do @qa: `docs/qa/plano-axe-ITER-005.md`; `@axe-core/playwright` `4.14.1` exato (D4), `verify-supply-chain` e `check:audit` PASS. **Linha de base: 381 violações** em 27 estados × 2 temas — 273 `color-contrast`, 104 `label-content-name-mismatch`, 4 `link-in-text-block`.
+
+### Ondas 1 e 2a (@dev)
+- axe depois da Onda 1: contraste 273 → 15, nome × rótulo 104 → 4.
+- Texto secundário pela camada de tema (`--text-color-*`); ilha clara no escuro como classe explícita `.ilha-clara`, em vez do seletor de atributo `[class*="dark:bg-"]` proposto na especificação (decisão 4 do @ux revista na implementação); `--color-gold-700` para dourado como texto sobre fundo claro; `.text-gradient-brand` legível no escuro; selos ≥ 4,5:1; nome acessível dos logotipos igual ao texto visível e links do cadastro sublinhados.
+- `Field`, `FieldGroup`, `FormErrorSummary` em `components/ui/Field.tsx`; foco no primeiro inválido e resumo em região viva (`useFormErrorFeedback`). Harness de caracterização intocado (D3).
+
+### Ondas 2b e 3 (@dev)
+- Campos migrados para o `Field`: `ControlePesoTool`, `IRACalculator`, `FreePatientForm`, `FreeExamForm`; `tone="light"` no `Field` para ilhas claras no tema escuro (IRA).
+- Guardrail das abas da planilha antes × depois (nome começa pelo texto visível, WCAG 2.5.3).
+- Gráficos: alternativa textual em `<details>` + tabela que acompanha a seleção; seletor com `aria-pressed` e ícone além da cor.
+- Strings novas de interface (não clínicas): "Informe a creatinina sérica atual" (IRA), "mínimo {n}" / "máximo {n}".
+
+### Onda 4 (@dev)
+- Tela única de IRIS em `/ferramentas/estadiamento-iris` (formulário com envio, espécie sem padrão, região viva sempre montada, resultado aberto com aviso — ramo A); `/ferramentas/calculadora-tfg` → **308** por `redirects()` em `next.config.ts`; `TFGCalculator.tsx` e a página antiga removidos; `lib/tfg-calculator.ts` com **diff vazio**; `requires_auth` fora do evento `iris_staging_used`.
+- Inventário dos **43 textos** (§7.7 da especificação) conferido; nenhum texto clínico novo.
+- Pisos de sanidade de contagem ajustados **30 → 29** e **8 → 7** por remoção real de página (a rota antiga), não por enfraquecimento.
+- Funil: `LeadGate` e banner da planilha com o vocabulário de aprovação e só `/auth/login`; `vetdorim_leads_unlocked` removida.
+
+### Onda 5 (@dev, esta execução)
+- **AC19 (resto):** cortados "Crie uma conta gratuita para testar." (`FreeExamForm`) e " criando uma conta gratuita" (`FreeDashboard`), §8.1; guardrail novo: nenhum "conta gratuita" em `lab-free/` e todo `<button>` do `LeadGate` com `type="button"` (hoje ele não tem `<button>`, só o link de entrada). Título do gate `h4 → h3`.
+- **AC22:** `accessibility-axe.spec.ts` no grupo `public`; estados em `a11y-scenarios.ts` (fonte única): os 27 do plano com o ajuste da Onda 4 (`iris-carga`, `iris-erro`, `iris-estagio1`, `iris-estagio3-tutor`, `iris-estagio3-veterinario`, `iris-estagio3-gato` no lugar dos `tfg-*`) mais `blog-post`, `peso-ecc-aberto`, `planilha-avancado` e `planilha-graficos-tabela` = **31 estados × 2 temas = 62 testes**, tags `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`, falha com qualquer violação. `[AUTO-DECISION]` destino do spec da linha de base → **removido**, com o grupo `a11y-baseline` (motivo: o spec novo usa os mesmos estados e grava o mesmo resumo sem PII com `A11Y_REPORT_OUT`; manter os dois duplicaria código). Exceções: `a11y-exceptions.json` **vazia**, formato conferido por `tests/unit/a11y-exceptions.test.ts`; exceção sem violação correspondente reprova.
+- **axe antes × depois desta onda:** antes (medido com o spec novo em `57a591a`, que difere de `7f4d210` só pelos textos do AC19 e pelo `h4 → h3` do `LeadGate`, nenhum dos dois coberto pelas tags) **0 violações** nas 62 medições; depois **0**. Por regra: `color-contrast` 0 → 0, `label-content-name-mismatch` 0 → 0, `link-in-text-block` 0 → 0. O link `text-teal-600` (3,45:1) da página de controle de peso já estava `text-teal-700` desde `ed81d8e`; ganhou teste de contraste calculado. `heading-order` é regra `best-practice` (fora das tags do AC22); mesmo assim os títulos fora de ordem foram corrigidos (`LeadGate` e gráficos `h4 → h3`).
+- **"incomplete" (plano §4), por motivo, 62 medições:** `color-contrast:bgGradient` 1.034, `elmPartiallyObscured` 129, `imgNode` 40, `bgOverlap` 38, `shortTextContent` 9, `pseudoContent` 4, `emptyValue` 2 (novo, 1 nó por tema no estado `peso-ecc-aberto`: revisão do @qa), `aria-prohibited-attr` 2 e `th-has-data-cells` 2 (planilha evolutiva). Tratado: contêiner rolável da planilha evolutiva com `role="region"` (o `aria-label` sem papel era o `aria-prohibited-attr`).
+- **Duração do spec do axe:** 62 testes em **~80 s** (85 s com a subida do servidor de produção), `--workers=1`, Chromium do ambiente — bem abaixo do limite de ~5 min.
+- **AC23:** `accessibility-keyboard.spec.ts` no grupo `public` (9 testes): K1 ordem de foco da IRIS do skip link ao envio, nos dois temas, com o foco nunca subindo dentro do formulário; K2/K4 envio válido por Enter não move o foco; K3 foco visível em cada parada (anel ≥ 2 px com contraste ≥ 3:1 contra o fundo adjacente, ou anel nativo); K4 primeiro inválido + resumo em `role="status"` + correção limpa o erro (peso, paciente e exame da planilha; IRIS já em `iris-unificada.spec.ts`); menu do ECC só por teclado (ECC como primeiro inválido quando é o único faltante); gate da IRA por Tab; K5/K7 abas, seletor `aria-pressed` (`toMatchAriaSnapshot`) e `<details>` da alternativa textual; K6 diálogos com Tab preso e Escape devolvendo o foco.
+- **Corrigido em `web/src` pelo que o teclado achou (K3):** (1) `Field`: anel em `:focus-within` — no Chromium, o Tab no botão do calendário de `input type="date"` tira `:focus`/`:focus-visible` do campo e o anel sumia, sem outro indicador; (2) skip link `ring-gold-400` no claro (2,23:1) → `ring-brand-500 dark:ring-gold-400`; (3) inputs da tabela de parâmetros do exame: `focus:ring-1 focus:ring-brand-100` (1,2:1) → `focus:ring-2 focus:ring-brand-500 dark:focus:ring-gold-400`. Pares acrescentados aos testes de contraste calculado (`iter005-contraste-ferramentas.test.ts`, `iter005-contraste-field.test.ts`).
+- **E2E da outra frente executados** (build de produção, Chromium do ambiente): grupo `public` completo **153 passed, 4 skipped** (pré-existentes de `auth.spec.ts` por credencial), 0 failed — inclui `tools-functional`, `weight-history-safety`, `iris-unificada`, axe e teclado. `cross-browser-smoke` no projeto `chromium-tablet-smoke`: 2 de 3 testes estáveis; **"free lab prevents silent loss when two tabs save the same revision" é intermitente e pré-existente**: falhou 2 de 6 repetições também em `a67c640` (antes da ITER-005), e ~1 de 3 aqui. Nas falhas, a aba perdedora fica sem o diálogo e sem o paciente (o próprio cenário que o teste protege). Causa em `lib/lab-free/storage.ts`/`FreeLabApp.tsx` (concorrência entre abas, Sprints anteriores), fora do escopo: não corrigido nem enfraquecido; follow-up abaixo. Firefox e WebKit: navegadores não instalados neste ambiente (não executados).
+- **AC24:** roteiro concluído com as telas e rótulos finais e a limitação declarada (nenhum agente testou com leitor de tela real).
+- **Cabeçalhos no 308 (só relato, configuração de segurança intocada):** `next start` local — `GET /ferramentas/calculadora-tfg` → `308`, só `location` e `Refresh`, **sem** os cabeçalhos de `headers()` (`X-Frame-Options`, `X-Content-Type-Options`, HSTS, `Referrer-Policy`, `Permissions-Policy`, COOP/CORP) e sem CSP. Comparação: os redirects do `proxy.ts` (`/lab` e `/portal` sem sessão → `307`) trazem todos os cabeçalhos e a CSP com nonce; o destino `200` traz todos. O guia do Next 16 (`proxy.md`, "Execution order") lista `headers` antes de `redirects`, mas o servidor local não aplica `headers()` à resposta de `redirects()`. Corpo do 308 = só o caminho de destino (texto). Risco baixo (sem HTML), mas é divergência da política "headers em tudo". Comportamento na Vercel **não verificado**. Para o @architect/@qa: aceitar, ou mover o redirecionamento para o `proxy.ts` ou para um `page.tsx` com `permanentRedirect()`.
+
+### Onda 6 (@dev) — AC25 e AC26
+- `git diff a67c640..HEAD --stat -- supabase/` **vazio**; `.staged` vazio; diff vazio em `lib/tfg-calculator.ts`, `lib/{dieta-renal,fluidoterapia,reposicao-eletrolitica}-calculator.ts`, `lib/aki-grading.ts`, nas 3 calculadoras contidas e em `tests/unit/support/characterization/**`.
+- Inline em `web/src`, `a67c640` × `HEAD` (ocorrências): `style={{` 155 → 153; `<style` 0 → 0; `<script` 3 → 3; `dangerouslySetInnerHTML` 6 → 5 (o JSON-LD da página removida). Nenhuma linha adicionada com esses padrões.
+- Dependências: só `@axe-core/playwright` `4.14.1` (devDependency); `verify-supply-chain` PASS (684 pacotes do registro), `check:audit` PASS (0 vulnerabilidades em produção).
+- PII: busca de e-mail/CPF/telefone nas linhas adicionadas em `web/tests` e `web/src` → só `tutor-e2e@example.invalid` (sintético). Relatório do axe sem `html`/`failureSummary`/texto digitado.
+- `graphify`: não instalado neste ambiente → `graphify update .` **não executado**.
+- Gates: ver Change Log 0.4.0 e `docs/STATUS.md` §1.
+
+### Follow-ups propostos
+- **REL-005 (medium, @dev/@qa):** intermitência do `cross-browser-smoke` "two tabs save the same revision" (pré-existente em `a67c640`); investigar perda do diálogo da aba perdedora.
+- **SEC-004 (low, @architect):** 308 do `redirects()` sem os cabeçalhos de segurança.
+- `emptyValue` em `peso-ecc-aberto` ("incomplete" novo, fora da tabela do plano §4): revisão do @qa.
 
 ## QA Results
 
@@ -395,3 +465,5 @@ _Pendente._
 | 2026-12-02 | 0.1 | Story criada em Draft a partir da Sprint 5 do plano de iteração. Levantamento do estado real em `a67c640`; divergências do plano registradas no Contexto; D1 (decisão pendente nº 3) registrada como "aguardando o dono", com o AC20 escrito para os dois ramos; D2 e D3 como `[AUTO-DECISION]` | @sm (River) |
 | 2026-12-02 | 0.2.0 | D1 registrada (dono, ramo A: resultado IRIS 2-4 aberto com aviso); AC20 reescrito no ramo A (ramo B descartado), AC19 estendido à tela de IRIS; `lib/tfg-calculator.ts` com diff vazio (`requiresAuth` mantido sem uso; `requires_auth` sai do evento). D3 decidida: excluir as 3 contidas (AC9, AC10, AC16, AC25 ajustados; Onda 2c removida). D2 confirmada por grep. AC2 com limite de escopo. Corte: AC1(e), AC12, AC14, AC15, AC17 e a parte "lab" de AC8/9/22/23/24 → `ITER-005.1`. Correção no Contexto (Dieta não é carregada pelo harness) | @po (Pax) |
 | 2026-12-02 | 0.2.1 | Validated GO (9/10) — Status: Draft → Ready | @po (Pax) |
+| 2026-12-02 | 0.3.0 | Status: Ready → InProgress (Onda 0 a 4: especificação, plano/linha de base, tokens, `Field`, gráficos, IRIS e funil; commits `0a5e1e2`…`7f4d210`) | @ux-design-expert, @qa, @dev |
+| 2026-12-02 | 0.4.0 | Onda 5 e Onda 6 (parte do @dev): AC19 (resto), AC22 (axe zero violações, 62 medições), AC23 (teclado), AC24 (roteiro final), AC25 (invariantes), AC26 (STATUS, README). File List e Dev Agent Record consolidados. Status: InProgress → InReview | @dev (Dex) |

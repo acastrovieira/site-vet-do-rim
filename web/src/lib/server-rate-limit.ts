@@ -11,6 +11,8 @@ export const CLINICAL_RATE_LIMIT_SCOPES = {
   petsMutation: 'pets_mutation',
   tutoresMutation: 'tutores_mutation',
   profileMutation: 'profile_mutation',
+  // ITER-003 (M6/D10): troca de clínica ativa, 30/60 s por usuário.
+  activeClinicSwitch: 'active_clinic_switch',
 } as const
 
 type ClinicalRateLimitScope = (typeof CLINICAL_RATE_LIMIT_SCOPES)[keyof typeof CLINICAL_RATE_LIMIT_SCOPES]

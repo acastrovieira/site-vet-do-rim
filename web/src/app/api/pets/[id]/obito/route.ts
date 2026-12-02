@@ -9,7 +9,7 @@ import {
   readJsonObject,
   safeErrorSummary,
 } from '@/lib/api-validation'
-import { authorizeClinicAccess } from '@/lib/server-authorization'
+import { authorizeClinicalRoute } from '@/lib/server-authorization'
 import { authorizationFailureJson, privateApiJson } from '@/lib/server-api-response'
 import { isUuid } from '@/lib/identifiers'
 import { mapRecordPetDeathError, parsePetDeathPayload } from '@/lib/lab/pet-death'
@@ -40,21 +40,11 @@ export async function POST(request: Request, { params }: Params) {
     }
 
     const supabase = await createClient()
-    const authorization = await authorizeClinicAccess(supabase, ['vet', 'admin'])
+    const authorization = await authorizeClinicalRoute(supabase, { mutation: true })
     if (!authorization.ok) return authorizationFailureJson(authorization)
 
     assertSameOriginMutation(request)
 
-    if (
-      !authorization.clinicId
-      || !authorization.membershipRole
-      || !['vet', 'clinic_admin'].includes(authorization.membershipRole)
-    ) {
-      return privateApiJson(
-        { ok: false, error: 'Clínica ativa não confirmada para registro clínico.', code: 'CLINIC_REQUIRED' },
-        { status: 403 },
-      )
-    }
 
     const rateLimit = await consumeClinicalRateLimit(supabase, CLINICAL_RATE_LIMIT_SCOPES.petsMutation)
     if (rateLimit.state === 'limited') {

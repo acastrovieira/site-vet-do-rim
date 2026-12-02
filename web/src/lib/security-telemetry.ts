@@ -8,6 +8,12 @@ export const SECURITY_EVENT_TYPES = [
   'cron_auth_failed',
   'extraction_storage_mismatch',
   'rls_denied',
+  // ITER-003 (AC21): contador distribuído sem sessão indisponível (falha
+  // fechada nas rotas de autenticação), RPC service role recusada por
+  // configuração do servidor e falha de confirmação de link de e-mail.
+  'distributed_rate_limit_unavailable',
+  'privileged_rpc_denied',
+  'auth_confirm_failed',
 ] as const
 
 export type SecurityEventType = (typeof SECURITY_EVENT_TYPES)[number]
@@ -19,6 +25,7 @@ export type SecurityEventLayer =
   | 'rate_limit_db'
   | 'authz'
   | 'cron'
+  | 'auth'
 
 export type SecurityEventLogSeverity = 'warn' | 'error'
 export type SecurityAlertSeverity = 'medium' | 'high' | 'critical'
@@ -41,6 +48,9 @@ export const SECURITY_ALERT_THRESHOLDS: Record<
   proxy_invalid_path: { count: 10, severity: 'medium' },
   authorization_forbidden: { count: 15, severity: 'medium' },
   rate_limit_exceeded: { count: 20, severity: 'medium' },
+  distributed_rate_limit_unavailable: { count: 3, severity: 'critical' },
+  privileged_rpc_denied: { count: 1, severity: 'critical' },
+  auth_confirm_failed: { count: 10, severity: 'medium' },
 }
 
 export type SecurityEventInput = {
@@ -96,7 +106,9 @@ const LONG_NUMERIC_SEGMENT_RE = /(?<=^|\/)\d{4,}(?=$|\/)/g
 const SAFE_ROUTE_PATH_RE = /^\/[a-zA-Z0-9_/:.-]{0,63}$/
 const SAFE_SCOPE_RE = /^[a-zA-Z0-9_.:/-]{1,64}$/
 const SAFE_CODE_RE = /^[A-Z0-9_]{1,64}$/
-const SENSITIVE_SCOPE_MARKER_RE = /(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[@?=\s]|eyj|bearer)/i
+// UUID, e-mail/query/espaço, JWT, bearer e endereços IP (v4 e v6): nunca vão
+// para o escopo (ITER-003, AC21/AC30 — o contador sem sessão lida com IP).
+const SENSITIVE_SCOPE_MARKER_RE = /(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[@?=\s]|eyj|bearer|\d{1,3}(?:\.\d{1,3}){3}|(?:[0-9a-f]{1,4}:){2,}|::)/i
 
 const defaultSink: SecurityEventSink = (severity, line) => {
   if (severity === 'error') {
@@ -107,31 +119,15 @@ const defaultSink: SecurityEventSink = (severity, line) => {
 }
 
 function createEmptyEventCounts(): Record<SecurityEventType, number> {
-  return {
-    rate_limit_exceeded: 0,
-    rate_limit_unavailable: 0,
-    csrf_rejected: 0,
-    authorization_unavailable: 0,
-    authorization_forbidden: 0,
-    proxy_invalid_path: 0,
-    cron_auth_failed: 0,
-    extraction_storage_mismatch: 0,
-    rls_denied: 0,
-  }
+  return Object.fromEntries(
+    SECURITY_EVENT_TYPES.map((event) => [event, 0]),
+  ) as Record<SecurityEventType, number>
 }
 
 function createEmptyWindowBuckets(): Record<SecurityEventType, Map<number, number>> {
-  return {
-    rate_limit_exceeded: new Map(),
-    rate_limit_unavailable: new Map(),
-    csrf_rejected: new Map(),
-    authorization_unavailable: new Map(),
-    authorization_forbidden: new Map(),
-    proxy_invalid_path: new Map(),
-    cron_auth_failed: new Map(),
-    extraction_storage_mismatch: new Map(),
-    rls_denied: new Map(),
-  }
+  return Object.fromEntries(
+    SECURITY_EVENT_TYPES.map((event) => [event, new Map<number, number>()]),
+  ) as Record<SecurityEventType, Map<number, number>>
 }
 
 let activeSink: SecurityEventSink = defaultSink

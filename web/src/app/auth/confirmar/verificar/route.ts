@@ -1,6 +1,10 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
-import { checkIpRateLimit } from '@/lib/ip-rate-limit'
+import {
+  ANONYMOUS_RATE_LIMIT_SCOPES,
+  checkAuthRouteRateLimit,
+} from '@/lib/distributed-ip-rate-limit'
+import { createServiceClient } from '@/lib/supabase/service'
 import {
   AUTH_REDIRECT_HEADERS,
   authRedirect,
@@ -27,11 +31,16 @@ export async function POST(request: Request) {
   const supabase = () => (supabasePromise ??= createClient())
 
   const outcome = await decideEmailConfirmation(request, {
-    // TODO(ITER-003 AC20): bloco 2c troca este limite em memória por instância
-    // pelo contador distribuído sem sessão (D10, escopo `auth_confirm`, falha
-    // fechada 503). O contrato desta dependência não muda.
+    // ITER-003 (AC20, D10): memória por instância + contador distribuído sem
+    // sessão (service role restrito a consume_anonymous_rate_limit; chave =
+    // HMAC do IP). Contador indisponível ou pepper ausente → 503.
     checkRateLimit: async (): Promise<RateLimitDecision> =>
-      checkIpRateLimit(request, 'auth_confirm', AUTH_CONFIRM_LIMIT, AUTH_CONFIRM_WINDOW_MS),
+      checkAuthRouteRateLimit(
+        request,
+        ANONYMOUS_RATE_LIMIT_SCOPES.authConfirm,
+        { limit: AUTH_CONFIRM_LIMIT, windowMs: AUTH_CONFIRM_WINDOW_MS },
+        { createClient: createServiceClient },
+      ),
     verifyOtp: async ({ token_hash, type }) => {
       const client = await supabase()
       const { error } = await client.auth.verifyOtp({ token_hash, type })
@@ -51,12 +60,19 @@ export async function POST(request: Request) {
         303,
       )
     case 'error':
-      return new NextResponse(outcome.status === 429 ? 'Too many requests' : 'Request rejected', {
-        status: outcome.status,
-        headers: {
-          ...AUTH_REDIRECT_HEADERS,
-          ...(outcome.status === 429 ? { 'Retry-After': String(outcome.retryAfterSeconds) } : {}),
+      return new NextResponse(
+        outcome.status === 429
+          ? 'Too many requests'
+          : outcome.status === 503
+            ? 'Service unavailable'
+            : 'Request rejected',
+        {
+          status: outcome.status,
+          headers: {
+            ...AUTH_REDIRECT_HEADERS,
+            ...(outcome.status === 429 ? { 'Retry-After': String(outcome.retryAfterSeconds) } : {}),
+          },
         },
-      })
+      )
   }
 }

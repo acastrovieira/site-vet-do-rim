@@ -1,6 +1,10 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
-import { checkIpRateLimit } from '@/lib/ip-rate-limit'
+import {
+  ANONYMOUS_RATE_LIMIT_SCOPES,
+  checkAuthRouteRateLimit,
+} from '@/lib/distributed-ip-rate-limit'
+import { createServiceClient } from '@/lib/supabase/service'
 import { safeInternalRedirectPath } from '@/lib/route-authorization'
 import { isVerifiedRecoveryExchange } from '@/lib/auth-recovery'
 import {
@@ -23,7 +27,18 @@ export const runtime = 'nodejs'
  * O fluxo PKCE por `code` (mesmo navegador) permanece como estava.
  */
 export async function GET(request: Request) {
-  const rateLimit = checkIpRateLimit(request, 'auth_callback', 20, 60_000)
+  // ITER-003 (AC20, D10): memória por instância + contador distribuído sem
+  // sessão (service role restrito a consume_anonymous_rate_limit; chave =
+  // HMAC do IP). Contador indisponível ou pepper ausente → 503 (falha fechada).
+  const rateLimit = await checkAuthRouteRateLimit(
+    request,
+    ANONYMOUS_RATE_LIMIT_SCOPES.authCallback,
+    { limit: 20, windowMs: 60_000 },
+    { createClient: createServiceClient },
+  )
+  if (!rateLimit.allowed && rateLimit.unavailable) {
+    return new NextResponse('Service unavailable', { status: 503, headers: AUTH_REDIRECT_HEADERS })
+  }
   if (!rateLimit.allowed) {
     return new NextResponse('Too many requests', {
       status: 429,

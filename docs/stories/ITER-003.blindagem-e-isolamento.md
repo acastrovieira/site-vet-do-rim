@@ -2,7 +2,7 @@
 
 ## Status
 
-Ready
+InProgress
 
 **Executor:** squad **cyber-chief** para o desenho (threat model) antes da implementação e a revisão adversarial depois; @data-engineer para migrations e pgTAP; @dev para rotas, proxy, CSP, páginas de autenticação e workflow; @devops para push/PR e, depois do Done, para aplicar em produção pelo runbook (executado com o dono).
 **Quality gate:** @qa (`*qa-gate`, incluindo security scan), diferente dos executores. CodeRabbit: a CLI só roda em WSL; se estiver indisponível no ambiente, o @qa registra revisão manual em QA Results (mesmo padrão da `ITER-000` e da `ITER-002`).
@@ -178,46 +178,46 @@ Fluxo único, em ondas executadas em sequência (decisão do @po na validação)
 
 ### Onda 0 — Desenho (squad cyber-chief, com @data-engineer, @dev e @architect)
 **Entrada:** story `Ready`. **Saída:** threat model e decisões D1, D2, D3, D4, D5, D10 e D12 registradas na seção de decisão do Dev Agent Record (D6 já decidida pelo @po). ACs: AC29 (parte "antes") e os insumos de AC4, AC5/AC6, AC7, AC11/AC13, AC14, AC20, AC22 a AC24.
-- [ ] Threat model curto por grupo (isolamento, escrita direta, link de e-mail, rate limit, CSP, keep-alive, legado) (AC29)
-- [ ] D1 (escrita direta), D2 (lista aprovada de `storage.objects`), D3 (forma da trigger; respeitar a restrição do AC6 sobre a clínica padrão do replay), com o @data-engineer (AC4 a AC8)
-- [ ] D4 (`profiles.role` × membership) e D5 (valores de Auth), com o @dev; impacto de UX de D5 anotado para o dono (AC13, AC14)
-- [ ] D10 (mecanismo de rate limit sem sessão), com o @architect (AC20)
-- [ ] D12 (CSP): ler o guia de CSP/nonce/proxy em `web/node_modules/next/dist/docs/` e registrar as restrições do Next 16 para o @dev (AC22 a AC24)
+- [x] Threat model curto por grupo (isolamento, escrita direta, link de e-mail, rate limit, CSP, keep-alive, legado) (AC29)
+- [x] D1 (escrita direta), D2 (lista aprovada de `storage.objects`), D3 (forma da trigger; respeitar a restrição do AC6 sobre a clínica padrão do replay), com o @data-engineer (AC4 a AC8)
+- [x] D4 (`profiles.role` × membership) e D5 (valores de Auth), com o @dev; impacto de UX de D5 anotado para o dono (AC13, AC14)
+- [x] D10 (mecanismo de rate limit sem sessão), com o @architect (AC20)
+- [x] D12 (CSP): ler o guia de CSP/nonce/proxy em `web/node_modules/next/dist/docs/` e registrar as restrições do Next 16 para o @dev (AC22 a AC24)
 
 ### Onda 1 — Banco (@data-engineer)
 **Depende de:** Onda 0 (D1, D2, D3, D10). **Saída:** migrations no manifesto, replay do zero e `supabase test db --local` verdes, `db lint`/`db advisors` sem warning. ACs: AC1, AC2, AC3, AC4, AC5, AC6, AC7, AC8, AC10, AC20 (parte Postgres, se D10 = Postgres), AC30 (parte SQL).
-- [ ] pgTAP `supabase/tests/tenancy_negative_test.sql`: matriz Vet A × Vet B com `authenticated` e `anon`, controle positivo, usuário `recepcao` sintético (D6), storage, RPCs de laudo (AC1, AC10)
-- [ ] Guarda de existência do teste negativo em `web/tests/unit/` e prova de detecção de regressão em cópia descartável, sem commit (AC2)
-- [ ] Conferir que `supabase/migrations_staged/` e `supabase/tests_staged/` ficam com `git diff` vazio e que o teste novo não usa nomes da cadeia superada (AC3)
-- [ ] Migration: preflight de policies de `storage.objects` + pgTAP permanente da lista aprovada e do aborto com policy temporária (AC4)
-- [ ] Migration: clínica ativa exige `clinic_admin` + pgTAP com `SET CONSTRAINTS ... IMMEDIATE`; replay verde com a clínica padrão sem admin; fixtures existentes conferidas (AC5, AC6)
-- [ ] Migration(s): fechamento da escrita direta conforme D1 + pgTAP (AC7, AC8); se D1 = (i), RPC com o contrato que o @dev vai consumir na Onda 2 (AC9)
-- [ ] Migration/pgTAP do contador distribuído sem sessão, se D10 = Postgres (AC20)
-- [ ] Funções novas com `search_path` fixo, `OWNER` e `REVOKE` corretos; nenhuma migration com `DROP TABLE`/`TRUNCATE`/remoção de coluna (AC5, AC30)
-- [ ] Cada migration em `supabase/migration-integrity.json`; `npm run check:migrations` verde (AC28)
-- [ ] Replay do zero, `supabase test db --local`, `db lint`, `db advisors` (security e performance) (AC28)
+- [x] pgTAP `supabase/tests/tenancy_negative_test.sql`: matriz Vet A × Vet B com `authenticated` e `anon`, controle positivo, usuário `recepcao` sintético (D6), storage, RPCs de laudo (AC1, AC10)
+- [ ] Guarda de existência do teste negativo em `web/tests/unit/` e prova de detecção de regressão em cópia descartável, sem commit (AC2) — guarda criada (`web/tests/unit/iter003-tenancy-negative-guard.test.ts`, verde) e prova de regressão registrada; **falta só registrar a guarda no script `test` de `web/package.json`** (arquivo em edição pelo @dev; ver "Registro da Onda 1")
+- [x] Conferir que `supabase/migrations_staged/` e `supabase/tests_staged/` ficam com `git diff` vazio e que o teste novo não usa nomes da cadeia superada (AC3)
+- [x] Migration: preflight de policies de `storage.objects` + pgTAP permanente da lista aprovada e do aborto com policy temporária (AC4)
+- [x] Migration: clínica ativa exige `clinic_admin` + pgTAP com `SET CONSTRAINTS ... IMMEDIATE`; replay verde com a clínica padrão sem admin; fixtures existentes conferidas (AC5, AC6)
+- [x] Migration(s): fechamento da escrita direta conforme D1 + pgTAP (AC7, AC8); se D1 = (i), RPC com o contrato que o @dev vai consumir na Onda 2 (AC9)
+- [x] Migration/pgTAP do contador distribuído sem sessão, se D10 = Postgres (AC20)
+- [x] Funções novas com `search_path` fixo, `OWNER` e `REVOKE` corretos; nenhuma migration com `DROP TABLE`/`TRUNCATE`/remoção de coluna (AC5, AC30)
+- [x] Cada migration em `supabase/migration-integrity.json`; `npm run check:migrations` verde (AC28)
+- [x] Replay do zero, `supabase test db --local`, `db lint`, `db advisors` (security e performance) (AC28)
 
 ### Onda 2 — Aplicação, rotas, autenticação, CSP, Edge Function e workflow (@dev)
 **Depende de:** Onda 0 (D4, D5, D10, D12) e, para AC9 e a parte de banco do AC20, da Onda 1. Os blocos 2a a 2e podem andar em paralelo. **Saída:** `npm run lint`, `typecheck`, `test`, `check:edge`, `build` verdes. ACs: AC9, AC11 a AC25, AC30 (parte app).
-- [ ] 2a. Helper único de clínica ativa e `CLINIC_REQUIRED` em todas as rotas clínicas; remover condicionais de `clinic_id`; inventário de rotas em teste; teste de membership × `profiles.role` (AC11, AC12, AC13)
-- [ ] 2a. Rotas `tutores`/`pets` conforme D1, sem aceitar `recepcao` (AC9, AC10)
-- [ ] 2b. `supabase/config.toml` (postura de D5, templates ligados, bloco `[auth.email.smtp]` comentado com segredo por `env(...)`) e teste de regressão do TOML; prova de que nenhum teste depende de cadastro sem confirmação (AC14, AC16)
-- [ ] 2b. Captcha dormente em cadastro, login e recuperação (AC15)
-- [ ] 2b. Página intermediária com POST, ajuste de `proxy.ts`, callback sem `verifyOtp` por GET, templates e teste de compatibilidade de link antigo (AC17, AC18)
-- [ ] 2c. Edge Function `parse-laudo` falhando fechada, decisão em função pura de `contracts.ts`, testes (AC19)
-- [ ] 2c. Rate limit distribuído nas rotas de autenticação conforme D10; eventos novos de telemetria allowlisted e testados (AC20, AC21)
-- [ ] 2d. CSP com nonce, host exato do Supabase, fonte única de headers, remoção da cópia de `vercel.json`, verificação em navegador local e medição de cache (AC22 a AC24)
-- [ ] 2e. Workflow de keep-alive sem service role (incluindo a mensagem de `:39`) e teste (AC25)
-- [ ] Ampliar `sprint0-security-contracts.test.ts`; incluir testes novos no script `test` de `web/package.json` (AC30)
-- [ ] `npm run lint`, `typecheck`, `test`, `check:edge`, `build` (AC28)
+- [x] 2a. Helper único de clínica ativa e `CLINIC_REQUIRED` em todas as rotas clínicas; remover condicionais de `clinic_id`; inventário de rotas em teste; teste de membership × `profiles.role` (AC11, AC12, AC13)
+- [x] 2a. Rotas `tutores`/`pets` conforme D1, sem aceitar `recepcao` (AC9, AC10)
+- [x] 2b. `supabase/config.toml` (postura de D5, templates ligados, bloco `[auth.email.smtp]` comentado com segredo por `env(...)`) e teste de regressão do TOML; prova de que nenhum teste depende de cadastro sem confirmação (AC14, AC16)
+- [x] 2b. Captcha dormente em cadastro, login e recuperação (AC15)
+- [x] 2b. Página intermediária com POST, ajuste de `proxy.ts`, callback sem `verifyOtp` por GET, templates e teste de compatibilidade de link antigo (AC17, AC18)
+- [x] 2c. Edge Function `parse-laudo` falhando fechada, decisão em função pura de `contracts.ts`, testes (AC19)
+- [x] 2c. Rate limit distribuído nas rotas de autenticação conforme D10; eventos novos de telemetria allowlisted e testados (AC20, AC21)
+- [x] 2d. CSP com nonce, host exato do Supabase, fonte única de headers, remoção da cópia de `vercel.json`, verificação em navegador local e medição de cache (AC22 a AC24)
+- [x] 2e. Workflow de keep-alive sem service role (incluindo a mensagem de `:39`) e teste (AC25)
+- [x] Ampliar `sprint0-security-contracts.test.ts`; incluir testes novos no script `test` de `web/package.json` (AC30)
+- [x] `npm run lint`, `typecheck`, `test`, `check:edge`, `build` (AC28)
 
 ### Onda 3 — Runbook, verificadores e STATUS (@data-engineer + @dev; revisão do @devops; STATUS pelo @architect)
 **Depende de:** Ondas 1 e 2 (o runbook descreve o que foi de fato implementado). **Saída:** runbook revisado pelo @devops, `npm run audit:staging` verde, STATUS corrigido. ACs: AC16 (parte runbook), AC21 (parte runbook), AC26, AC27, AC32.
-- [ ] Verificadores somente leitura em `web/scripts/staging-audit/sql/` e cobertura em `staging-audit-safety.test.ts` (AC27)
-- [ ] Redigir `docs/runbooks/iter-003-aplicacao-producao.md` na ordem do AC26: dependência da ITER-002, pré-checagens, PROD-2 antes da migration do AC5, deploys, painel do Auth (AC14 a AC16), log drain (AC21), segredo do GitHub (AC25/D13), PROD-3, PROD-4, V-02, pós-checagens e rollback (AC26)
-- [ ] Estender `docs/runbooks/observabilidade-alertas-seguranca.md` (ou referenciá-lo) com log drain, mapeamento de eventos/limiares e teste ponta a ponta executado pelo dono (AC21)
-- [ ] Revisão do runbook pelo @devops (ordem, somente leitura nas checagens, rollback, ausência de credenciais e PII) (AC26)
-- [ ] Atualizar `docs/STATUS.md` (contagem e última migration, Sprint 3, D6 e decisões do dono pendentes) sem marcar itens de produção como encerrados (AC32)
+- [x] Verificadores somente leitura em `web/scripts/staging-audit/sql/` e cobertura em `staging-audit-safety.test.ts` (AC27) — `09-iter003-blindagem.sql` (@data-engineer, adiantado na Onda 1); o teste de segurança já percorre todo arquivo da pasta (16/16 verde)
+- [ ] Redigir `docs/runbooks/iter-003-aplicacao-producao.md` na ordem do AC26: dependência da ITER-002, pré-checagens, PROD-2 antes da migration do AC5, deploys, painel do Auth (AC14 a AC16), log drain (AC21), segredo do GitHub (AC25/D13), PROD-3, PROD-4, V-02, pós-checagens e rollback (AC26) — **redigido pelo @devops**; falta só o @dev preencher os marcadores `PENDENTE-@dev` (envs e Edge Function dos blocos 2a/2c; ver "@devops — Onda 3")
+- [ ] Estender `docs/runbooks/observabilidade-alertas-seguranca.md` (ou referenciá-lo) com log drain, mapeamento de eventos/limiares e teste ponta a ponta executado pelo dono (AC21) — **§5 escrita pelo @devops**; falta o @dev listar os eventos novos no marcador `PENDENTE-@dev` da §5.2
+- [x] Revisão do runbook pelo @devops (ordem, somente leitura nas checagens, rollback, ausência de credenciais e PII) (AC26) — ver "@devops — Onda 3"
+- [x] Atualizar `docs/STATUS.md` (contagem e última migration, Sprint 3, D6 e decisões do dono pendentes) sem marcar itens de produção como encerrados (AC32) — feito pelo @devops (o @architect não foi acionado nesta onda); gates finais ficam com o @qa
 
 ### Onda 4 — Revisão adversarial e QA
 **Depende de:** Ondas 1 a 3. **Saída:** nenhum HIGH/CRITICAL aberto; veredito do @qa. ACs: AC28, AC29 (parte "depois"), AC31.
@@ -287,11 +287,416 @@ XL (6-9 dias de agente, acima dos 4-5 dias estimados no plano), por reunir migra
 
 ## Dev Agent Record
 
-_(vazio — preenchido pelos executores)_
+### Registro das decisões — Onda 0 (cyber-chief)
+
+**2026-12-02, squad cyber-chief.** Threat model, matriz do AC1 e especificação por onda: [`docs/security/ITER-003-threat-model.md`](../security/ITER-003-threat-model.md). Policies, grants, funções e triggers conferidos no banco **local** com as 37 migrations aplicadas (consultas somente leitura e transações com `ROLLBACK`); nada contra produção. Decisões D1, D2, D3 e D10 ficam para o @data-engineer confirmar ao implementar; D4, D5 e D12 para o @dev. Divergência de implementação → registrar aqui com motivo, sem reabrir a story.
+
+**Fato que condiciona D1 e D3 (verificado):** no pgTAP, `session_user` é `postgres` mesmo depois de `SET LOCAL ROLE authenticated`. As triggers `private.enforce_tenant_row_immutability`, `private.prevent_direct_pet_death_transition` e `public.prevent_profile_privilege_escalation` retornam cedo para `SESSION_USER = 'postgres'` **e** para `request.jwt.claim.role = 'service_role'`. Logo: (a) o pgTAP não exercita essas triggers; (b) qualquer escrita por `service_role` (RPC do D1) passa por cima delas e precisa impor as mesmas regras por conta própria; (c) a trigger nova do D3 não pode ter esse bypass.
+
+#### D1 — Escrita direta em `tutores`, `pets`, `triagens`, `follow_ups`, `colaboradores`
+
+- **Escolha:** (i). RPCs de escrita para `tutores` e `pets`, executáveis só por `service_role` e chamadas pelas rotas **depois** do helper de clínica ativa (AC11); `REVOKE INSERT, UPDATE` de `authenticated` (e `anon`) nas cinco tabelas; `CHECK` de tamanho nas colunas de texto livre como segunda barreira.
+- **Justificativa:** com (i) o caminho direto deixa de existir (AC8(b) vira prova de privilégio, não de contagem estatística); o padrão já existe no projeto (`p_clinic_id`, `p_actor_user_id`, `private.clinical_actor_role`, wrappers `public.*` só `service_role`, ITER-002 e `record_pet_death`); `triagens`, `follow_ups` e `colaboradores` não têm escritor no app (custo zero); o `CHECK` cobre também o caminho `service_role`. (ii) deixaria a Data API aberta a uma conta comprometida e exigiria rate limit em trigger (escrita em tabela de contador a cada INSERT, difícil de provar sem flakiness).
+- **Alternativa rejeitada:** (ii) `CHECK` + rate limit em trigger mantendo os GRANTs. Também rejeitada: RPC executável por `authenticated` (manteria superfície direta e duplicaria o consumo de rate limit dentro e fora da RPC; o `ROLLBACK` de uma RPC que falha desfaz o incremento do contador).
+- **Requisitos verificáveis (@data-engineer):**
+  1. `public.create_tutor`, `public.update_tutor`, `public.create_pet`, `public.update_pet` (`LANGUAGE sql`, `search_path=''`) → núcleo `private.*` `SECURITY DEFINER`, `search_path=''`, `OWNER postgres`; `REVOKE ALL … FROM PUBLIC, anon, authenticated`; `GRANT EXECUTE … TO service_role`. Nomes livres, desde que constem no `sprint0-security-contracts.test.ts` ampliado.
+  2. Ator validado por `private.clinical_actor_role(p_clinic_id, p_actor_user_id)` (aceita só `vet`/`clinic_admin`, clínica e membership ativas); falha → `P0002` (`clinic_not_found` no create, `tutor_not_found`/`pet_not_found` no update). `recepcao` recusada (D6).
+  3. Payload `jsonb` com lista fechada de chaves (as mesmas de `assertAllowedKeys` das rotas); chave extra, `clinic_id`, `created_by`, `id`, `data_obito` ou `status_paciente = 'obito'` → `22023`. `clinic_id` = `p_clinic_id` e `created_by` = `p_actor_user_id` no create; nunca alterados no update.
+  4. `pets`: tutor na mesma clínica (`tutor_not_found` se não); `update_pet` com `p_expected_status` opcional preservando a concorrência otimista de `pets/[id]/route.ts:209-211`.
+  5. `REVOKE INSERT, UPDATE ON` as 5 tabelas `FROM authenticated, anon`. As policies de INSERT/UPDATE permanecem (rollback = re-GRANT); o pgTAP falha se qualquer GRANT de INSERT/UPDATE voltar (`has_table_privilege` e `has_any_column_privilege`).
+  6. `CHECK (char_length(col) <= N)` `NOT VALID` + `VALIDATE` com os limites da tabela §6.4 do threat model (iguais aos das rotas); runbook com contagem de violadores como pré-checagem somente leitura.
+  7. pgTAP: `PRIV` direto como VA, AA e RA (AC8, AC10(c)); RPC como `service_role`: positivo com ator VA, `NF` com ator RA e com ator de outra clínica, `22023` nas chaves proibidas, `23514` com N+1 caracteres, `DELETE` continua `PRIV`.
+- **Requisitos verificáveis (@dev, Onda 2):** as 4 rotas chamam a RPC por `createServiceClient()` só depois do helper e do rate limit; `clinic_id`/ator vêm da sessão; nenhum `.from('tutores'|'pets').insert/update` sobra em `web/src` (teste de contrato); mapeamento `P0002`→404, `22023`/`23514`/`23503`→400, `42501`→403.
+- **Ordem:** M4 (RPC) antes de M5 (REVOKE) e as rotas migradas **na mesma entrega**; em produção há janela curta entre `db push` e deploy em que o app antigo falha ao salvar (sem corrupção) — o runbook marca janela de baixo uso.
+
+#### D2 — Lista aprovada de `storage.objects` e preflight
+
+- **Escolha:** lista aprovada = exatamente `reserved_upload_laudos` (INSERT) e `reserved_read_laudos` (SELECT) de P-07; nenhuma policy "de plataforma" é aceita (no banco local não há nenhuma outra policy no schema `storage`; P-07 também não mostra). Preflight **aborta sempre** que houver divergência, inclusive no replay (que é limpo e passa).
+- **Justificativa:** um aviso em migration não é lido por ninguém; o aborto transforma drift do painel em "pare" do `db push`. Comparar só nomes deixaria passar uma policy aprovada reescrita com `USING (true)`.
+- **Alternativa rejeitada:** só aviso em ambiente vazio; lista com policies de plataforma (não existem; aceitar genericamente abriria brecha).
+- **Requisitos verificáveis:**
+  1. `private.storage_policy_drift() RETURNS SETOF text` (só nomes, sem expressão), `search_path=''`, `EXECUTE` revogado de `PUBLIC`/`anon`/`authenticated`. Acusa: policy extra em `storage.objects`; aprovada ausente; aprovada com `cmd`, `roles` ≠ `{authenticated}`, não `PERMISSIVE`, ou com `qual`/`with_check` sem `private.can_access_reserved_laudo_object` e `'laudos'`; `storage.objects` sem RLS.
+  2. Migration: `DO $$` que chama a função e faz `RAISE EXCEPTION` listando os nomes se houver linha.
+  3. pgTAP permanente: `is_empty` da função; em transação, policy temporária extra → acusa; aprovada recriada com corpo `true` → acusa.
+  4. Policies em outras tabelas do schema `storage` (`buckets` etc.): não abortam a migration; entram na pré-checagem do runbook como "pare" e no verificador de leitura (AC27).
+
+#### D3 — Clínica ativa exige `clinic_admin`
+
+- **Escolha:** função `private.enforce_active_clinic_admin()` + duas `CONSTRAINT TRIGGER … DEFERRABLE INITIALLY DEFERRED FOR EACH ROW`: em `public.clinics` (`AFTER INSERT OR UPDATE OF status`, `WHEN (NEW.status = 'active')`) e em `public.clinic_memberships` (`AFTER UPDATE OR DELETE`, `WHEN (OLD.role = 'clinic_admin' AND OLD.status = 'active')`). **Sem aborto na migration**; protege só mudanças futuras; o runbook verifica `ativas_sem_admin = 0` antes do `db push` (AC6).
+- **Justificativa:** adiável permite criar clínica e primeiro admin na mesma transação; o `WHEN` limita o custo às mudanças que podem reduzir admins; não inventa admin; não dispara sobre a clínica padrão do replay (nenhum evento novo sobre ela); promover `vet` → `clinic_admin` (PROD-2) não dispara a trigger de membership, então o passo do runbook continua possível depois da migration.
+- **Alternativa rejeitada:** aborto condicional na migration (quebra `supabase db reset` pela clínica padrão sem admin, sem ganho: o runbook já para antes); trigger `IMMEDIATE` (impede criar clínica + admin em duas instruções).
+- **Requisitos verificáveis:**
+  1. Função `plpgsql`, `SECURITY DEFINER`, `search_path=''`, `OWNER postgres`, `EXECUTE` revogado de `PUBLIC`/`anon`/`authenticated`; **sem** bypass por `SESSION_USER` ou `request.jwt.claim.role`.
+  2. Clínica alvo = `NEW.id` (clinics) ou `OLD.clinic_id` (memberships; cobre `UPDATE … SET clinic_id`). `SELECT … FROM public.clinics WHERE id = … FOR UPDATE` antes de contar (evita duas transações concorrentes removendo cada uma um dos dois últimos admins). Clínica inexistente ou não `active` → retorna sem erro.
+  3. Sem admin ativo → `RAISE EXCEPTION USING ERRCODE = '23514', MESSAGE = 'active_clinic_requires_admin'`.
+  4. Nomes diferentes dos da cadeia superada (não usar `private.assert_active_clinic_has_admin`).
+  5. pgTAP conforme o roteiro §6.3 do threat model: `SET CONSTRAINTS <as duas> IMMEDIATE` antes da DML, negativos em `throws_ok(…, '23514')` (DELETE, desativar, rebaixar, mover `clinic_id`, criar clínica ativa sem admin, reativar suspensa sem admin); positivos (remover um de dois admins, promover vet, clínica suspensa, criar clínica + admin em modo adiado seguido de `lives_ok('SET CONSTRAINTS … IMMEDIATE')`); asserção de `tgdeferrable`/`tginitdeferred`.
+
+#### D4 — `profiles.role` nas rotas clínicas
+
+- **Escolha:** `profiles.role` permanece como barreira **adicional** (AND), nunca suficiente. O helper do AC11 exige membership ativa em clínica ativa com `membershipRole ∈ {vet, clinic_admin}`; sem isso, 403 `CLINIC_REQUIRED`, mesmo com `profiles.role` `vet` ou `admin`.
+- **Justificativa:** a invariante 2 proíbe autorizar **por** `profiles.role`; mantê-lo em conjunção só reduz acesso (um `tutor` com membership indevida continua fora) e mantém coerência com o proxy, que roteia `/lab` por ele. `profiles.role = 'admin'` não é bypass de tenancy.
+- **Alternativa rejeitada:** remover `profiles.role` das rotas clínicas (mudaria o contrato do proxy e das páginas, fora do escopo; ganho de segurança nulo).
+- **Requisitos verificáveis (@dev):** helper único; ordem autenticação → `profiles.role` → clínica/membership → (CSRF) → rate limit → corpo → mutação; contador e cota não são chamados quando 403; mutação com cookie de clínica presente e inválido → 403 (não cair silenciosamente na primeira membership, `server-clinic-context.ts:75-90`); testes: sem membership com `profiles.role='vet'` → `CLINIC_REQUIRED` (AC13); `recepcao` → `CLINIC_REQUIRED`; as 7 rotas antigas passam a checar também `membershipRole`.
+
+#### D5 — Valores de Auth em `supabase/config.toml` (local/CI; produção pelo runbook)
+
+- **Escolha:** `[auth.email] enable_confirmations = true`; `[auth] minimum_password_length = 10`; `password_requirements = "lower_upper_letters_digits"`; `[auth.email] otp_expiry = 1800`; `max_frequency = "60s"` (mantido); `[auth.rate_limit] email_sent = 2` (mantido até SMTP próprio, AC16); `secure_password_change = true` e `double_confirm_changes = true` (já estão); `[auth.email.template.<tipo>]` com `subject` e `content_path` para `confirmation`, `recovery`, `magic_link`, `invite`, `email_change`; `additional_redirect_urls` locais mantidas (produção: só URLs HTTPS exatas da callback e da página intermediária, sem `/**`, no runbook).
+- **Justificativa:** sem MFA, a senha é a única barreira: 10 caracteres com letras maiúsculas, minúsculas e dígitos é o nível intermediário suportado; símbolos pioram a UX sem ganho proporcional. 30 min reduz a janela de link vazado sem punir atraso comum de entrega de e-mail (o mesmo `otp_expiry` vale para confirmação de cadastro).
+- **Alternativa rejeitada:** `lower_upper_letters_digits_symbols` e mínimo 12 (atrito alto para o perfil de usuário); `otp_expiry = 900` (confirmação de cadastro expiraria com frequência).
+- **Impacto de UX para o dono:** senhas novas e trocas passam a exigir 10 caracteres com maiúscula, minúscula e dígito; senhas atuais continuam valendo até a próxima troca (comportamento do Auth para senhas existentes **não verificado**; conferir na documentação do Supabase Auth); links de e-mail valem 30 min.
+- **Chaves:** todas acima aparecem no `config.toml` atual gerado pela CLI (`:183-192`, `:204-218`, `:227-241`, comentários `:254-262`), o que indica suporte na 2.107.0. **Não verificado:** base do caminho de `content_path` (o exemplo comentado usa `./supabase/templates/…`) e se `[auth.email.notification.password_changed]` exige arquivo próprio. Como conferir: `supabase start` local com o TOML novo e, no Inbucket local (`[inbucket]`), disparar recuperação e ver o template; `supabase status` sem erro de parse.
+- **Requisitos verificáveis (@dev):** `CadastroForm.tsx:32-33,155-158` e `ResetForm.tsx:74-75,184-218` (e o texto de `redefinir-senha/page.tsx:45`) com o mesmo mínimo e mensagem; teste de unidade que lê o TOML e falha se qualquer valor acima regredir; prova de que nenhum teste depende de cadastro sem confirmação (os E2E usam `auth.admin.createUser` com `email_confirm: true`, `web/scripts/e2e-*.mjs`, e não são afetados).
+
+#### D10 — Rate limit distribuído sem sessão
+
+- **Escolha:** contador em Postgres, sem serviço externo. Tabela nova `private.anonymous_rate_limit_windows` (RLS + FORCE, sem GRANT a clientes) e `public.consume_anonymous_rate_limit(p_scope text, p_key_hash text)` `SECURITY DEFINER`, `search_path=''`, **`EXECUTE` só `service_role`**, mesma janela fixa de `consume_clinical_rate_limit`. A chave é `HMAC-SHA256(RATE_LIMIT_IP_PEPPER, escopo ‖ IP)` calculada no servidor; IP bruto nunca sai do processo. Rotas com sessão (`lab/active-clinic`) passam a usar `consume_clinical_rate_limit` com escopo novo (o que exige `CREATE OR REPLACE` da função em migration nova — aproveitar para trocar o `search_path` por `''`, achado P-10.b).
+- **Justificativa:** reaproveita o padrão já testado (`distributed_rate_limit_test.sql`) sem custo nem conta nova. `consume_clinical_rate_limit` não serve como está (chaveia por `auth.uid()`). Restringir a `service_role` impede que qualquer portador da anon key encha a tabela; o pepper impede calcular a chave de outra pessoa. É a única exceção registrada à invariante 3 (service role antes de autenticar): o cliente usado nesse caminho só chama esse RPC, que só toca a tabela do contador.
+- **Alternativa rejeitada:** firewall da plataforma (depende de plano, configuração fora do repositório e não testável no CI); serviço externo (conta/custo, decisão do dono); reutilizar a tabela atual com UUID derivado do hash (mistura semântica e limpeza de dois tipos de chave).
+- **Requisitos verificáveis:** escopos em allowlist (`auth_callback` 20/60 s, `auth_confirm` 10/60 s; `22023` para escopo desconhecido ou chave fora de `^[0-9a-f]{64}$`); limpeza extraída para função própria e testada; nenhuma coluna `inet` nem texto além do hash; nas rotas de autenticação, erro do RPC ou pepper ausente → 503 (falha fechada) com evento allowlisted sem PII; limite em memória continua como primeira camada; IP lido só do cabeçalho que a plataforma sobrescreve (**não verificado** qual, na Vercel; o @dev confere na documentação da Vercel e registra aqui), e fora da Vercel a chave é fixa. Calibração contra NAT: limites por minuto, não por hora; mensagem clara no 429.
+- **Nota:** chamadas de Auth feitas pelo servidor (`verifyOtp`, `exchangeCodeForSession`) chegam ao Supabase com o IP da Vercel, então o limite por IP do próprio Auth vira compartilhado; por isso o limite próprio nessas rotas é necessário (login, cadastro e recuperação saem do navegador e continuam sob o limite do Auth por IP do cliente).
+
+#### D12 — CSP com nonce e fonte única de headers
+
+Guia lido: `web/node_modules/next/dist/docs/01-app/02-guides/content-security-policy.md` (Next 16.4.5). Restrições do Next 16 que importam: o nonce é gerado no `proxy.ts` e posto no cabeçalho `Content-Security-Policy` **da requisição** (o Next extrai o `'nonce-…'` desse cabeçalho e o aplica sozinho aos scripts do framework) e da resposta; **toda página com nonce precisa ser renderizada dinamicamente** (geração estática, ISR e PPR deixam de valer; página estática recebe HTML sem nonce e quebra sob a CSP); em desenvolvimento é preciso `'unsafe-eval'`.
+
+- **Escolha:**
+  1. Nonce por requisição no `proxy.ts` (`crypto.randomUUID()` em base64, como o guia), aplicado a todo documento HTML; `layout.tsx` raiz lê `x-nonce` via `headers()` (isso torna todas as rotas dinâmicas — efeito aceito e medido) e passa `nonce` ao `ThemeProvider` do `next-themes` (único script inline próprio do app; os `<script type="application/ld+json">` não são executáveis).
+  2. `script-src 'self' 'nonce-<n>' 'wasm-unsafe-eval'` (+ `'unsafe-eval'` só com `NODE_ENV=development`). **Sem `'strict-dynamic'`:** todos os scripts do app são do mesmo domínio (`/_next/static`, `/vendor/tesseract`), então `'self'` basta; `'strict-dynamic'` faria o navegador ignorar `'self'` e a allowlist e confiar em qualquer script injetado por script confiável (por exemplo, extensões carregadas em tempo de execução pela biblioteca de analytics). Se o teste em navegador mostrar chunk bloqueado, reavaliar e registrar.
+  3. `'wasm-unsafe-eval'` **mantido**: `tesseract.js` 7.0.0 compila WASM (`ocr-worker.client.ts:44-45`, `corePath` em `/vendor/tesseract/core`); `pdfjs-dist` 6.2.108 roda em worker (`pdf-extractor.client.ts:69-73`). O worker carregado por URL usa a CSP da resposta do próprio script — por isso os caminhos estáticos fora do matcher continuam recebendo uma CSP-base (abaixo) com `'wasm-unsafe-eval'` e `worker-src 'self' blob:`.
+  4. `style-src 'self' 'unsafe-inline' https://fonts.googleapis.com` **sem nonce** (um nonce em `style-src` desliga o `'unsafe-inline'`). Justificativa: `framer-motion`, `recharts` e o SSR do React geram atributos `style=""`, que nonce não cobre; o risco de injeção de estilo é baixo comparado ao de script. Endurecimento futuro (`style-src-elem` com nonce + `style-src-attr 'unsafe-inline'`) fica registrado como melhoria, não exigida.
+  5. Host exato: `connect-src 'self' https://<host> wss://<host> <PostHog atual>`, `img-src 'self' data: blob: https://<host>` derivados de `NEXT_PUBLIC_SUPABASE_URL` por `new URL()`; em produção só `https:`; fora de produção aceita `http://127.0.0.1`/`localhost` (Supabase local) com `ws://`; variável ausente ou inválida → política sem o host (falha fechada, sem curinga). `https://supabase.com` em `img-src` sai se não houver uso (o @dev confere).
+  6. Captcha (AC15): domínios do provedor em `script-src`, `frame-src` e `connect-src` **só** com a variável pública presente.
+  7. **Fonte única:** `web/src/lib/security-headers.ts` exporta `buildContentSecurityPolicy({ nonce, env })` e os demais headers. O proxy aplica a CSP com nonce às respostas de documento; `next.config.ts` aplica os headers não-CSP a tudo e uma CSP-base **sem nonce** só aos caminhos excluídos do matcher (`/_next/static`, `/_next/image`, `/vendor`, `/images`, `/logo`, ícones), para que nenhuma resposta receba duas CSPs (duas CSPs impostas = interseção, quebraria o nonce). `web/vercel.json` perde o bloco de headers de segurança (`:2-43`), mantendo os `Cache-Control` de estáticos e os crons. As rotas `/api` continuam no matcher e recebem CSP restritiva sem nonce (`default-src 'none'; frame-ancestors 'none'`).
+  8. **Report-Only → impor:** variável `CSP_REPORT_ONLY=1` faz o proxy enviar a política nova em `Content-Security-Policy-Report-Only` **e** manter imposta a política atual (sem regressão de proteção durante a transição). Sem endpoint de relatório nesta story (evita superfície nova não autenticada); o dono confere o console nas páginas principais conforme o runbook e só então remove a variável. Em CI/local o padrão é impor.
+- **Alternativa rejeitada:** SRI experimental do Next (mantém estático, mas é experimental e não cobre o script inline do `next-themes`); nonce só em `/lab` e `/auth` com CSP com `'unsafe-inline'` no site público (deixaria o site público sem a proteção pedida pelo AC22).
+- **Requisitos verificáveis (@dev):** teste de unidade da função (sem `'unsafe-inline'` em `script-src`, sem `*.supabase.co`, nonce presente, falha fechada, captcha condicional, `'unsafe-eval'` só em dev); teste de que `vercel.json` não define `Content-Security-Policy` nem outro header de segurança; `curl -sI` local em documento, `/_next/static/…`, `/vendor/…` e `/api/health` mostrando **um** `Content-Security-Policy`; Playwright local (`/`, `/blog`, uma `/ferramentas/*`, `/auth/login`, `/lab` com sessão sintética) sem violação no console e nonce diferente entre duas requisições; medição de TTFB/tamanho de cache antes e depois registrada aqui (risco de desempenho aceito ou não pelo dono). Recomendação extra (fora dos ACs): restringir `images.remotePatterns` (`next.config.ts:46-52`) ao host exato.
+
+### @dev — blocos 2b, 2d, 2e
+
+**2026-12-02, @dev (Dex), modo YOLO com TDD.** Testes novos escritos e vistos vermelhos antes do código (falha de import/asserção), depois verdes. Blocos 2a e 2c não foram tocados (dependem da Onda 1); nenhum arquivo de `supabase/migrations`, `supabase/tests`, `migration-integrity.json`, rotas `api/{pets,tutores,laudos,lab}`, `parse-laudo`, `ip-rate-limit.ts` ou `server-rate-limit.ts` foi alterado.
+
+#### Decisões e desvios
+
+- **[AUTO-DECISION] D12, `wss://`** → omitido. Motivo: o app não usa Realtime (busca por `channel(`/`realtime` em `web/src`: 0). `connect-src` tem só `https://<host exato>`. Se Realtime entrar, acrescentar `wss://` do mesmo host em `security-headers.ts`.
+- **[AUTO-DECISION] D12, `https://supabase.com` em `img-src`** → removido (sem uso em `web/src`).
+- **[AUTO-DECISION] D12, `http:` do Supabase** → aceito só em loopback (`127.0.0.1`, `localhost`, `[::1]`) e nunca com `VERCEL_ENV=production`; qualquer outro valor (curinga, caminho, consulta, credenciais, `;`, espaço) devolve `null` e a CSP sai **sem host** (falha fechada). Desvio do texto de D12 ("fora de produção aceita loopback"): `next start` local roda com `NODE_ENV=production` e o E2E local usa Supabase em loopback; o critério passou a ser `VERCEL_ENV`.
+- **Desvio de D12 item 8 (Report-Only), com motivo verificado no código do Next 16.4.5:** o Next copia os headers de resposta do proxy para os headers da requisição (`next/dist/server/lib/router-utils/resolve-routes.js`, laço após `x-middleware-override-headers`) e extrai o nonce da **primeira** diretiva `script-src*` de `Content-Security-Policy`, só olhando `-Report-Only` se ela não existir (`server/app-render/get-script-nonce-from-header.js`). Com a "política atual imposta" sem nonce, a renderização saía sem nonce e o Report-Only acusava 3 violações por página (observado em navegador). Solução: na fase `CSP_REPORT_ONLY=1` o proxy envia (a) `Content-Security-Policy` de transição = estrutura nova, host exato, `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'`, precedida de `script-src-attr 'nonce-…' 'unsafe-inline'` (o nonce não libera nada em atributo; o único efeito é bloquear handlers inline em atributos, que o React não usa) e (b) `Content-Security-Policy-Report-Only` com a política final. Teste usa o extrator do próprio Next para provar que o nonce chega à renderização nas duas fases. A variável é só de runtime (proxy); `next.config.ts` não a lê.
+- **D12 item 7 (onde aplicar):** como decidido. Proxy: CSP com nonce em documentos e `default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'` em `/api`. `next.config.ts`: headers sem CSP em `/(.*)` e CSP-base sem nonce (`STATIC_ASSET_CONTENT_SECURITY_POLICY`, com `'wasm-unsafe-eval'` e `worker-src 'self' blob:`, sem host remoto) só nas 12 exclusões do matcher (`PROXY_EXCLUDED_STATIC_SOURCES`, sincronizadas com o matcher literal por teste). `vercel.json` sem headers de segurança. O proxy sobrescreve `x-nonce` e `Content-Security-Policy` vindos do cliente.
+- **D5:** aplicado como decidido (`minimum_password_length = 10`, `password_requirements = "lower_upper_letters_digits"`, `enable_confirmations = true`, `otp_expiry = 1800`, `max_frequency = "60s"` e `email_sent = 2` mantidos, 5 templates ligados com `subject` e `content_path`). `[auth.email.smtp]` e `[auth.captcha]` comentados com `env(SUPABASE_AUTH_SMTP_PASSWORD)`/`env(SUPABASE_AUTH_CAPTCHA_SECRET)`. Formulários: `web/src/lib/password-policy.ts` (mensagens em português) usado por `CadastroForm` e `ResetForm`; texto de `redefinir-senha/page.tsx` atualizado.
+- **D7 (captcha, não decidido):** implementação neutra aos dois provedores do Supabase Auth. Ativa só com **as duas** variáveis públicas `NEXT_PUBLIC_CAPTCHA_PROVIDER` (`turnstile` | `hcaptcha`) e `NEXT_PUBLIC_CAPTCHA_SITE_KEY` (formato validado). Sem elas: nenhum widget, nenhum script, nenhum token, CSP inalterada. Com elas: `options.captchaToken` em `signInWithPassword`, `signUp` e `resetPasswordForEmail`, token exigido antes do envio e descartado após cada chamada; CSP ganha só os hosts do provedor (Turnstile: `script-src`/`frame-src` `https://challenges.cloudflare.com`; hCaptcha: `script-src`/`frame-src`/`style-src`/`connect-src` `https://hcaptcha.com https://*.hcaptcha.com`, conforme documentação dos provedores; **não verificado em navegador com chave real**). As variáveis públicas são embutidas no build e lidas pelo proxy em runtime: o runbook precisa defini-las antes do deploy e ligar `[auth.captcha]` no painel com o `secret`.
+- **AC17/AC18:** página `/auth/confirmar` (GET só renderiza formulário com `token_hash`, `type` e `next` ocultos; sem cliente do Supabase) + `POST /auth/confirmar/verificar` (única chamada `verifyOtp` em `web/src`). Ordem do POST: mesma origem estrita (exige `Origin` igual ao host ou `Sec-Fetch-Site: same-origin`; `Referer` sozinho, `Origin: null`, `same-site`/`cross-site`/`none` → 403) → rate limit → `application/x-www-form-urlencoded` até 4 KiB → allowlist de tipos → `verifyOtp` → 303. `next` re-saneado por `safeInternalRedirectPath`. Recovery preservado (marcador `vetdorim_recovery_verified` e `/auth/recuperar-senha?error=link_expirado`); demais tipos usam o mesmo `resolveSessionRedirect` do callback (extraído para `web/src/lib/auth-callback.ts`). Callback GET com `token_hash` → 303 para a página (link antigo continua funcionando); `proxy.ts` faz o mesmo para `token_hash` em qualquer caminho, preservando só os três parâmetros; ramo PKCE `code` intacto. **Rate limit:** limite em memória `auth_confirm` 10/60 s como ponto de extensão com `TODO(ITER-003 AC20)` no handler; o contador distribuído é do bloco 2c.
+- **AC25:** job reduzido ao endpoint do site com `CRON_SECRET`; sem `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_KEY`, `SUPABASE_URL` nem `/rest/v1/`; falta do segredo ou HTTP fora de 2xx → `exit 1`. **Pendência do dono (runbook, D13):** remover o segredo `SUPABASE_SERVICE_ROLE_KEY` do GitHub e decidir a rotação da chave.
+
+#### Evidências (saídas reais, 2026-12-02)
+
+- **Gates (da raiz):** `npm run lint` OK; `npm run typecheck` OK; `npm test` **362/362** (linha de base 330 + 32 novos); `npm run check:edge` "Edge Function configuration PASS"; `npm --prefix web run build` exit 0 (envs placeholder de `ci.yml:73-74`); `npm --prefix web run check:sprint-3-safety` passou.
+- **`config.toml` validado pela CLI 2.107.0 sem tocar no banco:** cópia em diretório descartável com `project_id` trocado, `supabase status` → o parse e a validação passam e o comando só falha ao procurar o contêiner inexistente. Controles negativos na mesma cópia: `content_path` inexistente → "Invalid config for auth.email.template.recovery.content_path"; `password_requirements = "bogus"` → "must be one of [...]". Isso também prova que `content_path` é relativo à raiz do projeto. **`supabase db reset`/`start` com o TOML novo não foi executado por mim** (banco local em uso pelo @data-engineer): validado no replay pela Onda 1/QA.
+- **Nenhum teste depende de cadastro sem confirmação:** busca por `signUp`/`auth/v1/signup` em `web/tests`, `web/scripts`, `supabase/tests`: só o teste novo de contrato; os E2E criam usuários com `auth.admin.createUser({ email_confirm: true })` e senha `VetRim-<12 base64url>!9` (21 caracteres, maiúscula, minúscula e dígito: atende a D5); pgTAP insere direto em `auth.users`.
+- **`curl` local (`next start`, build novo):** exatamente **1** `Content-Security-Policy` em `/`, `/auth/login`, `/auth/confirmar`, `/blog`, `/lab` (307), `/nao-existe` (404), `/icon.png` (com nonce); `/api/health` (`default-src 'none'`); `/_next/static/chunks/*.js`, `/vendor/tesseract/worker.min.js`, `/favicon.ico`, `/robots.txt`, `/images/*` (CSP-base, sem nonce). Nonce diferente em 3 requisições seguidas. Todos os `<script>` executáveis com `nonce`; o único sem nonce é `type="application/ld+json"` (não executável). Headers não-CSP (`X-Frame-Options`, HSTS etc.) presentes em documento e estáticos. POST de outra origem → 403; POST sem `Origin`/`Sec-Fetch-Site` → 403; `GET /auth/confirmar/verificar` → 405; `HEAD /auth/confirmar?...` → 200 sem consumo; POST recovery com token falso → 303 para `link_expirado` e marcador expirado; `next=//evil.example` → 303 para `/auth/login?error=callback`; `/auth/callback?token_hash=…&next=//evil.example` → 303 para `/auth/confirmar?token_hash=…&type=recovery` (sem `next`). Nenhum token apareceu no log do servidor (a única linha de erro é do SDK ao resolver o host placeholder).
+- **Navegador (Playwright pré-instalado, Chromium, temas claro e escuro, 10 caminhos × 2 = 20 cargas):** `/`, `/blog`, `/blog/estadiamento-iris-doenca-renal-cronica`, `/ferramentas/calculadora-tfg`, `/legal/termos`, `/auth/login`, `/auth/cadastro`, `/auth/recuperar-senha`, `/auth/confirmar?…`, `/lab` (sem sessão → login). Modo imposto: **0 violações de CSP, 0 erros de console**, tema aplicado nas 20; alternância de tema clica, grava `theme=dark` e persiste após recarregar; animações (framer-motion) chegam ao estado final (9 de 13 elementos com `style` de opacidade visíveis após rolagem, 0 ocultos; os demais são decorativos com opacidade parcial). Prova de bloqueio (A19): script inline injetado no DOM **não executa** (`enforce:script-src-elem`) e imagem para host externo é bloqueada (`enforce:img-src`). Modo `CSP_REPORT_ONLY=1`: 0 violações nas 20 cargas; o mesmo script injetado executa (transição) e é reportado (`report:script-src-elem`). `/lab` com sessão sintética **não verificado** (sem Supabase local disponível para mim nesta sessão).
+
+#### Medição estático × dinâmico (saída do `next build`, mesmos envs)
+
+| Rota | Antes | Depois |
+|---|---|---|
+| `/` | ○ estática | ƒ dinâmica |
+| `/_not-found` | ○ | ƒ |
+| `/auth/cadastro` | ○ | ƒ |
+| `/blog` | ○ | ƒ |
+| `/blog/[slug]` (3 posts) | ● SSG (`generateStaticParams`) | ƒ |
+| `/ferramentas` | ○ | ƒ |
+| `/ferramentas/{calculadora-tfg, controle-de-peso, dieta-renal, estadiamento-iris, fluidoterapia, planilha-laboratorial, reposicao-eletrolitica}` | ○ (7) | ƒ (7) |
+| `/legal/privacidade`, `/legal/termos` | ○ (2) | ƒ (2) |
+| `/apple-icon.png`, `/icon.png`, `/robots.txt`, `/sitemap.xml` | ○ | ○ (sem mudança) |
+| demais (`/lab/*`, `/portal`, `/auth/*` restantes, `/api/*`) | ƒ | ƒ (sem mudança) |
+
+Total: **16 páginas HTML deixam de ser pré-renderizadas** (13 ○ + 3 ●). O `Cache-Control` dessas páginas passa de `s-maxage=31536000` (cacheável na CDN) para `private, no-cache, no-store, max-age=0, must-revalidate` (cada visita renderiza no servidor). TTFB local (mediana de 20 requisições, `next start` na mesma máquina, sem rede; serve só para ordem de grandeza): `/` 5,0 → 13,0 ms; `/blog` 2,4 → 8,9 ms; post do blog 2,6 → 15,2 ms; `/ferramentas/calculadora-tfg` 2,2 → 7,0 ms; `/legal/termos` 2,3 → 9,1 ms; `/auth/cadastro` 2,3 → 6,0 ms; `/auth/login` (já dinâmica) 9,5 → 6,3 ms. Na Vercel o custo real é a perda do cache de borda (invocação de função por visita) e não foi medido aqui. **Decisão de aceitar o custo é do dono**; alternativa registrada em D12 (SRI experimental) mantém estático mas não cobre o script de tema.
+
+#### Pendências e itens não verificados
+
+- `/lab` com sessão sintética no navegador; Playwright oficial (`npm run test:e2e`) não executado (usei script próprio com o Chromium pré-instalado).
+- Captcha com chave real dos provedores (CSP e widget) — depende de D7.
+- `supabase start`/`db reset` com o TOML novo e envio real de e-mail pelo Inbucket — validação no replay pela Onda 1/QA.
+- Recomendação fora dos ACs ainda aberta: `images.remotePatterns` com `*.supabase.co` em `next.config.ts`.
+- Exclusões do matcher são por prefixo (`favicon\.ico`, `images/`…): um 404 em caminho como `/favicon.icoX` sai sem CSP de documento (só headers não-CSP). Risco baixo; registrar na revisão adversarial.
+- Runbook (Onda 3): `CSP_REPORT_ONLY=1` no primeiro deploy e remoção após conferência; variáveis de captcha; templates novos só depois do deploy; remoção do segredo do GitHub e rotação (D13); URLs de redirecionamento de produção incluindo `/auth/confirmar`.
+- `web/tests/unit/iter003-tenancy-negative-guard.test.ts` (do @data-engineer) ainda não está no script `test` de `web/package.json`; eu só acrescentei os meus quatro arquivos — atenção ao mesclar.
+
+### @dev — blocos 2a, 2c
+
+**2026-12-02, @dev (Dex), modo YOLO com TDD.** Cada teste novo foi visto vermelho (import inexistente ou asserção) antes do código. Nada em `supabase/migrations`, `supabase/tests`, `migration-integrity.json`, runbooks ou `docs/STATUS.md` foi alterado. Banco local usado só em transação com `ROLLBACK`.
+
+#### Decisões e desvios
+
+- **Helper (D4, AC11–AC13):** `authorizeClinicalRoute(supabase, { mutation })` em `server-authorization.ts`. Ordem: sessão → `profiles.role ∈ {vet, admin}` (barreira adicional) → membership ativa em clínica ativa com papel `vet`/`clinic_admin`; senão 403 `CLINIC_REQUIRED` (evento `authorization_forbidden`, `code: CLINIC_REQUIRED`, sem IDs). Resolve a clínica com `listActiveUserClinics` + `resolveActiveClinicFromList`, a mesma regra do layout de `/lab`, o que também fecha a brecha do fallback antigo (`server-clinic-context.ts:75-90` não filtrava clínica suspensa). **Mutação** com cookie de clínica presente e inválido (malformado, sem membership ativa ou clínica não ativa) → 403, sem cair na primeira membership (T-ISO-10); **leitura** (`lab/export`, `laudos/[id]/status`) mantém o fallback do layout. Para distinguir "ausente" de "malformado", `server-active-clinic.ts` ganhou `readActiveClinicCookieState()`. `authorizeClinicAccess` ficou como estava (só os testes antigos o usam; o inventário proíbe nas rotas clínicas).
+- **13 rotas clínicas** chamam o helper **antes** de CSRF, rate limit, cota, corpo e service role (T-RT-3: antes `export`, `results-local`, `review`, `reject`, `exames-manuais` consumiam o contador antes de negar). Blocos `CLINIC_REQUIRED` repetidos e condicionais `authorization.clinicId ? … : {}` removidos; `lab/export` passa a devolver `code: 'CLINIC_REQUIRED'` (via `authorizationFailureJson`, que ganhou o caso).
+- **D1 nas 4 rotas:** validação, mensagens e respostas da rota preservadas; depois de helper + CSRF + `consumeClinicalRateLimit`, `createServiceClient().rpc(create_tutor|update_tutor|create_pet|update_pet)` com `p_clinic_id`/`p_actor_user_id` da sessão. `whatsapp`/`notas` continuam aceitos e descartados (não vão à RPC). `lgpd_aceito: body.lgpd_aceito === true` (o banco grava `now()`). Removidos o lookup de tutor e a leitura prévia de status do `pets/[id]`: a RPC confere tutor da mesma clínica e trava a linha (`FOR UPDATE`), recusando troca de status de pet em óbito; `p_expected_status` vai `null` (a tela não envia o status que mostrou). Mapeamento em `web/src/lib/tenant-write-rpc.ts`: `P0002 clinic_not_found`→403 `CLINIC_REQUIRED`; `tutor_not_found`/`pet_not_found`→404; `22023 death_workflow_required`→409 `DEATH_WORKFLOW_UNAVAILABLE`; `P0001 state_conflict`→409 `STATE_CONFLICT`; `P0001 death_status_immutable`→409 `DEATH_STATUS_IMMUTABLE`; demais `22023`, `23514`, `23503`, `22P02`→400 `VALIDATION`; `23505`→409 `CONFLICT` (preserva o contrato anterior); 0 linhas ou outro erro→500 `DATABASE`. Log só `{ code, message }` com `message` restrito a token `^[a-z_]{1,48}$` (senão `other`); `details`/`hint` nunca lidos. Corpo de resposta sempre com mensagem fixa.
+- **[AUTO-DECISION] `42501` da RPC → 500 `INTERNAL` + evento crítico `privileged_rpc_denied`** (limiar 1). Motivo: o helper já autorizou o usuário; `42501` vindo do cliente service role significa chave errada no servidor ou GRANT perdido (configuração), não falta de permissão do usuário. Um 403 esconderia a falha de configuração atrás de uma mensagem de permissão e não dispararia alerta. D1 sugeria 403; o contrato da Onda 1 sugeria 500 — fico com o contrato.
+- **`lab/active-clinic`:** POST passa a usar `consumeClinicalRateLimit(active_clinic_switch)` (30/60 s por usuário, falha fechada 503 `RATE_LIMIT_UNAVAILABLE`); DELETE (só apaga o cookie) continua no limite em memória. Classificada no inventário como "seleção de clínica" (não usa o helper: valida a membership pedida).
+- **Inventário (AC12):** `clinic-required-routes.test.ts` percorre **todo** `web/src/app/**/route.ts` (24, incluindo `auth/*`), exige classificação (clínica / cron / health / seleção de clínica / auth, com justificativa) e reprova rota nova ou sobra no inventário. Rota clínica precisa da chamada literal `authorizeClinicalRoute(supabase, { mutation: <bool> })` antes de `consumeClinicalRateLimit(`, corpo, `createServiceClient()` e `.rpc(`, e não pode conter o helper antigo nem condicional de `clinic_id`. Cron precisa de `CRON_SECRET` + comparação; não clínica não pode ler tabela clínica.
+- **Testes de handler (AC9, AC13):** os handlers REAIS das 4 rotas e das 2 rotas de autenticação rodam em `node:test` por um hook de módulo (`web/tests/unit/support/route-module-hooks.mjs`) que resolve `@/` para `src/` e troca `@/lib/supabase/{server,service}` e `next/headers` por dublês (`support/fake-*.ts`, `support/fake-supabase.ts`). Isso adianta, só para estas rotas, a "execução real dos handlers" da Sprint 4.
+- **`database.ts`:** a CLI não gera tipos neste ambiente (o arquivo já era escrito à mão, ver cabeçalho). Acrescentados à mão, conferidos contra o SQL de M4/M6: `create_tutor`, `update_tutor`, `create_pet`, `update_pet` (args e `RETURNS TABLE`), `consume_anonymous_rate_limit` e o escopo `active_clinic_switch`.
+- **Contador sem sessão (D10, AC20):** `web/src/lib/distributed-ip-rate-limit.ts`. Chave = `HMAC-SHA256(RATE_LIMIT_IP_PEPPER, "<escopo>:<IP>")` em hex minúsculo (64); IP nunca vai ao banco nem ao log. Pepper com menos de 32 caracteres conta como ausente. Pepper ausente → `unavailable` **sem criar** o cliente service role; erro do RPC, exceção, 0 linhas ou linha malformada → `unavailable` (evento `distributed_rate_limit_unavailable`, `code` `RATE_LIMIT_PEPPER_MISSING` ou `RATE_LIMIT_UNAVAILABLE`); `allowed=false` → 429 com `Retry-After` (evento `rate_limit_exceeded`, `IP_RATE_LIMITED`). `checkAuthRouteRateLimit` mantém o limite em memória como primeira camada. Aplicado em `auth/callback` (20/60 s) e `auth/confirmar/verificar` (10/60 s; `TODO(ITER-003 AC20)` removido; `decideEmailConfirmation` responde 503 sem chamar `verifyOtp`). Exceção à invariante 3 restrita a esse RPC: o cliente é injetado pela rota e só chama `consume_anonymous_rate_limit`.
+- **Origem do IP — NÃO VERIFICADO por fonte nesta sessão:** a documentação da Vercel não pôde ser consultada (o proxy de saída recusou `vercel.com` com 403). Decisão conservadora documentada em `web/src/lib/client-ip.ts`: só com `VERCEL=1` (variável de sistema da plataforma) é lido **apenas** `x-real-ip`, validado com `net.isIP` (≤45 caracteres); `x-forwarded-for` nunca é lido. Fora da Vercel, ou com valor ausente/inválido, a chave é fixa `unknown` (cabeçalho forjado não troca o balde; falha para o lado restritivo). O limite em memória (`ip-rate-limit.ts`, usado também por crons e health) passou a usar o mesmo resolvedor. Fundamento (memória, não conferido hoje): a Vercel documenta `x-real-ip` e `x-forwarded-for` como definidos pela borda com o IP do cliente, sobrescrevendo o valor enviado. **Risco se a premissa falhar:** se `VERCEL` não estiver definido em runtime ou `x-real-ip` não vier, todos os clientes caem no balde `unknown` (10 confirmações/min para o site inteiro). Conferência para o runbook: em preview, 11 POSTs em `/auth/confirmar/verificar` com `x-real-ip` forjado diferente a cada um devem dar 429 no 11º só se o cabeçalho for ignorado; e 2 clientes de redes diferentes não podem se bloquear mutuamente.
+- **Edge Function (AC19):** `decideDistributedRateLimit({ anonKeyPresent, rpcError, rows })` e `distributedRateLimitUnavailableResponse()` (503, mensagem sem detalhe) em `contracts.ts`. `index.ts` deixou de pular o contador sem `SUPABASE_ANON_KEY` e de seguir em erro: `unavailable` → `console.warn("[parse-laudo] event=distributed_rate_limit_unavailable")` + 503 **antes** de ler o corpo, do lookup do laudo, de `claim_laudo_ia` (cota), do download e do provedor; exceção do RPC também conta como erro.
+- **Telemetria (AC21):** eventos novos em `SECURITY_EVENT_TYPES` (as estruturas de contagem passaram a derivar da allowlist): `distributed_rate_limit_unavailable` (3 em 15 min, crítico), `privileged_rpc_denied` (1, crítico), `auth_confirm_failed` (10, médio; registrado quando `verifyOtp` falha, sem token, tipo de erro ou e-mail). Camada nova `auth`. `sanitizeTelemetryScope` passou a redigir escopo com cara de IPv4/IPv6. `CLINIC_REQUIRED` usa o evento existente `authorization_forbidden`. **Lista para a Onda 3 (log drain/regras):** os três eventos acima + `authorization_forbidden` com `code=CLINIC_REQUIRED` + `rate_limit_exceeded` com `layer=rate_limit_db` e `scope ∈ {auth_callback, auth_confirm, active_clinic_switch}`; na Edge Function, a linha `[parse-laudo] event=distributed_rate_limit_unavailable`.
+
+#### Evidências (saídas reais, 2026-12-02)
+
+- **Gates (da raiz):** `npm run lint` OK; `npm run typecheck` OK; `npm test` **420/420** (362 da linha de base + 5 da guarda do AC2 + 53 novos); `npm run check:edge` "Edge Function configuration PASS"; `npm --prefix web run build` exit 0 (envs placeholder de `ci.yml`); `npm run check:migrations` PASS (43); `npm run audit:staging` `"ok": true`.
+- **Testes novos:** `clinic-required-routes.test.ts` (13: helper com controle positivo, AC13 com `profiles.role` vet e admin, `recepcao`, clínica suspensa e membership inativa, T-ISO-10 em mutação e fallback em leitura, cookie válido entre várias clínicas, `profiles.role` como AND, 401/503, telemetria sem IDs, inventário); `iter003-tutores-pets-routes.test.ts` (14: sem sessão, sem clínica, `recepcao`, vet de outra clínica com cookie de A e sem cookie, `clinic_id`/`created_by` no corpo, 429/503 antes do service role, sucesso das 4 RPCs com argumentos exatos, 17 erros do contrato × rotas aplicáveis sem vazar `details`/`hint`/CPF/nome em resposta ou log, 0 linhas → 500, nenhum `.from('tutores'|'pets').insert/update/upsert/delete` em `web/src`; em toda negação o cliente service role não é criado e `consume_clinical_rate_limit` não é chamado); `iter003-distributed-rate-limit.test.ts` (14); `iter003-parse-laudo-rate-limit.test.ts` (7: permitido, limitado, erro, chave ausente, vazio/malformado, 503 sem detalhe, ordem no `index.ts`); `iter003-security-events.test.ts` (3). Ampliados: `sprint0-security-contracts.test.ts` (funções da ITER-003: `search_path = ''`, `OWNER postgres`, `REVOKE … FROM PUBLIC, anon, authenticated, service_role`, `GRANT` só `service_role` nas RPCs e nenhum nos helpers/trigger, exceção explícita `public.consume_clinical_rate_limit`, sem `DROP TABLE`/`TRUNCATE`/`DROP COLUMN`, `REVOKE INSERT, UPDATE` nas 5 tabelas; asserção de LGPD migrada para o payload + `now()` do SQL); `server-rate-limit.test.ts` (escopos do app = `CASE` da M6). Contratos antigos migrados para o helper novo sem afrouxar (`tenancy-context`, `production-safety`, `iter002-laudo-ia-flow`, `laudo-reservation-contracts`, `local-extraction`, `pet-death-workflow`, `multi-clinic-switcher`, `iter003-auth-email-confirmation`); onde a regra saiu da rota para a RPC, o teste passou a ler o SQL (ex.: `FOR UPDATE`, `state_conflict`, `death_status_immutable`, filtros por `p_clinic_id`).
+- **Banco local (transação com `ROLLBACK`, `service_role` via `SET LOCAL ROLE` + claims):** os payloads exatamente como as rotas montam foram aceitos por `create_tutor` (com `lgpd_aceito:false` → `lgpd_aceito_em` nulo), `update_tutor` (`{telefone, email:null}`), `create_pet` (opcionais `null`, `status_paciente:'ativo'`) e `update_pet` (`{idade_anos:null, status_paciente:'alta'}` e `{tutor_id}`, `p_expected_status` nulo); `update_tutor` com `nome:null` → `22023 invalid_field` (a rota nunca envia). Nenhum defeito encontrado nas RPCs.
+
+#### Envs novas exigidas em produção (Onda 3)
+
+| Variável | Onde | Regra |
+|---|---|---|
+| `RATE_LIMIT_IP_PEPPER` | Vercel, **só servidor** (nunca `NEXT_PUBLIC_*`), Production e Preview | segredo aleatório com **≥ 32 caracteres** (sugestão: `openssl rand -hex 32`); sem ela `auth/callback` e `auth/confirmar/verificar` respondem **503**; criar **antes** do deploy. Trocar o valor zera as janelas (efeito só de 60 s). |
+| `SUPABASE_SERVICE_ROLE_KEY` | Vercel (já existe) | agora também exigida pelas rotas de autenticação (contador) e por `tutores`/`pets` (RPCs); ausente → 503 nas de autenticação e 500 nas de escrita |
+| `VERCEL=1` | sistema da Vercel (não criar) | premissa de `client-ip.ts`; conferir em preview conforme acima |
+| `SUPABASE_ANON_KEY` | segredo da Edge Function `parse-laudo` | agora **obrigatória**: ausente → 503 em toda análise (antes o contador era pulado). Se o Supabase não injetar automaticamente (não verificado), definir antes do deploy da função |
+
+#### Pendências e itens não verificados
+
+- **Não verificado:** cabeçalho de IP da Vercel e presença de `VERCEL=1` em runtime (fonte bloqueada nesta sessão; ver decisão e conferência acima); chamada das RPCs pelo PostgREST real (o REST local estava parado; o contrato foi exercido em SQL direto como `service_role`); Edge Function em Deno (`deno check`/`deno lint` não estão instalados aqui; só `check:edge`).
+- Marcadores `PENDENTE-@dev` do @devops (runbook §4.1, §4.2, §7 e `observabilidade-alertas-seguranca.md` §5.2): não editei esses arquivos (fora do meu escopo nesta rodada); o conteúdo para preenchê-los está nesta subseção (tabela de envs, comportamento da `parse-laudo`, lista de eventos e limiares).
+- Checkbox da Onda 1 "Guarda de existência… falta só registrar a guarda no script `test`": a guarda **foi registrada** em `web/package.json` por mim; deixo a marcação para o dono do item.
+- Observação para a revisão adversarial: `laudos/reserve` passa o helper, mas a RPC `reserve_laudo_upload` decide a clínica pelo pet (não recebe `p_clinic_id`); um vet de duas clínicas pode reservar laudo de pet da outra clínica em que também é membro, mesmo com a ativa diferente. Autorização correta no banco; só desalinhamento com a clínica da tela. Fora do escopo do AC11 (não alterei SQL).
+- Janela de deploy (já no threat model §6.5): entre o `db push` (M5 revoga escrita direta) e o deploy deste app, salvar tutor/paciente falha no app antigo.
+
+### @data-engineer — Registro da Onda 1 (banco)
+
+**2026-12-02, @data-engineer (Dara).** Só banco local/CI (Supabase CLI 2.107.0, Postgres 17.6); nada contra produção, nenhuma credencial. Dados de teste sintéticos (UUIDs fixos, e-mails `@example.invalid`).
+
+#### Migrations (append-only, M1–M6 do threat model §6.1)
+
+| # | Arquivo | O que faz |
+|---|---|---|
+| M1 | `20261202120000_iter003_storage_policy_preflight.sql` | `private.storage_policy_drift()` (só rótulos `unexpected:`/`missing:`/`altered:`/`rls_disabled:` + nome) e `private.assert_storage_policy_allowlist()`; bloco `DO` que aborta a migration com `storage_policy_drift` (DETAIL = nomes) |
+| M2 | `20261202120100_iter003_active_clinic_requires_admin.sql` | `private.enforce_active_clinic_admin()` + `ctrg_clinics_active_requires_admin` e `ctrg_memberships_keep_active_admin` (`DEFERRABLE INITIALLY DEFERRED`), sem bypass, sem aborto sobre dados existentes, `FOR UPDATE` na clínica |
+| M3 | `20261202120200_iter003_tenant_text_limits.sql` | 20 `CHECK (char_length(col) <= N)` `NOT VALID` + `VALIDATE` (limites do §6.4 = rotas) |
+| M4 | `20261202120300_iter003_tutores_pets_write_rpc.sql` | `public/private.create_tutor`, `update_tutor`, `create_pet`, `update_pet` + helpers internos (sem EXECUTE para nenhum papel de API) |
+| M5 | `20261202120400_iter003_revoke_direct_writes.sql` | `REVOKE INSERT, UPDATE` das 5 tabelas `FROM authenticated, anon` (policies ficam) |
+| M6 | `20261202120500_iter003_anonymous_rate_limit.sql` | `private.anonymous_rate_limit_windows` (RLS+FORCE, sem GRANT), `public/private.consume_anonymous_rate_limit`, `private.purge_anonymous_rate_limit_windows`; `consume_clinical_rate_limit` ganha `active_clinic_switch` (30/60 s) e `search_path = ''` |
+
+Nenhuma contém `DROP TABLE`, `TRUNCATE` ou remoção de coluna (busca textual vazia). Todas as funções `SECURITY DEFINER` novas: `SET search_path = ''`, `OWNER postgres`, `REVOKE ALL … FROM PUBLIC, anon, authenticated, service_role` e `GRANT EXECUTE` só a `service_role` quando é RPC.
+
+#### Decisões confirmadas e desvios em relação ao threat model
+
+- **D1 = (i), D2, D3, D10: confirmados** como registrados pelo cyber-chief. Desvios, todos para mais restrito:
+  1. **M1 compara a expressão inteira** (deparse de `pg_policies` sem espaços) em vez de "contém `can_access_reserved_laudo_object` e `'laudos'`": a busca por substring aceitaria o corpo aprovado com `OR true` anexado ou com a flag de reserva trocada (`true`→`false`); os dois casos estão no pgTAP. Risco: se o deparse de produção diferir só na forma, a M1 aborta o `db push`; o verificador `09` (I3-01) mostra isso **antes**, na pré-checagem. A função é `SECURITY INVOKER` (lê só catálogo).
+  2. **M4 checa o tamanho antes de gravar** e responde `23514 field_too_long` com DETAIL = nome do campo. Achado da autorrevisão: o erro do próprio `CHECK` traz `Failing row contains (…)` com a linha inteira (nome, CPF, telefone) no DETAIL, que o PostgREST devolve ao servidor. O `CHECK` continua como segunda barreira (caminho `postgres`/legado). Teste: `direct_write_closure_test.sql` afirma `23514|field_too_long|cidade`, sem linha.
+  3. **M4 valida também o formato** que as rotas validam (e-mail, CPF com 11 dígitos depois da normalização da rota, UF `^[A-Z]{2}$`, espécie na lista, faixas numéricas), lista fechada sem `whatsapp`/`notas` (a rota aceita e descarta essas chaves hoje; o @dev simplesmente não as envia).
+  4. **M6 segue o padrão wrapper** (`public` `SECURITY INVOKER` → `private` `SECURITY DEFINER`), não `public` `DEFINER` como o §6.1 sugeria, para casar com o contrato de `sprint0-security-contracts.test.ts`. A tabela também tem `CHECK` da allowlist de escopos.
+  5. **`consume_clinical_rate_limit` com `search_path = ''`** (D10): a asserção existente de `distributed_rate_limit_test.sql` (que exigia `pg_catalog, private, auth`) foi atualizada para o valor vazio — mais restrita, não afrouxada.
+  6. **M2:** a trigger de membership dispara em qualquer `UPDATE` de linha que era admin ativo (não só em mudança de papel/status/clínica); custo desprezível e a checagem é idempotente.
+- **Interpretação do AC1(a) (para o @po/@qa confirmarem):** com D1 = (i) não resta escrita direta de `authenticated` nas cinco tabelas. O controle positivo de **escrita** do Vet A é (1) upload no path da própria reserva pendente em `storage.objects` como `authenticated` e (2) `create_tutor` como `service_role` agindo pelo Vet A; o de **leitura** continua como `authenticated` nas 10 tabelas + storage.
+- **Fatos observados na matriz que diferem do §3 do threat model:** `DELETE` em `storage.objects` por `authenticated` dá `42501` (trigger de plataforma `storage.protect_delete`), não "0 linhas"; o teste afirma o erro. `record_pet_death` com `p_clinic_id` de outra clínica responde `42501 actor_not_authorized` (comportamento pré-existente da Sprint anterior); a matriz usa `p_clinic_id` = A com pet de B → `pet_not_found`.
+- **AC6:** sem aborto na M2; o replay mantém a clínica padrão `…c11c` ativa e sem admin (afirmado no `active_clinic_admin_test.sql`); a promoção vet → `clinic_admin` (PROD-2) continua possível depois da migration (afirmado).
+- **Fixtures existentes:** nenhuma precisou mudar (a checagem adiada nunca dispara em `ROLLBACK`); só a asserção de `search_path` citada no item 5.
+
+#### Contrato para o @dev (Onda 2) — RPCs `service_role`
+
+Chamar com `createServiceClient().rpc(nome, args)` **só depois** do helper de clínica ativa (AC11) e do `consumeClinicalRateLimit` do usuário; `p_clinic_id` = clínica ativa resolvida no servidor, `p_actor_user_id` = `authorization.userId`; nunca do corpo. Todas devolvem **um array com uma linha**. Mensagens são tokens fixos em `error.message`; **não registrar nem repassar `error.details`/`error.hint`** (podem trazer nome de campo ou UUID; nunca dado pessoal, mas mantenha o log só com `code` + `message`).
+
+| RPC | Argumentos | Retorno (linha única) |
+|---|---|---|
+| `create_tutor` | `p_clinic_id uuid, p_actor_user_id uuid, p_payload jsonb` | `{ disposition: 'created', tutor_id: uuid }` |
+| `update_tutor` | `p_clinic_id uuid, p_actor_user_id uuid, p_tutor_id uuid, p_payload jsonb` | `{ disposition: 'updated', tutor_id: uuid }` |
+| `create_pet` | `p_clinic_id uuid, p_actor_user_id uuid, p_payload jsonb` | `{ disposition: 'created', pet_id: uuid }` |
+| `update_pet` | `p_clinic_id uuid, p_actor_user_id uuid, p_pet_id uuid, p_payload jsonb, p_expected_status text = null` | `{ disposition: 'updated', pet_id: uuid }` |
+| `consume_anonymous_rate_limit` | `p_scope text, p_key_hash text` | `{ allowed: boolean, retry_after_seconds: integer }` |
+
+**Payload (lista fechada; texto é aparado e `""` vira `null`):**
+- Tutor, create: `nome`\* (≤120), `telefone`\* (≤32), `email` (≤254, formato), `cpf` (≤32; só dígitos, 11 — mandar o valor já normalizado pela rota), `cep` (≤16), `endereco` (≤255), `cidade` (≤120), `estado` (UF; maiúscula aplicada no banco), `lgpd_aceito` (boolean; `true` → `lgpd_aceito_em = now()` no banco). Update: as mesmas, menos `lgpd_aceito`; só as chaves presentes mudam; `null` limpa opcional; `nome`/`telefone` não aceitam `null`.
+- Pet, create: `nome`\* (≤120), `tutor_id`\* (UUID em texto; tutor da mesma clínica), `especie`\* (`canino|felino|equino|bovino|suino|ave|roedor|reptil|outro`, minúscula aplicada no banco), `raca` (≤120), `idade_anos` (inteiro 0–40), `idade_meses` (inteiro 0–11), `peso_atual` (0,01–250), `status_paciente` (`ativo|em_tratamento|alta|inativo`; padrão `ativo`). Update: as mesmas, opcionais. `p_expected_status`: se informado e diferente do status atual → conflito (o banco trava a linha, então a rota não precisa mais ler o status antes; pode passar `null` ou o status que a tela mostrou).
+- `consume_anonymous_rate_limit`: `p_scope` ∈ {`auth_callback` 20/60 s, `auth_confirm` 10/60 s}; `p_key_hash` = HMAC-SHA256(`RATE_LIMIT_IP_PEPPER`, escopo ‖ IP) em **hex minúsculo de 64**. O IP nunca vai ao banco. Escopo novo do contador com sessão: `consume_clinical_rate_limit('active_clinic_switch')` (30/60 s) para `lab/active-clinic` (acrescentar ao tipo em `web/src/types/database.ts` e a `CLINICAL_RATE_LIMIT_SCOPES`).
+
+**Erros (`code` / `message`) e HTTP sugerido:**
+
+| SQLSTATE | `message` | Quando | HTTP / `code` sugerido |
+|---|---|---|---|
+| `P0002` | `clinic_not_found` | create: ator sem membership `vet`/`clinic_admin` ativa em clínica ativa (inclui `recepcao`, outra clínica, ator forjado) | 403 `CLINIC_REQUIRED` (o helper já checou; aqui é corrida de membership revogada) |
+| `P0002` | `tutor_not_found` / `pet_not_found` | update de tutor/pet fora da clínica ou inexistente; ator inválido no update; `tutor_id` de outra clínica (create/update de pet) | 404 `NOT_FOUND` |
+| `22023` | `invalid_request` | parâmetro nulo ou payload que não é objeto | 400 `VALIDATION` |
+| `22023` | `unknown_field` (DETAIL = chave, ≤64) | chave fora da lista | 400 `VALIDATION` |
+| `22023` | `forbidden_field` (DETAIL = chave) | `id`, `clinic_id`, `created_by`, `data_obito`, `criado_em`, `atualizado_em` | 400 `VALIDATION` |
+| `22023` | `invalid_field` (DETAIL = campo) | tipo, formato, faixa ou obrigatório vazio | 400 `VALIDATION` |
+| `22023` | `empty_update` | update com `{}` | 400 `VALIDATION` |
+| `22023` | `death_workflow_required` | `status_paciente = 'obito'` | 409 `DEATH_WORKFLOW_UNAVAILABLE` (preserva o contrato atual) |
+| `23514` | `field_too_long` (DETAIL = campo) | texto acima do limite | 400 `VALIDATION` |
+| `P0001` | `state_conflict` | `p_expected_status` divergente | 409 `STATE_CONFLICT` |
+| `P0001` | `death_status_immutable` | trocar status de pet em óbito | 409 `DEATH_STATUS_IMMUTABLE` |
+| `23503` | — | trocar tutor de pet com triagens ligadas ao tutor antigo (FK composta) | 400 `VALIDATION` |
+| `42501` | `service_role_required` / `permission denied …` | cliente errado (não service role) | 500 `INTERNAL` + evento de segurança (é erro de configuração do servidor, não do usuário; D1 sugeria 403 — o @dev decide e registra) |
+| `22023` | `invalid_rate_limit_scope` / `invalid_rate_limit_key` | rate limit anônimo com escopo/chave inválidos | 503 (falha fechada) |
+| qualquer erro ou 0 linhas | — | `consume_anonymous_rate_limit` | 503 nas rotas de autenticação; `allowed = false` → 429 com `Retry-After` |
+
+**Para o @dev ajustar junto:** `sprint0-security-contracts.test.ts:225` exige hoje `lgpd_aceito_em: body.lgpd_aceito === true ? …` na rota (passa a ser `lgpd_aceito: body.lgpd_aceito === true` no payload); ao ampliar o contrato para as funções novas, `public.consume_clinical_rate_limit` é exceção (é `SECURITY DEFINER` público e executável por `authenticated` por desenho, sem `REVOKE` na M6); `private.storage_policy_drift`, `assert_storage_policy_allowlist`, `consume_anonymous_rate_limit` e as quatro RPCs têm `GRANT EXECUTE` só a `service_role`; helpers e a função da trigger, nenhum GRANT. Registrar `tests/unit/iter003-tenancy-negative-guard.test.ts` no script `test`.
+
+#### pgTAP novos (e o que provam)
+
+| Arquivo | `plan` | Cobre |
+|---|---|---|
+| `supabase/tests/tenancy_negative_test.sql` | 92 | AC1 (a)–(h), AC10(c), T-ISO-6: 8 personas com `SET LOCAL ROLE authenticated`/`anon`/`service_role` + `request.jwt.claims`; contagem visível nas 10 tabelas + storage por persona; `UPDATE`/`INSERT`/`DELETE` diretos com mensagem exata (`permission denied for table …`); storage (`new row violates row-level security policy …`, path de B, sem reserva, `..`, maiúsculas, laudo concluído, `UPDATE` 0 linhas, `DELETE` 42501); RPCs da ITER-002 e novas (privilégio e `*_not_found` cruzado); FKs compostas; membership revogada no meio |
+| `supabase/tests/storage_policy_allowlist_test.sql` | 18 | AC4: drift vazio permanente; policy extra, corpo `true`, corpo `… OR true`, papéis ampliados, flag de reserva trocada e policy ausente → acusados; a checagem da migration aborta |
+| `supabase/tests/active_clinic_admin_test.sql` | 25 | AC5/AC6 pelo roteiro §6.3 (`SET CONSTRAINTS … IMMEDIATE`); prova de disparo (adiado passa, forçar acusa); sem bypass também como `service_role` |
+| `supabase/tests/direct_write_closure_test.sql` | 85 | AC7/AC8/AC9(banco)/AC10(c): 20 colunas no limite e limite+1; privilégios de tabela e coluna; tentativas reais como VA/AA/RA/anon; contrato completo das 4 RPCs; erro sem PII |
+| `supabase/tests/anonymous_rate_limit_test.sql` | 25 | AC20: janela, chaves/escopos independentes, expiração, escopo/chave inválidos (inclui IP bruto), privilégios, colunas exatas (sem `inet`), limpeza determinística, `active_clinic_switch` |
+
+Guarda do AC2: `web/tests/unit/iter003-tenancy-negative-guard.test.ts` (5 testes: arquivo existe, `plan(` ≥ 80, `BEGIN`/`ROLLBACK`/`finish`, troca de papel, personas, 10 tabelas, casos (a)–(h)/AC10(c), RPCs, nomes da cadeia superada ausentes, testes irmãos presentes). Verde (5/5); com o `.sql` removido localmente: 4 falhas.
+
+#### Prova de que os testes detectam regressão (AC2, AC5) — cópia descartável, restaurada por `db reset`, nada commitado
+
+| Regressão injetada no banco local | Resultado |
+|---|---|
+| `pets_select_active_member` recriada com `USING (true)` | `tenancy_negative_test` 9 falhas (VA/AA/RA/VB/SM/MI/CS veem pets de outra clínica) + `tenancy_structural_test` 2 |
+| `GRANT INSERT` de colunas em `tutores` a `authenticated` + `WITH CHECK` sem `has_clinic_role` | `tenancy_negative_test` 4 falhas (inclui "INSERT com clinic_id de B") + `direct_write_closure_test` 5 |
+| `DROP` das duas constraint triggers | `active_clinic_admin_test` 12 falhas + plano quebrado (o teste não passa sem a trigger) |
+| `CREATE POLICY` extra em `storage.objects` para `anon` | `storage_policy_allowlist_test` 12 falhas + `tenancy_negative_test` 1 |
+| Mesma policy extra e reaplicação do corpo da M1 | a migration aborta: `storage_policy_drift` / DETAIL `unexpected:legacy_public_read` |
+
+`git diff -- supabase/migrations_staged supabase/tests_staged`: vazio (AC3).
+
+#### Autorrevisão adversarial (local, defensiva)
+
+Como `authenticated` e `anon`: `private.create_tutor`, `private.consume_anonymous_rate_limit`, `private.storage_policy_drift`, `private.purge_anonymous_rate_limit_windows`, `public.update_tutor`, `public.consume_anonymous_rate_limit` → `permission denied`; `private.anonymous_rate_limit_windows` → `permission denied for schema private`; INSERT/UPDATE/DELETE nas 5 tabelas → `permission denied for table`. Como `service_role`: ator `clinic_admin` de B com `p_clinic_id` A → `clinic_not_found`; ator nulo → `invalid_request`; `nome` como objeto JSON → `invalid_field`; `lgpd_aceito: "true"` (string) → `invalid_field`; nome só com espaços → `invalid_field`; chave do rate limit com `\n` no fim → `invalid_rate_limit_key`; `DELETE` na tabela do contador → `permission denied`; desativar o último admin + `SET CONSTRAINTS ALL IMMEDIATE` → `active_clinic_requires_admin`. **Achado corrigido:** endereço de 100.000 caracteres caía no `CHECK` e o erro trazia a linha com PII no DETAIL → M4 passou a checar o tamanho antes (desvio 2). Sem achado aberto.
+
+#### Insumo SQL do runbook (AC26/AC27) — o runbook em prosa é da Onda 3
+
+- `docs/runbooks/iter-003-producao.sql`: P1 dependência da ITER-002 (`iter002` = 0 ou 6; 1–5 → pare), P2 pré-checagens (09 + `ativas_sem_admin`, policies, helpers), P3 PROD-2 (escrita mínima vet → `clinic_admin` com marcadores `<CLINIC_ID>`/`<OWNER_USER_ID>` preenchidos na hora, guarda de 1 linha, conferência na mesma transação, rollback), P4 notas do `db push`, P5 pós-checagens, P9 PROD-3 (dependências por `pg_depend`/`pg_policies`/`pg_proc`, exportação pelo dono, `DROP … RESTRICT` **comentado**), P10 PROD-4 (só leitura; remoção pelo Storage). Executado localmente com fixture sintética (P3 levou `ativas_sem_admin` de 1 a 0; P9 com `subscriptions`/`current_user_is_admin()` sintéticas: dependências listadas e `DROP` descomentado funcionou).
+- `docs/runbooks/iter-003-rollback.sql`: re-GRANT da `20261118120000:606-650`, restauração de `consume_clinical_rate_limit`, `DROP` das funções/triggers novas; CHECKs e a tabela do contador ficam (justificado no arquivo). **Testado localmente**: depois dele, os 10 arquivos pgTAP anteriores à ITER-003 passam e os 5 novos falham, como esperado; banco restaurado por `db reset`.
+- `web/scripts/staging-audit/sql/09-iter003-blindagem.sql`: I3-01…I3-15 (drift de storage, policies em outras tabelas de `storage`, `ativas_sem_admin`, violadores de tamanho por coluna, ITER-002/ITER-003 aplicadas, escrita direta, triggers, CHECKs, RPCs, `subscriptions`, `current_user_is_admin()`, bucket `assets`, dependências). Local: tudo OK exceto I3-03 = FALHA (a clínica padrão do replay, esperado).
+
+#### Evidências (2026-12-02, banco local)
+
+- `supabase db reset --local --no-seed`: exit 0, 43 migrations aplicadas (`max(version)` = `20261202120500`). Aviso não bloqueante do CLI: `failed to cache migrations catalog … pg-delta … invalid peer certificate` (o CLI tenta baixar um pacote do npm para cache de catálogo; a rede do ambiente bloqueia; não afeta o replay).
+- `supabase test db --local`: `Files=15, Tests=498`, `Result: PASS` (linha de base: 10/253).
+- `supabase db lint --local --schema public,private --level warning --fail-on warning`: exit 0, `No schema errors found`.
+- `supabase db advisors --local --type security --fail-on warn`: exit 0, `No issues found`.
+- `supabase db advisors --local --type performance --fail-on warn`: exit 0, `No issues found`.
+- `npm run check:migrations`: `Migration integrity PASS: 43 active file(s) … 7 disclosed transition(s)`.
+- `npm run audit:staging`: `"ok": true` (09 incluído); `staging-audit-safety.test.ts` 16/16.
+- Unidade (só os que tocam migrations/SQL): `sprint0-security-contracts`, `production-safety`, `migration-integrity`, `staging-audit-safety`, `tenancy-context`, `iter003-tenancy-negative-guard` → 94/94. `npm run lint`/`typecheck`/`npm test` completos não rodados por mim (o @dev está alterando `web/`).
+- Busca textual nos arquivos novos: sem `DROP TABLE`/`TRUNCATE`/`DROP COLUMN` nas migrations; sem ref de produção (S-01), `vetdorim.com.br` ou `supabase.co`.
+
+#### Pendências e itens não verificados
+
+- Registrar a guarda do AC2 no script `test` de `web/package.json` (@dev).
+- Onda 2 (@dev): trocar as 4 rotas para as RPCs; ampliar `sprint0-security-contracts.test.ts`; `active_clinic_switch` em `active-clinic`; regenerar `web/src/types/database.ts`.
+- Onda 3: o runbook em prosa `docs/runbooks/iter-003-aplicacao-producao.md` precisa referenciar os blocos P1–P10 e o rollback; ordem dura: P3 (PROD-2) antes do `db push`; deploy do app logo depois do push (janela de baixo uso).
+- **Não verificado:** se o deparse de `pg_policies` em produção é idêntico ao local (I3-01 responde na pré-checagem); `supabase start` completo com o `config.toml` novo do @dev (só o `db reset` foi exercitado, e ele passou com o TOML já alterado).
+
+### @devops — Onda 3 (runbook, alertas, STATUS)
+
+**2026-12-02, @devops (Gage).** Só redação de documentos; nada aplicado em produção, nenhuma credencial, nenhum commit/push/PR. Fatos conferidos no repositório (nomes dos blocos P1–P10 e das checagens I3-01..I3-15, das 6 migrations, de envs por `grep` em `web/src` e `supabase/functions`, eventos de `security-telemetry.ts` e da `parse-laudo`, templates, crons de `vercel.json`, workflow de keep-alive). `main` remoto conferido por `git ls-remote` (`34a5e17`).
+
+**Escrito:**
+- `docs/runbooks/iter-003-aplicacao-producao.md` (AC26, e partes de AC16, AC18, AC21, AC25, AC27): passo 0 (Done + PR aprovado não mesclado + confirmação escrita) e 🔒 por passo; 1 dependência da ITER-002 (P1, commit publicado na Vercel, caminhos A/B); 2 pré-checagens (06–08, `09` com critério por checagem, P2); 3 PROD-2 (P3, D14); 4 envs antes dos deploys; 5 `db push` com `--dry-run`; 6 deploy do app logo depois (sintoma e horário); 7 Edge Function; 8 Auth (D5 obrigatório, templates só depois do deploy, D8, D7, D9 opcionais, CSP Report-Only → imposta); 9 log drain e teste ponta a ponta (D11); 10 segredo do GitHub e rotação (D13); 11 PROD-3, PROD-4, V-02 com checagem, confirmação e "se falhar"; 12 pós-checagens (P5, `09`, advisors, painel); 13 rollback (app, banco, painel, irreversíveis); 14 evidências para o STATUS; 15 decisões do dono.
+- `docs/runbooks/observabilidade-alertas-seguranca.md`: §5 (origem dos logs, regras evento → texto → limiar → severidade, teste ponta a ponta, privacidade no destino); `csrf_rejected` de `/auth/confirmar/verificar` registrado; ação para `distributed_rate_limit_unavailable`.
+- `docs/STATUS.md` (AC32): `main` `34a5e17`; branch; 43 migrations no repositório (37 no `main`) × 31 aplicadas em produção; Sprint 2 (não aplicada) e Sprint 3 (InProgress); nota repositório × produção; PROD-2/3/4 e V-02 **abertos** com o runbook pronto; decisões do dono D6, D7, D8, D9, D11, D12, D13, D14, D15 em §4. Gates da ITER-003 apontam para "QA Results".
+- `docs/README.md`: índice com a story, o threat model, o runbook novo e o da ITER-002 (que não estava no índice e é dependência; a regra do índice exige runbook ativo listado).
+
+**Marcadores `PENDENTE-@dev` deixados (o @dev completa antes do QA gate):**
+1. Runbook §4.1, tabela da Vercel: regra de `RATE_LIMIT_IP_PEPPER` (tamanho mínimo) e linha "Demais variáveis dos blocos 2a/2c" (o nome ainda não aparece em `web/src`).
+2. Runbook §4.2: segredos novos da Edge Function e confirmação de que a `parse-laudo` falha fechada sem `SUPABASE_ANON_KEY` (bloco 2c).
+3. Runbook §7: detalhe do comportamento novo da `parse-laudo` (bloco 2c).
+4. `observabilidade-alertas-seguranca.md` §5.2: eventos novos de `SECURITY_EVENT_TYPES` com limiar e severidade.
+
+**Revisão do runbook (ordem, leitura, rollback, credenciais/PII):** checagens só em `BEGIN TRANSACTION READ ONLY`; escrita só em P3 (1 linha, com guarda) e P9.3 (comentado, só com confirmação); nenhum valor de segredo, ref, domínio real, e-mail ou ID (marcadores `<...>`); rollback cobre o que volta e o que não volta. Achados nos insumos:
+- **P3 × SQL Editor:** o bloco foi escrito para conferir `ativas_sem_admin` e então escolher `COMMIT`/`ROLLBACK`, mas o editor não mantém transação aberta entre execuções e mostra só o último resultado. O runbook roda o bloco inteiro (a guarda de 1 linha protege) e confere depois com P2. Sugestão ao @data-engineer: mover a conferência para dentro do `DO`.
+- **P3 cita a "consulta 08" para obter o `clinic_id`**, mas a `08` não devolve IDs (por desenho). O runbook usa o Table Editor.
+- **Ordem app × Edge Function:** a ordem desta story (app logo após o push, Edge depois) contraria a da ITER-002 ("Edge Function antes do app") se as duas forem na mesma janela; o runbook inverte 6 e 7 nesse caso (caminho B) e prefere a ITER-002 em janela própria (caminho A). O runbook da ITER-002 também espera "só 6 pendentes" no `db push` (serão 12 no caminho B) e cita backup diário do painel, que o STATUS (S-05) diz não existir no plano Free.
+- **Deploy por merge:** se a Vercel publica o `main` automaticamente (não verificado), o merge do PR é o deploy; por isso o passo 0 exige PR aprovado **não mesclado**. Pelo mesmo motivo, o código da ITER-002 (no `main` desde 2026-12-01) pode já estar publicado sem as migrations dela; o passo 1.2 confere.
+- **Advisors "sem warning"** (critério do AC26): deve sobrar ao menos o aviso de MFA (decisão "Sem MFA") e, enquanto D8 e PROD-3 não forem feitos, os avisos correspondentes; o runbook os lista como esperados e manda registrar qualquer outro.
+
+**Não verificado (escrito assim no runbook):** publicação automática do `main` na Vercel e qual commit está no ar; injeção automática de `SUPABASE_ANON_KEY` na Edge Function do projeto; disponibilidade de Log Drains (Vercel) e de drain do Supabase no plano atual; proteção contra senha vazada no plano Free; sistema de chaves do projeto (legado JWT × `sb_secret_`) e compatibilidade do `supabase-js` 2.105.4 com o formato novo; se a lista exata de Redirect URLs aceita `/auth/callback?next=…`; se o Auth ignora `captchaToken` com captcha desligado; se senhas antigas continuam válidas com a regra nova; nomes exatos dos menus dos painéis e dos avisos do Security Advisor.
 
 ## File List
 
-_(vazia — preenchida pelos executores)_
+### @dev — Onda 2, blocos 2b, 2d, 2e
+
+| Arquivo | Ação | Bloco |
+|---|---|---|
+| `web/src/lib/security-headers.ts` | alterado (fonte única: `SECURITY_HEADERS` sem CSP, `buildContentSecurityPolicy`, `resolveSupabaseCspOrigin`, `generateCspNonce`, `resolveCspResponseHeaders`, CSP de `/api` e de estáticos, `PROXY_EXCLUDED_STATIC_SOURCES`) | 2d |
+| `web/src/proxy.ts` | alterado (nonce por requisição, CSP em toda resposta do proxy; `token_hash` → `/auth/confirmar`) | 2d, 2b |
+| `web/next.config.ts` | alterado (headers sem CSP em tudo; CSP-base só nos estáticos fora do matcher; `X-Robots-Tag` em `/auth/confirmar`) | 2d, 2b |
+| `web/vercel.json` | alterado (removidos CSP e headers de segurança duplicados; mantidos `Cache-Control` de estáticos e crons) | 2d |
+| `web/src/app/layout.tsx` | alterado (lê `x-nonce`, passa `nonce` ao `ThemeProvider`) | 2d |
+| `web/src/lib/captcha.ts` | criado | 2b |
+| `web/src/components/auth/CaptchaWidget.tsx` | criado | 2b |
+| `web/src/lib/password-policy.ts` | criado | 2b |
+| `web/src/lib/auth-email-confirmation.ts` | criado | 2b |
+| `web/src/lib/auth-callback.ts` | criado (extraído do callback: `authRedirect`, `resolveSessionRedirect`) | 2b |
+| `web/src/app/auth/confirmar/page.tsx` | criado | 2b |
+| `web/src/app/auth/confirmar/verificar/route.ts` | criado | 2b |
+| `web/src/app/auth/callback/route.ts` | alterado (sem `verifyOtp`; `token_hash` → 303 para a página) | 2b |
+| `web/src/components/auth/LoginForm.tsx`, `web/src/components/auth/CadastroForm.tsx`, `web/src/app/auth/recuperar-senha/RecoverForm.tsx` | alterados (captcha dormente; cadastro com política de senha) | 2b |
+| `web/src/app/auth/redefinir-senha/ResetForm.tsx`, `web/src/app/auth/redefinir-senha/page.tsx` | alterados (política de senha) | 2b |
+| `supabase/config.toml` | alterado (D5; templates ligados; captcha e SMTP comentados com `env(...)`) | 2b |
+| `supabase/templates/{confirmation,recovery,magic_link,invite,email_change}.html`, `supabase/templates/generate-templates.mjs` | alterados (links para `/auth/confirmar`) | 2b |
+| `.github/workflows/supabase-keep-alive.yml` | alterado (sem service role nem REST direta) | 2e |
+| `web/tests/unit/iter003-csp-headers.test.ts`, `iter003-auth-email-confirmation.test.ts`, `iter003-auth-hardening.test.ts`, `iter003-keep-alive-workflow.test.ts` | criados | 2b, 2d, 2e |
+| `web/tests/unit/cybersecurity-hardening.test.ts`, `frontend-safety.test.ts`, `local-extraction.test.ts`, `production-safety.test.ts`, `auth-email-templates.test.ts` | alterados (contratos migrados para a fonte única e para o fluxo POST, sem afrouxar) | 2b, 2d |
+| `web/package.json` | alterado (4 testes novos no script `test`) | 2b, 2d, 2e |
+
+### @dev — Onda 2, blocos 2a, 2c
+
+| Arquivo | Ação | Bloco |
+|---|---|---|
+| `web/src/lib/server-authorization.ts` | alterado (`authorizeClinicalRoute`, `CLINICAL_MEMBERSHIP_ROLES`) | 2a |
+| `web/src/lib/server-active-clinic.ts` | alterado (`readActiveClinicCookieState`) | 2a |
+| `web/src/lib/server-api-response.ts` | alterado (`authorizationFailureJson` com `CLINIC_REQUIRED`) | 2a |
+| `web/src/lib/tenant-write-rpc.ts` | criado (mapeamento de erros das RPCs e campos de log) | 2a |
+| `web/src/lib/server-rate-limit.ts` | alterado (escopo `activeClinicSwitch`) | 2a |
+| `web/src/types/database.ts` | alterado à mão (4 RPCs de escrita, `consume_anonymous_rate_limit`, `active_clinic_switch`) | 2a, 2c |
+| `web/src/app/api/tutores/route.ts`, `tutores/[id]/route.ts`, `pets/route.ts`, `pets/[id]/route.ts` | alterados (helper; escrita pelas RPCs com service role depois de autorizar) | 2a |
+| `web/src/app/api/laudos/reserve/route.ts`, `laudos/[id]/{abandon,results-local,review,review/reject,status}/route.ts`, `pets/[id]/obito/route.ts`, `lab/pacientes/[petId]/exames-manuais/route.ts`, `lab/export/route.ts` | alterados (helper antes de CSRF/rate limit/cota; blocos repetidos removidos) | 2a |
+| `web/src/app/api/lab/active-clinic/route.ts` | alterado (POST com `consume_clinical_rate_limit('active_clinic_switch')`) | 2a |
+| `web/src/lib/client-ip.ts` | criado (IP só de `x-real-ip` com `VERCEL=1`; senão chave fixa) | 2c |
+| `web/src/lib/distributed-ip-rate-limit.ts` | criado (HMAC do IP, `consume_anonymous_rate_limit`, falha fechada, `checkAuthRouteRateLimit`) | 2c |
+| `web/src/lib/ip-rate-limit.ts` | alterado (usa `resolveClientIp`) | 2c |
+| `web/src/lib/auth-email-confirmation.ts` | alterado (503 sem `verifyOtp`; evento `auth_confirm_failed`; TODO removido) | 2c |
+| `web/src/lib/security-telemetry.ts` | alterado (3 eventos novos, camada `auth`, redação de IP no escopo, estruturas derivadas da allowlist) | 2c |
+| `web/src/app/auth/callback/route.ts`, `web/src/app/auth/confirmar/verificar/route.ts` | alterados (contador distribuído, 503/429) | 2c |
+| `supabase/functions/parse-laudo/contracts.ts`, `supabase/functions/parse-laudo/index.ts` | alterados (`decideDistributedRateLimit`, 503 antes do corpo/claim/provedor) | 2c |
+| `web/tests/unit/clinic-required-routes.test.ts`, `iter003-tutores-pets-routes.test.ts`, `iter003-distributed-rate-limit.test.ts`, `iter003-parse-laudo-rate-limit.test.ts`, `iter003-security-events.test.ts` | criados | 2a, 2c |
+| `web/tests/unit/support/route-module-hooks.mjs`, `fake-supabase.ts`, `fake-supabase-server.ts`, `fake-supabase-service.ts`, `fake-next-headers.ts` | criados (execução dos handlers reais em `node:test`) | 2a, 2c |
+| `web/tests/unit/sprint0-security-contracts.test.ts`, `server-rate-limit.test.ts` | alterados (ampliados para a ITER-003) | 2a, 2c |
+| `web/tests/unit/tenancy-context.test.ts`, `production-safety.test.ts`, `iter002-laudo-ia-flow.test.ts`, `laudo-reservation-contracts.test.ts`, `local-extraction.test.ts`, `pet-death-workflow.test.ts`, `multi-clinic-switcher.test.ts`, `iter003-auth-email-confirmation.test.ts` | alterados (contratos migrados para o helper/RPC sem afrouxar) | 2a, 2c |
+| `web/package.json` | alterado (guarda do AC2 e 5 testes novos no script `test`) | 2a, 2c |
+
+### @data-engineer — Onda 1 (banco) e insumo SQL da Onda 3
+
+| Arquivo | Ação | AC |
+|---|---|---|
+| `supabase/migrations/20261202120000_iter003_storage_policy_preflight.sql` | criado (M1) | AC4 |
+| `supabase/migrations/20261202120100_iter003_active_clinic_requires_admin.sql` | criado (M2) | AC5, AC6 |
+| `supabase/migrations/20261202120200_iter003_tenant_text_limits.sql` | criado (M3) | AC8 |
+| `supabase/migrations/20261202120300_iter003_tutores_pets_write_rpc.sql` | criado (M4) | AC7, AC9, AC10 |
+| `supabase/migrations/20261202120400_iter003_revoke_direct_writes.sql` | criado (M5) | AC7, AC8, AC10 |
+| `supabase/migrations/20261202120500_iter003_anonymous_rate_limit.sql` | criado (M6) | AC20 |
+| `supabase/migration-integrity.json` | alterado (6 entradas novas, só acréscimo) | AC28 |
+| `supabase/tests/tenancy_negative_test.sql` | criado | AC1, AC10 |
+| `supabase/tests/storage_policy_allowlist_test.sql` | criado | AC4 |
+| `supabase/tests/active_clinic_admin_test.sql` | criado | AC5, AC6 |
+| `supabase/tests/direct_write_closure_test.sql` | criado | AC7, AC8, AC9, AC10 |
+| `supabase/tests/anonymous_rate_limit_test.sql` | criado | AC20 |
+| `supabase/tests/distributed_rate_limit_test.sql` | alterado (asserção de `search_path` agora exige vazio, mais restrita) | AC20 |
+| `web/tests/unit/iter003-tenancy-negative-guard.test.ts` | criado (falta registrar no script `test`) | AC2, AC3 |
+| `web/scripts/staging-audit/sql/09-iter003-blindagem.sql` | criado (somente leitura) | AC27 |
+| `docs/runbooks/iter-003-producao.sql` | criado (insumo SQL do runbook: P1–P10) | AC26 |
+| `docs/runbooks/iter-003-rollback.sql` | criado (rollback de banco, testado localmente) | AC26 |
+
+### @devops — Onda 3 (documentos)
+
+| Arquivo | Ação | AC |
+|---|---|---|
+| `docs/runbooks/iter-003-aplicacao-producao.md` | criado (runbook de produção para o dono; marcadores `PENDENTE-@dev` em §4.1, §4.2, §7) | AC16, AC18, AC21, AC25, AC26, AC27 |
+| `docs/runbooks/observabilidade-alertas-seguranca.md` | alterado (§5 log drain e regras; `csrf_rejected` de `/auth/confirmar/verificar`; ação do item 5; marcador `PENDENTE-@dev` em §5.2) | AC21 |
+| `docs/STATUS.md` | alterado (`main`, branch, 43 × 31 migrations, Sprints 2 e 3, PROD-2/3/4 e V-02 abertos, decisões do dono) | AC32 |
+| `docs/README.md` | alterado (story ITER-003, threat model, runbooks da ITER-002 e da ITER-003) | AC26, AC32 |
 
 ## QA Results
 
@@ -303,3 +708,9 @@ _(vazio — preenchido pelo @qa)_
 |------|--------|-----------|-------|
 | 2026-12-02 | 0.1 | Story criada em Draft a partir da Sprint 3 do plano de iteração | @sm (River) |
 | 2026-12-02 | 0.2.0 | Validated GO (9/10), Status: Draft → Ready. Fatos corrigidos: `server-authorization.ts` (função `:106-140`, comentário `:97-105`, `profiles.role` em `:47-87`); `callback/route.ts` (`:105-147`, recovery `:123-133`); `parse-laudo/index.ts` (chave anônima `:645-646`, erro do contador `:654-655`, bloco `:645-660`); `supabase-keep-alive.yml` (segredo em `:28`, endpoint `:43-59`, mensagem `:39`); `vercel.json` crons `:82-89`; grants da `20261118120000` em `:575-650`. Achado novo: clínica padrão ativa sem admin em todo replay (`20260718100100:114-116`), refletido em AC5, AC6 e Riscos. D6 decidida. Tasks em ondas 0 a 4. Story mantida única | @po (Pax) |
+| 2026-12-02 | 0.3.0 | Onda 0: threat model em `docs/security/ITER-003-threat-model.md`; decisões D1, D2, D3, D4, D5, D10, D12 registradas no Dev Agent Record; checkboxes da Onda 0 marcados. ACs, título e escopo inalterados | squad cyber-chief |
+| 2026-12-02 | 0.4.0 | Status: Ready → InProgress. Início da implementação (Onda 2, blocos 2b, 2d e 2e pelo @dev; Onda 1 em paralelo pelo @data-engineer) | @dev (Dex) |
+| 2026-12-02 | 0.5.0 | Onda 2, blocos 2b, 2d e 2e: CSP com nonce e fonte única, host exato, Report-Only por variável; config.toml (D5) e política de senha; captcha dormente; página intermediária do link de e-mail com POST; keep-alive sem service role. Gates: lint, typecheck, test 362/362, check:edge, build. Registro em "@dev — blocos 2b, 2d, 2e" | @dev (Dex) |
+| 2026-12-02 | 0.6.0 | Onda 1 (banco): migrations M1–M6 (`20261202120000`–`120500`) no manifesto; 5 pgTAP novos (matriz Vet A × Vet B, allowlist de storage, clínica ativa exige admin, fechamento da escrita direta + RPCs, rate limit sem sessão); guarda do AC2; verificador `09`; insumo SQL do runbook e rollback testado. Gates locais: replay 43 migrations, pgTAP 15/498 PASS, db lint e advisors (security, performance) sem achado, check:migrations PASS. Contrato das RPCs para o @dev em "@data-engineer — Registro da Onda 1". ACs, título e escopo inalterados | @data-engineer (Dara) |
+| 2026-12-02 | 0.7.0 | Onda 3 (@devops): runbook `docs/runbooks/iter-003-aplicacao-producao.md` redigido e revisado (com marcadores `PENDENTE-@dev` para envs e Edge Function dos blocos 2a/2c); `observabilidade-alertas-seguranca.md` §5 (log drain, regras, teste ponta a ponta); `docs/STATUS.md` (43 migrations no repositório × 31 em produção, `main` 34a5e17, Sprints 2 e 3, decisões do dono; nenhum item de produção encerrado); `docs/README.md` (índice). Nada aplicado em produção. ACs, título, escopo e Status inalterados | @devops (Gage) |
+| 2026-12-02 | 0.8.0 | Onda 2, blocos 2a e 2c: helper único `authorizeClinicalRoute` (membership `vet`/`clinic_admin` obrigatória, `profiles.role` como AND, cookie inválido em mutação → 403) nas 13 rotas clínicas e inventário de rotas; `tutores`/`pets` gravando pelas RPCs com service role depois de autorizar; `active_clinic_switch`; rate limit distribuído sem sessão com HMAC do IP e falha fechada nas rotas de autenticação; `parse-laudo` falha fechada (503); 3 eventos de telemetria novos. Gates: lint, typecheck, test 420/420, check:edge, build. Registro em "@dev — blocos 2a, 2c". ACs, título, escopo e Status inalterados | @dev (Dex) |

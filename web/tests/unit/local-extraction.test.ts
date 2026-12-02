@@ -181,9 +181,10 @@ test('local flow stays provider-free and server persistence is narrowly authoriz
     /workerPath: '\/vendor\/tesseract\/worker\.min\.js'/,
   )
   assert.match(component, /Conferi os parâmetros selecionados/)
-  assert.match(route, /authorizeClinicAccess/)
+  // ITER-003 (AC11): o helper único exige membership vet/clinic_admin na
+  // clínica ativa (testado em clinic-required-routes.test.ts).
+  assert.match(route, /authorizeClinicalRoute\(supabase, \{ mutation: true \}\)/)
   assert.match(route, /authorization\.clinicId/)
-  assert.match(route, /\['vet', 'clinic_admin'\]\.includes\(authorization\.membershipRole\)/)
   assert.match(route, /authorization\.membershipRole !== 'clinic_admin'/)
   // ITER-002 (AC12): o UPDATE condicional virou a RPC transacional, que só
   // aceita laudo 'pendente' (ou reenvio idempotente da mesma chave).

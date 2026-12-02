@@ -7,7 +7,9 @@ import {
   containClinicalInference,
   createDeadline,
   type Deadline,
+  decideDistributedRateLimit,
   decidePreClaim,
+  distributedRateLimitUnavailableResponse,
   extractGeminiOutputText,
   extractOpenAIOutputText,
   getCorsHeaders,
@@ -642,21 +644,39 @@ Deno.serve(async (req: Request) => {
       return rateLimited(corsHeaders, retryAfterSeconds);
     }
 
+    // ITER-003 (AC19, T-RL-1): contador distribuído com falha FECHADA. Sem
+    // chave anônima, erro do RPC ou resposta vazia → 503 antes de ler o corpo,
+    // de claim_laudo_ia (cota), do download do PDF e do provedor de IA.
     const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY");
+    let rlRows: unknown = null;
+    let rlError: unknown = null;
     if (supabaseAnonKey) {
       const userClient = createClient<Database>(supabaseUrl, supabaseAnonKey, {
         global: { headers: { Authorization: `Bearer ${accessToken}` } },
         auth: { persistSession: false, autoRefreshToken: false },
       });
-      const { data: rlRows, error: rlError } = await userClient.rpc("consume_clinical_rate_limit", {
-        p_scope: "laudo_ai_parse",
-      });
-      if (rlError) {
-        console.warn("[parse-laudo] event=distributed_rate_limit_unavailable");
-      } else if (rlRows?.[0] && rlRows[0].allowed === false) {
-        console.warn("[parse-laudo] event=rate_limit_exceeded", { layer: "distributed" });
-        return rateLimited(corsHeaders, Math.max(1, Number(rlRows[0].retry_after_seconds) || 60));
+      try {
+        const rl = await userClient.rpc("consume_clinical_rate_limit", {
+          p_scope: "laudo_ai_parse",
+        });
+        rlRows = rl.data;
+        rlError = rl.error;
+      } catch (error) {
+        rlError = error ?? "rate_limit_exception";
       }
+    }
+    const rateLimitDecision = decideDistributedRateLimit({
+      anonKeyPresent: Boolean(supabaseAnonKey),
+      rpcError: rlError,
+      rows: rlRows,
+    });
+    if (rateLimitDecision.kind === "unavailable") {
+      console.warn("[parse-laudo] event=distributed_rate_limit_unavailable");
+      return respond(distributedRateLimitUnavailableResponse(), corsHeaders);
+    }
+    if (rateLimitDecision.kind === "limited") {
+      console.warn("[parse-laudo] event=rate_limit_exceeded", { layer: "distributed" });
+      return rateLimited(corsHeaders, rateLimitDecision.retryAfterSeconds);
     }
 
     // ── Validação do body ──────────────────────────────────────────────

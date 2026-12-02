@@ -102,13 +102,13 @@ export function isStrictSameOriginPost(request: Request) {
 
 export type RateLimitDecision =
   | { allowed: true }
-  | { allowed: false; retryAfterSeconds: number }
+  | { allowed: false; retryAfterSeconds: number; unavailable?: never }
+  | { allowed: false; unavailable: true; retryAfterSeconds?: never }
 
 export type EmailConfirmationDeps = {
   /**
-   * Limite por cliente. Hoje: contador em memória por instância. TODO(ITER-003
-   * AC20): o bloco 2c troca por contador distribuído (D10, escopo
-   * `auth_confirm`) com falha fechada — basta trocar esta dependência no handler.
+   * Limite por cliente: memória por instância + contador distribuído sem
+   * sessão (ITER-003 AC20, D10, escopo `auth_confirm`). Indisponível → 503.
    */
   checkRateLimit: () => Promise<RateLimitDecision>
   /** Única chamada que consome o token. */
@@ -118,7 +118,7 @@ export type EmailConfirmationDeps = {
 export type EmailConfirmationOutcome =
   | { kind: 'redirect'; path: string; recovery: boolean }
   | { kind: 'session'; explicitNext: string; allowConfirmedWithoutSession: boolean }
-  | { kind: 'error'; status: 403 | 413 | 415; retryAfterSeconds?: never }
+  | { kind: 'error'; status: 403 | 413 | 415 | 503; retryAfterSeconds?: never }
   | { kind: 'error'; status: 429; retryAfterSeconds: number }
 
 const LOGIN_ERROR = { kind: 'redirect', path: '/auth/login?error=callback', recovery: false } as const
@@ -172,6 +172,8 @@ export async function decideEmailConfirmation(
 
   const rateLimit = await deps.checkRateLimit()
   if (!rateLimit.allowed) {
+    // Falha fechada: sem contador não há verifyOtp (ITER-003, AC20).
+    if (rateLimit.unavailable) return { kind: 'error', status: 503 }
     return { kind: 'error', status: 429, retryAfterSeconds: rateLimit.retryAfterSeconds }
   }
 
@@ -197,6 +199,17 @@ export async function decideEmailConfirmation(
     failed = Boolean(error)
   } catch {
     failed = true
+  }
+
+  if (failed) {
+    // AC21: só o fato e o escopo; nunca token, tipo de erro, e-mail ou mensagem.
+    recordSecurityEvent({
+      event: 'auth_confirm_failed',
+      status: 303,
+      layer: 'auth',
+      scope: 'auth_confirm',
+      code: 'AUTH_CONFIRM_FAILED',
+    })
   }
 
   if (params.type === 'recovery') {

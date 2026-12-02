@@ -637,7 +637,8 @@ test('clinical mutation handlers enforce server roles and private responses', ()
   ].map((relativePath) => readFileSync(resolve(webRoot, relativePath), 'utf8'))
 
   for (const source of handlers) {
-    assert.match(source, /authorizeClinicAccess\(supabase, \['vet', 'admin'\]\)/)
+    // ITER-003 (AC11/D4): helper único; profiles.role continua barreira adicional.
+    assert.match(source, /authorizeClinicalRoute\(supabase, \{ mutation: true \}\)/)
     assert.match(source, /authorizationFailureJson\(authorization\)/)
     assert.match(source, /privateApiJson\(/)
     assert.match(source, /assertAllowedKeys\(body,/)
@@ -648,10 +649,24 @@ test('clinical mutation handlers enforce server roles and private responses', ()
 
   const petUpdate = handlers[3]
   assert.match(petUpdate, /DEATH_WORKFLOW_UNAVAILABLE/)
-  assert.match(petUpdate, /DEATH_STATUS_IMMUTABLE/)
-  assert.match(petUpdate, /expectedStatus/)
-  assert.match(petUpdate, /const isMissing = expectedStatus === null && !error && !data/)
-  assert.match(petUpdate, /\.eq\('status_paciente', expectedStatus\)/)
+  // ITER-003 (D1 = i): a concorrência otimista e a imutabilidade do óbito
+  // passaram para update_pet, sob FOR UPDATE; a rota só traduz o erro.
+  assert.match(petUpdate, /mapTenantWriteRpcError\('update_pet', error\)/)
+  const writeErrors = readFileSync(resolve(webRoot, 'src/lib/tenant-write-rpc.ts'), 'utf8')
+  assert.match(writeErrors, /death_status_immutable[\s\S]*DEATH_STATUS_IMMUTABLE/)
+  assert.match(writeErrors, /state_conflict[\s\S]*STATE_CONFLICT/)
+  assert.match(writeErrors, /pet_not_found[\s\S]*status: 404/)
+  const updatePetSql = readFileSync(
+    resolve(webRoot, '../supabase/migrations/20261202120300_iter003_tutores_pets_write_rpc.sql'),
+    'utf8',
+  )
+  const updatePetBody = updatePetSql.slice(
+    updatePetSql.indexOf('CREATE OR REPLACE FUNCTION private.update_pet('),
+    updatePetSql.indexOf('ALTER FUNCTION private.update_pet('),
+  )
+  assert.match(updatePetBody, /FOR UPDATE;/)
+  assert.match(updatePetBody, /MESSAGE = 'state_conflict'/)
+  assert.match(updatePetBody, /v_current\.status_paciente = 'obito'[\s\S]*death_status_immutable/)
 
   const responseHelper = readFileSync(
     resolve(webRoot, 'src/lib/server-api-response.ts'),

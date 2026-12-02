@@ -152,6 +152,30 @@
     {
       "file": "20261201120500_iter002_review_fixes.sql",
       "sha256": "3e1e7ae27bc1e9b68c708aea1d84c12b99f54d7a3742f31b3c856641ab8d3846"
+    },
+    {
+      "file": "20261202120000_iter003_storage_policy_preflight.sql",
+      "sha256": "56ce04d5aacfce0c6ba11e592e39a34a00c9703f950946e525e087ad8df38fed"
+    },
+    {
+      "file": "20261202120100_iter003_active_clinic_requires_admin.sql",
+      "sha256": "165914576a22a46a71489e1c3cd186b3bb250daca2ac0851b5f06484db073c77"
+    },
+    {
+      "file": "20261202120200_iter003_tenant_text_limits.sql",
+      "sha256": "264568fdc4cc589625ac8d1cb757839735ac1c883b91d21b1544cdc05034b2ed"
+    },
+    {
+      "file": "20261202120300_iter003_tutores_pets_write_rpc.sql",
+      "sha256": "aaddb0de25c3b888fa688034dbfd65d6278d94fc665e91c715bcadcd118e3cbb"
+    },
+    {
+      "file": "20261202120400_iter003_revoke_direct_writes.sql",
+      "sha256": "60ecf8eccb3427a14631591c270c8d6266ea6130d79663ddda9f28c48b7a6ad6"
+    },
+    {
+      "file": "20261202120500_iter003_anonymous_rate_limit.sql",
+      "sha256": "107146cb96f9de110df4f3bcfa06839463e94fa87baf082bc3c23bf754d73493"
     }
   ],
   "approvedHistoricalTransitions": [

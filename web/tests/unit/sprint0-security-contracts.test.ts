@@ -220,9 +220,17 @@ test('manual exam entry writes origem manual without a file, matching chk_laudos
 test('tutor creation records LGPD consent only when explicitly accepted', () => {
   const tutoresRoute = readFileSync(resolve(repoRoot, 'web/src/app/api/tutores/route.ts'), 'utf8')
 
+  // ITER-003 (D1 = i): a rota manda só o booleano explícito; o carimbo de
+  // data é do banco (create_tutor grava now() só quando lgpd_aceito = true).
+  assert.match(tutoresRoute, /lgpd_aceito: body\.lgpd_aceito === true,/)
+  assert.doesNotMatch(tutoresRoute, /lgpd_aceito_em/)
+  const createTutorSql = readFileSync(
+    resolve(repoRoot, 'supabase/migrations/20261202120300_iter003_tutores_pets_write_rpc.sql'),
+    'utf8',
+  )
   assert.match(
-    tutoresRoute,
-    /lgpd_aceito_em: body\.lgpd_aceito === true \? new Date\(\)\.toISOString\(\) : null/,
+    createTutorSql,
+    /CASE WHEN v_lgpd_type = 'boolean' AND \(p_payload ->> 'lgpd_aceito'\)::boolean\s+THEN pg_catalog\.now\(\) ELSE NULL END/,
   )
 })
 
@@ -279,7 +287,95 @@ test('ITER-002 (AC17): funções novas têm search_path fixo e EXECUTE só para 
 
   // Rotas novas: service role só depois de autorizar no servidor.
   const reviewRoute = readFileSync(resolve(repoRoot, 'web/src/app/api/laudos/[id]/review/route.ts'), 'utf8')
-  assert.ok(reviewRoute.indexOf('authorizeClinicAccess(') < reviewRoute.indexOf('createServiceClient()'))
+  assert.ok(reviewRoute.indexOf('authorizeClinicalRoute(') > 0)
+  assert.ok(reviewRoute.indexOf('authorizeClinicalRoute(') < reviewRoute.indexOf('createServiceClient()'))
   const cronRoute = readFileSync(resolve(repoRoot, 'web/src/app/api/cron/recover-laudo-claims/route.ts'), 'utf8')
   assert.ok(cronRoute.indexOf('authorizeCronRequest(') < cronRoute.indexOf('createServiceClient()'))
+})
+
+test('ITER-003 (AC5, AC30): funções novas com search_path fixo, OWNER postgres e EXECUTE só service_role', () => {
+  const migrationsDir = resolve(repoRoot, 'supabase/migrations')
+  const iter003 = [
+    '20261202120000_iter003_storage_policy_preflight.sql',
+    '20261202120100_iter003_active_clinic_requires_admin.sql',
+    '20261202120200_iter003_tenant_text_limits.sql',
+    '20261202120300_iter003_tutores_pets_write_rpc.sql',
+    '20261202120400_iter003_revoke_direct_writes.sql',
+    '20261202120500_iter003_anonymous_rate_limit.sql',
+  ]
+  const sql = iter003.map((file) => readFileSync(resolve(migrationsDir, file), 'utf8')).join('\n')
+
+  // AC30: nenhuma migration nova remove tabela, trunca ou derruba coluna.
+  assert.doesNotMatch(sql, /DROP\s+TABLE|TRUNCATE|DROP\s+COLUMN/i)
+
+  // `public.consume_clinical_rate_limit` é exceção por desenho: SECURITY
+  // DEFINER público, executável por `authenticated` (chaveia por auth.uid());
+  // a M6 só troca o search_path para '' e acrescenta active_clinic_switch.
+  const BY_DESIGN_AUTHENTICATED = new Set(['public.consume_clinical_rate_limit'])
+  // RPCs chamadas pelo servidor com service role (depois de autorizar).
+  const SERVICE_ROLE_RPCS = new Set([
+    'private.storage_policy_drift', 'private.assert_storage_policy_allowlist',
+    'private.create_tutor', 'public.create_tutor', 'private.update_tutor', 'public.update_tutor',
+    'private.create_pet', 'public.create_pet', 'private.update_pet', 'public.update_pet',
+    'private.consume_anonymous_rate_limit', 'public.consume_anonymous_rate_limit',
+  ])
+
+  const definitions = [...sql.matchAll(/CREATE (?:OR REPLACE )?FUNCTION ((?:public|private)\.[a-z_]+)\(/g)]
+  const names = new Set(definitions.map((match) => match[1]))
+  for (const expected of [
+    ...SERVICE_ROLE_RPCS,
+    'private.enforce_active_clinic_admin',
+    'private.purge_anonymous_rate_limit_windows',
+    'public.consume_clinical_rate_limit',
+  ]) {
+    assert.ok(names.has(expected), `função esperada nas migrations da ITER-003: ${expected}`)
+  }
+
+  for (const name of names) {
+    const escaped = name.replace('.', '\\.')
+    const [block] = sql.match(new RegExp(`CREATE (?:OR REPLACE )?FUNCTION ${escaped}\\([\\s\\S]*?\\$function\\$;`)) ?? []
+    assert.ok(block, `corpo de ${name}`)
+    const header = block.slice(0, block.indexOf('$function$'))
+    assert.match(header, /SET search_path = ''/, `${name}: search_path fixo e vazio`)
+    if (name.startsWith('public.') && !BY_DESIGN_AUTHENTICATED.has(name)) {
+      assert.match(header, /SECURITY INVOKER/, `${name}: wrapper public é SECURITY INVOKER`)
+    }
+    assert.match(sql, new RegExp(`ALTER FUNCTION ${escaped}\\([^)]*\\) OWNER TO postgres;`), `${name}: OWNER postgres`)
+
+    if (BY_DESIGN_AUTHENTICATED.has(name)) continue
+    assert.match(
+      sql,
+      new RegExp(`REVOKE ALL ON FUNCTION ${escaped}\\([^)]*\\)\\s+FROM PUBLIC, anon, authenticated, service_role;`),
+      `${name}: REVOKE de PUBLIC/anon/authenticated/service_role`,
+    )
+    const grants = [...sql.matchAll(new RegExp(`GRANT EXECUTE ON FUNCTION ${escaped}\\([^)]*\\)\\s+TO ([a-z_, ]+);`, 'g'))]
+    if (SERVICE_ROLE_RPCS.has(name)) {
+      assert.equal(grants.length, 1, `${name}: um GRANT`)
+      assert.equal(grants[0][1].trim(), 'service_role', `${name}: GRANT só para service_role`)
+    } else {
+      assert.equal(grants.length, 0, `${name}: helper/trigger sem GRANT`)
+    }
+  }
+
+  // Nenhuma das funções novas é executável por anon/authenticated por GRANT.
+  assert.doesNotMatch(sql, /GRANT EXECUTE ON FUNCTION [^;]+TO [^;]*\b(anon|authenticated|PUBLIC)\b/)
+
+  // D1 = (i): INSERT/UPDATE revogados das 5 tabelas para authenticated e anon.
+  const [revoke] = sql.match(/REVOKE INSERT, UPDATE ON TABLE([\s\S]*?)FROM authenticated, anon;/) ?? []
+  assert.ok(revoke, 'REVOKE INSERT, UPDATE ... FROM authenticated, anon')
+  for (const table of ['tutores', 'pets', 'triagens', 'follow_ups', 'colaboradores']) {
+    assert.match(revoke, new RegExp(`public\\.${table}\\b`), table)
+  }
+
+  // Rotas: service role (RPCs novas) só depois do helper de clínica ativa.
+  for (const path of [
+    'web/src/app/api/tutores/route.ts',
+    'web/src/app/api/tutores/[id]/route.ts',
+    'web/src/app/api/pets/route.ts',
+    'web/src/app/api/pets/[id]/route.ts',
+  ]) {
+    const route = readFileSync(resolve(repoRoot, path), 'utf8')
+    assert.ok(route.indexOf('authorizeClinicalRoute(') > 0, path)
+    assert.ok(route.indexOf('authorizeClinicalRoute(') < route.indexOf('createServiceClient()'), path)
+  }
 })

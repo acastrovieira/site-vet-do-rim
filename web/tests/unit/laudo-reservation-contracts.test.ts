@@ -61,7 +61,7 @@ test('POST /api/laudos/reserve authorizes, validates pet_id and never inserts la
     'utf8',
   )
 
-  assert.match(source, /authorizeClinicAccess\(supabase, \['vet', 'admin'\]\)/)
+  assert.match(source, /authorizeClinicalRoute\(supabase, \{ mutation: true \}\)/)
   assert.match(source, /assertAllowedKeys\(body, \['pet_id'\]\)/)
   assert.match(source, /if \(!isUuid\(petId\)\) return badRequest/)
   assert.match(source, /\.rpc\('reserve_laudo_upload', \{ p_pet_id: petId \}\)/)
@@ -79,7 +79,7 @@ test('POST /api/laudos/:id/abandon authorizes, validates the id and uses the ser
     'utf8',
   )
 
-  assert.match(source, /authorizeClinicAccess\(supabase, \['vet', 'admin'\]\)/)
+  assert.match(source, /authorizeClinicalRoute\(supabase, \{ mutation: true \}\)/)
   assert.match(source, /if \(!isUuid\(id\)\)/)
   assert.match(source, /\.rpc\('abandon_laudo_upload', \{ p_laudo_id: id \}\)/)
   assert.match(source, /mapAbandonLaudoUploadError\(error\?\.message\)/)

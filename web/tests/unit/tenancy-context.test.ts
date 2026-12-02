@@ -159,7 +159,7 @@ test('authorizeClinicAccess denies unauthenticated and unauthorized users withou
   })
 })
 
-test('pets and tutores mutation routes resolve clinic context via authorizeClinicAccess', () => {
+test('pets and tutores mutation routes resolve clinic context via authorizeClinicalRoute and write via RPC', () => {
   const webRoot = resolve(import.meta.dirname, '../..')
   const sources = {
     tutoresPost: readFileSync(resolve(webRoot, 'src/app/api/tutores/route.ts'), 'utf8'),
@@ -168,30 +168,25 @@ test('pets and tutores mutation routes resolve clinic context via authorizeClini
     petsPatch: readFileSync(resolve(webRoot, 'src/app/api/pets/[id]/route.ts'), 'utf8'),
   }
 
+  // ITER-003 (AC11, D1 = i): clínica ativa obrigatória (sem o condicional
+  // antigo) e escrita pela RPC com clínica/ator SEMPRE da sessão.
   for (const source of Object.values(sources)) {
-    assert.match(source, /authorizeClinicAccess\(supabase, \['vet', 'admin'\]\)/)
+    assert.match(source, /authorizeClinicalRoute\(supabase, \{ mutation: true \}\)/)
+    assert.match(source, /p_clinic_id: authorization\.clinicId,\s*p_actor_user_id: authorization\.userId,/)
+    assert.doesNotMatch(source, /authorization\.clinicId \?|if \(authorization\.clinicId\)/)
   }
 
-  // O insert grava clinic_id/created_by somente a partir do contexto
-  // resolvido no servidor — nunca a partir do body da requisicao.
-  assert.match(
-    sources.tutoresPost,
-    /clinic_id: authorization\.clinicId, created_by: authorization\.userId/,
+  // A RPC grava clinic_id/created_by do argumento (sessão) e filtra update e
+  // tutor do pet por clinic_id: UUID de outro tenant vira 404, nunca 403.
+  const rpcSql = readFileSync(
+    resolve(webRoot, '../supabase/migrations/20261202120300_iter003_tutores_pets_write_rpc.sql'),
+    'utf8',
   )
-  assert.match(
-    sources.petsPost,
-    /clinic_id: authorization\.clinicId, created_by: authorization\.userId/,
-  )
-
-  // O update filtra explicitamente por clinic_id quando ha contexto —
-  // UUID de outro tenant vira 404 (linha inexistente), nunca 403.
-  assert.match(sources.tutoresPatch, /updateQuery = updateQuery\.eq\('clinic_id', authorization\.clinicId\)/)
-  assert.match(sources.petsPatch, /updateQuery = updateQuery\.eq\('clinic_id', authorization\.clinicId\)/)
-
-  // Defesa em profundidade: o tutor referenciado precisa pertencer a mesma
-  // clinica ativa antes do insert/update do pet.
-  assert.match(sources.petsPost, /\.eq\('clinic_id', authorization\.clinicId\)/)
-  assert.match(sources.petsPatch, /\.eq\('clinic_id', authorization\.clinicId\)/)
+  assert.match(rpcSql, /p_clinic_id,\s*p_actor_user_id\s*\)\s*RETURNING t\.id/)
+  assert.match(rpcSql, /p_clinic_id,\s*p_actor_user_id\s*\)\s*RETURNING p\.id/)
+  assert.match(rpcSql, /WHERE t\.id = p_tutor_id\s+AND t\.clinic_id = p_clinic_id\s+FOR UPDATE/)
+  assert.match(rpcSql, /WHERE p\.id = p_pet_id\s+AND p\.clinic_id = p_clinic_id\s+FOR UPDATE/)
+  assert.match(rpcSql, /WHERE t\.id = v_tutor_id\s+AND t\.clinic_id = p_clinic_id/)
 })
 
 test('pets and tutores mutation routes never accept clinic_id/created_by/vet_id from the request body', () => {

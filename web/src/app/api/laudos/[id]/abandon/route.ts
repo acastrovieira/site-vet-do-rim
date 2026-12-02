@@ -6,7 +6,7 @@ import {
   assertSameOriginMutation,
   safeErrorSummary,
 } from '@/lib/api-validation'
-import { authorizeClinicAccess } from '@/lib/server-authorization'
+import { authorizeClinicalRoute } from '@/lib/server-authorization'
 import {
   authorizationFailureJson,
   privateApiJson,
@@ -35,21 +35,11 @@ export async function POST(request: Request, { params }: Params) {
     }
 
     const supabase = await createClient()
-    const authorization = await authorizeClinicAccess(supabase, ['vet', 'admin'])
+    const authorization = await authorizeClinicalRoute(supabase, { mutation: true })
     if (!authorization.ok) return authorizationFailureJson(authorization)
 
     assertSameOriginMutation(request)
 
-    if (
-      !authorization.clinicId
-      || !authorization.membershipRole
-      || !['vet', 'clinic_admin'].includes(authorization.membershipRole)
-    ) {
-      return privateApiJson(
-        { ok: false, error: 'Clinica ativa nao confirmada', code: 'CLINIC_REQUIRED' },
-        { status: 403 },
-      )
-    }
 
     const rateLimit = await consumeClinicalRateLimit(supabase, CLINICAL_RATE_LIMIT_SCOPES.abandon)
     if (rateLimit.state === 'limited') {

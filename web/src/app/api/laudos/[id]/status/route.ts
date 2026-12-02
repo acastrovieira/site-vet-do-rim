@@ -1,5 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
-import { authorizeClinicAccess } from '@/lib/server-authorization'
+import { authorizeClinicalRoute } from '@/lib/server-authorization'
 import { authorizationFailureJson, privateApiJson } from '@/lib/server-api-response'
 import { isUuid } from '@/lib/identifiers'
 import { safeErrorSummary } from '@/lib/api-validation'
@@ -26,14 +26,8 @@ export async function GET(_request: Request, { params }: Params) {
     }
 
     const supabase = await createClient()
-    const authorization = await authorizeClinicAccess(supabase, ['vet', 'admin'])
+    const authorization = await authorizeClinicalRoute(supabase, { mutation: false })
     if (!authorization.ok) return authorizationFailureJson(authorization)
-    if (!authorization.clinicId) {
-      return privateApiJson(
-        { ok: false, error: 'Clinica ativa nao confirmada', code: 'CLINIC_REQUIRED' },
-        { status: 403 },
-      )
-    }
 
     const { data, error } = await supabase
       .from('laudos_pdf')

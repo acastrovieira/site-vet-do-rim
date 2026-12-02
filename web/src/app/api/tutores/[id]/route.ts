@@ -11,21 +11,25 @@ import {
   requiredText,
   safeErrorSummary,
 } from '@/lib/api-validation'
-import type { Database } from '@/types/database'
-import { authorizeClinicAccess } from '@/lib/server-authorization'
+import { authorizeClinicalRoute } from '@/lib/server-authorization'
 import {
   authorizationFailureJson,
   privateApiJson,
 } from '@/lib/server-api-response'
 import { isUuid } from '@/lib/identifiers'
 import { CLINICAL_RATE_LIMIT_SCOPES, consumeClinicalRateLimit } from '@/lib/server-rate-limit'
-import { recordSecurityEvent } from '@/lib/security-telemetry'
+import { createServiceClient } from '@/lib/supabase/service'
+import { mapTenantWriteRpcError, tenantWriteLogFields } from '@/lib/tenant-write-rpc'
 
 interface Params {
   params: Promise<{ id: string }>
 }
 
-type TutorUpdate = Database['public']['Tables']['tutores']['Update']
+/** Payload de `update_tutor`: só as chaves presentes no corpo (lista fechada). */
+type TutorUpdate = Partial<Record<
+  'nome' | 'telefone' | 'email' | 'cpf' | 'cep' | 'endereco' | 'cidade' | 'estado',
+  string | null
+>>
 
 const UF_RE = /^[A-Z]{2}$/
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -71,7 +75,7 @@ export async function PATCH(request: Request, { params }: Params) {
     }
 
     const supabase = await createClient()
-    const authorization = await authorizeClinicAccess(supabase, ['vet', 'admin'])
+    const authorization = await authorizeClinicalRoute(supabase, { mutation: true })
     if (!authorization.ok) return authorizationFailureJson(authorization)
 
     assertSameOriginMutation(request)
@@ -141,67 +145,27 @@ export async function PATCH(request: Request, { params }: Params) {
       return badRequest('Nenhum campo para atualizar')
     }
 
-    let updateQuery = supabase
-      .from('tutores')
-      .update(updates)
-      .eq('id', id)
+    // ITER-003 (D1 = i): RPC service role SÓ depois do helper e do rate limit.
+    // A RPC filtra por `p_clinic_id` (tutor de outra clínica → 404, nunca 403).
+    const service = createServiceClient()
+    const { data: rows, error } = await service.rpc('update_tutor', {
+      p_clinic_id: authorization.clinicId,
+      p_actor_user_id: authorization.userId,
+      p_tutor_id: id,
+      p_payload: updates,
+    })
+    const data = rows?.[0]
 
-    // Fase 1.5 (ADR-001): filtra por clinica ativa quando ha contexto
-    // resolvido. UUID de outro tenant nao pode ser confirmado nem alterado —
-    // a ausencia de linha correspondente vira 404 abaixo (nunca 403).
-    if (authorization.clinicId) {
-      updateQuery = updateQuery.eq('clinic_id', authorization.clinicId)
-    }
-
-    const { data, error } = await updateQuery
-      .select('id')
-      .single()
-
-    if (error || !data) {
-      console.error('[PATCH /api/tutores/:id]', {
-        code: error?.code ?? 'UNKNOWN',
-      })
-
-      const isRLS = error?.code === '42501' || error?.message?.toLowerCase().includes('row-level')
-      if (isRLS) {
-        recordSecurityEvent({
-          event: 'rls_denied',
-          status: 403,
-          layer: 'api',
-          scope: '/api/tutores/:id',
-          code: 'RLS_DENIED',
-        })
-      }
-      const isNotFound = error?.code === 'PGRST116'
-      const isConflict = error?.code === '23505'
-      const isConstraint = error?.code === '23503' || error?.code === '23514' || error?.code === '22P02'
+    if (error || !data?.tutor_id) {
+      console.error('[PATCH /api/tutores/:id]', tenantWriteLogFields(error))
+      const failure = mapTenantWriteRpcError('update_tutor', error)
       return privateApiJson(
-        {
-          ok: false,
-          error: isRLS
-            ? 'Permissao insuficiente para atualizar tutor.'
-            : isNotFound
-              ? 'Tutor nao encontrado.'
-              : isConflict
-                ? 'Dados em conflito com outro registro de tutor.'
-                : isConstraint
-                  ? 'Dados invalidos para atualizar tutor.'
-                  : 'Nao foi possivel atualizar o tutor.',
-          code: isRLS
-            ? 'RLS_DENIED'
-            : isNotFound
-              ? 'NOT_FOUND'
-              : isConflict
-                ? 'CONFLICT'
-                : isConstraint
-                  ? 'VALIDATION'
-                  : 'DATABASE',
-        },
-        { status: isRLS ? 403 : isNotFound ? 404 : isConflict ? 409 : isConstraint ? 400 : 500 }
+        { ok: false, error: failure.error, code: failure.code },
+        { status: failure.status },
       )
     }
 
-    return privateApiJson({ ok: true, id: data.id })
+    return privateApiJson({ ok: true, id: data.tutor_id })
   } catch (err) {
     if (err instanceof ApiCsrfError) {
       return privateApiJson(

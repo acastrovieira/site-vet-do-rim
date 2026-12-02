@@ -94,7 +94,7 @@ Os passos 1 a 7 acontecem **na mesma janela**, sem pausa entre 5, 6 e 7. Os pass
 
 **1.3 Decisão de janela (com o @devops).**
 
-- **Caminho A (preferido):** se `iter002 = 0`, aplique primeiro a ITER-002 **pelo runbook dela, em janela própria**, a partir de um commit do `main` **anterior** ao merge da ITER-003, com as pré e pós-checagens dela. Depois volte aqui com `iter002 = 6`. Assim cada janela tem um só conjunto de mudanças e um rollback simples.
+- **Caminho A (preferido):** se `iter002 = 0`, aplique primeiro a ITER-002 **pelo runbook dela, em janela própria**, a partir de um commit do `main` **anterior** ao merge da ITER-003, com as pré e pós-checagens dela. Depois volte aqui com `iter002 = 6`. Assim cada janela tem um só conjunto de mudanças e um rollback simples. Ao seguir aquele runbook, **pule** o item "Backup" da pré-checagem dele: no plano Free não há backup acessível pelo painel (STATUS S-05); guarde em vez disso as saídas das pré-checagens (só contagens).
 - **Caminho B (mesma janela):** se o dono preferir uma janela só, rode as pré-checagens das seções 1 e 3 (até antes da "Ordem de aplicação") do runbook da ITER-002 **além** das deste runbook. Ajustes que valem nesse caso:
   - no passo 5, a lista de pendentes terá **12** migrations, não 6 (o runbook da ITER-002 diz "só essas 6"; aqui o esperado são as 12);
   - nos passos 6 e 7, **inverta a ordem**: Edge Function primeiro (leva cerca de 1 minuto) e o app logo depois, como exige a tabela de compatibilidade do runbook da ITER-002 ("suba a Edge Function antes do app");
@@ -172,34 +172,51 @@ Os passos 1 a 7 acontecem **na mesma janela**, sem pausa entre 5, 6 e 7. Os pass
 
 Variáveis da Vercel só valem para deploys **feitos depois** de salvas. Por isso este passo vem antes do 6. Cadastre os valores **direto no painel**; não copie valores para arquivo, chat ou ticket.
 
-### 4.1 Vercel → projeto do site → *Settings* → *Environment Variables* → ambiente **Production**
+### 4.1 Vercel → projeto do site → *Settings* → *Environment Variables*
 
-| Variável | Ação | Valor / regra | Se faltar ou estiver errada |
-|---|---|---|---|
-| `RATE_LIMIT_IP_PEPPER` | **criar** (nova) | valor aleatório longo, gerado no terminal do dono (por exemplo `openssl rand -base64 48`) e colado direto no painel. Tamanho mínimo exigido pelo código: **PENDENTE-@dev** (bloco 2c) | As rotas de autenticação (link de e-mail e callback) respondem **503** (falha fechada, threat model §6.5 item 5) |
-| `CSP_REPORT_ONLY` | **criar** com valor `1` | Fase de transição da CSP (D12). Sai no passo 8.4 | Sem ela, a CSP nova já entra imposta no primeiro deploy (sem a fase de observação) |
-| `NEXT_PUBLIC_SUPABASE_URL` | **só conferir** | deve ser exatamente `https://<ref-de-produção>.supabase.co` (ref em `docs/STATUS.md`, S-01), sem barra no fim | A CSP passa a liberar só esse host exato. Valor inválido ⇒ a CSP sai **sem** o Supabase ⇒ login e `/lab` param de funcionar |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | **só conferir** que existem | não mudar aqui (rotação é o passo 10) | — |
-| `CRON_SECRET` | **só conferir** | pelo menos 32 caracteres (regra já usada pelos crons) | crons e alerta do passo 9 respondem 503 |
-| `NEXT_PUBLIC_CAPTCHA_PROVIDER`, `NEXT_PUBLIC_CAPTCHA_SITE_KEY` | **não criar agora** | só no passo 8.3, se o dono decidir D7 | Sem elas o captcha fica dormente (comportamento atual) |
-| Demais variáveis dos blocos 2a/2c | **PENDENTE-@dev**: o @dev completa esta tabela com o nome, a regra e o efeito de cada variável nova antes do QA gate | | |
+Ambiente: **Production**, e também **Preview** onde a coluna "Ambientes" disser.
 
-`VERCEL_ENV` é definida pela própria Vercel; não crie.
+| Variável | Ambientes | Ação | Valor / regra | Se faltar ou estiver errada |
+|---|---|---|---|---|
+| `RATE_LIMIT_IP_PEPPER` | Production **e** Preview | **criar** (nova), **antes** do deploy | Segredo **só do servidor**: o nome nunca pode começar com `NEXT_PUBLIC_`. **Pelo menos 32 caracteres** (`MIN_RATE_LIMIT_PEPPER_LENGTH` em `web/src/lib/distributed-ip-rate-limit.ts`). Gere no terminal do dono com `openssl rand -hex 32` (64 caracteres) e cole direto no painel; use valores **diferentes** em Production e Preview. Trocar o valor depois só zera as janelas de contagem (efeito de 60 s) | Sem ela, ou com menos de 32 caracteres, `/auth/callback` (login com Google e retorno de links) e `/auth/confirmar/verificar` (botão do link de e-mail) respondem **503** (falha fechada; evento `distributed_rate_limit_unavailable`, código `RATE_LIMIT_PEPPER_MISSING`) |
+| `CSP_REPORT_ONLY` | Production (Preview opcional) | **criar** com valor `1` | Fase de transição da CSP (D12). Sai no passo 8.4 | Sem ela, a CSP nova já entra imposta no primeiro deploy (sem a fase de observação) |
+| `SUPABASE_SERVICE_ROLE_KEY` | Production e Preview | **só conferir** que existe (não mudar; rotação é o passo 10) | Com a ITER-003 ela passa a ser exigida **também** pelas rotas de autenticação (contador sem login) e pelas de tutor/paciente (gravação pelas funções novas) | Ausente: rotas de autenticação respondem **503**; salvar tutor/paciente responde **500**. Chave errada/sem permissão: salvar tutor/paciente responde 500 e gera o evento crítico `privileged_rpc_denied` |
+| `NEXT_PUBLIC_SUPABASE_URL` | Production | **só conferir** | deve ser exatamente `https://<ref-de-produção>.supabase.co` (ref em `docs/STATUS.md`, S-01), sem barra no fim | A CSP passa a liberar só esse host exato. Valor inválido ⇒ a CSP sai **sem** o Supabase ⇒ login e `/lab` param de funcionar |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Production | **só conferir** que existe | — | — |
+| `CRON_SECRET` | Production | **só conferir** | pelo menos 32 caracteres (regra já usada pelos crons) | crons e o teste de alerta do passo 9 respondem 503 |
+| `NEXT_PUBLIC_CAPTCHA_PROVIDER`, `NEXT_PUBLIC_CAPTCHA_SITE_KEY` | — | **não criar agora** | só no passo 8.3, se o dono decidir D7 | Sem elas o captcha fica dormente (comportamento atual) |
+| `VERCEL`, `VERCEL_ENV` | (sistema) | **não criar**; só conferir a premissa do 4.4 | A Vercel as define sozinha. O app usa `VERCEL=1` para confiar no IP do visitante e `VERCEL_ENV` na CSP | ver 4.4 |
 
-### 4.2 Supabase → *Edge Functions* → *Secrets* (só conferir)
+Nenhuma outra variável nova foi criada pelos blocos 2a e 2c (registro do @dev na story, conferido por `grep` em `web/src` em 2026-12-02).
+
+### 4.2 Supabase → *Edge Functions* → *Secrets* (conferir ANTES do passo 7)
 
 | Segredo | Ação | Por quê |
 |---|---|---|
-| `SUPABASE_ANON_KEY` | **conferir que aparece na lista**. Normalmente a plataforma a injeta sozinha em toda Edge Function (**não verificado** neste projeto) | Com a ITER-003, a `parse-laudo` passa a **falhar fechada** sem ela: toda leitura por IA responde 503 (AC19; código do bloco 2c: **PENDENTE-@dev**) |
+| `SUPABASE_ANON_KEY` | **conferir que aparece na lista**. Normalmente a plataforma a injeta sozinha em toda Edge Function (**não verificado** neste projeto). Se não aparecer: **pare** e combine com o @devops cadastrá-la (valor = a chave pública *anon* do projeto, colada só no painel) antes do passo 7 | Agora é **obrigatória**: sem ela, toda análise de laudo por IA responde **503** (antes, a função pulava o contador e seguia) |
 | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | conferir que aparecem | já usados hoje |
 | `GEMINI_API_KEY`/`GEMINI_MODEL` ou `OPENAI_API_KEY`/`OPENAI_MODEL`, `PARSE_LAUDO_EXTRA_ORIGINS`, `PARSE_LAUDO_INTERPRETATION` | sem mudança | — |
-| Segredos novos da função | **PENDENTE-@dev** (bloco 2c) | |
+
+A função não ganhou nenhum segredo novo na ITER-003 (registro do @dev; `Deno.env.get` conferido em `supabase/functions/parse-laudo/` em 2026-12-02).
 
 ### 4.3 O que **nunca** vai para variável do app
 
 O `secret` do captcha (D7) e a senha do SMTP (D9) vão **só** para o painel do Supabase Auth (passo 8). Os nomes `SUPABASE_AUTH_CAPTCHA_SECRET` e `SUPABASE_AUTH_SMTP_PASSWORD` que aparecem em `supabase/config.toml` servem só ao ambiente local.
 
-**Critério para seguir:** `RATE_LIMIT_IP_PEPPER` e `CSP_REPORT_ONLY` salvas em Production; conferências 4.1 e 4.2 OK; nenhuma linha "PENDENTE-@dev" sobrando nesta seção (se sobrar, a janela não começa).
+### 4.4 Premissa do IP do visitante (fazer ANTES do dia da janela)
+
+O contador de tentativas sem login separa os visitantes pelo IP, guardando só um código derivado dele (HMAC com o pepper), nunca o IP. O código (`web/src/lib/client-ip.ts`) só confia no IP quando roda na Vercel (`VERCEL=1`) e, ali, lê **apenas** o cabeçalho `x-real-ip`, que a borda da Vercel preenche com o IP real de quem conectou. Essa premissa **não foi verificada** na documentação da Vercel (o acesso estava bloqueado na sessão do @dev).
+
+**Sintoma se a premissa falhar:** todos os visitantes caem no mesmo "balde". O site inteiro passa a ter um limite global de **10 confirmações de link de e-mail por minuto** (`/auth/confirmar/verificar`) e **20 retornos de login por minuto** (`/auth/callback`, usado pelo login com Google e pelos links). Com 2 veterinários isso dificilmente aparece; com mais usuários, aparece como "Too many requests" (HTTP 429) para quem não abusou. Os limites em memória de crons e de `/api/health` usam o mesmo resolvedor e também ficariam globais por servidor.
+
+Conferência (o @devops conduz; o dono só precisa de dois aparelhos em **redes diferentes**, por exemplo o computador no Wi-Fi e o celular no 4G, com o Wi-Fi desligado):
+1. Vercel → *Settings* → *Environment Variables*: a opção de expor as variáveis de sistema (*Automatically expose System Environment Variables*) está **ligada** (nome do menu: **não verificado**). Sem ela, `VERCEL` pode não existir em tempo de execução.
+2. Onde conferir: um deploy de **Preview** do PR, **somente se** o Preview usar um banco Supabase que já tenha a M6 (se o Preview aponta para o banco de produção, que ainda não tem a M6, a rota responde 503 e a conferência não serve). Nesse caso, faça a conferência em produção **logo depois do passo 6**. Previews com proteção de acesso da Vercel exigem estar logado na Vercel no navegador.
+3. No computador (rede 1), abra um link de confirmação **inválido** do próprio site, por exemplo `https://<endereço-do-deploy>/auth/confirmar?token_hash=teste&type=recovery`, e clique no botão **11 vezes em menos de 1 minuto** (volte à página a cada vez). Esperado: da 1ª à 10ª, a página de "link expirado/inválido"; na **11ª**, "Too many requests". Nada é gravado além do contador (só códigos derivados). As 10 tentativas inválidas geram 10 eventos `auth_confirm_failed`, que atingem o limiar desse alerta (passo 9) se ele já estiver ligado: avise antes quem recebe o alerta.
+4. Ainda dentro do mesmo minuto, no celular (rede 2), faça o mesmo **uma vez**. Esperado: a página de "link expirado/inválido", **não** "Too many requests". Se der "Too many requests", a premissa falhou: **pare** e avise o @devops (não abre brecha de segurança, mas transforma o limite em global; vira story de correção antes de ampliar o uso).
+5. Opcional, com o @devops: forjar o cabeçalho (`curl -X POST -H "x-real-ip: 203.0.113.<n>" -H "Origin: https://<endereço-do-deploy>" …` com `n` diferente a cada chamada). Esperado: **429 na 11ª** mesmo assim (a Vercel ignora o valor enviado pelo cliente).
+
+**Critério para seguir:** `RATE_LIMIT_IP_PEPPER` salva em Production e Preview; `CSP_REPORT_ONLY` salva em Production; conferências 4.1 e 4.2 OK; 4.4 feita em Preview com resultado esperado, ou marcada para logo depois do passo 6.
 
 ---
 
@@ -259,6 +276,8 @@ supabase db push
 2. Abrir o site e entrar em `/lab` com a conta do dono: a lista de pacientes abre.
 3. **Recomendado:** cadastrar um tutor e um paciente **sintéticos** (por exemplo, nome "TESTE RUNBOOK", sem CPF, telefone fictício) e editar o paciente. Isso prova o caminho novo de gravação. Depois, marque o paciente como `inativo`. (Esses registros ficam no banco: o app não apaga cadastros. Se o dono preferir não criar, registre "gravação não testada" nas evidências.)
 4. Abrir `/auth/confirmar` sem parâmetros: a página carrega (não precisa fazer nada nela).
+5. Testar o contador sem login: abrir `https://<domínio-do-site>/auth/confirmar?token_hash=teste&type=recovery` e clicar no botão **uma vez**. Esperado: página de link expirado/inválido. Se aparecer "Service unavailable" (HTTP 503), o pepper (4.1) ou a service role faltam no ambiente Production: corrija no painel e faça *Redeploy* (a janela continua aberta até isso).
+6. Se a conferência 4.4 não pôde ser feita em Preview, faça-a agora, em produção.
 
 ---
 
@@ -270,7 +289,9 @@ No caminho B do passo 1, este passo vem **antes** do 6.
 supabase functions deploy parse-laudo --project-ref <ref-de-produção>
 ```
 
-- Mudança da ITER-003 na função: se o contador de tentativas falhar, ou se `SUPABASE_ANON_KEY` faltar, a função responde **503 antes** de baixar o PDF, de reservar a cota e de chamar o provedor de IA (antes, ela seguia em frente). Detalhes do código: **PENDENTE-@dev** (bloco 2c).
+- Antes do deploy: conferência 4.2 (`SUPABASE_ANON_KEY` presente). Sem ela, **toda** análise por IA responde 503.
+- Mudança da ITER-003 na função (AC19): a decisão do contador saiu para a função pura `decideDistributedRateLimit` em `supabase/functions/parse-laudo/contracts.ts`. Se `SUPABASE_ANON_KEY` faltar, se o contador `consume_clinical_rate_limit` devolver erro ou exceção, ou se a resposta vier vazia ou malformada, a função registra `[parse-laudo] event=distributed_rate_limit_unavailable` e responde **503** com mensagem genérica ("Serviço temporariamente indisponível…"), **antes** de ler o pedido, de procurar o laudo, de reservar a cota (`claim_laudo_ia`), de baixar o PDF e de chamar o provedor de IA. Antes, ela seguia em frente sem limite. Nenhuma cota é consumida nesse caso.
+- O limite continua 5 análises por minuto por usuário (`laudo_ai_parse`), mais o limite local por instância.
 - `verify_jwt = true` continua (conferido por `npm run check:edge`).
 
 **Conferir:** Supabase → *Edge Functions* → `parse-laudo` → a versão tem a data de hoje. Em *Logs*, depois de uma leitura por IA de um PDF **sintético** (opcional; consome 1 análise da cota): nenhum `event=distributed_rate_limit_unavailable` nem `event=missing_backend_configuration`.
@@ -377,7 +398,7 @@ Hoje os eventos de segurança só ficam no log de cada servidor da Vercel e some
 **10.3 Rotacionar a service role (D13; IRREVERSÍVEL depois de revogar a antiga).** A chave antiga esteve guardada no cofre cifrado do GitHub, sem indício de vazamento; a rotação é preventiva. **Se não decidir agora, pule.**
 
 Quem usa a service role hoje (conferido no repositório):
-- Vercel, variável `SUPABASE_SERVICE_ROLE_KEY` (servidor do app: `web/src/lib/supabase/service.ts` e a rota de keep-alive);
+- Vercel, variável `SUPABASE_SERVICE_ROLE_KEY` (servidor do app: `web/src/lib/supabase/service.ts`, usado pelas rotas de tutor/paciente, pelo contador das rotas de autenticação e pelos crons, e a rota de keep-alive), em Production **e** Preview;
 - Edge Function `parse-laudo` (segredo padrão `SUPABASE_SERVICE_ROLE_KEY`, injetado pela plataforma);
 - **possivelmente** o projeto legado na Vercel (mesmo banco, S-02): confira no passo 11.3 se ele tem variáveis do Supabase (só se existem, não os valores);
 - qualquer `.env` local do dono.
@@ -387,7 +408,7 @@ Ordem segura (nunca revogue a antiga antes de os consumidores usarem a nova):
    - **Chaves novas** (*secret keys* `sb_secret_…`): crie uma secret key nova. Compatibilidade da versão do SDK usada pelo app (`@supabase/supabase-js` 2.105.4) com esse formato: **não verificada**; o @devops confere antes da janela.
    - **Só chaves legadas** (`service_role` em formato `eyJ…`): rotacionar significa trocar o segredo JWT do projeto, o que **troca também a anon key e desloga todo mundo**. Exige atualizar `NEXT_PUBLIC_SUPABASE_ANON_KEY` e `SUPABASE_SERVICE_ROLE_KEY` na Vercel e fazer redeploy na mesma hora. Faça só em janela própria, com o @devops.
 2. Vercel → `SUPABASE_SERVICE_ROLE_KEY` = chave nova (colada direto no painel) → *Redeploy*.
-3. Conferir: Vercel → *Cron Jobs* → `/api/cron/keep-alive` → *Run* → resposta 200; abrir `/lab` e salvar o paciente sintético do 6.2; uma leitura por IA de PDF sintético (opcional), para a Edge Function.
+3. Conferir: Vercel → *Cron Jobs* → `/api/cron/keep-alive` → *Run* → resposta 200; abrir `/lab` e salvar o paciente sintético do 6.2 (chave errada aparece como erro 500 e evento `privileged_rpc_denied`); repetir o item 5 do 6.2 (link inválido → página de link expirado, não 503); uma leitura por IA de PDF sintético (opcional), para a Edge Function.
 4. Só então **revogar** a chave antiga no painel do Supabase.
 5. Se algo quebrar entre 2 e 4: volte a variável da Vercel para a chave antiga (ainda válida) e redeploy.
 
@@ -472,7 +493,7 @@ Qualquer **outro** aviso: copie só o título e o nome do objeto para o @devops;
 |---|---|---|
 | Só a CSP | Vercel: criar `CSP_REPORT_ONLY=1` e *Redeploy* | Volta à fase de transição (sem bloquear). Primeiro recurso para problema de página |
 | App inteiro | Vercel → *Deployments* → deploy anterior → *Instant Rollback* / *Promote to Production* | **Cadastro e edição de tutor/paciente param** (o app antigo grava direto e a M5 fechou esse caminho), até aplicar o 13.2. Links de e-mail com templates novos dão "página não encontrada" (o app antigo não tem `/auth/confirmar`): volte também os templates (13.3). Por isso app antigo só **junto** com 13.2 e 13.3 |
-| Edge Function | `git checkout <commit-anterior> -- supabase/functions/parse-laudo` numa cópia de trabalho e `supabase functions deploy parse-laudo --project-ref <ref-de-produção>` | Volta a seguir em frente quando o contador falha (comportamento antigo). Compatível com o banco novo |
+| Edge Function | `git checkout <commit-anterior> -- supabase/functions/parse-laudo` numa cópia de trabalho e `supabase functions deploy parse-laudo --project-ref <ref-de-produção>` | Volta a seguir em frente quando o contador falha ou falta `SUPABASE_ANON_KEY` (comportamento antigo, falha aberta). Compatível com o banco novo |
 
 ### 13.2 Banco: [`iter-003-rollback.sql`](iter-003-rollback.sql)
 
@@ -514,9 +535,9 @@ Só contagens, booleanos, nomes de objetos, datas e commits. **Nunca** PII, chav
 | I3-P1 | ITER-002 e ITER-003 antes da janela | passo 1 (P1) | `iter002=0, iter003=0, ultima=20261119120000` |
 | I3-P2 | Pré-checagem | passo 2 (`09` I3-01..I3-04; P2) | `I3-01 OK; I3-02 OK; I3-03 1 de 1; I3-04 OK; policies_storage_objects=2` |
 | I3-P3 | PROD-2 | passo 3 | `ativas_sem_admin 1→0; clinic_admin ativo=1` |
-| I3-P4 | Variáveis criadas/conferidas | passo 4 | `RATE_LIMIT_IP_PEPPER: sim; CSP_REPORT_ONLY: sim; SUPABASE_ANON_KEY (função): sim` (nunca valores) |
+| I3-P4 | Variáveis criadas/conferidas | passo 4 | `RATE_LIMIT_IP_PEPPER: Production sim, Preview sim; CSP_REPORT_ONLY: sim; SUPABASE_ANON_KEY (função): sim; premissa de IP (4.4): ok / falhou / não testada` (nunca valores) |
 | I3-P5 | `db push` | passo 5 | `6 (ou 12) aplicadas; I3-06 6 de 6; I3-08=2; I3-09=20; I3-10=5` |
-| I3-P6 | Deploy do app | passo 6 | `commit <7 caracteres>; gravação sintética: ok / não testada` |
+| I3-P6 | Deploy do app | passo 6 | `commit <7 caracteres>; gravação sintética: ok / não testada; link inválido sem 503: ok` |
 | I3-P7 | Edge Function | passo 7 | `parse-laudo publicada em <data>` |
 | I3-P8 | Auth | passo 8 | `confirmação: on; senha: 10 + requisitos; OTP 1800 s; redirect URLs: 2 exatas; templates: 5 novos; D7: ativo/pendente; D8: ativo/indisponível/pendente; D9: ativo/pendente; CSP imposta: sim/não` |
 | I3-P9 | Alerta | passo 9 | `D11: destino escolhido sim/não; teste ponta a ponta: recebido em N min / não executado` |

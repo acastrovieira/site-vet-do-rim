@@ -204,8 +204,10 @@ test('verifyOtp is never called outside the POST handler (GET of callback and pa
   assert.doesNotMatch(verify, /export (?:async )?function (?:GET|HEAD|PUT|PATCH|DELETE)\b/)
   assert.match(verify, /verifyOtp/)
   assert.match(verify, /decideEmailConfirmation\(/)
-  // TODO de AC20 (bloco 2c): ponto de extensão explícito do rate limit distribuído.
-  assert.match(verify, /TODO\(ITER-003 AC20\)/)
+  // AC20 (bloco 2c): o ponto de extensão foi preenchido pelo contador
+  // distribuído sem sessão, com falha fechada.
+  assert.doesNotMatch(verify, /TODO\(ITER-003 AC20\)/)
+  assert.match(verify, /checkAuthRouteRateLimit\(/)
 
   // A única chamada a verifyOtp em web/src fica no handler POST.
   assert.doesNotMatch(read(files.lib), /auth\.verifyOtp\(|supabase/i)

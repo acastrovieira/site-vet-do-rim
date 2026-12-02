@@ -11,13 +11,14 @@ import {
   requiredText,
   safeErrorSummary,
 } from '@/lib/api-validation'
-import { authorizeClinicAccess } from '@/lib/server-authorization'
+import { authorizeClinicalRoute } from '@/lib/server-authorization'
 import {
   authorizationFailureJson,
   privateApiJson,
 } from '@/lib/server-api-response'
 import { CLINICAL_RATE_LIMIT_SCOPES, consumeClinicalRateLimit } from '@/lib/server-rate-limit'
-import { recordSecurityEvent } from '@/lib/security-telemetry'
+import { createServiceClient } from '@/lib/supabase/service'
+import { mapTenantWriteRpcError, tenantWriteLogFields } from '@/lib/tenant-write-rpc'
 
 const UF_RE = /^[A-Z]{2}$/
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -58,7 +59,7 @@ function badRequest(error: string) {
 export async function POST(request: Request) {
   try {
     const supabase = await createClient()
-    const authorization = await authorizeClinicAccess(supabase, ['vet', 'admin'])
+    const authorization = await authorizeClinicalRoute(supabase, { mutation: true })
     if (!authorization.ok) return authorizationFailureJson(authorization)
 
     assertSameOriginMutation(request)
@@ -108,9 +109,14 @@ export async function POST(request: Request) {
     if (email && !EMAIL_RE.test(email)) return badRequest('Email invalido')
     if (estado && !UF_RE.test(estado)) return badRequest('Estado invalido')
 
-    const { data, error } = await supabase
-      .from('tutores')
-      .insert({
+    // ITER-003 (D1 = i): escrita pela RPC service role SÓ depois do helper de
+    // clínica ativa e do rate limit do usuário. Clínica e ator vêm da sessão.
+    // `whatsapp`/`notas` continuam aceitos e descartados, como antes.
+    const service = createServiceClient()
+    const { data: rows, error } = await service.rpc('create_tutor', {
+      p_clinic_id: authorization.clinicId,
+      p_actor_user_id: authorization.userId,
+      p_payload: {
         nome,
         telefone,
         email,
@@ -119,52 +125,23 @@ export async function POST(request: Request) {
         endereco,
         cidade,
         estado,
-        // Só registra consentimento quando o tutor aceitou explicitamente.
-        lgpd_aceito_em: body.lgpd_aceito === true ? new Date().toISOString() : null,
-        // clinic_id/created_by nunca vem do body (assertAllowedKeys ja
-        // bloqueia campos extras); so gravamos quando ha contexto de clinica
-        // resolvido no servidor (ver server-clinic-context.ts).
-        ...(authorization.clinicId
-          ? { clinic_id: authorization.clinicId, created_by: authorization.userId }
-          : {}),
-      })
-      .select('id')
-      .single()
+        // Só registra consentimento quando o tutor aceitou explicitamente
+        // (o banco grava a data do aceite com now()).
+        lgpd_aceito: body.lgpd_aceito === true,
+      },
+    })
+    const data = rows?.[0]
 
-    if (error || !data) {
-      console.error('[POST /api/tutores]', {
-        code: error?.code ?? 'UNKNOWN',
-      })
-
-      const isRLS = error?.code === '42501' || error?.message?.toLowerCase().includes('row-level')
-      if (isRLS) {
-        recordSecurityEvent({
-          event: 'rls_denied',
-          status: 403,
-          layer: 'api',
-          scope: '/api/tutores',
-          code: 'RLS_DENIED',
-        })
-      }
-      const isConflict = error?.code === '23505'
-      const isConstraint = error?.code === '23503' || error?.code === '23514' || error?.code === '22P02'
+    if (error || !data?.tutor_id) {
+      console.error('[POST /api/tutores]', tenantWriteLogFields(error))
+      const failure = mapTenantWriteRpcError('create_tutor', error)
       return privateApiJson(
-        {
-          ok: false,
-          error: isRLS
-            ? 'Permissao insuficiente para criar tutor.'
-            : isConflict
-              ? 'Tutor ja cadastrado com estes dados.'
-              : isConstraint
-                ? 'Dados invalidos para criar tutor.'
-                : 'Nao foi possivel criar o tutor.',
-          code: isRLS ? 'RLS_DENIED' : isConflict ? 'CONFLICT' : isConstraint ? 'VALIDATION' : 'DATABASE',
-        },
-        { status: isRLS ? 403 : isConflict ? 409 : isConstraint ? 400 : 500 }
+        { ok: false, error: failure.error, code: failure.code },
+        { status: failure.status },
       )
     }
 
-    return privateApiJson({ ok: true, id: data.id }, { status: 201 })
+    return privateApiJson({ ok: true, id: data.tutor_id }, { status: 201 })
   } catch (err) {
     if (err instanceof ApiCsrfError) {
       return privateApiJson(

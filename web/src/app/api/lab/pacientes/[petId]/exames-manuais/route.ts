@@ -9,7 +9,7 @@ import {
   readJsonObject,
   safeErrorSummary,
 } from '@/lib/api-validation'
-import { authorizeClinicAccess } from '@/lib/server-authorization'
+import { authorizeClinicalRoute } from '@/lib/server-authorization'
 import { authorizationFailureJson, privateApiJson } from '@/lib/server-api-response'
 import { isUuid } from '@/lib/identifiers'
 import { parseManualLabEntryPayload } from '@/lib/lab/manual-entry'
@@ -49,7 +49,7 @@ export async function POST(request: Request, { params }: Params) {
     if (!isUuid(petId)) return validationError('Paciente invalido')
 
     const supabase = await createClient()
-    const authorization = await authorizeClinicAccess(supabase, ['vet', 'admin'])
+    const authorization = await authorizeClinicalRoute(supabase, { mutation: true })
     if (!authorization.ok) return authorizationFailureJson(authorization)
 
     assertSameOriginMutation(request)
@@ -68,16 +68,6 @@ export async function POST(request: Request, { params }: Params) {
       )
     }
 
-    if (
-      !authorization.clinicId
-      || !authorization.membershipRole
-      || !['vet', 'clinic_admin'].includes(authorization.membershipRole)
-    ) {
-      return privateApiJson(
-        { ok: false, error: 'Clinica ativa nao confirmada', code: 'CLINIC_REQUIRED' },
-        { status: 403 },
-      )
-    }
 
     const body = await readJsonObject(request, 48 * 1024)
     const { idempotencyKey, rest } = takeIdempotencyKey(body)

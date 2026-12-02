@@ -36,6 +36,9 @@ Este runbook documenta os eventos estruturados, limiares de alerta e o endpoint 
 | `proxy_invalid_path` | **medium** | `10` | `proxy` (`normalizePathname`) | `INVALID_PATH` |
 | `authorization_forbidden` | **medium** | `15` | `authz` (`profiles_role`) | `FORBIDDEN` |
 | `rate_limit_exceeded` | **medium** | `20` | `rate_limit_ip`, `rate_limit_db` + `parse-laudo` | `IP_RATE_LIMITED`, `RATE_LIMITED` |
+| `distributed_rate_limit_unavailable` (ITER-003) | **critical** | `3` | `rate_limit_db` (`/auth/callback`, `/auth/confirmar/verificar`) + `parse-laudo` | `RATE_LIMIT_PEPPER_MISSING`, `RATE_LIMIT_UNAVAILABLE` |
+| `privileged_rpc_denied` (ITER-003) | **critical** | `1` | `api` (`/api/tutores*`, `/api/pets*`, RPCs service role) | `42501` → resposta 500 |
+| `auth_confirm_failed` (ITER-003) | **medium** | `10` | `auth` (`/auth/confirmar/verificar`, falha de `verifyOtp`) | — |
 
 **Status agregado calculado pelo snapshot:**
 - `healthy`: nenhum alerta ativo na janela de 15 minutos.
@@ -64,7 +67,9 @@ Este runbook documenta os eventos estruturados, limiares de alerta e o endpoint 
 2. **`authorization_unavailable` / `rate_limit_unavailable` (`critical`/`high`):** verificar conectividade e saúde do projeto Supabase (Data API, Postgres, RPC `consume_clinical_rate_limit`, permissões em `profiles`/`clinic_memberships`).
 3. **`csrf_rejected` / `cron_auth_failed` / `rls_denied` (`high`):** checar nos logs agregados qual `scope` concentrou rejeições (sem expor PII) para distinguir origem de ataque automatizado, token de cron expirado ou bug de UI chamando mutação sem vínculo de clínica.
 4. **`proxy_invalid_path` / `rate_limit_exceeded` (`medium`):** confirmar se há varredura automatizada nas rotas públicas/auth e avaliar ajuste fino de regras no WAF/Vercel Firewall caso o volume persista.
-5. **`[parse-laudo] event=distributed_rate_limit_unavailable`:** a leitura por IA está recusando pedidos (falha fechada da ITER-003, AC19). Verificar a RPC `consume_clinical_rate_limit` e o segredo `SUPABASE_ANON_KEY` da Edge Function.
+5. **`distributed_rate_limit_unavailable` (`critical`, limiar 3):** um contador distribuído está indisponível e a rota falha fechada (503). No app (`[security]`): conferir `RATE_LIMIT_IP_PEPPER` (≥ 32 caracteres) e `SUPABASE_SERVICE_ROLE_KEY` na Vercel e a RPC `consume_anonymous_rate_limit`; enquanto isso o login por link de e-mail e o retorno do Google ficam fora do ar. Na Edge Function (`[parse-laudo]`): a leitura por IA está recusando pedidos (AC19); conferir a RPC `consume_clinical_rate_limit` e o segredo `SUPABASE_ANON_KEY` da função.
+6. **`privileged_rpc_denied` (`critical`, limiar 1):** uma RPC chamada com a service role foi recusada (`42501`) depois de o usuário já ter sido autorizado. É erro de configuração do servidor (chave errada, por exemplo depois de rotação, ou permissão perdida no banco), não ataque de usuário. Cadastro e edição de tutor/paciente respondem 500. Conferir `SUPABASE_SERVICE_ROLE_KEY` na Vercel e os GRANTs das RPCs (`09-iter003-blindagem.sql`, I3-10).
+7. **`auth_confirm_failed` (`medium`, limiar 10):** muitas confirmações de link de e-mail falhando (link expirado, já usado ou forjado). Volume alto e contínuo sugere varredura; picos isolados costumam ser links vencidos (validade de 30 min). Conferir também o 429 de `auth_confirm` em `rate_limit_exceeded`.
 
 ---
 
@@ -94,10 +99,13 @@ Janela de 15 minutos, contagem de linhas em **todas** as instâncias (o destino 
 | `proxy_invalid_path` | `[security] event=proxy_invalid_path` | ≥ 10 | medium | item 4 |
 | `authorization_forbidden` | `[security] event=authorization_forbidden` | ≥ 15 | medium | item 4 |
 | `rate_limit_exceeded` | `event=rate_limit_exceeded` (app e `parse-laudo`) | ≥ 20 | medium | item 4 |
-| `distributed_rate_limit_unavailable` (Edge Function) | `[parse-laudo] event=distributed_rate_limit_unavailable` | ≥ 1 (proposta do @devops; não está em `SECURITY_ALERT_THRESHOLDS`, que é só do app) | high | item 5 |
-| Eventos novos da ITER-003 no app (por exemplo falha do contador sem login nas rotas de autenticação, falha de captcha, falha de confirmação de e-mail) | **PENDENTE-@dev**: o @dev lista aqui cada evento acrescentado a `SECURITY_EVENT_TYPES` nos blocos 2a/2c, com limiar e severidade iguais aos do código | | | |
+| `distributed_rate_limit_unavailable` | `event=distributed_rate_limit_unavailable` (app, `[security]`, rotas `/auth/callback` e `/auth/confirmar/verificar`; e Edge Function, `[parse-laudo]`) | ≥ 3 | critical | item 5 (app: pepper ausente/curto, `code=RATE_LIMIT_PEPPER_MISSING`, ou contador `consume_anonymous_rate_limit` indisponível, `code=RATE_LIMIT_UNAVAILABLE`; o login por link e o retorno do Google respondem 503) |
+| `privileged_rpc_denied` | `[security] event=privileged_rpc_denied` | ≥ 1 | critical | item 6 |
+| `auth_confirm_failed` | `[security] event=auth_confirm_failed` | ≥ 10 | medium | item 7 |
+| `authorization_forbidden` com `code=CLINIC_REQUIRED` | mesma regra de `authorization_forbidden` (o `code` ajuda a separar: usuário sem clínica ativa) | ≥ 15 | medium | item 4 |
+| `rate_limit_exceeded` com `layer=rate_limit_db` e `scope` em `auth_callback`, `auth_confirm` ou `active_clinic_switch` | mesma regra de `rate_limit_exceeded` | ≥ 20 | medium | item 4; muitos 429 de `auth_*` de usuários legítimos podem indicar que a premissa de IP falhou (runbook ITER-003, §4.4) |
 
-Eventos allowlisted hoje em `SECURITY_EVENT_TYPES` (conferido em 2026-12-02): `rate_limit_exceeded`, `rate_limit_unavailable`, `csrf_rejected`, `authorization_unavailable`, `authorization_forbidden`, `proxy_invalid_path`, `cron_auth_failed`, `extraction_storage_mismatch`, `rls_denied`.
+Eventos allowlisted em `SECURITY_EVENT_TYPES` (conferido em 2026-12-02, depois dos blocos 2a e 2c): `rate_limit_exceeded`, `rate_limit_unavailable`, `csrf_rejected`, `authorization_unavailable`, `authorization_forbidden`, `proxy_invalid_path`, `cron_auth_failed`, `extraction_storage_mismatch`, `rls_denied` e, da ITER-003, `distributed_rate_limit_unavailable`, `privileged_rpc_denied`, `auth_confirm_failed`. Camada nova `auth`. Escopos com cara de IPv4/IPv6 são substituídos por `redacted` (`sanitizeTelemetryScope`).
 
 ### 5.3 Teste ponta a ponta (dono, depois de ligar o alerta)
 

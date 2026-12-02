@@ -16,6 +16,7 @@ import {
 } from '@/lib/api-validation'
 import { isUuid } from '@/lib/identifiers'
 import { checkIpRateLimit } from '@/lib/ip-rate-limit'
+import { CLINICAL_RATE_LIMIT_SCOPES, consumeClinicalRateLimit } from '@/lib/server-rate-limit'
 import { recordSecurityEvent } from '@/lib/security-telemetry'
 import {
   authorizationFailureJson,
@@ -68,8 +69,16 @@ export async function POST(request: Request) {
 
     assertSameOriginMutation(request)
 
-    const rateLimit = checkIpRateLimit(request, 'active_clinic_switch', 30, 60_000)
-    if (!rateLimit.allowed) return rateLimitedResponse(rateLimit.retryAfterSeconds)
+    // ITER-003 (D10): a rota tem sessão, então o limite é o contador
+    // distribuído por usuário (compartilhado entre instâncias), falha fechada.
+    const rateLimit = await consumeClinicalRateLimit(supabase, CLINICAL_RATE_LIMIT_SCOPES.activeClinicSwitch)
+    if (rateLimit.state === 'limited') return rateLimitedResponse(rateLimit.retryAfterSeconds)
+    if (rateLimit.state === 'unavailable') {
+      return privateApiJson(
+        { ok: false, error: 'Não foi possível validar o limite da operação.', code: 'RATE_LIMIT_UNAVAILABLE' },
+        { status: 503 },
+      )
+    }
 
     const body = await readJsonObject(request)
     assertAllowedKeys(body, ['clinic_id'])

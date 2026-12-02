@@ -1,23 +1,11 @@
 import { createHash, randomBytes } from 'node:crypto'
+import { resolveClientIp } from './client-ip.ts'
 import { recordSecurityEvent } from './security-telemetry.ts'
 
 const EPHEMERAL_SALT = randomBytes(16)
 const MAX_BUCKETS = 2000
 
 const buckets = new Map<string, { count: number; resetAt: number }>()
-
-function extractClientIp(request: Request): string {
-  const realIp = request.headers.get('x-real-ip')?.trim()
-  if (realIp) return realIp
-
-  const forwarded = request.headers.get('x-forwarded-for')
-  if (forwarded) {
-    const first = forwarded.split(',')[0]?.trim()
-    if (first) return first
-  }
-
-  return 'unknown'
-}
 
 function hashKey(scope: string, ip: string): string {
   return createHash('sha256')
@@ -50,7 +38,9 @@ export function checkIpRateLimit(
   const now = Date.now()
   pruneBuckets(now)
 
-  const key = hashKey(scope, extractClientIp(request))
+  // ITER-003 (T-RL-2): IP só do cabeçalho que a plataforma sobrescreve; fora
+  // da Vercel a chave é fixa e cabeçalhos forjados não trocam o balde.
+  const key = hashKey(scope, resolveClientIp(request))
   const current = buckets.get(key)
 
   if (!current || now >= current.resetAt) {

@@ -5,6 +5,30 @@
 
 export type FieldRequirement = 'required' | 'optional'
 
+/**
+ * Superfície em que o campo é desenhado. `adaptive` (padrão) segue o tema; `light` é para
+ * contêineres que continuam claros no tema escuro (ilhas claras, ex.: `IRACalculator`
+ * dentro de `.ilha-clara`), onde as variantes `dark:` dariam texto claro sobre fundo branco.
+ */
+export type FieldTone = 'adaptive' | 'light'
+
+/**
+ * Tira as utilidades com variante `dark:` de uma lista de classes (tom `light`). Só remove
+ * classes: todas as que sobram já estão escritas literalmente no código-fonte (o Tailwind
+ * continua a enxergá-las).
+ */
+export function withoutDarkVariants(className: string): string {
+  return className
+    .split(/\s+/)
+    .filter((token) => token !== '' && !token.startsWith('dark:'))
+    .join(' ')
+}
+
+/** Classes conforme o tom: `adaptive` devolve como está; `light` sem as variantes `dark:`. */
+export function classesForTone(className: string, tone: FieldTone | undefined): string {
+  return tone === 'light' ? withoutDarkVariants(className) : className
+}
+
 /** Props que o `Field` entrega ao controle (input, select, textarea ou botão). */
 export type FieldControlProps = {
   id: string

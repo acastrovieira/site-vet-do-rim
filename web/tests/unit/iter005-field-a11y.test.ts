@@ -8,6 +8,7 @@ import test from 'node:test'
 
 import {
   INVALID_FIELD_SELECTOR,
+  classesForTone,
   describedBy,
   errorSummaryText,
   fieldControlProps,
@@ -137,4 +138,13 @@ test('AC8: pickFirstInvalid escolhe o primeiro em ordem de DOM, pulando hidden e
 test('AC8: seletor de inválidos cobre controles com aria-invalid e controles de FieldGroup inválido', () => {
   assert.match(INVALID_FIELD_SELECTOR, /\[aria-invalid="true"\]/)
   assert.match(INVALID_FIELD_SELECTOR, /\[data-field-invalid\] :is\(button, input, select, textarea\)/)
+})
+
+test('AC7: tom "light" tira as variantes dark: (ilha clara no tema escuro); "adaptive" não muda nada', () => {
+  const classes = 'border border-slate-500 dark:border-white/40 bg-white dark:bg-white/5 dark:focus-visible:ring-gold-400 aria-invalid:border-red-600 dark:aria-invalid:border-red-400'
+  assert.equal(classesForTone(classes, 'light'), 'border border-slate-500 bg-white aria-invalid:border-red-600')
+  assert.equal(classesForTone(classes, 'adaptive'), classes)
+  assert.equal(classesForTone(classes, undefined), classes)
+  assert.equal(classesForTone('  a   dark:b  c ', 'light'), 'a c')
+  assert.equal(classesForTone('', 'light'), '')
 })

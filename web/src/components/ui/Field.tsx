@@ -4,6 +4,8 @@ import { AlertCircle } from 'lucide-react'
 import {
   type FieldControlProps,
   type FieldRequirement,
+  type FieldTone,
+  classesForTone,
   describedBy,
   fieldControlProps,
   fieldIds,
@@ -18,7 +20,7 @@ import {
 // Foco no primeiro inválido e resumo em região viva: `useFormErrorFeedback`
 // (src/hooks/useFormErrorFeedback.ts) + `FormErrorSummary` (abaixo).
 
-export type { FieldControlProps, FieldRequirement }
+export type { FieldControlProps, FieldRequirement, FieldTone }
 
 /** Classes do controle: borda 4,76:1 (claro) / 3,65:1 (escuro), foco e erro visíveis nos dois temas. */
 export const fieldControlClass =
@@ -57,27 +59,30 @@ export interface FieldProps {
   disabled?: boolean
   /** Classe do contêiner. */
   className?: string
+  /** `light` para contêiner que continua claro no tema escuro (ilha clara). Padrão: `adaptive`. */
+  tone?: FieldTone
   children: (control: FieldControlProps, meta: FieldRenderMeta) => ReactNode
 }
 
-function RequirementMark({ requirement }: { requirement?: FieldRequirement }) {
+function RequirementMark({ requirement, tone }: { requirement?: FieldRequirement; tone?: FieldTone }) {
   const text = requirementText(requirement)
   if (!text) return null
-  return <span className={requirementClass}> {text}</span>
+  return <span className={classesForTone(requirementClass, tone)}> {text}</span>
 }
 
-function FieldHint({ id, hint }: { id: string; hint: ReactNode }) {
+function FieldHint({ id, hint, tone }: { id: string; hint: ReactNode; tone?: FieldTone }) {
+  const className = classesForTone(hintClass, tone)
   return typeof hint === 'string' ? (
-    <p id={id} className={hintClass}>{hint}</p>
+    <p id={id} className={className}>{hint}</p>
   ) : (
-    <div id={id} className={hintClass}>{hint}</div>
+    <div id={id} className={className}>{hint}</div>
   )
 }
 
 /** Mensagem de erro do campo. Não é região viva: é lida pelo foco, via `aria-describedby`. */
-function FieldError({ id, error }: { id: string; error: string }) {
+function FieldError({ id, error, tone }: { id: string; error: string; tone?: FieldTone }) {
   return (
-    <p id={id} className={errorClass}>
+    <p id={id} className={classesForTone(errorClass, tone)}>
       <AlertCircle className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden />
       <span>
         <span className="sr-only">Erro: </span>
@@ -97,7 +102,7 @@ function FieldError({ id, error }: { id: string; error: string }) {
  * </Field>
  * ```
  */
-export function Field({ label, id, name, hint, error, requirement, disabled, className, children }: FieldProps) {
+export function Field({ label, id, name, hint, error, requirement, disabled, className, tone, children }: FieldProps) {
   const generatedId = useId()
   const fieldId = id ?? `campo-${generatedId}`
   const ids = fieldIds(fieldId)
@@ -110,18 +115,18 @@ export function Field({ label, id, name, hint, error, requirement, disabled, cla
     error,
     requirement,
     disabled,
-    className: fieldControlClass,
+    className: classesForTone(fieldControlClass, tone),
   })
 
   return (
     <div className={className}>
-      <label id={ids.labelId} htmlFor={fieldId} className={labelClass}>
+      <label id={ids.labelId} htmlFor={fieldId} className={classesForTone(labelClass, tone)}>
         {label}
-        <RequirementMark requirement={requirement} />
+        <RequirementMark requirement={requirement} tone={tone} />
       </label>
       {children(control, { ...ids, invalid })}
-      {hasHint && <FieldHint id={ids.hintId} hint={hint} />}
-      {invalid && <FieldError id={ids.errorId} error={error} />}
+      {hasHint && <FieldHint id={ids.hintId} hint={hint} tone={tone} />}
+      {invalid && <FieldError id={ids.errorId} error={error} tone={tone} />}
     </div>
   )
 }
@@ -174,15 +179,17 @@ export interface FormErrorSummaryProps {
   text: string
   id?: string
   className?: string
+  /** `light` para contêiner que continua claro no tema escuro (ilha clara). Padrão: `adaptive`. */
+  tone?: FieldTone
 }
 
 /**
  * Resumo dos erros em região viva `polite`, montado desde o primeiro render (vazio e sem
  * caixa visual até haver erro). Colocar no topo do formulário.
  */
-export function FormErrorSummary({ text, id, className }: FormErrorSummaryProps) {
+export function FormErrorSummary({ text, id, className, tone }: FormErrorSummaryProps) {
   const box = text
-    ? 'mb-4 flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700 dark:border-red-500/20 dark:bg-red-500/10 dark:text-red-300'
+    ? classesForTone('mb-4 flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700 dark:border-red-500/20 dark:bg-red-500/10 dark:text-red-300', tone)
     : ''
   return (
     <div id={id} role="status" aria-live="polite" aria-atomic="true" className={[box, className].filter(Boolean).join(' ') || undefined}>

@@ -52,6 +52,19 @@ const nextConfig: NextConfig = {
     ]
   },
 
+  // Unificação das telas de estadiamento IRIS (ITER-005 AC21, D2): a antiga rota da
+  // calculadora responde com redirecionamento permanente (308) para a sobrevivente,
+  // antes do sistema de arquivos e do proxy. Sem página nem componente próprios.
+  async redirects() {
+    return [
+      {
+        source: '/ferramentas/calculadora-tfg',
+        destination: '/ferramentas/estadiamento-iris',
+        permanent: true,
+      },
+    ]
+  },
+
   // ── Imagens ───────────────────────────────────────────────
   images: {
     // Formatos modernos para imagens otimizadas

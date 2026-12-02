@@ -113,7 +113,8 @@ test(`AC2: toda página de ferramenta tem fundo escuro próprio (dark:bg-) ou é
   const pages = readdirSync(dir, { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
     .map((entry) => `src/app/ferramentas/${entry.name}/page.tsx`)
-  assert.ok(pages.length >= 8, 'varredura de páginas de ferramentas quebrada')
+  // Piso de sanidade da varredura: 7 desde a ITER-005 AC21 (calculadora-tfg virou redirecionamento 308).
+  assert.ok(pages.length >= 7, 'varredura de páginas de ferramentas quebrada')
   const problems: string[] = []
   for (const page of pages) {
     const main = /<main\b[^>]*className="([^"]*)"/.exec(read(page))

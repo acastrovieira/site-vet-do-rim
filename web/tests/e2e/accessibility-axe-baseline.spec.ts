@@ -27,21 +27,26 @@ type Scenario = {
   setup?: (page: Page) => Promise<void>
 }
 
-async function fillIrisModel(page: Page) {
-  const inputs = page.locator('input[type="number"]')
-  await inputs.nth(0).fill('3.5')
-  await inputs.nth(1).fill('30')
-  await inputs.nth(2).fill('0.7')
-  await inputs.nth(3).fill('165')
-  await expect(page.getByText(/Estágio 3/).first()).toBeVisible()
+// Tela única de IRIS (ITER-005 Onda 4, D2): os antigos estados `tfg-*` migraram para
+// /ferramentas/estadiamento-iris; /ferramentas/calculadora-tfg é só redirecionamento 308
+// (asserção em iris-unificada.spec.ts, fora do axe).
+async function submitIris(
+  page: Page,
+  species: 'Cão' | 'Gato',
+  values: { creat: string; sdma?: string; upc?: string; pas?: string },
+  expectedTitle: RegExp,
+) {
+  await page.getByRole('button', { name: species, exact: true }).click()
+  await page.getByRole('spinbutton', { name: /^Creatinina sérica/ }).fill(values.creat)
+  if (values.sdma) await page.getByRole('spinbutton', { name: /^SDMA/ }).fill(values.sdma)
+  if (values.upc) await page.getByRole('spinbutton', { name: /^Razão UPC/ }).fill(values.upc)
+  if (values.pas) await page.getByRole('spinbutton', { name: /^Pressão arterial sistólica/ }).fill(values.pas)
+  await page.getByRole('button', { name: /Classificar faixa/i }).click()
+  await expect(page.getByRole('heading', { level: 2, name: expectedTitle })).toBeVisible()
+  await expect(page.getByText('O resultado precisa ser confirmado pelo médico-veterinário.', { exact: true })).toBeVisible()
 }
 
-async function submitTfg(page: Page, species: string, creatinine: string) {
-  await page.locator('#species').selectOption(species)
-  await page.locator('#creatinina').fill(creatinine)
-  await page.getByRole('button', { name: /Classificar faixa/i }).click()
-  await expect(page.getByText(/Estágio/i).first()).toBeVisible()
-}
+const IRIS_STAGE3 = { creat: '3.5', sdma: '30', upc: '0.7', pas: '165' }
 
 async function openWeightForm(page: Page) {
   await page.getByRole('button', { name: /Registrar primeiro peso/i }).click()
@@ -72,25 +77,43 @@ const SCENARIOS: Scenario[] = [
   { id: 'home-cookie-banner', route: '/', withCookieBanner: true },
   { id: 'blog', route: '/blog' },
   { id: 'ferramentas', route: '/ferramentas' },
-  { id: 'iris-modelo-carga', route: '/ferramentas/estadiamento-iris' },
-  { id: 'iris-modelo-estagio3', route: '/ferramentas/estadiamento-iris', setup: fillIrisModel },
-  { id: 'tfg-carga', route: '/ferramentas/calculadora-tfg' },
+  { id: 'iris-carga', route: '/ferramentas/estadiamento-iris' },
   {
-    id: 'tfg-erro',
-    route: '/ferramentas/calculadora-tfg',
+    id: 'iris-erro',
+    route: '/ferramentas/estadiamento-iris',
     setup: async (page) => {
       await page.getByRole('button', { name: /Classificar faixa/i }).click()
       await expect(page.getByText('Selecione a espécie')).toBeVisible()
+      await expect(page.getByText('Creatinina inválida (0–30 mg/dL)')).toBeVisible()
     },
   },
-  { id: 'tfg-estagio1', route: '/ferramentas/calculadora-tfg', setup: (page) => submitTfg(page, 'cao', '1.0') },
   {
-    id: 'tfg-estagio3-gate',
-    route: '/ferramentas/calculadora-tfg',
+    id: 'iris-estagio1',
+    route: '/ferramentas/estadiamento-iris',
+    setup: (page) => submitIris(page, 'Cão', { creat: '1.0' }, /^Estágio 1 — /),
+  },
+  {
+    id: 'iris-estagio3-tutor',
+    route: '/ferramentas/estadiamento-iris',
     setup: async (page) => {
-      await submitTfg(page, 'gato', '3.5')
-      await expect(page.getByRole('heading', { name: /Ver estadiamento completo/i })).toBeVisible()
+      await submitIris(page, 'Cão', IRIS_STAGE3, /^Estágio 3 — /)
+      await expect(page.getByRole('button', { name: 'Tutor', exact: true })).toHaveAttribute('aria-pressed', 'true')
     },
+  },
+  {
+    id: 'iris-estagio3-veterinario',
+    route: '/ferramentas/estadiamento-iris',
+    setup: async (page) => {
+      await submitIris(page, 'Cão', IRIS_STAGE3, /^Estágio 3 — /)
+      await page.getByRole('button', { name: 'Veterinário', exact: true }).click()
+      await expect(page.getByText('Pontos de avaliação', { exact: true })).toBeVisible()
+    },
+  },
+  {
+    // Substitui `tfg-estagio3-gate`: o mesmo cálculo (gato, creatinina 3,5) agora abre o resultado (D1, ramo A).
+    id: 'iris-estagio3-gato',
+    route: '/ferramentas/estadiamento-iris',
+    setup: (page) => submitIris(page, 'Gato', { creat: '3.5' }, /^Estágio 3 — /),
   },
   {
     id: 'ira-bloqueada',

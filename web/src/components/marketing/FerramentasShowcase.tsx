@@ -19,7 +19,7 @@ const ferramentas = [
     icon: Calculator,
     title: 'Faixas IRIS 2026',
     description: 'Compare creatinina, SDMA, UPC e pressão arterial com as faixas IRIS 2026.',
-    href: '/ferramentas/calculadora-tfg',
+    href: '/ferramentas/estadiamento-iris',
     cor: 'from-blue-500/20 to-blue-600/10 border-blue-500/20',
     iconCor: 'text-blue-400',
     badge: 'Mais usado',

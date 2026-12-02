@@ -68,7 +68,7 @@ const CONTAINED_ROUTES = ['/ferramentas/fluidoterapia', '/ferramentas/reposicao-
 test('ITER-004 AC9: as três calculadoras contidas continuam fora do sitemap', () => {
   const sitemap = readFileSync(resolve(testsUnitDir, '../../src/app/sitemap.ts'), 'utf8')
   // Não vazio: a lista de rotas públicas continua lá (senão o teste passaria por arquivo trocado).
-  assert.match(sitemap, /'\/ferramentas\/calculadora-tfg'/)
+  assert.match(sitemap, /'\/ferramentas\/estadiamento-iris'/)
   for (const route of CONTAINED_ROUTES) {
     assert.ok(!sitemap.includes(route), `${route} não pode estar em sitemap.ts`)
   }

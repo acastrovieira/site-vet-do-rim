@@ -24,7 +24,7 @@ const footerLinks = {
   conteudo: [
     { href: '/blog', label: 'Blog Científico' },
     { href: '/ferramentas', label: 'Ferramentas Clínicas' },
-    { href: '/ferramentas/calculadora-tfg', label: 'Estadiamento IRIS' },
+    { href: '/ferramentas/estadiamento-iris', label: 'Estadiamento IRIS' },
   ],
   institucional: [
     { href: '/#sobre', label: 'Sobre' },

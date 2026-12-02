@@ -7,7 +7,6 @@ const publicRoutes = [
   '/blog/taxa-filtracao-glomerular-veterinaria',
   '/blog/manejo-nutricional-doenca-renal',
   '/ferramentas',
-  '/ferramentas/calculadora-tfg',
   '/ferramentas/controle-de-peso',
   '/ferramentas/dieta-renal',
   '/ferramentas/estadiamento-iris',
@@ -58,7 +57,7 @@ test.describe('public routes and CTA integrity', () => {
 
     await expect(page.getByRole('link', { name: /Consultar faixas IRIS/i }).first()).toHaveAttribute(
       'href',
-      '/ferramentas/calculadora-tfg'
+      '/ferramentas/estadiamento-iris'
     )
     const heroCta = page.locator('#hero-cta-primary')
     await expect(heroCta).toBeVisible()

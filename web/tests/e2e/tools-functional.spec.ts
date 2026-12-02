@@ -6,7 +6,6 @@ const publicToolRoutes = [
   '/ferramentas/planilha-laboratorial',
   '/ferramentas/controle-de-peso',
   '/ferramentas/dieta-renal',
-  '/ferramentas/calculadora-tfg',
 ]
 
 const professionalToolRoutes = [
@@ -64,33 +63,41 @@ test.describe('public clinical tools', () => {
     })
   }
 
-  test('IRIS range tool returns a result and signup gate for advanced stages', async ({ page }) => {
-    await page.goto('/ferramentas/calculadora-tfg')
+  // ITER-005 Onda 4 (AC20, AC21): tela única de IRIS; estágios 2-4 abertos com aviso (ramo A).
+  // 308 da rota antiga, teclado e região viva: iris-unificada.spec.ts.
+  test('IRIS staging returns the full open result with substages for advanced stages', async ({ page }) => {
+    await page.goto('/ferramentas/estadiamento-iris')
 
-    await page.locator('#species').selectOption('gato')
+    await page.getByRole('button', { name: 'Gato', exact: true }).click()
     await page.locator('#creatinina').fill('2.4')
     await page.locator('#sdma').fill('25')
     await page.locator('#upc').fill('0.7')
     await page.locator('#pressao').fill('165')
     await page.getByRole('button', { name: /Classificar faixa/i }).click()
 
-    await expect(page.getByText(/Estágio/i).first()).toBeVisible()
-    await expect(page.getByRole('heading', { name: /Ver estadiamento completo/i })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 2, name: 'Estágio 2 — DRC Leve' })).toBeVisible()
+    await expect(page.getByText('O resultado precisa ser confirmado pelo médico-veterinário.', { exact: true })).toBeVisible()
+    await expect(page.getByText(/^Proteinúria: Proteinúrico/)).toBeVisible()
+    await expect(page.getByText(/^PA: Hipertenso/)).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Observações para interpretação — IRIS 2026' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: /Ver estadiamento completo/i })).toHaveCount(0)
+    await expect(page.locator('main a[href^="/auth/cadastro"]')).toHaveCount(0)
     await expectNoHorizontalOverflow(page)
   })
 
-  test('IRIS staging model updates result from clinical inputs', async ({ page }) => {
+  test('IRIS staging requires a species and recomputes only on submit', async ({ page }) => {
     await page.goto('/ferramentas/estadiamento-iris')
 
-    const inputs = page.locator('input[type="number"]')
-    await inputs.nth(0).fill('2.4')
-    await inputs.nth(1).fill('28')
-    await inputs.nth(2).fill('0.7')
-    await inputs.nth(3).fill('165')
+    await page.locator('#creatinina').fill('2.4')
+    await page.locator('#sdma').fill('28')
+    await page.getByRole('button', { name: /Classificar faixa/i }).click()
+    await expect(page.getByText('Selecione a espécie')).toBeVisible()
+    await expect(page.getByRole('heading', { level: 2, name: /^Estágio [1-4] — / })).toHaveCount(0)
 
-    await expect(page.getByText(/Estágio [234]/).first()).toBeVisible()
-    await expect(page.getByText(/Proteinúria/i).first()).toBeVisible()
-    await expect(page.getByText(/PA:/i).first()).toBeVisible()
+    await page.getByRole('button', { name: 'Cão', exact: true }).click()
+    await page.getByRole('button', { name: /Classificar faixa/i }).click()
+    await expect(page.getByRole('heading', { level: 2, name: 'Estágio 2 — DRC Leve' })).toBeVisible()
+    await expect(page.getByText('via ambos', { exact: true })).toBeVisible()
   })
 
   test('renal diet calculator is contained during clinical review', async ({ page }) => {

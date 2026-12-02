@@ -50,7 +50,7 @@ test('classifica caminhos: área logada e /auth com nonce; públicas estáticas;
   for (const path of nonce) assert.equal(classifyCspPath(path), 'document', path)
 
   const statics = [
-    '/', '/blog', '/blog/', '/blog/doenca-renal-cronica', '/ferramentas', '/ferramentas/calculadora-tfg',
+    '/', '/blog', '/blog/', '/blog/doenca-renal-cronica', '/ferramentas', '/ferramentas/estadiamento-iris',
     '/legal/termos', '/legal/privacidade',
   ]
   for (const path of statics) assert.equal(classifyCspPath(path), 'static-document', path)
@@ -185,7 +185,9 @@ function layoutChain(file: string) {
 
 test('inventário: toda página e rota de documento está classificada; o layout corresponde à classe [comportamento]', () => {
   const files = walkApp(appRoot).filter((entry) => !entry.route.startsWith('/api'))
-  assert.ok(files.filter((entry) => entry.kind === 'page').length >= 30, 'varredura de páginas quebrada')
+  // Piso de sanidade da varredura (não é contagem de produto): 29 desde a ITER-005 AC21, que
+  // removeu /ferramentas/calculadora-tfg (agora redirecionamento 308 em next.config.ts).
+  assert.ok(files.filter((entry) => entry.kind === 'page').length >= 29, 'varredura de páginas quebrada')
   const unclassified: string[] = []
   const wrongLayout: string[] = []
   for (const entry of files) {

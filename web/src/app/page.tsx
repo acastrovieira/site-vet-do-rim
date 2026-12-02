@@ -258,7 +258,7 @@ export default function HomePage() {
                   style={{ animationDelay: '0.24s' }}
                 >
                   <Link
-                    href="/ferramentas/calculadora-tfg"
+                    href="/ferramentas/estadiamento-iris"
                     className="btn-primary shimmer-gold"
                     id="hero-cta-primary"
                   >
@@ -908,7 +908,7 @@ export default function HomePage() {
                     <ArrowRight className="h-4 w-4" aria-hidden />
                   </Link>
                   <Link
-                    href="/ferramentas/calculadora-tfg"
+                    href="/ferramentas/estadiamento-iris"
                     className="btn-secondary"
                     id="cta-final-secondary"
                   >

@@ -543,7 +543,6 @@ export function LaudoUploader({ petId }: { petId: string }) {
             }`}
           role="button"
           tabIndex={0}
-          aria-label="Área de upload de laudo PDF"
           onClick={() => document.getElementById('laudo-file-input')?.click()}
           onKeyDown={(e) => {
             if (e.key !== 'Enter' && e.key !== ' ') return
@@ -553,8 +552,8 @@ export function LaudoUploader({ petId }: { petId: string }) {
         >
           <Upload className="h-10 w-10 text-slate-300 dark:text-science-700 mx-auto mb-3" />
           <p className="font-semibold text-slate-700 dark:text-science-100 mb-1">Arraste o laudo PDF aqui</p>
-          <p className="text-sm text-slate-400 dark:text-science-400 mb-4">ou clique para selecionar o arquivo</p>
-          <span className="text-xs text-slate-300 dark:text-science-500">PDF · máx. 10 MB</span>
+          <p className="text-sm text-muted mb-4">ou clique para selecionar o arquivo</p>
+          <span className="text-xs text-muted">PDF · máx. 10 MB</span>
           <input
             id="laudo-file-input"
             type="file"
@@ -677,7 +676,7 @@ export function LaudoUploader({ petId }: { petId: string }) {
                 type="button"
                 onClick={() => void handleClearPdf()}
                 disabled={isPending || cleanupBlocked}
-                className="text-xs text-slate-400 hover:text-red-500 transition-colors disabled:cursor-not-allowed disabled:opacity-50"
+                className="text-xs text-muted hover:text-red-500 transition-colors disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Trocar
               </button>
@@ -719,7 +718,7 @@ export function LaudoUploader({ petId }: { petId: string }) {
                   <Zap className="h-4 w-4" aria-hidden />
                   {status === 'error' ? 'Tentar envio novamente' : photo ? '1. Enviar foto ao histórico' : '1. Enviar PDF ao histórico'}
                 </button>
-                <p className="text-center text-xs text-slate-400 dark:text-science-400">
+                <p className="text-center text-xs text-muted">
                   Você também pode extrair e revisar os valores gratuitamente neste dispositivo.
                 </p>
               </div>
@@ -812,7 +811,7 @@ export function LaudoUploader({ petId }: { petId: string }) {
                     <p className="text-sm font-semibold text-green-800 dark:text-green-300">
                       {presentation.offerAiAnalysis ? 'PDF salvo com sucesso!' : 'Foto salva com sucesso!'}
                     </p>
-                    <p className="text-xs text-green-600 dark:text-green-400 mt-0.5">
+                    <p className="text-xs text-green-800 dark:text-green-400 mt-0.5">
                       {presentation.offerAiAnalysis
                         ? 'Confira abaixo os valores extraídos gratuitamente ou, se preferir, use a análise de IA opcional.'
                         : 'Confira os valores lidos com a foto e salve.'}
@@ -864,7 +863,7 @@ export function LaudoUploader({ petId }: { petId: string }) {
                   </p>
                 )}
                 {aiQuota && (
-                  <p className="text-center text-xs text-slate-400 dark:text-science-400">
+                  <p className="text-center text-xs text-muted">
                     {aiQuota.used} de {aiQuota.limit} análises gratuitas usadas este mês.
                   </p>
                 )}

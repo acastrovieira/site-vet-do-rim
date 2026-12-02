@@ -375,8 +375,10 @@ test('free laboratory dashboard keeps mobile icon controls accessible', () => {
   assert.match(dashboard, /aria-label="Voltar para pacientes"/)
   assert.match(dashboard, /role="tablist"/)
   assert.match(dashboard, /aria-selected=\{tab === t\.id\}/)
-  assert.match(dashboard, /aria-label=\{t\.label\}/)
-  assert.match(dashboard, /sr-only sm:not-sr-only/)
+  // ITER-005 Onda 4 (2.5.3): o nome da aba vem do conteúdo (rótulo, só para leitor de tela
+  // no celular, mais a contagem visível); um aria-label só com o rótulo omitia a contagem.
+  assert.doesNotMatch(dashboard, /aria-label=\{t\.label\}/)
+  assert.match(dashboard, /<span className="sr-only sm:not-sr-only">\{t\.label\}<\/span>/)
   assert.match(dashboard, /flex flex-wrap items-center/)
 })
 

@@ -182,6 +182,9 @@ export function VetDoRimLogo({
           >
             VET DO RIM
           </text>
+          {/* Espaço entre as linhas (não renderizado no SVG): o texto lido vira
+              "VET DO RIM NEFROLOGIA…", não "RIMNEFROLOGIA" (2.5.3, ITER-005). */}
+          {' '}
           <text
             x={isHorizontal ? '290' : '400'}
             y={isHorizontal ? '165' : '410'}

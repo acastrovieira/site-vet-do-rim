@@ -210,9 +210,9 @@ export function CadastroForm() {
       {/* LGPD */}
       <p className="text-xs text-muted dark:text-science-300 leading-relaxed">
         Ao criar conta, você concorda com nossos{' '}
-        <a href="/legal/termos" className="text-brand-600 dark:text-gold-400 hover:underline">Termos de Uso</a>{' '}
+        <a href="/legal/termos" className="text-brand-600 dark:text-gold-400 underline underline-offset-2">Termos de Uso</a>{' '}
         e{' '}
-        <a href="/legal/privacidade" className="text-brand-600 dark:text-gold-400 hover:underline">Política de Privacidade</a>
+        <a href="/legal/privacidade" className="text-brand-600 dark:text-gold-400 underline underline-offset-2">Política de Privacidade</a>
         . Leia os documentos antes de continuar.
       </p>
 

@@ -68,7 +68,7 @@ test.describe('Upload/IA de laudos', () => {
     await expectLabArea(page)
 
     await page.goto(`/lab/pacientes/${petId}/laudos`)
-    await expect(page.getByLabel(/Área de upload de laudo PDF|Ãrea de upload de laudo PDF/i)).toBeVisible()
+    await expect(page.getByRole('button', { name: /Arraste o laudo PDF aqui/i })).toBeVisible()
 
     const fileInput = page.locator('#laudo-file-input')
     await fileInput.setInputFiles({

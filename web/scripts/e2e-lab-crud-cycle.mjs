@@ -38,6 +38,7 @@ const clinicAName = `Clinica E2E Lab CRUD A ${runId}`
 const clinicBName = `Clinica E2E Lab CRUD B ${runId}`
 const nextBuildPath = join(process.cwd(), '.next')
 let createdUser
+let createdAdminUser
 const createdClinicIds = []
 const createdMemberships = []
 
@@ -78,6 +79,23 @@ async function createVetUser() {
     throw new Error(`Failed to set vet profile: ${profileError.message}`)
   }
 
+  // ITER-003 (M2, 20261202120100): clínica 'active' exige um clinic_admin ativo
+  // no COMMIT, e cada chamada do PostgREST é uma transação. Por isso cada clínica
+  // nasce 'suspended', recebe um admin sintético e só então vira 'active'
+  // (mesma regra que o produto exige; nenhuma trava contornada). Mesma correção
+  // de scripts/e2e-upload-ia-cycle.mjs. ITER-005, Onda 4 (AC27).
+  const adminEmail = `e2e-clinic-admin-${runId}@example.test`
+  const { data: adminData, error: adminError } = await supabase.auth.admin.createUser({
+    email: adminEmail,
+    password: password(),
+    email_confirm: true,
+    user_metadata: { full_name: `E2E Clinic Admin ${runId}` },
+  })
+  if (adminError || !adminData.user) {
+    throw new Error(`Failed to create E2E clinic admin: ${adminError?.message || 'no user returned'}`)
+  }
+  createdAdminUser = { id: adminData.user.id, email: adminEmail }
+
   const clinicNames = [clinicAName, clinicBName]
   const baseMembershipMs = Date.now()
   for (let index = 0; index < clinicNames.length; index += 1) {
@@ -86,7 +104,7 @@ async function createVetUser() {
       .from('clinics')
       .insert({
         nome: clinicName,
-        status: 'active',
+        status: 'suspended',
         created_by: data.user.id,
       })
       .select('id')
@@ -96,6 +114,27 @@ async function createVetUser() {
       throw new Error(`Failed to create E2E clinic (${clinicName}): ${clinicError?.message || 'no clinic returned'}`)
     }
     createdClinicIds.push(clinic.id)
+
+    const { error: adminMembershipError } = await supabase
+      .from('clinic_memberships')
+      .insert({
+        clinic_id: clinic.id,
+        user_id: createdAdminUser.id,
+        role: 'clinic_admin',
+        status: 'active',
+        created_by: data.user.id,
+      })
+    if (adminMembershipError) {
+      throw new Error(`Failed to create E2E clinic admin membership: ${adminMembershipError.message}`)
+    }
+
+    const { error: activateError } = await supabase
+      .from('clinics')
+      .update({ status: 'active' })
+      .eq('id', clinic.id)
+    if (activateError) {
+      throw new Error(`Failed to activate E2E clinic (${clinicName}): ${activateError.message}`)
+    }
 
     const membershipTimestamp = new Date(baseMembershipMs + index * 1000).toISOString()
     const { data: membership, error: membershipError } = await supabase
@@ -156,6 +195,24 @@ async function cleanupData() {
     }
 
     await deleteRowsByIds(supabase, 'tutores', scope.tutorIds, 'Tutores')
+    for (const clinicId of createdClinicIds) {
+      // Suspende antes de remover o admin (a trava do M2 vale também na limpeza).
+      const { error: suspendError } = await supabase
+        .from('clinics')
+        .update({ status: 'suspended' })
+        .eq('id', clinicId)
+      if (suspendError) throw new Error(`Cleanup clinic suspension failed: ${suspendError.message}`)
+    }
+    if (createdAdminUser && createdClinicIds.length > 0) {
+      const { error: adminMembershipCleanupError } = await supabase
+        .from('clinic_memberships')
+        .delete()
+        .eq('user_id', createdAdminUser.id)
+        .in('clinic_id', createdClinicIds)
+      if (adminMembershipCleanupError) {
+        throw new Error(`Cleanup clinic admin membership failed: ${adminMembershipCleanupError.message}`)
+      }
+    }
     for (const membership of createdMemberships) {
       const { error: membershipCleanupError } = await supabase
         .from('clinic_memberships')
@@ -197,6 +254,13 @@ async function verifyNoDataResidues({ tutorIds, petIds, laudoIds, storagePaths }
   await verifyStoragePathsAbsent(supabase, 'laudos', storagePaths)
 }
 
+async function cleanupAdminUser() {
+  if (!createdAdminUser) return
+  const { error } = await supabase.auth.admin.deleteUser(createdAdminUser.id)
+  if (error) throw new Error(`Cleanup failed for clinic admin (${createdAdminUser.email}): ${error.message}`)
+  console.log(`Deleted E2E clinic admin user: ${createdAdminUser.email}`)
+}
+
 async function cleanupUser() {
   if (!createdUser) return
 
@@ -207,7 +271,8 @@ async function cleanupUser() {
   while (true) {
     const { data, error: listError } = await supabase.auth.admin.listUsers({ page, perPage: 1000 })
     if (listError) throw new Error(`Failed to verify E2E user cleanup: ${listError.message}`)
-    if (data.users.some((user) => user.id === createdUser.id || user.email === createdUser.email)) {
+    if (data.users.some((user) => user.id === createdUser.id || user.email === createdUser.email
+      || (createdAdminUser && (user.id === createdAdminUser.id || user.email === createdAdminUser.email)))) {
       throw new Error(`E2E user cleanup left residue: ${createdUser.email}`)
     }
     if (data.users.length < 1000) break
@@ -258,6 +323,7 @@ try {
 
 await runCleanupSteps([
   ['database and storage', cleanupData],
+  ['E2E clinic admin user', cleanupAdminUser],
   ['E2E user', cleanupUser],
   ['Next.js cache', clearNextCache],
 ], { primaryError: executionError })

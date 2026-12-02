@@ -65,7 +65,7 @@ test.describe('teclado e árvore de acessibilidade (AC28)', () => {
     const sequence = await tabSequence(page, 17)
     expect(sequence).toEqual([
       'a:Pular para o conteúdo principal',
-      'a:Vet do Rim — Início',
+      'a:Vet do Rim — Nefrologia e Urologia Veterinária — Início',
       'a:Blog Científico',
       'a:Ferramentas',
       'a:Lab Evolution',
@@ -81,7 +81,7 @@ test.describe('teclado e árvore de acessibilidade (AC28)', () => {
       '#pressao',
       'button:Classificar faixa de estadiamento IRIS',
       // Resultado ainda ausente: o próximo foco já é o rodapé.
-      'a:Vet do Rim',
+      'a:Vet do Rim — Nefrologia e Urologia Veterinária — Início',
     ])
   })
 
@@ -169,7 +169,8 @@ test.describe('teclado e árvore de acessibilidade (AC28)', () => {
     await createFreePatientWithExams(page)
     await page.getByRole('tab', { name: /Laboratorial/ }).click()
 
-    const scroller = page.locator('[aria-label^="Planilha evolutiva"]')
+    // AC15 (Onda 4): o nome só é exposto com o papel de região.
+    const scroller = page.getByRole('region', { name: /^Planilha evolutiva; deslize horizontalmente/ })
     await expect(scroller).toBeVisible()
     const overflow = await scroller.evaluate((element) => element.scrollWidth - element.clientWidth)
     expect(overflow, 'a tabela precisa transbordar no viewport estreito para o teste valer').toBeGreaterThan(0)
@@ -217,7 +218,7 @@ test.describe('teclado e árvore de acessibilidade (AC28)', () => {
     const sequence = await tabSequence(page, 4)
     expect(sequence).toEqual([
       'a:Pular para o conteúdo principal',
-      'a:Vet do Rim — Início',
+      'a:Vet do Rim — Nefrologia e Urologia Veterinária — Início',
       expect.stringMatching(/^button:Mudar para modo (escuro|claro)$/),
       'button:Abrir menu',
     ])

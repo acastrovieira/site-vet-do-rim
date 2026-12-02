@@ -63,7 +63,7 @@ export function Footer() {
 
           {/* Brand — logo PNG dourada */}
           <div className="md:col-span-2">
-            <Link href="/" className="mb-6 inline-flex items-center gap-3 group" aria-label="Vet do Rim">
+            <Link href="/" className="mb-6 inline-flex items-center gap-3 group" aria-label="Vet do Rim — Nefrologia e Urologia Veterinária — Início">
               <Image
                 src="/logo/symbol-gold.webp"
                 alt=""
@@ -78,6 +78,8 @@ export function Footer() {
                 <span className="block whitespace-nowrap font-display text-xl font-semibold tracking-[0.13em]">
                   VET DO RIM
                 </span>
+                {/* Espaço entre os blocos: o texto visível vira "VET DO RIM NEFROLOGIA…" (2.5.3). */}
+                {' '}
                 <span className="mt-1 block whitespace-nowrap text-[8px] font-semibold tracking-[0.08em] text-gold-400/80">
                   NEFROLOGIA E UROLOGIA VETERINÁRIA
                 </span>

@@ -78,7 +78,7 @@ export function Header() {
           <Link
             href="/"
             className="group relative z-10 flex items-center gap-2.5"
-            aria-label="Vet do Rim — Início"
+            aria-label="Vet do Rim — Nefrologia e Urologia Veterinária — Início"
           >
             <Image
               src="/logo/symbol-gold.webp"
@@ -97,6 +97,8 @@ export function Header() {
               <span className="block whitespace-nowrap font-display text-base font-semibold tracking-[0.13em] sm:text-xl">
                 VET DO RIM
               </span>
+              {/* Espaço entre os blocos: o texto visível vira "VET DO RIM NEFROLOGIA…" (2.5.3). */}
+              {' '}
               <span className="mt-0.5 hidden whitespace-nowrap text-[8px] font-semibold tracking-[0.08em] text-gold-400/80 sm:block">
                 NEFROLOGIA E UROLOGIA VETERINÁRIA
               </span>

@@ -288,6 +288,9 @@ export function ManualExamForm({ petId, petSpecies }: ManualExamFormProps) {
           )}
 
           <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
+            {/* Sem `required` nativo no input (ITER-005, AC9): a data vazia chega a validateManualDates,
+                que mostra a mensagem própria, marca aria-invalid e leva o foco ao campo. O Field
+                mantém "(obrigatório)" e aria-required. */}
             <Field
               id="manual-exam-collection-date"
               label="Data da coleta"
@@ -299,7 +302,6 @@ export function ManualExamForm({ petId, petSpecies }: ManualExamFormProps) {
                 <input
                   {...control}
                   type="date"
-                  required
                   max={todayInSaoPaulo()}
                   value={collectionDate}
                   onChange={(e) => setCollectionDate(e.target.value)}
@@ -437,7 +439,7 @@ export function ManualExamForm({ petId, petSpecies }: ManualExamFormProps) {
             <button
               type="submit"
               disabled={submitting}
-              className="rounded-lg bg-teal-600 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-teal-500 disabled:opacity-50"
+              className="rounded-lg bg-teal-700 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-teal-800 disabled:opacity-50"
             >
               {submitting ? 'Salvando lançamento...' : 'Salvar Exame Manual'}
             </button>

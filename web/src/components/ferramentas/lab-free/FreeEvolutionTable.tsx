@@ -180,6 +180,7 @@ export function FreeEvolutionTable({ patient, exams, revision, onExamsChange, on
           ref={tableContainerRef}
           className="overflow-x-auto outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-inset"
           tabIndex={0}
+          role="region"
           aria-label="Planilha evolutiva; deslize horizontalmente para consultar todas as datas"
         >
           <table className="w-full border-collapse text-sm">

@@ -28,13 +28,14 @@ export default async function RedefinirSenhaPage() {
         <ThemeToggle />
       </div>
       {/* Logo */}
-      <Link href="/" className="flex flex-col items-center gap-2 mb-10 group" aria-label="Vet do Rim — Voltar ao site">
+      <Link href="/" className="flex flex-col items-center gap-2 mb-10 group" aria-label="Vet do Rim — Nefrologia e Urologia Veterinária — Lab Evolution — Voltar ao site">
         <VetDoRimLogo
           className="h-24 w-40 group-hover:scale-103 transition-all duration-300"
           variant="auto"
           showText
           orientation="vertical"
         />
+        {' '}
         <span className="text-xs font-semibold uppercase tracking-widest text-slate-400 dark:text-science-500">Lab Evolution</span>
       </Link>
 

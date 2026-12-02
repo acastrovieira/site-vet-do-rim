@@ -99,7 +99,7 @@ test.describe('Lab Evolution real CRUD', () => {
     await expect(page.getByRole('link', { name: /Analisar laudo/i })).toBeVisible()
 
     await page.goto(`/lab/pacientes/${petId}/laudos`)
-    await expect(page.getByLabel(/Área de upload de laudo PDF/i)).toBeVisible()
+    await expect(page.getByRole('button', { name: /Arraste o laudo PDF aqui/i })).toBeVisible()
     const fileInput = page.locator('#laudo-file-input')
     await expect(fileInput).toHaveAttribute('accept', 'application/pdf')
 

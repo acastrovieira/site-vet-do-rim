@@ -159,9 +159,10 @@
     background-clip: text;
   }
 
-  /* Azul claro vibrante */
+  /* Azul do hero. ITER-005 (especificação, seção 1.7): cada parada >= 3:1 sobre o
+     fundo do hero com a aurora, igual nos dois temas; protegido por a11y-contrast-tokens. */
   .text-gradient-sky {
-    background: linear-gradient(135deg, #38A4F5 0%, #0E87E0 50%, #0068BF 100%);
+    background: linear-gradient(135deg, #0B82DC 0%, #0D82D8 50%, #0068BF 100%);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     background-clip: text;

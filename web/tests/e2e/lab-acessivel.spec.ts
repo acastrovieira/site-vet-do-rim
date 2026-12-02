@@ -143,6 +143,41 @@ test.describe('Lab: diálogo de confirmação, tabela evolutiva e toasts acessí
     }
   })
 
+  test('AC9: lançamento manual sem data da coleta mostra a mensagem própria, marca o campo e leva o foco a ele', async ({ page }) => {
+    test.setTimeout(60_000)
+    await loginWithSupabaseCredentials(page, vetCredentials!, '/lab')
+    await expectLabArea(page)
+    await page.goto(`/lab/pacientes/${petId}/laudos`)
+
+    await page.getByRole('button', { name: /Lançar exame manual/i }).click()
+    const manual = page.getByRole('region', { name: 'Lançamento manual de exame laboratorial' })
+    const collectionDate = manual.getByLabel('Data da coleta (obrigatório)')
+    await expect(collectionDate).toHaveAttribute('aria-required', 'true')
+    await expect(collectionDate).toHaveJSProperty('required', false)
+
+    // Data vazia: a validação do formulário (mesma regra de validateManualDates) responde.
+    await manual.getByRole('textbox', { name: 'Creatinina', exact: true }).fill('1,8')
+    await manual.getByRole('button', { name: /Salvar Exame Manual/i }).click()
+    const error = page.locator('#manual-exam-erro')
+    await expect(error).toHaveText('Informe a data da coleta do exame.')
+    await expect(error).toHaveAttribute('role', 'alert')
+    await expect(collectionDate).toHaveAttribute('aria-invalid', 'true')
+    await expect(collectionDate).toHaveAttribute('aria-describedby', /manual-exam-erro/)
+    await expect(collectionDate).toBeFocused()
+    // Nada foi enviado: o formulário segue aberto e sem mensagem de sucesso.
+    await expect(manual.getByRole('status')).toHaveCount(0)
+
+    // Data futura continua recusada como antes (max nativo; a mesma regra do formulário).
+    await expect(collectionDate).toHaveAttribute('max', /^\d{4}-\d{2}-\d{2}$/)
+
+    // Corrigida a data, o erro da coleta some no próximo envio inválido por outro motivo.
+    await collectionDate.fill('2026-01-10')
+    await manual.getByRole('textbox', { name: 'Creatinina', exact: true }).fill('abc')
+    await manual.getByRole('button', { name: /Salvar Exame Manual/i }).click()
+    await expect(error).toContainText('Creatinina')
+    await expect(collectionDate).not.toHaveAttribute('aria-invalid', 'true')
+  })
+
   test('AC17: toast de aviso persiste além de 8 s, agrupa repetidos e é anunciado na região fixa', async ({ page }) => {
     test.setTimeout(60_000)
     await loginWithSupabaseCredentials(page, vetCredentials!, '/lab')

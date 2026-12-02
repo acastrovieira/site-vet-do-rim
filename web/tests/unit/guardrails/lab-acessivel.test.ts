@@ -135,7 +135,8 @@ test('AC15: FreeEvolutionTable (planilha pública) não regride', () => {
   assert.ok(thOpenings(table).some((th) => /scope="row"/.test(th)))
   assert.ok(thOpenings(table).some((th) => /scope="rowgroup"/.test(th)))
   assert.match(table, /tabIndex=\{0\}/)
-  assert.match(table, /aria-label="Planilha evolutiva; deslize horizontalmente para consultar todas as datas"/)
+  // ITER-005 Onda 4: sem papel, o aria-label do div não é exposto (aria-prohibited-attr).
+  assert.match(table, /role="region"\s+aria-label="Planilha evolutiva; deslize horizontalmente para consultar todas as datas"/)
   assert.match(table, /focus-visible:ring-2/)
   assert.match(table, /<caption/)
 })
@@ -226,4 +227,22 @@ test('AC19: ProfileForm não apaga mensagem por tempo; ResetForm anuncia o redir
   const reset = read('src/app/auth/redefinir-senha/ResetForm.tsx')
   const done = reset.slice(reset.indexOf("if (status === 'done')"))
   assert.match(done.slice(0, 400), /role="status"/)
+})
+
+// ── AC9 (Onda 4): data da coleta validada pelo próprio formulário ──────────
+
+test('AC9: a data da coleta vazia chega à validação do formulário (sem required nativo), com a mesma regra', () => {
+  const form = stripComments(read('src/components/lab/ManualExamForm.tsx'))
+  const at = form.indexOf('value={collectionDate}')
+  assert.ok(at > 0, 'input da data da coleta não encontrado')
+  const input = form.slice(form.lastIndexOf('<input', at), form.indexOf('/>', at))
+  // O `required` nativo barrava o envio antes do onSubmit: sem mensagem própria nem aria-invalid.
+  assert.doesNotMatch(input, /\brequired\b/)
+  // A data futura continua recusada como antes (max nativo e a regra do formulário).
+  assert.match(input, /max=\{todayInSaoPaulo\(\)\}/)
+  // Obrigatório continua anunciado pelo Field (texto "(obrigatório)" e aria-required).
+  assert.match(form, /id="manual-exam-collection-date"\s+label="Data da coleta"\s+required/)
+  // Mesma regra única de datas, e o erro aponta para o campo da coleta.
+  assert.match(form, /validateManualDates\(collectionDate, resultDate, today\)/)
+  assert.match(form, /externalErrorId=\{invalidTarget\?\.kind === 'collection' \? ERROR_ID : null\}/)
 })

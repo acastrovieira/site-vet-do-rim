@@ -38,7 +38,7 @@ export default async function PerfilPage() {
         </div>
         <div>
           <h1 className="font-display text-2xl font-bold text-slate-900 dark:text-white">Meu perfil</h1>
-          <p className="text-slate-500 dark:text-science-200 mt-0.5 text-sm">
+          <p className="text-muted dark:text-science-200 mt-0.5 text-sm">
             Gerencie seus dados pessoais, contato e senha de acesso.
           </p>
         </div>

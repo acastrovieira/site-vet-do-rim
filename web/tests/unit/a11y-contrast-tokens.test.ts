@@ -247,6 +247,45 @@ test('AC4: dourado como texto no claro usa o tom existente da paleta (gold-700 =
   assert.equal(themeVars['--color-gold-700']?.toUpperCase(), themeVars['--color-sand-700']?.toUpperCase())
 })
 
+// ── AC5/AC2 (Onda 4): .text-gradient-sky, todas as paradas, nos dois temas ──
+// Uso único: "especializada" no <h1> do hero da home (48 a 72 px, negrito: alvo 3:1).
+// O fundo do hero é estilo inline (sem variante .dark): é o mesmo nos dois temas.
+// Pior ponto (especificação, seção 1.7): cada parada do fundo do hero com o pico da
+// aurora (.aurora-light::before) por cima.
+
+const homePage = readFileSync(resolve(webRoot, 'src/app/page.tsx'), 'utf8')
+
+function heroBackgrounds(): string[] {
+  const hero = homePage.match(/<section\b[^>]*?style=\{\{\s*background:\s*'(linear-gradient\([^']*\))',?\s*\}\}\s*aria-labelledby="hero-heading"/)
+  assert.ok(hero, 'fundo do hero (style inline com aria-labelledby="hero-heading") não encontrado')
+  const stops = gradientStops(`background: ${hero[1]};`)
+  assert.ok(stops.length >= 2, 'fundo do hero com paradas hex')
+  const aurora = (findRuleBody(css, '.aurora-light::before') ?? '').match(/rgba\([^)]*\)/)?.[0]
+  assert.ok(aurora, '.aurora-light::before sem cor de pico')
+  const peak = parseColor(aurora)
+  return [...stops, ...stops.map((stop) => toHex(compositeOver(peak, parseColor(stop))))]
+}
+
+test('AC5/AC2: .text-gradient-sky passa 3:1 em todas as paradas sobre o fundo do hero (com a aurora), claro e escuro', () => {
+  assert.match(homePage, /className="text-gradient-sky"/, 'uso do .text-gradient-sky no hero mudou: rever o fundo medido')
+  const sky = gradientStops(findRuleBody(css, '.text-gradient-sky') ?? '')
+  assert.equal(sky.length, 3, '.text-gradient-sky com 3 paradas')
+  // Mesmo par nos dois temas: nenhuma variante escura do gradiente nem do fundo do hero.
+  assert.equal(findRuleBody(css, '.dark .text-gradient-sky'), null)
+  const fundos = heroBackgrounds()
+  assert.ok(fundos.length >= 6)
+  const reprovados: string[] = []
+  for (const tema of ['claro', 'escuro'] as const) {
+    for (const stop of sky) {
+      for (const fundo of fundos) {
+        const razao = contrastRatio(parseColor(stop), parseColor(fundo))
+        if (razao < WCAG_MIN_CONTRAST.grande) reprovados.push(`${tema}: ${stop} sobre ${fundo}: ${round(razao)}:1`)
+      }
+    }
+  }
+  assert.deepEqual(reprovados, [])
+})
+
 function round(value: number) {
   return Math.round(value * 100) / 100
 }

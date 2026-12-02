@@ -129,9 +129,13 @@ test.describe('axe: área logada (AC27)', () => {
       await visit(page, `/lab/pacientes/${petId}/laudos`, theme)
       await page.getByRole('button', { name: /Lançar exame manual/i }).click()
       const manual = page.getByRole('region', { name: 'Lançamento manual de exame laboratorial' })
-      // A data da coleta tem `required` nativo: sem ela, o navegador barra o envio
-      // com o balão nativo (fora do DOM). Data sintética válida + valor inválido
-      // leva ao erro próprio do formulário, associado ao campo.
+      // AC9 (Onda 4): a data da coleta vazia é tratada pela validação do próprio
+      // formulário (sem `required` nativo): mensagem própria associada ao campo.
+      await manual.getByRole('button', { name: /Salvar Exame Manual/i }).click()
+      await expect(page.locator('#manual-exam-erro')).toBeVisible()
+      await expect(manual.getByLabel('Data da coleta (obrigatório)')).toHaveAttribute('aria-invalid', 'true')
+      await expectNoAxeViolations(page, testInfo, '/lab/pacientes/[petId]/laudos#lancamento-manual-sem-data', theme)
+      // Data sintética válida + valor inválido leva ao erro do parâmetro.
       await manual.getByLabel('Data da coleta (obrigatório)').fill('2026-01-10')
       await manual.getByRole('textbox', { name: 'Creatinina', exact: true }).fill('abc')
       await manual.getByRole('button', { name: /Salvar Exame Manual/i }).click()

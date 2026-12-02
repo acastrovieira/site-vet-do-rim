@@ -174,7 +174,7 @@ export function LabShell({
           <VetDoRimLogo className="w-12 h-12 sm:w-14 sm:h-14 shrink-0" variant="auto" />
           <div>
             <span className="font-display font-bold text-sm text-slate-900 dark:text-white leading-none tracking-tight">Vet do Rim</span>
-            <span className="block text-[10px] text-gold-400 font-medium tracking-wider mt-0.5">Lab Evolution</span>
+            <span className="block text-[10px] text-gold-700 dark:text-gold-400 font-medium tracking-wider mt-0.5">Lab Evolution</span>
           </div>
         </div>
 
@@ -194,7 +194,7 @@ export function LabShell({
               onClick={() => setSidebarOpen(false)}
               className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 ${
                 isActive(href, exact)
-                  ? 'bg-gold-400/10 text-gold-400 border border-gold-400/20'
+                  ? 'bg-gold-400/10 text-gold-700 dark:text-gold-400 border border-gold-400/20'
                   : 'text-slate-600 dark:text-science-200 hover:bg-slate-100 dark:hover:bg-white/5 hover:text-slate-900 dark:hover:text-white'
               }`}
               aria-current={isActive(href, exact) ? 'page' : undefined}
@@ -216,7 +216,7 @@ export function LabShell({
             </div>
             <div className="min-w-0 flex-1">
               <p className="text-xs font-semibold text-slate-900 dark:text-white truncate">{displayName}</p>
-              <p className="text-[10px] text-slate-500 dark:text-science-200">{roleLabel}</p>
+              <p className="text-[10px] text-muted dark:text-science-200">{roleLabel}</p>
             </div>
             <ThemeToggle className="scale-75 origin-right" />
           </div>

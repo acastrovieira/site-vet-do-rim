@@ -2,8 +2,10 @@
 
 ## Status
 
-InReview
+Done
 
+> 2026-12-02: `InReview → Done` (@qa). Re-gate (iteração 3) do ajuste pós-gate: **CONCERNS**. Done = pronto em local/CI; nada aplicado em produção. Detalhes em "QA Results", iteração 3.
+>
 > 2026-12-02: `Done → InProgress → InReview` (@dev). Ajuste pós-gate pelas decisões do dono de 2026-12-02 (CSP híbrida, página de indisponibilidade no 503, caminho A, D14 pendente); volta ao @qa para re-gate do ajuste. Registro em "@dev — ajuste pós-gate: decisões do dono de 2026-12-02".
 
 **Executor:** squad **cyber-chief** para o desenho (threat model) antes da implementação e a revisão adversarial depois; @data-engineer para migrations e pgTAP; @dev para rotas, proxy, CSP, páginas de autenticação e workflow; @devops para push/PR e, depois do Done, para aplicar em produção pelo runbook (executado com o dono).
@@ -1103,10 +1105,137 @@ Os demais ACs seguem atendidos como na iteração 1, sem mudança de código que
 
 **Pendências do dono (não bloqueiam o Done):** D7, D8, D9, D11, D13, D14 (antes da janela), D15 (cada passo destrutivo), D6 (produto), D12/PERF-001, SEC-001 e a confirmação explícita da janela. **Done = pronto em local/CI; nada foi aplicado em produção.** PROD-2, PROD-3, PROD-4 e V-02 seguem abertos até o runbook ser executado.
 
+### Iteração 3 (re-gate do ajuste pós-gate, com security scan), 2026-12-02, Quinn (@qa)
+
+**Escopo:** `211ac17..26d2ec2`. É o ajuste do @dev pelas decisões do dono de 2026-12-02: CSP híbrida (D12 revista), página de indisponibilidade no 503 do login (AC20), runbook com caminho A (D16) e D14 pendente. `git diff 211ac17..HEAD --stat -- supabase` está vazio, então o pgTAP não foi rodado de novo (16/529 PASS na iteração 2). Rodei tudo eu mesmo, sem reaproveitar números do Dev Agent Record. Servidor de teste: `next build` do predeploy com os envs placeholder de `ci.yml:73-74` e depois `next start -p 3311`, só local, já encerrado.
+
+#### Veredito da iteração 3: **CONCERNS** → Status `Done`
+
+O ajuste cumpre os ACs 20, 22, 23 e 24 no texto novo. Não achei defeito médio ou maior. Quatro achados novos são baixos (CSP-404, TEST-004, SEC-003, DOC-005). Os demais pontos são observações ou pendências do dono, e nenhum bloqueia o Done.
+
+#### Gates (saída real)
+
+| Gate | Resultado |
+|---|---|
+| `npm run lint` | exit 0 |
+| `npm run typecheck` | exit 0 |
+| `npm test` | **442/442** (tests 442, pass 442, fail 0, skipped 0) |
+| `npm run check:migrations` | PASS, 44 arquivos, 7 transições |
+| `npm run check:edge` | PASS |
+| `npm run check:predeploy` | **exit 0**. Passaram supply chain, migrations, edge, audit, sprint-3 safety, lint, typecheck, test 442/442 e build (`/`, `/blog`, 3 posts ●, 7 ferramentas, `/legal/*` e `/_not-found` saem como estáticos; `/auth/*`, `/lab/*`, `/portal` e `/ferramentas/injuria-renal-aguda` como ƒ). Playwright: **78 passed, 4 skipped, 0 failed**. Os 4 skipped são `auth.spec.ts:21/33/43/53`, que dependem de credenciais `E2E_*` (pré-existentes) |
+| `git diff 211ac17..HEAD --stat -- supabase` | vazio |
+
+#### Security scan
+
+**1. Classificação de caminhos (`curl -sD - --path-as-is`, 47 caminhos).** Toda resposta que passa pelo proxy ou pelas regras estáticas tem **exatamente uma** `Content-Security-Policy` e nenhuma `-Report-Only`. Isso vale também para os casos do ADV-03: `/favicon.icoX` (CSP pública), `/FAVICON.ICO` (CSP de estáticos) e `/vendor` (CSP pública). As exceções são só os 308 do Next (`/lab/`, `//lab`, `/auth/`, `/vendor/`), que saem sem CSP. É o SEC-002, pré-existente: o corpo é só `/lab`, sem HTML.
+- Vão para a classe A (nonce, `private, no-store`): `/lab`, `/lab%2f`, `/lab%2Fpacientes`, `/%6cab`, `/%2e%2e/lab`, `/blog/../lab`, `/blog/%2e%2e/lab`, `/LAB`, `/Lab`, `/AUTH/login`, `/auth`, `/auth/xyz`, `/portal`, `/dashboard`, `/admin`, `/admin/x`, `/auth/callback`.
+- Recebem a CSP pública: `/lab;x`, `/lab;`, `/lab.`, `/labX`, `/authx`, `/API/health`, `/_next/data/x`, `/naoexiste` e `/icon.png`. Todos são 404 do Next ou ícone, sem conteúdo da classe A. O Next não roteia `;` nem `.` para `/lab`.
+- `/api/health` recebe `default-src 'none'`. `/_next/static/x.js`, `/_next/image`, `/favicon.ico`, `/robots.txt` e `/vendor/...` recebem a CSP de estáticos.
+- Nenhuma grafia de um caminho da classe A recebeu a CSP pública.
+
+**Mutações (uma por vez, revertidas com `git checkout --` ou removendo o arquivo; árvore limpa no fim).** Rodei `iter003-csp-hybrid.test.ts` com `iter003-csp-headers.test.ts`. A linha de base dá 0 falhas.
+
+| # | Mutação | Resultado |
+|---|---|---|
+| M1 | Página nova `src/app/sobre/page.tsx`, fora das listas | detectada (inventário) |
+| M2 | Página nova em route group `(mkt)/quem-somos` | detectada |
+| M3 | `blog/layout.tsx` com `NonceDocumentTheme` | detectada |
+| M4 | `portal/layout.tsx` com `StaticDocumentTheme` | detectada (2 testes) |
+| M5 | Página pública nova que lê `headers()` | detectada |
+| M6 | `/auth` fora de `NONCE_DOCUMENT_PREFIXES` | detectada (3 testes) |
+| M7 | Sem `toLowerCase` em `isNonceDocumentPath` | detectada |
+| M8 | `NonceDocumentTheme` sem `<NonceDocumentGate>` | detectada |
+| M9 | Portão sempre `allowed` | detectada |
+| M10 | Portão aceita `nonce=""` | detectada |
+| M11 | Portão sem estado `blocked` (laço) | detectada |
+| M12 | `lab/layout.tsx` sem `NonceDocumentTheme` | detectada (2 testes) |
+| M13 | `portal/layout.tsx` com `<><NonceDocumentTheme>{null}</NonceDocumentTheme>{children}</>` | **sobreviveu** (TEST-004) |
+
+Resultado: 12 de 13 mutações detectadas. O inventário falha de fato com página nova fora das listas, inclusive em route group, e com layout trocado. Ele não percebe quando o layout cita o tema mas deixa `children` fora dele.
+
+**2. `NonceDocumentGate` (Playwright pré-instalado, Chromium, `next start`).**
+
+| Cenário | Documentos | `script-src` do último documento | Violações | Tema |
+|---|---|---|---|---|
+| `/` → clique em "Entrar" (`next/link`) | 2 (`/`, `/auth/login`): marcador de janela perdido, então houve documento novo | `'self' 'nonce-…' 'wasm-unsafe-eval'` | 0 | claro OK; escuro OK (`html.dark`) |
+| `/ferramentas/calculadora-tfg` → `router.push('/lab')` (sem sessão) | 2 (o último é `/auth/login?redirectTo=%2Flab`) | nonce | 0 | — |
+| ferramenta → `router.push('/auth/cadastro')` | 2 | nonce | 0 | — |
+| `/auth/login` → `/` (A→B suave) | 1: segue no documento com nonce; página pública sob a CSP estrita | nonce | 0 | claro e escuro OK |
+| `/auth/login` → `/` → `/auth/login` | 1 | nonce | 0 | — |
+
+Também passaram, nos temas claro e escuro, `/`, `/blog`, um post, `/ferramentas`, `/ferramentas/planilha-laboratorial`, `/ferramentas/injuria-renal-aguda`, `/legal/termos`, `/auth/login`, `/auth/cadastro`, `/auth/recuperar-senha`, `/auth/confirmar` e `/lab` (que redireciona ao login): 0 violações e 0 mensagens de CSP no console. Duas requisições a `/auth/login` receberam nonces diferentes.
+
+- **(a) Algo da classe A roda antes da recarga?** Um `MutationObserver` injetado antes de qualquer script registrou o campo de senha **só** no documento recarregado: uma ocorrência, durante o parse do HTML do servidor. No documento público nada da classe A foi montado no DOM. O único fetch fora do RSC foi o redirect do prefetch. Por leitura: `LabShell` e as páginas ficam dentro do portão (`NonceDocumentTheme` envolve o shell no `lab/layout.tsx`).
+  - Ressalva (SEC-003): o **payload RSC** da classe A chega ao documento público. Isso acontece no prefetch de `<Link href="/lab">` (observado: `/lab?_rsc=…`, `/auth/login?_rsc=…` vindos de `/`) e na própria navegação suave. Com sessão, esse payload inclui o que o layout e a página do lab buscam no servidor (nome do perfil, lista de clínicas e dados da página). Esse dado fica na memória JS de um documento com `'unsafe-inline'`, sem ir para o DOM. Explorar isso exige XSS prévio na página pública, e esse XSS conseguiria o mesmo dado sozinho com `fetch` na mesma origem e com o cookie. Não há escalada nova, mas o portão não impede que o dado chegue. Não verificado com sessão real.
+- **(b) Laço de recarga e falsificação do sinal.**
+  - Sem laço: o marcador em `sessionStorage` leva ao estado `blocked`, e M11 prova que o teste pega isso. Com `sessionStorage` indisponível o portão sempre recarrega. Só haveria laço se o servidor entregasse um documento da classe A sem nonce, o que o proxy não faz. É teórico.
+  - Falsificação: um atacante que já tem XSS na página pública pode inserir `<script nonce="x">` e fazer o portão montar a área logada sob a CSP fraca. Isso pressupõe XSS na classe B, que já dá o alcance total da origem. **Risco residual: baixo, sem escalada.**
+  - O portão é **defesa em profundidade no cliente**, não uma fronteira de segurança. A fronteira real é a CSP de cada documento, e a das páginas públicas tem `'unsafe-inline'` por decisão do dono. O valor dele está em garantir que conteúdo da classe A com dado de usuário (o vetor de XSS armazenado) seja montado sob a CSP com nonce.
+- **(c) Cobertura dos layouts.** `lab/`, `portal/` e `auth/` montam `NonceDocumentTheme` e, com ele, o portão. **`/dashboard` e `/admin` não existem como páginas**: o proxy exige sessão e, com sessão, viram 404 (ver CSP-404). `error.tsx` e `global-error.tsx` ficam fora do portão, mas não exibem dado.
+- **(d) Recomendação, sem implementar.** Usar navegação dura (`<a href>` em vez de `next/link`, ou `prefetch={false}` mais `<a>`) nos links da classe B para a classe A. Hoje são o Header (`/auth/login`), os CTAs das ferramentas (`/lab`, `/auth/cadastro`, `/auth/login`) e `VetOnlyGate` (`/portal`). Isso elimina o prefetch do RSC da classe A no documento fraco e a recarga dupla. O portão continua como rede de proteção para `router.push` e links esquecidos.
+
+**3. Classe B.**
+- Por leitura, as páginas públicas não renderizam conteúdo vindo de usuário ou da URL. Os `dangerouslySetInnerHTML` são só JSON-LD, passados por `serializeJsonLd`, que escapa `<`, `>`, `&`, U+2028 e U+2029 (logo `</script>` não fecha a tag). O MDX do blog vem do repositório (`src/lib/blog.ts` valida o slug e o diretório; `/blog/%3Cscript%3E` dá 404). Nenhuma página pública lê `searchParams`.
+- CSP pública: `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`, `frame-ancestors 'none'`, sem `unsafe-eval`, sem `wasm-unsafe-eval`, sem captcha e com o host exato `https://example.supabase.co`, sem curinga.
+- `/`, `/blog`, um post, `/ferramentas/calculadora-tfg` e `/legal/privacidade` saem com `Cache-Control: s-maxage=31536000`. O corpo é **idêntico** em duas requisições e idêntico com e sem cookie de sessão sintético (`sb-…-auth-token` e o cookie de clínica ativa). A CSP também não muda. Não há `Set-Cookie`, com ou sem cookie: o proxy não cria cliente Supabase na classe B. **Nada varia por usuário em resposta cacheável.**
+- Observação: `/ferramentas/injuria-renal-aguda` é a única página da classe B que depende da sessão (lê o cookie e o papel). Ela sai `private, no-store` e não exibe dado do usuário, então está OK. Ainda assim, um vet logado usa essa calculadora sob a CSP pública.
+
+**4. 503 do login.**
+- `GET /auth/callback` (sem pepper) e `POST /auth/confirmar/verificar` responderam 503 com `retry-after: 120`, `cache-control: private, no-store…`, `content-type: text/html; charset=utf-8` e uma única CSP (a com nonce).
+- O HTML não tem script, estilo inline nem detalhe interno, e o texto está em português.
+- O log mostra `event=distributed_rate_limit_unavailable` com `scope` (`auth_callback`/`auth_confirm`), `code=RATE_LIMIT_PEPPER_MISSING` e `timestamp`, sem IP, token nem e-mail.
+- O limiar 1 está coerente nos três lugares: código, teste e `observabilidade-alertas-seguranca.md` (§2, item 5 do §4 e §5). Efeito colateral aceitável: com limiar 1, também um 503 isolado da `parse-laudo` vira alerta crítico.
+
+**5. Runbook.**
+- O caminho A não é ambíguo: §1.3, §0.5, §2, §5 (`--dry-run` com exatamente 7) e §14/§15 dizem o mesmo, e o caminho B aparece só como "não escolhido".
+- O §3.0 é somente leitura (`BEGIN TRANSACTION READ ONLY … ROLLBACK`). Ele mostra na tela os IDs, o nome da clínica, o papel e a data, mas não pede para colar nada além dos dois IDs. A exceção do §0.4 vale só para `clinic_id` e `user_id` na conversa, proíbe e-mail e nome de forma explícita e impede que os IDs vão para arquivo, STATUS ou story: **não abre brecha**.
+- Sugestão (DOC-005, low): tirar `c.nome` do §3.0, porque há uma clínica só (P-08) e assim o nome nem aparece na tela.
+- O `db push` está bloqueado até D14 em três lugares: no quadro do topo, no §3 e na pré-condição do §5.
+- O §4.5 é executável por quem não é desenvolvedor (painel, clique e log com `code`). O §4.6 é rodado pelo @devops (`curl`), com alternativa no navegador (F12) para Preview protegido.
+- A frase sobre aplicar a M2 sem admin **confere** com `20261202120100` e `120600`. A trigger de `clinics` é `AFTER INSERT OR UPDATE OF status … WHEN (NEW.status = 'active')`, a de memberships é `WHEN (OLD.role = 'clinic_admin' AND OLD.status = 'active')` e nada aborta sobre dado existente. Então promover um `vet` não dispara nada, e qualquer gravação que (re)marque a clínica como `active` é recusada enquanto não houver admin.
+
+**6. Segredos, dependências e testes.**
+- Não há segredo nem PII no diff: a única ocorrência de `eyJ…`/`sb_secret_…` é o aviso do §0.4, e não há e-mail, UUID nem CPF.
+- Nenhuma dependência nova: `web/package.json` só registra o teste novo no script `test`, e os lockfiles não mudaram.
+- Nenhum teste da classe A foi enfraquecido:
+  - `api-security.spec.ts`: perdeu `toContain("'wasm-unsafe-eval'")` na home (que a classe B tirou de propósito) e ganhou `script-src` exato na home, mais nonce, `'wasm-unsafe-eval'` e ausência de `'unsafe-inline'` em `/auth/login`.
+  - `iter003-csp-headers.test.ts`: a leitura do nonce passou do layout raiz para o tema da classe A, e o teste exige `<NonceDocumentTheme>` em `lab`, `portal` e `auth`.
+  - `local-ocr-assets.spec.ts`: roda em `/auth/login`, sob a CSP com nonce.
+  - `iter003-security-events.test.ts`: só ficou mais estrito (limiar 1).
+
+#### Conferência dos ACs reescritos
+
+| AC | Situação | Evidência |
+|---|---|---|
+| 20 | **A** | 503 com página em português, `Retry-After`, `no-store`, sem detalhe interno, evento sem PII e limiar 1. O pepper é validado antes da promoção (runbook §4.5). O alerta real depende de D11, e isso fica como observação |
+| 22 | **A** | (a) A classe A tem `script-src 'self' 'nonce-…' 'wasm-unsafe-eval'`, sem `'unsafe-inline'`, com nonces diferentes por requisição e sem `strict-dynamic` (D12). (b) As páginas públicas são estáticas (build ○/●) com CSP sem nonce, e a perda está registrada no Dev Agent Record. `style-src` mantém `'unsafe-inline'`, como justificado em D12. Nenhum host remoto novo |
+| 23 | **A** | Host exato nas duas classes, sem `*.supabase.co`. O teste de falha fechada continua (`iter003-csp-headers`), e o teste da classe B confere `connect-src` exato |
+| 24 | **A**, com observações | Exatamente uma CSP por resposta (exceto os 308 do SEC-002). Fonte única em `security-headers.ts`. O Playwright não acusou violação nas páginas principais, em `/auth/*` e em `/lab` sem sessão. (i) A página pública é estática, com corpo e CSP iguais entre requisições. (ii) `/auth/login` recebe nonces diferentes. `/lab` com sessão continua não verificado (sem Auth local). O cache de borda real fica para o runbook §4.6. CSP-404: 404 sob prefixo A quebra o JS (baixo) |
+
+**Regressão.** Em `web/src`, o diff mexe só em CSP (`security-headers.ts`, `proxy.ts`; `next.config.ts` não mudou), layouts e tema, nas duas rotas de Auth (só a resposta 503), no limiar de telemetria e no `export` de `AUTHENTICATED_PREFIXES`. A autorização (`requiresAuthentication`, `requiredRoles` e o fluxo do proxy depois da CSP) não mudou: `/lab`, `/portal`, `/admin` e `/dashboard` continuam com 307 para o login sem sessão. Rotas clínicas, RPCs, tenancy, Edge Function, migrations e workflows estão fora do diff. A suíte completa passa (442/442, 78/0). Por isso os ACs 1 a 19, 21 e 25 a 32 seguem como na iteração 2.
+
+#### Issues da iteração 3
+
+| ID | Sev. | Situação |
+|---|---|---|
+| CSP-404 | low (nova) | Caminho inexistente sob prefixo A (`/auth`, `/auth/xyz`, `/LAB`, `/AUTH/login` e, com sessão, `/lab/<x>`, `/portal/<x>`, `/dashboard`, `/admin`) recebe a CSP com nonce e o 404 global pré-renderizado, sem nonce. Resultado: 4 violações `script-src-elem` e página sem hidratação. Falha no sentido restritivo, não no permissivo. O @dev registrou só o caso `/LAB`. Reprodução: `next start` e abrir `/auth/xyz` no Chromium. Sugestão: renderizar o `not-found` dinamicamente (o 404 já é `no-store`, então não se perde cache) para o Next aplicar o nonce quando houver |
+| TEST-004 | low (nova) | O inventário confere a presença de `<NonceDocumentTheme` no texto do layout, não que ele envolva `children` (M13 sobreviveu). Sugestão: exigir `<NonceDocumentTheme>…{children}…</NonceDocumentTheme>` ou um teste de render |
+| SEC-003 | low (nova) | O portão é controle no cliente. O payload RSC da classe A (prefetch e navegação suave) chega ao documento com `'unsafe-inline'` antes da recarga, e o sinal "tem nonce" pode ser forjado por quem já tem XSS na classe B. Sem escalada nova. Recomendação (d): navegação dura e sem prefetch nos links da classe B para a A |
+| DOC-005 | low (nova) | §3.0 do runbook: dispensar `c.nome` (opcional) |
+| SEC-001 | — | **Fechado como decisão do dono** (falha fechada aceita com condições). A condição de alerta depende de D11 |
+| PERF-001 | — | **Fechado** pela D12 revista: 15 das 16 páginas voltaram a ser estáticas. `/auth/cadastro` segue dinâmica por desvio conservador, que o dono precisa confirmar |
+| REQ-001 | — | **Fechado**: nota de interpretação do AC1(a) registrada pelo @po |
+| TEST-002, SEC-002, DOC-003 | low | Sem mudança desde a iteração 2 |
+
+**Observações (não verificáveis aqui; não contam contra o Done):** cache de borda real e `x-vercel-cache` no Preview (§4.6); pepper no Preview (§4.5); log drain (D11), sem o qual o alerta à equipe pedido pelo dono **não chega** (o evento fica só no log da Vercel e em `/api/health/security`); `/lab` com sessão real e os 4 E2E autenticados; CI remoto depois do push; CodeRabbit (a CLI só roda em WSL; revisão manual registrada aqui).
+
+**Pendências do dono:** D14 (bloqueia o `db push`), confirmação do desvio de `/auth/cadastro` na classe A, D11, D7, D8, D9, D13, D15 por passo destrutivo, D6 e a confirmação explícita da janela. **Done = pronto em local/CI; nada aplicado em produção.**
+
 ### Gate Status
 
 Gate (iteração 1): FAIL → docs/qa/gates/ITER-003-blindagem-e-isolamento.yml
 Gate (iteração 2): CONCERNS → docs/qa/gates/ITER-003-blindagem-e-isolamento.yml
+Gate (iteração 3): CONCERNS → docs/qa/gates/ITER-003-blindagem-e-isolamento.yml
 
 ## Change Log
 
@@ -1129,3 +1258,4 @@ Gate (iteração 2): CONCERNS → docs/qa/gates/ITER-003-blindagem-e-isolamento.
 | 2026-12-02 | 0.12.3 | QA Gate CONCERNS — Status: InReview → Done — re-gate (iteração 2): TEST-001, TEST-003, DOC-001, DOC-002 e REQ-002 fechados; `check:predeploy` exit 0 (Playwright 78 passed, 4 skipped pré-existentes, 0 failed), test 433/433, pgTAP 16/529, lint e advisors limpos. Restam SEC-001 (medium, decisão do dono) e itens low. Bloco da File List da iteração 1 movido para fora da QA Results (DOC-004). Done não significa aplicado em produção | @qa (Quinn) |
 | 2026-12-02 | 0.12.4 | Ajuste pós-gate pelas decisões do dono de 2026-12-02: AC22 a AC24 (nonce só na área logada e nas páginas de autenticação que coletam credencial; páginas públicas estáticas com CSP sem nonce; verificação de cache e de nonces distintos), AC20 (condições da falha fechada), nota do AC1(a) (REQ-001); D10, D12 e D14 atualizadas, D16 nova (ITER-002 antes da ITER-003, caminho A); risco de CSP substituído. Status não alterado; volta ao @qa para re-gate do ajuste | @po (Pax) |
 | 2026-12-02 | 0.13.0 | Status `Done → InProgress → InReview`: ajuste pós-gate pelas decisões do dono de 2026-12-02. CSP híbrida (classe A com nonce: área logada e `/auth`; classe B estática sem nonce: `/`, `/blog`, `/ferramentas`, `/legal`, 404), 15 das 16 páginas de volta a estáticas (`/auth/cadastro` fica dinâmica, desvio conservador), portão que recarrega a navegação suave da classe B para a A; página de indisponibilidade temporária em português no 503 de `/auth/callback` e `/auth/confirmar/verificar` (`Retry-After: 120`) e limiar 1 do alerta; runbook com caminho A, §3.0 de identificação das memberships (D14 pendente), §4.5 (pepper) e §4.6 (cache no Preview); STATUS §4. Gates: lint, typecheck, test 442/442, check:migrations, check:edge, check:predeploy exit 0 (Playwright 78 passed, 4 skipped, 0 failed). Registro em "@dev — ajuste pós-gate". ACs, título e escopo inalterados; volta ao @qa para re-gate | @dev (Dex) |
+| 2026-12-02 | 0.13.1 | QA Gate CONCERNS — Status: InReview → Done — re-gate (iteração 3) do ajuste pós-gate, com security scan: lint e typecheck OK, test 442/442, check:migrations (44), check:edge, check:predeploy exit 0 (Playwright 78 passed, 4 skipped pré-existentes, 0 failed); sem mudança em `supabase/`. 47 caminhos com exatamente uma CSP (exceto os 308 do SEC-002), nenhuma grafia de prefixo A na CSP pública; páginas públicas cacheáveis e iguais com e sem cookie de sessão; portão recarrega a navegação suave B→A (0 violações). 13 mutações, 12 detectadas. Novos (low): CSP-404, TEST-004, SEC-003, DOC-005. SEC-001, PERF-001 e REQ-001 fechados. Done não significa aplicado em produção | @qa (Quinn) |

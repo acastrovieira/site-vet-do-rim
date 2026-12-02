@@ -4,16 +4,16 @@ story: 'ITER-003'
 title: 'Blindagem e isolamento (Sprint 3)'
 verdict: CONCERNS
 gate: CONCERNS
-iteration: 2
+iteration: 3
 status_reason: >-
-  O bloqueio da iteração 1 (TEST-001) foi corrigido: `check:predeploy` sai com 0 e o E2E de OCR
-  passa sob a CSP imposta. Os demais itens da iteração 1 (TEST-003, DOC-001, DOC-002, REQ-002)
-  também foram fechados e verificados. Restam SEC-001 (medium, decisão do dono) e itens low,
-  nenhum bloqueante.
+  O ajuste pós-gate pelas decisões do dono de 2026-12-02 cumpre os ACs 20, 22, 23 e 24 no texto
+  novo: CSP híbrida, página de indisponibilidade no 503 do login, runbook com caminho A e D14
+  pendente. O security scan não achou defeito médio ou maior. Há 4 achados baixos novos
+  (CSP-404, TEST-004, SEC-003, DOC-005). SEC-001, PERF-001 e REQ-001 foram fechados.
 reviewer: 'Quinn (@qa)'
-updated: '2026-12-02T03:02:58Z'
-base: 34a5e17
-head: 8d529f4
+updated: '2026-12-02T10:40:00Z'
+base: 211ac17
+head: 26d2ec2
 branch: claude/vigilant-ride-mvsuc5
 story_status_transition: 'InReview -> Done (Done = pronto em local/CI; nada aplicado em produção)'
 
@@ -23,110 +23,165 @@ history:
     verdict: FAIL
     updated: '2026-12-02T02:50:45Z'
     reason: >-
-      TEST-001 (high): a CSP com nonce bloqueava page.addScriptTag em tests/e2e/local-ocr-assets.spec.ts.
-      Com isso, `check:predeploy` saía com 1 (77 passed, 4 skipped, 1 failed) e o job "Public UI" do CI
-      falharia. Além disso: DOC-001 (contagens do STATUS depois da M7) e DOC-002 (checkboxes).
-      Verdes já na iteração 1: lint, typecheck, test 430/430, migrations 44, edge, staging, build,
-      replay de 44, pgTAP 16/529, db lint, advisors, npm audit 0. Foram 8 mutações próprias:
-      7 detectadas por teste e 1 só pelo typecheck.
+      TEST-001 (high): a CSP com nonce bloqueava page.addScriptTag no E2E de OCR, e
+      check:predeploy saía com 1. Também DOC-001 e DOC-002.
   - iteration: 2
     head: 8d529f4
     verdict: CONCERNS
     updated: '2026-12-02T03:02:58Z'
+    reason: >-
+      TEST-001, TEST-003, DOC-001, DOC-002 e REQ-002 fechados. Gates: test 433/433, predeploy exit 0
+      (78/4/0), pgTAP 16/529. Restavam SEC-001 (dono) e itens low.
+  - iteration: 3
+    head: 26d2ec2
+    verdict: CONCERNS
+    updated: '2026-12-02T10:40:00Z'
+    reason: 'Re-gate do ajuste pós-gate (decisões do dono de 2026-12-02), com security scan.'
 
-gates_rerun_by_qa_iteration_2:
+gates_rerun_by_qa_iteration_3:
   lint: 'exit 0'
   typecheck: 'exit 0'
-  unit_tests: '433/433 pass, 0 fail'
+  unit_tests: '442/442 pass, 0 fail, 0 skipped'
   check_migrations: 'PASS, 44 active files, 7 disclosed transitions'
   check_edge: 'PASS'
-  audit_staging: 'ok: true'
   check_predeploy: >-
-    exit 0 ("Predeploy check completed"). Passaram supply chain, migrations, edge, audit
-    (0 vulnerabilidades), sprint-3 safety, lint, typecheck, test, build e Playwright: 78 passed,
-    4 skipped, 0 failed. local-ocr-assets.spec.ts passou em 1.8s. Os 4 skipped estão em
-    tests/e2e/auth.spec.ts:21/33/43/53, com test.skip condicionado às credenciais E2E_*; o arquivo
-    não mudou desde 34a5e17 (último commit fadb805), então são pré-existentes.
-  pgtap: 'Files=16, Tests=529, Result: PASS (sem mudança em supabase/ desde a iteração 1; sem db reset)'
-  db_lint: 'exit 0, No schema errors found'
-  advisors_security: 'No issues found'
-  advisors_performance: 'No issues found'
+    exit 0. Passaram supply chain, migrations, edge, audit, sprint-3 safety, lint, typecheck,
+    test 442/442 e build: /, /blog, 3 posts, 7 ferramentas, /legal/* e /_not-found estáticos;
+    /auth/*, /lab/*, /portal e /ferramentas/injuria-renal-aguda dinâmicos. Playwright: 78 passed,
+    4 skipped, 0 failed. Os skipped são auth.spec.ts:21/33/43/53, que dependem de credenciais
+    E2E_* (pré-existentes).
+  supabase_diff: 'git diff 211ac17..HEAD --stat -- supabase: vazio (pgTAP não re-rodado; 16/529 na iteração 2)'
 
-verifications_iteration_2:
-  test_001: >-
-    Fechado. O spec injeta tesseract.min.js com o nonce de `script[nonce]` da página, falha se não
-    houver nonce e afirma que typeof Tesseract é 'object'. Não usa bypassCSP. `git diff 77d76e2..HEAD`
-    não toca security-headers.ts nem proxy.ts; em web/src, só api-validation.ts mudou. O teste ainda
-    prova worker, core WASM, por.traineddata e o reconhecimento do texto.
-  test_003: >-
-    Fechado. A mutação `if (!authorization.ok && Math.random() > 2)` em laudos/[id]/abandon faz
-    `npm test` dar 432/433 (not ok 18). A variante `if (!authorization.ok) void authorizationFailureJson(...)`
-    em lab/export dá not ok 13. As duas foram revertidas com git checkout.
-  doc_001: 'Fechado. STATUS: 44 migrations, última 20261202120600, 7 da ITER-003, 13 pendentes (6+7), 31 atestadas em produção. Runbook caminho B: 13. Nenhum item de produção encerrado.'
-  req_002: >-
-    Fechado sem regressão. requiredText aceita "José Antônio", "Ana  Maria da Silva" (espaço interno preservado),
-    "Conceição", "D'Ávila", "Ana-Clara", "ÇÃO", emoji, CJK, árabe, NBSP interno, ZWSP interno, "Pet 2" e ".".
-    Recusa só invisíveis: ZWSP, NBSP, \t\n, BOM+WJ, U+00AD, tag, U+3164, U+3000 e espaços.
-  doc_002: 'Fechado. Ficam abertos só os itens do @qa, "Depois do Done" (@devops) e os do dono. graphify-out/ existe (ignorado pelo git).'
-  doc_004: 'Encontrado e fechado pelo @qa. O bloco da File List da iteração 1 do @dev estava dentro da QA Results; foi movido para a File List com o conteúdo intacto.'
+security_scan_iteration_3:
+  path_classification: >-
+    47 caminhos testados com next start e curl --path-as-is. Toda resposta não-308 tem exatamente
+    uma CSP e nenhuma -Report-Only, inclusive /favicon.icoX, /FAVICON.ICO e /vendor (ADV-03).
+    Vão para a classe A: maiúsculas, %2f, %6cab, %2e%2e, /blog/../lab, /auth sem barra,
+    /dashboard e /admin. Recebem a CSP pública só 404s do Next ou ícones: /lab;x, /lab., /labX,
+    /authx, /API/health, /_next/data/x e /icon.png. Nenhuma grafia de caminho da classe A recebeu
+    a CSP pública.
+  mutations: >-
+    13 mutações; 12 detectadas por iter003-csp-hybrid/iter003-csp-headers. O inventário pega
+    página nova fora das listas (também em route group), layout trocado, leitura de headers() em
+    página pública, /auth fora da lista, ausência de toLowerCase, tema sem portão e portão sempre
+    allowed, com nonce vazio ou em laço. Sobreviveu M13: o layout cita NonceDocumentTheme mas
+    renderiza children fora dele (TEST-004).
+  nonce_document_gate: >-
+    Playwright (Chromium pré-instalado). Navegação suave de / para /auth/login (clique) e da
+    ferramenta para /lab e /auth/cadastro (router.push) gera documento novo; o último documento
+    tem script-src com nonce, sem 'unsafe-inline'; 0 violações; tema claro e escuro OK nas duas
+    classes. Navegação A→B fica no documento com nonce, sem violação. Nenhum conteúdo da classe A
+    foi montado no DOM do documento público: o MutationObserver registrou o campo de senha só no
+    documento recarregado. O payload RSC da classe A (prefetch e navegação) chega ao documento
+    público antes da recarga (SEC-003). /dashboard e /admin não existem como páginas.
+  public_class: >-
+    Sem conteúdo de usuário ou da URL. JSON-LD via serializeJsonLd escapa < > & U+2028 U+2029.
+    MDX vem do repositório, com slug validado. CSP com object-src 'none', base-uri 'self',
+    form-action 'self' e frame-ancestors 'none', sem unsafe-eval, sem wasm-unsafe-eval, sem
+    captcha e com host exato. Cache-Control: s-maxage=31536000. Corpo e CSP idênticos entre duas
+    requisições e com ou sem cookie de sessão sintético; 0 Set-Cookie.
+  login_503: >-
+    /auth/callback e POST /auth/confirmar/verificar: 503, retry-after 120, private no-store,
+    text/html, uma CSP (nonce), HTML sem script nem estilo inline e sem detalhe interno. O evento
+    distributed_rate_limit_unavailable sai com scope e code, sem PII. Limiar 1 coerente entre
+    código, teste e runbook de alertas.
+  runbook: >-
+    Caminho A sem ambiguidade (§1.3, §0.5, §5 com exatamente 7, §14 e §15). §3.0 é somente leitura;
+    a exceção do §0.4 admite só clinic_id e user_id na conversa, nunca em arquivo. db push
+    bloqueado até D14 em três lugares. §4.5 e §4.6 executáveis (o §4.6 pelo @devops, com
+    alternativa no navegador). A frase sobre a M2 sem admin confere com 20261202120100 e 120600.
+  secrets_deps_tests: >-
+    Sem segredo ou PII no diff. Nenhuma dependência nova. Nenhum teste da classe A enfraquecido: a
+    asserção removida em api-security.spec ('wasm-unsafe-eval' na home) foi substituída por
+    verificações mais estritas na home e em /auth/login.
 
 issues:
+  - id: CSP-404
+    severity: low
+    category: security
+    status: open (nova)
+    description: >-
+      Caminho inexistente sob prefixo da classe A (/auth, /auth/xyz, /LAB, /AUTH/login; com sessão,
+      /lab/<x>, /portal/<x>, /dashboard, /admin) recebe a CSP com nonce e o 404 global
+      pré-renderizado, sem nonce. Resultado: 4 violações script-src-elem e página sem hidratação.
+      Falha no sentido restritivo. O @dev registrou só o caso /LAB.
+    reproduction: 'next start; abrir /auth/xyz no Chromium; console com 4 "Executing inline script violates ... script-src".'
+    recommendation: '@dev (story futura): renderizar o not-found dinamicamente (o 404 já é no-store) para receber o nonce quando houver.'
+  - id: TEST-004
+    severity: low
+    category: tests
+    status: open (nova)
+    description: 'O inventário confere a presença de <NonceDocumentTheme no texto do layout, não que ele envolva children (mutação M13 sobreviveu).'
+    recommendation: '@dev: exigir que NonceDocumentTheme envolva {children} (regex estrutural ou teste de render).'
+  - id: SEC-003
+    severity: low
+    category: security
+    status: open (nova)
+    description: >-
+      O NonceDocumentGate é defesa em profundidade no cliente. O payload RSC da classe A (prefetch
+      de next/link e navegação suave) chega ao documento público, com 'unsafe-inline', antes da
+      recarga. O sinal "tem nonce" pode ser forjado por quem já tem XSS na classe B. Não há
+      escalada nova, porque esse XSS já tem o alcance da origem.
+    recommendation: '@dev: links da classe B para a A como navegação dura (<a href> ou prefetch={false} + <a>); manter o portão como rede.'
+  - id: DOC-005
+    severity: low
+    category: docs
+    status: open (nova)
+    description: 'Runbook §3.0 mostra c.nome (nome da clínica) sem necessidade; há uma clínica só (P-08).'
+    recommendation: '@devops/@data-engineer (opcional): remover a coluna.'
   - id: SEC-001
     severity: medium
     category: security
-    status: open (decisão do dono; observação, não bloqueia)
-    description: >-
-      ADV-04(c). Sem RATE_LIMIT_IP_PEPPER, sem service role ou com o contador distribuído
-      indisponível, /auth/callback (inclusive o retorno PKCE do login com Google) e
-      /auth/confirmar/verificar respondem 503 para todos os usuários. É coerente com AC20 e D10.
-    recommendation: 'Dono: confirmar D10 ou pedir story para degradar o ramo `code` para o limite em memória. O runbook §4.1 já exige o pepper antes do deploy.'
+    status: closed (iteração 3, decisão do dono de 2026-12-02 com condições; o alerta depende de D11)
+    description: 'Falha fechada 503 no login com Google e na confirmação por e-mail sem pepper ou contador.'
+    recommendation: '—'
+  - id: PERF-001
+    severity: low
+    category: performance
+    status: closed (iteração 3, D12 revista; 15 de 16 páginas estáticas)
+    description: 'Páginas públicas dinâmicas por causa do nonce.'
+    recommendation: '—'
+  - id: REQ-001
+    severity: low
+    category: requirements
+    status: closed (iteração 3; nota de interpretação do AC1(a) registrada pelo @po)
+    description: 'AC1(a): controle positivo de escrita.'
+    recommendation: '—'
   - id: TEST-002
     severity: low
     category: tests
     status: open
-    description: 'active_clinic_admin_race_test.sql (dblink, senha padrão local) ainda não rodou no GitHub Actions. O roteiro é determinístico e o banco do CI é efêmero.'
-    recommendation: '@devops: acompanhar o 1º run do job Database Contract depois do push.'
+    description: 'active_clinic_admin_race_test.sql (dblink) ainda sem run no GitHub Actions.'
+    recommendation: '@devops: acompanhar o 1º run do job Database Contract.'
   - id: SEC-002
     severity: low
     category: security
     status: open
-    description: 'O redirect 308 de barra final do Next sai sem headers de segurança (pré-existente; corpo sem HTML).'
-    recommendation: 'Story futura, se o dono quiser (skipTrailingSlashRedirect + redirect no proxy).'
-  - id: REQ-001
-    severity: low
-    category: requirements
-    status: open
-    description: 'AC1(a): o controle positivo de escrita (storage como authenticated + RPC como service_role) é consequência de D1 e foi aceito pelo @qa.'
-    recommendation: '@po: registrar a nota de interpretação no AC.'
-  - id: PERF-001
-    severity: low
-    category: performance
-    status: open (decisão do dono)
-    description: '16 páginas públicas deixam de ser estáticas por causa do nonce; custo de invocação na Vercel não medido.'
-    recommendation: 'Dono: aceitar no passo 8.4 do runbook ou pedir alternativa.'
+    description: 'O redirect 308 de barra final do Next sai sem headers de segurança (pré-existente; corpo sem HTML). Reconfirmado na iteração 3.'
+    recommendation: 'Story futura, se o dono quiser.'
   - id: DOC-003
     severity: low
     category: docs
     status: open
-    description: 'Runbook P3: COMMIT incondicional no SQL Editor (mitigado pela guarda de exatamente 1 linha e pela conferência 3.3).'
-    recommendation: '@data-engineer (opcional): RAISE dentro do DO se ativas_sem_admin <> 0.'
+    description: 'Runbook P3: COMMIT incondicional no SQL Editor (mitigado pela guarda de 1 linha e pela conferência 3.3).'
+    recommendation: '@data-engineer (opcional).'
   - id: TEST-001
     severity: high
     category: tests
     status: closed (iteração 2)
-    description: 'O E2E de OCR era bloqueado pela CSP (addScriptTag inline).'
+    description: 'E2E de OCR bloqueado pela CSP.'
     recommendation: '—'
   - id: TEST-003
     severity: low
     category: tests
     status: closed (iteração 2)
-    description: 'O inventário de rotas não exigia retorno incondicional da guarda.'
+    description: 'Inventário de rotas sem retorno incondicional da guarda.'
     recommendation: '—'
   - id: DOC-001
     severity: medium
     category: docs
     status: closed (iteração 2)
-    description: 'Contagens do STATUS desatualizadas depois da M7.'
+    description: 'Contagens do STATUS depois da M7.'
     recommendation: '—'
   - id: DOC-002
     severity: low
@@ -138,45 +193,42 @@ issues:
     severity: low
     category: requirements
     status: closed (iteração 2)
-    description: 'requiredText divergia do banco para valores só com caracteres invisíveis.'
+    description: 'requiredText x banco para invisíveis.'
     recommendation: '—'
   - id: DOC-004
     severity: low
     category: docs
     status: closed (iteração 2, pelo @qa)
-    description: 'Bloco da File List inserido dentro da QA Results.'
+    description: 'File List dentro da QA Results.'
     recommendation: '—'
 
 acceptance_criteria:
-  summary: 'AC1 a AC32 atendidos em local/CI. Na iteração 2, AC24, AC28 e AC32 passaram de parcial/não atendido para atendido. Ativação em produção, pelo runbook e pelo dono, não conta para o Done.'
-
-security_scan_iteration_1_summary: >-
-  Sem segredo ou PII no diff. O catálogo do banco confirma DEFINER com search_path="" e EXECUTE
-  restrito, 0 grants de escrita de anon/authenticated nas 5 tabelas e storage com as 2 policies
-  aprovadas. Rotas autorizam antes do service role. Com next start local: exatamente 1 CSP por
-  resposta, nonce por requisição, sem unsafe-inline em script-src. Link de e-mail: GET não consome
-  o token, POST cross-origin dá 403, `next` malicioso neutralizado. Workflows sem service role.
-  OWASP básico: PASS. A iteração 2 não altera nada disso: em web/src, só api-validation.ts mudou,
-  e ficou mais estrito.
+  ac20: 'Atendido. 503 com página em português, Retry-After, no-store, sem detalhe interno, evento sem PII, limiar 1, pepper validado antes de promover (§4.5). O alerta real depende de D11.'
+  ac22: 'Atendido. Classe A com nonce e sem unsafe-inline em script-src; classe B estática com CSP sem nonce; perda registrada; style-src justificado em D12.'
+  ac23: 'Atendido. Host exato nas duas classes, sem curinga, falha fechada testada.'
+  ac24: 'Atendido com observações. Uma CSP por resposta (exceto 308, SEC-002); fonte única; 0 violações nas páginas principais e em /auth; HTML público cacheável e igual entre requisições; nonces distintos em /auth/login. /lab com sessão não verificado; cache de borda no §4.6; CSP-404 (low).'
+  others: 'Os ACs 1 a 19, 21 e 25 a 32 seguem como na iteração 2. O diff não toca autorização, rotas clínicas, RPCs, migrations, Edge Function nem workflows, e a suíte completa passa.'
 
 observations_not_verifiable_here:
-  - 'CI remoto (jobs Public UI e Database Contract) depois do push pelo @devops.'
-  - 'Vercel: x-real-ip, VERCEL=1, fusão de headers; SUPABASE_ANON_KEY na Edge Function; deno check/lint.'
-  - '/lab com sessão e os 4 E2E autenticados (exigem Auth real); cross-browser-smoke em Firefox/WebKit.'
-  - 'CodeRabbit: a CLI só roda em WSL, indisponível aqui. Revisão manual registrada.'
+  - 'Cache de borda real na Vercel (x-vercel-cache) e nonces no Preview: runbook §4.6.'
+  - 'RATE_LIMIT_IP_PEPPER no Preview e em Production: runbook §4.5 e §6.2.'
+  - 'Log drain (D11): sem ele o alerta à equipe pedido pelo dono não chega; o evento fica só no log e em /api/health/security.'
+  - '/lab com sessão real no navegador e os 4 E2E autenticados (exigem Auth real).'
+  - 'CI remoto (Public UI, Database Contract) depois do push.'
+  - 'CodeRabbit: a CLI só roda em WSL, indisponível aqui; revisão manual registrada.'
 
 owner_pending:
-  - 'D7, D8, D9, D11, D13 (só a ativação)'
-  - 'D14 antes da janela (PROD-2)'
+  - 'D14 (PROD-2): bloqueia o db push da ITER-003'
+  - 'Confirmar o desvio de /auth/cadastro na classe A'
+  - 'D11 (log drain e alerta, inclusive a condição da falha fechada)'
+  - 'D7, D8, D9, D13 (só a ativação)'
   - 'D15 por passo destrutivo (PROD-3, PROD-4, V-02)'
   - 'D6 (produto: recepção)'
-  - 'D12/PERF-001 (páginas dinâmicas)'
-  - 'SEC-001 (falha fechada 503)'
   - 'Confirmação explícita da janela de aplicação'
 
 waiver: { active: false }
 next:
   agent: '@devops'
   command: '*push'
-  note: 'Depois do push, conferir os jobs Public UI e Database Contract. Aplicação em produção só pelo runbook, com confirmação do dono.'
-  alternative: '@po *review-concerns ITER-003 (SEC-001, REQ-001, PERF-001)'
+  note: 'Depois do push: jobs Public UI e Database Contract; antes do merge: runbook §4.5 e §4.6 no Preview. Produção só pelo runbook, com confirmação do dono, e o db push só depois de D14.'
+  alternative: '@po: story de follow-up para CSP-404, TEST-004 e SEC-003 (navegação dura para a classe A)'

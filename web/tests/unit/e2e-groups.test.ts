@@ -34,6 +34,10 @@ const PUBLIC_BEFORE_ITER004 = [
   'weight-history-safety.spec.ts',
 ]
 
+// Specs públicos acrescentados depois (lista explícita: o grupo continua exato, nada sai
+// nem entra sem passar por aqui). ITER-005 Onda 4: tela única de IRIS, 308 e funil.
+const PUBLIC_ADDED_AFTER_ITER004 = ['iris-unificada.spec.ts']
+
 test('todo *.spec.ts de tests/e2e está em pelo menos um grupo, e todo spec listado existe', () => {
   const manifest = loadE2eGroups()
   const specFiles = listSpecFiles()
@@ -57,7 +61,10 @@ test('os grupos obrigatórios existem e o público mantém os 11 specs de antes,
   for (const name of ['public', 'cross-browser', 'authenticated-local', 'authenticated-remote']) {
     assert.ok(manifest.groups[name], `grupo ${name} ausente`)
   }
-  assert.deepEqual([...manifest.groups.public.specs].sort(), PUBLIC_BEFORE_ITER004)
+  assert.deepEqual(
+    [...manifest.groups.public.specs].sort(),
+    [...PUBLIC_BEFORE_ITER004, ...PUBLIC_ADDED_AFTER_ITER004].sort(),
+  )
   assert.deepEqual(manifest.groups.public.projects, ['chromium'])
   assert.deepEqual(manifest.groups['cross-browser'].projects, ['chromium-tablet-smoke', 'firefox-smoke', 'webkit-smoke'])
   assert.equal(manifest.groups['authenticated-local'].runner, 'cycle-scripts')

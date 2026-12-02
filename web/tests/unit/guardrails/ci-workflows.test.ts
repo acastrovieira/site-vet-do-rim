@@ -175,3 +175,20 @@ test('AC13: nenhuma lista de specs escrita à mão no CI nem no predeploy', () =
   assert.match(ci, /run-e2e-group\.mjs cross-browser/)
   assert.match(predeploy, /'run-e2e-group\.mjs'/)
 })
+
+// REL-001 (QA gate, iteração 1): um passo `run:` anterior ao checkout herdava
+// `working-directory: web` e falhava no runner, porque o diretório ainda não existia.
+test('REL-001: passo run anterior ao checkout não herda working-directory inexistente', () => {
+  for (const file of workflowFiles) {
+    const jobs = read(`.github/workflows/${file}`).split(/\n(?=  [A-Za-z0-9_-]+:\n)/)
+    for (const job of jobs) {
+      if (!/defaults:\s*\n\s+run:\s*\n\s+working-directory:\s*web\b/.test(job)) continue
+      const beforeCheckout = job.split(/uses:\s*actions\/checkout@/)[0]
+      const steps = beforeCheckout.split(/\n      - /).slice(1)
+      for (const step of steps) {
+        if (!/\n\s+run:/.test(`\n${step}`)) continue
+        assert.match(step, /working-directory:\s*\.\s*(\n|$)/, `${file}: passo antes do checkout sem working-directory: .`)
+      }
+    }
+  }
+})

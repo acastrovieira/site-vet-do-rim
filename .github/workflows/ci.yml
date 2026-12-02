@@ -435,6 +435,8 @@ jobs:
     steps:
       - name: Check activation
         id: gate
+        # Roda antes do checkout: o diretório `web/` ainda não existe.
+        working-directory: .
         env:
           ENABLED: ${{ vars.E2E_AUTH_LOCAL_ENABLED }}
         run: |

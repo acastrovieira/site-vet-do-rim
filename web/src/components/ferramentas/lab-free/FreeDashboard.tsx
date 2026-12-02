@@ -222,7 +222,11 @@ export function FreeDashboard({
         {tab === 'charts' && <FreeChartsView exams={exams} />}
         {tab === 'info' && <PatientInfoCard patient={patient} age={getAge()} />}
         {tab === 'advanced' && (
-          <div className="space-y-4">
+          <section className="space-y-4" aria-labelledby="free-dashboard-advanced-title">
+            {/* ITER-005, AC22 (D10): recursos da área profissional; ação "Entrar", sem cadastro. */}
+            <h3 id="free-dashboard-advanced-title" className="font-display text-sm font-bold text-slate-800 dark:text-white">
+              Recursos da área profissional (Lab Evolution)
+            </h3>
             <LeadGate
               title="Leitura com Inteligência Artificial"
               description="Envie PDFs e fotos de exames. O sistema extrai os parâmetros automaticamente via IA e preenche a planilha para você."
@@ -232,14 +236,10 @@ export function FreeDashboard({
               description="Salve planilhas e arquivos originais na nuvem para backup, auditoria e acesso em qualquer dispositivo."
             />
             <LeadGate
-              title="Portal do Tutor"
-              description="Compartilhe a evolução laboratorial e laudos de imagem de forma segura com o tutor do pet."
-            />
-            <LeadGate
               title="Gestão de Prontuários Completa"
-              description="Armazenamento na nuvem com histórico, laudos de imagem (ultrassom, raio-x) e muito mais criando uma conta gratuita."
+              description="Armazenamento na nuvem com histórico, laudos de imagem (ultrassom, raio-x) e muito mais."
             />
-          </div>
+          </section>
         )}
       </div>
 

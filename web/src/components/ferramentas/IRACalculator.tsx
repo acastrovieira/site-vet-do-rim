@@ -1,7 +1,6 @@
 'use client'
 
 import { useState } from 'react'
-import Link from 'next/link'
 import { Zap, AlertTriangle, CheckCircle2, Info, ExternalLink, ArrowRight } from 'lucide-react'
 import { gradeAKI } from '@/lib/aki-grading'
 import { Field } from '@/components/ui/Field'
@@ -418,9 +417,10 @@ export function IRACalculator() {
                   <p className="font-semibold text-slate-800 text-sm">Acompanhe a evolução no Lab Evolution</p>
                   <p className="text-xs text-muted mt-1">Registre creatinina seriada e condutas no prontuário digital</p>
                 </div>
-                <Link href="/lab" className="shrink-0 inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-brand-600 text-white font-semibold text-sm hover:bg-brand-700 transition-colors">
+                {/* Navegação de documento para a área logada (SEC-003; ITER-005, AC24). */}
+                <a href="/lab" className="shrink-0 inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-brand-600 text-white font-semibold text-sm hover:bg-brand-700 transition-colors">
                   Acessar Lab <ArrowRight className="h-4 w-4" aria-hidden />
-                </Link>
+                </a>
               </div>
             </div>
           )

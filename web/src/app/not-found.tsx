@@ -58,7 +58,7 @@ export default function NotFound() {
               Voltar ao início
             </Link>
             <Link
-              href="/ferramentas/calculadora-tfg"
+              href="/ferramentas/estadiamento-iris"
               className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl border border-slate-200 text-slate-700 text-sm font-semibold hover:bg-slate-50 transition-colors"
             >
               Estadiamento IRIS gratuito
@@ -71,7 +71,7 @@ export default function NotFound() {
             <div className="flex gap-4 justify-center flex-wrap">
               <Link href="/blog" className="text-brand-600 hover:underline">Blog Científico</Link>
               <Link href="/ferramentas" className="text-brand-600 hover:underline">Ferramentas</Link>
-              <Link href="/auth/login" className="text-brand-600 hover:underline">Lab Evolution</Link>
+              <a href="/auth/login" className="text-brand-600 hover:underline">Lab Evolution</a>
             </div>
           </div>
         </div>

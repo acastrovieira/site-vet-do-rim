@@ -52,6 +52,19 @@ const nextConfig: NextConfig = {
     ]
   },
 
+  // Tela única de IRIS (ITER-005, AC21, D11): a URL antiga responde 308 para a
+  // canônica. `redirects()` roda antes do sistema de arquivos e do proxy, sem
+  // página nem leitura de headers/cookies: nenhuma rota pública vira dinâmica.
+  async redirects() {
+    return [
+      {
+        source: '/ferramentas/calculadora-tfg',
+        destination: '/ferramentas/estadiamento-iris',
+        permanent: true,
+      },
+    ]
+  },
+
   // ── Imagens ───────────────────────────────────────────────
   images: {
     // Formatos modernos para imagens otimizadas

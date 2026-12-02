@@ -6,7 +6,6 @@ const publicToolRoutes = [
   '/ferramentas/planilha-laboratorial',
   '/ferramentas/controle-de-peso',
   '/ferramentas/dieta-renal',
-  '/ferramentas/calculadora-tfg',
 ]
 
 const professionalToolRoutes = [
@@ -41,7 +40,8 @@ test.describe('public clinical tools', () => {
     await expect(page.getByText('Entrar para acessar', { exact: true })).toHaveCount(1)
     await expect(page.getByText('Em revisão', { exact: true })).toHaveCount(3)
     await expect(page.getByText('Ver status', { exact: true })).toHaveCount(3)
-    await expect(page.getByText('Sem cadastro', { exact: true })).toHaveCount(2)
+    await expect(page.getByText('Sem cadastro', { exact: true })).toHaveCount(3)
+    await expect(page.getByText('Freemium', { exact: true })).toHaveCount(0)
     await expect(page.getByText(/8 ferramentas gratuitas|sem cadastro, sem custo|Ferramentas Clínicas Gratuitas/i)).toHaveCount(0)
     await expectNoHorizontalOverflow(page)
   })
@@ -64,33 +64,102 @@ test.describe('public clinical tools', () => {
     })
   }
 
-  test('IRIS range tool returns a result and signup gate for advanced stages', async ({ page }) => {
+  // ITER-005 (AC12 a AC14, AC21): tela única de IRIS, resultado aberto em todos
+  // os estágios, aviso no bloco do resultado, sem gate de cadastro. O texto exato
+  // do aviso aguarda o dono: aqui só a presença e o vínculo com o resultado.
+  test('legacy IRIS URL redirects permanently to the single staging screen', async ({ page, request }) => {
+    const response = await request.get('/ferramentas/calculadora-tfg', { maxRedirects: 0 })
+    expect(response.status()).toBe(308)
+    expect(new URL(response.headers().location, 'http://x').pathname).toBe('/ferramentas/estadiamento-iris')
+
     await page.goto('/ferramentas/calculadora-tfg')
-
-    await page.locator('#species').selectOption('gato')
-    await page.locator('#creatinina').fill('2.4')
-    await page.locator('#sdma').fill('25')
-    await page.locator('#upc').fill('0.7')
-    await page.locator('#pressao').fill('165')
-    await page.getByRole('button', { name: /Classificar faixa/i }).click()
-
-    await expect(page.getByText(/Estágio/i).first()).toBeVisible()
-    await expect(page.getByRole('heading', { name: /Ver estadiamento completo/i })).toBeVisible()
-    await expectNoHorizontalOverflow(page)
+    await expect(page).toHaveURL(/\/ferramentas\/estadiamento-iris$/)
+    await expect(page.getByRole('heading', { level: 1, name: /Estadiamento IRIS da DRC/i })).toBeVisible()
   })
 
-  test('IRIS staging model updates result from clinical inputs', async ({ page }) => {
+  // Caso 2 = o do E2E antigo (gato, creatinina 2,4, SDMA 25, UPC 0,7, PA 165).
+  for (const { stage, species, creat, sdma, sub } of [
+    { stage: 2, species: 'Gato', creat: '2.4', sdma: '25', sub: 'Azotemia Leve' },
+    { stage: 3, species: 'Gato', creat: '3.2', sdma: '30', sub: 'Azotemia Moderada' },
+    { stage: 4, species: 'Cão', creat: '6', sdma: '', sub: 'Azotemia Grave' },
+  ]) {
+    test(`IRIS stage ${stage} result is open to anonymous visitors, with the notice and no signup gate`, async ({ page }) => {
+      await page.goto('/ferramentas/estadiamento-iris')
+
+      const status = page.locator('#iris-anuncio')
+      await expect(status).toHaveAttribute('role', 'status')
+      await expect(status).toHaveText('')
+
+      await page.getByRole('button', { name: species, exact: true }).click()
+      await expect(page.getByRole('button', { name: species, exact: true })).toHaveAttribute('aria-pressed', 'true')
+      await page.locator('#creatinina').fill(creat)
+      if (sdma) await page.locator('#sdma').fill(sdma)
+      await page.locator('#upc').fill('0.7')
+      await page.locator('#pressao').fill('165')
+      await page.getByRole('button', { name: /Classificar faixa de estadiamento IRIS/i }).click()
+
+      const result = page.getByTestId('iris-resultado')
+      await expect(result.getByRole('heading', { level: 2, name: `Estágio ${stage}` })).toBeVisible()
+      await expect(result.getByText(sub, { exact: true })).toBeVisible()
+      await expect(result.getByText(/Proteinúria: Proteinúrico/)).toBeVisible()
+      await expect(result.getByText(/PA: Hipertenso/)).toBeVisible()
+      await expect(result.getByText('Próximos passos')).toBeVisible()
+      await expect(result.getByTestId('iris-aviso')).toBeVisible()
+      await expect(status).toContainText(`Estágio ${stage} — ${sub}`)
+      await expect(page.locator('[aria-current="true"]').filter({ hasText: `Estágio ${stage}` })).toContainText('Estágio atual')
+
+      await expect(page.getByRole('heading', { name: /Ver estadiamento completo/i })).toHaveCount(0)
+      await expect(page.locator('a[href^="/auth/cadastro"]')).toHaveCount(0)
+      await expectNoHorizontalOverflow(page)
+    })
+  }
+
+  test('IRIS staging validates creatinine on submit, focuses the field and clears stale results', async ({ page }) => {
     await page.goto('/ferramentas/estadiamento-iris')
 
-    const inputs = page.locator('input[type="number"]')
-    await inputs.nth(0).fill('2.4')
-    await inputs.nth(1).fill('28')
-    await inputs.nth(2).fill('0.7')
-    await inputs.nth(3).fill('165')
+    await page.getByRole('button', { name: /Classificar faixa de estadiamento IRIS/i }).click()
+    const creat = page.locator('#creatinina')
+    await expect(creat).toBeFocused()
+    await expect(creat).toHaveAttribute('aria-invalid', 'true')
+    await expect(creat).toHaveAttribute('aria-describedby', /creatinina-erro/)
+    await expect(page.locator('#creatinina-erro')).toContainText('Insira a creatinina sérica')
+    await expect(page.getByTestId('iris-resultado')).toHaveCount(0)
 
-    await expect(page.getByText(/Estágio [234]/).first()).toBeVisible()
-    await expect(page.getByText(/Proteinúria/i).first()).toBeVisible()
-    await expect(page.getByText(/PA:/i).first()).toBeVisible()
+    await creat.fill('2.4')
+    await page.getByRole('button', { name: /Classificar faixa de estadiamento IRIS/i }).click()
+    await expect(page.getByTestId('iris-resultado')).toBeVisible()
+    await expect(creat).not.toHaveAttribute('aria-invalid', 'true')
+    // Mudar um valor depois do resultado limpa o resultado; a região viva continua montada.
+    await page.locator('#sdma').fill('40')
+    await expect(page.getByTestId('iris-resultado')).toHaveCount(0)
+    await expect(page.locator('#iris-anuncio')).toHaveCount(1)
+  })
+
+  test('IRIS staging works by keyboard: toggles expose aria-pressed and Enter/Space activate', async ({ page }) => {
+    await page.goto('/ferramentas/estadiamento-iris')
+
+    const gato = page.getByRole('button', { name: 'Gato', exact: true })
+    const cao = page.getByRole('button', { name: 'Cão', exact: true })
+    await expect(cao).toHaveAttribute('aria-pressed', 'true')
+    await expect(gato).toHaveAttribute('aria-pressed', 'false')
+    await gato.focus()
+    await page.keyboard.press('Enter')
+    await expect(gato).toHaveAttribute('aria-pressed', 'true')
+    await expect(cao).toHaveAttribute('aria-pressed', 'false')
+
+    const vet = page.getByRole('button', { name: 'Veterinário', exact: true })
+    await vet.focus()
+    await page.keyboard.press('Space')
+    await expect(vet).toHaveAttribute('aria-pressed', 'true')
+
+    await page.keyboard.press('Tab')
+    await expect(page.locator('#creatinina')).toBeFocused()
+    await page.keyboard.type('3.2')
+    for (let i = 0; i < 4; i += 1) await page.keyboard.press('Tab')
+    await expect(page.getByRole('button', { name: /Classificar faixa de estadiamento IRIS/i })).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(page.locator('#iris-anuncio')).toContainText('Estágio 3 — Azotemia Moderada')
+    await expect(page.getByTestId('iris-resultado').getByText('Pontos de avaliação')).toBeVisible()
   })
 
   test('renal diet calculator is contained during clinical review', async ({ page }) => {
@@ -249,8 +318,11 @@ test.describe('professional clinical tools gates', () => {
       await expect(anonymousGate.or(validationErrorGate)).toBeVisible({ timeout: 12_000 })
 
       if (await anonymousGate.isVisible()) {
-        await expect(page.getByRole('link', { name: /Ver situação do acesso profissional/i })).toBeVisible()
-        await expect(page.getByRole('link', { name: /Já tenho conta/i })).toBeVisible()
+        // ITER-005, AC22 (D10): ação primária "Entrar"; nenhum gate profissional leva ao cadastro (só tutor).
+        await expect(page.getByRole('link', { name: 'Entrar', exact: true }).last()).toHaveAttribute('href', '/auth/login')
+        await expect(page.getByText(/auto cadastro profissional permanece indisponível/i)).toBeVisible()
+        await expect(page.getByRole('link', { name: /Ver situação do acesso profissional/i })).toHaveCount(0)
+        await expect(page.locator('main a[href^="/auth/cadastro"]')).toHaveCount(0)
       } else {
         await expect(page.getByRole('button', { name: /Tentar novamente/i })).toBeVisible()
         await expect(page.getByRole('link', { name: /Entrar novamente/i })).toBeVisible()

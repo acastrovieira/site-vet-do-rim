@@ -90,6 +90,17 @@ export function parseAppRole(value: unknown): AppRole | null {
   return value === 'admin' || value === 'vet' || value === 'tutor' ? value : null
 }
 
+/**
+ * Regra única "veterinário ou admin" (ITER-005, AC22, D15): mesmos papéis de
+ * `/lab` em `ROLE_RULES`. Usada pelo `VetOnlyGate` e pela página da IRA para
+ * decidir a EXIBIÇÃO da calculadora; não é fronteira de dados (a autorização
+ * de dados continua no servidor, por clínica e membership).
+ */
+export function isProfessionalRole(value: unknown): boolean {
+  const role = parseAppRole(value)
+  return role !== null && (requiredRoles('/lab') ?? []).includes(role)
+}
+
 export function isRoleAuthorized(pathname: string, role: AppRole | null) {
   if (normalizePathname(pathname) === null) return false
   const roles = requiredRoles(pathname)

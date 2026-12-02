@@ -14,14 +14,13 @@ const SHARED_FIELD = 'src/components/ui/Field.tsx'
 /**
  * Lista de exceção VERSIONADA E FECHADA (AC10, D3): definições locais de
  * `Field`/`InputField` que continuam existindo. Só as três calculadoras
- * contidas (D3, saem na Sprint 6) e, temporariamente, `TFGCalculator`, que a
- * Onda 2 remove (AC21) — a Onda 2 tira esta linha. Mudar a lista exige o @po.
+ * contidas (D3, saem na Sprint 6); a exceção temporária do `TFGCalculator`
+ * saiu na Onda 2 com o componente (AC21). Mudar a lista exige o @po.
  */
 const LOCAL_FIELD_EXCEPTIONS = new Map<string, string>([
   ['src/components/ferramentas/DietaRenalCalculator.tsx', 'InputField'],
   ['src/components/ferramentas/FluidoterapiaCalculator.tsx', 'Field'],
   ['src/components/ferramentas/ReposicaoEletroliticaCalculator.tsx', 'Field'],
-  ['src/components/ferramentas/TFGCalculator.tsx', 'InputField'], // TEMPORÁRIA: sai com a tela única de IRIS (Onda 2, AC21)
 ])
 
 const CONTAINED_CALCULATORS = [
@@ -30,9 +29,10 @@ const CONTAINED_CALCULATORS = [
   'src/components/ferramentas/ReposicaoEletroliticaCalculator.tsx',
 ]
 
-/** Formulários migrados na Onda 1 (AC8). A tela única de IRIS entra na Onda 2. */
+/** Formulários migrados na Onda 1 (AC8) e a tela única de IRIS (Onda 2, AC14a). */
 const MIGRATED = [
   'src/components/ferramentas/IRACalculator.tsx',
+  'src/components/ferramentas/IRISStagingModel.tsx',
   'src/components/ferramentas/ControlePesoTool.tsx',
   'src/components/lab/ManualExamForm.tsx',
   'src/components/lab/ReviewFields.tsx',

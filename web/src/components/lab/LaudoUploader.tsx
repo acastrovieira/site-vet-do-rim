@@ -19,6 +19,7 @@ import type { ResultadoIA } from '@/lib/lab/transform-laudo-data'
 import type { HemogramaKey } from '@/lib/lab/reference-values'
 import { LocalExtractionReview } from './LocalExtractionReview'
 import { AiResultReview } from './AiResultReview'
+import { useConfirm } from '@/components/ui/ConfirmDialog'
 import {
   Upload, FileText, Loader2, CheckCircle2, AlertTriangle,
   ChevronDown, ChevronUp, Zap, FlaskConical, MessageCircle, ExternalLink,
@@ -121,6 +122,8 @@ export function LaudoUploader({ petId }: { petId: string }) {
   const [retryNotice, setRetryNotice] = useState<ReanalysisNotice | null>(null)
   const [statusCheckAvailable, setStatusCheckAvailable] = useState(false)
   const operationInFlightRef = useRef(false)
+  // ITER-005 (AC20): diálogo acessível no lugar de window.confirm, mesmo texto.
+  const { askConfirmation, confirmDialog } = useConfirm()
   // LAB-ING-002: entrada por foto (imagem do dispositivo ou câmera).
   const [photo, setPhoto] = useState<PhotoEvidence | null>(null)
   const [photoError, setPhotoError] = useState<string | null>(null)
@@ -321,12 +324,14 @@ export function LaudoUploader({ petId }: { petId: string }) {
     // Laudo já lido pela IA fica salvo aguardando revisão (lista de laudos);
     // não há reserva a descartar.
     if (laudoId && !result && !aiReview && !aiReviewPendingElsewhere && !aiReadingRejected) {
-      const confirmed = window.confirm(
-        photo
+      const confirmed = await askConfirmation({
+        title: 'Trocar o arquivo enviado?',
+        description: photo
           ? 'Esta foto já foi enviada. Ao trocar o arquivo, a reserva pendente será descartada e a foto removida. Deseja continuar?'
           : 'Este PDF já foi enviado. Ao trocar o arquivo, a reserva pendente será descartada e o PDF removido. Deseja continuar?',
-      )
-      if (!confirmed) return
+        confirmLabel: 'Trocar arquivo',
+      })
+      if (!confirmed || operationInFlightRef.current) return
       operationInFlightRef.current = true
       setStatus('saving')
       const abandoned = await abandonReservation(laudoId)
@@ -987,6 +992,7 @@ export function LaudoUploader({ petId }: { petId: string }) {
           </div>
         </div>
       )}
+      {confirmDialog}
     </div>
   )
 }

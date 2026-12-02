@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { User, Mail, Phone, MapPin, Lock, Eye, EyeOff, CheckCircle, AlertCircle } from 'lucide-react'
@@ -52,9 +52,6 @@ export function ProfileForm({ initialData }: ProfileFormProps) {
   const personalInFlightRef = useRef(false)
   const contactInFlightRef = useRef(false)
   const passwordInFlightRef = useRef(false)
-  const personalTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const contactTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const passwordTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   // AC8/AC9: campo ao qual a mensagem de erro da seção se refere (mesmas mensagens de antes).
   const [invalidField, setInvalidField] = useState<string | null>(null)
   const contactFormRef = useRef<HTMLFormElement>(null)
@@ -75,12 +72,6 @@ export function ProfileForm({ initialData }: ProfileFormProps) {
     setInvalidField(id)
     setPasswordAttempt((n) => n + 1)
   }
-
-  useEffect(() => () => {
-    if (personalTimerRef.current) clearTimeout(personalTimerRef.current)
-    if (contactTimerRef.current) clearTimeout(contactTimerRef.current)
-    if (passwordTimerRef.current) clearTimeout(passwordTimerRef.current)
-  }, [])
 
   async function handlePersonalSave(e: React.FormEvent) {
     e.preventDefault()
@@ -111,8 +102,6 @@ export function ProfileForm({ initialData }: ProfileFormProps) {
       setPersonalStatus('success')
       setPersonalMsg('Nome atualizado com sucesso!')
       router.refresh()
-      if (personalTimerRef.current) clearTimeout(personalTimerRef.current)
-      personalTimerRef.current = setTimeout(() => setPersonalStatus('idle'), 3000)
     } catch {
       setPersonalStatus('error')
       setPersonalMsg('Não foi possível salvar o nome. Verifique sua conexão e tente novamente.')
@@ -197,8 +186,6 @@ export function ProfileForm({ initialData }: ProfileFormProps) {
       setContactMsg(emailRequestSent || nextEmail !== initialData.email
         ? 'Dados salvos! Siga as instruções enviadas aos endereços envolvidos para confirmar a alteração de e-mail.'
         : 'Dados de contato atualizados com sucesso!')
-      if (contactTimerRef.current) clearTimeout(contactTimerRef.current)
-      contactTimerRef.current = setTimeout(() => setContactStatus('idle'), 4000)
     } catch {
       setContactStatus('error')
       setContactMsg('Não foi possível salvar os dados de contato. Verifique sua conexão e tente novamente.')
@@ -248,8 +235,6 @@ export function ProfileForm({ initialData }: ProfileFormProps) {
       setCurrentPassword('')
       setNewPassword('')
       setConfirmPassword('')
-      if (passwordTimerRef.current) clearTimeout(passwordTimerRef.current)
-      passwordTimerRef.current = setTimeout(() => setPwStatus('idle'), 3000)
     } catch {
       setPwStatus('error')
       setPwMsg('Não foi possível atualizar a senha. Verifique sua conexão e tente novamente.')
@@ -491,17 +476,37 @@ export function ProfileForm({ initialData }: ProfileFormProps) {
   )
 }
 
-/** Componente de feedback de status reutilizável. */
+/**
+ * Componente de feedback de status reutilizável.
+ * ITER-005 (AC19): a região `role="status"` fica sempre montada (a mensagem de
+ * sucesso é anunciada ao entrar) e a mensagem não some por tempo: fica até o
+ * próximo envio da seção.
+ */
 function StatusFeedback({ id, status, message }: { id?: string; status: SectionStatus; message: string }) {
-  if (!message) return null
-  if (status === 'success') {
-    return (
-      <div role="status" aria-live="polite" className="flex items-center gap-2 text-sm text-green-700 dark:text-green-300 bg-green-50 dark:bg-green-500/10 border border-green-100 dark:border-green-500/20 rounded-lg px-3 py-2">
-        <CheckCircle className="h-4 w-4 shrink-0" />
-        {message}
+  const success = status === 'success' && Boolean(message)
+  return (
+    <>
+      <div
+        role="status"
+        aria-live="polite"
+        className={success
+          ? 'flex items-center gap-2 text-sm text-green-700 dark:text-green-300 bg-green-50 dark:bg-green-500/10 border border-green-100 dark:border-green-500/20 rounded-lg px-3 py-2'
+          : 'sr-only'}
+      >
+        {success && (
+          <>
+            <CheckCircle className="h-4 w-4 shrink-0" aria-hidden />
+            {message}
+          </>
+        )}
       </div>
-    )
-  }
+      <StatusError id={id} status={status} message={message} />
+    </>
+  )
+}
+
+function StatusError({ id, status, message }: { id?: string; status: SectionStatus; message: string }) {
+  if (!message) return null
   if (status === 'error') {
     return (
       <div id={id} role="alert" className="flex items-center gap-2 text-sm text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-500/10 border border-red-100 dark:border-red-500/20 rounded-lg px-3 py-2">

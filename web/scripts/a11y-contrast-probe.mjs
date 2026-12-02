@@ -30,29 +30,23 @@ const PAGES = [
   { path: '/ferramentas' },
   { path: '/ferramentas/estadiamento-iris' },
   {
+    // Tela única de IRIS (ITER-005, Onda 2): cálculo por botão; a URL antiga é um 308.
     path: '/ferramentas/estadiamento-iris',
     state: 'resultado estágio 3 (gato)',
     async act(page) {
-      await page.getByRole('button', { name: /Gato/ }).click()
-      const inputs = page.locator('input[type=number]')
-      await inputs.nth(0).fill('3.2')
-      await inputs.nth(1).fill('30')
-      await inputs.nth(2).fill('0.7')
-      await inputs.nth(3).fill('165')
-    },
-  },
-  { path: '/ferramentas/calculadora-tfg' },
-  {
-    path: '/ferramentas/calculadora-tfg',
-    state: 'resultado estágio 3 com gate (gato)',
-    async act(page) {
-      await page.selectOption('#species', 'gato')
+      await page.getByRole('button', { name: 'Gato', exact: true }).click()
       await page.fill('#creatinina', '3.2')
       await page.fill('#sdma', '30')
       await page.fill('#upc', '0.7')
       await page.fill('#pressao', '165')
-      await page.getByRole('button', { name: /Classificar/ }).click()
-      await page.waitForTimeout(1200)
+      await page.getByRole('button', { name: /Classificar faixa/ }).click()
+    },
+  },
+  {
+    path: '/ferramentas/estadiamento-iris',
+    state: 'erro de campo (creatinina vazia)',
+    async act(page) {
+      await page.getByRole('button', { name: /Classificar faixa/ }).click()
     },
   },
   { path: '/ferramentas/controle-de-peso' },

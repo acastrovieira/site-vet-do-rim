@@ -7,7 +7,6 @@ const publicRoutes = [
   '',
   '/blog',
   '/ferramentas',
-  '/ferramentas/calculadora-tfg',
   '/ferramentas/controle-de-peso',
   '/ferramentas/estadiamento-iris',
   '/ferramentas/injuria-renal-aguda',

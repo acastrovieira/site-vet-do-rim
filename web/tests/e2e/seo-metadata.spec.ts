@@ -25,6 +25,8 @@ test.describe('SEO metadata routes', () => {
     expect(xml).not.toContain('/ferramentas/fluidoterapia</loc>')
     expect(xml).not.toContain('/ferramentas/reposicao-eletrolitica</loc>')
     expect(xml).not.toContain('/ferramentas/dieta-renal</loc>')
+    // ITER-005, AC21: só a URL canônica do IRIS (a antiga é um 308).
+    expect(xml).not.toContain('/ferramentas/calculadora-tfg</loc>')
   })
 
   test('robots allows public pages and disallows private surfaces', async ({ request }) => {

@@ -44,6 +44,7 @@ const eslintConfig = defineConfig([
       "src/components/ui/Field.tsx",
       "src/components/ferramentas/IRACalculator.tsx",
       "src/components/ferramentas/ControlePesoTool.tsx",
+      "src/components/ferramentas/IRISStagingModel.tsx",
       "src/components/lab/ManualExamForm.tsx",
       "src/components/lab/ReviewFields.tsx",
       "src/app/lab/pacientes/novo/PacienteForm.tsx",

@@ -4,7 +4,6 @@ import Link from 'next/link'
 import { useState } from 'react'
 import {
   Calculator,
-  FlaskConical,
   HeartPulse,
   Scale,
   Droplets,
@@ -16,23 +15,14 @@ import {
 
 const ferramentas = [
   {
+    // Tela única de IRIS (ITER-005, AC21; especificação, seção 4): um cartão só.
     icon: Calculator,
-    title: 'Faixas IRIS 2026',
+    title: 'Estadiamento IRIS',
     description: 'Compare creatinina, SDMA, UPC e pressão arterial com as faixas IRIS 2026.',
-    href: '/ferramentas/calculadora-tfg',
+    href: '/ferramentas/estadiamento-iris',
     cor: 'from-blue-500/20 to-blue-600/10 border-blue-500/20',
     iconCor: 'text-blue-400',
     badge: 'Mais usado',
-    cta: 'Acessar',
-  },
-  {
-    icon: FlaskConical,
-    title: 'Estadiamento IRIS',
-    description: 'Visualize as faixas de DRC com base nos critérios IRIS 2026.',
-    href: '/ferramentas/estadiamento-iris',
-    cor: 'from-violet-500/20 to-violet-600/10 border-violet-500/20',
-    iconCor: 'text-violet-400',
-    badge: null,
     cta: 'Acessar',
   },
   {
@@ -78,11 +68,11 @@ const ferramentas = [
   {
     icon: ClipboardList,
     title: 'Planilha Laboratorial',
-    description: 'Gere relatórios tabulares de exames com interpretação clínica automática.',
+    description: 'Organize exames em tabela evolutiva, com destaque de valores fora da referência informada, gráficos e exportação em PDF.',
     href: '/ferramentas/planilha-laboratorial',
     cor: 'from-gold-400/20 to-gold-500/10 border-gold-400/20',
     iconCor: 'text-gold-400',
-    badge: 'Freemium',
+    badge: 'Sem cadastro',
     cta: 'Acessar',
   },
   {

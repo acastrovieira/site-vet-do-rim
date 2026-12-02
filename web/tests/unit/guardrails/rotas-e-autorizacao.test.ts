@@ -639,7 +639,9 @@ test('A1: tela avisa o custo da rejeição e a lista rotula review_rejected', ()
   assert.match(review, /review\/reject/)
   assert.match(review, /já consumiu 1 análise/)
   assert.match(review, /consome outra análise/)
-  assert.match(review, /window\.confirm\(/)
+  // ITER-005 (AC20): a confirmação continua obrigatória, agora pelo ConfirmDialog acessível.
+  assert.match(review, /const accepted = await askConfirmation\(\{/)
+  assert.match(review, /if \(!accepted \|\| inFlightRef\.current\) return/)
 
   for (const path of ['src/app/lab/pacientes/[petId]/page.tsx', 'src/app/lab/pacientes/[petId]/laudos/page.tsx']) {
     const source = read(path)

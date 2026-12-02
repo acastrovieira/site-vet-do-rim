@@ -12,6 +12,7 @@ import {
 import { FreePatientList } from './FreePatientList'
 import { FreePatientForm } from './FreePatientForm'
 import { FreeDashboard } from './FreeDashboard'
+import { PROFESSIONAL_ACCESS_NOTE } from './LeadGate'
 
 type View = 'list' | 'dashboard'
 type StorageStatus = 'loading' | 'ready' | 'error'
@@ -244,12 +245,14 @@ export function FreeLabApp() {
       {/* Banner de dados locais */}
       {storageStatus === 'ready' && (
         <div className="mt-8 rounded-xl border border-amber-200/60 bg-amber-50 p-3 text-center dark:border-amber-500/20 dark:bg-amber-500/10">
-        <p className="text-xs leading-relaxed text-amber-700 dark:text-amber-300">
-          <strong>💡 Seus dados ficam salvos neste navegador</strong> (localStorage).
-          Para backup na nuvem, sincronização segura e leitura automática de PDFs via Inteligência Artificial,{' '}
-          <a href="/auth/cadastro" className="font-bold text-brand-600 underline hover:text-brand-700 dark:text-gold-400 dark:hover:text-gold-400/80">
-            crie sua conta gratuita
-          </a>.
+        {/* ITER-005, AC22 (D10): frase aprovada pelo @po; "Entrar" por navegação de documento (AC24). */}
+        <p className="text-xs leading-relaxed text-amber-800 dark:text-amber-200">
+          <strong><span aria-hidden="true">💡 </span>Seus dados ficam salvos neste navegador</strong> (localStorage).
+          {' '}Backup na nuvem e leitura de PDFs por IA fazem parte da área profissional (Lab Evolution).{' '}
+          <a href="/auth/login" className="font-bold text-brand-700 underline hover:text-brand-800 dark:text-gold-400 dark:hover:text-gold-400/80">
+            Entrar
+          </a>
+          . {PROFESSIONAL_ACCESS_NOTE}
         </p>
         </div>
       )}

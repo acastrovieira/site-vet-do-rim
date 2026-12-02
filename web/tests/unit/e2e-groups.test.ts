@@ -34,6 +34,12 @@ const PUBLIC_BEFORE_ITER004 = [
   'weight-history-safety.spec.ts',
 ]
 
+// Specs públicos acrescentados depois da ITER-004, cada um com a story de origem.
+// A igualdade abaixo continua exata: spec novo no grupo "public" entra aqui.
+const PUBLIC_ADDED_AFTER_ITER004 = [
+  'lab-free-graficos.spec.ts', // ITER-005, Onda 3 (AC16)
+]
+
 test('todo *.spec.ts de tests/e2e está em pelo menos um grupo, e todo spec listado existe', () => {
   const manifest = loadE2eGroups()
   const specFiles = listSpecFiles()
@@ -52,12 +58,15 @@ test('a comparação acusa spec novo sem grupo e spec listado inexistente', () =
   assert.deepEqual(compareGroupsWithDisk(manifest, without).missing, ['auth.spec.ts'])
 })
 
-test('os grupos obrigatórios existem e o público mantém os 11 specs de antes, só em chromium', () => {
+test('os grupos obrigatórios existem e o público mantém os 11 specs de antes (mais os acrescentados com story), só em chromium', () => {
   const manifest = loadE2eGroups()
   for (const name of ['public', 'cross-browser', 'authenticated-local', 'authenticated-remote']) {
     assert.ok(manifest.groups[name], `grupo ${name} ausente`)
   }
-  assert.deepEqual([...manifest.groups.public.specs].sort(), PUBLIC_BEFORE_ITER004)
+  assert.deepEqual(
+    [...manifest.groups.public.specs].sort(),
+    [...PUBLIC_BEFORE_ITER004, ...PUBLIC_ADDED_AFTER_ITER004].sort(),
+  )
   assert.deepEqual(manifest.groups.public.projects, ['chromium'])
   assert.deepEqual(manifest.groups['cross-browser'].projects, ['chromium-tablet-smoke', 'firefox-smoke', 'webkit-smoke'])
   assert.equal(manifest.groups['authenticated-local'].runner, 'cycle-scripts')

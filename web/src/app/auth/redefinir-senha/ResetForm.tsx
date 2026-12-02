@@ -156,9 +156,11 @@ export function ResetForm({ recoveryAuthorized }: { recoveryAuthorized: boolean 
   }
 
   if (status === 'done') {
+    // ITER-005 (AC19): o redirecionamento de 3 s fica (especificação, seção 5.6);
+    // o bloco é anunciado como status.
     return (
-      <div className="flex flex-col items-center gap-4 py-4 text-center">
-        <CheckCircle className="h-12 w-12 text-green-500" />
+      <div role="status" className="flex flex-col items-center gap-4 py-4 text-center">
+        <CheckCircle className="h-12 w-12 text-green-500" aria-hidden />
         <h2 className="font-display text-xl font-bold text-slate-900 dark:text-white">Senha atualizada!</h2>
         <p className="text-sm text-slate-500 dark:text-science-200">
           {redirectTarget === '/auth/login'

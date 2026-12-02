@@ -3,25 +3,26 @@
 import { useEffect } from 'react'
 import Link from 'next/link'
 import { AlertTriangle, RefreshCw, Home } from 'lucide-react'
+import { errorBoundaryLogContext, errorDigest } from '@/lib/error-boundary'
 
 /**
  * Boundary global de erros do Next.js App Router.
  * Exibida quando uma rota ou componente lança uma exceção não tratada.
  * NUNCA exibe stack traces em produção.
+ * ITER-005 (D9): `retry` (estável desde a 16.3.0), mesmo padrão de `app/lab/error.tsx`.
  */
 export default function GlobalError({
   error,
-  reset,
+  retry,
 }: {
-  error: Error & { digest?: string }
-  reset: () => void
+  error: unknown
+  retry: () => void
 }) {
+  const digest = errorDigest(error)
+
   useEffect(() => {
     // Mantém o log correlacionável sem copiar mensagem, stack ou dados do provedor.
-    console.error('[GlobalError]', {
-      digest: error.digest ?? 'unavailable',
-      type: error.name,
-    })
+    console.error('[GlobalError]', errorBoundaryLogContext(error))
   }, [error])
 
   return (
@@ -40,9 +41,9 @@ export default function GlobalError({
         </h1>
         <p className="text-slate-500 text-sm leading-relaxed mb-8">
           Ocorreu um erro inesperado. Tente novamente ou volte ao início.
-          {error.digest && (
+          {digest && (
             <span className="block mt-2 text-xs text-slate-300 font-mono">
-              Ref: {error.digest}
+              Ref: {digest}
             </span>
           )}
         </p>
@@ -50,7 +51,8 @@ export default function GlobalError({
         {/* Ações */}
         <div className="flex flex-col sm:flex-row gap-3 justify-center">
           <button
-            onClick={reset}
+            type="button"
+            onClick={() => retry()}
             className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-brand-500 text-white text-sm font-semibold hover:bg-brand-600 transition-colors shadow-sm"
           >
             <RefreshCw className="h-4 w-4" aria-hidden />

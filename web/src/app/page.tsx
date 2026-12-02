@@ -258,7 +258,7 @@ export default function HomePage() {
                   style={{ animationDelay: '0.24s' }}
                 >
                   <Link
-                    href="/ferramentas/calculadora-tfg"
+                    href="/ferramentas/estadiamento-iris"
                     className="btn-primary shimmer-gold"
                     id="hero-cta-primary"
                   >
@@ -660,14 +660,15 @@ export default function HomePage() {
                   ))}
                 </div>
 
-                <Link
+                {/* Navegação de documento para a área logada (SEC-003; ITER-005, AC24). */}
+                <a
                   href="/lab"
                   className="inline-flex items-center gap-2 text-sm font-semibold transition-all duration-200 hover:gap-3"
                   style={{ color: '#1A3A6B' }}
                 >
                   Conhecer o Lab Evolution
                   <ArrowRight className="h-4 w-4" aria-hidden />
-                </Link>
+                </a>
               </div>
             </div>
           </div>
@@ -899,16 +900,16 @@ export default function HomePage() {
                   de biomarcadores renais em uma plataforma segura e intuitiva.
                 </p>
                 <div className="flex flex-col sm:flex-row gap-3">
-                  <Link
+                  <a
                     href="/auth/login"
                     className="btn-primary shimmer-gold"
                     id="cta-final-primary"
                   >
-                    Acessar gratuitamente
+                    Entrar no Lab Evolution
                     <ArrowRight className="h-4 w-4" aria-hidden />
-                  </Link>
+                  </a>
                   <Link
-                    href="/ferramentas/calculadora-tfg"
+                    href="/ferramentas/estadiamento-iris"
                     className="btn-secondary"
                     id="cta-final-secondary"
                   >

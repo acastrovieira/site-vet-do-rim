@@ -5,7 +5,7 @@ import { Footer } from '@/components/marketing/Footer'
 import { IRACalculator } from '@/components/ferramentas/IRACalculator'
 import { VetOnlyGate, type VetGateStatus } from '@/components/ferramentas/VetOnlyGate'
 import { createClient } from '@/lib/supabase/server'
-import { parseAppRole } from '@/lib/route-authorization'
+import { isProfessionalRole, parseAppRole } from '@/lib/route-authorization'
 import { Zap } from 'lucide-react'
 
 export const dynamic = 'force-dynamic'
@@ -43,7 +43,7 @@ async function resolveServerVetStatus(): Promise<Exclude<VetGateStatus, 'loading
 
     if (profileError || !profile) return 'error'
     const role = parseAppRole(profile.role)
-    if (role === 'vet' || role === 'admin') return 'allowed'
+    if (isProfessionalRole(role)) return 'allowed'
     if (role === 'tutor') return 'blocked-tutor'
     return 'blocked-no-auth'
   } catch {

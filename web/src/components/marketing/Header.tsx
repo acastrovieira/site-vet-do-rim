@@ -9,7 +9,6 @@ import { ThemeToggle } from '@/components/ui/ThemeToggle'
 const navLinks = [
   { href: '/blog', label: 'Blog Científico' },
   { href: '/ferramentas', label: 'Ferramentas' },
-  { href: '/lab', label: 'Lab Evolution' },
 ]
 
 /**
@@ -124,11 +123,23 @@ export function Header() {
                 />
               </Link>
             ))}
+            {/* Área logada e /auth: navegação de documento, sem prefetch RSC (SEC-003; ITER-005, AC24). */}
+            <a
+              href="/lab"
+              className="relative px-4 py-2 rounded-lg text-sm font-medium transition-colors duration-250 group/link"
+              style={{ color: 'rgba(220, 235, 255, 0.75)' }}
+            >
+              Lab Evolution
+              <span
+                className="absolute bottom-0.5 left-4 right-4 h-px scale-x-0 group-hover/link:scale-x-100 transition-transform duration-250 origin-left"
+                style={{ background: '#C8A97A' }}
+              />
+            </a>
 
             <ThemeToggle className="ml-1" inverted />
 
             {/* CTA dourado — premium e de alta visibilidade */}
-            <Link
+            <a
               href="/auth/login"
               className="ml-3 px-5 py-2.5 rounded-xl text-sm font-bold transition-all duration-250 hover:-translate-y-0.5 hover:brightness-110 flex items-center gap-2"
               style={{
@@ -139,7 +150,7 @@ export function Header() {
             >
               Entrar
               <ArrowRight className="h-3.5 w-3.5" aria-hidden />
-            </Link>
+            </a>
           </nav>
 
           {/* Mobile toggle */}
@@ -182,9 +193,15 @@ export function Header() {
                 {link.label}
               </Link>
             ))}
-            <Link
+            <a
+              href="/lab"
+              className="px-4 py-3 rounded-lg text-sm font-medium transition-colors duration-200"
+              style={{ color: 'rgba(220, 235, 255, 0.75)' }}
+            >
+              Lab Evolution
+            </a>
+            <a
               href="/auth/login"
-              onClick={() => setMenuOpen(false)}
               className="mt-2 mx-2 py-3 text-center rounded-xl text-sm font-bold transition-all flex items-center justify-center gap-2"
               style={{
                 background: 'linear-gradient(135deg, #C8A97A 0%, #B8922A 100%)',
@@ -192,9 +209,9 @@ export function Header() {
                 boxShadow: '0 4px 16px rgba(200, 169, 122, 0.3)',
               }}
             >
-              Entrar no Lab
+              Entrar
               <ArrowRight className="h-3.5 w-3.5" aria-hidden />
-            </Link>
+            </a>
           </nav>
         )}
       </div>

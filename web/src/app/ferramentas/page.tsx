@@ -57,7 +57,7 @@ const activeTools = [
     tags: ['Hemograma', 'Bioquímica', 'Urinálise', 'PDF Gratuito'],
     iconBg: 'bg-emerald-50',
     iconColor: 'text-emerald-500',
-    access: 'Freemium',
+    access: 'Sem cadastro',
     cta: 'Acessar ferramenta',
   },
   {
@@ -151,11 +151,7 @@ export default function FerramentasPage() {
                     <div className={`p-2.5 rounded-xl ${tool.iconBg} bg-opacity-10 border border-white/5`}>
                       <Icon className={`h-5 w-5 ${tool.iconColor}`} strokeWidth={1.75} aria-hidden />
                     </div>
-                    {tool.access === 'Freemium' ? (
-                      <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-gold-400/10 text-gold-700 dark:text-gold-400 border border-gold-400/20">
-                        Freemium
-                      </span>
-                    ) : tool.access === 'Login vet' ? (
+                    {tool.access === 'Login vet' ? (
                       <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-sky-400/10 border border-sky-400/20 text-sky-700 dark:text-sky-300">
                         Login vet
                       </span>

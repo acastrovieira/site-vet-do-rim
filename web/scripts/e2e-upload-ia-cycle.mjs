@@ -282,6 +282,8 @@ try {
         playwrightCli,
         'test',
         'tests/e2e/local-extraction-auth.spec.ts',
+        // ITER-005 (Onda 3): diálogo de confirmação, tabela evolutiva e toasts do /lab.
+        'tests/e2e/lab-acessivel.spec.ts',
         ...requestedLocalProjects.map((project) => `--project=${project}`),
         '--workers=1',
       ]

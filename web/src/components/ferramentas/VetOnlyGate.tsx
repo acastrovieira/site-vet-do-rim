@@ -1,16 +1,20 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import Link from 'next/link'
 import { Lock, ShieldAlert, ArrowRight, RefreshCw } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
+import { isProfessionalRole } from '@/lib/route-authorization'
 
 export type VetGateStatus = 'loading' | 'allowed' | 'blocked-no-auth' | 'blocked-tutor' | 'error'
 const ACCESS_CHECK_TIMEOUT_MS = 8_000
 
 /**
- * Gate de acesso exclusivo a veterinários (role = 'vet' | 'admin').
- * Tutores e usuários não autenticados veem uma tela de bloqueio explicativa.
+ * Gate de acesso exclusivo a veterinários (role = 'vet' | 'admin', regra única
+ * `isProfessionalRole` de route-authorization.ts; ITER-005, D15). É gate de
+ * exibição, não fronteira de dados. Tutores e usuários não autenticados veem
+ * uma tela de bloqueio explicativa. Links para a área logada e `/auth` são
+ * `<a href>` (navegação de documento, SEC-003; ITER-005, AC24); o anônimo é
+ * levado a "Entrar", nunca ao cadastro, que só cria conta de tutor (D10).
  */
 export function VetOnlyGate({
   children,
@@ -50,7 +54,7 @@ export function VetOnlyGate({
         if (cancelled || timedOut) return
         if (profileError || !profile) throw profileError ?? new Error('Profile not found')
 
-        if (profile.role === 'vet' || profile.role === 'admin') {
+        if (isProfessionalRole(profile.role)) {
           setStatus('allowed')
         } else {
           setStatus('blocked-tutor')
@@ -104,12 +108,12 @@ export function VetOnlyGate({
             <RefreshCw className="h-4 w-4" aria-hidden />
             Tentar novamente
           </button>
-          <Link
+          <a
             href="/auth/login"
-            className="inline-flex items-center justify-center px-6 py-3 rounded-xl border border-slate-200 text-slate-700 font-medium text-sm hover:bg-slate-50 transition-colors"
+            className="inline-flex items-center justify-center px-6 py-3 rounded-xl border border-slate-500 text-slate-700 font-medium text-sm hover:bg-slate-50 transition-colors"
           >
             Entrar novamente
-          </Link>
+          </a>
         </div>
       </div>
     )
@@ -140,29 +144,21 @@ export function VetOnlyGate({
 
       <div className="flex flex-col gap-3">
         {isTutor ? (
-          <Link
+          <a
             href="/portal"
             className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-brand-600 text-white font-semibold text-sm hover:bg-brand-700 transition-colors"
           >
             Ir para o Portal do Tutor
             <ArrowRight className="h-4 w-4" aria-hidden />
-          </Link>
+          </a>
         ) : (
-          <>
-            <Link
-              href="/auth/cadastro"
-              className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-brand-600 text-white font-semibold text-sm hover:bg-brand-700 transition-colors"
-            >
-              Ver situação do acesso profissional
-              <ArrowRight className="h-4 w-4" aria-hidden />
-            </Link>
-            <Link
-              href="/auth/login"
-              className="inline-flex items-center justify-center px-6 py-3 rounded-xl border border-slate-200 text-slate-700 font-medium text-sm hover:bg-slate-50 transition-colors"
-            >
-              Já tenho conta — entrar
-            </Link>
-          </>
+          <a
+            href="/auth/login"
+            className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-brand-600 text-white font-semibold text-sm hover:bg-brand-700 transition-colors"
+          >
+            Entrar
+            <ArrowRight className="h-4 w-4" aria-hidden />
+          </a>
         )}
       </div>
 

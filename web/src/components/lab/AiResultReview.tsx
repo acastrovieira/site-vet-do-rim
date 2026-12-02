@@ -12,6 +12,7 @@ import {
   checkAiReviewDraft,
 } from '@/lib/lab/ai-review'
 import { ReviewItemCard, ReviewMetadataFields } from './ReviewFields'
+import { useConfirm } from '@/components/ui/ConfirmDialog'
 
 interface Props {
   laudoId: string
@@ -46,6 +47,8 @@ export function AiResultReview({ laudoId, result, disabled = false, onConfirmed,
   const [attempted, setAttempted] = useState(false)
   // Duplo clique no mesmo tick: o estado ainda não mudou, o ref já.
   const inFlightRef = useRef(false)
+  // ITER-005 (AC20): diálogo acessível no lugar de window.confirm, mesmo texto.
+  const { askConfirmation, confirmDialog } = useConfirm()
 
   const check = useMemo(() => checkAiReviewDraft(items), [items])
 
@@ -82,11 +85,13 @@ export function AiResultReview({ laudoId, result, disabled = false, onConfirmed,
 
   async function rejectReading() {
     if (inFlightRef.current) return
-    const accepted = window.confirm(
-      'Rejeitar a leitura da IA? Nada será incluído na evolução. Esta leitura já consumiu 1 análise da sua cota '
-      + 'e ela não é devolvida. Reenviar o laudo para a IA consome outra análise.',
-    )
-    if (!accepted) return
+    const accepted = await askConfirmation({
+      title: 'Rejeitar a leitura da IA?',
+      description: 'Nada será incluído na evolução. Esta leitura já consumiu 1 análise da sua cota '
+        + 'e ela não é devolvida. Reenviar o laudo para a IA consome outra análise.',
+      confirmLabel: 'Rejeitar leitura da IA',
+    })
+    if (!accepted || inFlightRef.current) return
     inFlightRef.current = true
     setPhase('rejecting')
     setError(null)
@@ -203,6 +208,7 @@ export function AiResultReview({ laudoId, result, disabled = false, onConfirmed,
       <p className="text-center text-[11px] text-slate-500 dark:text-science-300">
         Rejeitar não devolve a análise já consumida; reenviar para a IA consome outra.
       </p>
+      {confirmDialog}
     </section>
   )
 }

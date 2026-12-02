@@ -48,7 +48,9 @@ test.describe('mobile public layout', () => {
 
     await expect(page.getByRole('navigation', { name: 'Navegação mobile' })).toBeVisible()
     await expect(page.getByRole('link', { name: 'Ferramentas', exact: true })).toBeVisible()
-    await expect(page.getByRole('link', { name: 'Entrar no Lab', exact: true })).toBeVisible()
+    const mobileNav = page.getByRole('navigation', { name: 'Navegação mobile' })
+    await expect(mobileNav.getByRole('link', { name: 'Entrar', exact: true })).toHaveAttribute('href', '/auth/login')
+    await expect(mobileNav.getByRole('link', { name: 'Lab Evolution', exact: true })).toHaveAttribute('href', '/lab')
     await expectNoHorizontalOverflow(page)
   })
 
@@ -109,7 +111,8 @@ test.describe('mobile public layout', () => {
     await expect(page.getByText('Login vet').first()).toBeVisible()
     await expect(page.getByText('Entrar para acessar').first()).toBeVisible()
     await expect(page.getByText('Sem cadastro').first()).toBeVisible()
-    await expect(page.getByText('Freemium').first()).toBeVisible()
+    // ITER-005, AC22: "Sem cadastro" substitui "Freemium" (não existe plano pago).
+    await expect(page.getByText('Freemium', { exact: true })).toHaveCount(0)
     await expectNoHorizontalOverflow(page)
   })
 

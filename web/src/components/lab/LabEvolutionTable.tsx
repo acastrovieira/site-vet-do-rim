@@ -117,7 +117,12 @@ export function LabEvolutionTable({ laudos, especie }: Props) {
         className="overflow-hidden rounded-2xl border border-slate-100 shadow-sm dark:border-white/10"
         style={{ boxShadow: '0 0 0 1px rgba(15,31,69,.08), 0 4px 24px rgba(15,31,69,.06)' }}
       >
-        <div className="overflow-x-auto">
+        <div
+          role="region"
+          tabIndex={0}
+          aria-label="Tabela evolutiva; deslize horizontalmente para consultar todas as datas"
+          className="overflow-x-auto outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-inset"
+        >
           <table className="w-full border-collapse text-sm">
             <caption className="sr-only">
               Evolução dos parâmetros laboratoriais do paciente ao longo dos exames analisados.
@@ -126,22 +131,23 @@ export function LabEvolutionTable({ laudos, especie }: Props) {
             <thead>
               <tr className="bg-gradient-to-r from-brand-500 to-brand-600">
                 <th
+                  scope="col"
                   className="sticky left-0 z-10 min-w-[180px] whitespace-nowrap px-4 py-3 text-left text-[10px] font-bold uppercase tracking-wider text-white/80"
                   style={{ background: 'linear-gradient(135deg, #1A2E5A 0%, #152245 100%)' }}
                 >
                   Parâmetro
                 </th>
-                <th className="min-w-[70px] px-3 py-3 text-left text-[10px] font-bold uppercase tracking-wider text-white/80">
+                <th scope="col" className="min-w-[70px] px-3 py-3 text-left text-[10px] font-bold uppercase tracking-wider text-white/80">
                   Unidade
                 </th>
-                <th className="min-w-[80px] px-3 py-3 text-center text-[10px] font-bold uppercase tracking-wider text-white/80">
-                  Ref.
+                <th scope="col" className="min-w-[80px] px-3 py-3 text-center text-[10px] font-bold uppercase tracking-wider text-white/80">
+                  <abbr title="Referência">Ref.</abbr>
                 </th>
                 {validLaudos.map((laudo) => {
                   const chronology = resolveLaudoChronology(laudo)
                   const lab = laudo.resultado_ia?.laboratorio
                   return (
-                    <th key={laudo.id} className="min-w-[100px] px-3 py-3">
+                    <th scope="col" key={laudo.id} className="min-w-[100px] px-3 py-3">
                       <div className="text-center">
                         <div className="text-xs font-bold text-white">{chronology.displayDate}</div>
                         {chronology.source !== 'collection' && (
@@ -158,8 +164,9 @@ export function LabEvolutionTable({ laudos, especie }: Props) {
                     </th>
                   )
                 })}
-                <th className="min-w-[50px] px-2 py-3 text-center text-[10px] font-bold uppercase tracking-wider text-white/80">
-                  Tend.
+                <th scope="col" className="min-w-[50px] px-2 py-3 text-center text-[10px] font-bold uppercase tracking-wider text-white/80">
+                  <span aria-hidden>Tend.</span>
+                  <span className="sr-only">Tendência</span>
                 </th>
               </tr>
             </thead>
@@ -227,9 +234,10 @@ function CategorySection({
     <>
       {/* Category header */}
       <tr>
-        <td
+        <th
+          scope="rowgroup"
           colSpan={totalColumns + 4}
-          className="border-t border-slate-100 bg-slate-50/70 p-0 dark:border-white/10 dark:bg-white/5"
+          className="border-t border-slate-100 bg-slate-50/70 p-0 text-left font-normal dark:border-white/10 dark:bg-white/5"
         >
           <button
             type="button"
@@ -237,7 +245,7 @@ function CategorySection({
             aria-expanded={!isCollapsed}
             className="flex w-full items-center gap-2 px-4 py-2.5 text-left"
           >
-            <span className="text-sm">{CATEGORY_EMOJI[category] ?? '📋'}</span>
+            <span className="text-sm" aria-hidden>{CATEGORY_EMOJI[category] ?? '📋'}</span>
             <span className="text-[11px] font-bold uppercase tracking-widest text-muted dark:text-science-200">
               {category}
             </span>
@@ -250,7 +258,7 @@ function CategorySection({
               {rows.length} parâmetro{rows.length !== 1 ? 's' : ''}
             </span>
           </button>
-        </td>
+        </th>
       </tr>
 
       {/* Parameter rows */}
@@ -290,11 +298,12 @@ function CategorySection({
               className={`group transition-colors duration-100 ${rowBackground}`}
             >
               {/* Nome do parâmetro */}
-              <td
-                className={`sticky left-0 z-10 whitespace-nowrap border-r border-slate-100/80 px-4 py-2.5 text-[13px] font-semibold text-slate-700 dark:border-white/10 dark:text-science-100 ${stickyCellBackground}`}
+              <th
+                scope="row"
+                className={`sticky left-0 z-10 whitespace-nowrap border-r border-slate-100/80 px-4 py-2.5 text-left text-[13px] font-semibold text-slate-700 dark:border-white/10 dark:text-science-100 ${stickyCellBackground}`}
               >
                 {parameterLabel}
-              </td>
+              </th>
 
               {/* Unidade */}
               <td className="px-3 py-2.5 text-xs font-medium text-muted">
@@ -317,7 +326,7 @@ function CategorySection({
                     key={v.laudoId}
                     className={`px-3 py-2.5 text-center text-[13px] font-semibold transition-colors ${
                       v.value === null
-                        ? 'text-slate-200 dark:text-muted'
+                        ? 'text-muted'
                         : isAbove
                         ? 'bg-red-50/70 text-red-700 dark:bg-red-500/10 dark:text-red-300'
                         : isBelow
@@ -333,6 +342,7 @@ function CategorySection({
                           }`}
                           aria-hidden
                         />
+                        <span className="mr-0.5" aria-hidden>{isAbove ? '↑' : '↓'}</span>
                         <span className="sr-only">{isAbove ? 'Acima da referência: ' : 'Abaixo da referência: '}</span>
                       </>
                     )}

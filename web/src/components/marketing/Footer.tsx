@@ -24,12 +24,11 @@ const footerLinks = {
   conteudo: [
     { href: '/blog', label: 'Blog Científico' },
     { href: '/ferramentas', label: 'Ferramentas Clínicas' },
-    { href: '/ferramentas/calculadora-tfg', label: 'Estadiamento IRIS' },
+    { href: '/ferramentas/estadiamento-iris', label: 'Estadiamento IRIS' },
   ],
   institucional: [
     { href: '/#sobre', label: 'Sobre' },
     { href: '/#especialidades', label: 'Especialidades' },
-    { href: '/lab', label: 'Lab Evolution' },
   ],
 }
 
@@ -179,6 +178,16 @@ export function Footer() {
                   </Link>
                 </li>
               ))}
+              {/* Área logada: navegação de documento, sem prefetch RSC (SEC-003; ITER-005, AC24). */}
+              <li>
+                <a
+                  href="/lab"
+                  className="text-sm transition-colors duration-200 hover:opacity-90"
+                  style={{ color: 'rgba(220,235,255,0.72)' }}
+                >
+                  Lab Evolution
+                </a>
+              </li>
             </ul>
           </div>
         </div>

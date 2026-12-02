@@ -7,7 +7,6 @@ const publicRoutes = [
   '/blog/taxa-filtracao-glomerular-veterinaria',
   '/blog/manejo-nutricional-doenca-renal',
   '/ferramentas',
-  '/ferramentas/calculadora-tfg',
   '/ferramentas/controle-de-peso',
   '/ferramentas/dieta-renal',
   '/ferramentas/estadiamento-iris',
@@ -58,7 +57,7 @@ test.describe('public routes and CTA integrity', () => {
 
     await expect(page.getByRole('link', { name: /Consultar faixas IRIS/i }).first()).toHaveAttribute(
       'href',
-      '/ferramentas/calculadora-tfg'
+      '/ferramentas/estadiamento-iris'
     )
     const heroCta = page.locator('#hero-cta-primary')
     await expect(heroCta).toBeVisible()
@@ -66,7 +65,8 @@ test.describe('public routes and CTA integrity', () => {
     await expect(heroCta).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
     await expect(page.getByRole('link', { name: /Blog científico/i }).first()).toHaveAttribute('href', '/blog')
     await expect(page.getByRole('link', { name: /Ver todas as ferramentas/i })).toHaveAttribute('href', '/ferramentas')
-    await expect(page.getByRole('link', { name: /Acessar gratuitamente/i })).toHaveAttribute('href', '/auth/login')
+    await expect(page.getByRole('link', { name: /Entrar no Lab Evolution/i })).toHaveAttribute('href', '/auth/login')
+    await expect(page.getByRole('link', { name: /Acessar gratuitamente/i })).toHaveCount(0)
   })
 
   test('password reset page rejects a direct unverified visit', async ({ page }) => {
@@ -126,5 +126,37 @@ test.describe('public routes and CTA integrity', () => {
         expect(response.status(), `${route} links to ${href}`).toBeLessThan(400)
       }
     }
+  })
+
+  // ITER-005, AC24 (SEC-003 da ITER-003): da página pública (classe B, CSP
+  // estática) para /auth e /lab (classe A, CSP com nonce) a navegação é de
+  // documento, sem prefetch nem busca RSC da classe A.
+  test('header "Entrar" opens a new document and no RSC request for the authenticated area leaves the public page', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 })
+    const classA = /^\/(auth|lab|portal|dashboard|admin)(\/|$)/
+    const rscToClassA: string[] = []
+    const documentsToLogin: string[] = []
+    page.on('request', (req) => {
+      const url = new URL(req.url())
+      const isRsc = url.searchParams.has('_rsc') || req.headers()['rsc'] === '1'
+      if (isRsc && classA.test(url.pathname)) rscToClassA.push(url.pathname)
+      if (req.resourceType() === 'document' && url.pathname === '/auth/login') documentsToLogin.push(url.pathname)
+    })
+
+    await page.goto('/')
+    await page.waitForLoadState('networkidle')
+    const nav = page.getByRole('navigation', { name: 'Navegação principal' })
+    await nav.getByRole('link', { name: 'Lab Evolution', exact: true }).hover()
+    const entrar = nav.getByRole('link', { name: 'Entrar', exact: true })
+    await entrar.hover()
+    await page.waitForLoadState('networkidle')
+    expect(rscToClassA, 'prefetch/RSC da classe A a partir de página pública').toEqual([])
+
+    await Promise.all([page.waitForURL(/\/auth\/login/), entrar.click()])
+    await expect(page.locator('h1').first()).toBeVisible()
+    expect(documentsToLogin.length, 'clique em Entrar precisa gerar requisição de documento').toBeGreaterThanOrEqual(1)
+    // Já dentro de /auth/login (classe A), o prefetch A→A (ex.: /auth/cadastro) é permitido;
+    // o que não pode é a própria navegação ter ido por RSC.
+    expect(rscToClassA.filter((path) => path === '/auth/login' || path.startsWith('/lab'))).toEqual([])
   })
 })

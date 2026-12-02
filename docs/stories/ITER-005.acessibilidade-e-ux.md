@@ -2,7 +2,7 @@
 
 ## Status
 
-InReview
+Done — pronto em local/CI; nada em produção; leitor de tela real pendente do dono (AC24a). QA gate CONCERNS (2026-12-02). Antes de publicar a tela unificada de IRIS em produção, o dono precisa decidir CLIN-005 e CLIN-006 (UPC = 0 e entradas negativas).
 
 > **Corte de escopo do @po (2026-12-02):** esta story entrega os **fluxos públicos** (ferramentas, IRIS, funil, planilha gratuita, tokens, axe no grupo `public`), todos provados por máquina no CI. O que só é alcançável na área `/lab` (tabela evolutiva, toast, `lab/error.tsx`, diálogo no lugar de `window.confirm`, `Field` nos formulários do lab e o axe/teclado autenticados) vai para a **`ITER-005.1`** (a redigir pelo @sm): AC12, AC14, AC15, AC17, AC1(e) e as partes "lab" de AC8, AC9, AC22, AC23 e AC24. Os números dos ACs foram mantidos para preservar a rastreabilidade; os que saíram estão marcados **→ ITER-005.1**.
 
@@ -452,11 +452,63 @@ Consolidado pelo @dev (Dex) na Onda 6 a partir dos commits `59ed1b7`…`58373d7`
 
 ## QA Results
 
-_Vazio. Preenchido pelo @qa em `*qa-gate`: veredito, evidência por AC, revisão manual (sem CodeRabbit), limitação declarada do leitor de tela (AC24), follow-ups._
+**Revisor:** Quinn (@qa) · **Data:** 2026-12-02 · **Base/head:** `a67c640..df056b8` (branch `claude/great-euler-fw4v1w`) · **Gate:** [`docs/qa/gates/ITER-005-acessibilidade-e-ux.yml`](../qa/gates/ITER-005-acessibilidade-e-ux.yml) · **Modo:** YOLO, revisão adversarial; CodeRabbit indisponível (só WSL), revisão manual.
+
+**Veredito: CONCERNS, sem bloqueador.** Status passa a `Done`, com a ressalva: pronto em local/CI; nada em produção; leitor de tela real pendente do dono. **Condição antes de produção:** decisão do dono sobre CLIN-005 e CLIN-006.
+
+#### Gates reexecutados pelo @qa (local, Node v22.23.5)
+
+| Gate | Resultado |
+|---|---|
+| `npm run lint` | exit 0 |
+| `npm run typecheck` | exit 0 |
+| `npm test` | **747/747**, piso OK (`src/lib/**` 91,84/91,78/93,91; `src/app/api/**` 21/21, 92,39/79,55/94,55) |
+| `npm run check:migrations` | PASS (44, sem mudança) |
+| `npm run check:edge` | PASS |
+| `npm run build` (dentro do predeploy) | exit 0; `/ferramentas/estadiamento-iris` estática |
+| `npm run check:predeploy` | exit 0; supply chain e audit PASS; Playwright `public` **153 passed / 4 skipped / 0 failed** (confere com o @dev) |
+
+**CI real:** run `46966960036` (`df056b8`, `workflow_dispatch`): **success na tentativa 1**. Quality Gates, Build, Database Contract, Database Types, Edge Runtime Contract, E2E Public (153/4), E2E Smoke chromium-tablet, firefox e webkit (3 passed cada) e o gate hosted: success. E2E Authenticated (local): success, porque está dormente. E2E Authenticated (hosted): skipped. Nenhuma reexecução.
+
+#### IRIS unificada (risco clínico)
+- `git diff a67c640..HEAD -- web/src/lib/tfg-calculator.ts` está **vazio**. `iris-staging.ts` entrega `calcularTFG(input)` sem transformação. `STAGE_META`/`PROT_META`/`BP_META` são idênticos aos de `a67c640`.
+- **Casos próprios:** 11 puros (fronteiras cão 1,4 e gato 1,6; 2,8/2,81; 5,0/5,01; SDMA gato 26 e cão 35/36; UPC 0,2/0,41/0,5; PA 139/159/160/180), com `deepEqual` contra o motor; 4 no navegador (build de produção), com a tela comparada a `calcularTFG`: título, subtítulo, descrição, referências, proteinúria, recomendações, monitoramento e região viva conferem.
+- **Mutações:** espécie invertida, UPC↔PA, base invertida e cartão SDMA trocado foram **detectadas** pelos testes. **Sobrevivem a unit e aos 24 E2E de IRIS:** recomendações que ignoram a linguagem e cartão com o `STAGE_META` do estágio errado (TEST-005). Tudo revertido com `git checkout`.
+- **UPC = 0:** confirmado por leitura e no navegador. Na base, a tela sobrevivente mostrava "Não Proteinúrico" (`upc >= 0`); a unificada mostra "Não avaliado" (`parseFloat || undefined` do `TFGCalculator`). **Veredito:** é mudança de saída clínica. O @qa aceita como pendência do dono, sem exigir reversão agora: a direção é conservadora, a regra já existia em produção na outra rota e a mudança foi divulgada. Mas ela bloqueia a publicação em produção até a decisão (CLIN-005). O @qa recomenda voltar a passar 0 ao motor.
+- **Entradas análogas:** PA = 0 e SDMA = 0 → não avaliados nas duas telas (sem mudança). **Negativos mudaram e não foram divulgados (CLIN-006):** UPC −1 → "Não proteinúrico" com selo; PA −10 → "Normotenso"; SDMA −5 → "−5 µg/dL". A tela sobrevivente ignorava negativos; `noValidate` deixa passar.
+- **Vírgula × ponto (CLIN-007, pré-existente, high):** no `type=number`, digitar "1,5" na creatinina gera "15" → **Estágio 4**, inclusive com locale pt-BR emulado. Reproduzido igual em `a67c640`, então não é regressão. Story própria.
+- **Inventário clínico:** nenhum texto clínico novo; `µ`/`μ` preservados; aviso do ramo A no cartão e no fim da região viva.
+
+#### Invariantes, axe, teclado, guardrails, segurança e funil
+- Diffs vazios: `supabase/`, `.staged`, os 5 motores, os 3 componentes contidos, `tests/unit/support/characterization/`, caracterização e `clinical-homologation-gates`. As páginas contidas ganharam só a classe `ilha-clara`; notice, `noindex` e sitemap intactos.
+- **axe (AC22):** 62/62 com 0 violações; `a11y-exceptions.json` vazio; nenhuma regra desligada nem `exclude`. Falha provada: `text-slate-300` no texto vazio da IRIS dá `color-contrast` 1,41:1; campo sem rótulo dá `label (critical)`. Limite do axe: placeholder conta como nome (o AC11 do E2E cobre). `emptyValue` em `peso-ecc-aberto` = `#observacoes` vazia, benigno.
+- **Teclado (AC23):** 9/9; as asserções provam o que dizem. O `:focus-within` do `Field` também mostra o anel no clique com mouse em select e date; é estético, aceito (A11Y-005, low).
+- **Guardrails alterados:** todos equivalentes ou mais fortes. Abas: sem `aria-label`, nome começando por `{t.label}`. Pisos 30→29 e 8→7 = contagem real. Âncora do sitemap e lista de CSP estática: só troca de rota.
+- **CSP:** `style={{` 155→153, nenhuma linha nova com inline; a IRIS é estática e sem Supabase. O **308 sai sem nenhum cabeçalho de segurança** no `next start` (SEC-004, low; Vercel não verificada).
+- **Funil:** `vetdorim_leads_unlocked` ausente; nenhum "conta gratuita", "Criar conta" nem `/auth/cadastro` na planilha ou na IRIS; estágios 2–4 abertos com aviso.
+
+#### Teste intermitente (REL-005, high, pré-existente)
+Falhou 3/10 em HEAD e 2/10 em `a67c640` (worktree temporário, removido), então **é pré-existente**. A cópia de diagnóstico (removida) **prova defeito de produto, não corrida do teste**: em 6/10, os dois diálogos fecham, só 1 paciente fica gravado e nenhuma aba mostra o alerta. O rascunho da aba perdedora some em silêncio. Com `retries: 2` no CI, o job tende a sair flaky e verde, escondendo o defeito. Antes de tornar o check obrigatório, corrigir `lib/lab-free/storage.ts`/`FreeLabApp.tsx` e decidir com o @devops se flaky conta como falha.
+
+#### Issues
+
+| ID | Sev. | Dono | Bloqueia | Resumo |
+|---|---|---|---|---|
+| CLIN-005 | medium | dono → @dev | Done não; **produção sim** | UPC = 0 → "Não avaliado" na rota sobrevivente |
+| CLIN-006 | medium | dono + @dev | Done não; **produção sim** | UPC, PA e SDMA negativos classificados (não divulgado) |
+| CLIN-007 | high | @dev + @ux | não (pré-existente) | "1,5" vira 15 no `type=number` → estágio errado |
+| REL-005 | high | @dev (+ @devops) | não (pré-existente) | perda silenciosa de rascunho entre abas; flaky mascarado por retry |
+| TEST-005 | medium | @dev | não | mutações de `STAGE_META`/linguagem sobrevivem |
+| SEC-004 | low | @architect | não | 308 sem cabeçalhos de segurança |
+| A11Y-005 | low | @ux | não | anel `:focus-within` no clique |
+| DOC-006 | low | @dev | não | `graphify` não executado; `next dev` regrava `web/AGENTS.md` |
+
+#### Limitação declarada e não verificado
+**Nenhum agente testou com leitor de tela real.** A conformidade WCAG 2.1 AA completa só é afirmada depois do AC24a (dono). O roteiro `docs/qa/roteiro-leitor-de-tela-ITER-005.md` corresponde às telas finais (rótulos, ordem, resumo e região viva conferidos contra o código). Também não verificado: Firefox e WebKit locais (só no CI), o 308 na Vercel, a vírgula num Chrome com interface em pt-BR real e a revisão visual da marca.
 
 ### Gate Status
 
-_Pendente._
+Gate: CONCERNS → docs/qa/gates/ITER-005-acessibilidade-e-ux.yml
 
 ## Change Log
 
@@ -467,3 +519,4 @@ _Pendente._
 | 2026-12-02 | 0.2.1 | Validated GO (9/10) — Status: Draft → Ready | @po (Pax) |
 | 2026-12-02 | 0.3.0 | Status: Ready → InProgress (Onda 0 a 4: especificação, plano/linha de base, tokens, `Field`, gráficos, IRIS e funil; commits `0a5e1e2`…`7f4d210`) | @ux-design-expert, @qa, @dev |
 | 2026-12-02 | 0.4.0 | Onda 5 e Onda 6 (parte do @dev): AC19 (resto), AC22 (axe zero violações, 62 medições), AC23 (teclado), AC24 (roteiro final), AC25 (invariantes), AC26 (STATUS, README). File List e Dev Agent Record consolidados. Status: InProgress → InReview | @dev (Dex) |
+| 2026-12-02 | 0.5.0 | `*qa-gate` **CONCERNS** (iteração 1). Gates locais verdes (747/747; predeploy 153/4/0); CI run `46966960036` success na tentativa 1. Issues: CLIN-005 e CLIN-006 (medium; bloqueiam só a produção até decisão do dono), CLIN-007 e REL-005 (high, pré-existentes), TEST-005 (medium), SEC-004, A11Y-005 e DOC-006 (low). Status: InReview → Done (pronto em local/CI; nada em produção; leitor de tela real pendente do dono) | @qa (Quinn) |

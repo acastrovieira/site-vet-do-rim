@@ -996,7 +996,10 @@ test('parse-laudo keeps bounded attempts, transactional claim and sanitized fail
     'utf8',
   )
 
-  assert.match(source, /const MAX_ATTEMPTS = 3/)
+  // ITER-002 (D2): as tentativas continuam limitadas (3) e agora ficam todas
+  // dentro de um prazo global (contracts.ts).
+  assert.match(contracts, /export const PROVIDER_MAX_ATTEMPTS = 3/)
+  assert.match(source, /callProviderWithRetries\(\{/)
   assert.equal(source.match(/redirect:\s*"error"/g)?.length, 2)
   // AUDIT-001 Fase 2 (Tarefa 2.2): a cota deixou de ser lida/decidida localmente
   // (TOCTOU) — o profile so e consultado para o papel profissional; a reserva
@@ -1006,7 +1009,11 @@ test('parse-laudo keeps bounded attempts, transactional claim and sanitized fail
   assert.match(source, /!\["vet", "admin"\]\.includes\(profile\.role\)/)
   assert.match(source, /return authorizationUnavailable\(corsHeaders\)/)
   assert.match(source, /return forbidden\(corsHeaders\)/)
-  assert.match(source, /laudoError \|\| !laudo \|\| laudo\.vet_id !== user\.id/)
+  // ITER-002.1 (D1): o pré-filtro por vet_id saiu; a autorização efetiva é
+  // do claim_laudo_ia e, antes dele, só existe a resposta de laudo
+  // inexistente (decidePreClaim; execução coberta em parse-laudo-contracts).
+  assert.doesNotMatch(source, /laudo\.vet_id !== user\.id/)
+  assert.match(source, /decidePreClaim\(/)
   assert.doesNotMatch(source, /Acesso negado a este laudo/)
 
   // O padrao antigo (SELECT de cota + update manual de status + RPC de
@@ -1040,8 +1047,10 @@ test('parse-laudo keeps bounded attempts, transactional claim and sanitized fail
   // error_code enviado a refund precisa vir de um classificador tipado restrito
   // a allowlist da migration 20260718110000 — nunca de texto livre inventado
   // no catch geral.
-  assert.match(source, /class ProviderFailure extends Error/)
-  assert.match(source, /errorCode: LaudoIaErrorCode/)
+  // ITER-002: o erro tipado mudou para contracts.ts (testado no Node).
+  assert.match(contracts, /class ProviderFailure extends Error/)
+  assert.match(contracts, /errorCode: LaudoIaErrorCode/)
+  assert.match(source, /ProviderFailure,/)
   assert.match(source, /p_error_code: classified\.code/)
 
   // Contrato de metadados/schema import da allowlist fechada (fonte de

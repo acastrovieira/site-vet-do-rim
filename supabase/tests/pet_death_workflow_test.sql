@@ -54,6 +54,10 @@ SELECT is(
   'pet_death_events keeps an append-only BEFORE UPDATE/DELETE trigger'
 );
 
+-- ITER-002 (AC15): 'PUBLIC' nao e nome de papel para has_function_privilege
+-- (erro role "PUBLIC" does not exist). O grant a PUBLIC e conferido direto na
+-- ACL efetiva da funcao (grantee 0 = PUBLIC; ACL nula = default, que concede
+-- EXECUTE a PUBLIC e portanto tambem reprova).
 SELECT ok(
   -- PUBLIC nao e um papel nomeado: has_function_privilege('PUBLIC', ...)
   -- falha com "role PUBLIC does not exist". O grant a PUBLIC aparece na

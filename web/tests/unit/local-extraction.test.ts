@@ -154,12 +154,35 @@ test('local flow stays provider-free and server persistence is narrowly authoriz
 
   assert.doesNotMatch(component, /functions\.invoke|OPENAI_API_KEY|GEMINI_API_KEY/)
   assert.doesNotMatch(extractor, /openai|gemini|cdn\.jsdelivr|unpkg/i)
+  // LAB-ING-002 (AC4): o fluxo de foto segue a mesma regra, sem provedor nem CDN.
+  for (const photoModule of [
+    'image-extractor.client.ts',
+    'ocr-worker.client.ts',
+    'photo-intake.ts',
+    'photo-pdf.ts',
+    'photo-preprocess.ts',
+    'photo-confidence.ts',
+    'local-review.ts',
+  ]) {
+    const source = readFileSync(
+      resolve(import.meta.dirname, '../../src/lib/lab/local-extraction', photoModule),
+      'utf8',
+    )
+    assert.doesNotMatch(source, /openai|gemini|cdn\.jsdelivr|unpkg/i, photoModule)
+  }
+  assert.match(
+    readFileSync(resolve(import.meta.dirname, '../../src/lib/lab/local-extraction/ocr-worker.client.ts'), 'utf8'),
+    /workerPath: '\/vendor\/tesseract\/worker\.min\.js'/,
+  )
   assert.match(component, /Conferi os parâmetros selecionados/)
   assert.match(route, /authorizeClinicAccess/)
   assert.match(route, /authorization\.clinicId/)
   assert.match(route, /\['vet', 'clinic_admin'\]\.includes\(authorization\.membershipRole\)/)
   assert.match(route, /authorization\.membershipRole !== 'clinic_admin'/)
-  assert.match(route, /\.eq\('status', 'pendente'\)/)
+  // ITER-002 (AC12): o UPDATE condicional virou a RPC transacional, que só
+  // aceita laudo 'pendente' (ou reenvio idempotente da mesma chave).
+  assert.match(route, /\.rpc\('save_local_laudo_result'/)
+  assert.match(route, /laudo\.status !== 'pendente' && laudo\.status !== 'concluido'/)
   assert.match(route, /expectedPath = `clinics\/\$\{authorization\.clinicId\}\/laudos\/\$\{id\}\/original\.pdf`/)
   assert.match(csp, /worker-src 'self' blob:/)
 })

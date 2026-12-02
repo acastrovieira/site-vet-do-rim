@@ -128,6 +128,30 @@
     {
       "file": "20261119120000_pet_death_audit_workflow.sql",
       "sha256": "1b4e4dfa9f8df9e8e4bff89fda2e27b162cf92aa9db3215f48f179e4c70b1709"
+    },
+    {
+      "file": "20261201120000_iter002_laudo_ia_schema.sql",
+      "sha256": "2ff941170871996a95b36a9cebb92661fc169d55837bbb06df7df519080d443c"
+    },
+    {
+      "file": "20261201120100_iter002_quota_reset_backfill.sql",
+      "sha256": "f0a4d6307f9a16d0a5cd31fe61ac9094a7d8866e4898071f69b5a70989ff474b"
+    },
+    {
+      "file": "20261201120200_iter002_laudo_ia_claim_lifecycle.sql",
+      "sha256": "5fc4c5dda6639a29f51fb6b901ba7d5d6a1ddeab7bda3d3cae5f74de9bfb6f36"
+    },
+    {
+      "file": "20261201120300_iter002_review_and_transactional_results.sql",
+      "sha256": "e02ec1e8ca1fb320b6b5ad6c5b1b71a714eedd136068f121fe27962c7366832e"
+    },
+    {
+      "file": "20261201120400_iter002_reaper_lint_fix.sql",
+      "sha256": "f353a555c1f56fa3bc9af999e0ea3f7708825794e2b088b7a6f1ab02b0bf536c"
+    },
+    {
+      "file": "20261201120500_iter002_review_fixes.sql",
+      "sha256": "3e1e7ae27bc1e9b68c708aea1d84c12b99f54d7a3742f31b3c856641ab8d3846"
     }
   ],
   "approvedHistoricalTransitions": [

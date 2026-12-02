@@ -15,6 +15,7 @@ import { isUuid } from '@/lib/identifiers'
 import { parseManualLabEntryPayload } from '@/lib/lab/manual-entry'
 import { buildReviewedLocalResult } from '@/lib/lab/local-extraction/reviewed-result'
 import type { Json } from '@/types/database'
+import { mapLabSubmissionError, takeIdempotencyKey } from '@/lib/lab/lab-submission'
 import { CLINICAL_RATE_LIMIT_SCOPES, consumeClinicalRateLimit } from '@/lib/server-rate-limit'
 
 interface Params {
@@ -36,6 +37,11 @@ function formatAge(years: number | null, months: number | null) {
  * Lançamento manual de exame laboratorial — sem PDF, sem OCR e sem IA.
  * Persiste o resultado diretamente como concluído após validação estrita de
  * sessão, clínica, paciente e itens laboratoriais.
+ *
+ * ITER-002 (AC12): a gravação é a RPC transacional `create_manual_lab_exam`,
+ * idempotente pela chave enviada pelo cliente (uma por formulário aberto). O
+ * id do laudo é gerado no banco; o laudo nasce com `origem_resultado =
+ * 'manual'` e `storage_path` nulo (chk_laudos_pdf_origem_storage).
  */
 export async function POST(request: Request, { params }: Params) {
   try {
@@ -74,7 +80,8 @@ export async function POST(request: Request, { params }: Params) {
     }
 
     const body = await readJsonObject(request, 48 * 1024)
-    const payload = parseManualLabEntryPayload(body)
+    const { idempotencyKey, rest } = takeIdempotencyKey(body)
+    const payload = parseManualLabEntryPayload(rest)
 
     const { data: pet, error: petError } = await supabase
       .from('pets')
@@ -108,44 +115,27 @@ export async function POST(request: Request, { params }: Params) {
     })
 
     const service = createServiceClient()
-    const laudoId = crypto.randomUUID()
-    // chk_laudos_pdf_origem_storage (20260830000000): lançamento manual exige
-    // origem 'manual' e nenhum arquivo; o default 'pdf_ia' exigiria storage_path.
-    const { error: insertError } = await service
-      .from('laudos_pdf')
-      .insert({
-        id: laudoId,
-        pet_id: pet.id,
-        vet_id: authorization.userId,
-        clinic_id: authorization.clinicId,
-        created_by: authorization.userId,
-        storage_path: null,
-        origem_resultado: 'manual',
-        nome_arquivo: payload.laboratory ? `Lançamento manual - ${payload.laboratory}` : 'Lançamento manual',
-        tipo_exame: 'laboratorial_manual',
-        status: 'concluido',
-        resultado_ia: result as unknown as Json,
-        erro_ia: null,
-      })
+    const { data: rows, error: saveError } = await service.rpc('create_manual_lab_exam', {
+      p_clinic_id: authorization.clinicId,
+      p_actor_user_id: authorization.userId,
+      p_pet_id: pet.id,
+      p_idempotency_key: idempotencyKey,
+      p_result: result as unknown as Json,
+      p_laboratory: payload.laboratory,
+    })
 
-    if (insertError) {
-      console.error('[POST /api/lab/pacientes/:petId/exames-manuais] insert failed', { code: insertError.code })
-      return privateApiJson(
-        { ok: false, error: 'Nao foi possivel salvar o exame manual', code: 'INSERT_FAILED' },
-        { status: 503 },
-      )
+    const outcome = rows?.[0]
+    if (saveError || !outcome) {
+      console.error('[POST /api/lab/pacientes/:petId/exames-manuais] save failed', { code: saveError?.code ?? 'UNKNOWN' })
+      const mapped = mapLabSubmissionError(saveError?.message)
+      return privateApiJson({ ok: false, error: mapped.error, code: mapped.code }, { status: mapped.status })
     }
 
-    const { error: populateError } = await (service as unknown as {
-      rpc: (fn: string, args: { p_laudo_id: string }) => Promise<{ error: { code?: string } | null }>
-    }).rpc('populate_exam_result_items', { p_laudo_id: laudoId })
-    if (populateError) {
-      console.warn('[POST /api/lab/pacientes/:petId/exames-manuais] populate_exam_result_items warning', {
-        code: populateError.code,
-      })
-    }
-
-    return privateApiJson({ ok: true, id: laudoId, data: result }, { status: 201 })
+    // Reenvio com a mesma chave devolve o MESMO exame (200); criação, 201.
+    return privateApiJson(
+      { ok: true, id: outcome.laudo_id, disposition: outcome.disposition, data: result },
+      { status: outcome.disposition === 'created' ? 201 : 200 },
+    )
   } catch (error) {
     if (error instanceof ApiCsrfError) {
       return privateApiJson({ ok: false, error: error.message, code: 'CSRF_REJECTED' }, { status: 403 })

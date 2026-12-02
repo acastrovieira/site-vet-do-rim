@@ -82,10 +82,11 @@ raw AS (
         'SELECT count(*) AS total,'
         || ' count(*) FILTER (WHERE status = ''pendente'') AS pendente,'
         || ' count(*) FILTER (WHERE status = ''processando'') AS processando,'
+        || ' count(*) FILTER (WHERE status = ''aguardando_revisao'') AS aguardando_revisao,'
         || ' count(*) FILTER (WHERE status = ''concluido'') AS concluido,'
         || ' count(*) FILTER (WHERE status = ''erro'') AS erro,'
         || ' count(*) FILTER (WHERE status = ''abandonado'') AS abandonado,'
-        || ' count(*) FILTER (WHERE status IS NULL OR status NOT IN (''pendente'', ''processando'', ''concluido'', ''erro'', ''abandonado'')) AS outros,'
+        || ' count(*) FILTER (WHERE status IS NULL OR status NOT IN (''pendente'', ''processando'', ''aguardando_revisao'', ''concluido'', ''erro'', ''abandonado'')) AS outros,'
         || ' count(*) FILTER (WHERE status = ''processando'' AND updated_at < now() - interval ''30 minutes'') AS processando_parado'
         || ' FROM public.laudos_pdf'
       ELSE 'SELECT NULL::bigint AS total' END,
@@ -134,6 +135,7 @@ v AS (
     (pg_catalog.xpath('/row/erro/text()', laudos_x))[1]::text AS l_erro,
     (pg_catalog.xpath('/row/abandonado/text()', laudos_x))[1]::text AS l_abandonado,
     (pg_catalog.xpath('/row/outros/text()', laudos_x))[1]::text AS l_outros,
+    (pg_catalog.xpath('/row/aguardando_revisao/text()', laudos_x))[1]::text AS l_aguardando_revisao,
     (pg_catalog.xpath('/row/processando_parado/text()', laudos_x))[1]::text AS l_processando_parado,
     (pg_catalog.xpath('/row/total/text()', claims_x))[1]::text AS c_total,
     (pg_catalog.xpath('/row/processing/text()', claims_x))[1]::text AS c_processing,
@@ -198,9 +200,10 @@ resultados AS (
   FROM v
 
   UNION ALL
-  SELECT 10, 'P-05.1', 'laudos_pdf por status: total | pendente | processando | concluido | erro | abandonado | outros',
+  SELECT 10, 'P-05.1', 'laudos_pdf por status: total | pendente | processando | concluido | erro | abandonado | outros | aguardando_revisao (ITER-002)',
     COALESCE(v.l_total || ' | ' || v.l_pendente || ' | ' || v.l_processando || ' | ' || v.l_concluido
-      || ' | ' || v.l_erro || ' | ' || v.l_abandonado || ' | ' || v.l_outros, 'indisponivel'),
+      || ' | ' || v.l_erro || ' | ' || v.l_abandonado || ' | ' || v.l_outros
+      || ' | ' || COALESCE(v.l_aguardando_revisao, '0'), 'indisponivel'),
     'outros = 0',
     CASE WHEN v.l_total IS NULL THEN 'FALHA' WHEN v.l_outros::bigint = 0 THEN 'INFO' ELSE 'ATENCAO' END
   FROM v
@@ -255,13 +258,23 @@ resultados AS (
   FROM v
 
   UNION ALL
-  SELECT 25, 'P-06.6', 'funcao recover_expired_laudo_claims() existe (private | public)',
-    (pg_catalog.to_regprocedure('private.recover_expired_laudo_claims()') IS NOT NULL)::text
+  -- ITER-002: a assinatura passou a ser recover_expired_laudo_claims(integer)
+  -- (migration 20261201120200). A antiga, sem argumento, e removida por ela.
+  -- Antes da aplicacao da ITER-002 o resultado esperado e ATENCAO (so a
+  -- antiga existe); depois, OK.
+  SELECT 25, 'P-06.6', 'funcao recover_expired_laudo_claims(integer) existe (private | public) | assinatura antiga () (private | public)',
+    (pg_catalog.to_regprocedure('private.recover_expired_laudo_claims(integer)') IS NOT NULL)::text
+      || ' | ' || (pg_catalog.to_regprocedure('public.recover_expired_laudo_claims(integer)') IS NOT NULL)::text
+      || ' | ' || (pg_catalog.to_regprocedure('private.recover_expired_laudo_claims()') IS NOT NULL)::text
       || ' | ' || (pg_catalog.to_regprocedure('public.recover_expired_laudo_claims()') IS NOT NULL)::text,
-    'true | true',
-    CASE WHEN pg_catalog.to_regprocedure('private.recover_expired_laudo_claims()') IS NOT NULL
+    'true | true | false | false',
+    CASE WHEN pg_catalog.to_regprocedure('private.recover_expired_laudo_claims(integer)') IS NOT NULL
+      AND pg_catalog.to_regprocedure('public.recover_expired_laudo_claims(integer)') IS NOT NULL
+      THEN 'OK'
+      WHEN pg_catalog.to_regprocedure('private.recover_expired_laudo_claims()') IS NOT NULL
       AND pg_catalog.to_regprocedure('public.recover_expired_laudo_claims()') IS NOT NULL
-      THEN 'OK' ELSE 'FALHA' END
+      THEN 'ATENCAO'
+      ELSE 'FALHA' END
 
   UNION ALL
   SELECT 26, 'P-06.7', 'jobs pg_cron que chamam recover_expired_laudo_claims',

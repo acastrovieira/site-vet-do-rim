@@ -1,11 +1,28 @@
 import "@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "@supabase/supabase-js";
 import {
+  callProviderWithRetries,
+  canFinalizeWithinLease,
+  confirmRefund,
   containClinicalInference,
+  createDeadline,
+  type Deadline,
+  decidePreClaim,
+  extractGeminiOutputText,
+  extractOpenAIOutputText,
   getCorsHeaders,
+  mapClaimRpcError,
+  MAX_OUTPUT_TOKENS,
   MAX_PDF_BYTES,
+  planClaimDisposition,
+  PROVIDER_BUDGET_MS,
+  ProviderFailure,
+  type PublicResponse,
+  publicFailureMessage,
+  type QuotaOutcome,
   readBoundedJsonResponse,
   readRequestBody,
+  withDeadline,
 } from "./contracts.ts";
 import type { Database, LaudoIaErrorCode, LaudoIaProviderCode } from "./database.types.ts";
 
@@ -129,41 +146,9 @@ function isPdf(buffer: ArrayBuffer) {
   return String.fromCharCode(...signature) === "%PDF-";
 }
 
-// AUDIT-001 Fase 2 (Tarefa 2.2): erro tipado que carrega, na origem da falha, o
-// error_code (dentro da allowlist da migration 20260718110000) e o retryable
-// corretos para refund_laudo_ia. Substitui o antigo failureCode() baseado em
-// sniff de texto no catch geral — cada ponto de falha agora declara sua propria
-// classificacao em vez de ser adivinhada a partir da mensagem.
-class ProviderFailure extends Error {
-  constructor(
-    message: string,
-    public readonly errorCode: LaudoIaErrorCode,
-    public readonly retryable: boolean,
-  ) {
-    super(message);
-    this.name = "ProviderFailure";
-  }
-}
-
-/**
- * Bucketiza o status HTTP de um provedor de IA na allowlist de error_code.
- * 429 => rate limit (retryable); 5xx => indisponibilidade transitoria (retryable);
- * demais 4xx => resposta rejeitada pelo provedor (nao-retryable, ex.: payload
- * invalido aceito por engano, chave sem permissao, etc.).
- */
-function providerStatusFailure(provider: string, status: number): ProviderFailure {
-  if (status === 429) {
-    return new ProviderFailure(`${provider} retornou erro 429.`, "provider_rate_limited", true);
-  }
-  if (status >= 500) {
-    return new ProviderFailure(`${provider} retornou erro ${status}.`, "provider_unavailable", true);
-  }
-  return new ProviderFailure(`${provider} retornou erro ${status}.`, "provider_rejected", false);
-}
-
-function isTimeoutError(error: unknown): boolean {
-  return error instanceof DOMException && (error.name === "TimeoutError" || error.name === "AbortError");
-}
+// AUDIT-001 Fase 2 (Tarefa 2.2) / ITER-002: ProviderFailure (erro tipado com
+// error_code da allowlist + retryable), a bucketização por status HTTP e a
+// detecção de timeout ficam em contracts.ts, onde são testadas no Node.
 
 /**
  * Classifica qualquer erro capturado no handler principal em (error_code da
@@ -440,6 +425,7 @@ async function callGemini(
   model: string,
   base64Pdf: string,
   fileName: string,
+  deadline: Deadline,
 ): Promise<string> {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
 
@@ -465,26 +451,20 @@ async function callGemini(
     ],
     generationConfig: {
       temperature: 0,
-      maxOutputTokens: 4096,
+      // D6 (ITER-002): ver MAX_OUTPUT_TOKENS em contracts.ts.
+      maxOutputTokens: MAX_OUTPUT_TOKENS,
       responseMimeType: "application/json",
       responseSchema: geminiSchema,
     },
   });
 
-  // Retry com backoff exponencial para rate limit (429)
-  const MAX_ATTEMPTS = 3;
-  let lastError: ProviderFailure | null = null;
-
-  for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
-    if (attempt > 0) {
-      const delayMs = Math.min(2000 * Math.pow(2, attempt - 1), 16000);
-      console.warn("[parse-laudo] event=provider_rate_limit_retry");
-      await new Promise((resolve) => setTimeout(resolve, delayMs));
-    }
-
-    let response: Response;
-    try {
-      response = await fetch(url, {
+  // ITER-002 (D2/AC8): tentativas, backoff e timeout por tentativa ficam todos
+  // dentro do prazo global `deadline`; ver callProviderWithRetries.
+  return await callProviderWithRetries({
+    provider: "Gemini",
+    deadline,
+    attempt: (signal) =>
+      fetch(url, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -492,186 +472,101 @@ async function callGemini(
         },
         body: requestBody,
         redirect: "error",
-        signal: AbortSignal.timeout(30_000),
-      });
-    } catch (error) {
-      if (isTimeoutError(error)) {
-        throw new ProviderFailure("Gemini: tempo limite excedido.", "provider_timeout", true);
-      }
-      throw new ProviderFailure("Gemini: falha de rede.", "provider_unavailable", true);
-    }
-
-    if (response.status === 429) {
-      await response.body?.cancel();
-      lastError = providerStatusFailure("Gemini", 429);
-      continue;
-    }
-
-    if (!response.ok) {
-      await response.body?.cancel();
-      throw providerStatusFailure("Gemini", response.status);
-    }
-
-    let data: unknown;
-    try {
-      data = await readBoundedJsonResponse(response);
-    } catch (error) {
-      const msg = error instanceof Error ? error.message : "Resposta da IA fora do formato esperado.";
-      throw new ProviderFailure(msg, msg.includes("limite") ? "result_too_large" : "invalid_provider_response", false);
-    }
-    if (!data || typeof data !== "object" || Array.isArray(data)) {
-      throw new ProviderFailure("Resposta da IA fora do formato esperado.", "invalid_provider_response", false);
-    }
-
-    // Extrai texto da resposta do Gemini
-    const candidates = (data as {
-      candidates?: Array<{ content?: { parts?: Array<{ text?: unknown }> } }>;
-    }).candidates;
-    if (!candidates || candidates.length === 0) {
-      throw new ProviderFailure("Gemini não retornou candidatos na resposta.", "invalid_provider_response", false);
-    }
-
-    const parts = candidates[0]?.content?.parts;
-    if (!parts || parts.length === 0) {
-      throw new ProviderFailure("Gemini não retornou conteúdo na resposta.", "invalid_provider_response", false);
-    }
-
-    return typeof parts[0]?.text === "string" ? parts[0].text : "";
-  }
-
-  // Se esgotou retries, lança o último erro
-  throw lastError ?? new ProviderFailure("Gemini: máximo de tentativas excedido.", "provider_rate_limited", true);
+        signal,
+      }),
+    // AC9: concatena todas as partes de texto e recusa término por limite de
+    // tokens (finishReason MAX_TOKENS) ou qualquer término anormal.
+    parse: async (response) => extractGeminiOutputText(await readBoundedJsonResponse(response)),
+    onRetry: () => console.warn("[parse-laudo] event=provider_retry"),
+  });
 }
 
 // ── OpenAI API (fallback) ────────────────────────────────────────────────
-
-function extractOpenAIOutputText(data: unknown): string | null {
-  if (!data || typeof data !== "object") return null;
-
-  const response = data as {
-    output_text?: unknown;
-    output?: Array<{ content?: Array<{ type?: string; text?: unknown }> }>;
-  };
-
-  if (typeof response.output_text === "string") {
-    return response.output_text;
-  }
-
-  const parts: string[] = [];
-  for (const item of response.output ?? []) {
-    for (const content of item.content ?? []) {
-      if (
-        (content.type === "output_text" || content.type === "text") &&
-        typeof content.text === "string"
-      ) {
-        parts.push(content.text);
-      }
-    }
-  }
-
-  return parts.length > 0 ? parts.join("\n") : null;
-}
 
 async function callOpenAI(
   apiKey: string,
   model: string,
   base64Pdf: string,
   fileName: string,
+  deadline: Deadline,
 ): Promise<string> {
-  let response: Response;
-  try {
-    response = await fetch("https://api.openai.com/v1/responses", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${apiKey}`,
+  const requestBody = JSON.stringify({
+    model,
+    store: false,
+    text: {
+      format: {
+        type: "json_schema",
+        name: REQUEST_SCHEMA.name,
+        strict: REQUEST_SCHEMA.strict,
+        schema: REQUEST_SCHEMA.schema,
       },
-      body: JSON.stringify({
-        model,
-        store: false,
-        text: {
-          format: {
-            type: "json_schema",
-            name: REQUEST_SCHEMA.name,
-            strict: REQUEST_SCHEMA.strict,
-            schema: REQUEST_SCHEMA.schema,
-          },
-        },
-        input: [
+    },
+    input: [
+      {
+        role: "system",
+        content: REQUEST_SYSTEM_PROMPT,
+      },
+      {
+        role: "user",
+        content: [
+          { type: "input_text", text: "Extraia todos os dados deste laudo veterinario:" },
           {
-            role: "system",
-            content: REQUEST_SYSTEM_PROMPT,
-          },
-          {
-            role: "user",
-            content: [
-              { type: "input_text", text: "Extraia todos os dados deste laudo veterinario:" },
-              {
-                type: "input_file",
-                filename: fileName,
-                file_data: `data:application/pdf;base64,${base64Pdf}`,
-              },
-            ],
+            type: "input_file",
+            filename: fileName,
+            file_data: `data:application/pdf;base64,${base64Pdf}`,
           },
         ],
-        max_output_tokens: 4096,
-        temperature: 0,
+      },
+    ],
+    max_output_tokens: MAX_OUTPUT_TOKENS,
+    temperature: 0,
+  });
+
+  return await callProviderWithRetries({
+    provider: "OpenAI",
+    deadline,
+    attempt: (signal) =>
+      fetch("https://api.openai.com/v1/responses", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${apiKey}`,
+        },
+        body: requestBody,
+        redirect: "error",
+        signal,
       }),
-      redirect: "error",
-      signal: AbortSignal.timeout(30_000),
-    });
-  } catch (error) {
-    if (isTimeoutError(error)) {
-      throw new ProviderFailure("OpenAI: tempo limite excedido.", "provider_timeout", true);
-    }
-    throw new ProviderFailure("OpenAI: falha de rede.", "provider_unavailable", true);
-  }
-
-  if (!response.ok) {
-    await response.body?.cancel();
-    throw providerStatusFailure("OpenAI", response.status);
-  }
-
-  let data: unknown;
-  try {
-    data = await readBoundedJsonResponse(response);
-  } catch (error) {
-    const msg = error instanceof Error ? error.message : "Resposta da IA fora do formato esperado.";
-    throw new ProviderFailure(msg, msg.includes("limite") ? "result_too_large" : "invalid_provider_response", false);
-  }
-
-  const outputText = extractOpenAIOutputText(data);
-  if (!outputText) {
-    throw new ProviderFailure("OpenAI não retornou dados estruturados.", "invalid_provider_response", false);
-  }
-
-  return outputText;
+    // AC9: status "incomplete" por max_output_tokens é truncamento (D6).
+    parse: async (response) => extractOpenAIOutputText(await readBoundedJsonResponse(response)),
+    onRetry: () => console.warn("[parse-laudo] event=provider_retry"),
+  });
 }
 
-// ── Tratamento das falhas de claim_laudo_ia (nenhum claim existe ainda,
-//    portanto nunca chamamos refund aqui — so ha o que compensar depois que
-//    o claim tiver sucesso). Mensagens publicas sem detalhe interno. ────────
+// ── Respostas decididas por funções puras de contracts.ts (ITER-002.1) ──
+// Erros de claim_laudo_ia: nenhuma reserva existe, portanto nunca ha refund
+// aqui. A traducao (inclusive a resposta identica de "laudo nao encontrado")
+// fica em mapClaimRpcError, testada no Node.
+function respond(decision: PublicResponse, corsHeaders: Record<string, string>): Response {
+  return new Response(JSON.stringify(decision.body), {
+    status: decision.status,
+    headers: { ...corsHeaders, "Content-Type": "application/json", "Cache-Control": "no-store" },
+  });
+}
+
 function handleClaimRpcError(
   message: string,
   corsHeaders: Record<string, string>,
 ): Response {
-  if (message.includes("quota_exhausted") || message.includes("quota_cycle_expired")) {
-    return ok({ success: false, error: "Limite de análises gratuitas atingido. Aguarde a renovação mensal." }, corsHeaders);
-  }
-  if (message.includes("already_processing")) {
-    return ok({ success: false, error: "Este laudo ja esta em processamento." }, corsHeaders);
-  }
-  if (message.includes("claim_conflict")) {
-    return ok({ success: false, error: "Não foi possível iniciar o processamento agora. Tente novamente." }, corsHeaders);
-  }
-  if (message.includes("laudo_not_found")) {
-    return ok({ success: false, error: "Laudo não encontrado. Tente fazer o upload novamente." }, corsHeaders);
-  }
-  if (message.includes("service_role_required") || message.includes("quota_not_configured")) {
-    return authorizationUnavailable(corsHeaders);
-  }
-  console.error("[parse-laudo] event=claim_unexpected_failure");
-  return ok({ success: false, error: "Não foi possível processar o laudo agora. Tente novamente." }, corsHeaders);
+  return respond(
+    mapClaimRpcError(message, (event) => {
+      if (event === "claim_idempotency_conflict") {
+        console.error("[parse-laudo] event=claim_idempotency_conflict");
+      } else {
+        console.error("[parse-laudo] event=claim_unexpected_failure");
+      }
+    }),
+    corsHeaders,
+  );
 }
 
 // ── Handler principal ────────────────────────────────────────────────────
@@ -771,48 +666,43 @@ Deno.serve(async (req: Request) => {
       return ok({ success: false, error: "ID do laudo invalido." }, corsHeaders);
     }
 
-    // ── Busca laudo ─────────────────────────────────────────────────────
-    const { data: laudo, error: laudoError } = await supabase
+    // ── Busca laudo (ITER-002.1, D1/AC7) ────────────────────────────────
+    // So a clinica do laudo e lida antes do claim, para montar a chamada.
+    // NAO ha pre-filtro por vet_id nem checagem de path aqui: quem pode
+    // acionar a IA e decidido so por claim_laudo_ia (autor por vet_id ou
+    // created_by, ou clinic_admin, com membership ativa), que tambem confere
+    // o path canonico (path_mismatch) depois de autorizar. Antes do claim, a
+    // unica resposta possivel e a de laudo inexistente (decidePreClaim), para
+    // nao revelar existencia, clinica ou path a quem o claim recusaria.
+    const laudoLookup = await supabase
       .from("laudos_pdf")
-      .select("id, storage_path, status, vet_id, clinic_id")
+      .select("clinic_id")
       .eq("id", laudoId)
-      .single();
+      .maybeSingle();
 
-    if (laudoError || !laudo || laudo.vet_id !== user.id) {
-      return ok({ success: false, error: "Laudo não encontrado. Tente fazer o upload novamente." }, corsHeaders);
-    }
-    // Dependencia de ordem de deploy: as migrations de tenancy
-    // (20260718100000_tenancy_expand e 20260718100100_tenancy_backfill_default_clinic)
-    // precisam ja estar aplicadas ANTES do deploy desta funcao. Se clinic_id vier
-    // nulo aqui (backfill nao rodou), falhamos cedo e sem detalhe interno — o
-    // proprio claim_laudo_ia rejeitaria com invalid_request de qualquer forma,
-    // mas checar aqui evita depender da mensagem crua da RPC para esse caso.
-    if (!laudo.clinic_id) {
-      console.error("[parse-laudo] event=missing_clinic_context");
-      return ok({ success: false, error: "Servico temporariamente indisponivel." }, corsHeaders);
-    }
-
-    // O upload e reservado pelo servidor no caminho canonico da clinica.
-    // A verificacao antiga por prefixo de usuario rejeitava todos os laudos
-    // criados pelo fluxo atual (clinics/{clinic}/laudos/{laudo}/original.pdf)
-    // antes mesmo de a IA ser chamada.
-    const expectedStoragePath = `clinics/${laudo.clinic_id}/laudos/${laudo.id}/original.pdf`;
-    if (laudo.storage_path !== expectedStoragePath) {
-      console.error("[parse-laudo] event=storage_path_contract_violation");
-      return ok({ success: false, error: "O arquivo salvo não está pronto para análise. Faça o upload novamente." }, corsHeaders);
-    }
+    const preClaim = decidePreClaim(
+      { data: laudoLookup.data, error: laudoLookup.error },
+      // Unico evento possivel; sem id nenhum.
+      () => console.error("[parse-laudo] event=missing_clinic_context"),
+    );
+    if (!preClaim.proceed) return respond(preClaim.response, corsHeaders);
+    const laudoClinicId = preClaim.clinicId;
 
     // ── claim_laudo_ia: reserva atomica de cota + estado ANTES de qualquer
-    //    chamada externa (elimina o TOCTOU de cota e o estado nao-idempotente
-    //    do padrao antigo de update manual). idempotency_key e gerada nesta
-    //    requisicao (o front ainda nao envia uma propria; ver riscos/pendencias
-    //    no relatorio da tarefa) — a unicidade de reserva por laudo em
-    //    private.laudo_ia_claims ja impede dupla cobranca mesmo sem chave
-    //    estavel entre retries do navegador.
+    //    chamada externa. ITER-002 (D1): a chave de idempotencia continua
+    //    sendo UMA POR REQUISICAO. Depois de uma falha recuperavel, a proxima
+    //    requisicao (chave nova) recebe `reclaimed`: o banco rotaciona a chave
+    //    do claim aberto para esta e reaproveita a mesma reserva de cota. Por
+    //    isso finalize/refund abaixo usam SEMPRE a chave desta requisicao.
     const idempotencyKey = crypto.randomUUID();
+
+    // D2/AC8: prazo global contado a partir de ANTES do claim (a lease de
+    // 180 s comeca dentro do claim). Download + provedor + backoff cabem em
+    // PROVIDER_BUDGET_MS (120 s); finalize so ate FINALIZE_CUTOFF_MS (135 s).
+    const deadline = createDeadline(PROVIDER_BUDGET_MS);
     const { data: claimRows, error: claimError } = await supabase
       .rpc("claim_laudo_ia", {
-        p_clinic_id: laudo.clinic_id,
+        p_clinic_id: laudoClinicId,
         p_actor_user_id: user.id,
         p_laudo_id: laudoId,
         p_idempotency_key: idempotencyKey,
@@ -826,21 +716,21 @@ Deno.serve(async (req: Request) => {
       return ok({ success: false, error: "Não foi possível processar o laudo agora. Tente novamente." }, corsHeaders);
     }
 
-    switch (claimResult.disposition) {
-      case "processing":
-        return ok({ success: false, error: "Este laudo ja esta em processamento." }, corsHeaders);
-      case "already_completed":
-        return ok({ success: false, error: "Este laudo já foi processado anteriormente." }, corsHeaders);
-      case "attempts_exhausted":
-        return ok({ success: false, error: "Este laudo atingiu o limite de tentativas de processamento. Contate o suporte." }, corsHeaders);
-      case "terminal":
-        return ok({ success: false, error: "Este laudo não pode mais ser processado. Contate o suporte." }, corsHeaders);
-      case "claimed":
-      case "reclaimed":
-        break;
-      default:
+    // Disposicoes do contrato ITER-002 (claimed, reclaimed, processing com
+    // claim_id possivelmente nulo, already_completed, awaiting_review,
+    // attempts_exhausted, terminal). So claimed/reclaimed seguem adiante.
+    const claimPlan = planClaimDisposition(claimResult.disposition);
+    if (!claimPlan.proceed) {
+      if (claimPlan.code === "unexpected") {
         console.error("[parse-laudo] event=claim_unexpected_disposition");
-        return ok({ success: false, error: "Não foi possível processar o laudo agora. Tente novamente." }, corsHeaders);
+      }
+      return ok({
+        success: false,
+        code: claimPlan.code,
+        retryable: claimPlan.retryable,
+        error: claimPlan.error,
+        ...(claimPlan.reviewRequired ? { reviewRequired: true, laudoStatus: "aguardando_revisao" } : {}),
+      }, corsHeaders);
     }
 
     if (!claimResult.claim_id || !claimResult.claim_token || !claimResult.storage_bucket || !claimResult.storage_path) {
@@ -852,7 +742,7 @@ Deno.serve(async (req: Request) => {
     // ser compensada via refund_laudo_ia (nunca por update direto de status).
     activeClaim = {
       laudoId,
-      clinicId: laudo.clinic_id,
+      clinicId: laudoClinicId,
       actorUserId: user.id,
       idempotencyKey,
       claimId: claimResult.claim_id,
@@ -861,9 +751,12 @@ Deno.serve(async (req: Request) => {
 
     // ── Download do PDF do Storage (bucket/path vem do claim, nunca do body
     //    nem recalculado localmente) ──────────────────────────────────────
-    const { data: fileData, error: downloadError } = await supabase.storage
-      .from(claimResult.storage_bucket)
-      .download(claimResult.storage_path);
+    const { data: fileData, error: downloadError } = await withDeadline(
+      supabase.storage
+        .from(claimResult.storage_bucket)
+        .download(claimResult.storage_path),
+      deadline,
+    );
 
     if (downloadError || !fileData) {
       throw new ProviderFailure("Falha ao baixar o PDF do storage.", "storage_missing", true);
@@ -873,7 +766,7 @@ Deno.serve(async (req: Request) => {
     if (fileData.size < 5 || fileData.size > MAX_PDF_BYTES) {
       throw new ProviderFailure("Arquivo ausente, maior que 10 MiB ou sem assinatura PDF valida.", "invalid_pdf", false);
     }
-    const pdfBytes = await fileData.arrayBuffer();
+    const pdfBytes = await withDeadline(fileData.arrayBuffer(), deadline);
     if (!isPdf(pdfBytes)) {
       throw new ProviderFailure("Arquivo ausente, maior que 10 MiB ou sem assinatura PDF valida.", "invalid_pdf", false);
     }
@@ -891,12 +784,12 @@ Deno.serve(async (req: Request) => {
     if (geminiKey) {
       // Modelo estável configurável por GEMINI_MODEL.
       modelUsed = Deno.env.get("GEMINI_MODEL") || "gemini-2.5-flash";
-      outputText = await callGemini(geminiKey, modelUsed, base64Pdf, fileName);
+      outputText = await callGemini(geminiKey, modelUsed, base64Pdf, fileName, deadline);
       providerUsed = "gemini";
     } else if (openaiKey) {
       // OpenAI é usado somente quando Gemini não está configurado.
       modelUsed = Deno.env.get("OPENAI_MODEL") || "gpt-4o-mini";
-      outputText = await callOpenAI(openaiKey, modelUsed, base64Pdf, fileName);
+      outputText = await callOpenAI(openaiKey, modelUsed, base64Pdf, fileName, deadline);
       providerUsed = "openai";
     } else {
       throw new ProviderFailure(
@@ -948,8 +841,16 @@ Deno.serve(async (req: Request) => {
       pdfBytes: pdfBytes.byteLength,
     });
 
+    // D2: nunca finalizar perto do fim da lease nem depois do idle timeout de
+    // 150 s da plataforma. Fora do prazo, devolve como recuperavel
+    // (provider_timeout) e a proxima tentativa reaproveita a reserva.
+    if (!canFinalizeWithinLease(deadline)) {
+      throw new ProviderFailure("Prazo para finalizar esgotado.", "provider_timeout", true);
+    }
+
     // ── finalize_laudo_ia: grava resultado clinico + proveniencia + consome
-    //    a cota reservada, tudo na mesma transacao ────────────────────────
+    //    a cota reservada, tudo na mesma transacao. ITER-002 (D3): o laudo
+    //    vai para `aguardando_revisao`, nao para `concluido`. ───────────────
     const { data: finalizeRows, error: finalizeError } = await supabase
       .rpc("finalize_laudo_ia", {
         p_clinic_id: activeClaim.clinicId,
@@ -980,20 +881,10 @@ Deno.serve(async (req: Request) => {
     // permitida sem política de retenção/purge aprovada e workflow auditado
     // (ADR-003). O hash já integra a proveniência transacional gravada acima.
 
-    // 1) Normaliza resultado_ia → exam_result_items (tabela estruturada)
-    try {
-      const { error: populateError } = await supabase.rpc(
-        "populate_exam_result_items",
-        { p_laudo_id: activeClaim.laudoId },
-      );
-      if (populateError) {
-        console.error("[parse-laudo] event=exam_items_population_failed");
-      }
-    } catch {
-      console.error("[parse-laudo] event=exam_items_population_exception");
-    }
+    // D4/ADR-005 (ITER-002): exam_result_items deixou de ser escrita; nada de
+    // populate_exam_result_items aqui.
 
-    // 2) Replica o hash SHA-256 na coluna legada para consultas operacionais.
+    // Replica o hash SHA-256 na coluna legada para consultas operacionais.
     //    A proveniência transacional continua sendo a evidência autoritativa.
     try {
       const { error: hashUpdateError } = await supabase
@@ -1007,7 +898,18 @@ Deno.serve(async (req: Request) => {
       console.error("[parse-laudo] event=pdf_hash_column_update_exception");
     }
 
-    return ok({ success: true, data: resultadoIa, provider: providerUsed }, corsHeaders);
+    // AC10: o resultado ainda NAO esta na evolucao; o cliente deve abrir a
+    // revisao humana (unidade por analito) e confirmar.
+    return ok({
+      success: true,
+      reviewRequired: true,
+      laudoStatus: "aguardando_revisao",
+      data: resultadoIa,
+      provider: providerUsed,
+      // D3 (ITER-002.1): `claimed` = reserva nova nesta requisicao;
+      // `reclaimed` = reserva de uma tentativa anterior reaproveitada.
+      claimDisposition: claimResult.disposition,
+    }, corsHeaders);
 
   } catch (error) {
     const classified = classifyUnknown(error);
@@ -1018,9 +920,19 @@ Deno.serve(async (req: Request) => {
     // (auth, validacao de body, laudo nao encontrado, erros da propria
     // claim_laudo_ia) ja retornaram acima e nunca chegam neste catch com
     // activeClaim nulo tendo reservado algo.
+    // ITER-002.1 (Q-02/AC1-AC3): o desfecho da cota vem da DISPOSICAO devolvida
+    // pelo banco (confirmRefund), nunca so da classificacao do erro. Sem claim
+    // ativo nao ha o que compensar nem o que afirmar: `unconfirmed`.
+    let quotaOutcome: QuotaOutcome = "unconfirmed";
     if (supabase && activeClaim) {
-      try {
-        await supabase.rpc("refund_laudo_ia", {
+      const client = supabase;
+      const refund = await confirmRefund(
+        {
+          callRefund: (args) => client.rpc("refund_laudo_ia", args),
+          // Nunca mensagem crua do banco nem ids: so o codigo da allowlist.
+          logRefundFailure: (code) => console.error("[parse-laudo] event=refund_failed", { code }),
+        },
+        {
           p_clinic_id: activeClaim.clinicId,
           p_actor_user_id: activeClaim.actorUserId,
           p_laudo_id: activeClaim.laudoId,
@@ -1029,28 +941,21 @@ Deno.serve(async (req: Request) => {
           p_idempotency_key: activeClaim.idempotencyKey,
           p_retryable: classified.retryable,
           p_error_code: classified.code,
-        });
-      } catch {
-        // Nao propaga: o reaper/proxima tentativa reconcilia via expiracao de
-        // lease. Propagar aqui so trocaria uma mensagem generica por outra.
-        console.error("[parse-laudo] event=refund_failed");
-      }
+        },
+      );
+      quotaOutcome = refund.outcome;
     }
 
-    // Mensagem pública sem expor detalhes sensíveis
-    const publicMsg = classified.message.includes("API de IA configurada")
-      ? "Serviço de IA não configurado. Contate o suporte técnico."
-      : classified.code === "provider_rate_limited" || classified.code === "provider_unavailable" || classified.code === "provider_rejected"
-      ? "Serviço de IA temporariamente indisponível. Tente novamente em alguns minutos."
-      : classified.code === "provider_timeout"
-      ? "O processamento demorou demais. Tente novamente."
-      : classified.code === "storage_missing"
-      ? "Erro ao acessar o arquivo PDF no storage. Tente fazer o upload novamente."
-      : classified.code === "invalid_pdf"
-      ? "Arquivo PDF inválido ou corrompido. Verifique o arquivo e tente novamente."
-      : "Não foi possível processar o laudo agora. Tente novamente.";
+    // Mensagem pública escolhida pelo desfecho confirmado (AC3).
+    const publicMsg = publicFailureMessage(classified.code, quotaOutcome);
 
     // Sempre retorna 200 para que o cliente consiga ler o corpo da resposta
-    return ok({ success: false, error: publicMsg }, corsHeaders);
+    return ok({
+      success: false,
+      code: classified.code,
+      retryable: classified.retryable,
+      quotaOutcome,
+      error: publicMsg,
+    }, corsHeaders);
   }
 });

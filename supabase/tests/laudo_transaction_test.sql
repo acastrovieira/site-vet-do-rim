@@ -8,10 +8,13 @@
 -- (EXECUTE so para service_role; revogado de PUBLIC/anon/authenticated), tabelas
 -- privadas fechadas, indices de invariantes e a coluna nova de proveniencia.
 --
--- Deliberadamente FORA deste arquivo (ver docs/architecture/drafts/laudos-ia/test-matrix.md
--- e a Tarefa 2.4/qa): TODO teste COMPORTAMENTAL de concorrencia, lease, quota,
--- reclaim e compensacao (exige duas sessoes reais, auth.users e barreira
--- deterministica). Aqui nada persiste nem executa as RPCs.
+-- Os testes COMPORTAMENTAIS de claim, retentativa, expiracao de lease, reaper,
+-- refund por ciclo de cota, revisao humana e RPCs transacionais estao em
+-- supabase/tests/laudo_ia_flow_behavior_test.sql (ITER-002, AC14), com
+-- fixtures sinteticas criadas na transacao do teste; o catalogo das funcoes
+-- novas da ITER-002 esta em supabase/tests/iter002_laudo_ia_structural_test.sql.
+-- Concorrencia com duas sessoes reais simultaneas continua fora do pgTAP
+-- (exige barreira entre conexoes). Aqui nada persiste nem executa as RPCs.
 --
 -- Estilo: mesmo padrao de supabase/tests/production_safety_test.sql e
 -- tenancy_structural_test.sql (plan/is/ok/finish, BEGIN/ROLLBACK).

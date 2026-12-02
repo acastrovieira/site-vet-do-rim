@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react'
 import type { EvolutionDataPoint, LaudoRow } from '@/lib/lab/transform-laudo-data'
 import {
+  isLaudoInEvolution,
   transformLaudosToEvolution,
   detectTrend,
   formatLabValue,
@@ -66,7 +67,7 @@ export function LabEvolutionTable({ laudos, especie }: Props) {
   const validLaudos = useMemo(
     () =>
       sortLaudosChronologically(
-        laudos.filter((l) => l.status === 'concluido' && l.resultado_ia),
+        laudos.filter(isLaudoInEvolution),
       ),
     [laudos],
   )

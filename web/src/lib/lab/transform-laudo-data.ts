@@ -78,11 +78,19 @@ export interface ResultadoIA {
    * O nome legado `resultado_ia` da coluna é preservado por compatibilidade,
    * mas estes itens são extraídos no dispositivo e revisados por uma pessoa.
    */
+  /**
+   * ITER-002 (AC11): unidade de cada analito informada pelo veterinário na
+   * revisão do resultado da IA (`confirm_laudo_ia_review`). Texto livre, como
+   * impresso no laudo; sem normalização clínica (Sprint 1).
+   */
+  unidades?: Partial<Record<HemogramaKey, string>>
   extracao_local?: {
     schema_version: 1 | 2
     parser_version: string
     /** 'manual' = digitado na planilha, sem PDF e sem IA. */
     source: 'pdf-text' | 'ocr' | 'manual'
+    /** LAB-ING-002 (D4): presente só em laudo vindo de foto (com `source: 'ocr'`). */
+    input_kind?: 'photo'
     reviewed: true
     items: Array<{
       parametro: HemogramaKey
@@ -96,6 +104,17 @@ export interface ResultadoIA {
       observation?: CanonicalLaboratoryObservation
     }>
   }
+}
+
+/**
+ * ITER-002 (AC10): único status que entra na evolução, nos gráficos e no
+ * export. `aguardando_revisao` (resultado da IA ainda não confirmado por um
+ * veterinário) e qualquer outro status ficam de fora.
+ */
+export const EVOLUTION_LAUDO_STATUS = 'concluido' as const
+
+export function isLaudoInEvolution(laudo: Pick<LaudoRow, 'status' | 'resultado_ia'>): boolean {
+  return laudo.status === EVOLUTION_LAUDO_STATUS && Boolean(laudo.resultado_ia)
 }
 
 export type LaudoDateSource = 'collection' | 'upload' | 'unavailable'
@@ -247,7 +266,7 @@ export function transformLaudosToEvolution(
   void especie
   // Filtra laudos concluídos com dados
   const validLaudos = sortLaudosChronologically(
-    laudos.filter((l) => l.status === 'concluido' && l.resultado_ia),
+    laudos.filter(isLaudoInEvolution),
   )
 
   if (validLaudos.length === 0) return []
@@ -274,7 +293,9 @@ export function transformLaudosToEvolution(
                     : {}),
                   referenceStatus: observation?.assessment.status ?? 'not_classified' as const,
                 }
-              : {}
+              : laudo.resultado_ia?.unidades?.[key]
+                ? { unit: laudo.resultado_ia.unidades[key] }
+                : {}
           })()
         : {}),
     }))

@@ -6,6 +6,7 @@ import { isUuid } from '@/lib/identifiers'
 import { isCivilDate } from '@/lib/civil-date'
 import {
   ALL_LAB_KEYS,
+  EVOLUTION_LAUDO_STATUS,
   extractResultValue,
   type ResultadoIA,
 } from '@/lib/lab/transform-laudo-data'
@@ -107,7 +108,7 @@ export async function GET(request: Request) {
     .select('id, nome_arquivo, tipo_exame, created_at, resultado_ia', { count: 'exact' })
     .eq('pet_id', petId)
     .eq('clinic_id', authorization.clinicId)
-    .eq('status', 'concluido')
+    .eq('status', EVOLUTION_LAUDO_STATUS)
     .order('created_at', { ascending: false })
     .limit(EXPORT_LAUDO_LIMIT)
 
@@ -152,7 +153,8 @@ export async function GET(request: Request) {
         valor: value,
         // Registros legados não carregam unidade verificável. Nunca inferir
         // unidade canina/felina durante a exportação.
-        unidade: observation?.measurement.printedUnit ?? evidence?.unidade ?? null,
+        // ITER-002: resultado da IA revisado traz a unidade informada na revisão.
+        unidade: observation?.measurement.printedUnit ?? evidence?.unidade ?? result.unidades?.[key] ?? null,
         ref_min: referenceMin,
         ref_max: referenceMax,
         status_ref: status,

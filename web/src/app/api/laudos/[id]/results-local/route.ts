@@ -17,6 +17,7 @@ import {
   parseReviewedLocalExtractionPayload,
 } from '@/lib/lab/local-extraction/reviewed-result'
 import type { Json } from '@/types/database'
+import { mapLabSubmissionError, takeIdempotencyKey } from '@/lib/lab/lab-submission'
 import { CLINICAL_RATE_LIMIT_SCOPES, consumeClinicalRateLimit } from '@/lib/server-rate-limit'
 import { recordSecurityEvent } from '@/lib/security-telemetry'
 
@@ -38,8 +39,10 @@ function formatAge(years: number | null, months: number | null) {
 /**
  * Persiste somente valores extraídos no dispositivo e explicitamente
  * conferidos pelo usuário. Não chama IA, não consome cota e não gera
- * interpretação clínica. O service role é usado apenas no UPDATE final,
- * após prova de sessão, papel, membership, pet, path canônico e objeto.
+ * interpretação clínica. O service role é usado apenas na RPC final
+ * `save_local_laudo_result` (ITER-002, AC12: uma transação, idempotente pela
+ * chave enviada pelo cliente), após prova de sessão, papel, membership, pet,
+ * path canônico e objeto.
  */
 export async function POST(request: Request, { params }: Params) {
   try {
@@ -77,7 +80,8 @@ export async function POST(request: Request, { params }: Params) {
     }
 
     const body = await readJsonObject(request, 48 * 1024)
-    const payload = parseReviewedLocalExtractionPayload(body)
+    const { idempotencyKey, rest } = takeIdempotencyKey(body)
+    const payload = parseReviewedLocalExtractionPayload(rest)
 
     const { data: laudo, error: laudoError } = await supabase
       .from('laudos_pdf')
@@ -95,7 +99,9 @@ export async function POST(request: Request, { params }: Params) {
     if (authorization.membershipRole !== 'clinic_admin' && laudo.vet_id !== authorization.userId) {
       return privateApiJson({ ok: false, error: 'Acesso negado', code: 'FORBIDDEN' }, { status: 403 })
     }
-    if (laudo.status !== 'pendente') {
+    // `concluido` segue até a RPC: reenvio com a mesma chave devolve
+    // `already_applied` (duplo clique/nova tentativa); chave nova é recusada.
+    if (laudo.status !== 'pendente' && laudo.status !== 'concluido') {
       return privateApiJson(
         { ok: false, error: 'Este laudo nao esta mais pendente', code: 'STATE_CONFLICT' },
         { status: 409 },
@@ -152,41 +158,22 @@ export async function POST(request: Request, { params }: Params) {
       tutor: tutor?.nome ?? '',
     })
 
-    const { data: updated, error: updateError } = await service
-      .from('laudos_pdf')
-      .update({
-        resultado_ia: result as unknown as Json,
-        status: 'concluido',
-        erro_ia: null,
-        tipo_exame: 'laboratorial_local',
-        origem_resultado: 'pdf_local',
-      })
-      .eq('id', id)
-      .eq('pet_id', laudo.pet_id)
-      .eq('clinic_id', authorization.clinicId)
-      .eq('status', 'pendente')
-      .select('id')
-      .maybeSingle()
+    const { data: rows, error: saveError } = await service.rpc('save_local_laudo_result', {
+      p_clinic_id: authorization.clinicId,
+      p_actor_user_id: authorization.userId,
+      p_laudo_id: id,
+      p_idempotency_key: idempotencyKey,
+      p_result: result as unknown as Json,
+    })
 
-    if (updateError) {
-      console.error('[POST /api/laudos/:id/results-local] update failed', { code: updateError.code })
-      return privateApiJson({ ok: false, error: 'Nao foi possivel salvar os resultados', code: 'UPDATE_FAILED' }, { status: 503 })
-    }
-    if (!updated) {
-      return privateApiJson(
-        { ok: false, error: 'O estado do laudo mudou; recarregue a pagina', code: 'STATE_CONFLICT' },
-        { status: 409 },
-      )
+    const outcome = rows?.[0]
+    if (saveError || !outcome) {
+      console.error('[POST /api/laudos/:id/results-local] save failed', { code: saveError?.code ?? 'UNKNOWN' })
+      const mapped = mapLabSubmissionError(saveError?.message)
+      return privateApiJson({ ok: false, error: mapped.error, code: mapped.code }, { status: mapped.status })
     }
 
-    const { error: populateError } = await (service as unknown as {
-      rpc: (fn: string, args: { p_laudo_id: string }) => Promise<{ error: { code?: string } | null }>
-    }).rpc('populate_exam_result_items', { p_laudo_id: id })
-    if (populateError) {
-      console.warn('[POST /api/laudos/:id/results-local] populate_exam_result_items warning', { code: populateError.code })
-    }
-
-    return privateApiJson({ ok: true, data: result })
+    return privateApiJson({ ok: true, id: outcome.laudo_id, disposition: outcome.disposition, data: result })
   } catch (error) {
     if (error instanceof ApiCsrfError) {
       return privateApiJson({ ok: false, error: error.message, code: 'CSRF_REJECTED' }, { status: 403 })

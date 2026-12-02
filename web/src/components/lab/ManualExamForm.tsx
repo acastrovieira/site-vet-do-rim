@@ -1,8 +1,9 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { requestJsonMutation } from '@/lib/client-mutation'
+import { isMutationOutcomeAmbiguous, requestJsonMutation } from '@/lib/client-mutation'
+import { createIdempotentSubmitter } from '@/lib/lab/lab-submission'
 import type { HemogramaKey } from '@/lib/lab/reference-values'
 import { todayInSaoPaulo } from '@/lib/civil-date'
 import { buildManualItems, validateManualDates } from '@/lib/lab/manual-entry-input'
@@ -112,7 +113,10 @@ function createInitialParamState(): Record<HemogramaKey, ParameterInputState> {
 
 export function ManualExamForm({ petId, petSpecies }: ManualExamFormProps) {
   const router = useRouter()
-  const submitInFlightRef = useRef(false)
+  // ITER-002 (AC12): uma chave de idempotência por lançamento; reenviada em
+  // duplo clique ou nova tentativa (o servidor devolve o mesmo exame) e
+  // trocada só depois de um envio confirmado.
+  const [submitter] = useState(() => createIdempotentSubmitter())
 
   const [isOpen, setIsOpen] = useState(false)
   const [collectionDate, setCollectionDate] = useState('')
@@ -142,7 +146,7 @@ export function ManualExamForm({ petId, petSpecies }: ManualExamFormProps) {
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (submitInFlightRef.current) return
+    if (submitter.inFlight) return
 
     setErrorMessage(null)
     setSuccessMessage(null)
@@ -165,7 +169,6 @@ export function ManualExamForm({ petId, petSpecies }: ManualExamFormProps) {
     }
     const items = built.items
 
-    submitInFlightRef.current = true
     setSubmitting(true)
 
     const payload = {
@@ -176,7 +179,22 @@ export function ManualExamForm({ petId, petSpecies }: ManualExamFormProps) {
     }
 
     try {
-      await requestJsonMutation(`/api/lab/pacientes/${petId}/exames-manuais`, payload)
+      const result = await submitter.submit(
+        (idempotencyKey) => requestJsonMutation(
+          `/api/lab/pacientes/${petId}/exames-manuais`,
+          { ...payload, idempotencyKey },
+        ),
+        (outcome) => outcome.ok,
+      )
+
+      if (!result.ok) {
+        setErrorMessage(
+          isMutationOutcomeAmbiguous(result)
+            ? 'Não foi possível confirmar o salvamento. Envie de novo: o mesmo lançamento não será duplicado.'
+            : result.error ?? 'Não foi possível salvar o lançamento manual.',
+        )
+        return
+      }
 
       resetForm()
       setSuccessMessage(
@@ -187,7 +205,6 @@ export function ManualExamForm({ petId, petSpecies }: ManualExamFormProps) {
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : 'Não foi possível salvar o lançamento manual.')
     } finally {
-      submitInFlightRef.current = false
       setSubmitting(false)
     }
   }

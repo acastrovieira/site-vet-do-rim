@@ -5,7 +5,7 @@ import { createClient } from '@/lib/supabase/server'
 import { TutorPetActions } from '@/app/lab/tutores/[id]/TutorPetActions'
 import { LabEvolutionTable } from '@/components/lab/LabEvolutionTable'
 import { ManualExamForm } from '@/components/lab/ManualExamForm'
-import type { ResultadoIA } from '@/lib/lab/transform-laudo-data'
+import { isLaudoInEvolution, type ResultadoIA } from '@/lib/lab/transform-laudo-data'
 import { isUuid } from '@/lib/identifiers'
 import {
   assertServerQuerySucceeded,
@@ -76,9 +76,20 @@ const STATUS_LABELS: Record<string, { label: string; color: string }> = {
 const LAUDO_STATUS_INFO: Record<string, { label: string; color: string }> = {
   pendente: { label: 'Aguardando extração', color: 'bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-science-100' },
   processando: { label: 'Processando', color: 'bg-amber-100 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300' },
+  // ITER-002 (AC10): lido pela IA, fora da evolução até a confirmação.
+  aguardando_revisao: { label: 'Aguardando revisão', color: 'bg-orange-100 text-orange-800 dark:bg-orange-500/10 dark:text-orange-300' },
   concluido: { label: 'Estruturado', color: 'bg-green-100 text-green-700 dark:bg-green-500/10 dark:text-green-300' },
   erro: { label: 'Erro na análise', color: 'bg-red-100 text-red-600 dark:bg-red-500/10 dark:text-red-300' },
   abandonado: { label: 'Descartado', color: 'bg-slate-100 text-slate-400 dark:bg-white/5 dark:text-science-500' },
+}
+
+// ITER-002 (A1): `erro` com erro_ia = 'review_rejected' é leitura da IA
+// rejeitada pelo veterinário, não falha técnica.
+const LAUDO_REVIEW_REJECTED_INFO = { label: 'Leitura da IA rejeitada', color: 'bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-science-200' }
+
+function laudoStatusInfo(status: string, erroIa: string | null) {
+  if (status === 'erro' && erroIa === 'review_rejected') return LAUDO_REVIEW_REJECTED_INFO
+  return LAUDO_STATUS_INFO[status] ?? LAUDO_STATUS_INFO.pendente
 }
 
 export default async function PacienteDetailPage({ params }: Props) {
@@ -134,13 +145,14 @@ export default async function PacienteDetailPage({ params }: Props) {
     nome_arquivo: string
     tipo_exame: string
     status: string
+    erro_ia: string | null
     created_at: string
     resultado_ia: ResultadoIA | null
   }
 
   let laudosQuery = supabase
     .from('laudos_pdf')
-    .select('id, nome_arquivo, tipo_exame, status, created_at, resultado_ia')
+    .select('id, nome_arquivo, tipo_exame, status, erro_ia, created_at, resultado_ia')
     .eq('pet_id', petId)
     .order('created_at', { ascending: false })
     .order('id', { ascending: false })
@@ -322,10 +334,18 @@ export default async function PacienteDetailPage({ params }: Props) {
                   </p>
                 </div>
                 <span className={`shrink-0 text-xs font-semibold px-2 py-0.5 rounded-full ${
-                  (LAUDO_STATUS_INFO[laudo.status] ?? LAUDO_STATUS_INFO.pendente).color
+                  laudoStatusInfo(laudo.status, laudo.erro_ia).color
                 }`}>
-                  {(LAUDO_STATUS_INFO[laudo.status] ?? LAUDO_STATUS_INFO.pendente).label}
+                  {laudoStatusInfo(laudo.status, laudo.erro_ia).label}
                 </span>
+                {laudo.status === 'aguardando_revisao' && (
+                  <Link
+                    href={`/lab/pacientes/${petId}/laudos/${laudo.id}/revisao`}
+                    className="shrink-0 inline-flex min-h-9 items-center rounded-lg bg-amber-700 px-3 text-xs font-semibold text-white hover:bg-amber-800"
+                  >
+                    Revisar
+                  </Link>
+                )}
               </div>
             ))}
             <Link
@@ -339,7 +359,7 @@ export default async function PacienteDetailPage({ params }: Props) {
       </div>
 
       {/* Tabela Evolutiva — Acompanhamento de Valores Laboratoriais */}
-      {laudos && laudos.some((l) => l.status === 'concluido' && l.resultado_ia) && (
+      {laudos && laudos.some(isLaudoInEvolution) && (
         <div id="evolucao-laboratorial" className="scroll-mt-6">
           <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-xs text-slate-500 dark:text-science-200">

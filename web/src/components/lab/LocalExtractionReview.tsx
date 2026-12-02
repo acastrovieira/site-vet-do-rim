@@ -12,42 +12,37 @@ import {
 } from 'lucide-react'
 import type { ResultadoIA } from '@/lib/lab/transform-laudo-data'
 import { LOCAL_PARAMETER_CATALOG } from '@/lib/lab/local-extraction/parameter-catalog'
-import { parseLocalNumber } from '@/lib/lab/local-extraction/number-parser'
 import { extractLocalDraftFromPdf } from '@/lib/lab/local-extraction/pdf-extractor.client'
 import type { LocalPdfExtractionProgress } from '@/lib/lab/local-extraction/pdf-extractor.client'
+import { extractLocalDraftFromImage } from '@/lib/lab/local-extraction/image-extractor.client'
+import { photoErrorMessage } from '@/lib/lab/local-extraction/photo-intake'
+import {
+  buildLocalReviewBody,
+  canSaveLocalReview,
+  localReviewPresentation,
+  selectedReviewItems,
+} from '@/lib/lab/local-extraction/local-review'
 import type {
   LocalExtractedItem,
   LocalExtractionDraft,
 } from '@/lib/lab/local-extraction/types'
+import { createIdempotentSubmitter } from '@/lib/lab/lab-submission'
+import { ReviewItemCard, ReviewMetadataFields } from './ReviewFields'
 
 interface Props {
   file: File
+  /**
+   * LAB-ING-002: cópia sanitizada da foto (sem metadados). Quando presente, a
+   * leitura é feita sobre ela, e não sobre o PDF gerado a partir dela.
+   */
+  photoImage?: Blob | null
   laudoId: string | null
   disabled?: boolean
   onSaved: (result: ResultadoIA) => void
 }
 
-function parseEditableNumber(value: string) {
-  const trimmed = value.trim()
-  if (!trimmed) return null
-  // Parser numérico único do produto (ITER-001): '12.500' é ambíguo e fica sem
-  // valor, em vez de virar 12,5 aqui e ser recusado só no servidor.
-  const parsed = parseLocalNumber(trimmed)
-  if (parsed.value === null || parsed.ambiguous || parsed.qualifier) return null
-  return parsed.value >= 0 ? parsed.value : null
-}
-
-function optionalEditableNumber(value: string) {
-  return value.trim() ? parseEditableNumber(value) : null
-}
-
-function confidenceLabel(item: LocalExtractedItem) {
-  if (item.confidence === 'high') return 'Boa leitura'
-  if (item.confidence === 'medium') return 'Conferir'
-  return 'Revisão necessária'
-}
-
-export function LocalExtractionReview({ file, laudoId, disabled = false, onSaved }: Props) {
+export function LocalExtractionReview({ file, photoImage = null, laudoId, disabled = false, onSaved }: Props) {
+  const input = photoImage ? 'photo' as const : 'pdf' as const
   const [draft, setDraft] = useState<LocalExtractionDraft | null>(null)
   const [progress, setProgress] = useState<LocalPdfExtractionProgress | null>(null)
   const [phase, setPhase] = useState<'idle' | 'extracting' | 'review' | 'saving' | 'saved' | 'error'>('idle')
@@ -55,13 +50,13 @@ export function LocalExtractionReview({ file, laudoId, disabled = false, onSaved
   const [confirmed, setConfirmed] = useState(false)
   const [manualKey, setManualKey] = useState(LOCAL_PARAMETER_CATALOG[0].key)
   const controllerRef = useRef<AbortController | null>(null)
+  // ITER-002 (AC12): uma chave de idempotência por revisão aberta, reenviada
+  // em duplo clique ou nova tentativa; o servidor devolve o mesmo resultado.
+  const [submitter] = useState(() => createIdempotentSubmitter())
 
   useEffect(() => () => controllerRef.current?.abort(), [])
 
-  const selectedItems = useMemo(
-    () => draft?.items.filter((item) => item.selected && item.value !== null) ?? [],
-    [draft],
-  )
+  const selectedItems = useMemo(() => selectedReviewItems(draft), [draft])
   const duplicateSelected = new Set(selectedItems.map((item) => item.key)).size !== selectedItems.length
 
   function updateItem(id: string, updater: (item: LocalExtractedItem) => LocalExtractedItem) {
@@ -80,14 +75,19 @@ export function LocalExtractionReview({ file, laudoId, disabled = false, onSaved
     setConfirmed(false)
 
     try {
-      const extracted = await extractLocalDraftFromPdf(file, {
-        signal: controller.signal,
-        onProgress: setProgress,
-      })
+      const options = { signal: controller.signal, onProgress: setProgress }
+      const extracted = photoImage
+        ? await extractLocalDraftFromImage(photoImage, options)
+        : await extractLocalDraftFromPdf(file, options)
       setDraft(extracted)
       setPhase('review')
     } catch (reason) {
-      if (reason instanceof DOMException && reason.name === 'AbortError') {
+      if (photoImage) {
+        // AC15: mensagens fixas; o texto bruto do erro nunca chega à tela.
+        const aborted = reason instanceof DOMException && reason.name === 'AbortError'
+        setPhase(aborted ? 'idle' : 'error')
+        setError(photoErrorMessage(reason))
+      } else if (reason instanceof DOMException && reason.name === 'AbortError') {
         setPhase('idle')
         setError('Extração cancelada. O PDF não foi alterado.')
       } else {
@@ -130,38 +130,33 @@ export function LocalExtractionReview({ file, laudoId, disabled = false, onSaved
     setConfirmed(false)
   }
 
+  const presentation = localReviewPresentation(input, draft?.source ?? 'ocr')
+  const canSave = canSaveLocalReview({
+    disabled,
+    saving: phase === 'saving',
+    laudoId,
+    confirmed,
+    selectedCount: selectedItems.length,
+    duplicateSelected,
+  })
+
   async function saveReviewedResults() {
-    if (!draft || !laudoId || !confirmed || selectedItems.length === 0 || duplicateSelected) return
+    if (!draft || !canSave) return
+    if (submitter.inFlight) return
     setPhase('saving')
     setError(null)
 
+    type SaveBody = { ok?: boolean; error?: string; data?: ResultadoIA } | null
     try {
-      const response = await fetch(`/api/laudos/${laudoId}/results-local`, {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({
-          items: selectedItems.map((item) => ({
-            key: item.key,
-            value: item.value,
-            valueText: item.valueText,
-            unit: item.unit,
-            referenceMin: item.referenceMin,
-            referenceMax: item.referenceMax,
-            referenceText: item.referenceText,
-            page: item.page,
-          })),
-          laboratory: draft.metadata.laboratory,
-          collectionDate: draft.metadata.collectionDate,
-          resultDate: draft.metadata.resultDate,
-          source: draft.source,
-        }),
-      })
-      const body = await response.json().catch(() => null) as {
-        ok?: boolean
-        error?: string
-        data?: ResultadoIA
-      } | null
+      const { response, body } = await submitter.submit(async (idempotencyKey) => {
+        const sent = await fetch(`/api/laudos/${laudoId}/results-local`, {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify(buildLocalReviewBody(draft, selectedItems, input, idempotencyKey)),
+        })
+        return { response: sent, body: await sent.json().catch(() => null) as SaveBody }
+      }, ({ response: sent, body: parsed }) => sent.ok && Boolean(parsed?.ok))
       if (!response.ok || !body?.ok || !body.data) {
         throw new Error(body?.error ?? 'Não foi possível salvar os valores revisados.')
       }
@@ -225,7 +220,11 @@ export function LocalExtractionReview({ file, laudoId, disabled = false, onSaved
               Cancelar
             </button>
           </div>
-          <p className="text-xs text-emerald-700 dark:text-emerald-300">Em PDFs escaneados, o OCR pode demorar mais em celulares e tablets.</p>
+          <p className="text-xs text-emerald-700 dark:text-emerald-300">
+            {photoImage
+              ? 'A leitura de foto pode demorar mais em celulares e tablets.'
+              : 'Em PDFs escaneados, o OCR pode demorar mais em celulares e tablets.'}
+          </p>
         </div>
       )}
 
@@ -240,145 +239,29 @@ export function LocalExtractionReview({ file, laudoId, disabled = false, onSaved
         <div className="space-y-4">
           <div className="rounded-xl border border-emerald-200 bg-white p-3 text-xs text-slate-600 dark:border-emerald-500/20 dark:bg-white/5 dark:text-science-200">
             <p className="font-semibold text-slate-800 dark:text-white">
-              {draft.items.length} leitura{draft.items.length === 1 ? '' : 's'} encontrada{draft.items.length === 1 ? '' : 's'} · {draft.source === 'ocr' ? 'OCR local' : 'texto do PDF'}
+              {draft.items.length} leitura{draft.items.length === 1 ? '' : 's'} encontrada{draft.items.length === 1 ? '' : 's'} · {presentation.sourceLabel}
             </p>
+            {presentation.fixedWarning && (
+              <p className="mt-1 font-semibold text-amber-800 dark:text-amber-200">{presentation.fixedWarning}</p>
+            )}
             {draft.warnings.map((warning) => <p key={warning} className="mt-1 text-amber-700 dark:text-amber-300">{warning}</p>)}
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-3">
-            <label className="text-xs font-semibold text-slate-600 dark:text-science-200 sm:col-span-1">
-              Laboratório
-              <input
-                value={draft.metadata.laboratory ?? ''}
-                onChange={(event) => {
-                  setDraft({ ...draft, metadata: { ...draft.metadata, laboratory: event.target.value.slice(0, 120) || null } })
-                  setConfirmed(false)
-                }}
-                maxLength={120}
-                className="mt-1 min-h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 dark:border-white/10 dark:bg-[#0F2244] dark:text-white"
-              />
-            </label>
-            <label className="text-xs font-semibold text-slate-600 dark:text-science-200">
-              Data da coleta
-              <input
-                type="date"
-                value={draft.metadata.collectionDate ?? ''}
-                onChange={(event) => {
-                  setDraft({ ...draft, metadata: { ...draft.metadata, collectionDate: event.target.value || null } })
-                  setConfirmed(false)
-                }}
-                className="mt-1 min-h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 dark:border-white/10 dark:bg-[#0F2244] dark:text-white"
-              />
-            </label>
-            <label className="text-xs font-semibold text-slate-600 dark:text-science-200">
-              Data do resultado
-              <input
-                type="date"
-                value={draft.metadata.resultDate ?? ''}
-                onChange={(event) => {
-                  setDraft({ ...draft, metadata: { ...draft.metadata, resultDate: event.target.value || null } })
-                  setConfirmed(false)
-                }}
-                className="mt-1 min-h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 dark:border-white/10 dark:bg-[#0F2244] dark:text-white"
-              />
-            </label>
-          </div>
+          <ReviewMetadataFields
+            metadata={draft.metadata}
+            onChange={(metadata) => {
+              setDraft({ ...draft, metadata })
+              setConfirmed(false)
+            }}
+          />
 
           <div className="space-y-3">
             {draft.items.map((item) => (
-              <article key={item.id} className="rounded-xl border border-slate-200 bg-white p-3 dark:border-white/10 dark:bg-[#0F2244]">
-                <div className="flex items-start gap-3">
-                  <input
-                    type="checkbox"
-                    aria-label={`Incluir ${item.label}`}
-                    checked={item.selected}
-                    disabled={item.value === null}
-                    onChange={(event) => updateItem(item.id, (current) => ({ ...current, selected: event.target.checked }))}
-                    className="mt-1 h-5 w-5 shrink-0 accent-emerald-700"
-                  />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <p className="text-sm font-bold text-slate-900 dark:text-white">{item.label}</p>
-                      <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                        item.confidence === 'high'
-                          ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300'
-                          : item.confidence === 'medium'
-                            ? 'bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300'
-                            : 'bg-red-100 text-red-800 dark:bg-red-500/15 dark:text-red-300'
-                      }`}>{confidenceLabel(item)}</span>
-                    </div>
-                    <p className="mt-1 truncate text-[11px] text-slate-400" title={item.rawLine}>{item.rawLine}</p>
-                    <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-                      <label className="text-[11px] font-semibold text-slate-500 dark:text-science-300">
-                        Valor
-                        <input
-                          value={item.valueText}
-                          inputMode="decimal"
-                          onChange={(event) => {
-                            const valueText = event.target.value.slice(0, 24)
-                            const value = parseEditableNumber(valueText)
-                            updateItem(item.id, (current) => ({
-                              ...current,
-                              valueText,
-                              value,
-                              selected: value !== null ? current.selected : false,
-                              flags: current.flags.filter((flag) => flag !== 'ambiguous_number' && flag !== 'qualified_value'),
-                            }))
-                          }}
-                          className="mt-1 min-h-11 w-full rounded-lg border border-slate-200 px-2 text-sm text-slate-900 dark:border-white/10 dark:bg-white/5 dark:text-white"
-                        />
-                      </label>
-                      <label className="text-[11px] font-semibold text-slate-500 dark:text-science-300">
-                        Unidade
-                        <input
-                          value={item.unit ?? ''}
-                          onChange={(event) => updateItem(item.id, (current) => ({ ...current, unit: event.target.value.slice(0, 32) || null }))}
-                          maxLength={32}
-                          className="mt-1 min-h-11 w-full rounded-lg border border-slate-200 px-2 text-sm text-slate-900 dark:border-white/10 dark:bg-white/5 dark:text-white"
-                        />
-                      </label>
-                      <label className="text-[11px] font-semibold text-slate-500 dark:text-science-300">
-                        Ref. mínima
-                        <input
-                          value={item.referenceMinText}
-                          inputMode="decimal"
-                          onChange={(event) => {
-                            const referenceMinText = event.target.value.slice(0, 24)
-                            updateItem(item.id, (current) => ({
-                              ...current,
-                              referenceMinText,
-                              referenceMin: optionalEditableNumber(referenceMinText),
-                              referenceText: referenceMinText.trim() && current.referenceMaxText.trim()
-                                ? `${referenceMinText.trim()} - ${current.referenceMaxText.trim()}`
-                                : null,
-                            }))
-                          }}
-                          className="mt-1 min-h-11 w-full rounded-lg border border-slate-200 px-2 text-sm text-slate-900 dark:border-white/10 dark:bg-white/5 dark:text-white"
-                        />
-                      </label>
-                      <label className="text-[11px] font-semibold text-slate-500 dark:text-science-300">
-                        Ref. máxima
-                        <input
-                          value={item.referenceMaxText}
-                          inputMode="decimal"
-                          onChange={(event) => {
-                            const referenceMaxText = event.target.value.slice(0, 24)
-                            updateItem(item.id, (current) => ({
-                              ...current,
-                              referenceMaxText,
-                              referenceMax: optionalEditableNumber(referenceMaxText),
-                              referenceText: current.referenceMinText.trim() && referenceMaxText.trim()
-                                ? `${current.referenceMinText.trim()} - ${referenceMaxText.trim()}`
-                                : null,
-                            }))
-                          }}
-                          className="mt-1 min-h-11 w-full rounded-lg border border-slate-200 px-2 text-sm text-slate-900 dark:border-white/10 dark:bg-white/5 dark:text-white"
-                        />
-                      </label>
-                    </div>
-                  </div>
-                </div>
-              </article>
+              <ReviewItemCard
+                key={item.id}
+                item={item}
+                onChange={(updater) => updateItem(item.id, updater)}
+              />
             ))}
           </div>
 
@@ -405,19 +288,24 @@ export function LocalExtractionReview({ file, laudoId, disabled = false, onSaved
 
           <label className="flex items-start gap-3 rounded-xl border border-slate-200 bg-white p-3 text-xs leading-relaxed text-slate-700 dark:border-white/10 dark:bg-white/5 dark:text-science-100">
             <input type="checkbox" checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-emerald-700" />
-            <span>Conferi os parâmetros selecionados, os números, as unidades e as faixas comparando com o PDF original.</span>
+            <span>
+              {presentation.confirmationText
+                ?? 'Conferi os parâmetros selecionados, os números, as unidades e as faixas comparando com o PDF original.'}
+            </span>
           </label>
 
           {!laudoId && (
             <p className="rounded-xl border border-blue-200 bg-blue-50 p-3 text-xs text-blue-800 dark:border-blue-500/20 dark:bg-blue-500/10 dark:text-blue-200">
-              Revisão pronta. Use “Enviar PDF ao histórico” acima; depois salve estes valores sem precisar repetir a extração.
+              {photoImage
+                ? 'Revisão pronta. Use “Enviar foto ao histórico” acima; depois salve estes valores sem precisar repetir a leitura.'
+                : 'Revisão pronta. Use “Enviar PDF ao histórico” acima; depois salve estes valores sem precisar repetir a extração.'}
             </p>
           )}
 
           <button
             type="button"
             onClick={() => void saveReviewedResults()}
-            disabled={disabled || phase === 'saving' || !laudoId || !confirmed || selectedItems.length === 0 || duplicateSelected}
+            disabled={!canSave}
             className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 py-3 text-sm font-bold text-white transition-colors hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {phase === 'saving' ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <ShieldCheck className="h-4 w-4" aria-hidden />}

@@ -200,10 +200,21 @@ test('manual exam entry writes origem manual without a file, matching chk_laudos
     'utf8',
   )
 
-  assert.match(manualRoute, /origem_resultado: 'manual'/)
-  assert.match(manualRoute, /storage_path: null/)
+  // ITER-002 (AC12): o INSERT saiu da rota e foi para a RPC transacional
+  // create_manual_lab_exam, que grava origem 'manual' e storage_path NULL.
+  const manualRpc = readFileSync(
+    resolve(repoRoot, 'supabase/migrations/20261201120300_iter002_review_and_transactional_results.sql'),
+    'utf8',
+  )
+  const createManual = manualRpc.slice(
+    manualRpc.indexOf('CREATE OR REPLACE FUNCTION private.create_manual_lab_exam('),
+    manualRpc.indexOf('ALTER FUNCTION private.create_manual_lab_exam('),
+  )
+  assert.match(createManual, /storage_path,[\s\S]*origem_resultado,[\s\S]*VALUES \([\s\S]*NULL,\s*'manual',/)
+  assert.match(manualRoute, /\.rpc\('create_manual_lab_exam'/)
   assert.doesNotMatch(manualRoute, /manual:\/\//)
   assert.match(manualRoute, /\.eq\('clinic_id', authorization\.clinicId\)/)
+  assert.match(manualRoute, /p_clinic_id: authorization\.clinicId/)
 })
 
 test('tutor creation records LGPD consent only when explicitly accepted', () => {
@@ -213,4 +224,62 @@ test('tutor creation records LGPD consent only when explicitly accepted', () => 
     tutoresRoute,
     /lgpd_aceito_em: body\.lgpd_aceito === true \? new Date\(\)\.toISOString\(\) : null/,
   )
+})
+
+test('ITER-002 (AC17): funções novas têm search_path fixo e EXECUTE só para service_role', () => {
+  const migrationsDir = resolve(repoRoot, 'supabase/migrations')
+  const iter002 = [
+    '20261201120000_iter002_laudo_ia_schema.sql',
+    '20261201120100_iter002_quota_reset_backfill.sql',
+    '20261201120200_iter002_laudo_ia_claim_lifecycle.sql',
+    '20261201120300_iter002_review_and_transactional_results.sql',
+    '20261201120400_iter002_reaper_lint_fix.sql',
+    '20261201120500_iter002_review_fixes.sql',
+  ]
+  const sql = iter002.map((file) => readFileSync(resolve(migrationsDir, file), 'utf8')).join('\n')
+
+  // AC13: nenhuma migration nova remove tabela.
+  assert.doesNotMatch(sql, /DROP\s+TABLE/i)
+
+  const definitions = [...sql.matchAll(/CREATE (?:OR REPLACE )?FUNCTION ((?:public|private)\.[a-z_]+)\(/g)]
+  const names = new Set(definitions.map((match) => match[1]))
+  for (const expected of [
+    'private.claim_laudo_ia', 'private.refund_laudo_ia', 'private.finalize_laudo_ia',
+    'private.recover_expired_laudo_claims', 'public.recover_expired_laudo_claims',
+    'private.release_laudo_ia_reservation', 'private.clinical_actor_role',
+    'private.confirm_laudo_ia_review', 'public.confirm_laudo_ia_review',
+    'private.save_local_laudo_result', 'public.save_local_laudo_result',
+    'private.create_manual_lab_exam', 'public.create_manual_lab_exam',
+  ]) {
+    assert.ok(names.has(expected), `função esperada nas migrations da ITER-002: ${expected}`)
+  }
+
+  for (const name of names) {
+    const escaped = name.replace('.', '\\.')
+    const blocks = [...sql.matchAll(new RegExp(`CREATE (?:OR REPLACE )?FUNCTION ${escaped}\\([\\s\\S]*?\\$function\\$;`, 'g'))]
+    assert.ok(blocks.length > 0, `corpo de ${name}`)
+    for (const [block] of blocks) {
+      const header = block.slice(0, block.indexOf('$function$'))
+      assert.match(header, /SET search_path = ''/, `${name}: search_path fixo`)
+      if (name.startsWith('public.')) {
+        assert.match(header, /SECURITY INVOKER/, `${name}: wrapper public é SECURITY INVOKER`)
+      }
+    }
+    // EXECUTE revogado de PUBLIC/anon/authenticated e concedido só a service_role.
+    assert.match(
+      sql,
+      new RegExp(`REVOKE ALL ON FUNCTION ${escaped}\\([^)]*\\)\\s+FROM PUBLIC, anon, authenticated`),
+      `${name}: REVOKE de PUBLIC/anon/authenticated`,
+    )
+    const grants = [...sql.matchAll(new RegExp(`GRANT EXECUTE ON FUNCTION ${escaped}\\([^)]*\\)\\s+TO ([a-z_, ]+);`, 'g'))]
+    for (const grant of grants) {
+      assert.equal(grant[1].trim(), 'service_role', `${name}: GRANT só para service_role`)
+    }
+  }
+
+  // Rotas novas: service role só depois de autorizar no servidor.
+  const reviewRoute = readFileSync(resolve(repoRoot, 'web/src/app/api/laudos/[id]/review/route.ts'), 'utf8')
+  assert.ok(reviewRoute.indexOf('authorizeClinicAccess(') < reviewRoute.indexOf('createServiceClient()'))
+  const cronRoute = readFileSync(resolve(repoRoot, 'web/src/app/api/cron/recover-laudo-claims/route.ts'), 'utf8')
+  assert.ok(cronRoute.indexOf('authorizeCronRequest(') < cronRoute.indexOf('createServiceClient()'))
 })

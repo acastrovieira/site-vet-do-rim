@@ -199,9 +199,9 @@ Fluxo em ondas. Uma onda só começa quando o critério de saída da anterior es
 
 ### Onda 0 — Estratégia e piso (@qa)
 **Entrada:** story `Ready`. **Saída:** `docs/qa/estrategia-de-testes-e-cobertura.md` com inventário, cobertura base medida e piso (D1, D12). ACs: AC1.
-- [ ] Medir a cobertura base sobre `525aaa3` (comando e data registrados) e classificar os 37 arquivos (comportamento / guardrail / misto) (AC1 a, b)
-- [ ] Definir piso, escopo e política de aumento justificados pelo valor medido; definir regra de rotas dispensadas e de guardrail (AC1 c, d; D1, D12)
-- [ ] Definir D2 (ferramenta de cobertura) com o @dev e D3 (formato dos guardrails)
+- [x] Medir a cobertura base sobre `525aaa3` (comando e data registrados) e classificar os 37 arquivos (comportamento / guardrail / misto) (AC1 a, b)
+- [x] Definir piso, escopo e política de aumento justificados pelo valor medido; definir regra de rotas dispensadas e de guardrail (AC1 c, d; D1, D12)
+- [x] Definir D2 (ferramenta de cobertura) com o @dev e D3 (formato dos guardrails) — posição do @qa registrada (seções 1.5 e 3.7 da estratégia); o @dev confirma ou diverge no Dev Agent Record na Onda 1
 
 ### Onda 1 — Base de testes (@dev)
 **Depende de:** Onda 0 (piso e inventário). **Saída:** `npm test` por glob, com cobertura, piso e lint ampliado, verde. ACs: AC2, AC3, AC4, AC6.
@@ -329,11 +329,25 @@ L a XL (5 a 8 dias de agente, acima dos 4 a 5 do plano se os 17 handlers restant
 
 ## File List
 
-_Vazia: preenchida pelos executores (@qa, @dev, @devops) conforme implementam. Registrar caminhos criados, modificados e removidos, por onda._
+_Preenchida pelos executores (@qa, @dev, @devops) conforme implementam. Registrar caminhos criados, modificados e removidos, por onda._
+
+**Onda 0 (@qa, 2026-12-02)**
+- Criado: `docs/qa/estrategia-de-testes-e-cobertura.md`
+- Modificado: `docs/stories/ITER-004.testes-e-ci-de-verdade.md` (checkboxes da Onda 0, File List, Dev Agent Record, Change Log)
 
 ## Dev Agent Record
 
 _A preencher pelos executores: decisões D1 a D12, evidência dos gates, contagem de testes e asserções antes e depois da separação dos guardrails, cobertura base e final, prova do gate de tipos, divergências encontradas._
+
+### Onda 0 — @qa (Quinn), 2026-12-02
+
+Detalhe completo em `docs/qa/estrategia-de-testes-e-cobertura.md`. Base medida em `cb97c35` (código de `web/` e `supabase/` idêntico a `525aaa3`), Node 22.23.5.
+
+- **Inventário (AC1 a), por teste via AST:** 442 testes = 310 comportamento, 108 guardrail textual, 22 mistos, 2 outros. Arquivos: 4 comportamento, 5 guardrail (`auth-email-templates`, `clinical-references`, `iter003-keep-alive-workflow`, `iter003-tenancy-negative-guard`, `sprint0-security-contracts`), 28 mistos. Divergência: `staging-audit-safety` não é puramente textual (executa `scripts/lib/staging-audit-safety.mjs`); textual medido = 24,4% dos testes (auditoria estimava ~36%).
+- **Cobertura base (AC1 b):** comando com `--experimental-test-coverage --test-coverage-exclude='tests/**'` sobre a lista atual de 37 arquivos (442/442 verdes). `src/lib/**`: linhas 94,25% (carregados) / 86,37% (escopo inteiro com exclusões), branches 89,32%, funções 93,02%. `src/app/api/**`: 4/21 arquivos carregados; linhas 17,06% (escopo inteiro), branches 60,84% e funções 83,33% (carregados). `src/**` total: 26,56% de linhas no escopo inteiro. Alias `@/` dos hooks mapeia para o caminho real. Sem os testes textuais a cobertura de `src/` é idêntica.
+- **D1 (piso, 2026-12-02, @qa):** regra `floor(medido) − 1`. Provisório: `src/lib/**` linhas 85 (escopo inteiro, 3 exclusões justificadas), branches 88, funções 92; `src/app/api/**` linhas 16 (escopo inteiro), branches/funções só relatório até o piso final; motores clínicos por arquivo 95/90/100 a partir da Onda 2. Piso final no `*qa-gate` = `max(provisório, floor(medido) − 1)`, com exigência de 21/21 `route.ts` carregados. Catraca: só sobe; baixa só por decisão registrada do @qa. Fonte única proposta: `web/tests/coverage-floor.json`, lida por `web/scripts/check-coverage-floor.mjs` (a implementar pelo @dev no AC3).
+- **D12 (@qa, 2026-12-02):** nenhuma rota de `api/` dispensada; lista vazia em `web/tests/unit/support/route-handler-exemptions.json`, com critério cumulativo para exceção futura (nunca rota clínica, cron ou com service role).
+- **D2/D3 (posição do @qa, a confirmar pelo @dev):** cobertura nativa do Node + `lcov` + verificador próprio (as flags `--test-coverage-lines/branches/functions` não separam escopo nem contam arquivos não carregados); guardrails em `web/tests/unit/guardrails/` por tema, sem import de código em tempo de execução.
 
 ## QA Results
 
@@ -345,3 +359,4 @@ _A preencher pelo @qa em `*qa-gate`._
 |------|--------|-----------|-------|
 | 2026-12-02 | 0.1 | Story criada em Draft a partir da Sprint 4 do plano de iteração. Levantamento do estado real em `525aaa3`; divergências do plano registradas no Contexto | @sm (River) |
 | 2026-12-02 | 0.2.0 | Validated GO (9/10) — Status: Draft → Ready. Corrigidas referências AC17/AC18, constante `LINHAS_ALIMENTO` (AC8), critério das rotas de health (AC5), evidência de Done do AC19/AC20; adicionado "Quality gate tools" | @po (Pax) |
+| 2026-12-02 | 0.3.0 | Onda 0: estratégia de testes, inventário dos 37 arquivos, cobertura base medida, D1 (piso provisório) e D12 registrados em `docs/qa/estrategia-de-testes-e-cobertura.md` | @qa (Quinn) |

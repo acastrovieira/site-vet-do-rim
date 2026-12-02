@@ -13,13 +13,15 @@ Nada é aplicado em produção (migration, deploy, exclusão, teste com dados re
 
 | Caminho | Propósito | Última atualização |
 |---|---|---|
-| [`STATUS.md`](STATUS.md) | Fonte única de estado e evidências de produção | 2026-12-01 |
+| [`STATUS.md`](STATUS.md) | Fonte única de estado e evidências de produção | 2026-12-02 |
 | [`plano-iteracao-2026-12.md`](plano-iteracao-2026-12.md) | Sprints 0–8, agentes, comandos e decisões pendentes | 2026-12-01 |
 | [`relatorios/auditoria-geral-2026-12-01.md`](relatorios/auditoria-geral-2026-12-01.md) | Auditoria vigente: notas, achados P0/P1/P2, mapa graphify | 2026-12-01 |
 | [`relatorios/reconciliacao-producao-2026-11-04.md`](relatorios/reconciliacao-producao-2026-11-04.md) | Último estado de produção atestado (até `20261104000000`) | 2026-11-05 |
 | [`relatorios/auditoria-cybersecurity-blindagem-2026-11-18.md`](relatorios/auditoria-cybersecurity-blindagem-2026-11-18.md) | Origem da migration de blindagem `20261118120000` | 2026-11-19 |
 | [`stories/ITER-000.verdade-producao-base-documental.md`](stories/ITER-000.verdade-producao-base-documental.md) | Story da Sprint 0 (Done) | 2026-12-01 |
 | [`stories/ITER-001.integridade-dado-clinico.md`](stories/ITER-001.integridade-dado-clinico.md) | Story da Sprint 1 (InReview, aguarda assinatura dos golden cases) | 2026-12-01 |
+| [`stories/ITER-003.blindagem-e-isolamento.md`](stories/ITER-003.blindagem-e-isolamento.md) | Story da Sprint 3 (InProgress): isolamento entre clínicas, escrita direta, link de e-mail, rate limit, CSP, keep-alive, legado | 2026-12-02 |
+| [`security/ITER-003-threat-model.md`](security/ITER-003-threat-model.md) | Threat model da Sprint 3 e dependências de ordem da aplicação em produção (§6.5) | 2026-12-02 |
 | [`stories/LAB-ING-001.ingestao-segura-exames.md`](stories/LAB-ING-001.ingestao-segura-exames.md) | Contrato da fila de ingestão de exames (base do ADR-003) | 2026-08-24 |
 | [`stories/LAB-EVO-001.plano-sprints-lab-evolution.md`](stories/LAB-EVO-001.plano-sprints-lab-evolution.md) | Story em andamento do Lab Evolution (status no topo pode estar desatualizado) | 2026-12-01 (aviso) |
 | [`stories/AUDIT-001.production-readiness-audit.md`](stories/AUDIT-001.production-readiness-audit.md) | Rastreabilidade da auditoria de julho e seus findings | 2026-12-01 (aviso) |
@@ -36,8 +38,10 @@ Nada é aplicado em produção (migration, deploy, exclusão, teste com dados re
 | [`clinical/referencias-laboratoriais-extracao-2026-08-30.md`](clinical/referencias-laboratoriais-extracao-2026-08-30.md) | Fonte da biblioteca de referências (citada por `web/scripts/build-reference-library.mjs`) | 2026-08-31 |
 | [`clinical/fontes-faixas-referencia-2026-12.md`](clinical/fontes-faixas-referencia-2026-12.md) | Proveniência das faixas de referência (Sprint 1, decisão D1) | 2026-12-01 |
 | [`runbooks/iter-000-conferencia-producao.md`](runbooks/iter-000-conferencia-producao.md) | Conferência de produção somente leitura + painéis (Sprint 0) | 2026-12-01 |
+| [`runbooks/iter-002-aplicacao-producao.md`](runbooks/iter-002-aplicacao-producao.md) | Aplicação em produção da Sprint 2 (laudo por IA); dependência do runbook da ITER-003. Rollback em [`iter-002-rollback.sql`](runbooks/iter-002-rollback.sql). Só com confirmação do dono | 2026-12-01 |
+| [`runbooks/iter-003-aplicacao-producao.md`](runbooks/iter-003-aplicacao-producao.md) | Aplicação em produção da Sprint 3 (PROD-2, `db push`, deploys, Auth, alerta, keep-alive, PROD-3/4, V-02, rollback); insumos [`iter-003-producao.sql`](runbooks/iter-003-producao.sql) e [`iter-003-rollback.sql`](runbooks/iter-003-rollback.sql). Só com confirmação do dono | 2026-12-02 |
 | [`runbooks/staging-homologacao-e2e-runbook.md`](runbooks/staging-homologacao-e2e-runbook.md) | E2E autenticado e pgTAP em staging/local | 2026-11-19 |
-| [`runbooks/observabilidade-alertas-seguranca.md`](runbooks/observabilidade-alertas-seguranca.md) | Eventos de segurança e alertas zero-PII | 2026-11-19 |
+| [`runbooks/observabilidade-alertas-seguranca.md`](runbooks/observabilidade-alertas-seguranca.md) | Eventos de segurança e alertas zero-PII; §5 log drain e regras (ITER-003) | 2026-12-02 |
 | [`runbooks/fase0-auth-reconciliation-checklist.md`](runbooks/fase0-auth-reconciliation-checklist.md) | Conferência do painel de Auth × `config.toml` (alimenta S-04) | 2026-12-01 (passo 7) |
 | [`runbooks/sprint-3-release-privacy-backup.md`](runbooks/sprint-3-release-privacy-backup.md) | Release, privacidade, backup e rollback (lido por teste e script) | 2026-08-24 |
 | [`prd/VETDORIM_PRD_ECOSYSTEM.md`](prd/VETDORIM_PRD_ECOSYSTEM.md) | PRD do ecossistema (atualização prevista na Sprint 8) | 2026-12-01 (aviso) |

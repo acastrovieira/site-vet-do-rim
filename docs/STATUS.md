@@ -2,27 +2,32 @@
 
 > **Fonte única de estado do projeto.** Se outro documento contradiz este, vale este. Atualize aqui (com data e evidência) em vez de escrever status em outros arquivos.
 
-- **Última atualização:** 2026-12-01 (story `ITER-000`, evidências de produção P-01 a P-10.b)
+- **Última atualização:** 2026-12-02 (story `ITER-003` em andamento: contagem de migrations corrigida, `main` e Sprint 3; evidências de produção continuam as de 2026-12-01, P-01 a P-10.b)
 - **Índice da documentação:** [`docs/README.md`](README.md) · **Plano vigente:** [`docs/plano-iteracao-2026-12.md`](plano-iteracao-2026-12.md)
 
 ## 1. Repositório
 
 | Item | Estado |
 |---|---|
-| `main` | `efd29aa` (2026-12-01, inclui a Sprint 1 via PR #28) |
-| Branch de trabalho | `claude/practical-albattani-qnh8nn` (Sprint 0 / `ITER-000`) |
+| `main` | `34a5e17` (2026-12-01, merge do PR #29; inclui as Sprints 0, 1 e 2). Fonte: `git ls-remote origin main` em 2026-12-02 |
+| Branch de trabalho | `claude/vigilant-ride-mvsuc5` (Sprint 3 / `ITER-003`) |
 | Gates (2026-12-01) | `npm run lint` OK · `npm run typecheck` OK · `npm test` **258/258** OK (após merge do `main` com a Sprint 1). Build e E2E não executados |
+| Gates da `ITER-003` | ver "QA Results" da [story](stories/ITER-003.blindagem-e-isolamento.md) (registrados pelo @qa) |
 | Auditoria geral | **61/100** — [`relatorios/auditoria-geral-2026-12-01.md`](relatorios/auditoria-geral-2026-12-01.md) |
-| Migrations no repositório | 31 em `supabase/migrations/` (última: `20261119120000`), protegidas por `supabase/migration-integrity.json` |
+| Migrations **no repositório** | **43** em `supabase/migrations/` na branch da `ITER-003` (última: `20261202120500`): 31 até a blindagem/óbito (`20261119120000`) + 6 da `ITER-002` (`20261201120000`–`20261201120500`, já no `main`, que tem 37) + 6 da `ITER-003` (`20261202120000`–`20261202120500`, ainda fora do `main`). Protegidas por `supabase/migration-integrity.json` (`npm run check:migrations`: PASS com 43, registro da Onda 1 da `ITER-003`, 2026-12-02) |
+| Migrations **aplicadas em produção** | **31** (última `20261119120000`), atestado em 2026-12-01 (P-01). As 12 seguintes **não** têm evidência de aplicação; ver §2 |
 | Sprint 0 | **Concluída** em 2026-12-01 — [`stories/ITER-000.verdade-producao-base-documental.md`](stories/ITER-000.verdade-producao-base-documental.md) (Done) |
 | Sprint 1 | **InReview** — [`stories/ITER-001.integridade-dado-clinico.md`](stories/ITER-001.integridade-dado-clinico.md): código no `main` (PR #28); aguarda o dono assinar os golden cases |
+| Sprint 2 | **Done no repositório** — [`stories/ITER-002.fluxo-laudo-ia.md`](stories/ITER-002.fluxo-laudo-ia.md) e [`ITER-002.1`](stories/ITER-002.1.reenvio-laudo-e-refund.md) no `main`; **não aplicada em produção** (runbook [`runbooks/iter-002-aplicacao-producao.md`](runbooks/iter-002-aplicacao-producao.md), aguardando o dono) |
+| Sprint 3 | **InProgress** — [`stories/ITER-003.blindagem-e-isolamento.md`](stories/ITER-003.blindagem-e-isolamento.md): banco (Onda 1) e parte do app (Onda 2) prontos na branch; runbook de produção [`runbooks/iter-003-aplicacao-producao.md`](runbooks/iter-003-aplicacao-producao.md) redigido (Onda 3); nada aplicado em produção |
 
 ## 2. Produção
 
-- **Último estado atestado:** 2026-12-01, pacote somente leitura da `ITER-000` — **as 31 migrations do repositório estão aplicadas em produção**, sem versões extras (P-01). A anterior era a reconciliação de 2026-11-04 ([`relatorios/reconciliacao-producao-2026-11-04.md`](relatorios/reconciliacao-producao-2026-11-04.md)).
+- **Último estado atestado:** 2026-12-01, pacote somente leitura da `ITER-000` — **as 31 migrations que o repositório tinha naquela data estão aplicadas em produção**, sem versões extras (P-01). A anterior era a reconciliação de 2026-11-04 ([`relatorios/reconciliacao-producao-2026-11-04.md`](relatorios/reconciliacao-producao-2026-11-04.md)).
 - **`20261118120000`** (blindagem) e **`20261119120000`** (óbito): **aplicadas e com objetos conferidos** (P-02, P-03). P0-6 encerrado.
 - **Volume em produção (2026-12-01):** 10 perfis (2 vet/admin), 1 clínica, 3 laudos — operação piloto.
 - Edge Function `parse-laudo`: v11 publicada em 2026-11-05 (mesma fonte). Nada verificado depois disso.
+- **Repositório × produção (2026-12-02):** o repositório tem 43 migrations; produção atestada tem 31. As 12 pendentes (6 da `ITER-002` + 6 da `ITER-003`) só entram pelos runbooks [`iter-002-aplicacao-producao.md`](runbooks/iter-002-aplicacao-producao.md) e [`iter-003-aplicacao-producao.md`](runbooks/iter-003-aplicacao-producao.md), nessa ordem, com confirmação do dono. **Não verificado:** qual commit está publicado hoje na Vercel (se o `main` com o código da `ITER-002` já foi implantado sem as migrations dela); o passo 1.2 do runbook da `ITER-003` confere.
 
 ### 2.1 Evidências de produção
 
@@ -74,6 +79,8 @@ Fonte: [auditoria 2026-12-01, seção 3](relatorios/auditoria-geral-2026-12-01.m
 | PROD-3 | Banco compartilhado com o app legado: `public.subscriptions` (1 linha) e `public.current_user_is_admin()` (SECURITY DEFINER, `search_path=public`, executável por `anon`), ambos fora do repositório | P-09.1–3, P-10.b | 3 (remover após confirmar S-02/S-03 e dependências) |
 | PROD-4 | Bucket público `assets` não declarado pelo repositório | P-09.6, S-06 | conteúdo (logo antiga) excluído pelo dono; remover o bucket vazio na 3 |
 
+**Sprint 3 (2026-12-02):** PROD-2, PROD-3, PROD-4 e V-02 (exclusão do projeto legado na Vercel) têm passo pronto no runbook [`iter-003-aplicacao-producao.md`](runbooks/iter-003-aplicacao-producao.md) (passos 3 e 11). **Continuam abertos** até o dono executar o runbook e colar aqui as evidências da seção 14 dele.
+
 ## 4. Decisões
 
 ### Registradas
@@ -96,6 +103,15 @@ Fonte: [plano, "Decisões pendentes do dono"](plano-iteracao-2026-12.md).
 | 3 | Resultado dos estágios IRIS 2–4: aberto com aviso ou só com conta profissional | Sprint 5 |
 | 4 | Prazos de retenção de laudos e cadastros | Sprint 7 |
 | 5 | Quais funções do legado valem trazer | Sprint 8 |
+| ITER-003 D14 | Qual membership vira `clinic_admin` (PROD-2) | **Aplicação** da `ITER-003` em produção (runbook, passo 3) |
+| ITER-003 D15 | Confirmar, passo a passo, PROD-3 (`DROP` de `public.subscriptions` e `public.current_user_is_admin()`), PROD-4 (bucket `assets`) e V-02 (projeto legado na Vercel) | Só a execução de cada passo (runbook, passo 11) |
+| ITER-003 D7 | Captcha: Turnstile ou hCaptcha, conta e chaves | Só a ativação (código dormente) |
+| ITER-003 D8 | Proteção contra senha vazada: disponível no plano? Se não, aceitar o risco | Só a ativação |
+| ITER-003 D9 | SMTP próprio: provedor, domínio remetente, SPF/DKIM/DMARC | Só a elevação dos limites de e-mail |
+| ITER-003 D11 | Destino do log drain e do alerta (conta, custo, quem recebe) | Só o alerta real |
+| ITER-003 D13 | Rotacionar a service role depois de retirá-la do GitHub | Só a rotação (a retirada do segredo não espera) |
+| ITER-003 D12 | Aceitar o custo de as páginas públicas deixarem de ser estáticas (CSP com nonce) e trocar a CSP de transição pela imposta | Só a troca para imposta (runbook, passo 8.4) |
+| ITER-003 D6 | Produto: a recepção deve cadastrar tutor/paciente pelo app? (hoje não pode; com a `ITER-003` também perde a escrita direta pela Data API) | Nada; mudança de produto futura |
 
 ## 5. Como atualizar este arquivo
 

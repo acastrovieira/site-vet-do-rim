@@ -121,7 +121,7 @@ export default function FerramentasPage() {
       <main id="main-content" className="min-h-screen pt-24 pb-20">
         {/* Hero */}
         <section className="mx-auto max-w-3xl px-4 sm:px-6 text-center mb-16">
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-gold-400/10 border border-gold-400/20 text-xs font-semibold text-gold-400 mb-5">
+          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-gold-400/10 border border-gold-400/20 text-xs font-semibold text-gold-700 dark:text-gold-400 mb-5">
             <Activity className="h-3.5 w-3.5" aria-hidden />
             Ferramentas clínicas
           </div>
@@ -152,11 +152,11 @@ export default function FerramentasPage() {
                       <Icon className={`h-5 w-5 ${tool.iconColor}`} strokeWidth={1.75} aria-hidden />
                     </div>
                     {tool.access === 'Freemium' ? (
-                      <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-gold-400/10 text-gold-400 border border-gold-400/20">
+                      <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-gold-400/10 text-gold-700 dark:text-gold-400 border border-gold-400/20">
                         Freemium
                       </span>
                     ) : tool.access === 'Login vet' ? (
-                      <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-sky-400/10 border border-sky-400/20 text-sky-400">
+                      <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-sky-400/10 border border-sky-400/20 text-sky-700 dark:text-sky-300">
                         Login vet
                       </span>
                     ) : tool.access === 'Em revisão' ? (
@@ -169,7 +169,7 @@ export default function FerramentasPage() {
                       </span>
                     )}
                   </div>
-                  <h2 className="font-display font-bold text-lg text-slate-900 dark:text-white leading-tight mb-1 group-hover:text-gold-500 dark:group-hover:text-gold-400 transition-colors">
+                  <h2 className="font-display font-bold text-lg text-slate-900 dark:text-white leading-tight mb-1 group-hover:text-gold-700 dark:group-hover:text-gold-400 transition-colors">
                     {tool.title}
                   </h2>
                   <p className="text-xs text-slate-500 dark:text-science-500 font-semibold uppercase tracking-wider mb-3">
@@ -188,7 +188,7 @@ export default function FerramentasPage() {
                       </span>
                     ))}
                   </div>
-                  <div className="flex items-center gap-1 text-sm font-semibold text-gold-400 group-hover:gap-2 transition-all duration-200">
+                  <div className="flex items-center gap-1 text-sm font-semibold text-gold-700 dark:text-gold-400 group-hover:gap-2 transition-all duration-200">
                     {tool.cta}
                     <ChevronRight className="h-4 w-4" aria-hidden />
                   </div>
@@ -225,7 +225,7 @@ export default function FerramentasPage() {
               href="https://www.iris-kidney.com"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-gold-400 font-semibold hover:underline"
+              className="text-gold-700 dark:text-gold-400 font-semibold hover:underline"
             >
               IRIS 2026
             </a>

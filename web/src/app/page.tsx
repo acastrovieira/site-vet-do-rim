@@ -114,7 +114,7 @@ const artigosFeatured = [
     categoria: 'Nutrição',
     leitura: '12 min',
     icon: BookOpen,
-    accentColor: '#8E7020',
+    accentColor: '#6B5318',
     accentBg: '#FAF7F2',
   },
 ]
@@ -791,7 +791,7 @@ export default function HomePage() {
                       </p>
                       <Link
                         href={`/blog/${artigo.slug}`}
-                        className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold transition-all duration-200 hover:gap-2.5"
+                        className="artigo-cta mt-4 inline-flex items-center gap-1.5 text-xs font-semibold transition-all duration-200 hover:gap-2.5"
                         style={{ color: artigo.accentColor }}
                         aria-label={`Ler artigo: ${artigo.title}`}
                       >

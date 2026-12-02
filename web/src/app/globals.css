@@ -69,6 +69,9 @@
   --color-gold-400: #C8A97A;
   --color-gold-500: #B8922A;
   --color-gold-600: #8E7020;
+  /* ITER-005 AC3: dourado para TEXTO sobre fundo claro (mesmo valor de --color-sand-700,
+     sem hex novo). Uso: `text-gold-700 dark:text-gold-400`; preenchimentos e logos não mudam. */
+  --color-gold-700: var(--color-sand-700);
 
   /* Clinical aliases → navy */
   --color-clinical-50:  #EEF3FA;
@@ -756,6 +759,9 @@
   .dark .artigo-card h3                     { color: #D5E2F3 !important; }
   .dark .artigo-card p                      { color: #6F98D1 !important; }
   .dark .artigo-card .artigo-time           { color: #7A9BC8 !important; }
+  /* ITER-005 AC2: o link "Ler artigo" herda a cor de destaque (inline) do cartão, que no
+     escuro caía para 1,39 a 3,36:1 sobre #0F2244; dourado = 7,06:1. */
+  .dark .artigo-card .artigo-cta            { color: #C8A97A !important; }
 
   /* ── 7. CTA Final (lado esquerdo claro) ────────────────── */
   .dark .cta-light-content h2               { color: #D5E2F3 !important; }

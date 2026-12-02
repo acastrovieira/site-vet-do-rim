@@ -121,7 +121,7 @@ export function FerramentasShowcase() {
           }}
         >
           {badge && (
-            <span className="absolute top-3 right-3 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-gold-400/20 text-gold-400 border border-gold-400/30">
+            <span className="absolute top-3 right-3 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-gold-400/20 text-sand-300 border border-gold-400/30">
               {badge}
             </span>
           )}

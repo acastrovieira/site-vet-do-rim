@@ -2,27 +2,31 @@
 
 > **Fonte única de estado do projeto.** Se outro documento contradiz este, vale este. Atualize aqui (com data e evidência) em vez de escrever status em outros arquivos.
 
-- **Última atualização:** 2026-12-01 (story `ITER-000`, evidências de produção P-01 a P-10.b)
+- **Última atualização:** 2026-12-02 (aplicação da `ITER-002` em produção, evidências A-01 a A-08)
 - **Índice da documentação:** [`docs/README.md`](README.md) · **Plano vigente:** [`docs/plano-iteracao-2026-12.md`](plano-iteracao-2026-12.md)
 
 ## 1. Repositório
 
 | Item | Estado |
 |---|---|
-| `main` | `efd29aa` (2026-12-01, inclui a Sprint 1 via PR #28) |
+| `main` | `34a5e17` (2026-12-02, inclui Sprints 0, 1 e 2 e a entrada por foto, via PRs #27, #28 e #29) |
 | Branch de trabalho | `claude/practical-albattani-qnh8nn` (Sprint 0 / `ITER-000`) |
 | Gates (2026-12-01) | `npm run lint` OK · `npm run typecheck` OK · `npm test` **258/258** OK (após merge do `main` com a Sprint 1). Build e E2E não executados |
 | Auditoria geral | **61/100** — [`relatorios/auditoria-geral-2026-12-01.md`](relatorios/auditoria-geral-2026-12-01.md) |
-| Migrations no repositório | 31 em `supabase/migrations/` (última: `20261119120000`), protegidas por `supabase/migration-integrity.json` |
+| Migrations no repositório | 37 em `supabase/migrations/` (última: `20261201120500`), protegidas por `supabase/migration-integrity.json` |
+| CI no `main` (`34a5e17`) | 7 de 7 jobs verdes: Quality Gates, Database Contract, Edge Runtime Contract, build e 3 smokes |
 | Sprint 0 | **Concluída** em 2026-12-01 — [`stories/ITER-000.verdade-producao-base-documental.md`](stories/ITER-000.verdade-producao-base-documental.md) (Done) |
 | Sprint 1 | **InReview** — [`stories/ITER-001.integridade-dado-clinico.md`](stories/ITER-001.integridade-dado-clinico.md): código no `main` (PR #28); aguarda o dono assinar os golden cases |
+| Sprint 2 | **Aplicada em produção** em 2026-12-02 — [`stories/ITER-002.fluxo-laudo-ia.md`](stories/ITER-002.fluxo-laudo-ia.md) e [`stories/ITER-002.1.reenvio-laudo-e-refund.md`](stories/ITER-002.1.reenvio-laudo-e-refund.md) (Done, QA gate CONCERNS). Evidências na seção 2.2 |
+| Entrada por foto | **No ar, sem liberação formal** — [`stories/LAB-ING-002.entrada-por-foto.md`](stories/LAB-ING-002.entrada-por-foto.md) (Done, CONCERNS). Foi publicada junto com o PR #29; as condições L1 (golden cases da Sprint 1 assinados) e L2 (teste em aparelho real) seguem pendentes |
 
 ## 2. Produção
 
-- **Último estado atestado:** 2026-12-01, pacote somente leitura da `ITER-000` — **as 31 migrations do repositório estão aplicadas em produção**, sem versões extras (P-01). A anterior era a reconciliação de 2026-11-04 ([`relatorios/reconciliacao-producao-2026-11-04.md`](relatorios/reconciliacao-producao-2026-11-04.md)).
+- **Último estado atestado:** 2026-12-02 — **as 37 migrations do repositório estão aplicadas e registradas em produção** (31 atestadas em 2026-12-01 pela `ITER-000`, P-01, mais as 6 da `ITER-002`, seção 2.2). A anterior era a reconciliação de 2026-11-04 ([`relatorios/reconciliacao-producao-2026-11-04.md`](relatorios/reconciliacao-producao-2026-11-04.md)).
 - **`20261118120000`** (blindagem) e **`20261119120000`** (óbito): **aplicadas e com objetos conferidos** (P-02, P-03). P0-6 encerrado.
 - **Volume em produção (2026-12-01):** 10 perfis (2 vet/admin), 1 clínica, 3 laudos — operação piloto.
-- Edge Function `parse-laudo`: v11 publicada em 2026-11-05 (mesma fonte). Nada verificado depois disso.
+- Edge Function `parse-laudo`: **v13** publicada em 2026-12-02 00:24 UTC a partir de `d10f7e2` (arquivos conferidos por tamanho contra o commit), com bundling no servidor (`--use-api`). Antes dela estava a v12, de 2026-11-20, cuja publicação não tinha sido registrada (o repositório só registrava a v11, de 2026-11-05).
+- App: deploy de produção da Vercel concluído para `34a5e17` em 2026-12-02.
 
 ### 2.1 Evidências de produção
 
@@ -52,6 +56,27 @@ Execução: runbook [`runbooks/iter-000-conferencia-producao.md`](runbooks/iter-
 
 Resultado que revele migration não aplicada ou bloqueador de segurança **não** é corrigido nesta tabela: vira story própria (ver `ITER-000`, Definição de pronto).
 
+### 2.2 Aplicação da ITER-002 em produção (2026-12-02)
+
+Runbook: [`runbooks/iter-002-aplicacao-producao.md`](runbooks/iter-002-aplicacao-producao.md). Aplicado pelo dono no SQL Editor, uma migration por vez, com registro manual em `supabase_migrations.schema_migrations` (o SQL Editor não registra); ordem banco → Edge Function → app. Só contagens e booleanos abaixo.
+
+| ID | Verificação | Resultado |
+|---|---|---|
+| A-01 | Pré-checagem de contagens | **OK** — última migration `20261119120000`; 0 da ITER-002 aplicadas; 10 de 10 perfis com reset nulo; 0 perfis com cota esgotada ou contador negativo; 0 claims abertos, vencidos ou `retryable_error`; 1 laudo `processando` sem claim (PROD-1); 0 status fora da CHECK; 3 laudos. `laudos_ia_concluidos_d7 = 0` (o runbook esperava 1: o laudo `concluido` não veio da IA) |
+| A-02 | Nomes das CHECKs de status e de evento | **OK** — exatamente `laudos_pdf_status_check` e `laudo_ia_claim_events_event_code_check`, com as definições esperadas |
+| A-03 | Migration 1 (`…120000`, schema) | **OK** — registrada; CHECK aceita `aguardando_revisao`; 3 colunas de revisão; `lab_result_submissions` criada; 3 laudos |
+| A-04 | Migration 2 (`…120100`, backfill) | **OK** — 0 perfis com reset nulo; 10 de 10 com ciclo de 30 dias; 0 esgotados; 0 contador negativo |
+| A-05 | Migrations 3 a 6 e verificação pós-migration | **OK** — 6 de 6 registradas; reaper com a assinatura nova; RPCs novas existem (confirmar, rejeitar, salvar local, lançamento manual); FORCE RLS em `lab_result_submissions`; 0 claims abertos sem ciclo; **0 funções executáveis por `anon`/`authenticated`**; 3 laudos |
+| A-06 | Edge Function | **OK** — `parse-laudo` ACTIVE, versão 13 |
+| A-07 | App | **OK** — PR #29 incorporado (`34a5e17`); deploy de produção concluído; `CRON_SECRET` existe (confirmado pelo dono, valor não verificado) |
+| A-08 | Verificação antes da primeira execução do cron | **OK para este ponto** — 0 claims vencidos; 0 falhas de recuperação; 0 laudos em revisão; laudos por status: `concluido=1`, `erro=1`, `processando=1`. O laudo de PROD-1 ainda está preso, como esperado antes do cron |
+
+**Ainda não verificado em produção:**
+
+- Primeira execução do cron `recover-laudo-claims` (agendado para 06:30 UTC diariamente; o dono não localizou a tela de Cron Jobs para disparar à mão). Depois dela, o esperado é `laudo_preso = 0` e 1 laudo em `erro` com `stale_processing_recovered`.
+- Nenhuma leitura por IA, revisão, rejeição, reenvio ou lançamento manual foi exercitada em produção depois da aplicação.
+- Nenhum backup foi feito antes da aplicação (plano Free, S-05). O estado anterior do que foi escrito está registrado em A-01.
+
 ## 3. Pendências P0 abertas
 
 Fonte: [auditoria 2026-12-01, seção 3](relatorios/auditoria-geral-2026-12-01.md). Sprint de correção conforme o plano.
@@ -60,16 +85,16 @@ Fonte: [auditoria 2026-12-01, seção 3](relatorios/auditoria-geral-2026-12-01.m
 |---|---|---|
 | ~~P0-1~~ | ~~Faixa de referência com "até" vira valor do paciente~~ — corrigido na Sprint 1 (ITER-001, no `main`) | 1 |
 | ~~P0-2~~ | ~~Lançamento manual lê milhar pt-BR como decimal~~ — corrigido na Sprint 1 (`12.500` agora é recusado com mensagem, decisão D3) | 1 |
-| P0-3 | Laudo por IA trava após falha recuperável e prende 1 unidade de cota | 2 |
-| P0-4 | `recover_expired_laudo_claims` não é chamada por nada | 2 |
-| P0-5 | Cota mensal de IA nunca renova (`ai_quota_reset_date` nulo) — **confirmado em produção: 10/10 perfis** (P-04) | 2 |
+| P0-3 | Laudo por IA trava após falha recuperável e prende 1 unidade de cota — **correção aplicada em produção** (banco, Edge Function v13 e app, seção 2.2); fica aberto até uma leitura por IA real ser exercitada em produção | 2 |
+| P0-4 | `recover_expired_laudo_claims` não é chamada por nada — **rota de cron publicada e agendada** (diária, 06:30 UTC); fica aberto até a primeira execução ser conferida | 2 |
+| ~~P0-5~~ | ~~Cota mensal de IA nunca renova (`ai_quota_reset_date` nulo)~~ — **encerrado** em 2026-12-02: 0 de 10 perfis com reset nulo, 10 de 10 com ciclo de 30 dias (A-04) | 2 |
 | ~~P0-6~~ | ~~`20261118120000` e `20261119120000` sem evidência em produção~~ — **encerrado:** aplicadas (P-01 a P-03) | 0 |
 
 ### 3.1 Achados novos da conferência de produção (2026-12-01)
 
 | # | Achado | Evidência | Sprint |
 |---|---|---|---|
-| PROD-1 | 1 laudo preso em `processando` sem claim; a recuperação automática não o alcança | P-05.2, P-06.1 | 2 |
+| PROD-1 | 1 laudo preso em `processando` sem claim — a recuperação agora o alcança (cron); **ainda preso** até a primeira execução (A-08) | P-05.2, P-06.1, A-08 | 2 |
 | PROD-2 | Clínica ativa sem `clinic_admin` (só 2 vets); bloqueia a regra planejada "clínica ativa exige admin" | P-08.3 | 3 (escrita em produção com runbook) |
 | PROD-3 | Banco compartilhado com o app legado: `public.subscriptions` (1 linha) e `public.current_user_is_admin()` (SECURITY DEFINER, `search_path=public`, executável por `anon`), ambos fora do repositório | P-09.1–3, P-10.b | 3 (remover após confirmar S-02/S-03 e dependências) |
 | PROD-4 | Bucket público `assets` não declarado pelo repositório | P-09.6, S-06 | conteúdo (logo antiga) excluído pelo dono; remover o bucket vazio na 3 |

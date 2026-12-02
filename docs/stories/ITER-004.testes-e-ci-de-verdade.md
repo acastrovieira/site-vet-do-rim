@@ -552,7 +552,88 @@ Busca AC22 nas linhas adicionadas desde `525aaa3` (fora de `docs/stories/`): 0 o
 
 ## QA Results
 
-_A preencher pelo @qa em `*qa-gate`._
+### Review Date: 2026-12-02
+
+### Reviewed By: Quinn (Test Architect), iteração 1, base `525aaa3`, HEAD `1536316`
+
+**Decisão: FAIL.** O único bloqueador é REL-001: o job novo "E2E Authenticated (local)" quebra a run do CI real. Todo o resto foi verificado de forma independente e está verde. A correção é de uma linha no `ci.yml` e precisa de uma run nova como evidência.
+
+**Gates reexecutados pelo @qa (Node 22.23.5, da raiz):** `lint` exit 0 · `typecheck` exit 0 · `test` exit 0, 662/662, piso OK · `check:migrations` PASS (44, 7 transições) · `check:edge` PASS · `audit:staging` exit 0 · `build` exit 0 · `check:predeploy` exit 0 (Playwright 78 passed, 4 skipped pré-existentes, 0 failed) · `git diff 525aaa3..HEAD --stat -- supabase/` vazio.
+
+**CI real, run `46903089618` (`workflow_dispatch`, `1536316`), conclusão `failure`:**
+
+| Job | Resultado |
+|---|---|
+| Quality Gates | success (Node 22.18.0; 662/662; mesma cobertura do local; `fs.globSync` OK no 22.18) |
+| Build | success (artefato `web-build`) |
+| Database Contract | success (pgTAP 16 arquivos, 529 testes) |
+| Database Types | success (tipos gerados = commitados: prova real do AC10) |
+| Edge Runtime Contract | success |
+| E2E Public | success (78 passed, 4 skipped, contados no resumo) |
+| E2E Smoke (chromium-tablet-smoke / firefox-smoke / webkit-smoke) | success (2 / 3 / 3 passed) |
+| E2E Authenticated (hosted) gate | success (dormente, aviso) |
+| E2E Authenticated (hosted) | skipped (correto) |
+| **E2E Authenticated (local)** | **failure**. Defeito do workflow novo: `defaults.run.working-directory: web` com o passo "Check activation" antes do checkout (`No such file or directory`). Não é problema de ambiente nem pré-existente |
+
+Os 9 checks do ruleset batem com os `name:` reais e todos deram success. Artefatos `coverage` e `web-build` foram publicados.
+
+**Motores clínicos (AC7 a AC9), movimento puro confirmado:**
+- Fixtures: `git diff 747a5db 1ec2e9a -- web/tests/unit/support/characterization/` vazio, e também até HEAD. Em `926a057` (commit A), `web/src` está intacto em relação a `525aaa3`.
+- AST (script descartável): literais numéricos, operadores e strings de `FluidoterapiaCalculator.tsx`/`ReposicaoEletroliticaCalculator.tsx` em `747a5db` comparados com `lib/fluidoterapia-calculator.ts`/`lib/reposicao-eletrolitica-calculator.ts` em HEAD:
+  - fluidoterapia: 41/41 números, 42/42 operadores e 70/70 strings iguais;
+  - `K_TABLE`/`KCL_CONCENTRATIONS`/`BAG_SIZES_ML`: 21/21 números, na mesma ordem;
+  - os cinco `calc(e)` × `calcular*`: 39/39 números, inclusive **27,2** e 9,3, e 78/78 operadores, com `k < r.max` e `> 0.5` intactos.
+  - As strings só diferem nos nomes de campo do `FormData`, que ficaram no componente com os mesmos nomes.
+- Dieta sem diff.
+- Contenção: `ClinicalReviewNotice` e `noindex, follow` nas 3 páginas, fora do sitemap, e nenhuma página importa as calculadoras nem os motores.
+- **Mutações do @qa** (revertidas): cálcio 27,2→27,3 (2 falhas), `> 0.5`→`>= 0.5` (2), `k < r.max`→`<=` (2), 999→998 (1), gato 80→81 (4). Sobreviveu 27,2→27,21, por arredondamento a inteiro (TEST-001). O 27,2 está provado pela AST.
+
+**Handlers (AC5):**
+- A amostra de 6 rotas (2 cron, óbito, review/reject, export, reserve) afirma o efeito no fake: RPC e argumentos exatos com `p_clinic_id` da sessão, filtros `clinic_id`, nenhuma escrita na negação e sentinela fora do corpo.
+- **Mutações** (revertidas): sem `CRON_SECRET` (2 falhas), sem Bearer (1), óbito sem filtro `clinic_id` (2), reserve sem CSRF (1), export sem filtro `clinic_id` (1).
+- `p_clinic_id` do corpo no óbito: mutante equivalente, porque o parser recusa `clinic_id` no corpo com 400, o que está testado.
+
+**AC6:** contagem por AST, por nome de teste, `525aaa3` × HEAD: `production-safety` 347→347 e `frontend-safety` 300→300, 0 faltando.
+
+**Mudanças de comportamento do AC10/AC11:**
+- (a) papel fora do CHECK = sem vínculo: **aceito** (falha fechada, só alcançável com drift; MNT-002 low).
+- (b) `lab/export` descarta laudo com `resultado_ia` malformado sem log nem aviso: **aceito como mitigação** (antes, 500 na exportação inteira), com correção recomendada REQ-001 (medium, follow-up: `X-Export-Skipped`, aviso na UI, log sem PII).
+- (c) `toRpcJson`: **aceito** (mesma referência; não-JSON inatingível pelo HTTP; falha antes da RPC).
+
+**Triagem dos achados:**
+- ACHADO-1 e ACHADO-3: REL-002, low.
+- ACHADO-2: REQ-002, medium, porque grava dado clínico incompleto em silêncio.
+- **ACHADO-4: decidido.** O contrato é 404 `NOT_FOUND` uniforme, e a estratégia §4.1 foi ajustada; renomear o marcador do teste fica em TEST-002.
+- Os 10 achados clínicos são pré-existentes e não são defeito desta story. Ficam fixados nos `.cases.ts` e a ferramenta continua contida. Maior risco ao paciente na reativação:
+  - (1) hipercalemia recebe KCl;
+  - (2) `maxRate` ignorado;
+  - (5) produto de cálcio desconhecido calculado como cloreto;
+  - (3) dose negativa de bicarbonato;
+  - (7) extrapolação da dieta.
+- Só P1 e P3 constam do checklist clínico: CLIN-001 encaminha os outros 8 ao @po e ao veterinário.
+
+**Piso final (D1)** em `web/tests/coverage-floor.json`, `fase: final`, com nova entrada no `historico`:
+- `src/lib/**`: 90 linhas / 90 branches / 92 funções.
+- `src/app/api/**`: 91 / 78 / 93, com 21/21 rotas exigidas.
+- Os motores ficam em 95/90/100.
+- `npm test` com o piso final dá 662/662. Adulterar `branches` da api para 80 dá exit 1.
+- [AUTO-DECISION] `coverage-floor.test.ts` repetia o piso em números literais, o que quebra a catraca. A expectativa foi atualizada para o piso final e a regex "abaixo do piso 85%" ficou genérica, para manter a suíte verde. Derivar do `historico` fica em MNT-001.
+
+**Security scan do diff:** sem segredo real (só o JWT placeholder anon), 0 ref de produção e 0 `vetdorim.com.br`, e-mails só `@example.test`, nenhum `console.*` novo em `src`, service role fora de `'use client'`, nenhum `NEXT_PUBLIC_*` novo, ações por SHA, segredos e inputs só via `env:`, nenhuma migration nova.
+
+**Correções obrigatórias (por executor):**
+1. **@devops (REL-001, high):** em `.github/workflows/ci.yml`, job `e2e-auth-local`, pôr `working-directory: .` no passo "Check activation" (ou mover o gate para um job sem `defaults`). Depois, nova run de `workflow_dispatch` nesta branch, com o job local pulando com warning e a run em `success`.
+2. **@dev (recomendado junto, não obrigatório):** guardrail em `guardrails/ci-workflows.test.ts` contra passo `run:` antes do checkout em job com `defaults.run.working-directory`.
+
+**Não bloqueantes (follow-up):** REQ-001, REQ-002, REL-002 e TEST-001/TEST-002 (@dev); MNT-001 e MNT-002 (@dev, com @data-engineer no MNT-002); REL-003 e DOC-001 (`graphify` não executado) do @devops; CLIN-001 do @po + veterinário.
+
+**Não verificado:** E2E autenticado local e hospedado (nenhum rodou); workflows dormentes; run em `push`/`pull_request` e na `main`; ruleset importado e PR bloqueado (AC16a); CodeRabbit (sem WSL; revisão manual no lugar).
+
+[AUTO-DECISION] Status no FAIL → mantido `InReview` por instrução explícita do orquestrador (a task `qa-gate.md` prevê `InProgress`); o orquestrador decide a transição.
+
+### Gate Status
+
+Gate: FAIL → docs/qa/gates/ITER-004-testes-e-ci-de-verdade.yml
 
 ## Change Log
 
@@ -563,3 +644,4 @@ _A preencher pelo @qa em `*qa-gate`._
 | 2026-12-02 | 0.3.0 | Onda 0: estratégia de testes, inventário dos 37 arquivos, cobertura base medida, D1 (piso provisório) e D12 registrados em `docs/qa/estrategia-de-testes-e-cobertura.md` | @qa (Quinn) |
 | 2026-12-02 | 0.4.0 | Status: Ready → InProgress. Onda 1 (AC2, AC3, AC4, AC6): `npm test` por glob com proteção, cobertura nativa com piso de `tests/coverage-floor.json`, ESLint em `scripts/` e `tests/`, guardrails em `tests/unit/guardrails/`; 476 testes verdes, contagem de asserções preservada; D2 e D3 confirmados | @dev (Dex) |
 | 2026-12-02 | 0.5.0 | Status: InProgress → InReview. Onda 3 (@dev): AC10 (app usa o `Database` gerado, `database.ts` só deriva e mantém tipos auxiliares) e AC11 (8 casts eliminados, regra de lint com prova). Story consolidada: checkboxes das Ondas 2 a 4, File List e Dev Agent Record das Ondas 2a, 2b, 3 e 4; STATUS e README atualizados; 662 testes verdes; graphify não executado | @dev (Dex) |
+| 2026-12-02 | 0.5.1 | QA Gate FAIL (iteração 1). Status mantido em InReview por instrução do orquestrador. Motivo: REL-001, o job "E2E Authenticated (local)" falha antes do checkout e deixa a run 46903089618 em failure (os 9 checks obrigatórios passaram). Piso de cobertura final fixado (lib 90/90/92; api 91/78/93). ACHADO-4 decidido: 404 uniforme, estratégia §4.1 ajustada | @qa (Quinn) |

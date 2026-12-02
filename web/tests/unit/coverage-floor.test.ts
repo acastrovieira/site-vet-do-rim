@@ -238,7 +238,8 @@ test('AC3: tests/coverage-floor.json é válido, com os valores do @qa e histori
         [rule.linhasEscopoInteiro, rule.branches, rule.funcoes],
       ]),
     ),
-    { 'src/lib/**': [85, 88, 92], 'src/app/api/**': [16, null, null] },
+    // Piso final fixado pelo @qa no *qa-gate da ITER-004 (historico, fase "final").
+    { 'src/lib/**': [90, 90, 92], 'src/app/api/**': [91, 78, 93] },
   )
 })
 
@@ -246,7 +247,7 @@ test('AC3: o verificador sai com código != 0 abaixo do piso e com lcov ausente'
   const scratch = mkdtempSync(join(tmpdir(), 'coverage-floor-cli-'))
   try {
     const lcovPath = join(scratch, 'lcov.info')
-    // Só um arquivo de src/lib carregado: o escopo inteiro fica muito abaixo de 85%.
+    // Só um arquivo de src/lib carregado: o escopo inteiro fica muito abaixo do piso versionado.
     writeFileSync(lcovPath, record('src/lib/aki-grading.ts', { LF: 92, LH: 92, BRF: 1, BRH: 1, FNF: 1, FNH: 1 }))
     const summaryPath = join(scratch, 'summary.md')
     const cli = (args: string[]) =>
@@ -257,7 +258,7 @@ test('AC3: o verificador sai com código != 0 abaixo do piso e com lcov ausente'
 
     const below = cli(['--lcov', lcovPath])
     assert.equal(below.status, 1)
-    assert.match(below.stdout, /src\/lib\/\*\*: linhasEscopoInteiro .* abaixo do piso 85%/)
+    assert.match(below.stdout, /src\/lib\/\*\*: linhasEscopoInteiro .* abaixo do piso \d+%/)
     assert.match(readFileSync(summaryPath, 'utf8'), /Piso de cobertura: FALHOU/)
 
     const missing = cli(['--lcov', join(scratch, 'nao-existe.info')])

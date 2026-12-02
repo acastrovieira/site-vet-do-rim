@@ -1,0 +1,316 @@
+schema: 1
+storyId: ITER-004
+story: 'ITER-004'
+title: 'Testes e CI de verdade (Sprint 4)'
+verdict: FAIL
+gate: FAIL
+iteration: 1
+status_reason: >-
+  O código, os testes, os motores clínicos e os 9 checks obrigatórios estão verdes, em local e no CI
+  real (run 46903089618). Mas o job novo "E2E Authenticated (local)" falha antes de checar a ativação:
+  o passo roda sem checkout, com working-directory web. Com isso a run do CI termina em failure, e o
+  AC14 ("pula com aviso explícito") e o AC23 (CI remoto verde) não estão cumpridos. A correção é de uma
+  linha no workflow e precisa de uma nova run como evidência (REL-001).
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-02T14:45:00Z'
+base: 525aaa3
+head: 1536316
+branch: claude/great-euler-fw4v1w
+story_status_transition: >-
+  Nenhuma. O Status continua InReview, por instrução explícita do orquestrador para FAIL
+  (qa-gate.md prevê InReview -> InProgress). Ver [AUTO-DECISION] em QA Results.
+
+gates_rerun_by_qa:
+  node_local: 'v22.23.5 (o CI usa 22.18.0)'
+  lint: 'exit 0 (eslint src/ scripts/ tests/; 0 erros, 0 avisos)'
+  typecheck: 'exit 0'
+  unit_tests: >-
+    exit 0. 662/662 pass, 0 fail, 0 skipped, piso OK. Repetido depois do piso final: 662/662, piso
+    final OK.
+  coverage_measured: >-
+    src/lib/** 64/71 carregados, 91,51% linhas no escopo inteiro, 91,22% branches, 93,41% funções.
+    src/app/api/** 21/21 carregados, 92,39% / 79,55% / 94,55%. src/** 89/209, 36,33% (só relatório).
+    Motores: dieta 99,54/94,12/100; fluidoterapia e eletrólitos 100/100/100. No CI (Node 22.18.0) os
+    números são idênticos.
+  check_migrations: 'PASS, 44 active files, 7 disclosed transitions'
+  check_edge: 'PASS'
+  audit_staging: 'exit 0 (plan-only, sem rede)'
+  build: 'exit 0'
+  check_predeploy: 'exit 0. Playwright 78 passed, 4 skipped (auth.spec.ts, credenciais E2E_*, pré-existentes), 0 failed'
+  supabase_diff: 'git diff 525aaa3..HEAD --stat -- supabase/: vazio (migrations, testes, .staged e parse-laudo/database.types.ts intocados)'
+
+ci_real:
+  run_id: 46903089618
+  event: workflow_dispatch
+  head_sha: 1536316d8e030ab6560b8b0eb67050b40809e8aa
+  conclusion: failure
+  jobs:
+    - { name: 'Quality Gates', conclusion: success, note: 'Node 22.18.0; 662/662; piso OK; fs.globSync funciona no 22.18 (pendência da Onda 1 fechada)' }
+    - { name: 'Build', conclusion: success, note: 'artefato web-build publicado' }
+    - { name: 'Database Contract', conclusion: success, note: 'pgTAP Files=16, Tests=529, PASS' }
+    - { name: 'Database Types', conclusion: success, note: 'gerado pela CLI 2.107.0 = commitado ("sem diferença em relação ao commit"); prova real do AC10 no CI' }
+    - { name: 'Edge Runtime Contract', conclusion: success }
+    - { name: 'E2E Public', conclusion: success, note: '78 passed, 4 skipped, com aviso de pulados no resumo' }
+    - { name: 'E2E Smoke (chromium-tablet-smoke)', conclusion: success, note: '2 passed' }
+    - { name: 'E2E Smoke (firefox-smoke)', conclusion: success, note: '3 passed' }
+    - { name: 'E2E Smoke (webkit-smoke)', conclusion: success, note: '3 passed' }
+    - { name: 'E2E Authenticated (hosted) gate', conclusion: success, note: 'dormente, pulou com aviso' }
+    - { name: 'E2E Authenticated (hosted)', conclusion: skipped, note: 'correto: gate desativado' }
+    - { name: 'E2E Authenticated (local)', conclusion: failure, note: 'REL-001: defeito do workflow novo' }
+  required_checks_vs_ruleset: 'Os 9 contexts de .github/rulesets/main.json batem com os name: dos jobs, e os 9 deram success.'
+  artifacts: 'coverage (lcov + coverage-summary.md) e web-build'
+
+clinical_engines_pure_move:
+  commit_a: '926a057 (caracterização, git diff 525aaa3 926a057 -- web/src vazio); 747a5db (casos extras, web/src ainda intacto)'
+  commit_b: '1ec2e9a (extração)'
+  fixtures: 'git diff 747a5db 1ec2e9a -- web/tests/unit/support/characterization/ vazio; 747a5db..HEAD também vazio'
+  ast_compare: >-
+    Script descartável do @qa, por AST (typescript), comparou os multiconjuntos de literais numéricos,
+    operadores (binários, unários, ternário, non-null) e strings, entre o .tsx em 747a5db e o .ts em
+    HEAD. (1) Fluidoterapia, constantes + calcMaintenance + calculate: 41/41 números, 42/42
+    operadores e 70/70 strings, todos iguais. (2) handleSubmit antigo x prepararFluidoterapia: números
+    (0, 0, 200) e 10 operadores iguais; as strings só diferem nos nomes de campo do FormData, que
+    ficaram no componente com os mesmos nomes. (3) Eletrólitos, K_TABLE + KCL_CONCENTRATIONS +
+    BAG_SIZES_ML: 21/21 números iguais, na mesma ordem. (4) Os cinco calc(e) x calcular*: 39/39
+    números (inclusive 27.2, 9.3, 0.045, 0.02, 0.875, 0.225, 0.3, 14, 0.5 x4, 6, 4) e 78/78
+    operadores iguais (k < r.max e > 0.5 preservados); strings iguais, salvo os nomes de campo do
+    FormData. round1/round0 ficaram no componente, com a mesma definição. A dieta não mudou
+    (diff 525aaa3..HEAD vazio em dieta-renal-calculator.ts e DietaRenalCalculator.tsx).
+  containment: >-
+    As 3 páginas mantêm ClinicalReviewNotice e robots { index: false, follow: true }, com imports
+    só de Header, Footer, ClinicalReviewNotice e ícone. Nenhuma página importa os componentes
+    calculadores nem os módulos novos (só os dois componentes os importam). sitemap.ts não lista as 3.
+  mutations_by_qa: >-
+    Rodadas contra os 3 testes de caracterização (26 testes). Revertidas com git checkout; a árvore
+    voltou limpa. Cálcio 27.2->27.3: 2 falhas. Potássio > 0.5 -> >= 0.5: 2 falhas. k < r.max ->
+    k <= r.max: 2 falhas. Fluido 999->998: 1 falha. Fluido gato 80->81: 4 falhas. Cálcio
+    27.2->27.21: SOBREVIVEU, porque elementalCa é arredondado ao inteiro e não há caso de cloreto
+    com volume grande (TEST-001, low). O literal 27.2 está provado intacto pela comparação de AST.
+
+route_handlers_ac5:
+  sample: >-
+    Amostra de 6 rotas: cron/purge-claim-events, cron/recover-laudo-claims, pets/[id]/obito,
+    laudos/[id]/review/reject, lab/export, laudos/reserve. Todas afirmam o efeito no fake:
+    rpcCalls com nome e argumentos exatos (p_clinic_id da sessão), filtros eq clinic_id
+    registrados, cookie gravado ou não gravado, nada escrito na negação e sentinela de erro interno
+    ausente do corpo.
+  mutations_by_qa: >-
+    Revertidas; árvore limpa. R1a, sem a checagem de CRON_SECRET (503): 2 falhas. R1b, sem a
+    checagem do Bearer (401): 1 falha. R2b, obito sem .eq clinic_id na leitura do pet: 2 falhas.
+    R3, reserve sem assertSameOriginMutation: 1 falha. R4, export sem filtro clinic_id nos laudos:
+    1 falha. R2a, obito com p_clinic_id = corpo.clinic_id ?? sessão: 0 falhas, mas é mutante
+    equivalente, porque parsePetDeathPayload recusa clinic_id no corpo com 400 (teste
+    "clinic_id no corpo"), então o valor do corpo nunca chega à RPC.
+
+ac6_assert_counts_sample: >-
+  AST, por nome de teste, 525aaa3 x HEAD (somando as metades divididas onde quer que estejam):
+  production-safety 45 testes, 347 asserts antes e 347 depois, 0 faltando, 0 divergências.
+  frontend-safety 51 testes, 300 e 300, 0 faltando, 0 divergências.
+
+runtime_behavior_changes_ac10_ac11:
+  server_clinic_context_role: >-
+    ACEITO. Um papel fora do CHECK só existe com drift de schema. A guarda falha fechada (sem
+    vínculo) e, com cookie de clínica preferida, cai na primeira membership ativa, que também é do
+    usuário. Não há escalada. Fica uma dívida baixa (MNT-002): a lista não está amarrada ao CHECK
+    por guardrail.
+  lab_export_drop_malformed: >-
+    ACEITO COMO MITIGAÇÃO, com correção recomendada (REQ-001, medium, não bloqueia). Antes, a
+    exportação inteira dava 500; agora o laudo malformado some do arquivo sem log nem aviso ao
+    usuário. O descarte silencioso de laudo não-objeto já existia antes. Num export clínico, a
+    omissão silenciosa pode ser lida como "exame inexistente".
+  to_rpc_json: >-
+    ACEITO. Devolve a mesma referência para dado válido, e os payloads vêm de JSON parseado ou de
+    resultado_ia lido do banco. Não-JSON é inatingível pelo HTTP; se ocorrer, a rota cai no catch
+    antes da RPC (falha fechada).
+
+security_scan:
+  secrets: >-
+    0 tokens reais no diff 525aaa3..HEAD. O único JWT é o placeholder anon com assinatura
+    "placeholder", já usado nos workflows antigos. Segredos só via env:, nenhum secrets/vars
+    expandido em run:, e inputs/github.event também só via env:.
+  production_refs: '0 ocorrências do ref de produção (STATUS S-01) e de vetdorim.com.br nas linhas adicionadas (fora de docs/stories e STATUS)'
+  pii: 'E-mails só @example.test; 0 padrões de CPF; nenhum console.* novo em web/src'
+  service_role: "Nenhum arquivo 'use client' importa supabase/service ou SERVICE_ROLE; nenhum NEXT_PUBLIC_* novo em web/src"
+  workflows: >-
+    Ações por SHA de 40 caracteres (0 sem pin), persist-credentials: false, ci.yml com
+    contents: read e os dormentes com permissions: {} no topo e contents: read por job. Os jobs
+    dormentes falham fechado com mensagem, recusam ref de staging igual ao de produção, e o deploy
+    para produção exige a main mais EDGE_DEPLOY_PRODUCTION_PRECONDITION. A exceção é REL-001.
+  migrations: 'Nenhuma nova; supabase/ intocado'
+
+issues:
+  - id: REL-001
+    severity: high
+    category: reliability
+    owner: '@devops'
+    blocking: true
+    status: open
+    finding: >-
+      O job "E2E Authenticated (local)" (.github/workflows/ci.yml:428-450) tem
+      defaults.run.working-directory: web, e o primeiro passo, "Check activation", roda antes do
+      checkout. No CI real: "An error occurred trying to start process '/usr/bin/bash' with working
+      directory '.../web'. No such file or directory". O job falha em vez de pular com aviso, e a
+      run inteira fica failure em todo push ou PR. Defeito do workflow novo, não do ambiente nem
+      pré-existente. Os outros gates de ativação não têm o problema: o hosted gate e os de
+      staging/deploy-edge-function não têm defaults, e o schema-drift não define working-directory
+      no passo do gate.
+    suggested_action: >-
+      Pôr working-directory: . no passo "Check activation" (ou separar o gate num job sem defaults,
+      como o hosted). Depois, nova run por workflow_dispatch com os 12 jobs no estado esperado (o
+      local pulado com warning e conclusion success). @dev, recomendado: guardrail em
+      ci-workflows.test.ts que reprove passo run: anterior ao checkout em job com
+      defaults.run.working-directory.
+  - id: REQ-001
+    severity: medium
+    category: requirements
+    owner: '@dev (decisão de produto do dono)'
+    blocking: false
+    status: open
+    finding: >-
+      lab/export descarta em silêncio o laudo com resultado_ia malformado (AC11): sem log, sem
+      cabeçalho e sem aviso no arquivo. É mudança de comportamento numa story "sem mudar
+      comportamento", aceitável porque troca 500 por exportação parcial.
+    suggested_action: >-
+      Story de follow-up: contar os laudos descartados, devolver X-Export-Skipped: <n> (como o
+      X-Export-Truncated), mostrar o aviso na UI e registrar console.error só com contagem e código,
+      sem id nem PII.
+  - id: REQ-002
+    severity: medium
+    category: requirements
+    owner: '@dev'
+    blocking: false
+    status: open
+    finding: >-
+      ACHADO-2 (pré-existente): exames-manuais grava o exame com paciente.tutor='' quando a leitura
+      do tutor falha, sem log. É dado clínico persistido incompleto, em silêncio.
+    suggested_action: 'Falhar fechado (503 LOOKUP_FAILED) ou registrar evento sem PII; o teste [ACHADO-2] passa a afirmar o novo contrato.'
+  - id: REL-002
+    severity: low
+    category: reliability
+    owner: '@dev'
+    blocking: false
+    status: open
+    finding: >-
+      ACHADO-1 e ACHADO-3 (pré-existentes): falha do banco ao ler o pet vira 404 (lab/export "Pet
+      não encontrado"; results-local PET_NOT_FOUND) em vez de 503, sem log. Não vaza dado; induz o
+      usuário a erro e esconde incidente.
+    suggested_action: 'Mapear erro de leitura para 503 LOOKUP_FAILED com log só do code; atualizar os testes [ACHADO-1]/[ACHADO-3].'
+  - id: TEST-001
+    severity: low
+    category: tests
+    owner: '@dev'
+    blocking: false
+    status: open
+    finding: 'A mutação 27.2 -> 27.21 no cálcio (cloreto) sobrevive: elementalCa é inteiro e os casos de cloreto têm volume pequeno.'
+    suggested_action: 'Caso de caracterização de cloreto com volume grande (por exemplo dose 3, peso 100), com o valor capturado por execução no código atual.'
+  - id: TEST-002
+    severity: low
+    category: tests
+    owner: '@dev'
+    blocking: false
+    status: open
+    finding: 'ACHADO-4 decidido pelo @qa: 404 NOT_FOUND uniforme é o contrato de lab/active-clinic. A estratégia §4.1 foi ajustada. O teste ainda leva o marcador [DIVERGÊNCIA §4.1] e o comentário "a decidir".'
+    suggested_action: 'Renomear o teste e o comentário para o contrato decidido.'
+  - id: MNT-001
+    severity: low
+    category: maintainability
+    owner: '@dev'
+    blocking: false
+    status: open (mitigada pelo @qa neste gate)
+    finding: >-
+      coverage-floor.test.ts fixava os valores do piso (85/88/92, 16) e a regex "abaixo do piso 85%",
+      uma segunda fonte que quebra a catraca a cada subida. O @qa atualizou a expectativa para o
+      piso final e tornou a regex genérica (\d+%) para manter a suíte verde.
+    suggested_action: 'Derivar a expectativa da última entrada de historico em vez de números literais.'
+  - id: MNT-002
+    severity: low
+    category: maintainability
+    owner: '@dev / @data-engineer'
+    blocking: false
+    status: open
+    finding: 'CLINIC_MEMBERSHIP_ROLES (server-clinic-context.ts) é lista à mão; um papel novo no CHECK seria tratado como sem vínculo, em silêncio.'
+    suggested_action: 'Guardrail que compare a lista com o CHECK de clinic_memberships.role nas migrations.'
+  - id: REL-003
+    severity: low
+    category: reliability
+    owner: '@devops'
+    blocking: false
+    status: open
+    finding: 'schema-drift.yml chama psql no runner ubuntu-latest (hoje ubuntu-26.04); não verificado se o cliente vem na imagem.'
+    suggested_action: 'Conferir na 1ª ativação (AC18a) ou instalar postgresql-client fixado.'
+  - id: DOC-001
+    severity: low
+    category: docs
+    owner: '@devops'
+    blocking: false
+    status: open
+    finding: 'AC23: graphify update . não executado (graphify não instalado no ambiente).'
+    suggested_action: 'Executar quando o graphify estiver disponível; graphify-out/ é ignorado pelo git.'
+  - id: CLIN-001
+    severity: medium
+    category: requirements
+    owner: '@po + veterinário (dono)'
+    blocking: false
+    status: open (pré-existente; não é defeito desta story)
+    finding: >-
+      10 achados clínicos dos motores fixados como comportamento atual nos .cases.ts (19 marcações
+      ACHADO). Nenhum paciente está exposto hoje: as 3 páginas não renderizam as calculadoras. Maior
+      risco para o paciente: (1) K+ >= 3,5, inclusive hipercalemia, recebe KCl sem teto (P1 do
+      checklist clínico); (2) maxRate por faixa ignorado, alerta só acima de 0,5 mEq/kg/h, até 10x
+      o teto da faixa de manutenção (P3); (5) cálcio de produto não reconhecido usa o fator do
+      cloreto (27,2 em vez de 9,3, cerca de 3x o Ca elementar exibido); (3) valores negativos geram
+      dose negativa de bicarbonato; (7) a dieta extrapola fora da tabela do fabricante e só adverte
+      acima de 1,2x. Os itens 4, 6, 8, 9 e 10 são de risco menor ou só alcançáveis fora da UI.
+    suggested_action: >-
+      Registrar os 8 achados que ainda não estão em docs/clinical/homologacao-clinica-checklist-2026-11-19.md
+      (lá só constam P1 e P3) e levar ao veterinário antes de qualquer reativação (Sprint 8).
+      Manter a contenção.
+
+ac_trace:
+  AC1: 'Atendido (Onda 0; estratégia com inventário, base medida, D1, D12; §4.1 ajustado neste gate).'
+  AC2: 'Atendido. Glob tests/unit/**/*.test.ts com proteção contra divergência; lista manual removida; no CI 662 testes.'
+  AC3: 'Atendido. lcov + resumo; piso de arquivo versionado único; adulteração do @qa (branches da api 80 > 79,55) -> exit 1.'
+  AC4: 'Atendido. lint em src/, scripts/ e tests/, 0 erros e 0 avisos; regras desligadas com motivo.'
+  AC5: 'Atendido. 21/21 rotas carregadas, exigirTodosCarregados true, exceções vazias; amostra e mutações acima.'
+  AC6: 'Atendido. Amostra AST 525aaa3 x HEAD em 2 arquivos divididos: 0 asserção perdida.'
+  AC7: 'Atendido. Caracterização em 926a057 com web/src intacto; cabeçalhos presentes.'
+  AC8: 'Atendido. Movimento puro provado por AST (constantes, literais, operadores, strings) e fixtures sem diff.'
+  AC9: 'Atendido. Notice + noindex + fora do sitemap; nenhuma página importa os motores.'
+  AC10: 'Atendido. Database Types no CI real: gerado = commitado; prova de adulteração em teste.'
+  AC11: 'Atendido. 0 "as unknown as" em web/src, com regra de lint provada; 2 mudanças de comportamento classificadas acima.'
+  AC12: 'Atendido no repositório; node.js.yml removido, um build com artefato, smoke contra next start, os 9 checks verdes no CI.'
+  AC13: 'Atendido. tests/e2e-groups.json é a fonte única, consumida por CI e predeploy; teste de spec sem grupo.'
+  AC14: 'NÃO ATENDIDO na parte "pronto no repositório": o job local não pula com aviso, falha (REL-001). O hosted pula corretamente. AC14a [Dono]: pendente, não bloqueia.'
+  AC15: 'Atendido no repositório (staging.yml dormente, falha fechado; runbook staging-supabase.md). AC15a [Dono] pendente.'
+  AC16: 'Atendido no repositório (ruleset com os 9 checks = nomes reais dos jobs; runbook). AC16a [Dono] pendente.'
+  AC17: 'Atendido no repositório (deploy-edge-function.yml dormente, Environment, pré-condição das migrations). AC17a [Dono] pendente.'
+  AC18: 'Atendido no repositório (schema-drift.yml somente leitura, adendo ao ADR-002). AC18a [Dono] pendente; REL-003.'
+  AC19: 'Atendido. Resumo e artefato coverage publicados no CI real.'
+  AC20: 'Atendido. Database Types está no ruleset pelo name exato.'
+  AC21: 'Atendido. Runbook iter-004-ativacao-ci-staging.md existe e está indexado.'
+  AC22: 'Atendido. Security scan sem achado; nenhuma migration nova.'
+  AC23: 'Parcial. Gates locais todos verdes, inclusive predeploy; CI remoto com failure (REL-001); graphify não executado (DOC-001).'
+  AC24: 'Este gate.'
+
+coverage_floor_final:
+  file: web/tests/coverage-floor.json
+  fase: final
+  rule: 'max(provisório, floor(medido) − 1)'
+  values:
+    'src/lib/**': { linhasEscopoInteiro: 90, branches: 90, funcoes: 92 }
+    'src/app/api/**': { linhasEscopoInteiro: 91, branches: 78, funcoes: 93, exigirTodosCarregados: true }
+    porArquivo: 'motores mantidos em 95/90/100 (§3.4 fixa só os escopos A e B)'
+  verified: 'npm test 662/662 com o piso final; adulteração (api branches 80) -> exit 1'
+
+observations_not_verifiable_here:
+  - 'CodeRabbit: a CLI só roda em WSL, indisponível aqui; revisão manual registrada.'
+  - 'Workflows dormentes (staging, deploy-edge-function, schema-drift, E2E hospedado) só rodam depois da ativação pelo dono.'
+  - 'E2E autenticado local (AC14, opção a) não foi executado nem localmente nem no CI.'
+  - 'Proteção da main: o ruleset não foi importado; nenhum PR de teste bloqueado (AC16a).'
+  - 'Run da main e de pull_request (só workflow_dispatch na branch foi observado).'
+
+waiver: { active: false }
+next:
+  agent: '@devops'
+  command: 'corrigir REL-001 em ci.yml e disparar nova run de workflow_dispatch nesta branch'
+  then: '@qa re-gate (iteração 2), focado em REL-001 e na run nova; os demais itens são follow-up não bloqueante'

@@ -97,6 +97,7 @@ Fonte: [auditoria 2026-12-01, seção 3](relatorios/auditoria-geral-2026-12-01.m
 | 2026-12-02 | **CSP híbrida (ITER-003, D12 revista):** nonce só na área logada e nas páginas de autenticação que coletam credencial; páginas públicas voltam a ser estáticas, com cache de borda, e CSP compatível com conteúdo estático (sem nonce). Verificação: duas requisições à mesma página pública reutilizam o HTML em cache; duas requisições autenticadas recebem nonces diferentes (local feito; cache de borda real no Preview, runbook ITER-003 §4.6). | Dono |
 | 2026-12-02 | **Falha fechada do login aceita (ITER-003, SEC-001/ADV-04c):** `/auth/callback` e `/auth/confirmar/verificar` respondem 503 se o contador estiver indisponível ou faltar `RATE_LIMIT_IP_PEPPER`. Condições: segredo validado antes de promover o deploy (runbook §4.5); alerta à equipe se ocorrer em produção (evento `distributed_rate_limit_unavailable`, limiar 1; depende do log drain, D11); usuário vê página de indisponibilidade temporária em português. | Dono |
 | 2026-12-02 | **ITER-002 antes da ITER-003 (caminho A, D16):** as 6 migrations da `ITER-002` vão em janela própria, validadas pelo runbook dela; só depois as 7 da `ITER-003`. Caminho B (mesma janela) não escolhido. | Dono |
+| 2026-12-02 | **Decisão #3 do plano (D1 da ITER-005): ramo A.** O resultado dos estágios IRIS 2–4 fica **aberto com aviso** de que deve ser confirmado pelo médico-veterinário, sem barreira de cadastro nesse ponto; o funil deixa de oferecer "criar conta" para desbloquear conduta. Alternativa descartada: só com conta profissional. Registrada pelo @po na validação da [`ITER-005`](stories/ITER-005.acessibilidade-e-ux.md). | Dono |
 | 2026-12-02 | **PROD-2 (ITER-003, D14) pendente de identificação:** o dono não sabe qual das duas memberships `vet` vira `clinic_admin`; até decidir, as permissões ficam como estão e o `db push` da `ITER-003` não começa. Ver pendência D14 abaixo. | Dono |
 
 ### Pendentes do dono
@@ -105,7 +106,6 @@ Fonte: [plano, "Decisões pendentes do dono"](plano-iteracao-2026-12.md).
 
 | # | Decisão | Bloqueia |
 |---|---|---|
-| 3 | Resultado dos estágios IRIS 2–4: aberto com aviso ou só com conta profissional | Sprint 5 |
 | 4 | Prazos de retenção de laudos e cadastros | Sprint 7 |
 | 5 | Quais funções do legado valem trazer | Sprint 8 |
 | ITER-003 D14 | Qual membership vira `clinic_admin` (PROD-2). **Falta:** o dono rodar a consulta somente leitura do runbook ITER-003 §3.0 (devolve `clinic_id` + `user_id`, clínica, papel, status e data de cada membership ativa), comparar o `user_id` em *Authentication* → *Users* (sem copiar e-mail ou nome para documento ou conversa) e designar uma membership. Até lá, permissões inalteradas | **Aplicação** da `ITER-003` em produção (runbook, passo 3 e, por consequência, o `db push` do passo 5) |

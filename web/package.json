@@ -15,6 +15,7 @@
     "lint:fix": "eslint src/ --fix",
     "typecheck": "tsc --noEmit",
     "test": "node scripts/run-unit-tests.mjs",
+    "check:coverage": "node scripts/check-coverage-floor.mjs",
     "check:migrations": "node scripts/verify-migration-integrity.mjs --check",
     "check:edge": "node scripts/verify-edge-functions.mjs",
     "check:sprint-3-safety": "node scripts/verify-sprint-3-safety.mjs",

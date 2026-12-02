@@ -4,8 +4,134 @@ story: 'ITER-005'
 title: 'Acessibilidade e UX (Sprint 5)'
 verdict: CONCERNS
 gate: CONCERNS
-iteration: 1
+iteration: 2
 status_reason: >-
+  Re-gate (iteração 2) restrito ao delta df056b8..39a305e. A condição da iteração 1 (CLIN-005 e CLIN-006 decididos pelo
+  dono e corrigidos antes de produção) foi cumprida: a decisão do dono ("zero digitado é resultado inválido; campo em
+  branco é não avaliado") está implementada em parseIrisForm, coberta por teste unitário e de navegador, e as 5 mutações
+  do @qa foram pegas. Gates reexecutados verdes (lint, typecheck, test 748/748 com piso, check:predeploy exit 0 com
+  Playwright 154 passed / 4 skipped / 0 failed) e a run real 46971935232 (39a305e) terminou success na tentativa 1. O axe
+  ad hoc no novo estado de erro deu 0 violações nos dois temas. Segue CONCERNS, e não PASS, porque (1) a extensão
+  "texto não numérico é inválido" não acontece no navegador: o input type=number entrega "" para entrada malformada
+  ("1e", "--5", "-") e a tela mostra "Não avaliado" (CLIN-008, novo, medium); (2) CLIN-007 ficou mais grave na prática:
+  provado agora no UPC, "0,5" vira 5 e "0,05" vira 5, ambos classificados como "Proteinúrico"; (3) REL-005 apareceu
+  de novo no CI, agora no firefox-smoke, mascarado pelo retry (1 flaky, job verde); (4) TEST-005 segue aberto.
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-02T22:30:00Z'
+base: a67c640
+head: 39a305e
+delta_reviewed: 'df056b8..39a305e (ecaf198 web/AGENTS.md; 20b3362 docs do gate 1; 39a305e correção da IRIS)'
+branch: claude/great-euler-fw4v1w
+story_status_transition: >-
+  Done -> Done (CONCERNS sem bloqueador). Pronto em local/CI; nada em produção; leitor de tela real pendente do dono
+  (AC24a). A condição de produção da iteração 1 (CLIN-005/CLIN-006) está satisfeita.
+
+iteration_2:
+  owner_decision: >-
+    Dono (veterinário), 2026-12-02, ao orquestrador: "se digitar zero tem que falar que o resultado é inválido; se não
+    preencher o campo mostra como não avaliado". Vale para SDMA, UPC e pressão arterial. O orquestrador estendeu a regra do
+    zero a negativo e a texto não numérico. Registrada também em docs/STATUS.md (decisões). Diverge da recomendação do @qa
+    na iteração 1 (passar UPC 0 ao motor); vale a decisão do dono.
+  delta_reading:
+    engine_diff: 'git diff a67c640..HEAD -- web/src/lib/tfg-calculator.ts vazio'
+    ecaf198: 'Só o bloco do Next em web/AGENTS.md (gerado pelo next dev). Sem código.'
+    clinical_text: >-
+      Único texto novo: IRIS_OPTIONAL_INVALID_MESSAGE = "Resultado não é válido" (palavras do dono). Os rótulos de SDMA,
+      UPC e pressão viraram constantes com o mesmo texto. O µ do rótulo SDMA_LABEL é U+00B5 (como em df056b8); as faixas e
+      a unidade seguem com μ U+03BC. Conferido por code point.
+    rule_by_reading: >-
+      readOptional: trim; "" -> { undefined, invalid: false }; Number(text) não finito ou <= 0 -> invalid; senão o valor
+      passa intacto. parseIrisForm junta os erros dos 3 opcionais aos de espécie/creatinina e devolve input null se houver
+      qualquer erro. O componente passa error= aos 3 Field, limpa o erro do próprio campo no onChange e o ERROR_FIELDS
+      inclui os 3 rótulos na ordem do DOM (resumo e foco no primeiro inválido).
+  number_vs_parsefloat:
+    browser_probe: >-
+      Chrome do ambiente, locale en-US e pt-BR, digitando num input type=number e lendo FormData: "1e2" -> "1e2" (100,
+      OK); "+5" -> "5"; ".5" -> ".5" (0,5, OK); "5." -> "5"; " 5" -> "5"; "0", "0.0", "00", "0e5" -> inválido; "-1" ->
+      inválido; "1e-400" -> 0 -> inválido (correto, é zero); "1e400" -> "" (badInput) -> não avaliado; "abc" é bloqueado
+      na digitação; "1e", "--5", "-", "e" -> "" (badInput) -> não avaliado; "1,5" -> "15" e "0,5" -> "05" (CLIN-007).
+    conclusion: >-
+      Number() não recusa nenhuma entrada legítima que o type=number entrega: o navegador já sanitiza o valor para o
+      formato de número de ponto flutuante do HTML, que Number() aceita por inteiro. O que Number() aceita e parseFloat
+      não (hex "0x10") só chega por FormData forjado, e a página é estática, sem servidor. A diferença entre os dois para a
+      creatinina (parseFloat, regra antiga) é inalcançável pela interface hoje; aceitável, sem issue própria. Unificar o
+      parsing entra na story do CLIN-007, que vai trocar type=number por texto (aí a diferença passa a importar).
+  mutations_by_qa:
+    - 'MA value <= 0 -> value < 0 em readOptional: teste "decisão do dono" falha (detectada)'
+    - 'MB1 sem a checagem de pressao.invalid: falha (detectada)'
+    - 'MB2 sem a checagem de sdma.invalid: falha (detectada)'
+    - 'MB3 sem a checagem de upc.invalid: falha (detectada)'
+    - 'MC readOptional devolve invalid: false para não numérico (zero/negativo continuam inválidos): falha (detectada, pelo caso "abc")'
+    - 'Todas revertidas com git checkout; git status limpo conferido depois de cada uma.'
+  browser_checks_by_qa:
+    error_state: >-
+      next start do build de produção de 39a305e: SDMA 0 + UPC -1 + PA 0 -> 3 mensagens "Resultado não é válido", resumo
+      "3 campos com erro: SDMA (µg/dL), Razão UPC (proteína/creatinina urinária), Pressão arterial sistólica (mmHg).",
+      foco em #sdma, sem resultado. Só UPC 0 -> resumo "1 campo com erro: Razão UPC (...)", foco em #upc. Os 5 erros
+      juntos (sem espécie, sem creatinina, 3 opcionais) -> resumo com 5 nomes na ordem do DOM.
+    bad_input: >-
+      Digitando "1e" no UPC, "--5" no SDMA ou "-" na pressão (com gato e creatinina 3,5): nenhuma mensagem de erro, o
+      estágio aparece e o subestágio correspondente sai "Não avaliado" (CLIN-008).
+    decimal_comma_optional: >-
+      Digitando "0,5" no UPC: valor "05" -> 5 -> "Proteinúria: Proteinúrico". "0,05" -> 5 -> "Proteinúrico" (deveria ser
+      não proteinúrico). Prova o CLIN-007 num campo opcional, onde valores abaixo de 1 são a regra.
+  axe_error_state:
+    run_by_qa: >-
+      Ad hoc (script fora do repositório, mesmas tags wcag2a/2aa/21a/21aa, @axe-core/playwright 4.14.1, mesmo preparo de
+      tema/consentimento do a11y-scenarios.ts), nos temas claro e escuro, em 3 estados: 3 opcionais inválidos; só UPC
+      inválido; espécie + creatinina + 3 opcionais inválidos. 0 violações nos 6. Incomplete: color-contrast 17 nós em
+      todos (gradiente/sobreposição, limite já registrado).
+    recommendation: >-
+      Vale acrescentar um cenário "iris-erro-opcional" ao a11y-scenarios.ts (ex.: gato, creatinina 3,5, UPC 0 e pressão
+      -1), porque é um estado novo com aria-invalid e descrição de erro em campos que antes nunca tinham erro. Dono:
+      @dev. Não acrescentado pelo @qa.
+
+gates_rerun_by_qa_iteration_2:
+  node_local: 'v22.23.5'
+  lint: 'exit 0'
+  typecheck: 'exit 0'
+  unit_tests: 'exit 0. 748/748 pass, 0 fail, 0 skipped. Piso OK: src/lib/** 67/74, 91,86 / 91,84 / 93,91; src/app/api/** 21/21, 92,39 / 79,55 / 94,55.'
+  check_predeploy: >-
+    exit 0 em 3m37s (supply chain e audit PASS, build, Playwright grupo public 154 passed / 4 skipped / 0 failed; o
+    teste novo "decisão do dono" passou). Confere com o orquestrador.
+
+ci_real_iteration_2:
+  run_id: 46971935232
+  event: workflow_dispatch
+  head_sha: 39a305e58a1d437eb1a22cc74375dbadbd1614f1
+  run_attempt: 1
+  conclusion_final: success
+  jobs:
+    'Quality Gates': 'success (748/748)'
+    'Build': success
+    'Database Contract': success
+    'Database Types': success
+    'Edge Runtime Contract': success
+    'E2E Public': 'success (154 passed, 4 skipped)'
+    'E2E Smoke (chromium-tablet-smoke)': 'success (3 passed)'
+    'E2E Smoke (firefox-smoke)': 'success com 1 flaky (2 passed, 1 flaky): "free lab prevents silent loss when two tabs save the same revision" estourou 60 s na 1ª tentativa e passou no retry. É o REL-005, agora no Firefox.'
+    'E2E Smoke (webkit-smoke)': 'success (3 passed)'
+    'E2E Authenticated (local)': 'success (dormente)'
+    'E2E Authenticated (hosted) gate': success
+    'E2E Authenticated (hosted)': skipped
+  reruns: 'nenhuma (o @qa não reexecutou nada)'
+
+history:
+  - iteration: 1
+    verdict: CONCERNS
+    head: df056b8
+    updated: '2026-12-02T21:30:00Z'
+    condition: 'CLIN-005 e CLIN-006 decididos pelo dono e corrigidos antes de produção'
+    detail: 'Registro completo da iteração 1 preservado abaixo (gates_rerun_by_qa, ci_real, iris_unification, axe, ...).'
+  - iteration: 2
+    verdict: CONCERNS
+    head: 39a305e
+    updated: '2026-12-02T22:30:00Z'
+    result: 'Condição cumprida (CLIN-005 e CLIN-006 fechados). Novo CLIN-008 (medium). Demais issues seguem abertas.'
+
+# ---------------------------------------------------------------------------
+# Iteração 1 (df056b8), preservada sem alteração de conteúdo. O status_reason original:
+iteration_1_status_reason: >-
   Todos os gates reexecutados pelo @qa ficaram verdes (lint, typecheck, test 747/747 com piso, check:migrations,
   check:edge, build e check:predeploy com Playwright 153 passed / 4 skipped / 0 failed) e a run real 46966960036
   (df056b8, workflow_dispatch) terminou success na tentativa 1, com os 12 jobs no estado esperado. Os ACs que ficaram
@@ -17,19 +143,10 @@ status_reason: >-
   (2) Duas mutações clinicamente relevantes no componente sobrevivem a toda a suíte. (3) Há 2 riscos clínicos
   pré-existentes, provados nesta revisão: vírgula decimal lida como multiplicação por 10 e perda silenciosa de rascunho
   entre abas. Nenhum desses itens é regressão bloqueante desta story.
-reviewer: 'Quinn (@qa)'
-updated: '2026-12-02T21:30:00Z'
-base: a67c640
-head: df056b8
-head_note: >-
+iteration_1_head_note: >-
   Durante o gate apareceu na branch o commit ecaf198, feito por outro agente. Ele só regrava o bloco do Next em
   web/AGENTS.md, porque o next dev que o @qa rodou para as mutações reescreve esse arquivo. Não muda código. A run de
   CI é de df056b8.
-branch: claude/great-euler-fw4v1w
-story_status_transition: >-
-  InReview -> Done (CONCERNS sem bloqueador). Ressalva: pronto em local/CI; nada em produção; leitor de tela real
-  pendente do dono (AC24a). Condição registrada: CLIN-005 e CLIN-006 (UPC = 0 e entradas negativas na IRIS) precisam de
-  decisão do dono antes de qualquer publicação em produção da tela unificada.
 
 gates_rerun_by_qa:
   node_local: 'v22.23.5'
@@ -197,8 +314,13 @@ issues:
     category: clinical
     owner: 'dono (decisão clínica) -> @dev'
     blocking: false
-    blocks_production: true
-    status: open
+    blocks_production: false
+    status: closed
+    closed_in: 'iteração 2 (39a305e)'
+    resolution: >-
+      Decisão do dono (2026-12-02): zero digitado em UPC, SDMA ou pressão é "Resultado não é válido" e não gera resultado;
+      em branco é "não avaliado". Implementado em parseIrisForm/readOptional e no componente; teste unitário e E2E novos;
+      mutações MA/MB1-3 detectadas. Diverge da sugestão do @qa (passar 0 ao motor), por decisão clínica do dono.
     finding: >-
       UPC = 0 na rota sobrevivente: antes "Não proteinúrico" (regra do modelo ao vivo, coerente com o motor, porque 0 <
       0,2), agora "Não avaliado" (regra parseFloat || undefined do TFGCalculator removido). É mudança de saída clínica
@@ -214,8 +336,12 @@ issues:
     category: clinical
     owner: 'dono (decisão clínica) + @dev'
     blocking: false
-    blocks_production: true
-    status: open
+    blocks_production: false
+    status: closed
+    closed_in: 'iteração 2 (39a305e)'
+    resolution: >-
+      Negativos em UPC, SDMA e pressão seguem a regra do zero (extensão do orquestrador): erro no campo, sem resultado.
+      Provado por teste unitário (-1, -0.2), mutação MA detectada e verificação no navegador (UPC -1 -> erro).
     finding: >-
       UPC, PA e SDMA negativos: a rota sobrevivente os ignorava. A tela unificada (noValidate, parseFloat || undefined)
       os passa ao motor: UPC -1 aparece como "Não proteinúrico" com selo e recomendação, PA -10 como "Normotenso", SDMA -5
@@ -235,6 +361,11 @@ issues:
       (também com locale pt-BR emulado), e o resultado sai como Estágio 4 sem aviso. A vírgula é a convenção decimal no
       Brasil. Num Chrome com interface em pt-BR real não foi verificado. Provavelmente vale para os outros campos
       type=number das ferramentas (não verificado campo a campo).
+    iteration_2_evidence: >-
+      Provado agora também num campo opcional: no UPC, "0,5" vira 5 e "0,05" vira 5, os dois classificados como
+      "Proteinúrico". No UPC, valores abaixo de 1 são a regra, então quem digita com vírgula quase sempre recebe
+      subestágio errado. CI firefox/webkit e Chrome com interface pt-BR real não verificados. O @qa recomenda que o dono
+      decida se isso entra antes de publicar a tela unificada (é pré-existente e já está em produção na rota antiga).
     suggested_action: >-
       Story própria: input type=text com inputMode=decimal e parsing que aceite vírgula e ponto (sem reinterpretar
       milhar), ou detectar a vírgula descartada. E2E com pressSequentially("1,5").
@@ -249,10 +380,31 @@ issues:
       @qa prova perda silenciosa real do rascunho da aba perdedora (detalhes em flaky_test). Com retries: 2 no CI, o job
       "E2E Smoke (chromium-tablet-smoke)", candidato a check obrigatório da main, tende a sair flaky e verde e esconde o
       defeito. O check só fica vermelho quando as 3 tentativas falham.
+    iteration_2_evidence: >-
+      Run 46971935232: o mesmo teste falhou por timeout (60 s) na 1ª tentativa do firefox-smoke e passou no retry; o job
+      ficou verde com "1 flaky". É exatamente o mascaramento descrito acima, agora também no Firefox.
     suggested_action: >-
       Corrigir a resolução de conflito em lib/lab-free/storage.ts/FreeLabApp.tsx: a aba que não grava nunca fecha o
       diálogo sem persistir nem alertar. Não enfraquecer o teste. Antes de tornar o check obrigatório, decidir com o
       @devops se flaky conta como falha nesse job.
+  - id: CLIN-008
+    severity: medium
+    category: clinical
+    owner: '@dev (decisão de produto: orquestrador/dono)'
+    blocking: false
+    blocks_production: false
+    status: open
+    opened_in: 'iteração 2'
+    finding: >-
+      A regra "texto não numérico é inválido" (extensão do orquestrador) só vale no parser. No navegador, o input
+      type=number entrega "" quando a entrada é malformada (validity.badInput: "1e", "--5", "-", "e", "1e400"), e a tela
+      trata como em branco: mostra o estágio com o subestágio "Não avaliado", sem erro. Medido no build de produção. O
+      teste unitário passa "abc" direto ao parser, por isso não pega. A regra literal do dono (zero inválido, em branco não
+      avaliado) está cumprida; o que falha é a extensão. Direção conservadora (some uma informação, não aparece
+      classificação errada).
+    suggested_action: >-
+      No handleSubmit, tratar como inválido o campo opcional com validity.badInput (ou resolver junto com o CLIN-007, ao
+      trocar type=number por texto). E2E com pressSequentially("1e") no UPC esperando "Resultado não é válido".
   - id: TEST-005
     severity: medium
     category: tests
@@ -316,7 +468,7 @@ ac_trace:
   AC18: 'Atendido. 0 ocorrências; guardrail.'
   AC19: 'Atendido. Planilha e IRIS sem convite de cadastro com promessa; só /auth/login.'
   AC20: 'Atendido (ramo A). Aviso no cartão e na região viva; sem LeadGateOverlay, isUnlocked nem getSession; requires_auth fora do evento.'
-  AC21: 'Atendido com ressalva. Rota e componente únicos, 308, sitemap, links e motor intacto; texto clínico sem novidade. Ressalva: as regras de entrada (CLIN-005, CLIN-006) mudam saída clínica na rota sobrevivente; ficam pendentes do dono.'
+  AC21: 'Atendido. Rota e componente únicos, 308, sitemap, links e motor intacto. Iteração 2: as regras de entrada dos opcionais (CLIN-005, CLIN-006) seguem agora a decisão do dono; único texto novo é "Resultado não é válido", palavras do dono. Ressalva menor: CLIN-008.'
   AC22: 'Atendido. 62/62 com 0 violações, exceções vazias, nenhuma regra desligada, falha provada por mutação.'
   AC23: 'Atendido. 9 testes de teclado; asserções avaliadas.'
   AC24: 'Atendido (parte automática). O roteiro corresponde às telas finais (rótulos, ordem, resumo, região viva e aviso conferidos contra o código). AC24a [Dono] pendente, não bloqueia.'
@@ -331,10 +483,16 @@ observations_not_verifiable_here:
   - 'Vírgula decimal num Chrome com interface em pt-BR real e em navegadores móveis.'
   - 'Revisão visual da cor de marca (slate-400 = slate-500 no claro; gradiente dourado no escuro): pendente do dono.'
   - 'CodeRabbit: CLI só em WSL; revisão manual registrada.'
+  - 'Iteração 2: o comportamento de badInput (CLIN-008) e da vírgula no UPC foi medido só no Chrome do ambiente; Firefox, Safari e navegadores móveis tratam entrada malformada em type=number de formas diferentes e não foram testados localmente.'
+  - 'Iteração 2: não foram feitas mutações no componente (error= dos Field, ERROR_FIELDS); a cobertura dele vem do E2E novo, conferido por leitura (aria-invalid, descrição acessível, resumo com nome e foco).'
 
 waiver: { active: false }
 next:
   agent: '@devops'
   command: '*push da branch (story em Done), com confirmação do dono; nada em produção'
-  before_production: 'Decisão do dono sobre CLIN-005 e CLIN-006 e correção pelo @dev antes de publicar a tela unificada'
-  then: 'Follow-ups por dono: CLIN-007 e REL-005 (high, pré-existentes, stories próprias), TEST-005, SEC-004, A11Y-005, DOC-006; ITER-005.1 pelo @sm'
+  before_production: >-
+    Condição da iteração 1 cumprida (CLIN-005 e CLIN-006 fechados em 39a305e). Nenhum bloqueador desta story. Antes de
+    publicar: runbook ativo e confirmação explícita do dono (invariante 6). Recomendado, não bloqueante: o dono decidir
+    se o CLIN-007 (vírgula; agora provado no UPC) entra antes da publicação da tela unificada, e tratar o CLIN-008 junto.
+  before_production_iteration_1: 'Decisão do dono sobre CLIN-005 e CLIN-006 e correção pelo @dev antes de publicar a tela unificada (cumprida na iteração 2)'
+  then: 'Follow-ups por dono: CLIN-007 e REL-005 (high, pré-existentes, stories próprias), CLIN-008 e TEST-005 (medium), cenário axe iris-erro-opcional (@dev), SEC-004, A11Y-005, DOC-006; ITER-005.1 pelo @sm'

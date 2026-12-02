@@ -506,9 +506,46 @@ Falhou 3/10 em HEAD e 2/10 em `a67c640` (worktree temporário, removido), então
 #### Limitação declarada e não verificado
 **Nenhum agente testou com leitor de tela real.** A conformidade WCAG 2.1 AA completa só é afirmada depois do AC24a (dono). O roteiro `docs/qa/roteiro-leitor-de-tela-ITER-005.md` corresponde às telas finais (rótulos, ordem, resumo e região viva conferidos contra o código). Também não verificado: Firefox e WebKit locais (só no CI), o 308 na Vercel, a vírgula num Chrome com interface em pt-BR real e a revisão visual da marca.
 
+### Re-gate — iteração 2 (delta `df056b8..39a305e`)
+
+**Revisor:** Quinn (@qa) · **Data:** 2026-12-02 · **Veredito: CONCERNS, sem bloqueador.** A condição da iteração 1 foi cumprida: **CLIN-005 e CLIN-006 fechados.** Status segue `Done` (local/CI; nada em produção).
+
+**Decisão do dono (2026-12-02):** "se digitar zero tem que falar que o resultado é inválido; se não preencher o campo mostra como não avaliado" (SDMA, UPC, pressão). O orquestrador estendeu a regra a negativo e a texto não numérico. Vale a decisão do dono, embora divirja da sugestão do @qa na iteração 1 (passar UPC 0 ao motor).
+
+- **Delta lido inteiro.** `tfg-calculator.ts` com diff vazio desde `a67c640`. `ecaf198` mexe só no bloco do Next em `web/AGENTS.md`. Único texto novo: "Resultado não é válido" (palavras do dono). `SDMA_LABEL` usa µ U+00B5 (como antes); faixas e unidade seguem com μ U+03BC (conferido por code point).
+- **Regra (por leitura e por teste):** em branco (`null`, `''`, espaços) → `undefined` → o motor devolve "não avaliado"; `0`, `0.0`, negativo e não numérico → erro no campo, sem resultado; positivos passam intactos. Resumo, foco no primeiro inválido e `aria-invalid` funcionam nos 3 opcionais (medido no build de produção).
+- **Mutações (todas revertidas):** `<= 0` → `< 0`; sem a checagem de `sdma`, de `upc` ou de `pressao`; não numérico → `invalid: false`. **As 5 foram detectadas** pelo teste unitário novo.
+- **`Number()` × `parseFloat`:** no Chrome do ambiente (en-US e pt-BR), o `type=number` sanitiza o valor antes do envio: "1e2", ".5", "+5"→"5" e "5."→"5" passam e são aceitos por `Number()`. **Nenhuma entrada legítima é recusada.** A diferença em relação ao `parseFloat` da creatinina não é alcançável pela interface hoje. Aceitável e sem issue própria. Unificar o parsing entra na story do CLIN-007.
+- **CLIN-008 (novo, medium):** entrada malformada ("1e", "--5", "-") vira `""` no `type=number` (`validity.badInput`). A tela mostra então o estágio com "Não avaliado", sem erro. A extensão "não numérico é inválido" não vale no navegador; a regra literal do dono está cumprida.
+- **CLIN-007 agravado na prática:** no UPC, "0,5" → 5 e "0,05" → 5, os dois classificados como "Proteinúrico". O @qa recomenda que o dono decida se a correção entra antes de publicar a tela unificada.
+- **axe ad hoc no novo estado de erro:** 0 violações nos dois temas, em 3 estados (3 opcionais inválidos; só UPC; 5 campos). Vale acrescentar o cenário `iris-erro-opcional` em `a11y-scenarios.ts` (@dev); o @qa não acrescentou.
+- **Roteiro de leitor de tela:** passo 1.8a acrescentado (UPC 0 → resumo, foco e "Resultado não é válido"; em branco → "Não avaliado"); 4.1 inclui o 1.8a. Versão 1.1.
+
+| Gate (reexecutado pelo @qa) | Resultado |
+|---|---|
+| `npm run lint` / `typecheck` | exit 0 / exit 0 |
+| `npm test` | **748/748**, piso OK (`src/lib/**` 91,86/91,84/93,91; `src/app/api/**` 21/21) |
+| `npm run check:predeploy` | exit 0 (3m37s); Playwright `public` **154 passed / 4 skipped / 0 failed** |
+
+**CI real:** run `46971935232` (`39a305e`, `workflow_dispatch`), **success na tentativa 1**. Quality Gates (748/748), Build, Database Contract, Database Types, Edge Runtime Contract, E2E Public (154/4), E2E Smoke chromium-tablet e webkit (3 passed cada) e o gate hosted: success. **E2E Smoke firefox: success com 1 flaky.** O teste do REL-005 estourou 60 s na 1ª tentativa e passou no retry. Local dormente: success. Hosted: skipped. Nenhuma reexecução.
+
+| ID | Sev. | Dono | Estado |
+|---|---|---|---|
+| CLIN-005 | medium | dono → @dev | **fechado** (39a305e) |
+| CLIN-006 | medium | dono + @dev | **fechado** (39a305e) |
+| CLIN-007 | high | @dev + @ux | aberto (pré-existente; agora provado no UPC) |
+| REL-005 | high | @dev (+ @devops) | aberto (pré-existente; flaky no firefox-smoke da run 46971935232) |
+| CLIN-008 | medium | @dev | **novo**, aberto: entrada malformada vira "Não avaliado" |
+| TEST-005 | medium | @dev | aberto |
+| SEC-004 | low | @architect | aberto |
+| A11Y-005 | low | @ux | aceito |
+| DOC-006 | low | @dev | aberto |
+
+**Não verificado nesta iteração:** leitor de tela real (AC24a do dono); badInput e vírgula em Firefox, Safari e celular; mutações no componente (cobertura pelo E2E novo, conferida por leitura); Vercel.
+
 ### Gate Status
 
-Gate: CONCERNS → docs/qa/gates/ITER-005-acessibilidade-e-ux.yml
+Gate: CONCERNS (iteração 2) → docs/qa/gates/ITER-005-acessibilidade-e-ux.yml
 
 ## Change Log
 
@@ -521,3 +558,4 @@ Gate: CONCERNS → docs/qa/gates/ITER-005-acessibilidade-e-ux.yml
 | 2026-12-02 | 0.4.0 | Onda 5 e Onda 6 (parte do @dev): AC19 (resto), AC22 (axe zero violações, 62 medições), AC23 (teclado), AC24 (roteiro final), AC25 (invariantes), AC26 (STATUS, README). File List e Dev Agent Record consolidados. Status: InProgress → InReview | @dev (Dex) |
 | 2026-12-02 | 0.5.0 | `*qa-gate` **CONCERNS** (iteração 1). Gates locais verdes (747/747; predeploy 153/4/0); CI run `46966960036` success na tentativa 1. Issues: CLIN-005 e CLIN-006 (medium; bloqueiam só a produção até decisão do dono), CLIN-007 e REL-005 (high, pré-existentes), TEST-005 (medium), SEC-004, A11Y-005 e DOC-006 (low). Status: InReview → Done (pronto em local/CI; nada em produção; leitor de tela real pendente do dono) | @qa (Quinn) |
 | 2026-12-02 | 0.5.1 | Decisão do dono sobre zero em campo opcional da IRIS implementada (fecha CLIN-005 e CLIN-006): zero, negativo ou não numérico → "Resultado não é válido"; em branco → "não avaliado". Gates: lint, typecheck, test 748/748, `check:predeploy` exit 0 (Playwright 154 passed, 4 skipped). Reavaliação do @qa só deste delta pendente. | orquestrador (@dev) |
+| 2026-12-02 | 0.5.2 | Re-gate `*qa-gate` **CONCERNS** (iteração 2, delta `df056b8..39a305e`): CLIN-005 e CLIN-006 fechados, então a condição de produção da iteração 1 está cumprida. Gates reexecutados: 748/748; predeploy 154/4/0. CI run `46971935232` success na tentativa 1 (firefox-smoke com 1 flaky do REL-005). 5 mutações detectadas; axe ad hoc no novo estado de erro com 0 violações nos dois temas. Novo CLIN-008 (medium). CLIN-007 provado também no UPC. Roteiro de leitor de tela 1.1 (passo 1.8a). Status: Done (sem mudança) | @qa (Quinn) |

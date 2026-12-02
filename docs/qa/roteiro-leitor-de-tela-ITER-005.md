@@ -1,6 +1,6 @@
 # Roteiro de leitor de tela — ITER-005 (AC24)
 
-**Story:** `docs/stories/ITER-005.acessibilidade-e-ux.md` · **Autores:** @qa (Quinn), rascunho da Onda 0b; @dev (Dex), versão final da Onda 5 com as telas e rótulos implementados · **Versão:** 1.0, 2026-12-02
+**Story:** `docs/stories/ITER-005.acessibilidade-e-ux.md` · **Autores:** @qa (Quinn), rascunho da Onda 0b; @dev (Dex), versão final da Onda 5 com as telas e rótulos implementados · **Versão:** 1.1, 2026-12-02 (passo 1.8a: erro "Resultado não é válido" nos campos opcionais da IRIS, acrescentado pelo @qa no re-gate)
 **Quem executa:** o dono (ou quem ele indicar), no AC24a. **Não bloqueia o Done** da story.
 **Quando executar:** a partir da Onda 5 (tela de IRIS unificada, `Field`, resumo de erros e alternativa dos gráficos já no código).
 
@@ -56,7 +56,8 @@ Tela única (a antiga `/ferramentas/calculadora-tfg` redireciona para cá). Orde
 | 1.6 | Vá com `Tab` até o campo de creatinina. | Falar o nome "Creatinina sérica (mg/dL)", **obrigatório**, e a dica ("IRIS 2026: cão < 1,4 · gato < 1,6 no estágio 1" e, com a espécie escolhida, "Normal: < 1,6" para gato). **Não** deve falar só "Ex: 2.4" nem "campo de edição" sem nome. |
 | 1.7 | Repita para "SDMA (µg/dL)", "Razão UPC (proteína/creatinina urinária)" e "Pressão arterial sistólica (mmHg)". | Cada campo fala o próprio nome e a dica ("Opcional — …" e "Normal: < …"). Nenhum campo fica "sem nome"; a unidade não é lida duas vezes. |
 | 1.8 | Recarregue a página. Sem escolher espécie e sem preencher nada, vá até "Classificar faixa de estadiamento IRIS" e aperte `Enter`. | O leitor anuncia o **resumo** "2 campos com erro: Espécie, Creatinina sérica (mg/dL)." e o **foco vai ao botão "Cão"** (primeiro campo com erro). Ao chegar à creatinina, ela é lida como **inválida** com a mensagem "Creatinina inválida (0–30 mg/dL)". |
-| 1.9 | Escolha "Gato", digite `3.5` na creatinina e aperte `Enter` (ou acione o botão). | O leitor anuncia **uma vez**, sozinho: "Estágio 3 — DRC Moderada, via creatinina. O resultado precisa ser confirmado pelo médico-veterinário." O foco **não** sai do lugar. |
+| 1.8a | Escolha "Gato", digite `3.5` na creatinina e `0` em "Razão UPC (proteína/creatinina urinária)". Aperte `Enter`. Depois apague o `0` (campo em branco) e aperte `Enter` de novo. | No primeiro envio: o leitor anuncia o resumo "1 campo com erro: Razão UPC (proteína/creatinina urinária)."; o **foco vai ao campo UPC**, lido como **inválido** com a mensagem "Resultado não é válido"; **nenhum resultado** aparece nem é anunciado. No segundo envio: o estágio é anunciado (como no 1.9) e, no resultado, a proteinúria aparece como "Não avaliado". (Regra do dono, 2026-12-02: zero digitado em SDMA, UPC ou pressão é inválido; em branco é não avaliado.) |
+| 1.9 | Recarregue a página. Escolha "Gato", digite `3.5` na creatinina e aperte `Enter` (ou acione o botão). | O leitor anuncia **uma vez**, sozinho: "Estágio 3 — DRC Moderada, via creatinina. O resultado precisa ser confirmado pelo médico-veterinário." O foco **não** sai do lugar. |
 | 1.10 | Mude a creatinina para `1.0`. | O resultado some **em silêncio** (nada é anunciado) e aparece a mensagem "Insira a creatinina sérica para calcular o estadiamento". Aperte `Enter`: anuncia o estágio 1 uma vez. |
 | 1.11 | Volte a `3.5`, envie, e navegue com `Seta para baixo` (NVDA) pelo resultado. | Ler o título do estágio (nível 2), o subtítulo, "via creatinina", **o aviso** "O resultado precisa ser confirmado pelo médico-veterinário.", a descrição, as métricas, os subestágios preenchidos, "Próximos passos" (ou "Pontos de avaliação" na linguagem Veterinário) e "Observações para interpretação — IRIS 2026". Trocar a linguagem **não** apaga o resultado nem é anunciada. |
 | 1.12 | No resultado, procure links com `Tab`. | **Não** há link "Criar conta grátis", "prontuário" nem convite para "desbloquear" o resultado. |
@@ -106,7 +107,7 @@ Repita, deslizando o dedo em vez de `Tab`:
 
 | # | Faça | O esperado |
 |---|---|---|
-| 4.1 | IRIS: 1.3, 1.6, 1.8, 1.9 e 1.11. | Mesmos resultados: botões com estado, campos com nome e unidade, resultado anunciado, aviso lido. |
+| 4.1 | IRIS: 1.3, 1.6, 1.8, 1.8a, 1.9 e 1.11. | Mesmos resultados: botões com estado, campos com nome e unidade, erro do campo opcional lido, resultado anunciado, aviso lido. |
 | 4.2 | Controle de peso: 2.2 e 2.3. | Resumo de erros anunciado; o foco vai ao primeiro campo com erro; o erro é lido. |
 | 4.3 | Planilha: 3.1, 3.2, 3.7 e 3.9. | Diálogo anunciado; erro lido; alternativa em texto do gráfico encontrada. |
 

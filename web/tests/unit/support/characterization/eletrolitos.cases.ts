@@ -709,6 +709,11 @@ export const CASOS_BICARBONATO: readonly Caso<CamposBicarbonato>[] = [
       bloqueado: 'HCO₃⁻ medido (8 mEq/L) já está no alvo ou acima dele (-1 mEq/L). Não há déficit a repor — reavalie a indicação com o veterinário responsável.',
     },
   },
+  {
+    nome: 'peso alto (200 kg): arredondamento sem esconder o fator 0,3',
+    entrada: { hco3m: 8.3, weight: 200, target: 14 },
+    esperado: { resultado: { deficit: 342, dose25: 85.5, dose50: 171, volume84: 342 } },
+  },
 ]
 
 export const CASOS_CALCIO: readonly Caso<CamposCalcio>[] = [
@@ -742,6 +747,16 @@ export const CASOS_CALCIO: readonly Caso<CamposCalcio>[] = [
     nome: 'arredondamentos: cloreto 3,3 kg, 0,15 mL/kg',
     entrada: { product: 'cloreto', weight: 3.3, dose: 0.15 },
     esperado: { product: 'Cloreto de Ca 10%', volume: 0.5, elementalCa: 13, infTime: '10–20 min (apenas IV central)' },
+  },
+  {
+    nome: 'peso alto: gluconato 200 kg, 1,5 mL/kg',
+    entrada: { product: 'gluconato', weight: 200, dose: 1.5 },
+    esperado: { product: 'Gluconato de Ca 10%', volume: 300, elementalCa: 2790, infTime: '10–20 min (hipocalcemia) / 5–15 min (hipercalemia)' },
+  },
+  {
+    nome: 'peso alto: cloreto 200 kg, 0,2 mL/kg',
+    entrada: { product: 'cloreto', weight: 200, dose: 0.2 },
+    esperado: { product: 'Cloreto de Ca 10%', volume: 40, elementalCa: 1088, infTime: '10–20 min (apenas IV central)' },
   },
   {
     nome: 'guarda: dose 0',
@@ -798,6 +813,16 @@ export const CASOS_FOSFORO: readonly Caso<CamposFosforo>[] = [
     esperado: { mmolH: 0.67, duration: 6, totalMmol: 4 },
   },
   {
+    nome: 'peso alto: grave 200 kg',
+    entrada: { weight: 200, level: 'grave' },
+    esperado: { mmolH: 9, duration: 6, totalMmol: 54 },
+  },
+  {
+    nome: 'peso alto: moderada 200 kg',
+    entrada: { weight: 200, level: 'moderada' },
+    esperado: { mmolH: 4, duration: 6, totalMmol: 24 },
+  },
+  {
     nome: 'guarda: peso 0',
     entrada: { weight: 0, level: 'grave' },
     esperado: null,
@@ -834,6 +859,16 @@ export const CASOS_MAGNESIO: readonly Caso<CamposMagnesio>[] = [
     nome: 'arredondamentos: gato 3,3 kg',
     entrada: { species: 'gato', weight: 3.3 },
     esperado: { dailyMeq: 0.7, dailyMl: 0.19, ratePerH: 0.008 },
+  },
+  {
+    nome: 'peso alto: cão 200 kg',
+    entrada: { species: 'cao', weight: 200 },
+    esperado: { dailyMeq: 175, dailyMl: 43.75, ratePerH: 1.823 },
+  },
+  {
+    nome: 'peso alto: gato 200 kg',
+    entrada: { species: 'gato', weight: 200 },
+    esperado: { dailyMeq: 45, dailyMl: 11.25, ratePerH: 0.469 },
   },
   {
     nome: 'guarda: peso 0',

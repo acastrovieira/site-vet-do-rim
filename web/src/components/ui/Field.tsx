@@ -22,12 +22,18 @@ import {
 
 export type { FieldControlProps, FieldRequirement, FieldTone }
 
-/** Classes do controle: borda 4,76:1 (claro) / 3,65:1 (escuro), foco e erro visíveis nos dois temas. */
+/**
+ * Classes do controle: borda 4,76:1 (claro) / 3,65:1 (escuro), foco e erro visíveis nos dois temas.
+ * Anel em `:focus-within` (não `:focus-visible`): no Chromium, quando o Tab chega ao botão do
+ * calendário dentro de `input type="date"` (parte interna do navegador), o campo deixa de casar
+ * `:focus` e `:focus-visible` e o anel sumia, sem outro indicador (AC23, K3). Para campos de texto,
+ * `select`, `textarea` e botão os seletores são equivalentes ao foco do próprio controle.
+ */
 export const fieldControlClass =
   'w-full rounded-xl border border-slate-500 bg-white px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 ' +
   'transition-colors dark:border-white/40 dark:bg-white/5 dark:text-white ' +
-  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 ' +
-  'dark:focus-visible:ring-gold-400 dark:focus-visible:ring-offset-[#0F2244] ' +
+  'focus-within:outline-none focus-within:ring-2 focus-within:ring-brand-500 focus-within:ring-offset-2 ' +
+  'dark:focus-within:ring-gold-400 dark:focus-within:ring-offset-[#0F2244] ' +
   'aria-invalid:border-red-600 dark:aria-invalid:border-red-400 ' +
   'disabled:cursor-not-allowed disabled:bg-slate-100 dark:disabled:bg-white/5'
 

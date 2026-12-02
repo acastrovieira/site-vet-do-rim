@@ -117,3 +117,57 @@ test('AC13/AC22: gráficos da planilha — rótulos "Mín"/"Máx" ≥ 4,5:1 no c
   // Os rótulos usam as constantes (não o laranja/vermelho -500 antigo).
   assert.doesNotMatch(source, /fill: '#f59e0b'|fill: '#ef4444'/)
 })
+
+test('AC22: controle de peso — textos e link teal da página ≥ 4,5:1 (link WSAVA era text-teal-600, 3,45)', () => {
+  const source = read('src/app/ferramentas/controle-de-peso/page.tsx')
+  const classLists = [...source.matchAll(/className="([^"]*)"/g)].map((m) => m[1])
+  // Só texto: ícones (`h-N w-N`, aria-hidden) ficam fora (decorativos, sem exigência de contraste).
+  const textLists = classLists.filter((classes) => !/(?:^|\s)h-\d+(?:\.\d+)?\s+w-\d+/.test(classes))
+  const tokens = [...new Set(textLists.flatMap((classes) => [...classes.matchAll(/(?:^|\s)text-(teal-\d+)(?=\s|$)/g)].map((m) => m[1])))]
+  assert.ok(tokens.length >= 2, `textos teal encontrados: ${tokens.join(', ')}`)
+  const link = textLists.find((classes) => /hover:underline/.test(classes))
+  assert.ok(link && /(?:^|\s)text-teal-700(?:\s|$)/.test(link), 'link WSAVA em text-teal-700')
+  const lightBgs: [string, Rgb][] = [
+    ['bg-science-50 (página)', theme.paletteColor('science-50')],
+    ['bg-teal-50 (selo e caixa de informação)', theme.paletteColor('teal-50')],
+    ['branco', white],
+  ]
+  const problems = tokens.flatMap((token) => check(theme.textColor(token, 'light'), lightBgs, `text-${token}`))
+  // No escuro o link usa dark:text-gold-400 sobre o fundo #0A1628 da página.
+  problems.push(...check(theme.textColor('gold-400', 'dark'), [['#0A1628', parseColor('#0A1628')]], 'dark:text-gold-400'))
+  assert.deepEqual(problems, [])
+})
+
+test('AC23 (K3, 1.4.11): anel do skip link ≥ 3:1 nos dois temas (era ring-gold-400 no claro, 2,23 sobre branco)', () => {
+  const header = read('src/components/marketing/Header.tsx')
+  const skip = /className="([^"]*)"[^>]*>\s*Pular para o conteúdo principal/.exec(header)
+  assert.ok(skip, 'skip link não encontrado')
+  assert.match(skip[1], /(?:^|\s)ring-brand-500(?:\s|$)/)
+  assert.match(skip[1], /(?:^|\s)dark:ring-gold-400(?:\s|$)/)
+  const UI = 3
+  const low = (fg: Rgb, bgs: [string, Rgb][], label: string) =>
+    bgs.map(([name, bg]) => [name, ratio(fg, bg)] as const).filter(([, r]) => r < UI).map(([name, r]) => `${label} sobre ${name}: ${r}`)
+  const problems = [
+    ...low(theme.paletteColor('brand-500'), [['branco', white], ['--bg-main', theme.cssVar('--bg-main', 'light')]], 'ring-brand-500'),
+    ...low(theme.paletteColor('gold-400'), [['#0A1628', parseColor('#0A1628')], ['#0F2244', darkCard]], 'dark:ring-gold-400'),
+  ]
+  assert.deepEqual(problems, [])
+})
+
+test('AC23 (K3, 1.4.11): anel de foco dos inputs de parâmetro do exame ≥ 3:1 (era ring-1 brand-100, 1,2:1)', () => {
+  const source = read('src/components/ferramentas/lab-free/FreeExamForm.tsx')
+  const focus = /const PARAM_INPUT_FOCUS = '([^']*)'/.exec(source)
+  assert.ok(focus, 'PARAM_INPUT_FOCUS não encontrado')
+  assert.equal(focus[1], 'focus:ring-2 focus:ring-brand-500 dark:focus:ring-gold-400')
+  const classLists = [...source.matchAll(/className=(?:"([^"]*)"|\{`([^`]*)`\})/g)].map((m) => m[1] ?? m[2])
+  assert.deepEqual(classLists.filter((classes) => /focus:ring-1|focus:ring-brand-100/.test(classes)), [])
+  // Os 5 inputs da linha de parâmetro usam o anel.
+  assert.equal([...source.matchAll(/\$\{PARAM_INPUT_FOCUS\} \$\{PARAM_INPUT_DARK\}/g)].length, 5)
+  const UI = 3
+  const darkInput = over(white, 0.05, darkCard)
+  const problems = [
+    ['brand-500 sobre branco', ratio(theme.paletteColor('brand-500'), white)] as const,
+    ['gold-400 sobre white/5 em #0F2244', ratio(theme.paletteColor('gold-400'), darkInput)] as const,
+  ].filter(([, r]) => r < UI)
+  assert.deepEqual(problems, [])
+})

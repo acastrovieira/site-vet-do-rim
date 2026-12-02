@@ -52,7 +52,7 @@ export function Header() {
     <>
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only fixed left-4 top-4 z-[110] rounded-lg bg-white px-4 py-2 text-sm font-semibold text-brand-800 shadow-lg outline-none ring-2 ring-gold-400"
+        className="sr-only focus:not-sr-only fixed left-4 top-4 z-[110] rounded-lg bg-white px-4 py-2 text-sm font-semibold text-brand-800 shadow-lg outline-none ring-2 ring-brand-500 dark:ring-gold-400"
       >
         Pular para o conteúdo principal
       </a>

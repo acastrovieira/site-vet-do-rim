@@ -71,8 +71,8 @@ test('AC7: rótulo, dica e marca de exigência do Field ≥ 4,5:1', () => {
 test('AC7 (1.4.11): borda do campo e anel de foco ≥ 3:1 nos dois temas', () => {
   assert.match(source, /border border-slate-500 bg-white/)
   assert.match(source, /dark:border-white\/40/)
-  assert.match(source, /focus-visible:ring-brand-500/)
-  assert.match(source, /dark:focus-visible:ring-gold-400/)
+  assert.match(source, /'focus-within:outline-none focus-within:ring-2 focus-within:ring-brand-500 focus-within:ring-offset-2 '/)
+  assert.match(source, /dark:focus-within:ring-gold-400/)
   const problems = [
     ...check(theme.paletteColor('slate-500'), [['branco', white]], UI_COMPONENT, 'borda claro'),
     ...check(over(white, 0.4, over(white, 0.05, darkCard)), [['white/5 sobre --card-bg', over(white, 0.05, darkCard)], ['--card-bg escuro', darkCard]], UI_COMPONENT, 'borda escuro'),

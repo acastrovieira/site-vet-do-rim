@@ -47,6 +47,12 @@ function paramInputLabel(target: ParamErrorTarget, param: LabParameter | undefin
   return `Referência máxima do parâmetro ${ref}`
 }
 
+/**
+ * Anel de foco dos inputs da tabela de parâmetros, igual ao do `Field` (≥ 3:1 nos dois temas).
+ * Antes era só `focus:border-brand-300 focus:ring-1 focus:ring-brand-100` (1 px, 1,2:1): AC23, K3.
+ */
+const PARAM_INPUT_FOCUS = 'focus:ring-2 focus:ring-brand-500 dark:focus:ring-gold-400'
+
 /** Classes do tema escuro dos inputs da tabela (antes vinham do contêiner, por `[&_input]`). */
 const PARAM_INPUT_DARK =
   'dark:border-white/10 dark:bg-white/5 dark:text-white dark:placeholder:text-science-500 dark:focus:bg-white/10 ' +
@@ -274,7 +280,7 @@ export function FreeExamForm({ patientId, revision, onSaved, onCancel, onRefresh
                       <tr key={i} className="group transition-colors hover:bg-slate-50/50 dark:hover:bg-white/[0.03]">
                         <td className="relative px-2 py-1.5">
                           <input
-                            className={`w-36 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs outline-none transition-colors focus:border-brand-300 focus:ring-1 focus:ring-brand-100 ${PARAM_INPUT_DARK}`}
+                            className={`w-36 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs outline-none transition-colors ${PARAM_INPUT_FOCUS} ${PARAM_INPUT_DARK}`}
                             aria-invalid={paramTarget?.index === i && paramTarget.field === 'name' ? true : undefined}
                             aria-describedby={describedBy(null, paramTarget?.index === i && paramTarget.field === 'name' ? PARAMS_ERROR_ID : null)}
                             value={p.name}
@@ -307,7 +313,7 @@ export function FreeExamForm({ patientId, revision, onSaved, onCancel, onRefresh
                         </td>
                         <td className="px-2 py-1.5">
                           <input
-                            className={`w-20 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs outline-none transition-colors focus:border-brand-300 ${PARAM_INPUT_DARK}`}
+                            className={`w-20 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs outline-none transition-colors ${PARAM_INPUT_FOCUS} ${PARAM_INPUT_DARK}`}
                             aria-invalid={paramTarget?.index === i && paramTarget.field === 'value' ? true : undefined}
                             aria-describedby={describedBy(null, paramTarget?.index === i && paramTarget.field === 'value' ? PARAMS_ERROR_ID : null)}
                             value={p.value}
@@ -319,7 +325,7 @@ export function FreeExamForm({ patientId, revision, onSaved, onCancel, onRefresh
                         </td>
                         <td className="px-2 py-1.5">
                           <input
-                            className={`w-20 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs outline-none transition-colors focus:border-brand-300 ${PARAM_INPUT_DARK}`}
+                            className={`w-20 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs outline-none transition-colors ${PARAM_INPUT_FOCUS} ${PARAM_INPUT_DARK}`}
                             value={p.unit}
                             maxLength={FREE_LAB_LIMITS.unit}
                             onChange={e => updateParam(i, 'unit', e.target.value)}
@@ -329,7 +335,7 @@ export function FreeExamForm({ patientId, revision, onSaved, onCancel, onRefresh
                         </td>
                         <td className="px-2 py-1.5">
                           <input
-                            className={`w-16 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs outline-none transition-colors focus:border-brand-300 ${PARAM_INPUT_DARK}`}
+                            className={`w-16 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs outline-none transition-colors ${PARAM_INPUT_FOCUS} ${PARAM_INPUT_DARK}`}
                             aria-invalid={paramTarget?.index === i && paramTarget.field === 'refMin' ? true : undefined}
                             aria-describedby={describedBy(null, paramTarget?.index === i && paramTarget.field === 'refMin' ? PARAMS_ERROR_ID : null)}
                             value={p.refMin ?? ''}
@@ -341,7 +347,7 @@ export function FreeExamForm({ patientId, revision, onSaved, onCancel, onRefresh
                         </td>
                         <td className="px-2 py-1.5">
                           <input
-                            className={`w-16 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs outline-none transition-colors focus:border-brand-300 ${PARAM_INPUT_DARK}`}
+                            className={`w-16 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs outline-none transition-colors ${PARAM_INPUT_FOCUS} ${PARAM_INPUT_DARK}`}
                             aria-invalid={paramTarget?.index === i && paramTarget.field === 'refMax' ? true : undefined}
                             aria-describedby={describedBy(null, paramTarget?.index === i && paramTarget.field === 'refMax' ? PARAMS_ERROR_ID : null)}
                             value={p.refMax ?? ''}

@@ -187,7 +187,7 @@ Fluxo único, em ondas executadas em sequência (decisão do @po na validação)
 ### Onda 1 — Banco (@data-engineer)
 **Depende de:** Onda 0 (D1, D2, D3, D10). **Saída:** migrations no manifesto, replay do zero e `supabase test db --local` verdes, `db lint`/`db advisors` sem warning. ACs: AC1, AC2, AC3, AC4, AC5, AC6, AC7, AC8, AC10, AC20 (parte Postgres, se D10 = Postgres), AC30 (parte SQL).
 - [x] pgTAP `supabase/tests/tenancy_negative_test.sql`: matriz Vet A × Vet B com `authenticated` e `anon`, controle positivo, usuário `recepcao` sintético (D6), storage, RPCs de laudo (AC1, AC10)
-- [ ] Guarda de existência do teste negativo em `web/tests/unit/` e prova de detecção de regressão em cópia descartável, sem commit (AC2) — guarda criada (`web/tests/unit/iter003-tenancy-negative-guard.test.ts`, verde) e prova de regressão registrada; **falta só registrar a guarda no script `test` de `web/package.json`** (arquivo em edição pelo @dev; ver "Registro da Onda 1")
+- [x] Guarda de existência do teste negativo em `web/tests/unit/` e prova de detecção de regressão em cópia descartável, sem commit (AC2) — guarda criada (`web/tests/unit/iter003-tenancy-negative-guard.test.ts`, verde) e prova de regressão registrada; guarda já incluída no script `test` de `web/package.json` (conferido pelo @qa e pelo @dev na iteração 1 do QA gate)
 - [x] Conferir que `supabase/migrations_staged/` e `supabase/tests_staged/` ficam com `git diff` vazio e que o teste novo não usa nomes da cadeia superada (AC3)
 - [x] Migration: preflight de policies de `storage.objects` + pgTAP permanente da lista aprovada e do aborto com policy temporária (AC4)
 - [x] Migration: clínica ativa exige `clinic_admin` + pgTAP com `SET CONSTRAINTS ... IMMEDIATE`; replay verde com a clínica padrão sem admin; fixtures existentes conferidas (AC5, AC6)
@@ -214,19 +214,19 @@ Fluxo único, em ondas executadas em sequência (decisão do @po na validação)
 ### Onda 3 — Runbook, verificadores e STATUS (@data-engineer + @dev; revisão do @devops; STATUS pelo @architect)
 **Depende de:** Ondas 1 e 2 (o runbook descreve o que foi de fato implementado). **Saída:** runbook revisado pelo @devops, `npm run audit:staging` verde, STATUS corrigido. ACs: AC16 (parte runbook), AC21 (parte runbook), AC26, AC27, AC32.
 - [x] Verificadores somente leitura em `web/scripts/staging-audit/sql/` e cobertura em `staging-audit-safety.test.ts` (AC27) — `09-iter003-blindagem.sql` (@data-engineer, adiantado na Onda 1); o teste de segurança já percorre todo arquivo da pasta (16/16 verde)
-- [ ] Redigir `docs/runbooks/iter-003-aplicacao-producao.md` na ordem do AC26: dependência da ITER-002, pré-checagens, PROD-2 antes da migration do AC5, deploys, painel do Auth (AC14 a AC16), log drain (AC21), segredo do GitHub (AC25/D13), PROD-3, PROD-4, V-02, pós-checagens e rollback (AC26) — **redigido pelo @devops**; falta só o @dev preencher os marcadores `PENDENTE-@dev` (envs e Edge Function dos blocos 2a/2c; ver "@devops — Onda 3")
-- [ ] Estender `docs/runbooks/observabilidade-alertas-seguranca.md` (ou referenciá-lo) com log drain, mapeamento de eventos/limiares e teste ponta a ponta executado pelo dono (AC21) — **§5 escrita pelo @devops**; falta o @dev listar os eventos novos no marcador `PENDENTE-@dev` da §5.2
+- [x] Redigir `docs/runbooks/iter-003-aplicacao-producao.md` na ordem do AC26: dependência da ITER-002, pré-checagens, PROD-2 antes da migration do AC5, deploys, painel do Auth (AC14 a AC16), log drain (AC21), segredo do GitHub (AC25/D13), PROD-3, PROD-4, V-02, pós-checagens e rollback (AC26) — **redigido pelo @devops**; marcadores `PENDENTE-@dev` (envs e Edge Function dos blocos 2a/2c) preenchidos pelo @dev (0 ocorrências em `docs/runbooks`, conferido na iteração 1 do QA gate)
+- [x] Estender `docs/runbooks/observabilidade-alertas-seguranca.md` (ou referenciá-lo) com log drain, mapeamento de eventos/limiares e teste ponta a ponta executado pelo dono (AC21) — **§5 escrita pelo @devops**; eventos novos listados pelo @dev na §5.2 (marcador preenchido); o teste ponta a ponta continua com o dono no passo 9 do runbook
 - [x] Revisão do runbook pelo @devops (ordem, somente leitura nas checagens, rollback, ausência de credenciais e PII) (AC26) — ver "@devops — Onda 3"
 - [x] Atualizar `docs/STATUS.md` (contagem e última migration, Sprint 3, D6 e decisões do dono pendentes) sem marcar itens de produção como encerrados (AC32) — feito pelo @devops (o @architect não foi acionado nesta onda); gates finais ficam com o @qa
 
 ### Onda 4 — Revisão adversarial e QA
 **Depende de:** Ondas 1 a 3. **Saída:** nenhum HIGH/CRITICAL aberto; veredito do @qa. ACs: AC28, AC29 (parte "depois"), AC31.
-- [ ] Squad cyber-chief: revisão adversarial defensiva, só local/CI, com relatório sem PII e disposição de cada achado (inclui as páginas RSC com `activeClinic` nulo) (AC29)
-- [ ] @dev/@data-engineer: corrigir HIGH/CRITICAL e reexecutar os gates (AC28, AC29)
+- [x] Squad cyber-chief: revisão adversarial defensiva, só local/CI, com relatório sem PII e disposição de cada achado (inclui as páginas RSC com `activeClinic` nulo) (AC29)
+- [x] @dev/@data-engineer: corrigir HIGH/CRITICAL e reexecutar os gates (AC28, AC29) — 0 HIGH/CRITICAL no relatório; MÉDIOs e BAIXOs corrigidos ou registrados (ver "@dev — correções da revisão adversarial" e "@data-engineer — correções da revisão adversarial")
 - [ ] @qa: executar todos os gates do AC28 e conferir AC1 a AC30 e AC32 com evidência (AC31)
 - [ ] @qa: scan de segurança (segredos, dependências, matriz do AC1, achados do AC29) e revisão do runbook (AC31)
 - [ ] @qa: `*qa-gate` e registrar veredito em QA Results (AC31)
-- [ ] `graphify update .` (AC28)
+- [x] `graphify update .` (AC28) — executado pelo @dev em 2026-12-02 (iteração 1 do QA gate); ver registro
 
 ### Depois do Done (fora do Done desta story)
 - [ ] @devops: commit/push/PR conforme autoridade exclusiva
@@ -660,6 +660,21 @@ Uma migration nova, append-only (as M1–M6 já estão publicadas no remoto e n�
 - **Gates (2026-12-02, banco local, CLI 2.107.0):** `supabase db reset --local --no-seed` → 44 migrations aplicadas (o CLI imprime depois um erro de rede ao baixar `@supabase/pg-delta` do npm — certificado do proxy —, pós-reset e sem efeito no banco; exit 0); `supabase test db --local` → **16 arquivos, 529 testes, PASS** (498 + 15 corrida + 8 escrita + 8 storage); `supabase db lint --local --schema public,private --level warning --fail-on warning` → "No schema errors found"; `supabase db advisors --local --type security --fail-on warn` e `--type performance` → "No issues found"; `npm run check:migrations` → PASS, 44 arquivos; `npm run audit:staging` → `ok: true`; `node --test` em `sprint0-security-contracts`, `iter003-tenancy-negative-guard`, `staging-audit-safety`, `migration-integrity`, `production-safety`, `iter003-tutores-pets-routes`, `cybersecurity-hardening` → 106/106; `npm test` (com as edições em andamento do @dev na árvore) → 430/430.
 - **Pendências e não verificado:** (1) o md5 do helper foi calculado do replay local; se o helper em produção divergir (edição manual), a M7 aborta o push — a pré-checagem I3-01 do `09` mostra isso antes, mas não foi rodada em produção (agentes sem credencial). (2) O teste de corrida depende de `dblink` disponível e de a conexão do `pg_prove` chegar pela rede do Docker com a senha padrão local (`postgres`); verde local; no CI (mesmo CLI, `supabase db start`) não verificado até o próximo run. (3) O helper chama `private.has_clinic_role`, cujo corpo continua fora do drift (fora do escopo do ADV-06; coberto pelos pgTAP de tenancy). (4) ADV-06(c) (policies em outras tabelas de `storage`) segue como decisão D2.4, no `09` I3-02.
 
+### @dev — correções do QA gate (iteração 1)
+
+**2026-12-02, @dev (Dex).** Escopo: só os itens do gate FAIL (`docs/qa/gates/ITER-003-blindagem-e-isolamento.yml`). Nada em `supabase/migrations`, CSP inalterada, nenhum teste enfraquecido, sem commit/push.
+
+- **TEST-001 (alto) — corrigido no teste.** `web/tests/e2e/local-ocr-assets.spec.ts` deixou de usar `page.addScriptTag({ path })` (o Playwright injeta o conteúdo como script inline sem nonce, barrado por `script-src 'self' 'nonce-…' 'wasm-unsafe-eval'`). Agora lê `tesseract.min.js` do disco e, dentro da página, cria `<script>` com o nonce lido de `document.querySelector('script[nonce]').nonce`; asserção nova de que o bundle executou (`typeof Tesseract === 'object'`) e falha explícita se a página não tiver `<script nonce>`. Sem `bypassCSP`: o teste continua provando worker, core WASM e `por.traineddata` locais e o reconhecimento de "Creatinina 2,1 mg/dL", agora sob a CSP imposta. Varredura em `web/tests/e2e`: nenhum outro `addScriptTag`, `setContent` com script inline nem `eval` em `page.evaluate` (`addInitScript` não sofre com a CSP).
+- **TEST-003 (mutação ADV-02c) — inventário uniforme.** `clinic-required-routes.test.ts` passou a exigir, pela AST, em **toda** rota clínica: `const authorization = await authorizeClinicalRoute(…)` seguido, como comando imediatamente seguinte e sem `else`, de `if (!authorization.ok) return authorizationFailureJson(authorization)` (bloco aceito se tiver só esse `return`). Teste novo com 10 mutações sintéticas (condição extra `&& Math.random() > 2`, sem negação, sem `return`, comando entre helper e guarda, `else`, bloco com dois comandos, resultado descartado, `let`, outro nome) e 2 controles positivos. **TDD na rota real:** mutação `if (!authorization.ok && Math.random() > 2)` em `laudos/[id]/abandon/route.ts` → `not ok 13` (antes passava 430/430); mutação "comando entre helper e guarda" → `not ok 13`; ambas revertidas com `git checkout --` (árvore limpa em `web/src/app`). As 13 rotas clínicas já seguiam a forma literal (conferido por `grep`).
+- **DOC-001 — STATUS e índice.** `ls supabase/migrations | wc -l` = 44, última `20261202120600`. `docs/STATUS.md`: linha de migrations no repositório (44, 7 da ITER-003, `check:migrations` PASS com 44), linha de produção (31 atestadas; 13 pendentes = 6 da ITER-002 + 7 da ITER-003), linha da Sprint 3 (Ondas 1 a 4 na branch, InReview aguardando re-gate) e §2 "Repositório × produção" (44 / 31 / 13). Nenhum item de produção marcado como encerrado. A linha "Gates da ITER-003" (registro do @qa) não foi alterada. `docs/runbooks/iter-003-aplicacao-producao.md` §1 caminho B: "12 migrations" → 13 (6 + 7); o resto do runbook já dizia 7/13. `docs/README.md`: status da story no índice. `iter-003-rollback.sql` cita "43" só no histórico do primeiro teste e já registra o reteste com 44 (mantido).
+- **REQ-002 — `requiredText` espelha o banco.** `web/src/lib/api-validation.ts`: valor sem nenhum caractere visível (mesma classe de `private.tenant_payload_text` da M7: espaços, C0/C1, U+00AD, U+034F, U+061C, preenchedores Hangul, U+180E, U+2000–U+200F, U+2028–U+202F, U+205F–U+206F, U+2800, U+3000, U+FEFF, U+FFF9–U+FFFB, tags U+E0000–U+E007F) → `"<Campo> e obrigatorio"` (400 `VALIDATION` com a mensagem do campo, sem RPC). Valor com algum caractere visível sai igual a antes (só `trim()` nas pontas; invisíveis internos preservados, como no banco). TDD: os dois testes novos falharam antes (`Missing expected exception` e `expected 400, actual 201`). Outros usos de `requiredText` (`clinic_id`, `pet_id`, `tutor_id`, espécie, status, data/motivo/confirmação do óbito, telefone): só muda a mensagem para entradas só com invisíveis, que já eram recusadas adiante (UUID/enum/data inválidos ou 22023 do banco); nenhuma entrada antes aceita e válida passa a ser recusada. `optionalText` não foi alterado (o banco já grava `NULL` para opcional invisível).
+- **AC28 — graphify.** `uv tool install "graphifyy[sql]"` instalou `graphify` e `graphify-mcp`; `graphify update .` na raiz → exit 0, "Rebuilt: 4136 nodes, 8683 edges, 244 communities" (463 arquivos de código; 42 sem símbolos, SQL de dados/migrations; 26 sem extensão suportada). `graphify-out/` é ignorado pelo git.
+- **DOC-002 — checkboxes.** Marcados os concluídos e conferidos: guarda do AC2 (já no script `test`), runbook e alertas (0 `PENDENTE-@dev` em `docs/runbooks`), revisão adversarial, correções e `graphify update .`. Ficam abertos os do @qa (re-gate), "Depois do Done" e do dono.
+
+**Gates (da raiz, 2026-12-02, saída real):** `npm run lint` exit 0; `npm run typecheck` exit 0; `npm test` 433/433 (era 430; +3 testes); `npm run check:migrations` PASS (44 arquivos, 7 transições declaradas); `npm run check:edge` PASS; `npm run check:predeploy` **exit 0** — supply chain, migrations, edge, audit (0 vulnerabilidades), sprint-3 safety, lint, typecheck, test 433/433, build e Playwright (Chromium, `next start`): **78 passed, 4 skipped, 0 failed**, inclusive `local-ocr-assets.spec.ts` (1.6s) sob a CSP imposta. Os 4 skipped são os de `tests/e2e/auth.spec.ts` (arquivo sem alteração nesta story), pulados por condição de ambiente: "authenticated flows" sem `E2E_SUPABASE_EMAIL`/`E2E_SUPABASE_PASSWORD` e os 3 "role-based Auth/RLS flows" sem `E2E_ADMIN_*`/`E2E_VET_*`/`E2E_TUTOR_*` (exigem Supabase real com Auth).
+
+**Não verificado:** o job "Public UI" no GitHub Actions (só depois do push pelo @devops); CodeRabbit (CLI só em WSL, indisponível aqui).
+
 ## File List
 
 ### @dev — Onda 2, blocos 2b, 2d, 2e
@@ -780,7 +795,158 @@ Uma migration nova, append-only (as M1–M6 já estão publicadas no remoto e n�
 
 ## QA Results
 
-_(vazio — preenchido pelo @qa)_
+### Review Date: 2026-12-02
+
+### Reviewed By: Quinn (@qa), independente dos executores
+
+**Escopo:** `34a5e17..6d28e46` (branch `claude/vigilant-ride-mvsuc5`), só em local/CI, com dados sintéticos e nada em produção. Todos os números abaixo vêm de execução própria; não reaproveitei os números do Dev Agent Record. **CodeRabbit:** a CLI só roda em WSL e não está disponível neste ambiente, então registro a revisão manual (mesmo padrão da `ITER-000` e da `ITER-002`). Code intelligence (blast radius) também indisponível, sem efeito no veredito.
+
+[AUTO-DECISION] Gravar o arquivo de gate em `docs/qa/gates/`? → sim (motivo: o pedido desta revisão exige o arquivo e `core-config.yaml` define `qa.qaLocation: docs/qa`; nas ITER-000/002 ele não foi criado porque o pedido restringia a saída).
+
+#### Veredito: **FAIL**, por um único bloqueio, corrigível só no teste
+
+A blindagem em si foi aprovada na verificação independente: isolamento, escrita por RPC, trigger de admin, preflight de storage, CSP com nonce, link de e-mail por POST, rate limit sem sessão, keep-alive e runbook. O bloqueio é **TEST-001**. A CSP nova faz o E2E `web/tests/e2e/local-ocr-assets.spec.ts` falhar, então `npm run check:predeploy` sai com 1. Como o mesmo spec roda em `.github/workflows/node.js.yml:51`, o CI remoto (AC28) vai ficar vermelho depois do push. Pela regra do gate, story com teste falhando não é aprovada.
+
+#### Gates executados pelo @qa (saída real, resumida)
+
+| Gate | Resultado |
+|---|---|
+| `npm run lint` | exit 0 |
+| `npm run typecheck` | exit 0 |
+| `npm test` | **430/430** pass, 0 fail |
+| `npm run check:migrations` | PASS, 44 arquivos ativos, 7 transições declaradas |
+| `npm run check:edge` | PASS (`deno check`/`deno lint` não instalados aqui) |
+| `npm run audit:staging` | `"ok": true` (inclui `09-iter003-blindagem.sql`) |
+| `npm --prefix web run build` (envs placeholder de `ci.yml:73-74`) | exit 0; só `/apple-icon.png`, `/icon.png`, `/robots.txt`, `/sitemap.xml` continuam estáticas |
+| `npm run check:predeploy` | **exit 1.** Passaram supply chain, migrations, edge, audit (0 vulnerabilidades), sprint-3 safety, lint, typecheck, test e build. No Playwright: **77 passed, 4 skipped** (exigem Auth real), **1 failed** (`local-ocr-assets.spec.ts:20`, "Executing inline script violates … script-src 'self' 'nonce-…' 'wasm-unsafe-eval'") |
+| `supabase db reset --local --no-seed` | exit 0, **44** migrations aplicadas (só o aviso conhecido de `pg-delta`) |
+| `supabase test db --local` | **Files=16, Tests=529, PASS** |
+| `supabase db lint --local --schema public,private --level warning --fail-on warning` | "No schema errors found" |
+| `supabase db advisors --local --type security --fail-on warn` | "No issues found" |
+| `supabase db advisors --local --type performance --fail-on warn` | "No issues found" |
+| `npm --prefix web audit --omit=dev` | 0 vulnerabilidades; o diff não adicionou dependência (só mudou o script `test`) |
+| Append-only | `git diff --name-status 34a5e17..HEAD -- supabase/migrations`: 7× `A`; `migrations_staged`/`tests_staged` sem mudança; nenhuma `DROP TABLE`/`TRUNCATE`/`DROP COLUMN` nas migrations novas |
+
+**Prova de que o produto está certo e o defeito é do teste:** fiz uma cópia temporária do spec (já apagada) que injeta o mesmo `tesseract.min.js` com o nonce da página. Sob a CSP imposta, o OCR reconheceu o texto (worker em `/vendor/tesseract`, core WASM, `por.traineddata`): 1 passed. Logo, a CSP não quebra o OCR; quem quebra é o mecanismo de injeção do teste.
+
+**CI (`ci.yml`, job Database Contract):** `supabase test db --local` descobre todo `supabase/tests/*.sql`, então `tenancy_negative_test.sql` e `active_clinic_admin_race_test.sql` rodam. Nada no workflow impede o teste de corrida, que usa a mesma CLI 2.107.0 e a mesma senha padrão local. O risco é **baixo**: o roteiro é determinístico (COMMITs em sequência, sem espera por lock). Se houver erro fora dos `throws_ok`/`lives_ok`, ficam commitadas 4 clínicas e 8 usuários sintéticos, mas o banco do CI é efêmero e a limpeza inicial é idempotente. Na minha mutação ADV-01 ele falhou e mesmo assim limpou tudo. Primeiro run no Actions: não verificado (TEST-002).
+
+#### Conferência dos ACs
+
+Legenda: **A** atendido, **P** parcial, **N** não atendido. A coluna "Prod" marca o que só se cumpre com o runbook executado pelo dono; isso **não conta** para o Done (Definição de pronto).
+
+| AC | Status | Evidência (local/CI) | Prod |
+|---|---|---|---|
+| 1 | A | `tenancy_negative_test.sql` (92 asserções, 8 personas, `SET LOCAL ROLE`); minha mutação (policy `USING(true)` em `exam_result_items`) → not ok 4 e 42. **AC1(a):** controle positivo de escrita = storage como `authenticated` + `create_tutor` como `service_role` pelo Vet A. Aceitável como consequência de D1=(i), que não deixa escrita direta a provar. Recomendo que o @po registre isso como nota do AC (REQ-001), sem código | — |
+| 2 | A | Arquivo em `supabase/tests/`; guarda `iter003-tenancy-negative-guard.test.ts` no script `test` (conferi: os 43 arquivos de `tests/unit` estão registrados); prova de regressão do @data-engineer mais a minha | — |
+| 3 | A | `git diff` vazio em `*_staged`; nenhum nome da cadeia superada | — |
+| 4 | A | Catálogo: exatamente `reserved_read_laudos`/`reserved_upload_laudos`; `storage_policy_drift()` vazio; `storage_policy_allowlist_test.sql` PASS | pré-checagem I3-01 |
+| 5 | A | 2 constraint triggers `DEFERRABLE INITIALLY DEFERRED`; função DEFINER `search_path=""`, sem EXECUTE para papel de API; `active_clinic_admin_test.sql` + race test; mutação ADV-01 detectada | — |
+| 6 | A | Replay com a clínica padrão sem admin passa; runbook: PROD-2 (passo 3) antes do `db push` (passo 5) | PROD-2 |
+| 7 | A | D1=(i) registrada; M4/M5 | — |
+| 8 | A | Catálogo: 0 grants de INSERT/UPDATE/DELETE/TRUNCATE (tabela e coluna) para `anon`/`authenticated` nas 5 tabelas; `direct_write_closure_test.sql` (CHECK `NOT VALID`+`VALIDATE`, `field_too_long` sem linha no DETAIL) | contagem de violadores I3-04 |
+| 9 | A | 4 rotas → RPC depois do helper; `iter003-tutores-pets-routes.test.ts` executa os handlers reais | — |
+| 10 | A | `recepcao` recusada na rota e na RPC; matriz prova o estado | decisão de produto (dono) |
+| 11 | A | `authorizeClinicalRoute` em 13 rotas; `clinic-required-routes.test.ts` | — |
+| 12 | A | Inventário por AST; mutações ADV-02a/b detectadas. Lacuna menor (TEST-003): retorno condicionado só é pego pelo typecheck | — |
+| 13 | A | Teste "profiles.role vet sem membership → 403 CLINIC_REQUIRED" | — |
+| 14 | A | `config.toml`: `enable_confirmations = true`, mínimo 10, `lower_upper_letters_digits`, `otp_expiry = 1800`, 5 templates ligados; teste do TOML | painel do Auth (8.1) |
+| 15 | A | Captcha dormente; `iter003-auth-hardening.test.ts`. Com chave real: não verificado (D7) | ativação D7 |
+| 16 | A | `[auth.email.smtp]`/`[auth.captcha]` comentados com `env(...)`; runbook 8.2/8.3 | D8/D9 |
+| 17 | A | `curl`: GET da página sem `verifyOtp`; POST de outra origem, `Sec-Fetch-Site: cross-site` ou sem Origin → 403; GET `/verificar` → 405; `next=//evil.example` vira `value=""` | — |
+| 18 | A | 5 templates → `/auth/confirmar`; link antigo `/auth/callback?token_hash` → 303 para a página (sem `next`); runbook manda deploy antes dos templates | colar templates |
+| 19 | A | `decideDistributedRateLimit` em `contracts.ts` + testes; `check:edge` PASS; Deno não verificado | deploy da Edge |
+| 20 | A | `consume_anonymous_rate_limit` (service_role, HMAC); `anonymous_rate_limit_test.sql`; mutações ADV-04b/c detectadas; mesma origem sem pepper → 503. Trade-off ADV-04(c) com o dono (SEC-001) | pepper/envs |
+| 21 | A | Eventos allowlisted e testados (`iter003-security-events.test.ts`); `observabilidade-alertas-seguranca.md` §5 sem marcador pendente | log drain D11 |
+| 22 | A | `script-src 'self' 'nonce-…' 'wasm-unsafe-eval'`, sem `unsafe-inline`; nonce muda a cada requisição (3 de 3) | troca para imposta (8.4) |
+| 23 | A | `img-src`/`connect-src` com o host exato; sem `*.supabase.co` | — |
+| 24 | **P** | Fonte única confirmada: `vercel.json` só com `Cache-Control`; exatamente 1 CSP em documento, 404 "prefixo+sufixo", API, chunk, asset e maiúsculas. **Mas** a verificação em navegador do repositório (Playwright oficial) está vermelha no spec de OCR (TEST-001), e `/lab` com sessão não foi verificado. D12: 16 páginas deixam de ser estáticas (PERF-001, custo a aceitar pelo dono). 308 de barra final sem headers é pré-existente (SEC-002) | aceite D12 |
+| 25 | A | Workflow só com `CRON_SECRET`, `exit 1` em falha; nenhuma ocorrência de `SERVICE_ROLE` em `.github/workflows` | remover segredo/rotação D13 |
+| 26 | A | Ordem conferida: 0 Done + confirmação; 1 ITER-002 (P1, `iter002` 0/6, 1–5 = pare); 2 pré-checagens `READ ONLY`; 3 PROD-2; 4 envs; 5 `db push` (7 ou 13 no `--dry-run`); 6 app; 7 Edge; 8 painel; 9 log drain; 10 segredo; 11 destrutivos com confirmação por item; 12 pós; 13 rollback, incluindo o irreversível. Escrita SQL só em P3 (1 linha, com guarda) e P9.3 (comentado). Sem segredo nem PII (marcadores `<…>`). Nota DOC-003 (COMMIT do P3 no SQL Editor) | execução pelo dono |
+| 27 | A | `09-iter003-blindagem.sql`; `audit:staging` ok; `staging-audit-safety.test.ts` no `npm test` | — |
+| 28 | **N** | Locais verdes (lint, typecheck, test, migrations, edge, staging, build, replay, pgTAP, db lint, advisors). **`check:predeploy` vermelho**, e o job "Public UI" do CI vai falhar no mesmo spec (TEST-001). "Advisors sem warning": **local limpo**, que é o que o AC exige. No painel de produção, o aviso de MFA vai continuar pela decisão "Sem MFA" (o runbook §12 o lista como esperado). `graphify update .` ainda não feito | advisors do painel |
+| 29 | A | Threat model e revisão adversarial: 0 crítico/alto; ADV-01..09 tratados ou com disposição; reverifiquei ADV-01, 02, 03 e 04 com 8 mutações próprias | — |
+| 30 | A | Catálogo (DEFINER com `search_path=""`, EXECUTE restrito); sem PII ou segredo no diff; sem ref S-01; `vetdorim.com.br` só em runbook, templates e workflow (alvo humano/padrão, pré-existente) | — |
+| 31 | A | Esta seção | — |
+| 32 | **P** | STATUS sem item de produção encerrado (correto), **mas** contagens desatualizadas depois da M7: linhas 17/30 dizem 43 migrations, última `20261202120500`, "6 da ITER-003", "12 pendentes"; o real é **44**, `20261202120600`, 7 e 13 (DOC-001) | evidências pós-runbook |
+
+**Pontos avaliados especificamente:**
+- **ADV-04(c):** a falha fechada (503) no retorno do login com Google e na confirmação por e-mail, quando o contador ou o pepper faltam, é coerente com o AC20/D10. Fica como decisão do dono (SEC-001, médio, não bloqueia). O runbook §4.1 já exige o pepper antes do deploy.
+- **Redirect 308 de barra final sem headers:** pré-existente, sem HTML no corpo; baixo (SEC-002).
+- **`requiredText` × banco (invisíveis):** a rota é mais permissiva, a RPC recusa e a resposta é 400 genérico, sem gravar nada. Baixo (REQ-002).
+
+#### Security scan
+
+- **Segredos/PII no diff:** nada real. `eyJ` aparece só como header JWT de amostra em teste. `sb_secret_` só em texto ou asserção. Nenhum `service_role` com valor. Ref de produção (S-01): 0 ocorrências. Hosts só placeholders (`abcdefghijklmnopqrst.supabase.co`, `example.supabase.co`). E-mails só `@example.invalid`/`@example.test`. CPF e telefones sintéticos de teste. A senha `postgres` do race test é a padrão do banco local.
+- **Catálogo (banco local):** as 7 funções DEFINER novas ou alteradas têm `search_path=""` e dono `postgres`, sem EXECUTE para `anon`/`authenticated`/`PUBLIC`. RPCs só para `service_role`; trigger e helpers sem grant. `public.consume_clinical_rate_limit` executável por `authenticated` é exceção por desenho. `private.clinic_admin_guard` e `private.anonymous_rate_limit_windows` têm RLS+FORCE e nenhum grant.
+- **Rotas (SAST por leitura e testes):** o helper vem antes de service role, corpo e cota. `clinic_id` e ator vêm da sessão. Nenhum `error.details` em resposta ou log novo (o único uso é pré-existente e interno em `laudos/[id]/review`). O service role só aparece em `lib/supabase/service.ts`, que não é `'use client'`, e não há `NEXT_PUBLIC_*` sensível. Os 4 crons exigem `CRON_SECRET` com `hasValidBearerSecret`.
+- **CSP com `next start` local:** detalhes no arquivo de gate. Exatamente 1 header por resposta em todos os tipos testados; nonce novo a cada requisição; sem `unsafe-inline` em `script-src`.
+- **OWASP básico:** controle de acesso PASS; injeção PASS (RPCs com lista fechada, `search_path` vazio, sem SQL dinâmico com entrada); falhas de autenticação PASS (sem MFA por decisão do dono, mitigado pela política de senha, confirmação de e-mail e captcha dormente); configuração PASS com a ressalva SEC-002; logging PASS (eventos allowlisted sem PII; alerta real depende de D11).
+
+**Mutações próprias** (uma por vez, revertidas na hora com `git checkout --` ou `db reset`):
+
+| # | Alvo | Resultado |
+|---|---|---|
+| 1 | ADV-02: GET sem helper em `api/pets/route.ts` | detectada (not ok 12, 13) |
+| 2 | ADV-02: retorno do helper ignorado em `tutores/[id]` | detectada (handler tests not ok 16, 17; tsc) |
+| 3 | ADV-02: idem em `laudos/[id]/abandon` | **não** detectada por `npm test`; detectada pelo typecheck (TS2339) → TEST-003, baixo |
+| 4 | ADV-03: âncora do `favicon.ico` removida do matcher | detectada (not ok 16, 17: `/favicon.icoX proxy=false static=false`) |
+| 5 | ADV-04: IPv6 por /128 | detectada (not ok 3, 4, 5) |
+| 6 | ADV-04: contador indisponível falha aberto | detectada (not ok 168, 171, 172) |
+| 7 | ADV-01: trigger de volta ao corpo da M2 (sem guarda) | detectada (race not ok 5 "wanted: 40001", not ok 6 "have 0 want 1"); fixtures limpas |
+| 8 | AC1: policy `USING(true)` em `exam_result_items` | detectada (tenancy_negative not ok 4, 42; sprint0 3 falhas) |
+
+Árvore final: limpa, exceto pelos arquivos do @qa (gate, esta seção e a linha do STATUS). Banco local restaurado com `db reset` e pgTAP 529 PASS.
+
+#### Issues
+
+| ID | Sev. | Descrição | Ação |
+|---|---|---|---|
+| TEST-001 | **high** | O E2E `local-ocr-assets.spec.ts` usa `page.addScriptTag({ path })` (inline), que a CSP nova bloqueia. `check:predeploy` sai com 1 e o CI "Public UI" vai falhar | @dev: injetar com o nonce da página ou por URL de mesma origem, **sem** `bypassCSP` e sem afrouxar a CSP; rodar `check:predeploy` até exit 0 |
+| DOC-001 | medium | STATUS com 43/`120500`/6/12 depois da M7; o real é 44/`120600`/7/13 (AC32) | @devops/@architect: corrigir as linhas 17, 22 e 30 |
+| SEC-001 | medium | ADV-04(c): 503 global no login Google e na confirmação por e-mail se o pepper ou o contador falharem | Dono: confirmar D10 ou pedir degradação no ramo `code` |
+| DOC-002 | low | Checkboxes desatualizados (guarda do AC2, marcadores do runbook, Onda 4) | @dev/@data-engineer: marcar |
+| TEST-002 | low | Race test com `dblink` ainda não rodou no Actions; fixtures ficam em caso de aborto | @devops: acompanhar o 1º run |
+| TEST-003 | low | O inventário não exige retorno incondicional em `!authorization.ok` (o typecheck cobre) | Opcional |
+| SEC-002 | low | 308 de barra final sem headers (pré-existente) | Story futura |
+| REQ-001 | low | Interpretação do AC1(a) | @po: registrar |
+| REQ-002 | low | `requiredText` × banco para caracteres invisíveis | Opcional |
+| PERF-001 | low | 16 páginas dinâmicas (custo na Vercel) | Dono: aceitar no passo 8.4 |
+| DOC-003 | low | P3: COMMIT incondicional no SQL Editor | Opcional: checagem dentro do `DO` |
+
+#### O que corrigir para voltar a InReview (objetivo)
+
+1. **TEST-001:** ajustar `web/tests/e2e/local-ocr-assets.spec.ts` para injetar o Tesseract com o nonce da página (ou de URL de mesma origem), mantendo a CSP imposta. `npm run check:predeploy` precisa sair com **0** (registrar a saída).
+2. **DOC-001:** corrigir as contagens do `docs/STATUS.md` (44 migrations, última `20261202120600`, 7 da ITER-003, 13 pendentes) sem encerrar item de produção.
+3. **DOC-002:** atualizar os checkboxes concluídos.
+
+O re-gate do @qa vai cobrir `check:predeploy`, o STATUS e uma nova rodada rápida de `lint`/`typecheck`/`test`.
+
+#### Não verificado
+
+Comportamento real da Vercel (`x-real-ip`, `VERCEL=1`, fusão de headers), injeção de `SUPABASE_ANON_KEY` na Edge, `deno check`/`deno lint`, `/lab` com sessão e os 4 E2E autenticados (exigem Auth/REST), `cross-browser-smoke` em Firefox/WebKit e o primeiro run do race test no Actions.
+
+#### Pendências do dono (não bloqueiam o Done)
+
+D7, D8, D9, D11, D13, D14 (antes da janela), D15 (cada passo destrutivo), D6 (produto), D12/PERF-001 (custo das páginas dinâmicas), ADV-04(c)/SEC-001 (falha fechada) e a confirmação explícita da janela de aplicação. **Done não significa aplicado em produção**: PROD-2, PROD-3, PROD-4 e V-02 continuam abertos até o runbook ser executado.
+
+### Gate Status
+
+### @dev — correções do QA gate (iteração 1)
+
+| Arquivo | Ação | Item do gate |
+|---|---|---|
+| `web/tests/e2e/local-ocr-assets.spec.ts` | alterado (injeção com o nonce da página, sem `addScriptTag`) | TEST-001 |
+| `web/tests/unit/clinic-required-routes.test.ts` | alterado (forma literal da guarda do helper; teste de mutações sintéticas) | TEST-003 |
+| `web/src/lib/api-validation.ts` | alterado (`requiredText` recusa valor sem caractere visível) | REQ-002 |
+| `web/tests/unit/frontend-safety.test.ts` | alterado (teste de `requiredText` com invisíveis e controles positivos) | REQ-002 |
+| `web/tests/unit/iter003-tutores-pets-routes.test.ts` | alterado (nome invisível → 400 com mensagem do campo, sem RPC) | REQ-002 |
+| `docs/STATUS.md` | alterado (44 / `20261202120600` / 7 / 13; Sprint 3) | DOC-001 |
+| `docs/runbooks/iter-003-aplicacao-producao.md` | alterado (caminho B: 13 pendentes) | DOC-001 |
+| `docs/README.md` | alterado (status da story no índice) | DOC-001 |
+| `docs/stories/ITER-003.blindagem-e-isolamento.md` | alterado (checkboxes, registro, File List, Change Log, Status) | DOC-002 |
+
+Gate: FAIL → docs/qa/gates/ITER-003-blindagem-e-isolamento.yml
 
 ## Change Log
 
@@ -798,3 +964,5 @@ _(vazio — preenchido pelo @qa)_
 | 2026-12-02 | 0.10.0 | Correções de banco da revisão adversarial em migration nova M7 (`20261202120600`): ADV-01 (guarda de escrita por clínica; corrida RR provada com duas sessões reais, pgTAP com `dblink`), ADV-06 (drift sem ignorar espaço em literal e conferindo o helper de storage; EXECUTE de `authenticated` mantido por necessidade), ADV-08 (obrigatório invisível → `invalid_field`), ADV-09 (DETAIL de `unknown_field` sem eco; rollback com aviso e seção M7). Runbooks e `09` para 7 migrations. Gates: pgTAP 16/529 PASS, lint e advisors limpos, check:migrations e audit:staging PASS. Registro em "@data-engineer — correções da revisão adversarial". ACs, título, escopo e Status inalterados | @data-engineer (Dara) |
 | 2026-12-02 | 0.11.0 | Correções de aplicação da revisão adversarial: ADV-02 (inventário por handler via AST), ADV-03 (matcher ancorado e complemento exato da CSP estática, provado com os compiladores do Next e `next start`), ADV-04 (IPv6 por /64, evento `client_ip_unresolved`; trade-off da falha fechada registrado para o dono), ADV-05 (aviso `csp_report_only_active`), ADV-07 (sem `remotePatterns`), ADV-09 (avaliado e documentado). Gates: lint, typecheck, test 430/430, check:edge, build. Registro em "@dev — correções da revisão adversarial". ACs, título, escopo e Status inalterados | @dev (Dex) |
 | 2026-12-02 | 0.12.0 | Status `InProgress → InReview`: Ondas 0 a 3 concluídas e correções da revisão adversarial aplicadas; entrega ao @qa para `*qa-gate` com security scan | @dev (Dex) |
+| 2026-12-02 | 0.12.1 | QA Gate FAIL — Status: InReview → InProgress — TEST-001 (high): a CSP com nonce faz o E2E `local-ocr-assets.spec.ts` falhar (`check:predeploy` exit 1; o job "Public UI" do CI vai falhar); o produto foi verificado como correto e a correção é só no teste. Também: DOC-001 (contagens do STATUS depois da M7) e DOC-002 (checkboxes). Demais gates verdes (test 430/430, pgTAP 16/529, lint/advisors limpos); 8 mutações próprias, 7 detectadas pelos testes e 1 pelo typecheck. Gate em `docs/qa/gates/ITER-003-blindagem-e-isolamento.yml` | @qa (Quinn) |
+| 2026-12-02 | 0.12.2 | Correções do QA gate (iteração 1): TEST-001 (E2E de OCR injeta o bundle com o nonce da página, sem `bypassCSP` e sem afrouxar a CSP), TEST-003 (inventário exige `if (!authorization.ok) return authorizationFailureJson(authorization)` literal logo após o helper em toda rota clínica), DOC-001 (STATUS 44 / `20261202120600` / 7 / 13; runbook caminho B 13), REQ-002 (`requiredText` espelha a classe de invisíveis do banco), DOC-002 (checkboxes), `graphify update .` (AC28). Gates: lint, typecheck, test 433/433, check:migrations, check:edge, check:predeploy exit 0 (Playwright 78 passed, 4 skipped por credenciais, 0 failed). Status: InProgress → InReview. ACs, título e escopo inalterados | @dev (Dex) |

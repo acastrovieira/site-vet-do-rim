@@ -525,6 +525,77 @@ function mutationFlagOf(call: ts.CallExpression): boolean | null {
   return null
 }
 
+function unwrap(expression: ts.Expression): ts.Expression {
+  let current = expression
+  while (ts.isParenthesizedExpression(current)) current = current.expression
+  return current
+}
+
+/**
+ * QA gate TEST-003: a falha do helper precisa ser tratada de forma uniforme em
+ * toda rota clínica. Forma exigida, literal na AST:
+ *
+ *   const authorization = await authorizeClinicalRoute(supabase, { … })
+ *   if (!authorization.ok) return authorizationFailureJson(authorization)
+ *
+ * com o `if` como o comando imediatamente seguinte à declaração, sem `else` e
+ * sem condição extra (ex.: `!authorization.ok && …`), para que o retorno
+ * dependa só do resultado do helper e venha antes de qualquer outro comando.
+ */
+function guardShapeProblems(name: string, helper: ts.CallExpression): string[] {
+  const shape = `${name}: exige \`const authorization = await authorizeClinicalRoute(…)\` seguido de \`if (!authorization.ok) return authorizationFailureJson(authorization)\``
+  const awaited = helper.parent
+  if (!awaited || !ts.isAwaitExpression(awaited)) return [shape]
+  const declaration = awaited.parent
+  if (
+    !declaration ||
+    !ts.isVariableDeclaration(declaration) ||
+    declaration.initializer !== awaited ||
+    !ts.isIdentifier(declaration.name) ||
+    declaration.name.text !== 'authorization'
+  ) {
+    return [shape]
+  }
+  const list = declaration.parent
+  if (!ts.isVariableDeclarationList(list) || !(list.flags & ts.NodeFlags.Const) || list.declarations.length !== 1) {
+    return [shape]
+  }
+  const statement = list.parent
+  const block = statement?.parent
+  if (!statement || !ts.isVariableStatement(statement) || !block || !ts.isBlock(block)) return [shape]
+  const next = block.statements[block.statements.indexOf(statement) + 1]
+  if (!next || !ts.isIfStatement(next) || next.elseStatement) return [shape]
+
+  const condition = unwrap(next.expression)
+  const negatesOk =
+    ts.isPrefixUnaryExpression(condition) &&
+    condition.operator === ts.SyntaxKind.ExclamationToken &&
+    ts.isPropertyAccessExpression(unwrap(condition.operand)) &&
+    (() => {
+      const access = unwrap(condition.operand) as ts.PropertyAccessExpression
+      return ts.isIdentifier(access.expression) && access.expression.text === 'authorization' && access.name.text === 'ok'
+    })()
+  if (!negatesOk) return [shape]
+
+  let body: ts.Statement = next.thenStatement
+  if (ts.isBlock(body)) {
+    if (body.statements.length !== 1) return [shape]
+    body = body.statements[0]
+  }
+  if (!ts.isReturnStatement(body) || !body.expression) return [shape]
+  const returned = unwrap(body.expression)
+  if (
+    !ts.isCallExpression(returned) ||
+    calleeName(returned)?.name !== 'authorizationFailureJson' ||
+    returned.arguments.length !== 1 ||
+    !ts.isIdentifier(returned.arguments[0]) ||
+    returned.arguments[0].text !== 'authorization'
+  ) {
+    return [shape]
+  }
+  return []
+}
+
 /** Problemas de um handler clínico: helper primeiro, falha tratada, depois dados. */
 function clinicalHandlerProblems(name: string, handler: ts.FunctionDeclaration, mutation: boolean): string[] {
   const problems: string[] = []
@@ -547,6 +618,7 @@ function clinicalHandlerProblems(name: string, handler: ts.FunctionDeclaration, 
       call.arguments[0].text === 'authorization',
   )
   if (!failure) problems.push(`${name}: sem authorizationFailureJson(authorization) depois do helper`)
+  problems.push(...guardShapeProblems(name, helper))
   const barrier = failure?.getStart() ?? helper.getStart()
   for (const call of calls) {
     if (call === helper || !isDataAccess(call)) continue
@@ -673,5 +745,37 @@ test('AC12/ADV-02: rotas não clínicas mantêm o controle da sua classe e não 
       }
       if (callee.name === 'storage') assert.fail(`${path}: storage fora de rota clínica`)
     }
+  }
+})
+
+test('TEST-003: guarda do helper exige retorno imediato e só dependente de !authorization.ok (mutações sintéticas)', () => {
+  const handlerOf = (body: string) => {
+    const source = `export async function POST() {\n  const supabase = await createClient()\n${body}\n  await supabase.rpc('x')\n}\n`
+    const file = ts.createSourceFile('synthetic.ts', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS)
+    const handler = file.statements.find(ts.isFunctionDeclaration)
+    assert.ok(handler)
+    return clinicalHandlerProblems('POST', handler, true)
+  }
+  const call = 'await authorizeClinicalRoute(supabase, { mutation: true })'
+  // Controle positivo: as duas formas aceitas.
+  assert.deepEqual(handlerOf(`  const authorization = ${call}\n  if (!authorization.ok) return authorizationFailureJson(authorization)`), [])
+  assert.deepEqual(
+    handlerOf(`  const authorization = ${call}\n  if (!authorization.ok) { return authorizationFailureJson(authorization) }`),
+    [],
+  )
+  const mutants: Record<string, string> = {
+    'condição extra': `  const authorization = ${call}\n  if (!authorization.ok && Math.random() > 2) return authorizationFailureJson(authorization)`,
+    'condição sem negação': `  const authorization = ${call}\n  if (authorization.ok) return authorizationFailureJson(authorization)`,
+    'resultado não verificado': `  const authorization = ${call}\n  authorizationFailureJson(authorization)`,
+    'retorno sem return': `  const authorization = ${call}\n  if (!authorization.ok) authorizationFailureJson(authorization)`,
+    'comando entre helper e guarda': `  const authorization = ${call}\n  console.log('x')\n  if (!authorization.ok) return authorizationFailureJson(authorization)`,
+    'guarda com else': `  const authorization = ${call}\n  if (!authorization.ok) return authorizationFailureJson(authorization)\n  else console.log('x')`,
+    'bloco com dois comandos': `  const authorization = ${call}\n  if (!authorization.ok) { console.log('x'); return authorizationFailureJson(authorization) }`,
+    'resultado descartado': `  ${call}\n  const authorization = { ok: true }\n  if (!authorization.ok) return authorizationFailureJson(authorization)`,
+    'let em vez de const': `  let authorization = ${call}\n  if (!authorization.ok) return authorizationFailureJson(authorization)`,
+    'outro nome': `  const auth = ${call}\n  if (!auth.ok) return authorizationFailureJson(auth)`,
+  }
+  for (const [label, body] of Object.entries(mutants)) {
+    assert.notDeepEqual(handlerOf(body), [], `mutação não detectada: ${label}`)
   }
 })

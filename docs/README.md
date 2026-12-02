@@ -20,7 +20,7 @@ Nada é aplicado em produção (migration, deploy, exclusão, teste com dados re
 | [`relatorios/auditoria-cybersecurity-blindagem-2026-11-18.md`](relatorios/auditoria-cybersecurity-blindagem-2026-11-18.md) | Origem da migration de blindagem `20261118120000` | 2026-11-19 |
 | [`stories/ITER-000.verdade-producao-base-documental.md`](stories/ITER-000.verdade-producao-base-documental.md) | Story da Sprint 0 (Done) | 2026-12-01 |
 | [`stories/ITER-001.integridade-dado-clinico.md`](stories/ITER-001.integridade-dado-clinico.md) | Story da Sprint 1 (InReview, aguarda assinatura dos golden cases) | 2026-12-01 |
-| [`stories/ITER-003.blindagem-e-isolamento.md`](stories/ITER-003.blindagem-e-isolamento.md) | Story da Sprint 3 (InProgress): isolamento entre clínicas, escrita direta, link de e-mail, rate limit, CSP, keep-alive, legado | 2026-12-02 |
+| [`stories/ITER-003.blindagem-e-isolamento.md`](stories/ITER-003.blindagem-e-isolamento.md) | Story da Sprint 3 (InReview, correções do QA gate): isolamento entre clínicas, escrita direta, link de e-mail, rate limit, CSP, keep-alive, legado | 2026-12-02 |
 | [`security/ITER-003-threat-model.md`](security/ITER-003-threat-model.md) | Threat model da Sprint 3 e dependências de ordem da aplicação em produção (§6.5) | 2026-12-02 |
 | [`stories/LAB-ING-001.ingestao-segura-exames.md`](stories/LAB-ING-001.ingestao-segura-exames.md) | Contrato da fila de ingestão de exames (base do ADR-003) | 2026-08-24 |
 | [`stories/LAB-EVO-001.plano-sprints-lab-evolution.md`](stories/LAB-EVO-001.plano-sprints-lab-evolution.md) | Story em andamento do Lab Evolution (status no topo pode estar desatualizado) | 2026-12-01 (aviso) |

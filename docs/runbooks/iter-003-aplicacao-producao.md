@@ -96,7 +96,7 @@ Os passos 1 a 7 acontecem **na mesma janela**, sem pausa entre 5, 6 e 7. Os pass
 
 - **Caminho A (preferido):** se `iter002 = 0`, aplique primeiro a ITER-002 **pelo runbook dela, em janela própria**, a partir de um commit do `main` **anterior** ao merge da ITER-003, com as pré e pós-checagens dela. Depois volte aqui com `iter002 = 6`. Assim cada janela tem um só conjunto de mudanças e um rollback simples. Ao seguir aquele runbook, **pule** o item "Backup" da pré-checagem dele: no plano Free não há backup acessível pelo painel (STATUS S-05); guarde em vez disso as saídas das pré-checagens (só contagens).
 - **Caminho B (mesma janela):** se o dono preferir uma janela só, rode as pré-checagens das seções 1 e 3 (até antes da "Ordem de aplicação") do runbook da ITER-002 **além** das deste runbook. Ajustes que valem nesse caso:
-  - no passo 5, a lista de pendentes terá **12** migrations, não 6 (o runbook da ITER-002 diz "só essas 6"; aqui o esperado são as 12);
+  - no passo 5, a lista de pendentes terá **13** migrations, não 6 (o runbook da ITER-002 diz "só essas 6"; aqui o esperado são as 13: 6 da ITER-002 + 7 da ITER-003);
   - nos passos 6 e 7, **inverta a ordem**: Edge Function primeiro (leva cerca de 1 minuto) e o app logo depois, como exige a tabela de compatibilidade do runbook da ITER-002 ("suba a Edge Function antes do app");
   - depois do passo 7, rode também a verificação pós-aplicação da ITER-002 (seção 3 dela).
 - `iter002 = 6`: siga direto para o passo 2.

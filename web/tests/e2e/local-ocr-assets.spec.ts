@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
 test('same-origin Portuguese OCR loads and recognizes a laboratory label without an API', async ({ page }) => {
@@ -17,9 +18,25 @@ test('same-origin Portuguese OCR loads and recognizes a laboratory label without
     expect((await response.body()).byteLength).toBeGreaterThan(1_000)
   }
 
-  await page.addScriptTag({
-    path: resolve(process.cwd(), 'node_modules/tesseract.js/dist/tesseract.min.js'),
-  })
+  // A página roda sob a CSP imposta (script-src 'self' 'nonce-…', sem
+  // 'unsafe-inline'). `page.addScriptTag({ path })` injeta script inline sem
+  // nonce e é barrado; por isso o teste injeta o bundle com o nonce que a
+  // própria página recebeu, como faria um script legítimo do app. Sem
+  // bypassCSP: o OCR precisa funcionar sob a política real.
+  const tesseractSource = readFileSync(
+    resolve(process.cwd(), 'node_modules/tesseract.js/dist/tesseract.min.js'),
+    'utf8',
+  )
+  const injected = await page.evaluate((source) => {
+    const nonce = document.querySelector<HTMLScriptElement>('script[nonce]')?.nonce
+    if (!nonce) throw new Error('Página sem <script nonce>: CSP com nonce não aplicada')
+    const script = document.createElement('script')
+    script.nonce = nonce
+    script.textContent = source
+    document.head.appendChild(script)
+    return typeof (window as typeof window & { Tesseract?: unknown }).Tesseract
+  }, tesseractSource)
+  expect(injected, 'tesseract.min.js deve executar com o nonce da página').toBe('object')
 
   const recognized = await page.evaluate(async () => {
     const canvas = document.createElement('canvas')

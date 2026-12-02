@@ -453,6 +453,46 @@ test('API JSON validation rejects null, arrays and oversized text', async () => 
   assert.throws(() => requiredText('x'.repeat(121), 'Nome', 120), ApiValidationError)
 })
 
+test('requiredText (QA REQ-002): valor sem caractere visível é obrigatório vazio, como private.tenant_payload_text', () => {
+  const invisibleOnly = [
+    '\u200B',
+    '\u200C\u200D',
+    '\u2060',
+    '\u00AD',
+    '\uFEFF',
+    '\u034F',
+    '\u061C',
+    '\u115F\u1160\u3164\uFFA0',
+    '\u180E',
+    '\u200E\u200F',
+    '\u202A\u202E',
+    '\u2061\u206F',
+    '\u2800',
+    '\uFFF9\uFFFB',
+    '\u{E0001}\u{E007F}',
+    '\u0001\u001F\u007F\u009F',
+    ' \u00A0\u2000\u3000\u200B ',
+  ]
+  for (const value of invisibleOnly) {
+    assert.throws(
+      () => requiredText(value, 'Nome', 120),
+      (error: unknown) => error instanceof ApiValidationError && error.message === 'Nome e obrigatorio',
+      `sem caractere visível: ${JSON.stringify(value)}`,
+    )
+  }
+  // Controle positivo: com ao menos um caractere visível o valor segue como antes
+  // (trim nas pontas, invisíveis internos preservados — o banco faz o mesmo).
+  assert.equal(requiredText('  Rex  ', 'Nome', 120), 'Rex')
+  assert.equal(requiredText('\u200BRex', 'Nome', 120), '\u200BRex')
+  assert.equal(requiredText('Ana\u00ADMaria', 'Nome', 120), 'Ana\u00ADMaria')
+  assert.equal(requiredText('José', 'Nome', 120), 'José')
+  assert.equal(requiredText('2026-12-02', 'Data do óbito', 10), '2026-12-02')
+  assert.equal(requiredText('\u732B', 'Nome', 120), '\u732B')
+  assert.equal(requiredText('\u{1F436}', 'Nome', 120), '\u{1F436}')
+  assert.throws(() => requiredText('', 'Nome', 120), /Nome e obrigatorio/)
+  assert.throws(() => requiredText('   ', 'Nome', 120), /Nome e obrigatorio/)
+})
+
 test('API JSON validation cancels an oversized streamed body before buffering it all', async () => {
   let pulls = 0
   let cancelled = false

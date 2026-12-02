@@ -205,6 +205,25 @@ test('rotas de tutores/pets: clinic_id/created_by no corpo → 400 sem RPC', asy
   }
 })
 
+test('rotas de tutores/pets (QA REQ-002): nome só com invisíveis → 400 com a mensagem do campo, sem RPC', async () => {
+  captureTelemetry()
+  const invisible = '\u200B\u2060\uFEFF\u00AD'
+  const cases = [
+    () => tutoresRoute.POST(jsonRequest('/api/tutores', 'POST', { ...tutorBody, nome: invisible })),
+    () => tutorRoute.PATCH(jsonRequest(`/api/tutores/${SYNTHETIC.tutorA}`, 'PATCH', { nome: invisible }), idParams(SYNTHETIC.tutorA)),
+    () => petsRoute.POST(jsonRequest('/api/pets', 'POST', { ...petBody, nome: invisible })),
+    () => petRoute.PATCH(jsonRequest(`/api/pets/${SYNTHETIC.petA}`, 'PATCH', { nome: invisible }), idParams(SYNTHETIC.petA)),
+  ]
+  for (const call of cases) {
+    const ctx = setup({})
+    const response = await call()
+    const { body } = await readJson(response)
+    assert.equal(response.status, 400)
+    assert.deepEqual(body, { ok: false, error: 'Nome e obrigatorio', code: 'VALIDATION' })
+    assert.equal(ctx.service.rpcCalls().length, 0)
+  }
+})
+
 test('rotas de tutores/pets: rate limit (429/503) acontece antes do cliente service role', async () => {
   captureTelemetry()
   const limited = setup({ rateLimit: 'limited' })

@@ -14,6 +14,7 @@
     "lint": "eslint src/ scripts/ tests/",
     "lint:fix": "eslint src/ scripts/ tests/ --fix",
     "typecheck": "tsc --noEmit",
+    "gen:types": "node scripts/gen-db-types.mjs",
     "test": "node scripts/run-unit-tests.mjs",
     "check:coverage": "node scripts/check-coverage-floor.mjs",
     "check:migrations": "node scripts/verify-migration-integrity.mjs --check",

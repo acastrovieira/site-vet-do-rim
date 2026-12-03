@@ -269,10 +269,10 @@ Ondas independentes, cada uma em commits pequenos e reversíveis. Uma onda só c
 
 ### Onda 0 — Cortes e linha de base (@architect + @qa; com o squad design-system para 0c)
 **Saída:** `docs/architecture/cortes-iter-006.md` (AC1).
-- [ ] 0a. Rodar `npm run build` e medir chunks por rota pré-renderizada com marcadores (AC1b; o Next 16 não imprime `First Load JS`); `wc -l`, contagens, `.git`, `web/public`, `console.` do `parse-laudo` (AC1b); guardar o HTML de `/` (AC1c)
-- [ ] 0a. `graphify update .` (o grafo já existe em `graphify-out/`) e listar o raio de impacto dos arquivos a remover, **mais** o grep pelo nome-base (AC5)
-- [ ] 0b. Propor os cortes de `page.tsx` e `route.ts` (e o rascunho do `parse-laudo/index.ts` para a `ITER-006.2`) e a tabela de asserções positivas e negativas dos guardrails (AC1a)
-- [ ] 0c. Auditoria de padrões do design system como insumo da `ITER-006.1` (AC1d), sem código
+- [x] 0a. Rodar `npm run build` e medir chunks por rota pré-renderizada com marcadores (AC1b; o Next 16 não imprime `First Load JS`); `wc -l`, contagens, `.git`, `web/public`, `console.` do `parse-laudo` (AC1b); guardar o HTML de `/` (AC1c)
+- [x] 0a. `graphify update .` (o grafo já existe em `graphify-out/`) e listar o raio de impacto dos arquivos a remover, **mais** o grep pelo nome-base (AC5)
+- [x] 0b. Propor os cortes de `page.tsx` e `route.ts` (e o rascunho do `parse-laudo/index.ts` para a `ITER-006.2`) e a tabela de asserções positivas e negativas dos guardrails (AC1a)
+- [x] 0c. Auditoria de padrões do design system como insumo da `ITER-006.1` (AC1d), sem código
 
 ### Onda 1 — Código morto e dependências (@dev; independente)
 **Saída:** AC2, AC3, AC5.
@@ -440,3 +440,4 @@ Gate: pendente
 |------|--------|-----------|-------|
 | 2026-12-03 | 0.1 | Story criada em Draft a partir da Sprint 6 do plano de iteração. Levantamento do estado real em `ca43fb8` (só leitura; sem build, sem Deno, sem `graphify`); divergências do plano registradas; corte proposto (itens 4 e 5 → `ITER-006.1`); decisões D1 a D4 do dono com padrão conservador e D5 a D8 técnicas | @sm (River) |
 | 2026-12-03 | 0.2.0 | Validated GO (8,5/10) — Status: Draft → Ready. D8: itens 4 e 5 → `ITER-006.1`; corte do `parse-laudo` (AC11) → `ITER-006.2`. 11 fatos corrigidos (Next 16 sem `First Load JS` → medição por chunks com marcador; `component-adapters.ts`/`capturar` usado pelos testes "depois"; `graphify` cego ao harness; `style={{` em 18 arquivos, teto 145/147; leitores omitidos do `parse-laudo` e `.every` vazio; `Deno.env` em `:34`/`:63`; guardrail de logo lê `page.tsx`; `web/public` 13 arquivos/651.633 B; hex por regex; ambiente sem Docker daemon). ACs 1, 4, 5, 6, 7, 8, 9, 10, 12, 13, 14, 20, 21, 22, D4, D8, DoD e ondas ajustados; ondas 0, 1, 3, 4a, 6a, 6b liberadas; 2, 4b, 5 condicionadas ao dono | @po (Pax) |
+| 2026-12-03 | 0.2.1 | Onda 0 concluída (@architect): `docs/architecture/cortes-iter-006.md` com linha de base medida em `84d24dc` (= `ca43fb8` no código), cortes de `route.ts` e `page.tsx`, tabela do AC12 (Ondas 1, 3, 4a, 4b, 5, 6), D5 e D6, rascunho do `parse-laudo` para a `ITER-006.2` e auditoria de padrões (AC1d). Divergências registradas no doc (seção 8): marcador `reducedMotion:"user"` em `/` = 1 (não 3); HTML de `/` exige normalizar também `/_next/static/media/`; guardrails não podem importar helper compartilhado; scripts de design precisam ajustar a raiz ao mover. Status inalterado (Ready) | @architect (Aria) |

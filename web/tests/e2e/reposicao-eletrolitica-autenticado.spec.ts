@@ -38,6 +38,9 @@ async function abrir(page: Page, theme: Theme, aba: string) {
   await expect(page.getByRole('tab', { name: aba, exact: true })).toHaveAttribute('aria-selected', 'true')
   // AC23: a região viva existe (vazia) antes do primeiro cálculo.
   await expect(resultado(page)).toBeEmpty()
+  // AC36: o aviso fixo de responsabilidade está visível antes de qualquer cálculo, em toda aba.
+  await expect(page.getByRole('note').first()).toBeVisible()
+  await expect(page.getByRole('note').first()).toContainText('A responsabilidade final é do médico veterinário')
 }
 
 async function calcular(page: Page) {

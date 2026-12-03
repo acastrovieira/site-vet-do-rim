@@ -1,6 +1,7 @@
 // HOMOL-001 (C0/D-T5 do @qa, A11Y-ELE-01): imprime em JSON o HTML do servidor da interface nova
 // da Reposição Eletrolítica nos estados que o axe confere (`tests/e2e/reposicao-eletrolitica-axe-html.spec.ts`):
-// primeiro render de cada módulo e cartões com resultado e com bloqueio dos golden.
+// primeiro render da calculadora em cada aba (com o aviso fixo de responsabilidade, AC36, e os
+// seletores vazios, resposta 11) e cartões com resultado e com bloqueio dos golden (todos com o aviso).
 //
 // Roda como processo à parte (`node tests/unit/support/render/estados-eletrolitos.ts`) porque o
 // carregador do Playwright transforma JSX para teste de componente; aqui o React real renderiza
@@ -29,15 +30,18 @@ const componente = await carregarTsx('components/ferramentas/ReposicaoEletroliti
 const cartao = (apresentacao: Apresentacao) => renderizar(componente.ResultadoEletrolitos, { apresentacao })
 
 const ESTADOS: EstadoHtml[] = [
-  { nome: 'inicial (aba potássio)', tipo: 'inicial', html: renderizar(componente.ReposicaoEletroliticaCalculator) },
-  { nome: 'formulário bicarbonato', tipo: 'inicial', html: renderizar(componente.FormularioBicarbonato) },
-  { nome: 'formulário cálcio', tipo: 'inicial', html: renderizar(componente.FormularioCalcio) },
-  { nome: 'formulário fósforo', tipo: 'inicial', html: renderizar(componente.FormularioFosforo) },
+  { nome: 'inicial (aba potássio, seletores vazios, aviso de responsabilidade)', tipo: 'inicial', html: renderizar(componente.ReposicaoEletroliticaCalculator) },
+  { nome: 'inicial (aba bicarbonato)', tipo: 'inicial', html: renderizar(componente.ReposicaoEletroliticaCalculator, { abaInicial: 'bicarbonato' }) },
+  { nome: 'inicial (aba cálcio)', tipo: 'inicial', html: renderizar(componente.ReposicaoEletroliticaCalculator, { abaInicial: 'calcio' }) },
+  { nome: 'inicial (aba fósforo)', tipo: 'inicial', html: renderizar(componente.ReposicaoEletroliticaCalculator, { abaInicial: 'fosforo' }) },
   { nome: 'K01 ok com aviso de 60 mEq/L', tipo: 'ok', html: cartao(apresentarPotassio(calcularPotassio(entrada(GOLDEN_POTASSIO, 'ELE-G-K01'), 'pilot'))) },
   { nome: 'K12 bloqueio P1', tipo: 'blocked', html: cartao(apresentarPotassio(calcularPotassio(entrada(GOLDEN_POTASSIO, 'ELE-G-K12'), 'pilot'))) },
   { nome: 'K14 bloqueio do teto', tipo: 'blocked', html: cartao(apresentarPotassio(calcularPotassio(entrada(GOLDEN_POTASSIO, 'ELE-G-K14'), 'pilot'))) },
-  { nome: 'B01 ok', tipo: 'ok', html: cartao(apresentarBicarbonato(calcularBicarbonato(entrada(GOLDEN_BICARBONATO, 'ELE-G-B01'), 'pilot'))) },
+  { nome: 'B01 ok (total identificado como total)', tipo: 'ok', html: cartao(apresentarBicarbonato(calcularBicarbonato(entrada(GOLDEN_BICARBONATO, 'ELE-G-B01'), 'pilot'))) },
+  { nome: 'B07 bloqueio BE positivo', tipo: 'blocked', html: cartao(apresentarBicarbonato(calcularBicarbonato(entrada(GOLDEN_BICARBONATO, 'ELE-G-B07'), 'pilot'))) },
   { nome: 'C01 ok', tipo: 'ok', html: cartao(apresentarCalcio(calcularCalcio(entrada(GOLDEN_CALCIO, 'ELE-G-C01'), 'pilot'))) },
+  { nome: 'C28 ok (ionizado em mmol/L)', tipo: 'ok', html: cartao(apresentarCalcio(calcularCalcio(entrada(GOLDEN_CALCIO, 'ELE-G-C28'), 'pilot'))) },
+  { nome: 'C29 bloqueio apresentação sem escolha', tipo: 'blocked', html: cartao(apresentarCalcio(calcularCalcio(entrada(GOLDEN_CALCIO, 'ELE-G-C29'), 'pilot'))) },
   { nome: 'P01 ok', tipo: 'ok', html: cartao(apresentarFosforo(calcularFosforoIV(entrada(GOLDEN_FOSFORO, 'ELE-G-P01'), 'pilot'))) },
   { nome: 'P04 bloqueio (mensagem do dono)', tipo: 'blocked', html: cartao(apresentarFosforo(calcularFosforoIV(entrada(GOLDEN_FOSFORO, 'ELE-G-P04'), 'pilot'))) },
   // Estado versionado (`blocked`): o motor devolve ELE_SUSPENSO.

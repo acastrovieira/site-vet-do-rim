@@ -551,3 +551,16 @@ Conferência do dono: não se aplica (regra técnica do contrato, sem fonte bibl
 | Nota | nenhum agente teve acesso às obras |
 
 Conferência do dono: não se aplica (regra técnica do contrato, sem fonte bibliográfica)
+
+### ELE-GER-04
+
+| Campo | Valor |
+|---|---|
+| ruleId | `ELE-GER-04` |
+| Regra ou dado (o que conferir) | Aviso fixo de responsabilidade em toda a calculadora (`TXT-GER-08`), regra de tela |
+| Origem da regra | pedido do dono (2026-12-03; AC36), sem fonte bibliográfica |
+| sourceId | não se aplica |
+| sourceSetVersion | `eletrolitos-fontes-PENDENTE` |
+| Nota | nenhum agente teve acesso às obras |
+
+Conferência do dono: não se aplica (pedido do dono, regra de tela sem fonte bibliográfica)

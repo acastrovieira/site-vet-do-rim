@@ -162,3 +162,43 @@ test('HOMOL-001 AC20/AC32 c: só o Field compartilhado, texto com vírgula decim
   visit(sf)
   assert.deepEqual(textosJsx, [])
 })
+
+test('HOMOL-001 AC36 (b, c): aviso de responsabilidade sem condição: fora do painel e nos dois cartões; nada que o esconda', () => {
+  const sf = parse(resolve(webRoot, COMPONENTE))
+  const fonte = read(COMPONENTE)
+  type Uso = { funcao: string; condicional: boolean; dentroDoPainel: boolean }
+  const usos: Uso[] = []
+  const funcaoDe = (node: ts.Node): string => {
+    for (let n: ts.Node | undefined = node; n; n = n.parent) if (ts.isFunctionDeclaration(n) && n.name) return n.name.text
+    return '?'
+  }
+  const visit = (node: ts.Node) => {
+    if (ts.isJsxSelfClosingElement(node) && node.tagName.getText() === 'AvisoResponsabilidade') {
+      let condicional = false
+      let dentroDoPainel = false
+      for (let n: ts.Node | undefined = node.parent; n && !ts.isFunctionDeclaration(n); n = n.parent) {
+        // Qualquer expressão JSX `{...}`, ternário ou `&&`/`||` entre o aviso e o `return` é condição.
+        if (ts.isJsxExpression(n) || ts.isConditionalExpression(n) || ts.isBinaryExpression(n) || ts.isArrowFunction(n)) condicional = true
+        if (ts.isJsxElement(n) && n.openingElement.attributes.properties.some((a) => a.getText() === 'role="tabpanel"')) dentroDoPainel = true
+      }
+      usos.push({ funcao: funcaoDe(node), condicional, dentroDoPainel })
+    }
+    ts.forEachChild(node, visit)
+  }
+  visit(sf)
+  assert.deepEqual(usos, [
+    { funcao: 'ResultadoEletrolitos', condicional: false, dentroDoPainel: false },
+    { funcao: 'ResultadoEletrolitos', condicional: false, dentroDoPainel: false },
+    { funcao: 'ReposicaoEletroliticaCalculator', condicional: false, dentroDoPainel: false },
+  ])
+  // O cartão de bloqueio e o de resultado são os dois `return` de ResultadoEletrolitos.
+  const resultado = fonte.match(/export function ResultadoEletrolitos[^]*?\n\}/)?.[0] ?? ''
+  assert.equal((resultado.match(/return \(/g) ?? []).length, 2)
+  // O próprio aviso: role="note", texto TXT-GER-08, nada que o esconda nem botão.
+  const aviso = fonte.match(/function AvisoResponsabilidade\(\) \{[^]*?\n\}/)?.[0] ?? ''
+  assert.match(aviso, /<p role="note" className="[^"]+">\s*\{T\['TXT-GER-08'\]\}\s*<\/p>/)
+  assert.doesNotMatch(aviso, /hidden|sr-only|invisible|opacity-0|style=|inert|useState|onClick|<button/)
+  // Nenhum ancestral do aviso esconde no componente (as classes literais dos contêineres; sem comentários).
+  const codigo = fonte.replace(/\/\*[^]*?\*\/|\/\/.*$/gm, '')
+  assert.doesNotMatch(codigo, /aria-hidden|\bsr-only\b|\binvisible\b|\binert\b/)
+})

@@ -38,6 +38,7 @@ Código: `web/src/lib/reposicao-eletrolitica-calculator.ts` (motor `eletrolitos-
 | ELE-GER-01 | técnica (plano §4) | entrada inválida bloqueia | `reposicao-eletrolitica-calculator.ts:151` | I01, I02, B06–B08, C15, C16, K23, K24, P07 | TXT-GER-04 |
 | ELE-GER-02 | técnica (plano §4) | só valores brutos no motor | `reposicao-eletrolitica-calculator.ts:12` | todos os `ok` | formatação (Onda C) |
 | ELE-GER-03 | técnica (plano §2, §9) | estado ≠ piloto/liberado bloqueia | `reposicao-eletrolitica-calculator.ts:150` | teste de estado | TXT-GER-05 |
+| ELE-GER-04 | pedido do dono (2026-12-03; AC36) | aviso fixo de responsabilidade em todas as abas, em todo estado e em todo cartão; não dispensável | `ReposicaoEletroliticaCalculator.tsx:143` | regra de tela: `reposicao-eletrolitica-interface.test.ts` (todos os estados das 4 abas e todos os cartões dos golden) e guardrail da interface | TXT-GER-08 (Onda E) |
 
 ## 2. Valor no motor × fonte declarada (para o dono preencher)
 

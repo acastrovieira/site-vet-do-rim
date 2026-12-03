@@ -91,6 +91,7 @@ Ordem de avaliação no motor: (1) estado (`ELE_SUSPENSO`); (2) entradas (`ELE_E
 | `ELE_P_AVISO_FAIXA_PUBLICADA` | junto de todo resultado `ok` do fósforo | ELE-P-05 | resposta A | TXT-P-05 (proposta — PENDENTE) |
 | `ELE_P_AVISO_NOVA_DOSAGEM_6H` | junto de todo resultado `ok` do fósforo | ELE-P-05 | resposta A | TXT-P-06 (proposta — PENDENTE) |
 | `ELE_P_AVISO_CONTRAINDICACAO` | junto de todo resultado `ok` do fósforo | ELE-P-05 | resposta A (contraindicação "Só avisar", sem checkbox) | TXT-P-07 (proposta — PENDENTE) |
+| (aviso de tela, sem código do motor) | **sempre**: fixo fora dos painéis das abas (4 abas, todo estado do formulário) e dentro de todo cartão de resultado e de bloqueio; não dispensável | ELE-GER-04 | pedido do dono (2026-12-03; AC36) | TXT-GER-08 (proposta — PENDENTE) |
 
 ## 4. Divergências com o plano de revalidação (não corrigidas aqui; viram ressalvas no termo)
 

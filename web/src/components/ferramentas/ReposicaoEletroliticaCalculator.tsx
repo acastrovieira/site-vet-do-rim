@@ -18,6 +18,9 @@
 //   do inventário do artefato 1 (todos `proposta — PENDENTE`, exceto a mensagem do dono).
 // - Privacidade (AC22): sem rede, sem armazenamento, sem analytics; o botão de envio fica
 //   desabilitado até a hidratação (sem JavaScript o formulário não envia nada pela URL).
+// - Aviso fixo de responsabilidade (AC36, ELE-GER-04, TXT-GER-08): fora dos painéis das abas (vale
+//   para as 4 abas e para todo estado do formulário) e dentro de todo cartão de resultado e de
+//   bloqueio. Sem condição, sem botão de fechar, sem `hidden`/`aria-hidden`/`sr-only` (guardrail).
 // CSP: só classes literais; nenhum atributo style nem elemento style/script.
 import { useRef, useState, useSyncExternalStore, type FormEvent, type KeyboardEvent } from 'react'
 
@@ -134,6 +137,21 @@ function CampoDecimal<K extends string>({ id, label, hint, erro, comSinal = fals
   )
 }
 
+// ─── Aviso de responsabilidade (AC36) ────────────────────────────────────────
+
+/**
+ * ELE-GER-04 (pedido do dono, 2026-12-03): aviso fixo de responsabilidade, texto `TXT-GER-08`
+ * (proposta, aprovação do dono PENDENTE). `role="note"`: lido pelo leitor de tela como texto comum.
+ * Cor de texto e fundo explícitos (legível nos dois temas, inclusive dentro dos cartões).
+ */
+function AvisoResponsabilidade() {
+  return (
+    <p role="note" className="rounded-xl border border-slate-400 bg-white p-4 text-sm font-semibold text-slate-900">
+      {T['TXT-GER-08']}
+    </p>
+  )
+}
+
 // ─── Resultado ───────────────────────────────────────────────────────────────
 
 /**
@@ -147,6 +165,9 @@ export function ResultadoEletrolitos({ apresentacao }: { apresentacao: Apresenta
       <div className="rounded-2xl border border-red-300 bg-red-50 p-5 text-red-800">
         <h2 className="font-display text-base font-bold text-red-800">{apresentacao.titulo}</h2>
         <p className="mt-2 text-sm">{apresentacao.mensagem}</p>
+        <div className="mt-4">
+          <AvisoResponsabilidade />
+        </div>
       </div>
     )
   }
@@ -171,6 +192,7 @@ export function ResultadoEletrolitos({ apresentacao }: { apresentacao: Apresenta
         </ul>
       </div>
       <p className="text-xs text-slate-700">{apresentacao.versoes}</p>
+      <AvisoResponsabilidade />
     </div>
   )
 }
@@ -387,8 +409,9 @@ const ABA_BASE = 'rounded-xl border px-4 py-2 text-sm transition-colors focus-vi
 const ABA_ATIVA = `${ABA_BASE} border-brand-600 bg-brand-600 font-bold text-white underline underline-offset-4`
 const ABA_INATIVA = `${ABA_BASE} border-slate-300 bg-white font-semibold text-slate-700 hover:bg-slate-50`
 
-export function ReposicaoEletroliticaCalculator() {
-  const [ativo, setAtivo] = useState<ModuloId>('potassio')
+/** `abaInicial`: só para renderizar cada aba nos testes de HTML (AC36 e); a página não o passa. */
+export function ReposicaoEletroliticaCalculator({ abaInicial = 'potassio' }: { abaInicial?: ModuloId } = {}) {
+  const [ativo, setAtivo] = useState<ModuloId>(abaInicial)
   const abas = useRef<Record<string, HTMLButtonElement | null>>({})
   const indiceAtivo = MODULOS.findIndex((m) => m.id === ativo)
   const Formulario = MODULOS[indiceAtivo].Formulario
@@ -434,6 +457,10 @@ export function ReposicaoEletroliticaCalculator() {
           })}
         </div>
         <p className="mt-4 text-sm text-slate-700">{T['TXT-MG-02']}</p>
+        {/* AC36: fora do painel, sem condição: o mesmo aviso em todas as abas e em todo estado. */}
+        <div className="mt-4">
+          <AvisoResponsabilidade />
+        </div>
         {/* `key`: trocar de módulo desmonta o painel e limpa resultado, erros e campos. */}
         <div key={ativo} role="tabpanel" id={`ele-painel-${ativo}`} aria-labelledby={`ele-aba-${ativo}`} className="mt-6">
           <Formulario />

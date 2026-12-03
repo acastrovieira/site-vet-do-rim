@@ -16,6 +16,7 @@ import {
   apresentarCalcio,
   apresentarFosforo,
   apresentarPotassio,
+  TEXTOS_INTERFACE,
   type Apresentacao,
 } from '../../src/lib/clinical/eletrolitos-apresentacao.ts'
 import { calcularBicarbonato, calcularCalcio, calcularFosforoIV, calcularPotassio } from '../../src/lib/reposicao-eletrolitica-calculator.ts'
@@ -27,6 +28,9 @@ const componente = await carregarTsx('components/ferramentas/ReposicaoEletroliti
 const FORMULARIOS = ['FormularioPotassio', 'FormularioBicarbonato', 'FormularioCalcio', 'FormularioFosforo'] as const
 
 const HTML_INICIAL = renderizar(componente.ReposicaoEletroliticaCalculator)
+/** Primeiro render da calculadora com cada aba ativa (AC36 e). */
+const ABAS = ['potassio', 'bicarbonato', 'calcio', 'fosforo'] as const
+const HTML_ABAS = Object.fromEntries(ABAS.map((aba) => [aba, renderizar(componente.ReposicaoEletroliticaCalculator, { abaInicial: aba })])) as Record<(typeof ABAS)[number], string>
 const HTML_FORMULARIOS = Object.fromEntries(FORMULARIOS.map((nome) => [nome, renderizar(componente[nome])])) as Record<(typeof FORMULARIOS)[number], string>
 
 const apresentacoes: [string, Apresentacao][] = [
@@ -37,7 +41,7 @@ const apresentacoes: [string, Apresentacao][] = [
 ]
 const HTML_RESULTADOS = apresentacoes.map(([id, a]) => [id, renderizar(componente.ResultadoEletrolitos, { apresentacao: a })] as const)
 
-const TODO_HTML = [HTML_INICIAL, ...Object.values(HTML_FORMULARIOS), ...HTML_RESULTADOS.map(([, html]) => html)]
+const TODO_HTML = [HTML_INICIAL, ...Object.values(HTML_ABAS), ...Object.values(HTML_FORMULARIOS), ...HTML_RESULTADOS.map(([, html]) => html)]
 
 /** HTML sem marcação: só o texto que a pessoa lê. */
 const textoVisivel = (html: string) => html.replace(/<[^>]+>/g, ' ')
@@ -160,7 +164,8 @@ test('AC22: sem action nem method; envio desabilitado até a hidratação; só b
 test('AC21: resultado com linhas, avisos, versões; bloqueio só com a mensagem e o estado dito em texto', () => {
   for (const [id, html] of HTML_RESULTADOS) {
     if (html.includes('Sem resultado')) {
-      assert.match(html, /^<div class="[^"]*border-red-300[^"]*"><h2[^>]*>Sem resultado<\/h2><p class="mt-2 text-sm">[^<]+<\/p><\/div>$/, id)
+      // Bloqueio: só o título, a mensagem do motor e o aviso fixo de responsabilidade (AC36).
+      assert.match(html, /^<div class="[^"]*border-red-300[^"]*"><h2[^>]*>Sem resultado<\/h2><p class="mt-2 text-sm">[^<]+<\/p><div class="mt-4"><p role="note" class="[^"]*">[^<]+<\/p><\/div><\/div>$/, id)
       continue
     }
     assert.match(html, /<h2[^>]*>Resultado<\/h2><dl/, id)
@@ -257,4 +262,87 @@ test('AC23/A11Y-ELE-01: todo texto do componente e de cada cartão de resultado 
     if (r < 4.5) problemas.add(`branco sobre ${fundo}: ${r}`)
   }
   assert.deepEqual([...problemas], [])
+})
+
+// ─── AC36: aviso fixo de responsabilidade (TXT-GER-08, ELE-GER-04) ─────────────
+
+const AVISO_RESPONSABILIDADE =
+  'As doses e os cálculos desta ferramenta são uma recomendação, não uma prescrição. Exigem supervisão e podem ser ajustados pelo clínico. A responsabilidade final é do médico veterinário responsável pela prescrição e pelo uso da ferramenta.'
+
+/** Cada ocorrência do aviso: a tag `<p role="note">` e as tags de abertura dos ancestrais. */
+function ocorrenciasDoAviso(html: string): { tag: string; ancestrais: string[] }[] {
+  const pilha: string[] = []
+  const achados: { tag: string; ancestrais: string[] }[] = []
+  let aberto: { tag: string; ancestrais: string[]; texto: string } | null = null
+  for (const parte of html.split(/(<[^>]+>)/)) {
+    if (parte === '') continue
+    const tag = /^<(\/?)([a-z0-9]+)([^>]*?)(\/?)>$/i.exec(parte)
+    if (!tag) {
+      if (aberto) aberto.texto += parte
+      continue
+    }
+    const [, fecha, nome, , autoFecha] = tag
+    if (fecha) {
+      const abertura = pilha.pop()
+      if (aberto && abertura === aberto.tag) {
+        if (aberto.texto === AVISO_RESPONSABILIDADE) achados.push({ tag: aberto.tag, ancestrais: aberto.ancestrais })
+        aberto = null
+      }
+      continue
+    }
+    if (VAZIOS.has(nome) || autoFecha) continue
+    if (nome === 'p' && /role="note"/.test(parte)) aberto = { tag: parte, ancestrais: [...pilha], texto: '' }
+    pilha.push(parte)
+  }
+  return achados
+}
+
+/** Nada que esconda: atributo hidden, aria-hidden, sr-only, hidden/invisible do Tailwind, style, inert. */
+const ESCONDE = /\shidden(?:=|\s|>)|aria-hidden|\binert\b|style=|class="(?:[^"]*\s)?(?:sr-only|hidden|invisible|opacity-0)(?:\s[^"]*)?"/
+
+test('AC36: o texto TXT-GER-08 é exatamente o proposto (pedido do dono) e está no inventário como proposta — PENDENTE', () => {
+  assert.equal(TEXTOS_INTERFACE['TXT-GER-08'], AVISO_RESPONSABILIDADE)
+})
+
+test('AC36 (b, e): aviso fixo fora do painel em todas as 4 abas (primeiro render) e uma vez dentro de todo cartão ok e blocked', () => {
+  for (const [aba, html] of [['inicial', HTML_INICIAL], ...Object.entries(HTML_ABAS)] as const) {
+    const ocorrencias = ocorrenciasDoAviso(html)
+    assert.equal(ocorrencias.length, 1, `${aba}: aviso fora do painel`)
+    // Fora do painel da aba: nenhum ancestral é o tabpanel; o painel vem depois do aviso.
+    assert.ok(!ocorrencias[0].ancestrais.some((t) => /role="tabpanel"/.test(t)), `${aba}: aviso dentro do painel`)
+    assert.ok(html.indexOf(AVISO_RESPONSABILIDADE) < html.indexOf('role="tabpanel"'), `${aba}: aviso depois do painel`)
+  }
+  assert.deepEqual(
+    ABAS.map((aba) => (HTML_ABAS[aba].match(/aria-selected="true"[^>]*id="ele-aba-([a-z]+)"|id="ele-aba-([a-z]+)"[^>]*aria-selected="true"/) ?? []).slice(1).find(Boolean)),
+    [...ABAS],
+  )
+  const totalGolden = GOLDEN_POTASSIO.length + GOLDEN_BICARBONATO.length + GOLDEN_CALCIO.length + GOLDEN_FOSFORO.length
+  assert.equal(HTML_RESULTADOS.length, 2 * totalGolden)
+  let ok = 0
+  let blocked = 0
+  for (const [id, html] of HTML_RESULTADOS) {
+    assert.equal(ocorrenciasDoAviso(html).length, 1, `${id}: aviso no cartão`)
+    if (html.includes('>Sem resultado</h2>')) blocked += 1
+    else ok += 1
+  }
+  assert.ok(ok > 0 && blocked > totalGolden, `ok ${ok}, blocked ${blocked}`)
+  // Os formulários sozinhos (painéis) não repetem o aviso: ele é da calculadora, fora do painel.
+  for (const nome of FORMULARIOS) assert.equal(ocorrenciasDoAviso(HTML_FORMULARIOS[nome]).length, 0, nome)
+})
+
+test('AC36 (c): não dispensável: sem hidden, aria-hidden, sr-only, invisible, inert ou style nele ou em ancestral; role="note"; sem botão de fechar', () => {
+  const todos = [HTML_INICIAL, ...Object.values(HTML_ABAS), ...HTML_RESULTADOS.map(([, html]) => html)]
+  let conferidos = 0
+  for (const html of todos) {
+    for (const { tag, ancestrais } of ocorrenciasDoAviso(html)) {
+      conferidos += 1
+      assert.match(tag, /role="note"/)
+      for (const t of [tag, ...ancestrais]) assert.doesNotMatch(t, ESCONDE, t)
+    }
+  }
+  assert.ok(conferidos >= todos.length)
+  // Nenhum botão além das abas e do envio (nada de "fechar" o aviso).
+  for (const html of Object.values(HTML_ABAS)) {
+    for (const [botao] of html.matchAll(/<button[^>]*>/g)) assert.match(botao, /role="tab"|type="submit"/, botao)
+  }
 })

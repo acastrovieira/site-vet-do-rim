@@ -47,6 +47,7 @@ export const TEXTOS_INTERFACE = {
   'TXT-P-07': 'Contraindicação de fosfato IV em paciente oligúrico ou hipercalcêmico.',
   'TXT-MG-02': 'Magnésio não está disponível nesta versão: permanece em revisão clínica.',
   'TXT-GER-07': 'Versão do motor: {engineVersion} · Conjunto de fontes: {sourceSetVersion}',
+  'TXT-GER-08': 'As doses e os cálculos desta ferramenta são uma recomendação, não uma prescrição. Exigem supervisão e podem ser ajustados pelo clínico. A responsabilidade final é do médico veterinário responsável pela prescrição e pelo uso da ferramenta.',
   'TXT-UI-01': 'Módulo da calculadora',
   'TXT-UI-02': 'Potássio (K⁺)',
   'TXT-UI-03': 'Bicarbonato (HCO₃⁻)',

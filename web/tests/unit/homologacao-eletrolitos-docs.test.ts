@@ -30,8 +30,14 @@ export const RULE_IDS = [
   'ELE-HC-01', 'ELE-HC-02', 'ELE-HC-03', 'ELE-HC-04', 'ELE-HC-05',
   'ELE-CA-01', 'ELE-CA-02', 'ELE-CA-03', 'ELE-CA-04', 'ELE-CA-05', 'ELE-CA-06',
   'ELE-P-01', 'ELE-P-02', 'ELE-P-03', 'ELE-P-04', 'ELE-P-05',
-  'ELE-GER-01', 'ELE-GER-02', 'ELE-GER-03',
+  'ELE-GER-01', 'ELE-GER-02', 'ELE-GER-03', 'ELE-GER-04',
 ] as const
+
+/**
+ * Regras de TELA (não são saída do motor): o aviso fixo de responsabilidade (AC36). O ruleId fica no
+ * componente, não no motor; a prova é a suíte da interface (todos os estados das 4 abas), não golden.
+ */
+export const RULE_IDS_TELA = ['ELE-GER-04'] as const
 
 const ARTEFATOS: Record<string, readonly string[]> = {
   '01-especificacao-clinica.md': ['# 01 — Especificação clínica versionada', '`eletrolitos-1.1.0`', '**Estado:** `blocked`', '## 1. Escopo', '## 2. Regras (`ruleId`)', '## 3. Ordem das operações e comparação com o teto (D-T2)', '## 4. Arredondamento de apresentação', '## 5. Limites de entrada', '## 6. Inventário dos textos clínicos exibidos', '## 7. Regras revogadas (não vigentes)', '### 7.2 Delta em relação à linha de base antiga (AC14)', 'decisão de implementação do dono'],
@@ -246,16 +252,18 @@ test('AC4: 04 e a fixture têm os mesmos 88 casos, o mesmo estado de assinatura 
   }
 })
 
-test('AC4: todo ruleId (exceto o de estado, coberto pela suíte da homologação) tem golden case', () => {
+test('AC4: todo ruleId (exceto o de estado, coberto pela suíte da homologação, e o de tela, coberto pela suíte da interface) tem golden case', () => {
   const listas = [golden.GOLDEN_POTASSIO, golden.GOLDEN_BICARBONATO, golden.GOLDEN_CALCIO, golden.GOLDEN_FOSFORO, golden.GOLDEN_ENTRADAS_INVALIDAS]
   const cobertas = new Set(listas.flatMap((lista) => lista.flatMap((caso) => [...caso.regras])))
-  for (const id of RULE_IDS) if (id !== 'ELE-GER-03') assert.ok(cobertas.has(id), `${id} sem golden case`)
+  for (const id of RULE_IDS) if (id !== 'ELE-GER-03' && !(RULE_IDS_TELA as readonly string[]).includes(id)) assert.ok(cobertas.has(id), `${id} sem golden case`)
+  for (const id of RULE_IDS_TELA) assert.ok(!cobertas.has(id), `${id} é regra de tela, não do motor`)
   for (const id of cobertas) assert.ok((RULE_IDS as readonly string[]).includes(id), `${id} na fixture não existe na especificação`)
 })
 
 // ─── ruleId × código (B5) ───────────────────────────────────────────────────
 
 const MOTOR = resolve(import.meta.dirname, '../../src/lib/reposicao-eletrolitica-calculator.ts')
+const COMPONENTE = resolve(import.meta.dirname, '../../src/components/ferramentas/ReposicaoEletroliticaCalculator.tsx')
 
 test('B5: ruleId × código: o motor cita exatamente os ruleIds vigentes; o 06 aponta arquivo:linha com o ruleId', async () => {
   const fonte = readFileSync(MOTOR, 'utf8')
@@ -263,15 +271,23 @@ test('B5: ruleId × código: o motor cita exatamente os ruleIds vigentes; o 06 a
   const motor = (await import('../../src/lib/reposicao-eletrolitica-calculator.ts')) as Record<string, unknown>
   // ELE-P-* só existem no código a partir da Onda F (quando `calcularFosforoIV` existir).
   const fosforoNoCodigo = 'calcularFosforoIV' in motor
+  const tela = RULE_IDS_TELA as readonly string[]
   const esperados = RULE_IDS.filter((id) => fosforoNoCodigo || !id.startsWith('ELE-P-'))
   const noCodigo = [...new Set(fonte.match(/ELE-(?:K|HC|CA|P|GER)-\d{2}/g) ?? [])].sort()
-  assert.deepEqual(noCodigo, [...esperados].sort())
+  assert.deepEqual(noCodigo, esperados.filter((id) => !tela.includes(id)).sort())
+  const linhasComponente = readFileSync(COMPONENTE, 'utf8').split('\n')
 
   const [rastreio] = read('06-matriz-rastreabilidade.md').split('## 2. Valor no motor × fonte declarada')
   for (const cells of rows(rastreio, /^ELE-/)) {
     const [id, , , codigo] = cells
     if (!esperados.includes(id as (typeof RULE_IDS)[number])) {
       assert.equal(codigo, 'Onda F', `${id}: código antes da Onda F`)
+      continue
+    }
+    if (tela.includes(id)) {
+      const linhaTela = codigo.match(/^`ReposicaoEletroliticaCalculator\.tsx:(\d+)`$/)?.[1]
+      assert.ok(linhaTela, `${id}: regra de tela sem arquivo:linha do componente ("${codigo}")`)
+      assert.ok(linhasComponente[Number(linhaTela) - 1]?.includes(id), `${id}: a linha ${linhaTela} do componente não traz o ruleId`)
       continue
     }
     const linha = codigo.match(/^`reposicao-eletrolitica-calculator\.ts:(\d+)`$/)?.[1]

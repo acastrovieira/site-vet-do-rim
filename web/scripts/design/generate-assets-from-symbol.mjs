@@ -4,7 +4,7 @@ import { promises as fs } from 'fs'
 import { fileURLToPath } from 'url'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
-const ROOT = path.join(__dirname, '..')
+const ROOT = path.join(__dirname, '..', '..')
 
 // Source image: the gold symbol-only image provided by the user for favicons
 const SYMBOL_SRC = path.join(ROOT, 'public', 'logo', '5.png')

@@ -2,8 +2,8 @@ const sharp = require('sharp');
 const path = require('path');
 const fs = require('fs');
 
-const svgPath = path.join(__dirname, '../public/logo.svg');
-const publicDir = path.join(__dirname, '../public');
+const svgPath = path.join(__dirname, '../../public/logo.svg');
+const publicDir = path.join(__dirname, '../../public');
 
 async function generateIcons() {
   if (!fs.existsSync(svgPath)) {

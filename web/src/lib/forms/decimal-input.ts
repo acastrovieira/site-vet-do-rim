@@ -23,3 +23,14 @@ export function readDecimalInput(raw: string | null | undefined): DecimalInput {
   const value = Number(text.replace(',', '.'))
   return Number.isFinite(value) ? { kind: 'value', value } : { kind: 'invalid' }
 }
+
+/**
+ * Número positivo digitado, com teto opcional (inclusive). Devolve `null` para campo em
+ * branco, entrada malformada, zero, negativo ou acima do teto.
+ */
+export function readPositiveDecimal(raw: string | null | undefined, max: number | undefined): number | null {
+  const read = readDecimalInput(raw)
+  if (read.kind !== 'value' || read.value <= 0) return null
+  if (max !== undefined && read.value > max) return null
+  return read.value
+}

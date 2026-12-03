@@ -270,7 +270,7 @@ test.describe('teclado: controle de peso', () => {
     await page.keyboard.press('ArrowDown')
     await expect(page.getByRole('combobox', { name: /^Espécie/ })).toHaveValue('cao')
     await page.keyboard.press('Tab')
-    await expect(page.getByRole('spinbutton', { name: /^Peso atual/ })).toBeFocused()
+    await expect(page.getByRole('textbox', { name: /^Peso atual/ })).toBeFocused()
     await page.keyboard.type('11.2')
 
     // Envio sem ECC: o foco vai ao botão do ECC (primeiro e único inválido).

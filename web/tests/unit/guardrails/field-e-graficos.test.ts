@@ -98,8 +98,10 @@ test('ITER-005 AC7: IRA, numa ilha clara no tema escuro, usa o tom "light" do Fi
   assert.ok(fields.length >= 5, `campos: ${fields.length}`)
   for (const tag of fields) assert.match(tag, /tone="light"/, tag)
   assert.match(source, /<FormErrorSummary text=\{summary\} tone="light" \/>/)
-  // Única mensagem nova admitida pela especificação (§6.5).
-  assert.match(source, /'Informe a creatinina sérica atual'/)
+  // Única mensagem nova admitida pela especificação (§6.5). Desde a CLIN-009 ela mora no
+  // leitor do formulário, que o componente é obrigado a usar.
+  assert.match(read('src/lib/forms/ira-form.ts'), /creat: 'Informe a creatinina sérica atual'/)
+  assert.match(source, /parseIraForm\(/)
 })
 
 test('ITER-005 AC8: ECC do controle de peso é botão nomeado por rótulo + valor, alcançável pelo foco no primeiro inválido', () => {
@@ -136,4 +138,18 @@ test('ITER-005 AC13: gráficos da planilha com nome, alternativa em tabela e sel
   assert.match(source, /comparativeRows\(exams, selected\)/)
   // Séries do comparativo distinguíveis além da cor.
   assert.match(source, /strokeDasharray=\{SERIES_DASHES\[i % SERIES_DASHES\.length\] \|\| undefined\}/)
+})
+
+// CLIN-009: campo clínico público não usa `type="number"` (o navegador pode descartar a
+// vírgula decimal). As 3 calculadoras contidas ficam fora (intocáveis; não estão publicadas).
+test('CLIN-009: IRIS, controle de peso e IRA não usam input type="number"', () => {
+  for (const file of [
+    'src/components/ferramentas/IRISStagingModel.tsx',
+    'src/components/ferramentas/ControlePesoTool.tsx',
+    'src/components/ferramentas/IRACalculator.tsx',
+  ]) {
+    const source = read(file)
+    assert.doesNotMatch(source, /type=["']number["']/, file)
+    assert.doesNotMatch(source, /parseFloat\(|parseInt\(/, `${file}: número digitado é lido por readDecimalInput`)
+  }
 })

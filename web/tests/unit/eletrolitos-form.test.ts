@@ -129,7 +129,11 @@ test('potássio: valores no formato do motor novo; frasco e KCl só da lista', (
   assert.equal(parsePotassioForm({ ...K_OK, kclConc: '1,34' }).values?.kclConc, 1.34)
   for (const bagSize of ['300', '0', 'x']) assert.equal(parsePotassioForm({ ...K_OK, bagSize }).errors.bagSize, MSG.notAnOption, bagSize)
   assert.equal(parsePotassioForm({ ...K_OK, kclConc: '2' }).errors.kclConc, MSG.notAnOption)
-  assert.equal(parsePotassioForm({ ...K_OK, kclConc: null }).errors.kclConc, MSG.required)
+  // I06 (resposta 11): seletor sem escolha → "Escolha uma das opções da lista".
+  for (const vazio of [null, '']) {
+    assert.equal(parsePotassioForm({ ...K_OK, kclConc: vazio }).errors.kclConc, MSG.notAnOption)
+    assert.equal(parsePotassioForm({ ...K_OK, bagSize: vazio }).errors.bagSize, MSG.notAnOption)
+  }
   const tudoErrado = parsePotassioForm({ kSerum: '', weight: '1e', fluidRate: '501', bagSize: '1', kclConc: '', kFluidoBase: '-1' })
   assert.equal(tudoErrado.values, null)
   assert.deepEqual(Object.keys(tudoErrado.errors).sort(), ['bagSize', 'fluidRate', 'kFluidoBase', 'kSerum', 'kclConc', 'weight'])
@@ -172,7 +176,7 @@ test('cálcio: espécie e apresentação só da lista (texto exato); ionizado e 
     assert.equal(parseCalcioForm({ ...CA_OK, apresentacao }).errors.apresentacao, MSG.notAnOption, apresentacao)
   }
   assert.deepEqual(parseCalcioForm({ especie: null, apresentacao: '', caIonizado: '0', weight: '10', dose: '' }).errors, {
-    especie: MSG.required, apresentacao: MSG.required, caIonizado: MSG.malformed, dose: MSG.required,
+    especie: MSG.notAnOption, apresentacao: MSG.notAnOption, caIonizado: MSG.malformed, dose: MSG.required,
   })
 })
 
@@ -182,7 +186,7 @@ test('fósforo: fósforo sérico só positivo; peso com o limite preservado', ()
   assert.equal(parseFosforoForm({ fosforoSerico: '', weight: '10' }).errors.fosforoSerico, MSG.required)
 })
 
-test('exibição (01 §4, proposta): casas fixas no potássio; Math.round sem zeros no bicarbonato; volume do cálcio PENDENTE', () => {
+test('exibição (01 §4, proposta): casas fixas no potássio; Math.round sem zeros no bicarbonato; volume do cálcio truncado em 2 casas', () => {
   assert.equal(formatFixo(20, 1), '20,0')
   assert.equal(formatFixo(7.8125, 2), '7,81')
   assert.equal(formatFixo(0.5, 3), '0,500')
@@ -192,5 +196,9 @@ test('exibição (01 §4, proposta): casas fixas no potássio; Math.round sem ze
   assert.deepEqual(exibirPotassio({ kclMeqNoFrasco: 2.8, kclMlAdicionar: 1.09375, concTotalMeqL: 28, doseMeqH: 1.4, doseMeqKgH: 0.14 }),
     { kclMeqNoFrasco: '2,8', kclMlAdicionar: '1,09', concTotalMeqL: '28,00', doseMeqH: '1,400', doseMeqKgH: '0,140' })
   assert.deepEqual(exibirBicarbonato({ resultadoFormulaMeq: 0.30000000000000004, dose25Meq: 0.07500000000000001, dose50Meq: 0.15000000000000002 }), { totalMeq: '0,3', dose25Meq: '0,1', dose50Meq: '0,2' })
-  assert.equal(exibirVolumeCalcio(), 'PENDENTE')
+  // Volume do cálcio (resposta 3): 2 casas fixas, truncadas, em decimal exato (C18–C27).
+  for (const [doseMlKg, pesoKg, esperado] of [[0.064, 4, '0,25'], [0.07, 3.5, '0,24'], [0.75, 3.3, '2,47'], [0.05, 0.5, '0,02'], [0.1, 0.7, '0,07'],
+    [0.05, 1.4, '0,07'], [1.15, 2, '2,30'], [1.5, 0.6, '0,90'], [0.07, 0.7, '0,04'], [0.5, 10, '5,00'], [1.5, 200, '300,00']] as const) {
+    assert.equal(exibirVolumeCalcio({ doseMlKg, pesoKg }), esperado, `${doseMlKg} × ${pesoKg}`)
+  }
 })

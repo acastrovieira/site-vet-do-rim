@@ -18,7 +18,7 @@
 // Também ficam aqui as funções de exibição (01 §4, arredondamento PROPOSTO a assinar): o
 // motor devolve só valores brutos (ELE-GER-02).
 import { BAG_SIZES_ML, CALCIO_APRESENTACOES, CALCIO_ESPECIES, KCL_CONCENTRATIONS } from '../reposicao-eletrolitica-calculator.ts'
-import { semNotacaoCientifica, textoSemPerda } from '../clinical/decimal-exato.ts'
+import { decimalDoNumero, multiplicar, semNotacaoCientifica, textoSemPerda, textoTruncado } from '../clinical/decimal-exato.ts'
 import { readDecimalInput, type DecimalInput } from './decimal-input.ts'
 
 /** Limites atuais do HTML (min/max inclusivos), lidos de um único lugar. */
@@ -112,17 +112,20 @@ export function readBaseExcessField(raw: string | null | undefined): Read {
   return { value: negativo ? -read.value : read.value }
 }
 
-/** Valor numérico de `<select>`: tem de ser uma das opções oferecidas. */
+/**
+ * Valor numérico de `<select>`: tem de ser uma das opções oferecidas. Sem escolha (opção vazia
+ * "Escolha") → mensagem de escolha obrigatória (resposta 11; golden I06).
+ */
 function readOption(raw: string | null | undefined, options: readonly number[]): Read {
   const read = readDecimalInput(raw)
-  if (read.kind === 'empty') return { error: ELETROLITOS_FORM_MESSAGES.required }
+  if (read.kind === 'empty') return { error: ELETROLITOS_FORM_MESSAGES.notAnOption }
   if (read.kind === 'invalid' || !options.includes(read.value)) return { error: ELETROLITOS_FORM_MESSAGES.notAnOption }
   return { value: read.value }
 }
 
-/** Valor de grupo de opção (texto exato, sem normalizar): tem de ser uma das opções. */
+/** Valor de grupo de opção (texto exato, sem normalizar): tem de ser uma das opções; sem escolha → I06. */
 function readChoice<T extends string>(raw: string | null | undefined, options: readonly T[]): Read<T> {
-  if (raw === null || raw === undefined || raw === '') return { error: ELETROLITOS_FORM_MESSAGES.required }
+  if (raw === null || raw === undefined || raw === '') return { error: ELETROLITOS_FORM_MESSAGES.notAnOption }
   if (!(options as readonly string[]).includes(raw)) return { error: ELETROLITOS_FORM_MESSAGES.notAnOption }
   return { value: raw as T }
 }
@@ -204,7 +207,7 @@ export function parseCalcioForm(raw: CalcioRawForm): ParseResult<CalcioFieldKey,
   const lido = collect<CalcioFieldKey, { especie: CalcioFormValues['especie']; apresentacao: CalcioFormValues['apresentacao']; caIonizado: number; weight: number; dose: number }>({
     especie: readChoice(raw.especie, CALCIO_ESPECIES),
     apresentacao: readChoice(raw.apresentacao, APRESENTACOES),
-    caIonizado: readPositiveField(raw.caIonizado), // pergunta 5: sem corte, unidade PENDENTE
+    caIonizado: readPositiveField(raw.caIonizado), // resposta 1: mmol/L, sem corte
     weight: readLimitedField(raw.weight, 'weight'),
     dose: readPositiveField(raw.dose), // a faixa é do motor (ELE-CA-03)
   })
@@ -274,7 +277,13 @@ export function exibirFosforo(bruto: { taxaMmolH: number; totalMmol: number }): 
   return { taxaMmolH: formatArredondado(bruto.taxaMmolH, 2), totalMmol: formatArredondado(bruto.totalMmol, 2) }
 }
 
-/** Volume do cálcio: regra de exibição PENDENTE (pergunta 6b); nenhum número é exibido. */
-export function exibirVolumeCalcio(): 'PENDENTE' {
-  return 'PENDENTE'
+/**
+ * Volume do cálcio (ELE-CA-06, resposta 3 do dono): dose × peso com 2 casas decimais FIXAS,
+ * TRUNCADAS (nunca para cima), em decimal exato a partir da dose e do peso recebidos (que o leitor
+ * garante serem os decimais digitados). Nunca `Math.floor(volume × 100) ÷ 100` sobre o ponto
+ * flutuante: 0,7 × 0,1 dá 0,06999… e mostraria 0,06 em vez de 0,07 (golden C23–C26).
+ */
+export function exibirVolumeCalcio(bruto: { doseMlKg: number; pesoKg: number }): string {
+  const exato = multiplicar(decimalDoNumero(bruto.doseMlKg), decimalDoNumero(bruto.pesoKg))
+  return textoTruncado(exato, 2).replace('.', ',')
 }

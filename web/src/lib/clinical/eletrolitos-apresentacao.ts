@@ -4,8 +4,8 @@
  * e sem DOM: transforma o resultado do motor (`ClinicalEngineResult`) no que a tela mostra.
  *
  * - Não recalcula nem corrige o motor: só formata os brutos com as regras de exibição propostas
- *   (`forms/eletrolitos-form.ts`, 01 §4). O volume do cálcio continua sem regra de exibição
- *   (pergunta 6b): a tela mostra "PENDENTE", nunca um número.
+ *   (`forms/eletrolitos-form.ts`, 01 §4). O volume do cálcio é dose × peso com 2 casas truncadas,
+ *   em decimal exato (ELE-CA-06, resposta 3); `TXT-UI-36` ("PENDENTE") foi removido.
  * - Todo texto vem do inventário do artefato 1 (`docs/clinical/eletrolitos/01-especificacao-clinica.md`
  *   §6), com o mesmo ID; um teste confere texto a texto. Todos são `proposta — PENDENTE` (exceto a
  *   mensagem do dono para fósforo ≥ 3,0, que vem do motor) e só vão ao ar depois de aprovados
@@ -15,7 +15,7 @@
  */
 import { semNotacaoCientifica } from './decimal-exato.ts'
 import type { ClinicalEngineResult } from './engine-result.ts'
-import { exibirBicarbonato, exibirFosforo, exibirPotassio, formatArredondado } from '../forms/eletrolitos-form.ts'
+import { exibirBicarbonato, exibirFosforo, exibirPotassio, exibirVolumeCalcio, formatArredondado } from '../forms/eletrolitos-form.ts'
 import {
   CA_AVISOS,
   HC_AVISOS,
@@ -67,7 +67,7 @@ export const TEXTOS_INTERFACE = {
   'TXT-UI-18': 'Apresentação',
   'TXT-UI-19': 'Gluconato de cálcio 10%',
   'TXT-UI-20': 'Cloreto de cálcio 10%',
-  'TXT-UI-21': 'Cálcio ionizado medido ({unidade})',
+  'TXT-UI-21': 'Cálcio ionizado ({unidade})',
   'TXT-UI-22': 'Dose IV inicial (mL/kg)',
   'TXT-UI-23': 'Fósforo sérico (mg/dL)',
   'TXT-UI-24': 'Calcular',
@@ -82,7 +82,6 @@ export const TEXTOS_INTERFACE = {
   'TXT-UI-33': 'Espécie e apresentação',
   'TXT-UI-34': 'Cálcio ionizado',
   'TXT-UI-35': 'Volume (mL)',
-  'TXT-UI-36': 'PENDENTE (regra de exibição do volume não definida)',
   'TXT-UI-37': 'Taxa por kg',
   'TXT-UI-38': 'Taxa absoluta',
   'TXT-UI-39': 'Duração',
@@ -122,7 +121,7 @@ export function textoDoAviso(codigo: string): string {
   return texto
 }
 
-/** Rótulo do campo do cálcio ionizado com a unidade (pergunta 5: hoje `PENDENTE`). */
+/** Rótulo do campo do cálcio ionizado com a unidade (resposta 1: `mmol/L`). */
 export function rotuloCalcioIonizado(unidade: string): string {
   return TEXTOS_INTERFACE['TXT-UI-21'].replace('{unidade}', unidade)
 }
@@ -192,12 +191,12 @@ const ESPECIE_ROTULO = { cao: TEXTOS_INTERFACE['TXT-UI-16'], gato: TEXTOS_INTERF
 
 export function apresentarCalcio(resultado: ClinicalEngineResult<CalcioResultado>): Apresentacao {
   return apresentar(resultado, (valor) => {
-    // Regra de exibição do volume PENDENTE (pergunta 6b; `exibirVolumeCalcio()` devolve
-    // 'PENDENTE'): nenhum número de volume na tela até a resposta do dono (B6).
+    // ELE-CA-06 (resposta 3): volume truncado em 2 casas, em decimal exato a partir da dose e do
+    // peso recebidos (nunca do `volumeMl` em ponto flutuante). Ionizado como digitado, em mmol/L.
     return [
       { rotulo: TEXTOS_INTERFACE['TXT-UI-33'], valor: `${ESPECIE_ROTULO[valor.especie]} · ${valor.sal} ${valor.concentracao}` },
-      { rotulo: TEXTOS_INTERFACE['TXT-UI-34'], valor: `${semArredondar(valor.caIonizado)} (${valor.caIonizadoUnidade})` },
-      { rotulo: TEXTOS_INTERFACE['TXT-UI-35'], valor: TEXTOS_INTERFACE['TXT-UI-36'] },
+      { rotulo: TEXTOS_INTERFACE['TXT-UI-34'], valor: `${semArredondar(valor.caIonizado)} ${valor.caIonizadoUnidade}` },
+      { rotulo: TEXTOS_INTERFACE['TXT-UI-35'], valor: `${exibirVolumeCalcio(valor)} mL` },
     ]
   })
 }

@@ -222,7 +222,7 @@ function avisoDoMotor(t: { k: string; base: string }): boolean {
   return resultado.value.avisos.includes('ELE_K_AVISO_CONCENTRACAO_ACIMA_60_MEQ_L')
 }
 
-test('ELE-K-08: aviso > 60 mEq/L exato contra o oráculo racional (5 faixas × fluido-base 0 a 70 em centésimos e vizinhos de 12 casas): 0 divergência', () => {
+test('ELE-K-08: aviso > 60 mEq/L exato contra o oráculo racional (5 faixas × fluido-base 0 a 70 em centésimos e vizinhos de 12 casas): 0 divergência', (t) => {
   let casos = 0
   let avisos = 0
   const divergencias: string[] = []
@@ -238,6 +238,7 @@ test('ELE-K-08: aviso > 60 mEq/L exato contra o oráculo racional (5 faixas × f
     const fronteira = (BigInt(60) - faixa.kcl) * DEZ ** BigInt(12)
     for (const b of [fronteira - BigInt(1), fronteira, fronteira + BigInt(1)]) if (b >= BigInt(0)) conferirAviso({ k: faixa.k, base: texto(b, 12) })
   }
+  t.diagnostic(`ELE-K-08: ${casos} casos, ${avisos} com aviso, ${divergencias.length} divergências`)
   assert.ok(casos > 35_000, `grade pequena demais: ${casos}`)
   assert.ok(avisos > 0 && avisos < casos)
   assert.deepEqual(divergencias, [])
@@ -266,5 +267,87 @@ test('ELE-K-08: motor chamado direto com números logo acima de 60 − KCl (o po
     }
   }
   assert.ok(casos >= 60, `poucos casos: ${casos}`)
+  assert.deepEqual(divergencias, [])
+})
+
+// ─── ELE-CA-06: volume do cálcio truncado em 2 casas (resposta 3 do dono) ──────
+//
+// O volume exibido (leitor → motor → apresentação, como a tela) é comparado com um oráculo racional
+// exato: dose × peso sobre o texto digitado, truncado (piso, valores positivos) em centésimos. Grade:
+// toda espécie/apresentação calculável, toda dose da faixa em milésimos, peso de 0,5 a 50 kg em
+// décimos e de 50 a 200 kg em unidades. Zero divergência; também conta quantos casos o
+// `Math.floor(volume × 100) ÷ 100` em ponto flutuante teria errado (proibido pelo AC15).
+
+function oraculoVolumeTruncado(dose: string, peso: string): string {
+  const d = fracaoDoTexto(dose)
+  const p = fracaoDoTexto(peso)
+  const centesimos = (d.n * p.n * BigInt(100)) / (d.d * p.d) // piso: positivos
+  return texto(centesimos, 2)
+}
+
+test('ELE-CA-06: volume do cálcio exibido = dose × peso truncado em 2 casas, exato, contra o oráculo racional: 0 divergência', async (t) => {
+  const { parseCalcioForm } = await import('../../src/lib/forms/eletrolitos-form.ts')
+  const { calcularCalcio } = await import('../../src/lib/reposicao-eletrolitica-calculator.ts')
+  const { apresentarCalcio } = await import('../../src/lib/clinical/eletrolitos-apresentacao.ts')
+  // Faixas da decisão do dono (ELE-CA-03), repetidas de propósito, em milésimos de mL/kg.
+  const FAIXAS_CA = [
+    { especie: 'cao', apresentacao: 'gluconato_10', min: 500, max: 1500 },
+    { especie: 'gato', apresentacao: 'gluconato_10', min: 1000, max: 1500 },
+    { especie: 'cao', apresentacao: 'cloreto_10', min: 50, max: 100 },
+  ] as const
+  const pesos: string[] = []
+  for (let p10 = 5; p10 <= 500; p10 += 1) pesos.push(texto(BigInt(p10), 1))
+  for (let p = 51; p <= 200; p += 1) pesos.push(String(p))
+  let casos = 0
+  let floatIngenuoErraria = 0
+  const divergencias: string[] = []
+  for (const faixa of FAIXAS_CA) {
+    const passo = faixa.apresentacao === 'cloreto_10' ? 1 : 10
+    for (let d1000 = faixa.min; d1000 <= faixa.max; d1000 += passo) {
+      const dose = texto(BigInt(d1000), 3)
+      for (const peso of pesos) {
+        casos += 1
+        const lido = parseCalcioForm({ especie: faixa.especie, apresentacao: faixa.apresentacao, caIonizado: '1', weight: peso, dose })
+        if (!lido.values) throw new Error(`leitor recusou dose ${dose}, peso ${peso}`)
+        const r = calcularCalcio(lido.values, 'pilot')
+        const a = apresentarCalcio(r)
+        const exibido = a.status === 'ok' ? a.linhas[2].valor : `bloqueado ${r.status === 'blocked' ? r.reasonCode : ''}`
+        const esperado = `${oraculoVolumeTruncado(dose, peso)} mL`
+        if (exibido !== esperado) divergencias.push(`dose ${dose} × peso ${peso}: ${exibido} ≠ ${esperado}`)
+        if (r.status === 'ok') {
+          const ingenuo = (Math.floor(r.value.volumeMl * 100) / 100).toFixed(2).replace('.', ',')
+          if (`${ingenuo} mL` !== esperado) floatIngenuoErraria += 1
+        }
+      }
+    }
+  }
+  t.diagnostic(`ELE-CA-06: ${casos} casos, ${divergencias.length} divergências; Math.floor em ponto flutuante erraria ${floatIngenuoErraria}`)
+  assert.ok(casos > 100_000, `grade pequena demais: ${casos}`)
+  assert.ok(floatIngenuoErraria > 0, 'a grade deveria conter casos em que o ponto flutuante erra')
+  assert.deepEqual(divergencias.slice(0, 10), [])
+})
+
+test('ELE-CA-03: limites da faixa comparados em decimal exato: vizinhos de 12 casas de cada limite', async () => {
+  const { calcularCalcio } = await import('../../src/lib/reposicao-eletrolitica-calculator.ts')
+  const base = { caIonizado: 1, pesoKg: 10 }
+  const casos: [string, string, string, string][] = []
+  for (const [especie, apresentacao, min, max] of [['cao', 'gluconato_10', '0,5', '1,5'], ['gato', 'gluconato_10', '1,0', '1,5'], ['cao', 'cloreto_10', '0,05', '0,10']] as const) {
+    for (const limite of [min, max]) {
+      const l = fracaoDoTexto(limite)
+      const escalado = (l.n * DEZ ** BigInt(12)) / l.d
+      for (const delta of [-1, 0, 1]) casos.push([especie, apresentacao, texto(escalado + BigInt(delta), 12), limite])
+    }
+  }
+  const divergencias: string[] = []
+  for (const [especie, apresentacao, doseTexto] of casos) {
+    const d = fracaoDoTexto(doseTexto)
+    const faixa = { cao: { gluconato_10: ['0,5', '1,5'], cloreto_10: ['0,05', '0,10'] }, gato: { gluconato_10: ['1,0', '1,5'] } } as const
+    const [min, max] = (faixa as Record<string, Record<string, readonly [string, string]>>)[especie][apresentacao].map(fracaoDoTexto)
+    const dentro = d.n * min.d >= min.n * d.d && d.n * max.d <= max.n * d.d
+    const r = calcularCalcio({ ...base, especie, apresentacao, doseMlKg: Number(doseTexto.replace(',', '.')) }, 'pilot')
+    const motorDentro = r.status === 'ok'
+    if (motorDentro !== dentro) divergencias.push(`${especie} ${apresentacao} ${doseTexto}`)
+  }
+  assert.equal(casos.length, 18)
   assert.deepEqual(divergencias, [])
 })

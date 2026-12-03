@@ -92,7 +92,7 @@ test('AC20: campos de texto com vírgula decimal, rótulo com unidade ligado ao 
   const rotulosEsperados: Record<(typeof FORMULARIOS)[number], string[]> = {
     FormularioPotassio: ['K⁺ sérico (mEq/L)', 'Peso (kg)', 'Vazão do fluido (mL/h)', 'K⁺ do fluido-base (mEq/L)', 'Frasco (mL)', 'Concentração do KCl'],
     FormularioBicarbonato: ['Base excess (mEq/L)', 'Peso (kg)'],
-    FormularioCalcio: ['Cão', 'Gato', 'Gluconato de cálcio 10%', 'Cloreto de cálcio 10%', 'Cálcio ionizado medido (PENDENTE)', 'Peso (kg)', 'Dose IV inicial (mL/kg)'],
+    FormularioCalcio: ['Cão', 'Gato', 'Gluconato de cálcio 10%', 'Cloreto de cálcio 10%', 'Cálcio ionizado (mmol/L)', 'Peso (kg)', 'Dose IV inicial (mL/kg)'],
     FormularioFosforo: ['Fósforo sérico (mg/dL)', 'Peso (kg)'],
   }
   for (const nome of FORMULARIOS) {
@@ -122,6 +122,19 @@ test('AC20: campos de texto com vírgula decimal, rótulo com unidade ligado ao 
   assert.doesNotMatch(ca, /checked/)
   // Tom claro (ilha clara): nenhuma variante dark: nos campos e grupos.
   for (const nome of FORMULARIOS) assert.doesNotMatch(HTML_FORMULARIOS[nome], /dark:/, nome)
+})
+
+test('I06 (resposta 11): seletores sem opção pré-marcada; a primeira opção é vazia ("Escolha") e nada nasce selected/checked', () => {
+  for (const nome of FORMULARIOS) {
+    const html = HTML_FORMULARIOS[nome]
+    assert.doesNotMatch(html, /\sselected(?:=|\s|>)|\schecked(?:=|\s|>)/, nome)
+    for (const [select] of html.matchAll(/<select[^]*?<\/select>/g)) {
+      const opcoes = [...select.matchAll(/<option value="([^"]*)"[^>]*>([^<]*)<\/option>/g)].map((m) => [m[1], m[2]])
+      assert.deepEqual(opcoes[0], ['', 'Escolha'], `${nome}: primeira opção`)
+      assert.ok(opcoes.slice(1).every(([valor]) => valor !== ''), `${nome}: só a primeira é vazia`)
+    }
+  }
+  assert.equal((HTML_FORMULARIOS.FormularioPotassio.match(/<select/g) ?? []).length, 2)
 })
 
 test('AC20/AC21: resumo de erros e região viva do resultado montados (vazios) desde o primeiro render', () => {

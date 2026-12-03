@@ -69,27 +69,39 @@ Resposta 6 do dono: o campo recebe o **base excess com sinal**, como sai na gaso
 
 ## Cálcio
 
-Dose IV **inicial** por espécie e apresentação (fonte informada pelo dono: BSAVA, p. 60); limite comparado na dose digitada (mL/kg), sem arredondar; volume bruto = dose × peso; **exibição do volume PENDENTE** (pergunta 6); dose abaixo do mínimo bloqueia (padrão da pergunta 6); cálcio ionizado obrigatório, exibido sem corte, com unidade **PENDENTE** (pergunta 5); cálcio elementar não exibido (padrão da pergunta 7). Em todo `ok` aparecem os avisos do item 3 da revisão.
+Dose IV **inicial** por espécie e apresentação (fonte informada pelo dono: BSAVA, p. 60); limite comparado na dose digitada (mL/kg), sem arredondar, em decimal exato; **fora da faixa bloqueia nos dois sentidos** (resposta 2); cálcio ionizado obrigatório, **em mmol/L** (resposta 1), exibido como digitado com a unidade, sem corte; **volume = dose × peso, exibido com 2 casas decimais fixas, TRUNCADO (nunca para cima)** (resposta 3), calculado em **decimal exato** a partir da dose e do peso digitados; espécie ou apresentação **sem escolha** → `ELE_ENTRADA_INVALIDA` (resposta 11); cálcio elementar não exibido (`HOMOL-001.2`). Em todo `ok` aparecem os avisos do item 3 da revisão. Colunas: "Volume exato" = dose × peso sobre os decimais digitados; "Bruto do motor" = ponto flutuante devolvido pelo motor (não decide o exibido); "Arredondado" só mostra ao dono onde truncar e arredondar diferem. Nenhum volume exibido passa do produto exato, logo nenhum volume exibido corresponde a dose acima do limite.
 
-| ID | Espécie | Apresentação | Ca ionizado | Peso (kg) | Dose (mL/kg) | Faixa aplicada (mL/kg) | Volume bruto (mL) | Resultado | Regras | Assinatura |
-|---|---|---|---|---|---|---|---|---|---|---|
-| ELE-G-C01 | cão | gluconato de cálcio 10% | informado | 10 | 0,5 | 0,5–1,5 | 5 | ok; exibição do volume PENDENTE (mínimo) | ELE-CA-01, ELE-CA-02, ELE-CA-03, ELE-CA-05, ELE-GER-02 | PENDENTE |
-| ELE-G-C02 | cão | gluconato de cálcio 10% | informado | 10 | 1,5 | 0,5–1,5 | 15 | ok; exibição do volume PENDENTE (limite superior inicial) | ELE-CA-01, ELE-CA-02, ELE-CA-03, ELE-CA-05, ELE-GER-02 | PENDENTE |
-| ELE-G-C03 | cão | gluconato de cálcio 10% | informado | 10 | 1,6 | n/a | n/a | `blocked` `ELE_CA_DOSE_FORA_DA_FAIXA` | ELE-CA-03 | PENDENTE |
-| ELE-G-C04 | cão | gluconato de cálcio 10% | informado | 10 | 0,4 | n/a | n/a | `blocked` `ELE_CA_DOSE_FORA_DA_FAIXA` (abaixo do mínimo; pergunta 6) | ELE-CA-03 | PENDENTE |
-| ELE-G-C05 | gato | gluconato de cálcio 10% | informado | 4 | 1,0 | 1–1,5 | 4 | ok; exibição do volume PENDENTE (mínimo) | ELE-CA-01, ELE-CA-02, ELE-CA-03, ELE-CA-05, ELE-GER-02 | PENDENTE |
-| ELE-G-C06 | gato | gluconato de cálcio 10% | informado | 4 | 1,5 | 1–1,5 | 6 | ok; exibição do volume PENDENTE (limite superior inicial) | ELE-CA-01, ELE-CA-02, ELE-CA-03, ELE-CA-05, ELE-GER-02 | PENDENTE |
-| ELE-G-C07 | gato | gluconato de cálcio 10% | informado | 4 | 0,9 | n/a | n/a | `blocked` `ELE_CA_DOSE_FORA_DA_FAIXA` (abaixo do mínimo; pergunta 6) | ELE-CA-03 | PENDENTE |
-| ELE-G-C08 | gato | gluconato de cálcio 10% | informado | 4 | 1,6 | n/a | n/a | `blocked` `ELE_CA_DOSE_FORA_DA_FAIXA` | ELE-CA-03 | PENDENTE |
-| ELE-G-C09 | cão | cloreto de cálcio 10% | informado | 10 | 0,05 | 0,05–0,1 | 0,5 | ok; exibição do volume PENDENTE (mínimo) | ELE-CA-01, ELE-CA-02, ELE-CA-03, ELE-CA-05, ELE-GER-02 | PENDENTE |
-| ELE-G-C10 | cão | cloreto de cálcio 10% | informado | 10 | 0,1 | 0,05–0,1 | 1 | ok; exibição do volume PENDENTE (limite superior inicial) | ELE-CA-01, ELE-CA-02, ELE-CA-03, ELE-CA-05, ELE-GER-02 | PENDENTE |
-| ELE-G-C11 | cão | cloreto de cálcio 10% | informado | 10 | 0,11 | n/a | n/a | `blocked` `ELE_CA_DOSE_FORA_DA_FAIXA` | ELE-CA-03 | PENDENTE |
-| ELE-G-C12 | cão | cloreto de cálcio 10% | informado | 10 | 0,04 | n/a | n/a | `blocked` `ELE_CA_DOSE_FORA_DA_FAIXA` (abaixo do mínimo; pergunta 6) | ELE-CA-03 | PENDENTE |
-| ELE-G-C13 | gato | cloreto de cálcio 10% | informado | 4 | 0,05 | n/a | n/a | `blocked` `ELE_CA_PRODUTO_PENDENTE` (não calcular) | ELE-CA-04 | PENDENTE |
-| ELE-G-C14 | cão | cloreto de cálcio 10% | informado | 2,5 | 0,1 | 0,05–0,1 | 0,25 | ok; exibição do volume PENDENTE (com 1 casa daria 0,3 mL = 0,12 mL/kg; pergunta 6) | ELE-CA-01, ELE-CA-02, ELE-CA-03, ELE-CA-05, ELE-GER-02 | PENDENTE |
-| ELE-G-C15 | cão | gluconato de cálcio 10% | **ausente** | 10 | 1,0 | n/a | n/a | `blocked` `ELE_ENTRADA_INVALIDA` (ionizado obrigatório) | ELE-CA-01, ELE-GER-01 | PENDENTE |
-| ELE-G-C16 | **ausente** | gluconato de cálcio 10% | informado | 10 | 1,0 | n/a | n/a | `blocked` `ELE_ENTRADA_INVALIDA` (espécie obrigatória) | ELE-CA-02, ELE-GER-01 | PENDENTE |
-| ELE-G-C17 | cão | **não reconhecida** | informado | 10 | 1,0 | n/a | n/a | `blocked` `ELE_CA_PRODUTO_DESCONHECIDO` (apresentação fora da lista) | ELE-CA-02 | PENDENTE |
+| ID | Espécie | Apresentação | Ca ionizado (mmol/L) | Peso (kg) | Dose (mL/kg) | Faixa (mL/kg) | Volume exato (mL) | Bruto do motor (mL) | **Volume exibido (truncado)** | Arredondado (comparação) | Resultado | Regras | Assinatura |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| ELE-G-C01 | cão | gluconato de cálcio 10% | informado (1) | 10 | 0,5 | 0,5–1,5 | 5 | 5 | **5,00 mL** | 5,00 | ok (mínimo) | ELE-CA-01, ELE-CA-02, ELE-CA-03, ELE-CA-05, ELE-CA-06, ELE-GER-02 | PENDENTE |
+| ELE-G-C02 | cão | gluconato de cálcio 10% | informado (1) | 10 | 1,5 | 0,5–1,5 | 15 | 15 | **15,00 mL** | 15,00 | ok (limite superior inicial) | ELE-CA-01, ELE-CA-02, ELE-CA-03, ELE-CA-05, ELE-CA-06, ELE-GER-02 | PENDENTE |
+| ELE-G-C03 | cão | gluconato de cálcio 10% | informado (1) | 10 | 1,6 | 0,5–1,5 | n/a | n/a | n/a | n/a | `blocked` `ELE_CA_DOSE_FORA_DA_FAIXA` | ELE-CA-03 | PENDENTE |
+| ELE-G-C04 | cão | gluconato de cálcio 10% | informado (1) | 10 | 0,4 | 0,5–1,5 | n/a | n/a | n/a | n/a | `blocked` `ELE_CA_DOSE_FORA_DA_FAIXA` (abaixo do mínimo: **resposta 2**) | ELE-CA-03 | PENDENTE |
+| ELE-G-C05 | gato | gluconato de cálcio 10% | informado (1) | 4 | 1 | 1,0–1,5 | 4 | 4 | **4,00 mL** | 4,00 | ok (mínimo) | ELE-CA-01, ELE-CA-02, ELE-CA-03, ELE-CA-05, ELE-CA-06, ELE-GER-02 | PENDENTE |
+| ELE-G-C06 | gato | gluconato de cálcio 10% | informado (1) | 4 | 1,5 | 1,0–1,5 | 6 | 6 | **6,00 mL** | 6,00 | ok (limite superior inicial) | ELE-CA-01, ELE-CA-02, ELE-CA-03, ELE-CA-05, ELE-CA-06, ELE-GER-02 | PENDENTE |
+| ELE-G-C07 | gato | gluconato de cálcio 10% | informado (1) | 4 | 0,9 | 1,0–1,5 | n/a | n/a | n/a | n/a | `blocked` `ELE_CA_DOSE_FORA_DA_FAIXA` (abaixo do mínimo: resposta 2) | ELE-CA-03 | PENDENTE |
+| ELE-G-C08 | gato | gluconato de cálcio 10% | informado (1) | 4 | 1,6 | 1,0–1,5 | n/a | n/a | n/a | n/a | `blocked` `ELE_CA_DOSE_FORA_DA_FAIXA` | ELE-CA-03 | PENDENTE |
+| ELE-G-C09 | cão | cloreto de cálcio 10% | informado (1) | 10 | 0,05 | 0,05–0,10 | 0,5 | 0,5 | **0,50 mL** | 0,50 | ok (mínimo) | ELE-CA-01, ELE-CA-02, ELE-CA-03, ELE-CA-05, ELE-CA-06, ELE-GER-02 | PENDENTE |
+| ELE-G-C10 | cão | cloreto de cálcio 10% | informado (1) | 10 | 0,1 | 0,05–0,10 | 1 | 1 | **1,00 mL** | 1,00 | ok (limite superior inicial) | ELE-CA-01, ELE-CA-02, ELE-CA-03, ELE-CA-05, ELE-CA-06, ELE-GER-02 | PENDENTE |
+| ELE-G-C11 | cão | cloreto de cálcio 10% | informado (1) | 10 | 0,11 | 0,05–0,10 | n/a | n/a | n/a | n/a | `blocked` `ELE_CA_DOSE_FORA_DA_FAIXA` | ELE-CA-03 | PENDENTE |
+| ELE-G-C12 | cão | cloreto de cálcio 10% | informado (1) | 10 | 0,04 | 0,05–0,10 | n/a | n/a | n/a | n/a | `blocked` `ELE_CA_DOSE_FORA_DA_FAIXA` (abaixo do mínimo: resposta 2) | ELE-CA-03 | PENDENTE |
+| ELE-G-C13 | gato | cloreto de cálcio 10% | informado (1) | 4 | 0,05 | pendente | n/a | n/a | n/a | n/a | `blocked` `ELE_CA_PRODUTO_PENDENTE` (não calcular) | ELE-CA-04 | PENDENTE |
+| ELE-G-C14 | cão | cloreto de cálcio 10% | informado (1) | 2,5 | 0,1 | 0,05–0,10 | 0,25 | 0,25 | **0,25 mL** | 0,25 | ok; **fecha a pergunta antiga 6**: com 1 casa daria 0,3 mL (= 0,12 mL/kg, acima do limite); truncado em 2 casas fica 0,25 | ELE-CA-01, ELE-CA-02, ELE-CA-03, ELE-CA-05, ELE-CA-06, ELE-GER-02 | PENDENTE |
+| ELE-G-C15 | cão | gluconato de cálcio 10% | **ausente** | 10 | 1 | n/a | n/a | n/a | n/a | n/a | `blocked` `ELE_ENTRADA_INVALIDA` (ionizado obrigatório) | ELE-CA-01, ELE-GER-01 | PENDENTE |
+| ELE-G-C16 | **sem escolha** | gluconato de cálcio 10% | informado (1) | 10 | 1 | n/a | n/a | n/a | n/a | n/a | `blocked` `ELE_ENTRADA_INVALIDA` (espécie obrigatória; resposta 11) | ELE-CA-02, ELE-GER-01 | PENDENTE |
+| ELE-G-C17 | cão | **nao_reconhecida** (não reconhecida) | informado (1) | 10 | 1 | n/a | n/a | n/a | n/a | n/a | `blocked` `ELE_CA_PRODUTO_DESCONHECIDO` (valor informado fora da lista) | ELE-CA-02 | PENDENTE |
+| ELE-G-C18 | cão | cloreto de cálcio 10% | informado (1) | 4 | 0,064 | 0,05–0,10 | 0,256 | 0,256 | **0,25 mL** | 0,26 | ok; **novo**: exemplo do dono (0,256 → 0,25) | ELE-CA-01, ELE-CA-02, ELE-CA-03, ELE-CA-05, ELE-CA-06, ELE-GER-02 | PENDENTE |
+| ELE-G-C19 | cão | cloreto de cálcio 10% | informado (1) | 3,5 | 0,07 | 0,05–0,10 | 0,245 | 0,24500000000000002 | **0,24 mL** | 0,25 | ok; **novo**: truncar ≠ arredondar | ELE-CA-01, ELE-CA-02, ELE-CA-03, ELE-CA-05, ELE-CA-06, ELE-GER-02 | PENDENTE |
+| ELE-G-C20 | cão | gluconato de cálcio 10% | informado (1) | 3,3 | 0,75 | 0,5–1,5 | 2,475 | 2,4749999999999996 | **2,47 mL** | 2,48 | ok; **novo**: truncar ≠ arredondar (float 2,4749999…) | ELE-CA-01, ELE-CA-02, ELE-CA-03, ELE-CA-05, ELE-CA-06, ELE-GER-02 | PENDENTE |
+| ELE-G-C21 | gato | gluconato de cálcio 10% | informado (1) | 3,15 | 1,3 | 1,0–1,5 | 4,095 | 4,095 | **4,09 mL** | 4,10 | ok; **novo**: truncar ≠ arredondar (gato) | ELE-CA-01, ELE-CA-02, ELE-CA-03, ELE-CA-05, ELE-CA-06, ELE-GER-02 | PENDENTE |
+| ELE-G-C22 | cão | cloreto de cálcio 10% | informado (1) | 0,5 | 0,05 | 0,05–0,10 | 0,025 | 0,025 | **0,02 mL** | 0,03 | ok; **novo**: menor peso e menor dose aceitos, cloreto; menor volume possível, nunca 0,00 | ELE-CA-01, ELE-CA-02, ELE-CA-03, ELE-CA-05, ELE-CA-06, ELE-GER-02 | PENDENTE |
+| ELE-G-C23 | cão | cloreto de cálcio 10% | informado (1) | 0,7 | 0,1 | 0,05–0,10 | 0,07 | 0,06999999999999999 | **0,07 mL** | 0,07 | ok; **novo**: paciente pequeno com cloreto; float ingênuo daria **0,06** | ELE-CA-01, ELE-CA-02, ELE-CA-03, ELE-CA-05, ELE-CA-06, ELE-GER-02 | PENDENTE |
+| ELE-G-C24 | cão | cloreto de cálcio 10% | informado (1) | 1,4 | 0,05 | 0,05–0,10 | 0,07 | 0,06999999999999999 | **0,07 mL** | 0,07 | ok; **novo**: paciente pequeno com cloreto; float ingênuo daria **0,06** | ELE-CA-01, ELE-CA-02, ELE-CA-03, ELE-CA-05, ELE-CA-06, ELE-GER-02 | PENDENTE |
+| ELE-G-C25 | cão | gluconato de cálcio 10% | informado (1) | 2 | 1,15 | 0,5–1,5 | 2,3 | 2,3 | **2,30 mL** | 2,30 | ok; **novo**: float ingênuo daria **2,29** | ELE-CA-01, ELE-CA-02, ELE-CA-03, ELE-CA-05, ELE-CA-06, ELE-GER-02 | PENDENTE |
+| ELE-G-C26 | gato | gluconato de cálcio 10% | informado (1) | 0,6 | 1,5 | 1,0–1,5 | 0,9 | 0,8999999999999999 | **0,90 mL** | 0,90 | ok; **novo**: float ingênuo daria **0,89** | ELE-CA-01, ELE-CA-02, ELE-CA-03, ELE-CA-05, ELE-CA-06, ELE-GER-02 | PENDENTE |
+| ELE-G-C27 | cão | cloreto de cálcio 10% | informado (1) | 0,7 | 0,07 | 0,05–0,10 | 0,049 | 0,049 | **0,04 mL** | 0,05 | ok; **novo**: paciente pequeno com cloreto, truncar ≠ arredondar | ELE-CA-01, ELE-CA-02, ELE-CA-03, ELE-CA-05, ELE-CA-06, ELE-GER-02 | PENDENTE |
+| ELE-G-C28 | cão | gluconato de cálcio 10% | **0,95** | 10 | 1 | 0,5–1,5 | 10 | 10 | **10,00 mL** | 10,00 | ok; **novo**: ionizado exibido "0,95 mmol/L", sem julgamento | ELE-CA-01, ELE-CA-02, ELE-CA-03, ELE-CA-05, ELE-CA-06, ELE-GER-02 | PENDENTE |
+| ELE-G-C29 | cão | **sem escolha** | informado (1) | 10 | 1 | n/a | n/a | n/a | n/a | n/a | `blocked` `ELE_ENTRADA_INVALIDA` (apresentação obrigatória; resposta 11). **Novo; muda o código** (antes dava `ELE_CA_PRODUTO_DESCONHECIDO` para ausente) | ELE-CA-02, ELE-GER-01 | PENDENTE |
 
 ## Fósforo IV
 
@@ -114,9 +126,10 @@ D-T1a entra por padrão; limites diferentes dos preservados dependem do dono (D-
 |---|---|---|---|---|
 | ELE-G-I01 | campo obrigatório ausente, zero ou malformado (NaN); no base excess, só ausente ou malformado (zero bloqueia por `ELE_HC_BE_NAO_NEGATIVO`) | blocked ELE_ENTRADA_INVALIDA com o campo em missingOrInvalidFields | ELE-GER-01 | PENDENTE |
 | ELE-G-I02 | negativo ou não finito em qualquer campo numérico, **exceto o base excess** (negativo é a entrada normal, resposta 6) | blocked ELE_ENTRADA_INVALIDA | ELE-GER-01 | PENDENTE |
-| ELE-G-I03 | espécie ou apresentação de cálcio fora da lista | ELE_ENTRADA_INVALIDA (espécie) ou ELE_CA_PRODUTO_DESCONHECIDO (apresentação) | ELE-CA-02 | PENDENTE |
+| ELE-G-I03 | espécie ou apresentação de cálcio **informadas** fora da lista (sem escolha é o I06) | ELE_ENTRADA_INVALIDA (espécie) ou ELE_CA_PRODUTO_DESCONHECIDO (apresentação) | ELE-CA-02 | PENDENTE |
 | ELE-G-I04 | fora dos limites que o navegador já impõe hoje (K⁺ 0,5–8 mEq/L, peso 0,5–200 kg, fluido 1–500 mL/h) | o leitor recusa com erro no campo (preservação; pergunta 10) | ELE-GER-01 | PENDENTE |
 | ELE-G-I05 | K⁺ do fluido-base digitado "0", "0,0", "4,5", "", "−1" ou "1e" | "0" e "0,0" aceitos como 0; "4,5" lido 4,5; "" recusado (obrigatório); "−1" e "1e" recusados (pergunta 2) | ELE-K-06 | PENDENTE |
+| ELE-G-I06 | **novo:** frasco, concentração do KCl, espécie ou apresentação **sem escolha** | primeiro render sem nenhuma opção marcada (nenhum `selected`/`checked`; o frasco e o KCl começam em "Escolha"); envio sem escolha → o leitor recusa com "Escolha uma das opções da lista"; no motor, ausente → `ELE_ENTRADA_INVALIDA` com o campo (resposta 11) | ELE-GER-01 | PENDENTE |
 | ELE-G-I07 | **novo:** base excess "−10" (sinal U+2212) e "-10" (hífen) | os dois lidos como −10; "−7,5" lido −7,5; "10" lido +10 e bloqueado `ELE_HC_BE_NAO_NEGATIVO`; "0", "0,0" e "−0" bloqueados pelo mesmo código; "" obrigatório; "1e", "--5", "−" malformados (`ELE_ENTRADA_INVALIDA` no leitor: "Resultado não é válido") | ELE-HC-04, ELE-GER-01 | PENDENTE |
 
-Contagem: **75 golden** (potássio 34, bicarbonato 10, cálcio 17, fósforo 8, entradas 6).
+Contagem: **88 golden** (potássio 34, bicarbonato 10, cálcio 29, fósforo 8, entradas 7).

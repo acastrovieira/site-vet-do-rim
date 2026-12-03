@@ -102,6 +102,27 @@ export function maiorQue(a: DecimalExato, b: DecimalExato): boolean {
   return a.mantissa * DEZ ** BigInt(a.expoente - e) > b.mantissa * DEZ ** BigInt(b.expoente - e)
 }
 
+/** a < b, exato. */
+export function menorQue(a: DecimalExato, b: DecimalExato): boolean {
+  return maiorQue(b, a)
+}
+
+/**
+ * Texto do decimal TRUNCADO (na direção do zero, nunca arredondado) com exatamente `casas` casas
+ * decimais fixas, ponto como separador. Exato: nenhum ponto flutuante (resposta 3 do dono para o
+ * volume do cálcio; nunca `Math.floor(x × 100) ÷ 100` sobre o double, que erra em 0,07 → 0,06).
+ */
+export function textoTruncado(decimal: DecimalExato, casas: number): string {
+  if (!Number.isInteger(casas) || casas < 0) throw new Error(`casas inválidas: ${casas}`)
+  const deslocamento = decimal.expoente + casas
+  const escalado =
+    deslocamento >= 0 ? decimal.mantissa * DEZ ** BigInt(deslocamento) : decimal.mantissa / DEZ ** BigInt(-deslocamento) // BigInt: trunca na direção do zero
+  const negativo = escalado < ZERO
+  const digitos = (negativo ? -escalado : escalado).toString().padStart(casas + 1, '0')
+  const corpo = casas === 0 ? digitos : `${digitos.slice(0, -casas)}.${digitos.slice(-casas)}`
+  return `${negativo ? '-' : ''}${corpo}`
+}
+
 /**
  * Texto de um número sempre em notação decimal comum, nunca científica (UX-ELE-02): expande
  * `1e+21`, `1.5e-7` etc. Aceita a saída de `String()` e de `toFixed()`; ponto como separador.

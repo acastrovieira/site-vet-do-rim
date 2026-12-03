@@ -77,7 +77,7 @@ test('constantes: tabela 5-2 sem vazão máxima, P1, teto, bicarbonato e faixas 
   assert.equal(BICARBONATO_COEFICIENTE, 0.3)
   assert.deepEqual(BICARBONATO_FRACOES, [0.25, 0.5])
   assert.deepEqual(CALCIO_FAIXAS_INICIAIS_ML_KG, { cao: { gluconato_10: [0.5, 1.5], cloreto_10: [0.05, 0.1] }, gato: { gluconato_10: [1.0, 1.5] } })
-  assert.equal(CALCIO_IONIZADO_UNIDADE, 'PENDENTE')
+  assert.equal(CALCIO_IONIZADO_UNIDADE, 'mmol/L')
   assert.deepEqual(motor.BAG_SIZES_ML, [100, 250, 500, 1000])
   assert.deepEqual(motor.KCL_CONCENTRATIONS.map((c) => c.value), [1.34, 2.56])
 })
@@ -312,8 +312,8 @@ test('bicarbonato: sinal do BE decidido em decimal exato; zero, −0 e o menor p
 
 // ─── Cálcio ─────────────────────────────────────────────────────────────────
 
-test('cálcio: C01–C17 com igualdade exata; volume bruto = dose × peso; exibição PENDENTE; avisos fixos', () => {
-  assert.equal(GOLDEN_CALCIO.length, 17)
+test('cálcio: C01–C29 com igualdade exata; volume bruto = dose × peso; exibido truncado em 2 casas (exato); avisos fixos', () => {
+  assert.equal(GOLDEN_CALCIO.length, 29)
   for (const caso of GOLDEN_CALCIO) {
     const r = calcularCalcio(caso.entrada, PILOTO)
     const esperado = caso.esperado
@@ -327,13 +327,15 @@ test('cálcio: C01–C17 com igualdade exata; volume bruto = dose × peso; exibi
     assert.deepEqual(r.reviewedRuleIds, [...caso.regras], caso.id)
     assert.deepEqual(r.value.faixaMlKg, esperado.faixaMlKg, caso.id)
     assert.equal(r.value.volumeMl, esperado.bruto.volumeMl, caso.id)
-    assert.equal(exibirVolumeCalcio(), esperado.exibido.volumeMl, caso.id)
+    assert.equal(exibirVolumeCalcio(r.value), esperado.exibido.volumeMl, caso.id)
+    assert.equal(r.value.pesoKg, caso.entrada.pesoKg, caso.id)
+    assert.equal(r.value.doseMlKg, caso.entrada.doseMlKg, caso.id)
     assert.equal(r.value.especie, caso.entrada.especie, caso.id)
     assert.equal(r.value.apresentacao, caso.entrada.apresentacao, caso.id)
     assert.equal(r.value.concentracao, '10%', caso.id)
     assert.equal(r.value.sal, caso.entrada.apresentacao === 'gluconato_10' ? 'gluconato de cálcio' : 'cloreto de cálcio', caso.id)
     assert.equal(r.value.caIonizado, caso.entrada.caIonizado, caso.id)
-    assert.equal(r.value.caIonizadoUnidade, 'PENDENTE', caso.id)
+    assert.equal(r.value.caIonizadoUnidade, 'mmol/L', caso.id)
     assert.deepEqual(r.value.avisos, AVISOS_CA, caso.id)
   }
 })
@@ -348,7 +350,20 @@ test('cálcio: I03 espécie/apresentação fora da lista; ionizado sem corte; li
     const a = calcularCalcio({ ...base, apresentacao: valor }, PILOTO)
     assertBloqueadoSemNumero(a, 'ELE_CA_PRODUTO_DESCONHECIDO', `apresentacao ${valor}`)
   }
-  for (const apresentacao of [null, 'toString', '__proto__']) assertBloqueadoSemNumero(calcularCalcio({ ...base, apresentacao }, PILOTO), 'ELE_CA_PRODUTO_DESCONHECIDO', String(apresentacao))
+  for (const apresentacao of ['toString', '__proto__', ' ']) assertBloqueadoSemNumero(calcularCalcio({ ...base, apresentacao }, PILOTO), 'ELE_CA_PRODUTO_DESCONHECIDO', String(apresentacao))
+  // I06 / C29 (resposta 11): apresentação ou espécie SEM ESCOLHA é entrada obrigatória que falta.
+  const i06 = GOLDEN_ENTRADAS_INVALIDAS.find((c) => c.id === 'ELE-G-I06')?.valoresInvalidos ?? []
+  assert.deepEqual([...i06], [null, ''])
+  for (const vazio of [...i06, undefined]) {
+    for (const campo of ['especie', 'apresentacao'] as const) {
+      const r = calcularCalcio({ ...base, [campo]: vazio }, PILOTO)
+      assertBloqueadoSemNumero(r, 'ELE_ENTRADA_INVALIDA', `${campo} ${String(vazio)}`)
+      if (r.status === 'blocked') assert.deepEqual(r.missingOrInvalidFields, [campo])
+    }
+  }
+  const nada = calcularCalcio({ especie: null, apresentacao: null, caIonizado: null, pesoKg: null, doseMlKg: null }, PILOTO)
+  assert.ok(nada.status === 'blocked' && nada.reasonCode === 'ELE_ENTRADA_INVALIDA')
+  if (nada.status === 'blocked') assert.deepEqual(nada.missingOrInvalidFields, ['especie', 'apresentacao', 'caIonizado', 'pesoKg', 'doseMlKg'])
   for (const caIonizado of [0.01, 0.5, 5, 100]) assert.equal(calcularCalcio({ ...base, caIonizado }, PILOTO).status, 'ok', String(caIonizado))
   for (const campo of ['caIonizado', 'pesoKg', 'doseMlKg'] as const) {
     for (const valor of [null, 0, -1, Number.NaN, Number.POSITIVE_INFINITY]) {

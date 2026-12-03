@@ -17,8 +17,8 @@
 | `k` K⁺ sérico | mEq/L | sim | 0,5 a 8 | finito e > 0 |
 | `w` peso | kg | sim | 0,5 a 200 | finito e > 0 |
 | `fluidRate` vazão do fluido | mL/h | sim | 1 a 500 | finito e > 0 |
-| `bagSize` frasco | mL | sim | 100, 250, 500 ou 1000 (lista) | finito e > 0 |
-| `kclConc` concentração do KCl | mEq/mL | sim | 1,34 ou 2,56 (lista) | finito e > 0 |
+| `bagSize` frasco | mL | sim (primeira opção vazia, "Escolha"; resposta 11) | 100, 250, 500 ou 1000 (lista); sem escolha → "Escolha uma das opções da lista" | finito e > 0 |
+| `kclConc` concentração do KCl | mEq/mL | sim (primeira opção vazia, "Escolha"; resposta 11) | 1,34 ou 2,56 (lista); sem escolha → "Escolha uma das opções da lista" | finito e > 0 |
 | `kFluidoBaseMeqL` K⁺ do fluido-base | mEq/L | sim (pergunta 2) | 0 aceito; sem limite superior | finito e ≥ 0 (**0 válido**) |
 
 Saída `ok` (valores brutos; unidade no nome do campo): faixa da tabela 5-2 (rótulo), `kclMeqL`, `kclMeqNoFrasco`, `kclMlAdicionar`, `kFluidoBaseMeqL`, `concTotalMeqL`, `doseMeqH`, `doseMeqKgH` (dose absoluta e por kg em campos distintos), `tetoMeqKgH` (0,5) e os códigos de aviso. Nenhuma opção de reajuste, nenhuma vazão máxima do fluido.
@@ -36,13 +36,13 @@ Saída `ok`: `resultadoFormulaMeq` (bruto; exibido como **total, não dose**, `T
 
 | Input | Unidade canônica | Obrigatório | Limite no leitor | No motor |
 |---|---|---|---|---|
-| `especie` espécie | `cao` ou `gato` | sim | lista | fora da lista → `ELE_ENTRADA_INVALIDA` |
-| `apresentacao` apresentação | `gluconato_10` (gluconato de cálcio 10%) ou `cloreto_10` (cloreto de cálcio 10%) | sim | lista | fora da lista → `ELE_CA_PRODUTO_DESCONHECIDO` |
-| `caIonizado` cálcio ionizado medido | **PENDENTE** (pergunta 5: mmol/L ou mg/dL) | sim | só positivo | finito e > 0; **sem corte** |
+| `especie` espécie | `cao` ou `gato` | sim (sem opção pré-marcada; resposta 11) | lista | ausente ou fora da lista → `ELE_ENTRADA_INVALIDA` |
+| `apresentacao` apresentação | `gluconato_10` (gluconato de cálcio 10%) ou `cloreto_10` (cloreto de cálcio 10%) | sim (sem opção pré-marcada; resposta 11) | lista | ausente (sem escolha) → `ELE_ENTRADA_INVALIDA`; informada fora da lista → `ELE_CA_PRODUTO_DESCONHECIDO` |
+| `caIonizado` cálcio ionizado medido | **mmol/L** (resposta 1) | sim | só positivo | finito e > 0; **sem corte** |
 | `pesoKg` peso | kg | sim | 0,5 a 200 | finito e > 0 |
-| `doseMlKg` dose da solução a 10% | mL/kg | sim | só positivo | finito e > 0; faixa por espécie e apresentação (`ELE-CA-03`) |
+| `doseMlKg` dose da solução a 10% | mL/kg | sim | só positivo | finito e > 0; faixa por espécie e apresentação (`ELE-CA-03`), em decimal exato, bloqueia abaixo e acima (resposta 2) |
 
-Saída `ok`: espécie, apresentação (sal e concentração), `caIonizado` como recebido e a unidade `PENDENTE`, `doseMlKg`, a faixa aplicada, `volumeMl` (bruto; exibição PENDENTE, pergunta 6) e os códigos de aviso. Sem cálcio elementar (pergunta 7).
+Saída `ok`: espécie, apresentação (sal e concentração), `caIonizado` como recebido e a unidade `mmol/L`, `doseMlKg`, `pesoKg`, a faixa aplicada, `volumeMl` (bruto em ponto flutuante; a tela mostra dose × peso em decimal exato com 2 casas truncadas, ELE-CA-06, resposta 3) e os códigos de aviso. Sem cálcio elementar (`HOMOL-001.2`).
 
 ### Fósforo IV (`calcularFosforoIV`, implementado na Onda F)
 
@@ -62,13 +62,13 @@ Contido, fora do escopo (P4). Nenhum input, regra ou valor neste pacote.
 | reasonCode | Condição | Regra | Origem | `userMessage` (inventário do `01` §6) |
 |---|---|---|---|---|
 | `ELE_SUSPENSO` | estado do motor diferente de `pilot`/`released` (hoje `blocked`), para qualquer entrada, checado a cada chamada | ELE-GER-03 | plano §2 e §9; AC27 | TXT-GER-05 (proposta — PENDENTE) |
-| `ELE_ENTRADA_INVALIDA` | input obrigatório ausente, malformado (NaN), negativo ou não finito; zero, exceto no K⁺ do fluido-base e no base excess; base excess ausente ou não finito (negativo é a entrada normal); espécie fora da lista; resultado não finito | ELE-GER-01, ELE-K-06, ELE-HC-04, ELE-CA-01, ELE-CA-02, ELE-P-01 | D-T1a; plano §4 `:77`; pergunta 2; resposta 6 | TXT-GER-04 (proposta — PENDENTE) |
+| `ELE_ENTRADA_INVALIDA` | input obrigatório ausente, malformado (NaN), negativo ou não finito; zero, exceto no K⁺ do fluido-base e no base excess; base excess ausente ou não finito (negativo é a entrada normal); seletor sem escolha (frasco, KCl, espécie, apresentação; resposta 11); espécie fora da lista; resultado não finito | ELE-GER-01, ELE-K-06, ELE-HC-04, ELE-CA-01, ELE-CA-02, ELE-P-01 | D-T1a; plano §4 `:77`; pergunta 2; resposta 6 | TXT-GER-04 (proposta — PENDENTE) |
 | `ELE_K_HIPERCALEMIA` | K⁺ ≥ 5,0 mEq/L, com todos os outros campos válidos | ELE-K-04 | P1 | TXT-K-06 (proposta — PENDENTE) |
 | `ELE_K_ACIMA_TETO` | K total (fluido-base + KCl) > 0,5 mEq/kg/h, `>` estrito, em aritmética decimal exata sobre os valores digitados, antes de arredondar (igual a 0,5 não excede; `01` §3) | ELE-K-03, ELE-K-07 | revisão, item 1; padrão da pergunta 1 | TXT-K-07 (proposta — PENDENTE) |
 | `ELE_HC_BE_NAO_NEGATIVO` | base excess igual a zero (inclusive "−0") ou positivo, sinal decidido em decimal exato | ELE-HC-04 | resposta 6 do dono (código técnico novo) | TXT-HC-08 (proposta — PENDENTE) |
-| `ELE_CA_DOSE_FORA_DA_FAIXA` | dose digitada abaixo do mínimo ou acima do máximo da faixa da espécie e apresentação | ELE-CA-03 | revisão, item 3; padrão da pergunta 6(a) | TXT-CA-09 (proposta — PENDENTE) |
+| `ELE_CA_DOSE_FORA_DA_FAIXA` | dose digitada abaixo do mínimo ou acima do máximo da faixa da espécie e apresentação | ELE-CA-03 | revisão, item 3; resposta 2 (abaixo e acima) | TXT-CA-09 (proposta — PENDENTE) |
 | `ELE_CA_PRODUTO_PENDENTE` | cloreto de cálcio 10% no gato | ELE-CA-04 | revisão, item 3 | TXT-CA-10 (proposta — PENDENTE) |
-| `ELE_CA_PRODUTO_DESCONHECIDO` | apresentação fora da lista | ELE-CA-02 | D-T1a; revisão, item 3 | TXT-CA-11 (proposta — PENDENTE) |
+| `ELE_CA_PRODUTO_DESCONHECIDO` | apresentação **informada** fora da lista (ausente é `ELE_ENTRADA_INVALIDA`) | ELE-CA-02 | D-T1a; revisão, item 3 | TXT-CA-11 (proposta — PENDENTE) |
 | `ELE_P_SEM_CALCULO_IV` | 1,5 ≤ fósforo sérico < 3,0 mg/dL | ELE-P-03 | resposta A | TXT-P-02, orientação de via oral do dono (proposta — PENDENTE) |
 | `ELE_P_SEM_CALCULO_IV_ACIMA` | fósforo sérico ≥ 3,0 mg/dL, inclusive 3,0 | ELE-P-04 | revisão, item 4 | TXT-P-03, mensagem exata do dono (aprovado (texto do dono, 2026-12-03)) |
 

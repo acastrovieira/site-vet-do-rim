@@ -28,7 +28,7 @@ const MARCACAO_DO_DONO = new RegExp(`^CONFERIDA em ${DATA} \\(marcação do dono
 export const RULE_IDS = [
   'ELE-K-01', 'ELE-K-02', 'ELE-K-03', 'ELE-K-04', 'ELE-K-05', 'ELE-K-06', 'ELE-K-07', 'ELE-K-08',
   'ELE-HC-01', 'ELE-HC-02', 'ELE-HC-03', 'ELE-HC-04', 'ELE-HC-05',
-  'ELE-CA-01', 'ELE-CA-02', 'ELE-CA-03', 'ELE-CA-04', 'ELE-CA-05',
+  'ELE-CA-01', 'ELE-CA-02', 'ELE-CA-03', 'ELE-CA-04', 'ELE-CA-05', 'ELE-CA-06',
   'ELE-P-01', 'ELE-P-02', 'ELE-P-03', 'ELE-P-04', 'ELE-P-05',
   'ELE-GER-01', 'ELE-GER-02', 'ELE-GER-03',
 ] as const
@@ -37,7 +37,7 @@ const ARTEFATOS: Record<string, readonly string[]> = {
   '01-especificacao-clinica.md': ['# 01 — Especificação clínica versionada', '`eletrolitos-1.1.0`', '**Estado:** `blocked`', '## 1. Escopo', '## 2. Regras (`ruleId`)', '## 3. Ordem das operações e comparação com o teto (D-T2)', '## 4. Arredondamento de apresentação', '## 5. Limites de entrada', '## 6. Inventário dos textos clínicos exibidos', '## 7. Regras revogadas (não vigentes)', '### 7.2 Delta em relação à linha de base antiga (AC14)', 'decisão de implementação do dono'],
   '02-registro-de-fontes.md': ['# 02 — Registro imutável de fontes', '`eletrolitos-fontes-PENDENTE`', '## Fontes vigentes (como declaradas pelo dono)', '## Notas, não fontes de regra', '## Uma entrada por regra', 'Nenhum agente teve acesso às obras', 'ISBN 978-1-4377-0654-3', 'não usado pelo sistema'],
   '03-matriz-inputs-regras-bloqueios.md': ['# 03 — Matriz de inputs', '## 1. Inputs por módulo', '## 2. Condições de `blocked`', '## 3. Avisos', 'ELE_SUSPENSO', 'ELE_ENTRADA_INVALIDA', 'ELE_K_HIPERCALEMIA', 'ELE_K_ACIMA_TETO', 'ELE_CA_DOSE_FORA_DA_FAIXA', 'ELE_CA_PRODUTO_PENDENTE', 'ELE_CA_PRODUTO_DESCONHECIDO', 'ELE_P_SEM_CALCULO_IV`', 'ELE_P_SEM_CALCULO_IV_ACIMA', '`kFluidoBaseMeqL`', '`baseExcessMeqL`', 'ELE_HC_BE_NAO_NEGATIVO', '`caIonizado`', '`especie`'],
-  '04-golden-cases.md': ['# 04 — Golden cases', 'eletrolitos.golden.ts', '## Potássio', '## Bicarbonato', '## Cálcio', '## Fósforo IV', '## Entradas inválidas e limites', '**75 golden**'],
+  '04-golden-cases.md': ['# 04 — Golden cases', 'eletrolitos.golden.ts', '## Potássio', '## Bicarbonato', '## Cálcio', '## Fósforo IV', '## Entradas inválidas e limites', '**88 golden**'],
   '05-evidencias-suite.md': ['# 05 — Suíte automatizada e evidência', '## Suítes', '## Execuções'],
   '06-matriz-rastreabilidade.md': ['# 06 — Matriz de rastreabilidade', '## 1. fonte → regra → código → teste → interface', '## 2. Valor no motor × fonte declarada'],
   '07-parecer-lgpd.md': ['# 07 — Parecer de privacidade/LGPD', 'PostHogProvider.tsx', 'K⁺ do fluido-base', 'déficit de base', 'cálcio ionizado', 'envio nativo'],
@@ -150,8 +150,8 @@ test('AC1: o 01 lista exatamente os ruleIds; textos antigos removidos; só o tex
   // Único texto literal do dono (item 4 da revisão).
   assert.deepEqual(aprovados, ['TXT-P-03'])
   assert.ok(inventario.find((cells) => cells[0] === 'TXT-P-03')?.[1].includes(golden.MENSAGEM_DONO_FOSFORO_ACIMA))
-  // Exibição do volume do cálcio continua pendente (pergunta 6).
-  assert.match(spec, /\| Ca²⁺ \| Volume \(mL\) \| \*\*PENDENTE\*\*/)
+  // Resposta 3 do dono: o volume do cálcio é exibido truncado em 2 casas (não é mais PENDENTE).
+  assert.match(spec, /\| Ca²⁺ \| Volume \(mL\) \| \*\*2 casas fixas, truncado\*\*/)
 })
 
 // ─── 02 ─────────────────────────────────────────────────────────────────────
@@ -218,13 +218,13 @@ test('AC2: notas não viram fonte; REFS do componente e a diretriz retirada não
 
 const ASSINATURA = new RegExp(`^PENDENTE$|^.+ / .+ / ${DATA}$`)
 
-test('AC4: 04 e a fixture têm os mesmos 75 casos, o mesmo estado de assinatura e os mesmos valores', () => {
+test('AC4: 04 e a fixture têm os mesmos 88 casos, o mesmo estado de assinatura e os mesmos valores', () => {
   const doc = read('04-golden-cases.md')
   const linhas = rows(doc, /^ELE-G-[A-Z]\d{2}$/)
-  assert.equal(golden.GOLDEN_IDS.length, 75)
+  assert.equal(golden.GOLDEN_IDS.length, 88)
   assert.deepEqual(
     [golden.GOLDEN_POTASSIO, golden.GOLDEN_BICARBONATO, golden.GOLDEN_CALCIO, golden.GOLDEN_FOSFORO, golden.GOLDEN_ENTRADAS_INVALIDAS].map((l) => l.length),
-    [34, 10, 17, 8, 6],
+    [34, 10, 29, 8, 7],
   )
   assert.equal(new Set(golden.GOLDEN_IDS).size, golden.GOLDEN_IDS.length, 'ID repetido na fixture')
   assert.deepEqual(linhas.map((cells) => cells[0]), [...golden.GOLDEN_IDS])

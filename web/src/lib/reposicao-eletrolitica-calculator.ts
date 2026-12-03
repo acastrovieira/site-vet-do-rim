@@ -18,7 +18,7 @@
  * Fósforo IV (Onda F): só a regra da resposta A e do item 4 da revisão (0,02 mmol/kg/h por 6 h
  * com P < 1,5 mg/dL). Magnésio continua contido (fora do motor).
  */
-import { decimalDoNumero, maiorQue, multiplicar, somar } from './clinical/decimal-exato.ts'
+import { decimalDoNumero, maiorQue, menorQue, multiplicar, somar } from './clinical/decimal-exato.ts'
 import { engineBlocked, engineOk, isPositiveFinite, type ClinicalEngineResult } from './clinical/engine-result.ts'
 import { ELETROLITOS_ESTADO, eletrolitosLiberado, type EletrolitosEstado } from './clinical/eletrolitos-state.ts'
 import { ELETROLITOS_ENGINE_VERSION, ELETROLITOS_SOURCE_SET_VERSION } from './clinical/eletrolitos-versions.ts'
@@ -286,8 +286,8 @@ export const CALCIO_FAIXAS_INICIAIS_ML_KG: {
   gato: { gluconato_10: [1.0, 1.5] },
 }
 
-/** ELE-CA-01: unidade do cálcio ionizado PENDENTE (pergunta 5). */
-export const CALCIO_IONIZADO_UNIDADE = 'PENDENTE'
+/** ELE-CA-01: unidade do cálcio ionizado (resposta 1 do dono, 2026-12-03). */
+export const CALCIO_IONIZADO_UNIDADE = 'mmol/L'
 
 export const CA_AVISOS = {
   interpretarIonizado: 'ELE_CA_AVISO_INTERPRETAR_IONIZADO', // ELE-CA-05, TXT-CA-05
@@ -299,7 +299,7 @@ export const CA_AVISOS = {
 export type EntradaCalcio = {
   especie: string | null
   apresentacao: string | null
-  /** cálcio ionizado medido; unidade PENDENTE; sem corte */
+  /** cálcio ionizado medido, em mmol/L (resposta 1); sem corte */
   caIonizado: number | null
   /** peso (kg) */
   pesoKg: number | null
@@ -315,8 +315,13 @@ export type CalcioResultado = {
   caIonizado: number
   caIonizadoUnidade: string
   doseMlKg: number
+  /** peso (kg) como recebido: a apresentação calcula o volume exibido em decimal exato (ELE-CA-06). */
+  pesoKg: number
   faixaMlKg: readonly [number, number]
-  /** Volume bruto; a regra de exibição é PENDENTE (pergunta 6). */
+  /**
+   * Volume bruto (ponto flutuante). ELE-CA-06 (resposta 3): a tela mostra dose × peso com 2 casas
+   * TRUNCADAS, em decimal exato a partir de `doseMlKg` e `pesoKg`, nunca a partir deste número.
+   */
   volumeMl: number
   avisos: string[]
 }
@@ -329,6 +334,11 @@ function isApresentacao(value: unknown): value is CalcioApresentacao {
   return typeof value === 'string' && Object.hasOwn(CALCIO_APRESENTACOES, value)
 }
 
+/** Seletor sem escolha: nada enviado (null/undefined) ou a opção vazia (""). */
+function apresentacaoAusente(value: unknown): boolean {
+  return value === null || value === undefined || value === ''
+}
+
 const CAMPOS_POSITIVOS_CA = ['caIonizado', 'pesoKg', 'doseMlKg'] as const
 
 export function calcularCalcio(
@@ -338,6 +348,9 @@ export function calcularCalcio(
   if (!eletrolitosLiberado(estado)) return bloqueio('ELE_SUSPENSO') // ELE-GER-03
   const invalidos: string[] = []
   if (!isEspecie(entrada.especie)) invalidos.push('especie') // ELE-CA-02
+  // Resposta 11 (seletor sem escolha): apresentação AUSENTE é entrada obrigatória que falta, não
+  // produto desconhecido; este fica só para valor informado fora da lista (golden C29, I06).
+  if (apresentacaoAusente(entrada.apresentacao)) invalidos.push('apresentacao') // ELE-CA-02, ELE-GER-01
   for (const campo of CAMPOS_POSITIVOS_CA) if (!isPositiveFinite(entrada[campo])) invalidos.push(campo) // ELE-CA-01, ELE-GER-01
   if (invalidos.length > 0) return bloqueio('ELE_ENTRADA_INVALIDA', invalidos)
   if (!isApresentacao(entrada.apresentacao)) return bloqueio('ELE_CA_PRODUTO_DESCONHECIDO', ['apresentacao']) // ELE-CA-02
@@ -346,8 +359,13 @@ export function calcularCalcio(
   const faixa = CALCIO_FAIXAS_INICIAIS_ML_KG[especie][apresentacao]
   if (!faixa) return bloqueio('ELE_CA_PRODUTO_PENDENTE') // ELE-CA-04
   const doseMlKg = entrada.doseMlKg as number
-  // ELE-CA-03: dose digitada, sem arredondar; abaixo do mínimo ou acima do máximo bloqueia.
-  if (doseMlKg < faixa[0] || doseMlKg > faixa[1]) return bloqueio('ELE_CA_DOSE_FORA_DA_FAIXA', ['doseMlKg'])
+  const pesoKg = entrada.pesoKg as number
+  // ELE-CA-03 (resposta 2): dose digitada, sem arredondar, limites inclusivos, comparada em decimal
+  // exato; abaixo do mínimo ou acima do máximo bloqueia.
+  const dose = decimalDoNumero(doseMlKg)
+  if (menorQue(dose, decimalDoNumero(faixa[0])) || maiorQue(dose, decimalDoNumero(faixa[1]))) {
+    return bloqueio('ELE_CA_DOSE_FORA_DA_FAIXA', ['doseMlKg'])
+  }
 
   return engineOk(
     {
@@ -358,12 +376,13 @@ export function calcularCalcio(
         caIonizado: entrada.caIonizado as number,
         caIonizadoUnidade: CALCIO_IONIZADO_UNIDADE,
         doseMlKg,
+        pesoKg,
         faixaMlKg: faixa,
-        volumeMl: doseMlKg * (entrada.pesoKg as number),
+        volumeMl: doseMlKg * pesoKg,
         avisos: [CA_AVISOS.interpretarIonizado, CA_AVISOS.calcioTotal, CA_AVISOS.ecg, CA_AVISOS.soAdministracaoInicial],
       },
       ...VERSOES,
-      reviewedRuleIds: ['ELE-CA-01', 'ELE-CA-02', 'ELE-CA-03', 'ELE-CA-05', 'ELE-GER-02'],
+      reviewedRuleIds: ['ELE-CA-01', 'ELE-CA-02', 'ELE-CA-03', 'ELE-CA-05', 'ELE-CA-06', 'ELE-GER-02'],
     },
     RESULTADO_INVALIDO,
   )

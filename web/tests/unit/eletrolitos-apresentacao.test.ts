@@ -55,9 +55,14 @@ test('cada texto da interface é o texto do inventário do 01 §6 (mesmo ID), co
     assert.ok(linha.includes(`"${texto}"`), `${id}: texto diferente do inventário`)
     assert.match(linha, /\| proposta — PENDENTE \|$/, id)
   }
-  // Os 40 textos de interface acrescentados como proposta existem todos (nenhum órfão no 01).
-  const noInventario = SPEC.split('\n').filter((l) => /^\| TXT-UI-\d{2} \|/.test(l)).map((l) => l.split('|')[1].trim())
-  assert.deepEqual(noInventario, Object.keys(TEXTOS_INTERFACE).filter((id) => id.startsWith('TXT-UI-')))
+  // Todo texto de interface vigente do 01 existe no código, na mesma ordem (nenhum órfão); os
+  // `removido` (TXT-UI-36, volume "PENDENTE", resposta 3) não existem mais no código.
+  const linhasUi = SPEC.split('\n').filter((l) => /^\| TXT-UI-\d{2} \|/.test(l))
+  const vigentes = linhasUi.filter((l) => !/\| removido \|$/.test(l)).map((l) => l.split('|')[1].trim())
+  assert.deepEqual(vigentes, Object.keys(TEXTOS_INTERFACE).filter((id) => id.startsWith('TXT-UI-')))
+  const removidos = linhasUi.filter((l) => /\| removido \|$/.test(l)).map((l) => l.split('|')[1].trim())
+  assert.deepEqual(removidos, ['TXT-UI-36'])
+  assert.ok(!Object.values(TEXTOS_INTERFACE).some((t) => t.includes('PENDENTE')), 'texto PENDENTE na tela')
 })
 
 test('todo aviso do motor tem texto (e só eles); código desconhecido é erro', () => {
@@ -122,8 +127,7 @@ test('bicarbonato: B01–B10 como "de X a Y mEq" (25% e 50%) e o total como tota
   }
 })
 
-test('cálcio: C01–C17; volume sem número (PENDENTE, pergunta 6b); ionizado como digitado, com a unidade', () => {
-  assert.equal(exibirVolumeCalcio(), 'PENDENTE')
+test('cálcio: C01–C29; volume com 2 casas truncadas em decimal exato (resposta 3); ionizado como digitado, em mmol/L', () => {
   for (const caso of GOLDEN_CALCIO) {
     const r = calcularCalcio(caso.entrada, 'pilot')
     const a = apresentarCalcio(r)
@@ -134,24 +138,24 @@ test('cálcio: C01–C17; volume sem número (PENDENTE, pergunta 6b); ionizado c
     assertOk(a, caso.id)
     const especie = caso.entrada.especie === 'cao' ? 'Cão' : 'Gato'
     const produto = caso.entrada.apresentacao === 'gluconato_10' ? 'gluconato de cálcio 10%' : 'cloreto de cálcio 10%'
+    const ionizado = String(caso.entrada.caIonizado).replace('.', ',')
     assert.deepEqual(a.linhas, [
       { rotulo: 'Espécie e apresentação', valor: `${especie} · ${produto}` },
-      { rotulo: 'Cálcio ionizado', valor: '1 (PENDENTE)' },
-      { rotulo: 'Volume (mL)', valor: 'PENDENTE (regra de exibição do volume não definida)' },
+      { rotulo: 'Cálcio ionizado', valor: `${ionizado} mmol/L` },
+      { rotulo: 'Volume (mL)', valor: `${caso.esperado.exibido.volumeMl} mL` },
     ], caso.id)
-    // Nenhum número de volume (bruto ou arredondado) aparece.
-    const volume = caso.esperado.bruto.volumeMl
-    for (const forma of [String(volume).replace('.', ','), volume.toFixed(1).replace('.', ',')]) {
-      assert.ok(!a.linhas[2].valor.includes(forma), `${caso.id}: volume ${forma}`)
-    }
+    if (r.status === 'ok') assert.equal(exibirVolumeCalcio(r.value), caso.esperado.exibido.volumeMl, caso.id)
+    // Sempre 2 casas fixas, e nunca acima do produto exato (truncar, nunca para cima).
+    assert.match(caso.esperado.exibido.volumeMl, /^\d+,\d{2}$/, caso.id)
+    assert.ok(!a.linhas.some((l) => l.valor.includes('PENDENTE')), `${caso.id}: PENDENTE`)
     assert.deepEqual(a.avisos, ['TXT-CA-05', 'TXT-CA-06', 'TXT-CA-07', 'TXT-CA-08'].map((id) => TEXTOS_INTERFACE[id as keyof typeof TEXTOS_INTERFACE]), caso.id)
   }
   // O ionizado não é arredondado nem julgado (sem corte).
   const a = apresentarCalcio(calcularCalcio({ especie: 'gato', apresentacao: 'gluconato_10', caIonizado: 0.987654, pesoKg: 4, doseMlKg: 1 }, 'pilot'))
   assertOk(a, 'ionizado')
-  assert.equal(a.linhas[1].valor, `0,987654 (${CALCIO_IONIZADO_UNIDADE})`)
-  assert.equal(rotuloCalcioIonizado(CALCIO_IONIZADO_UNIDADE), 'Cálcio ionizado medido (PENDENTE)')
-  assert.equal(rotuloCalcioIonizado('mmol/L'), 'Cálcio ionizado medido (mmol/L)')
+  assert.equal(a.linhas[1].valor, `0,987654 ${CALCIO_IONIZADO_UNIDADE}`)
+  assert.equal(CALCIO_IONIZADO_UNIDADE, 'mmol/L')
+  assert.equal(rotuloCalcioIonizado(CALCIO_IONIZADO_UNIDADE), 'Cálcio ionizado (mmol/L)')
 })
 
 test('fósforo IV: P01–P08; taxa por kg e absoluta em linhas distintas; 4 avisos fixos; mensagem exata do dono', () => {

@@ -19,7 +19,7 @@
 //
 // Não comparáveis (AC14 e): os 15 casos de bicarbonato e os 13 de cálcio têm entrada que não
 // existe mais (HCO₃⁻ medido + alvo; cálcio sem espécie nem ionizado). Ficam em SUBSTITUIDO e
-// são cobertos pelos golden B01–B10 e C01–C17; continuam executando contra o legado em
+// são cobertos pelos golden B01–B10 e C01–C29; continuam executando contra o legado em
 // `caracterizacao-eletrolitos.test.ts`.
 import assert from 'node:assert/strict'
 import test from 'node:test'
@@ -151,12 +151,12 @@ test('AC14 d: safeFluidRate, safeKclMlToAdd e row.maxRate existiam na linha de b
   }
 })
 
-test('AC14 e: SUBSTITUIDO é exatamente bicarbonato (15) + cálcio (13); golden B01–B10 e C01–C17 existem', () => {
+test('AC14 e: SUBSTITUIDO é exatamente bicarbonato (15) + cálcio (13); golden B01–B10 e C01–C29 existem', () => {
   assert.equal(CASOS_BICARBONATO.length, 15)
   assert.equal(CASOS_CALCIO.length, 13)
   assert.equal(SUBSTITUIDO.length, 28)
   assert.deepEqual(SUBSTITUIDO.filter((c) => c.modulo === 'bicarbonato').map((c) => c.nome), CASOS_BICARBONATO.map((c) => c.nome))
   assert.deepEqual(SUBSTITUIDO.filter((c) => c.modulo === 'calcio').map((c) => c.nome), CASOS_CALCIO.map((c) => c.nome))
   assert.deepEqual(GOLDEN_BICARBONATO.map((c) => c.id), Array.from({ length: 10 }, (_, i) => `ELE-G-B${String(i + 1).padStart(2, '0')}`))
-  assert.deepEqual(GOLDEN_CALCIO.map((c) => c.id), Array.from({ length: 17 }, (_, i) => `ELE-G-C${String(i + 1).padStart(2, '0')}`))
+  assert.deepEqual(GOLDEN_CALCIO.map((c) => c.id), Array.from({ length: 29 }, (_, i) => `ELE-G-C${String(i + 1).padStart(2, '0')}`))
 })

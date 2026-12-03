@@ -180,7 +180,7 @@ test('UX-ELE-02: leitor → motor → apresentação nunca exibe notação cient
   for (const texto of exibidos) assert.doesNotMatch(texto, /\d[eE][+-]?\d|Infinity|NaN|undefined/, texto)
   // Cálcio ionizado é mostrado como recebido, em decimal comum.
   const ca = apresentarCalcio(calcularCalcio({ especie: 'cao', apresentacao: 'gluconato_10', caIonizado: 1e-7, pesoKg: 10, doseMlKg: 1 }, 'pilot'))
-  assert.ok(ca.status === 'ok' && ca.linhas.some((l) => l.valor === '0,0000001 (PENDENTE)'))
+  assert.ok(ca.status === 'ok' && ca.linhas.some((l) => l.valor === '0,0000001 mmol/L'))
   const caGrande = apresentarCalcio(calcularCalcio({ especie: 'cao', apresentacao: 'gluconato_10', caIonizado: 1e30, pesoKg: 10, doseMlKg: 1 }, 'pilot'))
-  assert.ok(caGrande.status === 'ok' && caGrande.linhas.some((l) => l.valor === `1${'0'.repeat(30)} (PENDENTE)`))
+  assert.ok(caGrande.status === 'ok' && caGrande.linhas.some((l) => l.valor === `1${'0'.repeat(30)} mmol/L`))
 })

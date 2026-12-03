@@ -122,13 +122,13 @@ for (const theme of THEMES) {
       const preencher = async (especie: 'Cão' | 'Gato', apresentacao: string, dose: string) => {
         await page.getByRole('radio', { name: especie, exact: true }).check()
         await page.getByRole('radio', { name: apresentacao, exact: true }).check()
-        await campo(page, 'Cálcio ionizado medido').fill('1')
+        await campo(page, 'Cálcio ionizado (mmol/L)').fill('1')
         await campo(page, 'Peso (kg)').fill(especie === 'Cão' ? '10' : '4')
         await campo(page, 'Dose IV inicial (mL/kg)').fill(dose)
         await calcular(page)
       }
       await preencher('Cão', 'Gluconato de cálcio 10%', '1,5')
-      await expect(resultado(page)).toContainText('PENDENTE (regra de exibição do volume não definida)')
+      await expect(resultado(page)).toContainText('15,00 mL')
       await axeSemViolacoes(page, `cálcio ok [${theme}]`)
       await preencher('Cão', 'Gluconato de cálcio 10%', '1,6')
       await expect(resultado(page).getByRole('heading', { name: 'Sem resultado' })).toBeVisible()

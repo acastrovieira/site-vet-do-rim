@@ -53,7 +53,7 @@ export type EsperadoBicarbonato =
 
 export type EsperadoCalcio =
   | EsperadoBloqueado
-  | { status: 'ok'; faixaMlKg: readonly [number, number]; bruto: { volumeMl: number }; exibido: { volumeMl: 'PENDENTE' } }
+  | { status: 'ok'; faixaMlKg: readonly [number, number]; bruto: { volumeMl: number }; exibido: { volumeMl: string } }
 
 export type EsperadoFosforo =
   | EsperadoBloqueado
@@ -208,43 +208,57 @@ export const GOLDEN_BICARBONATO: readonly GoldenBicarbonato[] = [
 ]
 
 // ─── CÁLCIO ──────────────────────────────────────────────────────────────────
-// Dose IV inicial por espécie e apresentação (BSAVA p. 60, informada pelo dono); limite
-// comparado na dose digitada (mL/kg), sem arredondar; volume bruto = dose × peso; exibição do
-// volume PENDENTE (pergunta 6); cálcio ionizado obrigatório, sem corte, unidade PENDENTE
-// (pergunta 5). O valor do ionizado nos casos é só "informado" (1): o motor não o julga.
+// Dose IV inicial por espécie e apresentação (BSAVA p. 60, informada pelo dono); limite comparado
+// na dose digitada (mL/kg), sem arredondar, em decimal exato; fora da faixa bloqueia nos dois
+// sentidos (resposta 2). Cálcio ionizado obrigatório, em mmol/L (resposta 1), sem corte, exibido
+// como digitado com a unidade; o valor nos casos é só "informado" (1), salvo C28. Volume bruto =
+// dose × peso (ponto flutuante do motor); volume EXIBIDO = dose × peso exato, 2 casas fixas,
+// TRUNCADO (resposta 3), calculado em decimal exato (C20, C23–C26: o ponto flutuante erraria).
+// Apresentação ou espécie sem escolha → ELE_ENTRADA_INVALIDA (resposta 11; C16, C29).
 
 const C = (especie: string | null, apresentacao: string | null, pesoKg: number, doseMlKg: number, caIonizado: number | null = 1): EntradaCalcio => ({
   especie, apresentacao, caIonizado, pesoKg, doseMlKg,
 })
-const R_CA_OK = ['ELE-CA-01', 'ELE-CA-02', 'ELE-CA-03', 'ELE-CA-05', 'ELE-GER-02'] as const
-const caOk = (faixaMlKg: readonly [number, number], volumeMl: number): EsperadoCalcio => ({ status: 'ok', faixaMlKg, bruto: { volumeMl }, exibido: { volumeMl: 'PENDENTE' } })
+const R_CA_OK = ['ELE-CA-01', 'ELE-CA-02', 'ELE-CA-03', 'ELE-CA-05', 'ELE-CA-06', 'ELE-GER-02'] as const
+const caOk = (faixaMlKg: readonly [number, number], volumeMl: number, exibido: string): EsperadoCalcio => ({ status: 'ok', faixaMlKg, bruto: { volumeMl }, exibido: { volumeMl: exibido } })
 const FORA: EsperadoBloqueado = { status: 'blocked', reasonCode: 'ELE_CA_DOSE_FORA_DA_FAIXA' }
+const INVALIDA: EsperadoBloqueado = { status: 'blocked', reasonCode: 'ELE_ENTRADA_INVALIDA' }
 const GLU_CAO = [0.5, 1.5] as const
 const GLU_GATO = [1.0, 1.5] as const
 const CLO_CAO = [0.05, 0.1] as const
 
 export const GOLDEN_CALCIO: readonly GoldenCalcio[] = [
-  { id: 'ELE-G-C01', modulo: 'calcio', regras: R_CA_OK, assinado: false, entrada: C('cao', 'gluconato_10', 10, 0.5), nota: 'mínimo', esperado: caOk(GLU_CAO, 5) },
-  { id: 'ELE-G-C02', modulo: 'calcio', regras: R_CA_OK, assinado: false, entrada: C('cao', 'gluconato_10', 10, 1.5), nota: 'limite superior inicial', esperado: caOk(GLU_CAO, 15) },
+  { id: 'ELE-G-C01', modulo: 'calcio', regras: R_CA_OK, assinado: false, entrada: C('cao', 'gluconato_10', 10, 0.5), nota: 'mínimo', esperado: caOk(GLU_CAO, 5, '5,00') },
+  { id: 'ELE-G-C02', modulo: 'calcio', regras: R_CA_OK, assinado: false, entrada: C('cao', 'gluconato_10', 10, 1.5), nota: 'limite superior inicial', esperado: caOk(GLU_CAO, 15, '15,00') },
   { id: 'ELE-G-C03', modulo: 'calcio', regras: ['ELE-CA-03'], assinado: false, entrada: C('cao', 'gluconato_10', 10, 1.6), esperado: FORA },
-  { id: 'ELE-G-C04', modulo: 'calcio', regras: ['ELE-CA-03'], assinado: false, entrada: C('cao', 'gluconato_10', 10, 0.4), nota: 'abaixo do mínimo; pergunta 6', esperado: FORA },
-  { id: 'ELE-G-C05', modulo: 'calcio', regras: R_CA_OK, assinado: false, entrada: C('gato', 'gluconato_10', 4, 1.0), nota: 'mínimo', esperado: caOk(GLU_GATO, 4) },
-  { id: 'ELE-G-C06', modulo: 'calcio', regras: R_CA_OK, assinado: false, entrada: C('gato', 'gluconato_10', 4, 1.5), nota: 'limite superior inicial', esperado: caOk(GLU_GATO, 6) },
-  { id: 'ELE-G-C07', modulo: 'calcio', regras: ['ELE-CA-03'], assinado: false, entrada: C('gato', 'gluconato_10', 4, 0.9), nota: 'abaixo do mínimo; pergunta 6', esperado: FORA },
+  { id: 'ELE-G-C04', modulo: 'calcio', regras: ['ELE-CA-03'], assinado: false, entrada: C('cao', 'gluconato_10', 10, 0.4), nota: 'abaixo do mínimo; resposta 2', esperado: FORA },
+  { id: 'ELE-G-C05', modulo: 'calcio', regras: R_CA_OK, assinado: false, entrada: C('gato', 'gluconato_10', 4, 1.0), nota: 'mínimo', esperado: caOk(GLU_GATO, 4, '4,00') },
+  { id: 'ELE-G-C06', modulo: 'calcio', regras: R_CA_OK, assinado: false, entrada: C('gato', 'gluconato_10', 4, 1.5), nota: 'limite superior inicial', esperado: caOk(GLU_GATO, 6, '6,00') },
+  { id: 'ELE-G-C07', modulo: 'calcio', regras: ['ELE-CA-03'], assinado: false, entrada: C('gato', 'gluconato_10', 4, 0.9), nota: 'abaixo do mínimo; resposta 2', esperado: FORA },
   { id: 'ELE-G-C08', modulo: 'calcio', regras: ['ELE-CA-03'], assinado: false, entrada: C('gato', 'gluconato_10', 4, 1.6), esperado: FORA },
-  { id: 'ELE-G-C09', modulo: 'calcio', regras: R_CA_OK, assinado: false, entrada: C('cao', 'cloreto_10', 10, 0.05), nota: 'mínimo', esperado: caOk(CLO_CAO, 0.5) },
-  { id: 'ELE-G-C10', modulo: 'calcio', regras: R_CA_OK, assinado: false, entrada: C('cao', 'cloreto_10', 10, 0.1), nota: 'limite superior inicial', esperado: caOk(CLO_CAO, 1) },
+  { id: 'ELE-G-C09', modulo: 'calcio', regras: R_CA_OK, assinado: false, entrada: C('cao', 'cloreto_10', 10, 0.05), nota: 'mínimo', esperado: caOk(CLO_CAO, 0.5, '0,50') },
+  { id: 'ELE-G-C10', modulo: 'calcio', regras: R_CA_OK, assinado: false, entrada: C('cao', 'cloreto_10', 10, 0.1), nota: 'limite superior inicial', esperado: caOk(CLO_CAO, 1, '1,00') },
   { id: 'ELE-G-C11', modulo: 'calcio', regras: ['ELE-CA-03'], assinado: false, entrada: C('cao', 'cloreto_10', 10, 0.11), esperado: FORA },
-  { id: 'ELE-G-C12', modulo: 'calcio', regras: ['ELE-CA-03'], assinado: false, entrada: C('cao', 'cloreto_10', 10, 0.04), nota: 'abaixo do mínimo; pergunta 6', esperado: FORA },
+  { id: 'ELE-G-C12', modulo: 'calcio', regras: ['ELE-CA-03'], assinado: false, entrada: C('cao', 'cloreto_10', 10, 0.04), nota: 'abaixo do mínimo; resposta 2', esperado: FORA },
   { id: 'ELE-G-C13', modulo: 'calcio', regras: ['ELE-CA-04'], assinado: false, entrada: C('gato', 'cloreto_10', 4, 0.05), nota: 'não calcular', esperado: { status: 'blocked', reasonCode: 'ELE_CA_PRODUTO_PENDENTE' } },
   { id: 'ELE-G-C14', modulo: 'calcio', regras: R_CA_OK, assinado: false, entrada: C('cao', 'cloreto_10', 2.5, 0.1),
-    nota: 'com 1 casa daria 0,3 mL = 0,12 mL/kg; pergunta 6', esperado: caOk(CLO_CAO, 0.25) },
-  { id: 'ELE-G-C15', modulo: 'calcio', regras: ['ELE-CA-01', 'ELE-GER-01'], assinado: false, entrada: C('cao', 'gluconato_10', 10, 1.0, null), nota: 'ionizado obrigatório',
-    esperado: { status: 'blocked', reasonCode: 'ELE_ENTRADA_INVALIDA' } },
-  { id: 'ELE-G-C16', modulo: 'calcio', regras: ['ELE-CA-02', 'ELE-GER-01'], assinado: false, entrada: C(null, 'gluconato_10', 10, 1.0), nota: 'espécie obrigatória',
-    esperado: { status: 'blocked', reasonCode: 'ELE_ENTRADA_INVALIDA' } },
-  { id: 'ELE-G-C17', modulo: 'calcio', regras: ['ELE-CA-02'], assinado: false, entrada: C('cao', 'nao_reconhecida', 10, 1.0), nota: 'apresentação fora da lista',
+    nota: 'fecha a pergunta antiga 6: com 1 casa daria 0,3 mL = 0,12 mL/kg; truncado em 2 casas, 0,25', esperado: caOk(CLO_CAO, 0.25, '0,25') },
+  { id: 'ELE-G-C15', modulo: 'calcio', regras: ['ELE-CA-01', 'ELE-GER-01'], assinado: false, entrada: C('cao', 'gluconato_10', 10, 1.0, null), nota: 'ionizado obrigatório', esperado: INVALIDA },
+  { id: 'ELE-G-C16', modulo: 'calcio', regras: ['ELE-CA-02', 'ELE-GER-01'], assinado: false, entrada: C(null, 'gluconato_10', 10, 1.0), nota: 'espécie obrigatória (resposta 11)', esperado: INVALIDA },
+  { id: 'ELE-G-C17', modulo: 'calcio', regras: ['ELE-CA-02'], assinado: false, entrada: C('cao', 'nao_reconhecida', 10, 1.0), nota: 'apresentação informada fora da lista',
     esperado: { status: 'blocked', reasonCode: 'ELE_CA_PRODUTO_DESCONHECIDO' } },
+  { id: 'ELE-G-C18', modulo: 'calcio', regras: R_CA_OK, assinado: false, entrada: C('cao', 'cloreto_10', 4, 0.064), nota: 'exemplo do dono (0,256 → 0,25)', esperado: caOk(CLO_CAO, 0.256, '0,25') },
+  { id: 'ELE-G-C19', modulo: 'calcio', regras: R_CA_OK, assinado: false, entrada: C('cao', 'cloreto_10', 3.5, 0.07), nota: 'truncar ≠ arredondar (0,245)', esperado: caOk(CLO_CAO, 0.24500000000000002, '0,24') },
+  { id: 'ELE-G-C20', modulo: 'calcio', regras: R_CA_OK, assinado: false, entrada: C('cao', 'gluconato_10', 3.3, 0.75), nota: 'truncar ≠ arredondar; float 2,4749999…', esperado: caOk(GLU_CAO, 2.4749999999999996, '2,47') },
+  { id: 'ELE-G-C21', modulo: 'calcio', regras: R_CA_OK, assinado: false, entrada: C('gato', 'gluconato_10', 3.15, 1.3), nota: 'truncar ≠ arredondar (gato)', esperado: caOk(GLU_GATO, 4.095, '4,09') },
+  { id: 'ELE-G-C22', modulo: 'calcio', regras: R_CA_OK, assinado: false, entrada: C('cao', 'cloreto_10', 0.5, 0.05), nota: 'menor peso e menor dose aceitos; nunca 0,00', esperado: caOk(CLO_CAO, 0.025, '0,02') },
+  { id: 'ELE-G-C23', modulo: 'calcio', regras: R_CA_OK, assinado: false, entrada: C('cao', 'cloreto_10', 0.7, 0.1), nota: 'float ingênuo daria 0,06', esperado: caOk(CLO_CAO, 0.06999999999999999, '0,07') },
+  { id: 'ELE-G-C24', modulo: 'calcio', regras: R_CA_OK, assinado: false, entrada: C('cao', 'cloreto_10', 1.4, 0.05), nota: 'float ingênuo daria 0,06', esperado: caOk(CLO_CAO, 0.06999999999999999, '0,07') },
+  { id: 'ELE-G-C25', modulo: 'calcio', regras: R_CA_OK, assinado: false, entrada: C('cao', 'gluconato_10', 2, 1.15), nota: 'float ingênuo daria 2,29', esperado: caOk(GLU_CAO, 2.3, '2,30') },
+  { id: 'ELE-G-C26', modulo: 'calcio', regras: R_CA_OK, assinado: false, entrada: C('gato', 'gluconato_10', 0.6, 1.5), nota: 'float ingênuo daria 0,89', esperado: caOk(GLU_GATO, 0.8999999999999999, '0,90') },
+  { id: 'ELE-G-C27', modulo: 'calcio', regras: R_CA_OK, assinado: false, entrada: C('cao', 'cloreto_10', 0.7, 0.07), nota: 'truncar ≠ arredondar (0,049)', esperado: caOk(CLO_CAO, 0.049, '0,04') },
+  { id: 'ELE-G-C28', modulo: 'calcio', regras: R_CA_OK, assinado: false, entrada: C('cao', 'gluconato_10', 10, 1.0, 0.95), nota: 'ionizado exibido "0,95 mmol/L", sem julgamento', esperado: caOk(GLU_CAO, 10, '10,00') },
+  { id: 'ELE-G-C29', modulo: 'calcio', regras: ['ELE-CA-02', 'ELE-GER-01'], assinado: false, entrada: C('cao', null, 10, 1.0), nota: 'MUDOU o código: apresentação sem escolha (resposta 11)', esperado: INVALIDA },
 ]
 
 // ─── FÓSFORO IV ──────────────────────────────────────────────────────────────
@@ -276,7 +290,8 @@ export const GOLDEN_FOSFORO: readonly GoldenFosforo[] = [
 export const MENSAGEM_DONO_FOSFORO_ACIMA = 'Sem cálculo de reposição intravenosa para este valor.'
 
 // ─── ENTRADAS INVÁLIDAS E LIMITES ───────────────────────────────────────────
-// I01–I03 são do motor (D-T1a); I04, I05 e I07 são do leitor do formulário
+// I01–I03 são do motor (D-T1a); I04, I05 e I07 são do leitor do formulário; I06 é do leitor, do
+// motor e da interface (primeiro render)
 // (`src/lib/forms/eletrolitos-form.ts`), que preserva os limites que o navegador já impõe.
 
 export const GOLDEN_ENTRADAS_INVALIDAS = [
@@ -287,14 +302,17 @@ export const GOLDEN_ENTRADAS_INVALIDAS = [
     descricao: 'negativo ou não finito em qualquer campo numérico, exceto o base excess (negativo é a entrada normal, resposta 6) → blocked ELE_ENTRADA_INVALIDA',
     valoresInvalidos: [-1, -0.5, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY] },
   { id: 'ELE-G-I03', regras: ['ELE-CA-02'], assinado: false,
-    descricao: 'espécie ou apresentação de cálcio fora da lista → ELE_ENTRADA_INVALIDA (espécie) ou ELE_CA_PRODUTO_DESCONHECIDO (apresentação)',
-    valoresInvalidos: ['', 'Cao', 'cavalo', 'gluconato', 'carbonato', 'cloreto_10 '] },
+    descricao: 'espécie ou apresentação de cálcio INFORMADAS fora da lista → ELE_ENTRADA_INVALIDA (espécie) ou ELE_CA_PRODUTO_DESCONHECIDO (apresentação); sem escolha é o I06',
+    valoresInvalidos: ['Cao', 'cavalo', 'gluconato', 'carbonato', 'cloreto_10 '] },
   { id: 'ELE-G-I04', regras: ['ELE-GER-01'], assinado: false,
     descricao: 'fora dos limites que o navegador já impõe hoje (K⁺ 0,5–8 mEq/L, peso 0,5–200 kg, fluido 1–500 mL/h) → o leitor recusa com erro no campo (preservação; pergunta 10)',
     valoresInvalidos: ['0,49', '8,01', '201', '0', '501'] },
   { id: 'ELE-G-I05', regras: ['ELE-K-06'], assinado: false,
     descricao: 'K⁺ do fluido-base digitado "0", "0,0", "4,5", "", "−1" ou "1e" → "0" e "0,0" aceitos como 0; "4,5" lido 4,5; "" recusado (obrigatório); "−1" e "1e" recusados (pergunta 2)',
     valoresInvalidos: ['', '−1', '-1', '1e'] },
+  { id: 'ELE-G-I06', regras: ['ELE-GER-01'], assinado: false,
+    descricao: 'frasco, concentração do KCl, espécie ou apresentação sem escolha → primeiro render sem nenhuma opção marcada (nenhum selected/checked); envio sem escolha → o leitor recusa com "Escolha uma das opções da lista"; no motor, ausente → ELE_ENTRADA_INVALIDA com o campo (resposta 11)',
+    valoresInvalidos: [null, ''] },
   { id: 'ELE-G-I07', regras: ['ELE-HC-04', 'ELE-GER-01'], assinado: false,
     descricao: 'base excess "−10" (U+2212) e "-10" (hífen) lidos como −10; "−7,5" lido −7,5; "10" lido +10 e bloqueado ELE_HC_BE_NAO_NEGATIVO; "0", "0,0" e "−0" bloqueados pelo mesmo código; "" obrigatório; "1e", "--5", "−" malformados (resposta 6)',
     lidos: [['−10', -10], ['-10', -10], ['−7,5', -7.5], ['10', 10], ['0', 0], ['0,0', 0], ['−0', -0]],

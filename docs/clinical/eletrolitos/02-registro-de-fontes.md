@@ -315,8 +315,8 @@ Conferência do dono: não se aplica (decisão do dono, resposta 7, regra de exi
 | Campo | Valor |
 |---|---|
 | ruleId | `ELE-CA-01` |
-| Regra ou dado (o que conferir) | Cálcio ionizado obrigatório, sem corte |
-| Origem da regra | decisão do dono, sem fonte bibliográfica |
+| Regra ou dado (o que conferir) | Cálcio ionizado obrigatório, em mmol/L, sem corte |
+| Origem da regra | decisão do dono (revisão, item 3; unidade: resposta 1, 2026-12-03), sem fonte bibliográfica |
 | sourceId | não se aplica |
 | sourceSetVersion | `eletrolitos-fontes-PENDENTE` |
 | Nota | nenhum agente teve acesso às obras |
@@ -404,6 +404,19 @@ Conferência do dono: PENDENTE
 | Nota | nenhum agente teve acesso às obras |
 
 Conferência do dono: não se aplica (decisão do dono, sem fonte bibliográfica)
+
+### ELE-CA-06
+
+| Campo | Valor |
+|---|---|
+| ruleId | `ELE-CA-06` |
+| Regra ou dado (o que conferir) | Volume do cálcio exibido com 2 casas decimais, truncado (nunca para cima), em decimal exato |
+| Origem da regra | decisão do dono (resposta 3, 2026-12-03), regra de exibição, sem fonte bibliográfica |
+| sourceId | não se aplica |
+| sourceSetVersion | `eletrolitos-fontes-PENDENTE` |
+| Nota | nenhum agente teve acesso às obras |
+
+Conferência do dono: não se aplica (decisão do dono, resposta 3, regra de exibição sem fonte bibliográfica)
 
 ### ELE-P-01
 

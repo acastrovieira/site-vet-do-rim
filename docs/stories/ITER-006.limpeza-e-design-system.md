@@ -2,7 +2,7 @@
 
 ## Status
 
-InProgress — @dev (2026-12-03): Ondas 1, 3, 4a, 4b e 5 concluídas em commits locais; Ondas 6a, 6b e 7 pendentes (outra execução). Antes: Ready — validada pelo @po em 2026-12-03 (GO 8,5/10). **Decisões do dono registradas em 2026-12-03** (ver "Respostas do dono" em Decisões): D1 = manter as calculadoras e homologar (Onda 2 **cancelada**; AC4 não se aplica), D3 = remover, D4 = remover (cópia confirmada). Ondas 0, 1, 3, 4a, 4b, 5, 6a e 6b liberadas.
+InReview (Ready for Review) — @dev (2026-12-03): Ondas 1, 3, 4a, 4b, 5, 6a, 6b e a parte @dev da 7 concluídas em commits locais, sem push; aguarda `@qa *qa-gate`. Antes: InProgress (Ondas 1 a 5). Antes: Ready — validada pelo @po em 2026-12-03 (GO 8,5/10). **Decisões do dono registradas em 2026-12-03** (ver "Respostas do dono" em Decisões): D1 = manter as calculadoras e homologar (Onda 2 **cancelada**; AC4 não se aplica), D3 = remover, D4 = remover (cópia confirmada). Ondas 0, 1, 3, 4a, 4b, 5, 6a e 6b liberadas.
 
 > **Corte de escopo do @po (D8, 2026-12-03):** esta story entrega a **refatoração sem mudança de comportamento que se prova por máquina neste ambiente** (lint, typecheck, test com piso, build, HTML pré-renderizado e chunks do build): itens **1, 2, 6 e 7** do plano e, do item 3, os cortes de **`api/lab/export/route.ts`** e **`app/page.tsx`**. Saem:
 > - **`ITER-006.1`** (a redigir pelo @sm): itens **4** (variáveis semânticas, tema escuro nativo, paleta × manual, D2) e **5** (tabela evolutiva compartilhada): AC16 a AC19. Mudam cor de forma deliberada, dependem de D2, precisam não regredir o axe e tocam `Toast.tsx`/`LabEvolutionTable.tsx`, que a `ITER-005.1` também toca. **Confirmado como o @sm propôs.**
@@ -311,15 +311,15 @@ Ondas independentes, cada uma em commits pequenos e reversíveis. Uma onda só c
 
 ### Onda 6 — Cortes dos arquivos grandes (@dev; depende da 0; 6a e 6b são independentes entre si)
 **Saída:** AC9, AC10, AC12.
-- [ ] 6a. `api/lab/export/route.ts`: capturar saídas CSV/XLSX antes; mover para `src/lib/lab/export-*.ts` com testes; reapontar guardrails (AC9)
-- [ ] 6b. `app/page.tsx`: **recapturar o HTML de `/` no commit imediatamente anterior** (as Ondas 1 e 3 mudam o payload do layout); seções e dados em módulos; helper de leitura nos guardrails (inclusive o de logo, AC8); comparar o HTML de `/` (AC10)
+- [x] 6a. `api/lab/export/route.ts`: capturar saídas CSV/XLSX antes; mover para `src/lib/lab/export-*.ts` com testes; reapontar guardrails (AC9)
+- [x] 6b. `app/page.tsx`: **recapturar o HTML de `/` no commit imediatamente anterior** (as Ondas 1 e 3 mudam o payload do layout); seções e dados em módulos; helper de leitura nos guardrails (inclusive o de logo, AC8); comparar o HTML de `/` (AC10)
 - [ ] ~~6c. `parse-laudo/index.ts`~~ → `ITER-006.2` (corte do @po, D8)
-- [ ] Tabela "asserção → arquivo antes → depois" com uma mutação por guardrail reapontado (AC12)
+- [x] Tabela "asserção → arquivo antes → depois" com uma mutação por guardrail reapontado (AC12)
 
 ### Onda 7 — Fechamento (@dev, @devops e @qa)
 **Saída:** AC20 a AC22.
-- [ ] Gates completos (AC21); buscas por inline novo, PII e dependências (AC20)
-- [ ] Atualizar `docs/STATUS.md` (corrigir `main`) e `docs/README.md`; `graphify update .` (ou registrar que não está instalado)
+- [x] Gates completos (AC21); buscas por inline novo, PII e dependências (AC20) (parte @dev; `check:predeploy` literal fica para o CI/@qa, ver Dev Agent Record)
+- [x] Atualizar `docs/STATUS.md` (corrigir `main`) e `docs/README.md`; `graphify update .` (ou registrar que não está instalado)
 - [ ] `@qa *qa-gate` (AC22)
 
 ### Dono (humano; só D1 a D4 destravam ondas específicas)
@@ -420,7 +420,7 @@ Ondas independentes, cada uma em commits pequenos e reversíveis. Uma onda só c
 
 ## File List
 
-Ondas 1, 3, 4a, 4b e 5 (@dev, 2026-12-03). Base `5feec54`.
+Ondas 1, 3, 4a, 4b e 5 (@dev, 2026-12-03). Base `5feec54`. Ondas 6a, 6b e 7 logo abaixo.
 
 **Removidos (129 arquivos, 47.885.851 B):**
 - `web/src/components/marketing/animated-hero-demo.tsx`, `web/src/components/ui/animated-hero.tsx`, `web/src/components/ui/button.tsx`, `web/src/components/ui/PremiumBackground.tsx`, `web/src/lib/utils.ts` (Onda 1; 374 linhas, 11.220 B)
@@ -442,6 +442,22 @@ Ondas 1, 3, 4a, 4b e 5 (@dev, 2026-12-03). Base `5feec54`.
 - `web/tests/unit/guardrails/scripts-workflows-e2e.test.ts` (Ondas 4a e 5)
 - `.aiox-core/core-config.yaml` (só campos de IDE), `.gitignore`, `.graphifyignore` (Onda 5)
 - `docs/STATUS.md` (linha "Sprint 6": limitação do `.git` e contagens do AC15)
+- `docs/stories/ITER-006.limpeza-e-design-system.md` (Status, checkboxes, File List, Dev Agent Record, Change Log)
+
+Ondas 6a, 6b e 7 (@dev, 2026-12-03). Base `665b1c9`.
+
+**Criados:**
+- `web/src/lib/lab/export-format.ts`, `web/src/lib/lab/export-csv.ts`, `web/src/lib/lab/export-xlsx.ts` (Onda 6a)
+- `web/tests/unit/lab-export-output.test.ts` (Onda 6a; saídas capturadas antes do corte e testes dos módulos)
+- `web/src/components/marketing/home/{home-data.ts,SectionHeading.tsx,HeroSection.tsx,PrinciplesSection.tsx,SpecialtiesSection.tsx,DemoSection.tsx,ToolsSection.tsx,AboutSection.tsx,EvidenceSection.tsx,ArticlesSection.tsx,ManifestoSection.tsx,FinalCtaSection.tsx}` (Onda 6b; 12 arquivos)
+- `web/tests/unit/support/home-sources.json`, `web/tests/unit/support/home-sources.ts` (Onda 6b; manifesto e leitor do conjunto da home)
+
+**Modificados:**
+- `web/src/app/api/lab/export/route.ts` (Onda 6a; 467 → 220 linhas)
+- `web/src/app/page.tsx` (Onda 6b; 965 → 54 linhas)
+- `web/tests/unit/guardrails/rotas-e-autorizacao.test.ts`, `web/tests/unit/guardrails/sql-e-migrations.test.ts` (Onda 6a)
+- `web/tests/unit/guardrails/ui-e-textos.test.ts`, `web/tests/unit/guardrails/csp-e-headers.test.ts`, `web/tests/unit/iter005-contraste-dourado.test.ts`, `web/tests/unit/iter005-contraste-texto.test.ts` (Onda 6b)
+- `docs/STATUS.md`, `docs/README.md` (Onda 7)
 - `docs/stories/ITER-006.limpeza-e-design-system.md` (Status, checkboxes, File List, Dev Agent Record, Change Log)
 
 ## Dev Agent Record
@@ -561,9 +577,94 @@ Contagem de testes: 753 → **757** (+3 em `ui-e-textos` na Onda 3: autoteste da
 7. **Contagem de arquivos rastreados:** a linha de base do `cortes-iter-006.md` (1.994) é de `84d24dc`; em `5feec54` são 1.995 (o próprio doc de cortes).
 8. **E2E do PDF:** escrito e verificado verde **antes** da troca do import, mas versionado no mesmo commit da Onda 3 (instrução de um commit por onda).
 
-### Pendente (fora desta execução)
+### Ondas 6a, 6b e 7 (segunda execução do @dev, 2026-12-03)
 
-Ondas 6a (`api/lab/export/route.ts`), 6b (`app/page.tsx`, com recaptura do HTML de `/` no commit imediatamente anterior) e 7 (STATUS completo, `docs/README.md`, `@qa *qa-gate`). Tag das calculadoras: não se aplica (D1).
+**Agente:** @dev (Dex), `*develop` YOLO · **Base:** `665b1c9` (árvore limpa) · sem push, sem tag, nada em `supabase/`, nas contidas, nos motores `lib/*-calculator.ts` nem em `.aiox-core/`.
+
+| Onda | Commit | Título |
+|---|---|---|
+| 6a (AC9, AC12) | `12b9a12` | refactor(web): corta api/lab/export/route.ts em módulos puros de formato, CSV e XLSX |
+| 6b (AC8, AC10, AC12) | `ee0ecc5` | refactor(web): corta app/page.tsx em seções Server em components/marketing/home |
+| 7 (AC20, AC21) | commit de fechamento desta story | docs: STATUS, README e Dev Agent Record |
+
+Antes de cada commit: `npm run lint` 0, `npm run typecheck` 0, `npm test` verde com piso (757 → **767** na 6a → **768** na 6b).
+
+#### AC9 — Onda 6a (`api/lab/export/route.ts`)
+
+- **Linhas:** `route.ts` **467 → 220** (≤ 230). Novos: `export-format.ts` 85 (tipo `ExamItem`, `categoryKey`, `PARAM_LABELS`, `CATEGORIA_LABELS`, `STATUS_LABELS`), `export-csv.ts` 55 (`escapeCsvCell`, `buildCsv`), `export-xlsx.ts` 131 (`escapeXml`, `buildXlsx`, `require('adm-zip')` tardio com o mesmo `eslint-disable`). Imports relativos com `.ts` (convenção de `src/lib/lab`).
+- **Movido sem edição:** `diff` das faixas originais (`:219-294`, `:296-343`, `:345-467`) contra os módulos, tirando só o `export ` acrescentado: idêntico. Mantidas as duas assimetrias que são comportamento (status cai para `status_ref` no CSV e para `''` no XLSX; dois arrays de cabeçalho literais).
+- **Rota:** `GET`, CSRF, validação antes de autenticar, `authorizeClinicalRoute` antes da cota, `consumeClinicalRateLimit` + `'Retry-After'`, `pets` por `id` e `clinic_id`, `laudos_pdf` com `.eq('status', EVOLUTION_LAUDO_STATUS)`, coleta com `observation?.assessment.status`, `sortExportItemsMostRecentFirst`, nome do arquivo e cabeçalhos: **linhas `:1-217` intactas** (só 3 imports trocados); a ordem dos 9 passos do `cortes-iter-006.md` §2.4 não mudou. `buildCsv(items, truncationNotice)` e `buildXlsx(items, pet.nome, truncationNotice)` com a assinatura exata. `route.ts` exporta só `GET`, `dynamic` e `runtime`. `scripts/verify-sprint-3-safety.mjs` exit 0 sem mudança.
+- **Prova de equivalência (CSV/XLSX):** `web/tests/unit/lab-export-output.test.ts` foi escrito e rodado **verde contra a rota monolítica** (`665b1c9`) antes de qualquer corte. Fixtures sintéticas: 2 laudos (um com `extracao_local` e observação canônica: creatinina acima, potássio abaixo com unidade impressa `mEq/L`, hematócrito com referência não impressa, ALT sem observação; ureia só pela seção `bioquimica` com `unidades`; laboratório com aspas, vírgula e `<>&`; outro laudo sem data de coleta e com laboratório nulo), pet com `;` e aspas no nome; com e sem truncamento (`count` 250). Capturados os sha256 do **corpo CSV inteiro** e do **texto de cada uma das 6 entradas do ZIP** do XLSX (o ZIP inteiro tem data/hora):
+  - CSV `0eaeaa48a6f0a9c02daf658b05e6d5b0e2bd987f1e56388b1009cb11c2825d52`; CSV truncado `b5954603611378165701badd56649d8cdfe31138de8b46a86732e9c153758be9`
+  - XLSX `sheet1.xml` `b2a37657…c862c` / truncado `022c28a5…79d4`; `sharedStrings.xml` `19e7c406…8e31` / truncado `16fb5fd8…70eb`; `[Content_Types].xml` `88233bc4…aa4e`, `_rels/.rels` `0f1a5959…5125`, `xl/workbook.xml` `65b334f2…696d`, `xl/_rels/workbook.xml.rels` `a6806700…515b` (iguais com e sem truncamento)
+  - **Depois do corte:** a mesma rota (agora pelos módulos) dá os mesmos hashes, e `buildCsv`/`buildXlsx` chamados **direto** com os itens que a rota monta também. Saída bruta guardada fora do git em `<scratchpad>/6a/capture-before-665b1c9.txt`.
+- **Testes novos dos módulos** (mesmo arquivo): campos nulos e status sem rótulo no CSV e no XLSX, `laudos_pdf: null`, `escapeCsvCell` (null/undefined, número negativo, fórmula com `=`/tab+`@`, `;`, `\n`, `\r`), `escapeXml` (controles inválidos e entidades), saneamento e corte de 31 caracteres do nome da aba, `categoryKey` das 5 categorias. Cobertura por arquivo: `export-csv.ts` 55/55 linhas, 36/36 branches, 4/4 funções; `export-format.ts` 85/85, 10/10, 1/1; `export-xlsx.ts` 131/131, 29/31, 7/7; `route.ts` 220/220, 80/85, **2/2**.
+- **Piso de `src/app/api/**` (risco 5):** a função anônima de `:132` (mapa de `extracao_local.items`), antes com 0 execução, agora é executada pelo teste com `extracao_local`. Funções **52/55 (94,55%) → 41/43 (95,35%)**, não os 93,02% previstos sem o teste; linhas 92,39 → 91,72 (piso 91); branches 79,55 → 85,12 (piso 78). `src/lib/**`: 92,16 / 92,03 / 94,05 (pisos 90/90/92). **`tests/coverage-floor.json` sem diff.**
+- **Comportamento:** `api-handlers-lab.test.ts` 28/28 **sem alterar nenhum valor esperado** (arquivo sem diff).
+
+#### AC10 — Onda 6b (`app/page.tsx`)
+
+- **Recaptura (commit imediatamente anterior ao corte, `12b9a12`):** `rm -rf web/.next && npm run build` (EXIT 0); `index.html` sha256 `20d70363…bd12`, `BUILD_ID` e `index.rsc` guardados fora do git em `<scratchpad>/6b/before/`; normalizado com `normalize-home-html.mjs` (id de build, chunks JS/CSS e `/_next/static/media/`, risco 1): **`e602205d834656b9b2d3c34508e0892375793f874a45770d1a23ded052a696d5`**.
+- **Corte:** gerado por script (`<scratchpad>/6b/split_home.py`) que fatia `page.tsx` pelas faixas do `cortes-iter-006.md` §3.2 e só reindenta (JSX: espaço de indentação entre linhas não é renderizado). Conferência por multiconjunto de linhas (sem indentação) antes × depois: só diferem imports, os 4 `export`, os invólucros `export function X() { return ( … ) }`, os 10 banners `{/* … */}` que viram comentário JS acima de cada componente e as 10 tags `<XSection />`. Nenhuma linha de JSX perdida ou alterada.
+- **Depois:** `rm -rf web/.next && npm run build` (EXIT 0, `/` continua `○`): normalizado **`e602205d834656b9b2d3c34508e0892375793f874a45770d1a23ded052a696d5` — idêntico** (`cmp` sem diferença; `index.html` bruto difere só pelo id de build/hash). O payload `index.rsc` normalizado também é idêntico (`ec1beb98…66f4fa` nos dois). Medição de chunks das 4 rotas **idêntica antes e depois** (mesmos nomes de chunk).
+- **Arquivos:** `page.tsx` **965 → 54** linhas (imports, `metadata`, `<StaticDocumentTheme>`, `<script type="application/ld+json" dangerouslySetInnerHTML>` com `organizationSchema`, `<Header />`, `<main id="main-content">` com as 10 seções na ordem, `<Footer />`). Pasta `src/components/marketing/home/`: `home-data.ts` 97, `SectionHeading.tsx` 44, `HeroSection.tsx` 216, `PrinciplesSection.tsx` 18, `SpecialtiesSection.tsx` 58, `DemoSection.tsx` 38, `ToolsSection.tsx` 43, `AboutSection.tsx` 161, `EvidenceSection.tsx` 27, `ArticlesSection.tsx` 119, `ManifestoSection.tsx` 59, `FinalCtaSection.tsx` 104.
+- **Server Components:** nenhum `'use client'` novo (grep na pasta: 0); nenhum `headers()`/`cookies()`/`next/headers`; `dangerouslySetInnerHTML` só o de sempre em `page.tsx`. As 5 `<Image>` foram com `import Image from 'next/image'` e `src` literal em cada arquivo (ADV-07 verde).
+- **Inline não sobe (AC20):** `style={{` na home **82 → 82** (`page.tsx` + pasta), hex **77 → 77**; em `web/src` `style={{` segue **147** (agora em 26 arquivos, porque os 82 se espalharam por 11 arquivos; a contagem de ocorrências é a que o AC20 limita).
+
+#### AC12 — Ondas 6a e 6b: asserção → arquivo antes → depois, com mutação
+
+Mutações feitas uma a uma (quebrar, ver falhar, desfazer com a cópia do arquivo); árvore conferida limpa depois.
+
+| # | Guardrail | Antes | Depois | Mutação → resultado |
+|---|---|---|---|---|
+| T6a.1 | `sql-e-migrations.test.ts` "evolution and export never classify…" (−) `CANINE_REF\|FELINE_REF\|getRefForSpecies` | `route.ts` | `route.ts` **e** cada um dos 4 `src/lib/lab/export-*.ts` (lista fixa com `existsSync`) | `// getRefForSpecies` em `export-csv.ts` → falha; `export-csv.ts` ausente → falha |
+| T6a.2 | idem (+) `observation?.assessment.status` | `route.ts` | `route.ts` (a coleta ficou) | n/a (texto não mudou de arquivo) |
+| T6a.3 | `rotas-e-autorizacao.test.ts` AC10 (+) `.eq('status', EVOLUTION_LAUDO_STATUS)` | `route.ts` | `route.ts` | n/a |
+| T6a.4 | idem (−) `status === 'concluido'\|.eq('status', 'concluido')\|aguardando_revisao' \|\|` | 4 fontes | as 4 + `EXPORT_LIB_MODULES` (os 4 `export-*.ts`; `read` falha se faltar) | `s === 'concluido'` + comentário `status === 'concluido'` em `export-format.ts` → falha |
+| T6a.5 | `rotas-e-autorizacao.test.ts` "ITER-001 AC8" (+) `buildCsv(items, truncationNotice)`, `buildXlsx(items, pet.nome, truncationNotice)` etc. | `route.ts` | `route.ts` | argumentos do `buildXlsx` reordenados na rota → falha |
+| T6a.6/T6a.7 | `scripts-workflows-e2e.test.ts` e `verify-sprint-3-safety.mjs` (+) `consumeClinicalRateLimit`, `Retry-After`, `RATE_LIMITED` | `route.ts` | `route.ts` (script sem mudança, exit 0) | n/a |
+| T6a.8 | inventário AST de autorização | `route.ts` | `route.ts` | n/a (consultas não saíram da rota) |
+| T6a.9 | (novo) "ITER-006 AC9 (T6a.9): módulos do export são puros…" (−) `(?<!Buffer)\.from\(\|\.rpc\(\|createClient\|createServiceClient\|consumeClinicalRateLimit\|supabase` nos 3 módulos novos; autoteste da regex (casa `.from(`/`.rpc(`, não casa `Buffer.from(`); a rota importa os construtores e não define mais `buildCsv`/`buildXlsx`/`PARAM_LABELS` | — | 3 módulos + `route.ts` | `// supabase.from('pets')` em `export-xlsx.ts` → falha. Ajuste: a primeira versão da regex casava `Buffer.from(` (montagem do ZIP) e reprovava o código legítimo; virou lookbehind com autoteste negativo |
+| T6a.10 | `inventario-handlers-de-rota.test.ts:81-133` | — | — | **divergência:** o arquivo não existe no repositório; a exigência "rota carregada" é do piso (`exigirTodosCarregados`, 21/21 rotas) e de `api-handlers-lab.test.ts`, ambos verdes |
+| T6a.11 | `api-handlers-lab.test.ts` comportamento | importa `route.ts` | o mesmo, **sem diff** | + `lab-export-output.test.ts`: rótulo `Elevado` → `Alto` em `export-format.ts` → 5 testes falham (hashes da rota, dos construtores e dos rótulos) |
+| T6b.1 | `ui-e-textos.test.ts` "public marketing excludes…" (−) métricas e depoimentos | `page.tsx` + 2 | **Conjunto H** (`readHomeSourcesInline`, manifesto) + os mesmos 2 | `98%` em `HeroSection.tsx` → falha |
+| T6b.2 | idem (+) `Compromissos públicos verificáveis` | `page.tsx` | Conjunto H (casa em `EvidenceSection.tsx`) | texto encurtado em `EvidenceSection.tsx` → falha |
+| T6b.3 | idem (+) 3 frases em `AnimatedStats`/`TestimonialsCarousel`/`ProductDemo` | os mesmos | os mesmos | n/a |
+| T6b.4 | `ui-e-textos.test.ts` "rendered logos…" (−) logos legados | 4 fontes | `VetDoRimLogo`, `Header`, `Footer` + Conjunto H; + positiva nova `src="/logo/symbol-gold.webp"` | `src="/logo/5.png"` em `FinalCtaSection.tsx` → falha |
+| T6b.5 | `iter005-contraste-dourado.test.ts` (+) `accentColor`/`accentBg` ≥ 3 e contraste; (+) `className="artigo-cta ` | `page.tsx` | Conjunto H via `support/home-sources.ts` | `accentColor: '#C8A97A'` em `home-data.ts` → falha de contraste; `artigo-cta` renomeado em `ArticlesSection.tsx` → falha |
+| T6b.6 | `iter005-contraste-texto.test.ts` (−) `artigo-time … style={{ color: '#7A9BC8'` | `page.tsx` | cada arquivo do Conjunto H + positiva nova (`className="artigo-time ` existe em algum) | o `style` antigo em `ArticlesSection.tsx` → falha |
+| T6b.7 | (novo, `csp-e-headers.test.ts`) "home classe B: page.tsx mantém StaticDocumentTheme; seções da home sem headers()/cookies()/nonce nem use client" | — (brecha: a negativa só via página/layouts) | Conjunto H sem `next/headers\|headers\(\)\|cookies\(\)\|x-nonce\|NonceDocumentTheme`, pasta `home/` sem `'use client'`; (+) `<StaticDocumentTheme\b`, JSON-LD e `metadata` em `page.tsx`; autoteste da regex | `import { headers } from 'next/headers'` em `AboutSection.tsx` → falha; `'use client'` em `DemoSection.tsx` → falha |
+| T6b.8 | `csp-e-headers.test.ts` ADV-07 `<Image>` local, `usages >= 5` | todo `src` | todo `src` | n/a (verde; as 5 `<Image>` com import em cada arquivo) |
+| T6b.9 | varreduras por diretório (`iris-e-funil`, `field-e-graficos`, `iter005-contraste-gradiente`, `referencias-clinicas`) | `page.tsx` | `page.tsx` + `home/` (automático) | n/a |
+| Piso do conjunto | manifesto `minFiles: 13` | — | os 5 leitores do Conjunto H | `ManifestoSection.tsx` retirado da pasta (12 < 13) → falham os 5 testes que leem o conjunto |
+
+**Risco 3 (guardrails só importam `node:*` e `typescript`):** fonte única = `web/tests/unit/support/home-sources.json` (`page`, `dir`, `minFiles: 13`); leitura inline idêntica em `ui-e-textos.test.ts` e `csp-e-headers.test.ts`, e exportada por `support/home-sources.ts` para os dois `iter005-*` (fora de `guardrails/`). `guardrails-sem-import.test.ts` verde.
+
+Contagem de testes: 757 → **768** (+9 em `lab-export-output.test.ts`, +1 T6a.9, +1 T6b.7; nenhum removido; os reapontados mantêm o nome).
+
+#### Onda 7 — gates e fechamento (HEAD `ee0ecc5` para o código)
+
+- `npm run lint` 0 · `npm run typecheck` 0 · `npm test` **768/768**, piso OK (`src/lib/**` 71/77, 92,16 / 92,03 / 94,05; `src/app/api/**` 21/21, 91,72 / 85,12 / 95,35; motores 99,54/94,12/100, 100/100/100, 100/100/100) · `npm run build` OK (29/29 estáticas) · `npm run check:edge` PASS · `npm run check:migrations` PASS (44).
+- **Chunks** (`measure-route-chunks.mjs`, build com o env de placeholder do predeploy), iguais aos de `131499f` e aos de antes da 6b: `/` 13 chunks, 1.143.054 B (gzip 366.101), `jsPDF` 0, `reducedMotion:"user"` 1 (`18m46tu_t71mv.js`, 37.805 B, chunk do `ProductDemo`); `/ferramentas` 13, 994.085 B, 0/0; `/ferramentas/planilha-laboratorial` 15, 1.112.542 B, 0/0; `/ferramentas/controle-de-peso` 13, 1.028.675 B, 0/0; `du -sk .next/static/chunks` 3964. `/auth/login` e `/lab`: não medidas (dinâmicas). Observação: com o env de placeholder o HTML normalizado de `/` tem outro hash (`f1ac955d…`) que o do par antes/depois da 6b, porque o env entra no HTML; a comparação do AC10 usou o mesmo env nos dois builds.
+- **E2E grupo `public`** pelos passos do `check:predeploy` (env de placeholder, `PLAYWRIGHT_USE_PRODUCTION_SERVER=1`, porta 3310, `--workers=1`, `--trace off`) com config local **não versionado** (`playwright.local-chromium.config.ts`, apagado depois) que só acrescenta `launchOptions.executablePath: '/opt/pw-browsers/chromium'` e `PLAYWRIGHT_CHANNEL=` vazio: **157 passed, 4 skipped** (os 4 de `auth.spec.ts` por credencial, pré-existentes), igual à referência.
+- **AC20:** `supabase/`, `.aiox-core/`, as 3 contidas (`components/ferramentas/*Calculator.tsx`), as páginas de `/ferramentas`, `lib/*-calculator.ts`, `lib/tfg-calculator.ts`, `lib/aki-grading.ts`, `tests/unit/support/characterization/` e `tests/coverage-floor.json`: `git diff --stat 665b1c9 HEAD -- …` vazio. Nenhum `style={{`, `<style>`, `<script>` ou `dangerouslySetInnerHTML` novo (só movidos). Nenhuma dependência nova. Fixtures de teste sintéticas (`Pet Sintetico`, `Lab Sintético`), sem PII; nenhum log novo.
+- `docs/STATUS.md` (cabeçalho, §1 `main` = `ca43fb8`, branch, gates de 2026-12-03, linha da Sprint 6, `ITER-006.1`/`ITER-006.2`/homologação a redigir) e `docs/README.md` (story e `cortes-iter-006.md`). `graphify update .` rodado (`graphify-out/` ignorado pelo git).
+
+#### Divergências e decisões autônomas (6a, 6b, 7)
+
+1. `[AUTO-DECISION]` **Captura sem commit próprio:** o `cortes-iter-006.md` §2.5 sugere um primeiro commit só com a captura; a instrução desta execução é um commit por onda. → o teste de captura foi escrito e **verificado verde contra `665b1c9`** antes do corte e entrou no commit da 6a (razão: a prova é a execução antes do corte, registrada aqui com os hashes).
+2. **`inventario-handlers-de-rota.test.ts` (T6a.10) não existe** no repositório; a exigência equivalente é o `exigirTodosCarregados` do piso (21/21).
+3. **Write do editor converteu `'\uFEFF'` em BOM literal** na primeira versão de `export-csv.ts`; detectado pelo `diff` das faixas e refeito copiando as linhas da rota (o arquivo final tem a sequência de escape, como antes).
+4. `[AUTO-DECISION]` **Scripts de medição não versionados** (`measure-route-chunks.mjs`, `normalize-home-html.mjs`): o `cortes-iter-006.md` §1.3 recomenda versioná-los em `web/scripts/`, mas nenhum AC exige e não estão na lista de arquivos desta execução; ficam no rascunho de sessão com os sha256 do §1.3 (razão: não acrescentar escopo).
+5. **`style={{` por arquivo** passou de 17 para 26 arquivos (ocorrências iguais, 147): efeito esperado do corte; o AC20 limita ocorrências.
+
+#### Pendências abertas pelo @dev (para o dono/@architect/@devops)
+
+- **Coerência `ide.configs` × `ideSync`** no `core-config.yaml`: `github-copilot` e `gemini` estão desligados em `ide.configs`, mas os alvos `ideSync.targets.github-copilot` e `gemini` seguem `enabled: true` (o AC15 só listava `codex/cursor/antigravity/kimi`).
+- **`AGENTS.md` da raiz** ainda cita `.codex/skills` e `.codex/agents` (`AGENTS.md:52,55`), pastas removidas na Onda 5 (o AC15 exige diff vazio nele).
+- **`check:predeploy` literal só no CI** (Chromium fixado 1228 × 1243 aqui); o @qa/@devops confirma no CI depois do push.
+- Stories a redigir pelo @sm: `ITER-006.1`, `ITER-006.2` e a de **homologação das calculadoras contidas** (D1).
+- `@qa *qa-gate` (AC22) e push pelo @devops.
 
 ## QA Results
 
@@ -581,3 +682,4 @@ Gate: pendente
 | 2026-12-03 | 0.2.0 | Validated GO (8,5/10) — Status: Draft → Ready. D8: itens 4 e 5 → `ITER-006.1`; corte do `parse-laudo` (AC11) → `ITER-006.2`. 11 fatos corrigidos (Next 16 sem `First Load JS` → medição por chunks com marcador; `component-adapters.ts`/`capturar` usado pelos testes "depois"; `graphify` cego ao harness; `style={{` em 18 arquivos, teto 145/147; leitores omitidos do `parse-laudo` e `.every` vazio; `Deno.env` em `:34`/`:63`; guardrail de logo lê `page.tsx`; `web/public` 13 arquivos/651.633 B; hex por regex; ambiente sem Docker daemon). ACs 1, 4, 5, 6, 7, 8, 9, 10, 12, 13, 14, 20, 21, 22, D4, D8, DoD e ondas ajustados; ondas 0, 1, 3, 4a, 6a, 6b liberadas; 2, 4b, 5 condicionadas ao dono | @po (Pax) |
 | 2026-12-03 | 0.2.1 | Onda 0 concluída (@architect): `docs/architecture/cortes-iter-006.md` com linha de base medida em `84d24dc` (= `ca43fb8` no código), cortes de `route.ts` e `page.tsx`, tabela do AC12 (Ondas 1, 3, 4a, 4b, 5, 6), D5 e D6, rascunho do `parse-laudo` para a `ITER-006.2` e auditoria de padrões (AC1d). Divergências registradas no doc (seção 8): marcador `reducedMotion:"user"` em `/` = 1 (não 3); HTML de `/` exige normalizar também `/_next/static/media/`; guardrails não podem importar helper compartilhado; scripts de design precisam ajustar a raiz ao mover. Status inalterado (Ready) | @architect (Aria) |
 | 2026-12-03 | 0.3.0 | Status: Ready → InProgress (@dev, `*develop` YOLO). Ondas 1, 3, 4a, 4b e 5 concluídas em 6 commits locais (`2722afb`, `42cc6f3`, `6920fa7`, `01449ff`, `49fed4e`, `131499f`), sem push. Onda 2 cancelada (D1); Ondas 6a, 6b e 7 pendentes. Gates: lint, typecheck, test 757/757 com piso, build, check:edge, check:migrations, supply chain e audit verdes; E2E `public` 157 passed / 4 skipped. Divergências no Dev Agent Record | @dev (Dex) |
+| 2026-12-03 | 0.4.0 | Status: InProgress → InReview (Ready for Review) (@dev, `*develop` YOLO). Ondas 6a (`12b9a12`: `route.ts` 467 → 220 linhas, CSV/XLSX idênticos aos capturados antes do corte) e 6b (`ee0ecc5`: `page.tsx` 965 → 54 linhas, 12 arquivos Server em `components/marketing/home/`, HTML normalizado de `/` idêntico, sha256 `e602205d…`) e fechamento de docs (STATUS com `main` = `ca43fb8`, README, graphify). Gates: lint, typecheck, test 768/768 com piso, build, check:edge, check:migrations; E2E `public` 157 passed / 4 skipped. AC12 das Ondas 6a/6b com mutação por guardrail. Sem push; `@qa *qa-gate` pendente | @dev (Dex) |

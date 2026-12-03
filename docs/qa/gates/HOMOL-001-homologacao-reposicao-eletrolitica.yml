@@ -1,426 +1,314 @@
 schema: 1
 storyId: HOMOL-001
 story: 'HOMOL-001'
-title: 'Homologação clínica e reativação da calculadora de Reposição Eletrolítica (gate técnico PARCIAL: Ondas A, B, F e C)'
-verdict: CONCERNS
-gate: CONCERNS
+title: 'Homologação clínica e reativação da calculadora de Reposição Eletrolítica (gate técnico PARCIAL, iteração 2: Ondas A revisada, B, C, F e E)'
+verdict: PASS
+gate: PASS
 scope: partial
-iteration: 1
+iteration: 2
 status_reason: >-
-  Gate técnico parcial e independente sobre 4b4dc69..4b7e337 (18 commits). Reexecutei os gates: lint, typecheck,
-  test 848/848 com piso, build, check:edge, check:migrations (44, sem mudança), supply chain e audit, todos verdes. E2E
-  public: 157 passed, 4 skipped e 1 falha intermitente fora do escopo (planilha-dois-exames; em 5 repetições passou 5/5
-  no HEAD e 5/5 em 4b4dc69). Recalculei os golden de forma independente, com aritmética racional exata (BigInt), a
-  partir só das decisões do dono na story. Os 63 casos numéricos (K01–K30, B01–B08, C01–C17, P01–P08) coincidem com a
-  fixture e com o motor em status, reasonCode, avisos, faixas e texto exibido. Os brutos diferem só no último bit de
-  ponto flutuante (K29, B04, B05, P01), sem efeito no exibido. Fiz 32 mutações próprias, em regras clínicas, exibição,
-  estado, contenção e interface, e as 32 foram detectadas. A contenção foi provada: o build não leva ao cliente nem ao
-  servidor nenhum texto ou código da calculadora nova ou da antiga. O estado blocked falha fechado (inclusive com '',
-  null, 'PILOT' e 'clinical_review'), e pilot/released são barrados pelos testes. Os diffs de Fluidoterapia, Dieta,
-  app/, supabase/ e eletrolitos.cases.ts estão vazios, e o legado só mudou no cabeçalho e no import. Nenhum achado
-  high ou crítico; nada impede abrir PR para o main com a página contida. Ficam quatro achados medium, que são
-  condições da Onda D: (1) a dose exatamente igual ao teto ainda é bloqueada em 44 de 6.012 combinações exatas, sempre
-  no sentido conservador, o que contraria "igual ao teto não excede" e o PARA-O-DONO; (2) no tema escuro, os títulos
-  do cartão de resultado ficam com contraste de cerca de 1,0:1 (axe próprio); (3) o resultado não repete a
-  concentração do KCl nem o frasco usados; (4) o E2E CLIN-007 é flaky e pré-existente.
+  Gate técnico parcial e independente sobre 4b7e337..10c7763 (13 commits; HEAD 10c7763), construção técnica até a Onda E.
+  A Onda D (reativação) está fora deste gate. Reexecutei lint, typecheck e test (873/873, piso OK), o build e 3 specs
+  E2E (axe sobre o HTML do servidor nos 15 estados e nos 2 temas, tools-functional e seo-metadata: 32/32). Recalculei
+  os 88 golden com aritmética racional exata (Fraction), sem importar o motor, a partir só das regras da story e do 01:
+  0 divergência entre story, 04, fixture e o meu oráculo. Os achados medium da iteração 1 estão resolvidos: CLIN-ELE-01
+  (teto em decimal exato; 0 divergência em 427.650 casos de fronteira, e o exemplo de 64,6 kg agora calcula), A11Y-ELE-01
+  (títulos com cor explícita; axe 0 nos 2 temas) e UX-ELE-01 (decidido pelo dono na resposta 11: seletores vazios e sem
+  repetir frasco/KCl). Fiz 30 mutações, uma por vez: as 30 morreram. Revertidas: git status limpo. Contenção intacta:
+  página com ClinicalReviewNotice e noindex, fora do sitemap, e build sem nenhum código da calculadora. Todo número e
+  texto do motor tem origem numa decisão do dono, numa resposta da rodada final ou no código antigo mantido pela
+  resposta 16 (Artigo IV). Ficam só achados low e info, nenhum novo bloqueio técnico. A Onda D continua condicionada ao
+  dono.
 reviewer: 'Quinn (@qa)'
-updated: '2026-12-03T18:10:00Z'
-base: 4b4dc69
-head: 4b7e337
-delta_reviewed: '4b4dc69..4b7e337 (18 commits: fd83075, f3ab9cd, 2ea9b5a, e962722, 44f421c, cdffab7, 05c55fb, 5434d7b, 0e8403a, 457efd2, a7084ea, 275077c, 8d2570a, 6017246, 39c2ade, b6f2ff2, 4ffa505, 4b7e337)'
+updated: '2026-12-03T21:55:00Z'
+base: 4b7e337
+head: 10c7763
+delta_reviewed: '4b7e337..10c7763 (13 commits: b406ea6, 1169e22, 8b3d411, 45ab325, 1e76590, f922bc1, 2747212, 7c4cd81, 8eae522, 04178e9, f0b0fd1, 9f4b295, 10c7763)'
 branch: claude/epic-babbage-iwn0h6
-main: '4b4dc69 (merge do PR #34, Sprint 6); CI do main run 47113988081 success (conferido com gh run view: push, headSha 4b4dc69)'
-hash_note: >-
-  A File List e o Dev Agent Record citam hashes anteriores à reassinatura (31a7f54, a2665b1, df0ef8c, 7ad2bc4,
-  5583476). Os commits correspondentes no histórico atual são 457efd2 (B0), a7084ea (B1b), 275077c (B2-B4), 8d2570a (B5)
-  e 2ea9b5a (Onda A original). Ver DOC-ELE-04.
 story_status_transition: >-
-  Nenhuma. Gate parcial: a story NÃO vai a Done. O Status fica como está (InProgress). Estado técnico real: Ondas A
-  revisada, B (até B5), F e C prontas e contidas, aguardando o dono (B6 com as perguntas 5 e 6, Onda D). Atualizar o
-  campo Status é com o @po/@dev.
+  Nenhuma. O gate é parcial e não leva a story a Done: a Onda D (AC25 a AC31 e as assinaturas) falta. O Status
+  continua InProgress. Estado técnico real: Ondas A revisada, B, C, F e E prontas e contidas, aguardando o dono.
+  Atualizar o campo Status é com o @po/@dev.
+
+previous_iterations:
+  - iteration: 1
+    verdict: CONCERNS
+    date: '2026-12-03'
+    range: '4b4dc69..4b7e337'
+    summary: >-
+      Medium: CLIN-ELE-01 (igualdade com o teto bloqueada em 44/6.012), A11Y-ELE-01 (títulos ~1,0:1 no tema escuro),
+      UX-ELE-01 (resultado sem frasco/KCl), TEST-ELE-01 (CLIN-007 flaky). Low/info: TEST-ELE-02, UX-ELE-02,
+      PARSE-ELE-01, DOC-ELE-01 a 05.
 
 gates_rerun_by_qa:
-  environment: 'Node v22.23.5; web/node_modules instalado; Chromium do sistema rev. 1243 em /opt/pw-browsers/chromium-1243'
-  lint: 'npm run lint exit 0'
-  typecheck: 'npm run typecheck exit 0'
+  environment: 'Node v22.23.5; web/node_modules instalado; Chromium do sistema rev. 1243 em /opt/pw-browsers/chromium-1243/chrome-linux64'
+  lint: 'npm run lint (raiz) exit 0'
+  typecheck: 'npm run typecheck (raiz) exit 0'
   test: >-
-    npm test 848/848 (0 fail, 0 skip); piso OK: src/lib/** 78/84 carregados, 92,84 / 92,53 / 94,56 (pisos 90/90/92);
-    src/app/api/** 21/21, 91,72 / 85,12 / 95,35. Por arquivo, todos 100/100/100 (versions: n/a em funções): motor
-    novo, legado, eletrolitos-form, engine-result, eletrolitos-state, eletrolitos-versions e eletrolitos-apresentacao.
-    O piso é 95/90/100.
+    npm test (raiz) exit 0: 873 testes, 873 pass, 0 fail, 0 skip. Piso OK: src/lib/** 79/85, 93,01 / 92,70 / 94,70
+    (pisos 90/90/92). Piso próprio: motor, legado, state, versions e apresentação 100/100/100; eletrolitos-form
+    100 / 98,84 / 100; decimal-exato 100 / 98,21 / 100.
   build: 'npm run build com o env de placeholder do predeploy: exit 0; /ferramentas/reposicao-eletrolitica estática (○)'
-  check_edge: 'PASS (parse-laudo: 3 arquivos, 2 pins exatos, lock v4, JWT)'
-  check_migrations: 'PASS (44 ativos, 7 transições divulgadas; sem mudança; supabase/ com diff vazio)'
-  supply_chain: 'node web/scripts/verify-supply-chain.mjs exit 0 (web: 680 pacotes de registro, 4 lifecycle revisados)'
-  audit: 'npm --prefix web run check:audit exit 0 (runtime 0 vulnerabilidades; árvore completa 0 não permitidas). Na raiz o script não existe: npm run check:audit na raiz dá "Missing script" (DOC-ELE-05).'
-  e2e_public: >-
-    Passos do check:predeploy (env de placeholder, PLAYWRIGHT_USE_PRODUCTION_SERVER=1, porta 3310, --workers=1) com os
-    15 specs do grupo public, --trace off e --config de um arquivo local NÃO versionado. O arquivo só troca o channel
-    por launchOptions.executablePath do Chromium 1243 e foi apagado ao fim. Resultado: 157 passed, 4 skipped (os de
-    auth.spec.ts por credencial, pré-existentes) e 1 failed: accessibility-axe planilha-dois-exames [light], timeout no
-    botão "Salvar Exame". Código intocado; com --repeat-each=5 passou 5/5 no HEAD e 5/5 em 4b4dc69 (TEST-ELE-02).
-    Contenção das 3 calculadoras (tools-functional, seo-metadata, axe contida-*) verde.
-  iris_clin007_flaky: >-
-    iris-unificada.spec.ts "CLIN-007: vírgula decimal…" falha nos dois commits. No HEAD: 1/5, 3/30 e 3/60 (7/95). Em
-    4b4dc69, num worktree temporário com build próprio e o mesmo env: 0/5, 0/30 e 5/60 (5/95). É pré-existente, e não
-    regressão. Causa provável: o teste lê o textContent da região viva sem esperar (o expect não repete a leitura), e na
-    falha a região está vazia. O DOM da IRIS não mudou: FieldGroup com tone undefined devolve as mesmas classes.
-    Registrado como TEST-ELE-01.
-  limitation: >-
-    check:predeploy literal não roda aqui (o @playwright/test fixa Chromium 1228; o sistema tem 1243). O literal fica
-    para o CI depois do push do @devops (job E2E Public).
+  e2e_partial: >-
+    Build de produção (PLAYWRIGHT_USE_PRODUCTION_SERVER=1, porta 3310, --workers=1, --trace off) com um --config local
+    NÃO versionado que só troca o channel pelo executablePath do Chromium 1243. Apaguei o arquivo e o test-results ao
+    fim. Rodei reposicao-eletrolitica-axe-html.spec.ts, tools-functional.spec.ts e seo-metadata.spec.ts: 32 passed.
+    No axe, 0 violações nos 15 estados (4 iniciais, 5 ok e 6 bloqueios, inclusive suspenso), nos temas claro e escuro.
+  not_run: >-
+    O check:predeploy literal não roda aqui: o @playwright/test fixa o Chromium 1228 e o sistema tem o 1243. Não
+    instalei nada. Não reexecutei o grupo public inteiro nesta iteração; o @dev registra 160/4/1 na E6, com o
+    intermitente fora da story. CodeRabbit, deno e docker não existem neste ambiente.
 
 independent_recalculation:
   method: >-
-    Script do @qa fora do repositório (scratchpad, recalc.mjs). Escrevi as regras a partir da story ("Revisão clínica
-    do dono", itens 1 a 4, P1, P2 e ELE-K-08 resposta "a"), sem importar o motor para calcular. Usei aritmética
-    racional exata (BigInt) sobre o decimal digitado, com teto ">" estrito, fronteira ↓ e exibição em meio-acima com as
-    casas propostas no 01 §4. Depois comparei com a fixture e com o motor (estado 'pilot' passado pelo script).
+    Oráculo próprio em Python (scratchpad, oracle.py), com fractions.Fraction sobre o decimal mais curto de cada
+    entrada, ou seja, o texto digitado. Não importa o motor. Regras tiradas só da story (revisão do dono, itens 1 a 4;
+    P1 e P2; resposta A; respostas finais 2, 3, 4, 6, 7, 10 e 11) e do 01 §3 e §4. Potássio: faixa por k <
+    limite exclusivo (fronteira ↓); veredito "excede" quando conc × vazão > 0,5 × peso × 1000, estrito, com o
+    fluido-base somado; aviso quando conc > 60, estrito. Bicarbonato: só BE < 0 calcula (zero e −0 bloqueiam);
+    0,3 × peso × |BE|, 25%, 50% e total com 1 casa. Cálcio: faixas inclusivas por espécie e apresentação, cloreto no
+    gato pendente, volume truncado em 2 casas fixas. Fósforo: P ≥ 3,0, depois P ≥ 1,5, senão 0,02 × peso por 6 h.
+    Exibição em meio para cima, exata. Os 88 casos vieram da fixture, carregada com strip-types e só lida como dado.
   result: >-
-    63 casos numéricos (K 30, B 8, C 17, P 8): zero divergência de status, reasonCode, faixa, avisos (inclusive
-    ELE-K-08 só em K < 2,0: K01, K17, K22, K28, K29) e texto exibido. Os brutos diferem só no último bit de ponto
-    flutuante, sem efeito no exibido. K29 mL de KCl: exato 59,701492537313435, motor 59,70149253731343. B04: exato
-    0,3 / 0,075 / 0,15, motor 0,30000000000000004 / 0,07500000000000001 / 0,15000000000000002. B05: exato 7,425 /
-    1,85625 / 3,7125, motor 7,424999999999999 / 1,8562499999999997 / 3,7124999999999995. P01 total: exato 1,2, motor
-    1,2000000000000002. A fixture já registra os brutos do motor. I01–I05 conferidos pelos testes do leitor e pelo
-    fuzz abaixo.
-  ceiling_bruteforce: >-
-    Varri pesos de 0,5 a 200 kg (passo 0,1), as 5 faixas, K⁺ do fluido-base de 0 a 10 e as vazões em que a dose exata
-    é 0,5 ou vizinha (2 casas): 100.679 casos. Em 0 casos o motor libera dose com valor exato acima de 0,5 e em 0 casos
-    o exibido passa de 0,500. Em 14 casos o motor BLOQUEIA dose exatamente igual a 0,5. No censo de todas as
-    combinações exatas com vazão de até 2 casas (6.012), a ordem nova bloqueia 44 (0,73%) e a ordem antiga
-    bloquearia 931. Exemplo plausível: 64,6 kg, 380 mL/h, K⁺ 1,9 (80) + fluido-base 5 = 85 mEq/L → 85 × 380 ÷ 64.600 =
-    0,500 exato, e o motor diz ELE_K_ACIMA_TETO. Sonda com 3.432 vazões de muitas casas: 0 casos em que o motor libera
-    dose exata acima do teto. Achado CLIN-ELE-01.
-  fuzz_parser_engine: >-
-    Leitor → motor → apresentação com 33 entradas por campo (vazio, 0, 0,0, -1, −1, 1e3, NaN, Infinity, 4,5, 1.500,
-    1.234,5, 30 noves, 400 noves, 0,0000001, 2,9999999999999999 etc.) nos 4 módulos: 0 exceções, nenhum NaN, Infinity
-    ou undefined exibido, nenhum ok com entrada negativa, zero (fora do fluido-base) ou malformada. Achados laterais:
-    UX-ELE-02 (valores absurdos sem teto e notação científica) e PARSE-ELE-01 (16 ou mais dígitos arredondam para a
-    fronteira, no sentido conservador).
-  state_fail_closed: "calcular* sem segundo argumento dá ELE_SUSPENSO nos 4 módulos; com 'suspended', 'clinical_review', 'PILOT', '', undefined e null também ELE_SUSPENSO."
+    88 casos (K 34, B 10, C 29, P 8, I 7). Os 81 calculáveis têm 0 divergência em status, reasonCode, faixa, avisos
+    (inclusive o ELE-K-08 em K01, K17, K22, K28, K29, K30, K32, K33 e K34; não em K02 e K31, 60 exato), presença de
+    ELE-K-08 em regras, texto exibido, brutos (mesma ordem em ponto flutuante) e referência dos bloqueios de teto. Os
+    exibidos do bicarbonato pelo caminho do código (Math.round(x × 10) ÷ 10) coincidem com o exato. Nos casos C23 a
+    C26, Math.floor em ponto flutuante daria um volume diferente; o motor e a fixture usam o exato. I01 a I07 são
+    descritivos: conferidos pelos testes do leitor e por sondas minhas no leitor (BE "−10" e "-10", "−1,999…9" com 17
+    dígitos recusado). Fiz um controle do oráculo com 4 adulterações na fixture (K30, B05, C18, P04): as 4 foram pegas.
+  story_vs_04_vs_fixture: >-
+    Linhas ELE-G-* da story (tabela "Golden cases propostos") contra o 04: 88 × 88, entradas iguais. As diferenças são
+    só de forma ("1,0" × "1", "gluconato 10%" × "gluconato de cálcio 10%", "informado" × "informado (1)") e de redação
+    nas descrições de I01 a I05. Os exibidos e os reasonCodes do 04 contra a fixture também batem (teste AC4 e conferência
+    minha). Nenhuma divergência de valor.
+  ceiling_census: >-
+    Censo do veredito do teto contra o motor real (estado 'pilot' passado pelo script): pesos de 0,5 a 200 kg (passo
+    0,07), as 5 faixas, 10 valores de fluido-base (0 a 20,02) e, para cada um, as vazões de 2 casas no ponto de
+    igualdade e nos vizinhos ±0,01. São 427.650 casos e 0 divergência com o oráculo exato: nenhum bloqueio de dose igual
+    a 0,5 e nenhuma liberação acima dele. O exemplo da iteração 1 (64,6 kg, 380 mL/h, K⁺ 1,9 + fluido-base 5) agora dá
+    ok.
 
 mutations_by_qa:
-  summary: '32 mutações, 32 detectadas (suíte unitária inteira; cada arquivo restaurado da cópia; git status limpo depois)'
+  summary: '30 mutações manuais, uma por vez, cada uma sobre a suíte unitária inteira (node --test tests/unit/**). Todas MORTAS. Cada arquivo foi restaurado da cópia; git status e git diff limpos ao final; nenhum .qabak restou.'
   list:
-    - 'M01 bloqueio K⁺ >= 5,0 → > 5,0: detectada (6 falhas)'
-    - 'M02 teto 0,5 → 0,6: detectada (7)'
-    - 'M03 1ª faixa 80 → 60 mEq/L: detectada (9)'
-    - 'M04 coeficiente do bicarbonato 0,3 → 0,5: detectada (3)'
-    - 'M05 cloreto cão máx 0,10 → 0,20: detectada (3)'
-    - 'M06 libera cloreto 10% no gato: detectada (4)'
-    - 'M07 corte do fósforo 1,5 → 3,0: detectada (4)'
-    - 'M08 teto calculado só com o KCl (ignora o fluido-base): detectada (2)'
-    - 'M09 remove o aviso P2: detectada (3)'
-    - 'M10 teto > → >=: detectada (4)'
-    - 'M11 aviso > 60 mEq/L estendido à 2ª faixa: detectada (3)'
-    - 'M12 exibição de mEq/kg/h 3 → 2 casas: detectada (6)'
-    - 'M13 fração 50% → 60%: detectada (3)'
-    - 'M14 cálcio sem limite inferior: detectada (3)'
-    - 'M15 fósforo >= 3,0 → > 3,0: detectada (3)'
-    - 'M16 texto do aviso P2 encurtado: detectada (2)'
-    - 'M17 cálcio exibe volume numérico (pergunta 6b): detectada (1)'
-    - "M18 ELETROLITOS_ESTADO 'blocked' → 'pilot' (reativação por engano): detectada (5)"
-    - "M19 ELETROLITOS_ESTADO 'blocked' → 'released': detectada (5)"
-    - 'M20 página nova noindex (app/ferramentas/qa-mutacao) montando o componente novo: detectada (1; guardrail AC18)'
-    - 'M21 página contida montando o componente novo junto do ClinicalReviewNotice: detectada (1)'
-    - 'M22 fronteira 2,5 → 2,6: detectada (6)'
-    - 'M23 taxa do fósforo 0,02 → 0,03: detectada (4)'
-    - 'M24 K⁺ do fluido-base aceita negativo: detectada (1)'
-    - 'M25 cálcio ionizado deixa de ser obrigatório: detectada (3)'
-    - 'M26 remove o aviso "gasometria em 30 min": detectada (3)'
-    - 'M27 leitor: peso máximo 200 → 250: detectada (3)'
-    - 'M28 KCl no frasco calculado com o K total (inclui o fluido-base): detectada (2)'
-    - 'M29 bicarbonato exibe também o total (100%): detectada (1)'
-    - 'M30 componente não limpa o resultado ao mudar um campo: detectada (1)'
-    - 'M31 KCl 19,1% 2,56 → 2,65 mEq/mL: detectada (4)'
-    - 'M32 mensagem exata do dono (P ≥ 3,0) com orientação acrescentada: detectada (4)'
-  undetected_clinical: 'nenhuma'
+    - 'M01 fronteira K⁺: k < limite → k <= limite: MORTA (5 falhas)'
+    - 'M02 fronteira 3,5 → 3,6: MORTA (6)'
+    - 'M03 fronteira 2,0 → 1,95: MORTA (6)'
+    - 'M04 P1 K⁺ >= 5,0 → > 5,0: MORTA (6)'
+    - 'M05 teto estrito > → >= (igual ao teto bloqueia): MORTA (9)'
+    - 'M06 teto 0,5 → 0,501: MORTA (4)'
+    - 'M07 veredito do teto ignora o fluido-base: MORTA (4)'
+    - 'M08 aviso de concentração > 60 → >= 60: MORTA (5)'
+    - 'M09 aviso de 60 só com o KCl (ignora o fluido-base): MORTA (5)'
+    - 'M10 limiar do aviso 60 → 64: MORTA (6)'
+    - 'M11 sinal do BE: zero passa a calcular: MORTA (4)'
+    - 'M12 sinal do BE invertido (positivo calcula): MORTA (4)'
+    - 'M13 déficit = BE, sem o valor absoluto: MORTA (4)'
+    - 'M14 coeficiente 0,3 → 0,31: MORTA (3)'
+    - 'M15 cálcio, cão, gluconato: máx 1,5 → 1,6: MORTA (5)'
+    - 'M16 cálcio, gato, gluconato: mín 1,0 → 0,9: MORTA (4)'
+    - 'M17 cálcio, cão, cloreto: máx 0,10 → 0,11: MORTA (4)'
+    - 'M18 cloreto 10% liberado no gato: MORTA (4)'
+    - 'M19 limite superior do cálcio passa a exclusivo: MORTA (5)'
+    - 'M20 volume do cálcio arredondado (toFixed) em vez de truncado: MORTA (4)'
+    - 'M21 volume do cálcio truncado em ponto flutuante (Math.floor): MORTA (4)'
+    - 'M22 corte IV do fósforo 1,5 → 1,6: MORTA (4)'
+    - 'M23 corte IV do fósforo >= → > (1,5 exato calcula): MORTA (3)'
+    - 'M24 corte do fósforo 3,0 → 3,1: MORTA (4)'
+    - 'M25 fósforo 3,0 exato vai para a mensagem da via oral: MORTA (3)'
+    - 'M26 AC36: cartão de resultado sem o aviso de responsabilidade: MORTA (3)'
+    - 'M27 AC36: aviso fora dos painéis só na aba potássio: MORTA (3)'
+    - 'M28 A11Y-ELE-01 regride (h2 do bloqueio sem cor explícita): MORTA (1)'
+    - 'M29 seletor de frasco sem a opção vazia (volta a ter escolha prévia): MORTA (1)'
+    - 'M30 apresentação ausente volta a dar PRODUTO_DESCONHECIDO: MORTA (3)'
+  survivors: 'nenhuma'
+  note: 'O kernel matou processos por falta de memória durante a rodada (workers do node --test em paralelo). Reexecutei M04, M06, M07, M28 e M29 isoladas, conferindo o nome dos testes que falharam: as falhas são das asserções de regra (golden, teto exato, constantes, I06, contraste), não do OOM.'
+
+previous_findings_status:
+  CLIN-ELE-01: >-
+    RESOLVIDO. reposicao-eletrolitica-calculator.ts:138-144 (excedeTetoExato) e :171 decidem o veredito em BigInt
+    (clinical/decimal-exato.ts:83-108). Censo de 427.650 casos com 0 divergência; M05, M06 e M07 mortas. Leitor sem
+    perda até 15 dígitos (decimal-exato.ts:75-80).
+  A11Y-ELE-01: >-
+    RESOLVIDO. ReposicaoEletroliticaCalculator.tsx:166 (h2 text-red-800), :176 (h2 text-slate-900) e :187 (h3
+    text-amber-900). Axe 0 nos 15 estados nos 2 temas (spec reposicao-eletrolitica-axe-html, executado por mim).
+    Regressão coberta (M28).
+  UX-ELE-01: >-
+    RESOLVIDO por decisão do dono (resposta 11, "Seletores vazios"; o resultado não repete frasco/KCl). Opção vazia
+    TXT-UI-41 em ReposicaoEletroliticaCalculator.tsx:246 e :256; espécie e apresentação sem escolha → ELE_ENTRADA_INVALIDA
+    (motor :350-355); M29 e M30 mortas.
+  TEST-ELE-01: 'ABERTO, fora da story: iris-unificada.spec.ts sem diff no delta. Não reexecutado nesta iteração.'
+  TEST-ELE-02: 'ABERTO (observar no CI). Não reexecutado.'
+  UX-ELE-02: >-
+    PARCIAL. A notação científica foi resolvida (decimal-exato.ts:130-140; BE −1e30 exibe dígitos comuns). Os valores
+    absurdos dependem dos tetos dos campos novos (pergunta 5 do dono). Ver UX-ELE-03.
+  PARSE-ELE-01: 'RESOLVIDO. O leitor recusa mais de 15 dígitos significativos ou perda na volta (decimal-exato.ts:75-80); sonda "−1,9999999999999999" → "Resultado não é válido".'
+  DOC-ELE-01: 'RESOLVIDO. AC1 da story traz a ordem nova e o veredito exato, igual ao 01 §3.'
+  DOC-ELE-02: 'RESOLVIDO. PARA-O-DONO §1 Cálcio mostra os volumes truncados (C01 a C28), iguais ao oráculo.'
+  DOC-ELE-03: 'RESOLVIDO. 08-termo-de-homologacao.md:43-45 lista eletrolitos-state.ts, eletrolitos-apresentacao.ts e decimal-exato.ts; os rótulos de opção e de faixa entraram no inventário (AC1).'
+  DOC-ELE-04: 'REINCIDENTE. Ver DOC-ELE-06.'
+  DOC-ELE-05: 'ABERTO (info): check:audit continua só em web/package.json.'
+
+no_invention_review:
+  engine_constants: >-
+    Conferi cada número do motor contra a story. Tabela 5-2 80/60/40/28/20 com limites 2,0/2,5/3,0/3,5/5,0 exclusivos
+    (:64-70): item 1 e fronteira ↓. P1 5,0 (:73). Teto 0,5 (:76): item 1 e resposta 4. Aviso 60 (:83): resposta 10.
+    KCl 1,34/2,56 (:87-90): código antigo, sem fonte, pendência 7(a) do dono, condição da D do potássio. Frascos
+    100/250/500/1000 (:92): opções do código antigo, inventariadas. 0,3, 25% e 50% (:208-210): item 2. BE < 0 (:248):
+    resposta 6. Faixas do cálcio (:282-287): item 3 e resposta 2; cloreto no gato ausente: item 3. mmol/L (:290):
+    resposta 1. Fósforo 1,5, 3,0, 0,02, 6 h e 0,01–0,03 (:394-402): resposta A e item 4. Limites do leitor K⁺ 0,5–8,
+    peso 0,5–200 e vazão 1–500: resposta 16 ("continuam"). Nenhum número sem origem.
+  clinical_texts: >-
+    TXT-K-08 = P2; TXT-K-09 = item 1; TXT-K-11 = fundamento citado pelo dono (p. 107, "risco de dor e lesão venosa
+    periférica") com a resposta 10; TXT-HC-05/06 = item 2; TXT-HC-07 = resposta 7; TXT-CA-05 a 08 = item 3; TXT-P-02,
+    P-04 a P-07 = resposta A; TXT-P-03 = texto literal do dono (aprovado); TXT-K-07 = resposta 4 ("passa de 0,5
+    mEq/kg/h", "revisão da vazão ou da dose", sem números); TXT-GER-08 = texto proposto na story, idêntico no código
+    (eletrolitos-apresentacao.ts:50), no 01 e no PARA-O-DONO. Todos, exceto TXT-P-03, estão como proposta — PENDENTE.
+    Nenhum texto antigo sem fonte na tela (resposta 12).
+  dev_auto_decisions_onda_e:
+    - 'inputMode="text" no BE (ReposicaoEletroliticaCalculator.tsx:128-131): ACEITÁVEL. É técnico (o teclado decimal não tem o sinal de menos, e a resposta 6 exige o sinal), sem regra clínica. Validar em aparelho real na Onda D (AC24 b).'
+    - 'Prop abaInicial (:412-413): ACEITÁVEL. Serve só para teste; nenhuma página monta o componente. Na Onda D, pôr no guardrail que a página não passa abaInicial (INFO-ELE-01).'
+    - 'role="note" sem aria-label (:147-153): ACEITÁVEL. O papel note não exige nome; o texto é lido inteiro; axe 0. Fica a critério do @ux-design-expert.'
+    - 'Coluna "Aceita" do 08 transcreve a resposta 17: ACEITÁVEL. É transcrição literal, pedida pelo AC8; a justificativa e a assinatura ficam [PREENCHER — DONO].'
+    - 'Linhas HC4 e CA5 do 06 como "a conferir, não usado": ACEITÁVEL. Não há constante de conversão no motor nem na apresentação (o teste prova).'
+    - '@po: código próprio ELE_HC_BE_NAO_NEGATIVO: ACEITÁVEL. O código é técnico; o bloqueio é decisão do dono (resposta 6) e o texto é proposta.'
+    - '@po: apresentação ausente → ELE_ENTRADA_INVALIDA: ACEITÁVEL. Decorre da resposta 11.'
+    - '@po: total do bicarbonato com 1 casa e volume do cálcio com 2 casas fixas ("5,00"): PRECISA DE CONFIRMAÇÃO DO DONO NA ASSINATURA. Não é regra nova (a resposta 3 diz "2 casas"; o total segue a proposta do §4), mas é forma de exibição que o dono não escolheu. Está visível no 04 e no PARA-O-DONO, que ele assina. Não bloqueia o técnico.'
 
 contention_invariant_5:
   page: >-
-    app/ferramentas/reposicao-eletrolitica/page.tsx com diff vazio contra 4b4dc69: ClinicalReviewNotice, robots { index:
-    false, follow: true }, sem importar a calculadora; sitemap.ts sem diff e sem a rota.
-  build_output: >-
-    Inspecionei o HTML, o RSC e os 13 chunks JS da rota (meta robots "noindex, follow") e, depois, toda a pasta
-    .next/static e .next/server. As marcas eletrolitos-1.0.0, ELE_K_HIPERCALEMIA, ELE_P_SEM_CALCULO, K_TABELA_5_2,
-    kFluidoBase, eletrolitos-fontes, TXT-UI, safeKclMlToAdd (legado), "Déficit de base", "Fósforo sérico",
-    "Gluconato de cálcio", calcularPotassio, maxRate, MgSO e 0.045 aparecem 0 vezes. Nenhum código, nem do componente
-    novo nem do legado, vai ao cliente ou ao servidor.
-  others: >-
-    git diff 4b4dc69..HEAD vazio em web/src/app (inteiro), supabase/, Fluidoterapia e Dieta (motores, componentes e
-    páginas), tests/unit/support/characterization, caracterizacao-{dieta,fluidoterapia}, tools-functional.spec.ts,
-    seo-metadata.spec.ts, a11y-scenarios.ts, .aiox-core e clinical-engine-revalidation-plan.md.
-  state_mechanism: >-
-    eletrolitos-state.ts: só 'pilot' e 'released' liberam; qualquer outro valor bloqueia. O componente nunca passa o
-    estado (guardrail por AST). Tentativa de reativação por engano (M18/M19) barrada pelos testes. O guardrail AC28
-    (homologacao-liberacao.test.ts, com termo assinado) ainda não existe: é da Onda D, e hoje a trava é o teste que
-    congela 'blocked'.
-  legacy: >-
-    O legado (reposicao-eletrolitica-legado.ts e ReposicaoEletroliticaLegado.tsx) difere do original de 4b4dc69 só no
-    cabeçalho de comentário e na linha de import. caracterizacao-eletrolitos.test.ts mudou só nas 2 linhas autorizadas
-    e num comentário. eletrolitos.cases.ts tem diff vazio. O delta classifica os 39 casos de potássio (19 iguais, 6 P1,
-    3 TETO-BLOQUEIO, 11 D-T1a, 0 ORDEM-D-T2) e a lista SUBSTITUIDO tem os 15 + 13 nomes. O caso sem classe reprova (M01
-    disparou isso). coverage-floor.json só ganhou entradas: 6 porArquivo e 4 historico, nenhum valor rebaixado.
-  harness: >-
-    tests/unit/support/render/ é só de teste (transpila .tsx em memória e renderiza com react-dom/server). Nenhum
-    arquivo de src/ importa o harness nem render-hooks, e as menções a tests/ em src/ são só comentários. style={{ em
-    web/src: 147 → 147.
+    app/ferramentas/reposicao-eletrolitica/page.tsx sem diff desde 4b4dc69 (git diff vazio em web/src/app). Tem
+    ClinicalReviewNotice e robots { index: false, follow: true }, e não importa a calculadora. O HTML do build traz
+    <meta name="robots" content="noindex, follow"/>; sitemap.xml do build sem a rota.
+  reachability: >-
+    Nenhum arquivo de src/app ou src/components importa ReposicaoEletroliticaCalculator, a apresentação ou o motor
+    novo. O componente novo é importado só pelo harness de teste. Em .next/static e .next/server aparecem 0 vezes:
+    eletrolitos-1.1.0, eletrolitos-1.0.0, ELE_K_ACIMA_TETO, K_TABELA_5_2, ELE_HC_BE_NAO_NEGATIVO, calcularPotassio,
+    textoTruncado, safeKclMlToAdd, "Base excess" e o texto do aviso de responsabilidade.
+  state: "ELETROLITOS_ESTADO = 'blocked' (clinical/eletrolitos-state.ts); só 'pilot' e 'released' liberam; o componente não passa o estado."
+  ac36: >-
+    O aviso TXT-GER-08 aparece nos 15 estados renderizados pelo servidor: 1 vez fora dos painéis nas 4 abas iniciais e
+    1 vez dentro de cada cartão de resultado e de bloqueio, inclusive suspenso. Sempre com role="note", sem hidden,
+    aria-hidden ou sr-only, e sem botão de fechar (ReposicaoEletroliticaCalculator.tsx:147-153, :169-171, :195 e
+    :461-463). M26 e M27 mortas; axe 0 nos 2 temas.
 
-interface_review:
-  verified: >-
-    Field compartilhado com rótulo e unidade, aria-describedby/aria-invalid, FormErrorSummary e
-    useFormErrorFeedback (foco no primeiro inválido). type="text" com inputMode="decimal" e leitor com vírgula.
-    Espécie e apresentação em FieldGroup de rádio, sem escolha prévia. Região role=status aria-live=polite
-    aria-atomic montada vazia. onChange do form limpa o resultado e a troca de aba remonta o painel (key). Abas com
-    tablist/tab/aria-selected, setas, Home e End. noValidate e submit desabilitado até a hidratação; com o botão padrão
-    desabilitado, o Enter também não envia, então sem JS nada vai para a URL. Sem fetch, storage, posthog, sendBeacon,
-    cookie, console, action/method nem useSearchParams no componente, na apresentação, no leitor e no motor. Nenhum
-    texto literal no JSX (guardrail): tudo vem de TEXTOS_INTERFACE, conferido com o 01 §6.
-  what_the_proof_does_not_prove: >-
-    O render no servidor mais os guardrails de AST não provam: hidratação e interação reais (digitação, onChange,
-    foco no primeiro inválido, setas nas abas, anúncio da região viva por leitor de tela), o axe nos estados com
-    resultado DENTRO da página real (cabeçalho, ilha-clara, tema escuro) e o comportamento sem JS no navegador. Prova
-    disso: o teste de contraste do @dev mede pares de classes e não viu a regra global h1–h4 { color:
-    var(--text-heading) }, que o meu axe pegou (A11Y-ELE-01).
-  qa_axe_spike: >-
-    Spike do @qa (scratchpad, axe-spike.ts, não versionado). HTML do servidor do componente e dos cartões (K01 ok com
-    aviso de 60, K12 P1, B01, C01, P01, P04 e suspenso), com o CSS do build, no Chromium 1243 e axe wcag2a/2aa/21a/21aa.
-    Tema claro: 0 violações nos 11 estados. Tema escuro: os títulos h2 "Resultado"/"Sem resultado" e h3 "Avisos" dão
-    color-contrast de 1,01 a 1,07 (#EEF3FA sobre #F8FAFC, #FEF2F2 e #FFFBEB).
-  c0_d_t5_decision: >-
-    DECISÃO DO @qa (C0/D-T5). (1) A prova obrigatória do axe dos estados com resultado é o spec
-    reposicao-eletrolitica-autenticado.spec.ts no grupo authenticated-local, com a página montada como na Onda D, nos
-    dois temas e com 0 violações. Ele roda com o stack local e é executado pelo @qa (ou pelo dono) antes de abrir a
-    Onda D (AC24 b). Se o dono escolher acesso público (pergunta 13), o mesmo spec passa ao grupo public. (2) Até lá, o
-    @dev versiona um teste de axe sobre o HTML do servidor com o CSS do build (no modelo do spike do @qa), nos dois
-    temas, para pegar regressões como a A11Y-ELE-01 sem depender de login. Ele complementa (1) e não o substitui. C0
-    pode ser marcado com esta decisão; a execução de (1) segue [Dono/@qa].
-
-docs_review:
-  artifacts: >-
-    01–09 e PARA-O-DONO descrevem só as regras vigentes. As revogadas aparecem só no 01 §7, e o teste dos documentos
-    conferiu isso, inclusive com mutação. Conferência por fonte: potássio CONFERIDA com a declaração do dono citada;
-    Bryant DECLARADA, página PENDENTE; BSAVA PENDENTE; Compendium DECLARADA, marcação formal PENDENTE; regras sem fonte
-    marcadas "não se aplica (decisão do dono)". O termo está com Status AGUARDANDO ASSINATURA, as duas linhas PENDENTE e
-    as 7 ressalvas [PREENCHER — DONO]. Contagem de [PREENCHER — DONO]: 02 79, 06 15, 08 9, 09 3, 07 1. Nenhum artefato
-    afirma conferência feita por agente: as menções "conferida pelo @po" são só sobre a equivalência aritmética
-    20/15/10/7/5 por 250 mL = 80/60/40/28/20 mEq/L.
-  para_o_dono_vs_engine: >-
-    Conferi contra a saída do motor e da apresentação 31 linhas ou casos: K01–K30 (19 linhas da tabela), B01–B05,
-    P01, P05 e P06. Todos batem (fixture = motor, provado acima). Exceções: na tabela do cálcio, a coluna "A calculadora
-    mostra" diz "volume 5 e 15 mL", e a tela mostra "PENDENTE" (DOC-ELE-02). A linha 11 diz que a dose igual ao teto
-    "agora dá 0,5 e mostra a dose", mas isso não vale em todas as combinações (CLIN-ELE-01).
-  homol_001_1: >-
-    HOMOL-001.1-requisitos-do-dono-bomba-separada.md é insumo da story seguinte. Nenhuma marca dele vazou para o motor,
-    a apresentação, o leitor ou o componente (bomba, seringa, diluente, meta total, bolus, AAHA, separad: 0 ocorrências).
-    "acesso periférico" aparece só no TXT-K-11, que é a decisão ELE-K-08 do dono.
+privacy_invariant_7:
+  code: 'Sem console, fetch, localStorage, sessionStorage, posthog nem sendBeacon no motor, no leitor, na apresentação, em decimal-exato, no state ou no componente (grep).'
+  docs: 'Sem e-mail, telefone, CPF ou CRMV preenchido em docs/clinical/eletrolitos, na fixture ou no código novo (grep). Os golden só têm números.'
+  para_o_dono: >-
+    Coerente com eletrolitos-1.1.0 e com os 88 casos (34/10/29/8/7). Os casos citados em §1 (K01 a K34, B01 a B10, C01
+    a C29, P01 a P08) batem com o oráculo, inclusive os volumes truncados e os textos de bloqueio do motor.
 
 issues:
-  - id: CLIN-ELE-01
-    severity: medium
+  - id: DOC-ELE-06
+    severity: low
+    category: docs
+    owner: '@dev'
+    blocking: false
+    status: open
+    finding: >-
+      Reincidência da DOC-ELE-04. A story cita hashes que não estão no histórico de HEAD: 6e93be1, d2264dd, 45fed80,
+      d64ac4c, cc20697 e d17d33c (Status, linha 7, e Dev Agent Record, :959); a06d9c4 e 47a4681 (:834, :943-950); e os
+      antigos 31a7f54, a2665b1, df0ef8c, 7ad2bc4 e 5583476 (:950 e Change Log :1051). Os objetos existem, mas
+      git merge-base --is-ancestor dá "não" para todos. Os commits equivalentes em HEAD são 2747212 (E0), 7c4cd81 (E1),
+      8eae522 (E2), 04178e9 (E3), f0b0fd1 (E4), 9f4b295 (E5), 1169e22 (CLIN-ELE-01, PARSE e UX-ELE-02) e 8b3d411
+      (A11Y-ELE-01). O AC25 e o termo dependem de commits rastreáveis.
+    recommendation: >-
+      Trocar os hashes pelos de git log --oneline 4b7e337..HEAD e não reescrever o histórico depois de registrar hashes.
+      Se reescrever, atualizar no mesmo commit. Um teste que confira os hashes citados com git merge-base é opcional.
+  - id: UX-ELE-03
+    severity: low
     category: requirements
-    owner: '@dev + @architect (D-T2); dono decide se aceita'
+    owner: 'dono (pergunta 5, tetos dos campos novos) + @dev'
     blocking: false
-    blocks_wave_d: true
+    blocks_wave_d: false
     status: open
     finding: >-
-      A decisão do dono "igual ao teto não excede" ainda não vale para toda entrada. A ordem nova (conc × vazão ÷ (peso
-      × 1000)) reduziu as combinações exatas bloqueadas de 931 para 44 em 6.012 (0,73%), mas não zerou. Exemplo
-      plausível: 64,6 kg, 380 mL/h, K⁺ 1,9 + fluido-base 5 dá 0,500 exato e ELE_K_ACIMA_TETO. O erro é sempre no
-      sentido conservador: 0 liberações acima do teto e 0 exibidos acima de 0,500. Mesmo assim contraria a regra do
-      dono, e o PARA-O-DONO (linha 11) e o 01 §3 dão a entender que a igualdade foi resolvida.
+      Sem os tetos dos campos novos (resposta 16), dois casos extremos saem como "ok". (a) BE −0,0000001 em 10 kg dá
+      "NaHCO₃: de 0 a 0 mEq" e "Total … não é dose: 0 mEq", um resultado com dose exibida zero. (b) BE −10^30 dá "de
+      750000000000000100000000000000 a 1500000000000000200000000000000 mEq": sem notação científica, mas com dígitos
+      espúrios do ponto flutuante. Nenhum dos dois é plausível, e o leitor aceita os dois.
     recommendation: >-
-      Sem tolerância: comparar em aritmética exata sobre o decimal digitado (inteiros escalados ou racional, como no
-      script do @qa), ou registrar o limite residual no 01 §3 e no PARA-O-DONO e pedir aceite explícito do dono.
-      Acrescentar um teste de propriedade com as 44 combinações (lista no scratchpad do @qa, regenerável pelo censo).
-      Se a aritmética mudar, avaliar com o @po se cabe nova engineVersion (AC11).
-  - id: A11Y-ELE-01
-    severity: medium
-    category: code
-    owner: '@dev (+ @ux-design-expert)'
+      Dono: definir os tetos (pergunta 5), incluindo o mínimo de |BE|. Técnico, sem regra clínica: avaliar com o @po
+      se um "ok" com dose exibida 0 deve falhar fechado. Isso muda o comportamento, então só com a decisão do dono e uma
+      nova engineVersion se valer.
+  - id: INFO-ELE-01
+    severity: info
+    category: tests
+    owner: '@dev (Onda D)'
     blocking: false
-    blocks_wave_d: true
+    status: open
+    finding: 'A prop abaInicial (ReposicaoEletroliticaCalculator.tsx:412-413) é só para teste; nenhum guardrail impede uma página de passá-la.'
+    recommendation: 'Na Onda D, o guardrail AC28/AC29 deve exigir que a página monte o componente sem abaInicial (ou com o padrão).'
+  - id: INFO-ELE-02
+    severity: info
+    category: docs
+    owner: 'dono (aprovação de textos, pergunta 9)'
+    blocking: false
     status: open
     finding: >-
-      No tema escuro, os títulos do cartão de resultado e de bloqueio (h2 "Resultado"/"Sem resultado") e o h3 "Avisos"
-      herdam a regra global h1–h4 { color: var(--text-heading) } = #EEF3FA. A .dark .ilha-clara não redefine
-      --text-heading, e os cartões são claros: contraste de 1,01 a 1,07:1 no axe do @qa. O teste de contraste por pares
-      de classes não pega isso.
-    recommendation: >-
-      Classe de cor explícita nos títulos do componente (como o h1 da página faz) ou redefinir --text-heading na
-      ilha-clara (afeta outras páginas: alinhar com a ITER-006.1). Cobrir com o teste de axe do C0/D-T5 (2).
-  - id: UX-ELE-01
-    severity: medium
-    category: requirements
-    owner: '@ux-design-expert + @dev; texto aprovado pelo dono (pergunta 9)'
-    blocking: false
-    blocks_wave_d: true
-    status: open
-    finding: >-
-      O resultado do potássio mostra "KCl a adicionar ao frasco: X mEq (Y mL)", sem dizer a concentração do KCl nem o
-      frasco usados. Os dois <select> vêm com a primeira opção (100 mL; KCl 10%), como no legado. O legado repetia
-      "mL de KCl 10%/19,1%" e "Frasco N mL" no resultado. Com a apresentação errada, o mL muda cerca de 1,9 vez sem
-      que o cartão mostre isso. Não há regra clínica nova; é a leitura segura do resultado.
-    recommendation: >-
-      Propor ao dono (inventário 01 §6) repetir no resultado o frasco e a concentração do KCl e/ou exigir escolha
-      explícita nos selects (opção vazia "Escolha"). Os dois caminhos são texto novo e precisam de aprovação.
+      TXT-P-02 ("Fósforo sérico de 1,5 a 3,0 mg/dL: sem cálculo intravenoso automático…") repete as palavras do dono,
+      mas o motor manda 3,0 exato para TXT-P-03 (item 4: "inclusive 3,0 exato"). Quem lê "1,5 a 3,0" pode achar que
+      3,0 entra na faixa da via oral.
+    recommendation: 'Mostrar ao dono na aprovação dos textos; ele pode manter ou escrever "1,5 a menos de 3,0".'
   - id: TEST-ELE-01
     severity: medium
     category: tests
     owner: '@dev (teste da ITER-005)'
     blocking: false
     status: open
-    finding: >-
-      iris-unificada.spec.ts CLIN-007 é flaky e pré-existente: 7/95 no HEAD e 5/95 em 4b4dc69. O teste faz
-      expect(await liveRegion(page).textContent()).toBe(...) sem nova tentativa, e na falha a região está vazia. Não é
-      regressão da HOMOL-001 (a IRIS renderiza igual), mas derruba o E2E public e o futuro check obrigatório.
-    recommendation: "Trocar por await expect(liveRegion(page)).toHaveText(comVirgula) (com nova tentativa) e ler comVirgula depois de esperar o heading; rodar com --repeat-each=50."
+    finding: 'Herdado da iteração 1, fora da story: CLIN-007 (iris-unificada.spec.ts) flaky; sem diff no delta.'
+    recommendation: 'Como na iteração 1.'
   - id: TEST-ELE-02
     severity: low
     category: tests
     owner: '@dev / @devops'
     blocking: false
     status: open
-    finding: 'accessibility-axe planilha-dois-exames [light] falhou uma vez na rodada completa (timeout em "Salvar Exame" desabilitado). Depois passou 5/5 no HEAD e 5/5 em 4b4dc69. Código intocado pela story.'
-    recommendation: 'Observar no CI; se repetir, investigar junto do REL-005 (estado da planilha).'
-  - id: UX-ELE-02
-    severity: low
-    category: requirements
-    owner: 'dono (pergunta 10) + @dev (formatação)'
-    blocking: false
-    status: open
-    finding: >-
-      Pelo padrão do dono (D-T1b desligado), déficit de base, cálcio ionizado e K⁺ do fluido-base não têm teto. Um
-      déficit de 30 noves dá "de 7,500000000000001e+29 a 1,5000000000000002e+30 mEq", e o ionizado aparece "1e+30" ou
-      "1e-7" (String() gera notação científica).
-    recommendation: >-
-      @dev, técnico e sem regra clínica: a apresentação deve falhar fechada se o número formatado sair em notação
-      científica. Dono: incluir na pergunta 10 exemplos concretos (déficit 100 em 10 kg = de 75 a 150 mEq) para decidir
-      tetos.
-  - id: PARSE-ELE-01
-    severity: info
-    category: code
-    owner: '@dev (nota)'
-    blocking: false
-    status: open
-    finding: >-
-      Com 16 ou mais dígitos, o decimal digitado arredonda para a fronteira no binário: "1,9999999999999999" vira 2,0
-      (60 e não 80 mEq/L) e "2,9999999999999999" vira 3,0 (mensagem do dono). O sentido é conservador e o caso,
-      irrealista.
-    recommendation: 'Nenhuma ação obrigatória; se a CLIN-ELE-01 adotar decimal exato, o leitor pode limitar as casas.'
-  - id: DOC-ELE-01
-    severity: low
-    category: docs
-    owner: '@po'
-    blocking: false
-    status: open
-    finding: >-
-      AC1, AC13, a linha D-T2 das Decisões e as Dev Notes "Ponto flutuante" ainda descrevem a ordem antiga
-      (concTotal × (vazão ÷ peso)) ÷ 1000. O 01 §3 e o motor usam a nova, com a nota "Reordenação de 2026-12-03". A
-      ordem é parte da especificação e precisa estar igual na story.
-    recommendation: 'Alinhar a story ao 01 §3 (e à resolução da CLIN-ELE-01).'
-  - id: DOC-ELE-02
-    severity: low
-    category: docs
-    owner: '@dev'
-    blocking: false
-    status: open
-    finding: 'PARA-O-DONO §1 Cálcio: a coluna "A calculadora mostra" traz volumes (5 e 15 mL etc.), mas a tela mostra "PENDENTE (regra de exibição do volume não definida)".'
-    recommendation: 'Escrever "volume bruto 5 mL (a tela mostra PENDENTE até a pergunta 6)".'
-  - id: DOC-ELE-03
-    severity: low
-    category: docs
-    owner: '@po (Onda D, AC25)'
-    blocking: false
-    status: open
-    finding: >-
-      A lista de hashes do 08 e do AC25 não tem clinical/eletrolitos-apresentacao.ts (textos da tela) nem
-      clinical/eletrolitos-state.ts. O @dev já registrou o caso da apresentação. As opções dos selects (rótulos do
-      KCl_CONCENTRATIONS e "{ml} mL") e os rótulos das faixas exibidos ("2,1–2,5 mEq/L" para K⁺ 2,0) não estão no
-      inventário do 01 §6 como texto.
-    recommendation: 'Incluir os dois arquivos no pacote assinado e os rótulos de opção e de faixa no inventário.'
-  - id: DOC-ELE-04
-    severity: low
-    category: docs
-    owner: '@dev'
-    blocking: false
-    status: open
-    finding: 'A File List e o Dev Agent Record citam hashes que não estão no histórico (31a7f54, a2665b1, df0ef8c, 7ad2bc4, 5583476). Os atuais são 457efd2, a7084ea, 275077c, 8d2570a e 2ea9b5a.'
-    recommendation: 'Corrigir os hashes na story.'
+    finding: 'Herdado: planilha-dois-exames intermitente. Não reexecutado.'
+    recommendation: 'Observar no CI.'
   - id: DOC-ELE-05
     severity: info
     category: docs
     owner: '@dev'
     blocking: false
     status: open
-    finding: 'check:audit só existe em web/package.json (npm --prefix web run check:audit). Na raiz, "npm run check:audit" falha com Missing script.'
-    recommendation: 'Citar o comando com --prefix web nas instruções de gate.'
+    finding: 'Herdado: check:audit só em web/package.json.'
+    recommendation: 'Citar com --prefix web.'
 
-ac_trace:
-  AC1: 'Atendido como rascunho (01 com ruleIds, §3, §4 proposta, §5, §6 inventário, §7 revogadas e delta). DOC-ELE-01 (ordem na story) e CLIN-ELE-01 (texto do §3).'
-  AC2: '[Dono] Rascunho correto; status como o dono declarou; campos PENDENTE.'
-  AC3: 'Atendido (03 com inputs, reasonCodes e avisos; conferido contra o motor).'
-  AC4: '[Dono] 04 e fixture com assinado: false em todos; valores conferidos pelo recálculo independente.'
-  AC5: 'Atendido como rascunho (05 com execuções; números reexecutados pelo @qa e iguais).'
-  AC6: 'Atendido como rascunho (ruleId × código × teste; tabela de conferência com [PREENCHER — DONO]).'
-  AC7: 'Atendido (privacidade conferida por grep e leitura; envio nativo impedido até a hidratação).'
-  AC8: '[Dono] AGUARDANDO ASSINATURA; DOC-ELE-03 para o pacote.'
-  AC9: 'Atendido como rascunho (canal de incidente [Dono]).'
-  AC10: 'Atendido (contrato; NaN, infinito e negativo viram blocked).'
-  AC11: 'Atendido (versões congeladas por teste).'
-  AC12: 'Atendido (tabela 5-2, P1, fronteira ↓; recálculo e M01, M03, M22).'
-  AC13: 'Atendido com CONCERNS: golden exatos, teto estrito sem tolerância, fluido-base somado (M08); CLIN-ELE-01 (igualdade residual).'
-  AC14: 'Atendido (linha de base congelada, 2 linhas autorizadas, delta classificado, SUBSTITUIDO exato, piso sem rebaixar).'
-  AC15: 'Atendido no técnico (bicarbonato; cálcio com unidade PENDENTE). O fechamento do cálcio aguarda as perguntas 5 e 6 (B6).'
-  AC16: 'Atendido (limites preservados, campos novos, vírgula; M27).'
-  AC17: 'Atendido (legado por git mv; só cabeçalho e import; guardrails de alcance em todas as páginas; M20, M21).'
-  AC18: 'Atendido (página inalterada; 4 módulos com a Onda F; build sem código da calculadora).'
-  AC19: 'Atendido (nada revogado ou contido no HTML; teste e mutações).'
-  AC20: 'Atendido no HTML do servidor (Field, vírgula, região viva). Interação real pendente (AC24 b).'
-  AC21: 'Atendido (apresentação pura; limpeza do resultado, M30). UX-ELE-01 é proposta ao dono.'
-  AC22: 'Atendido (guardrail de privacidade; submit desabilitado até a hidratação).'
-  AC23: 'Atendido no HTML (tablist com setas, Home e End; sem style={{). A11Y-ELE-01 no tema escuro.'
-  AC24: '(a) e (c) atendidos; (b) spec escrito e dormente, execução [Dono/@qa] antes da D (decisão C0/D-T5 acima).'
-  AC25: 'Onda D.'
-  AC26: 'Onda D.'
-  AC27: 'Parte do estado atendida (constante, fail-closed, testes); a página com estado é Onda D.'
-  AC28: 'Onda D (o guardrail ainda não existe; hoje a trava é o teste que congela blocked e o guardrail de alcance AC18).'
-  AC29: 'Parcial: legado e contidas cobertos; "única página que alcança o motor novo" é Onda D.'
-  AC30: 'Onda D.'
-  AC31: 'Onda D.'
-  AC32: 'Atendido (fósforo IV: cortes, taxa, mensagem exata, 4 avisos, sem 0,045; M07, M15, M23, M32).'
-  AC33: 'Atendido (sem migration; diffs vazios; style 147; sem PII nas fixtures).'
-  AC34: 'Atendido com a limitação do ambiente (predeploy literal só no CI; E2E com 1 flaky fora do escopo).'
-  AC35: 'Este gate (parcial).'
+ac_trace_delta:
+  AC1: 'Atendido como rascunho (1.1.0, histórico de versões, veredito exato, aviso > 60, volume truncado, inventário com opções, faixas e TXT-GER-08).'
+  AC4: '[Dono] 88 casos com assinado: false; valores conferidos pelo oráculo exato.'
+  AC8: '[Dono] AGUARDANDO ASSINATURA; pacote com state, apresentação e decimal-exato.'
+  AC11: 'Atendido (eletrolitos-1.1.0, congelada por teste).'
+  AC12_AC13: 'Atendidos (tabela 5-2, fronteira ↓, P1, teto exato estrito, fluido-base somado, aviso > 60 estrito; M01 a M10).'
+  AC15: 'Atendido (bicarbonato com BE com sinal e total; cálcio em mmol/L, faixas nos dois sentidos e volume truncado; M11 a M21).'
+  AC24: '(a) e (c) atendidos; axe do HTML do servidor reexecutado (0 nos 2 temas); (b), o spec autenticado com a página montada, segue [Dono/@qa] (Docker indisponível).'
+  AC32: 'Atendido (fósforo; M22 a M25).'
+  AC36: 'Atendido no técnico (todas as abas e todo cartão, inclusive bloqueio e suspenso; M26 e M27; axe 0); texto PENDENTE de aprovação do dono.'
+  AC25_AC31: 'Onda D, fora deste gate.'
 
 wave_d_conditions:
-  - 'Respostas do dono às 16 perguntas (inclusive 5 e 6 para fechar o cálcio, B6; 1, 2, 3, 4, 10, 13, 14 e 16), com nova rodada de golden e engineVersion se algum valor mudar.'
-  - 'Fontes: página e ISBN do Bryant; conferência do BSAVA; marcação formal do Compendium; conferência das concentrações de KCl 2,56 e 1,34 mEq/mL (pergunta 8e); sourceSetVersion definitivo.'
-  - '04 e fixture assinados (65 + K28–K30); inventário do 01 §6 sem proposta — PENDENTE (inclusive TXT-UI-01 a 40 e TXT-P-04 a 07); regra de exibição do volume do cálcio definida.'
-  - 'Termo (08) assinado, com as 7 ressalvas decididas e as duas linhas PENDENTE (conferência pessoal das fontes; verificação da implementação do potássio e dos limites) trocadas por data. Para a verificação do item 5, este gate entrega a evidência pedida: constantes e limites do motor e do leitor contra a revisão, golden regenerados e recálculo independente.'
-  - 'CLIN-ELE-01 resolvido (aritmética exata) ou aceito por escrito pelo dono no termo.'
-  - 'A11Y-ELE-01 corrigido e coberto por axe; UX-ELE-01 decidido pelo dono.'
-  - 'C0/D-T5: spec reposicao-eletrolitica-autenticado.spec.ts executado com a página montada, 2 temas e 0 violações (AC24 b), mais o teste de axe sobre HTML do servidor versionado.'
-  - 'AC25 com os hashes do pacote (incluindo eletrolitos-apresentacao.ts e eletrolitos-state.ts, DOC-ELE-03); AC26 a AC31 (VetOnlyGate se for a decisão, guardrail AC28 com mutações, cartões, E2E e suspensão/rollback testados em local).'
-  - 'Canal de incidente e plantão (pergunta 14) e runbook antes de qualquer publicação (invariante 6).'
+  - 'Fontes por módulo: KCl 1,34/2,56 (potássio); página e ISBN do Bryant (bicarbonato); conferência e ISBN do BSAVA (cálcio); marcação formal do Compendium (fósforo); sourceSetVersion definitivo.'
+  - 'Aprovação dos textos do 01 §6 (inclusive TXT-GER-08, TXT-K-07, TXT-HC-07, TXT-P-02 e INFO-ELE-02) e assinatura dos 88 golden (inclusive a forma "5,00" e o total com 1 casa).'
+  - 'Termo 08 assinado, com as linhas "conferência pessoal das fontes" e "verificação da implementação do potássio e dos limites" datadas. Este gate e o da iteração 1 entregam a evidência: constantes contra a story, golden recalculados e mutações.'
+  - 'Spec autenticado (AC24 b) executado com a página montada nos 2 temas; AC25 a AC31; DOC-ELE-06 corrigido antes do AC25.'
+  - 'Canal de incidente e plantão, com runbook ativo (invariante 6).'
+
+observations_not_verifiable_here:
+  - 'check:predeploy literal (Chromium 1228 fixado): só no CI depois do push do @devops.'
+  - 'Spec autenticado (authenticated-local): exige stack Supabase local; sem Docker aqui.'
+  - 'Leitor de tela e teclado reais num celular (inputMode do BE): Onda D.'
+  - 'Homologação clínica: só o dono; nenhum agente teve acesso às obras.'
+  - 'CodeRabbit (CLI só em WSL) e deno indisponíveis; revisão manual registrada aqui.'
 
 pr_to_main:
   blocked: false
-  note: >-
-    Nada impede abrir PR para o main com a página contida: a contenção foi provada no build, os gates estão verdes e
-    não há achado high. O CLIN-007 flaky pode reprovar o job E2E Public, mas não é da story (TEST-ELE-01). Push e PR
-    só pelo @devops, com confirmação do dono.
-
-observations_not_verifiable_here:
-  - 'check:predeploy literal (Chromium 1228 fixado): só no CI depois do push.'
-  - 'Spec autenticado (authenticated-local): exige stack Supabase local (Docker indisponível aqui).'
-  - 'Leitor de tela real e interação real no navegador com a página montada: Onda D.'
-  - 'Homologação clínica: só o dono; nenhum agente teve acesso às obras.'
-  - 'CodeRabbit: CLI só em WSL; revisão manual registrada aqui.'
+  note: 'Nada técnico impede o PR com a página contida. Push e PR só pelo @devops, com confirmação do dono.'
 
 waiver: { active: false }
 next:
   agent: '@dev'
-  command: 'Tratar CLIN-ELE-01, A11Y-ELE-01, TEST-ELE-01 e os DOC-ELE-*; @po alinha DOC-ELE-01 e DOC-ELE-03; @ux-design-expert propõe o texto da UX-ELE-01.'
-  after: '@devops: push e PR com a página contida (com confirmação do dono). @sm: redigir ITER-006.1, ITER-006.2 e HOMOL-001.1. Dono: perguntas e assinaturas da Onda D.'
+  command: 'Corrigir DOC-ELE-06 (hashes). @po: levar ao dono a UX-ELE-03 (pergunta 5) e a INFO-ELE-02 (texto).'
+  after: '@devops: push/PR com a página contida (com confirmação do dono). Dono: fontes, textos, assinaturas e plantão para a Onda D por módulo.'

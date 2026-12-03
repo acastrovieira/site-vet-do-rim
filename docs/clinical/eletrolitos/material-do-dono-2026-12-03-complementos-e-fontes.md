@@ -150,3 +150,24 @@ Decisão: o texto do item 6 para gluconato de cálcio 10% IV na hipocalcemia val
 > "Administrar lentamente, ao longo de 10–20 minutos, conforme a resposta. Monitorar o ECG, se possível. Se ocorrer bradicardia ou encurtamento do intervalo QT, reduzir a velocidade ou interromper temporariamente."
 
 Leitura do agente (a confirmar): a redação foi dada para o **gluconato**. Para o cloreto de cálcio 10% em cão não há texto de tempo de infusão decidido; a tela não mostra tempo de infusão nesse caso.
+
+## Respostas do dono às perguntas abertas da HOMOL-001.2 (2026-12-03, literal)
+
+Perguntas feitas na sessão: (1) o que "pedir conferência" faz fora da faixa — a) avisa e calcula, b) exige marcar "conferi o valor e a unidade" antes de calcular, c) bloqueia; (2) BE digitado com duas casas: recusa e pede uma casa, ou arredonda; (3) fósforo com sinal no laudo (">16,1" ou "<0,2"); (4) fosfato em mL: total das 6 horas, taxa por hora ou os dois, e se há outro produto além do fosfato de potássio VMG; (5) K⁺ que vem do fosfato: só informação no cartão do fósforo ou entra na conta do teto de 0,5 mEq/kg/h. As perguntas 6 a 10 (arredondamento dos novos volumes, bicarbonato em mL, dois avisos de ECG, redação do texto do fósforo, cloreto de cálcio em cão) não foram respondidas nesta mensagem.
+
+```text
+1 b
+2 recusa e Ped uma casa
+3 recusa e não caulcula pede pra corrigir
+4 os dois volume total , diluição se houver necessidade e cálculo em
+Ml / hora ajustando o cálculo pela concentração após diluição, não conheço outro produto
+5 entra na soma
+```
+
+### Leitura do agente (interpretação; o dono pode corrigir)
+
+1. Fora da faixa documentada, a tela exige uma confirmação marcada ("conferi o valor e a unidade") antes de calcular.
+2. BE com mais de uma casa decimal é recusado, com pedido de uma casa.
+3. Fósforo com sinal (">16,1", "<0,2") é recusado, sem cálculo, com pedido de correção.
+4. Fosfato: a tela mostra o volume total e a taxa em mL/h. Há diluição "se houver necessidade", e a taxa em mL/h usa a concentração após a diluição. Único produto: fosfato de potássio VMG. **Faltam dados do dono** para a diluição: quando ela é necessária, com qual diluente e para qual concentração ou volume final. Sem isso, nenhuma regra de diluição entra.
+5. O K⁺ do fosfato de potássio entra na soma do teto de 0,5 mEq/kg/h. Isso **revoga** a decisão anterior (aviso fixo de que o K⁺ do fosfato não é somado). Falta definir como a aba de potássio recebe esse valor.

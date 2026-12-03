@@ -192,3 +192,36 @@ Diluição qdo necessário
 8. Sem decisão; o dono pediu para ver os dois avisos.
 9. Texto do fósforo passa a "de 1,5 a menos de 3,0 mg/dL".
 10. O texto de tempo de infusão (10–20 minutos, BSAVA 10ª ed., parte A, p. 60) vale também para o cloreto de cálcio 10% em cão, com a mesma referência declarada pelo dono.
+
+## Diluição — decisão do dono (2026-12-03, literal)
+
+Pergunta feita: quando diluir fosfato e bicarbonato, com qual diluente, em que proporção e com qual fonte; ou, como alternativa, o veterinário digita o volume final e a tela só recalcula.
+
+```text
+Diluição coloca uma casa pra prencher caso faça diluição, por exemplo o volume total deu 5 ml eu dilui numa seringa de 20 ml completando com soro fisiológico a calculadora calcula a concentração da nova diluição e ajusta a taxa de infusão. Sem uma regra de
+Diluição fixa mas se for
+Diluir o usuário informa e a calculadora corrige
+```
+
+### Leitura do agente (interpretação; o dono pode corrigir)
+
+- Não há regra clínica de diluição: a tela **não** indica quando diluir, nem diluente, nem proporção.
+- Há um campo **opcional** de volume final após a diluição (mL). Vazio = sem diluição.
+- Preenchido, a tela calcula a concentração da solução diluída (quantidade ÷ volume final) e ajusta a taxa em mL/h.
+- Exemplo do dono, como caso de referência candidato: volume calculado 5 mL, volume final 20 mL.
+- Volume final menor que o volume calculado é entrada inválida (leitura do agente: não existe diluição que reduza o volume).
+- Vale para o fosfato e para o bicarbonato (resposta 7). No bicarbonato não há taxa de infusão decidida; a tela mostra só a concentração após a diluição.
+
+## K⁺ do fosfato no teto do potássio — decisão do dono (2026-12-03, literal)
+
+Pergunta feita: como o K⁺ do fosfato de potássio chega à conta do teto de 0,5 mEq/kg/h — a) a aba de potássio pergunta se o paciente recebe fosfato de potássio, pede a taxa e soma sozinha (sugestão); b) o veterinário copia o K⁺ por hora do cartão do fósforo.
+
+```text
+a aba de potássio pergunta se o paciente recebe fosfato de potássio, pede a taxa e soma sozinha (sugestão)
+```
+
+### Leitura do agente (interpretação; o dono pode corrigir)
+
+- A aba de potássio ganha a pergunta "paciente recebe fosfato de potássio?" (sem resposta pré-marcada). Se sim, pede a taxa do fosfato e soma o K⁺ correspondente (2 mEq de K⁺ por mL do produto VMG, item 2 do material) ao KCl e ao K⁺ do fluido-base no teste do teto.
+- O aviso fixo de que o K⁺ do fosfato não é somado é revogado. O K⁺ de **outras** infusões continua fora da soma, com aviso.
+- Em qual unidade a taxa do fosfato é pedida (mmol/kg/h, como a aba de fósforo calcula, ou mL/h do produto) fica para a validação da story.

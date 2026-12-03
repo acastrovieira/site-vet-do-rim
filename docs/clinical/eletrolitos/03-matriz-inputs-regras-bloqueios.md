@@ -3,12 +3,12 @@
 - **Story:** `HOMOL-001` (artefato 3; plano §3 e §4; checklist §3 item 3). Refeito em 2026-12-03 (tarefa A-R1) com as regras da "Revisão clínica do dono após conferência das obras (2026-12-03)".
 - **Motor:** `eletrolitos-1.0.0` · **Fontes:** `eletrolitos-fontes-PENDENTE` · **Estado:** `blocked`
 - **Contrato:** `ClinicalEngineResult<T>` (plano §4; `web/src/lib/clinical/engine-result.ts`): `ok` traz `value`, `engineVersion`, `sourceSetVersion`, `reviewedRuleIds`; `blocked` traz só `reasonCode`, `userMessage`, `missingOrInvalidFields` (nenhum número de dose, resultado parcial ou valor anterior).
-- **Código (Onda B):** `web/src/lib/reposicao-eletrolitica-calculator.ts` (`calcularPotassio` `:119`, `calcularBicarbonato` `:202`, `calcularCalcio` `:294`; mensagens de bloqueio em `ELETROLITOS_MENSAGENS`, iguais ao inventário do `01` §6); estado em `web/src/lib/clinical/eletrolitos-state.ts`; leitor do formulário em `web/src/lib/forms/eletrolitos-form.ts`. Cada linha abaixo é exercida por `web/tests/unit/homologacao-eletrolitos.test.ts` e `web/tests/unit/eletrolitos-form.test.ts`.
+- **Código (Onda B):** `web/src/lib/reposicao-eletrolitica-calculator.ts` (`calcularPotassio` `:137`, `calcularBicarbonato` `:225`, `calcularCalcio` `:317`, `calcularFosforoIV` `:395`; mensagens de bloqueio em `ELETROLITOS_MENSAGENS`, iguais ao inventário do `01` §6); estado em `web/src/lib/clinical/eletrolitos-state.ts`; leitor do formulário em `web/src/lib/forms/eletrolitos-form.ts`. Cada linha abaixo é exercida por `web/tests/unit/homologacao-eletrolitos.test.ts` e `web/tests/unit/eletrolitos-form.test.ts`.
 - Nenhum input, limite ou bloqueio foi criado por agente: cada linha cita a decisão do dono, o padrão conservador registrado na story ou o código existente (`01-especificacao-clinica.md` §2).
 
 ## 1. Inputs por módulo
 
-"Limite no leitor" = limite que o navegador já impõe hoje e que o leitor do formulário preserva (`01` §5). O motor não repete esses limites (D-T1b, pendente do dono); o motor só recusa ausente, malformado, negativo, não finito e zero (exceto no K⁺ do fluido-base), por D-T1a.
+"Limite no leitor" = limite que o navegador já impõe hoje e que o leitor do formulário preserva (`01` §5). O motor não repete esses limites (D-T1b, pendente do dono); o motor só recusa ausente, malformado, negativo, não finito e zero (exceto no K⁺ do fluido-base), por D-T1a. O leitor também recusa como malformado (mensagem existente) número com mais de 15 dígitos significativos ou que não volta sem perda ao decimal digitado (PARSE-ELE-01; `01` §5); não é limite clínico.
 
 ### Potássio (`calcularPotassio`)
 
@@ -64,7 +64,7 @@ Contido, fora do escopo (P4). Nenhum input, regra ou valor neste pacote.
 | `ELE_SUSPENSO` | estado do motor diferente de `pilot`/`released` (hoje `blocked`), para qualquer entrada, checado a cada chamada | ELE-GER-03 | plano §2 e §9; AC27 | TXT-GER-05 (proposta — PENDENTE) |
 | `ELE_ENTRADA_INVALIDA` | input obrigatório ausente, malformado (NaN), negativo ou não finito; zero, exceto no K⁺ do fluido-base; déficit de base ≤ 0; espécie fora da lista; resultado não finito | ELE-GER-01, ELE-K-06, ELE-HC-04, ELE-CA-01, ELE-CA-02, ELE-P-01 | D-T1a; plano §4 `:77`; perguntas 2 e 3 | TXT-GER-04 (proposta — PENDENTE) |
 | `ELE_K_HIPERCALEMIA` | K⁺ ≥ 5,0 mEq/L, com todos os outros campos válidos | ELE-K-04 | P1 | TXT-K-06 (proposta — PENDENTE) |
-| `ELE_K_ACIMA_TETO` | K total (fluido-base + KCl) > 0,5 mEq/kg/h, bruto, `>` estrito | ELE-K-03, ELE-K-07 | revisão, item 1; padrão da pergunta 1 | TXT-K-07 (proposta — PENDENTE) |
+| `ELE_K_ACIMA_TETO` | K total (fluido-base + KCl) > 0,5 mEq/kg/h, `>` estrito, em aritmética decimal exata sobre os valores digitados, antes de arredondar (igual a 0,5 não excede; `01` §3) | ELE-K-03, ELE-K-07 | revisão, item 1; padrão da pergunta 1 | TXT-K-07 (proposta — PENDENTE) |
 | `ELE_CA_DOSE_FORA_DA_FAIXA` | dose digitada abaixo do mínimo ou acima do máximo da faixa da espécie e apresentação | ELE-CA-03 | revisão, item 3; padrão da pergunta 6(a) | TXT-CA-09 (proposta — PENDENTE) |
 | `ELE_CA_PRODUTO_PENDENTE` | cloreto de cálcio 10% no gato | ELE-CA-04 | revisão, item 3 | TXT-CA-10 (proposta — PENDENTE) |
 | `ELE_CA_PRODUTO_DESCONHECIDO` | apresentação fora da lista | ELE-CA-02 | D-T1a; revisão, item 3 | TXT-CA-11 (proposta — PENDENTE) |

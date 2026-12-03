@@ -60,10 +60,10 @@ Potássio, nesta ordem e sobre os valores brutos (fórmula do dono):
 2. `kclMeqL` = KCl da primeira faixa com `K⁺ < limite superior exclusivo` (fronteira ↓);
 3. `concTotalMeqL = kclMeqL + kFluidoBaseMeqL`;
 4. `doseMeqKgH = (concTotalMeqL × fluidoMlH) ÷ (pesoKg × 1000)` (mesma fórmula do dono, concentração × vazão por kg ÷ 1000, com a multiplicação antes da divisão);
-5. **excede = `doseMeqKgH > 0,5`** (comparação **estrita**, sem tolerância; igual ao teto **não** excede) → `ELE_K_ACIMA_TETO`, sem dose;
+5. **excede = `doseMeqKgH > 0,5`** (comparação **estrita**, sem tolerância; igual ao teto **não** excede) → `ELE_K_ACIMA_TETO`, sem dose. A comparação é feita em **aritmética decimal exata** sobre os valores digitados, na forma equivalente sem divisão `concTotalMeqL × fluidoMlH > 0,5 × pesoKg × 1000` (peso > 0), antes de qualquer arredondamento;
 6. sem excesso: `doseMeqH = (concTotalMeqL × fluidoMlH) ÷ 1000`; `mEq no frasco = (kclMeqL × frascoMl) ÷ 1000`; `mL de KCl = mEq no frasco ÷ concentração do KCl`.
 
-Nota técnica: a ordem é parte da especificação. Com ela, K15 e K17 dão exatamente 0,5 (não excedem) e K14, K18 e K20 dão 0,504 (excedem; o dono notou que 28 × 18 ÷ 1000 = 0,504). Uma tolerância **relaxaria** o teto e só entra com decisão do dono. **Reordenação de 2026-12-03 (Onda F/C, ordem do orquestrador):** a versão anterior desta etapa dividia primeiro a vazão pelo peso (`(concTotalMeqL × (fluidoMlH ÷ pesoKg)) ÷ 1000`); com 6 kg, 50 mL/h e 60 mEq/L isso dava 0,5000000000000001 em ponto flutuante e bloqueava uma dose matematicamente igual ao teto, contra a decisão do dono "igual ao teto não excede" (K15/K17). Multiplicar antes de dividir torna a comparação exata quando os fatores são representáveis; nenhum golden mudou (68 casos regenerados pelo motor com igualdade exata) e nenhuma tolerância foi acrescentada.
+Nota técnica: a ordem é parte da especificação. Com ela, K15 e K17 dão exatamente 0,5 (não excedem) e K14, K18 e K20 dão 0,504 (excedem; o dono notou que 28 × 18 ÷ 1000 = 0,504). Uma tolerância **relaxaria** o teto e só entra com decisão do dono. **Reordenação de 2026-12-03 (Onda F/C, ordem do orquestrador):** a versão anterior desta etapa dividia primeiro a vazão pelo peso (`(concTotalMeqL × (fluidoMlH ÷ pesoKg)) ÷ 1000`); com 6 kg, 50 mL/h e 60 mEq/L isso dava 0,5000000000000001 em ponto flutuante e bloqueava uma dose matematicamente igual ao teto, contra a decisão do dono "igual ao teto não excede" (K15/K17). Multiplicar antes de dividir torna a comparação exata quando os fatores são representáveis; nenhum golden mudou (68 casos regenerados pelo motor com igualdade exata) e nenhuma tolerância foi acrescentada. **Comparação exata de 2026-12-03 (CLIN-ELE-01 do QA gate parcial):** a reordenação não bastava: o @qa achou 44 de 6.012 combinações com dose exatamente 0,5 ainda bloqueadas pelo ponto flutuante (por exemplo 64,6 kg, 380 mL/h, K⁺ 1,9 e fluido-base 5: 85 × 380 ÷ 64.600 = 0,5). Desde então o **veredito** do teto é decidido em aritmética decimal exata (inteiros escalados, `web/src/lib/clinical/decimal-exato.ts`), sem ponto flutuante, sem tolerância e sem arredondar; cada número é lido pelo decimal que o representa, que é exatamente o texto digitado porque o leitor só aceita números sem perda (§5). Os valores devolvidos e exibidos continuam como antes (ponto flutuante formatado pelo §4). Prova: teste de propriedade com oráculo racional (`web/tests/unit/eletrolitos-teto-exato.test.ts`), 0 divergência nos dois sentidos; nenhum golden mudou.
 
 Bicarbonato: `resultado = 0,3 × pesoKg × deficitBaseMeqL`; `dose25 = resultado × 0,25`; `dose50 = resultado × 0,5`. Cálcio: a faixa é comparada com a dose digitada antes de qualquer cálculo; `volumeMl = doseMlKg × pesoKg`. Fósforo (Onda F): `taxaMmolH = 0,02 × pesoKg`; `totalMmol = taxaMmolH × 6`.
 
@@ -80,6 +80,8 @@ Separador decimal na exibição: vírgula. O motor nunca arredonda (ELE-GER-02).
 | HCO₃⁻ | Extremos 25% e 50% (mEq) | 1 casa (`Math.round(x × 10) ÷ 10`), sem zeros à direita | como o código atual (`:87-90`) |
 | Ca²⁺ | Volume (mL) | **PENDENTE** (pergunta 6b): sem regra, a parte do cálcio não fecha | — |
 | P IV | Taxa absoluta (mmol/h) e total (mmol) | 2 casas (`Math.round(x × 100) ÷ 100`), sem zeros à direita | como o código atual (`:123`) |
+
+Todo número é exibido em notação decimal comum, nunca em notação científica, em qualquer magnitude que o leitor aceite (UX-ELE-02 do QA gate; técnica, sem regra clínica). O cálcio ionizado é mostrado como digitado, sem arredondar.
 
 ## 5. Limites de entrada (leitor do formulário, AC16)
 
@@ -99,6 +101,8 @@ Hoje os campos são `type="number"` com `min`/`max` sem `noValidate` (componente
 | Fósforo sérico (mg/dL) | só valor positivo | resposta A |
 
 Para ciência do dono: o `step` dos campos antigos (0,1 e 1) era granularidade de digitação, não regra clínica, e deixa de existir com a vírgula decimal.
+
+Leitura sem perda (PARSE-ELE-01 e CLIN-ELE-01 do QA gate; técnica, sem limite clínico): um número com mais de 15 dígitos significativos (por exemplo `1,9999999999999999`), ou que o computador não guarda sem perda (muito perto de zero ou grande demais), é **recusado** com a mensagem de entrada inválida já existente, em vez de arredondado para a fronteira. Zeros à esquerda e à direita não contam. Limites superiores dos campos sem teto continuam pergunta aberta do dono (pergunta 10).
 
 ## 6. Inventário dos textos clínicos exibidos
 

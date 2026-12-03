@@ -13,7 +13,7 @@ Código: `web/src/lib/reposicao-eletrolitica-calculator.ts` (motor `eletrolitos-
 |---|---|---|---|---|---|
 | ELE-K-01 | SRC-ELE-K-DIBARTOLA-2012-CAP5; fronteira ↓ decisão do dono | faixa `K⁺ < limite` (tabela 5-2) | `reposicao-eletrolitica-calculator.ts:152` | K01–K11, K26, K27 | rótulo da faixa (Onda C) |
 | ELE-K-02 | SRC-ELE-K-DIBARTOLA-2012-CAP5 | KCl em mEq/L escalado ao frasco; mL de KCl | `reposicao-eletrolitica-calculator.ts:165` | K01–K11, K15, K17, K19, K22, K26, K27 | "KCl no frasco" (mEq e mL) (Onda C) |
-| ELE-K-03 | SRC-ELE-K-DIBARTOLA-2012-CAP5 (nota de rodapé) | teto 0,5 sobre o K total, `>` estrito | `reposicao-eletrolitica-calculator.ts:155` | K14–K21, K25 | TXT-K-10 (Onda C) |
+| ELE-K-03 | SRC-ELE-K-DIBARTOLA-2012-CAP5 (nota de rodapé) | teto 0,5 sobre o K total, `>` estrito, veredito em decimal exato (`clinical/decimal-exato.ts`) | `reposicao-eletrolitica-calculator.ts:155` | K14–K21, K25; `eletrolitos-teto-exato.test.ts` (oráculo racional) | TXT-K-10 (Onda C) |
 | ELE-K-04 | decisão P1 | K⁺ ≥ 5,0 bloqueia | `reposicao-eletrolitica-calculator.ts:150` | K12, K13 | TXT-K-06 |
 | ELE-K-05 | decisão P2 | aviso fixo de diurese e função renal | `reposicao-eletrolitica-calculator.ts:88` | todo `ok` de potássio | TXT-K-08 (Onda C) |
 | ELE-K-06 | decisão do dono (item 1); pergunta 2 | K⁺ do fluido-base obrigatório, 0 válido; aviso de infusões | `reposicao-eletrolitica-calculator.ts:143` | K19–K24, I05 | campo "K⁺ do fluido-base (mEq/L)", TXT-K-09 (Onda C) |

@@ -8,7 +8,8 @@ Documento curto para o médico veterinário responsável. É só uma **vista** d
 
 - O fósforo IV já está no motor: os casos P01 a P08 abaixo são o que o motor calcula, sem nenhum valor alterado. A taxa é sempre 0,02 mmol/kg/h; 0,045 não existe no código novo.
 - A tela nova (potássio, bicarbonato, cálcio e fósforo IV; magnésio só como nota) foi construída e testada, mas **nenhuma página a monta**: a página continua "em revisão clínica" até a sua assinatura (Onda D). O cálcio segue sem fechar (perguntas 5 e 6): a tela mostra o volume como `PENDENTE`, sem número.
-- Ajuste da conta do teto do potássio, sem mudar nenhum caso: a dose passou a ser calculada como concentração × vazão ÷ (peso × 1000), a mesma fórmula escrita em outra ordem. Antes, um caso antigo (6 kg, 50 mL/h, 60 mEq/L, dose exatamente 0,5) dava 0,5000000000000001 pelo arredondamento do computador e era bloqueado. Agora dá 0,5 e mostra a dose ("igual ao teto não passa"). Não há tolerância: 0,504 continua bloqueado.
+- Teto do potássio, "igual ao teto não passa", sem mudar nenhum caso: a primeira correção (a mesma fórmula, concentração × vazão ÷ (peso × 1000), escrita em outra ordem) resolveu o caso de 6 kg, 50 mL/h e 60 mEq/L, mas **não todos**: a revisão técnica (@qa) achou 44 de 6.012 combinações com dose exatamente 0,5 que o computador ainda bloqueava por arredondamento interno (por exemplo 64,6 kg, 380 mL/h, K⁺ 1,9 e fluido-base 5: 85 × 380 ÷ 64.600 = 0,5). **Estado atual:** a decisão "passa ou não passa do teto" agora é feita com conta exata sobre os números digitados, sem o arredondamento do computador e sem tolerância. Um teste compara a calculadora com uma conta exata independente em mais de 130 mil combinações: nenhum caso igual a 0,5 é bloqueado e nenhum caso acima de 0,5 é liberado (antes da correção havia também liberações acima de 0,5 por diferenças na 15ª casa decimal, com vazões digitadas com 12 casas). 0,504 continua bloqueado.
+- Números digitados com mais de 15 algarismos (por exemplo 1,9999999999999999) agora são recusados como entrada inválida, em vez de arredondados pelo computador para a fronteira (2,0). Nenhum limite clínico novo: os limites dos campos sem teto continuam na pergunta 10.
 - Textos novos para aprovar (pergunta 9): os 4 avisos do fósforo com as suas palavras (TXT-P-04 a TXT-P-07) e os rótulos da tela (abas, campos, botão, títulos, TXT-UI-01 a TXT-UI-40), todos em 01 §6 como `proposta — PENDENTE`.
 
 **Importante:** nenhum agente teve acesso aos livros e ao artigo. Os números abaixo vêm só das suas decisões de 2026-12-03 e, onde você ainda não respondeu, do padrão mais conservador (não calcular). O status de cada fonte é o que você declarou.
@@ -58,18 +59,18 @@ NaHCO₃ (mEq) = 0,3 × peso × déficit de base. A tela mostra só "de 25% a 50
 
 ### Cálcio
 
-Dose IV **inicial**; o cálcio ionizado é obrigatório e só é exibido (sem julgamento), com a unidade ainda pendente (pergunta 5). Volume = dose × peso; **como exibir o volume ainda depende da pergunta 6**. Em todo resultado: interpretar o ionizado com os sinais clínicos; cálcio total baixo isolado → avaliar o ionizado; monitorização eletrocardiográfica; limites só da administração inicial.
+Dose IV **inicial**; o cálcio ionizado é obrigatório e só é exibido (sem julgamento), com a unidade ainda pendente (pergunta 5). Volume = dose × peso; **como exibir o volume ainda depende da pergunta 6**: até lá a tela mostra a espécie, a apresentação e o cálcio ionizado, e no lugar do volume escreve `PENDENTE`, sem número. Os volumes abaixo são o que o motor calcula, não o que a tela mostra. Em todo resultado: interpretar o ionizado com os sinais clínicos; cálcio total baixo isolado → avaliar o ionizado; monitorização eletrocardiográfica; limites só da administração inicial.
 
 | Caso | Entrada | A calculadora mostra |
 |---|---|---|
-| C01, C02 | cão, gluconato 10%, 10 kg, 0,5 e 1,5 mL/kg | volume 5 e 15 mL |
+| C01, C02 | cão, gluconato 10%, 10 kg, 0,5 e 1,5 mL/kg | volume `PENDENTE` na tela (o motor calcula 5 e 15 mL; o número só aparece depois da pergunta 6) |
 | C03, C04 | cão, gluconato 10%, 1,6 e 0,4 mL/kg | **Bloqueado** (fora de 0,5–1,5; abaixo do mínimo também bloqueia, padrão da pergunta 6) |
-| C05, C06 | gato, gluconato 10%, 4 kg, 1,0 e 1,5 mL/kg | volume 4 e 6 mL |
+| C05, C06 | gato, gluconato 10%, 4 kg, 1,0 e 1,5 mL/kg | volume `PENDENTE` na tela (o motor calcula 4 e 6 mL) |
 | C07, C08 | gato, gluconato 10%, 0,9 e 1,6 mL/kg | **Bloqueado** (fora de 1,0–1,5) |
-| C09, C10 | cão, cloreto 10%, 10 kg, 0,05 e 0,10 mL/kg | volume 0,5 e 1 mL |
+| C09, C10 | cão, cloreto 10%, 10 kg, 0,05 e 0,10 mL/kg | volume `PENDENTE` na tela (o motor calcula 0,5 e 1 mL) |
 | C11, C12 | cão, cloreto 10%, 0,11 e 0,04 mL/kg | **Bloqueado** (fora de 0,05–0,10) |
 | C13 | gato, cloreto 10% | **Bloqueado**: pendente, não calcular |
-| C14 | cão, cloreto 10%, 2,5 kg, 0,10 mL/kg | volume 0,25 mL; com 1 casa apareceria 0,3 mL (= 0,12 mL/kg, acima do limite): **por isso a pergunta 6** |
+| C14 | cão, cloreto 10%, 2,5 kg, 0,10 mL/kg | volume `PENDENTE` na tela (o motor calcula 0,25 mL; com 1 casa apareceria 0,3 mL = 0,12 mL/kg, acima do limite): **por isso a pergunta 6** |
 | C15, C16, C17 | sem cálcio ionizado; sem espécie; apresentação desconhecida | **Bloqueado** |
 
 ### Fósforo IV

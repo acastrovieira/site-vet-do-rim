@@ -24,7 +24,7 @@ Documentos do pacote: `01-especificacao-clinica.md` a `09-plano-monitoramento-ro
 
 ## 2. Hashes do pacote (sha256; AC25)
 
-Preenchidos na Onda D por `web/scripts/hash-pacote-homologacao.mjs`; devem ser iguais aos registrados em `05-evidencias-suite.md`.
+Preenchidos na Onda D por `web/scripts/hash-pacote-homologacao.mjs`; devem ser iguais aos registrados em `05-evidencias-suite.md`. Além da lista do AC25, entram o estado versionado (`eletrolitos-state.ts`), a apresentação com os textos da tela (`eletrolitos-apresentacao.ts`) e a aritmética exata do veredito do teto e da leitura sem perda (`decimal-exato.ts`), pelos achados DOC-ELE-03 e CLIN-ELE-01 do QA gate parcial (a redação do AC25 é do @po).
 
 | Arquivo | sha256 |
 |---|---|
@@ -36,6 +36,9 @@ Preenchidos na Onda D por `web/scripts/hash-pacote-homologacao.mjs`; devem ser i
 | `web/src/lib/reposicao-eletrolitica-calculator.ts` | [PREENCHER NA ONDA D] |
 | `web/src/lib/clinical/engine-result.ts` | [PREENCHER NA ONDA D] |
 | `web/src/lib/clinical/eletrolitos-versions.ts` | [PREENCHER NA ONDA D] |
+| `web/src/lib/clinical/eletrolitos-state.ts` | [PREENCHER NA ONDA D] |
+| `web/src/lib/clinical/eletrolitos-apresentacao.ts` | [PREENCHER NA ONDA D] |
+| `web/src/lib/clinical/decimal-exato.ts` | [PREENCHER NA ONDA D] |
 | `web/src/lib/forms/eletrolitos-form.ts` | [PREENCHER NA ONDA D] |
 | `web/src/components/ferramentas/ReposicaoEletroliticaCalculator.tsx` | [PREENCHER NA ONDA D] |
 

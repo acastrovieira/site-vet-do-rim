@@ -33,11 +33,49 @@ Meta hídrica de 50 mL/h, taxa de K⁺ de 0,4 mEq/kg/h confirmada pelo veteriná
 
 Transcrito em "Fora de escopo" da story `docs/stories/HOMOL-001.homologacao-reposicao-eletrolitica.md` (regras 1 a 3 e o exemplo 42 mL/h + 8 mL/h = 50 mL/h).
 
-## Pendências para a HOMOL-001.1 (perguntas ao dono)
+## Texto do dono (2026-12-03, terceira mensagem: conferência das fontes)
 
-1. Referência completa de **Cook e Heinz** (título, periódico ou livro, ano, página) e da **AAHA** (título, ano; a tabela 11 foi citada).
-2. Conferência pessoal dessas fontes pelo dono (status atual: informadas, não conferidas por agente).
-3. Quais **preparos validados** ficam disponíveis por tipo de acesso (KCl, diluente, proporção), já que o dono restringe a oferta a composições validadas.
-4. Como o veterinário informa **duração** e **momento da reavaliação**, e o que a tela faz com eles.
-5. Como informar o K⁺ do **fosfato de potássio** e das demais infusões.
-6. Interação com a `HOMOL-001`: a tabela 5-2 indica 80 mEq/L na faixa de K⁺ sérico < 2,0, acima do gatilho de 60 mEq/L. Enquanto a bomba separada não existir, o que a calculadora mostra nessa faixa (pergunta levada ao dono na `HOMOL-001`).
+> O dono declarou: "conferi os dois PDFs originais". Status das duas fontes abaixo: **conferidas pelo dono em 2026-12-03** (nenhum agente teve acesso a elas).
+
+Conferi os dois PDFs originais. A bibliografia e as proporções por acesso estão documentadas. A pendência clínica é definir qual apresentação de KCl e qual diluente a equipe aprova para cada preparo disponível na calculadora.
+
+### 1. Referências e páginas conferidas
+
+- Cook A, Heinz J. Evaluation and Management of the Hypokalemic Patient. *Today's Veterinary Practice*, julho/agosto de 2022, pp. 108–114. A p. 110 traz o KCl a 2 mEq/mL, as diluições por acesso e o uso de cateter dedicado com bomba de seringa. A p. 112, figura 2, traz os intervalos de reavaliação por cenário. A p. 113 apresenta um preparo em seringa com Ringer lactato.
+- Pardo M, Spencer E, Odunayo A, Ramirez ML, Rudloff E, Shafford H, Weil A, Wolff E. 2024 AAHA Fluid Therapy Guidelines for Dogs and Cats. *Journal of the American Animal Hospital Association*, 2024, vol. 60, nº 4, pp. 131–163. DOI 10.5326/JAAHA-MS-7444. A tabela 11 fica na p. 149. Os 200 mEq/L aparecem como quantidade de K⁺ adicionada no exemplo de um cão de 10 kg recebendo 25 mL/h. A tabela não especifica o acesso vascular.
+
+### 2. O que a conferência permite atribuir às fontes
+
+Cook e Heinz sustentam as proporções por acesso e a administração em bomba dedicada. A AAHA sustenta o cálculo da taxa de K⁺ entregue ao paciente e o teto de rotina de 0,5 mEq/kg/h. O gatilho de 60 mEq/L na bolsa principal para ambos os acessos continua sendo uma escolha proposta para o projeto. DiBartola dá respaldo ao cuidado com concentrações acima de 60 mEq/L em veias periféricas.
+
+### 3. Preparos por acesso
+
+| Acesso | Preparo documentado com KCl 2 mEq/mL | K⁺ final se o diluente tiver zero K⁺ |
+|---|---|---|
+| Periférico | 1 parte de concentrado + 9 partes de diluente | 2 mEq ÷ 10 mL = 200 mEq/L |
+| Central | 1 parte de concentrado + 4 partes de diluente | 2 mEq ÷ 5 mL = 400 mEq/L |
+
+Na p. 110, os autores especificam as proporções sem nomear o diluente. Na p. 113, usam Ringer lactato em uma seringa com outra proporção. Portanto, não consigo confirmar um preparo institucional já validado para cada acesso. Para disponibilizar cada opção, falta registrar o produto, a concentração do rótulo, o diluente aprovado e o volume final. Se o diluente contiver K⁺, a calculadora deve incluí-lo na concentração final.
+
+### 4. Como informar duração e reavaliação
+
+Proponho três campos na prescrição: início da infusão, duração prescrita em horas e minutos e reavaliar K⁺ em quantas horas após o início. Antes da confirmação, a tela mostra os dois horários resultantes, término previsto e próxima dosagem de K⁺. Isso permite prescrever uma infusão de três horas e programar a coleta para quatro horas após o início, por exemplo. Cook e Heinz apresentam justamente um preparo para três horas e reavaliação em quatro a seis horas no caso da p. 113. O veterinário confirma os tempos para o paciente.
+
+### 5. Como informar o K⁺ do fosfato e das demais infusões
+
+Para fosfato de potássio, o cadastro da apresentação deve ter dois campos de rótulo independentes: fosfato em mmol/mL e K⁺ em mEq/mL. A equipe informa o volume do produto usado no preparo, o volume final e a vazão da bomba. Assim, a mesma infusão contribui para o cálculo de fósforo, para o total de K⁺ e para o volume horário. Seu volume entra uma única vez no balanço.
+
+Para cada outra infusão simultânea, o veterinário informa a vazão em mL/h e seleciona K⁺ conhecido, zero confirmado pelo rótulo ou K⁺ desconhecido. Quando conhecido, o sistema calcula K⁺ em mEq/h = concentração final em mEq/L × vazão em mL/h ÷ 1.000. Soma as contribuições e divide pelo peso para conferir o teto. Quando desconhecido, a vazão continua sendo descontada do soro principal, e a tela mostra "K⁺ total incompleto — conferir composição desta infusão". Isso permite fechar o cálculo de volume sem declarar que o teto de potássio foi verificado.
+
+## Decisão do dono para a HOMOL-001 ligada a este tema (2026-12-03)
+
+Pergunta: enquanto a bomba separada não existir, o que a calculadora mostra para K⁺ sérico < 2,0 (tabela 5-2: 80 mEq/L, acima de 60)? Resposta do dono: **"Resposta letra a)"** = mostrar os 80 mEq/L da tabela, com aviso de que passa de 60 mEq/L e do risco em acesso periférico.
+
+## Pendências para a HOMOL-001.1 (perguntas ao dono; atualizado após a terceira mensagem)
+
+1. **Preparos aprovados pela equipe**, por acesso: apresentação de KCl (produto e concentração do rótulo; no Brasil o motor atual lista KCl 10% a 1,34 mEq/mL e 19,1% a 2,56 mEq/mL, enquanto a fonte usa 2 mEq/mL), diluente aprovado e volume final. Sem isso nenhuma opção de preparo é oferecida.
+2. Se as proporções 1+9 e 1+4 valem para apresentações de concentração diferente de 2 mEq/mL, ou se o que vale é a concentração final máxima (200 e 400 mEq/L).
+3. Apresentação de **fosfato de potássio** a cadastrar (fosfato em mmol/mL e K⁺ em mEq/mL do rótulo).
+4. Gatilho de 60 mEq/L na bolsa principal para os dois acessos: o dono o descreve como "escolha proposta para o projeto"; confirmar formalmente como decisão de protocolo no termo.
+5. O "início da infusão" é horário de relógio: a calculadora pública não guarda dados; decidir se a tela só calcula os dois horários no momento ou se isso pertence à área `/lab`.
+

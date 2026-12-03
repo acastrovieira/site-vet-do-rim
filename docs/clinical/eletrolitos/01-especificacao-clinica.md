@@ -166,7 +166,21 @@ Esta é a **única** seção dos documentos desta pasta onde regras revogadas po
 
 ### 7.2 Delta em relação à linha de base antiga (AC14)
 
-_(Preenchido na Onda B a partir de `web/tests/unit/caracterizacao-eletrolitos-delta.test.ts`.)_
+Gerado na Onda B por `web/tests/unit/caracterizacao-eletrolitos-delta.test.ts` (o teste reprova se um caso ficar sem classe ou se a contagem mudar). Os 85 casos antigos continuam executando, sem valor editado, contra o código legado (`caracterizacao-eletrolitos.test.ts`).
+
+**Potássio (39 casos antigos, motor novo com K⁺ do fluido-base 0).** Comparados na precisão de exibição do §4: KCl no frasco (mEq e mL), concentração do KCl (mEq/L), dose (mEq/h e mEq/kg/h) e o "excede".
+
+| Classe | Casos | O que muda |
+|---|---|---|
+| igual | 18 | nada nos campos comparados (faixas 1 a 5 com valores dentro do teto, frascos 100/250/500/1000 mL, KCl 1,34 e 2,56 mEq/mL, dose por kg exatamente 0,5 com 8 kg e 50 mL/h) |
+| P1 | 6 | K⁺ 5; 5,5; 7,5; 98,99; 99; 120 mEq/L: antes calculava como "manutenção"; agora `ELE_K_HIPERCALEMIA`, sem dose |
+| TETO-BLOQUEIO | 3 | casos que excediam (antes com as opções de reajuste): agora `ELE_K_ACIMA_TETO`, sem dose (padrão da pergunta 1) |
+| D-T1a | 11 | entrada inválida: K⁺ negativo (antes calculava na 1ª faixa), as 8 guardas (zero ou ausente em K⁺, peso, vazão, frasco; antes a tela não fazia nada), KCl ausente (antes mostrava NaN) e peso negativo (antes mostrava dose negativa): agora `ELE_ENTRADA_INVALIDA` |
+| ORDEM-D-T2 | 1 | "2ª faixa, taxa 0,5 por escrito (6 kg, 50 mL/h)": no código antigo 60 × 50 ÷ 6 ÷ 1000 dava 0,5 (não excedia); na ordem do §3 (fórmula do dono), 60 × (50 ÷ 6) ÷ 1000 dá 0,5000000000000001 em ponto flutuante e excede: agora `ELE_K_ACIMA_TETO`. Sem tolerância (D-T2): uma tolerância relaxaria o teto e só entra com decisão do dono |
+
+Campos que deixam de existir em todo resultado de potássio: `safeFluidRate`, `safeKclMlToAdd` e `row.maxRate` (com `row.kcl250`). O rótulo da faixa passa a ser o impresso na tabela 5-2 (por exemplo "2,1–2,5" em vez de "2,0 – 2,5").
+
+**Substituídos, não comparáveis (28 casos):** os 15 casos antigos de bicarbonato (entrada HCO₃⁻ medido + alvo; a nova é o déficit de base) e os 13 de cálcio (sem espécie nem cálcio ionizado) ficam cobertos pelos golden B01–B08 e C01–C17. Fósforo (9) e magnésio (9) antigos seguem só como linha de base do legado.
 
 ## 8. Assinatura
 

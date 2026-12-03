@@ -17,4 +17,31 @@
 
 ## Execuções
 
-_(Onda B: comando, versão do Node e resultado; ver abaixo quando preenchido.)_
+Rascunho da Onda B (2026-12-03), ambiente local do @dev, Node v22.23.5. Não vale para o termo: a evidência do termo é a reexecução sobre o pacote assinado (Onda D).
+
+| Comando (da raiz) | Resultado |
+|---|---|
+| `npm run lint` | sem erro |
+| `npm run typecheck` | sem erro |
+| `npm test` (testes unitários com piso de cobertura) | 823 testes, 823 passam, 0 falham; piso de cobertura OK |
+
+Suítes desta homologação na execução acima:
+
+| Suíte | Testes | Resultado |
+|---|---:|---|
+| `homologacao-eletrolitos.test.ts` | 14 | todos passam: K01–K30, B01–B08 e C01–C17 com igualdade exata; P01–P08 aguardam `calcularFosforoIV` (Onda F) |
+| `caracterizacao-eletrolitos-delta.test.ts` | 3 | todos passam: 18 iguais, 6 P1, 3 TETO-BLOQUEIO, 11 D-T1a, 1 ORDEM-D-T2 (`01` §7.2); 28 substituídos |
+| `caracterizacao-eletrolitos.test.ts` | linha de base legada | todos passam (85 casos, nenhum valor editado) |
+| `eletrolitos-form.test.ts` | 11 | todos passam |
+| `eletrolitos-state.test.ts` | 3 | todos passam (versões congeladas; estado `blocked`) |
+
+Cobertura por arquivo (linhas / branches / funções; piso 95 / 90 / 100):
+
+| Arquivo | Medido |
+|---|---|
+| `web/src/lib/reposicao-eletrolitica-calculator.ts` (motor novo) | 100 / 100 / 100 |
+| `web/src/lib/reposicao-eletrolitica-legado.ts` (linha de base) | 100 / 100 / 100 |
+| `web/src/lib/forms/eletrolitos-form.ts` | 100 / 100 / 100 |
+| `web/src/lib/clinical/eletrolitos-state.ts` | 100 / 100 / 100 |
+| `web/src/lib/clinical/eletrolitos-versions.ts` | 100 / 100 / sem função |
+| `web/src/lib/clinical/engine-result.ts` | 100 / 100 / 100 |

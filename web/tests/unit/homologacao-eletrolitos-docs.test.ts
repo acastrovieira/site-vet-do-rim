@@ -253,6 +253,33 @@ test('AC4: todo ruleId (exceto o de estado, coberto pela suíte da homologação
   for (const id of cobertas) assert.ok((RULE_IDS as readonly string[]).includes(id), `${id} na fixture não existe na especificação`)
 })
 
+// ─── ruleId × código (B5) ───────────────────────────────────────────────────
+
+const MOTOR = resolve(import.meta.dirname, '../../src/lib/reposicao-eletrolitica-calculator.ts')
+
+test('B5: ruleId × código: o motor cita exatamente os ruleIds vigentes; o 06 aponta arquivo:linha com o ruleId', async () => {
+  const fonte = readFileSync(MOTOR, 'utf8')
+  const linhasMotor = fonte.split('\n')
+  const motor = (await import('../../src/lib/reposicao-eletrolitica-calculator.ts')) as Record<string, unknown>
+  // ELE-P-* só existem no código a partir da Onda F (quando `calcularFosforoIV` existir).
+  const fosforoNoCodigo = 'calcularFosforoIV' in motor
+  const esperados = RULE_IDS.filter((id) => fosforoNoCodigo || !id.startsWith('ELE-P-'))
+  const noCodigo = [...new Set(fonte.match(/ELE-(?:K|HC|CA|P|GER)-\d{2}/g) ?? [])].sort()
+  assert.deepEqual(noCodigo, [...esperados].sort())
+
+  const [rastreio] = read('06-matriz-rastreabilidade.md').split('## 2. Valor no motor × fonte declarada')
+  for (const cells of rows(rastreio, /^ELE-/)) {
+    const [id, , , codigo] = cells
+    if (!esperados.includes(id as (typeof RULE_IDS)[number])) {
+      assert.equal(codigo, 'Onda F', `${id}: código antes da Onda F`)
+      continue
+    }
+    const linha = codigo.match(/^`reposicao-eletrolitica-calculator\.ts:(\d+)`$/)?.[1]
+    assert.ok(linha, `${id}: coluna Código sem arquivo:linha ("${codigo}")`)
+    assert.ok(linhasMotor[Number(linha) - 1]?.includes(id), `${id}: a linha ${linha} do motor não traz o ruleId`)
+  }
+})
+
 // ─── 06 ─────────────────────────────────────────────────────────────────────
 
 const TRANSCRICAO_POTASSIO = 'DONO (2026-12-03): conferida, tabela 5-2, p. 107'

@@ -15,7 +15,8 @@
  * `ELE_SUSPENSO`. O parâmetro `estado` tem como padrão a constante versionada
  * `ELETROLITOS_ESTADO`; só os testes passam outro valor (a interface nunca passa).
  *
- * Fósforo IV é da Onda F; magnésio continua contido (fora do motor).
+ * Fósforo IV (Onda F): só a regra da resposta A e do item 4 da revisão (0,02 mmol/kg/h por 6 h
+ * com P < 1,5 mg/dL). Magnésio continua contido (fora do motor).
  */
 import { engineBlocked, engineOk, isPositiveFinite, type ClinicalEngineResult } from './clinical/engine-result.ts'
 import { ELETROLITOS_ESTADO, eletrolitosLiberado, type EletrolitosEstado } from './clinical/eletrolitos-state.ts'
@@ -31,6 +32,8 @@ export const ELETROLITOS_MENSAGENS = {
   ELE_CA_DOSE_FORA_DA_FAIXA: 'Dose fora da faixa de administração inicial para esta espécie e apresentação: a calculadora não calcula o volume.', // TXT-CA-09
   ELE_CA_PRODUTO_PENDENTE: 'Cloreto de cálcio 10% no gato: pendente, a calculadora não calcula.', // TXT-CA-10
   ELE_CA_PRODUTO_DESCONHECIDO: 'Apresentação de cálcio não reconhecida. Escolha gluconato de cálcio 10% ou cloreto de cálcio 10%.', // TXT-CA-11
+  ELE_P_SEM_CALCULO_IV: 'Fósforo sérico de 1,5 a 3,0 mg/dL: sem cálculo intravenoso automático. Considere a via oral; se a via oral não for possível, a decisão é clínica individual.', // TXT-P-02
+  ELE_P_SEM_CALCULO_IV_ACIMA: 'Sem cálculo de reposição intravenosa para este valor.', // TXT-P-03, texto do dono (aprovado)
 } as const
 
 export type EletrolitosReasonCode = keyof typeof ELETROLITOS_MENSAGENS
@@ -134,7 +137,10 @@ export function calcularPotassio(
   // ELE-K-01: primeira faixa com K⁺ < limite superior exclusivo (K⁺ < 5,0 garante uma).
   const indice = K_TABELA_5_2.findIndex((linha) => k < linha.limiteSuperiorExclusivo)
   const faixa = K_TABELA_5_2[indice]
-  // ELE-K-03, na ordem do 01 §3 (multiplica antes de dividir; D-T2 sem tolerância), sobre o bruto e antes de qualquer arredondamento.
+  // ELE-K-03, na ordem do 01 §3, sobre o bruto e antes de qualquer arredondamento. Multiplica
+  // antes de dividir (concentração × vazão ÷ (peso × 1000), mesma fórmula do dono): sem a
+  // divisão intermediária vazão ÷ peso, uma dose matematicamente igual ao teto dá exatamente
+  // 0,5 quando os fatores são representáveis (6 kg, 50 mL/h, 60 mEq/L), sem tolerância (D-T2).
   const concTotalMeqL = faixa.kclMeqL + kBase
   const doseMeqKgH = (concTotalMeqL * fluidRate) / (w * 1000)
   if (doseMeqKgH > K_TETO_MEQ_KG_H) return bloqueio('ELE_K_ACIMA_TETO') // ELE-K-07
@@ -324,6 +330,74 @@ export function calcularCalcio(
       },
       ...VERSOES,
       reviewedRuleIds: ['ELE-CA-01', 'ELE-CA-02', 'ELE-CA-03', 'ELE-CA-05', 'ELE-GER-02'],
+    },
+    RESULTADO_INVALIDO,
+  )
+}
+
+// ─── FÓSFORO IV (Onda F) ─────────────────────────────────────────────────────
+
+/** ELE-P-01: cálculo IV só com fósforo sérico < 1,5 mg/dL (resposta A). */
+export const FOSFORO_CORTE_IV_MG_DL = 1.5
+/** ELE-P-04: fósforo ≥ 3,0 mg/dL (inclusive 3,0) recebe só a mensagem exata do dono (item 4). */
+export const FOSFORO_CORTE_SEM_CALCULO_MG_DL = 3.0
+/** ELE-P-02: taxa inicial do projeto, escolha de protocolo do dono (resposta A). */
+export const FOSFORO_TAXA_MMOL_KG_H = 0.02
+/** ELE-P-02: duração da taxa (resposta A). */
+export const FOSFORO_DURACAO_H = 6
+/** ELE-P-05: faixa publicada informada pelo dono; só exibição, nunca usada no cálculo. */
+export const FOSFORO_FAIXA_PUBLICADA_MMOL_KG_H = [0.01, 0.03] as const
+
+export const P_AVISOS = {
+  indicacaoClinica: 'ELE_P_AVISO_INDICACAO_CLINICA', // ELE-P-05, TXT-P-04
+  faixaPublicada: 'ELE_P_AVISO_FAIXA_PUBLICADA', // ELE-P-05, TXT-P-05
+  novaDosagem6h: 'ELE_P_AVISO_NOVA_DOSAGEM_6H', // ELE-P-05, TXT-P-06
+  contraindicacao: 'ELE_P_AVISO_CONTRAINDICACAO', // ELE-P-05, TXT-P-07
+} as const
+
+export type EntradaFosforoIV = {
+  /** fósforo sérico (mg/dL) */
+  fosforoSericoMgDl: number | null
+  /** peso (kg) */
+  pesoKg: number | null
+}
+
+export type FosforoIVResultado = {
+  /** Taxa por kg (mmol/kg/h); sempre `FOSFORO_TAXA_MMOL_KG_H`. */
+  taxaMmolKgH: number
+  /** Taxa absoluta (mmol/h), campo distinto da taxa por kg. */
+  taxaMmolH: number
+  duracaoH: number
+  totalMmol: number
+  faixaPublicadaMmolKgH: readonly [number, number]
+  avisos: string[]
+}
+
+const CAMPOS_P = ['fosforoSericoMgDl', 'pesoKg'] as const
+
+export function calcularFosforoIV(
+  entrada: EntradaFosforoIV,
+  estado: EletrolitosEstado = ELETROLITOS_ESTADO,
+): ClinicalEngineResult<FosforoIVResultado> {
+  if (!eletrolitosLiberado(estado)) return bloqueio('ELE_SUSPENSO') // ELE-GER-03
+  const invalidos = CAMPOS_P.filter((campo) => !isPositiveFinite(entrada[campo])) // ELE-P-01, ELE-GER-01
+  if (invalidos.length > 0) return bloqueio('ELE_ENTRADA_INVALIDA', invalidos)
+  const fosforo = entrada.fosforoSericoMgDl as number
+  if (fosforo >= FOSFORO_CORTE_SEM_CALCULO_MG_DL) return bloqueio('ELE_P_SEM_CALCULO_IV_ACIMA') // ELE-P-04
+  if (fosforo >= FOSFORO_CORTE_IV_MG_DL) return bloqueio('ELE_P_SEM_CALCULO_IV') // ELE-P-03
+  const taxaMmolH = FOSFORO_TAXA_MMOL_KG_H * (entrada.pesoKg as number) // ELE-P-02
+  return engineOk(
+    {
+      value: {
+        taxaMmolKgH: FOSFORO_TAXA_MMOL_KG_H,
+        taxaMmolH,
+        duracaoH: FOSFORO_DURACAO_H,
+        totalMmol: taxaMmolH * FOSFORO_DURACAO_H,
+        faixaPublicadaMmolKgH: FOSFORO_FAIXA_PUBLICADA_MMOL_KG_H,
+        avisos: [P_AVISOS.indicacaoClinica, P_AVISOS.faixaPublicada, P_AVISOS.novaDosagem6h, P_AVISOS.contraindicacao],
+      },
+      ...VERSOES,
+      reviewedRuleIds: ['ELE-P-01', 'ELE-P-02', 'ELE-P-05', 'ELE-GER-02'],
     },
     RESULTADO_INVALIDO,
   )

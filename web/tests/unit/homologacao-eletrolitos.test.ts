@@ -5,7 +5,7 @@
 // Igualdade EXATA dos brutos (sem tolerância) e do texto exibido pela formatação proposta
 // (01 §4). `blocked` não carrega número. Os casos rodam com o estado `pilot` passado pelo teste;
 // com o estado versionado (`blocked`) ou `suspended`, TODO caso devolve `ELE_SUSPENSO`.
-// Fósforo (P01–P08): exigido assim que `calcularFosforoIV` existir (Onda F).
+// Fósforo IV (P01–P08, Onda F): mesma igualdade exata; nenhuma taxa ≠ 0,02 mmol/kg/h nem 0,045.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -13,7 +13,7 @@ import test from 'node:test'
 
 import { ELETROLITOS_ESTADO, type EletrolitosEstado } from '../../src/lib/clinical/eletrolitos-state.ts'
 import { ELETROLITOS_ENGINE_VERSION, ELETROLITOS_SOURCE_SET_VERSION } from '../../src/lib/clinical/eletrolitos-versions.ts'
-import { exibirBicarbonato, exibirPotassio, exibirVolumeCalcio } from '../../src/lib/forms/eletrolitos-form.ts'
+import { exibirBicarbonato, exibirFosforo, exibirPotassio, exibirVolumeCalcio } from '../../src/lib/forms/eletrolitos-form.ts'
 import * as motor from '../../src/lib/reposicao-eletrolitica-calculator.ts'
 import {
   BICARBONATO_COEFICIENTE,
@@ -21,11 +21,17 @@ import {
   CALCIO_FAIXAS_INICIAIS_ML_KG,
   CALCIO_IONIZADO_UNIDADE,
   ELETROLITOS_MENSAGENS,
+  FOSFORO_CORTE_IV_MG_DL,
+  FOSFORO_CORTE_SEM_CALCULO_MG_DL,
+  FOSFORO_DURACAO_H,
+  FOSFORO_FAIXA_PUBLICADA_MMOL_KG_H,
+  FOSFORO_TAXA_MMOL_KG_H,
   K_HIPERCALEMIA_BLOQUEIO_MEQ_L,
   K_TABELA_5_2,
   K_TETO_MEQ_KG_H,
   calcularBicarbonato,
   calcularCalcio,
+  calcularFosforoIV,
   calcularPotassio,
 } from '../../src/lib/reposicao-eletrolitica-calculator.ts'
 import {
@@ -34,6 +40,7 @@ import {
   GOLDEN_ENTRADAS_INVALIDAS,
   GOLDEN_FOSFORO,
   GOLDEN_POTASSIO,
+  MENSAGEM_DONO_FOSFORO_ACIMA,
 } from './support/homologacao/eletrolitos.golden.ts'
 
 const PILOTO: EletrolitosEstado = 'pilot'
@@ -41,6 +48,7 @@ const SPEC = readFileSync(resolve(import.meta.dirname, '../../../docs/clinical/e
 
 const AVISOS_HC = ['ELE_HC_AVISO_FRACAO_LENTAMENTE', 'ELE_HC_AVISO_GASOMETRIA_30_MIN']
 const AVISOS_CA = ['ELE_CA_AVISO_INTERPRETAR_IONIZADO', 'ELE_CA_AVISO_CALCIO_TOTAL', 'ELE_CA_AVISO_ECG', 'ELE_CA_AVISO_SO_ADMINISTRACAO_INICIAL']
+const AVISOS_P = ['ELE_P_AVISO_INDICACAO_CLINICA', 'ELE_P_AVISO_FAIXA_PUBLICADA', 'ELE_P_AVISO_NOVA_DOSAGEM_6H', 'ELE_P_AVISO_CONTRAINDICACAO']
 
 /** `blocked` só com os campos do contrato, nenhum número em lugar nenhum. */
 function assertBloqueadoSemNumero(r: unknown, reasonCode: string, id: string) {
@@ -297,13 +305,69 @@ test('cálcio: I03 espécie/apresentação fora da lista; ionizado sem corte; li
 
 // ─── Fósforo (Onda F) ───────────────────────────────────────────────────────
 
-test('fósforo: P01–P08 exigidos assim que calcularFosforoIV existir (Onda F); até lá, nenhuma função de fósforo', () => {
+test('fósforo: constantes da resposta A e do item 4 da revisão', () => {
+  assert.equal(FOSFORO_CORTE_IV_MG_DL, 1.5)
+  assert.equal(FOSFORO_CORTE_SEM_CALCULO_MG_DL, 3.0)
+  assert.equal(FOSFORO_TAXA_MMOL_KG_H, 0.02)
+  assert.equal(FOSFORO_DURACAO_H, 6)
+  assert.deepEqual(FOSFORO_FAIXA_PUBLICADA_MMOL_KG_H, [0.01, 0.03])
+  assert.equal(ELETROLITOS_MENSAGENS.ELE_P_SEM_CALCULO_IV_ACIMA, MENSAGEM_DONO_FOSFORO_ACIMA)
+})
+
+test('fósforo: P01–P08 com igualdade exata (brutos, exibido, avisos, regras, reasonCode)', () => {
   assert.equal(GOLDEN_FOSFORO.length, 8)
-  if (!('calcularFosforoIV' in motor)) {
-    assert.deepEqual(Object.keys(motor).filter((k) => /fosfor/i.test(k)), [])
-    return
+  for (const caso of GOLDEN_FOSFORO) {
+    const r = calcularFosforoIV(caso.entrada, PILOTO)
+    const esperado = caso.esperado
+    if (esperado.status === 'blocked') {
+      assertBloqueadoSemNumero(r, esperado.reasonCode, caso.id)
+      continue
+    }
+    assert.equal(r.status, 'ok', caso.id)
+    if (r.status !== 'ok') continue
+    assertVersoes(r, caso.id)
+    assert.deepEqual(r.reviewedRuleIds, [...caso.regras], caso.id)
+    assert.equal(r.value.taxaMmolKgH, esperado.taxaMmolKgH, caso.id)
+    assert.equal(r.value.duracaoH, esperado.duracaoH, caso.id)
+    assert.deepEqual({ taxaMmolH: r.value.taxaMmolH, totalMmol: r.value.totalMmol }, esperado.bruto, caso.id)
+    assert.deepEqual(exibirFosforo(r.value), esperado.exibido, caso.id)
+    assert.deepEqual(r.value.faixaPublicadaMmolKgH, [0.01, 0.03], caso.id)
+    assert.deepEqual(r.value.avisos, AVISOS_P, caso.id)
   }
-  assert.fail('calcularFosforoIV existe: escreva aqui a suíte P01–P08 (Onda F)')
+})
+
+test('fósforo: cortes 1,5 e 3,0 (inclusivos para o bloqueio), mensagem exata do dono e entradas inválidas', () => {
+  const r = (fosforoSericoMgDl: number | null, pesoKg: number | null = 10) => calcularFosforoIV({ fosforoSericoMgDl, pesoKg }, PILOTO)
+  for (const p of [0.1, 1, 1.4, 1.49, 1.4999999]) assert.equal(r(p).status, 'ok', String(p))
+  for (const p of [1.5, 1.5000001, 2, 2.9, 2.9999999]) assertBloqueadoSemNumero(r(p), 'ELE_P_SEM_CALCULO_IV', String(p))
+  for (const p of [3, 3.0000001, 3.5, 10, 1e6]) {
+    const b = r(p)
+    assertBloqueadoSemNumero(b, 'ELE_P_SEM_CALCULO_IV_ACIMA', String(p))
+    if (b.status === 'blocked') assert.equal(b.userMessage, 'Sem cálculo de reposição intravenosa para este valor.')
+  }
+  for (const campo of ['fosforoSericoMgDl', 'pesoKg'] as const) {
+    for (const valor of [null, 0, -1, Number.NaN, Number.POSITIVE_INFINITY]) {
+      const b = calcularFosforoIV({ fosforoSericoMgDl: 1, pesoKg: 10, [campo]: valor }, PILOTO)
+      assertBloqueadoSemNumero(b, 'ELE_ENTRADA_INVALIDA', `${campo}=${valor}`)
+      if (b.status === 'blocked') assert.deepEqual(b.missingOrInvalidFields, [campo])
+    }
+  }
+  assertBloqueadoSemNumero(r(1, 1e308 * 10), 'ELE_ENTRADA_INVALIDA', 'peso infinito')
+})
+
+test('fósforo, propriedade: nenhuma entrada produz taxa ≠ 0,02 mmol/kg/h; 0,045, produto, diluição e mL não existem', () => {
+  for (const p of [0.01, 0.3, 0.5, 0.9, 1, 1.2, 1.49]) {
+    for (const pesoKg of [0.5, 1, 2.5, 4.2, 10, 33, 200]) {
+      const r = calcularFosforoIV({ fosforoSericoMgDl: p, pesoKg }, PILOTO)
+      assert.equal(r.status, 'ok')
+      if (r.status !== 'ok') continue
+      assert.equal(r.value.taxaMmolKgH, 0.02)
+      assert.equal(r.value.taxaMmolH, 0.02 * pesoKg)
+      assert.equal(r.value.duracaoH, 6)
+      assert.deepEqual(Object.keys(r.value).sort(), ['avisos', 'duracaoH', 'faixaPublicadaMmolKgH', 'taxaMmolH', 'taxaMmolKgH', 'totalMmol'])
+      assert.ok(!JSON.stringify(r).includes('0.045'))
+    }
+  }
 })
 
 // ─── Estado (ELE-GER-03) ────────────────────────────────────────────────────
@@ -314,6 +378,7 @@ test('estado: o versionado é blocked; com blocked ou suspended TODO golden devo
     for (const caso of GOLDEN_POTASSIO) assertBloqueadoSemNumero(calcularPotassio(caso.entrada, estado), 'ELE_SUSPENSO', `${caso.id} ${estado}`)
     for (const caso of GOLDEN_BICARBONATO) assertBloqueadoSemNumero(calcularBicarbonato(caso.entrada, estado), 'ELE_SUSPENSO', `${caso.id} ${estado}`)
     for (const caso of GOLDEN_CALCIO) assertBloqueadoSemNumero(calcularCalcio(caso.entrada, estado), 'ELE_SUSPENSO', `${caso.id} ${estado}`)
+    for (const caso of GOLDEN_FOSFORO) assertBloqueadoSemNumero(calcularFosforoIV(caso.entrada, estado), 'ELE_SUSPENSO', `${caso.id} ${estado}`)
   }
   // released calcula igual a pilot.
   const k01 = GOLDEN_POTASSIO[0]
@@ -327,10 +392,12 @@ test('cada mensagem de bloqueio do motor é exatamente o texto do inventário do
     const linha = SPEC.split('\n').find((l) => /^\| TXT-/.test(l) && l.includes(`(\`${reasonCode}\`)`))
     assert.ok(linha, `${reasonCode} sem linha no inventário`)
     assert.ok(linha.includes(`"${texto}"`), `${reasonCode}: texto diferente do inventário`)
-    assert.match(linha, /\| motor \| proposta — PENDENTE \|$/, reasonCode)
+    // Só a mensagem do fósforo ≥ 3,0 é texto literal do dono (aprovado); as demais são proposta.
+    const estado = reasonCode === 'ELE_P_SEM_CALCULO_IV_ACIMA' ? 'aprovado \\(texto do dono, 2026-12-03\\)' : 'proposta — PENDENTE'
+    assert.match(linha, new RegExp(`\\| motor \\| ${estado} \\|$`), reasonCode)
   }
-  // Os códigos de aviso do motor existem no inventário (o texto é da interface, Onda C).
-  for (const codigo of [...Object.values(motor.K_AVISOS), ...AVISOS_HC, ...AVISOS_CA]) {
+  // Os códigos de aviso do motor existem no inventário (o texto é da interface, Ondas C e F).
+  for (const codigo of [...Object.values(motor.K_AVISOS), ...AVISOS_HC, ...AVISOS_CA, ...Object.values(motor.P_AVISOS)]) {
     assert.ok(SPEC.includes(`(\`${codigo}\``), `${codigo} sem texto no inventário`)
   }
 })

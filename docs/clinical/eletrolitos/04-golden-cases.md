@@ -87,7 +87,7 @@ Dose IV **inicial** por espécie e apresentação (fonte informada pelo dono: BS
 
 ## Fósforo IV
 
-Resposta A e item 4 da revisão: fósforo sérico < 1,5 mg/dL calcula 0,02 mmol/kg/h × peso por 6 h (taxa por kg e taxa absoluta em campos distintos; exibição 2 casas, proposta); 1,5 ≤ P < 3,0 sem cálculo IV (orientação de via oral do dono); P ≥ 3,0 (inclusive 3,0) mostra só a mensagem exata do dono: "Sem cálculo de reposição intravenosa para este valor.". Em todo `ok` aparecem os 4 avisos fixos da resposta A. Nenhuma entrada produz taxa diferente de 0,02 mmol/kg/h. Conferido pelo motor na Onda F.
+Resposta A e item 4 da revisão: fósforo sérico < 1,5 mg/dL calcula 0,02 mmol/kg/h × peso por 6 h (taxa por kg e taxa absoluta em campos distintos; exibição 2 casas, proposta); 1,5 ≤ P < 3,0 sem cálculo IV (orientação de via oral do dono); P ≥ 3,0 (inclusive 3,0) mostra só a mensagem exata do dono: "Sem cálculo de reposição intravenosa para este valor.". Em todo `ok` aparecem os 4 avisos fixos da resposta A. Nenhuma entrada produz taxa diferente de 0,02 mmol/kg/h. **Executados pelo motor** (`calcularFosforoIV`, Onda F, 2026-12-03): os 8 casos passam com igualdade exata (bruto, exibido, avisos, regras e `reasonCode`) em `homologacao-eletrolitos.test.ts`, sem nenhum valor da fixture alterado; a propriedade "taxa sempre 0,02 mmol/kg/h" é testada sobre uma grade de entradas.
 
 | ID | P sérico (mg/dL) | Peso (kg) | Taxa absoluta (mmol/h): bruto · exibido | Total em 6 h (mmol): bruto · exibido | Resultado | Regras | Assinatura |
 |---|---|---|---|---|---|---|---|

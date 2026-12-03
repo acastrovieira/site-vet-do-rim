@@ -178,7 +178,7 @@ export function parseCalcioForm(raw: CalcioRawForm): ParseResult<CalcioFieldKey,
   return { errors: {}, values: { especie: v.especie, apresentacao: v.apresentacao, caIonizado: v.caIonizado, pesoKg: v.weight, doseMlKg: v.dose } }
 }
 
-// ─── FÓSFORO (leitura; o motor `calcularFosforoIV` é da Onda F) ─────────────
+// ─── FÓSFORO IV (leitura; motor `calcularFosforoIV`, Onda F) ─────────────────
 
 export type FosforoRawForm = { fosforoSerico: string | null; weight: string | null }
 export type FosforoFieldKey = keyof FosforoRawForm
@@ -220,6 +220,11 @@ export function exibirPotassio(bruto: { kclMeqNoFrasco: number; kclMlAdicionar: 
 
 export function exibirBicarbonato(bruto: { dose25Meq: number; dose50Meq: number }): { dose25Meq: string; dose50Meq: string } {
   return { dose25Meq: formatArredondado(bruto.dose25Meq, 1), dose50Meq: formatArredondado(bruto.dose50Meq, 1) }
+}
+
+/** Fósforo IV: taxa absoluta (mmol/h) e total (mmol), 2 casas sem zeros à direita (01 §4, proposta). */
+export function exibirFosforo(bruto: { taxaMmolH: number; totalMmol: number }): { taxaMmolH: string; totalMmol: string } {
+  return { taxaMmolH: formatArredondado(bruto.taxaMmolH, 2), totalMmol: formatArredondado(bruto.totalMmol, 2) }
 }
 
 /** Volume do cálcio: regra de exibição PENDENTE (pergunta 6b); nenhum número é exibido. */

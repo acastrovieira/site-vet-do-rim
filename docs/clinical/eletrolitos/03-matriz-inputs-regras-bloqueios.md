@@ -44,14 +44,14 @@ Saída `ok`: `resultadoFormulaMeq` (bruto, só para a apresentação dos extremo
 
 Saída `ok`: espécie, apresentação (sal e concentração), `caIonizado` como recebido e a unidade `PENDENTE`, `doseMlKg`, a faixa aplicada, `volumeMl` (bruto; exibição PENDENTE, pergunta 6) e os códigos de aviso. Sem cálcio elementar (pergunta 7).
 
-### Fósforo IV (`calcularFosforoIV`, Onda F)
+### Fósforo IV (`calcularFosforoIV`, implementado na Onda F)
 
 | Input | Unidade canônica | Obrigatório | Limite no leitor | No motor |
 |---|---|---|---|---|
 | `fosforoSericoMgDl` fósforo sérico | mg/dL | sim (resposta A) | só positivo | finito e > 0 |
 | `pesoKg` peso | kg | sim | 0,5 a 200 | finito e > 0 |
 
-Saída `ok` (Onda F): taxa por kg (0,02 mmol/kg/h) e taxa absoluta (mmol/h) em campos distintos, duração 6 h, total em mmol; nenhum produto, diluição nem mL (pergunta 12).
+Saída `ok`: taxa por kg (0,02 mmol/kg/h) e taxa absoluta (mmol/h) em campos distintos, duração 6 h, total em mmol, a faixa publicada 0,01 a 0,03 mmol/kg/h (só como referência do aviso) e os 4 códigos de aviso; nenhum produto, diluição nem mL (pergunta 12). A taxa é sempre 0,02 mmol/kg/h (constante `FOSFORO_TAXA_MMOL_KG_H`); nenhuma entrada a altera.
 
 ### Magnésio
 
@@ -68,8 +68,8 @@ Contido, fora do escopo (P4). Nenhum input, regra ou valor neste pacote.
 | `ELE_CA_DOSE_FORA_DA_FAIXA` | dose digitada abaixo do mínimo ou acima do máximo da faixa da espécie e apresentação | ELE-CA-03 | revisão, item 3; padrão da pergunta 6(a) | TXT-CA-09 (proposta — PENDENTE) |
 | `ELE_CA_PRODUTO_PENDENTE` | cloreto de cálcio 10% no gato | ELE-CA-04 | revisão, item 3 | TXT-CA-10 (proposta — PENDENTE) |
 | `ELE_CA_PRODUTO_DESCONHECIDO` | apresentação fora da lista | ELE-CA-02 | D-T1a; revisão, item 3 | TXT-CA-11 (proposta — PENDENTE) |
-| `ELE_P_SEM_CALCULO_IV` | 1,5 ≤ fósforo sérico < 3,0 mg/dL (Onda F) | ELE-P-03 | resposta A | TXT-P-02, orientação de via oral do dono (proposta — PENDENTE) |
-| `ELE_P_SEM_CALCULO_IV_ACIMA` | fósforo sérico ≥ 3,0 mg/dL, inclusive 3,0 (Onda F) | ELE-P-04 | revisão, item 4 | TXT-P-03, mensagem exata do dono (aprovado (texto do dono, 2026-12-03)) |
+| `ELE_P_SEM_CALCULO_IV` | 1,5 ≤ fósforo sérico < 3,0 mg/dL | ELE-P-03 | resposta A | TXT-P-02, orientação de via oral do dono (proposta — PENDENTE) |
+| `ELE_P_SEM_CALCULO_IV_ACIMA` | fósforo sérico ≥ 3,0 mg/dL, inclusive 3,0 | ELE-P-04 | revisão, item 4 | TXT-P-03, mensagem exata do dono (aprovado (texto do dono, 2026-12-03)) |
 
 Ordem de avaliação no motor: (1) estado (`ELE_SUSPENSO`); (2) entradas (`ELE_ENTRADA_INVALIDA`, lista todos os campos inválidos); (3) regras clínicas do módulo, nesta ordem: potássio `ELE_K_HIPERCALEMIA` e depois `ELE_K_ACIMA_TETO`; cálcio `ELE_CA_PRODUTO_DESCONHECIDO`, `ELE_CA_PRODUTO_PENDENTE` e depois `ELE_CA_DOSE_FORA_DA_FAIXA`; fósforo `ELE_P_SEM_CALCULO_IV_ACIMA` e `ELE_P_SEM_CALCULO_IV`; (4) cálculo; (5) resultado não finito vira `ELE_ENTRADA_INVALIDA`. Todos os bloqueios são `blocked` sem número; a ordem só decide qual mensagem aparece.
 
@@ -86,7 +86,10 @@ Ordem de avaliação no motor: (1) estado (`ELE_SUSPENSO`); (2) entradas (`ELE_E
 | `ELE_CA_AVISO_CALCIO_TOTAL` | junto de todo resultado do cálcio | ELE-CA-05 | revisão, item 3 | TXT-CA-06 (proposta — PENDENTE) |
 | `ELE_CA_AVISO_ECG` | junto de todo resultado do cálcio | ELE-CA-05 | revisão, item 3 | TXT-CA-07 (proposta — PENDENTE) |
 | `ELE_CA_AVISO_SO_ADMINISTRACAO_INICIAL` | junto de todo resultado do cálcio | ELE-CA-05 | revisão, item 3 | TXT-CA-08 (proposta — PENDENTE) |
-| Avisos fixos do fósforo (4) | junto de todo resultado `ok` do fósforo (Onda F) | ELE-P-05 | resposta A (contraindicação "Só avisar", sem checkbox) | TXT-P-04 (proposta — PENDENTE) |
+| `ELE_P_AVISO_INDICACAO_CLINICA` | junto de todo resultado `ok` do fósforo | ELE-P-05 | resposta A | TXT-P-04 (proposta — PENDENTE) |
+| `ELE_P_AVISO_FAIXA_PUBLICADA` | junto de todo resultado `ok` do fósforo | ELE-P-05 | resposta A | TXT-P-05 (proposta — PENDENTE) |
+| `ELE_P_AVISO_NOVA_DOSAGEM_6H` | junto de todo resultado `ok` do fósforo | ELE-P-05 | resposta A | TXT-P-06 (proposta — PENDENTE) |
+| `ELE_P_AVISO_CONTRAINDICACAO` | junto de todo resultado `ok` do fósforo | ELE-P-05 | resposta A (contraindicação "Só avisar", sem checkbox) | TXT-P-07 (proposta — PENDENTE) |
 
 ## 4. Divergências com o plano de revalidação (não corrigidas aqui; viram ressalvas no termo)
 

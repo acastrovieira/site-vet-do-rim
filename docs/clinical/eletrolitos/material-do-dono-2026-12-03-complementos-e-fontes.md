@@ -128,3 +128,11 @@ Perguntas feitas na sessão, na ordem: (1) adoção dos itens 1 a 7 como decisõ
 5. Cálcio na cardiotoxicidade por hipercalemia fica **fora** da HOMOL-001 e da HOMOL-001.2. É escopo novo, ainda sem story e sem definição de onde cabe.
 6. Tempo de infusão do cálcio: pendente do dono para cães e gatos. Interpretação: até ele entregar a fonte e a redação, a tela não mostra tempo de infusão para nenhuma espécie (inclusive o texto de gato do item 6).
 7. Referência que não estiver completa e clara não entra no registro de fontes. Consequência: o que depender só de fonte incompleta continua oculto. É o caso do fator 27,2 mg/mL do cloreto de cálcio (as duas bases citadas não têm dados bibliográficos) e do Plasma-Lyte 148 por marca (rótulo dos EUA).
+
+### Confirmação posterior do dono (2026-12-03, literal)
+
+```text
+Item 3 perfeito mantenha a possibilidade de digitar se um fluido não estiver listado
+```
+
+O item 3 deixa de ser interpretação: lista de soluções com o K⁺ de cada uma **e** digitação livre para fluido fora da lista. O item 6 (tempo de infusão) segue pendente.

@@ -19,7 +19,8 @@
         "iris-unificada.spec.ts",
         "accessibility-axe.spec.ts",
         "accessibility-keyboard.spec.ts",
-        "planilha-pdf-download.spec.ts"
+        "planilha-pdf-download.spec.ts",
+        "reposicao-eletrolitica-axe-html.spec.ts"
       ]
     },
     "cross-browser": {

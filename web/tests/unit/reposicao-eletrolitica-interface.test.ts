@@ -148,7 +148,7 @@ test('AC21: resultado com linhas, avisos, versões; bloqueio só com a mensagem 
       continue
     }
     assert.match(html, /<h2[^>]*>Resultado<\/h2><dl/, id)
-    assert.match(html, /<h3 class="text-sm font-bold">Avisos<\/h3><ul/, id)
+    assert.match(html, /<h3 class="text-sm font-bold text-amber-900">Avisos<\/h3><ul/, id)
     assert.ok((html.match(/<li>/g) ?? []).length >= 2, id)
     assert.match(html, /Versão do motor: eletrolitos-1\.0\.0 · Conjunto de fontes: eletrolitos-fontes-PENDENTE/, id)
   }
@@ -164,22 +164,80 @@ test('AC21: resultado com linhas, avisos, versões; bloqueio só com a mensagem 
 
 const theme = loadProjectTheme(resolve(import.meta.dirname, '../..'))
 
-test('AC23: pares de texto/fundo do componente ≥ 4,5:1 no tema claro e na ilha clara do tema escuro', () => {
-  const pares: [string, string][] = [
-    ['slate-900', 'slate-50'], ['slate-700', 'slate-50'], ['slate-700', 'white'], ['red-800', 'red-50'], ['amber-900', 'amber-50'],
-  ]
-  const problemas: string[] = []
-  for (const escopo of ['light', 'dark-island'] as const) {
-    for (const [texto, fundo] of pares) {
-      const r = truncate2(contrastRatio(theme.textColor(texto, escopo), theme.paletteColor(fundo, escopo)))
-      if (r < 4.5) problemas.push(`${texto} sobre ${fundo} (${escopo}): ${r}`)
+/**
+ * Cor de texto e fundo EFETIVOS de cada trecho de texto do HTML renderizado (A11Y-ELE-01): a cor
+ * vem da própria classe `text-{token}`; sem ela, h1–h4 recebem a regra global `h1–h4 { color:
+ * var(--text-heading) }` (globals.css), e os demais herdam do ancestral (no topo, `html { color:
+ * var(--text-body) }`). O fundo é o `bg-{token}` do ancestral mais próximo (no topo, a página
+ * contida: `bg-science-50`). Variantes (`hover:`, `disabled:` etc.) e texto `sr-only` ficam fora;
+ * o envio desabilitado é conferido à parte, abaixo.
+ */
+type Cor = { tipo: 'token'; token: string } | { tipo: 'var'; nome: string }
+type Trecho = { texto: string; cor: Cor; fundo: string; tag: string }
+
+const VAZIOS = new Set(['input', 'br', 'img', 'hr', 'meta', 'link'])
+const COR_DE_TEXTO = /^text-((?:[a-z]+-\d{2,3})|white|black)$/
+const FUNDO = /^bg-((?:[a-z]+-\d{2,3})|white|black)$/
+
+function trechosDeTexto(html: string): Trecho[] {
+  type No = { tag: string; cor: Cor; fundo: string; oculto: boolean }
+  const pilha: No[] = [{ tag: '#raiz', cor: { tipo: 'var', nome: '--text-body' }, fundo: 'science-50', oculto: false }]
+  const trechos: Trecho[] = []
+  for (const parte of html.split(/(<[^>]+>)/)) {
+    if (parte === '') continue
+    const tag = /^<(\/?)([a-z0-9]+)([^>]*?)(\/?)>$/i.exec(parte)
+    if (!tag) {
+      const topo = pilha[pilha.length - 1]
+      const texto = parte.trim()
+      if (texto && !topo.oculto && topo.tag !== 'option') trechos.push({ texto, cor: topo.cor, fundo: topo.fundo, tag: topo.tag })
+      continue
+    }
+    const [, fecha, nome, atributos, autoFecha] = tag
+    if (fecha) {
+      pilha.pop()
+      continue
+    }
+    const pai = pilha[pilha.length - 1]
+    const classes = (/class="([^"]*)"/.exec(atributos)?.[1] ?? '').split(/\s+/)
+    const corPropria = classes.map((c) => COR_DE_TEXTO.exec(c)?.[1]).find(Boolean)
+    const fundoProprio = classes.map((c) => FUNDO.exec(c)?.[1]).find(Boolean)
+    const cor: Cor = corPropria
+      ? { tipo: 'token', token: corPropria }
+      : /^h[1-4]$/.test(nome)
+        ? { tipo: 'var', nome: '--text-heading' }
+        : pai.cor
+    const no: No = { tag: nome, cor, fundo: fundoProprio ?? pai.fundo, oculto: pai.oculto || classes.includes('sr-only') }
+    if (!VAZIOS.has(nome) && !autoFecha) pilha.push(no)
+  }
+  return trechos
+}
+
+function corEfetiva(cor: Cor, escopo: 'light' | 'dark-island'): Rgb {
+  return cor.tipo === 'token' ? theme.textColor(cor.token, escopo) : theme.cssVar(cor.nome, escopo)
+}
+
+test('AC23/A11Y-ELE-01: todo texto do componente e de cada cartão de resultado ≥ 4,5:1 no tema claro e na ilha clara do tema escuro', () => {
+  const problemas = new Set<string>()
+  let medidos = 0
+  for (const html of TODO_HTML) {
+    for (const trecho of trechosDeTexto(html)) {
+      for (const escopo of ['light', 'dark-island'] as const) {
+        medidos += 1
+        const r = truncate2(contrastRatio(corEfetiva(trecho.cor, escopo), theme.paletteColor(trecho.fundo, escopo)))
+        const cor = trecho.cor.tipo === 'token' ? trecho.cor.token : `var(${trecho.cor.nome})`
+        if (r < 4.5) problemas.add(`<${trecho.tag}> "${trecho.texto}" ${cor} sobre ${trecho.fundo} (${escopo}): ${r}`)
+      }
     }
   }
-  // Botões: texto branco sobre brand-600 (ativo) e slate-600 (desabilitado antes da hidratação).
+  assert.ok(medidos > 1000, `poucos trechos medidos: ${medidos}`)
+  // Os títulos dos cartões (o caso da A11Y-ELE-01) estão entre os trechos medidos.
+  const titulos = HTML_RESULTADOS.flatMap(([, html]) => trechosDeTexto(html)).filter((t) => /^h[23]$/.test(t.tag)).map((t) => t.texto)
+  for (const titulo of ['Resultado', 'Sem resultado', 'Avisos']) assert.ok(titulos.includes(titulo), titulo)
+  // Botão de envio: texto branco sobre brand-600 (ativo) e slate-600 (desabilitado antes da hidratação).
   const branco: Rgb = [255, 255, 255]
   for (const fundo of ['brand-600', 'slate-600']) {
     const r = truncate2(contrastRatio(branco, theme.paletteColor(fundo)))
-    if (r < 4.5) problemas.push(`branco sobre ${fundo}: ${r}`)
+    if (r < 4.5) problemas.add(`branco sobre ${fundo}: ${r}`)
   }
-  assert.deepEqual(problemas, [])
+  assert.deepEqual([...problemas], [])
 })

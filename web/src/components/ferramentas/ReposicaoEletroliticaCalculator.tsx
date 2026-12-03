@@ -126,19 +126,23 @@ function CampoDecimal<K extends string>({ id, label, hint, erro }: { id: K; labe
 
 // ─── Resultado ───────────────────────────────────────────────────────────────
 
-/** Cartão do resultado ou do bloqueio (o estado é dito em texto, não só por cor). */
+/**
+ * Cartão do resultado ou do bloqueio (o estado é dito em texto, não só por cor). Os títulos
+ * (h2/h3) levam a cor de texto EXPLÍCITA do cartão: a regra global `h1–h4 { color:
+ * var(--text-heading) }` daria #EEF3FA no tema escuro, sobre o cartão claro (A11Y-ELE-01).
+ */
 export function ResultadoEletrolitos({ apresentacao }: { apresentacao: Apresentacao }) {
   if (apresentacao.status === 'blocked') {
     return (
       <div className="rounded-2xl border border-red-300 bg-red-50 p-5 text-red-800">
-        <h2 className="font-display text-base font-bold">{apresentacao.titulo}</h2>
+        <h2 className="font-display text-base font-bold text-red-800">{apresentacao.titulo}</h2>
         <p className="mt-2 text-sm">{apresentacao.mensagem}</p>
       </div>
     )
   }
   return (
     <div className="space-y-4 rounded-2xl border border-slate-300 bg-slate-50 p-5 text-slate-900">
-      <h2 className="font-display text-base font-bold">{apresentacao.titulo}</h2>
+      <h2 className="font-display text-base font-bold text-slate-900">{apresentacao.titulo}</h2>
       <dl className="space-y-2 text-sm">
         {apresentacao.linhas.map((linha) => (
           <div key={linha.rotulo} className="flex flex-wrap justify-between gap-2">
@@ -149,7 +153,7 @@ export function ResultadoEletrolitos({ apresentacao }: { apresentacao: Apresenta
       </dl>
       {apresentacao.nota ? <p className="text-sm text-slate-700">{apresentacao.nota}</p> : null}
       <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-900">
-        <h3 className="text-sm font-bold">{T['TXT-UI-27']}</h3>
+        <h3 className="text-sm font-bold text-amber-900">{T['TXT-UI-27']}</h3>
         <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">
           {apresentacao.avisos.map((aviso) => (
             <li key={aviso}>{aviso}</li>

@@ -9,7 +9,7 @@
 | Item | Definição |
 |---|---|
 | Interruptor | **Um único**, versionado: `web/src/lib/clinical/eletrolitos-state.ts`, constante `ELETROLITOS_ESTADO: 'blocked' \| 'pilot' \| 'released' \| 'suspended'` (hoje `'blocked'`; vira `'pilot'` só na Onda D, com o termo assinado) |
-| Efeito no motor | O motor lê o estado **a cada chamada** (parâmetro com padrão igual à constante; só os testes passam outro valor): com valor diferente de `'pilot'`/`'released'`, devolve `blocked` (`ELE_SUSPENSO`) para qualquer entrada, inclusive com a página já carregada (plano §9 `:281`). Ativo desde a Onda B |
+| Efeito no motor | O motor lê o estado **a cada chamada** (parâmetro com padrão igual à constante; só os testes passam outro valor; o guardrail `reposicao-eletrolitica-interface.test.ts` falha se algum arquivo de `src/` chamar o motor com mais de um argumento ou se o componente, a apresentação ou o leitor citarem o estado): com valor diferente de `'pilot'`/`'released'`, devolve `blocked` (`ELE_SUSPENSO`) para qualquer entrada, inclusive com a página já carregada (plano §9 `:281`). Ativo desde a Onda B |
 | Efeito na página | Com valor diferente de `'pilot'`/`'released'`, a página mostra `ClinicalReviewNotice` e não monta o componente (Onda D) |
 | Como acionar | Trocar a constante para `'suspended'`, rodar `npm test` e `npm run build`, e publicar (deploy). Rollback fail-closed = reverter o commit de reativação |
 | Quem aciona | O dono decide; o @devops publica (push/deploy exclusivos) |

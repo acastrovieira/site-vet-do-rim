@@ -4,6 +4,13 @@ Documento curto para o médico veterinário responsável. É só uma **vista** d
 
 **Situação hoje:** a calculadora continua **fora do ar** (página "em revisão clínica", fora do Google). Magnésio, o fósforo de 0,045 mmol/kg/h, Fluidoterapia e Dieta renal continuam contidos. Nada vai ao ar sem a sua assinatura.
 
+**Andamento técnico (2026-12-03, ainda sem nada no ar):**
+
+- O fósforo IV já está no motor: os casos P01 a P08 abaixo são o que o motor calcula, sem nenhum valor alterado. A taxa é sempre 0,02 mmol/kg/h; 0,045 não existe no código novo.
+- A tela nova (potássio, bicarbonato, cálcio e fósforo IV; magnésio só como nota) foi construída e testada, mas **nenhuma página a monta**: a página continua "em revisão clínica" até a sua assinatura (Onda D). O cálcio segue sem fechar (perguntas 5 e 6): a tela mostra o volume como `PENDENTE`, sem número.
+- Ajuste da conta do teto do potássio, sem mudar nenhum caso: a dose passou a ser calculada como concentração × vazão ÷ (peso × 1000), a mesma fórmula escrita em outra ordem. Antes, um caso antigo (6 kg, 50 mL/h, 60 mEq/L, dose exatamente 0,5) dava 0,5000000000000001 pelo arredondamento do computador e era bloqueado. Agora dá 0,5 e mostra a dose ("igual ao teto não passa"). Não há tolerância: 0,504 continua bloqueado.
+- Textos novos para aprovar (pergunta 9): os 4 avisos do fósforo com as suas palavras (TXT-P-04 a TXT-P-07) e os rótulos da tela (abas, campos, botão, títulos, TXT-UI-01 a TXT-UI-40), todos em 01 §6 como `proposta — PENDENTE`.
+
 **Importante:** nenhum agente teve acesso aos livros e ao artigo. Os números abaixo vêm só das suas decisões de 2026-12-03 e, onde você ainda não respondeu, do padrão mais conservador (não calcular). O status de cada fonte é o que você declarou.
 
 ## 1. Casos de referência: o que a calculadora mostra

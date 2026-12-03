@@ -136,3 +136,17 @@ Item 3 perfeito mantenha a possibilidade de digitar se um fluido não estiver li
 ```
 
 O item 3 deixa de ser interpretação: lista de soluções com o K⁺ de cada uma **e** digitação livre para fluido fora da lista. O item 6 (tempo de infusão) segue pendente.
+
+### Tempo de infusão do cálcio — decisão do dono (2026-12-03, literal)
+
+Pergunta feita: se o cão usa o mesmo tempo de infusão do gato (10–20 minutos, redação do item 6, BSAVA 10ª ed., parte A, p. 60), onde isso está escrito e se a redação vale para as duas espécies.
+
+```text
+Sim mantém o mesmo tempo e fonte para ambos os casos
+```
+
+Decisão: o texto do item 6 para gluconato de cálcio 10% IV na hipocalcemia vale para **cão e gato**, com a mesma fonte (BSAVA Small Animal Formulary, 10ª ed., parte A, p. 60), declarada pelo dono:
+
+> "Administrar lentamente, ao longo de 10–20 minutos, conforme a resposta. Monitorar o ECG, se possível. Se ocorrer bradicardia ou encurtamento do intervalo QT, reduzir a velocidade ou interromper temporariamente."
+
+Leitura do agente (a confirmar): a redação foi dada para o **gluconato**. Para o cloreto de cálcio 10% em cão não há texto de tempo de infusão decidido; a tela não mostra tempo de infusão nesse caso.

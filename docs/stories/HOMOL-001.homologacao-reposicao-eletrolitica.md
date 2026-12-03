@@ -765,7 +765,67 @@ Ordem do orquestrador durante a Onda B: o dono conferiu as obras e as regras de 
 
 ## QA Results
 
-_(a preencher pelo @qa em `*qa-gate`)_
+### Gate técnico PARCIAL (Ondas A revisada, B até B5, F e C): **CONCERNS** (2026-12-03, Quinn @qa, iteração 1)
+
+Gate: [`docs/qa/gates/HOMOL-001-homologacao-reposicao-eletrolitica.yml`](../qa/gates/HOMOL-001-homologacao-reposicao-eletrolitica.yml). Delta `4b4dc69..4b7e337` (18 commits). Sou independente dos executores: reexecutei os gates e não usei os relatórios do @dev como evidência.
+
+**Status da story:** não muda. Não vai a Done neste gate. Estado técnico: Ondas A revisada, B (até B5), F e C prontas e **contidas**, aguardando o dono (B6 = perguntas 5 e 6; Onda D = assinaturas e decisões). Atualizar o campo Status é com o @po/@dev.
+
+**Gates reexecutados:**
+- `lint`, `typecheck`, `test` (**848/848**, piso OK; `src/lib/**` 92,84 / 92,53 / 94,56) e `build`: verdes.
+- Arquivos novos e o motor: todos 100/100/100.
+- `check:edge` e `check:migrations` (44, sem mudança): PASS.
+- Supply chain (680 pacotes) e `check:audit`: verdes. O `check:audit` roda em `web/`; na raiz o script não existe.
+- E2E `public` (config local não versionado, Chromium 1243, `--trace off`, env de placeholder): **157 passed, 4 skipped, 1 failed**. A falha é a `planilha-dois-exames`, intermitente e fora do escopo: passou 5/5 no HEAD e 5/5 em `4b4dc69`.
+- `iris-unificada` CLIN-007: flaky **pré-existente**, e não regressão. Falhou em 7/95 no HEAD e em 5/95 em `4b4dc69` (worktree com build próprio). O teste lê a região viva sem esperar (TEST-ELE-01).
+
+**Recálculo independente:**
+- Script do @qa fora do repositório, em aritmética racional exata, só com as decisões do dono. Os 63 casos numéricos coincidem com a fixture e com o motor em status, reasonCode, faixa, avisos e texto exibido. Os brutos diferem só no último bit de ponto flutuante (K29, B04, B05, P01), sem efeito no exibido.
+- Força bruta perto do teto: 100.679 casos. O motor **nunca** libera dose exata acima de 0,5 e nunca exibe mais de 0,500.
+- Ele ainda **bloqueia** 44 de 6.012 combinações exatamente iguais a 0,5 (0,73%; a ordem antiga bloqueava 931). Exemplo: 64,6 kg, 380 mL/h, K⁺ 1,9 + fluido-base 5. Isso contraria "igual ao teto não excede" (**CLIN-ELE-01**, medium, sentido conservador).
+- Fuzz do leitor ao motor: 0 exceções e nenhum NaN, Infinity ou negativo exibido.
+
+**Mutações do @qa:** 32, todas **detectadas**. Cobrem as regras clínicas dos 4 módulos, a exibição, o estado `pilot`/`released`, páginas `noindex` e contida montando o componente novo, a limpeza de resultado, o leitor e a mensagem exata do dono. Nenhuma mutação clínica escapou.
+
+**Contenção (invariante 5):**
+- Página, `app/` inteiro, sitemap, Fluidoterapia, Dieta, `supabase/` e `eletrolitos.cases.ts`: diff vazio.
+- Build: nenhum texto ou código da calculadora nova ou da legada no HTML, RSC ou chunks, nem em `.next/static` e `.next/server`.
+- O estado falha fechado.
+- O legado só mudou no cabeçalho e no import.
+- O harness de render é só de teste.
+- `style={{` 147 → 147.
+
+**Interface:** a revisão está no gate (`interface_review`).
+- O que o render no servidor **não** prova: interação e hidratação reais, leitor de tela, axe dentro da página real, comportamento sem JS no navegador.
+- Meu axe sobre o HTML do servidor com o CSS do build: 0 violações no tema claro. No **tema escuro**, os títulos do cartão de resultado e de bloqueio e "Avisos" ficam com contraste de cerca de 1,0:1 (**A11Y-ELE-01**, medium).
+- **Decisão C0/D-T5 (@qa):** a prova obrigatória do axe dos estados com resultado é o spec `reposicao-eletrolitica-autenticado.spec.ts`, com a página montada, 2 temas e 0 violações, executado antes da Onda D. Até lá, o @dev versiona um teste de axe sobre o HTML do servidor com o CSS do build, que complementa o spec e não o substitui.
+
+**Achados:** 0 high ou crítico.
+- Medium:
+  - CLIN-ELE-01: igualdade ao teto, residual.
+  - A11Y-ELE-01: títulos no tema escuro.
+  - UX-ELE-01: o resultado do K⁺ não repete a concentração do KCl nem o frasco; os selects vêm com a primeira opção.
+  - TEST-ELE-01: CLIN-007 flaky, pré-existente.
+- Low ou info: TEST-ELE-02, UX-ELE-02 (sem teto nos campos novos e notação científica no exibido), PARSE-ELE-01, e DOC-ELE-01 a DOC-ELE-05. Entre eles: a ordem do teto ainda antiga no AC1/AC13; o PARA-O-DONO mostra volumes do cálcio que a tela não mostra; o pacote de hashes sem a apresentação e o estado; hashes de commit antigos na File List.
+
+**Documentos:**
+- 01–09 e `PARA-O-DONO.md` só com regras vigentes, fontes no status declarado pelo dono e assinaturas PENDENTE. Nenhuma conferência atribuída a agente.
+- Conferi 31 linhas ou casos do PARA-O-DONO contra a saída real: batem, exceto o DOC-ELE-02 e a frase do teto (CLIN-ELE-01).
+- `HOMOL-001.1-requisitos-do-dono-bomba-separada.md` não vazou para o código.
+
+**PR para o `main` com a página contida:** nada impede. Push e PR só pelo @devops, com confirmação do dono.
+
+**Condições para a Onda D** (lista completa no gate, `wave_d_conditions`):
+- Respostas do dono (inclusive 5 e 6 para fechar o cálcio).
+- Fontes completas, inclusive as concentrações de KCl.
+- Golden e textos aprovados.
+- Termo assinado, com as ressalvas e a verificação do item 5. Este gate entrega a evidência para essa verificação.
+- CLIN-ELE-01 resolvido ou aceito por escrito.
+- A11Y-ELE-01 corrigido.
+- UX-ELE-01 decidido.
+- Spec autenticado executado com axe.
+- AC25 a AC31.
+- Canal de incidente e runbook.
 
 ## Change Log
 
@@ -781,6 +841,7 @@ _(a preencher pelo @qa em `*qa-gate`)_
 | 2026-12-03 | 0.7.0 | Revalidated GO (9/10) — Status: InProgress (interrompida) → Ready (retomada). Liberadas A revisada → B → C → F; cálcio fecha após as perguntas 5 e 6; D condicionada ao dono. | @po |
 | 2026-12-03 | 0.7.1 | Status: Ready → InProgress (@dev, YOLO). Onda A revisada (A-R1 a A-R4; `5434d7b` + `0e8403a`) e Onda B até B5 (`31a7f54` B0, `a2665b1` B1b, `df0ef8c` B2–B4, `7ad2bc4` B5): motor `eletrolitos-1.0.0` no caminho antigo, legado congelado, 68 golden com igualdade exata (K28–K30 pela decisão do dono sobre K⁺ < 2,0, aviso ELE-K-08 só nessa faixa, pergunta 16), delta 18 iguais / 6 P1 / 3 TETO-BLOQUEIO / 11 D-T1a / 1 ORDEM-D-T2; 823 testes verdes, piso OK, build ok. B6 aguarda as perguntas 5 e 6. Página segue contida. | @dev |
 | 2026-12-03 | 0.7.2 | @dev (YOLO): ORDEM-D-T2 resolvido sem tolerância (multiplicação antes da divisão; nenhum golden mudou; delta 19 iguais / 0 ORDEM-D-T2); Onda F no motor (`calcularFosforoIV`, P01–P08 com igualdade exata); Onda C/F: componente novo com 4 abas e nota do magnésio, não montado por nenhuma página, provado por apresentação pura, HTML renderizado no servidor, guardrails (estado nunca passado ao motor, alcance, privacidade) e spec autenticado dormente; ELE-K-08 transcrito nas Dev Notes (autorização do orquestrador); TXT-UI-01 a 40 e TXT-P-04 a 07 como proposta — PENDENTE. 848 testes verdes, piso OK, build ok, E2E público 157 passed. Página segue contida; B6 e Onda D pendentes. | @dev |
+| 2026-12-03 | 0.7.3 | `@qa *qa-gate` técnico **parcial** (Ondas A revisada, B até B5, F e C): **CONCERNS**. Gates reexecutados verdes (848/848; E2E public 157/4/1, com a falha intermitente fora do escopo). Recálculo independente exato sem divergência. 32 mutações detectadas. Contenção provada no build. Achados medium: CLIN-ELE-01, A11Y-ELE-01, UX-ELE-01 e TEST-ELE-01 (pré-existente). Decisão C0/D-T5 registrada. Status inalterado (não vai a Done); aguardando o dono (B6, Onda D). Gate: `docs/qa/gates/HOMOL-001-homologacao-reposicao-eletrolitica.yml`. | @qa |
 
 ## Perguntas ao dono ainda abertas
 

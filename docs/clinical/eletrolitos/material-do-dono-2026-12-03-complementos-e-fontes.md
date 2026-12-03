@@ -171,3 +171,24 @@ Ml / hora ajustando o cálculo pela concentração após diluição, não conhe�
 3. Fósforo com sinal (">16,1", "<0,2") é recusado, sem cálculo, com pedido de correção.
 4. Fosfato: a tela mostra o volume total e a taxa em mL/h. Há diluição "se houver necessidade", e a taxa em mL/h usa a concentração após a diluição. Único produto: fosfato de potássio VMG. **Faltam dados do dono** para a diluição: quando ela é necessária, com qual diluente e para qual concentração ou volume final. Sem isso, nenhuma regra de diluição entra.
 5. O K⁺ do fosfato de potássio entra na soma do teto de 0,5 mEq/kg/h. Isso **revoga** a decisão anterior (aviso fixo de que o K⁺ do fosfato não é somado). Falta definir como a aba de potássio recebe esse valor.
+
+## Respostas do dono às perguntas 6 a 10 da HOMOL-001.2 (2026-12-03, literal)
+
+Perguntas feitas: (6) arredondamento dos novos volumes (mL de fosfato, mL de bicarbonato, mg de cálcio elementar): trunca para baixo como no cálcio ou arredonda, e o mg de cálcio elementar parte do volume exato ou do exibido; (7) bicarbonato em mL: sempre 8,4% ou com seletor, e se o total de 100% também aparece em mL; (8) dois avisos de ECG no cálcio: ficam os dois ou o novo substitui o antigo; (9) trocar o texto do fósforo para "de 1,5 a menos de 3,0 mg/dL"; (10) cloreto de cálcio 10% em cão: mesmo texto de 10–20 minutos, outro, ou sem tempo de infusão.
+
+```text
+6 Arredonda para Baixo e usa o volume exato
+7 bicarbonato sempre 8,4% , indicar se precisa diluir e ajusta o cálculo pela
+Diluição qdo necessário
+8 quais são os avisos?
+9 pode trocar sim
+10 mesmo texto é mesma referência
+```
+
+### Leitura do agente (interpretação; o dono pode corrigir)
+
+6. Os novos valores exibidos são arredondados para baixo (truncados); o mg de cálcio elementar parte do volume exato, não do exibido.
+7. Bicarbonato sempre a 8,4%, sem seletor. O dono quer indicação de diluição e ajuste do cálculo pela diluição. **Faltam dados do dono**: quando diluir, diluente, proporção e fonte. Sem isso, nenhuma regra de diluição entra. Não foi respondido se o total de 100% aparece em mL.
+8. Sem decisão; o dono pediu para ver os dois avisos.
+9. Texto do fósforo passa a "de 1,5 a menos de 3,0 mg/dL".
+10. O texto de tempo de infusão (10–20 minutos, BSAVA 10ª ed., parte A, p. 60) vale também para o cloreto de cálcio 10% em cão, com a mesma referência declarada pelo dono.

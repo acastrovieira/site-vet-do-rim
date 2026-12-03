@@ -6,11 +6,11 @@ verdict: PASS
 gate: PASS
 iteration: 1
 status_reason: >-
-  Gate independente sobre ca43fb8..d20a999 (12 commits locais). Todos os gates foram reexecutados pelo @qa e estão
+  Gate independente sobre ca43fb8..350f85b (12 commits locais). Todos os gates foram reexecutados pelo @qa e estão
   verdes: lint, typecheck, test 768/768 com piso, build, check:edge, check:migrations (44), supply chain, audit e E2E
   public 157 passed / 4 skipped / 0 failed (inclui o axe e o spec novo do PDF). Os ACs em escopo (AC1 a AC3, AC5 a
   AC10, AC12 a AC15, AC20 e AC21) foram atendidos com evidência própria. A equivalência de comportamento foi provada por
-  máquina, sem confiar nos artefatos do @dev. (a) Um build próprio de 76b704f (antes do corte da home, em worktree
+  máquina, sem confiar nos artefatos do @dev. (a) Um build próprio de 4dffcc3 (antes do corte da home, em worktree
   temporário) e um build do HEAD, com o mesmo env, dão o mesmo HTML normalizado de /, sha256 f1ac955d…; o HTML bruto e
   o index.rsc só diferem pelo BUILD_ID, e os chunks das 4 rotas são os mesmos. (b) Os sha256 de CSV/XLSX fixados em
   lab-export-output.test.ts batem com a rota monolítica de ca43fb8, rodando o teste no código-base. As faixas movidas
@@ -26,12 +26,12 @@ status_reason: >-
 reviewer: 'Quinn (@qa)'
 updated: '2026-12-03T12:55:00Z'
 base: ca43fb8
-head: d20a999
-delta_reviewed: 'ca43fb8..d20a999 (12 commits: 84d24dc, 5feec54, 2722afb, 42cc6f3, 6920fa7, 01449ff, 49fed4e, 131499f, 665b1c9, 76b704f, c2b5275, d20a999)'
+head: 350f85b
+delta_reviewed: 'ca43fb8..350f85b (12 commits: 84d24dc, 5feec54, 2722afb, 42cc6f3, 6920fa7, 01449ff, 49fed4e, 131499f, 665b1c9, 4dffcc3, ec3a9b6, 350f85b)'
 branch: claude/epic-babbage-iwn0h6
 hash_rewrite_note: >-
   Os 3 últimos commits tiveram só o trailer da mensagem reescrito depois do relatório do @dev (conteúdo idêntico):
-  12b9a12 -> 76b704f (Onda 6a), ee0ecc5 -> c2b5275 (Onda 6b), c38691f -> d20a999 (fechamento). A story e o STATUS foram
+  12b9a12 -> 4dffcc3 (Onda 6a), ee0ecc5 -> ec3a9b6 (Onda 6b), c38691f -> 350f85b (fechamento). A story e o STATUS foram
   corrigidos para os hashes novos no commit deste gate.
 story_status_transition: 'InReview -> Done (PASS). Pronto em local/CI; nada em produção; push e PR só pelo @devops com confirmação do dono.'
 
@@ -62,7 +62,7 @@ gates_rerun_by_qa:
 equivalence:
   home_html:
     method: >-
-      Build próprio de 76b704f (commit imediatamente anterior ao corte da home) num git worktree temporário (removido)
+      Build próprio de 4dffcc3 (commit imediatamente anterior ao corte da home) num git worktree temporário (removido)
       e build do HEAD, os dois com o mesmo env de placeholder; normalização com normalize-home-html.mjs do @architect
       (BUILD_ID, nomes de chunk JS/CSS e /_next/static/media/), que conferi por leitura e que não apaga conteúdo.
     result: >-
@@ -71,7 +71,7 @@ equivalence:
       chunks das 4 rotas idêntica. Artefatos do @dev em 6b/ (sem env) também conferidos: before/after idênticos a menos
       do BUILD_ID (e602205d…).
     source_level: >-
-      Multiconjunto de linhas (sem indentação) de page.tsx em 76b704f contra page.tsx + home/*: só diferem imports, os
+      Multiconjunto de linhas (sem indentação) de page.tsx em 4dffcc3 contra page.tsx + home/*: só diferem imports, os
       export, os invólucros de função, os banners JSX que viraram comentário JS e as tags <XSection />.
   export_csv_xlsx:
     pinned_bytes: >-
@@ -209,7 +209,7 @@ issues:
     blocking: false
     status: closed
     finding: 'A story e o STATUS citavam os hashes antigos 12b9a12 e ee0ecc5 (trailer reescrito).'
-    resolution: 'Corrigidos para 76b704f e c2b5275 no commit deste gate.'
+    resolution: 'Corrigidos para 4dffcc3 e ec3a9b6 no commit deste gate.'
   - id: DOC-002
     severity: info
     category: docs

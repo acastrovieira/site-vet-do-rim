@@ -20,9 +20,10 @@ import {
   CONSTANTES_ELETROLITOS,
 } from './support/characterization/eletrolitos.cases.ts'
 import { loadTsxModule, submitComponentForm, type FormFields } from './support/characterization/harness.ts'
-import * as motor from '../../src/lib/reposicao-eletrolitica-calculator.ts'
+import * as motor from '../../src/lib/reposicao-eletrolitica-legado.ts'
 
-const COMPONENTE = 'components/ferramentas/ReposicaoEletroliticaCalculator.tsx'
+// HOMOL-001 AC14 c: linha de base congelada movida intacta para os arquivos legados (git mv).
+const COMPONENTE = 'components/ferramentas/ReposicaoEletroliticaLegado.tsx'
 const CONSTANTES = Object.keys(CONSTANTES_ELETROLITOS)
 const componente = await loadTsxModule(COMPONENTE, ['PotassioCalc', 'BicarbonatoCalc', 'CalcioCalc', 'FosforoCalc', 'MagnesioCalc'])
 

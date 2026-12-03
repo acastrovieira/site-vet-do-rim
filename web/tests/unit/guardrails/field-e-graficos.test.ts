@@ -35,7 +35,8 @@ const SHARED_FIELD = 'src/components/ui/Field.tsx'
 const CONTAINED_WITH_LOCAL_FIELD = [
   'src/components/ferramentas/DietaRenalCalculator.tsx',
   'src/components/ferramentas/FluidoterapiaCalculator.tsx',
-  'src/components/ferramentas/ReposicaoEletroliticaCalculator.tsx',
+  // HOMOL-001 AC17 e: o componente antigo da Reposição virou linha de base legada (harness).
+  'src/components/ferramentas/ReposicaoEletroliticaLegado.tsx',
 ]
 
 /** Definição local de componente de campo: `function Field(`, `const InputField =`, etc. */

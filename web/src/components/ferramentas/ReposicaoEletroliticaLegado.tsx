@@ -17,7 +17,7 @@ import {
   type FosforoRes,
   type KRes,
   type MagnesioRes,
-} from '@/lib/reposicao-eletrolitica-calculator'
+} from '@/lib/reposicao-eletrolitica-legado'
 
 // Motores (K_TABLE, constantes e as cinco contas) em
 // src/lib/reposicao-eletrolitica-calculator.ts (ITER-004, AC8). Aqui ficam só a

@@ -18,8 +18,8 @@ import {
 
 const K_OK = { kSerum: '2,5', weight: '10', fluidRate: '50', bagSize: '250', kclConc: '2.56' }
 
-test('os limites são exatamente os min/max do HTML do componente atual', () => {
-  const html = readFileSync(resolve(import.meta.dirname, '../../src/components/ferramentas/ReposicaoEletroliticaCalculator.tsx'), 'utf8')
+test('os limites são exatamente os min/max do HTML do componente antigo (legado)', () => {
+  const html = readFileSync(resolve(import.meta.dirname, '../../src/components/ferramentas/ReposicaoEletroliticaLegado.tsx'), 'utf8')
   const atributos = (id: string) =>
     [...html.matchAll(new RegExp(`<input id="${id}"[^>]*min="([\\d.]+)" max="([\\d.]+)"`, 'g'))].map((m) => [Number(m[1]), Number(m[2])])
   const esperado: Record<CampoComLimite, number[]> = {

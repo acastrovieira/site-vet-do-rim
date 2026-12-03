@@ -2,13 +2,17 @@
 
 Status: AGUARDANDO ASSINATURA
 
-- **Story:** `HOMOL-001` (artefato 8; checklist §3 item 8 e §4). Refeito em 2026-12-03 (tarefa A-R1) com as regras da "Revisão clínica do dono após conferência das obras (2026-12-03)".
-- **Versão do motor:** `eletrolitos-1.1.0`
+- **Story:** `HOMOL-001` (artefato 8; checklist §3 item 8 e §4). Refeito em 2026-12-03 (tarefa A-R1) com as regras da "Revisão clínica do dono após conferência das obras (2026-12-03)" e atualizado na Onda E (tarefa E5) com as respostas finais do dono (`respostas-do-dono-2026-12-03-rodada-final.md`).
+- **Versão do motor:** `eletrolitos-1.1.0` (a assinatura vale só para esta versão; qualquer mudança de regra, texto ou arredondamento gera nova versão e nova assinatura, AC11)
 - **sourceSetVersion:** `eletrolitos-fontes-PENDENTE`
 - **Commit do pacote:** [PREENCHER NA ONDA D]
 - **Data:** [PREENCHER NA ONDA D]
-- **Estado a liberar:** `pilot` (D-acesso: [PREENCHER — DONO]; recomendação da story: só veterinários logados, `VetOnlyGate`; pergunta 13)
-- **Indexação:** [PREENCHER — DONO] (padrão da story: `noindex` e fora do sitemap durante o piloto; pergunta 13)
+- **Estado a liberar:** `pilot`
+- **Acesso:** só veterinário logado, `VetOnlyGate`, como a IRA (resposta 13 do dono, 2026-12-03, "Só veterinário logado")
+- **Indexação:** ao reativar, sai o `noindex` e a página entra no sitemap (resposta 14 do dono, 2026-12-03, "Indexar já")
+- **Suspensão de emergência:** constante versionada `ELETROLITOS_ESTADO`, por novo deploy (resposta 15 do dono, 2026-12-03, "Por novo deploy"); canal de incidente e plantão PENDENTES DO DONO (`09` §2)
+- **Aviso de responsabilidade (AC36, `TXT-GER-08`, proposta — PENDENTE de aprovação do dono):** fixo em todas as abas e em todo cartão de resultado e de bloqueio: "As doses e os cálculos desta ferramenta são uma recomendação, não uma prescrição. Exigem supervisão e podem ser ajustados pelo clínico. A responsabilidade final é do médico veterinário responsável pela prescrição e pelo uso da ferramenta."
+- **Módulos liberados (AC37):** [PREENCHER NA ONDA D] (candidatos: potássio, bicarbonato, cálcio, fósforo IV; só entra o módulo com fonte completa marcada pelo dono no `02` e no `06`; a lista é a mesma da constante versionada lida pelo componente e pelo guardrail AC28)
 - conferência pessoal das fontes: PENDENTE
 - verificação da implementação do potássio e dos limites no código pelo dono: PENDENTE
 
@@ -16,9 +20,9 @@ A segunda linha vem da frase final do dono na revisão (item 5): "A implementaç
 
 ## 1. Escopo exato
 
-**Homologa:** K⁺ pela tabela 5-2 com teto único de 0,5 mEq/kg/h sobre o K total (K⁺ do fluido-base + KCl), bloqueio a partir de K⁺ 5,0 mEq/L, aviso de diurese e função renal e, na faixa K⁺ < 2,0, aviso de concentração acima de 60 mEq/L; HCO₃⁻ por déficit de base (0,3 × peso × déficit), extremos 25%–50%; Ca²⁺ IV inicial por espécie e apresentação com cálcio ionizado obrigatório, sem cloreto no gato; P IV com fósforo sérico < 1,5 mg/dL a 0,02 mmol/kg/h por 6 h.
+**Homologa:** K⁺ pela tabela 5-2 com teto único de 0,5 mEq/kg/h sobre o K total (K⁺ do fluido-base + KCl), excedeu → bloqueio sem números, bloqueio a partir de K⁺ 5,0 mEq/L, aviso de diurese e função renal e aviso de concentração sempre que o K total na bolsa passar de 60 mEq/L; HCO₃⁻ pelo base excess com sinal (déficit = |BE|; zero ou positivo bloqueia; 0,3 × peso × déficit), extremos 25%–50% e o total da fórmula identificado como total, não como dose; Ca²⁺ IV inicial por espécie e apresentação com cálcio ionizado obrigatório em mmol/L, fora da faixa bloqueia nos dois sentidos, volume com 2 casas truncado, sem cloreto no gato; P IV com fósforo sérico < 1,5 mg/dL a 0,02 mmol/kg/h por 6 h; aviso fixo de responsabilidade.
 
-**Exclui:** magnésio; fósforo 0,045 mmol/kg/h ("grave"); cálcio elementar; reposição subsequente de cálcio; opções de reajuste do potássio; bomba separada de potássio (`HOMOL-001.1`); Fluidoterapia; Dieta renal.
+**Exclui:** magnésio; fósforo 0,045 mmol/kg/h ("grave"); cálcio elementar; reposição subsequente de cálcio; opções de reajuste do potássio; bomba separada de potássio (`HOMOL-001.1`); lista de fluidos-base, mL de NaHCO₃ 8,4%, mL de fosfato, tetos dos campos novos e textos antigos conferidos (`HOMOL-001.2`, AC37); Fluidoterapia; Dieta renal.
 
 Documentos do pacote: `01-especificacao-clinica.md` a `09-plano-monitoramento-rollback.md` nesta pasta.
 
@@ -44,19 +48,21 @@ Preenchidos na Onda D por `web/scripts/hash-pacote-homologacao.mjs`; devem ser i
 
 ## 3. Ressalvas ao plano de revalidação (uma linha cada; nenhuma muda o cálculo)
 
+O dono aceitou as 7 ressalvas na rodada final (resposta 17, "Aceito todas"); a coluna "Aceita" transcreve essa resposta. A justificativa de cada uma e a assinatura do termo continuam do dono.
+
 | # | Ressalva | Aceita (sim/não) | Justificativa do dono |
 |---|---|---|---|
-| 1 | Potássio: o plano (§3 `:40`) bloqueia com função renal/diurese não avaliadas; a decisão P2 **só avisa** | [PREENCHER — DONO] | [PREENCHER — DONO] |
-| 2 | Bicarbonato: o plano (§3 `:41`) exige gasometria/contexto, amostra com data, alvo homologado, perfusão, ventilação, sódio e causa provável; a decisão usa o déficit de base da gasometria, sem data da amostra, perfusão, ventilação, sódio nem causa | [PREENCHER — DONO] | [PREENCHER — DONO] |
-| 3 | Cálcio: o plano (§3 `:42`) exige indicação, monitoramento e limite do produto; a decisão exige o cálcio ionizado **sem corte** (não julga a indicação), traz limites por espécie e produto e só **avisa** a monitorização eletrocardiográfica | [PREENCHER — DONO] | [PREENCHER — DONO] |
-| 4 | Potássio: o plano (§3 `:40`, K-06) exige bomba de infusão e monitoramento; não exigidos | [PREENCHER — DONO] | [PREENCHER — DONO] |
-| 5 | Fósforo: o plano (§3 `:43`) exige função renal, unidade, plano de monitoramento, cálcio e magnésio; a decisão exige só o fósforo medido e só avisa a contraindicação | [PREENCHER — DONO] | [PREENCHER — DONO] |
-| 6 | Fontes: o plano (§6 `:184`) exige URL primária e checksum; as fontes são impressas | [PREENCHER — DONO] | [PREENCHER — DONO] |
-| 7 | Potássio: a tabela 5-2 inclui 5,0 na faixa 3,6–5,0; a P1 bloqueia 5,0 | [PREENCHER — DONO] | [PREENCHER — DONO] |
+| 1 | Potássio: o plano (§3 `:40`) bloqueia com função renal/diurese não avaliadas; a decisão P2 **só avisa** | sim (resposta 17 do dono, 2026-12-03, "Aceito todas") | [PREENCHER — DONO] |
+| 2 | Bicarbonato: o plano (§3 `:41`) exige gasometria/contexto, amostra com data, alvo homologado, perfusão, ventilação, sódio e causa provável; a decisão usa o déficit de base da gasometria, sem data da amostra, perfusão, ventilação, sódio nem causa | sim (resposta 17 do dono, 2026-12-03, "Aceito todas") | [PREENCHER — DONO] |
+| 3 | Cálcio: o plano (§3 `:42`) exige indicação, monitoramento e limite do produto; a decisão exige o cálcio ionizado **sem corte** (não julga a indicação), traz limites por espécie e produto e só **avisa** a monitorização eletrocardiográfica | sim (resposta 17 do dono, 2026-12-03, "Aceito todas") | [PREENCHER — DONO] |
+| 4 | Potássio: o plano (§3 `:40`, K-06) exige bomba de infusão e monitoramento; não exigidos | sim (resposta 17 do dono, 2026-12-03, "Aceito todas") | [PREENCHER — DONO] |
+| 5 | Fósforo: o plano (§3 `:43`) exige função renal, unidade, plano de monitoramento, cálcio e magnésio; a decisão exige só o fósforo medido e só avisa a contraindicação | sim (resposta 17 do dono, 2026-12-03, "Aceito todas") | [PREENCHER — DONO] |
+| 6 | Fontes: o plano (§6 `:184`) exige URL primária e checksum; as fontes são impressas | sim (resposta 17 do dono, 2026-12-03, "Aceito todas") | [PREENCHER — DONO] |
+| 7 | Potássio: a tabela 5-2 inclui 5,0 na faixa 3,6–5,0; a P1 bloqueia 5,0 | sim (resposta 17 do dono, 2026-12-03, "Aceito todas") | [PREENCHER — DONO] |
 
 ## 4. Assinatura (checklist §4)
 
 - **Clínico e Administrador responsável (Nefrologia / Governança Clínica e Técnica):**
   - Nome / CRMV: `________________________________________` · Data: `____/____/______` · Commit / Versão: `______________` · Assinatura: `____________________`
 
-Sem esta assinatura, sem a conferência das fontes marcada no `02`, sem os golden cases assinados no `04`, sem as perguntas 5 e 6 respondidas (cálcio) e sem a verificação do item 5 registrada acima, a página continua contida: o teste `web/tests/unit/guardrails/homologacao-liberacao.test.ts` (Onda D, AC28) impede a reativação.
+Sem esta assinatura, sem a conferência das fontes marcada no `02`, sem os golden cases assinados no `04`, sem os textos da tela aprovados no `01` §6 (inclusive o aviso de responsabilidade), sem o canal de incidente, o plantão e o runbook do `09` e sem a verificação do item 5 registrada acima, a página continua contida: o teste `web/tests/unit/guardrails/homologacao-liberacao.test.ts` (Onda D, AC28) impede a reativação.

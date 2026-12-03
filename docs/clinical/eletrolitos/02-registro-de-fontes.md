@@ -32,7 +32,7 @@ Nota de rodapé declarada pelo dono: teto geral de 0,5 mEq/kg/h para suplementa�
 - DiBartola, cap. 10, p. 270: descreve a variação do volume de distribuição do bicarbonato e usa 0,5 num exemplo para atingir pH 7,2; é outro método, **não implementado** (o dono retirou a atribuição da regra do bicarbonato a esta obra).
 - AAHA 2024, tabela 11 (doses sugeridas de K em mEq/kg/h por faixa): mencionada pelo dono só para dizer que também não sustenta a regra antiga do potássio; não é fonte de regra.
 - Intervalo IV de fósforo de 0,01 a 0,06 mmol/kg/h no livro de DiBartola: contexto informado pelo dono, não fonte de regra (sem associação de 0,045 a um corte sérico).
-- Schenck PA, Chew DJ, Nagode LA, Rosol TJ, cap. 6 da mesma obra de DiBartola: informado antes para o cálcio; não sustenta nenhuma regra vigente (pergunta 8f).
+- Schenck PA, Chew DJ, Nagode LA, Rosol TJ, cap. 6 da mesma obra de DiBartola: informado antes para o cálcio; não sustenta nenhuma regra vigente (pergunta 7e da lista vigente).
 
 ## Uma entrada por regra
 
@@ -164,7 +164,7 @@ Conferência do dono: não se aplica (decisão do dono, sem fonte bibliográfica
 | Campo | Valor |
 |---|---|
 | ruleId | `ELE-K-07` |
-| Regra ou dado (o que conferir) | Excedeu o teto → bloqueio sem dose (padrão da pergunta 1) |
+| Regra ou dado (o que conferir) | Excedeu o teto → bloqueio sem números (resposta 4 do dono) |
 | Origem da regra | padrão conservador da story enquanto o dono não responde, sem fonte bibliográfica |
 | sourceId | não se aplica |
 | sourceSetVersion | `eletrolitos-fontes-PENDENTE` |

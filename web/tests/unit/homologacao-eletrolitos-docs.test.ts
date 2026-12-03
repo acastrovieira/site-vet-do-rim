@@ -13,6 +13,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import test from 'node:test'
 
+import { TEXTOS_INTERFACE } from '../../src/lib/clinical/eletrolitos-apresentacao.ts'
 import * as golden from './support/homologacao/eletrolitos.golden.ts'
 
 const DOCS = resolve(import.meta.dirname, '../../../docs/clinical/eletrolitos')
@@ -49,7 +50,7 @@ const ARTEFATOS: Record<string, readonly string[]> = {
   '07-parecer-lgpd.md': ['# 07 — Parecer de privacidade/LGPD', 'PostHogProvider.tsx', 'K⁺ do fluido-base', 'déficit de base', 'cálcio ionizado', 'envio nativo'],
   '08-termo-de-homologacao.md': ['# 08 — Termo de homologação', 'Status: ', '`eletrolitos-1.1.0`', '## 1. Escopo exato', '## 3. Ressalvas ao plano de revalidação', '## 4. Assinatura', 'Nome / CRMV'],
   '09-plano-monitoramento-rollback.md': ['# 09 — Plano de monitoramento', 'eletrolitos-state.ts', 'ELETROLITOS_ESTADO', 'ELE_SUSPENSO', '## 5. Log permitido'],
-  'PARA-O-DONO.md': ['## 1. Casos de referência', '## 2. Valor no sistema × o que conferir na obra', '## 3. Perguntas em aberto', '## 4. O que assinar e onde'],
+  'PARA-O-DONO.md': ['## 1. Casos de referência', '## 2. Textos da tela para aprovar', '## 3. Fontes: o que está conferido e o que falta', 'Valor no sistema × o que conferir na obra', '## 4. Perguntas em aberto', '## 5. O que assinar e onde'],
 }
 
 /** Linhas de tabela markdown cuja primeira célula casa com `firstCell`. */
@@ -108,8 +109,24 @@ function semSecaoRevogada(file: string, text: string): string {
   return antes + (depois.split(/^## /m).slice(1).map((s) => `## ${s}`).join(''))
 }
 
+/**
+ * E5 (rodada final): o dono decidiu exibir o cálcio elementar e o mL de NaHCO₃ quando houver fonte
+ * (respostas 7 e 8; dado PENDENTE DO DONO, `HOMOL-001.2`). Os fatores só podem ser citados como
+ * pergunta pendente, na linha marcada "a conferir, não usado", na matriz (06) e na vista do dono.
+ */
+const PENDENTE_A_CONFERIR = 'a conferir, não usado'
+const ARQUIVOS_COM_PERGUNTA_PENDENTE = ['06-matriz-rastreabilidade.md', 'PARA-O-DONO.md']
+
+function semPerguntaPendente(file: string, text: string): string {
+  if (!ARQUIVOS_COM_PERGUNTA_PENDENTE.includes(file)) return text
+  return text
+    .split('\n')
+    .filter((linha) => !linha.includes(PENDENTE_A_CONFERIR))
+    .join('\n')
+}
+
 test('A-R1: nenhum documento nem a fixture descreve regra revogada fora do 01 §7', () => {
-  const textos: [string, string][] = Object.keys(ARTEFATOS).map((file) => [file, semSecaoRevogada(file, read(file))])
+  const textos: [string, string][] = Object.keys(ARTEFATOS).map((file) => [file, semPerguntaPendente(file, semSecaoRevogada(file, read(file)))])
   textos.push(['eletrolitos.golden.ts', readFileSync(FIXTURE, 'utf8')])
   const achados: string[] = []
   for (const [file, text] of textos) {
@@ -122,6 +139,26 @@ test('A-R1: nenhum documento nem a fixture descreve regra revogada fora do 01 §
     assert.match(secao, marca, `01 §7 não registra "${nome}"`)
   }
   assert.ok((secao.match(/2026-12-03/g) ?? []).length >= 5)
+})
+
+test('E5: os fatores 9,3/27,2 e "1 mEq/mL" só aparecem como pergunta pendente, nunca como valor usado', () => {
+  for (const file of ARQUIVOS_COM_PERGUNTA_PENDENTE) {
+    const linhas = read(file).split('\n').filter((linha) => linha.includes(PENDENTE_A_CONFERIR))
+    assert.ok(linhas.length > 0, `${file}: sem a pergunta pendente dos fatores`)
+    for (const linha of linhas) assert.match(linha, /HOMOL-001\.2/, `${file}: linha pendente sem HOMOL-001.2`)
+  }
+  const matriz = read('06-matriz-rastreabilidade.md')
+  for (const id of ['HC4', 'CA5']) {
+    const [cells] = rows(matriz, new RegExp(`^${id}$`))
+    assert.ok(cells, `06 sem a linha ${id}`)
+    assert.ok(cells[1].includes(PENDENTE_A_CONFERIR), `${id}: não marcada "${PENDENTE_A_CONFERIR}"`)
+    assert.equal(cells[cells.length - 1], MARCADOR, `${id}: conferência preenchida por agente`)
+  }
+  // O motor e a apresentação não têm constante de conversão (AC15, AC37).
+  for (const arquivo of ['src/lib/reposicao-eletrolitica-calculator.ts', 'src/lib/clinical/eletrolitos-apresentacao.ts']) {
+    const codigo = readFileSync(resolve(import.meta.dirname, '../..', arquivo), 'utf8')
+    assert.doesNotMatch(codigo, /9[.,]3\b|27[.,]2\b|8[.,]4\s*%/, arquivo)
+  }
 })
 
 test('A-R1: a vazão máxima do fluido da tabela 5-2 só aparece no 02 e no 06, como dado não usado', () => {
@@ -307,7 +344,7 @@ test('AC6: a matriz traz todos os ruleIds e a tabela de conferência só com a t
   assert.deepEqual(rows(rastreio, /^ELE-/).map((cells) => cells[0]), [...RULE_IDS])
 
   const linhas = rows(conferencia, /^(?:K|HC|CA|P)\d+$/)
-  assert.deepEqual(linhas.map((cells) => cells[0]), ['K1', 'K2', 'K3', 'K4', 'K5', 'K6', 'K7', 'HC1', 'HC2', 'HC3', 'CA1', 'CA2', 'CA3', 'CA4', 'P1', 'P2', 'P3', 'P4'])
+  assert.deepEqual(linhas.map((cells) => cells[0]), ['K1', 'K2', 'K3', 'K4', 'K5', 'K6', 'K7', 'HC1', 'HC2', 'HC3', 'HC4', 'CA1', 'CA2', 'CA3', 'CA4', 'CA5', 'P1', 'P2', 'P3', 'P4'])
   const marcacao = new RegExp(`^DONO \\(${DATA}\\): .+ \\(marcação do dono: [^/()]+ / [^/()]+\\)$`)
   for (const cells of linhas) {
     const resultado = cells[cells.length - 1]
@@ -320,7 +357,9 @@ test('AC6: a matriz traz todos os ruleIds e a tabela de conferência só com a t
 
 // ─── 08 ─────────────────────────────────────────────────────────────────────
 
-test('AC8: termo aguardando assinatura, com as 7 ressalvas e as duas linhas PENDENTE', () => {
+const ACEITA_RESPOSTA_17 = 'sim (resposta 17 do dono, 2026-12-03, "Aceito todas")'
+
+test('AC8: termo aguardando assinatura, com as 7 ressalvas aceitas pela resposta 17 e as duas linhas PENDENTE', () => {
   const termo = read('08-termo-de-homologacao.md')
   const status = termo.match(/^Status: (.*)$/m)?.[1]
   assert.ok(status === 'AGUARDANDO ASSINATURA' || status === 'ASSINADO', `status "${status}"`)
@@ -331,20 +370,32 @@ test('AC8: termo aguardando assinatura, com as 7 ressalvas e as duas linhas PEND
   const ressalvas = rows(termo, /^[1-9]$/)
   assert.deepEqual(ressalvas.map((cells) => cells[0]), ['1', '2', '3', '4', '5', '6', '7'])
   for (const cells of ressalvas) {
-    if (status === 'AGUARDANDO ASSINATURA') assert.deepEqual(cells.slice(2), [MARCADOR, MARCADOR], `ressalva ${cells[0]} preenchida antes da assinatura`)
+    // "Aceita" transcreve a resposta 17 do dono ("Aceito todas"); a justificativa é só do dono.
+    if (status === 'AGUARDANDO ASSINATURA') assert.deepEqual(cells.slice(2), [ACEITA_RESPOSTA_17, MARCADOR], `ressalva ${cells[0]}: só o dono justifica antes da assinatura`)
   }
+  for (const decidido of ['resposta 13 do dono', 'VetOnlyGate', 'resposta 14 do dono', 'resposta 15 do dono', 'TXT-GER-08', 'Módulos liberados (AC37)']) {
+    assert.ok(termo.includes(decidido), `termo sem "${decidido}"`)
+  }
+  for (const arquivo of ['eletrolitos-apresentacao.ts', 'eletrolitos-state.ts', 'decimal-exato.ts']) assert.match(termo, new RegExp(`\\| \`web/src/lib/clinical/${arquivo.replace('.', '\\.')}\` \\|`), arquivo)
   assert.match(ressalvas[6][1], /tabela 5-2 inclui 5,0 na faixa 3,6–5,0; a P1 bloqueia 5,0/)
   assert.match(termo, /\*\*Exclui:\*\* magnésio; fósforo 0,045 mmol\/kg\/h \("grave"\); cálcio elementar; reposição subsequente de cálcio; opções de reajuste do potássio;.*Fluidoterapia; Dieta renal\./)
 })
 
 // ─── PARA-O-DONO ────────────────────────────────────────────────────────────
 
-test('PARA-O-DONO: as 16 perguntas abertas com o padrão e os golden por grupo', () => {
+test('PARA-O-DONO: as 9 perguntas abertas (o que vale até a resposta e o que destrava), o aviso de responsabilidade e os golden por grupo', () => {
   const vista = read('PARA-O-DONO.md')
-  const perguntas = (vista.split('## 3. Perguntas em aberto')[1] ?? '').split(/^## /m)[0]
+  const perguntas = (vista.split('## 4. Perguntas em aberto')[1] ?? '').split(/^## /m)[0]
   const itens = perguntas.split('\n').filter((linha) => /^\d+\. \*\*/.test(linha))
-  assert.deepEqual(itens.map((linha) => Number(linha.split('.')[0])), Array.from({ length: 16 }, (_, i) => i + 1))
-  for (const linha of itens) assert.match(linha, /\(Padrão: .+\)/, linha)
+  assert.deepEqual(itens.map((linha) => Number(linha.split('.')[0])), Array.from({ length: 9 }, (_, i) => i + 1))
+  for (const linha of itens) {
+    assert.match(linha, /\(Até lá: .+\)/, linha)
+    assert.match(linha, /\*Destrava:\* .+/, linha)
+  }
   for (const grupo of ['### Potássio', '### Bicarbonato', '### Cálcio', '### Fósforo IV', '### Entradas inválidas']) assert.ok(vista.includes(grupo), grupo)
   assert.ok(vista.includes(golden.MENSAGEM_DONO_FOSFORO_ACIMA))
+  // O aviso de responsabilidade aparece em destaque, com o texto exato da proposta (AC36).
+  const textos = (vista.split('## 2. Textos da tela para aprovar')[1] ?? '').split(/^## /m)[0]
+  assert.ok(textos.includes(`> "${TEXTOS_INTERFACE['TXT-GER-08']}"`), 'aviso de responsabilidade fora do destaque ou diferente da apresentação')
+  assert.match(vista, /São 88 casos: potássio 34, bicarbonato 10, cálcio 29, fósforo 8, entradas inválidas 7\./)
 })

@@ -11,7 +11,7 @@ Convenções: "bruto" = número do motor em ponto flutuante, na ordem das opera�
 
 ## Potássio
 
-Tabela 5-2 (p. 107) declarada pelo dono; fronteira ↓ (decisão de implementação do dono); teto **único** de 0,5 mEq/kg/h sobre o K total (K⁺ do fluido-base + KCl), comparado com `>` estrito sobre o valor bruto, antes de qualquer arredondamento (igual ao teto não excede); padrão da pergunta 1: excedeu → `blocked` `ELE_K_ACIMA_TETO`, sem dose. Salvo indicação: frasco 250 mL, KCl 19,1% (2,56 mEq/mL), K⁺ do fluido-base 0. Coluna "Fluido": mL/h e, entre parênteses, mL/kg/h. Em todo `ok` aparecem o aviso P2 (diurese e função renal) e o aviso de que fosfato de potássio e outras infusões simultâneas não estão somados. A vazão máxima do fluido da obra não gera alerta em nenhum caso. **Aviso de concentração (decisões do dono de 2026-12-03, respostas "a" e 10, "Sempre que passar de 60"):** a calculadora avisa que a concentração passa de 60 mEq/L e do risco em acesso periférico sempre que o K total na bolsa (KCl da faixa + K⁺ do fluido-base) for maior que 60 mEq/L, em qualquer faixa, com comparação estrita em decimal exato (regra `ELE-K-08`; casos K01, K17, K22, K28, K29, K30, K32, K33, K34); 60 exato não avisa (K31). Não bloqueia e não muda o cálculo nem o teto. **Teto excedido (resposta 4):** o bloqueio mostra só "O esquema passa de 0,5 mEq/kg/h. Revise a vazão ou a dose.", sem dose.
+Tabela 5-2 (p. 107) declarada pelo dono; fronteira ↓ (decisão de implementação do dono); teto **único** de 0,5 mEq/kg/h sobre o K total (K⁺ do fluido-base + KCl), comparado com `>` estrito sobre o valor bruto, antes de qualquer arredondamento (igual ao teto não excede); resposta 4 do dono: excedeu → `blocked` `ELE_K_ACIMA_TETO`, sem dose. Salvo indicação: frasco 250 mL, KCl 19,1% (2,56 mEq/mL), K⁺ do fluido-base 0. Coluna "Fluido": mL/h e, entre parênteses, mL/kg/h. Em todo `ok` aparecem o aviso P2 (diurese e função renal) e o aviso de que fosfato de potássio e outras infusões simultâneas não estão somados. A vazão máxima do fluido da obra não gera alerta em nenhum caso. **Aviso de concentração (decisões do dono de 2026-12-03, respostas "a" e 10, "Sempre que passar de 60"):** a calculadora avisa que a concentração passa de 60 mEq/L e do risco em acesso periférico sempre que o K total na bolsa (KCl da faixa + K⁺ do fluido-base) for maior que 60 mEq/L, em qualquer faixa, com comparação estrita em decimal exato (regra `ELE-K-08`; casos K01, K17, K22, K28, K29, K30, K32, K33, K34); 60 exato não avisa (K31). Não bloqueia e não muda o cálculo nem o teto. **Teto excedido (resposta 4):** o bloqueio mostra só "O esquema passa de 0,5 mEq/kg/h. Revise a vazão ou a dose.", sem dose.
 
 | ID | K⁺ sérico (mEq/L) | Peso (kg) | Fluido mL/h | K⁺ fluido-base (mEq/L) | Frasco · KCl | KCl da faixa (mEq/L) | KCl no frasco: mEq · mL (exibido) | K total (mEq/L) | Dose: mEq/h · mEq/kg/h (exibido) | Resultado | Regras | Assinatura |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -37,7 +37,7 @@ Tabela 5-2 (p. 107) declarada pelo dono; fronteira ↓ (decisão de implementaç
 | ELE-G-K20 | 3,5 | 10 | 210 (21) | 4,0 | padrão | n/a | sem dose | n/a | não exibida (bruto 5,04 · 0,504) | `blocked` `ELE_K_ACIMA_TETO` (só o KCl daria 0,42) | ELE-K-01, ELE-K-03, ELE-K-06, ELE-K-07 | PENDENTE |
 | ELE-G-K21 | 4,0 | 10 | 250 (25) | 4,0 | padrão | n/a | sem dose | n/a | não exibida (bruto 6 · 0,6) | `blocked` `ELE_K_ACIMA_TETO` (compare K15) | ELE-K-01, ELE-K-03, ELE-K-06, ELE-K-07 | PENDENTE |
 | ELE-G-K22 | 1,9 | 10 | 50 (5) | 5,0 | padrão | 80 | 20,0 · 7,81 | 85,00 | 4,250 · 0,425 | ok | ELE-K-01, ELE-K-02, ELE-K-03, ELE-K-05, ELE-K-06, ELE-GER-02, ELE-K-08 | PENDENTE |
-| ELE-G-K23 | 2,3 | 10 | 50 (5) | **ausente** | padrão | n/a | sem dose | n/a | n/a | `blocked` `ELE_ENTRADA_INVALIDA` (campo obrigatório; pergunta 2) | ELE-K-06, ELE-GER-01 | PENDENTE |
+| ELE-G-K23 | 2,3 | 10 | 50 (5) | **ausente** | padrão | n/a | sem dose | n/a | n/a | `blocked` `ELE_ENTRADA_INVALIDA` (campo obrigatório; resposta 5) | ELE-K-06, ELE-GER-01 | PENDENTE |
 | ELE-G-K24 | 2,3 | 10 | 50 (5) | −1 | padrão | n/a | sem dose | n/a | n/a | `blocked` `ELE_ENTRADA_INVALIDA` | ELE-K-06, ELE-GER-01 | PENDENTE |
 | ELE-G-K25 | 2,5 | 5 | 100 (20) | 0 | 500 mL · KCl 10% (1,34) | n/a | sem dose | n/a | não exibida (bruto 4 · 0,8) | `blocked` `ELE_K_ACIMA_TETO` | ELE-K-01, ELE-K-03, ELE-K-06, ELE-K-07 | PENDENTE |
 | ELE-G-K26 | 2,0 | 5 | 20 (4) | 0 | 1000 mL · KCl 10% (1,34) | 60 | 60,0 · 44,78 | 60,00 | 1,200 · 0,240 | ok | ELE-K-01, ELE-K-02, ELE-K-03, ELE-K-05, ELE-K-06, ELE-GER-02 | PENDENTE |
@@ -120,15 +120,15 @@ Resposta A e item 4 da revisão: fósforo sérico < 1,5 mg/dL calcula 0,02 mmol/
 
 ## Entradas inválidas e limites
 
-D-T1a entra por padrão; limites diferentes dos preservados dependem do dono (D-T1b, perguntas 2 e 10).
+D-T1a entra por padrão; limites diferentes dos preservados dependem do dono (D-T1b; resposta 16, dado PENDENTE DO DONO, `HOMOL-001.2`).
 
 | ID | Entrada | Esperado | Regras | Assinatura |
 |---|---|---|---|---|
 | ELE-G-I01 | campo obrigatório ausente, zero ou malformado (NaN); no base excess, só ausente ou malformado (zero bloqueia por `ELE_HC_BE_NAO_NEGATIVO`) | blocked ELE_ENTRADA_INVALIDA com o campo em missingOrInvalidFields | ELE-GER-01 | PENDENTE |
 | ELE-G-I02 | negativo ou não finito em qualquer campo numérico, **exceto o base excess** (negativo é a entrada normal, resposta 6) | blocked ELE_ENTRADA_INVALIDA | ELE-GER-01 | PENDENTE |
 | ELE-G-I03 | espécie ou apresentação de cálcio **informadas** fora da lista (sem escolha é o I06) | ELE_ENTRADA_INVALIDA (espécie) ou ELE_CA_PRODUTO_DESCONHECIDO (apresentação) | ELE-CA-02 | PENDENTE |
-| ELE-G-I04 | fora dos limites que o navegador já impõe hoje (K⁺ 0,5–8 mEq/L, peso 0,5–200 kg, fluido 1–500 mL/h) | o leitor recusa com erro no campo (preservação; pergunta 10) | ELE-GER-01 | PENDENTE |
-| ELE-G-I05 | K⁺ do fluido-base digitado "0", "0,0", "4,5", "", "−1" ou "1e" | "0" e "0,0" aceitos como 0; "4,5" lido 4,5; "" recusado (obrigatório); "−1" e "1e" recusados (pergunta 2) | ELE-K-06 | PENDENTE |
+| ELE-G-I04 | fora dos limites que o navegador já impõe hoje (K⁺ 0,5–8 mEq/L, peso 0,5–200 kg, fluido 1–500 mL/h) | o leitor recusa com erro no campo (preservação; resposta 16) | ELE-GER-01 | PENDENTE |
+| ELE-G-I05 | K⁺ do fluido-base digitado "0", "0,0", "4,5", "", "−1" ou "1e" | "0" e "0,0" aceitos como 0; "4,5" lido 4,5; "" recusado (obrigatório); "−1" e "1e" recusados (resposta 5) | ELE-K-06 | PENDENTE |
 | ELE-G-I06 | **novo:** frasco, concentração do KCl, espécie ou apresentação **sem escolha** | primeiro render sem nenhuma opção marcada (nenhum `selected`/`checked`; o frasco e o KCl começam em "Escolha"); envio sem escolha → o leitor recusa com "Escolha uma das opções da lista"; no motor, ausente → `ELE_ENTRADA_INVALIDA` com o campo (resposta 11) | ELE-GER-01 | PENDENTE |
 | ELE-G-I07 | **novo:** base excess "−10" (sinal U+2212) e "-10" (hífen) | os dois lidos como −10; "−7,5" lido −7,5; "10" lido +10 e bloqueado `ELE_HC_BE_NAO_NEGATIVO`; "0", "0,0" e "−0" bloqueados pelo mesmo código; "" obrigatório; "1e", "--5", "−" malformados (`ELE_ENTRADA_INVALIDA` no leitor: "Resultado não é válido") | ELE-HC-04, ELE-GER-01 | PENDENTE |
 

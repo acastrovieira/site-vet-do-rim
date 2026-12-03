@@ -19,7 +19,7 @@
 | `fluidRate` vazão do fluido | mL/h | sim | 1 a 500 | finito e > 0 |
 | `bagSize` frasco | mL | sim (primeira opção vazia, "Escolha"; resposta 11) | 100, 250, 500 ou 1000 (lista); sem escolha → "Escolha uma das opções da lista" | finito e > 0 |
 | `kclConc` concentração do KCl | mEq/mL | sim (primeira opção vazia, "Escolha"; resposta 11) | 1,34 ou 2,56 (lista); sem escolha → "Escolha uma das opções da lista" | finito e > 0 |
-| `kFluidoBaseMeqL` K⁺ do fluido-base | mEq/L | sim (pergunta 2) | 0 aceito; sem limite superior | finito e ≥ 0 (**0 válido**) |
+| `kFluidoBaseMeqL` K⁺ do fluido-base | mEq/L | sim (resposta 5 do dono) | 0 aceito; sem limite superior | finito e ≥ 0 (**0 válido**) |
 
 Saída `ok` (valores brutos; unidade no nome do campo): faixa da tabela 5-2 (rótulo), `kclMeqL`, `kclMeqNoFrasco`, `kclMlAdicionar`, `kFluidoBaseMeqL`, `concTotalMeqL`, `doseMeqH`, `doseMeqKgH` (dose absoluta e por kg em campos distintos), `tetoMeqKgH` (0,5) e os códigos de aviso. Nenhuma opção de reajuste, nenhuma vazão máxima do fluido.
 
@@ -51,7 +51,7 @@ Saída `ok`: espécie, apresentação (sal e concentração), `caIonizado` como 
 | `fosforoSericoMgDl` fósforo sérico | mg/dL | sim (resposta A) | só positivo | finito e > 0 |
 | `pesoKg` peso | kg | sim | 0,5 a 200 | finito e > 0 |
 
-Saída `ok`: taxa por kg (0,02 mmol/kg/h) e taxa absoluta (mmol/h) em campos distintos, duração 6 h, total em mmol, a faixa publicada 0,01 a 0,03 mmol/kg/h (só como referência do aviso) e os 4 códigos de aviso; nenhum produto, diluição nem mL (pergunta 12). A taxa é sempre 0,02 mmol/kg/h (constante `FOSFORO_TAXA_MMOL_KG_H`); nenhuma entrada a altera.
+Saída `ok`: taxa por kg (0,02 mmol/kg/h) e taxa absoluta (mmol/h) em campos distintos, duração 6 h, total em mmol, a faixa publicada 0,01 a 0,03 mmol/kg/h (só como referência do aviso) e os 4 códigos de aviso; nenhum produto, diluição nem mL (resposta 9; dado PENDENTE DO DONO, `HOMOL-001.2`). A taxa é sempre 0,02 mmol/kg/h (constante `FOSFORO_TAXA_MMOL_KG_H`); nenhuma entrada a altera.
 
 ### Magnésio
 
@@ -62,9 +62,9 @@ Contido, fora do escopo (P4). Nenhum input, regra ou valor neste pacote.
 | reasonCode | Condição | Regra | Origem | `userMessage` (inventário do `01` §6) |
 |---|---|---|---|---|
 | `ELE_SUSPENSO` | estado do motor diferente de `pilot`/`released` (hoje `blocked`), para qualquer entrada, checado a cada chamada | ELE-GER-03 | plano §2 e §9; AC27 | TXT-GER-05 (proposta — PENDENTE) |
-| `ELE_ENTRADA_INVALIDA` | input obrigatório ausente, malformado (NaN), negativo ou não finito; zero, exceto no K⁺ do fluido-base e no base excess; base excess ausente ou não finito (negativo é a entrada normal); seletor sem escolha (frasco, KCl, espécie, apresentação; resposta 11); espécie fora da lista; resultado não finito | ELE-GER-01, ELE-K-06, ELE-HC-04, ELE-CA-01, ELE-CA-02, ELE-P-01 | D-T1a; plano §4 `:77`; pergunta 2; resposta 6 | TXT-GER-04 (proposta — PENDENTE) |
+| `ELE_ENTRADA_INVALIDA` | input obrigatório ausente, malformado (NaN), negativo ou não finito; zero, exceto no K⁺ do fluido-base e no base excess; base excess ausente ou não finito (negativo é a entrada normal); seletor sem escolha (frasco, KCl, espécie, apresentação; resposta 11); espécie fora da lista; resultado não finito | ELE-GER-01, ELE-K-06, ELE-HC-04, ELE-CA-01, ELE-CA-02, ELE-P-01 | D-T1a; plano §4 `:77`; resposta 5; resposta 6 | TXT-GER-04 (proposta — PENDENTE) |
 | `ELE_K_HIPERCALEMIA` | K⁺ ≥ 5,0 mEq/L, com todos os outros campos válidos | ELE-K-04 | P1 | TXT-K-06 (proposta — PENDENTE) |
-| `ELE_K_ACIMA_TETO` | K total (fluido-base + KCl) > 0,5 mEq/kg/h, `>` estrito, em aritmética decimal exata sobre os valores digitados, antes de arredondar (igual a 0,5 não excede; `01` §3) | ELE-K-03, ELE-K-07 | revisão, item 1; padrão da pergunta 1 | TXT-K-07 (proposta — PENDENTE) |
+| `ELE_K_ACIMA_TETO` | K total (fluido-base + KCl) > 0,5 mEq/kg/h, `>` estrito, em aritmética decimal exata sobre os valores digitados, antes de arredondar (igual a 0,5 não excede; `01` §3) | ELE-K-03, ELE-K-07 | revisão, item 1; resposta 4 do dono | TXT-K-07 (proposta — PENDENTE) |
 | `ELE_HC_BE_NAO_NEGATIVO` | base excess igual a zero (inclusive "−0") ou positivo, sinal decidido em decimal exato | ELE-HC-04 | resposta 6 do dono (código técnico novo) | TXT-HC-08 (proposta — PENDENTE) |
 | `ELE_CA_DOSE_FORA_DA_FAIXA` | dose digitada abaixo do mínimo ou acima do máximo da faixa da espécie e apresentação | ELE-CA-03 | revisão, item 3; resposta 2 (abaixo e acima) | TXT-CA-09 (proposta — PENDENTE) |
 | `ELE_CA_PRODUTO_PENDENTE` | cloreto de cálcio 10% no gato | ELE-CA-04 | revisão, item 3 | TXT-CA-10 (proposta — PENDENTE) |

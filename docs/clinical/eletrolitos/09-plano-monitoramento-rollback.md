@@ -1,8 +1,8 @@
 # 09 — Plano de monitoramento, incidente, suspensão imediata e rollback fail-closed: Reposição Eletrolítica
 
-- **Story:** `HOMOL-001` (artefato 9; plano §9; checklist §3 item 9). Revisto em 2026-12-03 (tarefa A-R1): sem regra clínica; só as referências às perguntas foram renumeradas para a lista vigente da story.
+- **Story:** `HOMOL-001` (artefato 9; plano §9; checklist §3 item 9). Revisto em 2026-12-03 (tarefa A-R1) e na Onda E (tarefa E5) com a resposta 15 do dono (suspensão "Por novo deploy"). Sem regra clínica.
 - **Motor:** `eletrolitos-1.1.0` · **Estado atual:** `blocked`
-- **Estado deste documento:** RASCUNHO. Canal de incidente, plantão e a escolha do interruptor (pergunta 14) são do dono.
+- **Estado deste documento:** RASCUNHO. **Interruptor decidido pelo dono** (resposta 15, 2026-12-03: "Por novo deploy"; D-T4 fechado). Canal de incidente e plantão: PENDENTES DO DONO (pergunta 8 do `PARA-O-DONO.md`). Runbook: a criar na Onda D (§6).
 
 ## 1. Mecanismo de suspensão (AC27)
 
@@ -15,13 +15,15 @@
 | Quem aciona | O dono decide; o @devops publica (push/deploy exclusivos) |
 | Tempo esperado | O tempo de um deploy (o interruptor exige novo deploy) |
 | Como verificar | A página volta a mostrar "Ferramenta temporariamente indisponível" (E2E `tools-functional.spec.ts`); o motor devolve `ELE_SUSPENSO` para todos os golden cases (teste de estado) |
-| Limite declarado | O interruptor **exige deploy**. Um interruptor sem deploy (variável de ambiente lida no servidor) é alternativa **a decidir pelo dono** (pergunta 14; D-T4), com o custo de abrir configuração em produção (invariante 6) |
+| Limite declarado | O interruptor **exige deploy**, como o dono decidiu (resposta 15, "Por novo deploy"). O interruptor sem deploy (variável de ambiente lida no servidor) **não** é adotado nesta story (D-T4 fechado) |
 
 ## 2. Canal de incidente e plantão
 
 - Canal de incidente: [PREENCHER — DONO] (contato pessoal fica fora do repositório; aqui só a referência ao cofre).
 - Responsável de plantão: [PREENCHER — DONO]
 - Responsável por vigiar alteração de fonte ou produto: [PREENCHER — DONO]
+
+Sem canal e plantão a Onda D não abre (condição 4 da Onda D; guardrail AC28).
 
 ## 3. Critérios objetivos de suspensão (plano §9 `:263-279`)
 
@@ -34,3 +36,7 @@ Procedimento executado em local antes da reativação: trocar a constante para `
 ## 5. Log permitido
 
 Só `engineVersion`, `ruleId` e `reasonCode`, **sem valor clínico** e sem dado identificável (plano §4 `:79`; invariante 7). Nenhuma telemetria clínica nova sem parecer próprio.
+
+## 6. Runbook (invariante 6)
+
+- **Runbook de suspensão e rollback:** a criar na Onda D em `docs/runbooks/` (proposta de nome: `docs/runbooks/reposicao-eletrolitica-suspensao.md`), com o procedimento do §1, a verificação do §4 e a referência ao canal e ao plantão do §2. Estado: **não existe** (nada vai ao ar sem runbook ativo; o guardrail AC28 exige o caminho de um runbook existente).

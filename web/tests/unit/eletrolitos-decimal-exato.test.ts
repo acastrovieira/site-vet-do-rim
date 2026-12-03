@@ -14,10 +14,12 @@ import {
   decimalDoTexto,
   digitosSignificativos,
   maiorQue,
+  menorQue,
   multiplicar,
   semNotacaoCientifica,
   somar,
   textoSemPerda,
+  textoTruncado,
 } from '../../src/lib/clinical/decimal-exato.ts'
 import { apresentarBicarbonato, apresentarCalcio, apresentarFosforo, apresentarPotassio, type Apresentacao } from '../../src/lib/clinical/eletrolitos-apresentacao.ts'
 import {
@@ -67,6 +69,25 @@ test('decimal exato: soma, produto e comparação sem ponto flutuante', () => {
   assert.equal(maiorQue(d(1, -300), d(0, 0)), true)
   assert.equal(digitosSignificativos(d(0, 0)), 0)
   assert.equal(digitosSignificativos(d(-123, 4)), 3)
+})
+
+test('E3 (resposta 3 do dono): textoTruncado trunca na direção do zero com casas fixas, sem ponto flutuante; menorQue exato', () => {
+  // Volume do cálcio: 0,256 → "0.25"; 0,07 (que no double é 0,06999…) continua "0.07".
+  assert.equal(textoTruncado(decimalDoTexto('0,256'), 2), '0.25')
+  assert.equal(textoTruncado(multiplicar(decimalDoNumero(0.7), decimalDoNumero(0.1)), 2), '0.07')
+  assert.equal(textoTruncado(decimalDoNumero(15), 2), '15.00')
+  assert.equal(textoTruncado(decimalDoNumero(0.025), 2), '0.02')
+  assert.equal(textoTruncado(decimalDoNumero(0), 2), '0.00')
+  assert.equal(textoTruncado(decimalDoNumero(1.5e3), 1), '1500.0')
+  // Zero casas e negativos (aritmética geral, na direção do zero): nunca arredonda.
+  assert.equal(textoTruncado(decimalDoNumero(9.99), 0), '9')
+  assert.equal(textoTruncado(decimalDoNumero(-2.479), 2), '-2.47')
+  assert.equal(textoTruncado(decimalDoNumero(-0.001), 2), '0.00')
+  assert.throws(() => textoTruncado(decimalDoNumero(1), -1), /casas inválidas/)
+  assert.throws(() => textoTruncado(decimalDoNumero(1), 1.5), /casas inválidas/)
+  assert.equal(menorQue(decimalDoNumero(0.04), decimalDoNumero(0.05)), true)
+  assert.equal(menorQue(decimalDoNumero(0.05), decimalDoNumero(0.05)), false)
+  assert.equal(menorQue(decimalDoNumero(0.1), decimalDoNumero(0.05)), false)
 })
 
 test('PARSE-ELE-01: textoSemPerda aceita até 15 dígitos significativos que voltam ao mesmo decimal', () => {

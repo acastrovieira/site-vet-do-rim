@@ -1,53 +1,59 @@
 // Golden cases da Reposição Eletrolítica (HOMOL-001, artefato 4; motor `eletrolitos-1.0.0`).
 //
 // Fonte dos valores: a tabela "Golden cases propostos" da story
-// `docs/stories/HOMOL-001.homologacao-reposicao-eletrolitica.md`, derivada SÓ das fórmulas
-// e da tabela já existentes em `src/lib/reposicao-eletrolitica-calculator.ts` mais as
-// decisões do dono de 2026-12-03 (P1, P3, bicarbonato e cálcio "como estão", resposta A do
-// fósforo). Nenhum valor foi estimado a olho (Artigo IV). Documento legível para assinatura:
-// `docs/clinical/eletrolitos/04-golden-cases.md` (mesmos IDs; o teste de documentos confere).
+// `docs/stories/HOMOL-001.homologacao-reposicao-eletrolitica.md`, recalculada pelo @po com as
+// regras da "Revisão clínica do dono após conferência das obras (2026-12-03)" e regenerada pelo
+// @dev (A-R2) por um script fora do repositório que aplica SÓ essas regras. Nenhum valor foi
+// estimado a olho (Artigo IV). O motor novo confere cada caso com igualdade exata
+// (`web/tests/unit/homologacao-eletrolitos.test.ts`). Documento legível para assinatura:
+// `docs/clinical/eletrolitos/04-golden-cases.md` (mesmos IDs; o teste dos documentos confere).
 //
 // `assinado: false` em TODOS os casos: só o dono (médico veterinário responsável) troca para
-// `true`, junto com a linha assinada no 04 (nome/CRMV/data). Nenhum caso é "homologado" sem
+// `true`, junto com a linha assinada no 04 (nome / CRMV / data). Nenhum caso é "homologado" sem
 // `assinado: true`, e a Onda D não abre com caso pendente (AC4, AC28).
 //
-// `exibido` = texto que a apresentação mostra, com os arredondamentos ATUAIS (artefato 1,
-// proposta a assinar) e vírgula decimal. `bruto` = valor numérico do motor, sem arredondar.
-// Sem PII: só números (invariante 7).
+// `bruto` = número devolvido pelo motor, sem arredondar (ponto flutuante na ordem do AC1).
+// `exibido` = texto da apresentação com os arredondamentos PROPOSTOS no artefato 1 (a assinar)
+// e vírgula decimal. `referencia` = número que o motor NÃO devolve (bloqueio sem dose), só para
+// mostrar ao dono por que bloqueou. Sem PII: só números (invariante 7).
 
-export type EntradaPotassio = { k: number | null; w: number | null; fluidRate: number | null; bagSize: number | null; kclConc: number | null }
-export type EntradaBicarbonato = { hco3m: number | null; w: number | null; target: number | null }
-export type EntradaCalcio = { product: string | null; w: number | null; dose: number | null }
+export type EntradaPotassio = {
+  k: number | null
+  w: number | null
+  fluidRate: number | null
+  bagSize: number | null
+  kclConc: number | null
+  kFluidoBaseMeqL: number | null
+}
+export type EntradaBicarbonato = { deficitBaseMeqL: number | null; pesoKg: number | null }
+export type EntradaCalcio = {
+  especie: string | null
+  apresentacao: string | null
+  caIonizado: number | null
+  pesoKg: number | null
+  doseMlKg: number | null
+}
 export type EntradaFosforo = { fosforoSericoMgDl: number | null; pesoKg: number | null }
 
-export type EsperadoBloqueado = { status: 'blocked'; reasonCode: string }
+export type EsperadoBloqueado = { status: 'blocked'; reasonCode: string; referencia?: { doseMeqH: number; doseMeqKgH: number } }
 
 export type EsperadoPotassio =
   | EsperadoBloqueado
   | {
       status: 'ok'
       faixa: string
-      tetoMeqKgH: number
-      excede: boolean
-      bruto?: { kclMeqPerBag?: number; deliveryRatePerKg?: number }
-      exibido: {
-        kclMeqPerBag?: string
-        kclMlToAdd?: string
-        concNoFrascoMeqL?: string
-        deliveryRateMeqH?: string
-        deliveryRatePerKg: string
-        opcaoAMlH?: string
-        opcaoBMl?: string
-      }
+      bruto: { kclMeqL: number; kclMeqNoFrasco: number; kclMlAdicionar: number; concTotalMeqL: number; doseMeqH: number; doseMeqKgH: number }
+      exibido: { kclMeqNoFrasco: string; kclMlAdicionar: string; concTotalMeqL: string; doseMeqH: string; doseMeqKgH: string }
+      avisos: readonly string[]
     }
 
 export type EsperadoBicarbonato =
   | EsperadoBloqueado
-  | { status: 'ok'; exibido: { deficitMeq: string; dose25Meq: string; dose50Meq: string; volumeNaHCO3Ml: string }; bruto?: { deficitMeq: number } }
+  | { status: 'ok'; bruto: { resultadoFormulaMeq: number; dose25Meq: number; dose50Meq: number }; exibido: { dose25Meq: string; dose50Meq: string } }
 
 export type EsperadoCalcio =
   | EsperadoBloqueado
-  | { status: 'ok'; exibido: { volumeMl: string; calcioElementarMg: string; tempoInfusao: string }; bruto?: { calcioElementarMg: number } }
+  | { status: 'ok'; faixaMlKg: readonly [number, number]; bruto: { volumeMl: number }; exibido: { volumeMl: 'PENDENTE' } }
 
 export type EsperadoFosforo =
   | EsperadoBloqueado
@@ -59,175 +65,223 @@ export type GoldenBicarbonato = Base & { modulo: 'bicarbonato'; entrada: Entrada
 export type GoldenCalcio = Base & { modulo: 'calcio'; entrada: EntradaCalcio; esperado: EsperadoCalcio }
 export type GoldenFosforo = Base & { modulo: 'fosforo'; entrada: EntradaFosforo; esperado: EsperadoFosforo }
 
-/** Convenção da story: peso 10 kg, fluido 50 mL/h, frasco 250 mL, KCl 19,1% (2,56 mEq/mL). */
-const K = (k: number, extra: Partial<EntradaPotassio> = {}): EntradaPotassio => ({ k, w: 10, fluidRate: 50, bagSize: 250, kclConc: 2.56, ...extra })
+// ─── POTÁSSIO ────────────────────────────────────────────────────────────────
+// Tabela 5-2 (p. 107) declarada pelo dono; teto único 0,5 mEq/kg/h sobre o K total
+// (fluido-base + KCl), comparado com `>` estrito sobre o bruto; excedeu → bloqueio sem dose
+// (padrão da pergunta 1). Convenção: peso 10 kg, fluido 50 mL/h, frasco 250 mL, KCl 19,1%
+// (2,56 mEq/mL), K⁺ do fluido-base 0, salvo indicação.
+// Aviso de concentração (decisão do dono de 2026-12-03, resposta "a"): na faixa K⁺ < 2,0 a
+// calculadora mostra os 80 mEq/L da tabela com aviso de que a concentração passa de 60 mEq/L
+// e do risco em acesso periférico; não bloqueia e não muda o cálculo nem o teto. O aviso fica
+// SÓ nessa faixa (pergunta 16: estender ao K total > 60 por causa do fluido-base, ex. K30).
 
-const FAIXA = {
-  menor20: '< 2,0',
-  de20a25: '2,0 – 2,5',
-  de25a30: '2,5 – 3,0',
-  de30a35: '3,0 – 3,5',
-  manutencao: '3,5 – 5,0 (manutenção)',
-} as const
+const K = (k: number, extra: Partial<EntradaPotassio> = {}): EntradaPotassio => ({
+  k, w: 10, fluidRate: 50, bagSize: 250, kclConc: 2.56, kFluidoBaseMeqL: 0, ...extra,
+})
 
-const R_K_OK = ['ELE-K-01', 'ELE-K-02', 'ELE-K-03', 'ELE-K-05', 'ELE-GER-02'] as const
-const R_K_EXCEDE = [...R_K_OK, 'ELE-K-06'] as const
-const R_K_BLOQ = ['ELE-K-04'] as const
+/** Rótulos das faixas como impressas na tabela 5-2 (fronteira ↓: 2,0 cai na faixa "2,1–2,5"). */
+const FAIXA = { f1: '< 2,0', f2: '2,1–2,5', f3: '2,6–3,0', f4: '3,1–3,5', f5: '3,6–5,0' } as const
+
+const R_K_OK = ['ELE-K-01', 'ELE-K-02', 'ELE-K-03', 'ELE-K-05', 'ELE-K-06', 'ELE-GER-02'] as const
+const R_K_OK_80 = [...R_K_OK, 'ELE-K-08'] as const
+const R_K_TETO = ['ELE-K-01', 'ELE-K-03', 'ELE-K-06', 'ELE-K-07'] as const
+const R_K_P1 = ['ELE-K-04'] as const
+const R_K_BASE_INVALIDA = ['ELE-K-06', 'ELE-GER-01'] as const
+
+/** Avisos fixos de toda dose de potássio (P2; item 1 da revisão). */
+const AVISOS_K = ['ELE_K_AVISO_DIURESE_FUNCAO_RENAL', 'ELE_K_AVISO_INFUSOES_NAO_SOMADAS'] as const
+
+const kOk = (
+  faixa: string,
+  bruto: { kclMeqL: number; kclMeqNoFrasco: number; kclMlAdicionar: number; concTotalMeqL: number; doseMeqH: number; doseMeqKgH: number },
+  exibido: { kclMeqNoFrasco: string; kclMlAdicionar: string; concTotalMeqL: string; doseMeqH: string; doseMeqKgH: string },
+): EsperadoPotassio => ({
+  status: 'ok', faixa, bruto, exibido,
+  avisos: faixa === FAIXA.f1 ? [...AVISOS_K, 'ELE_K_AVISO_CONCENTRACAO_ACIMA_60_MEQ_L'] : AVISOS_K,
+})
+
+const F80 = { kclMeqL: 80, kclMeqNoFrasco: 20, kclMlAdicionar: 7.8125 }
+const F60 = { kclMeqL: 60, kclMeqNoFrasco: 15, kclMlAdicionar: 5.859375 }
+const F40 = { kclMeqL: 40, kclMeqNoFrasco: 10, kclMlAdicionar: 3.90625 }
+const F28 = { kclMeqL: 28, kclMeqNoFrasco: 7, kclMlAdicionar: 2.734375 }
+const F20 = { kclMeqL: 20, kclMeqNoFrasco: 5, kclMlAdicionar: 1.953125 }
+const E80 = { kclMeqNoFrasco: '20,0', kclMlAdicionar: '7,81' }
+const E60 = { kclMeqNoFrasco: '15,0', kclMlAdicionar: '5,86' }
+const E40 = { kclMeqNoFrasco: '10,0', kclMlAdicionar: '3,91' }
+const E28 = { kclMeqNoFrasco: '7,0', kclMlAdicionar: '2,73' }
+const E20 = { kclMeqNoFrasco: '5,0', kclMlAdicionar: '1,95' }
+
+const okK80 = kOk(FAIXA.f1, { ...F80, concTotalMeqL: 80, doseMeqH: 4, doseMeqKgH: 0.4 }, { ...E80, concTotalMeqL: '80,00', doseMeqH: '4,000', doseMeqKgH: '0,400' })
+const okK60 = (faixa: string) => kOk(faixa, { ...F60, concTotalMeqL: 60, doseMeqH: 3, doseMeqKgH: 0.3 }, { ...E60, concTotalMeqL: '60,00', doseMeqH: '3,000', doseMeqKgH: '0,300' })
+const okK40 = (faixa: string) => kOk(faixa, { ...F40, concTotalMeqL: 40, doseMeqH: 2, doseMeqKgH: 0.2 }, { ...E40, concTotalMeqL: '40,00', doseMeqH: '2,000', doseMeqKgH: '0,200' })
+const okK28 = (faixa: string) => kOk(faixa, { ...F28, concTotalMeqL: 28, doseMeqH: 1.4, doseMeqKgH: 0.14 }, { ...E28, concTotalMeqL: '28,00', doseMeqH: '1,400', doseMeqKgH: '0,140' })
+const okK20 = (faixa: string) => kOk(faixa, { ...F20, concTotalMeqL: 20, doseMeqH: 1, doseMeqKgH: 0.1 }, { ...E20, concTotalMeqL: '20,00', doseMeqH: '1,000', doseMeqKgH: '0,100' })
+const teto = (doseMeqH: number, doseMeqKgH: number): EsperadoBloqueado => ({ status: 'blocked', reasonCode: 'ELE_K_ACIMA_TETO', referencia: { doseMeqH, doseMeqKgH } })
 
 export const GOLDEN_POTASSIO: readonly GoldenPotassio[] = [
-  // Fronteiras de faixa (10 kg, 50 mL/h, 250 mL, KCl 19,1%).
-  { id: 'ELE-G-K01', modulo: 'potassio', regras: R_K_OK, assinado: false, entrada: K(1.9),
-    esperado: { status: 'ok', faixa: FAIXA.menor20, tetoMeqKgH: 0.5, excede: false, bruto: { kclMeqPerBag: 20 },
-      exibido: { kclMlToAdd: '7,81', concNoFrascoMeqL: '80,00', deliveryRateMeqH: '4,000', deliveryRatePerKg: '0,400' } } },
-  { id: 'ELE-G-K02', modulo: 'potassio', regras: R_K_EXCEDE, assinado: false, entrada: K(2.0),
-    esperado: { status: 'ok', faixa: FAIXA.de20a25, tetoMeqKgH: 0.25, excede: true, bruto: { kclMeqPerBag: 15 },
-      exibido: { kclMlToAdd: '5,86', concNoFrascoMeqL: '60,00', deliveryRateMeqH: '3,000', deliveryRatePerKg: '0,300', opcaoAMlH: '41', opcaoBMl: '4,88' } } },
-  { id: 'ELE-G-K03', modulo: 'potassio', regras: R_K_EXCEDE, assinado: false, entrada: K(2.5),
-    esperado: { status: 'ok', faixa: FAIXA.de25a30, tetoMeqKgH: 0.15, excede: true, bruto: { kclMeqPerBag: 10 },
-      exibido: { kclMlToAdd: '3,91', concNoFrascoMeqL: '40,00', deliveryRateMeqH: '2,000', deliveryRatePerKg: '0,200', opcaoAMlH: '37', opcaoBMl: '2,93' } } },
-  { id: 'ELE-G-K04', modulo: 'potassio', regras: R_K_EXCEDE, assinado: false, entrada: K(3.0),
-    esperado: { status: 'ok', faixa: FAIXA.de30a35, tetoMeqKgH: 0.1, excede: true, bruto: { kclMeqPerBag: 7 },
-      exibido: { kclMlToAdd: '2,73', concNoFrascoMeqL: '28,00', deliveryRateMeqH: '1,400', deliveryRatePerKg: '0,140', opcaoAMlH: '35', opcaoBMl: '1,95' } } },
-  { id: 'ELE-G-K05', modulo: 'potassio', regras: R_K_EXCEDE, assinado: false, entrada: K(3.5),
-    esperado: { status: 'ok', faixa: FAIXA.manutencao, tetoMeqKgH: 0.05, excede: true, bruto: { kclMeqPerBag: 5 },
-      exibido: { kclMlToAdd: '1,95', concNoFrascoMeqL: '20,00', deliveryRateMeqH: '1,000', deliveryRatePerKg: '0,100', opcaoAMlH: '25', opcaoBMl: '0,98' } } },
-  { id: 'ELE-G-K06', modulo: 'potassio', regras: R_K_EXCEDE, assinado: false, entrada: K(4.9),
-    esperado: { status: 'ok', faixa: FAIXA.manutencao, tetoMeqKgH: 0.05, excede: true, bruto: { kclMeqPerBag: 5 },
-      exibido: { kclMlToAdd: '1,95', concNoFrascoMeqL: '20,00', deliveryRateMeqH: '1,000', deliveryRatePerKg: '0,100', opcaoAMlH: '25', opcaoBMl: '0,98' } } },
-  { id: 'ELE-G-K07', modulo: 'potassio', regras: R_K_EXCEDE, assinado: false, entrada: K(4.99),
-    esperado: { status: 'ok', faixa: FAIXA.manutencao, tetoMeqKgH: 0.05, excede: true, bruto: { kclMeqPerBag: 5 },
-      exibido: { kclMlToAdd: '1,95', concNoFrascoMeqL: '20,00', deliveryRateMeqH: '1,000', deliveryRatePerKg: '0,100', opcaoAMlH: '25', opcaoBMl: '0,98' } } },
-  { id: 'ELE-G-K08', modulo: 'potassio', regras: R_K_BLOQ, assinado: false, entrada: K(5.0),
-    esperado: { status: 'blocked', reasonCode: 'ELE_K_HIPERCALEMIA' } },
-  { id: 'ELE-G-K09', modulo: 'potassio', regras: R_K_BLOQ, assinado: false, entrada: K(8.0),
-    esperado: { status: 'blocked', reasonCode: 'ELE_K_HIPERCALEMIA' } },
-
-  // Teto graduado em cada faixa (10 kg; fluido 10 mL/h, abaixo do teto).
-  { id: 'ELE-G-K10', modulo: 'potassio', regras: R_K_OK, assinado: false, entrada: K(1.9, { fluidRate: 10 }),
-    esperado: { status: 'ok', faixa: FAIXA.menor20, tetoMeqKgH: 0.5, excede: false, exibido: { deliveryRatePerKg: '0,080' } } },
-  { id: 'ELE-G-K11', modulo: 'potassio', regras: R_K_OK, assinado: false, entrada: K(2.0, { fluidRate: 10 }),
-    esperado: { status: 'ok', faixa: FAIXA.de20a25, tetoMeqKgH: 0.25, excede: false, exibido: { deliveryRatePerKg: '0,060' } } },
-  { id: 'ELE-G-K12', modulo: 'potassio', regras: R_K_OK, assinado: false, entrada: K(2.5, { fluidRate: 10 }),
-    esperado: { status: 'ok', faixa: FAIXA.de25a30, tetoMeqKgH: 0.15, excede: false, exibido: { deliveryRatePerKg: '0,040' } } },
-  { id: 'ELE-G-K13', modulo: 'potassio', regras: R_K_OK, assinado: false, entrada: K(3.0, { fluidRate: 10 }),
-    esperado: { status: 'ok', faixa: FAIXA.de30a35, tetoMeqKgH: 0.1, excede: false, exibido: { deliveryRatePerKg: '0,028' } } },
-  { id: 'ELE-G-K14', modulo: 'potassio', regras: R_K_OK, assinado: false, entrada: K(3.5, { fluidRate: 10 }),
-    esperado: { status: 'ok', faixa: FAIXA.manutencao, tetoMeqKgH: 0.05, excede: false, exibido: { deliveryRatePerKg: '0,020' } } },
-
-  // Igual ao teto não excede; logo acima excede (comparação estrita `>` sobre o bruto, D-T2).
-  { id: 'ELE-G-K15', modulo: 'potassio', regras: R_K_OK, assinado: false, entrada: K(1.9, { fluidRate: 62.5 }),
-    esperado: { status: 'ok', faixa: FAIXA.menor20, tetoMeqKgH: 0.5, excede: false, bruto: { deliveryRatePerKg: 0.5 }, exibido: { deliveryRatePerKg: '0,500' } } },
-  { id: 'ELE-G-K16', modulo: 'potassio', regras: R_K_EXCEDE, assinado: false, entrada: K(1.9, { fluidRate: 63 }),
-    esperado: { status: 'ok', faixa: FAIXA.menor20, tetoMeqKgH: 0.5, excede: true, exibido: { deliveryRatePerKg: '0,504', opcaoAMlH: '62', opcaoBMl: '7,75' } } },
-  { id: 'ELE-G-K17', modulo: 'potassio', regras: R_K_OK, assinado: false, entrada: K(2.0, { w: 12, fluidRate: 50 }),
-    esperado: { status: 'ok', faixa: FAIXA.de20a25, tetoMeqKgH: 0.25, excede: false, bruto: { deliveryRatePerKg: 0.25 }, exibido: { deliveryRatePerKg: '0,250' } } },
-  { id: 'ELE-G-K18', modulo: 'potassio', regras: R_K_EXCEDE, assinado: false, entrada: K(2.0, { w: 12, fluidRate: 51 }),
-    esperado: { status: 'ok', faixa: FAIXA.de20a25, tetoMeqKgH: 0.25, excede: true, exibido: { deliveryRatePerKg: '0,255', opcaoAMlH: '50', opcaoBMl: '5,74' } } },
-  { id: 'ELE-G-K19', modulo: 'potassio', regras: R_K_OK, assinado: false, entrada: K(2.5, { w: 10, fluidRate: 37.5 }),
-    esperado: { status: 'ok', faixa: FAIXA.de25a30, tetoMeqKgH: 0.15, excede: false, bruto: { deliveryRatePerKg: 0.15 }, exibido: { deliveryRatePerKg: '0,150' } } },
-  { id: 'ELE-G-K20', modulo: 'potassio', regras: R_K_OK, assinado: false, entrada: K(3.0, { w: 14, fluidRate: 50 }),
-    esperado: { status: 'ok', faixa: FAIXA.de30a35, tetoMeqKgH: 0.1, excede: false, bruto: { deliveryRatePerKg: 0.1 }, exibido: { deliveryRatePerKg: '0,100' } } },
-  { id: 'ELE-G-K21', modulo: 'potassio', regras: R_K_OK, assinado: false, entrada: K(3.5, { w: 20, fluidRate: 50 }),
-    esperado: { status: 'ok', faixa: FAIXA.manutencao, tetoMeqKgH: 0.05, excede: false, bruto: { deliveryRatePerKg: 0.05 }, exibido: { deliveryRatePerKg: '0,050' } } },
-
-  // Outros frascos e concentrações (KCl 10% = 1,34 mEq/mL).
-  { id: 'ELE-G-K22', modulo: 'potassio', regras: R_K_EXCEDE, assinado: false, entrada: K(2.5, { w: 5, fluidRate: 100, bagSize: 500, kclConc: 1.34 }),
-    esperado: { status: 'ok', faixa: FAIXA.de25a30, tetoMeqKgH: 0.15, excede: true, bruto: { kclMeqPerBag: 20 },
-      exibido: { kclMlToAdd: '14,93', deliveryRatePerKg: '0,800', opcaoAMlH: '18', opcaoBMl: '2,80' } } },
-  { id: 'ELE-G-K23', modulo: 'potassio', regras: R_K_OK, assinado: false, entrada: K(2.0, { w: 5, fluidRate: 20, bagSize: 1000, kclConc: 1.34 }),
-    esperado: { status: 'ok', faixa: FAIXA.de20a25, tetoMeqKgH: 0.25, excede: false, bruto: { kclMeqPerBag: 60 },
-      exibido: { kclMlToAdd: '44,78', deliveryRatePerKg: '0,240' } } },
+  // Uma linha por faixa (exemplos do dono: 10 kg a 5 mL/kg/h).
+  { id: 'ELE-G-K01', modulo: 'potassio', regras: R_K_OK_80, assinado: false, entrada: K(1.9), nota: 'exemplo do dono', esperado: okK80 },
+  { id: 'ELE-G-K02', modulo: 'potassio', regras: R_K_OK, assinado: false, entrada: K(2.3), nota: 'exemplo do dono', esperado: okK60(FAIXA.f2) },
+  { id: 'ELE-G-K03', modulo: 'potassio', regras: R_K_OK, assinado: false, entrada: K(2.8), nota: 'exemplo do dono', esperado: okK40(FAIXA.f3) },
+  { id: 'ELE-G-K04', modulo: 'potassio', regras: R_K_OK, assinado: false, entrada: K(3.2), nota: 'exemplo do dono', esperado: okK28(FAIXA.f4) },
+  { id: 'ELE-G-K05', modulo: 'potassio', regras: R_K_OK, assinado: false, entrada: K(4.0), nota: 'exemplo do dono', esperado: okK20(FAIXA.f5) },
+  // Fronteiras: o valor de fronteira vai para a faixa de menor suplementação (decisão do dono).
+  { id: 'ELE-G-K06', modulo: 'potassio', regras: R_K_OK, assinado: false, entrada: K(2.0), nota: 'fronteira ↓', esperado: okK60(FAIXA.f2) },
+  { id: 'ELE-G-K07', modulo: 'potassio', regras: R_K_OK, assinado: false, entrada: K(2.5), nota: 'fronteira ↓', esperado: okK40(FAIXA.f3) },
+  { id: 'ELE-G-K08', modulo: 'potassio', regras: R_K_OK, assinado: false, entrada: K(3.0), nota: 'fronteira ↓', esperado: okK28(FAIXA.f4) },
+  { id: 'ELE-G-K09', modulo: 'potassio', regras: R_K_OK, assinado: false, entrada: K(3.5), nota: 'fronteira ↓', esperado: okK20(FAIXA.f5) },
+  { id: 'ELE-G-K10', modulo: 'potassio', regras: R_K_OK, assinado: false, entrada: K(4.9), esperado: okK20(FAIXA.f5) },
+  { id: 'ELE-G-K11', modulo: 'potassio', regras: R_K_OK, assinado: false, entrada: K(4.99), esperado: okK20(FAIXA.f5) },
+  // P1: K⁺ ≥ 5,0 bloqueia sem dose.
+  { id: 'ELE-G-K12', modulo: 'potassio', regras: R_K_P1, assinado: false, entrada: K(5.0), nota: 'P1', esperado: { status: 'blocked', reasonCode: 'ELE_K_HIPERCALEMIA' } },
+  { id: 'ELE-G-K13', modulo: 'potassio', regras: R_K_P1, assinado: false, entrada: K(8.0), nota: 'P1', esperado: { status: 'blocked', reasonCode: 'ELE_K_HIPERCALEMIA' } },
+  // Teto único 0,5 mEq/kg/h: igual não excede; acima bloqueia sem dose (padrão da pergunta 1).
+  { id: 'ELE-G-K14', modulo: 'potassio', regras: R_K_TETO, assinado: false, entrada: K(3.0, { fluidRate: 180 }), nota: 'exemplo do dono: 28 × 18 ÷ 1000', esperado: teto(5.04, 0.504) },
+  { id: 'ELE-G-K15', modulo: 'potassio', regras: R_K_OK, assinado: false, entrada: K(4.0, { fluidRate: 250 }), nota: 'igual ao teto não excede',
+    esperado: kOk(FAIXA.f5, { ...F20, concTotalMeqL: 20, doseMeqH: 5, doseMeqKgH: 0.5 }, { ...E20, concTotalMeqL: '20,00', doseMeqH: '5,000', doseMeqKgH: '0,500' }) },
+  { id: 'ELE-G-K16', modulo: 'potassio', regras: R_K_TETO, assinado: false, entrada: K(4.0, { fluidRate: 251 }), esperado: teto(5.02, 0.502) },
+  { id: 'ELE-G-K17', modulo: 'potassio', regras: R_K_OK_80, assinado: false, entrada: K(1.9, { fluidRate: 62.5 }), nota: 'igual ao teto não excede',
+    esperado: kOk(FAIXA.f1, { ...F80, concTotalMeqL: 80, doseMeqH: 5, doseMeqKgH: 0.5 }, { ...E80, concTotalMeqL: '80,00', doseMeqH: '5,000', doseMeqKgH: '0,500' }) },
+  { id: 'ELE-G-K18', modulo: 'potassio', regras: R_K_TETO, assinado: false, entrada: K(1.9, { fluidRate: 63 }), esperado: teto(5.04, 0.504) },
+  // K⁺ do fluido-base somado ao KCl antes de comparar com o teto.
+  { id: 'ELE-G-K19', modulo: 'potassio', regras: R_K_OK, assinado: false, entrada: K(3.5, { fluidRate: 200, kFluidoBaseMeqL: 4 }), nota: 'soma do fluido-base',
+    esperado: kOk(FAIXA.f5, { ...F20, concTotalMeqL: 24, doseMeqH: 4.8, doseMeqKgH: 0.48 }, { ...E20, concTotalMeqL: '24,00', doseMeqH: '4,800', doseMeqKgH: '0,480' }) },
+  { id: 'ELE-G-K20', modulo: 'potassio', regras: R_K_TETO, assinado: false, entrada: K(3.5, { fluidRate: 210, kFluidoBaseMeqL: 4 }), nota: 'só o KCl daria 0,42', esperado: teto(5.04, 0.504) },
+  { id: 'ELE-G-K21', modulo: 'potassio', regras: R_K_TETO, assinado: false, entrada: K(4.0, { fluidRate: 250, kFluidoBaseMeqL: 4 }), nota: 'compare K15', esperado: teto(6, 0.6) },
+  { id: 'ELE-G-K22', modulo: 'potassio', regras: R_K_OK_80, assinado: false, entrada: K(1.9, { kFluidoBaseMeqL: 5 }),
+    esperado: kOk(FAIXA.f1, { ...F80, concTotalMeqL: 85, doseMeqH: 4.25, doseMeqKgH: 0.425 }, { ...E80, concTotalMeqL: '85,00', doseMeqH: '4,250', doseMeqKgH: '0,425' }) },
+  { id: 'ELE-G-K23', modulo: 'potassio', regras: R_K_BASE_INVALIDA, assinado: false, entrada: K(2.3, { kFluidoBaseMeqL: null }), nota: 'campo obrigatório; pergunta 2',
+    esperado: { status: 'blocked', reasonCode: 'ELE_ENTRADA_INVALIDA' } },
+  { id: 'ELE-G-K24', modulo: 'potassio', regras: R_K_BASE_INVALIDA, assinado: false, entrada: K(2.3, { kFluidoBaseMeqL: -1 }), esperado: { status: 'blocked', reasonCode: 'ELE_ENTRADA_INVALIDA' } },
+  // Outros frascos e concentrações de KCl.
+  { id: 'ELE-G-K25', modulo: 'potassio', regras: R_K_TETO, assinado: false, entrada: K(2.5, { w: 5, fluidRate: 100, bagSize: 500, kclConc: 1.34 }), esperado: teto(4, 0.8) },
+  { id: 'ELE-G-K26', modulo: 'potassio', regras: R_K_OK, assinado: false, entrada: K(2.0, { w: 5, fluidRate: 20, bagSize: 1000, kclConc: 1.34 }),
+    esperado: kOk(FAIXA.f2, { kclMeqL: 60, kclMeqNoFrasco: 60, kclMlAdicionar: 44.776119402985074, concTotalMeqL: 60, doseMeqH: 1.2, doseMeqKgH: 0.24 },
+      { kclMeqNoFrasco: '60,0', kclMlAdicionar: '44,78', concTotalMeqL: '60,00', doseMeqH: '1,200', doseMeqKgH: '0,240' }) },
+  { id: 'ELE-G-K27', modulo: 'potassio', regras: R_K_OK, assinado: false, entrada: K(3.0, { bagSize: 100 }),
+    esperado: kOk(FAIXA.f4, { kclMeqL: 28, kclMeqNoFrasco: 2.8, kclMlAdicionar: 1.09375, concTotalMeqL: 28, doseMeqH: 1.4, doseMeqKgH: 0.14 },
+      { kclMeqNoFrasco: '2,8', kclMlAdicionar: '1,09', concTotalMeqL: '28,00', doseMeqH: '1,400', doseMeqKgH: '0,140' }) },
+  // Aviso de concentração acima de 60 mEq/L na faixa < 2,0 (decisão do dono, 2026-12-03).
+  { id: 'ELE-G-K28', modulo: 'potassio', regras: R_K_OK_80, assinado: false, entrada: K(1.99), nota: 'logo abaixo de 2,0: mostra 80 mEq/L com o aviso', esperado: okK80 },
+  { id: 'ELE-G-K29', modulo: 'potassio', regras: R_K_OK_80, assinado: false, entrada: K(1.9, { w: 5, fluidRate: 20, bagSize: 1000, kclConc: 1.34 }), nota: 'aviso também com outro frasco e KCl 10%',
+    esperado: kOk(FAIXA.f1, { kclMeqL: 80, kclMeqNoFrasco: 80, kclMlAdicionar: 59.70149253731343, concTotalMeqL: 80, doseMeqH: 1.6, doseMeqKgH: 0.32 },
+      { kclMeqNoFrasco: '80,0', kclMlAdicionar: '59,70', concTotalMeqL: '80,00', doseMeqH: '1,600', doseMeqKgH: '0,320' }) },
+  { id: 'ELE-G-K30', modulo: 'potassio', regras: R_K_OK, assinado: false, entrada: K(2.3, { kFluidoBaseMeqL: 4 }), nota: 'K total 64 mEq/L fora da faixa < 2,0: sem o aviso de concentração; pergunta 16',
+    esperado: kOk(FAIXA.f2, { ...F60, concTotalMeqL: 64, doseMeqH: 3.2, doseMeqKgH: 0.32 }, { ...E60, concTotalMeqL: '64,00', doseMeqH: '3,200', doseMeqKgH: '0,320' }) },
 ]
 
-const R_HC_OK = ['ELE-HC-01', 'ELE-HC-03', 'ELE-GER-02'] as const
+// ─── BICARBONATO ─────────────────────────────────────────────────────────────
+// NaHCO₃ (mEq) = 0,3 × peso × déficit de base; exibidos só os extremos 25% e 50% (1 casa;
+// padrão da pergunta 4: total e mL não exibidos). Déficit positivo (padrão da pergunta 3).
+
+const R_HC_OK = ['ELE-HC-01', 'ELE-HC-02', 'ELE-HC-03', 'ELE-HC-04', 'ELE-GER-02'] as const
+const R_HC_INV = ['ELE-HC-04', 'ELE-GER-01'] as const
+const hcOk = (resultadoFormulaMeq: number, dose25Meq: number, dose50Meq: number, e25: string, e50: string): EsperadoBicarbonato => ({
+  status: 'ok', bruto: { resultadoFormulaMeq, dose25Meq, dose50Meq }, exibido: { dose25Meq: e25, dose50Meq: e50 },
+})
 
 export const GOLDEN_BICARBONATO: readonly GoldenBicarbonato[] = [
-  { id: 'ELE-G-B01', modulo: 'bicarbonato', regras: [...R_HC_OK, 'ELE-HC-02'], assinado: false, entrada: { hco3m: 8, w: 10, target: null },
-    esperado: { status: 'ok', exibido: { deficitMeq: '18', dose25Meq: '4,5', dose50Meq: '9', volumeNaHCO3Ml: '18' } } },
-  { id: 'ELE-G-B02', modulo: 'bicarbonato', regras: [...R_HC_OK, 'ELE-HC-02'], assinado: false, entrada: { hco3m: 13.9, w: 10, target: null },
-    nota: 'mostra o efeito do arredondamento a 1 casa',
-    esperado: { status: 'ok', exibido: { deficitMeq: '0,3', dose25Meq: '0,1', dose50Meq: '0,1', volumeNaHCO3Ml: '0,3' } } },
-  { id: 'ELE-G-B03', modulo: 'bicarbonato', regras: R_HC_OK, assinado: false, entrada: { hco3m: 8, w: 4, target: 20 },
-    esperado: { status: 'ok', exibido: { deficitMeq: '14,4', dose25Meq: '3,6', dose50Meq: '7,2', volumeNaHCO3Ml: '14,4' } } },
-  { id: 'ELE-G-B04', modulo: 'bicarbonato', regras: [...R_HC_OK, 'ELE-HC-02'], assinado: false, entrada: { hco3m: 6.5, w: 3.3, target: null },
-    nota: 'déficit bruto 7,425',
-    esperado: { status: 'ok', exibido: { deficitMeq: '7,4', dose25Meq: '1,9', dose50Meq: '3,7', volumeNaHCO3Ml: '7,4' }, bruto: { deficitMeq: 7.425 } } },
-  { id: 'ELE-G-B05', modulo: 'bicarbonato', regras: ['ELE-HC-02', 'ELE-HC-04'], assinado: false, entrada: { hco3m: 14, w: 10, target: null },
-    nota: 'alvo = medido', esperado: { status: 'blocked', reasonCode: 'ELE_HC_SEM_DEFICIT' } },
-  { id: 'ELE-G-B06', modulo: 'bicarbonato', regras: ['ELE-HC-02', 'ELE-HC-04'], assinado: false, entrada: { hco3m: 15, w: 10, target: null },
-    nota: 'medido > alvo', esperado: { status: 'blocked', reasonCode: 'ELE_HC_SEM_DEFICIT' } },
-  { id: 'ELE-G-B07', modulo: 'bicarbonato', regras: ['ELE-HC-04'], assinado: false, entrada: { hco3m: 12, w: 10, target: 12 },
-    nota: 'alvo digitado = medido', esperado: { status: 'blocked', reasonCode: 'ELE_HC_SEM_DEFICIT' } },
+  { id: 'ELE-G-B01', modulo: 'bicarbonato', regras: R_HC_OK, assinado: false, entrada: { deficitBaseMeqL: 10, pesoKg: 10 }, esperado: hcOk(30, 7.5, 15, '7,5', '15') },
+  { id: 'ELE-G-B02', modulo: 'bicarbonato', regras: R_HC_OK, assinado: false, entrada: { deficitBaseMeqL: 7, pesoKg: 4.2 }, esperado: hcOk(8.82, 2.205, 4.41, '2,2', '4,4') },
+  { id: 'ELE-G-B03', modulo: 'bicarbonato', regras: R_HC_OK, assinado: false, entrada: { deficitBaseMeqL: 18, pesoKg: 25 }, esperado: hcOk(135, 33.75, 67.5, '33,8', '67,5') },
+  { id: 'ELE-G-B04', modulo: 'bicarbonato', regras: R_HC_OK, assinado: false, entrada: { deficitBaseMeqL: 0.1, pesoKg: 10 }, nota: 'mostra o arredondamento a 1 casa',
+    esperado: hcOk(0.30000000000000004, 0.07500000000000001, 0.15000000000000002, '0,1', '0,2') },
+  { id: 'ELE-G-B05', modulo: 'bicarbonato', regras: R_HC_OK, assinado: false, entrada: { deficitBaseMeqL: 7.5, pesoKg: 3.3 }, nota: 'resultado bruto 7,424999…',
+    esperado: hcOk(7.424999999999999, 1.8562499999999997, 3.7124999999999995, '1,9', '3,7') },
+  { id: 'ELE-G-B06', modulo: 'bicarbonato', regras: R_HC_INV, assinado: false, entrada: { deficitBaseMeqL: 0, pesoKg: 10 }, esperado: { status: 'blocked', reasonCode: 'ELE_ENTRADA_INVALIDA' } },
+  { id: 'ELE-G-B07', modulo: 'bicarbonato', regras: R_HC_INV, assinado: false, entrada: { deficitBaseMeqL: -10, pesoKg: 10 }, nota: 'o campo recebe déficit positivo; pergunta 3',
+    esperado: { status: 'blocked', reasonCode: 'ELE_ENTRADA_INVALIDA' } },
+  { id: 'ELE-G-B08', modulo: 'bicarbonato', regras: R_HC_INV, assinado: false, entrada: { deficitBaseMeqL: null, pesoKg: 10 }, esperado: { status: 'blocked', reasonCode: 'ELE_ENTRADA_INVALIDA' } },
 ]
 
-const TEMPO_GLUCONATO = '10–20 min (hipocalcemia) / 5–15 min (hipercalemia)'
-const TEMPO_CLORETO = '10–20 min (apenas IV central)'
-const R_CA_OK = ['ELE-CA-01', 'ELE-CA-02', 'ELE-GER-02'] as const
+// ─── CÁLCIO ──────────────────────────────────────────────────────────────────
+// Dose IV inicial por espécie e apresentação (BSAVA p. 60, informada pelo dono); limite
+// comparado na dose digitada (mL/kg), sem arredondar; volume bruto = dose × peso; exibição do
+// volume PENDENTE (pergunta 6); cálcio ionizado obrigatório, sem corte, unidade PENDENTE
+// (pergunta 5). O valor do ionizado nos casos é só "informado" (1): o motor não o julga.
+
+const C = (especie: string | null, apresentacao: string | null, pesoKg: number, doseMlKg: number, caIonizado: number | null = 1): EntradaCalcio => ({
+  especie, apresentacao, caIonizado, pesoKg, doseMlKg,
+})
+const R_CA_OK = ['ELE-CA-01', 'ELE-CA-02', 'ELE-CA-03', 'ELE-CA-05', 'ELE-GER-02'] as const
+const caOk = (faixaMlKg: readonly [number, number], volumeMl: number): EsperadoCalcio => ({ status: 'ok', faixaMlKg, bruto: { volumeMl }, exibido: { volumeMl: 'PENDENTE' } })
+const FORA: EsperadoBloqueado = { status: 'blocked', reasonCode: 'ELE_CA_DOSE_FORA_DA_FAIXA' }
+const GLU_CAO = [0.5, 1.5] as const
+const GLU_GATO = [1.0, 1.5] as const
+const CLO_CAO = [0.05, 0.1] as const
 
 export const GOLDEN_CALCIO: readonly GoldenCalcio[] = [
-  { id: 'ELE-G-C01', modulo: 'calcio', regras: R_CA_OK, assinado: false, entrada: { product: 'gluconato', w: 10, dose: 1.0 },
-    esperado: { status: 'ok', exibido: { volumeMl: '10', calcioElementarMg: '93', tempoInfusao: TEMPO_GLUCONATO } } },
-  { id: 'ELE-G-C02', modulo: 'calcio', regras: R_CA_OK, assinado: false, entrada: { product: 'cloreto', w: 10, dose: 0.1 },
-    nota: '27,2 bruto', esperado: { status: 'ok', exibido: { volumeMl: '1', calcioElementarMg: '27', tempoInfusao: TEMPO_CLORETO } } },
-  { id: 'ELE-G-C03', modulo: 'calcio', regras: R_CA_OK, assinado: false, entrada: { product: 'gluconato', w: 4.2, dose: 0.5 },
-    nota: '19,53 bruto', esperado: { status: 'ok', exibido: { volumeMl: '2,1', calcioElementarMg: '20', tempoInfusao: TEMPO_GLUCONATO } } },
-  { id: 'ELE-G-C04', modulo: 'calcio', regras: R_CA_OK, assinado: false, entrada: { product: 'cloreto', w: 10, dose: 0.2 },
-    nota: '54,4 bruto', esperado: { status: 'ok', exibido: { volumeMl: '2', calcioElementarMg: '54', tempoInfusao: TEMPO_CLORETO } } },
-  { id: 'ELE-G-C05', modulo: 'calcio', regras: R_CA_OK, assinado: false, entrada: { product: 'gluconato', w: 10, dose: 1.5 },
-    nota: '139,5 bruto; arredonda para cima',
-    esperado: { status: 'ok', exibido: { volumeMl: '15', calcioElementarMg: '140', tempoInfusao: TEMPO_GLUCONATO }, bruto: { calcioElementarMg: 139.5 } } },
-  { id: 'ELE-G-C06', modulo: 'calcio', regras: ['ELE-CA-03'], assinado: false, entrada: { product: null, w: 10, dose: 1.0 },
-    nota: 'produto ausente ou não reconhecido; hoje usaria o fator do cloreto',
+  { id: 'ELE-G-C01', modulo: 'calcio', regras: R_CA_OK, assinado: false, entrada: C('cao', 'gluconato_10', 10, 0.5), nota: 'mínimo', esperado: caOk(GLU_CAO, 5) },
+  { id: 'ELE-G-C02', modulo: 'calcio', regras: R_CA_OK, assinado: false, entrada: C('cao', 'gluconato_10', 10, 1.5), nota: 'limite superior inicial', esperado: caOk(GLU_CAO, 15) },
+  { id: 'ELE-G-C03', modulo: 'calcio', regras: ['ELE-CA-03'], assinado: false, entrada: C('cao', 'gluconato_10', 10, 1.6), esperado: FORA },
+  { id: 'ELE-G-C04', modulo: 'calcio', regras: ['ELE-CA-03'], assinado: false, entrada: C('cao', 'gluconato_10', 10, 0.4), nota: 'abaixo do mínimo; pergunta 6', esperado: FORA },
+  { id: 'ELE-G-C05', modulo: 'calcio', regras: R_CA_OK, assinado: false, entrada: C('gato', 'gluconato_10', 4, 1.0), nota: 'mínimo', esperado: caOk(GLU_GATO, 4) },
+  { id: 'ELE-G-C06', modulo: 'calcio', regras: R_CA_OK, assinado: false, entrada: C('gato', 'gluconato_10', 4, 1.5), nota: 'limite superior inicial', esperado: caOk(GLU_GATO, 6) },
+  { id: 'ELE-G-C07', modulo: 'calcio', regras: ['ELE-CA-03'], assinado: false, entrada: C('gato', 'gluconato_10', 4, 0.9), nota: 'abaixo do mínimo; pergunta 6', esperado: FORA },
+  { id: 'ELE-G-C08', modulo: 'calcio', regras: ['ELE-CA-03'], assinado: false, entrada: C('gato', 'gluconato_10', 4, 1.6), esperado: FORA },
+  { id: 'ELE-G-C09', modulo: 'calcio', regras: R_CA_OK, assinado: false, entrada: C('cao', 'cloreto_10', 10, 0.05), nota: 'mínimo', esperado: caOk(CLO_CAO, 0.5) },
+  { id: 'ELE-G-C10', modulo: 'calcio', regras: R_CA_OK, assinado: false, entrada: C('cao', 'cloreto_10', 10, 0.1), nota: 'limite superior inicial', esperado: caOk(CLO_CAO, 1) },
+  { id: 'ELE-G-C11', modulo: 'calcio', regras: ['ELE-CA-03'], assinado: false, entrada: C('cao', 'cloreto_10', 10, 0.11), esperado: FORA },
+  { id: 'ELE-G-C12', modulo: 'calcio', regras: ['ELE-CA-03'], assinado: false, entrada: C('cao', 'cloreto_10', 10, 0.04), nota: 'abaixo do mínimo; pergunta 6', esperado: FORA },
+  { id: 'ELE-G-C13', modulo: 'calcio', regras: ['ELE-CA-04'], assinado: false, entrada: C('gato', 'cloreto_10', 4, 0.05), nota: 'não calcular', esperado: { status: 'blocked', reasonCode: 'ELE_CA_PRODUTO_PENDENTE' } },
+  { id: 'ELE-G-C14', modulo: 'calcio', regras: R_CA_OK, assinado: false, entrada: C('cao', 'cloreto_10', 2.5, 0.1),
+    nota: 'com 1 casa daria 0,3 mL = 0,12 mL/kg; pergunta 6', esperado: caOk(CLO_CAO, 0.25) },
+  { id: 'ELE-G-C15', modulo: 'calcio', regras: ['ELE-CA-01', 'ELE-GER-01'], assinado: false, entrada: C('cao', 'gluconato_10', 10, 1.0, null), nota: 'ionizado obrigatório',
+    esperado: { status: 'blocked', reasonCode: 'ELE_ENTRADA_INVALIDA' } },
+  { id: 'ELE-G-C16', modulo: 'calcio', regras: ['ELE-CA-02', 'ELE-GER-01'], assinado: false, entrada: C(null, 'gluconato_10', 10, 1.0), nota: 'espécie obrigatória',
+    esperado: { status: 'blocked', reasonCode: 'ELE_ENTRADA_INVALIDA' } },
+  { id: 'ELE-G-C17', modulo: 'calcio', regras: ['ELE-CA-02'], assinado: false, entrada: C('cao', 'nao_reconhecida', 10, 1.0), nota: 'apresentação fora da lista',
     esperado: { status: 'blocked', reasonCode: 'ELE_CA_PRODUTO_DESCONHECIDO' } },
-  { id: 'ELE-G-C07', modulo: 'calcio', regras: R_CA_OK, assinado: false, entrada: { product: 'cloreto', w: 3, dose: 3.0 },
-    nota: '244,8 bruto; ok com o padrão (limite 0,1–3 para os dois produtos); muda se o dono limitar por produto (pergunta 3)',
-    esperado: { status: 'ok', exibido: { volumeMl: '9', calcioElementarMg: '245', tempoInfusao: TEMPO_CLORETO } } },
 ]
+
+// ─── FÓSFORO IV ──────────────────────────────────────────────────────────────
+// Resposta A + item 4 da revisão: < 1,5 mg/dL calcula 0,02 mmol/kg/h × peso por 6 h (2 casas,
+// proposta); 1,5 ≤ P < 3,0 sem cálculo IV (via oral); P ≥ 3,0 mensagem exata do dono. O motor
+// `calcularFosforoIV` é da Onda F: até lá estes casos são só documento + fixture (conferidos
+// pelo script A-R2); a suíte da homologação passa a exigi-los quando a função existir.
 
 const R_P_OK = ['ELE-P-01', 'ELE-P-02', 'ELE-P-05', 'ELE-GER-02'] as const
+const pOk = (taxaMmolH: number, totalMmol: number, eH: string, eT: string): EsperadoFosforo => ({
+  status: 'ok', taxaMmolKgH: 0.02, duracaoH: 6, bruto: { taxaMmolH, totalMmol }, exibido: { taxaMmolH: eH, totalMmol: eT },
+})
 
-/**
- * Fósforo IV (resposta A do dono). O motor `calcularFosforoIV` é da Onda F: até lá estes
- * casos são só documento + fixture (os valores vieram do script de conferência A1 e da
- * story); o teste da homologação falha de propósito quando a função existir sem rodá-los.
- */
 export const GOLDEN_FOSFORO: readonly GoldenFosforo[] = [
-  { id: 'ELE-G-P01', modulo: 'fosforo', regras: R_P_OK, assinado: false, entrada: { fosforoSericoMgDl: 1.4, pesoKg: 10 },
-    nota: 'logo abaixo do corte',
-    esperado: { status: 'ok', taxaMmolKgH: 0.02, duracaoH: 6, bruto: { taxaMmolH: 0.2, totalMmol: 1.2 }, exibido: { taxaMmolH: '0,2', totalMmol: '1,2' } } },
-  { id: 'ELE-G-P02', modulo: 'fosforo', regras: ['ELE-P-01', 'ELE-P-03'], assinado: false, entrada: { fosforoSericoMgDl: 1.5, pesoKg: 10 },
-    nota: 'corte é "< 1,5": 1,5 não calcula', esperado: { status: 'blocked', reasonCode: 'ELE_P_SEM_CALCULO_IV' } },
-  { id: 'ELE-G-P03', modulo: 'fosforo', regras: ['ELE-P-01', 'ELE-P-03'], assinado: false, entrada: { fosforoSericoMgDl: 2.9, pesoKg: 10 },
-    nota: 'dentro da faixa 1,5–3,0', esperado: { status: 'blocked', reasonCode: 'ELE_P_SEM_CALCULO_IV' } },
-  { id: 'ELE-G-P04', modulo: 'fosforo', regras: ['ELE-P-01', 'ELE-P-04'], assinado: false, entrada: { fosforoSericoMgDl: 3.0, pesoKg: 10 },
-    nota: 'padrão até a pergunta 4 do dono: sem cálculo, mensagem neutra', esperado: { status: 'blocked', reasonCode: 'ELE_P_SEM_REGRA' } },
-  { id: 'ELE-G-P05', modulo: 'fosforo', regras: R_P_OK, assinado: false, entrada: { fosforoSericoMgDl: 1.0, pesoKg: 4.2 },
-    nota: 'total em 6 h com peso fracionado; mostra o arredondamento',
-    esperado: { status: 'ok', taxaMmolKgH: 0.02, duracaoH: 6, bruto: { taxaMmolH: 0.084, totalMmol: 0.504 }, exibido: { taxaMmolH: '0,08', totalMmol: '0,5' } } },
-  { id: 'ELE-G-P06', modulo: 'fosforo', regras: R_P_OK, assinado: false, entrada: { fosforoSericoMgDl: 0.8, pesoKg: 25 },
-    nota: 'total em 6 h = 0,12 × 25',
-    esperado: { status: 'ok', taxaMmolKgH: 0.02, duracaoH: 6, bruto: { taxaMmolH: 0.5, totalMmol: 3 }, exibido: { taxaMmolH: '0,5', totalMmol: '3' } } },
-  { id: 'ELE-G-P07', modulo: 'fosforo', regras: ['ELE-P-01', 'ELE-GER-01'], assinado: false, entrada: { fosforoSericoMgDl: null, pesoKg: 10 },
-    nota: 'fósforo sérico é obrigatório (resposta A)', esperado: { status: 'blocked', reasonCode: 'ELE_ENTRADA_INVALIDA' } },
+  { id: 'ELE-G-P01', modulo: 'fosforo', regras: R_P_OK, assinado: false, entrada: { fosforoSericoMgDl: 1.4, pesoKg: 10 }, nota: 'logo abaixo do corte', esperado: pOk(0.2, 1.2000000000000002, '0,2', '1,2') },
+  { id: 'ELE-G-P02', modulo: 'fosforo', regras: ['ELE-P-03'], assinado: false, entrada: { fosforoSericoMgDl: 1.5, pesoKg: 10 }, esperado: { status: 'blocked', reasonCode: 'ELE_P_SEM_CALCULO_IV' } },
+  { id: 'ELE-G-P03', modulo: 'fosforo', regras: ['ELE-P-03'], assinado: false, entrada: { fosforoSericoMgDl: 2.9, pesoKg: 10 }, esperado: { status: 'blocked', reasonCode: 'ELE_P_SEM_CALCULO_IV' } },
+  { id: 'ELE-G-P04', modulo: 'fosforo', regras: ['ELE-P-04'], assinado: false, entrada: { fosforoSericoMgDl: 3.0, pesoKg: 10 }, nota: 'mensagem exata do dono',
+    esperado: { status: 'blocked', reasonCode: 'ELE_P_SEM_CALCULO_IV_ACIMA' } },
+  { id: 'ELE-G-P05', modulo: 'fosforo', regras: R_P_OK, assinado: false, entrada: { fosforoSericoMgDl: 1.0, pesoKg: 4.2 }, nota: 'peso fracionado; arredondamento', esperado: pOk(0.084, 0.504, '0,08', '0,5') },
+  { id: 'ELE-G-P06', modulo: 'fosforo', regras: R_P_OK, assinado: false, entrada: { fosforoSericoMgDl: 0.8, pesoKg: 25 }, esperado: pOk(0.5, 3, '0,5', '3') },
+  { id: 'ELE-G-P07', modulo: 'fosforo', regras: ['ELE-P-01', 'ELE-GER-01'], assinado: false, entrada: { fosforoSericoMgDl: null, pesoKg: 10 }, nota: 'fósforo sérico obrigatório',
+    esperado: { status: 'blocked', reasonCode: 'ELE_ENTRADA_INVALIDA' } },
+  { id: 'ELE-G-P08', modulo: 'fosforo', regras: ['ELE-P-04'], assinado: false, entrada: { fosforoSericoMgDl: 3.5, pesoKg: 10 }, nota: 'mesma mensagem exata',
+    esperado: { status: 'blocked', reasonCode: 'ELE_P_SEM_CALCULO_IV_ACIMA' } },
 ]
 
-/**
- * Entradas inválidas (D-T1a). I01–I03 são do motor; I04 é do leitor do formulário
- * (`src/lib/forms/eletrolitos-form.ts`), que preserva os limites que o navegador já impõe.
- */
+/** Mensagem exata do dono para fósforo ≥ 3,0 mg/dL (item 4 da revisão). */
+export const MENSAGEM_DONO_FOSFORO_ACIMA = 'Sem cálculo de reposição intravenosa para este valor.'
+
+// ─── ENTRADAS INVÁLIDAS E LIMITES ───────────────────────────────────────────
+// I01–I03 são do motor (D-T1a); I04 e I05 são do leitor do formulário
+// (`src/lib/forms/eletrolitos-form.ts`), que preserva os limites que o navegador já impõe.
+
 export const GOLDEN_ENTRADAS_INVALIDAS = [
   { id: 'ELE-G-I01', regras: ['ELE-GER-01'], assinado: false,
     descricao: 'campo obrigatório ausente, zero ou malformado (NaN) → blocked ELE_ENTRADA_INVALIDA com o campo em missingOrInvalidFields',
     valoresInvalidos: [null, 0, Number.NaN] },
   { id: 'ELE-G-I02', regras: ['ELE-GER-01'], assinado: false,
-    descricao: 'valor negativo ou não finito no motor → blocked ELE_ENTRADA_INVALIDA',
+    descricao: 'negativo ou não finito em qualquer campo numérico → blocked ELE_ENTRADA_INVALIDA',
     valoresInvalidos: [-1, -0.5, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY] },
-  { id: 'ELE-G-I03', regras: ['ELE-CA-03'], assinado: false,
-    descricao: 'produto de cálcio diferente de gluconato e cloreto → blocked ELE_CA_PRODUTO_DESCONHECIDO',
-    valoresInvalidos: ['', 'Gluconato', 'carbonato', 'cloreto ', null] },
+  { id: 'ELE-G-I03', regras: ['ELE-CA-02'], assinado: false,
+    descricao: 'espécie ou apresentação de cálcio fora da lista → ELE_ENTRADA_INVALIDA (espécie) ou ELE_CA_PRODUTO_DESCONHECIDO (apresentação)',
+    valoresInvalidos: ['', 'Cao', 'cavalo', 'gluconato', 'carbonato', 'cloreto_10 '] },
   { id: 'ELE-G-I04', regras: ['ELE-GER-01'], assinado: false,
-    descricao: 'fora dos limites que o navegador já impõe hoje → o leitor do formulário recusa com erro no campo (preservação)',
-    valoresInvalidos: [] },
+    descricao: 'fora dos limites que o navegador já impõe hoje (K⁺ 0,5–8 mEq/L, peso 0,5–200 kg, fluido 1–500 mL/h) → o leitor recusa com erro no campo (preservação; pergunta 10)',
+    valoresInvalidos: ['0,49', '8,01', '201', '0', '501'] },
+  { id: 'ELE-G-I05', regras: ['ELE-K-06'], assinado: false,
+    descricao: 'K⁺ do fluido-base digitado "0", "0,0", "4,5", "", "−1" ou "1e" → "0" e "0,0" aceitos como 0; "4,5" lido 4,5; "" recusado (obrigatório); "−1" e "1e" recusados (pergunta 2)',
+    valoresInvalidos: ['', '−1', '-1', '1e'] },
 ] as const
 
 export const GOLDEN_IDS: readonly string[] = [
@@ -238,7 +292,7 @@ export const GOLDEN_IDS: readonly string[] = [
   ...GOLDEN_ENTRADAS_INVALIDAS.map((c) => c.id),
 ]
 
-/** Todos os casos (inclusive I01–I04), para conferir a flag de assinatura em um só lugar. */
+/** Todos os casos (inclusive I01–I05), para conferir a flag de assinatura em um só lugar. */
 export const GOLDEN_ASSINATURAS: readonly { id: string; assinado: boolean }[] = [
   ...GOLDEN_POTASSIO,
   ...GOLDEN_BICARBONATO,

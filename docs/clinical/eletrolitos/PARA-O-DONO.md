@@ -1,126 +1,127 @@
 # Reposição Eletrolítica: o que conferir e assinar
 
-Documento curto para o médico veterinário responsável. É só uma **vista** dos artefatos desta pasta; nada aqui é novo. Se houver diferença, valem os artefatos: [01 especificação](01-especificacao-clinica.md), [02 fontes](02-registro-de-fontes.md), [04 casos de referência](04-golden-cases.md), [06 conferência na obra](06-matriz-rastreabilidade.md), [08 termo](08-termo-de-homologacao.md).
+Documento curto para o médico veterinário responsável. É só uma **vista** dos artefatos desta pasta; nada aqui é novo. Se houver diferença, valem os artefatos: [01 especificação](01-especificacao-clinica.md), [02 fontes](02-registro-de-fontes.md), [04 casos de referência](04-golden-cases.md), [06 conferência](06-matriz-rastreabilidade.md), [08 termo](08-termo-de-homologacao.md). Refeito em 2026-12-03 com a sua revisão depois de conferir as obras.
 
-**Situação hoje:** a calculadora continua **fora do ar** (página "em revisão clínica", fora do Google). Magnésio, o fósforo antigo de 0,045 mmol/kg/h, Fluidoterapia e Dieta renal continuam contidos. Nada vai ao ar sem a sua assinatura.
+**Situação hoje:** a calculadora continua **fora do ar** (página "em revisão clínica", fora do Google). Magnésio, o fósforo de 0,045 mmol/kg/h, Fluidoterapia e Dieta renal continuam contidos. Nada vai ao ar sem a sua assinatura.
 
-**Importante:** nenhum agente teve acesso aos livros e ao artigo que você citou. Os números abaixo vêm só das fórmulas que já estavam no sistema e das suas decisões de 2026-12-03. Cabe a você conferir nas obras.
+**Importante:** nenhum agente teve acesso aos livros e ao artigo. Os números abaixo vêm só das suas decisões de 2026-12-03 e, onde você ainda não respondeu, do padrão mais conservador (não calcular). O status de cada fonte é o que você declarou.
 
 ## 1. Casos de referência: o que a calculadora mostra
 
-Salvo indicação: paciente de 10 kg, fluido a 50 mL/h, frasco de 250 mL, KCl 19,1% (2,56 mEq/mL). Em todo resultado de potássio aparece o aviso fixo: *"Antes de administrar potássio, confira a diurese (ausência de oligúria/anúria) e a função renal do paciente."*
-
 ### Potássio
+
+Paciente de 10 kg, fluido a 50 mL/h (5 mL/kg/h), frasco de 250 mL, KCl 19,1% (2,56 mEq/mL) e K⁺ do fluido-base 0, salvo indicação. Em todo resultado aparecem dois avisos: conferir a diurese (ausência de oligúria/anúria) e a função renal; e que fosfato de potássio e outras infusões simultâneas não estão somados. Na faixa K⁺ < 2,0 (sua resposta "a" de 2026-12-03) aparece também o aviso de que a concentração passa de 60 mEq/L, com risco de dor e lesão venosa em acesso periférico; a dose continua sendo mostrada.
 
 | Caso | Entrada | A calculadora mostra |
 |---|---|---|
-| K01 | K⁺ 1,9 | Faixa < 2,0 (teto 0,50 mEq/kg/h). Pôr 20 mEq de KCl no frasco = 7,81 mL; 80,00 mEq/L; entrega 4,000 mEq/h = 0,400 mEq/kg/h. **Dentro do teto** |
-| K02 | K⁺ 2,0 | Faixa 2,0–2,5 (teto 0,25). 15 mEq = 5,86 mL; 60,00 mEq/L; 0,300 mEq/kg/h. **Acima do teto.** Opções: reduzir o fluido para 41 mL/h, ou pôr só 4,88 mL de KCl |
-| K03 | K⁺ 2,5 | Faixa 2,5–3,0 (teto 0,15). 10 mEq = 3,91 mL; 40,00 mEq/L; 0,200 mEq/kg/h. **Acima do teto.** Opções: 37 mL/h ou 2,93 mL |
-| K04 | K⁺ 3,0 | Faixa 3,0–3,5 (teto 0,10). 7 mEq = 2,73 mL; 28,00 mEq/L; 0,140 mEq/kg/h. **Acima do teto.** Opções: 35 mL/h ou 1,95 mL |
-| K05, K06, K07 | K⁺ 3,5; 4,9; 4,99 | Faixa de manutenção (teto 0,05). 5 mEq = 1,95 mL; 20,00 mEq/L; 0,100 mEq/kg/h. **Acima do teto.** Opções: 25 mL/h ou 0,98 mL |
-| K08, K09 | K⁺ 5,0; 8,0 | **Bloqueado, sem nenhuma dose** (sua decisão P1) |
-| K10 a K14 | K⁺ 1,9 / 2,0 / 2,5 / 3,0 / 3,5 com fluido a 10 mL/h | 0,080 / 0,060 / 0,040 / 0,028 / 0,020 mEq/kg/h: **dentro do teto** em todas as faixas |
-| K15 | K⁺ 1,9, fluido 62,5 mL/h | 0,500 mEq/kg/h = teto 0,50: **dentro** (igual ao teto não passa) |
-| K16 | K⁺ 1,9, fluido 63 mL/h | 0,504: **acima**. Opções: 62 mL/h ou 7,75 mL |
-| K17 | K⁺ 2,0, 12 kg, 50 mL/h | 0,250 = teto 0,25: **dentro** |
-| K18 | K⁺ 2,0, 12 kg, 51 mL/h | 0,255: **acima**. Opções: 50 mL/h ou 5,74 mL |
-| K19 | K⁺ 2,5, 37,5 mL/h | 0,150 = teto 0,15: **dentro** |
-| K20 | K⁺ 3,0, 14 kg | 0,100 = teto 0,10: **dentro** |
-| K21 | K⁺ 3,5, 20 kg | 0,050 = teto 0,05: **dentro** |
-| K22 | K⁺ 2,5, 5 kg, 100 mL/h, frasco 500 mL, KCl 10% | 20 mEq = 14,93 mL; 0,800 mEq/kg/h: **acima** (teto 0,15). Opções: 18 mL/h ou 2,80 mL |
-| K23 | K⁺ 2,0, 5 kg, 20 mL/h, frasco 1000 mL, KCl 10% | 60 mEq = 44,78 mL; 0,240 mEq/kg/h: **dentro** (teto 0,25) |
-
-Repare: com fluido a 5 mL/kg/h, 4 das 5 faixas passam do teto (pergunta 1).
+| K01 | K⁺ 1,9 | 80 mEq/L: pôr 20,0 mEq de KCl no frasco = 7,81 mL; dose 4,000 mEq/h = 0,400 mEq/kg/h; **com o aviso de concentração acima de 60 mEq/L** |
+| K02 | K⁺ 2,3 | 60 mEq/L: 15,0 mEq = 5,86 mL; 0,300 mEq/kg/h |
+| K03 | K⁺ 2,8 | 40 mEq/L: 10,0 mEq = 3,91 mL; 0,200 mEq/kg/h |
+| K04 | K⁺ 3,2 | 28 mEq/L: 7,0 mEq = 2,73 mL; 0,140 mEq/kg/h |
+| K05 | K⁺ 4,0 | 20 mEq/L: 5,0 mEq = 1,95 mL; 0,100 mEq/kg/h |
+| K06 a K09 | K⁺ exatamente 2,0 / 2,5 / 3,0 / 3,5 | vão para a faixa de **menor** suplementação (sua decisão "fronteira ↓"): 60 / 40 / 28 / 20 mEq/L |
+| K10, K11 | K⁺ 4,9 e 4,99 | 20 mEq/L; 0,100 mEq/kg/h |
+| K12, K13 | K⁺ 5,0 e 8,0 | **Bloqueado, sem nenhuma dose** (sua decisão P1) |
+| K14 | K⁺ 3,0 a 18 mL/kg/h | 28 × 18 ÷ 1000 = 0,504 mEq/kg/h: passa de 0,5 → **bloqueado, sem dose** (padrão da pergunta 1) |
+| K15, K17 | K⁺ 4,0 a 25 mL/kg/h; K⁺ 1,9 a 6,25 mL/kg/h | exatamente 0,500 mEq/kg/h: **igual ao teto não passa**, mostra a dose |
+| K16, K18 | K⁺ 4,0 a 25,1 mL/kg/h; K⁺ 1,9 a 6,3 mL/kg/h | 0,502 e 0,504: **bloqueado** |
+| K19 | K⁺ 3,5 a 20 mL/kg/h, fluido-base com 4 mEq/L | K total 24 mEq/L; 0,480 mEq/kg/h: mostra a dose |
+| K20, K21 | K⁺ 3,5 a 21 mL/kg/h e K⁺ 4,0 a 25 mL/kg/h, fluido-base com 4 mEq/L | 0,504 e 0,600 com o K do fluido-base somado: **bloqueado** (só o KCl daria 0,42 e 0,5) |
+| K22 | K⁺ 1,9, fluido-base com 5 mEq/L | K total 85 mEq/L; 0,425 mEq/kg/h |
+| K23, K24 | K⁺ do fluido-base em branco ou −1 | **Bloqueado**: o campo é obrigatório e aceita 0 (padrão da pergunta 2) |
+| K25 | 5 kg, K⁺ 2,5, 100 mL/h, frasco 500 mL, KCl 10% | 0,800 mEq/kg/h: **bloqueado** |
+| K26 | 5 kg, K⁺ 2,0, 20 mL/h, frasco 1000 mL, KCl 10% | 60,0 mEq = 44,78 mL; 0,240 mEq/kg/h |
+| K27 | K⁺ 3,0, frasco 100 mL | 2,8 mEq = 1,09 mL; 0,140 mEq/kg/h |
+| K28 | K⁺ 1,99 | 80 mEq/L, mesma dose de K01, **com o aviso de concentração** |
+| K29 | 5 kg, K⁺ 1,9, 20 mL/h, frasco 1000 mL, KCl 10% | 80,0 mEq = 59,70 mL; 0,320 mEq/kg/h, **com o aviso de concentração** |
+| K30 | K⁺ 2,3, fluido-base com 4 mEq/L | K total 64 mEq/L; 0,320 mEq/kg/h; **sem** o aviso de concentração, porque o aviso ficou só na faixa < 2,0 (pergunta 16) |
 
 ### Bicarbonato
 
-Déficit = (alvo − medido) × 0,3 × peso; alvo vazio = 14 mEq/L; doses de 25% e 50%; NaHCO₃ 8,4% = 1 mEq/mL.
+NaHCO₃ (mEq) = 0,3 × peso × déficit de base. A tela mostra só "de 25% a 50%" do resultado, com os avisos "um quarto a metade, administrar lentamente" e "repetir a gasometria em 30 minutos". O sistema não escolhe a fração e não mostra o total nem o volume (padrão da pergunta 4).
 
 | Caso | Entrada | A calculadora mostra |
 |---|---|---|
-| B01 | HCO₃⁻ 8, 10 kg, alvo vazio | Déficit 18 mEq; dose 25% 4,5; dose 50% 9; NaHCO₃ 8,4% 18 mL |
-| B02 | HCO₃⁻ 13,9, 10 kg | Déficit 0,3; 25% 0,1; 50% 0,1; 0,3 mL (efeito do arredondamento a 1 casa) |
-| B03 | HCO₃⁻ 8, 4 kg, alvo 20 | Déficit 14,4; 25% 3,6; 50% 7,2; 14,4 mL |
-| B04 | HCO₃⁻ 6,5, 3,3 kg | Déficit 7,4 (bruto 7,425); 25% 1,9; 50% 3,7; 7,4 mL |
-| B05, B06, B07 | HCO₃⁻ 14 ou 15 com alvo vazio; 12 com alvo 12 | **Bloqueado:** "já está no alvo ou acima dele… Não há déficit a repor" |
+| B01 | déficit 10, 10 kg | de 7,5 a 15 mEq |
+| B02 | déficit 7, 4,2 kg | de 2,2 a 4,4 mEq |
+| B03 | déficit 18, 25 kg | de 33,8 a 67,5 mEq |
+| B04 | déficit 0,1, 10 kg | de 0,1 a 0,2 mEq (efeito do arredondamento a 1 casa) |
+| B05 | déficit 7,5, 3,3 kg | de 1,9 a 3,7 mEq |
+| B06 a B08 | déficit 0, −10 ou em branco | **Bloqueado**: o campo recebe o déficit como número positivo (padrão da pergunta 3) |
 
 ### Cálcio
 
-Volume = dose (mL/kg) × peso; gluconato 10% = 9,3 mg de cálcio/mL; cloreto 10% = 27,2 mg/mL.
+Dose IV **inicial**; o cálcio ionizado é obrigatório e só é exibido (sem julgamento), com a unidade ainda pendente (pergunta 5). Volume = dose × peso; **como exibir o volume ainda depende da pergunta 6**. Em todo resultado: interpretar o ionizado com os sinais clínicos; cálcio total baixo isolado → avaliar o ionizado; monitorização eletrocardiográfica; limites só da administração inicial.
 
 | Caso | Entrada | A calculadora mostra |
 |---|---|---|
-| C01 | gluconato, 10 kg, 1,0 mL/kg | 10 mL; 93 mg de cálcio; infusão "10–20 min (hipocalcemia) / 5–15 min (hipercalemia)" |
-| C02 | cloreto, 10 kg, 0,1 mL/kg | 1 mL; 27 mg; "10–20 min (apenas IV central)" |
-| C03 | gluconato, 4,2 kg, 0,5 mL/kg | 2,1 mL; 20 mg |
-| C04 | cloreto, 10 kg, 0,2 mL/kg | 2 mL; 54 mg |
-| C05 | gluconato, 10 kg, 1,5 mL/kg | 15 mL; 140 mg (139,5 arredondado para cima) |
-| C06 | produto não escolhido ou desconhecido | **Bloqueado** (antes usava o número do cloreto) |
-| C07 | cloreto, 3 kg, 3,0 mL/kg | 9 mL; 245 mg (pergunta 3) |
+| C01, C02 | cão, gluconato 10%, 10 kg, 0,5 e 1,5 mL/kg | volume 5 e 15 mL |
+| C03, C04 | cão, gluconato 10%, 1,6 e 0,4 mL/kg | **Bloqueado** (fora de 0,5–1,5; abaixo do mínimo também bloqueia, padrão da pergunta 6) |
+| C05, C06 | gato, gluconato 10%, 4 kg, 1,0 e 1,5 mL/kg | volume 4 e 6 mL |
+| C07, C08 | gato, gluconato 10%, 0,9 e 1,6 mL/kg | **Bloqueado** (fora de 1,0–1,5) |
+| C09, C10 | cão, cloreto 10%, 10 kg, 0,05 e 0,10 mL/kg | volume 0,5 e 1 mL |
+| C11, C12 | cão, cloreto 10%, 0,11 e 0,04 mL/kg | **Bloqueado** (fora de 0,05–0,10) |
+| C13 | gato, cloreto 10% | **Bloqueado**: pendente, não calcular |
+| C14 | cão, cloreto 10%, 2,5 kg, 0,10 mL/kg | volume 0,25 mL; com 1 casa apareceria 0,3 mL (= 0,12 mL/kg, acima do limite): **por isso a pergunta 6** |
+| C15, C16, C17 | sem cálcio ionizado; sem espécie; apresentação desconhecida | **Bloqueado** |
 
-### Fósforo IV (sua resposta A; entra na calculadora numa etapa seguinte)
-
-Só calcula com fósforo sérico **abaixo de 1,5 mg/dL**: 0,02 mmol/kg/h por 6 h. Todo resultado vem com os 4 avisos fixos: indicação clínica confirmada; faixa publicada 0,01 a 0,03 mmol/kg/h por 6 h e taxa individual como critério clínico; nova dosagem de fósforo, cálcio, potássio e sódio após as 6 h; contraindicação em paciente oligúrico ou hipercalcêmico (só aviso).
-
-| Caso | Entrada | A calculadora mostra |
-|---|---|---|
-| P01 | P 1,4 mg/dL, 10 kg | 0,02 mmol/kg/h = 0,2 mmol/h por 6 h; total 1,2 mmol |
-| P02 | P 1,5 | **Sem cálculo IV:** considerar via oral; sem via oral, decisão clínica individual |
-| P03 | P 2,9 | **Sem cálculo IV** (mesma mensagem) |
-| P04 | P 3,0 | **Sem cálculo**, mensagem neutra (pergunta 4) |
-| P05 | P 1,0, 4,2 kg | 0,08 mmol/h (0,084); total 0,5 mmol (0,504) |
-| P06 | P 0,8, 25 kg | 0,5 mmol/h; total 3 mmol |
-| P07 | fósforo não informado | **Bloqueado:** o fósforo sérico é obrigatório |
-
-### Entradas inválidas
+### Fósforo IV
 
 | Caso | Entrada | A calculadora mostra |
 |---|---|---|
-| I01 | campo vazio, zero ou mal digitado | Bloqueado, com o campo indicado (antes não acontecia nada) |
-| I02 | número negativo | Bloqueado (antes podia dar dose negativa fora da tela) |
-| I03 | produto de cálcio fora da lista | Bloqueado |
-| I04 | fora dos limites de hoje (por exemplo peso 201 kg) | Erro no campo, como o navegador já faz hoje |
+| P01 | 1,4 mg/dL, 10 kg | 0,02 mmol/kg/h = 0,2 mmol/h por 6 h; total 1,2 mmol; com os 4 avisos da sua resposta A |
+| P05, P06 | 1,0 mg/dL, 4,2 kg; 0,8 mg/dL, 25 kg | 0,08 mmol/h, total 0,5 mmol; 0,5 mmol/h, total 3 mmol |
+| P02, P03 | 1,5 e 2,9 mg/dL | sem cálculo IV: considerar a via oral; sem via oral, decisão clínica individual |
+| P04, P08 | 3,0 e 3,5 mg/dL | só a sua frase: "Sem cálculo de reposição intravenosa para este valor." |
+| P07 | fósforo em branco | **Bloqueado** (fósforo sérico obrigatório) |
+
+### Entradas inválidas (I01 a I05)
+
+Campo em branco, zero (exceto o K⁺ do fluido-base), negativo ou digitado errado ("1,2,3") → bloqueio com o campo indicado. Continuam os limites que o navegador já impunha: K⁺ 0,5–8 mEq/L, peso 0,5–200 kg, fluido 1–500 mL/h. "4,5" e "4.5" valem o mesmo (a vírgula não vira 45).
 
 ## 2. Valor no sistema × o que conferir na obra
 
-Preencha a última coluna no [artefato 06](06-matriz-rastreabilidade.md) (tabela da seção 2).
-
-| Valor no sistema | O que conferir | Obra informada por você |
+| Valor no sistema | Obra (como você informou) | Status que você declarou |
 |---|---|---|
-| Faixas de K⁺ 2,0 / 2,5 / 3,0 / 3,5 mEq/L; o valor da borda vai para a faixa de cima | Limites e a borda | DiBartola e de Morais, cap. 5, pp. 92–119 |
-| KCl 20 / 15 / 10 / 7 / 5 mEq **por 250 mL** (= 80 / 60 / 40 / 28 / 20 mEq/L) | Valores e unidade | idem |
-| **0,50 / 0,25 / 0,15 / 0,10 / 0,05 como teto de potássio em mEq/kg/h** | A obra publica isto como teto de K⁺ (mEq/kg/h) ou como velocidade máxima do fluido (mL/kg/h)? | idem; reprodução australiana de 2024 (incompleta) |
-| KCl 19,1% = 2,56 e 10% = 1,34 mEq/mL | Concentrações | idem ou rótulo |
-| Bloqueio a partir de K⁺ 5,0 | Sua decisão P1 | — |
-| Déficit × 0,3 × peso; alvo 14; 25% e 50%; NaHCO₃ 8,4% = 1 mEq/mL | Qual déficit, coeficiente, alvo e frações | DiBartola, cap. 10, pp. 253–286 |
-| O sistema **não pede** cálcio medido | Cálcio total ou ionizado aciona o cálculo? | Schenck, Chew, Nagode e Rosol, cap. 6, pp. 120–194 |
-| Dose em mL/kg da solução a 10% (sal) | A dose publicada é em cálcio elementar ou no sal? | idem |
-| 9,3 mg/mL (gluconato) e 27,2 mg/mL (cloreto); tempos de infusão; dicas 0,5–1,5 e 0,1–0,2 mL/kg | Teores, tempos e doses por produto | idem |
-| Fósforo < 1,5 mg/dL; 0,01–0,03 mmol/kg/h por 6 h; escolha 0,02 | Corte, faixa, duração | Visser 't Hooft, Drobatz e Ward, *Compendium*, dez. 2005, figura 2, p. 908 |
+| Faixas de K⁺ e 80 / 60 / 40 / 28 / 20 mEq/L de KCl; fronteira ↓ (sua decisão de implementação) | DiBartola e de Morais, cap. 5, tabela 5-2, p. 107 | **conferida** em 2026-12-03 |
+| Teto de 0,5 mEq/kg/h sobre o K total | mesma tabela, nota de rodapé | **conferida** em 2026-12-03 |
+| Concentrações do KCl: 19,1% = 2,56 mEq/mL; 10% = 1,34 mEq/mL (definem os mL) | **nenhuma fonte declarada** | a conferir (pergunta 8e) |
+| 0,3 × peso × déficit de base; 25% a 50%; gasometria em 30 min | Bryant (org.), *Anesthesia for Veterinary Technicians*, 2010 | declarada; **falta a página** |
+| Gluconato 10%: cão 0,5–1,5, gato 1,0–1,5 mL/kg; cloreto 10%: cão 0,05–0,10 mL/kg; gato pendente | BSAVA *Small Animal Formulary*, 10ª ed., p. 60 | informada; **conferência não declarada** |
+| Fósforo < 1,5 mg/dL; faixa 0,01–0,03 mmol/kg/h por 6 h | Visser 't Hooft, Drobatz e Ward, *Compendium* 2005, figura 2, p. 908 | declarada; **falta a marcação formal** |
+| Aviso de concentração acima de 60 mEq/L na faixa K⁺ < 2,0 | sua decisão; fundamento que você citou: DiBartola e de Morais, p. 107 | decisão sua; conferência do trecho não marcada |
+| Escolha de 0,02 mmol/kg/h; corte de 3,0 mg/dL; bloqueio do K⁺ 5,0 | suas decisões (sem fonte bibliográfica) | decisão sua |
 
-## 3. Perguntas em aberto (entre parênteses, o que vale até você responder)
+A coluna de vazão máxima do fluido da tabela 5-2 **não é usada** pelo sistema (sua decisão); ela só consta no registro de fontes e na matriz (02 e 06).
 
-1. **Conferência das fontes**, principalmente a coluna de tetos do potássio. (a) a obra confirma; (b) a obra diverge e você define a regra corrigida (nova versão e novos casos). *Sugestão: conferir o potássio antes de assinar K01–K23.* (Nada vai ao ar sem a conferência.)
-2. **Identificação das obras** (link, ISBN, data de acesso). (a) informar ISBN do livro, volume/número do *Compendium* e título/autores da diretriz australiana; (b) aceitar no termo "fonte impressa, sem link"; (c) retirar a diretriz australiana. *Sugestão: (a) para livro e revista; (c) para a diretriz, se não houver referência completa.* (Campos em branco.)
-3. **Dose máxima de cálcio por produto.** (a) manter 0,1–3 mL/kg para os dois, como hoje; (b) limitar gluconato a 1,5 e cloreto a 0,2 mL/kg. *Sugestão conservadora: (b).* (Vale (a).)
-4. **Fósforo de 3,0 mg/dL para cima.** (a) não calcular, só "sem cálculo para este valor"; (b) mesma orientação da faixa 1,5–3,0; (c) outro texto seu. *Sugestão: (a).* (Vale (a).)
-5. **Textos da tela**: aprovar ou reescrever o bloqueio de K⁺ ≥ 5,0, o aviso de diurese, "dentro/acima do teto da faixa", as mensagens e os 4 avisos do fósforo, a nota do magnésio; e decidir os textos antigos sem fonte conferida (por exemplo "Indicação: pH < 7,1 ou HCO₃⁻ < 12" e "ECG contínuo e ionograma a cada 4–6 h"): (a) manter como informativos; (b) retirar. *Sugestão: aprovar os que repetem suas palavras e (b) para os sem fonte.* (Texto não aprovado não vai ao ar.) Lista completa: [01, seção 6](01-especificacao-clinica.md).
-6. **Limites de digitação** (K⁺ 0,5–8; peso 0,5–200 kg; fluido 1–500 mL/h; HCO₃⁻ 1–40; alvo 8–24; cálcio 0,1–3 mL/kg; fósforo sem limite). (a) manter; (b) mudar algum. *Sugestão: (a).* (Vale (a).)
-7. **Ressalvas ao plano de revalidação** (nenhuma muda o cálculo): potássio só avisa sobre diurese e função renal e não exige bomba/monitoramento; bicarbonato sem gasometria, horário, perfusão, ventilação, sódio e causa; cálcio sem medida, indicação e monitoramento; fósforo sem exigir cálcio, magnésio e função renal, contraindicação só como aviso; fontes sem link. Por item: (a) aceitar; (b) virar bloqueio. *Sugestão: (a) nos itens que você já decidiu.* (Sem assinatura, não vai ao ar.)
-8. **Fosfato: produto e volume em mL.** (a) mostrar só mmol/kg/h, mmol/h, duração e total em mmol; (b) informar produto e concentração para mostrar mL. *Sugestão: (a).* (Vale (a).)
-9. **Quem acessa e se aparece no Google.** (a) só veterinários logados, como a IRA; (b) qualquer visitante, inclusive tutores. Busca: (c) fora do Google durante o piloto; (d) indexar já. *Sugestão: (a) e (c).* (Não vai ao ar sem resposta.)
-10. **Suspensão e incidente.** (a) tirar do ar por alteração no código + novo deploy; (b) por configuração no servidor, sem deploy. E informar o canal de incidente e quem fica de plantão (contato pessoal fica fora do repositório). *Sugestão: (a).* (Vale (a); não vai ao ar sem canal e plantão.)
-11. **Assinar os casos de referência** da seção 1 deste documento.
+## 3. Perguntas em aberto
+
+Entre parênteses, o que vale enquanto você não responde.
+
+1. **Potássio acima do teto** (K total > 0,5 mEq/kg/h): (a) bloquear sem dose; (b) mostrar a dose com alerta; (c) mostrar alternativas (reduzir a vazão ou o KCl). (Padrão: (a).)
+2. **K⁺ do fluido-base:** é obrigatório? Tem limite de digitação? (Padrão: obrigatório, aceita 0; vazio, negativo ou digitado errado é recusado; sem limite superior.)
+3. **Sinal do bicarbonato:** (a) déficit de base positivo ("10"); (b) base excess com sinal ("−10"), convertido. (Padrão: (a); zero ou negativo bloqueia.)
+4. **Bicarbonato:** mostrar também (a) o total (100%) e/ou (b) o volume de NaHCO₃ 8,4%? (Padrão: nenhum dos dois.)
+5. **Unidade do cálcio ionizado:** (a) mmol/L ou (b) mg/dL. (Padrão: o cálcio não fecha sem resposta.)
+6. **Cálcio:** (a) dose abaixo do mínimo: bloquear ou calcular? (b) quantas casas no volume e se pode arredondar para cima. (Padrão: (a) bloqueia; (b) sem regra, o cálcio não fecha.)
+7. **Cálcio elementar:** exibir (com campo próprio e fatores com fonte conferida) ou não? (Padrão: não exibir.)
+8. **Fontes:** (a) página do Bryant; (b) declarar a conferência do BSAVA; (c) marcar formalmente o *Compendium*; (d) ISBN do Bryant e do BSAVA; (e) conferir as concentrações de KCl; (f) Schenck et al., cap. 6: nota ou sai; (g) aceitar "fonte impressa, sem link". (Padrão: campos pendentes; Schenck como nota; não reativa.)
+9. **Textos da tela:** aprovar ou reescrever os textos novos do inventário (01 §6) e decidir os textos antigos sem fonte (manter como informativos ou retirar). (Padrão: textos antigos retirados; texto novo sem aprovação não vai ao ar.)
+10. **Limites de digitação:** (a) manter K⁺ 0,5–8, peso 0,5–200, fluido 1–500 e os campos novos só positivos; (b) mudar. (Padrão: (a).)
+11. **Ressalvas ao plano de revalidação** (1 a 7, no termo): (a) aceitar; (b) transformar em bloqueio, item por item. (Padrão: sem assinatura, não reativa.)
+12. **Fosfato:** (a) só taxa, duração e total em mmol; (b) informar produto e concentração para mostrar mL. (Padrão: (a).)
+13. **Acesso e Google:** (a) só veterinários logados ou (b) aberta; (c) fora do Google no piloto ou (d) indexar. (Padrão: não reativa sem resposta; recomendação (a) e (c).)
+14. **Suspensão e incidente:** (a) por alteração no código com novo deploy ou (b) por configuração no servidor; canal de incidente e plantão. (Padrão: (a); não reativa sem canal e plantão.)
+15. **Assinar os casos de referência** K01–K30, B01–B08, C01–C17, P01–P08, I01–I05 e registrar no termo a verificação da implementação do potássio e dos limites no código. (Padrão: PENDENTE.)
+16. **Aviso de concentração fora da faixa < 2,0:** você decidiu o aviso "passa de 60 mEq/L" para K⁺ < 2,0. Ele deve aparecer também quando o K total na bolsa passa de 60 mEq/L por causa do K⁺ do fluido-base (por exemplo 60 de KCl + 4 do fluido-base = 64, caso K30)? (a) sim; (b) não, só na faixa < 2,0. E confirme a página 107 do DiBartola como fundamento do aviso. (Padrão: (b), só na faixa < 2,0.)
 
 ## 4. O que assinar e onde
 
 | O quê | Onde | Como |
 |---|---|---|
-| Conferência das fontes | [02-registro-de-fontes.md](02-registro-de-fontes.md) | Em cada regra, trocar `Conferência do dono: PENDENTE` por `Conferência do dono: CONFERIDA em AAAA-MM-DD` e preencher os campos `[PREENCHER — DONO]` |
-| Resultado da conferência na obra | [06-matriz-rastreabilidade.md](06-matriz-rastreabilidade.md), seção 2 | Preencher a última coluna |
-| Casos de referência | [04-golden-cases.md](04-golden-cases.md) | Trocar `PENDENTE` por `nome / CRMV / AAAA-MM-DD` em cada linha (a marcação `assinado: true` na cópia executável acompanha a sua assinatura, caso a caso) |
-| Textos da tela | [01-especificacao-clinica.md](01-especificacao-clinica.md), seção 6 | Aprovar, reescrever ou retirar cada `proposta — PENDENTE` |
-| Arredondamentos | [01-especificacao-clinica.md](01-especificacao-clinica.md), seção 4 | Aprovar ou corrigir |
-| Termo | [08-termo-de-homologacao.md](08-termo-de-homologacao.md) | Ressalvas (aceita sim/não, justificativa), linha "conferência pessoal das fontes", nome/CRMV, data, assinatura |
-| Canal de incidente e plantão | [09-plano-monitoramento-rollback.md](09-plano-monitoramento-rollback.md), seção 2 | Referência ao contato (sem dado pessoal no repositório) |
+| Casos de referência | [04-golden-cases.md](04-golden-cases.md) e a fixture `web/tests/unit/support/homologacao/eletrolitos.golden.ts` | trocar `PENDENTE` por `nome / CRMV / AAAA-MM-DD` e pôr `assinado: true` no caso |
+| Conferência das fontes | [02-registro-de-fontes.md](02-registro-de-fontes.md) | preencher os `[PREENCHER — DONO]` e trocar a linha "Conferência do dono" por `CONFERIDA em AAAA-MM-DD (marcação do dono: Nome / CRMV)` |
+| Valor no sistema × obra | [06-matriz-rastreabilidade.md](06-matriz-rastreabilidade.md), seção 2 | preencher a última coluna (`DONO (AAAA-MM-DD): …`) |
+| Textos e arredondamentos | [01-especificacao-clinica.md](01-especificacao-clinica.md), §4 e §6 | trocar `proposta — PENDENTE` por `aprovado (texto do dono, AAAA-MM-DD)` ou `removido` |
+| Ressalvas, verificação do potássio e dos limites, termo | [08-termo-de-homologacao.md](08-termo-de-homologacao.md) | preencher as ressalvas, trocar as duas linhas `PENDENTE` por data e assinar |
+| Canal de incidente e plantão | [09-plano-monitoramento-rollback.md](09-plano-monitoramento-rollback.md) | só a referência; o contato fica fora do repositório |

@@ -1,108 +1,115 @@
 # 04 — Golden cases e casos de borda para assinatura: Reposição Eletrolítica
 
-- **Story:** `HOMOL-001` (artefato 4; plano §5.2 a §5.5; checklist §3 item 4)
-- **Motor:** `eletrolitos-1.0.0` · **Fontes:** `eletrolitos-fontes-PENDENTE`
+- **Story:** `HOMOL-001` (artefato 4; plano §5.2 a §5.5; checklist §3 item 4). Refeito em 2026-12-03 (tarefa A-R1) com as regras da "Revisão clínica do dono após conferência das obras (2026-12-03)".
+- **Motor:** `eletrolitos-1.0.0` · **Fontes:** `eletrolitos-fontes-PENDENTE` · **Estado:** `blocked`
 - **Fixture executável (mesmos IDs):** `web/tests/unit/support/homologacao/eletrolitos.golden.ts`, com `assinado: false` em todos os casos. Só o dono troca para `true`, junto com a assinatura nesta tabela.
-- **Origem dos valores:** só as fórmulas e a tabela já existentes no código e as decisões do dono (P1, P3, bicarbonato e cálcio "como estão", resposta A). Nada foi estimado a olho. Os valores foram recalculados por um script fora do repositório (A1) e conferem com a tabela da story; na Onda B, o motor novo os regenera e a suíte `web/tests/unit/homologacao-eletrolitos.test.ts` exige igualdade exata (potássio, bicarbonato, cálcio, entradas inválidas). O fósforo é conferido pelo motor na Onda F.
+- **Origem dos valores:** só as regras da revisão do dono (itens 1 a 4), P1, P2, a resposta A e os padrões conservadores das perguntas abertas, como registrados na story. Nada foi estimado a olho. Os 65 casos da story foram recalculados de forma independente pelo @po e os 3 do aviso de concentração (K28 a K30, decisão do dono de 2026-12-03) foram calculados pelo @dev pelas mesmas regras; regenerados pelo @dev por um script fora do repositório (A-R2) e são conferidos pelo motor novo com igualdade exata em `web/tests/unit/homologacao-eletrolitos.test.ts` (potássio, bicarbonato, cálcio, entradas inválidas; o fósforo, na Onda F).
 - **Assinatura do dono:** coluna "Assinatura" = `PENDENTE` em todas as linhas. Para assinar, o dono troca `PENDENTE` por `nome / CRMV / AAAA-MM-DD` e põe `assinado: true` no caso correspondente da fixture. A Onda D não abre com nenhum `PENDENTE` (AC28).
-- **Recomendação da story (pergunta 1):** conferir na obra a coluna de tetos do potássio **antes** de assinar K01–K23.
+- **Nenhum agente teve acesso às obras.**
 
-Convenções: peso 10 kg, taxa do fluido 50 mL/h, frasco 250 mL, KCl 19,1% (2,56 mEq/mL), salvo indicação. "Teto" é o `maxRate` da faixa (mEq/kg/h); "excede" = taxa entregue por kg **>** teto (igual ao teto **não** excede). Opção A = reduzir a taxa do fluido (mL/h, arredondada para baixo); Opção B = mL de KCl para o frasco à taxa informada. Arredondamentos de exibição = os atuais (`01` §4). Em todo resultado de potássio aparece o aviso fixo de diurese e função renal (ELE-K-05).
+Convenções: "bruto" = número do motor em ponto flutuante, na ordem das operações do `01` §3; "exibido" = texto com os arredondamentos **propostos** no `01` §4 (a assinar) e vírgula decimal. Um bloqueio (`blocked`) nunca mostra dose nem número parcial.
 
-## Potássio: fronteiras de faixa (K⁺ em mEq/L)
+## Potássio
 
-| ID | K⁺ | Faixa (teto) | KCl no frasco (mEq) · mL KCl | Conc. no frasco (mEq/L) | Taxa entregue (mEq/h · mEq/kg/h) | Resultado | Opção A (mL/h) · B (mL) | Regra | Assinatura |
-|---|---|---|---|---|---|---|---|---|---|
-| ELE-G-K01 | 1,9 | < 2,0 (0,50) | 20 · 7,81 | 80,00 | 4,000 · 0,400 | dentro do teto | n/a | ELE-K-01, K-02, K-03, K-05 | PENDENTE |
-| ELE-G-K02 | 2,0 | 2,0–2,5 (0,25) | 15 · 5,86 | 60,00 | 3,000 · 0,300 | **excede** | 41 · 4,88 | ELE-K-01, K-02, K-03, K-05, K-06 | PENDENTE |
-| ELE-G-K03 | 2,5 | 2,5–3,0 (0,15) | 10 · 3,91 | 40,00 | 2,000 · 0,200 | **excede** | 37 · 2,93 | ELE-K-01, K-02, K-03, K-05, K-06 | PENDENTE |
-| ELE-G-K04 | 3,0 | 3,0–3,5 (0,10) | 7 · 2,73 | 28,00 | 1,400 · 0,140 | **excede** | 35 · 1,95 | ELE-K-01, K-02, K-03, K-05, K-06 | PENDENTE |
-| ELE-G-K05 | 3,5 | manutenção (0,05) | 5 · 1,95 | 20,00 | 1,000 · 0,100 | **excede** | 25 · 0,98 | ELE-K-01, K-02, K-03, K-05, K-06 | PENDENTE |
-| ELE-G-K06 | 4,9 | manutenção (0,05) | 5 · 1,95 | 20,00 | 1,000 · 0,100 | **excede** | 25 · 0,98 | ELE-K-01, K-02, K-03, K-05, K-06 | PENDENTE |
-| ELE-G-K07 | 4,99 | manutenção (0,05) | 5 · 1,95 | 20,00 | 1,000 · 0,100 | **excede** | 25 · 0,98 | ELE-K-01, K-02, K-03, K-05, K-06 | PENDENTE |
-| ELE-G-K08 | **5,0** | **bloqueado (P1)** | **sem dose** | n/a | n/a | `blocked` `ELE_K_HIPERCALEMIA` | n/a | ELE-K-04 | PENDENTE |
-| ELE-G-K09 | 8,0 | bloqueado (P1) | sem dose | n/a | n/a | `blocked` `ELE_K_HIPERCALEMIA` | n/a | ELE-K-04 | PENDENTE |
+Tabela 5-2 (p. 107) declarada pelo dono; fronteira ↓ (decisão de implementação do dono); teto **único** de 0,5 mEq/kg/h sobre o K total (K⁺ do fluido-base + KCl), comparado com `>` estrito sobre o valor bruto, antes de qualquer arredondamento (igual ao teto não excede); padrão da pergunta 1: excedeu → `blocked` `ELE_K_ACIMA_TETO`, sem dose. Salvo indicação: frasco 250 mL, KCl 19,1% (2,56 mEq/mL), K⁺ do fluido-base 0. Coluna "Fluido": mL/h e, entre parênteses, mL/kg/h. Em todo `ok` aparecem o aviso P2 (diurese e função renal) e o aviso de que fosfato de potássio e outras infusões simultâneas não estão somados. A vazão máxima do fluido da obra não gera alerta em nenhum caso. **Aviso de concentração (decisão do dono de 2026-12-03, resposta "a"):** na faixa K⁺ < 2,0 a calculadora mostra os 80 mEq/L da tabela com o aviso de que a concentração passa de 60 mEq/L e do risco em acesso periférico (regra `ELE-K-08`; casos K01, K17, K22, K28, K29); não bloqueia e não muda o cálculo nem o teto. Fora dessa faixa não há esse aviso, mesmo com K total acima de 60 mEq/L por causa do fluido-base (K30; pergunta 16).
 
-Exibição do mEq de KCl no frasco: 1 casa (por exemplo "20,0"), regra atual da tela (`01` §4).
+| ID | K⁺ sérico (mEq/L) | Peso (kg) | Fluido mL/h | K⁺ fluido-base (mEq/L) | Frasco · KCl | KCl da faixa (mEq/L) | KCl no frasco: mEq · mL (exibido) | K total (mEq/L) | Dose: mEq/h · mEq/kg/h (exibido) | Resultado | Regras | Assinatura |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| ELE-G-K01 | 1,9 | 10 | 50 (5) | 0 | padrão | 80 | 20,0 · 7,81 | 80,00 | 4,000 · 0,400 | ok (exemplo do dono) | ELE-K-01, ELE-K-02, ELE-K-03, ELE-K-05, ELE-K-06, ELE-GER-02, ELE-K-08 | PENDENTE |
+| ELE-G-K02 | 2,3 | 10 | 50 (5) | 0 | padrão | 60 | 15,0 · 5,86 | 60,00 | 3,000 · 0,300 | ok (exemplo do dono) | ELE-K-01, ELE-K-02, ELE-K-03, ELE-K-05, ELE-K-06, ELE-GER-02 | PENDENTE |
+| ELE-G-K03 | 2,8 | 10 | 50 (5) | 0 | padrão | 40 | 10,0 · 3,91 | 40,00 | 2,000 · 0,200 | ok (exemplo do dono) | ELE-K-01, ELE-K-02, ELE-K-03, ELE-K-05, ELE-K-06, ELE-GER-02 | PENDENTE |
+| ELE-G-K04 | 3,2 | 10 | 50 (5) | 0 | padrão | 28 | 7,0 · 2,73 | 28,00 | 1,400 · 0,140 | ok (exemplo do dono) | ELE-K-01, ELE-K-02, ELE-K-03, ELE-K-05, ELE-K-06, ELE-GER-02 | PENDENTE |
+| ELE-G-K05 | 4,0 | 10 | 50 (5) | 0 | padrão | 20 | 5,0 · 1,95 | 20,00 | 1,000 · 0,100 | ok (exemplo do dono) | ELE-K-01, ELE-K-02, ELE-K-03, ELE-K-05, ELE-K-06, ELE-GER-02 | PENDENTE |
+| ELE-G-K06 | 2,0 | 10 | 50 (5) | 0 | padrão | 60 (fronteira ↓) | 15,0 · 5,86 | 60,00 | 3,000 · 0,300 | ok | ELE-K-01, ELE-K-02, ELE-K-03, ELE-K-05, ELE-K-06, ELE-GER-02 | PENDENTE |
+| ELE-G-K07 | 2,5 | 10 | 50 (5) | 0 | padrão | 40 (fronteira ↓) | 10,0 · 3,91 | 40,00 | 2,000 · 0,200 | ok | ELE-K-01, ELE-K-02, ELE-K-03, ELE-K-05, ELE-K-06, ELE-GER-02 | PENDENTE |
+| ELE-G-K08 | 3,0 | 10 | 50 (5) | 0 | padrão | 28 (fronteira ↓) | 7,0 · 2,73 | 28,00 | 1,400 · 0,140 | ok | ELE-K-01, ELE-K-02, ELE-K-03, ELE-K-05, ELE-K-06, ELE-GER-02 | PENDENTE |
+| ELE-G-K09 | 3,5 | 10 | 50 (5) | 0 | padrão | 20 (fronteira ↓) | 5,0 · 1,95 | 20,00 | 1,000 · 0,100 | ok | ELE-K-01, ELE-K-02, ELE-K-03, ELE-K-05, ELE-K-06, ELE-GER-02 | PENDENTE |
+| ELE-G-K10 | 4,9 | 10 | 50 (5) | 0 | padrão | 20 | 5,0 · 1,95 | 20,00 | 1,000 · 0,100 | ok | ELE-K-01, ELE-K-02, ELE-K-03, ELE-K-05, ELE-K-06, ELE-GER-02 | PENDENTE |
+| ELE-G-K11 | 4,99 | 10 | 50 (5) | 0 | padrão | 20 | 5,0 · 1,95 | 20,00 | 1,000 · 0,100 | ok | ELE-K-01, ELE-K-02, ELE-K-03, ELE-K-05, ELE-K-06, ELE-GER-02 | PENDENTE |
+| ELE-G-K12 | 5,0 | 10 | 50 (5) | 0 | padrão | n/a | sem dose | n/a | n/a | `blocked` `ELE_K_HIPERCALEMIA` (P1) | ELE-K-04 | PENDENTE |
+| ELE-G-K13 | 8,0 | 10 | 50 (5) | 0 | padrão | n/a | sem dose | n/a | n/a | `blocked` `ELE_K_HIPERCALEMIA` (P1) | ELE-K-04 | PENDENTE |
+| ELE-G-K14 | 3,0 | 10 | 180 (18) | 0 | padrão | n/a | sem dose | n/a | não exibida (bruto 5,04 · 0,504) | `blocked` `ELE_K_ACIMA_TETO` (exemplo do dono: 28 × 18 ÷ 1000) | ELE-K-01, ELE-K-03, ELE-K-06, ELE-K-07 | PENDENTE |
+| ELE-G-K15 | 4,0 | 10 | 250 (25) | 0 | padrão | 20 | 5,0 · 1,95 | 20,00 | 5,000 · 0,500 | ok (igual ao teto não excede) | ELE-K-01, ELE-K-02, ELE-K-03, ELE-K-05, ELE-K-06, ELE-GER-02 | PENDENTE |
+| ELE-G-K16 | 4,0 | 10 | 251 (25,1) | 0 | padrão | n/a | sem dose | n/a | não exibida (bruto 5,02 · 0,502) | `blocked` `ELE_K_ACIMA_TETO` | ELE-K-01, ELE-K-03, ELE-K-06, ELE-K-07 | PENDENTE |
+| ELE-G-K17 | 1,9 | 10 | 62,5 (6,25) | 0 | padrão | 80 | 20,0 · 7,81 | 80,00 | 5,000 · 0,500 | ok (igual ao teto não excede) | ELE-K-01, ELE-K-02, ELE-K-03, ELE-K-05, ELE-K-06, ELE-GER-02, ELE-K-08 | PENDENTE |
+| ELE-G-K18 | 1,9 | 10 | 63 (6,3) | 0 | padrão | n/a | sem dose | n/a | não exibida (bruto 5,04 · 0,504) | `blocked` `ELE_K_ACIMA_TETO` | ELE-K-01, ELE-K-03, ELE-K-06, ELE-K-07 | PENDENTE |
+| ELE-G-K19 | 3,5 | 10 | 200 (20) | 4,0 | padrão | 20 | 5,0 · 1,95 | 24,00 | 4,800 · 0,480 | ok (soma do fluido-base) | ELE-K-01, ELE-K-02, ELE-K-03, ELE-K-05, ELE-K-06, ELE-GER-02 | PENDENTE |
+| ELE-G-K20 | 3,5 | 10 | 210 (21) | 4,0 | padrão | n/a | sem dose | n/a | não exibida (bruto 5,04 · 0,504) | `blocked` `ELE_K_ACIMA_TETO` (só o KCl daria 0,42) | ELE-K-01, ELE-K-03, ELE-K-06, ELE-K-07 | PENDENTE |
+| ELE-G-K21 | 4,0 | 10 | 250 (25) | 4,0 | padrão | n/a | sem dose | n/a | não exibida (bruto 6 · 0,6) | `blocked` `ELE_K_ACIMA_TETO` (compare K15) | ELE-K-01, ELE-K-03, ELE-K-06, ELE-K-07 | PENDENTE |
+| ELE-G-K22 | 1,9 | 10 | 50 (5) | 5,0 | padrão | 80 | 20,0 · 7,81 | 85,00 | 4,250 · 0,425 | ok | ELE-K-01, ELE-K-02, ELE-K-03, ELE-K-05, ELE-K-06, ELE-GER-02, ELE-K-08 | PENDENTE |
+| ELE-G-K23 | 2,3 | 10 | 50 (5) | **ausente** | padrão | n/a | sem dose | n/a | n/a | `blocked` `ELE_ENTRADA_INVALIDA` (campo obrigatório; pergunta 2) | ELE-K-06, ELE-GER-01 | PENDENTE |
+| ELE-G-K24 | 2,3 | 10 | 50 (5) | −1 | padrão | n/a | sem dose | n/a | n/a | `blocked` `ELE_ENTRADA_INVALIDA` | ELE-K-06, ELE-GER-01 | PENDENTE |
+| ELE-G-K25 | 2,5 | 5 | 100 (20) | 0 | 500 mL · KCl 10% (1,34) | n/a | sem dose | n/a | não exibida (bruto 4 · 0,8) | `blocked` `ELE_K_ACIMA_TETO` | ELE-K-01, ELE-K-03, ELE-K-06, ELE-K-07 | PENDENTE |
+| ELE-G-K26 | 2,0 | 5 | 20 (4) | 0 | 1000 mL · KCl 10% (1,34) | 60 | 60,0 · 44,78 | 60,00 | 1,200 · 0,240 | ok | ELE-K-01, ELE-K-02, ELE-K-03, ELE-K-05, ELE-K-06, ELE-GER-02 | PENDENTE |
+| ELE-G-K27 | 3,0 | 10 | 50 (5) | 0 | 100 mL · KCl 19,1% (2,56) | 28 | 2,8 · 1,09 | 28,00 | 1,400 · 0,140 | ok | ELE-K-01, ELE-K-02, ELE-K-03, ELE-K-05, ELE-K-06, ELE-GER-02 | PENDENTE |
+| ELE-G-K28 | 1,99 | 10 | 50 (5) | 0 | padrão | 80 | 20,0 · 7,81 | 80,00 | 4,000 · 0,400 | ok (logo abaixo de 2,0: mostra 80 mEq/L com o aviso) | ELE-K-01, ELE-K-02, ELE-K-03, ELE-K-05, ELE-K-06, ELE-GER-02, ELE-K-08 | PENDENTE |
+| ELE-G-K29 | 1,9 | 5 | 20 (4) | 0 | 1000 mL · KCl 10% (1,34) | 80 | 80,0 · 59,70 | 80,00 | 1,600 · 0,320 | ok (aviso também com outro frasco e KCl 10%) | ELE-K-01, ELE-K-02, ELE-K-03, ELE-K-05, ELE-K-06, ELE-GER-02, ELE-K-08 | PENDENTE |
+| ELE-G-K30 | 2,3 | 10 | 50 (5) | 4,0 | padrão | 60 | 15,0 · 5,86 | 64,00 | 3,200 · 0,320 | ok (K total 64 mEq/L fora da faixa < 2,0: sem o aviso de concentração; pergunta 16) | ELE-K-01, ELE-K-02, ELE-K-03, ELE-K-05, ELE-K-06, ELE-GER-02 | PENDENTE |
 
-## Potássio: teto graduado em cada faixa (10 kg; taxa do fluido 10 mL/h, abaixo do teto)
+## Bicarbonato
 
-| ID | K⁺ | Teto | Taxa entregue (mEq/kg/h) | Resultado | Regra | Assinatura |
-|---|---|---|---|---|---|---|
-| ELE-G-K10 | 1,9 | 0,50 | 0,080 | dentro | ELE-K-01, K-03 | PENDENTE |
-| ELE-G-K11 | 2,0 | 0,25 | 0,060 | dentro | ELE-K-01, K-03 | PENDENTE |
-| ELE-G-K12 | 2,5 | 0,15 | 0,040 | dentro | ELE-K-01, K-03 | PENDENTE |
-| ELE-G-K13 | 3,0 | 0,10 | 0,028 | dentro | ELE-K-01, K-03 | PENDENTE |
-| ELE-G-K14 | 3,5 | 0,05 | 0,020 | dentro | ELE-K-01, K-03 | PENDENTE |
+NaHCO₃ (mEq) = 0,3 × peso (kg) × déficit de base (mEq/L); exibidos só os extremos 25% e 50% (1 casa); o resultado total e o volume não são exibidos (padrão da pergunta 4); avisos "um quarto a metade", administrar lentamente, repetir a gasometria em 30 minutos. O campo recebe o déficit como número positivo (padrão da pergunta 3).
 
-## Potássio: igual ao teto não excede; logo acima excede (borda do `>`)
-
-| ID | K⁺ | Peso (kg) | Taxa do fluido (mL/h) | Taxa entregue (mEq/kg/h) | Teto | Resultado | Regra | Assinatura |
+| ID | Déficit de base (mEq/L) | Peso (kg) | Resultado da fórmula (mEq, bruto, não exibido) | 25%: bruto · exibido | 50%: bruto · exibido | Resultado | Regras | Assinatura |
 |---|---|---|---|---|---|---|---|---|
-| ELE-G-K15 | 1,9 | 10 | 62,5 | 0,500 | 0,50 | **não excede** (igual) | ELE-K-03 | PENDENTE |
-| ELE-G-K16 | 1,9 | 10 | 63 | 0,504 | 0,50 | **excede**; A 62 mL/h; B 7,75 mL | ELE-K-03, K-06 | PENDENTE |
-| ELE-G-K17 | 2,0 | 12 | 50 | 0,250 | 0,25 | não excede (igual) | ELE-K-03 | PENDENTE |
-| ELE-G-K18 | 2,0 | 12 | 51 | 0,255 | 0,25 | **excede**; A 50 mL/h; B 5,74 mL | ELE-K-03, K-06 | PENDENTE |
-| ELE-G-K19 | 2,5 | 10 | 37,5 | 0,150 | 0,15 | não excede (igual) | ELE-K-03 | PENDENTE |
-| ELE-G-K20 | 3,0 | 14 | 50 | 0,100 | 0,10 | não excede (igual) | ELE-K-03 | PENDENTE |
-| ELE-G-K21 | 3,5 | 20 | 50 | 0,050 | 0,05 | não excede (igual) | ELE-K-03 | PENDENTE |
+| ELE-G-B01 | 10 | 10 | 30 | 7,5 · 7,5 | 15 · 15 | ok, "de 7,5 a 15 mEq" | ELE-HC-01, ELE-HC-02, ELE-HC-03, ELE-HC-04, ELE-GER-02 | PENDENTE |
+| ELE-G-B02 | 7,0 | 4,2 | 8,82 | 2,205 · 2,2 | 4,41 · 4,4 | ok, "de 2,2 a 4,4 mEq" | ELE-HC-01, ELE-HC-02, ELE-HC-03, ELE-HC-04, ELE-GER-02 | PENDENTE |
+| ELE-G-B03 | 18 | 25 | 135 | 33,75 · 33,8 | 67,5 · 67,5 | ok, "de 33,8 a 67,5 mEq" | ELE-HC-01, ELE-HC-02, ELE-HC-03, ELE-HC-04, ELE-GER-02 | PENDENTE |
+| ELE-G-B04 | 0,1 | 10 | 0,30000000000000004 | 0,07500000000000001 · 0,1 | 0,15000000000000002 · 0,2 | ok, "de 0,1 a 0,2 mEq" (mostra o arredondamento a 1 casa) | ELE-HC-01, ELE-HC-02, ELE-HC-03, ELE-HC-04, ELE-GER-02 | PENDENTE |
+| ELE-G-B05 | 7,5 | 3,3 | 7,424999999999999 | 1,8562499999999997 · 1,9 | 3,7124999999999995 · 3,7 | ok, "de 1,9 a 3,7 mEq" (resultado bruto 7,424999…) | ELE-HC-01, ELE-HC-02, ELE-HC-03, ELE-HC-04, ELE-GER-02 | PENDENTE |
+| ELE-G-B06 | 0 | 10 | n/a | n/a | n/a | `blocked` `ELE_ENTRADA_INVALIDA` | ELE-HC-04, ELE-GER-01 | PENDENTE |
+| ELE-G-B07 | −10 | 10 | n/a | n/a | n/a | `blocked` `ELE_ENTRADA_INVALIDA` (o campo recebe déficit positivo; pergunta 3) | ELE-HC-04, ELE-GER-01 | PENDENTE |
+| ELE-G-B08 | **ausente** | 10 | n/a | n/a | n/a | `blocked` `ELE_ENTRADA_INVALIDA` | ELE-HC-04, ELE-GER-01 | PENDENTE |
 
-Nota técnica: a comparação `taxa > teto` é estrita, sobre o valor bruto, com a ordem das operações fixada no `01` §3; K15, K17, K19, K20 e K21 dão igualdade exata no motor.
+## Cálcio
 
-## Potássio: outros frascos e concentrações
+Dose IV **inicial** por espécie e apresentação (fonte informada pelo dono: BSAVA, p. 60); limite comparado na dose digitada (mL/kg), sem arredondar; volume bruto = dose × peso; **exibição do volume PENDENTE** (pergunta 6); dose abaixo do mínimo bloqueia (padrão da pergunta 6); cálcio ionizado obrigatório, exibido sem corte, com unidade **PENDENTE** (pergunta 5); cálcio elementar não exibido (padrão da pergunta 7). Em todo `ok` aparecem os avisos do item 3 da revisão.
 
-| ID | K⁺ | Peso (kg) | Fluido (mL/h) | Frasco (mL) · KCl | Faixa (teto) | KCl (mEq · mL) | Taxa (mEq/kg/h) | Resultado | Regra | Assinatura |
+| ID | Espécie | Apresentação | Ca ionizado | Peso (kg) | Dose (mL/kg) | Faixa aplicada (mL/kg) | Volume bruto (mL) | Resultado | Regras | Assinatura |
 |---|---|---|---|---|---|---|---|---|---|---|
-| ELE-G-K22 | 2,5 | 5 | 100 | 500 · 10% (1,34 mEq/mL) | 0,15 | 20 · 14,93 | 0,800 | **excede**; A 18 mL/h; B 2,80 mL | ELE-K-02, K-03, K-06 | PENDENTE |
-| ELE-G-K23 | 2,0 | 5 | 20 | 1000 · 10% (1,34 mEq/mL) | 0,25 | 60 · 44,78 | 0,240 | dentro | ELE-K-02, K-03 | PENDENTE |
+| ELE-G-C01 | cão | gluconato de cálcio 10% | informado | 10 | 0,5 | 0,5–1,5 | 5 | ok; exibição do volume PENDENTE (mínimo) | ELE-CA-01, ELE-CA-02, ELE-CA-03, ELE-CA-05, ELE-GER-02 | PENDENTE |
+| ELE-G-C02 | cão | gluconato de cálcio 10% | informado | 10 | 1,5 | 0,5–1,5 | 15 | ok; exibição do volume PENDENTE (limite superior inicial) | ELE-CA-01, ELE-CA-02, ELE-CA-03, ELE-CA-05, ELE-GER-02 | PENDENTE |
+| ELE-G-C03 | cão | gluconato de cálcio 10% | informado | 10 | 1,6 | n/a | n/a | `blocked` `ELE_CA_DOSE_FORA_DA_FAIXA` | ELE-CA-03 | PENDENTE |
+| ELE-G-C04 | cão | gluconato de cálcio 10% | informado | 10 | 0,4 | n/a | n/a | `blocked` `ELE_CA_DOSE_FORA_DA_FAIXA` (abaixo do mínimo; pergunta 6) | ELE-CA-03 | PENDENTE |
+| ELE-G-C05 | gato | gluconato de cálcio 10% | informado | 4 | 1,0 | 1–1,5 | 4 | ok; exibição do volume PENDENTE (mínimo) | ELE-CA-01, ELE-CA-02, ELE-CA-03, ELE-CA-05, ELE-GER-02 | PENDENTE |
+| ELE-G-C06 | gato | gluconato de cálcio 10% | informado | 4 | 1,5 | 1–1,5 | 6 | ok; exibição do volume PENDENTE (limite superior inicial) | ELE-CA-01, ELE-CA-02, ELE-CA-03, ELE-CA-05, ELE-GER-02 | PENDENTE |
+| ELE-G-C07 | gato | gluconato de cálcio 10% | informado | 4 | 0,9 | n/a | n/a | `blocked` `ELE_CA_DOSE_FORA_DA_FAIXA` (abaixo do mínimo; pergunta 6) | ELE-CA-03 | PENDENTE |
+| ELE-G-C08 | gato | gluconato de cálcio 10% | informado | 4 | 1,6 | n/a | n/a | `blocked` `ELE_CA_DOSE_FORA_DA_FAIXA` | ELE-CA-03 | PENDENTE |
+| ELE-G-C09 | cão | cloreto de cálcio 10% | informado | 10 | 0,05 | 0,05–0,1 | 0,5 | ok; exibição do volume PENDENTE (mínimo) | ELE-CA-01, ELE-CA-02, ELE-CA-03, ELE-CA-05, ELE-GER-02 | PENDENTE |
+| ELE-G-C10 | cão | cloreto de cálcio 10% | informado | 10 | 0,1 | 0,05–0,1 | 1 | ok; exibição do volume PENDENTE (limite superior inicial) | ELE-CA-01, ELE-CA-02, ELE-CA-03, ELE-CA-05, ELE-GER-02 | PENDENTE |
+| ELE-G-C11 | cão | cloreto de cálcio 10% | informado | 10 | 0,11 | n/a | n/a | `blocked` `ELE_CA_DOSE_FORA_DA_FAIXA` | ELE-CA-03 | PENDENTE |
+| ELE-G-C12 | cão | cloreto de cálcio 10% | informado | 10 | 0,04 | n/a | n/a | `blocked` `ELE_CA_DOSE_FORA_DA_FAIXA` (abaixo do mínimo; pergunta 6) | ELE-CA-03 | PENDENTE |
+| ELE-G-C13 | gato | cloreto de cálcio 10% | informado | 4 | 0,05 | n/a | n/a | `blocked` `ELE_CA_PRODUTO_PENDENTE` (não calcular) | ELE-CA-04 | PENDENTE |
+| ELE-G-C14 | cão | cloreto de cálcio 10% | informado | 2,5 | 0,1 | 0,05–0,1 | 0,25 | ok; exibição do volume PENDENTE (com 1 casa daria 0,3 mL = 0,12 mL/kg; pergunta 6) | ELE-CA-01, ELE-CA-02, ELE-CA-03, ELE-CA-05, ELE-GER-02 | PENDENTE |
+| ELE-G-C15 | cão | gluconato de cálcio 10% | **ausente** | 10 | 1,0 | n/a | n/a | `blocked` `ELE_ENTRADA_INVALIDA` (ionizado obrigatório) | ELE-CA-01, ELE-GER-01 | PENDENTE |
+| ELE-G-C16 | **ausente** | gluconato de cálcio 10% | informado | 10 | 1,0 | n/a | n/a | `blocked` `ELE_ENTRADA_INVALIDA` (espécie obrigatória) | ELE-CA-02, ELE-GER-01 | PENDENTE |
+| ELE-G-C17 | cão | **não reconhecida** | informado | 10 | 1,0 | n/a | n/a | `blocked` `ELE_CA_PRODUTO_DESCONHECIDO` (apresentação fora da lista) | ELE-CA-02 | PENDENTE |
 
-## Bicarbonato (fórmula e alvo atuais; "alvo" vazio = 14 mEq/L)
+## Fósforo IV
 
-| ID | HCO₃⁻ medido (mEq/L) | Peso (kg) | Alvo (mEq/L) | Déficit (mEq) | Dose 25% (mEq) | Dose 50% (mEq) | NaHCO₃ 8,4% (mL) | Resultado | Regra | Assinatura |
-|---|---|---|---|---|---|---|---|---|---|---|
-| ELE-G-B01 | 8 | 10 | vazio (14) | 18 | 4,5 | 9 | 18 | ok | ELE-HC-01, HC-02, HC-03 | PENDENTE |
-| ELE-G-B02 | 13,9 | 10 | vazio (14) | 0,3 | 0,1 | 0,1 | 0,3 | ok (mostra o efeito do arredondamento a 1 casa) | ELE-HC-01, HC-02, HC-03 | PENDENTE |
-| ELE-G-B03 | 8 | 4 | 20 | 14,4 | 3,6 | 7,2 | 14,4 | ok | ELE-HC-01, HC-03 | PENDENTE |
-| ELE-G-B04 | 6,5 | 3,3 | vazio (14) | 7,4 | 1,9 | 3,7 | 7,4 | ok (déficit bruto 7,425) | ELE-HC-01, HC-02, HC-03 | PENDENTE |
-| ELE-G-B05 | 14 | 10 | vazio (14) | n/a | n/a | n/a | n/a | `blocked` `ELE_HC_SEM_DEFICIT` (alvo = medido) | ELE-HC-04 | PENDENTE |
-| ELE-G-B06 | 15 | 10 | vazio (14) | n/a | n/a | n/a | n/a | `blocked` `ELE_HC_SEM_DEFICIT` (medido > alvo) | ELE-HC-04 | PENDENTE |
-| ELE-G-B07 | 12 | 10 | 12 | n/a | n/a | n/a | n/a | `blocked` `ELE_HC_SEM_DEFICIT` (alvo digitado = medido) | ELE-HC-04 | PENDENTE |
+Resposta A e item 4 da revisão: fósforo sérico < 1,5 mg/dL calcula 0,02 mmol/kg/h × peso por 6 h (taxa por kg e taxa absoluta em campos distintos; exibição 2 casas, proposta); 1,5 ≤ P < 3,0 sem cálculo IV (orientação de via oral do dono); P ≥ 3,0 (inclusive 3,0) mostra só a mensagem exata do dono: "Sem cálculo de reposição intravenosa para este valor.". Em todo `ok` aparecem os 4 avisos fixos da resposta A. Nenhuma entrada produz taxa diferente de 0,02 mmol/kg/h. Conferido pelo motor na Onda F.
 
-## Cálcio (fatores atuais: gluconato 10% = 9,3 mg Ca/mL; cloreto 10% = 27,2 mg Ca/mL)
+| ID | P sérico (mg/dL) | Peso (kg) | Taxa absoluta (mmol/h): bruto · exibido | Total em 6 h (mmol): bruto · exibido | Resultado | Regras | Assinatura |
+|---|---|---|---|---|---|---|---|
+| ELE-G-P01 | 1,4 | 10 | 0,2 · 0,2 | 1,2000000000000002 · 1,2 | ok (logo abaixo do corte) | ELE-P-01, ELE-P-02, ELE-P-05, ELE-GER-02 | PENDENTE |
+| ELE-G-P02 | 1,5 | 10 | n/a | n/a | `blocked` `ELE_P_SEM_CALCULO_IV` | ELE-P-03 | PENDENTE |
+| ELE-G-P03 | 2,9 | 10 | n/a | n/a | `blocked` `ELE_P_SEM_CALCULO_IV` | ELE-P-03 | PENDENTE |
+| ELE-G-P04 | 3,0 | 10 | n/a | n/a | `blocked` `ELE_P_SEM_CALCULO_IV_ACIMA` (mensagem exata do dono) | ELE-P-04 | PENDENTE |
+| ELE-G-P05 | 1,0 | 4,2 | 0,084 · 0,08 | 0,504 · 0,5 | ok (peso fracionado; arredondamento) | ELE-P-01, ELE-P-02, ELE-P-05, ELE-GER-02 | PENDENTE |
+| ELE-G-P06 | 0,8 | 25 | 0,5 · 0,5 | 3 · 3 | ok | ELE-P-01, ELE-P-02, ELE-P-05, ELE-GER-02 | PENDENTE |
+| ELE-G-P07 | **ausente** | 10 | n/a | n/a | `blocked` `ELE_ENTRADA_INVALIDA` (fósforo sérico obrigatório) | ELE-P-01, ELE-GER-01 | PENDENTE |
+| ELE-G-P08 | 3,5 | 10 | n/a | n/a | `blocked` `ELE_P_SEM_CALCULO_IV_ACIMA` (mesma mensagem exata) | ELE-P-04 | PENDENTE |
 
-| ID | Produto | Peso (kg) | Dose (mL/kg) | Volume (mL) | Ca elementar (mg) | Tempo de infusão (texto atual) | Resultado | Regra | Assinatura |
-|---|---|---|---|---|---|---|---|---|---|
-| ELE-G-C01 | gluconato 10% | 10 | 1,0 | 10 | 93 | "10–20 min (hipocalcemia) / 5–15 min (hipercalemia)" | ok | ELE-CA-01, CA-02 | PENDENTE |
-| ELE-G-C02 | cloreto 10% | 10 | 0,1 | 1 | 27 (27,2 bruto) | "10–20 min (apenas IV central)" | ok | ELE-CA-01, CA-02 | PENDENTE |
-| ELE-G-C03 | gluconato 10% | 4,2 | 0,5 | 2,1 | 20 (19,53 bruto) | idem C01 | ok | ELE-CA-01, CA-02 | PENDENTE |
-| ELE-G-C04 | cloreto 10% | 10 | 0,2 | 2 | 54 (54,4 bruto) | idem C02 | ok | ELE-CA-01, CA-02 | PENDENTE |
-| ELE-G-C05 | gluconato 10% | 10 | 1,5 | 15 | 140 (139,5 bruto; arredonda para cima) | idem C01 | ok | ELE-CA-01, CA-02 | PENDENTE |
-| ELE-G-C06 | produto ausente ou não reconhecido | 10 | 1,0 | n/a | n/a | n/a | `blocked` `ELE_CA_PRODUTO_DESCONHECIDO` (hoje usaria o fator do cloreto) | ELE-CA-03 | PENDENTE |
-| ELE-G-C07 | cloreto 10% | 3 | 3,0 | 9 | 245 (244,8 bruto) | idem C02 | ok com o padrão (limite 0,1–3 para os dois produtos, como hoje); **muda se o dono limitar por produto** (pergunta 3) | ELE-CA-01, CA-02 | PENDENTE |
+## Entradas inválidas e limites
 
-## Fósforo IV (resposta A do dono; motor na Onda F)
+D-T1a entra por padrão; limites diferentes dos preservados dependem do dono (D-T1b, perguntas 2 e 10).
 
-Fósforo sérico em mg/dL; peso 10 kg salvo indicação; taxa 0,02 mmol/kg/h × peso; duração 6 h; total = 0,02 × 6 × peso = 0,12 mmol/kg; exibição com 2 casas como o motor atual (`:123`, proposta a assinar). Em todo resultado `ok`, os 4 avisos fixos (ELE-P-05).
+| ID | Entrada | Esperado | Regras | Assinatura |
+|---|---|---|---|---|
+| ELE-G-I01 | campo obrigatório ausente, zero ou malformado (NaN) | blocked ELE_ENTRADA_INVALIDA com o campo em missingOrInvalidFields | ELE-GER-01 | PENDENTE |
+| ELE-G-I02 | negativo ou não finito em qualquer campo numérico | blocked ELE_ENTRADA_INVALIDA | ELE-GER-01 | PENDENTE |
+| ELE-G-I03 | espécie ou apresentação de cálcio fora da lista | ELE_ENTRADA_INVALIDA (espécie) ou ELE_CA_PRODUTO_DESCONHECIDO (apresentação) | ELE-CA-02 | PENDENTE |
+| ELE-G-I04 | fora dos limites que o navegador já impõe hoje (K⁺ 0,5–8 mEq/L, peso 0,5–200 kg, fluido 1–500 mL/h) | o leitor recusa com erro no campo (preservação; pergunta 10) | ELE-GER-01 | PENDENTE |
+| ELE-G-I05 | K⁺ do fluido-base digitado "0", "0,0", "4,5", "", "−1" ou "1e" | "0" e "0,0" aceitos como 0; "4,5" lido 4,5; "" recusado (obrigatório); "−1" e "1e" recusados (pergunta 2) | ELE-K-06 | PENDENTE |
 
-| ID | P sérico (mg/dL) | Peso (kg) | Taxa (mmol/kg/h) | Taxa absoluta (mmol/h): bruto · exibido | Duração (h) | Total (mmol): bruto · exibido | Resultado | Regra | Assinatura |
-|---|---|---|---|---|---|---|---|---|---|
-| ELE-G-P01 | 1,4 | 10 | 0,02 | 0,2 · 0,2 | 6 | 1,2 · 1,2 | ok (logo abaixo do corte) | ELE-P-01, P-02, P-05 | PENDENTE |
-| ELE-G-P02 | **1,5** | 10 | n/a | n/a | n/a | n/a | `blocked` `ELE_P_SEM_CALCULO_IV` (corte é "< 1,5": 1,5 não calcula); mensagem: considerar via oral; sem via oral, decisão clínica individual | ELE-P-01, P-03 | PENDENTE |
-| ELE-G-P03 | 2,9 | 10 | n/a | n/a | n/a | n/a | `blocked` `ELE_P_SEM_CALCULO_IV` (dentro da faixa 1,5–3,0) | ELE-P-01, P-03 | PENDENTE |
-| ELE-G-P04 | **3,0** | 10 | n/a | n/a | n/a | n/a | sem cálculo; **padrão** `blocked` `ELE_P_SEM_REGRA` com mensagem neutra sem texto clínico; **o texto depende da pergunta 4** | ELE-P-01, P-04 | PENDENTE |
-| ELE-G-P05 | 1,0 | 4,2 | 0,02 | 0,084 · 0,08 | 6 | 0,504 · 0,5 | ok (total em 6 h com peso fracionado; mostra o arredondamento) | ELE-P-01, P-02, P-05 | PENDENTE |
-| ELE-G-P06 | 0,8 | 25 | 0,02 | 0,5 · 0,5 | 6 | 3 · 3 | ok (total em 6 h = 0,12 × 25) | ELE-P-01, P-02, P-05 | PENDENTE |
-| ELE-G-P07 | ausente | 10 | n/a | n/a | n/a | n/a | `blocked` `ELE_ENTRADA_INVALIDA` (fósforo sérico é obrigatório) | ELE-P-01, GER-01 | PENDENTE |
-
-Propriedade (sem linha própria): **nenhuma entrada** produz taxa diferente de 0,02 mmol/kg/h nem o valor 0,045.
-
-Nota de ponto flutuante (não muda nenhum número exibido): o total bruto de P01 é `1,2000000000000002` no cálculo `0,02 × 10 × 6`; exibido 1,2.
-
-## Entradas inválidas (D-T1a: contrato do plano §4 `:77`; D-T1b pendente do dono, desligado)
-
-| ID | Entrada | Hoje | Com esta story | Regra | Assinatura |
-|---|---|---|---|---|---|
-| ELE-G-I01 | peso, K⁺, taxa do fluido, frasco, concentração, HCO₃⁻, dose ou fósforo **ausentes, zero ou malformados** (por exemplo "1,2,3") | nada acontece, sem mensagem; zero já era tratado como ausente | `blocked` `ELE_ENTRADA_INVALIDA` com o campo em `missingOrInvalidFields` (só troca "nada" por mensagem) | ELE-GER-01 | PENDENTE |
-| ELE-G-I02 | **valor negativo** ou não finito no motor (peso, K⁺, HCO₃⁻, dose, taxa) | dose, volume ou taxa negativos; pela tela, o `min` do navegador já impede | `blocked` `ELE_ENTRADA_INVALIDA` | ELE-GER-01 | PENDENTE |
-| ELE-G-I03 | produto de cálcio diferente de `gluconato` e `cloreto` (só alcançável fora da tela) | usa o fator do cloreto | `blocked` `ELE_CA_PRODUTO_DESCONHECIDO` | ELE-CA-03 | PENDENTE |
-| ELE-G-I04 | fora dos limites que **o navegador já impõe hoje** (K⁺ 0,5–8, peso 0,5–200, fluido 1–500, HCO₃⁻ 1–40, alvo 8–24, dose 0,1–3), por exemplo peso 201 | o navegador recusa o envio | **igual**: o leitor do formulário recusa com erro no campo. Mudar valores ou repetir no motor = D-T1b (pergunta 6) | ELE-GER-01 | PENDENTE |
+Contagem: **68 golden** (potássio 30, bicarbonato 8, cálcio 17, fósforo 8, entradas 5).

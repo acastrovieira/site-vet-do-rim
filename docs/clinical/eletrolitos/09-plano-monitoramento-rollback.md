@@ -1,21 +1,21 @@
 # 09 — Plano de monitoramento, incidente, suspensão imediata e rollback fail-closed: Reposição Eletrolítica
 
-- **Story:** `HOMOL-001` (artefato 9; plano §9; checklist §3 item 9)
+- **Story:** `HOMOL-001` (artefato 9; plano §9; checklist §3 item 9). Revisto em 2026-12-03 (tarefa A-R1): sem regra clínica; só as referências às perguntas foram renumeradas para a lista vigente da story.
 - **Motor:** `eletrolitos-1.0.0` · **Estado atual:** `blocked`
-- **Estado deste documento:** RASCUNHO. Canal de incidente, plantão e a escolha do interruptor (pergunta 10) são do dono.
+- **Estado deste documento:** RASCUNHO. Canal de incidente, plantão e a escolha do interruptor (pergunta 14) são do dono.
 
 ## 1. Mecanismo de suspensão (AC27)
 
 | Item | Definição |
 |---|---|
 | Interruptor | **Um único**, versionado: `web/src/lib/clinical/eletrolitos-state.ts`, constante `ELETROLITOS_ESTADO: 'blocked' \| 'pilot' \| 'released' \| 'suspended'` (hoje `'blocked'`; vira `'pilot'` só na Onda D, com o termo assinado) |
-| Efeito no motor | O motor lê a constante **a cada chamada**: com valor diferente de `'pilot'`/`'released'`, devolve `blocked` (`ELE_SUSPENSO`) para qualquer entrada, inclusive com a página já carregada (plano §9 `:281`). Ativo desde a Onda B |
+| Efeito no motor | O motor lê o estado **a cada chamada** (parâmetro com padrão igual à constante; só os testes passam outro valor): com valor diferente de `'pilot'`/`'released'`, devolve `blocked` (`ELE_SUSPENSO`) para qualquer entrada, inclusive com a página já carregada (plano §9 `:281`). Ativo desde a Onda B |
 | Efeito na página | Com valor diferente de `'pilot'`/`'released'`, a página mostra `ClinicalReviewNotice` e não monta o componente (Onda D) |
 | Como acionar | Trocar a constante para `'suspended'`, rodar `npm test` e `npm run build`, e publicar (deploy). Rollback fail-closed = reverter o commit de reativação |
 | Quem aciona | O dono decide; o @devops publica (push/deploy exclusivos) |
 | Tempo esperado | O tempo de um deploy (o interruptor exige novo deploy) |
 | Como verificar | A página volta a mostrar "Ferramenta temporariamente indisponível" (E2E `tools-functional.spec.ts`); o motor devolve `ELE_SUSPENSO` para todos os golden cases (teste de estado) |
-| Limite declarado | O interruptor **exige deploy**. Um interruptor sem deploy (variável de ambiente lida no servidor) é alternativa **a decidir pelo dono** (pergunta 10; D-T4), com o custo de abrir configuração em produção (invariante 6) |
+| Limite declarado | O interruptor **exige deploy**. Um interruptor sem deploy (variável de ambiente lida no servidor) é alternativa **a decidir pelo dono** (pergunta 14; D-T4), com o custo de abrir configuração em produção (invariante 6) |
 
 ## 2. Canal de incidente e plantão
 

@@ -1,23 +1,38 @@
 # 02 — Registro imutável de fontes: Reposição Eletrolítica
 
-- **Story:** `HOMOL-001` (artefato 2; plano de revalidação §6; checklist §3 item 2)
-- **Motor:** `eletrolitos-1.0.0` · **`sourceSetVersion`:** `eletrolitos-fontes-PENDENTE` (só recebe identificador definitivo na Onda D, depois da conferência do dono)
-- **Status de todas as fontes:** informada pelo dono; conferência pessoal nas obras PENDENTE. Resposta do dono (2026-12-03) à pergunta se já conferiu: **"Ainda vou conferir"**.
-- **Nenhum agente teve acesso às obras.** Os campos informados pelo dono foram transcritos literalmente da resposta B registrada na story; os demais ficam com `[PREENCHER — DONO]`, que só o dono preenche. Nenhum campo com esse marcador pode ser preenchido por agente (teste `web/tests/unit/homologacao-eletrolitos-docs.test.ts`).
-- **Não são fonte de regra:** as referências da lista "Referências Científicas" do componente atual (`ReposicaoEletroliticaCalculator.tsx:409-415`) não são copiadas aqui e continuam sem valor de fonte homologada.
-- **Como o dono marca a conferência:** trocar `Conferência do dono: PENDENTE` por `Conferência do dono: CONFERIDA em AAAA-MM-DD` e preencher os campos `[PREENCHER — DONO]` (ou registrar no termo a ressalva "fonte impressa, sem link"; pergunta 2).
+- **Story:** `HOMOL-001` (artefato 2; plano de revalidação §6; checklist §3 item 2). Refeito em 2026-12-03 (tarefa A-R1): transcreve o "Registro de fontes vigente" (item 6 da "Revisão clínica do dono após conferência das obras (2026-12-03)"), que substitui o registro anterior.
+- **Motor:** `eletrolitos-1.0.0` · **`sourceSetVersion`:** `eletrolitos-fontes-PENDENTE` (só recebe identificador definitivo na Onda D, depois de o dono completar os campos e marcar a conferência).
+- **Nenhum agente teve acesso às obras.** O status de cada fonte é o que o dono declarou; os campos não informados pelo dono ficam `[PREENCHER — DONO]`, que só o dono preenche (teste `web/tests/unit/homologacao-eletrolitos-docs.test.ts`).
+- **Não são fonte de regra:** as referências da lista "Referências Científicas" do componente antigo (`REFS`) não são copiadas aqui.
+- **Como o dono marca a conferência:** trocar a linha `Conferência do dono: …` por `Conferência do dono: CONFERIDA em AAAA-MM-DD (marcação do dono: Nome / CRMV)` e preencher os campos `[PREENCHER — DONO]` (ou registrar no termo a ressalva 6, "fonte impressa, sem link"). A forma `CONFERIDA em 2026-12-03 (…declaração do dono transcrita…)` vale só para o potássio, porque é a transcrição da declaração do dono registrada na story.
 
-## Fontes informadas pelo dono (resposta B, 2026-12-03)
+## Fontes vigentes (como declaradas pelo dono)
 
-| sourceId | Autoria | Título | Obra | Organizador | Edição | Editora | Ano | Páginas |
-|---|---|---|---|---|---|---|---|---|
-| `SRC-ELE-K-DIBARTOLA-2012-CAP5` | S. P. DiBartola e H. A. de Morais | cap. 5 "Disorders of Potassium: Hypokalemia and Hyperkalemia" | *Fluid, Electrolyte, and Acid-Base Disorders in Small Animal Practice* | Stephen P. DiBartola | 4ª ed. | Elsevier/Saunders | 2012 | pp. 92–119 |
-| `SRC-ELE-HC-DIBARTOLA-2012-CAP10` | S. P. DiBartola | cap. 10 "Metabolic Acid-Base Disorders" | *Fluid, Electrolyte, and Acid-Base Disorders in Small Animal Practice* | Stephen P. DiBartola | 4ª ed. | Elsevier/Saunders | 2012 | pp. 253–286 |
-| `SRC-ELE-CA-SCHENCK-2012-CAP6` | P. A. Schenck, D. J. Chew, L. A. Nagode e T. J. Rosol | cap. 6 "Disorders of Calcium: Hypercalcemia and Hypocalcemia" | *Fluid, Electrolyte, and Acid-Base Disorders in Small Animal Practice* | Stephen P. DiBartola | 4ª ed. | Elsevier/Saunders | 2012 | pp. 120–194 |
-| `SRC-ELE-P-VISSERTHOOFT-2005` | K. Visser 't Hooft, K. J. Drobatz e C. R. Ward | "Hypophosphatemia" | *Compendium* (periódico) | não se aplica (artigo) | dezembro de 2005 | não informada | 2005 | p. 908 |
+| sourceId | Regras | Fonte | Localização | Status declarado pelo dono | Pendente |
+|---|---|---|---|---|---|
+| `SRC-ELE-K-DIBARTOLA-2012-CAP5` | `ELE-K-01` a `ELE-K-03`; `ELE-K-08` (fundamento da p. 107, conferência não declarada) | DiBartola SP, de Morais HA, "Disorders of Potassium: Hypokalemia and Hyperkalemia", cap. 5, in DiBartola SP (ed.), *Fluid, Electrolyte, and Acid-Base Disorders in Small Animal Practice*, 4ª ed., Elsevier/Saunders, 2012 | Tabela 5-2, p. 107 (inclui a nota de rodapé do teto de 0,5 mEq/kg/h) | Conferida pelo dono (tabela 5-2, p. 107) em 2026-12-03 | URL/data de acesso: obra impressa (ressalva 6) |
+| `SRC-ELE-HC-BRYANT-2010` | `ELE-HC-01` a `ELE-HC-03` | Bryant S (org.), trecho sobre acidose metabólica no paciente em choque, *Anesthesia for Veterinary Technicians*, 1ª ed., Wiley-Blackwell, 2010 | trecho sobre acidose metabólica no paciente em choque; página [PREENCHER — DONO] | Informada pelo dono; conferência declarada no texto dele; página pendente | Página; identificador (ISBN) |
+| `SRC-ELE-CA-BSAVA-2020` | `ELE-CA-03` a `ELE-CA-04` | Allerton F (ed.), monografia de cálcio, BSAVA *Small Animal Formulary, Part A: Canine and Feline*, 10ª ed., 2020 | p. 60 (monografia de cálcio) | Informada pelo dono; conferência não declarada | Marcação da conferência; identificador (ISBN) |
+| `SRC-ELE-P-VISSERTHOOFT-2005` | `ELE-P-01` a `ELE-P-02` | Visser 't Hooft K, Drobatz KJ, Ward CR, "Hypophosphatemia", *Compendium*, dezembro de 2005, vol. 27, nº 12, pp. 900–910 | Figura 2, p. 908 | Informada pelo dono; "esta conferência documenta as decisões clínicas acima" | Marcação formal da conferência no artefato 2 |
 
-- Fósforo: Fonte direta, segundo o dono, de "< 1,5 mg/dL → 0,01–0,03 mmol/kg/h IV por 6 h". **Contexto informado pelo dono, não fonte de regra:** o livro de DiBartola descreve um intervalo IV mais amplo (0,01 a 0,06 mmol/kg/h), sem associar 0,045 a um corte sérico.
-- Potássio: Citada também pelo dono, **citada, incompleta**: reprodução da escala na tabela 5 das diretrizes australianas de 2024 sobre paralisia por carrapato (sem título nem autores). Observação do dono: ela **distingue a concentração de K adicionada ao fluido da velocidade máxima de infusão do fluido**, o que importa ao comparar as unidades do código (ver `06-matriz-rastreabilidade.md`).
+### Tabela 5-2 (p. 107), como declarada pelo dono
+
+| K sérico (mEq/L) | mEq de KCl por L | Vazão máxima do fluido (mL/kg/h) |
+|---|---|---|
+| < 2,0 | 80 | 6 |
+| 2,1–2,5 | 60 | 8 |
+| 2,6–3,0 | 40 | 12 |
+| 3,1–3,5 | 28 | 18 |
+| 3,6–5,0 | 20 | 25 |
+
+Nota de rodapé declarada pelo dono: teto geral de 0,5 mEq/kg/h para suplementação IV de rotina. A última coluna é **vazão máxima do fluido (mL/kg/h)**, não teto de potássio; **dado da fonte não usado pelo sistema** (decisão do dono: não entra como alerta). A tabela inclui 5,0 na faixa 3,6–5,0; a P1 do dono bloqueia 5,0 (ressalva 7 do termo).
+
+## Notas, não fontes de regra
+
+- DiBartola, cap. 10, p. 270: descreve a variação do volume de distribuição do bicarbonato e usa 0,5 num exemplo para atingir pH 7,2; é outro método, **não implementado** (o dono retirou a atribuição da regra do bicarbonato a esta obra).
+- AAHA 2024, tabela 11 (doses sugeridas de K em mEq/kg/h por faixa): mencionada pelo dono só para dizer que também não sustenta a regra antiga do potássio; não é fonte de regra.
+- Intervalo IV de fósforo de 0,01 a 0,06 mmol/kg/h no livro de DiBartola: contexto informado pelo dono, não fonte de regra (sem associação de 0,045 a um corte sérico).
+- Schenck PA, Chew DJ, Nagode LA, Rosol TJ, cap. 6 da mesma obra de DiBartola: informado antes para o cálcio; não sustenta nenhuma regra vigente (pergunta 8f).
 
 ## Uma entrada por regra
 
@@ -26,163 +41,161 @@
 | Campo | Valor |
 |---|---|
 | ruleId | `ELE-K-01` |
-| Regra no sistema (o que conferir) | Faixa por K⁺ sérico (`K⁺ < limite`, limite superior exclusivo): 2,0 / 2,5 / 3,0 / 3,5 |
-| Origem da regra | fonte informada pelo dono para este eletrólito |
+| Regra ou dado (o que conferir) | Faixa por K⁺ sérico (< 2,0 / 2,1–2,5 / 2,6–3,0 / 3,1–3,5 / 3,6–5,0 mEq/L, como impressa); a fronteira ↓ é decisão de implementação do dono, sem fonte bibliográfica |
+| Origem da regra | fonte declarada pelo dono (item 6 da revisão) |
 | sourceId | `SRC-ELE-K-DIBARTOLA-2012-CAP5` |
 | sourceSetVersion | `eletrolitos-fontes-PENDENTE` |
-| Autoria (informada pelo dono) | S. P. DiBartola e H. A. de Morais |
-| Título (informado pelo dono) | cap. 5 "Disorders of Potassium: Hypokalemia and Hyperkalemia" |
-| Obra ou periódico (informado pelo dono) | *Fluid, Electrolyte, and Acid-Base Disorders in Small Animal Practice*; org. Stephen P. DiBartola; 4ª ed.; Elsevier/Saunders; 2012 |
-| Páginas ou local informados pelo dono | pp. 92–119; não informada (capítulo inteiro) |
-| URL primária ou identificador (ISBN, volume/número) | [PREENCHER — DONO] |
+| Instituição/autoria | DiBartola SP, de Morais HA |
+| Título | "Disorders of Potassium: Hypokalemia and Hyperkalemia", cap. 5 |
+| Obra ou periódico | in DiBartola SP (ed.), *Fluid, Electrolyte, and Acid-Base Disorders in Small Animal Practice*, 4ª ed., Elsevier/Saunders, 2012 |
+| Data/versão da publicação | 4ª ed., 2012 |
+| URL primária ou identificador (ISBN, volume/número) | ISBN 978-1-4377-0654-3 (obra impressa; URL não informada, ressalva 6) |
 | Data de acesso (ISO 8601) | [PREENCHER — DONO] |
-| Página, seção ou tabela exata da regra | [PREENCHER — DONO] |
-| Regra ou dado extraído da obra | [PREENCHER — DONO] |
-| Unidade exatamente como publicada | [PREENCHER — DONO] |
-| Método de conversão, se houver | [PREENCHER — DONO] |
+| Página, seção ou tabela exata da regra | Tabela 5-2, p. 107 (inclui a nota de rodapé do teto de 0,5 mEq/kg/h) |
+| Unidade exatamente como publicada | K sérico em mEq/L; KCl em mEq por L; vazão máxima do fluido em mL/kg/h; teto em mEq/kg/h (como declarado pelo dono) |
+| Método de conversão, se houver | 20 / 15 / 10 / 7 / 5 mEq por 250 mL (código antigo) = 80 / 60 / 40 / 28 / 20 mEq/L (equivalência aritmética conferida pelo @po) |
 | País, espécie, produto e apresentação | [PREENCHER — DONO] |
 | Identificador do artefato verificado ou checksum | [PREENCHER — DONO] |
 | Aprovador (Clínico e Administrador) e data | [PREENCHER — DONO] |
 | Próxima revisão | [PREENCHER — DONO] |
-| Estado da fonte | pendente |
-| Status | informada pelo dono; conferência pessoal nas obras PENDENTE |
+| Estado da fonte | pendente (vigência só com o `sourceSetVersion` definitivo, Onda D) |
+| Status declarado pelo dono | Conferida pelo dono (tabela 5-2, p. 107) em 2026-12-03 |
 | Nota | nenhum agente teve acesso às obras |
 
-Conferência do dono: PENDENTE
+Conferência do dono: CONFERIDA em 2026-12-03 (tabela 5-2, p. 107; declaração do dono transcrita em HOMOL-001, "Revisão clínica…", item 1)
 
 ### ELE-K-02
 
 | Campo | Valor |
 |---|---|
 | ruleId | `ELE-K-02` |
-| Regra no sistema (o que conferir) | KCl da faixa por 250 mL (20 / 15 / 10 / 7 / 5 mEq) escalado ao frasco; KCl 19,1% = 2,56 e 10% = 1,34 mEq/mL |
-| Origem da regra | fonte informada pelo dono para este eletrólito |
+| Regra ou dado (o que conferir) | KCl por faixa: 80 / 60 / 40 / 28 / 20 mEq de KCl por L (coluna "mEq de KCl por L") |
+| Origem da regra | fonte declarada pelo dono (item 6 da revisão) |
 | sourceId | `SRC-ELE-K-DIBARTOLA-2012-CAP5` |
 | sourceSetVersion | `eletrolitos-fontes-PENDENTE` |
-| Autoria (informada pelo dono) | S. P. DiBartola e H. A. de Morais |
-| Título (informado pelo dono) | cap. 5 "Disorders of Potassium: Hypokalemia and Hyperkalemia" |
-| Obra ou periódico (informado pelo dono) | *Fluid, Electrolyte, and Acid-Base Disorders in Small Animal Practice*; org. Stephen P. DiBartola; 4ª ed.; Elsevier/Saunders; 2012 |
-| Páginas ou local informados pelo dono | pp. 92–119; não informada (capítulo inteiro) |
-| URL primária ou identificador (ISBN, volume/número) | [PREENCHER — DONO] |
+| Instituição/autoria | DiBartola SP, de Morais HA |
+| Título | "Disorders of Potassium: Hypokalemia and Hyperkalemia", cap. 5 |
+| Obra ou periódico | in DiBartola SP (ed.), *Fluid, Electrolyte, and Acid-Base Disorders in Small Animal Practice*, 4ª ed., Elsevier/Saunders, 2012 |
+| Data/versão da publicação | 4ª ed., 2012 |
+| URL primária ou identificador (ISBN, volume/número) | ISBN 978-1-4377-0654-3 (obra impressa; URL não informada, ressalva 6) |
 | Data de acesso (ISO 8601) | [PREENCHER — DONO] |
-| Página, seção ou tabela exata da regra | [PREENCHER — DONO] |
-| Regra ou dado extraído da obra | [PREENCHER — DONO] |
-| Unidade exatamente como publicada | [PREENCHER — DONO] |
-| Método de conversão, se houver | [PREENCHER — DONO] |
+| Página, seção ou tabela exata da regra | Tabela 5-2, p. 107 (inclui a nota de rodapé do teto de 0,5 mEq/kg/h) |
+| Unidade exatamente como publicada | K sérico em mEq/L; KCl em mEq por L; vazão máxima do fluido em mL/kg/h; teto em mEq/kg/h (como declarado pelo dono) |
+| Método de conversão, se houver | 20 / 15 / 10 / 7 / 5 mEq por 250 mL (código antigo) = 80 / 60 / 40 / 28 / 20 mEq/L (equivalência aritmética conferida pelo @po) |
 | País, espécie, produto e apresentação | [PREENCHER — DONO] |
 | Identificador do artefato verificado ou checksum | [PREENCHER — DONO] |
 | Aprovador (Clínico e Administrador) e data | [PREENCHER — DONO] |
 | Próxima revisão | [PREENCHER — DONO] |
-| Estado da fonte | pendente |
-| Status | informada pelo dono; conferência pessoal nas obras PENDENTE |
+| Estado da fonte | pendente (vigência só com o `sourceSetVersion` definitivo, Onda D) |
+| Status declarado pelo dono | Conferida pelo dono (tabela 5-2, p. 107) em 2026-12-03 |
 | Nota | nenhum agente teve acesso às obras |
 
-Conferência do dono: PENDENTE
+Conferência do dono: CONFERIDA em 2026-12-03 (tabela 5-2, p. 107; declaração do dono transcrita em HOMOL-001, "Revisão clínica…", item 1)
 
 ### ELE-K-03
 
 | Campo | Valor |
 |---|---|
 | ruleId | `ELE-K-03` |
-| Regra no sistema (o que conferir) | Teto de taxa de K⁺ por faixa: 0,50 / 0,25 / 0,15 / 0,10 / 0,05 mEq/kg/h |
-| Origem da regra | decisão do dono P3 (2026-12-03): tetos graduados já presentes na `K_TABLE` |
+| Regra ou dado (o que conferir) | Teto geral de 0,5 mEq/kg/h para suplementação IV de rotina (nota de rodapé), aplicado pelo sistema ao K total |
+| Origem da regra | fonte declarada pelo dono (item 6 da revisão) |
 | sourceId | `SRC-ELE-K-DIBARTOLA-2012-CAP5` |
 | sourceSetVersion | `eletrolitos-fontes-PENDENTE` |
-| Autoria (informada pelo dono) | S. P. DiBartola e H. A. de Morais |
-| Título (informado pelo dono) | cap. 5 "Disorders of Potassium: Hypokalemia and Hyperkalemia" |
-| Obra ou periódico (informado pelo dono) | *Fluid, Electrolyte, and Acid-Base Disorders in Small Animal Practice*; org. Stephen P. DiBartola; 4ª ed.; Elsevier/Saunders; 2012 |
-| Páginas ou local informados pelo dono | pp. 92–119; não informada (capítulo inteiro) |
-| URL primária ou identificador (ISBN, volume/número) | [PREENCHER — DONO] |
+| Instituição/autoria | DiBartola SP, de Morais HA |
+| Título | "Disorders of Potassium: Hypokalemia and Hyperkalemia", cap. 5 |
+| Obra ou periódico | in DiBartola SP (ed.), *Fluid, Electrolyte, and Acid-Base Disorders in Small Animal Practice*, 4ª ed., Elsevier/Saunders, 2012 |
+| Data/versão da publicação | 4ª ed., 2012 |
+| URL primária ou identificador (ISBN, volume/número) | ISBN 978-1-4377-0654-3 (obra impressa; URL não informada, ressalva 6) |
 | Data de acesso (ISO 8601) | [PREENCHER — DONO] |
-| Página, seção ou tabela exata da regra | [PREENCHER — DONO] |
-| Regra ou dado extraído da obra | [PREENCHER — DONO] |
-| Unidade exatamente como publicada | [PREENCHER — DONO] |
-| Método de conversão, se houver | [PREENCHER — DONO] |
+| Página, seção ou tabela exata da regra | Tabela 5-2, p. 107 (inclui a nota de rodapé do teto de 0,5 mEq/kg/h) |
+| Unidade exatamente como publicada | K sérico em mEq/L; KCl em mEq por L; vazão máxima do fluido em mL/kg/h; teto em mEq/kg/h (como declarado pelo dono) |
+| Método de conversão, se houver | 20 / 15 / 10 / 7 / 5 mEq por 250 mL (código antigo) = 80 / 60 / 40 / 28 / 20 mEq/L (equivalência aritmética conferida pelo @po) |
 | País, espécie, produto e apresentação | [PREENCHER — DONO] |
 | Identificador do artefato verificado ou checksum | [PREENCHER — DONO] |
 | Aprovador (Clínico e Administrador) e data | [PREENCHER — DONO] |
 | Próxima revisão | [PREENCHER — DONO] |
-| Estado da fonte | pendente |
-| Status | informada pelo dono; conferência pessoal nas obras PENDENTE |
+| Estado da fonte | pendente (vigência só com o `sourceSetVersion` definitivo, Onda D) |
+| Status declarado pelo dono | Conferida pelo dono (tabela 5-2, p. 107) em 2026-12-03 |
 | Nota | nenhum agente teve acesso às obras |
 
-Conferência do dono: PENDENTE
+Conferência do dono: CONFERIDA em 2026-12-03 (tabela 5-2, p. 107; declaração do dono transcrita em HOMOL-001, "Revisão clínica…", item 1)
 
 ### ELE-K-04
 
 | Campo | Valor |
 |---|---|
 | ruleId | `ELE-K-04` |
-| Regra no sistema (o que conferir) | Bloqueio sem dose a partir de K⁺ ≥ 5,0 mEq/L |
-| Origem da regra | decisão do dono P1 (2026-12-03); nenhuma fonte bibliográfica informada para este corte |
-| sourceId | nenhuma fonte bibliográfica informada |
+| Regra ou dado (o que conferir) | Bloqueio K⁺ ≥ 5,0 mEq/L (P1) |
+| Origem da regra | decisão do dono, sem fonte bibliográfica |
+| sourceId | não se aplica |
 | sourceSetVersion | `eletrolitos-fontes-PENDENTE` |
-| URL primária ou identificador (ISBN, volume/número) | [PREENCHER — DONO] |
-| Data de acesso (ISO 8601) | [PREENCHER — DONO] |
-| Página, seção ou tabela exata da regra | [PREENCHER — DONO] |
-| Regra ou dado extraído da obra | [PREENCHER — DONO] |
-| Unidade exatamente como publicada | [PREENCHER — DONO] |
-| Método de conversão, se houver | [PREENCHER — DONO] |
-| País, espécie, produto e apresentação | [PREENCHER — DONO] |
-| Identificador do artefato verificado ou checksum | [PREENCHER — DONO] |
-| Aprovador (Clínico e Administrador) e data | [PREENCHER — DONO] |
-| Próxima revisão | [PREENCHER — DONO] |
-| Estado da fonte | pendente |
-| Status | informada pelo dono; conferência pessoal nas obras PENDENTE |
 | Nota | nenhum agente teve acesso às obras |
 
-Conferência do dono: PENDENTE
+Conferência do dono: não se aplica (decisão do dono, sem fonte bibliográfica)
 
 ### ELE-K-05
 
 | Campo | Valor |
 |---|---|
 | ruleId | `ELE-K-05` |
-| Regra no sistema (o que conferir) | Aviso fixo de conferir diurese (ausência de oligúria/anúria) e função renal; não bloqueia |
-| Origem da regra | decisão do dono P2 (2026-12-03) |
-| sourceId | nenhuma fonte bibliográfica informada |
+| Regra ou dado (o que conferir) | Aviso fixo de diurese e função renal (P2) |
+| Origem da regra | decisão do dono, sem fonte bibliográfica |
+| sourceId | não se aplica |
 | sourceSetVersion | `eletrolitos-fontes-PENDENTE` |
-| URL primária ou identificador (ISBN, volume/número) | [PREENCHER — DONO] |
-| Data de acesso (ISO 8601) | [PREENCHER — DONO] |
-| Página, seção ou tabela exata da regra | [PREENCHER — DONO] |
-| Regra ou dado extraído da obra | [PREENCHER — DONO] |
-| Unidade exatamente como publicada | [PREENCHER — DONO] |
-| Método de conversão, se houver | [PREENCHER — DONO] |
-| País, espécie, produto e apresentação | [PREENCHER — DONO] |
-| Identificador do artefato verificado ou checksum | [PREENCHER — DONO] |
-| Aprovador (Clínico e Administrador) e data | [PREENCHER — DONO] |
-| Próxima revisão | [PREENCHER — DONO] |
-| Estado da fonte | pendente |
-| Status | informada pelo dono; conferência pessoal nas obras PENDENTE |
 | Nota | nenhum agente teve acesso às obras |
 
-Conferência do dono: PENDENTE
+Conferência do dono: não se aplica (decisão do dono, sem fonte bibliográfica)
 
 ### ELE-K-06
 
 | Campo | Valor |
 |---|---|
 | ruleId | `ELE-K-06` |
-| Regra no sistema (o que conferir) | Opções A (reduzir a taxa do fluido) e B (reduzir o KCl no frasco) calculadas com o teto da faixa |
-| Origem da regra | fórmulas do código (`:56-58`) com o teto da decisão P3 |
+| Regra ou dado (o que conferir) | K⁺ do fluido-base somado ao KCl; aviso de infusões não somadas |
+| Origem da regra | decisão do dono, sem fonte bibliográfica |
+| sourceId | não se aplica |
+| sourceSetVersion | `eletrolitos-fontes-PENDENTE` |
+| Nota | nenhum agente teve acesso às obras |
+
+Conferência do dono: não se aplica (decisão do dono, sem fonte bibliográfica)
+
+### ELE-K-07
+
+| Campo | Valor |
+|---|---|
+| ruleId | `ELE-K-07` |
+| Regra ou dado (o que conferir) | Excedeu o teto → bloqueio sem dose (padrão da pergunta 1) |
+| Origem da regra | padrão conservador da story enquanto o dono não responde, sem fonte bibliográfica |
+| sourceId | não se aplica |
+| sourceSetVersion | `eletrolitos-fontes-PENDENTE` |
+| Nota | nenhum agente teve acesso às obras |
+
+Conferência do dono: não se aplica (padrão conservador da story enquanto o dono não responde, sem fonte bibliográfica)
+
+### ELE-K-08
+
+| Campo | Valor |
+|---|---|
+| ruleId | `ELE-K-08` |
+| Regra ou dado (o que conferir) | Na faixa K⁺ < 2,0 a calculadora mostra os 80 mEq/L da tabela, com aviso de que a concentração passa de 60 mEq/L e do risco em acesso periférico (decisão do dono, resposta "a"; não bloqueia) |
+| Origem da regra | fonte declarada pelo dono (item 6 da revisão) |
 | sourceId | `SRC-ELE-K-DIBARTOLA-2012-CAP5` |
 | sourceSetVersion | `eletrolitos-fontes-PENDENTE` |
-| Autoria (informada pelo dono) | S. P. DiBartola e H. A. de Morais |
-| Título (informado pelo dono) | cap. 5 "Disorders of Potassium: Hypokalemia and Hyperkalemia" |
-| Obra ou periódico (informado pelo dono) | *Fluid, Electrolyte, and Acid-Base Disorders in Small Animal Practice*; org. Stephen P. DiBartola; 4ª ed.; Elsevier/Saunders; 2012 |
-| Páginas ou local informados pelo dono | pp. 92–119; não informada (capítulo inteiro) |
-| URL primária ou identificador (ISBN, volume/número) | [PREENCHER — DONO] |
+| Instituição/autoria | DiBartola SP, de Morais HA |
+| Título | "Disorders of Potassium: Hypokalemia and Hyperkalemia", cap. 5 |
+| Obra ou periódico | in DiBartola SP (ed.), *Fluid, Electrolyte, and Acid-Base Disorders in Small Animal Practice*, 4ª ed., Elsevier/Saunders, 2012 |
+| Data/versão da publicação | 4ª ed., 2012 |
+| URL primária ou identificador (ISBN, volume/número) | ISBN 978-1-4377-0654-3 (obra impressa; URL não informada, ressalva 6) |
 | Data de acesso (ISO 8601) | [PREENCHER — DONO] |
-| Página, seção ou tabela exata da regra | [PREENCHER — DONO] |
-| Regra ou dado extraído da obra | [PREENCHER — DONO] |
+| Página, seção ou tabela exata da regra | p. 107 (fundamento informado pelo dono: "orientam que a concentração geralmente fique em até 60 mEq/L pelo risco de dor e lesão venosa periférica") |
 | Unidade exatamente como publicada | [PREENCHER — DONO] |
-| Método de conversão, se houver | [PREENCHER — DONO] |
+| Método de conversão, se houver | não se aplica |
 | País, espécie, produto e apresentação | [PREENCHER — DONO] |
 | Identificador do artefato verificado ou checksum | [PREENCHER — DONO] |
 | Aprovador (Clínico e Administrador) e data | [PREENCHER — DONO] |
 | Próxima revisão | [PREENCHER — DONO] |
-| Estado da fonte | pendente |
-| Status | informada pelo dono; conferência pessoal nas obras PENDENTE |
+| Estado da fonte | pendente (vigência só com o `sourceSetVersion` definitivo, Onda D) |
+| Status declarado pelo dono | Fundamento informado pelo dono em 2026-12-03 (resposta "a" sobre K⁺ < 2,0); conferência deste trecho não declarada |
 | Nota | nenhum agente teve acesso às obras |
 
 Conferência do dono: PENDENTE
@@ -192,409 +205,323 @@ Conferência do dono: PENDENTE
 | Campo | Valor |
 |---|---|
 | ruleId | `ELE-HC-01` |
-| Regra no sistema (o que conferir) | Déficit = (alvo − HCO₃⁻ medido) × 0,3 × peso; NaHCO₃ 8,4% = 1 mEq/mL |
-| Origem da regra | decisão do dono: bicarbonato "como está" |
-| sourceId | `SRC-ELE-HC-DIBARTOLA-2012-CAP10` |
+| Regra ou dado (o que conferir) | NaHCO₃ (mEq) = 0,3 × peso (kg) × déficit de base (mEq/L) |
+| Origem da regra | fonte declarada pelo dono (item 6 da revisão) |
+| sourceId | `SRC-ELE-HC-BRYANT-2010` |
 | sourceSetVersion | `eletrolitos-fontes-PENDENTE` |
-| Autoria (informada pelo dono) | S. P. DiBartola |
-| Título (informado pelo dono) | cap. 10 "Metabolic Acid-Base Disorders" |
-| Obra ou periódico (informado pelo dono) | *Fluid, Electrolyte, and Acid-Base Disorders in Small Animal Practice*; org. Stephen P. DiBartola; 4ª ed.; Elsevier/Saunders; 2012 |
-| Páginas ou local informados pelo dono | pp. 253–286; não informada (capítulo inteiro) |
+| Instituição/autoria | Bryant S (org.) |
+| Título | trecho sobre acidose metabólica no paciente em choque |
+| Obra ou periódico | *Anesthesia for Veterinary Technicians*, 1ª ed., Wiley-Blackwell, 2010 |
+| Data/versão da publicação | 1ª ed., 2010 |
 | URL primária ou identificador (ISBN, volume/número) | [PREENCHER — DONO] |
 | Data de acesso (ISO 8601) | [PREENCHER — DONO] |
 | Página, seção ou tabela exata da regra | [PREENCHER — DONO] |
-| Regra ou dado extraído da obra | [PREENCHER — DONO] |
 | Unidade exatamente como publicada | [PREENCHER — DONO] |
 | Método de conversão, se houver | [PREENCHER — DONO] |
 | País, espécie, produto e apresentação | [PREENCHER — DONO] |
 | Identificador do artefato verificado ou checksum | [PREENCHER — DONO] |
 | Aprovador (Clínico e Administrador) e data | [PREENCHER — DONO] |
 | Próxima revisão | [PREENCHER — DONO] |
-| Estado da fonte | pendente |
-| Status | informada pelo dono; conferência pessoal nas obras PENDENTE |
+| Estado da fonte | pendente (vigência só com o `sourceSetVersion` definitivo, Onda D) |
+| Status declarado pelo dono | Informada pelo dono; conferência declarada no texto dele; página pendente |
 | Nota | nenhum agente teve acesso às obras |
 
-Conferência do dono: PENDENTE
+Conferência do dono: DECLARADA pelo dono; página PENDENTE
 
 ### ELE-HC-02
 
 | Campo | Valor |
 |---|---|
 | ruleId | `ELE-HC-02` |
-| Regra no sistema (o que conferir) | Alvo padrão 14 mEq/L quando o campo vem vazio |
-| Origem da regra | decisão do dono: bicarbonato "como está" |
-| sourceId | `SRC-ELE-HC-DIBARTOLA-2012-CAP10` |
+| Regra ou dado (o que conferir) | Um quarto a metade do resultado (extremos 25% e 50%) |
+| Origem da regra | fonte declarada pelo dono (item 6 da revisão) |
+| sourceId | `SRC-ELE-HC-BRYANT-2010` |
 | sourceSetVersion | `eletrolitos-fontes-PENDENTE` |
-| Autoria (informada pelo dono) | S. P. DiBartola |
-| Título (informado pelo dono) | cap. 10 "Metabolic Acid-Base Disorders" |
-| Obra ou periódico (informado pelo dono) | *Fluid, Electrolyte, and Acid-Base Disorders in Small Animal Practice*; org. Stephen P. DiBartola; 4ª ed.; Elsevier/Saunders; 2012 |
-| Páginas ou local informados pelo dono | pp. 253–286; não informada (capítulo inteiro) |
+| Instituição/autoria | Bryant S (org.) |
+| Título | trecho sobre acidose metabólica no paciente em choque |
+| Obra ou periódico | *Anesthesia for Veterinary Technicians*, 1ª ed., Wiley-Blackwell, 2010 |
+| Data/versão da publicação | 1ª ed., 2010 |
 | URL primária ou identificador (ISBN, volume/número) | [PREENCHER — DONO] |
 | Data de acesso (ISO 8601) | [PREENCHER — DONO] |
 | Página, seção ou tabela exata da regra | [PREENCHER — DONO] |
-| Regra ou dado extraído da obra | [PREENCHER — DONO] |
 | Unidade exatamente como publicada | [PREENCHER — DONO] |
 | Método de conversão, se houver | [PREENCHER — DONO] |
 | País, espécie, produto e apresentação | [PREENCHER — DONO] |
 | Identificador do artefato verificado ou checksum | [PREENCHER — DONO] |
 | Aprovador (Clínico e Administrador) e data | [PREENCHER — DONO] |
 | Próxima revisão | [PREENCHER — DONO] |
-| Estado da fonte | pendente |
-| Status | informada pelo dono; conferência pessoal nas obras PENDENTE |
+| Estado da fonte | pendente (vigência só com o `sourceSetVersion` definitivo, Onda D) |
+| Status declarado pelo dono | Informada pelo dono; conferência declarada no texto dele; página pendente |
 | Nota | nenhum agente teve acesso às obras |
 
-Conferência do dono: PENDENTE
+Conferência do dono: DECLARADA pelo dono; página PENDENTE
 
 ### ELE-HC-03
 
 | Campo | Valor |
 |---|---|
 | ruleId | `ELE-HC-03` |
-| Regra no sistema (o que conferir) | Doses de 25% e 50% do déficit |
-| Origem da regra | decisão do dono: bicarbonato "como está" |
-| sourceId | `SRC-ELE-HC-DIBARTOLA-2012-CAP10` |
+| Regra ou dado (o que conferir) | Administrar lentamente; repetir a gasometria em 30 minutos |
+| Origem da regra | fonte declarada pelo dono (item 6 da revisão) |
+| sourceId | `SRC-ELE-HC-BRYANT-2010` |
 | sourceSetVersion | `eletrolitos-fontes-PENDENTE` |
-| Autoria (informada pelo dono) | S. P. DiBartola |
-| Título (informado pelo dono) | cap. 10 "Metabolic Acid-Base Disorders" |
-| Obra ou periódico (informado pelo dono) | *Fluid, Electrolyte, and Acid-Base Disorders in Small Animal Practice*; org. Stephen P. DiBartola; 4ª ed.; Elsevier/Saunders; 2012 |
-| Páginas ou local informados pelo dono | pp. 253–286; não informada (capítulo inteiro) |
+| Instituição/autoria | Bryant S (org.) |
+| Título | trecho sobre acidose metabólica no paciente em choque |
+| Obra ou periódico | *Anesthesia for Veterinary Technicians*, 1ª ed., Wiley-Blackwell, 2010 |
+| Data/versão da publicação | 1ª ed., 2010 |
 | URL primária ou identificador (ISBN, volume/número) | [PREENCHER — DONO] |
 | Data de acesso (ISO 8601) | [PREENCHER — DONO] |
 | Página, seção ou tabela exata da regra | [PREENCHER — DONO] |
-| Regra ou dado extraído da obra | [PREENCHER — DONO] |
 | Unidade exatamente como publicada | [PREENCHER — DONO] |
 | Método de conversão, se houver | [PREENCHER — DONO] |
 | País, espécie, produto e apresentação | [PREENCHER — DONO] |
 | Identificador do artefato verificado ou checksum | [PREENCHER — DONO] |
 | Aprovador (Clínico e Administrador) e data | [PREENCHER — DONO] |
 | Próxima revisão | [PREENCHER — DONO] |
-| Estado da fonte | pendente |
-| Status | informada pelo dono; conferência pessoal nas obras PENDENTE |
+| Estado da fonte | pendente (vigência só com o `sourceSetVersion` definitivo, Onda D) |
+| Status declarado pelo dono | Informada pelo dono; conferência declarada no texto dele; página pendente |
 | Nota | nenhum agente teve acesso às obras |
 
-Conferência do dono: PENDENTE
+Conferência do dono: DECLARADA pelo dono; página PENDENTE
 
 ### ELE-HC-04
 
 | Campo | Valor |
 |---|---|
 | ruleId | `ELE-HC-04` |
-| Regra no sistema (o que conferir) | Bloqueio quando alvo ≤ medido |
-| Origem da regra | decisão do dono: bicarbonato "como está" (bloqueio já existente no código, `:79`) |
-| sourceId | `SRC-ELE-HC-DIBARTOLA-2012-CAP10` |
+| Regra ou dado (o que conferir) | Déficit de base positivo obrigatório (padrão da pergunta 3) |
+| Origem da regra | padrão conservador da story enquanto o dono não responde, sem fonte bibliográfica |
+| sourceId | não se aplica |
 | sourceSetVersion | `eletrolitos-fontes-PENDENTE` |
-| Autoria (informada pelo dono) | S. P. DiBartola |
-| Título (informado pelo dono) | cap. 10 "Metabolic Acid-Base Disorders" |
-| Obra ou periódico (informado pelo dono) | *Fluid, Electrolyte, and Acid-Base Disorders in Small Animal Practice*; org. Stephen P. DiBartola; 4ª ed.; Elsevier/Saunders; 2012 |
-| Páginas ou local informados pelo dono | pp. 253–286; não informada (capítulo inteiro) |
-| URL primária ou identificador (ISBN, volume/número) | [PREENCHER — DONO] |
-| Data de acesso (ISO 8601) | [PREENCHER — DONO] |
-| Página, seção ou tabela exata da regra | [PREENCHER — DONO] |
-| Regra ou dado extraído da obra | [PREENCHER — DONO] |
-| Unidade exatamente como publicada | [PREENCHER — DONO] |
-| Método de conversão, se houver | [PREENCHER — DONO] |
-| País, espécie, produto e apresentação | [PREENCHER — DONO] |
-| Identificador do artefato verificado ou checksum | [PREENCHER — DONO] |
-| Aprovador (Clínico e Administrador) e data | [PREENCHER — DONO] |
-| Próxima revisão | [PREENCHER — DONO] |
-| Estado da fonte | pendente |
-| Status | informada pelo dono; conferência pessoal nas obras PENDENTE |
 | Nota | nenhum agente teve acesso às obras |
 
-Conferência do dono: PENDENTE
+Conferência do dono: não se aplica (padrão conservador da story enquanto o dono não responde, sem fonte bibliográfica)
 
 ### ELE-CA-01
 
 | Campo | Valor |
 |---|---|
 | ruleId | `ELE-CA-01` |
-| Regra no sistema (o que conferir) | Volume (mL) = dose (mL/kg) × peso, solução a 10% |
-| Origem da regra | decisão do dono: cálcio "como está" |
-| sourceId | `SRC-ELE-CA-SCHENCK-2012-CAP6` |
+| Regra ou dado (o que conferir) | Cálcio ionizado obrigatório, sem corte |
+| Origem da regra | decisão do dono, sem fonte bibliográfica |
+| sourceId | não se aplica |
 | sourceSetVersion | `eletrolitos-fontes-PENDENTE` |
-| Autoria (informada pelo dono) | P. A. Schenck, D. J. Chew, L. A. Nagode e T. J. Rosol |
-| Título (informado pelo dono) | cap. 6 "Disorders of Calcium: Hypercalcemia and Hypocalcemia" |
-| Obra ou periódico (informado pelo dono) | *Fluid, Electrolyte, and Acid-Base Disorders in Small Animal Practice*; org. Stephen P. DiBartola; 4ª ed.; Elsevier/Saunders; 2012 |
-| Páginas ou local informados pelo dono | pp. 120–194; não informada (capítulo inteiro) |
-| URL primária ou identificador (ISBN, volume/número) | [PREENCHER — DONO] |
-| Data de acesso (ISO 8601) | [PREENCHER — DONO] |
-| Página, seção ou tabela exata da regra | [PREENCHER — DONO] |
-| Regra ou dado extraído da obra | [PREENCHER — DONO] |
-| Unidade exatamente como publicada | [PREENCHER — DONO] |
-| Método de conversão, se houver | [PREENCHER — DONO] |
-| País, espécie, produto e apresentação | [PREENCHER — DONO] |
-| Identificador do artefato verificado ou checksum | [PREENCHER — DONO] |
-| Aprovador (Clínico e Administrador) e data | [PREENCHER — DONO] |
-| Próxima revisão | [PREENCHER — DONO] |
-| Estado da fonte | pendente |
-| Status | informada pelo dono; conferência pessoal nas obras PENDENTE |
 | Nota | nenhum agente teve acesso às obras |
 
-Conferência do dono: PENDENTE
+Conferência do dono: não se aplica (decisão do dono, sem fonte bibliográfica)
 
 ### ELE-CA-02
 
 | Campo | Valor |
 |---|---|
 | ruleId | `ELE-CA-02` |
-| Regra no sistema (o que conferir) | Cálcio elementar: gluconato 10% = 9,3 mg/mL; cloreto 10% = 27,2 mg/mL; tempos de infusão por produto |
-| Origem da regra | decisão do dono: cálcio "como está" |
-| sourceId | `SRC-ELE-CA-SCHENCK-2012-CAP6` |
+| Regra ou dado (o que conferir) | Espécie e apresentação obrigatórias |
+| Origem da regra | decisão do dono, sem fonte bibliográfica |
+| sourceId | não se aplica |
 | sourceSetVersion | `eletrolitos-fontes-PENDENTE` |
-| Autoria (informada pelo dono) | P. A. Schenck, D. J. Chew, L. A. Nagode e T. J. Rosol |
-| Título (informado pelo dono) | cap. 6 "Disorders of Calcium: Hypercalcemia and Hypocalcemia" |
-| Obra ou periódico (informado pelo dono) | *Fluid, Electrolyte, and Acid-Base Disorders in Small Animal Practice*; org. Stephen P. DiBartola; 4ª ed.; Elsevier/Saunders; 2012 |
-| Páginas ou local informados pelo dono | pp. 120–194; não informada (capítulo inteiro) |
-| URL primária ou identificador (ISBN, volume/número) | [PREENCHER — DONO] |
-| Data de acesso (ISO 8601) | [PREENCHER — DONO] |
-| Página, seção ou tabela exata da regra | [PREENCHER — DONO] |
-| Regra ou dado extraído da obra | [PREENCHER — DONO] |
-| Unidade exatamente como publicada | [PREENCHER — DONO] |
-| Método de conversão, se houver | [PREENCHER — DONO] |
-| País, espécie, produto e apresentação | [PREENCHER — DONO] |
-| Identificador do artefato verificado ou checksum | [PREENCHER — DONO] |
-| Aprovador (Clínico e Administrador) e data | [PREENCHER — DONO] |
-| Próxima revisão | [PREENCHER — DONO] |
-| Estado da fonte | pendente |
-| Status | informada pelo dono; conferência pessoal nas obras PENDENTE |
 | Nota | nenhum agente teve acesso às obras |
 
-Conferência do dono: PENDENTE
+Conferência do dono: não se aplica (decisão do dono, sem fonte bibliográfica)
 
 ### ELE-CA-03
 
 | Campo | Valor |
 |---|---|
 | ruleId | `ELE-CA-03` |
-| Regra no sistema (o que conferir) | Produto de cálcio não reconhecido bloqueia |
-| Origem da regra | regra técnica do contrato (D-T1a; plano de revalidação §3 Cálcio e §4); sem fonte clínica |
-| sourceId | nenhuma fonte bibliográfica informada |
+| Regra ou dado (o que conferir) | Dose IV inicial (mL/kg): gluconato 10% cão 0,5–1,5; gluconato 10% gato 1,0–1,5, lentamente, titulado ao efeito; cloreto 10% cão 5–10 mg do sal/kg = 0,05–0,10 |
+| Origem da regra | fonte declarada pelo dono (item 6 da revisão) |
+| sourceId | `SRC-ELE-CA-BSAVA-2020` |
 | sourceSetVersion | `eletrolitos-fontes-PENDENTE` |
+| Instituição/autoria | Allerton F (ed.) |
+| Título | monografia de cálcio |
+| Obra ou periódico | BSAVA *Small Animal Formulary, Part A: Canine and Feline*, 10ª ed., 2020 |
+| Data/versão da publicação | 10ª ed., 2020 |
 | URL primária ou identificador (ISBN, volume/número) | [PREENCHER — DONO] |
 | Data de acesso (ISO 8601) | [PREENCHER — DONO] |
-| Página, seção ou tabela exata da regra | [PREENCHER — DONO] |
-| Regra ou dado extraído da obra | [PREENCHER — DONO] |
+| Página, seção ou tabela exata da regra | p. 60 (monografia de cálcio) |
 | Unidade exatamente como publicada | [PREENCHER — DONO] |
 | Método de conversão, se houver | [PREENCHER — DONO] |
-| País, espécie, produto e apresentação | [PREENCHER — DONO] |
+| País, espécie, produto e apresentação | cão e gato; gluconato de cálcio 10% e cloreto de cálcio 10% (como declarado pelo dono) |
 | Identificador do artefato verificado ou checksum | [PREENCHER — DONO] |
 | Aprovador (Clínico e Administrador) e data | [PREENCHER — DONO] |
 | Próxima revisão | [PREENCHER — DONO] |
-| Estado da fonte | pendente |
-| Status | informada pelo dono; conferência pessoal nas obras PENDENTE |
+| Estado da fonte | pendente (vigência só com o `sourceSetVersion` definitivo, Onda D) |
+| Status declarado pelo dono | Informada pelo dono; conferência não declarada |
 | Nota | nenhum agente teve acesso às obras |
 
 Conferência do dono: PENDENTE
+
+### ELE-CA-04
+
+| Campo | Valor |
+|---|---|
+| ruleId | `ELE-CA-04` |
+| Regra ou dado (o que conferir) | Cloreto 10% no gato: a seção felina consultada especifica gluconato; pendente, não calcular |
+| Origem da regra | fonte declarada pelo dono (item 6 da revisão) |
+| sourceId | `SRC-ELE-CA-BSAVA-2020` |
+| sourceSetVersion | `eletrolitos-fontes-PENDENTE` |
+| Instituição/autoria | Allerton F (ed.) |
+| Título | monografia de cálcio |
+| Obra ou periódico | BSAVA *Small Animal Formulary, Part A: Canine and Feline*, 10ª ed., 2020 |
+| Data/versão da publicação | 10ª ed., 2020 |
+| URL primária ou identificador (ISBN, volume/número) | [PREENCHER — DONO] |
+| Data de acesso (ISO 8601) | [PREENCHER — DONO] |
+| Página, seção ou tabela exata da regra | p. 60 (monografia de cálcio) |
+| Unidade exatamente como publicada | [PREENCHER — DONO] |
+| Método de conversão, se houver | [PREENCHER — DONO] |
+| País, espécie, produto e apresentação | cão e gato; gluconato de cálcio 10% e cloreto de cálcio 10% (como declarado pelo dono) |
+| Identificador do artefato verificado ou checksum | [PREENCHER — DONO] |
+| Aprovador (Clínico e Administrador) e data | [PREENCHER — DONO] |
+| Próxima revisão | [PREENCHER — DONO] |
+| Estado da fonte | pendente (vigência só com o `sourceSetVersion` definitivo, Onda D) |
+| Status declarado pelo dono | Informada pelo dono; conferência não declarada |
+| Nota | nenhum agente teve acesso às obras |
+
+Conferência do dono: PENDENTE
+
+### ELE-CA-05
+
+| Campo | Valor |
+|---|---|
+| ruleId | `ELE-CA-05` |
+| Regra ou dado (o que conferir) | Avisos do cálcio (sinais clínicos; cálcio total → ionizado; ECG; só administração inicial) |
+| Origem da regra | decisão do dono, sem fonte bibliográfica |
+| sourceId | não se aplica |
+| sourceSetVersion | `eletrolitos-fontes-PENDENTE` |
+| Nota | nenhum agente teve acesso às obras |
+
+Conferência do dono: não se aplica (decisão do dono, sem fonte bibliográfica)
 
 ### ELE-P-01
 
 | Campo | Valor |
 |---|---|
 | ruleId | `ELE-P-01` |
-| Regra no sistema (o que conferir) | Fósforo sérico obrigatório; cálculo IV só com fósforo < 1,5 mg/dL, após confirmação da indicação clínica |
-| Origem da regra | resposta A do dono (2026-12-03) |
+| Regra ou dado (o que conferir) | Cálculo IV só com fósforo sérico < 1,5 mg/dL, após confirmação da indicação clínica |
+| Origem da regra | fonte declarada pelo dono (item 6 da revisão) |
 | sourceId | `SRC-ELE-P-VISSERTHOOFT-2005` |
 | sourceSetVersion | `eletrolitos-fontes-PENDENTE` |
-| Autoria (informada pelo dono) | K. Visser 't Hooft, K. J. Drobatz e C. R. Ward |
-| Título (informado pelo dono) | "Hypophosphatemia" |
-| Obra ou periódico (informado pelo dono) | *Compendium* (periódico); org. não se aplica (artigo); dezembro de 2005; não informada; 2005 |
-| Páginas ou local informados pelo dono | p. 908; figura 2, p. 908, e seção de recomendações (informado pelo dono) |
-| URL primária ou identificador (ISBN, volume/número) | [PREENCHER — DONO] |
+| Instituição/autoria | Visser 't Hooft K, Drobatz KJ, Ward CR |
+| Título | "Hypophosphatemia" |
+| Obra ou periódico | *Compendium*, dezembro de 2005, vol. 27, nº 12, pp. 900–910 |
+| Data/versão da publicação | dezembro de 2005 |
+| URL primária ou identificador (ISBN, volume/número) | vol. 27, nº 12 (periódico impresso; URL não informada, ressalva 6) |
 | Data de acesso (ISO 8601) | [PREENCHER — DONO] |
-| Página, seção ou tabela exata da regra | [PREENCHER — DONO] |
-| Regra ou dado extraído da obra | [PREENCHER — DONO] |
+| Página, seção ou tabela exata da regra | Figura 2, p. 908 |
 | Unidade exatamente como publicada | [PREENCHER — DONO] |
 | Método de conversão, se houver | [PREENCHER — DONO] |
 | País, espécie, produto e apresentação | [PREENCHER — DONO] |
 | Identificador do artefato verificado ou checksum | [PREENCHER — DONO] |
 | Aprovador (Clínico e Administrador) e data | [PREENCHER — DONO] |
 | Próxima revisão | [PREENCHER — DONO] |
-| Estado da fonte | pendente |
-| Status | informada pelo dono; conferência pessoal nas obras PENDENTE |
+| Estado da fonte | pendente (vigência só com o `sourceSetVersion` definitivo, Onda D) |
+| Status declarado pelo dono | Informada pelo dono; "esta conferência documenta as decisões clínicas acima" |
 | Nota | nenhum agente teve acesso às obras |
 
-Conferência do dono: PENDENTE
+Conferência do dono: DECLARADA pelo dono ("esta conferência documenta as decisões clínicas acima"); marcação formal PENDENTE
 
 ### ELE-P-02
 
 | Campo | Valor |
 |---|---|
 | ruleId | `ELE-P-02` |
-| Regra no sistema (o que conferir) | Taxa 0,02 mmol/kg/h por 6 h (total 0,12 mmol/kg), escolha de protocolo dentro da faixa publicada 0,01–0,03 mmol/kg/h por 6 h |
-| Origem da regra | resposta A do dono (2026-12-03) |
+| Regra ou dado (o que conferir) | 0,02 mmol/kg/h por 6 h, escolha de protocolo do dono dentro da faixa publicada de 0,01 a 0,03 mmol/kg/h por 6 h |
+| Origem da regra | fonte declarada pelo dono (item 6 da revisão) |
 | sourceId | `SRC-ELE-P-VISSERTHOOFT-2005` |
 | sourceSetVersion | `eletrolitos-fontes-PENDENTE` |
-| Autoria (informada pelo dono) | K. Visser 't Hooft, K. J. Drobatz e C. R. Ward |
-| Título (informado pelo dono) | "Hypophosphatemia" |
-| Obra ou periódico (informado pelo dono) | *Compendium* (periódico); org. não se aplica (artigo); dezembro de 2005; não informada; 2005 |
-| Páginas ou local informados pelo dono | p. 908; figura 2, p. 908, e seção de recomendações (informado pelo dono) |
-| URL primária ou identificador (ISBN, volume/número) | [PREENCHER — DONO] |
+| Instituição/autoria | Visser 't Hooft K, Drobatz KJ, Ward CR |
+| Título | "Hypophosphatemia" |
+| Obra ou periódico | *Compendium*, dezembro de 2005, vol. 27, nº 12, pp. 900–910 |
+| Data/versão da publicação | dezembro de 2005 |
+| URL primária ou identificador (ISBN, volume/número) | vol. 27, nº 12 (periódico impresso; URL não informada, ressalva 6) |
 | Data de acesso (ISO 8601) | [PREENCHER — DONO] |
-| Página, seção ou tabela exata da regra | [PREENCHER — DONO] |
-| Regra ou dado extraído da obra | [PREENCHER — DONO] |
+| Página, seção ou tabela exata da regra | Figura 2, p. 908 |
 | Unidade exatamente como publicada | [PREENCHER — DONO] |
 | Método de conversão, se houver | [PREENCHER — DONO] |
 | País, espécie, produto e apresentação | [PREENCHER — DONO] |
 | Identificador do artefato verificado ou checksum | [PREENCHER — DONO] |
 | Aprovador (Clínico e Administrador) e data | [PREENCHER — DONO] |
 | Próxima revisão | [PREENCHER — DONO] |
-| Estado da fonte | pendente |
-| Status | informada pelo dono; conferência pessoal nas obras PENDENTE |
+| Estado da fonte | pendente (vigência só com o `sourceSetVersion` definitivo, Onda D) |
+| Status declarado pelo dono | Informada pelo dono; "esta conferência documenta as decisões clínicas acima" |
 | Nota | nenhum agente teve acesso às obras |
 
-Conferência do dono: PENDENTE
+Conferência do dono: DECLARADA pelo dono ("esta conferência documenta as decisões clínicas acima"); marcação formal PENDENTE
 
 ### ELE-P-03
 
 | Campo | Valor |
 |---|---|
 | ruleId | `ELE-P-03` |
-| Regra no sistema (o que conferir) | 1,5 a 3,0 mg/dL: sem cálculo IV automático; considerar via oral; sem via oral, decisão clínica individual |
-| Origem da regra | decisão do dono (resposta A, 2026-12-03) |
-| sourceId | nenhuma fonte bibliográfica informada |
+| Regra ou dado (o que conferir) | 1,5 a < 3,0 mg/dL: sem cálculo IV, orientação de via oral |
+| Origem da regra | decisão do dono, sem fonte bibliográfica |
+| sourceId | não se aplica |
 | sourceSetVersion | `eletrolitos-fontes-PENDENTE` |
-| URL primária ou identificador (ISBN, volume/número) | [PREENCHER — DONO] |
-| Data de acesso (ISO 8601) | [PREENCHER — DONO] |
-| Página, seção ou tabela exata da regra | [PREENCHER — DONO] |
-| Regra ou dado extraído da obra | [PREENCHER — DONO] |
-| Unidade exatamente como publicada | [PREENCHER — DONO] |
-| Método de conversão, se houver | [PREENCHER — DONO] |
-| País, espécie, produto e apresentação | [PREENCHER — DONO] |
-| Identificador do artefato verificado ou checksum | [PREENCHER — DONO] |
-| Aprovador (Clínico e Administrador) e data | [PREENCHER — DONO] |
-| Próxima revisão | [PREENCHER — DONO] |
-| Estado da fonte | pendente |
-| Status | informada pelo dono; conferência pessoal nas obras PENDENTE |
 | Nota | nenhum agente teve acesso às obras |
 
-Conferência do dono: PENDENTE
+Conferência do dono: não se aplica (decisão do dono, sem fonte bibliográfica)
 
 ### ELE-P-04
 
 | Campo | Valor |
 |---|---|
 | ruleId | `ELE-P-04` |
-| Regra no sistema (o que conferir) | Fósforo ≥ 3,0 mg/dL: sem cálculo, mensagem neutra |
-| Origem da regra | padrão conservador desta story; **pendente do dono** (pergunta 4) |
-| sourceId | nenhuma fonte bibliográfica informada |
+| Regra ou dado (o que conferir) | ≥ 3,0 mg/dL: mensagem exata do dono |
+| Origem da regra | decisão do dono, sem fonte bibliográfica |
+| sourceId | não se aplica |
 | sourceSetVersion | `eletrolitos-fontes-PENDENTE` |
-| URL primária ou identificador (ISBN, volume/número) | [PREENCHER — DONO] |
-| Data de acesso (ISO 8601) | [PREENCHER — DONO] |
-| Página, seção ou tabela exata da regra | [PREENCHER — DONO] |
-| Regra ou dado extraído da obra | [PREENCHER — DONO] |
-| Unidade exatamente como publicada | [PREENCHER — DONO] |
-| Método de conversão, se houver | [PREENCHER — DONO] |
-| País, espécie, produto e apresentação | [PREENCHER — DONO] |
-| Identificador do artefato verificado ou checksum | [PREENCHER — DONO] |
-| Aprovador (Clínico e Administrador) e data | [PREENCHER — DONO] |
-| Próxima revisão | [PREENCHER — DONO] |
-| Estado da fonte | pendente |
-| Status | informada pelo dono; conferência pessoal nas obras PENDENTE |
 | Nota | nenhum agente teve acesso às obras |
 
-Conferência do dono: PENDENTE
+Conferência do dono: não se aplica (decisão do dono, sem fonte bibliográfica)
 
 ### ELE-P-05
 
 | Campo | Valor |
 |---|---|
 | ruleId | `ELE-P-05` |
-| Regra no sistema (o que conferir) | Avisos fixos: indicação clínica; faixa 0,01–0,03 e critério individual; nova dosagem de P, Ca, K e Na após 6 h; contraindicação em oligúria/hipercalcemia só como aviso |
-| Origem da regra | decisão do dono (resposta A, 2026-12-03; contraindicação "Só avisar") |
-| sourceId | `SRC-ELE-P-VISSERTHOOFT-2005` |
+| Regra ou dado (o que conferir) | Contraindicação só aviso e demais avisos do fósforo |
+| Origem da regra | decisão do dono, sem fonte bibliográfica |
+| sourceId | não se aplica |
 | sourceSetVersion | `eletrolitos-fontes-PENDENTE` |
-| Autoria (informada pelo dono) | K. Visser 't Hooft, K. J. Drobatz e C. R. Ward |
-| Título (informado pelo dono) | "Hypophosphatemia" |
-| Obra ou periódico (informado pelo dono) | *Compendium* (periódico); org. não se aplica (artigo); dezembro de 2005; não informada; 2005 |
-| Páginas ou local informados pelo dono | p. 908; figura 2, p. 908, e seção de recomendações (informado pelo dono) |
-| URL primária ou identificador (ISBN, volume/número) | [PREENCHER — DONO] |
-| Data de acesso (ISO 8601) | [PREENCHER — DONO] |
-| Página, seção ou tabela exata da regra | [PREENCHER — DONO] |
-| Regra ou dado extraído da obra | [PREENCHER — DONO] |
-| Unidade exatamente como publicada | [PREENCHER — DONO] |
-| Método de conversão, se houver | [PREENCHER — DONO] |
-| País, espécie, produto e apresentação | [PREENCHER — DONO] |
-| Identificador do artefato verificado ou checksum | [PREENCHER — DONO] |
-| Aprovador (Clínico e Administrador) e data | [PREENCHER — DONO] |
-| Próxima revisão | [PREENCHER — DONO] |
-| Estado da fonte | pendente |
-| Status | informada pelo dono; conferência pessoal nas obras PENDENTE |
 | Nota | nenhum agente teve acesso às obras |
 
-Conferência do dono: PENDENTE
+Conferência do dono: não se aplica (decisão do dono, sem fonte bibliográfica)
 
 ### ELE-GER-01
 
 | Campo | Valor |
 |---|---|
 | ruleId | `ELE-GER-01` |
-| Regra no sistema (o que conferir) | Entrada ausente, zero, malformada, negativa ou não finita bloqueia |
-| Origem da regra | regra técnica do contrato (D-T1a; plano §4); sem fonte clínica |
-| sourceId | nenhuma fonte bibliográfica informada |
+| Regra ou dado (o que conferir) | Entrada inválida bloqueia (D-T1a; plano §4) |
+| Origem da regra | regra técnica do contrato, sem fonte bibliográfica |
+| sourceId | não se aplica |
 | sourceSetVersion | `eletrolitos-fontes-PENDENTE` |
-| URL primária ou identificador (ISBN, volume/número) | [PREENCHER — DONO] |
-| Data de acesso (ISO 8601) | [PREENCHER — DONO] |
-| Página, seção ou tabela exata da regra | [PREENCHER — DONO] |
-| Regra ou dado extraído da obra | [PREENCHER — DONO] |
-| Unidade exatamente como publicada | [PREENCHER — DONO] |
-| Método de conversão, se houver | [PREENCHER — DONO] |
-| País, espécie, produto e apresentação | [PREENCHER — DONO] |
-| Identificador do artefato verificado ou checksum | [PREENCHER — DONO] |
-| Aprovador (Clínico e Administrador) e data | [PREENCHER — DONO] |
-| Próxima revisão | [PREENCHER — DONO] |
-| Estado da fonte | pendente |
-| Status | informada pelo dono; conferência pessoal nas obras PENDENTE |
 | Nota | nenhum agente teve acesso às obras |
 
-Conferência do dono: PENDENTE
+Conferência do dono: não se aplica (regra técnica do contrato, sem fonte bibliográfica)
 
 ### ELE-GER-02
 
 | Campo | Valor |
 |---|---|
 | ruleId | `ELE-GER-02` |
-| Regra no sistema (o que conferir) | Motor devolve valores brutos; arredondamento só na apresentação |
-| Origem da regra | regra técnica do contrato (plano §4); o arredondamento em si é proposta a assinar (artefato 1 §4) |
-| sourceId | nenhuma fonte bibliográfica informada |
+| Regra ou dado (o que conferir) | Arredondamento só na apresentação (plano §4) |
+| Origem da regra | regra técnica do contrato, sem fonte bibliográfica |
+| sourceId | não se aplica |
 | sourceSetVersion | `eletrolitos-fontes-PENDENTE` |
-| URL primária ou identificador (ISBN, volume/número) | [PREENCHER — DONO] |
-| Data de acesso (ISO 8601) | [PREENCHER — DONO] |
-| Página, seção ou tabela exata da regra | [PREENCHER — DONO] |
-| Regra ou dado extraído da obra | [PREENCHER — DONO] |
-| Unidade exatamente como publicada | [PREENCHER — DONO] |
-| Método de conversão, se houver | [PREENCHER — DONO] |
-| País, espécie, produto e apresentação | [PREENCHER — DONO] |
-| Identificador do artefato verificado ou checksum | [PREENCHER — DONO] |
-| Aprovador (Clínico e Administrador) e data | [PREENCHER — DONO] |
-| Próxima revisão | [PREENCHER — DONO] |
-| Estado da fonte | pendente |
-| Status | informada pelo dono; conferência pessoal nas obras PENDENTE |
 | Nota | nenhum agente teve acesso às obras |
 
-Conferência do dono: PENDENTE
+Conferência do dono: não se aplica (regra técnica do contrato, sem fonte bibliográfica)
 
 ### ELE-GER-03
 
 | Campo | Valor |
 |---|---|
 | ruleId | `ELE-GER-03` |
-| Regra no sistema (o que conferir) | Estado do motor diferente de piloto/liberado bloqueia tudo |
-| Origem da regra | regra técnica (plano §2 e §9); sem fonte clínica |
-| sourceId | nenhuma fonte bibliográfica informada |
+| Regra ou dado (o que conferir) | Estado suspenso bloqueia (plano §2 e §9) |
+| Origem da regra | regra técnica do contrato, sem fonte bibliográfica |
+| sourceId | não se aplica |
 | sourceSetVersion | `eletrolitos-fontes-PENDENTE` |
-| URL primária ou identificador (ISBN, volume/número) | [PREENCHER — DONO] |
-| Data de acesso (ISO 8601) | [PREENCHER — DONO] |
-| Página, seção ou tabela exata da regra | [PREENCHER — DONO] |
-| Regra ou dado extraído da obra | [PREENCHER — DONO] |
-| Unidade exatamente como publicada | [PREENCHER — DONO] |
-| Método de conversão, se houver | [PREENCHER — DONO] |
-| País, espécie, produto e apresentação | [PREENCHER — DONO] |
-| Identificador do artefato verificado ou checksum | [PREENCHER — DONO] |
-| Aprovador (Clínico e Administrador) e data | [PREENCHER — DONO] |
-| Próxima revisão | [PREENCHER — DONO] |
-| Estado da fonte | pendente |
-| Status | informada pelo dono; conferência pessoal nas obras PENDENTE |
 | Nota | nenhum agente teve acesso às obras |
 
-Conferência do dono: PENDENTE
-
+Conferência do dono: não se aplica (regra técnica do contrato, sem fonte bibliográfica)

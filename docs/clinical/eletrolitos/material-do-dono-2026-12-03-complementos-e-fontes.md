@@ -104,3 +104,27 @@ O que o material cobre em relação às pendências da HOMOL-001 e da HOMOL-001.
 5. **Tempo de infusão em cão com hipocalcemia.** O item 6 só traz redação para gato. Sem fonte conferida, a tela não mostra tempo de infusão para cão.
 6. **Plasma-Lyte 148.** A fonte é rótulo dos EUA; o próprio texto pede conferir a apresentação brasileira antes de cadastrar por marca.
 7. **Referências completas** das bulas, rótulos e manuais citados (itens 1 a 4 e 7) e das duas revisões citadas sem dados bibliográficos (hipoparatireoidismo; "Emergency management of hyperkalemia in dogs and cats — Part 2").
+
+## Respostas do dono aos pontos em aberto (2026-12-03, literal)
+
+Perguntas feitas na sessão, na ordem: (1) adoção dos itens 1 a 7 como decisões suas, com as fontes conferidas por você; (2) a p. 60 do BSAVA traz exatamente gluconato 10% cão 0,5–1,5 mL/kg, gato 1,0–1,5 mL/kg e cloreto 10% cão 0,05–0,10 mL/kg; (3) K⁺ do fluido-base: só digitável ou com lista; (4) faixas de digitação e menor BE negativo aceito; (5) texto de hipercalemia entra ou fica fora; (6) tempo de infusão em cão com hipocalcemia; (7) referências completas.
+
+```text
+1 sim
+2 sim
+3 quero que vc liste o tipo de solução e a concentração de potássio de cada uma delas pra agilizar o cálculo
+4 o BE vem com uma casa decimal apenas podendo ser positivo negativo ou 0
+5 tem que criar um escopo novo não sei se cabe qui na calculadora de reposição.
+6 vou procurar a fonte e definir o tempo de infusão proposto com segurança para cães e gatos.
+7 ok não coloque se não tiver claro, não suponha e nem invente
+```
+
+### Leitura do agente (interpretação; o dono pode corrigir)
+
+1. Itens 1 a 7 do material passam a ser decisões do dono, com fontes declaradas conferidas por ele. Os itens 8 e 9 seguem pendentes.
+2. Doses do BSAVA 10ª ed., p. 60, confirmadas pelo dono como estão no motor.
+3. O campo de K⁺ do fluido-base ganha uma lista com o tipo de solução e o K⁺ de cada uma (as seis do item 1). Interpretação: escolher na lista preenche o valor; continua possível digitar o valor para um fluido fora da lista.
+4. O BE aceita no máximo uma casa decimal, com sinal positivo, negativo ou zero. Consequência: o menor BE negativo é −0,1 (resolve o achado UX-ELE-03). BE zero ou positivo continua sem cálculo (decisão anterior). Fora de −30 a +30, pede conferência (item 5 do material, adotado na resposta 1).
+5. Cálcio na cardiotoxicidade por hipercalemia fica **fora** da HOMOL-001 e da HOMOL-001.2. É escopo novo, ainda sem story e sem definição de onde cabe.
+6. Tempo de infusão do cálcio: pendente do dono para cães e gatos. Interpretação: até ele entregar a fonte e a redação, a tela não mostra tempo de infusão para nenhuma espécie (inclusive o texto de gato do item 6).
+7. Referência que não estiver completa e clara não entra no registro de fontes. Consequência: o que depender só de fonte incompleta continua oculto. É o caso do fator 27,2 mg/mL do cloreto de cálcio (as duas bases citadas não têm dados bibliográficos) e do Plasma-Lyte 148 por marca (rótulo dos EUA).

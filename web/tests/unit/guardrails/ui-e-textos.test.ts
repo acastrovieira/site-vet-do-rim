@@ -236,6 +236,23 @@ test('rendered logos use bounded optimized derivatives', () => {
   assert.match(footer, /symbol-gold\.webp[\s\S]*?loading="eager"/)
 })
 
+test('public/logo holds only the bounded WebP derivatives (original artwork stays out of the repository)', () => {
+  // ITER-006 (AC13, D4): os 11 originais PNG/SVG (46,9 MB) saíram do HEAD; o dono guarda a cópia.
+  const webRoot = resolve(testsUnitDir, '../..')
+  const logoDir = resolve(webRoot, 'public/logo')
+  const entries = readdirSync(logoDir, { withFileTypes: true })
+  // Piso: os três WebP usados pela interface (a lista não pode ficar vazia nem menor).
+  assert.deepEqual(
+    entries.map((entry) => entry.name).sort(),
+    ['logo-dark-vertical.webp', 'logo-gold-vertical.webp', 'symbol-gold.webp'],
+  )
+  for (const entry of entries) {
+    assert.ok(entry.isFile(), `public/logo/${entry.name} não é arquivo`)
+    assert.match(entry.name, /\.webp$/, `public/logo/${entry.name} não é .webp`)
+    assert.ok(statSync(resolve(logoDir, entry.name)).size <= 100_000, `public/logo/${entry.name} > 100.000 B`)
+  }
+})
+
 test('authenticated forms fail closed on session, cleanup and quota errors', () => {
   const webRoot = resolve(testsUnitDir, '../..')
   const resetForm = readFileSync(

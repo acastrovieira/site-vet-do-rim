@@ -131,12 +131,9 @@ test('ITER-004 AC9: nenhuma página indexável alcança os motores extraídos ne
     'lib/reposicao-eletrolitica-legado.ts',
     'components/ferramentas/ReposicaoEletroliticaLegado.tsx',
   ]
-  // HOMOL-001 AC17 c: entre as Ondas B e C o caminho do componente da Reposição fica sem
-  // arquivo (o antigo virou o legado, listado acima); o caminho continua proibido e volta a
-  // ser exigido assim que o componente novo existir. Nenhum outro arquivo pode faltar.
-  const ausentePermitido = 'components/ferramentas/ReposicaoEletroliticaCalculator.tsx'
+  // HOMOL-001 AC17 c: o componente novo da Reposição existe desde a Onda C (a exceção de
+  // ausência entre as Ondas B e C saiu); nenhum arquivo da lista pode faltar.
   for (const file of forbidden) {
-    if (file === ausentePermitido && !existsSync(resolve(appSrcRoot, file))) continue
     assert.ok(existsSync(resolve(appSrcRoot, file)), `${file} sumiu: atualize o guardrail`)
   }
   const forbiddenPaths = new Set(forbidden.map((file) => resolve(appSrcRoot, file)))

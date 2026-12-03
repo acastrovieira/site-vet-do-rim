@@ -31,7 +31,8 @@
     "src/lib/forms/eletrolitos-form.ts": { "linhas": 95, "branches": 90, "funcoes": 100, "aPartirDe": "HOMOL-001" },
     "src/lib/reposicao-eletrolitica-legado.ts": { "linhas": 95, "branches": 90, "funcoes": 100, "aPartirDe": "HOMOL-001" },
     "src/lib/clinical/eletrolitos-state.ts": { "linhas": 95, "branches": 90, "funcoes": 100, "aPartirDe": "HOMOL-001" },
-    "src/lib/clinical/eletrolitos-versions.ts": { "linhas": 95, "branches": 90, "funcoes": 100, "aPartirDe": "HOMOL-001" }
+    "src/lib/clinical/eletrolitos-versions.ts": { "linhas": 95, "branches": 90, "funcoes": 100, "aPartirDe": "HOMOL-001" },
+    "src/lib/clinical/eletrolitos-apresentacao.ts": { "linhas": 95, "branches": 90, "funcoes": 100, "aPartirDe": "HOMOL-001" }
   },
   "historico": [
     {
@@ -84,6 +85,17 @@
       "por": "@dev (registro; conferência pelo @qa no *qa-gate)",
       "fase": "final",
       "motivo": "B1b (AC11, AC27): entradas novas src/lib/clinical/eletrolitos-state.ts e src/lib/clinical/eletrolitos-versions.ts em 95/90/100; escopos inalterados; nenhum piso rebaixado",
+      "valores": {
+        "src/lib/**": { "linhasEscopoInteiro": 90, "branches": 90, "funcoes": 92 },
+        "src/app/api/**": { "linhasEscopoInteiro": 91, "branches": 78, "funcoes": 93 }
+      }
+    },
+    {
+      "data": "2026-12-03",
+      "story": "HOMOL-001",
+      "por": "@dev (registro; conferência pelo @qa no *qa-gate)",
+      "fase": "final",
+      "motivo": "Ondas C e F: entrada nova src/lib/clinical/eletrolitos-apresentacao.ts (apresentação pura da interface nova) em 95/90/100; o motor ganhou calcularFosforoIV sob o piso já existente; escopos inalterados; nenhum piso rebaixado",
       "valores": {
         "src/lib/**": { "linhasEscopoInteiro": 90, "branches": 90, "funcoes": 92 },
         "src/app/api/**": { "linhasEscopoInteiro": 91, "branches": 78, "funcoes": 93 }

@@ -1,0 +1,185 @@
+// HOMOL-001, Ondas C e F (AC18–AC23, AC32 c): HTML do componente novo da Reposição Eletrolítica
+// (`src/components/ferramentas/ReposicaoEletroliticaCalculator.tsx`), renderizado com o React
+// REAL por `react-dom/server` (harness `support/render/`), sem página: o componente continua
+// sem nenhuma página que o monte (guardrail `guardrails/reposicao-eletrolitica-interface.test.ts`).
+//
+// O que se prova aqui (limite honesto, AC24 c): o HTML do primeiro render de cada módulo e o HTML
+// de cada estado de resultado (todos os golden com o estado `pilot` passado pelo teste ao motor, e
+// o estado versionado `blocked`). Interação real (digitar, foco, axe nos estados com resultado)
+// fica para o spec autenticado da Onda D / [Dono/@qa] (AC24 b).
+import assert from 'node:assert/strict'
+import { resolve } from 'node:path'
+import test from 'node:test'
+
+import {
+  apresentarBicarbonato,
+  apresentarCalcio,
+  apresentarFosforo,
+  apresentarPotassio,
+  type Apresentacao,
+} from '../../src/lib/clinical/eletrolitos-apresentacao.ts'
+import { calcularBicarbonato, calcularCalcio, calcularFosforoIV, calcularPotassio } from '../../src/lib/reposicao-eletrolitica-calculator.ts'
+import { type Rgb, contrastRatio, loadProjectTheme, truncate2 } from './support/contrast.ts'
+import { GOLDEN_BICARBONATO, GOLDEN_CALCIO, GOLDEN_FOSFORO, GOLDEN_POTASSIO } from './support/homologacao/eletrolitos.golden.ts'
+import { carregarTsx, renderizar } from './support/render/render.ts'
+
+const componente = await carregarTsx('components/ferramentas/ReposicaoEletroliticaCalculator.tsx')
+const FORMULARIOS = ['FormularioPotassio', 'FormularioBicarbonato', 'FormularioCalcio', 'FormularioFosforo'] as const
+
+const HTML_INICIAL = renderizar(componente.ReposicaoEletroliticaCalculator)
+const HTML_FORMULARIOS = Object.fromEntries(FORMULARIOS.map((nome) => [nome, renderizar(componente[nome])])) as Record<(typeof FORMULARIOS)[number], string>
+
+const apresentacoes: [string, Apresentacao][] = [
+  ...GOLDEN_POTASSIO.flatMap((c) => [[c.id, apresentarPotassio(calcularPotassio(c.entrada, 'pilot'))], [`${c.id} blocked`, apresentarPotassio(calcularPotassio(c.entrada))]] as [string, Apresentacao][]),
+  ...GOLDEN_BICARBONATO.flatMap((c) => [[c.id, apresentarBicarbonato(calcularBicarbonato(c.entrada, 'pilot'))], [`${c.id} blocked`, apresentarBicarbonato(calcularBicarbonato(c.entrada))]] as [string, Apresentacao][]),
+  ...GOLDEN_CALCIO.flatMap((c) => [[c.id, apresentarCalcio(calcularCalcio(c.entrada, 'pilot'))], [`${c.id} blocked`, apresentarCalcio(calcularCalcio(c.entrada))]] as [string, Apresentacao][]),
+  ...GOLDEN_FOSFORO.flatMap((c) => [[c.id, apresentarFosforo(calcularFosforoIV(c.entrada, 'pilot'))], [`${c.id} blocked`, apresentarFosforo(calcularFosforoIV(c.entrada))]] as [string, Apresentacao][]),
+]
+const HTML_RESULTADOS = apresentacoes.map(([id, a]) => [id, renderizar(componente.ResultadoEletrolitos, { apresentacao: a })] as const)
+
+const TODO_HTML = [HTML_INICIAL, ...Object.values(HTML_FORMULARIOS), ...HTML_RESULTADOS.map(([, html]) => html)]
+
+/** HTML sem marcação: só o texto que a pessoa lê. */
+const textoVisivel = (html: string) => html.replace(/<[^>]+>/g, ' ')
+
+/** AC19: nada revogado, contido ou não decidido (lista da story; textos antigos só voltam com aprovação do dono). */
+const PROIBIDOS = [
+  'mEq/kg/dia', 'MgSO', 'KH₂PO₄', '0,045', 'Grave', 'Moderada', '0,75–1,0', '0,15–0,3', '1,0–2,0', '0,03–0,06', '0,01–0,06',
+  '0,25 mEq/kg/h', '0,15 mEq/kg/h', '0,10 mEq/kg/h', '0,05 mEq/kg/h', 'teto da faixa', 'Opção A', 'Opção B', 'mg/kg/h de Ca',
+  '9,3', '27,2', 'Ca elementar', '0,1–3', 'apenas IV central', 'Indicação: pH < 7,1', 'alvo', '6 mL/kg/h', '25 mL/kg/h',
+  'Protocolo seguro', 'PROTOCOLO REAJUSTADO',
+] as const
+
+test('AC19: nenhum módulo e nenhum estado contém texto ou valor revogado, contido ou não decidido', () => {
+  assert.ok(HTML_RESULTADOS.length >= 2 * (30 + 8 + 17 + 8))
+  const achados: string[] = []
+  for (const html of TODO_HTML) {
+    const texto = textoVisivel(html).replace(/&lt;/g, '<')
+    for (const proibido of PROIBIDOS) if (texto.includes(proibido)) achados.push(proibido)
+    // Também sem diferenciar maiúsculas para as palavras (ex.: "grave", "moderada", "Alvo").
+    for (const palavra of ['grave', 'moderada', 'alvo', 'elementar', 'opção', 'mgso4', 'magnésio (']) if (texto.toLowerCase().includes(palavra)) achados.push(palavra)
+  }
+  assert.deepEqual([...new Set(achados)], [])
+})
+
+test('AC18/AC19/AC32 c: quatro abas (K⁺, HCO₃⁻, Ca²⁺, fósforo IV) e só a nota do magnésio', () => {
+  const abas = [...HTML_INICIAL.matchAll(/<button[^>]*role="tab"[^>]*>([^<]*)<\/button>/g)].map((m) => m[1])
+  assert.deepEqual(abas, ['Potássio (K⁺)', 'Bicarbonato (HCO₃⁻)', 'Cálcio (Ca²⁺)', 'Fósforo IV'])
+  assert.equal((HTML_INICIAL.match(/Magnésio/g) ?? []).length, 1)
+  assert.match(HTML_INICIAL, /<p[^>]*>Magnésio não está disponível nesta versão: permanece em revisão clínica\.<\/p>/)
+  // O fósforo só tem fósforo sérico e peso; nada de produto, diluição ou mL (pergunta 12).
+  const rotulosP = [...HTML_FORMULARIOS.FormularioFosforo.matchAll(/<label[^>]*>([^<]*)</g)].map((m) => m[1])
+  assert.deepEqual(rotulosP, ['Fósforo sérico (mg/dL)', 'Peso (kg)'])
+})
+
+test('AC23: abas com tablist/tab/aria-selected/aria-controls e painel ligado à aba ativa; sem emoji', () => {
+  assert.match(HTML_INICIAL, /<div role="tablist" aria-label="Módulo da calculadora"/)
+  const abas = [...HTML_INICIAL.matchAll(/<button([^>]*)role="tab"([^>]*)>/g)].map((m) => m[1] + m[2])
+  assert.equal(abas.length, 4)
+  assert.equal(abas.filter((a) => a.includes('aria-selected="true"') && a.includes('tabindex="0"')).length, 1)
+  assert.equal(abas.filter((a) => a.includes('aria-selected="false"') && a.includes('tabindex="-1"')).length, 3)
+  for (const aba of abas) assert.match(aba, /type="button"/)
+  assert.match(HTML_INICIAL, /<div role="tabpanel" id="ele-painel-potassio" aria-labelledby="ele-aba-potassio"/)
+  assert.match(HTML_INICIAL, /aria-controls="ele-painel-potassio"/)
+  // A aba ativa também se distingue sem cor (negrito e sublinhado).
+  assert.match(HTML_INICIAL, /aria-selected="true"[^>]*class="[^"]*font-bold[^"]*underline/)
+  for (const html of TODO_HTML) assert.doesNotMatch(html, /\p{Extended_Pictographic}/u)
+})
+
+test('AC20: campos de texto com vírgula decimal, rótulo com unidade ligado ao controle; grupos de opção com legenda', () => {
+  const rotulosEsperados: Record<(typeof FORMULARIOS)[number], string[]> = {
+    FormularioPotassio: ['K⁺ sérico (mEq/L)', 'Peso (kg)', 'Vazão do fluido (mL/h)', 'K⁺ do fluido-base (mEq/L)', 'Frasco (mL)', 'Concentração do KCl'],
+    FormularioBicarbonato: ['Déficit de base (mEq/L)', 'Peso (kg)'],
+    FormularioCalcio: ['Cão', 'Gato', 'Gluconato de cálcio 10%', 'Cloreto de cálcio 10%', 'Cálcio ionizado medido (PENDENTE)', 'Peso (kg)', 'Dose IV inicial (mL/kg)'],
+    FormularioFosforo: ['Fósforo sérico (mg/dL)', 'Peso (kg)'],
+  }
+  for (const nome of FORMULARIOS) {
+    const html = HTML_FORMULARIOS[nome]
+    assert.doesNotMatch(html, /type="number"/, nome)
+    const rotulos = [...html.matchAll(/<label[^>]*>(?:<input[^>]*\/>)?([^<]*)</g)].map((m) => m[1])
+    assert.deepEqual(rotulos, rotulosEsperados[nome], nome)
+    // Todo campo de texto: type="text", inputMode decimal, label for=id, obrigatório.
+    for (const [input] of html.matchAll(/<input(?![^>]*type="radio")[^>]*>/g)) {
+      assert.match(input, /type="text"/, input)
+      assert.match(input, /inputMode="decimal"/, input)
+      assert.match(input, /autoComplete="off"/, input)
+      const id = input.match(/id="([^"]+)"/)?.[1]
+      assert.ok(id && html.includes(`<label id="${id}-rotulo" for="${id}"`), `${nome}: ${id} sem rótulo`)
+    }
+    for (const [select] of html.matchAll(/<select[^>]*>/g)) {
+      const id = select.match(/id="([^"]+)"/)?.[1]
+      assert.ok(id && html.includes(`for="${id}"`), `${nome}: ${id} sem rótulo`)
+    }
+  }
+  const ca = HTML_FORMULARIOS.FormularioCalcio
+  assert.equal((ca.match(/<fieldset id="ele-(?:especie|apresentacao)">/g) ?? []).length, 2)
+  assert.match(ca, /<legend id="ele-especie-rotulo"[^>]*>Espécie<span[^>]*> \(obrigatório\)<\/span><\/legend>/)
+  assert.match(ca, /<legend id="ele-apresentacao-rotulo"[^>]*>Apresentação</)
+  // Nenhuma opção pré-escolhida: espécie e apresentação são obrigatórias (ELE-CA-02).
+  assert.doesNotMatch(ca, /checked/)
+  // Tom claro (ilha clara): nenhuma variante dark: nos campos e grupos.
+  for (const nome of FORMULARIOS) assert.doesNotMatch(HTML_FORMULARIOS[nome], /dark:/, nome)
+})
+
+test('AC20/AC21: resumo de erros e região viva do resultado montados (vazios) desde o primeiro render', () => {
+  for (const nome of FORMULARIOS) {
+    const html = HTML_FORMULARIOS[nome]
+    assert.match(html, /^<div><form noValidate=""><div role="status" aria-live="polite" aria-atomic="true"><\/div>/, `${nome}: resumo de erros`)
+    assert.match(html, /<\/form><div role="status" aria-live="polite" aria-atomic="true" class="mt-6"><\/div><\/div>$/, `${nome}: região do resultado`)
+  }
+})
+
+test('AC22: sem action nem method; envio desabilitado até a hidratação; só botões type="button" além do envio', () => {
+  for (const nome of FORMULARIOS) {
+    const html = HTML_FORMULARIOS[nome]
+    assert.doesNotMatch(html, /\baction=|\bmethod=/i, nome)
+    const botoes = [...html.matchAll(/<button[^>]*>/g)].map((m) => m[0])
+    assert.equal(botoes.length, 1, nome)
+    assert.match(botoes[0], /type="submit"/, nome)
+    assert.match(botoes[0], /disabled=""/, `${nome}: o envio nativo (GET com os valores na URL) fica impossível antes da hidratação`)
+  }
+  for (const html of TODO_HTML) assert.doesNotMatch(html, /\bstyle=|<script|<style/i)
+})
+
+test('AC21: resultado com linhas, avisos, versões; bloqueio só com a mensagem e o estado dito em texto', () => {
+  for (const [id, html] of HTML_RESULTADOS) {
+    if (html.includes('Sem resultado')) {
+      assert.match(html, /^<div class="[^"]*border-red-300[^"]*"><h2[^>]*>Sem resultado<\/h2><p class="mt-2 text-sm">[^<]+<\/p><\/div>$/, id)
+      continue
+    }
+    assert.match(html, /<h2[^>]*>Resultado<\/h2><dl/, id)
+    assert.match(html, /<h3 class="text-sm font-bold">Avisos<\/h3><ul/, id)
+    assert.ok((html.match(/<li>/g) ?? []).length >= 2, id)
+    assert.match(html, /Versão do motor: eletrolitos-1\.0\.0 · Conjunto de fontes: eletrolitos-fontes-PENDENTE/, id)
+  }
+  const k01 = HTML_RESULTADOS.find(([id]) => id === 'ELE-G-K01')?.[1] ?? ''
+  for (const pedaco of ['20,0 mEq (7,81 mL)', '80,00 mEq/L', '4,000 mEq/h · 0,400 mEq/kg/h', 'teto de 0,5 mEq/kg/h sobre o K total', 'Concentração final de K⁺ acima de 60 mEq/L']) {
+    assert.ok(k01.includes(pedaco), pedaco)
+  }
+  const blocked = HTML_RESULTADOS.filter(([id]) => id.endsWith(' blocked'))
+  assert.ok(blocked.length === 63 && blocked.every(([, html]) => html.includes('Calculadora indisponível: em revisão clínica.')))
+})
+
+// ─── Contraste das classes novas (AC23; mesma força dos iter005-contraste-*) ──
+
+const theme = loadProjectTheme(resolve(import.meta.dirname, '../..'))
+
+test('AC23: pares de texto/fundo do componente ≥ 4,5:1 no tema claro e na ilha clara do tema escuro', () => {
+  const pares: [string, string][] = [
+    ['slate-900', 'slate-50'], ['slate-700', 'slate-50'], ['slate-700', 'white'], ['red-800', 'red-50'], ['amber-900', 'amber-50'],
+  ]
+  const problemas: string[] = []
+  for (const escopo of ['light', 'dark-island'] as const) {
+    for (const [texto, fundo] of pares) {
+      const r = truncate2(contrastRatio(theme.textColor(texto, escopo), theme.paletteColor(fundo, escopo)))
+      if (r < 4.5) problemas.push(`${texto} sobre ${fundo} (${escopo}): ${r}`)
+    }
+  }
+  // Botões: texto branco sobre brand-600 (ativo) e slate-600 (desabilitado antes da hidratação).
+  const branco: Rgb = [255, 255, 255]
+  for (const fundo of ['brand-600', 'slate-600']) {
+    const r = truncate2(contrastRatio(branco, theme.paletteColor(fundo)))
+    if (r < 4.5) problemas.push(`branco sobre ${fundo}: ${r}`)
+  }
+  assert.deepEqual(problemas, [])
+})

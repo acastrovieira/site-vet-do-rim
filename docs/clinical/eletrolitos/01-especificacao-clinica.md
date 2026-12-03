@@ -102,7 +102,7 @@ Para ciência do dono: o `step` dos campos antigos (0,1 e 1) era granularidade d
 
 ## 6. Inventário dos textos clínicos exibidos
 
-Estados: `removido`; `aprovado (texto do dono, AAAA-MM-DD)`; `proposta — PENDENTE` (só vai ao ar com aprovação do dono; o guardrail AC28 impede a reativação com qualquer `proposta — PENDENTE`). Todos os textos do componente antigo nascem `removido` (padrão da pergunta 9: sem fonte conferida, retirar); todo texto novo nasce `proposta — PENDENTE`, exceto a mensagem do fósforo ≥ 3,0, que é texto literal do dono. Linhas do componente antigo (`ReposicaoEletroliticaCalculator.tsx` em `4b4dc69`, hoje `ReposicaoEletroliticaLegado.tsx`).
+Estados: `removido`; `aprovado (texto do dono, AAAA-MM-DD)`; `proposta — PENDENTE`. Os textos `TXT-UI-*` (rótulos, opções, títulos e linhas do resultado da interface, Ondas C e F) e os textos exatos `TXT-P-04` a `TXT-P-07` (antes um resumo único em `TXT-P-04`) foram acrescentados em 2026-12-03 pelo @dev como proposta, com as palavras da story e do dono; todos aguardam aprovação. Código: `web/src/lib/clinical/eletrolitos-apresentacao.ts` (mesmos IDs, conferido por teste) (só vai ao ar com aprovação do dono; o guardrail AC28 impede a reativação com qualquer `proposta — PENDENTE`). Todos os textos do componente antigo nascem `removido` (padrão da pergunta 9: sem fonte conferida, retirar); todo texto novo nasce `proposta — PENDENTE`, exceto a mensagem do fósforo ≥ 3,0, que é texto literal do dono. Linhas do componente antigo (`ReposicaoEletroliticaCalculator.tsx` em `4b4dc69`, hoje `ReposicaoEletroliticaLegado.tsx`).
 
 | ID | Texto (resumo fiel) | Onde | Estado |
 |---|---|---|---|
@@ -149,7 +149,47 @@ Estados: `removido`; `aprovado (texto do dono, AAAA-MM-DD)`; `proposta — PENDE
 | TXT-GER-04 | **Novo:** "Entrada ausente ou inválida. Confira os campos indicados." (`ELE_ENTRADA_INVALIDA`) | motor | proposta — PENDENTE |
 | TXT-GER-05 | **Novo:** "Calculadora indisponível: em revisão clínica." (`ELE_SUSPENSO`) | motor | proposta — PENDENTE |
 | TXT-GER-06 | **Novo:** "Resultado não é válido" (campo malformado; mesmas palavras da decisão do dono para a IRIS, `ira-form.ts`), "Campo obrigatório", "Valor fora do limite aceito (a a b)", "Escolha uma das opções da lista" | leitor do formulário | proposta — PENDENTE |
-| TXT-GER-07 | **Novo:** exibição de `engineVersion` e `sourceSetVersion` em todo resultado | interface (Onda C) | proposta — PENDENTE |
+| TXT-GER-07 | **Novo:** "Versão do motor: {engineVersion} · Conjunto de fontes: {sourceSetVersion}" (em todo resultado) | interface (Onda C) | proposta — PENDENTE |
+| TXT-UI-01 | **Novo (interface; proposta do @dev, Onda C/F):** "Módulo da calculadora" (rótulo do grupo de abas) | interface | proposta — PENDENTE |
+| TXT-UI-02 | **Novo (interface; proposta do @dev, Onda C/F):** "Potássio (K⁺)" (aba) | interface | proposta — PENDENTE |
+| TXT-UI-03 | **Novo (interface; proposta do @dev, Onda C/F):** "Bicarbonato (HCO₃⁻)" (aba) | interface | proposta — PENDENTE |
+| TXT-UI-04 | **Novo (interface; proposta do @dev, Onda C/F):** "Cálcio (Ca²⁺)" (aba) | interface | proposta — PENDENTE |
+| TXT-UI-05 | **Novo (interface; proposta do @dev, Onda C/F):** "Fósforo IV" (aba) | interface | proposta — PENDENTE |
+| TXT-UI-06 | **Novo (interface; proposta do @dev, Onda C/F):** "K⁺ sérico (mEq/L)" (rótulo de campo (AC3)) | interface | proposta — PENDENTE |
+| TXT-UI-07 | **Novo (interface; proposta do @dev, Onda C/F):** "Peso (kg)" (rótulo de campo (AC3)) | interface | proposta — PENDENTE |
+| TXT-UI-08 | **Novo (interface; proposta do @dev, Onda C/F):** "Vazão do fluido (mL/h)" (rótulo de campo (AC3)) | interface | proposta — PENDENTE |
+| TXT-UI-09 | **Novo (interface; proposta do @dev, Onda C/F):** "Frasco (mL)" (rótulo de campo (AC3); opções "100 mL" a "1000 mL") | interface | proposta — PENDENTE |
+| TXT-UI-10 | **Novo (interface; proposta do @dev, Onda C/F):** "Concentração do KCl" (rótulo de campo (AC3); opções com os rótulos do motor (`KCL_CONCENTRATIONS`)) | interface | proposta — PENDENTE |
+| TXT-UI-11 | **Novo (interface; proposta do @dev, Onda C/F):** "K⁺ do fluido-base (mEq/L)" (rótulo de campo (revisão, item 1)) | interface | proposta — PENDENTE |
+| TXT-UI-12 | **Novo (interface; proposta do @dev, Onda C/F):** "0 é aceito." (dica do campo K⁺ do fluido-base (padrão da pergunta 2)) | interface | proposta — PENDENTE |
+| TXT-UI-13 | **Novo (interface; proposta do @dev, Onda C/F):** "Déficit de base (mEq/L)" (rótulo de campo (revisão, item 2)) | interface | proposta — PENDENTE |
+| TXT-UI-14 | **Novo (interface; proposta do @dev, Onda C/F):** "Valor positivo." (dica do campo déficit de base (padrão da pergunta 3)) | interface | proposta — PENDENTE |
+| TXT-UI-15 | **Novo (interface; proposta do @dev, Onda C/F):** "Espécie" (legenda do grupo de opção (revisão, item 3)) | interface | proposta — PENDENTE |
+| TXT-UI-16 | **Novo (interface; proposta do @dev, Onda C/F):** "Cão" (opção) | interface | proposta — PENDENTE |
+| TXT-UI-17 | **Novo (interface; proposta do @dev, Onda C/F):** "Gato" (opção) | interface | proposta — PENDENTE |
+| TXT-UI-18 | **Novo (interface; proposta do @dev, Onda C/F):** "Apresentação" (legenda do grupo de opção (revisão, item 3)) | interface | proposta — PENDENTE |
+| TXT-UI-19 | **Novo (interface; proposta do @dev, Onda C/F):** "Gluconato de cálcio 10%" (opção (revisão, item 3)) | interface | proposta — PENDENTE |
+| TXT-UI-20 | **Novo (interface; proposta do @dev, Onda C/F):** "Cloreto de cálcio 10%" (opção (revisão, item 3)) | interface | proposta — PENDENTE |
+| TXT-UI-21 | **Novo (interface; proposta do @dev, Onda C/F):** "Cálcio ionizado medido ({unidade})" (rótulo de campo; `{unidade}` = `CALCIO_IONIZADO_UNIDADE`, hoje `PENDENTE` (pergunta 5)) | interface | proposta — PENDENTE |
+| TXT-UI-22 | **Novo (interface; proposta do @dev, Onda C/F):** "Dose IV inicial (mL/kg)" (rótulo de campo (revisão, item 3)) | interface | proposta — PENDENTE |
+| TXT-UI-23 | **Novo (interface; proposta do @dev, Onda C/F):** "Fósforo sérico (mg/dL)" (rótulo de campo (AC32 c)) | interface | proposta — PENDENTE |
+| TXT-UI-24 | **Novo (interface; proposta do @dev, Onda C/F):** "Calcular" (botão de envio) | interface | proposta — PENDENTE |
+| TXT-UI-25 | **Novo (interface; proposta do @dev, Onda C/F):** "Resultado" (título do resultado) | interface | proposta — PENDENTE |
+| TXT-UI-26 | **Novo (interface; proposta do @dev, Onda C/F):** "Sem resultado" (título do bloqueio (o estado é dito em texto, não só por cor)) | interface | proposta — PENDENTE |
+| TXT-UI-27 | **Novo (interface; proposta do @dev, Onda C/F):** "Avisos" (título da lista de avisos) | interface | proposta — PENDENTE |
+| TXT-UI-28 | **Novo (interface; proposta do @dev, Onda C/F):** "Faixa de K⁺ sérico (tabela 5-2)" (linha do resultado do potássio (faixa impressa da tabela 5-2)) | interface | proposta — PENDENTE |
+| TXT-UI-29 | **Novo (interface; proposta do @dev, Onda C/F):** "KCl a adicionar ao frasco" (linha do resultado do potássio (mEq e mL)) | interface | proposta — PENDENTE |
+| TXT-UI-30 | **Novo (interface; proposta do @dev, Onda C/F):** "K total (fluido-base + KCl)" (linha do resultado do potássio) | interface | proposta — PENDENTE |
+| TXT-UI-31 | **Novo (interface; proposta do @dev, Onda C/F):** "Dose de K" (linha do resultado do potássio (mEq/h e mEq/kg/h)) | interface | proposta — PENDENTE |
+| TXT-UI-32 | **Novo (interface; proposta do @dev, Onda C/F):** "NaHCO₃" (linha do resultado do bicarbonato (com TXT-HC-04)) | interface | proposta — PENDENTE |
+| TXT-UI-33 | **Novo (interface; proposta do @dev, Onda C/F):** "Espécie e apresentação" (linha do resultado do cálcio) | interface | proposta — PENDENTE |
+| TXT-UI-34 | **Novo (interface; proposta do @dev, Onda C/F):** "Cálcio ionizado" (linha do resultado do cálcio (valor como digitado, sem corte, com a unidade)) | interface | proposta — PENDENTE |
+| TXT-UI-35 | **Novo (interface; proposta do @dev, Onda C/F):** "Volume (mL)" (linha do resultado do cálcio) | interface | proposta — PENDENTE |
+| TXT-UI-36 | **Novo (interface; proposta do @dev, Onda C/F):** "PENDENTE (regra de exibição do volume não definida)" (valor da linha do volume enquanto a regra de exibição for PENDENTE (pergunta 6b): nenhum número) | interface | proposta — PENDENTE |
+| TXT-UI-37 | **Novo (interface; proposta do @dev, Onda C/F):** "Taxa por kg" (linha do resultado do fósforo (taxa por kg)) | interface | proposta — PENDENTE |
+| TXT-UI-38 | **Novo (interface; proposta do @dev, Onda C/F):** "Taxa absoluta" (linha do resultado do fósforo (mmol/h)) | interface | proposta — PENDENTE |
+| TXT-UI-39 | **Novo (interface; proposta do @dev, Onda C/F):** "Duração" (linha do resultado do fósforo (horas)) | interface | proposta — PENDENTE |
+| TXT-UI-40 | **Novo (interface; proposta do @dev, Onda C/F):** "Total" (linha do resultado do fósforo (mmol)) | interface | proposta — PENDENTE |
 
 ## 7. Regras revogadas (não vigentes)
 

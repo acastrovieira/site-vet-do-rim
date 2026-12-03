@@ -146,6 +146,8 @@ export interface FieldGroupProps {
   requirement?: FieldRequirement
   disabled?: boolean
   className?: string
+  /** `light` para contêiner que continua claro no tema escuro (ilha clara). Padrão: `adaptive`. */
+  tone?: FieldTone
   children: ReactNode
 }
 
@@ -154,7 +156,7 @@ export interface FieldGroupProps {
  * `button`): o erro chega pela descrição do `fieldset` e o foco no primeiro inválido o
  * alcança por `[data-field-invalid]`.
  */
-export function FieldGroup({ legend, id, hint, error, requirement, disabled, className, children }: FieldGroupProps) {
+export function FieldGroup({ legend, id, hint, error, requirement, disabled, className, tone, children }: FieldGroupProps) {
   const generatedId = useId()
   const groupId = id ?? `grupo-${generatedId}`
   const ids = fieldIds(groupId)
@@ -169,13 +171,13 @@ export function FieldGroup({ legend, id, hint, error, requirement, disabled, cla
       aria-describedby={describedBy(hasHint ? ids.hintId : null, invalid ? ids.errorId : null)}
       data-field-invalid={invalid ? '' : undefined}
     >
-      <legend id={ids.labelId} className={labelClass}>
+      <legend id={ids.labelId} className={classesForTone(labelClass, tone)}>
         {legend}
-        <RequirementMark requirement={requirement} />
+        <RequirementMark requirement={requirement} tone={tone} />
       </legend>
       {children}
-      {hasHint && <FieldHint id={ids.hintId} hint={hint} />}
-      {invalid && <FieldError id={ids.errorId} error={error} />}
+      {hasHint && <FieldHint id={ids.hintId} hint={hint} tone={tone} />}
+      {invalid && <FieldError id={ids.errorId} error={error} tone={tone} />}
     </fieldset>
   )
 }

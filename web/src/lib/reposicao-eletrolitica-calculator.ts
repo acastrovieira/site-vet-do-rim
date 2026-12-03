@@ -2,18 +2,329 @@
  * @file reposicao-eletrolitica-calculator.ts
  * Motor novo da Reposição Eletrolítica (`eletrolitos-1.0.0`, HOMOL-001), escrito no caminho
  * antigo (AC17 c). O código antigo inteiro foi movido por `git mv` para
- * `reposicao-eletrolitica-legado.ts` (linha de base congelada, inalcançável por página).
+ * `reposicao-eletrolitica-legado.ts` (linha de base congelada) e NÃO é importado aqui.
  *
- * B0 (só a movimentação): por enquanto este arquivo exporta apenas as listas do formulário,
- * com os mesmos valores do código antigo (`legado.ts`, `KCL_CONCENTRATIONS` e `BAG_SIZES_ML`),
- * porque o leitor do formulário as importa daqui e nunca do legado (AC16 d). As regras entram
- * no passo B2, conforme `docs/clinical/eletrolitos/01-especificacao-clinica.md`.
+ * Regras: só as decisões do dono registradas na story e os padrões conservadores das
+ * perguntas abertas, cada uma com `ruleId` (`docs/clinical/eletrolitos/01-especificacao-clinica.md`
+ * §2). Nenhum valor, limite ou texto clínico foi criado por agente (Artigo IV).
+ *
+ * Contrato (`clinical/engine-result.ts`): `ok` com valores BRUTOS (arredondar é só da
+ * apresentação, ELE-GER-02) ou `blocked` sem nenhum número.
+ *
+ * Estado (ELE-GER-03): cada chamada lê o estado; fora de `pilot`/`released` devolve
+ * `ELE_SUSPENSO`. O parâmetro `estado` tem como padrão a constante versionada
+ * `ELETROLITOS_ESTADO`; só os testes passam outro valor (a interface nunca passa).
+ *
+ * Fósforo IV é da Onda F; magnésio continua contido (fora do motor).
  */
+import { engineBlocked, engineOk, isPositiveFinite, type ClinicalEngineResult } from './clinical/engine-result.ts'
+import { ELETROLITOS_ESTADO, eletrolitosLiberado, type EletrolitosEstado } from './clinical/eletrolitos-state.ts'
+import { ELETROLITOS_ENGINE_VERSION, ELETROLITOS_SOURCE_SET_VERSION } from './clinical/eletrolitos-versions.ts'
 
-// Concentrações de KCl e frascos oferecidos (mesmos valores e rótulos do código antigo, `:28-33`).
+// ─── Mensagens de bloqueio (inventário do 01 §6; todas `proposta — PENDENTE`) ──────────────
+
+export const ELETROLITOS_MENSAGENS = {
+  ELE_SUSPENSO: 'Calculadora indisponível: em revisão clínica.', // TXT-GER-05
+  ELE_ENTRADA_INVALIDA: 'Entrada ausente ou inválida. Confira os campos indicados.', // TXT-GER-04
+  ELE_K_HIPERCALEMIA: 'K⁺ sérico igual ou acima de 5,0 mEq/L: a calculadora não calcula suplementação de potássio para este valor.', // TXT-K-06
+  ELE_K_ACIMA_TETO: 'O K total (K⁺ do fluido-base + KCl) nesta vazão passa de 0,5 mEq/kg/h: a calculadora não mostra dose para esta combinação.', // TXT-K-07
+  ELE_CA_DOSE_FORA_DA_FAIXA: 'Dose fora da faixa de administração inicial para esta espécie e apresentação: a calculadora não calcula o volume.', // TXT-CA-09
+  ELE_CA_PRODUTO_PENDENTE: 'Cloreto de cálcio 10% no gato: pendente, a calculadora não calcula.', // TXT-CA-10
+  ELE_CA_PRODUTO_DESCONHECIDO: 'Apresentação de cálcio não reconhecida. Escolha gluconato de cálcio 10% ou cloreto de cálcio 10%.', // TXT-CA-11
+} as const
+
+export type EletrolitosReasonCode = keyof typeof ELETROLITOS_MENSAGENS
+
+function bloqueio(reasonCode: EletrolitosReasonCode, campos: readonly string[] = []) {
+  return engineBlocked({ reasonCode, userMessage: ELETROLITOS_MENSAGENS[reasonCode], missingOrInvalidFields: campos })
+}
+
+/** Resultado com número não finito ou negativo vira entrada inválida (fail-closed). */
+const RESULTADO_INVALIDO = { reasonCode: 'ELE_ENTRADA_INVALIDA', userMessage: ELETROLITOS_MENSAGENS.ELE_ENTRADA_INVALIDA } as const
+
+const VERSOES = { engineVersion: ELETROLITOS_ENGINE_VERSION, sourceSetVersion: ELETROLITOS_SOURCE_SET_VERSION } as const
+
+/** Número finito e ≥ 0 (só o K⁺ do fluido-base aceita 0; ELE-K-06). */
+function isNonNegativeFinite(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0
+}
+
+// ─── POTÁSSIO ────────────────────────────────────────────────────────────────
+
+/**
+ * Tabela 5-2 (p. 107) como declarada pelo dono (ELE-K-01, ELE-K-02): por faixa, o limite
+ * superior EXCLUSIVO (fronteira ↓, decisão de implementação do dono), o KCl em mEq/L e o
+ * rótulo. A coluna de vazão do fluido da obra não entra no sistema (decisão do dono).
+ */
+export const K_TABELA_5_2 = [
+  { limiteSuperiorExclusivo: 2.0, kclMeqL: 80, rotulo: '< 2,0' },
+  { limiteSuperiorExclusivo: 2.5, kclMeqL: 60, rotulo: '2,1–2,5' },
+  { limiteSuperiorExclusivo: 3.0, kclMeqL: 40, rotulo: '2,6–3,0' },
+  { limiteSuperiorExclusivo: 3.5, kclMeqL: 28, rotulo: '3,1–3,5' },
+  { limiteSuperiorExclusivo: 5.0, kclMeqL: 20, rotulo: '3,6–5,0' },
+] as const
+
+/** P1 (ELE-K-04): K⁺ ≥ 5,0 mEq/L bloqueia sem dose. */
+export const K_HIPERCALEMIA_BLOQUEIO_MEQ_L = 5.0
+
+/** Teto único sobre o K total, `>` estrito sobre o bruto (ELE-K-03). */
+export const K_TETO_MEQ_KG_H = 0.5
+
+// Concentrações de KCl e frascos oferecidos (mesmos valores e rótulos do código antigo, `:28-33`;
+// concentrações sem fonte declarada: pergunta 8e).
 export const KCL_CONCENTRATIONS = [
   { label: 'KCl 10% (1,34 mEq/mL)',   value: 1.34 },
   { label: 'KCl 19,1% (2,56 mEq/mL)', value: 2.56 },
 ] as const
 
 export const BAG_SIZES_ML = [100, 250, 500, 1000] as const
+
+/** Códigos dos avisos fixos do potássio (texto na interface; 01 §6). */
+export const K_AVISOS = {
+  diureseFuncaoRenal: 'ELE_K_AVISO_DIURESE_FUNCAO_RENAL', // ELE-K-05 (P2), TXT-K-08
+  infusoesNaoSomadas: 'ELE_K_AVISO_INFUSOES_NAO_SOMADAS', // ELE-K-06, TXT-K-09
+  concentracaoAcima60: 'ELE_K_AVISO_CONCENTRACAO_ACIMA_60_MEQ_L', // ELE-K-08, TXT-K-11
+} as const
+
+export type EntradaPotassio = {
+  /** K⁺ sérico (mEq/L) */
+  k: number | null
+  /** peso (kg) */
+  w: number | null
+  /** vazão do fluido (mL/h) */
+  fluidRate: number | null
+  /** frasco (mL) */
+  bagSize: number | null
+  /** concentração do KCl (mEq/mL) */
+  kclConc: number | null
+  /** K⁺ do fluido-base (mEq/L); obrigatório, 0 válido */
+  kFluidoBaseMeqL: number | null
+}
+
+export type PotassioResultado = {
+  faixa: string
+  kclMeqL: number
+  kclMeqNoFrasco: number
+  kclMlAdicionar: number
+  kFluidoBaseMeqL: number
+  concTotalMeqL: number
+  doseMeqH: number
+  doseMeqKgH: number
+  tetoMeqKgH: number
+  avisos: string[]
+}
+
+const CAMPOS_POSITIVOS_K = ['k', 'w', 'fluidRate', 'bagSize', 'kclConc'] as const
+
+export function calcularPotassio(
+  entrada: EntradaPotassio,
+  estado: EletrolitosEstado = ELETROLITOS_ESTADO,
+): ClinicalEngineResult<PotassioResultado> {
+  if (!eletrolitosLiberado(estado)) return bloqueio('ELE_SUSPENSO') // ELE-GER-03
+  const invalidos: string[] = CAMPOS_POSITIVOS_K.filter((campo) => !isPositiveFinite(entrada[campo])) // ELE-GER-01
+  if (!isNonNegativeFinite(entrada.kFluidoBaseMeqL)) invalidos.push('kFluidoBaseMeqL') // ELE-K-06
+  if (invalidos.length > 0) return bloqueio('ELE_ENTRADA_INVALIDA', invalidos)
+  const k = entrada.k as number
+  const w = entrada.w as number
+  const fluidRate = entrada.fluidRate as number
+  const kBase = entrada.kFluidoBaseMeqL as number
+
+  if (k >= K_HIPERCALEMIA_BLOQUEIO_MEQ_L) return bloqueio('ELE_K_HIPERCALEMIA') // ELE-K-04
+
+  // ELE-K-01: primeira faixa com K⁺ < limite superior exclusivo (K⁺ < 5,0 garante uma).
+  const indice = K_TABELA_5_2.findIndex((linha) => k < linha.limiteSuperiorExclusivo)
+  const faixa = K_TABELA_5_2[indice]
+  // ELE-K-03, na ordem do 01 §3, sobre o bruto e antes de qualquer arredondamento.
+  const concTotalMeqL = faixa.kclMeqL + kBase
+  const doseMeqKgH = (concTotalMeqL * (fluidRate / w)) / 1000
+  if (doseMeqKgH > K_TETO_MEQ_KG_H) return bloqueio('ELE_K_ACIMA_TETO') // ELE-K-07
+
+  // ELE-K-02: KCl da faixa escalado ao frasco e convertido em mL.
+  const kclMeqNoFrasco = (faixa.kclMeqL * (entrada.bagSize as number)) / 1000
+  // ELE-K-08: aviso só na faixa K⁺ < 2,0 (pergunta 16, padrão); cálculo e teto não mudam.
+  const avisoConcentracao = indice === 0
+  const avisos: string[] = [K_AVISOS.diureseFuncaoRenal, K_AVISOS.infusoesNaoSomadas]
+  if (avisoConcentracao) avisos.push(K_AVISOS.concentracaoAcima60)
+
+  return engineOk(
+    {
+      value: {
+        faixa: faixa.rotulo,
+        kclMeqL: faixa.kclMeqL,
+        kclMeqNoFrasco,
+        kclMlAdicionar: kclMeqNoFrasco / (entrada.kclConc as number),
+        kFluidoBaseMeqL: kBase,
+        concTotalMeqL,
+        doseMeqH: (concTotalMeqL * fluidRate) / 1000,
+        doseMeqKgH,
+        tetoMeqKgH: K_TETO_MEQ_KG_H,
+        avisos,
+      },
+      ...VERSOES,
+      reviewedRuleIds: [
+        'ELE-K-01', 'ELE-K-02', 'ELE-K-03', 'ELE-K-05', 'ELE-K-06', 'ELE-GER-02',
+        ...(avisoConcentracao ? ['ELE-K-08'] : []),
+      ],
+    },
+    RESULTADO_INVALIDO,
+  )
+}
+
+// ─── BICARBONATO ─────────────────────────────────────────────────────────────
+
+/** ELE-HC-01: NaHCO₃ (mEq) = 0,3 × peso (kg) × déficit de base (mEq/L). */
+export const BICARBONATO_COEFICIENTE = 0.3
+/** ELE-HC-02: extremos "um quarto a metade"; o sistema não escolhe a fração. */
+export const BICARBONATO_FRACOES = [0.25, 0.5] as const
+
+export const HC_AVISOS = {
+  fracaoLentamente: 'ELE_HC_AVISO_FRACAO_LENTAMENTE', // ELE-HC-03, TXT-HC-05
+  gasometria30Min: 'ELE_HC_AVISO_GASOMETRIA_30_MIN', // ELE-HC-03, TXT-HC-06
+} as const
+
+export type EntradaBicarbonato = {
+  /** déficit de base (mEq/L), positivo */
+  deficitBaseMeqL: number | null
+  /** peso (kg) */
+  pesoKg: number | null
+}
+
+export type BicarbonatoResultado = {
+  /** Resultado da fórmula (100%); não exibido pela interface (só os extremos). */
+  resultadoFormulaMeq: number
+  dose25Meq: number
+  dose50Meq: number
+  avisos: string[]
+}
+
+const CAMPOS_HC = ['deficitBaseMeqL', 'pesoKg'] as const
+
+export function calcularBicarbonato(
+  entrada: EntradaBicarbonato,
+  estado: EletrolitosEstado = ELETROLITOS_ESTADO,
+): ClinicalEngineResult<BicarbonatoResultado> {
+  if (!eletrolitosLiberado(estado)) return bloqueio('ELE_SUSPENSO') // ELE-GER-03
+  // ELE-HC-04 (pergunta 3): déficit positivo; zero ou negativo bloqueia. ELE-GER-01.
+  const invalidos = CAMPOS_HC.filter((campo) => !isPositiveFinite(entrada[campo]))
+  if (invalidos.length > 0) return bloqueio('ELE_ENTRADA_INVALIDA', invalidos)
+  const resultadoFormulaMeq = BICARBONATO_COEFICIENTE * (entrada.pesoKg as number) * (entrada.deficitBaseMeqL as number)
+  return engineOk(
+    {
+      value: {
+        resultadoFormulaMeq,
+        dose25Meq: resultadoFormulaMeq * BICARBONATO_FRACOES[0],
+        dose50Meq: resultadoFormulaMeq * BICARBONATO_FRACOES[1],
+        avisos: [HC_AVISOS.fracaoLentamente, HC_AVISOS.gasometria30Min],
+      },
+      ...VERSOES,
+      reviewedRuleIds: ['ELE-HC-01', 'ELE-HC-02', 'ELE-HC-03', 'ELE-HC-04', 'ELE-GER-02'],
+    },
+    RESULTADO_INVALIDO,
+  )
+}
+
+// ─── CÁLCIO ──────────────────────────────────────────────────────────────────
+
+export const CALCIO_ESPECIES = ['cao', 'gato'] as const
+export type CalcioEspecie = (typeof CALCIO_ESPECIES)[number]
+
+/** ELE-CA-02: a saída identifica o sal e a concentração. */
+export const CALCIO_APRESENTACOES = {
+  gluconato_10: { sal: 'gluconato de cálcio', concentracao: '10%' },
+  cloreto_10: { sal: 'cloreto de cálcio', concentracao: '10%' },
+} as const
+export type CalcioApresentacao = keyof typeof CALCIO_APRESENTACOES
+
+/**
+ * ELE-CA-03: faixa da dose IV INICIAL (mL/kg da solução a 10%), limites inclusivos, como
+ * declarada pelo dono (BSAVA, p. 60). Cloreto no gato ausente de propósito (ELE-CA-04).
+ */
+export const CALCIO_FAIXAS_INICIAIS_ML_KG: {
+  readonly [E in CalcioEspecie]: { readonly [A in CalcioApresentacao]?: readonly [number, number] }
+} = {
+  cao: { gluconato_10: [0.5, 1.5], cloreto_10: [0.05, 0.1] },
+  gato: { gluconato_10: [1.0, 1.5] },
+}
+
+/** ELE-CA-01: unidade do cálcio ionizado PENDENTE (pergunta 5). */
+export const CALCIO_IONIZADO_UNIDADE = 'PENDENTE'
+
+export const CA_AVISOS = {
+  interpretarIonizado: 'ELE_CA_AVISO_INTERPRETAR_IONIZADO', // ELE-CA-05, TXT-CA-05
+  calcioTotal: 'ELE_CA_AVISO_CALCIO_TOTAL', // ELE-CA-05, TXT-CA-06
+  ecg: 'ELE_CA_AVISO_ECG', // ELE-CA-05, TXT-CA-07
+  soAdministracaoInicial: 'ELE_CA_AVISO_SO_ADMINISTRACAO_INICIAL', // ELE-CA-05, TXT-CA-08
+} as const
+
+export type EntradaCalcio = {
+  especie: string | null
+  apresentacao: string | null
+  /** cálcio ionizado medido; unidade PENDENTE; sem corte */
+  caIonizado: number | null
+  /** peso (kg) */
+  pesoKg: number | null
+  /** dose (mL/kg da solução a 10%) */
+  doseMlKg: number | null
+}
+
+export type CalcioResultado = {
+  especie: CalcioEspecie
+  apresentacao: CalcioApresentacao
+  sal: string
+  concentracao: string
+  caIonizado: number
+  caIonizadoUnidade: string
+  doseMlKg: number
+  faixaMlKg: readonly [number, number]
+  /** Volume bruto; a regra de exibição é PENDENTE (pergunta 6). */
+  volumeMl: number
+  avisos: string[]
+}
+
+function isEspecie(value: unknown): value is CalcioEspecie {
+  return (CALCIO_ESPECIES as readonly unknown[]).includes(value)
+}
+
+function isApresentacao(value: unknown): value is CalcioApresentacao {
+  return typeof value === 'string' && Object.hasOwn(CALCIO_APRESENTACOES, value)
+}
+
+const CAMPOS_POSITIVOS_CA = ['caIonizado', 'pesoKg', 'doseMlKg'] as const
+
+export function calcularCalcio(
+  entrada: EntradaCalcio,
+  estado: EletrolitosEstado = ELETROLITOS_ESTADO,
+): ClinicalEngineResult<CalcioResultado> {
+  if (!eletrolitosLiberado(estado)) return bloqueio('ELE_SUSPENSO') // ELE-GER-03
+  const invalidos: string[] = []
+  if (!isEspecie(entrada.especie)) invalidos.push('especie') // ELE-CA-02
+  for (const campo of CAMPOS_POSITIVOS_CA) if (!isPositiveFinite(entrada[campo])) invalidos.push(campo) // ELE-CA-01, ELE-GER-01
+  if (invalidos.length > 0) return bloqueio('ELE_ENTRADA_INVALIDA', invalidos)
+  if (!isApresentacao(entrada.apresentacao)) return bloqueio('ELE_CA_PRODUTO_DESCONHECIDO', ['apresentacao']) // ELE-CA-02
+  const especie = entrada.especie as CalcioEspecie
+  const apresentacao = entrada.apresentacao
+  const faixa = CALCIO_FAIXAS_INICIAIS_ML_KG[especie][apresentacao]
+  if (!faixa) return bloqueio('ELE_CA_PRODUTO_PENDENTE') // ELE-CA-04
+  const doseMlKg = entrada.doseMlKg as number
+  // ELE-CA-03: dose digitada, sem arredondar; abaixo do mínimo ou acima do máximo bloqueia.
+  if (doseMlKg < faixa[0] || doseMlKg > faixa[1]) return bloqueio('ELE_CA_DOSE_FORA_DA_FAIXA', ['doseMlKg'])
+
+  return engineOk(
+    {
+      value: {
+        especie,
+        apresentacao,
+        ...CALCIO_APRESENTACOES[apresentacao],
+        caIonizado: entrada.caIonizado as number,
+        caIonizadoUnidade: CALCIO_IONIZADO_UNIDADE,
+        doseMlKg,
+        faixaMlKg: faixa,
+        volumeMl: doseMlKg * (entrada.pesoKg as number),
+        avisos: [CA_AVISOS.interpretarIonizado, CA_AVISOS.calcioTotal, CA_AVISOS.ecg, CA_AVISOS.soAdministracaoInicial],
+      },
+      ...VERSOES,
+      reviewedRuleIds: ['ELE-CA-01', 'ELE-CA-02', 'ELE-CA-03', 'ELE-CA-05', 'ELE-GER-02'],
+    },
+    RESULTADO_INVALIDO,
+  )
+}

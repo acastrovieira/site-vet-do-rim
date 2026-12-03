@@ -1,19 +1,23 @@
 // Leitura dos formulários da Reposição Eletrolítica, sem React e sem DOM (HOMOL-001 AC16;
 // CLIN-009 do QA gate da ITER-005, absorvido para esta calculadora).
 //
-// Por que existe: os campos do componente atual são `type="number"` lidos com `parseFloat`;
-// o navegador pode descartar a vírgula e "4,5" virar 45. Os campos passam (quando o
-// componente for reescrito) a ser de texto, lidos aqui por `readDecimalInput` (vírgula ou
-// ponto; entrada malformada recusada).
+// Por que existe: os campos antigos eram `type="number"` lidos com `parseFloat`; o navegador
+// podia descartar a vírgula e "4,5" virar 45. Os campos do componente novo (Onda C) são de
+// texto, lidos aqui por `readDecimalInput` (vírgula ou ponto; entrada malformada recusada).
 //
-// O que NÃO muda: nenhuma regra clínica. Os limites abaixo são os `min`/`max` que o HTML do
-// componente já impõe hoje (`ReposicaoEletroliticaCalculator.tsx:89-277`, sem `noValidate`,
-// então o navegador recusa o envio fora deles); este leitor só os preserva, inclusivos. Mudar
-// valores é decisão do dono (D-T1b). As listas de frasco e de concentração do KCl são as
-// opções do `<select>` atual. Os valores devolvidos têm o mesmo formato que o handler atual
-// entrega ao motor (`reposicao-eletrolitica-calculator.ts`); o alvo do bicarbonato em branco
-// continua chegando como `NaN`, exatamente o que `parseFloat('')` entregava (o motor usa 14).
-import { BAG_SIZES_ML, KCL_CONCENTRATIONS } from '../reposicao-eletrolitica-calculator.ts'
+// O que NÃO muda: nenhuma regra clínica. Os únicos limites são os `min`/`max` que o HTML do
+// componente antigo impunha (legado `ReposicaoEletroliticaLegado.tsx:89,92,95`, sem
+// `noValidate`, então o navegador recusava o envio fora deles): K⁺ sérico, peso e vazão do
+// fluido, preservados e inclusivos (pergunta 10). Os limites antigos do HCO₃⁻ medido, do alvo
+// e da dose de cálcio 0,1–3 saíram com os campos/regra revogados (revisão do dono, itens 2 e
+// 3); a faixa da dose de cálcio é regra do motor (ELE-CA-03). Campos novos: K⁺ do fluido-base
+// (obrigatório, 0 válido, sem limite superior; pergunta 2), déficit de base, cálcio ionizado,
+// dose de cálcio e fósforo sérico (só positivos), espécie e apresentação (só da lista).
+// Nenhum limite novo foi criado (`docs/clinical/eletrolitos/01-especificacao-clinica.md` §5).
+//
+// Também ficam aqui as funções de exibição (01 §4, arredondamento PROPOSTO a assinar): o
+// motor devolve só valores brutos (ELE-GER-02).
+import { BAG_SIZES_ML, CALCIO_APRESENTACOES, CALCIO_ESPECIES, KCL_CONCENTRATIONS } from '../reposicao-eletrolitica-calculator.ts'
 import { readDecimalInput } from './decimal-input.ts'
 
 /** Limites atuais do HTML (min/max inclusivos), lidos de um único lugar. */
@@ -21,9 +25,6 @@ export const ELETROLITOS_LIMITES_ENTRADA = {
   kSerum: { min: 0.5, max: 8 },
   weight: { min: 0.5, max: 200 },
   fluidRate: { min: 1, max: 500 },
-  hco3m: { min: 1, max: 40 },
-  target: { min: 8, max: 24 },
-  dose: { min: 0.1, max: 3 },
 } as const
 
 export type CampoComLimite = keyof typeof ELETROLITOS_LIMITES_ENTRADA
@@ -31,7 +32,8 @@ export type CampoComLimite = keyof typeof ELETROLITOS_LIMITES_ENTRADA
 /**
  * Mensagens de campo. `malformed` repete as palavras da decisão do dono para a IRIS
  * (`ira-form.ts`); as demais são texto de interface a aprovar no inventário de textos
- * (`docs/clinical/eletrolitos/01-especificacao-clinica.md` §6, TXT-GER-06).
+ * (`docs/clinical/eletrolitos/01-especificacao-clinica.md` §6, TXT-GER-06). Zero ou negativo
+ * num campo "só positivo" usa `malformed` (nenhum texto novo).
  */
 export const ELETROLITOS_FORM_MESSAGES = {
   malformed: 'Resultado não é válido',
@@ -47,7 +49,7 @@ function formatLimit(value: number): string {
 export type FieldErrors<K extends string> = Partial<Record<K, string>>
 export type ParseResult<K extends string, V> = { errors: FieldErrors<K>; values: V | null }
 
-type Read = { value: number } | { error: string }
+type Read<T = number> = { value: T } | { error: string }
 
 /** Campo obrigatório com limite atual: vazio, malformado ou fora do limite é erro. */
 export function readLimitedField(raw: string | null | undefined, field: CampoComLimite): Read {
@@ -59,7 +61,23 @@ export function readLimitedField(raw: string | null | undefined, field: CampoCom
   return { value: read.value }
 }
 
-/** Valor de `<select>`: tem de ser uma das opções oferecidas. */
+/** Campo obrigatório só positivo, sem limite superior (nenhum limite inventado). */
+export function readPositiveField(raw: string | null | undefined): Read {
+  const read = readDecimalInput(raw)
+  if (read.kind === 'empty') return { error: ELETROLITOS_FORM_MESSAGES.required }
+  if (read.kind === 'invalid' || read.value <= 0) return { error: ELETROLITOS_FORM_MESSAGES.malformed }
+  return { value: read.value }
+}
+
+/** K⁺ do fluido-base (ELE-K-06; pergunta 2): obrigatório, 0 válido SÓ aqui, sem limite superior. */
+export function readNonNegativeField(raw: string | null | undefined): Read {
+  const read = readDecimalInput(raw)
+  if (read.kind === 'empty') return { error: ELETROLITOS_FORM_MESSAGES.required }
+  if (read.kind === 'invalid') return { error: ELETROLITOS_FORM_MESSAGES.malformed }
+  return { value: read.value }
+}
+
+/** Valor numérico de `<select>`: tem de ser uma das opções oferecidas. */
 function readOption(raw: string | null | undefined, options: readonly number[]): Read {
   const read = readDecimalInput(raw)
   if (read.kind === 'empty') return { error: ELETROLITOS_FORM_MESSAGES.required }
@@ -67,68 +85,144 @@ function readOption(raw: string | null | undefined, options: readonly number[]):
   return { value: read.value }
 }
 
-function collect<K extends string>(reads: Record<K, Read>): { errors: FieldErrors<K>; numbers: Record<K, number> | null } {
+/** Valor de grupo de opção (texto exato, sem normalizar): tem de ser uma das opções. */
+function readChoice<T extends string>(raw: string | null | undefined, options: readonly T[]): Read<T> {
+  if (raw === null || raw === undefined || raw === '') return { error: ELETROLITOS_FORM_MESSAGES.required }
+  if (!(options as readonly string[]).includes(raw)) return { error: ELETROLITOS_FORM_MESSAGES.notAnOption }
+  return { value: raw as T }
+}
+
+function collect<K extends string, V extends Record<K, unknown>>(reads: { [P in K]: Read<V[P]> }): ParseResult<K, V> {
   const errors: FieldErrors<K> = {}
-  const numbers = {} as Record<K, number>
+  const values = {} as V
   for (const key of Object.keys(reads) as K[]) {
     const read = reads[key]
     if ('error' in read) errors[key] = read.error
-    else numbers[key] = read.value
+    else values[key] = read.value
   }
-  return { errors, numbers: Object.keys(errors).length > 0 ? null : numbers }
+  return Object.keys(errors).length > 0 ? { errors, values: null } : { errors: {}, values }
 }
 
 // ─── POTÁSSIO ────────────────────────────────────────────────────────────────
 
-export type PotassioRawForm = { kSerum: string | null; weight: string | null; fluidRate: string | null; bagSize: string | null; kclConc: string | null }
+export type PotassioRawForm = {
+  kSerum: string | null
+  weight: string | null
+  fluidRate: string | null
+  bagSize: string | null
+  kclConc: string | null
+  kFluidoBase: string | null
+}
 export type PotassioFieldKey = keyof PotassioRawForm
-export type PotassioFormValues = { k: number; w: number; fluidRate: number; bagSize: number; kclConc: number }
+/** Mesmo formato da entrada de `calcularPotassio`. */
+export type PotassioFormValues = { k: number; w: number; fluidRate: number; bagSize: number; kclConc: number; kFluidoBaseMeqL: number }
 
 export function parsePotassioForm(raw: PotassioRawForm): ParseResult<PotassioFieldKey, PotassioFormValues> {
-  const { errors, numbers } = collect<PotassioFieldKey>({
+  const lido = collect<PotassioFieldKey, Record<PotassioFieldKey, number>>({
     kSerum: readLimitedField(raw.kSerum, 'kSerum'),
     weight: readLimitedField(raw.weight, 'weight'),
     fluidRate: readLimitedField(raw.fluidRate, 'fluidRate'),
     bagSize: readOption(raw.bagSize, BAG_SIZES_ML),
     kclConc: readOption(raw.kclConc, KCL_CONCENTRATIONS.map((c) => c.value)),
+    kFluidoBase: readNonNegativeField(raw.kFluidoBase),
   })
-  if (!numbers) return { errors, values: null }
+  if (!lido.values) return { errors: lido.errors, values: null }
+  const v = lido.values
   return {
     errors: {},
-    values: { k: numbers.kSerum, w: numbers.weight, fluidRate: numbers.fluidRate, bagSize: numbers.bagSize, kclConc: numbers.kclConc },
+    values: { k: v.kSerum, w: v.weight, fluidRate: v.fluidRate, bagSize: v.bagSize, kclConc: v.kclConc, kFluidoBaseMeqL: v.kFluidoBase },
   }
 }
 
 // ─── BICARBONATO ─────────────────────────────────────────────────────────────
 
-export type BicarbonatoRawForm = { hco3m: string | null; weight: string | null; target: string | null }
+export type BicarbonatoRawForm = { deficitBase: string | null; weight: string | null }
 export type BicarbonatoFieldKey = keyof BicarbonatoRawForm
-export type BicarbonatoFormValues = { hco3m: number; w: number; target: number }
+/** Mesmo formato da entrada de `calcularBicarbonato`. */
+export type BicarbonatoFormValues = { deficitBaseMeqL: number; pesoKg: number }
 
 export function parseBicarbonatoForm(raw: BicarbonatoRawForm): ParseResult<BicarbonatoFieldKey, BicarbonatoFormValues> {
-  // Alvo opcional: em branco segue como NaN (o motor atual aplica o padrão); digitado, vale o limite atual.
-  const targetBlank = readDecimalInput(raw.target).kind === 'empty'
-  const { errors, numbers } = collect<BicarbonatoFieldKey>({
-    hco3m: readLimitedField(raw.hco3m, 'hco3m'),
+  const lido = collect<BicarbonatoFieldKey, Record<BicarbonatoFieldKey, number>>({
+    deficitBase: readPositiveField(raw.deficitBase), // pergunta 3
     weight: readLimitedField(raw.weight, 'weight'),
-    target: targetBlank ? { value: Number.NaN } : readLimitedField(raw.target, 'target'),
   })
-  if (!numbers) return { errors, values: null }
-  return { errors: {}, values: { hco3m: numbers.hco3m, w: numbers.weight, target: numbers.target } }
+  if (!lido.values) return { errors: lido.errors, values: null }
+  return { errors: {}, values: { deficitBaseMeqL: lido.values.deficitBase, pesoKg: lido.values.weight } }
 }
 
 // ─── CÁLCIO ──────────────────────────────────────────────────────────────────
 
-export type CalcioRawForm = { product: string | null; weight: string | null; dose: string | null }
-export type CalcioFieldKey = 'weight' | 'dose'
-export type CalcioFormValues = { product: string | null; w: number; dose: number }
+const APRESENTACOES = Object.keys(CALCIO_APRESENTACOES) as (keyof typeof CALCIO_APRESENTACOES)[]
 
-/** O produto segue como veio do `<select>` (o motor decide o que fazer com ele). */
+export type CalcioRawForm = { especie: string | null; apresentacao: string | null; caIonizado: string | null; weight: string | null; dose: string | null }
+export type CalcioFieldKey = keyof CalcioRawForm
+/** Mesmo formato da entrada de `calcularCalcio`. */
+export type CalcioFormValues = {
+  especie: (typeof CALCIO_ESPECIES)[number]
+  apresentacao: (typeof APRESENTACOES)[number]
+  caIonizado: number
+  pesoKg: number
+  doseMlKg: number
+}
+
 export function parseCalcioForm(raw: CalcioRawForm): ParseResult<CalcioFieldKey, CalcioFormValues> {
-  const { errors, numbers } = collect<CalcioFieldKey>({
+  const lido = collect<CalcioFieldKey, { especie: CalcioFormValues['especie']; apresentacao: CalcioFormValues['apresentacao']; caIonizado: number; weight: number; dose: number }>({
+    especie: readChoice(raw.especie, CALCIO_ESPECIES),
+    apresentacao: readChoice(raw.apresentacao, APRESENTACOES),
+    caIonizado: readPositiveField(raw.caIonizado), // pergunta 5: sem corte, unidade PENDENTE
     weight: readLimitedField(raw.weight, 'weight'),
-    dose: readLimitedField(raw.dose, 'dose'),
+    dose: readPositiveField(raw.dose), // a faixa é do motor (ELE-CA-03)
   })
-  if (!numbers) return { errors, values: null }
-  return { errors: {}, values: { product: raw.product, w: numbers.weight, dose: numbers.dose } }
+  if (!lido.values) return { errors: lido.errors, values: null }
+  const v = lido.values
+  return { errors: {}, values: { especie: v.especie, apresentacao: v.apresentacao, caIonizado: v.caIonizado, pesoKg: v.weight, doseMlKg: v.dose } }
+}
+
+// ─── FÓSFORO (leitura; o motor `calcularFosforoIV` é da Onda F) ─────────────
+
+export type FosforoRawForm = { fosforoSerico: string | null; weight: string | null }
+export type FosforoFieldKey = keyof FosforoRawForm
+export type FosforoFormValues = { fosforoSericoMgDl: number; pesoKg: number }
+
+export function parseFosforoForm(raw: FosforoRawForm): ParseResult<FosforoFieldKey, FosforoFormValues> {
+  const lido = collect<FosforoFieldKey, Record<FosforoFieldKey, number>>({
+    fosforoSerico: readPositiveField(raw.fosforoSerico),
+    weight: readLimitedField(raw.weight, 'weight'),
+  })
+  if (!lido.values) return { errors: lido.errors, values: null }
+  return { errors: {}, values: { fosforoSericoMgDl: lido.values.fosforoSerico, pesoKg: lido.values.weight } }
+}
+
+// ─── EXIBIÇÃO (01 §4: proposta — PENDENTE de assinatura; vírgula decimal) ────
+
+/** Casas fixas (`toFixed`), como o componente antigo (K⁺: mEq 1, mL 2, mEq/L 2, mEq/h e mEq/kg/h 3). */
+export function formatFixo(value: number, casas: number): string {
+  return value.toFixed(casas).replace('.', ',')
+}
+
+/** `Math.round(x × 10^casas) ÷ 10^casas`, sem zeros à direita (HCO₃⁻ 1 casa; P IV 2 casas). */
+export function formatArredondado(value: number, casas: number): string {
+  const fator = 10 ** casas
+  return String(Math.round(value * fator) / fator).replace('.', ',')
+}
+
+export type PotassioExibido = { kclMeqNoFrasco: string; kclMlAdicionar: string; concTotalMeqL: string; doseMeqH: string; doseMeqKgH: string }
+
+export function exibirPotassio(bruto: { kclMeqNoFrasco: number; kclMlAdicionar: number; concTotalMeqL: number; doseMeqH: number; doseMeqKgH: number }): PotassioExibido {
+  return {
+    kclMeqNoFrasco: formatFixo(bruto.kclMeqNoFrasco, 1),
+    kclMlAdicionar: formatFixo(bruto.kclMlAdicionar, 2),
+    concTotalMeqL: formatFixo(bruto.concTotalMeqL, 2),
+    doseMeqH: formatFixo(bruto.doseMeqH, 3),
+    doseMeqKgH: formatFixo(bruto.doseMeqKgH, 3),
+  }
+}
+
+export function exibirBicarbonato(bruto: { dose25Meq: number; dose50Meq: number }): { dose25Meq: string; dose50Meq: string } {
+  return { dose25Meq: formatArredondado(bruto.dose25Meq, 1), dose50Meq: formatArredondado(bruto.dose50Meq, 1) }
+}
+
+/** Volume do cálcio: regra de exibição PENDENTE (pergunta 6b); nenhum número é exibido. */
+export function exibirVolumeCalcio(): 'PENDENTE' {
+  return 'PENDENTE'
 }

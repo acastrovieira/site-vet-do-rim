@@ -29,7 +29,9 @@
     "src/lib/reposicao-eletrolitica-calculator.ts": { "linhas": 95, "branches": 90, "funcoes": 100, "aPartirDe": "onda-2" },
     "src/lib/clinical/engine-result.ts": { "linhas": 95, "branches": 90, "funcoes": 100, "aPartirDe": "HOMOL-001" },
     "src/lib/forms/eletrolitos-form.ts": { "linhas": 95, "branches": 90, "funcoes": 100, "aPartirDe": "HOMOL-001" },
-    "src/lib/reposicao-eletrolitica-legado.ts": { "linhas": 95, "branches": 90, "funcoes": 100, "aPartirDe": "HOMOL-001" }
+    "src/lib/reposicao-eletrolitica-legado.ts": { "linhas": 95, "branches": 90, "funcoes": 100, "aPartirDe": "HOMOL-001" },
+    "src/lib/clinical/eletrolitos-state.ts": { "linhas": 95, "branches": 90, "funcoes": 100, "aPartirDe": "HOMOL-001" },
+    "src/lib/clinical/eletrolitos-versions.ts": { "linhas": 95, "branches": 90, "funcoes": 100, "aPartirDe": "HOMOL-001" }
   },
   "historico": [
     {
@@ -71,6 +73,17 @@
       "por": "@dev (registro; conferência pelo @qa no *qa-gate)",
       "fase": "final",
       "motivo": "B0 (AC17 d): entrada nova src/lib/reposicao-eletrolitica-legado.ts em 95/90/100 (código antigo movido por git mv, medido 100/100/100); o piso de src/lib/reposicao-eletrolitica-calculator.ts continua 95/90/100, agora sobre o motor novo; escopos inalterados; nenhum piso rebaixado",
+      "valores": {
+        "src/lib/**": { "linhasEscopoInteiro": 90, "branches": 90, "funcoes": 92 },
+        "src/app/api/**": { "linhasEscopoInteiro": 91, "branches": 78, "funcoes": 93 }
+      }
+    },
+    {
+      "data": "2026-12-03",
+      "story": "HOMOL-001",
+      "por": "@dev (registro; conferência pelo @qa no *qa-gate)",
+      "fase": "final",
+      "motivo": "B1b (AC11, AC27): entradas novas src/lib/clinical/eletrolitos-state.ts e src/lib/clinical/eletrolitos-versions.ts em 95/90/100; escopos inalterados; nenhum piso rebaixado",
       "valores": {
         "src/lib/**": { "linhasEscopoInteiro": 90, "branches": 90, "funcoes": 92 },
         "src/app/api/**": { "linhasEscopoInteiro": 91, "branches": 78, "funcoes": 93 }

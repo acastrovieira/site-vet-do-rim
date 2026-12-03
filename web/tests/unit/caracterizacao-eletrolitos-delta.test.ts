@@ -9,6 +9,8 @@
 // classe explícita: P1 (K⁺ ≥ 5,0), TETO-BLOQUEIO (`exceedsLimit: true` → `ELE_K_ACIMA_TETO`,
 // padrão da pergunta 1), D-T1a (entrada inválida → `blocked` com mensagem) ou ORDEM-D-T2
 // (mudança só de ponto flutuante pela ordem das operações do dono). Caso sem classe reprova.
+// ORDEM-D-T2 ficou VAZIA: o único caso (6 kg, 50 mL/h) voltou a "igual" depois que o motor
+// passou a multiplicar antes de dividir (decisão do dono "igual ao teto não excede", K15/K17).
 //
 // Campos que DEIXAM DE EXISTIR em todo resultado do motor novo (revisão do dono, item 1; P3
 // revogada): `safeFluidRate`, `safeKclMlToAdd` e `row.maxRate` (e com eles `row.kcl250`). O
@@ -39,11 +41,6 @@ export const MUDOU: Readonly<Record<string, { classe: Classe; reasonCode: string
   '1ª faixa, logo acima de 0,5 (8 kg, 51 mL/h)': { classe: 'TETO-BLOQUEIO', reasonCode: 'ELE_K_ACIMA_TETO', porque: 'excedia → bloqueio sem dose (pergunta 1)' },
   '2ª faixa, acima de 0,5 (5 kg, 100 mL/h)': { classe: 'TETO-BLOQUEIO', reasonCode: 'ELE_K_ACIMA_TETO', porque: 'excedia → bloqueio sem dose (pergunta 1)' },
   '5ª faixa, acima de 0,5 (1 kg, 500 mL/h)': { classe: 'TETO-BLOQUEIO', reasonCode: 'ELE_K_ACIMA_TETO', porque: 'excedia → bloqueio sem dose (pergunta 1)' },
-  '2ª faixa, taxa 0,5 por escrito (6 kg, 50 mL/h)': {
-    classe: 'ORDEM-D-T2',
-    reasonCode: 'ELE_K_ACIMA_TETO',
-    porque: 'antigo: 60 × 50 ÷ 6 ÷ 1000 = 0,5 (não excede); ordem do dono: 60 × (50 ÷ 6) ÷ 1000 = 0,5000000000000001 em ponto flutuante (> 0,5, bloqueia). Sem tolerância (D-T2); relatado ao dono',
-  },
   'K⁺ negativo (-1) cai na 1ª faixa': { classe: 'D-T1a', reasonCode: 'ELE_ENTRADA_INVALIDA', porque: 'antes calculava na 1ª faixa' },
   'guarda: K⁺ 0': { classe: 'D-T1a', reasonCode: 'ELE_ENTRADA_INVALIDA', porque: 'antes nada acontecia na tela' },
   'guarda: K⁺ ausente (NaN)': { classe: 'D-T1a', reasonCode: 'ELE_ENTRADA_INVALIDA', porque: 'antes nada acontecia na tela' },
@@ -132,7 +129,10 @@ test('AC14 d: os 39 casos de potássio são "igual" ou mudam com classe explíci
   // Contagem por classe (o que o dono assina no 01 §7.2).
   const porClasse: Record<string, number> = {}
   for (const { classe } of Object.values(MUDOU)) porClasse[classe] = (porClasse[classe] ?? 0) + 1
-  assert.deepEqual({ igual: iguais.length, ...porClasse }, { igual: 18, P1: 6, 'TETO-BLOQUEIO': 3, 'ORDEM-D-T2': 1, 'D-T1a': 11 })
+  assert.deepEqual({ igual: iguais.length, ...porClasse }, { igual: 19, P1: 6, 'TETO-BLOQUEIO': 3, 'D-T1a': 11 })
+  // ORDEM-D-T2 resolvido (decisão do dono "igual ao teto não excede"; aritmética reordenada,
+  // multiplicar antes de dividir, sem tolerância): o caso de 6 kg / 50 mL/h voltou a "igual".
+  assert.ok(iguais.includes('2ª faixa, taxa 0,5 por escrito (6 kg, 50 mL/h)'))
 })
 
 test('AC14 d: safeFluidRate, safeKclMlToAdd e row.maxRate existiam na linha de base e não existem no motor novo', () => {

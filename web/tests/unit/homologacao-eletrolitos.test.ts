@@ -113,9 +113,30 @@ test('potássio: referência dos bloqueios de teto = conta do dono (o motor não
     const { k, w, fluidRate, kFluidoBaseMeqL } = caso.entrada as { k: number; w: number; fluidRate: number; kFluidoBaseMeqL: number }
     const conc = (K_TABELA_5_2.find((l) => k < l.limiteSuperiorExclusivo)?.kclMeqL ?? Number.NaN) + kFluidoBaseMeqL
     assert.ok(Math.abs((conc * fluidRate) / 1000 - caso.esperado.referencia.doseMeqH) < 1e-9, caso.id)
-    assert.ok(Math.abs((conc * (fluidRate / w)) / 1000 - caso.esperado.referencia.doseMeqKgH) < 1e-9, caso.id)
-    assert.ok((conc * (fluidRate / w)) / 1000 > K_TETO_MEQ_KG_H, caso.id)
+    assert.ok(Math.abs((conc * fluidRate) / (w * 1000) - caso.esperado.referencia.doseMeqKgH) < 1e-9, caso.id)
+    assert.ok((conc * fluidRate) / (w * 1000) > K_TETO_MEQ_KG_H, caso.id)
   }
+})
+
+test('potássio, D-T2: dose matematicamente igual ao teto não excede, sem tolerância (6 kg, 50 mL/h, 60 mEq/L)', () => {
+  // Na ordem anterior, 60 × (50 ÷ 6) ÷ 1000 dava 0,5000000000000001 e bloqueava. O motor
+  // multiplica antes de dividir: 60 × 50 ÷ (6 × 1000) = 0,5 exato (decisão do dono: igual não excede).
+  assert.equal((60 * (50 / 6)) / 1000, 0.5000000000000001)
+  const r = calcularPotassio({ k: 2.3, w: 6, fluidRate: 50, bagSize: 250, kclConc: 2.56, kFluidoBaseMeqL: 0 }, PILOTO)
+  assert.equal(r.status, 'ok')
+  if (r.status === 'ok') {
+    assert.equal(r.value.doseMeqKgH, 0.5)
+    assert.equal(exibirPotassio(r.value).doseMeqKgH, '0,500')
+  }
+  // Outras igualdades exatas com vazão ÷ peso não representável em binário.
+  for (const [kclK, w, fluidRate] of [[2.3, 3, 25], [2.3, 12, 100], [1.9, 7, 43.75], [4, 3, 75], [2.8, 9, 112.5]] as const) {
+    const ok = calcularPotassio({ k: kclK, w, fluidRate, bagSize: 250, kclConc: 2.56, kFluidoBaseMeqL: 0 }, PILOTO)
+    assert.equal(ok.status, 'ok', `${kclK} ${w} ${fluidRate}`)
+    if (ok.status === 'ok') assert.equal(ok.value.doseMeqKgH, 0.5, `${kclK} ${w} ${fluidRate}`)
+  }
+  // Logo acima continua excedendo (o teto não foi relaxado).
+  assertBloqueadoSemNumero(calcularPotassio({ k: 2.3, w: 6, fluidRate: 50.01, bagSize: 250, kclConc: 2.56, kFluidoBaseMeqL: 0 }, PILOTO), 'ELE_K_ACIMA_TETO', '50,01')
+  assertBloqueadoSemNumero(calcularPotassio({ k: 3.0, w: 10, fluidRate: 180, bagSize: 250, kclConc: 2.56, kFluidoBaseMeqL: 0 }, PILOTO), 'ELE_K_ACIMA_TETO', '0,504')
 })
 
 test('potássio: K⁺ ≥ 5,0 bloqueia mesmo com todos os outros campos válidos; 4,99 calcula; fronteira ↓', () => {

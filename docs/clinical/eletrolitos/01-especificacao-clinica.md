@@ -59,11 +59,11 @@ Potássio, nesta ordem e sobre os valores brutos (fórmula do dono):
 1. entradas válidas (§5 e ELE-GER-01); depois K⁺ ≥ 5,0 → `ELE_K_HIPERCALEMIA`;
 2. `kclMeqL` = KCl da primeira faixa com `K⁺ < limite superior exclusivo` (fronteira ↓);
 3. `concTotalMeqL = kclMeqL + kFluidoBaseMeqL`;
-4. `doseMeqKgH = (concTotalMeqL × (fluidoMlH ÷ pesoKg)) ÷ 1000`;
+4. `doseMeqKgH = (concTotalMeqL × fluidoMlH) ÷ (pesoKg × 1000)` (mesma fórmula do dono, concentração × vazão por kg ÷ 1000, com a multiplicação antes da divisão);
 5. **excede = `doseMeqKgH > 0,5`** (comparação **estrita**, sem tolerância; igual ao teto **não** excede) → `ELE_K_ACIMA_TETO`, sem dose;
 6. sem excesso: `doseMeqH = (concTotalMeqL × fluidoMlH) ÷ 1000`; `mEq no frasco = (kclMeqL × frascoMl) ÷ 1000`; `mL de KCl = mEq no frasco ÷ concentração do KCl`.
 
-Nota técnica: a ordem é parte da especificação. Com ela, K15 e K17 dão exatamente 0,5 (não excedem) e K14, K18 e K20 dão 0,504 (excedem; o dono notou que 28 × 18 ÷ 1000 = 0,504). Uma tolerância **relaxaria** o teto e só entra com decisão do dono.
+Nota técnica: a ordem é parte da especificação. Com ela, K15 e K17 dão exatamente 0,5 (não excedem) e K14, K18 e K20 dão 0,504 (excedem; o dono notou que 28 × 18 ÷ 1000 = 0,504). Uma tolerância **relaxaria** o teto e só entra com decisão do dono. **Reordenação de 2026-12-03 (Onda F/C, ordem do orquestrador):** a versão anterior desta etapa dividia primeiro a vazão pelo peso (`(concTotalMeqL × (fluidoMlH ÷ pesoKg)) ÷ 1000`); com 6 kg, 50 mL/h e 60 mEq/L isso dava 0,5000000000000001 em ponto flutuante e bloqueava uma dose matematicamente igual ao teto, contra a decisão do dono "igual ao teto não excede" (K15/K17). Multiplicar antes de dividir torna a comparação exata quando os fatores são representáveis; nenhum golden mudou (68 casos regenerados pelo motor com igualdade exata) e nenhuma tolerância foi acrescentada.
 
 Bicarbonato: `resultado = 0,3 × pesoKg × deficitBaseMeqL`; `dose25 = resultado × 0,25`; `dose50 = resultado × 0,5`. Cálcio: a faixa é comparada com a dose digitada antes de qualquer cálculo; `volumeMl = doseMlKg × pesoKg`. Fósforo (Onda F): `taxaMmolH = 0,02 × pesoKg`; `totalMmol = taxaMmolH × 6`.
 
@@ -172,11 +172,11 @@ Gerado na Onda B por `web/tests/unit/caracterizacao-eletrolitos-delta.test.ts` (
 
 | Classe | Casos | O que muda |
 |---|---|---|
-| igual | 18 | nada nos campos comparados (faixas 1 a 5 com valores dentro do teto, frascos 100/250/500/1000 mL, KCl 1,34 e 2,56 mEq/mL, dose por kg exatamente 0,5 com 8 kg e 50 mL/h) |
+| igual | 19 | nada nos campos comparados (faixas 1 a 5 com valores dentro do teto, frascos 100/250/500/1000 mL, KCl 1,34 e 2,56 mEq/mL, dose por kg exatamente 0,5 com 8 kg e 50 mL/h e com 6 kg e 50 mL/h) |
 | P1 | 6 | K⁺ 5; 5,5; 7,5; 98,99; 99; 120 mEq/L: antes calculava como "manutenção"; agora `ELE_K_HIPERCALEMIA`, sem dose |
 | TETO-BLOQUEIO | 3 | casos que excediam (antes com as opções de reajuste): agora `ELE_K_ACIMA_TETO`, sem dose (padrão da pergunta 1) |
 | D-T1a | 11 | entrada inválida: K⁺ negativo (antes calculava na 1ª faixa), as 8 guardas (zero ou ausente em K⁺, peso, vazão, frasco; antes a tela não fazia nada), KCl ausente (antes mostrava NaN) e peso negativo (antes mostrava dose negativa): agora `ELE_ENTRADA_INVALIDA` |
-| ORDEM-D-T2 | 1 | "2ª faixa, taxa 0,5 por escrito (6 kg, 50 mL/h)": no código antigo 60 × 50 ÷ 6 ÷ 1000 dava 0,5 (não excedia); na ordem do §3 (fórmula do dono), 60 × (50 ÷ 6) ÷ 1000 dá 0,5000000000000001 em ponto flutuante e excede: agora `ELE_K_ACIMA_TETO`. Sem tolerância (D-T2): uma tolerância relaxaria o teto e só entra com decisão do dono |
+| ORDEM-D-T2 | 0 | resolvida em 2026-12-03: o caso "2ª faixa, taxa 0,5 por escrito (6 kg, 50 mL/h)" bloqueava na ordem anterior do §3 (60 × (50 ÷ 6) ÷ 1000 = 0,5000000000000001); com a multiplicação antes da divisão dá 0,5 exato e voltou a "igual" (decisão do dono "igual ao teto não excede"; sem tolerância) |
 
 Campos que deixam de existir em todo resultado de potássio: `safeFluidRate`, `safeKclMlToAdd` e `row.maxRate` (com `row.kcl250`). O rótulo da faixa passa a ser o impresso na tabela 5-2 (por exemplo "2,1–2,5" em vez de "2,0 – 2,5").
 

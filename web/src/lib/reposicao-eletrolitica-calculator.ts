@@ -134,9 +134,9 @@ export function calcularPotassio(
   // ELE-K-01: primeira faixa com K⁺ < limite superior exclusivo (K⁺ < 5,0 garante uma).
   const indice = K_TABELA_5_2.findIndex((linha) => k < linha.limiteSuperiorExclusivo)
   const faixa = K_TABELA_5_2[indice]
-  // ELE-K-03, na ordem do 01 §3, sobre o bruto e antes de qualquer arredondamento.
+  // ELE-K-03, na ordem do 01 §3 (multiplica antes de dividir; D-T2 sem tolerância), sobre o bruto e antes de qualquer arredondamento.
   const concTotalMeqL = faixa.kclMeqL + kBase
-  const doseMeqKgH = (concTotalMeqL * (fluidRate / w)) / 1000
+  const doseMeqKgH = (concTotalMeqL * fluidRate) / (w * 1000)
   if (doseMeqKgH > K_TETO_MEQ_KG_H) return bloqueio('ELE_K_ACIMA_TETO') // ELE-K-07
 
   // ELE-K-02: KCl da faixa escalado ao frasco e convertido em mL.

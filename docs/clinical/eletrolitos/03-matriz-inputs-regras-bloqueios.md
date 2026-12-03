@@ -27,10 +27,10 @@ Saída `ok` (valores brutos; unidade no nome do campo): faixa da tabela 5-2 (ró
 
 | Input | Unidade canônica | Obrigatório | Limite no leitor | No motor |
 |---|---|---|---|---|
-| `deficitBaseMeqL` déficit de base | mEq/L (positivo) | sim | só positivo | finito e > 0 (pergunta 3) |
+| `baseExcessMeqL` base excess, **com sinal** (como sai na gasometria) | mEq/L | sim | aceita "−" (U+2212) ou "-" (hífen) colado ao número; zero e positivo são lidos; sem limite | finito; < 0 calcula com déficit = \|BE\|; zero (inclusive −0) ou positivo → `ELE_HC_BE_NAO_NEGATIVO` (resposta 6) |
 | `pesoKg` peso | kg | sim | 0,5 a 200 | finito e > 0 |
 
-Saída `ok`: `resultadoFormulaMeq` (bruto, só para a apresentação dos extremos; não exibido), `dose25Meq`, `dose50Meq` e os códigos de aviso. Total e volume não exibidos (pergunta 4).
+Saída `ok`: `resultadoFormulaMeq` (bruto; exibido como **total, não dose**, `TXT-HC-07`, resposta 7), `dose25Meq`, `dose50Meq` e os códigos de aviso. **Nenhum mL** de NaHCO₃ (`HOMOL-001.2`).
 
 ### Cálcio (`calcularCalcio`)
 
@@ -62,9 +62,10 @@ Contido, fora do escopo (P4). Nenhum input, regra ou valor neste pacote.
 | reasonCode | Condição | Regra | Origem | `userMessage` (inventário do `01` §6) |
 |---|---|---|---|---|
 | `ELE_SUSPENSO` | estado do motor diferente de `pilot`/`released` (hoje `blocked`), para qualquer entrada, checado a cada chamada | ELE-GER-03 | plano §2 e §9; AC27 | TXT-GER-05 (proposta — PENDENTE) |
-| `ELE_ENTRADA_INVALIDA` | input obrigatório ausente, malformado (NaN), negativo ou não finito; zero, exceto no K⁺ do fluido-base; déficit de base ≤ 0; espécie fora da lista; resultado não finito | ELE-GER-01, ELE-K-06, ELE-HC-04, ELE-CA-01, ELE-CA-02, ELE-P-01 | D-T1a; plano §4 `:77`; perguntas 2 e 3 | TXT-GER-04 (proposta — PENDENTE) |
+| `ELE_ENTRADA_INVALIDA` | input obrigatório ausente, malformado (NaN), negativo ou não finito; zero, exceto no K⁺ do fluido-base e no base excess; base excess ausente ou não finito (negativo é a entrada normal); espécie fora da lista; resultado não finito | ELE-GER-01, ELE-K-06, ELE-HC-04, ELE-CA-01, ELE-CA-02, ELE-P-01 | D-T1a; plano §4 `:77`; pergunta 2; resposta 6 | TXT-GER-04 (proposta — PENDENTE) |
 | `ELE_K_HIPERCALEMIA` | K⁺ ≥ 5,0 mEq/L, com todos os outros campos válidos | ELE-K-04 | P1 | TXT-K-06 (proposta — PENDENTE) |
 | `ELE_K_ACIMA_TETO` | K total (fluido-base + KCl) > 0,5 mEq/kg/h, `>` estrito, em aritmética decimal exata sobre os valores digitados, antes de arredondar (igual a 0,5 não excede; `01` §3) | ELE-K-03, ELE-K-07 | revisão, item 1; padrão da pergunta 1 | TXT-K-07 (proposta — PENDENTE) |
+| `ELE_HC_BE_NAO_NEGATIVO` | base excess igual a zero (inclusive "−0") ou positivo, sinal decidido em decimal exato | ELE-HC-04 | resposta 6 do dono (código técnico novo) | TXT-HC-08 (proposta — PENDENTE) |
 | `ELE_CA_DOSE_FORA_DA_FAIXA` | dose digitada abaixo do mínimo ou acima do máximo da faixa da espécie e apresentação | ELE-CA-03 | revisão, item 3; padrão da pergunta 6(a) | TXT-CA-09 (proposta — PENDENTE) |
 | `ELE_CA_PRODUTO_PENDENTE` | cloreto de cálcio 10% no gato | ELE-CA-04 | revisão, item 3 | TXT-CA-10 (proposta — PENDENTE) |
 | `ELE_CA_PRODUTO_DESCONHECIDO` | apresentação fora da lista | ELE-CA-02 | D-T1a; revisão, item 3 | TXT-CA-11 (proposta — PENDENTE) |

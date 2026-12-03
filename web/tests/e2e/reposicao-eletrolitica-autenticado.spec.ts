@@ -96,17 +96,25 @@ for (const theme of THEMES) {
       await axeSemViolacoes(page, `potássio erro [${theme}]`)
     })
 
-    test('bicarbonato: déficit 10 e déficit 0', async ({ page }) => {
+    test('bicarbonato: BE "−10" e "-10", total como total; BE 0 e +10 bloqueiam', async ({ page }) => {
       await abrir(page, theme, 'Bicarbonato (HCO₃⁻)')
-      await campo(page, 'Déficit de base (mEq/L)').fill('10')
-      await campo(page, 'Peso (kg)').fill('10')
-      await calcular(page)
-      await expect(resultado(page)).toContainText('de 7,5 a 15 mEq')
+      // ELE-G-B01 e I07: "−" (U+2212) e "-" (hífen) valem o mesmo.
+      for (const be of ['−10', '-10']) {
+        await campo(page, 'Base excess (mEq/L)').fill(be)
+        await campo(page, 'Peso (kg)').fill('10')
+        await calcular(page)
+        await expect(resultado(page)).toContainText('de 7,5 a 15 mEq')
+        await expect(resultado(page)).toContainText('Total calculado pela fórmula (100%), não é dose: 30 mEq')
+        await expect(resultado(page)).not.toContainText('mL')
+      }
       await axeSemViolacoes(page, `bicarbonato ok [${theme}]`)
-      await campo(page, 'Déficit de base (mEq/L)').fill('0')
-      await calcular(page)
-      await expect(campo(page, 'Déficit de base (mEq/L)')).toHaveAttribute('aria-invalid', 'true')
-      await expect(resultado(page)).toBeEmpty()
+      // ELE-G-B06 e B07: zero ou positivo bloqueia com mensagem própria, sem número.
+      for (const be of ['0', '10']) {
+        await campo(page, 'Base excess (mEq/L)').fill(be)
+        await calcular(page)
+        await expect(resultado(page)).toContainText('Base excess igual a zero ou positivo: a calculadora não calcula bicarbonato para este valor.')
+      }
+      await axeSemViolacoes(page, `bicarbonato bloqueado [${theme}]`)
     })
 
     test('cálcio: cão gluconato 1,5 e 1,6; cloreto no gato', async ({ page }) => {

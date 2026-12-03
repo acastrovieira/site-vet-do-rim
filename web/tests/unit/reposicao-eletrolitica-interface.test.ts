@@ -48,6 +48,8 @@ const PROIBIDOS = [
   '0,25 mEq/kg/h', '0,15 mEq/kg/h', '0,10 mEq/kg/h', '0,05 mEq/kg/h', 'teto da faixa', 'Opção A', 'Opção B', 'mg/kg/h de Ca',
   '9,3', '27,2', 'Ca elementar', '0,1–3', 'apenas IV central', 'Indicação: pH < 7,1', 'alvo', '6 mL/kg/h', '25 mL/kg/h',
   'Protocolo seguro', 'PROTOCOLO REAJUSTADO',
+  // Onda E: mL de NaHCO₃ e o fator "1 mEq/mL" (HOMOL-001.2); bomba e infusão separada (HOMOL-001.1).
+  'NaHCO₃ 8,4%', '1 mEq/mL', 'infusão separada', 'bomba', 'seringa', 'Déficit de base',
 ] as const
 
 test('AC19: nenhum módulo e nenhum estado contém texto ou valor revogado, contido ou não decidido', () => {
@@ -89,7 +91,7 @@ test('AC23: abas com tablist/tab/aria-selected/aria-controls e painel ligado à 
 test('AC20: campos de texto com vírgula decimal, rótulo com unidade ligado ao controle; grupos de opção com legenda', () => {
   const rotulosEsperados: Record<(typeof FORMULARIOS)[number], string[]> = {
     FormularioPotassio: ['K⁺ sérico (mEq/L)', 'Peso (kg)', 'Vazão do fluido (mL/h)', 'K⁺ do fluido-base (mEq/L)', 'Frasco (mL)', 'Concentração do KCl'],
-    FormularioBicarbonato: ['Déficit de base (mEq/L)', 'Peso (kg)'],
+    FormularioBicarbonato: ['Base excess (mEq/L)', 'Peso (kg)'],
     FormularioCalcio: ['Cão', 'Gato', 'Gluconato de cálcio 10%', 'Cloreto de cálcio 10%', 'Cálcio ionizado medido (PENDENTE)', 'Peso (kg)', 'Dose IV inicial (mL/kg)'],
     FormularioFosforo: ['Fósforo sérico (mg/dL)', 'Peso (kg)'],
   }
@@ -98,10 +100,11 @@ test('AC20: campos de texto com vírgula decimal, rótulo com unidade ligado ao 
     assert.doesNotMatch(html, /type="number"/, nome)
     const rotulos = [...html.matchAll(/<label[^>]*>(?:<input[^>]*\/>)?([^<]*)</g)].map((m) => m[1])
     assert.deepEqual(rotulos, rotulosEsperados[nome], nome)
-    // Todo campo de texto: type="text", inputMode decimal, label for=id, obrigatório.
+    // Todo campo de texto: type="text", inputMode decimal (o base excess, com sinal, usa o teclado
+    // de texto: o decimal dos celulares não tem "−"; resposta 6), label for=id, obrigatório.
     for (const [input] of html.matchAll(/<input(?![^>]*type="radio")[^>]*>/g)) {
       assert.match(input, /type="text"/, input)
-      assert.match(input, /inputMode="decimal"/, input)
+      assert.match(input, input.includes('id="ele-baseExcess"') ? /inputMode="text"/ : /inputMode="decimal"/, input)
       assert.match(input, /autoComplete="off"/, input)
       const id = input.match(/id="([^"]+)"/)?.[1]
       assert.ok(id && html.includes(`<label id="${id}-rotulo" for="${id}"`), `${nome}: ${id} sem rótulo`)

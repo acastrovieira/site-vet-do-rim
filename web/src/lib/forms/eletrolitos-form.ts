@@ -11,8 +11,8 @@
 // fluido, preservados e inclusivos (pergunta 10). Os limites antigos do HCO₃⁻ medido, do alvo
 // e da dose de cálcio 0,1–3 saíram com os campos/regra revogados (revisão do dono, itens 2 e
 // 3); a faixa da dose de cálcio é regra do motor (ELE-CA-03). Campos novos: K⁺ do fluido-base
-// (obrigatório, 0 válido, sem limite superior; pergunta 2), déficit de base, cálcio ionizado,
-// dose de cálcio e fósforo sérico (só positivos), espécie e apresentação (só da lista).
+// (obrigatório, 0 válido, sem limite superior; pergunta 2), base excess (com sinal, resposta 6),
+// cálcio ionizado, dose de cálcio e fósforo sérico (só positivos), espécie e apresentação (só da lista).
 // Nenhum limite novo foi criado (`docs/clinical/eletrolitos/01-especificacao-clinica.md` §5).
 //
 // Também ficam aqui as funções de exibição (01 §4, arredondamento PROPOSTO a assinar): o
@@ -91,6 +91,27 @@ export function readNonNegativeField(raw: string | null | undefined): Read {
   return { value: read.value }
 }
 
+/** Sinais de menos aceitos no base excess (I07): "−" (U+2212, o da gasometria) e "-" (hífen). */
+const SINAIS_DE_MENOS = ['\u2212', '-'] as const
+
+/**
+ * Base excess (ELE-HC-04, resposta 6 do dono; golden I07): obrigatório e COM SINAL, como sai na
+ * gasometria. Um único sinal de menos ("−" ou "-") colado ao número; o resto segue a mesma leitura
+ * sem perda dos outros campos. Zero, "−0" e positivo são LIDOS (chegam ao motor, que bloqueia com
+ * `ELE_HC_BE_NAO_NEGATIVO`); "−" sozinho, "--5", "− 5" e "1e" são malformados.
+ */
+export function readBaseExcessField(raw: string | null | undefined): Read {
+  const texto = (raw ?? '').trim()
+  if (texto === '') return { error: ELETROLITOS_FORM_MESSAGES.required }
+  const negativo = (SINAIS_DE_MENOS as readonly string[]).includes(texto[0])
+  const modulo = negativo ? texto.slice(1) : texto
+  // Depois do sinal vem direto um dígito ou separador (sem espaço e sem segundo sinal).
+  if (modulo === '' || modulo !== modulo.trimStart()) return { error: ELETROLITOS_FORM_MESSAGES.malformed }
+  const read = lerDecimalExato(modulo)
+  if (read.kind !== 'value') return { error: ELETROLITOS_FORM_MESSAGES.malformed }
+  return { value: negativo ? -read.value : read.value }
+}
+
 /** Valor numérico de `<select>`: tem de ser uma das opções oferecidas. */
 function readOption(raw: string | null | undefined, options: readonly number[]): Read {
   const read = readDecimalInput(raw)
@@ -150,18 +171,18 @@ export function parsePotassioForm(raw: PotassioRawForm): ParseResult<PotassioFie
 
 // ─── BICARBONATO ─────────────────────────────────────────────────────────────
 
-export type BicarbonatoRawForm = { deficitBase: string | null; weight: string | null }
+export type BicarbonatoRawForm = { baseExcess: string | null; weight: string | null }
 export type BicarbonatoFieldKey = keyof BicarbonatoRawForm
 /** Mesmo formato da entrada de `calcularBicarbonato`. */
-export type BicarbonatoFormValues = { deficitBaseMeqL: number; pesoKg: number }
+export type BicarbonatoFormValues = { baseExcessMeqL: number; pesoKg: number }
 
 export function parseBicarbonatoForm(raw: BicarbonatoRawForm): ParseResult<BicarbonatoFieldKey, BicarbonatoFormValues> {
   const lido = collect<BicarbonatoFieldKey, Record<BicarbonatoFieldKey, number>>({
-    deficitBase: readPositiveField(raw.deficitBase), // pergunta 3
+    baseExcess: readBaseExcessField(raw.baseExcess), // resposta 6: com sinal
     weight: readLimitedField(raw.weight, 'weight'),
   })
   if (!lido.values) return { errors: lido.errors, values: null }
-  return { errors: {}, values: { deficitBaseMeqL: lido.values.deficitBase, pesoKg: lido.values.weight } }
+  return { errors: {}, values: { baseExcessMeqL: lido.values.baseExcess, pesoKg: lido.values.weight } }
 }
 
 // ─── CÁLCIO ──────────────────────────────────────────────────────────────────
@@ -239,8 +260,13 @@ export function exibirPotassio(bruto: { kclMeqNoFrasco: number; kclMlAdicionar: 
   }
 }
 
-export function exibirBicarbonato(bruto: { dose25Meq: number; dose50Meq: number }): { dose25Meq: string; dose50Meq: string } {
-  return { dose25Meq: formatArredondado(bruto.dose25Meq, 1), dose50Meq: formatArredondado(bruto.dose50Meq, 1) }
+/** Bicarbonato: extremos 25% e 50% e o total da fórmula (100%, ELE-HC-05), 1 casa (01 §4). Nunca mL. */
+export function exibirBicarbonato(bruto: { resultadoFormulaMeq: number; dose25Meq: number; dose50Meq: number }): { totalMeq: string; dose25Meq: string; dose50Meq: string } {
+  return {
+    totalMeq: formatArredondado(bruto.resultadoFormulaMeq, 1),
+    dose25Meq: formatArredondado(bruto.dose25Meq, 1),
+    dose50Meq: formatArredondado(bruto.dose50Meq, 1),
+  }
 }
 
 /** Fósforo IV: taxa absoluta (mmol/h) e total (mmol), 2 casas sem zeros à direita (01 §4, proposta). */

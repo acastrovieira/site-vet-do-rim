@@ -30,6 +30,7 @@ export const ELETROLITOS_MENSAGENS = {
   ELE_ENTRADA_INVALIDA: 'Entrada ausente ou inválida. Confira os campos indicados.', // TXT-GER-04
   ELE_K_HIPERCALEMIA: 'K⁺ sérico igual ou acima de 5,0 mEq/L: a calculadora não calcula suplementação de potássio para este valor.', // TXT-K-06
   ELE_K_ACIMA_TETO: 'O esquema passa de 0,5 mEq/kg/h. Revise a vazão ou a dose.', // TXT-K-07 (resposta 4 do dono: bloqueia sem números)
+  ELE_HC_BE_NAO_NEGATIVO: 'Base excess igual a zero ou positivo: a calculadora não calcula bicarbonato para este valor.', // TXT-HC-08 (resposta 6 do dono)
   ELE_CA_DOSE_FORA_DA_FAIXA: 'Dose fora da faixa de administração inicial para esta espécie e apresentação: a calculadora não calcula o volume.', // TXT-CA-09
   ELE_CA_PRODUTO_PENDENTE: 'Cloreto de cálcio 10% no gato: pendente, a calculadora não calcula.', // TXT-CA-10
   ELE_CA_PRODUTO_DESCONHECIDO: 'Apresentação de cálcio não reconhecida. Escolha gluconato de cálcio 10% ou cloreto de cálcio 10%.', // TXT-CA-11
@@ -203,7 +204,7 @@ export function calcularPotassio(
 
 // ─── BICARBONATO ─────────────────────────────────────────────────────────────
 
-/** ELE-HC-01: NaHCO₃ (mEq) = 0,3 × peso (kg) × déficit de base (mEq/L). */
+/** ELE-HC-01: NaHCO₃ (mEq) = 0,3 × peso (kg) × déficit de base (mEq/L), déficit = |BE| (ELE-HC-04). */
 export const BICARBONATO_COEFICIENTE = 0.3
 /** ELE-HC-02: extremos "um quarto a metade"; o sistema não escolhe a fração. */
 export const BICARBONATO_FRACOES = [0.25, 0.5] as const
@@ -214,31 +215,39 @@ export const HC_AVISOS = {
 } as const
 
 export type EntradaBicarbonato = {
-  /** déficit de base (mEq/L), positivo */
-  deficitBaseMeqL: number | null
+  /** base excess (mEq/L) COM SINAL, como sai na gasometria (resposta 6 do dono) */
+  baseExcessMeqL: number | null
   /** peso (kg) */
   pesoKg: number | null
 }
 
 export type BicarbonatoResultado = {
-  /** Resultado da fórmula (100%); não exibido pela interface (só os extremos). */
+  /** Resultado da fórmula (100%); exibido como TOTAL, não como dose (ELE-HC-05, resposta 7). */
   resultadoFormulaMeq: number
   dose25Meq: number
   dose50Meq: number
   avisos: string[]
 }
 
-const CAMPOS_HC = ['deficitBaseMeqL', 'pesoKg'] as const
+const ZERO_EXATO = BigInt(0)
 
 export function calcularBicarbonato(
   entrada: EntradaBicarbonato,
   estado: EletrolitosEstado = ELETROLITOS_ESTADO,
 ): ClinicalEngineResult<BicarbonatoResultado> {
   if (!eletrolitosLiberado(estado)) return bloqueio('ELE_SUSPENSO') // ELE-GER-03
-  // ELE-HC-04 (pergunta 3): déficit positivo; zero ou negativo bloqueia. ELE-GER-01.
-  const invalidos = CAMPOS_HC.filter((campo) => !isPositiveFinite(entrada[campo]))
+  // ELE-GER-01: BE ausente ou não finito; peso ausente, zero, negativo ou não finito.
+  const invalidos = [
+    ...(typeof entrada.baseExcessMeqL === 'number' && Number.isFinite(entrada.baseExcessMeqL) ? [] : ['baseExcessMeqL']),
+    ...(isPositiveFinite(entrada.pesoKg) ? [] : ['pesoKg']),
+  ]
   if (invalidos.length > 0) return bloqueio('ELE_ENTRADA_INVALIDA', invalidos)
-  const resultadoFormulaMeq = BICARBONATO_COEFICIENTE * (entrada.pesoKg as number) * (entrada.deficitBaseMeqL as number)
+  const baseExcess = entrada.baseExcessMeqL as number
+  // ELE-HC-04 (resposta 6): só BE < 0 calcula. O sinal é decidido em decimal exato: zero e "−0"
+  // (cuja forma decimal é 0) bloqueiam, como qualquer BE positivo.
+  if (!(decimalDoNumero(baseExcess).mantissa < ZERO_EXATO)) return bloqueio('ELE_HC_BE_NAO_NEGATIVO', ['baseExcessMeqL'])
+  const deficitBaseMeqL = -baseExcess // |BE| com BE < 0
+  const resultadoFormulaMeq = BICARBONATO_COEFICIENTE * (entrada.pesoKg as number) * deficitBaseMeqL
   return engineOk(
     {
       value: {
@@ -248,7 +257,7 @@ export function calcularBicarbonato(
         avisos: [HC_AVISOS.fracaoLentamente, HC_AVISOS.gasometria30Min],
       },
       ...VERSOES,
-      reviewedRuleIds: ['ELE-HC-01', 'ELE-HC-02', 'ELE-HC-03', 'ELE-HC-04', 'ELE-GER-02'],
+      reviewedRuleIds: ['ELE-HC-01', 'ELE-HC-02', 'ELE-HC-03', 'ELE-HC-04', 'ELE-HC-05', 'ELE-GER-02'],
     },
     RESULTADO_INVALIDO,
   )

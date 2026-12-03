@@ -25,7 +25,7 @@ export type EntradaPotassio = {
   kclConc: number | null
   kFluidoBaseMeqL: number | null
 }
-export type EntradaBicarbonato = { deficitBaseMeqL: number | null; pesoKg: number | null }
+export type EntradaBicarbonato = { baseExcessMeqL: number | null; pesoKg: number | null }
 export type EntradaCalcio = {
   especie: string | null
   apresentacao: string | null
@@ -49,7 +49,7 @@ export type EsperadoPotassio =
 
 export type EsperadoBicarbonato =
   | EsperadoBloqueado
-  | { status: 'ok'; bruto: { resultadoFormulaMeq: number; dose25Meq: number; dose50Meq: number }; exibido: { dose25Meq: string; dose50Meq: string } }
+  | { status: 'ok'; bruto: { resultadoFormulaMeq: number; dose25Meq: number; dose50Meq: number }; exibido: { totalMeq: string; dose25Meq: string; dose50Meq: string } }
 
 export type EsperadoCalcio =
   | EsperadoBloqueado
@@ -177,27 +177,34 @@ export const GOLDEN_POTASSIO: readonly GoldenPotassio[] = [
 ]
 
 // ─── BICARBONATO ─────────────────────────────────────────────────────────────
-// NaHCO₃ (mEq) = 0,3 × peso × déficit de base; exibidos só os extremos 25% e 50% (1 casa;
-// padrão da pergunta 4: total e mL não exibidos). Déficit positivo (padrão da pergunta 3).
+// Resposta 6 do dono: o campo recebe o BASE EXCESS COM SINAL, como sai na gasometria; BE < 0 →
+// déficit = |BE|; zero (inclusive "−0") ou positivo → `ELE_HC_BE_NAO_NEGATIVO`. NaHCO₃ (mEq) =
+// 0,3 × peso × |BE| (ordem do código). Exibidos com 1 casa: os extremos 25% e 50% e o TOTAL da
+// fórmula (100%), identificado como total e não como dose (resposta 7, TXT-HC-07). Nenhum mL
+// (NaHCO₃ 8,4% fica para a `HOMOL-001.2`).
 
-const R_HC_OK = ['ELE-HC-01', 'ELE-HC-02', 'ELE-HC-03', 'ELE-HC-04', 'ELE-GER-02'] as const
+const R_HC_OK = ['ELE-HC-01', 'ELE-HC-02', 'ELE-HC-03', 'ELE-HC-04', 'ELE-HC-05', 'ELE-GER-02'] as const
+const R_HC_NAO_NEGATIVO = ['ELE-HC-04'] as const
 const R_HC_INV = ['ELE-HC-04', 'ELE-GER-01'] as const
-const hcOk = (resultadoFormulaMeq: number, dose25Meq: number, dose50Meq: number, e25: string, e50: string): EsperadoBicarbonato => ({
-  status: 'ok', bruto: { resultadoFormulaMeq, dose25Meq, dose50Meq }, exibido: { dose25Meq: e25, dose50Meq: e50 },
+const hcOk = (resultadoFormulaMeq: number, dose25Meq: number, dose50Meq: number, eTotal: string, e25: string, e50: string): EsperadoBicarbonato => ({
+  status: 'ok', bruto: { resultadoFormulaMeq, dose25Meq, dose50Meq }, exibido: { totalMeq: eTotal, dose25Meq: e25, dose50Meq: e50 },
 })
+const BE_NAO_NEGATIVO: EsperadoBloqueado = { status: 'blocked', reasonCode: 'ELE_HC_BE_NAO_NEGATIVO' }
 
 export const GOLDEN_BICARBONATO: readonly GoldenBicarbonato[] = [
-  { id: 'ELE-G-B01', modulo: 'bicarbonato', regras: R_HC_OK, assinado: false, entrada: { deficitBaseMeqL: 10, pesoKg: 10 }, esperado: hcOk(30, 7.5, 15, '7,5', '15') },
-  { id: 'ELE-G-B02', modulo: 'bicarbonato', regras: R_HC_OK, assinado: false, entrada: { deficitBaseMeqL: 7, pesoKg: 4.2 }, esperado: hcOk(8.82, 2.205, 4.41, '2,2', '4,4') },
-  { id: 'ELE-G-B03', modulo: 'bicarbonato', regras: R_HC_OK, assinado: false, entrada: { deficitBaseMeqL: 18, pesoKg: 25 }, esperado: hcOk(135, 33.75, 67.5, '33,8', '67,5') },
-  { id: 'ELE-G-B04', modulo: 'bicarbonato', regras: R_HC_OK, assinado: false, entrada: { deficitBaseMeqL: 0.1, pesoKg: 10 }, nota: 'mostra o arredondamento a 1 casa',
-    esperado: hcOk(0.30000000000000004, 0.07500000000000001, 0.15000000000000002, '0,1', '0,2') },
-  { id: 'ELE-G-B05', modulo: 'bicarbonato', regras: R_HC_OK, assinado: false, entrada: { deficitBaseMeqL: 7.5, pesoKg: 3.3 }, nota: 'resultado bruto 7,424999…',
-    esperado: hcOk(7.424999999999999, 1.8562499999999997, 3.7124999999999995, '1,9', '3,7') },
-  { id: 'ELE-G-B06', modulo: 'bicarbonato', regras: R_HC_INV, assinado: false, entrada: { deficitBaseMeqL: 0, pesoKg: 10 }, esperado: { status: 'blocked', reasonCode: 'ELE_ENTRADA_INVALIDA' } },
-  { id: 'ELE-G-B07', modulo: 'bicarbonato', regras: R_HC_INV, assinado: false, entrada: { deficitBaseMeqL: -10, pesoKg: 10 }, nota: 'o campo recebe déficit positivo; pergunta 3',
-    esperado: { status: 'blocked', reasonCode: 'ELE_ENTRADA_INVALIDA' } },
-  { id: 'ELE-G-B08', modulo: 'bicarbonato', regras: R_HC_INV, assinado: false, entrada: { deficitBaseMeqL: null, pesoKg: 10 }, esperado: { status: 'blocked', reasonCode: 'ELE_ENTRADA_INVALIDA' } },
+  { id: 'ELE-G-B01', modulo: 'bicarbonato', regras: R_HC_OK, assinado: false, entrada: { baseExcessMeqL: -10, pesoKg: 10 }, esperado: hcOk(30, 7.5, 15, '30', '7,5', '15') },
+  { id: 'ELE-G-B02', modulo: 'bicarbonato', regras: R_HC_OK, assinado: false, entrada: { baseExcessMeqL: -7, pesoKg: 4.2 }, esperado: hcOk(8.82, 2.205, 4.41, '8,8', '2,2', '4,4') },
+  { id: 'ELE-G-B03', modulo: 'bicarbonato', regras: R_HC_OK, assinado: false, entrada: { baseExcessMeqL: -18, pesoKg: 25 }, esperado: hcOk(135, 33.75, 67.5, '135', '33,8', '67,5') },
+  { id: 'ELE-G-B04', modulo: 'bicarbonato', regras: R_HC_OK, assinado: false, entrada: { baseExcessMeqL: -0.1, pesoKg: 10 }, nota: 'mostra o arredondamento a 1 casa',
+    esperado: hcOk(0.30000000000000004, 0.07500000000000001, 0.15000000000000002, '0,3', '0,1', '0,2') },
+  { id: 'ELE-G-B05', modulo: 'bicarbonato', regras: R_HC_OK, assinado: false, entrada: { baseExcessMeqL: -7.5, pesoKg: 3.3 }, nota: 'resultado bruto 7,424999…; exato 7,425',
+    esperado: hcOk(7.424999999999999, 1.8562499999999997, 3.7124999999999995, '7,4', '1,9', '3,7') },
+  { id: 'ELE-G-B06', modulo: 'bicarbonato', regras: R_HC_NAO_NEGATIVO, assinado: false, entrada: { baseExcessMeqL: 0, pesoKg: 10 }, nota: 'zero bloqueia (resposta 6)', esperado: BE_NAO_NEGATIVO },
+  { id: 'ELE-G-B07', modulo: 'bicarbonato', regras: R_HC_NAO_NEGATIVO, assinado: false, entrada: { baseExcessMeqL: 10, pesoKg: 10 }, nota: 'MUDOU: BE positivo bloqueia (resposta 6)', esperado: BE_NAO_NEGATIVO },
+  { id: 'ELE-G-B08', modulo: 'bicarbonato', regras: R_HC_INV, assinado: false, entrada: { baseExcessMeqL: null, pesoKg: 10 }, esperado: { status: 'blocked', reasonCode: 'ELE_ENTRADA_INVALIDA' } },
+  { id: 'ELE-G-B09', modulo: 'bicarbonato', regras: R_HC_NAO_NEGATIVO, assinado: false, entrada: { baseExcessMeqL: -0, pesoKg: 10 }, nota: 'zero com sinal continua zero', esperado: BE_NAO_NEGATIVO },
+  { id: 'ELE-G-B10', modulo: 'bicarbonato', regras: R_HC_OK, assinado: false, entrada: { baseExcessMeqL: -12.5, pesoKg: 7.3 }, nota: 'BE e peso fracionados',
+    esperado: hcOk(27.375, 6.84375, 13.6875, '27,4', '6,8', '13,7') },
 ]
 
 // ─── CÁLCIO ──────────────────────────────────────────────────────────────────
@@ -269,15 +276,15 @@ export const GOLDEN_FOSFORO: readonly GoldenFosforo[] = [
 export const MENSAGEM_DONO_FOSFORO_ACIMA = 'Sem cálculo de reposição intravenosa para este valor.'
 
 // ─── ENTRADAS INVÁLIDAS E LIMITES ───────────────────────────────────────────
-// I01–I03 são do motor (D-T1a); I04 e I05 são do leitor do formulário
+// I01–I03 são do motor (D-T1a); I04, I05 e I07 são do leitor do formulário
 // (`src/lib/forms/eletrolitos-form.ts`), que preserva os limites que o navegador já impõe.
 
 export const GOLDEN_ENTRADAS_INVALIDAS = [
   { id: 'ELE-G-I01', regras: ['ELE-GER-01'], assinado: false,
-    descricao: 'campo obrigatório ausente, zero ou malformado (NaN) → blocked ELE_ENTRADA_INVALIDA com o campo em missingOrInvalidFields',
+    descricao: 'campo obrigatório ausente, zero ou malformado (NaN) → blocked ELE_ENTRADA_INVALIDA com o campo em missingOrInvalidFields; no base excess só ausente ou malformado (zero bloqueia por ELE_HC_BE_NAO_NEGATIVO, resposta 6)',
     valoresInvalidos: [null, 0, Number.NaN] },
   { id: 'ELE-G-I02', regras: ['ELE-GER-01'], assinado: false,
-    descricao: 'negativo ou não finito em qualquer campo numérico → blocked ELE_ENTRADA_INVALIDA',
+    descricao: 'negativo ou não finito em qualquer campo numérico, exceto o base excess (negativo é a entrada normal, resposta 6) → blocked ELE_ENTRADA_INVALIDA',
     valoresInvalidos: [-1, -0.5, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY] },
   { id: 'ELE-G-I03', regras: ['ELE-CA-02'], assinado: false,
     descricao: 'espécie ou apresentação de cálcio fora da lista → ELE_ENTRADA_INVALIDA (espécie) ou ELE_CA_PRODUTO_DESCONHECIDO (apresentação)',
@@ -288,6 +295,10 @@ export const GOLDEN_ENTRADAS_INVALIDAS = [
   { id: 'ELE-G-I05', regras: ['ELE-K-06'], assinado: false,
     descricao: 'K⁺ do fluido-base digitado "0", "0,0", "4,5", "", "−1" ou "1e" → "0" e "0,0" aceitos como 0; "4,5" lido 4,5; "" recusado (obrigatório); "−1" e "1e" recusados (pergunta 2)',
     valoresInvalidos: ['', '−1', '-1', '1e'] },
+  { id: 'ELE-G-I07', regras: ['ELE-HC-04', 'ELE-GER-01'], assinado: false,
+    descricao: 'base excess "−10" (U+2212) e "-10" (hífen) lidos como −10; "−7,5" lido −7,5; "10" lido +10 e bloqueado ELE_HC_BE_NAO_NEGATIVO; "0", "0,0" e "−0" bloqueados pelo mesmo código; "" obrigatório; "1e", "--5", "−" malformados (resposta 6)',
+    lidos: [['−10', -10], ['-10', -10], ['−7,5', -7.5], ['10', 10], ['0', 0], ['0,0', 0], ['−0', -0]],
+    valoresInvalidos: ['', '1e', '--5', '−'] },
 ] as const
 
 export const GOLDEN_IDS: readonly string[] = [
@@ -298,7 +309,7 @@ export const GOLDEN_IDS: readonly string[] = [
   ...GOLDEN_ENTRADAS_INVALIDAS.map((c) => c.id),
 ]
 
-/** Todos os casos (inclusive I01–I05), para conferir a flag de assinatura em um só lugar. */
+/** Todos os casos (inclusive I01–I07), para conferir a flag de assinatura em um só lugar. */
 export const GOLDEN_ASSINATURAS: readonly { id: string; assinado: boolean }[] = [
   ...GOLDEN_POTASSIO,
   ...GOLDEN_BICARBONATO,

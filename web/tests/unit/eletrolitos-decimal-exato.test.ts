@@ -111,7 +111,7 @@ test('PARSE-ELE-01: o leitor recusa número com perda (mensagem de entrada invá
   const rp = calcularFosforoIV(p.values!, 'pilot')
   assert.equal(rp.status === 'blocked' && rp.reasonCode, 'ELE_P_SEM_CALCULO_IV')
   // Bicarbonato e cálcio: 30 noves recusados.
-  assert.deepEqual(parseBicarbonatoForm({ deficitBase: '9'.repeat(30), weight: '10' }).errors, { deficitBase: ELETROLITOS_FORM_MESSAGES.malformed })
+  assert.deepEqual(parseBicarbonatoForm({ baseExcess: `−${'9'.repeat(30)}`, weight: '10' }).errors, { baseExcess: ELETROLITOS_FORM_MESSAGES.malformed })
   assert.deepEqual(
     parseCalcioForm({ especie: 'cao', apresentacao: 'gluconato_10', caIonizado: '9'.repeat(30), weight: '10', dose: '1' }).errors,
     { caIonizado: ELETROLITOS_FORM_MESSAGES.malformed },
@@ -167,7 +167,7 @@ test('UX-ELE-02: leitor → motor → apresentação nunca exibe notação cient
     exibidos.push(...numerosExibidos(a))
   }
   for (const valor of extremos) {
-    const hc = parseBicarbonatoForm({ deficitBase: valor, weight: '10' })
+    const hc = parseBicarbonatoForm({ baseExcess: `−${valor}`, weight: '10' })
     if (hc.values) anotar(apresentarBicarbonato(calcularBicarbonato(hc.values, 'pilot')))
     const ca = parseCalcioForm({ especie: 'cao', apresentacao: 'gluconato_10', caIonizado: valor, weight: '10', dose: '1' })
     if (ca.values) anotar(apresentarCalcio(calcularCalcio(ca.values, 'pilot')))

@@ -262,8 +262,8 @@ test('potássio, propriedades: dobrar peso e vazão mantém a dose por kg; K do 
 
 // ─── Bicarbonato ────────────────────────────────────────────────────────────
 
-test('bicarbonato: B01–B08 com igualdade exata; déficit ≤ 0 bloqueia; avisos fixos', () => {
-  assert.equal(GOLDEN_BICARBONATO.length, 8)
+test('bicarbonato: B01–B10 com igualdade exata; BE com sinal (déficit = |BE|); BE ≥ 0 bloqueia; avisos fixos', () => {
+  assert.equal(GOLDEN_BICARBONATO.length, 10)
   for (const caso of GOLDEN_BICARBONATO) {
     const r = calcularBicarbonato(caso.entrada, PILOTO)
     const esperado = caso.esperado
@@ -280,8 +280,34 @@ test('bicarbonato: B01–B08 com igualdade exata; déficit ≤ 0 bloqueia; aviso
     assert.deepEqual(exibirBicarbonato(r.value), esperado.exibido, caso.id)
     assert.deepEqual(r.value.avisos, AVISOS_HC, caso.id)
   }
-  for (const pesoKg of [null, 0, -1, Number.NaN]) assertBloqueadoSemNumero(calcularBicarbonato({ deficitBaseMeqL: 5, pesoKg }, PILOTO), 'ELE_ENTRADA_INVALIDA', String(pesoKg))
-  assertBloqueadoSemNumero(calcularBicarbonato({ deficitBaseMeqL: 1e308, pesoKg: 1e308 }, PILOTO), 'ELE_ENTRADA_INVALIDA', 'overflow')
+  for (const pesoKg of [null, 0, -1, Number.NaN]) assertBloqueadoSemNumero(calcularBicarbonato({ baseExcessMeqL: -5, pesoKg }, PILOTO), 'ELE_ENTRADA_INVALIDA', String(pesoKg))
+  for (const baseExcessMeqL of [null, Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+    const r = calcularBicarbonato({ baseExcessMeqL, pesoKg: 10 }, PILOTO)
+    assertBloqueadoSemNumero(r, 'ELE_ENTRADA_INVALIDA', String(baseExcessMeqL))
+    if (r.status === 'blocked') assert.deepEqual(r.missingOrInvalidFields, ['baseExcessMeqL'])
+  }
+  assertBloqueadoSemNumero(calcularBicarbonato({ baseExcessMeqL: -1e308, pesoKg: 1e308 }, PILOTO), 'ELE_ENTRADA_INVALIDA', 'overflow')
+})
+
+test('bicarbonato: sinal do BE decidido em decimal exato; zero, −0 e o menor positivo bloqueiam; o menor negativo calcula', () => {
+  const be = (baseExcessMeqL: number) => calcularBicarbonato({ baseExcessMeqL, pesoKg: 10 }, PILOTO)
+  for (const v of [0, -0, Number.MIN_VALUE, 1e-15, 0.1, 10, 1e300]) {
+    const r = be(v)
+    assertBloqueadoSemNumero(r, 'ELE_HC_BE_NAO_NEGATIVO', String(v))
+    if (r.status === 'blocked') {
+      assert.equal(r.userMessage, 'Base excess igual a zero ou positivo: a calculadora não calcula bicarbonato para este valor.')
+      assert.deepEqual(r.missingOrInvalidFields, ['baseExcessMeqL'])
+    }
+  }
+  for (const v of [-Number.MIN_VALUE, -1e-15, -0.1, -10]) {
+    const r = be(v)
+    assert.equal(r.status, 'ok', String(v))
+    // déficit = |BE|: o resultado é o mesmo que com o módulo do BE, e nunca negativo.
+    if (r.status === 'ok') {
+      assert.equal(r.value.resultadoFormulaMeq, BICARBONATO_COEFICIENTE * 10 * -v, String(v))
+      assert.ok(r.value.resultadoFormulaMeq >= 0)
+    }
+  }
 })
 
 // ─── Cálcio ─────────────────────────────────────────────────────────────────

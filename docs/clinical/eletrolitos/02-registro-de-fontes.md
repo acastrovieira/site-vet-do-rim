@@ -289,13 +289,26 @@ Conferência do dono: DECLARADA pelo dono; página PENDENTE
 | Campo | Valor |
 |---|---|
 | ruleId | `ELE-HC-04` |
-| Regra ou dado (o que conferir) | Déficit de base positivo obrigatório (padrão da pergunta 3) |
-| Origem da regra | padrão conservador da story enquanto o dono não responde, sem fonte bibliográfica |
+| Regra ou dado (o que conferir) | Base excess obrigatório e com sinal; BE negativo → déficit de base = \|BE\|; zero ou positivo bloqueia (`ELE_HC_BE_NAO_NEGATIVO`) |
+| Origem da regra | decisão do dono (resposta 6, 2026-12-03, "BE com sinal"), sem fonte bibliográfica |
 | sourceId | não se aplica |
 | sourceSetVersion | `eletrolitos-fontes-PENDENTE` |
 | Nota | nenhum agente teve acesso às obras |
 
-Conferência do dono: não se aplica (padrão conservador da story enquanto o dono não responde, sem fonte bibliográfica)
+Conferência do dono: não se aplica (decisão do dono, resposta 6, sem fonte bibliográfica)
+
+### ELE-HC-05
+
+| Campo | Valor |
+|---|---|
+| ruleId | `ELE-HC-05` |
+| Regra ou dado (o que conferir) | Total da fórmula (100%) exibido e identificado como total, não como dose; mL de NaHCO₃ não exibido até a fonte ou o rótulo de "1 mEq/mL" (`HOMOL-001.2`) |
+| Origem da regra | decisão do dono (resposta 7, 2026-12-03), regra de exibição, sem fonte bibliográfica |
+| sourceId | não se aplica |
+| sourceSetVersion | `eletrolitos-fontes-PENDENTE` |
+| Nota | nenhum agente teve acesso às obras |
+
+Conferência do dono: não se aplica (decisão do dono, resposta 7, regra de exibição sem fonte bibliográfica)
 
 ### ELE-CA-01
 

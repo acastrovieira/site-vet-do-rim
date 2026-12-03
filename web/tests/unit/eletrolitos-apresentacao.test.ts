@@ -102,20 +102,22 @@ test('potássio: K01–K30 na tela com os textos exibidos da fixture, P2, infus�
   }
 })
 
-test('bicarbonato: B01–B08 como "de X a Y mEq" (25% e 50%), sem total nem mL; avisos', () => {
+test('bicarbonato: B01–B10 como "de X a Y mEq" (25% e 50%) e o total como total, não dose (TXT-HC-07); nenhum mL; avisos', () => {
   for (const caso of GOLDEN_BICARBONATO) {
     const a = apresentarBicarbonato(calcularBicarbonato(caso.entrada, 'pilot'))
     if (caso.esperado.status === 'blocked') {
-      assertBloqueio(a, 'ELE_ENTRADA_INVALIDA', caso.id)
+      assertBloqueio(a, caso.esperado.reasonCode as keyof typeof ELETROLITOS_MENSAGENS, caso.id)
       continue
     }
     assertOk(a, caso.id)
-    const { dose25Meq, dose50Meq } = caso.esperado.exibido
+    const { totalMeq, dose25Meq, dose50Meq } = caso.esperado.exibido
     assert.deepEqual(a.linhas, [{ rotulo: 'NaHCO₃', valor: `de ${dose25Meq} a ${dose50Meq} mEq` }], caso.id)
-    // Só a linha "de X a Y mEq": nem o total (100%) nem o volume em mL (padrão da pergunta 4).
-    assert.ok(!/ mL/.test(JSON.stringify(a.linhas)), `${caso.id}: volume exibido`)
+    // O total (100%) fica fora da linha dos extremos, com o rótulo "não é dose" (resposta 7).
+    assert.equal(a.nota, `Total calculado pela fórmula (100%), não é dose: ${totalMeq} mEq`, caso.id)
+    assert.ok(!/dose de|Dose/.test(a.nota ?? ''), `${caso.id}: total rotulado como dose`)
+    // Nenhum volume em mL (NaHCO₃ 8,4% é HOMOL-001.2).
+    assert.ok(!/mL/.test(JSON.stringify(a)), `${caso.id}: volume exibido`)
     assert.deepEqual(a.avisos, [TEXTOS_INTERFACE['TXT-HC-05'], TEXTOS_INTERFACE['TXT-HC-06']], caso.id)
-    assert.equal(a.nota, null)
     assert.equal(a.versoes, VERSOES, caso.id)
   }
 })
@@ -181,8 +183,8 @@ test('estado versionado (blocked): o que a interface chama sem estado mostra só
 })
 
 test('limpeza do resultado: só um cálculo novo mostra resultado; mudar campo ou módulo limpa', () => {
-  const ok = apresentarBicarbonato(calcularBicarbonato({ deficitBaseMeqL: 10, pesoKg: 10 }, 'pilot'))
-  const bloqueio = apresentarBicarbonato(calcularBicarbonato({ deficitBaseMeqL: 0, pesoKg: 10 }, 'pilot'))
+  const ok = apresentarBicarbonato(calcularBicarbonato({ baseExcessMeqL: -10, pesoKg: 10 }, 'pilot'))
+  const bloqueio = apresentarBicarbonato(calcularBicarbonato({ baseExcessMeqL: 0, pesoKg: 10 }, 'pilot'))
   assert.equal(proximoResultado(null, { tipo: 'calculado', apresentacao: ok }), ok)
   assert.equal(proximoResultado(bloqueio, { tipo: 'calculado', apresentacao: ok }), ok)
   for (const atual of [ok, bloqueio, null]) {

@@ -20,7 +20,7 @@ Regra: toda mudança de regra, veredito, fórmula, tabela, coeficiente, limite, 
 | Entra (motor `eletrolitos-1.1.0`) | Fica de fora |
 |---|---|
 | **Potássio (K⁺):** KCl pela tabela 5-2 (p. 107) declarada pelo dono, no frasco principal; teto **único** de 0,5 mEq/kg/h sobre o K total (K⁺ do fluido-base + KCl), antes do arredondamento; bloqueio K⁺ ≥ 5,0 mEq/L (P1); aviso fixo de diurese e função renal (P2); aviso de que fosfato de potássio e outras infusões simultâneas não estão somados; aviso de concentração final de K⁺ acima de 60 mEq/L e do risco em acesso periférico sempre que o K total na bolsa (KCl + fluido-base) passa de 60 mEq/L, em qualquer faixa (resposta 10); acima do teto, bloqueio sem números (resposta 4) | **Magnésio:** contido, fora do escopo (P4). Sem regra nem valor neste pacote |
-| **Bicarbonato (HCO₃⁻):** NaHCO₃ = 0,3 × peso × déficit de base; extremos 25% e 50%; o sistema não escolhe a fração | **Fósforo 0,045 mmol/kg/h ("grave"):** pendente de fonte, não oferecido (resposta A) |
+| **Bicarbonato (HCO₃⁻):** o campo recebe o base excess **com sinal**, como sai na gasometria; BE negativo → déficit de base = \|BE\|; zero ou positivo bloqueia (resposta 6); NaHCO₃ = 0,3 × peso × déficit de base; extremos 25% e 50% e o total da fórmula (100%), identificado como total e não como dose (resposta 7); o sistema não escolhe a fração; **sem mL de NaHCO₃** (`HOMOL-001.2`) | **Fósforo 0,045 mmol/kg/h ("grave"):** pendente de fonte, não oferecido (resposta A) |
 | **Cálcio (Ca²⁺):** dose IV **inicial** por espécie e apresentação (gluconato de cálcio 10% cão e gato; cloreto de cálcio 10% cão); cálcio ionizado medido obrigatório, sem corte | **Cloreto de cálcio 10% no gato:** pendente, não calcular |
 | **Fósforo IV** só com fósforo sérico < 1,5 mg/dL, a 0,02 mmol/kg/h por 6 h (resposta A; implementação na Onda F) | **Cálcio elementar** e **opções de reajuste do potássio (reduzir vazão / reduzir KCl):** não exibidos (padrões das perguntas 7 e 1) |
 | | **Reposição subsequente de cálcio** (inclusive infusão contínua): não calculada |
@@ -41,10 +41,11 @@ Cada regra cita a decisão do dono (item da revisão de 2026-12-03, P1, P2, P5, 
 | ELE-K-06 | K⁺ do fluido-base (mEq/L) obrigatório, **0 válido**; negativo, ausente ou não finito → `ELE_ENTRADA_INVALIDA`; sem limite superior. Aviso fixo de que fosfato de potássio e outras infusões simultâneas não estão somados | Revisão, item 1 (resposta "KCl + fluido-base"); padrão da pergunta 2 |
 | ELE-K-07 | K total acima do teto: `blocked` (`ELE_K_ACIMA_TETO`), **sem nenhum número** de dose, KCl ou K total e sem opções de reajuste; a mensagem informa que o esquema passa de 0,5 mEq/kg/h e pede revisão da vazão ou da dose (`TXT-K-07`); nenhuma menção a infusão separada (`HOMOL-001.1`) | **Decisão do dono, resposta 4** ("Bloqueia sem números", 2026-12-03) |
 | ELE-K-08 | Aviso (não bloqueio) de concentração final de K⁺ acima de 60 mEq/L e do risco em acesso periférico **sempre que o K⁺ final na bolsa (KCl da faixa + K⁺ do fluido-base) > 60 mEq/L**, comparação **estrita** (60 exato não avisa), em **aritmética decimal exata** (§3), em **qualquer faixa** de K⁺ sérico; não muda o cálculo nem o teto; bloqueio nunca carrega aviso | **Resposta 10 do dono** ("Sempre que passar de 60", 2026-12-03), que revoga o padrão da pergunta 16 ("só na faixa < 2,0"); origem anterior: resposta "a" à pergunta sobre K⁺ < 2,0; fundamento informado pelo dono: DiBartola e de Morais, p. 107 (marcação do trecho pendente) |
-| ELE-HC-01 | NaHCO₃ (mEq) = 0,3 × peso (kg) × déficit de base (mEq/L) | Revisão, item 2 ("Déficit de base (Bryant)") |
-| ELE-HC-02 | Mostra só os extremos 25% e 50% do resultado ("um quarto a metade"); o sistema **não escolhe** a fração; o resultado total e o volume não são exibidos | Revisão, item 2; padrão da pergunta 4 |
+| ELE-HC-01 | NaHCO₃ (mEq) = 0,3 × peso (kg) × déficit de base (mEq/L), com déficit de base = \|BE\| (ELE-HC-04) | Revisão, item 2 ("Déficit de base (Bryant)"); resposta 6 |
+| ELE-HC-02 | Mostra os extremos 25% e 50% do resultado ("um quarto a metade", "de X a Y mEq"); o sistema **não escolhe** a fração | Revisão, item 2 |
 | ELE-HC-03 | Avisos fixos: "um quarto a metade", administrar lentamente; repetir a gasometria em 30 minutos | Revisão, item 2 |
-| ELE-HC-04 | Déficit de base obrigatório e **positivo**: zero, negativo, ausente ou não finito → `ELE_ENTRADA_INVALIDA` | Padrão da pergunta 3; D-T1a |
+| ELE-HC-04 | Base excess (mEq/L) **obrigatório e com sinal**, como sai na gasometria (o leitor aceita "−" U+2212 e "-" hífen): BE negativo → déficit de base = \|BE\|; BE **zero (inclusive "−0") ou positivo** → `blocked` (`ELE_HC_BE_NAO_NEGATIVO`), sem número; o sinal é decidido em aritmética decimal exata; ausente ou não finito → `ELE_ENTRADA_INVALIDA` | **Resposta 6 do dono** ("BE com sinal", 2026-12-03); D-T1a |
+| ELE-HC-05 | O total da fórmula (100%) é exibido **identificado como total, não como dose** (`TXT-HC-07`), separado dos extremos, com 1 casa (§4); **volume em mL de NaHCO₃ não é exibido** até a fonte ou o rótulo de "1 mEq/mL" (pergunta pendente; `HOMOL-001.2`) | **Resposta 7 do dono** (2026-12-03) |
 | ELE-CA-01 | Cálcio ionizado medido **obrigatório**; o sistema não julga o valor (sem corte), só exibe com a unidade; unidade **PENDENTE** (pergunta 5) | Revisão, item 3 ("Obrigatório, sem corte") |
 | ELE-CA-02 | Espécie (cão, gato) e apresentação (gluconato de cálcio 10%, cloreto de cálcio 10%) obrigatórias; espécie fora da lista → `ELE_ENTRADA_INVALIDA`; apresentação fora da lista → `ELE_CA_PRODUTO_DESCONHECIDO`; a saída identifica sal e concentração | Revisão, item 3 ("passa a exigir espécie"; "a dose identifica o sal e a concentração"); D-T1a |
 | ELE-CA-03 | Dose IV inicial dentro da faixa da espécie e apresentação (mL/kg): gluconato 10% cão 0,5–1,5; gluconato 10% gato 1,0–1,5; cloreto 10% cão 0,05–0,10. Comparação na dose digitada, sem arredondar, limites inclusivos; fora da faixa (abaixo ou acima) → `ELE_CA_DOSE_FORA_DA_FAIXA`. Volume (mL) = dose × peso | Revisão, item 3 (tabela da p. 60 informada pelo dono); padrão da pergunta 6(a) |
@@ -75,7 +76,7 @@ Potássio, nesta ordem e sobre os valores brutos (fórmula do dono):
 
 Nota técnica: a ordem é parte da especificação. Com ela, K15 e K17 dão exatamente 0,5 (não excedem) e K14, K18 e K20 dão 0,504 (excedem; o dono notou que 28 × 18 ÷ 1000 = 0,504). Uma tolerância **relaxaria** o teto e só entra com decisão do dono. **Reordenação de 2026-12-03 (Onda F/C, ordem do orquestrador):** a versão anterior desta etapa dividia primeiro a vazão pelo peso (`(concTotalMeqL × (fluidoMlH ÷ pesoKg)) ÷ 1000`); com 6 kg, 50 mL/h e 60 mEq/L isso dava 0,5000000000000001 em ponto flutuante e bloqueava uma dose matematicamente igual ao teto, contra a decisão do dono "igual ao teto não excede" (K15/K17). Multiplicar antes de dividir torna a comparação exata quando os fatores são representáveis; nenhum golden mudou (68 casos regenerados pelo motor com igualdade exata) e nenhuma tolerância foi acrescentada. **Comparação exata de 2026-12-03 (CLIN-ELE-01 do QA gate parcial):** a reordenação não bastava: o @qa achou 44 de 6.012 combinações com dose exatamente 0,5 ainda bloqueadas pelo ponto flutuante (por exemplo 64,6 kg, 380 mL/h, K⁺ 1,9 e fluido-base 5: 85 × 380 ÷ 64.600 = 0,5). Desde então o **veredito** do teto é decidido em aritmética decimal exata (inteiros escalados, `web/src/lib/clinical/decimal-exato.ts`), sem ponto flutuante, sem tolerância e sem arredondar; cada número é lido pelo decimal que o representa, que é exatamente o texto digitado porque o leitor só aceita números sem perda (§5). Os valores devolvidos e exibidos continuam como antes (ponto flutuante formatado pelo §4). Prova: teste de propriedade com oráculo racional (`web/tests/unit/eletrolitos-teto-exato.test.ts`), 0 divergência nos dois sentidos; nenhum golden mudou.
 
-Bicarbonato: `resultado = 0,3 × pesoKg × deficitBaseMeqL`; `dose25 = resultado × 0,25`; `dose50 = resultado × 0,5`. Cálcio: a faixa é comparada com a dose digitada antes de qualquer cálculo; `volumeMl = doseMlKg × pesoKg`. Fósforo (Onda F): `taxaMmolH = 0,02 × pesoKg`; `totalMmol = taxaMmolH × 6`.
+Bicarbonato: BE < 0 decidido em decimal exato (zero e "−0" bloqueiam); `deficitBaseMeqL = |BE|`; `resultado = 0,3 × pesoKg × deficitBaseMeqL`; `dose25 = resultado × 0,25`; `dose50 = resultado × 0,5`. Cálcio: a faixa é comparada com a dose digitada antes de qualquer cálculo; `volumeMl = doseMlKg × pesoKg`. Fósforo (Onda F): `taxaMmolH = 0,02 × pesoKg`; `totalMmol = taxaMmolH × 6`.
 
 ## 4. Arredondamento de apresentação (**proposta — PENDENTE** de assinatura)
 
@@ -87,7 +88,7 @@ Separador decimal na exibição: vírgula. O motor nunca arredonda (ELE-GER-02).
 | K⁺ | mEq de KCl no frasco | 1 casa fixa | como o código atual (componente `:161`) |
 | K⁺ | K total (mEq/L) | 2 casas fixas | como o código atual (componente `:162`) |
 | K⁺ | Dose (mEq/h) e dose por kg (mEq/kg/h) | 3 casas fixas | como o código atual (componente `:129,150,163`) |
-| HCO₃⁻ | Extremos 25% e 50% (mEq) | 1 casa (`Math.round(x × 10) ÷ 10`), sem zeros à direita | como o código atual (`:87-90`) |
+| HCO₃⁻ | Extremos 25% e 50% e total da fórmula (100%) (mEq) | 1 casa (`Math.round(x × 10) ÷ 10`), sem zeros à direita; nenhum mL | como o código atual (`:87-90`); total: resposta 7 |
 | Ca²⁺ | Volume (mL) | **PENDENTE** (pergunta 6b): sem regra, a parte do cálcio não fecha | — |
 | P IV | Taxa absoluta (mmol/h) e total (mmol) | 2 casas (`Math.round(x × 100) ÷ 100`), sem zeros à direita | como o código atual (`:123`) |
 
@@ -104,7 +105,7 @@ Hoje os campos são `type="number"` com `min`/`max` sem `noValidate` (componente
 | Vazão do fluido (mL/h) | 1 a 500 | preservado (`:95`) |
 | Frasco (mL) e concentração do KCl | só as opções da lista (100/250/500/1000 mL; 1,34 ou 2,56 mEq/mL) | `<select>` (`:98-110`) |
 | K⁺ do fluido-base (mEq/L) | obrigatório; 0 aceito; sem limite superior | padrão da pergunta 2 |
-| Déficit de base (mEq/L) | só valor positivo | padrão da pergunta 3 |
+| Base excess (mEq/L) | obrigatório, **com sinal** ("−" ou "-" colado ao número; um só sinal); zero e positivo são lidos e o motor bloqueia (`ELE_HC_BE_NAO_NEGATIVO`); sem limite | resposta 6 |
 | Cálcio ionizado | só valor positivo; unidade PENDENTE | padrão da pergunta 5 |
 | Dose de cálcio (mL/kg) | só valor positivo no leitor; a faixa é regra do motor (ELE-CA-03) | revisão, item 3 |
 | Espécie e apresentação | só as opções da lista | revisão, item 3 |
@@ -137,6 +138,8 @@ Estados: `removido`; `aprovado (texto do dono, AAAA-MM-DD)`; `proposta — PENDE
 | TXT-HC-04 | **Novo (item 2):** "de X a Y mEq" (25% e 50%) | interface (Onda C) | proposta — PENDENTE |
 | TXT-HC-05 | **Novo (item 2):** "Um quarto a metade do resultado; administrar lentamente." (`ELE_HC_AVISO_FRACAO_LENTAMENTE`) | interface (Onda C) | proposta — PENDENTE |
 | TXT-HC-06 | **Novo (item 2):** "Repetir a gasometria em 30 minutos." (`ELE_HC_AVISO_GASOMETRIA_30_MIN`) | interface (Onda C) | proposta — PENDENTE |
+| TXT-HC-07 | **Novo (resposta 7):** "Total calculado pela fórmula (100%), não é dose: X mEq" (X com 1 casa; abaixo da linha dos extremos) | interface (Onda E) | proposta — PENDENTE |
+| TXT-HC-08 | **Novo (resposta 6):** "Base excess igual a zero ou positivo: a calculadora não calcula bicarbonato para este valor." (`ELE_HC_BE_NAO_NEGATIVO`) | motor | proposta — PENDENTE |
 | TXT-CA-01 | Tempos de infusão por produto e "apenas IV central" | antigo motor `:109` | removido |
 | TXT-CA-02 | Dica de dose "Gluconato: 0,5–1,5 mL/kg \| CaCl₂: 0,1–0,2 mL/kg" | antigo `:276` | removido |
 | TXT-CA-03 | "Monitorização de ECG obrigatória durante infusão… CaCl₂ é mais potente (~3×) e causa necrose tecidual grave se extravasar — apenas IV central." | antigo `:294-295` | removido |
@@ -176,8 +179,8 @@ Estados: `removido`; `aprovado (texto do dono, AAAA-MM-DD)`; `proposta — PENDE
 | TXT-UI-10 | **Novo (interface; proposta do @dev, Onda C/F):** "Concentração do KCl" (rótulo de campo (AC3); opções com os rótulos do motor (`KCL_CONCENTRATIONS`)) | interface | proposta — PENDENTE |
 | TXT-UI-11 | **Novo (interface; proposta do @dev, Onda C/F):** "K⁺ do fluido-base (mEq/L)" (rótulo de campo (revisão, item 1)) | interface | proposta — PENDENTE |
 | TXT-UI-12 | **Novo (interface; proposta do @dev, Onda C/F):** "0 é aceito." (dica do campo K⁺ do fluido-base (padrão da pergunta 2)) | interface | proposta — PENDENTE |
-| TXT-UI-13 | **Novo (interface; proposta do @dev, Onda C/F):** "Déficit de base (mEq/L)" (rótulo de campo (revisão, item 2)) | interface | proposta — PENDENTE |
-| TXT-UI-14 | **Novo (interface; proposta do @dev, Onda C/F):** "Valor positivo." (dica do campo déficit de base (padrão da pergunta 3)) | interface | proposta — PENDENTE |
+| TXT-UI-13 | **Novo (interface; proposta do @dev, Onda E):** "Base excess (mEq/L)" (rótulo de campo (resposta 6); substitui "Déficit de base (mEq/L)") | interface | proposta — PENDENTE |
+| TXT-UI-14 | **Novo (interface; proposta do @dev, Onda E):** "Com sinal, como sai na gasometria (ex.: −10)." (dica do campo base excess (resposta 6); substitui "Valor positivo.") | interface | proposta — PENDENTE |
 | TXT-UI-15 | **Novo (interface; proposta do @dev, Onda C/F):** "Espécie" (legenda do grupo de opção (revisão, item 3)) | interface | proposta — PENDENTE |
 | TXT-UI-16 | **Novo (interface; proposta do @dev, Onda C/F):** "Cão" (opção) | interface | proposta — PENDENTE |
 | TXT-UI-17 | **Novo (interface; proposta do @dev, Onda C/F):** "Gato" (opção) | interface | proposta — PENDENTE |
@@ -241,7 +244,7 @@ Gerado na Onda B por `web/tests/unit/caracterizacao-eletrolitos-delta.test.ts` (
 
 Campos que deixam de existir em todo resultado de potássio: `safeFluidRate`, `safeKclMlToAdd` e `row.maxRate` (com `row.kcl250`). O rótulo da faixa passa a ser o impresso na tabela 5-2 (por exemplo "2,1–2,5" em vez de "2,0 – 2,5").
 
-**Substituídos, não comparáveis (28 casos):** os 15 casos antigos de bicarbonato (entrada HCO₃⁻ medido + alvo; a nova é o déficit de base) e os 13 de cálcio (sem espécie nem cálcio ionizado) ficam cobertos pelos golden B01–B08 e C01–C17. Fósforo (9) e magnésio (9) antigos seguem só como linha de base do legado.
+**Substituídos, não comparáveis (28 casos):** os 15 casos antigos de bicarbonato (entrada HCO₃⁻ medido + alvo; a nova é o base excess com sinal, resposta 6) e os 13 de cálcio (sem espécie nem cálcio ionizado) ficam cobertos pelos golden B01–B10 e C01–C17. Fósforo (9) e magnésio (9) antigos seguem só como linha de base do legado.
 
 ## 8. Assinatura
 

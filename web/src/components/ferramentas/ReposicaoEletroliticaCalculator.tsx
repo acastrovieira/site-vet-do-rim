@@ -116,10 +116,20 @@ function BotaoCalcular() {
   )
 }
 
-function CampoDecimal<K extends string>({ id, label, hint, erro }: { id: K; label: string; hint?: string; erro?: string }) {
+/**
+ * Campo numérico de texto. `comSinal` (só o base excess, resposta 6): teclado `text`, porque o
+ * teclado `decimal` dos celulares não tem o sinal de menos.
+ */
+function CampoDecimal<K extends string>({ id, label, hint, erro, comSinal = false }: { id: K; label: string; hint?: string; erro?: string; comSinal?: boolean }) {
   return (
     <Field id={`ele-${id}`} name={id} label={label} requirement="required" hint={hint} error={erro} tone="light">
-      {(control) => <input {...control} type="text" inputMode="decimal" autoComplete="off" />}
+      {(control) =>
+        comSinal ? (
+          <input {...control} type="text" inputMode="text" autoComplete="off" />
+        ) : (
+          <input {...control} type="text" inputMode="decimal" autoComplete="off" />
+        )
+      }
     </Field>
   )
 }
@@ -239,14 +249,14 @@ export function FormularioPotassio() {
 // ─── Bicarbonato ─────────────────────────────────────────────────────────────
 
 const CAMPOS_HC = [
-  { key: 'deficitBase', label: T['TXT-UI-13'] },
+  { key: 'baseExcess', label: T['TXT-UI-13'] },
   { key: 'weight', label: T['TXT-UI-07'] },
 ] as const
 
 export function FormularioBicarbonato() {
   const { formRef, summary, erros, resultado, aoEnviar, aoAlterar } = useModulo(
     CAMPOS_HC,
-    (fd) => parseBicarbonatoForm({ deficitBase: textoDoCampo(fd, 'deficitBase'), weight: textoDoCampo(fd, 'weight') }),
+    (fd) => parseBicarbonatoForm({ baseExcess: textoDoCampo(fd, 'baseExcess'), weight: textoDoCampo(fd, 'weight') }),
     (valores) => apresentarBicarbonato(calcularBicarbonato(valores)),
   )
   return (
@@ -254,7 +264,7 @@ export function FormularioBicarbonato() {
       <form ref={formRef} onSubmit={aoEnviar} onChange={aoAlterar} noValidate>
         <FormErrorSummary text={summary} tone="light" />
         <div className={GRADE}>
-          <CampoDecimal id="deficitBase" label={T['TXT-UI-13']} hint={T['TXT-UI-14']} erro={erros.deficitBase} />
+          <CampoDecimal id="baseExcess" label={T['TXT-UI-13']} hint={T['TXT-UI-14']} erro={erros.baseExcess} comSinal />
           <CampoDecimal id="weight" label={T['TXT-UI-07']} erro={erros.weight} />
         </div>
         <BotaoCalcular />

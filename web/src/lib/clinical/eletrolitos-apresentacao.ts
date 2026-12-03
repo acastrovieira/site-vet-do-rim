@@ -36,6 +36,7 @@ export const TEXTOS_INTERFACE = {
   'TXT-HC-04': 'de X a Y mEq',
   'TXT-HC-05': 'Um quarto a metade do resultado; administrar lentamente.',
   'TXT-HC-06': 'Repetir a gasometria em 30 minutos.',
+  'TXT-HC-07': 'Total calculado pela fórmula (100%), não é dose: X mEq',
   'TXT-CA-05': 'Interprete o cálcio ionizado junto com os sinais clínicos.',
   'TXT-CA-06': 'Cálcio total baixo isolado deve levar à avaliação do cálcio ionizado, especialmente com alteração de proteínas plasmáticas.',
   'TXT-CA-07': 'Monitorização eletrocardiográfica na administração IV.',
@@ -58,8 +59,8 @@ export const TEXTOS_INTERFACE = {
   'TXT-UI-10': 'Concentração do KCl',
   'TXT-UI-11': 'K⁺ do fluido-base (mEq/L)',
   'TXT-UI-12': '0 é aceito.',
-  'TXT-UI-13': 'Déficit de base (mEq/L)',
-  'TXT-UI-14': 'Valor positivo.',
+  'TXT-UI-13': 'Base excess (mEq/L)',
+  'TXT-UI-14': 'Com sinal, como sai na gasometria (ex.: −10).',
   'TXT-UI-15': 'Espécie',
   'TXT-UI-16': 'Cão',
   'TXT-UI-17': 'Gato',
@@ -170,11 +171,21 @@ export function apresentarPotassio(resultado: ClinicalEngineResult<PotassioResul
   )
 }
 
+/**
+ * Bicarbonato: a linha "NaHCO₃" mostra só os extremos 25% e 50% ("de X a Y mEq"); o total da
+ * fórmula (100%) vai na nota, separado dos extremos e identificado como total, não como dose
+ * (`TXT-HC-07`, ELE-HC-05, resposta 7). Nenhum mL (o fator de NaHCO₃ é `HOMOL-001.2`).
+ */
 export function apresentarBicarbonato(resultado: ClinicalEngineResult<BicarbonatoResultado>): Apresentacao {
-  return apresentar(resultado, (valor) => {
-    const exibido = exibirBicarbonato(valor)
-    return [{ rotulo: TEXTOS_INTERFACE['TXT-UI-32'], valor: TEXTOS_INTERFACE['TXT-HC-04'].replace('X', exibido.dose25Meq).replace('Y', exibido.dose50Meq) }]
-  })
+  const nota = resultado.status === 'ok' ? TEXTOS_INTERFACE['TXT-HC-07'].replace('X', exibirBicarbonato(resultado.value).totalMeq) : null
+  return apresentar(
+    resultado,
+    (valor) => {
+      const exibido = exibirBicarbonato(valor)
+      return [{ rotulo: TEXTOS_INTERFACE['TXT-UI-32'], valor: TEXTOS_INTERFACE['TXT-HC-04'].replace('X', exibido.dose25Meq).replace('Y', exibido.dose50Meq) }]
+    },
+    nota,
+  )
 }
 
 const ESPECIE_ROTULO = { cao: TEXTOS_INTERFACE['TXT-UI-16'], gato: TEXTOS_INTERFACE['TXT-UI-17'] } as const

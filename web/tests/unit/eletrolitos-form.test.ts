@@ -1,8 +1,8 @@
 // HOMOL-001 AC16 (CLIN-009 para a Reposição Eletrolítica): leitor dos formulários.
 // Vírgula ou ponto como decimal; malformado recusado; só os limites que o navegador já impunha
 // (K⁺ sérico, peso, vazão do fluido) preservados, inclusivos, em cada borda (golden ELE-G-I04);
-// K⁺ do fluido-base obrigatório com 0 válido (ELE-G-I05); campos novos só positivos ou só da
-// lista, sem limite inventado. Também as funções de exibição (01 §4, proposta a assinar).
+// K⁺ do fluido-base obrigatório com 0 válido (ELE-G-I05); base excess com sinal (ELE-G-I07); campos
+// novos só positivos ou só da lista, sem limite inventado. Também as funções de exibição (01 §4, proposta a assinar).
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -20,11 +20,13 @@ import {
   parseCalcioForm,
   parseFosforoForm,
   parsePotassioForm,
+  readBaseExcessField,
   readLimitedField,
   readNonNegativeField,
   readPositiveField,
   type CampoComLimite,
 } from '../../src/lib/forms/eletrolitos-form.ts'
+import { calcularBicarbonato } from '../../src/lib/reposicao-eletrolitica-calculator.ts'
 import { GOLDEN_ENTRADAS_INVALIDAS } from './support/homologacao/eletrolitos.golden.ts'
 
 const K_OK = { kSerum: '2,5', weight: '10', fluidRate: '50', bagSize: '250', kclConc: '2.56', kFluidoBase: '0' }
@@ -54,7 +56,7 @@ test('vírgula e ponto valem o mesmo; "4,5" não vira 45', () => {
   }
   assert.equal(parsePotassioForm({ ...K_OK, kSerum: '4,5' }).values?.k, 4.5)
   assert.equal(parsePotassioForm({ ...K_OK, kFluidoBase: '4,5' }).values?.kFluidoBaseMeqL, 4.5)
-  assert.deepEqual(parseBicarbonatoForm({ deficitBase: '4,5', weight: '1,5' }).values, { deficitBaseMeqL: 4.5, pesoKg: 1.5 })
+  assert.deepEqual(parseBicarbonatoForm({ baseExcess: '−4,5', weight: '1,5' }).values, { baseExcessMeqL: -4.5, pesoKg: 1.5 })
   assert.deepEqual(parseCalcioForm({ ...CA_OK, caIonizado: '1,5', weight: '4,5', dose: '0,5' }).values,
     { especie: 'cao', apresentacao: 'gluconato_10', caIonizado: 1.5, pesoKg: 4.5, doseMlKg: 0.5 })
   assert.deepEqual(parseFosforoForm({ fosforoSerico: '1,4', weight: '4.5' }).values, { fosforoSericoMgDl: 1.4, pesoKg: 4.5 })
@@ -116,7 +118,7 @@ test('I04: cada limite preservado vale em min e max e recusa logo abaixo e logo 
   assert.equal(parsePotassioForm({ ...K_OK, fluidRate: '0' }).errors.fluidRate, MSG.outOfRange(1, 500))
   assert.equal(parsePotassioForm({ ...K_OK, fluidRate: '501' }).errors.fluidRate, MSG.outOfRange(1, 500))
   // O peso tem o mesmo limite em todos os módulos.
-  assert.equal(parseBicarbonatoForm({ deficitBase: '5', weight: '201' }).errors.weight, MSG.outOfRange(0.5, 200))
+  assert.equal(parseBicarbonatoForm({ baseExcess: '-5', weight: '201' }).errors.weight, MSG.outOfRange(0.5, 200))
   assert.equal(parseCalcioForm({ ...CA_OK, weight: '0,4' }).errors.weight, MSG.outOfRange(0.5, 200))
   assert.equal(parseFosforoForm({ fosforoSerico: '1', weight: '201' }).errors.weight, MSG.outOfRange(0.5, 200))
 })
@@ -133,12 +135,30 @@ test('potássio: valores no formato do motor novo; frasco e KCl só da lista', (
   assert.deepEqual(Object.keys(tudoErrado.errors).sort(), ['bagSize', 'fluidRate', 'kFluidoBase', 'kSerum', 'kclConc', 'weight'])
 })
 
-test('bicarbonato: déficit de base só positivo (pergunta 3); sem HCO₃⁻ medido nem alvo', () => {
-  assert.deepEqual(parseBicarbonatoForm({ deficitBase: '10', weight: '10' }), { errors: {}, values: { deficitBaseMeqL: 10, pesoKg: 10 } })
-  for (const deficitBase of ['0', '-10', '1,2,3']) {
-    assert.equal(parseBicarbonatoForm({ deficitBase, weight: '10' }).errors.deficitBase, MSG.malformed, deficitBase)
+test('I07: base excess com sinal ("−" U+2212 e "-" hífen); zero e positivo são lidos (o motor bloqueia); sem HCO₃⁻ medido nem alvo', () => {
+  const caso = GOLDEN_ENTRADAS_INVALIDAS.find((c) => c.id === 'ELE-G-I07')
+  assert.ok(caso && 'lidos' in caso)
+  for (const [raw, valor] of caso.lidos) {
+    const lido = parseBicarbonatoForm({ baseExcess: raw, weight: '10' })
+    assert.deepEqual(lido.errors, {}, raw)
+    assert.ok(Object.is(lido.values?.baseExcessMeqL, valor), `${raw} → ${lido.values?.baseExcessMeqL}`)
   }
-  assert.deepEqual(parseBicarbonatoForm({ deficitBase: '', weight: '' }).errors, { deficitBase: MSG.required, weight: MSG.required })
+  assert.deepEqual(readBaseExcessField('−10'), readBaseExcessField('-10'))
+  assert.deepEqual(parseBicarbonatoForm({ baseExcess: '', weight: '' }).errors, { baseExcess: MSG.required, weight: MSG.required })
+  for (const raw of caso.valoresInvalidos.filter((v) => v !== '')) {
+    assert.equal(parseBicarbonatoForm({ baseExcess: raw, weight: '10' }).errors.baseExcess, MSG.malformed, raw)
+  }
+  // Outros malformados: espaço depois do sinal, dois sinais, sinal de mais, vírgula dupla.
+  for (const raw of ['− 10', '-−10', '+10', '1,2,3', '−1,2,3', '10-', '−1e1']) {
+    assert.equal(parseBicarbonatoForm({ baseExcess: raw, weight: '10' }).errors.baseExcess, MSG.malformed, raw)
+  }
+  // "10", "0", "0,0" e "−0" chegam ao motor, que bloqueia com o código próprio (resposta 6).
+  for (const raw of ['10', '0', '0,0', '−0']) {
+    const lido = parseBicarbonatoForm({ baseExcess: raw, weight: '10' })
+    const r = calcularBicarbonato(lido.values!, 'pilot')
+    assert.equal(r.status === 'blocked' && r.reasonCode, 'ELE_HC_BE_NAO_NEGATIVO', raw)
+  }
+  for (const raw of ['−10', '-10']) assert.equal(calcularBicarbonato(parseBicarbonatoForm({ baseExcess: raw, weight: '10' }).values!, 'pilot').status, 'ok', raw)
 })
 
 test('cálcio: espécie e apresentação só da lista (texto exato); ionizado e dose só positivos, sem faixa no leitor', () => {
@@ -171,6 +191,6 @@ test('exibição (01 §4, proposta): casas fixas no potássio; Math.round sem ze
   assert.equal(formatArredondado(0.084, 2), '0,08')
   assert.deepEqual(exibirPotassio({ kclMeqNoFrasco: 2.8, kclMlAdicionar: 1.09375, concTotalMeqL: 28, doseMeqH: 1.4, doseMeqKgH: 0.14 }),
     { kclMeqNoFrasco: '2,8', kclMlAdicionar: '1,09', concTotalMeqL: '28,00', doseMeqH: '1,400', doseMeqKgH: '0,140' })
-  assert.deepEqual(exibirBicarbonato({ dose25Meq: 0.07500000000000001, dose50Meq: 0.15000000000000002 }), { dose25Meq: '0,1', dose50Meq: '0,2' })
+  assert.deepEqual(exibirBicarbonato({ resultadoFormulaMeq: 0.30000000000000004, dose25Meq: 0.07500000000000001, dose50Meq: 0.15000000000000002 }), { totalMeq: '0,3', dose25Meq: '0,1', dose50Meq: '0,2' })
   assert.equal(exibirVolumeCalcio(), 'PENDENTE')
 })

@@ -1,0 +1,106 @@
+# Material entregue pelo dono — complementos e fontes (2026-12-03)
+
+**Origem:** texto colado pelo dono na sessão de 2026-12-03, depois do QA gate parcial (iteração 2) da HOMOL-001.
+**Natureza:** o texto está redigido em terceira pessoa, dirigido ao "Dr. Anderson". Ele próprio declara que traz **propostas para revisão** e que **não autoriza a reativação** (item 9). Fica registrado aqui como material entregue pelo dono, **não** como decisão clínica assinada. A adoção formal de cada item depende de confirmação do dono (ver "Pontos em aberto").
+**Uso:** insumo da story `HOMOL-001.2` (complementos) e do registro de fontes (`02-registro-de-fontes.md`) da HOMOL-001. Nenhum valor daqui entra no motor antes da confirmação do dono e de story validada.
+
+## Texto recebido (literal)
+
+```text
+Dr. Anderson, conferi as concentrações e localizei os dois trechos bibliográficos. Para esta rodada, manteria o K⁺ do fluido-base digitável, o fosfato em mmol e o bicarbonato em mEq. As conversões em mL e em mg de cálcio elementar já têm fontes para as apresentações abaixo. A liberação na tela depende de vincular cada conversão ao produto correspondente e validar os casos de referência.
+
+1. K⁺ dos fluidos-base
+
+Os valores abaixo correspondem à bolsa original, antes de qualquer adição.
+
+Fluido e apresentação	K⁺ na bolsa original	Fonte
+Cloreto de sódio 0,9%, Fresenius Kabi Brasil	0 mEq/L	Bula brasileira. A composição contém NaCl e água para injetáveis.
+Glicose 5% em água, Fresenius Kabi Brasil	0 mEq/L	Bula profissional brasileira.
+Glicofisiológica, glicose 5% + NaCl 0,9%, Fresenius Kabi Brasil	0 mEq/L	Bula brasileira dessa combinação específica.
+Ringer simples, Fresenius Kabi Brasil	4,0 mEq/L	Bula profissional brasileira, composição eletrolítica.
+Ringer com lactato, Fresenius Kabi Brasil	4,0 mEq/L	Bula brasileira, composição eletrolítica.
+Plasma-Lyte 148, Baxter	5,0 mEq/L	Rótulo do fabricante nos EUA. Conferir a apresentação brasileira antes de cadastrá-la por marca.
+
+Texto proposto para o campo: “K⁺ do fluido-base antes de adicionar medicamentos (mEq/L)”. Deixar o campo vazio até a digitação ou seleção do produto. Zero é um valor válido e deve ser informado explicitamente.
+
+2. Fosfato
+
+A bula profissional do fosfato de potássio VMG, composto pelos sais monobásico e dibásico, informa, por mL, 1,1 mmol de fósforo e 2 mEq de K⁺. Cada um desses sais tem um átomo de fósforo por unidade de fosfato. Assim, para esse produto, o cálculo usa 1,1 mmol de fosfato/mL. A inscrição “2 mEq/mL” da ampola não deve alimentar o campo de mmol/mL.
+
+Caso de referência proposto: 2,2 mmol de fosfato ÷ 1,1 mmol/mL = 2,0 mL. Esse volume acrescenta 2,0 × 2 = 4,0 mEq de K⁺ ao total das infusões. Enquanto o produto estiver indefinido, mostrar apenas os mmol. Se houver fosfato de potássio em uso, sinalizar o total de K⁺ como incompleto até identificar a concentração.
+
+3. Cálcio elementar
+
+Apresentação	Fator conferido	Base documental
+Gluconato de cálcio 10%, apresentação de 100 mg do sal/mL consultada	9,3 mg de Ca elementar/mL	O rótulo declara expressamente 9,3 mg, equivalentes a 0,465 mEq de cálcio por mL.
+Cloreto de cálcio 10%, apresentação descrita na referência veterinária	27,2 mg de Ca elementar/mL	Valor explícito na tabela de preparações parenterais e na revisão sobre hipoparatireoidismo em cães e gatos.
+
+Decisão proposta: manter o cálcio elementar oculto até identificar o sal e a apresentação em uso. Depois, exibir o resultado com a unidade mg de Ca elementar. Para testar a seleção do sal, 2 mL devem resultar em 18,6 mg com o gluconato citado e 54,4 mg com o cloreto citado.
+
+4. Bicarbonato em mL
+
+Confirmado para NaHCO₃ 8,4%: a bula informa 1.000 mEq/L de HCO₃⁻. Dividindo por 1.000 mL/L, o resultado é 1 mEq/mL. O manual de injetáveis da Secretaria de Saúde do Distrito Federal também registra essa concentração para a ampola de 10 mL e o frasco de 250 mL.
+
+Caso de referência proposto: 5 mEq correspondem a 5 mL da solução original a 8,4%. O rótulo da saída pode ser “Volume a aspirar da solução a 8,4%”. Isso distingue o volume aspirado do volume final após diluição. Até selecionar a concentração, manter a saída em mEq.
+
+5. Mínimos e máximos de digitação
+
+Para os exames, as fontes sustentam faixas de medição de aparelhos identificados. Proponho usá-las para pedir conferência quando o laboratório de origem for desconhecido. Um bloqueio universal poderia rejeitar um resultado válido de outro método.
+
+Campo	Mínimo e máximo documentados	Comportamento proposto
+Excesso de base, BE	−30 a +30 mEq/L, no Abbott i-STAT CG8+	Aceitar sinal negativo, positivo e zero. Fora dessa faixa, pedir conferência do método e da unidade.
+Cálcio ionizado, iCa	0,25 a 2,50 mmol/L, no i-STAT CG8+	Mostrar a unidade junto ao campo. O aparelho também pode fornecer mg/dL, com valores numéricos diferentes.
+Fósforo sérico, P	0,2 a 16,1 mg/dL, no IDEXX Catalyst Dx	Aceitar resultado quantitativo conforme o método. Se o laudo disser “>16,1”, preservar o sinal e impedir que 16,1 seja usado como valor exato.
+K⁺ do fluido-base original	0 a 5 mEq/L nas seis apresentações do item 1	Bloquear negativos. Acima de 5, pedir conferência do rótulo e se a bolsa já foi suplementada. O máximo de 5 vale apenas para essa lista.
+
+6. Textos clínicos que podem permanecer
+
+O tempo de infusão do cálcio precisa acompanhar a indicação e a espécie. Para os dois contextos que consegui conferir, proponho estas redações:
+
+Contexto da tela	Texto proposto	Fonte
+Gato com hipocalcemia, gluconato de cálcio 10% IV	“Administrar lentamente, ao longo de 10–20 minutos, conforme a resposta. Monitorar o ECG, se possível. Se ocorrer bradicardia ou encurtamento do intervalo QT, reduzir a velocidade ou interromper temporariamente.”	BSAVA, 10ª ed., parte A, p. 60, seção de gatos.
+Cão ou gato com cardiotoxicidade por hipercalemia, gluconato de cálcio 10% IV	“Administrar ao longo de 10–15 minutos, com monitorização eletrocardiográfica contínua.”	Revisão veterinária Emergency management of hyperkalemia in dogs and cats — Part 2. Essa fonte sustenta expressamente “ECG contínuo” nessa indicação.
+
+Os demais textos antigos continuam pendentes de comparação com a redação integral da tela.
+
+7. Bryant, BSAVA e concentrações de KCl
+
+* Bryant, Susan (org.). Anesthesia for Veterinary Technicians. Wiley-Blackwell, 2010. ISBN 978-0-8138-0586-3. Localizei o trecho na página 553 do arquivo digital consultado. O texto trata de acidose metabólica no choque, observa que restaurar a perfusão pode corrigir a acidose e apresenta a fórmula 0,3 × déficit de base × peso (kg). Nesse contexto, descreve administrar inicialmente ¼ a ½ do valor calculado e repetir a gasometria em 30 minutos. Para a tela, o detalhe decisivo é o sinal: BE −10 corresponde a déficit de base 10. Um BE positivo não deve ser convertido em déficit tomando seu valor absoluto. Não consigo confirmar que a paginação dessa cópia coincida com a edição impressa.
+* Allerton, Fergus (ed.). BSAVA Small Animal Formulary, Part A: Canine and Feline. 10ª ed., 2020. ISBN 978-1-910443-70-5, conforme o expediente do exemplar consultado. Conferi a página impressa 60, correspondente à página 76 do PDF. Ela distingue cães e gatos. Para cães, descreve gluconato/borogluconato e uma alternativa com cloreto. Para gatos com hipocalcemia, descreve gluconato 10%, tempo de infusão e conduta diante de alterações no ECG. A seção felina dessa página sustenta especificamente o gluconato.
+* KCl 10% = 1,34 mEq de K⁺/mL e KCl 19,1% = 2,56 mEq de K⁺/mL. O primeiro valor consta no manual de injetáveis do HUPE/UERJ e o segundo na bula da Farmarin. A conferência por massa dá o mesmo resultado arredondado: 100 ÷ 74,55 = 1,34 e 191 ÷ 74,55 = 2,56, usando mg de KCl por mL e 74,55 mg/mmol. Cada mmol de KCl fornece 1 mEq de K⁺.
+
+8. Canal de incidente e plantão
+
+Pendente de definição pela equipe. Não consigo confirmar um canal institucional monitorado nem quem está de plantão. Para fechar este item, basta informar o nome do canal e a função responsável por recebê-lo. O contato pessoal fica fora do repositório.
+
+9. Aprovação e assinatura
+
+Pendente até a versão implementada. Os textos acima são propostas para revisão. Os exemplos numéricos são candidatos a casos de referência. A aprovação dos textos e a assinatura dos casos e do termo devem identificar a versão efetivamente revisada pelo responsável clínico. Esta conferência documental não autoriza a reativação.
+```
+
+## Leitura do agente (interpretação, não decisão)
+
+O que o material cobre em relação às pendências da HOMOL-001 e da HOMOL-001.2:
+
+| Pendência | Situação após este material |
+|---|---|
+| Fonte do KCl 1,34 e 2,56 mEq/mL (potássio) | Fontes nomeadas (manual de injetáveis do HUPE/UERJ; bula Farmarin) e conferência por massa. **Falta a referência completa** de cada documento (título, edição/ano, página ou seção). |
+| Bryant: página e ISBN (bicarbonato) | ISBN 978-0-8138-0586-3; trecho na p. 553 **do arquivo digital**; o próprio texto diz que não confirma a paginação impressa. |
+| BSAVA p. 60 e ISBN (cálcio) | ISBN 978-1-910443-70-5; p. 60 impressa (p. 76 do PDF) conferida quanto a espécie e produto. O texto **não repete os números de dose** em vigor (gluconato cão 0,5–1,5 mL/kg, gato 1,0–1,5; cloreto cão 0,05–0,10). |
+| Marca de conferência do aviso de 60 mEq/L (potássio) | **Não tratada.** |
+| Marca formal de conferência do Compendium (fósforo) | **Não tratada.** |
+| Canal de incidente e plantão | **Pendente** (item 8). |
+| Aprovação dos textos e assinatura dos 88 casos e do termo | **Pendente** (item 9). |
+| Dois formatos de exibição (cálcio "5,00 mL"; bicarbonato total com 1 casa) | **Não tratados.** |
+| Redação do texto do fósforo na faixa 1,5 a < 3,0 | **Não tratada.** |
+| Complementos (HOMOL-001.2): K⁺ do fluido-base, fosfato em mL, cálcio elementar, bicarbonato em mL, faixas de digitação, textos antigos | Propostas e fontes entregues nos itens 1 a 6. |
+
+## Pontos em aberto para o dono
+
+1. **Adoção.** O dono adota os itens 1 a 7 como decisões suas, com as fontes conferidas por ele?
+2. **K⁺ do fluido-base.** Na rodada final a resposta foi "Lista de fluidos"; este material propõe manter o campo digitável nesta rodada. Qual vale para a HOMOL-001.2: só digitável, ou digitável com a lista do item 1 como atalho?
+3. **Faixas de digitação (item 5).** Na rodada final a resposta foi "Vou definir tetos"; este material propõe pedir conferência em vez de bloquear. Falta definir o que fazer com BE negativo muito próximo de zero (achado UX-ELE-03 do QA: BE −0,0000001 gera "de 0 a 0 mEq").
+4. **Texto de hipercalemia (item 6).** A calculadora homologada não tem indicação de hipercalemia; o módulo de cálcio trata hipocalcemia. Incluir esse contexto é escopo novo. Entra ou fica fora?
+5. **Tempo de infusão em cão com hipocalcemia.** O item 6 só traz redação para gato. Sem fonte conferida, a tela não mostra tempo de infusão para cão.
+6. **Plasma-Lyte 148.** A fonte é rótulo dos EUA; o próprio texto pede conferir a apresentação brasileira antes de cadastrar por marca.
+7. **Referências completas** das bulas, rótulos e manuais citados (itens 1 a 4 e 7) e das duas revisões citadas sem dados bibliográficos (hipoparatireoidismo; "Emergency management of hyperkalemia in dogs and cats — Part 2").

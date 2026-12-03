@@ -18,7 +18,8 @@
         "weight-history-safety.spec.ts",
         "iris-unificada.spec.ts",
         "accessibility-axe.spec.ts",
-        "accessibility-keyboard.spec.ts"
+        "accessibility-keyboard.spec.ts",
+        "planilha-pdf-download.spec.ts"
       ]
     },
     "cross-browser": {

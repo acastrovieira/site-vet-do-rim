@@ -1,10 +1,10 @@
 /**
  * Geração de PDF da planilha evolutiva laboratorial.
  * Usa jspdf + jspdf-autotable para layout tabular formatado.
+ * As duas bibliotecas são carregadas só no clique de "Exportar PDF"
+ * (`await import(...)`), fora do JavaScript inicial da rota (ITER-006, AC6).
  */
 
-import jsPDF from 'jspdf'
-import autoTable from 'jspdf-autotable'
 import type { FreePatient, FreeLabExam } from './types'
 import { getParamCategory, CATEGORY_ORDER } from './categories'
 import { getLabReferenceStatus } from './reference-status'
@@ -20,6 +20,10 @@ export async function exportToPdf(
   patient: FreePatient,
   exams: FreeLabExam[]
 ): Promise<void> {
+  const [{ default: jsPDF }, { default: autoTable }] = await Promise.all([
+    import('jspdf'),
+    import('jspdf-autotable'),
+  ])
   const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' })
 
   // ─── Cabeçalho ─────────────────────────────────────────────────────────

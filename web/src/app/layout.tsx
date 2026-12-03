@@ -1,7 +1,6 @@
 import { Inter, Playfair_Display } from 'next/font/google'
 import type { Metadata } from 'next'
 import { PostHogProvider } from '@/components/providers/PostHogProvider'
-import { MotionPreferencesProvider } from '@/components/providers/MotionPreferencesProvider'
 import { WhatsAppFloat } from '@/components/marketing/WhatsAppFloat'
 import { CookieBanner } from '@/components/ui/CookieBanner'
 import './globals.css'
@@ -92,13 +91,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {supabaseUrl && <link rel="dns-prefetch" href={supabaseUrl} />}
       </head>
       <body className="min-h-full flex flex-col transition-colors duration-300">
-        <MotionPreferencesProvider>
-          <PostHogProvider>
-            {children}
-          </PostHogProvider>
-          <WhatsAppFloat />
-          <CookieBanner />
-        </MotionPreferencesProvider>
+        <PostHogProvider>
+          {children}
+        </PostHogProvider>
+        <WhatsAppFloat />
+        <CookieBanner />
       </body>
     </html>
   )

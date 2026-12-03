@@ -4,8 +4,8 @@
 // (só `node:*` e `typescript` para AST); conferido por guardrails-sem-import.test.ts.
 // Tema: componentes, textos de interface e templates de e-mail.
 import assert from 'node:assert/strict'
-import { readFileSync, statSync } from 'node:fs'
-import { resolve } from 'node:path'
+import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { relative, resolve } from 'node:path'
 import test from 'node:test'
 
 // Diretório `tests/unit`: os caminhos relativos dos testes movidos continuam válidos.
@@ -82,7 +82,7 @@ test('root errors, private-route contact controls and animation timers fail safe
   const whatsapp = readFileSync(resolve(webRoot, 'src/components/marketing/WhatsAppFloat.tsx'), 'utf8')
   const demo = readFileSync(resolve(webRoot, 'src/components/marketing/ProductDemo.tsx'), 'utf8')
   const motionActivity = readFileSync(resolve(webRoot, 'src/hooks/useMotionActivity.ts'), 'utf8')
-  const motionProvider = readFileSync(resolve(webRoot, 'src/components/providers/MotionPreferencesProvider.tsx'), 'utf8')
+  const toast = readFileSync(resolve(webRoot, 'src/components/ui/Toast.tsx'), 'utf8')
 
   assert.match(rootError, /<html lang="pt-BR">/)
   assert.match(rootError, /<body/)
@@ -98,7 +98,94 @@ test('root errors, private-route contact controls and animation timers fail safe
   assert.match(motionActivity, /IntersectionObserver/)
   assert.match(motionActivity, /window\.addEventListener\('blur'/)
   assert.match(motionActivity, /media\.removeEventListener\('change'/)
-  assert.match(motionProvider, /<MotionConfig reducedMotion="user">/)
+  // ITER-006 (AC7, D6): o provedor raiz saiu; a mesma asserção vale em cada consumidor vivo.
+  assert.match(demo, /<MotionConfig reducedMotion="user">/)
+  assert.match(toast, /<MotionConfig reducedMotion="user">/)
+})
+
+// ---------------------------------------------------------------------------
+// ITER-006 (AC6, AC7): varreduras de `src` por import de `framer-motion` e de `jspdf`
+// ---------------------------------------------------------------------------
+
+function listSourceFiles(dir: string): string[] {
+  const files: string[] = []
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = resolve(dir, entry.name)
+    if (entry.isDirectory()) files.push(...listSourceFiles(full))
+    else if (/\.(?:ts|tsx|js|jsx|mjs|cjs)$/.test(entry.name)) files.push(full)
+  }
+  return files.sort()
+}
+
+// `import x from 'm'`, `import { a } from "m"`, `import * as x from 'm'`, `import 'm'` e
+// `export … from 'm'` (estáticos). `import('m')` dinâmico NÃO casa (não tem `from` nem espaço).
+function staticImportPattern(moduleNames: string[]) {
+  const names = moduleNames.map((name) => name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')
+  return new RegExp(`(?:^|\\n)\\s*(?:import|export)\\s+(?:type\\s+)?(?:[^'";]*?\\s+from\\s+)?['"](?:${names})(?:/[^'"]*)?['"]`)
+}
+
+const MOTION_IMPORT = staticImportPattern(['framer-motion', 'motion'])
+const JSPDF_STATIC_IMPORT = staticImportPattern(['jspdf', 'jspdf-autotable'])
+
+test('import patterns of the src scans match synthetic samples (they cannot pass by a broken regex)', () => {
+  for (const sample of [
+    "import jsPDF from 'jspdf'",
+    'import autoTable from "jspdf-autotable"',
+    "import { jsPDF } from 'jspdf'",
+    "import * as pdf from 'jspdf'",
+    "import 'jspdf-autotable'",
+    "export { jsPDF } from 'jspdf'",
+    "// cabeçalho\nimport {\n  jsPDF,\n} from 'jspdf'",
+  ]) {
+    assert.match(sample, JSPDF_STATIC_IMPORT, sample)
+  }
+  for (const sample of [
+    "const { jsPDF } = await import('jspdf')",
+    "import('jspdf-autotable')",
+    "import { foo } from 'jspdfx'",
+    "import { foo } from './jspdf-helpers'",
+  ]) {
+    assert.doesNotMatch(sample, JSPDF_STATIC_IMPORT, sample)
+  }
+  assert.match("import { motion, AnimatePresence, MotionConfig } from 'framer-motion'", MOTION_IMPORT)
+  assert.match("import { MotionConfig } from 'motion/react'", MOTION_IMPORT)
+  assert.doesNotMatch("import { useMotionActivity } from '@/hooks/useMotionActivity'", MOTION_IMPORT)
+})
+
+test('every src file that imports framer-motion wraps its motion in MotionConfig reducedMotion="user"', () => {
+  const webRoot = resolve(testsUnitDir, '../..')
+  const files = listSourceFiles(resolve(webRoot, 'src'))
+  assert.ok(files.length >= 100, `varredura de src com poucos arquivos (${files.length})`)
+  const importers = files.filter((file) => MOTION_IMPORT.test(readFileSync(file, 'utf8')))
+  const importerPaths = importers.map((file) => relative(webRoot, file).replaceAll('\\', '/'))
+  // Piso: os dois consumidores vivos (ProductDemo e Toast); a lista não pode ficar vazia.
+  assert.ok(importers.length >= 2, `importadores de framer-motion: ${importerPaths.join(', ')}`)
+  assert.ok(importerPaths.includes('src/components/marketing/ProductDemo.tsx'))
+  assert.ok(importerPaths.includes('src/components/ui/Toast.tsx'))
+  for (const [index, file] of importers.entries()) {
+    assert.match(
+      readFileSync(file, 'utf8'),
+      /<MotionConfig reducedMotion="user">/,
+      `${importerPaths[index]} importa framer-motion sem <MotionConfig reducedMotion="user">`,
+    )
+  }
+  // O layout raiz não volta a carregar framer-motion (direto ou pelo provedor removido).
+  const layout = readFileSync(resolve(webRoot, 'src/app/layout.tsx'), 'utf8')
+  assert.doesNotMatch(layout, /framer-motion|MotionPreferencesProvider|MotionConfig/)
+})
+
+test('jspdf and jspdf-autotable are never imported statically in src (loaded only on PDF export)', () => {
+  const webRoot = resolve(testsUnitDir, '../..')
+  const files = listSourceFiles(resolve(webRoot, 'src'))
+  assert.ok(files.length >= 100, `varredura de src com poucos arquivos (${files.length})`)
+  const offenders = files
+    .filter((file) => JSPDF_STATIC_IMPORT.test(readFileSync(file, 'utf8')))
+    .map((file) => relative(webRoot, file))
+  assert.deepEqual(offenders, [], `import estático de jspdf: ${offenders.join(', ')}`)
+  // Positiva: o carregamento dinâmico continua no ponto de exportação.
+  const pdfExport = readFileSync(resolve(webRoot, 'src/lib/lab-free/pdf-export.ts'), 'utf8')
+  assert.match(pdfExport, /import\('jspdf'\)/)
+  assert.match(pdfExport, /import\('jspdf-autotable'\)/)
 })
 
 test('public marketing excludes unverified metrics and nominal clinical testimonials', () => {

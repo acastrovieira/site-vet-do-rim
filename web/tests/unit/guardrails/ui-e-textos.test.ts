@@ -5,7 +5,7 @@
 // Tema: componentes, textos de interface e templates de e-mail.
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
-import { relative, resolve } from 'node:path'
+import { join, relative, resolve } from 'node:path'
 import test from 'node:test'
 
 // Diretório `tests/unit`: os caminhos relativos dos testes movidos continuam válidos.
@@ -188,9 +188,37 @@ test('jspdf and jspdf-autotable are never imported statically in src (loaded onl
   assert.match(pdfExport, /import\('jspdf-autotable'\)/)
 })
 
+/**
+ * ITER-006 (AC10, AC12): conjunto de fontes da home (`page.tsx` + seções e dados
+ * em `src/components/marketing/home/`), pela regra de
+ * `tests/unit/support/home-sources.json`. Inline porque guardrails só importam
+ * `node:*` e `typescript` (guardrails-sem-import.test.ts); mesma regra de
+ * `support/home-sources.ts`: page + todo .ts/.tsx da pasta, recursivo, em
+ * ordem, com piso `minFiles`.
+ */
+function readHomeSourcesInline(): Array<{ path: string; source: string }> {
+  const manifest = JSON.parse(readFileSync(resolve(testsUnitDir, 'support/home-sources.json'), 'utf8')) as {
+    page: string
+    dir: string
+    minFiles: number
+  }
+  const files: string[] = []
+  const walk = (dir: string) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const full = join(dir, entry.name)
+      if (entry.isDirectory()) walk(full)
+      else if (/\.tsx?$/.test(entry.name)) files.push(full)
+    }
+  }
+  walk(resolve(webRoot, manifest.dir))
+  const paths = [resolve(webRoot, manifest.page), ...files.sort()]
+  assert.ok(paths.length >= manifest.minFiles, `conjunto da home com ${paths.length} arquivos (mínimo ${manifest.minFiles})`)
+  return paths.map((path) => ({ path: relative(webRoot, path), source: readFileSync(path, 'utf8') }))
+}
+
 test('public marketing excludes unverified metrics and nominal clinical testimonials', () => {
   const webRoot = resolve(testsUnitDir, '../..')
-  const home = readFileSync(resolve(webRoot, 'src/app/page.tsx'), 'utf8')
+  const home = readHomeSourcesInline().map((file) => file.source).join('\n')
   const principles = readFileSync(resolve(webRoot, 'src/components/marketing/AnimatedStats.tsx'), 'utf8')
   const evidencePolicy = readFileSync(resolve(webRoot, 'src/components/marketing/TestimonialsCarousel.tsx'), 'utf8')
   const demo = readFileSync(resolve(webRoot, 'src/components/marketing/ProductDemo.tsx'), 'utf8')
@@ -210,8 +238,12 @@ test('rendered logos use bounded optimized derivatives', () => {
     'src/components/ui/VetDoRimLogo.tsx',
     'src/components/marketing/Header.tsx',
     'src/components/marketing/Footer.tsx',
-    'src/app/page.tsx',
-  ].map((path) => readFileSync(resolve(webRoot, path), 'utf8')).join('\n')
+  ].map((path) => readFileSync(resolve(webRoot, path), 'utf8'))
+    // ITER-006 (AC8, AC10): `page.tsx` mais as seções da home.
+    .concat(readHomeSourcesInline().map((file) => file.source))
+    .join('\n')
+  // Positiva: a home continua citando o símbolo em WebP (a negativa não roda cega).
+  assert.match(sources, /src="\/logo\/symbol-gold\.webp"/)
 
   for (const legacyAsset of [
     '/logo/5.png',

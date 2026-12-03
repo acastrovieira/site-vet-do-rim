@@ -4,8 +4,8 @@
 // (só `node:*` e `typescript` para AST); conferido por guardrails-sem-import.test.ts.
 // Tema: CSP, cabeçalhos de segurança, next.config e vercel.json.
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
+import { readdirSync, readFileSync } from 'node:fs'
+import { join, relative, resolve } from 'node:path'
 import test from 'node:test'
 
 // Diretório `tests/unit`: os caminhos relativos dos testes movidos continuam válidos.
@@ -203,6 +203,45 @@ test('inventário: toda página e rota de documento está classificada; o layout
   const staticBody = theme.match(/export function StaticDocumentTheme[\s\S]*?\n\}/)?.[0] ?? ''
   assert.ok(staticBody, 'StaticDocumentTheme não encontrado')
   assert.doesNotMatch(staticBody, /headers|nonce/)
+})
+
+test('home classe B: page.tsx mantém StaticDocumentTheme; seções da home sem headers()/cookies()/nonce nem use client [guardrail]', () => {
+  // ITER-006 (AC10, T6b.7): o inventário da CSP híbrida lê só a página e os
+  // layouts. Com a home cortada em `src/components/marketing/home/`, um
+  // `headers()` numa seção tornaria `/` dinâmica sem que a negativa da página
+  // visse. Conjunto pela regra de tests/unit/support/home-sources.json (inline:
+  // guardrails só importam node:* e typescript).
+  const manifest = JSON.parse(readFileSync(resolve(testsUnitDir, 'support/home-sources.json'), 'utf8')) as {
+    page: string
+    dir: string
+    minFiles: number
+  }
+  const sectionFiles: string[] = []
+  const walk = (dir: string) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const full = join(dir, entry.name)
+      if (entry.isDirectory()) walk(full)
+      else if (/\.tsx?$/.test(entry.name)) sectionFiles.push(full)
+    }
+  }
+  walk(resolve(webRoot, manifest.dir))
+  const paths = [resolve(webRoot, manifest.page), ...sectionFiles.sort()]
+  assert.ok(paths.length >= manifest.minFiles, `conjunto da home com ${paths.length} arquivos (mínimo ${manifest.minFiles})`)
+
+  const forbidden = /next\/headers|headers\(\)|cookies\(\)|x-nonce|NonceDocumentTheme/
+  assert.match("import { headers } from 'next/headers'", forbidden, 'autoteste da regex')
+  for (const path of paths) {
+    const source = cspHybridCode(readFileSync(path, 'utf8'))
+    assert.doesNotMatch(source, forbidden, relative(webRoot, path))
+  }
+  for (const path of sectionFiles) {
+    assert.doesNotMatch(readFileSync(path, 'utf8'), /^\s*['"]use client['"]/m, `${relative(webRoot, path)}: use client`)
+  }
+  // Positivas: o tema estático e o JSON-LD continuam na página.
+  const page = readFileSync(resolve(webRoot, manifest.page), 'utf8')
+  assert.match(page, /<StaticDocumentTheme\b/)
+  assert.match(page, /type="application\/ld\+json"/)
+  assert.match(page, /export const metadata\b/)
 })
 
 test('portão do documento com nonce: navegação vinda de documento público recarrega uma vez; nunca em laço [guardrail]', () => {

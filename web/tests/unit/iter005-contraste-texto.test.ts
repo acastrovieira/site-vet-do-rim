@@ -18,6 +18,7 @@ import {
   toHex,
   truncate2,
 } from './support/contrast.ts'
+import { readHomeSources } from './support/home-sources.ts'
 
 const webRoot = resolve(import.meta.dirname, '../..')
 const theme = loadProjectTheme(webRoot)
@@ -143,7 +144,13 @@ test('AC2: metadados do /blog no escuro (dark:text-white/60 sobre dark:bg-white/
 })
 
 test('AC2: horário dos artigos da home sem cor fixa #7A9BC8 em style inline', () => {
-  assert.doesNotMatch(read('src/app/page.tsx'), /artigo-time[^>]*style=\{\{\s*color:\s*'#7A9BC8'/)
+  // ITER-006 (AC10): vale para cada arquivo do conjunto da home; a classe
+  // `artigo-time` tem de existir em algum deles (senão a negativa fica cega).
+  const home = readHomeSources(webRoot)
+  for (const file of home) {
+    assert.doesNotMatch(file.source, /artigo-time[^>]*style=\{\{\s*color:\s*'#7A9BC8'/, file.path)
+  }
+  assert.ok(home.some((file) => /className="artigo-time /.test(file.source)), 'artigo-time ausente da home')
 })
 
 test('AC2 (1.4.11): ícones de ação text-slate-300 viram text-slate-500 (≥ 3:1 sobre branco)', () => {

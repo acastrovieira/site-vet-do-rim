@@ -1,0 +1,6 @@
+{
+  "descricao": "ITER-006 (AC10, AC12): conjunto de fontes da home lido pelos testes textuais. page = página; dir = seções e dados cortados de page.tsx (todo .ts/.tsx, recursivo). minFiles = 1 + 12; o leitor falha abaixo disso. Lido por readFileSync nos guardrails (que só importam node:* e typescript) e por support/home-sources.ts nos demais testes; as duas leituras seguem a mesma regra.",
+  "page": "src/app/page.tsx",
+  "dir": "src/components/marketing/home",
+  "minFiles": 13
+}

@@ -1,14 +1,23 @@
 # 01 — Especificação clínica versionada: Reposição Eletrolítica
 
 - **Story:** `HOMOL-001` (artefato 1; `clinical-engine-revalidation-plan.md` §11 item 1; checklist §3 item 1). Refeito em 2026-12-03 (tarefa A-R1) com as regras da "Revisão clínica do dono após conferência das obras (2026-12-03)", que prevalece sobre as decisões anteriores.
-- **Motor:** `eletrolitos` · **Versão:** `eletrolitos-1.0.0` · **Conjunto de fontes:** `eletrolitos-fontes-PENDENTE`
+- **Motor:** `eletrolitos` · **Versão:** `eletrolitos-1.1.0` · **Conjunto de fontes:** `eletrolitos-fontes-PENDENTE`
 - **Estado:** `blocked` (página contida por `ClinicalReviewNotice` + `noindex`; nada em produção)
 - **Redação técnica:** @dev (Dex), 2026-12-03, a partir das decisões do dono registradas na story e do código existente. **Nenhuma regra, valor, limite ou fonte foi criado por agente (Artigo IV).** Nenhum agente teve acesso às obras citadas; o status de cada fonte é o que o dono declarou (`02-registro-de-fontes.md`).
 - **Assinatura do dono:** PENDENTE (no termo, `08-termo-de-homologacao.md`).
 
+## 0. Histórico de versões (AC11)
+
+| Versão | Situação | O que mudou |
+|---|---|---|
+| `eletrolitos-1.0.0` | **rascunho, nunca assinado nem publicado** | primeira redação do motor novo (Ondas B, C e F) |
+| `eletrolitos-1.1.0` | versão a assinar (decisão do @po, 2026-12-03) | veredito do teto em aritmética decimal exata (CLIN-ELE-01) e leitura sem perda (PARSE-ELE-01); respostas finais do dono de 2026-12-03 (Onda E) |
+
+Regra: toda mudança de regra, veredito, fórmula, tabela, coeficiente, limite, faixa, fonte, aviso, texto clínico ou arredondamento gera nova `engineVersion` **antes** da assinatura; o dono assina uma versão específica; mudança depois de assinada exige nova assinatura.
+
 ## 1. Escopo
 
-| Entra (motor `eletrolitos-1.0.0`) | Fica de fora |
+| Entra (motor `eletrolitos-1.1.0`) | Fica de fora |
 |---|---|
 | **Potássio (K⁺):** KCl pela tabela 5-2 (p. 107) declarada pelo dono, no frasco principal; teto **único** de 0,5 mEq/kg/h sobre o K total (K⁺ do fluido-base + KCl), antes do arredondamento; bloqueio K⁺ ≥ 5,0 mEq/L (P1); aviso fixo de diurese e função renal (P2); aviso de que fosfato de potássio e outras infusões simultâneas não estão somados; na faixa K⁺ < 2,0, aviso de que a concentração passa de 60 mEq/L e do risco em acesso periférico | **Magnésio:** contido, fora do escopo (P4). Sem regra nem valor neste pacote |
 | **Bicarbonato (HCO₃⁻):** NaHCO₃ = 0,3 × peso × déficit de base; extremos 25% e 50%; o sistema não escolhe a fração | **Fósforo 0,045 mmol/kg/h ("grave"):** pendente de fonte, não oferecido (resposta A) |

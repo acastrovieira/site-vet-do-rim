@@ -1,4 +1,4 @@
-// HOMOL-001 AC11–AC13, AC15 e ELE-GER-01..03: golden cases do motor `eletrolitos-1.0.0`
+// HOMOL-001 AC11–AC13, AC15 e ELE-GER-01..03: golden cases do motor `eletrolitos-1.1.0`
 // (`src/lib/reposicao-eletrolitica-calculator.ts`) contra a fixture assinável
 // (`support/homologacao/eletrolitos.golden.ts`, mesma tabela do artefato 04).
 //

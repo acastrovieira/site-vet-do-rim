@@ -1,7 +1,7 @@
 # 09 — Plano de monitoramento, incidente, suspensão imediata e rollback fail-closed: Reposição Eletrolítica
 
 - **Story:** `HOMOL-001` (artefato 9; plano §9; checklist §3 item 9). Revisto em 2026-12-03 (tarefa A-R1): sem regra clínica; só as referências às perguntas foram renumeradas para a lista vigente da story.
-- **Motor:** `eletrolitos-1.0.0` · **Estado atual:** `blocked`
+- **Motor:** `eletrolitos-1.1.0` · **Estado atual:** `blocked`
 - **Estado deste documento:** RASCUNHO. Canal de incidente, plantão e a escolha do interruptor (pergunta 14) são do dono.
 
 ## 1. Mecanismo de suspensão (AC27)

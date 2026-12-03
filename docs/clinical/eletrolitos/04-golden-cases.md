@@ -1,7 +1,7 @@
 # 04 — Golden cases e casos de borda para assinatura: Reposição Eletrolítica
 
 - **Story:** `HOMOL-001` (artefato 4; plano §5.2 a §5.5; checklist §3 item 4). Refeito em 2026-12-03 (tarefa A-R1) com as regras da "Revisão clínica do dono após conferência das obras (2026-12-03)".
-- **Motor:** `eletrolitos-1.0.0` · **Fontes:** `eletrolitos-fontes-PENDENTE` · **Estado:** `blocked`
+- **Motor:** `eletrolitos-1.1.0` · **Fontes:** `eletrolitos-fontes-PENDENTE` · **Estado:** `blocked`
 - **Fixture executável (mesmos IDs):** `web/tests/unit/support/homologacao/eletrolitos.golden.ts`, com `assinado: false` em todos os casos. Só o dono troca para `true`, junto com a assinatura nesta tabela.
 - **Origem dos valores:** só as regras da revisão do dono (itens 1 a 4), P1, P2, a resposta A e os padrões conservadores das perguntas abertas, como registrados na story. Nada foi estimado a olho. Os 65 casos da story foram recalculados de forma independente pelo @po e os 3 do aviso de concentração (K28 a K30, decisão do dono de 2026-12-03) foram calculados pelo @dev pelas mesmas regras; regenerados pelo @dev por um script fora do repositório (A-R2) e são conferidos pelo motor novo com igualdade exata em `web/tests/unit/homologacao-eletrolitos.test.ts` (potássio, bicarbonato, cálcio, entradas inválidas; o fósforo, na Onda F).
 - **Assinatura do dono:** coluna "Assinatura" = `PENDENTE` em todas as linhas. Para assinar, o dono troca `PENDENTE` por `nome / CRMV / AAAA-MM-DD` e põe `assinado: true` no caso correspondente da fixture. A Onda D não abre com nenhum `PENDENTE` (AC28).

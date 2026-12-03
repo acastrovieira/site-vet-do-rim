@@ -1,7 +1,7 @@
 # 07 — Parecer de privacidade/LGPD: Reposição Eletrolítica
 
 - **Story:** `HOMOL-001` (artefato 7; checklist §3 item 7; invariante 7 de `.claude/CLAUDE.md`). Atualizado em 2026-12-03 (tarefa A-R1) só para os campos da revisão do dono; nenhuma regra clínica neste artefato.
-- **Motor:** `eletrolitos-1.0.0` · **Redação:** @dev, 2026-12-03, com evidência por grep e leitura em `f3ab9cd` (código da calculadora igual ao de `4b4dc69`)
+- **Motor:** `eletrolitos-1.1.0` · **Redação:** @dev, 2026-12-03, com evidência por grep e leitura em `f3ab9cd` (código da calculadora igual ao de `4b4dc69`)
 - **Estado:** RASCUNHO técnico; aprovação do responsável de privacidade e do dono no termo (`08`).
 
 ## 1. O que a calculadora recebe

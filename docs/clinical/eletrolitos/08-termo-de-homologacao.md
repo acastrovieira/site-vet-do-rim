@@ -3,7 +3,7 @@
 Status: AGUARDANDO ASSINATURA
 
 - **Story:** `HOMOL-001` (artefato 8; checklist §3 item 8 e §4). Refeito em 2026-12-03 (tarefa A-R1) com as regras da "Revisão clínica do dono após conferência das obras (2026-12-03)".
-- **Versão do motor:** `eletrolitos-1.0.0`
+- **Versão do motor:** `eletrolitos-1.1.0`
 - **sourceSetVersion:** `eletrolitos-fontes-PENDENTE`
 - **Commit do pacote:** [PREENCHER NA ONDA D]
 - **Data:** [PREENCHER NA ONDA D]

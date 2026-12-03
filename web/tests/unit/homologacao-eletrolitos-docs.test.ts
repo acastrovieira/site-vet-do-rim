@@ -34,14 +34,14 @@ export const RULE_IDS = [
 ] as const
 
 const ARTEFATOS: Record<string, readonly string[]> = {
-  '01-especificacao-clinica.md': ['# 01 — Especificação clínica versionada', '`eletrolitos-1.0.0`', '**Estado:** `blocked`', '## 1. Escopo', '## 2. Regras (`ruleId`)', '## 3. Ordem das operações e comparação com o teto (D-T2)', '## 4. Arredondamento de apresentação', '## 5. Limites de entrada', '## 6. Inventário dos textos clínicos exibidos', '## 7. Regras revogadas (não vigentes)', '### 7.2 Delta em relação à linha de base antiga (AC14)', 'decisão de implementação do dono'],
+  '01-especificacao-clinica.md': ['# 01 — Especificação clínica versionada', '`eletrolitos-1.1.0`', '**Estado:** `blocked`', '## 1. Escopo', '## 2. Regras (`ruleId`)', '## 3. Ordem das operações e comparação com o teto (D-T2)', '## 4. Arredondamento de apresentação', '## 5. Limites de entrada', '## 6. Inventário dos textos clínicos exibidos', '## 7. Regras revogadas (não vigentes)', '### 7.2 Delta em relação à linha de base antiga (AC14)', 'decisão de implementação do dono'],
   '02-registro-de-fontes.md': ['# 02 — Registro imutável de fontes', '`eletrolitos-fontes-PENDENTE`', '## Fontes vigentes (como declaradas pelo dono)', '## Notas, não fontes de regra', '## Uma entrada por regra', 'Nenhum agente teve acesso às obras', 'ISBN 978-1-4377-0654-3', 'não usado pelo sistema'],
   '03-matriz-inputs-regras-bloqueios.md': ['# 03 — Matriz de inputs', '## 1. Inputs por módulo', '## 2. Condições de `blocked`', '## 3. Avisos', 'ELE_SUSPENSO', 'ELE_ENTRADA_INVALIDA', 'ELE_K_HIPERCALEMIA', 'ELE_K_ACIMA_TETO', 'ELE_CA_DOSE_FORA_DA_FAIXA', 'ELE_CA_PRODUTO_PENDENTE', 'ELE_CA_PRODUTO_DESCONHECIDO', 'ELE_P_SEM_CALCULO_IV`', 'ELE_P_SEM_CALCULO_IV_ACIMA', '`kFluidoBaseMeqL`', '`deficitBaseMeqL`', '`caIonizado`', '`especie`'],
   '04-golden-cases.md': ['# 04 — Golden cases', 'eletrolitos.golden.ts', '## Potássio', '## Bicarbonato', '## Cálcio', '## Fósforo IV', '## Entradas inválidas e limites', '**68 golden**'],
   '05-evidencias-suite.md': ['# 05 — Suíte automatizada e evidência', '## Suítes', '## Execuções'],
   '06-matriz-rastreabilidade.md': ['# 06 — Matriz de rastreabilidade', '## 1. fonte → regra → código → teste → interface', '## 2. Valor no motor × fonte declarada'],
   '07-parecer-lgpd.md': ['# 07 — Parecer de privacidade/LGPD', 'PostHogProvider.tsx', 'K⁺ do fluido-base', 'déficit de base', 'cálcio ionizado', 'envio nativo'],
-  '08-termo-de-homologacao.md': ['# 08 — Termo de homologação', 'Status: ', '`eletrolitos-1.0.0`', '## 1. Escopo exato', '## 3. Ressalvas ao plano de revalidação', '## 4. Assinatura', 'Nome / CRMV'],
+  '08-termo-de-homologacao.md': ['# 08 — Termo de homologação', 'Status: ', '`eletrolitos-1.1.0`', '## 1. Escopo exato', '## 3. Ressalvas ao plano de revalidação', '## 4. Assinatura', 'Nome / CRMV'],
   '09-plano-monitoramento-rollback.md': ['# 09 — Plano de monitoramento', 'eletrolitos-state.ts', 'ELETROLITOS_ESTADO', 'ELE_SUSPENSO', '## 5. Log permitido'],
   'PARA-O-DONO.md': ['## 1. Casos de referência', '## 2. Valor no sistema × o que conferir na obra', '## 3. Perguntas em aberto', '## 4. O que assinar e onde'],
 }

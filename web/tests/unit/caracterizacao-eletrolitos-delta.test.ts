@@ -1,5 +1,5 @@
 // HOMOL-001 AC14 (d, e): delta entre a linha de base congelada (`eletrolitos.cases.ts`, código
-// antigo, hoje em `reposicao-eletrolitica-legado.ts`) e o motor novo `eletrolitos-1.0.0`.
+// antigo, hoje em `reposicao-eletrolitica-legado.ts`) e o motor novo `eletrolitos-1.1.0`.
 //
 // O que é comparado: os 39 casos de POTÁSSIO da linha de base, executados no motor novo com
 // `kFluidoBaseMeqL = 0` e o estado `pilot` (só aqui; o estado versionado continua `blocked`).

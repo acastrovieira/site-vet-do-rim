@@ -1,7 +1,7 @@
 # 03 — Matriz de inputs, unidades canônicas, regras e bloqueios: Reposição Eletrolítica
 
 - **Story:** `HOMOL-001` (artefato 3; plano §3 e §4; checklist §3 item 3). Refeito em 2026-12-03 (tarefa A-R1) com as regras da "Revisão clínica do dono após conferência das obras (2026-12-03)".
-- **Motor:** `eletrolitos-1.0.0` · **Fontes:** `eletrolitos-fontes-PENDENTE` · **Estado:** `blocked`
+- **Motor:** `eletrolitos-1.1.0` · **Fontes:** `eletrolitos-fontes-PENDENTE` · **Estado:** `blocked`
 - **Contrato:** `ClinicalEngineResult<T>` (plano §4; `web/src/lib/clinical/engine-result.ts`): `ok` traz `value`, `engineVersion`, `sourceSetVersion`, `reviewedRuleIds`; `blocked` traz só `reasonCode`, `userMessage`, `missingOrInvalidFields` (nenhum número de dose, resultado parcial ou valor anterior).
 - **Código (Onda B):** `web/src/lib/reposicao-eletrolitica-calculator.ts` (`calcularPotassio` `:137`, `calcularBicarbonato` `:225`, `calcularCalcio` `:317`, `calcularFosforoIV` `:395`; mensagens de bloqueio em `ELETROLITOS_MENSAGENS`, iguais ao inventário do `01` §6); estado em `web/src/lib/clinical/eletrolitos-state.ts`; leitor do formulário em `web/src/lib/forms/eletrolitos-form.ts`. Cada linha abaixo é exercida por `web/tests/unit/homologacao-eletrolitos.test.ts` e `web/tests/unit/eletrolitos-form.test.ts`.
 - Nenhum input, limite ou bloqueio foi criado por agente: cada linha cita a decisão do dono, o padrão conservador registrado na story ou o código existente (`01-especificacao-clinica.md` §2).

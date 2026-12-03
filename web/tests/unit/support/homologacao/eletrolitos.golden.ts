@@ -1,4 +1,4 @@
-// Golden cases da Reposição Eletrolítica (HOMOL-001, artefato 4; motor `eletrolitos-1.0.0`).
+// Golden cases da Reposição Eletrolítica (HOMOL-001, artefato 4; motor `eletrolitos-1.1.0`).
 //
 // Fonte dos valores: a tabela "Golden cases propostos" da story
 // `docs/stories/HOMOL-001.homologacao-reposicao-eletrolitica.md`, recalculada pelo @po com as

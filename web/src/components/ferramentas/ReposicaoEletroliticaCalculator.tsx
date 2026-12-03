@@ -1,6 +1,6 @@
 'use client'
 
-// Reposição Eletrolítica, motor `eletrolitos-1.0.0` (HOMOL-001, Ondas C e F; AC18–AC23, AC32 c).
+// Reposição Eletrolítica, motor `eletrolitos-1.1.0` (HOMOL-001, Ondas C e F; AC18–AC23, AC32 c).
 //
 // CONTIDA: nenhuma página monta este componente enquanto `ELETROLITOS_ESTADO` não for liberado
 // com o termo assinado (Onda D; guardrails em tests/unit/guardrails/). Mesmo montado, o motor

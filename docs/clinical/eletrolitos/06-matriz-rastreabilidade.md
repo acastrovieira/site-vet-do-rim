@@ -1,13 +1,13 @@
 # 06 — Matriz de rastreabilidade: Reposição Eletrolítica
 
 - **Story:** `HOMOL-001` (artefato 6; plano §10 e §11 item 6; checklist §3 item 6). Refeito em 2026-12-03 (tarefa A-R1) com as regras da "Revisão clínica do dono após conferência das obras (2026-12-03)".
-- **Motor:** `eletrolitos-1.0.0` · **Fontes:** `eletrolitos-fontes-PENDENTE`
+- **Motor:** `eletrolitos-1.1.0` · **Fontes:** `eletrolitos-fontes-PENDENTE`
 - O teste `web/tests/unit/homologacao-eletrolitos-docs.test.ts` falha se um `ruleId` do motor não está nesta matriz, se um `ruleId` desta matriz não existe no código ou se um `ruleId` não tem golden case. As regras `ELE-P-*` existem no código desde a Onda F (`calcularFosforoIV`).
 - Nenhum agente teve acesso às obras: a coluna de resultado da seção 2 é só do dono.
 
 ## 1. fonte → regra → código → teste → interface
 
-Código: `web/src/lib/reposicao-eletrolitica-calculator.ts` (motor `eletrolitos-1.0.0`, Onda B; a coluna cita `arquivo:linha` de uma linha que traz o `ruleId`, conferido pelo teste dos documentos). Teste: `web/tests/unit/homologacao-eletrolitos.test.ts` (golden pelo ID). Interface: componente novo das Ondas C e F (`web/src/components/ferramentas/ReposicaoEletroliticaCalculator.tsx`, textos em `web/src/lib/clinical/eletrolitos-apresentacao.ts`, com os IDs do inventário do 01 §6); nenhuma página o monta enquanto o estado for `blocked` (a página segue contida).
+Código: `web/src/lib/reposicao-eletrolitica-calculator.ts` (motor `eletrolitos-1.1.0`, Onda B; a coluna cita `arquivo:linha` de uma linha que traz o `ruleId`, conferido pelo teste dos documentos). Teste: `web/tests/unit/homologacao-eletrolitos.test.ts` (golden pelo ID). Interface: componente novo das Ondas C e F (`web/src/components/ferramentas/ReposicaoEletroliticaCalculator.tsx`, textos em `web/src/lib/clinical/eletrolitos-apresentacao.ts`, com os IDs do inventário do 01 §6); nenhuma página o monta enquanto o estado for `blocked` (a página segue contida).
 
 | ruleId | Fonte (02) | Regra | Código | Teste (caso) | Interface |
 |---|---|---|---|---|---|

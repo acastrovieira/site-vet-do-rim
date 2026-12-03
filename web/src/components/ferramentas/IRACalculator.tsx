@@ -7,6 +7,7 @@ import { gradeAKI } from '@/lib/aki-grading'
 import { Field, FormErrorSummary } from '@/components/ui/Field'
 import { useFormErrorFeedback } from '@/hooks/useFormErrorFeedback'
 import { orderedErrorLabels, withoutFieldError } from '@/lib/forms/field-a11y'
+import { parseIraForm, type IraFieldErrors, type IraFieldKey } from '@/lib/forms/ira-form'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -173,9 +174,10 @@ function classifyAKI(
 // Campos com erro possível, em ordem de DOM (rótulos do resumo de erros, ITER-005 AC8).
 // O cartão do IRA continua claro no tema escuro (página `.ilha-clara`): os campos usam
 // `tone="light"` (sem variantes `dark:` sobre fundo branco).
-type IRAFieldKey = 'creat'
-const IRA_FIELDS: { key: IRAFieldKey; label: string }[] = [
+const IRA_FIELDS: { key: IraFieldKey; label: string }[] = [
   { key: 'creat', label: 'Creatinina sérica atual (mg/dL)' },
+  { key: 'prevCreat', label: 'Creatinina anterior (mg/dL)' },
+  { key: 'hours', label: 'Intervalo entre dosagens (horas)' },
 ]
 
 function References() {
@@ -214,23 +216,29 @@ export function IRACalculator() {
   const [result, setResult] = useState<AKIResult | null>(null)
   const [showPrev, setShowPrev] = useState(false)
   const [validationMessage, setValidationMessage] = useState('')
-  const [fieldErrors, setFieldErrors] = useState<Partial<Record<IRAFieldKey, string>>>({})
+  const [fieldErrors, setFieldErrors] = useState<IraFieldErrors>({})
   const formRef = useRef<HTMLFormElement>(null)
   const { summary, reportErrors } = useFormErrorFeedback(formRef)
 
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const fd = new FormData(e.currentTarget)
-    const creat     = parseFloat(fd.get('creat') as string)
-    const prevCreat = showPrev ? parseFloat(fd.get('prevCreat') as string) : null
-    const hours     = showPrev ? parseFloat(fd.get('hours') as string) : null
+    const text = (name: string) => {
+      const value = fd.get(name)
+      return typeof value === 'string' ? value : null
+    }
+    const { errors, values } = parseIraForm({
+      creat: text('creat'),
+      showPrev,
+      prevCreat: text('prevCreat'),
+      hours: text('hours'),
+    })
     const uoStatus  = fd.get('uoStatus') as UOStatus
     const hasClinicalEvidence = fd.get('acuteEvidence') === 'on'
-    const errors: Partial<Record<IRAFieldKey, string>> = {}
-    if (!creat || creat <= 0) errors.creat = 'Informe a creatinina sérica atual'
     setFieldErrors(errors)
     reportErrors(orderedErrorLabels(IRA_FIELDS, errors))
-    if (errors.creat) return
+    if (!values) return
+    const { creat, prevCreat, hours } = values
     const nextResult = classifyAKI(
       creat,
       prevCreat,
@@ -267,8 +275,8 @@ export function IRACalculator() {
               hint="A faixa de creatinina não diferencia IRA de DRC sem contexto clínico."
               error={fieldErrors.creat} tone="light">
               {(control) => (
-                <input {...control} type="number" step="0.01" min="0.1" max="40"
-                  placeholder="Ex: 3.8"
+                <input {...control} type="text" inputMode="decimal" autoComplete="off"
+                  placeholder="Ex: 3,8"
                   onChange={() => setFieldErrors(prev => withoutFieldError(prev, 'creat'))} />
               )}
             </Field>
@@ -324,14 +332,16 @@ export function IRACalculator() {
 
           {showPrev && (
             <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-5 p-4 bg-slate-50 rounded-xl border border-slate-100">
-              <Field id="prevCreat" name="prevCreat" label="Creatinina anterior (mg/dL)" tone="light">
+              <Field id="prevCreat" name="prevCreat" label="Creatinina anterior (mg/dL)" error={fieldErrors.prevCreat} tone="light">
                 {(control) => (
-                  <input {...control} type="number" step="0.01" min="0.1" max="40" placeholder="Ex: 1.2" />
+                  <input {...control} type="text" inputMode="decimal" autoComplete="off" placeholder="Ex: 1,2"
+                    onChange={() => setFieldErrors(prev => withoutFieldError(prev, 'prevCreat'))} />
                 )}
               </Field>
-              <Field id="hours" name="hours" label="Intervalo entre dosagens (horas)" tone="light">
+              <Field id="hours" name="hours" label="Intervalo entre dosagens (horas)" error={fieldErrors.hours} tone="light">
                 {(control) => (
-                  <input {...control} type="number" step="1" min="1" max="168" placeholder="Ex: 24" />
+                  <input {...control} type="text" inputMode="decimal" autoComplete="off" placeholder="Ex: 24"
+                    onChange={() => setFieldErrors(prev => withoutFieldError(prev, 'hours'))} />
                 )}
               </Field>
             </div>

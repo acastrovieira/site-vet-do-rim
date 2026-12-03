@@ -29,6 +29,7 @@ import {
 import { Field, FormErrorSummary } from '@/components/ui/Field'
 import { useFormErrorFeedback } from '@/hooks/useFormErrorFeedback'
 import { orderedErrorLabels, withoutFieldError } from '@/lib/forms/field-a11y'
+import { readPositiveDecimal } from '@/lib/forms/decimal-input'
 
 // ─── Mini gráfico SVG de linha ─────────────────────────────────────────────
 
@@ -219,8 +220,7 @@ export function ControlePesoTool() {
     if (!nome) e.nomePaciente = 'Informe o nome do paciente'
     else if (nome.length > 120) e.nomePaciente = 'Use no máximo 120 caracteres'
     if (!form.especie) e.especie = 'Selecione a espécie'
-    const peso = parseFloat(form.pesoKg)
-    if (isNaN(peso) || peso <= 0 || peso > 200) e.pesoKg = 'Peso inválido (0,1–200 kg)'
+    if (readPositiveDecimal(form.pesoKg, 200) === null) e.pesoKg = 'Peso inválido (0,1–200 kg)'
     if (!form.ecc) e.ecc = 'Selecione o ECC'
     if (!form.data) e.data = 'Informe a data'
     else if (form.data > dataAtualISO()) e.data = 'A data não pode estar no futuro'
@@ -237,12 +237,13 @@ export function ControlePesoTool() {
     const errosValidacao = validar()
     setErros(errosValidacao)
     reportErrors(orderedErrorLabels(CAMPOS_FORM, errosValidacao))
-    if (Object.keys(errosValidacao).length > 0) return
+    const pesoKg = readPositiveDecimal(form.pesoKg, 200)
+    if (Object.keys(errosValidacao).length > 0 || pesoKg === null) return
     try {
       salvarPeso({
         nomePaciente: form.nomePaciente.trim(),
         especie: form.especie as Especie,
-        pesoKg: parseFloat(form.pesoKg),
+        pesoKg,
         ecc: Number(form.ecc) as ECC,
         data: form.data,
         observacoes: form.observacoes.trim() || undefined,
@@ -392,13 +393,12 @@ export function ControlePesoTool() {
                 {(control) => (
                   <input
                     {...control}
-                    type="number"
-                    step="0.05"
-                    min="0.1"
-                    max="200"
+                    type="text"
+                    inputMode="decimal"
+                    autoComplete="off"
                     value={form.pesoKg}
                     onChange={(e) => alterar('pesoKg', e.target.value)}
-                    placeholder="Ex: 8.5"
+                    placeholder="Ex: 8,5"
                   />
                 )}
               </Field>

@@ -108,6 +108,37 @@ test.describe('public clinical tools', () => {
     await expect(page.getByRole('button', { name: /Calcular quantidade diária/i })).toHaveCount(0)
   })
 
+  // CLIN-009 (QA gate da ITER-005): com type="number", "4,5" kg era registrado como 45 kg.
+  test('weight control reads a decimal comma as typed and rejects malformed weight', async ({ page }) => {
+    await page.addInitScript(() => localStorage.removeItem('vetdorim:peso-historico'))
+    await page.goto('/ferramentas/controle-de-peso')
+
+    await page.getByRole('button', { name: /Registrar primeiro peso/i }).click()
+    await page.locator('#nomePaciente').fill('Mia Virgula')
+    await page.locator('#especie').selectOption('gato')
+    await page.getByRole('button', { name: /Selecione o ECC/i }).click()
+    await page.getByText('ECC 5 — Ideal').click()
+
+    const peso = page.getByRole('textbox', { name: /^Peso atual/ })
+    await expect(peso).toHaveAttribute('inputmode', 'decimal')
+    for (const bad of ['4,5,1', '4,5kg', '0', '-4,5']) {
+      await peso.fill(bad)
+      await page.getByRole('button', { name: /Salvar Registro/i }).click()
+      await expect(peso, bad).toHaveAttribute('aria-invalid', 'true')
+      await expect(peso, bad).toHaveAccessibleDescription(/Peso inválido/)
+    }
+
+    await peso.fill('')
+    await peso.pressSequentially('4,5')
+    await page.getByRole('button', { name: /Salvar Registro/i }).click()
+
+    await expect(page.getByText('Mia Virgula')).toBeVisible()
+    await expect(page.getByText(/4\.50/)).toBeVisible()
+    await expect(page.getByText(/45\.00/)).toHaveCount(0)
+    const stored = await page.evaluate(() => localStorage.getItem('vetdorim:peso-historico'))
+    expect(JSON.parse(stored ?? '[]').map((r: { pesoKg: number }) => r.pesoKg)).toEqual([4.5])
+  })
+
   test('weight control registers a local weight entry', async ({ page }) => {
     await page.addInitScript(() => localStorage.removeItem('vetdorim:peso-historico'))
     await page.goto('/ferramentas/controle-de-peso')

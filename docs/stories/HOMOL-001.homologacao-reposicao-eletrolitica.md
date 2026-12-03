@@ -4,7 +4,7 @@
 
 ## Status
 
-**Ready** — validada pelo @po (Pax) em 2026-12-03, `*validate-story-draft`, nota 8,5/10, GO (ver "Validação do PO"). Redigida pelo @sm (River) em 2026-12-03. Respostas do dono dadas **depois** do draft (fósforo, fontes) incorporadas pelo @po na seção "Decisões clínicas do dono". **Nada em produção.**
+**InProgress** (@dev, 2026-12-03: Ondas A e B nesta execução; C, F e D não iniciadas). Antes: **Ready** — validada pelo @po (Pax) em 2026-12-03, `*validate-story-draft`, nota 8,5/10, GO (ver "Validação do PO"). Redigida pelo @sm (River) em 2026-12-03. Respostas do dono dadas **depois** do draft (fósforo, fontes) incorporadas pelo @po na seção "Decisões clínicas do dono". **Nada em produção.**
 
 - **Liberadas agora (técnicas, sem efeito no ar):** Onda A (artefatos, incluindo o fósforo) → Onda B (motor de K⁺, HCO₃⁻, Ca²⁺) → Onda C (interface, página ainda contida) → Onda F (fósforo no motor e na interface, página ainda contida). A assinatura dos golden cases **não** trava B, C e F (tudo é reversível e nada vai ao ar), mas o AC13 só marca um caso como "homologado" com `assinado: true`.
 - **Condicionada ao dono:** Onda D (reativação). Só abre com: golden cases assinados; **conferência pessoal das fontes marcada pelo dono** (hoje "Ainda vou conferir"); termo assinado; inventário de textos sem "proposta" pendente; D-acesso decidida; AC24(b) executado se o acesso for gateado. O guardrail AC28 impede a reativação por máquina sem isso.
@@ -366,11 +366,11 @@ Ordem: **A → B → C → F → D**. A, B, C e F estão **liberadas** (técnica
 
 ### Onda A — artefatos documentais e golden cases para assinatura (@dev + @qa; @analyst para a 02)
 **Saída:** AC1 a AC9 como **rascunho assinável**; gate **[Dono]** de assinatura dos golden cases (AC4).
-- [ ] A0. Ler `web/node_modules/next/dist/docs/` só se for tocar `page.tsx` (não é desta onda); rodar `graphify update .` e `graphify affected "calcularPotassio()"` para o raio de impacto (e grep, porque o harness é cego ao `graphify`)
-- [ ] A1. Regenerar a tabela de golden cases com um script **fora do repositório** aplicando fórmulas + decisões, conferir com os valores desta story (AC4)
-- [ ] A2. Criar `docs/clinical/eletrolitos/01` a `09` com cabeçalhos e campos (AC1 a AC9); `02` com `[PREENCHER — DONO]`; `08` com `AGUARDANDO ASSINATURA`
-- [ ] A3. `homologacao-eletrolitos-docs.test.ts` (existência, cabeçalhos, `[PREENCHER — DONO]` não editado, matriz × `ruleId`) — o teste de `ruleId` × código só vira obrigatório na Onda B
-- [ ] A4. Entregar ao dono: tabela de golden cases (com P01–P07), a tabela de conferência do artefato 6 e a lista "Perguntas ao dono ainda abertas"
+- [x] A0. Ler `web/node_modules/next/dist/docs/` só se for tocar `page.tsx` (não é desta onda); rodar `graphify update .` e `graphify affected "calcularPotassio()"` para o raio de impacto (e grep, porque o harness é cego ao `graphify`)
+- [x] A1. Regenerar a tabela de golden cases com um script **fora do repositório** aplicando fórmulas + decisões, conferir com os valores desta story (AC4)
+- [x] A2. Criar `docs/clinical/eletrolitos/01` a `09` com cabeçalhos e campos (AC1 a AC9); `02` com `[PREENCHER — DONO]`; `08` com `AGUARDANDO ASSINATURA`
+- [x] A3. `homologacao-eletrolitos-docs.test.ts` (existência, cabeçalhos, `[PREENCHER — DONO]` não editado, matriz × `ruleId`) — o teste de `ruleId` × código só vira obrigatório na Onda B
+- [x] A4. Entregar ao dono: tabela de golden cases (com P01–P07), a tabela de conferência do artefato 6 e a lista "Perguntas ao dono ainda abertas"
 - [ ] **[Dono]** conferir as fontes, assinar os golden cases e responder as perguntas (não trava B, C e F; trava D)
 
 ### Onda B — motor, contrato, caracterização e testes (@dev + @qa; liberada depois da A; não espera a assinatura)
@@ -506,7 +506,9 @@ Ordem: **A → B → C → F → D**. A, B, C e F estão **liberadas** (técnica
 
 ## File List
 
-_(prevista; o @dev atualiza ao implementar)_
+_(prevista; o @dev atualiza ao implementar. Itens marcados **[feito]** já existem.)_
+
+**Feitos (Onda A):** `docs/clinical/eletrolitos/01-especificacao-clinica.md`, `02-registro-de-fontes.md`, `03-matriz-inputs-regras-bloqueios.md`, `04-golden-cases.md`, `05-evidencias-suite.md`, `06-matriz-rastreabilidade.md`, `07-parecer-lgpd.md`, `08-termo-de-homologacao.md`, `09-plano-monitoramento-rollback.md`, `PARA-O-DONO.md`; `web/tests/unit/support/homologacao/eletrolitos.golden.ts`; `web/tests/unit/homologacao-eletrolitos-docs.test.ts`; esta story.
 
 **Criados (previstos):**
 - `docs/clinical/eletrolitos/01-especificacao-clinica.md` a `09-plano-monitoramento-rollback.md` (9 arquivos, cobrindo K⁺, HCO₃⁻, Ca²⁺ e fósforo IV)
@@ -533,7 +535,18 @@ _(prevista; o @dev atualiza ao implementar)_
 
 ## Dev Agent Record
 
-_(a preencher pelo @dev)_ Registrar por onda: commits, comandos e resultados dos gates, regeneração dos golden cases (motor × tabela), delta classificado, cobertura por arquivo antes/depois, contagem de `style={{`, tabela de mutações (15), decisão de D-T5 e D-acesso, e as respostas do dono (data e texto) às perguntas 1 a 11 do fim.
+Registro por onda (@dev, Dex; modo YOLO; 2026-12-03). Respostas do dono às perguntas 1 a 11: **nenhuma ainda** (valem os padrões da lista do fim). D-T5 e D-acesso: não tratados nesta execução (Ondas C e D).
+
+### Onda A — artefatos e golden cases para assinatura
+
+- **Linha de base (antes de qualquer mudança, `f3ab9cd`):** `npm test` 72 arquivos, **772 testes**, 772 pass; cobertura `src/lib/reposicao-eletrolitica-calculator.ts` **100 / 100 / 100** (linhas / branches / funções); `src/lib/**` 92,21 / 92,09 / 94,08. `style={{` em `web/src`: **147**.
+- **A0:** `graphify update .` e `graphify affected "calcularPotassio()"`: só `ReposicaoEletroliticaCalculator.tsx` (`PotassioCalc`, `calc`) e `caracterizacao-eletrolitos.test.ts`. Grep pelo nome-base (o harness é cego ao graphify): além desses, `guardrails/referencias-clinicas.test.ts`, `guardrails/field-e-graficos.test.ts`, `coverage-floor.json`, E2E (`tools-functional`, `seo-metadata`, `a11y-scenarios`), `ferramentas/page.tsx` e `FerramentasShowcase.tsx` (só o link). `page.tsx` não foi tocado (Next 16: guia não necessário nesta onda).
+- **A1:** script fora do repositório (scratchpad, `golden-offline.mjs`) aplicando as fórmulas e a `K_TABLE` atuais mais P1, P3 e a resposta A. **Todos os 44 casos com número (K01–K23, B01–B07, C01–C07, P01–P07) conferem com a tabela da story**, inclusive as igualdades exatas ao teto de K15, K17, K19, K20 e K21. Observações de ponto flutuante que **não** mudam nenhum número exibido: total bruto de P01 = `1,2000000000000002`; déficit bruto de B03 = `14,399999999999999`; taxa bruta de K13 = `0,028000000000000004`. Nenhuma divergência.
+- **A2:** `docs/clinical/eletrolitos/01` a `09`. Decisões de redação: `[AUTO-DECISION]` sourceIds técnicos (`SRC-ELE-K-DIBARTOLA-2012-CAP5` etc.) para ligar regra a fonte (razão: o plano §6 exige `sourceId`; o identificador não acrescenta conteúdo); campos de fonte que o dono não informou (inclusive "editora" do *Compendium* e "regra extraída da obra") ficam `[PREENCHER — DONO]` ou "não informada"; regras que são decisão do dono (K-04, K-05, P-03, P-04, P-05) ou técnicas (CA-03, GER-01 a 03) aparecem como tal, sem fonte bibliográfica. `[AUTO-DECISION]` Textos do motor novos (`userMessage` de `ELE_K_HIPERCALEMIA`, `ELE_ENTRADA_INVALIDA`, `ELE_CA_PRODUTO_DESCONHECIDO`, `ELE_SUSPENSO`) entram no inventário como `proposta — PENDENTE` (razão: AC21, todo texto novo é proposta). Só dois itens ficam `mantido`, por ordem da story (AC15): a mensagem do bicarbonato `:81` e os tempos de infusão do cálcio `:109`.
+- **A3:** `web/tests/unit/homologacao-eletrolitos-docs.test.ts` (9 testes). A parte "ruleId × código" entra na Onda B.
+- **A4:** `docs/clinical/eletrolitos/PARA-O-DONO.md` (pedido do lead): vista em linguagem clínica dos golden cases por eletrólito, da tabela "valor no sistema × obra", das perguntas abertas e do que assinar e onde, com link para os artefatos.
+- **Mutações (guardrail novo de documentos; cada uma falhou e foi desfeita):** (10) preencher "Data de acesso" no 02 sem conferência → falha; (14) `Conferência do dono: CONFERIDA` sem data → falha; marcar `assinado: true` na fixture sem assinatura no 04 → falha; assinatura inválida no 04 → falha; preencher resultado da conferência no 06 sem o prefixo `DONO (AAAA-MM-DD):` → falha; trocar a linha "conferência pessoal das fontes: PENDENTE" do 08 → falha; marcar texto novo do 01 como `mantido` → falha.
+- **Gates da Onda A:** `npm run lint` ok; `npm run typecheck` ok; `npm test` 73 arquivos, **781 testes**, 781 pass, piso OK.
 
 ## QA Results
 
@@ -546,6 +559,7 @@ _(a preencher pelo @qa em `*qa-gate`)_
 | 2026-12-03 | 0.1 | Story criada em Draft (@sm, `*draft`, modo autônomo). ID `HOMOL-001` porque `CLIN-001` já é achado do gate da `ITER-004`. Decisões clínicas do dono de 2026-12-03 registradas textualmente (P5, P1, P2, P3, P4 magnésio e fósforo, bicarbonato e cálcio, fontes). Levantamento do motor, componente, página e guardrails em `4b4dc69`; 9 artefatos como ACs com caminho em `docs/clinical/eletrolitos/`; tabela de 41 golden cases propostos, calculados fora do repositório, com assinatura pendente; ondas A, B, C, D e F; 10 perguntas ao dono. | @sm |
 | 2026-12-03 | 0.2 | @po: incorporadas as respostas do dono dadas depois do draft (A fósforo: < 1,5 mg/dL, 0,02 mmol/kg/h por 6 h, 1,5–3,0 sem IV, 0,045 não oferecido, contraindicação só aviso; B fontes informadas com conferência pessoal PENDENTE; C decisões anteriores mantidas), textualmente e sem acréscimo. Onda F liberada (entre C e D) com golden P01–P07 e regra de corte para `HOMOL-001.1`. Correções: D-T1 dividido (D-T1a técnico por padrão; D-T1b do dono, desligado), D-T2 estrito sem tolerância, limites atuais do navegador preservados no parser, `noindex` mantido no piloto (D-indexação), varredura de alcance sobre todas as páginas, exceção nominal do `Field` trocada para o arquivo contido, AC28 com conferência de fontes e inventário de textos, tabela de conferência "código × obra" no artefato 6, custos de D-acesso tabelados, perguntas ao dono consolidadas no fim. | @po |
 | 2026-12-03 | 0.3 | Validated GO (8,5/10) — Status: Draft → Ready. Liberadas A, B, C, F; D condicionada ao dono. | @po |
+| 2026-12-03 | 0.4 | Status: Ready → InProgress (@dev, `*develop`, YOLO). Onda A: 9 artefatos em `docs/clinical/eletrolitos/`, `PARA-O-DONO.md`, fixture dos golden cases (`assinado: false` em todos) e teste dos documentos; golden recalculados fora do repositório, sem divergência com a tabela. | @dev |
 
 ## Perguntas ao dono ainda abertas
 

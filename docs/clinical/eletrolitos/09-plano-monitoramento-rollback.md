@@ -1,0 +1,36 @@
+# 09 — Plano de monitoramento, incidente, suspensão imediata e rollback fail-closed: Reposição Eletrolítica
+
+- **Story:** `HOMOL-001` (artefato 9; plano §9; checklist §3 item 9)
+- **Motor:** `eletrolitos-1.0.0` · **Estado atual:** `blocked`
+- **Estado deste documento:** RASCUNHO. Canal de incidente, plantão e a escolha do interruptor (pergunta 10) são do dono.
+
+## 1. Mecanismo de suspensão (AC27)
+
+| Item | Definição |
+|---|---|
+| Interruptor | **Um único**, versionado: `web/src/lib/clinical/eletrolitos-state.ts`, constante `ELETROLITOS_ESTADO: 'blocked' \| 'pilot' \| 'released' \| 'suspended'` (hoje `'blocked'`; vira `'pilot'` só na Onda D, com o termo assinado) |
+| Efeito no motor | O motor lê a constante **a cada chamada**: com valor diferente de `'pilot'`/`'released'`, devolve `blocked` (`ELE_SUSPENSO`) para qualquer entrada, inclusive com a página já carregada (plano §9 `:281`). Ativo desde a Onda B |
+| Efeito na página | Com valor diferente de `'pilot'`/`'released'`, a página mostra `ClinicalReviewNotice` e não monta o componente (Onda D) |
+| Como acionar | Trocar a constante para `'suspended'`, rodar `npm test` e `npm run build`, e publicar (deploy). Rollback fail-closed = reverter o commit de reativação |
+| Quem aciona | O dono decide; o @devops publica (push/deploy exclusivos) |
+| Tempo esperado | O tempo de um deploy (o interruptor exige novo deploy) |
+| Como verificar | A página volta a mostrar "Ferramenta temporariamente indisponível" (E2E `tools-functional.spec.ts`); o motor devolve `ELE_SUSPENSO` para todos os golden cases (teste de estado) |
+| Limite declarado | O interruptor **exige deploy**. Um interruptor sem deploy (variável de ambiente lida no servidor) é alternativa **a decidir pelo dono** (pergunta 10; D-T4), com o custo de abrir configuração em produção (invariante 6) |
+
+## 2. Canal de incidente e plantão
+
+- Canal de incidente: [PREENCHER — DONO] (contato pessoal fica fora do repositório; aqui só a referência ao cofre).
+- Responsável de plantão: [PREENCHER — DONO]
+- Responsável por vigiar alteração de fonte ou produto: [PREENCHER — DONO]
+
+## 3. Critérios objetivos de suspensão (plano §9 `:263-279`)
+
+Suspender ao ocorrer qualquer um: fonte ausente, substituída ou sem versão; regra, limite, unidade ou arredondamento sem assinatura; input obrigatório inválido sem bloqueio; conversão implícita; borda com comportamento não especificado; resultado parcial, negativo, não finito ou fora da matriz homologada; teste golden, de fronteira, propriedade, integração ou regressão falhando; divergência entre motor e interface; impossibilidade de reconstruir versão e fonte do resultado; incidente clínico, near miss ou relato plausível não investigado; interface truncando unidade, alerta, motivo de bloqueio ou versão; acessibilidade insuficiente; falha de privacidade.
+
+## 4. Rollback testado (AC31, Onda D)
+
+Procedimento executado em local antes da reativação: trocar a constante para `'suspended'`, rodar `npm test` e `npm run build`, conferir o HTML da página (contenção) e o motor (`ELE_SUSPENSO`); resultado no Dev Agent Record da story.
+
+## 5. Log permitido
+
+Só `engineVersion`, `ruleId` e `reasonCode`, **sem valor clínico** e sem dado identificável (plano §4 `:79`; invariante 7). Nenhuma telemetria clínica nova sem parecer próprio.

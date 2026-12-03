@@ -29,7 +29,7 @@ export const ELETROLITOS_MENSAGENS = {
   ELE_SUSPENSO: 'Calculadora indisponível: em revisão clínica.', // TXT-GER-05
   ELE_ENTRADA_INVALIDA: 'Entrada ausente ou inválida. Confira os campos indicados.', // TXT-GER-04
   ELE_K_HIPERCALEMIA: 'K⁺ sérico igual ou acima de 5,0 mEq/L: a calculadora não calcula suplementação de potássio para este valor.', // TXT-K-06
-  ELE_K_ACIMA_TETO: 'O K total (K⁺ do fluido-base + KCl) nesta vazão passa de 0,5 mEq/kg/h: a calculadora não mostra dose para esta combinação.', // TXT-K-07
+  ELE_K_ACIMA_TETO: 'O esquema passa de 0,5 mEq/kg/h. Revise a vazão ou a dose.', // TXT-K-07 (resposta 4 do dono: bloqueia sem números)
   ELE_CA_DOSE_FORA_DA_FAIXA: 'Dose fora da faixa de administração inicial para esta espécie e apresentação: a calculadora não calcula o volume.', // TXT-CA-09
   ELE_CA_PRODUTO_PENDENTE: 'Cloreto de cálcio 10% no gato: pendente, a calculadora não calcula.', // TXT-CA-10
   ELE_CA_PRODUTO_DESCONHECIDO: 'Apresentação de cálcio não reconhecida. Escolha gluconato de cálcio 10% ou cloreto de cálcio 10%.', // TXT-CA-11
@@ -73,6 +73,13 @@ export const K_HIPERCALEMIA_BLOQUEIO_MEQ_L = 5.0
 
 /** Teto único sobre o K total, `>` estrito sobre o bruto (ELE-K-03). */
 export const K_TETO_MEQ_KG_H = 0.5
+
+/**
+ * ELE-K-08 (resposta 10 do dono, "Sempre que passar de 60"): aviso quando o K⁺ final na bolsa
+ * (KCl da faixa + K⁺ do fluido-base) passa de 60 mEq/L, estrito, em decimal exato, em qualquer
+ * faixa de K⁺ sérico. Não bloqueia e não muda cálculo nem teto.
+ */
+export const K_AVISO_CONCENTRACAO_MEQ_L = 60
 
 // Concentrações de KCl e frascos oferecidos (mesmos valores e rótulos do código antigo, `:28-33`;
 // concentrações sem fonte declarada: pergunta 8e).
@@ -121,6 +128,7 @@ export type PotassioResultado = {
 const CAMPOS_POSITIVOS_K = ['k', 'w', 'fluidRate', 'bagSize', 'kclConc'] as const
 
 const MIL = decimalDoNumero(1000)
+const AVISO_CONCENTRACAO = decimalDoNumero(K_AVISO_CONCENTRACAO_MEQ_L)
 
 /**
  * ELE-K-03 exato: (kclMeqL + kBase) × vazão > teto × peso × 1000, em decimal exato (BigInt),
@@ -150,8 +158,7 @@ export function calcularPotassio(
   if (k >= K_HIPERCALEMIA_BLOQUEIO_MEQ_L) return bloqueio('ELE_K_HIPERCALEMIA') // ELE-K-04
 
   // ELE-K-01: primeira faixa com K⁺ < limite superior exclusivo (K⁺ < 5,0 garante uma).
-  const indice = K_TABELA_5_2.findIndex((linha) => k < linha.limiteSuperiorExclusivo)
-  const faixa = K_TABELA_5_2[indice]
+  const faixa = K_TABELA_5_2.find((linha) => k < linha.limiteSuperiorExclusivo) as (typeof K_TABELA_5_2)[number]
   // ELE-K-03, na ordem do 01 §3, antes de qualquer arredondamento e sem tolerância (D-T2):
   // o VEREDITO do teto é decidido em aritmética decimal exata (CLIN-ELE-01), sem ponto
   // flutuante: (KCl da faixa + K⁺ do fluido-base) × vazão > 0,5 × peso × 1000. Igual ao teto
@@ -164,8 +171,9 @@ export function calcularPotassio(
 
   // ELE-K-02: KCl da faixa escalado ao frasco e convertido em mL.
   const kclMeqNoFrasco = (faixa.kclMeqL * (entrada.bagSize as number)) / 1000
-  // ELE-K-08: aviso só na faixa K⁺ < 2,0 (pergunta 16, padrão); cálculo e teto não mudam.
-  const avisoConcentracao = indice === 0
+  // ELE-K-08: aviso se KCl da faixa + K⁺ do fluido-base > 60 mEq/L, estrito, em decimal exato, em
+  // qualquer faixa (resposta 10 do dono); cálculo e teto não mudam.
+  const avisoConcentracao = maiorQue(somar(decimalDoNumero(faixa.kclMeqL), decimalDoNumero(kBase)), AVISO_CONCENTRACAO)
   const avisos: string[] = [K_AVISOS.diureseFuncaoRenal, K_AVISOS.infusoesNaoSomadas]
   if (avisoConcentracao) avisos.push(K_AVISOS.concentracaoAcima60)
 

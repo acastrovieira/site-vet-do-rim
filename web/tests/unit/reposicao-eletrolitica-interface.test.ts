@@ -157,7 +157,8 @@ test('AC21: resultado com linhas, avisos, versões; bloqueio só com a mensagem 
     assert.ok(k01.includes(pedaco), pedaco)
   }
   const blocked = HTML_RESULTADOS.filter(([id]) => id.endsWith(' blocked'))
-  assert.ok(blocked.length === 63 && blocked.every(([, html]) => html.includes('Calculadora indisponível: em revisão clínica.')))
+  const totalGolden = GOLDEN_POTASSIO.length + GOLDEN_BICARBONATO.length + GOLDEN_CALCIO.length + GOLDEN_FOSFORO.length
+  assert.ok(blocked.length === totalGolden && blocked.every(([, html]) => html.includes('Calculadora indisponível: em revisão clínica.')))
 })
 
 // ─── Contraste das classes novas (AC23; mesma força dos iter005-contraste-*) ──

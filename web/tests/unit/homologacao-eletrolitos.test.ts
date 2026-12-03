@@ -26,6 +26,7 @@ import {
   FOSFORO_DURACAO_H,
   FOSFORO_FAIXA_PUBLICADA_MMOL_KG_H,
   FOSFORO_TAXA_MMOL_KG_H,
+  K_AVISO_CONCENTRACAO_MEQ_L,
   K_HIPERCALEMIA_BLOQUEIO_MEQ_L,
   K_TABELA_5_2,
   K_TETO_MEQ_KG_H,
@@ -72,6 +73,7 @@ test('constantes: tabela 5-2 sem vazão máxima, P1, teto, bicarbonato e faixas 
   for (const linha of K_TABELA_5_2) assert.deepEqual(Object.keys(linha).sort(), ['kclMeqL', 'limiteSuperiorExclusivo', 'rotulo'])
   assert.equal(K_HIPERCALEMIA_BLOQUEIO_MEQ_L, 5.0)
   assert.equal(K_TETO_MEQ_KG_H, 0.5)
+  assert.equal(K_AVISO_CONCENTRACAO_MEQ_L, 60)
   assert.equal(BICARBONATO_COEFICIENTE, 0.3)
   assert.deepEqual(BICARBONATO_FRACOES, [0.25, 0.5])
   assert.deepEqual(CALCIO_FAIXAS_INICIAIS_ML_KG, { cao: { gluconato_10: [0.5, 1.5], cloreto_10: [0.05, 0.1] }, gato: { gluconato_10: [1.0, 1.5] } })
@@ -92,8 +94,8 @@ test('o motor novo não tem maxRate, opções A/B, vazão máxima, fatores 9,3/2
 
 // ─── Potássio ───────────────────────────────────────────────────────────────
 
-test('potássio: K01–K30 com igualdade exata (brutos, exibido, avisos, regras, reasonCode)', () => {
-  assert.equal(GOLDEN_POTASSIO.length, 30)
+test('potássio: K01–K34 com igualdade exata (brutos, exibido, avisos, regras, reasonCode)', () => {
+  assert.equal(GOLDEN_POTASSIO.length, 34)
   for (const caso of GOLDEN_POTASSIO) {
     const r = calcularPotassio(caso.entrada, PILOTO)
     const esperado = caso.esperado
@@ -182,18 +184,52 @@ test('potássio: K⁺ do fluido-base obrigatório (0 válido) e entradas inváli
   assertBloqueadoSemNumero(calcularPotassio({ ...base, w: 1e308, fluidRate: 1e-300, bagSize: 1e308, kclConc: 1e-308 }, PILOTO), 'ELE_ENTRADA_INVALIDA', 'overflow')
 })
 
-test('potássio: aviso de concentração (ELE-K-08) só na faixa < 2,0; cálculo e teto iguais com ou sem aviso', () => {
+test('potássio: aviso de concentração (ELE-K-08) sempre que KCl + fluido-base > 60 mEq/L, estrito, em qualquer faixa; cálculo e teto iguais', () => {
   const base = { w: 10, fluidRate: 50, bagSize: 250, kclConc: 2.56, kFluidoBaseMeqL: 0 }
   const avisos = (k: number, extra: object = {}) => {
     const r = calcularPotassio({ ...base, k, ...extra }, PILOTO)
     return r.status === 'ok' ? r.value.avisos.includes('ELE_K_AVISO_CONCENTRACAO_ACIMA_60_MEQ_L') : null
   }
+  // Só KCl: 80 (< 2,0) avisa; 60, 40, 28 e 20 não.
   for (const k of [0.5, 1, 1.5, 1.99]) assert.equal(avisos(k), true, String(k))
   for (const k of [2.0, 2.3, 3, 4.99]) assert.equal(avisos(k), false, String(k))
-  // Pergunta 16 (padrão): K total > 60 só pelo fluido-base, fora da faixa < 2,0, não avisa.
-  assert.equal(avisos(2.3, { kFluidoBaseMeqL: 10 }), false)
-  // Na faixa < 2,0 acima do teto continua bloqueando (o aviso não muda o teto).
+  // Resposta 10 do dono: o fluido-base conta, em qualquer faixa; 60 exato não avisa (estrito).
+  assert.equal(avisos(2.3, { kFluidoBaseMeqL: 10 }), true)
+  assert.equal(avisos(2.3, { kFluidoBaseMeqL: 0.000001 }), true)
+  assert.equal(avisos(2.8, { kFluidoBaseMeqL: 20 }), false)
+  assert.equal(avisos(2.8, { kFluidoBaseMeqL: 20.000000000001 }), true)
+  assert.equal(avisos(3.2, { kFluidoBaseMeqL: 32 }), false)
+  assert.equal(avisos(3.2, { kFluidoBaseMeqL: 32.01 }), true)
+  assert.equal(avisos(4, { kFluidoBaseMeqL: 40 }), false)
+  assert.equal(avisos(4, { kFluidoBaseMeqL: 40.1 }), true)
+  // 40 + 20,02 em ponto flutuante dá 60,019999999999996; o veredito é do decimal exato (60,02 > 60).
+  assert.equal(40 + 20.02, 60.019999999999996)
+  // O aviso não muda o cálculo: a dose é a mesma conta com ou sem aviso (K31 sem, K32 com).
+  const sem = calcularPotassio({ ...base, k: 2.8, kFluidoBaseMeqL: 20 }, PILOTO)
+  const com = calcularPotassio({ ...base, k: 2.8, kFluidoBaseMeqL: 20.02 }, PILOTO)
+  assert.ok(sem.status === 'ok' && com.status === 'ok')
+  if (sem.status === 'ok' && com.status === 'ok') {
+    assert.equal(sem.value.doseMeqKgH, (60 * 50) / (10 * 1000))
+    assert.equal(com.value.doseMeqKgH, ((40 + 20.02) * 50) / (10 * 1000))
+    assert.equal(sem.value.kclMeqNoFrasco, com.value.kclMeqNoFrasco)
+  }
+  // Na faixa < 2,0 acima do teto continua bloqueando (o aviso não muda o teto) e o bloqueio não carrega aviso.
   assertBloqueadoSemNumero(calcularPotassio({ ...base, k: 1.9, fluidRate: 63 }, PILOTO), 'ELE_K_ACIMA_TETO', 'K18')
+  assertBloqueadoSemNumero(calcularPotassio({ ...base, k: 2.3, kFluidoBaseMeqL: 40, fluidRate: 100 }, PILOTO), 'ELE_K_ACIMA_TETO', '100 mEq/L × 10 mL/kg/h')
+})
+
+test('potássio: bloqueio do teto sem números de dose, KCl ou K total; texto do AC13 sem infusão separada', () => {
+  assert.equal(ELETROLITOS_MENSAGENS.ELE_K_ACIMA_TETO, 'O esquema passa de 0,5 mEq/kg/h. Revise a vazão ou a dose.')
+  for (const proibido of [/infus[ãa]o separada/i, /bomba/i, /seringa/i, /solução separada/i]) {
+    for (const texto of Object.values(ELETROLITOS_MENSAGENS)) assert.doesNotMatch(texto, proibido)
+  }
+  for (const caso of GOLDEN_POTASSIO) {
+    if (caso.esperado.status !== 'blocked' || caso.esperado.reasonCode !== 'ELE_K_ACIMA_TETO') continue
+    const r = calcularPotassio(caso.entrada, PILOTO)
+    assertBloqueadoSemNumero(r, 'ELE_K_ACIMA_TETO', caso.id)
+    // O único número da mensagem é o teto (0,5); nenhum número do caso aparece.
+    if (r.status === 'blocked') assert.deepEqual(r.userMessage.match(/\d+(?:,\d+)?/g), ['0,5'], caso.id)
+  }
 })
 
 test('potássio, propriedades: dobrar peso e vazão mantém a dose por kg; K do fluido-base nunca reduz a dose; nada negativo', () => {

@@ -67,13 +67,12 @@ export type GoldenFosforo = Base & { modulo: 'fosforo'; entrada: EntradaFosforo;
 
 // ─── POTÁSSIO ────────────────────────────────────────────────────────────────
 // Tabela 5-2 (p. 107) declarada pelo dono; teto único 0,5 mEq/kg/h sobre o K total
-// (fluido-base + KCl), comparado com `>` estrito sobre o bruto; excedeu → bloqueio sem dose
-// (padrão da pergunta 1). Convenção: peso 10 kg, fluido 50 mL/h, frasco 250 mL, KCl 19,1%
-// (2,56 mEq/mL), K⁺ do fluido-base 0, salvo indicação.
-// Aviso de concentração (decisão do dono de 2026-12-03, resposta "a"): na faixa K⁺ < 2,0 a
-// calculadora mostra os 80 mEq/L da tabela com aviso de que a concentração passa de 60 mEq/L
-// e do risco em acesso periférico; não bloqueia e não muda o cálculo nem o teto. O aviso fica
-// SÓ nessa faixa (pergunta 16: estender ao K total > 60 por causa do fluido-base, ex. K30).
+// (fluido-base + KCl), veredito em decimal exato `concTotal × vazão > 0,5 × peso × 1000`, estrito;
+// excedeu → bloqueio sem números (resposta 4 do dono). Convenção: peso 10 kg, fluido 50 mL/h,
+// frasco 250 mL, KCl 19,1% (2,56 mEq/mL), K⁺ do fluido-base 0, salvo indicação.
+// Aviso de concentração (ELE-K-08, resposta 10 do dono, "Sempre que passar de 60"): sempre que o
+// K total na bolsa (KCl da faixa + K⁺ do fluido-base) passa de 60 mEq/L, estrito, em qualquer
+// faixa; não bloqueia e não muda o cálculo nem o teto. Coluna "Aviso 60" da story = `aviso60`.
 
 const K = (k: number, extra: Partial<EntradaPotassio> = {}): EntradaPotassio => ({
   k, w: 10, fluidRate: 50, bagSize: 250, kclConc: 2.56, kFluidoBaseMeqL: 0, ...extra,
@@ -83,21 +82,20 @@ const K = (k: number, extra: Partial<EntradaPotassio> = {}): EntradaPotassio => 
 const FAIXA = { f1: '< 2,0', f2: '2,1–2,5', f3: '2,6–3,0', f4: '3,1–3,5', f5: '3,6–5,0' } as const
 
 const R_K_OK = ['ELE-K-01', 'ELE-K-02', 'ELE-K-03', 'ELE-K-05', 'ELE-K-06', 'ELE-GER-02'] as const
-const R_K_OK_80 = [...R_K_OK, 'ELE-K-08'] as const
+const R_K_OK_60 = [...R_K_OK, 'ELE-K-08'] as const
 const R_K_TETO = ['ELE-K-01', 'ELE-K-03', 'ELE-K-06', 'ELE-K-07'] as const
 const R_K_P1 = ['ELE-K-04'] as const
 const R_K_BASE_INVALIDA = ['ELE-K-06', 'ELE-GER-01'] as const
 
 /** Avisos fixos de toda dose de potássio (P2; item 1 da revisão). */
 const AVISOS_K = ['ELE_K_AVISO_DIURESE_FUNCAO_RENAL', 'ELE_K_AVISO_INFUSOES_NAO_SOMADAS'] as const
+const AVISO_60 = 'ELE_K_AVISO_CONCENTRACAO_ACIMA_60_MEQ_L'
 
-const kOk = (
-  faixa: string,
-  bruto: { kclMeqL: number; kclMeqNoFrasco: number; kclMlAdicionar: number; concTotalMeqL: number; doseMeqH: number; doseMeqKgH: number },
-  exibido: { kclMeqNoFrasco: string; kclMlAdicionar: string; concTotalMeqL: string; doseMeqH: string; doseMeqKgH: string },
-): EsperadoPotassio => ({
-  status: 'ok', faixa, bruto, exibido,
-  avisos: faixa === FAIXA.f1 ? [...AVISOS_K, 'ELE_K_AVISO_CONCENTRACAO_ACIMA_60_MEQ_L'] : AVISOS_K,
+type BrutoK = { kclMeqL: number; kclMeqNoFrasco: number; kclMlAdicionar: number; concTotalMeqL: number; doseMeqH: number; doseMeqKgH: number }
+type ExibidoK = { kclMeqNoFrasco: string; kclMlAdicionar: string; concTotalMeqL: string; doseMeqH: string; doseMeqKgH: string }
+
+const kOk = (faixa: string, aviso60: boolean, bruto: BrutoK, exibido: ExibidoK): EsperadoPotassio => ({
+  status: 'ok', faixa, bruto, exibido, avisos: aviso60 ? [...AVISOS_K, AVISO_60] : AVISOS_K,
 })
 
 const F80 = { kclMeqL: 80, kclMeqNoFrasco: 20, kclMlAdicionar: 7.8125 }
@@ -111,17 +109,17 @@ const E40 = { kclMeqNoFrasco: '10,0', kclMlAdicionar: '3,91' }
 const E28 = { kclMeqNoFrasco: '7,0', kclMlAdicionar: '2,73' }
 const E20 = { kclMeqNoFrasco: '5,0', kclMlAdicionar: '1,95' }
 
-const okK80 = kOk(FAIXA.f1, { ...F80, concTotalMeqL: 80, doseMeqH: 4, doseMeqKgH: 0.4 }, { ...E80, concTotalMeqL: '80,00', doseMeqH: '4,000', doseMeqKgH: '0,400' })
-const okK60 = (faixa: string) => kOk(faixa, { ...F60, concTotalMeqL: 60, doseMeqH: 3, doseMeqKgH: 0.3 }, { ...E60, concTotalMeqL: '60,00', doseMeqH: '3,000', doseMeqKgH: '0,300' })
-const okK40 = (faixa: string) => kOk(faixa, { ...F40, concTotalMeqL: 40, doseMeqH: 2, doseMeqKgH: 0.2 }, { ...E40, concTotalMeqL: '40,00', doseMeqH: '2,000', doseMeqKgH: '0,200' })
-const okK28 = (faixa: string) => kOk(faixa, { ...F28, concTotalMeqL: 28, doseMeqH: 1.4, doseMeqKgH: 0.14 }, { ...E28, concTotalMeqL: '28,00', doseMeqH: '1,400', doseMeqKgH: '0,140' })
-const okK20 = (faixa: string) => kOk(faixa, { ...F20, concTotalMeqL: 20, doseMeqH: 1, doseMeqKgH: 0.1 }, { ...E20, concTotalMeqL: '20,00', doseMeqH: '1,000', doseMeqKgH: '0,100' })
+const okK80 = kOk(FAIXA.f1, true, { ...F80, concTotalMeqL: 80, doseMeqH: 4, doseMeqKgH: 0.4 }, { ...E80, concTotalMeqL: '80,00', doseMeqH: '4,000', doseMeqKgH: '0,400' })
+const okK60 = (faixa: string) => kOk(faixa, false, { ...F60, concTotalMeqL: 60, doseMeqH: 3, doseMeqKgH: 0.3 }, { ...E60, concTotalMeqL: '60,00', doseMeqH: '3,000', doseMeqKgH: '0,300' })
+const okK40 = (faixa: string) => kOk(faixa, false, { ...F40, concTotalMeqL: 40, doseMeqH: 2, doseMeqKgH: 0.2 }, { ...E40, concTotalMeqL: '40,00', doseMeqH: '2,000', doseMeqKgH: '0,200' })
+const okK28 = (faixa: string) => kOk(faixa, false, { ...F28, concTotalMeqL: 28, doseMeqH: 1.4, doseMeqKgH: 0.14 }, { ...E28, concTotalMeqL: '28,00', doseMeqH: '1,400', doseMeqKgH: '0,140' })
+const okK20 = (faixa: string) => kOk(faixa, false, { ...F20, concTotalMeqL: 20, doseMeqH: 1, doseMeqKgH: 0.1 }, { ...E20, concTotalMeqL: '20,00', doseMeqH: '1,000', doseMeqKgH: '0,100' })
 const teto = (doseMeqH: number, doseMeqKgH: number): EsperadoBloqueado => ({ status: 'blocked', reasonCode: 'ELE_K_ACIMA_TETO', referencia: { doseMeqH, doseMeqKgH } })
 
 export const GOLDEN_POTASSIO: readonly GoldenPotassio[] = [
   // Uma linha por faixa (exemplos do dono: 10 kg a 5 mL/kg/h).
-  { id: 'ELE-G-K01', modulo: 'potassio', regras: R_K_OK_80, assinado: false, entrada: K(1.9), nota: 'exemplo do dono', esperado: okK80 },
-  { id: 'ELE-G-K02', modulo: 'potassio', regras: R_K_OK, assinado: false, entrada: K(2.3), nota: 'exemplo do dono', esperado: okK60(FAIXA.f2) },
+  { id: 'ELE-G-K01', modulo: 'potassio', regras: R_K_OK_60, assinado: false, entrada: K(1.9), nota: 'exemplo do dono', esperado: okK80 },
+  { id: 'ELE-G-K02', modulo: 'potassio', regras: R_K_OK, assinado: false, entrada: K(2.3), nota: 'exemplo do dono; 60 não é > 60', esperado: okK60(FAIXA.f2) },
   { id: 'ELE-G-K03', modulo: 'potassio', regras: R_K_OK, assinado: false, entrada: K(2.8), nota: 'exemplo do dono', esperado: okK40(FAIXA.f3) },
   { id: 'ELE-G-K04', modulo: 'potassio', regras: R_K_OK, assinado: false, entrada: K(3.2), nota: 'exemplo do dono', esperado: okK28(FAIXA.f4) },
   { id: 'ELE-G-K05', modulo: 'potassio', regras: R_K_OK, assinado: false, entrada: K(4.0), nota: 'exemplo do dono', esperado: okK20(FAIXA.f5) },
@@ -135,39 +133,47 @@ export const GOLDEN_POTASSIO: readonly GoldenPotassio[] = [
   // P1: K⁺ ≥ 5,0 bloqueia sem dose.
   { id: 'ELE-G-K12', modulo: 'potassio', regras: R_K_P1, assinado: false, entrada: K(5.0), nota: 'P1', esperado: { status: 'blocked', reasonCode: 'ELE_K_HIPERCALEMIA' } },
   { id: 'ELE-G-K13', modulo: 'potassio', regras: R_K_P1, assinado: false, entrada: K(8.0), nota: 'P1', esperado: { status: 'blocked', reasonCode: 'ELE_K_HIPERCALEMIA' } },
-  // Teto único 0,5 mEq/kg/h: igual não excede; acima bloqueia sem dose (padrão da pergunta 1).
+  // Teto único 0,5 mEq/kg/h: igual não excede; acima bloqueia sem números (resposta 4 do dono).
   { id: 'ELE-G-K14', modulo: 'potassio', regras: R_K_TETO, assinado: false, entrada: K(3.0, { fluidRate: 180 }), nota: 'exemplo do dono: 28 × 18 ÷ 1000', esperado: teto(5.04, 0.504) },
   { id: 'ELE-G-K15', modulo: 'potassio', regras: R_K_OK, assinado: false, entrada: K(4.0, { fluidRate: 250 }), nota: 'igual ao teto não excede',
-    esperado: kOk(FAIXA.f5, { ...F20, concTotalMeqL: 20, doseMeqH: 5, doseMeqKgH: 0.5 }, { ...E20, concTotalMeqL: '20,00', doseMeqH: '5,000', doseMeqKgH: '0,500' }) },
+    esperado: kOk(FAIXA.f5, false, { ...F20, concTotalMeqL: 20, doseMeqH: 5, doseMeqKgH: 0.5 }, { ...E20, concTotalMeqL: '20,00', doseMeqH: '5,000', doseMeqKgH: '0,500' }) },
   { id: 'ELE-G-K16', modulo: 'potassio', regras: R_K_TETO, assinado: false, entrada: K(4.0, { fluidRate: 251 }), esperado: teto(5.02, 0.502) },
-  { id: 'ELE-G-K17', modulo: 'potassio', regras: R_K_OK_80, assinado: false, entrada: K(1.9, { fluidRate: 62.5 }), nota: 'igual ao teto não excede',
-    esperado: kOk(FAIXA.f1, { ...F80, concTotalMeqL: 80, doseMeqH: 5, doseMeqKgH: 0.5 }, { ...E80, concTotalMeqL: '80,00', doseMeqH: '5,000', doseMeqKgH: '0,500' }) },
+  { id: 'ELE-G-K17', modulo: 'potassio', regras: R_K_OK_60, assinado: false, entrada: K(1.9, { fluidRate: 62.5 }), nota: 'igual ao teto não excede',
+    esperado: kOk(FAIXA.f1, true, { ...F80, concTotalMeqL: 80, doseMeqH: 5, doseMeqKgH: 0.5 }, { ...E80, concTotalMeqL: '80,00', doseMeqH: '5,000', doseMeqKgH: '0,500' }) },
   { id: 'ELE-G-K18', modulo: 'potassio', regras: R_K_TETO, assinado: false, entrada: K(1.9, { fluidRate: 63 }), esperado: teto(5.04, 0.504) },
   // K⁺ do fluido-base somado ao KCl antes de comparar com o teto.
   { id: 'ELE-G-K19', modulo: 'potassio', regras: R_K_OK, assinado: false, entrada: K(3.5, { fluidRate: 200, kFluidoBaseMeqL: 4 }), nota: 'soma do fluido-base',
-    esperado: kOk(FAIXA.f5, { ...F20, concTotalMeqL: 24, doseMeqH: 4.8, doseMeqKgH: 0.48 }, { ...E20, concTotalMeqL: '24,00', doseMeqH: '4,800', doseMeqKgH: '0,480' }) },
+    esperado: kOk(FAIXA.f5, false, { ...F20, concTotalMeqL: 24, doseMeqH: 4.8, doseMeqKgH: 0.48 }, { ...E20, concTotalMeqL: '24,00', doseMeqH: '4,800', doseMeqKgH: '0,480' }) },
   { id: 'ELE-G-K20', modulo: 'potassio', regras: R_K_TETO, assinado: false, entrada: K(3.5, { fluidRate: 210, kFluidoBaseMeqL: 4 }), nota: 'só o KCl daria 0,42', esperado: teto(5.04, 0.504) },
   { id: 'ELE-G-K21', modulo: 'potassio', regras: R_K_TETO, assinado: false, entrada: K(4.0, { fluidRate: 250, kFluidoBaseMeqL: 4 }), nota: 'compare K15', esperado: teto(6, 0.6) },
-  { id: 'ELE-G-K22', modulo: 'potassio', regras: R_K_OK_80, assinado: false, entrada: K(1.9, { kFluidoBaseMeqL: 5 }),
-    esperado: kOk(FAIXA.f1, { ...F80, concTotalMeqL: 85, doseMeqH: 4.25, doseMeqKgH: 0.425 }, { ...E80, concTotalMeqL: '85,00', doseMeqH: '4,250', doseMeqKgH: '0,425' }) },
-  { id: 'ELE-G-K23', modulo: 'potassio', regras: R_K_BASE_INVALIDA, assinado: false, entrada: K(2.3, { kFluidoBaseMeqL: null }), nota: 'campo obrigatório; pergunta 2',
+  { id: 'ELE-G-K22', modulo: 'potassio', regras: R_K_OK_60, assinado: false, entrada: K(1.9, { kFluidoBaseMeqL: 5 }),
+    esperado: kOk(FAIXA.f1, true, { ...F80, concTotalMeqL: 85, doseMeqH: 4.25, doseMeqKgH: 0.425 }, { ...E80, concTotalMeqL: '85,00', doseMeqH: '4,250', doseMeqKgH: '0,425' }) },
+  { id: 'ELE-G-K23', modulo: 'potassio', regras: R_K_BASE_INVALIDA, assinado: false, entrada: K(2.3, { kFluidoBaseMeqL: null }), nota: 'campo obrigatório, 0 aceito; resposta 5, até a lista de fluidos',
     esperado: { status: 'blocked', reasonCode: 'ELE_ENTRADA_INVALIDA' } },
   { id: 'ELE-G-K24', modulo: 'potassio', regras: R_K_BASE_INVALIDA, assinado: false, entrada: K(2.3, { kFluidoBaseMeqL: -1 }), esperado: { status: 'blocked', reasonCode: 'ELE_ENTRADA_INVALIDA' } },
   // Outros frascos e concentrações de KCl.
   { id: 'ELE-G-K25', modulo: 'potassio', regras: R_K_TETO, assinado: false, entrada: K(2.5, { w: 5, fluidRate: 100, bagSize: 500, kclConc: 1.34 }), esperado: teto(4, 0.8) },
   { id: 'ELE-G-K26', modulo: 'potassio', regras: R_K_OK, assinado: false, entrada: K(2.0, { w: 5, fluidRate: 20, bagSize: 1000, kclConc: 1.34 }),
-    esperado: kOk(FAIXA.f2, { kclMeqL: 60, kclMeqNoFrasco: 60, kclMlAdicionar: 44.776119402985074, concTotalMeqL: 60, doseMeqH: 1.2, doseMeqKgH: 0.24 },
+    esperado: kOk(FAIXA.f2, false, { kclMeqL: 60, kclMeqNoFrasco: 60, kclMlAdicionar: 44.776119402985074, concTotalMeqL: 60, doseMeqH: 1.2, doseMeqKgH: 0.24 },
       { kclMeqNoFrasco: '60,0', kclMlAdicionar: '44,78', concTotalMeqL: '60,00', doseMeqH: '1,200', doseMeqKgH: '0,240' }) },
   { id: 'ELE-G-K27', modulo: 'potassio', regras: R_K_OK, assinado: false, entrada: K(3.0, { bagSize: 100 }),
-    esperado: kOk(FAIXA.f4, { kclMeqL: 28, kclMeqNoFrasco: 2.8, kclMlAdicionar: 1.09375, concTotalMeqL: 28, doseMeqH: 1.4, doseMeqKgH: 0.14 },
+    esperado: kOk(FAIXA.f4, false, { kclMeqL: 28, kclMeqNoFrasco: 2.8, kclMlAdicionar: 1.09375, concTotalMeqL: 28, doseMeqH: 1.4, doseMeqKgH: 0.14 },
       { kclMeqNoFrasco: '2,8', kclMlAdicionar: '1,09', concTotalMeqL: '28,00', doseMeqH: '1,400', doseMeqKgH: '0,140' }) },
-  // Aviso de concentração acima de 60 mEq/L na faixa < 2,0 (decisão do dono, 2026-12-03).
-  { id: 'ELE-G-K28', modulo: 'potassio', regras: R_K_OK_80, assinado: false, entrada: K(1.99), nota: 'logo abaixo de 2,0: mostra 80 mEq/L com o aviso', esperado: okK80 },
-  { id: 'ELE-G-K29', modulo: 'potassio', regras: R_K_OK_80, assinado: false, entrada: K(1.9, { w: 5, fluidRate: 20, bagSize: 1000, kclConc: 1.34 }), nota: 'aviso também com outro frasco e KCl 10%',
-    esperado: kOk(FAIXA.f1, { kclMeqL: 80, kclMeqNoFrasco: 80, kclMlAdicionar: 59.70149253731343, concTotalMeqL: 80, doseMeqH: 1.6, doseMeqKgH: 0.32 },
+  { id: 'ELE-G-K28', modulo: 'potassio', regras: R_K_OK_60, assinado: false, entrada: K(1.99), nota: 'logo abaixo de 2,0', esperado: okK80 },
+  { id: 'ELE-G-K29', modulo: 'potassio', regras: R_K_OK_60, assinado: false, entrada: K(1.9, { w: 5, fluidRate: 20, bagSize: 1000, kclConc: 1.34 }),
+    esperado: kOk(FAIXA.f1, true, { kclMeqL: 80, kclMeqNoFrasco: 80, kclMlAdicionar: 59.70149253731343, concTotalMeqL: 80, doseMeqH: 1.6, doseMeqKgH: 0.32 },
       { kclMeqNoFrasco: '80,0', kclMlAdicionar: '59,70', concTotalMeqL: '80,00', doseMeqH: '1,600', doseMeqKgH: '0,320' }) },
-  { id: 'ELE-G-K30', modulo: 'potassio', regras: R_K_OK, assinado: false, entrada: K(2.3, { kFluidoBaseMeqL: 4 }), nota: 'K total 64 mEq/L fora da faixa < 2,0: sem o aviso de concentração; pergunta 16',
-    esperado: kOk(FAIXA.f2, { ...F60, concTotalMeqL: 64, doseMeqH: 3.2, doseMeqKgH: 0.32 }, { ...E60, concTotalMeqL: '64,00', doseMeqH: '3,200', doseMeqKgH: '0,320' }) },
+  // Aviso de 60 mEq/L sobre o K total em qualquer faixa (resposta 10 do dono).
+  { id: 'ELE-G-K30', modulo: 'potassio', regras: R_K_OK_60, assinado: false, entrada: K(2.3, { kFluidoBaseMeqL: 4 }), nota: 'MUDOU: K total 64 mEq/L passa a avisar (resposta 10)',
+    esperado: kOk(FAIXA.f2, true, { ...F60, concTotalMeqL: 64, doseMeqH: 3.2, doseMeqKgH: 0.32 }, { ...E60, concTotalMeqL: '64,00', doseMeqH: '3,200', doseMeqKgH: '0,320' }) },
+  { id: 'ELE-G-K31', modulo: 'potassio', regras: R_K_OK, assinado: false, entrada: K(2.8, { kFluidoBaseMeqL: 20 }), nota: 'fronteira estrita: 60 exato não avisa',
+    esperado: kOk(FAIXA.f3, false, { ...F40, concTotalMeqL: 60, doseMeqH: 3, doseMeqKgH: 0.3 }, { ...E40, concTotalMeqL: '60,00', doseMeqH: '3,000', doseMeqKgH: '0,300' }) },
+  { id: 'ELE-G-K32', modulo: 'potassio', regras: R_K_OK_60, assinado: false, entrada: K(2.8, { kFluidoBaseMeqL: 20.02 }), nota: 'logo acima de 60 avisa (fora da faixa < 2,0)',
+    esperado: kOk(FAIXA.f3, true, { ...F40, concTotalMeqL: 60.019999999999996, doseMeqH: 3.001, doseMeqKgH: 0.3001 }, { ...E40, concTotalMeqL: '60,02', doseMeqH: '3,001', doseMeqKgH: '0,300' }) },
+  { id: 'ELE-G-K33', modulo: 'potassio', regras: R_K_OK_60, assinado: false, entrada: K(2.3, { kFluidoBaseMeqL: 0.2 }), nota: 'K⁺ sérico 2,1–2,5 com fluido-base',
+    esperado: kOk(FAIXA.f2, true, { ...F60, concTotalMeqL: 60.2, doseMeqH: 3.01, doseMeqKgH: 0.301 }, { ...E60, concTotalMeqL: '60,20', doseMeqH: '3,010', doseMeqKgH: '0,301' }) },
+  { id: 'ELE-G-K34', modulo: 'potassio', regras: R_K_OK_60, assinado: false, entrada: K(4.0, { kFluidoBaseMeqL: 45 }), nota: 'última faixa com aviso pelo fluido-base',
+    esperado: kOk(FAIXA.f5, true, { ...F20, concTotalMeqL: 65, doseMeqH: 3.25, doseMeqKgH: 0.325 }, { ...E20, concTotalMeqL: '65,00', doseMeqH: '3,250', doseMeqKgH: '0,325' }) },
 ]
 
 // ─── BICARBONATO ─────────────────────────────────────────────────────────────

@@ -86,6 +86,7 @@ export const TEXTOS_INTERFACE = {
   'TXT-UI-38': 'Taxa absoluta',
   'TXT-UI-39': 'Duração',
   'TXT-UI-40': 'Total',
+  'TXT-UI-41': 'Escolha',
 } as const
 
 export type TextoId = keyof typeof TEXTOS_INTERFACE

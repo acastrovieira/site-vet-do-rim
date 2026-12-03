@@ -203,3 +203,68 @@ test('CLIN-ELE-01: motor chamado direto com números (sonda do @qa, vazão de mu
   assert.ok(casos > 1_000, `grade pequena demais: ${casos}`)
   assert.deepEqual(divergencias, [])
 })
+
+// ─── ELE-K-08: aviso de concentração > 60 mEq/L (resposta 10 do dono) ─────────
+//
+// Mesmo método: o motor (pelo leitor) contra o oráculo racional exato `KCl da faixa + K⁺ do
+// fluido-base > 60`, estrito, em qualquer faixa. Vazão de 1 mL/h e 10 kg para nunca chegar ao teto.
+
+function oraculoAviso60(t: { k: string; base: string }): boolean {
+  const base = fracaoDoTexto(t.base)
+  return kclDaFaixa(fracaoDoTexto(t.k)) * base.d + base.n > BigInt(60) * base.d
+}
+
+function avisoDoMotor(t: { k: string; base: string }): boolean {
+  const lido = parsePotassioForm({ kSerum: t.k, weight: '10', fluidRate: '1', bagSize: '250', kclConc: '2.56', kFluidoBase: t.base })
+  if (!lido.values) throw new Error(`leitor recusou ${JSON.stringify(t)}: ${JSON.stringify(lido.errors)}`)
+  const resultado = calcularPotassio(lido.values, 'pilot')
+  if (resultado.status !== 'ok') throw new Error(`bloqueio inesperado ${resultado.reasonCode} em ${JSON.stringify(t)}`)
+  return resultado.value.avisos.includes('ELE_K_AVISO_CONCENTRACAO_ACIMA_60_MEQ_L')
+}
+
+test('ELE-K-08: aviso > 60 mEq/L exato contra o oráculo racional (5 faixas × fluido-base 0 a 70 em centésimos e vizinhos de 12 casas): 0 divergência', () => {
+  let casos = 0
+  let avisos = 0
+  const divergencias: string[] = []
+  const conferirAviso = (t: { k: string; base: string }) => {
+    casos += 1
+    const esperado = oraculoAviso60(t)
+    if (esperado) avisos += 1
+    if (avisoDoMotor(t) !== esperado) divergencias.push(`K⁺ ${t.k}, fluido-base ${t.base}`)
+  }
+  for (const faixa of FAIXAS) {
+    for (let b100 = 0; b100 <= 7000; b100 += 1) conferirAviso({ k: faixa.k, base: texto(BigInt(b100), 2) })
+    // Vizinhos de 12 casas da fronteira 60 − KCl (quando ≥ 0): logo abaixo, igual e logo acima.
+    const fronteira = (BigInt(60) - faixa.kcl) * DEZ ** BigInt(12)
+    for (const b of [fronteira - BigInt(1), fronteira, fronteira + BigInt(1)]) if (b >= BigInt(0)) conferirAviso({ k: faixa.k, base: texto(b, 12) })
+  }
+  assert.ok(casos > 35_000, `grade pequena demais: ${casos}`)
+  assert.ok(avisos > 0 && avisos < casos)
+  assert.deepEqual(divergencias, [])
+})
+
+test('ELE-K-08: motor chamado direto com números logo acima de 60 − KCl (o ponto flutuante arredondaria a soma para 60): o aviso segue o decimal do número', () => {
+  // Ex.: 40 + 20,000000000000004 dá exatamente 60 em ponto flutuante (empate arredondado para o
+  // par), mas o decimal do número digitado passa de 60: o aviso tem de aparecer.
+  assert.equal(40 + 20.000000000000004, 60)
+  const divergencias: string[] = []
+  let casos = 0
+  for (const faixa of FAIXAS.slice(1)) {
+    const k = Number(faixa.k.replace(',', '.'))
+    let base = 60 - Number(faixa.kcl)
+    for (let passo = 0; passo < 8; passo += 1) {
+      for (const candidato of [base, base + Number.EPSILON * base, base - Number.EPSILON * base]) {
+        const textoBase = String(candidato)
+        if (!/^\d+(?:\.\d+)?$/.test(textoBase) || candidato < 0) continue
+        casos += 1
+        const esperado = oraculoAviso60({ k: faixa.k, base: textoBase })
+        const r = calcularPotassio({ k, w: 10, fluidRate: 1, bagSize: 250, kclConc: 2.56, kFluidoBaseMeqL: candidato }, 'pilot')
+        const aviso = r.status === 'ok' && r.value.avisos.includes('ELE_K_AVISO_CONCENTRACAO_ACIMA_60_MEQ_L')
+        if (aviso !== esperado) divergencias.push(`${faixa.k} + ${textoBase}`)
+      }
+      base += Number.EPSILON * 4 * base
+    }
+  }
+  assert.ok(casos >= 60, `poucos casos: ${casos}`)
+  assert.deepEqual(divergencias, [])
+})

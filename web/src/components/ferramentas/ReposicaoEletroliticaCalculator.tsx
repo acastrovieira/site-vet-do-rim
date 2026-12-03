@@ -211,6 +211,7 @@ export function FormularioPotassio() {
           <Field id="ele-bagSize" name="bagSize" label={T['TXT-UI-09']} requirement="required" error={erros.bagSize} tone="light">
             {(control) => (
               <select {...control}>
+                <option value="">{T['TXT-UI-41']}</option>
                 {BAG_SIZES_ML.map((ml) => (
                   <option key={ml} value={ml}>{`${ml} mL`}</option>
                 ))}
@@ -220,6 +221,7 @@ export function FormularioPotassio() {
           <Field id="ele-kclConc" name="kclConc" label={T['TXT-UI-10']} requirement="required" error={erros.kclConc} tone="light">
             {(control) => (
               <select {...control}>
+                <option value="">{T['TXT-UI-41']}</option>
                 {KCL_CONCENTRATIONS.map((c) => (
                   <option key={c.value} value={c.value}>{c.label}</option>
                 ))}

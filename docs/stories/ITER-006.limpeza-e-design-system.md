@@ -2,7 +2,7 @@
 
 ## Status
 
-Ready — validada pelo @po em 2026-12-03 (GO 8,5/10). **Decisões do dono registradas em 2026-12-03** (ver "Respostas do dono" em Decisões): D1 = manter as calculadoras e homologar (Onda 2 **cancelada**; AC4 não se aplica), D3 = remover, D4 = remover (cópia confirmada). Ondas 0, 1, 3, 4a, 4b, 5, 6a e 6b liberadas.
+InProgress — @dev (2026-12-03): Ondas 1, 3, 4a, 4b e 5 concluídas em commits locais; Ondas 6a, 6b e 7 pendentes (outra execução). Antes: Ready — validada pelo @po em 2026-12-03 (GO 8,5/10). **Decisões do dono registradas em 2026-12-03** (ver "Respostas do dono" em Decisões): D1 = manter as calculadoras e homologar (Onda 2 **cancelada**; AC4 não se aplica), D3 = remover, D4 = remover (cópia confirmada). Ondas 0, 1, 3, 4a, 4b, 5, 6a e 6b liberadas.
 
 > **Corte de escopo do @po (D8, 2026-12-03):** esta story entrega a **refatoração sem mudança de comportamento que se prova por máquina neste ambiente** (lint, typecheck, test com piso, build, HTML pré-renderizado e chunks do build): itens **1, 2, 6 e 7** do plano e, do item 3, os cortes de **`api/lab/export/route.ts`** e **`app/page.tsx`**. Saem:
 > - **`ITER-006.1`** (a redigir pelo @sm): itens **4** (variáveis semânticas, tema escuro nativo, paleta × manual, D2) e **5** (tabela evolutiva compartilhada): AC16 a AC19. Mudam cor de forma deliberada, dependem de D2, precisam não regredir o axe e tocam `Toast.tsx`/`LabEvolutionTable.tsx`, que a `ITER-005.1` também toca. **Confirmado como o @sm propôs.**
@@ -276,9 +276,9 @@ Ondas independentes, cada uma em commits pequenos e reversíveis. Uma onda só c
 
 ### Onda 1 — Código morto e dependências (@dev; independente)
 **Saída:** AC2, AC3, AC5.
-- [ ] Repetir o grep de "sem importador" e registrar; `git rm` dos 5 arquivos (AC2)
-- [ ] Commit à parte: remover as 4 dependências, atualizar o lock, rodar `verify-supply-chain` e `check:audit` (AC3)
-- [ ] `lint`, `typecheck`, `test`, `build`
+- [x] Repetir o grep de "sem importador" e registrar; `git rm` dos 5 arquivos (AC2)
+- [x] Commit à parte: remover as 4 dependências, atualizar o lock, rodar `verify-supply-chain` e `check:audit` (AC3)
+- [x] `lint`, `typecheck`, `test`, `build`
 
 ### Onda 2 — Calculadoras contidas — **CANCELADA por D1 (dono, 2026-12-03): as calculadoras ficam e seguem para homologação; não executar nenhum item abaixo**
 **Saída:** AC4, AC5.
@@ -290,24 +290,24 @@ Ondas independentes, cada uma em commits pequenos e reversíveis. Uma onda só c
 
 ### Onda 3 — `jspdf` e `MotionConfig` (@dev; independente)
 **Saída:** AC6, AC7, AC8.
-- [ ] 3a. E2E público de download do PDF **primeiro** (verde no estado atual, dados fictícios, grupo `public`), depois import dinâmico e guardrail contra import estático (AC6)
-- [ ] 3b. `MotionConfig` local em `ProductDemo` e `Toast`; remover o provedor raiz e ajustar o guardrail (inclusive "todo importador de `framer-motion` tem `MotionConfig`"); conferir chunks com o marcador (AC7)
-- [ ] 3c. Conferir o guardrail de logo (AC8); medição de chunks depois, comparada com a linha de base
+- [x] 3a. E2E público de download do PDF **primeiro** (verde no estado atual, dados fictícios, grupo `public`), depois import dinâmico e guardrail contra import estático (AC6)
+- [x] 3b. `MotionConfig` local em `ProductDemo` e `Toast`; remover o provedor raiz e ajustar o guardrail (inclusive "todo importador de `framer-motion` tem `MotionConfig`"); conferir chunks com o marcador (AC7)
+- [x] 3c. Conferir o guardrail de logo (AC8); medição de chunks depois, comparada com a linha de base
 
 ### Onda 4a — Scripts de design (@dev; independente; liberada)
 **Saída:** AC14, AC5.
-- [ ] Mover os 8 scripts para `web/scripts/design/` com `README.md`; ajustar o guardrail de scripts (falha se arquivo faltar); mutação de lint no caminho novo; `lint`, `test`
+- [x] Mover os 8 scripts para `web/scripts/design/` com `README.md`; ajustar o guardrail de scripts (falha se arquivo faltar); mutação de lint no caminho novo; `lint`, `test`
 
 ### Onda 4b — Logos originais (@dev; depende da confirmação do dono em D4)
 **Saída:** AC13, AC5.
-- [ ] Registrar a confirmação do dono (cópia fora do repositório) antes do `git rm`
-- [ ] `git rm` dos 11 originais; guardrail "`public/logo/` só `.webp` ≤ 100.000 B"; `build`, `check:predeploy`; conferir 13 arquivos / 651.633 B em `web/public`
-- [ ] Registrar em STATUS que o `.git` não encolhe
+- [x] Registrar a confirmação do dono (cópia fora do repositório) antes do `git rm`
+- [x] `git rm` dos 11 originais; guardrail "`public/logo/` só `.webp` ≤ 100.000 B"; `build`, `check:predeploy`; conferir 13 arquivos / 651.633 B em `web/public`
+- [x] Registrar em STATUS que o `.git` não encolhe
 
 ### Onda 5 — Pegada do framework (@dev; depende da confirmação do dono em D3)
 **Saída:** AC15, AC5.
-- [ ] Registrar a confirmação do dono; `git rm` das 5 pastas; ajustar `core-config.yaml` (só campos de IDE), `.gitignore`, `.graphifyignore` e o guardrail de wrappers (mantendo a asserção da matriz)
-- [ ] Confirmar diff vazio de `.aiox-core/core/`, `constitution.md`, `.claude`, `.github/agents`, `AGENTS.md` e `web/AGENTS.md`; contagens antes/depois para o STATUS
+- [x] Registrar a confirmação do dono; `git rm` das 5 pastas; ajustar `core-config.yaml` (só campos de IDE), `.gitignore`, `.graphifyignore` e o guardrail de wrappers (mantendo a asserção da matriz)
+- [x] Confirmar diff vazio de `.aiox-core/core/`, `constitution.md`, `.claude`, `.github/agents`, `AGENTS.md` e `web/AGENTS.md`; contagens antes/depois para o STATUS
 
 ### Onda 6 — Cortes dos arquivos grandes (@dev; depende da 0; 6a e 6b são independentes entre si)
 **Saída:** AC9, AC10, AC12.
@@ -420,11 +420,150 @@ Ondas independentes, cada uma em commits pequenos e reversíveis. Uma onda só c
 
 ## File List
 
-_(vazia; preenchida pelo @dev)_
+Ondas 1, 3, 4a, 4b e 5 (@dev, 2026-12-03). Base `5feec54`.
+
+**Removidos (129 arquivos, 47.885.851 B):**
+- `web/src/components/marketing/animated-hero-demo.tsx`, `web/src/components/ui/animated-hero.tsx`, `web/src/components/ui/button.tsx`, `web/src/components/ui/PremiumBackground.tsx`, `web/src/lib/utils.ts` (Onda 1; 374 linhas, 11.220 B)
+- `web/src/components/providers/MotionPreferencesProvider.tsx` (Onda 3; 221 B)
+- `web/public/logo/5.png`, `5.svg` e os 9 `Monocromática - *.png|svg` (Onda 4b; 46.908.506 B)
+- `.agent/` (31), `.antigravity/` (26), `.codex/` (30), `.cursor/` (13), `.kimi/` (12) (Onda 5; 112 arquivos, 965.904 B)
+
+**Movidos (Onda 4a):** `web/scripts/{vectorize,vectorize-all,generate-assets-from-symbol,generate-favicon,remove-bg,test-two-color,update-logo-component}.mjs` e `generate-icons.js` → `web/scripts/design/` (raiz ajustada para `web/`)
+
+**Criados:**
+- `web/tests/e2e/planilha-pdf-download.spec.ts` (Onda 3, AC6)
+- `web/scripts/design/README.md` (Onda 4a, AC14)
+
+**Modificados:**
+- `web/package.json`, `web/package-lock.json` (Onda 1, D5)
+- `web/src/lib/lab-free/pdf-export.ts`, `web/src/components/marketing/ProductDemo.tsx`, `web/src/components/ui/Toast.tsx`, `web/src/app/layout.tsx` (Onda 3)
+- `web/tests/e2e-groups.json`, `web/tests/unit/e2e-groups.test.ts` (Onda 3)
+- `web/tests/unit/guardrails/ui-e-textos.test.ts` (Ondas 3 e 4b)
+- `web/tests/unit/guardrails/scripts-workflows-e2e.test.ts` (Ondas 4a e 5)
+- `.aiox-core/core-config.yaml` (só campos de IDE), `.gitignore`, `.graphifyignore` (Onda 5)
+- `docs/STATUS.md` (linha "Sprint 6": limitação do `.git` e contagens do AC15)
+- `docs/stories/ITER-006.limpeza-e-design-system.md` (Status, checkboxes, File List, Dev Agent Record, Change Log)
 
 ## Dev Agent Record
 
-_(vazio; preenchido pelo @dev por onda: provas de "sem consumidores" (graphify e grep), medição de chunks antes/depois, tabela "asserção → arquivo", confirmações do dono, decisões D5 a D7)_
+**Agente:** @dev (Dex), `*develop` modo YOLO, 2026-12-03 · **Branch:** `claude/epic-babbage-iwn0h6` · **Base:** `5feec54` · **Escopo desta execução:** Ondas 1, 3, 4a, 4b e 5 (Onda 2 cancelada por D1; Ondas 6a, 6b e 7 ficam para outra execução). Sem push, sem tag, nada em `supabase/`.
+
+### Commits (locais)
+
+| Onda | Commit | Título |
+|---|---|---|
+| 1 (AC2) | `2722afb` | refactor(web): remove componentes de UI sem consumidor (cadeia animated-hero e PremiumBackground) |
+| 1 (AC3, D5) | `42cc6f3` | chore(deps): remove dependências órfãs da cadeia morta (D5) |
+| 3 (AC6, AC7, AC8) | `6920fa7` | perf(web): jspdf só no clique e MotionConfig local nos consumidores de framer-motion |
+| 4a (AC14) | `01449ff` | chore(web): move scripts de design para web/scripts/design com README |
+| 4b (AC13, D4) | `49fed4e` | chore(web): remove logos originais do HEAD e trava public/logo em WebP (D4) |
+| 5 (AC15, D3) | `131499f` | chore(agents): remove pastas de outras IDEs e desliga seus alvos de sync (D3) |
+
+Antes de cada commit: `npm run lint` 0, `npm run typecheck` 0, `npm test` verde com piso (753 → 753 → 753 → 756 → 756 → 757 → 757). `npm run build` OK ao fim da Onda 1, da Onda 3, da 4b e ao fim de tudo.
+
+### Confirmações do dono (antes do primeiro `git rm` da onda)
+
+- **D4** (Onda 4b): "Tenho cópia, remover" (seção "Respostas do dono", 2026-12-03).
+- **D3** (Onda 5): "Remover (Recomendado)" (idem).
+- **D1**: manter as calculadoras e homologar; Onda 2 cancelada; componentes, harness e testes de caracterização intactos (diff vazio conferido, ver AC20).
+
+### AC5 — provas de "sem consumidores" (antes de cada `git rm`)
+
+`graphify update .` antes; grep pelo nome-base em `web/src`, `web/tests`, `web/scripts`, `supabase`, `.github`, `package.json` (raiz e `web/`) e `docs/` sem `stories/`, `_archive/`, `relatorios/` (as menções de planejamento em `docs/architecture/cortes-iter-006.md` são aceitas).
+
+| Alvo | `graphify affected` | Grep (nome-base) | Resultado |
+|---|---|---|---|
+| `marketing/animated-hero-demo.tsx` | "No affected nodes found." | 0 fora do próprio arquivo | removido |
+| `ui/animated-hero.tsx` | só `animated-hero-demo.tsx:L1/L10` | só `animated-hero-demo.tsx:1` | cadeia morta, removido |
+| `ui/button.tsx` | só `animated-hero.tsx:L6/L35` e a demo | `ui/button` só em `animated-hero.tsx:6`; imports relativos `./button`/`../ui/button`: 0 | cadeia morta, removido |
+| `lib/utils.ts` | só `button.tsx:L5/L47` e a cadeia | `lib/utils` só em `button.tsx:5`; relativos `./utils`, `../utils`, `../lib/utils`: 0 | cadeia morta, removido |
+| `ui/PremiumBackground.tsx` | "No affected nodes found." | 0 fora do próprio arquivo | removido |
+| 4 dependências (AC3) | n/a | `@radix-ui/react-slot`, `class-variance-authority` só em `button.tsx:2-3`; `clsx`, `tailwind-merge` só em `lib/utils.ts:1-2,6` (antes do `git rm`); 0 depois | removidas |
+| `providers/MotionPreferencesProvider.tsx` | depois de tirar o uso de `layout.tsx` e `graphify update .`: "No affected nodes found." (antes: `layout.tsx:L4/L95`) | só `ui-e-textos.test.ts:85` (reapontado, T3.1) | removido |
+| 8 scripts de design (movidos, não removidos) | os 8: "No affected nodes found." | só `scripts-workflows-e2e.test.ts:340-346` (reapontado, T4a.1) e o comentário `generate-icons.js:49` (citação de outro script da mesma pasta) | movidos |
+| 11 logos originais | `graphify affected "web/public/logo/5.png"`: "No unique node match" (não indexa imagem) | `Monocromática`/`logo/5.(png\|svg)`: só a proibição em `ui-e-textos.test.ts:217-219` e os scripts de design (`vectorize.mjs:114`, `vectorize-all.mjs:188-213`, `generate-assets-from-symbol.mjs:10`); `src` usa só os 3 WebP (`VetDoRimLogo.tsx:64,87,104`, `Header.tsx:84`, `Footer.tsx:69`, `page.tsx:879`) | removidos |
+| `.agent/`, `.antigravity/`, `.codex/`, `.cursor/`, `.kimi/` | n/a (`.graphifyignore`) | código/CI/docs: só `scripts-workflows-e2e.test.ts:568-579` (reapontado, T5.1) e `.graphifyignore:3-6`, `.gitignore:45` (limpos); fora do escopo de código também citam as pastas: `AGENTS.md` da raiz e scripts L2 de `.aiox-core/infrastructure/scripts/{ide-sync,codex-skills-sync}` (não tocados; ver divergências) | removidos |
+
+### AC3 / D5 — dependências
+
+- `npm uninstall @radix-ui/react-slot class-variance-authority clsx tailwind-merge` (npm 10.9.9) reescreveu partes do lock **sem relação** com as 4 (tirou ~50 campos `libc` e marcou `fsevents` como `dev`). `[AUTO-DECISION]` Lock churn → **desfeito; o lock foi editado de forma cirúrgica** a partir da cópia anterior (JSON com ida e volta idêntica byte a byte): saem só as 4 dependências diretas da raiz e os 4 pacotes que ficaram sem dependente (`@radix-ui/react-compose-refs`, `@radix-ui/react-slot`, `class-variance-authority`, `tailwind-merge`). Diff do lock: 59 linhas removidas, 0 acrescentadas. `npm ls --all` exit 0.
+- `clsx@2.1.1` **continua no lock** como transitiva de `recharts@3.8.1` (`npm ls clsx`), o esperado (aviso 8 do @architect). `sharp` mantida (D5).
+- `node web/scripts/verify-supply-chain.mjs` exit 0 (`web/package-lock.json`: 680 pacotes de registro verificados); `npm run check:audit` exit 0 (runtime 0 vulnerabilidades; árvore completa 0 não permitidas).
+
+### AC6 / AC7 / AC8 — Onda 3
+
+- **E2E primeiro:** `web/tests/e2e/planilha-pdf-download.spec.ts` (grupo `public`; `e2e-groups.test.ts` atualizado) cria paciente e 2 exames pela interface (reaproveita `createFreePatient`/`createFreeExam` de `a11y-scenarios.ts`; dados `Rex E2E`/`Tutor E2E`), espera o evento `download`, confere nome `VetDoRim_Rex_E2E_<data>.pdf`, cabeçalho `%PDF-` e ausência da mensagem de erro. **Verde no estado anterior** (import estático, build de `42cc6f3`: 1 passed) **e depois** (1 passed, e no grupo `public` completo). O spec e a troca do import estão no mesmo commit da onda (regra de um commit por onda).
+- **`jspdf`:** `pdf-export.ts` carrega `jspdf` e `jspdf-autotable` por `await Promise.all([import('jspdf'), import('jspdf-autotable')])` dentro de `exportToPdf`, usando os exports `default` (os mesmos do import estático anterior). `FreeEvolutionTable.tsx`, `pdf-table.ts` e `lab-free-integrity.test.ts` sem diff; a falha de carga cai no `catch` existente.
+- **`MotionConfig` (D6):** `<MotionConfig reducedMotion="user">` em volta da raiz do `ProductDemo` e só em volta do `<AnimatePresence>` do `ToastProvider`; `layout.tsx` perdeu import e envoltório (WhatsApp, cookies e PostHog não usam `framer-motion`). `git diff -w` do `ProductDemo` mostra só o envoltório (o resto é reindentação).
+- **AC8:** guardrail de logo (`ui-e-textos.test.ts`, "rendered logos use bounded optimized derivatives") passou sem edição nas Ondas 3 e 4b.
+
+**Medição de chunks** (script da linha de base `measure-route-chunks.mjs`, mesmo Node `v22.23.5`, `rm -rf web/.next && npm run build`):
+
+| Rota | Linha de base (`84d24dc`) | Depois (HEAD `131499f`) |
+|---|---|---|
+| `/` | 13 chunks, 1.143.669 B (gzip 366.450); `jsPDF` 0; `reducedMotion:"user"` 1 (`3iykek-hbcu0_.js`, 22.254 B, provedor raiz) | 13 chunks, **1.143.054 B** (gzip 366.101); `jsPDF` 0; `reducedMotion:"user"` **1** (`18m46tu_t71mv.js`, 37.805 B, **o chunk do `ProductDemo`**: contém "Demonstração ilustrativa" e `jsx(MotionConfig,{reducedMotion:"user",…})`) |
+| `/ferramentas` | 13, 996.212 B; 0 / 1 | 13, **994.085 B**; 0 / **0** |
+| `/ferramentas/planilha-laboratorial` | 16, **1.563.160 B** (gzip 499.442); `jsPDF` **2** (128.558 + 418.248 B); `reducedMotion:"user"` 1 | **15, 1.112.542 B** (gzip 354.073); `jsPDF` **0**; `reducedMotion:"user"` **0** (−450.618 B, −28,8%) |
+| `/ferramentas/controle-de-peso` | 13, 1.030.802 B; 0 / 1 | 13, **1.028.675 B**; 0 / **0** |
+| `/auth/login`, `/lab` (ƒ) | não medidas | **não medidas** (dinâmicas, sem HTML pré-renderizado; Playwright de rede não rodado) |
+| `du -sk .next/static/chunks` | 3960 (51 arquivos) | 3964 (50 `.js`); os chunks de `jspdf` continuam gerados para o carregamento sob demanda |
+
+### AC14 — Onda 4a
+
+- Os 8 scripts em `web/scripts/design/`. **Raiz ajustada (aviso 7 do @architect):** `const ROOT = path.join(__dirname, '..', '..')` nos 7 `.mjs` e `'../../public'`/`'../../public/logo.svg'` em `generate-icons.js`. Prova: script Node que resolve a raiz de cada arquivo: os 7 dão `/home/user/site-vet-do-rim/web` com `public/` e `src/components/ui/VetDoRimLogo.tsx` existentes; `generate-icons.js` resolve para `web/public`. O guardrail passou a exigir esse texto (mutação abaixo).
+- `README.md` da pasta: insumos fora do repositório, `potrace` não declarado, `sharp` usada pelos scripts, raiz `web/`.
+- `npm run lint` verde; `eslint.config.mjs` e o script `lint` sem diff (T4a.2).
+
+### AC13 — Onda 4b
+
+`git ls-files web/public/logo` = os 3 WebP; `web/public` = **13 arquivos, 651.633 B** (comando do `cortes-iter-006.md` §1.2). Guardrail novo em `ui-e-textos.test.ts`. STATUS registra que o `.git` não encolhe.
+
+### AC15 — Onda 5
+
+- `git rm -r` das 5 pastas (112 arquivos, 965.904 B; os números conferem com a linha de base). Arquivos rastreados: 1.995 em `5feec54` → 1.980 antes da Onda 5 → **1.868**.
+- `core-config.yaml`: `ide.selected: [claude-code]`; `ide.configs` com só `claude-code: true`; `ideSync.targets.{codex,cursor,antigravity,kimi}.enabled: false`; `kimi.fallbackSources` removido. Conferido que `ide-sync/index.js:180` pula alvo com `enabled: false` e que `targets` do arquivo substitui o padrão do script.
+- `.gitignore`: entram as 5 pastas (sai a linha `.codex/skills/meu-framework-agentes/`, coberta por `.codex/`); `.graphifyignore`: saem as 4 linhas (o `graphify` respeita `.gitignore` por padrão, `graphify/__main__.py` opção `--no-gitignore`).
+- Diff vazio conferido (`git diff --stat 5feec54 HEAD -- …` sem saída): `.aiox-core/core`, `.aiox-core/constitution.md`, `.claude`, `.github`, `AGENTS.md`, `web/AGENTS.md`, `supabase/`, `web/tests/coverage-floor.json`, os 3 motores `lib/*-calculator.ts`, `lib/tfg-calculator.ts`, `lib/aki-grading.ts`, as 3 calculadoras contidas e `tests/unit/support/characterization/`.
+
+### AC12 — asserção → arquivo antes → depois (Ondas 1 a 5) e mutações
+
+| # | Guardrail | Antes | Depois | Mutação feita (quebra → falha → desfeita) |
+|---|---|---|---|---|
+| T1.1 | nenhum teste lê os 5 arquivos da Onda 1 | — | — | n/a (varreduras por diretório seguem não vazias; suíte verde) |
+| T1.2 | `scripts-workflows-e2e.test.ts` (só `scripts` de `package.json`) | `package.json` | `package.json` | n/a; prova do AC3 = supply chain + audit |
+| T3.1 | `ui-e-textos.test.ts` "root errors, … animation timers" (+) `<MotionConfig reducedMotion="user">` | `providers/MotionPreferencesProvider.tsx` | `ProductDemo.tsx` **e** `ui/Toast.tsx`; + teste novo "every src file that imports framer-motion wraps … MotionConfig" (varredura de `src` com piso ≥ 100 arquivos, importadores ≥ 2 e os dois nomeados, layout sem `framer-motion`/`MotionConfig`) | (a) `<MotionConfig>` sem `reducedMotion` no `Toast.tsx` → 2 testes falham; (b) arquivo temporário `ui/MutacaoTmp.tsx` importando `framer-motion` sem `MotionConfig` → falha nomeando o arquivo |
+| T3.2-T3.4 | trechos de `ProductDemo`/`useMotionActivity`, "Demonstração ilustrativa", `dark:` na planilha | os mesmos | os mesmos | n/a (texto não mudou) |
+| T3.5 | CSP: layout raiz sem `headers()`/`DocumentTheme` | `layout.tsx` | `layout.tsx` | n/a (mesmo arquivo) |
+| T3.6 | (novo) "jspdf and jspdf-autotable are never imported statically in src" + autoteste das regex com 7 amostras positivas e 4 negativas (inclui `import('jspdf')` dinâmico) | — | todo `src` (≥ 100 arquivos) + positiva `import('jspdf')`/`import('jspdf-autotable')` em `pdf-export.ts` | `import jsPDF from 'jspdf'` reintroduzido em `pdf-export.ts` → falha ("import estático de jspdf: src/lib/lab-free/pdf-export.ts") |
+| T3.7 | `lab-free-integrity.test.ts` | `pdf-table.ts` | `pdf-table.ts` (sem diff) | n/a |
+| T4a.1 | `scripts-workflows-e2e.test.ts` "asset maintenance scripts fail closed" | `web/scripts/` (6) | `web/scripts/design/` (6) com `existsSync` de cada um + asserção nova da raiz `'..', '..'` | (a) `main().catch(console.error)` em `design/vectorize.mjs` → falha; (b) raiz revertida para `'..'` → falha "deve subir dois níveis até web/"; (c) `generate-favicon.mjs` retirado da pasta → falha "ausente" |
+| T4a.2 | lint cobre o caminho novo | `scripts/` | `scripts/` (sem diff) | `export const mutacaoLint = require('node:fs')` em `design/vectorize.mjs` → `npm run lint` exit 1 (`@typescript-eslint/no-require-imports`). Observação: variável sem uso dá só *warning* e chave duplicada/`debugger` não são regra neste config (sem `eslint:recommended`), por isso a mutação usa uma regra de nível *error* |
+| T4b.1 | logo em WebP nas 4 fontes | 4 fontes | as mesmas, **sem edição** (AC8) | n/a |
+| T4b.2 | (novo) "public/logo holds only the bounded WebP derivatives" (lista exata dos 3 WebP, cada um arquivo `.webp` ≤ 100.000 B) | — | `web/public/logo/` | (a) `icon-512.png` copiado como `public/logo/mutacao.png` → falha; (b) `symbol-gold.webp` trocado por 120.000 B → falham o guardrail novo e o de logo |
+| T5.1 | `scripts-workflows-e2e.test.ts` "agent wrappers resolve the canonical command authority matrix" | 12 wrappers (`.antigravity`, `.claude`, `.codex`, `.kimi`) | os 3 de `.claude/skills/AIOX/agents/{pm,po,sm}/SKILL.md`, `wrappers.length === 3` explícito, `existsSync` de cada um; asserções da matriz intactas | citação da matriz trocada em `.claude/skills/AIOX/agents/po/SKILL.md` → falha |
+| T5.2 | nenhum teste lê `core-config.yaml`/`.graphifyignore`/`.gitignore` da raiz | — | — | gates de supply chain seguem lendo `.aiox-core/package*.json` (exit 0) |
+
+Contagem de testes: 753 → **757** (+3 em `ui-e-textos` na Onda 3: autoteste das regex, varredura de `framer-motion` e varredura de `jspdf`; +1 na Onda 4b; nenhum teste removido; os reapontados mantêm o mesmo nome).
+
+### Gates finais (HEAD `131499f`)
+
+`npm run lint` 0 · `npm run typecheck` 0 · `npm test` **757/757**, piso OK (`src/lib/**` 68/74, 91,96% linhas / 91,82% branches / 93,92% funções; `src/app/api/**` 21/21, 92,39 / 79,55 / 94,55; motores 99,54/94,12/100, 100/100/100, 100/100/100) · `npm run build` OK (29/29 estáticas) · `check:edge` PASS · `check:migrations` PASS (44) · `verify-supply-chain` exit 0 · `check:audit` exit 0 · **E2E grupo `public`** contra o build de produção (mesmos comandos do `check:predeploy`: env de placeholder, `PLAYWRIGHT_USE_PRODUCTION_SERVER=1`, `--workers=1`): **157 passed, 4 skipped** (os 4 de `auth.spec.ts` por credencial, pré-existentes; antes 156/4 + o spec novo), `--trace off`. `graphify update .` rodado ao fim.
+`style={{` em `web/src`: **153 → 147** em 17 arquivos (−6 do `PremiumBackground`; com D1 as contidas ficam, logo o teto aplicável do AC20 é o de ≤ 147).
+
+### Divergências e decisões autônomas
+
+1. `[AUTO-DECISION]` **Marcador `jsPDF` × destructuring nomeado:** com `const { jsPDF } = await import('jspdf')`, o minificador preserva `jsPDF` como nome de propriedade no chunk da página, e a medição dava 1 chunk com `jsPDF` (98.653 B) mesmo sem a biblioteca. → **usar `{ default: jsPDF }`/`{ default: autoTable }`**, que é o mesmo export do import estático anterior (razão: comportamento igual, e a medição do AC6 deixa de ter falso positivo). Para o @qa: o marcador `jsPDF` casa também identificador de código de aplicação; conferir o conteúdo do chunk, não só a contagem.
+2. `[AUTO-DECISION]` **Lock do D5 editado à mão** (ver AC3) para não versionar churn do npm local.
+3. **`check:predeploy` não roda literalmente aqui:** o `@playwright/test` 1.61.1 procura `chromium_headless_shell-1228` e o sistema tem a revisão 1243 em `/opt/pw-browsers`. Rodei os mesmos passos (lint, typecheck, test, build com env de placeholder, grupo `public`) com um config local **não versionado** que só acrescenta `launchOptions.executablePath: '/opt/pw-browsers/chromium'` (apagado depois). O @qa/@devops deve rodar o `check:predeploy` real onde o navegador fixado existir (CI).
+4. **`ide.configs.github-copilot: false`** (o AC15 pede "só `claude-code: true`"), mas o alvo `ideSync.targets.github-copilot` (e o `gemini`, que escreve em `.gemini/`, ignorado pelo git) **seguem `enabled: true`**, porque o AC15 lista só `codex/cursor/antigravity/kimi`. `.github/agents` continua versionado (D3). Decisão de coerência fica com o dono/@architect.
+5. **`AGENTS.md` da raiz** ainda cita `.codex/skills` e `.codex/agents` como fallback (`AGENTS.md:52,55`), e os scripts L2 de `ide-sync`/`codex-skills-sync` citam as pastas removidas. Não tocados (AC15 exige diff vazio no `AGENTS.md`; L2 só estender). Referência agora obsoleta para quem usa Codex; o próprio `ide-sync` regenera se o alvo for religado.
+6. **Guardrail de scripts não estendido** a `remove-bg.mjs` e `test-two-color.mjs` (sugestão opcional da T4a.1): os dois têm `.catch(console.error)` (`remove-bg.mjs:141`, `test-two-color.mjs:46`); estender exigiria mudar os scripts, fora do escopo de "mover". Ficam lidos pelo lint.
+7. **Contagem de arquivos rastreados:** a linha de base do `cortes-iter-006.md` (1.994) é de `84d24dc`; em `5feec54` são 1.995 (o próprio doc de cortes).
+8. **E2E do PDF:** escrito e verificado verde **antes** da troca do import, mas versionado no mesmo commit da Onda 3 (instrução de um commit por onda).
+
+### Pendente (fora desta execução)
+
+Ondas 6a (`api/lab/export/route.ts`), 6b (`app/page.tsx`, com recaptura do HTML de `/` no commit imediatamente anterior) e 7 (STATUS completo, `docs/README.md`, `@qa *qa-gate`). Tag das calculadoras: não se aplica (D1).
 
 ## QA Results
 
@@ -441,3 +580,4 @@ Gate: pendente
 | 2026-12-03 | 0.1 | Story criada em Draft a partir da Sprint 6 do plano de iteração. Levantamento do estado real em `ca43fb8` (só leitura; sem build, sem Deno, sem `graphify`); divergências do plano registradas; corte proposto (itens 4 e 5 → `ITER-006.1`); decisões D1 a D4 do dono com padrão conservador e D5 a D8 técnicas | @sm (River) |
 | 2026-12-03 | 0.2.0 | Validated GO (8,5/10) — Status: Draft → Ready. D8: itens 4 e 5 → `ITER-006.1`; corte do `parse-laudo` (AC11) → `ITER-006.2`. 11 fatos corrigidos (Next 16 sem `First Load JS` → medição por chunks com marcador; `component-adapters.ts`/`capturar` usado pelos testes "depois"; `graphify` cego ao harness; `style={{` em 18 arquivos, teto 145/147; leitores omitidos do `parse-laudo` e `.every` vazio; `Deno.env` em `:34`/`:63`; guardrail de logo lê `page.tsx`; `web/public` 13 arquivos/651.633 B; hex por regex; ambiente sem Docker daemon). ACs 1, 4, 5, 6, 7, 8, 9, 10, 12, 13, 14, 20, 21, 22, D4, D8, DoD e ondas ajustados; ondas 0, 1, 3, 4a, 6a, 6b liberadas; 2, 4b, 5 condicionadas ao dono | @po (Pax) |
 | 2026-12-03 | 0.2.1 | Onda 0 concluída (@architect): `docs/architecture/cortes-iter-006.md` com linha de base medida em `84d24dc` (= `ca43fb8` no código), cortes de `route.ts` e `page.tsx`, tabela do AC12 (Ondas 1, 3, 4a, 4b, 5, 6), D5 e D6, rascunho do `parse-laudo` para a `ITER-006.2` e auditoria de padrões (AC1d). Divergências registradas no doc (seção 8): marcador `reducedMotion:"user"` em `/` = 1 (não 3); HTML de `/` exige normalizar também `/_next/static/media/`; guardrails não podem importar helper compartilhado; scripts de design precisam ajustar a raiz ao mover. Status inalterado (Ready) | @architect (Aria) |
+| 2026-12-03 | 0.3.0 | Status: Ready → InProgress (@dev, `*develop` YOLO). Ondas 1, 3, 4a, 4b e 5 concluídas em 6 commits locais (`2722afb`, `42cc6f3`, `6920fa7`, `01449ff`, `49fed4e`, `131499f`), sem push. Onda 2 cancelada (D1); Ondas 6a, 6b e 7 pendentes. Gates: lint, typecheck, test 757/757 com piso, build, check:edge, check:migrations, supply chain e audit verdes; E2E `public` 157 passed / 4 skipped. Divergências no Dev Agent Record | @dev (Dex) |

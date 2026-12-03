@@ -42,7 +42,13 @@ Thumbs.db
 .claude/settings.local.json
 .aiox/install-log.txt
 .gemini/
-.codex/skills/meu-framework-agentes/
+# ITER-006 (D3): pastas geradas para outras IDEs ficam fora do repositório
+# (alvos desligados em .aiox-core/core-config.yaml; só Claude Code é versionado).
+.agent/
+.antigravity/
+.codex/
+.cursor/
+.kimi/
 
 # ─── TypeScript cache ─────────────────────────────────────────────────────────
 *.tsbuildinfo

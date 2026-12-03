@@ -564,22 +564,17 @@ test('agent wrappers resolve the canonical command authority matrix', () => {
   const matrixPath = resolve(repoRoot, 'docs/architecture/command-authority-matrix.md')
   assert.equal(existsSync(matrixPath), true)
 
+  // ITER-006 (AC15, D3): `.antigravity`, `.codex` e `.kimi` saíram do repositório; só a IDE
+  // em uso (Claude Code) mantém wrappers versionados. A lista é exata (3) e cada arquivo é lido.
   const wrappers = [
-    '.antigravity/agents/pm.md',
-    '.antigravity/agents/po.md',
-    '.antigravity/agents/sm.md',
     '.claude/skills/AIOX/agents/pm/SKILL.md',
     '.claude/skills/AIOX/agents/po/SKILL.md',
     '.claude/skills/AIOX/agents/sm/SKILL.md',
-    '.codex/agents/pm.md',
-    '.codex/agents/po.md',
-    '.codex/agents/sm.md',
-    '.kimi/skills/aiox-pm/SKILL.md',
-    '.kimi/skills/aiox-po/SKILL.md',
-    '.kimi/skills/aiox-sm/SKILL.md',
   ]
+  assert.equal(wrappers.length, 3)
 
   for (const relativePath of wrappers) {
+    assert.equal(existsSync(resolve(repoRoot, relativePath)), true, `${relativePath} ausente`)
     const source = readFileSync(resolve(repoRoot, relativePath), 'utf8')
     assert.match(source, /docs\/architecture\/command-authority-matrix\.md/)
   }

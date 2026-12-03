@@ -18,6 +18,7 @@
  * Fósforo IV (Onda F): só a regra da resposta A e do item 4 da revisão (0,02 mmol/kg/h por 6 h
  * com P < 1,5 mg/dL). Magnésio continua contido (fora do motor).
  */
+import { decimalDoNumero, maiorQue, multiplicar, somar } from './clinical/decimal-exato.ts'
 import { engineBlocked, engineOk, isPositiveFinite, type ClinicalEngineResult } from './clinical/engine-result.ts'
 import { ELETROLITOS_ESTADO, eletrolitosLiberado, type EletrolitosEstado } from './clinical/eletrolitos-state.ts'
 import { ELETROLITOS_ENGINE_VERSION, ELETROLITOS_SOURCE_SET_VERSION } from './clinical/eletrolitos-versions.ts'
@@ -119,6 +120,20 @@ export type PotassioResultado = {
 
 const CAMPOS_POSITIVOS_K = ['k', 'w', 'fluidRate', 'bagSize', 'kclConc'] as const
 
+const MIL = decimalDoNumero(1000)
+
+/**
+ * ELE-K-03 exato: (kclMeqL + kBase) × vazão > teto × peso × 1000, em decimal exato (BigInt),
+ * com o teto `K_TETO_MEQ_KG_H` lido do mesmo jeito. Peso > 0 já foi validado.
+ */
+function excedeTetoExato(kclMeqL: number, kBase: number, fluidRate: number, w: number): boolean {
+  const concTotal = somar(decimalDoNumero(kclMeqL), decimalDoNumero(kBase))
+  return maiorQue(
+    multiplicar(concTotal, decimalDoNumero(fluidRate)),
+    multiplicar(decimalDoNumero(K_TETO_MEQ_KG_H), decimalDoNumero(w), MIL),
+  )
+}
+
 export function calcularPotassio(
   entrada: EntradaPotassio,
   estado: EletrolitosEstado = ELETROLITOS_ESTADO,
@@ -137,13 +152,15 @@ export function calcularPotassio(
   // ELE-K-01: primeira faixa com K⁺ < limite superior exclusivo (K⁺ < 5,0 garante uma).
   const indice = K_TABELA_5_2.findIndex((linha) => k < linha.limiteSuperiorExclusivo)
   const faixa = K_TABELA_5_2[indice]
-  // ELE-K-03, na ordem do 01 §3, sobre o bruto e antes de qualquer arredondamento. Multiplica
-  // antes de dividir (concentração × vazão ÷ (peso × 1000), mesma fórmula do dono): sem a
-  // divisão intermediária vazão ÷ peso, uma dose matematicamente igual ao teto dá exatamente
-  // 0,5 quando os fatores são representáveis (6 kg, 50 mL/h, 60 mEq/L), sem tolerância (D-T2).
+  // ELE-K-03, na ordem do 01 §3, antes de qualquer arredondamento e sem tolerância (D-T2):
+  // o VEREDITO do teto é decidido em aritmética decimal exata (CLIN-ELE-01), sem ponto
+  // flutuante: (KCl da faixa + K⁺ do fluido-base) × vazão > 0,5 × peso × 1000. Igual ao teto
+  // não excede. Cada número é lido pelo decimal que o representa (`clinical/decimal-exato.ts`),
+  // que é o texto digitado para toda entrada aceita pelo leitor. Os valores devolvidos (e
+  // exibidos) continuam em ponto flutuante, como antes.
   const concTotalMeqL = faixa.kclMeqL + kBase
   const doseMeqKgH = (concTotalMeqL * fluidRate) / (w * 1000)
-  if (doseMeqKgH > K_TETO_MEQ_KG_H) return bloqueio('ELE_K_ACIMA_TETO') // ELE-K-07
+  if (excedeTetoExato(faixa.kclMeqL, kBase, fluidRate, w)) return bloqueio('ELE_K_ACIMA_TETO') // ELE-K-07
 
   // ELE-K-02: KCl da faixa escalado ao frasco e convertido em mL.
   const kclMeqNoFrasco = (faixa.kclMeqL * (entrada.bagSize as number)) / 1000

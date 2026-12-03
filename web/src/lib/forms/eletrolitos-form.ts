@@ -18,7 +18,8 @@
 // Também ficam aqui as funções de exibição (01 §4, arredondamento PROPOSTO a assinar): o
 // motor devolve só valores brutos (ELE-GER-02).
 import { BAG_SIZES_ML, CALCIO_APRESENTACOES, CALCIO_ESPECIES, KCL_CONCENTRATIONS } from '../reposicao-eletrolitica-calculator.ts'
-import { readDecimalInput } from './decimal-input.ts'
+import { semNotacaoCientifica, textoSemPerda } from '../clinical/decimal-exato.ts'
+import { readDecimalInput, type DecimalInput } from './decimal-input.ts'
 
 /** Limites atuais do HTML (min/max inclusivos), lidos de um único lugar. */
 export const ELETROLITOS_LIMITES_ENTRADA = {
@@ -51,9 +52,22 @@ export type ParseResult<K extends string, V> = { errors: FieldErrors<K>; values:
 
 type Read<T = number> = { value: T } | { error: string }
 
+/**
+ * `readDecimalInput` sem perda (PARSE-ELE-01, CLIN-ELE-01): número com mais dígitos
+ * significativos do que o double guarda (mais de 15) ou que não volta ao mesmo decimal
+ * (estouro, subnormal) é RECUSADO como malformado, em vez de arredondado para a fronteira. Assim
+ * o motor lê exatamente o decimal digitado (`clinical/decimal-exato.ts`). Só esta calculadora:
+ * `decimal-input.ts` (IRIS, controle de peso) não muda.
+ */
+function lerDecimalExato(raw: string | null | undefined): DecimalInput {
+  const read = readDecimalInput(raw)
+  if (read.kind !== 'value') return read
+  return textoSemPerda((raw as string).trim(), read.value) ? read : { kind: 'invalid' }
+}
+
 /** Campo obrigatório com limite atual: vazio, malformado ou fora do limite é erro. */
 export function readLimitedField(raw: string | null | undefined, field: CampoComLimite): Read {
-  const read = readDecimalInput(raw)
+  const read = lerDecimalExato(raw)
   if (read.kind === 'empty') return { error: ELETROLITOS_FORM_MESSAGES.required }
   if (read.kind === 'invalid') return { error: ELETROLITOS_FORM_MESSAGES.malformed }
   const { min, max } = ELETROLITOS_LIMITES_ENTRADA[field]
@@ -63,7 +77,7 @@ export function readLimitedField(raw: string | null | undefined, field: CampoCom
 
 /** Campo obrigatório só positivo, sem limite superior (nenhum limite inventado). */
 export function readPositiveField(raw: string | null | undefined): Read {
-  const read = readDecimalInput(raw)
+  const read = lerDecimalExato(raw)
   if (read.kind === 'empty') return { error: ELETROLITOS_FORM_MESSAGES.required }
   if (read.kind === 'invalid' || read.value <= 0) return { error: ELETROLITOS_FORM_MESSAGES.malformed }
   return { value: read.value }
@@ -71,7 +85,7 @@ export function readPositiveField(raw: string | null | undefined): Read {
 
 /** K⁺ do fluido-base (ELE-K-06; pergunta 2): obrigatório, 0 válido SÓ aqui, sem limite superior. */
 export function readNonNegativeField(raw: string | null | undefined): Read {
-  const read = readDecimalInput(raw)
+  const read = lerDecimalExato(raw)
   if (read.kind === 'empty') return { error: ELETROLITOS_FORM_MESSAGES.required }
   if (read.kind === 'invalid') return { error: ELETROLITOS_FORM_MESSAGES.malformed }
   return { value: read.value }
@@ -197,13 +211,20 @@ export function parseFosforoForm(raw: FosforoRawForm): ParseResult<FosforoFieldK
 
 /** Casas fixas (`toFixed`), como o componente antigo (K⁺: mEq 1, mL 2, mEq/L 2, mEq/h e mEq/kg/h 3). */
 export function formatFixo(value: number, casas: number): string {
-  return value.toFixed(casas).replace('.', ',')
+  const texto = value.toFixed(casas)
+  // UX-ELE-02: `toFixed` passa a notação científica a partir de 1e21; aqui nunca.
+  const plano = /e/i.test(texto) ? `${semNotacaoCientifica(texto)}${casas > 0 ? `.${'0'.repeat(casas)}` : ''}` : texto
+  return plano.replace('.', ',')
 }
 
 /** `Math.round(x × 10^casas) ÷ 10^casas`, sem zeros à direita (HCO₃⁻ 1 casa; P IV 2 casas). */
 export function formatArredondado(value: number, casas: number): string {
   const fator = 10 ** casas
-  return String(Math.round(value * fator) / fator).replace('.', ',')
+  const escalado = value * fator
+  // Número enorme: `value × fator` pode estourar; acima de 2^53 o double já é inteiro.
+  const arredondado = Number.isFinite(escalado) ? Math.round(escalado) / fator : value
+  // UX-ELE-02: nunca notação científica (String() a usa abaixo de 1e-6 e a partir de 1e21).
+  return semNotacaoCientifica(String(arredondado)).replace('.', ',')
 }
 
 export type PotassioExibido = { kclMeqNoFrasco: string; kclMlAdicionar: string; concTotalMeqL: string; doseMeqH: string; doseMeqKgH: string }

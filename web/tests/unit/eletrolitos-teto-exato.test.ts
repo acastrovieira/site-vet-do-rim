@@ -1,0 +1,205 @@
+// HOMOL-001, CLIN-ELE-01 (QA gate parcial): o veredito do teto do potássio (ELE-K-03, "> 0,5
+// mEq/kg/h", estrito, sem tolerância, antes de arredondar; "igual ao teto não excede") é EXATO para
+// toda entrada decimal que o leitor aceita.
+//
+// Teste de propriedade: o motor (pelo leitor do formulário, como a tela faz) é comparado com um
+// ORÁCULO em aritmética racional exata (BigInt) escrito aqui, a partir do texto digitado, sem
+// importar nada do motor para calcular. A tabela 5-2 do oráculo é a da decisão do dono (ELE-K-01),
+// repetida de propósito. Zero divergência nos dois sentidos:
+// - nunca liberar dose cujo valor exato passa de 0,5;
+// - nunca bloquear por teto dose cujo valor exato é igual (ou inferior) a 0,5.
+//
+// Grade (regenera o censo do @qa, `ceil2.mjs`): K⁺ 1,9 / 2,3 / 2,8 / 3,2 / 4,0 (as 5 faixas),
+// peso de 0,5 a 200 kg (passo 0,1), K⁺ do fluido-base de 0 a 10 mEq/L, vazões de 2 casas na
+// igualdade exata e nos vizinhos ±0,01, e vazões de 12 casas logo abaixo/acima da igualdade.
+import assert from 'node:assert/strict'
+import test from 'node:test'
+
+import { parsePotassioForm } from '../../src/lib/forms/eletrolitos-form.ts'
+import { calcularPotassio } from '../../src/lib/reposicao-eletrolitica-calculator.ts'
+
+// ─── Oráculo (racional exato a partir do texto) ───────────────────────────────
+
+type Fracao = { n: bigint; d: bigint }
+const DEZ = BigInt(10)
+
+function fracaoDoTexto(texto: string): Fracao {
+  const [inteira, decimal = ''] = texto.replace(',', '.').split('.')
+  return { n: BigInt(`${inteira}${decimal}` || '0'), d: DEZ ** BigInt(decimal.length) }
+}
+
+/** Tabela 5-2 como o dono declarou (limite superior exclusivo; KCl em mEq/L). */
+const TABELA_ORACULO: [Fracao, bigint][] = [
+  [fracaoDoTexto('2,0'), BigInt(80)],
+  [fracaoDoTexto('2,5'), BigInt(60)],
+  [fracaoDoTexto('3,0'), BigInt(40)],
+  [fracaoDoTexto('3,5'), BigInt(28)],
+  [fracaoDoTexto('5,0'), BigInt(20)],
+]
+
+function kclDaFaixa(k: Fracao): bigint {
+  for (const [limite, kcl] of TABELA_ORACULO) if (k.n * limite.d < limite.n * k.d) return kcl
+  throw new Error('K⁺ fora da tabela no oráculo')
+}
+
+/** (kcl + base) × vazão ÷ (peso × 1000) > 1/2  ⇔  2 × (kcl + base) × vazão > 1000 × peso. */
+function oraculoExcede(t: { k: string; w: string; r: string; base: string }): boolean {
+  const k = fracaoDoTexto(t.k)
+  const w = fracaoDoTexto(t.w)
+  const r = fracaoDoTexto(t.r)
+  const base = fracaoDoTexto(t.base)
+  const conc: Fracao = { n: kclDaFaixa(k) * base.d + base.n, d: base.d }
+  const esquerda = BigInt(2) * conc.n * r.n * w.d
+  const direita = BigInt(1000) * w.n * conc.d * r.d
+  return esquerda > direita
+}
+
+// ─── Motor pelo leitor (como a tela) ─────────────────────────────────────────
+
+type Veredito = 'libera' | 'teto'
+
+function vereditoDoMotor(t: { k: string; w: string; r: string; base: string }): Veredito {
+  const lido = parsePotassioForm({ kSerum: t.k, weight: t.w, fluidRate: t.r, bagSize: '250', kclConc: '2.56', kFluidoBase: t.base })
+  if (!lido.values) throw new Error(`leitor recusou ${JSON.stringify(t)}: ${JSON.stringify(lido.errors)}`)
+  const resultado = calcularPotassio(lido.values, 'pilot')
+  if (resultado.status === 'ok') return 'libera'
+  if (resultado.reasonCode === 'ELE_K_ACIMA_TETO') return 'teto'
+  throw new Error(`bloqueio inesperado ${resultado.reasonCode} em ${JSON.stringify(t)}`)
+}
+
+/** Texto com vírgula e `casas` casas a partir de um inteiro escalado (ex.: 646, 1 → "64,6"). */
+function texto(escalado: bigint, casas: number): string {
+  if (casas === 0) return escalado.toString()
+  const s = escalado.toString().padStart(casas + 1, '0')
+  return `${s.slice(0, -casas)},${s.slice(-casas)}`
+}
+
+const FAIXAS = [
+  { k: '1,9', kcl: BigInt(80) },
+  { k: '2,3', kcl: BigInt(60) },
+  { k: '2,8', kcl: BigInt(40) },
+  { k: '3,2', kcl: BigInt(28) },
+  { k: '4,0', kcl: BigInt(20) },
+] as const
+
+type Contagem = { casos: number; iguais: number; liberouAcima: string[]; bloqueouSemExceder: string[] }
+
+function conferir(contagem: Contagem, t: { k: string; w: string; r: string; base: string }, igual = false) {
+  contagem.casos += 1
+  if (igual) contagem.iguais += 1
+  const excede = oraculoExcede(t)
+  const veredito = vereditoDoMotor(t)
+  const rotulo = `K⁺ ${t.k}, ${t.w} kg, ${t.r} mL/h, fluido-base ${t.base}`
+  if (excede && veredito === 'libera') contagem.liberouAcima.push(rotulo)
+  if (!excede && veredito === 'teto') contagem.bloqueouSemExceder.push(rotulo)
+}
+
+const novaContagem = (): Contagem => ({ casos: 0, iguais: 0, liberouAcima: [], bloqueouSemExceder: [] })
+const MIN_R = BigInt(100) // 1 mL/h em centésimos
+const MAX_R = BigInt(50000) // 500 mL/h em centésimos
+
+test('CLIN-ELE-01: exemplo do @qa (64,6 kg, 380 mL/h, K⁺ 1,9, fluido-base 5) dá exatamente 0,5 e NÃO excede o teto', () => {
+  const t = { k: '1,9', w: '64,6', r: '380', base: '5' }
+  assert.equal(oraculoExcede(t), false)
+  assert.equal(vereditoDoMotor(t), 'libera')
+  // Vizinhos de 0,01 mL/h: acima bloqueia, abaixo libera.
+  assert.equal(vereditoDoMotor({ ...t, r: '380,01' }), 'teto')
+  assert.equal(vereditoDoMotor({ ...t, r: '379,99' }), 'libera')
+})
+
+test('CLIN-ELE-01: censo de toda dose exatamente igual a 0,5 (vazão de até 2 casas) e vizinhos ±0,01: 0 divergência', () => {
+  const contagem = novaContagem()
+  for (const faixa of FAIXAS) {
+    for (let b10 = 0; b10 <= 100; b10 += 1) {
+      const conc10 = faixa.kcl * DEZ + BigInt(b10) // concentração total em décimos de mEq/L
+      for (let w10 = 5; w10 <= 2000; w10 += 1) {
+        // vazão exata (centésimos) = 500 × peso ÷ conc = 50000 × w10 ÷ conc10
+        const numerador = BigInt(50000) * BigInt(w10)
+        if (numerador % conc10 !== BigInt(0)) continue
+        const r100 = numerador / conc10
+        if (r100 < MIN_R || r100 > MAX_R) continue
+        const base = texto(BigInt(b10), 1)
+        const w = texto(BigInt(w10), 1)
+        conferir(contagem, { k: faixa.k, w, r: texto(r100, 2), base }, true)
+        if (r100 - BigInt(1) >= MIN_R) conferir(contagem, { k: faixa.k, w, r: texto(r100 - BigInt(1), 2), base })
+        if (r100 + BigInt(1) <= MAX_R) conferir(contagem, { k: faixa.k, w, r: texto(r100 + BigInt(1), 2), base })
+      }
+    }
+  }
+  // O censo do @qa: 6.012 combinações exatamente iguais a 0,5 (antes, 44 eram bloqueadas).
+  assert.equal(contagem.iguais, 6012)
+  assert.deepEqual(contagem.liberouAcima, [], 'liberou dose exata acima de 0,5')
+  assert.deepEqual(contagem.bloqueouSemExceder, [], 'bloqueou dose exata igual ou abaixo de 0,5')
+})
+
+test('CLIN-ELE-01: varredura de vizinhança (todo peso de 0,5 a 200 kg, 5 faixas, fluido-base 0 a 10): 0 divergência', () => {
+  const contagem = novaContagem()
+  for (const faixa of FAIXAS) {
+    for (let b10 = 0; b10 <= 100; b10 += 5) {
+      const conc10 = faixa.kcl * DEZ + BigInt(b10)
+      const base = texto(BigInt(b10), 1)
+      for (let w10 = 5; w10 <= 2000; w10 += 1) {
+        const numerador = BigInt(50000) * BigInt(w10)
+        const piso = numerador / conc10 // maior vazão de 2 casas com dose ≤ 0,5
+        const w = texto(BigInt(w10), 1)
+        for (const r100 of [piso, piso + BigInt(1)]) {
+          if (r100 < MIN_R || r100 > MAX_R) continue
+          conferir(contagem, { k: faixa.k, w, r: texto(r100, 2), base })
+        }
+      }
+    }
+  }
+  assert.ok(contagem.casos > 100_000, `grade pequena demais: ${contagem.casos}`)
+  assert.deepEqual(contagem.liberouAcima, [], 'liberou dose exata acima de 0,5')
+  assert.deepEqual(contagem.bloqueouSemExceder, [], 'bloqueou dose exata igual ou abaixo de 0,5')
+})
+
+test('CLIN-ELE-01: vazões de 12 casas logo abaixo e logo acima da igualdade: 0 divergência', () => {
+  const contagem = novaContagem()
+  const ESCALA = DEZ ** BigInt(12)
+  for (const faixa of FAIXAS) {
+    for (const b10 of [0, 5, 37, 100]) {
+      const conc10 = faixa.kcl * DEZ + BigInt(b10)
+      const base = texto(BigInt(b10), 1)
+      for (let w10 = 5; w10 <= 2000; w10 += 3) {
+        // vazão exata em unidades de 10⁻¹² mL/h = 500 × w10 × 10¹² ÷ conc10
+        const numerador = BigInt(500) * BigInt(w10) * ESCALA
+        const piso = numerador / conc10
+        const w = texto(BigInt(w10), 1)
+        for (const r of [piso - BigInt(1), piso, piso + BigInt(1)]) {
+          if (r < ESCALA || r > BigInt(500) * ESCALA) continue
+          // 1 a 3 dígitos inteiros + 12 casas = até 15 dígitos significativos (PARSE-ELE-01).
+          conferir(contagem, { k: faixa.k, w, r: texto(r, 12), base })
+        }
+      }
+    }
+  }
+  assert.ok(contagem.casos > 9_000, `grade pequena demais: ${contagem.casos}`)
+  assert.deepEqual(contagem.liberouAcima, [], 'liberou dose exata acima de 0,5')
+  assert.deepEqual(contagem.bloqueouSemExceder, [], 'bloqueou dose exata igual ou abaixo de 0,5')
+})
+
+test('CLIN-ELE-01: motor chamado direto com números (sonda do @qa, vazão de muitas casas): o veredito segue o decimal do número', () => {
+  // Fora do leitor, o motor lê cada número pelo decimal mais curto que o representa
+  // (`String(numero)`); o oráculo usa o mesmo texto. Nenhuma dose exata acima de 0,5 é liberada.
+  let casos = 0
+  const divergencias: string[] = []
+  for (let w10 = 5; w10 <= 2000; w10 += 7) {
+    for (const [k, kcl] of [[1.9, 80], [2.3, 60], [4, 20]] as const) {
+      const w = w10 / 10
+      const r0 = (500 * w) / kcl
+      for (const eps of [0, 1e-9, 1e-11, 1e-12, 1e-13, -1e-13]) {
+        const r = r0 + eps * r0
+        const textoR = String(r)
+        if (!/^\d+(?:\.\d+)?$/.test(textoR) || r < 1 || r > 500) continue
+        casos += 1
+        const excede = oraculoExcede({ k: String(k), w: String(w), r: textoR, base: '0' })
+        const resultado = calcularPotassio({ k, w, fluidRate: r, bagSize: 250, kclConc: 2.56, kFluidoBaseMeqL: 0 }, 'pilot')
+        const teto = resultado.status === 'blocked' && resultado.reasonCode === 'ELE_K_ACIMA_TETO'
+        if (excede !== teto) divergencias.push(`${k} ${w} ${textoR}`)
+      }
+    }
+  }
+  assert.ok(casos > 1_000, `grade pequena demais: ${casos}`)
+  assert.deepEqual(divergencias, [])
+})

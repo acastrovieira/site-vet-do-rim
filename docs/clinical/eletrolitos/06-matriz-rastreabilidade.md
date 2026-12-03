@@ -11,31 +11,31 @@ Código: `web/src/lib/reposicao-eletrolitica-calculator.ts` (motor `eletrolitos-
 
 | ruleId | Fonte (02) | Regra | Código | Teste (caso) | Interface |
 |---|---|---|---|---|---|
-| ELE-K-01 | SRC-ELE-K-DIBARTOLA-2012-CAP5; fronteira ↓ decisão do dono | faixa `K⁺ < limite` (tabela 5-2) | `reposicao-eletrolitica-calculator.ts:137` | K01–K11, K26, K27 | rótulo da faixa (Onda C) |
-| ELE-K-02 | SRC-ELE-K-DIBARTOLA-2012-CAP5 | KCl em mEq/L escalado ao frasco; mL de KCl | `reposicao-eletrolitica-calculator.ts:148` | K01–K11, K15, K17, K19, K22, K26, K27 | "KCl no frasco" (mEq e mL) (Onda C) |
-| ELE-K-03 | SRC-ELE-K-DIBARTOLA-2012-CAP5 (nota de rodapé) | teto 0,5 sobre o K total, `>` estrito | `reposicao-eletrolitica-calculator.ts:140` | K14–K21, K25 | TXT-K-10 (Onda C) |
-| ELE-K-04 | decisão P1 | K⁺ ≥ 5,0 bloqueia | `reposicao-eletrolitica-calculator.ts:135` | K12, K13 | TXT-K-06 |
-| ELE-K-05 | decisão P2 | aviso fixo de diurese e função renal | `reposicao-eletrolitica-calculator.ts:87` | todo `ok` de potássio | TXT-K-08 (Onda C) |
-| ELE-K-06 | decisão do dono (item 1); pergunta 2 | K⁺ do fluido-base obrigatório, 0 válido; aviso de infusões | `reposicao-eletrolitica-calculator.ts:128` | K19–K24, I05 | campo "K⁺ do fluido-base (mEq/L)", TXT-K-09 (Onda C) |
-| ELE-K-07 | padrão da pergunta 1 | excedeu → bloqueio sem dose | `reposicao-eletrolitica-calculator.ts:146` | K14, K16, K18, K20, K21, K25 | TXT-K-07 |
-| ELE-K-08 | decisão do dono (resposta "a"); fundamento informado: SRC-ELE-K-DIBARTOLA-2012-CAP5, p. 107 | faixa < 2,0: aviso de concentração acima de 60 mEq/L | `reposicao-eletrolitica-calculator.ts:150` | K01, K17, K22, K28, K29 (com aviso); K30 (sem) | TXT-K-11 (Onda C) |
-| ELE-HC-01 | SRC-ELE-HC-BRYANT-2010 | 0,3 × peso × déficit de base | `reposicao-eletrolitica-calculator.ts:181` | B01–B05 | — (resultado total não exibido) |
-| ELE-HC-02 | SRC-ELE-HC-BRYANT-2010 | extremos 25% e 50% | `reposicao-eletrolitica-calculator.ts:183` | B01–B05 | TXT-HC-04 (Onda C) |
-| ELE-HC-03 | SRC-ELE-HC-BRYANT-2010 | avisos (fração, lentamente, gasometria em 30 min) | `reposicao-eletrolitica-calculator.ts:187` | B01–B05 | TXT-HC-05, TXT-HC-06 (Onda C) |
-| ELE-HC-04 | padrão da pergunta 3 | déficit positivo obrigatório | `reposicao-eletrolitica-calculator.ts:213` | B06–B08 | campo "Déficit de base (mEq/L)" (Onda C) |
-| ELE-CA-01 | decisão do dono (item 3) | ionizado obrigatório, sem corte; unidade PENDENTE | `reposicao-eletrolitica-calculator.ts:307` | C15 e todo `ok` de cálcio | campo do cálcio ionizado (Onda C) |
-| ELE-CA-02 | decisão do dono (item 3); D-T1a | espécie e apresentação obrigatórias | `reposicao-eletrolitica-calculator.ts:306` | C16, C17, I03 | grupos de opção (Onda C) |
-| ELE-CA-03 | SRC-ELE-CA-BSAVA-2020 | faixa por espécie e apresentação; volume = dose × peso | `reposicao-eletrolitica-calculator.ts:315` | C01–C12, C14 | volume (exibição PENDENTE), TXT-CA-09 |
-| ELE-CA-04 | SRC-ELE-CA-BSAVA-2020 | cloreto no gato: não calcular | `reposicao-eletrolitica-calculator.ts:313` | C13 | TXT-CA-10 |
-| ELE-CA-05 | decisão do dono (item 3) | avisos do cálcio | `reposicao-eletrolitica-calculator.ts:259` | todo `ok` de cálcio | TXT-CA-05 a TXT-CA-08 (Onda C) |
-| ELE-P-01 | SRC-ELE-P-VISSERTHOOFT-2005 | P obrigatório; IV só < 1,5 | `reposicao-eletrolitica-calculator.ts:383` | P01–P07 | campo "Fósforo sérico (mg/dL)" (Onda F) |
-| ELE-P-02 | SRC-ELE-P-VISSERTHOOFT-2005 | 0,02 mmol/kg/h × 6 h | `reposicao-eletrolitica-calculator.ts:388` | P01, P05, P06 | taxa por kg e absoluta (Onda F) |
-| ELE-P-03 | decisão do dono (resposta A) | 1,5–3,0 sem IV | `reposicao-eletrolitica-calculator.ts:387` | P02, P03 | TXT-P-02 |
-| ELE-P-04 | decisão do dono (item 4) | ≥ 3,0 mensagem exata | `reposicao-eletrolitica-calculator.ts:386` | P04, P08 | TXT-P-03 |
-| ELE-P-05 | decisão do dono (resposta A) | 4 avisos fixos | `reposicao-eletrolitica-calculator.ts:352` | P01, P05, P06 | TXT-P-04 a TXT-P-07 (Onda F) |
-| ELE-GER-01 | técnica (plano §4) | entrada inválida bloqueia | `reposicao-eletrolitica-calculator.ts:127` | I01, I02, B06–B08, C15, C16, K23, K24, P07 | TXT-GER-04 |
+| ELE-K-01 | SRC-ELE-K-DIBARTOLA-2012-CAP5; fronteira ↓ decisão do dono | faixa `K⁺ < limite` (tabela 5-2) | `reposicao-eletrolitica-calculator.ts:152` | K01–K11, K26, K27 | rótulo da faixa (Onda C) |
+| ELE-K-02 | SRC-ELE-K-DIBARTOLA-2012-CAP5 | KCl em mEq/L escalado ao frasco; mL de KCl | `reposicao-eletrolitica-calculator.ts:165` | K01–K11, K15, K17, K19, K22, K26, K27 | "KCl no frasco" (mEq e mL) (Onda C) |
+| ELE-K-03 | SRC-ELE-K-DIBARTOLA-2012-CAP5 (nota de rodapé) | teto 0,5 sobre o K total, `>` estrito | `reposicao-eletrolitica-calculator.ts:155` | K14–K21, K25 | TXT-K-10 (Onda C) |
+| ELE-K-04 | decisão P1 | K⁺ ≥ 5,0 bloqueia | `reposicao-eletrolitica-calculator.ts:150` | K12, K13 | TXT-K-06 |
+| ELE-K-05 | decisão P2 | aviso fixo de diurese e função renal | `reposicao-eletrolitica-calculator.ts:88` | todo `ok` de potássio | TXT-K-08 (Onda C) |
+| ELE-K-06 | decisão do dono (item 1); pergunta 2 | K⁺ do fluido-base obrigatório, 0 válido; aviso de infusões | `reposicao-eletrolitica-calculator.ts:143` | K19–K24, I05 | campo "K⁺ do fluido-base (mEq/L)", TXT-K-09 (Onda C) |
+| ELE-K-07 | padrão da pergunta 1 | excedeu → bloqueio sem dose | `reposicao-eletrolitica-calculator.ts:163` | K14, K16, K18, K20, K21, K25 | TXT-K-07 |
+| ELE-K-08 | decisão do dono (resposta "a"); fundamento informado: SRC-ELE-K-DIBARTOLA-2012-CAP5, p. 107 | faixa < 2,0: aviso de concentração acima de 60 mEq/L | `reposicao-eletrolitica-calculator.ts:167` | K01, K17, K22, K28, K29 (com aviso); K30 (sem) | TXT-K-11 (Onda C) |
+| ELE-HC-01 | SRC-ELE-HC-BRYANT-2010 | 0,3 × peso × déficit de base | `reposicao-eletrolitica-calculator.ts:198` | B01–B05 | — (resultado total não exibido) |
+| ELE-HC-02 | SRC-ELE-HC-BRYANT-2010 | extremos 25% e 50% | `reposicao-eletrolitica-calculator.ts:200` | B01–B05 | TXT-HC-04 (Onda C) |
+| ELE-HC-03 | SRC-ELE-HC-BRYANT-2010 | avisos (fração, lentamente, gasometria em 30 min) | `reposicao-eletrolitica-calculator.ts:204` | B01–B05 | TXT-HC-05, TXT-HC-06 (Onda C) |
+| ELE-HC-04 | padrão da pergunta 3 | déficit positivo obrigatório | `reposicao-eletrolitica-calculator.ts:230` | B06–B08 | campo "Déficit de base (mEq/L)" (Onda C) |
+| ELE-CA-01 | decisão do dono (item 3) | ionizado obrigatório, sem corte; unidade PENDENTE | `reposicao-eletrolitica-calculator.ts:324` | C15 e todo `ok` de cálcio | campo do cálcio ionizado (Onda C) |
+| ELE-CA-02 | decisão do dono (item 3); D-T1a | espécie e apresentação obrigatórias | `reposicao-eletrolitica-calculator.ts:323` | C16, C17, I03 | grupos de opção (Onda C) |
+| ELE-CA-03 | SRC-ELE-CA-BSAVA-2020 | faixa por espécie e apresentação; volume = dose × peso | `reposicao-eletrolitica-calculator.ts:332` | C01–C12, C14 | volume (exibição PENDENTE), TXT-CA-09 |
+| ELE-CA-04 | SRC-ELE-CA-BSAVA-2020 | cloreto no gato: não calcular | `reposicao-eletrolitica-calculator.ts:330` | C13 | TXT-CA-10 |
+| ELE-CA-05 | decisão do dono (item 3) | avisos do cálcio | `reposicao-eletrolitica-calculator.ts:276` | todo `ok` de cálcio | TXT-CA-05 a TXT-CA-08 (Onda C) |
+| ELE-P-01 | SRC-ELE-P-VISSERTHOOFT-2005 | P obrigatório; IV só < 1,5 | `reposicao-eletrolitica-calculator.ts:400` | P01–P07 | campo "Fósforo sérico (mg/dL)" (Onda F) |
+| ELE-P-02 | SRC-ELE-P-VISSERTHOOFT-2005 | 0,02 mmol/kg/h × 6 h | `reposicao-eletrolitica-calculator.ts:405` | P01, P05, P06 | taxa por kg e absoluta (Onda F) |
+| ELE-P-03 | decisão do dono (resposta A) | 1,5–3,0 sem IV | `reposicao-eletrolitica-calculator.ts:404` | P02, P03 | TXT-P-02 |
+| ELE-P-04 | decisão do dono (item 4) | ≥ 3,0 mensagem exata | `reposicao-eletrolitica-calculator.ts:403` | P04, P08 | TXT-P-03 |
+| ELE-P-05 | decisão do dono (resposta A) | 4 avisos fixos | `reposicao-eletrolitica-calculator.ts:369` | P01, P05, P06 | TXT-P-04 a TXT-P-07 (Onda F) |
+| ELE-GER-01 | técnica (plano §4) | entrada inválida bloqueia | `reposicao-eletrolitica-calculator.ts:142` | I01, I02, B06–B08, C15, C16, K23, K24, P07 | TXT-GER-04 |
 | ELE-GER-02 | técnica (plano §4) | só valores brutos no motor | `reposicao-eletrolitica-calculator.ts:12` | todos os `ok` | formatação (Onda C) |
-| ELE-GER-03 | técnica (plano §2, §9) | estado ≠ piloto/liberado bloqueia | `reposicao-eletrolitica-calculator.ts:126` | teste de estado | TXT-GER-05 |
+| ELE-GER-03 | técnica (plano §2, §9) | estado ≠ piloto/liberado bloqueia | `reposicao-eletrolitica-calculator.ts:141` | teste de estado | TXT-GER-05 |
 
 ## 2. Valor no motor × fonte declarada (para o dono preencher)
 

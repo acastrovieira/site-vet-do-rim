@@ -13,6 +13,7 @@
  * - `blocked` não carrega número: mostra só a mensagem do motor.
  * - Qualquer mudança de campo, módulo, espécie ou apresentação limpa o resultado (`proximoResultado`).
  */
+import { semNotacaoCientifica } from './decimal-exato.ts'
 import type { ClinicalEngineResult } from './engine-result.ts'
 import { exibirBicarbonato, exibirFosforo, exibirPotassio, formatArredondado } from '../forms/eletrolitos-form.ts'
 import {
@@ -124,9 +125,12 @@ export function rotuloCalcioIonizado(unidade: string): string {
   return TEXTOS_INTERFACE['TXT-UI-21'].replace('{unidade}', unidade)
 }
 
-/** Número como recebido, sem arredondar (cálcio ionizado não é julgado nem arredondado). */
+/**
+ * Número como recebido, sem arredondar (cálcio ionizado não é julgado nem arredondado), sempre em
+ * notação decimal comum (UX-ELE-02: `String(1e-7)` seria "1e-7").
+ */
 function semArredondar(valor: number): string {
-  return String(valor).replace('.', ',')
+  return semNotacaoCientifica(String(valor)).replace('.', ',')
 }
 
 function apresentar<T extends { avisos: string[] }>(

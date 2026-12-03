@@ -28,6 +28,15 @@ test('evolution and export never classify from the unversioned legacy catalog', 
   assert.doesNotMatch(evolution, /CANINE_REF|FELINE_REF|getRefForSpecies/)
   assert.doesNotMatch(exportRoute, /CANINE_REF|FELINE_REF|getRefForSpecies/)
   assert.match(exportRoute, /observation\?\.assessment\.status/)
+
+  // ITER-006 (AC9, T6a.1): tipos, rótulos, CSV e XLSX saíram da rota para
+  // `src/lib/lab/export-*.ts`. A proibição vale para cada módulo do conjunto;
+  // os 4 têm de existir para a varredura não rodar sobre conjunto menor.
+  for (const name of ['export-selection.ts', 'export-format.ts', 'export-csv.ts', 'export-xlsx.ts']) {
+    const path = resolve(testsUnitDir, '../../src/lib/lab', name)
+    assert.ok(existsSync(path), `src/lib/lab/${name} ausente`)
+    assert.doesNotMatch(readFileSync(path, 'utf8'), /CANINE_REF|FELINE_REF|getRefForSpecies/, `src/lib/lab/${name}`)
+  }
 })
 
 test('successful extraction and legacy cron preserve the original PDF', () => {

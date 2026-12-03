@@ -43,22 +43,20 @@ elicitationLocation: .aiox-core/elicitation
 squadsTemplateLocation: templates/squad
 mindsLocation: outputs/minds
 ide:
+  # ITER-006 (AC15, D3): só a IDE em uso (Claude Code); as pastas das outras IDEs
+  # saíram do repositório e seus alvos de sincronização estão desligados abaixo.
   selected:
-    - vscode
-    - codex
-    - gemini
-    - cursor
     - claude-code
   configs:
-    vscode: true
-    codex: true
-    gemini: true
-    cursor: true
+    vscode: false
+    codex: false
+    gemini: false
+    cursor: false
     zed: false
     claude-desktop: false
     claude-code: true
-    github-copilot: true
-    antigravity: true
+    github-copilot: false
+    antigravity: false
 mcp:
   enabled: true
   configLocation: .claude/mcp.json
@@ -318,7 +316,7 @@ ideSync:
       skillsPath: .claude/skills
       format: full-markdown-yaml
     codex:
-      enabled: true
+      enabled: false
       path: .codex/agents
       format: full-markdown-yaml
     gemini:
@@ -330,19 +328,17 @@ ideSync:
       path: .github/agents
       format: github-copilot
     cursor:
-      enabled: true
+      enabled: false
       path: .cursor/rules/agents
       format: condensed-rules
     antigravity:
-      enabled: true
+      enabled: false
       path: .antigravity/rules/agents
       format: cursor-style
     kimi:
-      enabled: true
+      enabled: false
       path: .kimi/skills
       format: kimi-skill
-      fallbackSources:
-        - .codex/agents
   redirects: {}
   validation:
     strictMode: true

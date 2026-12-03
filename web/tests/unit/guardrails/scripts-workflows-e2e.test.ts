@@ -335,15 +335,27 @@ test('predeploy E2E owns an isolated server instead of reusing an unrelated prev
 })
 
 test('asset maintenance scripts fail closed and avoid destructive legacy behavior', () => {
-  const scriptsRoot = resolve(testsUnitDir, '../../scripts')
-  const sources = [
+  // ITER-006 (AC14): os scripts de design vivem em `web/scripts/design/` (cobertos pelo lint).
+  const scriptsRoot = resolve(testsUnitDir, '../../scripts/design')
+  const files = [
     'generate-assets-from-symbol.mjs',
     'generate-favicon.mjs',
     'vectorize.mjs',
     'vectorize-all.mjs',
     'update-logo-component.mjs',
-  ].map((file) => readFileSync(resolve(scriptsRoot, file), 'utf8'))
+  ]
+  for (const file of [...files, 'generate-icons.js']) {
+    assert.ok(existsSync(resolve(scriptsRoot, file)), `scripts/design/${file} ausente: o guardrail não pode rodar sobre conjunto menor`)
+  }
+  const sources = files.map((file) => readFileSync(resolve(scriptsRoot, file), 'utf8'))
   const generateIcons = readFileSync(resolve(scriptsRoot, 'generate-icons.js'), 'utf8')
+
+  // A raiz calculada continua sendo `web/` depois da mudança de pasta (senão os scripts
+  // leriam e escreveriam em `web/scripts/public/`).
+  for (const [index, source] of sources.entries()) {
+    assert.match(source, /const ROOT = path\.join\(__dirname, '\.\.', '\.\.'\)/, `${files[index]} deve subir dois níveis até web/`)
+  }
+  assert.match(generateIcons, /path\.join\(__dirname, '\.\.\/\.\.\/public'\)/)
 
   for (const source of sources) {
     assert.doesNotMatch(source, /\.catch\(console\.error\)/)
@@ -552,22 +564,17 @@ test('agent wrappers resolve the canonical command authority matrix', () => {
   const matrixPath = resolve(repoRoot, 'docs/architecture/command-authority-matrix.md')
   assert.equal(existsSync(matrixPath), true)
 
+  // ITER-006 (AC15, D3): `.antigravity`, `.codex` e `.kimi` saíram do repositório; só a IDE
+  // em uso (Claude Code) mantém wrappers versionados. A lista é exata (3) e cada arquivo é lido.
   const wrappers = [
-    '.antigravity/agents/pm.md',
-    '.antigravity/agents/po.md',
-    '.antigravity/agents/sm.md',
     '.claude/skills/AIOX/agents/pm/SKILL.md',
     '.claude/skills/AIOX/agents/po/SKILL.md',
     '.claude/skills/AIOX/agents/sm/SKILL.md',
-    '.codex/agents/pm.md',
-    '.codex/agents/po.md',
-    '.codex/agents/sm.md',
-    '.kimi/skills/aiox-pm/SKILL.md',
-    '.kimi/skills/aiox-po/SKILL.md',
-    '.kimi/skills/aiox-sm/SKILL.md',
   ]
+  assert.equal(wrappers.length, 3)
 
   for (const relativePath of wrappers) {
+    assert.equal(existsSync(resolve(repoRoot, relativePath)), true, `${relativePath} ausente`)
     const source = readFileSync(resolve(repoRoot, relativePath), 'utf8')
     assert.match(source, /docs\/architecture\/command-authority-matrix\.md/)
   }

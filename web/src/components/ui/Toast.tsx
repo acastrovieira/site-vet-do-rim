@@ -1,7 +1,7 @@
 'use client'
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
+import { motion, AnimatePresence, MotionConfig } from 'framer-motion'
 import { X, AlertTriangle, CheckCircle2, Info, AlertCircle } from 'lucide-react'
 
 /* ── Tipos ──────────────────────────────────────────────── */
@@ -201,11 +201,14 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
         className="fixed bottom-4 left-4 right-4 z-[9999] flex flex-col gap-3 items-stretch pointer-events-none sm:bottom-6 sm:left-auto sm:right-6 sm:items-end"
         aria-label="Notificações"
       >
-        <AnimatePresence mode="sync">
-          {toasts.map(t => (
-            <ToastCard key={t.id} toast={t} onDismiss={() => dismiss(t.id)} />
-          ))}
-        </AnimatePresence>
+        {/* ITER-006 (AC7, D6): movimento reduzido no próprio consumidor de framer-motion. */}
+        <MotionConfig reducedMotion="user">
+          <AnimatePresence mode="sync">
+            {toasts.map(t => (
+              <ToastCard key={t.id} toast={t} onDismiss={() => dismiss(t.id)} />
+            ))}
+          </AnimatePresence>
+        </MotionConfig>
       </div>
     </ToastContext.Provider>
   )

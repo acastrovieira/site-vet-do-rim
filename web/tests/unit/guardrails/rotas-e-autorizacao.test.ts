@@ -583,17 +583,28 @@ test('AC3: rota de cron valida o segredo antes do service role e está agendada'
   assert.match(cron.schedule ?? '', /^\d{1,2} \d{1,2} \* \* \*$/)
 })
 
+/** Conjunto E (ITER-006, AC9): módulos de `src/lib/lab` que recebem o código da rota de export. */
+const EXPORT_LIB_MODULES = [
+  'src/lib/lab/export-selection.ts',
+  'src/lib/lab/export-format.ts',
+  'src/lib/lab/export-csv.ts',
+  'src/lib/lab/export-xlsx.ts',
+] as const
+
 test('AC10: todos os consumidores de status leem só concluido (evolução, página, export)', () => {
   const evolutionTable = read('src/components/lab/LabEvolutionTable.tsx')
   const patientPage = read('src/app/lab/pacientes/[petId]/page.tsx')
   const exportRoute = read('src/app/api/lab/export/route.ts')
   const transform = read('src/lib/lab/transform-laudo-data.ts')
+  // ITER-006 (AC9, T6a.4): o código movido da rota de export continua sob a
+  // mesma proibição. Lista fixa, e `read` falha se algum módulo faltar.
+  const exportModules = EXPORT_LIB_MODULES.map(read)
 
   assert.match(evolutionTable, /laudos\.filter\(isLaudoInEvolution\)/)
   assert.match(patientPage, /laudos\.some\(isLaudoInEvolution\)/)
   assert.match(exportRoute, /\.eq\('status', EVOLUTION_LAUDO_STATUS\)/)
   assert.match(transform, /laudos\.filter\(isLaudoInEvolution\)/)
-  for (const source of [evolutionTable, patientPage, exportRoute, transform]) {
+  for (const source of [evolutionTable, patientPage, exportRoute, transform, ...exportModules]) {
     assert.doesNotMatch(source, /status === 'concluido'|\.eq\('status', 'concluido'\)|aguardando_revisao'\s*\|\|/)
   }
 
@@ -924,6 +935,25 @@ test('ITER-001 AC8: the notice reaches the file, the file name and a response he
   assert.match(route, /buildXlsx\(items, pet\.nome, truncationNotice\)/)
   assert.match(route, /_parcial/)
   assert.match(route, /'X-Export-Truncated'/)
+})
+
+test('ITER-006 AC9 (T6a.9): módulos do export são puros; acesso a dados, autorização e cota ficam na rota', () => {
+  // O inventário AST de autorização só enxerga `route.ts`: uma consulta movida
+  // para `src/lib/lab/export-*.ts` escaparia dele. Os módulos novos não podem
+  // tocar banco, cliente Supabase nem contador de cota.
+  // `Buffer.from(` (montagem do ZIP) não é acesso a dados.
+  const forbidden = /(?<!Buffer)\.from\(|\.rpc\(|createClient|createServiceClient|consumeClinicalRateLimit|supabase/
+  assert.match("const { data } = await db.from('pets')", forbidden, 'autoteste da regex: .from(')
+  assert.match("await client.rpc('x')", forbidden, 'autoteste da regex: .rpc(')
+  assert.doesNotMatch("Buffer.from(xml, 'utf8')", forbidden, 'autoteste da regex: Buffer.from é permitido')
+  for (const path of ['src/lib/lab/export-format.ts', 'src/lib/lab/export-csv.ts', 'src/lib/lab/export-xlsx.ts']) {
+    assert.ok(existsSync(resolve(webRoot, path)), `${path} ausente`)
+    assert.doesNotMatch(readFileSync(resolve(webRoot, path), 'utf8'), forbidden, path)
+  }
+  // A rota segue importando os construtores e os chama com a assinatura de antes.
+  assert.match(route, /from '@\/lib\/lab\/export-csv'/)
+  assert.match(route, /from '@\/lib\/lab\/export-xlsx'/)
+  assert.doesNotMatch(route, /function buildCsv|function buildXlsx|function escapeCsvCell|function escapeXml|PARAM_LABELS/)
 })
 
 // ---------------------------------------------------------------------------

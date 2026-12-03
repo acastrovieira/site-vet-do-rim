@@ -4,8 +4,8 @@
 // (só `node:*` e `typescript` para AST); conferido por guardrails-sem-import.test.ts.
 // Tema: componentes, textos de interface e templates de e-mail.
 import assert from 'node:assert/strict'
-import { readFileSync, statSync } from 'node:fs'
-import { resolve } from 'node:path'
+import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { join, relative, resolve } from 'node:path'
 import test from 'node:test'
 
 // Diretório `tests/unit`: os caminhos relativos dos testes movidos continuam válidos.
@@ -82,7 +82,7 @@ test('root errors, private-route contact controls and animation timers fail safe
   const whatsapp = readFileSync(resolve(webRoot, 'src/components/marketing/WhatsAppFloat.tsx'), 'utf8')
   const demo = readFileSync(resolve(webRoot, 'src/components/marketing/ProductDemo.tsx'), 'utf8')
   const motionActivity = readFileSync(resolve(webRoot, 'src/hooks/useMotionActivity.ts'), 'utf8')
-  const motionProvider = readFileSync(resolve(webRoot, 'src/components/providers/MotionPreferencesProvider.tsx'), 'utf8')
+  const toast = readFileSync(resolve(webRoot, 'src/components/ui/Toast.tsx'), 'utf8')
 
   assert.match(rootError, /<html lang="pt-BR">/)
   assert.match(rootError, /<body/)
@@ -98,12 +98,127 @@ test('root errors, private-route contact controls and animation timers fail safe
   assert.match(motionActivity, /IntersectionObserver/)
   assert.match(motionActivity, /window\.addEventListener\('blur'/)
   assert.match(motionActivity, /media\.removeEventListener\('change'/)
-  assert.match(motionProvider, /<MotionConfig reducedMotion="user">/)
+  // ITER-006 (AC7, D6): o provedor raiz saiu; a mesma asserção vale em cada consumidor vivo.
+  assert.match(demo, /<MotionConfig reducedMotion="user">/)
+  assert.match(toast, /<MotionConfig reducedMotion="user">/)
 })
+
+// ---------------------------------------------------------------------------
+// ITER-006 (AC6, AC7): varreduras de `src` por import de `framer-motion` e de `jspdf`
+// ---------------------------------------------------------------------------
+
+function listSourceFiles(dir: string): string[] {
+  const files: string[] = []
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = resolve(dir, entry.name)
+    if (entry.isDirectory()) files.push(...listSourceFiles(full))
+    else if (/\.(?:ts|tsx|js|jsx|mjs|cjs)$/.test(entry.name)) files.push(full)
+  }
+  return files.sort()
+}
+
+// `import x from 'm'`, `import { a } from "m"`, `import * as x from 'm'`, `import 'm'` e
+// `export … from 'm'` (estáticos). `import('m')` dinâmico NÃO casa (não tem `from` nem espaço).
+function staticImportPattern(moduleNames: string[]) {
+  const names = moduleNames.map((name) => name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')
+  return new RegExp(`(?:^|\\n)\\s*(?:import|export)\\s+(?:type\\s+)?(?:[^'";]*?\\s+from\\s+)?['"](?:${names})(?:/[^'"]*)?['"]`)
+}
+
+const MOTION_IMPORT = staticImportPattern(['framer-motion', 'motion'])
+const JSPDF_STATIC_IMPORT = staticImportPattern(['jspdf', 'jspdf-autotable'])
+
+test('import patterns of the src scans match synthetic samples (they cannot pass by a broken regex)', () => {
+  for (const sample of [
+    "import jsPDF from 'jspdf'",
+    'import autoTable from "jspdf-autotable"',
+    "import { jsPDF } from 'jspdf'",
+    "import * as pdf from 'jspdf'",
+    "import 'jspdf-autotable'",
+    "export { jsPDF } from 'jspdf'",
+    "// cabeçalho\nimport {\n  jsPDF,\n} from 'jspdf'",
+  ]) {
+    assert.match(sample, JSPDF_STATIC_IMPORT, sample)
+  }
+  for (const sample of [
+    "const { jsPDF } = await import('jspdf')",
+    "import('jspdf-autotable')",
+    "import { foo } from 'jspdfx'",
+    "import { foo } from './jspdf-helpers'",
+  ]) {
+    assert.doesNotMatch(sample, JSPDF_STATIC_IMPORT, sample)
+  }
+  assert.match("import { motion, AnimatePresence, MotionConfig } from 'framer-motion'", MOTION_IMPORT)
+  assert.match("import { MotionConfig } from 'motion/react'", MOTION_IMPORT)
+  assert.doesNotMatch("import { useMotionActivity } from '@/hooks/useMotionActivity'", MOTION_IMPORT)
+})
+
+test('every src file that imports framer-motion wraps its motion in MotionConfig reducedMotion="user"', () => {
+  const webRoot = resolve(testsUnitDir, '../..')
+  const files = listSourceFiles(resolve(webRoot, 'src'))
+  assert.ok(files.length >= 100, `varredura de src com poucos arquivos (${files.length})`)
+  const importers = files.filter((file) => MOTION_IMPORT.test(readFileSync(file, 'utf8')))
+  const importerPaths = importers.map((file) => relative(webRoot, file).replaceAll('\\', '/'))
+  // Piso: os dois consumidores vivos (ProductDemo e Toast); a lista não pode ficar vazia.
+  assert.ok(importers.length >= 2, `importadores de framer-motion: ${importerPaths.join(', ')}`)
+  assert.ok(importerPaths.includes('src/components/marketing/ProductDemo.tsx'))
+  assert.ok(importerPaths.includes('src/components/ui/Toast.tsx'))
+  for (const [index, file] of importers.entries()) {
+    assert.match(
+      readFileSync(file, 'utf8'),
+      /<MotionConfig reducedMotion="user">/,
+      `${importerPaths[index]} importa framer-motion sem <MotionConfig reducedMotion="user">`,
+    )
+  }
+  // O layout raiz não volta a carregar framer-motion (direto ou pelo provedor removido).
+  const layout = readFileSync(resolve(webRoot, 'src/app/layout.tsx'), 'utf8')
+  assert.doesNotMatch(layout, /framer-motion|MotionPreferencesProvider|MotionConfig/)
+})
+
+test('jspdf and jspdf-autotable are never imported statically in src (loaded only on PDF export)', () => {
+  const webRoot = resolve(testsUnitDir, '../..')
+  const files = listSourceFiles(resolve(webRoot, 'src'))
+  assert.ok(files.length >= 100, `varredura de src com poucos arquivos (${files.length})`)
+  const offenders = files
+    .filter((file) => JSPDF_STATIC_IMPORT.test(readFileSync(file, 'utf8')))
+    .map((file) => relative(webRoot, file))
+  assert.deepEqual(offenders, [], `import estático de jspdf: ${offenders.join(', ')}`)
+  // Positiva: o carregamento dinâmico continua no ponto de exportação.
+  const pdfExport = readFileSync(resolve(webRoot, 'src/lib/lab-free/pdf-export.ts'), 'utf8')
+  assert.match(pdfExport, /import\('jspdf'\)/)
+  assert.match(pdfExport, /import\('jspdf-autotable'\)/)
+})
+
+/**
+ * ITER-006 (AC10, AC12): conjunto de fontes da home (`page.tsx` + seções e dados
+ * em `src/components/marketing/home/`), pela regra de
+ * `tests/unit/support/home-sources.json`. Inline porque guardrails só importam
+ * `node:*` e `typescript` (guardrails-sem-import.test.ts); mesma regra de
+ * `support/home-sources.ts`: page + todo .ts/.tsx da pasta, recursivo, em
+ * ordem, com piso `minFiles`.
+ */
+function readHomeSourcesInline(): Array<{ path: string; source: string }> {
+  const manifest = JSON.parse(readFileSync(resolve(testsUnitDir, 'support/home-sources.json'), 'utf8')) as {
+    page: string
+    dir: string
+    minFiles: number
+  }
+  const files: string[] = []
+  const walk = (dir: string) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const full = join(dir, entry.name)
+      if (entry.isDirectory()) walk(full)
+      else if (/\.tsx?$/.test(entry.name)) files.push(full)
+    }
+  }
+  walk(resolve(webRoot, manifest.dir))
+  const paths = [resolve(webRoot, manifest.page), ...files.sort()]
+  assert.ok(paths.length >= manifest.minFiles, `conjunto da home com ${paths.length} arquivos (mínimo ${manifest.minFiles})`)
+  return paths.map((path) => ({ path: relative(webRoot, path), source: readFileSync(path, 'utf8') }))
+}
 
 test('public marketing excludes unverified metrics and nominal clinical testimonials', () => {
   const webRoot = resolve(testsUnitDir, '../..')
-  const home = readFileSync(resolve(webRoot, 'src/app/page.tsx'), 'utf8')
+  const home = readHomeSourcesInline().map((file) => file.source).join('\n')
   const principles = readFileSync(resolve(webRoot, 'src/components/marketing/AnimatedStats.tsx'), 'utf8')
   const evidencePolicy = readFileSync(resolve(webRoot, 'src/components/marketing/TestimonialsCarousel.tsx'), 'utf8')
   const demo = readFileSync(resolve(webRoot, 'src/components/marketing/ProductDemo.tsx'), 'utf8')
@@ -123,8 +238,12 @@ test('rendered logos use bounded optimized derivatives', () => {
     'src/components/ui/VetDoRimLogo.tsx',
     'src/components/marketing/Header.tsx',
     'src/components/marketing/Footer.tsx',
-    'src/app/page.tsx',
-  ].map((path) => readFileSync(resolve(webRoot, path), 'utf8')).join('\n')
+  ].map((path) => readFileSync(resolve(webRoot, path), 'utf8'))
+    // ITER-006 (AC8, AC10): `page.tsx` mais as seções da home.
+    .concat(readHomeSourcesInline().map((file) => file.source))
+    .join('\n')
+  // Positiva: a home continua citando o símbolo em WebP (a negativa não roda cega).
+  assert.match(sources, /src="\/logo\/symbol-gold\.webp"/)
 
   for (const legacyAsset of [
     '/logo/5.png',
@@ -147,6 +266,23 @@ test('rendered logos use bounded optimized derivatives', () => {
     'utf8',
   )
   assert.match(footer, /symbol-gold\.webp[\s\S]*?loading="eager"/)
+})
+
+test('public/logo holds only the bounded WebP derivatives (original artwork stays out of the repository)', () => {
+  // ITER-006 (AC13, D4): os 11 originais PNG/SVG (46,9 MB) saíram do HEAD; o dono guarda a cópia.
+  const webRoot = resolve(testsUnitDir, '../..')
+  const logoDir = resolve(webRoot, 'public/logo')
+  const entries = readdirSync(logoDir, { withFileTypes: true })
+  // Piso: os três WebP usados pela interface (a lista não pode ficar vazia nem menor).
+  assert.deepEqual(
+    entries.map((entry) => entry.name).sort(),
+    ['logo-dark-vertical.webp', 'logo-gold-vertical.webp', 'symbol-gold.webp'],
+  )
+  for (const entry of entries) {
+    assert.ok(entry.isFile(), `public/logo/${entry.name} não é arquivo`)
+    assert.match(entry.name, /\.webp$/, `public/logo/${entry.name} não é .webp`)
+    assert.ok(statSync(resolve(logoDir, entry.name)).size <= 100_000, `public/logo/${entry.name} > 100.000 B`)
+  }
 })
 
 test('authenticated forms fail closed on session, cleanup and quota errors', () => {

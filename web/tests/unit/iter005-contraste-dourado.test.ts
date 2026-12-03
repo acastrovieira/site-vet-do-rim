@@ -7,6 +7,7 @@ import { resolve } from 'node:path'
 import test from 'node:test'
 
 import { type Rgb, contrastRatio, loadProjectTheme, over, parseColor, toHex, truncate2 } from './support/contrast.ts'
+import { readHomeSources } from './support/home-sources.ts'
 
 const webRoot = resolve(import.meta.dirname, '../..')
 const theme = loadProjectTheme(webRoot)
@@ -86,7 +87,9 @@ test('AC3 (selos): vitrine da home (fundo sempre escuro) usa text-sand-300, ≥ 
 })
 
 test('AC3: cartões de artigo da home — cor de destaque (selo e "Ler artigo") ≥ 4,5:1 no claro; dourado no escuro', () => {
-  const source = read('src/app/page.tsx')
+  // ITER-006 (AC10): a home foi cortada em `src/components/marketing/home/`;
+  // lê o conjunto inteiro (page.tsx + seções + dados), com piso de arquivos.
+  const source = readHomeSources(webRoot).map((file) => file.source).join('\n')
   const accents = [...source.matchAll(/accentColor: '(#[0-9A-Fa-f]{6})',\s*accentBg: '(#[0-9A-Fa-f]{6})'/g)]
   assert.ok(accents.length >= 3, `destaques encontrados: ${accents.length}`)
   const problems: string[] = []

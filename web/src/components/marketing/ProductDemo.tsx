@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState, useCallback } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
+import { motion, AnimatePresence, MotionConfig } from 'framer-motion'
 import { useMotionActivity } from '@/hooks/useMotionActivity'
 import {
   Play,
@@ -406,130 +406,134 @@ export function ProductDemo() {
 
   const { Component } = cenas[cenaIdx]
 
+  // ITER-006 (AC7, D6): a preferência de movimento reduzido vive no próprio consumidor
+  // de `framer-motion`, não mais num provedor no layout raiz.
   return (
-    <div
-      ref={ref}
-      data-demo-scene={cenas[cenaIdx].id}
-      className="w-full max-w-3xl mx-auto"
-    >
-      {/* Frame browser */}
+    <MotionConfig reducedMotion="user">
       <div
-        className="rounded-2xl overflow-hidden border border-white/10 shadow-2xl shadow-black/40"
-        style={{ background: 'rgba(10, 12, 20, 0.95)' }}
+        ref={ref}
+        data-demo-scene={cenas[cenaIdx].id}
+        className="w-full max-w-3xl mx-auto"
       >
-        {/* Barra superior do browser */}
-        <div className="flex items-center gap-2 px-4 py-3 border-b border-white/5" style={{ background: 'rgba(15,17,25,0.8)' }}>
-          <div className="flex gap-1.5">
-            <div className="w-3 h-3 rounded-full bg-red-500/60" />
-            <div className="w-3 h-3 rounded-full bg-amber-500/60" />
-            <div className="w-3 h-3 rounded-full bg-emerald-500/60" />
-          </div>
-          <div className="flex-1 mx-4">
-            <div className="flex items-center gap-2 px-3 py-1 rounded-lg bg-white/5 border border-white/5 max-w-xs mx-auto">
-              <div className="w-2 h-2 rounded-full bg-emerald-400 shrink-0" />
-              <span className="text-[10px] text-white/30 truncate">vetdorim.com.br/lab</span>
+        {/* Frame browser */}
+        <div
+          className="rounded-2xl overflow-hidden border border-white/10 shadow-2xl shadow-black/40"
+          style={{ background: 'rgba(10, 12, 20, 0.95)' }}
+        >
+          {/* Barra superior do browser */}
+          <div className="flex items-center gap-2 px-4 py-3 border-b border-white/5" style={{ background: 'rgba(15,17,25,0.8)' }}>
+            <div className="flex gap-1.5">
+              <div className="w-3 h-3 rounded-full bg-red-500/60" />
+              <div className="w-3 h-3 rounded-full bg-amber-500/60" />
+              <div className="w-3 h-3 rounded-full bg-emerald-500/60" />
+            </div>
+            <div className="flex-1 mx-4">
+              <div className="flex items-center gap-2 px-3 py-1 rounded-lg bg-white/5 border border-white/5 max-w-xs mx-auto">
+                <div className="w-2 h-2 rounded-full bg-emerald-400 shrink-0" />
+                <span className="text-[10px] text-white/30 truncate">vetdorim.com.br/lab</span>
+              </div>
+            </div>
+            {/* Tab ativa */}
+            <div className="hidden sm:flex items-center gap-2 px-3 py-1 rounded-t-lg border-x border-t border-white/10 bg-white/5 text-[10px] text-white/50">
+              <span className="w-2 h-2 rounded-sm bg-brand-400/60" />
+              Lab Evolution
             </div>
           </div>
-          {/* Tab ativa */}
-          <div className="hidden sm:flex items-center gap-2 px-3 py-1 rounded-t-lg border-x border-t border-white/10 bg-white/5 text-[10px] text-white/50">
-            <span className="w-2 h-2 rounded-sm bg-brand-400/60" />
-            Lab Evolution
+
+          {/* Sidebar simulada */}
+          <div className="flex">
+            <div className="hidden sm:flex flex-col gap-1 p-3 border-r border-white/5 w-36 shrink-0" style={{ background: 'rgba(12,14,22,0.9)' }}>
+              {cenas.map(({ id, label }, i) => (
+                <button
+                  key={id}
+                  onClick={() => { goTo(i); setPlaying(false) }}
+                  aria-current={i === cenaIdx ? 'step' : undefined}
+                  className={`text-left px-3 py-2 rounded-lg text-[10px] font-medium transition-all duration-200 ${
+                    i === cenaIdx
+                      ? 'bg-brand-500/20 text-brand-300 border border-brand-500/20'
+                      : 'text-white/30 hover:text-white/60 hover:bg-white/5'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+
+            {/* Conteúdo da cena */}
+            <div className="flex-1 p-5 min-h-[280px]" style={{ background: 'rgba(8,10,18,0.95)' }}>
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={cenaIdx}
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -10 }}
+                  transition={{ duration: playing && !reducedMotion ? 0.3 : 0, ease: 'easeInOut' }}
+                  className="h-full"
+                >
+                  <Component
+                    active={shouldRun}
+                    showFinal={reducedMotion || !playing}
+                  />
+                </motion.div>
+              </AnimatePresence>
+            </div>
+          </div>
+
+          {/* Barra de progresso + controles */}
+          <div className="px-4 py-3 border-t border-white/5 flex items-center gap-3" style={{ background: 'rgba(12,14,22,0.9)' }}>
+            <button
+              onClick={() => setPlaying((value) => !value)}
+              aria-label={playing ? 'Pausar demo' : 'Reproduzir demo'}
+              className="h-11 w-11 rounded-full border border-white/10 flex items-center justify-center text-white/60 hover:text-white hover:border-white/30 transition-all duration-200 shrink-0"
+            >
+              {playing ? <Pause className="w-3 h-3" aria-hidden /> : <Play className="w-3 h-3" aria-hidden />}
+            </button>
+
+            {/* Progress track */}
+            <div className="flex-1 h-1 rounded-full bg-white/10 overflow-hidden">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-brand-500 to-gold-400 transition-none"
+                style={{ width: `${((cenaIdx / cenas.length) + (progress / 100 / cenas.length)) * 100}%` }}
+              />
+            </div>
+
+            <button
+              onClick={() => {
+                progressRef.current = 0
+                setCenaIdx(0)
+                setProgress(0)
+                setPlaying(true)
+              }}
+              aria-label="Reiniciar demo"
+              className="h-11 w-11 rounded-full border border-white/10 flex items-center justify-center text-white/60 hover:text-white hover:border-white/30 transition-all duration-200 shrink-0"
+            >
+              <RotateCcw className="w-3 h-3" />
+            </button>
+
+            {/* Dots */}
+            <div className="flex gap-1 ml-1">
+              {cenas.map((_, i) => (
+                <button
+                  key={i}
+                  onClick={() => { goTo(i); setPlaying(false) }}
+                  className="inline-flex h-8 min-w-8 items-center justify-center rounded-full"
+                  aria-label={`Ir para cena ${i + 1}`}
+                  aria-current={i === cenaIdx ? 'step' : undefined}
+                >
+                  <span
+                    aria-hidden
+                    className={`h-1.5 rounded-full transition-all duration-300 ${i === cenaIdx ? 'w-4 bg-gold-400' : 'w-1.5 bg-white/20'}`}
+                  />
+                </button>
+              ))}
+            </div>
           </div>
         </div>
 
-        {/* Sidebar simulada */}
-        <div className="flex">
-          <div className="hidden sm:flex flex-col gap-1 p-3 border-r border-white/5 w-36 shrink-0" style={{ background: 'rgba(12,14,22,0.9)' }}>
-            {cenas.map(({ id, label }, i) => (
-              <button
-                key={id}
-                onClick={() => { goTo(i); setPlaying(false) }}
-                aria-current={i === cenaIdx ? 'step' : undefined}
-                className={`text-left px-3 py-2 rounded-lg text-[10px] font-medium transition-all duration-200 ${
-                  i === cenaIdx
-                    ? 'bg-brand-500/20 text-brand-300 border border-brand-500/20'
-                    : 'text-white/30 hover:text-white/60 hover:bg-white/5'
-                }`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-
-          {/* Conteúdo da cena */}
-          <div className="flex-1 p-5 min-h-[280px]" style={{ background: 'rgba(8,10,18,0.95)' }}>
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={cenaIdx}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
-                transition={{ duration: playing && !reducedMotion ? 0.3 : 0, ease: 'easeInOut' }}
-                className="h-full"
-              >
-                <Component
-                  active={shouldRun}
-                  showFinal={reducedMotion || !playing}
-                />
-              </motion.div>
-            </AnimatePresence>
-          </div>
-        </div>
-
-        {/* Barra de progresso + controles */}
-        <div className="px-4 py-3 border-t border-white/5 flex items-center gap-3" style={{ background: 'rgba(12,14,22,0.9)' }}>
-          <button
-            onClick={() => setPlaying((value) => !value)}
-            aria-label={playing ? 'Pausar demo' : 'Reproduzir demo'}
-            className="h-11 w-11 rounded-full border border-white/10 flex items-center justify-center text-white/60 hover:text-white hover:border-white/30 transition-all duration-200 shrink-0"
-          >
-            {playing ? <Pause className="w-3 h-3" aria-hidden /> : <Play className="w-3 h-3" aria-hidden />}
-          </button>
-
-          {/* Progress track */}
-          <div className="flex-1 h-1 rounded-full bg-white/10 overflow-hidden">
-            <div
-              className="h-full rounded-full bg-gradient-to-r from-brand-500 to-gold-400 transition-none"
-              style={{ width: `${((cenaIdx / cenas.length) + (progress / 100 / cenas.length)) * 100}%` }}
-            />
-          </div>
-
-          <button
-            onClick={() => {
-              progressRef.current = 0
-              setCenaIdx(0)
-              setProgress(0)
-              setPlaying(true)
-            }}
-            aria-label="Reiniciar demo"
-            className="h-11 w-11 rounded-full border border-white/10 flex items-center justify-center text-white/60 hover:text-white hover:border-white/30 transition-all duration-200 shrink-0"
-          >
-            <RotateCcw className="w-3 h-3" />
-          </button>
-
-          {/* Dots */}
-          <div className="flex gap-1 ml-1">
-            {cenas.map((_, i) => (
-              <button
-                key={i}
-                onClick={() => { goTo(i); setPlaying(false) }}
-                className="inline-flex h-8 min-w-8 items-center justify-center rounded-full"
-                aria-label={`Ir para cena ${i + 1}`}
-                aria-current={i === cenaIdx ? 'step' : undefined}
-              >
-                <span
-                  aria-hidden
-                  className={`h-1.5 rounded-full transition-all duration-300 ${i === cenaIdx ? 'w-4 bg-gold-400' : 'w-1.5 bg-white/20'}`}
-                />
-              </button>
-            ))}
-          </div>
-        </div>
+        <p className="text-center text-xs text-white/45 mt-3">
+          Demonstração ilustrativa com dados fictícios — não representa paciente nem resultado clínico real
+        </p>
       </div>
-
-      <p className="text-center text-xs text-white/45 mt-3">
-        Demonstração ilustrativa com dados fictícios — não representa paciente nem resultado clínico real
-      </p>
-    </div>
+    </MotionConfig>
   )
 }

@@ -1,0 +1,261 @@
+schema: 1
+storyId: ITER-006
+story: 'ITER-006'
+title: 'Limpeza e design system (Sprint 6)'
+verdict: PASS
+gate: PASS
+iteration: 1
+status_reason: >-
+  Gate independente sobre ca43fb8..350f85b (12 commits locais). Todos os gates foram reexecutados pelo @qa e estão
+  verdes: lint, typecheck, test 768/768 com piso, build, check:edge, check:migrations (44), supply chain, audit e E2E
+  public 157 passed / 4 skipped / 0 failed (inclui o axe e o spec novo do PDF). Os ACs em escopo (AC1 a AC3, AC5 a
+  AC10, AC12 a AC15, AC20 e AC21) foram atendidos com evidência própria. A equivalência de comportamento foi provada por
+  máquina, sem confiar nos artefatos do @dev. (a) Um build próprio de 4dffcc3 (antes do corte da home, em worktree
+  temporário) e um build do HEAD, com o mesmo env, dão o mesmo HTML normalizado de /, sha256 f1ac955d…; o HTML bruto e
+  o index.rsc só diferem pelo BUILD_ID, e os chunks das 4 rotas são os mesmos. (b) Os sha256 de CSV/XLSX fixados em
+  lab-export-output.test.ts batem com a rota monolítica de ca43fb8, rodando o teste no código-base. As faixas movidas
+  para src/lib/lab/export-*.ts são idênticas às de ca43fb8, tirando imports, cabeçalho e `export`. (c) No route.ts, as
+  linhas 1-217 são idênticas às de ca43fb8, tirando 3 imports: CSRF, validação, authorizeClinicalRoute (membership por
+  clínica), consumeClinicalRateLimit + Retry-After e só então as consultas com clinic_id, na mesma ordem. Fiz 15
+  mutações próprias nos guardrails reapontados e todas foram detectadas. A primeira tentativa da M6 (comentário) passou
+  por desenho, porque o leitor da CSP tira comentários; refeita com código, foi detectada. Também verifiquei: jspdf não
+  baixa antes do clique (navegador real); falha de carga cai no catch com mensagem e botão reabilitado; duplo clique
+  gera 1 download. Os diffs exigidos estão vazios: supabase/, .aiox-core/core, constitution.md, contidas, motores,
+  harness, coverage-floor.json, .claude, .github e AGENTS.md. Só há observações low/info (owner, docs, ambiente).
+  Nenhuma bloqueia.
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-03T12:55:00Z'
+base: ca43fb8
+head: 350f85b
+delta_reviewed: 'ca43fb8..350f85b (12 commits: 84d24dc, 5feec54, 2722afb, 42cc6f3, 6920fa7, 01449ff, 49fed4e, 131499f, 665b1c9, 4dffcc3, ec3a9b6, 350f85b)'
+branch: claude/epic-babbage-iwn0h6
+hash_rewrite_note: >-
+  Os 3 últimos commits tiveram só o trailer da mensagem reescrito depois do relatório do @dev (conteúdo idêntico):
+  12b9a12 -> 4dffcc3 (Onda 6a), ee0ecc5 -> ec3a9b6 (Onda 6b), c38691f -> 350f85b (fechamento). A story e o STATUS foram
+  corrigidos para os hashes novos no commit deste gate.
+story_status_transition: 'InReview -> Done (PASS). Pronto em local/CI; nada em produção; push e PR só pelo @devops com confirmação do dono.'
+
+gates_rerun_by_qa:
+  environment: 'Node v22.23.5; web/node_modules instalado; Chromium do sistema rev. 1243 em /opt/pw-browsers/chromium'
+  lint: 'npm run lint exit 0'
+  typecheck: 'npm run typecheck exit 0'
+  test: >-
+    npm test 768/768 (0 fail); piso OK: src/lib/** 71/77, 92,16 / 92,03 / 94,05 (pisos 90/90/92); src/app/api/** 21/21,
+    91,72 / 85,12 / 95,35 (pisos 91/78/93); motores dieta 99,54/94,12/100, fluidoterapia 100/100/100, reposição
+    100/100/100 (pisos 95/90/100). tests/coverage-floor.json sem diff contra ca43fb8.
+  build: 'rm -rf web/.next && npm run build (env de placeholder do predeploy) exit 0'
+  check_edge: 'PASS (parse-laudo: 3 arquivos, 2 pins exatos, lock v4, JWT)'
+  check_migrations: 'PASS (44 ativos, 7 transições divulgadas; sem mudança)'
+  supply_chain: 'node web/scripts/verify-supply-chain.mjs exit 0 (web: 680 pacotes de registro; .aiox-core e health-dashboard lidos)'
+  audit: 'npm run check:audit exit 0 (runtime 0 vulnerabilidades; árvore completa 0 não permitidas)'
+  lockfile: 'npm ci --dry-run numa cópia de package.json + package-lock.json: exit 0, 680 pacotes (o lock editado à mão está em sincronia); npm ls --all exit 0'
+  e2e_public: >-
+    Passos do check:predeploy (env de placeholder, PLAYWRIGHT_USE_PRODUCTION_SERVER=1, porta 3310, --workers=1) via
+    scripts/run-e2e-group.mjs public, com --trace off e --config de um arquivo local NÃO versionado que só troca
+    channel por launchOptions.executablePath do Chromium 1243 (apagado ao fim; árvore limpa): 157 passed, 4 skipped
+    (auth.spec.ts, credencial; pré-existentes), 0 failed. Inclui accessibility-axe, motion-runtime (4/4) e
+    planilha-pdf-download (1/1).
+  limitation: >-
+    check:predeploy literal não roda aqui (o @playwright/test fixa chromium_headless_shell-1228; o sistema tem 1243).
+    O literal fica para o CI depois do push do @devops (job E2E Public).
+
+equivalence:
+  home_html:
+    method: >-
+      Build próprio de 4dffcc3 (commit imediatamente anterior ao corte da home) num git worktree temporário (removido)
+      e build do HEAD, os dois com o mesmo env de placeholder; normalização com normalize-home-html.mjs do @architect
+      (BUILD_ID, nomes de chunk JS/CSS e /_next/static/media/), que conferi por leitura e que não apaga conteúdo.
+    result: >-
+      Normalizado idêntico (sha256 f1ac955deecc78e85f73e4ae6bda1186c3b032cbb0263ddc39ae067c48f819ea nos dois, igual ao
+      registrado pelo @dev para o env de placeholder); HTML bruto e index.rsc idênticos a menos do BUILD_ID; medição de
+      chunks das 4 rotas idêntica. Artefatos do @dev em 6b/ (sem env) também conferidos: before/after idênticos a menos
+      do BUILD_ID (e602205d…).
+    source_level: >-
+      Multiconjunto de linhas (sem indentação) de page.tsx em 4dffcc3 contra page.tsx + home/*: só diferem imports, os
+      export, os invólucros de função, os banners JSX que viraram comentário JS e as tags <XSection />.
+  export_csv_xlsx:
+    pinned_bytes: >-
+      lab-export-output.test.ts fixa sha256 do corpo CSV inteiro (com e sem truncamento) e do texto de cada uma das 6
+      entradas do ZIP do XLSX. Rodei os 2 testes "export capturado" no código de ca43fb8 (worktree, cópia do teste sem
+      os imports dos módulos novos): ok 1, ok 2. Os hashes são da rota monolítica original.
+    moved_without_edit: >-
+      ca43fb8:route.ts:219-467 contra export-format.ts + export-csv.ts + export-xlsx.ts: diff sem linhas em branco e
+      sem o prefixo `export ` mostra só os imports e os comentários de cabeçalho dos 3 módulos.
+    route_order: >-
+      ca43fb8:route.ts:1-217 contra HEAD: só 3 imports trocados. Ordem: CSRF (csrf_rejected) -> validação ->
+      authorizeClinicalRoute (listActiveUserClinics/clinic_memberships) -> consumeClinicalRateLimit + 'Retry-After' ->
+      pets/laudos_pdf com .eq('clinic_id', authorization.clinicId). Sem service role. Sem log novo; o console.error
+      existente loga só o code.
+  jspdf_runtime:
+    browser_adhoc: >-
+      Script Playwright ad hoc (scratchpad, não versionado) contra next start do build do HEAD. Nenhum dos chunks com o
+      código do jspdf é pedido antes do clique (3zwk_kf5_ei78.js de 418.604 B e 43wl2zmllgxap.js de 30.188 B só depois).
+      Duplo clique: 1 download. Com esses chunks abortados, 0 download, a mensagem "Não foi possível gerar o PDF neste
+      navegador." aparece e o botão volta habilitado.
+  chunks_head:
+    '/': '13 chunks, 1.143.054 B; jsPDF 0; reducedMotion:"user" 1 (18m46tu_t71mv.js, 37.805 B, chunk do ProductDemo)'
+    '/ferramentas': '13, 994.085 B; 0 / 0'
+    '/ferramentas/planilha-laboratorial': '15, 1.112.542 B; 0 / 0 (linha de base 16, 1.563.160 B, 2 com jsPDF)'
+    '/ferramentas/controle-de-peso': '13, 1.028.675 B; 0 / 0'
+    du_chunks: '3964 KB'
+    not_measured: '/auth/login e /lab (dinâmicas, sem HTML pré-renderizado)'
+
+guardrails_ac12:
+  count: 'test( em tests/unit/guardrails: 171 (ca43fb8) -> 177 (HEAD). Asserções removidas: 2, ambas substituídas por versões mais fortes (MotionConfig no provedor -> nos 2 consumidores + varredura de src; artigo-time em page.tsx -> por arquivo do conjunto H + positiva).'
+  table:
+    - 'T3.1 <MotionConfig reducedMotion="user">: MotionPreferencesProvider.tsx -> ProductDemo.tsx e Toast.tsx + varredura de src (≥100 arquivos, ≥2 importadores, layout sem framer-motion)'
+    - 'T3.6 (novo) jspdf/jspdf-autotable sem import estático em src + autoteste da regex (7 positivas, 4 negativas) + positiva import() em pdf-export.ts'
+    - 'T4a.1 scripts de design: web/scripts -> web/scripts/design (existsSync dos 6 + raiz dois níveis)'
+    - 'T4b.2 (novo) public/logo só os 3 WebP ≤ 100.000 B'
+    - 'T5.1 wrappers da matriz: 12 (4 IDEs) -> 3 de .claude, length 3 e existsSync'
+    - 'T6a.1 CANINE_REF|FELINE_REF|getRefForSpecies: route.ts -> route.ts + os 4 export-*.ts (existsSync)'
+    - 'T6a.4 status concluido/aguardando_revisao: 4 fontes -> + EXPORT_LIB_MODULES'
+    - 'T6a.9 (novo) módulos do export puros (sem .from(/.rpc(/supabase/cota), autoteste com Buffer.from permitido'
+    - 'T6b.1/T6b.2 métricas e "Compromissos públicos verificáveis": page.tsx -> conjunto H (page + home/, minFiles 13)'
+    - 'T6b.4 logos legados + positiva symbol-gold.webp: 4 fontes -> 3 fontes + conjunto H'
+    - 'T6b.5 accentColor/accentBg e artigo-cta: page.tsx -> conjunto H (support/home-sources.ts)'
+    - 'T6b.6 artigo-time sem style #7A9BC8: page.tsx -> cada arquivo do conjunto H + positiva'
+    - 'T6b.7 (novo) home classe B: seções sem headers()/cookies()/nonce/use client; page com StaticDocumentTheme e JSON-LD'
+  blind_spot_review: >-
+    Nenhuma asserção verde e cega encontrada. As varreduras por pasta têm piso (minFiles 13, ≥100 arquivos de src,
+    importadores ≥2, existsSync de listas fixas). As negativas que leem conjunto têm uma positiva no mesmo conjunto. As
+    listas de exceção não apontam para arquivo inexistente.
+  mutations_by_qa:
+    - 'M1 // FELINE_REF em export-xlsx.ts -> sql-e-migrations falha (detectada)'
+    - "M2 // .eq('status', 'concluido') em export-selection.ts -> rotas AC10 falha (detectada)"
+    - "M3 // client.rpc('x') em export-format.ts -> T6a.9 falha (detectada)"
+    - "M4 rótulo 'Creatinina' -> 'Creatinina sérica' em export-format.ts -> 2 testes de bytes falham (detectada)"
+    - 'M5 \r\n -> \n no buildCsv -> CSV capturado e buildCsv direto falham (detectada)'
+    - "M6 // cookies() em AboutSection.tsx -> passa, por desenho (cspHybridCode remove comentários); refeita com import { cookies } from 'next/headers' -> T6b.7 falha (detectada)"
+    - "M7 'use client' no topo de SpecialtiesSection.tsx -> T6b.7 falha (detectada)"
+    - 'M8 src="/logo/Monocromática - Dourada.png" em AboutSection.tsx -> logos falha (detectada)'
+    - "M9 accentColor '#0068BF' -> '#9FC5E8' em home-data.ts -> contraste dourado/destaque falha (detectada)"
+    - "M10 artigo-time com style={{ color: '#7A9BC8' }} em ArticlesSection.tsx -> iter005-contraste-texto falha (detectada)"
+    - 'M11 // 500+ pacientes em ManifestoSection.tsx -> métricas públicas falha (detectada)'
+    - 'M12 <MotionConfig> sem reducedMotion no Toast.tsx -> 2 testes falham (detectada)'
+    - "M13 import autoTable from 'jspdf-autotable' em FreeEvolutionTable.tsx -> varredura jspdf falha (detectada)"
+    - 'M14 // C:/Users/alguem em scripts/design/update-logo-component.mjs -> scripts fail closed falha (detectada)'
+    - "M15 (lint) export const qaMut = require('node:fs') em scripts/design/remove-bg.mjs -> npm run lint exit 1 (detectada; o caminho novo é analisado)"
+  restore: 'Cada mutação foi desfeita a partir de cópia; git status limpo depois.'
+
+removals_ac5_sample:
+  method: 'git grep em ca43fb8 (antes) e grep/graphify no HEAD (depois) em web/src, web/tests, web/scripts, supabase, .github, package.json e docs (sem stories, _archive e relatorios)'
+  results:
+    - 'Cadeia UI: em ca43fb8, animated-hero só por animated-hero-demo.tsx:1, ui/button só por animated-hero.tsx:6, lib/utils só por button.tsx:5, PremiumBackground e animated-hero-demo sem importador. Imports relativos ./utils ou ./button: 0. No HEAD, só docs/architecture/cortes-iter-006.md cita os nomes (planejamento).'
+    - 'MotionPreferencesProvider: em ca43fb8 só layout.tsx:4,95,101 e o guardrail; no HEAD só o guardrail (doesNotMatch do layout) e o doc de cortes. graphify affected: "No unique node match" (grafo atualizado).'
+    - '4 dependências: 0 imports em web/src, tests e scripts no HEAD; clsx segue no lock como transitiva de recharts (esperado).'
+    - 'Logos originais: nenhuma referência em web/src, manifest, metadata/OG ou MDX. Só a proibição no guardrail, scripts/design/vectorize-all.mjs e o README da pasta. git ls-files web/public = 13 arquivos, 651.633 B.'
+    - 'Pastas de IDE: nenhuma referência em .github/workflows, package.json, web/package.json ou web/scripts. Só o guardrail (remoção), STATUS, doc de cortes, AGENTS.md da raiz (OBS-002) e scripts L2 de ide-sync. .aiox-core: diff só em core-config.yaml (campos de IDE).'
+
+contention_and_empty_diffs:
+  - 'git diff ca43fb8..HEAD vazio em: supabase/, .aiox-core/core, .aiox-core/constitution.md, .claude, .github, AGENTS.md, web/AGENTS.md, web/tests/coverage-floor.json, web/tests/unit/support/characterization, web/src/components/ferramentas, web/src/app/ferramentas, web/src/lib/{dieta-renal,fluidoterapia,reposicao-eletrolitica,tfg}-calculator.ts, web/src/lib/aki-grading.ts, web/src/app/sitemap.ts'
+  - 'Invariante 5: as 3 páginas contidas seguem com ClinicalReviewNotice e robots { index: false, follow: true }; o sitemap não as lista.'
+  - 'D1: Onda 2 cancelada; AC4 não se aplica; as 3 calculadoras, o harness, os motores e o piso por arquivo estão intactos.'
+
+security:
+  - 'Inline/CSP: style={{ 153 -> 147; <style> 0 -> 0; dangerouslySetInnerHTML 5 -> 5; <script 3 -> 4 só por um comentário em home-data.ts (o elemento JSON-LD é o mesmo de page.tsx). CSP híbrida: security-headers.ts, proxy.ts e next.config.ts sem diff; a home segue classe B (estática), com guardrail novo.'
+  - "Sem 'use client' novo na home (0 em page.tsx e home/); nenhum headers()/cookies()."
+  - 'NEXT_PUBLIC_*: 7 nomes distintos antes e depois. console.* em web/src: 60 -> 60; nenhuma linha nova com console, process.env, eval ou innerHTML no diff.'
+  - 'Sem segredo nem PII: fixtures sintéticas (Rex E2E, Pet Sintetico, Lab Sintético).'
+  - 'MotionConfig local: reducedMotion="user" envolve a raiz do ProductDemo e o AnimatePresence do Toast (os motion.div do ToastCard ficam dentro); motion-runtime "reduced motion exposes stable final content" verde.'
+  - 'Supply chain: 4 dependências diretas a menos e nenhuma nova; lock em sincronia (npm ci --dry-run).'
+
+issues:
+  - id: OBS-001
+    severity: low
+    category: requirements
+    owner: 'dono / @architect'
+    blocking: false
+    status: open
+    finding: >-
+      core-config.yaml: ide.configs desliga github-copilot e gemini, mas ideSync.targets.github-copilot e gemini seguem
+      enabled: true. O AC15 está atendido como escrito (só codex/cursor/antigravity/kimi), mas a configuração fica
+      incoerente. Registrado pelo @dev e confirmado.
+    recommendation: 'Decidir se Copilot/Gemini ficam (religar em ide.configs) ou saem (desligar os alvos e tratar .github/agents). Story própria.'
+  - id: OBS-002
+    severity: low
+    category: docs
+    owner: 'dono / @architect'
+    blocking: false
+    status: open
+    finding: 'AGENTS.md da raiz (:52,55) ainda cita .codex/skills e .codex/agents, que saíram na Onda 5. O AC15 exige diff vazio nele.'
+    recommendation: 'Atualizar junto com a decisão do OBS-001.'
+  - id: OBS-003
+    severity: low
+    category: tests
+    owner: '@dev (próxima story que tocar framer-motion)'
+    blocking: false
+    status: open
+    finding: >-
+      A varredura "every src file that imports framer-motion…" só pega import/export estático. Um import('framer-motion')
+      dinâmico ou require escaparia. Também só exige o texto <MotionConfig reducedMotion="user"> no arquivo, e não que ele
+      envolva todos os motion.*. Hoje os 2 consumidores estão corretos (conferido por leitura e por E2E).
+    recommendation: 'Opcional: estender a regex a import()/require.'
+  - id: OBS-004
+    severity: low
+    category: code
+    owner: 'dono (scripts de manutenção manual)'
+    blocking: false
+    status: open
+    finding: >-
+      remove-bg.mjs e test-two-color.mjs seguem com .catch(console.error), fora do guardrail "fail closed" (pré-existente).
+      O README cita public/logo.png e public/logo.svg como insumos de generate-favicon/generate-icons, e esses arquivos não
+      estão no repositório (pré-existente).
+    recommendation: 'Tratar quando os scripts voltarem a ser usados.'
+  - id: DOC-001
+    severity: low
+    category: docs
+    owner: '@qa (corrigido neste gate)'
+    blocking: false
+    status: closed
+    finding: 'A story e o STATUS citavam os hashes antigos 12b9a12 e ee0ecc5 (trailer reescrito).'
+    resolution: 'Corrigidos para 4dffcc3 e ec3a9b6 no commit deste gate.'
+  - id: DOC-002
+    severity: info
+    category: docs
+    owner: '@dev'
+    blocking: false
+    status: open
+    finding: >-
+      Dev Agent Record (AC9) diz "Imports relativos com .ts". Isso vale entre os módulos de src/lib/lab; a rota importa
+      por @/lib/lab/... . docs/architecture/cortes-iter-006.md não está na File List (é entrega do @architect na Onda 0 e
+      está no Change Log).
+    recommendation: 'Nenhuma ação obrigatória.'
+
+ac_trace:
+  AC1: 'Atendido. docs/architecture/cortes-iter-006.md existe (cortes, linha de base com comando, tabela de asserções, rascunho do parse-laudo, auditoria AC1d); HTML de / da linha de base fora do git (scratchpad/baseline).'
+  AC2: 'Atendido. 5 arquivos removidos; prova de sem importador refeita em ca43fb8; gates verdes.'
+  AC3: 'Atendido. 4 dependências fora de package.json e do lock (59 linhas -, 0 +); verify-supply-chain e check:audit exit 0; lock em sincronia.'
+  AC4: 'Não se aplica (D1: Onda 2 cancelada pelo dono). Diffs vazios conferidos.'
+  AC5: 'Atendido. Amostra reexecutada para cada onda: cadeia UI, dependências, MotionPreferencesProvider, scripts, logos e pastas de IDE. Grep mais graphify.'
+  AC6: 'Atendido. await import nos 2 módulos; 0 import estático (guardrail com autoteste, mutação M13); planilha com 0 chunk jsPDF e 1.112.542 B (antes 1.563.160 B); E2E do download verde; falha de carga e duplo clique provados no navegador.'
+  AC7: 'Atendido. MotionConfig nos 2 consumidores; provedor removido; 0 chunk reducedMotion:"user" em /ferramentas, na planilha e no controle de peso; / com 1 (chunk do ProductDemo); motion-runtime 4/4; guardrail mais forte (M12). /auth/login não medida (dinâmica).'
+  AC8: 'Atendido. Só os 3 WebP; guardrail de logo estendido ao conjunto H na 6b, com positiva nova (M8).'
+  AC9: 'Atendido. route.ts 220 linhas (≤230); módulos movidos sem edição; bytes CSV/XLSX iguais aos de ca43fb8; api-handlers-lab.test.ts sem diff; negativas cobrem os módulos (M1-M3); verify-sprint-3-safety sem mudança; piso de api 91,72/85,12/95,35.'
+  AC10: 'Atendido. page.tsx 54 linhas (≤150); 11 Server Components + home-data.ts; sem use client; HTML normalizado idêntico (build próprio antes/depois); helper com minFiles e positivas; style/hex na home 82/77 sem mudança.'
+  AC11: '-> ITER-006.2 (supabase/ com diff vazio; check:edge PASS)'
+  AC12: 'Atendido. Tabela acima; 171 -> 177 guardrails; 15 mutações próprias, todas detectadas (M6 após refeita com código); nenhuma asserção cega.'
+  AC13: 'Atendido. git ls-files web/public/logo = 3 WebP; web/public 13 arquivos e 651.633 B; guardrail novo; .git não encolhe (registrado no STATUS).'
+  AC14: 'Atendido. 8 scripts em web/scripts/design com README; guardrail reapontado com existsSync e raiz (M14); mutação de lint detectada (M15); sharp mantida.'
+  AC15: 'Atendido. 5 pastas fora do HEAD; core-config só com os campos de IDE; .gitignore/.graphifyignore; guardrail de wrappers com a matriz; diffs vazios exigidos. OBS-001/OBS-002 low.'
+  AC16: '-> ITER-006.1'
+  AC17: '-> ITER-006.1'
+  AC18: '-> ITER-006.1'
+  AC19: '-> ITER-006.1'
+  AC20: 'Atendido. Sem migration; supabase/ vazio; style={{ 153 -> 147 (≤147 com D1 = manter); nada inline novo; contenção intacta; diffs vazios dos motores, aki-grading e fixtures; sem PII; sem deploy.'
+  AC21: 'Atendido com a limitação do ambiente. lint, typecheck, test com piso, build, check:edge e check:migrations verdes. check:predeploy pelos mesmos passos com config local (o literal fica para o CI). STATUS e README atualizados. graphify update rodado pelo @dev; grafo conferido atualizado.'
+  AC22: 'Este gate.'
+
+observations_not_verifiable_here:
+  - 'check:predeploy literal (Chromium 1228 fixado): só no CI depois do push.'
+  - 'CI remoto (incluindo Edge Runtime Contract, que deve seguir verde sem mudança em supabase/functions/): só depois do push do @devops.'
+  - 'Tamanho de bundle medido por chunks do build local, não em produção; /auth/login e /lab não medidas (dinâmicas).'
+  - 'Firefox/WebKit: só pelo CI (smoke).'
+  - 'CodeRabbit: CLI só em WSL; revisão manual do delta inteiro registrada aqui.'
+
+waiver: { active: false }
+next:
+  agent: '@devops'
+  command: '*push da branch claude/epic-babbage-iwn0h6 e PR para main, com confirmação do dono; nada em produção'
+  after_push: 'Conferir o CI (E2E Public com o Chromium fixado = check:predeploy literal; Edge Runtime Contract verde).'
+  backlog: '@sm redige ITER-006.1, ITER-006.2 e a story de homologação das calculadoras contidas (D1); OBS-001/OBS-002 com o dono.'

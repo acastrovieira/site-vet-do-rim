@@ -4,7 +4,7 @@
 
 ## Status
 
-**Ready for Review** (@dev, `*develop` YOLO, 2026-12-04; ver Dev Agent Record). Antes: **Ready** (@po, `*validate-story-draft`, 2026-12-04, GO 9/10). Rascunho do @sm (2026-12-04) revisto pelo @po com as respostas do dono e o kit de assinatura v2 (seções finais, literais). Próximo passo: `@dev *develop SITE-001`. As perguntas que restam (fim do arquivo) não bloqueiam: cada uma tem padrão. Nada em produção; sem migration.
+**Done** (2026-12-04; `@qa *qa-gate` PASS, 3 achados low para follow-up: TEST-SITE-01, TEST-SITE-02, DOC-SITE-03 corrigido; código em `63f3393`). Antes: **Ready for Review** (@dev, `*develop` YOLO, 2026-12-04; ver Dev Agent Record). Antes: **Ready** (@po, `*validate-story-draft`, 2026-12-04, GO 9/10). Rascunho do @sm (2026-12-04) revisto pelo @po com as respostas do dono e o kit de assinatura v2 (seções finais, literais). Próximo passo: `@dev *develop SITE-001`. As perguntas que restam (fim do arquivo) não bloqueiam: cada uma tem padrão. Nada em produção; sem migration.
 
 **Executor:** @dev (ativo, componente, encaixe nos layouts, testes, evidências). @ux-design-expert consultado só para posição no `LabShell` e nas telas de auth (sem alterar a marca, ver Restrições).
 **Quality gate:** @qa (`*qa-gate`), diferente do executor. CodeRabbit indisponível neste ambiente (a CLI só roda em WSL); revisão manual do @qa em QA Results.
@@ -350,7 +350,72 @@ Lacunas: `/lab` e `/portal` exigem login e não há credencial de teste nesta se
 ### Pendências
 
 - Commit (negado pela permissão da sessão), push e PR.
-- 42 PNGs somam ~9,6 MB; o @qa/@devops pode decidir reduzir antes do push.
+- 42 PNGs; reduzidos pelo coordenador de ~9,6 MB para 4,9 MB antes do commit (capturas de 1280 px a 50% e recompressão).
+
+## QA Results
+
+### Gate técnico (`*qa-gate`): **PASS** (2026-12-04, Quinn @qa, iteração 1)
+
+Gate: [`docs/qa/gates/SITE-001-assinatura-anderflow-labs.yml`](../qa/gates/SITE-001-assinatura-anderflow-labs.yml). Faixa revisada: `90d4831..63f3393` (um commit). A revisão foi manual, porque a CLI do CodeRabbit não existe aqui.
+
+**Status da story.** O @qa não mudou o campo Status; neste gate ele só escreve esta seção. Pela regra do ciclo, PASS leva a story a Done. A transição e a linha do Change Log ficam com o coordenador/@po (o Status atual é "Ready for Review", não "InReview").
+
+**Gates reexecutados.**
+- `npm run lint` 0 e `npm run typecheck` 0.
+- `npm test` 911/911, piso OK (`src/lib/**` 93,60 / 93,11 / 95,11), sem rebaixar.
+- `npm run build` 0, com env de placeholder. As páginas públicas continuam estáticas (`○`/`●`), e o HTML pré-renderizado de `/legal/termos`, `/` e `_not-found` já traz a assinatura.
+- E2E do grupo `public` (16 specs), com config local temporária (Chromium 1243, `--trace off`) já apagada: 167 passados, 4 pulados (autenticados) e 1 falha, o CLIN-007 da IRIS (instabilidade conhecida, 3/3 quando rodado isolado).
+- Axe: 0 violações nos dois temas, inclusive em `planilha-dois-exames`. Segunda rodada de axe + smoke + mobile-layout: 81/81.
+- **Não rodaram:** `check:predeploy` literal (outro Chromium fixado), cross-browser, CodeRabbit, deno, docker e graphify.
+
+**Ativos.** Recalculei os SHA-256 contra o `MANIFEST.json` do kit e conferi com `cmp`:
+- Símbolo: `87b137f0…beb7` (2025 bytes). Aviso: `de232bd1…f788` (710 bytes).
+- O SVG servido pelo `next start` tem os mesmos bytes.
+- Nenhum outro ativo do kit está no repositório (comparei por hash).
+- Os literais só aparecem em `site-signature.ts:16-26`.
+- O componente não tem `style`. O `global-error.tsx:56-81` usa a mesma constante.
+
+**Não regressão.** O commit não tem diff em:
+- `security-headers.ts`, `next.config.ts` e `proxy.ts`;
+- `components/ferramentas/**`, `app/ferramentas/**` e os arquivos de eletrólitos;
+- `docs/clinical/**` e `supabase/`;
+- layout raiz, metadata, robots e sitemap;
+- `a11y-scenarios`, `coverage-floor` e `package*.json`.
+
+A Reposição Eletrolítica segue contida: `ClinicalReviewNotice` + `noindex` e `ELETROLITOS_ESTADO = 'blocked'`. O diff não traz script, recurso remoto, rastreador nem PII. Nenhum teste ou script lê os PNGs de evidência, então a recompressão não afeta a suíte.
+
+**Mutações: 22, uma por vez, 18 mortas e 4 sobreviventes.** Fontes revertidos e `git status` limpo de código.
+- **Mortas:**
+  - remoções: Footer, `<Footer />` do `/blog`, login, `LabShell`, `lab/layout`, portal e `error.tsx`;
+  - duplicata na home e `page.tsx` novo sem assinatura (também quebra o `npm test` inteiro);
+  - na constante: `rel` só `noopener`, `target="_self"`, `www`, UTM;
+  - 1 byte do SVG, `style=` e `<script>` no componente, literal num segundo arquivo, import num módulo de PDF.
+- **Sobreviveram:**
+  - M19 a M21: `rel` literal, `target` removido e cor clara no link inline do `global-error`;
+  - M22: cor da linha do Footer trocada pela da faixa do copyright (2,16:1).
+
+**Verificação visual própria** (Playwright do sistema contra `next start`, rede externa bloqueada, destino interceptado; capturas só no scratchpad):
+- **Matriz pública:** `/`, `/ferramentas/estadiamento-iris`, `/auth/login`, `/auth/cadastro` e 404, em 320, 375 e 1280 px, claro e escuro. Resultado: 30/30 sem problema. Em cada caso:
+  - exatamente 1 assinatura, com `naturalWidth` 489 (exibido 40 × 27,8) e link de 51 px de altura;
+  - sem rolagem horizontal e sem sobreposição com o `WhatsAppFloat` (folga mínima de 67 px em 320);
+  - foco por Tab com contorno de 2 px na cor do texto;
+  - o clique abre nova aba em `https://anderflow.com/` com `opener === null` e sem referrer.
+- **Banner de cookies** aberto em 320: cobre a assinatura. Fechado, ela fica acessível (AC13).
+- **`error.tsx`:** forcei com uma página temporária não versionada num build próprio, apagada depois. Mesmos resultados nas 3 larguras. A tela fica clara mesmo com o tema escuro preferido, então a cor fixa `science-700` está certa.
+- **`global-error.tsx`:** rendi com `renderToStaticMarkup` (o fluxo real exige quebrar o layout raiz). Atributos da constante, texto `#475569` sobre `#f8fafc`, foco padrão visível e nova aba com `opener` nulo.
+- **Capturas vistas:** 9 minhas e 3 do repositório. Não vi quebra de linha extra, desalinhamento, corte nem texto ilegível. O símbolo menta fica mais suave em fundo claro, mas reconhecível, como no exemplo do dono. As capturas de `docs/qa/evidencias/SITE-001/` correspondem ao que vi.
+
+**Achados.**
+1. **TEST-SITE-01 (low):** `global-error.tsx:56-81` e guardrail `:70`. Só o `href` do link inline é verificado (M19 a M21 sobrevivem). O código atual está certo. Recomendação: teste de render com stub de `next/link`, ou guardrail que exija `target`, `rel`, `aria-label` e `title` da constante e a cor inline.
+2. **TEST-SITE-02 (low):** `assinatura-anderflow-componente.test.ts:107,123`, contra `Footer.tsx:208` e `error.tsx:72`. O contraste é medido sobre cores escritas no teste, não sobre as classes do encaixe (M22 sobrevive). As cores reais estão certas (conferidas no navegador). Recomendação: o guardrail exige a classe de cor de cada encaixe.
+3. **DOC-SITE-03 (low):** `docs/STATUS.md:16` e esta story (`:279`, `:293`, `:353`) ainda dizem "sem commit" e "~9,6 MB". O código está em `63f3393` e os PNGs somam 4,9 MB. A correção é do coordenador/@po.
+4. **AC14-GAP (info):** `/lab` e `/portal` sem evidência visual (sem credencial). A cobertura por guardrail (M4 a M6 mortas), pelo componente idêntico e pelo contraste medido (8,35:1 e 9,37:1) é aceitável para o gate técnico. O `error.tsx` agora tem evidência do @qa.
+5. **INFO-SITE-04 / INFO-SITE-05:** o `global-error` não tem `print:hidden` e usa o foco padrão do navegador (aceitável). Nas rotas com Footer, as capturas de foco claro e escuro são iguais (rodapé marinho nos dois temas).
+
+**Para o dono conferir depois de publicar:**
+- Clique na assinatura no celular e no desktop.
+- `/lab` e `/portal` com a própria conta, nos temas claro e escuro.
+- Aceitação final do símbolo menta em fundo claro.
 
 ## Change Log
 

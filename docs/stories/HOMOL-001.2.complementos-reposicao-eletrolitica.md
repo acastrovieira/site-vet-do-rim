@@ -540,6 +540,93 @@ Gate: [`docs/qa/gates/HOMOL-001.2-complementos-reposicao-eletrolitica.yml`](../q
 - mEq arredondado × mL truncado (BM03);
 - aprovação dos textos, assinatura dos 88 + 63 e `CONFERIDA` nas fontes.
 
+### Gate técnico (`*qa-gate`): **CONCERNS** (2026-12-04, Quinn @qa, iteração 2, re-revisão focada)
+
+Gate: [`docs/qa/gates/HOMOL-001.2-complementos-reposicao-eletrolitica.yml`](../qa/gates/HOMOL-001.2-complementos-reposicao-eletrolitica.yml) (iteração 1 resumida em `previous_iterations`). Faixa revisada: `21e9928..17a7a7e`, isto é, `d397b5c` (código e testes) e `17a7a7e` (docs). Os commits que só tocam o material do dono e o gate foram ignorados. Revisão manual: a CLI do CodeRabbit não existe aqui. O @qa não alterou o Status. A transição fica com o coordenador/@po.
+
+**Resultado por achado da iteração 1.**
+- **DIL-ELE-01: resolvido.**
+  - O motor monta o volume final exato (dose exata + diluente). Diluente 0, ou os dois campos vazios, dá resultado idêntico a sem diluição.
+  - Volume final igual à dose é aceito, e nada arredonda para cima.
+  - Diluente `-1`, `−1`, `+1`, `1e3`, `0x1` e `abc` é recusado no leitor. `NaN`, `Infinity` e negativo são recusados no motor.
+  - O leitor nunca envia os dois lados ao motor, tenha ou não o lado que manda, e mesmo com um lado desconhecido.
+- **A11Y-ELE-04: resolvido.** Rodei o axe contra o build: 3/3, 0 violações nos **27 estados**, claro e escuro. O spec exige os estados condicionais: taxa do fosfato, diluição do fosfato e do bicarbonato, confirmação e `aria-invalid`.
+- **TEST-ELE-03: resolvido na lógica.** `sincronizarDiluicao` é pura e testada, e Q22 e Q23 morrem nela. O resíduo no componente virou o achado novo **TEST-ELE-08**.
+
+**Gates reexecutados (uma por vez).**
+- `npm run lint` 0; `npm run typecheck` 0.
+- `npm test` **889/889**, piso OK (`src/lib/**` 93,53 / 93,09 / 95,04). `coverage-floor.json` sem mudança.
+- `npm run build` 0 (env de placeholder `sb_publishable_...`), sem marca da UI nova no `.next`.
+- `npm run check:migrations` PASS (44).
+- O axe rodou com uma config temporária (Chromium `/opt/pw-browsers/chromium`, `--trace off`), apagada no fim. `git status` limpo.
+- **Não rodaram:** `check:predeploy` literal, os demais E2E, CodeRabbit (só WSL), deno, docker e o spec autenticado.
+
+**Recontagem independente.** Oráculo próprio com `fractions.Fraction`, sem importar o motor. **0 divergência.**
+- Os 7 novos:
+  - DL06 = PM03, sem diluição.
+  - DL07: 0,108 mmol/mL e 1,84 mL/h.
+  - DL08: 0,048 e 1,74.
+  - DL09: 1,100 e 0,20.
+  - HD09 = B05, sem linha de diluição.
+  - HD10: 1,95 mL a 0,948 mEq/mL (o texto 1,95 daria 0,951).
+  - HD11: 1,85 mL a 1,000.
+- Amostra dos 63 anteriores: PM03–PM05, DL01–DL04, HD01–HD06, HD08, BM03 e os casos do dono 20→15, 10→15 e 12→7.
+- Amostra dos 88 da mãe: B01, B02, B04, B05, B10, P01, P05 e P06.
+- `git diff 21e9928..HEAD` na fixture: só o cabeçalho e as 7 linhas novas. **Nenhum valor esperado antigo mudou.**
+- Também simulei o fluxo da tela (sincronização → leitor → motor → apresentação) com P01 e B05: diluente 0, diluente 10 e 0,1, volume final 20 e igual à dose, e peso mudado com o diluente no comando. Tudo coerente.
+
+**Mutações: 13, uma por vez, 9 mortas e 4 sobreviventes.** As sobreviventes rodaram de novo contra todos os `tests/unit/**`. Fontes revertidos.
+- Mortas:
+  - Q22 e Q23 na função pura.
+  - V1: lê o campo de destino.
+  - V2: lado editado trocado.
+  - V3: leitor envia o volume final truncado junto do diluente.
+  - V4: sem lado no comando, o leitor envia os dois.
+  - V5: diluente 0 vira diluição.
+  - Q22 e Q23 literais no componente, mortas **só por regex** no fonte.
+- **Sobreviveram:**
+  - Q22 evasiva no componente: mesmo efeito, com o literal mantido.
+  - V6: peso, BE e produto não propagam.
+  - V7: a dose de 25% usa a fração de 50%.
+  - V8: nomes do grupo de 50% trocados.
+
+**Achados.**
+1. **TEST-ELE-08 (medium, novo):** `ReposicaoEletroliticaCalculator.tsx:349-361`, `:449-455` e `:589-591`; teste `homologacao-eletrolitos-1-2.test.ts:582-589` (só regex).
+   - A ligação entre a função pura e o formulário (grupos, dose e fração de cada grupo, propagação) não tem teste de comportamento.
+   - Com V7, o campo "volume de diluente" da dose de 25% mostraria um número errado: 5,00 em vez de 12,50 no B01 com volume final 20. O motor calcularia certo.
+   - O código atual está correto. Precisa de rede antes da Onda D: configuração dos grupos em `src/lib`, testada em node:test, mais um teste de DOM ou E2E.
+2. **QA-ELE-09 (low):** as props de teste `inicial` (nova) e `abaInicial` não têm guardrail contra uso em página. Hoje nenhuma página as passa nem monta a UI. Para a Onda D: guardrail em `tests/unit/guardrails`.
+3. **DOC-ELE-09 (low):** 01–09 e `PARA-O-DONO.md` estão coerentes com a 1.2.1 e os 70 candidatos, exceto `PARA-O-DONO.md:15`, que ainda diz "63 casos novos". Não refletem as duas últimas seções do material do dono:
+   - KCl: HUPE/UERJ, 1ª ed., 2023, entrada 4.48, p. 69; Farmarin pelo Consulta Remédios.
+   - Bryant: cap. 30, Ami Gilkey, seção Shock, pp. 301–312, página exata em aberto.
+   - *Compendium*: declarado conferido pelo dono.
+   - **Aviso de 60 mEq/L:** sem fonte, extrapolado da tabela do Merck e "pendente de aprovação clínica". Os docs ainda o apoiam na p. 107 e o tratam como decisão do dono (01:47/164, 02:203-213, 06:22/66, PARA-O-DONO:140 e pergunta 6).
+   - Canal de suporte: `contato@` público; destino interno omitido; frase cortada. Os docs 08, 09 e a pergunta 7 ainda dizem "PENDENTE".
+   - Linhas exatas no gate. Só listado; nada editado.
+4. **UX-ELE-10 (info):** AUTO-DECISIONs novas.
+   - (a) A recusa do motor com os dois lados juntos não é alcançável pela tela. Preencher um campo e deixar a tela recalcular o outro nunca é recusado por isso.
+   - (b) Diluente sem volume final aceito: correto.
+   - (c) Volume final igual à dose mostra a linha diluída, e diluente 0 não mostra. A diferença é só de apresentação, com os mesmos números. Unificar seria decisão de desenho do @po (mexeria em HD03, HD11 e DL09) e **não precisa do dono**.
+5. **DOC-ELE-07 (low, continua, @po):** na story, o AC26 ainda diz "bloqueado: pergunta 2", a contagem é "57" e a tabela de golden não tem os 7 da 1.2.1.
+6. **CLIN-ELE-05 (low, continua):** o máximo de 5 mEq/L vai ao dono no AC22.
+
+**Contenção e privacidade (intactas).**
+- `ELETROLITOS_ESTADO = 'blocked'`. Página com `ClinicalReviewNotice` e `noindex`, fora do sitemap. Nenhuma página monta a UI nova.
+- Diff vazio em `web/src/app`, `eletrolitos-state.ts`, `supabase/`, `*.cases.ts`, Fluidoterapia e Dieta.
+- Plasma-Lyte e 27,2 fora do código novo.
+- Sem PII, log, rede, armazenamento ou `NEXT_PUBLIC_*` novos.
+- Aviso de responsabilidade em todo cartão (teste verde).
+
+**Exige o dono (AC22 e fontes):**
+- aprovar ou retirar o aviso de 60 mEq/L, que o próprio material declara sem fonte e pendente de aprovação clínica;
+- pergunta 1 (27,2 e Plasma-Lyte);
+- completar o canal de suporte (função de quem responde; frase cortada);
+- página exata do Bryant, ou aceitar o registro por capítulo e seção;
+- decisões 8, 9 e 11, a linha "volume a administrar", o máximo de 5 e BM03;
+- aprovar os textos, assinar os 88 + 70 e marcar `CONFERIDA`.
+
+O DIL-ELE-01, o TEST-ELE-08 e o UX-ELE-10 não precisam do dono.
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |

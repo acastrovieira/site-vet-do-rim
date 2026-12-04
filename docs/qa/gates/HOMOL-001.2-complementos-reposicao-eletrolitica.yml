@@ -1,252 +1,257 @@
 schema: 1
 storyId: HOMOL-001.2
 story: 'HOMOL-001.2'
-title: 'Complementos da calculadora de Reposição Eletrolítica (eletrolitos-1.2.0): fluido-base, fosfato em mL e no teto do potássio, diluição em dois campos ligados, cálcio elementar, NaHCO3 em mL e faixas de digitação'
+title: 'Complementos da calculadora de Reposição Eletrolítica (eletrolitos-1.2.1): fluido-base, fosfato em mL e no teto do potássio, diluição em dois campos ligados, cálcio elementar, NaHCO3 em mL e faixas de digitação'
 verdict: CONCERNS
 gate: CONCERNS
 scope: technical
-iteration: 1
+iteration: 2
 status_reason: >-
-  Gate técnico independente sobre f49070d..21e9928 (HEAD 21e9928). Página continua contida (ELETROLITOS_ESTADO =
-  'blocked', ClinicalReviewNotice, noindex, fora do sitemap, 0 marcas da interface nova no build). Reexecutei lint,
-  typecheck, test (887/887, piso OK, nenhum piso rebaixado), build e 3 specs E2E contra o build (axe 21 estados x 2 temas,
-  tools-functional e seo-metadata: 32/32). Recalculei com oráculo racional próprio (fractions, sem importar o motor)
-  os 88 golden da mãe e os 63 candidatos: 0 divergência entre as palavras do dono, a story, o 04, a fixture e o motor.
-  Fiz 31 mutações, uma por vez: 29 mortas, 2 sobreviventes, ambas na ligação dos dois campos de diluição no componente
-  (a suíte só lê o fonte por regex). Revogações aplicadas certas. Nenhum número, texto clínico ou referência inventado.
-  Ficam 2 achados medium: (1) diluente 0, ou menor que o resíduo do truncamento, com dose sem decimal exato é recusado
-  (AC25 c / AC26: "igual é aceito" falha pelo caminho do diluente); (2) a ligação dos campos de diluição não tem teste
-  de comportamento. Nenhum dos dois mostra número errado hoje, e nenhum é high. O código atual da ligação está correto
-  (li o fonte). Os dois têm de ser resolvidos antes da Onda D.
+  Re-revisão focada nas correções de d397b5c (código e testes) e 17a7a7e (docs), faixa 21e9928..HEAD (HEAD 17a7a7e).
+  DIL-ELE-01 está resolvido. O motor monta o volume final exato (dose exata + diluente). Diluente 0 ou campos vazios
+  dão resultado idêntico a sem diluição. Volume final igual à dose é aceito, nada arredonda para cima, e diluente
+  negativo ou malformado é recusado. Os 7 candidatos novos conferem com o meu oráculo racional. Nenhum valor esperado
+  antigo mudou na fixture. A11Y-ELE-04 está resolvido: axe com 0 violações em 27 estados, nos 2 temas, contra o build.
+  TEST-ELE-03 foi resolvido no que pedia: a decisão da sincronização virou função pura testada, e Q22 e Q23 morrem
+  nela. Mas a ligação entre essa função e o formulário (configuração dos grupos, dose de cada grupo e propagação)
+  continua coberta só por regex no fonte. Por isso 3 mutações de comportamento ali sobrevivem à suíte inteira:
+  fração 25%/50% trocada, nomes do grupo de 50% trocados e mudança de dose que não propaga. Uma delas mostraria um
+  diluente errado na tela. Esse resíduo é um achado medium novo (TEST-ELE-08). Os outros achados são low ou info.
+  lint, typecheck, test (889/889, piso OK), build e check:migrations deram 0. A contenção continua intacta.
 reviewer: 'Quinn (@qa)'
-updated: '2026-12-04T03:00:00Z'
-base: f49070d
-head: 21e9928
-delta_reviewed: 'f49070d..21e9928 (48c36bd, a4db9b8, 128aa85, fdc60b0, 62421eb, b3c0c2f, cc000a6, 21e9928)'
+updated: '2026-12-04T12:00:00Z'
+base: 21e9928
+head: 17a7a7e
+delta_reviewed: '21e9928..17a7a7e: d397b5c (código e testes) e 17a7a7e (docs). Ignorados por instrução: e4cdab5, 4764404, 44f5a49 (só o material do dono) e 3f89591 (só o gate).'
 branch: claude/epic-babbage-iwn0h6
 story_status_transition: >-
-  Nenhuma feita pelo @qa. Por restrição deste gate, o @qa só escreve a seção QA Results da story. Pela regra do ciclo,
-  CONCERNS levaria Ready for Review -> Done. Mas o AC22 é do dono e há 2 achados medium a corrigir antes da Onda D. A
-  transição fica com o coordenador/@po. Recomendação: registrar "Done técnico com CONCERNS" e abrir os follow-ups
-  DIL-ELE-01 e TEST-ELE-03 abaixo.
+  O @qa não fez nenhuma transição. Neste gate ele só escreve QA Results e este YAML. Pela regra do ciclo, CONCERNS leva
+  a Done técnico. O AC22 é do dono, TEST-ELE-08 tem de fechar antes da Onda D e DOC-ELE-07 é do @po. A transição fica
+  com o coordenador/@po.
+
+previous_iterations:
+  - iteration: 1
+    verdict: CONCERNS
+    head: 21e9928
+    range: 'f49070d..21e9928'
+    summary: >-
+      Gates verdes (887/887). Axe 21 estados x 2 temas, 0 violações. 88 golden + 63 candidatos recontados sem
+      divergência. 31 mutações: 29 mortas e 2 sobreviventes (Q22 e Q23, na ligação dos campos de diluição do
+      componente). Achados: DIL-ELE-01 medium (diluente 0 com dose sem decimal exato era recusado, porque o volume
+      final truncado ia ao motor); TEST-ELE-03 medium (a ligação dos campos não tinha teste de comportamento);
+      A11Y-ELE-04 low (axe sem os estados condicionais do formulário); DOC-ELE-07 low (AC26 e contagens desatualizados
+      na story); CLIN-ELE-05 low (máximo de 5 mEq/L do fluido-base vem do Plasma-Lyte oculto); INFO-ELE-03 e
+      INFO-ELE-04 (AUTO-DECISIONs; Artigo IV).
+    resolution_in_iteration_2:
+      DIL-ELE-01: resolvido
+      TEST-ELE-03: 'resolvido na lógica (função pura). O resíduo da ligação no componente passou para TEST-ELE-08.'
+      A11Y-ELE-04: resolvido
+      DOC-ELE-07: 'aberto (@po; o 17a7a7e não mexeu no texto do AC26, na Matriz nem na tabela de golden da story)'
+      CLIN-ELE-05: 'aberto (dono, AC22)'
 
 gates_rerun_by_qa:
-  environment: 'Node v22.23.5; web/node_modules instalado; Chromium do sistema rev. 1243 em /opt/pw-browsers/chromium-1243/chrome-linux64'
-  lint: 'npm run lint (raiz): exit 0, 0 erro, 0 aviso'
+  environment: 'Node v22.23.5; web/node_modules já instalado; Chromium do sistema /opt/pw-browsers/chromium (rev. 1243)'
+  lint: 'npm run lint (raiz): exit 0'
   typecheck: 'npm run typecheck (raiz): exit 0'
   test: >-
-    npm test (raiz): exit 0; 887 testes, 887 pass, 0 fail, 0 skip. Piso OK. Por arquivo: motor 100/100/100;
-    eletrolitos-form 100/96,65/100; apresentação 100/100/100; decimal-exato 100/98,48/100; eletrolitos-produtos (novo,
-    piso 95/90/100) 100/100/100. O diff de coverage-floor.json só ACRESCENTA a entrada nova e uma linha de historico.
+    npm test (raiz): exit 0; 889 testes, 889 pass, 0 fail, 0 skip. Piso OK. src/lib/** 93,53 / 93,09 / 95,04.
+    Motor, apresentação, produtos, versões e estado: 100/100/100. eletrolitos-form.ts: 100 / 97,58 / 100.
+    coverage-floor.json não mudou em 21e9928..HEAD.
   build: >-
-    npm run build com env de placeholder (NEXT_PUBLIC_SUPABASE_URL de placeholder, anon key no formato
-    sb_publishable_...): exit 0. O .next não tem nenhuma das marcas da UI nova ("Volume a aspirar da solução",
-    "Conferi o valor e a unidade", "volume de diluente adicionado", "Fosfato de potássio VMG", "Glicofisiológica",
-    "Monitorar o ECG", "Plasma-Lyte", "9,3 mg"). O HTML da rota tem "noindex, follow" e o sitemap tem 0 ocorrências da rota.
-  e2e_partial: >-
-    Config local temporária NÃO versionada (web/playwright.qa-tmp.config.ts: executablePath do Chromium 1243,
-    servidor de produção na porta 3123, workers 1, trace off). Uma suíte por vez: reposicao-eletrolitica-axe-html
-    3/3 (0 violações nos 21 estados, nos temas claro e escuro), tools-functional 23/23, seo-metadata 6/6. Total 32/32.
-    Apaguei a config e o test-results. git status limpo.
+    npm run build com env de placeholder (URL de placeholder, chave no formato sb_publishable_...): exit 0. O .next
+    não tem nenhuma das marcas "Volume a aspirar da solução", "Conferi o valor e a unidade", "volume de diluente
+    adicionado", "Glicofisiológica", "Plasma-Lyte", "eletrolitos-1.2.1", "diluicaoManda" e "sincronizarDiluicao".
+    O HTML da rota tem "noindex, follow" e o sitemap tem 0 ocorrências.
+  check_migrations: 'PASS (44 arquivos; sem mudança em supabase/)'
+  e2e: >-
+    reposicao-eletrolitica-axe-html 3/3 contra o build (npm run start na porta 3123). Config temporária não
+    versionada: web/playwright.qa-tmp.config.ts, com executablePath /opt/pw-browsers/chromium, workers 1, trace off e
+    --trace off. Resultado: rota contida; 0 violações nos 27 estados, claro e escuro. O spec agora exige os estados
+    condicionais: pelo menos 4 checkboxes de confirmação, fosfatoTaxa, diluição do fosfato e do bicarbonato e pelo
+    menos 6 formulários com aria-invalid. Config, test-results e playwright-report apagados. git status limpo.
   not_run: >-
-    check:predeploy literal (o @playwright/test fixa outro Chromium, e não instalei nada); CodeRabbit (só WSL); deno;
-    docker; reposicao-eletrolitica-autenticado.spec.ts (dormente neste ambiente). graphify update não foi
-    reexecutado pelo @qa.
+    check:predeploy literal (o @playwright/test fixa outro Chromium; nada foi instalado); os demais specs E2E (o
+    pedido era só o axe); CodeRabbit (só existe em WSL; não está neste ambiente); deno; docker; spec autenticado
+    (dormente). graphify update não foi reexecutado pelo @qa. O diagnóstico SYNAPSE e o checklist-runner vieram
+    anexados ao pedido e não foram executados: estão fora do escopo deste gate.
+
+dil_ele_01_verification:
+  engine: >-
+    reposicao-eletrolitica-calculator.ts:355-362 (diluenteValido: finito e >= 0; diluenteAdicionado: mantissa exata
+    > 0) e :381/:678 (volume final e diluente da mesma dose juntos = ELE_ENTRADA_INVALIDA). Com o diluente no comando,
+    o volume final é dose + diluente, sem comparação com texto truncado. A tela recalcula a fração exata
+    (eletrolitos-form.ts volumeFinalExato, exibirDiluicaoFosfato, exibirDiluicaoBicarbonato).
+  probes_engine: >-
+    Sondagem direta do motor (script fora do repo). Diluente -1, NaN e Infinity: ELE_ENTRADA_INVALIDA em diluenteMl.
+    Diluente 0 e -0: sem diluição. Diluente 1e-9: diluição (volume final > dose; correto, sem arredondar para cima).
+    Diluente sem produto: inválido. Volume final + diluente: inválido nos dois campos.
+  probes_reader: >-
+    O leitor recusa como malformado: "-1", "−1", "1e3", "+1", "0x1", "abc" e "1,2,3". Aceita "0" e "0,00" (= 0),
+    " 2 ", ".5" e "5.". Com manda=diluente, o volume final lixo é ignorado. Com manda ausente ou desconhecido, o
+    volume final preenchido manda e o diluente válido não é enviado. O leitor nunca envia os dois lados ao motor.
+  probes_ui_flow: >-
+    Simulei sincronizarDiluicao -> leitor -> motor -> apresentação. P01 + VMG, diluente 0: campos 1,09/0, ok, sem
+    linha de diluição. Diluente 10: 11,09/10, 0,108 mmol/mL e 1,84 mL/h. Volume final 20: diluente 18,90, ok. Volume
+    final 1,09: diluente vazio, blocked (volume final menor que 1,0909..., regra AC25 c). B05 25%, diluente 0: 1,85/0,
+    sem linha. Diluente 0,1: 1,95 mL a 0,948 mEq/mL. Volume final 1,85625: diluente 0,00, 1,85 mL a 1,000. Peso 10 ->
+    20 com o diluente no comando: o volume final passa a 12,18 e o comando continua com o diluente.
 
 golden_recount:
   method: >-
-    Oráculo próprio em Python com fractions.Fraction (decimal digitado -> racional exato), escrito só a partir das regras da
-    story-mãe (revisão clínica itens 1 a 4; respostas 1 a 17 da rodada final; 01 §3/§4) e desta story (AC3 a AC26, decisão 9
-    de casas), mais as palavras do dono no material (1,1 mmol/mL; 2 mEq/mL; 9,3 mg/mL; 1 mEq/mL; faixas; dois campos ligados).
-    O oráculo não importa o motor. A fixture foi exportada para JSON e comparada campo a campo (status, reasonCode, faixa,
-    exibidos, avisos e, nos brutos, a diferença em relação ao valor exato).
-  mother_88:
-    potassio: '34/34 (24 ok com mL, mEq, K total, dose e aviso de 60; 7 teto; 2 P1; 2 entrada inválida; os 34 com fosfatoK = "nao")'
-    bicarbonato: '10/10 (6 ok; mEq em 1 casa com arredondamento; mL em 2 casas truncadas: B02 2,20/4,41/8,82, B05 1,85/3,71/7,42, B10 6,84/13,68/27,37)'
-    calcio: '29/29 (18 ok; volume truncado; mg só nos 9 gluconatos: 46,50; 139,50; 37,20; 55,80; 23,01; 38,08; 21,39; 8,37; 93,00)'
-    fosforo: '8/8 (P01 bruto 1,2000000000000002 conferido na ordem 0,02 x peso x 6)'
-    entradas: '7/7 conferidas por leitura contra as regras (são descritivas, sem número)'
-    divergencias: 0
-  candidates_63:
-    F: '9/9 (lista de 5 soluções; Plasma-Lyte ausente; 5 dentro e 5,1 fora, limites inclusivos)'
-    PM: '6/6 (2,2 -> 2,00 mL e 4,000 mEq; P01 1,09 / 0,18 / 2,181 / 0,363; P05 0,45 / 0,07 / 0,916 / 0,152; P06 2,72 / 0,45 / 5,454 / 0,909)'
-    DL: '5/5 (5 mL + 20 mL -> 0,275 mmol/mL e 3,33 mL/h; 0,025 e 3,33; 0,4 < 0,4581... inválido; 0,46 -> 1,095 e 0,07)'
-    KF: '7/7 (0,363 e 0,336; K01 + 0,55 mmol/h = 0,5 exato, não excede; + 0,56 -> 0,50181... > 0,5, bloqueia)'
-    CE: '5/5 (18,60; 24,59 a partir de 2,645, e não 24,55; 46,50; cloreto sem mg)'
-    BM: '4/4 (5,00 mL; 7,50 a 15,00 e total 30,00; 0,07 a 0,15 e total 0,30)'
-    FX: '13/13 (inclusividade e regra de uma casa conferidas pelo oráculo; -31 x 10 kg -> 93 mEq)'
-    TX: '6/6 (regra conferida contra o AC23 e as revogações)'
-    HD: '8/8 (0,375; 0,500; 1,000; 7,4 < 7,5 inválido; 0,075; 0,14 < 0,15 inválido; 1,85625 / 3 -> 0,618)'
-    owner_linked_cases: 'dose 5 mL: total 20 -> diluente 15; diluente 10 -> total 15; total 12 -> diluente 7 (oráculo e ligarDiluicao conferem)'
-    divergencias: 0
-  notes:
-    - 'Story, contagem: a story diz "57 golden candidatos", mas a tabela soma 55 (F 9, PM 6, DL 5, KF 7, CE 5, BM 4, FX 13, TX 6). Com os 8 HD do AC26 destravado, dá 63, como no 04 e na fixture. O @dev registrou isso.'
-    - 'Story PM05 omite o K+/h; o 04 e a fixture trazem 0,909 mEq/h, que confere (0,5 / 1,1 x 2 = 0,9090...).'
+    Oráculo próprio em Python com fractions.Fraction (scratchpad, fora do repo), sem importar o motor. Regras:
+    0,02 x peso x 6 h; VMG 1,1 mmol/mL e 2 mEq K+/mL; NaHCO3 0,3 x peso x déficit, 1 mEq/mL; mL e concentrações
+    truncados (2 e 3 casas); mEq do bicarbonato com 1 casa arredondada; volume final = dose exata + diluente;
+    diluente 0 = sem diluição; volume final < dose = inválido; igual é aceito.
+  new_7: 'DL06 = PM03 sem diluição; DL07 0,108 / 1,84; DL08 0,048 / 1,74; DL09 1,100 / 0,20; HD09 = B05 sem linha; HD10 1,95 mL a 0,948 (o texto 1,95 daria 0,951); HD11 1,85 mL a 1,000. 7/7 conferem com a fixture e com o 04.'
+  sample_previous_63: 'PM03, PM04, PM05, DL01-DL04, HD01-HD06, HD08, BM03 e casos do dono 20->15, 10->15, 12->7: 0 divergência.'
+  sample_mother_88: 'B01, B02, B04, B05, B10 (mEq 1 casa e mL 2 casas truncados) e P01, P05, P06 (total e taxa): 0 divergência.'
+  fixture_diff: 'git diff 21e9928..HEAD na fixture: só o comentário de cabeçalho e 7 linhas novas (DL06-DL09, HD09-HD11). Nenhum esperado antigo alterado.'
+  divergencias: 0
 
 mutations:
-  total: 31
-  killed: 29
-  survived: 2
+  total: 13
+  killed: 9
+  survived: 4
   method: >-
-    Uma por vez, por substituição de string única no fonte. Primeiro rodei as 12 suítes da homologação (120 testes). As
-    sobreviventes foram rodadas de novo contra a suíte inteira (tests/unit/**/*.test.ts). Cada fonte foi restaurado
-    depois da sua mutação. No fim, git status limpo (nenhuma mudança de código).
+    Uma por vez, por substituição de string única. Primeiro rodei as 6 suítes da homologação e do formulário. As
+    sobreviventes foram rodadas de novo contra todos os tests/unit/**/*.test.ts (inclusive guardrails/). Os fontes
+    foram restaurados depois de cada mutação. No fim, git status limpo.
   list:
-    - {id: Q01, mutacao: 'mL exibido do fosfato dividido por 2 mEq/mL (1,1 -> 2)', resultado: morta}
-    - {id: Q02, mutacao: 'mL bruto do motor dividido por 2 mEq/mL', resultado: morta}
-    - {id: Q03, mutacao: 'constante 1,1 -> 1,2 mmol/mL', resultado: morta}
-    - {id: Q04, mutacao: 'K+ do fosfato fora do teto (veredito só da bolsa)', resultado: morta}
-    - {id: Q05, mutacao: 'fator 1,1 <-> 2 dentro do veredito do teto', resultado: morta}
-    - {id: Q06, mutacao: 'teto com fosfato: > estrito -> >=', resultado: morta}
-    - {id: Q07, mutacao: 'dividirTruncado arredonda em vez de truncar', resultado: morta}
-    - {id: Q08, mutacao: '9,3 -> 9,4 mg/mL', resultado: morta}
-    - {id: Q09, mutacao: 'mg de Ca elementar a partir do volume exibido', resultado: morta}
-    - {id: Q10, mutacao: 'NaHCO3 1 -> 0,5 mEq/mL', resultado: morta}
-    - {id: Q11, mutacao: 'limites das faixas inclusivos -> exclusivos', resultado: morta}
-    - {id: Q12, mutacao: 'BE aceita a 2a casa decimal', resultado: morta}
-    - {id: Q13, mutacao: '">16,1" lido como 16,1', resultado: morta}
-    - {id: Q14, mutacao: 'ligarDiluicao com o sinal trocado (diluente = dose + total)', resultado: morta}
-    - {id: Q15, mutacao: 'campo recalculado arredonda em vez de truncar', resultado: morta}
-    - {id: Q16, mutacao: 'fosfato: volume final < dose aceito', resultado: morta}
-    - {id: Q17, mutacao: 'bicarbonato: volume final < dose aceito', resultado: morta}
-    - {id: Q18, mutacao: 'mL/h diluído calculado com a concentração original', resultado: morta}
-    - {id: Q19, mutacao: 'calcula fora da faixa sem a confirmação', resultado: morta}
-    - {id: Q20, mutacao: 'ELE_CA_AVISO_ECG devolvido de novo', resultado: morta}
-    - {id: Q21, mutacao: 'total do bicarbonato em mL rotulado como dose', resultado: morta}
-    - {id: Q22, mutacao: 'componente: com dose alterada (peso, BE, produto), o outro campo da diluição NÃO é recalculado (const lado = editado)', resultado: SOBREVIVEU, arquivo: 'web/src/components/ferramentas/ReposicaoEletroliticaCalculator.tsx:340'}
-    - {id: Q23, mutacao: 'componente: destino trocado (o valor recalculado é escrito no próprio campo editado)', resultado: SOBREVIVEU, arquivo: 'web/src/components/ferramentas/ReposicaoEletroliticaCalculator.tsx:343'}
-    - {id: Q24, mutacao: 'componente: confirmação mantida depois de mudar o valor', resultado: 'morta (regex do fonte e drift de linha no 06)'}
-    - {id: Q25, mutacao: 'leitor: diluente preenchido sem volume final não pede o volume final', resultado: morta}
-    - {id: Q26, mutacao: 'K+ do cartão do fósforo com 1,1 no lugar de 2 mEq/mL', resultado: morta}
-    - {id: Q27, mutacao: 'Plasma-Lyte 148 entra na lista', resultado: morta}
-    - {id: Q28, mutacao: 'fator 27,2 do cloreto entra no catálogo', resultado: morta}
-    - {id: Q29, mutacao: 'texto de infusão omitido no cloreto em cão', resultado: morta}
-    - {id: Q30, mutacao: 'mg de Ca elementar também no cloreto', resultado: morta}
-    - {id: Q31, mutacao: 'aviso de responsabilidade removido do cartão ok', resultado: morta}
+    - {id: Q22p, alvo: 'eletrolitos-form.ts sincronizarDiluicao', mutacao: 'manda = editado (ignora quem já mandava; dose nova não recalcula)', resultado: morta}
+    - {id: Q23p, alvo: 'eletrolitos-form.ts sincronizarDiluicao', mutacao: 'destino trocado (escreve no próprio campo que manda)', resultado: morta}
+    - {id: Q22c-literal, alvo: 'ReposicaoEletroliticaCalculator.tsx:354', mutacao: 'manda[i] = null (o comando não persiste)', resultado: 'morta, só por regex no fonte'}
+    - {id: Q22c-evasiva, alvo: 'ReposicaoEletroliticaCalculator.tsx:354', mutacao: 'manda[i] = r.manda && null (mesmo efeito; o literal continua no fonte)', resultado: SOBREVIVEU}
+    - {id: Q23c, alvo: 'ReposicaoEletroliticaCalculator.tsx:356', mutacao: 'namedItem(nome): escreve no campo editado', resultado: 'morta, só por regex no fonte'}
+    - {id: V1, alvo: 'sincronizarDiluicao', mutacao: 'lê o texto do campo de destino em vez do que manda', resultado: morta}
+    - {id: V2, alvo: 'sincronizarDiluicao', mutacao: 'lado editado trocado (volume final vira diluente)', resultado: morta}
+    - {id: V3, alvo: 'lerDiluicao', mutacao: 'com o diluente no comando envia também o volume final (texto truncado)', resultado: morta}
+    - {id: V4, alvo: 'lerDiluicao', mutacao: 'sem manda envia os dois lados', resultado: morta}
+    - {id: V5, alvo: 'motor diluenteAdicionado', mutacao: '> 0 -> >= 0 (diluente 0 vira linha de diluição)', resultado: morta}
+    - {id: V6, alvo: 'ReposicaoEletroliticaCalculator.tsx:349-361 aplicarDiluicao', mutacao: 'return antecipado quando o campo editado não é da diluição (peso, BE e produto não propagam)', resultado: SOBREVIVEU}
+    - {id: V7, alvo: 'ReposicaoEletroliticaCalculator.tsx:453', mutacao: 'grupo da dose de 25% usa BICARBONATO_FRACOES[1] (dose de 50%)', resultado: SOBREVIVEU}
+    - {id: V8, alvo: 'ReposicaoEletroliticaCalculator.tsx:454', mutacao: 'nomes volumeFinal50/diluente50 trocados no grupo', resultado: SOBREVIVEU}
 
 findings:
-  - id: DIL-ELE-01
-    severity: medium
-    category: code
-    refs:
-      - 'web/src/lib/forms/eletrolitos-form.ts:630-637 (ligarDiluicao trunca em 2 casas o volume final recalculado)'
-      - 'web/src/lib/reposicao-eletrolitica-calculator.ts:663 (fosfato: volume final x 1,1 < total exato)'
-      - 'web/src/lib/reposicao-eletrolitica-calculator.ts:374 (bicarbonato: volume final < dose exata)'
-    description: >-
-      Pergunta 3 do @dev, reproduzida. Quando o último campo editado é o diluente, o volume final que vai ao motor é o
-      TEXTO truncado em 2 casas de (dose exata + diluente), e não o valor exato. Com dose sem decimal exato, diluente 0
-      (ou menor que o resíduo do truncamento) dá volume final menor que a dose, e a tela recusa. P01 com VMG (1,2 / 1,1 =
-      1,0909... mL): diluente 0 -> volume final "1,09" -> ELE_ENTRADA_INVALIDA em volumeFinalMl. Diluente 0,005 dá o mesmo.
-      No B05, dose de 25% (1,85625 mL), diluente 0 -> "1,85" -> recusa em volumeFinalDose25Ml. Isso fere o AC25 (c) /
-      AC26 ("igual é aceito") pelo caminho do diluente: "diluente 0" é exatamente "volume final = dose". Mesma raiz: com
-      o diluente no comando, o motor calcula com o volume final truncado (P01 + diluente 10 usa 11,09, e não 11,0909...).
-      Hoje a diferença não muda nenhum número exibido nas 3 casas (0,108 mmol/mL; 1,84 mL/h). Com o volume final no
-      comando, o diluente mostrado sai truncado do exato (PM04: 20 -> 19,54), e não de 20 menos o volume exibido de 0,45
-      (19,55). O desvio é menor que 0,01 mL. Falha fechada: nenhum número errado aparece.
-    recommendation: >-
-      Correção técnica, sem regra clínica (@dev; @architect se mudar o contrato). (a) Preferida: quando o diluente manda,
-      o leitor passa ao motor o diluente lido (decimal exato, >= 0). O motor monta o volume final exato = dose exata +
-      diluente e valida "diluente >= 0" em vez de comparar com o texto truncado. O campo do volume final continua só para
-      exibição. (b) Alternativa só no leitor: guardar qual lado manda (campo oculto) e, com o diluente no comando,
-      reconstruir o volume final exato como fração antes da comparação. Não recomendo arredondar o volume final para
-      cima: ele mostraria um volume maior que a mistura real. Tratar "diluente 0" como "sem diluição" é equivalente na
-      matemática (concentração = 1,1 mmol/mL e taxa = taxa sem diluição), mas muda o que a tela mostra. É decisão de
-      desenho do @po, não do dono. Golden novos para fechar: P01 + diluente 0; B05 25% + diluente 0; PM04 + diluente 10.
-  - id: TEST-ELE-03
+  - id: TEST-ELE-08
     severity: medium
     category: tests
     refs:
-      - 'web/src/components/ferramentas/ReposicaoEletroliticaCalculator.tsx:335-350 (sincronizarDiluicao)'
-      - 'web/tests/unit/homologacao-eletrolitos-1-2.test.ts:508 (o único teste do handler é um regex sobre a linha da chamada)'
+      - 'web/src/components/ferramentas/ReposicaoEletroliticaCalculator.tsx:349-361 (aplicarDiluicao)'
+      - 'web/src/components/ferramentas/ReposicaoEletroliticaCalculator.tsx:449-455 (doseBicarbonato e DILUICAO_HC)'
+      - 'web/src/components/ferramentas/ReposicaoEletroliticaCalculator.tsx:589-591 (DILUICAO_P)'
+      - 'web/tests/unit/homologacao-eletrolitos-1-2.test.ts:582-589 (cobertura do componente: só regex no fonte)'
     description: >-
-      A ligação dos dois campos de diluição (decisão do dono "se mexe em um mexe no outro") só é coberta pela função pura
-      ligarDiluicao (os casos 5/20/15, 10/15 e 12/7 conferem) e por um regex no fonte. As mutações Q22 e Q23 sobrevivem à
-      suíte inteira (887 testes). Q22: mudar peso, BE ou produto não recalcula o outro campo, e a tela mostra um diluente
-      que não corresponde ao volume final que vai ao motor. Q23: o valor recalculado é escrito no campo errado. Em Q22 o
-      veterinário prepararia uma diluição diferente da que a tela usa para concentração e taxa. Tem consequência
-      clínica se regredir. O código atual está correto (li o fonte: const lado = manda[i] e destino oposto ao editado),
-      mas nada impede a regressão. A cobertura por regex não basta para a ligação dos campos.
+      Resíduo do TEST-ELE-03. A decisão foi extraída e está bem testada. Mas a cola entre ela e o formulário não tem
+      teste de comportamento: grupos de campos, dose de cada grupo (fração 25%/50%, peso, produto), persistência de
+      quem manda e escrita no campo. Q22 e Q23 no componente só morrem porque o regex exige a linha literal. Três
+      variantes de comportamento sobrevivem à suíte inteira (889 testes): V6, V7 e V8. V7 (25% usando a fração de
+      50%) mostraria no campo "volume de diluente" um número errado para a dose de 25%, por exemplo 5,00 em vez de
+      12,50 com volume final 20 no B01. O motor calcularia certo, porque usa a própria fração. A tela mostraria um
+      diluente que não corresponde ao volume final usado na concentração. É a mesma consequência clínica que deu
+      medium ao TEST-ELE-03. O código atual está correto (li as linhas 349-361, 449-455 e 589-591). Risco de regressão
+      sem rede. Nada disso está montado hoje (contido).
     recommendation: >-
-      Extrair sincronizarDiluicao para uma função pura sobre um mapa de campos ({ volumeFinal, diluente, lado, dose }) em
-      src/lib e testá-la em node:test. Casos: os 3 do dono; troca de quem manda; mudança de dose com cada lado no comando;
-      campo editado vazio limpa o outro; dose desconhecida limpa o outro; volume final menor que a dose limpa o diluente.
-      O componente só aplica o resultado. Como complemento, um E2E em página de teste não publicada, ou o spec autenticado
-      quando ficar ativo, digitando 20 / 10 / 12 com dose de 5 mL.
-  - id: A11Y-ELE-04
+      Antes da Onda D, sem regra clínica (@dev). (a) Mover a configuração dos grupos (nomes e fração de cada dose do
+      bicarbonato; nomes e dose do fosfato) para src/lib, junto de sincronizarDiluicao, como dado exportado. Testar
+      em node:test que DILUICAO_HC[0] usa 0,25 com volumeFinal25/diluente25, e assim por diante. Testar também uma
+      função pura "aplicar a um mapa de campos" que encadeia leitura -> sincronização -> escrita, com mudança de peso
+      e BE com o comando em cada lado. (b) Complementar com um teste de DOM: jsdom/happy-dom, se o projeto aceitar,
+      ou um E2E numa página de teste não publicada, ou o spec autenticado quando ativo. Digitar os 3 casos do dono e
+      mudar o peso depois. Com (a), o regex do fonte pode ficar só como trava extra.
+  - id: QA-ELE-09
     severity: low
     category: tests
     refs:
-      - 'web/tests/unit/support/render/estados-eletrolitos.ts:33-36,48-53'
+      - 'web/src/components/ferramentas/ReposicaoEletroliticaCalculator.tsx:105-109,126 (EstadoInicialFormulario / inicial)'
+      - 'web/src/components/ferramentas/ReposicaoEletroliticaCalculator.tsx:663-664 (abaInicial)'
+      - 'web/tests/unit/guardrails/referencias-clinicas.test.ts:123 (só barra páginas indexáveis de alcançar o componente)'
     description: >-
-      O axe cobre os 4 formulários no estado inicial e 6 cartões novos (21 estados, 0 violações nos 2 temas). Não cobre
-      os estados condicionais do formulário: campo da taxa do fosfato (depois de "Sim, fosfato de potássio VMG"), campos
-      de diluição do fosfato (só com produto), checkbox "Conferi o valor e a unidade" e erros de campo novos ("uma casa",
-      "com sinal", volume final menor). O AC17 (f) fica parcialmente provado.
-    recommendation: 'Renderizar no estados-eletrolitos.ts os formulários com esses estados (props de teste ou estado inicial forçado) e incluí-los no spec de axe.'
+      As props de teste inicial (novas) e abaInicial não são passadas por nenhuma página. Hoje nenhuma página monta o
+      componente. Mas não há guardrail que impeça uma página de passá-las na Onda D. inicial injeta erros, foraDaFaixa
+      e observado: com foraDaFaixa forçado, a confirmação de faixa já apareceria. Ninguém usa isso hoje; não há risco
+      atual.
+    recommendation: 'Onda D: guardrail em tests/unit/guardrails que falhe se qualquer arquivo de src/app (ou fora de tests/) passar inicial= ou abaInicial= aos componentes da Reposição. Alternativa: só aceitar as props com um marcador de teste.'
+  - id: DOC-ELE-09
+    severity: low
+    category: docs
+    refs:
+      - 'docs/clinical/eletrolitos/PARA-O-DONO.md:15 ("63 casos novos para assinar"; o resto do documento diz 70)'
+      - 'docs/clinical/eletrolitos/PARA-O-DONO.md:140-143,151-158 (fontes e perguntas 2, 6 e 7)'
+      - 'docs/clinical/eletrolitos/02-registro-de-fontes.md:15,17,45,203-213'
+      - 'docs/clinical/eletrolitos/01-especificacao-clinica.md:23,47,164'
+      - 'docs/clinical/eletrolitos/06-matriz-rastreabilidade.md:22,64,66'
+      - 'docs/clinical/eletrolitos/08-termo-de-homologacao.md:13; 09-plano-monitoramento-rollback.md:5,22'
+    description: >-
+      Os docs 01-09 estão coerentes com a 1.2.1 e os 70 candidatos (01 §0, 04:265, 05:12/24/59, 08 e PARA-O-DONO
+      §1/§4/§5; o teste de docs confere). Exceções: PARA-O-DONO.md:15 ainda diz 63; 01:23 ("Entra (motor
+      eletrolitos-1.2.0)") e 06:67-68 citam a 1.2.0 como origem, o que é aceitável. Os docs ainda não refletem as duas
+      últimas seções do material do dono (2026-12-04). Lista abaixo, sem edição.
+      (1) KCl: 02:45 e 06:64 deixam título/edição/página em [PREENCHER]. O material agora traz "Manual para Preparo e
+      Administração de Medicamentos Intravenosos, HUPE/UERJ, 1ª ed., 2023, entrada 4.48, p. 69" (1,34) e "bula
+      Farmarin reproduzida pelo Consulta Remédios, seção Composição" (2,56; versão oficial não confirmada).
+      PARA-O-DONO:140 diz só "manual de injetáveis do HUPE/UERJ" e "bula da Farmarin".
+      (2) Bryant: 02:15 e PARA-O-DONO:141 citam "p. 553 do arquivo digital". O material agora dá cap. 30,
+      "Anesthesia for Nontrauma Emergency Patients", Ami Gilkey, seção Shock, pp. 301-312 da edição impressa, com a
+      página exata em aberto por declaração do dono.
+      (3) Compendium: 02:17, PARA-O-DONO:143 e a pergunta 6 ainda pedem a "marcação formal da conferência". O material
+      diz "conferi o artigo Hypophosphatemia e a Figura 2 da p. 908". Pela regra do pacote, CONFERIDA continua
+      dependendo da assinatura.
+      (4) Aviso de 60 mEq/L (ELE-K-08 / TXT-K-11): 01:47/164, 02:203-213, 06:22/66 e PARA-O-DONO:140 e a pergunta 6
+      ainda o fundamentam na p. 107 do DiBartola, como "decisão do dono, resposta a". O material agora diz: não há
+      fonte bibliográfica. É extrapolação a partir da tabela do Merck Veterinary Manual (80 mEq de KCl/L de fluido de
+      manutenção), que não estabelece teto por acesso periférico. O aviso "fica registrado como decisão de projeto
+      proposta por mim, pendente de aprovação clínica". O status do TXT-K-11 e da regra ELE-K-08 precisa refletir
+      isso.
+      (5) Canal de suporte: 09:5/22, 08:13 e a pergunta 7 seguem "PENDENTE DO DONO". O material dá o canal público
+      contato@ do rodapé (já no código do site) e um destino interno omitido do repositório. A frase chegou cortada;
+      faltam a função de quem responde e o conteúdo esperado.
+    recommendation: '@dev/@po atualizam os docs (só registro, sem decidir regra): 63 -> 70 no PARA-O-DONO:15; itens (1) a (5) como DECLARADA pelo dono, sem CONFERIDA; ELE-K-08/TXT-K-11 como decisão de projeto pendente de aprovação clínica, com o Merck como contexto e não como fonte; pergunta 6 e 7 reescritas com o que ainda falta.'
+  - id: UX-ELE-10
+    severity: info
+    category: requirements
+    refs:
+      - 'web/src/lib/reposicao-eletrolitica-calculator.ts:360-362,404-410,707-722'
+    description: >-
+      Avaliação das AUTO-DECISIONs novas.
+      (a) "Volume final e diluente juntos = ELE_ENTRADA_INVALIDA" está correto como contrato do motor. Não há caminho
+      pela UI até essa recusa: o leitor envia só um lado, com manda, sem manda ou com manda desconhecido (sondado).
+      Preencher um campo e deixar a tela recalcular o outro nunca é recusado por isso. A única recusa possível é a de
+      volume final menor que a dose, que é regra (AC25 c). Ressalva: se o motor recebesse os dois, o fósforo mostraria
+      a mensagem "volume final menor" no campo, o que seria impreciso. Hoje isso é inalcançável.
+      (b) "Diluente preenchido sem volume final é aceito" está correto: o motor monta o volume final. Q25 da iteração
+      1 foi substituída de forma coerente.
+      (c) Volume final digitado igual à dose mostra a linha diluída (concentração igual à do produto, por exemplo
+      1,100 mmol/mL). Diluente 0 não mostra a linha. Os dois casos não chegam a ficar visualmente idênticos: os campos
+      ficam "1,2 / 0,00" contra "1,09 / 0". Os números são iguais, e nada clínico diverge. É uma pequena
+      inconsistência de apresentação, não de cálculo. Unificar (volume final == dose = sem diluição) mudaria HD03,
+      HD11 e DL09, candidatos ainda não assinados. É decisão de desenho do @po, não do dono. Não precisa do dono; se
+      o @po quiser unificar, basta registrar.
   - id: DOC-ELE-07
     severity: low
     category: docs
     refs:
-      - 'docs/stories/HOMOL-001.2.complementos-reposicao-eletrolitica.md:14,98,174,292 (AC26 ainda "bloqueado: pergunta 2")'
-      - 'docs/stories/HOMOL-001.2.complementos-reposicao-eletrolitica.md:270 ("57 golden candidatos"; a tabela soma 55)'
-      - 'docs/stories/HOMOL-001.2.complementos-reposicao-eletrolitica.md:515-521 (perguntas abertas: 1 item; o Dev Agent Record e o PARA-O-DONO §4 trazem também a do diluente 0)'
-    description: >-
-      O AC26 foi destravado pelas 3 seções finais do material e implementado. Mas o texto do AC26, a Matriz de bloqueio,
-      o Status e o Fora de escopo ainda dizem "bloqueado, sem campo de volume final". O AC26 como escrito ("só a
-      concentração", "um volume final") também difere do que o dono decidiu por último: dois campos ligados por dose e
-      "volume a administrar". As contagens 57 e 55 e a lista de perguntas não batem com o 04 e o PARA-O-DONO. O código
-      segue a decisão mais recente do dono, como o @qa foi instruído a exigir.
-    recommendation: '@po atualiza o AC26 (texto, matriz, status, fora de escopo), a contagem de golden (55 + 8 HD = 63) e a lista de perguntas (incluir a do diluente 0, ou retirá-la se o DIL-ELE-01 for corrigido).'
+      - 'docs/stories/HOMOL-001.2.complementos-reposicao-eletrolitica.md:14,98,174,270,292'
+    description: 'Continua aberto (iteração 1). O AC26 ainda está "bloqueado: pergunta 2"; a contagem é "57" e a tabela de golden da story não tem os 7 candidatos da 1.2.1 (o 04 e a fixture têm 70).'
+    recommendation: '@po atualiza o AC26, a Matriz, o Status e o Fora de escopo, e a contagem e a tabela (55 + 8 HD + 7 = 70).'
   - id: CLIN-ELE-05
     severity: low
     category: requirements
-    refs:
-      - 'web/src/lib/clinical/eletrolitos-produtos.ts:108'
-    description: >-
-      A faixa do K+ do fluido-base (0 a 5) vem do material: "0 a 5 mEq/L nas seis apresentações do item 1". O máximo 5
-      é o do Plasma-Lyte 148, que está oculto. Na lista que a tela mostra, o maior valor é 4,0. A descrição do pedido de
-      conferência ("0 a 5 mEq/L, nas soluções-base da lista") não é literal e é imprecisa: nenhuma solução da lista tem 5.
-      O 02 já registra essa ressalva. O texto é proposta PENDENTE.
-    recommendation: 'Levar ao dono no AC22: manter 5 (palavra do material) ou usar outro máximo; e corrigir a redação para algo literal (por exemplo, "0 a 5 mEq/L, faixa do material do dono").'
-  - id: INFO-ELE-03
-    severity: info
-    category: requirements
-    description: >-
-      AUTO-DECISIONs do @dev avaliadas. Aceitáveis: diluente nunca vai ao motor; diluente malformado é erro;
-      diluente sem volume final pede o volume final; volume final sem produto é inválido; aoMudar devolve os campos
-      escritos; 63 candidatos (55 + 8 HD, entradas S marcadas); RULE_IDS_FORA_DO_MOTOR; 9,3 sai de MARCAS_REVOGADAS com
-      exigência mais forte (linha de fonte no 06 e literal no catálogo); sourceIds técnicos sem completar referência;
-      guardrail de privacidade ampliado; status Ready for Review. A revisar: o campo recalculado truncado em 2 casas, que é a raiz
-      do DIL-ELE-01. Decisões de desenho do @po: a 10 (volume final menor = inválido; impossibilidade física), a 12
-      (terceira opção, do material §2) e a 13 (manter o código) não têm consequência clínica nova. A 8 (taxa em mmol/h
-      na aba de potássio; risco de digitar mL/h), a 9 (casas), a 11 (limites inclusivos) e a forma "volume a
-      administrar = volume final" das doses diluídas do bicarbonato têm efeito clínico ou de leitura: precisam do dono
-      no AC22 (já listadas no PARA-O-DONO §4, pergunta 3).
-  - id: INFO-ELE-04
-    severity: info
-    category: docs
-    description: >-
-      Artigo IV conferido. Valores do catálogo, rótulos das soluções, fontes, 1,1 / 2 / 9,3 / 1, faixas e aparelhos, TXT-CA-12, TXT-K-12
-      e TXT-P-02: todos literais do material ou das respostas. 02/06 sem CONFERIDA escrita por agente. O que o material
-      não traz está [PREENCHER — DONO] (Bryant p. impressa; títulos, datas e páginas das bulas e dos manuais; documentos
-      dos aparelhos). 27,2 e Plasma-Lyte fora do código e do build (as únicas ocorrências estão no legado congelado da
-      mãe e num comentário do catálogo que explica a ausência). Revogações: TXT-CA-07 e ELE_CA_AVISO_ECG fora do
-      src; TXT-CA-12 em todo ok de cálcio (gluconato cão e gato, cloreto cão; mutação Q29 morta); TXT-K-09 antigo
-      fora do src; TXT-P-02 = "de 1,5 a menos de 3,0 mg/dL". PARA-O-DONO coerente com a 1.2.0, em linguagem clínica,
-      com as perguntas realmente abertas. Os hashes de commit citados na story, no PARA-O-DONO, no 05 e no STATUS
-      existem no histórico de HEAD. Os 14 sha256 do pacote no 05 batem com os arquivos atuais.
+    refs: ['web/src/lib/clinical/eletrolitos-produtos.ts:108']
+    description: 'Continua aberto: o máximo de 5 mEq/L do K+ do fluido-base vem do Plasma-Lyte oculto. Vai ao dono no AC22.'
 
 containment_privacy:
-  page: 'ClinicalReviewNotice + robots noindex (page.tsx), fora do sitemap; ELETROLITOS_ESTADO = blocked (eletrolitos-state.ts:12)'
-  reach: 'nenhuma página importa ReposicaoEletroliticaCalculator.tsx; 0 marcas da UI nova no .next'
-  protected_diff: 'git diff f49070d vazio em web/src/app, eletrolitos-state.ts, supabase/, *.cases.ts, Fluidoterapia e Dieta'
-  privacy: 'nenhum style={{, <style>, <script>, dangerouslySetInnerHTML, console., fetch, localStorage, sessionStorage, posthog, sendBeacon ou NEXT_PUBLIC_ novo no diff de web/src'
-  disclaimer: 'TXT-GER-08 fora dos painéis (todas as abas) e dentro de todo cartão ok e blocked, inclusive nos novos (mutação Q31 morta)'
+  page: 'ClinicalReviewNotice + robots { index: false } (page.tsx:4,13,36); HTML do build "noindex, follow"; 0 ocorrências no sitemap; ELETROLITOS_ESTADO = blocked (eletrolitos-state.ts:12)'
+  reach: 'Só ReposicaoEletroliticaCalculator.tsx e o Legado referenciam os componentes; nenhuma página monta a UI nova; 0 marcas no .next'
+  protected_diff: 'git diff 21e9928..HEAD vazio em web/src/app, eletrolitos-state.ts, supabase/, *.cases.ts, Fluidoterapia e Dieta'
+  privacy: 'nenhum style={{, <style>, <script>, dangerouslySetInnerHTML, console., fetch(, localStorage, sessionStorage, posthog, sendBeacon ou NEXT_PUBLIC_ nas linhas adicionadas de web/src'
+  absent: 'Plasma-Lyte e 27,2 fora do código novo: só no legado congelado e num comentário do catálogo que explica a ausência'
+  disclaimer: 'apresentação só mudou na linha diluída do bicarbonato; o teste de interface continua exigindo TXT-GER-08 em todo cartão ok e blocked (verde)'
 
 owner_decisions_needed:
+  - 'Aviso de 60 mEq/L (ELE-K-08 / TXT-K-11): o próprio material o declara sem fonte e "pendente de aprovação clínica". O dono tem de aprovar ou retirar o aviso; nenhum agente decide.'
   - 'Pergunta 1 (continua): referência completa do 27,2 mg/mL do cloreto e do Plasma-Lyte 148.'
-  - 'Decisões de desenho 8 (taxa do fosfato em mmol/h na aba de potássio), 9 (casas), 11 (limites inclusivos e marcação desfeita) e a linha "volume a administrar" das doses diluídas.'
-  - 'Máximo de 5 mEq/L do K+ do fluido-base, que vem do Plasma-Lyte oculto (CLIN-ELE-05).'
-  - 'Divergência mEq arredondado x mL truncado no bicarbonato (BM03), que o dono pediu para explicar de novo.'
-  - 'AC22: aprovar os textos, assinar os 88 + 63 golden e marcar CONFERIDA nas fontes.'
-  - 'Diluente 0: só se o @po não corrigir o DIL-ELE-01 tecnicamente. A correção recomendada não exige decisão clínica.'
+  - 'Canal de suporte: completar a função de quem responde e o conteúdo esperado (a frase chegou cortada); o destino interno fica fora do repositório.'
+  - 'Bryant: página exata da fórmula (o dono a deixou em aberto; o registro pode ficar por capítulo e seção, se ele aceitar).'
+  - 'Decisões de desenho 8, 9, 11 e a linha "volume a administrar"; máximo de 5 do fluido-base (CLIN-ELE-05); mEq arredondado x mL truncado (BM03).'
+  - 'AC22: aprovar os textos, assinar os 88 + 70 golden e marcar CONFERIDA nas fontes.'
+  - 'Nada do DIL-ELE-01, do TEST-ELE-08 ou do UX-ELE-10 precisa do dono.'

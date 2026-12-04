@@ -2,7 +2,7 @@
 
 - **Story:** `HOMOL-001` (artefato 2; plano de revalidação §6; checklist §3 item 2). Refeito em 2026-12-03 (tarefa A-R1): transcreve o "Registro de fontes vigente" (item 6 da "Revisão clínica do dono após conferência das obras (2026-12-03)"), que substitui o registro anterior.
 - **Complementos:** `HOMOL-001.2` (2026-12-04, AC14): fontes do material do dono de 2026-12-03 (`material-do-dono-2026-12-03-complementos-e-fontes.md`, itens 1 a 7, adotados na resposta 1 aos pontos em aberto), transcritas sem completar título, ano, edição ou página que o material não traz. Conferência na forma "DECLARADA pelo dono (respostas de 2026-12-03); marcação formal PENDENTE". Ficam **fora** (referência incompleta, resposta 7 aos pontos: "não coloque se não tiver claro"): o fator de cálcio elementar do cloreto de cálcio 10% e o Plasma-Lyte 148 por marca. Este registro não fecha nenhuma condição da Onda D.
-- **Motor:** `eletrolitos-1.2.1` · **`sourceSetVersion`:** `eletrolitos-fontes-PENDENTE` (só recebe identificador definitivo na Onda D, depois de o dono completar os campos e marcar a conferência).
+- **Motor:** `eletrolitos-1.2.2` · **`sourceSetVersion`:** `eletrolitos-fontes-PENDENTE` (só recebe identificador definitivo na Onda D, depois de o dono completar os campos e marcar a conferência).
 - **Nenhum agente teve acesso às obras.** O status de cada fonte é o que o dono declarou; os campos não informados pelo dono ficam `[PREENCHER — DONO]`, que só o dono preenche (teste `web/tests/unit/homologacao-eletrolitos-docs.test.ts`).
 - **Não são fonte de regra:** as referências da lista "Referências Científicas" do componente antigo (`REFS`) não são copiadas aqui.
 - **Como o dono marca a conferência:** trocar a linha `Conferência do dono: …` por `Conferência do dono: CONFERIDA em AAAA-MM-DD (marcação do dono: Nome / CRMV)` e preencher os campos `[PREENCHER — DONO]` (ou registrar no termo a ressalva 6, "fonte impressa, sem link"). A forma `CONFERIDA em 2026-12-03 (…declaração do dono transcrita…)` vale só para o potássio, porque é a transcrição da declaração do dono registrada na story.
@@ -12,7 +12,7 @@
 | sourceId | Regras | Fonte | Localização | Status declarado pelo dono | Pendente |
 |---|---|---|---|---|---|
 | `SRC-ELE-K-DIBARTOLA-2012-CAP5` | `ELE-K-01` a `ELE-K-03` | DiBartola SP, de Morais HA, "Disorders of Potassium: Hypokalemia and Hyperkalemia", cap. 5, in DiBartola SP (ed.), *Fluid, Electrolyte, and Acid-Base Disorders in Small Animal Practice*, 4ª ed., Elsevier/Saunders, 2012 | Tabela 5-2, p. 107 (inclui a nota de rodapé do teto de 0,5 mEq/kg/h) | Conferida pelo dono (tabela 5-2, p. 107) em 2026-12-03 | URL/data de acesso: obra impressa (ressalva 6) |
-| `SRC-ELE-HC-BRYANT-2010` | `ELE-HC-01` a `ELE-HC-03` | Gilkey A, cap. 30, "Anesthesia for Nontrauma Emergency Patients", in Bryant S (org.), *Anesthesia for Veterinary Technicians*, 1ª ed., Wiley-Blackwell, 2010 (material de 2026-12-04, item 1) | seção Shock do cap. 30; o capítulo ocupa as pp. 301–312 da edição impressa de 2010; página exata da fórmula [PREENCHER — DONO] (em aberto por declaração do dono, material de 2026-12-04, item 1) | Informada pelo dono; conferência declarada no texto dele; página exata em aberto | Página exata da fórmula na edição impressa (identificador do material §7: ISBN 978-0-8138-0586-3) |
+| `SRC-ELE-HC-BRYANT-2010` | `ELE-HC-01` a `ELE-HC-03` | Gilkey A, cap. 30, "Anesthesia for Nontrauma Emergency Patients", in Bryant S (org.), *Anesthesia for Veterinary Technicians*, 1ª ed., Wiley-Blackwell, 2010 (material de 2026-12-04, item 1) | seção Shock do cap. 30; o capítulo ocupa as pp. 301–312 da edição impressa de 2010; referência por capítulo e seção aceita pelo dono (2026-12-04, "2 perfeito"); página exata não exigida | Informada pelo dono; conferência declarada no texto dele; referência por capítulo e seção aceita pelo dono (2026-12-04) | Marcação formal da conferência (identificador do material §7: ISBN 978-0-8138-0586-3). Segunda referência para confrontar com o Bryant: oferecida pelo dono, opcional, não é condição |
 | `SRC-ELE-CA-BSAVA-2020` | `ELE-CA-03` a `ELE-CA-04` | Allerton F (ed.), monografia de cálcio, BSAVA *Small Animal Formulary, Part A: Canine and Feline*, 10ª ed., 2020 | p. 60 (monografia de cálcio); material §7: "página impressa 60, correspondente à página 76 do PDF" | Informada pelo dono; conferência não declarada (doses); conferência da p. 60 quanto a espécie e produto declarada no material §7 | Marcação da conferência (identificador do material §7: ISBN 978-1-910443-70-5, "conforme o expediente do exemplar consultado") |
 | `SRC-ELE-P-VISSERTHOOFT-2005` | `ELE-P-01` a `ELE-P-02` | Visser 't Hooft K, Drobatz KJ, Ward CR, "Hypophosphatemia", *Compendium*, dezembro de 2005, vol. 27, nº 12, pp. 900–910 | Figura 2, p. 908 | Informada pelo dono; "esta conferência documenta as decisões clínicas acima"; em 2026-12-04, DECLARADA pelo dono: "conferi o artigo Hypophosphatemia e a Figura 2 da p. 908" (material de 2026-12-04, item 4) | Marcação formal da conferência no artefato 2 (a marca CONFERIDA só vem com a assinatura) |
 
@@ -43,12 +43,12 @@ Transcrição literal do material; o que ele não traz fica `[PREENCHER — DONO
 | `SRC-ELE-CA-ROTULO-GLUCONATO-10` | `ELE-CA-07` | Gluconato de cálcio 10%, "apresentação de 100 mg do sal/mL consultada": "O rótulo declara expressamente 9,3 mg, equivalentes a 0,465 mEq de cálcio por mL." | 9,3 mg de Ca elementar/mL | fabricante e apresentação do rótulo [PREENCHER — DONO] |
 | `SRC-ELE-HC-BULA-NAHCO3-8-4` | `ELE-HC-06` | "a bula informa 1.000 mEq/L de HCO₃⁻. Dividindo por 1.000 mL/L, o resultado é 1 mEq/mL. O manual de injetáveis da Secretaria de Saúde do Distrito Federal também registra essa concentração para a ampola de 10 mL e o frasco de 250 mL." | 1 mEq/mL (NaHCO₃ 8,4%) | fabricante da bula; título, data e página do manual [PREENCHER — DONO] |
 | `SRC-ELE-K-KCL-HUPE-FARMARIN` | `ELE-K-02` (mL de KCl) | "KCl 10% = 1,34 mEq de K⁺/mL e KCl 19,1% = 2,56 mEq de K⁺/mL. O primeiro valor consta no manual de injetáveis do HUPE/UERJ e o segundo na bula da Farmarin. A conferência por massa dá o mesmo resultado arredondado: 100 ÷ 74,55 = 1,34 e 191 ÷ 74,55 = 2,56" | 1,34 e 2,56 mEq/mL | 1,34: Manual para Preparo e Administração de Medicamentos Intravenosos, Serviço de Farmácia do HUPE/UERJ, 1ª edição, 2023, entrada 4.48, p. 69; 2,56: "bula Farmarin reproduzida pelo Consulta Remédios", seção Composição (versão vigente em canal oficial não confirmada) (material de 2026-12-04, itens 2 e 3); data de acesso [PREENCHER — DONO] |
-| `SRC-ELE-GER-FAIXAS-APARELHOS` | `ELE-GER-05` | "as fontes sustentam faixas de medição de aparelhos identificados": BE "−30 a +30 mEq/L, no Abbott i-STAT CG8+"; iCa "0,25 a 2,50 mmol/L, no i-STAT CG8+"; P "0,2 a 16,1 mg/dL, no IDEXX Catalyst Dx"; K⁺ do fluido-base "0 a 5 mEq/L nas seis apresentações do item 1" (na 1.2.0, as cinco da lista: o Plasma-Lyte ficou fora e o maior valor da lista é 4,0) | faixas de digitação com confirmação | documento de cada aparelho (título, versão, página) [PREENCHER — DONO] |
+| `SRC-ELE-GER-FAIXAS-APARELHOS` | `ELE-GER-05` | "as fontes sustentam faixas de medição de aparelhos identificados": BE "−30 a +30 mEq/L, no Abbott i-STAT CG8+"; iCa "0,25 a 2,50 mmol/L, no i-STAT CG8+"; P "0,2 a 16,1 mg/dL, no IDEXX Catalyst Dx"; K⁺ do fluido-base "0 a 5 mEq/L nas seis apresentações do item 1" (na 1.2.0, as cinco da lista: o Plasma-Lyte ficou fora e o maior valor da lista é 4,0); **a parte do K⁺ do fluido-base está revogada desde a `eletrolitos-1.2.2`** (revogação 3 da `HOMOL-001.2`, decisão do dono de 2026-12-04: "Não precisa de limite do k do fluido base só colocar qual o tipo de fluido e mostrar qto tem de potássio nela"; histórico mantido, não vigente) | faixas de digitação com confirmação (BE, cálcio ionizado e fósforo sérico) | documento de cada aparelho (título, versão, página) [PREENCHER — DONO] |
 | `SRC-ELE-CA-BSAVA-2020` | `ELE-CA-08` (texto de infusão) | "BSAVA, 10ª ed., parte A, p. 60, seção de gatos"; decisão do dono: "Sim mantém o mesmo tempo e fonte para ambos os casos" e (cloreto em cão) "mesmo texto é mesma referência" | texto `TXT-CA-12` | marcação da conferência |
 
 **Decisões do dono sem fonte bibliográfica (`HOMOL-001.2`):** a pergunta do fosfato de potássio na aba de potássio (`ELE-K-10`; resposta 5, "entra na soma"; decisão "K⁺ do fosfato no teto"); a diluição do fosfato e de cada dose do bicarbonato, informada pelo usuário em dois campos ligados (`ELE-P-08`, `ELE-HC-07`; "Diluição — decisão do dono", "correção do dono" e "dois campos ligados"): não há regra de quando diluir, diluente nem proporção; a regra de uma casa do BE (resposta 2 da `HOMOL-001.2` e resposta 4 aos pontos; `ELE-GER-05`).
 
-**Sem fonte bibliográfica, pendente de aprovação clínica do dono:** o aviso de concentração acima de 60 mEq/L (`ELE-K-08`, `TXT-K-11`). O material de 2026-12-04 ("Fontes pendentes e canal de suporte", item 5) diz que a tabela do Merck Veterinary Manual (Guideline for Potassium Supplementation in Dogs and Cats) trata de mEq de KCl a adicionar a 1 L de fluido de manutenção e "não estabelece um teto universal de concentração final por acesso periférico"; o aviso "fica registrado como decisão de projeto proposta por mim, pendente de aprovação clínica". O aviso continua no motor como está até o dono aprovar (como decisão clínica dele ou com outro texto) ou retirar (pergunta 9 do `PARA-O-DONO.md`).
+**Decisão clínica do dono (2026-12-04, resposta "1 a"), sem fonte bibliográfica:** o aviso de concentração acima de 60 mEq/L (`ELE-K-08`, `TXT-K-11`), com o texto atual ("Concentração final de K⁺ acima de 60 mEq/L: risco de dor e lesão venosa em acesso periférico."). À pergunta "(1) aviso de 60 mEq/L, sem fonte: a) aprova como decisão clínica sua, b) aprova com outro texto, c) retira", o dono respondeu "1 a" (material, "Aviso de 60 mEq/L, Bryant e suporte — decisões do dono", 2026-12-04). O material de 2026-12-04 ("Fontes pendentes e canal de suporte", item 5) registra que a tabela do Merck Veterinary Manual (Guideline for Potassium Supplementation in Dogs and Cats) trata de mEq de KCl a adicionar a 1 L de fluido de manutenção e "não estabelece um teto universal de concentração final por acesso periférico". Não há trecho de obra a marcar para este aviso.
 
 **Oculto por referência incompleta (pergunta 1 da `HOMOL-001.2`):** o fator de cálcio elementar do cloreto de cálcio 10% (o material cita "a tabela de preparações parenterais e [...] a revisão sobre hipoparatireoidismo em cães e gatos", sem dados bibliográficos) e o Plasma-Lyte 148 por marca (o material cita o "Rótulo do fabricante nos EUA" e pede "Conferir a apresentação brasileira antes de cadastrá-la por marca"). Nenhum dos dois entra no motor, na tela ou neste registro como valor.
 
@@ -203,12 +203,12 @@ Conferência do dono: não se aplica (padrão conservador da story enquanto o do
 |---|---|
 | ruleId | `ELE-K-08` |
 | Regra ou dado (o que conferir) | Aviso de que a concentração final de K⁺ passa de 60 mEq/L e do risco em acesso periférico, sempre que o K total na bolsa > 60 mEq/L (respostas "a" e 10 do dono; não bloqueia) |
-| Origem da regra | decisão de projeto proposta pelo dono, **pendente de aprovação clínica do dono**, sem fonte bibliográfica (material de 2026-12-04, "Fontes pendentes e canal de suporte", item 5: a tabela do Merck Veterinary Manual "não estabelece um teto universal de concentração final por acesso periférico"). |
+| Origem da regra | **decisão clínica do dono (2026-12-04, resposta "1 a"), sem fonte bibliográfica**, com o texto atual (material de 2026-12-04, "Aviso de 60 mEq/L, Bryant e suporte — decisões do dono"; o item 5 de "Fontes pendentes e canal de suporte" registra que a tabela do Merck Veterinary Manual "não estabelece um teto universal de concentração final por acesso periférico"). |
 | sourceId | não se aplica |
 | sourceSetVersion | `eletrolitos-fontes-PENDENTE` |
 | Nota | nenhum agente teve acesso às obras |
 
-Conferência do dono: não se aplica (decisão de projeto pendente de aprovação clínica do dono; sem fonte bibliográfica)
+Conferência do dono: não se aplica (decisão clínica do dono, 2026-12-04, resposta "1 a"; sem fonte bibliográfica)
 
 ### ELE-K-09
 
@@ -266,7 +266,7 @@ Conferência do dono: não se aplica (decisão do dono, sem fonte bibliográfica
 | Data/versão da publicação | 1ª ed., 2010 |
 | URL primária ou identificador (ISBN, volume/número) | ISBN 978-0-8138-0586-3 (material do dono de 2026-12-03, §7) |
 | Data de acesso (ISO 8601) | [PREENCHER — DONO] |
-| Página, seção ou tabela exata da regra | seção Shock do cap. 30, pp. 301–312 da edição impressa de 2010 (material de 2026-12-04, item 1); página exata da fórmula [PREENCHER — DONO] (em aberto por declaração do dono) |
+| Página, seção ou tabela exata da regra | seção Shock do cap. 30, pp. 301–312 da edição impressa de 2010 (material de 2026-12-04, item 1); referência por capítulo e seção aceita pelo dono (2026-12-04); página exata não exigida |
 | Unidade exatamente como publicada | [PREENCHER — DONO] |
 | Método de conversão, se houver | [PREENCHER — DONO] |
 | País, espécie, produto e apresentação | [PREENCHER — DONO] |
@@ -274,10 +274,10 @@ Conferência do dono: não se aplica (decisão do dono, sem fonte bibliográfica
 | Aprovador (Clínico e Administrador) e data | [PREENCHER — DONO] |
 | Próxima revisão | [PREENCHER — DONO] |
 | Estado da fonte | pendente (vigência só com o `sourceSetVersion` definitivo, Onda D) |
-| Status declarado pelo dono | Informada pelo dono; conferência declarada no texto dele; página exata em aberto |
+| Status declarado pelo dono | Informada pelo dono; conferência declarada no texto dele; referência por capítulo e seção aceita pelo dono (2026-12-04) |
 | Nota | nenhum agente teve acesso às obras |
 
-Conferência do dono: DECLARADA pelo dono; página PENDENTE
+Conferência do dono: DECLARADA pelo dono; referência por capítulo e seção aceita pelo dono (2026-12-04); marcação formal PENDENTE
 
 ### ELE-HC-02
 
@@ -294,7 +294,7 @@ Conferência do dono: DECLARADA pelo dono; página PENDENTE
 | Data/versão da publicação | 1ª ed., 2010 |
 | URL primária ou identificador (ISBN, volume/número) | ISBN 978-0-8138-0586-3 (material do dono de 2026-12-03, §7) |
 | Data de acesso (ISO 8601) | [PREENCHER — DONO] |
-| Página, seção ou tabela exata da regra | seção Shock do cap. 30, pp. 301–312 da edição impressa de 2010 (material de 2026-12-04, item 1); página exata da fórmula [PREENCHER — DONO] (em aberto por declaração do dono) |
+| Página, seção ou tabela exata da regra | seção Shock do cap. 30, pp. 301–312 da edição impressa de 2010 (material de 2026-12-04, item 1); referência por capítulo e seção aceita pelo dono (2026-12-04); página exata não exigida |
 | Unidade exatamente como publicada | [PREENCHER — DONO] |
 | Método de conversão, se houver | [PREENCHER — DONO] |
 | País, espécie, produto e apresentação | [PREENCHER — DONO] |
@@ -302,10 +302,10 @@ Conferência do dono: DECLARADA pelo dono; página PENDENTE
 | Aprovador (Clínico e Administrador) e data | [PREENCHER — DONO] |
 | Próxima revisão | [PREENCHER — DONO] |
 | Estado da fonte | pendente (vigência só com o `sourceSetVersion` definitivo, Onda D) |
-| Status declarado pelo dono | Informada pelo dono; conferência declarada no texto dele; página exata em aberto |
+| Status declarado pelo dono | Informada pelo dono; conferência declarada no texto dele; referência por capítulo e seção aceita pelo dono (2026-12-04) |
 | Nota | nenhum agente teve acesso às obras |
 
-Conferência do dono: DECLARADA pelo dono; página PENDENTE
+Conferência do dono: DECLARADA pelo dono; referência por capítulo e seção aceita pelo dono (2026-12-04); marcação formal PENDENTE
 
 ### ELE-HC-03
 
@@ -322,7 +322,7 @@ Conferência do dono: DECLARADA pelo dono; página PENDENTE
 | Data/versão da publicação | 1ª ed., 2010 |
 | URL primária ou identificador (ISBN, volume/número) | ISBN 978-0-8138-0586-3 (material do dono de 2026-12-03, §7) |
 | Data de acesso (ISO 8601) | [PREENCHER — DONO] |
-| Página, seção ou tabela exata da regra | seção Shock do cap. 30, pp. 301–312 da edição impressa de 2010 (material de 2026-12-04, item 1); página exata da fórmula [PREENCHER — DONO] (em aberto por declaração do dono) |
+| Página, seção ou tabela exata da regra | seção Shock do cap. 30, pp. 301–312 da edição impressa de 2010 (material de 2026-12-04, item 1); referência por capítulo e seção aceita pelo dono (2026-12-04); página exata não exigida |
 | Unidade exatamente como publicada | [PREENCHER — DONO] |
 | Método de conversão, se houver | [PREENCHER — DONO] |
 | País, espécie, produto e apresentação | [PREENCHER — DONO] |
@@ -330,10 +330,10 @@ Conferência do dono: DECLARADA pelo dono; página PENDENTE
 | Aprovador (Clínico e Administrador) e data | [PREENCHER — DONO] |
 | Próxima revisão | [PREENCHER — DONO] |
 | Estado da fonte | pendente (vigência só com o `sourceSetVersion` definitivo, Onda D) |
-| Status declarado pelo dono | Informada pelo dono; conferência declarada no texto dele; página exata em aberto |
+| Status declarado pelo dono | Informada pelo dono; conferência declarada no texto dele; referência por capítulo e seção aceita pelo dono (2026-12-04) |
 | Nota | nenhum agente teve acesso às obras |
 
-Conferência do dono: DECLARADA pelo dono; página PENDENTE
+Conferência do dono: DECLARADA pelo dono; referência por capítulo e seção aceita pelo dono (2026-12-04); marcação formal PENDENTE
 
 ### ELE-HC-04
 
@@ -787,7 +787,7 @@ Conferência do dono: não se aplica (pedido do dono, regra de tela sem fonte bi
 | Campo | Valor |
 |---|---|
 | ruleId | `ELE-GER-05` |
-| Regra ou dado (o que conferir) | Faixas de digitação com confirmação: BE −30 a +30 mEq/L (Abbott i-STAT CG8+); iCa 0,25 a 2,50 mmol/L (i-STAT CG8+); P 0,2 a 16,1 mg/dL (IDEXX Catalyst Dx); K⁺ do fluido-base 0 a 5 mEq/L (soluções-base da lista). A regra de uma casa do BE e a recusa do fósforo com sinal são decisões do dono, sem fonte (respostas 2 e 3 da `HOMOL-001.2`; resposta 4 aos pontos) |
+| Regra ou dado (o que conferir) | Faixas de digitação com confirmação: BE −30 a +30 mEq/L (Abbott i-STAT CG8+); iCa 0,25 a 2,50 mmol/L (i-STAT CG8+); P 0,2 a 16,1 mg/dL (IDEXX Catalyst Dx). Até a 1.2.1 também o K⁺ do fluido-base 0 a 5 mEq/L (soluções-base da lista): **revogado** (revogação 3 da `HOMOL-001.2`, decisão do dono de 2026-12-04; `eletrolitos-1.2.2`). A regra de uma casa do BE e a recusa do fósforo com sinal são decisões do dono, sem fonte (respostas 2 e 3 da `HOMOL-001.2`; resposta 4 aos pontos) |
 | Origem da regra | fonte declarada pelo dono no material de 2026-12-03 (`HOMOL-001.2`) |
 | sourceId | `SRC-ELE-GER-FAIXAS-APARELHOS` |
 | sourceSetVersion | `eletrolitos-fontes-PENDENTE` |

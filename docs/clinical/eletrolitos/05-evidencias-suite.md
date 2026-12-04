@@ -1,7 +1,7 @@
 # 05 — Suíte automatizada e evidência: Reposição Eletrolítica
 
 - **Story:** `HOMOL-001` (artefato 5; checklist §3 item 5). Refeito em 2026-12-03 (tarefa A-R1) para as regras da "Revisão clínica do dono após conferência das obras (2026-12-03)" e atualizado na Onda E (tarefa E5) com as respostas finais do dono. Atualizado em 2026-12-04 com a suíte da `HOMOL-001.2` (63 golden candidatos, mutações do AC21 e hash do pacote em rascunho) e, no mesmo dia, com o `*apply-qa-fixes` (`eletrolitos-1.2.1`: DIL-ELE-01, TEST-ELE-03 e A11Y-ELE-04 do QA gate; 70 candidatos); e com o `*apply-qa-fixes` da iteração 2 do QA (TEST-ELE-08, QA-ELE-09 e DOC-ELE-09; sem mudança de regra, mesmo motor).
-- **Motor:** `eletrolitos-1.2.1` · **Fontes:** `eletrolitos-fontes-PENDENTE`
+- **Motor:** `eletrolitos-1.2.2` · **Fontes:** `eletrolitos-fontes-PENDENTE`
 - **Estado deste registro:** RASCUNHO. A evidência que vale para o termo é a da execução sobre o pacote **assinado** (Onda D, AC25: os hashes do termo têm de ser iguais aos daqui).
 
 ## Suítes
@@ -85,6 +85,10 @@ Mutações da iteração 2, uma a uma, revertidas, contra `homologacao-eletrolit
 
 Resíduo declarado: a casca do componente (leitura do formulário com `FormData` e escrita em `form.elements`) só roda no navegador. Trocar a ligação de um formulário pela do outro morre pela leitura do fonte; escrever texto vazio no campo sobrevive à suíte unitária e é coberto só pelo spec autenticado (dormente até a Onda D). O projeto não tem DOM no `node:test` (`tests/unit/support/render/` só faz o HTML do servidor).
 
+Rodada de 2026-12-04, decisões do dono (`eletrolitos-1.2.2`, revogação 3: K⁺ do fluido-base sem faixa de conferência; mesmo ambiente, Node v22.23.5; gates rodados um por vez): `npm run lint` e `npm run typecheck` sem erro; `npm test` **896 testes, 896 passam, 0 falham** (4 testes novos: o guardrail de ausência da faixa e do `TXT-GER-11` no código, o HTML do potássio sem caixa de conferência, a FX4 e o `TXT-GER-11` marcados revogados nos documentos e a declaração do dono no 04 e na fixture sem `assinado: true`); piso OK (`src/lib/**` 93,59 / 93,11 / 95,11; `eletrolitos-form.ts` 100 / 97,71 / 100; motor, apresentação, produtos e versões 100 / 100 / 100; `decimal-exato.ts` 100 / 98,48 / 100; `coverage-floor.json` sem mudança); `npm run build` sem erro (env de placeholder do Supabase, anon key `sb_publishable_...`, sem credencial; nenhuma marca da interface nova no `.next` da rota); `npm run check:migrations` PASS sem mudança. **Axe** (`reposicao-eletrolitica-axe-html.spec.ts`, porque o estado de confirmação do potássio deixou de existir): rodado contra o build com configuração local temporária não versionada (Chromium 1243 do ambiente, `--trace off`, servidor de produção, env de placeholder), **3 de 3 passam, 0 violações nos 27 estados, claro e escuro**; o spec passou a exigir a confirmação de faixa no BE, no cálcio ionizado e no fósforo, a aba de potássio sem caixa e nenhum estado com `kFluidoBaseConfirmado` ou "suplementada"; configuração e `test-results` apagados. Os 88 golden e os outros 68 candidatos não mudaram de valor; F07 e F08 reescritos com os mesmos IDs. **Não rodaram aqui:** `check:predeploy` literal, os demais specs E2E (o autenticado continua dormente), CodeRabbit (só WSL), `deno` e `docker`.
+
+Mutação da rodada 1.2.2, aplicada, suíte rodada e revertida (`git diff` conferido depois): **reintroduzir a faixa do K⁺ do fluido-base** (`kFluidoBase: { min: 0, max: 5, … }` de volta em `FAIXAS_DE_DIGITACAO` e `conferirFaixa(…, 'kFluidoBase', …)` de volta no leitor do potássio): **morta**, 8 testes falham (AC16 F08; catálogo; guardrail AC12 do código; HTML do potássio sem caixa; e, pelo leitor, os censos do teto e do aviso de 60 em `eletrolitos-teto-exato.test.ts`, que passam valores acima de 5 sem confirmação).
+
 Mutações do AC21 (`HOMOL-001.2`), uma a uma, revertidas, contra as 9 suítes da homologação: **33 de 33 mortas**. No primeiro censo sobreviveram duas (o motor dividindo o volume do fosfato por 2 mEq/mL em vez de 1,1 mmol/mL, porque a tela recalcula em decimal exato e nenhum teste lia o bruto; e o envio lendo o valor da lista em vez do campo digitado, porque o handler não roda no teste do HTML) e uma ficou ambígua (a confirmação mantida, presente em dois handlers); ganharam teste próprio em `homologacao-eletrolitos-1-2.test.ts` e morreram. As do componente (confirmação, envio) são mortas por leitura do código-fonte, não por execução do handler (limite declarado).
 
 | Mutação | Morta por |
@@ -108,24 +112,24 @@ Mutações do AC21 (`HOMOL-001.2`), uma a uma, revertidas, contra as 9 suítes d
 | remover o aviso de responsabilidade de um cartão | AC36 (guardrail e HTML) |
 | diluente não recalcula o volume final | dois campos ligados (casos do dono) |
 
-Hash do pacote (sha256), **rascunho** de 2026-12-04, sobre o código commitado da `HOMOL-001.2` depois do `*apply-qa-fixes` da iteração 2 do QA (`eletrolitos-1.2.1`; mudaram o 01, o 02, o 03, o leitor e o componente) (o termo usa a reexecução sobre o pacote assinado, Onda D):
+Hash do pacote (sha256), **rascunho** de 2026-12-04, sobre o pacote da `eletrolitos-1.2.2` (rodada das decisões do dono de 2026-12-04; mudaram o 01, o 02, o 03, o 04, a fixture, o motor (só o comentário de versão), as versões, o catálogo, o leitor e o componente) (o termo usa a reexecução sobre o pacote assinado, Onda D):
 
 | Arquivo | sha256 |
 |---|---|
-| `docs/clinical/eletrolitos/01-especificacao-clinica.md` | `00d12d3abe9528f6ed82d0df066e2d735671ba1ef65146eade7d49d12fe14ca8` |
-| `docs/clinical/eletrolitos/02-registro-de-fontes.md` | `6b0b4891e880c3c63adfb9a1f3be5a8deff56ae41488e7726f94fc7be9e4d410` |
-| `docs/clinical/eletrolitos/03-matriz-inputs-regras-bloqueios.md` | `db5d93ac850a63eec9d2d34401cc29b28c38b242caac34785b517a6f45895c10` |
-| `docs/clinical/eletrolitos/04-golden-cases.md` | `5d6181f22f9e936ae3797a32fb7f5431ebc3f74b91ea327921045b4d5fa952ec` |
-| `web/tests/unit/support/homologacao/eletrolitos.golden.ts` | `e3c3bef493e4d4c8f67ad98742613cde46803c0e2da06f7d3298fcf3c5fcd776` |
-| `web/src/lib/reposicao-eletrolitica-calculator.ts` | `af84363d41ca12dbf0c4a4b4cc7695be3416662cdd6396f20951aae6224f58c3` |
+| `docs/clinical/eletrolitos/01-especificacao-clinica.md` | `07a639b1167df089dd1f5a8d98dd620ba1d27bb25eaa0abcafc9cde7852e66b3` |
+| `docs/clinical/eletrolitos/02-registro-de-fontes.md` | `6abf546f1892dea9fb95916bc7ffbf0cba61cd0886253a90324e1bb794afa3ab` |
+| `docs/clinical/eletrolitos/03-matriz-inputs-regras-bloqueios.md` | `e9e6005101728adbd3e8dfbf086524f634f3dc6bfe29784b27127e449fbeab7e` |
+| `docs/clinical/eletrolitos/04-golden-cases.md` | `8994dc8f841d4ea607a07b3a22bf6786dc061a71864b661b5a306cee57f517e2` |
+| `web/tests/unit/support/homologacao/eletrolitos.golden.ts` | `fb0f87960be1cd1b4d5082709b998877053c8b10c036f669c84e1f686c03eefd` |
+| `web/src/lib/reposicao-eletrolitica-calculator.ts` | `895517149812d41ea17282ff0d223518909e557a12b446e9b39a68d274978699` |
 | `web/src/lib/clinical/engine-result.ts` | `ed0f91c22619a5fa23ce1a7c7cb03bbaf9dbcf5662c296d48579a208c58ab996` |
-| `web/src/lib/clinical/eletrolitos-versions.ts` | `18c0eec4de96a9de08e20bdbd10b701041b6241c3c18b7cdd967f6f4ac80d665` |
+| `web/src/lib/clinical/eletrolitos-versions.ts` | `a77e47478be33b9a3ff66169bd2b5134f9df310a53ccd14ed29e749b7624755b` |
 | `web/src/lib/clinical/eletrolitos-state.ts` | `db394b05d54f115d0c5b86d5b5b47752cac1c0127e27086ad4a34d3ecb46131d` |
 | `web/src/lib/clinical/eletrolitos-apresentacao.ts` | `72100f481aefa202052fa6ca9a3841793894597a9853de5818b7c9117bca91ca` |
 | `web/src/lib/clinical/decimal-exato.ts` | `c41ccd6e283da881d4700b6d8c580d46bb9dca66211836849c1db777751110ba` |
-| `web/src/lib/clinical/eletrolitos-produtos.ts` | `0c50f13f767ffa3995220ee83f3dac44766e06fa74478fa594d4b2d553a6920a` |
-| `web/src/lib/forms/eletrolitos-form.ts` | `85dd6cbf41a5ba70a85ec27bcc0957e756cda374025103bcb4aa877589b14717` |
-| `web/src/components/ferramentas/ReposicaoEletroliticaCalculator.tsx` | `e3ccc6cfe0472ac07f9dd7f2b11cac91b942e0118ae9e6e5d7e9e40d43545e57` |
+| `web/src/lib/clinical/eletrolitos-produtos.ts` | `185edf35e0f31abe7615c31a75dfb274720dc8c885972d552625af9288244b52` |
+| `web/src/lib/forms/eletrolitos-form.ts` | `4d7b8068dd439afad98f5b5f63967c84f3add7b8188075f0f81ce8b42ead45e7` |
+| `web/src/components/ferramentas/ReposicaoEletroliticaCalculator.tsx` | `6c18ecbf43e0a0e3fa85243123e1d52b041eb1bae92f09353cf8496f0003b25d` |
 
 Cobertura por arquivo (linhas / branches / funções; piso 95 / 90 / 100):
 
@@ -133,11 +137,11 @@ Cobertura por arquivo (linhas / branches / funções; piso 95 / 90 / 100):
 |---|---|
 | `web/src/lib/reposicao-eletrolitica-calculator.ts` (motor novo) | 100 / 100 / 100 |
 | `web/src/lib/reposicao-eletrolitica-legado.ts` (linha de base) | 100 / 100 / 100 |
-| `web/src/lib/forms/eletrolitos-form.ts` | 100 / 97,76 / 100 (`eletrolitos-1.2.1`, iteração 2 do QA; 97,58 no primeiro `*apply-qa-fixes`, 96,65 na 1.2.0 e 98,84 antes da `HOMOL-001.2`) |
+| `web/src/lib/forms/eletrolitos-form.ts` | 100 / 97,71 / 100 (`eletrolitos-1.2.2`; 97,76 na iteração 2 do QA da 1.2.1; 97,58 no primeiro `*apply-qa-fixes`, 96,65 na 1.2.0 e 98,84 antes da `HOMOL-001.2`) |
 | `web/src/lib/clinical/eletrolitos-state.ts` | 100 / 100 / 100 |
 | `web/src/lib/clinical/eletrolitos-versions.ts` | 100 / 100 / sem função |
 | `web/src/lib/clinical/engine-result.ts` | 100 / 100 / 100 |
 | `web/src/lib/clinical/eletrolitos-apresentacao.ts` (piso novo 95 / 90 / 100) | 100 / 100 / 100 |
 | `web/src/lib/clinical/decimal-exato.ts` (piso novo 95 / 90 / 100) | 100 / 98,48 / 100 |
 | `web/src/lib/clinical/eletrolitos-produtos.ts` (`HOMOL-001.2`, piso novo 95 / 90 / 100) | 100 / 100 / 100 |
-| `web/src/components/ferramentas/ReposicaoEletroliticaCalculator.tsx` (sem piso; só o HTML do servidor é executado, os handlers são provados pela apresentação e pelos guardrails; desde a 1.2.1 a sincronização da diluição é a função pura `sincronizarDiluicao` do leitor e, desde a iteração 2 do QA, os grupos, a propagação e quem manda também estão no leitor, testados por comportamento; o componente só lê e escreve os campos) | 71,88 / 91,67 / 55,36 (medição do `npm test` de 2026-12-04, iteração 2) |
+| `web/src/components/ferramentas/ReposicaoEletroliticaCalculator.tsx` (sem piso; só o HTML do servidor é executado, os handlers são provados pela apresentação e pelos guardrails; desde a 1.2.1 a sincronização da diluição é a função pura `sincronizarDiluicao` do leitor e, desde a iteração 2 do QA, os grupos, a propagação e quem manda também estão no leitor, testados por comportamento; o componente só lê e escreve os campos) | 71,59 / 92,16 / 55,36 (medição do `npm test` de 2026-12-04, `eletrolitos-1.2.2`; 71,88 / 91,67 / 55,36 na iteração 2 da 1.2.1) |

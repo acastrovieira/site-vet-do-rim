@@ -1,12 +1,12 @@
 # 07 — Parecer de privacidade/LGPD: Reposição Eletrolítica
 
 - **Story:** `HOMOL-001` (artefato 7; checklist §3 item 7; invariante 7 de `.claude/CLAUDE.md`). Atualizado em 2026-12-03 (tarefa A-R1) só para os campos da revisão do dono; nenhuma regra clínica neste artefato. Revisto em 2026-12-04 para os campos, seletores, confirmações e volumes finais da `HOMOL-001.2`.
-- **Motor:** `eletrolitos-1.2.1` · **Redação:** @dev, 2026-12-03, com evidência por grep e leitura em `f3ab9cd` (código da calculadora igual ao de `4b4dc69`)
+- **Motor:** `eletrolitos-1.2.2` · **Redação:** @dev, 2026-12-03, com evidência por grep e leitura em `f3ab9cd` (código da calculadora igual ao de `4b4dc69`)
 - **Estado:** RASCUNHO técnico; aprovação do responsável de privacidade e do dono no termo (`08`).
 
 ## 1. O que a calculadora recebe
 
-Só números e escolhas de lista: K⁺ sérico, peso, vazão do fluido, frasco, concentração do KCl, **K⁺ do fluido-base**, **déficit de base**, **espécie** (cão ou gato, escolha de lista), apresentação e dose de cálcio, **cálcio ionizado** e **fósforo sérico** (Onda F). Desde a `HOMOL-001.2`: **solução-base** (lista de cinco soluções, que só escreve o K⁺ no campo), **resposta sobre fosfato de potássio** e **taxa do fosfato** (mmol/h), **produto de fosfato** (uma opção de lista), **volume final total** e **volume de diluente** da diluição (fosfato e cada dose do bicarbonato) e as **confirmações** "Conferi o valor e a unidade" (checkbox) das faixas de digitação. Todos são números, escolhas de lista ou marcações; nenhum identifica paciente, tutor ou clínica. **Nenhum campo de nome, tutor, prontuário, CPF, e-mail ou identificador de paciente**; a espécie é categoria clínica de lista, não identifica ninguém. Os golden cases e as fixtures são só numéricos.
+Só números e escolhas de lista: K⁺ sérico, peso, vazão do fluido, frasco, concentração do KCl, **K⁺ do fluido-base**, **déficit de base**, **espécie** (cão ou gato, escolha de lista), apresentação e dose de cálcio, **cálcio ionizado** e **fósforo sérico** (Onda F). Desde a `HOMOL-001.2`: **solução-base** (lista de cinco soluções, que só escreve o K⁺ no campo), **resposta sobre fosfato de potássio** e **taxa do fosfato** (mmol/h), **produto de fosfato** (uma opção de lista), **volume final total** e **volume de diluente** da diluição (fosfato e cada dose do bicarbonato) e as **confirmações** "Conferi o valor e a unidade" (checkbox) das faixas de digitação (BE, cálcio ionizado e fósforo sérico; desde a 1.2.2 o K⁺ do fluido-base não tem faixa nem caixa, o que só retira um campo). Todos são números, escolhas de lista ou marcações; nenhum identifica paciente, tutor ou clínica. **Nenhum campo de nome, tutor, prontuário, CPF, e-mail ou identificador de paciente**; a espécie é categoria clínica de lista, não identifica ninguém. Os golden cases e as fixtures são só numéricos.
 
 ## 2. Evidência de que nada clínico é persistido ou transmitido
 

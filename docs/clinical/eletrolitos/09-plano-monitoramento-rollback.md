@@ -1,8 +1,8 @@
 # 09 — Plano de monitoramento, incidente, suspensão imediata e rollback fail-closed: Reposição Eletrolítica
 
-- **Story:** `HOMOL-001` (artefato 9; plano §9; checklist §3 item 9). Revisto em 2026-12-03 (tarefa A-R1) e na Onda E (tarefa E5) com a resposta 15 do dono (suspensão "Por novo deploy"). Conferido em 2026-12-04 para a `HOMOL-001.2` (versão nova do motor; mesmo interruptor, mesmo estado `blocked`; nenhum log novo). Sem regra clínica.
-- **Motor:** `eletrolitos-1.2.1` · **Estado atual:** `blocked`
-- **Estado deste documento:** RASCUNHO. **Interruptor decidido pelo dono** (resposta 15, 2026-12-03: "Por novo deploy"; D-T4 fechado). Canal público de suporte declarado pelo dono em 2026-12-04 (contato@vetdorim.com.br, rodapé do site); destino interno, função de quem responde e plantão: PENDENTES DO DONO (pergunta 7 do `PARA-O-DONO.md`). Runbook: a criar na Onda D (§6).
+- **Story:** `HOMOL-001` (artefato 9; plano §9; checklist §3 item 9). Revisto em 2026-12-03 (tarefa A-R1) e na Onda E (tarefa E5) com a resposta 15 do dono (suspensão "Por novo deploy"). Conferido em 2026-12-04 para a `HOMOL-001.2` (versão nova do motor; mesmo interruptor, mesmo estado `blocked`; nenhum log novo) e de novo na `eletrolitos-1.2.2` (sem mudança de interruptor nem de log; e-mail de suporte informado pelo dono registrado no §2). Sem regra clínica.
+- **Motor:** `eletrolitos-1.2.2` · **Estado atual:** `blocked`
+- **Estado deste documento:** RASCUNHO. **Interruptor decidido pelo dono** (resposta 15, 2026-12-03: "Por novo deploy"; D-T4 fechado). Canal público de suporte declarado pelo dono em 2026-12-04 (contato@vetdorim.com.br, rodapé do site); e-mail de suporte informado pelo dono em 2026-12-04 (anderflowlabs@gmail.com); qual dos dois aparece ao usuário e qual recebe o incidente, função de quem responde e plantão: PENDENTES DO DONO (pergunta 3 do `PARA-O-DONO.md`). Runbook: a criar na Onda D (§6).
 
 ## 1. Mecanismo de suspensão (AC27)
 
@@ -20,7 +20,8 @@
 ## 2. Canal de incidente e plantão
 
 - Canal público de suporte (por onde a queixa chega): contato@vetdorim.com.br, o endereço configurado no rodapé do site, no ícone "Enviar e-mail" (material de 2026-12-04, "Fontes pendentes e canal de suporte", item 6; resposta anterior do dono: "canal de suporte deve receber a queixa que pode ser enviada por e-mail para o suporte técnico").
-- Destino interno da queixa: [PREENCHER — DONO] (a mensagem do dono chegou cortada; o endereço interno fica fora do repositório; aqui só a referência ao cofre).
+- E-mail de suporte informado pelo dono (2026-12-04, literal: "o e-mail do suport e anderflowlabs@gmail.com"): anderflowlabs@gmail.com. O dono disse que "preciso ajustar isso"; o rodapé do site usa hoje o canal público acima.
+- Arranjo entre os dois endereços (qual aparece ao usuário e qual recebe o incidente): [PREENCHER — DONO]
 - Função de quem responde: [PREENCHER — DONO]
 - Responsável de plantão: [PREENCHER — DONO]
 - Responsável por vigiar alteração de fonte ou produto: [PREENCHER — DONO]

@@ -1,11 +1,12 @@
 # 04 — Golden cases e casos de borda para assinatura: Reposição Eletrolítica
 
 - **Story:** `HOMOL-001` (artefato 4; plano §5.2 a §5.5; checklist §3 item 4). Refeito em 2026-12-03 (tarefa A-R1) com as regras da "Revisão clínica do dono após conferência das obras (2026-12-03)".
-- **Complementos:** `HOMOL-001.2` (2026-12-04): impacto nos 88 golden (AC15 d; nenhum valor esperado mudou, todos passam à versão nova) e os 70 candidatos da seção "Candidatos da `HOMOL-001.2`" (não assinados; 63 da 1.2.0 e 7 da 1.2.1).
-- **Motor:** `eletrolitos-1.2.1` · **Fontes:** `eletrolitos-fontes-PENDENTE` · **Estado:** `blocked`
+- **Complementos:** `HOMOL-001.2` (2026-12-04): impacto nos 88 golden (AC15 d; nenhum valor esperado mudou, todos passam à versão nova) e os 70 candidatos da seção "Candidatos da `HOMOL-001.2`" (não assinados; 63 da 1.2.0 e 7 da 1.2.1). Na `eletrolitos-1.2.2` (revogação 3, K⁺ do fluido-base sem faixa de conferência) F07 e F08 foram reescritos com os mesmos IDs; nenhum outro caso mudou.
+- **Motor:** `eletrolitos-1.2.2` · **Fontes:** `eletrolitos-fontes-PENDENTE` · **Estado:** `blocked`
 - **Fixture executável (mesmos IDs):** `web/tests/unit/support/homologacao/eletrolitos.golden.ts`, com `assinado: false` em todos os casos. Só o dono troca para `true`, junto com a assinatura nesta tabela.
 - **Origem dos valores:** só as regras da revisão do dono (itens 1 a 4), P1, P2, a resposta A e os padrões conservadores das perguntas abertas, como registrados na story. Nada foi estimado a olho. Os 65 casos da story foram recalculados de forma independente pelo @po e os do aviso de concentração (K28 a K34, decisões do dono de 2026-12-03, respostas "a" e 10) foram calculados pelo @dev pelas mesmas regras; regenerados pelo @dev por um script fora do repositório (A-R2) e são conferidos pelo motor novo com igualdade exata em `web/tests/unit/homologacao-eletrolitos.test.ts` (potássio, bicarbonato, cálcio, entradas inválidas; o fósforo, na Onda F).
 - **Assinatura do dono:** coluna "Assinatura" = `PENDENTE` em todas as linhas. Para assinar, o dono troca `PENDENTE` por `nome / CRMV / AAAA-MM-DD` e põe `assinado: true` no caso correspondente da fixture. A Onda D não abre com nenhum `PENDENTE` (AC28).
+- **Declaração do dono de 2026-12-04 (registro, não é a marcação formal):** "Aprovado o texto por mim e assinado os casos", dada sobre a versão `eletrolitos-1.2.1` (88 casos da 1.1.0 e 70 candidatos; `HOMOL-001.2`, AC22). A 1.2.1 foi substituída pela 1.2.2 antes de ir ao ar. Por isso nenhuma linha desta tabela troca `PENDENTE` por assinatura e nenhum caso da fixture passa a `assinado: true` antes de o dono confirmar a diferença 1.2.1 → 1.2.2 (topo do `PARA-O-DONO.md`) e se identificar no formato acima (AC22, itens 1 e 2).
 - **Nenhum agente teve acesso às obras.**
 
 Convenções: "bruto" = número do motor em ponto flutuante, na ordem das operações do `01` §3; "exibido" = texto com os arredondamentos **propostos** no `01` §4 (a assinar) e vírgula decimal. Um bloqueio (`blocked`) nunca mostra dose nem número parcial.
@@ -157,9 +158,11 @@ Fonte: story `HOMOL-001.2`, seção "Golden candidatos (não assinados)" (55 cas
 | ELE-G-F04 | Ringer simples (Fresenius Kabi Brasil) | campo 4,0; igual a digitar 4 | ELE-K-09 | M | — | PENDENTE |
 | ELE-G-F05 | Ringer com lactato (Fresenius Kabi Brasil) | campo 4,0; igual a digitar 4 | ELE-K-09 | M | — | PENDENTE |
 | ELE-G-F06 | Plasma-Lyte 148 (Baxter) | sem entrada na lista | ELE-K-09 | M | pergunta 1 | PENDENTE |
-| ELE-G-F07 | K⁺ do fluido-base digitado 5 | calcula sem confirmação | ELE-GER-05 | M (limite) + S | — | PENDENTE |
-| ELE-G-F08 | K⁺ do fluido-base digitado 5,1, sem marcar e marcando | pede confirmação; confira o rótulo e se a bolsa já foi suplementada; calcula com confirmação | ELE-GER-05 | M (regra) + S (valor) | — | PENDENTE |
+| ELE-G-F07 | K⁺ do fluido-base digitado 5 | calcula sem confirmação | ELE-K-06 | S (valor) + revogação 3 | — | PENDENTE |
+| ELE-G-F08 | K⁺ do fluido-base digitado 5,1, sem marcar e marcando | calcula sem confirmação; calcula sem confirmação; marcado e desmarcado dão o mesmo resultado; sem pedido de conferência e sem "suplementada" | ELE-K-06 | M (revogação 3, 2026-12-04) + S (valor) | — | PENDENTE |
 | ELE-G-F09 | K⁺ do fluido-base −0,1 | recusado no campo; `ELE_ENTRADA_INVALIDA` | ELE-K-06, ELE-GER-01 | M (regra) + S (valor) | — | PENDENTE |
+
+F07 e F08 na `eletrolitos-1.2.2` (revogação 3; `[DECISÃO DE DESENHO @po]` 15, mesmos IDs). **Até a 1.2.1:** F07 = "calcula sem confirmação", regra ELE-GER-05, origem "M (limite) + S"; F08 = "pede confirmação; confira o rótulo e se a bolsa já foi suplementada; calcula com confirmação", regra ELE-GER-05. **Agora:** o K⁺ do fluido-base não tem faixa; 5 e 5,1 calculam sem pedido, e uma marcação enviada não muda o resultado.
 
 ### PM: Fosfato em mL e K⁺ (AC3, AC4)
 
@@ -262,4 +265,4 @@ Fonte: story `HOMOL-001.2`, seção "Golden candidatos (não assinados)" (55 cas
 | ELE-G-HD10 | B05, dose de 25% com diluente 0,1 mL no comando (volume final exato 1,95625 mL) | 1,95 mL a 0,948 mEq/mL | ELE-HC-07 | S (derivado do B05: volume final exato, e não o texto truncado) | — | PENDENTE |
 | ELE-G-HD11 | B05, dose de 25% com volume final 1,85625 mL (igual ao volume da dose) | 1,85 mL a 1,000 mEq/mL | ELE-HC-07 | S (borda: igual é aceito) | — | PENDENTE |
 
-Contagem: **70 candidatos** (F 9, PM 6, DL 9, KF 7, CE 5, BM 4, FX 13, TX 6, HD 11); F06 e CE02 bloqueados pela pergunta 1. São os 63 da `eletrolitos-1.2.0` (sem mudança de valor) mais 7 da `eletrolitos-1.2.1` (`*apply-qa-fixes`, DIL-ELE-01 do QA, 2026-12-04): DL06–DL09 e HD09–HD11, com o diluente no comando (o motor monta o volume final exato = volume exato da dose + diluente, e não o texto truncado do campo recalculado), diluente 0 = sem diluição (sua resposta "1 sim" de 2026-12-04) e volume final igual ao da dose. Valores recalculados por oráculo racional (frações exatas) fora do repositório; todos `assinado: false`.
+Contagem: **70 candidatos** (F 9, PM 6, DL 9, KF 7, CE 5, BM 4, FX 13, TX 6, HD 11); F06 e CE02 bloqueados pela pergunta 1. São os 63 da `eletrolitos-1.2.0` (sem mudança de valor) mais 7 da `eletrolitos-1.2.1` (`*apply-qa-fixes`, DIL-ELE-01 do QA, 2026-12-04): DL06–DL09 e HD09–HD11, com o diluente no comando (o motor monta o volume final exato = volume exato da dose + diluente, e não o texto truncado do campo recalculado), diluente 0 = sem diluição (sua resposta "1 sim" de 2026-12-04) e volume final igual ao da dose. Na `eletrolitos-1.2.2`, F07 e F08 reescritos (mesmos IDs; os outros 68 sem mudança). Valores recalculados por oráculo racional (frações exatas) fora do repositório; todos `assinado: false`.

@@ -4,15 +4,24 @@
 
 ## Status
 
-**Ready for Review** (@dev, `*develop` em YOLO, 2026-12-04; Ready → InProgress → Ready for Review). Próximo passo: `@qa *qa-gate HOMOL-001.2`. Antes: **Ready** (@po, `*validate-story-draft`, 2026-12-04: **GO 9/10**); rascunho do @sm em 2026-12-03 (v0.1 a v0.3); revisão do @po (v0.4.0); validação (v0.5.0).
+**Ready (retomada pelo @po em 2026-12-04, rodada "decisões do dono de 2026-12-04")**. Transição: Ready for Review → **Ready**, porque o dono revogou a faixa de conferência do K⁺ do fluido-base (AC12 alterado; ver "Revogação 3"). Isso muda uma regra do leitor, um texto de tela e dois golden candidatos, e exige versão nova do pacote (`eletrolitos-1.2.2`, decisão de desenho 15). Mesmo precedente da story-mãe, que voltou a Ready quando a rodada mudou ACs. **Próximo passo:** `@dev *develop HOMOL-001.2`, tarefas R1 a R7 da seção "Tasks / Subtasks". O @dev move a story para InProgress e depois para Ready for Review. Em seguida vem o `@qa *qa-gate` na `eletrolitos-1.2.2`, que é a re-revisão da iteração 3. Esse gate cobre também as correções da iteração 2 (TEST-ELE-08, QA-ELE-09 e DOC-ELE-09), aplicadas mas ainda não revistas pelo @qa.
 
-- **AC26 destravado pela decisão do dono de 2026-12-04** (material, seções finais "Diluição do bicarbonato — decisão do dono", "Diluição do bicarbonato — correção do dono" e "Diluição — dois campos ligados, decisão do dono"; instrução do coordenador ao @dev). O texto do AC26 não foi editado; a implementação segue essas três seções (Dev Agent Record). A pergunta 2 deixa de existir.
+- **Histórico do Status.** Rascunho do @sm em 2026-12-03 (v0.1 a v0.3), revisão do @po (v0.4.0) e validação GO 9/10 (v0.5.0, Ready). Depois, `*develop` (Ready → InProgress → Ready for Review, v0.7.0). `*qa-gate` iteração 1: CONCERNS, seguido de `*apply-qa-fixes` (v0.8.0). `*qa-gate` iteração 2: CONCERNS, seguido de `*apply-qa-fixes` iteração 2 (v0.9.0). Por fim, a retomada do @po (v0.10.0).
+- **AC26 alinhado à decisão final do dono (DOC-ELE-07, fechado pelo @po nesta rodada).** O bicarbonato tem dois campos ligados por dose (25% e 50%). O volume final é a soma da dose com o diluente; diluente 0 significa sem diluição; o total (100%) não tem diluição. O AC26 foi reescrito, e a Matriz, o Fora de escopo, a tabela de golden e a lista de perguntas foram alinhados.
+- **Decisões do dono de 2026-12-04 registradas (seção "Decisões do dono de 2026-12-04").** Nenhuma muda regra do motor:
+  - aviso de 60 mEq/L aprovado como decisão clínica dele;
+  - Bryant aceito por capítulo e seção;
+  - e-mail de suporte informado.
+- **Aprovação e assinatura declaradas pelo dono sobre a `eletrolitos-1.2.1`** (AC22). O registro literal e o que ainda falta estão no AC22. A declaração não fecha o AC22 nem a Onda D.
 
 - **O dono respondeu às 10 perguntas da v0.3** (`material-do-dono-2026-12-03-complementos-e-fontes.md`, seções "Respostas do dono às perguntas abertas da HOMOL-001.2", "Respostas do dono às perguntas 6 a 10", "Diluição — decisão do dono", "K⁺ do fosfato no teto do potássio — decisão do dono" e, em 2026-12-04, "ECG no cálcio e bicarbonato em mL — decisões do dono"). O efeito de cada resposta está na tabela "Respondido pelo dono" no fim. A "leitura do agente" daquelas seções é interpretação; onde esta story a adota, diz se a adotou como **decisão de desenho do @po** (sem regra clínica) ou se a mantém **[interpretação, a confirmar]**.
-- **Duas revogações registradas** (seção "Revogações de decisões da `HOMOL-001`"): (1) "K⁺ do fosfato de potássio entra na soma" (resposta 5, forma a) revoga a decisão da mãe de apenas avisar que o K⁺ do fosfato não é somado (AC24); (2) "Deixa o só o texto do bsava" revoga o aviso `TXT-CA-07` da mãe ("Monitorização eletrocardiográfica na administração IV."), que sai do cartão do cálcio (AC23).
-- **ACs liberados** (o @dev pode implementar já): AC1, AC2 (a, c, d, e), AC3, AC4, AC5, AC7, AC8, AC9, AC10, AC11, AC12, AC13, AC14, AC15, AC16, AC17, AC18, AC19, AC20, AC21, AC23, AC24 e AC25.
-- **ACs ou partes bloqueadas:** AC2 (b) e AC6 (referência completa: pergunta 1); AC26, diluição do bicarbonato (pergunta 2); AC22 é verificação do dono (item 9 do material). Um AC bloqueado não é iniciado; vale o **padrão até a resposta** da Matriz de bloqueio.
-- Perguntas ao dono: lista única no **fim** (1 item; a 2 foi respondida em 2026-12-04).
+- **Três revogações registradas** (seção "Revogações"):
+  1. "K⁺ do fosfato de potássio entra na soma" (resposta 5, forma a) revoga a decisão da mãe de apenas avisar que o K⁺ do fosfato não é somado (AC24).
+  2. "Deixa o só o texto do bsava" revoga o aviso `TXT-CA-07` da mãe ("Monitorização eletrocardiográfica na administração IV."), que sai do cartão do cálcio (AC23).
+  3. "Não precisa de limite do k do fluido base só colocar qual o tipo de fluido e mostrar qto tem de potássio nela" (2026-12-04) revoga a faixa de conferência do K⁺ do fluido-base: a linha K⁺ do material §5 e o AC12 nessa parte. Isso fecha o CLIN-ELE-05.
+- **ACs liberados** (o @dev pode implementar já): AC1, AC2 (a, c, d, e), AC3, AC4, AC5, AC7, AC8, AC9, AC10, AC11, AC12, AC13, AC14, AC15, AC16, AC17, AC18, AC19, AC20, AC21, AC23, AC24 e AC25; desde 2026-12-04 também o **AC26** (diluição do bicarbonato, decisão final do dono). **Alterado nesta rodada:** AC12 (sem faixa de conferência do K⁺ do fluido-base; revogação 3), com reflexo no AC2 (e), AC8, AC14 e AC15 (b).
+- **ACs ou partes bloqueadas:** AC2 (b) e AC6 (referência completa: pergunta 1); AC22 é verificação do dono (item 9 do material; declaração parcial de 2026-12-04, ver AC22). O AC26 **não está mais bloqueado** (decisão final do dono de 2026-12-04, implementada na 1.2.0/1.2.1). Um AC bloqueado não é iniciado; vale o **padrão até a resposta** da Matriz de bloqueio.
+- Perguntas ao dono: lista única no **fim**, coerente com o `PARA-O-DONO.md` §4.
 - **Nada em produção; página contida** (`ELETROLITOS_ESTADO = 'blocked'`, `ClinicalReviewNotice`, `noindex`).
 
 **Executor:** @dev (motor, parser, apresentação, interface, testes e redação técnica dos artefatos), @ux-design-expert consultado para a redação proposta dos textos de interface novos (confirmação "conferi o valor e a unidade", pergunta do fosfato na aba de potássio, campo de volume final), @analyst para o registro de fontes (artefato 2), @architect consultado se a divisão exata exigir mudança de desenho em `decimal-exato.ts`, @qa para a suíte, as mutações e o `*qa-gate`. O dono (Clínico e Administrador responsável) decide e assina; **nenhum agente escolhe regra clínica**. `git push` e PR só pelo @devops, com confirmação do dono.
@@ -48,7 +57,7 @@
 
 Itens 1 a 7 do material e as respostas posteriores são **decisões do dono**. Esta story: (1) **transcreve** o que o dono disse em cada AC, com a origem; (2) onde o dono não decidiu ou a referência é incompleta, **não decide**: mantém pergunta ou oculta, e bloqueia o AC; (3) onde as respostas deixaram um ponto **de desenho** aberto (unidade de um campo, casas decimais, validação de entrada fisicamente impossível), o @po decide e registra como `[DECISÃO DE DESENHO @po]`, sem criar regra clínica, e o dono pode trocar na aprovação dos textos e na assinatura dos golden (AC22); (4) todo texto de tela novo é **`proposta — PENDENTE`** até o dono aprová-lo (item 9), exceto os textos que o dono escreveu ou aprovou literalmente (AC13 e AC23).
 
-### Revogações de decisões da `HOMOL-001` (registradas pelo @po, 2026-12-04)
+### Revogações de decisões da `HOMOL-001` e do material (registradas pelo @po, 2026-12-04)
 
 #### Revogação 1: K⁺ do fosfato fora do teto
 
@@ -66,6 +75,63 @@ Itens 1 a 7 do material e as respostas posteriores são **decisões do dono**. E
 - **Efeito nos artefatos:** o 01 marca o `TXT-CA-07` como **revogado (decisão do dono, 2026-12-04)** no §6 e atualiza a linha do `ELE-CA-05` (`:53`); o 03 retira a linha do `ELE_CA_AVISO_ECG` (`:88`) ou a marca revogada; o 06 atualiza o `ELE-CA-05` (`:31`); o 02 registra a revogação na seção do `ELE-CA-05`. O texto da story-mãe **não é editado** (registro histórico; mesma remissão da revogação 1).
 - **Efeito nos 88 golden da mãe:** os 18 `ok` do cálcio perdem o aviso `ELE_CA_AVISO_ECG` (a fixture atual não lista avisos do cálcio, `eletrolitos.golden.ts:223`; o teste de avisos em `homologacao-eletrolitos.test.ts` e `eletrolitos-apresentacao.test.ts`, que hoje citam o código e o texto, é atualizado); nenhum volume muda.
 
+#### Revogação 3: faixa de conferência do K⁺ do fluido-base (registrada pelo @po, 2026-12-04)
+
+- **Decisão revogada:**
+  - a linha K⁺ do material §5 ("0 a 5 mEq/L"; "acima de 5, pedir conferência do rótulo e se a bolsa já foi suplementada");
+  - o AC12 desta story nessa parte;
+  - para o campo do K⁺ do fluido-base, o "Vou definir tetos" da resposta 16 da rodada final (D-T1b da mãe).
+- **Decisão que revoga** (material, seção "Assinatura Anderflow Labs, limite do K⁺ do fluido-base, aprovação e assinatura — dono (2026-12-04, literal)"): "Não precisa de limite do k do fluido base só colocar qual o tipo de fluido e mostrar qto tem de potássio nela".
+- **O que continua:**
+  - a lista de soluções com o K⁺ de cada uma (AC2);
+  - a digitação livre ("mantenha a possibilidade de digitar se um fluido não estiver listado", confirmada pelo dono em 2026-12-03);
+  - o campo obrigatório, que nasce vazio e aceita 0 (AC1);
+  - valor negativo como entrada inválida (`ELE_ENTRADA_INVALIDA`). Isso é impossibilidade física, não regra clínica; já era D-T1a e `ELE-K-06` da mãe; ver `[DECISÃO DE DESENHO @po]` 14.
+  - Leitura do agente adotada, que o material registra como interpretação: o "só colocar qual o tipo de fluido e mostrar qto tem de potássio nela" descreve a lista que já existe (AC2), sem pedir nada novo.
+- **Fecha:** o achado **CLIN-ELE-05** do QA. O máximo de 5 vinha do Plasma-Lyte oculto, e a redação "nas soluções-base da lista" não era literal. A faixa deixa de existir.
+- **O que deixa de existir ou muda (impacto, a aplicar pelo @dev na tarefa R1):**
+  - **Regra.** O `ELE-GER-05` perde o campo K⁺ do fluido-base e continua para o BE, o cálcio ionizado e o fósforo sérico. A entrada `kFluidoBase` sai de `FAIXAS_DE_DIGITACAO` (`eletrolitos-produtos.ts:108`). O leitor deixa de conferir a faixa desse campo (`eletrolitos-form.ts:285`, `conferirFaixa(..., 'kFluidoBase', raw.kFluidoBaseConfirmado)`). O campo `kFluidoBaseConfirmado` sai do leitor e do componente (`ReposicaoEletroliticaCalculator.tsx:370`). A aba de potássio deixa de ter a caixa "Conferi o valor e a unidade".
+  - **Texto.** O `TXT-GER-11` ("Fora da faixa documentada (0 a 5 mEq/L, nas soluções-base da lista): confira o rótulo e se a bolsa já foi suplementada…", `ELETROLITOS_FORM_MESSAGES.foraDaFaixaFluidoBase`, `eletrolitos-form.ts:64-65`) é **revogado**. O 01 §6 o marca revogado (decisão do dono, 2026-12-04) e ele não aparece em nenhum estado.
+  - **`ruleId`s e documentos citados:**
+    - `ELE-GER-05`: 01 `:29`, `:77`; 02 `SRC-ELE-GER-FAIXAS-APARELHOS` `:46`, na parte do K⁺; 03 `:14`; 06 linha **FX4** `:97`, marcada revogada;
+    - `ELE-K-06`: 01 `:45`, "a faixa de digitação é do ELE-GER-05";
+    - `ELE-K-09`: a propriedade "cada valor em [0; 5]" do AC2 (e);
+    - linha do campo no 01 `:134`;
+    - `PARA-O-DONO.md` §1, "Entradas inválidas", e §5, linhas novas do 06.
+  - **Golden candidatos (grupo F; nenhum golden do grupo FX exercita o K⁺ do fluido-base):**
+    - **ELE-G-F07** (digitado 5): o resultado não muda (calcula sem pedido). A regra passa de `ELE-GER-05` a `ELE-K-06`, e a origem "M (limite)" deixa de valer, porque não há mais limite.
+    - **ELE-G-F08** (5,1, sem marcar e marcando): **muda**. Antes pedia conferência e calculava só com a marcação; agora **calcula sem pedido de conferência e sem caixa**, e o mesmo valor marcado e desmarcado dá o mesmo resultado. A regra passa a ser `ELE-K-06` e a revogação 3.
+    - **ELE-G-F09** (−0,1 recusado): não muda.
+    - Os 88 da mãe não mudam: K19, K30–K34 e I05 já usam o fluido-base sem faixa no motor. A contagem continua **70** candidatos (F07 e F08 reescritos, nenhum ID novo, `[DECISÃO DE DESENHO @po]` 15).
+  - **Testes e estados:**
+    - o estado do axe com a confirmação no potássio (`estados-eletrolitos.ts:74`, `kFluidoBase: '5,1'`) deixa de existir como estado de confirmação;
+    - as chamadas com `kFluidoBaseConfirmado` (`eletrolitos-teto-exato.test.ts:62`, `:218`; `eletrolitos-decimal-exato.test.ts:198`) e os testes de F07 e F08 (`homologacao-eletrolitos-1-2.test.ts:222-227`) são ajustados;
+    - o teste dos documentos deixa de exigir a linha FX4 como vigente (`homologacao-eletrolitos-docs.test.ts:156`, `:485-489`) e passa a exigir que o `TXT-GER-11` e a faixa "0 a 5" do K⁺ do fluido-base **não** apareçam no código. É um guardrail novo; os outros não são enfraquecidos.
+  - **Versão:** muda regra de leitura, um texto de tela e o resultado de um golden. Pela regra da mãe (D-versão e AC11: "toda mudança de regra, veredito, texto clínico ou arredondamento gera versão nova antes da assinatura"), o pacote passa a **`eletrolitos-1.2.2`** (patch: nenhuma regra clínica nova, nenhum valor do motor muda; `[DECISÃO DE DESENHO @po]` 15). A 1.2.1 vai para `ELETROLITOS_VERSOES_ANTERIORES` com a anotação de que o dono declarou aprovação e assinatura sobre ela em 2026-12-04 (AC22) e de que ela foi substituída antes de ir ao ar.
+
+### Decisões do dono de 2026-12-04 sem mudança de regra do motor (registradas pelo @po)
+
+Origem: material, seções "Diluente zero, fonte do aviso de 60 mEq/L e canal de incidente", "Fontes pendentes e canal de suporte" e "Aviso de 60 mEq/L, Bryant e suporte — decisões do dono" (2026-12-04, literal). Nenhuma das três muda regra, veredito, texto de tela ou arredondamento. São registro em documentos (tarefa R5 do @dev).
+
+1. **Aviso de 60 mEq/L (`ELE-K-08`, `TXT-K-11`).**
+   - **Pergunta** feita ao dono: "(1) aviso de 60 mEq/L, sem fonte: a) aprova como decisão clínica sua, b) aprova com outro texto, c) retira".
+   - **Resposta** do dono: "1 a".
+   - **Efeito:** o aviso fica **com o texto atual**, "Concentração final de K⁺ acima de 60 mEq/L: risco de dor e lesão venosa em acesso periférico.", como **decisão clínica do dono, sem fonte bibliográfica**. O próprio material registra que a tabela do Merck "não estabelece um teto universal de concentração final por acesso periférico".
+   - Deixa de estar "pendente de aprovação clínica". A pergunta 9 do `PARA-O-DONO.md` é respondida.
+   - Motor e texto **não mudam**. No 02, o `sourceId` continua "não se aplica", com "decisão clínica do dono (2026-12-04), sem fonte bibliográfica".
+   - Interpretação do @po: a condição 2 da Onda D da mãe pedia "a marcação do trecho da p. 107 que fundamenta o aviso de 60 mEq/L". Essa parte fica substituída por esse registro, porque não há trecho a marcar. A interpretação vai para a remissão na mãe.
+2. **Bryant (`ELE-HC-01` a `ELE-HC-03`).**
+   - **Pergunta:** "(2) aceita o Bryant referenciado só por capítulo e seção (pp. 301–312)".
+   - **Resposta:** "2 perfeito se precisar vou procurar mais uma referência para vc confrontar com o bryant ele é referência pra qual cálculo?".
+   - **Efeito:** referência aceita por capítulo e seção. É o cap. 30, "Anesthesia for Nontrauma Emergency Patients", de Ami Gilkey, seção Shock, pp. 301–312 da edição impressa de 2010, ISBN 978-0-8138-0586-3. **A página exata deixa de ser pendência.** A marca `CONFERIDA` continua do dono.
+   - A segunda referência que o dono ofereceu é opcional e não é condição.
+   - A pergunta do dono ("ele é referência pra qual cálculo?") tem resposta factual nos documentos: déficit de base, `0,3 × peso × déficit`, faixa de 25% a 50% e gasometria em 30 min (`ELE-HC-01` a `03`). A resposta vai no `PARA-O-DONO.md` (tarefa R5), sem pergunta nova.
+3. **E-mail de suporte (canal de incidente).**
+   - **Resposta:** "3 preciso ajustar isso o e-mail o e-mail do suport e anderflowlabs@gmail.com".
+   - **Efeito:** e-mail de suporte informado pelo dono: `anderflowlabs@gmail.com`. O rodapé do site usa hoje `contato@vetdorim.com.br`, que é o canal público registrado no 08 e no 09.
+   - **Ainda a confirmar** (pergunta 3 do fim; o material diz que "o arranjo do e-mail de suporte (a/b/c) não foi respondido"): qual dos dois aparece ao usuário e qual recebe o incidente. A **função de quem responde** e o **plantão** não foram informados.
+   - O pedido de "assinatura da anderflow labs em todas as páginas e ferramentas do projeto" ("Desenvolvido por Anderflow Labs", link anderflow.com, rodapé e área logada) é **fora desta story** e exige story própria (Fora de escopo).
+
 ## Matriz de bloqueio
 
 | AC | Assunto | Origem | Bloqueado por | Padrão até a resposta |
@@ -81,7 +147,7 @@ Itens 1 a 7 do material e as respostas posteriores são **decisões do dono**. E
 | AC9 | BE: uma casa decimal, recusa da segunda casa, faixa −30 a +30 | material §5; resposta 4 aos pontos; resposta 2 | — | — |
 | AC10 | Faixa do cálcio ionizado | material §5 | — | — |
 | AC11 | Faixa do fósforo e recusa de valor com sinal | material §5; resposta 3 | — | — |
-| AC12 | Faixa do K⁺ do fluido-base | material §5 | — | — |
+| AC12 | K⁺ do fluido-base **sem faixa de conferência** (revogação 3) | material §5 (linha K⁺, revogada); decisão do dono de 2026-12-04 | — | — |
 | AC13 | Redação do `TXT-P-02` | INFO-ELE-02; resposta 9 | — | — |
 | AC14 | Registro de fontes (02) e matriz (06) | material; respostas | — (referência incompleta não entra) | — |
 | AC15 | Contrato, versão, aritmética exata e impacto nos 88 golden | AC11, AC13 e D-T2 da mãe | — | — |
@@ -91,11 +157,11 @@ Itens 1 a 7 do material e as respostas posteriores são **decisões do dono**. E
 | AC19 | Artefatos 01–09, fixture e `PARA-O-DONO.md` | AC1–AC8 da mãe | — | — |
 | AC20 | Contenção, privacidade e invariantes | invariantes 5, 6, 7 | — | — |
 | AC21 | Gates e fechamento | `.claude/CLAUDE.md` | — | — |
-| AC22 | **[Dono]** respostas, aprovação de textos e assinatura | material, item 9 | item 9 (pendente) | Nada vai ao ar |
+| AC22 | **[Dono]** respostas, aprovação de textos e assinatura | material, item 9; declaração do dono de 2026-12-04 | parcial: declaração sobre a 1.2.1 registrada; falta o listado no AC22 | Nada vai ao ar |
 | AC23 | Tempo de infusão do cálcio 10% IV (gluconato cão e gato; cloreto cão) e saída do `TXT-CA-07` | material §6; decisões do dono; resposta 10; decisão de 2026-12-04 | — | — |
 | AC24 | K⁺ do fosfato no teto de 0,5 mEq/kg/h (aba de potássio) | respostas 5 e "K⁺ do fosfato no teto"; material §2 | — | — |
-| AC25 | Diluição do fosfato (volume final opcional) | resposta 4; "Diluição — decisão do dono" | — | — |
-| AC26 | Diluição do bicarbonato (volume final opcional) | resposta 7; "Diluição — decisão do dono" | **pergunta 2** | Sem campo de volume final no bicarbonato |
+| AC25 | Diluição do fosfato (dois campos ligados, opcional) | resposta 4; "Diluição — decisão do dono"; "Diluição — dois campos ligados"; "Diluente zero…" | — | — |
+| AC26 | Diluição de cada dose do bicarbonato (25% e 50%) em dois campos ligados | resposta 7; seções "Diluição do bicarbonato — decisão / correção do dono", "Diluição — dois campos ligados" e "Diluente zero…" (2026-12-04) | — (pergunta 2 respondida) | — |
 
 ## Restrições explícitas
 
@@ -113,7 +179,8 @@ Itens 1 a 7 do material e as respostas posteriores são **decisões do dono**. E
 
 - `HOMOL-001` (Ondas A revisada, B, C, E e F feitas; QA parcial da iteração 2 PASS): motor, parser, apresentação, componente, 88 golden e artefatos 01–09 em `eletrolitos-1.1.0`. Esta story **estende** esse pacote.
 - **`HOMOL-001.1` (bomba separada; ainda sem story).** O requisito bruto do dono para ela (§5 de `HOMOL-001.1-requisitos-do-dono-bomba-separada.md`, "não é regra vigente") descreve uma soma **de todas as linhas**, com o fosfato informado por volume do produto, volume final e vazão da bomba. Esta story entrega só a forma simples que o dono escolheu agora (uma pergunta e uma taxa na aba de potássio, AC24). **Fronteira:** a soma de outras infusões, a meta hídrica e a vazão da bomba continuam da `HOMOL-001.1`, que poderá substituir a entrada do AC24 pela dela; o @sm registra isso ao redigir a `HOMOL-001.1`.
-- **O dono:** perguntas 1 e 2 do fim; itens 8 e 9 do material (da `HOMOL-001`).
+- **O dono:** perguntas do fim; o que falta do AC22 (declaração de 2026-12-04 registrada); itens 8 e 9 do material (da `HOMOL-001`).
+- **Onda D:** é executada na **story-mãe `HOMOL-001`** (ACs 25 a 31 e 37 c dela). Esta story não a abre (Restrições). Se a mãe fechar sem ela, vai para a `HOMOL-001.3`, ID reservado pela mãe. Detalhe e o que falta: AC22.
 - Sem dependência de banco, Edge Function ou rota.
 
 ## Critérios de aceitação
@@ -123,7 +190,7 @@ Cada AC indica a origem. Os marcados **[Dono]** são verificações humanas e n�
 ### Grupo A. K⁺ do fluido-base
 
 1. **Rótulo e estado inicial do campo.** Dado o campo de K⁺ do fluido-base, então o rótulo passa a "K⁺ do fluido-base antes de adicionar medicamentos (mEq/L)" (texto do material, `proposta — PENDENTE` no 01 §6, substituindo `TXT-UI-11`); o campo **nasce vazio**; vazio continua recusado (`ELE_ENTRADA_INVALIDA`); "0" e "0,0" são aceitos como zero explícito; negativo e malformado continuam recusados (golden I05, K23 e K24 inalterados). *Origem:* material §1 (último parágrafo); resposta 3 aos pontos em aberto; AC13 (d) da mãe.
-2. **Lista de soluções com o K⁺ de cada uma.** Dado o seletor "Solução-base", então: (a) ele nasce **sem opção marcada** e oferece, na redação do material, com o K⁺ da **bolsa original, antes de qualquer adição**: Cloreto de sódio 0,9% (Fresenius Kabi Brasil) 0 mEq/L; Glicose 5% em água (Fresenius Kabi Brasil) 0; Glicofisiológica, glicose 5% + NaCl 0,9% (Fresenius Kabi Brasil) 0; Ringer simples (Fresenius Kabi Brasil) 4,0; Ringer com lactato (Fresenius Kabi Brasil) 4,0; (b) **[bloqueado: pergunta 1]** Plasma-Lyte 148 (Baxter), 5,0 mEq/L, **não entra** (fonte é rótulo dos EUA; "não coloque se não tiver claro"); (c) escolher uma solução **apenas preenche o campo** do AC1; o motor recebe só o número `kFluidoBaseMeqL`; (d) continua possível digitar o valor de um fluido fora da lista (decisão do dono: "mantenha a possibilidade de digitar se um fluido não estiver listado"); editar o campo à mão depois de escolher uma solução limpa a escolha (`[AUTO-DECISION]` 4 do @sm, confirmada pelo @po como desenho); (e) os valores ficam em constante versionada com `ruleId` `ELE-K-09`, fonte e data; teste prova cada valor em [0; 5] e que **escolher e digitar o mesmo número dão o mesmo resultado**. *Origem:* material §1; resposta 3 aos pontos e confirmação posterior; resposta 5 da rodada final; resposta 7 aos pontos.
+2. **Lista de soluções com o K⁺ de cada uma.** Dado o seletor "Solução-base", então: (a) ele nasce **sem opção marcada** e oferece, na redação do material, com o K⁺ da **bolsa original, antes de qualquer adição**: Cloreto de sódio 0,9% (Fresenius Kabi Brasil) 0 mEq/L; Glicose 5% em água (Fresenius Kabi Brasil) 0; Glicofisiológica, glicose 5% + NaCl 0,9% (Fresenius Kabi Brasil) 0; Ringer simples (Fresenius Kabi Brasil) 4,0; Ringer com lactato (Fresenius Kabi Brasil) 4,0; (b) **[bloqueado: pergunta 1]** Plasma-Lyte 148 (Baxter), 5,0 mEq/L, **não entra** (fonte é rótulo dos EUA; "não coloque se não tiver claro"); (c) escolher uma solução **apenas preenche o campo** do AC1; o motor recebe só o número `kFluidoBaseMeqL`; (d) continua possível digitar o valor de um fluido fora da lista (decisão do dono: "mantenha a possibilidade de digitar se um fluido não estiver listado"); editar o campo à mão depois de escolher uma solução limpa a escolha (`[AUTO-DECISION]` 4 do @sm, confirmada pelo @po como desenho); (e) os valores ficam em constante versionada com `ruleId` `ELE-K-09`, fonte e data; teste prova que cada valor é **o declarado no material e não negativo** (até a 1.2.1, "em [0; 5]"; o 5 vinha da faixa revogada, revogação 3) e que **escolher e digitar o mesmo número dão o mesmo resultado**. *Origem:* material §1; resposta 3 aos pontos e confirmação posterior; resposta 5 da rodada final; resposta 7 aos pontos.
 
 ### Grupo B. Fosfato
 
@@ -141,11 +208,18 @@ Cada AC indica a origem. Os marcados **[Dono]** são verificações humanas e n�
 
 ### Grupo E. Faixas de digitação com confirmação
 
-8. **Mecanismo comum: confirmação antes de calcular.** Dado qualquer campo do grupo (BE, cálcio ionizado, fósforo sérico, K⁺ do fluido-base), então: (a) a leitura continua pelo parser (vírgula decimal, sem perda) e a comparação com mínimo e máximo é feita em **aritmética decimal exata**, **inclusiva** (o valor igual ao limite está dentro da faixa documentada) `[DECISÃO DE DESENHO @po: "mínimo e máximo documentados" lidos como limites incluídos]`; (b) valor **fora** da faixa mostra, junto do campo, o pedido de conferência com as palavras do material (conferir o método e a unidade; no K⁺ do fluido-base, conferir o rótulo e se a bolsa já foi suplementada) e a faixa documentada com o aparelho de referência; (c) **a tela não calcula** enquanto o veterinário não marcar a confirmação **"conferi o valor e a unidade"** (resposta 1: "b"); marcada, o cálculo segue normalmente e o valor fora da faixa **não muda** o resultado do motor; (d) a marcação **é desfeita** quando o valor do campo muda `[DECISÃO DE DESENHO @po]`; (e) sem a marcação, o erro aparece no campo e no `FormErrorSummary`, como os demais erros de formulário; (f) textos do pedido e da confirmação são `proposta — PENDENTE`. Os limites antigos (K⁺ sérico 0,5–8; peso 0,5–200 kg; vazão 1–500 mL/h) continuam como estão. *Origem:* material §5 (adotado na resposta 1 aos pontos); resposta 1; resposta 16 da rodada final.
+8. **Mecanismo comum: confirmação antes de calcular.** Dado qualquer campo do grupo (BE, cálcio ionizado, fósforo sérico; o K⁺ do fluido-base saiu do grupo na 1.2.2, revogação 3), então: (a) a leitura continua pelo parser (vírgula decimal, sem perda) e a comparação com mínimo e máximo é feita em **aritmética decimal exata**, **inclusiva** (o valor igual ao limite está dentro da faixa documentada) `[DECISÃO DE DESENHO @po: "mínimo e máximo documentados" lidos como limites incluídos]`; (b) valor **fora** da faixa mostra, junto do campo, o pedido de conferência com as palavras do material (conferir o método e a unidade; no K⁺ do fluido-base, conferir o rótulo e se a bolsa já foi suplementada) e a faixa documentada com o aparelho de referência; (c) **a tela não calcula** enquanto o veterinário não marcar a confirmação **"conferi o valor e a unidade"** (resposta 1: "b"); marcada, o cálculo segue normalmente e o valor fora da faixa **não muda** o resultado do motor; (d) a marcação **é desfeita** quando o valor do campo muda `[DECISÃO DE DESENHO @po]`; (e) sem a marcação, o erro aparece no campo e no `FormErrorSummary`, como os demais erros de formulário; (f) textos do pedido e da confirmação são `proposta — PENDENTE`. Os limites antigos (K⁺ sérico 0,5–8; peso 0,5–200 kg; vazão 1–500 mL/h) continuam como estão. *Origem:* material §5 (adotado na resposta 1 aos pontos); resposta 1; resposta 16 da rodada final.
 9. **BE: uma casa decimal, recusa e faixa.** (a) O campo aceita **no máximo uma casa decimal**, com sinal positivo, negativo ou zero (resposta 4 aos pontos); o menor BE negativo é −0,1, o que resolve o **UX-ELE-03**; (b) entrada com **mais de uma casa é recusada** com erro no campo que **pede uma casa** (resposta 2: "recusa e Ped uma casa"); não arredonda; texto `proposta — PENDENTE`; (c) **BE zero ou positivo continua sem cálculo** (`ELE_HC_BE_NAO_NEGATIVO`); "−" (U+2212) e "-" seguem lidos como negativo; (d) faixa **−30 a +30 mEq/L** (Abbott i-STAT CG8+), com o mecanismo do AC8; um BE acima de +30 confirmado segue para o motor, que o bloqueia por ser positivo. Nenhum dos 88 golden usa BE com mais de uma casa (conferido). *Origem:* material §5, linha BE; resposta 4 aos pontos; resposta 2; UX-ELE-03.
 10. **Cálcio ionizado.** Faixa **0,25 a 2,50 mmol/L** (i-STAT CG8+), com o mecanismo do AC8; a unidade aparece junto ao campo (já é "mmol/L") e a dica avisa que o aparelho também pode fornecer mg/dL, com valores numéricos diferentes. *Origem:* material §5, linha iCa.
 11. **Fósforo sérico.** Faixa **0,2 a 16,1 mg/dL** (IDEXX Catalyst Dx), com o mecanismo do AC8; resultado com sinal (**">16,1"**, **"<0,2"** ou qualquer valor precedido de ">" ou "<") é **recusado, sem cálculo, com pedido de correção** (resposta 3: "recusa e não calcula pede pra corrigir"); 16,1 ou 0,2 **nunca** são usados como valor exato a partir de um resultado com sinal; texto do erro `proposta — PENDENTE`. *Origem:* material §5, linha P; resposta 3.
-12. **K⁺ do fluido-base.** Faixa **0 a 5 mEq/L**: negativo continua recusado; **acima de 5**, mecanismo do AC8 com pedido de conferência do rótulo e de suplementação prévia; o máximo de 5 vale apenas para a lista (não é teto clínico: bolsa suplementada é caso legítimo e entra no teto e no aviso de 60 mEq/L). *Origem:* material §5, linha K⁺.
+12. **K⁺ do fluido-base sem faixa de conferência (reescrito pelo @po em 2026-12-04; revogação 3).** Dado o campo de K⁺ do fluido-base, então:
+    - (a) **não há faixa de digitação nem pedido de conferência.** Nenhum valor não negativo pede "Conferi o valor e a unidade", e a aba de potássio não tem essa caixa. O `TXT-GER-11` é revogado e não aparece em nenhum estado.
+    - (b) o campo continua como no AC1: obrigatório, nasce vazio, aceita 0, e a lista do AC2 só preenche. A digitação continua livre para fluido fora da lista.
+    - (c) **valor negativo continua entrada inválida** (`ELE_ENTRADA_INVALIDA`; golden F09 e I05), por impossibilidade física (`[DECISÃO DE DESENHO @po]` 14).
+    - (d) qualquer valor não negativo segue para o motor, que o soma ao KCl no teto e no aviso de 60 mEq/L, como já fazia. Bolsa suplementada é caso legítimo.
+    - (e) teste e mutação provam (a) e (c): o valor 5,1 marcado e desmarcado dá o mesmo resultado (F08); o texto "suplementada" não aparece no HTML; −0,1 é recusado. A mutação "reintroduzir a faixa do K⁺ do fluido-base" morre.
+    - *Versão:* `eletrolitos-1.2.2` (decisão 15).
+    - *Origem:* decisão do dono de 2026-12-04, literal: "Não precisa de limite do k do fluido base só colocar qual o tipo de fluido e mostrar qto tem de potássio nela". A linha K⁺ do material §5 está revogada. Fecha o CLIN-ELE-05. *Antes (1.2.0 e 1.2.1):* faixa de 0 a 5 mEq/L com pedido de conferência acima de 5.
 
 ### Grupo F. Texto do fósforo
 
@@ -153,15 +227,85 @@ Cada AC indica a origem. Os marcados **[Dono]** são verificações humanas e n�
 
 ### Grupo G. Fontes, contrato, golden e artefatos
 
-14. **Registro de fontes (02) e matriz (06).** Então o 02 e o 06 ganham **uma linha por valor novo** (K⁺ de cada uma das cinco soluções; 1,1 mmol/mL e 2 mEq/mL do fosfato VMG; 9,3 mg/mL do gluconato; 1 mEq/mL do NaHCO₃ 8,4%; as faixas e o aparelho de cada; a regra de uma casa do BE; o tempo de infusão do AC23), **transcrevendo literalmente** o material e as respostas; a conferência é registrada como **"DECLARADA pelo dono (respostas de 2026-12-03); marcação formal PENDENTE"**, **sem** `CONFERIDA` escrito por agente; entram os dados que o material traz (ISBN 978-0-8138-0586-3 e p. 553 do arquivo digital do Bryant, sem confirmar a paginação impressa; ISBN 978-1-910443-70-5, p. 60 impressa, p. 76 do PDF, do BSAVA; manual de injetáveis do HUPE/UERJ e bula Farmarin para o KCl, com a conferência por massa), **sem completar** título, ano, edição ou página que o material não traz; a diluição é registrada como **decisão do dono sem fonte** (o usuário informa o volume final); o fator 27,2 do cloreto e o Plasma-Lyte 148 **ficam fora** (nota "oculto por referência incompleta"); o registro não fecha nenhuma condição da Onda D. *Origem:* material, cabeçalho e §7; respostas aos pontos 1, 2 e 7; AC2 e AC6 da mãe.
-15. **Contrato, versão, aritmética exata e impacto nos 88 golden.** Então: (a) a saída `ok` do motor ganha **só campos novos** (mL e mL/h do fosfato, K⁺ do fosfato, concentração e mL/h após diluição, K⁺ do fosfato e dose total na aba de potássio, mg de Ca elementar, mL de NaHCO₃), ausentes quando o produto não está escolhido ou o dado opcional não foi informado; `blocked` não carrega nenhum deles; (b) `ELETROLITOS_ENGINE_VERSION` passa a **`eletrolitos-1.2.0`** antes de qualquer assinatura (decisão do @po); `reviewedRuleIds` inclui os `ruleId`s novos; `eletrolitos-1.1.0` fica registrada no 01 como versão **nunca assinada**; (c) divisões por 1,1 e por volume final, comparações de faixa e de teto e truncamentos novos em decimal exato (`decimal-exato.ts` ganha a divisão ou o motor compara por multiplicação cruzada; teste direto; piso mantido); (d) **impacto nos 88 golden da mãe** (nenhum valor esperado muda; todos mudam a versão): os **34 de potássio** passam a informar "não recebe fosfato de potássio" (AC24) e os **24 `ok`** mantêm o código `ELE_K_AVISO_INFUSOES_NAO_SOMADAS` com o texto novo do `TXT-K-09`; os **6 `ok` do bicarbonato** ganham o mL da faixa e do total (AC7); os **18 `ok` do cálcio** perdem o aviso `ELE_CA_AVISO_ECG` (revogação 2); os **9 `ok` com gluconato** ganham o mg (AC5) e o texto de infusão (AC23); os **9 `ok` com cloreto em cão** ganham o texto de infusão (AC23); **P02 e P03** conferem o `TXT-P-02` novo (AC13); os demais não mudam; (e) propriedades: nenhuma saída negativa; escolher a solução ou digitar o mesmo número dá o mesmo resultado; a ausência de produto nunca produz mL, mg ou K⁺ do fosfato; resposta "não" na aba de potássio dá exatamente o resultado da `eletrolitos-1.1.0`. *Origem:* AC11, AC13 e D-T2 da mãe; AC37 (b); seção "Revogações".
+14. **Registro de fontes (02) e matriz (06).** Então o 02 e o 06 ganham **uma linha por valor novo** (K⁺ de cada uma das cinco soluções; 1,1 mmol/mL e 2 mEq/mL do fosfato VMG; 9,3 mg/mL do gluconato; 1 mEq/mL do NaHCO₃ 8,4%; as faixas e o aparelho de cada; a regra de uma casa do BE; o tempo de infusão do AC23; a faixa do K⁺ do fluido-base saiu na 1.2.2, revogação 3, e a linha FX4 do 06 e a parte do K⁺ em `SRC-ELE-GER-FAIXAS-APARELHOS` ficam marcadas revogadas, sem apagar o histórico), **transcrevendo literalmente** o material e as respostas; a conferência é registrada como **"DECLARADA pelo dono (respostas de 2026-12-03); marcação formal PENDENTE"**, **sem** `CONFERIDA` escrito por agente; entram os dados que o material traz (ISBN 978-0-8138-0586-3 e p. 553 do arquivo digital do Bryant, sem confirmar a paginação impressa; ISBN 978-1-910443-70-5, p. 60 impressa, p. 76 do PDF, do BSAVA; manual de injetáveis do HUPE/UERJ e bula Farmarin para o KCl, com a conferência por massa), **sem completar** título, ano, edição ou página que o material não traz; a diluição é registrada como **decisão do dono sem fonte** (o usuário informa o volume final); o fator 27,2 do cloreto e o Plasma-Lyte 148 **ficam fora** (nota "oculto por referência incompleta"); o registro não fecha nenhuma condição da Onda D. *Origem:* material, cabeçalho e §7; respostas aos pontos 1, 2 e 7; AC2 e AC6 da mãe.
+15. **Contrato, versão, aritmética exata e impacto nos 88 golden.** Então: (a) a saída `ok` do motor ganha **só campos novos** (mL e mL/h do fosfato, K⁺ do fosfato, concentração e mL/h após diluição, K⁺ do fosfato e dose total na aba de potássio, mg de Ca elementar, mL de NaHCO₃), ausentes quando o produto não está escolhido ou o dado opcional não foi informado; `blocked` não carrega nenhum deles; (b) `ELETROLITOS_ENGINE_VERSION` passa a **`eletrolitos-1.2.0`** antes de qualquer assinatura (decisão do @po); `reviewedRuleIds` inclui os `ruleId`s novos; `eletrolitos-1.1.0` fica registrada no 01 como versão **nunca assinada**. **Histórico posterior:** `eletrolitos-1.2.1` (`*apply-qa-fixes`, DIL-ELE-01 e diluente 0; o dono declarou aprovação dos textos e assinatura dos casos sobre ela em 2026-12-04, AC22); `eletrolitos-1.2.2` (revogação 3; decisão 15), que é a versão a confirmar e a submeter ao gate final; (c) divisões por 1,1 e por volume final, comparações de faixa e de teto e truncamentos novos em decimal exato (`decimal-exato.ts` ganha a divisão ou o motor compara por multiplicação cruzada; teste direto; piso mantido); (d) **impacto nos 88 golden da mãe** (nenhum valor esperado muda; todos mudam a versão): os **34 de potássio** passam a informar "não recebe fosfato de potássio" (AC24) e os **24 `ok`** mantêm o código `ELE_K_AVISO_INFUSOES_NAO_SOMADAS` com o texto novo do `TXT-K-09`; os **6 `ok` do bicarbonato** ganham o mL da faixa e do total (AC7); os **18 `ok` do cálcio** perdem o aviso `ELE_CA_AVISO_ECG` (revogação 2); os **9 `ok` com gluconato** ganham o mg (AC5) e o texto de infusão (AC23); os **9 `ok` com cloreto em cão** ganham o texto de infusão (AC23); **P02 e P03** conferem o `TXT-P-02` novo (AC13); os demais não mudam; (e) propriedades: nenhuma saída negativa; escolher a solução ou digitar o mesmo número dá o mesmo resultado; a ausência de produto nunca produz mL, mg ou K⁺ do fosfato; resposta "não" na aba de potássio dá exatamente o resultado da `eletrolitos-1.1.0`. *Origem:* AC11, AC13 e D-T2 da mãe; AC37 (b); seção "Revogações".
 16. **Golden candidatos (não assinados).** Então os casos da seção "Golden candidatos" entram no 04 e na fixture com `assinado: false`, IDs próprios, **regra que os produz**, valores esperados **recalculados de forma independente** (oráculo racional fora do repositório) e assinatura `PENDENTE`; o @dev regenera pelo motor e compara com igualdade exata; nenhum caso é "homologado" sem `assinado: true`; casos de AC bloqueado entram marcados como bloqueados. *Origem:* material §§1 a 5; respostas; AC4 da mãe.
 17. **Interface.** Então: (a) todo campo novo usa `Field` (rótulo com unidade, dica, erro, `aria-describedby`, `aria-invalid`), `type="text"` com `inputMode="decimal"` (o BE segue com `inputMode="text"`); (b) seletores e perguntas novos nascem **sem opção marcada** (solução-base, produto de fosfato, "recebe fosfato de potássio?"; resposta 11 da rodada final); (c) a confirmação do AC8 é um `checkbox` com rótulo visível, ligado ao campo por `aria-describedby`, com o erro no `FormErrorSummary`; (d) mudar campo, módulo, espécie, apresentação, produto, resposta ou volume final **limpa o resultado anterior**; (e) o **aviso fixo de responsabilidade (`TXT-GER-08`, AC36 da mãe)** aparece em todos os estados novos e dentro de todo cartão novo; (f) axe com 0 violações nos estados novos, nos dois temas, e contraste ≥ 4,5:1 pela cor efetiva; (g) nenhum `style={{`, `<style>`, `<script>` ou `dangerouslySetInnerHTML` novo. *Origem:* AC20, AC21, AC23 e AC36 da mãe; resposta 11 da rodada final.
 18. **Guardrails e testes de ausência atualizados, sem enfraquecer.** Então: (a) a lista de textos proibidos no HTML do AC19 da mãe (`"9,3"`, `"27,2"`, `"Ca elementar"`, `"NaHCO₃ 8,4%"`, `"1 mEq/mL"`, mL de fosfato, lista de fluidos) é **reescrita por condição**: cada item só aparece **depois** da escolha que o libera (apresentação, produto, resultado `ok`) e **nunca** em `blocked`; **"27,2", o mg do cloreto e "Plasma-Lyte" continuam proibidos**; **"Monitorização eletrocardiográfica na administração IV" passa a ser proibido** em todo estado (revogação 2); (b) o teste dos documentos (`homologacao-eletrolitos-docs.test.ts`) passa a aceitar as constantes novas **somente** com a linha de fonte no 06 e a versão nova; (c) continuam proibidos, com teste: "infusão separada", "bomba", "seringa", os textos antigos removidos, **qualquer instrução de diluição** (quando diluir, diluente, proporção) e **qualquer texto de tempo de infusão fora das condições do AC23** (nenhum em `blocked`, nenhum para cloreto no gato, nenhuma outra redação); (d) os guardrails de contenção, privacidade e alcance da `HOMOL-001` seguem verdes **sem edição que os enfraqueça**. *Origem:* AC19, AC22 e AC28 da mãe; decisões do dono sobre tempo de infusão e diluição.
 19. **Artefatos 01–09 e `PARA-O-DONO.md`.** Então: **01** (versão nova, `ruleId`s novos, inventário de textos com estado, ordem das operações das conversões, truncamentos e casas, histórico de versões, revogação do `ELE-K-06` na parte do fosfato); **02/06** (AC14); **03** (campos novos, regra de uma casa do BE, recusa de valor com sinal, confirmação, faixas, códigos e avisos); **04** e fixture (AC16 e o impacto do AC15 d); **05** (evidência da suíte e hash do pacote); **07** (campos, seletores, confirmação e volume final: nada persiste nem é transmitido); **08** (escopo e exclusões revistos; assinatura PENDENTE); **09** (conferido); **`PARA-O-DONO.md`** com as perguntas abertas desta story em linguagem do dono, as decisões de desenho do @po para ele confirmar ou trocar e a lista dos casos novos para assinar. O teste dos documentos continua verde. *Origem:* AC1–AC8 da mãe.
 20. **Contenção, privacidade e invariantes.** Então: página com `ClinicalReviewNotice` e `noindex`, fora do sitemap, `ELETROLITOS_ESTADO = 'blocked'`; diff **vazio** em `web/src/app/`, `eletrolitos-state.ts`, `supabase/`, `*.cases.ts`, Fluidoterapia e Dieta; nenhum `NEXT_PUBLIC_*` novo; nenhuma PII em fixture, log ou relatório; a contagem de `style={{` em `web/src` não sobe; nenhuma menção a infusão separada, bomba ou seringa na tela. *Origem:* invariantes 5, 6 e 7; AC33 da mãe.
 21. **Gates e fechamento.** Então `npm run lint`, `npm run typecheck`, `npm test` (piso incluído), `npm run build` e `npm run check:predeploy` (ou os mesmos passos com a ressalva do Chromium do ambiente, como na `HOMOL-001`) verdes; `npm run check:migrations` sem mudança; **mutações registradas e mortas**, no mínimo: usar 2 mEq/mL no lugar de 1,1 mmol/mL; trocar 1,1; trocar 2 mEq/mL; trocar 1 mEq/mL do NaHCO₃; omitir o mL do total do bicarbonato ou rotulá-lo como dose; trocar 9,3; devolver de novo o `ELE_CA_AVISO_ECG`; mg a partir do volume exibido em vez do exato; arredondar em vez de truncar um valor novo; limite de faixa inclusivo → exclusivo; calcular sem a confirmação; manter a confirmação depois de mudar o valor; aceitar BE com duas casas; aceitar ">16,1" como 16,1; passar o valor do atalho em vez do digitado; mostrar mg ou mL sem produto; **não somar** o K⁺ do fosfato no teto; somar com o fator errado; teto com `≥` em vez de `>` (borda K01 + 0,55 mmol/h); somar quando a resposta é "não"; aceitar volume final menor que o volume calculado; mL/h diluído calculado com a concentração original; mostrar o fator 27,2; omitir o texto de infusão para cloreto em cão ou para gluconato; mostrá-lo em `blocked`; remover o aviso de responsabilidade de um cartão novo; `docs/STATUS.md` e `docs/README.md` atualizados; `graphify update .` ao fim. O CI remoto fica verde **depois** do push do @devops, com confirmação do dono. *Origem:* gate de saída de `.claude/CLAUDE.md`.
-22. **[Dono] Respostas, aprovação e assinatura.** Então o dono (a) responde às perguntas 1 e 2 do fim, (b) aprova ou reescreve os textos novos do 01 §6, (c) confirma ou troca as `[DECISÃO DE DESENHO @po]` (unidade da taxa do fosfato, casas, inclusividade, validação do volume final), (d) **assina os golden da versão nova**, identificando a versão revisada, (e) marca `CONFERIDA` nas fontes que conferir. É o item 9 do material. Bloqueia a **Onda D** de cada módulo, não a implementação.
+22. **[Dono] Respostas, aprovação e assinatura.** Então o dono:
+    - (a) responde às perguntas do fim;
+    - (b) aprova ou reescreve os textos novos do 01 §6;
+    - (c) confirma ou troca as `[DECISÃO DE DESENHO @po]` (unidade da taxa do fosfato, casas, inclusividade, validação do volume final);
+    - (d) **assina os golden da versão nova**, identificando a versão revisada;
+    - (e) marca `CONFERIDA` nas fontes que conferir.
+
+    É o item 9 do material. Bloqueia a **Onda D** de cada módulo, não a implementação.
+
+    **Registro de 2026-12-04 (@po).**
+    - **Declaração do dono, literal** (material, seção "Assinatura Anderflow Labs, limite do K⁺ do fluido-base, aprovação e assinatura — dono (2026-12-04, literal)"): **"Aprovado o texto por mim e assinado os casos"**.
+    - **Sobre o quê:** a pergunta apresentada foi "aprovação dos textos e assinatura dos casos em `PARA-O-DONO.md` (versão `eletrolitos-1.2.1`, 88 casos da 1.1.0 e 70 candidatos)".
+    - **Data:** 2026-12-04.
+    - **Leitura do @po, marcada como interpretação:**
+      - "o texto" = os textos da seção 2 do `PARA-O-DONO.md`, que remete aos demais do 01 §6, na 1.2.1. Inclui o aviso de responsabilidade `TXT-GER-08`.
+      - "os casos" = os 88 da mãe e os 70 candidatos da 1.2.1.
+    - **Cobertura:** isso cumpre em **declaração** os itens (b) e (d) **para a 1.2.1**. Não cumpre (a), (c) nem (e), e não é a marcação formal descrita abaixo.
+
+    **O que ainda falta para fechar o AC22.** Tudo já está exigido na mãe (Onda D, AC4, AC8 e AC28) e no `08-termo-de-homologacao.md`. Nada novo.
+    1. **Confirmação da diferença 1.2.1 → 1.2.2.** O 08 diz: "a assinatura vale só para esta versão; qualquer mudança de regra, texto ou arredondamento gera nova versão e nova assinatura". O material diz que "a versão seguinte precisa só da confirmação do dono sobre a diferença". **Passo curto:** o @dev mostra ao dono, no `PARA-O-DONO.md`, a lista abaixo, e o dono responde se confirma a 1.2.2. A lista do que muda:
+       - (i) o K⁺ do fluido-base deixa de ter faixa de conferência. Valores acima de 5 calculam sem pedido, e a aba de potássio não tem mais a caixa "Conferi o valor e a unidade";
+       - (ii) o texto `TXT-GER-11` ("Fora da faixa documentada (0 a 5 mEq/L, nas soluções-base da lista): confira o rótulo e se a bolsa já foi suplementada…") sai da tela;
+       - (iii) caso **F08** (5,1): antes pedia conferência, agora calcula sem pedido. Caso **F07** (5): mesmo resultado, com outra regra de origem;
+       - (iv) registros sem mudança na tela: o aviso de 60 mEq/L como decisão clínica dele, o Bryant por capítulo e seção e o e-mail de suporte informado.
+
+       **Não muda:** os 88 casos da mãe, os outros 68 candidatos, os demais textos e arredondamentos. Sem essa confirmação, a declaração vale só para a 1.2.1, que não vai ao ar.
+    2. **Marcação formal nos artefatos, com identificação.** O 04, a fixture e o 01 §6 recebem a assinatura e a aprovação no formato do `PARA-O-DONO.md` §5:
+       - casos: "nome / CRMV / AAAA-MM-DD" e `assinado: true`;
+       - textos: "aprovado (texto do dono, AAAA-MM-DD)".
+
+       O dono ainda não informou nome nem CRMV. O agente transcreve a declaração e a data, mas **não escreve identificação** e **não põe `assinado: true`** antes da confirmação do item 1 e da identificação.
+    3. **Termo (08), campos ainda em branco ou `[PREENCHER — DONO]`:**
+       - §4: Nome / CRMV, data, commit/versão e assinatura;
+       - §3: justificativa de cada uma das 7 ressalvas (aceitas em 2026-12-03, justificativas em branco);
+       - linhas "conferência pessoal das fontes: PENDENTE" e "verificação da implementação do potássio e dos limites no código pelo dono: PENDENTE", que só o dono troca por data;
+       - "Módulos liberados";
+       - `sourceSetVersion` (`eletrolitos-fontes-PENDENTE`).
+
+       Commit, data e hashes do pacote são preenchidos na Onda D pelo script do AC25 da mãe.
+    4. **Confirmações explícitas que a declaração genérica não cobre** (seguem pendentes; o @po não presume):
+       - decisão de desenho **8**: taxa do fosfato em mmol/h na aba de potássio;
+       - decisão de desenho **9**: casas dos valores novos e do campo recalculado da diluição;
+       - decisão de desenho **11**: limites inclusivos; marcação desfeita ao mudar o valor; aba de potássio sem ler a de fósforo;
+       - a linha **"volume a administrar"** das doses diluídas;
+       - a divergência **mEq arredondado × mL truncado (BM03)**.
+
+       Motivo: o `PARA-O-DONO.md` as apresenta como **perguntas** separadas (3 e 4), e o dono não respondeu a elas. Sobre a 4, ele declarou em 2026-12-04 que "A questão dos valores truncados eu não entendi direito". Os rótulos e arredondamentos aparecem também na tabela de textos aprovada, mas a aprovação de um texto não equivale a confirmar a regra de desenho por trás dele.
+    5. **Perguntas abertas do fim:** 1 (27,2 e Plasma-Lyte), 2 (referências completas das fontes novas), 3 (arranjo do e-mail de suporte, função de quem responde e plantão).
+    6. **Fontes:** marca `CONFERIDA` no 02 e no 06 pelo dono, e preenchimento dos `[PREENCHER — DONO]` (item (e) deste AC). Situação por módulo: Onda D, abaixo.
+
+    **O que falta para a Onda D** (executada na story-mãe `HOMOL-001`, ver Dependências). Lista das condições da mãe, com o estado em 2026-12-04:
+    - (a) **Versão.** A condição 3 da mãe fala em assinar "só sobre a versão `eletrolitos-1.1.0`". Essa versão foi substituída por esta story (1.2.0 → 1.2.1 → 1.2.2) e nunca foi assinada. A versão a ir ao ar é a que o dono confirmar (item 1 acima). A remissão está na mãe.
+    - (b) **Termo e assinaturas:** itens 1 a 4 acima.
+    - (c) **Decisões 8, 9 e 11, "volume a administrar" e BM03:** item 4 acima.
+    - (d) **Canal de incidente incompleto** (condição 4 da mãe; 09 §2):
+      - canal público registrado: `contato@vetdorim.com.br`;
+      - e-mail de suporte informado pelo dono: `anderflowlabs@gmail.com`; o arranjo entre os dois está a confirmar;
+      - ainda `[PREENCHER — DONO]`: função de quem responde, responsável de plantão e responsável por vigiar alteração de fonte ou produto.
+    - (e) **Fontes por módulo** (condição 2 da mãe e guardrail AC28: `02`/`06` das regras do módulo sem `[PREENCHER — DONO]` e sem "DECLARADA … PENDENTE"). **Nenhum módulo cumpre hoje o critério do AC28.**
+      - **Potássio:** DiBartola cap. 5 `CONFERIDA` (2026-12-03). KCl 1,34 e 2,56 mEq/mL têm referência declarada (HUPE/UERJ 1ª ed. 2023, entrada 4.48, p. 69; "bula Farmarin reproduzida pelo Consulta Remédios", com a versão vigente em canal oficial não confirmada) e marcação formal pendente. Aviso de 60 mEq/L: decisão clínica do dono, sem fonte; não falta fonte. Falta a referência completa das bulas das soluções-base (`ELE-K-09`) e da bula do fosfato VMG (`ELE-K-10`).
+      - **Bicarbonato:** Bryant aceito por capítulo e seção, e a página deixou de ser pendência; falta a marcação formal. Falta a referência completa da bula e do manual da SES-DF do NaHCO₃ 8,4% (`ELE-HC-06`).
+      - **Cálcio:** BSAVA 10ª ed., p. 60, informado; falta a marcação da conferência das doses (`PARA-O-DONO.md`, pergunta 6) e o fabricante e a apresentação do rótulo do gluconato (`ELE-CA-07`).
+      - **Fósforo IV:** *Compendium* declarado conferido pelo dono ("conferi o artigo Hypophosphatemia e a Figura 2 da p. 908"); a marca `CONFERIDA` vem com a assinatura. Falta a referência completa da bula do VMG (`ELE-P-06` a `08`).
+      - **Faixas de digitação (`ELE-GER-05`; BE, cálcio ionizado, fósforo):** falta o documento de cada aparelho.
+      - **Continuam ocultos:** Plasma-Lyte 148 e o fator 27,2 do cloreto (pergunta 1).
+      - Interpretação, sem decisão: liberar um módulo sem o complemento cuja referência falta exigiria ocultar o complemento, o que é versão nova. Não foi decidido; cabe ao @po da mãe com o dono.
+    - (f) **Fechamento técnico e operação:**
+      - **gate final do @qa** (`*qa-gate`) na versão a assinar (1.2.2), sem achado high;
+      - execução [Dono/@qa], com a página montada, do spec autenticado dormente (AC24 b da mãe e os 2 testes da diluição ligada desta story);
+      - **runbook ativo em `docs/runbooks/`**, que hoje não existe; o 09 §6 propõe `docs/runbooks/reposicao-eletrolitica-suspensao.md`;
+      - **confirmação explícita do dono para produção** (invariante 6), com push e deploy só pelo @devops.
 
 ### Grupo H. Tempo de infusão do cálcio
 
@@ -170,8 +314,19 @@ Cada AC indica a origem. Os marcados **[Dono]** são verificações humanas e n�
 ### Grupo I. K⁺ do fosfato no teto e diluição (decisões posteriores do dono)
 
 24. **K⁺ do fosfato de potássio no teto de 0,5 mEq/kg/h (aba de potássio).** Dado o módulo de potássio, então: (a) a aba ganha a pergunta **"O paciente recebe fosfato de potássio?"**, **sem resposta pré-marcada** e de resposta obrigatória (resposta 11 da rodada final), com as opções **"Não"**, **"Sim, fosfato de potássio VMG"** e **"Sim, outro produto ou concentração não identificada"** (a terceira vem do material §2: "Se houver fosfato de potássio em uso, sinalizar o total de K⁺ como incompleto até identificar a concentração"); sem resposta, `ELE_ENTRADA_INVALIDA` com o campo indicado; (b) com **"Sim, fosfato de potássio VMG"**, a aba pede a **taxa do fosfato em mmol/h** (a mesma unidade da taxa absoluta do cartão do fósforo) `[DECISÃO DE DESENHO @po]`, obrigatória, positiva; o K⁺ do fosfato em mEq/h = taxa ÷ 1,1 × 2; (c) o veredito do teto passa a ser **(KCl da faixa + K⁺ do fluido-base) × vazão ÷ 1000 + K⁺ do fosfato (mEq/h) > 0,5 × peso**, estrito, antes de qualquer arredondamento, em aritmética exata (forma sem divisão nas Dev Notes); acima do teto, o bloqueio é o mesmo `ELE_K_ACIMA_TETO`, sem números (resposta 4 da rodada final); (d) no `ok`, o resultado mantém as linhas atuais (que descrevem a bolsa) e acrescenta **K⁺ do fosfato (mEq/h)** e **K⁺ total com o fosfato (mEq/kg/h)**, **3 casas truncadas** `[DECISÃO DE DESENHO @po]`; (e) com **"Sim, outro produto…"**, a taxa não é pedida, o veredito usa só a bolsa e o resultado mostra o aviso **"total de K⁺ incompleto até identificar a concentração do fosfato"** (palavras do material, `proposta — PENDENTE`); (f) com **"Não"**, o resultado é idêntico ao da `eletrolitos-1.1.0`; (g) em todos os casos o aviso `ELE_K_AVISO_INFUSOES_NAO_SOMADAS` continua, com o `TXT-K-09` novo "Outras infusões simultâneas não estão somadas ao K total."; (h) o aviso de concentração > 60 mEq/L não muda (só KCl + fluido-base); (i) a aba de potássio **não lê** a aba de fósforo (sem estado compartilhado entre abas): o veterinário informa a taxa `[DECISÃO DE DESENHO @po]`; (j) `ruleId` `ELE-K-10`; `ELE-K-06` atualizado no 01. *Origem:* resposta 5 ("entra na soma"); decisão "K⁺ do fosfato no teto do potássio" (forma a); material §2; seção "Revogações".
-25. **Diluição do fosfato (volume final opcional).** Dado o resultado `ok` do fósforo com o produto VMG escolhido, então: (a) há um campo **opcional** "Volume final após diluição (mL)"; vazio = sem diluição (resultado do AC3); (b) preenchido, o motor devolve a **concentração após a diluição (mmol de fosfato/mL)** = total em mmol ÷ volume final, **3 casas truncadas** `[DECISÃO DE DESENHO @po]`, e a **taxa ajustada (mL/h)** = taxa em mmol/h ÷ concentração diluída (equivale a volume final ÷ 6 h), 2 casas truncadas; o volume total do produto a aspirar (AC3 a) continua exibido; (c) **volume final menor que o volume total do produto** (comparação exata com o volume não truncado) é **entrada inválida** (`ELE_ENTRADA_INVALIDA` no campo, sem número) `[DECISÃO DE DESENHO @po; leitura do agente: "não existe diluição que reduza o volume"]`; igual é aceito; zero, negativo e malformado são recusados; (d) a tela **não** diz quando diluir, com qual diluente nem para qual volume; (e) caso de referência do dono: volume do produto 5 mL, volume final 20 mL → concentração 0,275 mmol/mL e taxa 3,33 mL/h (6 h). `ruleId` `ELE-P-08`. *Origem:* resposta 4 ("diluição se houver necessidade e cálculo em Ml / hora ajustando o cálculo pela concentração após diluição"); "Diluição — decisão do dono".
-26. **Diluição do bicarbonato [bloqueado: pergunta 2].** O dono decidiu o mesmo campo opcional de volume final para o bicarbonato, que mostra só a concentração após a diluição (não há taxa de infusão decidida para bicarbonato). Mas o resultado do bicarbonato tem **três** volumes (25%, 50% e o total de 100%, AC7) e o sistema **não escolhe a fração** (decisão da mãe); com um único volume final, a concentração depende de qual quantidade foi diluída. Até a resposta: **sem campo de volume final no bicarbonato**. Quando respondida, este AC passa a exigir o campo opcional, a concentração após a diluição em mEq/mL (3 casas truncadas), a recusa de volume final menor que o volume diluído (como o AC25 c) e nenhuma taxa de infusão. *Origem:* resposta 7 ("ajusta o cálculo pela Diluição qdo necessário"); "Diluição — decisão do dono" (último item da leitura do agente).
+25. **Diluição do fosfato (volume final opcional).** Dado o resultado `ok` do fósforo com o produto VMG escolhido, então: (a) há um campo **opcional** "Volume final após diluição (mL)"; vazio = sem diluição (resultado do AC3); (b) preenchido, o motor devolve a **concentração após a diluição (mmol de fosfato/mL)** = total em mmol ÷ volume final, **3 casas truncadas** `[DECISÃO DE DESENHO @po]`, e a **taxa ajustada (mL/h)** = taxa em mmol/h ÷ concentração diluída (equivale a volume final ÷ 6 h), 2 casas truncadas; o volume total do produto a aspirar (AC3 a) continua exibido; (c) **volume final menor que o volume total do produto** (comparação exata com o volume não truncado) é **entrada inválida** (`ELE_ENTRADA_INVALIDA` no campo, sem número) `[DECISÃO DE DESENHO @po; leitura do agente: "não existe diluição que reduza o volume"]`; igual é aceito; zero, negativo e malformado são recusados; (d) a tela **não** diz quando diluir, com qual diluente nem para qual volume; (e) caso de referência do dono: volume do produto 5 mL, volume final 20 mL → concentração 0,275 mmol/mL e taxa 3,33 mL/h (6 h). `ruleId` `ELE-P-08`. **Atualização do @po (2026-12-04; DOC-ELE-07).** O campo único de (a) passou a **dois campos ligados**: "Volume final total após diluição (mL)" e "Volume de diluente adicionado (mL)". Vale volume final = volume exato do produto + diluente, e editar um recalcula o outro; o que vai ao motor é só o lado editado por último. **Diluente 0, ou os dois vazios, = sem diluição** (resultado do AC3). O "zero … recusado" de (c) vale para o volume final digitado, não para o diluente. Diluente negativo ou malformado é inválido. Isso aplica ao fosfato a decisão "Diluição — dois campos ligados" (leitura do agente adotada pelo @po: "vale para o fosfato e para cada dose do bicarbonato, por ser o mesmo mecanismo"), e a resposta "1 sim" ("Diluente zero…") ao diluente 0. Está implementado na 1.2.0/1.2.1 (golden DL06–DL09). *Origem:* resposta 4 ("diluição se houver necessidade e cálculo em Ml / hora ajustando o cálculo pela concentração após diluição"); "Diluição — decisão do dono"; "Diluição — dois campos ligados, decisão do dono"; "Diluente zero…" item 1.
+26. **Diluição de cada dose do bicarbonato (reescrito pelo @po em 2026-12-04 com a decisão final do dono; DOC-ELE-07).** Dado o resultado `ok` do bicarbonato (AC7), então:
+    - (a) **para cada dose indicada, 25% e 50%, há dois campos opcionais ligados:** "volume final total após diluição (mL)" e "volume de diluente adicionado (mL)". O rótulo não cita diluente específico.
+    - (b) **o volume final é a soma do volume exato da dose (mL da solução a 8,4%, AC7) com o diluente**. Editar um campo recalcula o outro na hora. Casos do dono, com dose de 5 mL: total 20 → diluente 15; diluente 10 → total 15; total 12 → diluente 7. O campo recalculado mostra 2 casas truncadas. Só o lado editado por último vai ao motor, que monta o volume final exato. O usuário **não digita o volume aspirado**; a ferramenta o calcula.
+    - (c) **diluente 0, ou os dois campos vazios, = sem diluição**: resultado idêntico ao sem diluição e sem linha diluída (HD07, HD09).
+    - (d) com diluição, a tela mostra, para aquela dose, o **volume a administrar** (o volume final) e a **concentração após a diluição em mEq/mL** = mEq da dose ÷ volume final exato, 3 casas truncadas (decisão 9). **Nenhuma taxa de infusão.**
+    - (e) **volume final menor que o volume exato da dose é entrada inválida** (`ELE_ENTRADA_INVALIDA` no campo, sem número). Igual é aceito (HD03, HD11). Diluente negativo ou malformado também é inválido (AC25 c e decisão 10).
+    - (f) **o total (100%) não tem diluição** (leitura do agente adotada: "o total não é dose").
+    - (g) a tela **não** diz quando diluir, com qual diluente nem para qual volume (Restrições).
+    - (h) `ruleId` `ELE-HC-07`. Golden HD01–HD11.
+    - *Implementação:* `eletrolitos-1.2.0` e 1.2.1. O QA confirmou DIL-ELE-01 resolvido e as ligações testadas por comportamento (TEST-ELE-08, iteração 2 do `*apply-qa-fixes`).
+    - *Origem:* resposta 7 ("ajusta o cálculo pela Diluição qdo necessário"); material, seções "Diluição do bicarbonato — decisão do dono" ("A diluição deve ser informada para cada uma das faixas de dose do bicarbonato 25% 50% indicados"), "Diluição do bicarbonato — correção do dono" ("O volume aspirado será calculado pela ferramenta…"), "Diluição — dois campos ligados, decisão do dono" ("Se mexe em um mexe no outro tb…") e "Diluente zero…" ("1 sim").
+    - *Pendente com o dono, sem bloquear:* a linha "volume a administrar" (AC22, item 4).
 
 ## Golden candidatos (não assinados)
 
@@ -187,8 +342,8 @@ Cada AC indica a origem. Os marcados **[Dono]** são verificações humanas e n�
 | ELE-G-F04 | Ringer simples (Fresenius Kabi Brasil) | campo = 4,0; resultado igual a digitar 4 | M |
 | ELE-G-F05 | Ringer com lactato (Fresenius Kabi Brasil) | campo = 4,0 | M |
 | ELE-G-F06 | Plasma-Lyte 148 (Baxter) | **sem entrada na lista** (bloqueado, pergunta 1) | M |
-| ELE-G-F07 | digitado 5 | dentro da faixa; calcula sem confirmação | M (limite) + S |
-| ELE-G-F08 | digitado 5,1 sem marcar / marcando | sem cálculo, pede conferência do rótulo e de suplementação / calcula normalmente | M (regra) + S (valor) |
+| ELE-G-F07 | digitado 5 | calcula sem pedido de conferência (**1.2.2:** mesma saída; regra `ELE-K-06`, não mais `ELE-GER-05`) | **1.2.2:** S (valor) + revogação 3 (até a 1.2.1: M (limite) + S) |
+| ELE-G-F08 | digitado 5,1 sem marcar / marcando | **1.2.2:** calcula sem pedido de conferência e sem caixa; marcado e desmarcado dão o mesmo resultado; "suplementada" não aparece (até a 1.2.1: sem cálculo e pedido de conferência sem marcar; cálculo com a marcação) | M (revogação 3, 2026-12-04) + S (valor) |
 | ELE-G-F09 | digitado −0,1 | recusado (`ELE_ENTRADA_INVALIDA`) | M (regra) + S (valor) |
 
 **Fosfato em mL, K⁺ e diluição** (AC3, AC4, AC25)
@@ -199,13 +354,19 @@ Cada AC indica a origem. Os marcados **[Dono]** são verificações humanas e n�
 | ELE-G-PM02 | P01 (P 1,4; 10 kg) sem produto | só mmol (P01 inalterado); sem mL, sem K⁺ | M |
 | ELE-G-PM03 | P01 com VMG (total 1,2 mmol; 0,2 mmol/h) | mL 1,0909… · 1,09; mL/h 0,181818… · 0,18; K⁺ 2,181818… · 2,181 mEq; K⁺/h 0,363636… · 0,363 mEq/h | S (derivado do P01) |
 | ELE-G-PM04 | P05 (P 1,0; 4,2 kg; total 0,504; 0,084 mmol/h) com VMG | mL 0,4581818… · 0,45; mL/h 0,0763636… · 0,07; K⁺ 0,9163636… · 0,916; K⁺/h 0,1527272… · 0,152; **a divisão exige aritmética exata** | S (derivado do P05) |
-| ELE-G-PM05 | P06 (P 0,8; 25 kg; total 3; 0,5 mmol/h) com VMG | mL 2,727272… · 2,72; mL/h 0,454545… · 0,45; K⁺ 5,454545… · 5,454 | S (derivado do P06) |
+| ELE-G-PM05 | P06 (P 0,8; 25 kg; total 3; 0,5 mmol/h) com VMG | mL 2,727272… · 2,72; mL/h 0,454545… · 0,45; K⁺ 5,454545… · 5,454; K⁺/h 0,909090… · 0,909 | S (derivado do P06) |
 | ELE-G-PM06 | propriedade | "2 mEq/mL" nunca é lido como mmol/mL (mutação) | M (alerta do §2) |
 | ELE-G-DL01 | diluição: volume do produto 5 mL (5,5 mmol), volume final 20 mL, 6 h | concentração 0,275 · **0,275 mmol/mL**; taxa 3,333… · **3,33 mL/h** | M (5 e 20 mL) + S (6 h e 5,5 mmol, derivados do ELE-P-02 e do 1,1) |
 | ELE-G-DL02 | PM04 com volume final 20 mL | concentração 0,0252 · 0,025 mmol/mL; taxa 3,333… · 3,33 mL/h; volume a aspirar 0,45 mL | S |
 | ELE-G-DL03 | PM04 com volume final 0,4 mL | `ELE_ENTRADA_INVALIDA` no volume final (menor que 0,4581…), sem número | S (regra: AC25 c) |
 | ELE-G-DL04 | PM04 com volume final 0,46 mL | concentração 1,0956521… · 1,095; taxa 0,076666… · 0,07 mL/h | S (borda logo acima do volume exato) |
 | ELE-G-DL05 | volume final vazio | igual ao PM04 (sem diluição) | S |
+| ELE-G-DL06 | P01 com VMG (volume exato 1,0909… mL), diluente 0 no comando | igual ao PM03; sem diluição | M (diluente 0 = sem diluição, "1 sim") + S (derivado do P01) |
+| ELE-G-DL07 | P01 com VMG, diluente 10 mL no comando (volume final exato 11,0909… mL) | 0,108 mmol/mL; 1,84 mL/h | S (derivado do P01) |
+| ELE-G-DL08 | PM04 com diluente 10 mL no comando (volume final exato 10,4581… mL) | 0,048 mmol/mL; 1,74 mL/h | S (derivado do PM04) |
+| ELE-G-DL09 | P 1,0; 11 kg; VMG (total 1,32 mmol; 1,2 mL) com volume final 1,2 mL | 1,100 mmol/mL; 0,20 mL/h (igual é aceito) | S (borda) |
+
+DL06–DL09 entraram na `eletrolitos-1.2.1` (`*apply-qa-fixes`). Os valores foram transcritos do 04 e recontados pelo @qa com oráculo próprio (iteração 2, 0 divergência).
 
 **K⁺ do fosfato no teto** (AC24; entradas da mãe: K⁺ sérico, 10 kg, 50 mL/h, frasco 250 mL, KCl 2,56 mEq/mL, fluido-base 0)
 
@@ -267,7 +428,28 @@ Cada AC indica a origem. Os marcados **[Dono]** são verificações humanas e n�
 | ELE-G-TX05 | cão, gluconato, dose fora da faixa | `blocked`, sem texto | `HOMOL-001` |
 | ELE-G-TX06 | propriedade, todos os golden do cálcio | "Monitorização eletrocardiográfica na administração IV" nunca aparece; `ELE_CA_AVISO_ECG` nunca é devolvido | M (decisão de 2026-12-04) |
 
-Total: **57 golden candidatos** (F 9, PM 6, DL 5, KF 7, CE 5, BM 4, FX 13, TX 6), com F06 e CE02 bloqueados pela pergunta 1.
+**Diluição das doses do bicarbonato** (AC26; transcritos do 04, recontados pelo @qa nas iterações 1 e 2)
+
+| ID | Entrada | Esperado | Origem |
+|---|---|---|---|
+| ELE-G-HD01 | B01 (BE −10; 10 kg), dose de 25% (7,5 mEq; 7,50 mL), volume final 20 mL | volume a administrar 20,00 mL a 0,375 mEq/mL | M (correção do dono) + S (derivado do B01) |
+| ELE-G-HD02 | B01, dose de 50% (15 mEq; 15,00 mL), volume final 30 mL | 30,00 mL a 0,500 mEq/mL | S |
+| ELE-G-HD03 | B01, dose de 25%, volume final 7,5 mL (igual à dose) | 7,50 mL a 1,000 mEq/mL | S (borda: igual é aceito) |
+| ELE-G-HD04 | B01, dose de 25%, volume final 7,4 mL | `ELE_ENTRADA_INVALIDA` em `volumeFinalDose25Ml`, sem número | M (menor é inválido) + S (valor) |
+| ELE-G-HD05 | B04 (BE −0,1; 10 kg), dose de 25% (0,075 mEq), volume final 1 mL | 1,00 mL a 0,075 mEq/mL | S |
+| ELE-G-HD06 | B04, dose de 50% (0,15 mEq), volume final 0,14 mL | `ELE_ENTRADA_INVALIDA` em `volumeFinalDose50Ml`, sem número | S |
+| ELE-G-HD07 | B01 com os dois volumes finais vazios | igual ao B01; sem linha de diluição | M (vazio = sem diluição) |
+| ELE-G-HD08 | B05 (BE −7,5; 3,3 kg), dose de 25% (1,85625 mEq), volume final 3 mL | 3,00 mL a 0,618 mEq/mL | S |
+| ELE-G-HD09 | B05, dose de 25%, diluente 0 no comando | igual ao B05; sem linha de diluição | M ("1 sim") + S (derivado do B05) |
+| ELE-G-HD10 | B05, dose de 25%, diluente 0,1 mL no comando (volume final exato 1,95625 mL) | 1,95 mL a 0,948 mEq/mL | S |
+| ELE-G-HD11 | B05, dose de 25%, volume final 1,85625 mL (igual à dose) | 1,85 mL a 1,000 mEq/mL | S (borda) |
+
+**Total: 70 golden candidatos** na `eletrolitos-1.2.1`, somados aos **88 da mãe** (K 34, B 10, C 29, P 8, I 7): F 9, PM 6, DL 9, KF 7, CE 5, BM 4, FX 13, TX 6, HD 11. F06 e CE02 só provam a ausência do que depende da pergunta 1. A contagem é a do 04 e da fixture e foi conferida pelo @qa (iteração 2). Correções de contagem desta revisão (DOC-ELE-07):
+- o texto antigo dizia "57", mas a tabela somava 55 (63 com HD01–HD08 da 1.2.0);
+- a 1.2.1 acrescentou DL06–DL09 e HD09–HD11;
+- o PM05 tem também K⁺/h **0,909 mEq/h** (`PARA-O-DONO.md`; conferido pelo @qa).
+
+Na **1.2.2** a contagem continua 70: F07 e F08 são reescritos (revogação 3) e nenhum ID entra ou sai.
 
 ## Decisões
 
@@ -275,7 +457,7 @@ Total: **57 golden candidatos** (F 9, PM 6, DL 5, KF 7, CE 5, BM 4, FX 13, TX 6)
 |---|---|---|---|
 | `[AUTO-DECISION]` 1 | Nome do arquivo no padrão `ITER-002.1.*` | @sm | Este arquivo |
 | `[AUTO-DECISION]` 2 | Uma story só, com bloqueio por AC → **confirmada pelo @po**: com as respostas, 21 dos 26 ACs técnicos estão liberados; dividir criaria duas stories sobre os mesmos arquivos e os mesmos golden | @sm; @po confirmou | Change Log 0.4.0 |
-| `[AUTO-DECISION]` 3 | `ruleId`s `ELE-K-09` (lista), `ELE-K-10` (fosfato no teto), `ELE-P-06` (mL e mL/h), `ELE-P-07` (K⁺ do fosfato no cartão), `ELE-P-08` (diluição do fosfato), `ELE-CA-07` (Ca elementar), `ELE-CA-08` (tempo de infusão), `ELE-HC-06` (mL de NaHCO₃), `ELE-HC-07` (diluição do bicarbonato, reservado), `ELE-GER-05` (faixas e confirmação); versão **`eletrolitos-1.2.0`** | @sm; @po confirmou; @dev confere no 01 | AC15, AC19 |
+| `[AUTO-DECISION]` 3 | `ruleId`s `ELE-K-09` (lista), `ELE-K-10` (fosfato no teto), `ELE-P-06` (mL e mL/h), `ELE-P-07` (K⁺ do fosfato no cartão), `ELE-P-08` (diluição do fosfato), `ELE-CA-07` (Ca elementar), `ELE-CA-08` (tempo de infusão), `ELE-HC-06` (mL de NaHCO₃), `ELE-HC-07` (diluição do bicarbonato; reservado na v0.4.0, em uso desde a 1.2.0, AC26), `ELE-GER-05` (faixas e confirmação); versão **`eletrolitos-1.2.0`** | @sm; @po confirmou; @dev confere no 01 | AC15, AC19 |
 | `[AUTO-DECISION]` 4 | Escolher uma solução só preenche o campo; editar à mão limpa a escolha | @sm; @po confirmou | AC2 |
 | `[AUTO-DECISION]` 5 | Seletor de produto do fosfato opcional (sem escolha = só mmol) | @sm; @po confirmou (material §2; resposta 4) | AC3 |
 | `[AUTO-DECISION]` 6 | Entradas "S" dos golden são sugestões e não vêm do material | @sm e @po | Golden candidatos |
@@ -286,18 +468,23 @@ Total: **57 golden candidatos** (F 9, PM 6, DL 5, KF 7, CE 5, BM 4, FX 13, TX 6)
 | `[DECISÃO DE DESENHO @po]` 11 | Limites das faixas **inclusivos**; marcação de confirmação desfeita quando o valor muda; aba de potássio não lê a de fósforo | @po; dono confirma no AC22 | AC8, AC24 i |
 | `[DECISÃO DE DESENHO @po]` 12 | Terceira opção "Sim, outro produto ou concentração não identificada" na aba de potássio, para cumprir o material §2 (total de K⁺ incompleto) sem supor que todo fosfato de potássio é o VMG | @po (origem: material §2, adotado) | AC24 a, e |
 | `[DECISÃO DE DESENHO @po]` 13 | Manter o código `ELE_K_AVISO_INFUSOES_NAO_SOMADAS` e mudar só o texto (`TXT-K-09`), para não alterar os 24 golden `ok` do potássio além da entrada nova | @po | AC15 d, AC24 g |
+| `[DECISÃO DE DESENHO @po]` 14 | **K⁺ do fluido-base negativo continua entrada inválida** depois da revogação 3. É impossibilidade física, não regra clínica; já era D-T1a e `ELE-K-06` da mãe. O material registra a mesma leitura como interpretação ("valor negativo continua sendo entrada inválida (leitura do agente: impossibilidade física)") | @po; dono pode trocar no AC22 | AC12 c; F09, I05 |
+| `[DECISÃO DE DESENHO @po]` 15 | **Versão `eletrolitos-1.2.2` (patch)** para a revogação 3. Muda uma regra do leitor (`ELE-GER-05`), retira um texto de tela (`TXT-GER-11`) e muda o esperado de um golden (F08), mas nenhum valor do motor muda e nenhuma regra clínica nova entra. **F07 e F08 são reescritos com os mesmos IDs**, sem ID novo, para a diferença ficar visível ao dono na confirmação do AC22 (item 1) | @po (D-versão e AC11 da mãe) | AC12, AC15 b, AC22 |
+| `[DECISÃO DE DESENHO @po]` 16 | **Onda D executada na story-mãe `HOMOL-001`** (ou na `HOMOL-001.3`, se a mãe fechar sem ela), não nesta. Motivos: os ACs da reativação (25 a 31 e 37 c) e o guardrail AC28 são da mãe; esta story declara em Restrições que "não abre a Onda D"; a mãe reservou o ID `HOMOL-001.3` para isso | @po | Dependências; AC22 |
 
 ## Fora de escopo
 
-- **Diluição do bicarbonato** até a pergunta 2 (AC26 bloqueado).
+- ~~Diluição do bicarbonato até a pergunta 2~~ **Saiu do Fora de escopo em 2026-12-04:** o AC26 foi implementado com a decisão final do dono (dois campos ligados por dose).
+- **Faixa ou teto de digitação do K⁺ do fluido-base** (revogação 3, decisão do dono de 2026-12-04).
+- **Assinatura "Desenvolvido por Anderflow Labs"** (link anderflow.com, rodapé e área logada; pedido do dono de 2026-12-04). Exige story própria, a redigir pelo @sm. Não é da `HOMOL-001` nem desta.
 - **Qualquer regra de diluição** (quando diluir, diluente, proporção, concentração-alvo).
 - **Cardiotoxicidade por hipercalemia (cálcio):** escopo novo, sem story (resposta 5 aos pontos em aberto).
 - **Cloreto de cálcio 27,2 mg/mL e Plasma-Lyte 148 por marca:** ocultos até a referência completa (AC6 e AC2 b): bloqueados, não excluídos.
 - **Soma do K⁺ de outras infusões, meta hídrica e vazão da bomba** (`HOMOL-001.1`).
 - **Onda D** da `HOMOL-001` (reativação, `VetOnlyGate`, sitemap, termo, runbook, canal de incidente e plantão: item 8) e `HOMOL-001.3`.
 - **Magnésio, Fluidoterapia, Dieta renal.** Cloreto de cálcio no gato; reposição subsequente e infusão contínua de cálcio.
-- **Marca de conferência do aviso de 60 mEq/L, marca do *Compendium*, aprovação dos textos e assinatura dos 88 casos e do termo** (da `HOMOL-001`); os **dois formatos de exibição da mãe** (cálcio "5,00 mL"; total do bicarbonato com 1 casa) continuam para a assinatura do 04 da mãe.
-- Bryant: nenhuma regra nova do bicarbonato; o material só informa ISBN e página (AC14).
+- **Marcação formal das assinaturas, das aprovações e da conferência das fontes, e o termo** (da `HOMOL-001`, Onda D). O aviso de 60 mEq/L deixou de precisar de marca de fonte: é decisão clínica do dono desde 2026-12-04. A declaração do dono de 2026-12-04 está registrada no AC22. Os **dois formatos de exibição da mãe** (cálcio "5,00 mL"; total do bicarbonato com 1 casa) aparecem nos 88 casos que o dono declarou assinados sobre a 1.2.1. A marcação formal segue o AC22, itens 1 e 2.
+- Bryant: nenhuma regra nova do bicarbonato; referência por capítulo e seção, aceita pelo dono em 2026-12-04 (AC14 e "Decisões do dono de 2026-12-04").
 - Dados de paciente, persistência, exportação, integração com o Lab, banco, migrations, Edge Functions, deploy, telemetria.
 - Qualquer número, texto clínico, fonte ou referência que o material e as respostas não tragam.
 
@@ -340,8 +527,47 @@ Total: **57 golden candidatos** (F 9, PM 6, DL 5, KF 7, CE 5, BM 4, FX 13, TX 6)
 - [x] **H10. Interface e guardrails (AC17, AC18).** Campos, seletores, confirmação, região viva, aviso de responsabilidade, axe; testes de ausência por condição; teste dos documentos.
 - [x] **H11. Golden e artefatos (AC15 d, AC16, AC19).** 57 candidatos no 04 e na fixture (`assinado: false`); 88 da mãe atualizados conforme o AC15 (d); regenerar pelo motor; 01 a 09 e `PARA-O-DONO.md`.
 - [x] **H12. Gates e mutações (AC20, AC21).** `lint`, `typecheck`, `test`, `build`, mutações, `STATUS.md`, `README.md`, `graphify update .`.
-- [ ] **H13. @qa `*qa-gate`.**
-- [ ] **H14. [Dono] (AC22).** Perguntas 1 e 2, textos, decisões de desenho, assinatura.
+- [ ] **H13. @qa `*qa-gate`.** Iterações 1 e 2: CONCERNS, com as correções aplicadas pelo @dev. Fica aberta até o gate da versão a assinar (R7).
+- [ ] **H14. [Dono] (AC22).** Declaração de 2026-12-04 registrada; o que falta está no AC22, itens 1 a 6.
+
+**Rodada de 2026-12-04: decisões do dono (tarefas do @dev para o próximo `*develop`; a Onda D não entra; ver decisão 16).**
+
+- [ ] **R1. Retirar a faixa do K⁺ do fluido-base (AC12, revogação 3).**
+  - Remover `kFluidoBase` de `FAIXAS_DE_DIGITACAO` (`eletrolitos-produtos.ts:108`).
+  - Remover a conferência de faixa e o `kFluidoBaseConfirmado` do leitor (`eletrolitos-form.ts:285`) e do componente (`:370`); remover `foraDaFaixaFluidoBase` e o `TXT-GER-11` (`eletrolitos-form.ts:64-65`).
+  - Manter a recusa de negativo (decisão 14), a lista (AC2) e a digitação livre.
+  - AC2 (e) passa a provar "valor declarado e não negativo".
+  - Nenhum arquivo de `web/src/app/` muda.
+- [ ] **R2. Versão `eletrolitos-1.2.2` (decisão 15).**
+  - `ELETROLITOS_ENGINE_VERSION`; 1.2.1 em `ELETROLITOS_VERSOES_ANTERIORES`, com a nota "aprovação dos textos e assinatura dos casos declaradas pelo dono em 2026-12-04; substituída pela 1.2.2 antes de ir ao ar".
+  - Histórico de versões no 01 §0; 04, fixture e 08 com a versão nova.
+- [ ] **R3. Golden e testes.**
+  - F07 e F08 reescritos como na tabela de golden: mesmos IDs, `assinado: false`, recalculados e conferidos pelo motor e pelo leitor com igualdade exata.
+  - Ajustar `estados-eletrolitos.ts:74` (o estado de confirmação do potássio deixa de existir) e o spec do axe, se ele exigir esse estado.
+  - Ajustar as chamadas com `kFluidoBaseConfirmado` (`eletrolitos-teto-exato.test.ts:62`, `:218`; `eletrolitos-decimal-exato.test.ts:198`) e os testes de F07 e F08 (`homologacao-eletrolitos-1-2.test.ts:222-227`).
+  - No teste dos documentos: a linha FX4 deixa de ser vigente (`homologacao-eletrolitos-docs.test.ts:156`, `:485-489`), e o guardrail novo afirma que o `TXT-GER-11` e a faixa "0 a 5" do fluido-base não aparecem no código.
+  - Mutação "reintroduzir a faixa do K⁺ do fluido-base": morta.
+  - Nenhum outro guardrail enfraquecido; piso de cobertura mantido.
+- [ ] **R4. Artefatos 01–09 da revogação 3.**
+  - 01: `:29`, `:45`, `:77`, `:134`; `TXT-GER-11` marcado **revogado (decisão do dono, 2026-12-04)**.
+  - 02: `SRC-ELE-GER-FAIXAS-APARELHOS`, parte do K⁺ marcada revogada.
+  - 03: `:14`. 06: FX4 marcada revogada, sem apagar.
+  - 05: evidência da suíte e sha256 da 1.2.2.
+  - 08 §1: "faixas de digitação" sem o K⁺ do fluido-base.
+  - Sem `CONFERIDA` escrito por agente.
+- [ ] **R5. Documentos com as decisões do dono de 2026-12-04 (sem mudar motor nem texto de tela).**
+  - **Aviso de 60 mEq/L** (`ELE-K-08`, `TXT-K-11`): "decisão clínica do dono (2026-12-04, resposta "1 a"), sem fonte bibliográfica" no 01, 02, 03, 06, 08 §1 e `PARA-O-DONO.md`. Sai o "pendente de aprovação clínica", e a pergunta 9 sai da lista como respondida.
+  - **Bryant:** 02 e 06 HC1–HC3 com "referência por capítulo e seção aceita pelo dono (2026-12-04); página exata não exigida". O `[PREENCHER — DONO]` da página sai **só** desse campo. A conferência continua "DECLARADA", sem `CONFERIDA`. A resposta à pergunta "ele é referência pra qual cálculo?" vai no `PARA-O-DONO.md`, só com o que o 02 já registra (`ELE-HC-01` a `03`).
+  - **Suporte:** 08 e 09 §2 com o e-mail de suporte informado pelo dono (`anderflowlabs@gmail.com`) ao lado do canal público do rodapé (`contato@vetdorim.com.br`). O arranjo entre os dois e a função de quem responde ficam `[PREENCHER — DONO]`; o plantão continua `[PREENCHER — DONO]`. O teste DOC-ELE-09 passa a aceitar **exatamente** esses dois endereços e continua falhando com qualquer outro.
+- [ ] **R6. `PARA-O-DONO.md` e declaração do dono.**
+  - Topo: a 1.2.2 e o que mudou desde a 1.2.1, **destacado** com a lista do AC22, item 1: (i) a (iv) e "não muda". Pedido de confirmação em uma linha.
+  - §1: F07 e F08 novos.
+  - §2: registrar a aprovação dos textos declarada em 2026-12-04 sobre a 1.2.1, sem trocar o estado no 01 §6 para "aprovado" antes da confirmação do item 1 e da identificação (AC22, item 2).
+  - §4: lista renumerada de forma coerente com a seção "Perguntas abertas ao dono" desta story. Saem a 9 (aviso de 60) e a 8 na parte já declarada. Ficam as decisões 8, 9 e 11, "volume a administrar", BM03 (com a explicação nova que o dono pediu), a pergunta 1, a 2, o arranjo do e-mail e o plantão.
+  - §5: a forma de assinar não muda.
+  - Também: o 04 e a fixture registram a declaração do dono e a data na nota do cabeçalho, sem `assinado: true` e sem identificação (AC22, item 2).
+  - `docs/STATUS.md` e `docs/README.md` atualizados; `graphify update .` ao fim.
+- [ ] **R7. Gates e entrega.** `lint`, `typecheck`, `test` com piso, `build`, `check:migrations`, `ELETROLITOS_ESTADO = 'blocked'`, diff vazio em `web/src/app/` e `supabase/`. Status para Ready for Review e Change Log. Depois, `@qa *qa-gate` na 1.2.2 (iteração 3), cobrindo também TEST-ELE-08, QA-ELE-09 e DOC-ELE-09.
 
 ## Dev Notes
 
@@ -406,6 +632,27 @@ Total: **57 golden candidatos** (F 9, PM 6, DL 5, KF 7, CE 5, BM 4, FX 13, TX 6)
 **Decisões do dono de 2026-12-04 incorporadas antes de fechar a validação** (ECG: fica só o texto do BSAVA, revogação 2; bicarbonato: total e faixa em mL, em linhas separadas): AC7 e AC23 passaram a liberados por inteiro; as antigas perguntas 2 e 3 saíram da lista.
 
 **Liberados para o @dev:** AC1, AC2 (a, c, d, e), AC3, AC4, AC5, AC7, AC8–AC21, AC23, AC24, AC25. **Bloqueados:** AC2 (b) e AC6 (pergunta 1), AC26 (pergunta 2); AC22 é do dono.
+
+## Revalidação do PO após as decisões do dono de 2026-12-04
+
+**Validador:** @po (Pax), modo autônomo. **Decisão: GO, 9/10, para a rodada R1 a R7.** **Status:** Ready for Review → Ready.
+
+| # | Critério | Nota | Evidência |
+|---|---|---|---|
+| 1 | Título | 1 | Sem mudança; a faixa do fluido-base sai do grupo E, e o título continua correto ("faixas de digitação") |
+| 2 | Descrição | 1 | Revogação 3, com impacto em regra, texto, `ruleId`s, golden, testes e versão; seção com as três decisões de 2026-12-04 |
+| 3 | ACs testáveis | 1 | AC12 reescrito com teste e mutação; AC26 com os casos do dono e HD01–HD11; AC22 com a lista objetiva do que falta |
+| 4 | Escopo | 1 | Matriz sem bloqueio no AC26; Fora de escopo com a faixa do fluido-base e a assinatura Anderflow Labs; Onda D na mãe (decisão 16) |
+| 5 | Dependências | 1 | Mãe (Onda D), dono (perguntas 1 a 7), @qa (gate da 1.2.2) |
+| 6 | Complexidade | 1 | Rodada pequena (S): uma regra de leitor a menos, dois golden reescritos, documentos |
+| 7 | Valor | 1 | Cumpre a decisão do dono e destrava a confirmação da versão a assinar |
+| 8 | Riscos | 1 | Risco novo abaixo |
+| 9 | Pronto | 1 | R7 (gates) e gate do @qa; AC22 separado como [Dono] |
+| 10 | Alinhamento com a fonte | 0,5 | Tudo rastreia às palavras do dono de 2026-12-04. Meio ponto a menos: os artefatos 01–09, o `PARA-O-DONO.md` e a mãe só ficam coerentes depois do R4 a R6 e da remissão (registrado, não bloqueante) |
+
+**Risco novo:** sem a faixa, um valor de K⁺ do fluido-base digitado com erro de unidade não pede conferência. Mitigação: o valor entra no teto de 0,5 mEq/kg/h e no aviso de 60 mEq/L, como antes; o rótulo traz a unidade; a lista de soluções evita digitação nos casos listados. É decisão do dono, e a mitigação não acrescenta regra.
+
+**Anti-alucinação:** linhas de código citadas conferidas no HEAD `4cbcee4` (`eletrolitos-produtos.ts:108`, `eletrolitos-form.ts:64-65,285`, componente `:370`, `estados-eletrolitos.ts:74`, testes citados no R3, 06 FX4 `:97`). Contagem de 70 conferida pelo grupo no 04. Nenhum número, texto clínico ou fonte novo; as interpretações estão marcadas.
 
 ## File List
 
@@ -672,6 +919,7 @@ O DIL-ELE-01, o TEST-ELE-08 e o UX-ELE-10 não precisam do dono.
 | 2026-12-04 | 0.7.0 | Implementação: motor `eletrolitos-1.2.0`, catálogo, leitor, apresentação, interface, 63 golden candidatos, artefatos 01–09 e `PARA-O-DONO.md`, `STATUS.md` e `README.md`. AC26 destravado pela decisão do dono de 2026-12-04 (dois campos ligados); pergunta 2 retirada. Gates: lint, typecheck, test 887/887 com piso, build, migrations; mutações 33/33. Status: InProgress → Ready for Review. | @dev |
 | 2026-12-04 | 0.8.0 | `*apply-qa-fixes` (gate CONCERNS): DIL-ELE-01 (volume final exato com o diluente no comando; diluente 0 = sem diluição, resposta do dono "1 sim"), TEST-ELE-03 (`sincronizarDiluicao` pura e testada; Q22 e Q23 mortas), A11Y-ELE-04 (6 estados condicionais no axe; 0 violações em 27 estados). Motor `eletrolitos-1.2.1`; +7 golden candidatos (70). Gates: lint, typecheck, test 889/889 com piso, build, migrations. Status inalterado (Ready for Review; re-review do @qa). | @dev |
 | 2026-12-04 | 0.9.0 | `*apply-qa-fixes` iteração 2 (gate CONCERNS): TEST-ELE-08 (grupos, propagação e quem manda da diluição em `forms/eletrolitos-form.ts`, testados por comportamento; Q22 evasiva, V6, V7 e V8 mortas; 2 testes E2E dormentes da ligação), QA-ELE-09 (guardrail das props de teste em `src/app`), DOC-ELE-09 (01–09 e `PARA-O-DONO.md` com o material de 2026-12-04: KCl, Bryant, *Compendium* declarado, aviso de 60 mEq/L sem fonte e pendente de aprovação clínica como pergunta 9, canal público de suporte; 70 casos). Motor sem bump (`eletrolitos-1.2.1`). Gates: lint, typecheck, test 892/892 com piso, build, migrations. Status inalterado. | @dev |
+| 2026-12-04 | 0.10.0 | Revisão do @po com as decisões do dono de 2026-12-04. **DOC-ELE-07 fechado:** AC26 reescrito com a decisão final (dois campos ligados por dose de 25% e 50%; volume final = dose + diluente; diluente 0 = sem diluição; total sem diluição); AC25 com os dois campos ligados; Status, Matriz e Fora de escopo sem "bloqueado: pergunta 2"; tabela de golden com DL06–DL09 e HD01–HD11; contagem 88 + 70; PM05 com K⁺/h. **Revogação 3:** faixa do K⁺ do fluido-base retirada ("Não precisa de limite do k do fluido base…"); AC12 reescrito; AC2 (e), AC8, AC14 e AC15 (b) ajustados; CLIN-ELE-05 fechado; impacto em `ELE-GER-05`, `TXT-GER-11`, `ELE-K-06`, `ELE-K-09`, 06 FX4, F07 e F08; versão `eletrolitos-1.2.2` (decisão 15). **Decisões do dono registradas, sem mudar o motor:** aviso de 60 mEq/L aprovado como decisão clínica dele ("1 a"); Bryant por capítulo e seção; e-mail de suporte informado, com o arranjo a confirmar. **AC22:** declaração "Aprovado o texto por mim e assinado os casos" (1.2.1) registrada, com a lista do que falta (itens 1 a 6) e o que falta para a Onda D (a a f). Decisões de desenho 14 a 16 (16: Onda D na mãe). Perguntas ao dono revistas (7). Tarefas R1 a R7 para o @dev. Revalidação GO 9/10. **Status: Ready for Review → Ready.** QA Results e Dev Agent Record não editados. Remissão mínima na story-mãe. | @po |
 
 ## Respondido pelo dono e efeito nesta story
 
@@ -692,17 +940,80 @@ O DIL-ELE-01, o TEST-ELE-08 e o UX-ELE-10 não precisam do dono.
 | 9 `TXT-P-02` | "pode trocar sim" | AC13 |
 | 10 Dois avisos de ECG | "quais são os avisos?"; com os dois textos mostrados, em 2026-12-04: "Deixa o só o texto do bsava" | AC23: `TXT-CA-07` sai (revogação 2) |
 | (2026-12-04) Total do bicarbonato em mL | "aparece o total e as faixas tb descrito separadas" | AC7 (c): total em mL em linha própria, rotulado total; faixa em outra linha |
+| (2026-12-04) Diluente 0 | "1 sim" | AC25 e AC26: diluente 0 (ou os dois campos vazios) = sem diluição; 1.2.1 |
+| (2026-12-04) Diluição do bicarbonato | "A diluição deve ser informada para cada uma das faixas de dose do bicarbonato 25% 50% indicados"; "O volume aspirado será calculado pela ferramenta…"; "Se mexe em um mexe no outro tb…" | AC26 reescrito (dois campos ligados por dose); a antiga pergunta 2 sai |
+| (2026-12-04) Aviso de 60 mEq/L | "1 a" | Decisão clínica do dono, texto atual, sem fonte (seção "Decisões do dono de 2026-12-04") |
+| (2026-12-04) Bryant por capítulo e seção | "2 perfeito se precisar vou procurar mais uma referência…" | Página exata deixa de ser pendência |
+| (2026-12-04) Suporte | "o e-mail do suport e anderflowlabs@gmail.com" | Registrado; arranjo com o `contato@` do rodapé e função de quem responde a confirmar (pergunta 3) |
+| (2026-12-04) Limite do K⁺ do fluido-base (5 ou 4) | "Não precisa de limite do k do fluido base só colocar qual o tipo de fluido e mostrar qto tem de potássio nela" | Revogação 3; AC12 reescrito; CLIN-ELE-05 fechado; 1.2.2 |
+| (2026-12-04) Aprovação e assinatura (1.2.1) | "Aprovado o texto por mim e assinado os casos" | AC22: declaração registrada; falta o listado nos itens 1 a 6 |
 
-**Pendências do dono sem AC nesta story:** itens 8 (canal de incidente e plantão) e 9 (aprovação e assinatura) do material, da `HOMOL-001`; onde cabe o contexto de hipercalemia (escopo novo).
+**Pendências do dono sem AC nesta story:** item 8 (canal de incidente e plantão) do material, que pertence à `HOMOL-001`; a parte formal do item 9 (AC22, itens 1 a 6); onde cabe o contexto de hipercalemia (escopo novo).
 
 ## Perguntas abertas ao dono
 
-Lista única, **renumerada** em 2026-12-04. Cada pergunta diz o que vale até a resposta e o que destrava. Nenhuma foi respondida por agente.
+Lista única, **revista pelo @po em 2026-12-04**, depois das respostas do dono do mesmo dia. Cada item diz o que vale até a resposta e o que destrava. Nenhuma pergunta foi respondida por agente. A coluna "`PARA-O-DONO.md` hoje" mostra o número atual no documento do dono. Na tarefa R6, o @dev renumera o §4 do `PARA-O-DONO.md` para esta ordem.
 
-1. **Referências completas do que está oculto.** (a) **Cloreto de cálcio 10%, 27,2 mg de Ca elementar/mL:** a referência veterinária da tabela de preparações parenterais (obra, edição, ano, página) e a revisão sobre hipoparatireoidismo em cães e gatos (título, autores, ano). (b) **Plasma-Lyte 148:** a apresentação brasileira (fabricante e rótulo ou bula), para entrar na lista com o K⁺ dela. (Até lá: fator 27,2, mg do cloreto e Plasma-Lyte ocultos.) *Destrava:* AC6, AC2 (b), CE02, F06.
+1. **Referências completas do que está oculto.** `PARA-O-DONO.md` hoje: 1.
+   - (a) **Cloreto de cálcio 10%, 27,2 mg de Ca elementar/mL:** a referência veterinária da tabela de preparações parenterais (obra, edição, ano, página) e a revisão sobre hipoparatireoidismo em cães e gatos (título, autores, ano).
+   - (b) **Plasma-Lyte 148:** a apresentação brasileira (fabricante e rótulo ou bula), para entrar na lista com o K⁺ dela.
+   - *Até lá:* fator 27,2, mg do cloreto e Plasma-Lyte ocultos.
+   - *Destrava:* AC6, AC2 (b), CE02 e F06.
+2. **Referência completa das fontes novas.** `PARA-O-DONO.md` hoje: 2.
+   - Título, data ou versão e página de cada bula, rótulo e manual: soluções-base, fosfato VMG, gluconato 10% e NaHCO₃ 8,4%.
+   - O documento de cada aparelho das faixas que continuam: BE, cálcio ionizado e fósforo.
+   - *Até lá:* valores declarados; campos `[PREENCHER — DONO]` no 02 e no 06.
+   - *Destrava:* a marcação formal da conferência e a fonte completa de cada módulo (Onda D).
+3. **Suporte e plantão.** `PARA-O-DONO.md` hoje: 7.
+   - O dono informou o e-mail de suporte `anderflowlabs@gmail.com`, e o rodapé usa `contato@vetdorim.com.br`. Qual dos dois aparece ao usuário e qual recebe o incidente?
+   - Qual é a função de quem responde?
+   - Quem é o responsável de plantão?
+   - *Até lá:* nada vai ao ar.
+   - *Destrava:* o 09 §2, o runbook e a condição 4 da Onda D.
+4. **Confirmar a versão 1.2.2.** Faz parte da 8 de hoje e passa a ser pergunta nova depois do R6.
+   - A diferença em relação à 1.2.1 está no AC22, item 1, e no topo do `PARA-O-DONO.md` depois do R6.
+   - *Até lá:* a declaração "Aprovado o texto por mim e assinado os casos" vale só para a 1.2.1, que não vai ao ar.
+   - *Destrava:* a assinatura da versão a liberar.
+5. **Decisões de desenho que exigem confirmação explícita.** `PARA-O-DONO.md` hoje: 3.
+   - 8: taxa do fosfato em mmol/h na aba de potássio.
+   - 9: casas dos valores novos, todas para baixo, e o campo recalculado da diluição com 2 casas.
+   - 11: limites das faixas incluídos; marcação de conferência desfeita ao mudar o valor; aba de potássio sem ler a de fósforo.
+   - A linha "volume a administrar" das doses diluídas.
+   - *Até lá:* valem como estão.
+   - *Destrava:* AC22, item 4.
+6. **Bicarbonato: mEq com 1 casa e mL com 2 casas para baixo (BM03), com explicação nova.** `PARA-O-DONO.md` hoje: 4.
+   - O dono disse "A questão dos valores truncados eu não entendi direito".
+   - *Até lá:* como está.
+   - *Destrava:* AC22, item 4.
+7. **Dados formais da assinatura.** Resto da 8 de hoje.
+   - Nome e CRMV para o 04, a fixture e o termo.
+   - Justificativa de cada uma das 7 ressalvas do termo.
+   - Data nas linhas "conferência pessoal das fontes" e "verificação da implementação do potássio e dos limites no código".
+   - Módulos a liberar.
+   - Marca `CONFERIDA` nas fontes conferidas.
+   - *Até lá:* nada vai ao ar.
+   - *Destrava:* AC22, itens 2, 3 e 6, e a Onda D.
 
-**Respondidas em 2026-12-04 e retiradas da lista:** os dois avisos de ECG (fica só o texto do BSAVA); o total do bicarbonato em mL (aparece, em linha separada da faixa); e a antiga pergunta 2, diluição do bicarbonato (dois campos ligados por dose, volume final total e diluente; seções finais do material), que destravou o AC26.
+**Podem ser trocadas pelo dono, sem confirmação exigida** (o @qa as classificou sem efeito clínico novo): decisões 10 (volume final menor = inválido), 12 (opção "outro produto" com total incompleto), 13 (código do aviso mantido) e 14 (K⁺ do fluido-base negativo inválido).
 
-**Para confirmar ou trocar na aprovação (AC22, não bloqueiam):** decisões de desenho 8 (taxa do fosfato em mmol/h na aba de potássio), 9 (casas), 10 (volume final menor = inválido), 11 (limites inclusivos; marcação desfeita ao mudar o valor) e 12 (opção "outro produto" com total incompleto); e a divergência de exibição do bicarbonato (mEq arredondado × mL truncado).
+**Continuam da `HOMOL-001`, fora desta story:** `PARA-O-DONO.md` 5 (textos antigos: não bloqueia; todos fora da tela) e 6 (marcação das doses do BSAVA; Schenck como nota ou fora).
 
-**Rastreio com a lista da `HOMOL-001`:** a pergunta 1 daquela lista (fluidos) está atendida pelo AC2 (e pela pergunta 1 daqui, para o Plasma-Lyte); a 2 (fosfato) pelos AC3, AC4, AC24 e AC25; a 3 (cálcio elementar) pelo AC5 e pela pergunta 1; a 4 (bicarbonato em mL) pelo AC7 e pelas perguntas 3 e 4; a 5 (limites) pelos AC8 a AC12; a 6 (textos antigos) pelo AC23 e pela pergunta 2; a 7 (fontes) pelo AC14 e pela pergunta 1. As perguntas 8 e 9 continuam da `HOMOL-001`.
+**Respondidas e retiradas da lista** (tabela "Respondido pelo dono"):
+- os dois avisos de ECG;
+- o total do bicarbonato em mL;
+- a antiga pergunta 2 (diluição do bicarbonato: AC26);
+- o diluente 0 ("1 sim");
+- o aviso de 60 mEq/L ("1 a"; era a 9 do `PARA-O-DONO.md`);
+- a página do Bryant (aceito por capítulo e seção);
+- o limite do K⁺ do fluido-base (revogação 3; fecha o CLIN-ELE-05);
+- a aprovação dos textos e a assinatura dos casos da 1.2.1, em declaração (a parte formal segue nas perguntas 4 e 7).
+
+**Rastreio com a lista da `HOMOL-001`:**
+- 1 (fluidos): AC2 e pergunta 1 daqui;
+- 2 (fosfato): AC3, AC4, AC24 e AC25;
+- 3 (cálcio elementar): AC5 e pergunta 1;
+- 4 (bicarbonato em mL): AC7, AC26 e pergunta 6;
+- 5 (limites): AC8 a AC12, sem faixa do fluido-base desde a revogação 3;
+- 6 (textos antigos): AC23 e `PARA-O-DONO.md` 5;
+- 7 (fontes): AC14 e perguntas 1 e 2;
+- 8 (canal) e 9 (aprovação e assinatura) continuam da `HOMOL-001`, com o estado nas perguntas 3, 4 e 7 daqui.

@@ -11,6 +11,7 @@ import test from 'node:test'
 import {
   DIGITOS_SIGNIFICATIVOS_MAX,
   decimalDoNumero,
+  dividirTruncado,
   decimalDoTexto,
   digitosSignificativos,
   maiorQue,
@@ -113,7 +114,7 @@ test('PARSE-ELE-01: textoSemPerda aceita até 15 dígitos significativos que vol
 })
 
 test('PARSE-ELE-01: o leitor recusa número com perda (mensagem de entrada inválida existente), em vez de arredondar para a fronteira', () => {
-  const k = { weight: '10', fluidRate: '50', bagSize: '250', kclConc: '2.56', kFluidoBase: '0' }
+  const k = { weight: '10', fluidRate: '50', bagSize: '250', kclConc: '2.56', kFluidoBase: '0', fosfatoK: 'nao' }
   // "1,9999999999999999" arredondava para 2,0 (60 e não 80 mEq/L): agora é recusado.
   assert.deepEqual(parsePotassioForm({ ...k, kSerum: '1,9999999999999999' }).errors, { kSerum: ELETROLITOS_FORM_MESSAGES.malformed })
   // Com 15 dígitos continua lido exatamente e fica na faixa < 2,0.
@@ -187,14 +188,16 @@ test('UX-ELE-02: leitor → motor → apresentação nunca exibe notação cient
     if (a.status === 'ok') oks += 1
     exibidos.push(...numerosExibidos(a))
   }
+  // HOMOL-001.2: fora das faixas documentadas (AC8) o valor só segue confirmado; a confirmação
+  // não muda o resultado. BE com mais de uma casa é recusado (AC9 b).
   for (const valor of extremos) {
-    const hc = parseBicarbonatoForm({ baseExcess: `−${valor}`, weight: '10' })
+    const hc = parseBicarbonatoForm({ baseExcess: `−${valor}`, weight: '10', baseExcessConfirmado: 'sim' })
     if (hc.values) anotar(apresentarBicarbonato(calcularBicarbonato(hc.values, 'pilot')))
-    const ca = parseCalcioForm({ especie: 'cao', apresentacao: 'gluconato_10', caIonizado: valor, weight: '10', dose: '1' })
+    const ca = parseCalcioForm({ especie: 'cao', apresentacao: 'gluconato_10', caIonizado: valor, weight: '10', dose: '1', caIonizadoConfirmado: 'sim' })
     if (ca.values) anotar(apresentarCalcio(calcularCalcio(ca.values, 'pilot')))
-    const k = parsePotassioForm({ kSerum: '3', weight: '200', fluidRate: '1', bagSize: '250', kclConc: '2.56', kFluidoBase: valor })
+    const k = parsePotassioForm({ kSerum: '3', weight: '200', fluidRate: '1', bagSize: '250', kclConc: '2.56', kFluidoBase: valor, kFluidoBaseConfirmado: 'sim', fosfatoK: 'nao' })
     if (k.values) anotar(apresentarPotassio(calcularPotassio(k.values, 'pilot')))
-    const p = parseFosforoForm({ fosforoSerico: valor, weight: '200' })
+    const p = parseFosforoForm({ fosforoSerico: valor, weight: '200', fosforoSericoConfirmado: 'sim' })
     if (p.values) anotar(apresentarFosforo(calcularFosforoIV(p.values, 'pilot')))
   }
   assert.ok(oks >= 12, `poucos resultados ok: ${oks}`)
@@ -204,4 +207,28 @@ test('UX-ELE-02: leitor → motor → apresentação nunca exibe notação cient
   assert.ok(ca.status === 'ok' && ca.linhas.some((l) => l.valor === '0,0000001 mmol/L'))
   const caGrande = apresentarCalcio(calcularCalcio({ especie: 'cao', apresentacao: 'gluconato_10', caIonizado: 1e30, pesoKg: 10, doseMlKg: 1 }, 'pilot'))
   assert.ok(caGrande.status === 'ok' && caGrande.linhas.some((l) => l.valor === `1${'0'.repeat(30)} mmol/L`))
+})
+
+test('HOMOL-001.2 (AC15 c): dividirTruncado é exato e trunca na direção do zero (divisões por 1,1 e pelo volume final)', () => {
+  const n = decimalDoNumero
+  // 0,504 ÷ 1,1 = 0,458181…; 1,2 ÷ 1,1 = 1,0909…; 2,2 ÷ 1,1 = 2 exato.
+  assert.deepEqual(dividirTruncado(n(0.504), n(1.1), 2), n(0.45))
+  assert.deepEqual(dividirTruncado(n(0.504), n(1.1), 6), n(0.458181))
+  assert.deepEqual(dividirTruncado(n(1.2), n(1.1), 2), n(1.09))
+  assert.deepEqual(dividirTruncado(n(2.2), n(1.1), 2), n(2))
+  // 5,5 ÷ 20 = 0,275 (caso do dono); 1,85625 ÷ 3 = 0,61875 → 0,618 (nunca 0,619).
+  assert.deepEqual(dividirTruncado(n(5.5), n(20), 3), n(0.275))
+  assert.deepEqual(dividirTruncado(n(1.85625), n(3), 3), n(0.618))
+  // Expoentes que exigem deslocar o divisor; negativo trunca para o zero.
+  assert.deepEqual(dividirTruncado(n(123456), n(0.001), 0), n(123456000))
+  assert.deepEqual(dividirTruncado(n(1e-10), n(3), 2), n(0))
+  assert.deepEqual(dividirTruncado(n(5e20), n(1e-5), 0), n(5e25))
+  assert.deepEqual(dividirTruncado(n(1), n(3e-20), 1), { mantissa: BigInt('333333333333333333333'), expoente: -1 })
+  assert.deepEqual(dividirTruncado(n(-1), n(3), 2), n(-0.33))
+  assert.deepEqual(dividirTruncado(n(0), n(7), 2), n(0))
+  // Ponto flutuante erraria: 0,07 ÷ 1 truncado em 2 casas continua 0,07.
+  assert.deepEqual(dividirTruncado(n(0.07), n(1), 2), n(0.07))
+  assert.throws(() => dividirTruncado(n(1), n(0), 2), /divisão por zero/)
+  assert.throws(() => dividirTruncado(n(1), n(1), -1), /casas inválidas/)
+  assert.throws(() => dividirTruncado(n(1), n(1), 1.5), /casas inválidas/)
 })

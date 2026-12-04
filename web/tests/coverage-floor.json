@@ -33,7 +33,8 @@
     "src/lib/clinical/eletrolitos-state.ts": { "linhas": 95, "branches": 90, "funcoes": 100, "aPartirDe": "HOMOL-001" },
     "src/lib/clinical/eletrolitos-versions.ts": { "linhas": 95, "branches": 90, "funcoes": 100, "aPartirDe": "HOMOL-001" },
     "src/lib/clinical/eletrolitos-apresentacao.ts": { "linhas": 95, "branches": 90, "funcoes": 100, "aPartirDe": "HOMOL-001" },
-    "src/lib/clinical/decimal-exato.ts": { "linhas": 95, "branches": 90, "funcoes": 100, "aPartirDe": "HOMOL-001" }
+    "src/lib/clinical/decimal-exato.ts": { "linhas": 95, "branches": 90, "funcoes": 100, "aPartirDe": "HOMOL-001" },
+    "src/lib/clinical/eletrolitos-produtos.ts": { "linhas": 95, "branches": 90, "funcoes": 100, "aPartirDe": "HOMOL-001.2" }
   },
   "historico": [
     {
@@ -108,6 +109,17 @@
       "por": "@dev (registro; conferência pelo @qa no *qa-gate)",
       "fase": "final",
       "motivo": "Correções do QA gate parcial (CLIN-ELE-01, PARSE-ELE-01, UX-ELE-02): entrada nova src/lib/clinical/decimal-exato.ts (aritmética decimal exata do veredito do teto e da leitura sem perda) em 95/90/100; escopos inalterados; nenhum piso rebaixado",
+      "valores": {
+        "src/lib/**": { "linhasEscopoInteiro": 90, "branches": 90, "funcoes": 92 },
+        "src/app/api/**": { "linhasEscopoInteiro": 91, "branches": 78, "funcoes": 93 }
+      }
+    },
+    {
+      "data": "2026-12-04",
+      "story": "HOMOL-001.2",
+      "por": "@dev (registro; conferência pelo @qa no *qa-gate)",
+      "fase": "final",
+      "motivo": "Complementos da Reposição Eletrolítica (eletrolitos-1.2.0): entrada nova src/lib/clinical/eletrolitos-produtos.ts (catálogo de soluções-base, fosfato VMG, Ca elementar do gluconato, NaHCO₃ 8,4% e faixas de digitação) em 95/90/100; escopos inalterados; nenhum piso rebaixado",
       "valores": {
         "src/lib/**": { "linhasEscopoInteiro": 90, "branches": 90, "funcoes": 92 },
         "src/app/api/**": { "linhasEscopoInteiro": 91, "branches": 78, "funcoes": 93 }

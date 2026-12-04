@@ -108,6 +108,20 @@ export function menorQue(a: DecimalExato, b: DecimalExato): boolean {
 }
 
 /**
+ * Quociente `a ÷ b` TRUNCADO na direção do zero em `casas` casas decimais, exato (BigInt), sem
+ * ponto flutuante (HOMOL-001.2, AC15 c: divisões por 1,1 mmol/mL e pelo volume final; resposta 6
+ * do dono, "Arredonda para Baixo"). Divisor zero e casas inválidas são erro de programação.
+ */
+export function dividirTruncado(a: DecimalExato, b: DecimalExato, casas: number): DecimalExato {
+  if (!Number.isInteger(casas) || casas < 0) throw new Error(`casas inválidas: ${casas}`)
+  if (b.mantissa === ZERO) throw new Error('divisão por zero')
+  const deslocamento = a.expoente - b.expoente + casas
+  const numerador = deslocamento >= 0 ? a.mantissa * DEZ ** BigInt(deslocamento) : a.mantissa
+  const denominador = deslocamento >= 0 ? b.mantissa : b.mantissa * DEZ ** BigInt(-deslocamento)
+  return normalizar(numerador / denominador, -casas) // BigInt: trunca na direção do zero
+}
+
+/**
  * Texto do decimal TRUNCADO (na direção do zero, nunca arredondado) com exatamente `casas` casas
  * decimais fixas, ponto como separador. Exato: nenhum ponto flutuante (resposta 3 do dono para o
  * volume do cálcio; nunca `Math.floor(x × 100) ÷ 100` sobre o double, que erra em 0,07 → 0,06).

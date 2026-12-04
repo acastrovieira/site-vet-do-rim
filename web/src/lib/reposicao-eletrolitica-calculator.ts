@@ -1,6 +1,7 @@
 /**
  * @file reposicao-eletrolitica-calculator.ts
- * Motor novo da Reposição Eletrolítica (`eletrolitos-1.1.0`, HOMOL-001), escrito no caminho
+ * Motor novo da Reposição Eletrolítica (`eletrolitos-1.2.0`: HOMOL-001 e os complementos da
+ * HOMOL-001.2, com o catálogo `clinical/eletrolitos-produtos.ts`), escrito no caminho
  * antigo (AC17 c). O código antigo inteiro foi movido por `git mv` para
  * `reposicao-eletrolitica-legado.ts` (linha de base congelada) e NÃO é importado aqui.
  *
@@ -20,6 +21,7 @@
  */
 import { decimalDoNumero, maiorQue, menorQue, multiplicar, somar } from './clinical/decimal-exato.ts'
 import { engineBlocked, engineOk, isPositiveFinite, type ClinicalEngineResult } from './clinical/engine-result.ts'
+import { CALCIO_ELEMENTAR_MG_POR_ML, FOSFATO_PRODUTOS, NAHCO3_8_4_MEQ_POR_ML, isFosfatoProduto, type FosfatoProduto } from './clinical/eletrolitos-produtos.ts'
 import { ELETROLITOS_ESTADO, eletrolitosLiberado, type EletrolitosEstado } from './clinical/eletrolitos-state.ts'
 import { ELETROLITOS_ENGINE_VERSION, ELETROLITOS_SOURCE_SET_VERSION } from './clinical/eletrolitos-versions.ts'
 
@@ -34,7 +36,7 @@ export const ELETROLITOS_MENSAGENS = {
   ELE_CA_DOSE_FORA_DA_FAIXA: 'Dose fora da faixa de administração inicial para esta espécie e apresentação: a calculadora não calcula o volume.', // TXT-CA-09
   ELE_CA_PRODUTO_PENDENTE: 'Cloreto de cálcio 10% no gato: pendente, a calculadora não calcula.', // TXT-CA-10
   ELE_CA_PRODUTO_DESCONHECIDO: 'Apresentação de cálcio não reconhecida. Escolha gluconato de cálcio 10% ou cloreto de cálcio 10%.', // TXT-CA-11
-  ELE_P_SEM_CALCULO_IV: 'Fósforo sérico de 1,5 a 3,0 mg/dL: sem cálculo intravenoso automático. Considere a via oral; se a via oral não for possível, a decisão é clínica individual.', // TXT-P-02
+  ELE_P_SEM_CALCULO_IV: 'Fósforo sérico de 1,5 a menos de 3,0 mg/dL: sem cálculo intravenoso automático. Considere a via oral; se a via oral não for possível, a decisão é clínica individual.', // TXT-P-02 (trecho da faixa: resposta 9 do dono, HOMOL-001.2)
   ELE_P_SEM_CALCULO_IV_ACIMA: 'Sem cálculo de reposição intravenosa para este valor.', // TXT-P-03, texto do dono (aprovado)
 } as const
 
@@ -94,9 +96,21 @@ export const BAG_SIZES_ML = [100, 250, 500, 1000] as const
 /** Códigos dos avisos fixos do potássio (texto na interface; 01 §6). */
 export const K_AVISOS = {
   diureseFuncaoRenal: 'ELE_K_AVISO_DIURESE_FUNCAO_RENAL', // ELE-K-05 (P2), TXT-K-08
-  infusoesNaoSomadas: 'ELE_K_AVISO_INFUSOES_NAO_SOMADAS', // ELE-K-06, TXT-K-09
+  // ELE-K-06, TXT-K-09: desde a 1.2.0 só "outras infusões" (revogação 1 da HOMOL-001.2: o K⁺ do
+  // fosfato de potássio entra no teto pela pergunta do ELE-K-10). O código foi mantido (decisão 13).
+  infusoesNaoSomadas: 'ELE_K_AVISO_INFUSOES_NAO_SOMADAS',
   concentracaoAcima60: 'ELE_K_AVISO_CONCENTRACAO_ACIMA_60_MEQ_L', // ELE-K-08, TXT-K-11
+  totalIncompletoFosfato: 'ELE_K_AVISO_TOTAL_INCOMPLETO_FOSFATO', // ELE-K-10, TXT-K-12 (material §2)
 } as const
+
+/**
+ * ELE-K-10 (resposta 5 do dono, "entra na soma"; forma a: "a aba de potássio pergunta se o paciente
+ * recebe fosfato de potássio, pede a taxa e soma sozinha"): respostas da pergunta obrigatória, sem
+ * resposta pré-marcada. A terceira vem do material §2 (total de K⁺ incompleto até identificar a
+ * concentração; `[DECISÃO DE DESENHO @po]` 12).
+ */
+export const K_FOSFATO_RESPOSTAS = ['nao', 'fosfato_potassio_vmg', 'outro_produto'] as const
+export type KFosfatoResposta = (typeof K_FOSFATO_RESPOSTAS)[number]
 
 export type EntradaPotassio = {
   /** K⁺ sérico (mEq/L) */
@@ -111,6 +125,25 @@ export type EntradaPotassio = {
   kclConc: number | null
   /** K⁺ do fluido-base (mEq/L); obrigatório, 0 válido */
   kFluidoBaseMeqL: number | null
+  /** ELE-K-10: "O paciente recebe fosfato de potássio?" (uma de `K_FOSFATO_RESPOSTAS`); obrigatória */
+  fosfatoK: string | null
+  /**
+   * ELE-K-10: taxa do fosfato de potássio VMG em mmol/h (`[DECISÃO DE DESENHO @po]` 8); obrigatória e
+   * positiva só com `fosfato_potassio_vmg`; ignorada nas outras respostas. A aba não lê a do fósforo.
+   */
+  fosfatoTaxaMmolH: number | null
+}
+
+/** ELE-K-10, só com o fosfato VMG: brutos para a tela e as entradas que a exibição exata usa. */
+export type PotassioFosfato = {
+  produto: FosfatoProduto
+  taxaMmolH: number
+  /** K⁺ do fosfato (mEq/h) = taxa ÷ 1,1 × 2 (bruto, ponto flutuante) */
+  kMeqH: number
+  /** K⁺ total com o fosfato (mEq/kg/h) = (dose da bolsa + K⁺ do fosfato) ÷ peso (bruto) */
+  kTotalMeqKgH: number
+  pesoKg: number
+  vazaoMlH: number
 }
 
 export type PotassioResultado = {
@@ -124,6 +157,8 @@ export type PotassioResultado = {
   doseMeqKgH: number
   tetoMeqKgH: number
   avisos: string[]
+  /** Só com a resposta "Sim, fosfato de potássio VMG" (ELE-K-10); ausente nas outras. */
+  fosfato?: PotassioFosfato
 }
 
 const CAMPOS_POSITIVOS_K = ['k', 'w', 'fluidRate', 'bagSize', 'kclConc'] as const
@@ -143,6 +178,23 @@ function excedeTetoExato(kclMeqL: number, kBase: number, fluidRate: number, w: n
   )
 }
 
+/**
+ * ELE-K-03 + ELE-K-10 exato, com o K⁺ do fosfato VMG (resposta 5): (KCl + K⁺ base) × vazão ÷ 1000 +
+ * taxa ÷ (mmol/mL) × (mEq/mL) > teto × peso, sem divisão: os dois lados multiplicados por
+ * 1000 × mmol/mL. Estrito; igual ao teto não excede.
+ */
+function excedeTetoComFosfatoExato(kclMeqL: number, kBase: number, fluidRate: number, w: number, taxaMmolH: number, produto: FosfatoProduto): boolean {
+  const { fosfatoMmolPorMl, potassioMeqPorMl } = FOSFATO_PRODUTOS[produto]
+  const mmolPorMl = decimalDoNumero(fosfatoMmolPorMl)
+  const bolsa = multiplicar(somar(decimalDoNumero(kclMeqL), decimalDoNumero(kBase)), decimalDoNumero(fluidRate), mmolPorMl)
+  const fosfato = multiplicar(decimalDoNumero(taxaMmolH), decimalDoNumero(potassioMeqPorMl), MIL)
+  return maiorQue(somar(bolsa, fosfato), multiplicar(decimalDoNumero(K_TETO_MEQ_KG_H), decimalDoNumero(w), MIL, mmolPorMl))
+}
+
+function isKFosfatoResposta(value: unknown): value is KFosfatoResposta {
+  return (K_FOSFATO_RESPOSTAS as readonly unknown[]).includes(value)
+}
+
 export function calcularPotassio(
   entrada: EntradaPotassio,
   estado: EletrolitosEstado = ELETROLITOS_ESTADO,
@@ -150,11 +202,16 @@ export function calcularPotassio(
   if (!eletrolitosLiberado(estado)) return bloqueio('ELE_SUSPENSO') // ELE-GER-03
   const invalidos: string[] = CAMPOS_POSITIVOS_K.filter((campo) => !isPositiveFinite(entrada[campo])) // ELE-GER-01
   if (!isNonNegativeFinite(entrada.kFluidoBaseMeqL)) invalidos.push('kFluidoBaseMeqL') // ELE-K-06
+  // ELE-K-10: resposta obrigatória (sem padrão); com o VMG, taxa obrigatória e positiva.
+  if (!isKFosfatoResposta(entrada.fosfatoK)) invalidos.push('fosfatoK')
+  else if (entrada.fosfatoK === 'fosfato_potassio_vmg' && !isPositiveFinite(entrada.fosfatoTaxaMmolH)) invalidos.push('fosfatoTaxaMmolH')
   if (invalidos.length > 0) return bloqueio('ELE_ENTRADA_INVALIDA', invalidos)
   const k = entrada.k as number
   const w = entrada.w as number
   const fluidRate = entrada.fluidRate as number
   const kBase = entrada.kFluidoBaseMeqL as number
+  const resposta = entrada.fosfatoK as KFosfatoResposta
+  const taxaFosfato = resposta === 'fosfato_potassio_vmg' ? (entrada.fosfatoTaxaMmolH as number) : null
 
   if (k >= K_HIPERCALEMIA_BLOQUEIO_MEQ_L) return bloqueio('ELE_K_HIPERCALEMIA') // ELE-K-04
 
@@ -168,7 +225,11 @@ export function calcularPotassio(
   // exibidos) continuam em ponto flutuante, como antes.
   const concTotalMeqL = faixa.kclMeqL + kBase
   const doseMeqKgH = (concTotalMeqL * fluidRate) / (w * 1000)
-  if (excedeTetoExato(faixa.kclMeqL, kBase, fluidRate, w)) return bloqueio('ELE_K_ACIMA_TETO') // ELE-K-07
+  // ELE-K-10: com o fosfato VMG, o K⁺ dele entra na soma do teto (mesmo bloqueio, sem números).
+  const excede = taxaFosfato === null
+    ? excedeTetoExato(faixa.kclMeqL, kBase, fluidRate, w)
+    : excedeTetoComFosfatoExato(faixa.kclMeqL, kBase, fluidRate, w, taxaFosfato, 'fosfato_potassio_vmg')
+  if (excede) return bloqueio('ELE_K_ACIMA_TETO') // ELE-K-07
 
   // ELE-K-02: KCl da faixa escalado ao frasco e convertido em mL.
   const kclMeqNoFrasco = (faixa.kclMeqL * (entrada.bagSize as number)) / 1000
@@ -177,25 +238,38 @@ export function calcularPotassio(
   const avisoConcentracao = maiorQue(somar(decimalDoNumero(faixa.kclMeqL), decimalDoNumero(kBase)), AVISO_CONCENTRACAO)
   const avisos: string[] = [K_AVISOS.diureseFuncaoRenal, K_AVISOS.infusoesNaoSomadas]
   if (avisoConcentracao) avisos.push(K_AVISOS.concentracaoAcima60)
+  // ELE-K-10 (e): outro produto ou concentração não identificada: o teto usa só a bolsa e o total
+  // de K⁺ é sinalizado como incompleto (material §2).
+  if (resposta === 'outro_produto') avisos.push(K_AVISOS.totalIncompletoFosfato)
+
+  const doseMeqH = (concTotalMeqL * fluidRate) / 1000
+  const valor: PotassioResultado = {
+    faixa: faixa.rotulo,
+    kclMeqL: faixa.kclMeqL,
+    kclMeqNoFrasco,
+    kclMlAdicionar: kclMeqNoFrasco / (entrada.kclConc as number),
+    kFluidoBaseMeqL: kBase,
+    concTotalMeqL,
+    doseMeqH,
+    doseMeqKgH,
+    tetoMeqKgH: K_TETO_MEQ_KG_H,
+    avisos,
+  }
+  if (taxaFosfato !== null) {
+    const produto = FOSFATO_PRODUTOS.fosfato_potassio_vmg
+    const kMeqH = (taxaFosfato / produto.fosfatoMmolPorMl) * produto.potassioMeqPorMl
+    valor.fosfato = { produto: 'fosfato_potassio_vmg', taxaMmolH: taxaFosfato, kMeqH, kTotalMeqKgH: (doseMeqH + kMeqH) / w, pesoKg: w, vazaoMlH: fluidRate }
+  }
 
   return engineOk(
     {
-      value: {
-        faixa: faixa.rotulo,
-        kclMeqL: faixa.kclMeqL,
-        kclMeqNoFrasco,
-        kclMlAdicionar: kclMeqNoFrasco / (entrada.kclConc as number),
-        kFluidoBaseMeqL: kBase,
-        concTotalMeqL,
-        doseMeqH: (concTotalMeqL * fluidRate) / 1000,
-        doseMeqKgH,
-        tetoMeqKgH: K_TETO_MEQ_KG_H,
-        avisos,
-      },
+      value: valor,
       ...VERSOES,
       reviewedRuleIds: [
         'ELE-K-01', 'ELE-K-02', 'ELE-K-03', 'ELE-K-05', 'ELE-K-06', 'ELE-GER-02',
         ...(avisoConcentracao ? ['ELE-K-08'] : []),
+        // Resposta "Não": resultado idêntico ao da 1.1.0 (AC24 f), inclusive as regras revistas.
+        ...(resposta === 'nao' ? [] : ['ELE-K-10']),
       ],
     },
     RESULTADO_INVALIDO,
@@ -219,6 +293,22 @@ export type EntradaBicarbonato = {
   baseExcessMeqL: number | null
   /** peso (kg) */
   pesoKg: number | null
+  /**
+   * ELE-HC-07 (HOMOL-001.2, AC26; correção do dono de 2026-12-04, "Diluição do bicarbonato —
+   * correção do dono"): volume final TOTAL após a diluição (mL) de cada dose indicada, opcional e
+   * independente. Ausente ou null = sem diluição daquela dose. O total (100%) não tem diluição.
+   * Menor que o volume calculado da dose (solução a 8,4%) é entrada inválida; igual é aceito.
+   */
+  volumeFinalDose25Ml?: number | null
+  volumeFinalDose50Ml?: number | null
+}
+
+/** ELE-HC-07: uma dose diluída. Brutos; a tela trunca em decimal exato. */
+export type BicarbonatoDiluicao = {
+  /** volume final informado = volume a administrar (mL) */
+  volumeFinalMl: number
+  /** concentração após a diluição (mEq/mL) = mEq da dose ÷ volume final */
+  concentracaoMeqMl: number
 }
 
 export type BicarbonatoResultado = {
@@ -226,7 +316,25 @@ export type BicarbonatoResultado = {
   resultadoFormulaMeq: number
   dose25Meq: number
   dose50Meq: number
+  /**
+   * ELE-HC-06 (HOMOL-001.2, AC7; resposta 7: "bicarbonato sempre 8,4%"): os mesmos três valores
+   * em mL da solução a 8,4% (1 mEq/mL), brutos. A tela trunca em 2 casas, em decimal exato a partir
+   * do peso e do déficit de base abaixo, nunca destes números.
+   */
+  volume8_4Ml: { total: number; dose25: number; dose50: number }
+  /** Entradas que a exibição exata usa (ELE-HC-06): déficit de base = |BE| e peso, como recebidos. */
+  deficitBaseMeqL: number
+  pesoKg: number
   avisos: string[]
+  /** ELE-HC-07 (AC26): só a dose com volume final informado. */
+  diluicao25?: BicarbonatoDiluicao
+  diluicao50?: BicarbonatoDiluicao
+}
+
+const CAMPOS_DILUICAO_HC = ['volumeFinalDose25Ml', 'volumeFinalDose50Ml'] as const
+
+function informado(valor: number | null | undefined): boolean {
+  return valor !== null && valor !== undefined
 }
 
 const ZERO_EXATO = BigInt(0)
@@ -241,23 +349,52 @@ export function calcularBicarbonato(
     ...(typeof entrada.baseExcessMeqL === 'number' && Number.isFinite(entrada.baseExcessMeqL) ? [] : ['baseExcessMeqL']),
     ...(isPositiveFinite(entrada.pesoKg) ? [] : ['pesoKg']),
   ]
+  // ELE-HC-07 (AC26): volume final informado tem de ser positivo e finito.
+  for (const campo of CAMPOS_DILUICAO_HC) {
+    if (informado(entrada[campo]) && !isPositiveFinite(entrada[campo])) invalidos.push(campo)
+  }
   if (invalidos.length > 0) return bloqueio('ELE_ENTRADA_INVALIDA', invalidos)
   const baseExcess = entrada.baseExcessMeqL as number
   // ELE-HC-04 (resposta 6): só BE < 0 calcula. O sinal é decidido em decimal exato: zero e "−0"
   // (cuja forma decimal é 0) bloqueiam, como qualquer BE positivo.
   if (!(decimalDoNumero(baseExcess).mantissa < ZERO_EXATO)) return bloqueio('ELE_HC_BE_NAO_NEGATIVO', ['baseExcessMeqL'])
   const deficitBaseMeqL = -baseExcess // |BE| com BE < 0
-  const resultadoFormulaMeq = BICARBONATO_COEFICIENTE * (entrada.pesoKg as number) * deficitBaseMeqL
+  const pesoKg = entrada.pesoKg as number
+  const resultadoFormulaMeq = BICARBONATO_COEFICIENTE * pesoKg * deficitBaseMeqL
+  const dose25Meq = resultadoFormulaMeq * BICARBONATO_FRACOES[0]
+  const dose50Meq = resultadoFormulaMeq * BICARBONATO_FRACOES[1]
+  const regras = ['ELE-HC-01', 'ELE-HC-02', 'ELE-HC-03', 'ELE-HC-04', 'ELE-HC-05', 'ELE-HC-06']
+  // ELE-HC-07 (AC26 c): volume final < volume calculado da dose (exato: volume final × 1 mEq/mL <
+  // 0,3 × peso × déficit × fração) é impossível; igual é aceito. Sem número no bloqueio.
+  const totalExato = multiplicar(decimalDoNumero(BICARBONATO_COEFICIENTE), decimalDoNumero(pesoKg), decimalDoNumero(deficitBaseMeqL))
+  const menores = CAMPOS_DILUICAO_HC.filter((campo, i) => {
+    const volumeFinal = entrada[campo]
+    if (!informado(volumeFinal)) return false
+    const doseExata = multiplicar(totalExato, decimalDoNumero(BICARBONATO_FRACOES[i]))
+    return menorQue(multiplicar(decimalDoNumero(volumeFinal as number), decimalDoNumero(NAHCO3_8_4_MEQ_POR_ML)), doseExata)
+  })
+  if (menores.length > 0) return bloqueio('ELE_ENTRADA_INVALIDA', menores)
+  const diluir = (volumeFinal: number | null | undefined, doseMeq: number): BicarbonatoDiluicao | undefined =>
+    informado(volumeFinal) ? { volumeFinalMl: volumeFinal as number, concentracaoMeqMl: doseMeq / (volumeFinal as number) } : undefined
+  const diluicao25 = diluir(entrada.volumeFinalDose25Ml, dose25Meq)
+  const diluicao50 = diluir(entrada.volumeFinalDose50Ml, dose50Meq)
+  if (diluicao25 || diluicao50) regras.push('ELE-HC-07')
   return engineOk(
     {
       value: {
         resultadoFormulaMeq,
-        dose25Meq: resultadoFormulaMeq * BICARBONATO_FRACOES[0],
-        dose50Meq: resultadoFormulaMeq * BICARBONATO_FRACOES[1],
+        dose25Meq,
+        dose50Meq,
+        // ELE-HC-06: mL = mEq ÷ 1 mEq/mL (NaHCO₃ 8,4%).
+        volume8_4Ml: { total: resultadoFormulaMeq / NAHCO3_8_4_MEQ_POR_ML, dose25: dose25Meq / NAHCO3_8_4_MEQ_POR_ML, dose50: dose50Meq / NAHCO3_8_4_MEQ_POR_ML },
+        deficitBaseMeqL,
+        pesoKg,
         avisos: [HC_AVISOS.fracaoLentamente, HC_AVISOS.gasometria30Min],
+        ...(diluicao25 ? { diluicao25 } : {}),
+        ...(diluicao50 ? { diluicao50 } : {}),
       },
       ...VERSOES,
-      reviewedRuleIds: ['ELE-HC-01', 'ELE-HC-02', 'ELE-HC-03', 'ELE-HC-04', 'ELE-HC-05', 'ELE-GER-02'],
+      reviewedRuleIds: [...regras, 'ELE-GER-02'],
     },
     RESULTADO_INVALIDO,
   )
@@ -289,10 +426,15 @@ export const CALCIO_FAIXAS_INICIAIS_ML_KG: {
 /** ELE-CA-01: unidade do cálcio ionizado (resposta 1 do dono, 2026-12-03). */
 export const CALCIO_IONIZADO_UNIDADE = 'mmol/L'
 
+/**
+ * Avisos fixos do cálcio. O antigo aviso de ECG da mãe (`TXT-CA-07`) foi REVOGADO pelo dono em
+ * 2026-12-04 ("Deixa o só o texto do bsava", revogação 2 da HOMOL-001.2): no lugar dele, todo `ok`
+ * recebe o texto de tempo de infusão do BSAVA (ELE-CA-08), que já traz "Monitorar o ECG, se possível".
+ */
 export const CA_AVISOS = {
   interpretarIonizado: 'ELE_CA_AVISO_INTERPRETAR_IONIZADO', // ELE-CA-05, TXT-CA-05
   calcioTotal: 'ELE_CA_AVISO_CALCIO_TOTAL', // ELE-CA-05, TXT-CA-06
-  ecg: 'ELE_CA_AVISO_ECG', // ELE-CA-05, TXT-CA-07
+  tempoInfusao: 'ELE_CA_AVISO_TEMPO_INFUSAO', // ELE-CA-08, TXT-CA-12 (texto do dono)
   soAdministracaoInicial: 'ELE_CA_AVISO_SO_ADMINISTRACAO_INICIAL', // ELE-CA-05, TXT-CA-08
 } as const
 
@@ -323,6 +465,12 @@ export type CalcioResultado = {
    * TRUNCADAS, em decimal exato a partir de `doseMlKg` e `pesoKg`, nunca a partir deste número.
    */
   volumeMl: number
+  /**
+   * ELE-CA-07 (HOMOL-001.2, AC5), só com gluconato de cálcio 10%: mg de Ca elementar = volume EXATO
+   * (dose × peso) × 9,3 mg/mL, bruto. A tela trunca em 2 casas, em decimal exato a partir da dose e
+   * do peso (resposta 6: "usa o volume exato"). Ausente com cloreto (fator oculto, AC6).
+   */
+  caElementarMg?: number
   avisos: string[]
 }
 
@@ -367,6 +515,8 @@ export function calcularCalcio(
     return bloqueio('ELE_CA_DOSE_FORA_DA_FAIXA', ['doseMlKg'])
   }
 
+  const volumeMl = doseMlKg * pesoKg
+  const gluconato = apresentacao === 'gluconato_10'
   return engineOk(
     {
       value: {
@@ -378,11 +528,13 @@ export function calcularCalcio(
         doseMlKg,
         pesoKg,
         faixaMlKg: faixa,
-        volumeMl: doseMlKg * pesoKg,
-        avisos: [CA_AVISOS.interpretarIonizado, CA_AVISOS.calcioTotal, CA_AVISOS.ecg, CA_AVISOS.soAdministracaoInicial],
+        volumeMl,
+        ...(gluconato ? { caElementarMg: volumeMl * CALCIO_ELEMENTAR_MG_POR_ML.gluconato_10 } : {}), // ELE-CA-07
+        // ELE-CA-08: todo `ok` (gluconato cão e gato; cloreto em cão) recebe o texto de infusão.
+        avisos: [CA_AVISOS.interpretarIonizado, CA_AVISOS.calcioTotal, CA_AVISOS.tempoInfusao, CA_AVISOS.soAdministracaoInicial],
       },
       ...VERSOES,
-      reviewedRuleIds: ['ELE-CA-01', 'ELE-CA-02', 'ELE-CA-03', 'ELE-CA-05', 'ELE-CA-06', 'ELE-GER-02'],
+      reviewedRuleIds: ['ELE-CA-01', 'ELE-CA-02', 'ELE-CA-03', 'ELE-CA-05', 'ELE-CA-06', ...(gluconato ? ['ELE-CA-07'] : []), 'ELE-CA-08', 'ELE-GER-02'],
     },
     RESULTADO_INVALIDO,
   )
@@ -413,6 +565,39 @@ export type EntradaFosforoIV = {
   fosforoSericoMgDl: number | null
   /** peso (kg) */
   pesoKg: number | null
+  /**
+   * ELE-P-06 (HOMOL-001.2, AC3): produto de fosfato, opcional. Sem escolha (ausente, null ou ""),
+   * só os mmol ("Enquanto o produto estiver indefinido, mostrar apenas os mmol").
+   */
+  produto?: string | null
+  /**
+   * ELE-P-08 (AC25): volume final após diluição (mL), opcional e só com produto; ausente ou null =
+   * sem diluição. Menor que o volume total do produto (exato) é entrada inválida; igual é aceito.
+   */
+  volumeFinalMl?: number | null
+}
+
+/** ELE-P-06/07/08, só com produto escolhido: brutos para a tela (a tela trunca em decimal exato). */
+export type FosforoProduto = {
+  produto: FosfatoProduto
+  /** volume total do produto a aspirar (mL) = total ÷ mmol/mL */
+  volumeMl: number
+  /** taxa do produto sem diluição (mL/h) = taxa ÷ mmol/mL */
+  taxaMlH: number
+  /** K⁺ fornecido (mEq) = volume × mEq/mL */
+  kMeq: number
+  /** K⁺ por hora (mEq/h) = taxa do produto × mEq/mL */
+  kMeqH: number
+  /** peso como recebido: a tela recalcula total e taxa em decimal exato */
+  pesoKg: number
+  /** ELE-P-08: só com volume final informado */
+  diluicao?: {
+    volumeFinalMl: number
+    /** concentração após a diluição (mmol de fosfato/mL) = total ÷ volume final */
+    concentracaoMmolMl: number
+    /** taxa ajustada (mL/h) = taxa (mmol/h) ÷ concentração após a diluição */
+    taxaMlH: number
+  }
 }
 
 export type FosforoIVResultado = {
@@ -424,34 +609,64 @@ export type FosforoIVResultado = {
   totalMmol: number
   faixaPublicadaMmolKgH: readonly [number, number]
   avisos: string[]
+  /** Só com produto escolhido (AC3); ausente sem produto. */
+  produto?: FosforoProduto
 }
 
 const CAMPOS_P = ['fosforoSericoMgDl', 'pesoKg'] as const
+
+/** Seletor sem escolha (produto de fosfato). */
+function produtoAusente(value: unknown): boolean {
+  return value === null || value === undefined || value === ''
+}
 
 export function calcularFosforoIV(
   entrada: EntradaFosforoIV,
   estado: EletrolitosEstado = ELETROLITOS_ESTADO,
 ): ClinicalEngineResult<FosforoIVResultado> {
   if (!eletrolitosLiberado(estado)) return bloqueio('ELE_SUSPENSO') // ELE-GER-03
-  const invalidos = CAMPOS_P.filter((campo) => !isPositiveFinite(entrada[campo])) // ELE-P-01, ELE-GER-01
+  const invalidos: string[] = CAMPOS_P.filter((campo) => !isPositiveFinite(entrada[campo])) // ELE-P-01, ELE-GER-01
+  const semProduto = produtoAusente(entrada.produto)
+  // ELE-P-06: produto informado fora da lista é entrada inválida (só o VMG existe, resposta 4).
+  if (!semProduto && !isFosfatoProduto(entrada.produto)) invalidos.push('produto')
+  // ELE-P-08: volume final só com produto; informado, tem de ser positivo e finito.
+  const volumeFinalInformado = entrada.volumeFinalMl !== null && entrada.volumeFinalMl !== undefined
+  if (volumeFinalInformado && (semProduto || !isPositiveFinite(entrada.volumeFinalMl))) invalidos.push('volumeFinalMl')
   if (invalidos.length > 0) return bloqueio('ELE_ENTRADA_INVALIDA', invalidos)
   const fosforo = entrada.fosforoSericoMgDl as number
   if (fosforo >= FOSFORO_CORTE_SEM_CALCULO_MG_DL) return bloqueio('ELE_P_SEM_CALCULO_IV_ACIMA') // ELE-P-04
   if (fosforo >= FOSFORO_CORTE_IV_MG_DL) return bloqueio('ELE_P_SEM_CALCULO_IV') // ELE-P-03
-  const taxaMmolH = FOSFORO_TAXA_MMOL_KG_H * (entrada.pesoKg as number) // ELE-P-02
-  return engineOk(
-    {
-      value: {
-        taxaMmolKgH: FOSFORO_TAXA_MMOL_KG_H,
-        taxaMmolH,
-        duracaoH: FOSFORO_DURACAO_H,
-        totalMmol: taxaMmolH * FOSFORO_DURACAO_H,
-        faixaPublicadaMmolKgH: FOSFORO_FAIXA_PUBLICADA_MMOL_KG_H,
-        avisos: [P_AVISOS.indicacaoClinica, P_AVISOS.faixaPublicada, P_AVISOS.novaDosagem6h, P_AVISOS.contraindicacao],
-      },
-      ...VERSOES,
-      reviewedRuleIds: ['ELE-P-01', 'ELE-P-02', 'ELE-P-05', 'ELE-GER-02'],
-    },
-    RESULTADO_INVALIDO,
-  )
+  const pesoKg = entrada.pesoKg as number
+  const taxaMmolH = FOSFORO_TAXA_MMOL_KG_H * pesoKg // ELE-P-02
+  const totalMmol = taxaMmolH * FOSFORO_DURACAO_H
+  const valor: FosforoIVResultado = {
+    taxaMmolKgH: FOSFORO_TAXA_MMOL_KG_H,
+    taxaMmolH,
+    duracaoH: FOSFORO_DURACAO_H,
+    totalMmol,
+    faixaPublicadaMmolKgH: FOSFORO_FAIXA_PUBLICADA_MMOL_KG_H,
+    avisos: [P_AVISOS.indicacaoClinica, P_AVISOS.faixaPublicada, P_AVISOS.novaDosagem6h, P_AVISOS.contraindicacao],
+  }
+  const regras = ['ELE-P-01', 'ELE-P-02', 'ELE-P-05', 'ELE-GER-02']
+  if (!semProduto) {
+    const produto = entrada.produto as FosfatoProduto
+    const { fosfatoMmolPorMl, potassioMeqPorMl } = FOSFATO_PRODUTOS[produto]
+    const volumeMl = totalMmol / fosfatoMmolPorMl // ELE-P-06
+    const taxaMlH = taxaMmolH / fosfatoMmolPorMl
+    valor.produto = { produto, volumeMl, taxaMlH, kMeq: volumeMl * potassioMeqPorMl, kMeqH: taxaMlH * potassioMeqPorMl, pesoKg } // ELE-P-07
+    regras.push('ELE-P-06', 'ELE-P-07')
+    if (volumeFinalInformado) {
+      const volumeFinalMl = entrada.volumeFinalMl as number
+      // ELE-P-08 (c): volume final < volume total do produto (exato: volume final × mmol/mL < total)
+      // é impossível (`[DECISÃO DE DESENHO @po]` 10); igual é aceito. Sem número no bloqueio.
+      const totalExato = multiplicar(decimalDoNumero(FOSFORO_TAXA_MMOL_KG_H), decimalDoNumero(pesoKg), decimalDoNumero(FOSFORO_DURACAO_H))
+      if (menorQue(multiplicar(decimalDoNumero(volumeFinalMl), decimalDoNumero(fosfatoMmolPorMl)), totalExato)) {
+        return bloqueio('ELE_ENTRADA_INVALIDA', ['volumeFinalMl'])
+      }
+      const concentracaoMmolMl = totalMmol / volumeFinalMl
+      valor.produto.diluicao = { volumeFinalMl, concentracaoMmolMl, taxaMlH: taxaMmolH / concentracaoMmolMl }
+      regras.push('ELE-P-08')
+    }
+  }
+  return engineOk({ value: valor, ...VERSOES, reviewedRuleIds: regras }, RESULTADO_INVALIDO)
 }

@@ -39,6 +39,26 @@ const apresentacoes: [string, Apresentacao][] = [
   ...GOLDEN_CALCIO.flatMap((c) => [[c.id, apresentarCalcio(calcularCalcio(c.entrada, 'pilot'))], [`${c.id} blocked`, apresentarCalcio(calcularCalcio(c.entrada))]] as [string, Apresentacao][]),
   ...GOLDEN_FOSFORO.flatMap((c) => [[c.id, apresentarFosforo(calcularFosforoIV(c.entrada, 'pilot'))], [`${c.id} blocked`, apresentarFosforo(calcularFosforoIV(c.entrada))]] as [string, Apresentacao][]),
 ]
+/**
+ * HOMOL-001.2 (AC17 f, AC18): estados novos, com entradas dos golden candidatos (fixture
+ * `GOLDEN_CANDIDATOS_1_2`): fosfato na aba de potássio (KF02, KF04, KF05), fosfato VMG no fósforo
+ * com e sem diluição (PM03, DL02, DL03), diluição das doses do bicarbonato (AC26) e os bloqueios
+ * do cálcio que não podem levar o texto de infusão (TX04, TX05).
+ */
+const K02 = { k: 2.3, w: 10, fluidRate: 50, bagSize: 250, kclConc: 2.56, kFluidoBaseMeqL: 0 }
+const K01 = { ...K02, k: 1.9 }
+apresentacoes.push(
+  ['KF02', apresentarPotassio(calcularPotassio({ ...K02, fosfatoK: 'fosfato_potassio_vmg', fosfatoTaxaMmolH: 0.2 }, 'pilot'))],
+  ['KF04', apresentarPotassio(calcularPotassio({ ...K01, fosfatoK: 'fosfato_potassio_vmg', fosfatoTaxaMmolH: 0.56 }, 'pilot'))],
+  ['KF05', apresentarPotassio(calcularPotassio({ ...K02, fosfatoK: 'outro_produto', fosfatoTaxaMmolH: null }, 'pilot'))],
+  ['PM03', apresentarFosforo(calcularFosforoIV({ fosforoSericoMgDl: 1.4, pesoKg: 10, produto: 'fosfato_potassio_vmg' }, 'pilot'))],
+  ['DL02', apresentarFosforo(calcularFosforoIV({ fosforoSericoMgDl: 1.0, pesoKg: 4.2, produto: 'fosfato_potassio_vmg', volumeFinalMl: 20 }, 'pilot'))],
+  ['DL03', apresentarFosforo(calcularFosforoIV({ fosforoSericoMgDl: 1.0, pesoKg: 4.2, produto: 'fosfato_potassio_vmg', volumeFinalMl: 0.4 }, 'pilot'))],
+  ['HD01', apresentarBicarbonato(calcularBicarbonato({ baseExcessMeqL: -10, pesoKg: 10, volumeFinalDose25Ml: 20, volumeFinalDose50Ml: 30 }, 'pilot'))],
+  ['HD02', apresentarBicarbonato(calcularBicarbonato({ baseExcessMeqL: -10, pesoKg: 10, volumeFinalDose25Ml: 7.4 }, 'pilot'))],
+  ['TX04', apresentarCalcio(calcularCalcio({ especie: 'gato', apresentacao: 'cloreto_10', caIonizado: 1, pesoKg: 4, doseMlKg: 0.05 }, 'pilot'))],
+  ['TX05', apresentarCalcio(calcularCalcio({ especie: 'cao', apresentacao: 'gluconato_10', caIonizado: 1, pesoKg: 10, doseMlKg: 1.6 }, 'pilot'))],
+)
 const HTML_RESULTADOS = apresentacoes.map(([id, a]) => [id, renderizar(componente.ResultadoEletrolitos, { apresentacao: a })] as const)
 
 const TODO_HTML = [HTML_INICIAL, ...Object.values(HTML_ABAS), ...Object.values(HTML_FORMULARIOS), ...HTML_RESULTADOS.map(([, html]) => html)]
@@ -46,26 +66,64 @@ const TODO_HTML = [HTML_INICIAL, ...Object.values(HTML_ABAS), ...Object.values(H
 /** HTML sem marcação: só o texto que a pessoa lê. */
 const textoVisivel = (html: string) => html.replace(/<[^>]+>/g, ' ')
 
-/** AC19: nada revogado, contido ou não decidido (lista da story; textos antigos só voltam com aprovação do dono). */
+/**
+ * AC19 da mãe, reescrito por condição (HOMOL-001.2, AC18 a): estes textos são proibidos em TODO
+ * estado. Seguem proibidos o fator 27,2 e o mg do cloreto, o Plasma-Lyte (AC2 b e AC6 bloqueados),
+ * o aviso de ECG revogado (revogação 2), bomba, seringa, infusão separada e qualquer instrução de
+ * diluição (quando diluir, diluente, proporção).
+ */
 const PROIBIDOS = [
   'mEq/kg/dia', 'MgSO', 'KH₂PO₄', '0,045', 'Grave', 'Moderada', '0,75–1,0', '0,15–0,3', '1,0–2,0', '0,03–0,06', '0,01–0,06',
   '0,25 mEq/kg/h', '0,15 mEq/kg/h', '0,10 mEq/kg/h', '0,05 mEq/kg/h', 'teto da faixa', 'Opção A', 'Opção B', 'mg/kg/h de Ca',
-  '9,3', '27,2', 'Ca elementar', '0,1–3', 'apenas IV central', 'Indicação: pH < 7,1', 'alvo', '6 mL/kg/h', '25 mL/kg/h',
+  '9,3', '27,2', '0,1–3', 'apenas IV central', 'Indicação: pH < 7,1', 'alvo', '6 mL/kg/h', '25 mL/kg/h',
   'Protocolo seguro', 'PROTOCOLO REAJUSTADO',
-  // Onda E: mL de NaHCO₃ e o fator "1 mEq/mL" (HOMOL-001.2); bomba e infusão separada (HOMOL-001.1).
+  // O fator "1 mEq/mL" e o rótulo "NaHCO₃ 8,4%" não são texto de tela (a tela diz "solução a 8,4%").
   'NaHCO₃ 8,4%', '1 mEq/mL', 'infusão separada', 'bomba', 'seringa', 'Déficit de base',
+  // HOMOL-001.2: bloqueados por referência incompleta e revogados.
+  // O campo "volume de diluente adicionado" (decisão do dono) não nomeia diluente nem diz quando diluir.
+  'Plasma-Lyte', 'Baxter', 'Monitorização eletrocardiográfica', 'Diluir', 'diluir', 'proporção', 'água para injeção', 'água estéril', 'diluente:',
 ] as const
 
-test('AC19: nenhum módulo e nenhum estado contém texto ou valor revogado, contido ou não decidido', () => {
+/** Texto de infusão do BSAVA (AC23): só em cálcio `ok` (gluconato em cão ou gato; cloreto em cão). */
+const TEXTO_INFUSAO = 'Administrar lentamente, ao longo de 10–20 minutos'
+
+/** Condições do AC18 a: o que cada estado pode mostrar. */
+function liberadosPor(id: string, html: string): { elementar: boolean; mlBicarbonato: boolean; infusao: boolean } {
+  const ok = !html.includes('Sem resultado')
+  const golden = GOLDEN_CALCIO.find((c) => c.id === id)
+  const gluconato = golden?.entrada.apresentacao === 'gluconato_10'
+  return {
+    elementar: ok && gluconato,
+    mlBicarbonato: ok && (GOLDEN_BICARBONATO.some((c) => c.id === id) || id.startsWith('HD')),
+    infusao: ok && golden !== undefined,
+  }
+}
+
+test('AC19 (reescrito por condição, HOMOL-001.2 AC18): nenhum estado tem texto revogado, contido ou não decidido; o liberado só aparece depois da escolha que o libera', () => {
   assert.ok(HTML_RESULTADOS.length >= 2 * (30 + 8 + 17 + 8))
   const achados: string[] = []
-  for (const html of TODO_HTML) {
+  const formularios = [HTML_INICIAL, ...Object.values(HTML_ABAS), ...Object.values(HTML_FORMULARIOS)].map((html) => ['formulário', html] as const)
+  for (const [id, html] of [...formularios, ...HTML_RESULTADOS]) {
     const texto = textoVisivel(html).replace(/&lt;/g, '<')
-    for (const proibido of PROIBIDOS) if (texto.includes(proibido)) achados.push(proibido)
+    for (const proibido of PROIBIDOS) if (texto.includes(proibido)) achados.push(`${id}: ${proibido}`)
     // Também sem diferenciar maiúsculas para as palavras (ex.: "grave", "moderada", "Alvo").
-    for (const palavra of ['grave', 'moderada', 'alvo', 'elementar', 'opção', 'mgso4', 'magnésio (']) if (texto.toLowerCase().includes(palavra)) achados.push(palavra)
+    for (const palavra of ['grave', 'moderada', 'alvo', 'opção', 'mgso4', 'magnésio (', 'plasma-lyte']) if (texto.toLowerCase().includes(palavra)) achados.push(`${id}: ${palavra}`)
+    const liberado = liberadosPor(id, html)
+    // "Ca elementar" e o mg: só no cálcio `ok` com gluconato (AC5; o cloreto fica oculto, AC6).
+    if (!liberado.elementar && /elementar/i.test(texto)) achados.push(`${id}: elementar`)
+    // Texto de infusão: só no cálcio `ok`; nunca em `blocked` nem fora do cálcio (AC18 c, AC23).
+    if (!liberado.infusao && texto.includes(TEXTO_INFUSAO)) achados.push(`${id}: infusão`)
+    // mL da solução a 8,4%: só no bicarbonato `ok` (AC7); nunca no bloqueio (BM04) nem no formulário.
+    if (!liberado.mlBicarbonato && texto.includes('8,4%')) achados.push(`${id}: 8,4%`)
   }
   assert.deepEqual([...new Set(achados)], [])
+  // E o liberado aparece onde deve: mg em todo gluconato `ok`, infusão em todo cálcio `ok`.
+  for (const caso of GOLDEN_CALCIO) {
+    const html = HTML_RESULTADOS.find(([id]) => id === caso.id)?.[1] ?? ''
+    if (caso.esperado.status !== 'ok') continue
+    assert.ok(html.includes(TEXTO_INFUSAO), `${caso.id}: sem texto de infusão`)
+    assert.equal(html.includes('mg de Ca elementar'), caso.entrada.apresentacao === 'gluconato_10', `${caso.id}: mg`)
+  }
 })
 
 test('AC18/AC19/AC32 c: quatro abas (K⁺, HCO₃⁻, Ca²⁺, fósforo IV) e só a nota do magnésio', () => {
@@ -73,9 +131,10 @@ test('AC18/AC19/AC32 c: quatro abas (K⁺, HCO₃⁻, Ca²⁺, fósforo IV) e s�
   assert.deepEqual(abas, ['Potássio (K⁺)', 'Bicarbonato (HCO₃⁻)', 'Cálcio (Ca²⁺)', 'Fósforo IV'])
   assert.equal((HTML_INICIAL.match(/Magnésio/g) ?? []).length, 1)
   assert.match(HTML_INICIAL, /<p[^>]*>Magnésio não está disponível nesta versão: permanece em revisão clínica\.<\/p>/)
-  // O fósforo só tem fósforo sérico e peso; nada de produto, diluição ou mL (pergunta 12).
+  // HOMOL-001.2 (AC3, AC25): o fósforo ganha o produto (opcional, sem escolha); o volume final só
+  // aparece depois de escolher o produto, nunca no primeiro render.
   const rotulosP = [...HTML_FORMULARIOS.FormularioFosforo.matchAll(/<label[^>]*>([^<]*)</g)].map((m) => m[1])
-  assert.deepEqual(rotulosP, ['Fósforo sérico (mg/dL)', 'Peso (kg)'])
+  assert.deepEqual(rotulosP, ['Fósforo sérico (mg/dL)', 'Peso (kg)', 'Produto de fosfato'])
 })
 
 test('AC23: abas com tablist/tab/aria-selected/aria-controls e painel ligado à aba ativa; sem emoji', () => {
@@ -94,10 +153,19 @@ test('AC23: abas com tablist/tab/aria-selected/aria-controls e painel ligado à 
 
 test('AC20: campos de texto com vírgula decimal, rótulo com unidade ligado ao controle; grupos de opção com legenda', () => {
   const rotulosEsperados: Record<(typeof FORMULARIOS)[number], string[]> = {
-    FormularioPotassio: ['K⁺ sérico (mEq/L)', 'Peso (kg)', 'Vazão do fluido (mL/h)', 'K⁺ do fluido-base (mEq/L)', 'Frasco (mL)', 'Concentração do KCl'],
-    FormularioBicarbonato: ['Base excess (mEq/L)', 'Peso (kg)'],
+    // HOMOL-001.2: solução-base (AC1), rótulo novo do fluido-base (TXT-UI-11) e a pergunta do fosfato (AC24 a).
+    FormularioPotassio: [
+      'K⁺ sérico (mEq/L)', 'Peso (kg)', 'Vazão do fluido (mL/h)', 'Solução-base', 'K⁺ do fluido-base antes de adicionar medicamentos (mEq/L)',
+      'Frasco (mL)', 'Concentração do KCl', 'Não', 'Sim, fosfato de potássio VMG', 'Sim, outro produto ou concentração não identificada',
+    ],
+    // AC26 (decisões do dono de 2026-12-04): por dose indicada, volume final total e diluente, ligados.
+    FormularioBicarbonato: [
+      'Base excess (mEq/L)', 'Peso (kg)',
+      'Dose de 25%: volume final total após diluição (mL)', 'Dose de 25%: volume de diluente adicionado (mL)',
+      'Dose de 50%: volume final total após diluição (mL)', 'Dose de 50%: volume de diluente adicionado (mL)',
+    ],
     FormularioCalcio: ['Cão', 'Gato', 'Gluconato de cálcio 10%', 'Cloreto de cálcio 10%', 'Cálcio ionizado (mmol/L)', 'Peso (kg)', 'Dose IV inicial (mL/kg)'],
-    FormularioFosforo: ['Fósforo sérico (mg/dL)', 'Peso (kg)'],
+    FormularioFosforo: ['Fósforo sérico (mg/dL)', 'Peso (kg)', 'Produto de fosfato'],
   }
   for (const nome of FORMULARIOS) {
     const html = HTML_FORMULARIOS[nome]
@@ -138,7 +206,10 @@ test('I06 (resposta 11): seletores sem opção pré-marcada; a primeira opção 
       assert.ok(opcoes.slice(1).every(([valor]) => valor !== ''), `${nome}: só a primeira é vazia`)
     }
   }
-  assert.equal((HTML_FORMULARIOS.FormularioPotassio.match(/<select/g) ?? []).length, 2)
+  // HOMOL-001.2: frasco, KCl e a solução-base (AC1); a pergunta do fosfato é um grupo de rádios.
+  assert.equal((HTML_FORMULARIOS.FormularioPotassio.match(/<select/g) ?? []).length, 3)
+  assert.equal((HTML_FORMULARIOS.FormularioPotassio.match(/<input[^>]*type="radio"[^>]*name="fosfatoK"/g) ?? []).length, 3)
+  assert.equal((HTML_FORMULARIOS.FormularioFosforo.match(/<select/g) ?? []).length, 1)
 })
 
 test('AC20/AC21: resumo de erros e região viva do resultado montados (vazios) desde o primeiro render', () => {
@@ -171,12 +242,14 @@ test('AC21: resultado com linhas, avisos, versões; bloqueio só com a mensagem 
     assert.match(html, /<h2[^>]*>Resultado<\/h2><dl/, id)
     assert.match(html, /<h3 class="text-sm font-bold text-amber-900">Avisos<\/h3><ul/, id)
     assert.ok((html.match(/<li>/g) ?? []).length >= 2, id)
-    assert.match(html, /Versão do motor: eletrolitos-1\.1\.0 · Conjunto de fontes: eletrolitos-fontes-PENDENTE/, id)
+    assert.match(html, /Versão do motor: eletrolitos-1\.2\.0 · Conjunto de fontes: eletrolitos-fontes-PENDENTE/, id)
   }
   const k01 = HTML_RESULTADOS.find(([id]) => id === 'ELE-G-K01')?.[1] ?? ''
   for (const pedaco of ['20,0 mEq (7,81 mL)', '80,00 mEq/L', '4,000 mEq/h · 0,400 mEq/kg/h', 'teto de 0,5 mEq/kg/h sobre o K total', 'Concentração final de K⁺ acima de 60 mEq/L']) {
     assert.ok(k01.includes(pedaco), pedaco)
   }
+  // Estados novos (HOMOL-001.2): os bloqueios também só têm a mensagem e o aviso fixo.
+  for (const id of ['KF04', 'DL03', 'HD02', 'TX04', 'TX05']) assert.ok(HTML_RESULTADOS.find(([i]) => i === id)?.[1].includes('Sem resultado'), id)
   const blocked = HTML_RESULTADOS.filter(([id]) => id.endsWith(' blocked'))
   const totalGolden = GOLDEN_POTASSIO.length + GOLDEN_BICARBONATO.length + GOLDEN_CALCIO.length + GOLDEN_FOSFORO.length
   assert.ok(blocked.length === totalGolden && blocked.every(([, html]) => html.includes('Calculadora indisponível: em revisão clínica.')))
@@ -317,7 +390,8 @@ test('AC36 (b, e): aviso fixo fora do painel em todas as 4 abas (primeiro render
     [...ABAS],
   )
   const totalGolden = GOLDEN_POTASSIO.length + GOLDEN_BICARBONATO.length + GOLDEN_CALCIO.length + GOLDEN_FOSFORO.length
-  assert.equal(HTML_RESULTADOS.length, 2 * totalGolden)
+  // 2 por golden da mãe (pilot e blocked) + os 10 estados novos da HOMOL-001.2 (AC17 e).
+  assert.equal(HTML_RESULTADOS.length, 2 * totalGolden + 10)
   let ok = 0
   let blocked = 0
   for (const [id, html] of HTML_RESULTADOS) {

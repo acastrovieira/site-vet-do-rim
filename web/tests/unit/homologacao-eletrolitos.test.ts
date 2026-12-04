@@ -48,7 +48,9 @@ const PILOTO: EletrolitosEstado = 'pilot'
 const SPEC = readFileSync(resolve(import.meta.dirname, '../../../docs/clinical/eletrolitos/01-especificacao-clinica.md'), 'utf8')
 
 const AVISOS_HC = ['ELE_HC_AVISO_FRACAO_LENTAMENTE', 'ELE_HC_AVISO_GASOMETRIA_30_MIN']
-const AVISOS_CA = ['ELE_CA_AVISO_INTERPRETAR_IONIZADO', 'ELE_CA_AVISO_CALCIO_TOTAL', 'ELE_CA_AVISO_ECG', 'ELE_CA_AVISO_SO_ADMINISTRACAO_INICIAL']
+// HOMOL-001.2 (revogação 2, decisão do dono de 2026-12-04): sai o aviso de ECG (`TXT-CA-07`) e
+// entra o texto de infusão do BSAVA (ELE-CA-08, `TXT-CA-12`) na mesma posição.
+const AVISOS_CA = ['ELE_CA_AVISO_INTERPRETAR_IONIZADO', 'ELE_CA_AVISO_CALCIO_TOTAL', 'ELE_CA_AVISO_TEMPO_INFUSAO', 'ELE_CA_AVISO_SO_ADMINISTRACAO_INICIAL']
 const AVISOS_P = ['ELE_P_AVISO_INDICACAO_CLINICA', 'ELE_P_AVISO_FAIXA_PUBLICADA', 'ELE_P_AVISO_NOVA_DOSAGEM_6H', 'ELE_P_AVISO_CONTRAINDICACAO']
 
 /** `blocked` só com os campos do contrato, nenhum número em lugar nenhum. */
@@ -89,7 +91,10 @@ test('o motor novo não tem maxRate, opções A/B, vazão máxima, fatores 9,3/2
     assert.doesNotMatch(semComentario, proibido, String(proibido))
   }
   assert.doesNotMatch(fonte, /from ['"][^'"]*legado/)
-  assert.deepEqual(Object.keys(motor).filter((k) => /magnes|fosfat|Legado/i.test(k)), [])
+  assert.deepEqual(Object.keys(motor).filter((k) => /magnes|Legado/i.test(k)), [])
+  // HOMOL-001.2 (AC24): a única exportação de fosfato do motor é a lista de respostas da aba de
+  // potássio; o produto e as constantes do VMG vivem no catálogo (`eletrolitos-produtos.ts`).
+  assert.deepEqual(Object.keys(motor).filter((k) => /fosfat/i.test(k)), ['K_FOSFATO_RESPOSTAS'])
 })
 
 // ─── Potássio ───────────────────────────────────────────────────────────────
@@ -132,7 +137,7 @@ test('potássio, D-T2: dose matematicamente igual ao teto não excede, sem toler
   // Na ordem anterior, 60 × (50 ÷ 6) ÷ 1000 dava 0,5000000000000001 e bloqueava. O motor
   // multiplica antes de dividir: 60 × 50 ÷ (6 × 1000) = 0,5 exato (decisão do dono: igual não excede).
   assert.equal((60 * (50 / 6)) / 1000, 0.5000000000000001)
-  const r = calcularPotassio({ k: 2.3, w: 6, fluidRate: 50, bagSize: 250, kclConc: 2.56, kFluidoBaseMeqL: 0 }, PILOTO)
+  const r = calcularPotassio({ k: 2.3, w: 6, fluidRate: 50, bagSize: 250, kclConc: 2.56, kFluidoBaseMeqL: 0, fosfatoK: 'nao', fosfatoTaxaMmolH: null }, PILOTO)
   assert.equal(r.status, 'ok')
   if (r.status === 'ok') {
     assert.equal(r.value.doseMeqKgH, 0.5)
@@ -140,17 +145,17 @@ test('potássio, D-T2: dose matematicamente igual ao teto não excede, sem toler
   }
   // Outras igualdades exatas com vazão ÷ peso não representável em binário.
   for (const [kclK, w, fluidRate] of [[2.3, 3, 25], [2.3, 12, 100], [1.9, 7, 43.75], [4, 3, 75], [2.8, 9, 112.5]] as const) {
-    const ok = calcularPotassio({ k: kclK, w, fluidRate, bagSize: 250, kclConc: 2.56, kFluidoBaseMeqL: 0 }, PILOTO)
+    const ok = calcularPotassio({ k: kclK, w, fluidRate, bagSize: 250, kclConc: 2.56, kFluidoBaseMeqL: 0, fosfatoK: 'nao', fosfatoTaxaMmolH: null }, PILOTO)
     assert.equal(ok.status, 'ok', `${kclK} ${w} ${fluidRate}`)
     if (ok.status === 'ok') assert.equal(ok.value.doseMeqKgH, 0.5, `${kclK} ${w} ${fluidRate}`)
   }
   // Logo acima continua excedendo (o teto não foi relaxado).
-  assertBloqueadoSemNumero(calcularPotassio({ k: 2.3, w: 6, fluidRate: 50.01, bagSize: 250, kclConc: 2.56, kFluidoBaseMeqL: 0 }, PILOTO), 'ELE_K_ACIMA_TETO', '50,01')
-  assertBloqueadoSemNumero(calcularPotassio({ k: 3.0, w: 10, fluidRate: 180, bagSize: 250, kclConc: 2.56, kFluidoBaseMeqL: 0 }, PILOTO), 'ELE_K_ACIMA_TETO', '0,504')
+  assertBloqueadoSemNumero(calcularPotassio({ k: 2.3, w: 6, fluidRate: 50.01, bagSize: 250, kclConc: 2.56, kFluidoBaseMeqL: 0, fosfatoK: 'nao', fosfatoTaxaMmolH: null }, PILOTO), 'ELE_K_ACIMA_TETO', '50,01')
+  assertBloqueadoSemNumero(calcularPotassio({ k: 3.0, w: 10, fluidRate: 180, bagSize: 250, kclConc: 2.56, kFluidoBaseMeqL: 0, fosfatoK: 'nao', fosfatoTaxaMmolH: null }, PILOTO), 'ELE_K_ACIMA_TETO', '0,504')
 })
 
 test('potássio: K⁺ ≥ 5,0 bloqueia mesmo com todos os outros campos válidos; 4,99 calcula; fronteira ↓', () => {
-  const base = { w: 10, fluidRate: 50, bagSize: 250, kclConc: 2.56, kFluidoBaseMeqL: 0 }
+  const base = { w: 10, fluidRate: 50, bagSize: 250, kclConc: 2.56, kFluidoBaseMeqL: 0, fosfatoK: 'nao', fosfatoTaxaMmolH: null }
   for (const k of [5, 5.0000001, 6, 8, 1e6]) assertBloqueadoSemNumero(calcularPotassio({ ...base, k }, PILOTO), 'ELE_K_HIPERCALEMIA', String(k))
   assert.equal(calcularPotassio({ ...base, k: 4.99 }, PILOTO).status, 'ok')
   const kcl = (k: number) => {
@@ -161,7 +166,7 @@ test('potássio: K⁺ ≥ 5,0 bloqueia mesmo com todos os outros campos válidos
 })
 
 test('potássio: K⁺ do fluido-base obrigatório (0 válido) e entradas inválidas com o campo indicado', () => {
-  const base = { k: 2.3, w: 10, fluidRate: 50, bagSize: 250, kclConc: 2.56, kFluidoBaseMeqL: 0 }
+  const base = { k: 2.3, w: 10, fluidRate: 50, bagSize: 250, kclConc: 2.56, kFluidoBaseMeqL: 0, fosfatoK: 'nao', fosfatoTaxaMmolH: null }
   assert.equal(calcularPotassio(base, PILOTO).status, 'ok')
   for (const kFluidoBaseMeqL of [null, -1, -0.0001, Number.NaN, Number.POSITIVE_INFINITY]) {
     const r = calcularPotassio({ ...base, kFluidoBaseMeqL }, PILOTO)
@@ -177,15 +182,16 @@ test('potássio: K⁺ do fluido-base obrigatório (0 válido) e entradas inváli
       if (r.status === 'blocked') assert.deepEqual(r.missingOrInvalidFields, [campo])
     }
   }
-  const todos = calcularPotassio({ k: null, w: null, fluidRate: null, bagSize: null, kclConc: null, kFluidoBaseMeqL: null }, PILOTO)
+  // HOMOL-001.2 (AC24 a, KF06): a resposta sobre o fosfato também é obrigatória, sem padrão.
+  const todos = calcularPotassio({ k: null, w: null, fluidRate: null, bagSize: null, kclConc: null, kFluidoBaseMeqL: null, fosfatoK: null, fosfatoTaxaMmolH: null }, PILOTO)
   assert.ok(todos.status === 'blocked')
-  if (todos.status === 'blocked') assert.deepEqual(todos.missingOrInvalidFields, ['k', 'w', 'fluidRate', 'bagSize', 'kclConc', 'kFluidoBaseMeqL'])
+  if (todos.status === 'blocked') assert.deepEqual(todos.missingOrInvalidFields, ['k', 'w', 'fluidRate', 'bagSize', 'kclConc', 'kFluidoBaseMeqL', 'fosfatoK'])
   // Resultado não finito (overflow) vira entrada inválida, nunca número.
   assertBloqueadoSemNumero(calcularPotassio({ ...base, w: 1e308, fluidRate: 1e-300, bagSize: 1e308, kclConc: 1e-308 }, PILOTO), 'ELE_ENTRADA_INVALIDA', 'overflow')
 })
 
 test('potássio: aviso de concentração (ELE-K-08) sempre que KCl + fluido-base > 60 mEq/L, estrito, em qualquer faixa; cálculo e teto iguais', () => {
-  const base = { w: 10, fluidRate: 50, bagSize: 250, kclConc: 2.56, kFluidoBaseMeqL: 0 }
+  const base = { w: 10, fluidRate: 50, bagSize: 250, kclConc: 2.56, kFluidoBaseMeqL: 0, fosfatoK: 'nao', fosfatoTaxaMmolH: null }
   const avisos = (k: number, extra: object = {}) => {
     const r = calcularPotassio({ ...base, k, ...extra }, PILOTO)
     return r.status === 'ok' ? r.value.avisos.includes('ELE_K_AVISO_CONCENTRACAO_ACIMA_60_MEQ_L') : null
@@ -237,7 +243,7 @@ test('potássio, propriedades: dobrar peso e vazão mantém a dose por kg; K do 
     for (const w of [1, 2.5, 4.2, 10, 33]) {
       for (const fluidRate of [1, 5, 12.5, 20]) {
         for (const bagSize of motor.BAG_SIZES_ML) {
-          const entrada = { k, w, fluidRate, bagSize, kclConc: 2.56, kFluidoBaseMeqL: 0 }
+          const entrada = { k, w, fluidRate, bagSize, kclConc: 2.56, kFluidoBaseMeqL: 0, fosfatoK: 'nao', fosfatoTaxaMmolH: null }
           const r1 = calcularPotassio(entrada, PILOTO)
           const r2 = calcularPotassio({ ...entrada, w: w * 2, fluidRate: fluidRate * 2 }, PILOTO)
           assert.equal(r1.status, r2.status, JSON.stringify(entrada))
@@ -432,7 +438,7 @@ test('fósforo: cortes 1,5 e 3,0 (inclusivos para o bloqueio), mensagem exata do
   assertBloqueadoSemNumero(r(1, 1e308 * 10), 'ELE_ENTRADA_INVALIDA', 'peso infinito')
 })
 
-test('fósforo, propriedade: nenhuma entrada produz taxa ≠ 0,02 mmol/kg/h; 0,045, produto, diluição e mL não existem', () => {
+test('fósforo, propriedade: nenhuma entrada produz taxa ≠ 0,02 mmol/kg/h; 0,045 não existe; sem produto, nada de mL, K⁺ ou diluição (AC3)', () => {
   for (const p of [0.01, 0.3, 0.5, 0.9, 1, 1.2, 1.49]) {
     for (const pesoKg of [0.5, 1, 2.5, 4.2, 10, 33, 200]) {
       const r = calcularFosforoIV({ fosforoSericoMgDl: p, pesoKg }, PILOTO)

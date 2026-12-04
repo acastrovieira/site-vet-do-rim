@@ -5,11 +5,18 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 
 import { ELETROLITOS_ESTADO, eletrolitosLiberado, type EletrolitosEstado } from '../../src/lib/clinical/eletrolitos-state.ts'
-import { ELETROLITOS_ENGINE_VERSION, ELETROLITOS_SOURCE_SET_VERSION } from '../../src/lib/clinical/eletrolitos-versions.ts'
+import {
+  ELETROLITOS_ENGINE_VERSION,
+  ELETROLITOS_SOURCE_SET_VERSION,
+  ELETROLITOS_VERSOES_ANTERIORES,
+} from '../../src/lib/clinical/eletrolitos-versions.ts'
 
-test('versões congeladas: eletrolitos-1.1.0 e conjunto de fontes PENDENTE', () => {
-  assert.equal(ELETROLITOS_ENGINE_VERSION, 'eletrolitos-1.1.0')
+test('versões congeladas: eletrolitos-1.2.0 (HOMOL-001.2, AC15) e conjunto de fontes PENDENTE', () => {
+  assert.equal(ELETROLITOS_ENGINE_VERSION, 'eletrolitos-1.2.0')
   assert.equal(ELETROLITOS_SOURCE_SET_VERSION, 'eletrolitos-fontes-PENDENTE')
+  // Histórico: 1.0.0 e 1.1.0 nunca assinadas; a vigente não repete uma anterior.
+  assert.deepEqual(ELETROLITOS_VERSOES_ANTERIORES, ['eletrolitos-1.0.0', 'eletrolitos-1.1.0'])
+  assert.ok(!(ELETROLITOS_VERSOES_ANTERIORES as readonly string[]).includes(ELETROLITOS_ENGINE_VERSION))
 })
 
 test('estado versionado nasce blocked (Onda B; só o dono libera, AC27/AC28)', () => {

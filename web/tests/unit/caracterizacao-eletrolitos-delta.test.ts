@@ -91,7 +91,7 @@ const comparavelAntigo = (o: Antigo) =>
 
 function rodar(entrada: (typeof CASOS_POTASSIO)[number]['entrada']) {
   return calcularPotassio(
-    { k: entrada.kSerum, w: entrada.weight, fluidRate: entrada.fluidRate, bagSize: entrada.bagSize, kclConc: entrada.kclConc, kFluidoBaseMeqL: 0 },
+    { k: entrada.kSerum, w: entrada.weight, fluidRate: entrada.fluidRate, bagSize: entrada.bagSize, kclConc: entrada.kclConc, kFluidoBaseMeqL: 0, fosfatoK: 'nao', fosfatoTaxaMmolH: null },
     'pilot',
   )
 }

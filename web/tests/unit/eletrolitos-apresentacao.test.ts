@@ -107,21 +107,29 @@ test('potássio: K01–K30 na tela com os textos exibidos da fixture, P2, infus�
   }
 })
 
-test('bicarbonato: B01–B10 como "de X a Y mEq" (25% e 50%) e o total como total, não dose (TXT-HC-07); nenhum mL; avisos', () => {
+test('bicarbonato: B01–B10 como "de X a Y mEq" (25% e 50%) e o total como total, não dose (TXT-HC-07); mL de 8,4% em linhas próprias (AC7); avisos', () => {
   for (const caso of GOLDEN_BICARBONATO) {
     const a = apresentarBicarbonato(calcularBicarbonato(caso.entrada, 'pilot'))
     if (caso.esperado.status === 'blocked') {
       assertBloqueio(a, caso.esperado.reasonCode as keyof typeof ELETROLITOS_MENSAGENS, caso.id)
+      // Bloqueio (BE ≥ 0): nenhum mL (BM04).
+      assert.ok(!/mL/.test(JSON.stringify(a)), `${caso.id}: volume exibido no bloqueio`)
       continue
     }
     assertOk(a, caso.id)
     const { totalMeq, dose25Meq, dose50Meq } = caso.esperado.exibido
-    assert.deepEqual(a.linhas, [{ rotulo: 'NaHCO₃', valor: `de ${dose25Meq} a ${dose50Meq} mEq` }], caso.id)
+    const ml = caso.esperado.exibidoMl
+    // HOMOL-001.2, AC7 (b, c): faixa em mL em linha própria e identificada; o total (100%) em mL em
+    // outra linha, rotulado como total e não como dose. Sem diluição informada, nada de diluição.
+    assert.deepEqual(a.linhas, [
+      { rotulo: 'NaHCO₃', valor: `de ${dose25Meq} a ${dose50Meq} mEq` },
+      { rotulo: 'Volume a aspirar da solução a 8,4%', valor: `de ${ml.dose25Ml} a ${ml.dose50Ml} mL (faixa de 25% a 50%)` },
+      { rotulo: 'Total da fórmula (100%) em volume, não é dose', valor: `${ml.totalMl} mL` },
+    ], caso.id)
     // O total (100%) fica fora da linha dos extremos, com o rótulo "não é dose" (resposta 7).
     assert.equal(a.nota, `Total calculado pela fórmula (100%), não é dose: ${totalMeq} mEq`, caso.id)
     assert.ok(!/dose de|Dose/.test(a.nota ?? ''), `${caso.id}: total rotulado como dose`)
-    // Nenhum volume em mL (NaHCO₃ 8,4% é HOMOL-001.2).
-    assert.ok(!/mL/.test(JSON.stringify(a)), `${caso.id}: volume exibido`)
+    assert.ok(!/dilu/i.test(JSON.stringify(a)), `${caso.id}: diluição sem volume final`)
     assert.deepEqual(a.avisos, [TEXTOS_INTERFACE['TXT-HC-05'], TEXTOS_INTERFACE['TXT-HC-06']], caso.id)
     assert.equal(a.versoes, VERSOES, caso.id)
   }
@@ -143,12 +151,17 @@ test('cálcio: C01–C29; volume com 2 casas truncadas em decimal exato (respost
       { rotulo: 'Espécie e apresentação', valor: `${especie} · ${produto}` },
       { rotulo: 'Cálcio ionizado', valor: `${ionizado} mmol/L` },
       { rotulo: 'Volume (mL)', valor: `${caso.esperado.exibido.volumeMl} mL` },
+      // HOMOL-001.2, AC5: Ca elementar só com gluconato 10% (cloreto oculto, AC6).
+      ...(caso.esperado.exibido.caElementarMg === undefined ? [] : [{ rotulo: 'Cálcio elementar', valor: `${caso.esperado.exibido.caElementarMg} mg de Ca elementar` }]),
     ], caso.id)
+    assert.equal(caso.esperado.exibido.caElementarMg !== undefined, caso.entrada.apresentacao === 'gluconato_10', `${caso.id}: mg só no gluconato`)
     if (r.status === 'ok') assert.equal(exibirVolumeCalcio(r.value), caso.esperado.exibido.volumeMl, caso.id)
     // Sempre 2 casas fixas, e nunca acima do produto exato (truncar, nunca para cima).
     assert.match(caso.esperado.exibido.volumeMl, /^\d+,\d{2}$/, caso.id)
     assert.ok(!a.linhas.some((l) => l.valor.includes('PENDENTE')), `${caso.id}: PENDENTE`)
-    assert.deepEqual(a.avisos, ['TXT-CA-05', 'TXT-CA-06', 'TXT-CA-07', 'TXT-CA-08'].map((id) => TEXTOS_INTERFACE[id as keyof typeof TEXTOS_INTERFACE]), caso.id)
+    // HOMOL-001.2 (revogação 2): sem `TXT-CA-07` (ECG); o texto de infusão do BSAVA (`TXT-CA-12`) no lugar.
+    assert.deepEqual(a.avisos, ['TXT-CA-05', 'TXT-CA-06', 'TXT-CA-12', 'TXT-CA-08'].map((id) => TEXTOS_INTERFACE[id as keyof typeof TEXTOS_INTERFACE]), caso.id)
+    assert.ok(!('TXT-CA-07' in TEXTOS_INTERFACE), 'TXT-CA-07 revogado')
   }
   // O ionizado não é arredondado nem julgado (sem corte).
   const a = apresentarCalcio(calcularCalcio({ especie: 'gato', apresentacao: 'gluconato_10', caIonizado: 0.987654, pesoKg: 4, doseMlKg: 1 }, 'pilot'))

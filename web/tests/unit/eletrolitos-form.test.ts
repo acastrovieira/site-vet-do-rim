@@ -29,7 +29,7 @@ import {
 import { calcularBicarbonato } from '../../src/lib/reposicao-eletrolitica-calculator.ts'
 import { GOLDEN_ENTRADAS_INVALIDAS } from './support/homologacao/eletrolitos.golden.ts'
 
-const K_OK = { kSerum: '2,5', weight: '10', fluidRate: '50', bagSize: '250', kclConc: '2.56', kFluidoBase: '0' }
+const K_OK = { kSerum: '2,5', weight: '10', fluidRate: '50', bagSize: '250', kclConc: '2.56', kFluidoBase: '0', fosfatoK: 'nao' }
 const CA_OK = { especie: 'cao', apresentacao: 'gluconato_10', caIonizado: '1', weight: '10', dose: '1' }
 const MALFORMADOS = ['1e', '--5', '1,2,3', '-1', '−1', 'abc', '1.234,5']
 const VAZIOS = ['', '  ', null, undefined]
@@ -124,7 +124,7 @@ test('I04: cada limite preservado vale em min e max e recusa logo abaixo e logo 
 })
 
 test('potássio: valores no formato do motor novo; frasco e KCl só da lista', () => {
-  assert.deepEqual(parsePotassioForm(K_OK), { errors: {}, values: { k: 2.5, w: 10, fluidRate: 50, bagSize: 250, kclConc: 2.56, kFluidoBaseMeqL: 0 } })
+  assert.deepEqual(parsePotassioForm(K_OK), { errors: {}, values: { k: 2.5, w: 10, fluidRate: 50, bagSize: 250, kclConc: 2.56, kFluidoBaseMeqL: 0, fosfatoK: 'nao', fosfatoTaxaMmolH: null } })
   for (const bagSize of ['100', '250', '500', '1000']) assert.equal(parsePotassioForm({ ...K_OK, bagSize }).values?.bagSize, Number(bagSize))
   assert.equal(parsePotassioForm({ ...K_OK, kclConc: '1,34' }).values?.kclConc, 1.34)
   for (const bagSize of ['300', '0', 'x']) assert.equal(parsePotassioForm({ ...K_OK, bagSize }).errors.bagSize, MSG.notAnOption, bagSize)
@@ -136,7 +136,8 @@ test('potássio: valores no formato do motor novo; frasco e KCl só da lista', (
   }
   const tudoErrado = parsePotassioForm({ kSerum: '', weight: '1e', fluidRate: '501', bagSize: '1', kclConc: '', kFluidoBase: '-1' })
   assert.equal(tudoErrado.values, null)
-  assert.deepEqual(Object.keys(tudoErrado.errors).sort(), ['bagSize', 'fluidRate', 'kFluidoBase', 'kSerum', 'kclConc', 'weight'])
+  // HOMOL-001.2 (AC24 a): a pergunta do fosfato também é obrigatória, sem padrão.
+  assert.deepEqual(Object.keys(tudoErrado.errors).sort(), ['bagSize', 'fluidRate', 'fosfatoK', 'kFluidoBase', 'kSerum', 'kclConc', 'weight'])
 })
 
 test('I07: base excess com sinal ("−" U+2212 e "-" hífen); zero e positivo são lidos (o motor bloqueia); sem HCO₃⁻ medido nem alvo', () => {

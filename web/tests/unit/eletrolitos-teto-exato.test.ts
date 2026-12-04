@@ -59,7 +59,7 @@ function oraculoExcede(t: { k: string; w: string; r: string; base: string }): bo
 type Veredito = 'libera' | 'teto'
 
 function vereditoDoMotor(t: { k: string; w: string; r: string; base: string }): Veredito {
-  const lido = parsePotassioForm({ kSerum: t.k, weight: t.w, fluidRate: t.r, bagSize: '250', kclConc: '2.56', kFluidoBase: t.base })
+  const lido = parsePotassioForm({ kSerum: t.k, weight: t.w, fluidRate: t.r, bagSize: '250', kclConc: '2.56', kFluidoBase: t.base, kFluidoBaseConfirmado: 'sim', fosfatoK: 'nao' })
   if (!lido.values) throw new Error(`leitor recusou ${JSON.stringify(t)}: ${JSON.stringify(lido.errors)}`)
   const resultado = calcularPotassio(lido.values, 'pilot')
   if (resultado.status === 'ok') return 'libera'
@@ -194,7 +194,7 @@ test('CLIN-ELE-01: motor chamado direto com números (sonda do @qa, vazão de mu
         if (!/^\d+(?:\.\d+)?$/.test(textoR) || r < 1 || r > 500) continue
         casos += 1
         const excede = oraculoExcede({ k: String(k), w: String(w), r: textoR, base: '0' })
-        const resultado = calcularPotassio({ k, w, fluidRate: r, bagSize: 250, kclConc: 2.56, kFluidoBaseMeqL: 0 }, 'pilot')
+        const resultado = calcularPotassio({ k, w, fluidRate: r, bagSize: 250, kclConc: 2.56, kFluidoBaseMeqL: 0, fosfatoK: 'nao', fosfatoTaxaMmolH: null }, 'pilot')
         const teto = resultado.status === 'blocked' && resultado.reasonCode === 'ELE_K_ACIMA_TETO'
         if (excede !== teto) divergencias.push(`${k} ${w} ${textoR}`)
       }
@@ -215,7 +215,7 @@ function oraculoAviso60(t: { k: string; base: string }): boolean {
 }
 
 function avisoDoMotor(t: { k: string; base: string }): boolean {
-  const lido = parsePotassioForm({ kSerum: t.k, weight: '10', fluidRate: '1', bagSize: '250', kclConc: '2.56', kFluidoBase: t.base })
+  const lido = parsePotassioForm({ kSerum: t.k, weight: '10', fluidRate: '1', bagSize: '250', kclConc: '2.56', kFluidoBase: t.base, kFluidoBaseConfirmado: 'sim', fosfatoK: 'nao' })
   if (!lido.values) throw new Error(`leitor recusou ${JSON.stringify(t)}: ${JSON.stringify(lido.errors)}`)
   const resultado = calcularPotassio(lido.values, 'pilot')
   if (resultado.status !== 'ok') throw new Error(`bloqueio inesperado ${resultado.reasonCode} em ${JSON.stringify(t)}`)
@@ -259,7 +259,7 @@ test('ELE-K-08: motor chamado direto com números logo acima de 60 − KCl (o po
         if (!/^\d+(?:\.\d+)?$/.test(textoBase) || candidato < 0) continue
         casos += 1
         const esperado = oraculoAviso60({ k: faixa.k, base: textoBase })
-        const r = calcularPotassio({ k, w: 10, fluidRate: 1, bagSize: 250, kclConc: 2.56, kFluidoBaseMeqL: candidato }, 'pilot')
+        const r = calcularPotassio({ k, w: 10, fluidRate: 1, bagSize: 250, kclConc: 2.56, kFluidoBaseMeqL: candidato, fosfatoK: 'nao', fosfatoTaxaMmolH: null }, 'pilot')
         const aviso = r.status === 'ok' && r.value.avisos.includes('ELE_K_AVISO_CONCENTRACAO_ACIMA_60_MEQ_L')
         if (aviso !== esperado) divergencias.push(`${faixa.k} + ${textoBase}`)
       }

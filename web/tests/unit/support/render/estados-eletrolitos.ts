@@ -44,6 +44,13 @@ const ESTADOS: EstadoHtml[] = [
   { nome: 'C29 bloqueio apresentação sem escolha', tipo: 'blocked', html: cartao(apresentarCalcio(calcularCalcio(entrada(GOLDEN_CALCIO, 'ELE-G-C29'), 'pilot'))) },
   { nome: 'P01 ok', tipo: 'ok', html: cartao(apresentarFosforo(calcularFosforoIV(entrada(GOLDEN_FOSFORO, 'ELE-G-P01'), 'pilot'))) },
   { nome: 'P04 bloqueio (mensagem do dono)', tipo: 'blocked', html: cartao(apresentarFosforo(calcularFosforoIV(entrada(GOLDEN_FOSFORO, 'ELE-G-P04'), 'pilot'))) },
+  // HOMOL-001.2 (AC17 f): estados novos, com entradas dos golden candidatos.
+  { nome: 'KF02 ok com K⁺ do fosfato no teto', tipo: 'ok', html: cartao(apresentarPotassio(calcularPotassio({ ...entrada(GOLDEN_POTASSIO, 'ELE-G-K02'), fosfatoK: 'fosfato_potassio_vmg', fosfatoTaxaMmolH: 0.2 }, 'pilot'))) },
+  { nome: 'KF05 ok com total de K⁺ incompleto', tipo: 'ok', html: cartao(apresentarPotassio(calcularPotassio({ ...entrada(GOLDEN_POTASSIO, 'ELE-G-K02'), fosfatoK: 'outro_produto' }, 'pilot'))) },
+  { nome: 'BM02/HD01 ok com mL de 8,4% e doses diluídas', tipo: 'ok', html: cartao(apresentarBicarbonato(calcularBicarbonato({ ...entrada(GOLDEN_BICARBONATO, 'ELE-G-B01'), volumeFinalDose25Ml: 20, volumeFinalDose50Ml: 30 }, 'pilot'))) },
+  { nome: 'CE05/TX01 ok com Ca elementar e texto de infusão', tipo: 'ok', html: cartao(apresentarCalcio(calcularCalcio(entrada(GOLDEN_CALCIO, 'ELE-G-C01'), 'pilot'))) },
+  { nome: 'DL02 ok com fosfato VMG diluído', tipo: 'ok', html: cartao(apresentarFosforo(calcularFosforoIV({ fosforoSericoMgDl: 1, pesoKg: 4.2, produto: 'fosfato_potassio_vmg', volumeFinalMl: 20 }, 'pilot'))) },
+  { nome: 'DL03 bloqueio volume final menor', tipo: 'blocked', html: cartao(apresentarFosforo(calcularFosforoIV({ fosforoSericoMgDl: 1, pesoKg: 4.2, produto: 'fosfato_potassio_vmg', volumeFinalMl: 0.4 }, 'pilot'))) },
   // Estado versionado (`blocked`): o motor devolve ELE_SUSPENSO.
   { nome: 'suspenso (estado versionado blocked)', tipo: 'blocked', html: cartao(apresentarPotassio(calcularPotassio(entrada(GOLDEN_POTASSIO, 'ELE-G-K01')))) },
 ]

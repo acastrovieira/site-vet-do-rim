@@ -392,3 +392,13 @@ CRMV 0839 ES
 ```
 
 Uso: somente na linha de assinatura do termo, preenchida na Onda D junto com a data, o commit e a versão efetivamente assinada. Não entra em fixture, log, evento nem relatório.
+
+## Confirmação da versão `eletrolitos-1.2.2` — dono (2026-12-04, literal)
+
+Contexto: foi apresentado ao dono o resumo da diferença entre a 1.2.1 (sobre a qual ele declarou "Aprovado o texto por mim e assinado os casos") e a 1.2.2 — K⁺ do fluido-base sem faixa de conferência; saída do texto "Fora da faixa documentada (0 a 5 mEq/L…)"; casos F08 (5,1 mEq/L, agora calcula sem pedido) e F07 (5 mEq/L, mesmo resultado); e registros sem efeito na tela (aviso de 60 mEq/L como decisão clínica dele, Bryant por capítulo, e-mail de suporte). Pedido feito: responder "confirmo a 1.2.2".
+
+```text
+Confirmo a 1.2.2
+```
+
+Leitura do agente: a aprovação dos textos e a assinatura dos casos, declaradas em 2026-12-04 sobre a 1.2.1, passam a valer para a `eletrolitos-1.2.2`. A marcação formal (termo com data, commit e versão; `assinado: true`; estado de aprovação dos textos) é feita na Onda D, depois do gate final do @qa nessa versão, e não cobre os itens que o AC22 lista como confirmações explícitas ainda pendentes.

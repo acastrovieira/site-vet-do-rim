@@ -476,7 +476,52 @@ Claude Opus 5.5 (@dev Dex, subagente autônomo, modo YOLO), 2026-12-04.
 
 ## QA Results
 
-_(vazio; preenchido pelo @qa.)_
+### Gate técnico (`*qa-gate`): **CONCERNS** (2026-12-04, Quinn @qa, iteração 1)
+
+Gate: [`docs/qa/gates/HOMOL-001.2-complementos-reposicao-eletrolitica.yml`](../qa/gates/HOMOL-001.2-complementos-reposicao-eletrolitica.yml). Faixa revisada: `f49070d..21e9928`. Revisão manual: a CLI do CodeRabbit não existe aqui.
+
+**Status da story.** O @qa não alterou o campo Status: neste gate, ele só escreve esta seção. Pela regra do ciclo, CONCERNS leva a story a Done técnico. O AC22 é do dono. DIL-ELE-01 e TEST-ELE-03 têm de ser resolvidos antes da Onda D. A transição fica com o coordenador/@po.
+
+**Gates reexecutados.** `npm run lint` 0; `npm run typecheck` 0; `npm test` 887/887, piso OK (nenhum piso rebaixado; entrada nova `eletrolitos-produtos.ts` 100/100/100 contra 95/90/100). `npm run build` 0 (env de placeholder). Três specs E2E contra o build, uma por vez, com config local temporária (Chromium 1243, `--trace off`), apagada no fim: `reposicao-eletrolitica-axe-html` 3/3 (0 violações nos 21 estados, nos 2 temas), `tools-functional` 23/23 e `seo-metadata` 6/6. **Não rodaram:** `check:predeploy` literal (outro Chromium fixado; nada instalado), CodeRabbit, deno, docker e o spec autenticado (dormente).
+
+**Recontagem independente.** Oráculo próprio com `fractions.Fraction`, sem importar o motor, escrito só com as regras da mãe, desta story e as palavras do dono. Resultado: **0 divergência** entre dono, story, 04, fixture e motor.
+- Os 88 da mãe: K 34, B 10, C 29, P 8, I 7.
+- Os 63 candidatos: F 9, PM 6, DL 5, KF 7, CE 5, BM 4, FX 13, TX 6, HD 8.
+- Pontos conferidos: teto com o K⁺ do fosfato (K01 + 0,55 mmol/h = 0,5 exato, não excede; 0,56 → 0,5018…, bloqueia); fosfato sempre por 1,1 mmol/mL; diluição (5 → 20/15, 10 → 15, 12 → 7; 0,275 mmol/mL e 3,33 mL/h); mg pelo volume exato (24,59, e não 24,55); NaHCO₃ 1 mEq/mL, com faixa e total em linhas separadas; truncamentos; BE com uma casa; faixas inclusivas; ">16,1" recusado.
+- Ressalvas de texto: a story diz "57" candidatos, mas a tabela soma 55 (63 com os HD). O PM05 da story omite o K⁺/h (0,909), que confere.
+
+**Mutações: 31, uma por vez, 29 mortas, 2 sobreviventes.** Fontes revertidos; `git status` sem mudança de código. Mortas: 1,1↔2 no mL exibido, no bruto e no teto; troca de 1,1; K⁺ do fosfato fora do teto; `>`→`≥`; arredondar em vez de truncar; 9,3; mg do volume exibido; 1 mEq/mL; faixas exclusivas; 2ª casa do BE; ">16,1"; sinal da ligação; campo recalculado arredondado; volume final < dose aceito (fosfato e bicarbonato); mL/h diluído com a concentração original; calcular sem confirmação; ECG de volta; total rotulado dose; confirmação mantida; Plasma-Lyte na lista; 27,2; texto de infusão omitido no cloreto; mg no cloreto; aviso de responsabilidade removido. **Sobreviveram à suíte inteira:** Q22 (com dose alterada, o outro campo da diluição não é recalculado) e Q23 (valor recalculado escrito no campo errado). A cobertura do componente por regex no fonte **não basta** para a ligação dos dois campos (TEST-ELE-03).
+
+**Achados.**
+1. **DIL-ELE-01 (medium):** `eletrolitos-form.ts:630-637`, motor `:663` e `:374`. Com o diluente no comando, vai ao motor o volume final truncado em 2 casas. Diluente 0 com dose sem fim exato é recusado: P01 com VMG → "1,09" < 1,0909…; B05 25% → "1,85" < 1,85625. Isso fere o "igual é aceito" (AC25 c / AC26). Falha fechada, sem número errado.
+   - **Não é decisão clínica.** Correção proposta: o leitor passa o diluente ao motor, que monta o volume final exato (dose exata + diluente) e valida diluente ≥ 0.
+   - Alternativa: reconstruir a fração no leitor. Não arredondar para cima.
+   - "Diluente 0 = sem diluição" é equivalente na matemática e seria decisão de desenho do @po.
+2. **TEST-ELE-03 (medium):** `ReposicaoEletroliticaCalculator.tsx:335-350`; teste `homologacao-eletrolitos-1-2.test.ts:508`. A ligação não tem teste de comportamento.
+   - Q22 regrediria para um diluente mostrado diferente do volume final usado no cálculo, com consequência clínica.
+   - Extrair a sincronização para uma função pura testada (casos do dono, troca de comando, mudança de dose, limpezas). E2E como complemento.
+3. **A11Y-ELE-04 (low):** o axe não cobre os estados condicionais do formulário (taxa do fosfato, diluição do fosfato, checkbox de confirmação, erros novos).
+4. **DOC-ELE-07 (low):** o AC26, a Matriz, o Status e o Fora de escopo ainda dizem "bloqueado: pergunta 2". O AC26 como escrito difere da decisão final do dono (dois campos ligados por dose). As contagens 57/55/63 e a lista de perguntas estão desalinhadas (@po).
+5. **CLIN-ELE-05 (low):** `eletrolitos-produtos.ts:108`. O máximo de 5 mEq/L vem do Plasma-Lyte oculto. A redação "nas soluções-base da lista" não é literal. Vai ao dono no AC22.
+6. **INFO-ELE-03 / INFO-ELE-04:**
+   - AUTO-DECISIONs aceitáveis, menos o truncamento do campo recalculado (raiz do achado 1).
+   - Decisões de desenho 10, 12 e 13 sem efeito clínico novo; 8, 9, 11 e "volume a administrar" ficam com o dono.
+   - Artigo IV OK: nada inventado; campos sem dado em `[PREENCHER — DONO]`; nenhum `CONFERIDA` escrito por agente.
+   - Revogações corretas: `TXT-CA-07` fora; BSAVA em todo `ok` de cálcio; `TXT-K-09` novo; `TXT-P-02` "de 1,5 a menos de 3,0 mg/dL".
+   - Hashes de commit e os 14 sha256 do 05 conferidos.
+
+**Contenção e privacidade.**
+- `ELETROLITOS_ESTADO = 'blocked'`; página com `ClinicalReviewNotice` e `noindex`, fora do sitemap; 0 marcas da UI nova no build.
+- Diff vazio em `web/src/app`, `eletrolitos-state.ts`, `supabase/`, `*.cases.ts`, Fluidoterapia e Dieta.
+- Sem PII, log, rede, armazenamento ou `NEXT_PUBLIC_*` novos.
+- Aviso de responsabilidade em todas as abas e em todo cartão, inclusive nos novos.
+
+**Exige o dono (AC22):**
+- pergunta 1 (27,2 e Plasma-Lyte);
+- decisões 8, 9 e 11 e a linha "volume a administrar";
+- máximo de 5 do fluido-base;
+- mEq arredondado × mL truncado (BM03);
+- aprovação dos textos, assinatura dos 88 + 63 e `CONFERIDA` nas fontes.
 
 ## Change Log
 

@@ -381,3 +381,14 @@ Aprovado o texto por mim e assinado os casos
 1. Assinatura do projeto (fora da HOMOL-001/001.2, story própria): texto "Desenvolvido por Anderflow Labs", com link para anderflow.com, no rodapé público e na área logada.
 2. K⁺ do fluido-base: **sem faixa de conferência**. Revoga a regra do item 5 do material ("acima de 5, pedir conferência") e o AC12 da HOMOL-001.2 nessa parte. Ficam a lista de soluções com o K⁺ de cada uma e a digitação livre (confirmada pelo dono em 2026-12-03); valor negativo continua sendo entrada inválida (leitura do agente: impossibilidade física). Resolve o achado CLIN-ELE-05.
 3. **Aprovação e assinatura.** O dono declara aprovados os textos e assinados os casos. A declaração foi dada sobre a versão `eletrolitos-1.2.1`. A mesma mensagem ordena uma mudança de regra (item 2), que gera versão nova do motor e altera os casos de faixa do K⁺ do fluido-base. Pela regra do termo (a assinatura identifica a versão efetivamente revisada), a assinatura vale para a 1.2.1; a versão seguinte precisa só da confirmação do dono sobre a diferença. Os dados formais do termo (identificação do responsável clínico) seguem o que `08-termo-de-homologacao.md` exigir.
+
+## Identificação do responsável clínico para o termo — dono (2026-12-04, literal)
+
+Pergunta feita: nome e CRMV para a linha de assinatura do termo de homologação (`08-termo-de-homologacao.md`, §4), com o aviso de que ficariam gravados no repositório.
+
+```text
+Anderson de Castro Vieira
+CRMV 0839 ES
+```
+
+Uso: somente na linha de assinatura do termo, preenchida na Onda D junto com a data, o commit e a versão efetivamente assinada. Não entra em fixture, log, evento nem relatório.

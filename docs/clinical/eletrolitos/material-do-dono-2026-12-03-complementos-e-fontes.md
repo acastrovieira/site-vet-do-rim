@@ -308,3 +308,14 @@ Perguntas feitas: (1) diluente 0 deve significar simplesmente "sem diluição"; 
 1. Diluente 0 (ou os dois campos vazios) significa sem diluição; não é erro.
 2. O aviso de 60 mEq/L **não tem fonte bibliográfica direta**: é extrapolação clínica do dono a partir da regra de 80 mEq/L (alta osmolalidade; não administrar em veia periférica). No registro de fontes entra como "decisão clínica do dono, por extrapolação", sem citação de obra. A obra que traz a regra de 80 mEq/L não foi indicada nesta resposta. As demais fontes (Compendium, página impressa do Bryant, manual do HUPE/UERJ, bula Farmarin) seguem sem conferência registrada: o agente não tem acesso às obras e não pode conferi-las no lugar do dono.
 3. Canal de incidente: a queixa vai por e-mail ao suporte técnico. Faltam o endereço (ou onde ele está publicado) e a função de quem responde; contato pessoal fica fora do repositório.
+
+### Busca pública feita pelo agente em 2026-12-04 (não substitui a conferência do dono)
+
+O dono pediu "confirme as outras fontes". O agente não tem acesso às obras; fez apenas busca na web. Resultado:
+
+| Fonte | O que a busca mostrou | Situação |
+|---|---|---|
+| Bryant, *Anesthesia for Veterinary Technicians*, Wiley-Blackwell, 2010, ISBN 978-0-8138-0586-3 | O catálogo da editora confirma título, organizadora, ano e ISBN, e informa **416 páginas** (https://www.wiley-vch.de/de/fachgebiete/medizin-und-gesundheit/anesthesia-for-veterinary-technicians-978-0-8138-0586-3). | "p. 553 do arquivo digital" **não pode ser a página impressa**. Página impressa segue pendente. O conteúdo do trecho não foi visto pelo agente. |
+| Manual de injetáveis do HUPE/UERJ (KCl 10% = 1,34 mEq/mL) | Existe o "Manual para Preparo e Administração de Medicamentos Injetáveis", 3ª edição, 2025, Serviço de Farmácia HUPE/UERJ, no site hupe.uerj.br. | A entrada do cloreto de potássio **não foi vista**; valor e página seguem sem conferência. Não se sabe se é a edição que o dono consultou. |
+| Bula Farmarin (KCl 19,1% = 2,56 mEq/mL) | Um site de bulas (https://bula.com.br/cloreto-de-potassio-19-1-farmarin) traz 2,56 mEq/mL para o produto. | Não é a bula oficial do fabricante nem da Anvisa; **não vale como conferência**. |
+| Visser 't Hooft, Drobatz, Ward, "Hypophosphatemia", Compendium, 2005 | A busca **não localizou** o artigo. | Sem conferência. |

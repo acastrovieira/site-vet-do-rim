@@ -261,14 +261,15 @@ const CONFERENCIA_POR_FONTE: Record<string, string> = {
   K: 'CONFERIDA em 2026-12-03 (tabela 5-2, p. 107; declaração do dono transcrita em HOMOL-001, "Revisão clínica…", item 1)',
   HC: 'DECLARADA pelo dono; página PENDENTE',
   CA: 'PENDENTE',
-  K8: 'PENDENTE',
-  P: 'DECLARADA pelo dono ("esta conferência documenta as decisões clínicas acima"); marcação formal PENDENTE',
+  /** Compendium: conferência DECLARADA pelo dono em 2026-12-04 (material, item 4); CONFERIDA só com a assinatura. */
+  P: 'DECLARADA pelo dono ("esta conferência documenta as decisões clínicas acima"; 2026-12-04: "conferi o artigo Hypophosphatemia e a Figura 2 da p. 908"); marcação formal PENDENTE',
   /** HOMOL-001.2, AC14: fontes do material do dono de 2026-12-03 (adotado na resposta 1 aos pontos). */
   D12: 'DECLARADA pelo dono (respostas de 2026-12-03); marcação formal PENDENTE',
 }
 /** Regras com fonte bibliográfica declarada pelo dono (item 6 da revisão). */
 const REGRA_FONTE: Record<string, keyof typeof CONFERENCIA_POR_FONTE> = {
-  'ELE-K-01': 'K', 'ELE-K-02': 'K', 'ELE-K-03': 'K', 'ELE-K-08': 'K8',
+  // ELE-K-08 (aviso de 60 mEq/L) NÃO tem fonte: material de 2026-12-04, item 5 (DOC-ELE-09).
+  'ELE-K-01': 'K', 'ELE-K-02': 'K', 'ELE-K-03': 'K',
   'ELE-HC-01': 'HC', 'ELE-HC-02': 'HC', 'ELE-HC-03': 'HC',
   'ELE-CA-03': 'CA', 'ELE-CA-04': 'CA',
   'ELE-P-01': 'P', 'ELE-P-02': 'P',
@@ -279,6 +280,8 @@ const ISBN_DO_MATERIAL: Record<string, string> = {
   HC: 'ISBN 978-0-8138-0586-3 (material do dono de 2026-12-03, §7)',
   CA: 'ISBN 978-1-910443-70-5 (material do dono de 2026-12-03, §7, "conforme o expediente do exemplar consultado")',
 }
+/** Bryant: capítulo e seção do material de 2026-12-04 (item 1); a página exata da fórmula fica em aberto, só o dono a informa. */
+const PAGINA_BRYANT_DO_MATERIAL = `seção Shock do cap. 30, pp. 301–312 da edição impressa de 2010 (material de 2026-12-04, item 1); página exata da fórmula ${MARCADOR} (em aberto por declaração do dono)`
 /** Campos que só o dono preenche, nunca a partir da declaração transcrita (plano §6). */
 const CAMPOS_SO_DO_DONO = [
   'Data de acesso (ISO 8601)',
@@ -308,10 +311,41 @@ test('AC2: uma entrada por ruleId, com o status de conferência exatamente como 
     assert.ok(conferencia === CONFERENCIA_POR_FONTE[fonte] || marcadoPeloDono, `${id}: conferência "${conferencia}" diferente do que o dono declarou`)
     if (!marcadoPeloDono) {
       for (const campo of CAMPOS_SO_DO_DONO) assert.equal(campos.get(campo), MARCADOR, `${id}: "${campo}" preenchido sem marcação do dono`)
-      if (fonte === 'HC') assert.equal(campos.get('Página, seção ou tabela exata da regra'), MARCADOR, `${id}: página do Bryant só o dono informa`)
+      if (fonte === 'HC') assert.equal(campos.get('Página, seção ou tabela exata da regra'), PAGINA_BRYANT_DO_MATERIAL, `${id}: página exata do Bryant só o dono informa`)
       if (fonte === 'CA' || fonte === 'HC') assert.ok([MARCADOR, ISBN_DO_MATERIAL[fonte]].includes(campos.get('URL primária ou identificador (ISBN, volume/número)') ?? ''), `${id}: identificador fora do material`)
     }
   }
+})
+
+test('DOC-ELE-09: aviso de 60 mEq/L sem fonte e pendente de aprovação clínica; Bryant sem a página do arquivo digital; KCl com a referência do material', () => {
+  const registro = read('02-registro-de-fontes.md')
+  const k08 = subsecoes(registro.split('## Uma entrada por regra')[1] ?? '').get('ELE-K-08') ?? ''
+  assert.match(k08, /pendente de aprovação clínica do dono/)
+  assert.doesNotMatch(k08, /p\. 107|DIBARTOLA|DiBartola SP/)
+  // Nenhum documento apoia o aviso na p. 107 nem o chama de fundamentado; todos o marcam como pendente de aprovação clínica.
+  for (const file of ['01-especificacao-clinica.md', '03-matriz-inputs-regras-bloqueios.md', '06-matriz-rastreabilidade.md', '08-termo-de-homologacao.md']) {
+    const linhas = read(file).split('\n').filter((linha) => /ELE-K-08|TXT-K-11|ELE_K_AVISO_CONCENTRACAO|aviso de concentração sempre/.test(linha))
+    assert.ok(linhas.length > 0, file)
+    for (const linha of linhas) assert.doesNotMatch(linha, /p\. 107|fundamento informado/, `${file}: ${linha.slice(0, 60)}`)
+    assert.ok(linhas.some((linha) => /pendente de aprovação clínica do dono/.test(linha)), `${file}: aviso de 60 sem "pendente de aprovação clínica do dono"`)
+  }
+  // O texto do aviso no motor não mudou (o dono aprova, reescreve ou retira; pergunta 9).
+  assert.equal(TEXTOS_INTERFACE['TXT-K-11'], 'Concentração final de K⁺ acima de 60 mEq/L: risco de dor e lesão venosa em acesso periférico.')
+  // "p. 553" (cópia digital repaginada) saiu de todos os documentos; a página exata segue em aberto.
+  for (const file of Object.keys(ARTEFATOS)) assert.doesNotMatch(read(file), /p\. 553|página 553/, file)
+  assert.match(registro, /Manual para Preparo e Administração de Medicamentos Intravenosos, Serviço de Farmácia do HUPE\/UERJ, 1ª edição, 2023, entrada 4\.48, p\. 69/)
+  assert.match(registro, /"bula Farmarin reproduzida pelo Consulta Remédios", seção Composição \(versão vigente em canal oficial não confirmada\)/)
+  // Compendium: declarado, nunca CONFERIDA escrito por agente (a marca só vem com a assinatura).
+  for (const file of ['02-registro-de-fontes.md', '06-matriz-rastreabilidade.md', 'PARA-O-DONO.md']) {
+    for (const linha of read(file).split('\n').filter((l) => /Hypophosphatemia|Compendium|VISSERTHOOFT/.test(l))) assert.doesNotMatch(linha, /CONFERIDA em/, `${file}: ${linha.slice(0, 60)}`)
+  }
+  // Canal de suporte: só o endereço público do rodapé; nenhum outro e-mail nos documentos.
+  for (const file of Object.keys(ARTEFATOS)) {
+    for (const email of read(file).match(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g) ?? []) assert.equal(email, 'contato@vetdorim.com.br', `${file}: e-mail ${email}`)
+  }
+  assert.match(read('09-plano-monitoramento-rollback.md'), /^- Canal público de suporte \(por onde a queixa chega\): contato@vetdorim\.com\.br/m)
+  assert.match(read('09-plano-monitoramento-rollback.md'), /^- Destino interno da queixa: \[PREENCHER — DONO\]/m)
+  assert.match(read('09-plano-monitoramento-rollback.md'), /^- Função de quem responde: \[PREENCHER — DONO\]$/m)
 })
 
 test('AC2: notas não viram fonte; REFS do componente e a diretriz retirada não aparecem', () => {
@@ -461,8 +495,8 @@ test('AC6: a matriz traz todos os ruleIds e a tabela de conferência só com a t
     assert.ok(resultado === MARCADOR || transcricaoPermitida || marcacao.test(resultado), `${cells[0]}: "${resultado}" não é do dono`)
   }
   assert.match(conferencia, /80 \/ 60 \/ 40 \/ 28 \/ 20 mEq\/L \(= 20 \/ 15 \/ 10 \/ 7 \/ 5 mEq por 250 mL/)
-  // HOMOL-001.2 (AC14): o KCl ganhou as fontes nomeadas no material §7, sem referência completa.
-  assert.match(conferencia, /2,56 mEq\/mL e 10% = 1,34 mEq\/mL.+HUPE\/UERJ.+Farmarin.+referência completa de cada documento pendente/)
+  // HOMOL-001.2 (AC14) e material de 2026-12-04 (itens 2 e 3): o KCl com a referência literal do dono.
+  assert.match(conferencia, /2,56 mEq\/mL e 10% = 1,34 mEq\/mL.+1,34: Manual para Preparo e Administração de Medicamentos Intravenosos, Serviço de Farmácia do HUPE\/UERJ, 1ª edição, 2023, entrada 4\.48, p\. 69; 2,56: "bula Farmarin reproduzida pelo Consulta Remédios", seção Composição \(versão vigente em canal oficial não confirmada\)/)
 })
 
 // ─── 08 ─────────────────────────────────────────────────────────────────────
@@ -495,11 +529,16 @@ test('AC8: termo aguardando assinatura, com as 7 ressalvas aceitas pela resposta
 
 // ─── PARA-O-DONO ────────────────────────────────────────────────────────────
 
-test('PARA-O-DONO: as 8 perguntas abertas (a do diluente 0 foi respondida: "1 sim") (o que vale até a resposta e o que destrava), o aviso de responsabilidade e os golden por grupo', () => {
+test('PARA-O-DONO: as 9 perguntas abertas (diluente 0 e as fontes de 2026-12-04 respondidas; aviso de 60 mEq/L como pergunta 9) (o que vale até a resposta e o que destrava), o aviso de responsabilidade e os golden por grupo', () => {
   const vista = read('PARA-O-DONO.md')
   const perguntas = (vista.split('## 4. Perguntas em aberto')[1] ?? '').split(/^## /m)[0]
   const itens = perguntas.split('\n').filter((linha) => /^\d+\. \*\*/.test(linha))
-  assert.deepEqual(itens.map((linha) => Number(linha.split('.')[0])), Array.from({ length: 8 }, (_, i) => i + 1))
+  assert.deepEqual(itens.map((linha) => Number(linha.split('.')[0])), Array.from({ length: 9 }, (_, i) => i + 1))
+  // Pergunta 9: o aviso de 60 mEq/L, com as três saídas (aprovar como decisão clínica, outro texto, retirar).
+  assert.match(itens[8], /^9\. \*\*Aviso de 60 mEq\/L, sem fonte bibliográfica\.\*\*.+\(a\) aprova o aviso como decisão clínica sua.+\(b\) aprova com outro texto.+\(c\) retira o aviso/)
+  // Respondidas não voltam à lista: diluente 0, p. 107 do aviso, página do Bryant, Compendium, KCl.
+  assert.doesNotMatch(perguntas.split('\n').filter((linha) => /^\d+\. \*\*/.test(linha)).join('\n'), /diluente 0|p\. 107|Bryant|Compendium|HUPE|Farmarin, |KCl\)/)
+  assert.match(vista, /Há ainda \*\*70 casos novos para assinar\*\*/)
   for (const linha of itens) {
     assert.match(linha, /\(Até lá: .+\)/, linha)
     assert.match(linha, /\*Destrava:\* .+/, linha)

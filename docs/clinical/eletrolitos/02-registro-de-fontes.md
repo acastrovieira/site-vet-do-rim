@@ -11,10 +11,10 @@
 
 | sourceId | Regras | Fonte | Localização | Status declarado pelo dono | Pendente |
 |---|---|---|---|---|---|
-| `SRC-ELE-K-DIBARTOLA-2012-CAP5` | `ELE-K-01` a `ELE-K-03`; `ELE-K-08` (fundamento da p. 107, conferência não declarada) | DiBartola SP, de Morais HA, "Disorders of Potassium: Hypokalemia and Hyperkalemia", cap. 5, in DiBartola SP (ed.), *Fluid, Electrolyte, and Acid-Base Disorders in Small Animal Practice*, 4ª ed., Elsevier/Saunders, 2012 | Tabela 5-2, p. 107 (inclui a nota de rodapé do teto de 0,5 mEq/kg/h) | Conferida pelo dono (tabela 5-2, p. 107) em 2026-12-03 | URL/data de acesso: obra impressa (ressalva 6) |
-| `SRC-ELE-HC-BRYANT-2010` | `ELE-HC-01` a `ELE-HC-03` | Bryant S (org.), trecho sobre acidose metabólica no paciente em choque, *Anesthesia for Veterinary Technicians*, 1ª ed., Wiley-Blackwell, 2010 | trecho sobre acidose metabólica no paciente em choque; página [PREENCHER — DONO] (material §7: "página 553 do arquivo digital consultado"; o dono não confirma que a paginação coincida com a edição impressa) | Informada pelo dono; conferência declarada no texto dele; página pendente | Página da edição impressa (identificador do material §7: ISBN 978-0-8138-0586-3) |
+| `SRC-ELE-K-DIBARTOLA-2012-CAP5` | `ELE-K-01` a `ELE-K-03` | DiBartola SP, de Morais HA, "Disorders of Potassium: Hypokalemia and Hyperkalemia", cap. 5, in DiBartola SP (ed.), *Fluid, Electrolyte, and Acid-Base Disorders in Small Animal Practice*, 4ª ed., Elsevier/Saunders, 2012 | Tabela 5-2, p. 107 (inclui a nota de rodapé do teto de 0,5 mEq/kg/h) | Conferida pelo dono (tabela 5-2, p. 107) em 2026-12-03 | URL/data de acesso: obra impressa (ressalva 6) |
+| `SRC-ELE-HC-BRYANT-2010` | `ELE-HC-01` a `ELE-HC-03` | Gilkey A, cap. 30, "Anesthesia for Nontrauma Emergency Patients", in Bryant S (org.), *Anesthesia for Veterinary Technicians*, 1ª ed., Wiley-Blackwell, 2010 (material de 2026-12-04, item 1) | seção Shock do cap. 30; o capítulo ocupa as pp. 301–312 da edição impressa de 2010; página exata da fórmula [PREENCHER — DONO] (em aberto por declaração do dono, material de 2026-12-04, item 1) | Informada pelo dono; conferência declarada no texto dele; página exata em aberto | Página exata da fórmula na edição impressa (identificador do material §7: ISBN 978-0-8138-0586-3) |
 | `SRC-ELE-CA-BSAVA-2020` | `ELE-CA-03` a `ELE-CA-04` | Allerton F (ed.), monografia de cálcio, BSAVA *Small Animal Formulary, Part A: Canine and Feline*, 10ª ed., 2020 | p. 60 (monografia de cálcio); material §7: "página impressa 60, correspondente à página 76 do PDF" | Informada pelo dono; conferência não declarada (doses); conferência da p. 60 quanto a espécie e produto declarada no material §7 | Marcação da conferência (identificador do material §7: ISBN 978-1-910443-70-5, "conforme o expediente do exemplar consultado") |
-| `SRC-ELE-P-VISSERTHOOFT-2005` | `ELE-P-01` a `ELE-P-02` | Visser 't Hooft K, Drobatz KJ, Ward CR, "Hypophosphatemia", *Compendium*, dezembro de 2005, vol. 27, nº 12, pp. 900–910 | Figura 2, p. 908 | Informada pelo dono; "esta conferência documenta as decisões clínicas acima" | Marcação formal da conferência no artefato 2 |
+| `SRC-ELE-P-VISSERTHOOFT-2005` | `ELE-P-01` a `ELE-P-02` | Visser 't Hooft K, Drobatz KJ, Ward CR, "Hypophosphatemia", *Compendium*, dezembro de 2005, vol. 27, nº 12, pp. 900–910 | Figura 2, p. 908 | Informada pelo dono; "esta conferência documenta as decisões clínicas acima"; em 2026-12-04, DECLARADA pelo dono: "conferi o artigo Hypophosphatemia e a Figura 2 da p. 908" (material de 2026-12-04, item 4) | Marcação formal da conferência no artefato 2 (a marca CONFERIDA só vem com a assinatura) |
 
 ### Tabela 5-2 (p. 107), como declarada pelo dono
 
@@ -42,11 +42,13 @@ Transcrição literal do material; o que ele não traz fica `[PREENCHER — DONO
 | `SRC-ELE-P-BULA-VMG` | `ELE-P-06`, `ELE-P-07`, `ELE-K-10` | "A bula profissional do fosfato de potássio VMG, composto pelos sais monobásico e dibásico, informa, por mL, 1,1 mmol de fósforo e 2 mEq de K⁺." | 1,1 mmol de fosfato/mL; 2 mEq de K⁺/mL | idem |
 | `SRC-ELE-CA-ROTULO-GLUCONATO-10` | `ELE-CA-07` | Gluconato de cálcio 10%, "apresentação de 100 mg do sal/mL consultada": "O rótulo declara expressamente 9,3 mg, equivalentes a 0,465 mEq de cálcio por mL." | 9,3 mg de Ca elementar/mL | fabricante e apresentação do rótulo [PREENCHER — DONO] |
 | `SRC-ELE-HC-BULA-NAHCO3-8-4` | `ELE-HC-06` | "a bula informa 1.000 mEq/L de HCO₃⁻. Dividindo por 1.000 mL/L, o resultado é 1 mEq/mL. O manual de injetáveis da Secretaria de Saúde do Distrito Federal também registra essa concentração para a ampola de 10 mL e o frasco de 250 mL." | 1 mEq/mL (NaHCO₃ 8,4%) | fabricante da bula; título, data e página do manual [PREENCHER — DONO] |
-| `SRC-ELE-K-KCL-HUPE-FARMARIN` | `ELE-K-02` (mL de KCl) | "KCl 10% = 1,34 mEq de K⁺/mL e KCl 19,1% = 2,56 mEq de K⁺/mL. O primeiro valor consta no manual de injetáveis do HUPE/UERJ e o segundo na bula da Farmarin. A conferência por massa dá o mesmo resultado arredondado: 100 ÷ 74,55 = 1,34 e 191 ÷ 74,55 = 2,56" | 1,34 e 2,56 mEq/mL | título, edição/ano e página ou seção de cada documento [PREENCHER — DONO] |
+| `SRC-ELE-K-KCL-HUPE-FARMARIN` | `ELE-K-02` (mL de KCl) | "KCl 10% = 1,34 mEq de K⁺/mL e KCl 19,1% = 2,56 mEq de K⁺/mL. O primeiro valor consta no manual de injetáveis do HUPE/UERJ e o segundo na bula da Farmarin. A conferência por massa dá o mesmo resultado arredondado: 100 ÷ 74,55 = 1,34 e 191 ÷ 74,55 = 2,56" | 1,34 e 2,56 mEq/mL | 1,34: Manual para Preparo e Administração de Medicamentos Intravenosos, Serviço de Farmácia do HUPE/UERJ, 1ª edição, 2023, entrada 4.48, p. 69; 2,56: "bula Farmarin reproduzida pelo Consulta Remédios", seção Composição (versão vigente em canal oficial não confirmada) (material de 2026-12-04, itens 2 e 3); data de acesso [PREENCHER — DONO] |
 | `SRC-ELE-GER-FAIXAS-APARELHOS` | `ELE-GER-05` | "as fontes sustentam faixas de medição de aparelhos identificados": BE "−30 a +30 mEq/L, no Abbott i-STAT CG8+"; iCa "0,25 a 2,50 mmol/L, no i-STAT CG8+"; P "0,2 a 16,1 mg/dL, no IDEXX Catalyst Dx"; K⁺ do fluido-base "0 a 5 mEq/L nas seis apresentações do item 1" (na 1.2.0, as cinco da lista: o Plasma-Lyte ficou fora e o maior valor da lista é 4,0) | faixas de digitação com confirmação | documento de cada aparelho (título, versão, página) [PREENCHER — DONO] |
 | `SRC-ELE-CA-BSAVA-2020` | `ELE-CA-08` (texto de infusão) | "BSAVA, 10ª ed., parte A, p. 60, seção de gatos"; decisão do dono: "Sim mantém o mesmo tempo e fonte para ambos os casos" e (cloreto em cão) "mesmo texto é mesma referência" | texto `TXT-CA-12` | marcação da conferência |
 
 **Decisões do dono sem fonte bibliográfica (`HOMOL-001.2`):** a pergunta do fosfato de potássio na aba de potássio (`ELE-K-10`; resposta 5, "entra na soma"; decisão "K⁺ do fosfato no teto"); a diluição do fosfato e de cada dose do bicarbonato, informada pelo usuário em dois campos ligados (`ELE-P-08`, `ELE-HC-07`; "Diluição — decisão do dono", "correção do dono" e "dois campos ligados"): não há regra de quando diluir, diluente nem proporção; a regra de uma casa do BE (resposta 2 da `HOMOL-001.2` e resposta 4 aos pontos; `ELE-GER-05`).
+
+**Sem fonte bibliográfica, pendente de aprovação clínica do dono:** o aviso de concentração acima de 60 mEq/L (`ELE-K-08`, `TXT-K-11`). O material de 2026-12-04 ("Fontes pendentes e canal de suporte", item 5) diz que a tabela do Merck Veterinary Manual (Guideline for Potassium Supplementation in Dogs and Cats) trata de mEq de KCl a adicionar a 1 L de fluido de manutenção e "não estabelece um teto universal de concentração final por acesso periférico"; o aviso "fica registrado como decisão de projeto proposta por mim, pendente de aprovação clínica". O aviso continua no motor como está até o dono aprovar (como decisão clínica dele ou com outro texto) ou retirar (pergunta 9 do `PARA-O-DONO.md`).
 
 **Oculto por referência incompleta (pergunta 1 da `HOMOL-001.2`):** o fator de cálcio elementar do cloreto de cálcio 10% (o material cita "a tabela de preparações parenterais e [...] a revisão sobre hipoparatireoidismo em cães e gatos", sem dados bibliográficos) e o Plasma-Lyte 148 por marca (o material cita o "Rótulo do fabricante nos EUA" e pede "Conferir a apresentação brasileira antes de cadastrá-la por marca"). Nenhum dos dois entra no motor, na tela ou neste registro como valor.
 
@@ -200,28 +202,13 @@ Conferência do dono: não se aplica (padrão conservador da story enquanto o do
 | Campo | Valor |
 |---|---|
 | ruleId | `ELE-K-08` |
-| Regra ou dado (o que conferir) | Na faixa K⁺ < 2,0 a calculadora mostra os 80 mEq/L da tabela, com aviso de que a concentração passa de 60 mEq/L e do risco em acesso periférico (decisão do dono, resposta "a"; não bloqueia) |
-| Origem da regra | fonte declarada pelo dono (item 6 da revisão) |
-| sourceId | `SRC-ELE-K-DIBARTOLA-2012-CAP5` |
+| Regra ou dado (o que conferir) | Aviso de que a concentração final de K⁺ passa de 60 mEq/L e do risco em acesso periférico, sempre que o K total na bolsa > 60 mEq/L (respostas "a" e 10 do dono; não bloqueia) |
+| Origem da regra | decisão de projeto proposta pelo dono, **pendente de aprovação clínica do dono**, sem fonte bibliográfica (material de 2026-12-04, "Fontes pendentes e canal de suporte", item 5: a tabela do Merck Veterinary Manual "não estabelece um teto universal de concentração final por acesso periférico"). |
+| sourceId | não se aplica |
 | sourceSetVersion | `eletrolitos-fontes-PENDENTE` |
-| Instituição/autoria | DiBartola SP, de Morais HA |
-| Título | "Disorders of Potassium: Hypokalemia and Hyperkalemia", cap. 5 |
-| Obra ou periódico | in DiBartola SP (ed.), *Fluid, Electrolyte, and Acid-Base Disorders in Small Animal Practice*, 4ª ed., Elsevier/Saunders, 2012 |
-| Data/versão da publicação | 4ª ed., 2012 |
-| URL primária ou identificador (ISBN, volume/número) | ISBN 978-1-4377-0654-3 (obra impressa; URL não informada, ressalva 6) |
-| Data de acesso (ISO 8601) | [PREENCHER — DONO] |
-| Página, seção ou tabela exata da regra | p. 107 (fundamento informado pelo dono: "orientam que a concentração geralmente fique em até 60 mEq/L pelo risco de dor e lesão venosa periférica") |
-| Unidade exatamente como publicada | [PREENCHER — DONO] |
-| Método de conversão, se houver | não se aplica |
-| País, espécie, produto e apresentação | [PREENCHER — DONO] |
-| Identificador do artefato verificado ou checksum | [PREENCHER — DONO] |
-| Aprovador (Clínico e Administrador) e data | [PREENCHER — DONO] |
-| Próxima revisão | [PREENCHER — DONO] |
-| Estado da fonte | pendente (vigência só com o `sourceSetVersion` definitivo, Onda D) |
-| Status declarado pelo dono | Fundamento informado pelo dono em 2026-12-03 (resposta "a" sobre K⁺ < 2,0); conferência deste trecho não declarada |
 | Nota | nenhum agente teve acesso às obras |
 
-Conferência do dono: PENDENTE
+Conferência do dono: não se aplica (decisão de projeto pendente de aprovação clínica do dono; sem fonte bibliográfica)
 
 ### ELE-K-09
 
@@ -273,13 +260,13 @@ Conferência do dono: não se aplica (decisão do dono, sem fonte bibliográfica
 | Origem da regra | fonte declarada pelo dono (item 6 da revisão) |
 | sourceId | `SRC-ELE-HC-BRYANT-2010` |
 | sourceSetVersion | `eletrolitos-fontes-PENDENTE` |
-| Instituição/autoria | Bryant S (org.) |
-| Título | trecho sobre acidose metabólica no paciente em choque |
+| Instituição/autoria | Gilkey A (cap. 30); Bryant S (org.) (material de 2026-12-04, item 1) |
+| Título | cap. 30, "Anesthesia for Nontrauma Emergency Patients" (material de 2026-12-04, item 1) |
 | Obra ou periódico | *Anesthesia for Veterinary Technicians*, 1ª ed., Wiley-Blackwell, 2010 |
 | Data/versão da publicação | 1ª ed., 2010 |
 | URL primária ou identificador (ISBN, volume/número) | ISBN 978-0-8138-0586-3 (material do dono de 2026-12-03, §7) |
 | Data de acesso (ISO 8601) | [PREENCHER — DONO] |
-| Página, seção ou tabela exata da regra | [PREENCHER — DONO] |
+| Página, seção ou tabela exata da regra | seção Shock do cap. 30, pp. 301–312 da edição impressa de 2010 (material de 2026-12-04, item 1); página exata da fórmula [PREENCHER — DONO] (em aberto por declaração do dono) |
 | Unidade exatamente como publicada | [PREENCHER — DONO] |
 | Método de conversão, se houver | [PREENCHER — DONO] |
 | País, espécie, produto e apresentação | [PREENCHER — DONO] |
@@ -287,7 +274,7 @@ Conferência do dono: não se aplica (decisão do dono, sem fonte bibliográfica
 | Aprovador (Clínico e Administrador) e data | [PREENCHER — DONO] |
 | Próxima revisão | [PREENCHER — DONO] |
 | Estado da fonte | pendente (vigência só com o `sourceSetVersion` definitivo, Onda D) |
-| Status declarado pelo dono | Informada pelo dono; conferência declarada no texto dele; página pendente |
+| Status declarado pelo dono | Informada pelo dono; conferência declarada no texto dele; página exata em aberto |
 | Nota | nenhum agente teve acesso às obras |
 
 Conferência do dono: DECLARADA pelo dono; página PENDENTE
@@ -301,13 +288,13 @@ Conferência do dono: DECLARADA pelo dono; página PENDENTE
 | Origem da regra | fonte declarada pelo dono (item 6 da revisão) |
 | sourceId | `SRC-ELE-HC-BRYANT-2010` |
 | sourceSetVersion | `eletrolitos-fontes-PENDENTE` |
-| Instituição/autoria | Bryant S (org.) |
-| Título | trecho sobre acidose metabólica no paciente em choque |
+| Instituição/autoria | Gilkey A (cap. 30); Bryant S (org.) (material de 2026-12-04, item 1) |
+| Título | cap. 30, "Anesthesia for Nontrauma Emergency Patients" (material de 2026-12-04, item 1) |
 | Obra ou periódico | *Anesthesia for Veterinary Technicians*, 1ª ed., Wiley-Blackwell, 2010 |
 | Data/versão da publicação | 1ª ed., 2010 |
 | URL primária ou identificador (ISBN, volume/número) | ISBN 978-0-8138-0586-3 (material do dono de 2026-12-03, §7) |
 | Data de acesso (ISO 8601) | [PREENCHER — DONO] |
-| Página, seção ou tabela exata da regra | [PREENCHER — DONO] |
+| Página, seção ou tabela exata da regra | seção Shock do cap. 30, pp. 301–312 da edição impressa de 2010 (material de 2026-12-04, item 1); página exata da fórmula [PREENCHER — DONO] (em aberto por declaração do dono) |
 | Unidade exatamente como publicada | [PREENCHER — DONO] |
 | Método de conversão, se houver | [PREENCHER — DONO] |
 | País, espécie, produto e apresentação | [PREENCHER — DONO] |
@@ -315,7 +302,7 @@ Conferência do dono: DECLARADA pelo dono; página PENDENTE
 | Aprovador (Clínico e Administrador) e data | [PREENCHER — DONO] |
 | Próxima revisão | [PREENCHER — DONO] |
 | Estado da fonte | pendente (vigência só com o `sourceSetVersion` definitivo, Onda D) |
-| Status declarado pelo dono | Informada pelo dono; conferência declarada no texto dele; página pendente |
+| Status declarado pelo dono | Informada pelo dono; conferência declarada no texto dele; página exata em aberto |
 | Nota | nenhum agente teve acesso às obras |
 
 Conferência do dono: DECLARADA pelo dono; página PENDENTE
@@ -329,13 +316,13 @@ Conferência do dono: DECLARADA pelo dono; página PENDENTE
 | Origem da regra | fonte declarada pelo dono (item 6 da revisão) |
 | sourceId | `SRC-ELE-HC-BRYANT-2010` |
 | sourceSetVersion | `eletrolitos-fontes-PENDENTE` |
-| Instituição/autoria | Bryant S (org.) |
-| Título | trecho sobre acidose metabólica no paciente em choque |
+| Instituição/autoria | Gilkey A (cap. 30); Bryant S (org.) (material de 2026-12-04, item 1) |
+| Título | cap. 30, "Anesthesia for Nontrauma Emergency Patients" (material de 2026-12-04, item 1) |
 | Obra ou periódico | *Anesthesia for Veterinary Technicians*, 1ª ed., Wiley-Blackwell, 2010 |
 | Data/versão da publicação | 1ª ed., 2010 |
 | URL primária ou identificador (ISBN, volume/número) | ISBN 978-0-8138-0586-3 (material do dono de 2026-12-03, §7) |
 | Data de acesso (ISO 8601) | [PREENCHER — DONO] |
-| Página, seção ou tabela exata da regra | [PREENCHER — DONO] |
+| Página, seção ou tabela exata da regra | seção Shock do cap. 30, pp. 301–312 da edição impressa de 2010 (material de 2026-12-04, item 1); página exata da fórmula [PREENCHER — DONO] (em aberto por declaração do dono) |
 | Unidade exatamente como publicada | [PREENCHER — DONO] |
 | Método de conversão, se houver | [PREENCHER — DONO] |
 | País, espécie, produto e apresentação | [PREENCHER — DONO] |
@@ -343,7 +330,7 @@ Conferência do dono: DECLARADA pelo dono; página PENDENTE
 | Aprovador (Clínico e Administrador) e data | [PREENCHER — DONO] |
 | Próxima revisão | [PREENCHER — DONO] |
 | Estado da fonte | pendente (vigência só com o `sourceSetVersion` definitivo, Onda D) |
-| Status declarado pelo dono | Informada pelo dono; conferência declarada no texto dele; página pendente |
+| Status declarado pelo dono | Informada pelo dono; conferência declarada no texto dele; página exata em aberto |
 | Nota | nenhum agente teve acesso às obras |
 
 Conferência do dono: DECLARADA pelo dono; página PENDENTE
@@ -602,10 +589,10 @@ Conferência do dono: DECLARADA pelo dono (respostas de 2026-12-03); marcação 
 | Aprovador (Clínico e Administrador) e data | [PREENCHER — DONO] |
 | Próxima revisão | [PREENCHER — DONO] |
 | Estado da fonte | pendente (vigência só com o `sourceSetVersion` definitivo, Onda D) |
-| Status declarado pelo dono | Informada pelo dono; "esta conferência documenta as decisões clínicas acima" |
+| Status declarado pelo dono | Informada pelo dono; "esta conferência documenta as decisões clínicas acima"; em 2026-12-04: "conferi o artigo Hypophosphatemia e a Figura 2 da p. 908" (material de 2026-12-04, item 4) |
 | Nota | nenhum agente teve acesso às obras |
 
-Conferência do dono: DECLARADA pelo dono ("esta conferência documenta as decisões clínicas acima"); marcação formal PENDENTE
+Conferência do dono: DECLARADA pelo dono ("esta conferência documenta as decisões clínicas acima"; 2026-12-04: "conferi o artigo Hypophosphatemia e a Figura 2 da p. 908"); marcação formal PENDENTE
 
 ### ELE-P-02
 
@@ -630,10 +617,10 @@ Conferência do dono: DECLARADA pelo dono ("esta conferência documenta as decis
 | Aprovador (Clínico e Administrador) e data | [PREENCHER — DONO] |
 | Próxima revisão | [PREENCHER — DONO] |
 | Estado da fonte | pendente (vigência só com o `sourceSetVersion` definitivo, Onda D) |
-| Status declarado pelo dono | Informada pelo dono; "esta conferência documenta as decisões clínicas acima" |
+| Status declarado pelo dono | Informada pelo dono; "esta conferência documenta as decisões clínicas acima"; em 2026-12-04: "conferi o artigo Hypophosphatemia e a Figura 2 da p. 908" (material de 2026-12-04, item 4) |
 | Nota | nenhum agente teve acesso às obras |
 
-Conferência do dono: DECLARADA pelo dono ("esta conferência documenta as decisões clínicas acima"); marcação formal PENDENTE
+Conferência do dono: DECLARADA pelo dono ("esta conferência documenta as decisões clínicas acima"; 2026-12-04: "conferi o artigo Hypophosphatemia e a Figura 2 da p. 908"); marcação formal PENDENTE
 
 ### ELE-P-03
 

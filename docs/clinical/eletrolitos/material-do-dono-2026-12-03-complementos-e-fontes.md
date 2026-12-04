@@ -275,3 +275,20 @@ O volume aspirado será calculado pela ferramenta mostrando o volume a ser admin
 - O dono citou duas formas de informar a diluição: "o volume total" ou "o volume de soro misturado". **Pendente de escolha do dono.** Até ele escolher, o campo pede o **volume final total** (mesma forma do exemplo que ele deu para o fosfato: 5 mL completados para 20 mL).
 - A linha do total (100%) não recebe campo de diluição (leitura do agente: o total não é dose).
 - Volume final menor que o volume calculado da dose é entrada inválida.
+
+## Diluição — dois campos ligados, decisão do dono (2026-12-04, literal)
+
+Pergunta feita: informar a diluição por (a) volume final total ou (b) volume de soro adicionado.
+
+```text
+Acho que pode ter as duas formas ou o volume total da diluição ou o volume de soro aspirado . Se mexe em um mexe no outro tb ... por exemplo dose deu 5 ml eu coloquei o volume total de 20 ele já sabe que foi 15 de soro, se eu quiser mudar o volume de soro pra 10 ele já ajusta o volume total para 15 ml , se eu quiser mudar o volume total para 12 ml ele Já mostra que vou usar 7 ml de soro entendeu
+```
+
+### Leitura do agente (interpretação; o dono pode corrigir)
+
+- A diluição tem **dois campos ligados**: volume final total (mL) e volume de diluente adicionado (mL). Vale sempre: volume final = volume calculado da dose + volume de diluente.
+- Editar um campo recalcula o outro na hora. Os dois vazios = sem diluição.
+- Casos de referência do dono (volume da dose 5 mL): total 20 → diluente 15; diluente 10 → total 15; total 12 → diluente 7.
+- A concentração após a diluição e a taxa (no fosfato) usam o volume final.
+- Leitura do agente: vale para o fosfato e para cada dose do bicarbonato (25% e 50%), por ser o mesmo mecanismo. O rótulo do campo de diluente não cita um diluente específico (não há regra de diluente).
+- Volume final menor que o volume da dose, ou diluente negativo, é entrada inválida.

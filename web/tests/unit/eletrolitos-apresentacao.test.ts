@@ -48,12 +48,15 @@ function linhaDoInventario(id: string): string | undefined {
   return SPEC.split('\n').find((l) => l.startsWith(`| ${id} |`))
 }
 
-test('cada texto da interface é o texto do inventário do 01 §6 (mesmo ID), como proposta — PENDENTE', () => {
+test('cada texto da interface é o texto do inventário do 01 §6 (mesmo ID), como proposta — PENDENTE (exceto o texto do dono TXT-CA-12)', () => {
   for (const [id, texto] of Object.entries(TEXTOS_INTERFACE)) {
     const linha = linhaDoInventario(id)
     assert.ok(linha, `${id} sem linha no inventário`)
     assert.ok(linha.includes(`"${texto}"`), `${id}: texto diferente do inventário`)
-    assert.match(linha, /\| proposta — PENDENTE \|$/, id)
+    // Único texto da interface escrito pelo dono e aprovado literalmente: o tempo de infusão do
+    // BSAVA (TXT-CA-12, HOMOL-001.2, AC23; estado `aprovado (texto do dono, 2026-12-03)`).
+    if (id === 'TXT-CA-12') assert.match(linha, /\| aprovado \(texto do dono, 2026-12-03\) \|$/, id)
+    else assert.match(linha, /\| proposta — PENDENTE \|$/, id)
   }
   // Todo texto de interface vigente do 01 existe no código, na mesma ordem (nenhum órfão); os
   // `removido` (TXT-UI-36, volume "PENDENTE", resposta 3) não existem mais no código.

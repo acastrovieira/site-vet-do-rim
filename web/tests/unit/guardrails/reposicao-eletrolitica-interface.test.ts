@@ -19,6 +19,8 @@ const COMPONENTE = 'src/components/ferramentas/ReposicaoEletroliticaCalculator.t
 const MOTOR = 'src/lib/reposicao-eletrolitica-calculator.ts'
 const APRESENTACAO = 'src/lib/clinical/eletrolitos-apresentacao.ts'
 const LEITOR = 'src/lib/forms/eletrolitos-form.ts'
+/** Catálogo da HOMOL-001.2 (soluções, produtos, faixas): também sem rede, armazenamento ou log (AC20). */
+const CATALOGO = 'src/lib/clinical/eletrolitos-produtos.ts'
 const ESTADO = 'src/lib/clinical/eletrolitos-state.ts'
 const FUNCOES_DO_MOTOR = ['calcularPotassio', 'calcularBicarbonato', 'calcularCalcio', 'calcularFosforoIV'] as const
 
@@ -117,7 +119,7 @@ test('HOMOL-001 AC18: enquanto o estado for blocked, nenhuma página, layout ou 
 })
 
 test('HOMOL-001 AC22: componente, apresentação e leitor sem rede, armazenamento, analytics, cookie nem action/method', () => {
-  for (const rel of [COMPONENTE, APRESENTACAO, LEITOR, MOTOR]) {
+  for (const rel of [COMPONENTE, APRESENTACAO, LEITOR, MOTOR, CATALOGO]) {
     const source = read(rel)
     for (const proibido of [/\bfetch\(/, /localStorage/, /sessionStorage/, /posthog/i, /sendBeacon/, /document\.cookie/, /\baction=/, /\bmethod=/, /console\./, /XMLHttpRequest/, /navigator\./]) {
       assert.doesNotMatch(source, proibido, `${rel}: ${proibido}`)

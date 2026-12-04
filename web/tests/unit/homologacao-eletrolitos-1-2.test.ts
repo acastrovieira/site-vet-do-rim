@@ -533,3 +533,34 @@ test('catálogo: valores do material, nomeados com a unidade; 27,2 e Plasma-Lyte
   assert.deepEqual(nahco3Ml(decimalDoNumero(7.5), 2), decimalDoNumero(7.5))
   assert.deepEqual(calcioElementarMg(decimalDoNumero(2.645), 2), decimalDoNumero(24.59))
 })
+
+// ─── Mutações do AC21 que o primeiro censo deixou vivas ─────────────────────────
+// (1) o motor dividindo o volume pela constante de K⁺; (12) a confirmação mantida no `aoAlterar`;
+// (15) o envio lendo o valor da lista em vez do campo digitado.
+
+test('AC21: brutos do fosfato no motor usam 1,1 mmol de fosfato/mL (volume) e 2 mEq de K⁺/mL (K⁺), nunca trocados', () => {
+  const { fosfatoMmolPorMl, potassioMeqPorMl } = FOSFATO_PRODUTOS[VMG]
+  for (const pesoKg of [1, 4.2, 10, 25]) {
+    const v = ok(fosforoComProduto(1, pesoKg))
+    const produto = v.produto
+    assert.ok(produto, String(pesoKg))
+    assert.equal(produto.volumeMl, v.totalMmol / fosfatoMmolPorMl, `volume ${pesoKg}`)
+    assert.equal(produto.taxaMlH, v.taxaMmolH / fosfatoMmolPorMl, `taxa ${pesoKg}`)
+    assert.equal(produto.kMeq, produto.volumeMl * potassioMeqPorMl, `K⁺ ${pesoKg}`)
+    assert.equal(produto.kMeqH, produto.taxaMlH * potassioMeqPorMl, `K⁺/h ${pesoKg}`)
+  }
+  assert.notEqual(fosfatoMmolPorMl, potassioMeqPorMl)
+})
+
+test('AC21 (AC8 d, AC2 c): o envio lê o K⁺ do fluido-base DIGITADO e a confirmação é desfeita a cada valor novo', () => {
+  // A lista só escreve no campo; o envio nunca lê o seletor "solucaoBase".
+  assert.match(COMPONENTE, /kFluidoBase: textoDoCampo\(fd, 'kFluidoBase'\),/)
+  assert.doesNotMatch(COMPONENTE, /textoDoCampo\(fd, 'solucaoBase'\)|valorDoCampo\([^)]*'solucaoBase'\)/)
+  // O `aoAlterar` (mudança feita pela pessoa) e o `campoPreenchido` (mudança feita pelo formulário)
+  // tiram o campo da lista de confirmados.
+  const desfaz = 'setForaDaFaixa((atuais) => atuais.filter((campo) => campo !== nome))'
+  const aoAlterar = COMPONENTE.slice(COMPONENTE.indexOf('function aoAlterar('), COMPONENTE.indexOf('function campoPreenchido('))
+  const campoPreenchido = COMPONENTE.slice(COMPONENTE.indexOf('function campoPreenchido('), COMPONENTE.indexOf('return { formRef'))
+  assert.ok(aoAlterar.includes(desfaz), 'aoAlterar não desfaz a confirmação')
+  assert.ok(campoPreenchido.includes(desfaz), 'campoPreenchido não desfaz a confirmação')
+})

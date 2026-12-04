@@ -27,11 +27,16 @@ const MARCACAO_DO_DONO = new RegExp(`^CONFERIDA em ${DATA} \\(marcação do dono
 
 /** `ruleId`s vigentes (Dev Notes da HOMOL-001); o 01, o 02 e o 06 têm de listar exatamente estes. */
 export const RULE_IDS = [
-  'ELE-K-01', 'ELE-K-02', 'ELE-K-03', 'ELE-K-04', 'ELE-K-05', 'ELE-K-06', 'ELE-K-07', 'ELE-K-08',
-  'ELE-HC-01', 'ELE-HC-02', 'ELE-HC-03', 'ELE-HC-04', 'ELE-HC-05',
-  'ELE-CA-01', 'ELE-CA-02', 'ELE-CA-03', 'ELE-CA-04', 'ELE-CA-05', 'ELE-CA-06',
-  'ELE-P-01', 'ELE-P-02', 'ELE-P-03', 'ELE-P-04', 'ELE-P-05',
-  'ELE-GER-01', 'ELE-GER-02', 'ELE-GER-03', 'ELE-GER-04',
+  'ELE-K-01', 'ELE-K-02', 'ELE-K-03', 'ELE-K-04', 'ELE-K-05', 'ELE-K-06', 'ELE-K-07', 'ELE-K-08', 'ELE-K-09', 'ELE-K-10',
+  'ELE-HC-01', 'ELE-HC-02', 'ELE-HC-03', 'ELE-HC-04', 'ELE-HC-05', 'ELE-HC-06', 'ELE-HC-07',
+  'ELE-CA-01', 'ELE-CA-02', 'ELE-CA-03', 'ELE-CA-04', 'ELE-CA-05', 'ELE-CA-06', 'ELE-CA-07', 'ELE-CA-08',
+  'ELE-P-01', 'ELE-P-02', 'ELE-P-03', 'ELE-P-04', 'ELE-P-05', 'ELE-P-06', 'ELE-P-07', 'ELE-P-08',
+  'ELE-GER-01', 'ELE-GER-02', 'ELE-GER-03', 'ELE-GER-04', 'ELE-GER-05',
+] as const
+
+/** `ruleId`s novos da `HOMOL-001.2` (motor `eletrolitos-1.2.0`): só nos golden candidatos. */
+export const RULE_IDS_1_2 = [
+  'ELE-K-09', 'ELE-K-10', 'ELE-HC-06', 'ELE-HC-07', 'ELE-CA-07', 'ELE-CA-08', 'ELE-P-06', 'ELE-P-07', 'ELE-P-08', 'ELE-GER-05',
 ] as const
 
 /**
@@ -40,15 +45,26 @@ export const RULE_IDS = [
  */
 export const RULE_IDS_TELA = ['ELE-GER-04'] as const
 
+/**
+ * Regras que não estão no motor (HOMOL-001.2): o catálogo de soluções-base (ELE-K-09) só PREENCHE o
+ * campo do K⁺ do fluido-base (o motor recebe só o número) e as faixas com confirmação (ELE-GER-05)
+ * são do leitor do formulário (o motor não as conhece). O 06 aponta `arquivo:linha` no arquivo dela.
+ */
+export const RULE_IDS_FORA_DO_MOTOR: Readonly<Record<string, string>> = {
+  'ELE-GER-04': 'src/components/ferramentas/ReposicaoEletroliticaCalculator.tsx',
+  'ELE-K-09': 'src/lib/clinical/eletrolitos-produtos.ts',
+  'ELE-GER-05': 'src/lib/forms/eletrolitos-form.ts',
+}
+
 const ARTEFATOS: Record<string, readonly string[]> = {
-  '01-especificacao-clinica.md': ['# 01 — Especificação clínica versionada', '`eletrolitos-1.1.0`', '**Estado:** `blocked`', '## 1. Escopo', '## 2. Regras (`ruleId`)', '## 3. Ordem das operações e comparação com o teto (D-T2)', '## 4. Arredondamento de apresentação', '## 5. Limites de entrada', '## 6. Inventário dos textos clínicos exibidos', '## 7. Regras revogadas (não vigentes)', '### 7.2 Delta em relação à linha de base antiga (AC14)', 'decisão de implementação do dono'],
+  '01-especificacao-clinica.md': ['# 01 — Especificação clínica versionada', '`eletrolitos-1.2.0`', '**Estado:** `blocked`', '## 1. Escopo', '## 2. Regras (`ruleId`)', '## 3. Ordem das operações e comparação com o teto (D-T2)', '## 4. Arredondamento de apresentação', '## 5. Limites de entrada', '## 6. Inventário dos textos clínicos exibidos', '## 7. Regras revogadas (não vigentes)', '### 7.2 Delta em relação à linha de base antiga (AC14)', 'decisão de implementação do dono'],
   '02-registro-de-fontes.md': ['# 02 — Registro imutável de fontes', '`eletrolitos-fontes-PENDENTE`', '## Fontes vigentes (como declaradas pelo dono)', '## Notas, não fontes de regra', '## Uma entrada por regra', 'Nenhum agente teve acesso às obras', 'ISBN 978-1-4377-0654-3', 'não usado pelo sistema'],
   '03-matriz-inputs-regras-bloqueios.md': ['# 03 — Matriz de inputs', '## 1. Inputs por módulo', '## 2. Condições de `blocked`', '## 3. Avisos', 'ELE_SUSPENSO', 'ELE_ENTRADA_INVALIDA', 'ELE_K_HIPERCALEMIA', 'ELE_K_ACIMA_TETO', 'ELE_CA_DOSE_FORA_DA_FAIXA', 'ELE_CA_PRODUTO_PENDENTE', 'ELE_CA_PRODUTO_DESCONHECIDO', 'ELE_P_SEM_CALCULO_IV`', 'ELE_P_SEM_CALCULO_IV_ACIMA', '`kFluidoBaseMeqL`', '`baseExcessMeqL`', 'ELE_HC_BE_NAO_NEGATIVO', '`caIonizado`', '`especie`'],
-  '04-golden-cases.md': ['# 04 — Golden cases', 'eletrolitos.golden.ts', '## Potássio', '## Bicarbonato', '## Cálcio', '## Fósforo IV', '## Entradas inválidas e limites', '**88 golden**'],
+  '04-golden-cases.md': ['# 04 — Golden cases', 'eletrolitos.golden.ts', '## Potássio', '## Bicarbonato', '## Cálcio', '## Fósforo IV', '## Entradas inválidas e limites', '**88 golden**', '## Candidatos da `HOMOL-001.2` (não assinados)', '**63 candidatos**'],
   '05-evidencias-suite.md': ['# 05 — Suíte automatizada e evidência', '## Suítes', '## Execuções'],
   '06-matriz-rastreabilidade.md': ['# 06 — Matriz de rastreabilidade', '## 1. fonte → regra → código → teste → interface', '## 2. Valor no motor × fonte declarada'],
   '07-parecer-lgpd.md': ['# 07 — Parecer de privacidade/LGPD', 'PostHogProvider.tsx', 'K⁺ do fluido-base', 'déficit de base', 'cálcio ionizado', 'envio nativo'],
-  '08-termo-de-homologacao.md': ['# 08 — Termo de homologação', 'Status: ', '`eletrolitos-1.1.0`', '## 1. Escopo exato', '## 3. Ressalvas ao plano de revalidação', '## 4. Assinatura', 'Nome / CRMV'],
+  '08-termo-de-homologacao.md': ['# 08 — Termo de homologação', 'Status: ', '`eletrolitos-1.2.0`', '## 1. Escopo exato', '## 3. Ressalvas ao plano de revalidação', '## 4. Assinatura', 'Nome / CRMV'],
   '09-plano-monitoramento-rollback.md': ['# 09 — Plano de monitoramento', 'eletrolitos-state.ts', 'ELETROLITOS_ESTADO', 'ELE_SUSPENSO', '## 5. Log permitido'],
   'PARA-O-DONO.md': ['## 1. Casos de referência', '## 2. Textos da tela para aprovar', '## 3. Fontes: o que está conferido e o que falta', 'Valor no sistema × o que conferir na obra', '## 4. Perguntas em aberto', '## 5. O que assinar e onde'],
 }
@@ -87,7 +103,9 @@ test('nenhum documento afirma conferência nas obras feita por agente', () => {
 
 /**
  * Marcas de regra revogada (AC "Onda A revisada"): só podem aparecer na seção
- * "## 7. Regras revogadas (não vigentes)" do 01.
+ * "## 7. Regras revogadas (não vigentes)" do 01. O fator 9,3 mg/mL do gluconato saiu desta lista na
+ * `HOMOL-001.2`: voltou a ser valor vigente (ELE-CA-07, material §3) e só entra com a linha de fonte
+ * no 06 (teste E5). O 27,2 do cloreto continua aqui: segue fora (pergunta 1).
  */
 export const MARCAS_REVOGADAS: readonly [string, RegExp][] = [
   ['teto graduado 0,25', /0,25 mEq\/kg\/h/],
@@ -96,7 +114,6 @@ export const MARCAS_REVOGADAS: readonly [string, RegExp][] = [
   ['teto da faixa', /teto da faixa/i],
   ['alvo 14', /alvo\s+(?:padrão\s+)?(?:de\s+)?14\b|\b14 mEq\/L/i],
   ['HCO₃⁻ medido como entrada', /HCO₃⁻ medido/],
-  ['fator 9,3 mg', /9,3 mg/],
   ['fator 27,2 mg', /27,2 mg/],
   ['faixa comum 0,1–3 mL/kg', /0,1\s*[–-]\s*3 mL\/kg/],
   ['diretriz australiana', /australian/i],
@@ -110,12 +127,34 @@ function semSecaoRevogada(file: string, text: string): string {
 }
 
 /**
- * E5 (rodada final): o dono decidiu exibir o cálcio elementar e o mL de NaHCO₃ quando houver fonte
- * (respostas 7 e 8; dado PENDENTE DO DONO, `HOMOL-001.2`). Os fatores só podem ser citados como
- * pergunta pendente, na linha marcada "a conferir, não usado", na matriz (06) e na vista do dono.
+ * E5 (rodada final) e AC18 b da `HOMOL-001.2`: o 27,2 mg/mL do cloreto e o Plasma-Lyte 148 por marca
+ * seguem fora (referência incompleta, pergunta 1): só aparecem como pergunta pendente, na linha marcada
+ * "a conferir, não usado", na matriz (06) e na vista do dono. As constantes que o dono trouxe no material
+ * de 2026-12-03 só são aceitas com a linha de fonte no 06 (na forma "DECLARADA…", conferência só do
+ * dono) e no catálogo versionado da `eletrolitos-1.2.0`; motor, leitor, apresentação e componente não
+ * têm literal numérico delas.
  */
 const PENDENTE_A_CONFERIR = 'a conferir, não usado'
 const ARQUIVOS_COM_PERGUNTA_PENDENTE = ['06-matriz-rastreabilidade.md', 'PARA-O-DONO.md']
+const DECLARADA_1_2 = 'DECLARADA pelo dono (respostas de 2026-12-03); marcação formal PENDENTE'
+const CATALOGO = resolve(import.meta.dirname, '../../src/lib/clinical/eletrolitos-produtos.ts')
+
+/** Linha do 06 §2 → o que ela tem de dizer → o literal que o catálogo tem de conter. */
+export const CONSTANTES_1_2: readonly (readonly [string, RegExp, string])[] = [
+  ['K8', /Cloreto de sódio 0,9% \(Fresenius Kabi Brasil\): 0 mEq\/L/, "rotulo: 'Cloreto de sódio 0,9% (Fresenius Kabi Brasil)', kMeqL: 0,"],
+  ['K9', /Glicose 5% em água \(Fresenius Kabi Brasil\): 0 mEq\/L/, "rotulo: 'Glicose 5% em água (Fresenius Kabi Brasil)', kMeqL: 0,"],
+  ['K10', /Glicofisiológica, glicose 5% \+ NaCl 0,9% \(Fresenius Kabi Brasil\): 0 mEq\/L/, "rotulo: 'Glicofisiológica, glicose 5% + NaCl 0,9% (Fresenius Kabi Brasil)', kMeqL: 0,"],
+  ['K11', /Ringer simples \(Fresenius Kabi Brasil\): 4,0 mEq\/L/, "rotulo: 'Ringer simples (Fresenius Kabi Brasil)', kMeqL: 4.0,"],
+  ['K12', /Ringer com lactato \(Fresenius Kabi Brasil\): 4,0 mEq\/L/, "rotulo: 'Ringer com lactato (Fresenius Kabi Brasil)', kMeqL: 4.0,"],
+  ['HC4', /NaHCO₃ 8,4% = 1 mEq\/mL/, 'export const NAHCO3_8_4_MEQ_POR_ML = 1\n'],
+  ['CA5', /9,3 mg de Ca elementar\/mL/, '{ gluconato_10: 9.3 }'],
+  ['P5', /1,1 mmol de fosfato\/mL/, 'fosfatoMmolPorMl: 1.1,'],
+  ['P6', /2 mEq de K⁺\/mL/, 'potassioMeqPorMl: 2,'],
+  ['FX1', /BE −30 a \+30 mEq\/L, no Abbott i-STAT CG8\+/, "baseExcess: { min: -30, max: 30,"],
+  ['FX2', /0,25 a 2,50 mmol\/L, no i-STAT CG8\+/, 'caIonizado: { min: 0.25, max: 2.5,'],
+  ['FX3', /0,2 a 16,1 mg\/dL, no IDEXX Catalyst Dx/, 'fosforoSerico: { min: 0.2, max: 16.1,'],
+  ['FX4', /K⁺ do fluido-base 0 a 5 mEq\/L/, 'kFluidoBase: { min: 0, max: 5,'],
+]
 
 function semPerguntaPendente(file: string, text: string): string {
   if (!ARQUIVOS_COM_PERGUNTA_PENDENTE.includes(file)) return text
@@ -139,26 +178,42 @@ test('A-R1: nenhum documento nem a fixture descreve regra revogada fora do 01 §
     assert.match(secao, marca, `01 §7 não registra "${nome}"`)
   }
   assert.ok((secao.match(/2026-12-03/g) ?? []).length >= 5)
+  assert.ok((secao.match(/2026-12-04/g) ?? []).length >= 3, '01 §7 sem as revogações da HOMOL-001.2')
 })
 
-test('E5: os fatores 9,3/27,2 e "1 mEq/mL" só aparecem como pergunta pendente, nunca como valor usado', () => {
+test('E5 / AC18 b: 27,2 e Plasma-Lyte só como pergunta pendente; constantes da 1.2.0 só com linha de fonte no 06', () => {
   for (const file of ARQUIVOS_COM_PERGUNTA_PENDENTE) {
     const linhas = read(file).split('\n').filter((linha) => linha.includes(PENDENTE_A_CONFERIR))
-    assert.ok(linhas.length > 0, `${file}: sem a pergunta pendente dos fatores`)
+    assert.ok(linhas.length > 0, `${file}: sem a pergunta pendente`)
     for (const linha of linhas) assert.match(linha, /HOMOL-001\.2/, `${file}: linha pendente sem HOMOL-001.2`)
   }
-  const matriz = read('06-matriz-rastreabilidade.md')
-  for (const id of ['HC4', 'CA5']) {
-    const [cells] = rows(matriz, new RegExp(`^${id}$`))
+  const [, conferencia] = read('06-matriz-rastreabilidade.md').split('## 2. Valor no motor × fonte declarada')
+  for (const id of ['CA6', 'K13']) {
+    const [cells] = rows(conferencia, new RegExp(`^${id}$`))
     assert.ok(cells, `06 sem a linha ${id}`)
     assert.ok(cells[1].includes(PENDENTE_A_CONFERIR), `${id}: não marcada "${PENDENTE_A_CONFERIR}"`)
     assert.equal(cells[cells.length - 1], MARCADOR, `${id}: conferência preenchida por agente`)
   }
-  // O motor e a apresentação não têm constante de conversão (AC15, AC37).
-  for (const arquivo of ['src/lib/reposicao-eletrolitica-calculator.ts', 'src/lib/clinical/eletrolitos-apresentacao.ts']) {
-    const codigo = readFileSync(resolve(import.meta.dirname, '../..', arquivo), 'utf8')
-    assert.doesNotMatch(codigo, /9[.,]3\b|27[.,]2\b|8[.,]4\s*%/, arquivo)
+  assert.match(rows(conferencia, /^CA6$/)[0][1], /27,2 mg/)
+  assert.match(rows(conferencia, /^K13$/)[0][1], /Plasma-Lyte 148/)
+
+  const catalogo = readFileSync(CATALOGO, 'utf8')
+  assert.match(catalogo, /eletrolitos-1\.2\.0/, 'catálogo sem a versão nova')
+  for (const [id, valor, literal] of CONSTANTES_1_2) {
+    const [cells] = rows(conferencia, new RegExp(`^${id}$`))
+    assert.ok(cells, `06 sem a linha de fonte ${id}`)
+    assert.match(cells[1], valor, `${id}: valor da linha`)
+    assert.match(cells[1], /`eletrolitos-produtos\.ts`, motor `eletrolitos-1\.2\.0`/, `${id}: sem o arquivo e a versão`)
+    assert.equal(cells[3], DECLARADA_1_2, `${id}: status diferente do declarado pelo dono`)
+    assert.equal(cells[cells.length - 1], MARCADOR, `${id}: conferência preenchida por agente`)
+    assert.ok(catalogo.includes(literal), `${id}: catálogo sem "${literal}"`)
   }
+  // Nenhuma das constantes como literal fora do catálogo; 27,2 e Plasma-Lyte em nenhum código.
+  for (const arquivo of ['src/lib/reposicao-eletrolitica-calculator.ts', 'src/lib/clinical/eletrolitos-apresentacao.ts', 'src/lib/forms/eletrolitos-form.ts', 'src/components/ferramentas/ReposicaoEletroliticaCalculator.tsx']) {
+    const codigo = readFileSync(resolve(import.meta.dirname, '../..', arquivo), 'utf8')
+    assert.doesNotMatch(codigo, /(?<![\d.])(?:9\.3|1\.1|27\.2)(?![\d.])|27,2\b|Plasma-Lyte/, arquivo)
+  }
+  assert.doesNotMatch(catalogo, /27[.,]2\b|Plasma-Lyte 148'|kMeqL: 5/, 'catálogo com valor de referência incompleta')
 })
 
 test('A-R1: a vazão máxima do fluido da tabela 5-2 só aparece no 02 e no 06, como dado não usado', () => {
@@ -185,13 +240,16 @@ test('AC1: o 01 lista exatamente os ruleIds; textos antigos removidos; só o tex
   const aprovados: string[] = []
   for (const cells of inventario) {
     const [id, texto, onde, estado] = cells
-    assert.match(estado, new RegExp(`^(?:removido|proposta — PENDENTE|aprovado \\(texto do dono, ${DATA}\\))$`), `${id}: estado "${estado}"`)
+    assert.match(estado, new RegExp(`^(?:removido|proposta — PENDENTE|aprovado \\(texto do dono, ${DATA}\\)|revogado \\(decisão do dono, ${DATA}\\))$`), `${id}: estado "${estado}"`)
     if (onde.startsWith('antigo')) assert.equal(estado, 'removido', `${id}: texto antigo sem fonte conferida sai (pergunta 9)`)
     if (texto.includes('**Novo')) assert.equal(estado, 'proposta — PENDENTE', `${id}: texto novo só com aprovação do dono`)
     if (estado.startsWith('aprovado')) aprovados.push(id)
   }
-  // Único texto literal do dono (item 4 da revisão).
-  assert.deepEqual(aprovados, ['TXT-P-03'])
+  // Textos literais do dono: item 4 da revisão (TXT-P-03) e o tempo de infusão do BSAVA (TXT-CA-12,
+  // HOMOL-001.2, AC23). Revogado só o TXT-CA-07 (revogação 2 da HOMOL-001.2).
+  assert.deepEqual(aprovados, ['TXT-CA-12', 'TXT-P-03'])
+  assert.deepEqual(inventario.filter((cells) => cells[3].startsWith('revogado')).map((cells) => cells[0]), ['TXT-CA-07'])
+  assert.ok(inventario.find((cells) => cells[0] === 'TXT-CA-12')?.[1].includes(TEXTOS_INTERFACE['TXT-CA-12']))
   assert.ok(inventario.find((cells) => cells[0] === 'TXT-P-03')?.[1].includes(golden.MENSAGEM_DONO_FOSFORO_ACIMA))
   // Resposta 3 do dono: o volume do cálcio é exibido truncado em 2 casas (não é mais PENDENTE).
   assert.match(spec, /\| Ca²⁺ \| Volume \(mL\) \| \*\*2 casas fixas, truncado\*\*/)
@@ -205,6 +263,8 @@ const CONFERENCIA_POR_FONTE: Record<string, string> = {
   CA: 'PENDENTE',
   K8: 'PENDENTE',
   P: 'DECLARADA pelo dono ("esta conferência documenta as decisões clínicas acima"); marcação formal PENDENTE',
+  /** HOMOL-001.2, AC14: fontes do material do dono de 2026-12-03 (adotado na resposta 1 aos pontos). */
+  D12: 'DECLARADA pelo dono (respostas de 2026-12-03); marcação formal PENDENTE',
 }
 /** Regras com fonte bibliográfica declarada pelo dono (item 6 da revisão). */
 const REGRA_FONTE: Record<string, keyof typeof CONFERENCIA_POR_FONTE> = {
@@ -212,6 +272,12 @@ const REGRA_FONTE: Record<string, keyof typeof CONFERENCIA_POR_FONTE> = {
   'ELE-HC-01': 'HC', 'ELE-HC-02': 'HC', 'ELE-HC-03': 'HC',
   'ELE-CA-03': 'CA', 'ELE-CA-04': 'CA',
   'ELE-P-01': 'P', 'ELE-P-02': 'P',
+  'ELE-K-09': 'D12', 'ELE-HC-06': 'D12', 'ELE-CA-07': 'D12', 'ELE-CA-08': 'D12', 'ELE-P-06': 'D12', 'ELE-P-07': 'D12', 'ELE-GER-05': 'D12',
+}
+/** Identificadores que o material do dono (§7) traz; fora deles, o campo é só do dono. */
+const ISBN_DO_MATERIAL: Record<string, string> = {
+  HC: 'ISBN 978-0-8138-0586-3 (material do dono de 2026-12-03, §7)',
+  CA: 'ISBN 978-1-910443-70-5 (material do dono de 2026-12-03, §7, "conforme o expediente do exemplar consultado")',
 }
 /** Campos que só o dono preenche, nunca a partir da declaração transcrita (plano §6). */
 const CAMPOS_SO_DO_DONO = [
@@ -243,7 +309,7 @@ test('AC2: uma entrada por ruleId, com o status de conferência exatamente como 
     if (!marcadoPeloDono) {
       for (const campo of CAMPOS_SO_DO_DONO) assert.equal(campos.get(campo), MARCADOR, `${id}: "${campo}" preenchido sem marcação do dono`)
       if (fonte === 'HC') assert.equal(campos.get('Página, seção ou tabela exata da regra'), MARCADOR, `${id}: página do Bryant só o dono informa`)
-      if (fonte === 'CA') assert.equal(campos.get('URL primária ou identificador (ISBN, volume/número)'), MARCADOR, id)
+      if (fonte === 'CA' || fonte === 'HC') assert.ok([MARCADOR, ISBN_DO_MATERIAL[fonte]].includes(campos.get('URL primária ou identificador (ISBN, volume/número)') ?? ''), `${id}: identificador fora do material`)
     }
   }
 })
@@ -261,8 +327,10 @@ test('AC2: notas não viram fonte; REFS do componente e a diretriz retirada não
 
 const ASSINATURA = new RegExp(`^PENDENTE$|^.+ / .+ / ${DATA}$`)
 
+const CANDIDATOS_1_2 = '## Candidatos da `HOMOL-001.2` (não assinados)'
+
 test('AC4: 04 e a fixture têm os mesmos 88 casos, o mesmo estado de assinatura e os mesmos valores', () => {
-  const doc = read('04-golden-cases.md')
+  const doc = read('04-golden-cases.md').split(CANDIDATOS_1_2)[0]
   const linhas = rows(doc, /^ELE-G-[A-Z]\d{2}$/)
   assert.equal(golden.GOLDEN_IDS.length, 88)
   assert.deepEqual(
@@ -287,11 +355,41 @@ test('AC4: 04 e a fixture têm os mesmos 88 casos, o mesmo estado de assinatura 
     if (caso.esperado.status === 'blocked') assert.ok(linha.includes(`\`${caso.esperado.reasonCode}\``), `${caso.id}: reasonCode`)
     else for (const valor of Object.values(caso.esperado.exibido)) assert.ok(linha.includes(String(valor)), `${caso.id}: falta "${valor}"`)
   }
+  // HOMOL-001.2 (AC7): os 6 `ok` do bicarbonato mostram também o mL da faixa e do total.
+  for (const caso of golden.GOLDEN_BICARBONATO) {
+    if (caso.esperado.status !== 'ok') continue
+    const linha = (linhaPorId.get(caso.id) ?? []).join(' | ')
+    const ml = caso.esperado.exibidoMl
+    assert.ok(linha.includes(`faixa **${ml.dose25Ml} a ${ml.dose50Ml} mL**, total **${ml.totalMl} mL**`), `${caso.id}: mL do NaHCO₃`)
+  }
+})
+
+test('AC16 (HOMOL-001.2): 04 e a fixture têm os mesmos 63 candidatos, não assinados, com as mesmas regras e o mesmo esperado', () => {
+  const secao = read('04-golden-cases.md').split(CANDIDATOS_1_2)[1]
+  assert.ok(secao, '04 sem a seção dos candidatos')
+  const linhas = rows(secao, /^ELE-G-[A-Z]{1,2}\d{2}$/)
+  const candidatos = golden.GOLDEN_CANDIDATOS_1_2
+  assert.equal(candidatos.length, 63)
+  assert.equal(new Set(candidatos.map((c) => c.id)).size, 63, 'ID repetido nos candidatos')
+  assert.deepEqual(linhas.map((cells) => cells[0]), candidatos.map((c) => c.id))
+  for (const caso of candidatos) {
+    const [, entrada, esperado, regras, origem, bloqueadoPor, assinatura] = linhas.find((cells) => cells[0] === caso.id) ?? []
+    assert.equal(entrada, caso.entrada, `${caso.id}: entrada`)
+    assert.equal(esperado, caso.esperado.join('; '), `${caso.id}: esperado`)
+    assert.equal(regras, caso.regras.join(', '), `${caso.id}: regras`)
+    assert.equal(origem, caso.origem, `${caso.id}: origem`)
+    assert.equal(bloqueadoPor, caso.bloqueadoPor ?? '—', `${caso.id}: bloqueado por`)
+    assert.equal(caso.assinado, false, `${caso.id}: candidato assinado`)
+    assert.equal(assinatura, 'PENDENTE', `${caso.id}: assinatura`)
+  }
 })
 
 test('AC4: todo ruleId (exceto o de estado, coberto pela suíte da homologação, e o de tela, coberto pela suíte da interface) tem golden case', () => {
-  const listas = [golden.GOLDEN_POTASSIO, golden.GOLDEN_BICARBONATO, golden.GOLDEN_CALCIO, golden.GOLDEN_FOSFORO, golden.GOLDEN_ENTRADAS_INVALIDAS]
+  const listas = [golden.GOLDEN_POTASSIO, golden.GOLDEN_BICARBONATO, golden.GOLDEN_CALCIO, golden.GOLDEN_FOSFORO, golden.GOLDEN_ENTRADAS_INVALIDAS, golden.GOLDEN_CANDIDATOS_1_2]
   const cobertas = new Set(listas.flatMap((lista) => lista.flatMap((caso) => [...caso.regras])))
+  // Os ruleIds novos da 1.2.0 têm candidato (AC16).
+  const candidatas = new Set(golden.GOLDEN_CANDIDATOS_1_2.flatMap((caso) => [...caso.regras]))
+  for (const id of RULE_IDS_1_2) assert.ok(candidatas.has(id), `${id} sem golden candidato`)
   for (const id of RULE_IDS) if (id !== 'ELE-GER-03' && !(RULE_IDS_TELA as readonly string[]).includes(id)) assert.ok(cobertas.has(id), `${id} sem golden case`)
   for (const id of RULE_IDS_TELA) assert.ok(!cobertas.has(id), `${id} é regra de tela, não do motor`)
   for (const id of cobertas) assert.ok((RULE_IDS as readonly string[]).includes(id), `${id} na fixture não existe na especificação`)
@@ -300,7 +398,6 @@ test('AC4: todo ruleId (exceto o de estado, coberto pela suíte da homologação
 // ─── ruleId × código (B5) ───────────────────────────────────────────────────
 
 const MOTOR = resolve(import.meta.dirname, '../../src/lib/reposicao-eletrolitica-calculator.ts')
-const COMPONENTE = resolve(import.meta.dirname, '../../src/components/ferramentas/ReposicaoEletroliticaCalculator.tsx')
 
 test('B5: ruleId × código: o motor cita exatamente os ruleIds vigentes; o 06 aponta arquivo:linha com o ruleId', async () => {
   const fonte = readFileSync(MOTOR, 'utf8')
@@ -308,11 +405,15 @@ test('B5: ruleId × código: o motor cita exatamente os ruleIds vigentes; o 06 a
   const motor = (await import('../../src/lib/reposicao-eletrolitica-calculator.ts')) as Record<string, unknown>
   // ELE-P-* só existem no código a partir da Onda F (quando `calcularFosforoIV` existir).
   const fosforoNoCodigo = 'calcularFosforoIV' in motor
-  const tela = RULE_IDS_TELA as readonly string[]
   const esperados = RULE_IDS.filter((id) => fosforoNoCodigo || !id.startsWith('ELE-P-'))
+  const foraDoMotor = Object.keys(RULE_IDS_FORA_DO_MOTOR)
+  // A regra de tela (ELE-GER-04) continua entre as que ficam fora do motor.
+  for (const id of RULE_IDS_TELA) assert.ok(foraDoMotor.includes(id), `${id}: regra de tela sem arquivo próprio`)
   const noCodigo = [...new Set(fonte.match(/ELE-(?:K|HC|CA|P|GER)-\d{2}/g) ?? [])].sort()
-  assert.deepEqual(noCodigo, esperados.filter((id) => !tela.includes(id)).sort())
-  const linhasComponente = readFileSync(COMPONENTE, 'utf8').split('\n')
+  assert.deepEqual(noCodigo, esperados.filter((id) => !foraDoMotor.includes(id)).sort())
+  for (const [id, arquivo] of Object.entries(RULE_IDS_FORA_DO_MOTOR)) {
+    assert.ok(readFileSync(resolve(import.meta.dirname, '../..', arquivo), 'utf8').includes(id), `${id} ausente de ${arquivo}`)
+  }
 
   const [rastreio] = read('06-matriz-rastreabilidade.md').split('## 2. Valor no motor × fonte declarada')
   for (const cells of rows(rastreio, /^ELE-/)) {
@@ -321,10 +422,13 @@ test('B5: ruleId × código: o motor cita exatamente os ruleIds vigentes; o 06 a
       assert.equal(codigo, 'Onda F', `${id}: código antes da Onda F`)
       continue
     }
-    if (tela.includes(id)) {
-      const linhaTela = codigo.match(/^`ReposicaoEletroliticaCalculator\.tsx:(\d+)`$/)?.[1]
-      assert.ok(linhaTela, `${id}: regra de tela sem arquivo:linha do componente ("${codigo}")`)
-      assert.ok(linhasComponente[Number(linhaTela) - 1]?.includes(id), `${id}: a linha ${linhaTela} do componente não traz o ruleId`)
+    const arquivo = RULE_IDS_FORA_DO_MOTOR[id]
+    if (arquivo) {
+      const nome = arquivo.split('/').at(-1) ?? ''
+      const linhaFora = codigo.match(new RegExp(`^\`${nome.replace(/\./g, '\\.')}:(\\d+)\`$`))?.[1]
+      assert.ok(linhaFora, `${id}: sem arquivo:linha de ${nome} ("${codigo}")`)
+      const linhas = readFileSync(resolve(import.meta.dirname, '../..', arquivo), 'utf8').split('\n')
+      assert.ok(linhas[Number(linhaFora) - 1]?.includes(id), `${id}: a linha ${linhaFora} de ${nome} não traz o ruleId`)
       continue
     }
     const linha = codigo.match(/^`reposicao-eletrolitica-calculator\.ts:(\d+)`$/)?.[1]
@@ -343,8 +447,13 @@ test('AC6: a matriz traz todos os ruleIds e a tabela de conferência só com a t
   assert.ok(conferencia, 'seção 2 ausente')
   assert.deepEqual(rows(rastreio, /^ELE-/).map((cells) => cells[0]), [...RULE_IDS])
 
-  const linhas = rows(conferencia, /^(?:K|HC|CA|P)\d+$/)
-  assert.deepEqual(linhas.map((cells) => cells[0]), ['K1', 'K2', 'K3', 'K4', 'K5', 'K6', 'K7', 'HC1', 'HC2', 'HC3', 'HC4', 'CA1', 'CA2', 'CA3', 'CA4', 'CA5', 'P1', 'P2', 'P3', 'P4'])
+  const linhas = rows(conferencia, /^(?:K|HC|CA|P|FX)\d+$/)
+  // HOMOL-001.2 (AC14): uma linha por valor novo (K8–K14, HC4–HC6, CA5–CA7, P5–P7, FX1–FX4).
+  assert.deepEqual(linhas.map((cells) => cells[0]), [
+    'K1', 'K2', 'K3', 'K4', 'K5', 'K6', 'K7', 'K8', 'K9', 'K10', 'K11', 'K12', 'K13', 'K14',
+    'HC1', 'HC2', 'HC3', 'HC4', 'HC5', 'HC6', 'CA1', 'CA2', 'CA3', 'CA4', 'CA5', 'CA6', 'CA7',
+    'P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'P7', 'FX1', 'FX2', 'FX3', 'FX4',
+  ])
   const marcacao = new RegExp(`^DONO \\(${DATA}\\): .+ \\(marcação do dono: [^/()]+ / [^/()]+\\)$`)
   for (const cells of linhas) {
     const resultado = cells[cells.length - 1]
@@ -352,7 +461,8 @@ test('AC6: a matriz traz todos os ruleIds e a tabela de conferência só com a t
     assert.ok(resultado === MARCADOR || transcricaoPermitida || marcacao.test(resultado), `${cells[0]}: "${resultado}" não é do dono`)
   }
   assert.match(conferencia, /80 \/ 60 \/ 40 \/ 28 \/ 20 mEq\/L \(= 20 \/ 15 \/ 10 \/ 7 \/ 5 mEq por 250 mL/)
-  assert.match(conferencia, /2,56 mEq\/mL e 10% = 1,34 mEq\/mL.+\*\*sem fonte declarada\*\*/)
+  // HOMOL-001.2 (AC14): o KCl ganhou as fontes nomeadas no material §7, sem referência completa.
+  assert.match(conferencia, /2,56 mEq\/mL e 10% = 1,34 mEq\/mL.+HUPE\/UERJ.+Farmarin.+referência completa de cada documento pendente/)
 })
 
 // ─── 08 ─────────────────────────────────────────────────────────────────────
@@ -376,9 +486,11 @@ test('AC8: termo aguardando assinatura, com as 7 ressalvas aceitas pela resposta
   for (const decidido of ['resposta 13 do dono', 'VetOnlyGate', 'resposta 14 do dono', 'resposta 15 do dono', 'TXT-GER-08', 'Módulos liberados (AC37)']) {
     assert.ok(termo.includes(decidido), `termo sem "${decidido}"`)
   }
-  for (const arquivo of ['eletrolitos-apresentacao.ts', 'eletrolitos-state.ts', 'decimal-exato.ts']) assert.match(termo, new RegExp(`\\| \`web/src/lib/clinical/${arquivo.replace('.', '\\.')}\` \\|`), arquivo)
+  for (const arquivo of ['eletrolitos-apresentacao.ts', 'eletrolitos-state.ts', 'decimal-exato.ts', 'eletrolitos-produtos.ts']) assert.match(termo, new RegExp(`\\| \`web/src/lib/clinical/${arquivo.replace('.', '\\.')}\` \\|`), arquivo)
   assert.match(ressalvas[6][1], /tabela 5-2 inclui 5,0 na faixa 3,6–5,0; a P1 bloqueia 5,0/)
-  assert.match(termo, /\*\*Exclui:\*\* magnésio; fósforo 0,045 mmol\/kg\/h \("grave"\); cálcio elementar; reposição subsequente de cálcio; opções de reajuste do potássio;.*Fluidoterapia; Dieta renal\./)
+  // HOMOL-001.2: o cálcio elementar do gluconato entrou; ficam fora o do cloreto e o Plasma-Lyte (pergunta 1).
+  assert.match(termo, /\*\*Exclui:\*\* magnésio; fósforo 0,045 mmol\/kg\/h \("grave"\); cálcio elementar do cloreto de cálcio 10% e Plasma-Lyte 148 \(referência incompleta, pergunta 1 da `HOMOL-001\.2`\); reposição subsequente de cálcio; opções de reajuste do potássio;.*qualquer regra de diluição.*Fluidoterapia; Dieta renal\./)
+  assert.match(termo, /assinatura continua PENDENTE/)
 })
 
 // ─── PARA-O-DONO ────────────────────────────────────────────────────────────

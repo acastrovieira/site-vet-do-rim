@@ -2,6 +2,7 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { Mail } from 'lucide-react'
 import { CookiePreferencesButton } from '@/components/ui/CookiePreferencesButton'
+import { AnderflowSignature } from '@/components/ui/AnderflowSignature'
 
 function IconWhatsApp({ className }: { className?: string }) {
   return (
@@ -199,6 +200,13 @@ export function Footer() {
             <CookiePreferencesButton />
             <p>Conteúdo educacional. Não substitui consulta veterinária presencial.</p>
           </div>
+        </div>
+
+        {/* Assinatura de desenvolvimento (SITE-001): linha própria, alinhada à esquerda (longe do
+            WhatsAppFloat, fixo à direita). Cor: a mesma dos textos do rodapé
+            (rgba(220,235,255,0.72)), porque a da faixa acima não alcança 4,5:1. */}
+        <div className="mt-4 text-[rgba(220,235,255,0.72)] print:hidden">
+          <AnderflowSignature />
         </div>
       </div>
     </footer>

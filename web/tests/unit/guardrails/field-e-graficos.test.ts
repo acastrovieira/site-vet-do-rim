@@ -35,7 +35,8 @@ const SHARED_FIELD = 'src/components/ui/Field.tsx'
 const CONTAINED_WITH_LOCAL_FIELD = [
   'src/components/ferramentas/DietaRenalCalculator.tsx',
   'src/components/ferramentas/FluidoterapiaCalculator.tsx',
-  'src/components/ferramentas/ReposicaoEletroliticaCalculator.tsx',
+  // HOMOL-001 AC17 e: o componente antigo da Reposição virou linha de base legada (harness).
+  'src/components/ferramentas/ReposicaoEletroliticaLegado.tsx',
 ]
 
 /** Definição local de componente de campo: `function Field(`, `const InputField =`, etc. */
@@ -77,6 +78,8 @@ const MIGRATED_FORMS = [
   'src/components/ferramentas/IRACalculator.tsx',
   'src/components/ferramentas/lab-free/FreePatientForm.tsx',
   'src/components/ferramentas/lab-free/FreeExamForm.tsx',
+  // HOMOL-001 AC20: interface nova da Reposição Eletrolítica (contida; nenhuma página a monta).
+  'src/components/ferramentas/ReposicaoEletroliticaCalculator.tsx',
 ]
 
 test('ITER-005 AC8/AC9: formulários públicos usam o Field, o resumo em região viva e o foco no primeiro inválido', () => {
@@ -142,11 +145,13 @@ test('ITER-005 AC13: gráficos da planilha com nome, alternativa em tabela e sel
 
 // CLIN-009: campo clínico público não usa `type="number"` (o navegador pode descartar a
 // vírgula decimal). As 3 calculadoras contidas ficam fora (intocáveis; não estão publicadas).
-test('CLIN-009: IRIS, controle de peso e IRA não usam input type="number"', () => {
+test('CLIN-009: IRIS, controle de peso, IRA e a Reposição nova não usam input type="number"', () => {
   for (const file of [
     'src/components/ferramentas/IRISStagingModel.tsx',
     'src/components/ferramentas/ControlePesoTool.tsx',
     'src/components/ferramentas/IRACalculator.tsx',
+    // HOMOL-001 AC20 (CLIN-009 absorvido para a Reposição).
+    'src/components/ferramentas/ReposicaoEletroliticaCalculator.tsx',
   ]) {
     const source = read(file)
     assert.doesNotMatch(source, /type=["']number["']/, file)

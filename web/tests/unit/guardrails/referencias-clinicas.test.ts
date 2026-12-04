@@ -127,8 +127,15 @@ test('ITER-004 AC9: nenhuma página indexável alcança os motores extraídos ne
     'components/ferramentas/FluidoterapiaCalculator.tsx',
     'components/ferramentas/ReposicaoEletroliticaCalculator.tsx',
     'components/ferramentas/DietaRenalCalculator.tsx',
+    // HOMOL-001 AC17 e: linha de base legada da Reposição (regras revogadas ou contidas).
+    'lib/reposicao-eletrolitica-legado.ts',
+    'components/ferramentas/ReposicaoEletroliticaLegado.tsx',
   ]
-  for (const file of forbidden) assert.ok(existsSync(resolve(appSrcRoot, file)), `${file} sumiu: atualize o guardrail`)
+  // HOMOL-001 AC17 c: o componente novo da Reposição existe desde a Onda C (a exceção de
+  // ausência entre as Ondas B e C saiu); nenhum arquivo da lista pode faltar.
+  for (const file of forbidden) {
+    assert.ok(existsSync(resolve(appSrcRoot, file)), `${file} sumiu: atualize o guardrail`)
+  }
   const forbiddenPaths = new Set(forbidden.map((file) => resolve(appSrcRoot, file)))
 
   // Página indexável = page.tsx sem `robots: { index: false ... }`; layouts e templates
@@ -159,6 +166,63 @@ test('ITER-004 AC9: nenhuma página indexável alcança os motores extraídos ne
     }
   }
   assert.deepEqual(offenders, [])
+})
+
+// ---------------------------------------------------------------------------
+// HOMOL-001 AC17 f / AC29: a linha de base legada da Reposição Eletrolítica (regras revogadas
+// ou contidas: tetos antigos, bicarbonato e cálcio antigos, fósforo 0,045, magnésio) é
+// inalcançável a partir de QUALQUER página, layout ou template (indexável ou `noindex`), e
+// nenhum arquivo de `src/` a importa ou reexporta, exceto o próprio componente legado.
+// ---------------------------------------------------------------------------
+
+const LEGADO_REPOSICAO = ['lib/reposicao-eletrolitica-legado.ts', 'components/ferramentas/ReposicaoEletroliticaLegado.tsx'] as const
+
+function srcFiles(dir: string): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(dir, entry.name)
+    if (entry.isDirectory()) return srcFiles(path)
+    return /\.(?:ts|tsx)$/.test(entry.name) ? [path] : []
+  })
+}
+
+test('HOMOL-001 AC17 f: nenhuma página, layout ou template (inclusive noindex) alcança o legado da Reposição', () => {
+  const legados = new Set(LEGADO_REPOSICAO.map((file) => resolve(appSrcRoot, file)))
+  for (const file of legados) assert.ok(existsSync(file), `${relative(appSrcRoot, file)} sumiu: atualize o guardrail`)
+  const entries = appEntryFiles(resolve(appSrcRoot, 'app'))
+  // Todas as entradas, sem filtrar por robots: a contida (noindex) também entra.
+  assert.ok(entries.includes(resolve(appSrcRoot, 'app/ferramentas/reposicao-eletrolitica/page.tsx')), 'varredura sem a página da Reposição')
+  assert.ok(entries.length >= 15, `varredura de páginas quebrada: ${entries.length}`)
+
+  const offenders: string[] = []
+  for (const entry of entries) {
+    const seen = new Set<string>([entry])
+    const queue = [entry]
+    while (queue.length > 0) {
+      const current = queue.shift() as string
+      for (const target of sourceImports(current)) {
+        if (legados.has(target)) offenders.push(`${relative(appSrcRoot, entry)} -> ${relative(appSrcRoot, target)}`)
+        if (!seen.has(target)) {
+          seen.add(target)
+          queue.push(target)
+        }
+      }
+    }
+  }
+  assert.deepEqual(offenders, [])
+})
+
+test('HOMOL-001 AC17: só o componente legado importa o motor legado; nada em src/ importa ou reexporta o legado', () => {
+  const motorLegado = resolve(appSrcRoot, LEGADO_REPOSICAO[0])
+  const componenteLegado = resolve(appSrcRoot, LEGADO_REPOSICAO[1])
+  const importadores: string[] = []
+  for (const file of srcFiles(appSrcRoot)) {
+    for (const target of sourceImports(file)) {
+      if (target === componenteLegado || (target === motorLegado && file !== componenteLegado)) importadores.push(`${relative(appSrcRoot, file)} -> ${relative(appSrcRoot, target)}`)
+    }
+  }
+  assert.deepEqual(importadores, [])
+  // O componente legado aponta para o motor legado (a caracterização depende disso).
+  assert.ok(sourceImports(componenteLegado).includes(motorLegado))
 })
 
 test('staging/local E2E cycles and remote-readiness cover Iteracoes C/D and security migrations', () => {

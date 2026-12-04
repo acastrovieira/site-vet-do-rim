@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { VetDoRimLogo } from '@/components/ui/VetDoRimLogo'
 import { ThemeToggle } from '@/components/ui/ThemeToggle'
+import { AnderflowSignature } from '@/components/ui/AnderflowSignature'
 import {
   EMAIL_CONFIRMATION_VERIFY_PATH,
   parseEmailConfirmationParams,
@@ -117,6 +118,11 @@ export default async function ConfirmarPage({ searchParams }: ConfirmarPageProps
             </>
           )}
         </div>
+      </div>
+
+      {/* Assinatura de desenvolvimento (SITE-001): no fim do conteúdo, sobre o fundo da página. */}
+      <div className="mt-10">
+        <AnderflowSignature />
       </div>
     </div>
   )

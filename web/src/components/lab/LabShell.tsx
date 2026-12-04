@@ -23,6 +23,11 @@ import type { ActiveClinicOption } from '@/lib/server-clinic-context'
 
 interface LabShellProps {
   children: React.ReactNode
+  /**
+   * Fim do conteúdo de cada página, fora do <main> e fora da barra lateral (SITE-001: a
+   * assinatura de desenvolvimento, renderizada no servidor pelo `lab/layout.tsx`).
+   */
+  footer?: React.ReactNode
   profile: {
     fullName: string | null
     role: AppRole
@@ -43,6 +48,7 @@ const navItems = [
  */
 export function LabShell({
   children,
+  footer,
   profile,
   clinics,
   activeClinicId,
@@ -277,6 +283,9 @@ export function LabShell({
         <main id="main-content" tabIndex={-1} className="mx-auto w-full min-w-0 max-w-6xl flex-1 p-6 lg:p-8">
           {children}
         </main>
+        {footer && (
+          <div className="mx-auto w-full min-w-0 max-w-6xl px-6 pb-6 lg:px-8 lg:pb-8">{footer}</div>
+        )}
       </div>
       </div>
     </ToastProvider>

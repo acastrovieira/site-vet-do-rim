@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation'
 import type { Metadata } from 'next'
 import { createClient } from '@/lib/supabase/server'
 import { LabShell } from '@/components/lab/LabShell'
+import { AnderflowSignature } from '@/components/ui/AnderflowSignature'
 import { NonceDocumentTheme } from '@/components/providers/DocumentTheme'
 import { parseAppRole, roleHome } from '@/lib/route-authorization'
 import { readActiveClinicCookie } from '@/lib/server-active-clinic'
@@ -59,6 +60,7 @@ export default async function LabLayout({ children }: { children: React.ReactNod
         profile={{ fullName: rawProfile.full_name, role }}
         clinics={clinicsResult.clinics}
         activeClinicId={activeClinic?.clinicId ?? null}
+        footer={<AnderflowSignature />}
       >
         {children}
       </LabShell>

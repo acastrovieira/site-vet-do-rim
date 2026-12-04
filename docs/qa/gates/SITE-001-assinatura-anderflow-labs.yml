@@ -1,0 +1,254 @@
+schema: 1
+storyId: SITE-001
+story: 'SITE-001'
+title: 'Assinatura "Desenvolvido por Anderflow Labs" em todas as páginas públicas e na área logada'
+verdict: PASS
+gate: PASS
+scope: technical
+iteration: 1
+status_reason: >-
+  Os 18 ACs foram conferidos no código do commit 63f3393. Todos os gates rodados aqui estão verdes: lint,
+  typecheck, test 911/911 com piso, build e o grupo E2E public (167 passados, 4 pulados, 1 falha no CLIN-007,
+  instabilidade conhecida que passou 3/3 isolada; axe com 0 violações). Os ativos são byte a byte iguais ao
+  kit: recalculei o SHA-256 contra o MANIFEST.json e conferi os bytes servidos pelo next start. Nenhum
+  arquivo sensível foi tocado. A verificação visual própria (30 combinações públicas, mais error.tsx forçado e
+  global-error renderizado) não mostrou defeito. Das 22 mutações, 18 morreram. As 4 sobreviventes estão em
+  dois pontos sem teste: os atributos do link inline do global-error e a cor de cada encaixe medida no teste
+  de contraste. Hoje o código desses dois pontos está correto (lido e visto em captura). Os dois achados são
+  low e não bloqueiam. Sobre a lacuna do AC14: /lab e /portal ficam cobertos por guardrail, teste de
+  componente e contraste medido; a conferência visual fica para o dono depois de publicar.
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-04T12:30:00Z'
+base: 90d4831
+head: 63f3393
+branch: claude/epic-babbage-iwn0h6
+delta_reviewed: >-
+  90d4831..63f3393 (um commit): 13 arquivos de web/src, 2 de web/public/brand, 2 testes unitários novos,
+  public-smoke.spec.ts, 42 PNGs de evidência, docs/STATUS.md, docs/README.md e a story.
+story_status_transition: >-
+  O @qa não mudou o campo Status. Neste gate ele só escreveu QA Results e este YAML, como no gate da
+  HOMOL-001.2. O Status da story é "Ready for Review", e não o "InReview" que o ciclo espera. Pela regra, PASS
+  leva a Done. A transição e a linha do Change Log ficam com o coordenador/@po.
+
+gates_rerun_by_qa:
+  environment: 'Node v22.23.5; web/node_modules já instalado; Chromium do sistema /opt/pw-browsers/chromium (rev. 1243); Playwright do sistema (/opt/node-tools); nada instalado'
+  lint: 'npm run lint (raiz): exit 0, sem saída de erro'
+  typecheck: 'npm run typecheck (raiz): exit 0'
+  test: >-
+    npm test (raiz): exit 0. 911 testes, 911 pass, 0 fail. Piso OK: src/lib/** 81/87 arquivos, 93,60 / 93,11 /
+    95,11; src/app/api/** 91,72 / 85,12 / 95,35. coverage-floor.json sem diff.
+  build: >-
+    npm run build com env de placeholder (URL https://example.supabase.co, chave sb_publishable_...): exit 0.
+    /, /blog, /ferramentas/* (exceto injuria-renal-aguda, dinâmica desde ITER-005 por cookies()) e
+    /legal/{privacidade,termos} continuam ○/● (estáticas). legal/termos.html, index.html e _not-found.html
+    pré-renderizados já trazem a assinatura.
+  e2e_public: >-
+    Os 16 specs do grupo public (tests/e2e-groups.json), projeto chromium, --workers=1, --trace off, contra o
+    next start do build. Config temporária web/playwright.qa-local.config.ts (só executablePath), apagada no fim.
+    Resultado: 167 passados, 4 pulados (casos autenticados de auth.spec.ts, sem credencial), 1 falha:
+    iris-unificada CLIN-007, instabilidade conhecida, que passou isolada com --repeat-each=3 (3/3). Os 7
+    cenários novos "development signature on <rota>" passaram. accessibility-axe teve 0 violações nos cenários
+    de a11y-scenarios.ts, nos dois temas, inclusive planilha-dois-exames. Segunda rodada isolada de
+    accessibility-axe + public-smoke + mobile-layout: 81/81.
+  not_run: >-
+    check:predeploy literal (o @playwright/test fixa o Chromium 1228; nada instalado). Grupo cross-browser
+    (Firefox/WebKit). CodeRabbit: a CLI só existe em WSL. Também não rodaram deno, docker e graphify update. O
+    diagnóstico SYNAPSE e o checklist-runner vieram anexados ao pedido, mas estão fora do escopo do gate e não
+    rodaram.
+
+asset_integrity:
+  method: >-
+    sha256sum e cmp dos arquivos em web/public/brand contra o kit extraído no scratchpad, recalculados aqui;
+    curl do SVG servido pelo next start (/brand/anderflow-af-fluido-symbol-mint.svg: 200, image/svg+xml, 2025
+    bytes, sha256 igual).
+  symbol_svg: '87b137f0092689b04e3bb0c1cc3102fe01485d98a6c2152c0482fb2fb472beb7 (2025 bytes) = MANIFEST.json = kit'
+  aviso_de_uso: 'de232bd1c57fbd6e19a9b8b283819dbd997799728c41b806800be67af5fdf788 (710 bytes) = MANIFEST.json = kit'
+  other_kit_assets_in_repo: 'nenhum (busca por SHA-256 de todos os arquivos versionados contra os 6 ativos e a PREVIA.png do kit; só o SVG do símbolo bate)'
+  literals_outside_constant: 'nenhum em web/src (grep "Anderflow Labs|anderflow.com|af-fluido"; só em site-signature.ts:16-26)'
+
+non_regression:
+  untouched_in_63f3393: >-
+    web/src/lib/security-headers.ts, web/next.config.ts, web/src/proxy.ts, web/src/components/ferramentas/**,
+    web/src/app/ferramentas/**, web/src/lib/clinical/** (eletrólitos), docs/clinical/**, supabase/,
+    web/src/app/layout.tsx (metadata), sitemap/robots, iter003-csp-*.test.ts, a11y-scenarios.ts,
+    a11y-exceptions, coverage-floor.json e package*.json: git diff --name-only vazio.
+  reposicao_eletrolitica: >-
+    page.tsx:4 e :36 ClinicalReviewNotice; :13 robots { index: false, follow: true }; eletrolitos-state.ts:12
+    ELETROLITOS_ESTADO = 'blocked'. Os 3 cenários "contains unreviewed clinical outputs" do tools-functional
+    passaram.
+  remote_resources: >-
+    O diff de web/src não adiciona script, fetch, NEXT_PUBLIC_*, PostHog, headers() nem cookies(). A única URL
+    nova é o href da constante. Na verificação visual (rede externa bloqueada), as páginas não pediram nenhum
+    recurso externo.
+  pii: 'Nenhuma. As capturas não têm dados pessoais; os campos dos formulários de auth estão vazios ou com placeholder.'
+  evidence_pngs_vs_tests: >-
+    Nenhum teste nem script (web/tests, web/scripts, scripts/, .github, package.json) lê
+    docs/qa/evidencias/SITE-001. Recomprimir ou reduzir os PNGs não afeta a suíte. Hoje são 42 arquivos, 4,9 MB;
+    os de 1280 px estão em 1280x800 e os demais em DPR 2.
+
+mutations:
+  method: >-
+    Cada mutação foi aplicada sozinha, seguida da execução dos 2 arquivos de teste da SITE-001 (guardrail +
+    componente, que fazem parte do npm test) e de git checkout/rm. Script no scratchpad. Para M14 também rodei
+    o npm test inteiro: exit 1 (909 pass, 2 fail). No fim, git status limpo de código.
+  total: 22
+  killed: 18
+  survived: 4
+  list:
+    - {id: M1, mutation: 'Footer.tsx sem <AnderflowSignature /> (todas as telas públicas)', result: killed}
+    - {id: M2, mutation: '/blog sem <Footer /> (tela pública sem caminho)', result: killed}
+    - {id: M3, mutation: '/auth/login sem a assinatura', result: killed}
+    - {id: M4, mutation: 'LabShell não renderiza a prop footer', result: killed}
+    - {id: M5, mutation: 'lab/layout.tsx sem footer={<AnderflowSignature />}', result: killed}
+    - {id: M6, mutation: 'portal/layout.tsx sem a assinatura', result: killed}
+    - {id: M7, mutation: 'error.tsx sem a assinatura', result: killed}
+    - {id: M8, mutation: 'duplicata na home (página com Footer)', result: killed}
+    - {id: M9, mutation: "rel 'noopener' só (constante)", result: killed}
+    - {id: M10, mutation: "target '_self' (constante)", result: killed}
+    - {id: M11, mutation: 'href com www (constante)', result: killed}
+    - {id: M12, mutation: 'href com UTM (constante)', result: killed}
+    - {id: M13, mutation: '1 byte do SVG (70CBB9 -> 71CBB9, mesmo tamanho)', result: killed}
+    - {id: M14, mutation: 'page.tsx novo sem assinatura (src/app/qa-mutante)', result: killed}
+    - {id: M15, mutation: 'style= (filter) no <img> do componente', result: killed}
+    - {id: M16, mutation: "literal 'Anderflow Labs' em not-found.tsx", result: killed}
+    - {id: M17, mutation: '<script> no componente', result: killed}
+    - {id: M18, mutation: 'import da assinatura num módulo LaudoPdf*', result: killed}
+    - {id: M19, mutation: 'global-error: rel="noopener" literal no lugar de SITE_SIGNATURE.rel', result: SURVIVED, finding: TEST-SITE-01}
+    - {id: M20, mutation: 'global-error: target removido', result: SURVIVED, finding: TEST-SITE-01}
+    - {id: M21, mutation: "global-error: cor do texto #cbd5e1 (contraste baixo)", result: SURVIVED, finding: TEST-SITE-01}
+    - {id: M22, mutation: 'Footer: cor da linha da assinatura trocada pela da faixa (rgba(200,230,215,0.28), 2,16:1)', result: SURVIVED, finding: TEST-SITE-02}
+
+visual_verification:
+  method: >-
+    Script próprio com o Playwright do sistema (chromium.launch() sem opções) contra next start do build, com
+    rede externa bloqueada. O destino https://anderflow.com foi respondido localmente por interceptação. Tema
+    por localStorage + colorScheme; conferi a classe dark no <html>. CookieBanner fechado por "Somente
+    necessários". Capturas no scratchpad, não no repositório.
+  public_matrix: >-
+    /, /ferramentas/estadiamento-iris, /auth/login, /auth/cadastro e 404 (/rota-inexistente-qa-site001), em
+    320, 375 e 1280 px, claro e escuro: 30/30 sem problema. Em cada uma: exatamente 1 link com o nome
+    acessível; naturalWidth 489 (exibido 40 x 27,8); link 157 x 51 px; scrollWidth = clientWidth; link no topo
+    do ponto central (nada por cima); foco por Tab com :focus-visible e contorno sólido de 2 px na cor do texto;
+    clique abre nova aba em https://anderflow.com/ com window.opener === null e document.referrer vazio.
+  whatsapp_overlap: >-
+    Medi com o WhatsAppFloat fixo, rolado até o fim, e não há interseção. Distância horizontal entre a
+    assinatura e o botão: 67 px em 320, 122 px em 375 e 835 px em 1280. Nas telas de auth o botão não aparece.
+  cookie_banner: >-
+    Em 320 px na home, com o banner aberto, ele cobre a assinatura. Depois de "Somente necessários" ela fica no
+    topo e clicável. É o comportamento aceito pelo AC13.
+  error_tsx: >-
+    Forcei o boundary com uma página temporária não versionada (src/app/qa-forca-erro/page.tsx, que lança na
+    renderização), num build próprio. A rodada E2E rodou antes, sobre o build limpo. A página temporária foi
+    apagada logo depois das capturas, e o build final foi refeito só com o código do commit. 320/375/1280 nos dois temas: 1 assinatura, naturalWidth > 0, texto
+    rgb(43,74,122) sobre rgb(245,248,255), foco visível, nova aba com opener null, sem rolagem horizontal. O
+    error.tsx fica claro também com tema escuro preferido (o <html> não recebe dark), por isso a cor fixa
+    science-700 está correta.
+  global_error_tsx: >-
+    O fluxo real do Next não foi forçado: exigiria fazer o layout raiz lançar. Rendi o componente com
+    renderToStaticMarkup (next/link trocado por um stub <a> só no harness) e servi o HTML na origem local.
+    Resultado: 1 assinatura com href, target, rel e aria-label da constante; naturalWidth > 0; texto
+    rgb(71,85,105) sobre rgb(248,250,252); foco com o contorno padrão do navegador (auto, visível); nova aba
+    com opener null; sem rolagem horizontal em 320/375/1280.
+  screenshots_reviewed_by_qa: >-
+    Olhei 9 capturas próprias: login 375 claro e o recorte de foco; home 320 escuro; 404 1280 claro; cadastro
+    320 escuro; error 375 claro; global-error 1280 e o recorte de foco. Olhei também 3 do repositório:
+    auth-login-375px-light, home-1280px-dark e 404-375px-light-foco-tab. Não vi quebra extra de linha,
+    desalinhamento, corte nem texto ilegível. O símbolo menta é mais suave em fundo claro (login claro, erro,
+    global-error), mas o "AF" continua reconhecível, como no exemplo do dono. No rodapé marinho, a linha da
+    assinatura fica abaixo da faixa do copyright, alinhada à esquerda, e o logo Vet do Rim continua dominante.
+    As capturas do repositório correspondem ao que vi.
+
+findings:
+  - id: TEST-SITE-01
+    severity: low
+    category: tests
+    where: 'web/src/app/global-error.tsx:56-81; web/tests/unit/guardrails/assinatura-anderflow.test.ts:70'
+    description: >-
+      O guardrail só exige que o global-error contenha SITE_SIGNATURE.href. Nenhum teste confere target, rel,
+      aria-label, title, src nem a cor do texto do link inline (M19, M20, M21 sobreviveram). Hoje o código está
+      certo: li o arquivo e vi o render; todos os valores vêm da constante e #475569 sobre #f8fafc dá 7,24:1.
+    recommendation: >-
+      Adicionar um teste de render do global-error.tsx (o render.ts precisa resolver next/link; um stub basta)
+      que confira os mesmos atributos do AC3/AC16 e a cor inline usada no caso de contraste. Outra opção: um
+      guardrail textual que exija rel={SITE_SIGNATURE.rel}, target={SITE_SIGNATURE.target},
+      aria-label={SITE_SIGNATURE.ariaLabel} e title={SITE_SIGNATURE.title}.
+  - id: TEST-SITE-02
+    severity: low
+    category: tests
+    where: 'web/tests/unit/assinatura-anderflow-componente.test.ts:107,123; web/src/components/marketing/Footer.tsx:208; web/src/app/error.tsx:72'
+    description: >-
+      O teste de contraste mede cores escritas no próprio teste (rgba(220,235,255,0.72) para o Footer e
+      science-700 para o error.tsx). Ele não lê as classes do encaixe. Trocar a cor da linha do Footer pela da
+      faixa do copyright (2,16:1) passa na suíte (M22). Hoje as classes estão certas e o navegador confirma as
+      cores (rgba(220,235,255,0.72) no rodapé, rgb(43,74,122) no erro).
+    recommendation: >-
+      No guardrail, exigir a classe de cor de cada encaixe (Footer text-[rgba(220,235,255,0.72)], error.tsx
+      text-science-700, global-error color '#475569'), ou extrair o valor do fonte e passá-lo ao contrastRatio.
+  - id: DOC-SITE-03
+    severity: low
+    category: docs
+    where: 'docs/STATUS.md:16; docs/stories/SITE-001.assinatura-anderflow-labs.md:279, :293, :353'
+    description: >-
+      O STATUS, a File List e o Dev Agent Record ainda dizem "sem commit" / "nada commitado" e "42 PNGs somam
+      ~9,6 MB". O código está no commit 63f3393 e os PNGs, já reduzidos, somam 4,9 MB.
+    recommendation: 'O coordenador/@po atualiza a linha do STATUS e o Change Log ao fechar a story. O @qa não edita essas seções.'
+  - id: AC14-GAP
+    severity: info
+    category: requirements
+    where: 'AC14; web/src/app/lab/layout.tsx:63; web/src/components/lab/LabShell.tsx:286-288; web/src/app/portal/layout.tsx:17-18'
+    description: >-
+      Não há evidência visual de /lab nem de /portal: não existe credencial de teste, e a story prevê que, sem
+      ela, a lacuna fica registrada. Cobertura existente: guardrail AC15 (M4, M5 e M6 mortas); componente
+      idêntico ao das telas vistas; contraste do texto medido para --text-body sobre --bg-main nos dois temas
+      (8,35:1 e 9,37:1). O error.tsx agora tem evidência do @qa (build com página temporária) e o global-error
+      tem render estático visto. A cobertura é aceitável para o gate técnico.
+    recommendation: >-
+      Depois de publicar, o dono confere /lab e /portal com a própria conta, nos temas claro e escuro, no
+      celular e no desktop: assinatura no fim do conteúdo, fora da barra lateral, sem cobrir nada. Se houver
+      conta sintética do stack local (authenticated-local), vale uma captura no próximo ciclo.
+  - id: INFO-SITE-04
+    severity: info
+    category: code
+    where: 'web/src/app/global-error.tsx:56-81'
+    description: >-
+      O global-error não tem equivalente de print:hidden (AUTO-DECISION do @dev; a tela não carrega CSS). O foco
+      usa o contorno padrão do navegador, que é visível. As duas coisas são aceitáveis numa tela de falha rara.
+    recommendation: 'Nenhuma ação.'
+  - id: INFO-SITE-05
+    severity: info
+    category: docs
+    where: 'docs/qa/evidencias/SITE-001/*-foco-tab.png'
+    description: >-
+      Nas rotas com Footer, as capturas de foco "light" e "dark" são iguais byte a byte (por exemplo, 404). É o
+      esperado, porque o rodapé é marinho nos dois temas. Não é defeito.
+    recommendation: 'Nenhuma ação.'
+
+ac_trace:
+  AC1: 'PASS — site-signature.ts:12-30 (constante única); AnderflowSignature.tsx:16-43 sem use client/hooks/handlers; grep sem literais fora da constante; global-error.tsx:5 importa a constante'
+  AC2: 'PASS — AnderflowSignature.tsx:24 (inline-flex, items-center, flex-wrap, gap-2.5, max-w-full, min-h-11, box-border, py-2, leading-[1.4], rounded, no-underline, text-inherit); :34 img block w-10 h-auto basis-10 border-0; :36-40 textos 11px/400 e 14px/600 sublinhado 3px; sem style'
+  AC3: 'PASS — :19-23 href/target/rel/aria-label/title da constante; <a> simples; medido no navegador'
+  AC4: 'PASS — alt=""; foco :focus-visible com 2px solid na cor do texto (>= 7,24:1); link 51 px de altura; alcançável por Tab nas 30 combinações'
+  AC5: 'PASS — SHA-256 recalculados iguais ao MANIFEST; só 2 arquivos em public/brand; src estático, sem _next/image; servido byte a byte'
+  AC6: 'PASS com TEST-SITE-02 — contrastes medidos em teste; cores reais confirmadas no navegador'
+  AC7: 'PASS — Footer.tsx:208-210, linha própria depois da faixa, ordem do copyright inalterada (guardrail :141)'
+  AC8: 'PASS — 5 páginas de auth com <div className="mt-10"> no fim do contêiner min-h-screen; visto em login/cadastro'
+  AC9: 'PASS (sem evidência visual, ver AC14-GAP) — lab/layout.tsx:63 prop footer; LabShell.tsx:286-288 depois do </main>; portal/layout.tsx:17-18'
+  AC10: 'PASS com TEST-SITE-01 — error.tsx:72-74; global-error.tsx:56-81 com valores da constante, 7,24:1'
+  AC11: 'PASS — print:hidden no componente e no wrapper do Footer; guardrail de importadores (M18 morta); sem duplicata'
+  AC12: 'PASS — security-headers/CSP sem diff; páginas estáticas continuam ○; avisos clínicos e noindex intactos'
+  AC13: 'PASS — sem sobreposição com o WhatsAppFloat; banner fechado libera a assinatura; mobile-layout verde'
+  AC14: 'PASS parcial aceito — público, auth, 404 e error (forçado pelo @qa) com evidência; global-error por render; /lab e /portal com o dono'
+  AC15: 'PASS — guardrail por enumeração com controle positivo; 18/22 mutações mortas'
+  AC16: 'PASS — assinatura-anderflow-componente.test.ts:37-97'
+  AC17: 'PASS — 7 cenários em public-smoke.spec.ts:43-60; axe 0 violações sem exceção nova'
+  AC18: 'PASS — lint, typecheck, test com piso e build verdes'
+
+owner_checks_after_publish:
+  - 'Abrir o site publicado no celular e no desktop e clicar na assinatura: deve abrir https://anderflow.com em nova aba. O domínio responder é responsabilidade do dono (fora de escopo).'
+  - 'Conferir /lab e /portal com a própria conta, nos temas claro e escuro: assinatura no fim do conteúdo, fora da barra lateral.'
+  - 'Confirmar que o símbolo menta em fundo claro (login claro, tela de erro) está aceitável para a marca. Pergunta 1, padrão aceito pelo exemplo do dono.'
+
+next_steps:
+  - 'Coordenador/@po: transição de Status (PASS -> Done), Change Log e correção do DOC-SITE-03.'
+  - '@dev (opcional, story futura ou follow-up): TEST-SITE-01 e TEST-SITE-02.'
+  - '@devops: push/PR só com confirmação do dono.'

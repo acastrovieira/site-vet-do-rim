@@ -37,6 +37,28 @@ test.describe('public website smoke', () => {
     await expect(page.getByLabel(/perfil/i)).toBeVisible()
   })
 
+  // SITE-001 (AC7, AC8, AC14, AC17a): assinatura do kit do dono, uma vez por tela, link seguro em
+  // nova aba, símbolo carregado. O destino externo nunca é acessado (sem clique aqui; o clique com
+  // destino interceptado fica nas evidências do AC14).
+  for (const path of ['/', '/ferramentas', '/ferramentas/estadiamento-iris', '/blog', '/legal/privacidade', '/auth/login', '/rota-inexistente-site-001']) {
+    test(`development signature on ${path}`, async ({ page }) => {
+      await page.goto(path)
+      const signature = page.getByRole('link', { name: 'Desenvolvido por Anderflow Labs — abre em nova aba' })
+      await expect(signature).toHaveCount(1)
+      await signature.scrollIntoViewIfNeeded()
+      await expect(signature).toBeVisible()
+      await expect(signature).toHaveAttribute('href', 'https://anderflow.com')
+      await expect(signature).toHaveAttribute('target', '_blank')
+      const rel = (await signature.getAttribute('rel'))?.split(/\s+/) ?? []
+      expect(rel).toEqual(expect.arrayContaining(['noopener', 'noreferrer']))
+      const symbol = signature.locator('img')
+      await expect(symbol).toHaveAttribute('src', '/brand/anderflow-af-fluido-symbol-mint.svg')
+      await expect.poll(() => symbol.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth)).toBeGreaterThan(0)
+      const box = await signature.boundingBox()
+      expect(box?.height ?? 0).toBeGreaterThanOrEqual(44)
+    })
+  }
+
   test('tools directory links to a public clinical calculator', async ({ page }) => {
     await page.goto('/ferramentas')
     await expect(page.getByRole('heading', { name: /Ferramentas/i })).toBeVisible()

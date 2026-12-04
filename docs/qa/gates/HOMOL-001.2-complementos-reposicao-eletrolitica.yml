@@ -1,0 +1,311 @@
+schema: 1
+storyId: HOMOL-001.2
+story: 'HOMOL-001.2'
+title: 'Complementos da calculadora de Reposição Eletrolítica (eletrolitos-1.2.2): fluido-base sem faixa de conferência, fosfato em mL e no teto do potássio, diluição em dois campos ligados, cálcio elementar, NaHCO3 em mL e faixas de digitação'
+verdict: PASS
+gate: PASS
+scope: technical
+iteration: 3
+status_reason: >-
+  Iteração 3 sobre a eletrolitos-1.2.2 (faixa 17a7a7e..d2f4989, restrita a web/ e docs/clinical/eletrolitos/).
+  TEST-ELE-08 está fechado: as 4 sobreviventes da iteração 2 e 9 mutações novas morrem por comportamento no
+  teste TEST-ELE-08, inclusive sem as asserções de configuração. A revogação 3 confere com o meu oráculo racional
+  e com a fixture. Os gates, o axe (27 estados, 2 temas) e a contenção estão verdes. Ficam 2 achados low e 3
+  info, nenhum medium ou high.
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-04T10:45:00Z'
+base: 17a7a7e
+head: d2f4989
+delta_reviewed: >-
+  17a7a7e..d2f4989, restrito a web/ e docs/clinical/eletrolitos/. Commits de código: 385310c (TEST-ELE-08,
+  QA-ELE-09, DOC-ELE-09) e c1462f6 (eletrolitos-1.2.2). Docs: b5f86c8 e 966566b. O arquivo de material do dono
+  foi só lido (4cbcee4, ab02e60 e d2f4989; o d2f4989 entrou durante a revisão e só toca o material). Ignorados
+  por instrução: docs/stories/SITE-001* e os commits só da SITE-001.
+branch: claude/epic-babbage-iwn0h6
+story_status_transition: >-
+  O @qa não fez nenhuma transição. Neste gate ele só escreve QA Results e este YAML. O Status da story é "Ready
+  for Review", e não o "InReview" que o pre-check do qa-gate.md espera. PASS levaria a Done técnico. A transição
+  fica com o coordenador/@po. O AC22 continua do dono e não conta para o Done técnico.
+
+previous_iterations:
+  - iteration: 1
+    verdict: CONCERNS
+    head: 21e9928
+    range: 'f49070d..21e9928'
+    summary: >-
+      Gates verdes (887/887). Axe 21 estados x 2 temas, 0 violações. 88 golden + 63 candidatos recontados sem
+      divergência. 31 mutações: 29 mortas e 2 sobreviventes (Q22 e Q23). Achados: DIL-ELE-01 medium, TEST-ELE-03
+      medium, A11Y-ELE-04 low, DOC-ELE-07 low, CLIN-ELE-05 low, INFO-ELE-03 e INFO-ELE-04.
+  - iteration: 2
+    verdict: CONCERNS
+    head: 17a7a7e
+    range: '21e9928..17a7a7e'
+    summary: >-
+      Re-revisão de d397b5c e 17a7a7e (eletrolitos-1.2.1). DIL-ELE-01 e A11Y-ELE-04 resolvidos; TEST-ELE-03
+      resolvido na lógica (função pura). Gates verdes (889/889); axe 27 estados x 2 temas, 0 violações; 7
+      candidatos novos conferidos, 0 divergência. 13 mutações: 9 mortas e 4 sobreviventes (Q22 evasiva, V6, V7, V8),
+      todas na ligação do componente. Achados: TEST-ELE-08 medium (novo), QA-ELE-09 low, DOC-ELE-09 low, UX-ELE-10
+      info, DOC-ELE-07 low (continua), CLIN-ELE-05 low (continua).
+    resolution_in_iteration_3:
+      TEST-ELE-08: 'resolvido (configuração, dose, propagação e quem manda em src/lib, testados por comportamento; resíduo da casca DOM em TEST-ELE-11, low)'
+      QA-ELE-09: 'resolvido (guardrail por AST; sonda temporária em src/app falha com as 2 formas; controle sem as props passa)'
+      DOC-ELE-09: 'resolvido (KCl, Bryant por capítulo, Compendium declarado, aviso de 60 como decisão do dono "1 a", canal; 70 casos; nenhum 553)'
+      DOC-ELE-07: 'resolvido pelo @po (v0.10.0: AC26, Matriz, Status, contagem 88 + 70)'
+      CLIN-ELE-05: 'fechado pela revogação 3 (decisão do dono de 2026-12-04; sem faixa do K+ do fluido-base)'
+      UX-ELE-10: 'info, sem mudança (nada a fazer)'
+
+gates_rerun_by_qa:
+  environment: 'Node v22.23.5; web/node_modules já instalado; Chromium do sistema /opt/pw-browsers/chromium (rev. 1243); nada instalado'
+  lint: 'npm run lint (raiz): 0 erros, 0 avisos'
+  typecheck: 'npm run typecheck (raiz): exit 0'
+  test: >-
+    npm test (raiz): exit 0. 896 testes, 896 pass, 0 fail, 0 skip. Piso OK: src/lib/** 93,59 / 93,11 / 95,11;
+    eletrolitos-form.ts 100 / 97,71 / 100. coverage-floor.json não mudou em 17a7a7e..HEAD.
+  build: >-
+    npm run build com env de placeholder (URL de placeholder, chave sb_publishable_...): exit 0. O .next não tem
+    nenhuma destas marcas: "Volume a aspirar da solução", "Conferi o valor e a unidade", "volume de diluente
+    adicionado", "Glicofisiológica", "Plasma-Lyte", "eletrolitos-1.2.2", "diluicaoManda", "criarLigacaoDiluicao",
+    "DILUICAO_BICARBONATO" e "suplementada". "27,2" só aparece em tabelas numéricas de bibliotecas (falso
+    positivo). O HTML da rota tem "noindex, follow" e o sitemap tem 0 ocorrências.
+  check_migrations: 'PASS (44 arquivos; supabase/ sem mudança)'
+  e2e: >-
+    reposicao-eletrolitica-axe-html 3/3 contra o build (npm run start, 127.0.0.1:3123). Config temporária não
+    versionada, web/playwright.qa-tmp.config.ts (executablePath /opt/pw-browsers/chromium, workers 1, trace off,
+    --trace off), com env Supabase de placeholder. Resultado: rota contida; 0 violações nos 27 estados, claro e
+    escuro. O spec exige as 3 confirmações vigentes por nome (baseExcess, caIonizado, fosforoSerico) e nenhuma do
+    fluido-base. Config, test-results e playwright-report apagados; servidor encerrado; git status limpo.
+  not_run: >-
+    check:predeploy literal (o @playwright/test fixa outro Chromium; nada instalado). Os demais specs E2E, inclusive
+    o autenticado: está dormente e tem os 2 testes da diluição ligada. CodeRabbit: só existe em WSL e não está
+    neste ambiente. Também não rodaram deno, docker e graphify update. O diagnóstico SYNAPSE e o checklist-runner
+    vieram anexados ao pedido e não foram executados: estão fora do escopo deste gate.
+
+test_ele_08_verification:
+  location: 'web/src/lib/forms/eletrolitos-form.ts:745-816 (DILUICAO_FOSFATO, DILUICAO_BICARBONATO, aplicarDiluicao, comandoDaDiluicao, criarLigacaoDiluicao)'
+  tests: 'web/tests/unit/homologacao-eletrolitos-1-2.test.ts:682-750 (TEST-ELE-08, sem DOM: configuração, casos do dono, propagação de peso, BE e confirmação, persistência de quem manda, comando, cadeia ligação -> leitor -> motor -> apresentação)'
+  shell: 'ReposicaoEletroliticaCalculator.tsx:342-356 (textosDoFormulario por FormData; ligarDiluicaoNoFormulario escreve em form.elements), :445 e :576 (useState(() => criarLigacaoDiluicao(...)))'
+  config_independent: >-
+    Removi temporariamente as asserções de configuração (deepEqual de DILUICAO_FOSFATO e DILUICAO_BICARBONATO). V7
+    (config e dose), V8 (nomes e comando) e N2 continuam mortas, porque o comportamento falha. Arquivo de teste
+    restaurado.
+  residual_source_only: >-
+    Três mutações da casca DOM sobrevivem à suíte unitária inteira (896) e ao typecheck: S1 (escrever '' no campo),
+    S2 (trocar a ligação do formulário do fósforo pela do bicarbonato) e S3 (voltar a ler form.elements em vez de
+    FormData). S2 não morre "por leitura do fonte", ao contrário do que o Dev Agent Record afirma: as regex de
+    :599-600 exigem as duas chamadas, mas não amarram cada uma ao seu formulário. Ver TEST-ELE-11.
+
+confirmation_verification:
+  submit_path: >-
+    O envio continua lendo new FormData(e.currentTarget) (ReposicaoEletroliticaCalculator.tsx:135) com textoDoCampo
+    (:81-84). Caixa desmarcada = chave ausente = null (sondado: FormData.get devolve null).
+  reader_probe: >-
+    BE −31, iCa 0,24 e 2,51, P 16,2 e 0,1: recusados sem a confirmação, ausente ou ''. Com 'sim', calculam. BE −30
+    (limite) calcula sem confirmação. Nenhum caminho do envio chega ao motor com valor fora da faixa sem a
+    marcação.
+  display_path: >-
+    O campo recalculado da diluição do bicarbonato só mostra dose com a confirmação marcada (TEST-ELE-08: BE −40 dá
+    '' e, com 'sim', 7,00). A dose do fosfato não depende do fósforo sérico (0,02 x peso x 6 h, com o produto),
+    então o recalculado do fosfato não usa valor fora da faixa.
+  mutations: 'C1 (calcula sem confirmação) morta por AC16 (golden), pelos dois campos ligados e por TEST-ELE-08. C2 (string vazia conta como confirmada) morta por TEST-ELE-08.'
+
+revogacao_3_verification:
+  code: >-
+    kFluidoBase saiu de FAIXAS_DE_DIGITACAO (eletrolitos-produtos.ts:105-109). parsePotassioForm usa
+    readNonNegativeField sem conferirFaixa (eletrolitos-form.ts:284-286). foraDaFaixaFluidoBase e
+    kFluidoBaseConfirmado sumiram do leitor e do componente. O campo virou CampoDecimal, sem caixa (:396-397).
+    TXT-UI-11 e TXT-UI-12 ("0 é aceito.") continuam. A lista das 5 soluções (ELE-K-09) e a digitação livre
+    continuam.
+  html: >-
+    O teste de interface renderiza o potássio com foraDaFaixa forçado em kFluidoBase: não aparece caixa, nem
+    "Conferi o valor", nem "suplementada". O axe exige a aba de potássio sem checkbox. O build não tem
+    "suplementada".
+  reader_probe: >-
+    −0,1, −0,1 com U+2212 e −5: recusados. 0 e 0,0: aceitos como 0. 5, 5,1, 20, 40, 45 e 1000: calculam.
+    kFluidoBaseConfirmado enviado não muda nada.
+  oracle: >-
+    Oráculo próprio em Python com fractions.Fraction (scratchpad, fora do repo), sem importar o motor. Regras:
+    tabela 5-2 com fronteira ↓; KCl x frasco / 1000; K total = KCl + fluido-base; teto (K total x vazão / 1000) / peso
+    > 0,5, estrito; aviso 60 com K total > 60, estrito. Exibição em 3 casas fixas (mEq/h e mEq/kg/h) e 2 casas (K
+    total), como no 01 §4.
+  cases: >-
+    12 casos x {sem caixa, com caixa} = 24. F07 (5): 65,00 mEq/L; 3,250 mEq/h · 0,325 mEq/kg/h; com aviso 60. F08
+    (5,1): 65,10; 3,255 · 0,325; com aviso 60; igual com e sem marcação. Fluido-base 40 com K 2,3: 100,00; 5,000 ·
+    0,500, igual ao teto, ok, com aviso. 40,1: bloqueio ELE_K_ACIMA_TETO sem números. K 1,9 + 40: bloqueia. K 4,0 +
+    20: 40,00, sem aviso. K 4,0 + 40: 60,00, sem aviso (60 exato). K 4,0 + 40,0001: com aviso. K 4,9 + 1000:
+    bloqueia. Também: 25 kg, 100 mL/h, 500 mL, KCl 10%, base 12,5; e 4,2 kg + 45 (bloqueia); 8 kg + 5,1. 0
+    divergência de veredito, aviso e K total. Duas diferenças de exibição em empate exato da 3ª casa (INFO-ELE-13):
+    a minha primeira versão truncava, mas o 01 §4 manda "3 casas fixas" (toFixed).
+  fixture_diff: >-
+    git diff 17a7a7e..HEAD da fixture: mudaram só as linhas de F07 e F08 e o comentário de cabeçalho. Os 88 da mãe
+    e os outros 68 candidatos não mudaram. Total: 70 candidatos, todos assinado: false.
+  mutations: >-
+    R3-faixa-completa (faixa de volta no catálogo e conferirFaixa no leitor) morta, 9 falhas: censos do teto exato,
+    aviso 60, AC16, catálogo e guardrail AC12. R3-teto-no-leitor (recusa > 5 sem mexer no catálogo) morta, 7
+    falhas. R3-negativo-aceito morta, 6 falhas: I05, PARSE-ELE-01, AC16 e AC12.
+
+mutations:
+  total: 22
+  killed: 19
+  survived: 3
+  method: >-
+    Uma por vez, por substituição de string única (harness em scratchpad, fora do repo). Primeiro rodei as 8
+    suítes da homologação, do formulário, da interface, do teto exato, do decimal exato, dos docs e do guardrail da
+    interface (103 testes). As sobreviventes rodaram de novo contra todos os 84 arquivos de tests/unit (896
+    testes), e S2 também contra o typecheck. Os fontes foram restaurados depois de cada mutação. No fim, git status
+    limpo.
+  list:
+    - {id: Q22e-a, alvo: 'aplicarDiluicao', mutacao: 'manda[i] = r.manda && null', resultado: 'morta (TEST-ELE-08)'}
+    - {id: Q22e-b, alvo: 'criarLigacaoDiluicao', mutacao: 'manda = aplicada.manda && []', resultado: 'morta (TEST-ELE-08)'}
+    - {id: V6, alvo: 'aplicarDiluicao', mutacao: 'retorno antecipado quando o campo editado não é do grupo (peso, BE e produto não propagam)', resultado: 'morta (TEST-ELE-08)'}
+    - {id: V7-config, alvo: 'DILUICAO_BICARBONATO', mutacao: 'grupo de 25% com BICARBONATO_FRACOES[1]', resultado: 'morta, também sem as asserções de configuração'}
+    - {id: V7-dose, alvo: 'grupoBicarbonato', mutacao: 'dose com 0,5 fixo, fracao declarada intacta', resultado: 'morta, também sem as asserções de configuração'}
+    - {id: V8-nomes, alvo: 'DILUICAO_BICARBONATO', mutacao: 'volumeFinal50/diluente50 trocados', resultado: 'morta, também sem as asserções de configuração'}
+    - {id: V8-comando, alvo: 'DILUICAO_BICARBONATO', mutacao: 'grupo de 25% com comando diluicaoManda50', resultado: 'morta, também sem as asserções de configuração'}
+    - {id: N1, alvo: 'comandoDaDiluicao', mutacao: 'comando sempre null', resultado: 'morta (TEST-ELE-08)'}
+    - {id: N2, alvo: 'comandoDaDiluicao', mutacao: 'comando dos grupos invertido', resultado: 'morta, também sem as asserções de configuração'}
+    - {id: N3, alvo: 'aplicarDiluicao', mutacao: "dose lida de () => '' (sempre null)", resultado: 'morta (TEST-ELE-08)'}
+    - {id: N4, alvo: 'DILUICAO_FOSFATO', mutacao: 'produto fixo no VMG (ignora o seletor)', resultado: 'morta (TEST-ELE-08)'}
+    - {id: N5, alvo: 'grupoBicarbonato', mutacao: "baseExcessConfirmado sempre 'sim'", resultado: 'morta (TEST-ELE-08)'}
+    - {id: N6, alvo: 'aplicarDiluicao', mutacao: "campo ausente lido como '0'", resultado: 'morta (TEST-ELE-08)'}
+    - {id: N7, alvo: 'aplicarDiluicao', mutacao: 'só escreve no primeiro grupo', resultado: 'morta (TEST-ELE-08)'}
+    - {id: C1, alvo: 'conferirFaixa', mutacao: 'calcula fora da faixa sem confirmação', resultado: 'morta (AC16, dois campos ligados, TEST-ELE-08)'}
+    - {id: C2, alvo: 'confirmado', mutacao: "'' conta como marcada", resultado: 'morta (TEST-ELE-08)'}
+    - {id: R3-faixa-completa, alvo: 'catálogo + leitor', mutacao: 'reintroduzir a faixa 0-5 do K+ do fluido-base', resultado: 'morta (9 falhas)'}
+    - {id: R3-teto-no-leitor, alvo: 'parsePotassioForm', mutacao: 'recusa > 5 sem catálogo', resultado: 'morta (7 falhas)'}
+    - {id: R3-negativo-aceito, alvo: 'parsePotassioForm', mutacao: 'negativo aceito', resultado: 'morta (6 falhas)'}
+    - {id: S1, alvo: 'ReposicaoEletroliticaCalculator.tsx:353', mutacao: "campo.value = ''", resultado: 'SOBREVIVEU (896 testes); o E2E dormente a mataria'}
+    - {id: S2, alvo: 'ReposicaoEletroliticaCalculator.tsx:445/:576', mutacao: 'ligações dos formulários trocadas entre si', resultado: 'SOBREVIVEU (896 testes e typecheck); o E2E dormente a mataria'}
+    - {id: S3, alvo: 'ReposicaoEletroliticaCalculator.tsx:344', mutacao: 'ler form.elements em vez de FormData (caixa desmarcada volta a contar)', resultado: 'SOBREVIVEU (896 testes); nenhum teste, nem o E2E dormente, a cobre'}
+
+qa_ele_09_verification:
+  test: 'web/tests/unit/guardrails/reposicao-eletrolitica-interface.test.ts:208-261'
+  probe: >-
+    Criei uma página temporária src/app/qa-sonda-tmp/page.tsx com createElement(FormularioFosforo, { inicial }) e
+    <ReposicaoEletroliticaCalculator {...props} /> (props = { abaInicial }). O QA-ELE-09 falhou com
+    "page.tsx:3 propriedade abaInicial" e "page.tsx:5 propriedade inicial". O AC18 da mãe também falhou, porque uma
+    página alcançou a UI. Controle: a mesma página sem as props não falha no QA-ELE-09 (só no AC18). Sonda
+    apagada; git status limpo.
+  limit: 'Ver INFO-ELE-14: a varredura é por nome e só olha src/app.'
+
+findings:
+  - id: TEST-ELE-11
+    severity: low
+    category: tests
+    refs:
+      - 'web/src/components/ferramentas/ReposicaoEletroliticaCalculator.tsx:342-356 (textosDoFormulario, ligarDiluicaoNoFormulario)'
+      - 'web/src/components/ferramentas/ReposicaoEletroliticaCalculator.tsx:445,576 (ligação de cada formulário)'
+      - 'web/tests/unit/homologacao-eletrolitos-1-2.test.ts:599-600 (regex sem amarrar a ligação ao formulário)'
+      - 'web/tests/e2e/reposicao-eletrolitica-autenticado.spec.ts:161-212 (2 testes dormentes da diluição ligada)'
+      - 'docs/stories/HOMOL-001.2.complementos-reposicao-eletrolitica.md:754 (Dev Agent Record: "Trocar a ligação... morre por leitura do fonte")'
+    description: >-
+      Resíduo do TEST-ELE-08, só na casca DOM (cerca de 15 linhas). S1, S2 e S3 sobrevivem à suíte unitária e ao
+      typecheck. S1 e S2 dão falha visível na tela: o outro campo não é recalculado ou fica vazio. Nenhuma delas
+      leva número errado ao motor: o leitor e o motor validam o que é enviado. S3 voltaria a mostrar o diluente
+      recalculado para BE fora da faixa sem confirmação, só na tela; o envio continua exigindo a marcação. O Dev
+      Agent Record diz que S2 morre por leitura do fonte, mas não morre: as regex exigem as duas chamadas, sem
+      amarrar cada uma ao seu formulário. Os 2 testes E2E dormentes matariam S1 e S2. Nenhum teste cobre S3.
+    recommendation: >-
+      Aceitável para a Onda D sem trabalho novo, desde que a execução [Dono/@qa] do spec autenticado, já condição
+      (f) do AC22, rode verde com os 2 testes da diluição ligada. Opcional (@dev, sem regra clínica): (a) uma regex
+      que amarre DILUICAO_BICARBONATO a FormularioBicarbonato e DILUICAO_FOSFATO a FormularioFosforo; (b) no spec
+      autenticado, BE −40 sem a caixa com o volume final preenchido, esperando o diluente vazio, o que cobre S3.
+      Corrigir a frase do Dev Agent Record na próxima passagem do @dev.
+  - id: DOC-ELE-12
+    severity: low
+    category: docs
+    refs:
+      - 'docs/stories/HOMOL-001.2.complementos-reposicao-eletrolitica.md:257-268,995-998,1010-1017 (AC22 itens 1 e 2; perguntas 4 e 7)'
+      - 'docs/clinical/eletrolitos/PARA-O-DONO.md:14,173,176,185-186'
+      - 'docs/clinical/eletrolitos/04-golden-cases.md:8; docs/clinical/eletrolitos/02-registro-de-fontes.md:8'
+      - 'docs/clinical/eletrolitos/material-do-dono-2026-12-03-complementos-e-fontes.md (seções "Identificação do responsável clínico" e "Confirmação da versão eletrolitos-1.2.2", ab02e60 e d2f4989)'
+    description: >-
+      O material do dono andou depois da rodada R1–R7, e a story e o PARA-O-DONO.md ainda não refletem isso. (1) Em
+      d2f4989 o dono respondeu "Confirmo a 1.2.2". A story (AC22 item 1, pergunta 4) e o PARA-O-DONO.md (:14, :173)
+      ainda pedem essa confirmação. (2) Em ab02e60 o dono informou a identificação para o termo, com o uso
+      registrado "somente na linha de assinatura do termo [...] Não entra em fixture, log, evento nem relatório".
+      A story (:268, "O dono ainda não informou nome nem CRMV"; pergunta 7) ainda a pede. (3) Conflito: o 04 (:8),
+      o 02 (:8) e o PARA-O-DONO.md (:176, :185-186) mandam marcar os casos e as fontes com "nome / CRMV /
+      AAAA-MM-DD" no 04 e na fixture. Isso contraria o uso registrado e a Restrição da story ("Fixtures e
+      relatórios só com números"). Nada foi escrito. Hoje não há nome nem CRMV fora do material: conferido com git
+      grep.
+    recommendation: >-
+      @po, antes da Onda D e sem decidir regra clínica: registrar no AC22 e no PARA-O-DONO.md a confirmação da 1.2.2
+      e a identificação (por referência ao material, sem copiar). Definir com o dono o formato da marcação no 04,
+      na fixture e no 02, sem identificação pessoal. Por exemplo, "assinado: true" com data e versão, e a remissão
+      ao termo 08 §4, único lugar com nome e CRMV. Ajustar o AC28 da mãe, que exige o 04 sem PENDENTE, a esse
+      formato.
+  - id: INFO-ELE-13
+    severity: info
+    category: requirements
+    refs:
+      - 'web/src/lib/forms/eletrolitos-form.ts:458-461 (casas fixas por toFixed)'
+      - 'docs/clinical/eletrolitos/01-especificacao-clinica.md:111 ("3 casas fixas", como o código atual)'
+    description: >-
+      Achado anterior a esta story, regra da mãe, sem mudança. Em empate exato na 4ª casa, a dose de potássio em 3
+      casas fixas depende da representação binária. F08 dá 0,3255 mEq/kg/h exato e mostra "0,325". Fluido-base 5,1
+      com 8 kg e 40 mL/h dá 0,1655 e mostra "0,166". Não afeta o veredito: o teto é decidido em decimal exato,
+      antes da exibição. A diferença é de 0,001 mEq/kg/h, na exibição. Com a revogação 3, valores de fluido-base
+      com casas decimais passam a calcular, e o empate fica mais fácil de aparecer.
+    recommendation: '@po da mãe decide se "3 casas fixas" significa meia para cima em decimal exato. Seria regra de exibição, logo versão nova. Não bloqueia: os golden assinados não dependem de empate.'
+  - id: INFO-ELE-14
+    severity: info
+    category: tests
+    refs: ['web/tests/unit/guardrails/reposicao-eletrolitica-interface.test.ts:212-261']
+    description: >-
+      O guardrail QA-ELE-09 funciona como pedido. Duas formas escapam dele: um invólucro fora de src/app (por
+      exemplo, em src/components) que passe inicial ou abaInicial, e um nome calculado. O AC18 da mãe ainda pega a
+      página que monta a UI enquanto o estado for blocked. Na Onda D, os dois guardrails juntos bastam para o que
+      foi pedido.
+    recommendation: 'Opcional, na Onda D: estender a varredura a src/components, exceto o próprio componente.'
+  - id: UX-ELE-10
+    severity: info
+    category: requirements
+    refs: ['web/src/lib/reposicao-eletrolitica-calculator.ts']
+    description: 'Sem mudança desde a iteração 2. Volume final igual à dose mostra a linha diluída; diluente 0 não. Não precisa do dono.'
+
+doc_verification:
+  coherence: >-
+    01–09 e PARA-O-DONO.md coerentes com a 1.2.2. TXT-GER-11 aparece como "Revogado (decisão do dono,
+    2026-12-04)" (01:208). A faixa do K+ saiu do 03:14 e do 02:790. 06 FX4 está revogada, sem apagar o histórico
+    (06:97). F07 e F08 no 04 têm a nota "Até a 1.2.1" (04:162-165). Aviso de 60 como decisão clínica do dono "1 a",
+    sem fonte (01:48, 02:51). Sem "553" e sem "63 casos".
+  diff_block: >-
+    O bloco 1.2.1 -> 1.2.2 no topo do PARA-O-DONO.md (:3-14) é fiel ao diff de c1462f6: a faixa e a caixa do
+    fluido-base saem; o TXT-GER-11 sai; F08 muda; F07 só muda a regra de origem; o comentário de versão do motor e
+    do componente não muda a tela. Nada omitido que mude tela, texto, veredito ou caso. O efeito colateral do
+    FormData (caixa desmarcada não conta mais no campo recalculado do BE) é de 385310c, ainda sob o rótulo 1.2.1 e
+    anterior à declaração do dono (4cbcee4), por isso não entra na diferença.
+  conferida: 'Nenhum CONFERIDA novo escrito por agente nas linhas adicionadas: as 8 ocorrências dizem "só com a assinatura" ou "nunca por agente". Os CONFERIDA do DiBartola (02:90/118/146) são de 2026-12-03 e anteriores.'
+  assinado: 'Nenhuma linha de dados com assinado: true na fixture. O teste AC22 novo confere. A declaração do dono só aparece como comentário.'
+  pii: 'Nome e CRMV do dono só no arquivo de material. Ausentes de fixture, testes, src, 01–09, PARA-O-DONO.md e da story (git grep; os "0839" achados são trechos de hashes sha256 em .aiox-core).'
+  emails: 'Nos docs da pasta e no código da calculadora só aparecem contato@vetdorim.com.br (8) e anderflowlabs@gmail.com (9).'
+  hashes: '12 hashes de commit citados em 01–09, no PARA-O-DONO.md e na story existem no histórico. Os 14 sha256 do 05 (pacote 1.2.2) conferem com sha256sum -c.'
+
+containment_privacy:
+  page: 'page.tsx igual: ClinicalReviewNotice + robots { index: false }; HTML do build "noindex, follow"; 0 no sitemap; ELETROLITOS_ESTADO = blocked (eletrolitos-state.ts:12)'
+  reach: 'Só ReposicaoEletroliticaCalculator.tsx e o Legado referenciam os formulários; nenhuma página monta a UI; 0 marcas no .next'
+  protected_diff: 'git diff 17a7a7e..HEAD vazio em web/src/app, eletrolitos-state.ts, supabase/, *.cases.ts, Fluidoterapia e Dieta'
+  privacy: '0 ocorrências de style={{, <style>, <script>, dangerouslySetInnerHTML, console., fetch(, localStorage, sessionStorage, posthog, sendBeacon ou NEXT_PUBLIC_ nas linhas adicionadas de web/src'
+  absent: 'Plasma-Lyte e 27,2 fora do código da calculadora (o teste do catálogo e o build conferem)'
+  disclaimer: 'TXT-GER-08 em toda aba e em todo cartão ok e blocked (AC36: teste de interface e guardrail verdes; axe 27 estados)'
+
+wave_d_remaining_conditions_listed_not_decided:
+  - 'AC22 item 1: confirmação da 1.2.2 dada pelo dono em declaração ("Confirmo a 1.2.2", d2f4989). Falta registrá-la na story e no PARA-O-DONO.md (@po; DOC-ELE-12).'
+  - 'AC22 item 2: marcação formal no 04, na fixture (assinado: true) e no 01 §6 (textos "aprovado"). O formato sem identificação pessoal está a definir (DOC-ELE-12).'
+  - 'AC22 item 3 / termo 08: §4 com nome e CRMV (informados para o termo, ab02e60), data, commit/versão e assinatura; §3 com a justificativa das 7 ressalvas; datas em "conferência pessoal das fontes" e "verificação da implementação do potássio e dos limites no código"; Módulos liberados; sourceSetVersion sem PENDENTE; hashes pelo script do AC25 da mãe.'
+  - 'AC22 item 4: confirmações explícitas das decisões de desenho 8, 9 e 11, da linha "volume a administrar" e do BM03.'
+  - 'AC22 item 5: perguntas 1 (27,2 e Plasma-Lyte), 2 (referências completas das bulas, rótulos, manuais e documentos dos aparelhos) e 3 (arranjo contato@ x anderflowlabs@, função de quem responde e plantão).'
+  - 'AC22 item 6 e condição 2 da mãe / AC28: CONFERIDA pelo dono no 02 e no 06 e fim dos [PREENCHER — DONO] e dos "DECLARADA … PENDENTE" por módulo. Hoje nenhum módulo cumpre o AC28.'
+  - 'AC28 da mãe: 01 sem proposta — PENDENTE nos textos dos módulos montados; 09 com canal e plantão preenchidos; 04 sem PENDENTE; versão do 04, da fixture e do termo = ELETROLITOS_ENGINE_VERSION.'
+  - 'AC37 (c) da mãe: ELETROLITOS_MODULOS_LIBERADOS ainda não existe; o termo cita os mesmos módulos.'
+  - 'Execução [Dono/@qa], com a página montada, do spec autenticado dormente (AC24 b da mãe e os 2 testes da diluição ligada); fecha S1 e S2 do TEST-ELE-11.'
+  - 'Runbook ativo em docs/runbooks/: não existe nenhum da Reposição; o 09 §6 propõe reposicao-eletrolitica-suspensao.md.'
+  - 'Gate final do @qa na versão a assinar sem achado high: cumprido por este gate na eletrolitos-1.2.2 (HEAD d2f4989), desde que nada mude no código.'
+  - 'Confirmação explícita do dono para produção (invariante 6); push e deploy só pelo @devops.'
+
+owner_decisions_needed:
+  - 'Formato da marcação de assinatura no 04, na fixture e no 02 sem nome nem CRMV, coerente com o uso que ele deu à identificação (via @po; DOC-ELE-12).'
+  - 'Decisões de desenho 8, 9 e 11, "volume a administrar" e BM03 (AC22 item 4).'
+  - 'Pergunta 1 (27,2 e Plasma-Lyte), pergunta 2 (referências completas) e pergunta 3 (arranjo dos e-mails, função e plantão).'
+  - 'Termo: justificativas das 7 ressalvas, datas das verificações pessoais, módulos a liberar e CONFERIDA nas fontes.'
+  - 'Nada do TEST-ELE-11, do INFO-ELE-13 ou do INFO-ELE-14 precisa do dono. O INFO-ELE-13 é do @po da mãe.'

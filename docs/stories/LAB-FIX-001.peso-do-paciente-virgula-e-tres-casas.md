@@ -92,3 +92,4 @@ Gate: CONCERNS → docs/qa/gates/LAB-FIX-001-peso-do-paciente.yml
 | Data | Versão | Descrição | Autor |
 |---|---|---|---|
 | 2026-12-04 | 1.0.1 | QA Gate CONCERNS — Status: Ready for Review → Done (equivale a InReview → Done). 918/918, check:migrations 45, pgTAP verde no CI. Achados TEST-LF-01 e REL-LF-05 (medium) e 7 low, sem high. AC7 e AC8 continuam com o dono. Seção Change Log criada pelo @qa, porque não existia | @qa (Quinn) |
+| 2026-12-04 | 1.0.2 | Runbook do AC8 corrigido pelos achados DOC-LF-07 (instrução de *Run selected* do SQL Editor), DOC-LF-08 (soma dos pesos em gramas, como inteiro, idêntica antes e depois) e DOC-LF-09 ("nenhuma linha" como esperado do LF-02). Blocos reexecutados num Postgres 16.15 local descartável. Re-review do @qa pendente; nada em produção | @dev |

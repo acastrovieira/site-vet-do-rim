@@ -4,6 +4,7 @@
 **Migration:** `supabase/migrations/20261204120000_pets_peso_tres_casas.sql` (já no `main` pelo PR #36)
 **Para quem:** o dono executa; o @devops (Gage) acompanha e confere as saídas. Nenhum agente tem credencial de produção.
 **Escrito em:** 2026-12-04, pela sessão que abriu o PR #36. Revisão do @devops e do @data-engineer pendente.
+**Revisto em:** 2026-12-04, com os achados DOC-LF-07, DOC-LF-08 e DOC-LF-09 do [gate do @qa](../qa/gates/LAB-FIX-001-peso-do-paciente.yml).
 
 > **Pré-condição absoluta:** o dono escreveu, na conversa, a confirmação da janela e do caminho escolhido na seção 2 (*"Confirmo o runbook LAB-FIX-001, caminho 1"*, ou o equivalente). Sem isso, nada daqui é executado. Cole no `docs/STATUS.md` **só** contagens, booleanos e nomes de objetos, nunca dados de pacientes, tutores ou chaves.
 
@@ -59,6 +60,8 @@ Mesmo no caminho 2, o cadastro de paciente só funciona de ponta a ponta quando 
 
 No SQL Editor de **produção**. Cada bloco é uma transação somente leitura e devolve contagens e nomes de objetos, nenhum dado identificável. Guarde as saídas: as da seção 5 são comparadas com elas. (Os blocos foram testados num Postgres local; **não** foram executados em produção.)
 
+**Como rodar cada bloco** (mesma regra do runbook da ITER-003, §0.2; vale também para o bloco da seção 6). O SQL Editor mostra **só o resultado do último comando** executado. Colado e rodado inteiro, o bloco mostraria o resultado do `ROLLBACK`, sem linhas. Por isso: cole o bloco inteiro, **destaque só o `SELECT`** (do `SELECT` até o `;` que vem antes do `ROLLBACK`) e use *Run selected*. Um `SELECT` só lê: mesmo rodando sozinho, ele não cria, não altera e não apaga nada. **Não edite** o texto dos blocos. Esse comportamento do SQL Editor vem do runbook da ITER-003; não foi testado nesta sessão. Se o resultado vier vazio ou sem as colunas esperadas, **pare** e avise o @devops.
+
 **LF-01 — estado atual.**
 
 ```sql
@@ -71,7 +74,7 @@ SELECT
     WHERE a.attrelid = 'public.pets'::regclass AND a.attname = 'peso_atual' AND NOT a.attisdropped) AS tipo_atual,
   (SELECT count(*) FROM public.pets) AS pets_total,
   (SELECT count(*) FROM public.pets WHERE peso_atual IS NOT NULL) AS pets_com_peso,
-  (SELECT coalesce(sum(peso_atual), 0) FROM public.pets) AS soma_pesos,
+  (SELECT (coalesce(sum(peso_atual), 0) * 1000)::bigint FROM public.pets) AS soma_pesos_em_gramas,
   (SELECT a.attacl::text FROM pg_catalog.pg_attribute a
     WHERE a.attrelid = 'public.pets'::regclass AND a.attname = 'peso_atual' AND NOT a.attisdropped) AS grants_da_coluna,
   current_setting('server_version') AS versao_postgres;
@@ -84,6 +87,7 @@ ROLLBACK;
 | `lab_fix_001_ja_aplicada` | `0` | **Pare**: alguém já aplicou; vá direto à seção 5 |
 | `tipo_atual` | `numeric(5,2)` | **Pare**: se já for `numeric(6,3)`, só falta registrar; qualquer outro tipo, chame o @data-engineer |
 | `pets_total` | pequeno (a operação é piloto) | Se for grande (milhares ou mais), **pare** e discuta a janela: a reescrita trava a tabela |
+| `soma_pesos_em_gramas` | anote o valor | É comparado na seção 5. É a soma dos pesos em gramas, como número inteiro: assim o texto fica idêntico antes e depois (a soma em kg mudaria de `…,28` para `…,280` sem mudar de valor) |
 | `grants_da_coluna` | anote o valor | É comparado na seção 5 |
 
 **LF-02 — o que depende da coluna.**
@@ -102,7 +106,8 @@ ROLLBACK;
 
 | Linha | Significa | Ação |
 |---|---|---|
-| `index …` | O índice sobre a coluna é refeito junto | Normal |
+| **nenhuma linha** | Nada depende da coluna. É o **esperado**: nenhuma migration do repositório cria índice, view, constraint ou trigger sobre `peso_atual` | Normal, siga |
+| `index …` | Existe um índice sobre a coluna, criado fora do repositório; ele seria refeito junto | Não impede o `ALTER`, mas é objeto fora do repositório: anote o nome e avise o @data-engineer antes de seguir |
 | `rule _RETURN on view …` | **Há uma view usando a coluna; o `ALTER` falharia** | **Pare** e chame o @data-engineer (é preciso uma migration que recrie a view). Nenhuma migration do repositório cria essa view, então seria objeto fora do repositório (lembre do `public.subscriptions` e do legado, PROD-3) |
 | qualquer outra | Constraint, trigger ou política que referencia a coluna | **Pare** e investigue |
 
@@ -140,10 +145,10 @@ Rode o **LF-01** de novo e compare com o de antes:
 |---|---|
 | `tipo_atual` | `numeric(6,3)` |
 | `lab_fix_001_ja_aplicada` | `1` |
-| `pets_total`, `pets_com_peso`, `soma_pesos` | **iguais** aos da seção 3 (se algum paciente foi cadastrado durante a janela, a diferença tem que ser explicada por isso) |
+| `pets_total`, `pets_com_peso`, `soma_pesos_em_gramas` | **iguais** aos da seção 3, caractere por caractere (se algum paciente foi cadastrado ou editado durante a janela, a diferença tem que ser explicada por isso) |
 | `grants_da_coluna` | **igual** ao da seção 3 |
 
-Se `soma_pesos` ou `grants_da_coluna` mudaram sem explicação: **pare**, não libere o uso e chame o @data-engineer.
+Se `soma_pesos_em_gramas` ou `grants_da_coluna` mudaram sem explicação: **pare**, não libere o uso e chame o @data-engineer.
 
 **Conferência no celular (AC7 da story, do dono):** depois do deploy do app, abrir `/lab/pacientes/novo` e digitar "4,5" e "4.5" (os dois devem ser aceitos), "4,2501" (deve ser recusado com mensagem no campo) e "4,250" (deve gravar). **Atenção:** cadastrar grava de verdade. Não criei nem recomendo paciente de teste em produção sem decisão do dono; se ele preferir verificar sem gravar, o que existe é a conferência de tipo acima mais o teste automatizado do CI.
 
@@ -169,9 +174,9 @@ Só contagens, booleanos, tipo e nomes de objetos.
 | ID | Verificação | Resultado esperado | Resultado |
 |---|---|---|---|
 | LF-01a | LF-01 antes | `numeric(5,2)`, `lab_fix_001_ja_aplicada=0` | PENDENTE |
-| LF-02 | Dependentes da coluna | só `index …` | PENDENTE |
+| LF-02 | Dependentes da coluna | nenhuma linha | PENDENTE |
 | LF-03 | `--dry-run` | 1 migration | PENDENTE |
-| LF-01b | LF-01 depois | `numeric(6,3)`, contagens e `soma_pesos` iguais, `grants_da_coluna` igual | PENDENTE |
+| LF-01b | LF-01 depois | `numeric(6,3)`, contagens e `soma_pesos_em_gramas` iguais, `grants_da_coluna` igual | PENDENTE |
 | LF-04 | AC7, no celular | "4,5" e "4.5" aceitos; "4,2501" recusado; "4,250" gravado | PENDENTE |
 
 ## 8. O que este runbook não faz

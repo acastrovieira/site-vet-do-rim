@@ -258,3 +258,20 @@ A questão dos valores truncados eu não entendi direito mas a questão da dilui
 - Sem regra clínica de diluição: a tela não indica quando diluir, diluente nem proporção.
 - Volume final menor que o volume aspirado é entrada inválida.
 - Arredondamento do mEq do bicarbonato: sem decisão nova; segue a regra da story-mãe. O dono declarou não ter entendido a pergunta; fica para explicar de novo na aprovação final (AC22).
+
+## Diluição do bicarbonato — correção do dono (2026-12-04, literal)
+
+Contexto: depois de ler a leitura do agente da seção anterior (dois campos: volume aspirado e volume final), o dono corrigiu.
+
+```text
+O volume aspirado será calculado pela ferramenta mostrando o volume a ser administrado e se eu diluir coloco o volume total  ou o volume de soro misturado pra diluir
+```
+
+### Leitura do agente (interpretação; o dono pode corrigir) — SUBSTITUI a leitura da seção anterior
+
+- O usuário **não digita** o volume aspirado: a ferramenta já o calcula (mL da solução a 8,4% para cada dose).
+- Para cada dose indicada (25% e 50%; decisão anterior "a diluição deve ser informada para cada uma das faixas") há **um** campo opcional de diluição. Vazio = sem diluição.
+- Preenchido, a tela calcula a concentração da solução diluída daquela dose (mEq da dose ÷ volume final) e mostra o volume a administrar.
+- O dono citou duas formas de informar a diluição: "o volume total" ou "o volume de soro misturado". **Pendente de escolha do dono.** Até ele escolher, o campo pede o **volume final total** (mesma forma do exemplo que ele deu para o fosfato: 5 mL completados para 20 mL).
+- A linha do total (100%) não recebe campo de diluição (leitura do agente: o total não é dose).
+- Volume final menor que o volume calculado da dose é entrada inválida.

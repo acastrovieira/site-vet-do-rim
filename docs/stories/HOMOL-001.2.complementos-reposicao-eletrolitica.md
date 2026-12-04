@@ -4,13 +4,15 @@
 
 ## Status
 
-**Ready** (@po, `*validate-story-draft`, 2026-12-04: **GO 9/10**). Rascunho do @sm em 2026-12-03 (v0.1 a v0.3); revisão do @po com as respostas do dono às perguntas 1 a 10 da v0.3 (v0.4.0); validação (v0.5.0). Próximo passo: `@dev *develop HOMOL-001.2`, começando pela H0.
+**Ready for Review** (@dev, `*develop` em YOLO, 2026-12-04; Ready → InProgress → Ready for Review). Próximo passo: `@qa *qa-gate HOMOL-001.2`. Antes: **Ready** (@po, `*validate-story-draft`, 2026-12-04: **GO 9/10**); rascunho do @sm em 2026-12-03 (v0.1 a v0.3); revisão do @po (v0.4.0); validação (v0.5.0).
+
+- **AC26 destravado pela decisão do dono de 2026-12-04** (material, seções finais "Diluição do bicarbonato — decisão do dono", "Diluição do bicarbonato — correção do dono" e "Diluição — dois campos ligados, decisão do dono"; instrução do coordenador ao @dev). O texto do AC26 não foi editado; a implementação segue essas três seções (Dev Agent Record). A pergunta 2 deixa de existir.
 
 - **O dono respondeu às 10 perguntas da v0.3** (`material-do-dono-2026-12-03-complementos-e-fontes.md`, seções "Respostas do dono às perguntas abertas da HOMOL-001.2", "Respostas do dono às perguntas 6 a 10", "Diluição — decisão do dono", "K⁺ do fosfato no teto do potássio — decisão do dono" e, em 2026-12-04, "ECG no cálcio e bicarbonato em mL — decisões do dono"). O efeito de cada resposta está na tabela "Respondido pelo dono" no fim. A "leitura do agente" daquelas seções é interpretação; onde esta story a adota, diz se a adotou como **decisão de desenho do @po** (sem regra clínica) ou se a mantém **[interpretação, a confirmar]**.
 - **Duas revogações registradas** (seção "Revogações de decisões da `HOMOL-001`"): (1) "K⁺ do fosfato de potássio entra na soma" (resposta 5, forma a) revoga a decisão da mãe de apenas avisar que o K⁺ do fosfato não é somado (AC24); (2) "Deixa o só o texto do bsava" revoga o aviso `TXT-CA-07` da mãe ("Monitorização eletrocardiográfica na administração IV."), que sai do cartão do cálcio (AC23).
 - **ACs liberados** (o @dev pode implementar já): AC1, AC2 (a, c, d, e), AC3, AC4, AC5, AC7, AC8, AC9, AC10, AC11, AC12, AC13, AC14, AC15, AC16, AC17, AC18, AC19, AC20, AC21, AC23, AC24 e AC25.
 - **ACs ou partes bloqueadas:** AC2 (b) e AC6 (referência completa: pergunta 1); AC26, diluição do bicarbonato (pergunta 2); AC22 é verificação do dono (item 9 do material). Um AC bloqueado não é iniciado; vale o **padrão até a resposta** da Matriz de bloqueio.
-- Perguntas ao dono: lista única no **fim** (2 itens).
+- Perguntas ao dono: lista única no **fim** (1 item; a 2 foi respondida em 2026-12-04).
 - **Nada em produção; página contida** (`ELETROLITOS_ESTADO = 'blocked'`, `ClinicalReviewNotice`, `noindex`).
 
 **Executor:** @dev (motor, parser, apresentação, interface, testes e redação técnica dos artefatos), @ux-design-expert consultado para a redação proposta dos textos de interface novos (confirmação "conferi o valor e a unidade", pergunta do fosfato na aba de potássio, campo de volume final), @analyst para o registro de fontes (artefato 2), @architect consultado se a divisão exata exigir mudança de desenho em `decimal-exato.ts`, @qa para a suíte, as mutações e o `*qa-gate`. O dono (Clínico e Administrador responsável) decide e assina; **nenhum agente escolhe regra clínica**. `git push` e PR só pelo @devops, com confirmação do dono.
@@ -313,7 +315,7 @@ Total: **57 golden candidatos** (F 9, PM 6, DL 5, KF 7, CE 5, BM 4, FX 13, TX 6)
 - Consulta: @ux-design-expert (textos propostos e confirmação), @analyst (registro de fontes), @architect (divisão exata, se mudar o desenho de `decimal-exato.ts`), **dono** (perguntas e assinatura). @devops só para push/PR, com confirmação do dono.
 
 **Quality Gates (manuais)**
-- [ ] Pre-Commit (@dev): `lint`, `typecheck`, `test` a cada AC; golden regenerados pelo motor; diff vazio nas áreas protegidas.
+- [x] Pre-Commit (@dev): `lint`, `typecheck`, `test` a cada AC; golden regenerados pelo motor; diff vazio nas áreas protegidas.
 - [ ] Pre-PR (@devops): `build`, `check:predeploy`, mutações do AC21, ausência de PII.
 - [ ] Pre-Deployment: não se aplica (sem deploy; invariante 6).
 
@@ -325,19 +327,19 @@ Total: **57 golden candidatos** (F 9, PM 6, DL 5, KF 7, CE 5, BM 4, FX 13, TX 6)
 
 > Ordem de execução do @dev. Tarefa bloqueada não começa.
 
-- [ ] **H0. Triagem (@dev).** Ler a Matriz de bloqueio, as duas revogações e as decisões 8 a 13; nada de código dos ACs bloqueados (AC2 b, AC6, AC26).
-- [ ] **H1. Registro de fontes (AC14).** 02 e 06 com as linhas novas, forma "DECLARADA pelo dono"; nada de `CONFERIDA`; referência incompleta fora. (@analyst + @dev)
-- [ ] **H2. Versão e aritmética (AC15 b, c).** `eletrolitos-1.2.0`; divisão exata (ou comparação cruzada) e truncamento em `decimal-exato.ts`, com testes diretos e piso mantido.
-- [ ] **H3. Solução-base (AC1, AC2 a, c–e).** Rótulo, constante das cinco soluções, seletor sem escolha, "escolher = digitar".
-- [ ] **H4. Entradas (AC8 a AC12).** BE com uma casa e recusa; fósforo com sinal recusado; faixas exatas e inclusivas; confirmação "conferi o valor e a unidade" desfeita ao mudar o valor.
-- [ ] **H5. Fosfato (AC3, AC4, AC25).** Produto VMG, mL e mL/h, K⁺ no cartão, volume final opcional e sua validação.
-- [ ] **H6. Potássio com fosfato (AC24).** Pergunta obrigatória, taxa em mmol/h, veredito exato, linhas novas, aviso de total incompleto, `TXT-K-09` novo; os 34 golden da mãe com "Não".
-- [ ] **H7. Cálcio (AC5, AC23).** mg do gluconato pelo volume exato; texto de infusão para gluconato (cão e gato) e cloreto em cão; `TXT-CA-07`/`ELE_CA_AVISO_ECG` removidos (revogação 2). AC6 fica oculto.
-- [ ] **H8. Bicarbonato (AC7).** Sempre 8,4%; mL da faixa de 25% a 50% e mL do total em linhas separadas e identificadas (total não é dose); sem campo de diluição (AC26).
-- [ ] **H9. Texto do fósforo (AC13).** `TXT-P-02` novo; P02 e P03.
-- [ ] **H10. Interface e guardrails (AC17, AC18).** Campos, seletores, confirmação, região viva, aviso de responsabilidade, axe; testes de ausência por condição; teste dos documentos.
-- [ ] **H11. Golden e artefatos (AC15 d, AC16, AC19).** 57 candidatos no 04 e na fixture (`assinado: false`); 88 da mãe atualizados conforme o AC15 (d); regenerar pelo motor; 01 a 09 e `PARA-O-DONO.md`.
-- [ ] **H12. Gates e mutações (AC20, AC21).** `lint`, `typecheck`, `test`, `build`, mutações, `STATUS.md`, `README.md`, `graphify update .`.
+- [x] **H0. Triagem (@dev).** Ler a Matriz de bloqueio, as duas revogações e as decisões 8 a 13; nada de código dos ACs bloqueados (AC2 b, AC6, AC26).
+- [x] **H1. Registro de fontes (AC14).** 02 e 06 com as linhas novas, forma "DECLARADA pelo dono"; nada de `CONFERIDA`; referência incompleta fora. (@analyst + @dev)
+- [x] **H2. Versão e aritmética (AC15 b, c).** `eletrolitos-1.2.0`; divisão exata (ou comparação cruzada) e truncamento em `decimal-exato.ts`, com testes diretos e piso mantido.
+- [x] **H3. Solução-base (AC1, AC2 a, c–e).** Rótulo, constante das cinco soluções, seletor sem escolha, "escolher = digitar".
+- [x] **H4. Entradas (AC8 a AC12).** BE com uma casa e recusa; fósforo com sinal recusado; faixas exatas e inclusivas; confirmação "conferi o valor e a unidade" desfeita ao mudar o valor.
+- [x] **H5. Fosfato (AC3, AC4, AC25).** Produto VMG, mL e mL/h, K⁺ no cartão, volume final opcional e sua validação.
+- [x] **H6. Potássio com fosfato (AC24).** Pergunta obrigatória, taxa em mmol/h, veredito exato, linhas novas, aviso de total incompleto, `TXT-K-09` novo; os 34 golden da mãe com "Não".
+- [x] **H7. Cálcio (AC5, AC23).** mg do gluconato pelo volume exato; texto de infusão para gluconato (cão e gato) e cloreto em cão; `TXT-CA-07`/`ELE_CA_AVISO_ECG` removidos (revogação 2). AC6 fica oculto.
+- [x] **H8. Bicarbonato (AC7).** Sempre 8,4%; mL da faixa de 25% a 50% e mL do total em linhas separadas e identificadas (total não é dose); sem campo de diluição (AC26).
+- [x] **H9. Texto do fósforo (AC13).** `TXT-P-02` novo; P02 e P03.
+- [x] **H10. Interface e guardrails (AC17, AC18).** Campos, seletores, confirmação, região viva, aviso de responsabilidade, axe; testes de ausência por condição; teste dos documentos.
+- [x] **H11. Golden e artefatos (AC15 d, AC16, AC19).** 57 candidatos no 04 e na fixture (`assinado: false`); 88 da mãe atualizados conforme o AC15 (d); regenerar pelo motor; 01 a 09 e `PARA-O-DONO.md`.
+- [x] **H12. Gates e mutações (AC20, AC21).** `lint`, `typecheck`, `test`, `build`, mutações, `STATUS.md`, `README.md`, `graphify update .`.
 - [ ] **H13. @qa `*qa-gate`.**
 - [ ] **H14. [Dono] (AC22).** Perguntas 1 e 2, textos, decisões de desenho, assinatura.
 
@@ -407,18 +409,70 @@ Total: **57 golden candidatos** (F 9, PM 6, DL 5, KF 7, CE 5, BM 4, FX 13, TX 6)
 
 ## File List
 
-_(prevista; o @dev atualiza ao implementar.)_
+_(atualizada pelo @dev em 2026-12-04.)_
 
-- **Criado (@sm) e revisado (@po):** `docs/stories/HOMOL-001.2.complementos-reposicao-eletrolitica.md`.
-- **A modificar (código):** `web/src/lib/reposicao-eletrolitica-calculator.ts`, `web/src/lib/clinical/decimal-exato.ts`, `web/src/lib/clinical/eletrolitos-versions.ts`, `web/src/lib/clinical/eletrolitos-apresentacao.ts`, `web/src/lib/forms/eletrolitos-form.ts`, `web/src/components/ferramentas/ReposicaoEletroliticaCalculator.tsx`; `web/tests/coverage-floor.json` (só entrada nova, com `historico`).
-- **A criar (sugestão):** `web/src/lib/clinical/eletrolitos-produtos.ts` e seu teste.
-- **A modificar (testes e fixture):** `web/tests/unit/support/homologacao/eletrolitos.golden.ts`, `web/tests/unit/homologacao-eletrolitos.test.ts`, `web/tests/unit/homologacao-eletrolitos-docs.test.ts`, `web/tests/unit/eletrolitos-form.test.ts`, `web/tests/unit/eletrolitos-apresentacao.test.ts`, `web/tests/unit/eletrolitos-decimal-exato.test.ts`, `web/tests/unit/guardrails/reposicao-eletrolitica-interface.test.ts`, `web/tests/e2e/reposicao-eletrolitica-axe-html.spec.ts`, `web/tests/e2e/reposicao-eletrolitica-autenticado.spec.ts`.
-- **A modificar (documentos):** `docs/clinical/eletrolitos/01-especificacao-clinica.md` a `09-plano-monitoramento-rollback.md`, `docs/clinical/eletrolitos/PARA-O-DONO.md`, `docs/STATUS.md`, `docs/README.md`, esta story.
-- **Diff deve permanecer vazio:** `web/src/app/`, `eletrolitos-state.ts`, `*.cases.ts`, Fluidoterapia e Dieta, `supabase/`, `.aiox-core/core/`.
+- **Criado:** `web/src/lib/clinical/eletrolitos-produtos.ts` (catálogo: soluções-base, fosfato VMG, gluconato 10%, NaHCO₃ 8,4%, faixas de digitação e conversões exatas); `web/tests/unit/homologacao-eletrolitos-1-2.test.ts` (63 candidatos, propriedades, campos ligados, catálogo, mutações do AC21).
+- **Modificado (código):** `web/src/lib/reposicao-eletrolitica-calculator.ts`, `web/src/lib/clinical/decimal-exato.ts` (`dividirTruncado`), `web/src/lib/clinical/eletrolitos-versions.ts` (1.2.0 e versões anteriores), `web/src/lib/clinical/eletrolitos-apresentacao.ts`, `web/src/lib/forms/eletrolitos-form.ts`, `web/src/components/ferramentas/ReposicaoEletroliticaCalculator.tsx`; `web/tests/coverage-floor.json` (entrada nova `eletrolitos-produtos.ts` 95/90/100, com `historico`).
+- **Modificado (testes e fixture):** `web/tests/unit/support/homologacao/eletrolitos.golden.ts` (impacto do AC15 d e `GOLDEN_CANDIDATOS_1_2`), `web/tests/unit/support/render/estados-eletrolitos.ts`, `web/tests/unit/homologacao-eletrolitos.test.ts`, `web/tests/unit/homologacao-eletrolitos-docs.test.ts`, `web/tests/unit/eletrolitos-form.test.ts`, `web/tests/unit/eletrolitos-apresentacao.test.ts`, `web/tests/unit/eletrolitos-decimal-exato.test.ts`, `web/tests/unit/eletrolitos-state.test.ts`, `web/tests/unit/eletrolitos-teto-exato.test.ts`, `web/tests/unit/caracterizacao-eletrolitos-delta.test.ts`, `web/tests/unit/reposicao-eletrolitica-interface.test.ts`, `web/tests/unit/guardrails/reposicao-eletrolitica-interface.test.ts` (catálogo entra na varredura de privacidade; nada enfraquecido).
+- **Modificado (documentos):** `docs/clinical/eletrolitos/01-especificacao-clinica.md` a `09-plano-monitoramento-rollback.md`, `docs/clinical/eletrolitos/PARA-O-DONO.md`, `docs/STATUS.md`, `docs/README.md`, esta story. O material do dono (`material-do-dono-2026-12-03-complementos-e-fontes.md`) recebeu as três seções finais de diluição nos commits `48c36bd`, `a4db9b8` e `128aa85` (pedidos do coordenador).
+- **Não modificados (E2E):** `web/tests/e2e/reposicao-eletrolitica-axe-html.spec.ts` e `reposicao-eletrolitica-autenticado.spec.ts` (o spec de axe lê os estados de `estados-eletrolitos.ts`, que ganhou 6 estados; não executado neste ambiente).
+- **Diff vazio (conferido com `git diff f49070d`):** `web/src/app/`, `web/src/lib/clinical/eletrolitos-state.ts` (`ELETROLITOS_ESTADO = 'blocked'`), `*.cases.ts`, Fluidoterapia, Dieta, `supabase/`, `.aiox-core/core/`.
 
 ## Dev Agent Record
 
-_(vazio; preenchido pelo @dev.)_
+### Agent Model Used
+
+Claude Opus 5.5 (@dev Dex, subagente autônomo, modo YOLO), 2026-12-04.
+
+### Commits (locais, sem push)
+
+`1bbc5f2` (motor, catálogo, leitor, apresentação, interface, golden e testes) e os commits de documentos e desta story que vêm depois dele, todos com `[Story HOMOL-001.2]`.
+
+### Escopo executado
+
+- **Feitos:** AC1, AC2 (a, c, d, e), AC3, AC4, AC5, AC7, AC8–AC21, AC23, AC24, AC25 e **AC26** (destravado pela decisão do dono de 2026-12-04: material, "Diluição do bicarbonato — decisão do dono", "— correção do dono" e "Diluição — dois campos ligados, decisão do dono"). AC26 implementado como o dono decidiu por último: **sem volume aspirado digitado**; para cada dose (25% e 50%) dois campos ligados, "volume final total (mL)" e "volume de diluente adicionado (mL)", com volume final = volume exato da dose + diluente; o último editado manda; os dois vazios = sem diluição; o total (100%) não tem diluição; o motor recebe só o volume final; volume final menor que a dose (ou diluente negativo) é inválido. A mesma ligação vale para o volume final do fosfato (AC25). Arredondamento dos mEq do bicarbonato sem mudança.
+- **Não feitos (bloqueados):** AC2 (b) Plasma-Lyte e AC6 (27,2 do cloreto): ocultos, com teste de ausência (F06, CE02). AC22 é do dono.
+- **AC21, parcial no ambiente:** `check:predeploy` literal, axe/E2E (Playwright não instalado; não montei config temporária nesta execução), CodeRabbit (só WSL), `deno` e `docker` **não rodaram**. `graphify update .` rodado ao fim (ver Completion Notes).
+
+### Gates (2026-12-04, local, Node v22.23.5)
+
+- `npm run lint`: 0 erros, 0 avisos. `npm run typecheck`: OK.
+- `npm test`: **887 testes, 887 passam, 0 falham**; piso de cobertura OK (`src/lib/**` 93,46 / 92,95 / 94,99; `src/app/api/**` 91,72 / 85,12 / 95,35). Por arquivo: motor 100/100/100; `eletrolitos-form.ts` 100/96,65/100; `eletrolitos-apresentacao.ts` 100/100/100; `decimal-exato.ts` 100/98,48/100; `eletrolitos-produtos.ts` 100/100/100 (piso novo 95/90/100). Piso não rebaixado.
+- Golden: os **88** da mãe passam com igualdade exata, **nenhum valor esperado alterado** (só a versão, a resposta "Não" nos 34 de potássio e os campos novos do AC15 d); os **63 candidatos** (55 da story + HD01–HD08) conferem com igualdade exata, todos `assinado: false`.
+- `npm run build`: OK (env de placeholder do Supabase, sem credencial). `npm run check:migrations`: PASS (44, sem mudança).
+- **Mutações do AC21: 33/33 mortas** (lista e matador de cada uma em `docs/clinical/eletrolitos/05-evidencias-suite.md`). No primeiro censo sobreviveram 2 (motor dividindo o volume do fosfato por 2 mEq/mL; envio lendo o valor da lista) e 1 ficou ambígua (confirmação mantida, em dois handlers); ganharam testes em `homologacao-eletrolitos-1-2.test.ts` e morreram. As do componente são mortas por leitura do código-fonte (o handler não roda nos testes unitários): limite declarado.
+- Contenção: `ELETROLITOS_ESTADO = 'blocked'`; nenhuma página monta a interface; diff vazio nas áreas protegidas; nenhum `style={{`, `<style>`, `<script>`, `dangerouslySetInnerHTML`, `console.`, rede ou armazenamento novo; nenhum `NEXT_PUBLIC_*` novo; nenhuma PII.
+
+### Decisões técnicas (`[AUTO-DECISION]`)
+
+- `[AUTO-DECISION]` Casas do campo recalculado da diluição (diluente ou volume final) → 2 casas truncadas, a partir do volume **exato** da dose (fração numerador/denominador; o do fosfato tem dízima) (razão: mesma regra dos mL novos, decisão 9 e resposta 6). Campo recalculado fica **vazio** quando o texto editado está vazio ou malformado, quando ainda não há dose calculável ou quando o resultado seria negativo (volume final menor que a dose) (razão: não escrever número inválido no outro campo; a validação do motor/leitor aponta o erro).
+- `[AUTO-DECISION]` Diluente nunca chega ao motor; diluente malformado é erro no campo; diluente preenchido com volume final vazio pede o volume final (razão: o dono decidiu que o motor recebe só o volume final; não deduzir silenciosamente).
+- `[AUTO-DECISION]` Volume final do fosfato informado sem produto → `ELE_ENTRADA_INVALIDA` no campo (razão: o volume final só existe com produto, AC25 a).
+- `[AUTO-DECISION]` O hook do formulário passou a receber de `aoMudar` a lista dos campos escritos por código (solução-base, diluição ligada) e aplica a mesma limpeza de um valor novo (erro e confirmação) (razão: o lint barrava o `modulo` autorreferenciado; comportamento igual).
+- `[AUTO-DECISION]` 63 golden candidatos = 55 da story (a contagem "57" do texto da story soma 55: F 9, PM 6, DL 5, KF 7, CE 5, BM 4, FX 13, TX 6) + 8 da diluição do bicarbonato (HD01–HD08, derivados de B01, B04 e B05, origem marcada "S" quando a entrada é de agente) (razão: o AC26 destravado precisava de casos; nenhum número novo além das contas exatas).
+- `[AUTO-DECISION]` Regras fora do motor no teste dos documentos: `ELE-K-09` aponta o catálogo e `ELE-GER-05` o leitor (`RULE_IDS_FORA_DO_MOTOR`), como o `ELE-GER-04` já apontava o componente (razão: a lista só preenche o campo e o motor não conhece as faixas, como a story manda).
+- `[AUTO-DECISION]` Teste dos documentos: "fator 9,3 mg" sai de `MARCAS_REVOGADAS` (voltou a ser valor vigente, ELE-CA-07) e o E5 passa a exigir, para cada constante nova, a linha de fonte no 06 §2 com "DECLARADA pelo dono (respostas de 2026-12-03); marcação formal PENDENTE", a última coluna `[PREENCHER — DONO]` e o literal no catálogo versionado; 27,2 e Plasma-Lyte continuam proibidos em todo código e só aparecem como "a conferir, não usado" (AC18 b). O identificador dos campos ISBN do Bryant e do BSAVA no 02 aceita só o texto literal do material (§7); a página do Bryant continua `[PREENCHER — DONO]` (o dono não confirmou a paginação impressa).
+- `[AUTO-DECISION]` `sourceId`s novos no 02 (`SRC-ELE-K-BULA-*`, `SRC-ELE-P-BULA-VMG`, `SRC-ELE-CA-ROTULO-GLUCONATO-10`, `SRC-ELE-HC-BULA-NAHCO3-8-4`, `SRC-ELE-K-KCL-HUPE-FARMARIN`, `SRC-ELE-GER-FAIXAS-APARELHOS`) são só nomes técnicos; título, data, versão, página e autoria que o material não traz ficam `[PREENCHER — DONO]`.
+- `[AUTO-DECISION]` Guardrail de privacidade passou a varrer também o catálogo novo (razão: AC20; reforço, não enfraquecimento).
+- `[AUTO-DECISION]` Status final "Ready for Review", como pedido pelo coordenador (equivale ao InReview do ciclo).
+
+### Perguntas ao dono (registradas no `PARA-O-DONO.md`, §4)
+
+1. Referência completa do 27,2 mg/mL do cloreto e do Plasma-Lyte 148 (pergunta 1 desta story; continua).
+2. Diluente 0 com volume de dose sem fim exato: o campo recalculado mostra 2 casas para baixo; com 1,2 mmol ÷ 1,1 = 1,0909… mL e diluente 0, o volume final aparece 1,09 mL, menor que a dose, e a tela recusa. O mesmo pode ocorrer nas doses do bicarbonato com mais de 2 casas (ex.: 1,85625 mL). Quer outra forma (por exemplo, diluente 0 = sem diluição)? Não decidi: é forma de entrada que o dono pode querer diferente.
+- As decisões de desenho 8 a 13 e a casa do campo recalculado seguem para confirmação no AC22; a divergência mEq arredondado × mL truncado do bicarbonato (B04, BM03) segue para a nova explicação que o dono pediu.
+
+### Completion Notes
+
+- A IDS: catálogo novo criado depois de buscar constantes equivalentes (nenhuma; a Dev Note sugeria o arquivo); `dividirTruncado` estende `decimal-exato.ts` (ADAPT); leitor, apresentação, componente e testes estendidos (ADAPT/REUSE).
+- O teste dos documentos ficou verde depois de atualizar 01–09 e `PARA-O-DONO.md` (AC19).
+- Atribuição dos commits: o coordenador pediu "Claude Fable 5.2"; usei o trailer do system reminder (`Co-Authored-By: Claude Opus 5.5`), que prevalece para atribuição.
+
+### Debug Log
+
+- Lint barrou o `modulo` usado no próprio inicializador: resolvido fazendo `aoMudar` devolver os campos escritos.
+- Script de edição do 01 cortava o resto do arquivo: a asserção pegou antes de gravar; refeito.
+- O primeiro censo de mutações mostrou 2 sobreviventes e 1 ambígua: testes novos; recenso 33/33.
 
 ## QA Results
 
@@ -433,6 +487,8 @@ _(vazio; preenchido pelo @qa.)_
 | 2026-12-03 | 0.3 | Item 3 confirmado (lista **e** digitação livre); tempo de infusão do gluconato para cão e gato (AC23). 23 ACs, 37 golden, 10 perguntas. | @sm |
 | 2026-12-04 | 0.4.0 | Revisão do @po com as respostas do dono às perguntas 1 a 10 e às decisões de diluição e de K⁺ do fosfato no teto. Liberados: faixas com confirmação marcada (AC8–AC12); BE com recusa da segunda casa; fósforo com sinal recusado; fosfato em mL e mL/h, produto único VMG (AC3, AC4); diluição do fosfato por volume final opcional (AC25, novo); K⁺ do fosfato no teto pela aba de potássio (AC24, novo); cálcio elementar do gluconato pelo volume exato (AC5); NaHCO₃ sempre 8,4% em mL (AC7 a, b); `TXT-P-02` "de 1,5 a menos de 3,0 mg/dL" (AC13); texto de infusão também para cloreto em cão (AC23). **Revogada** a decisão da mãe de só avisar que o K⁺ do fosfato não é somado (seção "Revogações"; impacto nos 88 golden no AC15 d). Decisões de desenho 8 a 13 do @po. Na mesma revisão, as decisões do dono de 2026-12-04 ("ECG no cálcio e bicarbonato em mL"): o `TXT-CA-07` sai do cartão do cálcio, fica só o texto do BSAVA (**revogação 2** de texto da mãe; guardrail e golden TX06); o bicarbonato mostra em mL o total (100%) e a faixa de 25% a 50%, em linhas separadas, total rotulado como total (AC7 inteiro liberado; BM02–BM04). Seguem bloqueados: 27,2 e Plasma-Lyte (referência) e diluição do bicarbonato (AC26, novo; pergunta nova sobre qual volume é diluído). 26 ACs, 57 golden, 2 perguntas. `[AUTO-DECISION]` 2: uma story só. | @po |
 | 2026-12-04 | 0.5.0 | Validated GO (9/10) — Status: Draft → Ready. ACs liberados e bloqueados em "Validação do PO". | @po |
+| 2026-12-04 | 0.6.0 | Status: Ready → InProgress (`*develop`, YOLO). | @dev |
+| 2026-12-04 | 0.7.0 | Implementação: motor `eletrolitos-1.2.0`, catálogo, leitor, apresentação, interface, 63 golden candidatos, artefatos 01–09 e `PARA-O-DONO.md`, `STATUS.md` e `README.md`. AC26 destravado pela decisão do dono de 2026-12-04 (dois campos ligados); pergunta 2 retirada. Gates: lint, typecheck, test 887/887 com piso, build, migrations; mutações 33/33. Status: InProgress → Ready for Review. | @dev |
 
 ## Respondido pelo dono e efeito nesta story
 
@@ -461,9 +517,8 @@ _(vazio; preenchido pelo @qa.)_
 Lista única, **renumerada** em 2026-12-04. Cada pergunta diz o que vale até a resposta e o que destrava. Nenhuma foi respondida por agente.
 
 1. **Referências completas do que está oculto.** (a) **Cloreto de cálcio 10%, 27,2 mg de Ca elementar/mL:** a referência veterinária da tabela de preparações parenterais (obra, edição, ano, página) e a revisão sobre hipoparatireoidismo em cães e gatos (título, autores, ano). (b) **Plasma-Lyte 148:** a apresentação brasileira (fabricante e rótulo ou bula), para entrar na lista com o K⁺ dela. (Até lá: fator 27,2, mg do cloreto e Plasma-Lyte ocultos.) *Destrava:* AC6, AC2 (b), CE02, F06.
-2. **Diluição do bicarbonato: qual volume é diluído.** O resultado do bicarbonato mostra **três** volumes de 8,4% (25%, 50% e o total de 100%), e a calculadora não escolhe a fração. Para calcular a concentração depois da diluição a partir do volume final que o veterinário digita, a tela precisa saber **quanto** foi diluído: (a) o veterinário digita também o volume aspirado de 8,4% (mL); (b) a tela mostra a concentração de cada volume (25%, 50% e total) com o mesmo volume final; ou (c) outro comportamento? (Até lá: sem campo de diluição no bicarbonato.) *Destrava:* AC26.
 
-**Respondidas em 2026-12-04 e retiradas da lista:** os dois avisos de ECG (fica só o texto do BSAVA) e o total do bicarbonato em mL (aparece, em linha separada da faixa).
+**Respondidas em 2026-12-04 e retiradas da lista:** os dois avisos de ECG (fica só o texto do BSAVA); o total do bicarbonato em mL (aparece, em linha separada da faixa); e a antiga pergunta 2, diluição do bicarbonato (dois campos ligados por dose, volume final total e diluente; seções finais do material), que destravou o AC26.
 
 **Para confirmar ou trocar na aprovação (AC22, não bloqueiam):** decisões de desenho 8 (taxa do fosfato em mmol/h na aba de potássio), 9 (casas), 10 (volume final menor = inválido), 11 (limites inclusivos; marcação desfeita ao mudar o valor) e 12 (opção "outro produto" com total incompleto); e a divergência de exibição do bicarbonato (mEq arredondado × mL truncado).
 

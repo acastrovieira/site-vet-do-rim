@@ -2,7 +2,7 @@
 
 > **Fonte única de estado do projeto.** Se outro documento contradiz este, vale este. Atualize aqui (com data e evidência) em vez de escrever status em outros arquivos.
 
-- **Última atualização:** 2026-12-04, noite. Story `OPS-001` (Sprint A do plano de conclusão), tarefa A-10: seção 1 reescrita em tabelas curtas, com `main` em `dd392a3`, a auditoria de 2026-12-04 (73/100) e os vereditos de gate que estavam desatualizados. **Nenhuma evidência nova de produção:** o último atestado é o de 2026-12-01 (P-01 a P-10.b), e o commit publicado na Vercel não foi verificado (tarefa A-01)
+- **Última atualização:** 2026-12-04, noite. Story `OPS-001` (Sprint A do plano de conclusão), tarefa A-10: seção 1 reescrita em tabelas curtas, com `main` em `dd392a3`, a auditoria de 2026-12-04 (73/100) e os vereditos de gate que estavam desatualizados. **Evidência nova de produção em 2026-12-04 (A-01, linhas V-03 e P-11 da seção 2.1):** a Vercel publica o `main` (`dd392a3`) e o banco tem **37** migrations (as 6 da `ITER-002` aplicadas, as 7 da `ITER-003` não). O app publicado chama funções da `ITER-003` que o banco não tem (seção 3.2). As demais evidências continuam as de 2026-12-01 (P-01 a P-10.b)
 - **Índice da documentação:** [`docs/README.md`](README.md) · **Planos vigentes:** [`docs/plano-iteracao-2026-12.md`](plano-iteracao-2026-12.md) (Sprints 0 a 8) e [`docs/plano-conclusao-2026-12.md`](plano-conclusao-2026-12.md) (o que falta, Sprints A a G)
 
 ## 1. Repositório
@@ -17,8 +17,8 @@ Resumo curto. O detalhe de cada gate (commits, runs de CI, contagens por iteraç
 | Nota da auditoria | **73/100** (era 61 em 2026-12-01) | [`relatorios/auditoria-geral-2026-12-04.md`](relatorios/auditoria-geral-2026-12-04.md) |
 | Gates locais (2026-12-04, sobre `dd392a3`) | `lint` OK · `typecheck` OK · `test` **918/918** com piso (`src/lib/**` 93,62 / 93,11 / 95,12; `src/app/api/**` 91,72 / 85,12 / 95,35) · `build` OK · `check:migrations` PASS (45) · `check:edge` PASS · `npm audit --omit=dev` 0. **Não rodados:** E2E, pgTAP, `check:predeploy` literal | sessão da auditoria de 2026-12-04 |
 | Migrations no repositório | **45** (última `20261204120000`), protegidas por `supabase/migration-integrity.json` | `npm run check:migrations` |
-| Migrations em produção | **31** atestadas (última `20261119120000`, P-01, 2026-12-01). **14 pendentes:** 6 da `ITER-002`, 7 da `ITER-003`, 1 do peso (`LAB-FIX-001`) | §2 |
-| Commit publicado na Vercel | **Não verificado** desde 2026-12-01 (V-01: `6af9705`). `/api/health` não expõe o commit; conferência pelo painel (tarefa A-01) | runbook ITER-003 §1.2 |
+| Migrations em produção | **37** (última `20261201120500`; `iter002 = 6`, `iter003 = 0`; P-11, 2026-12-04). As 6 da `ITER-002` estão aplicadas, **sem registro de quem aplicou nem da verificação pós-aplicação** (runbook ITER-002 §3). **8 pendentes:** 7 da `ITER-003` e 1 do peso (`LAB-FIX-001`) | §2.1, P-11 |
+| Commit publicado na Vercel | **`dd392a3`** em *Production* (V-03, 2026-12-04), igual ao `main`. O painel informa que a produção é atualizada a cada push no `main` (publicação automática confirmada). **App da `ITER-003` sobre banco sem a `ITER-003`:** ver seção 3.2 | §2.1, V-03 |
 | Trabalho em curso | Sprint A do plano de conclusão, story `OPS-001` | [`plano-conclusao-2026-12.md`](plano-conclusao-2026-12.md) |
 
 ### 1.2 Sprints do plano de iteração
@@ -52,6 +52,7 @@ Resumo curto. O detalhe de cada gate (commits, runs de CI, contagens por iteraç
 - **`20261118120000`** (blindagem) e **`20261119120000`** (óbito): **aplicadas e com objetos conferidos** (P-02, P-03). P0-6 encerrado.
 - **Volume em produção (2026-12-01):** 10 perfis (2 vet/admin), 1 clínica, 3 laudos — operação piloto.
 - Edge Function `parse-laudo`: v11 publicada em 2026-11-05 (mesma fonte). Nada verificado depois disso.
+- **Repositório × produção (2026-12-04, depois da A-01):** produção tem **37** migrations (P-11), o repositório **45**. São **8 pendentes**: 7 da `ITER-003` e 1 da `LAB-FIX-001`. A linha abaixo, escrita antes da conferência, supunha 31.
 - **Repositório × produção (2026-12-04):** o repositório tem **45** migrations (última `20261204120000`, peso do paciente); produção atestada segue em 31. São **14 pendentes**, na ordem: 6 da `ITER-002`, 7 da `ITER-003`, 1 da `LAB-FIX-001` ([runbook](runbooks/lab-fix-001-aplicacao-producao.md), por último).
 - **Repositório × produção (2026-12-02):** o repositório tem 44 migrations (última `20261202120600`); produção atestada tem 31. As 13 pendentes (6 da `ITER-002` + 7 da `ITER-003`) só entram pelos runbooks [`iter-002-aplicacao-producao.md`](runbooks/iter-002-aplicacao-producao.md) e [`iter-003-aplicacao-producao.md`](runbooks/iter-003-aplicacao-producao.md), nessa ordem, com confirmação do dono. **Não verificado:** qual commit está publicado hoje na Vercel (se o `main` com o código da `ITER-002` já foi implantado sem as migrations dela); o passo 1.2 do runbook da `ITER-003` confere.
 
@@ -80,6 +81,8 @@ Execução: runbook [`runbooks/iter-000-conferencia-producao.md`](runbooks/iter-
 | S-04 | Supabase: configuração de Auth (painel × `supabase/config.toml`) | Confirmação de e-mail **mantida**; MFA **não será adotado** (decisão do dono). Configuração de e-mail a melhorar na Sprint 3. | 2026-12-01 |
 | S-06 | Supabase: conteúdo do bucket público `assets` (só imagens institucionais ou há dado de paciente/tutor?) | **Resolvido pelo dono:** continha só uma logo antiga, já excluída. Bucket `assets` (público) segue existindo vazio — remover na Sprint 3. | 2026-12-01 |
 | S-05 | Supabase: backups (existência, retenção, último restore testado) | **Sem backup acessível ao dono** no plano Free. Backup lógico agendado entra na Sprint 7. | 2026-12-01 |
+| V-03 | Vercel: commit em *Production* (A-01, runbook ITER-003 §1.2) | **`dd392a3`** (igual ao `main`), implantado em 2026-12-04. O painel informa que a produção é atualizada por push no `main`. Conferido pelo dono no painel | 2026-12-04 |
+| P-11 | Bloco P1 de `iter-003-producao.sql` (somente leitura) | `ultima_migration = 20261201120500`, `iter002 = 6`, `iter003 = 0`. As 6 migrations da `ITER-002` estão aplicadas; **não há registro** de quando, por quem, nem da verificação pós-aplicação (runbook ITER-002 §3), do deploy da Edge Function ou da execução do cron | 2026-12-04 |
 
 Resultado que revele migration não aplicada ou bloqueador de segurança **não** é corrigido nesta tabela: vira story própria (ver `ITER-000`, Definição de pronto).
 
@@ -106,6 +109,20 @@ Fonte: [auditoria 2026-12-01, seção 3](relatorios/auditoria-geral-2026-12-01.m
 | PROD-4 | Bucket público `assets` não declarado pelo repositório | P-09.6, S-06 | conteúdo (logo antiga) excluído pelo dono; remover o bucket vazio na 3 |
 
 **Sprint 3 (2026-12-02):** PROD-2, PROD-3, PROD-4 e V-02 (exclusão do projeto legado na Vercel) têm passo pronto no runbook [`iter-003-aplicacao-producao.md`](runbooks/iter-003-aplicacao-producao.md) (passos 3 e 11). **Continuam abertos** até o dono executar o runbook e colar aqui as evidências da seção 14 dele.
+
+### 3.2 Achado da A-01 (2026-12-04): app novo sobre banco sem a ITER-003
+
+Evidência: V-03 e P-11 (seção 2.1). O commit publicado (`dd392a3`) contém o merge da `ITER-003` (`525aaa3`, 2026-12-02) e o banco tem `iter003 = 0`. Leitura **pelo código do repositório, não testada em produção**:
+
+| O que | Efeito esperado em produção | Fonte no código |
+|---|---|---|
+| Criar ou editar tutor e paciente | Falha: as rotas chamam `create_tutor`, `update_tutor`, `create_pet` e `update_pet`, criadas só pela migration `20261202120300`; não há caminho alternativo | `web/src/app/api/tutores/route.ts`, `web/src/app/api/pets/[id]/route.ts` |
+| Links de e-mail (confirmação de cadastro, recuperação de senha) e login por provedor externo | Resposta 503 de indisponibilidade: o contador `consume_anonymous_rate_limit` só existe depois da `20261202120500` (falha fechada) | `web/src/app/auth/callback/route.ts`, `web/src/app/auth/confirmar/verificar/route.ts` |
+| Login por e-mail e senha | Não passa por essas rotas | `web/src/components/auth/LoginForm.tsx` |
+| Laudo: envio, leitura, revisão, lançamento manual | As funções da `ITER-002` existem no banco (`iter002 = 6`); a verificação pós-aplicação não está registrada | runbook ITER-002 §3 |
+| Peso com 3 casas | O banco arredonda a terceira casa até a migration `20261204120000` | runbook LAB-FIX-001 §2 |
+
+**Não verificado:** se algum usuário já encontrou esses erros; qual versão da Edge Function `parse-laudo` está publicada; se a variável `RATE_LIMIT_IP_PEPPER` existe na Vercel. **Decisão pendente do dono:** voltar o app para o último commit anterior à `ITER-003` (`34a5e17`) até a janela dela, ou seguir direto para a janela da `ITER-003` (ponto 16 da story `OPS-001`).
 
 ## 4. Decisões
 

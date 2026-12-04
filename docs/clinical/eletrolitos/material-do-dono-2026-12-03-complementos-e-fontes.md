@@ -361,3 +361,23 @@ Perguntas feitas: (1) aviso de 60 mEq/L, sem fonte: a) aprova como decisão clí
 2. Bryant referenciado por capítulo e seção (cap. 30, Ami Gilkey, seção Shock, pp. 301–312), aceito pelo dono. Página exata deixa de ser pendência. O dono pode trazer uma segunda referência para o bicarbonato; não é condição.
 3. E-mail de suporte informado pelo dono: `anderflowlabs@gmail.com`. O dono afirmou que "precisa ajustar isso": o rodapé do site hoje usa `contato@vetdorim.com.br`. Qual dos dois aparece ao usuário e qual recebe o incidente ainda precisa ser confirmado. Função de quem responde: não informada.
 4. Pedido novo, **fora da HOMOL-001/001.2**: assinatura da Anderflow Labs em todas as páginas e ferramentas do projeto. Exige story própria; texto, link e posição não foram definidos.
+
+## Assinatura Anderflow Labs, limite do K⁺ do fluido-base, aprovação e assinatura — dono (2026-12-04, literal)
+
+Perguntas feitas: assinatura da Anderflow Labs — (1) texto, sugestão "Desenvolvido por Anderflow Labs"; (2) link; (3) onde, sugestão rodapé, e se a área logada entra. Em aberto: limite do K⁺ do fluido-base (5 ou 4 mEq/L); aprovação dos textos e assinatura dos casos em `PARA-O-DONO.md` (versão `eletrolitos-1.2.1`, 88 casos da 1.1.0 e 70 candidatos). O arranjo do e-mail de suporte (a/b/c) não foi respondido nesta mensagem.
+
+```text
+1 perfeito
+2 anderflow.com
+3 no rodapé e área logada
+
+Não precisa de limite do k do fluido base só colocar qual o tipo de fluido e mostrar qto tem de potássio nela
+
+Aprovado o texto por mim e assinado os casos
+```
+
+### Leitura do agente (interpretação; o dono pode corrigir)
+
+1. Assinatura do projeto (fora da HOMOL-001/001.2, story própria): texto "Desenvolvido por Anderflow Labs", com link para anderflow.com, no rodapé público e na área logada.
+2. K⁺ do fluido-base: **sem faixa de conferência**. Revoga a regra do item 5 do material ("acima de 5, pedir conferência") e o AC12 da HOMOL-001.2 nessa parte. Ficam a lista de soluções com o K⁺ de cada uma e a digitação livre (confirmada pelo dono em 2026-12-03); valor negativo continua sendo entrada inválida (leitura do agente: impossibilidade física). Resolve o achado CLIN-ELE-05.
+3. **Aprovação e assinatura.** O dono declara aprovados os textos e assinados os casos. A declaração foi dada sobre a versão `eletrolitos-1.2.1`. A mesma mensagem ordena uma mudança de regra (item 2), que gera versão nova do motor e altera os casos de faixa do K⁺ do fluido-base. Pela regra do termo (a assinatura identifica a versão efetivamente revisada), a assinatura vale para a 1.2.1; a versão seguinte precisa só da confirmação do dono sobre a diferença. Os dados formais do termo (identificação do responsável clínico) seguem o que `08-termo-de-homologacao.md` exigir.

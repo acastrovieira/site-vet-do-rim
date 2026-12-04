@@ -926,6 +926,124 @@ Gate: [`docs/qa/gates/HOMOL-001.2-complementos-reposicao-eletrolitica.yml`](../q
 
 O DIL-ELE-01, o TEST-ELE-08 e o UX-ELE-10 não precisam do dono.
 
+### Gate técnico (`*qa-gate`): **PASS** (2026-12-04, Quinn @qa, iteração 3, `eletrolitos-1.2.2`)
+
+Gate: PASS → [`docs/qa/gates/HOMOL-001.2-complementos-reposicao-eletrolitica.yml`](../qa/gates/HOMOL-001.2-complementos-reposicao-eletrolitica.yml) (iterações 1 e 2 em `previous_iterations`).
+
+Faixa revisada: `17a7a7e..d2f4989`, só `web/` e `docs/clinical/eletrolitos/`.
+- Código: `385310c` (TEST-ELE-08, QA-ELE-09) e `c1462f6` (1.2.2).
+- Docs: `b5f86c8` e `966566b`.
+- O material do dono foi só lido, inclusive o `d2f4989`, que entrou durante a revisão.
+- A SITE-001 foi ignorada.
+
+Revisão manual: a CLI do CodeRabbit não existe aqui. O @qa não alterou o Status. Ele está em "Ready for Review", e não em "InReview". A transição para Done técnico fica com o coordenador/@po.
+
+**Resultado por achado da iteração 2.**
+- **TEST-ELE-08: resolvido.**
+  - Configuração, dose de cada grupo, propagação e quem manda estão em `eletrolitos-form.ts:745-816`.
+  - Estão testados por comportamento em `homologacao-eletrolitos-1-2.test.ts:682-750`.
+  - Resíduo só na casca DOM: TEST-ELE-11 (low).
+- **QA-ELE-09: resolvido.**
+  - Sonda temporária em `src/app/qa-sonda-tmp/page.tsx`, com `createElement(..., { inicial })` e `{...{ abaInicial }}`: o guardrail falhou nas duas linhas.
+  - Controle: a mesma página sem as props não falha nele.
+  - Sonda apagada.
+- **DOC-ELE-09: resolvido.**
+- **DOC-ELE-07:** resolvido pelo @po (v0.10.0).
+- **CLIN-ELE-05:** fechado pela revogação 3.
+- **UX-ELE-10:** info, sem mudança.
+
+**Gates reexecutados, um por vez.**
+- `npm run lint` 0; `npm run typecheck` 0.
+- `npm test` **896/896**, piso OK (`src/lib/**` 93,59 / 93,11 / 95,11; `eletrolitos-form.ts` 100 / 97,71 / 100). `coverage-floor.json` sem mudança.
+- `npm run build` 0 (env de placeholder `sb_publishable_...`). Nenhuma marca da UI no `.next`. Rota com "noindex, follow", fora do sitemap.
+- `check:migrations` PASS (44).
+- Axe `reposicao-eletrolitica-axe-html` contra o build: **3/3, 0 violações nos 27 estados, claro e escuro**. Config temporária (`/opt/pw-browsers/chromium`, `--trace off`) apagada; `git status` limpo.
+- **Não rodaram:**
+  - `check:predeploy` literal;
+  - os demais E2E, inclusive o autenticado, que está dormente;
+  - CodeRabbit (só WSL), deno, docker e `graphify update`;
+  - o diagnóstico SYNAPSE e o checklist-runner anexados ao pedido, que estão fora do escopo do gate.
+
+**Revogação 3 (1.2.2), verificada.**
+- **Código.**
+  - Não há faixa nem confirmação do K⁺ do fluido-base no código: `kFluidoBase` saiu de `FAIXAS_DE_DIGITACAO`, e o leitor usa só `readNonNegativeField`.
+  - O campo é `CampoDecimal`, sem caixa.
+  - Lista das 5 soluções e digitação livre presentes.
+- **HTML.** Não há caixa nem "suplementada", mesmo com `foraDaFaixa` forçado. O axe exige a aba de potássio sem checkbox.
+- **Leitor.** −0,1 (com "-" e com "−") e −5 são recusados. 0 e 0,0 são aceitos. 5,1, 20, 40, 45 e 1000 calculam. Mandar `kFluidoBaseConfirmado` não muda nada.
+- **Oráculo próprio** (`fractions.Fraction`, sem importar o motor): 12 casos × com e sem caixa = 24, **0 divergência de veredito, aviso e K total**.
+  - F07: 65,00 mEq/L; 3,250 mEq/h · 0,325 mEq/kg/h; com o aviso de 60.
+  - F08: 65,10; 3,255 · 0,325; com o aviso de 60; igual marcado e desmarcado.
+  - K⁺ 2,3 com fluido-base 40: 0,500, igual ao teto, `ok`, com aviso.
+  - Fluido-base 40,1: `ELE_K_ACIMA_TETO`, sem números.
+  - K⁺ 4,0 com fluido-base 40: 60,00, sem aviso. Com 40,0001: com aviso.
+  - K⁺ 4,9 com fluido-base 1000: bloqueia.
+- **Fixture** (`git diff 17a7a7e..HEAD`): mudaram só F07, F08 e o cabeçalho. Os 88 da mãe e os outros 68 candidatos ficaram iguais.
+- **Mutação "reintroduzir a faixa": morta, 9 falhas.** Variantes: recusa acima de 5 só no leitor, morta (7 falhas); negativo aceito, morta (6 falhas).
+
+**Confirmações vigentes (efeito do `FormData`), verificado.**
+- O envio continua com `new FormData(e.currentTarget)` (`ReposicaoEletroliticaCalculator.tsx:135`). Caixa desmarcada = chave ausente = `null`.
+- Sonda do leitor: BE −31, iCa 0,24 e 2,51, P 16,2 e 0,1 são recusados sem a marcação (ausente ou `''`) e calculam com ela.
+- Nenhum caminho do envio calcula fora da faixa sem a marcação.
+- O campo recalculado do bicarbonato só mostra a dose com a confirmação. A dose do fosfato não depende do fósforo sérico.
+
+**Mutações: 22, uma por vez, 19 mortas e 3 sobreviventes.** Fontes restaurados; `git status` limpo.
+- Mortas:
+  - as 4 sobreviventes da iteração 2: Q22 evasiva em `aplicarDiluicao` e em `criarLigacaoDiluicao`, V6, V7 (config e dose) e V8 (nomes e comando);
+  - 7 novas: comando nulo, comando invertido, dose sempre nula, produto fixo, confirmação ignorada na dose, campo ausente lido como "0", escrita só no primeiro grupo;
+  - C1 (calcula sem confirmação) e C2 (`''` conta como marcada);
+  - as 3 da revogação 3.
+- V7, V8 e o comando invertido continuam mortos **sem** as asserções de configuração: morte por comportamento.
+- **Sobreviveram (896 testes; S2 também no typecheck):**
+  - S1: escrever `''` no campo;
+  - S2: trocar a ligação de um formulário pela do outro;
+  - S3: voltar a `form.elements` em vez de `FormData`.
+
+**Achados.**
+1. **TEST-ELE-11 (low):** casca DOM, `ReposicaoEletroliticaCalculator.tsx:342-356,445,576`; regex em `homologacao-eletrolitos-1-2.test.ts:599-600`.
+   - S1 e S2 dão falha visível na tela. Nenhum número errado vai ao motor. Os 2 testes E2E dormentes as matariam.
+   - S3 mostraria o diluente recalculado para BE fora da faixa sem confirmação, só na tela. Nenhum teste a cobre.
+   - O Dev Agent Record (`:754`) diz que S2 morre "por leitura do fonte". Não morre: as regex não amarram cada ligação ao seu formulário.
+   - **Aceitável para a Onda D**, desde que o spec autenticado (condição (f) do AC22) rode verde.
+   - Opcional: uma regex que amarre cada ligação ao formulário certo, e um caso E2E com BE −40 sem caixa.
+2. **DOC-ELE-12 (low, @po):** o material andou depois da R1–R7.
+   - "Confirmo a 1.2.2" (`d2f4989`): o AC22 item 1, a pergunta 4 e o `PARA-O-DONO.md:14,173` ainda a pedem.
+   - Identificação para o termo (`ab02e60`): o AC22 `:268` ainda diz "O dono ainda não informou nome nem CRMV".
+   - Conflito: o 04 `:8`, o 02 `:8` e o `PARA-O-DONO.md:176,185-186` mandam marcar "nome / CRMV / AAAA-MM-DD" no 04 e na fixture. O uso registrado da identificação diz "somente na linha de assinatura do termo [...] Não entra em fixture", e a Restrição da story diz "Fixtures e relatórios só com números".
+   - Nada foi escrito: nome e CRMV só aparecem no material.
+   - Ação antes da Onda D: definir uma marcação sem identificação pessoal (`assinado: true`, data, versão e remissão ao 08 §4) e alinhar o AC28 da mãe a ela.
+3. **INFO-ELE-13 (info, anterior a esta story):** a dose em "3 casas fixas" usa `toFixed`. Em empate exato, o resultado depende do binário: F08 0,3255 mostra "0,325"; 0,1655 mostra "0,166". O veredito do teto não muda (é exato). Cabe ao @po da mãe.
+4. **INFO-ELE-14 (info):** o guardrail QA-ELE-09 é por nome e só olha `src/app`. Um invólucro em `src/components` escaparia. O AC18 da mãe cobre a montagem enquanto o estado for `blocked`.
+
+**Docs, verificado.**
+- 01–09 e `PARA-O-DONO.md` estão coerentes com a 1.2.2.
+- O bloco 1.2.1 → 1.2.2 (`PARA-O-DONO.md:3-14`) é fiel ao `c1462f6`. Não omite nada que mude tela, texto, veredito ou caso. O efeito do `FormData` é do `385310c`, anterior à declaração do dono.
+- Nenhum `CONFERIDA` novo escrito por agente. Fixture sem `assinado: true`.
+- Nome e CRMV ausentes fora do material.
+- E-mails: só `contato@vetdorim.com.br` e `anderflowlabs@gmail.com`.
+- Os 12 hashes de commit citados existem. Os 14 sha256 do 05 conferem.
+
+**Contenção e privacidade (intactas).**
+- `ELETROLITOS_ESTADO = 'blocked'`. Página com `ClinicalReviewNotice` e `noindex`. Nenhuma página monta a UI.
+- Diff vazio em `web/src/app`, `eletrolitos-state.ts`, `supabase/`, `*.cases.ts`, Fluidoterapia e Dieta.
+- Plasma-Lyte e 27,2 ausentes.
+- Sem PII, log, rede, armazenamento ou `NEXT_PUBLIC_*` novos.
+- Aviso de responsabilidade em todos os estados.
+
+**Condições objetivas que ainda faltam para a Onda D** (listadas, sem decidir; detalhe em `wave_d_remaining_conditions_listed_not_decided` no gate):
+- registro da confirmação da 1.2.2 pelo @po;
+- marcação formal sem identificação pessoal no 04, na fixture e no 01 §6;
+- termo 08: §4 completo, §3 com as justificativas das 7 ressalvas, datas das verificações pessoais, módulos liberados, `sourceSetVersion` e hashes pelo AC25;
+- confirmação das decisões 8, 9 e 11, de "volume a administrar" e do BM03;
+- perguntas 1, 2 e 3;
+- `CONFERIDA` e fim dos `[PREENCHER — DONO]` por módulo (hoje nenhum módulo cumpre o AC28);
+- `ELETROLITOS_MODULOS_LIBERADOS` (AC37 c da mãe);
+- execução do spec autenticado dormente;
+- runbook em `docs/runbooks/` (não existe);
+- confirmação do dono para produção, com push e deploy só pelo @devops.
+
+O "gate final do @qa sem achado high na versão a assinar" fica cumprido por este gate, enquanto o código não mudar.
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |

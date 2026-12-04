@@ -1,6 +1,6 @@
 # Auditoria geral — Vet do Rim (2026-12-04)
 
-- **Base auditada:** HEAD `dd392a3` da branch `claude/modest-dijkstra-56jew1` (inclui o PR #38). `origin/main` não pôde ser resolvido nesta sessão (`git fetch` falhou), então não afirmo que `main` e HEAD são iguais.
+- **Base auditada:** HEAD `dd392a3` da branch `claude/modest-dijkstra-56jew1` (inclui o PR #38). **Correção de 2026-12-04, noite:** `git fetch origin main` confirmou `main` = `dd392a3`, o mesmo commit auditado.
 - **Método:** gates executados nesta sessão + mapa de código com graphify (AST local) + leitura de `docs/STATUS.md`, do plano vigente, dos 8 gates do @qa e das stories. Não houve auditoria especializada paralela como na de 2026-12-01.
 - **Limite:** nada foi verificado em produção (Supabase, Vercel, painel). O que depende disso está marcado como "não verificado". Não rodei E2E, pgTAP (sem Postgres aqui), `check:predeploy` literal nem CodeRabbit.
 - **Auditoria anterior:** [`auditoria-geral-2026-12-01.md`](auditoria-geral-2026-12-01.md), nota **61/100**.
@@ -82,7 +82,7 @@ O salto vem de testes (935 nós em `web/tests/unit`), SQL das migrations (276) e
 | ID | Sev. | Achado | Evidência |
 |---|---|---|---|
 | N-01 | **alto** | Risco de descompasso código × banco em produção: o `main` recebeu vários PRs (do #28 ao #38) depois da última implantação conhecida (`6af9705`, PR #26), e as migrations correspondentes não foram aplicadas. Não verificado se a Vercel já publicou. | `STATUS.md` §2 (V-01, "Não verificado") |
-| N-02 | médio | `STATUS.md` desatualizado em pontos que contradizem o git: diz `main` = `4b4dc69` (há `dd392a3`); diz que `HOMOL-001.2` aguarda `@qa *qa-gate` e o gate `HOMOL-001.2-…yml` já tem veredito PASS (iteração 3, `90d4831`); idem `SITE-001` ("Próximo passo: gate") com gate PASS. | `STATUS.md` §1 × `git log` × `docs/qa/gates/` |
+| N-02 | médio | `STATUS.md` desatualizado em pontos que contradizem o git: diz `main` = `4b4dc69` (há `dd392a3`); diz que `HOMOL-001.2` aguarda `@qa *qa-gate` e o gate `HOMOL-001.2-…yml` já tem veredito PASS (iteração 3, `90d4831`); idem `SITE-001` ("Próximo passo: gate") com gate PASS. **Acréscimo de 2026-12-04, noite:** também pedia ao dono "confirmo a 1.2.2", que ele já tinha respondido (commit `d2f4989`), e dava o gate parcial da `HOMOL-001` como CONCERNS quando o arquivo do gate registra PASS na iteração 2. Corrigido pela tarefa A-10. | `STATUS.md` §1 × `git log` × `docs/qa/gates/` |
 | N-03 | médio | O documento de estado virou um arquivo de ~36 KB com linhas de tabela de milhares de caracteres, difícil de ler e fácil de ficar velho. | `docs/STATUS.md` §1 |
 | N-04 | médio | Três calculadoras contidas ainda carregam ~2.500 linhas ativas no repositório (`ReposicaoEletroliticaCalculator` 704, `DietaRenalCalculator` 503, legado 499, mais `eletrolitos-form` 817): custo de manutenção sem uso até a homologação. | `wc -l` |
 | N-05 | baixo | Sem gate arquivado para ITER-000/001/002; trilha de auditoria incompleta para as sprints que mexem em dado clínico e banco. | `docs/qa/gates/` |

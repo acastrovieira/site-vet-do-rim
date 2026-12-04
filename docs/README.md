@@ -13,9 +13,11 @@ Nada é aplicado em produção (migration, deploy, exclusão, teste com dados re
 
 | Caminho | Propósito | Última atualização |
 |---|---|---|
-| [`STATUS.md`](STATUS.md) | Fonte única de estado e evidências de produção | 2026-12-03 |
+| [`STATUS.md`](STATUS.md) | Fonte única de estado e evidências de produção | 2026-12-04 |
 | [`plano-iteracao-2026-12.md`](plano-iteracao-2026-12.md) | Sprints 0–8, agentes, comandos e decisões pendentes | 2026-12-01 |
-| [`relatorios/auditoria-geral-2026-12-01.md`](relatorios/auditoria-geral-2026-12-01.md) | Auditoria vigente: notas, achados P0/P1/P2, mapa graphify | 2026-12-01 |
+| [`plano-conclusao-2026-12.md`](plano-conclusao-2026-12.md) | O que falta para o uso diário: Sprints A a G, 52 tarefas com agentes e squads | 2026-12-04 |
+| [`relatorios/auditoria-geral-2026-12-04.md`](relatorios/auditoria-geral-2026-12-04.md) | Auditoria vigente: nota 73/100, gates executados, mapa graphify | 2026-12-04 |
+| [`relatorios/auditoria-geral-2026-12-01.md`](relatorios/auditoria-geral-2026-12-01.md) | Auditoria anterior (61/100): achados P0/P1/P2 que originaram o plano de iteração | 2026-12-01 |
 | [`relatorios/reconciliacao-producao-2026-11-04.md`](relatorios/reconciliacao-producao-2026-11-04.md) | Último estado de produção atestado (até `20261104000000`) | 2026-11-05 |
 | [`relatorios/auditoria-cybersecurity-blindagem-2026-11-18.md`](relatorios/auditoria-cybersecurity-blindagem-2026-11-18.md) | Origem da migration de blindagem `20261118120000` | 2026-11-19 |
 | [`stories/ITER-000.verdade-producao-base-documental.md`](stories/ITER-000.verdade-producao-base-documental.md) | Story da Sprint 0 (Done) | 2026-12-01 |

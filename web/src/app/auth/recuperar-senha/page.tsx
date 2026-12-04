@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { VetDoRimLogo } from '@/components/ui/VetDoRimLogo'
 import { ThemeToggle } from '@/components/ui/ThemeToggle'
+import { AnderflowSignature } from '@/components/ui/AnderflowSignature'
 import { RecoverForm } from './RecoverForm'
 
 export const metadata: Metadata = {
@@ -55,6 +56,11 @@ export default async function RecuperarSenhaPage({ searchParams }: RecuperarSenh
             Entrar
           </Link>
         </p>
+      </div>
+
+      {/* Assinatura de desenvolvimento (SITE-001): no fim do conteúdo, sobre o fundo da página. */}
+      <div className="mt-10">
+        <AnderflowSignature />
       </div>
     </div>
   )

@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { CadastroForm } from '@/components/auth/CadastroForm'
 import { VetDoRimLogo } from '@/components/ui/VetDoRimLogo'
 import { ThemeToggle } from '@/components/ui/ThemeToggle'
+import { AnderflowSignature } from '@/components/ui/AnderflowSignature'
 
 export const metadata: Metadata = {
   title: 'Solicitar Acesso — Lab Evolution',
@@ -43,6 +44,11 @@ export default function CadastroPage() {
             Entrar
           </Link>
         </p>
+      </div>
+
+      {/* Assinatura de desenvolvimento (SITE-001): no fim do conteúdo, sobre o fundo da página. */}
+      <div className="mt-10">
+        <AnderflowSignature />
       </div>
     </div>
   )

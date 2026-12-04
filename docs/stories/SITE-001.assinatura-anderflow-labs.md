@@ -4,7 +4,7 @@
 
 ## Status
 
-**Ready** (@po, `*validate-story-draft`, 2026-12-04, GO 9/10). Rascunho do @sm (2026-12-04) revisto pelo @po com as respostas do dono e o kit de assinatura v2 (seções finais, literais). Próximo passo: `@dev *develop SITE-001`. As perguntas que restam (fim do arquivo) não bloqueiam: cada uma tem padrão. Nada em produção; sem migration.
+**Ready for Review** (@dev, `*develop` YOLO, 2026-12-04; ver Dev Agent Record). Antes: **Ready** (@po, `*validate-story-draft`, 2026-12-04, GO 9/10). Rascunho do @sm (2026-12-04) revisto pelo @po com as respostas do dono e o kit de assinatura v2 (seções finais, literais). Próximo passo: `@dev *develop SITE-001`. As perguntas que restam (fim do arquivo) não bloqueiam: cada uma tem padrão. Nada em produção; sem migration.
 
 **Executor:** @dev (ativo, componente, encaixe nos layouts, testes, evidências). @ux-design-expert consultado só para posição no `LabShell` e nas telas de auth (sem alterar a marca, ver Restrições).
 **Quality gate:** @qa (`*qa-gate`), diferente do executor. CodeRabbit indisponível neste ambiente (a CLI só roda em WSL); revisão manual do @qa em QA Results.
@@ -178,7 +178,7 @@ Decisões de desenho do @po (`[AUTO-DECISION]`, dentro do que o kit permite):
 - Consulta: @ux-design-expert (posição no `LabShell` e nas telas de auth; espaço contra os flutuantes). **Dono** (perguntas restantes). @devops só para push/PR, com confirmação do dono.
 
 **Quality Gates (manuais)**
-- [ ] Pre-Commit (@dev): `lint`, `typecheck`, `test` a cada AC.
+- [x] Pre-Commit (@dev): `lint`, `typecheck`, `test` a cada AC.
 - [ ] Pre-PR (@devops): `build`, `check:predeploy` (grupo `public`, axe).
 - [ ] Pre-Deployment: não se aplica (sem migration; invariante 6 só vale para produção de dados).
 
@@ -188,14 +188,14 @@ Decisões de desenho do @po (`[AUTO-DECISION]`, dentro do que o kit permite):
 
 ## Tasks / Subtasks
 
-- [ ] **T1 (AC5).** Copiar do kit só `assets/brand/anderflow-af-fluido-symbol-mint.svg` e `AVISO-DE-USO.md` para `web/public/brand/`; conferir os SHA-256 do `MANIFEST.json` antes de commitar.
-- [ ] **T2 (AC1 a AC4, AC16).** Criar `web/src/lib/site-signature.ts` (constante) e `web/src/components/ui/AnderflowSignature.tsx` (Server Component, classes Tailwind, `print:hidden`), com teste de componente por `renderToStaticMarkup`.
-- [ ] **T3 (AC6, AC7, AC13).** Renderizar no `Footer` em linha própria; medir o contraste do texto nos dois extremos do marinho e escolher cor existente se a herdada reprovar; reservar espaço contra `WhatsAppFloat` e `CookieBanner`.
-- [ ] **T4 (AC6, AC8 a AC10).** Encaixar nas telas de auth (sobre o fundo da página), no `LabShell` (via `lab/layout.tsx`), no portal, em `error.tsx` e em `global-error.tsx` (estilo inline, mesma constante); medir o contraste em cada fundo, claro e escuro.
-- [ ] **T5 (AC11, AC12, AC15).** Guardrail `web/tests/unit/guardrails/assinatura-anderflow.test.ts`: enumeração do disco, exatamente um caminho por tela, controle positivo, SHA-256, literais do AC1 só na constante, sem `style` no componente, nenhum import em módulos de laudo/PDF/exportação/e-mail, exceção só `lab/loading.tsx`.
-- [ ] **T6 (AC14, AC17).** Cenários no E2E `public` (visibilidade, atributos, imagem carregada, nova aba interceptada, foco, sem rolagem horizontal em 320/375/1280) e axe em 0 violações; screenshots em `docs/qa/evidencias/SITE-001/`.
-- [ ] **T7 (AC18).** Rodar `lint`, `typecheck`, `test` (piso), `build`; checar `coverage-floor.json` se o arquivo novo de `src/lib` exigir entrada (`coverage-floor.test.ts`).
-- [ ] **T8.** Atualizar `docs/STATUS.md` e `docs/README.md` (linha da story) e a File List; `graphify update .`.
+- [x] **T1 (AC5).** Copiar do kit só `assets/brand/anderflow-af-fluido-symbol-mint.svg` e `AVISO-DE-USO.md` para `web/public/brand/`; conferir os SHA-256 do `MANIFEST.json` antes de commitar.
+- [x] **T2 (AC1 a AC4, AC16).** Criar `web/src/lib/site-signature.ts` (constante) e `web/src/components/ui/AnderflowSignature.tsx` (Server Component, classes Tailwind, `print:hidden`), com teste de componente por `renderToStaticMarkup`.
+- [x] **T3 (AC6, AC7, AC13).** Renderizar no `Footer` em linha própria; medir o contraste do texto nos dois extremos do marinho e escolher cor existente se a herdada reprovar; reservar espaço contra `WhatsAppFloat` e `CookieBanner`.
+- [x] **T4 (AC6, AC8 a AC10).** Encaixar nas telas de auth (sobre o fundo da página), no `LabShell` (via `lab/layout.tsx`), no portal, em `error.tsx` e em `global-error.tsx` (estilo inline, mesma constante); medir o contraste em cada fundo, claro e escuro.
+- [x] **T5 (AC11, AC12, AC15).** Guardrail `web/tests/unit/guardrails/assinatura-anderflow.test.ts`: enumeração do disco, exatamente um caminho por tela, controle positivo, SHA-256, literais do AC1 só na constante, sem `style` no componente, nenhum import em módulos de laudo/PDF/exportação/e-mail, exceção só `lab/loading.tsx`.
+- [x] **T6 (AC14, AC17).** Cenários no E2E `public` (visibilidade, atributos, imagem carregada, nova aba interceptada, foco, sem rolagem horizontal em 320/375/1280) e axe em 0 violações; screenshots em `docs/qa/evidencias/SITE-001/`.
+- [x] **T7 (AC18).** Rodar `lint`, `typecheck`, `test` (piso), `build`; checar `coverage-floor.json` se o arquivo novo de `src/lib` exigir entrada (`coverage-floor.test.ts`).
+- [x] **T8.** Atualizar `docs/STATUS.md` e `docs/README.md` (linha da story) e a File List; `graphify update .`.
 
 ## Dev Notes
 
@@ -276,13 +276,81 @@ Decisões de desenho do @po (`[AUTO-DECISION]`, dentro do que o kit permite):
 
 ## File List
 
-_(prevista; o @dev atualiza.)_
+Atualizada pelo @dev em 2026-12-04 (nada commitado; ver Dev Agent Record).
 
-- **Criar:** `web/public/brand/anderflow-af-fluido-symbol-mint.svg`; `web/public/brand/AVISO-DE-USO.md`; `web/src/lib/site-signature.ts`; `web/src/components/ui/AnderflowSignature.tsx`; `web/tests/unit/assinatura-anderflow-componente.test.ts`; `web/tests/unit/guardrails/assinatura-anderflow.test.ts`; `docs/qa/evidencias/SITE-001/*.png`.
-- **Modificar (código):** `web/src/components/marketing/Footer.tsx`; `web/src/components/lab/LabShell.tsx` e `web/src/app/lab/layout.tsx`; `web/src/app/portal/layout.tsx` (ou `portal/page.tsx`, se o fundo exigir); `web/src/app/auth/layout.tsx` ou o contêiner das páginas de `/auth/*` (o que garantir o fundo da página, AC8); `web/src/app/error.tsx`; `web/src/app/global-error.tsx`.
-- **Modificar (testes):** `web/tests/e2e/public-smoke.spec.ts`; `web/tests/e2e/mobile-layout.spec.ts` (se for o lugar das larguras); `web/tests/e2e/a11y-scenarios.ts` (só se faltar rota); `web/tests/coverage-floor.json` (só se o piso exigir).
-- **Modificar (documentos):** `docs/STATUS.md`, `docs/README.md`, esta story.
-- **Diff vazio esperado:** `web/src/lib/security-headers.ts`, `web/src/proxy.ts`, `web/next.config.ts`, `web/src/components/ferramentas/ClinicalReviewNotice.tsx`, calculadoras, módulos de laudo/PDF/exportação, `supabase/`, `.aiox-core/core/`, `metadata` e `robots` de qualquer página.
+- **Criados:** `web/public/brand/anderflow-af-fluido-symbol-mint.svg`; `web/public/brand/AVISO-DE-USO.md`; `web/src/lib/site-signature.ts`; `web/src/components/ui/AnderflowSignature.tsx`; `web/tests/unit/assinatura-anderflow-componente.test.ts`; `web/tests/unit/guardrails/assinatura-anderflow.test.ts`; `docs/qa/evidencias/SITE-001/*.png` (42 arquivos).
+- **Alterados (código):** `web/src/components/marketing/Footer.tsx`; `web/src/app/auth/{login,cadastro,confirmar,recuperar-senha,redefinir-senha}/page.tsx`; `web/src/components/lab/LabShell.tsx` (prop `footer`); `web/src/app/lab/layout.tsx`; `web/src/app/portal/layout.tsx`; `web/src/app/error.tsx`; `web/src/app/global-error.tsx`.
+- **Alterados (testes):** `web/tests/e2e/public-smoke.spec.ts` (7 cenários da assinatura). `mobile-layout.spec.ts`, `a11y-scenarios.ts` e `coverage-floor.json` sem mudança (não foi preciso).
+- **Alterados (documentos):** `docs/STATUS.md`, `docs/README.md`, esta story.
+- **Diff vazio conferido:** `web/src/lib/security-headers.ts`, `web/next.config.ts`, `web/src/proxy.ts`, `web/tests/unit/iter003-csp-*.test.ts`, `web/src/components/ferramentas/**` (inclui `ClinicalReviewNotice`), calculadoras, arquivos de eletrólitos, `docs/clinical/**`, `supabase/`, `metadata`/`robots`/`sitemap`.
+
+## Dev Agent Record
+
+**Agente:** @dev (Dex), modo YOLO, 2026-12-04. Branch `claude/epic-babbage-iwn0h6`, HEAD `90d4831`.
+
+### Commits
+
+Nenhum. A tentativa de commit local foi **negada pela permissão da sessão**; o @dev não contornou. Os arquivos ficam no working tree para o coordenador commitar.
+
+### AUTO-DECISIONs
+
+- `[AUTO-DECISION]` `<img>` simples em vez de `next/image` → `<img>` com `eslint-disable-next-line @next/next/no-img-element` local (razão: `next/image` injeta `style="color:transparent"`, que o AC16 proíbe; precedente em `LaudoUploader.tsx`; regra não desligada globalmente).
+- `[AUTO-DECISION]` `loading="lazy"` e `decoding="async"` no símbolo (razão: sem isso o React 19 emite `<link rel="preload" as="image">` do símbolo em toda página; a assinatura fica no fim da página; o kit não fixa o carregamento). As evidências confirmam `naturalWidth > 0` após rolar.
+- `[AUTO-DECISION]` Espaço (`{' '}`) entre "Desenvolvido por" e o nome (razão: sem ele o texto visível vira "Desenvolvido porAnderflow Labs" e o axe acusou `label-content-name-mismatch` em todas as rotas; no HTML do kit a quebra de linha entre os `<span>` já produz esse espaço; sem efeito visual, os `<span>` são `block`).
+- `[AUTO-DECISION]` Foco → `focus-visible:outline-2 outline-offset-2 outline-current` (razão: o projeto usa anel de 2 px com afastamento de 2 px, mas em `brand-500`/`gold-400`, que no rodapé marinho e no auth escuro não garantem 3:1; a cor do próprio texto já passa de 4,5:1 em cada fundo, logo o contorno passa de 3:1 sem cor nova).
+- `[AUTO-DECISION]` `text-[14px]` em vez de `text-sm` (razão: `text-sm` do Tailwind v4 também fixa `line-height` ≈ 1,43; o kit pede 1,4 herdado do `<a>`).
+- `[AUTO-DECISION]` Footer: linha própria abaixo da faixa do copyright, alinhada à esquerda, cor `rgba(220,235,255,0.72)` (a dos textos do rodapé) por classe arbitrária (razão: a cor da faixa, `rgba(200,230,215,0.28)`, mede 2,16:1; alinhar à direita, como no exemplo do dono, poria a assinatura sob o `WhatsAppFloat` no celular).
+- `[AUTO-DECISION]` Auth: assinatura no fim do contêiner `min-h-screen` de cada página (`mt-10`, centralizada), cor herdada do `<html>` (`--text-body`). `error.tsx`: `text-science-700` fixo (o fundo `science-50` não muda no escuro e o `--text-body` escuro reprova ali). `global-error.tsx`: `#475569` (já usado no arquivo).
+- `[AUTO-DECISION]` Lab: prop `footer` no `LabShell`, renderizada depois do `</main>` com a largura e a margem do conteúdo (razão: AC9 pede não alterar o `<main id="main-content">`; a assinatura vem do servidor e não entra no módulo cliente do shell). Portal: no `portal/layout.tsx`, com o mesmo fundo do `<main>` do portal (`bg-science-50 dark:bg-[#0C1E3D]`).
+- `[AUTO-DECISION]` `global-error.tsx` sem equivalente de `print:hidden` (razão: a tela não carrega CSS; um `<style>` de impressão seria recurso novo numa tela de falha; registrado como limitação para o @qa).
+- `[AUTO-DECISION]` Guardrail: além do padrão laudo/PDF/exportação/e-mail, exige a lista exata de importadores da assinatura e que todo `loading/template/default.tsx` esteja na lista de exceções.
+
+### Contraste medido (fórmula WCAG de `tests/unit/support/contrast.ts`)
+
+| Fundo | Texto | Razão do texto | Símbolo (registro) |
+|---|---|---|---|
+| Footer `#0F2244` | `rgba(220,235,255,0.72)` | 7,37:1 | 8,20:1 |
+| Footer `#091530` | idem | 8,14:1 | 9,41:1 |
+| (faixa do copyright, não usada) | `rgba(200,230,215,0.28)` | 2,16:1 | — |
+| Auth claro `#F5F8FF` / `#FFFFFF` | `#2B4A7A` (herdado) | 8,35:1 / 8,88:1 | 1,80:1 / 1,92:1 |
+| Auth escuro `#0A0A0C` / `#0C1E3D` / `#091530` | `#ACC5E7` (herdado) | 11,20:1 / 9,37:1 / 10,24:1 | 10,29:1 / 8,61:1 / 9,41:1 |
+| Lab/portal claro `#F5F8FF` | `#2B4A7A` | 8,35:1 | 1,80:1 |
+| Lab/portal escuro `#0C1E3D` | `#ACC5E7` | 9,37:1 | 8,61:1 |
+| `error.tsx` `#F5F8FF` | `science-700` `#2B4A7A` | 8,35:1 | 1,80:1 |
+| `global-error.tsx` `#f8fafc` | `#475569` | 7,24:1 | 1,83:1 |
+
+O contorno de foco usa a cor do texto (≥ 7,24:1 em todos os fundos). Símbolo original sem recolorir, por decisão do dono.
+
+### Gates (local)
+
+- `npm run lint`: verde. `npm run typecheck`: verde.
+- `npm test`: **911/911**, piso OK (`src/lib/**` 93,60 / 93,11 / 95,11; `src/app/api/**` 91,72 / 85,12 / 95,35), sem rebaixar.
+- `npm run build`: verde, env Supabase de placeholder; as públicas continuam estáticas (`/legal/termos` `○`, HTML pré-renderizado já com a assinatura).
+- E2E grupo `public` (16 specs de `tests/e2e-groups.json`) contra `next start` do build local, config **temporária não commitada** com `executablePath: '/opt/pw-browsers/chromium'` (Chromium 1243 do sistema) e `--trace off`: **168 passados, 4 pulados** (autenticados de `auth.spec.ts`), 0 falhas; axe 0 violações nos cenários de `a11y-scenarios.ts`, claro e escuro, sem exceção nova. Na primeira rodada o axe acusou `label-content-name-mismatch` (corrigido, ver AUTO-DECISION do espaço) e o `iris-unificada` CLIN-007 falhou uma vez; na rodada final passou sem alteração (instabilidade conhecida).
+- Mutações no guardrail, todas mortas: duplicar a assinatura numa página com `Footer`; removê-la do login; `page.tsx` nova sem assinatura; um byte a mais no `AVISO-DE-USO.md`; `style=` no componente.
+- `graphify update .`: rodado (saída em `graphify-out/`, ignorado pelo git).
+- Não rodou: `check:predeploy` literal (fixa Chromium 1228), grupo `cross-browser` (Firefox/WebKit), CodeRabbit (só WSL).
+
+### Evidências (AC14) — `docs/qa/evidencias/SITE-001/`
+
+Build local de produção, `deviceScaleFactor: 2`, rede externa bloqueada (destino `https://anderflow.com` respondido localmente). Rotas: `/` (home), `/ferramentas/estadiamento-iris`, `/ferramentas/reposicao-eletrolitica` (contida; só o rodapé), `/auth/login`, 404 (`/rota-inexistente-site-001`); 320, 375 e 1280 px; claro e escuro. Nas 30 combinações: uma assinatura, `href`/`target`/`rel` corretos, `naturalWidth > 0` (símbolo 40 × 27,8 px), link com 51 px de altura, sem rolagem horizontal, sem corte, sem sobreposição com o `WhatsAppFloat`, foco por Tab casando `:focus-visible` com contorno de 2 px, clique abre nova aba em `https://anderflow.com/` com `window.opener === null`.
+
+- `{rota}-{largura}px-{tema}.png` (30): fim da página rolada; assinatura no rodapé marinho (home, ferramentas, 404) ou sobre o fundo do login (claro `#F5F8FF`, escuro `#0A0A0C`).
+- `{rota}-375px-{tema}-foco-tab.png` (10): recorte da assinatura com o contorno de foco por Tab.
+- `home-320px-light-banner-cookies-aberto.png` / `-fechado.png`: com o banner aberto ele cobre o fim da página; depois de "Somente necessários" a assinatura fica visível (AC13).
+
+Lacunas: `/lab` e `/portal` exigem login e não há credencial de teste nesta sessão (sem evidência inventada; cobertos pelo guardrail AC15 e pelo teste de contraste). `error.tsx` e `global-error.tsx` não têm rota que os provoque no build (cobertos por guardrail, teste de contraste e leitura).
+
+### Observações visuais
+
+- Símbolo menta no login claro: visível e reconhecível, mais suave que no escuro (1,80 a 1,92:1), como no exemplo do dono; sem recolorir.
+- Duas linhas ("Desenvolvido por" / nome) em todas as larguras; nenhuma quebra extra em 320 px.
+- Sem sobreposição com o `WhatsAppFloat` (assinatura à esquerda, botão à direita).
+
+### Pendências
+
+- Commit (negado pela permissão da sessão), push e PR.
+- 42 PNGs somam ~9,6 MB; o @qa/@devops pode decidir reduzir antes do push.
 
 ## Change Log
 
@@ -291,6 +359,8 @@ _(prevista; o @dev atualiza.)_
 | 2026-12-04 | 0.1 | Rascunho a partir do pedido do dono e das três respostas dele; mapa de layouts e páginas levantado no código | @sm (River) |
 | 2026-12-04 | 0.2 | ACs reescritos com as respostas do dono e o kit v2 (forma compacta com símbolo, nova aba, ativo com SHA-256, cor por fundo, telas, conferência 320/375/desktop, guardrail com duplicata, aviso de uso); perguntas respondidas removidas | @po (Pax) |
 | 2026-12-04 | 0.3 | Validated GO (9/10) — Status: Draft → Ready | @po (Pax) |
+| 2026-12-04 | 0.4 | Status: Ready → InProgress (`*develop`, YOLO) | @dev (Dex) |
+| 2026-12-04 | 0.5 | Implementação, testes, evidências do AC14 e gates locais — Status: InProgress → Ready for Review | @dev (Dex) |
 
 ## Perguntas abertas ao dono
 

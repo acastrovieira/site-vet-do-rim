@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react'
 import Link from 'next/link'
+import { SITE_SIGNATURE } from '@/lib/site-signature'
 
 export default function RootGlobalError({
   error,
@@ -47,6 +48,37 @@ export default function RootGlobalError({
               >
                 Ir ao início
               </Link>
+            </div>
+            {/* Assinatura de desenvolvimento (SITE-001, AC10). Esta tela substitui o layout raiz e
+                não carrega o CSS global: estilos inline equivalentes ao kit (única exceção à regra
+                "sem style" da assinatura), valores da constante única. Texto #475569 (já usado
+                acima) sobre #f8fafc. */}
+            <div style={{ marginTop: 40, color: '#475569' }}>
+              <a
+                href={SITE_SIGNATURE.href}
+                target={SITE_SIGNATURE.target}
+                rel={SITE_SIGNATURE.rel}
+                aria-label={SITE_SIGNATURE.ariaLabel}
+                title={SITE_SIGNATURE.title}
+                style={{ display: 'inline-flex', alignItems: 'center', flexWrap: 'wrap', gap: 10, maxWidth: '100%', minHeight: 44, boxSizing: 'border-box', padding: '8px 0', color: 'inherit', fontFamily: 'inherit', lineHeight: 1.4, textDecoration: 'none', borderRadius: 4, textAlign: 'left' }}
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element -- ativo de marca byte a byte de public/brand (SITE-001, AC5) */}
+                <img
+                  src={SITE_SIGNATURE.symbolSrc}
+                  alt=""
+                  width={SITE_SIGNATURE.symbolWidth}
+                  height={SITE_SIGNATURE.symbolHeight}
+                  loading="lazy"
+                  decoding="async"
+                  style={{ display: 'block', flex: '0 0 40px', width: 40, height: 'auto', border: 0 }}
+                />
+                <span style={{ display: 'block', minWidth: 0, overflowWrap: 'anywhere' }}>
+                  <span style={{ display: 'block', fontSize: 11, fontWeight: 400 }}>{SITE_SIGNATURE.lead}</span>
+                  {/* Espaço entre as duas linhas: o texto visível (lead + espaço + name) fica contido no nome acessível (WCAG 2.5.3; regra label-content-name-mismatch do axe). */}
+                  {' '}
+                  <span style={{ display: 'block', fontSize: 14, fontWeight: 600, textDecoration: 'underline', textUnderlineOffset: 3 }}>{SITE_SIGNATURE.name}</span>
+                </span>
+              </a>
             </div>
           </div>
         </main>

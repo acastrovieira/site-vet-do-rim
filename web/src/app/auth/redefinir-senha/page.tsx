@@ -3,6 +3,7 @@ import { cookies } from 'next/headers'
 import Link from 'next/link'
 import { VetDoRimLogo } from '@/components/ui/VetDoRimLogo'
 import { ThemeToggle } from '@/components/ui/ThemeToggle'
+import { AnderflowSignature } from '@/components/ui/AnderflowSignature'
 import { ResetForm } from './ResetForm'
 import {
   RECOVERY_COOKIE_NAME,
@@ -47,6 +48,11 @@ export default async function RedefinirSenhaPage() {
           </p>
           <ResetForm recoveryAuthorized={recoveryAuthorized} />
         </div>
+      </div>
+
+      {/* Assinatura de desenvolvimento (SITE-001): no fim do conteúdo, sobre o fundo da página. */}
+      <div className="mt-10">
+        <AnderflowSignature />
       </div>
     </div>
   )

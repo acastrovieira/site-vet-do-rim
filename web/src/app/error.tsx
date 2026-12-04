@@ -3,6 +3,7 @@
 import { useEffect } from 'react'
 import Link from 'next/link'
 import { AlertTriangle, RefreshCw, Home } from 'lucide-react'
+import { AnderflowSignature } from '@/components/ui/AnderflowSignature'
 
 /**
  * Boundary global de erros do Next.js App Router.
@@ -63,6 +64,13 @@ export default function GlobalError({
             <Home className="h-4 w-4" aria-hidden />
             Ir ao início
           </Link>
+        </div>
+
+        {/* Assinatura de desenvolvimento (SITE-001). Fundo claro nos dois temas: cor de texto
+            fixa (science-700, a mesma do --text-body claro), porque a herdada no tema escuro
+            (#ACC5E7) não alcança 4,5:1 sobre science-50. */}
+        <div className="mt-10 text-science-700">
+          <AnderflowSignature />
         </div>
       </div>
     </div>

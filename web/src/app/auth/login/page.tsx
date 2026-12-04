@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { LoginForm } from '@/components/auth/LoginForm'
 import { VetDoRimLogo } from '@/components/ui/VetDoRimLogo'
 import { ThemeToggle } from '@/components/ui/ThemeToggle'
+import { AnderflowSignature } from '@/components/ui/AnderflowSignature'
 
 export const metadata: Metadata = {
   title: 'Entrar — Lab Evolution',
@@ -82,6 +83,11 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
             Solicitar acesso
           </Link>
         </p>
+      </div>
+
+      {/* Assinatura de desenvolvimento (SITE-001): no fim do conteúdo, sobre o fundo da página. */}
+      <div className="mt-10">
+        <AnderflowSignature />
       </div>
     </div>
   )

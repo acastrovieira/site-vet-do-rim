@@ -242,3 +242,32 @@ Nenhuma bloqueia o início; a coluna "Padrão até a resposta" é o que o @dev i
 | 6 | Relação com a linha "© {ano} Vet do Rim. Todos os direitos reservados.": linha separada, ao lado, ou unir as duas? | Linha própria, sem editar o copyright |
 | 7 | Telas de login/cadastro/recuperação, de erro e a 404 também levam a assinatura? (O pedido diz "todas as páginas".) | Sim, todas |
 | 8 | Na área logada, onde: no fim do conteúdo de cada página, ou fixa na barra lateral do Lab? | Fim do conteúdo (não fixa), a confirmar com o @ux-design-expert |
+
+## Respostas do dono às perguntas abertas (2026-12-04, literal)
+
+Registro feito pelo coordenador da sessão; a incorporação nos ACs é do @po na validação.
+
+Perguntas feitas, na ordem: (1) endereço do link, padrão `https://anderflow.com`; (2) abre na mesma aba (padrão) ou em nova aba; (3) login, cadastro, telas de erro e 404 levam a assinatura, padrão sim; (4) na área logada, no fim do conteúdo de cada página (padrão) ou fixa na barra lateral; (5) assinatura em linha própria, sem mexer no copyright (padrão); (6) fora das telas (laudos e PDFs gerados, exportações, impressão, e-mails automáticos), padrão não.
+
+```text
+1 padrão
+2 abre em nova aba
+3 sim
+4 padrão
+5 padrão
+6 padrão
+
+O site está no ar sim
+E vou te mandar a assinatura com a logo da anderflow já com o link clica el para vc aplicar nos rodapés observando a cor de fundo e
+Ajustando de acordo com as cores de fundo da página estou finalizando o arquivo e instruções
+```
+
+### Leitura do coordenador (interpretação; o dono pode corrigir)
+
+1. Link `https://anderflow.com`; o dono afirma que o site está no ar.
+2. Abre em **nova aba** (com `rel="noopener noreferrer"`).
+3. Login, cadastro, telas de erro e 404 levam a assinatura.
+4. Área logada: no fim do conteúdo de cada página.
+5. Linha própria, sem alterar o copyright.
+6. Só páginas de tela; nada em laudos, PDFs, exportações, impressão ou e-mails.
+7. **Mudança de escopo anunciada:** o dono vai enviar um arquivo de assinatura **com a logo** da Anderflow, já com link clicável, e instruções; a assinatura deve se adaptar à cor de fundo de cada página. Isso substitui a premissa "sem logo" do rascunho (AC2). **A story fica aguardando o arquivo e as instruções** antes da validação do @po; nada de logo, cor ou variação é definido até lá.

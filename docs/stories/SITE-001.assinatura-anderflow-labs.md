@@ -352,3 +352,21 @@ Regras do `LEIA-ME.md` (resumo; vale o arquivo):
 - `AVISO-DE-USO.md`: os ativos são material de marca, sem licença de código aberto.
 
 Efeito sobre o rascunho: substitui a premissa "só texto, sem logo" (AC2) e define nova aba (AC3). As respostas do dono da seção anterior continuam valendo (login/erro/404 incluídos; área logada no fim do conteúdo; linha própria; só páginas de tela).
+
+## Exemplo de aplicação enviado pelo dono (2026-12-04)
+
+O dono enviou uma imagem (a mesma composição da `PREVIA.png` do kit) com a mensagem literal:
+
+```text
+Segue exemplo
+Da aplicação em fundo claro e em
+Fundo escuro
+```
+
+A imagem mostra a assinatura compacta alinhada à direita, abaixo de uma linha divisória, em dois painéis: fundo claro e fundo escuro. Nos dois, o símbolo aparece na cor menta original; o texto "Desenvolvido por" / "Anderflow Labs" (sublinhado) aparece escuro no fundo claro e claro no fundo escuro.
+
+Leitura do coordenador (interpretação; o dono pode corrigir):
+
+- Pergunta 1 do @po (símbolo menta em fundo claro): o exemplo do dono usa o **símbolo original também em fundo claro**. Fica o padrão: sem variante e sem recoloração; só o texto muda de cor conforme o fundo.
+- Pergunta 2 (logo completo): o exemplo mostra só a versão compacta. Fica o padrão: só a compacta.
+- O alinhamento à direita e a linha divisória são do exemplo; a story não os exige. O @dev segue o layout de cada rodapé existente e pode usar o exemplo como referência visual onde couber.

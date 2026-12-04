@@ -271,3 +271,26 @@ Ajustando de acordo com as cores de fundo da página estou finalizando o arquivo
 5. Linha própria, sem alterar o copyright.
 6. Só páginas de tela; nada em laudos, PDFs, exportações, impressão ou e-mails.
 7. **Mudança de escopo anunciada:** o dono vai enviar um arquivo de assinatura **com a logo** da Anderflow, já com link clicável, e instruções; a assinatura deve se adaptar à cor de fundo de cada página. Isso substitui a premissa "sem logo" do rascunho (AC2). **A story fica aguardando o arquivo e as instruções** antes da validação do @po; nada de logo, cor ou variação é definido até lá.
+
+## Kit de assinatura entregue pelo dono (2026-12-04)
+
+Pedido literal do dono, junto com o arquivo `Anderflow_Labs_Assinatura_Universal_v2.zip`:
+
+```text
+Aplique neste projeto a assinatura clicável “Desenvolvido por Anderflow Labs” usando o kit anexado. Siga o LEIA-ME.md, adapte o HTML à tecnologia existente e coloque no rodapé. O link deve abrir https://anderflow.com em nova aba. Preserve a identidade do projeto e confira no celular e desktop.
+```
+
+Conteúdo do kit (conferido pelo coordenador; hashes SHA-256 do `MANIFEST.json` batem para o símbolo, o HTML e o LEIA-ME): `LEIA-ME.md`, `AVISO-DE-USO.md`, `COPIAR_ASSINATURA.html`, `PREVIA.html`, `PREVIA.png`, `MANIFEST.json` e seis ativos em `assets/brand/` (símbolo `anderflow-af-fluido-symbol-mint` e logos completos `anderflow-labs-af-fluido-light` / `-dark`, cada um em SVG e PNG). Os três SVGs não contêm script, manipulador de evento, link, imagem embutida nem referência externa.
+
+Regras do `LEIA-ME.md` (resumo; vale o arquivo):
+
+- Padrão compacto: símbolo de 40 px ao lado do texto "Desenvolvido por" (11 px, peso 400) / "Anderflow Labs" (14 px, peso 600, sublinhado). O texto herda fonte e cor do rodapé.
+- A assinatura inteira é um link para `https://anderflow.com`, `target="_blank"`, `rel="noopener noreferrer"`, com nome acessível "Desenvolvido por Anderflow Labs — abre em nova aba"; área mínima de toque de 44 px.
+- Crédito secundário: a marca do projeto continua em destaque; sem duplicar assinatura.
+- SVGs originais **sem** redesenho, recorte, filtro, recoloração ou distorção.
+- Logo completo (280 px) só onde couber: `light` em fundo claro, `dark` em fundo escuro; senão, versão compacta.
+- Copiar só os ativos necessários para a pasta pública do projeto; sem JavaScript, fontes externas ou bibliotecas.
+- Conferir imagem, clique, foco de teclado e ausência de corte ou rolagem horizontal em celular e desktop.
+- `AVISO-DE-USO.md`: os ativos são material de marca, sem licença de código aberto.
+
+Efeito sobre o rascunho: substitui a premissa "só texto, sem logo" (AC2) e define nova aba (AC3). As respostas do dono da seção anterior continuam valendo (login/erro/404 incluídos; área logada no fim do conteúdo; linha própria; só páginas de tela).

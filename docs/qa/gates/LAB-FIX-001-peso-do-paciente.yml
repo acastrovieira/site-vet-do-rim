@@ -1,0 +1,265 @@
+schema: 1
+storyId: LAB-FIX-001
+story: 'LAB-FIX-001'
+title: 'Peso do paciente: vírgula ou ponto e 3 casas decimais'
+verdict: CONCERNS
+gate: CONCERNS
+scope: technical
+iteration: 1
+status_reason: >-
+  AC1 a AC6 estão implementados e conferidos no código. lint, typecheck, test 918/918 com piso e
+  check:migrations (45) passaram aqui, e o pgTAP da coluna passou no CI. Não há achado high. Ficam
+  lacunas de teste na ligação do formulário (6 mutações sobrevivem à suíte inteira), a janela até o AC8
+  em que a tela aceita 3 casas e o banco arredonda para 2, e ajustes no runbook.
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-04T17:45:00Z'
+base: f7403e3
+head: da03888
+branch: claude/cool-ride-psp3t5
+delta_reviewed: >-
+  Código: f7403e3..131085d -- web supabase (PR #36, commit e82ab4c): paciente-form.ts (novo), PacienteForm.tsx,
+  lab/pacientes/[petId]/page.tsx, lab/tutores/[id]/page.tsx, paciente-form-peso.test.ts (novo), migration
+  20261204120000, manifesto e pgTAP. Também foram revisados o runbook docs/runbooks/lab-fix-001-aplicacao-producao.md
+  (commit da03888, PR #37 aberto) e as rotas /api/pets e /api/pets/[id] (sem diff).
+story_status_transition: >-
+  O status estava "Ready for Review" e não "InReview". A autorização do coordenador neste pedido cobre
+  "InReview/Ready for Review -> Done" para PASS ou CONCERNS. O @qa mudou o Status para Done e criou a seção
+  Change Log, que não existia na story, com uma linha. [AUTO-DECISION] O qa-gate.md manda parar (HALT)
+  quando falta o Change Log -> a seção foi criada (motivo: o coordenador autorizou escrever o Change Log, e
+  parar só adiaria o registro).
+
+gates_rerun_by_qa:
+  environment: 'Node v22.23.5, npm 10.9.9. npm ci em web/ (589 pacotes, 18 s, pela rede do proxy) e na raiz ("up to date"). git status limpo depois de tudo.'
+  lint: 'npm run lint (raiz): exit 0, nenhuma saída de erro'
+  typecheck: 'npm run typecheck (raiz): exit 0'
+  test: >-
+    npm test (raiz): exit 0. 918 testes, 918 pass, 0 fail, 0 skipped. Piso: src/lib/** 82/88 arquivos, 93,62 /
+    93,11 / 95,12; src/app/api/** 21/21, 91,72 / 85,12 / 95,35. "Piso de cobertura: OK". paciente-form.ts:
+    100% linhas, 92,86% branches, 100% funções. paciente-form-peso.test.ts sozinho: 7/7.
+  check_migrations: 'npm run check:migrations: "Migration integrity PASS: 45 active file(s), SHA-256 raw bytes, 7 disclosed transition(s)."'
+  ci: >-
+    Conferido por gh api GET .../commits/<sha>/check-runs. e82ab4c (head do PR #36): 13 check runs, 12 success e
+    1 skipped ("E2E Authenticated (hosted)", com o "gate" dele em success), run 47342751618. 131085d (merge no
+    main): 12, 11 success e 1 skipped, run 47345593248. da03888 (head do PR #37, ainda aberto): 13, 12 success e
+    1 skipped, run 47346869364. No log do job "Database Contract" de e82ab4c (job 145074547927), a migration
+    20261204120000 é aplicada e aparece "supabase/tests/pets_peso_tres_casas_test.sql ... ok", com "Files=17,
+    Tests=530" e "Result: PASS".
+  not_run: >-
+    A tela no navegador: /lab exige sessão e não há credencial nem stack Supabase local. O pgTAP local não
+    rodou, porque não há extensão pgtap nem Docker. Também não rodaram check:predeploy, build, E2E, CodeRabbit
+    (a CLI só existe em WSL) nem graphify. O diagnóstico SYNAPSE e o checklist-runner vieram anexados ao pedido,
+    estão fora do escopo deste gate e não rodaram.
+
+local_db_reproduction:
+  method: >-
+    Cluster descartável do Postgres 16.15 do sistema (initdb no scratchpad, porta 55432, só socket local),
+    apagado no fim. Tabela public.pets mínima com numeric(5,2), 1.000 linhas (858 com peso), índice em
+    peso_atual, GRANT INSERT/UPDATE por coluna para um papel "authenticated" e um stub de
+    supabase_migrations.schema_migrations. Rodei o arquivo da migration real com \i. Nenhum contato com
+    produção.
+  results:
+    - 'relfilenode 16394 -> 16404: a tabela é reescrita (confirma o runbook)'
+    - 'count 1000/858 iguais; sum 102856.28 -> 102856.280 (numericamente igual, o texto muda, ver DOC-LF-08)'
+    - 'attacl {authenticated=aw/postgres} igual antes e depois (confirma)'
+    - 'Depois da migration: 4.125 -> 4.125, 4.1255 -> 4.126, 250 -> 250.000, 0.085 -> 0.085'
+    - 'Com uma view sobre a coluna, o ALTER falha com "cannot alter type of a column used by a view or rule" e o tipo não muda (confirma)'
+    - 'Os blocos LF-01 e LF-02 do runbook executam sem erro. LF-02 lista "index pets_peso_idx" (a) e, com a view, "rule _RETURN on view" (n)'
+    - 'Reverter para numeric(5,2): 4.125 -> 4.13, 4.1255 -> 4.13, 0.085 -> 0.09, e a contagem de "com_terceira_casa" foi 3 (confirma a seção 6)'
+  not_measured: 'O travamento ACCESS EXCLUSIVE não foi medido. É o comportamento documentado do Postgres para ALTER COLUMN TYPE com reescrita.'
+
+mutations:
+  method: >-
+    Uma mutação por vez, seguida de node --test tests/unit/paciente-form-peso.test.ts e de git checkout --
+    <arquivo>. As sobreviventes de forma (M09, M12, M13, M14, M18 e M19) também rodaram contra o npm test
+    inteiro: todas passaram com exit 0 e 0 fail. Scripts no scratchpad. git status limpo no fim.
+  total: 20
+  killed: 11
+  survived: 9
+  list:
+    - {id: M01, mutation: 'casas 3 -> 4', result: killed}
+    - {id: M02, mutation: 'casas 3 -> 2', result: killed}
+    - {id: M03, mutation: 'fracao.length > casas -> >=', result: killed}
+    - {id: M04, mutation: 'min 0.01 -> 0', result: killed}
+    - {id: M05, mutation: 'value < min -> <=', result: killed}
+    - {id: M06, mutation: 'value > max -> >=', result: killed}
+    - {id: M07, mutation: 'max 250 -> 300', result: killed}
+    - {id: M08, mutation: 'texto malformado lido por parseFloat em vez de recusado', result: killed}
+    - {id: M09, mutation: "split(/[.,]/) -> split(',') (casas com ponto deixam de ser contadas; '4.1255' passa)", result: SURVIVED, full_suite: 'exit 0, 0 fail', finding: TEST-LF-02}
+    - {id: M10, mutation: "formatPesoKg 'pt-BR' -> 'en-US'", result: killed}
+    - {id: M11, mutation: 'formatPesoKg maximumFractionDigits 3 -> 2', result: killed}
+    - {id: M12, mutation: "PacienteForm: payload peso_atual = Number(String(fd.get(...)).replace(',', '.')) || null (ignora o leitor)", result: SURVIVED, full_suite: 'exit 0, 0 fail', finding: TEST-LF-01}
+    - {id: M13, mutation: "PacienteForm: guarda 'peso.kind === invalid' desligada (envia null em silêncio)", result: SURVIVED, full_suite: 'exit 0, 0 fail', finding: TEST-LF-01}
+    - {id: M14, mutation: 'PacienteForm: aria-invalid removido', result: SURVIVED, full_suite: 'exit 0, 0 fail', finding: TEST-LF-03}
+    - {id: M15, mutation: 'PacienteForm: aria-describedby fixo, sem o id do erro', result: SURVIVED, finding: TEST-LF-03}
+    - {id: M16, mutation: 'PacienteForm: maxLength 8 -> 4 (trunca "4,250")', result: SURVIVED, finding: TEST-LF-01}
+    - {id: M17, mutation: 'PacienteForm: setPesoErro(null) no lugar da mensagem (erro some do campo)', result: SURVIVED, finding: TEST-LF-01}
+    - {id: M18, mutation: 'pacientes/[petId]/page.tsx: formatPesoKg removido (volta "4.125 kg")', result: SURVIVED, full_suite: 'exit 0, 0 fail', finding: TEST-LF-03}
+    - {id: M19, mutation: 'tutores/[id]/page.tsx: formatPesoKg removido', result: SURVIVED, full_suite: 'exit 0, 0 fail', finding: TEST-LF-03}
+    - {id: M20, mutation: 'migration numeric(6,3) -> numeric(6,2) (restaurada em seguida)', result: killed}
+
+parser_edge_cases_checked:
+  accepted: '"1,5" = "1.5" = 1,5; ",5" -> 0,5; "4," -> 4; "0,010" -> 0,01; "250,000" -> 250; "\t4,5" e "4,5 " -> 4,5; "1.500" -> 1,5 (regra do decimal-input: sem milhar)'
+  rejected_format: '"-4,5", "+4", "4,5kg", "1.234,5", "4,5,1", "4..5", ".", "1e2", "4 5", "abc", dígitos arábicos e de largura total'
+  rejected_casas: '"4,1255", "4.1255", "0,0100", "0,0099", "250,0001"'
+  rejected_faixa: '"0", "0,009", "250,001", "251"'
+
+api_form_agreement:
+  range: >-
+    Concordam. O formulário aceita de 0,01 a 250, limites inclusive (PESO_PACIENTE). POST /api/pets (route.ts:73)
+    e PATCH /api/pets/[id] (route.ts:107) usam optionalNumber(..., 0.01, 250), que recusa < min e > max. As RPCs
+    create_pet e update_pet (20261202120300:587, :726) usam private.tenant_payload_number(..., 0.01, 250), que
+    recusa v < p_min e v > p_max.
+  decimals: 'Não concordam. Ver REQ-LF-04: a API e as RPCs não limitam casas, e o banco arredonda.'
+
+findings:
+  - id: TEST-LF-01
+    severity: medium
+    category: tests
+    where: 'web/src/app/lab/pacientes/novo/PacienteForm.tsx:81-88,102,307,320-324; web/tests/unit/paciente-form-peso.test.ts:58-67'
+    description: >-
+      A ligação do formulário só é coberta por regex sobre o fonte. Ela confere que readPesoPaciente(fd.get(...))
+      aparece e que Number(pesoRaw) não aparece. Desligar a guarda de inválido (M13: o peso malformado passaria a
+      ser descartado em silêncio e o paciente gravado sem peso) ou montar o payload sem o leitor (M12) passa na
+      suíte inteira. Também passam o erro sumir do campo (M17) e o maxLength truncar "4,250" (M16). Hoje o código
+      está certo, conferido por leitura linha a linha.
+    recommendation: >-
+      Extrair a montagem do payload e a decisão de bloquear para uma função pura em paciente-form.ts (por exemplo
+      buildPacientePayload(fd) -> { ok, payload } | { ok: false, campo, mensagem }) e testá-la. Outra opção: um
+      teste de componente com render.ts que submete "4,5kg" e confere o erro no campo e a ausência de requisição.
+      E2E no grupo authenticated-local quando houver sessão sintética.
+  - id: TEST-LF-02
+    severity: low
+    category: tests
+    where: 'web/src/lib/forms/paciente-form.ts:30; web/tests/unit/paciente-form-peso.test.ts:30'
+    description: >-
+      A recusa da quarta casa só é testada com vírgula ("4,1255"). Se a contagem de casas passar a olhar só a
+      vírgula (M09), "4.1255" é aceito e a suíte continua verde. O AC1 trata ponto e vírgula como iguais.
+    recommendation: 'Acrescentar "4.1255" (e "250.0001") às asserções de casas.'
+  - id: TEST-LF-03
+    severity: low
+    category: tests
+    where: 'web/src/app/lab/pacientes/[petId]/page.tsx:237,427; web/src/app/lab/tutores/[id]/page.tsx:203; PacienteForm.tsx:311-312'
+    description: >-
+      Nada testa que as páginas do paciente e do tutor usam formatPesoKg (M18 e M19 sobrevivem à suíte inteira).
+      O AC6 depende só da leitura do código. aria-invalid e aria-describedby do campo também não têm teste (M14 e
+      M15).
+    recommendation: >-
+      Guardrail textual simples: nenhum "{pet.peso_atual} kg" ou "${pet.peso_atual} kg" em src/app, e o input
+      #peso_atual com aria-invalid e aria-describedby que inclui o id do erro. Ou um teste de componente.
+  - id: REQ-LF-04
+    severity: low
+    category: requirements
+    where: 'web/src/app/api/pets/route.ts:73; web/src/app/api/pets/[id]/route.ts:107; web/src/lib/api-validation.ts:206-224; supabase/migrations/20261202120300_iter003_tutores_pets_write_rpc.sql:149-180'
+    description: >-
+      Na faixa (0,01 a 250, inclusive), o formulário, as rotas e as RPCs concordam. Nas casas, não: a API e as
+      RPCs aceitam qualquer número de casas, e o banco arredonda. Medi localmente: 4.1255 gravado vira 4.126 com
+      numeric(6,3) e 4.13 com numeric(5,2). Pelo formulário isso não acontece, porque a quarta casa é recusada.
+      Afeta só cliente que chama a API direto. O AC3 fala só de faixa, então não é violação de AC.
+    recommendation: >-
+      Story futura (@po decide): limitar a 3 casas também na rota (optionalNumber com opção de casas) ou na RPC
+      (por migration nova), para que a API recuse em vez de arredondar.
+  - id: REL-LF-05
+    severity: medium
+    category: requirements
+    where: 'AC8; docs/runbooks/lab-fix-001-aplicacao-producao.md §2; web/src/app/lab/pacientes/novo/PacienteForm.tsx:316-318'
+    description: >-
+      O app no main já diz "até 3 casas (gramas)", mas a migration só entra depois das 13 migrations pendentes da
+      ITER-002/003, que dependem da D14. Enquanto isso, se o app estiver publicado, o banco arredonda em silêncio a
+      terceira casa: 0,085 kg vira 0,09 kg (medido), cerca de 6% num paciente de 85 g. Não é regressão (antes nem
+      se conseguia gravar) e está declarado no AC8. Qual commit está na Vercel não foi verificado.
+    recommendation: >-
+      O dono decide, com o @devops, entre: (a) aceitar a janela, já documentada; (b) o caminho 2 do runbook; (c)
+      até o AC8, uma dica temporária no campo ou limite de 2 casas por flag. Registrar a decisão no STATUS.
+  - id: A11Y-LF-06
+    severity: low
+    category: code
+    where: 'web/src/app/lab/pacientes/novo/PacienteForm.tsx:80-87,300-324'
+    description: >-
+      O campo tem label for, aria-invalid, aria-describedby com dica e erro, e foco no campo inválido, o que
+      atende ao mínimo da ITER-005. Não usa o componente Field, mas a migração dos formulários do /lab para Field é
+      escopo declarado da ITER-005.1, então não é exigência desta story. Três diferenças do padrão do Field: (1) o
+      erro tem role="alert" e ainda há um toast de aviso (role alert, ITER-005) e o foco, então o leitor de tela
+      pode anunciar a mensagem até 3 vezes, enquanto o FieldError do projeto não é região viva de propósito; (2) a
+      borda do input não muda no erro (não há aria-invalid:border-red-600), então o erro é só o texto vermelho;
+      (3) a borda slate-200 é a mesma dos demais campos do formulário, que vêm de antes.
+    recommendation: >-
+      Na ITER-005.1, trocar o campo pelo Field (sem role="alert" no erro) e decidir entre toast e erro no campo.
+      Sem ação nesta story.
+  - id: DOC-LF-07
+    severity: low
+    category: docs
+    where: 'docs/runbooks/lab-fix-001-aplicacao-producao.md §3 e §6 (LF-01, LF-02, contagem de terceira casa)'
+    description: >-
+      Os blocos vêm entre BEGIN TRANSACTION READ ONLY e ROLLBACK, para colar no SQL Editor. O runbook da ITER-003
+      (§0.2) registra que o SQL Editor mostra só o resultado do último comando e manda destacar só o SELECT e usar
+      "Run selected". Este runbook não traz essa instrução. Colado inteiro, o resultado exibido seria o do ROLLBACK
+      (sem linhas), e a pré-checagem ficaria sem dados. Não testei o SQL Editor; a afirmação vem do runbook da
+      ITER-003.
+    recommendation: 'Copiar a instrução do §0.2 da ITER-003 (destacar do SELECT até o ";" e usar Run selected) para o início da seção 3.'
+  - id: DOC-LF-08
+    severity: low
+    category: docs
+    where: 'docs/runbooks/lab-fix-001-aplicacao-producao.md §5'
+    description: >-
+      A seção 5 pede soma_pesos "iguais" antes e depois. Com a escala nova, o texto muda (medido: 102856.28 antes,
+      102856.280 depois), embora o valor seja o mesmo. O operador pode entender isso como diferença e parar sem
+      necessidade.
+    recommendation: 'Dizer que zeros à direita na terceira casa são esperados, ou comparar soma_pesos::numeric(12,2)::text.'
+  - id: DOC-LF-09
+    severity: low
+    category: docs
+    where: 'docs/runbooks/lab-fix-001-aplicacao-producao.md §3 LF-02 e §7 LF-02'
+    description: >-
+      O resultado esperado do LF-02 é "só index …". Nenhuma migration do repositório cria índice em peso_atual
+      (busca em supabase/migrations), então o normal em produção deve ser nenhuma linha. O índice só existia no
+      teste local do runbook. A tabela da seção 3 não trata o caso de zero linhas.
+    recommendation: 'Esperado: "nenhuma linha (ou só index …)".'
+  - id: INFO-LF-10
+    severity: info
+    category: docs
+    where: 'docs/runbooks/lab-fix-001-aplicacao-producao.md (cabeçalho); PR #37'
+    description: >-
+      Conferi com o repositório: 45 migrations; 13 entre 20261119120000 e a nova (6 da ITER-002 e 7 da ITER-003),
+      o que a faz a 14ª pendente; a última da ITER-003 é 20261202120600; o STATUS atesta 31 em produção e a D14
+      pendente; o CI do PR #36 teve 13 checks verdes. Reproduzi os números "medidos" do runbook num Postgres 16.15
+      local (ver local_db_reproduction). O próprio runbook declara que falta a revisão do @devops e do
+      @data-engineer, e o PR #37 está aberto.
+    recommendation: 'Fazer a revisão do @data-engineer e do @devops antes de usar o runbook, já com DOC-LF-07 a 09.'
+  - id: SEC-LF-11
+    severity: info
+    category: security
+    where: 'diff f7403e3..131085d -- web supabase'
+    description: >-
+      O diff não adiciona console.*, evento nem log. O toast e o erro do campo mostram só mensagens fixas, sem o
+      valor digitado nem dados do paciente. As rotas, que não mudaram, registram tenantWriteLogFields e
+      safeErrorSummary. Nada de service role, NEXT_PUBLIC_* ou autorização mudou. Invariante 7 atendida.
+    recommendation: 'Nenhuma ação.'
+
+seven_checks:
+  code_review: 'OK. Leitor puro, curto, que reaproveita decimal-input (REUSE). Regex estrita, sem leitura pela metade. Ressalvas em A11Y-LF-06.'
+  unit_tests: 'OK, com lacunas. 7 testes novos e 918/918. No parser e na formatação, 10 de 11 mutações morreram (M01 a M11; só a M09 sobreviveu); a ligação no formulário e nas páginas não tem teste (TEST-LF-01 a 03).'
+  acceptance_criteria: 'AC1 a AC6 atendidos (ver ac_trace). AC7 e AC8 são do dono.'
+  no_regressions: 'OK. Suíte inteira verde; idade e demais campos sem mudança; rotas sem diff; a migration só alarga a escala e não altera valores (medido).'
+  performance: 'OK. A reescrita da tabela na aplicação é coberta pelo runbook (contagem antes de aplicar). Sem custo em runtime.'
+  security: 'OK. Validação no cliente e no servidor; sem PII nova em log (SEC-LF-11).'
+  documentation: 'OK, com ressalvas. A story, o STATUS e o runbook existem; ajustes do runbook em DOC-LF-07 a 09.'
+
+ac_trace:
+  AC1: 'PASS. paciente-form.ts:26-28 via readDecimalInput; teste :18-24 ("1,5" = "1.5" = 1.5); payload :102 envia o número lido.'
+  AC2: 'PASS com TEST-LF-02. paciente-form.ts:30-33 e mensagem "casas"; erro no campo em PacienteForm.tsx:320-324 com foco :84; teste só com vírgula.'
+  AC3: 'PASS. PESO_PACIENTE {0.01, 250} com comparação estrita (limites inclusive, teste :33-39); vazio -> empty -> null (teste :41-44); mesma faixa nas rotas e nas RPCs (api_form_agreement).'
+  AC4: 'PASS. Regex do decimal-input recusa "4,5kg", "1.234,5" e "-4,5" (teste :45-47, mais casos em parser_edge_cases_checked); M08 morta.'
+  AC5: 'PASS. Migration nova 20261204120000 (ALTER ... TYPE numeric(6,3)); manifesto com sha256; check:migrations PASS 45; nenhuma migration antiga alterada (o diff só adiciona); pgTAP col_type_is ok no CI; reproduzido localmente.'
+  AC6: 'PASS com TEST-LF-03. formatPesoKg(pt-BR, até 3 casas) em pacientes/[petId]/page.tsx:237,427 e tutores/[id]/page.tsx:203; função testada, uso nas páginas não testado.'
+  AC7: 'Dono. Conferência no celular depois de publicado. Não verificado por agente.'
+  AC8: 'Dono. Aplicar a migration em produção pelo runbook (invariante 6). Ver REL-LF-05 e DOC-LF-07 a 09.'
+
+owner_checks_after_publish:
+  - 'AC7: no celular, em /lab/pacientes/novo, "4,5" e "4.5" aceitos, "4,2501" recusado com mensagem no campo, "4,250" aceito. Cadastrar grava de verdade; o dono decide se usa um paciente real.'
+  - 'AC8: decidir o caminho do runbook (1 ou 2) e a janela; até lá vale REL-LF-05.'
+
+next_steps:
+  - '@devops: PR #37 (runbook) e push só com confirmação do dono. Antes, aplicar DOC-LF-07 a 09 no runbook (@dev ou @data-engineer).'
+  - '@data-engineer + @devops: revisão do runbook, que ele mesmo declara pendente.'
+  - '@dev (follow-up, story nova pelo @sm/@po): TEST-LF-01 (medium), TEST-LF-02, TEST-LF-03 e REQ-LF-04.'
+  - '@po: REL-LF-05 (decidir com o dono como tratar a janela até o AC8). A11Y-LF-06 entra na ITER-005.1.'

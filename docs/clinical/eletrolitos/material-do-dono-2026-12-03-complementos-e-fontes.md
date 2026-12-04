@@ -319,3 +319,28 @@ O dono pediu "confirme as outras fontes". O agente não tem acesso às obras; fe
 | Manual de injetáveis do HUPE/UERJ (KCl 10% = 1,34 mEq/mL) | Existe o "Manual para Preparo e Administração de Medicamentos Injetáveis", 3ª edição, 2025, Serviço de Farmácia HUPE/UERJ, no site hupe.uerj.br. | A entrada do cloreto de potássio **não foi vista**; valor e página seguem sem conferência. Não se sabe se é a edição que o dono consultou. |
 | Bula Farmarin (KCl 19,1% = 2,56 mEq/mL) | Um site de bulas (https://bula.com.br/cloreto-de-potassio-19-1-farmarin) traz 2,56 mEq/mL para o produto. | Não é a bula oficial do fabricante nem da Anvisa; **não vale como conferência**. |
 | Visser 't Hooft, Drobatz, Ward, "Hypophosphatemia", Compendium, 2005 | A busca **não localizou** o artigo. | Sem conferência. |
+
+## Fontes pendentes e canal de suporte — material entregue pelo dono (2026-12-04, literal)
+
+Perguntas feitas: (1) página impressa do Bryant; (2) edição e página do manual do HUPE/UERJ; (3) se o 2,56 mEq/mL veio da bula oficial da Farmarin; (4) conferência do Compendium e da figura 2 da p. 908; (5) obra de onde vem a regra de 80 mEq/L; (6) endereço do suporte técnico e quem responde.
+
+Observação de registro: o item 6 chegou **cortado** no fim da frase e citava um segundo endereço de e-mail, de destino interno. Esse endereço foi **omitido deste registro** (contato fica fora do repositório); o trecho omitido está marcado entre colchetes.
+
+```text
+1. Bryant — página impressa pendente. A fórmula está na seção Shock do capítulo 30, Anesthesia for Nontrauma Emergency Patients, escrito por Ami Gilkey, no livro organizado por Susan Bryant. Na edição impressa de 2010, o capítulo ocupa as pp. 301–312. O número 553 pertence à cópia digital repaginada. Não consigo confirmar o número no cabeçalho ou rodapé da edição impressa na folha da fórmula. Para a referência, registraria o capítulo e a seção, deixando a página exata em aberto.
+2. HUPE/UERJ — 1ª edição, 2023, p. 69. O Manual para Preparo e Administração de Medicamentos Intravenosos, do Serviço de Farmácia do Hospital Universitário Pedro Ernesto, identifica a entrada 4.48 — Cloreto de potássio 10% na página 69 do sumário. A própria entrada informa 1,34 mEq/mL.
+3. Farmarin — o valor consta na bula identificada com o nome do fabricante. A seção Composição da bula do paciente declara expressamente 2,56 mEq de potássio/mL para o KCl 19,1%. A cópia que consultei está hospedada no Consulta Remédios. A Anvisa confirma a apresentação Farmarin de 191 mg/mL. Não consigo confirmar a versão vigente da bula em um canal oficial do fabricante. Para auditoria, registraria “bula Farmarin reproduzida pelo Consulta Remédios”.
+4. Compendium — conferi o artigo Hypophosphatemia e a Figura 2 da p. 908.
+5. 80 mEq/L — a fonte é o Merck Veterinary Manual, tabela Guideline for Potassium Supplementation in Dogs and Cats. O cabeçalho especifica a unidade: mEq de KCl a adicionar a 1 L de fluido de manutenção. A tabela indica 80 mEq para K⁺ sérico < 2,0 mEq/L e 60 mEq para 2,1–2,5 mEq/L. Ela não estabelece um teto universal de concentração final por acesso periférico. Portanto, o aviso de 60 mEq/L fica registrado como decisão de projeto proposta por mim, pendente de aprovação clínica.
+6. Suporte — o endereço configurado no rodapé do Vet do Rim é contato@vetdorim.com.br, no ícone “Enviar e-mail”. Consegui confirmar o endereço no código do site. O e-mail de suporte deve ir para [endereço interno omitido do repositório] com informações sobre [texto cortado na mensagem]
+```
+
+### Leitura do agente (interpretação; o dono pode corrigir)
+
+1. Bryant: referência por capítulo e seção (cap. 30, "Anesthesia for Nontrauma Emergency Patients", Ami Gilkey, seção "Shock", pp. 301–312 da edição impressa de 2010). Página exata da fórmula **em aberto**, por declaração do próprio material.
+2. KCl 10% = 1,34 mEq/mL: Manual para Preparo e Administração de Medicamentos Intravenosos, Serviço de Farmácia do HUPE/UERJ, 1ª edição, 2023, entrada 4.48, p. 69.
+3. KCl 19,1% = 2,56 mEq/mL: "bula Farmarin reproduzida pelo Consulta Remédios", seção Composição. Versão vigente em canal oficial do fabricante não confirmada.
+4. Fósforo: artigo e figura 2 da p. 908 declarados conferidos.
+5. Aviso de 60 mEq/L: **sem fonte bibliográfica**. A tabela do Merck Veterinary Manual trata de mEq de KCl a adicionar por litro, não de teto por acesso periférico. O aviso (e a sua frase sobre dor e lesão venosa em acesso periférico) só permanece se o dono o aprovar expressamente como decisão clínica dele. O material o descreve como "pendente de aprovação clínica".
+6. Canal público de suporte: contato@vetdorim.com.br (rodapé do site). Destino interno e conteúdo esperado da mensagem: incompletos (frase cortada). Função de quem responde: não informada.
+7. Como nos materiais anteriores, o texto está em primeira pessoa de quem redigiu a conferência. As fontes entram no registro como "DECLARADA pelo dono"; a marca "CONFERIDA" depende da assinatura dele no termo.

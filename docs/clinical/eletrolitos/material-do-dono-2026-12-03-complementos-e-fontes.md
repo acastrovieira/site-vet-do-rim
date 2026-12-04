@@ -225,3 +225,17 @@ a aba de potássio pergunta se o paciente recebe fosfato de potássio, pede a ta
 - A aba de potássio ganha a pergunta "paciente recebe fosfato de potássio?" (sem resposta pré-marcada). Se sim, pede a taxa do fosfato e soma o K⁺ correspondente (2 mEq de K⁺ por mL do produto VMG, item 2 do material) ao KCl e ao K⁺ do fluido-base no teste do teto.
 - O aviso fixo de que o K⁺ do fosfato não é somado é revogado. O K⁺ de **outras** infusões continua fora da soma, com aviso.
 - Em qual unidade a taxa do fosfato é pedida (mmol/kg/h, como a aba de fósforo calcula, ou mL/h do produto) fica para a validação da story.
+
+## ECG no cálcio e bicarbonato em mL — decisões do dono (2026-12-04, literal)
+
+Perguntas feitas: (1) avisos de ECG no cálcio — a) ficam os dois, b) o texto novo substitui o antigo, c) fica o antigo e sai a frase do novo; (2) bicarbonato: o total calculado (100%) também aparece em mL, ou só a faixa de 25% a 50%.
+
+```text
+1 Deixa o só o texto do bsava
+2 aparece o total e as faixas tb descrito separadas
+```
+
+### Leitura do agente (interpretação; o dono pode corrigir)
+
+1. No cartão do cálcio fica só o texto de tempo de infusão atribuído ao BSAVA (que já contém "Monitorar o ECG, se possível"). O aviso antigo TXT-CA-07 ("Monitorização eletrocardiográfica na administração IV.") sai.
+2. O bicarbonato mostra em mL o total (100%) e a faixa de 25% a 50%, em linhas separadas e identificadas. O total continua rotulado como total, não como dose (decisão anterior).

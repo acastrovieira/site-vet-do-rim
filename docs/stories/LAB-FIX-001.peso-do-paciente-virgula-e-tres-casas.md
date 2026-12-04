@@ -44,6 +44,7 @@ O campo era `input type="number"` com `min={0.01}` e `step={0.1}`. O navegador c
 - `supabase/migration-integrity.json`
 - `supabase/tests/pets_peso_tres_casas_test.sql` (novo)
 - `docs/STATUS.md`
+- `docs/runbooks/lab-fix-001-aplicacao-producao.md` (novo; runbook do AC8)
 
 ## Verificação
 

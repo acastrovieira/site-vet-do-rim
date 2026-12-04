@@ -180,6 +180,10 @@
     {
       "file": "20261202120600_iter003_adversarial_review_fixes.sql",
       "sha256": "1a4280f3b8403e77b7a99abf18906ff86e5cadc3eb69bd3e695d0d9f68f881ac"
+    },
+    {
+      "file": "20261204120000_pets_peso_tres_casas.sql",
+      "sha256": "789ebba0a196b3fd97878a245a8c6a37c3963e10ef04c994207d21dbe0a2e8e1"
     }
   ],
   "approvedHistoricalTransitions": [

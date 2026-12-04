@@ -10,6 +10,7 @@ import {
   isMutationOutcomeAmbiguous,
   requestJsonMutation,
 } from '@/lib/client-mutation'
+import { readPesoPaciente } from '@/lib/forms/paciente-form'
 
 const especies = [
   { value: 'canino', label: 'Canino (Cão)' },
@@ -46,6 +47,7 @@ export function PacienteForm({ tutores, defaultTutorId }: Props) {
   const [submissionLocked, setSubmissionLocked] = useState(false)
   const [requiresVerification, setRequiresVerification] = useState(false)
   const submitInFlightRef = useRef(false)
+  const [pesoErro, setPesoErro] = useState<string | null>(null)
 
   const temTutores = tutores.length > 0
 
@@ -75,13 +77,21 @@ export function PacienteForm({ tutores, defaultTutorId }: Props) {
       })
       return
     }
+
+    const peso = readPesoPaciente(fd.get('peso_atual') as string)
+    if (peso.kind === 'invalid') {
+      setPesoErro(peso.message)
+      form.querySelector<HTMLInputElement>('#peso_atual')?.focus()
+      toast({ type: 'warning', title: 'Revise o peso', message: peso.message })
+      return
+    }
+    setPesoErro(null)
     if (submitInFlightRef.current) return
     submitInFlightRef.current = true
     setSubmissionLocked(true)
 
     const idadeAnosRaw = fd.get('idade_anos') as string
     const idadeMesesRaw = fd.get('idade_meses') as string
-    const pesoRaw = fd.get('peso_atual') as string
     const payload = {
       nome,
       tutor_id,
@@ -89,7 +99,7 @@ export function PacienteForm({ tutores, defaultTutorId }: Props) {
       raca: (fd.get('raca') as string)?.trim() || null,
       idade_anos: idadeAnosRaw ? Number(idadeAnosRaw) : null,
       idade_meses: idadeMesesRaw ? Number(idadeMesesRaw) : null,
-      peso_atual: pesoRaw ? Number(pesoRaw) : null,
+      peso_atual: peso.kind === 'value' ? peso.value : null,
       status_paciente: (fd.get('status_paciente') as string) || 'ativo',
     }
 
@@ -293,13 +303,24 @@ export function PacienteForm({ tutores, defaultTutorId }: Props) {
             <input
               id="peso_atual"
               name="peso_atual"
-              type="number"
-              min={0.01}
-              max={250}
-              step={0.1}
-              placeholder="0.0"
+              type="text"
+              inputMode="decimal"
+              autoComplete="off"
+              maxLength={8}
+              placeholder="Ex.: 4,250"
+              aria-invalid={pesoErro ? true : undefined}
+              aria-describedby={pesoErro ? 'peso_atual-ajuda peso_atual-erro' : 'peso_atual-ajuda'}
+              onChange={() => { if (pesoErro) setPesoErro(null) }}
               className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
             />
+            <p id="peso_atual-ajuda" className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
+              Vírgula ou ponto, até 3 casas (gramas).
+            </p>
+            {pesoErro && (
+              <p id="peso_atual-erro" role="alert" className="mt-1 text-xs font-medium text-red-700 dark:text-red-300">
+                {pesoErro}
+              </p>
+            )}
           </div>
         </div>
       </div>

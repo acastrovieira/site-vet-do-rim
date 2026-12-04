@@ -6,6 +6,7 @@ import { TutorPetActions } from '@/app/lab/tutores/[id]/TutorPetActions'
 import { LabEvolutionTable } from '@/components/lab/LabEvolutionTable'
 import { ManualExamForm } from '@/components/lab/ManualExamForm'
 import { isLaudoInEvolution, type ResultadoIA } from '@/lib/lab/transform-laudo-data'
+import { formatPesoKg } from '@/lib/forms/paciente-form'
 import { isUuid } from '@/lib/identifiers'
 import {
   assertServerQuerySucceeded,
@@ -233,7 +234,7 @@ export default async function PacienteDetailPage({ params }: Props) {
             <p className="text-sm text-slate-500 dark:text-science-200 mt-0.5 capitalize">
               {pet.especie}{pet.raca ? ` · ${pet.raca}` : ''}
               {idadeStr ? ` · ${idadeStr}` : ''}
-              {pet.peso_atual ? ` · ${pet.peso_atual} kg` : ''}
+              {pet.peso_atual ? ` · ${formatPesoKg(pet.peso_atual)} kg` : ''}
             </p>
             <p className="text-xs text-slate-400 dark:text-science-400 mt-1">
               Cadastrado em {new Date(pet.criado_em).toLocaleDateString('pt-BR')}
@@ -423,7 +424,7 @@ export default async function PacienteDetailPage({ params }: Props) {
           {pet.peso_atual && (
             <div>
               <dt className="text-xs text-slate-400 dark:text-science-400 mb-0.5">Peso</dt>
-              <dd className="text-sm font-semibold text-slate-800 dark:text-white">{pet.peso_atual} kg</dd>
+              <dd className="text-sm font-semibold text-slate-800 dark:text-white">{formatPesoKg(pet.peso_atual)} kg</dd>
             </div>
           )}
           <div>

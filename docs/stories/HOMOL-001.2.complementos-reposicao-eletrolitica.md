@@ -426,7 +426,7 @@ Claude Opus 5.5 (@dev Dex, subagente autônomo, modo YOLO), 2026-12-04.
 
 ### Commits (locais, sem push)
 
-`1bbc5f2` (motor, catálogo, leitor, apresentação, interface, golden e testes) e os commits de documentos e desta story que vêm depois dele, todos com `[Story HOMOL-001.2]`.
+`fdc60b0` (motor, catálogo, leitor, apresentação, interface, golden e testes) e os commits de documentos e desta story que vêm depois dele, todos com `[Story HOMOL-001.2]`.
 
 ### Escopo executado
 

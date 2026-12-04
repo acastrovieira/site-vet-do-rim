@@ -4,28 +4,36 @@
 
 ## Status
 
-**Draft** (@sm, `*draft`, 2026-12-04). Próximo passo: `@po *validate-story-draft SITE-001`. As respostas do dono às "Perguntas abertas" (fim do arquivo) não bloqueiam o início de nenhum AC: cada pergunta tem um **padrão até a resposta** (seção Decisões). Nada em produção; sem migration.
+**Ready** (@po, `*validate-story-draft`, 2026-12-04, GO 9/10). Rascunho do @sm (2026-12-04) revisto pelo @po com as respostas do dono e o kit de assinatura v2 (seções finais, literais). Próximo passo: `@dev *develop SITE-001`. As perguntas que restam (fim do arquivo) não bloqueiam: cada uma tem padrão. Nada em produção; sem migration.
 
-**Executor:** @dev (componente, encaixe nos layouts, testes). @ux-design-expert consultado só para posição e tamanho no `LabShell` e no `Footer` (sem inventar marca, ver Restrições).
+**Executor:** @dev (ativo, componente, encaixe nos layouts, testes, evidências). @ux-design-expert consultado só para posição no `LabShell` e nas telas de auth (sem alterar a marca, ver Restrições).
 **Quality gate:** @qa (`*qa-gate`), diferente do executor. CodeRabbit indisponível neste ambiente (a CLI só roda em WSL); revisão manual do @qa em QA Results.
-**Quality gate tools:** `npm run lint`, `npm run typecheck`, `npm test` (inclui o piso de cobertura); `npm run build` e o grupo E2E `public` (`check:predeploy`) para o AC10.
-**Fonte:** pedido literal do dono, 2026-12-04: "lembra de colocar uma assinatura da anderflow labs em todas as páginas e ferramentas do projeto". Definições do dono em resposta a três perguntas: (1) texto "Desenvolvido por Anderflow Labs" ("perfeito"); (2) link "anderflow.com"; (3) onde: "no rodapé e área logada".
+**Quality gate tools:** `npm run lint`, `npm run typecheck`, `npm test` (inclui o piso de cobertura), `npm run build` e o grupo E2E `public` (`check:predeploy`).
+**Fonte:** (1) pedido literal do dono, 2026-12-04: "lembra de colocar uma assinatura da anderflow labs em todas as páginas e ferramentas do projeto"; (2) três definições iniciais (texto "Desenvolvido por Anderflow Labs"; link "anderflow.com"; "no rodapé e área logada"); (3) respostas às perguntas abertas e (4) kit `Anderflow_Labs_Assinatura_Universal_v2.zip` com o pedido que o acompanha. (3) e (4) estão transcritos nas duas últimas seções deste arquivo; em conflito, vale o kit (é o mais recente e é material do dono).
 
 ## Story
 
 **Como** dono do Vet do Rim e da Anderflow Labs,
-**quero** que o texto "Desenvolvido por Anderflow Labs", com link para anderflow.com, apareça no rodapé de toda página pública (inclusive as ferramentas) e na área logada,
-**para que** o crédito de autoria esteja em todo o site, vindo de um único componente, sem alterar avisos clínicos, indexação, política de segurança de conteúdo nem a privacidade dos usuários.
+**quero** a assinatura clicável do kit Anderflow (símbolo + "Desenvolvido por" / "Anderflow Labs", abrindo `https://anderflow.com` em nova aba) no fim de toda tela do site — rodapé público, ferramentas, login/cadastro/recuperação, erro, 404 e área logada —, com o texto ajustado à cor de fundo de cada página,
+**para que** o crédito de desenvolvimento esteja em todo o site, vindo de um único componente, como crédito secundário à marca Vet do Rim, sem alterar avisos clínicos, indexação, a política de segurança de conteúdo nem a privacidade dos usuários.
 
 ## Contexto
 
-### Estado de partida (fatos conferidos por leitura, branch `claude/epic-babbage-iwn0h6`, HEAD `4cbcee4`)
+### Estado de partida (fatos conferidos por leitura, branch `claude/epic-babbage-iwn0h6`, HEAD `4da62ae`)
 
-- `web/src/components/marketing/Footer.tsx` é um Server Component. Termina em `<p>© {new Date().getFullYear()} Vet do Rim. Todos os direitos reservados.</p>`, ao lado de "Privacidade", `CookiePreferencesButton` e "Conteúdo educacional. Não substitui consulta veterinária presencial." (linhas 187 a 202). **Não cita Anderflow.** Busca por "anderflow" no repositório (fora de `node_modules` e `.git`): só uma menção em `docs/clinical/eletrolitos/material-do-dono-2026-12-03-complementos-e-fontes.md`; nenhuma em `web/`.
-- A cor da linha do copyright é `rgba(200,230,215,0.28)` sobre o azul marinho `#0F2244`→`#091530`. **Não medido**; a razão de contraste parece abaixo de 4,5:1. A assinatura não deve herdar essa cor sem medir (AC6).
-- O `Footer` é montado **por página** (não por layout). O layout raiz (`web/src/app/layout.tsx`) só renderiza `children`, `WhatsAppFloat` (`fixed bottom-6 right-6 z-50`) e `CookieBanner` (`fixed bottom-0 z-[100]`); os dois flutuantes podem cobrir a assinatura no fim da página (AC7).
-- Os layouts de segmento (`blog`, `ferramentas`, `legal`: `StaticDocumentTheme`; `auth`, `portal`: `NonceDocumentTheme`) só aplicam o tema. O `lab/layout.tsx` monta o `LabShell` (cliente, barra lateral + `<main>`), **sem rodapé**.
-- A CSP (`web/src/lib/security-headers.ts`) tem `form-action 'self'` e `connect-src` sem o domínio; um `<a href>` de navegação externa **não** é governado por `connect-src` nem por `frame-src`: o link não exige mudança na CSP.
+- `web/src/components/marketing/Footer.tsx` é um Server Component. A faixa inferior (linhas ~186 a 202) é um `<div>` com `style={{ color: 'rgba(200,230,215,0.28)' }}` que contém o copyright, "Privacidade", `CookiePreferencesButton` e "Conteúdo educacional…". **Não cita Anderflow.** Busca por "anderflow" em `web/`: nenhuma ocorrência.
+- Essa cor `rgba(200,230,215,0.28)` sobre o azul-marinho `#0F2244`→`#091530` **não foi medida** e parece abaixo de 4,5:1. Uma assinatura colocada **dentro** dessa faixa herdaria essa cor (AC6 trata).
+- O `Footer` é montado **por página** (não por layout). O layout raiz (`web/src/app/layout.tsx`) só renderiza `children`, `WhatsAppFloat` (`fixed bottom-6 right-6 z-50`) e `CookieBanner` (`fixed bottom-0 z-[100]`); os dois flutuantes podem cobrir a assinatura no fim da página.
+- Os layouts de segmento (`blog`, `ferramentas`, `legal`: `StaticDocumentTheme`; `auth`, `portal`: `NonceDocumentTheme`) só aplicam o tema. Cada página de `/auth/*` monta o próprio fundo (ex.: `login/page.tsx`: `min-h-screen … bg-science-50 dark:bg-[#0A0A0C]`); `/portal` usa `bg-science-50 dark:bg-[#0C1E3D]`. O `lab/layout.tsx` monta o `LabShell` (`'use client'`, barra lateral + `<main>`), **sem rodapé**. Existe `web/src/app/lab/loading.tsx` (tela transitória).
+- `error.tsx`: fundo `bg-science-50`, Tailwind. `global-error.tsx`: substitui o layout raiz, não carrega `globals.css`, já usa só `style={{…}}` (fundo `#f8fafc`).
+- **CSP** (`web/src/lib/security-headers.ts`, `documentDirectives`): `img-src 'self' data: blob: <supabase>` (um SVG servido de `web/public/` é `'self'`, sem mudança); `style-src 'self' 'unsafe-inline' …` (atributo `style` não é bloqueado pela CSP); `font-src` não precisa mudar (sem fonte nova). Um `<a href>` externo não é governado por `connect-src` nem `frame-src`. **Conclusão: a assinatura não exige diff na CSP.**
+- **Convenção do projeto sobre `style` inline:** a CSP permite, mas os guardrails de componentes novos proíbem `style={{` (`tests/unit/guardrails/field-e-graficos.test.ts:124`, `iris-e-funil.test.ts:189`, `reposicao-eletrolitica-interface.test.ts:202`) e a UI usa tokens Tailwind (`globals.css`, `dark:`). Por isso o componente usa classes, não `style` (AC2); `global-error.tsx` é a exceção, porque não tem CSS.
+- Imagens: o projeto serve marca de `web/public/logo/` e usa `next/image` no `Footer`; `next.config.ts` tem bloco `images` próprio. O guardrail `tests/unit/guardrails/ui-e-textos.test.ts` (linhas ~235 a 265) fixa os logos Vet do Rim usados; não pode quebrar.
+- Helpers de contraste: `web/tests/unit/support/contrast.ts` (`contrastRatio`), usados por `iter005-contraste-*.test.ts`.
+
+### Medição prévia do símbolo do kit (feita pelo @po, fórmula WCAG de luminância relativa)
+
+O símbolo `anderflow-af-fluido-symbol-mint.svg` tem preenchimento único `#70CBB9`. Razão de contraste contra os fundos reais: `#FFFFFF` 1,92:1; `#F8FAFC` (global-error) 1,84:1; `#0F2244` 8,20:1; `#091530` 9,41:1; `#0A0A0C` 10,30:1; `#0C1E3D` 8,62:1. Em fundo claro o símbolo fica abaixo de 3:1. A imagem é decorativa (`alt=""`, o nome vem do texto), então isso não reprova WCAG; mas o dono pediu "observando a cor de fundo" e o kit proíbe recolorir: a legibilidade visual em fundo claro é **pergunta ao dono** (pergunta 1, com padrão), confirmada por screenshot no AC14.
 
 ### Mapa de layouts e páginas (rodapé hoje)
 
@@ -38,11 +46,12 @@
 | `web/src/app/auth/layout.tsx` | tema com nonce (classe A) | Não |
 | `web/src/app/portal/layout.tsx` | tema com nonce (classe A) | Não |
 | `web/src/app/lab/layout.tsx` + `components/lab/LabShell.tsx` | área logada (`noindex`, `force-dynamic`) | **Não** |
+| `web/src/app/lab/loading.tsx` | tela transitória de carregamento | Não (fica sem assinatura, AC15) |
 | `web/src/app/not-found.tsx` | 404 global | **Sim** (`<Footer />`) |
 | `web/src/app/error.tsx` | boundary de erro (dentro do layout raiz) | Não |
 | `web/src/app/global-error.tsx` | boundary raiz (próprio `<html>`, estilos inline, sem CSS global) | Não |
 
-**Páginas (29 `page.tsx`)**
+**Páginas (29 `page.tsx`, conferido com `find web/src/app -name page.tsx`)**
 
 | Rota | Arquivo | Rodapé hoje |
 |---|---|---|
@@ -59,89 +68,114 @@
 | `/lab/pacientes`, `/lab/pacientes/novo`, `/lab/pacientes/[petId]`, `/lab/pacientes/[petId]/laudos`, `/lab/pacientes/[petId]/laudos/[laudoId]/revisao` | `app/lab/pacientes/**/page.tsx` | **Não** |
 | `/lab/tutores`, `/lab/tutores/novo`, `/lab/tutores/[id]` | `app/lab/tutores/**/page.tsx` | **Não** |
 
-Resumo: das 29 páginas, **13 têm `Footer`** (raiz, 2 `blog`, 2 `legal`, 8 `ferramentas`, estas com `/ferramentas` e as 7 ferramentas) e **16 não têm rodapé** (5 `auth`, 1 `portal`, 10 `lab`). O `not-found` tem `Footer`; `error.tsx` e `global-error.tsx` não. O @dev confere com o guardrail do AC9, que enumera os arquivos do disco e não depende desta tabela.
-
-> Nota de conferência (@sm): a lista autoritativa é `find web/src/app -name page.tsx` (29 arquivos: 5 `auth`, 2 `blog`, 8 `ferramentas`, 10 `lab`, 2 `legal`, 1 raiz, 1 `portal`). Públicas com `Footer`: raiz, 2 `blog`, 2 `legal`, 8 `ferramentas` = 13; sem rodapé: 5 `auth`, 1 `portal`, 10 `lab` = 16; total 29.
+Resumo: das 29 páginas, **13 têm `Footer`** (raiz, 2 `blog`, 2 `legal`, 8 `ferramentas`) e **16 não têm rodapé** (5 `auth`, 1 `portal`, 10 `lab`). O `not-found` tem `Footer`; `error.tsx` e `global-error.tsx` não. O guardrail do AC15 enumera do disco e não depende desta tabela.
 
 ## Restrições explícitas
 
-1. **Artigo IV (No Invention).** Nada de logo, slogan, cor de marca, texto adicional ou URL além do que o dono definiu: texto "Desenvolvido por Anderflow Labs" e destino "anderflow.com". A forma exata da URL é a pergunta 1 (padrão até a resposta no AC2).
-2. **Um componente, um texto.** O texto e a URL existem em **um só lugar** (constante + componente). Nenhum layout ou página repete a string.
-3. **Sem rastreador, sem script externo, sem imagem remota, sem fonte remota.** Só texto e `<a>`. Nenhum `NEXT_PUBLIC_*` novo. Nenhum evento (PostHog) no clique.
-4. **CSP inalterada.** `web/src/lib/security-headers.ts` sem diff (o link não exige).
-5. **Não interferir em avisos clínicos nem em indexação.** `ClinicalReviewNotice`, o aviso de responsabilidade das calculadoras, `noindex` e `metadata` das páginas ficam sem diff de comportamento. A assinatura fica **fora** da região desses avisos.
-6. **Páginas estáticas continuam estáticas.** O componente não lê `headers()`, `cookies()` nem nonce (classe B da CSP híbrida, ITER-003 D12).
-7. **Sem PII** em texto, atributos, logs ou eventos. A assinatura não carrega nome de clínica, usuário ou paciente.
-8. **Fora de escopo:** troca do e-mail de suporte do rodapé (assunto separado, ainda não decidido); qualquer mudança nas calculadoras; reativação de calculadoras contidas.
-9. Next 16: ler o guia relevante em `web/node_modules/next/dist/docs/` antes de mexer em layout (aviso de `web/AGENTS.md`).
+1. **Artigo IV (No Invention).** A marca vem só do kit v2 do dono: símbolo `anderflow-af-fluido-symbol-mint.svg`, textos "Desenvolvido por" / "Anderflow Labs", destino `https://anderflow.com`, nome acessível "Desenvolvido por Anderflow Labs — abre em nova aba", `title` "Visitar Anderflow Labs — abre em nova aba", medidas de `COPIAR_ASSINATURA.html` e regras do `LEIA-ME.md`. Nada de slogan, cor de marca nova, texto adicional, UTM ou outra URL. O logo completo (`light`/`dark`, 280 px) **não** entra nesta story (ver Fora de escopo e pergunta 2).
+2. **Ativos intocáveis.** SVG oficial copiado byte a byte, sem redesenho, recorte, filtro, máscara, recoloração, distorção, otimização (SVGO), conversão ou incorporação inline do markup. Só os ativos usados são copiados.
+3. **Um componente, uma constante.** Textos, URL, nome acessível, `title` e caminho do símbolo existem em **um só lugar** (`web/src/lib/site-signature.ts`). Nenhum layout ou página repete a string.
+4. **Sem JavaScript novo, sem fonte externa, sem recurso remoto, sem rastreador.** Server Component sem hooks; imagem servida pelo próprio site; nenhum `NEXT_PUBLIC_*` novo; nenhum evento (PostHog) no clique.
+5. **CSP inalterada.** `web/src/lib/security-headers.ts` sem diff (Contexto mostra que não é preciso).
+6. **Não interferir em avisos clínicos nem em indexação.** `ClinicalReviewNotice`, o aviso de responsabilidade das calculadoras, `noindex`, `metadata`, `robots` e `sitemap` ficam sem diff de comportamento. A assinatura fica **fora** da região desses avisos.
+7. **Páginas estáticas continuam estáticas.** O componente não lê `headers()`, `cookies()` nem nonce (classe B da CSP híbrida, ITER-003 D12).
+8. **Sem PII** em texto, atributos, logs, eventos ou screenshots de evidência.
+9. **Só telas.** Nada em laudos, PDFs gerados, exportações CSV/XLSX, impressão nem e-mails automáticos (resposta 6 do dono).
+10. **Fora de escopo:** troca do e-mail de suporte do rodapé; qualquer mudança nas calculadoras; reativação de calculadoras contidas.
+11. Next 16: ler o guia relevante em `web/node_modules/next/dist/docs/` antes de mexer em layout ou imagem (aviso de `web/AGENTS.md`).
 
 ## Dependências
 
-- Resposta do dono às "Perguntas abertas" (fim). Nenhuma bloqueia o início; cada uma tem padrão.
-- Nenhuma dependência de código, migration ou produção. Convive com `HOMOL-001.2` (não toca `web/src/app/ferramentas/reposicao-eletrolitica/` nem calculadoras; o `Footer` já é montado lá). Se `ITER-006.1` (tokens e tema escuro) estiver em curso, a cor da assinatura usa os tokens vigentes no momento do `*develop`.
+- Kit v2 do dono: disponível (extraído na sessão de 2026-12-04; ver "Kit de assinatura entregue pelo dono"). O @dev copia o símbolo e o `AVISO-DE-USO.md` do ZIP do dono e confere o SHA-256 contra o `MANIFEST.json` (AC5). Se o ZIP não estiver acessível na sessão do @dev, **HALT** e pedir o arquivo ao dono; não redesenhar nem baixar de outro lugar.
+- Nenhuma dependência de código, migration ou produção. Convive com `HOMOL-001.2` (não toca `web/src/app/ferramentas/reposicao-eletrolitica/` nem calculadoras; o `Footer` já é montado lá). Se `ITER-006.1` (tokens e tema escuro) estiver em curso, a cor do texto usa os tokens vigentes no momento do `*develop`.
+- Evidência de `/lab` e `/portal` (AC14) depende de credencial de teste no ambiente (como `lab-crud.spec.ts`); sem ela, o @dev registra a lacuna e o @qa decide no gate.
 
 ## Critérios de aceitação
 
-**AC1 (componente único).** Dado o site, quando uma assinatura é exibida, então ela vem de um único componente de servidor `AnderflowSignature` (sem `'use client'`, sem hooks) e o texto e a URL vêm de uma única constante; nenhum outro arquivo de `web/src/` contém a string "Anderflow".
+**AC1 (componente único).** Dado o site, quando uma assinatura é exibida, então ela vem de um único Server Component `AnderflowSignature` (sem `'use client'`, sem hooks, sem manipulador de evento) e os textos, a URL, o nome acessível, o `title` e o caminho do símbolo vêm de uma única constante em `web/src/lib/site-signature.ts`; nenhum outro arquivo de `web/src/` contém os literais "Anderflow Labs", "anderflow.com" ou o nome do arquivo do símbolo (identificadores como `AnderflowSignature` e caminhos de import não contam). `global-error.tsx` importa a mesma constante (AC10).
 
-**AC2 (texto e link).** Dado o componente, então ele exibe exatamente "Desenvolvido por Anderflow Labs", com "Anderflow Labs" como link de texto para o destino do dono (padrão até a resposta à pergunta 1: `https://anderflow.com`), sem imagem, ícone remoto, logo, slogan ou texto adicional.
+**AC2 (forma compacta do kit, adaptada a React).** Dado o componente, então ele reproduz `COPIAR_ASSINATURA.html` com classes Tailwind (sem atributo `style`): um `<a>` `inline-flex`, `items-center`, `flex-wrap`, espaço de 10 px, `max-width: 100%`, altura mínima de 44 px, `box-sizing: border-box`, `padding` vertical de 8 px, `line-height` 1,4, cantos de 4 px, sem sublinhado no `<a>`, fonte e cor herdadas; dentro dele, nesta ordem, o `<img>` do símbolo (`alt=""`, largura 40 px, altura proporcional, `flex: 0 0 40px`, `display: block`, sem borda) e um bloco de texto (`min-width: 0`, quebra com `overflow-wrap: anywhere`) com "Desenvolvido por" (11 px, peso 400) em uma linha e "Anderflow Labs" (14 px, peso 600, sublinhado com deslocamento de 3 px) na linha seguinte. Nenhum outro texto, ícone, slogan ou logo.
 
-**AC3 (link externo seguro).** Dado o link, então o `href` é absoluto `https`, o `rel` contém `noopener` e `noreferrer`, e o `target` segue a decisão da pergunta 2 (padrão: sem `target`, mesma aba; se o dono pedir nova aba, `target="_blank"` com o mesmo `rel` e o nome acessível informa "abre em nova aba").
+**AC3 (link inteiro, nova aba, seguro).** Dado o `<a>`, então `href` é exatamente `https://anderflow.com` (sem `www`, caminho, consulta ou UTM), `target="_blank"`, `rel` contém `noopener` e `noreferrer`, `aria-label="Desenvolvido por Anderflow Labs — abre em nova aba"` e `title="Visitar Anderflow Labs — abre em nova aba"`; é um `<a>` simples (não `next/link`) e a assinatura inteira (símbolo e texto) é a área clicável.
 
-**AC4 (nome acessível e teclado).** Dado um leitor de tela ou o teclado, então o link tem nome acessível por seu texto visível (sem `aria-label` que o substitua), é alcançável por Tab, mostra foco visível nos dois temas e tem alvo de toque de pelo menos 24 por 24 px (WCAG 2.2, 2.5.8).
+**AC4 (acessibilidade e teclado).** Dado um leitor de tela, então o nome acessível do link é o `aria-label` do AC3, que contém o texto visível (WCAG 2.5.3), e o símbolo não é anunciado (`alt=""`). Dado o teclado, então o link é alcançável por Tab na ordem natural (fim da página), mostra foco visível usando o padrão de foco já usado no projeto (anel/contorno existente, sem cor nova) com contraste de pelo menos 3:1 contra cada fundo do AC6, e a área de toque tem pelo menos 44 px de altura (kit; supera o mínimo de 24 px da WCAG 2.5.8).
 
-**AC5 (rodapé público).** Dado qualquer página pública (home, `/blog`, `/blog/[slug]`, `/legal/*`, `/ferramentas`, as 7 ferramentas incluindo as contidas) e o `not-found`, quando carregada, então a assinatura aparece **uma única vez** dentro do `Footer` existente (o `Footer` renderiza o componente), na faixa inferior, sem alterar a linha de copyright, "Privacidade", `CookiePreferencesButton` e o aviso "Conteúdo educacional…" (a relação com a linha de copyright é a pergunta 6; padrão: linha própria, sem editar o texto existente).
+**AC5 (ativo oficial, byte a byte, com aviso).** Dado o repositório, então `web/public/brand/anderflow-af-fluido-symbol-mint.svg` existe e seu SHA-256 é `87b137f0092689b04e3bb0c1cc3102fe01485d98a6c2152c0482fb2fb472beb7` (2025 bytes, valor do `MANIFEST.json` do kit v2), verificado por teste unitário; `web/public/brand/AVISO-DE-USO.md` é cópia byte a byte do aviso do kit (SHA-256 `de232bd1c57fbd6e19a9b8b283819dbd997799728c41b806800be67af5fdf788`), também verificada por teste; nenhum outro ativo do kit (PNGs, logos completos, prévia, HTML) é copiado para o repositório. A imagem é servida como arquivo estático do próprio site (`src="/brand/anderflow-af-fluido-symbol-mint.svg"`, sem passar por `/_next/image` nem por otimizador) e não recebe `filter`, `mask`, `fill`/`color` sobreposto, `object-fit: cover`, recorte nem proporção forçada.
 
-**AC6 (contraste AA nos dois temas).** Dado o `Footer` (fundo marinho fixo) e o `LabShell` (claro e escuro), então a assinatura tem contraste de pelo menos 4,5:1 (texto) e 3:1 (foco e indicador de link) nos dois temas, medido com os helpers de contraste da ITER-005 (`web/tests/unit/iter005-contraste-*.test.ts`) e confirmado pelo axe do AC10; a cor **não** herda `rgba(200,230,215,0.28)`.
+**AC6 (cor do texto observando o fundo; símbolo sem recolorir).** Dado cada fundo real onde a assinatura aparece — rodapé público azul-marinho (`#0F2244` e `#091530`, os dois extremos do gradiente), área logada clara e escura (`LabShell`/conteúdo do `/lab` e `/portal`), telas de auth clara e escura, `error.tsx`, 404 (dentro do `Footer`) e `global-error.tsx` (`#f8fafc`) —, então o texto herda a cor do contexto (`color: inherit`) e "Desenvolvido por" e "Anderflow Labs" têm contraste de pelo menos 4,5:1 em cada um, medido em teste unitário com `web/tests/unit/support/contrast.ts`; onde a cor herdada não passar (é o caso esperado da faixa `rgba(200,230,215,0.28)` do `Footer`), o ponto de encaixe define a cor com um valor **já existente** no tema/rodapé que passe, sem cor de marca nova. O símbolo nunca é recolorido: suas razões contra cada fundo ficam registradas no teste e na story (ver "Medição prévia") e a legibilidade em fundo claro é conferida por screenshot (AC14), sem trocar o ativo.
 
-**AC7 (sem sobreposição).** Dado um viewport de 320 px de largura e um de desktop, quando o usuário rola até o fim, então a assinatura não fica coberta pelo `WhatsAppFloat` nem pelo `CookieBanner` (espaço inferior reservado ou posição que evite a sobreposição), sem quebrar o `mobile-layout.spec.ts`.
+**AC7 (rodapé público).** Dado qualquer página pública (home, `/blog`, `/blog/[slug]`, `/legal/*`, `/ferramentas`, as 7 ferramentas, inclusive as contidas) e a 404, quando carregada, então a assinatura aparece **uma única vez**, dentro do `Footer` (o `Footer` renderiza o componente), em **linha própria** na faixa inferior, sem alterar o texto nem a ordem do copyright, de "Privacidade", do `CookiePreferencesButton` e do aviso "Conteúdo educacional…".
 
-**AC8 (área logada e telas sem rodapé).** Dado qualquer página de `/lab/**` e `/portal`, então a assinatura aparece uma vez no fim do conteúdo (no `LabShell` para o lab; no `portal/layout.tsx` para o portal), sem alterar o menu, a navegação nem o `<main id="main-content">`. Dado `/auth/*`, `error.tsx` e `global-error.tsx`, então também exibem a assinatura (padrão até a resposta à pergunta 7: sim); no `global-error.tsx`, que não tem CSS global, o texto e a URL continuam vindo da mesma constante, com estilo inline equivalente.
+**AC8 (login, cadastro, recuperação).** Dado `/auth/login`, `/auth/cadastro`, `/auth/confirmar`, `/auth/recuperar-senha` e `/auth/redefinir-senha`, então a assinatura aparece uma vez, no fim do conteúdo, **sobre o mesmo fundo da página** medido no AC6 (não numa faixa de outra cor abaixo do contêiner `min-h-screen`), sem alterar formulários, captcha nem o `ThemeToggle`.
 
-**AC9 (guardrail que falha).** Dado um teste `node:test` que enumera do disco todos os `page.tsx` e `layout.tsx` de `web/src/app/` e as telas `not-found`, `error` e `global-error`, então ele **falha** se alguma página não tiver a assinatura por pelo menos um destes caminhos: a própria página ou layout ancestral renderiza `AnderflowSignature`, ou renderiza o `Footer` (que a contém), ou está em uma lista explícita de exceções com motivo (vazia ao fim da story, salvo decisão do dono). O teste tem **controle positivo** (a mesma regra aplicada a um fixture sem assinatura falha) e a página nova sem assinatura quebra o `npm test`.
+**AC9 (área logada).** Dado qualquer página de `/lab/**` e `/portal`, então a assinatura aparece uma vez, no fim do conteúdo de cada página (não fixa na barra lateral), no `LabShell` para o lab (recebida do `lab/layout.tsx` por prop ou `children`, porque o `LabShell` é cliente) e no `portal/layout.tsx` ou equivalente para o portal, sem alterar o menu, a navegação, o `<main id="main-content">` nem o fluxo de sair.
 
-**AC10 (E2E e axe onde o projeto já tem).** Dado o grupo E2E `public`, então: (a) um cenário em `public-smoke.spec.ts` (ou equivalente existente) confere a assinatura visível, com o `href` e o `rel` do AC3, em `/`, `/ferramentas`, uma ferramenta, `/blog`, `/legal/privacidade`, `/auth/login` e na 404; (b) o axe de `accessibility-axe.spec.ts` continua com **0 violações** nos cenários existentes (`a11y-scenarios.ts`) nos dois temas, sem novas exceções em `a11y-exceptions.json`. Para `/lab` e `/portal`, o E2E autenticado só roda com credencial (como `lab-crud.spec.ts`; skip por credencial é pré-existente): a cobertura obrigatória deles é o guardrail do AC9 e o teste de componente do AC11; **não há cenário axe de `/lab` hoje** (o corte do `/lab` da ITER-005 foi para a `ITER-005.1`, ainda não redigida) e esta story não o cria.
+**AC10 (erro e erro global).** Dado `error.tsx`, então ele renderiza `AnderflowSignature`. Dado `global-error.tsx` (sem CSS global), então ele exibe a mesma assinatura com `style` inline equivalente ao AC2 (única exceção permitida à regra "sem `style`", já aceita pela CSP `style-src 'unsafe-inline'`), com `href`, `target`, `rel`, `aria-label`, `title`, textos e `src` vindos da constante do AC1, e texto com contraste de pelo menos 4,5:1 sobre `#f8fafc`.
 
-**AC11 (teste do componente e da constante).** Dado `renderToStaticMarkup` do componente, então o teste afirma: o texto exato, `href`, `rel` com `noopener` e `noreferrer`, ausência de `<img>`, `<script>`, `<iframe>`, `style` externo e de `data-*` de rastreio, e que a string "Anderflow" não existe em nenhum outro arquivo de `web/src/` (AC1).
+**AC11 (só telas, sem duplicar).** Dado o diff, então nenhum módulo de laudo, PDF, exportação (CSV/XLSX) ou e-mail importa o componente ou a constante; a assinatura tem `print:hidden` (não sai na impressão do navegador); e nenhuma tela exibe mais de uma assinatura (a 404, que já monta o `Footer`, não ganha uma segunda; nenhuma página com `Footer` fica sob layout que também a renderize).
 
-**AC12 (não regressão de segurança, SEO e clínico).** Dado o diff da story, então: `web/src/lib/security-headers.ts` e `web/tests/unit/iter003-csp-*.test.ts` sem diff; nenhum `metadata`, `robots` ou `noindex` alterado; nenhuma calculadora, `ClinicalReviewNotice` ou aviso de responsabilidade alterado; o HTML pré-renderizado de uma página estática (ex.: `/legal/termos`) continua estático no `npm run build` (a rota não passa a dinâmica) e o `sitemap` não muda.
+**AC12 (crédito secundário e não interferência).** Dado qualquer tela, então a marca Vet do Rim continua em destaque (o logo Vet do Rim no `Footer`, no topo das telas de auth e na barra do `LabShell` mantém tamanho e posição; a assinatura é menor e vem depois); `web/src/lib/security-headers.ts` e `web/tests/unit/iter003-csp-*.test.ts` sem diff; nenhuma fonte, script, biblioteca ou recurso remoto novo; `ClinicalReviewNotice`, aviso de responsabilidade, `noindex`, `metadata`, `robots` e `sitemap` sem diff; o HTML de uma página estática (ex.: `/legal/termos`) continua pré-renderizado no `npm run build`.
 
-**AC13 (gates).** Dado o fim da story, então `npm run lint`, `npm run typecheck` e `npm test` (com piso de cobertura) passam; o piso não é rebaixado; `npm run build` passa.
+**AC13 (sem sobreposição com os flutuantes).** Dado 320 px, 375 px e desktop, quando o usuário rola até o fim, então a assinatura não fica coberta pelo `WhatsAppFloat` nem pelo `CookieBanner` (com o banner aberto, a assinatura fica alcançável depois de fechá-lo ou visível acima dele), sem quebrar `mobile-layout.spec.ts`.
+
+**AC14 (conferência em celular e desktop, com evidência).** Dado 320 px, 375 px e 1280 px, então, em `/`, uma ferramenta, `/auth/login` (tema claro e escuro), a 404 e uma tela de `error`: a imagem carrega (`naturalWidth > 0`), o clique abre nova aba com destino `https://anderflow.com` (destino interceptado no teste, sem rede externa no CI), o foco por Tab é visível, nada é cortado e não há rolagem horizontal (`scrollWidth <= clientWidth`); o @dev anexa screenshots da assinatura nos fundos escuro (rodapé azul-marinho, auth escuro) e claro (auth claro, erro) em `docs/qa/evidencias/SITE-001/` e cita-os na story. `/lab` e `/portal` (claro e escuro) entram com conta de teste sem dados reais; sem credencial, a lacuna fica registrada (Dependências). Screenshots sem PII.
+
+**AC15 (guardrail que falha).** Dado um teste `node:test` que enumera do disco todos os `page.tsx` de `web/src/app/` e as telas `not-found`, `error` e `global-error`, então ele **falha** se alguma não tiver a assinatura por exatamente um caminho (a própria tela, um layout ancestral ou o `LabShell` renderiza `AnderflowSignature`; ou renderiza o `Footer`; ou, só no `global-error`, usa a constante); falha também se houver dois caminhos (duplicata), se o SVG ou o aviso divergirem do SHA-256 do AC5, se os literais do AC1 aparecerem fora da constante ou se o componente tiver `style=`. Exceções só em lista explícita com motivo (`lab/loading.tsx`, tela transitória). O teste tem **controle positivo** (a regra aplicada a um fixture sem assinatura falha), e uma página nova sem assinatura quebra o `npm test`.
+
+**AC16 (teste do componente).** Dado `renderToStaticMarkup(<AnderflowSignature />)`, então o teste afirma: os dois textos exatos; `href`, `target`, `rel`, `aria-label` e `title` do AC3; um único `<img>` com `src` `/brand/anderflow-af-fluido-symbol-mint.svg`, `alt=""` e largura 40; a classe `print:hidden`; ausência de `<script>`, `<iframe>`, `<svg>` inline, atributo `style`, manipuladores `on*` e `data-*` de rastreio.
+
+**AC17 (E2E e axe no grupo público).** Dado o grupo E2E `public`, então (a) um cenário em `public-smoke.spec.ts` (ou equivalente existente) confere a assinatura visível, uma vez, com `href`, `target`, `rel` e nome acessível do AC3, em `/`, `/ferramentas`, uma ferramenta, `/blog`, `/legal/privacidade`, `/auth/login` e a 404; (b) o axe de `accessibility-axe.spec.ts` segue com **0 violações** nos cenários de `a11y-scenarios.ts`, nos dois temas, sem nova exceção em `a11y-exceptions.json`. Não há cenário axe de `/lab` hoje (depende de `ITER-005.1`); esta story não o cria.
+
+**AC18 (gates).** Dado o fim da story, então `npm run lint`, `npm run typecheck`, `npm test` (com piso de cobertura, sem rebaixar) e `npm run build` passam.
 
 ## Decisões
 
-Padrões até a resposta do dono (o @dev usa o padrão; mudar depois é trivial porque o texto e a URL são constantes):
+Decisões do dono (respostas literais e kit, nas duas últimas seções):
 
-- `[AUTO-DECISION]` Padrão da pergunta 1 → `https://anderflow.com` (sem `www`), exatamente o domínio que o dono escreveu, com esquema `https` (razão: link externo seguro; o dono não deu `www` nem caminho).
-- `[AUTO-DECISION]` Padrão da pergunta 2 → mesma aba (razão: o dono não pediu nova aba; `noopener noreferrer` vale nos dois casos).
-- `[AUTO-DECISION]` Padrão das perguntas 3, 4 e 5 → **não** entra em impressão/PDF, e-mails transacionais, laudos, PDFs, CSV e XLSX gerados; só páginas de tela (razão: o dono disse "página e ferramenta", "rodapé e área logada"; PDFs e laudos são documentos clínicos e e-mails saem de Supabase/Resend fora do código do site; a decisão segura é não tocar).
-- `[AUTO-DECISION]` Padrão da pergunta 6 → linha própria no rodapé, sem editar a linha "© {ano} Vet do Rim…" (razão: não alterar texto jurídico existente sem pedido).
-- `[AUTO-DECISION]` Padrão da pergunta 7 → `/auth/*`, `error.tsx`, `global-error.tsx` e a 404 também têm a assinatura (razão: "todas as páginas").
-- `[AUTO-DECISION]` Encaixe no código → `Footer` renderiza o componente (cobre as 13 páginas públicas e a 404 sem tocar cada página); `LabShell`, `auth/layout.tsx`, `portal/layout.tsx`, `error.tsx` e `global-error.tsx` o renderizam diretamente (razão: um ponto por região, nenhuma página repetida). Alternativa descartada: colocar no layout raiz, porque duplicaria no `Footer` e apareceria dentro de `global-error`, que substitui o layout raiz.
-- `[AUTO-DECISION]` Teste de cobertura por enumeração do disco, não por lista fixa (razão: página nova sem assinatura falha sozinha).
+- Link `https://anderflow.com` (resposta 1 e kit), **nova aba** com `rel="noopener noreferrer"` (resposta 2 e kit).
+- Login, cadastro, erro e 404 levam a assinatura (resposta 3).
+- Área logada: no fim do conteúdo de cada página (resposta 4).
+- Rodapé: linha própria, sem mexer no copyright (resposta 5).
+- Só telas: nada em laudos, PDFs, exportações, impressão nem e-mails (resposta 6).
+- Assinatura com o símbolo do kit, "observando a cor de fundo", conferida "no celular e desktop", preservando a identidade do projeto (mensagem e pedido do kit).
+
+Decisões de desenho do @po (`[AUTO-DECISION]`, dentro do que o kit permite):
+
+- `[AUTO-DECISION]` Versão do kit → só a **compacta** (símbolo de 40 px + texto), em todas as telas (razão: o `LEIA-ME` a define como padrão e manda usar a compacta "quando não couber"; os rodapés e o fim de página do lab são estreitos em 320 px; o logo completo fica como opção do dono, pergunta 2).
+- `[AUTO-DECISION]` Estilo → classes Tailwind no componente; `style` inline só no `global-error.tsx` (razão: a CSP permite `style` inline, mas a convenção do projeto, fixada por guardrails, proíbe `style={{` em componentes novos e usa tokens de tema; o `global-error` não carrega CSS).
+- `[AUTO-DECISION]` Cor do texto → herdar do contexto; onde a herdada reprovar 4,5:1, o encaixe usa uma cor já existente que passe (razão: o kit manda herdar e preservar contraste; o dono pediu ajuste à cor de fundo; nenhuma cor nova).
+- `[AUTO-DECISION]` Símbolo em fundo claro → usar o original (decorativo, `alt=""`), registrar a medição (1,84 a 1,92:1) e perguntar ao dono (pergunta 1) (razão: o kit proíbe recolorir e o pedido manda não decidir a marca pelo dono).
+- `[AUTO-DECISION]` Ativo servido de `web/public/brand/` como arquivo estático, sem `/_next/image` (razão: garante bytes idênticos ao kit e dispensa mudança de `images` no `next.config.ts`).
+- `[AUTO-DECISION]` `AVISO-DE-USO.md` copiado ao lado do SVG em `web/public/brand/` (razão: o aviso acompanha o ativo, sem PII; fica publicamente acessível em `/brand/AVISO-DE-USO.md`, o que é coerente com o conteúdo).
+- `[AUTO-DECISION]` `print:hidden` no componente (razão: resposta 6, "nada em impressão").
+- `[AUTO-DECISION]` `title` do `COPIAR_ASSINATURA.html` mantido (razão: faz parte do trecho oficial; não altera o nome acessível).
+- `[AUTO-DECISION]` Encaixe → `Footer` (13 páginas e 404), telas de auth, `LabShell` (via `lab/layout.tsx`), portal, `error.tsx`, `global-error.tsx` (razão: um ponto por região, sem repetir por página). Layout raiz descartado: duplicaria com o `Footer` e não cobre `global-error`.
+- `[AUTO-DECISION]` Guardrail por enumeração do disco, com detecção de duplicata (razão: página nova sem assinatura falha sozinha; o kit proíbe duplicatas).
 
 ## Fora de escopo
 
-- E-mail de suporte do rodapé (decisão separada ainda não tomada) e qualquer outro texto do `Footer`.
-- Logo, ícone, slogan, cor de marca ou página "Sobre a Anderflow".
+- Logo completo `anderflow-labs-af-fluido-light`/`-dark` (280 px) em qualquer tela (opção do dono, pergunta 2) e os PNGs do kit.
+- E-mail de suporte do rodapé e qualquer outro texto do `Footer`.
+- Slogan, cor de marca nova ou página "Sobre a Anderflow".
 - Rastreamento de cliques, UTM, parâmetros de referência no link.
-- Assinatura em laudos, PDFs, planilhas exportadas, CSV/XLSX, impressão e e-mails (ver padrão acima; só entram por decisão do dono).
+- Assinatura em laudos, PDFs, planilhas exportadas, CSV/XLSX, impressão e e-mails.
 - Cenário axe de `/lab` e `/portal` autenticados (depende de `ITER-005.1`).
-- Troca ou criação de domínio, `robots`, `sitemap`, `metadata` de autoria (`authors`/`creator` do layout raiz ficam como estão).
+- Domínio, `robots`, `sitemap`, `metadata` de autoria (`authors`/`creator` do layout raiz ficam como estão).
 - Qualquer mudança nas calculadoras, inclusive as contidas.
+- Conferir a disponibilidade de `https://anderflow.com` (o kit registra que não foi confirmada; o endereço é decisão do dono).
 
 ## CodeRabbit Integration
 
-> **CodeRabbit Integration**: habilitado em `core-config.yaml`, **indisponível neste ambiente** (a CLI só roda em WSL). Revisão manual do @qa em QA Results, com foco em: texto e URL só na constante; `rel` do link; nenhum script, imagem ou rastreador; `security-headers.ts` sem diff; páginas estáticas continuam estáticas; avisos clínicos e `noindex` intactos.
+> **CodeRabbit Integration**: habilitado em `core-config.yaml`, **indisponível neste ambiente** (a CLI só roda em WSL). Revisão manual do @qa em QA Results, com foco em: SHA-256 do SVG e do aviso; textos e URL só na constante; `target`/`rel`/`aria-label`; nenhum `style` fora do `global-error`; nenhum script, fonte, recurso remoto ou rastreador; `security-headers.ts` sem diff; páginas estáticas continuam estáticas; avisos clínicos e `noindex` intactos; sem duplicata.
 
 **Story Type Analysis**
-- **Primary Type**: Frontend (componente transversal).
-- **Secondary Type(s)**: Accessibility, Security/Privacy (link externo, CSP), Testing (guardrail).
-- **Complexity**: S.
+- **Primary Type**: Frontend (componente transversal com ativo de marca).
+- **Secondary Type(s)**: Accessibility, Security/Privacy (link externo, CSP), Testing (guardrail, E2E).
+- **Complexity**: M.
 
 **Specialized Agents**
 - Primário: @dev (pre-commit), @qa (gate).
-- Consulta: @ux-design-expert (posição no `LabShell` e espaço contra os flutuantes). **Dono** (perguntas). @devops só para push/PR, com confirmação do dono.
+- Consulta: @ux-design-expert (posição no `LabShell` e nas telas de auth; espaço contra os flutuantes). **Dono** (perguntas restantes). @devops só para push/PR, com confirmação do dono.
 
 **Quality Gates (manuais)**
 - [ ] Pre-Commit (@dev): `lint`, `typecheck`, `test` a cada AC.
@@ -150,55 +184,60 @@ Padrões até a resposta do dono (o @dev usa o padrão; mudar depois é trivial 
 
 **Self-Healing Configuration**: @dev light, máximo de 2 iterações, filtro CRITICAL; sem CLI, o equivalente é o QA Loop do @qa (máx. 5).
 
-**Focus Areas**: nenhuma marca inventada; um único texto; link seguro; sem rastreador; CSP e `noindex` intactos; avisos clínicos intactos.
+**Focus Areas**: ativo intacto; marca só do kit; link seguro em nova aba; contraste do texto por fundo; sem rastreador; CSP e `noindex` intactos; avisos clínicos intactos; sem duplicata.
 
 ## Tasks / Subtasks
 
-- [ ] **T1 (AC1, AC2, AC3, AC11).** Criar a constante `web/src/lib/site-signature.ts` (texto e URL) e o componente `web/src/components/ui/AnderflowSignature.tsx` (Server Component, só `<p>` e `<a>`), com teste de componente por `renderToStaticMarkup`.
-- [ ] **T2 (AC5, AC6, AC7).** Renderizar o componente no `Footer`; medir contraste nos dois temas e reservar espaço contra `WhatsAppFloat` e `CookieBanner`.
-- [ ] **T3 (AC8).** Renderizar no `LabShell` (fim do conteúdo), `portal/layout.tsx`, `auth/layout.tsx`, `error.tsx` e `global-error.tsx` (estilo inline, mesma constante).
-- [ ] **T4 (AC9, AC12).** Guardrail `web/tests/unit/guardrails/assinatura-anderflow.test.ts`: enumeração do disco, controle positivo, `security-headers.ts` sem a string, "Anderflow" só na constante, nenhuma exceção.
-- [ ] **T5 (AC10).** Cenário no E2E `public` (`public-smoke.spec.ts`) e conferência de que o axe segue em 0 violações; adicionar a rota à lista de `a11y-scenarios.ts` só se faltar cobertura (`/legal/*`).
-- [ ] **T6 (AC13).** Rodar `lint`, `typecheck`, `test` (piso), `build`; checar `coverage-floor.json` se o arquivo novo de `src/lib` exigir entrada (`coverage-floor.test.ts`).
-- [ ] **T7.** Atualizar `docs/STATUS.md` e `docs/README.md` (linha da story) e a File List; `graphify update .`.
+- [ ] **T1 (AC5).** Copiar do kit só `assets/brand/anderflow-af-fluido-symbol-mint.svg` e `AVISO-DE-USO.md` para `web/public/brand/`; conferir os SHA-256 do `MANIFEST.json` antes de commitar.
+- [ ] **T2 (AC1 a AC4, AC16).** Criar `web/src/lib/site-signature.ts` (constante) e `web/src/components/ui/AnderflowSignature.tsx` (Server Component, classes Tailwind, `print:hidden`), com teste de componente por `renderToStaticMarkup`.
+- [ ] **T3 (AC6, AC7, AC13).** Renderizar no `Footer` em linha própria; medir o contraste do texto nos dois extremos do marinho e escolher cor existente se a herdada reprovar; reservar espaço contra `WhatsAppFloat` e `CookieBanner`.
+- [ ] **T4 (AC6, AC8 a AC10).** Encaixar nas telas de auth (sobre o fundo da página), no `LabShell` (via `lab/layout.tsx`), no portal, em `error.tsx` e em `global-error.tsx` (estilo inline, mesma constante); medir o contraste em cada fundo, claro e escuro.
+- [ ] **T5 (AC11, AC12, AC15).** Guardrail `web/tests/unit/guardrails/assinatura-anderflow.test.ts`: enumeração do disco, exatamente um caminho por tela, controle positivo, SHA-256, literais do AC1 só na constante, sem `style` no componente, nenhum import em módulos de laudo/PDF/exportação/e-mail, exceção só `lab/loading.tsx`.
+- [ ] **T6 (AC14, AC17).** Cenários no E2E `public` (visibilidade, atributos, imagem carregada, nova aba interceptada, foco, sem rolagem horizontal em 320/375/1280) e axe em 0 violações; screenshots em `docs/qa/evidencias/SITE-001/`.
+- [ ] **T7 (AC18).** Rodar `lint`, `typecheck`, `test` (piso), `build`; checar `coverage-floor.json` se o arquivo novo de `src/lib` exigir entrada (`coverage-floor.test.ts`).
+- [ ] **T8.** Atualizar `docs/STATUS.md` e `docs/README.md` (linha da story) e a File List; `graphify update .`.
 
 ## Dev Notes
 
-- Ler primeiro `web/AGENTS.md` e o guia de layouts do Next 16 em `web/node_modules/next/dist/docs/`.
-- `StaticDocumentTheme`/`NonceDocumentTheme`: o componente não pode ler `headers()`; é Server Component puro, então serve às duas classes da CSP.
-- `LabShell` é `'use client'`: um Server Component importado por ele só funciona como filho passado por `children`/prop. Se o import direto não for permitido, passar a assinatura renderizada pelo `lab/layout.tsx` como prop (`footer`) ou mover o componente para uma variante sem hooks importável do cliente. O @dev escolhe; o teste do AC9 cobre as duas formas.
-- `global-error.tsx` substitui o layout raiz e não carrega `globals.css`: usar estilo inline equivalente, texto e URL da constante.
-- O `Footer` usa cores inline fixas (fundo marinho); a assinatura nele precisa de cor própria que passe em 4,5:1, e o `LabShell` usa tokens com `dark:`.
-- Guardrails existentes que leem o `Footer`: `web/tests/unit/guardrails/ui-e-textos.test.ts` (logo WebP e `loading="eager"`); não quebrar.
-- Não usar `next/link` para o destino externo (é navegação fora do app; `<a>` simples com `rel`).
+- Ler primeiro `web/AGENTS.md` e os guias de layout e de imagem do Next 16 em `web/node_modules/next/dist/docs/`.
+- `<img>` simples ou `next/image` com `unoptimized`: os dois cumprem o AC5 se o `src` final for `/brand/anderflow-af-fluido-symbol-mint.svg`. Se o ESLint (`@next/next/no-img-element`) avisar, `LaudoUploader.tsx` já tem precedente de `<img>`; não desligar a regra globalmente. Para evitar salto de layout, pode declarar `width={40}` e `height={28}` (proporção 489×340 ≈ 40×27,8) desde que o CSS mantenha `height: auto` (sem distorção).
+- Medidas do kit em Tailwind: `text-[11px] font-normal` / `text-sm font-semibold underline underline-offset-[3px]`, `gap-2.5`, `min-h-11`, `py-2`, `leading-[1.4]`, `rounded`, `max-w-full`, `inline-flex flex-wrap items-center`, `[overflow-wrap:anywhere]`, `shrink-0 basis-10 w-10 h-auto block`.
+- `StaticDocumentTheme`/`NonceDocumentTheme`: o componente não lê `headers()`; Server Component puro serve às duas classes da CSP.
+- `LabShell` é `'use client'`: passar a assinatura renderizada pelo `lab/layout.tsx` como prop (ex.: `footer`) ou `children`; o componente não tem hooks nem handlers, então também é importável do cliente, mas a prop evita incluí-lo no bundle cliente.
+- `Footer`: a faixa inferior tem `color: rgba(200,230,215,0.28)`; colocar a assinatura numa linha própria fora desse `<div>` ou com cor própria que passe. Cores já usadas no próprio `Footer` (ex.: `rgba(220,235,255,0.72)`, linha ~90) são candidatas; medir antes.
+- `global-error.tsx` substitui o layout raiz e não carrega `globals.css`: `style` inline equivalente ao kit, valores da constante, cor do texto que passe sobre `#f8fafc` (ex.: `#475569`, já usado no arquivo; medir).
+- Guardrails existentes que leem o `Footer`: `web/tests/unit/guardrails/ui-e-textos.test.ts` (logos Vet do Rim e `loading="eager"`); não quebrar.
+- `a11y-scenarios.ts`: adicionar rota só se faltar cobertura de alguma tela do AC17.
 
 ## Testing
 
-- Unitário: `web/tests/unit/guardrails/assinatura-anderflow.test.ts` (AC9, AC12) e `web/tests/unit/assinatura-anderflow-componente.test.ts` (AC1 a AC3, AC11); contraste com os helpers da ITER-005 (AC6).
-- E2E `public`: `web/tests/e2e/public-smoke.spec.ts` (AC10 a) e axe existente (AC10 b).
-- Mutações mínimas que o @qa deve ver mortas: remover a assinatura de um layout; trocar o `rel`; hardcodar o texto em um segundo arquivo; adicionar `<img>` ou `<script>`; incluir a string em `security-headers.ts`; criar `page.tsx` sem assinatura.
-- Sem integração com banco; sem PII nos fixtures.
+- Unitário: `web/tests/unit/guardrails/assinatura-anderflow.test.ts` (AC5, AC11, AC12, AC15), `web/tests/unit/assinatura-anderflow-componente.test.ts` (AC1 a AC4, AC16), contraste com `tests/unit/support/contrast.ts` (AC6, AC10).
+- E2E `public`: `web/tests/e2e/public-smoke.spec.ts` (AC17 a), axe existente (AC17 b), `mobile-layout.spec.ts` (AC13, AC14).
+- Mutações mínimas que o @qa deve ver mortas: remover a assinatura de um encaixe; duplicá-la numa página com `Footer`; trocar o `rel` ou o `target`; alterar um byte do SVG; hardcodar o texto em um segundo arquivo; adicionar `style=` ao componente; adicionar `<script>`; importar o componente num módulo de PDF; criar `page.tsx` sem assinatura.
+- Sem integração com banco; sem PII em fixtures nem em screenshots.
 
 ## Riscos
 
 | # | Risco | Mitigação |
 |---|---|---|
-| R1 | Contraste insuficiente no `Footer` (a linha atual parece abaixo de AA) | AC6 mede; cor própria; sem herdar |
-| R2 | `WhatsAppFloat` e `CookieBanner` cobrem a assinatura em telas pequenas | AC7 e `mobile-layout.spec.ts` |
-| R3 | Layout cliente (`LabShell`) não importa Server Component | Dev Notes: passar por prop/children |
-| R4 | `global-error.tsx` sem CSS | Estilo inline; mesma constante |
-| R5 | Página nova nasce sem assinatura | Guardrail por enumeração do disco (AC9) |
-| R6 | Vazamento de referrer ou aba aberta ao link | `noopener noreferrer`, sem `target` por padrão |
-| R7 | Alguém "melhorar" com logo ou tracker | Restrições 1 e 3; mutações do @qa |
-| R8 | Confusão com o `authors`/`creator` do `metadata` | Fora de escopo explícito |
+| R1 | Texto herda a cor de baixo contraste da faixa do `Footer` | AC6 mede por fundo; cor existente que passe |
+| R2 | Símbolo mint pouco legível em fundo claro (1,84 a 1,92:1) | Decorativo; screenshot (AC14); pergunta 1 ao dono; sem recolorir |
+| R3 | `WhatsAppFloat` e `CookieBanner` cobrem a assinatura em telas pequenas | AC13 e `mobile-layout.spec.ts` |
+| R4 | Layout cliente (`LabShell`) | Dev Notes: prop/children |
+| R5 | `global-error.tsx` sem CSS | `style` inline, mesma constante (AC10) |
+| R6 | Ativo alterado por otimizador ou edição | SHA-256 no teste (AC5, AC15); sem `/_next/image` |
+| R7 | Página nova nasce sem assinatura ou com duas | Guardrail por enumeração com detecção de duplicata (AC15) |
+| R8 | Nova aba sem proteção | `rel="noopener noreferrer"` (AC3); teste do componente |
+| R9 | Alguém "melhorar" com logo completo, cor nova ou tracker | Restrições 1 a 4; mutações do @qa |
+| R10 | Uso dos ativos fora do autorizado | `AVISO-DE-USO.md` junto do SVG (AC5) |
 
 ## Complexidade
 
-**S.** Um componente e uma constante, 5 pontos de encaixe, 2 testes novos e um cenário E2E. O esforço está no contraste, no espaço contra os flutuantes e no guardrail por enumeração.
+**M.** Um ativo, um componente, uma constante, 6 pontos de encaixe (um deles com estilo inline), contraste por fundo, 2 testes unitários novos, cenários E2E e screenshots em três larguras. O esforço está no contraste por fundo, no espaço contra os flutuantes, nas telas de auth (fundo por página) e no guardrail com detecção de duplicata.
 
 ## Validação do SM (story-draft-checklist)
 
-**Data:** 2026-12-04 · **Validador:** @sm (River), modo autônomo · **Resultado: READY com ressalvas** (para o @po).
+**Data:** 2026-12-04 · **Validador:** @sm (River), modo autônomo · **Resultado: READY com ressalvas** (para o @po). Registro histórico; os ACs citados são da versão 0.1 (substituídos na 0.2).
 
 | Seção | Resultado | Observação |
 |---|---|---|
@@ -210,38 +249,57 @@ Padrões até a resposta do dono (o @dev usa o padrão; mudar depois é trivial 
 | 6. Testes e gates | PASS | Unitário, componente, E2E `public`, axe; gates do projeto |
 | Artigo IV (No Invention) | PASS | Único texto e única URL vieram do dono; "https://" e "sem www" são **padrão provisório** marcado como pergunta 1 |
 
-**Ressalvas para o @po:** (1) a contagem autoritativa (29 `page.tsx`; 13 com `Footer`, 16 sem) é recalculada pelo guardrail do AC9. (2) AC8 inclui `/auth/*`, `error` e `global-error` por leitura literal de "todas as páginas" (pergunta 7). (3) Não há axe de `/lab` hoje (AC10).
+**Ressalvas para o @po:** (1) a contagem autoritativa (29 `page.tsx`; 13 com `Footer`, 16 sem) é recalculada pelo guardrail. (2) Auth, `error` e `global-error` por leitura literal de "todas as páginas". (3) Não há axe de `/lab` hoje.
+
+## Validação do PO (`*validate-story-draft`, checklist de 10 pontos)
+
+**Data:** 2026-12-04 · **Validador:** @po (Pax), modo YOLO · **Decisão: GO, 9/10** · Status Draft → Ready.
+
+| # | Critério | Resultado | Evidência |
+|---|---|---|---|
+| 1 | Título claro e objetivo | PASS | Diz o quê (assinatura Anderflow) e onde (públicas e área logada) |
+| 2 | Descrição completa | PASS | Story atualizada com o kit; Contexto com estado do código, CSP, convenção de estilo e medição do símbolo |
+| 3 | ACs testáveis | PASS | 18 ACs Dado/Então, cada um com verificação (teste unitário, guardrail, E2E, axe, SHA-256, screenshot) |
+| 4 | Escopo bem definido | PASS | Restrições 1 a 11 e Fora de escopo (logo completo, PNGs, documentos, e-mails, calculadoras) |
+| 5 | Dependências mapeadas | PASS | Kit (com HALT se ausente), `HOMOL-001.2`, `ITER-006.1`, credencial de teste para `/lab` |
+| 6 | Estimativa de complexidade | PASS | M, com justificativa (subiu de S: ativo, contraste por fundo, evidências) |
+| 7 | Valor de negócio | PASS | Crédito de desenvolvimento pedido pelo dono, secundário à marca Vet do Rim |
+| 8 | Riscos documentados | PASS | R1 a R10, inclusive o símbolo em fundo claro e a integridade do ativo |
+| 9 | Critério de pronto | PASS | AC18 (gates), guardrail (AC15), E2E/axe (AC17), evidências (AC14) |
+| 10 | Alinhamento com a fonte | PARTIAL | Tudo rastreia às respostas e ao kit; resta a decisão do dono sobre o símbolo mint em fundo claro (pergunta 1, com padrão que não bloqueia) |
+
+**Anti-alucinação:** caminhos conferidos no disco (29 `page.tsx`, layouts, `lab/loading.tsx`, `security-headers.ts` com `img-src 'self'` e `style-src 'unsafe-inline'`, guardrails que proíbem `style={{`, `tests/unit/support/contrast.ts`); SHA-256 do SVG e do aviso recalculados sobre os arquivos extraídos e iguais ao `MANIFEST.json`; razões do símbolo calculadas pela fórmula WCAG. Nenhum valor de marca fora do kit.
+
+**Should-fix resolvidos nesta revisão:** AC2 antigo ("sem imagem/logo") substituído pela forma compacta do kit; AC3 com nova aba; AC4 antigo ("sem `aria-label`") trocado pelo nome acessível do kit (contém o texto visível); alvo de toque 24 → 44 px; ativo com SHA-256; impressão excluída; duplicata detectada; perguntas respondidas removidas.
+
+**Executor:** @dev (frontend) com gate do @qa, executor ≠ revisor. CodeRabbit indisponível; revisão manual.
 
 ## File List
 
 _(prevista; o @dev atualiza.)_
 
-- **Criar:** `web/src/lib/site-signature.ts`; `web/src/components/ui/AnderflowSignature.tsx`; `web/tests/unit/assinatura-anderflow-componente.test.ts`; `web/tests/unit/guardrails/assinatura-anderflow.test.ts`.
-- **Modificar (código):** `web/src/components/marketing/Footer.tsx`; `web/src/components/lab/LabShell.tsx` (e `web/src/app/lab/layout.tsx` se a assinatura entrar por prop); `web/src/app/portal/layout.tsx`; `web/src/app/auth/layout.tsx`; `web/src/app/error.tsx`; `web/src/app/global-error.tsx`.
-- **Modificar (testes):** `web/tests/e2e/public-smoke.spec.ts`; `web/tests/e2e/a11y-scenarios.ts` (só se faltar rota); `web/tests/coverage-floor.json` (só se o teste de piso exigir).
+- **Criar:** `web/public/brand/anderflow-af-fluido-symbol-mint.svg`; `web/public/brand/AVISO-DE-USO.md`; `web/src/lib/site-signature.ts`; `web/src/components/ui/AnderflowSignature.tsx`; `web/tests/unit/assinatura-anderflow-componente.test.ts`; `web/tests/unit/guardrails/assinatura-anderflow.test.ts`; `docs/qa/evidencias/SITE-001/*.png`.
+- **Modificar (código):** `web/src/components/marketing/Footer.tsx`; `web/src/components/lab/LabShell.tsx` e `web/src/app/lab/layout.tsx`; `web/src/app/portal/layout.tsx` (ou `portal/page.tsx`, se o fundo exigir); `web/src/app/auth/layout.tsx` ou o contêiner das páginas de `/auth/*` (o que garantir o fundo da página, AC8); `web/src/app/error.tsx`; `web/src/app/global-error.tsx`.
+- **Modificar (testes):** `web/tests/e2e/public-smoke.spec.ts`; `web/tests/e2e/mobile-layout.spec.ts` (se for o lugar das larguras); `web/tests/e2e/a11y-scenarios.ts` (só se faltar rota); `web/tests/coverage-floor.json` (só se o piso exigir).
 - **Modificar (documentos):** `docs/STATUS.md`, `docs/README.md`, esta story.
-- **Diff vazio esperado:** `web/src/lib/security-headers.ts`, `web/src/proxy.ts`, `web/src/components/ferramentas/ClinicalReviewNotice.tsx`, calculadoras, `supabase/`, `.aiox-core/core/`, `metadata` e `robots` de qualquer página.
+- **Diff vazio esperado:** `web/src/lib/security-headers.ts`, `web/src/proxy.ts`, `web/next.config.ts`, `web/src/components/ferramentas/ClinicalReviewNotice.tsx`, calculadoras, módulos de laudo/PDF/exportação, `supabase/`, `.aiox-core/core/`, `metadata` e `robots` de qualquer página.
 
 ## Change Log
 
 | Data | Versão | Descrição | Autor |
 |---|---|---|---|
 | 2026-12-04 | 0.1 | Rascunho a partir do pedido do dono e das três respostas dele; mapa de layouts e páginas levantado no código | @sm (River) |
+| 2026-12-04 | 0.2 | ACs reescritos com as respostas do dono e o kit v2 (forma compacta com símbolo, nova aba, ativo com SHA-256, cor por fundo, telas, conferência 320/375/desktop, guardrail com duplicata, aviso de uso); perguntas respondidas removidas | @po (Pax) |
+| 2026-12-04 | 0.3 | Validated GO (9/10) — Status: Draft → Ready | @po (Pax) |
 
 ## Perguntas abertas ao dono
 
-Nenhuma bloqueia o início; a coluna "Padrão até a resposta" é o que o @dev implementa.
+As perguntas 1 a 8 da versão 0.1 foram respondidas (ver as duas seções seguintes). Restam duas; nenhuma bloqueia, e a coluna "Padrão até a resposta" é o que o @dev implementa.
 
 | # | Pergunta | Padrão até a resposta |
 |---|---|---|
-| 1 | Forma exata do link: `https://anderflow.com`, `https://www.anderflow.com` ou outra (com caminho)? | `https://anderflow.com` |
-| 2 | O link abre em nova aba ou na mesma? | Mesma aba, com `rel="noopener noreferrer"` |
-| 3 | Páginas de impressão ou PDF (ex.: impressão do navegador, PDF da planilha laboratorial) levam a assinatura? | Não |
-| 4 | E-mails transacionais (confirmação de conta, recuperação de senha) levam a assinatura? | Não |
-| 5 | A assinatura aparece também dentro de laudos e PDFs gerados e nas exportações CSV/XLSX? | **Não**, só páginas de tela (padrão seguro: documentos clínicos ficam sem marca de terceiro) |
-| 6 | Relação com a linha "© {ano} Vet do Rim. Todos os direitos reservados.": linha separada, ao lado, ou unir as duas? | Linha própria, sem editar o copyright |
-| 7 | Telas de login/cadastro/recuperação, de erro e a 404 também levam a assinatura? (O pedido diz "todas as páginas".) | Sim, todas |
-| 8 | Na área logada, onde: no fim do conteúdo de cada página, ou fixa na barra lateral do Lab? | Fim do conteúdo (não fixa), a confirmar com o @ux-design-expert |
+| 1 | O símbolo menta (`#70CBB9`) fica com contraste baixo em fundo claro (1,84 a 1,92:1 contra branco e `#F8FAFC`; acima de 8:1 nos fundos escuros). Nas telas claras (login claro, erro, área logada clara), mantém o símbolo como está, ou você manda uma variante oficial para fundo claro? | Símbolo original em todos os fundos, sem recolorir; o texto leva o nome. Screenshots do AC14 vão para você conferir |
+| 2 | O logo completo (`light`/`dark`, 280 px) deve entrar em algum lugar (por exemplo, o rodapé público no desktop), ou fica só a versão compacta? | Só a compacta, em todas as telas |
 
 ## Respostas do dono às perguntas abertas (2026-12-04, literal)
 

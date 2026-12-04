@@ -18,15 +18,27 @@
  *   diluente), em vez de receber o volume final truncado em 2 casas; diluente 0 = sem diluição
  *   (resposta do dono "1 sim", 2026-12-04). Muda a entrada do motor e o veredito de um caso antes
  *   recusado (diluente 0 com dose sem decimal exato); nenhum valor esperado dos 88 + 63 golden muda.
- *   Versão a assinar.
+ *   Aprovação dos textos e assinatura dos casos declaradas pelo dono em 2026-12-04 ("Aprovado o
+ *   texto por mim e assinado os casos"; HOMOL-001.2, AC22); substituída pela 1.2.2 antes de ir ao ar.
+ *   Sem marcação formal (sem `assinado: true` nem identificação).
+ * - `eletrolitos-1.2.2` (HOMOL-001.2, decisão de desenho 15 do @po, 2026-12-04; revogação 3): o
+ *   K⁺ do fluido-base deixa de ter faixa de conferência (decisão do dono de 2026-12-04: "Não precisa
+ *   de limite do k do fluido base só colocar qual o tipo de fluido e mostrar qto tem de potássio
+ *   nela"). Sai a regra do leitor (`ELE-GER-05` para esse campo), sai o texto que pedia a conferência e muda o
+ *   esperado do golden candidato ELE-G-F08; nenhum valor do motor muda, nenhuma regra clínica nova.
+ *   Versão a confirmar pelo dono (diferença em relação à 1.2.1) e a submeter ao gate final.
  *
  * Toda mudança de regra, veredito, fórmula, tabela, coeficiente, limite, faixa, fonte, aviso,
  * texto clínico ou arredondamento exige nova `engineVersion` antes da assinatura (um teste congela
  * estes valores). `sourceSetVersion` fica `PENDENTE` até o dono completar e marcar a conferência das
  * fontes (`docs/clinical/eletrolitos/02-registro-de-fontes.md`).
  */
-export const ELETROLITOS_ENGINE_VERSION = 'eletrolitos-1.2.1'
+export const ELETROLITOS_ENGINE_VERSION = 'eletrolitos-1.2.2'
 export const ELETROLITOS_SOURCE_SET_VERSION = 'eletrolitos-fontes-PENDENTE'
 
-/** Versões anteriores, nenhuma assinada (01 §0). */
-export const ELETROLITOS_VERSOES_ANTERIORES = ['eletrolitos-1.0.0', 'eletrolitos-1.1.0', 'eletrolitos-1.2.0'] as const
+/**
+ * Versões anteriores, nenhuma com assinatura formal (01 §0). A `eletrolitos-1.2.1` tem aprovação dos
+ * textos e assinatura dos casos declaradas pelo dono em 2026-12-04; substituída pela 1.2.2 antes de
+ * ir ao ar.
+ */
+export const ELETROLITOS_VERSOES_ANTERIORES = ['eletrolitos-1.0.0', 'eletrolitos-1.1.0', 'eletrolitos-1.2.0', 'eletrolitos-1.2.1'] as const

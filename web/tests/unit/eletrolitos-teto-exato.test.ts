@@ -59,7 +59,7 @@ function oraculoExcede(t: { k: string; w: string; r: string; base: string }): bo
 type Veredito = 'libera' | 'teto'
 
 function vereditoDoMotor(t: { k: string; w: string; r: string; base: string }): Veredito {
-  const lido = parsePotassioForm({ kSerum: t.k, weight: t.w, fluidRate: t.r, bagSize: '250', kclConc: '2.56', kFluidoBase: t.base, kFluidoBaseConfirmado: 'sim', fosfatoK: 'nao' })
+  const lido = parsePotassioForm({ kSerum: t.k, weight: t.w, fluidRate: t.r, bagSize: '250', kclConc: '2.56', kFluidoBase: t.base, fosfatoK: 'nao' })
   if (!lido.values) throw new Error(`leitor recusou ${JSON.stringify(t)}: ${JSON.stringify(lido.errors)}`)
   const resultado = calcularPotassio(lido.values, 'pilot')
   if (resultado.status === 'ok') return 'libera'
@@ -215,7 +215,7 @@ function oraculoAviso60(t: { k: string; base: string }): boolean {
 }
 
 function avisoDoMotor(t: { k: string; base: string }): boolean {
-  const lido = parsePotassioForm({ kSerum: t.k, weight: '10', fluidRate: '1', bagSize: '250', kclConc: '2.56', kFluidoBase: t.base, kFluidoBaseConfirmado: 'sim', fosfatoK: 'nao' })
+  const lido = parsePotassioForm({ kSerum: t.k, weight: '10', fluidRate: '1', bagSize: '250', kclConc: '2.56', kFluidoBase: t.base, fosfatoK: 'nao' })
   if (!lido.values) throw new Error(`leitor recusou ${JSON.stringify(t)}: ${JSON.stringify(lido.errors)}`)
   const resultado = calcularPotassio(lido.values, 'pilot')
   if (resultado.status !== 'ok') throw new Error(`bloqueio inesperado ${resultado.reasonCode} em ${JSON.stringify(t)}`)

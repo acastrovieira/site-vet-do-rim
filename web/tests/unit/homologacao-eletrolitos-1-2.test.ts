@@ -1,4 +1,4 @@
-// HOMOL-001.2 (`eletrolitos-1.2.1`), AC15 e AC16: golden CANDIDATOS (não assinados) dos
+// HOMOL-001.2 (`eletrolitos-1.2.2`), AC15 e AC16: golden CANDIDATOS (não assinados) dos
 // complementos da Reposição Eletrolítica, regenerados pelo motor, pelo leitor e pela apresentação e
 // comparados com igualdade exata com a fixture (`GOLDEN_CANDIDATOS_1_2`), cujos valores foram
 // recalculados por um oráculo racional fora do repositório. Também: propriedades do AC15 e, a
@@ -220,11 +220,22 @@ const VERIFICADORES: Record<string, () => string[]> = {
   'ELE-G-F05': () => solucao(4),
   'ELE-G-F06': () => (SOLUCOES_BASE.some((s) => /plasma|baxter|148/i.test(`${s.id} ${s.rotulo}`)) ? ['na lista'] : ['sem entrada na lista']),
   'ELE-G-F07': () => [leitura(parsePotassioForm({ ...K_TEXTO, kFluidoBase: '5' }), 'kFluidoBase')],
+  // 1.2.2 (AC12; revogação 3): 5,1 calcula sem pedido; uma confirmação enviada (campo que a tela não
+  // tem mais) não muda nada; nenhum texto de conferência do fluido-base.
   'ELE-G-F08': () => {
     const sem = parsePotassioForm({ ...K_TEXTO, kFluidoBase: '5,1' })
-    const pedido = sem.errors.kFluidoBase ?? ''
-    const trecho = 'confira o rótulo e se a bolsa já foi suplementada'
-    return [leitura(sem, 'kFluidoBase'), ...(pedido.includes(trecho) ? [trecho] : []), leitura(parsePotassioForm({ ...K_TEXTO, kFluidoBase: '5,1', kFluidoBaseConfirmado: 'sim' }), 'kFluidoBase')]
+    const marcado = { kFluidoBaseConfirmado: 'sim' }
+    const com = parsePotassioForm({ ...K_TEXTO, kFluidoBase: '5,1', ...marcado })
+    assert.ok(sem.values && com.values)
+    const mesmo = JSON.stringify(calcularPotassio(sem.values, PILOTO)) === JSON.stringify(calcularPotassio(com.values, PILOTO)) && JSON.stringify(sem) === JSON.stringify(com)
+    const textos = JSON.stringify([sem, com])
+    const semPedido = !/suplementada|Conferi o valor|Fora da faixa/.test(textos) && sem.foraDaFaixa === undefined && com.foraDaFaixa === undefined
+    return [
+      leitura(sem, 'kFluidoBase'),
+      leitura(com, 'kFluidoBase'),
+      ...(mesmo ? ['marcado e desmarcado dão o mesmo resultado'] : ['resultados diferentes']),
+      ...(semPedido ? ['sem pedido de conferência e sem "suplementada"'] : ['com pedido de conferência']),
+    ]
   },
   'ELE-G-F09': () => {
     const lido = parsePotassioForm({ ...K_TEXTO, kFluidoBase: '−0,1' })
@@ -745,6 +756,8 @@ test('catálogo: valores do material, nomeados com a unidade; 27,2 e Plasma-Lyte
     ['cloreto_sodio_0_9', 0, '0'], ['glicose_5', 0, '0'], ['glicofisiologica', 0, '0'], ['ringer_simples', 4, '4,0'], ['ringer_lactato', 4, '4,0'],
   ])
   for (const s of SOLUCOES_BASE) assert.ok(s.fonte.length > 0 && s.rotulo.includes('Fresenius Kabi Brasil'), s.id)
+  // AC2 (e) na 1.2.2: cada valor é o declarado no material e NÃO NEGATIVO (o "em [0; 5]" da 1.2.1 vinha da faixa revogada).
+  for (const s of SOLUCOES_BASE) assert.ok(Number.isFinite(s.kMeqL) && s.kMeqL >= 0, s.id)
   assert.equal(solucaoBasePorId('ringer_lactato')?.kMeqL, 4)
   for (const id of [null, undefined, '', 'plasma_lyte_148']) assert.equal(solucaoBasePorId(id), null)
   assert.deepEqual(Object.keys(FOSFATO_PRODUTOS), [VMG])
@@ -752,8 +765,10 @@ test('catálogo: valores do material, nomeados com a unidade; 27,2 e Plasma-Lyte
   assert.deepEqual(CALCIO_ELEMENTAR_MG_POR_ML, { gluconato_10: 9.3 })
   assert.equal(NAHCO3_8_4_MEQ_POR_ML, 1)
   assert.deepEqual(Object.fromEntries(Object.entries(FAIXAS_DE_DIGITACAO).map(([k, f]) => [k, [f.min, f.max]])), {
-    baseExcess: [-30, 30], caIonizado: [0.25, 2.5], fosforoSerico: [0.2, 16.1], kFluidoBase: [0, 5],
+    baseExcess: [-30, 30], caIonizado: [0.25, 2.5], fosforoSerico: [0.2, 16.1],
   })
+  // AC12 (`eletrolitos-1.2.2`, revogação 3): o K⁺ do fluido-base não tem faixa de digitação.
+  assert.equal(Object.hasOwn(FAIXAS_DE_DIGITACAO, 'kFluidoBase'), false)
   const fonte = readFileSync(resolve(import.meta.dirname, '../../src/lib/clinical/eletrolitos-produtos.ts'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '')
   assert.doesNotMatch(fonte, /27[.,]2|plasma|baxter|cloreto_10/i)
   assert.deepEqual(Object.keys(produtos).filter((k) => /cloreto|plasma/i.test(k)), [])
@@ -792,4 +807,30 @@ test('AC21 (AC8 d, AC2 c): o envio lê o K⁺ do fluido-base DIGITADO e a confir
   const campoPreenchido = COMPONENTE.slice(COMPONENTE.indexOf('function campoPreenchido('), COMPONENTE.indexOf('return { formRef'))
   assert.ok(aoAlterar.includes(desfaz), 'aoAlterar não desfaz a confirmação')
   assert.ok(campoPreenchido.includes(desfaz), 'campoPreenchido não desfaz a confirmação')
+})
+
+// ─── AC12 (`eletrolitos-1.2.2`, revogação 3): guardrail de ausência da faixa do K⁺ do fluido-base ──
+
+test('AC12 (1.2.2): nenhum código da calculadora tem faixa, confirmação ou o texto TXT-GER-11 do K⁺ do fluido-base; o leitor aceita qualquer valor ≥ 0', () => {
+  const arquivos = [
+    'src/lib/reposicao-eletrolitica-calculator.ts',
+    'src/lib/clinical/eletrolitos-apresentacao.ts',
+    'src/lib/clinical/eletrolitos-produtos.ts',
+    'src/lib/clinical/eletrolitos-versions.ts',
+    'src/lib/forms/eletrolitos-form.ts',
+    'src/components/ferramentas/ReposicaoEletroliticaCalculator.tsx',
+  ]
+  for (const arquivo of arquivos) {
+    const codigo = readFileSync(resolve(import.meta.dirname, '../..', arquivo), 'utf8')
+    assert.doesNotMatch(codigo, /TXT-GER-11|suplementada|foraDaFaixaFluidoBase|kFluidoBaseConfirmado|0 a 5 mEq\/L|nas soluções-base da lista/, arquivo)
+    assert.doesNotMatch(codigo, /kFluidoBase\s*:\s*\{\s*min/, arquivo)
+    assert.doesNotMatch(codigo, /conferirFaixa\([^)]*kFluidoBase/, arquivo)
+  }
+  assert.equal(Object.hasOwn(FAIXAS_DE_DIGITACAO, 'kFluidoBase'), false)
+  for (const texto of ['0', '5', '5,1', '5,0000001', '60', '1000']) {
+    const lido = parsePotassioForm({ ...K_TEXTO, kFluidoBase: texto })
+    assert.ok(lido.values, texto)
+    assert.equal(lido.foraDaFaixa, undefined, texto)
+  }
+  for (const texto of ['−0,1', '-0,1', '-5']) assert.equal(parsePotassioForm({ ...K_TEXTO, kFluidoBase: texto }).errors.kFluidoBase, MSG.malformed, texto)
 })

@@ -58,7 +58,14 @@ test.describe('Reposição Eletrolítica: axe sobre o HTML do servidor com o CSS
       // A11Y-ELE-04 (QA da HOMOL-001.2): os estados CONDICIONAIS do formulário entram no axe (taxa do
       // fosfato, campos de diluição do fosfato e do bicarbonato, confirmação de faixa, erros novos).
       const formularios = ESTADOS.filter((e) => e.tipo === 'inicial').map((e) => e.html)
-      expect(formularios.filter((h) => /type="checkbox"/.test(h)).length, 'confirmação de faixa').toBeGreaterThanOrEqual(4)
+      // 1.2.2 (AC12; revogação 3): a confirmação de faixa existe no BE, no cálcio ionizado e no fósforo;
+      // o K⁺ do fluido-base não tem faixa, e nenhum estado mostra a caixa dele nem o TXT-GER-11.
+      expect(formularios.filter((h) => /type="checkbox"/.test(h)).length, 'confirmação de faixa').toBeGreaterThanOrEqual(3)
+      for (const campo of ['baseExcess', 'caIonizado', 'fosforoSerico']) {
+        expect(formularios.some((h) => h.includes(`name="${campo}Confirmado"`)), `confirmação de ${campo}`).toBe(true)
+      }
+      expect(formularios.some((h) => /name="fosfatoTaxa"/.test(h) && /name="kFluidoBase"/.test(h) && !/type="checkbox"/.test(h)), 'potássio sem caixa').toBe(true)
+      for (const { nome, html: corpo } of ESTADOS) expect(corpo, nome).not.toMatch(/kFluidoBaseConfirmado|suplementada/)
       expect(formularios.some((h) => /name="fosfatoTaxa"/.test(h)), 'taxa do fosfato').toBe(true)
       expect(formularios.some((h) => /name="diluente"/.test(h) && /name="volumeFinal"/.test(h)), 'diluição do fosfato').toBe(true)
       expect(formularios.some((h) => /name="diluente25"/.test(h) && /name="volumeFinal50"/.test(h)), 'diluição do bicarbonato').toBe(true)

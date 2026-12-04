@@ -1,4 +1,4 @@
-// Golden cases da Reposição Eletrolítica (HOMOL-001, artefato 4; motor `eletrolitos-1.2.1`).
+// Golden cases da Reposição Eletrolítica (HOMOL-001, artefato 4; motor `eletrolitos-1.2.2`).
 //
 // HOMOL-001.2 (AC15 d, AC16): os 88 casos da mãe continuam com os MESMOS valores esperados; todos
 // passam à versão nova; os 34 de potássio informam a resposta nova obrigatória "Não" (ELE-K-10); os
@@ -366,10 +366,18 @@ export const GOLDEN_ASSINATURAS: readonly { id: string; assinado: boolean }[] = 
   ...GOLDEN_ENTRADAS_INVALIDAS,
 ]
 
-// ─── HOMOL-001.2: golden CANDIDATOS da `eletrolitos-1.2.0`, mantidos na 1.2.1 (AC16) ────────────────
+// ─── HOMOL-001.2: golden CANDIDATOS da `eletrolitos-1.2.0`, mantidos na 1.2.1 e na 1.2.2 (AC16) ──────
 // A 1.2.1 (`*apply-qa-fixes`, DIL-ELE-01) acrescenta DL06–DL09 e HD09–HD11: diluente no comando
 // (volume final exato = dose exata + diluente), diluente 0 = sem diluição (resposta do dono "1 sim",
 // 2026-12-04) e volume final igual à dose. Os 63 anteriores não mudam.
+// A 1.2.2 (revogação 3: K⁺ do fluido-base sem faixa de conferência) reescreve F07 e F08 com os
+// mesmos IDs; os outros 68 candidatos e os 88 da mãe não mudam. Total: 70.
+//
+// Declaração do dono de 2026-12-04, literal: "Aprovado o texto por mim e assinado os casos", dada
+// sobre a `eletrolitos-1.2.1` (88 casos da 1.1.0 e 70 candidatos; HOMOL-001.2, AC22). Registrada
+// aqui como declaração: NÃO é a marcação formal. Nenhum caso passa a `assinado: true` e nenhuma
+// identificação é escrita antes de o dono confirmar a diferença 1.2.1 → 1.2.2 e se identificar no
+// formato do `PARA-O-DONO.md` §5 (AC22, itens 1 e 2).
 // Tabela "Golden candidatos (não assinados)" da story `HOMOL-001.2`, recalculada pelo @dev com um
 // oráculo racional FORA do repositório (frações exatas) e conferida pela suíte
 // `homologacao-eletrolitos-1-2.test.ts`, que gera cada `esperado` pelo motor, pelo leitor ou pela
@@ -411,8 +419,11 @@ export const GOLDEN_CANDIDATOS_1_2: readonly GoldenCandidato[] = [
   { id: 'ELE-G-F04', grupo: 'F', regras: ['ELE-K-09'], assinado: false, origem: 'M', entrada: 'Ringer simples (Fresenius Kabi Brasil)', esperado: ['campo 4,0', 'igual a digitar 4'] },
   { id: 'ELE-G-F05', grupo: 'F', regras: ['ELE-K-09'], assinado: false, origem: 'M', entrada: 'Ringer com lactato (Fresenius Kabi Brasil)', esperado: ['campo 4,0', 'igual a digitar 4'] },
   { id: 'ELE-G-F06', grupo: 'F', regras: ['ELE-K-09'], assinado: false, origem: 'M', bloqueadoPor: 'pergunta 1', entrada: 'Plasma-Lyte 148 (Baxter)', esperado: ['sem entrada na lista'] },
-  { id: 'ELE-G-F07', grupo: 'F', regras: ['ELE-GER-05'], assinado: false, origem: 'M (limite) + S', entrada: 'K⁺ do fluido-base digitado 5', esperado: [CALCULA] },
-  { id: 'ELE-G-F08', grupo: 'F', regras: ['ELE-GER-05'], assinado: false, origem: 'M (regra) + S (valor)', entrada: 'K⁺ do fluido-base digitado 5,1, sem marcar e marcando', esperado: [PEDE, 'confira o rótulo e se a bolsa já foi suplementada', CONFIRMADO] },
+  // F07 e F08 reescritos na 1.2.2 com os mesmos IDs (revogação 3; `[DECISÃO DE DESENHO @po]` 15).
+  // Até a 1.2.1: F07 regra ELE-GER-05, origem "M (limite) + S"; F08 pedia conferência sem marcar
+  // ("confira o rótulo e se a bolsa já foi suplementada") e calculava só com a marcação.
+  { id: 'ELE-G-F07', grupo: 'F', regras: ['ELE-K-06'], assinado: false, origem: 'S (valor) + revogação 3', entrada: 'K⁺ do fluido-base digitado 5', esperado: [CALCULA] },
+  { id: 'ELE-G-F08', grupo: 'F', regras: ['ELE-K-06'], assinado: false, origem: 'M (revogação 3, 2026-12-04) + S (valor)', entrada: 'K⁺ do fluido-base digitado 5,1, sem marcar e marcando', esperado: [CALCULA, CALCULA, 'marcado e desmarcado dão o mesmo resultado', 'sem pedido de conferência e sem "suplementada"'] },
   { id: 'ELE-G-F09', grupo: 'F', regras: ['ELE-K-06', 'ELE-GER-01'], assinado: false, origem: 'M (regra) + S (valor)', entrada: 'K⁺ do fluido-base −0,1', esperado: ['recusado no campo', '`ELE_ENTRADA_INVALIDA`'] },
   // Fosfato em mL, K⁺ e diluição (AC3, AC4, AC25)
   { id: 'ELE-G-PM01', grupo: 'PM', regras: ['ELE-P-06', 'ELE-P-07'], assinado: false, origem: 'M', entrada: 'conversão de 2,2 mmol, VMG', esperado: ['2,00 mL', '4,000 mEq'] },

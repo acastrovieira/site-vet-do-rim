@@ -1,6 +1,6 @@
 'use client'
 
-// Reposição Eletrolítica, motor `eletrolitos-1.2.1` (HOMOL-001, Ondas C e F; AC18–AC23, AC32 c;
+// Reposição Eletrolítica, motor `eletrolitos-1.2.2` (HOMOL-001, Ondas C e F; AC18–AC23, AC32 c;
 // complementos da HOMOL-001.2: AC1–AC5, AC7–AC12, AC17, AC23–AC25).
 //
 // CONTIDA: nenhuma página monta este componente enquanto `ELETROLITOS_ESTADO` não for liberado
@@ -357,7 +357,7 @@ function ligarDiluicaoNoFormulario(ligacao: LigacaoDiluicao<string>, nome: strin
 }
 
 export function FormularioPotassio({ inicial }: { inicial?: EstadoInicialFormulario } = {}) {
-  const { formRef, summary, erros, resultado, foraDaFaixa, observado, aoEnviar, aoAlterar } = useModulo(
+  const { formRef, summary, erros, resultado, observado, aoEnviar, aoAlterar } = useModulo(
     CAMPOS_K,
     (fd) =>
       parsePotassioForm({
@@ -367,7 +367,6 @@ export function FormularioPotassio({ inicial }: { inicial?: EstadoInicialFormula
         bagSize: textoDoCampo(fd, 'bagSize'),
         kclConc: textoDoCampo(fd, 'kclConc'),
         kFluidoBase: textoDoCampo(fd, 'kFluidoBase'),
-        kFluidoBaseConfirmado: textoDoCampo(fd, 'kFluidoBaseConfirmado'),
         fosfatoK: textoDoCampo(fd, 'fosfatoK'),
         fosfatoTaxa: textoDoCampo(fd, 'fosfatoTaxa'),
       }),
@@ -394,7 +393,8 @@ export function FormularioPotassio({ inicial }: { inicial?: EstadoInicialFormula
                 </select>
               )}
             </Field>
-            <CampoComFaixa id="kFluidoBase" label={T['TXT-UI-11']} hint={T['TXT-UI-12']} erro={erros.kFluidoBase} foraDaFaixa={foraDaFaixa} />
+            {/* AC12 (`eletrolitos-1.2.2`; revogação 3): sem faixa nem confirmação no K⁺ do fluido-base. */}
+            <CampoDecimal id="kFluidoBase" label={T['TXT-UI-11']} hint={T['TXT-UI-12']} erro={erros.kFluidoBase} />
             <Field id="ele-bagSize" name="bagSize" label={T['TXT-UI-09']} requirement="required" error={erros.bagSize} tone="light">
               {(control) => (
                 <select {...control}>

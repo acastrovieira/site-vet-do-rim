@@ -99,13 +99,13 @@ export type FaixaDeDigitacao = {
 /**
  * Mínimo e máximo DOCUMENTADOS (limites incluídos, `[DECISÃO DE DESENHO @po]` 11). Fora deles a
  * tela pede conferência e só calcula com a confirmação marcada; o valor confirmado não muda o
- * resultado do motor. Não são limites clínicos: o motor não conhece estas faixas.
+ * resultado do motor. Não são limites clínicos: o motor não conhece estas faixas. O K⁺ do
+ * fluido-base NÃO tem faixa desde a `eletrolitos-1.2.2` (decisão do dono de 2026-12-04, revogação 3).
  */
 export const FAIXAS_DE_DIGITACAO = {
   baseExcess: { min: -30, max: 30, descricao: '−30 a +30 mEq/L, no Abbott i-STAT CG8+' },
   caIonizado: { min: 0.25, max: 2.5, descricao: '0,25 a 2,50 mmol/L, no i-STAT CG8+' },
   fosforoSerico: { min: 0.2, max: 16.1, descricao: '0,2 a 16,1 mg/dL, no IDEXX Catalyst Dx' },
-  kFluidoBase: { min: 0, max: 5, descricao: '0 a 5 mEq/L, nas soluções-base da lista' },
 } as const satisfies Record<string, FaixaDeDigitacao>
 
 export type CampoComFaixa = keyof typeof FAIXAS_DE_DIGITACAO

@@ -1,6 +1,6 @@
 /**
  * @file reposicao-eletrolitica-calculator.ts
- * Motor novo da Reposição Eletrolítica (`eletrolitos-1.2.1`: HOMOL-001 e os complementos da
+ * Motor novo da Reposição Eletrolítica (`eletrolitos-1.2.2`: HOMOL-001 e os complementos da
  * HOMOL-001.2, com o catálogo `clinical/eletrolitos-produtos.ts`), escrito no caminho
  * antigo (AC17 c). O código antigo inteiro foi movido por `git mv` para
  * `reposicao-eletrolitica-legado.ts` (linha de base congelada) e NÃO é importado aqui.

@@ -18,7 +18,8 @@
 // Também ficam aqui as funções de exibição (01 §4, arredondamento PROPOSTO a assinar): o
 // motor devolve só valores brutos (ELE-GER-02).
 //
-// HOMOL-001.2 (`eletrolitos-1.2.0`): faixas de digitação com confirmação (ELE-GER-05, AC8–AC12),
+// HOMOL-001.2 (`eletrolitos-1.2.0`): faixas de digitação com confirmação (ELE-GER-05, AC8–AC11;
+// o K⁺ do fluido-base saiu da faixa na `eletrolitos-1.2.2`, AC12 e revogação 3),
 // BE com no máximo uma casa decimal (AC9), fósforo com sinal recusado (AC11), pergunta do fosfato de
 // potássio na aba de potássio (ELE-K-10, AC24), produto e volume final do fosfato (AC3, AC25) e as
 // exibições truncadas dos valores novos (resposta 6 do dono), todas em decimal exato. A faixa e a
@@ -61,8 +62,8 @@ export const ELETROLITOS_FORM_MESSAGES = {
   // HOMOL-001.2 (inventário do 01 §6, TXT-GER-10 a TXT-GER-14; todos `proposta — PENDENTE`).
   /** TXT-GER-10 (AC8 b; material §5: "pedir conferência do método e da unidade"). */
   foraDaFaixa: (descricao: string) => `Fora da faixa documentada (${descricao}): confira o método e a unidade. Se o valor estiver correto, marque "Conferi o valor e a unidade".`,
-  /** TXT-GER-11 (AC12; material §5: "pedir conferência do rótulo e se a bolsa já foi suplementada"). */
-  foraDaFaixaFluidoBase: (descricao: string) => `Fora da faixa documentada (${descricao}): confira o rótulo e se a bolsa já foi suplementada. Se o valor estiver correto, marque "Conferi o valor e a unidade".`,
+  // `eletrolitos-1.2.2` (decisão do dono de 2026-12-04; AC12; revogação 3): o K⁺ do fluido-base não
+  // tem faixa nem pedido de conferência; o texto que pedia a conferência dele saiu (01 §6, revogado).
   /** TXT-GER-12 (AC9 b; resposta 2: "recusa e Ped uma casa"). */
   umaCasaDecimal: 'Use no máximo uma casa decimal (ex.: −7,5).',
   /** TXT-GER-13 (AC11; resposta 3: "recusa e não calcula pede pra corrigir"). */
@@ -179,8 +180,7 @@ export function conferirFaixa(read: Read, campo: CampoComFaixa, confirmacao: str
   const valor = decimalDoNumero(read.value)
   const fora = menorQue(valor, decimalDoNumero(min)) || maiorQue(valor, decimalDoNumero(max))
   if (!fora || confirmado(confirmacao)) return { read, fora }
-  const mensagem = campo === 'kFluidoBase' ? ELETROLITOS_FORM_MESSAGES.foraDaFaixaFluidoBase(descricao) : ELETROLITOS_FORM_MESSAGES.foraDaFaixa(descricao)
-  return { read: { error: mensagem }, fora }
+  return { read: { error: ELETROLITOS_FORM_MESSAGES.foraDaFaixa(descricao) }, fora }
 }
 
 /**
@@ -260,9 +260,8 @@ export type PotassioRawForm = {
   fluidRate: string | null
   bagSize: string | null
   kclConc: string | null
+  /** AC1 e AC12 (`eletrolitos-1.2.2`, revogação 3): obrigatório, ≥ 0, sem faixa de conferência. */
   kFluidoBase: string | null
-  /** HOMOL-001.2, AC12: confirmação "Conferi o valor e a unidade" do K⁺ do fluido-base acima de 5. */
-  kFluidoBaseConfirmado?: string | null
   /** ELE-K-10 (AC24 a): resposta obrigatória, sem padrão. */
   fosfatoK?: string | null
   /** ELE-K-10 (AC24 b): taxa do fosfato VMG em mmol/h; lida só com essa resposta. */
@@ -282,7 +281,9 @@ export type PotassioFormValues = {
 }
 
 export function parsePotassioForm(raw: PotassioRawForm): ParseResult<PotassioFieldKey, PotassioFormValues> {
-  const base = conferirFaixa(readNonNegativeField(raw.kFluidoBase), 'kFluidoBase', raw.kFluidoBaseConfirmado) // AC12
+  // AC12 (`eletrolitos-1.2.2`; decisão do dono de 2026-12-04): sem faixa nem pedido de conferência;
+  // negativo continua inválido (`[DECISÃO DE DESENHO @po]` 14).
+  const base = readNonNegativeField(raw.kFluidoBase)
   const resposta = readChoice(raw.fosfatoK, K_FOSFATO_RESPOSTAS) // AC24 a
   const comTaxa = 'value' in resposta && resposta.value === 'fosfato_potassio_vmg'
   const lido = collect<PotassioFieldKey, { kSerum: number; weight: number; fluidRate: number; bagSize: number; kclConc: number; kFluidoBase: number; fosfatoK: PotassioFormValues['fosfatoK']; fosfatoTaxa: number | null }>({
@@ -291,18 +292,17 @@ export function parsePotassioForm(raw: PotassioRawForm): ParseResult<PotassioFie
     fluidRate: readLimitedField(raw.fluidRate, 'fluidRate'),
     bagSize: readOption(raw.bagSize, BAG_SIZES_ML),
     kclConc: readOption(raw.kclConc, KCL_CONCENTRATIONS.map((c) => c.value)),
-    kFluidoBase: base.read,
+    kFluidoBase: base,
     fosfatoK: resposta,
     // AC24 b: com o VMG, taxa obrigatória e positiva; nas outras respostas não é pedida.
     fosfatoTaxa: comTaxa ? readPositiveField(raw.fosfatoTaxa) : { value: null },
   })
-  const fora: PotassioFieldKey[] = base.fora ? ['kFluidoBase'] : []
-  if (!lido.values) return comFaixa({ errors: lido.errors, values: null }, fora)
+  if (!lido.values) return { errors: lido.errors, values: null }
   const v = lido.values
-  return comFaixa({
+  return {
     errors: {},
     values: { k: v.kSerum, w: v.weight, fluidRate: v.fluidRate, bagSize: v.bagSize, kclConc: v.kclConc, kFluidoBaseMeqL: v.kFluidoBase, fosfatoK: v.fosfatoK, fosfatoTaxaMmolH: v.fosfatoTaxa },
-  }, fora)
+  }
 }
 
 // ─── BICARBONATO ─────────────────────────────────────────────────────────────

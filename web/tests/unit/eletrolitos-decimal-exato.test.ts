@@ -195,7 +195,7 @@ test('UX-ELE-02: leitor → motor → apresentação nunca exibe notação cient
     if (hc.values) anotar(apresentarBicarbonato(calcularBicarbonato(hc.values, 'pilot')))
     const ca = parseCalcioForm({ especie: 'cao', apresentacao: 'gluconato_10', caIonizado: valor, weight: '10', dose: '1', caIonizadoConfirmado: 'sim' })
     if (ca.values) anotar(apresentarCalcio(calcularCalcio(ca.values, 'pilot')))
-    const k = parsePotassioForm({ kSerum: '3', weight: '200', fluidRate: '1', bagSize: '250', kclConc: '2.56', kFluidoBase: valor, kFluidoBaseConfirmado: 'sim', fosfatoK: 'nao' })
+    const k = parsePotassioForm({ kSerum: '3', weight: '200', fluidRate: '1', bagSize: '250', kclConc: '2.56', kFluidoBase: valor, fosfatoK: 'nao' })
     if (k.values) anotar(apresentarPotassio(calcularPotassio(k.values, 'pilot')))
     const p = parseFosforoForm({ fosforoSerico: valor, weight: '200', fosforoSericoConfirmado: 'sim' })
     if (p.values) anotar(apresentarFosforo(calcularFosforoIV(p.values, 'pilot')))

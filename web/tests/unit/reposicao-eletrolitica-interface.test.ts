@@ -19,6 +19,7 @@ import {
   TEXTOS_INTERFACE,
   type Apresentacao,
 } from '../../src/lib/clinical/eletrolitos-apresentacao.ts'
+import { parsePotassioForm } from '../../src/lib/forms/eletrolitos-form.ts'
 import { calcularBicarbonato, calcularCalcio, calcularFosforoIV, calcularPotassio } from '../../src/lib/reposicao-eletrolitica-calculator.ts'
 import { type Rgb, contrastRatio, loadProjectTheme, truncate2 } from './support/contrast.ts'
 import { GOLDEN_BICARBONATO, GOLDEN_CALCIO, GOLDEN_FOSFORO, GOLDEN_POTASSIO } from './support/homologacao/eletrolitos.golden.ts'
@@ -242,7 +243,7 @@ test('AC21: resultado com linhas, avisos, versões; bloqueio só com a mensagem 
     assert.match(html, /<h2[^>]*>Resultado<\/h2><dl/, id)
     assert.match(html, /<h3 class="text-sm font-bold text-amber-900">Avisos<\/h3><ul/, id)
     assert.ok((html.match(/<li>/g) ?? []).length >= 2, id)
-    assert.match(html, /Versão do motor: eletrolitos-1\.2\.1 · Conjunto de fontes: eletrolitos-fontes-PENDENTE/, id)
+    assert.match(html, /Versão do motor: eletrolitos-1\.2\.2 · Conjunto de fontes: eletrolitos-fontes-PENDENTE/, id)
   }
   const k01 = HTML_RESULTADOS.find(([id]) => id === 'ELE-G-K01')?.[1] ?? ''
   for (const pedaco of ['20,0 mEq (7,81 mL)', '80,00 mEq/L', '4,000 mEq/h · 0,400 mEq/kg/h', 'teto de 0,5 mEq/kg/h sobre o K total', 'Concentração final de K⁺ acima de 60 mEq/L']) {
@@ -418,5 +419,22 @@ test('AC36 (c): não dispensável: sem hidden, aria-hidden, sr-only, invisible, 
   // Nenhum botão além das abas e do envio (nada de "fechar" o aviso).
   for (const html of Object.values(HTML_ABAS)) {
     for (const [botao] of html.matchAll(/<button[^>]*>/g)) assert.match(botao, /role="tab"|type="submit"/, botao)
+  }
+})
+
+test('AC12 (`eletrolitos-1.2.2`, revogação 3): a aba de potássio não tem caixa de conferência do K⁺ do fluido-base nem o texto revogado, em nenhum valor', () => {
+  const K = { kSerum: '2,3', weight: '10', fluidRate: '50', bagSize: '250', kclConc: '2.56', fosfatoK: 'nao' }
+  for (const kFluidoBase of ['0', '4,0', '5', '5,1', '20', '45', '1000']) {
+    const lido = parsePotassioForm({ ...K, kFluidoBase })
+    assert.ok(lido.values, kFluidoBase)
+    assert.equal(lido.foraDaFaixa, undefined, kFluidoBase)
+    // Mesmo que o estado da tela trouxesse o campo como "fora da faixa", o potássio não monta a caixa.
+    const html = renderizar(componente.FormularioPotassio, { inicial: { erros: {}, foraDaFaixa: ['kFluidoBase'], observado: {} } })
+    assert.doesNotMatch(html, /type="checkbox"|kFluidoBaseConfirmado|Conferi o valor|suplementada/, kFluidoBase)
+  }
+  // Negativo continua entrada inválida (`[DECISÃO DE DESENHO @po]` 14; F09, I05).
+  assert.ok(parsePotassioForm({ ...K, kFluidoBase: '−0,1' }).errors.kFluidoBase)
+  for (const html of [HTML_INICIAL, ...Object.values(HTML_ABAS), ...Object.values(HTML_FORMULARIOS), ...HTML_RESULTADOS.map(([, h]) => h)]) {
+    assert.doesNotMatch(html, /suplementada|kFluidoBaseConfirmado/)
   }
 })

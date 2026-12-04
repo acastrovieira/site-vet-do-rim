@@ -69,7 +69,9 @@ const ESTADOS: EstadoHtml[] = [
   { nome: 'DL03 bloqueio volume final menor', tipo: 'blocked', html: cartao(apresentarFosforo(calcularFosforoIV({ fosforoSericoMgDl: 1, pesoKg: 4.2, produto: 'fosfato_potassio_vmg', volumeFinalMl: 0.4 }, 'pilot'))) },
   // A11Y-ELE-04 (QA da HOMOL-001.2): estados CONDICIONAIS do formulário, com os erros reais do leitor.
   {
-    nome: 'potássio: taxa do fosfato VMG pedida; fluido-base 5,1 com confirmação; erros novos',
+    // 1.2.2 (AC12; revogação 3): o fluido-base 5,1 não pede mais confirmação; o estado continua com
+    // a taxa do fosfato pedida e prova que a aba de potássio não tem a caixa.
+    nome: 'potássio: taxa do fosfato VMG pedida; fluido-base 5,1 sem faixa nem confirmação (1.2.2)',
     tipo: 'inicial',
     html: formulario('FormularioPotassio', parsePotassioForm({ ...K_OK, kFluidoBase: '5,1', fosfatoK: VMG, fosfatoTaxa: '' }), { fosfatoK: VMG }),
   },

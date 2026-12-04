@@ -239,3 +239,22 @@ Perguntas feitas: (1) avisos de ECG no cálcio — a) ficam os dois, b) o texto 
 
 1. No cartão do cálcio fica só o texto de tempo de infusão atribuído ao BSAVA (que já contém "Monitorar o ECG, se possível"). O aviso antigo TXT-CA-07 ("Monitorização eletrocardiográfica na administração IV.") sai.
 2. O bicarbonato mostra em mL o total (100%) e a faixa de 25% a 50%, em linhas separadas e identificadas. O total continua rotulado como total, não como dose (decisão anterior).
+
+## Diluição do bicarbonato — decisão do dono (2026-12-04, literal)
+
+Pergunta feita: no bicarbonato a tela mostra três volumes (25%, 50% e total) e não sabe qual foi aspirado — a) o usuário digita o volume aspirado e o volume final, e a tela calcula a concentração (sugestão); b) digita só o volume final e a tela mostra a concentração para cada um dos três volumes. Também foi apontado que os mEq seguem arredondados e os mL novos são truncados (exemplo "0,1 mEq" e "0,07 mL").
+
+```text
+você digita o volume aspirado e o volume final, e a tela calcula a concentração (sugestão: é o que reflete o que foi feito de fato);
+A diluição deve ser informada para cada uma das faixas de dose do bicarbonato 25% 50% indicados
+A questão dos valores truncados eu não entendi direito mas a questão da diluição serve justamente para esses caso de pacientes pequenos
+```
+
+### Leitura do agente (interpretação; o dono pode corrigir)
+
+- Dois campos opcionais no bicarbonato: volume aspirado da solução a 8,4% (mL) e volume final após a diluição (mL). Vazios = sem diluição.
+- Preenchidos, a tela calcula a concentração da solução diluída: volume aspirado × 1 mEq/mL ÷ volume final (mEq/mL).
+- Com essa concentração, a tela mostra o volume **da solução diluída** correspondente a cada dose indicada: 25% e 50% (mEq da dose ÷ concentração diluída). Leitura do agente: o total (100%) também aparece em volume diluído, em linha separada e rotulado como total, por coerência com a decisão de 2026-12-04 sobre o total em mL.
+- Sem regra clínica de diluição: a tela não indica quando diluir, diluente nem proporção.
+- Volume final menor que o volume aspirado é entrada inválida.
+- Arredondamento do mEq do bicarbonato: sem decisão nova; segue a regra da story-mãe. O dono declarou não ter entendido a pergunta; fica para explicar de novo na aprovação final (AC22).

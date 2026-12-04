@@ -14,7 +14,9 @@ import {
   apresentarPotassio,
   type Apresentacao,
 } from '../../../../src/lib/clinical/eletrolitos-apresentacao.ts'
+import { parseBicarbonatoForm, parseCalcioForm, parseFosforoForm, parsePotassioForm, type ParseResult } from '../../../../src/lib/forms/eletrolitos-form.ts'
 import { calcularBicarbonato, calcularCalcio, calcularFosforoIV, calcularPotassio } from '../../../../src/lib/reposicao-eletrolitica-calculator.ts'
+import { ELETROLITOS_FORM_MESSAGES as MSG } from '../../../../src/lib/forms/eletrolitos-form.ts'
 import { GOLDEN_BICARBONATO, GOLDEN_CALCIO, GOLDEN_FOSFORO, GOLDEN_POTASSIO } from '../homologacao/eletrolitos.golden.ts'
 import { carregarTsx, renderizar } from './render.ts'
 
@@ -28,6 +30,20 @@ function entrada<E>(casos: readonly { id: string; entrada: E }[], id: string): E
 
 const componente = await carregarTsx('components/ferramentas/ReposicaoEletroliticaCalculator.tsx')
 const cartao = (apresentacao: Apresentacao) => renderizar(componente.ResultadoEletrolitos, { apresentacao })
+
+/**
+ * A11Y-ELE-04 do QA: formulário com estado inicial FORÇADO (`inicial`, prop só de teste), com os
+ * erros e a lista de campos fora da faixa que o PRÓPRIO leitor devolve para a entrada dada, e os
+ * seletores observados que mostram campos condicionais (resposta do fosfato, produto).
+ */
+function formulario(nome: string, leitura: ParseResult<string, unknown>, observado: Record<string, string> = {}, erros: Record<string, string> = {}): string {
+  const inicial = { erros: { ...leitura.errors, ...erros }, foraDaFaixa: leitura.foraDaFaixa ?? [], observado }
+  if (Object.keys(inicial.erros).length === 0) throw new Error(`estado sem erro: ${nome}`)
+  return renderizar(componente[nome], { inicial })
+}
+
+const K_OK = { kSerum: '2,3', weight: '10', fluidRate: '50', bagSize: '250', kclConc: '2.56' }
+const VMG = 'fosfato_potassio_vmg'
 
 const ESTADOS: EstadoHtml[] = [
   { nome: 'inicial (aba potássio, seletores vazios, aviso de responsabilidade)', tipo: 'inicial', html: renderizar(componente.ReposicaoEletroliticaCalculator) },
@@ -51,6 +67,37 @@ const ESTADOS: EstadoHtml[] = [
   { nome: 'CE05/TX01 ok com Ca elementar e texto de infusão', tipo: 'ok', html: cartao(apresentarCalcio(calcularCalcio(entrada(GOLDEN_CALCIO, 'ELE-G-C01'), 'pilot'))) },
   { nome: 'DL02 ok com fosfato VMG diluído', tipo: 'ok', html: cartao(apresentarFosforo(calcularFosforoIV({ fosforoSericoMgDl: 1, pesoKg: 4.2, produto: 'fosfato_potassio_vmg', volumeFinalMl: 20 }, 'pilot'))) },
   { nome: 'DL03 bloqueio volume final menor', tipo: 'blocked', html: cartao(apresentarFosforo(calcularFosforoIV({ fosforoSericoMgDl: 1, pesoKg: 4.2, produto: 'fosfato_potassio_vmg', volumeFinalMl: 0.4 }, 'pilot'))) },
+  // A11Y-ELE-04 (QA da HOMOL-001.2): estados CONDICIONAIS do formulário, com os erros reais do leitor.
+  {
+    nome: 'potássio: taxa do fosfato VMG pedida; fluido-base 5,1 com confirmação; erros novos',
+    tipo: 'inicial',
+    html: formulario('FormularioPotassio', parsePotassioForm({ ...K_OK, kFluidoBase: '5,1', fosfatoK: VMG, fosfatoTaxa: '' }), { fosfatoK: VMG }),
+  },
+  {
+    nome: 'bicarbonato: BE −31 com confirmação; diluição com volume final menor que a dose',
+    tipo: 'inicial',
+    html: formulario('FormularioBicarbonato', parseBicarbonatoForm({ baseExcess: '−31', weight: '10', volumeFinal25: '1', diluicaoManda25: 'volumeFinal' }), {}, { volumeFinal25: MSG.volumeFinalMenorDose }),
+  },
+  {
+    nome: 'bicarbonato: BE com duas casas (pede uma casa); diluente malformado',
+    tipo: 'inicial',
+    html: formulario('FormularioBicarbonato', parseBicarbonatoForm({ baseExcess: '−0,05', weight: '10', diluente50: 'x', diluicaoManda50: 'diluente' })),
+  },
+  {
+    nome: 'cálcio: ionizado 0,24 com confirmação',
+    tipo: 'inicial',
+    html: formulario('FormularioCalcio', parseCalcioForm({ especie: 'cao', apresentacao: 'gluconato_10', caIonizado: '0,24', weight: '10', dose: '1' })),
+  },
+  {
+    nome: 'fósforo: produto VMG com campos de diluição; resultado com sinal; volume final menor',
+    tipo: 'inicial',
+    html: formulario('FormularioFosforo', parseFosforoForm({ fosforoSerico: '>16,1', weight: '4,2', produto: VMG }), { produto: VMG }, { volumeFinal: MSG.volumeFinalMenor }),
+  },
+  {
+    nome: 'fósforo: 16,2 com confirmação; diluente malformado',
+    tipo: 'inicial',
+    html: formulario('FormularioFosforo', parseFosforoForm({ fosforoSerico: '16,2', weight: '4,2', produto: VMG, diluente: 'x', diluicaoManda: 'diluente' }), { produto: VMG }),
+  },
   // Estado versionado (`blocked`): o motor devolve ELE_SUSPENSO.
   { nome: 'suspenso (estado versionado blocked)', tipo: 'blocked', html: cartao(apresentarPotassio(calcularPotassio(entrada(GOLDEN_POTASSIO, 'ELE-G-K01')))) },
 ]

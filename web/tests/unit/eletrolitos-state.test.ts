@@ -11,11 +11,11 @@ import {
   ELETROLITOS_VERSOES_ANTERIORES,
 } from '../../src/lib/clinical/eletrolitos-versions.ts'
 
-test('versões congeladas: eletrolitos-1.2.0 (HOMOL-001.2, AC15) e conjunto de fontes PENDENTE', () => {
-  assert.equal(ELETROLITOS_ENGINE_VERSION, 'eletrolitos-1.2.0')
+test('versões congeladas: eletrolitos-1.2.1 (HOMOL-001.2, AC15 e DIL-ELE-01) e conjunto de fontes PENDENTE', () => {
+  assert.equal(ELETROLITOS_ENGINE_VERSION, 'eletrolitos-1.2.1')
   assert.equal(ELETROLITOS_SOURCE_SET_VERSION, 'eletrolitos-fontes-PENDENTE')
-  // Histórico: 1.0.0 e 1.1.0 nunca assinadas; a vigente não repete uma anterior.
-  assert.deepEqual(ELETROLITOS_VERSOES_ANTERIORES, ['eletrolitos-1.0.0', 'eletrolitos-1.1.0'])
+  // Histórico: 1.0.0, 1.1.0 e 1.2.0 nunca assinadas; a vigente não repete uma anterior.
+  assert.deepEqual(ELETROLITOS_VERSOES_ANTERIORES, ['eletrolitos-1.0.0', 'eletrolitos-1.1.0', 'eletrolitos-1.2.0'])
   assert.ok(!(ELETROLITOS_VERSOES_ANTERIORES as readonly string[]).includes(ELETROLITOS_ENGINE_VERSION))
 })
 

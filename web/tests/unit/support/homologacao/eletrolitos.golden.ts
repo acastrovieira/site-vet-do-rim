@@ -1,4 +1,4 @@
-// Golden cases da Reposição Eletrolítica (HOMOL-001, artefato 4; motor `eletrolitos-1.2.0`).
+// Golden cases da Reposição Eletrolítica (HOMOL-001, artefato 4; motor `eletrolitos-1.2.1`).
 //
 // HOMOL-001.2 (AC15 d, AC16): os 88 casos da mãe continuam com os MESMOS valores esperados; todos
 // passam à versão nova; os 34 de potássio informam a resposta nova obrigatória "Não" (ELE-K-10); os
@@ -366,7 +366,10 @@ export const GOLDEN_ASSINATURAS: readonly { id: string; assinado: boolean }[] = 
   ...GOLDEN_ENTRADAS_INVALIDAS,
 ]
 
-// ─── HOMOL-001.2: golden CANDIDATOS da `eletrolitos-1.2.0` (AC16) ──────────────────────────────
+// ─── HOMOL-001.2: golden CANDIDATOS da `eletrolitos-1.2.0`, mantidos na 1.2.1 (AC16) ────────────────
+// A 1.2.1 (`*apply-qa-fixes`, DIL-ELE-01) acrescenta DL06–DL09 e HD09–HD11: diluente no comando
+// (volume final exato = dose exata + diluente), diluente 0 = sem diluição (resposta do dono "1 sim",
+// 2026-12-04) e volume final igual à dose. Os 63 anteriores não mudam.
 // Tabela "Golden candidatos (não assinados)" da story `HOMOL-001.2`, recalculada pelo @dev com um
 // oráculo racional FORA do repositório (frações exatas) e conferida pela suíte
 // `homologacao-eletrolitos-1-2.test.ts`, que gera cada `esperado` pelo motor, pelo leitor ou pela
@@ -423,6 +426,10 @@ export const GOLDEN_CANDIDATOS_1_2: readonly GoldenCandidato[] = [
   { id: 'ELE-G-DL03', grupo: 'DL', regras: ['ELE-P-08'], assinado: false, origem: 'S (regra: AC25 c)', entrada: 'PM04 com volume final 0,4 mL (menor que 0,4581… mL)', esperado: ['`ELE_ENTRADA_INVALIDA`', 'volumeFinalMl', 'sem número'] },
   { id: 'ELE-G-DL04', grupo: 'DL', regras: ['ELE-P-08'], assinado: false, origem: 'S (borda logo acima do volume exato)', entrada: 'PM04 com volume final 0,46 mL', esperado: ['1,095 mmol/mL', '0,07 mL/h'] },
   { id: 'ELE-G-DL05', grupo: 'DL', regras: ['ELE-P-06', 'ELE-P-08'], assinado: false, origem: 'S', entrada: 'PM04 com volume final vazio', esperado: ['igual ao PM04', 'sem diluição'] },
+  { id: 'ELE-G-DL06', grupo: 'DL', regras: ['ELE-P-06', 'ELE-P-08'], assinado: false, origem: 'M (diluente 0 = sem diluição, resposta do dono "1 sim") + S (derivado do P01)', entrada: 'P01 com VMG (volume exato 1,0909… mL), diluente 0 no comando (o volume final recalculado mostra 1,09)', esperado: ['igual ao PM03', 'sem diluição'] },
+  { id: 'ELE-G-DL07', grupo: 'DL', regras: ['ELE-P-08'], assinado: false, origem: 'S (derivado do P01)', entrada: 'P01 com VMG, diluente 10 mL no comando (volume final exato 11,0909… mL)', esperado: ['0,108 mmol/mL', '1,84 mL/h'] },
+  { id: 'ELE-G-DL08', grupo: 'DL', regras: ['ELE-P-08'], assinado: false, origem: 'S (derivado do PM04)', entrada: 'PM04 com diluente 10 mL no comando (volume final exato 10,4581… mL)', esperado: ['0,048 mmol/mL', '1,74 mL/h'] },
+  { id: 'ELE-G-DL09', grupo: 'DL', regras: ['ELE-P-08'], assinado: false, origem: 'S (borda: igual é aceito)', entrada: 'P 1,0; 11 kg; VMG (total 1,32 mmol; volume 1,2 mL) com volume final 1,2 mL (igual ao volume do produto)', esperado: ['1,100 mmol/mL', '0,20 mL/h'] },
   // K⁺ do fosfato no teto (AC24; K⁺ sérico do caso, 10 kg, 50 mL/h, frasco 250 mL, KCl 2,56 mEq/mL, fluido-base 0)
   { id: 'ELE-G-KF01', grupo: 'KF', regras: ['ELE-K-06', 'ELE-K-10'], assinado: false, origem: 'S (derivado do K02)', entrada: 'K02 (K⁺ 2,3) + "Não"', esperado: ['igual ao K02', '0,300 mEq/kg/h', 'Outras infusões simultâneas não estão somadas ao K total.'] },
   { id: 'ELE-G-KF02', grupo: 'KF', regras: ['ELE-K-03', 'ELE-K-10'], assinado: false, origem: 'S', entrada: 'K02 + VMG 0,2 mmol/h', esperado: ['0,363 mEq/h', '0,336 mEq/kg/h'] },
@@ -474,4 +481,7 @@ export const GOLDEN_CANDIDATOS_1_2: readonly GoldenCandidato[] = [
   { id: 'ELE-G-HD06', grupo: 'HD', regras: ['ELE-HC-07', 'ELE-GER-01'], assinado: false, origem: 'S (derivado do B04)', entrada: 'B04, dose de 50% (0,15 mEq) com volume final 0,14 mL', esperado: ['`ELE_ENTRADA_INVALIDA`', 'volumeFinalDose50Ml', 'sem número'] },
   { id: 'ELE-G-HD07', grupo: 'HD', regras: ['ELE-HC-06'], assinado: false, origem: 'M (vazio = sem diluição)', entrada: 'B01 com os dois volumes finais vazios', esperado: ['igual ao B01', 'sem linha de diluição'] },
   { id: 'ELE-G-HD08', grupo: 'HD', regras: ['ELE-HC-07'], assinado: false, origem: 'S (derivado do B05: trunca a concentração)', entrada: 'B05 (BE −7,5; 3,3 kg), dose de 25% (1,85625 mEq) com volume final 3 mL', esperado: ['3,00 mL a 0,618 mEq/mL'] },
+  { id: 'ELE-G-HD09', grupo: 'HD', regras: ['ELE-HC-06'], assinado: false, origem: 'M (diluente 0 = sem diluição, resposta do dono "1 sim") + S (derivado do B05)', entrada: 'B05, dose de 25% (1,85625 mL), diluente 0 no comando (o volume final recalculado mostra 1,85)', esperado: ['igual ao B05', 'sem linha de diluição'] },
+  { id: 'ELE-G-HD10', grupo: 'HD', regras: ['ELE-HC-07'], assinado: false, origem: 'S (derivado do B05: volume final exato, e não o texto truncado)', entrada: 'B05, dose de 25% com diluente 0,1 mL no comando (volume final exato 1,95625 mL)', esperado: ['1,95 mL a 0,948 mEq/mL'] },
+  { id: 'ELE-G-HD11', grupo: 'HD', regras: ['ELE-HC-07'], assinado: false, origem: 'S (borda: igual é aceito)', entrada: 'B05, dose de 25% com volume final 1,85625 mL (igual ao volume da dose)', esperado: ['1,85 mL a 1,000 mEq/mL'] },
 ]

@@ -1,6 +1,6 @@
 /**
  * @file reposicao-eletrolitica-calculator.ts
- * Motor novo da Reposição Eletrolítica (`eletrolitos-1.2.0`: HOMOL-001 e os complementos da
+ * Motor novo da Reposição Eletrolítica (`eletrolitos-1.2.1`: HOMOL-001 e os complementos da
  * HOMOL-001.2, com o catálogo `clinical/eletrolitos-produtos.ts`), escrito no caminho
  * antigo (AC17 c). O código antigo inteiro foi movido por `git mv` para
  * `reposicao-eletrolitica-legado.ts` (linha de base congelada) e NÃO é importado aqui.
@@ -301,12 +301,23 @@ export type EntradaBicarbonato = {
    */
   volumeFinalDose25Ml?: number | null
   volumeFinalDose50Ml?: number | null
+  /**
+   * ELE-HC-07 (`eletrolitos-1.2.1`, DIL-ELE-01 do QA): a outra face da diluição, quando é o diluente
+   * que manda (dois campos ligados, decisão do dono de 2026-12-04). O volume final EXATO é montado
+   * aqui: volume exato da dose + diluente, sem passar por texto truncado. Tem de ser ≥ 0; **0 = sem
+   * diluição** (resposta do dono "1 sim", 2026-12-04), resultado idêntico ao sem diluição. Informar
+   * volume final e diluente da mesma dose é entrada inválida (um só lado manda).
+   */
+  diluenteDose25Ml?: number | null
+  diluenteDose50Ml?: number | null
 }
 
 /** ELE-HC-07: uma dose diluída. Brutos; a tela trunca em decimal exato. */
 export type BicarbonatoDiluicao = {
-  /** volume final informado = volume a administrar (mL) */
+  /** volume final = volume a administrar (mL); com o diluente, volume da dose + diluente (bruto) */
   volumeFinalMl: number
+  /** diluente informado (mL), quando foi ele que mandou: a tela monta o volume final exato com ele */
+  diluenteMl?: number
   /** concentração após a diluição (mEq/mL) = mEq da dose ÷ volume final */
   concentracaoMeqMl: number
 }
@@ -331,10 +342,23 @@ export type BicarbonatoResultado = {
   diluicao50?: BicarbonatoDiluicao
 }
 
-const CAMPOS_DILUICAO_HC = ['volumeFinalDose25Ml', 'volumeFinalDose50Ml'] as const
+const CAMPOS_DILUICAO_HC = [
+  { volumeFinal: 'volumeFinalDose25Ml', diluente: 'diluenteDose25Ml' },
+  { volumeFinal: 'volumeFinalDose50Ml', diluente: 'diluenteDose50Ml' },
+] as const
 
 function informado(valor: number | null | undefined): boolean {
   return valor !== null && valor !== undefined
+}
+
+/** Diluente informado válido: número finito ≥ 0 (DIL-ELE-01; 0 = sem diluição). */
+function diluenteValido(valor: number | null | undefined): boolean {
+  return typeof valor === 'number' && Number.isFinite(valor) && valor >= 0
+}
+
+/** Diluente informado e maior que zero, em decimal exato (0 e "0,00" = sem diluição). */
+function diluenteAdicionado(valor: number | null | undefined): valor is number {
+  return typeof valor === 'number' && decimalDoNumero(valor).mantissa > BigInt(0)
 }
 
 const ZERO_EXATO = BigInt(0)
@@ -349,9 +373,13 @@ export function calcularBicarbonato(
     ...(typeof entrada.baseExcessMeqL === 'number' && Number.isFinite(entrada.baseExcessMeqL) ? [] : ['baseExcessMeqL']),
     ...(isPositiveFinite(entrada.pesoKg) ? [] : ['pesoKg']),
   ]
-  // ELE-HC-07 (AC26): volume final informado tem de ser positivo e finito.
-  for (const campo of CAMPOS_DILUICAO_HC) {
-    if (informado(entrada[campo]) && !isPositiveFinite(entrada[campo])) invalidos.push(campo)
+  // ELE-HC-07 (AC26): volume final informado tem de ser positivo e finito; diluente, finito e ≥ 0;
+  // os dois na mesma dose é ambíguo (um só lado manda).
+  for (const { volumeFinal, diluente } of CAMPOS_DILUICAO_HC) {
+    const comVolume = informado(entrada[volumeFinal])
+    const comDiluente = informado(entrada[diluente])
+    if (comVolume && (comDiluente || !isPositiveFinite(entrada[volumeFinal]))) invalidos.push(volumeFinal)
+    if (comDiluente && (comVolume || !diluenteValido(entrada[diluente]))) invalidos.push(diluente)
   }
   if (invalidos.length > 0) return bloqueio('ELE_ENTRADA_INVALIDA', invalidos)
   const baseExcess = entrada.baseExcessMeqL as number
@@ -367,17 +395,22 @@ export function calcularBicarbonato(
   // ELE-HC-07 (AC26 c): volume final < volume calculado da dose (exato: volume final × 1 mEq/mL <
   // 0,3 × peso × déficit × fração) é impossível; igual é aceito. Sem número no bloqueio.
   const totalExato = multiplicar(decimalDoNumero(BICARBONATO_COEFICIENTE), decimalDoNumero(pesoKg), decimalDoNumero(deficitBaseMeqL))
-  const menores = CAMPOS_DILUICAO_HC.filter((campo, i) => {
+  // Com o diluente no comando não há o que comparar: diluente ≥ 0 já garante volume final ≥ dose.
+  const menores = CAMPOS_DILUICAO_HC.filter(({ volumeFinal: campo }, i) => {
     const volumeFinal = entrada[campo]
     if (!informado(volumeFinal)) return false
     const doseExata = multiplicar(totalExato, decimalDoNumero(BICARBONATO_FRACOES[i]))
     return menorQue(multiplicar(decimalDoNumero(volumeFinal as number), decimalDoNumero(NAHCO3_8_4_MEQ_POR_ML)), doseExata)
-  })
+  }).map(({ volumeFinal }) => volumeFinal)
   if (menores.length > 0) return bloqueio('ELE_ENTRADA_INVALIDA', menores)
-  const diluir = (volumeFinal: number | null | undefined, doseMeq: number): BicarbonatoDiluicao | undefined =>
-    informado(volumeFinal) ? { volumeFinalMl: volumeFinal as number, concentracaoMeqMl: doseMeq / (volumeFinal as number) } : undefined
-  const diluicao25 = diluir(entrada.volumeFinalDose25Ml, dose25Meq)
-  const diluicao50 = diluir(entrada.volumeFinalDose50Ml, dose50Meq)
+  const diluir = (volumeFinal: number | null | undefined, diluente: number | null | undefined, doseMeq: number): BicarbonatoDiluicao | undefined => {
+    if (informado(volumeFinal)) return { volumeFinalMl: volumeFinal as number, concentracaoMeqMl: doseMeq / (volumeFinal as number) }
+    if (!diluenteAdicionado(diluente)) return undefined // diluente vazio ou 0: sem diluição
+    const volumeFinalMl = doseMeq / NAHCO3_8_4_MEQ_POR_ML + diluente
+    return { volumeFinalMl, diluenteMl: diluente, concentracaoMeqMl: doseMeq / volumeFinalMl }
+  }
+  const diluicao25 = diluir(entrada.volumeFinalDose25Ml, entrada.diluenteDose25Ml, dose25Meq)
+  const diluicao50 = diluir(entrada.volumeFinalDose50Ml, entrada.diluenteDose50Ml, dose50Meq)
   if (diluicao25 || diluicao50) regras.push('ELE-HC-07')
   return engineOk(
     {
@@ -575,6 +608,13 @@ export type EntradaFosforoIV = {
    * sem diluição. Menor que o volume total do produto (exato) é entrada inválida; igual é aceito.
    */
   volumeFinalMl?: number | null
+  /**
+   * ELE-P-08 (`eletrolitos-1.2.1`, DIL-ELE-01 do QA): diluente adicionado (mL), quando é ele que manda
+   * (dois campos ligados). O volume final EXATO é montado aqui: total ÷ mmol/mL + diluente. Só com
+   * produto; finito e ≥ 0; **0 = sem diluição** (resposta do dono "1 sim", 2026-12-04). Informar
+   * volume final e diluente juntos é entrada inválida (um só lado manda).
+   */
+  diluenteMl?: number | null
 }
 
 /** ELE-P-06/07/08, só com produto escolhido: brutos para a tela (a tela trunca em decimal exato). */
@@ -592,7 +632,10 @@ export type FosforoProduto = {
   pesoKg: number
   /** ELE-P-08: só com volume final informado */
   diluicao?: {
+    /** volume final (mL); com o diluente, volume do produto + diluente (bruto) */
     volumeFinalMl: number
+    /** diluente informado (mL), quando foi ele que mandou: a tela monta o volume final exato com ele */
+    diluenteMl?: number
     /** concentração após a diluição (mmol de fosfato/mL) = total ÷ volume final */
     concentracaoMmolMl: number
     /** taxa ajustada (mL/h) = taxa (mmol/h) ÷ concentração após a diluição */
@@ -630,8 +673,10 @@ export function calcularFosforoIV(
   // ELE-P-06: produto informado fora da lista é entrada inválida (só o VMG existe, resposta 4).
   if (!semProduto && !isFosfatoProduto(entrada.produto)) invalidos.push('produto')
   // ELE-P-08: volume final só com produto; informado, tem de ser positivo e finito.
-  const volumeFinalInformado = entrada.volumeFinalMl !== null && entrada.volumeFinalMl !== undefined
-  if (volumeFinalInformado && (semProduto || !isPositiveFinite(entrada.volumeFinalMl))) invalidos.push('volumeFinalMl')
+  const volumeFinalInformado = informado(entrada.volumeFinalMl)
+  const diluenteInformado = informado(entrada.diluenteMl)
+  if (volumeFinalInformado && (semProduto || diluenteInformado || !isPositiveFinite(entrada.volumeFinalMl))) invalidos.push('volumeFinalMl')
+  if (diluenteInformado && (semProduto || volumeFinalInformado || !diluenteValido(entrada.diluenteMl))) invalidos.push('diluenteMl')
   if (invalidos.length > 0) return bloqueio('ELE_ENTRADA_INVALIDA', invalidos)
   const fosforo = entrada.fosforoSericoMgDl as number
   if (fosforo >= FOSFORO_CORTE_SEM_CALCULO_MG_DL) return bloqueio('ELE_P_SEM_CALCULO_IV_ACIMA') // ELE-P-04
@@ -665,6 +710,14 @@ export function calcularFosforoIV(
       }
       const concentracaoMmolMl = totalMmol / volumeFinalMl
       valor.produto.diluicao = { volumeFinalMl, concentracaoMmolMl, taxaMlH: taxaMmolH / concentracaoMmolMl }
+      regras.push('ELE-P-08')
+    } else if (diluenteAdicionado(entrada.diluenteMl)) {
+      // ELE-P-08 com o diluente no comando (DIL-ELE-01): diluente ≥ 0 já garante volume final ≥ volume
+      // do produto; diluente 0 = sem diluição (nem entra aqui).
+      const diluenteMl = entrada.diluenteMl
+      const volumeFinalMl = volumeMl + diluenteMl
+      const concentracaoMmolMl = totalMmol / volumeFinalMl
+      valor.produto.diluicao = { volumeFinalMl, diluenteMl, concentracaoMmolMl, taxaMlH: taxaMmolH / concentracaoMmolMl }
       regras.push('ELE-P-08')
     }
   }

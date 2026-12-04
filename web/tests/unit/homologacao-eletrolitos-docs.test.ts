@@ -57,14 +57,14 @@ export const RULE_IDS_FORA_DO_MOTOR: Readonly<Record<string, string>> = {
 }
 
 const ARTEFATOS: Record<string, readonly string[]> = {
-  '01-especificacao-clinica.md': ['# 01 — Especificação clínica versionada', '`eletrolitos-1.2.0`', '**Estado:** `blocked`', '## 1. Escopo', '## 2. Regras (`ruleId`)', '## 3. Ordem das operações e comparação com o teto (D-T2)', '## 4. Arredondamento de apresentação', '## 5. Limites de entrada', '## 6. Inventário dos textos clínicos exibidos', '## 7. Regras revogadas (não vigentes)', '### 7.2 Delta em relação à linha de base antiga (AC14)', 'decisão de implementação do dono'],
+  '01-especificacao-clinica.md': ['# 01 — Especificação clínica versionada', '`eletrolitos-1.2.1`', '**Estado:** `blocked`', '## 1. Escopo', '## 2. Regras (`ruleId`)', '## 3. Ordem das operações e comparação com o teto (D-T2)', '## 4. Arredondamento de apresentação', '## 5. Limites de entrada', '## 6. Inventário dos textos clínicos exibidos', '## 7. Regras revogadas (não vigentes)', '### 7.2 Delta em relação à linha de base antiga (AC14)', 'decisão de implementação do dono'],
   '02-registro-de-fontes.md': ['# 02 — Registro imutável de fontes', '`eletrolitos-fontes-PENDENTE`', '## Fontes vigentes (como declaradas pelo dono)', '## Notas, não fontes de regra', '## Uma entrada por regra', 'Nenhum agente teve acesso às obras', 'ISBN 978-1-4377-0654-3', 'não usado pelo sistema'],
   '03-matriz-inputs-regras-bloqueios.md': ['# 03 — Matriz de inputs', '## 1. Inputs por módulo', '## 2. Condições de `blocked`', '## 3. Avisos', 'ELE_SUSPENSO', 'ELE_ENTRADA_INVALIDA', 'ELE_K_HIPERCALEMIA', 'ELE_K_ACIMA_TETO', 'ELE_CA_DOSE_FORA_DA_FAIXA', 'ELE_CA_PRODUTO_PENDENTE', 'ELE_CA_PRODUTO_DESCONHECIDO', 'ELE_P_SEM_CALCULO_IV`', 'ELE_P_SEM_CALCULO_IV_ACIMA', '`kFluidoBaseMeqL`', '`baseExcessMeqL`', 'ELE_HC_BE_NAO_NEGATIVO', '`caIonizado`', '`especie`'],
-  '04-golden-cases.md': ['# 04 — Golden cases', 'eletrolitos.golden.ts', '## Potássio', '## Bicarbonato', '## Cálcio', '## Fósforo IV', '## Entradas inválidas e limites', '**88 golden**', '## Candidatos da `HOMOL-001.2` (não assinados)', '**63 candidatos**'],
+  '04-golden-cases.md': ['# 04 — Golden cases', 'eletrolitos.golden.ts', '## Potássio', '## Bicarbonato', '## Cálcio', '## Fósforo IV', '## Entradas inválidas e limites', '**88 golden**', '## Candidatos da `HOMOL-001.2` (não assinados)', '**70 candidatos**'],
   '05-evidencias-suite.md': ['# 05 — Suíte automatizada e evidência', '## Suítes', '## Execuções'],
   '06-matriz-rastreabilidade.md': ['# 06 — Matriz de rastreabilidade', '## 1. fonte → regra → código → teste → interface', '## 2. Valor no motor × fonte declarada'],
   '07-parecer-lgpd.md': ['# 07 — Parecer de privacidade/LGPD', 'PostHogProvider.tsx', 'K⁺ do fluido-base', 'déficit de base', 'cálcio ionizado', 'envio nativo'],
-  '08-termo-de-homologacao.md': ['# 08 — Termo de homologação', 'Status: ', '`eletrolitos-1.2.0`', '## 1. Escopo exato', '## 3. Ressalvas ao plano de revalidação', '## 4. Assinatura', 'Nome / CRMV'],
+  '08-termo-de-homologacao.md': ['# 08 — Termo de homologação', 'Status: ', '`eletrolitos-1.2.1`', '## 1. Escopo exato', '## 3. Ressalvas ao plano de revalidação', '## 4. Assinatura', 'Nome / CRMV'],
   '09-plano-monitoramento-rollback.md': ['# 09 — Plano de monitoramento', 'eletrolitos-state.ts', 'ELETROLITOS_ESTADO', 'ELE_SUSPENSO', '## 5. Log permitido'],
   'PARA-O-DONO.md': ['## 1. Casos de referência', '## 2. Textos da tela para aprovar', '## 3. Fontes: o que está conferido e o que falta', 'Valor no sistema × o que conferir na obra', '## 4. Perguntas em aberto', '## 5. O que assinar e onde'],
 }
@@ -364,13 +364,13 @@ test('AC4: 04 e a fixture têm os mesmos 88 casos, o mesmo estado de assinatura 
   }
 })
 
-test('AC16 (HOMOL-001.2): 04 e a fixture têm os mesmos 63 candidatos, não assinados, com as mesmas regras e o mesmo esperado', () => {
+test('AC16 (HOMOL-001.2): 04 e a fixture têm os mesmos 70 candidatos (63 da 1.2.0 e 7 da 1.2.1), não assinados, com as mesmas regras e o mesmo esperado', () => {
   const secao = read('04-golden-cases.md').split(CANDIDATOS_1_2)[1]
   assert.ok(secao, '04 sem a seção dos candidatos')
   const linhas = rows(secao, /^ELE-G-[A-Z]{1,2}\d{2}$/)
   const candidatos = golden.GOLDEN_CANDIDATOS_1_2
-  assert.equal(candidatos.length, 63)
-  assert.equal(new Set(candidatos.map((c) => c.id)).size, 63, 'ID repetido nos candidatos')
+  assert.equal(candidatos.length, 70)
+  assert.equal(new Set(candidatos.map((c) => c.id)).size, 70, 'ID repetido nos candidatos')
   assert.deepEqual(linhas.map((cells) => cells[0]), candidatos.map((c) => c.id))
   for (const caso of candidatos) {
     const [, entrada, esperado, regras, origem, bloqueadoPor, assinatura] = linhas.find((cells) => cells[0] === caso.id) ?? []
@@ -495,11 +495,11 @@ test('AC8: termo aguardando assinatura, com as 7 ressalvas aceitas pela resposta
 
 // ─── PARA-O-DONO ────────────────────────────────────────────────────────────
 
-test('PARA-O-DONO: as 9 perguntas abertas (o que vale até a resposta e o que destrava), o aviso de responsabilidade e os golden por grupo', () => {
+test('PARA-O-DONO: as 8 perguntas abertas (a do diluente 0 foi respondida: "1 sim") (o que vale até a resposta e o que destrava), o aviso de responsabilidade e os golden por grupo', () => {
   const vista = read('PARA-O-DONO.md')
   const perguntas = (vista.split('## 4. Perguntas em aberto')[1] ?? '').split(/^## /m)[0]
   const itens = perguntas.split('\n').filter((linha) => /^\d+\. \*\*/.test(linha))
-  assert.deepEqual(itens.map((linha) => Number(linha.split('.')[0])), Array.from({ length: 9 }, (_, i) => i + 1))
+  assert.deepEqual(itens.map((linha) => Number(linha.split('.')[0])), Array.from({ length: 8 }, (_, i) => i + 1))
   for (const linha of itens) {
     assert.match(linha, /\(Até lá: .+\)/, linha)
     assert.match(linha, /\*Destrava:\* .+/, linha)

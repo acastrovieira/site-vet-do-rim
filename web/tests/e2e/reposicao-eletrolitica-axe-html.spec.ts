@@ -55,6 +55,14 @@ test.describe('Reposição Eletrolítica: axe sobre o HTML do servidor com o CSS
     test(`0 violações nos ${ESTADOS.length} estados [${theme}]`, async ({ page }) => {
       expect(ESTADOS.filter((e) => e.tipo === 'ok').length).toBeGreaterThanOrEqual(4)
       expect(ESTADOS.filter((e) => e.tipo === 'blocked').length).toBeGreaterThanOrEqual(4)
+      // A11Y-ELE-04 (QA da HOMOL-001.2): os estados CONDICIONAIS do formulário entram no axe (taxa do
+      // fosfato, campos de diluição do fosfato e do bicarbonato, confirmação de faixa, erros novos).
+      const formularios = ESTADOS.filter((e) => e.tipo === 'inicial').map((e) => e.html)
+      expect(formularios.filter((h) => /type="checkbox"/.test(h)).length, 'confirmação de faixa').toBeGreaterThanOrEqual(4)
+      expect(formularios.some((h) => /name="fosfatoTaxa"/.test(h)), 'taxa do fosfato').toBe(true)
+      expect(formularios.some((h) => /name="diluente"/.test(h) && /name="volumeFinal"/.test(h)), 'diluição do fosfato').toBe(true)
+      expect(formularios.some((h) => /name="diluente25"/.test(h) && /name="volumeFinal50"/.test(h)), 'diluição do bicarbonato').toBe(true)
+      expect(formularios.filter((h) => /aria-invalid="true"/.test(h)).length, 'erros de campo').toBeGreaterThanOrEqual(6)
       const css = await cssDoBuild(page)
       await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' })
       const resumo: string[] = []

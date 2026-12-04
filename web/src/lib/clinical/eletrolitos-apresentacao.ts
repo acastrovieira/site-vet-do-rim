@@ -257,7 +257,7 @@ export function apresentarPotassio(resultado: ClinicalEngineResult<PotassioResul
 function diluida(valor: BicarbonatoResultado, chave: 'diluicao25' | 'diluicao50', fracao: number, rotulo: string): LinhaResultado[] {
   const diluicao = valor[chave]
   if (!diluicao) return []
-  const d = exibirDiluicaoBicarbonato({ deficitBaseMeqL: valor.deficitBaseMeqL, pesoKg: valor.pesoKg, fracao, volumeFinalMl: diluicao.volumeFinalMl })
+  const d = exibirDiluicaoBicarbonato({ deficitBaseMeqL: valor.deficitBaseMeqL, pesoKg: valor.pesoKg, fracao, volumeFinalMl: diluicao.volumeFinalMl, ...(diluicao.diluenteMl === undefined ? {} : { diluenteMl: diluicao.diluenteMl }) })
   return [{ rotulo, valor: `${d.volumeMl} mL a ${d.concentracaoMeqMl} mEq/mL` }]
 }
 

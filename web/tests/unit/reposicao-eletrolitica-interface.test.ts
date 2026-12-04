@@ -242,7 +242,7 @@ test('AC21: resultado com linhas, avisos, versões; bloqueio só com a mensagem 
     assert.match(html, /<h2[^>]*>Resultado<\/h2><dl/, id)
     assert.match(html, /<h3 class="text-sm font-bold text-amber-900">Avisos<\/h3><ul/, id)
     assert.ok((html.match(/<li>/g) ?? []).length >= 2, id)
-    assert.match(html, /Versão do motor: eletrolitos-1\.2\.0 · Conjunto de fontes: eletrolitos-fontes-PENDENTE/, id)
+    assert.match(html, /Versão do motor: eletrolitos-1\.2\.1 · Conjunto de fontes: eletrolitos-fontes-PENDENTE/, id)
   }
   const k01 = HTML_RESULTADOS.find(([id]) => id === 'ELE-G-K01')?.[1] ?? ''
   for (const pedaco of ['20,0 mEq (7,81 mL)', '80,00 mEq/L', '4,000 mEq/h · 0,400 mEq/kg/h', 'teto de 0,5 mEq/kg/h sobre o K total', 'Concentração final de K⁺ acima de 60 mEq/L']) {

@@ -1,6 +1,6 @@
 'use client'
 
-// Reposição Eletrolítica, motor `eletrolitos-1.2.0` (HOMOL-001, Ondas C e F; AC18–AC23, AC32 c;
+// Reposição Eletrolítica, motor `eletrolitos-1.2.1` (HOMOL-001, Ondas C e F; AC18–AC23, AC32 c;
 // complementos da HOMOL-001.2: AC1–AC5, AC7–AC12, AC17, AC23–AC25).
 //
 // CONTIDA: nenhuma página monta este componente enquanto `ELETROLITOS_ESTADO` não for liberado
@@ -48,11 +48,11 @@ import {
 } from '@/lib/clinical/eletrolitos-apresentacao'
 import { orderedErrorLabels, withoutFieldError } from '@/lib/forms/field-a11y'
 import {
-  ligarDiluicao,
   parseBicarbonatoForm,
   parseCalcioForm,
   parseFosforoForm,
   parsePotassioForm,
+  sincronizarDiluicao,
   volumeDoseBicarbonato,
   volumeDoseFosfato,
   type FieldErrors,
@@ -97,6 +97,18 @@ function valorDoAlvo(alvo: EventTarget): string {
 }
 
 /**
+ * Estado inicial FORÇADO de um formulário (A11Y-ELE-04 do QA): só para renderizar no servidor os
+ * estados condicionais (campo da taxa do fosfato, campos de diluição, confirmação de faixa, erros
+ * novos) que o axe confere (`tests/unit/support/render/estados-eletrolitos.ts`). A página nunca o
+ * passa (como `abaInicial`); sem ele, o formulário nasce vazio.
+ */
+export type EstadoInicialFormulario = {
+  readonly erros?: Readonly<Record<string, string>>
+  readonly foraDaFaixa?: readonly string[]
+  readonly observado?: Readonly<Record<string, string>>
+}
+
+/**
  * Estado e handlers de um módulo: leitura pelo parser, erros por campo, resumo em região viva,
  * foco no primeiro inválido e resultado limpo a cada mudança de entrada.
  *
@@ -111,13 +123,14 @@ function useModulo<K extends string, V>(
   calcular: (valores: V) => Calculo<K>,
   /** Reage a um campo e devolve os campos que escreveu por código (limpos como um valor novo). */
   aoMudar?: (nome: string, valor: string, form: HTMLFormElement) => readonly string[],
+  inicial: EstadoInicialFormulario = {},
 ) {
   const formRef = useRef<HTMLFormElement>(null)
   const { summary, reportErrors } = useFormErrorFeedback(formRef)
-  const [erros, setErros] = useState<FieldErrors<K>>({})
+  const [erros, setErros] = useState<FieldErrors<K>>((inicial.erros ?? {}) as FieldErrors<K>)
   const [resultado, setResultado] = useState<Apresentacao | null>(null)
-  const [foraDaFaixa, setForaDaFaixa] = useState<readonly string[]>([])
-  const [observado, setObservado] = useState<Readonly<Record<string, string>>>({})
+  const [foraDaFaixa, setForaDaFaixa] = useState<readonly string[]>(inicial.foraDaFaixa ?? [])
+  const [observado, setObservado] = useState<Readonly<Record<string, string>>>(inicial.observado ?? {})
 
   function aoEnviar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -322,8 +335,9 @@ function sincronizarSolucaoBase(nome: string, valor: string, form: HTMLFormEleme
 /**
  * Diluição em dois campos ligados (AC25, AC26; decisão do dono de 2026-12-04): volume final = volume
  * exato da dose + diluente. Editar um recalcula o outro na hora; o último editado manda e, quando
- * mudam o peso, o BE ou o produto, o outro é recalculado a partir dele. A conta é pura
- * (`ligarDiluicao`); aqui só se escreve o texto no campo. Devolve os campos escritos.
+ * mudam o peso, o BE ou o produto, o outro é recalculado a partir dele. A decisão é da função pura
+ * `sincronizarDiluicao` (TEST-ELE-03, testada em node:test); aqui só se lê e se escreve o texto dos
+ * campos. Devolve os campos escritos. O lado que manda vai junto no envio (DIL-ELE-01).
  */
 type GrupoDiluicao = { volumeFinal: string; diluente: string; dose: (form: HTMLFormElement) => VolumeExato | null }
 
@@ -332,24 +346,22 @@ function valorDoCampo(form: HTMLFormElement, nome: string): string {
   return campo instanceof HTMLInputElement || campo instanceof HTMLSelectElement ? campo.value : ''
 }
 
-function sincronizarDiluicao(grupos: readonly GrupoDiluicao[], manda: Record<string, LadoDiluicao>, nome: string, form: HTMLFormElement): string[] {
+function aplicarDiluicao(grupos: readonly GrupoDiluicao[], manda: Record<number, LadoDiluicao | null>, nome: string, form: HTMLFormElement): string[] {
   const escritos: string[] = []
   grupos.forEach((grupo, i) => {
-    const editado: LadoDiluicao | null = nome === grupo.volumeFinal ? 'volumeFinal' : nome === grupo.diluente ? 'diluente' : null
-    if (editado) manda[i] = editado
-    const lado = manda[i]
-    if (!lado) return
-    const origem = lado === 'volumeFinal' ? grupo.volumeFinal : grupo.diluente
-    const destino = lado === 'volumeFinal' ? grupo.diluente : grupo.volumeFinal
-    const campo = form.elements.namedItem(destino)
+    const valores = { [grupo.volumeFinal]: valorDoCampo(form, grupo.volumeFinal), [grupo.diluente]: valorDoCampo(form, grupo.diluente) }
+    const r = sincronizarDiluicao(grupo, valores, manda[i] ?? null, nome, grupo.dose(form))
+    manda[i] = r.manda
+    if (!r.escrever) return
+    const campo = form.elements.namedItem(r.escrever.nome)
     if (!(campo instanceof HTMLInputElement)) return
-    campo.value = ligarDiluicao(grupo.dose(form), lado, valorDoCampo(form, origem))
-    escritos.push(destino)
+    campo.value = r.escrever.texto
+    escritos.push(r.escrever.nome)
   })
   return escritos
 }
 
-export function FormularioPotassio() {
+export function FormularioPotassio({ inicial }: { inicial?: EstadoInicialFormulario } = {}) {
   const { formRef, summary, erros, resultado, foraDaFaixa, observado, aoEnviar, aoAlterar } = useModulo(
     CAMPOS_K,
     (fd) =>
@@ -366,6 +378,7 @@ export function FormularioPotassio() {
       }),
     (valores) => ({ apresentacao: apresentarPotassio(calcularPotassio(valores)) }),
     (nome, valor, form) => (sincronizarSolucaoBase(nome, valor, form) ? ['kFluidoBase'] : []),
+    inicial,
   )
   return (
     <div>
@@ -441,8 +454,8 @@ const DILUICAO_HC: readonly GrupoDiluicao[] = [
   { volumeFinal: 'volumeFinal50', diluente: 'diluente50', dose: doseBicarbonato(BICARBONATO_FRACOES[1]) },
 ]
 
-export function FormularioBicarbonato() {
-  const manda = useRef<Record<string, LadoDiluicao>>({})
+export function FormularioBicarbonato({ inicial }: { inicial?: EstadoInicialFormulario } = {}) {
+  const manda = useRef<Record<number, LadoDiluicao | null>>({})
   const { formRef, summary, erros, resultado, foraDaFaixa, aoEnviar, aoAlterar } = useModulo(
     CAMPOS_HC,
     (fd) =>
@@ -454,18 +467,22 @@ export function FormularioBicarbonato() {
         diluente25: textoDoCampo(fd, 'diluente25'),
         volumeFinal50: textoDoCampo(fd, 'volumeFinal50'),
         diluente50: textoDoCampo(fd, 'diluente50'),
+        diluicaoManda25: manda.current[0] ?? null,
+        diluicaoManda50: manda.current[1] ?? null,
       }),
     (valores) => {
       const r = calcularBicarbonato(valores)
       // AC26: volume final menor que o volume da dose: o motor recusa o campo, sem número.
       const recusados = r.status === 'blocked' ? r.missingOrInvalidFields : []
+      // (Com o diluente no comando, diluente ≥ 0 nunca dá volume final menor que a dose: DIL-ELE-01.)
       const erros = {
         ...(recusados.includes('volumeFinalDose25Ml') ? { volumeFinal25: ELETROLITOS_FORM_MESSAGES.volumeFinalMenorDose } : {}),
         ...(recusados.includes('volumeFinalDose50Ml') ? { volumeFinal50: ELETROLITOS_FORM_MESSAGES.volumeFinalMenorDose } : {}),
       }
       return { apresentacao: apresentarBicarbonato(r), ...(Object.keys(erros).length > 0 ? { erros } : {}) }
     },
-    (nome, _valor, form) => sincronizarDiluicao(DILUICAO_HC, manda.current, nome, form),
+    (nome, _valor, form) => aplicarDiluicao(DILUICAO_HC, manda.current, nome, form),
+    inicial,
   )
   return (
     <div>
@@ -523,7 +540,7 @@ function GrupoDeOpcoes({ nome, legenda, opcoes, erro }: { nome: string; legenda:
   )
 }
 
-export function FormularioCalcio() {
+export function FormularioCalcio({ inicial }: { inicial?: EstadoInicialFormulario } = {}) {
   const { formRef, summary, erros, resultado, foraDaFaixa, aoEnviar, aoAlterar } = useModulo(
     CAMPOS_CA,
     (fd) =>
@@ -536,6 +553,8 @@ export function FormularioCalcio() {
         caIonizadoConfirmado: textoDoCampo(fd, 'caIonizadoConfirmado'),
       }),
     (valores) => ({ apresentacao: apresentarCalcio(calcularCalcio(valores)) }),
+    undefined,
+    inicial,
   )
   return (
     <div>
@@ -571,8 +590,8 @@ const DILUICAO_P: readonly GrupoDiluicao[] = [
   { volumeFinal: 'volumeFinal', diluente: 'diluente', dose: (form) => volumeDoseFosfato({ weight: valorDoCampo(form, 'weight'), produto: valorDoCampo(form, 'produto') }) },
 ]
 
-export function FormularioFosforo() {
-  const manda = useRef<Record<string, LadoDiluicao>>({})
+export function FormularioFosforo({ inicial }: { inicial?: EstadoInicialFormulario } = {}) {
+  const manda = useRef<Record<number, LadoDiluicao | null>>({})
   const { formRef, summary, erros, resultado, foraDaFaixa, observado, aoEnviar, aoAlterar } = useModulo(
     CAMPOS_P,
     (fd) =>
@@ -583,6 +602,7 @@ export function FormularioFosforo() {
         produto: textoDoCampo(fd, 'produto'),
         volumeFinal: textoDoCampo(fd, 'volumeFinal'),
         diluente: textoDoCampo(fd, 'diluente'),
+        diluicaoManda: manda.current[0] ?? null,
       }),
     (valores) => {
       const r = calcularFosforoIV(valores)
@@ -590,7 +610,8 @@ export function FormularioFosforo() {
       const volumeFinalRecusado = r.status === 'blocked' && r.missingOrInvalidFields.includes('volumeFinalMl')
       return { apresentacao: apresentarFosforo(r), ...(volumeFinalRecusado ? { erros: { volumeFinal: ELETROLITOS_FORM_MESSAGES.volumeFinalMenor } } : {}) }
     },
-    (nome, _valor, form) => sincronizarDiluicao(DILUICAO_P, manda.current, nome, form),
+    (nome, _valor, form) => aplicarDiluicao(DILUICAO_P, manda.current, nome, form),
+    inicial,
   )
   const comProduto = (observado.produto ?? '') !== ''
   return (

@@ -225,19 +225,31 @@ function readOptionalPositiveField(raw: string | null | undefined): Read<number 
   return { value: read.value }
 }
 
+/** Diluente opcional: vazio → `null`; preenchido, número ≥ 0 (o leitor não aceita sinal; 0 é válido). */
+function readOptionalDiluenteField(raw: string | null | undefined): Read<number | null> {
+  const read = lerDecimalExato(raw)
+  if (read.kind === 'empty') return { value: null }
+  if (read.kind === 'invalid') return { error: ELETROLITOS_FORM_MESSAGES.malformed }
+  return { value: read.value }
+}
+
 /**
  * Diluição em dois campos ligados (AC25 e AC26; "Diluição — dois campos ligados", decisão do dono
- * de 2026-12-04): o motor recebe SÓ o volume final (mL); o diluente é a outra face do mesmo dado,
- * mantida pela tela (`ligarDiluicao`). Leitura: volume final vazio e diluente vazio = sem diluição;
- * diluente preenchido tem de ser número não negativo (negativo ou malformado é recusado) e exige o
- * volume final (a tela o calcula; sem ele, o volume final é pedido). O diluente nunca vai ao motor.
+ * de 2026-12-04). DIL-ELE-01 do QA (`eletrolitos-1.2.1`): vai ao motor SÓ o lado que manda, como a
+ * pessoa digitou, e nunca o texto recalculado (truncado em 2 casas) do outro campo. `manda` é o lado
+ * editado por último, que a tela informa; com o diluente no comando, o motor monta o volume final
+ * exato (dose exata + diluente). Sem `manda` (chamada direta), o volume final preenchido manda; senão,
+ * o diluente. Os dois vazios = sem diluição; diluente 0 = sem diluição (resposta do dono "1 sim").
  */
-function lerDiluicao(volumeFinalRaw: string | null | undefined, diluenteRaw: string | null | undefined): { volumeFinal: Read<number | null>; diluente: Read<null> } {
-  const diluente = lerDecimalExato(diluenteRaw)
+function lerDiluicao(volumeFinalRaw: string | null | undefined, diluenteRaw: string | null | undefined, manda: string | null | undefined): { volumeFinal: Read<number | null>; diluente: Read<number | null> } {
+  const vazio = { value: null }
+  const diluente = readOptionalDiluenteField(diluenteRaw)
+  if (manda === 'diluente') return { volumeFinal: vazio, diluente }
   const volumeFinal = readOptionalPositiveField(volumeFinalRaw)
-  const diluenteLido: Read<null> = diluente.kind === 'invalid' ? { error: ELETROLITOS_FORM_MESSAGES.malformed } : { value: null }
-  if (diluente.kind === 'value' && 'value' in volumeFinal && volumeFinal.value === null) return { volumeFinal: { error: ELETROLITOS_FORM_MESSAGES.required }, diluente: diluenteLido }
-  return { volumeFinal, diluente: diluenteLido }
+  if (manda === 'volumeFinal') return { volumeFinal, diluente: vazio }
+  // Sem `manda`: o volume final preenchido manda (o diluente malformado ainda é recusado); vazio, manda o diluente.
+  const volumeFinalVazio = 'value' in volumeFinal && volumeFinal.value === null
+  return volumeFinalVazio ? { volumeFinal, diluente } : { volumeFinal, diluente: 'error' in diluente ? diluente : vazio }
 }
 
 // ─── POTÁSSIO ────────────────────────────────────────────────────────────────
@@ -308,18 +320,29 @@ export type BicarbonatoRawForm = {
   volumeFinal50?: string | null
   /** AC26 (dois campos ligados): diluente adicionado à dose de 50% (mL). */
   diluente50?: string | null
+  /** DIL-ELE-01: lado editado por último na dose de 25% ('volumeFinal' ou 'diluente'), informado pela tela. */
+  diluicaoManda25?: string | null
+  /** DIL-ELE-01: lado editado por último na dose de 50%. */
+  diluicaoManda50?: string | null
 }
 export type BicarbonatoFieldKey = 'baseExcess' | 'weight' | 'volumeFinal25' | 'diluente25' | 'volumeFinal50' | 'diluente50'
-/** Mesmo formato da entrada de `calcularBicarbonato`; volumes finais só quando informados. */
-export type BicarbonatoFormValues = { baseExcessMeqL: number; pesoKg: number; volumeFinalDose25Ml?: number; volumeFinalDose50Ml?: number }
+/** Mesmo formato da entrada de `calcularBicarbonato`; volume final OU diluente de cada dose, só quando informado. */
+export type BicarbonatoFormValues = {
+  baseExcessMeqL: number
+  pesoKg: number
+  volumeFinalDose25Ml?: number
+  volumeFinalDose50Ml?: number
+  diluenteDose25Ml?: number
+  diluenteDose50Ml?: number
+}
 
 export function parseBicarbonatoForm(raw: BicarbonatoRawForm): ParseResult<BicarbonatoFieldKey, BicarbonatoFormValues> {
   // Resposta 6: com sinal; AC9: uma casa e faixa −30 a +30 (um BE > +30 confirmado segue ao motor,
   // que o bloqueia por ser positivo).
   const be = conferirFaixa(readBaseExcessField(raw.baseExcess), 'baseExcess', raw.baseExcessConfirmado)
-  const d25 = lerDiluicao(raw.volumeFinal25, raw.diluente25)
-  const d50 = lerDiluicao(raw.volumeFinal50, raw.diluente50)
-  const lido = collect<BicarbonatoFieldKey, { baseExcess: number; weight: number; volumeFinal25: number | null; diluente25: null; volumeFinal50: number | null; diluente50: null }>({
+  const d25 = lerDiluicao(raw.volumeFinal25, raw.diluente25, raw.diluicaoManda25)
+  const d50 = lerDiluicao(raw.volumeFinal50, raw.diluente50, raw.diluicaoManda50)
+  const lido = collect<BicarbonatoFieldKey, { baseExcess: number; weight: number; volumeFinal25: number | null; diluente25: number | null; volumeFinal50: number | null; diluente50: number | null }>({
     baseExcess: be.read,
     weight: readLimitedField(raw.weight, 'weight'),
     volumeFinal25: d25.volumeFinal,
@@ -337,6 +360,8 @@ export function parseBicarbonatoForm(raw: BicarbonatoRawForm): ParseResult<Bicar
       pesoKg: v.weight,
       ...(v.volumeFinal25 === null ? {} : { volumeFinalDose25Ml: v.volumeFinal25 }),
       ...(v.volumeFinal50 === null ? {} : { volumeFinalDose50Ml: v.volumeFinal50 }),
+      ...(v.diluente25 === null ? {} : { diluenteDose25Ml: v.diluente25 }),
+      ...(v.diluente50 === null ? {} : { diluenteDose50Ml: v.diluente50 }),
     },
   }, fora)
 }
@@ -393,18 +418,20 @@ export type FosforoRawForm = {
   volumeFinal?: string | null
   /** AC25 (dois campos ligados, decisão do dono de 2026-12-04): diluente adicionado (mL), ligado ao volume final. */
   diluente?: string | null
+  /** DIL-ELE-01: lado editado por último ('volumeFinal' ou 'diluente'), informado pela tela. */
+  diluicaoManda?: string | null
 }
 export type FosforoFieldKey = 'fosforoSerico' | 'weight' | 'produto' | 'volumeFinal' | 'diluente'
-/** Mesmo formato da entrada de `calcularFosforoIV`; `produto` e `volumeFinalMl` só quando informados. */
-export type FosforoFormValues = { fosforoSericoMgDl: number; pesoKg: number; produto?: FosfatoProduto; volumeFinalMl?: number }
+/** Mesmo formato da entrada de `calcularFosforoIV`; `produto` e volume final OU diluente só quando informados. */
+export type FosforoFormValues = { fosforoSericoMgDl: number; pesoKg: number; produto?: FosfatoProduto; volumeFinalMl?: number; diluenteMl?: number }
 
 const PRODUTOS_FOSFATO = Object.keys(FOSFATO_PRODUTOS) as FosfatoProduto[]
 
 export function parseFosforoForm(raw: FosforoRawForm): ParseResult<FosforoFieldKey, FosforoFormValues> {
   const fosforo = conferirFaixa(readFosforoSericoField(raw.fosforoSerico), 'fosforoSerico', raw.fosforoSericoConfirmado) // AC11
   const semProduto = raw.produto === null || raw.produto === undefined || raw.produto === ''
-  const diluicao = semProduto ? { volumeFinal: { value: null }, diluente: { value: null } } : lerDiluicao(raw.volumeFinal, raw.diluente)
-  const lido = collect<FosforoFieldKey, { fosforoSerico: number; weight: number; produto: FosfatoProduto | null; volumeFinal: number | null; diluente: null }>({
+  const diluicao = semProduto ? { volumeFinal: { value: null }, diluente: { value: null } } : lerDiluicao(raw.volumeFinal, raw.diluente, raw.diluicaoManda)
+  const lido = collect<FosforoFieldKey, { fosforoSerico: number; weight: number; produto: FosfatoProduto | null; volumeFinal: number | null; diluente: number | null }>({
     fosforoSerico: fosforo.read,
     weight: readLimitedField(raw.weight, 'weight'),
     produto: semProduto ? { value: null } : readChoice(raw.produto, PRODUTOS_FOSFATO),
@@ -421,6 +448,7 @@ export function parseFosforoForm(raw: FosforoRawForm): ParseResult<FosforoFieldK
       pesoKg: v.weight,
       ...(v.produto === null ? {} : { produto: v.produto }),
       ...(v.volumeFinal === null ? {} : { volumeFinalMl: v.volumeFinal }),
+      ...(v.diluente === null ? {} : { diluenteMl: v.diluente }),
     },
   }, fora)
 }
@@ -513,14 +541,16 @@ export function exibirVolumesBicarbonato(bruto: { deficitBaseMeqL: number; pesoK
 }
 
 /**
- * Diluição de uma dose do bicarbonato (ELE-HC-07, AC26): volume a administrar = volume final
- * informado (2 casas) e concentração = mEq da dose ÷ volume final (mEq/mL, 3 casas), ambos
- * truncados e exatos (0,3 × peso × déficit × fração, nunca o mEq exibido).
+ * Diluição de uma dose do bicarbonato (ELE-HC-07, AC26): volume a administrar = volume final (2
+ * casas) e concentração = mEq da dose ÷ volume final (mEq/mL, 3 casas), ambos truncados e exatos
+ * (0,3 × peso × déficit × fração, nunca o mEq exibido). Com o diluente no comando (DIL-ELE-01), o
+ * volume final exato é a fração (dose + diluente × 1 mEq/mL) ÷ 1 mEq/mL, nunca um texto truncado.
  */
-export function exibirDiluicaoBicarbonato(bruto: { deficitBaseMeqL: number; pesoKg: number; fracao: number; volumeFinalMl: number }): { volumeMl: string; concentracaoMeqMl: string } {
+export function exibirDiluicaoBicarbonato(bruto: { deficitBaseMeqL: number; pesoKg: number; fracao: number; volumeFinalMl: number; diluenteMl?: number }): { volumeMl: string; concentracaoMeqMl: string } {
   const dose = multiplicar(decimalDoNumero(BICARBONATO_COEFICIENTE), decimalDoNumero(bruto.pesoKg), decimalDoNumero(bruto.deficitBaseMeqL), decimalDoNumero(bruto.fracao))
-  const volumeFinal = decimalDoNumero(bruto.volumeFinalMl)
-  return { volumeMl: truncado(volumeFinal, 2), concentracaoMeqMl: truncado(dividirTruncado(dose, volumeFinal, 3), 3) }
+  const v = volumeFinalExato({ numerador: dose, denominador: decimalDoNumero(NAHCO3_8_4_MEQ_POR_ML) }, bruto)
+  // dose ÷ (N ÷ D) = dose × D ÷ N
+  return { volumeMl: truncado(dividirTruncado(v.numerador, v.denominador, 2), 2), concentracaoMeqMl: truncado(dividirTruncado(multiplicar(dose, v.denominador), v.numerador, 3), 3) }
 }
 
 /** Conversão do fosfato a partir dos mmol (AC3 a, AC4): mL (2 casas) e K⁺ (3 casas), truncados. */
@@ -531,13 +561,16 @@ export function exibirConversaoFosfato(totalMmol: DecimalExato, produto: Fosfato
 /**
  * Diluição (ELE-P-08, AC25 b): concentração = total ÷ volume final (3 casas) e taxa ajustada =
  * taxa ÷ concentração diluída, com taxa = total ÷ duração (ELE-P-02), 2 casas; ambas truncadas e
- * exatas (equivale a volume final ÷ duração).
+ * exatas (equivale a volume final ÷ duração). O volume final é decimal (digitado) ou fração exata
+ * (dose ÷ 1,1 + diluente, DIL-ELE-01).
  */
-export function exibirDiluicaoFosfato(totalMmol: DecimalExato, duracaoH: DecimalExato, volumeFinalMl: DecimalExato): { concentracaoMmolMl: string; taxaMlH: string } {
+export function exibirDiluicaoFosfato(totalMmol: DecimalExato, duracaoH: DecimalExato, volumeFinalMl: DecimalExato | VolumeExato): { concentracaoMmolMl: string; taxaMlH: string } {
+  const v: VolumeExato = 'numerador' in volumeFinalMl ? volumeFinalMl : { numerador: volumeFinalMl, denominador: decimalDoNumero(1) }
   return {
-    concentracaoMmolMl: truncado(dividirTruncado(totalMmol, volumeFinalMl, 3), 3),
-    // (total ÷ duração) ÷ (total ÷ volume final) = (total × volume final) ÷ (duração × total)
-    taxaMlH: truncado(dividirTruncado(multiplicar(totalMmol, volumeFinalMl), multiplicar(duracaoH, totalMmol), 2), 2),
+    // total ÷ (N ÷ D) = total × D ÷ N
+    concentracaoMmolMl: truncado(dividirTruncado(multiplicar(totalMmol, v.denominador), v.numerador, 3), 3),
+    // (total ÷ duração) ÷ (total ÷ volume final) = (total × N) ÷ (duração × total × D)
+    taxaMlH: truncado(dividirTruncado(multiplicar(totalMmol, v.numerador), multiplicar(duracaoH, totalMmol, v.denominador), 2), 2),
   }
 }
 
@@ -553,7 +586,7 @@ export type FosfatoProdutoExibido = {
  * Cartão do fósforo com produto (AC3, AC4, AC25): total e taxa recalculados em decimal exato a
  * partir do peso (0,02 × peso e × 6 h), nunca dos brutos em ponto flutuante.
  */
-export function exibirFosfatoProduto(bruto: { produto: FosfatoProduto; pesoKg: number; diluicao?: { volumeFinalMl: number } }): FosfatoProdutoExibido {
+export function exibirFosfatoProduto(bruto: { produto: FosfatoProduto; pesoKg: number; diluicao?: { volumeFinalMl: number; diluenteMl?: number } }): FosfatoProdutoExibido {
   const taxa = multiplicar(decimalDoNumero(FOSFORO_TAXA_MMOL_KG_H), decimalDoNumero(bruto.pesoKg))
   const duracao = decimalDoNumero(FOSFORO_DURACAO_H)
   const total = multiplicar(taxa, duracao)
@@ -564,7 +597,9 @@ export function exibirFosfatoProduto(bruto: { produto: FosfatoProduto; pesoKg: n
     taxaMlH: porHora.volumeMl,
     kMeq: conversao.kMeq,
     kMeqH: porHora.kMeq,
-    ...(bruto.diluicao ? { diluicao: exibirDiluicaoFosfato(total, duracao, decimalDoNumero(bruto.diluicao.volumeFinalMl)) } : {}),
+    ...(bruto.diluicao
+      ? { diluicao: exibirDiluicaoFosfato(total, duracao, volumeFinalExato({ numerador: total, denominador: decimalDoNumero(FOSFATO_PRODUTOS[bruto.produto].fosfatoMmolPorMl) }, bruto.diluicao)) }
+      : {}),
   }
 }
 
@@ -596,6 +631,16 @@ export type VolumeExato = { readonly numerador: DecimalExato; readonly denominad
 export type LadoDiluicao = 'volumeFinal' | 'diluente'
 
 const negativo = (d: DecimalExato): DecimalExato => ({ mantissa: -d.mantissa, expoente: d.expoente })
+
+/**
+ * Volume final EXATO (DIL-ELE-01): com o diluente no comando, (dose + diluente × denominador) ÷
+ * denominador, a partir do volume exato da dose (fração; o do fosfato tem dízima); senão, o volume
+ * final digitado. Nunca o texto truncado do campo recalculado.
+ */
+export function volumeFinalExato(dose: VolumeExato, diluicao: { volumeFinalMl: number; diluenteMl?: number }): VolumeExato {
+  if (diluicao.diluenteMl === undefined) return { numerador: decimalDoNumero(diluicao.volumeFinalMl), denominador: decimalDoNumero(1) }
+  return { numerador: somar(dose.numerador, multiplicar(decimalDoNumero(diluicao.diluenteMl), dose.denominador)), denominador: dose.denominador }
+}
 
 /**
  * Volume exato do produto de fosfato (AC3 a): 0,02 × peso × 6 h ÷ mmol/mL. `null` sem produto
@@ -634,4 +679,32 @@ export function ligarDiluicao(dose: VolumeExato | null, manda: LadoDiluicao, tex
   const outro = manda === 'volumeFinal' ? somar(valor, negativo(dose.numerador)) : somar(valor, dose.numerador)
   if (outro.mantissa < BigInt(0)) return ''
   return truncado(dividirTruncado(outro, dose.denominador, 2), 2)
+}
+
+/** Nomes dos dois campos ligados de um grupo de diluição (fosfato; cada dose do bicarbonato). */
+export type GrupoCamposDiluicao = { readonly volumeFinal: string; readonly diluente: string }
+
+/** Resultado da sincronização: quem manda agora e o que escrever, em qual campo (ou nada). */
+export type SincronizacaoDiluicao = { readonly manda: LadoDiluicao | null; readonly escrever: { readonly nome: string; readonly texto: string } | null }
+
+/**
+ * Sincronização dos dois campos ligados (TEST-ELE-03 do QA; decisão do dono de 2026-12-04: "se
+ * mexe em um mexe no outro"), sem DOM: a tela só lê os textos e aplica o resultado. `nomeEditado`
+ * é o campo que a pessoa acabou de mudar; se for um dos dois do grupo, ele passa a mandar. Se for
+ * outro (peso, BE, produto, que mudam a dose), manda quem já mandava. Com alguém no comando, o
+ * OUTRO campo é recalculado a partir do que manda e da dose atual (`ligarDiluicao`: vazio quando
+ * não há o que calcular). Ninguém no comando (nenhum dos dois editado ainda): nada a escrever.
+ */
+export function sincronizarDiluicao(
+  grupo: GrupoCamposDiluicao,
+  valores: Readonly<Record<string, string>>,
+  mandaAtual: LadoDiluicao | null,
+  nomeEditado: string,
+  dose: VolumeExato | null,
+): SincronizacaoDiluicao {
+  const editado: LadoDiluicao | null = nomeEditado === grupo.volumeFinal ? 'volumeFinal' : nomeEditado === grupo.diluente ? 'diluente' : null
+  const manda = editado ?? mandaAtual
+  if (manda === null) return { manda: null, escrever: null }
+  const outro = manda === 'volumeFinal' ? grupo.diluente : grupo.volumeFinal
+  return { manda, escrever: { nome: outro, texto: ligarDiluicao(dose, manda, valores[grupo[manda]] ?? '') } }
 }

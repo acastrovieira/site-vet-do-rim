@@ -1,4 +1,4 @@
-// HOMOL-001.2 (`eletrolitos-1.2.0`), AC15 e AC16: golden CANDIDATOS (não assinados) dos
+// HOMOL-001.2 (`eletrolitos-1.2.1`), AC15 e AC16: golden CANDIDATOS (não assinados) dos
 // complementos da Reposição Eletrolítica, regenerados pelo motor, pelo leitor e pela apresentação e
 // comparados com igualdade exata com a fixture (`GOLDEN_CANDIDATOS_1_2`), cujos valores foram
 // recalculados por um oráculo racional fora do repositório. Também: propriedades do AC15 e, a
@@ -9,7 +9,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import test from 'node:test'
 
-import { decimalDoNumero } from '../../src/lib/clinical/decimal-exato.ts'
+import { decimalDoNumero, dividirTruncado, textoTruncado } from '../../src/lib/clinical/decimal-exato.ts'
 import {
   TEXTOS_INTERFACE as T,
   apresentarBicarbonato,
@@ -45,8 +45,10 @@ import {
   parseCalcioForm,
   parseFosforoForm,
   parsePotassioForm,
+  sincronizarDiluicao,
   volumeDoseBicarbonato,
   volumeDoseFosfato,
+  volumeFinalExato,
   type ParseResult,
 } from '../../src/lib/forms/eletrolitos-form.ts'
 import {
@@ -184,6 +186,22 @@ function diluida(baseExcessMeqL: number, pesoKg: number, extra: object, comRotul
   return comRotulo ? [linha.rotulo, linha.valor] : [linha.valor]
 }
 
+const GRUPO_P = { volumeFinal: 'volumeFinal', diluente: 'diluente' } as const
+const GRUPO_HC25 = { volumeFinal: 'volumeFinal25', diluente: 'diluente25' } as const
+
+/** Leitura completa do fósforo com o VMG (erro de leitura falha o teste). */
+function lidoFosforo(raw: Parameters<typeof parseFosforoForm>[0]) {
+  const r = parseFosforoForm({ produto: VMG, ...raw })
+  assert.ok(r.values, JSON.stringify(r.errors))
+  return r.values
+}
+
+function lidoBicarbonato(raw: Parameters<typeof parseBicarbonatoForm>[0]) {
+  const r = parseBicarbonatoForm(raw)
+  assert.ok(r.values, JSON.stringify(r.errors))
+  return r.values
+}
+
 const be = (baseExcess: string, baseExcessConfirmado?: string) => parseBicarbonatoForm({ baseExcess, weight: '10', ...(baseExcessConfirmado ? { baseExcessConfirmado } : {}) })
 const ica = (caIonizado: string) => parseCalcioForm({ especie: 'cao', apresentacao: 'gluconato_10', caIonizado, weight: '10', dose: '1' })
 const fosforo = (fosforoSerico: string) => parseFosforoForm({ fosforoSerico, weight: '10' })
@@ -258,6 +276,33 @@ const VERIFICADORES: Record<string, () => string[]> = {
       ...(JSON.stringify(vazio) === JSON.stringify(fosforoComProduto(1.0, 4.2)) ? ['igual ao PM04'] : []),
       ...(ok(vazio).produto?.diluicao === undefined ? ['sem diluição'] : []),
     ]
+  },
+  // DIL-ELE-01 (1.2.1): pelo leitor, com o lado que manda informado pela tela; o motor monta o volume
+  // final exato. O texto recalculado do outro campo (truncado) vai junto e é ignorado.
+  'ELE-G-DL06': () => {
+    const dose = volumeDoseFosfato({ weight: '10', produto: VMG })
+    const tela = sincronizarDiluicao(GRUPO_P, { volumeFinal: '', diluente: '0' }, null, 'diluente', dose)
+    assert.deepEqual(tela.escrever, { nome: 'volumeFinal', texto: '1,09' })
+    const r = calcularFosforoIV(lidoFosforo({ fosforoSerico: '1,4', weight: '10', volumeFinal: '1,09', diluente: '0', diluicaoManda: 'diluente' }), PILOTO)
+    return [
+      ...(JSON.stringify(r) === JSON.stringify(fosforoComProduto(1.4, 10)) ? ['igual ao PM03'] : []),
+      ...(ok(r).produto?.diluicao === undefined ? ['sem diluição'] : []),
+    ]
+  },
+  'ELE-G-DL07': () => {
+    const p = produtoExibido(calcularFosforoIV(lidoFosforo({ fosforoSerico: '1,4', weight: '10', volumeFinal: '11,09', diluente: '10', diluicaoManda: 'diluente' }), PILOTO))
+    assert.ok(p.diluicao)
+    return [`${p.diluicao.concentracaoMmolMl} mmol/mL`, `${p.diluicao.taxaMlH} mL/h`]
+  },
+  'ELE-G-DL08': () => {
+    const p = produtoExibido(calcularFosforoIV(lidoFosforo({ fosforoSerico: '1', weight: '4,2', volumeFinal: '10,45', diluente: '10', diluicaoManda: 'diluente' }), PILOTO))
+    assert.ok(p.diluicao)
+    return [`${p.diluicao.concentracaoMmolMl} mmol/mL`, `${p.diluicao.taxaMlH} mL/h`]
+  },
+  'ELE-G-DL09': () => {
+    const p = produtoExibido(calcularFosforoIV(lidoFosforo({ fosforoSerico: '1', weight: '11', volumeFinal: '1,2', diluente: '0,00', diluicaoManda: 'volumeFinal' }), PILOTO))
+    assert.ok(p.diluicao)
+    return [`${p.diluicao.concentracaoMmolMl} mmol/mL`, `${p.diluicao.taxaMlH} mL/h`]
   },
   'ELE-G-KF01': () => {
     const r = calcularPotassio(K02, PILOTO)
@@ -370,15 +415,31 @@ const VERIFICADORES: Record<string, () => string[]> = {
     ]
   },
   'ELE-G-HD08': () => diluida(-7.5, 3.3, { volumeFinalDose25Ml: 3 }, false),
+  'ELE-G-HD09': () => {
+    const dose = volumeDoseBicarbonato({ baseExcess: '−7,5', weight: '3,3' }, 0.25)
+    assert.deepEqual(sincronizarDiluicao(GRUPO_HC25, { volumeFinal25: '', diluente25: '0' }, null, 'diluente25', dose).escrever, { nome: 'volumeFinal25', texto: '1,85' })
+    const r = calcularBicarbonato(lidoBicarbonato({ baseExcess: '−7,5', weight: '3,3', volumeFinal25: '1,85', diluente25: '0', diluicaoManda25: 'diluente' }), PILOTO)
+    return [
+      ...(JSON.stringify(r) === JSON.stringify(calcularBicarbonato(golden(GOLDEN_BICARBONATO, 'ELE-G-B05').entrada, PILOTO)) ? ['igual ao B05'] : []),
+      ...(!/dilu/i.test(JSON.stringify(apresentarBicarbonato(r))) ? ['sem linha de diluição'] : []),
+    ]
+  },
+  'ELE-G-HD10': () => {
+    const r = calcularBicarbonato(lidoBicarbonato({ baseExcess: '−7,5', weight: '3,3', volumeFinal25: '1,95', diluente25: '0,1', diluicaoManda25: 'diluente' }), PILOTO)
+    const linha = linhas(apresentarBicarbonato(r)).find((x) => x.rotulo === T['TXT-UI-70'])
+    assert.ok(linha)
+    return [linha.valor]
+  },
+  'ELE-G-HD11': () => diluida(-7.5, 3.3, { volumeFinalDose25Ml: 1.85625 }, false),
 }
 
-test('AC16: golden candidatos da 1.2.0 = saída do código, com igualdade exata; nenhum assinado', () => {
-  assert.equal(GOLDEN_CANDIDATOS_1_2.length, 63)
+test('AC16: golden candidatos da 1.2.0 e da 1.2.1 = saída do código, com igualdade exata; nenhum assinado', () => {
+  assert.equal(GOLDEN_CANDIDATOS_1_2.length, 70)
   const ids = GOLDEN_CANDIDATOS_1_2.map((c) => c.id)
   assert.equal(new Set(ids).size, ids.length, 'ID repetido')
   assert.deepEqual(Object.keys(VERIFICADORES).sort(), [...ids].sort(), 'candidato sem verificador ou verificador órfão')
   const porGrupo = Object.fromEntries(['F', 'PM', 'DL', 'KF', 'CE', 'BM', 'FX', 'TX', 'HD'].map((g) => [g, GOLDEN_CANDIDATOS_1_2.filter((c) => c.grupo === g).length]))
-  assert.deepEqual(porGrupo, { F: 9, PM: 6, DL: 5, KF: 7, CE: 5, BM: 4, FX: 13, TX: 6, HD: 8 })
+  assert.deepEqual(porGrupo, { F: 9, PM: 6, DL: 9, KF: 7, CE: 5, BM: 4, FX: 13, TX: 6, HD: 11 })
   for (const caso of GOLDEN_CANDIDATOS_1_2) {
     assert.equal(caso.assinado, false, `${caso.id}: só o dono assina`)
     assert.ok(caso.id.startsWith(`ELE-G-${caso.grupo}`), caso.id)
@@ -493,20 +554,115 @@ test('dois campos ligados: volume EXATO da dose em decimal exato, campo recalcul
   assert.ok(volumeDoseBicarbonato({ baseExcess: '−31', weight: '10', baseExcessConfirmado: 'sim' }, 0.25))
 })
 
-test('dois campos ligados: o motor recebe só o volume final; diluente malformado é recusado; diluente sem volume final pede o volume final', () => {
+test('DIL-ELE-01: vai ao motor só o lado que manda; com o diluente no comando, o motor monta o volume final exato', () => {
   const base = { fosforoSerico: '1', weight: '4,2', produto: VMG }
-  assert.deepEqual(parseFosforoForm({ ...base, volumeFinal: '20', diluente: '19,54' }).values, { fosforoSericoMgDl: 1, pesoKg: 4.2, produto: VMG, volumeFinalMl: 20 })
-  assert.deepEqual(parseFosforoForm({ ...base, volumeFinal: '', diluente: '' }).values, { fosforoSericoMgDl: 1, pesoKg: 4.2, produto: VMG })
+  const valores = { fosforoSericoMgDl: 1, pesoKg: 4.2, produto: VMG }
+  // O volume final manda: o diluente recalculado (19,54, truncado) não vai ao motor.
+  assert.deepEqual(parseFosforoForm({ ...base, volumeFinal: '20', diluente: '19,54', diluicaoManda: 'volumeFinal' }).values, { ...valores, volumeFinalMl: 20 })
+  // O diluente manda: o volume final recalculado (10,45, truncado) não vai ao motor.
+  assert.deepEqual(parseFosforoForm({ ...base, volumeFinal: '10,45', diluente: '10', diluicaoManda: 'diluente' }).values, { ...valores, diluenteMl: 10 })
+  // Nem um texto recalculado vazio ou "0,00" do lado que não manda gera erro.
+  assert.deepEqual(parseFosforoForm({ ...base, volumeFinal: '0,00', diluente: '0', diluicaoManda: 'diluente' }).values, { ...valores, diluenteMl: 0 })
+  assert.deepEqual(parseFosforoForm({ ...base, volumeFinal: '20', diluente: '', diluicaoManda: 'volumeFinal' }).values, { ...valores, volumeFinalMl: 20 })
+  // Os dois vazios: sem diluição, com qualquer lado no comando.
+  for (const diluicaoManda of [null, 'volumeFinal', 'diluente']) assert.deepEqual(parseFosforoForm({ ...base, volumeFinal: '', diluente: '', diluicaoManda }).values, valores, String(diluicaoManda))
+  // Malformado no lado que manda é recusado (o leitor não aceita sinal: diluente ≥ 0).
+  assert.equal(parseFosforoForm({ ...base, volumeFinal: '', diluente: '-1', diluicaoManda: 'diluente' }).errors.diluente, MSG.malformed)
+  assert.equal(parseFosforoForm({ ...base, volumeFinal: '0', diluente: '', diluicaoManda: 'volumeFinal' }).errors.volumeFinal, MSG.malformed)
+  // Sem o lado (chamada direta): o volume final preenchido manda e o diluente malformado ainda é recusado; vazio, manda o diluente.
+  assert.deepEqual(parseFosforoForm({ ...base, volumeFinal: '20', diluente: '19,54' }).values, { ...valores, volumeFinalMl: 20 })
   assert.equal(parseFosforoForm({ ...base, volumeFinal: '20', diluente: '-1' }).errors.diluente, MSG.malformed)
-  assert.equal(parseFosforoForm({ ...base, volumeFinal: '', diluente: '3' }).errors.volumeFinal, MSG.required)
+  assert.deepEqual(parseFosforoForm({ ...base, volumeFinal: '', diluente: '3' }).values, { ...valores, diluenteMl: 3 })
   // Sem produto, diluição não é lida (os campos nem aparecem).
   assert.deepEqual(parseFosforoForm({ fosforoSerico: '1', weight: '4,2', volumeFinal: '20', diluente: 'x' }).values, { fosforoSericoMgDl: 1, pesoKg: 4.2 })
-  const hc = parseBicarbonatoForm({ baseExcess: '−10', weight: '10', volumeFinal25: '20', diluente25: '12,5', volumeFinal50: '', diluente50: '' })
-  assert.deepEqual(hc.values, { baseExcessMeqL: -10, pesoKg: 10, volumeFinalDose25Ml: 20 })
-  assert.equal(parseBicarbonatoForm({ baseExcess: '−10', weight: '10', diluente50: '5' }).errors.volumeFinal50, MSG.required)
-  // A tela liga os campos pela função pura e reage a peso, BE e produto (o último editado manda).
-  assert.match(COMPONENTE, /ligarDiluicao\(grupo\.dose\(form\), lado, valorDoCampo\(form, origem\)\)/)
-  assert.match(COMPONENTE, /if \(editado\) manda\[i\] = editado/)
+  const hc = parseBicarbonatoForm({ baseExcess: '−10', weight: '10', volumeFinal25: '20', diluente25: '12,5', diluicaoManda25: 'volumeFinal', volumeFinal50: '30,00', diluente50: '15', diluicaoManda50: 'diluente' })
+  assert.deepEqual(hc.values, { baseExcessMeqL: -10, pesoKg: 10, volumeFinalDose25Ml: 20, diluenteDose50Ml: 15 })
+  assert.deepEqual(parseBicarbonatoForm({ baseExcess: '−10', weight: '10', diluente50: '5' }).values, { baseExcessMeqL: -10, pesoKg: 10, diluenteDose50Ml: 5 })
+  // A tela informa o lado que manda no envio e aplica a função pura (sem conta própria).
+  assert.match(COMPONENTE, /diluicaoManda: manda\.current\[0\] \?\? null/)
+  assert.match(COMPONENTE, /diluicaoManda25: manda\.current\[0\] \?\? null,\s*diluicaoManda50: manda\.current\[1\] \?\? null/)
+  assert.match(COMPONENTE, /sincronizarDiluicao\(grupo, valores, manda\[i\] \?\? null, nome, grupo\.dose\(form\)\)/)
+  assert.doesNotMatch(COMPONENTE, /ligarDiluicao/)
+  // O componente escreve o texto no campo que a função pura indicou (único trecho com DOM).
+  assert.match(COMPONENTE, /manda\[i\] = r\.manda/)
+  assert.match(COMPONENTE, /const campo = form\.elements\.namedItem\(r\.escrever\.nome\)/)
+  assert.match(COMPONENTE, /campo\.value = r\.escrever\.texto/)
+})
+
+test('DIL-ELE-01: diluente 0 = sem diluição (resposta do dono "1 sim"); diluente > 0 monta o volume final exato; nunca arredonda para cima', () => {
+  // P01 com VMG (1,0909… mL) e B05 25% (1,85625 mL): diluente 0 dá o resultado sem diluição, sem erro.
+  assert.deepEqual(calcularFosforoIV({ fosforoSericoMgDl: 1.4, pesoKg: 10, produto: VMG, diluenteMl: 0 }, PILOTO), fosforoComProduto(1.4, 10))
+  assert.deepEqual(bicarbonato(-7.5, 3.3, { diluenteDose25Ml: 0, diluenteDose50Ml: 0 }), bicarbonato(-7.5, 3.3))
+  // Diluente > 0: volume final bruto = volume exato + diluente; a tela recalcula a fração exata.
+  const p = ok(calcularFosforoIV({ fosforoSericoMgDl: 1.4, pesoKg: 10, produto: VMG, diluenteMl: 10 }, PILOTO)).produto
+  assert.ok(p?.diluicao)
+  assert.equal(p.diluicao.diluenteMl, 10)
+  assert.equal(p.diluicao.volumeFinalMl, p.volumeMl + 10)
+  // O volume final exato é a fração (dose exata + diluente), nunca o bruto em ponto flutuante do motor.
+  const exato = volumeFinalExato({ numerador: decimalDoNumero(1.2), denominador: decimalDoNumero(1.1) }, { volumeFinalMl: p.diluicao.volumeFinalMl, diluenteMl: 10 })
+  assert.equal(textoTruncado(dividirTruncado(exato.numerador, exato.denominador, 18), 18), '11.090909090909090909')
+  assert.notEqual(String(p.diluicao.volumeFinalMl), '11.090909090909090909')
+  const digitado = volumeFinalExato({ numerador: decimalDoNumero(1.2), denominador: decimalDoNumero(1.1) }, { volumeFinalMl: 20 })
+  assert.deepEqual([digitado.numerador, digitado.denominador], [decimalDoNumero(20), decimalDoNumero(1)])
+  // B05 25% + 0,1: exato 1,95625 → 0,948 mEq/mL; o texto truncado 1,95 daria 0,951 (mutação do DIL-ELE-01).
+  const b = ok(bicarbonato(-7.5, 3.3, { diluenteDose25Ml: 0.1 }))
+  assert.ok(b.diluicao25 && b.diluicao50 === undefined)
+  assert.equal(b.diluicao25.diluenteMl, 0.1)
+  assert.equal(linhas(apresentarBicarbonato(bicarbonato(-7.5, 3.3, { diluenteDose25Ml: 0.1 }))).at(-1)?.valor, '1,95 mL a 0,948 mEq/mL')
+  assert.equal(linhas(apresentarBicarbonato(bicarbonato(-7.5, 3.3, { volumeFinalDose25Ml: 1.95 }))).at(-1)?.valor, '1,95 mL a 0,951 mEq/mL')
+  // Diluente inválido (negativo, não finito), sem produto, ou junto com o volume final: entrada inválida, sem número.
+  for (const diluenteMl of [-0.1, Number.NaN, Number.POSITIVE_INFINITY]) {
+    assert.deepEqual(bloqueio(calcularFosforoIV({ fosforoSericoMgDl: 1, pesoKg: 10, produto: VMG, diluenteMl }, PILOTO)).slice(0, 2), ['`ELE_ENTRADA_INVALIDA`', 'diluenteMl'], String(diluenteMl))
+    assert.deepEqual(bloqueio(bicarbonato(-10, 10, { diluenteDose50Ml: diluenteMl })).slice(1, 2), ['diluenteDose50Ml'], String(diluenteMl))
+  }
+  assert.deepEqual(bloqueio(calcularFosforoIV({ fosforoSericoMgDl: 1, pesoKg: 10, diluenteMl: 5 }, PILOTO)).slice(0, 2), ['`ELE_ENTRADA_INVALIDA`', 'diluenteMl'])
+  assert.deepEqual(bloqueio(calcularFosforoIV({ fosforoSericoMgDl: 1, pesoKg: 10, produto: VMG, volumeFinalMl: 20, diluenteMl: 5 }, PILOTO)).slice(1, 3), ['volumeFinalMl', 'diluenteMl'])
+  assert.deepEqual(bloqueio(bicarbonato(-10, 10, { volumeFinalDose25Ml: 20, diluenteDose25Ml: 12.5 })).slice(1, 3), ['volumeFinalDose25Ml', 'diluenteDose25Ml'])
+  // Volume final igual à dose continua aceito (HD03, HD11, DL09).
+  assert.equal(bicarbonato(-7.5, 3.3, { volumeFinalDose25Ml: 1.85625 }).status, 'ok')
+  assert.equal(calcularFosforoIV({ fosforoSericoMgDl: 1, pesoKg: 11, produto: VMG, volumeFinalMl: 1.2 }, PILOTO).status, 'ok')
+})
+
+test('TEST-ELE-03: sincronização dos dois campos ligados (função pura que a tela só aplica)', () => {
+  const dose = (ml: number) => ({ numerador: decimalDoNumero(ml), denominador: decimalDoNumero(1) })
+  const sinc = (valores: { volumeFinal: string; diluente: string }, manda: 'volumeFinal' | 'diluente' | null, editado: string, d: ReturnType<typeof dose> | null) =>
+    sincronizarDiluicao(GRUPO_P, valores, manda, editado, d)
+  // Os três casos do dono (dose 5 mL), na sequência em que ele os descreveu.
+  assert.deepEqual(sinc({ volumeFinal: '20', diluente: '' }, null, 'volumeFinal', dose(5)), { manda: 'volumeFinal', escrever: { nome: 'diluente', texto: '15,00' } })
+  assert.deepEqual(sinc({ volumeFinal: '20', diluente: '10' }, 'volumeFinal', 'diluente', dose(5)), { manda: 'diluente', escrever: { nome: 'volumeFinal', texto: '15,00' } })
+  assert.deepEqual(sinc({ volumeFinal: '12', diluente: '10' }, 'diluente', 'volumeFinal', dose(5)), { manda: 'volumeFinal', escrever: { nome: 'diluente', texto: '7,00' } })
+  // Troca de quem manda: editar o diluente com o volume final no comando passa o comando ao diluente, e volta.
+  const r1 = sinc({ volumeFinal: '20', diluente: '8' }, 'volumeFinal', 'diluente', dose(5))
+  assert.equal(r1.manda, 'diluente')
+  assert.deepEqual(r1.escrever, { nome: 'volumeFinal', texto: '13,00' })
+  const r2 = sinc({ volumeFinal: '30', diluente: '8' }, r1.manda, 'volumeFinal', dose(5))
+  assert.deepEqual(r2, { manda: 'volumeFinal', escrever: { nome: 'diluente', texto: '25,00' } })
+  // Mudança de dose (peso, BE ou produto: outro campo editado) com cada lado no comando:
+  // o comando não muda e o OUTRO campo é recalculado com a dose nova.
+  for (const outroCampo of ['weight', 'baseExcess', 'produto']) {
+    assert.deepEqual(sinc({ volumeFinal: '20', diluente: '15,00' }, 'volumeFinal', outroCampo, dose(6)), { manda: 'volumeFinal', escrever: { nome: 'diluente', texto: '14,00' } }, outroCampo)
+    assert.deepEqual(sinc({ volumeFinal: '15,00', diluente: '10' }, 'diluente', outroCampo, dose(6)), { manda: 'diluente', escrever: { nome: 'volumeFinal', texto: '16,00' } }, outroCampo)
+  }
+  // Ninguém no comando (nenhum dos dois editado ainda): mudar a dose não escreve nada.
+  assert.deepEqual(sinc({ volumeFinal: '', diluente: '' }, null, 'weight', dose(5)), { manda: null, escrever: null })
+  // O outro campo fica VAZIO: campo que manda vazio ou malformado; dose desconhecida (peso inválido,
+  // sem produto); volume final menor que a dose; dose nova maior que o volume final que manda.
+  for (const texto of ['', '1e', '2,,0', '-3']) {
+    assert.deepEqual(sinc({ volumeFinal: texto, diluente: '15,00' }, 'volumeFinal', 'volumeFinal', dose(5)).escrever, { nome: 'diluente', texto: '' }, texto)
+    assert.deepEqual(sinc({ volumeFinal: '20,00', diluente: texto }, 'diluente', 'diluente', dose(5)).escrever, { nome: 'volumeFinal', texto: '' }, texto)
+  }
+  assert.deepEqual(sinc({ volumeFinal: '20', diluente: '15,00' }, 'volumeFinal', 'weight', null).escrever, { nome: 'diluente', texto: '' })
+  assert.deepEqual(sinc({ volumeFinal: '15,00', diluente: '10' }, 'diluente', 'produto', null).escrever, { nome: 'volumeFinal', texto: '' })
+  assert.deepEqual(sinc({ volumeFinal: '4,99', diluente: '' }, null, 'volumeFinal', dose(5)).escrever, { nome: 'diluente', texto: '' })
+  assert.deepEqual(sinc({ volumeFinal: '20', diluente: '15,00' }, 'volumeFinal', 'weight', dose(21)).escrever, { nome: 'diluente', texto: '' })
+  // Volume final igual à dose: diluente 0,00; diluente 0: volume final = dose (truncado, nunca para cima).
+  assert.deepEqual(sinc({ volumeFinal: '5', diluente: '' }, null, 'volumeFinal', dose(5)).escrever, { nome: 'diluente', texto: '0,00' })
+  assert.deepEqual(sincronizarDiluicao(GRUPO_P, { volumeFinal: '', diluente: '0' }, null, 'diluente', volumeDoseFosfato({ weight: '10', produto: VMG })).escrever, { nome: 'volumeFinal', texto: '1,09' })
+  // Grupos do bicarbonato: os nomes de cada dose, nunca os de outro grupo.
+  const d25 = volumeDoseBicarbonato({ baseExcess: '−10', weight: '10' }, 0.25)
+  assert.deepEqual(sincronizarDiluicao(GRUPO_HC25, { volumeFinal25: '20', diluente25: '' }, null, 'volumeFinal25', d25), { manda: 'volumeFinal', escrever: { nome: 'diluente25', texto: '12,50' } })
+  assert.deepEqual(sincronizarDiluicao(GRUPO_HC25, { volumeFinal25: '', diluente25: '' }, null, 'volumeFinal50', d25), { manda: null, escrever: null })
+  assert.deepEqual(sincronizarDiluicao(GRUPO_HC25, {}, 'diluente', 'weight', d25), { manda: 'diluente', escrever: { nome: 'volumeFinal25', texto: '' } })
 })
 
 // ─── Catálogo e ausências (AC1, AC2, AC5, AC6, AC7) ──────────────────────────

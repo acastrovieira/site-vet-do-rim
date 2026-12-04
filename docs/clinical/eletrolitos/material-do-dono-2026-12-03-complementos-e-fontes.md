@@ -344,3 +344,20 @@ Observação de registro: o item 6 chegou **cortado** no fim da frase e citava u
 5. Aviso de 60 mEq/L: **sem fonte bibliográfica**. A tabela do Merck Veterinary Manual trata de mEq de KCl a adicionar por litro, não de teto por acesso periférico. O aviso (e a sua frase sobre dor e lesão venosa em acesso periférico) só permanece se o dono o aprovar expressamente como decisão clínica dele. O material o descreve como "pendente de aprovação clínica".
 6. Canal público de suporte: contato@vetdorim.com.br (rodapé do site). Destino interno e conteúdo esperado da mensagem: incompletos (frase cortada). Função de quem responde: não informada.
 7. Como nos materiais anteriores, o texto está em primeira pessoa de quem redigiu a conferência. As fontes entram no registro como "DECLARADA pelo dono"; a marca "CONFERIDA" depende da assinatura dele no termo.
+
+## Aviso de 60 mEq/L, Bryant e suporte — decisões do dono (2026-12-04, literal)
+
+Perguntas feitas: (1) aviso de 60 mEq/L, sem fonte: a) aprova como decisão clínica sua, b) aprova com outro texto, c) retira; (2) aceita o Bryant referenciado só por capítulo e seção (pp. 301–312); (3) fim da frase cortada sobre o suporte e confirmação do canal público; (4) limite do K⁺ do fluido-base em 5 ou 4 mEq/L (não respondida).
+
+```text
+1 a
+2 perfeito se precisar vou procurar mais uma referência para vc confrontar com o bryant ele é referência pra qual cálculo?
+3 preciso ajustar isso o e-mail o e-mail do suport e anderflowlabs@gmail.com lembra de colocar uma assinatura da anderflow labs em todas as páginas e ferramentas do projeto
+```
+
+### Leitura do agente (interpretação; o dono pode corrigir)
+
+1. O aviso "Concentração final de K⁺ acima de 60 mEq/L: risco de dor e lesão venosa em acesso periférico." fica, com esse texto, como **decisão clínica do dono**, sem fonte bibliográfica. Deixa de estar "pendente de aprovação clínica".
+2. Bryant referenciado por capítulo e seção (cap. 30, Ami Gilkey, seção Shock, pp. 301–312), aceito pelo dono. Página exata deixa de ser pendência. O dono pode trazer uma segunda referência para o bicarbonato; não é condição.
+3. E-mail de suporte informado pelo dono: `anderflowlabs@gmail.com`. O dono afirmou que "precisa ajustar isso": o rodapé do site hoje usa `contato@vetdorim.com.br`. Qual dos dois aparece ao usuário e qual recebe o incidente ainda precisa ser confirmado. Função de quem responde: não informada.
+4. Pedido novo, **fora da HOMOL-001/001.2**: assinatura da Anderflow Labs em todas as páginas e ferramentas do projeto. Exige story própria; texto, link e posição não foram definidos.

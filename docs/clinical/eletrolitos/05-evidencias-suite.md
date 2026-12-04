@@ -1,7 +1,7 @@
 # 05 — Suíte automatizada e evidência: Reposição Eletrolítica
 
-- **Story:** `HOMOL-001` (artefato 5; checklist §3 item 5). Refeito em 2026-12-03 (tarefa A-R1) para as regras da "Revisão clínica do dono após conferência das obras (2026-12-03)" e atualizado na Onda E (tarefa E5) com as respostas finais do dono. Atualizado em 2026-12-04 com a suíte da `HOMOL-001.2` (63 golden candidatos, mutações do AC21 e hash do pacote em rascunho).
-- **Motor:** `eletrolitos-1.2.0` · **Fontes:** `eletrolitos-fontes-PENDENTE`
+- **Story:** `HOMOL-001` (artefato 5; checklist §3 item 5). Refeito em 2026-12-03 (tarefa A-R1) para as regras da "Revisão clínica do dono após conferência das obras (2026-12-03)" e atualizado na Onda E (tarefa E5) com as respostas finais do dono. Atualizado em 2026-12-04 com a suíte da `HOMOL-001.2` (63 golden candidatos, mutações do AC21 e hash do pacote em rascunho) e, no mesmo dia, com o `*apply-qa-fixes` (`eletrolitos-1.2.1`: DIL-ELE-01, TEST-ELE-03 e A11Y-ELE-04 do QA gate; 70 candidatos).
+- **Motor:** `eletrolitos-1.2.1` · **Fontes:** `eletrolitos-fontes-PENDENTE`
 - **Estado deste registro:** RASCUNHO. A evidência que vale para o termo é a da execução sobre o pacote **assinado** (Onda D, AC25: os hashes do termo têm de ser iguais aos daqui).
 
 ## Suítes
@@ -9,7 +9,7 @@
 | Suíte | O que prova |
 |---|---|
 | `web/tests/unit/homologacao-eletrolitos.test.ts` | os 88 golden (K01–K34, B01–B10, C01–C29, P01–P08 e I01–I07, onde se aplicam ao motor) contra o motor novo, com igualdade exata (bruto e exibido); fronteiras 2,0 / 2,5 / 3,0 / 3,5 / 4,9 / 5,0; igualdade ao teto (K15, K17); K⁺ do fluido-base; aviso > 60 mEq/L sobre o K total (K31 sem aviso, K32–K34 com aviso); BE com sinal (déficit = |BE|; zero, −0 e positivo bloqueiam `ELE_HC_BE_NAO_NEGATIVO`); total do bicarbonato; cálcio em mmol/L, volume truncado em 2 casas e apresentação sem escolha como entrada inválida (C29, I06); faixas do cálcio por espécie e apresentação; `blocked` sem número; propriedades (dobrar peso e vazão mantém a dose por kg; aumentar o K⁺ do fluido-base nunca reduz a dose; nenhuma saída negativa); estado do motor (`ELE_SUSPENSO`); fósforo P01–P08 executados pelo motor (Onda F), cortes 1,5 e 3,0, propriedade "taxa sempre 0,02 mmol/kg/h"; D-T2 sem tolerância (6 kg, 50 mL/h, 60 mEq/L dá exatamente 0,5 e não excede) |
-| `web/tests/unit/homologacao-eletrolitos-1-2.test.ts` | `HOMOL-001.2`: os 63 golden candidatos (F, PM, DL, KF, CE, BM, FX, TX, HD) conferidos pelo motor, pelo leitor ou pela apresentação com igualdade exata, um verificador por ID e nenhum assinado; resposta "Não" = resultado da 1.1.0 nos 34 golden de potássio; K⁺ do fosfato nunca reduz a dose e o veredito segue a forma sem divisão (K01 + 0,55 mmol/h = teto; 0,56 bloqueia); sem produto, nada de mL, mg ou K⁺; mg de Ca elementar pelo volume exato; diluição de cada dose do bicarbonato e do fosfato; dois campos ligados com os casos do dono (dose 5 mL: total 20 → diluente 15; diluente 10 → total 15; total 12 → diluente 7); catálogo com os valores do material e sem 27,2/Plasma-Lyte; brutos do motor com 1,1 e 2 nunca trocados; envio lê o campo digitado e a confirmação é desfeita a cada valor novo |
+| `web/tests/unit/homologacao-eletrolitos-1-2.test.ts` | `HOMOL-001.2`: os 70 golden candidatos (F, PM, DL, KF, CE, BM, FX, TX, HD; 63 da 1.2.0 e 7 da 1.2.1) conferidos pelo motor, pelo leitor ou pela apresentação com igualdade exata, um verificador por ID e nenhum assinado; resposta "Não" = resultado da 1.1.0 nos 34 golden de potássio; K⁺ do fosfato nunca reduz a dose e o veredito segue a forma sem divisão (K01 + 0,55 mmol/h = teto; 0,56 bloqueia); sem produto, nada de mL, mg ou K⁺; mg de Ca elementar pelo volume exato; diluição de cada dose do bicarbonato e do fosfato; dois campos ligados com os casos do dono (dose 5 mL: total 20 → diluente 15; diluente 10 → total 15; total 12 → diluente 7); **1.2.1:** só o lado que manda vai ao motor, que monta o volume final exato com o diluente (DIL-ELE-01), diluente 0 = sem diluição, volume final igual à dose aceito; a sincronização dos dois campos é a função pura `sincronizarDiluicao`, testada por comportamento (casos do dono, troca de quem manda, mudança de dose com cada lado no comando, campos que ficam vazios; TEST-ELE-03); catálogo com os valores do material e sem 27,2/Plasma-Lyte; brutos do motor com 1,1 e 2 nunca trocados; envio lê o campo digitado e a confirmação é desfeita a cada valor novo |
 | `web/tests/unit/caracterizacao-eletrolitos-delta.test.ts` | os 39 casos antigos de potássio contra o motor novo (K⁺ do fluido-base 0), cada um "igual" ou classificado; os 15 de bicarbonato e 13 de cálcio listados como substituídos pelos golden |
 | `web/tests/unit/caracterizacao-eletrolitos.test.ts` | linha de base congelada (85 casos, valores não editados) contra o código legado |
 | `web/tests/unit/eletrolitos-form.test.ts` | leitor do formulário: vírgula decimal, malformado, cada limite preservado (I04), o K⁺ do fluido-base (I05), seletores sem escolha ("Escolha uma das opções da lista", I06), base excess com "−" (U+2212) ou "-" (I07) e o volume do cálcio truncado em decimal exato |
@@ -19,9 +19,9 @@
 | `web/tests/unit/eletrolitos-apresentacao.test.ts` | apresentação pura da interface (Onda C/F): cada texto é o do inventário do `01` §6 com o mesmo ID; todo código de aviso do motor tem texto; os golden de K, HCO₃⁻, Ca²⁺ e P formatados como na tela; estado `blocked` mostra só `ELE_SUSPENSO`; mudança de entrada limpa o resultado |
 | `web/tests/unit/reposicao-eletrolitica-interface.test.ts` | HTML do componente novo renderizado no servidor com React real (harness `tests/unit/support/render/`): 4 abas e só a nota do magnésio; nenhum texto revogado ou contido (inclusive "NaHCO₃ 8,4%", "1 mEq/mL", "infusão separada", "bomba", "seringa"); seletores sem opção marcada (I06); aviso de responsabilidade `TXT-GER-08` (AC36) em todo primeiro render das 4 abas, fora dos painéis, e dentro de todo cartão de resultado e de bloqueio dos golden; rótulos, `Field`, grupos de opção sem escolha prévia; regiões vivas montadas e vazias antes do resultado; sem `action`/`method`; envio desabilitado até a hidratação; cartões de resultado e de bloqueio para todos os golden; contraste ≥ 4,5:1 nos dois temas medido com a cor e o fundo **efetivos** de cada trecho de texto do HTML (inclusive a regra global dos títulos h1–h4, A11Y-ELE-01) |
 | `web/tests/unit/guardrails/reposicao-eletrolitica-interface.test.ts` | por AST/texto: nenhum arquivo de `src/` passa o estado ao motor; enquanto `ELETROLITOS_ESTADO` for `blocked`, nenhuma página, layout ou template alcança o componente, o motor ou a apresentação; sem rede, armazenamento, analytics, cookie nem console; limpeza do resultado a cada mudança (mutação 9); sem `type="number"` nem texto literal no JSX; AC36: 3 usos incondicionais do aviso de responsabilidade, nenhum dentro do painel, sem padrão que o esconda (`hidden`, `sr-only`, `aria-hidden`, `&&`) |
-| `web/tests/e2e/reposicao-eletrolitica-axe-html.spec.ts` | decisão C0/D-T5 do @qa (2), grupo `public`: axe WCAG 2.x A/AA sobre o HTML do servidor do componente (renderizado por `tests/unit/support/render/estados-eletrolitos.ts`) com o CSS que o build serve para a rota contida, nos 2 temas, em 15 estados (primeiro render das 4 abas com o aviso de responsabilidade, 5 resultados, 6 bloqueios, inclusive B07, C28 e C29); confere também que a rota continua contida. Complementa, não substitui, o spec autenticado |
+| `web/tests/e2e/reposicao-eletrolitica-axe-html.spec.ts` | decisão C0/D-T5 do @qa (2), grupo `public`: axe WCAG 2.x A/AA sobre o HTML do servidor do componente (renderizado por `tests/unit/support/render/estados-eletrolitos.ts`) com o CSS que o build serve para a rota contida, nos 2 temas, em 27 estados (primeiro render das 4 abas com o aviso de responsabilidade; resultados e bloqueios dos golden, inclusive B07, C28 e C29, e os cartões novos da `HOMOL-001.2`; desde a 1.2.1, A11Y-ELE-04, 6 estados condicionais do formulário com estado inicial forçado só no teste: taxa do fosfato, diluição do fosfato e do bicarbonato, confirmação "Conferi o valor e a unidade" e os erros novos); confere também que a rota continua contida. Complementa, não substitui, o spec autenticado |
 | `web/tests/e2e/reposicao-eletrolitica-autenticado.spec.ts` | AC24 (b), grupo `authenticated-local`, **dormente**: pula enquanto o estado for `blocked` ou sem credencial vet; execução [Dono/@qa] antes da Onda D |
-| `web/tests/unit/homologacao-eletrolitos-docs.test.ts` | estes artefatos: existência, cabeçalhos, campos do dono não preenchidos por agente, fontes com o status declarado pelo dono, ausência de regra revogada fora do `01` §7, termo com as 7 ressalvas aceitas pela resposta 17 (justificativa do dono), 04 × fixture (88 e 63 candidatos), 27,2 e Plasma-Lyte só como pergunta pendente, constantes da 1.2.0 só com a linha de fonte no 06 ("DECLARADA…") e no catálogo versionado, matriz × `ruleId` × código (motor, catálogo, leitor e componente) × golden |
+| `web/tests/unit/homologacao-eletrolitos-docs.test.ts` | estes artefatos: existência, cabeçalhos, campos do dono não preenchidos por agente, fontes com o status declarado pelo dono, ausência de regra revogada fora do `01` §7, termo com as 7 ressalvas aceitas pela resposta 17 (justificativa do dono), 04 × fixture (88 e 70 candidatos), 27,2 e Plasma-Lyte só como pergunta pendente, constantes da 1.2.0 só com a linha de fonte no 06 ("DECLARADA…") e no catálogo versionado, matriz × `ruleId` × código (motor, catálogo, leitor e componente) × golden |
 
 ## Execuções
 
@@ -56,6 +56,22 @@ Suítes desta homologação na execução da Onda E:
 
 `HOMOL-001.2` (2026-12-04, mesmo ambiente, Node v22.23.5): `npm run lint` e `npm run typecheck` sem erro; `npm test` **887 testes, 887 passam, 0 falham**; piso OK (`src/lib/**` 93,46 / 92,95 / 94,99); `npm run build` sem erro (env de placeholder do Supabase, sem credencial); `npm run check:migrations` PASS sem mudança (44 arquivos). Os 88 golden passam com igualdade exata sem nenhum valor esperado alterado (só a versão e os campos novos); os 63 candidatos conferem com igualdade exata. **Não rodados:** `npm run check:predeploy` literal, axe/E2E (Playwright não instalado neste ambiente; sem config temporária nesta execução), CodeRabbit (só WSL), `deno` e `docker`.
 
+`*apply-qa-fixes` da `HOMOL-001.2` (2026-12-04, mesmo ambiente, Node v22.23.5; motor `eletrolitos-1.2.1`): `npm run lint` e `npm run typecheck` sem erro; `npm test` **889 testes, 889 passam, 0 falham**; piso OK (`src/lib/**` 93,53 / 93,09 / 95,04; `eletrolitos-form.ts` 100 / 97,58 / 100; motor, apresentação, produtos e versões 100 / 100 / 100; `decimal-exato.ts` 100 / 98,48 / 100); `npm run build` sem erro (env de placeholder do Supabase, sem credencial; nenhuma marca da interface nova no `.next`); `npm run check:migrations` PASS sem mudança (44). Os 88 golden e os 63 candidatos da 1.2.0 passam sem nenhum valor esperado alterado; 7 candidatos novos (DL06–DL09, HD09–HD11). `reposicao-eletrolitica-axe-html.spec.ts` **3/3** contra o build (config local temporária não versionada, Chromium 1243 do sistema, servidor de produção, 1 worker, `--trace off`): **0 violações nos 27 estados, claro e escuro**, e a rota continua contida. **Não rodados:** `npm run check:predeploy` literal (o `@playwright/test` do projeto fixa outro Chromium), os demais specs E2E, CodeRabbit (só WSL), `deno`, `docker`.
+
+Mutações do `*apply-qa-fixes`, uma a uma, revertidas, contra `homologacao-eletrolitos-1-2.test.ts`: **11 de 11 mortas**, inclusive as duas que sobreviveram ao QA gate (Q22 e Q23, agora na função pura). No primeiro censo sobreviveu uma (o volume final exato trocado pelo valor que o motor devolve em ponto flutuante: nenhum golden cai numa borda em que a diferença de 10⁻¹⁵ apareça); ganhou teste direto de `volumeFinalExato` e morreu.
+
+| Mutação | Morta por |
+|---|---|
+| Q22: com a dose alterada (peso, BE, produto), o outro campo não é recalculado (`manda = editado`, sem o lado anterior) | TEST-ELE-03 (mudança de dose com cada lado no comando) |
+| Q23: o valor recalculado é escrito no campo errado (o próprio campo que manda) | TEST-ELE-03; AC16 (DL06, HD09) |
+| Q22 no componente: o lado anterior não é passado (`null`) ou não é guardado (`manda[i] = null`) | DIL-ELE-01 (leitura do fonte: o componente só aplica a função pura) |
+| Q23 no componente: escreve no campo editado em vez do indicado pela função pura | DIL-ELE-01 (leitura do fonte) |
+| o envio não informa o lado que manda | DIL-ELE-01 (leitura do fonte) |
+| com o diluente no comando, o leitor manda ao motor o volume final recalculado (truncado) | AC16 (DL06, HD09); DIL-ELE-01 |
+| diluente 0 tratado como diluição | AC16 (HD09, DL06); DIL-ELE-01 |
+| volume final exato trocado pelo bruto ou pelo volume digitado | DIL-ELE-01 (fração exata 11,0909…) |
+| diluente negativo aceito | DIL-ELE-01 |
+
 Mutações do AC21 (`HOMOL-001.2`), uma a uma, revertidas, contra as 9 suítes da homologação: **33 de 33 mortas**. No primeiro censo sobreviveram duas (o motor dividindo o volume do fosfato por 2 mEq/mL em vez de 1,1 mmol/mL, porque a tela recalcula em decimal exato e nenhum teste lia o bruto; e o envio lendo o valor da lista em vez do campo digitado, porque o handler não roda no teste do HTML) e uma ficou ambígua (a confirmação mantida, presente em dois handlers); ganharam teste próprio em `homologacao-eletrolitos-1-2.test.ts` e morreram. As do componente (confirmação, envio) são mortas por leitura do código-fonte, não por execução do handler (limite declarado).
 
 | Mutação | Morta por |
@@ -79,24 +95,24 @@ Mutações do AC21 (`HOMOL-001.2`), uma a uma, revertidas, contra as 9 suítes d
 | remover o aviso de responsabilidade de um cartão | AC36 (guardrail e HTML) |
 | diluente não recalcula o volume final | dois campos ligados (casos do dono) |
 
-Hash do pacote (sha256), **rascunho** de 2026-12-04, sobre o código commitado da `HOMOL-001.2` (o termo usa a reexecução sobre o pacote assinado, Onda D):
+Hash do pacote (sha256), **rascunho** de 2026-12-04, sobre o código commitado da `HOMOL-001.2` depois do `*apply-qa-fixes` (`eletrolitos-1.2.1`) (o termo usa a reexecução sobre o pacote assinado, Onda D):
 
 | Arquivo | sha256 |
 |---|---|
-| `docs/clinical/eletrolitos/01-especificacao-clinica.md` | `adeada857528b70b861e22b041debc9e68468c8400b62d0d94b7a58824f3dc3b` |
-| `docs/clinical/eletrolitos/02-registro-de-fontes.md` | `291aa47f6c58d4d5f412b99dfe9fdab5620189fe87a7073523d1ccec3d5079be` |
-| `docs/clinical/eletrolitos/03-matriz-inputs-regras-bloqueios.md` | `b34e2ddaba41e2234c05f2d07ccdb233b237b77a56ee152c6270fa389d68f2fc` |
-| `docs/clinical/eletrolitos/04-golden-cases.md` | `be9eabdf2c3de8162db5164154e8b6ea66e3eb7778a992f3a45a64900a4cd22c` |
-| `web/tests/unit/support/homologacao/eletrolitos.golden.ts` | `9a9afd755bcd5885e6a4f55d1e3104667f6601f3be192b7e424b8fb7713b5d1d` |
-| `web/src/lib/reposicao-eletrolitica-calculator.ts` | `95631b7f38f95267051cde5475b27027afacda3ae6e79c459a35b041f62e224c` |
+| `docs/clinical/eletrolitos/01-especificacao-clinica.md` | `691a23a629765adf988580ff36ca91da4b50374f04c949a9ff0596de43e6557c` |
+| `docs/clinical/eletrolitos/02-registro-de-fontes.md` | `86534664b11330a1b867360f964c46580a4379021176141094f82ee4f566a5a2` |
+| `docs/clinical/eletrolitos/03-matriz-inputs-regras-bloqueios.md` | `c7ec98eccf5772afc67b3ed8f929b13440fc8b021b039c33d1d8f4e74c40c3d1` |
+| `docs/clinical/eletrolitos/04-golden-cases.md` | `5d6181f22f9e936ae3797a32fb7f5431ebc3f74b91ea327921045b4d5fa952ec` |
+| `web/tests/unit/support/homologacao/eletrolitos.golden.ts` | `e3c3bef493e4d4c8f67ad98742613cde46803c0e2da06f7d3298fcf3c5fcd776` |
+| `web/src/lib/reposicao-eletrolitica-calculator.ts` | `af84363d41ca12dbf0c4a4b4cc7695be3416662cdd6396f20951aae6224f58c3` |
 | `web/src/lib/clinical/engine-result.ts` | `ed0f91c22619a5fa23ce1a7c7cb03bbaf9dbcf5662c296d48579a208c58ab996` |
-| `web/src/lib/clinical/eletrolitos-versions.ts` | `3d778cdc5e143d10318f5a277f18bd2be78a9600caa78a364abd5fa4f572171d` |
+| `web/src/lib/clinical/eletrolitos-versions.ts` | `18c0eec4de96a9de08e20bdbd10b701041b6241c3c18b7cdd967f6f4ac80d665` |
 | `web/src/lib/clinical/eletrolitos-state.ts` | `db394b05d54f115d0c5b86d5b5b47752cac1c0127e27086ad4a34d3ecb46131d` |
-| `web/src/lib/clinical/eletrolitos-apresentacao.ts` | `7bdea30569aeced6e7f8b0cf0fe4820e5583f75242db56b55ecf005d4341d140` |
+| `web/src/lib/clinical/eletrolitos-apresentacao.ts` | `72100f481aefa202052fa6ca9a3841793894597a9853de5818b7c9117bca91ca` |
 | `web/src/lib/clinical/decimal-exato.ts` | `c41ccd6e283da881d4700b6d8c580d46bb9dca66211836849c1db777751110ba` |
 | `web/src/lib/clinical/eletrolitos-produtos.ts` | `0c50f13f767ffa3995220ee83f3dac44766e06fa74478fa594d4b2d553a6920a` |
-| `web/src/lib/forms/eletrolitos-form.ts` | `b2351facd874b37f30a929cd32c9ce7784ffe68510acb8e11c87c1be61c6f732` |
-| `web/src/components/ferramentas/ReposicaoEletroliticaCalculator.tsx` | `da012825c663a24475799a1304b5a4e30c7c7b8967e6f86e2e33d2092b4fe23a` |
+| `web/src/lib/forms/eletrolitos-form.ts` | `bf9574d04fe8fad3e3513b542f97bf444d0c0ab543cfea1763091cecf187444d` |
+| `web/src/components/ferramentas/ReposicaoEletroliticaCalculator.tsx` | `806ea20327900d2fe9bd27aceadcd2940868641762983c1d5d6d588581f6d20f` |
 
 Cobertura por arquivo (linhas / branches / funções; piso 95 / 90 / 100):
 
@@ -104,11 +120,11 @@ Cobertura por arquivo (linhas / branches / funções; piso 95 / 90 / 100):
 |---|---|
 | `web/src/lib/reposicao-eletrolitica-calculator.ts` (motor novo) | 100 / 100 / 100 |
 | `web/src/lib/reposicao-eletrolitica-legado.ts` (linha de base) | 100 / 100 / 100 |
-| `web/src/lib/forms/eletrolitos-form.ts` | 100 / 96,65 / 100 (`HOMOL-001.2`; era 98,84) |
+| `web/src/lib/forms/eletrolitos-form.ts` | 100 / 97,58 / 100 (`eletrolitos-1.2.1`; era 96,65 na 1.2.0 e 98,84 antes da `HOMOL-001.2`) |
 | `web/src/lib/clinical/eletrolitos-state.ts` | 100 / 100 / 100 |
 | `web/src/lib/clinical/eletrolitos-versions.ts` | 100 / 100 / sem função |
 | `web/src/lib/clinical/engine-result.ts` | 100 / 100 / 100 |
 | `web/src/lib/clinical/eletrolitos-apresentacao.ts` (piso novo 95 / 90 / 100) | 100 / 100 / 100 |
 | `web/src/lib/clinical/decimal-exato.ts` (piso novo 95 / 90 / 100) | 100 / 98,48 / 100 |
 | `web/src/lib/clinical/eletrolitos-produtos.ts` (`HOMOL-001.2`, piso novo 95 / 90 / 100) | 100 / 100 / 100 |
-| `web/src/components/ferramentas/ReposicaoEletroliticaCalculator.tsx` (sem piso; só o HTML do servidor é executado, os handlers são provados pela apresentação e pelos guardrails) | 84,93 / 97,22 / 60,00 |
+| `web/src/components/ferramentas/ReposicaoEletroliticaCalculator.tsx` (sem piso; só o HTML do servidor é executado, os handlers são provados pela apresentação e pelos guardrails; desde a 1.2.1 a sincronização da diluição é a função pura `sincronizarDiluicao` do leitor, testada por comportamento) | 68,84 / 91,49 / 52,63 (medição do `npm test` de 2026-12-04, 1.2.1) |

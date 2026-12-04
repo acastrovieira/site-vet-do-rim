@@ -3,7 +3,7 @@
 Status: AGUARDANDO ASSINATURA
 
 - **Story:** `HOMOL-001` (artefato 8; checklist §3 item 8 e §4). Refeito em 2026-12-03 (tarefa A-R1) com as regras da "Revisão clínica do dono após conferência das obras (2026-12-03)" e atualizado na Onda E (tarefa E5) com as respostas finais do dono (`respostas-do-dono-2026-12-03-rodada-final.md`). Escopo e exclusões revistos em 2026-12-04 pela `HOMOL-001.2` (complementos com o material do dono de 2026-12-03); assinatura continua PENDENTE.
-- **Versão do motor:** `eletrolitos-1.2.0` (a `eletrolitos-1.1.0` nunca foi assinada; a assinatura vale só para esta versão; qualquer mudança de regra, texto ou arredondamento gera nova versão e nova assinatura, AC11)
+- **Versão do motor:** `eletrolitos-1.2.1` (a `eletrolitos-1.1.0` e a `eletrolitos-1.2.0` nunca foram assinadas; a assinatura vale só para esta versão; qualquer mudança de regra, texto ou arredondamento gera nova versão e nova assinatura, AC11)
 - **sourceSetVersion:** `eletrolitos-fontes-PENDENTE`
 - **Commit do pacote:** [PREENCHER NA ONDA D]
 - **Data:** [PREENCHER NA ONDA D]

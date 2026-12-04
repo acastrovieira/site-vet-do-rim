@@ -1,8 +1,8 @@
 # 04 — Golden cases e casos de borda para assinatura: Reposição Eletrolítica
 
 - **Story:** `HOMOL-001` (artefato 4; plano §5.2 a §5.5; checklist §3 item 4). Refeito em 2026-12-03 (tarefa A-R1) com as regras da "Revisão clínica do dono após conferência das obras (2026-12-03)".
-- **Complementos:** `HOMOL-001.2` (2026-12-04): impacto nos 88 golden (AC15 d; nenhum valor esperado mudou, todos passam à versão nova) e os 63 candidatos da seção "Candidatos da `HOMOL-001.2`" (não assinados).
-- **Motor:** `eletrolitos-1.2.0` · **Fontes:** `eletrolitos-fontes-PENDENTE` · **Estado:** `blocked`
+- **Complementos:** `HOMOL-001.2` (2026-12-04): impacto nos 88 golden (AC15 d; nenhum valor esperado mudou, todos passam à versão nova) e os 70 candidatos da seção "Candidatos da `HOMOL-001.2`" (não assinados; 63 da 1.2.0 e 7 da 1.2.1).
+- **Motor:** `eletrolitos-1.2.1` · **Fontes:** `eletrolitos-fontes-PENDENTE` · **Estado:** `blocked`
 - **Fixture executável (mesmos IDs):** `web/tests/unit/support/homologacao/eletrolitos.golden.ts`, com `assinado: false` em todos os casos. Só o dono troca para `true`, junto com a assinatura nesta tabela.
 - **Origem dos valores:** só as regras da revisão do dono (itens 1 a 4), P1, P2, a resposta A e os padrões conservadores das perguntas abertas, como registrados na story. Nada foi estimado a olho. Os 65 casos da story foram recalculados de forma independente pelo @po e os do aviso de concentração (K28 a K34, decisões do dono de 2026-12-03, respostas "a" e 10) foram calculados pelo @dev pelas mesmas regras; regenerados pelo @dev por um script fora do repositório (A-R2) e são conferidos pelo motor novo com igualdade exata em `web/tests/unit/homologacao-eletrolitos.test.ts` (potássio, bicarbonato, cálcio, entradas inválidas; o fósforo, na Onda F).
 - **Assinatura do dono:** coluna "Assinatura" = `PENDENTE` em todas as linhas. Para assinar, o dono troca `PENDENTE` por `nome / CRMV / AAAA-MM-DD` e põe `assinado: true` no caso correspondente da fixture. A Onda D não abre com nenhum `PENDENTE` (AC28).
@@ -181,6 +181,10 @@ Fonte: story `HOMOL-001.2`, seção "Golden candidatos (não assinados)" (55 cas
 | ELE-G-DL03 | PM04 com volume final 0,4 mL (menor que 0,4581… mL) | `ELE_ENTRADA_INVALIDA`; volumeFinalMl; sem número | ELE-P-08 | S (regra: AC25 c) | — | PENDENTE |
 | ELE-G-DL04 | PM04 com volume final 0,46 mL | 1,095 mmol/mL; 0,07 mL/h | ELE-P-08 | S (borda logo acima do volume exato) | — | PENDENTE |
 | ELE-G-DL05 | PM04 com volume final vazio | igual ao PM04; sem diluição | ELE-P-06, ELE-P-08 | S | — | PENDENTE |
+| ELE-G-DL06 | P01 com VMG (volume exato 1,0909… mL), diluente 0 no comando (o volume final recalculado mostra 1,09) | igual ao PM03; sem diluição | ELE-P-06, ELE-P-08 | M (diluente 0 = sem diluição, resposta do dono "1 sim") + S (derivado do P01) | — | PENDENTE |
+| ELE-G-DL07 | P01 com VMG, diluente 10 mL no comando (volume final exato 11,0909… mL) | 0,108 mmol/mL; 1,84 mL/h | ELE-P-08 | S (derivado do P01) | — | PENDENTE |
+| ELE-G-DL08 | PM04 com diluente 10 mL no comando (volume final exato 10,4581… mL) | 0,048 mmol/mL; 1,74 mL/h | ELE-P-08 | S (derivado do PM04) | — | PENDENTE |
+| ELE-G-DL09 | P 1,0; 11 kg; VMG (total 1,32 mmol; volume 1,2 mL) com volume final 1,2 mL (igual ao volume do produto) | 1,100 mmol/mL; 0,20 mL/h | ELE-P-08 | S (borda: igual é aceito) | — | PENDENTE |
 
 ### KF: K⁺ do fosfato no teto (AC24; entradas da mãe: K⁺ sérico do caso, 10 kg, 50 mL/h, frasco 250 mL, KCl 2,56 mEq/mL, fluido-base 0)
 
@@ -254,5 +258,8 @@ Fonte: story `HOMOL-001.2`, seção "Golden candidatos (não assinados)" (55 cas
 | ELE-G-HD06 | B04, dose de 50% (0,15 mEq) com volume final 0,14 mL | `ELE_ENTRADA_INVALIDA`; volumeFinalDose50Ml; sem número | ELE-HC-07, ELE-GER-01 | S (derivado do B04) | — | PENDENTE |
 | ELE-G-HD07 | B01 com os dois volumes finais vazios | igual ao B01; sem linha de diluição | ELE-HC-06 | M (vazio = sem diluição) | — | PENDENTE |
 | ELE-G-HD08 | B05 (BE −7,5; 3,3 kg), dose de 25% (1,85625 mEq) com volume final 3 mL | 3,00 mL a 0,618 mEq/mL | ELE-HC-07 | S (derivado do B05: trunca a concentração) | — | PENDENTE |
+| ELE-G-HD09 | B05, dose de 25% (1,85625 mL), diluente 0 no comando (o volume final recalculado mostra 1,85) | igual ao B05; sem linha de diluição | ELE-HC-06 | M (diluente 0 = sem diluição, resposta do dono "1 sim") + S (derivado do B05) | — | PENDENTE |
+| ELE-G-HD10 | B05, dose de 25% com diluente 0,1 mL no comando (volume final exato 1,95625 mL) | 1,95 mL a 0,948 mEq/mL | ELE-HC-07 | S (derivado do B05: volume final exato, e não o texto truncado) | — | PENDENTE |
+| ELE-G-HD11 | B05, dose de 25% com volume final 1,85625 mL (igual ao volume da dose) | 1,85 mL a 1,000 mEq/mL | ELE-HC-07 | S (borda: igual é aceito) | — | PENDENTE |
 
-Contagem: **63 candidatos** (F 9, PM 6, DL 5, KF 7, CE 5, BM 4, FX 13, TX 6, HD 8); F06 e CE02 bloqueados pela pergunta 1.
+Contagem: **70 candidatos** (F 9, PM 6, DL 9, KF 7, CE 5, BM 4, FX 13, TX 6, HD 11); F06 e CE02 bloqueados pela pergunta 1. São os 63 da `eletrolitos-1.2.0` (sem mudança de valor) mais 7 da `eletrolitos-1.2.1` (`*apply-qa-fixes`, DIL-ELE-01 do QA, 2026-12-04): DL06–DL09 e HD09–HD11, com o diluente no comando (o motor monta o volume final exato = volume exato da dose + diluente, e não o texto truncado do campo recalculado), diluente 0 = sem diluição (sua resposta "1 sim" de 2026-12-04) e volume final igual ao da dose. Valores recalculados por oráculo racional (frações exatas) fora do repositório; todos `assinado: false`.

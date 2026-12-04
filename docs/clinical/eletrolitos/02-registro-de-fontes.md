@@ -2,7 +2,7 @@
 
 - **Story:** `HOMOL-001` (artefato 2; plano de revalidação §6; checklist §3 item 2). Refeito em 2026-12-03 (tarefa A-R1): transcreve o "Registro de fontes vigente" (item 6 da "Revisão clínica do dono após conferência das obras (2026-12-03)"), que substitui o registro anterior.
 - **Complementos:** `HOMOL-001.2` (2026-12-04, AC14): fontes do material do dono de 2026-12-03 (`material-do-dono-2026-12-03-complementos-e-fontes.md`, itens 1 a 7, adotados na resposta 1 aos pontos em aberto), transcritas sem completar título, ano, edição ou página que o material não traz. Conferência na forma "DECLARADA pelo dono (respostas de 2026-12-03); marcação formal PENDENTE". Ficam **fora** (referência incompleta, resposta 7 aos pontos: "não coloque se não tiver claro"): o fator de cálcio elementar do cloreto de cálcio 10% e o Plasma-Lyte 148 por marca. Este registro não fecha nenhuma condição da Onda D.
-- **Motor:** `eletrolitos-1.2.0` · **`sourceSetVersion`:** `eletrolitos-fontes-PENDENTE` (só recebe identificador definitivo na Onda D, depois de o dono completar os campos e marcar a conferência).
+- **Motor:** `eletrolitos-1.2.1` · **`sourceSetVersion`:** `eletrolitos-fontes-PENDENTE` (só recebe identificador definitivo na Onda D, depois de o dono completar os campos e marcar a conferência).
 - **Nenhum agente teve acesso às obras.** O status de cada fonte é o que o dono declarou; os campos não informados pelo dono ficam `[PREENCHER — DONO]`, que só o dono preenche (teste `web/tests/unit/homologacao-eletrolitos-docs.test.ts`).
 - **Não são fonte de regra:** as referências da lista "Referências Científicas" do componente antigo (`REFS`) não são copiadas aqui.
 - **Como o dono marca a conferência:** trocar a linha `Conferência do dono: …` por `Conferência do dono: CONFERIDA em AAAA-MM-DD (marcação do dono: Nome / CRMV)` e preencher os campos `[PREENCHER — DONO]` (ou registrar no termo a ressalva 6, "fonte impressa, sem link"). A forma `CONFERIDA em 2026-12-03 (…declaração do dono transcrita…)` vale só para o potássio, porque é a transcrição da declaração do dono registrada na story.
@@ -408,7 +408,7 @@ Conferência do dono: DECLARADA pelo dono (respostas de 2026-12-03); marcação 
 |---|---|
 | ruleId | `ELE-HC-07` |
 | Regra ou dado (o que conferir) | Diluição opcional de cada dose do bicarbonato (25% e 50%), em dois campos ligados (volume final total e diluente adicionado); concentração = mEq da dose ÷ volume final |
-| Origem da regra | decisão do dono (2026-12-04: "Diluição do bicarbonato", "correção do dono" e "dois campos ligados"), sem fonte bibliográfica; o usuário informa a diluição feita |
+| Origem da regra | decisão do dono (2026-12-04: "Diluição do bicarbonato", "correção do dono" e "dois campos ligados"; "1 sim": diluente 0 = sem diluição), sem fonte bibliográfica; o usuário informa a diluição feita |
 | sourceId | não se aplica |
 | sourceSetVersion | `eletrolitos-fontes-PENDENTE` |
 | Nota | nenhum agente teve acesso às obras |
@@ -736,7 +736,7 @@ Conferência do dono: DECLARADA pelo dono (respostas de 2026-12-03); marcação 
 |---|---|
 | ruleId | `ELE-P-08` |
 | Regra ou dado (o que conferir) | Diluição opcional do fosfato, em dois campos ligados (volume final total e diluente adicionado); concentração = total ÷ volume final; taxa ajustada pela concentração diluída |
-| Origem da regra | decisão do dono ("Diluição — decisão do dono", 2026-12-03; "dois campos ligados", 2026-12-04), sem fonte bibliográfica; o usuário informa a diluição feita |
+| Origem da regra | decisão do dono ("Diluição — decisão do dono", 2026-12-03; "dois campos ligados", 2026-12-04; "1 sim": diluente 0 = sem diluição, 2026-12-04), sem fonte bibliográfica; o usuário informa a diluição feita |
 | sourceId | não se aplica |
 | sourceSetVersion | `eletrolitos-fontes-PENDENTE` |
 | Nota | nenhum agente teve acesso às obras |

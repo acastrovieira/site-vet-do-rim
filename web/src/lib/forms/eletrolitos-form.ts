@@ -708,3 +708,110 @@ export function sincronizarDiluicao(
   const outro = manda === 'volumeFinal' ? grupo.diluente : grupo.volumeFinal
   return { manda, escrever: { nome: outro, texto: ligarDiluicao(dose, manda, valores[grupo[manda]] ?? '') } }
 }
+
+// ─── LIGAÇÃO DOS GRUPOS AO FORMULÁRIO (TEST-ELE-08 do QA, iteração 2) ─────────────────────────
+//
+// Configuração dos grupos e aplicação da sincronização sobre um MAPA de campos (nome → texto), sem
+// DOM: o componente só lê o formulário para esse mapa, chama `aplicarDiluicao` e escreve as escritas
+// devolvidas. Nenhuma regra clínica nova: a dose de cada grupo é a mesma de `volumeDoseFosfato` e
+// `volumeDoseBicarbonato`, com a fração da dose (25% e 50%) do motor (`BICARBONATO_FRACOES`).
+
+/** Lê o texto de um campo do formulário ('' quando ausente: campo não montado ou caixa desmarcada). */
+export type LerCampo = (nome: string) => string
+
+/**
+ * Um grupo de diluição ligado ao formulário: os dois campos, o campo do envio que informa ao leitor
+ * quem manda (DIL-ELE-01) e a dose exata, lida dos outros campos (peso, BE, produto).
+ */
+export type GrupoDiluicao<C extends string = string> = GrupoCamposDiluicao & {
+  readonly comando: C
+  readonly dose: (ler: LerCampo) => VolumeExato | null
+}
+
+/** Grupo de uma dose do bicarbonato: guarda a fração (0,25 ou 0,5) com que a dose é calculada. */
+export type GrupoDiluicaoBicarbonato = GrupoDiluicao<'diluicaoManda25' | 'diluicaoManda50'> & { readonly fracao: number }
+
+function grupoBicarbonato(volumeFinal: string, diluente: string, comando: 'diluicaoManda25' | 'diluicaoManda50', fracao: number): GrupoDiluicaoBicarbonato {
+  return {
+    volumeFinal,
+    diluente,
+    comando,
+    fracao,
+    dose: (ler) => volumeDoseBicarbonato({ baseExcess: ler('baseExcess'), weight: ler('weight'), baseExcessConfirmado: ler('baseExcessConfirmado') }, fracao),
+  }
+}
+
+/** Fosfato (AC25): um grupo; a dose é o volume exato do produto escolhido. */
+export const DILUICAO_FOSFATO: readonly GrupoDiluicao<'diluicaoManda'>[] = [
+  { volumeFinal: 'volumeFinal', diluente: 'diluente', comando: 'diluicaoManda', dose: (ler) => volumeDoseFosfato({ weight: ler('weight'), produto: ler('produto') }) },
+]
+
+/** Bicarbonato (AC26): um grupo por dose, 25% e 50% do total da fórmula, cada um com os seus nomes. */
+export const DILUICAO_BICARBONATO: readonly GrupoDiluicaoBicarbonato[] = [
+  grupoBicarbonato('volumeFinal25', 'diluente25', 'diluicaoManda25', BICARBONATO_FRACOES[0]),
+  grupoBicarbonato('volumeFinal50', 'diluente50', 'diluicaoManda50', BICARBONATO_FRACOES[1]),
+]
+
+/** Quem manda em cada grupo (mesma ordem dos grupos); `null` = nenhum dos dois editado ainda. */
+export type MandaDiluicao = readonly (LadoDiluicao | null)[]
+
+/** Resultado de aplicar a ligação: quem manda agora em cada grupo e o que escrever (nome → texto). */
+export type AplicacaoDiluicao = { readonly manda: MandaDiluicao; readonly escritas: readonly { readonly nome: string; readonly texto: string }[] }
+
+/**
+ * Aplica a sincronização a TODOS os grupos para qualquer campo editado (TEST-ELE-08): um campo do
+ * grupo passa a mandar nele; outro campo (peso, BE, produto, confirmação) muda a dose e o lado que
+ * já mandava recalcula o outro. Os textos vêm do mapa `campos`; a escrita de um grupo não altera a
+ * leitura do outro (os grupos não compartilham campos). Não muta a entrada.
+ */
+export function aplicarDiluicao(
+  grupos: readonly GrupoDiluicao[],
+  mandaAtual: MandaDiluicao,
+  nomeEditado: string,
+  campos: Readonly<Record<string, string>>,
+): AplicacaoDiluicao {
+  const ler: LerCampo = (nome) => campos[nome] ?? ''
+  const manda: (LadoDiluicao | null)[] = []
+  const escritas: { nome: string; texto: string }[] = []
+  grupos.forEach((grupo, i) => {
+    const valores = { [grupo.volumeFinal]: ler(grupo.volumeFinal), [grupo.diluente]: ler(grupo.diluente) }
+    const r = sincronizarDiluicao(grupo, valores, mandaAtual[i] ?? null, nomeEditado, grupo.dose(ler))
+    manda[i] = r.manda
+    if (r.escrever) escritas.push(r.escrever)
+  })
+  return { manda, escritas }
+}
+
+/** Campos do envio que dizem ao leitor quem manda em cada grupo (DIL-ELE-01). */
+export function comandoDaDiluicao<C extends string>(grupos: readonly GrupoDiluicao<C>[], manda: MandaDiluicao): Partial<Record<C, LadoDiluicao | null>> {
+  const comando: Partial<Record<C, LadoDiluicao | null>> = {}
+  grupos.forEach((grupo, i) => {
+    comando[grupo.comando] = manda[i] ?? null
+  })
+  return comando
+}
+
+/** Ligação com estado de um formulário: guarda quem manda em cada grupo entre um evento e outro. */
+export type LigacaoDiluicao<C extends string> = {
+  /** Campo editado + textos atuais do formulário → o que escrever (e quem manda passa a valer). */
+  readonly aplicar: (nomeEditado: string, campos: Readonly<Record<string, string>>) => AplicacaoDiluicao['escritas']
+  /** Campos de comando para o envio ao leitor. */
+  readonly comando: () => Partial<Record<C, LadoDiluicao | null>>
+}
+
+/**
+ * Cria a ligação de um formulário (uma por formulário montado). O componente só a guarda, lê o
+ * formulário para um mapa de textos e escreve as escritas devolvidas; nenhum estado da ligação fica
+ * no componente (TEST-ELE-08).
+ */
+export function criarLigacaoDiluicao<C extends string>(grupos: readonly GrupoDiluicao<C>[]): LigacaoDiluicao<C> {
+  let manda: MandaDiluicao = []
+  return {
+    aplicar: (nomeEditado, campos) => {
+      const aplicada = aplicarDiluicao(grupos, manda, nomeEditado, campos)
+      manda = aplicada.manda
+      return aplicada.escritas
+    },
+    comando: () => comandoDaDiluicao(grupos, manda),
+  }
+}

@@ -48,7 +48,7 @@ Código: `web/src/lib/reposicao-eletrolitica-calculator.ts` (motor `eletrolitos-
 | ELE-GER-01 | técnica (plano §4) | entrada inválida bloqueia | `reposicao-eletrolitica-calculator.ts:203` | I01, I02, B06–B08, C15, C16, K23, K24, P07 | TXT-GER-04 |
 | ELE-GER-02 | técnica (plano §4) | só valores brutos no motor | `reposicao-eletrolitica-calculator.ts:13` | todos os `ok` | formatação (Onda C) |
 | ELE-GER-03 | técnica (plano §2, §9) | estado ≠ piloto/liberado bloqueia | `reposicao-eletrolitica-calculator.ts:202` | teste de estado | TXT-GER-05 |
-| ELE-GER-04 | pedido do dono (2026-12-03; AC36) | aviso fixo de responsabilidade em todas as abas, em todo estado e em todo cartão; não dispensável | `ReposicaoEletroliticaCalculator.tsx:233` | regra de tela: `reposicao-eletrolitica-interface.test.ts` (todos os estados das 4 abas e todos os cartões dos golden) e guardrail da interface | TXT-GER-08 (Onda E) |
+| ELE-GER-04 | pedido do dono (2026-12-03; AC36) | aviso fixo de responsabilidade em todas as abas, em todo estado e em todo cartão; não dispensável | `ReposicaoEletroliticaCalculator.tsx:231` | regra de tela: `reposicao-eletrolitica-interface.test.ts` (todos os estados das 4 abas e todos os cartões dos golden) e guardrail da interface | TXT-GER-08 (Onda E) |
 | ELE-GER-05 | SRC-ELE-GER-FAIXAS-APARELHOS (material §5); decisões do dono (respostas 1 a 3 da `HOMOL-001.2`) | faixas de digitação com confirmação, limites incluídos; BE com uma casa; fósforo com sinal recusado. Regra do **formulário**: o motor não conhece as faixas | `eletrolitos-form.ts:172` | F07, F08; FX01–FX13; `eletrolitos-form.test.ts` | confirmação "Conferi o valor e a unidade"; TXT-GER-10 a TXT-GER-14 |
 
 ## 2. Valor no motor × fonte declarada (para o dono preencher)

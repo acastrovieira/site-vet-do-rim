@@ -48,21 +48,19 @@ import {
 } from '@/lib/clinical/eletrolitos-apresentacao'
 import { orderedErrorLabels, withoutFieldError } from '@/lib/forms/field-a11y'
 import {
+  DILUICAO_BICARBONATO,
+  DILUICAO_FOSFATO,
+  criarLigacaoDiluicao,
   parseBicarbonatoForm,
   parseCalcioForm,
   parseFosforoForm,
   parsePotassioForm,
-  sincronizarDiluicao,
-  volumeDoseBicarbonato,
-  volumeDoseFosfato,
   type FieldErrors,
-  type LadoDiluicao,
+  type LigacaoDiluicao,
   type ParseResult,
-  type VolumeExato,
 } from '@/lib/forms/eletrolitos-form'
 import {
   BAG_SIZES_ML,
-  BICARBONATO_FRACOES,
   CALCIO_IONIZADO_UNIDADE,
   KCL_CONCENTRATIONS,
   calcularBicarbonato,
@@ -335,29 +333,26 @@ function sincronizarSolucaoBase(nome: string, valor: string, form: HTMLFormEleme
 /**
  * Diluição em dois campos ligados (AC25, AC26; decisão do dono de 2026-12-04): volume final = volume
  * exato da dose + diluente. Editar um recalcula o outro na hora; o último editado manda e, quando
- * mudam o peso, o BE ou o produto, o outro é recalculado a partir dele. A decisão é da função pura
- * `sincronizarDiluicao` (TEST-ELE-03, testada em node:test); aqui só se lê e se escreve o texto dos
- * campos. Devolve os campos escritos. O lado que manda vai junto no envio (DIL-ELE-01).
+ * mudam o peso, o BE ou o produto, o outro é recalculado a partir dele. Grupos, dose de cada grupo,
+ * propagação e quem manda ficam em `forms/eletrolitos-form.ts` (`DILUICAO_*`, `criarLigacaoDiluicao`;
+ * TEST-ELE-08, testados em node:test). Esta casca só lê o formulário para um mapa de textos (caixa
+ * desmarcada = ausente) e escreve o texto nos campos indicados. Devolve os campos escritos. O lado
+ * que manda vai junto no envio (`ligacao.comando()`, DIL-ELE-01).
  */
-type GrupoDiluicao = { volumeFinal: string; diluente: string; dose: (form: HTMLFormElement) => VolumeExato | null }
-
-function valorDoCampo(form: HTMLFormElement, nome: string): string {
-  const campo = form.elements.namedItem(nome)
-  return campo instanceof HTMLInputElement || campo instanceof HTMLSelectElement ? campo.value : ''
+function textosDoFormulario(form: HTMLFormElement): Record<string, string> {
+  const textos: Record<string, string> = {}
+  for (const [nome, valor] of new FormData(form)) if (typeof valor === 'string') textos[nome] = valor
+  return textos
 }
 
-function aplicarDiluicao(grupos: readonly GrupoDiluicao[], manda: Record<number, LadoDiluicao | null>, nome: string, form: HTMLFormElement): string[] {
+function ligarDiluicaoNoFormulario(ligacao: LigacaoDiluicao<string>, nome: string, form: HTMLFormElement): string[] {
   const escritos: string[] = []
-  grupos.forEach((grupo, i) => {
-    const valores = { [grupo.volumeFinal]: valorDoCampo(form, grupo.volumeFinal), [grupo.diluente]: valorDoCampo(form, grupo.diluente) }
-    const r = sincronizarDiluicao(grupo, valores, manda[i] ?? null, nome, grupo.dose(form))
-    manda[i] = r.manda
-    if (!r.escrever) return
-    const campo = form.elements.namedItem(r.escrever.nome)
-    if (!(campo instanceof HTMLInputElement)) return
-    campo.value = r.escrever.texto
-    escritos.push(r.escrever.nome)
-  })
+  for (const { nome: alvo, texto } of ligacao.aplicar(nome, textosDoFormulario(form))) {
+    const campo = form.elements.namedItem(alvo)
+    if (!(campo instanceof HTMLInputElement)) continue
+    campo.value = texto
+    escritos.push(alvo)
+  }
   return escritos
 }
 
@@ -446,16 +441,8 @@ const CAMPOS_HC = [
   { key: 'diluente50', label: T['TXT-UI-69'] },
 ] as const
 
-const doseBicarbonato = (fracao: number) => (form: HTMLFormElement) =>
-  volumeDoseBicarbonato({ baseExcess: valorDoCampo(form, 'baseExcess'), weight: valorDoCampo(form, 'weight'), baseExcessConfirmado: valorDoCampo(form, 'baseExcessConfirmado') }, fracao)
-
-const DILUICAO_HC: readonly GrupoDiluicao[] = [
-  { volumeFinal: 'volumeFinal25', diluente: 'diluente25', dose: doseBicarbonato(BICARBONATO_FRACOES[0]) },
-  { volumeFinal: 'volumeFinal50', diluente: 'diluente50', dose: doseBicarbonato(BICARBONATO_FRACOES[1]) },
-]
-
 export function FormularioBicarbonato({ inicial }: { inicial?: EstadoInicialFormulario } = {}) {
-  const manda = useRef<Record<number, LadoDiluicao | null>>({})
+  const [ligacao] = useState(() => criarLigacaoDiluicao(DILUICAO_BICARBONATO))
   const { formRef, summary, erros, resultado, foraDaFaixa, aoEnviar, aoAlterar } = useModulo(
     CAMPOS_HC,
     (fd) =>
@@ -467,8 +454,7 @@ export function FormularioBicarbonato({ inicial }: { inicial?: EstadoInicialForm
         diluente25: textoDoCampo(fd, 'diluente25'),
         volumeFinal50: textoDoCampo(fd, 'volumeFinal50'),
         diluente50: textoDoCampo(fd, 'diluente50'),
-        diluicaoManda25: manda.current[0] ?? null,
-        diluicaoManda50: manda.current[1] ?? null,
+        ...ligacao.comando(),
       }),
     (valores) => {
       const r = calcularBicarbonato(valores)
@@ -481,7 +467,7 @@ export function FormularioBicarbonato({ inicial }: { inicial?: EstadoInicialForm
       }
       return { apresentacao: apresentarBicarbonato(r), ...(Object.keys(erros).length > 0 ? { erros } : {}) }
     },
-    (nome, _valor, form) => aplicarDiluicao(DILUICAO_HC, manda.current, nome, form),
+    (nome, _valor, form) => ligarDiluicaoNoFormulario(ligacao, nome, form),
     inicial,
   )
   return (
@@ -586,12 +572,8 @@ const CAMPOS_P = [
   { key: 'diluente', label: T['TXT-UI-65'] },
 ] as const
 
-const DILUICAO_P: readonly GrupoDiluicao[] = [
-  { volumeFinal: 'volumeFinal', diluente: 'diluente', dose: (form) => volumeDoseFosfato({ weight: valorDoCampo(form, 'weight'), produto: valorDoCampo(form, 'produto') }) },
-]
-
 export function FormularioFosforo({ inicial }: { inicial?: EstadoInicialFormulario } = {}) {
-  const manda = useRef<Record<number, LadoDiluicao | null>>({})
+  const [ligacao] = useState(() => criarLigacaoDiluicao(DILUICAO_FOSFATO))
   const { formRef, summary, erros, resultado, foraDaFaixa, observado, aoEnviar, aoAlterar } = useModulo(
     CAMPOS_P,
     (fd) =>
@@ -602,7 +584,7 @@ export function FormularioFosforo({ inicial }: { inicial?: EstadoInicialFormular
         produto: textoDoCampo(fd, 'produto'),
         volumeFinal: textoDoCampo(fd, 'volumeFinal'),
         diluente: textoDoCampo(fd, 'diluente'),
-        diluicaoManda: manda.current[0] ?? null,
+        ...ligacao.comando(),
       }),
     (valores) => {
       const r = calcularFosforoIV(valores)
@@ -610,7 +592,7 @@ export function FormularioFosforo({ inicial }: { inicial?: EstadoInicialFormular
       const volumeFinalRecusado = r.status === 'blocked' && r.missingOrInvalidFields.includes('volumeFinalMl')
       return { apresentacao: apresentarFosforo(r), ...(volumeFinalRecusado ? { erros: { volumeFinal: ELETROLITOS_FORM_MESSAGES.volumeFinalMenor } } : {}) }
     },
-    (nome, _valor, form) => aplicarDiluicao(DILUICAO_P, manda.current, nome, form),
+    (nome, _valor, form) => ligarDiluicaoNoFormulario(ligacao, nome, form),
     inicial,
   )
   const comProduto = (observado.produto ?? '') !== ''

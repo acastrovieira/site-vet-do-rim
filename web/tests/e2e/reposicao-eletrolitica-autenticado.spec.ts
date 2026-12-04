@@ -157,5 +157,57 @@ for (const theme of THEMES) {
       await expect(resultado(page)).toContainText('Sem cálculo de reposição intravenosa para este valor.')
       await axeSemViolacoes(page, `fósforo sem cálculo [${theme}]`)
     })
+
+    // TEST-ELE-08 (HOMOL-001.2, QA iteração 2): ligação dos dois campos da diluição no DOM real. A
+    // lógica (grupos, dose, propagação, quem manda) é testada em node:test; aqui, a casca do
+    // componente: leitura do formulário, escrita no campo indicado e o grupo certo em cada aba.
+    test('diluição ligada do bicarbonato: casos do dono, grupo de 25% e de 50%, propagação do peso', async ({ page }) => {
+      await abrir(page, theme, 'Bicarbonato (HCO₃⁻)')
+      // B01: BE −10, 10 kg → dose de 25% = 7,5 mL; dose de 50% = 15 mL.
+      await campo(page, 'Base excess (mEq/L)').fill('−10')
+      await campo(page, 'Peso (kg)').fill('10')
+      const final25 = campo(page, 'Dose de 25%: volume final total após diluição (mL)')
+      const diluente25 = campo(page, 'Dose de 25%: volume de diluente adicionado (mL)')
+      const final50 = campo(page, 'Dose de 50%: volume final total após diluição (mL)')
+      const diluente50 = campo(page, 'Dose de 50%: volume de diluente adicionado (mL)')
+      // O último editado manda; o outro campo do MESMO grupo é recalculado.
+      await final25.fill('20')
+      await expect(diluente25).toHaveValue('12,50')
+      await diluente25.fill('10')
+      await expect(final25).toHaveValue('17,50')
+      await final25.fill('12')
+      await expect(diluente25).toHaveValue('4,50')
+      await diluente25.fill('10')
+      await expect(final25).toHaveValue('17,50')
+      await final50.fill('30')
+      await expect(diluente50).toHaveValue('15,00')
+      await expect(final25).toHaveValue('17,50')
+      // Peso novo: cada grupo recalcula o outro campo a partir de quem manda nele.
+      await campo(page, 'Peso (kg)').fill('20')
+      await expect(final25).toHaveValue('25,00')
+      await expect(diluente25).toHaveValue('10')
+      await expect(diluente50).toHaveValue('0,00')
+      await calcular(page)
+      await expect(resultado(page)).toContainText('25,00 mL a 0,600 mEq/mL')
+    })
+
+    test('diluição ligada do fosfato: diluente no comando, propagação do peso (DL07)', async ({ page }) => {
+      await abrir(page, theme, 'Fósforo IV')
+      await campo(page, 'Fósforo sérico (mg/dL)').fill('1,4')
+      await campo(page, 'Peso (kg)').fill('10')
+      await page.getByRole('combobox', { name: /^Produto de fosfato/ }).selectOption('fosfato_potassio_vmg')
+      const finalP = campo(page, 'Volume final total após diluição (mL)')
+      const diluenteP = campo(page, 'Volume de diluente adicionado (mL)')
+      // DL07: P01 + VMG + diluente 10 → volume final 11,09 (exato 11,0909…), 0,108 mmol/mL e 1,84 mL/h.
+      await diluenteP.fill('10')
+      await expect(finalP).toHaveValue('11,09')
+      await campo(page, 'Peso (kg)').fill('20')
+      await expect(finalP).toHaveValue('12,18')
+      await campo(page, 'Peso (kg)').fill('10')
+      await expect(finalP).toHaveValue('11,09')
+      await calcular(page)
+      await expect(resultado(page)).toContainText('0,108 mmol/mL')
+      await expect(resultado(page)).toContainText('1,84 mL/h')
+    })
   })
 }

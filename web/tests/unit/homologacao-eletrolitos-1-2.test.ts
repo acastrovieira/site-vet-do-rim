@@ -32,7 +32,12 @@ import {
   solucaoBasePorId,
 } from '../../src/lib/clinical/eletrolitos-produtos.ts'
 import {
+  DILUICAO_BICARBONATO,
+  DILUICAO_FOSFATO,
   ELETROLITOS_FORM_MESSAGES as MSG,
+  aplicarDiluicao,
+  comandoDaDiluicao,
+  criarLigacaoDiluicao,
   exibirCalcioElementar,
   exibirConversaoFosfato,
   exibirDiluicaoFosfato,
@@ -578,15 +583,13 @@ test('DIL-ELE-01: vai ao motor só o lado que manda; com o diluente no comando, 
   const hc = parseBicarbonatoForm({ baseExcess: '−10', weight: '10', volumeFinal25: '20', diluente25: '12,5', diluicaoManda25: 'volumeFinal', volumeFinal50: '30,00', diluente50: '15', diluicaoManda50: 'diluente' })
   assert.deepEqual(hc.values, { baseExcessMeqL: -10, pesoKg: 10, volumeFinalDose25Ml: 20, diluenteDose50Ml: 15 })
   assert.deepEqual(parseBicarbonatoForm({ baseExcess: '−10', weight: '10', diluente50: '5' }).values, { baseExcessMeqL: -10, pesoKg: 10, diluenteDose50Ml: 5 })
-  // A tela informa o lado que manda no envio e aplica a função pura (sem conta própria).
-  assert.match(COMPONENTE, /diluicaoManda: manda\.current\[0\] \?\? null/)
-  assert.match(COMPONENTE, /diluicaoManda25: manda\.current\[0\] \?\? null,\s*diluicaoManda50: manda\.current\[1\] \?\? null/)
-  assert.match(COMPONENTE, /sincronizarDiluicao\(grupo, valores, manda\[i\] \?\? null, nome, grupo\.dose\(form\)\)/)
-  assert.doesNotMatch(COMPONENTE, /ligarDiluicao/)
-  // O componente escreve o texto no campo que a função pura indicou (único trecho com DOM).
-  assert.match(COMPONENTE, /manda\[i\] = r\.manda/)
-  assert.match(COMPONENTE, /const campo = form\.elements\.namedItem\(r\.escrever\.nome\)/)
-  assert.match(COMPONENTE, /campo\.value = r\.escrever\.texto/)
+  // A ligação ao formulário (grupos, dose, propagação, quem manda) tem teste de COMPORTAMENTO no
+  // bloco TEST-ELE-08 abaixo; aqui fica só a trava extra de que a casca usa a configuração da lib.
+  assert.match(COMPONENTE, /useState\(\(\) => criarLigacaoDiluicao\(DILUICAO_FOSFATO\)\)/)
+  assert.match(COMPONENTE, /useState\(\(\) => criarLigacaoDiluicao\(DILUICAO_BICARBONATO\)\)/)
+  assert.equal(COMPONENTE.match(/\.\.\.ligacao\.comando\(\)/g)?.length, 2)
+  assert.equal(COMPONENTE.match(/ligarDiluicaoNoFormulario\(ligacao, nome, form\)/g)?.length, 2)
+  assert.doesNotMatch(COMPONENTE, /ligarDiluicao\(|sincronizarDiluicao|aplicarDiluicao|volumeDose(?:Fosfato|Bicarbonato)|BICARBONATO_FRACOES|diluicaoManda|manda\.current/)
 })
 
 test('DIL-ELE-01: diluente 0 = sem diluição (resposta do dono "1 sim"); diluente > 0 monta o volume final exato; nunca arredonda para cima', () => {
@@ -663,6 +666,76 @@ test('TEST-ELE-03: sincronização dos dois campos ligados (função pura que a 
   assert.deepEqual(sincronizarDiluicao(GRUPO_HC25, { volumeFinal25: '20', diluente25: '' }, null, 'volumeFinal25', d25), { manda: 'volumeFinal', escrever: { nome: 'diluente25', texto: '12,50' } })
   assert.deepEqual(sincronizarDiluicao(GRUPO_HC25, { volumeFinal25: '', diluente25: '' }, null, 'volumeFinal50', d25), { manda: null, escrever: null })
   assert.deepEqual(sincronizarDiluicao(GRUPO_HC25, {}, 'diluente', 'weight', d25), { manda: 'diluente', escrever: { nome: 'volumeFinal25', texto: '' } })
+})
+
+test('TEST-ELE-08: ligação dos grupos ao formulário (configuração, dose de cada grupo, propagação e quem manda), sem DOM', () => {
+  // Configuração: nomes, campo de comando e fração de cada grupo (V7 e V8 do QA).
+  assert.deepEqual(DILUICAO_FOSFATO.map((g) => [g.volumeFinal, g.diluente, g.comando]), [['volumeFinal', 'diluente', 'diluicaoManda']])
+  assert.deepEqual(DILUICAO_BICARBONATO.map((g) => [g.volumeFinal, g.diluente, g.comando, g.fracao]), [
+    ['volumeFinal25', 'diluente25', 'diluicaoManda25', 0.25],
+    ['volumeFinal50', 'diluente50', 'diluicaoManda50', 0.5],
+  ])
+  // B01 (BE −10, 10 kg): total 30 mL de NaHCO₃ 8,4%; dose de 25% = 7,5 mL; dose de 50% = 15 mL.
+  const B01 = { baseExcess: '−10', weight: '10' }
+  const hc = (campos: Record<string, string>, manda: readonly ('volumeFinal' | 'diluente' | null)[], editado: string) => aplicarDiluicao(DILUICAO_BICARBONATO, manda, editado, campos)
+  // Dose de cada grupo pela própria fração e escrita no próprio grupo: 20 − 7,5 = 12,50 (V7 daria 5,00).
+  const a1 = hc({ ...B01, volumeFinal25: '20' }, [], 'volumeFinal25')
+  assert.deepEqual(a1, { manda: ['volumeFinal', null], escritas: [{ nome: 'diluente25', texto: '12,50' }] })
+  // Grupo de 50% com os seus nomes: 30 − 15 = 15,00 em diluente50 (V8 escreveria 45,00 em diluente50 como volume final).
+  const a2 = hc({ ...B01, volumeFinal25: '20', diluente25: '12,50', volumeFinal50: '30' }, a1.manda, 'volumeFinal50')
+  assert.deepEqual(a2, { manda: ['volumeFinal', 'volumeFinal'], escritas: [{ nome: 'diluente25', texto: '12,50' }, { nome: 'diluente50', texto: '15,00' }] })
+  assert.deepEqual(hc({ ...B01, diluente50: '5' }, [], 'diluente50'), { manda: [null, 'diluente'], escritas: [{ nome: 'volumeFinal50', texto: '20,00' }] })
+  // Sequência do dono no grupo de 25% (o último editado manda): 20 → 12,50; diluente 10 → 17,50; 12 → 4,50.
+  const s2 = hc({ ...B01, volumeFinal25: '20', diluente25: '10' }, a1.manda, 'diluente25')
+  assert.deepEqual(s2, { manda: ['diluente', null], escritas: [{ nome: 'volumeFinal25', texto: '17,50' }] })
+  const s3 = hc({ ...B01, volumeFinal25: '12', diluente25: '10' }, s2.manda, 'volumeFinal25')
+  assert.deepEqual(s3, { manda: ['volumeFinal', null], escritas: [{ nome: 'diluente25', texto: '4,50' }] })
+  // Propagação (V6): peso, BE e confirmação mudam a dose; quem já mandava continua e o outro campo é
+  // recalculado. A persistência de quem manda vem da chamada anterior (Q22 evasiva).
+  const p1 = hc({ weight: '20', baseExcess: '−10', volumeFinal25: '17,50', diluente25: '10' }, s2.manda, 'weight')
+  assert.deepEqual(p1, { manda: ['diluente', null], escritas: [{ nome: 'volumeFinal25', texto: '25,00' }] })
+  const p2 = hc({ weight: '10', baseExcess: '−5', volumeFinal25: '20', diluente25: '4,50' }, s3.manda, 'baseExcess')
+  assert.deepEqual(p2, { manda: ['volumeFinal', null], escritas: [{ nome: 'diluente25', texto: '16,25' }] })
+  // BE fora da faixa documentada (−40): sem a confirmação marcada não há dose (campo vazio); marcada, 3 mL.
+  assert.deepEqual(hc({ weight: '1', baseExcess: '−40', volumeFinal25: '10' }, ['volumeFinal'], 'baseExcess').escritas, [{ nome: 'diluente25', texto: '' }])
+  assert.deepEqual(hc({ weight: '1', baseExcess: '−40', baseExcessConfirmado: 'sim', volumeFinal25: '10' }, ['volumeFinal'], 'baseExcessConfirmado').escritas, [{ nome: 'diluente25', texto: '7,00' }])
+  // Ninguém no comando: mudar peso ou BE não escreve nada. A entrada não é mutada.
+  assert.deepEqual(hc({ ...B01, weight: '12' }, [], 'weight'), { manda: [null, null], escritas: [] })
+  const congelado = Object.freeze(['diluente', null] as const)
+  assert.deepEqual(hc({ ...B01, diluente25: '1' }, congelado, 'weight').manda, ['diluente', null])
+  // Fosfato: a dose é o volume do produto; mudar o produto ou o peso propaga a partir de quem manda.
+  const P01 = { weight: '10', produto: VMG }
+  const f1 = aplicarDiluicao(DILUICAO_FOSFATO, [], 'diluente', { ...P01, diluente: '10' })
+  assert.deepEqual(f1, { manda: ['diluente'], escritas: [{ nome: 'volumeFinal', texto: '11,09' }] })
+  assert.deepEqual(aplicarDiluicao(DILUICAO_FOSFATO, f1.manda, 'produto', { weight: '10', produto: '', diluente: '10' }).escritas, [{ nome: 'volumeFinal', texto: '' }])
+  assert.deepEqual(aplicarDiluicao(DILUICAO_FOSFATO, f1.manda, 'weight', { weight: '20', produto: VMG, diluente: '10' }), { manda: ['diluente'], escritas: [{ nome: 'volumeFinal', texto: '12,18' }] })
+  assert.deepEqual(aplicarDiluicao(DILUICAO_FOSFATO, ['volumeFinal'], 'produto', { ...P01, volumeFinal: '20' }).escritas, [{ nome: 'diluente', texto: '18,90' }])
+  // Campo de comando do envio (DIL-ELE-01), na ordem dos grupos.
+  assert.deepEqual(comandoDaDiluicao(DILUICAO_BICARBONATO, ['diluente', 'volumeFinal']), { diluicaoManda25: 'diluente', diluicaoManda50: 'volumeFinal' })
+  assert.deepEqual(comandoDaDiluicao(DILUICAO_BICARBONATO, []), { diluicaoManda25: null, diluicaoManda50: null })
+  assert.deepEqual(comandoDaDiluicao(DILUICAO_FOSFATO, f1.manda), { diluicaoManda: 'diluente' })
+  // Ligação com estado (a que a tela guarda): quem manda persiste entre eventos (Q22 evasiva); a dose
+  // nova propaga a partir dele; o comando acompanha.
+  const lig = criarLigacaoDiluicao(DILUICAO_BICARBONATO)
+  assert.deepEqual(lig.comando(), { diluicaoManda25: null, diluicaoManda50: null })
+  assert.deepEqual(lig.aplicar('weight', { ...B01 }), [])
+  assert.deepEqual(lig.aplicar('diluente25', { ...B01, diluente25: '10' }), [{ nome: 'volumeFinal25', texto: '17,50' }])
+  assert.deepEqual(lig.aplicar('volumeFinal50', { ...B01, volumeFinal25: '17,50', diluente25: '10', volumeFinal50: '30' }), [{ nome: 'volumeFinal25', texto: '17,50' }, { nome: 'diluente50', texto: '15,00' }])
+  assert.deepEqual(lig.comando(), { diluicaoManda25: 'diluente', diluicaoManda50: 'volumeFinal' })
+  assert.deepEqual(lig.aplicar('weight', { weight: '20', baseExcess: '−10', volumeFinal25: '17,50', diluente25: '10', volumeFinal50: '30', diluente50: '15,00' }), [
+    { nome: 'volumeFinal25', texto: '25,00' },
+    { nome: 'diluente50', texto: '0,00' },
+  ])
+  const ligP = criarLigacaoDiluicao(DILUICAO_FOSFATO)
+  assert.deepEqual(ligP.aplicar('volumeFinal', { ...P01, volumeFinal: '20' }), [{ nome: 'diluente', texto: '18,90' }])
+  assert.deepEqual(ligP.aplicar('produto', { weight: '20', produto: VMG, volumeFinal: '20' }), [{ nome: 'diluente', texto: '17,81' }])
+  assert.deepEqual(ligP.comando(), { diluicaoManda: 'volumeFinal' })
+  // Encadeado como a tela: ligação → leitor (com o comando) → motor → apresentação. O texto
+  // recalculado (17,50) não vai ao motor; vai o diluente que manda.
+  const campos = { ...B01, volumeFinal25: '17,50', diluente25: '10' }
+  const lido = parseBicarbonatoForm({ ...campos, ...comandoDaDiluicao(DILUICAO_BICARBONATO, s2.manda) })
+  assert.deepEqual(lido.values, { baseExcessMeqL: -10, pesoKg: 10, diluenteDose25Ml: 10 })
+  assert.equal(linhas(apresentarBicarbonato(bicarbonato(-10, 10, { diluenteDose25Ml: 10 }))).at(-1)?.valor, '17,50 mL a 0,428 mEq/mL')
 })
 
 // ─── Catálogo e ausências (AC1, AC2, AC5, AC6, AC7) ──────────────────────────

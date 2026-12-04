@@ -204,3 +204,58 @@ test('HOMOL-001 AC36 (b, c): aviso de responsabilidade sem condição: fora do p
   const codigo = fonte.replace(/\/\*[^]*?\*\/|\/\/.*$/gm, '')
   assert.doesNotMatch(codigo, /aria-hidden|\bsr-only\b|\binvisible\b|\binert\b/)
 })
+
+// QA-ELE-09 (HOMOL-001.2, QA iteração 2): `inicial` e `abaInicial` são props SÓ DE TESTE (renderizar
+// estados forçados e cada aba no HTML do servidor). Nenhum arquivo de `src/app/**` pode passá-las à
+// calculadora: nem como atributo JSX, nem em objeto literal (spread em JSX, `createElement`, props).
+const PROPS_DE_TESTE = ['inicial', 'abaInicial'] as const
+
+function usosDePropsDeTeste(file: string, source: string): string[] {
+  const sf = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true, file.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS)
+  const usos: string[] = []
+  const nomeDe = (nome: ts.Node): string | null => (ts.isIdentifier(nome) || ts.isStringLiteralLike(nome) ? nome.text : null)
+  const marcar = (nome: string | null, node: ts.Node, tipo: string) => {
+    if (nome && (PROPS_DE_TESTE as readonly string[]).includes(nome)) usos.push(`${file}:${sf.getLineAndCharacterOfPosition(node.getStart()).line + 1} ${tipo} ${nome}`)
+  }
+  const visit = (node: ts.Node) => {
+    if (ts.isJsxAttribute(node)) marcar(nomeDe(node.name), node, 'atributo')
+    else if (ts.isPropertyAssignment(node) || ts.isShorthandPropertyAssignment(node) || ts.isMethodDeclaration(node)) {
+      if (ts.isObjectLiteralExpression(node.parent)) marcar(nomeDe(node.name), node, 'propriedade')
+    }
+    ts.forEachChild(node, visit)
+  }
+  visit(sf)
+  return usos
+}
+
+test('HOMOL-001.2 QA-ELE-09: nenhum arquivo de src/app passa as props de teste inicial/abaInicial à calculadora', () => {
+  // A varredura acha cada forma de passar (não é vazia por construção).
+  const amostra = [
+    'import { ReposicaoEletroliticaCalculator as R, FormularioFosforo } from "@/components/ferramentas/ReposicaoEletroliticaCalculator"',
+    'import { createElement } from "react"',
+    'export const a = <R abaInicial="bicarbonato" />',
+    'export const b = <FormularioFosforo inicial={{ erros: {} }} />',
+    'export const c = <R {...{ abaInicial: "fosforo" }} />',
+    'const inicial = {}',
+    'export const d = createElement(FormularioFosforo, { inicial })',
+    'export const e = createElement(R, { "abaInicial": "calcio" })',
+  ].join('\n')
+  assert.deepEqual(usosDePropsDeTeste('amostra.tsx', amostra), [
+    'amostra.tsx:3 atributo abaInicial',
+    'amostra.tsx:4 atributo inicial',
+    'amostra.tsx:5 propriedade abaInicial',
+    'amostra.tsx:7 propriedade inicial',
+    'amostra.tsx:8 propriedade abaInicial',
+  ])
+  // As props continuam com esses nomes no componente (senão o guardrail ficaria obsoleto).
+  const fonte = read(COMPONENTE)
+  assert.match(fonte, /export function ReposicaoEletroliticaCalculator\(\{ abaInicial = 'potassio' \}/)
+  for (const formulario of ['FormularioPotassio', 'FormularioBicarbonato', 'FormularioCalcio', 'FormularioFosforo']) {
+    assert.match(fonte, new RegExp(`export function ${formulario}\\(\\{ inicial \\}: \\{ inicial\\?: EstadoInicialFormulario \\}`), formulario)
+  }
+
+  const arquivos = srcFiles(resolve(srcRoot, 'app'))
+  assert.ok(arquivos.includes(resolve(srcRoot, 'app/ferramentas/reposicao-eletrolitica/page.tsx')), 'varredura sem a página da Reposição')
+  assert.ok(arquivos.length >= 15, `varredura de src/app quebrada: ${arquivos.length}`)
+  assert.deepEqual(arquivos.flatMap((file) => usosDePropsDeTeste(relative(webRoot, file), readFileSync(file, 'utf8'))), [])
+})

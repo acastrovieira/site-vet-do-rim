@@ -292,3 +292,19 @@ Acho que pode ter as duas formas ou o volume total da diluição ou o volume de 
 - A concentração após a diluição e a taxa (no fosfato) usam o volume final.
 - Leitura do agente: vale para o fosfato e para cada dose do bicarbonato (25% e 50%), por ser o mesmo mecanismo. O rótulo do campo de diluente não cita um diluente específico (não há regra de diluente).
 - Volume final menor que o volume da dose, ou diluente negativo, é entrada inválida.
+
+## Diluente zero, fonte do aviso de 60 mEq/L e canal de incidente — respostas do dono (2026-12-04, literal)
+
+Perguntas feitas: (1) diluente 0 deve significar simplesmente "sem diluição"; (2) fontes que travam a reativação: fonte do aviso de 60 mEq/L, marca de conferência do Compendium (fósforo), página impressa do Bryant, referência completa do manual do HUPE/UERJ e da bula Farmarin (KCl); (3) canal de incidente: nome do canal e função de quem recebe.
+
+```text
+1 sim
+2 a fonte foi extrapolada da regra de 80mEq/L  a qual devida a alta osmolalidade não deve ser administrada em veia periférica., confirme as outras fontes
+3 canal de suporte deve receber a queixa que pode ser enviada por e-mail para o suporte técnico.
+```
+
+### Leitura do agente (interpretação; o dono pode corrigir)
+
+1. Diluente 0 (ou os dois campos vazios) significa sem diluição; não é erro.
+2. O aviso de 60 mEq/L **não tem fonte bibliográfica direta**: é extrapolação clínica do dono a partir da regra de 80 mEq/L (alta osmolalidade; não administrar em veia periférica). No registro de fontes entra como "decisão clínica do dono, por extrapolação", sem citação de obra. A obra que traz a regra de 80 mEq/L não foi indicada nesta resposta. As demais fontes (Compendium, página impressa do Bryant, manual do HUPE/UERJ, bula Farmarin) seguem sem conferência registrada: o agente não tem acesso às obras e não pode conferi-las no lugar do dono.
+3. Canal de incidente: a queixa vai por e-mail ao suporte técnico. Faltam o endereço (ou onde ele está publicado) e a função de quem responde; contato pessoal fica fora do repositório.

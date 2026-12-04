@@ -2,8 +2,8 @@
 
 Status: AGUARDANDO ASSINATURA
 
-- **Story:** `HOMOL-001` (artefato 8; checklist §3 item 8 e §4). Refeito em 2026-12-03 (tarefa A-R1) com as regras da "Revisão clínica do dono após conferência das obras (2026-12-03)" e atualizado na Onda E (tarefa E5) com as respostas finais do dono (`respostas-do-dono-2026-12-03-rodada-final.md`).
-- **Versão do motor:** `eletrolitos-1.1.0` (a assinatura vale só para esta versão; qualquer mudança de regra, texto ou arredondamento gera nova versão e nova assinatura, AC11)
+- **Story:** `HOMOL-001` (artefato 8; checklist §3 item 8 e §4). Refeito em 2026-12-03 (tarefa A-R1) com as regras da "Revisão clínica do dono após conferência das obras (2026-12-03)" e atualizado na Onda E (tarefa E5) com as respostas finais do dono (`respostas-do-dono-2026-12-03-rodada-final.md`). Escopo e exclusões revistos em 2026-12-04 pela `HOMOL-001.2` (complementos com o material do dono de 2026-12-03); assinatura continua PENDENTE.
+- **Versão do motor:** `eletrolitos-1.2.0` (a `eletrolitos-1.1.0` nunca foi assinada; a assinatura vale só para esta versão; qualquer mudança de regra, texto ou arredondamento gera nova versão e nova assinatura, AC11)
 - **sourceSetVersion:** `eletrolitos-fontes-PENDENTE`
 - **Commit do pacote:** [PREENCHER NA ONDA D]
 - **Data:** [PREENCHER NA ONDA D]
@@ -20,15 +20,15 @@ A segunda linha vem da frase final do dono na revisão (item 5): "A implementaç
 
 ## 1. Escopo exato
 
-**Homologa:** K⁺ pela tabela 5-2 com teto único de 0,5 mEq/kg/h sobre o K total (K⁺ do fluido-base + KCl), excedeu → bloqueio sem números, bloqueio a partir de K⁺ 5,0 mEq/L, aviso de diurese e função renal e aviso de concentração sempre que o K total na bolsa passar de 60 mEq/L; HCO₃⁻ pelo base excess com sinal (déficit = |BE|; zero ou positivo bloqueia; 0,3 × peso × déficit), extremos 25%–50% e o total da fórmula identificado como total, não como dose; Ca²⁺ IV inicial por espécie e apresentação com cálcio ionizado obrigatório em mmol/L, fora da faixa bloqueia nos dois sentidos, volume com 2 casas truncado, sem cloreto no gato; P IV com fósforo sérico < 1,5 mg/dL a 0,02 mmol/kg/h por 6 h; aviso fixo de responsabilidade.
+**Homologa:** K⁺ pela tabela 5-2 com teto único de 0,5 mEq/kg/h sobre o K total (K⁺ do fluido-base + KCl), excedeu → bloqueio sem números, bloqueio a partir de K⁺ 5,0 mEq/L, aviso de diurese e função renal e aviso de concentração sempre que o K total na bolsa passar de 60 mEq/L; HCO₃⁻ pelo base excess com sinal (déficit = |BE|; zero ou positivo bloqueia; 0,3 × peso × déficit), extremos 25%–50% e o total da fórmula identificado como total, não como dose; Ca²⁺ IV inicial por espécie e apresentação com cálcio ionizado obrigatório em mmol/L, fora da faixa bloqueia nos dois sentidos, volume com 2 casas truncado, sem cloreto no gato; P IV com fósforo sérico < 1,5 mg/dL a 0,02 mmol/kg/h por 6 h; aviso fixo de responsabilidade. **Complementos da `HOMOL-001.2` (motor `eletrolitos-1.2.0`):** lista de soluções-base que só preenche o K⁺ do fluido-base (cinco soluções Fresenius Kabi Brasil); pergunta obrigatória sobre fosfato de potássio na aba de potássio, com o K⁺ do fosfato VMG somado no teto e aviso de total incompleto para outro produto; NaHCO₃ 8,4% em mL (faixa de 25% a 50% e total, em linhas separadas) e diluição opcional de cada dose (25% e 50%) em dois campos ligados; mg de cálcio elementar só do gluconato de cálcio 10%; texto de tempo de infusão do BSAVA no cálcio (gluconato cão e gato; cloreto cão), sem o aviso antigo de ECG; fosfato VMG em mL e mL/h, K⁺ fornecido e diluição opcional em dois campos ligados; faixas de digitação com confirmação (BE, cálcio ionizado, fósforo sérico, K⁺ do fluido-base), BE com uma casa e fósforo com sinal recusado; `TXT-P-02` novo.
 
-**Exclui:** magnésio; fósforo 0,045 mmol/kg/h ("grave"); cálcio elementar; reposição subsequente de cálcio; opções de reajuste do potássio; bomba separada de potássio (`HOMOL-001.1`); lista de fluidos-base, mL de NaHCO₃ 8,4%, mL de fosfato, tetos dos campos novos e textos antigos conferidos (`HOMOL-001.2`, AC37); Fluidoterapia; Dieta renal.
+**Exclui:** magnésio; fósforo 0,045 mmol/kg/h ("grave"); cálcio elementar do cloreto de cálcio 10% e Plasma-Lyte 148 (referência incompleta, pergunta 1 da `HOMOL-001.2`); reposição subsequente de cálcio; opções de reajuste do potássio; bomba separada de potássio e soma de outras infusões (`HOMOL-001.1`); qualquer regra de diluição (quando diluir, diluente, proporção); cálcio na cardiotoxicidade por hipercalemia (escopo novo); textos antigos conferidos; Fluidoterapia; Dieta renal.
 
 Documentos do pacote: `01-especificacao-clinica.md` a `09-plano-monitoramento-rollback.md` nesta pasta.
 
 ## 2. Hashes do pacote (sha256; AC25)
 
-Preenchidos na Onda D por `web/scripts/hash-pacote-homologacao.mjs`; devem ser iguais aos registrados em `05-evidencias-suite.md`. Além da lista do AC25, entram o estado versionado (`eletrolitos-state.ts`), a apresentação com os textos da tela (`eletrolitos-apresentacao.ts`) e a aritmética exata do veredito do teto e da leitura sem perda (`decimal-exato.ts`), pelos achados DOC-ELE-03 e CLIN-ELE-01 do QA gate parcial (a redação do AC25 é do @po).
+Preenchidos na Onda D por `web/scripts/hash-pacote-homologacao.mjs`; devem ser iguais aos registrados em `05-evidencias-suite.md`. Além da lista do AC25, entram o estado versionado (`eletrolitos-state.ts`), a apresentação com os textos da tela (`eletrolitos-apresentacao.ts`) e a aritmética exata do veredito do teto e da leitura sem perda (`decimal-exato.ts`), pelos achados DOC-ELE-03 e CLIN-ELE-01 do QA gate parcial (a redação do AC25 é do @po); e, desde a `HOMOL-001.2`, o catálogo de produtos, soluções e faixas (`eletrolitos-produtos.ts`).
 
 | Arquivo | sha256 |
 |---|---|
@@ -43,6 +43,7 @@ Preenchidos na Onda D por `web/scripts/hash-pacote-homologacao.mjs`; devem ser i
 | `web/src/lib/clinical/eletrolitos-state.ts` | [PREENCHER NA ONDA D] |
 | `web/src/lib/clinical/eletrolitos-apresentacao.ts` | [PREENCHER NA ONDA D] |
 | `web/src/lib/clinical/decimal-exato.ts` | [PREENCHER NA ONDA D] |
+| `web/src/lib/clinical/eletrolitos-produtos.ts` | [PREENCHER NA ONDA D] |
 | `web/src/lib/forms/eletrolitos-form.ts` | [PREENCHER NA ONDA D] |
 | `web/src/components/ferramentas/ReposicaoEletroliticaCalculator.tsx` | [PREENCHER NA ONDA D] |
 

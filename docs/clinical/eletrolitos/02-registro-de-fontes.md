@@ -1,7 +1,8 @@
 # 02 — Registro imutável de fontes: Reposição Eletrolítica
 
 - **Story:** `HOMOL-001` (artefato 2; plano de revalidação §6; checklist §3 item 2). Refeito em 2026-12-03 (tarefa A-R1): transcreve o "Registro de fontes vigente" (item 6 da "Revisão clínica do dono após conferência das obras (2026-12-03)"), que substitui o registro anterior.
-- **Motor:** `eletrolitos-1.1.0` · **`sourceSetVersion`:** `eletrolitos-fontes-PENDENTE` (só recebe identificador definitivo na Onda D, depois de o dono completar os campos e marcar a conferência).
+- **Complementos:** `HOMOL-001.2` (2026-12-04, AC14): fontes do material do dono de 2026-12-03 (`material-do-dono-2026-12-03-complementos-e-fontes.md`, itens 1 a 7, adotados na resposta 1 aos pontos em aberto), transcritas sem completar título, ano, edição ou página que o material não traz. Conferência na forma "DECLARADA pelo dono (respostas de 2026-12-03); marcação formal PENDENTE". Ficam **fora** (referência incompleta, resposta 7 aos pontos: "não coloque se não tiver claro"): o fator de cálcio elementar do cloreto de cálcio 10% e o Plasma-Lyte 148 por marca. Este registro não fecha nenhuma condição da Onda D.
+- **Motor:** `eletrolitos-1.2.0` · **`sourceSetVersion`:** `eletrolitos-fontes-PENDENTE` (só recebe identificador definitivo na Onda D, depois de o dono completar os campos e marcar a conferência).
 - **Nenhum agente teve acesso às obras.** O status de cada fonte é o que o dono declarou; os campos não informados pelo dono ficam `[PREENCHER — DONO]`, que só o dono preenche (teste `web/tests/unit/homologacao-eletrolitos-docs.test.ts`).
 - **Não são fonte de regra:** as referências da lista "Referências Científicas" do componente antigo (`REFS`) não são copiadas aqui.
 - **Como o dono marca a conferência:** trocar a linha `Conferência do dono: …` por `Conferência do dono: CONFERIDA em AAAA-MM-DD (marcação do dono: Nome / CRMV)` e preencher os campos `[PREENCHER — DONO]` (ou registrar no termo a ressalva 6, "fonte impressa, sem link"). A forma `CONFERIDA em 2026-12-03 (…declaração do dono transcrita…)` vale só para o potássio, porque é a transcrição da declaração do dono registrada na story.
@@ -11,8 +12,8 @@
 | sourceId | Regras | Fonte | Localização | Status declarado pelo dono | Pendente |
 |---|---|---|---|---|---|
 | `SRC-ELE-K-DIBARTOLA-2012-CAP5` | `ELE-K-01` a `ELE-K-03`; `ELE-K-08` (fundamento da p. 107, conferência não declarada) | DiBartola SP, de Morais HA, "Disorders of Potassium: Hypokalemia and Hyperkalemia", cap. 5, in DiBartola SP (ed.), *Fluid, Electrolyte, and Acid-Base Disorders in Small Animal Practice*, 4ª ed., Elsevier/Saunders, 2012 | Tabela 5-2, p. 107 (inclui a nota de rodapé do teto de 0,5 mEq/kg/h) | Conferida pelo dono (tabela 5-2, p. 107) em 2026-12-03 | URL/data de acesso: obra impressa (ressalva 6) |
-| `SRC-ELE-HC-BRYANT-2010` | `ELE-HC-01` a `ELE-HC-03` | Bryant S (org.), trecho sobre acidose metabólica no paciente em choque, *Anesthesia for Veterinary Technicians*, 1ª ed., Wiley-Blackwell, 2010 | trecho sobre acidose metabólica no paciente em choque; página [PREENCHER — DONO] | Informada pelo dono; conferência declarada no texto dele; página pendente | Página; identificador (ISBN) |
-| `SRC-ELE-CA-BSAVA-2020` | `ELE-CA-03` a `ELE-CA-04` | Allerton F (ed.), monografia de cálcio, BSAVA *Small Animal Formulary, Part A: Canine and Feline*, 10ª ed., 2020 | p. 60 (monografia de cálcio) | Informada pelo dono; conferência não declarada | Marcação da conferência; identificador (ISBN) |
+| `SRC-ELE-HC-BRYANT-2010` | `ELE-HC-01` a `ELE-HC-03` | Bryant S (org.), trecho sobre acidose metabólica no paciente em choque, *Anesthesia for Veterinary Technicians*, 1ª ed., Wiley-Blackwell, 2010 | trecho sobre acidose metabólica no paciente em choque; página [PREENCHER — DONO] (material §7: "página 553 do arquivo digital consultado"; o dono não confirma que a paginação coincida com a edição impressa) | Informada pelo dono; conferência declarada no texto dele; página pendente | Página da edição impressa (identificador do material §7: ISBN 978-0-8138-0586-3) |
+| `SRC-ELE-CA-BSAVA-2020` | `ELE-CA-03` a `ELE-CA-04` | Allerton F (ed.), monografia de cálcio, BSAVA *Small Animal Formulary, Part A: Canine and Feline*, 10ª ed., 2020 | p. 60 (monografia de cálcio); material §7: "página impressa 60, correspondente à página 76 do PDF" | Informada pelo dono; conferência não declarada (doses); conferência da p. 60 quanto a espécie e produto declarada no material §7 | Marcação da conferência (identificador do material §7: ISBN 978-1-910443-70-5, "conforme o expediente do exemplar consultado") |
 | `SRC-ELE-P-VISSERTHOOFT-2005` | `ELE-P-01` a `ELE-P-02` | Visser 't Hooft K, Drobatz KJ, Ward CR, "Hypophosphatemia", *Compendium*, dezembro de 2005, vol. 27, nº 12, pp. 900–910 | Figura 2, p. 908 | Informada pelo dono; "esta conferência documenta as decisões clínicas acima" | Marcação formal da conferência no artefato 2 |
 
 ### Tabela 5-2 (p. 107), como declarada pelo dono
@@ -26,6 +27,28 @@
 | 3,6–5,0 | 20 | 25 |
 
 Nota de rodapé declarada pelo dono: teto geral de 0,5 mEq/kg/h para suplementação IV de rotina. A última coluna é **vazão máxima do fluido (mL/kg/h)**, não teto de potássio; **dado da fonte não usado pelo sistema** (decisão do dono: não entra como alerta). A tabela inclui 5,0 na faixa 3,6–5,0; a P1 do dono bloqueia 5,0 (ressalva 7 do termo).
+
+### Fontes da `HOMOL-001.2` (material do dono de 2026-12-03, itens 1 a 4 e 7)
+
+Transcrição literal do material; o que ele não traz fica `[PREENCHER — DONO]`. Conferência: DECLARADA pelo dono (respostas de 2026-12-03); marcação formal PENDENTE.
+
+| sourceId | Regras | Fonte (literal do material) | Valor | Pendente |
+|---|---|---|---|---|
+| `SRC-ELE-K-BULA-NACL-0-9-FK` | `ELE-K-09`, `ELE-GER-05` | Cloreto de sódio 0,9%, Fresenius Kabi Brasil: "Bula brasileira. A composição contém NaCl e água para injetáveis." | 0 mEq/L de K⁺ na bolsa original | título, data e versão da bula [PREENCHER — DONO] |
+| `SRC-ELE-K-BULA-G5-FK` | `ELE-K-09`, `ELE-GER-05` | Glicose 5% em água, Fresenius Kabi Brasil: "Bula profissional brasileira." | 0 mEq/L | idem |
+| `SRC-ELE-K-BULA-GLICOFISIOLOGICA-FK` | `ELE-K-09`, `ELE-GER-05` | Glicofisiológica, glicose 5% + NaCl 0,9%, Fresenius Kabi Brasil: "Bula brasileira dessa combinação específica." | 0 mEq/L | idem |
+| `SRC-ELE-K-BULA-RINGER-FK` | `ELE-K-09`, `ELE-GER-05` | Ringer simples, Fresenius Kabi Brasil: "Bula profissional brasileira, composição eletrolítica." | 4,0 mEq/L | idem |
+| `SRC-ELE-K-BULA-RINGER-LACTATO-FK` | `ELE-K-09`, `ELE-GER-05` | Ringer com lactato, Fresenius Kabi Brasil: "Bula brasileira, composição eletrolítica." | 4,0 mEq/L | idem |
+| `SRC-ELE-P-BULA-VMG` | `ELE-P-06`, `ELE-P-07`, `ELE-K-10` | "A bula profissional do fosfato de potássio VMG, composto pelos sais monobásico e dibásico, informa, por mL, 1,1 mmol de fósforo e 2 mEq de K⁺." | 1,1 mmol de fosfato/mL; 2 mEq de K⁺/mL | idem |
+| `SRC-ELE-CA-ROTULO-GLUCONATO-10` | `ELE-CA-07` | Gluconato de cálcio 10%, "apresentação de 100 mg do sal/mL consultada": "O rótulo declara expressamente 9,3 mg, equivalentes a 0,465 mEq de cálcio por mL." | 9,3 mg de Ca elementar/mL | fabricante e apresentação do rótulo [PREENCHER — DONO] |
+| `SRC-ELE-HC-BULA-NAHCO3-8-4` | `ELE-HC-06` | "a bula informa 1.000 mEq/L de HCO₃⁻. Dividindo por 1.000 mL/L, o resultado é 1 mEq/mL. O manual de injetáveis da Secretaria de Saúde do Distrito Federal também registra essa concentração para a ampola de 10 mL e o frasco de 250 mL." | 1 mEq/mL (NaHCO₃ 8,4%) | fabricante da bula; título, data e página do manual [PREENCHER — DONO] |
+| `SRC-ELE-K-KCL-HUPE-FARMARIN` | `ELE-K-02` (mL de KCl) | "KCl 10% = 1,34 mEq de K⁺/mL e KCl 19,1% = 2,56 mEq de K⁺/mL. O primeiro valor consta no manual de injetáveis do HUPE/UERJ e o segundo na bula da Farmarin. A conferência por massa dá o mesmo resultado arredondado: 100 ÷ 74,55 = 1,34 e 191 ÷ 74,55 = 2,56" | 1,34 e 2,56 mEq/mL | título, edição/ano e página ou seção de cada documento [PREENCHER — DONO] |
+| `SRC-ELE-GER-FAIXAS-APARELHOS` | `ELE-GER-05` | "as fontes sustentam faixas de medição de aparelhos identificados": BE "−30 a +30 mEq/L, no Abbott i-STAT CG8+"; iCa "0,25 a 2,50 mmol/L, no i-STAT CG8+"; P "0,2 a 16,1 mg/dL, no IDEXX Catalyst Dx"; K⁺ do fluido-base "0 a 5 mEq/L nas seis apresentações do item 1" (na 1.2.0, as cinco da lista: o Plasma-Lyte ficou fora e o maior valor da lista é 4,0) | faixas de digitação com confirmação | documento de cada aparelho (título, versão, página) [PREENCHER — DONO] |
+| `SRC-ELE-CA-BSAVA-2020` | `ELE-CA-08` (texto de infusão) | "BSAVA, 10ª ed., parte A, p. 60, seção de gatos"; decisão do dono: "Sim mantém o mesmo tempo e fonte para ambos os casos" e (cloreto em cão) "mesmo texto é mesma referência" | texto `TXT-CA-12` | marcação da conferência |
+
+**Decisões do dono sem fonte bibliográfica (`HOMOL-001.2`):** a pergunta do fosfato de potássio na aba de potássio (`ELE-K-10`; resposta 5, "entra na soma"; decisão "K⁺ do fosfato no teto"); a diluição do fosfato e de cada dose do bicarbonato, informada pelo usuário em dois campos ligados (`ELE-P-08`, `ELE-HC-07`; "Diluição — decisão do dono", "correção do dono" e "dois campos ligados"): não há regra de quando diluir, diluente nem proporção; a regra de uma casa do BE (resposta 2 da `HOMOL-001.2` e resposta 4 aos pontos; `ELE-GER-05`).
+
+**Oculto por referência incompleta (pergunta 1 da `HOMOL-001.2`):** o fator de cálcio elementar do cloreto de cálcio 10% (o material cita "a tabela de preparações parenterais e [...] a revisão sobre hipoparatireoidismo em cães e gatos", sem dados bibliográficos) e o Plasma-Lyte 148 por marca (o material cita o "Rótulo do fabricante nos EUA" e pede "Conferir a apresentação brasileira antes de cadastrá-la por marca"). Nenhum dos dois entra no motor, na tela ou neste registro como valor.
 
 ## Notas, não fontes de regra
 
@@ -151,7 +174,7 @@ Conferência do dono: não se aplica (decisão do dono, sem fonte bibliográfica
 | Campo | Valor |
 |---|---|
 | ruleId | `ELE-K-06` |
-| Regra ou dado (o que conferir) | K⁺ do fluido-base somado ao KCl; aviso de infusões não somadas |
+| Regra ou dado (o que conferir) | K⁺ do fluido-base somado ao KCl; aviso de que outras infusões simultâneas não estão somadas (desde a 1.2.0, o fosfato de potássio entra no teto pelo `ELE-K-10`) |
 | Origem da regra | decisão do dono, sem fonte bibliográfica |
 | sourceId | não se aplica |
 | sourceSetVersion | `eletrolitos-fontes-PENDENTE` |
@@ -200,6 +223,47 @@ Conferência do dono: não se aplica (padrão conservador da story enquanto o do
 
 Conferência do dono: PENDENTE
 
+### ELE-K-09
+
+| Campo | Valor |
+|---|---|
+| ruleId | `ELE-K-09` |
+| Regra ou dado (o que conferir) | K⁺ da bolsa original, antes de qualquer adição: Cloreto de sódio 0,9% 0; Glicose 5% em água 0; Glicofisiológica 0; Ringer simples 4,0; Ringer com lactato 4,0 mEq/L (todas Fresenius Kabi Brasil) |
+| Origem da regra | fonte declarada pelo dono no material de 2026-12-03 (`HOMOL-001.2`) |
+| sourceId | `SRC-ELE-K-BULA-NACL-0-9-FK, SRC-ELE-K-BULA-G5-FK, SRC-ELE-K-BULA-GLICOFISIOLOGICA-FK, SRC-ELE-K-BULA-RINGER-FK, SRC-ELE-K-BULA-RINGER-LACTATO-FK` |
+| sourceSetVersion | `eletrolitos-fontes-PENDENTE` |
+| Instituição/autoria | Fresenius Kabi Brasil (como no material §1) |
+| Título | bulas brasileiras de cada solução (material §1) |
+| Obra ou periódico | [PREENCHER — DONO] |
+| Data/versão da publicação | [PREENCHER — DONO] |
+| URL primária ou identificador (ISBN, volume/número) | [PREENCHER — DONO] |
+| Data de acesso (ISO 8601) | [PREENCHER — DONO] |
+| Página, seção ou tabela exata da regra | [PREENCHER — DONO] |
+| Unidade exatamente como publicada | mEq/L (material §1) |
+| Método de conversão, se houver | não se aplica |
+| País, espécie, produto e apresentação | Brasil; soluções para infusão da Fresenius Kabi Brasil (material §1) |
+| Identificador do artefato verificado ou checksum | [PREENCHER — DONO] |
+| Aprovador (Clínico e Administrador) e data | [PREENCHER — DONO] |
+| Próxima revisão | [PREENCHER — DONO] |
+| Estado da fonte | pendente (vigência só com o `sourceSetVersion` definitivo, Onda D) |
+| Status declarado pelo dono | Fonte informada no material do dono de 2026-12-03, adotada como decisão dele (resposta 1 aos pontos em aberto) |
+| Nota | nenhum agente teve acesso às obras |
+
+Conferência do dono: DECLARADA pelo dono (respostas de 2026-12-03); marcação formal PENDENTE
+
+### ELE-K-10
+
+| Campo | Valor |
+|---|---|
+| ruleId | `ELE-K-10` |
+| Regra ou dado (o que conferir) | Pergunta sobre fosfato de potássio na aba de potássio; K⁺ do fosfato VMG (taxa em mmol/h ÷ 1,1 × 2) somado no teto de 0,5 mEq/kg/h; aviso de total incompleto para outro produto. As constantes 1,1 e 2 vêm do `SRC-ELE-P-BULA-VMG` |
+| Origem da regra | decisão do dono (resposta 5 da `HOMOL-001.2`, "entra na soma"; decisão "K⁺ do fosfato no teto", forma a), sem fonte bibliográfica |
+| sourceId | não se aplica |
+| sourceSetVersion | `eletrolitos-fontes-PENDENTE` |
+| Nota | nenhum agente teve acesso às obras |
+
+Conferência do dono: não se aplica (decisão do dono, sem fonte bibliográfica)
+
 ### ELE-HC-01
 
 | Campo | Valor |
@@ -213,7 +277,7 @@ Conferência do dono: PENDENTE
 | Título | trecho sobre acidose metabólica no paciente em choque |
 | Obra ou periódico | *Anesthesia for Veterinary Technicians*, 1ª ed., Wiley-Blackwell, 2010 |
 | Data/versão da publicação | 1ª ed., 2010 |
-| URL primária ou identificador (ISBN, volume/número) | [PREENCHER — DONO] |
+| URL primária ou identificador (ISBN, volume/número) | ISBN 978-0-8138-0586-3 (material do dono de 2026-12-03, §7) |
 | Data de acesso (ISO 8601) | [PREENCHER — DONO] |
 | Página, seção ou tabela exata da regra | [PREENCHER — DONO] |
 | Unidade exatamente como publicada | [PREENCHER — DONO] |
@@ -241,7 +305,7 @@ Conferência do dono: DECLARADA pelo dono; página PENDENTE
 | Título | trecho sobre acidose metabólica no paciente em choque |
 | Obra ou periódico | *Anesthesia for Veterinary Technicians*, 1ª ed., Wiley-Blackwell, 2010 |
 | Data/versão da publicação | 1ª ed., 2010 |
-| URL primária ou identificador (ISBN, volume/número) | [PREENCHER — DONO] |
+| URL primária ou identificador (ISBN, volume/número) | ISBN 978-0-8138-0586-3 (material do dono de 2026-12-03, §7) |
 | Data de acesso (ISO 8601) | [PREENCHER — DONO] |
 | Página, seção ou tabela exata da regra | [PREENCHER — DONO] |
 | Unidade exatamente como publicada | [PREENCHER — DONO] |
@@ -269,7 +333,7 @@ Conferência do dono: DECLARADA pelo dono; página PENDENTE
 | Título | trecho sobre acidose metabólica no paciente em choque |
 | Obra ou periódico | *Anesthesia for Veterinary Technicians*, 1ª ed., Wiley-Blackwell, 2010 |
 | Data/versão da publicação | 1ª ed., 2010 |
-| URL primária ou identificador (ISBN, volume/número) | [PREENCHER — DONO] |
+| URL primária ou identificador (ISBN, volume/número) | ISBN 978-0-8138-0586-3 (material do dono de 2026-12-03, §7) |
 | Data de acesso (ISO 8601) | [PREENCHER — DONO] |
 | Página, seção ou tabela exata da regra | [PREENCHER — DONO] |
 | Unidade exatamente como publicada | [PREENCHER — DONO] |
@@ -310,6 +374,47 @@ Conferência do dono: não se aplica (decisão do dono, resposta 6, sem fonte bi
 
 Conferência do dono: não se aplica (decisão do dono, resposta 7, regra de exibição sem fonte bibliográfica)
 
+### ELE-HC-06
+
+| Campo | Valor |
+|---|---|
+| ruleId | `ELE-HC-06` |
+| Regra ou dado (o que conferir) | NaHCO₃ 8,4% = 1 mEq/mL (bula: 1.000 mEq/L de HCO₃⁻ ÷ 1.000 mL/L); mL = mEq ÷ 1 |
+| Origem da regra | fonte declarada pelo dono no material de 2026-12-03 (`HOMOL-001.2`) |
+| sourceId | `SRC-ELE-HC-BULA-NAHCO3-8-4` |
+| sourceSetVersion | `eletrolitos-fontes-PENDENTE` |
+| Instituição/autoria | [PREENCHER — DONO] |
+| Título | bula do NaHCO₃ 8,4%; manual de injetáveis da Secretaria de Saúde do Distrito Federal (material §4) |
+| Obra ou periódico | [PREENCHER — DONO] |
+| Data/versão da publicação | [PREENCHER — DONO] |
+| URL primária ou identificador (ISBN, volume/número) | [PREENCHER — DONO] |
+| Data de acesso (ISO 8601) | [PREENCHER — DONO] |
+| Página, seção ou tabela exata da regra | [PREENCHER — DONO] |
+| Unidade exatamente como publicada | 1.000 mEq/L de HCO₃⁻ (bula, como transcrita no material §4) |
+| Método de conversão, se houver | 1.000 mEq/L ÷ 1.000 mL/L = 1 mEq/mL (material §4) |
+| País, espécie, produto e apresentação | NaHCO₃ 8,4%; ampola de 10 mL e frasco de 250 mL (manual da SES-DF, material §4) |
+| Identificador do artefato verificado ou checksum | [PREENCHER — DONO] |
+| Aprovador (Clínico e Administrador) e data | [PREENCHER — DONO] |
+| Próxima revisão | [PREENCHER — DONO] |
+| Estado da fonte | pendente (vigência só com o `sourceSetVersion` definitivo, Onda D) |
+| Status declarado pelo dono | Fonte informada no material do dono de 2026-12-03, adotada como decisão dele (resposta 1 aos pontos em aberto) |
+| Nota | nenhum agente teve acesso às obras |
+
+Conferência do dono: DECLARADA pelo dono (respostas de 2026-12-03); marcação formal PENDENTE
+
+### ELE-HC-07
+
+| Campo | Valor |
+|---|---|
+| ruleId | `ELE-HC-07` |
+| Regra ou dado (o que conferir) | Diluição opcional de cada dose do bicarbonato (25% e 50%), em dois campos ligados (volume final total e diluente adicionado); concentração = mEq da dose ÷ volume final |
+| Origem da regra | decisão do dono (2026-12-04: "Diluição do bicarbonato", "correção do dono" e "dois campos ligados"), sem fonte bibliográfica; o usuário informa a diluição feita |
+| sourceId | não se aplica |
+| sourceSetVersion | `eletrolitos-fontes-PENDENTE` |
+| Nota | nenhum agente teve acesso às obras |
+
+Conferência do dono: não se aplica (decisão do dono, sem fonte bibliográfica)
+
 ### ELE-CA-01
 
 | Campo | Valor |
@@ -349,7 +454,7 @@ Conferência do dono: não se aplica (decisão do dono, sem fonte bibliográfica
 | Título | monografia de cálcio |
 | Obra ou periódico | BSAVA *Small Animal Formulary, Part A: Canine and Feline*, 10ª ed., 2020 |
 | Data/versão da publicação | 10ª ed., 2020 |
-| URL primária ou identificador (ISBN, volume/número) | [PREENCHER — DONO] |
+| URL primária ou identificador (ISBN, volume/número) | ISBN 978-1-910443-70-5 (material do dono de 2026-12-03, §7, "conforme o expediente do exemplar consultado") |
 | Data de acesso (ISO 8601) | [PREENCHER — DONO] |
 | Página, seção ou tabela exata da regra | p. 60 (monografia de cálcio) |
 | Unidade exatamente como publicada | [PREENCHER — DONO] |
@@ -377,7 +482,7 @@ Conferência do dono: PENDENTE
 | Título | monografia de cálcio |
 | Obra ou periódico | BSAVA *Small Animal Formulary, Part A: Canine and Feline*, 10ª ed., 2020 |
 | Data/versão da publicação | 10ª ed., 2020 |
-| URL primária ou identificador (ISBN, volume/número) | [PREENCHER — DONO] |
+| URL primária ou identificador (ISBN, volume/número) | ISBN 978-1-910443-70-5 (material do dono de 2026-12-03, §7, "conforme o expediente do exemplar consultado") |
 | Data de acesso (ISO 8601) | [PREENCHER — DONO] |
 | Página, seção ou tabela exata da regra | p. 60 (monografia de cálcio) |
 | Unidade exatamente como publicada | [PREENCHER — DONO] |
@@ -397,7 +502,7 @@ Conferência do dono: PENDENTE
 | Campo | Valor |
 |---|---|
 | ruleId | `ELE-CA-05` |
-| Regra ou dado (o que conferir) | Avisos do cálcio (sinais clínicos; cálcio total → ionizado; ECG; só administração inicial) |
+| Regra ou dado (o que conferir) | Avisos do cálcio (sinais clínicos; cálcio total → ionizado; só administração inicial); o aviso de ECG saiu na 1.2.0 (revogação 2 da `HOMOL-001.2`) |
 | Origem da regra | decisão do dono, sem fonte bibliográfica |
 | sourceId | não se aplica |
 | sourceSetVersion | `eletrolitos-fontes-PENDENTE` |
@@ -417,6 +522,62 @@ Conferência do dono: não se aplica (decisão do dono, sem fonte bibliográfica
 | Nota | nenhum agente teve acesso às obras |
 
 Conferência do dono: não se aplica (decisão do dono, resposta 3, regra de exibição sem fonte bibliográfica)
+
+### ELE-CA-07
+
+| Campo | Valor |
+|---|---|
+| ruleId | `ELE-CA-07` |
+| Regra ou dado (o que conferir) | Gluconato de cálcio 10%: 9,3 mg de Ca elementar/mL; mg = volume exato × 9,3 |
+| Origem da regra | fonte declarada pelo dono no material de 2026-12-03 (`HOMOL-001.2`) |
+| sourceId | `SRC-ELE-CA-ROTULO-GLUCONATO-10` |
+| sourceSetVersion | `eletrolitos-fontes-PENDENTE` |
+| Instituição/autoria | [PREENCHER — DONO] |
+| Título | rótulo do gluconato de cálcio 10% (material §3) |
+| Obra ou periódico | [PREENCHER — DONO] |
+| Data/versão da publicação | [PREENCHER — DONO] |
+| URL primária ou identificador (ISBN, volume/número) | [PREENCHER — DONO] |
+| Data de acesso (ISO 8601) | [PREENCHER — DONO] |
+| Página, seção ou tabela exata da regra | [PREENCHER — DONO] |
+| Unidade exatamente como publicada | "9,3 mg, equivalentes a 0,465 mEq de cálcio por mL" (rótulo, como transcrito no material §3) |
+| Método de conversão, se houver | não se aplica (o mEq/mL não é saída) |
+| País, espécie, produto e apresentação | gluconato de cálcio 10%, "apresentação de 100 mg do sal/mL consultada" (material §3) |
+| Identificador do artefato verificado ou checksum | [PREENCHER — DONO] |
+| Aprovador (Clínico e Administrador) e data | [PREENCHER — DONO] |
+| Próxima revisão | [PREENCHER — DONO] |
+| Estado da fonte | pendente (vigência só com o `sourceSetVersion` definitivo, Onda D) |
+| Status declarado pelo dono | Fonte informada no material do dono de 2026-12-03, adotada como decisão dele (resposta 1 aos pontos em aberto) |
+| Nota | nenhum agente teve acesso às obras |
+
+Conferência do dono: DECLARADA pelo dono (respostas de 2026-12-03); marcação formal PENDENTE
+
+### ELE-CA-08
+
+| Campo | Valor |
+|---|---|
+| ruleId | `ELE-CA-08` |
+| Regra ou dado (o que conferir) | Texto de tempo de infusão (`TXT-CA-12`) no `ok` com gluconato 10% (cão e gato) e cloreto 10% (cão) |
+| Origem da regra | fonte declarada pelo dono (material §6; decisões de 2026-12-03 e resposta 10 da `HOMOL-001.2`) |
+| sourceId | `SRC-ELE-CA-BSAVA-2020` |
+| sourceSetVersion | `eletrolitos-fontes-PENDENTE` |
+| Instituição/autoria | Allerton F (ed.) |
+| Título | monografia de cálcio |
+| Obra ou periódico | BSAVA *Small Animal Formulary, Part A: Canine and Feline*, 10ª ed., 2020 |
+| Data/versão da publicação | 10ª ed., 2020 |
+| URL primária ou identificador (ISBN, volume/número) | ISBN 978-1-910443-70-5 (material do dono de 2026-12-03, §7, "conforme o expediente do exemplar consultado") |
+| Data de acesso (ISO 8601) | [PREENCHER — DONO] |
+| Página, seção ou tabela exata da regra | p. 60, seção de gatos (material §6); "página impressa 60, correspondente à página 76 do PDF" (material §7) |
+| Unidade exatamente como publicada | não se aplica (texto) |
+| Método de conversão, se houver | não se aplica |
+| País, espécie, produto e apresentação | gato com hipocalcemia, gluconato de cálcio 10% IV (material §6); estendido pelo dono a cão ("Sim mantém o mesmo tempo e fonte para ambos os casos") e ao cloreto de cálcio 10% em cão (resposta 10, "mesmo texto é mesma referência") |
+| Identificador do artefato verificado ou checksum | [PREENCHER — DONO] |
+| Aprovador (Clínico e Administrador) e data | [PREENCHER — DONO] |
+| Próxima revisão | [PREENCHER — DONO] |
+| Estado da fonte | pendente (vigência só com o `sourceSetVersion` definitivo, Onda D) |
+| Status declarado pelo dono | Fonte informada no material do dono de 2026-12-03, adotada como decisão dele (resposta 1 aos pontos em aberto) |
+| Nota | nenhum agente teve acesso às obras |
+
+Conferência do dono: DECLARADA pelo dono (respostas de 2026-12-03); marcação formal PENDENTE
 
 ### ELE-P-01
 
@@ -513,6 +674,75 @@ Conferência do dono: não se aplica (decisão do dono, sem fonte bibliográfica
 
 Conferência do dono: não se aplica (decisão do dono, sem fonte bibliográfica)
 
+### ELE-P-06
+
+| Campo | Valor |
+|---|---|
+| ruleId | `ELE-P-06` |
+| Regra ou dado (o que conferir) | Fosfato de potássio VMG: 1,1 mmol de fosfato/mL; mL = mmol ÷ 1,1; mL/h = mmol/h ÷ 1,1 |
+| Origem da regra | fonte declarada pelo dono no material de 2026-12-03 (`HOMOL-001.2`) |
+| sourceId | `SRC-ELE-P-BULA-VMG` |
+| sourceSetVersion | `eletrolitos-fontes-PENDENTE` |
+| Instituição/autoria | [PREENCHER — DONO] |
+| Título | bula profissional do fosfato de potássio VMG (material §2) |
+| Obra ou periódico | [PREENCHER — DONO] |
+| Data/versão da publicação | [PREENCHER — DONO] |
+| URL primária ou identificador (ISBN, volume/número) | [PREENCHER — DONO] |
+| Data de acesso (ISO 8601) | [PREENCHER — DONO] |
+| Página, seção ou tabela exata da regra | [PREENCHER — DONO] |
+| Unidade exatamente como publicada | "por mL, 1,1 mmol de fósforo e 2 mEq de K⁺" (bula, como transcrita no material §2) |
+| Método de conversão, se houver | 1,1 mmol de fósforo/mL = 1,1 mmol de fosfato/mL ("Cada um desses sais tem um átomo de fósforo por unidade de fosfato", material §2) |
+| País, espécie, produto e apresentação | fosfato de potássio VMG, sais monobásico e dibásico (material §2) |
+| Identificador do artefato verificado ou checksum | [PREENCHER — DONO] |
+| Aprovador (Clínico e Administrador) e data | [PREENCHER — DONO] |
+| Próxima revisão | [PREENCHER — DONO] |
+| Estado da fonte | pendente (vigência só com o `sourceSetVersion` definitivo, Onda D) |
+| Status declarado pelo dono | Fonte informada no material do dono de 2026-12-03, adotada como decisão dele (resposta 1 aos pontos em aberto) |
+| Nota | nenhum agente teve acesso às obras |
+
+Conferência do dono: DECLARADA pelo dono (respostas de 2026-12-03); marcação formal PENDENTE
+
+### ELE-P-07
+
+| Campo | Valor |
+|---|---|
+| ruleId | `ELE-P-07` |
+| Regra ou dado (o que conferir) | Fosfato de potássio VMG: 2 mEq de K⁺/mL; K⁺ = mL × 2 (a inscrição "2 mEq/mL" nunca alimenta o mmol/mL) |
+| Origem da regra | fonte declarada pelo dono no material de 2026-12-03 (`HOMOL-001.2`) |
+| sourceId | `SRC-ELE-P-BULA-VMG` |
+| sourceSetVersion | `eletrolitos-fontes-PENDENTE` |
+| Instituição/autoria | [PREENCHER — DONO] |
+| Título | bula profissional do fosfato de potássio VMG (material §2) |
+| Obra ou periódico | [PREENCHER — DONO] |
+| Data/versão da publicação | [PREENCHER — DONO] |
+| URL primária ou identificador (ISBN, volume/número) | [PREENCHER — DONO] |
+| Data de acesso (ISO 8601) | [PREENCHER — DONO] |
+| Página, seção ou tabela exata da regra | [PREENCHER — DONO] |
+| Unidade exatamente como publicada | "por mL, 1,1 mmol de fósforo e 2 mEq de K⁺" (bula, como transcrita no material §2) |
+| Método de conversão, se houver | K⁺ (mEq) = mL × 2 ("2,0 × 2 = 4,0 mEq de K⁺", material §2) |
+| País, espécie, produto e apresentação | fosfato de potássio VMG, sais monobásico e dibásico (material §2) |
+| Identificador do artefato verificado ou checksum | [PREENCHER — DONO] |
+| Aprovador (Clínico e Administrador) e data | [PREENCHER — DONO] |
+| Próxima revisão | [PREENCHER — DONO] |
+| Estado da fonte | pendente (vigência só com o `sourceSetVersion` definitivo, Onda D) |
+| Status declarado pelo dono | Fonte informada no material do dono de 2026-12-03, adotada como decisão dele (resposta 1 aos pontos em aberto) |
+| Nota | nenhum agente teve acesso às obras |
+
+Conferência do dono: DECLARADA pelo dono (respostas de 2026-12-03); marcação formal PENDENTE
+
+### ELE-P-08
+
+| Campo | Valor |
+|---|---|
+| ruleId | `ELE-P-08` |
+| Regra ou dado (o que conferir) | Diluição opcional do fosfato, em dois campos ligados (volume final total e diluente adicionado); concentração = total ÷ volume final; taxa ajustada pela concentração diluída |
+| Origem da regra | decisão do dono ("Diluição — decisão do dono", 2026-12-03; "dois campos ligados", 2026-12-04), sem fonte bibliográfica; o usuário informa a diluição feita |
+| sourceId | não se aplica |
+| sourceSetVersion | `eletrolitos-fontes-PENDENTE` |
+| Nota | nenhum agente teve acesso às obras |
+
+Conferência do dono: não se aplica (decisão do dono, sem fonte bibliográfica)
+
 ### ELE-GER-01
 
 | Campo | Valor |
@@ -564,3 +794,31 @@ Conferência do dono: não se aplica (regra técnica do contrato, sem fonte bibl
 | Nota | nenhum agente teve acesso às obras |
 
 Conferência do dono: não se aplica (pedido do dono, regra de tela sem fonte bibliográfica)
+
+### ELE-GER-05
+
+| Campo | Valor |
+|---|---|
+| ruleId | `ELE-GER-05` |
+| Regra ou dado (o que conferir) | Faixas de digitação com confirmação: BE −30 a +30 mEq/L (Abbott i-STAT CG8+); iCa 0,25 a 2,50 mmol/L (i-STAT CG8+); P 0,2 a 16,1 mg/dL (IDEXX Catalyst Dx); K⁺ do fluido-base 0 a 5 mEq/L (soluções-base da lista). A regra de uma casa do BE e a recusa do fósforo com sinal são decisões do dono, sem fonte (respostas 2 e 3 da `HOMOL-001.2`; resposta 4 aos pontos) |
+| Origem da regra | fonte declarada pelo dono no material de 2026-12-03 (`HOMOL-001.2`) |
+| sourceId | `SRC-ELE-GER-FAIXAS-APARELHOS` |
+| sourceSetVersion | `eletrolitos-fontes-PENDENTE` |
+| Instituição/autoria | aparelhos citados no material §5: Abbott i-STAT CG8+; IDEXX Catalyst Dx |
+| Título | [PREENCHER — DONO] |
+| Obra ou periódico | [PREENCHER — DONO] |
+| Data/versão da publicação | [PREENCHER — DONO] |
+| URL primária ou identificador (ISBN, volume/número) | [PREENCHER — DONO] |
+| Data de acesso (ISO 8601) | [PREENCHER — DONO] |
+| Página, seção ou tabela exata da regra | [PREENCHER — DONO] |
+| Unidade exatamente como publicada | mEq/L (BE); mmol/L (iCa; "O aparelho também pode fornecer mg/dL, com valores numéricos diferentes"); mg/dL (P) (material §5) |
+| Método de conversão, se houver | não se aplica |
+| País, espécie, produto e apresentação | faixas de medição dos aparelhos identificados (material §5) |
+| Identificador do artefato verificado ou checksum | [PREENCHER — DONO] |
+| Aprovador (Clínico e Administrador) e data | [PREENCHER — DONO] |
+| Próxima revisão | [PREENCHER — DONO] |
+| Estado da fonte | pendente (vigência só com o `sourceSetVersion` definitivo, Onda D) |
+| Status declarado pelo dono | Fonte informada no material do dono de 2026-12-03, adotada como decisão dele (resposta 1 aos pontos em aberto) |
+| Nota | nenhum agente teve acesso às obras |
+
+Conferência do dono: DECLARADA pelo dono (respostas de 2026-12-03); marcação formal PENDENTE

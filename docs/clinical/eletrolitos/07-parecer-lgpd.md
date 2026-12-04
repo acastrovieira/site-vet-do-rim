@@ -1,12 +1,12 @@
 # 07 — Parecer de privacidade/LGPD: Reposição Eletrolítica
 
-- **Story:** `HOMOL-001` (artefato 7; checklist §3 item 7; invariante 7 de `.claude/CLAUDE.md`). Atualizado em 2026-12-03 (tarefa A-R1) só para os campos da revisão do dono; nenhuma regra clínica neste artefato.
-- **Motor:** `eletrolitos-1.1.0` · **Redação:** @dev, 2026-12-03, com evidência por grep e leitura em `f3ab9cd` (código da calculadora igual ao de `4b4dc69`)
+- **Story:** `HOMOL-001` (artefato 7; checklist §3 item 7; invariante 7 de `.claude/CLAUDE.md`). Atualizado em 2026-12-03 (tarefa A-R1) só para os campos da revisão do dono; nenhuma regra clínica neste artefato. Revisto em 2026-12-04 para os campos, seletores, confirmações e volumes finais da `HOMOL-001.2`.
+- **Motor:** `eletrolitos-1.2.0` · **Redação:** @dev, 2026-12-03, com evidência por grep e leitura em `f3ab9cd` (código da calculadora igual ao de `4b4dc69`)
 - **Estado:** RASCUNHO técnico; aprovação do responsável de privacidade e do dono no termo (`08`).
 
 ## 1. O que a calculadora recebe
 
-Só números e escolhas de lista: K⁺ sérico, peso, vazão do fluido, frasco, concentração do KCl, **K⁺ do fluido-base**, **déficit de base**, **espécie** (cão ou gato, escolha de lista), apresentação e dose de cálcio, **cálcio ionizado** e **fósforo sérico** (Onda F). **Nenhum campo de nome, tutor, prontuário, CPF, e-mail ou identificador de paciente**; a espécie é categoria clínica de lista, não identifica ninguém. Os golden cases e as fixtures são só numéricos.
+Só números e escolhas de lista: K⁺ sérico, peso, vazão do fluido, frasco, concentração do KCl, **K⁺ do fluido-base**, **déficit de base**, **espécie** (cão ou gato, escolha de lista), apresentação e dose de cálcio, **cálcio ionizado** e **fósforo sérico** (Onda F). Desde a `HOMOL-001.2`: **solução-base** (lista de cinco soluções, que só escreve o K⁺ no campo), **resposta sobre fosfato de potássio** e **taxa do fosfato** (mmol/h), **produto de fosfato** (uma opção de lista), **volume final total** e **volume de diluente** da diluição (fosfato e cada dose do bicarbonato) e as **confirmações** "Conferi o valor e a unidade" (checkbox) das faixas de digitação. Todos são números, escolhas de lista ou marcações; nenhum identifica paciente, tutor ou clínica. **Nenhum campo de nome, tutor, prontuário, CPF, e-mail ou identificador de paciente**; a espécie é categoria clínica de lista, não identifica ninguém. Os golden cases e as fixtures são só numéricos.
 
 ## 2. Evidência de que nada clínico é persistido ou transmitido
 
@@ -17,6 +17,7 @@ Só números e escolhas de lista: K⁺ sérico, peso, vazão do fluido, frasco, 
 | Formulários do componente novo | o mesmo guardrail e o teste do HTML renderizado (`reposicao-eletrolitica-interface.test.ts`) | 4 `<form onSubmit={aoEnviar} noValidate>` sem `action` e sem `method`; `e.preventDefault()` no envio; nenhum valor digitado vai a evento, URL, armazenamento ou log |
 | Formulários | `grep -n "<form"` no componente antigo | 5 `<form onSubmit={calc}>` (`:87,206,266,321,373`), **sem** `action` e sem `method` |
 | Telemetria global | `web/src/components/providers/PostHogProvider.tsx:32-35` | `autocapture: false`, `capture_pageview: false`, `capture_pageleave: false`, `disable_session_recording: true` (e `mask_personal_data_properties: true`, `:36`) |
+| Campos da `HOMOL-001.2` | guardrail `web/tests/unit/guardrails/reposicao-eletrolitica-interface.test.ts` (o mesmo conjunto de proibições) sobre o componente, a apresentação, o leitor, o motor e o catálogo `web/src/lib/clinical/eletrolitos-produtos.ts`; teste do HTML renderizado com os estados novos | nenhuma ocorrência em 2026-12-04; os campos novos vivem só no estado do formulário (`FormData` no envio, sem `action`/`method`); a ligação dos dois campos da diluição e a escolha da solução-base só escrevem em outro campo do mesmo formulário; nada persiste nem é transmitido |
 | Montagem | `web/src/app/ferramentas/reposicao-eletrolitica/page.tsx` | a página não importa o componente (contida); nada roda no navegador hoje. Guardrail AC18: enquanto o estado for `blocked`, nenhuma página, layout ou template alcança o componente novo, o motor ou a apresentação (mutação "página importa o componente" detectada) |
 
 ## 3. O que é tratado (quando a página for reativada, Onda D)
@@ -31,6 +32,6 @@ Um `<form>` sem `method` e sem `action`, enviado antes de o JavaScript hidratar 
 
 ## 5. Conclusão (rascunho)
 
-Não há dado identificável; nenhum dado clínico persistido ou enviado. A conclusão vale para o código atual, inclusive o componente novo da Onda C/F (guardrail AC22 em 2026-12-03), e é reexecutada sobre o pacote assinado antes do termo (Onda D).
+Não há dado identificável; nenhum dado clínico persistido ou enviado. A conclusão vale para o código atual, inclusive o componente novo da Onda C/F (guardrail AC22 em 2026-12-03) e os campos da `HOMOL-001.2` (2026-12-04), e é reexecutada sobre o pacote assinado antes do termo (Onda D).
 
 Aprovação do responsável de privacidade: [PREENCHER — DONO]

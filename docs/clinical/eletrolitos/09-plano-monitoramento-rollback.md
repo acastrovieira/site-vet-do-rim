@@ -1,7 +1,7 @@
 # 09 — Plano de monitoramento, incidente, suspensão imediata e rollback fail-closed: Reposição Eletrolítica
 
-- **Story:** `HOMOL-001` (artefato 9; plano §9; checklist §3 item 9). Revisto em 2026-12-03 (tarefa A-R1) e na Onda E (tarefa E5) com a resposta 15 do dono (suspensão "Por novo deploy"). Sem regra clínica.
-- **Motor:** `eletrolitos-1.1.0` · **Estado atual:** `blocked`
+- **Story:** `HOMOL-001` (artefato 9; plano §9; checklist §3 item 9). Revisto em 2026-12-03 (tarefa A-R1) e na Onda E (tarefa E5) com a resposta 15 do dono (suspensão "Por novo deploy"). Conferido em 2026-12-04 para a `HOMOL-001.2` (versão nova do motor; mesmo interruptor, mesmo estado `blocked`; nenhum log novo). Sem regra clínica.
+- **Motor:** `eletrolitos-1.2.0` · **Estado atual:** `blocked`
 - **Estado deste documento:** RASCUNHO. **Interruptor decidido pelo dono** (resposta 15, 2026-12-03: "Por novo deploy"; D-T4 fechado). Canal de incidente e plantão: PENDENTES DO DONO (pergunta 8 do `PARA-O-DONO.md`). Runbook: a criar na Onda D (§6).
 
 ## 1. Mecanismo de suspensão (AC27)

@@ -39,13 +39,11 @@ SQL = {
     'iter003': (sqldir / 'ops-001-iter003-7-migrations.sql').read_text(encoding='utf-8'),
     'v09': between(v09, '-- >>> SELECIONE DAQUI', '-- <<< ATE AQUI'),
     'p5': p5,
-    'lf01': fenced_sql_after(peso_md, '**LF-01'),
-    'lf02': fenced_sql_after(peso_md, '**LF-02'),
     'peso': (sqldir / 'ops-001-peso-1-migration.sql').read_text(encoding='utf-8'),
     'url': '/auth/confirmar?token_hash=teste-runbook-0000&type=recovery\n',
     'log': 'distributed_rate_limit_unavailable\n',
 }
-for k in ('v09', 'lf01', 'lf02'):
+for k in ('v09',):
     s = SQL[k].lstrip()
     assert s.startswith(('SELECT', 'WITH')) and SQL[k].rstrip().endswith(';'), (k, s[:60])
 # blocos individuais (plano B, se o bloco único parar no meio)
@@ -149,23 +147,16 @@ janela = [
          + copybtn('url', 'Copiar o caminho'),
          '<p>No item 2 a página agora é a de <b>link inválido ou expirado</b>, não a de indisponível.</p>',
          'se der <q>function not found</q> ao salvar, ou a página de indisponível continuar, ' + PARE),
-    step('j6', '6', 'le', ED, 'Peso: fotografar o antes',
-         copybtn('lf01') + '<p><b>Cole a saída na conversa</b> (só tem contagens, tipo e soma). Ela é comparada no passo 9.</p>',
-         '<table><tr><th>Coluna</th><th>valor</th></tr><tr><td>ultima_migration</td><td>20261202120600</td></tr><tr><td>lab_fix_001_ja_aplicada</td><td>0</td></tr><tr><td>tipo_atual</td><td>numeric(5,2)</td></tr></table>', PARE),
-    step('j7', '7', 'le', ED, 'Peso: o que depende da coluna',
-         copybtn('lf02'), '<p><b>Nenhuma linha</b> (<q>Success. No rows returned</q>).</p>', 'apareceu qualquer linha: ' + PARE),
-    step('j8', '8', 'escreve', ED, 'Peso: aplicar a migration',
-         '<p>Depois dela o peso aceita três casas (4,125 kg deixa de virar 4,13).</p>' + copybtn('peso', 'Copiar a migration do peso'),
+    step('j6', '6', 'escreve', ED, 'Peso: aplicar a migration',
+         '<p>Depois dela o peso aceita três casas (4,125 kg deixa de virar 4,13). O bloco confere sozinho que a quantidade de pacientes, a soma dos pesos e as permissões ficaram iguais; se algo mudar, ele desfaz tudo.</p>'
+         + copybtn('peso', 'Copiar a migration do peso'),
          '<table><tr><th>ultima_migration</th><th>precisao</th><th>casas</th></tr><tr><td>20261204120000</td><td>6</td><td>3</td></tr></table>', PARE),
-    step('j9', '9', 'le', ED, 'Peso: fotografar o depois',
-         '<p>O mesmo SQL do passo 6.</p>' + copybtn('lf01') + '<p><b>Cole a saída na conversa.</b></p>',
-         '<p><code>tipo_atual = numeric(6,3)</code>, <code>lab_fix_001_ja_aplicada = 1</code>; contagens, soma e permissões iguais às do passo 6.</p>', PARE),
 ]
 
 depois = [
-    step('d1', '10', 'conversa', 'Vercel → Cron Jobs', 'Destravar o laudo preso',
+    step('d1', '7', 'conversa', 'Vercel → Cron Jobs', 'Destravar o laudo preso',
          '<p>Com o <code>CRON_SECRET</code> criado, o robô de recuperação passa a rodar sozinho todo dia. Para não esperar, dá para clicar em <i>Run</i>. Ele <b>escreve</b> (libera o laudo preso para reenvio), então combinamos na conversa antes.</p>', '', ''),
-    step('d2', '11', 'conversa', 'Supabase → Edge Functions', 'Atualizar a função que lê laudos',
+    step('d2', '8', 'conversa', 'Supabase → Edge Functions', 'Atualizar a função que lê laudos',
          '<p>Não faz parte desta noite. A função publicada hoje continua funcionando com o banco novo. O caminho de publicação sem terminal ainda vai ser combinado na conversa.</p>', '', ''),
 ]
 

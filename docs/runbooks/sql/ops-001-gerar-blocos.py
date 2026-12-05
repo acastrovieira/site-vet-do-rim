@@ -24,6 +24,10 @@ caminho, mas tira dele o que depende de atenção humana:
      ativa sem clinic_admin ativo (bloco P3 não executado).
   7. lock_timeout de 5 s por transação: se alguma tabela estiver presa, a migration
      aborta inteira em vez de travar as leituras do app.
+  8. Só no bloco do peso: fotografa contagem de pacientes, contagem com peso, soma dos
+     pesos em gramas e permissões da coluna antes e depois do ALTER, e aborta se
+     mudarem (é a comparação LF-01 antes/depois do runbook LAB-FIX-001, feita pelo
+     próprio bloco). Uma view sobre a coluna (LF-02) faz o ALTER falhar sozinho.
 
 O gerador prova, por assert, que cabeçalho + BEGIN; + corpo + COMMIT; é o arquivo
 original, byte a byte.
@@ -94,6 +98,7 @@ def block(version, prev):
         "DECLARE\n"
         "  v_b64 constant text := '\n%s\n';\n" % b64 +
         "  v_raw bytea;\n"
+        + ("  v_antes text;\n  v_depois text;\n" if version == PESO else "") +
         "BEGIN\n"
         "  IF EXISTS (SELECT 1 FROM supabase_migrations.schema_migrations WHERE version = '%s') THEN\n" % version +
         "    RAISE NOTICE 'ops001: % ja registrada; pulando', '" + version + "';\n"
@@ -107,7 +112,9 @@ def block(version, prev):
         "  IF encode(sha256(v_raw), 'hex') <> '%s' THEN\n" % hashlib.sha256(body).hexdigest() +
         "    RAISE EXCEPTION 'ops001_integridade: o texto colado da %s nao confere; nada foi aplicado. Copie de novo pelo botao';\n" % version +
         "  END IF;\n"
+        + (FOTO % 'v_antes' if version == PESO else '') +
         "  EXECUTE convert_from(v_raw, 'UTF8');\n"
+        + (FOTO % 'v_depois' + CONFERE if version == PESO else '') +
         "  INSERT INTO supabase_migrations.schema_migrations (version, name, statements)\n"
         "  SELECT '%s', '%s', s.statements\n" % (version, name) +
         "  FROM supabase_migrations.schema_migrations AS s WHERE s.version = '%s';\n" % prev +
@@ -116,6 +123,17 @@ def block(version, prev):
         "COMMIT;\n")
 
 
+FOTO = (
+    "  SELECT count(*) || ' pacientes, ' || count(p.peso_atual) || ' com peso, soma '\n"
+    "         || (coalesce(sum(p.peso_atual), 0) * 1000)::bigint || ' g, permissoes '\n"
+    "         || coalesce((SELECT a.attacl::text FROM pg_catalog.pg_attribute AS a\n"
+    "                      WHERE a.attrelid = 'public.pets'::regclass AND a.attname = 'peso_atual'\n"
+    "                        AND NOT a.attisdropped), 'nenhuma')\n"
+    "    INTO %s FROM public.pets AS p;\n")
+CONFERE = (
+    "  IF v_antes IS DISTINCT FROM v_depois THEN\n"
+    "    RAISE EXCEPTION 'ops001_peso: os dados mudaram com a alteracao (antes: %; depois: %); nada foi aplicado', v_antes, v_depois;\n"
+    "  END IF;\n")
 RELOAD = "NOTIFY pgrst, 'reload schema';\n"
 CONF_ITER003 = (
     "-- Conferencia (so leitura). Esperado depois das 7: 7 e 20261202120600.\n"

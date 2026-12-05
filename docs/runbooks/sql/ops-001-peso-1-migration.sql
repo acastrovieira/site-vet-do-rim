@@ -18,6 +18,8 @@ aHVtIHZhbG9yIGphIGdyYXZhZG8uCgpBTFRFUiBUQUJMRSBwdWJsaWMucGV0cwogIEFMVEVSIENP
 TFVNTiBwZXNvX2F0dWFsIFRZUEUgbnVtZXJpYyg2LDMpOwo=
 ';
   v_raw bytea;
+  v_antes text;
+  v_depois text;
 BEGIN
   IF EXISTS (SELECT 1 FROM supabase_migrations.schema_migrations WHERE version = '20261204120000') THEN
     RAISE NOTICE 'ops001: % ja registrada; pulando', '20261204120000';
@@ -30,7 +32,22 @@ BEGIN
   IF encode(sha256(v_raw), 'hex') <> '789ebba0a196b3fd97878a245a8c6a37c3963e10ef04c994207d21dbe0a2e8e1' THEN
     RAISE EXCEPTION 'ops001_integridade: o texto colado da 20261204120000 nao confere; nada foi aplicado. Copie de novo pelo botao';
   END IF;
+  SELECT count(*) || ' pacientes, ' || count(p.peso_atual) || ' com peso, soma '
+         || (coalesce(sum(p.peso_atual), 0) * 1000)::bigint || ' g, permissoes '
+         || coalesce((SELECT a.attacl::text FROM pg_catalog.pg_attribute AS a
+                      WHERE a.attrelid = 'public.pets'::regclass AND a.attname = 'peso_atual'
+                        AND NOT a.attisdropped), 'nenhuma')
+    INTO v_antes FROM public.pets AS p;
   EXECUTE convert_from(v_raw, 'UTF8');
+  SELECT count(*) || ' pacientes, ' || count(p.peso_atual) || ' com peso, soma '
+         || (coalesce(sum(p.peso_atual), 0) * 1000)::bigint || ' g, permissoes '
+         || coalesce((SELECT a.attacl::text FROM pg_catalog.pg_attribute AS a
+                      WHERE a.attrelid = 'public.pets'::regclass AND a.attname = 'peso_atual'
+                        AND NOT a.attisdropped), 'nenhuma')
+    INTO v_depois FROM public.pets AS p;
+  IF v_antes IS DISTINCT FROM v_depois THEN
+    RAISE EXCEPTION 'ops001_peso: os dados mudaram com a alteracao (antes: %; depois: %); nada foi aplicado', v_antes, v_depois;
+  END IF;
   INSERT INTO supabase_migrations.schema_migrations (version, name, statements)
   SELECT '20261204120000', 'pets_peso_tres_casas', s.statements
   FROM supabase_migrations.schema_migrations AS s WHERE s.version = '20261202120600';

@@ -59,7 +59,7 @@ Legenda de agentes: `@sm` `@po` `@dev` `@qa` `@devops` `@architect` `@data-engin
 | ID | Tarefa | Responsável | Depende | Est. | Pronto quando |
 |---|---|---|---|---|---|
 | B-01 | **Concluída em 2026-12-05** (correção já estava no `main`, `a0b6b1f`; `@qa` conferiu antes/depois por campo, gate da `ITER-005`). Resta do achado, fora desta tarefa: idade em anos e meses do `PacienteForm` (story própria) e as calculadoras contidas (Sprint C). Texto original: **CLIN-009 (high):** vírgula decimal no controle de peso ("4,5" kg não pode virar 45) e na IRA ("1,5" de creatinina não pode virar 15), reaproveitando `lib/forms/decimal-input.ts` | `@sm` → `@po` → `@dev` (TDD) → `@qa` | — | 1 d | Teste que falha antes e passa depois, por campo |
-| B-02 | **REL-005 (high):** perda silenciosa de rascunho entre abas na planilha | `@dev`, `@qa` | — | 1 d | Teste estável 10/10; smoke pode virar obrigatório |
+| B-02 | **Entregue na branch em 2026-12-05** (story `REL-FIX-001`, gate CONCERNS sem bloqueio; falta merge e a conferência de Firefox e WebKit no CI). Texto original: **REL-005 (high):** perda silenciosa de rascunho entre abas na planilha | `@dev`, `@qa` | — | 1 d | Teste estável 10/10; smoke pode virar obrigatório |
 | B-03 | **[Dono]** Assinar os golden cases da ITER-001 (faixas, Δ creatinina) e fechar a Sprint 1 | Dono; `@analyst` prepara o pacote; `@qa` gate | — | 0,5 d | ITER-001 em Done |
 | B-04 | REL-004: timeout, retry e cache na instalação de navegador do CI | `@devops` | — | 0,5 d | webkit-smoke estável |
 | B-05 | REQ-001, REQ-002, TEST-005 (medium da ITER-004/005) | `@dev` | — | 1 d | Itens fechados no gate |
@@ -69,6 +69,7 @@ Legenda de agentes: `@sm` `@po` `@dev` `@qa` `@devops` `@architect` `@data-engin
 | B-09 | Verificação da tela de pacientes no navegador após A-06 (TEST-LF-01: teste de ligação do formulário) | `@qa` | A-06 | 0,5 d | Teste de ligação real, não por regex |
 | B-10 | Itens low abertos (CLIN-010, DOC-007, SEC-004, A11Y-005/006, DOC-LF, REQ-LF-04) em lote | `@dev` | — | 1 d | Fechados ou aceitos por escrito |
 | B-11 | Exibição da idade na ficha do tutor (`web/src/app/lab/tutores/[id]/page.tsx:200`): `pet.idade_anos ?` esconde 0 ano, os meses não são lidos e o texto sai "1 anos". Só exibição, sem gravação errada (registrado pelo `@po` na validação da LAB-FIX-002) | `@sm` `@po` `@dev` `@qa` | — | 0,25 d | Filhote com 0 ano e meses aparece na ficha; teste do texto exibido |
+| B-12 | Planilha pública, resíduo REL-RF1-06 do gate da `REL-FIX-001` (low, pré-existente, reproduzido só em simulação): depois de os dados serem apagados por fora, se outra aba criar uma planilha nova e uma terceira aba, ainda com a cópia de antes da limpeza, gravar nos mesmos milissegundos, a gravação nova pode ser sobrescrita. Sugestão de regra no gate | `@sm` `@po` `@dev` `@qa` | — | 0,5 d | Caso determinístico que falha antes e passa depois, sem voltar o `BUSY` permanente |
 
 ### Sprint C — Homologação clínica
 

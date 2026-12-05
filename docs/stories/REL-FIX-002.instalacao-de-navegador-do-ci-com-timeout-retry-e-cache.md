@@ -314,7 +314,32 @@ Nenhuma sobreviveu. Na primeira tentativa, a N5 "sobreviveu" por erro do meu scr
 
 ## QA Results
 
-### Gate: **CONCERNS** (Quinn, @qa, 2026-12-05, HEAD `41452ef`, base `e5db55a`)
+### Iteração 2: **CONCERNS** (Quinn, @qa, 2026-12-05, HEAD `1205e95`)
+
+O gate foi atualizado no mesmo arquivo, no bloco `iteration_2`; a iteração 1 ficou abaixo. Status **não alterado**: a story segue em "Ready" e o AC8 continua aberto.
+
+- **Fechados:**
+  - MNT-RF2-03: `bash --noprofile --norc -e -o pipefail` visto no log dos 4 jobs; Q22, Q23, N2, N11 e N12 morrem.
+  - TEST-RF2-04: `options` exato; Q5, Q6, Q8, N6 e N16 morrem.
+  - TEST-RF2-02, no que é verificável offline: tabela versão → digest; Q3, N1, N4, N4b e N9 morrem.
+  - DOC-RF2-07, SEC-RF2-08 e MNT-RF2-10.
+- **Abertos:**
+  - REQ-RF2-01: AC8 no PR; é a condição de merge.
+  - REQ-RF2-09: status.
+- **Aceitos:** TEST-RF2-05 (backlog) e PERF-RF2-06 (acompanhamento).
+- **Novos, low:**
+  - TEST-RF2-11: renomear a chave da tabela para a versão nova, mantendo o digest antigo, passa (N10). Sugestão: tabela só de acréscimo.
+  - TEST-RF2-12: `shell: sh` no nível do passo passa (N3).
+- **Sabotagens da rodada 2:** 28 no total, 20 mortas e 8 sobreviventes. N7 (digest inventado coerente em lockfile, tag e tabela) sobrevive offline, como esperado; a story declara esse limite com honestidade.
+- **Guardrails antigos.** As linhas 1-194 estão idênticas às de `e5db55a`. O REL-001 ainda reconhece os dois jobs (N14 morre). Se `shell` vier antes de `working-directory`, deixa de reconhecer (N15): é o MNT-003 do ITER-004, já aberto.
+- **CI 2 (`47582653656`).**
+  - Sem `apt`, digest certo e mesmas contagens (173: 169/4, mesma lista de pulados; smoke 3/3; 0 instáveis).
+  - Duração dos jobs (Public, chromium, firefox, webkit): 321/53/59/78 s. Na execução 1: 317/68/74/98 s. No `main`: 310/48/48/92 s.
+  - O passo de testes do webkit levou 26 s (antes 45 s). Com duas amostras, não há sinal de lentidão do WebKit no contêiner.
+- **Gates.** `lint` 0, `typecheck` 0, `npm test` 954/954 (piso OK); arquivo de guardrails 23/0.
+- **Bloqueia o merge:** só a conferência da execução do PR, pela lista `iteration_2.merge_conditions` do gate.
+
+### Iteração 1: **CONCERNS** (Quinn, @qa, 2026-12-05, HEAD `41452ef`, base `e5db55a`)
 
 Status da story **não alterado** (está em "Ready", não em "InReview", e o AC8 segue aberto): `Done` só depois da conferência do CI do PR.
 
@@ -350,3 +375,4 @@ Gate: CONCERNS → docs/qa/gates/REL-FIX-002-e2e-publicos-no-conteiner-oficial-d
 | 2026-12-05 | 0.6 | AC8 medido pelo @devops (via `gh api`, só leitura) na execução `workflow_dispatch` `47580234517` (branch, commit `9440300`, tentativa 1, `success`) contra o `main` `47577443408`: sem passo de instalação nem `apt`; "Initialize containers" 19-27 s; pull 15-17 s; mesmas contagens (173: 169 ok, 4 pulados; smoke 3/3), sem instáveis; mesmos 12 jobs; digest no log. Riscos do AC9(1) respondidos para esta execução; novo: shell `sh` no contêiner. AC8 **não marcado**: falta a execução do PR antes do merge. | @devops |
 | 2026-12-05 | 0.7 | QA Gate CONCERNS (sem bloqueador de código; merge condicionado à conferência do CI do PR, AC8). Status não alterado (estava "Ready", não "InReview"; AC8 aberto). AC11 entregue: bloco datado no REL-004 do gate ITER-004. | @qa |
 | 2026-12-05 | 0.7 | Correções do gate CONCERNS (iteração 1) pelo @devops: `shell: bash` nos jobs em contêiner (MNT-RF2-03; bash conferido nas camadas da imagem); tabela versão → digest e guardrails (b2)/(b3) (TEST-RF2-02); `options` exato (TEST-RF2-04); números do histórico corrigidos onde o @devops escreve (DOC-RF2-07); socket do Docker registrado (SEC-RF2-08); comentário de `matrix.browser` (MNT-RF2-10). 19 mutações mortas; 954/954. AC8 segue aberto. | @devops |
+| 2026-12-05 | 0.8 | QA Gate iteração 2: CONCERNS. Fechados MNT-RF2-03, TEST-RF2-02 (offline), TEST-RF2-04, DOC-RF2-07, SEC-RF2-08 e MNT-RF2-10; novos low TEST-RF2-11 e TEST-RF2-12; merge condicionado só à conferência do CI do PR (AC8). Status não alterado. Obs.: há duas linhas 0.7 neste Change Log (@qa e @devops). | @qa |

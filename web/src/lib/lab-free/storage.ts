@@ -481,12 +481,26 @@ async function commitState(
  *
  * Quem grava publica, antes de liberar o lock, um marcador no próprio Web
  * Locks (coerente entre abas: é o mesmo gerenciador que concede o lock) com o
- * documento e a revisão gravados, e o mantém até a próxima gravação da aba ou
- * até a aba fechar. Quem recebe o lock compara o que leu com os marcadores e,
- * se a cópia local estiver atrás, espera o evento `storage` que a atualiza
- * antes de decidir. Nada muda no formato do armazenamento.
+ * documento e a revisão gravados. Quem recebe o lock compara o que leu com os
+ * marcadores das outras abas e, se a cópia local estiver atrás, espera o
+ * evento `storage` que a atualiza antes de decidir (teto: BUSY, sem gravar).
+ * Nada muda no formato do armazenamento.
+ *
+ * A aba mantém o marcador até a próxima gravação dela, até os dados serem
+ * apagados ou trocados por fora (evento `storage` de limpeza, ou leitura que
+ * fica atrás do próprio marcador, já que a aba sempre vê a própria gravação)
+ * ou até fechar. Sem `navigator.locks.query` volta o comportamento anterior.
  */
-let releasePublishedCommit: (() => void) | null = null
+interface PublishedCommit {
+  name: string
+  documentId: string
+  revision: number
+  release: () => void
+}
+
+let ownCommit: PublishedCommit | null = null
+const releasedCommitNames = new Set<string>()
+let clearListenerInstalled = false
 
 function supportsCommitMarkers() {
   return typeof navigator !== 'undefined'
@@ -494,30 +508,56 @@ function supportsCommitMarkers() {
     && typeof navigator.locks.query === 'function'
 }
 
+function releaseOwnCommit() {
+  if (!ownCommit) return
+  releasedCommitNames.add(ownCommit.name)
+  ownCommit.release()
+  ownCommit = null
+}
+
+/** Dados apagados por fora (limpeza geral ou remoção da chave v2): o próprio marcador perde o sentido. */
+function installExternalClearListener() {
+  if (
+    clearListenerInstalled
+    || typeof window === 'undefined'
+    || typeof window.addEventListener !== 'function'
+  ) {
+    return
+  }
+  clearListenerInstalled = true
+  window.addEventListener('storage', (event: StorageEvent) => {
+    if (event.key === null || (event.key === FREE_LAB_STATE_KEY && event.newValue === null)) {
+      releaseOwnCommit()
+    }
+  })
+}
+
 async function publishCommitMarker(documentId: string, revision: number) {
   if (!supportsCommitMarkers()) return
+  const name = `${FREE_LAB_COMMIT_MARKER_PREFIX}${documentId}:${revision}`
   let release!: () => void
   const held = new Promise<void>((resolve) => { release = resolve })
   const granted = await new Promise<boolean>((resolve) => {
-    navigator.locks.request(
-      `${FREE_LAB_COMMIT_MARKER_PREFIX}${documentId}:${revision}`,
-      { mode: 'shared' },
-      () => {
-        resolve(true)
-        return held
-      },
-    ).catch(() => resolve(false))
+    navigator.locks.request(name, { mode: 'shared' }, () => {
+      resolve(true)
+      return held
+    }).catch(() => resolve(false))
   })
   if (!granted) return
-  releasePublishedCommit?.()
-  releasePublishedCommit = release
+  releaseOwnCommit()
+  ownCommit = { name, documentId, revision, release }
+  installExternalClearListener()
 }
 
+/** Maior revisão publicada por documento (marcadores já soltos por esta aba não contam). */
 async function latestPublishedRevisions() {
   const latest = new Map<string, number>()
   const snapshot = await navigator.locks.query()
+  const heldNames = new Set<string>()
   for (const lock of snapshot.held ?? []) {
     if (!lock.name?.startsWith(FREE_LAB_COMMIT_MARKER_PREFIX)) continue
+    heldNames.add(lock.name)
+    if (releasedCommitNames.has(lock.name)) continue
     const marker = lock.name.slice(FREE_LAB_COMMIT_MARKER_PREFIX.length)
     const separator = marker.lastIndexOf(':')
     const revision = Number(marker.slice(separator + 1))
@@ -525,12 +565,22 @@ async function latestPublishedRevisions() {
     const documentId = marker.slice(0, separator)
     latest.set(documentId, Math.max(latest.get(documentId) ?? 0, revision))
   }
+  for (const name of releasedCommitNames) {
+    if (!heldNames.has(name)) releasedCommitNames.delete(name)
+  }
   return latest
 }
 
 function isBehindPublishedCommit(state: InternalFreeLabState, latest: Map<string, number>) {
   if (state.documentId === null) return latest.size > 0
   return (latest.get(state.documentId) ?? 0) > state.revision
+}
+
+function releaseOwnCommitIfStale(state: InternalFreeLabState) {
+  if (!ownCommit) return
+  if (state.documentId !== ownCommit.documentId || state.revision < ownCommit.revision) {
+    releaseOwnCommit()
+  }
 }
 
 /** Lê o estado dentro do lock, só depois de a cópia local alcançar a última gravação publicada. */
@@ -557,6 +607,7 @@ async function readStateForMutation(): Promise<InternalFreeLabState> {
     for (;;) {
       const storageChanged = new Promise<void>((resolve) => { notifyStorageChange = resolve })
       const state = await readFreeLabState()
+      releaseOwnCommitIfStale(state)
       if (!isBehindPublishedCommit(state, await latestPublishedRevisions())) return state
       await Promise.race([storageChanged, expired])
     }

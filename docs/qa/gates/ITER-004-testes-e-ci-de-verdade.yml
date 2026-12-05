@@ -407,6 +407,21 @@ issues:
         Mantida medium e o status continua open: nada foi mesclado, os jobs autenticados seguem no apt e o
         fechamento pede 30 execuções do webkit-smoke, tentativa 1, sem falha de provisionamento depois do merge
         (decisão D do @po na REL-FIX-002). Gate da story: docs/qa/gates/REL-FIX-002-e2e-publicos-no-conteiner-oficial-do-playwright.yml.
+      merge: >-
+        REL-FIX-002 mesclada no main pelo PR #42 (merge commit 5a0e4ea, 2026-12-05), depois da conferência do CI
+        do PR pelo @qa (run pull_request 47583799653, tentativa 1: sem apt nem instalação nos 4 checks públicos,
+        digest 6b3d024e…ef7f, mesmas contagens do main). Gate da story: CONCERNS final, sem bloqueador.
+      estado_apos_merge: >-
+        REL-004 segue ABERTO (medium) até o critério da decisão D do @po: as 30 primeiras execuções de "E2E Smoke
+        (webkit-smoke)", tentativa 1, depois do merge, sem nenhuma falha ou cancelamento por provisionamento de
+        navegador (Initialize containers, pull da imagem, "Executable doesn't exist" ou cancelamento pelo limite
+        do job antes dos testes). Uma falha de provisionamento zera a contagem e devolve o assunto ao @po. Os
+        dois jobs autenticados continuam no apt, só com timeout-minutes: 20 no passo.
+      contagem_decisao_d:
+        - n: 1
+          run: '47585126165 (push no main, head 5a0e4ea, tentativa 1)'
+          job: '145878464933 "E2E Smoke (webkit-smoke)"'
+          estado: 'em andamento, não contada (conferido pelo @qa em 2026-12-05T23:58:36Z: run in_progress, job in_progress)'
   - id: MNT-003
     severity: low
     category: maintainability

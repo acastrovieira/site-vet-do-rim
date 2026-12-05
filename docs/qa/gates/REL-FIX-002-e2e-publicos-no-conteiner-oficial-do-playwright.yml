@@ -5,8 +5,16 @@ title: 'E2E públicos do CI no contêiner oficial do Playwright (sem apt) e limi
 verdict: CONCERNS
 gate: CONCERNS
 scope: technical
-iteration: 2
+iteration: 3
 status_reason: >-
+  Iteração 3 (conferência do PR #42 e merge 5a0e4ea): CONCERNS final, sem bloqueador. REQ-RF2-01 fechado: o
+  run pull_request 47583799653 (tentativa 1, merge de teste 644d7f9 = e84a1db sobre e5db55a) atende as 7
+  condições de merge (12 jobs com os nomes do main e os 9 obrigatórios em success; bash -e -o pipefail; sem
+  instalação nem apt; digest 6b3d024e…ef7f nos 4 logs; 173 = 169/4 com a mesma lista de pulados do main e smoke
+  3/3, 0 instáveis; nenhum erro de ambiente). REQ-RF2-09 fechado (Status → Done). Ficam abertos, todos low e sem
+  bloquear: TEST-RF2-11 e TEST-RF2-12 (lacunas de guardrail) e, aceitos, TEST-RF2-05 (backlog) e PERF-RF2-06
+  (acompanhamento). Detalhes em iteration_3.
+iteration_2_status_reason: >-
   Iteração 2 (HEAD 1205e95): CONCERNS, sem defeito de código bloqueante. MNT-RF2-03, TEST-RF2-04, DOC-RF2-07,
   SEC-RF2-08 e MNT-RF2-10 fechados; TEST-RF2-02 fechado no que é verificável offline (as sabotagens Q3, Q5, Q6,
   Q8, Q22 e Q23 agora morrem; 23/23 no arquivo; 954/954 na raiz). Segunda execução real (workflow_dispatch
@@ -29,6 +37,9 @@ updated_iteration_2: '2026-12-05T23:38:13Z'
 base: e5db55a
 head: 41452ef
 head_iteration_2: 1205e95
+head_pr: e84a1db
+merge_commit: 5a0e4ea
+updated_iteration_3: '2026-12-05T23:57:36Z'
 commits_reviewed: 'ab9495f (ci.yml + guardrails), 9440300 e 41452ef (só a story)'
 delta_reviewed: >-
   git diff e5db55a..HEAD -- .github/workflows/ci.yml web/tests/unit/guardrails/ci-workflows.test.ts: ci.yml
@@ -445,3 +456,70 @@ iteration_2:
     - 'Conteúdo da imagem além do que o log e a story mostram (bash está presente: o log o executa).'
     - 'Se o uid 1001 alcança o docker.sock.'
     - 'check:predeploy não refeito pelo @qa nesta iteração.'
+
+iteration_3:
+  date: '2026-12-05'
+  verdict: CONCERNS
+  scope: >-
+    Conferência do AC8 no PR #42 (branch da story → main), feita só por leitura antes do merge, e registro depois do
+    merge. Head do PR e84a1db difere de 1190e1e só em docs/STATUS.md e docs/plano-conclusao-2026-12.md
+    (git diff --stat); ci.yml e ci-workflows.test.ts idênticos aos revisados na iteração 2.
+  pr_run: >-
+    47583799653, evento pull_request, tentativa 1, success; checkout do merge de teste 644d7f9 ("Merge e84a1db…
+    into e5db55a…"). PR #42 open, mergeable_state clean, base main em e5db55a no momento da conferência.
+    Jobs em contêiner: 145874317723 (Public), 145874317787 (chromium), 145874317778 (firefox), 145874317776 (webkit).
+  merge_conditions_check:
+    1_jobs: >-
+      ATENDIDA. 12 jobs com nomes idênticos aos do main 47577443408 (diff vazio); os 9 obrigatórios em success;
+      E2E Authenticated (local) success em 4 s pelo gate; (hosted) skipped. Check-runs do commit e84a1db: 13 (os
+      12 jobs + "Vercel Preview Comments" success).
+    2_shell_sem_instalacao: >-
+      ATENDIDA. "shell: bash --noprofile --norc -e -o pipefail {0}" (4 por log); nenhum passo "Install … runtime";
+      0 ocorrências de apt-get, Fetched, Get:N, download de navegador ou install --with-deps nos 4 logs.
+    3_digest: >-
+      ATENDIDA. docker pull mcr.microsoft.com/playwright:v1.61.1-resolute@sha256:6b3d024e…ef7f e
+      "Digest: sha256:6b3d024edb132382b0064c4ca56abec52d5df95b93c63dd61a81d3a37abdef7f" nos 4 logs.
+    4_contagens: >-
+      ATENDIDA. Public "Running 173 tests", 169 passed, 4 skipped, | 169 | 0 | 0 | 4 |; lista dos 4 pulados
+      (auth.spec.ts, 4 casos autenticados) com diff vazio contra o main; smoke | 3 | 0 | 0 | 0 | nos três;
+      0 "flaky", 0 "retry #".
+    5_sem_erro_de_ambiente: >-
+      ATENDIDA. 0 ocorrências de "não encontrado", EACCES, permission denied, Target crashed, out of memory,
+      "Executable doesn't exist" ou ##[error]; node v22.18.0.
+    6_duracoes_e_cache: >-
+      REGISTRADA. Job / Initialize containers / passo de testes: Public 315 / 19 / 261 s; chromium 72 / 25 / 8 s;
+      firefox 68 / 19 / 12 s; webkit 72 / 27 / 15 s. Cache do npm: miss nos 4 ("npm cache is not found"), como
+      previsto para o escopo do PR; o chromium salvou. Imagem puxada do zero nos 4.
+    7_main_e_escopo: >-
+      ATENDIDA. origin/main = e5db55a na conferência; diff main...e84a1db só em .github/workflows/ci.yml,
+      web/tests/unit/guardrails/ci-workflows.test.ts e 5 arquivos de docs/ (STATUS, plano, gates ITER-004 e
+      REL-FIX-002, story).
+  perf_tres_amostras: >-
+    PERF-RF2-06, terceira amostra. Duração do job (Public / chromium / firefox / webkit): execução 1 317 / 68 /
+    74 / 98 s; execução 2 321 / 53 / 59 / 78 s; PR 315 / 72 / 68 / 72 s; main (uma execução) 310 / 48 / 48 / 92 s.
+    Passo de testes do webkit: 45, 26 e 15 s (main 29 s). Com n=3: os jobs curtos de chromium e firefox ficam
+    cerca de 5 a 24 s acima da única referência do main (Initialize containers de 19-27 s no lugar de uma
+    instalação rápida); o webkit não mostra lentidão. Nada além disso se conclui. Segue em acompanhamento.
+  outside_the_list: >-
+    Aviso "Node.js 20 is deprecated… forced to run on Node.js 24" para actions/checkout e download-artifact nos 4
+    logs (já existia no main). Uma linha [WebServer] distributed_rate_limit_unavailable 503 no Public, igual à do
+    main (placeholder sem Supabase real). Nada estranho além disso.
+  merge: 'PR #42 mesclado no main pelo dono: merge commit 5a0e4ea (2026-12-05), travado no head testado e84a1db.'
+  findings_status:
+    REQ-RF2-01: 'FECHADO (run pull_request 47583799653; AC8 marcado com esta conferência).'
+    REQ-RF2-09: 'FECHADO (Status → Done neste registro).'
+    TEST-RF2-02: 'FECHADO no verificável offline (iteração 2); limite N7 declarado.'
+    MNT-RF2-03: 'FECHADO.'
+    TEST-RF2-04: 'FECHADO.'
+    DOC-RF2-07: 'FECHADO.'
+    SEC-RF2-08: 'FECHADO.'
+    MNT-RF2-10: 'FECHADO.'
+    TEST-RF2-05: 'ACEITO COMO BACKLOG (low; não bloqueia).'
+    PERF-RF2-06: 'ACEITO COMO ACOMPANHAMENTO (low; três amostras registradas; não bloqueia).'
+    TEST-RF2-11: 'ABERTO, low, não bloqueia (tabela só de acréscimo).'
+    TEST-RF2-12: 'ABERTO, low, não bloqueia (shell por passo).'
+  final_decision: >-
+    CONCERNS final. Todos os AC atendidos (AC8 pelo PR; AC11 pelo bloco update_2026_12_05 do REL-004).
+    CONCERNS, e não PASS, porque seguem abertos os low TEST-RF2-11 e TEST-RF2-12 e os aceitos TEST-RF2-05 e
+    PERF-RF2-06, nenhum bloqueante. O REL-004 do ITER-004 continua aberto até o critério da decisão D do @po.
+  status_transition: 'Ready → Done, registrado pelo @qa (REQ-RF2-09), depois do merge.'

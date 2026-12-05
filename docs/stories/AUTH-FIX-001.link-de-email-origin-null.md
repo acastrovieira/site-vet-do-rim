@@ -1,6 +1,6 @@
 # AUTH-FIX-001 — Link de e-mail: o botão de `/auth/confirmar` responde 403 por `Origin: null`
 
-**Status:** InReview
+**Status:** Done
 **Tipo:** correção de defeito (SDC) · **Data:** 2026-12-05
 
 ## Story
@@ -117,3 +117,35 @@ Não alterados: `web/next.config.ts`, `web/src/lib/auth-callback.ts` (opção b 
 | 2026-12-05 | 0.4.0 | Opção (a), conforme preferência do @po: `isStrictSameOriginPost` aceita `Origin: null` somente com `Sec-Fetch-Site` exatamente `same-origin`; o resto segue recusado (cross-site, same-site, none, Origin de outro host, `Origin: null` sem `Sec-Fetch-Site`, ausência dos dois, só `Referer`). Opção (b) descartada: afrouxar `Referrer-Policy` na página que carrega o `token_hash` reabriria o risco T-AU-1. Nenhuma asserção da ITER-003 foi removida ou afrouxada (a linha `Origin: null` sem `Sec-Fetch-Site` continua recusada). Testes unitários novos (AC2 a–d, AC4, contagem de `csrf_rejected` via `getSecurityTelemetrySnapshot`) e e2e `auth-confirmar-origin.spec.ts` no grupo `public` | @dev (Dex) |
 | 2026-12-05 | 0.4.1 | AC3, conferido com Chromium (Playwright 1.61, headless shell 1243) contra `next dev` sem Supabase, cabeçalhos capturados via CDP (`Network.requestWillBeSentExtraInfo`): POST do formulário de `/auth/confirmar` → `Origin: null`, `Sec-Fetch-Site: same-origin`, sem `Referer` (a falha). `fetch` do `ResetForm` para `/auth/redefinir-senha/concluir`, disparado da própria página `/auth/redefinir-senha` (`no-referrer`) → `Origin` real (`http://localhost:<porta>`), `Sec-Fetch-Site: same-origin`: pedido `fetch` é modo CORS, e o padrão Fetch só troca `Origin` por `null` em pedidos não CORS. Com o cookie marcador presente, a rota passou da checagem de origem (503 `RECOVERY_COMPLETION_UNAVAILABLE`, sem Supabase). Conclusão: `concluir` não tem a falha; não foi alterado. Não há outro POST sob `/auth` (login e recuperação falam direto com o Supabase pelo cliente; sem server actions) | @dev (Dex) |
 | 2026-12-05 | 0.4.2 | Evidência: e2e novo vermelho com a função antiga (`Expected: not 403`) e verde com a correção (1 passed). Rodado com config temporária apontando `executablePath` para o Chromium pré-instalado (o runner do projeto espera o build 1228 e o ambiente só tem o 1243; `playwright install` não foi usado); a config temporária foi removida. Gate: `npm run lint` e `npm run typecheck` verdes; `npm test` 920/920, piso de cobertura OK. Status InProgress → InReview | @dev (Dex) |
+| 2026-12-05 | 0.5.0 | QA gate PASS, com 3 observações low (TEST-AF-01, TEST-AF-02, REQ-AF-03). Gate em `docs/qa/gates/AUTH-FIX-001-link-de-email-origin-null.yml`. Status InReview → Done | @qa (Quinn) |
+
+## QA Results
+
+### Review Date: 2026-12-05
+
+**Revisor:** Quinn (@qa) · **Commit revisado:** `ddbcbd2` · **Gate:** PASS (`docs/qa/gates/AUTH-FIX-001-link-de-email-origin-null.yml`)
+
+**Análise adversarial.** A única combinação que passou a ser aceita é `Origin: null` com `Sec-Fetch-Site: same-origin`. Antes, `same-origin` sem `Origin` já era aceito. Testei em Chromium real, com a página atacante em outro site. Todos os casos deram 403, e o navegador enviou `Sec-Fetch-Site: cross-site` em cada um:
+- form cross-site;
+- form cross-site com `no-referrer`;
+- 307 de outro site;
+- iframe `sandbox`;
+- URL `data:`.
+
+Um cliente fora do navegador consegue forjar os dois cabeçalhos, mas isso já era possível antes e só age em nome próprio (ADV-09). Sem `Sec-Fetch-Site`, a recusa continua.
+
+**Gates rodados pelo @qa.** `npm run lint` e `npm run typecheck` deram exit 0. `npm test` deu 920/920, com o piso de cobertura OK.
+
+**Prova em navegador** (`next dev -p 3411`, Chromium 158):
+- O clique no botão enviou `Origin: null` com `Sec-Fetch-Site: same-origin` e recebeu 503 "Acesso temporariamente indisponível".
+- POST direto com `Origin: null` sem `Sec-Fetch-Site` deu 403; com `cross-site` deu 403; com `same-site` deu 403.
+- O e2e novo passou (1 passed) com uma config temporária fora de `web/`.
+
+**ACs.** AC1 a AC6 PASS. A File List confere com o commit, e o spec está registrado no grupo `public` de `web/tests/e2e-groups.json` e em `e2e-groups.test.ts`.
+
+**Observações (low):**
+- TEST-AF-01: o e2e não roda com a config padrão aqui. É limitação do ambiente (channel `chrome` local e build do Chromium diferente), não defeito do teste; no CI o Chromium certo é instalado.
+- TEST-AF-02: o e2e depende do 503 por falha fechada no job e2e-public (`next start`), o que não foi verificado aqui.
+- REQ-AF-03: navegadores sem `Sec-Fetch-Site` (Safari anterior ao 16.4) continuam recebendo 403. É a falha fechada aceita pela story.
+
+**Não verificado:** o job e2e-public do CI, Firefox e WebKit, CodeRabbit e o `fetch` do `concluir` (AC3 aceito pela evidência do @dev).

@@ -99,8 +99,18 @@ function expectedHost(request: Request) {
 
 /**
  * Mesma origem ESTRITA (T-AU-2, login-CSRF): exige `Origin` igual ao host ou
- * `Sec-Fetch-Site: same-origin`. Ausência dos dois, `Origin: null`,
- * `Sec-Fetch-Site` diferente de `same-origin` ou só `Referer` → recusa.
+ * `Sec-Fetch-Site: same-origin`.
+ *
+ * `Origin: null` (AUTH-FIX-001): as páginas de `/auth` saem com
+ * `Referrer-Policy: no-referrer` e, por isso, o navegador envia
+ * `Origin: null` no POST de formulário da própria página. Esse valor só é
+ * aceito quando `Sec-Fetch-Site` é exatamente `same-origin` (cabeçalho que o
+ * script não consegue definir); `Origin: null` sem `Sec-Fetch-Site` continua
+ * recusado.
+ *
+ * Recusa: `Sec-Fetch-Site` diferente de `same-origin` (com ou sem `Origin`
+ * válido), `Origin` de outro host, `Origin: null` sem `Sec-Fetch-Site:
+ * same-origin`, ausência de `Origin` e de `Sec-Fetch-Site`, ou só `Referer`.
  */
 export function isStrictSameOriginPost(request: Request) {
   const secFetchSite = request.headers.get('sec-fetch-site')?.trim().toLowerCase()
@@ -108,7 +118,7 @@ export function isStrictSameOriginPost(request: Request) {
 
   const origin = request.headers.get('origin')?.trim()
   if (origin) {
-    if (origin.toLowerCase() === 'null') return false
+    if (origin.toLowerCase() === 'null') return secFetchSite === 'same-origin'
     const host = expectedHost(request)
     try {
       return Boolean(host) && new URL(origin).host.toLowerCase() === host

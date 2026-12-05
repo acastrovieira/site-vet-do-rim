@@ -126,7 +126,8 @@ test.describe('Lab Evolution real CRUD', () => {
     await page.goto(`/lab/pacientes/${petId}`)
     await expect(page.getByRole('heading', { name: petEditedName })).toBeVisible()
     await expect(page.getByText('SRD renal', { exact: true })).toBeVisible()
-    await expect(page.getByText('13.1 kg', { exact: true })).toBeVisible()
+    // A ficha mostra o peso em pt-BR (formatPesoKg, LAB-FIX-001): 13.1 vira "13,1 kg".
+    await expect(page.getByText('13,1 kg', { exact: true })).toBeVisible()
     await expect(page.getByText('7 anos', { exact: true })).toBeVisible()
     await expect(page.getByText('Em tratamento', { exact: true }).first()).toBeVisible()
     await expect(page.getByRole('link', { name: /Analisar laudo/i })).toBeVisible()

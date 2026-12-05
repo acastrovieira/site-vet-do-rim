@@ -1,6 +1,6 @@
 # REL-FIX-001 — Planilha pública: a aba perdedora nunca perde o rascunho em silêncio
 
-**Status:** Ready
+**Status:** InProgress
 **Tipo:** correção de defeito de confiabilidade (SDC) · **Data:** 2026-12-05
 **Origem:** achado REL-005 (high, `status: open`) e bloco `flaky_test` de `docs/qa/gates/ITER-005-acessibilidade-e-ux.yml` (`:452-464` e `:533-550`). No plano: tarefa B-02 de `docs/plano-conclusao-2026-12.md:62` ("REL-005 (high): perda silenciosa de rascunho entre abas na planilha. Pronto quando: teste estável 10/10; smoke pode virar obrigatório"). Convenção de ID: a mesma de `LAB-FIX-00N` e `AUTH-FIX-001` (`{área}-FIX-{nº}`); não existia `REL-FIX-*`.
 **Executor:** @dev · **Gate:** @qa · **Estimativa:** P a M (até 1 dia, a mesma da B-02; a maior parte é achar a causa raiz), sem banco, API nem servidor.
@@ -113,11 +113,40 @@ As três dúvidas do @sm, com a decisão tomada na validação:
 
 ## Causa raiz
 
-*(a preencher pelo @dev no AC2, antes de qualquer correção)*
+Registrada pelo @dev em 2026-12-05, antes de qualquer alteração em código de produção (HEAD `89b32d2`).
+
+**Resumo.** O defeito está na camada de armazenamento (`web/src/lib/lab-free/storage.ts`), não na camada React. O lock Web Locks serializa as gravações, mas **não garante que a aba que recebe o lock já enxergue no seu `localStorage` a gravação feita pela aba anterior**. No Chromium cada aba (processo de renderização) lê o `localStorage` de uma cópia local; a gravação de outra aba chega a essa cópia por uma mensagem assíncrona do processo do navegador, num canal independente do que concede o lock. Quando a concessão do lock chega antes da atualização da cópia, a segunda aba lê a revisão antiga dentro do lock, passa em todas as verificações de revisão e grava por cima da primeira. As duas abas recebem sucesso, as duas fecham o diálogo e nenhuma mostra o alerta: é uma atualização perdida (*lost update*), não só um rascunho perdido.
+
+**Caminho de código (HEAD `89b32d2`).**
+1. Aba A ganha o lock (`withMutationLock`, `storage.ts:472-494`), lê revisão 0 (`readFreeLabState`, `storage.ts:356-398`, leitura em `:358`), grava revisão 1 (`commitState`, `localStorage.setItem` em `storage.ts:451`) e libera o lock.
+2. Aba B recebe o lock **antes** de a cópia local dela receber a gravação de A. `readFreeLabState` (`storage.ts:358`) devolve o valor antigo (`null`, revisão 0).
+3. `assertExpectedRevision(0, 0)` passa (`storage.ts:418-423`); a guarda de `commitState` compara a leitura antiga com ela mesma e passa (`storage.ts:432-436`); a conferência pós-gravação lê a própria escrita de B e passa (`storage.ts:456-462`). B grava revisão 1 com só o paciente dela.
+4. `savePatient` resolve com sucesso em B (`FreePatientForm.tsx:108`), `onSave` chama `handleSavePatient`, que fecha o diálogo (`FreeLabApp.tsx:153-160`, `setShowForm(false)` em `:155`). O mesmo acontece em A. No processo do navegador vale a última escrita: fica revisão 1 com 1 paciente, e o paciente da outra aba some sem aviso.
+
+**Por que é intermitente.** O que decide é a ordem de chegada, na aba B, de duas mensagens assíncronas do processo do navegador que não têm ordem entre si: (a) a concessão do lock `vetdorim:free-lab:state` e (b) a notificação de mudança do `localStorage` feita por A (a mesma que dispara o evento `storage`). Se (b) chega antes de (a), B lê revisão 1 e recebe `CONFLICT` (fluxo correto); se (a) chega antes de (b), B lê revisão 0 e sobrescreve. A diferença é de poucos milissegundos (ver evidência), por isso depende de carga e escalonamento.
+
+**Evidência (cópia descartável, fora do commit).** Cópia do teste existente com instrumentação injetada por `context.addInitScript` (envolve `navigator.locks.request` e `Storage.prototype.setItem`, escuta `storage`; registra só revisão, nome do evento e instante, sem conteúdo clínico), arquivo de diagnóstico em `/tmp/claude-0/s/414586641564/scratchpad/dev-relfix001/diag-v1.spec.ts`, rodada `--repeat-each=10 --retries=0 --workers=1` no projeto `chromium`, build de produção do HEAD. Em **4 de 10** repetições a segunda aba recebeu o lock lendo `revSeen: 0` 0 a 1 ms depois de a primeira gravar a revisão 1; o evento `storage` com a revisão 1 só chegou a ela de 5 a 14 ms depois; as duas gravaram revisão 1, `dialogs: {A: false, B: false}`, armazenamento final `{revision: 1, patients: 1}` e o teste falhou na asserção do alerta (`cross-browser-smoke.spec.ts:119`). Nas outras 6 o evento `storage` chegou antes do lock (`revSeen: 1`), a segunda aba recebeu `CONFLICT` e o fluxo esperado aconteceu. Correlação 10/10 entre leitura antiga dentro do lock e falha. Exemplo de linha (repetição 3, tempos relativos em ms): `A lock-granted revSeen 0 (t0) → A setItem rev 1 (t1) → A lock-done-ok (t1) → B lock-granted revSeen 0 (t1) → B setItem rev 1 (t2) → B lock-done-ok (t2) → B storage-event rev 1 (t7) → A storage-event rev 1 (t12)`.
+
+**Hipóteses descartadas.**
+- *H1, `refreshPatients` (eventos `storage`/`focus`/`visibilitychange`) muda `revision` ou fecha o diálogo* (pista do @sm): descartada. Nas falhas a aba B enviou `expectedRevision` 0, que era o valor correto para o que ela via; o diálogo fechou porque `savePatient` resolveu com sucesso, não por refresh. `refreshPatients` só é chamado por `handleSavePatient` depois do sucesso, e nenhum caminho de refresh fecha o diálogo (`showForm` só muda em `FreeLabApp.tsx:155`, `:215` e `:238`).
+- *H2, o lock não serializa (as duas operações dentro do lock ao mesmo tempo)*: descartada. A instrumentação mostra `lock-done-ok` de A antes de `lock-granted` de B em todas as repetições.
+- *H3, lock expira (`LOCK_TIMEOUT_MS`, 3 s) e vira `BUSY`*: descartada. Nenhum `BUSY` registrado; a espera no lock foi de milissegundos depois da liberação.
+- *H4, erro de corrida na camada `storage.ts` num único contexto*: descartada como causa isolada. O unitário existente (`frontend-safety.test.ts:883`) passa porque num único contexto a leitura é sempre coerente; o defeito só aparece com duas cópias do `localStorage` (dois processos).
+- *H5, defeito do próprio teste*: descartada. O teste espera exatamente o contrato da story; a falha é de produto (dois sucessos para a mesma revisão).
+
+**Operações afetadas (decisão 2 do @po).** As quatro mutações com revisão esperada leem o estado dentro do lock pelo mesmo ponto (`readFreeLabState` dentro de `withMutationLock`) e gravam pelo mesmo `commitState`: `savePatient` (`storage.ts:500-519`), `deletePatient` (`:521-535`), `saveExam` (`:547-569`) e `deleteExam` (`:571-585`). Com leitura antiga, cada uma pode sobrescrever a gravação da outra aba (exame salvo em outra aba some; exclusão apaga também o que a outra aba acabou de gravar). A correção fica no ponto comum (`storage.ts`) e vale para as quatro, com teste determinístico por operação.
 
 ## Medições
 
-*(a preencher pelo @dev: taxa de falha antes, no HEAD, por navegador; teste determinístico antes/depois; 10/10 depois)*
+**AC1, antes (HEAD `89b32d2`, build de produção refeito com `npm --prefix web run build` às 2026-12-05, Chrome em `/usr/bin/google-chrome`, projeto `chromium-tablet-smoke`, comando de referência do AC1 com `--trace off`).**
+
+| Rodada | Repetições | Falhas | Asserção que falhou |
+|---|---|---|---|
+| 1 | 10 | 1 | `cross-browser-smoke.spec.ts:119`, `Expected substring: "alterados em outra aba"`, `element(s) not found` (diálogo da perdedora já fechado) |
+| 2 | 10 | 1 | idem |
+| **Total** | **20** | **2 (10%)** | |
+
+Firefox e webkit: não executados localmente (navegadores ausentes neste ambiente); ficam para o @qa no CI (AC5).
 
 ## Dev Agent Record
 

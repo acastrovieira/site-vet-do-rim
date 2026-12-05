@@ -228,3 +228,14 @@ test('PacienteForm: o envio passa pelo leitor antes da trava e o payload sai do 
   )
   assert.doesNotMatch(formSource, /\bparse(?:Int|Float)\(/, 'número digitado é lido por paciente-form.ts, não por parseInt/parseFloat')
 })
+
+test('PacienteForm: editar idade ou peso limpa só o erro daquele campo (TEST-LF2-03)', () => {
+  for (const id of ['idade_anos', 'idade_meses', 'peso_atual']) {
+    assert.match(inputDe(id), new RegExp(`onChange=\\{\\(\\) => limparErro\\('${id}'\\)\\}`), `${id} não limpa o próprio erro ao editar`)
+  }
+  assert.match(
+    formSource,
+    /function limparErro\(campo: CampoDadoFisico\) \{\s*if \(erros\[campo\]\) setErros\(atual => \(\{ \.\.\.atual, \[campo\]: undefined \}\)\)\s*\}/,
+    'limparErro precisa apagar só o erro do campo editado, preservando os outros',
+  )
+})

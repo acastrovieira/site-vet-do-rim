@@ -9,11 +9,14 @@
 // único (`FakeLockManager`, com `request` e `query`). Cada aba usa sua própria
 // instância do módulo `storage.ts` (import com query string).
 //
-// A ordem é forçada sem tempo: a aba A conclui a gravação inteira; só então a
-// aba B começa, com a cópia antiga; a notificação da gravação de A só é
-// entregue a B depois que B já leu o estado dentro do lock e, além disso, ou
-// terminou a operação ou passou a escutar o evento `storage`. Nenhum
-// `setTimeout`, espera fixa ou repetição.
+// A ordem é forçada por eventos do dublê, sem tempo: a aba A conclui a gravação
+// inteira; só então a aba B começa, com a cópia antiga; a gravação de A só é
+// entregue a B depois que B leu o estado antigo dentro do lock E consultou os
+// marcadores (`locks.query`), e depois de o laço de eventos esvaziar as
+// microtarefas (`setImmediate`: B já decidiu, ou gravou ou está esperando), ou
+// quando B termina. Assim só a lógica nova pode produzir o CONFLICT: a leitura
+// dupla de `readFreeLabState` e a guarda de `commitState` já passaram quando a
+// entrega acontece. O teto da espera usa o relógio simulado do `node:test`.
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import type * as StorageModule from '../../src/lib/lab-free/storage.ts'
@@ -38,6 +41,12 @@ async function loadTabModule(): Promise<StorageApi> {
 class FakeLockManager {
   private readonly held: { name: string; mode: LockMode }[] = []
   private readonly queue: { name: string; mode: LockMode; grant: () => void }[] = []
+
+  onQuery: (() => void) | null = null
+
+  heldNames() {
+    return this.held.map((lock) => lock.name)
+  }
 
   isHeld(name: string) {
     return this.held.some((lock) => lock.name === name)
@@ -69,6 +78,7 @@ class FakeLockManager {
   }
 
   async query() {
+    this.onQuery?.()
     return {
       held: this.held.map(({ name, mode }) => ({ name, mode })),
       pending: this.queue.map(({ name, mode }) => ({ name, mode })),
@@ -107,18 +117,16 @@ class FakeTab {
   private readonly cache: Map<string, string>
   private readonly listeners = new Set<(event: StorageEvent) => void>()
   private readonly onStateRead: () => void
-  private readonly onStorageListener: () => void
   readonly storage: Storage
   readonly window: Pick<Window, 'addEventListener' | 'removeEventListener'>
 
   constructor(
     browser: BrowserStorage,
-    hooks: { onStateRead?: () => void; onStorageListener?: () => void } = {},
+    hooks: { onStateRead?: () => void } = {},
   ) {
     this.browser = browser
     this.cache = new Map(browser.values)
     this.onStateRead = hooks.onStateRead ?? (() => {})
-    this.onStorageListener = hooks.onStorageListener ?? (() => {})
     const cache = this.cache
     const onStateRead = this.onStateRead
     this.storage = {
@@ -142,7 +150,6 @@ class FakeTab {
       addEventListener: ((type: string, listener: (event: StorageEvent) => void) => {
         if (type !== 'storage') return
         this.listeners.add(listener)
-        this.onStorageListener()
       }) as Window['addEventListener'],
       removeEventListener: ((type: string, listener: (event: StorageEvent) => void) => {
         if (type === 'storage') this.listeners.delete(listener)
@@ -152,10 +159,13 @@ class FakeTab {
 
   /** Entrega a esta aba as gravações das outras abas (cópia + evento `storage`). */
   deliver() {
-    for (const [key, newValue] of this.browser.values) {
+    const keys = new Set([...this.cache.keys(), ...this.browser.values.keys()])
+    for (const key of keys) {
       const oldValue = this.cache.get(key) ?? null
+      const newValue = this.browser.values.get(key) ?? null
       if (oldValue === newValue) continue
-      this.cache.set(key, newValue)
+      if (newValue === null) this.cache.delete(key)
+      else this.cache.set(key, newValue)
       const event = { key, oldValue, newValue, storageArea: this.storage } as StorageEvent
       for (const listener of [...this.listeners]) listener(event)
     }
@@ -181,17 +191,27 @@ function saveGlobals() {
 }
 
 type Settled<T> = { status: 'fulfilled'; value: T } | { status: 'rejected'; reason: unknown }
+type RaceResult = Settled<unknown> | { status: 'pending' }
+
+/** Próxima macrotarefa: as microtarefas pendentes (decisão de B) já rodaram. */
+function nextMacrotask() {
+  return new Promise<void>((resolve) => { setImmediate(resolve) })
+}
 
 /**
  * A aba A faz `seed` e depois `actA` (completa); a aba B nasce depois do `seed`
  * (cópia em dia até ali), não recebe a gravação de `actA` e roda `actB` com a
- * revisão que via. A gravação de A só chega a B depois que B leu o estado
- * dentro do lock e terminou ou passou a escutar `storage`.
+ * revisão que via. Quando B já leu o estado antigo dentro do lock, consultou os
+ * marcadores e esvaziou as microtarefas (ou terminou), roda `whenStalled`
+ * (padrão: entregar a B a gravação de A).
  */
 async function raceWithStaleTab<T>(options: {
   seed?: (tabA: StorageApi) => Promise<unknown>
   actA: (tabA: StorageApi) => Promise<unknown>
   actB: (tabB: StorageApi) => Promise<T>
+  whenStalled?: (tabB: FakeTab) => void
+  /** Só para o teto: o desfecho tem de sair das microtarefas disparadas por `whenStalled`. */
+  settlesWithinMacrotask?: boolean
 }) {
   const restore = saveGlobals()
   const browser = new BrowserStorage()
@@ -204,35 +224,38 @@ async function raceWithStaleTab<T>(options: {
     await options.seed?.(moduleA)
 
     let markStaleRead!: () => void
-    let markListening!: () => void
     const staleReadUnderLock = new Promise<void>((resolve) => { markStaleRead = resolve })
-    const listening = new Promise<void>((resolve) => { markListening = resolve })
     const tabB = new FakeTab(browser, {
       onStateRead: () => { if (locks.isHeld(MUTATION_LOCK)) markStaleRead() },
-      onStorageListener: () => markListening(),
     })
 
     installTab(tabA, locks)
     await options.actA(moduleA)
     const committedByA = browser.values.get(STATE_KEY)
 
+    let markQueried!: () => void
+    const queriedByB = new Promise<void>((resolve) => { markQueried = resolve })
+    locks.onQuery = () => markQueried()
     installTab(tabB, locks)
     const outcome: Promise<Settled<T>> = options.actB(moduleB).then(
       (value) => ({ status: 'fulfilled', value }),
       (reason: unknown) => ({ status: 'rejected', reason }),
     )
     await staleReadUnderLock
-    await Promise.race([outcome, listening])
-    tabB.deliver()
-    const result = await outcome
-    return { result, browser, committedByA, moduleB }
+    await Promise.race([outcome, queriedByB.then(nextMacrotask)])
+    locks.onQuery = null
+    ;(options.whenStalled ?? ((tab: FakeTab) => tab.deliver()))(tabB)
+    const result: RaceResult = options.settlesWithinMacrotask
+      ? await Promise.race([outcome, nextMacrotask().then(() => ({ status: 'pending' as const }))])
+      : await outcome
+    return { result, browser, committedByA, moduleB, locks }
   } finally {
     restore()
   }
 }
 
 function assertConflictWithoutOverwrite(
-  run: { result: Settled<unknown>; browser: BrowserStorage; committedByA: string | undefined },
+  run: { result: RaceResult; browser: BrowserStorage; committedByA: string | undefined },
   operation: string,
 ) {
   assert.equal(
@@ -332,4 +355,180 @@ test('REL-FIX-001 deleteExam: exclusão com cópia antiga não apaga o exame nov
   })
   assertConflictWithoutOverwrite(run, 'deleteExam')
   assert.deepEqual(storedState(run.browser).exams.map((item) => item.id), ['exam-1', 'exam-aba-a'])
+})
+
+test('REL-FIX-001 teto: cópia que nunca alcança a gravação publicada termina em BUSY e nada é gravado', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const run = await raceWithStaleTab({
+    actA: (tab) => tab.savePatient(patientA, 0),
+    actB: (tab) => tab.savePatient(patientB, 0),
+    // A gravação de A nunca chega a B; o relógio simulado chega ao teto.
+    whenStalled: () => t.mock.timers.tick(3_000),
+    settlesWithinMacrotask: true,
+  })
+  assert.notEqual(run.result.status, 'pending', 'a espera não terminou no teto')
+  assert.equal(
+    run.result.status,
+    'rejected',
+    'a aba com cópia antiga gravou sem nunca receber a gravação da outra aba',
+  )
+  assert.ok(run.result.status === 'rejected')
+  assert.equal((run.result.reason as { code?: string }).code, 'BUSY')
+  assert.equal(run.browser.values.get(STATE_KEY), run.committedByA, 'algo foi gravado depois do teto')
+})
+
+const COMMIT_MARKER_PREFIX = `${MUTATION_LOCK}:commit:`
+
+test('REL-FIX-001 marcador: nova gravação da mesma aba solta o marcador anterior', async () => {
+  const restore = saveGlobals()
+  try {
+    const browser = new BrowserStorage()
+    const locks = new FakeLockManager()
+    const tab = await loadTabModule()
+    installTab(new FakeTab(browser), locks)
+    await tab.savePatient(patientA, 0)
+    await tab.savePatient(patientB, 1)
+    await nextMacrotask()
+    const markers = locks.heldNames().filter((name) => name.startsWith(COMMIT_MARKER_PREFIX))
+    assert.equal(markers.length, 1, `marcadores da mesma aba acumulados: ${markers.length}`)
+    assert.match(markers[0], /:2$/)
+  } finally {
+    restore()
+  }
+})
+
+/**
+ * Roda `operation` na aba instalada e devolve o desfecho. Se, depois da
+ * consulta aos marcadores e de esvaziar as microtarefas, a operação ainda
+ * estiver esperando, o relógio simulado vai ao teto (o desfecho vira BUSY).
+ */
+async function settleOrHitCeiling<T>(
+  t: { mock: { timers: { tick: (ms: number) => void } } },
+  locks: FakeLockManager,
+  operation: () => Promise<T>,
+): Promise<RaceResult> {
+  let markQueried!: () => void
+  const queried = new Promise<void>((resolve) => { markQueried = resolve })
+  locks.onQuery = () => markQueried()
+  const outcome: Promise<Settled<T>> = operation().then(
+    (value) => ({ status: 'fulfilled', value }),
+    (reason: unknown) => ({ status: 'rejected', reason }),
+  )
+  await Promise.race([outcome, queried.then(nextMacrotask)])
+  locks.onQuery = null
+  t.mock.timers.tick(3_000)
+  return Promise.race([outcome, nextMacrotask().then(() => ({ status: 'pending' as const }))])
+}
+
+function assertSavedFirstTry(result: RaceResult, via: string) {
+  const reason = result.status === 'rejected' ? (result.reason as { code?: string }).code : result.status
+  assert.equal(result.status, 'fulfilled', `${via}: a aba não voltou a gravar de primeira (${reason})`)
+}
+
+test('REL-FIX-001 dados apagados na própria aba: a aba solta o próprio marcador e grava de primeira', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const restore = saveGlobals()
+  try {
+    const browser = new BrowserStorage()
+    const locks = new FakeLockManager()
+    const moduleA = await loadTabModule()
+    const tabA = new FakeTab(browser)
+    installTab(tabA, locks)
+    await moduleA.savePatient(patientA, 0)
+
+    // Na própria aba não há evento `storage`.
+    tabA.storage.removeItem(STATE_KEY)
+    const snapshot = await moduleA.getFreeLabSnapshot()
+    assert.equal(snapshot.revision, 0)
+    const result = await settleOrHitCeiling(t, locks, () => moduleA.savePatient(patientB, snapshot.revision))
+    assertSavedFirstTry(result, 'apagado na própria aba')
+    const state = storedState(browser)
+    assert.equal(state.revision, 1)
+    assert.deepEqual(state.patients.map((item) => item.id), [patientB.id])
+  } finally {
+    restore()
+  }
+})
+
+test('REL-FIX-001 dados apagados em outra aba: o evento storage solta o marcador e as outras abas gravam de primeira', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const restore = saveGlobals()
+  try {
+    const browser = new BrowserStorage()
+    const locks = new FakeLockManager()
+    const moduleA = await loadTabModule()
+    const moduleC = await loadTabModule()
+    const tabA = new FakeTab(browser)
+    installTab(tabA, locks)
+    await moduleA.savePatient(patientA, 0)
+
+    const tabC = new FakeTab(browser)
+    installTab(tabC, locks)
+    tabC.storage.removeItem(STATE_KEY)
+    tabA.deliver()
+
+    const snapshot = await moduleC.getFreeLabSnapshot()
+    assert.equal(snapshot.revision, 0)
+    const result = await settleOrHitCeiling(t, locks, () => moduleC.savePatient(patientB, snapshot.revision))
+    assertSavedFirstTry(result, 'apagado em outra aba')
+    const state = storedState(browser)
+    assert.equal(state.revision, 1)
+    assert.deepEqual(state.patients.map((item) => item.id), [patientB.id])
+  } finally {
+    restore()
+  }
+})
+
+test('REL-FIX-001 dados apagados na própria aba: tentativa com revisão antiga dá CONFLICT e já libera as outras abas', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const restore = saveGlobals()
+  try {
+    const browser = new BrowserStorage()
+    const locks = new FakeLockManager()
+    const moduleA = await loadTabModule()
+    const moduleC = await loadTabModule()
+    const tabA = new FakeTab(browser)
+    installTab(tabA, locks)
+    await moduleA.savePatient(patientA, 0)
+
+    // A tela de A ainda mostra a revisão 1 quando os dados somem na própria aba.
+    tabA.storage.removeItem(STATE_KEY)
+    const attemptA = await settleOrHitCeiling(t, locks, () => moduleA.savePatient(patientB, 1))
+    assert.equal(attemptA.status, 'rejected')
+    assert.ok(attemptA.status === 'rejected')
+    assert.equal((attemptA.reason as { code?: string }).code, 'CONFLICT')
+    await nextMacrotask()
+
+    // Outra aba, que só vê os dados apagados, grava sem esperar A gravar de novo.
+    const tabC = new FakeTab(browser)
+    installTab(tabC, locks)
+    const result = await settleOrHitCeiling(t, locks, () => moduleC.savePatient(patientB, 0))
+    assertSavedFirstTry(result, 'outra aba depois da tentativa de A')
+  } finally {
+    restore()
+  }
+})
+
+test('REL-FIX-001 dados trocados por uma revisão anterior do mesmo documento: a aba grava de primeira', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const restore = saveGlobals()
+  try {
+    const browser = new BrowserStorage()
+    const locks = new FakeLockManager()
+    const moduleA = await loadTabModule()
+    const tabA = new FakeTab(browser)
+    installTab(tabA, locks)
+    await moduleA.savePatient(patientA, 0)
+    const revisionOne = browser.values.get(STATE_KEY) ?? ''
+    await moduleA.savePatient(patientB, 1)
+
+    tabA.storage.setItem(STATE_KEY, revisionOne)
+    const snapshot = await moduleA.getFreeLabSnapshot()
+    assert.equal(snapshot.revision, 1)
+    const result = await settleOrHitCeiling(t, locks, () => moduleA.savePatient(patientB, snapshot.revision))
+    assertSavedFirstTry(result, 'revisão anterior restaurada')
+    assert.equal(storedState(browser).revision, 2)
+  } finally {
+    restore()
+  }
 })

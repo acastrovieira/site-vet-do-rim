@@ -208,7 +208,33 @@ Nenhuma mutação sobreviveu. Mutação 8: para não tocar o `web/package-lock.j
 
 ### AC8 — CI real do PR
 
-**Pendente: aguardando a primeira execução no PR.** Nada foi enviado ao remoto nesta rodada (push e PR são do orquestrador, com autorização do dono).
+**Origem da evidência: `workflow_dispatch` na branch, não PR.** O orquestrador enviou a branch e disparou o workflow manualmente; não há PR aberto. É a mesma definição de workflow (`.github/workflows/ci.yml`) no mesmo commit da implementação, mas **não** é "o CI do PR" que o AC8 pede. O PR, quando aberto, dará uma segunda execução, que precisa ser conferida pelo mesmo método **antes do merge**. Tudo abaixo é **uma execução**, reconferida pelo @devops em 2026-12-05 por `gh api` (só leitura; nenhum push, PR ou reexecução).
+
+- **Execução medida:** `gh api repos/acastrovieira/site-vet-do-rim/actions/runs/47580234517` → `event: workflow_dispatch`, `head_branch: claude/modest-dijkstra-56jew1`, `head_sha: 94403002cfe6b623e53c45163751ce20ad09597e` (commit `9440300`, que contém `ab9495f`), `run_attempt: 1`, `conclusion: success`. Jobs em contêiner: `145863095382` (E2E Public), `145863095369` (chromium-tablet-smoke), `145863095949` (firefox-smoke), `145863095431` (webkit-smoke), todos `success` na tentativa 1. Passos por `.../actions/jobs/<id>`, log por `.../actions/jobs/<id>/logs`.
+- **Referência "antes":** última execução no `main`, run `47577443408` (`push`, head `e5db55a`, tentativa 1, `success`); jobs `145854121153` (E2E Public), `145854121125` (chromium), `145854121120` (firefox), `145854121118` (webkit). Observação: os jobs `145852222955`/`145852222998`/`145852222973`/`145852223033` indicados como referência pertencem ao run `47576833368` (`pull_request`, head `134a590`), não ao run do `main`; usei os do `main`, como o AC8 pede. No run `47576833368`, o E2E Public também tem `| 169 | 0 | 0 | 4 |`.
+
+| Item | Medido (uma execução) | Situação |
+|---|---|---|
+| (a) sem instalação, `apt` ou download de navegador | Passos dos 4 jobs: Set up job, Initialize containers, Checkout, Setup Node.js 22, Install dependencies, Download production build, Restore production build, Run…, Publish…, (Upload Playwright report, `skipped`, só no Public), Post…, Stop containers, Complete job. Nenhum "Install … runtime". `grep -ciE "downloading\|apt-get\|Fetched\|Get:[0-9]"` nos 4 logs: 1 ocorrência em cada, todas "Downloading single artifact" (o `web-build`), nenhuma de `apt` ou de navegador. Na referência do `main` (webkit) há `Get:1 file:/etc/apt/apt-mirrors.txt` e a lista de pacotes do `apt`. | atendido |
+| (b) "Initialize containers" | Public 19 s; chromium 27 s; firefox 27 s; webkit 19 s | registro |
+| (c) duração total do job | Public 317 s; chromium 68 s; firefox 74 s; webkit 98 s. `main` (`47577443408`): 310 s; 48 s; 48 s; 92 s. Medianas históricas do orquestrador (não reconferidas): 273 s; 61 s; 64 s; 107 s. O passo de testes do Public levou 264 s (`main`: 262 s); a diferença do total está fora do passo de testes (no lugar do "Install Chromium runtime" de 20 s do `main` entram "Initialize containers" de 19 s, "Stop containers" e o "Post Setup Node.js 22" de 7 s, que salva o cache). | registro |
+| (d) mesmos testes, primeira tentativa | Public: "Running 173 tests", "169 passed", "4 skipped", resumo `\| 169 \| 0 \| 0 \| 4 \|` (ok, falhos, instáveis, pulados) = `main` idêntico. Os 4 pulados são os mesmos (`diff` vazio das listas do resumo: 4 casos autenticados de `auth.spec.ts`). Smoke: "Running 3 tests", "3 passed", `\| 3 \| 0 \| 0 \| 0 \|` nos três = `main` idêntico. `grep -ciE "flaky\|retry #"`: 0 nos 4 logs. | atendido |
+| (e) mesmo conjunto de checks | `diff` dos nomes de job do run `47580234517` × `47577443408`: vazio (12 jobs, mesmos nomes). Os 9 do ruleset: 9 `success`. | atendido |
+| (f) tempo de pull da imagem | Do `docker pull` ao "Status: Downloaded newer image": Public 15,3 s; chromium 16,2 s; firefox 16,8 s; webkit 15,2 s (5 camadas, imagem não estava no runner). | registro, primeira medida |
+| (g) digest no log | Nos 4 logs: `##[command]/usr/bin/docker pull mcr.microsoft.com/playwright:v1.61.1-resolute@sha256:6b3d024edb132382b0064c4ca56abec52d5df95b93c63dd61a81d3a37abdef7f` e `Digest: sha256:6b3d024edb132382b0064c4ca56abec52d5df95b93c63dd61a81d3a37abdef7f`, igual ao `ci.yml`. | atendido |
+
+**Riscos de "só o PR vai dizer" (AC9(1)), o que esta execução respondeu:**
+1. **uid 1001:** o `docker create` leva `--user 1001`; checkout, `setup-node`, `npm ci`, `tar`, Playwright e `next start` rodaram sem erro e não há `EACCES`/"permission denied" nos 4 logs. O uid do usuário do runner não aparece no log; a resposta é empírica (funcionou), não a leitura do uid.
+2. **`setup-node` no contêiner:** funcionou. Baixou o Node 22.18.0 ("Attempting to download 22.18.0…", tool cache montado em `/__t`), `npm config get cache` = `/github/home/.npm`. Nos 4 jobs: "npm cache is not found" (cache do npm não restaurado nesta execução; o chromium salvou a chave `node-cache-Linux-x64-npm-4ee4fa7b…`). A causa do cache miss não foi investigada. Custo visto: "Install dependencies" de 12 a 16 s (`main`: 10 a 13 s).
+3. **`--ipc=host`:** nenhuma queda de navegador nesta execução (sem "Target crashed"/"out of memory" no log). Uma execução não exclui o risco; a contingência da decisão 5 continua.
+4. **Fontes e bibliotecas:** mesmas contagens do `main` nos 4 checks, incluindo o grupo público com `accessibility-axe.spec.ts`. Nenhuma diferença de renderização apareceu nesta execução.
+5. **`tar`:** existe na imagem (`/usr/bin/tar`, usado pelo `setup-node`); "Restore production build" passou.
+6. **Caminhos:** o `docker create` monta o temp do host em outro caminho (`-v "/home/runner/work/_temp":"/__w/_temp"`, workspace em `/__w`), ou seja, os dois caminhos diferem de fato. O valor de `${{ runner.temp }}` em si não foi observado (o workflow novo não o usa). O relatório JSON foi escrito e lido no mesmo lugar: o resumo publicou as contagens, sem "Relatório do Playwright não encontrado".
+7. **Novo, não previsto:** no contêiner, o shell padrão dos passos `run:` é `sh -e {0}` (no runner é `bash`). Os comandos dos dois jobs são POSIX e passaram. Qualquer `run:` futuro nesses jobs que use sintaxe de bash precisa declarar `shell: bash`.
+
+**Continua sem prova:** estabilidade ao longo do tempo (decisão D do @po: 30 execuções do webkit-smoke, tentativa 1, depois do merge); os dois jobs autenticados (dormentes: "E2E Authenticated (local)" terminou em 5 s pelo gate, "(hosted)" `skipped`); o tempo de pull em dias ruins do MCR (só uma medida, de ~15-17 s); a execução do PR.
+
+**Checkbox do AC8 não marcado:** os itens (a), (d), (e) e (g) fecharam, e (b), (c) e (f) estão registrados, mas na execução por `workflow_dispatch`, não no CI do PR, como o AC8 exige. Falta conferir a execução do PR antes do merge.
 
 ### AC9 — limites (o que esta rodada NÃO verificou)
 
@@ -237,11 +263,12 @@ Nenhuma mutação sobreviveu. Mutação 8: para não tocar o `web/package-lock.j
 
 **Agente/modelo usado:** agente @devops (AIOX)
 
-**Tarefas:** 1 (AC1), 2 (guardrails, falhando antes da mudança: 6 de 7 novos em `not ok`; o (g) passava vazio sem `container`), 3 (AC2, AC3, AC5), 4 (AC4), 5 (AC6, AC7) e 7 (AC9, AC10) feitas nesta rodada. 6 (PR e leitura do CI, AC8) pendente: aguardando a primeira execução no PR. 8 (AC11) é do @qa/@po.
+**Tarefas:** 1 (AC1), 2 (guardrails, falhando antes da mudança: 6 de 7 novos em `not ok`; o (g) passava vazio sem `container`), 3 (AC2, AC3, AC5), 4 (AC4), 5 (AC6, AC7) e 7 (AC9, AC10) feitas nesta rodada. 6 (leitura do CI, AC8): itens (a)-(g) medidos numa execução por `workflow_dispatch` na branch (run `47580234517`, commit `9440300`), registrados em Medições; checkbox não marcado porque falta a execução do PR, a conferir antes do merge. 8 (AC11) é do @qa/@po.
 
 **Decisões:**
 - Caminhos nos jobs em contêiner sem `${{ runner.temp }}` (Dev Notes, "Implementação").
 - Mutação 8 numa cópia mínima fora do repositório, para não alterar o `web/package-lock.json`.
+- AC8 medido em `workflow_dispatch` e não marcado: o AC pede o CI do PR.
 - Status da story não alterado (fica com quem conduz o ciclo: orquestrador/@qa).
 
 
@@ -258,3 +285,4 @@ Nenhuma mutação sobreviveu. Mutação 8: para não tocar o `web/package-lock.j
 | 2026-12-05 | 0.3 | Mudança de estratégia pela medição do histórico do CI (190 passos de instalação, 5 sucessos lentos de 423 a 931 s, 2 cancelamentos, tempo todo no download do apt): `e2e-public` e `e2e-cross-browser` passam a rodar no contêiner oficial do Playwright fixado por tag e digest, sem passo de instalação; jobs autenticados só ganham `timeout-minutes: 20`. Removidos: script e biblioteca de retry, testes de processo real, `actions/cache` e a conta de tentativas. DESVIO do plano ("timeout, retry e cache") registrado para aceite do @po. Guardrails novos ligam a imagem ao lockfile; 9 mutações; AC11 passa a atualização do texto do REL-004 ao @qa/@po. Status: Draft | @sm (River) |
 | 2026-12-05 | 0.4 | Validated GO (9/10) — Status: Draft → Ready. Decisões do @po: A (desvio aceito; B-04 reescrita pelo orquestrador depois do merge), B (`timeout-minutes: 20` aceito), C (backlog de atualização da imagem, linha pronta), D (30 execuções do webkit-smoke, tentativa 1, sem falha de provisionamento). Ajustes: "Problema" corrigido (ruleset não importado no GitHub); AC6(g) e mutação (10); AC8(g) e procedimento obrigatório de causa raiz com proibições; risco de cadeia de suprimentos; hipótese de caminhos em contêiner (não conferida); AC11 e "Acompanhamento" ligados às decisões. | @po (Pax) |
 | 2026-12-05 | 0.5 | Implementação pelo @devops: `e2e-public` e `e2e-cross-browser` no contêiner `mcr.microsoft.com/playwright:v1.61.1-resolute@sha256:6b3d024e…ef7f` com `--user 1001`, sem passo de instalação; caminhos de artefato e relatório JSON sem `${{ runner.temp }}` nesses dois jobs; `timeout-minutes: 20` nos passos de instalação dos jobs autenticados; 7 guardrails novos; 13 mutações mortas; gates verdes. AC1-AC7, AC9 e AC10 marcados; AC8 aguardando a primeira execução no PR; AC11 do @qa/@po. Status não alterado. | @devops |
+| 2026-12-05 | 0.6 | AC8 medido pelo @devops (via `gh api`, só leitura) na execução `workflow_dispatch` `47580234517` (branch, commit `9440300`, tentativa 1, `success`) contra o `main` `47577443408`: sem passo de instalação nem `apt`; "Initialize containers" 19-27 s; pull 15-17 s; mesmas contagens (173: 169 ok, 4 pulados; smoke 3/3), sem instáveis; mesmos 12 jobs; digest no log. Riscos do AC9(1) respondidos para esta execução; novo: shell `sh` no contêiner. AC8 **não marcado**: falta a execução do PR antes do merge. | @devops |

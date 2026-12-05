@@ -1,6 +1,6 @@
 # REL-FIX-001 — Planilha pública: a aba perdedora nunca perde o rascunho em silêncio
 
-**Status:** InProgress
+**Status:** Ready for Review
 **Tipo:** correção de defeito de confiabilidade (SDC) · **Data:** 2026-12-05
 **Origem:** achado REL-005 (high, `status: open`) e bloco `flaky_test` de `docs/qa/gates/ITER-005-acessibilidade-e-ux.yml` (`:452-464` e `:533-550`). No plano: tarefa B-02 de `docs/plano-conclusao-2026-12.md:62` ("REL-005 (high): perda silenciosa de rascunho entre abas na planilha. Pronto quando: teste estável 10/10; smoke pode virar obrigatório"). Convenção de ID: a mesma de `LAB-FIX-00N` e `AUTH-FIX-001` (`{área}-FIX-{nº}`); não existia `REL-FIX-*`.
 **Executor:** @dev · **Gate:** @qa · **Estimativa:** P a M (até 1 dia, a mesma da B-02; a maior parte é achar a causa raiz), sem banco, API nem servidor.
@@ -26,28 +26,28 @@ Dado clínico local (nome do pet e do tutor, depois exames) digitado e dado como
 
 ## Critérios de aceite
 
-- [ ] AC1. **Reprodução mensurável antes de mexer.** O @dev gera o build de produção do HEAD (`npm --prefix web run build`; o `.next` existente pode estar defasado) e roda o teste existente **sem alteração** com o comando de referência abaixo, no mínimo 10 repetições, e registra em "Medições" a contagem de falhas e o hash do HEAD. Sem aumentar timeout, sem retry, sem alterar o teste.
+- [x] AC1. **Reprodução mensurável antes de mexer.** O @dev gera o build de produção do HEAD (`npm --prefix web run build`; o `.next` existente pode estar defasado) e roda o teste existente **sem alteração** com o comando de referência abaixo, no mínimo 10 repetições, e registra em "Medições" a contagem de falhas e o hash do HEAD. Sem aumentar timeout, sem retry, sem alterar o teste.
   ```bash
   cd web && PORT=3312 PLAYWRIGHT_HOST=127.0.0.1 PLAYWRIGHT_REUSE_EXISTING_SERVER=0 PLAYWRIGHT_USE_PRODUCTION_SERVER=1 \
     npx playwright test tests/e2e/cross-browser-smoke.spec.ts --project=chromium-tablet-smoke \
     -g "free lab prevents silent loss" --repeat-each=10 --retries=0 --workers=1
   ```
   `--workers=1` e build de produção são as mesmas condições do job "E2E Smoke" do CI (`.github/workflows/ci.yml:417`). Firefox e webkit **não estão instalados neste ambiente** (`/opt/pw-browsers` só tem chromium e `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1`): não rodar `playwright install`; registrar "não executado localmente" e seguir o AC5.
-- [ ] AC2. **Causa raiz com evidência, registrada antes da correção.** A story passa a ter, na seção "Causa raiz", o caminho de código exato (arquivo:linha) que fecha o diálogo sem persistir nem alertar, a evidência (log ou asserção de diagnóstico, em cópia descartável fora do repositório, sem conteúdo clínico), a sequência de eventos que leva à perda e por que ela é intermitente (o que decide qual ordem acontece em cada execução). Também registra as hipóteses descartadas e por quê. Nenhum código de produção é alterado antes deste registro.
-- [ ] AC3. **Teste determinístico da causa raiz.** Um teste novo, versionado no repositório, que reproduz a sequência de eventos descrita no AC2 e cumpre **todos** os pontos:
+- [x] AC2. **Causa raiz com evidência, registrada antes da correção.** A story passa a ter, na seção "Causa raiz", o caminho de código exato (arquivo:linha) que fecha o diálogo sem persistir nem alertar, a evidência (log ou asserção de diagnóstico, em cópia descartável fora do repositório, sem conteúdo clínico), a sequência de eventos que leva à perda e por que ela é intermitente (o que decide qual ordem acontece em cada execução). Também registra as hipóteses descartadas e por quê. Nenhum código de produção é alterado antes deste registro.
+- [x] AC3. **Teste determinístico da causa raiz.** Um teste novo, versionado no repositório, que reproduz a sequência de eventos descrita no AC2 e cumpre **todos** os pontos:
   1. **Ordem forçada, não esperada.** A ordem dos eventos é imposta por mecanismo explícito (por exemplo, promessa controlada, lock segurado e liberado pelo teste, `localStorage`/`navigator.locks` simulados, evento `storage`/`focus` disparado em ponto definido). É proibido depender de tempo para obter a ordem: nada de `waitForTimeout`, `setTimeout`/sleep, timeout maior ou repetição até "pegar" a corrida. A seção "Medições" descreve em uma ou duas frases como a ordem é forçada.
   2. **Falha sempre antes.** Rodado contra o código de produção **sem** a correção (HEAD do AC1, ou a correção revertida localmente), falha em **10/10** execuções (`--repeat-each=10 --retries=0` no E2E; 10 execuções do arquivo no unitário), e falha **pela asserção do comportamento** (diálogo da aba perdedora fechado sem gravar e/ou sem alerta), não por timeout, erro de seletor ou erro de montagem. A saída da falha (mensagem da asserção) fica registrada.
   3. **Passa sempre depois.** Com a correção, passa em 10/10.
   4. **Asserta o comportamento visível ou o contrato público**, não um detalhe interno da correção: perdedora com diálogo aberto, alerta `alterados em outra aba` e rascunho preservado no formulário (E2E ou teste de componente), ou o contrato equivalente da função envolvida (unitário).
   
   Pode ser unitário (estilo de `web/tests/unit/frontend-safety.test.ts:883`) se a sequência puder ser forçada sem navegador; senão E2E novo em `web/tests/e2e/` (num grupo de `web/tests/e2e-groups.json` que rode no CI). O teste intermitente existente sozinho não atende este AC. Um teste que passe antes da correção em qualquer das 10 execuções **não** atende este AC.
-- [ ] AC4. **Correção do defeito.** Na corrida de duas abas sobre a mesma revisão, a aba que não grava não fecha o diálogo sem persistir e mostra o alerta `alterados em outra aba`, com o rascunho preservado. Nenhum caminho de código fecha o diálogo de "Novo Paciente" sem que `savePatient` tenha resolvido com sucesso (a conferir pelo @dev em `FreePatientForm.tsx:99-121` e `FreeLabApp.tsx:153-160`). As outras mutações com revisão esperada (`saveExam` em `FreeExamForm.tsx:168`, `deletePatient` em `FreePatientList.tsx:91`, `deleteExam` em `FreeEvolutionTable.tsx:74`; `storage.ts:521-585`) seguem a decisão 2 do @po: se a causa raiz for a mesma e a correção estiver no ponto comum, entram aqui, com teste determinístico por operação afetada; se exigirem mudança separada por operação, ficam fora e o @dev registra em "Causa raiz" quais operações são afetadas e o risco, para virar item de backlog.
-- [ ] AC5. **Estabilidade 10/10, com o teste existente intacto.** Depois da correção, `cross-browser-smoke.spec.ts › free lab prevents silent loss when two tabs save the same revision` passa **10/10** com o comando de referência do AC1 (`--retries=0`, `chromium-tablet-smoke`, build de produção da correção). Contagem registrada ao lado da contagem "antes" do AC1.
+- [x] AC4. **Correção do defeito.** Na corrida de duas abas sobre a mesma revisão, a aba que não grava não fecha o diálogo sem persistir e mostra o alerta `alterados em outra aba`, com o rascunho preservado. Nenhum caminho de código fecha o diálogo de "Novo Paciente" sem que `savePatient` tenha resolvido com sucesso (a conferir pelo @dev em `FreePatientForm.tsx:99-121` e `FreeLabApp.tsx:153-160`). As outras mutações com revisão esperada (`saveExam` em `FreeExamForm.tsx:168`, `deletePatient` em `FreePatientList.tsx:91`, `deleteExam` em `FreeEvolutionTable.tsx:74`; `storage.ts:521-585`) seguem a decisão 2 do @po: se a causa raiz for a mesma e a correção estiver no ponto comum, entram aqui, com teste determinístico por operação afetada; se exigirem mudança separada por operação, ficam fora e o @dev registra em "Causa raiz" quais operações são afetadas e o risco, para virar item de backlog.
+- [x] AC5. **Estabilidade 10/10, com o teste existente intacto.** Depois da correção, `cross-browser-smoke.spec.ts › free lab prevents silent loss when two tabs save the same revision` passa **10/10** com o comando de referência do AC1 (`--retries=0`, `chromium-tablet-smoke`, build de produção da correção). Contagem registrada ao lado da contagem "antes" do AC1.
   - O corpo do teste existente **não muda**: `git diff` de `web/tests/e2e/cross-browser-smoke.spec.ts` contra o commit da story fica vazio. Também não mudam `timeout`, `expect.timeout` nem `retries` em `web/playwright.config.ts`.
   - Se o @dev concluir que o próprio teste tem um defeito real (além do defeito de produto), ele **não corrige**: para, registra a evidência (asserção, execução, por que o teste está errado) e devolve ao @po. Só segue com nova versão da story.
   - Firefox e webkit não rodam neste ambiente (AC1). Ficam como verificação do @qa no CI: no run da branch, o teste deve passar **na primeira tentativa** nos três jobs "E2E Smoke" (sem marcação "flaky"). Se não for possível conferir, o @qa registra como pendência no gate.
-- [ ] AC6. **Sem regressão.** Os demais testes da planilha pública continuam verdes: unitários `web/tests/unit/lab-free-integrity.test.ts`, `web/tests/unit/frontend-safety.test.ts`, `web/tests/unit/iter005-planilha-a11y.test.ts` (já cobertos pelo `npm test`); E2E `web/tests/e2e/tools-functional.spec.ts` (casos da planilha, `:166`, `:214`, `:233`, `:285`), `planilha-pdf-download.spec.ts`, `public-flows.spec.ts`, `mobile-layout.spec.ts`, `accessibility-keyboard.spec.ts` e o resto de `cross-browser-smoke.spec.ts`. Lista conferida pelo @po com `grep -rln "lab-free\|planilha-laboratorial" web/tests` em 2026-12-05; o @dev reconfere e registra os arquivos efetivamente rodados.
-- [ ] AC7. Gate de saída: `npm run lint`, `npm run typecheck` e `npm test` verdes (na raiz).
+- [x] AC6. **Sem regressão.** Os demais testes da planilha pública continuam verdes: unitários `web/tests/unit/lab-free-integrity.test.ts`, `web/tests/unit/frontend-safety.test.ts`, `web/tests/unit/iter005-planilha-a11y.test.ts` (já cobertos pelo `npm test`); E2E `web/tests/e2e/tools-functional.spec.ts` (casos da planilha, `:166`, `:214`, `:233`, `:285`), `planilha-pdf-download.spec.ts`, `public-flows.spec.ts`, `mobile-layout.spec.ts`, `accessibility-keyboard.spec.ts` e o resto de `cross-browser-smoke.spec.ts`. Lista conferida pelo @po com `grep -rln "lab-free\|planilha-laboratorial" web/tests` em 2026-12-05; o @dev reconfere e registra os arquivos efetivamente rodados.
+- [x] AC7. Gate de saída: `npm run lint`, `npm run typecheck` e `npm test` verdes (na raiz).
 - [ ] AC8. **Critério de parada (sem paliativo).** Se, depois de investigação sistemática (hipóteses registradas, uma variável por vez) dentro do orçamento da estimativa (até 1 dia de trabalho), o @dev não conseguir reproduzir a falha (AC1 com 0/10 em duas rodadas) ou não chegar a uma causa raiz demonstrada (AC2), ele **para**: não altera código de produção, não entrega correção especulativa nem mudança "defensiva" sem prova, registra em "Causa raiz" o que foi medido, as hipóteses descartadas com a evidência de cada uma e o que falta para avançar, e devolve ao @po. Uma correção cujo teste do AC3 não falhe 10/10 antes é tratada como paliativo e também aciona este critério.
 
 ## Definição de pronto
@@ -106,10 +106,10 @@ As três dúvidas do @sm, com a decisão tomada na validação:
 
 ## File List
 
-- `web/src/lib/lab-free/storage.ts` e/ou `web/src/components/ferramentas/lab-free/FreeLabApp.tsx` e/ou `web/src/components/ferramentas/lab-free/FreePatientForm.tsx` (a confirmar pelo @dev conforme a causa raiz)
-- Teste determinístico novo ou ampliado (`web/tests/unit/` ou `web/tests/e2e/`; a definir no AC3)
-- `docs/stories/REL-FIX-001.perda-silenciosa-de-rascunho-entre-abas-na-planilha.md` (checkboxes, Causa raiz, medições, File List, Dev Agent Record, Change Log)
-- `docs/STATUS.md` (REL-005 e B-02; feito pelo orquestrador)
+- `web/src/lib/lab-free/storage.ts` (modificado: marcador de gravação no Web Locks e leitura dentro do lock que espera a cópia local alcançar a última gravação; as quatro mutações usam `readStateForMutation`). `FreeLabApp.tsx` e `FreePatientForm.tsx` **não** mudaram: a causa não está na camada React.
+- `web/tests/unit/lab-free-cache-entre-abas.test.ts` (novo: teste determinístico do AC3, um caso por operação: `savePatient`, `saveExam`, `deletePatient`, `deleteExam`; roda no `npm test` pelo glob `tests/unit/**/*.test.ts`)
+- `docs/stories/REL-FIX-001.perda-silenciosa-de-rascunho-entre-abas-na-planilha.md` (status, checkboxes, Causa raiz, Medições, File List, Dev Agent Record, Change Log)
+- `docs/STATUS.md` (REL-005 e B-02; feito pelo orquestrador, não tocado pelo @dev)
 
 ## Causa raiz
 
@@ -148,9 +148,60 @@ Registrada pelo @dev em 2026-12-05, antes de qualquer alteração em código de 
 
 Firefox e webkit: não executados localmente (navegadores ausentes neste ambiente); ficam para o @qa no CI (AC5).
 
+**AC3, teste determinístico (`web/tests/unit/lab-free-cache-entre-abas.test.ts`).** Como a ordem é forçada: o teste simula o processo do navegador com um armazenamento de verdade, uma cópia do `localStorage` por aba (cada aba com sua instância do módulo `storage.ts`) e um gerenciador de Web Locks único com `request` e `query`; a aba A conclui a gravação inteira, e a cópia da aba B só recebe essa gravação (com o evento `storage`) quando o teste chama `deliver()`, o que ele faz só depois de B ler o estado dentro do lock e, além disso, ter terminado a operação ou passado a escutar `storage`. Sem `setTimeout`, espera fixa nem repetição.
+
+| Execução | Código | Comando | Resultado |
+|---|---|---|---|
+| Antes | commit `1f67ceb` (teste sobre o código sem correção) | `node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --test tests/unit/lab-free-cache-entre-abas.test.ts`, 10 vezes | **10/10 execuções falharam**, 4/4 casos em cada (40/40), todas pela asserção de comportamento: `savePatient: a aba com cópia antiga gravou com sucesso sobre a revisão confirmada pela outra aba (gravação perdida em silêncio)` (idem para `saveExam`, `deletePatient`, `deleteExam`) |
+| Depois | commit `94ac09c` (correção) | o mesmo, 10 vezes | **10/10 execuções passaram**, 4/4 casos em cada |
+
+Uma primeira tentativa do teste quebrou por sintaxe (propriedade de parâmetro TypeScript não suportada pelo `--experimental-strip-types`), não por comportamento; foi corrigida antes do commit e a contagem acima é a da versão versionada.
+
+**AC5, depois (commit `94ac09c`, build de produção refeito, mesmo comando de referência do AC1 com `--trace off`).**
+
+| Rodada | Repetições | Falhas |
+|---|---|---|
+| 1 | 10 | 0 |
+| 2 | 10 | 0 |
+| **Total** | **20** | **0 (antes: 2/20)** |
+
+`git diff 89b32d2 -- web/tests/e2e/cross-browser-smoke.spec.ts web/playwright.config.ts` vazio. Firefox e webkit: não executados localmente; conferência no CI fica com o @qa (primeira tentativa, sem "flaky").
+
+Diagnóstico depois (mesma cópia descartável instrumentada, 10 repetições, projeto `chromium`): 10/10 com uma aba gravando revisão 1, a outra com `CONFLICT`, alerta e reenvio com revisão 2. Nessas 10 a aba perdedora já recebeu o lock com a cópia em dia (`revSeen: 1`): a publicação do marcador acrescenta uma ida ao gerenciador de locks antes de liberar o lock, o que nesta máquina deu tempo de a notificação chegar. Portanto o E2E sozinho não exercitou o caminho de espera; quem prova que a cópia antiga não grava é o teste do AC3.
+
+**AC6, regressão (build de produção com a correção, `--retries=0 --workers=1`).** Lista reconferida com `grep -rln "lab-free\|planilha-laboratorial" web/tests` (acrescenta `iris-unificada.spec.ts` e o auxiliar `a11y-scenarios.ts`, usado por `accessibility-axe.spec.ts`).
+
+| Arquivos | Projeto | Resultado |
+|---|---|---|
+| `tools-functional`, `planilha-pdf-download`, `public-flows`, `mobile-layout`, `accessibility-keyboard` | `chromium` | 57 passaram, 4 falharam. As 4 falham igual no código sem correção (conferido com `git stash` + build de `1f67ceb`): `mobile-layout:116` (`/lab` sem redirecionar), `public-flows:45` em `/portal`, `public-flows:95` (`/lab` responde 500) e `tools-functional:244` (o único erro de console é `500` do prefetch de `/lab?_rsc=...`). Causa comum: o servidor local não tem `NEXT_PUBLIC_SUPABASE_URL`, então `/lab` e `/portal` respondem 500; nada da planilha. |
+| `iris-unificada`, `accessibility-axe` | `chromium` | 71 passaram |
+| `cross-browser-smoke` inteiro | `chromium-tablet-smoke` | 3 passaram |
+| `lab-free-integrity`, `frontend-safety`, `iter005-planilha-a11y`, `lab-free-cache-entre-abas` (unitários) | `npm test` | verdes (ver AC7) |
+
+**AC7, gates (raiz).** `npm run lint`: verde. `npm run typecheck`: verde. `npm test`: 933 testes, 933 passaram, piso de cobertura OK. `npm --prefix web run check:audit`: produção 0 vulnerabilidades, árvore completa sem vulnerabilidade não permitida (nenhum aviso novo).
+
 ## Dev Agent Record
 
-*(a preencher pelo @dev: modelo, comandos rodados, decisões, File List final)*
+**Agente/modelo:** @dev (Dex), Claude Opus 5.5, modo YOLO. **Data:** 2026-12-05. **Branch:** `claude/modest-dijkstra-56jew1` (commits locais, sem push).
+
+**Commits (nesta ordem, para o @qa conferir o "antes falha"):**
+1. `774b906` docs(story): medição antes e causa raiz (AC1, AC2), antes de qualquer código de produção.
+2. `1f67ceb` test(lab-free): teste determinístico (AC3), falhando 10/10 sobre o código sem correção.
+3. `94ac09c` fix(lab-free): correção em `storage.ts` (AC4).
+4. Este registro na story.
+
+**Decisões.**
+- A causa é de armazenamento entre processos, não de React; por isso a correção ficou só em `storage.ts`, no ponto comum das quatro mutações (decisão 2 do @po), sem tocar em `FreeLabApp.tsx` nem `FreePatientForm.tsx`. Comportamento visível inalterado: a aba com cópia antiga passa a receber o mesmo `CONFLICT` que a aba com cópia em dia já recebia (mesmo texto, mesmo diálogo aberto, mesmo reenvio).
+- Por que um marcador no Web Locks: não há API para forçar a cópia local do `localStorage` a se atualizar, e o `localStorage` não dá ordem entre abas. O Web Locks é o mesmo gerenciador que concede o lock, então o que a aba anterior registrou antes de liberar o lock já está visível para quem o recebe (`navigator.locks.query()`). Não muda o formato v2, não cria chave nova no `localStorage`, não usa IndexedDB.
+- A espera da aba com cópia antiga é pelo evento `storage` que atualiza a cópia (sinal, não tempo); o `setTimeout` com `LOCK_TIMEOUT_MS` (3 s, inalterado) é só o limite de segurança: se a atualização não chegar, a operação termina em `BUSY` (texto já existente), nunca em gravação. Não é retry para ganhar a corrida: sem a atualização, nada é gravado.
+- Sem `navigator.locks.query` (navegador sem o método) o comportamento é o anterior; Chrome, Firefox e Safari atuais têm `query`.
+- Regra de "atrás": mesmo `documentId` com revisão publicada maior que a lida, ou leitura sem documento v2 com marcador publicado. Uma aba de build antigo (sem marcador) que grave só aumenta a revisão e não bloqueia ninguém.
+
+**Riscos residuais (para o @qa/@po).**
+- Se alguém apagar o `localStorage` do site por fora (DevTools ou configuração do navegador) com abas abertas que já gravaram, as mutações dessas abas e das novas respondem `BUSY` até as abas com marcador serem recarregadas ou fechadas. Sem perda de dados; só bloqueio com mensagem existente. Nenhum código do site apaga a chave v2.
+- Firefox e webkit não foram executados aqui; o defeito foi visto no Firefox no CI. A correção não depende de motor (Web Locks e evento `storage` são padrão), mas a confirmação é do @qa no CI (AC5).
+
+**Não executado.** Firefox e webkit (ausentes; `playwright install` proibido). CodeRabbit (CLI configurado para WSL, indisponível neste ambiente Linux). `check:predeploy` completo (fora do pedido; os gates do AC7 e a regressão do AC6 foram rodados à parte). AC8 não foi acionado (houve reprodução e causa demonstrada).
 
 ## QA Results
 
@@ -162,3 +213,5 @@ Firefox e webkit: não executados localmente (navegadores ausentes neste ambient
 |---|---|---|---|
 | 2026-12-05 | 0.1 | Rascunho criado a partir do REL-005 (ITER-005) e da tarefa B-02 do plano de conclusão. Status: Draft | @sm (River) |
 | 2026-12-05 | 0.2.0 | Validated GO (9/10) — Status: Draft → Ready. Ajustes do @po: comando de referência e ambiente no AC1 (firefox/webkit ausentes aqui, verificação deles no CI pelo @qa); AC3 exige ordem forçada sem tempo, falha 10/10 antes pela asserção e passa 10/10 depois; AC4 inclui `deleteExam`; AC5 trava o corpo do teste e a config e manda devolver ao @po se o teste tiver defeito; AC6 com a lista do grep (sem `weight-history-safety`, com `mobile-layout` e `accessibility-keyboard`); AC8 novo (critério de parada); proibições explícitas; "Decisões do @po" substitui as dúvidas; seções Dev Agent Record e QA Results. | @po (Pax) |
+| 2026-12-05 | 0.3.0 | Status: Ready → InProgress. AC1 medido (2/20 falhas no HEAD `89b32d2`) e causa raiz registrada antes do código (cópia local do `localStorage` atrás da concessão do Web Lock). | @dev (Dex) |
+| 2026-12-05 | 0.4.0 | Teste determinístico (10/10 falha antes, 10/10 passa depois, 4 operações), correção em `storage.ts`, 20/20 no teste existente, regressão e gates verdes. Status: InProgress → Ready for Review. | @dev (Dex) |

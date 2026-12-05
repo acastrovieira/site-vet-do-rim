@@ -211,4 +211,20 @@ test('PacienteForm: o envio passa pelo leitor antes da trava e o payload sai do 
   assert.ok(trava > bloqueio, 'o bloqueio precisa vir antes de travar o envio')
   assert.match(submit, /\.\.\.fisicos\.valores/, 'payload não é montado pelo resultado do leitor')
   assert.doesNotMatch(submit, /idade_(?:anos|meses): idade/, 'payload não deve ler a idade crua')
+
+  // TEST-LF2-02: idade e peso só entram no payload pelo spread de `fisicos.valores`. Uma chave
+  // escrita à mão (antes ou depois do spread, com `+valor`, `parseInt(...)` ou abreviada)
+  // trocaria o valor lido pelo leitor pelo texto cru.
+  const payloadInicio = submit.indexOf('const payload = {')
+  assert.ok(payloadInicio >= 0, 'objeto do payload não encontrado')
+  const payloadFim = submit.indexOf('\n    }\n', payloadInicio)
+  assert.ok(payloadFim > payloadInicio, 'fim do objeto do payload não encontrado')
+  const payload = submit.slice(payloadInicio, payloadFim)
+  assert.match(payload, /\.\.\.fisicos\.valores,/, 'payload sem o spread de fisicos.valores')
+  assert.doesNotMatch(
+    payload,
+    /\b(?:idade_anos|idade_meses|peso_atual)\b/,
+    'idade e peso não podem ser escritos à mão no payload, só pelo spread de fisicos.valores',
+  )
+  assert.doesNotMatch(formSource, /\bparse(?:Int|Float)\(/, 'número digitado é lido por paciente-form.ts, não por parseInt/parseFloat')
 })

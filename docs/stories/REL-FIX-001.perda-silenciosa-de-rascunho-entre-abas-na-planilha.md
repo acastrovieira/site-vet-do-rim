@@ -182,7 +182,7 @@ Diagnóstico depois (mesma cópia descartável instrumentada, 10 repetições, p
 
 ## Dev Agent Record
 
-**Agente/modelo:** @dev (Dex), Claude Opus 5.5, modo YOLO. **Data:** 2026-12-05. **Branch:** `claude/modest-dijkstra-56jew1` (commits locais, sem push).
+**Agente/modelo:** @dev (Dex), modo YOLO. **Data:** 2026-12-05. **Branch:** `claude/modest-dijkstra-56jew1` (commits locais, sem push).
 
 **Commits (nesta ordem, para o @qa conferir o "antes falha"):**
 1. `774b906` docs(story): medição antes e causa raiz (AC1, AC2), antes de qualquer código de produção.

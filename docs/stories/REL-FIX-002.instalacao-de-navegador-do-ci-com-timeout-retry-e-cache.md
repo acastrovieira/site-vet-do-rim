@@ -274,7 +274,29 @@ Nenhuma mutação sobreviveu. Mutação 8: para não tocar o `web/package-lock.j
 
 ## QA Results
 
-(a preencher pelo @qa)
+### Gate: **CONCERNS** (Quinn, @qa, 2026-12-05, HEAD `41452ef`, base `e5db55a`)
+
+Status da story **não alterado** (está em "Ready", não em "InReview", e o AC8 segue aberto): `Done` só depois da conferência do CI do PR.
+
+- **Diff.** Só `e2e-public`, `e2e-cross-browser` e os dois passos "Install Chromium runtime" autenticados mudaram. Nomes de job, matriz, `needs`, `permissions`, `timeout-minutes` de job, `env`/`defaults` de job e os jobs `build`/`quality` intactos. O arquivo de guardrails só ganhou linhas: os 13 antigos não foram editados.
+- **Guardrails.** Rodando só o arquivo: `# pass 20`, `# fail 0`. Das 34 sabotagens do @qa (feitas em cópia fora do repositório), 17 morreram e 17 sobreviveram. Sobreviventes com risco: digest de outro manifesto com a tag certa (Q3), `options` com `--privileged`, `--network host` ou `--user 0` ao lado de `--user 1001` (Q5, Q6 e Q8), `continue-on-error` (Q18 e Q19), sintaxe de bash sem `shell: bash` (Q22 e Q23), `persist-credentials: true` (Q29), sem `node-version` (Q33) e webkit fora da matriz (Q34).
+- **Digest.** Reconferido no MCR: `sha256:6b3d024e…ef7f` (cabeçalho igual ao sha256 do corpo).
+- **CI (`workflow_dispatch` `47580234517`).** Reconferido no log:
+  - sem passo de instalação, sem `apt`, sem download de navegador;
+  - o digest certo é puxado nos 4 jobs;
+  - Public com 173 testes (169 ok, 4 pulados, mesma lista do `main`), smoke 3/3 nos três jobs, 0 instáveis;
+  - 12 jobs com os mesmos nomes do `main`;
+  - Node 22.18.0 do `setup-node`, shell `sh -e`;
+  - cache do npm em miss (outro caminho e gzip em vez de zstd).
+- **Medição do histórico.** Refeita inteira. A cauda bate: 7 passos lentos, 2 cancelamentos no limite e 5 sucessos de 423 a 931 s. Os "190 medidos" incluem 38 passos pulados; os executados são 152.
+- **Gates refeitos.** `lint` 0, `typecheck` 0, `npm test` 951/951 com piso OK.
+- **Achados.**
+  - Medium: REQ-RF2-01 (AC8 só em `workflow_dispatch`; condição de merge), TEST-RF2-02 (o guardrail (b) confere a tag, que o Docker ignora quando há digest) e MNT-RF2-03 (sem defesa contra bash no `sh` do contêiner).
+  - Low: TEST-RF2-04, TEST-RF2-05, PERF-RF2-06, DOC-RF2-07, SEC-RF2-08 (o runner monta `/var/run/docker.sock` no contêiner), REQ-RF2-09 e MNT-RF2-10.
+- **AC11 entregue.** O REL-004 em `docs/qa/gates/ITER-004-testes-e-ci-de-verdade.yml` ganhou o bloco `update_2026_12_05`, com o segundo cancelamento, a medição e o estado depois desta story; severidade e status mantidos, com a justificativa.
+- **Antes do merge:** conferir no run do PR os itens de `merge_conditions` do gate.
+
+Gate: CONCERNS → docs/qa/gates/REL-FIX-002-e2e-publicos-no-conteiner-oficial-do-playwright.yml
 
 ## Change Log
 
@@ -286,3 +308,4 @@ Nenhuma mutação sobreviveu. Mutação 8: para não tocar o `web/package-lock.j
 | 2026-12-05 | 0.4 | Validated GO (9/10) — Status: Draft → Ready. Decisões do @po: A (desvio aceito; B-04 reescrita pelo orquestrador depois do merge), B (`timeout-minutes: 20` aceito), C (backlog de atualização da imagem, linha pronta), D (30 execuções do webkit-smoke, tentativa 1, sem falha de provisionamento). Ajustes: "Problema" corrigido (ruleset não importado no GitHub); AC6(g) e mutação (10); AC8(g) e procedimento obrigatório de causa raiz com proibições; risco de cadeia de suprimentos; hipótese de caminhos em contêiner (não conferida); AC11 e "Acompanhamento" ligados às decisões. | @po (Pax) |
 | 2026-12-05 | 0.5 | Implementação pelo @devops: `e2e-public` e `e2e-cross-browser` no contêiner `mcr.microsoft.com/playwright:v1.61.1-resolute@sha256:6b3d024e…ef7f` com `--user 1001`, sem passo de instalação; caminhos de artefato e relatório JSON sem `${{ runner.temp }}` nesses dois jobs; `timeout-minutes: 20` nos passos de instalação dos jobs autenticados; 7 guardrails novos; 13 mutações mortas; gates verdes. AC1-AC7, AC9 e AC10 marcados; AC8 aguardando a primeira execução no PR; AC11 do @qa/@po. Status não alterado. | @devops |
 | 2026-12-05 | 0.6 | AC8 medido pelo @devops (via `gh api`, só leitura) na execução `workflow_dispatch` `47580234517` (branch, commit `9440300`, tentativa 1, `success`) contra o `main` `47577443408`: sem passo de instalação nem `apt`; "Initialize containers" 19-27 s; pull 15-17 s; mesmas contagens (173: 169 ok, 4 pulados; smoke 3/3), sem instáveis; mesmos 12 jobs; digest no log. Riscos do AC9(1) respondidos para esta execução; novo: shell `sh` no contêiner. AC8 **não marcado**: falta a execução do PR antes do merge. | @devops |
+| 2026-12-05 | 0.7 | QA Gate CONCERNS (sem bloqueador de código; merge condicionado à conferência do CI do PR, AC8). Status não alterado (estava "Ready", não "InReview"; AC8 aberto). AC11 entregue: bloco datado no REL-004 do gate ITER-004. | @qa |

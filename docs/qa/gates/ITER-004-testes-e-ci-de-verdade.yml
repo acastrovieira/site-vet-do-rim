@@ -378,6 +378,35 @@ issues:
       não as dependências apt), ou, para eliminar o apt, rodar os jobs de navegador no contêiner
       oficial mcr.microsoft.com/playwright fixado por digest e na mesma versão do pacote. Não instalar
       Playwright nem dependências fora do lockfile.
+    update_2026_12_05:
+      author: 'Quinn (@qa), gate da REL-FIX-002 (AC11)'
+      segundo_cancelamento: >-
+        Run 47388644139, tentativa 1, job 145236226857 "E2E Smoke (webkit-smoke)", 2026-12-04: passo "Install
+        webkit runtime" de 17:36:46 a 17:56:36 (1190 s), cancelled no limite de 20 min do job; na tentativa 2 o
+        mesmo passo levou 63 s. Com o de 2026-12-02 (job 143547095229, 1189 s), são dois cancelamentos pelo
+        limite do job, e não um.
+      medicao: >-
+        Reconferida pelo @qa com gh api (186 execuções do ci.yml, todas as tentativas): 152 passos "Install …
+        runtime" efetivamente executados (a story conta 190 porque inclui 38 passos pulados do E2E
+        Authenticated (local)); 131 até 45 s, 9 de 46-90 s, 2 de 91-180 s, 3 de 181-420 s e 7 acima de 420 s.
+        Dos 7, dois cancelados no limite (1190 e 1189 s) e cinco concluídos (931, 773, 652, 540 e 423 s). O
+        tempo está no download do apt (por exemplo "Fetched 35.1 MB in 12min 33s (46.6 kB/s)" no job
+        143803647343 e "Fetched 139 MB in 10min 7s (229 kB/s)" no 143625829162), em dois espelhos
+        (us-west-2.ec2 e azure). Nota: o job 143803647343 (E2E Public) terminou cancelled, mas por concurrency
+        (novo push às 21:52:30), não pelo limite; o passo de 773 s só o deixou longo o bastante para ser
+        atropelado. Conclusão da story aceita pelo @po: timeout curto, retry e cache não atacam o download lento.
+      estado_apos_rel_fix_002: >-
+        Na branch, ainda não mesclado. Os 4 checks públicos (E2E Public e os três E2E Smoke) rodam no contêiner
+        mcr.microsoft.com/playwright:v1.61.1-resolute@sha256:6b3d024e…ef7f com --user 1001 e sem passo de
+        instalação: o apt sai desses checks por construção. Uma execução por workflow_dispatch (47580234517)
+        sem apt nem download de navegador e com as mesmas contagens do main; a execução do PR ainda precisa ser
+        conferida. Os dois jobs autenticados continuam com install --with-deps (apt), agora com timeout-minutes:
+        20 no passo (falha cedo e com causa clara, não evita a lentidão), e não foram exercitados. Nova
+        dependência externa: pull da imagem no MCR (15-17 s, uma medida).
+      severidade: >-
+        Mantida medium e o status continua open: nada foi mesclado, os jobs autenticados seguem no apt e o
+        fechamento pede 30 execuções do webkit-smoke, tentativa 1, sem falha de provisionamento depois do merge
+        (decisão D do @po na REL-FIX-002). Gate da story: docs/qa/gates/REL-FIX-002-e2e-publicos-no-conteiner-oficial-do-playwright.yml.
   - id: MNT-003
     severity: low
     category: maintainability

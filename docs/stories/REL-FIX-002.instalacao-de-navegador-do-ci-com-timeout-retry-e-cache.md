@@ -129,8 +129,9 @@ O critério do plano é "webkit-smoke estável", e só se afirma observando exec
 - **Procedimento de troca de versão (AC5), com a saída real desta rodada:**
   1. `node -e "console.log(require('./web/package-lock.json').packages['node_modules/@playwright/test'].version)"` (hoje `1.61.1`);
   2. `curl -sS -D - -o m.json -H "Accept: application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json" https://mcr.microsoft.com/v2/playwright/manifests/v<versão>-resolute` e anotar `Docker-Content-Digest`; conferir com `sha256sum m.json` (hoje os dois dão `6b3d024edb132382b0064c4ca56abec52d5df95b93c63dd61a81d3a37abdef7f`);
-  3. trocar tag **e** digest em `container.image` dos dois jobs (`e2e-public`, `e2e-cross-browser`) do `ci.yml`;
-  4. `npm test` na raiz: o guardrail REL-FIX-002 (b) compara tag × lockfile e o (g) exige a mesma imagem nos dois jobs.
+  3. trocar **três pontos**: a tag e o digest em `container.image` dos dois jobs (`e2e-public`, `e2e-cross-browser`) do `ci.yml`, e a entrada `'<versão>': '<digest>'` na tabela `PLAYWRIGHT_IMAGE_DIGESTS` de `web/tests/unit/guardrails/ci-workflows.test.ts` (correção do gate, TEST-RF2-02);
+  4. `npm test` na raiz: o guardrail (b) compara tag × lockfile, o (b2) exige que a imagem dos dois jobs seja exatamente `v<versão do lockfile>-resolute@<digest da tabela>`, o (b3) recusa digest repetido entre versões e o (g) exige a mesma imagem nos dois jobs.
+  **O que os guardrails garantem e o que não garantem:** garantem a coerência entre lockfile, tag, digest do `ci.yml` e a tabela versionada. **Não** garantem que o digest da tabela é mesmo o do registro para aquela tag: isso só é conferido por quem roda o `curl` do passo 2 e, depois, pela linha `Digest:` do "Initialize containers" no log do CI. Com digest na referência, o Docker ignora a tag e puxa o que o digest diz. (A frase do AC5 "o guardrail (b) do AC6 é o que obriga isso" vale para a tag; o digest depende da tabela e do `curl`.)
   O mesmo procedimento está, resumido, no comentário junto ao `container:` dos dois jobs.
 - **AC4, motivo de os autenticados ficarem fora do contêiner, conferido no YAML:** `e2e-auth-local` roda `supabase start` e `supabase db reset --local` (`ci.yml:506-507`), que sobem contêineres no Docker do host; `e2e-auth-hosted` só roda com `needs.e2e-auth-hosted-gate.outputs.enabled == 'true'` (`ci.yml:592-593`), que depende de `vars.E2E_HOSTED_ENABLED`.
 - **Conferido por leitura (antes do primeiro push):**
@@ -139,6 +140,17 @@ O critério do plano é "webkit-smoke estável", e só se afirma observando exec
   - Passos dos dois jobs depois da mudança: `actions/checkout`, `actions/setup-node` (Node 22.18.0, `cache: npm`), `npm ci`, `actions/download-artifact`, `tar`, `node scripts/run-e2e-group.mjs` (só `node:*` e `scripts/lib/e2e-groups.mjs`; chama `node_modules/@playwright/test/cli.js` com `process.execPath`), `node scripts/e2e-report-summary.mjs` (só `node:fs`) e, em `e2e-public`, `actions/upload-artifact` de `web/playwright-report` (caminho relativo ao workspace; o reporter `html` grava em `playwright-report` no diretório corrente, `docs/src/test-reporters-js.md:224` do Playwright, e o `run-e2e-group.mjs` roda o Playwright com `cwd` em `web/`). O `webServer` do Playwright chama `npm run start` (`next start`). Nenhum passo usa `apt`, `sudo`, `docker` nem ferramenta do runner além de `tar`.
   - No CI (`CI` definido), `localChromiumChannel` é `undefined` (`web/playwright.config.ts:7`): o Chromium usado é o do Playwright (o da imagem), não o canal `chrome`.
 - **Só a primeira execução no PR vai dizer** (riscos em Medições, AC9).
+
+### Correções do gate REL-FIX-002 (iteração 1, CONCERNS; @devops, 2026-12-05)
+
+Fonte: `docs/qa/gates/REL-FIX-002-e2e-publicos-no-conteiner-oficial-do-playwright.yml`. Não tratados aqui, por decisão do orquestrador: TEST-RF2-05 e PERF-RF2-06 (backlog/acompanhamento), REQ-RF2-09 (status, do @po/@qa) e REQ-RF2-01 (AC8 no PR).
+
+- **MNT-RF2-03 (shell).** `defaults.run.shell: bash` nos dois jobs em contêiner, com `working-directory: web` mantido como primeira chave de `defaults.run` (assim o regex do guardrail antigo REL-001, que procura `run:` seguido de `working-directory: web`, continua reconhecendo esses jobs). Guardrail novo exige `shell: bash` e `working-directory: web`. **bash na imagem, conferido no registro (sem Docker):** manifesto amd64 `sha256:e12c0e7c…` (sha256 do corpo igual); `config` `sha256:07f4fb07…` (`Cmd: ["/bin/bash"]`, `Env` com `PLAYWRIGHT_BROWSERS_PATH=/ms-playwright`; a 1ª camada é a base Ubuntu 26.04, "rockcraft"); camada base `sha256:b2023071…` (39,9 MB, sha256 do arquivo igual) listada com `tar -tzv`: `usr/bin/bash`, `usr/bin/dash`, `usr/bin/sh -> dash`, `usr/bin/tar`, `usr/bin/gzip`, `bin -> usr/bin`. As outras 4 camadas foram listadas (2 delas em fluxo, sem conferir o sha256 do download): nenhuma tem *whiteout* (`.wh.`) de `bash`, `tar` ou `gzip` em `usr/bin`. Pelo `Dockerfile.resolute`, nada remove o bash. Como o bash existe na imagem, o `sh -e {0}` do log não se explica por falta dele; o motivo exato da escolha do runner não foi conferido. Que os passos rodam de fato em bash, **só o próximo CI confirma** (linha `shell:` com `bash` no log de cada `run:`).
+- **TEST-RF2-02 (digest).** Tabela `PLAYWRIGHT_IMAGE_DIGESTS` no arquivo de guardrails, hoje `'1.61.1': 'sha256:6b3d024e…ef7f'` (o digest do AC1(b)). Guardrail (b2): (i) a versão do lockfile tem entrada (senão a mensagem ensina o `curl` e manda acrescentar a entrada e trocar tag e digest); (ii) a imagem dos dois jobs é exatamente `mcr.microsoft.com/playwright:v<versão do lockfile>-resolute@<digest da tabela>`. Guardrail (b3): nenhum digest repetido entre versões. Ver "O que os guardrails garantem" no procedimento acima. Comentário do `ci.yml` atualizado com os três pontos.
+- **TEST-RF2-04 (options).** O guardrail (c) passou a exigir `options` **exatamente** `--user 1001`.
+- **DOC-RF2-07 (números).** Corrigido em Medições, AC1(d). O número da seção "Evidência medida" e do Change Log 0.3 (texto do @sm) fica como está; vale a correção do gate: 152 passos executados, 131 em até 45 s.
+- **SEC-RF2-08 (socket do Docker).** O runner monta `/var/run/docker.sock` no contêiner do job por conta própria, sem nada no `ci.yml` pedir: no run `47580234517`, o `docker create` do "Initialize containers" traz `-v "/var/run/docker.sock":"/var/run/docker.sock"` (linha 73 do log do job `145863095382`, 23:04:04.058Z; linha 72 dos jobs `145863095369`, 23:04:04.213Z, `145863095949`, 23:04:06.232Z, e `145863095431`, 23:04:03.960Z). Não é piora: antes, o mesmo código (`npm ci`, Playwright, `next start`) rodava direto na VM, com o usuário do runner, que nos runners hospedados tem `sudo` sem senha (era o que o `apt` do `install --with-deps` usava; documentação do GitHub, não reconferida nesta rodada). Se o uid 1001 dentro do contêiner consegue usar o socket não foi conferido. Nenhuma ação de código.
+- **MNT-RF2-10 (`matrix.browser`).** Mantido (AC2), com comentário de uma linha na matriz: não é mais lido por nenhum passo e fica como rótulo.
 
 ## Testing
 
@@ -168,8 +180,8 @@ O critério do plano é "webkit-smoke estável", e só se afirma observando exec
 
 | Arquivo | Mudança |
 |---|---|
-| `.github/workflows/ci.yml` | `container:` (imagem por tag e digest, `--user 1001`) em `e2e-public` e `e2e-cross-browser`; passos de instalação removidos; artefato em caminho relativo ao workspace e `PLAYWRIGHT_JSON_REPORT` no `run:`; `timeout-minutes: 20` nos passos de instalação dos jobs autenticados; comentário de manutenção |
-| `web/tests/unit/guardrails/ci-workflows.test.ts` | 7 guardrails novos REL-FIX-002: (a), (b), (c), (d), (e), (g) e caminhos no contêiner |
+| `.github/workflows/ci.yml` | `container:` (imagem por tag e digest, `--user 1001`) em `e2e-public` e `e2e-cross-browser`; passos de instalação removidos; artefato em caminho relativo ao workspace e `PLAYWRIGHT_JSON_REPORT` no `run:`; `timeout-minutes: 20` nos passos de instalação dos jobs autenticados; comentário de manutenção (três pontos da troca de versão); `defaults.run.shell: bash` nos dois jobs em contêiner; comentário sobre `matrix.browser` |
+| `web/tests/unit/guardrails/ci-workflows.test.ts` | 10 guardrails novos REL-FIX-002: (a), (b), (b2) e (b3) com a tabela `PLAYWRIGHT_IMAGE_DIGESTS`, (c) com `options` exato, (d), (e), (g), caminhos no contêiner e `shell: bash` |
 | `docs/stories/REL-FIX-002.instalacao-de-navegador-do-ci-com-timeout-retry-e-cache.md` | Dev Notes ("Implementação"), Medições, Dev Agent Record, File List, Change Log, checkboxes |
 
 ## Medições
@@ -181,7 +193,7 @@ Registros do @devops em 2026-12-05 (implementação; cada item é uma execução
 - **(a) Versão do pacote.** `grep -n -A1 '"node_modules/@playwright/test"' web/package-lock.json` → `1776: "node_modules/@playwright/test": {` / `1777: "version": "1.61.1"`. `playwright` e `playwright-core` também `1.61.1` (`web/package-lock.json:8189-8190` e `:8208-8209`).
 - **(b) Digest no MCR.** `curl -sS -D headers.txt -o m.json -H "Accept: application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json" https://mcr.microsoft.com/v2/playwright/manifests/v1.61.1-resolute` → `HTTP/2 200`, `content-type: application/vnd.docker.distribution.manifest.list.v2+json`, `docker-content-digest: sha256:6b3d024edb132382b0064c4ca56abec52d5df95b93c63dd61a81d3a37abdef7f`; `sha256sum m.json` → `6b3d024edb132382b0064c4ca56abec52d5df95b93c63dd61a81d3a37abdef7f`. **Igual** ao valor esperado. Entradas do índice: `sha256:e12c0e7ccbb1ab2193f58fa419b5554ba6ea0ed32ca00ccec12fdd703ee6c8cc` (linux/amd64) e `sha256:c695f09e465df5ba311b6ed4150734a5f66148861f42cc56d86f78472530cd28` (linux/arm64).
 - **(c) Linhas do `ci.yml` antes da mudança** (`git show HEAD~1:.github/workflows/ci.yml`, commit pai do da implementação): `e2e-public` `:300`, instalação `:329-330`; `e2e-cross-browser` `:360`, instalação `:398-401`; `e2e-auth-local` `:428`, instalação `:474-476`; `e2e-auth-hosted` `:574`, instalação `:631-632` (iguais às da story). **Depois:** `e2e-public` `:300`, `container:` `:312-314`; `e2e-cross-browser` `:368`, `container:` `:380-382`; `e2e-auth-local` `:442`, passo `:489-492` (`timeout-minutes: 20` em `:491`); `e2e-auth-hosted` `:590`, passo `:648-650` (`timeout-minutes: 20` em `:649`).
-- **(d) Amostra do método da evidência** (`gh api`, só leitura): `repos/acastrovieira/site-vet-do-rim/actions/runs/47388644139/attempts/1/jobs` → job `145236226857` "E2E Smoke (webkit-smoke)" `cancelled`, passo "Install webkit runtime" de `2026-12-04T17:36:46Z` a `17:56:36Z`, `cancelled`; `.../runs/46905488168/attempts/1/jobs` → job `143547095229` "E2E Smoke (webkit-smoke)" `cancelled`, "Install webkit runtime" de `2026-12-02T14:42:42Z` a `15:02:31Z`, `cancelled`; `.../actions/jobs/143815267143` → "E2E Smoke (firefox-smoke)" `success`, "Install firefox runtime" de `21:54:04Z` a `22:09:35Z` (931 s). A contagem completa dos 190 passos **não** foi refeita nesta rodada.
+- **(d) Amostra do método da evidência** (`gh api`, só leitura): `repos/acastrovieira/site-vet-do-rim/actions/runs/47388644139/attempts/1/jobs` → job `145236226857` "E2E Smoke (webkit-smoke)" `cancelled`, passo "Install webkit runtime" de `2026-12-04T17:36:46Z` a `17:56:36Z`, `cancelled`; `.../runs/46905488168/attempts/1/jobs` → job `143547095229` "E2E Smoke (webkit-smoke)" `cancelled`, "Install webkit runtime" de `2026-12-02T14:42:42Z` a `15:02:31Z`, `cancelled`; `.../actions/jobs/143815267143` → "E2E Smoke (firefox-smoke)" `success`, "Install firefox runtime" de `21:54:04Z` a `22:09:35Z` (931 s). A contagem completa **não** foi refeita pelo @devops. O @qa a refez no gate (DOC-RF2-07): os "190 passos" e "169 em até 45 s" da seção "Evidência medida" (texto do @sm, não reescrito aqui) contam 38 passos "Install Chromium runtime" do job autenticado local que foram pulados (`skipped`); executados de fato foram **152**, com **131** em até 45 s; a cauda (7 lentos, 2 cancelados no limite, 5 sucessos de 423 a 931 s) não muda.
 - Nenhum `playwright install` foi executado.
 
 ### AC7 — prova por mutação (uma por vez, só `web/tests/unit/guardrails/ci-workflows.test.ts`)
@@ -205,6 +217,32 @@ Linha de base no código final: `# pass 20`, `# fail 0` (13 existentes + 7 novos
 | 11c | `tar` de `e2e-cross-browser` lendo `../web-build/web-build.tgz` (caminho relativo diferente do download) | pass 19 / fail 1 | "jobs em contêiner sem ${{ runner.temp }}…" |
 
 Nenhuma mutação sobreviveu. Mutação 8: para não tocar o `web/package-lock.json` do repositório, o teste rodou numa cópia mínima fora do repositório (os arquivos que ele lê: `.github/workflows/`, `.github/rulesets/`, `docs/runbooks/iter-004-ativacao-ci-staging.md`, `web/scripts/lib/db-types.mjs`, `web/scripts/predeploy-check.mjs`, o próprio teste e o lockfile com a versão alterada). Controle: a mesma cópia com o lockfile original dá `# pass 20`, `# fail 0`; `git diff --stat -- web/package-lock.json` vazio.
+
+**Rodada 2 (correções do gate, 2026-12-05), sobre o commit `6728f81`.** Base: `# pass 23`, `# fail 0` (13 antigos + 10 novos). Mesmo método: uma sabotagem por vez; `ci.yml`/arquivo de guardrails restaurados com `git checkout --` e `git diff --stat` vazio depois de cada uma; as que mexem no lockfile rodaram numa cópia mínima fora do repositório (controle da cópia: 23/0; `git status` do repositório vazio). As 12 da rodada 1 foram refeitas (a 11b, que só mexia no `env:`, não foi repetida).
+
+| # | Sabotagem | Resultado | Teste(s) que falharam |
+|---|---|---|---|
+| 1 | tag `v1.61.0` | 21/2 | (b), (b2) |
+| 2 | sem digest | 20/3 | (a), (b), (b2) |
+| 3 | digest com 63 hex | 20/3 | (a), (b), (b2) |
+| 4 | sem `options` (`e2e-public`) | 22/1 | (c) |
+| 5 | instalação de volta (`e2e-cross-browser`) | 21/2 | (d), (e) |
+| 6 | sem `container` (`e2e-public`) | 18/5 | (a), (b), (c), (g), (b2) |
+| 7 | sem `timeout-minutes` (`e2e-auth-hosted`) | 22/1 | (e) |
+| 8 | lockfile `1.62.0` sem entrada na tabela (cópia) | 21/2 | (b), (b2) |
+| 9 | `-noble` no lugar de `-resolute` | 20/3 | (a), (b), (b2) |
+| 10 | digest de outro manifesto só no `e2e-cross-browser` | 21/2 | (g), (b2) |
+| 11 | mistura `${{ runner.temp }}` de volta (`e2e-public`) | 22/1 | caminhos no contêiner |
+| 11c | `tar` de outro caminho relativo | 22/1 | caminhos no contêiner |
+| N1 | Q3 do @qa: tag `v1.61.1-resolute` com o digest do `-noble` (`sha256:5b8f294a…7e48`), nos dois | 22/1 | (b2) |
+| N2 | lockfile e tag `1.62.0`, digest antigo, sem entrada na tabela (cópia) | 22/1 | (b2) |
+| N3 | entrada `1.62.0` na tabela copiando o digest da `1.61.1` | 22/1 | (b3) |
+| N4 | sem `shell: bash` (`e2e-cross-browser`) | 22/1 | `defaults.run.shell: bash` |
+| N5 | `shell: sh` (`e2e-public`) | 22/1 | `defaults.run.shell: bash` |
+| N6 | `options: --user 1001 --privileged` (`e2e-public`) | 22/1 | (c) |
+| N7 | `options: --user 1001 --user 0` (`e2e-cross-browser`) | 22/1 | (c) |
+
+Nenhuma sobreviveu. Na primeira tentativa, a N5 "sobreviveu" por erro do meu script de mutação: o primeiro `        shell: bash` do `ci.yml` é o do job `edge-contract`, não o de `e2e-public`. Com o alvo corrigido (a linha do comentário junto ao `shell`), a N4 e a N5 morrem. A N4 da primeira tentativa também tinha atingido o job errado (`e2e-public` em vez de `e2e-cross-browser`) e falhou no mesmo teste.
 
 ### AC8 — CI real do PR
 
@@ -257,7 +295,8 @@ Nenhuma mutação sobreviveu. Mutação 8: para não tocar o `web/package-lock.j
 - `npm run lint` → código 0, sem saída de erro.
 - `npm run typecheck` → código 0.
 - `npm test` → código 0: 89 arquivos, `tests 951`, `pass 951`, `fail 0`, `skipped 0`; "Piso de cobertura: OK." (`web/tests/coverage-floor.json` não mexido). O arquivo de guardrails passou de 13 para 20 testes.
-- `npm run check:predeploy` → código 0, "Predeploy check completed.": verificações de cadeia de suprimentos, migrations, Edge, auditoria de dependências (com rede, pelo proxy do ambiente), lint, typecheck, `npm test` (951/951), `npm run build` e o grupo E2E `public` (`173` testes: `169 passed`, `4 skipped`, 4,1 min). Ressalva: esse E2E local roda **fora** do contêiner, com o Google Chrome do ambiente (canal `chrome`, porque `CI` não está definido); não prova nada sobre a imagem, só que os specs e o build seguem verdes.
+- **Rodada 2 (correções do gate, commit `6728f81`):** `npm run lint` código 0; `npm run typecheck` código 0; `npm test` código 0, 89 arquivos, `tests 954`, `pass 954`, `fail 0`, `skipped 0`, "Piso de cobertura: OK." (arquivo de guardrails: 23 testes). YAML: `yaml` 2.9.0, `parseDocument` com 0 erros e 0 avisos; `defaults` e `container` dos dois jobs conferidos no objeto. `check:predeploy` não foi refeito nesta rodada.
+- `npm run check:predeploy` (rodada 1) → código 0, "Predeploy check completed.": verificações de cadeia de suprimentos, migrations, Edge, auditoria de dependências (com rede, pelo proxy do ambiente), lint, typecheck, `npm test` (951/951), `npm run build` e o grupo E2E `public` (`173` testes: `169 passed`, `4 skipped`, 4,1 min). Ressalva: esse E2E local roda **fora** do contêiner, com o Google Chrome do ambiente (canal `chrome`, porque `CI` não está definido); não prova nada sobre a imagem, só que os specs e o build seguem verdes.
 
 ## Dev Agent Record
 
@@ -269,6 +308,7 @@ Nenhuma mutação sobreviveu. Mutação 8: para não tocar o `web/package-lock.j
 - Caminhos nos jobs em contêiner sem `${{ runner.temp }}` (Dev Notes, "Implementação").
 - Mutação 8 numa cópia mínima fora do repositório, para não alterar o `web/package-lock.json`.
 - AC8 medido em `workflow_dispatch` e não marcado: o AC pede o CI do PR.
+- Correções do gate (iteração 1): MNT-RF2-03, TEST-RF2-02, TEST-RF2-04, DOC-RF2-07, SEC-RF2-08 e MNT-RF2-10 (Dev Notes, "Correções do gate"); bash na imagem conferido no registro, por listagem das camadas.
 - Status da story não alterado (fica com quem conduz o ciclo: orquestrador/@qa).
 
 
@@ -309,3 +349,4 @@ Gate: CONCERNS → docs/qa/gates/REL-FIX-002-e2e-publicos-no-conteiner-oficial-d
 | 2026-12-05 | 0.5 | Implementação pelo @devops: `e2e-public` e `e2e-cross-browser` no contêiner `mcr.microsoft.com/playwright:v1.61.1-resolute@sha256:6b3d024e…ef7f` com `--user 1001`, sem passo de instalação; caminhos de artefato e relatório JSON sem `${{ runner.temp }}` nesses dois jobs; `timeout-minutes: 20` nos passos de instalação dos jobs autenticados; 7 guardrails novos; 13 mutações mortas; gates verdes. AC1-AC7, AC9 e AC10 marcados; AC8 aguardando a primeira execução no PR; AC11 do @qa/@po. Status não alterado. | @devops |
 | 2026-12-05 | 0.6 | AC8 medido pelo @devops (via `gh api`, só leitura) na execução `workflow_dispatch` `47580234517` (branch, commit `9440300`, tentativa 1, `success`) contra o `main` `47577443408`: sem passo de instalação nem `apt`; "Initialize containers" 19-27 s; pull 15-17 s; mesmas contagens (173: 169 ok, 4 pulados; smoke 3/3), sem instáveis; mesmos 12 jobs; digest no log. Riscos do AC9(1) respondidos para esta execução; novo: shell `sh` no contêiner. AC8 **não marcado**: falta a execução do PR antes do merge. | @devops |
 | 2026-12-05 | 0.7 | QA Gate CONCERNS (sem bloqueador de código; merge condicionado à conferência do CI do PR, AC8). Status não alterado (estava "Ready", não "InReview"; AC8 aberto). AC11 entregue: bloco datado no REL-004 do gate ITER-004. | @qa |
+| 2026-12-05 | 0.7 | Correções do gate CONCERNS (iteração 1) pelo @devops: `shell: bash` nos jobs em contêiner (MNT-RF2-03; bash conferido nas camadas da imagem); tabela versão → digest e guardrails (b2)/(b3) (TEST-RF2-02); `options` exato (TEST-RF2-04); números do histórico corrigidos onde o @devops escreve (DOC-RF2-07); socket do Docker registrado (SEC-RF2-08); comentário de `matrix.browser` (MNT-RF2-10). 19 mutações mortas; 954/954. AC8 segue aberto. | @devops |

@@ -271,6 +271,18 @@ history:
     head: 4c86a4b
     updated: '2026-12-02T23:40:00Z'
     result: 'CLIN-007 e CLIN-008 fechados na tela de IRIS (autorização do dono). Novos CLIN-009 (high, pré-existente, outras telas), CLIN-010 e DOC-007 (low). REL-005 e TEST-005 seguem abertos.'
+  - post_gate_verification: 'CLIN-009 (B-01 do plano de conclusão)'
+    verdict_unchanged: CONCERNS
+    head: efa14ab
+    fix_commit: a0b6b1f
+    updated: '2026-12-05'
+    result: 'CLIN-009 fechado para controle de peso e IRA (antes falha / depois passa, por campo, no Chrome). Segue aberto em PacienteForm idade_anos/idade_meses; contido em Dieta, Fluidoterapia e Reposição legado. Veredito da story inalterado (REL-005 e TEST-005 abertos).'
+  - post_gate_verification: 'CLIN-009, idade do PacienteForm (LAB-FIX-002)'
+    verdict_unchanged: CONCERNS
+    head: abb9364
+    fix_commit: 1f6ee14
+    updated: '2026-12-05'
+    result: 'Idade em anos e meses do PacienteForm fechada (antes falha / depois passa, por campo, no Chrome). CLIN-009 segue partially_closed só pelas 3 calculadoras contidas. Veredito da story inalterado (REL-005 e TEST-005 abertos).'
 
 # ---------------------------------------------------------------------------
 # Iteração 1 (df056b8), preservada sem alteração de conteúdo. O status_reason original:
@@ -565,7 +577,11 @@ issues:
     owner: '@dev (correção) + @ux-design-expert (placeholders); priorização pelo dono via @po/@sm'
     blocking: false
     blocks_this_story: false
-    status: open
+    status: partially_closed
+    status_history:
+      - { date: '2026-12-02', status: open, by: 'Quinn (@qa)', note: 'aberto na iteração 3' }
+      - { date: '2026-12-05', status: partially_closed, by: 'Quinn (@qa)', note: 'fechado para controle de peso e IRA (a0b6b1f); ver verification_2026_12_05 e remaining' }
+      - { date: '2026-12-05', status: partially_closed, by: 'Quinn (@qa)', note: 'idade do PacienteForm fechada pela LAB-FIX-002 (1f6ee14, 4bd7ff4); ver verification_2026_12_05_lab_fix_002 e state_update no remaining. Seguem contidas Dieta, Fluidoterapia e Reposição legado' }
     opened_in: 'iteração 3'
     preexisting: true
     finding: >-
@@ -584,6 +600,72 @@ issues:
       Story própria reaproveitando web/src/lib/forms/decimal-input.ts (type=text + inputMode=decimal + leitor estrito)
       em IRA, controle de peso e PacienteForm primeiro; contidas junto da homologação. E2E com pressSequentially("4,5")
       e ("1,5"). Atualizar o exemplo do Field (DOC-007).
+    closed_partially_in: 'a0b6b1f (2026-12-03, Story ITER-005, Change Log 0.5.5), verificado pelo @qa em 2026-12-05 sobre efa14ab'
+    verification_2026_12_05:
+      scope: >-
+        Verificação independente pós-gate (plano de conclusão, B-01). Código de produção dos 2 componentes e de
+        decimal-input.ts/ira-form.ts idêntico entre a0b6b1f e efa14ab (git diff vazio nesses arquivos). "Antes" = a0b6b1f^
+        (ca43fb8) num git worktree descartável, com os testes de a0b6b1f copiados; "depois" = efa14ab. Chrome real
+        (projeto chromium, canal chrome), digitação tecla a tecla (pressSequentially), dados sintéticos.
+      result: 'PASS para controle de peso e IRA: antes falha, depois passa, por campo.'
+      after:
+        - 'npm test (raiz): 920/920 pass, 0 fail, piso de cobertura OK; npm run lint e npm run typecheck exit 0.'
+        - 'node --test tests/unit/clin009-virgula-peso-ira.test.ts tests/unit/guardrails/field-e-graficos.test.ts: 11/11 pass.'
+        - 'playwright tools-functional.spec.ts -g "weight control" (repo, sem alteração): 2/2 pass, incluindo o caso CLIN-009.'
+        - >-
+          Spec descartável do @qa (fora do repo, 19 casos), mesma em antes e depois: 19/19 pass. Peso: "4,5" -> 4.5,
+          "12,25" -> 12.25, "0,8" -> 0.8 gravados; "4,5,1", "4,5kg", "-4,5" com aria-invalid e nada gravado. IRA,
+          componente real IRACalculator montado numa página de harness só no worktree (sem o VetOnlyGate): creat "1,5"
+          -> Grau I e "2,1" -> Grau II; creat "1,5,2", "3,8 mg/dL", "1e" com erro no campo e sem resultado; prevCreat
+          "1,8" (creat 2.1, 24 h) -> "Δ creatinina = 0.30 mg/dL em 24h"; hours "36,5" (Δ 0,4) -> "em 36.5h", dentro de
+          48 h; prevCreat e hours com "1,2,3", "24h", "1e" -> "Resultado não é válido" com aria-invalid e sem resultado.
+      before:
+        - >-
+          Mesma spec descartável em a0b6b1f^: 16 de 19 falham. As 3 que passam são entradas que o type=number já
+          esvaziava ("4,5,1" e "-4,5" no peso, "1e" na creatinina). Valores medidos no Chrome: peso "4,5" -> input "45",
+          gravado 45; "0,8" -> 8 gravado; "4,5kg" -> 45 gravado; "12,25" -> 1225 recusado. IRA: creat "1,5" -> 15,
+          "2,1" -> 21, "1,5,2" -> 152 e "3,8 mg/dL" -> 38, todos exibidos como "Grau V — Azotemia crítica" sem aviso;
+          prevCreat "1,8" -> 18 e hours "36,5" -> 365 descartam o critério de Δ ("Não foi possível classificar").
+        - 'tools-functional.spec.ts de a0b6b1f sobre a0b6b1f^: o caso CLIN-009 do peso falha (o campo era spinbutton, não textbox); o caso antigo do peso passa.'
+        - >-
+          Unitários de a0b6b1f sobre a0b6b1f^: 3 de 11 falham (clin009-virgula-peso-ira.test.ts por ira-form.ts
+          inexistente, AC7 da IRA e o guardrail "não usam type=number" por ControlePesoTool.tsx). A falha do arquivo
+          clin009 é estrutural (módulo ausente); a prova de comportamento do "antes" é a do navegador acima.
+      ira_real_browser_coverage: >-
+        Nenhum spec do repositório digita na IRA com sessão: tools-functional.spec.ts, accessibility-keyboard.spec.ts e
+        a11y-scenarios.ts só abrem /ferramentas/injuria-renal-aguda anônimo (gate bloqueado), e o grupo
+        authenticated-local (auth, lab-crud, local-extraction-auth, reposicao-eletrolitica-autenticado) não toca a IRA. O
+        stack Supabase local não pôde subir aqui (sem daemon Docker). A vírgula na IRA ficou provada no componente real em
+        Chrome via harness descartável e, no repositório, só por unitário (ira-form.ts) e pelo guardrail de markup (sem
+        type=number nem parseFloat em IRACalculator.tsx). Lacuna de teste de regressão, low: o VetOnlyGate não toca os
+        campos e o guardrail pega a volta de type=number/parseFloat, mas nenhum teste do repositório exercita o
+        handleSubmit da IRA no navegador; recomenda-se E2E autenticado local com pressSequentially("1,5") na IRA (@dev).
+    verification_2026_12_05_lab_fix_002:
+      scope: >-
+        Gate da LAB-FIX-002 (head abb9364, base 5587333). Idade em anos e em meses do PacienteForm. Worktrees
+        descartáveis, Chrome real 158 com o PacienteForm.tsx do HEAD sem alteração (blob 8608e80a), substituídos só
+        next/navigation, next/link e a rede. Dados sintéticos.
+      result: 'PASS para idade_anos e idade_meses do PacienteForm: antes falha, depois passa, por campo.'
+      after:
+        - 'npm test (raiz): 927/927, piso OK; lint e typecheck exit 0; check:audit PASS.'
+        - 'tests/unit/paciente-form-idade.test.ts: 7/7. Leitura antiga só em anos: 2 falhas; só em meses: 2 falhas; formulário da base: 2 falhas.'
+        - 'Chrome: anos "1,5" e meses "1,5" ficam no campo com erro, aria-invalid e foco, sem POST; "7" -> idade_anos 7; branco -> null; 0 anos + 6 meses válido; "41" e meses "12" recusados; peso "4,5" -> 4.5.'
+      before:
+        - 'Chrome, PacienteForm.tsx de 5587333: anos "1,5" vira "15" e sai no POST com idade_anos 15, sem aviso; meses "1,5" vira "15", barrado só pela validação nativa, sem erro no campo.'
+      open_points: 'E2E com sessão (lab-crud.spec.ts) não executado aqui; AC8c da LAB-FIX-002 é do dono. TEST-LF2-01 (pré-existente, "13.1 kg" no lab-crud.spec.ts:129) precisa de correção antes da A-09.'
+    remaining:
+      - { where: 'PacienteForm.tsx peso_atual (/lab)', state: closed, ref: 'web/src/app/lab/pacientes/novo/PacienteForm.tsx:304-307, :81', note: 'type=text + inputMode=decimal + readPesoPaciente (LAB-FIX-001)' }
+      - where: 'PacienteForm.tsx idade_anos e idade_meses (/lab)'
+        state: open
+        ref: 'web/src/app/lab/pacientes/novo/PacienteForm.tsx:272-279, :288-295 (type=number), :100-101 (Number)'
+        note: >-
+          Markup isolado no Chrome (2026-12-05): "1,5" -> "15", "2,5" -> "25", "0,5" -> "05". Em anos, 15 e 25 cabem no
+          0–40 inteiro da API (web/src/app/api/pets/route.ts:70) e seriam gravados sem aviso; em meses a API recusa > 11.
+          Destino: story própria do resto do CLIN-009 (ou ITER-005.1, /lab), com teste antes/depois.
+        state_update: { date: '2026-12-05', state: closed, by: 'Quinn (@qa)', story: 'LAB-FIX-002', commits: '1f6ee14, 0ce59c0, 4bd7ff4', gate: 'docs/qa/gates/LAB-FIX-002-idade-do-paciente-so-inteiro.yml', note: 'type=text + inputMode=numeric + readIdadeAnos/readIdadeMeses (inteiro estrito, anos 0–40, meses 0–11), erro no campo e bloqueio antes do envio. Ver verification_2026_12_05_lab_fix_002' }
+      - { where: 'DietaRenalCalculator.tsx (1 campo)', state: contained, ref: 'web/src/components/ferramentas/DietaRenalCalculator.tsx:298 (type=number), :221, :236 (parseFloat)', note: 'componente não montado: /ferramentas/dieta-renal renderiza só ClinicalReviewNotice + noindex; corrigir junto da homologação' }
+      - { where: 'FluidoterapiaCalculator.tsx (3 campos)', state: contained, ref: 'web/src/components/ferramentas/FluidoterapiaCalculator.tsx:354, :410, :420 (type=number), :321-323 (parseFloat/parseInt)', note: 'componente não montado: /ferramentas/fluidoterapia renderiza só ClinicalReviewNotice + noindex; corrigir junto da homologação' }
+      - { where: 'ReposicaoEletroliticaLegado.tsx (10 campos)', state: contained, ref: 'web/src/components/ferramentas/ReposicaoEletroliticaLegado.tsx:89-381 (type=number), :74-78, :189-191, :256-258, :312, :364 (parseFloat)', note: 'legado não montado; a interface nova ReposicaoEletroliticaCalculator.tsx:196 já usa type=text + inputMode=decimal (HOMOL-001 AC16/AC20), também não montada; a rota segue com ClinicalReviewNotice + noindex' }
   - id: CLIN-010
     severity: low
     category: clinical

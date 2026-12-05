@@ -10,7 +10,13 @@ import {
   isMutationOutcomeAmbiguous,
   requestJsonMutation,
 } from '@/lib/client-mutation'
-import { readPesoPaciente } from '@/lib/forms/paciente-form'
+import {
+  juntarDadosFisicosPaciente,
+  readIdadeAnos,
+  readIdadeMeses,
+  readPesoPaciente,
+  type CampoDadoFisico,
+} from '@/lib/forms/paciente-form'
 
 const especies = [
   { value: 'canino', label: 'Canino (Cão)' },
@@ -47,7 +53,11 @@ export function PacienteForm({ tutores, defaultTutorId }: Props) {
   const [submissionLocked, setSubmissionLocked] = useState(false)
   const [requiresVerification, setRequiresVerification] = useState(false)
   const submitInFlightRef = useRef(false)
-  const [pesoErro, setPesoErro] = useState<string | null>(null)
+  const [erros, setErros] = useState<Partial<Record<CampoDadoFisico, string>>>({})
+
+  function limparErro(campo: CampoDadoFisico) {
+    if (erros[campo]) setErros(atual => ({ ...atual, [campo]: undefined }))
+  }
 
   const temTutores = tutores.length > 0
 
@@ -78,28 +88,34 @@ export function PacienteForm({ tutores, defaultTutorId }: Props) {
       return
     }
 
-    const peso = readPesoPaciente(fd.get('peso_atual') as string)
-    if (peso.kind === 'invalid') {
-      setPesoErro(peso.message)
-      form.querySelector<HTMLInputElement>('#peso_atual')?.focus()
-      toast({ type: 'warning', title: 'Revise o peso', message: peso.message })
+    // Idade e peso são lidos aqui, antes de travar o envio: com `noValidate` e campos de
+    // texto, o bloqueio de valor inválido vem só deste leitor (LAB-FIX-001 e LAB-FIX-002).
+    const fisicos = juntarDadosFisicosPaciente({
+      idade_anos: readIdadeAnos(fd.get('idade_anos') as string),
+      idade_meses: readIdadeMeses(fd.get('idade_meses') as string),
+      peso_atual: readPesoPaciente(fd.get('peso_atual') as string),
+    })
+    if (!fisicos.ok) {
+      setErros(fisicos.erros)
+      form.querySelector<HTMLInputElement>(`#${fisicos.primeiroInvalido}`)?.focus()
+      toast({
+        type: 'warning',
+        title: fisicos.primeiroInvalido === 'peso_atual' ? 'Revise o peso' : 'Revise a idade',
+        message: fisicos.erros[fisicos.primeiroInvalido],
+      })
       return
     }
-    setPesoErro(null)
+    setErros({})
     if (submitInFlightRef.current) return
     submitInFlightRef.current = true
     setSubmissionLocked(true)
 
-    const idadeAnosRaw = fd.get('idade_anos') as string
-    const idadeMesesRaw = fd.get('idade_meses') as string
     const payload = {
       nome,
       tutor_id,
       especie,
       raca: (fd.get('raca') as string)?.trim() || null,
-      idade_anos: idadeAnosRaw ? Number(idadeAnosRaw) : null,
-      idade_meses: idadeMesesRaw ? Number(idadeMesesRaw) : null,
-      peso_atual: peso.kind === 'value' ? peso.value : null,
+      ...fisicos.valores,
       status_paciente: (fd.get('status_paciente') as string) || 'ativo',
     }
 
@@ -271,13 +287,20 @@ export function PacienteForm({ tutores, defaultTutorId }: Props) {
             <input
               id="idade_anos"
               name="idade_anos"
-              type="number"
-              min={0}
-              max={40}
-              step={1}
+              type="text"
+              inputMode="numeric"
+              autoComplete="off"
               placeholder="0"
+              aria-invalid={erros.idade_anos ? true : undefined}
+              aria-describedby={erros.idade_anos ? 'idade_anos-erro' : undefined}
+              onChange={() => limparErro('idade_anos')}
               className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
             />
+            {erros.idade_anos && (
+              <p id="idade_anos-erro" role="alert" className="mt-1 text-xs font-medium text-red-700 dark:text-red-300">
+                {erros.idade_anos}
+              </p>
+            )}
           </div>
 
           <div>
@@ -287,13 +310,20 @@ export function PacienteForm({ tutores, defaultTutorId }: Props) {
             <input
               id="idade_meses"
               name="idade_meses"
-              type="number"
-              min={0}
-              max={11}
-              step={1}
+              type="text"
+              inputMode="numeric"
+              autoComplete="off"
               placeholder="0"
+              aria-invalid={erros.idade_meses ? true : undefined}
+              aria-describedby={erros.idade_meses ? 'idade_meses-erro' : undefined}
+              onChange={() => limparErro('idade_meses')}
               className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
             />
+            {erros.idade_meses && (
+              <p id="idade_meses-erro" role="alert" className="mt-1 text-xs font-medium text-red-700 dark:text-red-300">
+                {erros.idade_meses}
+              </p>
+            )}
           </div>
 
           <div>
@@ -308,17 +338,17 @@ export function PacienteForm({ tutores, defaultTutorId }: Props) {
               autoComplete="off"
               maxLength={8}
               placeholder="Ex.: 4,250"
-              aria-invalid={pesoErro ? true : undefined}
-              aria-describedby={pesoErro ? 'peso_atual-ajuda peso_atual-erro' : 'peso_atual-ajuda'}
-              onChange={() => { if (pesoErro) setPesoErro(null) }}
+              aria-invalid={erros.peso_atual ? true : undefined}
+              aria-describedby={erros.peso_atual ? 'peso_atual-ajuda peso_atual-erro' : 'peso_atual-ajuda'}
+              onChange={() => limparErro('peso_atual')}
               className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/5 text-sm text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent transition-all"
             />
             <p id="peso_atual-ajuda" className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
               Vírgula ou ponto, até 3 casas (gramas).
             </p>
-            {pesoErro && (
+            {erros.peso_atual && (
               <p id="peso_atual-erro" role="alert" className="mt-1 text-xs font-medium text-red-700 dark:text-red-300">
-                {pesoErro}
+                {erros.peso_atual}
               </p>
             )}
           </div>

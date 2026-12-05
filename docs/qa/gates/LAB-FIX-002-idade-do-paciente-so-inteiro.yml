@@ -1,0 +1,201 @@
+schema: 1
+storyId: LAB-FIX-002
+story: 'LAB-FIX-002'
+title: 'Idade do paciente: só número inteiro, sem a vírgula virar dezena'
+verdict: CONCERNS
+gate: CONCERNS
+scope: technical
+iteration: 1
+status_reason: >-
+  A correção resolve o defeito de origem (CLIN-009, idade do PacienteForm). No Chrome real, com o
+  PacienteForm.tsx do HEAD sem alteração, "1,5" em anos não vira mais 15 gravado: o campo mantém "1,5",
+  mostra o erro e nenhum POST sai. Meses, faixas, branco, filhote e erros múltiplos se comportam como a story
+  pede, e o peso com vírgula (LAB-FIX-001) continua gravando 4.5. lint, typecheck, test 927/927 com piso e
+  check:audit passaram. Não há achado high. Ficam: um defeito pré-existente no lab-crud.spec.ts (a asserção
+  "13.1 kg" da linha 129 não casa com o "13,1 kg" que a página mostra desde a LAB-FIX-001), que faria o
+  spec falhar antes de chegar ao "7 anos" quando o dono ativar o job (medium, não causado por esta story);
+  duas mutações do payload que o guardrail não pega; e o AC8c, que é do dono.
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-05T21:00:00Z'
+base: 5587333
+head: abb9364
+branch: claude/modest-dijkstra-56jew1
+delta_reviewed: >-
+  git diff 5587333..HEAD (5 arquivos): web/src/lib/forms/paciente-form.ts, web/src/app/lab/pacientes/novo/PacienteForm.tsx,
+  web/tests/unit/paciente-form-idade.test.ts (novo), web/tests/e2e/lab-crud.spec.ts e a story. Também foram lidos,
+  sem diff: web/src/app/lab/pacientes/[petId]/page.tsx (exibição da idade e do peso, alvo das asserções do E2E) e
+  web/src/components/ui/Toast.tsx (role do toast).
+story_status_transition: >-
+  O status estava "Ready for Review" e não "InReview". Mesmo precedente da LAB-FIX-001: o coordenador autorizou
+  Done para PASS ou CONCERNS sem bloqueio. [AUTO-DECISION] Tratar "Ready for Review" como InReview -> Done
+  (motivo: é o mesmo estado com outro nome, e o pedido autoriza a transição).
+
+gates_rerun_by_qa:
+  lint: 'npm run lint (raiz): exit 0, 0 avisos.'
+  typecheck: 'npm run typecheck (raiz): exit 0.'
+  test: 'npm test (raiz): exit 0. 927 testes, 927 pass, 0 fail, 0 skipped e "Piso de cobertura: OK".'
+  check_audit: 'npm run check:audit (web/): runtime PASS (0 vulnerabilidades); árvore completa PASS (0 não permitidas).'
+  unit_new_file_head: 'node --test tests/unit/paciente-form-idade.test.ts num git worktree descartável do HEAD: 7/7 pass.'
+  e2e_list: 'npx playwright test --list tests/e2e/lab-crud.spec.ts: 2 testes listados (o arquivo compila).'
+
+before_after_unit:
+  method: >-
+    git worktree descartável do HEAD (abb9364), fora do repositório. Cada mutação foi aplicada, o arquivo novo de
+    teste rodou e o arquivo foi restaurado com git checkout. A bateria é a mesma em todos os casos.
+  M1_anos_leitura_antiga: 'readIdadeAnos devolvendo a leitura antiga (raw ? Number(raw) : null): 5 pass, 2 fail (bateria de anos e bloqueio do envio).'
+  M2_meses_leitura_antiga: 'readIdadeMeses com a leitura antiga: 5 pass, 2 fail (bateria de meses e bloqueio do envio).'
+  M3_form_da_base: 'PacienteForm.tsx de 5587333 no lugar do HEAD: 5 pass, 2 fail (os dois guardrails de fonte e de ligação).'
+  conclusion: 'Antes falha e depois passa, por campo (anos e meses separados) e na ligação do formulário.'
+
+mutations:
+  summary: '14 mutações do @qa: 11 mortas, 3 sobreviventes (M5, M6 e M10).'
+  killed:
+    - 'M1 a M3 (ver before_after_unit).'
+    - 'M4: idade_meses: Number(fd.get("idade_meses")) depois do spread do payload. Morre pelo doesNotMatch de Number(.'
+    - 'M7: idade_anos lido por readIdadeMeses. Morre pelo guardrail de ligação.'
+    - 'M8: bloqueio sem return. Morre pelo guardrail de ligação.'
+    - 'M9: juntarDadosFisicosPaciente nunca marca inválido. Morre no teste de envio.'
+    - 'M11 e M12: regex sem âncora final e sem âncora inicial. Morrem nas baterias de anos e meses.'
+    - 'M13: vírgula removida antes da leitura (reproduz o "1,5" -> 15). Morre na bateria de anos e no bloqueio.'
+    - 'M14: faixa com erro de um (max + 1). Morre nas duas baterias e no envio.'
+  survived:
+    - 'M5: idade_anos: (fd.get("idade_anos") as string) ? +(fd.get("idade_anos") as string) : null, depois de ...fisicos.valores. 7/7 pass. O leitor continua sendo chamado e o bloqueio continua antes, então entrada inválida segue sem POST; mas o valor enviado volta a sair do texto cru, e não do resultado do leitor. Ver TEST-LF2-02.'
+    - 'M6: o mesmo com parseInt(fd.get("idade_anos") as string, 10). 7/7 pass.'
+    - 'M10: sem onChange={() => limparErro("idade_meses")}. 7/7 pass. Comportamento conferido só no navegador.'
+  po_risk_check: >-
+    O risco do @po (parser ausente ou mal ligado faz Number("1,5") = NaN virar null no JSON) é pego quando o leitor
+    some ou o payload usa Number( (M3, M4, M7, M8). Não é pego quando o payload sobrescreve a idade depois do spread
+    com + ou parseInt (M5, M6). Na prática, como o bloqueio roda antes, a entrada inválida continua sem POST; o
+    que se perderia é a garantia de que o valor gravado é o lido pelo parser.
+
+browser_proof:
+  environment: >-
+    Google Chrome 158.0.8127.88 (/usr/bin/google-chrome, canal chrome, headless), Playwright do web/ (sem
+    playwright install, sem trace). Harness próprio do @qa, escrito no diretório temporário da sessão, fora do
+    repositório, empacotado com bun build a partir de dois git worktrees descartáveis.
+  harness_check: >-
+    O harness do @dev foi lido antes: build.ts resolve "#form" para o PacienteForm.tsx do webRoot informado e só
+    troca next/navigation e next/link; não há cópia alterada do componente. O @qa refez o harness do zero com a
+    mesma ideia.
+  component_hashes:
+    after: 'PacienteForm.tsx do worktree do HEAD: blob 8608e80a9a63ee1afe7502cd0091f98041596640, igual a git rev-parse HEAD:web/src/app/lab/pacientes/novo/PacienteForm.tsx.'
+    before: 'PacienteForm.tsx do worktree de 5587333: blob bb719c67bb71528f22a83c1af8d040b94d1a9b20.'
+  substitutes: 'next/navigation (useRouter que só registra push e refresh), next/link (<a> simples) e a rede (page.route: POST /api/pets registrado e respondido com { ok: true, id }). ToastProvider, client-mutation, paciente-form.ts e React são os reais. Tutor e paciente sintéticos.'
+  cases_after:
+    - 'anos "1,5": campo "1,5", erro no campo com role=alert, aria-invalid=true, aria-describedby=idade_anos-erro (id existe), foco em anos, nenhum POST.'
+    - 'meses "1,5": campo "1,5", erro de meses no campo, aria-invalid, foco em meses, nenhum POST.'
+    - 'anos "7": POST com idade_anos 7, idade_meses null.'
+    - 'em branco: POST com idade_anos null, idade_meses null.'
+    - '0 anos + 6 meses: POST com idade_anos 0, idade_meses 6 (filhote válido).'
+    - 'anos "41": recusado no campo, nenhum POST. meses "12": recusado no campo, nenhum POST. anos "0041": recusado (sem corte para "004").'
+    - 'anos e meses "1,5" juntos: os dois erros na tela, foco em anos, nenhum POST. Editar anos limpa só o erro de anos; o de meses fica.'
+    - 'anos "1,5" + peso "abc": erros de idade e de peso juntos, foco em anos, nenhum POST.'
+    - 'peso "4,5": POST com peso_atual 4.5. anos "2" + peso "4,5": POST com idade_anos 2 e peso_atual 4.5. Sem regressão da LAB-FIX-001.'
+    - 'Metadados: os dois campos com type=text, inputMode=numeric e rótulos "Idade (anos)" e "Idade (meses)" ligados ao input. 0 erros de página.'
+  cases_before:
+    - 'anos "1,5": campo "15", nenhum erro, POST com idade_anos 15 (o defeito, reproduzido).'
+    - 'meses "1,5": campo "15", só a validação nativa ("Value must be less than or equal to 11."), sem erro no campo, nenhum POST.'
+    - 'anos e meses "1,5" juntos: os dois viram "15"; só meses é barrado pelo nativo.'
+    - 'anos "1,5" + peso "abc": o anos vira "15" sem erro; só o peso aparece como inválido.'
+    - 'anos "7", em branco, filhote e peso "4,5": iguais ao depois.'
+  ac8a_sequence: >-
+    A sequência do lab-crud.spec.ts (anos "1,5", depois meses "1,5", com as mesmas asserções de role=alert, texto,
+    aria-invalid, aria-describedby e foco, depois "7" anos e peso "12.4") passou no componente real, com 0 POST
+    durante os inválidos e 1 POST final com idade_anos 7, idade_meses null, peso_atual 12.4.
+  limitation: 'Sem sessão, sem banco, sem /lab real, sem proxy.ts e sem a API real. Não substitui o AC8c.'
+
+deviations_judged:
+  a_juntarDadosFisicosPaciente: 'Aceito. Função pura no mesmo módulo, sem módulo novo (AC1). Deixa a ordem do foco e os erros múltiplos testáveis sem DOM.'
+  b_estado_de_erro_unificado: 'Aceito. Necessário para "todos mostram o seu erro" (AC6). O peso manteve id, ajuda, aria-describedby duplo e mensagens; paciente-form-peso.test.ts passa sem alteração e o navegador confirma "4,5" -> 4.5 e o erro de "abc".'
+  c_sem_maxLength: 'Aceito e correto. Com maxLength=2, "0041" seria cortado para "004" e lido como 4. Texto longo é recusado pela faixa e por Number.isSafeInteger.'
+  d_texto_de_orientacao: >-
+    Aceito. É só orientação: "1,5" continua recusado (unitário e navegador) e nada é convertido. O texto põe a
+    conversão na mão de quem digita, o que é coerente com "não converter". Ressalva low: a mesma frase aparece
+    para "41" ou "-1", em que a dica de 1 ano e meio não ajuda (REQ-LF2-04).
+  e_e2e_por_id: 'Aceito. O toast de aviso também é role=alert e repete o texto, então getByRole(alert) com o texto daria dois elementos. O spec ainda afirma role=alert no elemento do id.'
+
+accessibility:
+  result: 'OK. aria-invalid só com erro; aria-describedby aponta para {campo}-erro, que existe quando o atributo existe (medido no DOM); <p role="alert">; foco no primeiro inválido na ordem anos, meses, peso; rótulos preservados; inputMode=numeric para o teclado numérico do celular.'
+  not_checked: 'Leitor de tela real e teclado de celular real não foram usados.'
+
+e2e_review:
+  spec_change: >-
+    A parte nova está correta: getByLabel continua único com aria-describedby; o contador de POST por
+    page.on(request) está ligado antes dos cliques e desligado depois; a URL com ?tutor_id casa com o regex; o
+    "7 anos" casa exatamente com o <dd> da ficha (pacientes/[petId]/page.tsx:421), e o <p> do cabeçalho não casa
+    por ter texto maior. As asserções do laço foram reproduzidas no Chrome e passaram.
+  preexisting_break: >-
+    lab-crud.spec.ts:129 espera getByText("13.1 kg", exact), mas a ficha mostra formatPesoKg(13.1) = "13,1 kg"
+    (pt-BR, desde e82ab4c, LAB-FIX-001). (13.1).toLocaleString("pt-BR") devolve "13,1" no Node 22. O teste
+    falharia nessa linha, antes do "7 anos" da linha 130. Não foi introduzido por esta story, mas impede o AC8c
+    de passar e quebraria o job "E2E Authenticated (local)" e o hospedado quando o dono os ativar. Ver TEST-LF2-01.
+  gap_classification: 'Lacuna de execução de ambiente (sem Docker, sem Supabase local, sem sessão). Coberta em parte pelo navegador real com o componente real. Execução com banco fica no AC8c (dono, A-09).'
+
+file_list_check: >-
+  git diff --stat 5587333..HEAD mostra só os 5 arquivos da File List (sem migration, sem API, sem docs/STATUS.md).
+  A File List cita docs/STATUS.md como "feito pelo orquestrador"; ele não mudou neste delta. Sem PII nos testes
+  (dados sintéticos; o telefone do lab-crud é anterior e fictício).
+
+issues:
+  - id: TEST-LF2-01
+    severity: medium
+    category: tests
+    preexisting: true
+    description: >-
+      lab-crud.spec.ts:129 espera "13.1 kg", mas a ficha do paciente exibe "13,1 kg" desde a LAB-FIX-001
+      (formatPesoKg em pt-BR). O spec quebra nessa linha, antes de checar o "7 anos" desta story. Como o job
+      está dormente, ninguém viu. Reprodução: node -e 'console.log((13.1).toLocaleString("pt-BR",{maximumFractionDigits:3}))'
+      imprime 13,1; a página usa {formatPesoKg(pet.peso_atual)} kg em pacientes/[petId]/page.tsx:427.
+    recommendation: '@dev: trocar a asserção para "13,1 kg" (uma linha) antes da A-09. Não bloqueia esta story; bloqueia o AC8c dar verde.'
+  - id: TEST-LF2-02
+    severity: low
+    category: tests
+    description: >-
+      O guardrail de ligação não pega a idade sobrescrita no payload depois de ...fisicos.valores com + ou parseInt
+      (M5 e M6 sobrevivem). O @dev declarou 8/8 mutações mortas; as dele não cobriam esse formato.
+    recommendation: 'No teste 7, afirmar que o objeto do payload não tem chaves idade_anos, idade_meses nem peso_atual escritas à mão (por exemplo, doesNotMatch /\b(?:idade_anos|idade_meses|peso_atual)\s*:/ no trecho do payload).'
+  - id: TEST-LF2-03
+    severity: low
+    category: tests
+    description: 'Retirar o onChange que limpa o erro do campo (M10) não derruba nenhum teste. O comportamento foi conferido só no navegador pelo @qa.'
+    recommendation: 'Cobrir no E2E (editar o campo e esperar o erro sumir) ou no guardrail de fonte.'
+  - id: REQ-LF2-04
+    severity: low
+    category: requirements
+    description: 'A mensagem de anos traz "Para 1 ano e meio, informe 1 ano e 6 meses." também para "41", "-1" ou "2 anos", em que a dica não se aplica.'
+    recommendation: 'Opcional, com @ux-design-expert: mensagem por motivo (faixa ou formato), como o peso faz. Sem urgência.'
+
+seven_checks:
+  code_review: 'OK. Leitor estrito (trim, ^\d+$, conversão depois, faixa e isSafeInteger), curto e no módulo existente. Leitura antes da trava de envio.'
+  unit_tests: 'OK, com lacunas low. 7 testes novos, 927/927. Antes falha e depois passa por campo. 11 de 14 mutações mortas (TEST-LF2-02 e 03).'
+  acceptance_criteria: 'AC1 a AC7, AC8a, AC8b e AC9 atendidos (ver ac_trace). AC8c é do dono.'
+  no_regressions: 'OK. Peso com vírgula conferido no navegador; paciente-form-peso.test.ts verde; suíte inteira verde. O defeito do "13.1 kg" no E2E é anterior (TEST-LF2-01).'
+  performance: 'OK. Sem custo perceptível: três leituras de texto por envio.'
+  security: 'OK. Sem API, banco ou migration tocados; a API continua validando inteiro e faixa no servidor; sem PII.'
+  documentation: 'OK. Story com evidência por AC, decisões e limitação declarada.'
+
+ac_trace:
+  AC1: 'PASS. readIdadeAnos e readIdadeMeses em paciente-form.ts com retorno empty / invalid / value.'
+  AC2: 'PASS. "0" e "40" aceitos, "41" recusado, branco e só espaços vazios (unitário e navegador).'
+  AC3: 'PASS. "0" e "11" aceitos, "12" recusado, branco vazio (unitário e navegador).'
+  AC4: 'PASS. "1,5", "1.5", "2 anos", "-1", "+1", "1e1", "0x1" e dígito de largura total recusados; "07" = 7; M11 a M13 mortas.'
+  AC5: 'PASS. Antes falha (M1, M2, M3) e depois passa (7/7), por campo.'
+  AC6: 'PASS. type=text, inputMode=numeric, sem min/max/step, aria-invalid, aria-describedby, role=alert, bloqueio antes da trava, foco no primeiro inválido, todos os erros visíveis, erro some ao editar (medido no Chrome).'
+  AC7: 'PASS com TEST-LF2-02. O guardrail cobre type=number, Number(, ligação dos leitores, bloqueio antes da trava e spread do payload.'
+  AC8a: 'PASS (escrito). Parte nova correta e reproduzida no Chrome; não executada com banco. O spec como um todo quebra antes, na linha 129 (TEST-LF2-01, pré-existente).'
+  AC8b: 'PASS. Refeito pelo @qa com harness próprio e componente real (hash conferido), antes e depois.'
+  AC8c: 'Dono (A-09). Não verificado. Depende também do TEST-LF2-01.'
+  AC9: 'PASS. lint, typecheck e test verdes na raiz.'
+
+not_executed:
+  - 'O caso E2E com sessão e banco (sem Docker, sem Supabase local). AC8c é do dono.'
+  - 'CodeRabbit (a CLI só existe em WSL), o diagnóstico SYNAPSE e o checklist-runner anexados ao pedido.'
+  - 'Leitor de tela real, teclado de celular real, Firefox e WebKit.'
+
+owner_checks_after_publish:
+  - 'AC8c: ativar E2E_AUTH_LOCAL_ENABLED pelo runbook docs/runbooks/iter-004-ativacao-ci-staging.md, depois de corrigido o TEST-LF2-01.'
+
+next_steps:
+  - '@dev: TEST-LF2-01 (uma linha no lab-crud.spec.ts) antes da A-09. TEST-LF2-02 e 03 quando for conveniente.'
+  - '@devops: push e PR só com confirmação do dono.'
+  - '@sm ou orquestrador: STATUS (CLIN-009 da idade fechado) e o TEST-LF2-01 como pendência para a A-09.'

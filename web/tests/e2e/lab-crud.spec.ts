@@ -61,7 +61,40 @@ test.describe('Lab Evolution real CRUD', () => {
     await page.getByLabel(/Nome do animal/i).fill(petName)
     await page.getByLabel(/Espécie/i).selectOption('canino')
     await page.getByLabel(/Raça/i).fill('SRD')
-    await page.getByLabel(/Idade \(anos\)/i).fill('7')
+
+    // LAB-FIX-002 (CLIN-009): "1,5" digitado na idade não pode virar 15 nem sumir em silêncio.
+    // O campo mantém o texto, mostra o erro e nenhum POST /api/pets sai.
+    let petPosts = 0
+    const contaPetPost = (request: import('@playwright/test').Request) => {
+      if (request.method() === 'POST' && new URL(request.url()).pathname === '/api/pets') petPosts += 1
+    }
+    page.on('request', contaPetPost)
+    const idadeAnos = page.getByLabel(/Idade \(anos\)/i)
+    const idadeMeses = page.getByLabel(/Idade \(meses\)/i)
+    for (const [campo, outro, id, erro] of [
+      // Com vírgula, a mensagem de anos traz a dica do meio ano (REQ-LF2-04).
+      [idadeAnos, idadeMeses, 'idade_anos', /Idade em anos: use só número inteiro.*1 ano e 6 meses/i],
+      [idadeMeses, idadeAnos, 'idade_meses', /Idade em meses: use só número inteiro/i],
+    ] as const) {
+      await outro.fill('')
+      await campo.fill('')
+      await campo.pressSequentially('1,5')
+      await expect(campo).toHaveValue('1,5')
+      await page.getByRole('button', { name: /Salvar paciente/i }).click()
+      // O aviso do toast repete a mensagem; aqui vale o erro preso ao campo.
+      const erroDoCampo = page.locator(`#${id}-erro`)
+      await expect(erroDoCampo).toHaveAttribute('role', 'alert')
+      await expect(erroDoCampo).toHaveText(erro)
+      await expect(campo).toHaveAttribute('aria-invalid', 'true')
+      await expect(campo).toHaveAttribute('aria-describedby', `${id}-erro`)
+      await expect(campo).toBeFocused()
+      await expect(page).toHaveURL(/\/lab\/pacientes\/novo(\?|$)/)
+    }
+    await idadeMeses.fill('')
+    expect(petPosts, 'idade inválida não pode gerar POST /api/pets').toBe(0)
+    page.off('request', contaPetPost)
+
+    await idadeAnos.fill('7')
     await page.getByLabel(/Peso \(kg\)/i).fill('12.4')
     await Promise.all([
       page.waitForURL(/\/lab\/pacientes\/[0-9a-f-]+\/laudos$/i, { timeout: 30_000 }),
@@ -94,7 +127,9 @@ test.describe('Lab Evolution real CRUD', () => {
     await page.goto(`/lab/pacientes/${petId}`)
     await expect(page.getByRole('heading', { name: petEditedName })).toBeVisible()
     await expect(page.getByText('SRD renal', { exact: true })).toBeVisible()
-    await expect(page.getByText('13.1 kg', { exact: true })).toBeVisible()
+    // A ficha mostra o peso em pt-BR (formatPesoKg, LAB-FIX-001): 13.1 vira "13,1 kg".
+    await expect(page.getByText('13,1 kg', { exact: true })).toBeVisible()
+    await expect(page.getByText('7 anos', { exact: true })).toBeVisible()
     await expect(page.getByText('Em tratamento', { exact: true }).first()).toBeVisible()
     await expect(page.getByRole('link', { name: /Analisar laudo/i })).toBeVisible()
 

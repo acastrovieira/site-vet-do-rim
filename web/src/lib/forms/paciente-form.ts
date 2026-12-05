@@ -41,3 +41,90 @@ export function readPesoPaciente(raw: string | null | undefined): PesoPaciente {
 export function formatPesoKg(peso: number): string {
   return peso.toLocaleString('pt-BR', { maximumFractionDigits: PESO_PACIENTE.casas })
 }
+
+// Leitura da idade (LAB-FIX-002, CLIN-009). Os campos eram `input type="number"` lidos com
+// `raw ? Number(raw) : null`: no Chrome, "1,5" digitado em anos virava 15 (a vírgula some) e
+// era gravado sem aviso; "1e1" virava 10, "0x1" virava 1 e "1,5" fora do Chrome virava `NaN`,
+// que o `JSON.stringify` do envio transforma em `null`, apagando a idade em silêncio.
+//
+// Regra, de propósito estrita: espaços nas pontas são ignorados e só dígitos ASCII valem
+// (zeros à esquerda valem: "07" = 7). O texto só vira número depois de passar pela regra.
+// Nada é arredondado nem convertido: "1,5 ano" não vira "1 ano e 6 meses". Faixas iguais às
+// da API (`optionalNumber(..., { integer: true })` em `/api/pets`): anos 0–40, meses 0–11.
+export const IDADE_PACIENTE = {
+  anos: { min: 0, max: 40 },
+  meses: { min: 0, max: 11 },
+} as const
+
+// A dica do meio ano só vai quando a entrada tem cara de fração (vírgula ou ponto, REQ-LF2-04):
+// para "41" ou "-1" ela não ajuda. É só orientação; "1,5" continua recusado, nada é convertido.
+const IDADE_ANOS_REGRA = 'Idade em anos: use só número inteiro, de 0 a 40.'
+
+export const IDADE_PACIENTE_MENSAGENS = {
+  anos: IDADE_ANOS_REGRA,
+  anosFracao: `${IDADE_ANOS_REGRA} Para 1 ano e meio, informe 1 ano e 6 meses.`,
+  meses: 'Idade em meses: use só número inteiro, de 0 a 11.',
+} as const
+
+export type IdadePaciente = PesoPaciente
+
+const INTEIRO = /^\d+$/
+const CARA_DE_FRACAO = /[.,]/
+
+function readInteiro(
+  raw: string | null | undefined,
+  min: number,
+  max: number,
+  message: string,
+  fracaoMessage: string = message,
+): IdadePaciente {
+  const text = (raw ?? '').trim()
+  if (text === '') return { kind: 'empty' }
+  if (!INTEIRO.test(text)) {
+    return { kind: 'invalid', message: CARA_DE_FRACAO.test(text) ? fracaoMessage : message }
+  }
+  const value = Number(text)
+  if (!Number.isSafeInteger(value) || value < min || value > max) return { kind: 'invalid', message }
+  return { kind: 'value', value }
+}
+
+export function readIdadeAnos(raw: string | null | undefined): IdadePaciente {
+  const { min, max } = IDADE_PACIENTE.anos
+  return readInteiro(raw, min, max, IDADE_PACIENTE_MENSAGENS.anos, IDADE_PACIENTE_MENSAGENS.anosFracao)
+}
+
+export function readIdadeMeses(raw: string | null | undefined): IdadePaciente {
+  const { min, max } = IDADE_PACIENTE.meses
+  return readInteiro(raw, min, max, IDADE_PACIENTE_MENSAGENS.meses)
+}
+
+/** Campos numéricos do cadastro, na ordem da tela (define o primeiro a receber o foco). */
+export const CAMPOS_DADOS_FISICOS = ['idade_anos', 'idade_meses', 'peso_atual'] as const
+export type CampoDadoFisico = (typeof CAMPOS_DADOS_FISICOS)[number]
+
+export type DadosFisicosPaciente =
+  | { ok: true; valores: Record<CampoDadoFisico, number | null> }
+  | { ok: false; erros: Partial<Record<CampoDadoFisico, string>>; primeiroInvalido: CampoDadoFisico }
+
+/**
+ * Junta as leituras de idade e peso (`readIdadeAnos`, `readIdadeMeses`, `readPesoPaciente`).
+ * Válido: valores prontos para o payload (`null` = em branco). Inválido: um erro por campo e o
+ * primeiro inválido na ordem da tela; nada deve ser enviado.
+ */
+export function juntarDadosFisicosPaciente(
+  leituras: Record<CampoDadoFisico, IdadePaciente>,
+): DadosFisicosPaciente {
+  const erros: Partial<Record<CampoDadoFisico, string>> = {}
+  const valores = {} as Record<CampoDadoFisico, number | null>
+  let primeiroInvalido: CampoDadoFisico | null = null
+  for (const campo of CAMPOS_DADOS_FISICOS) {
+    const lido = leituras[campo]
+    if (lido.kind === 'invalid') {
+      erros[campo] = lido.message
+      primeiroInvalido ??= campo
+    } else {
+      valores[campo] = lido.kind === 'value' ? lido.value : null
+    }
+  }
+  return primeiroInvalido ? { ok: false, erros, primeiroInvalido } : { ok: true, valores }
+}

@@ -58,7 +58,7 @@ Legenda de agentes: `@sm` `@po` `@dev` `@qa` `@devops` `@architect` `@data-engin
 
 | ID | Tarefa | Responsável | Depende | Est. | Pronto quando |
 |---|---|---|---|---|---|
-| B-01 | **CLIN-009 (high):** vírgula decimal no controle de peso ("4,5" kg não pode virar 45) e na IRA ("1,5" de creatinina não pode virar 15), reaproveitando `lib/forms/decimal-input.ts` | `@sm` → `@po` → `@dev` (TDD) → `@qa` | — | 1 d | Teste que falha antes e passa depois, por campo |
+| B-01 | **Concluída em 2026-12-05** (correção já estava no `main`, `a0b6b1f`; `@qa` conferiu antes/depois por campo, gate da `ITER-005`). Resta do achado, fora desta tarefa: idade em anos e meses do `PacienteForm` (story própria) e as calculadoras contidas (Sprint C). Texto original: **CLIN-009 (high):** vírgula decimal no controle de peso ("4,5" kg não pode virar 45) e na IRA ("1,5" de creatinina não pode virar 15), reaproveitando `lib/forms/decimal-input.ts` | `@sm` → `@po` → `@dev` (TDD) → `@qa` | — | 1 d | Teste que falha antes e passa depois, por campo |
 | B-02 | **REL-005 (high):** perda silenciosa de rascunho entre abas na planilha | `@dev`, `@qa` | — | 1 d | Teste estável 10/10; smoke pode virar obrigatório |
 | B-03 | **[Dono]** Assinar os golden cases da ITER-001 (faixas, Δ creatinina) e fechar a Sprint 1 | Dono; `@analyst` prepara o pacote; `@qa` gate | — | 0,5 d | ITER-001 em Done |
 | B-04 | REL-004: timeout, retry e cache na instalação de navegador do CI | `@devops` | — | 0,5 d | webkit-smoke estável |
@@ -68,6 +68,7 @@ Legenda de agentes: `@sm` `@po` `@dev` `@qa` `@devops` `@architect` `@data-engin
 | B-08 | **[Dono]** AC24a: roteiro de leitor de tela ([roteiro](qa/roteiro-leitor-de-tela-ITER-005.md)); UPC = 0, pares P1–P6, revisão visual | Dono | — | 0,5 d | Resultado colado na story |
 | B-09 | Verificação da tela de pacientes no navegador após A-06 (TEST-LF-01: teste de ligação do formulário) | `@qa` | A-06 | 0,5 d | Teste de ligação real, não por regex |
 | B-10 | Itens low abertos (CLIN-010, DOC-007, SEC-004, A11Y-005/006, DOC-LF, REQ-LF-04) em lote | `@dev` | — | 1 d | Fechados ou aceitos por escrito |
+| B-11 | Exibição da idade na ficha do tutor (`web/src/app/lab/tutores/[id]/page.tsx:200`): `pet.idade_anos ?` esconde 0 ano, os meses não são lidos e o texto sai "1 anos". Só exibição, sem gravação errada (registrado pelo `@po` na validação da LAB-FIX-002) | `@sm` `@po` `@dev` `@qa` | — | 0,25 d | Filhote com 0 ano e meses aparece na ficha; teste do texto exibido |
 
 ### Sprint C — Homologação clínica
 

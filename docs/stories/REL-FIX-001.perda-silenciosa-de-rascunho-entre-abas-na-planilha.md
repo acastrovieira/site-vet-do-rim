@@ -205,7 +205,20 @@ Diagnóstico depois (mesma cópia descartável instrumentada, 10 repetições, p
 
 ## QA Results
 
-*(a preencher pelo @qa)*
+**Gate: FAIL** (Quinn, @qa, 2026-12-05). Arquivo: `docs/qa/gates/REL-FIX-001-perda-silenciosa-de-rascunho-entre-abas-na-planilha.yml`. Status mantido em "Ready for Review" a pedido do coordenador; volta ao @dev.
+
+**A causa raiz procede.** Medição própria em worktree descartável com build de produção de `89b32d2` (Chrome 158, `chromium-tablet-smoke`, instrumentação própria fora do repositório): 5 perdas silenciosas em 40 execuções, as 5 com exatamente uma concessão do lock com cópia antiga do `localStorage`; 0 concessões antigas nas 35 que passaram (correlação 40/40).
+
+**A correção funciona no Chrome.** HEAD `4633f96`: teste existente 40/40 com `--retries=0`; spec e config sem diff. Com 5 abas (60 execuções) o caminho de espera foi provocado 7 vezes; nas 7, CONFLICT para quem perdeu e nada sobrescrito. 0 perdas em 100 execuções do HEAD.
+
+**Por que reprova.**
+- **TEST-RF1-01 (high).** O teste do AC3 não depende da correção: 10 de 12 mutações sobrevivem, entre elas `isBehindPublishedCommit` sempre false, não publicar o marcador e uma versão sem correção que só registra um ouvinte de `storage` vazio (4/4 pass). A entrega da gravação à aba B é disparada quando B registra o ouvinte; na correção isso acontece antes da leitura, e a leitura dupla que já existia em `readFreeLabState` (`storage.ts:392-397`) dá o CONFLICT sozinha. Uma variante do @qa (entrega depois de B consultar os marcadores e de uma macrotarefa) falha 0/10 na base, passa 10/10 no HEAD e mata essas mutações. Corrigir o ponto de entrega e cobrir o teto e a liberação do marcador.
+- **REG-RF1-02 (medium).** Com os dados do site apagados por fora e a planilha aberta, todo cadastro em todas as abas responde BUSY ("aguarde alguns segundos") indefinidamente, até fechar as abas que gravaram; a própria aba se bloqueia. Na base gravava. Reproduzido no Chrome. Sugestão: a aba que se vê atrás do próprio marcador solta o marcador (uma aba sempre vê a própria gravação).
+- Low: TEST-RF1-03 (teto e liberação do marcador sem teste), DOC-RF1-04.
+
+**Gates refeitos.** `npm run lint`, `npm run typecheck`, `npm test` (933/933, piso OK) e `check:audit` verdes. Regressão E2E da planilha (7 arquivos, `chromium`): 128 pass e as mesmas 4 falhas da base (`/lab` e `/portal` sem Supabase). Latência numa aba só: +1,6 ms de mediana por gravação.
+
+**Não executado.** Firefox e WebKit (ausentes): AC5 no CI segue pendente. Limpeza real pelo DevTools (cenário reproduzido com `removeItem`). CodeRabbit.
 
 ## Change Log
 

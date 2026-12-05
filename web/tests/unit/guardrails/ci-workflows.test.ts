@@ -200,6 +200,17 @@ test('REL-001: passo run anterior ao checkout não herda working-directory inexi
 const CONTAINER_JOBS = ['e2e-public', 'e2e-cross-browser']
 const IMAGE_PATTERN = /^mcr\.microsoft\.com\/playwright:v(\d+\.\d+\.\d+)-resolute@sha256:[0-9a-f]{64}$/
 
+// Versão de @playwright/test -> digest do ÍNDICE `mcr.microsoft.com/playwright:v<versão>-resolute`,
+// consultado no registro e versionado aqui (com digest, o Docker ignora a tag: trocar só a tag
+// rodaria a imagem antiga). Consulta (REL-FIX-002, AC1(b)):
+//   curl -sS -D - -o /dev/null -H 'Accept: application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json' \
+//     https://mcr.microsoft.com/v2/playwright/manifests/v<versão>-resolute   (cabeçalho Docker-Content-Digest)
+// Este teste confere a coerência lockfile/tag/digest com a tabela; que o digest é mesmo o do
+// registro só o curl (e a linha "Digest:" do log do CI) confirma.
+const PLAYWRIGHT_IMAGE_DIGESTS: Record<string, string> = {
+  '1.61.1': 'sha256:6b3d024edb132382b0064c4ca56abec52d5df95b93c63dd61a81d3a37abdef7f',
+}
+
 const withoutComments = (text: string) => text.split('\n').filter((line) => !/^\s*#/.test(line)).join('\n')
 
 // Bloco de um job de ci.yml (chave com 2 espaços até a próxima chave de job), sem comentários.
@@ -250,7 +261,8 @@ test('REL-FIX-002 (b): a tag da imagem é a versão de @playwright/test do lockf
 
 test('REL-FIX-002 (c): o contêiner roda como --user 1001 (sandbox do Chromium ligado)', () => {
   for (const id of CONTAINER_JOBS) {
-    assert.match(containerOf(id).options ?? '', /(^|\s)--user 1001(\s|$)/, `${id}: options sem --user 1001`)
+    // Exatamente `--user 1001`: nada de --privileged, --network host nem um segundo --user.
+    assert.equal(containerOf(id).options, '--user 1001', `${id}: options deve ser exatamente "--user 1001"`)
   }
 })
 
@@ -299,5 +311,42 @@ test('REL-FIX-002: jobs em contêiner sem ${{ runner.temp }}; artefato e relató
     const readBack = [...block.matchAll(/e2e-report-summary\.mjs "\$RUNNER_TEMP\/([\w.-]+\.json)"/g)].map((match) => match[1])
     assert.equal(written.length, 1, `${id}: PLAYWRIGHT_JSON_REPORT deve ser definido no run: a partir de $RUNNER_TEMP`)
     assert.deepEqual(readBack, written, `${id}: o resumo lê um relatório diferente do que o Playwright escreve`)
+  }
+})
+
+test('REL-FIX-002 (b2): a imagem é v<versão do lockfile>-resolute@<digest da tabela PLAYWRIGHT_IMAGE_DIGESTS>', () => {
+  const version = lockfilePlaywrightVersion()
+  const digest = PLAYWRIGHT_IMAGE_DIGESTS[version]
+  assert.ok(
+    digest,
+    `@playwright/test ${version} (web/package-lock.json) sem entrada em PLAYWRIGHT_IMAGE_DIGESTS (ci-workflows.test.ts). `
+      + `Consulte o digest do índice: curl -sS -D - -o /dev/null -H 'Accept: application/vnd.oci.image.index.v1+json, `
+      + `application/vnd.docker.distribution.manifest.list.v2+json' https://mcr.microsoft.com/v2/playwright/manifests/v${version}-resolute `
+      + `(cabeçalho Docker-Content-Digest); acrescente '${version}': '<digest>' na tabela e troque tag e digest nos dois jobs de ci.yml.`,
+  )
+  assert.match(digest, /^sha256:[0-9a-f]{64}$/, `PLAYWRIGHT_IMAGE_DIGESTS['${version}'] não é sha256:<64 hex>`)
+  const expected = `mcr.microsoft.com/playwright:v${version}-resolute@${digest}`
+  for (const id of CONTAINER_JOBS) {
+    assert.equal(containerOf(id).image, expected, `${id}: imagem diferente de ${expected} (tag e digest vêm da versão do lockfile e da tabela)`)
+  }
+})
+
+test('REL-FIX-002 (b3): a tabela PLAYWRIGHT_IMAGE_DIGESTS não repete digest entre versões', () => {
+  const seen = new Map<string, string>()
+  for (const [version, digest] of Object.entries(PLAYWRIGHT_IMAGE_DIGESTS)) {
+    assert.match(version, /^\d+\.\d+\.\d+$/, `versão inválida na tabela: ${version}`)
+    const other = seen.get(digest)
+    assert.equal(other, undefined, `PLAYWRIGHT_IMAGE_DIGESTS: ${version} e ${other} com o mesmo digest ${digest} (copiado?)`)
+    seen.set(digest, version)
+  }
+})
+
+// MNT-RF2-03 (gate REL-FIX-002): no contêiner, sem `shell`, os `run:` rodam em `sh -e {0}` (dash),
+// e sintaxe de bash (`[[`, `set -o pipefail`) falharia ou mudaria de sentido em silêncio.
+test('REL-FIX-002: jobs em contêiner com defaults.run.shell: bash (e working-directory: web)', () => {
+  for (const id of CONTAINER_JOBS) {
+    const run = jobBlock(id).match(/^ {4}defaults:\n {6}run:\n((?: {8}.+\n?)+)/m)?.[1] ?? ''
+    assert.equal(run.match(/^ {8}shell: (\S+)$/m)?.[1], 'bash', `${id}: defaults.run.shell deve ser bash`)
+    assert.match(run, /^ {8}working-directory: web$/m, `${id}: defaults.run.working-directory deve continuar web`)
   }
 })

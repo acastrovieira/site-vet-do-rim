@@ -304,11 +304,13 @@ jobs:
     timeout-minutes: 20
     # REL-FIX-002: imagem oficial do Playwright, com navegadores e dependências de sistema
     # (sem apt no job). Mesma imagem em e2e-public e e2e-cross-browser. Ao mudar a versão de
-    # @playwright/test em web/package-lock.json, troque tag E digest nos dois jobs; digest do
-    # índice: curl -sS -D - -o /dev/null -H 'Accept: application/vnd.oci.image.index.v1+json,
-    # application/vnd.docker.distribution.manifest.list.v2+json'
+    # @playwright/test em web/package-lock.json, troque 3 pontos: a tag e o digest nos dois jobs
+    # e a entrada versão -> digest em PLAYWRIGHT_IMAGE_DIGESTS (web/tests/unit/guardrails/
+    # ci-workflows.test.ts). Digest do índice: curl -sS -D - -o /dev/null -H 'Accept:
+    # application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json'
     # https://mcr.microsoft.com/v2/playwright/manifests/v<versão>-resolute (Docker-Content-Digest).
-    # O guardrail ci-workflows.test.ts (REL-FIX-002) compara a tag com o lockfile.
+    # O guardrail confere a coerência lockfile/tag/digest com essa tabela; que o digest é o do
+    # registro, só o curl (e a linha "Digest:" do log do CI) confirma. Com digest, o Docker ignora a tag.
     container:
       image: mcr.microsoft.com/playwright:v1.61.1-resolute@sha256:6b3d024edb132382b0064c4ca56abec52d5df95b93c63dd61a81d3a37abdef7f
       options: --user 1001
@@ -319,6 +321,8 @@ jobs:
     defaults:
       run:
         working-directory: web
+        # No contêiner, sem isto, os run: rodam em `sh -e {0}` (dash); bash existe na imagem.
+        shell: bash
     steps:
       - name: Checkout repository
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
@@ -372,11 +376,13 @@ jobs:
     timeout-minutes: 20
     # REL-FIX-002: imagem oficial do Playwright, com navegadores e dependências de sistema
     # (sem apt no job). Mesma imagem em e2e-public e e2e-cross-browser. Ao mudar a versão de
-    # @playwright/test em web/package-lock.json, troque tag E digest nos dois jobs; digest do
-    # índice: curl -sS -D - -o /dev/null -H 'Accept: application/vnd.oci.image.index.v1+json,
-    # application/vnd.docker.distribution.manifest.list.v2+json'
+    # @playwright/test em web/package-lock.json, troque 3 pontos: a tag e o digest nos dois jobs
+    # e a entrada versão -> digest em PLAYWRIGHT_IMAGE_DIGESTS (web/tests/unit/guardrails/
+    # ci-workflows.test.ts). Digest do índice: curl -sS -D - -o /dev/null -H 'Accept:
+    # application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json'
     # https://mcr.microsoft.com/v2/playwright/manifests/v<versão>-resolute (Docker-Content-Digest).
-    # O guardrail ci-workflows.test.ts (REL-FIX-002) compara a tag com o lockfile.
+    # O guardrail confere a coerência lockfile/tag/digest com essa tabela; que o digest é o do
+    # registro, só o curl (e a linha "Digest:" do log do CI) confirma. Com digest, o Docker ignora a tag.
     container:
       image: mcr.microsoft.com/playwright:v1.61.1-resolute@sha256:6b3d024edb132382b0064c4ca56abec52d5df95b93c63dd61a81d3a37abdef7f
       options: --user 1001
@@ -384,6 +390,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          # `browser` não é mais lido por nenhum passo (a imagem já traz os navegadores); fica como rótulo (AC2: matriz intacta).
           - project: chromium-tablet-smoke
             browser: chromium
           - project: firefox-smoke
@@ -397,6 +404,8 @@ jobs:
     defaults:
       run:
         working-directory: web
+        # No contêiner, sem isto, os run: rodam em `sh -e {0}` (dash); bash existe na imagem.
+        shell: bash
     steps:
       - name: Checkout repository
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1

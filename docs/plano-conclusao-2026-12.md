@@ -58,7 +58,7 @@ Legenda de agentes: `@sm` `@po` `@dev` `@qa` `@devops` `@architect` `@data-engin
 
 | ID | Tarefa | Responsável | Depende | Est. | Pronto quando |
 |---|---|---|---|---|---|
-| B-01 | **CLIN-009 (high):** vírgula decimal no controle de peso ("4,5" kg não pode virar 45) e na IRA ("1,5" de creatinina não pode virar 15), reaproveitando `lib/forms/decimal-input.ts` | `@sm` → `@po` → `@dev` (TDD) → `@qa` | — | 1 d | Teste que falha antes e passa depois, por campo |
+| B-01 | **Concluída em 2026-12-05** (correção já estava no `main`, `a0b6b1f`; `@qa` conferiu antes/depois por campo, gate da `ITER-005`). Resta do achado, fora desta tarefa: idade em anos e meses do `PacienteForm` (story própria) e as calculadoras contidas (Sprint C). Texto original: **CLIN-009 (high):** vírgula decimal no controle de peso ("4,5" kg não pode virar 45) e na IRA ("1,5" de creatinina não pode virar 15), reaproveitando `lib/forms/decimal-input.ts` | `@sm` → `@po` → `@dev` (TDD) → `@qa` | — | 1 d | Teste que falha antes e passa depois, por campo |
 | B-02 | **REL-005 (high):** perda silenciosa de rascunho entre abas na planilha | `@dev`, `@qa` | — | 1 d | Teste estável 10/10; smoke pode virar obrigatório |
 | B-03 | **[Dono]** Assinar os golden cases da ITER-001 (faixas, Δ creatinina) e fechar a Sprint 1 | Dono; `@analyst` prepara o pacote; `@qa` gate | — | 0,5 d | ITER-001 em Done |
 | B-04 | REL-004: timeout, retry e cache na instalação de navegador do CI | `@devops` | — | 0,5 d | webkit-smoke estável |

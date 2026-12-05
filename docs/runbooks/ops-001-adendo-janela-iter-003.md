@@ -4,6 +4,7 @@
 - **Runbook principal:** [`iter-003-aplicacao-producao.md`](iter-003-aplicacao-producao.md). Este adendo **não o substitui**: só diz, passo a passo, o que muda porque a produção não está no estado que ele supunha. Onde este adendo não fala nada, vale o runbook como está escrito.
 - **Autor:** @devops, 2026-12-04. **Revisão:** @data-engineer (seção 5) — ver "Registro de revisão" no fim.
 - **Quem executa:** só o dono. Nenhum agente recebe credencial nem executa em produção (invariante 6). Cada passo 🔒 exige confirmação escrita do dono na conversa.
+- **Como conduzir (pedido do dono, 2026-12-05):** quem conduz entrega cada SQL **na conversa**, pronto para copiar e colar, **um por vez e na ordem**, e só manda o seguinte depois de receber a saída do anterior. Não pedir ao dono que abra arquivo de migration ou de runbook para copiar. Para os blocos somente leitura, entregar só o `SELECT` (é o que o runbook §0.2 manda destacar), para ele colar e clicar em *Run*.
 - **Dados pessoais e segredos:** valem as regras do runbook §0.4. Nada de chave, senha, pepper, e-mail, nome de pessoa ou de clínica na conversa ou em arquivo.
 
 ## 1. O que o runbook supunha e o que é verdade

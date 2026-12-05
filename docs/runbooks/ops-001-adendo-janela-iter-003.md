@@ -32,14 +32,14 @@ Evidências: `docs/STATUS.md` §2.1, linhas V-03 e P-11 (2026-12-04), e §3.2.
 | E5 🔒 | Criar as variáveis que faltarem e fazer *Redeploy* de *Production* | ITER-003 §4.1; seção 4 deste adendo | sim (config) |
 | E6 | Validar o pepper em *Production* pelo log | seção 4 deste adendo | não |
 | E7 🔒 | Promover a membership escolhida (bloco P3) | ITER-003 §3.1 a §3.3 | sim, 1 linha |
-| E8 🔒 | `supabase db push` com **exatamente 7** migrations | ITER-003 §5; seção 5 deste adendo | sim (estrutura) |
+| E8 🔒 | Aplicar **exatamente 7** migrations pelo SQL Editor, com o bloco gerado | ITER-003 §5; seção 5 deste adendo | sim (estrutura) |
 | E9 | Conferências do app | ITER-003 §5.3 e §6.2 | não (o 6.2 item 3 cria registros sintéticos, se o dono quiser) |
-| E10 🔒 | Deploy da Edge Function `parse-laudo` | ITER-003 §7 (contingência manual) | sim |
+| E10 🔒 | Deploy da Edge Function `parse-laudo` (**fora desta janela**, ver seção 5.4) | ITER-003 §7 | sim |
 | E11 | Pós-checagens | ITER-003 §12.1 | não |
 
-E1 a E4 podem ser feitos em qualquer horário, antes do dia da janela. E5 e E6 também: o *Redeploy* não piora nada, porque as rotas afetadas já falham hoje. **E7 a E10 são a janela**, sem pausa entre E8, E9 e E10, fora do expediente da clínica e com os dois veterinários avisados (runbook §5.1).
+E1 a E4 podem ser feitos em qualquer horário, antes do dia da janela. E5 e E6 também: o *Redeploy* não piora nada, porque as rotas afetadas já falham hoje. **E7 a E9 são a janela**, sem pausa entre E8 e E9, fora do expediente da clínica e com os dois veterinários avisados (runbook §5.1).
 
-**Logo depois da E11, na mesma sessão:** runbook do peso ([`lab-fix-001-aplicacao-producao.md`](lab-fix-001-aplicacao-producao.md), caminho 1, a partir do `main`, `--dry-run` com exatamente 1 migration). Motivo: o app publicado aceita 3 casas no peso, e depois da E8 a gravação passa a funcionar, mas a coluna segue com 2 casas até essa migration; nesse intervalo o banco **arredonda sem avisar** (4,125 vira 4,13). Se o peso não puder ser aplicado na mesma sessão, avise os dois veterinários para não digitarem a terceira casa até lá.
+**Logo depois da E11, na mesma sessão:** runbook do peso ([`lab-fix-001-aplicacao-producao.md`](lab-fix-001-aplicacao-producao.md), pré-checagens LF-01 e LF-02, depois o bloco gerado `sql/ops-001-peso-1-migration.sql` no SQL Editor, depois o LF-01 de novo; a trava de ordem do bloco substitui o `--dry-run`). Motivo: o app publicado aceita 3 casas no peso, e depois da E8 a gravação passa a funcionar, mas a coluna segue com 2 casas até essa migration; nesse intervalo o banco **arredonda sem avisar** (4,125 vira 4,13). Se o peso não puder ser aplicado na mesma sessão, avise os dois veterinários para não digitarem a terceira casa até lá.
 
 Depois, em outro momento e nesta ordem: painel do Auth (ITER-003 §8.1), CSP (seção 6 deste adendo) e os passos 9 a 11 do runbook.
 
@@ -53,7 +53,7 @@ A consulta é a do runbook ITER-002 §3 (somente leitura; devolve contagens e `t
 
 ## 4. E5 e E6: variáveis e validação do pepper sem Preview
 
-**E5.** Depois da E4, o dono cria só o que faltar, conforme a tabela do runbook §4.1 (em especial `RATE_LIMIT_IP_PEPPER`, em Production e Preview, gerado com `openssl rand -hex 32` e colado direto no painel). Como variáveis da Vercel só valem para deploys feitos depois de salvas, em seguida: Vercel → *Deployments* → o deploy *Production* atual → *Redeploy*. Se nenhuma variável foi criada ou alterada, não há *Redeploy*.
+**E5.** Depois da E4, o dono cria só o que faltar, conforme a tabela do runbook §4.1 (em especial `RATE_LIMIT_IP_PEPPER` e `CRON_SECRET`, que faltavam em 2026-12-05, V-04; valores de 64 caracteres hexadecimais gerados no navegador do dono pelo botão da página da seção 5.2, ou com `openssl rand -hex 32`, e colados direto no painel). Como variáveis da Vercel só valem para deploys feitos depois de salvas, em seguida: Vercel → *Deployments* → o deploy *Production* atual → *Redeploy*. Se nenhuma variável foi criada ou alterada, não há *Redeploy*.
 
 **E6.** O runbook §4.5 item 3 descreve a prova para um Preview que aponta para um banco ainda sem a migration M6: a página de indisponibilidade é esperada e a prova vem do log. Produção está exatamente nesse estado até a E8, então a mesma prova serve em *Production*:
 
@@ -66,36 +66,72 @@ A consulta é a do runbook ITER-002 §3 (somente leitura; devolve contagens e `t
 
 A conferência do IP do visitante (runbook §4.4) só é possível depois da E8, em produção (§6.2 item 6).
 
-## 5. E8: de qual commit rodar o `db push`
+## 5. E8: aplicação pelo SQL Editor, com blocos gerados
 
-O runbook §5.2 manda `git checkout <commit-aprovado-do-PR>`. Com a migration do peso no `main`, o commit certo é o **último do `main` antes dela**:
+**Por que não é `supabase db push`.** A consulta a `supabase_migrations.schema_migrations` (2026-12-05) mostrou 37 linhas, com as mesmas versões das 37 primeiras migrations do repositório, todas com `statements` vazio e `name` preenchido: até hoje tudo foi aplicado colando SQL no painel e registrando `(version, name)` à mão. O dono não tem a CLI nem o repositório clonado. A janela mantém esse caminho e tira dele o que dependia de atenção humana.
 
-```bash
-git fetch origin
-git checkout f7403e3
-supabase link --project-ref <ref-de-produção>
-supabase migration list
-supabase db push --dry-run
-```
+### 5.1 O que é colado
 
-- `f7403e3` é o merge do PR #35, pai do merge do PR #36 (que trouxe o peso). Tem **44** migrations. A diferença de `supabase/` entre `f7403e3` e `dd392a3` é só a migration `20261204120000`, o teste dela e a linha dela no manifesto (conferido com `git diff --stat f7403e3 dd392a3 -- supabase/` em 2026-12-04).
-- Esperado no `supabase migration list`: 44 linhas locais; **37** com as colunas Local e Remote iguais; **7** só em Local (`20261202120000` a `20261202120600`); **nenhuma** só em Remote. O número 37 é dedução do bloco P1 (que só lê a última versão e as contagens das duas faixas), e o banco é compartilhado com o app legado (S-02): se aparecer versão só em Remote ou outra contagem, **pare** e cole a lista (só números de versão).
-- Esperado no `--dry-run`: **exatamente 7** migrations, `20261202120000` a `20261202120600`. Se aparecer `20261204120000`, alguma `20261201…` ou qualquer outra lista: **pare**.
-- Só então `supabase db push`, com as regras do runbook §5.2 (senha digitada só pelo dono; o que fazer se M1, M3 ou M7 abortarem).
-- **Pré-condição inalterada:** D14 decidida e E7 concluída (`ativas_sem_admin = 0`).
+Arquivos em [`sql/`](sql/), gerados por [`sql/ops-001-gerar-blocos.py`](sql/ops-001-gerar-blocos.py) a partir de `git show dd392a3:supabase/migrations/…` (não editar à mão; para regerar: `python3 docs/runbooks/sql/ops-001-gerar-blocos.py . <pasta> dd392a3`):
 
-**Se o `db push` abortar no meio.** A migration que falhou é desfeita por inteiro; as anteriores ficam aplicadas. Não siga para a E9 nem para a E10 por conta própria: rode o `09` (I3-01, I3-04, I3-06), cole o resultado e chame o @data-engineer.
-
-| Abortou em | Estado do app publicado |
+| Arquivo | Conteúdo |
 |---|---|
-| M1 ou M3 | Igual ao de hoje (cadastro de tutor e paciente continua falhando); M1 e M2 não mudam o comportamento |
-| M7 | M1 a M6 aplicadas: o cadastro de tutor e paciente e os links de e-mail já funcionam; falta só a correção da revisão adversarial |
+| `ops-001-iter003-7-migrations.sql` | As 7 da ITER-003 em sequência, cada uma na sua transação, e a conferência no fim (esperado `iter003_aplicadas = 7`, `ultima_migration = 20261202120600`) |
+| `ops-001-iter003-m1…m7-*.sql` | As mesmas 7, uma por arquivo. Só para o caso de o painel recusar o bloco único por tamanho |
+| `ops-001-peso-1-migration.sql` | A migration do peso e a conferência (esperado `20261204120000`, `6`, `3`) |
 
-Na nova tentativa, o `--dry-run` lista **só as migrations que faltam** (menos de 7); a regra "exatamente 7" vale para a primeira tentativa. A E10 (Edge Function) não depende das migrations da ITER-003 e continua segura mesmo se a E8 abortar; ainda assim, só com o @data-engineer de acordo.
+Cada bloco, dentro de uma transação e antes de aplicar qualquer coisa:
 
-Para a E10 (Edge Function), volte ao `main`: `git checkout main && git pull`, confira que `git rev-parse --short HEAD` mostra o commit publicado (`dd392a3` ou posterior) e rode a contingência manual do runbook §7. A função mudou na ITER-003 (`contracts.ts` e `index.ts`); antes do deploy vale a conferência do §4.2 (`SUPABASE_ANON_KEY` presente).
+1. **pula** a migration se ela já estiver registrada (colar o mesmo bloco de novo retoma de onde parou);
+2. **aborta** se a última migration registrada não for exatamente a anterior (ordem);
+3. nos blocos M1 e M2, **aborta** se houver clínica ativa sem `clinic_admin` ativo (E7 não feita);
+4. **aborta** se o sha256 do texto colado não for o do arquivo do repositório (colagem cortada ou alterada);
+5. executa o corpo da migration (o que está entre o `BEGIN;` e o `COMMIT;` do arquivo, byte a byte) e registra `(version, name)`, copiando `statements` da linha anterior;
+6. usa `lock_timeout` de 5 s: tabela presa faz a migration abortar inteira em vez de travar as leituras do app.
 
-**Não verificado:** a versão da CLI do Supabase instalada no computador do dono (o runbook pede 2.107.0); qual versão da Edge Function está publicada hoje.
+O corpo vai em **base64**. Motivo: a `20261202120600` tem caracteres Unicode invisíveis (U+00A0, U+2028, U+FEFF e outros) dentro da regex de `private.tenant_payload_text`; navegador, chat ou editor podem trocá-los ao colar, e a migration aplicaria **sem erro** com a função quebrada (achado da segunda revisão do @data-engineer). Em base64 só trafega ASCII, e o item 4 pega qualquer alteração.
+
+### 5.2 Como o dono recebe
+
+Página privada com um botão "Copiar" por passo, montada por [`sql/ops-001-montar-pagina.py`](sql/ops-001-montar-pagina.py) a partir dos mesmos arquivos (o montador confere que o texto embutido é igual ao dos arquivos). O bloco P3 (E7) **não** está na página: leva os dois identificadores da D14 e é entregue só na conversa. Os blocos somente leitura (verificador `09`, P5, LF-01, LF-02) vão sem `BEGIN`/`ROLLBACK`, só o `SELECT`, porque o SQL Editor mostra o resultado do último comando.
+
+### 5.3 Se parar no meio
+
+A migration que falhou é desfeita por inteiro; as anteriores ficam aplicadas e registradas; as seguintes não rodam (ou abortam em cadeia na trava de ordem). O dono cola o erro na conversa e **não repete o passo** por conta própria. Resolvida a causa com o @data-engineer, cola o **mesmo bloco** de novo.
+
+| Parou em | Estado do app publicado (leitura pelo código, não testado) |
+|---|---|
+| M1 a M3 | Igual ao de hoje (cadastro de tutor e paciente continua falhando) |
+| M4 | M1 a M3 aplicadas; mesmo sintoma |
+| M5 ou M6 | Cadastro de tutor e paciente já funciona (M4); links de e-mail seguem 503 até a M6 |
+| M7 | M1 a M6 aplicadas: cadastro e links de e-mail funcionam; falta só a correção da revisão adversarial |
+
+### 5.4 E10 (Edge Function) fica fora desta janela
+
+Sem CLI no computador do dono, a contingência manual do runbook §7 não se aplica. A função publicada hoje segue compatível com o banco novo (o que muda na ITER-003 é o contador passar a falhar fechado; runbook §13.1). A publicação fica para o workflow *Deploy Edge Function parse-laudo* (ITER-004, AC17; tarefa A-09) ou para outro caminho combinado com o dono. **Não verificado:** qual versão da função está publicada hoje; se `SUPABASE_ANON_KEY` aparece nos segredos da função (runbook §4.2).
+
+### 5.5 Ensaio local (2026-12-05)
+
+Postgres 16 local, com `auth`, `storage`, papéis e `supabase_migrations` simulados, as 37 migrations de base aplicadas (o `MAINTAIN` da `20260717114916` foi retirado só no ensaio, por existir apenas a partir do PG17) e dados sintéticos (1 clínica ativa, 2 memberships `vet`, 3 pacientes).
+
+| Ensaio | Resultado |
+|---|---|
+| Referência (7 arquivos via `psql -f`) × bloco único enviado como **uma** consulta | `pg_dump -s` idêntico; md5 agregado de corpo, permissões, dono e configuração das 66 funções de `public` e `private` idêntico; registro em `schema_migrations` idêntico |
+| `private.tenant_payload_text` | `md5(prosrc)` = `25fdf9499b00f1b092e4f36d00a73ef9` nos dois bancos (valor calculado à parte pelo @data-engineer a partir do arquivo) |
+| Sem a E7 | Aborta com `ops001_precondicao`; nada aplicado |
+| Um caractere trocado na M7 | M1 a M6 aplicadas; M7 aborta com `ops001_integridade`; colar o bloco correto completa as 7 |
+| Colagem cortada | Erro de sintaxe; nada aplicado |
+| Execução comando a comando com a M3 alterada | M1 e M2 aplicadas; M3 aborta; M4 a M7 abortam com `ops001_ordem` |
+| Peso antes da ITER-003; blocos individuais fora de ordem | Abortam com `ops001_ordem` |
+| Blocos individuais em ordem | Esquema idêntico ao de referência |
+| Depois: `09`, P5, LF-01, LF-02, peso, LF-01 | Conforme o esperado dos runbooks; soma dos pesos igual antes e depois; colar o peso de novo só avisa que já está registrada |
+| Página | Em navegador automatizado, o texto copiado por cada botão é igual, byte a byte, ao arquivo |
+
+**Limites do ensaio (não verificado em produção):** PG17 e extensões reais do Supabase (em especial se o `supautils` trata de outro jeito comandos executados por `EXECUTE`; se tratar, o efeito é erro e a transação volta inteira); como o SQL Editor envia o texto (uma consulta só ou comando a comando: os dois modos foram ensaiados); limite de tamanho do SQL Editor (o bloco único tem 83 KB; há os blocos individuais); `statements` com restrição diferente da simulada.
+
+### 5.6 Alternativa pela CLI
+
+Se um dia a aplicação for feita pela CLI: `git checkout f7403e3` (último commit do `main` antes da migration do peso; 44 migrations), `supabase migration list` com 37 iguais e 7 só em Local, `supabase db push --dry-run` com **exatamente 7**, e o restante do runbook §5.2. Não misturar os dois caminhos na mesma janela.
 
 ## 6. CSP: a fase de transição não aconteceu
 
@@ -129,4 +165,6 @@ As do runbook §14, mais: resultado da E1 (tabela do ITER-002 §3, só contagens
 | Data | Quem | Resultado |
 |---|---|---|
 | 2026-12-04 | @devops | Redação inicial |
+| 2026-12-05 | @devops | Seção 5 refeita: aplicação pelo SQL Editor com blocos gerados; E10 fora da janela; ensaio local (5.5) |
+| 2026-12-05 | @data-engineer | Segunda revisão (blocos em texto puro): identidade com as migrations confirmada; **bloqueio** por caracteres Unicode invisíveis na M7; pedidos de retomada, de `statements` e sugestões de `lock_timeout` e de conferência da E7. Todos atendidos pelo gerador refeito. Terceira checagem (gerador com base64, sha256 e `EXECUTE`): decodificou os 8 blocos à parte e confirmou que cada um é o corpo da migration em `dd392a3`; nenhum bloqueio. **Não verificado:** PG17 de produção e `supautils` |
 | 2026-12-04 | @data-engineer | Revisão somente leitura (git, migrations, código e runbooks). Confirmado sem achado: `f7403e3` tem 44 migrations e as 13 da ITER-002 e da ITER-003 são idênticas às de `dd392a3`; só M1, M3 e M7 abortam com dado existente; o app `dd392a3` não grava direto nas tabelas fechadas pela M5; os parâmetros das rotas batem com as funções da M4; o bloco P3 funciona no estado atual. Seis correções pedidas (URL de teste sem botão, arredondamento do peso entre as janelas, rollback, esperado do `migration list`, aborto no meio do `db push`, cron que escreve) e uma sugestão (valor da `CSP_REPORT_ONLY`): **todas aplicadas** nesta versão. **Não verificado pela revisão:** a lista real de `schema_migrations` em produção; o comportamento da CLI 2.107.0; se o PostgREST recarrega o cache de esquema sozinho depois do push (se a E9 der "function not found", é essa a causa); o comportamento da Vercel em *Redeploy* e *Instant Rollback* |

@@ -302,6 +302,16 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # REL-FIX-002: imagem oficial do Playwright, com navegadores e dependências de sistema
+    # (sem apt no job). Mesma imagem em e2e-public e e2e-cross-browser. Ao mudar a versão de
+    # @playwright/test em web/package-lock.json, troque tag E digest nos dois jobs; digest do
+    # índice: curl -sS -D - -o /dev/null -H 'Accept: application/vnd.oci.image.index.v1+json,
+    # application/vnd.docker.distribution.manifest.list.v2+json'
+    # https://mcr.microsoft.com/v2/playwright/manifests/v<versão>-resolute (Docker-Content-Digest).
+    # O guardrail ci-workflows.test.ts (REL-FIX-002) compara a tag com o lockfile.
+    container:
+      image: mcr.microsoft.com/playwright:v1.61.1-resolute@sha256:6b3d024edb132382b0064c4ca56abec52d5df95b93c63dd61a81d3a37abdef7f
+      options: --user 1001
     env:
       # Placeholders públicos: este job nunca fala com Supabase real.
       NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
@@ -326,23 +336,21 @@ jobs:
       - name: Install dependencies
         run: npm ci --no-fund --no-audit
 
-      - name: Install Chromium runtime
-        run: node node_modules/@playwright/test/cli.js install --with-deps chromium
-
       - name: Download production build
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: web-build
-          path: ${{ runner.temp }}/web-build
+          # Relativo ao workspace (o mesmo caminho dentro e fora do contêiner).
+          path: web-build-artifact
 
       - name: Restore production build
-        run: tar -xzf "$RUNNER_TEMP/web-build/web-build.tgz"
+        run: tar -xzf "../web-build-artifact/web-build.tgz"
 
+      # O relatório JSON é escrito e lido pelo mesmo $RUNNER_TEMP do shell do contêiner.
       - name: Run public, non-mutating flows
-        run: node scripts/run-e2e-group.mjs public --workers=1
+        run: PLAYWRIGHT_JSON_REPORT="${RUNNER_TEMP:?}/e2e-public.json" node scripts/run-e2e-group.mjs public --workers=1
         env:
           PLAYWRIGHT_USE_PRODUCTION_SERVER: '1'
-          PLAYWRIGHT_JSON_REPORT: ${{ runner.temp }}/e2e-public.json
 
       - name: Publish executed and skipped counts
         if: ${{ !cancelled() }}
@@ -362,6 +370,16 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # REL-FIX-002: imagem oficial do Playwright, com navegadores e dependências de sistema
+    # (sem apt no job). Mesma imagem em e2e-public e e2e-cross-browser. Ao mudar a versão de
+    # @playwright/test em web/package-lock.json, troque tag E digest nos dois jobs; digest do
+    # índice: curl -sS -D - -o /dev/null -H 'Accept: application/vnd.oci.image.index.v1+json,
+    # application/vnd.docker.distribution.manifest.list.v2+json'
+    # https://mcr.microsoft.com/v2/playwright/manifests/v<versão>-resolute (Docker-Content-Digest).
+    # O guardrail ci-workflows.test.ts (REL-FIX-002) compara a tag com o lockfile.
+    container:
+      image: mcr.microsoft.com/playwright:v1.61.1-resolute@sha256:6b3d024edb132382b0064c4ca56abec52d5df95b93c63dd61a81d3a37abdef7f
+      options: --user 1001
     strategy:
       fail-fast: false
       matrix:
@@ -395,26 +413,22 @@ jobs:
       - name: Install dependencies
         run: npm ci --no-fund --no-audit
 
-      - name: Install ${{ matrix.browser }} runtime
-        env:
-          PLAYWRIGHT_BROWSER: ${{ matrix.browser }}
-        run: node node_modules/@playwright/test/cli.js install --with-deps "$PLAYWRIGHT_BROWSER"
-
       - name: Download production build
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: web-build
-          path: ${{ runner.temp }}/web-build
+          # Relativo ao workspace (o mesmo caminho dentro e fora do contêiner).
+          path: web-build-artifact
 
       - name: Restore production build
-        run: tar -xzf "$RUNNER_TEMP/web-build/web-build.tgz"
+        run: tar -xzf "../web-build-artifact/web-build.tgz"
 
+      # O relatório JSON é escrito e lido pelo mesmo $RUNNER_TEMP do shell do contêiner.
       - name: Run non-mutating browser smoke
         env:
           PLAYWRIGHT_PROJECT: ${{ matrix.project }}
           PLAYWRIGHT_USE_PRODUCTION_SERVER: '1'
-          PLAYWRIGHT_JSON_REPORT: ${{ runner.temp }}/e2e-smoke.json
-        run: node scripts/run-e2e-group.mjs cross-browser --project="$PLAYWRIGHT_PROJECT" --workers=1
+        run: PLAYWRIGHT_JSON_REPORT="${RUNNER_TEMP:?}/e2e-smoke.json" node scripts/run-e2e-group.mjs cross-browser --project="$PLAYWRIGHT_PROJECT" --workers=1
 
       - name: Publish executed and skipped counts
         if: ${{ !cancelled() }}
@@ -471,8 +485,10 @@ jobs:
         if: steps.gate.outputs.enabled == 'true'
         run: npm ci --no-fund --no-audit
 
+      # REL-FIX-002: o apt do --with-deps já ficou >15 min lento; falha cedo e com causa clara.
       - name: Install Chromium runtime
         if: steps.gate.outputs.enabled == 'true'
+        timeout-minutes: 20
         run: node node_modules/@playwright/test/cli.js install --with-deps chromium
 
       - name: Setup audited Supabase CLI
@@ -628,7 +644,9 @@ jobs:
       - name: Install dependencies
         run: npm ci --no-fund --no-audit
 
+      # REL-FIX-002: o apt do --with-deps já ficou >15 min lento; falha cedo e com causa clara.
       - name: Install Chromium runtime
+        timeout-minutes: 20
         run: node node_modules/@playwright/test/cli.js install --with-deps chromium
 
       - name: Auth and RLS cycle (hosted test project)

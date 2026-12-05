@@ -17,6 +17,7 @@ export const PATIENTS_KEY = 'vetdorim_free_patients'
 export const EXAMS_KEY = 'vetdorim_free_exams'
 export const FREE_LAB_STATE_KEY = 'vetdorim_free_state_v2'
 export const FREE_LAB_LOCK_NAME = 'vetdorim:free-lab:state'
+const FREE_LAB_COMMIT_MARKER_PREFIX = `${FREE_LAB_LOCK_NAME}:commit:`
 
 const FREE_LAB_STATE_KIND = 'vetdorim-free-lab'
 const FREE_LAB_SCHEMA_VERSION = 2
@@ -461,11 +462,107 @@ async function commitState(
   }
   if (verified !== serialized) throw new FreeLabStorageError('OUTCOME_UNKNOWN')
 
+  await publishCommitMarker(next.documentId, next.revision)
+
   return {
     patients: next.patients,
     exams: next.exams,
     revision: next.revision,
     storageToken: `v2:${next.documentId}:${next.revision}`,
+  }
+}
+
+/*
+ * REL-FIX-001: o lock serializa as mutações, mas não garante que a aba que o
+ * recebe já veja no seu `localStorage` a gravação da aba anterior (no Chromium
+ * cada aba lê uma cópia local, atualizada por mensagem assíncrona sem ordem
+ * em relação à concessão do lock). Sem isso, uma aba com cópia antiga passa na
+ * conferência de revisão e grava por cima da outra.
+ *
+ * Quem grava publica, antes de liberar o lock, um marcador no próprio Web
+ * Locks (coerente entre abas: é o mesmo gerenciador que concede o lock) com o
+ * documento e a revisão gravados, e o mantém até a próxima gravação da aba ou
+ * até a aba fechar. Quem recebe o lock compara o que leu com os marcadores e,
+ * se a cópia local estiver atrás, espera o evento `storage` que a atualiza
+ * antes de decidir. Nada muda no formato do armazenamento.
+ */
+let releasePublishedCommit: (() => void) | null = null
+
+function supportsCommitMarkers() {
+  return typeof navigator !== 'undefined'
+    && typeof navigator.locks?.request === 'function'
+    && typeof navigator.locks.query === 'function'
+}
+
+async function publishCommitMarker(documentId: string, revision: number) {
+  if (!supportsCommitMarkers()) return
+  let release!: () => void
+  const held = new Promise<void>((resolve) => { release = resolve })
+  const granted = await new Promise<boolean>((resolve) => {
+    navigator.locks.request(
+      `${FREE_LAB_COMMIT_MARKER_PREFIX}${documentId}:${revision}`,
+      { mode: 'shared' },
+      () => {
+        resolve(true)
+        return held
+      },
+    ).catch(() => resolve(false))
+  })
+  if (!granted) return
+  releasePublishedCommit?.()
+  releasePublishedCommit = release
+}
+
+async function latestPublishedRevisions() {
+  const latest = new Map<string, number>()
+  const snapshot = await navigator.locks.query()
+  for (const lock of snapshot.held ?? []) {
+    if (!lock.name?.startsWith(FREE_LAB_COMMIT_MARKER_PREFIX)) continue
+    const marker = lock.name.slice(FREE_LAB_COMMIT_MARKER_PREFIX.length)
+    const separator = marker.lastIndexOf(':')
+    const revision = Number(marker.slice(separator + 1))
+    if (separator <= 0 || !Number.isSafeInteger(revision)) continue
+    const documentId = marker.slice(0, separator)
+    latest.set(documentId, Math.max(latest.get(documentId) ?? 0, revision))
+  }
+  return latest
+}
+
+function isBehindPublishedCommit(state: InternalFreeLabState, latest: Map<string, number>) {
+  if (state.documentId === null) return latest.size > 0
+  return (latest.get(state.documentId) ?? 0) > state.revision
+}
+
+/** Lê o estado dentro do lock, só depois de a cópia local alcançar a última gravação publicada. */
+async function readStateForMutation(): Promise<InternalFreeLabState> {
+  if (
+    !supportsCommitMarkers()
+    || typeof window === 'undefined'
+    || typeof window.addEventListener !== 'function'
+  ) {
+    return readFreeLabState()
+  }
+
+  let notifyStorageChange = () => {}
+  const handleStorage = (event: StorageEvent) => {
+    if (event.key === null || event.key === FREE_LAB_STATE_KEY) notifyStorageChange()
+  }
+  let timeout: ReturnType<typeof setTimeout> | undefined
+  const expired = new Promise<never>((_, reject) => {
+    timeout = setTimeout(() => reject(new FreeLabStorageError('BUSY')), LOCK_TIMEOUT_MS)
+  })
+  expired.catch(() => {})
+  window.addEventListener('storage', handleStorage)
+  try {
+    for (;;) {
+      const storageChanged = new Promise<void>((resolve) => { notifyStorageChange = resolve })
+      const state = await readFreeLabState()
+      if (!isBehindPublishedCommit(state, await latestPublishedRevisions())) return state
+      await Promise.race([storageChanged, expired])
+    }
+  } finally {
+    clearTimeout(timeout)
+    window.removeEventListener('storage', handleStorage)
   }
 }
 
@@ -503,7 +600,7 @@ export async function savePatient(
 ): Promise<FreeLabSnapshot> {
   if (!isFreePatient(patient)) throw new FreeLabStorageError('CORRUPT')
   return withMutationLock(async () => {
-    const state = await readFreeLabState()
+    const state = await readStateForMutation()
     assertExpectedRevision(expectedRevision, state.revision)
     const patients = [...state.patients]
     const index = patients.findIndex((item) => item.id === patient.id)
@@ -523,7 +620,7 @@ export async function deletePatient(
   expectedRevision: number,
 ): Promise<FreeLabSnapshot> {
   return withMutationLock(async () => {
-    const state = await readFreeLabState()
+    const state = await readStateForMutation()
     if (!state.patients.some((patient) => patient.id === id)) return snapshotFromState(state)
     assertExpectedRevision(expectedRevision, state.revision)
     return commitState(
@@ -550,7 +647,7 @@ export async function saveExam(
 ): Promise<FreeLabSnapshot> {
   if (!isFreeLabExam(exam)) throw new FreeLabStorageError('CORRUPT')
   return withMutationLock(async () => {
-    const state = await readFreeLabState()
+    const state = await readStateForMutation()
     if (!state.patients.some((patient) => patient.id === exam.patientId)) {
       throw new FreeLabStorageError('PARENT_NOT_FOUND')
     }
@@ -573,7 +670,7 @@ export async function deleteExam(
   expectedRevision: number,
 ): Promise<FreeLabSnapshot> {
   return withMutationLock(async () => {
-    const state = await readFreeLabState()
+    const state = await readStateForMutation()
     if (!state.exams.some((exam) => exam.id === id)) return snapshotFromState(state)
     assertExpectedRevision(expectedRevision, state.revision)
     return commitState(

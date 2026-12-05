@@ -9,6 +9,7 @@ import {
   parseEmailConfirmationParams,
   type EmailConfirmationDeps,
 } from '../../src/lib/auth-email-confirmation.ts'
+import { getSecurityTelemetrySnapshot } from '../../src/lib/security-telemetry.ts'
 const TOKEN = 'pkce_0123456789abcdef0123456789abcdef0123456789abcdef01234567'
 const ORIGIN = 'https://app.example.test'
 
@@ -96,6 +97,61 @@ test('POST requires strict same origin: cross-site, foreign Origin and missing h
   assert.equal(isStrictSameOriginPost(make({ ...spoofed, 'sec-fetch-site': 'cross-site' })), false)
   assert.equal(isStrictSameOriginPost(make({ ...spoofed, 'sec-fetch-site': 'same-site' })), false)
   assert.equal(isStrictSameOriginPost(make({ ...spoofed })), true, 'documenta a dependência da borda (não verificado na Vercel)')
+})
+
+test('AUTH-FIX-001: Origin null is accepted only with Sec-Fetch-Site exactly same-origin', () => {
+  const make = (headers: Record<string, string>) =>
+    new Request(`${ORIGIN}${EMAIL_CONFIRMATION_VERIFY_PATH}`, {
+      method: 'POST',
+      headers: { host: 'app.example.test', ...headers },
+    })
+  // (a) o que o navegador envia no POST da página com Referrer-Policy: no-referrer
+  assert.equal(isStrictSameOriginPost(make({ origin: 'null', 'sec-fetch-site': 'same-origin' })), true)
+  assert.equal(isStrictSameOriginPost(make({ origin: 'NULL', 'sec-fetch-site': 'Same-Origin' })), true)
+  // (b) sem Sec-Fetch-Site: recusa (falha fechada)
+  assert.equal(isStrictSameOriginPost(make({ origin: 'null' })), false)
+  assert.equal(isStrictSameOriginPost(make({ origin: 'null', 'sec-fetch-site': '' })), false)
+  // (c) cross-site e (d) same-site: recusa
+  assert.equal(isStrictSameOriginPost(make({ origin: 'null', 'sec-fetch-site': 'cross-site' })), false)
+  assert.equal(isStrictSameOriginPost(make({ origin: 'null', 'sec-fetch-site': 'same-site' })), false)
+  assert.equal(isStrictSameOriginPost(make({ origin: 'null', 'sec-fetch-site': 'none' })), false)
+  assert.equal(isStrictSameOriginPost(make({ origin: 'null', 'sec-fetch-site': 'same-origin-x' })), false)
+  // AC4: Origin de outro host continua recusado mesmo com same-origin declarado
+  assert.equal(isStrictSameOriginPost(make({ origin: 'https://evil.example', 'sec-fetch-site': 'same-origin' })), false)
+  assert.equal(isStrictSameOriginPost(make({ origin: ORIGIN, 'sec-fetch-site': 'same-site' })), false)
+  assert.equal(isStrictSameOriginPost(make({ referer: `${ORIGIN}/auth/confirmar`, origin: 'null' })), false)
+})
+
+test('AUTH-FIX-001: decideEmailConfirmation passes Origin null + same-origin without csrf_rejected', async () => {
+  const csrfCount = () => getSecurityTelemetrySnapshot().byEvent.csrf_rejected.total
+
+  const before = csrfCount()
+  const d = deps({ checkRateLimit: async () => ({ allowed: false as const, unavailable: true as const }) })
+  const outcome = await decideEmailConfirmation(
+    post({ token_hash: TOKEN, type: 'recovery' }, { origin: 'null', 'sec-fetch-site': 'same-origin' }),
+    d.value,
+  )
+  assert.deepEqual(outcome, { kind: 'error', status: 503 }, 'passa da origem e para no contador indisponível')
+  assert.equal(csrfCount(), before, 'nenhum csrf_rejected no caminho legítimo')
+
+  const ok = deps()
+  const success = await decideEmailConfirmation(
+    post({ token_hash: TOKEN, type: 'recovery' }, { origin: 'null', 'sec-fetch-site': 'same-origin' }),
+    ok.value,
+  )
+  assert.deepEqual(success, { kind: 'redirect', path: '/auth/redefinir-senha', recovery: true })
+  assert.equal(ok.calls.length, 1)
+  assert.equal(csrfCount(), before)
+
+  for (const secFetchSite of [undefined, 'cross-site', 'same-site']) {
+    const refused = deps()
+    const headers: Record<string, string> = { origin: 'null', 'sec-fetch-site': secFetchSite ?? '' }
+    const result = await decideEmailConfirmation(post({ token_hash: TOKEN, type: 'recovery' }, headers), refused.value)
+    assert.deepEqual(result, { kind: 'error', status: 403 }, `Origin null com Sec-Fetch-Site=${secFetchSite ?? 'ausente'}`)
+    assert.equal(refused.calls.length, 0)
+    assert.equal(refused.rateLimitCalls(), 0)
+  }
+  assert.equal(csrfCount(), before + 3, 'cada recusa registra csrf_rejected')
 })
 
 test('cross-origin POST is refused before rate limit and before verifyOtp', async () => {

@@ -1,0 +1,206 @@
+schema: 1
+storyId: OPS-001
+story: 'OPS-001'
+title: 'Ligar o que está pronto (Sprint A do plano de conclusão). GATE PARCIAL: só o AC10 (tarefa A-10, STATUS.md)'
+verdict: PASS
+gate: PASS
+scope: partial
+scope_detail: >-
+  Gate parcial, só do AC10 (A-10: corrigir docs/STATUS.md pelos achados N-02 e N-03 da auditoria de 2026-12-04).
+  AC1 a AC9, AC11 e AC12 NÃO foram avaliados: dependem de execução do dono em produção (runbooks, decisões D13 e
+  D14) e de re-scan posterior. Este gate não leva a story a Done.
+iteration: 2
+status_reason: >-
+  Re-review das correções de OPS10-01 a OPS10-06. As seis conferem com a fonte e não há regressão nas linhas
+  alteradas. Com isso, nenhuma linha do STATUS que se apresenta como estado atual contradiz o git: o critério de
+  pronto do AC10 está atendido. Ficam só 2 achados info (INFO-OPS10-07, para o @po, e INFO-OPS10-08, redação).
+  lint exit 0 e test 918/918 com piso OK, reexecutados nesta iteração.
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-05T00:10:00Z'
+base: a7f12bc
+head: 4d56e7c
+delta_reviewed: >-
+  Iteração 2: c2e8d1f..4d56e7c (docs/STATUS.md, 5 linhas; docs/README.md, 1 linha) e c2e8d1f (story OPS-001
+  versionada, para OPS10-06). O pedido descrevia as correções como não commitadas; durante a revisão elas foram
+  commitadas em 4d56e7c e enviadas para origin/claude/modest-dijkstra-56jew1 (= 4d56e7c). Conferi que o conteúdo do
+  commit é o mesmo que revisei no working tree (git diff c2e8d1f 4d56e7c: 6 inserções, 6 remoções, só STATUS e
+  README). origin/main segue em dd392a3 (sem PR). Iteração 1: a7f12bc..0b38baa.
+story_status_transition: >-
+  Nenhuma. Gate parcial; o Status da story está Ready (c2e8d1f) e continua assim. O @qa só editou este arquivo.
+
+previous_iterations:
+  - iteration: 1
+    verdict: CONCERNS
+    head: 0b38baa
+    range: 'a7f12bc..0b38baa'
+    summary: >-
+      Núcleo do AC10 conferido com o git (main dd392a3, 45 migrations, 8 gates, PRs, commits, d2f4989, histórico
+      literal, 0 links quebrados, sem PII). Achados: OPS10-01 medium (HOMOL-001 ainda pedia B6 e 16 perguntas já
+      respondidas), OPS10-02 medium ("Nada mudou em produção" sem evidência), OPS10-03 a 06 low (produção sem data
+      nem fonte; pendência do runbook da LAB-FIX-001 perdida; README:21 chamando a reconciliação de 2026-11-04 de
+      último atestado; story OPS-001 sem versionar), INFO-OPS10-07. lint exit 0; test 918/918 com piso.
+
+iteration_2_verification:
+  OPS10-01: >-
+    CLOSED. STATUS.md:42 lista só a Onda D (AC25 a AC31). Conferido: story HOMOL-001:601 ("B6 ... Respondidas pelo
+    dono em 2026-12-03 (respostas 1, 2 e 3); executar como E3") e E3 [x] em :622; o arquivo de respostas é de
+    2026-12-03 e tem as respostas de múltipla escolha (17 itens; o "16 perguntas" vem da story :914, 15 + a 16, e o
+    17 é a ressalva antiga, :176). Link novo clinical/eletrolitos/respostas-do-dono-2026-12-03-rodada-final.md
+    resolve. Ver INFO-OPS10-08.
+  OPS10-02: 'CLOSED. STATUS.md:5 diz "Nenhuma evidência nova de produção", último atestado 2026-12-01 e Vercel não verificada (A-01). Coerente com :21 e :56.'
+  OPS10-03: 'CLOSED. STATUS.md:30, :31 e :44 dizem "sem evidência de aplicação em produção (31 ... atestadas em 2026-12-01)". Bate com :20 e §2 (P-01).'
+  OPS10-04: 'CLOSED. STATUS.md:44 voltou a listar a revisão do runbook pelo @data-engineer e @devops (next_steps do gate LAB-FIX-001) e a tela não verificada no navegador.'
+  OPS10-05: 'CLOSED. README.md:21 agora é "Reconciliação anterior ...; o último atestado está no STATUS.md §2 (2026-12-01)". Coerente com a §2.'
+  OPS10-06: 'CLOSED. Story versionada em c2e8d1f (git log -- docs/stories/OPS-001...), presente em origin/claude/modest-dijkstra-56jew1.'
+  regression: >-
+    Nenhuma. Só as 6 linhas citadas mudaram; ids, gates e links das linhas alteradas intactos. Links: STATUS 44 e
+    README 59, 0 quebrados. Sem PII nas linhas novas. A §1 continua coerente com a §2 (45 / 31 / 14).
+
+gates_rerun_by_qa:
+  iteration_2: 'Em 4d56e7c: npm run lint exit 0; npm test exit 0, 918/918, "Piso de cobertura: OK".'
+  lint: 'Iteração 1: npm run lint (raiz): exit 0, sem saída de erro'
+  test: >-
+    npm test (raiz): exit 0. 918 testes, 918 pass, 0 fail, 0 skipped. Piso: src/lib/** 82/88, 93,62 / 93,11 / 95,12;
+    src/app/api/** 21/21, 91,72 / 85,12 / 95,35. "Piso de cobertura: OK" (bate com a linha "Gates locais" do STATUS).
+  check_migrations: 'npm run check:migrations: "Migration integrity PASS: 45 active file(s), SHA-256 raw bytes, 7 disclosed transition(s)." Última: 20261204120000.'
+  ci_main: 'gh api .../commits/dd392a3/check-runs: 12 runs, 11 success e 1 skipped ("E2E Authenticated (hosted)").'
+  not_run: >-
+    typecheck, build, E2E, pgTAP, check:predeploy e CodeRabbit (só docs no delta). O diagnóstico SYNAPSE, a skill
+    coderabbit-review e o checklist-runner vieram anexados ao pedido, estão fora do escopo deste gate e não rodaram.
+
+facts_checked:
+  main: 'OK. git fetch origin main -> dd392a3 (2026-12-04, PR #38).'
+  prs: 'OK. #28 = efd29aa (ITER-001), #31 = a67c640 (30 commits ITER-004), #32 = ca43fb8 (ITER-005), #34 = 4b4dc69 (ITER-006), #36 = 131085d (LAB-FIX-001), #38 = dd392a3.'
+  commits: 'OK. 63f3393 (SITE-001), d2f4989 e 6af9705 existem e estão no origin/main.'
+  d2f4989: >-
+    OK. Só acrescenta 10 linhas em docs/clinical/eletrolitos/material-do-dono-2026-12-03-complementos-e-fontes.md:
+    pedido apresentado ao dono, resposta literal "Confirmo a 1.2.2" e a leitura do agente de que a marcação formal
+    (termo, assinado: true) fica para a Onda D e não cobre o AC22. O STATUS descreve isso corretamente.
+  gates: >-
+    OK. HOMOL-001 PASS parcial it. 2; HOMOL-001.2 PASS it. 3 (2026-12-04); ITER-003 CONCERNS it. 3; ITER-004 CONCERNS
+    it. 2; ITER-005 CONCERNS it. 3; ITER-006 PASS it. 1; LAB-FIX-001 CONCERNS; SITE-001 PASS. Ids e severidades dos
+    follow-ups listados conferem com os YAML (high já fechados, como REL-001, CLIN-007 e CLIN-008, foram omitidos
+    corretamente).
+  story_status: >-
+    OK. ITER-000 Done; ITER-001 InReview; ITER-002 e 002.1 Done; ITER-003 a 006 Done; HOMOL-001 InProgress;
+    HOMOL-001.2 "Ready for Review"; LAB-FIX-001 Done; SITE-001 Done; LAB-ING-002 Done. ITER-001 tem o checkbox
+    "Assinar os golden cases" aberto (bate com "O que falta").
+  audit: 'OK. 73/100, gates de 2026-12-04 (918, piso, build, edge, audit 0) conferem com o relatório.'
+  archive_literal: 'OK. awk da §1 de a7f12bc × arquivo de histórico (normalizando "../"): idênticos.'
+  links: 'OK. STATUS 43, README 59, histórico 33 links relativos; 0 quebrados (script no scratchpad).'
+  pii: >-
+    OK nos trechos alterados: sem e-mail, UUID, JWT/chave, CPF, path de storage, nome de pessoa ou de clínica
+    ("Anderflow Labs" é a assinatura pública do fornecedor). Ver INFO-OPS10-07 sobre o que já existia na §2.1.
+  sections_2_to_5: >-
+    Sem contradição numérica: §1 (45 / 31 / 14) bate com a linha nova da §2 (2026-12-04). A linha de 2026-12-02 (44 /
+    13) é histórica e datada. §3 e §4 sem mudança.
+
+findings:
+  - id: OPS10-01
+    status: 'closed (iteração 2, ver iteration_2_verification)'
+    severity: medium
+    category: docs
+    where: 'docs/STATUS.md:42 (linha da HOMOL-001, coluna "O que falta")'
+    description: >-
+      Contradiz o repositório. Pede ao dono "B6 (perguntas 5 e 6 do cálcio) e a Onda D (16 perguntas, ...)". A
+      story HOMOL-001 registra a B6 como "Respondidas pelo dono em 2026-12-03 (respostas 1, 2 e 3); executar como
+      E3" (linha 601) e a E3 "fecha a B6" está marcada [x] (linha 622); as perguntas da rodada final estão
+      respondidas em docs/clinical/eletrolitos/respostas-do-dono-2026-12-03-rodada-final.md, e o gate da iteração 2
+      cita até a "resposta 16". O texto veio da §1 antiga, escrita antes da Onda E.
+    recommendation: >-
+      Trocar por o que o gate da iteração 2 diz que falta: Onda D (AC25 a AC31) com fontes, textos, assinaturas e
+      plantão do dono; tirar B6 e "16 perguntas".
+  - id: OPS10-02
+    status: 'closed (iteração 2, ver iteration_2_verification)'
+    severity: medium
+    category: docs
+    where: 'docs/STATUS.md:5 (cabeçalho, "Última atualização")'
+    description: >-
+      "Nada mudou em produção" afirma estado de produção sem evidência. A própria §1.1 (linha 21) e a §2 (linha 56)
+      dizem que o commit publicado na Vercel não foi verificado desde 2026-12-01, e a auditoria de 2026-12-04 admite
+      que o front pode ter sido implantado. O que se sabe é só que não há evidência nova.
+    recommendation: >-
+      Escrever "Nenhuma evidência nova de produção: a última atestação é de 2026-12-01 (P-01 a P-10.b); o commit
+      publicado na Vercel segue não verificado (A-01)".
+  - id: OPS10-03
+    status: 'closed (iteração 2, ver iteration_2_verification)'
+    severity: low
+    category: docs
+    where: 'docs/STATUS.md:30 (ITER-002), :31 (ITER-003), :44 (LAB-FIX-001)'
+    description: >-
+      "não aplicada em produção" / "Migration 20261204120000 não aplicada" são afirmações sobre produção sem data
+      nem fonte. São prováveis (agentes não aplicam e não há registro de execução de runbook), mas o atestado é de
+      2026-12-01.
+    recommendation: 'Usar "sem evidência de aplicação (produção atestada em 31, 2026-12-01; §2)" nas três linhas.'
+  - id: OPS10-04
+    status: 'closed (iteração 2, ver iteration_2_verification)'
+    severity: low
+    category: docs
+    where: 'docs/STATUS.md:44 (LAB-FIX-001, "O que falta")'
+    description: >-
+      Perda de pendência ativa na §1: a §1 antiga dizia que o runbook está "sem revisão do @devops/@data-engineer"
+      (next_steps do gate LAB-FIX-001) e que a tela não foi verificada no navegador. A nova linha só cita o
+      re-review do @qa. A informação existe no gate e no arquivo de histórico, mas o histórico se declara superado.
+    recommendation: 'Acrescentar "revisão do runbook pelo @data-engineer e @devops" ao "O que falta" da LAB-FIX-001.'
+  - id: OPS10-05
+    status: 'closed (iteração 2, ver iteration_2_verification)'
+    severity: low
+    category: docs
+    where: 'docs/README.md:21'
+    description: >-
+      O índice vigente (tabela atualizada neste delta) ainda descreve a reconciliação de 2026-11-04 como "Último
+      estado de produção atestado", o que contradiz a §2 do STATUS (último atestado 2026-12-01, ITER-000). Linha
+      anterior ao delta, mas no mesmo arquivo e na mesma tabela alterada. A linha 74 é inventário datado de
+      2026-12-01 e não conta.
+    recommendation: 'Trocar por "Reconciliação anterior (até 20261104000000); o último atestado é o da ITER-000, 2026-12-01".'
+  - id: OPS10-06
+    status: 'closed (iteração 2, ver iteration_2_verification)'
+    severity: low
+    category: process
+    where: 'docs/STATUS.md:22; docs/stories/OPS-001.ligar-o-que-esta-pronto.md (untracked)'
+    description: >-
+      O STATUS cita a story OPS-001 como trabalho em curso, mas o arquivo da story não está versionado (git status
+      "??") e o commit 0b38baa não o inclui. Quem ler o STATUS no git não encontra a story.
+    recommendation: 'Versionar a story junto com o STATUS (pelo @dev/@po; push só pelo @devops).'
+  - id: INFO-OPS10-07
+    status: 'open (decisão do @po; fora do AC10)'
+    severity: info
+    category: security
+    where: 'docs/STATUS.md:75, :77, :78 (§2.1, fora do delta)'
+    description: >-
+      Pré-existente e fora do AC10: a §2.1 traz o project ref do Supabase e o subdomínio de preview da Vercel. Não é
+      PII nem segredo (o ref aparece na URL pública do cliente), mas é identificador de infraestrutura num
+      documento de estado.
+    recommendation: '@po decide se mantém; se não, trocar por "ref conferido pelo dono" numa story própria.'
+
+  - id: INFO-OPS10-08
+    severity: info
+    category: docs
+    status: open
+    where: 'docs/STATUS.md:42 (HOMOL-001, "O que falta")'
+    description: >-
+      "A B6 e as 16 perguntas já foram respondidas" é exato quanto às escolhas do dono, mas o próprio arquivo de
+      respostas lista 9 dados em texto livre que ficaram pendentes naquela data. Parte entrou depois (lista de
+      fluidos, fosfato, tetos, na HOMOL-001.2); o restante (27,2 do cloreto, fontes, textos, plantão, assinaturas)
+      está coberto pela linha da HOMOL-001.2 (AC22) e pela Onda D. Sem perda de informação e sem contradição.
+    recommendation: 'Opcional: acrescentar "os dados em texto livre restantes estão na HOMOL-001.2 (AC22) e na Onda D".'
+
+seven_checks:
+  code_review: 'N/A (só docs).'
+  unit_tests: 'OK. 918/918 com piso; lint exit 0 (iterações 1 e 2).'
+  acceptance_criteria: 'AC10 atendido: main, gates da HOMOL-001.2 e SITE-001, §1 em tabela curta com links, e nenhuma linha de estado atual contradiz o git.'
+  no_regressions: 'OK. Só docs/; as correções mudaram 6 linhas, sem regressão.'
+  performance: 'N/A.'
+  security: 'OK. Sem PII nos trechos alterados (INFO-OPS10-07 é pré-existente).'
+  documentation: 'OK. OPS10-01 a 06 fechados; restam 2 info.'
+
+ac_trace:
+  AC10: 'PASS (iteração 2, 4d56e7c). Iteração 1 foi CONCERNS em 0b38baa.'
+  AC1_AC9: 'Não avaliados (dependem do dono em produção).'
+  AC11: 'Não avaliado (depende do AC5).'
+  AC12: 'Não avaliado (decisão D13 do dono, depende do AC5).'
+
+next_steps:
+  - '@po: marcar o checkbox do AC10 na story; decidir INFO-OPS10-07 (e, se quiser, a redação de INFO-OPS10-08).'
+  - '@devops: PR para o main só com confirmação do dono.'
+  - 'AC1 a AC9, AC11 e AC12: gate próprio depois da execução do dono.'

@@ -38,12 +38,14 @@ const PUBLIC_BEFORE_ITER004 = [
 // nem entra sem passar por aqui). ITER-005 Onda 4: tela única de IRIS, 308 e funil; Onda 5: axe (AC22) e teclado (AC23).
 // ITER-006 Onda 3: download do PDF da planilha gratuita (AC6).
 // HOMOL-001 (C0/D-T5 do @qa, A11Y-ELE-01): axe sobre o HTML do servidor da Reposição Eletrolítica.
+// AUTH-FIX-001 (AC1): clique no botão de /auth/confirmar sem 403 de origem (sem Supabase).
 const PUBLIC_ADDED_AFTER_ITER004 = [
   'iris-unificada.spec.ts',
   'accessibility-axe.spec.ts',
   'accessibility-keyboard.spec.ts',
   'planilha-pdf-download.spec.ts',
   'reposicao-eletrolitica-axe-html.spec.ts',
+  'auth-confirmar-origin.spec.ts',
 ]
 
 test('todo *.spec.ts de tests/e2e está em pelo menos um grupo, e todo spec listado existe', () => {

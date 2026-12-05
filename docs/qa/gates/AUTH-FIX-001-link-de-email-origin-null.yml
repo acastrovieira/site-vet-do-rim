@@ -1,0 +1,123 @@
+schema: 1
+storyId: AUTH-FIX-001
+story: 'AUTH-FIX-001'
+title: 'Link de e-mail: o botão de /auth/confirmar responde 403 por Origin: null'
+verdict: PASS
+gate: PASS
+scope: security
+iteration: 1
+status_reason: >-
+  A mudança é de uma linha: Origin: null passa a ser aceito somente com Sec-Fetch-Site exatamente
+  same-origin. Antes da mudança, Sec-Fetch-Site: same-origin sem Origin já era aceito, então a única
+  combinação nova aceita é Origin: null com same-origin. Um atacante em navegador não consegue produzir
+  essa combinação, porque o navegador marca como cross-site todo pedido de origem opaca ou com salto
+  cross-site. Isso foi provado em Chromium real com form cross-site, sandbox, data: e 307. AC1 a AC6
+  foram conferidos. lint, typecheck e test 920/920 passaram com o piso de cobertura. O e2e novo passou
+  aqui. Ficam só observações low.
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-05T16:00:00Z'
+base: ea39f09
+head: ddbcbd2
+branch: claude/modest-dijkstra-56jew1
+delta_reviewed: >-
+  git show ddbcbd2: web/src/lib/auth-email-confirmation.ts (lido inteiro),
+  web/tests/unit/iter003-auth-email-confirmation.test.ts (+56, nenhuma linha removida),
+  web/tests/e2e/auth-confirmar-origin.spec.ts (novo), web/tests/e2e-groups.json,
+  web/tests/unit/e2e-groups.test.ts e a story. Também foram lidos, sem diff,
+  web/src/app/auth/confirmar/verificar/route.ts e web/src/app/auth/redefinir-senha/concluir/route.ts
+  (AC3), além do job e2e-public de .github/workflows/ci.yml.
+
+adversarial_analysis:
+  rule_change: >-
+    Antes, Origin: null era recusado sempre. Agora, quando Origin é null, o retorno é
+    secFetchSite === 'same-origin'. Valores de Sec-Fetch-Site diferentes de same-origin já são
+    recusados antes, na primeira linha. Sem Sec-Fetch-Site (navegador antigo ou cliente sem o
+    cabeçalho), Origin: null continua recusado.
+  browser_vectors_tested: >-
+    Chromium 158 (build 1243) contra next dev, com a página atacante em outro site
+    (127.0.0.1:3412 contra localhost:3411). Todos os casos deram 403. Form POST cross-site:
+    Origin real e Sec-Fetch-Site cross-site. Form cross-site com Referrer-Policy no-referrer:
+    Origin null e cross-site. Form que passa por 307 de outro site: Origin null e cross-site.
+    iframe sandbox (allow-forms allow-scripts): Origin null e cross-site. URL data:: Origin null
+    e cross-site. Em nenhum caso o navegador produziu Origin null com same-origin a partir de
+    outro site.
+  non_browser_clients: >-
+    Um cliente fora do navegador forja Origin: null com same-origin e recebe 503 local. Isso já
+    era possível antes, com Sec-Fetch-Site: same-origin sem Origin, e entra na análise ADV-09 da
+    ITER-003: o cliente só age em nome próprio, sem sessão de vítima, e ainda passa pelo rate
+    limit. A superfície não aumentou.
+  header_parsing: >-
+    O cabeçalho é aparado e comparado em minúsculas. Valor composto ("same-origin, cross-site") ou
+    "same-origin-x" não é igual a same-origin e é recusado. Sec-Fetch-Site é cabeçalho proibido,
+    que script não define.
+  residual: >-
+    Mesma origem com XSS continua fora do alcance da checagem, como antes. A CSP é a camada
+    dessa ameaça, e isso não muda com esta story.
+
+gates_rerun_by_qa:
+  lint: 'npm run lint (raiz): exit 0'
+  typecheck: 'npm run typecheck (raiz): exit 0'
+  test: >-
+    npm test (raiz): exit 0. 920 testes, 920 pass, 0 fail, 0 skipped e "Piso de cobertura: OK".
+    Os dois testes novos (AUTH-FIX-001) passaram.
+  browser_proof: >-
+    next dev -p 3411 com placeholders. GET /auth/confirmar?token_hash=teste-runbook-0000&type=recovery
+    deu 200 com referrer-policy no-referrer. O clique em "Continuar para nova senha" mandou um POST
+    com Origin null e Sec-Fetch-Site same-origin, que voltou 503 com o h1 "Acesso temporariamente
+    indisponível". Em POST direto pelo fetch do Node com Origin: null, o pedido sem Sec-Fetch-Site
+    deu 403, com cross-site deu 403 e com same-site deu 403. O servidor foi encerrado.
+  e2e_new_spec: >-
+    auth-confirmar-origin.spec.ts passou (1 passed, 713 ms) com uma config temporária no scratchpad
+    (executablePath do Chromium pré-instalado, baseURL no servidor acima). Nenhum arquivo de web/ foi
+    alterado.
+  not_run: >-
+    O job e2e-public do CI (next start com o build de produção) não rodou aqui. check:predeploy,
+    build, CodeRabbit (a CLI só existe em WSL), graphify, o diagnóstico SYNAPSE e o checklist-runner
+    anexados também não rodaram. Navegadores sem Sec-Fetch-Site (Safari anterior ao 16.4) e Firefox
+    ou WebKit não foram testados.
+
+acceptance_criteria:
+  AC1: 'PASS. O spec novo em web/tests/e2e/ afirma not 403, a ausência de "Request rejected", o h1 do 503, e captura por CDP os cabeçalhos realmente enviados (Origin null, same-origin). Rodou aqui com sucesso.'
+  AC2: 'PASS. Os casos a, b, c e d estão em iter003-auth-email-confirmation.test.ts, junto com none, "same-origin-x" e Sec-Fetch-Site vazio.'
+  AC3: 'PASS. Só existem dois handlers POST sob src/app/auth (verificar e concluir) e nenhuma server action. concluir recusa apenas Origin diferente da origem; fetch em modo CORS envia a Origin real (evidência do @dev no Change Log 0.4.1). Não reproduzi o fetch do concluir.'
+  AC4: 'PASS. O diff do teste só adiciona linhas (0 removidas). As asserções de cross-site, same-site, Origin de outro host, ausência dos dois cabeçalhos e só Referer continuam lá e passam.'
+  AC5: 'PASS. O JSDoc de isStrictSameOriginPost descreve a regra nova e a lista de recusas.'
+  AC6: 'PASS. lint, typecheck e test passaram na raiz, com o piso mantido.'
+
+file_list_check: >-
+  A File List real da story bate com git show --stat ddbcbd2 (6 arquivos). O spec novo está no grupo
+  public de web/tests/e2e-groups.json e na lista explícita de web/tests/unit/e2e-groups.test.ts, que
+  passou.
+
+issues:
+  - id: TEST-AF-01
+    severity: low
+    category: tests
+    description: >-
+      Com a config padrão, o e2e não roda neste ambiente. Fora do CI, o projeto usa o channel "chrome",
+      que não está instalado aqui, e o @playwright/test 1.61 espera outro build do Chromium. É uma
+      limitação do ambiente, não um defeito do teste: com executablePath apontado, o spec passou. No
+      CI, o job e2e-public instala o Chromium do próprio @playwright/test.
+    recommendation: 'Nenhuma ação no código. Conferir o job "E2E Public" verde no PR antes do merge.'
+  - id: TEST-AF-02
+    severity: low
+    category: tests
+    description: >-
+      O e2e depende de o rate limit falhar fechado (503) no job e2e-public, que roda com next start, sem
+      service role e sem pepper. Isso não foi verificado com o build de produção aqui. Se o CI um dia
+      tiver contador, a asserção do h1 do 503 quebra, embora a de not 403 continue válida.
+    recommendation: 'Confirmar no primeiro run do CI. Se o ambiente mudar, trocar a asserção do h1 por "status diferente de 403" e a ausência de "Request rejected".'
+  - id: REQ-AF-03
+    severity: low
+    category: requirements
+    description: >-
+      Navegadores sem Sec-Fetch-Site que enviam Origin: null (Safari anterior ao 16.4) continuam recebendo
+      403 no link de e-mail. É a falha fechada escolhida pela story (opção a) e não foi testada.
+    recommendation: 'Aceito como está. Se houver relato de usuário, tratar em story nova sem afrouxar a regra.'
+
+owner_checks_after_publish:
+  - 'Depois do merge, que exige confirmação do dono e só vem após o AC8 da LAB-FIX-001: abrir um link real de recuperação de senha em produção e confirmar que o botão leva a /auth/redefinir-senha.'
+
+next_steps:
+  - '@devops: push e PR só com confirmação do dono e depois da migration da LAB-FIX-001 aplicada (Riscos da story). Conferir o job E2E Public verde.'
+  - '@dev ou @sm: atualizar o STATUS P-18 depois da publicação.'

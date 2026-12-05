@@ -1,0 +1,158 @@
+# Plano de conclusão — Vet do Rim (a partir de 2026-12-04)
+
+- **Origem:** [`relatorios/auditoria-geral-2026-12-04.md`](relatorios/auditoria-geral-2026-12-04.md) (nota **73/100**) e [`STATUS.md`](STATUS.md). Continua o [`plano-iteracao-2026-12.md`](plano-iteracao-2026-12.md): as Sprints 0 a 6 daquele plano estão entregues em repositório; este plano cobre o que falta para **colocar em uso diário** e fechar as Sprints 7 e 8.
+- **Meta:** uso real do `/lab` por veterinários, sem pendência de produção, e nota **≈ 86** (soma das metas por dimensão abaixo, com os mesmos pesos da auditoria). Chegar a 90 exigiria mais produto do que a Sprint F prevê.
+- **Fluxo de cada story (AIOX):** `@sm *draft` → `@po *validate` → `@dev *develop` → `@qa *qa-gate` → `@devops *push`. `git push` e PR só pelo `@devops`, com confirmação do dono. Nada em produção sem runbook e confirmação do dono (invariante 6).
+- **Esforços são estimativas minhas**, não medidas. Itens marcados **[Dono]** dependem de decisão ou execução do dono e não andam sem ele.
+
+## 1. Prioridades (ordem de ataque)
+
+| # | Prioridade | Por quê | Trilha |
+|---|---|---|---|
+| **P0** | Descobrir o que está publicado e **aplicar as 14 migrations pendentes** em ordem | O código no `main` pode chamar funções que o banco de produção não tem (N-01); P0-3/4/5 seguem abertos em produção | A |
+| **P1** | Fechar os dois defeitos **high** abertos: **CLIN-009** (vírgula decimal em controle de peso e IRA) e **REL-005** (perda de rascunho entre abas) | Dado clínico errado em silêncio; é a regra nº 1 do produto | B |
+| **P2** | **Ativar** CI/staging, proteção da `main` e backup lógico | Hoje não há rede de proteção nem restore testado (S-05) | A, E |
+| **P3** | Concluir a **homologação clínica** (reposição eletrolítica, depois fluidoterapia e dieta) | Libera 3 calculadoras contidas; depende do dono | C |
+| **P4** | LGPD e operação (retenção, eliminação, alertas, SMTP, captcha) | Dados reais de pacientes e tutores | E |
+| **P5** | Design system, corte do `parse-laudo`, a11y do `/lab` | Qualidade e manutenção; não bloqueia uso | D |
+| **P6** | Produto: portal do tutor, gestão de clínica, SDMA/UPC, gráficos | Só depois de P0–P2 estáveis | F |
+
+## 2. Linha do tempo (sprints)
+
+| Sprint | Tema | Depende de | Duração (est.) | Meta de nota |
+|---|---|---|---|---|
+| **A** | Ligar o que está pronto (produção + CI) | dono disponível | 3–5 dias | Backend 72→82, Segurança 80→88, DevOps 62→75, Documentação 70→80 |
+| **B** | Dado clínico sem armadilha (dívida high/medium) | — (paralela à A, exceto B-09) | 4–5 dias | Funcionalidade 64→72, Testes 82→85 |
+| **C** | Homologação clínica | respostas do dono | 2–3 semanas, ritmo do dono | Funcionalidade 72→78 |
+| **D** | Design system e arquitetura | Sprint B | 5–7 dias | Frontend 76→84, Arquitetura 76→82 |
+| **E** (Sprint 7) | LGPD e operação | A + decisão de retenção | 5–7 dias | Segurança 88→93, DevOps 75→85 |
+| **F** (Sprint 8) | Produto | A, B, E | a planejar com `@pm` | Funcionalidade 78→88 |
+| **G** | Re-auditoria e GA | todas | 2 dias | nota ≈ 86 |
+
+**Trajetória estimada da nota** (calculada com os pesos da auditoria e as metas por dimensão da tabela; é projeção minha, não medição): 61 (12-01) → **73 (hoje)** → 78 (após A) → 80 (B) → 81 (C) → 82 (D) → 84 (E) → **86 (F)**. Cada passo só vale se o gate do `@qa` confirmar a meta daquela dimensão.
+
+A e B rodam em paralelo (equipes diferentes: o dono executa A; os agentes fazem B). C anda no ritmo do dono e pode atravessar D e E.
+
+## 3. Backlog completo
+
+Legenda de agentes: `@sm` `@po` `@dev` `@qa` `@devops` `@architect` `@data-engineer` `@ux-design-expert` `@analyst` `@pm`. Squads: `cyber-chief`, `db-sage`, `design-chief`, `design-system`, `legal-chief`.
+
+### Sprint A — Ligar o que está pronto
+
+| ID | Tarefa | Responsável | Depende | Est. | Pronto quando |
+|---|---|---|---|---|---|
+| A-01 | **[Dono]** Conferir qual commit está na Vercel (runbook ITER-003 §1.2) e rodar o bloco P1 (§1.1, somente leitura). Leitura do resultado: (a) commit publicado que contém `34a5e17` (PR #29) no histórico, com `iter002 = 0`, é a combinação "app novo + banco antigo" do runbook ITER-002 §2.1 (lançamento manual e revisão respondem 503); (b) commit que contém `525aaa3` (PR #30), com `iter003 = 0`, é o app da ITER-003 sobre banco sem as funções dela: cadastro e edição de tutor e paciente falham e as rotas de link de e-mail respondem 503 (runbook ITER-003 §6). Registrar no `STATUS.md` | Dono, `@devops` guia | — | 0,5 d | `STATUS.md` com commit publicado, `iter002`, `iter003` e `ultima_migration` |
+| A-02 | **[Dono]** Aplicar as 6 migrations da ITER-002 pelo [runbook](runbooks/iter-002-aplicacao-producao.md), a partir de um commit do `main` anterior ao merge da ITER-003 (runbook ITER-003 §1.3), incluindo destravar o laudo preso (PROD-1) e o backfill de `ai_quota_reset_date` (10 perfis). A Edge Function sobe nesta janela pela contingência manual (§2.1(b)): o workflow de deploy só é ativado na A-09 | Dono; `@devops` conduz; `@data-engineer` + `db-sage` revisam o runbook; `@qa` confere as evidências | A-01 | 1 d | P-04 e P-05 de volta com contagens corretas; P0-3/4/5 fechados no `STATUS.md` |
+| A-03 | Registrar a conferência do cron `recover-laudo-claims` feita na janela da A-02 (runbook ITER-002 §2.1(d)): o dono usa *Run* em *Cron Jobs* na Vercel e o `@devops` confere a resposta. Não é uma segunda execução | `@devops` confere; dono executa | A-02 | 0,25 d | Resposta `200` com as contagens registrada sem PII |
+| A-04 | **[Dono]** D14: rodar a consulta §3.0 do runbook ITER-003, escolher a membership que vira `clinic_admin` | Dono; `@po` registra a decisão | — | 0,5 d | Decisão em `STATUS.md` §4 |
+| A-05 | **[Dono]** Validar o segredo `RATE_LIMIT_IP_PEPPER` e o cache de borda (runbook §4.5/§4.6; o runbook supõe o PR da ITER-003 ainda aberto, mas ele já está no `main` desde o PR #30: o `@devops` define antes da janela qual deploy de Preview serve para a conferência e qual commit é promovido), depois, na mesma janela e sem pausa, aplicar as 7 migrations da ITER-003 (§5), publicar o app (§6) e a Edge Function (§7). Em seguida: painel do Auth obrigatório (§8.1) e CSP de transição para imposta (§8.4) | Dono; `@devops`; `cyber-chief` revisão; `@data-engineer` | A-02, A-04 | 1–2 d | Pós-checagens do runbook §12 e advisors só com os avisos esperados do §12.2 (os de `current_user_is_admin` e `subscriptions` saem na A-07; pgTAP roda só no CI, não em produção); 503 de falha fechada testado; `CSP_REPORT_ONLY` removida |
+| A-06 | **[Dono]** Aplicar a 14ª migration (`20261204120000`, peso 3 casas) **por último** + verificar AC7/AC8 no navegador | Dono; `@qa` valida | A-05 | 0,5 d | Runbook [`lab-fix-001`](runbooks/lab-fix-001-aplicacao-producao.md) fechado; REL-LF-05 resolvido |
+| A-07 | **[Dono]** D15: `DROP` de `public.subscriptions` e `public.current_user_is_admin()`, remover bucket `assets`, excluir projeto legado na Vercel (passo 11) | Dono; `@data-engineer` confere dependências antes | A-05 | 0,5 d | PROD-3, PROD-4, V-02 fechados |
+| A-08 | **[Dono]** Arquivar `acastrovieira/vet-do-rim-analise-laboratorial` (decisão #6; estado atual não verificado) | Dono | — | 5 min | Repositório arquivado |
+| A-09 | **[Dono]** Ativar CI: proteção da `main`, staging, segredos, E2E autenticado hospedado, deploy da função, drift ([runbook ITER-004](runbooks/iter-004-ativacao-ci-staging.md)) | Dono; `@devops` | A-05 | 1–2 d | Evidências do runbook §11 em `STATUS.md` |
+| A-10 | Corrigir `STATUS.md`: `main` real, gates de `HOMOL-001.2` e `SITE-001`, §1 reescrita em tabela curta com links (N-02, N-03) | `@po` + `@architect` | — | 0,5 d | Nenhuma linha contradiz o git |
+| A-11 | Re-scan de segurança pós-aplicação, em ambiente local e CI (varrer produção exigiria runbook próprio) | squad `cyber-chief` + `@qa` | A-05 | 1 d | Relatório em `docs/security/` sem high |
+| A-12 | **[Dono]** Retirar `SUPABASE_SERVICE_ROLE_KEY` dos segredos do GitHub (runbook ITER-003 §10.1 e §10.2; não depende da D13) e, se o dono decidir a D13, rotacionar a chave (§10.3, irreversível) | Dono; `@devops` | A-05 | 0,25–0,5 d | Keep-alive verde só com `CRON_SECRET`; se D13 = sim, chave antiga revogada |
+
+### Sprint B — Dado clínico sem armadilha
+
+| ID | Tarefa | Responsável | Depende | Est. | Pronto quando |
+|---|---|---|---|---|---|
+| B-01 | **CLIN-009 (high):** vírgula decimal no controle de peso ("4,5" kg não pode virar 45) e na IRA ("1,5" de creatinina não pode virar 15), reaproveitando `lib/forms/decimal-input.ts` | `@sm` → `@po` → `@dev` (TDD) → `@qa` | — | 1 d | Teste que falha antes e passa depois, por campo |
+| B-02 | **REL-005 (high):** perda silenciosa de rascunho entre abas na planilha | `@dev`, `@qa` | — | 1 d | Teste estável 10/10; smoke pode virar obrigatório |
+| B-03 | **[Dono]** Assinar os golden cases da ITER-001 (faixas, Δ creatinina) e fechar a Sprint 1 | Dono; `@analyst` prepara o pacote; `@qa` gate | — | 0,5 d | ITER-001 em Done |
+| B-04 | REL-004: timeout, retry e cache na instalação de navegador do CI | `@devops` | — | 0,5 d | webkit-smoke estável |
+| B-05 | REQ-001, REQ-002, TEST-005 (medium da ITER-004/005) | `@dev` | — | 1 d | Itens fechados no gate |
+| B-06 | CLIN-007 flaky e TEST-ELE-01 (E2E da IRIS) | `@qa`, `@dev` | — | 0,5 d | 0 falhas em 10 execuções |
+| B-07 | `ITER-005.1`: a11y do `/lab` (Field, foco, tabela evolutiva, axe autenticado) | `@sm` `@po` `@ux-design-expert` + `design-chief`, `@dev`, `@qa` | A-09 (E2E autenticado) | 3 d | axe 0 violações no `/lab` |
+| B-08 | **[Dono]** AC24a: roteiro de leitor de tela ([roteiro](qa/roteiro-leitor-de-tela-ITER-005.md)); UPC = 0, pares P1–P6, revisão visual | Dono | — | 0,5 d | Resultado colado na story |
+| B-09 | Verificação da tela de pacientes no navegador após A-06 (TEST-LF-01: teste de ligação do formulário) | `@qa` | A-06 | 0,5 d | Teste de ligação real, não por regex |
+| B-10 | Itens low abertos (CLIN-010, DOC-007, SEC-004, A11Y-005/006, DOC-LF, REQ-LF-04) em lote | `@dev` | — | 1 d | Fechados ou aceitos por escrito |
+
+### Sprint C — Homologação clínica
+
+| ID | Tarefa | Responsável | Depende | Est. | Pronto quando |
+|---|---|---|---|---|---|
+| C-01 | **[Dono]** Responder as perguntas pendentes da reposição eletrolítica (pergunta 1; B6 cálcio 5 e 6; fontes; e-mails; BM03; dados formais da assinatura). A confirmação da versão 1.2.2 **já foi dada** em 2026-12-04 (`d2f4989`); atualizar o [`PARA-O-DONO.md`](clinical/eletrolitos/PARA-O-DONO.md), que ainda a pede | Dono; `@po` atualiza o documento | — | ritmo do dono | AC22 da `HOMOL-001.2` sem pendência |
+| C-02 | Onda D: 16 perguntas, conferência das fontes, golden e textos assinados, termo, D-acesso, D-indexação | `@po`, `@analyst`, `@dev`, `@qa` | C-01 | 3–5 d | Termo assinado arquivado |
+| C-03 | Spec autenticado com axe para a tela de eletrólitos; achados CLIN-ELE-01, A11Y-ELE-01, UX-ELE-01 | `@dev`, `@ux-design-expert`, `@qa` | C-02 | 2 d | Tela montada com `noindex` removido só após o termo |
+| C-04 | `HOMOL-001.1`: bomba separada de potássio ([requisitos](clinical/eletrolitos/HOMOL-001.1-requisitos-do-dono-bomba-separada.md)) | `@sm` `@po` `@dev` `@qa` | C-02 | 3 d | Story em Done |
+| C-05 | `HOMOL-002` Fluidoterapia (decisões P1–P5, golden, termo) | `@pm`/`@sm` → ciclo completo; `@analyst` fontes | C-02 como modelo | 1–2 sem | Termo assinado; `ClinicalReviewNotice` removido só após o termo |
+| C-06 | `HOMOL-003` Dieta renal | idem | C-05 | 1–2 sem | idem |
+| C-07 | Magnésio (hoje contido) | idem | C-02 | a definir | Decisão do dono: entra ou sai do escopo |
+
+### Sprint D — Design system e arquitetura
+
+| ID | Tarefa | Responsável | Depende | Est. | Pronto quando |
+|---|---|---|---|---|---|
+| D-01 | `ITER-006.1`: tokens, tema escuro nativo, paleta × manual, sem hex literal nem `!important` | squad `design-system` (Brad Frost), `@ux-design-expert`, `@dev` | B-07 | 3 d | AC16–AC19 da ITER-006 |
+| D-02 | Tabela evolutiva compartilhada `lab` × `lab-free` | `@architect` define, `@dev` | D-01 | 2 d | Um componente, dois consumidores |
+| D-03 | `ITER-006.2`: corte do `parse-laudo` (1.056 linhas) com **prova de Deno antes do gate** | `@architect`, `@dev`, `@qa` | A-09 (deploy da função) | 2 d | `check:edge` e deno verdes |
+| D-04 | Quebrar `LaudoUploader.tsx` (992 linhas) com `graphify affected` antes | `@architect`, `@dev` | B-09 | 2 d | Nenhum arquivo > 600 linhas fora de gerados |
+| D-05 | Pendências do `@dev` da ITER-006: coerência `ide.configs` × `ideSync` no `core-config.yaml`; referências a `.codex/` no `AGENTS.md` | `@devops` | — | 0,25 d | Sem referência obsoleta |
+| D-06 | Decidir sobre o `.git` de ≈ 45 MB (reescrita de histórico) | **[Dono]** decide; `@devops` executa se aprovado | — | 0,5 d | Decisão registrada (recomendo não reescrever agora) |
+
+### Sprint E (Sprint 7) — LGPD e operação
+
+| ID | Tarefa | Responsável | Depende | Est. | Pronto quando |
+|---|---|---|---|---|---|
+| E-01 | **[Dono]** Decisão #4: prazos de retenção; revisão jurídica da política de privacidade e dos contratos com operadores | Dono; `legal-chief` levanta requisitos | — | ritmo do dono | ADR-003 aprovado |
+| E-02 | Retenção e purge auditado; limpeza de reservas e órfãos | `@data-engineer` + `db-sage`, `@dev` | E-01 | 2 d | pgTAP do purge |
+| E-03 | Eliminação/anonimização do titular; revisão das FKs `RESTRICT` | `@data-engineer`, `legal-chief` | E-01 | 2 d | Fluxo testado |
+| E-04 | CPF: cifrar ou hashear; minimizar o que vai ao provedor de IA | `@architect`, `@data-engineer`, `cyber-chief` | E-01 | 2 d | ADR + migration |
+| E-05 | Correção e exclusão de exame concluído, com trilha de auditoria | `@dev`, `@data-engineer` | — | 2 d | Teste de auditoria |
+| E-06 | Backup lógico agendado (`pg_dump` via GitHub Actions, armazenamento cifrado), restore testado, RPO/RTO, runbook de deploy/rollback | `@devops` | A-09 | 2 d | Restore executado e documentado |
+| E-07 | **[Dono]** D11 log drain/alerta, D9 SMTP próprio (SPF/DKIM/DMARC), D7 captcha, D8 senha vazada | Dono decide; `@devops` ativa; `cyber-chief` valida | — | 1–2 d | Alerta real de `distributed_rate_limit_unavailable` |
+| E-08 | Error tracking e cron consolidado em um orquestrador | `@devops`, `@dev` | E-07 | 1 d | Um ponto de entrada de cron |
+
+### Sprint F (Sprint 8) — Produto
+
+Planejar com `@pm *create-epic` partindo de [`prd/VETDORIM_PRD_ECOSYSTEM.md`](prd/VETDORIM_PRD_ECOSYSTEM.md) (de 2026-07-06, precisa ser atualizado ao estado real). Candidatos, em ordem sugerida:
+
+| ID | Entrega | Responsável | Observação |
+|---|---|---|---|
+| F-01 | Atualizar o PRD ao estado real | `@pm`, `@analyst` | Pré-requisito |
+| F-02 | Gestão de clínica e membros; auto-cadastro auditável de veterinário | `@pm` `@sm` `@dev` `@data-engineer` | Resolve a dependência de SQL manual para `clinic_admin` |
+| F-03 | SDMA, UPC e gráficos longitudinais no `/lab`; IRIS a partir do histórico | `@dev`, `@ux-design-expert`, `@qa` | Reaproveita a tabela evolutiva (D-02) |
+| F-04 | Portal do tutor (hoje só uma casca) | `@pm`, `@ux-design-expert`, `design-chief`, `@dev`, `cyber-chief` | Dado de tutor: LGPD (E-01–E-03) antes |
+| F-05 | **[Dono]** Decisão #5: funções do legado (foto pela câmera, imagem, app, Drive) | Dono; `@analyst` | A foto pelo dispositivo já existe (LAB-ING-002) |
+| F-06 | **[Dono]** D6: recepção cadastra tutor/paciente pelo app? | Dono; `@pm` | Hoje não pode |
+
+### Sprint G — Re-auditoria e GA
+
+| ID | Tarefa | Responsável |
+|---|---|---|
+| G-01 | Nova auditoria com graphify, gates e especialistas (segurança, backend, frontend, funcional, arquitetura) | `@aiox-master` com `cyber-chief`, `db-sage`, `design-chief` |
+| G-02 | Checklist de lançamento e plano de rollback | `agent-protocols:release-engineer`, `@devops` |
+| G-03 | Atualizar `STATUS.md`, PRD e rodar `graphify update .` | `@po`, `@architect` |
+
+## 4. "Em uso no dia a dia": o que precisa estar verdadeiro
+
+Veterinário usando o `/lab` com laudos reais, sem risco evitável:
+
+- [ ] A-01 a A-06 concluídos (produção = repositório, 45 migrations)
+- [ ] P0-3, P0-4 e P0-5 fechados em produção, com evidência no `STATUS.md`
+- [ ] Clínica com `clinic_admin` (A-04)
+- [ ] B-01 e B-02 fechados (nenhum defeito high aberto)
+- [ ] Backup lógico rodando e restore testado (E-06)
+- [ ] Alerta real chegando à equipe (E-07)
+- [ ] `STATUS.md` sem linha contraditória (A-10)
+
+Calculadoras clínicas liberadas ao público: só depois do **termo assinado** (C-02, C-05, C-06). Até lá seguem contidas, e isso não bloqueia o uso do `/lab`.
+
+## 5. Rotina de cada sprint (pronta para colar)
+
+```text
+@aiox-master Execute a Sprint <A|B|C|D|E|F> de docs/plano-conclusao-2026-12.md. Abra a story com @sm, valide com @po, implemente com @dev em TDD, @qa *qa-gate no fim. Use graphify affected antes de remover ou mexer em nó com muitas arestas. Nada em produção sem runbook; push só pelo @devops com minha confirmação. Ao fim, atualize docs/STATUS.md com a evidência e rode graphify update .
+```
+
+## 6. Riscos
+
+| Risco | Efeito | Mitigação |
+|---|---|---|
+| Código publicado chama RPC inexistente (N-01) | Falha de escrita no `/lab` em produção | A-01 primeiro; rollback no runbook |
+| Dono é o gargalo (17 das 52 tarefas têm **[Dono]**) | A, C e E param | Agrupar pedidos por sessão; `@po` prepara cada decisão em uma pergunta objetiva |
+| Aplicar migrations fora da ordem | Quebra de dependência entre ITER-002, 003 e peso | Ordem fixa A-02 → A-05 → A-06 |
+| Publicação automática do `main` na Vercel (não verificada) entre as janelas | App da ITER-003 no ar sobre banco só com a ITER-002: cadastro de tutor e paciente falha | A-01 mostra o commit publicado; o `@devops` define, com confirmação do dono, qual commit fica em *Production* entre a A-02 e a A-05 (ponto 16 da story `OPS-001`) |
+| Homologação sem fonte lida por agente | Dose clínica errada | Nenhum agente confirma fonte; só o médico-veterinário assina |
+| Plano Free sem backup | Perda de dado em incidente | E-06 antes de qualquer purge (E-02) |

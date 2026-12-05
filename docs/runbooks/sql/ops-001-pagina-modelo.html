@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Janela ITER-003 passo a passo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Plano: roteiro de plantão. Uma coluna estreita, passos numerados numa trilha à esquerda;
+   a cor diz o tipo do passo (lê, escreve, configura), o botão de copiar é o único elemento forte. */
+:root{
+  --bg:#f3f5f4; --card:#ffffff; --ink:#17211f; --soft:#56635f; --line:#d5dcd9;
+  --accent:#0b6b5c; --accent-ink:#ffffff; --write:#a8430c; --write-bg:#fbeee4; --read:#0b6b5c; --read-bg:#e3f1ee;
+  --cfg:#3d4f8f; --cfg-bg:#e8ebf7; --ok:#1d7a3e; --code:#eef1f0;
+  --display:"IBM Plex Sans Condensed","Arial Narrow",Arial,sans-serif;
+  --body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#111716; --card:#1a2220; --ink:#e6ecea; --soft:#9aa8a4; --line:#2e3a37;
+    --accent:#3fb7a2; --accent-ink:#06211c; --write:#f0a070; --write-bg:#3a2415; --read:#6fd0bd; --read-bg:#15302b;
+    --cfg:#a9b6f0; --cfg-bg:#222a48; --ok:#6fd08a; --code:#222c2a; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#111716; --card:#1a2220; --ink:#e6ecea; --soft:#9aa8a4; --line:#2e3a37;
+  --accent:#3fb7a2; --accent-ink:#06211c; --write:#f0a070; --write-bg:#3a2415; --read:#6fd0bd; --read-bg:#15302b;
+  --cfg:#a9b6f0; --cfg-bg:#222a48; --ok:#6fd08a; --code:#222c2a; color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.55 var(--body)}
+main{max-width:760px;margin:0 auto;padding:28px 16px 64px;display:flex;flex-direction:column;gap:28px}
+h1,h2,h3{font-family:var(--display);font-weight:600;text-wrap:balance;margin:0;line-height:1.2}
+h1{font-size:30px;letter-spacing:.2px}
+h2{font-size:21px}
+h3{font-size:18px;font-family:var(--body);font-weight:600}
+p{margin:0}
+code{font:400 .9em var(--mono);background:var(--code);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+header{display:flex;flex-direction:column;gap:10px}
+header p{color:var(--soft);max-width:62ch}
+.rules{display:grid;gap:8px;margin:0;padding:14px 16px;list-style:none;background:var(--card);border:1px solid var(--line);border-radius:10px}
+.rules li{padding-left:18px;position:relative}
+.rules li::before{content:"";position:absolute;left:0;top:.62em;width:8px;height:8px;border-radius:2px;background:var(--accent)}
+.progress{display:flex;align-items:center;gap:12px;font-variant-numeric:tabular-nums;color:var(--soft);font-size:14px}
+.bar{flex:1;height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .2s}
+section{display:flex;flex-direction:column;gap:14px}
+.phase{display:flex;flex-direction:column;gap:4px;border-top:2px solid var(--ink);padding-top:12px}
+.phase p{color:var(--soft);max-width:62ch}
+ol.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
+.step{display:grid;grid-template-columns:40px minmax(0,1fr);gap:10px;align-items:start}
+.num{font:600 17px var(--display);width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--card);border:2px solid var(--line);color:var(--ink);font-variant-numeric:tabular-nums}
+.k-escreve .num{border-color:var(--write);color:var(--write)}
+.k-le .num,.k-olhar .num{border-color:var(--read);color:var(--read)}
+.k-config .num{border-color:var(--cfg);color:var(--cfg)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.k-escreve .card{border-left:4px solid var(--write)}
+.step.is-done .card{opacity:.62}
+.step.is-done .num{background:var(--ok);border-color:var(--ok);color:#fff}
+.head{display:flex;gap:12px;justify-content:space-between;align-items:flex-start}
+.done{font-size:14px;color:var(--soft);display:flex;gap:6px;align-items:center;white-space:nowrap;cursor:pointer}
+.done input{width:18px;height:18px;accent-color:var(--ok)}
+.tags{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13.5px;color:var(--soft)}
+.tag{font-weight:600;font-size:12px;letter-spacing:.4px;text-transform:uppercase;padding:2px 8px;border-radius:999px}
+.t-le,.t-olhar{background:var(--read-bg);color:var(--read)}
+.t-escreve{background:var(--write-bg);color:var(--write)}
+.t-config,.t-conversa{background:var(--cfg-bg);color:var(--cfg)}
+.copy{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.btn{font:600 15px var(--body);background:var(--accent);color:var(--accent-ink);border:0;border-radius:8px;padding:10px 16px;cursor:pointer;min-height:42px}
+.btn:hover{filter:brightness(1.08)}
+.btn:focus-visible,.done input:focus-visible,summary:focus-visible,textarea:focus-visible{outline:3px solid var(--cfg);outline-offset:2px}
+.btn.ok{background:var(--ok);color:#fff}
+.meta{font-size:13px;color:var(--soft);flex:1;min-width:200px}
+input.segredo{flex-basis:100%;width:100%;font:400 13px var(--mono);background:var(--code);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:9px}
+.raw summary,.planb summary{cursor:pointer;font-size:13.5px;color:var(--soft)}
+.raw textarea{width:100%;margin-top:8px;font:400 12px/1.45 var(--mono);background:var(--code);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:8px;resize:vertical;white-space:pre;overflow:auto}
+.expect{background:var(--read-bg);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;overflow-x:auto}
+.expect>b{font-size:12px;letter-spacing:.4px;text-transform:uppercase;color:var(--read)}
+.expect ul,.card ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px}
+table{border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:3px 14px 3px 0;border-bottom:1px solid var(--line)}
+th{font-weight:500;color:var(--soft);font-family:var(--mono);font-size:12.5px}
+td{font-family:var(--mono)}
+.stop{font-size:14.5px;color:var(--write)}
+.note{font-size:14px;color:var(--soft)}
+.planb{border:1px dashed var(--line);border-radius:8px;padding:10px 12px}
+.planb p{margin-top:8px;font-size:14px;color:var(--soft)}
+.pblist{list-style:none;padding:0;margin-top:10px;gap:12px}
+.pb{font-weight:600;font-size:14px;display:block;margin-bottom:6px}
+footer{font-size:13.5px;color:var(--soft);border-top:1px solid var(--line);padding-top:14px;max-width:66ch}
+@media (max-width:440px){.step{grid-template-columns:32px minmax(0,1fr);gap:8px}.num{width:32px;height:32px;font-size:15px}h1{font-size:25px}}
+@media (prefers-reduced-motion: reduce){.bar i{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>Janela ITER-003 passo a passo</h1>
+  <p>Roteiro para consertar o descompasso entre o site publicado e o banco de produção do Vet do Rim. Cada passo tem um botão que copia o texto exato; você cola, roda e confere com o quadro <q>Esperado</q>.</p>
+  <ul class="rules">
+    <li>Um passo por vez, na ordem. Não edite o texto colado.</li>
+    <li>Bateu com o esperado: marque <q>feito</q> e siga, sem colar nada na conversa.</li>
+    <li>Erro vermelho ou resultado diferente: pare e cole a mensagem na conversa.</li>
+    <li>Nunca cole na conversa senhas, chaves, e-mails ou nomes de pessoas.</li>
+  </ul>
+  <div class="progress"><span id="conta">0 de 0 feitos</span><div class="bar"><i id="barra"></i></div></div>
+</header>
+
+<section>
+  <div class="phase"><h2>Antes da janela</h2><p>Pode ser feito agora, em qualquer horário. Não muda o banco e não piora nada: as páginas afetadas já falham hoje. O que você já fez, marque como feito e pule.</p></div>
+  <ol class="steps">
+<!--PREP-->
+  </ol>
+</section>
+
+<section>
+  <div class="phase"><h2>A janela</h2><p>Fora do horário de atendimento, com os dois veterinários avisados. Do passo 1 ao 6 de uma vez, sem pausa: leva poucos minutos.</p></div>
+  <ol class="steps">
+<!--JANELA-->
+  </ol>
+</section>
+
+<section>
+  <div class="phase"><h2>Depois</h2><p>Sem pressa, em outro momento. Combinamos na conversa.</p></div>
+  <ol class="steps">
+<!--DEPOIS-->
+  </ol>
+</section>
+
+<footer>Os textos dos passos 2 e 8 foram gerados por script a partir das migrations do repositório (commit <code>dd392a3</code>). Cada bloco confere a própria integridade antes de rodar: colagem cortada ou alterada não aplica nada. Uma migration que falha é desfeita inteira, e colar o mesmo bloco de novo continua de onde parou.</footer>
+</main>
+<script type="application/json" id="dados">/*DATA*/</script>
+<script>
+(function(){
+  var dados = JSON.parse(document.getElementById('dados').textContent);
+  function aviso(btn, texto, ok){
+    var antes = btn.getAttribute('data-rotulo') || btn.textContent;
+    btn.setAttribute('data-rotulo', antes);
+    btn.textContent = texto; btn.classList.toggle('ok', !!ok);
+    clearTimeout(btn._t); btn._t = setTimeout(function(){ btn.textContent = antes; btn.classList.remove('ok'); }, 4000);
+  }
+  function copiar(btn, texto, rotuloOk, caixa){
+    function plano(){
+      if (caixa){
+        caixa.open = true; var ta = caixa.querySelector('textarea'); encher(caixa);
+        ta.focus(); ta.select();
+        try { if (document.execCommand('copy')) { aviso(btn, rotuloOk, true); return; } } catch(e){}
+        aviso(btn, 'Texto selecionado: aperte Ctrl+C', false);
+      } else { aviso(btn, 'Não consegui copiar neste navegador', false); }
+    }
+    try { navigator.clipboard.writeText(texto).then(function(){ aviso(btn, rotuloOk, true); }, plano); }
+    catch(e){ plano(); }
+  }
+  function encher(d){ var ta = d.querySelector('textarea'); if (!ta.value) ta.value = dados[d.getAttribute('data-raw')]; }
+  document.querySelectorAll('details.raw').forEach(function(d){
+    d.addEventListener('toggle', function(){ if (d.open) encher(d); });
+  });
+  document.querySelectorAll('[data-copy]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var t = dados[btn.getAttribute('data-copy')];
+      var n = t.replace(/\n+$/, '').split('\n').length;
+      var caixa = btn.parentNode.nextElementSibling;
+      copiar(btn, t, 'Copiado (' + n.toLocaleString('pt-BR') + (n === 1 ? ' linha)' : ' linhas)'), caixa && caixa.matches('details.raw') ? caixa : null);
+    });
+  });
+  document.querySelectorAll('[data-secret]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var b = new Uint8Array(32); crypto.getRandomValues(b);
+      var s = Array.prototype.map.call(b, function(x){ return ('0' + x.toString(16)).slice(-2); }).join('');
+      function mostrar(){
+        var caixa = btn.parentNode.querySelector('input.segredo');
+        if (!caixa){
+          caixa = document.createElement('input'); caixa.type = 'text'; caixa.readOnly = true; caixa.className = 'segredo';
+          caixa.setAttribute('aria-label', 'Valor gerado'); btn.parentNode.appendChild(caixa);
+        }
+        caixa.value = s; caixa.focus(); caixa.select();
+        var ok = false; try { ok = document.execCommand('copy'); } catch(e){}
+        if (ok){ caixa.remove(); aviso(btn, 'Valor novo copiado (64 caracteres)', true); }
+        else { aviso(btn, 'Copie o valor do campo abaixo', false); }
+      }
+      try { navigator.clipboard.writeText(s).then(function(){ aviso(btn, 'Valor novo copiado (64 caracteres)', true); }, mostrar); }
+      catch(e){ mostrar(); }
+    });
+  });
+  var caixas = document.querySelectorAll('[data-done]'), CH = 'ops001-janela-feitos';
+  function ler(){ try { return JSON.parse(localStorage.getItem(CH) || '{}'); } catch(e){ return {}; } }
+  function pintar(){
+    var n = 0; caixas.forEach(function(c){ c.closest('.step').classList.toggle('is-done', c.checked); if (c.checked) n++; });
+    document.getElementById('conta').textContent = n + ' de ' + caixas.length + ' feitos';
+    document.getElementById('barra').style.width = (caixas.length ? 100 * n / caixas.length : 0) + '%';
+  }
+  var salvo = ler();
+  caixas.forEach(function(c){
+    c.checked = !!salvo[c.getAttribute('data-done')];
+    c.addEventListener('change', function(){
+      var s = ler(); s[c.getAttribute('data-done')] = c.checked;
+      try { localStorage.setItem(CH, JSON.stringify(s)); } catch(e){}
+      pintar();
+    });
+  });
+  pintar();
+})();
+</script>
+</body>
+</html>

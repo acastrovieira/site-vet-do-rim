@@ -548,6 +548,13 @@ issues:
       Corrigir a resolução de conflito em lib/lab-free/storage.ts/FreeLabApp.tsx: a aba que não grava nunca fecha o
       diálogo sem persistir nem alertar. Não enfraquecer o teste. Antes de tornar o check obrigatório, decidir com o
       @devops se flaky conta como falha nesse job.
+    rel_fix_001_update: >-
+      2026-12-05, acréscimo do @qa. Corrigido em REL-FIX-001 (gate CONCERNS, iteração 2,
+      docs/qa/gates/REL-FIX-001-perda-silenciosa-de-rascunho-entre-abas-na-planilha.yml). Causa: a aba que recebe
+      o Web Lock podia ler cópia antiga do localStorage. Correção em lib/lab-free/storage.ts (marcador de gravação no
+      Web Locks e espera pelo evento storage). FreeLabApp.tsx não mudou. Chrome: teste de duas abas 40/40 e 0 perdas
+      em 238 execuções de diagnóstico com 2 a 5 abas sobre o código final. Pendente: Firefox e WebKit verdes na 1ª tentativa no CI (AC5 da
+      REL-FIX-001). Até lá, tratar como fechado no Chromium e pendente de confirmação nos outros motores.
   - id: CLIN-008
     severity: medium
     category: clinical

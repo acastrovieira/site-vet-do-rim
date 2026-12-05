@@ -91,7 +91,7 @@ prep = [
     step('a1', 'A', 'config', 'Vercel → Settings → Environment Variables', 'Criar a variável <code>CRON_SECRET</code>',
          '<p>Nome: <code>CRON_SECRET</code>. Ambiente: só <b>Production</b>. Para o valor, clique no botão e cole direto no campo <i>Value</i> da Vercel.</p>'
          '<div class="copy"><button type="button" class="btn" data-secret="1">Gerar valor e copiar</button>'
-         '<span class="meta">64 caracteres, criados no seu navegador. A página não mostra, não guarda e não envia o valor. Cada clique gera um valor novo.</span></div>',
+         '<span class="meta">64 caracteres, criados no seu navegador; a página não guarda nem envia o valor. Cada clique gera um valor novo. Se o navegador bloquear a cópia, o valor aparece num campo aqui embaixo para você copiar à mão.</span></div>',
          '', ''),
     step('a2', 'B', 'config', 'Vercel → Settings → Environment Variables', 'Criar a variável <code>RATE_LIMIT_IP_PEPPER</code>',
          '<p>Nome: <code>RATE_LIMIT_IP_PEPPER</code>. Ambiente: <b>Production</b>. Clique no botão de novo (o valor tem que ser diferente do anterior) e cole na Vercel.</p>'

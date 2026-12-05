@@ -74,6 +74,7 @@ ol.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;g
 .btn:focus-visible,.done input:focus-visible,summary:focus-visible,textarea:focus-visible{outline:3px solid var(--cfg);outline-offset:2px}
 .btn.ok{background:var(--ok);color:#fff}
 .meta{font-size:13px;color:var(--soft);flex:1;min-width:200px}
+input.segredo{flex-basis:100%;width:100%;font:400 13px var(--mono);background:var(--code);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:9px}
 .raw summary,.planb summary{cursor:pointer;font-size:13.5px;color:var(--soft)}
 .raw textarea{width:100%;margin-top:8px;font:400 12px/1.45 var(--mono);background:var(--code);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:8px;resize:vertical;white-space:pre;overflow:auto}
 .expect{background:var(--read-bg);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;overflow-x:auto}
@@ -169,10 +170,19 @@ footer{font-size:13.5px;color:var(--soft);border-top:1px solid var(--line);paddi
     btn.addEventListener('click', function(){
       var b = new Uint8Array(32); crypto.getRandomValues(b);
       var s = Array.prototype.map.call(b, function(x){ return ('0' + x.toString(16)).slice(-2); }).join('');
-      try { navigator.clipboard.writeText(s).then(function(){ aviso(btn, 'Valor novo copiado (64 caracteres)', true); },
-        function(){ aviso(btn, 'Não consegui copiar neste navegador', false); }); }
-      catch(e){ aviso(btn, 'Não consegui copiar neste navegador', false); }
-      s = null;
+      function mostrar(){
+        var caixa = btn.parentNode.querySelector('input.segredo');
+        if (!caixa){
+          caixa = document.createElement('input'); caixa.type = 'text'; caixa.readOnly = true; caixa.className = 'segredo';
+          caixa.setAttribute('aria-label', 'Valor gerado'); btn.parentNode.appendChild(caixa);
+        }
+        caixa.value = s; caixa.focus(); caixa.select();
+        var ok = false; try { ok = document.execCommand('copy'); } catch(e){}
+        if (ok){ caixa.remove(); aviso(btn, 'Valor novo copiado (64 caracteres)', true); }
+        else { aviso(btn, 'Copie o valor do campo abaixo', false); }
+      }
+      try { navigator.clipboard.writeText(s).then(function(){ aviso(btn, 'Valor novo copiado (64 caracteres)', true); }, mostrar); }
+      catch(e){ mostrar(); }
     });
   });
   var caixas = document.querySelectorAll('[data-done]'), CH = 'ops001-janela-feitos';

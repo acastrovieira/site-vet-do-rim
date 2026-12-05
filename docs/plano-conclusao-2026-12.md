@@ -68,6 +68,7 @@ Legenda de agentes: `@sm` `@po` `@dev` `@qa` `@devops` `@architect` `@data-engin
 | B-08 | **[Dono]** AC24a: roteiro de leitor de tela ([roteiro](qa/roteiro-leitor-de-tela-ITER-005.md)); UPC = 0, pares P1–P6, revisão visual | Dono | — | 0,5 d | Resultado colado na story |
 | B-09 | Verificação da tela de pacientes no navegador após A-06 (TEST-LF-01: teste de ligação do formulário) | `@qa` | A-06 | 0,5 d | Teste de ligação real, não por regex |
 | B-10 | Itens low abertos (CLIN-010, DOC-007, SEC-004, A11Y-005/006, DOC-LF, REQ-LF-04) em lote | `@dev` | — | 1 d | Fechados ou aceitos por escrito |
+| B-11 | Exibição da idade na ficha do tutor (`web/src/app/lab/tutores/[id]/page.tsx:200`): `pet.idade_anos ?` esconde 0 ano, os meses não são lidos e o texto sai "1 anos". Só exibição, sem gravação errada (registrado pelo `@po` na validação da LAB-FIX-002) | `@sm` `@po` `@dev` `@qa` | — | 0,25 d | Filhote com 0 ano e meses aparece na ficha; teste do texto exibido |
 
 ### Sprint C — Homologação clínica
 

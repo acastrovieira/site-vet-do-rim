@@ -1,6 +1,6 @@
 # REL-FIX-001 — Planilha pública: a aba perdedora nunca perde o rascunho em silêncio
 
-**Status:** Ready for Review
+**Status:** Done
 **Tipo:** correção de defeito de confiabilidade (SDC) · **Data:** 2026-12-05
 **Origem:** achado REL-005 (high, `status: open`) e bloco `flaky_test` de `docs/qa/gates/ITER-005-acessibilidade-e-ux.yml` (`:452-464` e `:533-550`). No plano: tarefa B-02 de `docs/plano-conclusao-2026-12.md:62` ("REL-005 (high): perda silenciosa de rascunho entre abas na planilha. Pronto quando: teste estável 10/10; smoke pode virar obrigatório"). Convenção de ID: a mesma de `LAB-FIX-00N` e `AUTH-FIX-001` (`{área}-FIX-{nº}`); não existia `REL-FIX-*`.
 **Executor:** @dev · **Gate:** @qa · **Estimativa:** P a M (até 1 dia, a mesma da B-02; a maior parte é achar a causa raiz), sem banco, API nem servidor.
@@ -259,6 +259,18 @@ Total: 16 mortas, 1 equivalente (M4).
 **Não executado.** Firefox e webkit (ausentes; `playwright install` proibido). CodeRabbit (CLI configurado para WSL, indisponível neste ambiente Linux). `check:predeploy` completo (fora do pedido; os gates do AC7 e a regressão do AC6 foram rodados à parte). Na iteração 2, a regressão E2E do AC6 não foi refeita (só mudou `storage.ts`; o teste existente rodou 30 vezes e o cenário de limpeza 6 vezes), nem a limpeza real pelo DevTools ou pelas configurações do navegador. AC8 não foi acionado (houve reprodução e causa demonstrada).
 
 ## QA Results
+
+### Iteração 2: **CONCERNS**, Status → Done (Quinn, @qa, HEAD `92a16c0`)
+
+Gate atualizado no mesmo arquivo (bloco `iteration_2`; a iteração 1 foi mantida).
+
+- **TEST-RF1-01, REG-RF1-02, TEST-RF1-03 e DOC-RF1-04: fechados.** O teste novo falha 10/10 na base e em `94ac09c` e passa 10/10 no HEAD. Com o script do próprio @qa (21 mutações: as 12 da iteração 1 e 9 novas sobre o código novo), 15 morrem. M4 é segura quanto a dados: a guarda de `commitState` dá CONFLICT. Não é equivalente em sentido estrito, porque o código devolvido pode mudar.
+- **A correção da limpeza não reabre o defeito original.** Só o marcador da própria aba é solto (`releasedCommitNames` só recebe o `ownCommit`), e só quando a leitura fica atrás dele, o que sem limpeza externa não acontece. Ataques S1 a S3 no dublê: CONFLICT nos três. Chrome, build de produção: 238 execuções de diagnóstico com 2 a 5 abas (com lock e em rajada), 25 esperas provocadas, 0 perdas, 0 BUSY. O teste de duas abas passou 40/40 e o spec inteiro 3/3. Dados apagados por fora em 4 vias (`removeItem` e `clear()`, na própria aba e em outra): 8/8 gravam de primeira.
+- **Regressão e gates.** AC6: 128 pass e as mesmas 4 falhas da base. `lint`, `typecheck`, `npm test` (939/939, piso OK) e `check:audit` verdes. Mudaram só os arquivos da File List e o gate.
+- **Concerns.** TEST-RF1-05 (medium, não bloqueia): as mutações Q2 e Q3, que soltariam o marcador com a leitura em dia e reabririam o defeito, passam no teste do repositório; acrescentar o caso S1. REL-RF1-06 (low, backlog): resíduo (iii), perda teórica com documento trocado depois de limpeza externa. É pré-existente: a base perde do mesmo jeito. Resíduos (i) e (ii): aceitáveis.
+- **Pendente:** Firefox e WebKit verdes na 1ª tentativa no CI (AC5).
+
+### Iteração 1
 
 **Gate: FAIL** (Quinn, @qa, 2026-12-05). Arquivo: `docs/qa/gates/REL-FIX-001-perda-silenciosa-de-rascunho-entre-abas-na-planilha.yml`. Status mantido em "Ready for Review" a pedido do coordenador; volta ao @dev.
 

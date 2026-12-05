@@ -185,6 +185,8 @@ test('PacienteForm: idade em anos e em meses são campos de texto numérico, sem
     assert.doesNotMatch(input, /type=["']number["']/, id)
     assert.match(input, /inputMode="numeric"/, id)
     assert.doesNotMatch(input, /\b(?:min|max|step)=/, id)
+    // Sem maxLength: cortar "0041" em "004" leria 4, ou seja, leria a entrada pela metade.
+    assert.doesNotMatch(input, /maxLength=/, id)
     assert.match(input, new RegExp(`aria-invalid=\\{erros\\.${id} \\? true : undefined\\}`), id)
     assert.match(input, new RegExp(`aria-describedby=\\{erros\\.${id} \\? '${id}-erro' : undefined\\}`), id)
     assert.match(formSource, new RegExp(`<p id="${id}-erro" role="alert"`), id)

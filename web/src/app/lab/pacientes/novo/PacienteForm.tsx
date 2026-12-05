@@ -290,7 +290,6 @@ export function PacienteForm({ tutores, defaultTutorId }: Props) {
               type="text"
               inputMode="numeric"
               autoComplete="off"
-              maxLength={3}
               placeholder="0"
               aria-invalid={erros.idade_anos ? true : undefined}
               aria-describedby={erros.idade_anos ? 'idade_anos-erro' : undefined}
@@ -314,7 +313,6 @@ export function PacienteForm({ tutores, defaultTutorId }: Props) {
               type="text"
               inputMode="numeric"
               autoComplete="off"
-              maxLength={3}
               placeholder="0"
               aria-invalid={erros.idade_meses ? true : undefined}
               aria-describedby={erros.idade_meses ? 'idade_meses-erro' : undefined}

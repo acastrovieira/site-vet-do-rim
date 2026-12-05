@@ -277,6 +277,12 @@ history:
     fix_commit: a0b6b1f
     updated: '2026-12-05'
     result: 'CLIN-009 fechado para controle de peso e IRA (antes falha / depois passa, por campo, no Chrome). Segue aberto em PacienteForm idade_anos/idade_meses; contido em Dieta, Fluidoterapia e Reposição legado. Veredito da story inalterado (REL-005 e TEST-005 abertos).'
+  - post_gate_verification: 'CLIN-009, idade do PacienteForm (LAB-FIX-002)'
+    verdict_unchanged: CONCERNS
+    head: abb9364
+    fix_commit: 1f6ee14
+    updated: '2026-12-05'
+    result: 'Idade em anos e meses do PacienteForm fechada (antes falha / depois passa, por campo, no Chrome). CLIN-009 segue partially_closed só pelas 3 calculadoras contidas. Veredito da story inalterado (REL-005 e TEST-005 abertos).'
 
 # ---------------------------------------------------------------------------
 # Iteração 1 (df056b8), preservada sem alteração de conteúdo. O status_reason original:
@@ -575,6 +581,7 @@ issues:
     status_history:
       - { date: '2026-12-02', status: open, by: 'Quinn (@qa)', note: 'aberto na iteração 3' }
       - { date: '2026-12-05', status: partially_closed, by: 'Quinn (@qa)', note: 'fechado para controle de peso e IRA (a0b6b1f); ver verification_2026_12_05 e remaining' }
+      - { date: '2026-12-05', status: partially_closed, by: 'Quinn (@qa)', note: 'idade do PacienteForm fechada pela LAB-FIX-002 (1f6ee14, 4bd7ff4); ver verification_2026_12_05_lab_fix_002 e state_update no remaining. Seguem contidas Dieta, Fluidoterapia e Reposição legado' }
     opened_in: 'iteração 3'
     preexisting: true
     finding: >-
@@ -633,6 +640,19 @@ issues:
         type=number nem parseFloat em IRACalculator.tsx). Lacuna de teste de regressão, low: o VetOnlyGate não toca os
         campos e o guardrail pega a volta de type=number/parseFloat, mas nenhum teste do repositório exercita o
         handleSubmit da IRA no navegador; recomenda-se E2E autenticado local com pressSequentially("1,5") na IRA (@dev).
+    verification_2026_12_05_lab_fix_002:
+      scope: >-
+        Gate da LAB-FIX-002 (head abb9364, base 5587333). Idade em anos e em meses do PacienteForm. Worktrees
+        descartáveis, Chrome real 158 com o PacienteForm.tsx do HEAD sem alteração (blob 8608e80a), substituídos só
+        next/navigation, next/link e a rede. Dados sintéticos.
+      result: 'PASS para idade_anos e idade_meses do PacienteForm: antes falha, depois passa, por campo.'
+      after:
+        - 'npm test (raiz): 927/927, piso OK; lint e typecheck exit 0; check:audit PASS.'
+        - 'tests/unit/paciente-form-idade.test.ts: 7/7. Leitura antiga só em anos: 2 falhas; só em meses: 2 falhas; formulário da base: 2 falhas.'
+        - 'Chrome: anos "1,5" e meses "1,5" ficam no campo com erro, aria-invalid e foco, sem POST; "7" -> idade_anos 7; branco -> null; 0 anos + 6 meses válido; "41" e meses "12" recusados; peso "4,5" -> 4.5.'
+      before:
+        - 'Chrome, PacienteForm.tsx de 5587333: anos "1,5" vira "15" e sai no POST com idade_anos 15, sem aviso; meses "1,5" vira "15", barrado só pela validação nativa, sem erro no campo.'
+      open_points: 'E2E com sessão (lab-crud.spec.ts) não executado aqui; AC8c da LAB-FIX-002 é do dono. TEST-LF2-01 (pré-existente, "13.1 kg" no lab-crud.spec.ts:129) precisa de correção antes da A-09.'
     remaining:
       - { where: 'PacienteForm.tsx peso_atual (/lab)', state: closed, ref: 'web/src/app/lab/pacientes/novo/PacienteForm.tsx:304-307, :81', note: 'type=text + inputMode=decimal + readPesoPaciente (LAB-FIX-001)' }
       - where: 'PacienteForm.tsx idade_anos e idade_meses (/lab)'
@@ -642,6 +662,7 @@ issues:
           Markup isolado no Chrome (2026-12-05): "1,5" -> "15", "2,5" -> "25", "0,5" -> "05". Em anos, 15 e 25 cabem no
           0–40 inteiro da API (web/src/app/api/pets/route.ts:70) e seriam gravados sem aviso; em meses a API recusa > 11.
           Destino: story própria do resto do CLIN-009 (ou ITER-005.1, /lab), com teste antes/depois.
+        state_update: { date: '2026-12-05', state: closed, by: 'Quinn (@qa)', story: 'LAB-FIX-002', commits: '1f6ee14, 0ce59c0, 4bd7ff4', gate: 'docs/qa/gates/LAB-FIX-002-idade-do-paciente-so-inteiro.yml', note: 'type=text + inputMode=numeric + readIdadeAnos/readIdadeMeses (inteiro estrito, anos 0–40, meses 0–11), erro no campo e bloqueio antes do envio. Ver verification_2026_12_05_lab_fix_002' }
       - { where: 'DietaRenalCalculator.tsx (1 campo)', state: contained, ref: 'web/src/components/ferramentas/DietaRenalCalculator.tsx:298 (type=number), :221, :236 (parseFloat)', note: 'componente não montado: /ferramentas/dieta-renal renderiza só ClinicalReviewNotice + noindex; corrigir junto da homologação' }
       - { where: 'FluidoterapiaCalculator.tsx (3 campos)', state: contained, ref: 'web/src/components/ferramentas/FluidoterapiaCalculator.tsx:354, :410, :420 (type=number), :321-323 (parseFloat/parseInt)', note: 'componente não montado: /ferramentas/fluidoterapia renderiza só ClinicalReviewNotice + noindex; corrigir junto da homologação' }
       - { where: 'ReposicaoEletroliticaLegado.tsx (10 campos)', state: contained, ref: 'web/src/components/ferramentas/ReposicaoEletroliticaLegado.tsx:89-381 (type=number), :74-78, :189-191, :256-258, :312, :364 (parseFloat)', note: 'legado não montado; a interface nova ReposicaoEletroliticaCalculator.tsx:196 já usa type=text + inputMode=decimal (HOMOL-001 AC16/AC20), também não montada; a rota segue com ClinicalReviewNotice + noindex' }

@@ -1,6 +1,6 @@
 # LAB-FIX-002 — Idade do paciente: só número inteiro, sem a vírgula virar dezena
 
-**Status:** Ready for Review
+**Status:** Done
 **Tipo:** correção de defeito (SDC) · **Data:** 2026-12-05
 **Origem:** achado CLIN-009 (high) de `docs/qa/gates/ITER-005-acessibilidade-e-ux.yml`, `partially_closed` pelo @qa em 2026-12-05 (`c9f1446`). Fechado para controle de peso e IRA; **aberto para `idade_anos` e `idade_meses` do `PacienteForm`** (bloco `remaining` do CLIN-009). Story irmã: `LAB-FIX-001` (mesma tela, mesmo tipo de defeito, peso). No plano: resto da B-01 de `docs/plano-conclusao-2026-12.md` ("idade em anos e meses do `PacienteForm` (story própria)").
 **Executor:** @dev · **Gate:** @qa · **Estimativa:** P (até 1 dia, a mesma da B-01), sem banco nem API.
@@ -146,6 +146,36 @@ AC1 a AC7, AC8a, AC8b e AC9 marcados com evidência na story; AC8c pode ficar ab
 
 `1f6ee14` (fix: parser, formulário e testes), `0ce59c0` (test: caso E2E no `lab-crud.spec.ts`), `4bd7ff4` (fix: sem `maxLength` na idade), mais o commit desta atualização da story.
 
+## QA Results
+
+### Review Date: 2026-12-05
+
+### Reviewed By: Quinn (@qa), `*qa-gate`, iteração 1
+
+**Escopo:** `git diff 5587333..abb9364` (5 arquivos, os da File List; sem migration, API ou `docs/STATUS.md`). Lidos também, sem diff, `lab/pacientes/[petId]/page.tsx` e `components/ui/Toast.tsx`.
+
+**Gates reexecutados pelo @qa:** `npm run lint` exit 0; `npm run typecheck` exit 0; `npm test` **927/927** (0 fail, 0 skipped), piso OK; `npm run check:audit` (em `web/`) PASS/PASS.
+
+**Antes e depois por campo** (git worktree descartável, restaurado a cada passo): teste novo 7/7 no HEAD; com `readIdadeAnos` na leitura antiga, 2 falhas (anos e envio); com `readIdadeMeses` na leitura antiga, 2 falhas (meses e envio); com o `PacienteForm.tsx` da base, 2 falhas (os guardrails).
+
+**Mutações do @qa:** 14, 11 mortas. Sobrevivem: idade sobrescrita no payload depois do spread com `+` ou `parseInt` (M5, M6) e o `onChange` que limpa o erro removido (M10).
+
+**Chrome real** (158.0.8127.88, harness próprio fora do repo, `PacienteForm.tsx` do HEAD com blob `8608e80…`, igual ao `HEAD`; antes com blob `bb719c6…` de `5587333`; substituídos só `next/navigation`, `next/link` e a rede). Depois: anos "1,5" e meses "1,5" ficam no campo com erro, `aria-invalid`, `aria-describedby` válido, `role="alert"`, foco e nenhum POST; "7" gera `idade_anos: 7`; branco gera `null`; 0 anos + 6 meses vale; "41", meses "12" e "0041" recusados; dois inválidos mostram os dois erros com foco em anos; peso "4,5" grava 4.5 (sem regressão da LAB-FIX-001). Antes: anos "1,5" vira "15" e é enviado como 15. A sequência do AC8a passou no componente real. Limitação: sem sessão, banco ou `/lab` real.
+
+**Desvios do @dev:** os cinco aceitos (detalhe no gate). O texto "Para 1 ano e meio, informe 1 ano e 6 meses" é só orientação: "1,5" continua recusado.
+
+**Achados** (detalhe no gate):
+- TEST-LF2-01 (medium, tests, **pré-existente**): `lab-crud.spec.ts:129` espera "13.1 kg", mas a ficha mostra "13,1 kg" desde a LAB-FIX-001. O spec quebra ali, antes do "7 anos". Não bloqueia esta story; precisa de correção (uma linha, @dev) antes da A-09.
+- TEST-LF2-02 (low): guardrail não pega idade sobrescrita no payload com `+`/`parseInt`.
+- TEST-LF2-03 (low): limpeza do erro ao editar sem teste.
+- REQ-LF2-04 (low): a dica de "1 ano e meio" aparece também para erro de faixa.
+
+**Não executado:** E2E com sessão e banco (AC8c, dono); CodeRabbit (só WSL); leitor de tela e celular reais.
+
+### Gate Status
+
+Gate: CONCERNS → docs/qa/gates/LAB-FIX-002-idade-do-paciente-so-inteiro.yml
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |
@@ -153,3 +183,4 @@ AC1 a AC7, AC8a, AC8b e AC9 marcados com evidência na story; AC8c pode ficar ab
 | 2026-12-05 | 0.1 | Rascunho criado a partir do CLIN-009 (restante: idade do `PacienteForm`). Status: Draft | @sm (River) |
 | 2026-12-05 | 0.2.0 | Validated GO (7,5/10) — Status: Draft → Ready. Ajustes do @po: AC8 dividido em AC8a/AC8b/AC8c (spec no `lab-crud.spec.ts`, prova no Chrome com o componente real, CI como pendência do dono); AC4 com "+1", "0x1", espaços e zeros à esquerda, e o risco do `NaN` virar `null`; AC5 com a evidência "antes" definida; AC6 com ordem do bloqueio, foco e erros múltiplos; AC7 cobrindo a ligação; seções de valor, estimativa, dependências, tarefas, riscos e definição de pronto; decisões nas 4 dúvidas | @po (Pax) |
 | 2026-12-05 | 0.3.0 | Implementação (TDD): `readIdadeAnos`/`readIdadeMeses` e `juntarDadosFisicosPaciente`, campos de idade em texto numérico com erro por campo, bloqueio antes da trava e foco no primeiro inválido; teste unitário com evidência antes/depois e guardrail de ligação (8/8 mutações mortas); caso E2E no `lab-crud.spec.ts` (escrito, não executado); prova no Chrome antes/depois com o componente real. AC1 a AC7, AC8a (escrito), AC8b e AC9 marcados; AC8c aberto (dono). 927/927. Status: Ready → Ready for Review | @dev (Dex) |
+| 2026-12-05 | 0.3.1 | QA Gate CONCERNS — Status: Ready for Review → Done (equivale a InReview → Done). 927/927, check:audit PASS, antes/depois por campo, Chrome real refeito pelo @qa. Achados: TEST-LF2-01 (medium, pré-existente: "13.1 kg" no `lab-crud.spec.ts:129`) e 3 low. AC8c continua com o dono | @qa (Quinn) |

@@ -1,0 +1,447 @@
+schema: 1
+storyId: REL-FIX-002
+story: 'REL-FIX-002'
+title: 'E2E públicos do CI no contêiner oficial do Playwright (sem apt) e limite de tempo nos passos que ainda instalam'
+verdict: CONCERNS
+gate: CONCERNS
+scope: technical
+iteration: 2
+status_reason: >-
+  Iteração 2 (HEAD 1205e95): CONCERNS, sem defeito de código bloqueante. MNT-RF2-03, TEST-RF2-04, DOC-RF2-07,
+  SEC-RF2-08 e MNT-RF2-10 fechados; TEST-RF2-02 fechado no que é verificável offline (as sabotagens Q3, Q5, Q6,
+  Q8, Q22 e Q23 agora morrem; 23/23 no arquivo; 954/954 na raiz). Segunda execução real (workflow_dispatch
+  47582653656) com bash -e -o pipefail, sem apt, digest certo e as mesmas contagens. O merge continua
+  condicionado só à conferência do CI do PR (REQ-RF2-01, AC8). Novos low: TEST-RF2-11 (renomear a chave da
+  tabela para a versão nova passa com o digest antigo) e TEST-RF2-12 (shell: sh no nível do passo passa).
+  Detalhes em iteration_2.
+iteration_1_status_reason: >-
+  CONCERNS, sem defeito bloqueante: o YAML faz o que a story diz e nada além (só e2e-public, e2e-cross-browser e
+  os dois passos de instalação autenticados mudaram; os 13 guardrails antigos estão intactos); os 7 guardrails novos
+  passam e matam as 13 mutações do executor e 17 das 34 do @qa; a execução real (workflow_dispatch 47580234517,
+  commit 9440300) não tem apt nem download de navegador, puxa o digest certo e repete as contagens do main
+  (173: 169 ok, 4 pulados, a mesma lista; smoke 3/3; 0 instáveis). O merge fica condicionado à conferência do
+  CI do PR (AC8, ainda aberto) e ficam três lacunas medium não bloqueantes: o guardrail (b) liga a tag, não o
+  conteúdo (digest de outra versão passa), nenhuma defesa contra sintaxe de bash no shell sh do contêiner, e o
+  AC8 em si.
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-05T23:20:16Z'
+updated_iteration_2: '2026-12-05T23:38:13Z'
+base: e5db55a
+head: 41452ef
+head_iteration_2: 1205e95
+commits_reviewed: 'ab9495f (ci.yml + guardrails), 9440300 e 41452ef (só a story)'
+delta_reviewed: >-
+  git diff e5db55a..HEAD -- .github/workflows/ci.yml web/tests/unit/guardrails/ci-workflows.test.ts: ci.yml
+  +34/-16 (container: em e2e-public e e2e-cross-browser, passos "Install … runtime" removidos, artefato em
+  web-build-artifact relativo ao workspace, PLAYWRIGHT_JSON_REPORT como prefixo do run: a partir de
+  ${RUNNER_TEMP:?}, timeout-minutes: 20 nos dois "Install Chromium runtime" autenticados, comentário de
+  manutenção); teste +109/-0 (só acréscimo depois da linha 194). Não mudaram: name: dos jobs, matriz, needs,
+  permissions (contents: read no topo), timeout-minutes de job, env e defaults de job, jobs build, quality,
+  Database *, Edge e os gates dos autenticados. Os commits e48e1d6..5b64e3f do intervalo são só docs (STATUS e
+  rascunhos da story), anteriores à implementação.
+story_status_transition: >-
+  [AUTO-DECISION] CONCERNS manda InReview -> Done, mas a story está em "Ready" (o @devops não registrou
+  InProgress/InReview) e o AC8 segue aberto pela própria definição de pronto. Pré-condição do qa-gate.md não
+  satisfeita: status NÃO alterado. Done só depois da conferência do CI do PR (lista em merge_conditions); quem
+  conduz o ciclo registra a transição.
+
+environment:
+  local: 'Node v22.23.5; sem Docker; nenhum playwright install executado.'
+  mutation_harness: >-
+    Cópia mínima fora do repositório (só os arquivos que ci-workflows.test.ts lê) em scratchpad; cada mutação
+    escrita na cópia do ci.yml (ou do lockfile), arquivo rodado com node --experimental-strip-types --test,
+    contado por "# pass/# fail", cópia restaurada. O ci.yml e o lockfile do repositório nunca foram tocados
+    (git status --short vazio antes do commit do gate).
+  ci_evidence: 'gh api, só leitura: /actions/runs, /actions/runs/<id>/jobs?filter=all, /actions/jobs/<id>, /actions/jobs/<id>/logs.'
+
+checks:
+  1_diff:
+    result: 'OK. O YAML faz exatamente o descrito nas Dev Notes "Implementação"; nada fora do escopo.'
+    notes: >-
+      AC2 diz que env não muda: o env de JOB não mudou; PLAYWRIGHT_JSON_REPORT saiu do env do PASSO e virou
+      prefixo do run:, ajuste de caminho permitido e coberto por guardrail novo. matrix.browser ficou sem leitor
+      (mantido pelo AC2, ver MNT-RF2-10).
+  2_guardrails:
+    result: 'OK com lacunas. Arquivo isolado: # pass 20, # fail 0 (13 antigos + 7 novos), no repositório e na cópia.'
+    executor_mutations: 'As 13 sabotagens do executor reproduzem o mesmo resultado por construção do teste; refiz a 8 (lockfile 1.62.0): fail 1 em (b), mensagem conferida.'
+    qa_mutations: '34 sabotagens próprias: 17 mortas, 17 sobreviventes (tabela em mutations_qa).'
+  3_seguranca:
+    result: 'OK, com uma observação (SEC-RF2-08).'
+    digest: >-
+      Reconferido no MCR (GET /v2/playwright/manifests/v1.61.1-resolute, Accept de índice): HTTP/2 200,
+      docker-content-digest sha256:6b3d024edb132382b0064c4ca56abec52d5df95b93c63dd61a81d3a37abdef7f = sha256sum
+      do corpo; índice com linux/amd64 sha256:e12c0e7c… e linux/arm64 sha256:c695f09e…. Igual ao ci.yml.
+    permissions: 'permissions: contents: read no topo, sem permissions de job; persist-credentials: false nos dois jobs; nenhum secrets.* nos dois jobs (só os placeholders públicos de env).'
+    uid_1001: >-
+      Tudo que roda nos passos run: (npm ci, tar, Playwright, next start) roda como 1001 dentro do contêiner; as
+      ações JavaScript (checkout, setup-node, download-artifact) rodam pelo node montado em /__e via docker exec.
+    invariants: 'Invariante 6: nada em produção, nenhuma credencial nova. Invariante 7: sem PII; logs só com placeholders e nomes de spec. Demais invariantes não se aplicam (sem banco, API, cron, web/src).'
+  4_ci_real:
+    run: '47580234517 (workflow_dispatch, head 9440300, tentativa 1, success). Referência main: 47577443408 (push, head e5db55a, tentativa 1, success).'
+    a_sem_instalacao: >-
+      OK. Passos dos 4 jobs sem "Install … runtime"; grep -ciE "apt-get|Fetched|Get:[0-9]|downloading
+      (chromium|firefox|webkit|ffmpeg)|playwright install" = 0 nos 4 logs; a única linha "Downloading" é
+      "Downloading single artifact" (web-build).
+    b_initialize_containers: 'Public 19 s; chromium 27 s; firefox 27 s; webkit 19 s (passos da API).'
+    c_duracao_job: >-
+      Branch × main: Public 317 × 310 s; chromium 68 × 48 s; firefox 74 × 48 s; webkit 98 × 92 s. Passo de
+      testes: Public 264 × 262 s; chromium 9 × 8 s; firefox 12 × 10 s; webkit 45 × 29 s (Playwright: 43,9 × 28,0 s;
+      uma amostra, ver PERF-RF2-06). Instalação no main: 20, 18, 16 e 38 s.
+    d_contagens: >-
+      OK. Public "Running 173 tests", "169 passed", "4 skipped", resumo | 169 | 0 | 0 | 4 |, igual ao main; lista
+      dos 4 pulados (auth.spec.ts, 4 casos autenticados) com diff vazio contra o main. Smoke | 3 | 0 | 0 | 0 | nos
+      três, igual ao main. retries: 2 no CI (playwright.config.ts:41) e 0 instáveis; grep "flaky|retry #" = 0.
+    e_checks: 'OK. 12 jobs, mesmos nomes do main; os 9 do ruleset em success; E2E Authenticated (local) success pelo gate em 5 s, (hosted) skipped, como no main.'
+    f_pull: 'Registrado pelo executor (15-17 s); conferi que os 4 logs têm docker pull e "Status: Downloaded newer image" (imagem não estava no runner).'
+    g_digest_no_log: 'OK. Nos 4 logs: docker pull mcr.microsoft.com/playwright:v1.61.1-resolute@sha256:6b3d024e…ef7f e "Digest: sha256:6b3d024e…ef7f".'
+    node: >-
+      Os testes rodaram com Node 22.18.0, não com o 24 da imagem: setup-node baixou 22.18.0 para /__t, registrou
+      "node: v22.18.0" e o npm usado é /__t/node/22.18.0/x64/bin/npm. Evidência indireta para o passo de testes
+      (o log não imprime node --version nele), mas o PATH do setup-node vale para os passos seguintes.
+    shell: 'Todos os run: dos 4 jobs com "shell: sh -e {0}" (4 ocorrências por log). Confirmado.'
+    npm_cache: >-
+      "npm cache is not found" nos 4; no main os 4 têm "Cache restored from key node-cache-Linux-x64-npm-4ee4fa7b…"
+      com a MESMA chave. Causa vista no log: o contêiner usa outro caminho (/github/home/.npm × /home/runner/.npm) e
+      outro compressor (cache.tgz com gzip × cache.tzst com zstd), o que muda a versão do cache no serviço; o job
+      chromium salvou uma entrada nova com a mesma chave. Custo: npm ci 12-16 s × 8-13 s no main, mais ~7 s do
+      "Post Setup Node.js 22" que salva.
+    ac8_formal: >-
+      Lacuna mais formal do que real, mas não nula. O main continua em e5db55a (gh api branches/main), então a
+      árvore do merge do PR será a mesma do 9440300 (+ só a story). Diferenças reais de um pull_request: roda em
+      refs/pull/N/merge; o escopo de cache é outro (o PR não lê o cache salvo pela branch, deve dar miss de novo);
+      outro grupo de concurrency. Nenhuma delas muda imagem, passos ou testes, mas o AC8 pede o PR e o PR é o que
+      o ruleset vai olhar.
+  5_honestidade:
+    result: 'OK no essencial; um número inflado (DOC-RF2-07).'
+    reproducao: >-
+      Refiz a contagem inteira (186 execuções do ci.yml, todas as tentativas): 191 linhas "Install … runtime";
+      39 são do E2E Authenticated (local) com conclusion skipped (nunca rodaram); sem elas e sem a execução de hoje,
+      152 passos executados: 131 até 45 s, 9 de 46-90, 2 de 91-180, 3 de 181-420, 7 acima de 420. A cauda bate
+      exatamente com a story (7 lentos; 1190 e 1189 s cancelados no limite: 145236226857 e 143547095229; sucessos
+      de 931, 773, 652, 540 e 423 s). Os "190 medidos" e "169 até 45 s" contam 38 passos pulados.
+    amostras: >-
+      143803647343 (E2E Public, run 46974144421): passo 21:36:25-21:49:18 = 773 s, "Fetched 35.1 MB in 12min 33s
+      (46.6 kB/s)". O JOB terminou cancelled às 21:52:43 (16 min 50 s), no passo de testes, por concurrency (novo
+      push na mesma PR às 21:52:30), não pelo limite de 20 min. 143625829162 (webkit, run 46927137339): passo
+      652 s, "Fetched 139 MB in 10min 7s (229 kB/s)", success.
+    desvio_po: 'Registrado e aceito por escrito (Decisões do @po, A e B).'
+    afirmacoes: 'A story não afirma "estável" nem "resolvido"; AC8 não marcado com a razão; limites do AC9 declarados.'
+  6_o_que_piora:
+    a_autenticados: >-
+      timeout-minutes: 20 no passo dentro de job de 40: coerente com o maior sucesso (931 s). O que sobra (supabase
+      start, testes) nunca foi medido; os dois jobs continuam no apt e não foram exercitados.
+    b_shell: 'Sem guardrail para bash em sh (MNT-RF2-03).'
+    c_cache: 'Cache do npm não aproveitado nos 4 jobs até haver entrada do contêiner no escopo do main (PERF-RF2-06).'
+    d_dependabot: >-
+      Testado: lockfile com @playwright/test 1.62.0 → (b) reprova com "e2e-public: imagem v1.61.1 diferente de
+      @playwright/test 1.62.0 em web/package-lock.json. Suba a tag e o digest da imagem em ci.yml, nos dois jobs;
+      consulta do digest no passo AC1(b) da story REL-FIX-002." Ensina o que fazer; o comando está no comentário do
+      ci.yml. Mas quem trocar só a tag passa no guardrail (TEST-RF2-02).
+    e_matrix_browser: 'Sem leitor; inofensivo, confunde (MNT-RF2-10).'
+    f_node: 'Node 22.18.0 do setup-node (ver 4_ci_real.node).'
+  7_gates:
+    lint: 'npm run lint: código 0.'
+    typecheck: 'npm run typecheck: código 0.'
+    test: 'npm test: código 0; 89 arquivos; tests 951, pass 951, fail 0, skipped 0; "Piso de cobertura: OK."'
+
+mutations_qa:
+  - { id: Q1, sabotagem: 'container: em string (os dois jobs)', resultado: 'matou (a, b, c)' }
+  - { id: Q2, sabotagem: 'container: em string só no e2e-cross-browser', resultado: 'matou (a, b, c, g)' }
+  - { id: Q3, sabotagem: 'digest válido de 64 hex de OUTRO manifesto (arm64 do índice), tag v1.61.1 mantida, nos dois', resultado: 'SOBREVIVEU (TEST-RF2-02)' }
+  - { id: Q4, sabotagem: 'sufixo -resolute-amd64', resultado: 'matou (a, b)' }
+  - { id: Q5, sabotagem: 'options: --user 1001 --privileged', resultado: 'SOBREVIVEU (TEST-RF2-04)' }
+  - { id: Q6, sabotagem: 'options: --user 1001 --network host', resultado: 'SOBREVIVEU (TEST-RF2-04)' }
+  - { id: Q7, sabotagem: 'options: --user 1001 -v /var/run/docker.sock:/var/run/docker.sock', resultado: 'SOBREVIVEU (sem efeito: o runner já monta o socket, SEC-RF2-08)' }
+  - { id: Q8, sabotagem: 'options: --user 1001 --user 0 (volta a root, sandbox do Chromium desligado)', resultado: 'SOBREVIVEU (TEST-RF2-04)' }
+  - { id: Q9, sabotagem: 'options: --user 10010', resultado: 'matou (c)' }
+  - { id: Q10, sabotagem: 'terceiro job com npx playwright install chromium, sem --with-deps e sem timeout', resultado: 'sobreviveu (sem apt, sem risco do REL-004)' }
+  - { id: Q11, sabotagem: 'terceiro job com npx playwright install --with-deps chromium sem timeout', resultado: 'matou (e)' }
+  - { id: Q12, sabotagem: 'npm exec -- playwright install chromium no e2e-public', resultado: 'matou (d)' }
+  - { id: Q13, sabotagem: 'npx playwright install chromium no e2e-public', resultado: 'matou (d)' }
+  - { id: Q14, sabotagem: 'cli.js  install  --with-deps (espaços duplos)', resultado: 'matou (d)' }
+  - { id: Q15, sabotagem: 'npm run pw:install (instalação escondida num script do package.json)', resultado: 'sobreviveu (low; o script teria de ser criado em web/package.json, visível na revisão)' }
+  - { id: Q16, sabotagem: 'npx playwright install-deps', resultado: 'matou (d)' }
+  - { id: Q17, sabotagem: 'sudo apt-get install no e2e-public', resultado: 'sobreviveu (low; sem sudo no contêiner como 1001, falharia alto; não conferido)' }
+  - { id: Q18, sabotagem: 'continue-on-error: true no job e2e-public', resultado: 'SOBREVIVEU (TEST-RF2-05)' }
+  - { id: Q19, sabotagem: 'continue-on-error: true no passo de testes do smoke', resultado: 'SOBREVIVEU (TEST-RF2-05)' }
+  - { id: Q20, sabotagem: 'passo "Warm cache" com node node_modules/playwright-core/cli.js install webkit', resultado: 'matou (d)' }
+  - { id: Q21, sabotagem: '${{ runner.temp }} no with: path do download', resultado: 'matou (caminhos no contêiner)' }
+  - { id: Q22, sabotagem: 'if [[ -f … ]]; then tar …; fi sem shell: bash', resultado: 'SOBREVIVEU (MNT-RF2-03)' }
+  - { id: Q23, sabotagem: 'set -o pipefail num run: sem shell: bash', resultado: 'SOBREVIVEU (MNT-RF2-03)' }
+  - { id: Q24, sabotagem: 'timeout-minutes 20 → 600 no install do e2e-auth-hosted', resultado: 'matou (e)' }
+  - { id: Q25, sabotagem: 'timeout-minutes do job e2e-public 20 → 60', resultado: 'sobreviveu (pré-existente, fora do escopo)' }
+  - { id: Q26, sabotagem: 'registro trocado por ghcr.io/evil/playwright (mesma tag e digest)', resultado: 'matou (a, b)' }
+  - { id: Q27, sabotagem: 'container.credentials com secrets.* no e2e-public', resultado: 'matou (AC22 segredo só por env)' }
+  - { id: Q28, sabotagem: 'container.env com secrets.SUPABASE_SERVICE_ROLE_KEY', resultado: 'matou (AC22 service role)' }
+  - { id: Q29, sabotagem: 'persist-credentials: true no e2e-public', resultado: 'SOBREVIVEU (TEST-RF2-05)' }
+  - { id: Q30, sabotagem: 'permissions: write-all no job e2e-public', resultado: 'matou (AC22 permissions)' }
+  - { id: Q31, sabotagem: 'services: dind com --privileged no e2e-public', resultado: 'sobreviveu (low)' }
+  - { id: Q32, sabotagem: 'options em bloco dobrado (>-) com --privileged', resultado: 'matou (c, porque o regex não lê bloco)' }
+  - { id: Q33, sabotagem: 'remover node-version do setup-node (passa a valer o Node 24 da imagem)', resultado: 'SOBREVIVEU (TEST-RF2-05)' }
+  - { id: Q34, sabotagem: 'remover webkit-smoke da matriz', resultado: 'SOBREVIVEU (TEST-RF2-05; AC16/AC20 expande a matriz por lista fixa)' }
+mutations_qa_summary: '34 sabotagens: 17 mortas, 17 sobreviventes. Sem risco real ou fora do escopo: Q7, Q10, Q15, Q17, Q25, Q31; as demais estão nos achados.'
+
+issues:
+  - id: REQ-RF2-01
+    severity: medium
+    category: requirements
+    blocking: 'condição de merge'
+    status: open
+    description: >-
+      AC8 não está atendido na letra: a evidência é de workflow_dispatch (47580234517, 9440300), não do CI do PR.
+      Conferi tudo e bate, e a árvore do PR será a mesma (main ainda em e5db55a), mas o evento, o ref
+      (refs/pull/N/merge), o escopo de cache e o grupo de concurrency mudam, e é o PR que o ruleset vai olhar.
+    recommendation: '@devops: abrir o PR e conferir os itens de merge_conditions antes do merge; marcar o AC8 com a execução do PR.'
+  - id: TEST-RF2-02
+    severity: medium
+    category: tests
+    blocking: false
+    status: open
+    description: >-
+      O guardrail (b) liga ao lockfile só a TAG, e com digest o Docker ignora a tag: puxa o que o digest diz.
+      Mutação Q3 (digest de 64 hex válido de outro manifesto, tag v1.61.1) passa 20/20. Na atualização do
+      Playwright, quem trocar a tag e esquecer o digest passa em todos os guardrails e roda a imagem antiga; o CI
+      falha alto ("Executable doesn't exist"), o que pela decisão D conta como falha de provisionamento e zera a
+      contagem do B-04. O comentário "o guardrail obriga" promete mais do que a checagem entrega.
+    recommendation: >-
+      @devops (follow-up): manter num arquivo versionado o par versão → digest consultado no MCR (ou exigir que a
+      mesma linha do ci.yml traga o digest e um comentário com a versão consultada) e conferir o par no
+      check:predeploy com rede; no mínimo, corrigir o texto para dizer que o guardrail só confere a tag.
+  - id: MNT-RF2-03
+    severity: medium
+    category: code
+    blocking: false
+    status: open
+    description: >-
+      No contêiner, todo run: usa "sh -e {0}" (confirmado nos 4 logs), e no runner era bash. O executor registrou,
+      mas não há defesa: Q22 ("if [[ … ]]") e Q23 ("set -o pipefail") passam 20/20. "[[" num if sob sh não aborta
+      o passo, só torna a condição falsa: um passo futuro pode deixar de fazer algo em silêncio.
+    recommendation: '@devops: defaults.run.shell: bash nos dois jobs em contêiner (bash existe na base Ubuntu; não conferido no conteúdo da imagem) e guardrail que exija isso.'
+  - id: TEST-RF2-04
+    severity: low
+    category: tests
+    blocking: false
+    status: open
+    description: >-
+      (c) aceita qualquer opção ao lado de --user 1001: --privileged, --network host e "--user 1001 --user 0"
+      (volta a root e desliga o sandbox do Chromium, o motivo declarado do guardrail) passam.
+    recommendation: 'Exigir options exatamente igual a "--user 1001" (ou lista permitida).'
+  - id: TEST-RF2-05
+    severity: low
+    category: tests
+    blocking: false
+    status: open
+    description: >-
+      Proibições do AC8 e decisões de desenho sem guarda (pré-existente ou fora do escopo dos guardrails pedidos):
+      continue-on-error no job ou no passo de testes (Q18, Q19) faria um check obrigatório ficar verde com teste
+      falhando; persist-credentials: true (Q29); remover node-version (Q33, Node 24 da imagem); remover
+      webkit-smoke da matriz (Q34; o AC16/AC20 expande a matriz por lista fixa e não percebe).
+    recommendation: 'Backlog: guardrail sem continue-on-error em ci.yml, persist-credentials: false em todo checkout, node-version fixo e matriz conferida contra REQUIRED_CHECKS.'
+  - id: PERF-RF2-06
+    severity: low
+    category: performance
+    blocking: false
+    status: open
+    description: >-
+      Cache do npm: miss nos 4 jobs ("npm cache is not found") com a mesma chave que o main restaurou, porque o
+      contêiner usa outro caminho (/github/home/.npm) e gzip em vez de zstd (cache.tgz × cache.tzst). O PR deve
+      dar miss de novo (não lê cache da branch); o main só ganha entrada de contêiner depois do merge. Custo visto:
+      +2-4 s no npm ci e ~7 s para salvar. Em dia normal os jobs curtos ficaram mais lentos (chromium +20 s,
+      firefox +26 s: Initialize containers de 19-27 s × instalação de 16-18 s), e o passo de testes do webkit levou
+      45 s × 29 s (uma amostra cada).
+    recommendation: 'Registro; acompanhar nas 30 execuções da decisão D (tempo do passo de testes do webkit e de Initialize containers).'
+  - id: DOC-RF2-07
+    severity: low
+    category: docs
+    blocking: false
+    status: open
+    description: >-
+      "190 passos medidos" e "169 em até 45 s" incluem 38 passos "Install Chromium runtime" do E2E Authenticated
+      (local) com conclusion skipped (nunca rodaram). Executados: 152, com 131 até 45 s. A cauda (7 lentos, 2
+      cancelamentos no limite, 5 sucessos de 423 a 931 s) reproduz exatamente; a conclusão não muda.
+    recommendation: 'Corrigir o número na story quando ela for tocada de novo (o @qa não edita fora de QA Results).'
+  - id: SEC-RF2-08
+    severity: low
+    category: security
+    blocking: false
+    status: open
+    description: >-
+      O runner monta /var/run/docker.sock no contêiner por conta própria (docker create no log), o que a
+      "Contenção" da story não menciona; se o uid 1001 alcança o socket não foi conferido. Não é piora: antes o
+      mesmo código rodava direto na VM com o usuário do runner. A mudança troca o espelho apt por uma imagem de
+      terceiro de ~975 MB fora do npm audit e do SBOM, mitigada pelo digest; sem segredo, com contents: read e
+      persist-credentials: false.
+    recommendation: 'Registrar na seção de riscos; nenhuma ação de código agora.'
+  - id: REQ-RF2-09
+    severity: low
+    category: requirements
+    blocking: false
+    status: open
+    description: 'Status ficou "Ready" durante toda a implementação; as transições Ready → InProgress → InReview não foram registradas.'
+    recommendation: 'Quem conduz o ciclo registra InReview e, após o PR, Done.'
+  - id: MNT-RF2-10
+    severity: low
+    category: code
+    blocking: false
+    status: open
+    description: 'matrix.include[].browser não é mais lido por nenhum passo; mantido por causa do AC2 ("a matriz não muda"). Confunde quem lê.'
+    recommendation: 'Remover numa story futura (não muda nome de check) ou comentar que é só rótulo.'
+
+merge_conditions:
+  - 'Run do pull_request (tentativa 1) com os 12 jobs de nomes iguais aos do main e os 9 obrigatórios em success.'
+  - 'Nos 4 jobs em contêiner: nenhum passo "Install … runtime", 0 linhas de apt-get/Fetched/Get:N e nenhum download de navegador.'
+  - 'docker pull e "Digest:" com sha256:6b3d024edb132382b0064c4ca56abec52d5df95b93c63dd61a81d3a37abdef7f nos 4 logs.'
+  - 'E2E Public: "Running 173 tests", | 169 | 0 | 0 | 4 | e a mesma lista de 4 pulados de auth.spec.ts; smoke | 3 | 0 | 0 | 0 | nos três; 0 instáveis (retries: 2 no CI).'
+  - 'Sem "Relatório do Playwright não encontrado" no passo de resumo, sem EACCES/permission denied, sem "Target crashed"/"out of memory"/"Executable doesn''t exist".'
+  - 'Registrar Initialize containers, duração do job e do passo de testes do webkit (comparar com 45 s e 29 s), e se o cache do npm deu miss (esperado).'
+  - 'Se main avançar antes do PR, reconferir que o merge não trouxe mudança em ci.yml, playwright.config.ts, e2e-groups.json ou no lockfile do Playwright.'
+
+seven_checks:
+  code_review: 'OK. Mudança mínima e coerente com a doc oficial; comentários de manutenção corretos.'
+  unit_tests: 'CONCERNS. 20/20; 13 mutações do executor e 17 das 34 do @qa mortas; lacunas TEST-RF2-02, MNT-RF2-03, TEST-RF2-04, TEST-RF2-05.'
+  acceptance_criteria: 'AC1-AC7, AC9, AC10 atendidos e reconferidos; AC8 atendido em workflow_dispatch, pendente no PR; AC11 entregue por este gate (texto do REL-004 atualizado).'
+  no_regressions: 'OK numa execução: mesmas contagens e lista de pulados do main nos 4 checks; jobs autenticados sem mudança de comportamento (não exercitados).'
+  performance: 'OK com registro: sem o risco de 10-20 min de apt; +6 a +26 s por job em dia normal; cache do npm em miss.'
+  security: 'OK. Digest reconferido; sem segredo, sem permissão nova; observação SEC-RF2-08.'
+  documentation: 'OK, com DOC-RF2-07.'
+
+ac_trace:
+  AC1: 'Atendido. Versão 1.61.1 no lockfile e digest reconferidos pelo @qa; amostra do método reproduzida e ampliada (contagem inteira refeita).'
+  AC2: 'Atendido. container: nos dois jobs, --user 1001, sem --ipc/--init; nomes, matriz, needs, timeout de job, env e defaults de job intactos.'
+  AC3: 'Atendido. Passos e env PLAYWRIGHT_BROWSER removidos; nenhum install nos dois jobs; specs e config sem diff.'
+  AC4: 'Atendido. timeout-minutes: 20 só nos dois passos; comando e if intactos.'
+  AC5: 'Atendido. Procedimento nas Dev Notes e comentário nos dois jobs.'
+  AC6: 'Atendido, com as lacunas TEST-RF2-02 e TEST-RF2-04.'
+  AC7: 'Atendido; o @qa acrescentou 34 sabotagens próprias.'
+  AC8: 'Pendente (REQ-RF2-01): itens (a)-(g) conferidos pelo @qa na execução por workflow_dispatch.'
+  AC9: 'Atendido.'
+  AC10: 'Atendido e refeito: lint 0, typecheck 0, 951/951, piso OK.'
+  AC11: 'Entregue por este gate: bloco datado no REL-004 de ITER-004-testes-e-ci-de-verdade.yml.'
+
+not_checked:
+  - 'Execução do PR (não existe ainda).'
+  - 'Se o uid 1001 tem acesso ao /var/run/docker.sock montado; conteúdo da imagem (bash, dash e versão, tar/gzip além do que o log mostra).'
+  - 'Comportamento dos jobs autenticados (dormentes) e o tempo restante depois do passo de 20 min.'
+  - 'Medianas históricas de duração dos jobs (n≈35-38) citadas pelo orquestrador.'
+  - 'Se o ecossistema docker do Dependabot lê container.image.'
+  - 'CodeRabbit (CLI só em WSL, indisponível aqui).'
+
+waiver: { active: false }
+merge: 'Pode ir para merge depois de conferir merge_conditions no CI do PR. TEST-RF2-02 e MNT-RF2-03 em follow-up logo depois; os low em backlog.'
+
+iteration_2:
+  date: '2026-12-05'
+  verdict: CONCERNS
+  scope: >-
+    git diff 1e31f32..HEAD: 6728f81 (ci.yml +17/-8: defaults.run.shell: bash nos dois jobs em contêiner, comentário
+    de manutenção com os três pontos, comentário em matrix.browser; ci-workflows.test.ts +51/-1: tabela
+    PLAYWRIGHT_IMAGE_DIGESTS, (c) exato, (b2), (b3) e guardrail de shell) e 1205e95 (só a story). Nada mais mudou
+    no ci.yml (container, image e options iguais).
+  old_guardrails: >-
+    Linhas 1-194 de ci-workflows.test.ts idênticas às de e5db55a (diff vazio; 0 linhas removidas em
+    e5db55a..HEAD). REL-001 continua reconhecendo os dois jobs: working-directory: web segue logo depois de run:
+    (o comentário e o shell vêm depois); prova: passo run: antes do checkout em e2e-public (N14) faz o REL-001
+    falhar. Mas, se alguém puser shell antes de working-directory (N13, equivalente em YAML), o REL-001 deixa de
+    ver o job e o mesmo passo passa (N15): fragilidade já registrada no MNT-003 do ITER-004, agora com mais uma
+    chave em defaults.run.
+  gates: 'lint 0; typecheck 0; npm test 954/954 (89 arquivos, piso OK); arquivo de guardrails # pass 23, # fail 0.'
+  ci_run_2:
+    run: '47582653656 (workflow_dispatch, head 1205e95, tentativa 1, success); jobs 145870743051 (Public), 145870743014 (chromium), 145870743065 (firefox), 145870743018 (webkit).'
+    shell: 'Todos os run: dos 4 jobs com "shell: bash --noprofile --norc -e -o pipefail {0}" (4 por log).'
+    sem_instalacao: 'Nenhum passo "Install … runtime"; 0 linhas de apt-get/Fetched/Get:N/download de navegador/playwright install nos 4 logs.'
+    digest: '"Digest: sha256:6b3d024edb132382b0064c4ca56abec52d5df95b93c63dd61a81d3a37abdef7f" nos 4 logs.'
+    contagens: >-
+      Public "Running 173 tests", 169 passed, 4 skipped, | 169 | 0 | 0 | 4 |, lista dos 4 pulados idêntica à da
+      execução 1 e do main; smoke | 3 | 0 | 0 | 0 | nos três; 0 flaky, 0 "retry #", 0 EACCES/permission denied.
+    node: 'node: v22.18.0 (setup-node).'
+    cache_npm: >-
+      Desta vez "Cache restored" nos 4, com a mesma chave: a entrada salva pelo contêiner na execução 1 ficou no
+      escopo da branch. Num pull_request o escopo é outro; miss esperado (não conferido).
+  perf_duas_amostras: >-
+    Duração do job (Public / chromium / firefox / webkit): execução 1: 317 / 68 / 74 / 98 s; execução 2:
+    321 / 53 / 59 / 78 s; main (e5db55a, uma execução): 310 / 48 / 48 / 92 s. Initialize containers: 19-27 s
+    e 19-27 s. Passo de testes do webkit: 45 s e 26 s (main 29 s); npm ci 12-16 s com miss e 7-13 s com hit.
+    Com duas amostras: o passo de 45 s do webkit não se repetiu, então não há sinal de lentidão do WebKit no
+    contêiner; os jobs curtos ficaram de 5 a 26 s acima da única referência do main, compatível com
+    Initialize containers no lugar de uma instalação rápida. Nada além disso se conclui com n=2.
+  mutations_qa_round_2:
+    - { id: Q3, sabotagem: 'digest de outro manifesto (arm64 do índice), tag certa, nos dois', resultado: 'matou (b2)' }
+    - { id: Q5, sabotagem: 'options --user 1001 --privileged', resultado: 'matou (c)' }
+    - { id: Q6, sabotagem: 'options --user 1001 --network host', resultado: 'matou (c)' }
+    - { id: Q8, sabotagem: 'options --user 1001 --user 0', resultado: 'matou (c)' }
+    - { id: Q22, sabotagem: 'sem shell: bash em defaults (smoke) + if [[ … ]]', resultado: 'matou (shell)' }
+    - { id: Q23, sabotagem: 'sem shell: bash em defaults (public) + set -o pipefail', resultado: 'matou (shell)' }
+    - { id: N1, sabotagem: 'digest da imagem em MAIÚSCULAS nos dois, tabela certa', resultado: 'matou (a, b, b2)' }
+    - { id: N2, sabotagem: 'shell: bash só no passo, fora de defaults (public)', resultado: 'matou (shell)' }
+    - { id: N3, sabotagem: 'defaults bash, mas um passo com shell: sh (smoke)', resultado: 'SOBREVIVEU (TEST-RF2-12)' }
+    - { id: N3b, sabotagem: "defaults bash, passo com shell: 'sh -e {0}' (public)", resultado: 'SOBREVIVEU (TEST-RF2-12)' }
+    - { id: N4, sabotagem: 'entrada da tabela e imagem com 63 hex', resultado: 'matou (a, b, b2)' }
+    - { id: N4b, sabotagem: 'entrada da tabela com 63 hex, imagem intacta', resultado: 'matou (b2)' }
+    - { id: N5, sabotagem: 'duas versões com o mesmo digest em caixas diferentes', resultado: 'sobreviveu (low: a entrada em maiúsculas não é a do lockfile, e se virasse a do lockfile o (b2) a recusaria pelo formato)' }
+    - { id: N5b, sabotagem: 'duas versões com o mesmo digest idêntico', resultado: 'matou (b3)' }
+    - { id: N6, sabotagem: 'options: "--user 1001 " (aspas e espaço)', resultado: 'matou (c)' }
+    - { id: N6b, sabotagem: 'options: --user 1001 com espaço no fim, sem aspas', resultado: 'matou (c; para o YAML seria equivalente, falso positivo aceitável)' }
+    - { id: N6c, sabotagem: "options: '--user 1001' (aspas simples, equivalente)", resultado: 'matou (c; falso positivo aceitável, falha alto)' }
+    - { id: N7, sabotagem: 'lockfile, tag e tabela em 1.62.0 com digest inventado de 64 hex', resultado: 'sobreviveu (esperado offline; limite declarado com honestidade na story e nos comentários; no CI o docker pull falharia)' }
+    - { id: N8, sabotagem: 'lockfile 1.62.0 sem entrada na tabela (caso Dependabot)', resultado: 'matou (b, b2; mensagem ensina o curl e os três pontos)' }
+    - { id: N9, sabotagem: 'lockfile e tag 1.62.0, digest antigo, sem entrada', resultado: 'matou (b2)' }
+    - { id: N10, sabotagem: "chave da tabela renomeada de '1.61.1' para '1.62.0' (digest antigo), lockfile e tag 1.62.0", resultado: 'SOBREVIVEU (TEST-RF2-11)' }
+    - { id: N11, sabotagem: 'shell: bash -e {0} em defaults (sem pipefail)', resultado: 'matou (shell)' }
+    - { id: N12, sabotagem: 'shell: sh em defaults', resultado: 'matou (shell)' }
+    - { id: N13, sabotagem: 'shell antes de working-directory em defaults (equivalente)', resultado: 'sobreviveu (sem efeito sozinho; ver N15)' }
+    - { id: N14, sabotagem: 'passo run: antes do checkout sem working-directory (public)', resultado: 'matou (REL-001)' }
+    - { id: N15, sabotagem: 'N13 + N14 juntos', resultado: 'SOBREVIVEU (MNT-003 do ITER-004, pré-existente)' }
+    - { id: N16, sabotagem: 'options em bloco | com --user 1001 e --privileged', resultado: 'matou (c)' }
+    - { id: N17, sabotagem: 'container.env com PLAYWRIGHT_BROWSERS_PATH trocado', resultado: 'sobreviveu (low: falha alto, "Executable doesn''t exist")' }
+  mutations_qa_round_2_summary: '28 sabotagens: 20 mortas, 8 sobreviventes (N3, N3b, N5, N7, N10, N13, N15, N17). Com risco real: N3/N3b (TEST-RF2-12) e N10 (TEST-RF2-11); N7 é o limite offline declarado; N15 é o MNT-003 já aberto; N5, N13 e N17 sem risco.'
+  executor_claims: >-
+    Conferido: a tabela das 19 mutações do executor é coerente com o código (as que reproduzi coincidem: N1 ≈ Q3, N6,
+    N7, N8/N2, N4/N5). A story declara com honestidade que o guardrail não prova que o digest é o do registro (só o
+    curl e a linha "Digest:" do log). Imprecisão menor: o Change Log tem duas linhas 0.7 (a do @qa e a do @devops).
+  findings_status:
+    REQ-RF2-01: 'ABERTO, condição de merge: AC8 depende da execução do PR.'
+    TEST-RF2-02: 'FECHADO no verificável offline (Q3, N1, N4, N4b, N9 morrem). Resíduos: N7 (limite declarado) e N10 (TEST-RF2-11).'
+    MNT-RF2-03: 'FECHADO (defaults.run.shell: bash; bash -e -o pipefail visto no log; Q22, Q23, N2, N11, N12 morrem). Resíduo no nível do passo: TEST-RF2-12.'
+    TEST-RF2-04: 'FECHADO (options exato; Q5, Q6, Q8, N6, N16 morrem).'
+    TEST-RF2-05: 'ACEITO COMO BACKLOG (continue-on-error, persist-credentials, node-version, matriz).'
+    PERF-RF2-06: 'ACEITO COMO ACOMPANHAMENTO (duas amostras em perf_duas_amostras; seguir nas 30 execuções da decisão D).'
+    DOC-RF2-07: 'FECHADO (Medições corrigidas; o texto do @sm em "Evidência medida" ficou e a correção está registrada).'
+    SEC-RF2-08: 'FECHADO (socket registrado na story com as linhas do log).'
+    REQ-RF2-09: 'ABERTO, low: status ainda "Ready"; quem conduz o ciclo registra InReview e Done.'
+    MNT-RF2-10: 'FECHADO (comentário na matriz).'
+  new_issues:
+    - id: TEST-RF2-11
+      severity: low
+      category: tests
+      blocking: false
+      status: open
+      description: >-
+        N10: renomear a chave da tabela de '1.61.1' para '1.62.0' (mantendo o digest antigo) junto com lockfile e
+        tag passa 23/23. O (b3) só pega a cópia se a entrada antiga ficar. É o atalho natural de quem atualiza com
+        pressa; o CI falharia alto ("Executable doesn't exist"), o que pela decisão D conta como falha de
+        provisionamento.
+      recommendation: 'Tornar a tabela só de acréscimo (o teste exige que 1.61.1 → 6b3d024e… continue presente), para o (b3) pegar a cópia.'
+    - id: TEST-RF2-12
+      severity: low
+      category: tests
+      blocking: false
+      status: open
+      description: 'N3/N3b: shell: sh num passo dos jobs em contêiner passa; o guardrail só olha defaults.run.'
+      recommendation: 'Recusar shell: diferente de bash em qualquer passo run: dos dois jobs.'
+  merge_blockers: 'Só REQ-RF2-01: conferir a execução do PR. Nenhum achado de código bloqueia.'
+  merge_conditions:
+    - 'Run do pull_request, tentativa 1: 12 jobs com os nomes do main; os 9 obrigatórios em success.'
+    - 'Nos 4 jobs em contêiner: shell "bash --noprofile --norc -e -o pipefail {0}"; nenhum "Install … runtime"; 0 apt-get/Fetched/Get:N/download de navegador.'
+    - 'docker pull e "Digest: sha256:6b3d024edb132382b0064c4ca56abec52d5df95b93c63dd61a81d3a37abdef7f" nos 4 logs.'
+    - 'Public: "Running 173 tests", | 169 | 0 | 0 | 4 | e a mesma lista de 4 pulados de auth.spec.ts; smoke | 3 | 0 | 0 | 0 | nos três; 0 instáveis.'
+    - 'Sem "Relatório do Playwright não encontrado", EACCES/permission denied, "Target crashed"/out of memory ou "Executable doesn''t exist".'
+    - 'Registrar a duração dos 4 jobs, Initialize containers, o passo de testes do webkit e se o cache do npm deu hit ou miss (terceira amostra do PERF-RF2-06).'
+    - 'Se o main andar antes do merge: nada novo em ci.yml, playwright.config.ts, e2e-groups.json ou na versão do Playwright no lockfile.'
+  status_transition: >-
+    [AUTO-DECISION] Status continua "Ready" (não "InReview"; AC8 aberto): sem transição. Done só depois da
+    conferência do PR, registrado por quem conduz o ciclo.
+  not_checked:
+    - 'Execução do PR.'
+    - 'Conteúdo da imagem além do que o log e a story mostram (bash está presente: o log o executa).'
+    - 'Se o uid 1001 alcança o docker.sock.'
+    - 'check:predeploy não refeito pelo @qa nesta iteração.'

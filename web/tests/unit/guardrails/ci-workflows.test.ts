@@ -192,3 +192,161 @@ test('REL-001: passo run anterior ao checkout não herda working-directory inexi
     }
   }
 })
+
+// REL-FIX-002: os 4 checks públicos de E2E (`e2e-public` e a matriz de `e2e-cross-browser`)
+// rodam no contêiner oficial do Playwright, fixado por tag e digest, sem instalar navegador
+// (o `apt` do `install --with-deps` travou o job no limite de 20 min). Os jobs autenticados
+// ainda instalam, mas com `timeout-minutes` no passo.
+const CONTAINER_JOBS = ['e2e-public', 'e2e-cross-browser']
+const IMAGE_PATTERN = /^mcr\.microsoft\.com\/playwright:v(\d+\.\d+\.\d+)-resolute@sha256:[0-9a-f]{64}$/
+
+// Versão de @playwright/test -> digest do ÍNDICE `mcr.microsoft.com/playwright:v<versão>-resolute`,
+// consultado no registro e versionado aqui (com digest, o Docker ignora a tag: trocar só a tag
+// rodaria a imagem antiga). Consulta (REL-FIX-002, AC1(b)):
+//   curl -sS -D - -o /dev/null -H 'Accept: application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json' \
+//     https://mcr.microsoft.com/v2/playwright/manifests/v<versão>-resolute   (cabeçalho Docker-Content-Digest)
+// Este teste confere a coerência lockfile/tag/digest com a tabela; que o digest é mesmo o do
+// registro só o curl (e a linha "Digest:" do log do CI) confirma.
+const PLAYWRIGHT_IMAGE_DIGESTS: Record<string, string> = {
+  '1.61.1': 'sha256:6b3d024edb132382b0064c4ca56abec52d5df95b93c63dd61a81d3a37abdef7f',
+}
+
+const withoutComments = (text: string) => text.split('\n').filter((line) => !/^\s*#/.test(line)).join('\n')
+
+// Bloco de um job de ci.yml (chave com 2 espaços até a próxima chave de job), sem comentários.
+function jobBlock(id: string) {
+  const jobs = ci.slice(ci.indexOf('\njobs:\n'))
+  const start = jobs.indexOf(`\n  ${id}:\n`)
+  assert.ok(start >= 0, `job ${id} ausente de ci.yml`)
+  const rest = jobs.slice(start + 1)
+  const next = rest.slice(1).search(/\n {2}[A-Za-z0-9_-]+:\n/)
+  return withoutComments(next === -1 ? rest : rest.slice(0, next + 1))
+}
+
+function containerOf(id: string) {
+  const section = jobBlock(id).match(/^ {4}container:\n((?: {6}.+\n?)+)/m)?.[1] ?? ''
+  return {
+    image: section.match(/^ {6}image: (\S+)$/m)?.[1],
+    options: section.match(/^ {6}options: (.+)$/m)?.[1],
+  }
+}
+
+function lockfilePlaywrightVersion() {
+  const lock = JSON.parse(read('web/package-lock.json'))
+  const version = lock.packages?.['node_modules/@playwright/test']?.version
+  assert.ok(version, 'web/package-lock.json sem node_modules/@playwright/test')
+  return version as string
+}
+
+test('REL-FIX-002 (a): E2E públicos em container mcr.microsoft.com/playwright:v<versão>-resolute@sha256:<64 hex>', () => {
+  for (const id of CONTAINER_JOBS) {
+    const { image } = containerOf(id)
+    assert.ok(image, `${id}: sem container.image`)
+    assert.match(image, IMAGE_PATTERN, `${id}: imagem precisa ser mcr.microsoft.com/playwright:v<versão>-resolute@sha256:<64 hex>`)
+  }
+})
+
+test('REL-FIX-002 (b): a tag da imagem é a versão de @playwright/test do lockfile', () => {
+  const version = lockfilePlaywrightVersion()
+  for (const id of CONTAINER_JOBS) {
+    const tagVersion = containerOf(id).image?.match(IMAGE_PATTERN)?.[1]
+    assert.equal(
+      tagVersion,
+      version,
+      `${id}: imagem v${tagVersion} diferente de @playwright/test ${version} em web/package-lock.json. `
+        + 'Suba a tag e o digest da imagem em ci.yml, nos dois jobs; consulta do digest no passo AC1(b) da story REL-FIX-002.',
+    )
+  }
+})
+
+test('REL-FIX-002 (c): o contêiner roda como --user 1001 (sandbox do Chromium ligado)', () => {
+  for (const id of CONTAINER_JOBS) {
+    // Exatamente `--user 1001`: nada de --privileged, --network host nem um segundo --user.
+    assert.equal(containerOf(id).options, '--user 1001', `${id}: options deve ser exatamente "--user 1001"`)
+  }
+})
+
+test('REL-FIX-002 (d): nenhum passo de instalação de navegador nos jobs em contêiner', () => {
+  for (const id of CONTAINER_JOBS) {
+    const block = jobBlock(id)
+    assert.doesNotMatch(block, /playwright\S*\s+install\b/, `${id}: instala navegador (a imagem já traz)`)
+    assert.doesNotMatch(block, /cli\.js install\b/, `${id}: instala navegador (a imagem já traz)`)
+    assert.doesNotMatch(block, /install --with-deps/, `${id}: instala navegador (a imagem já traz)`)
+  }
+})
+
+test('REL-FIX-002 (e): todo passo que ainda roda install --with-deps tem timeout-minutes', () => {
+  const steps = ci.slice(ci.indexOf('\njobs:\n')).split(/\n {6}- /).slice(1).map(withoutComments)
+  for (const step of steps) {
+    if (!/install --with-deps/.test(step)) continue
+    const name = step.match(/^name: (.+)$/m)?.[1] ?? step.split('\n')[0]
+    assert.match(step, /^ {8}timeout-minutes: \d+$/m, `passo "${name}" instala navegador sem timeout-minutes`)
+  }
+  for (const id of ['e2e-auth-local', 'e2e-auth-hosted']) {
+    const install = jobBlock(id).split(/\n {6}- /).find((step) => /^name: Install Chromium runtime$/m.test(step))
+    assert.ok(install, `${id}: passo Install Chromium runtime ausente`)
+    assert.match(install, /^ {8}timeout-minutes: 20$/m, `${id}: Install Chromium runtime sem timeout-minutes: 20`)
+  }
+})
+
+test('REL-FIX-002 (g): os dois jobs em contêiner usam exatamente a mesma imagem (tag e digest)', () => {
+  const [first, ...others] = CONTAINER_JOBS.map((id) => containerOf(id).image)
+  for (const image of others) assert.equal(image, first, 'e2e-public e e2e-cross-browser com imagens diferentes: troque tag e digest nos dois')
+})
+
+// Em job com `container:`, `${{ runner.temp }}` pode resolver para o caminho do host, enquanto
+// o shell do contêiner vê outro (`$RUNNER_TEMP`). Quem escreve e quem lê usam a mesma forma.
+test('REL-FIX-002: jobs em contêiner sem ${{ runner.temp }}; artefato e relatório JSON lidos de onde foram escritos', () => {
+  for (const id of CONTAINER_JOBS) {
+    const block = jobBlock(id)
+    assert.doesNotMatch(block, /\$\{\{\s*runner\.temp\s*\}\}/, `${id}: usa \${{ runner.temp }} dentro do contêiner`)
+
+    const downloadPath = block.match(/name: web-build\n {10}path: (\S+)/)?.[1]
+    assert.ok(downloadPath, `${id}: download do artefato web-build sem path`)
+    assert.doesNotMatch(downloadPath, /^\/|\$/, `${id}: path do artefato deve ser relativo ao workspace`)
+    // O passo `run:` roda em `web/` (defaults), um nível abaixo do workspace.
+    assert.match(block, new RegExp(`tar -xzf "\\.\\./${downloadPath.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/web-build\\.tgz"`), `${id}: tar não lê o artefato de onde ele foi baixado`)
+
+    const written = [...block.matchAll(/PLAYWRIGHT_JSON_REPORT="\$\{RUNNER_TEMP:\?\}\/([\w.-]+\.json)"/g)].map((match) => match[1])
+    const readBack = [...block.matchAll(/e2e-report-summary\.mjs "\$RUNNER_TEMP\/([\w.-]+\.json)"/g)].map((match) => match[1])
+    assert.equal(written.length, 1, `${id}: PLAYWRIGHT_JSON_REPORT deve ser definido no run: a partir de $RUNNER_TEMP`)
+    assert.deepEqual(readBack, written, `${id}: o resumo lê um relatório diferente do que o Playwright escreve`)
+  }
+})
+
+test('REL-FIX-002 (b2): a imagem é v<versão do lockfile>-resolute@<digest da tabela PLAYWRIGHT_IMAGE_DIGESTS>', () => {
+  const version = lockfilePlaywrightVersion()
+  const digest = PLAYWRIGHT_IMAGE_DIGESTS[version]
+  assert.ok(
+    digest,
+    `@playwright/test ${version} (web/package-lock.json) sem entrada em PLAYWRIGHT_IMAGE_DIGESTS (ci-workflows.test.ts). `
+      + `Consulte o digest do índice: curl -sS -D - -o /dev/null -H 'Accept: application/vnd.oci.image.index.v1+json, `
+      + `application/vnd.docker.distribution.manifest.list.v2+json' https://mcr.microsoft.com/v2/playwright/manifests/v${version}-resolute `
+      + `(cabeçalho Docker-Content-Digest); acrescente '${version}': '<digest>' na tabela e troque tag e digest nos dois jobs de ci.yml.`,
+  )
+  assert.match(digest, /^sha256:[0-9a-f]{64}$/, `PLAYWRIGHT_IMAGE_DIGESTS['${version}'] não é sha256:<64 hex>`)
+  const expected = `mcr.microsoft.com/playwright:v${version}-resolute@${digest}`
+  for (const id of CONTAINER_JOBS) {
+    assert.equal(containerOf(id).image, expected, `${id}: imagem diferente de ${expected} (tag e digest vêm da versão do lockfile e da tabela)`)
+  }
+})
+
+test('REL-FIX-002 (b3): a tabela PLAYWRIGHT_IMAGE_DIGESTS não repete digest entre versões', () => {
+  const seen = new Map<string, string>()
+  for (const [version, digest] of Object.entries(PLAYWRIGHT_IMAGE_DIGESTS)) {
+    assert.match(version, /^\d+\.\d+\.\d+$/, `versão inválida na tabela: ${version}`)
+    const other = seen.get(digest)
+    assert.equal(other, undefined, `PLAYWRIGHT_IMAGE_DIGESTS: ${version} e ${other} com o mesmo digest ${digest} (copiado?)`)
+    seen.set(digest, version)
+  }
+})
+
+// MNT-RF2-03 (gate REL-FIX-002): no contêiner, sem `shell`, os `run:` rodam em `sh -e {0}` (dash),
+// e sintaxe de bash (`[[`, `set -o pipefail`) falharia ou mudaria de sentido em silêncio.
+test('REL-FIX-002: jobs em contêiner com defaults.run.shell: bash (e working-directory: web)', () => {
+  for (const id of CONTAINER_JOBS) {
+    const run = jobBlock(id).match(/^ {4}defaults:\n {6}run:\n((?: {8}.+\n?)+)/m)?.[1] ?? ''
+    assert.equal(run.match(/^ {8}shell: (\S+)$/m)?.[1], 'bash', `${id}: defaults.run.shell deve ser bash`)
+    assert.match(run, /^ {8}working-directory: web$/m, `${id}: defaults.run.working-directory deve continuar web`)
+  }
+})

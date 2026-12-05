@@ -72,7 +72,8 @@ test.describe('Lab Evolution real CRUD', () => {
     const idadeAnos = page.getByLabel(/Idade \(anos\)/i)
     const idadeMeses = page.getByLabel(/Idade \(meses\)/i)
     for (const [campo, outro, id, erro] of [
-      [idadeAnos, idadeMeses, 'idade_anos', /Idade em anos: use só número inteiro/i],
+      // Com vírgula, a mensagem de anos traz a dica do meio ano (REQ-LF2-04).
+      [idadeAnos, idadeMeses, 'idade_anos', /Idade em anos: use só número inteiro.*1 ano e 6 meses/i],
       [idadeMeses, idadeAnos, 'idade_meses', /Idade em meses: use só número inteiro/i],
     ] as const) {
       await outro.fill('')

@@ -56,19 +56,33 @@ export const IDADE_PACIENTE = {
   meses: { min: 0, max: 11 },
 } as const
 
+// A dica do meio ano só vai quando a entrada tem cara de fração (vírgula ou ponto, REQ-LF2-04):
+// para "41" ou "-1" ela não ajuda. É só orientação; "1,5" continua recusado, nada é convertido.
+const IDADE_ANOS_REGRA = 'Idade em anos: use só número inteiro, de 0 a 40.'
+
 export const IDADE_PACIENTE_MENSAGENS = {
-  anos: 'Idade em anos: use só número inteiro, de 0 a 40. Para 1 ano e meio, informe 1 ano e 6 meses.',
+  anos: IDADE_ANOS_REGRA,
+  anosFracao: `${IDADE_ANOS_REGRA} Para 1 ano e meio, informe 1 ano e 6 meses.`,
   meses: 'Idade em meses: use só número inteiro, de 0 a 11.',
 } as const
 
 export type IdadePaciente = PesoPaciente
 
 const INTEIRO = /^\d+$/
+const CARA_DE_FRACAO = /[.,]/
 
-function readInteiro(raw: string | null | undefined, min: number, max: number, message: string): IdadePaciente {
+function readInteiro(
+  raw: string | null | undefined,
+  min: number,
+  max: number,
+  message: string,
+  fracaoMessage: string = message,
+): IdadePaciente {
   const text = (raw ?? '').trim()
   if (text === '') return { kind: 'empty' }
-  if (!INTEIRO.test(text)) return { kind: 'invalid', message }
+  if (!INTEIRO.test(text)) {
+    return { kind: 'invalid', message: CARA_DE_FRACAO.test(text) ? fracaoMessage : message }
+  }
   const value = Number(text)
   if (!Number.isSafeInteger(value) || value < min || value > max) return { kind: 'invalid', message }
   return { kind: 'value', value }
@@ -76,7 +90,7 @@ function readInteiro(raw: string | null | undefined, min: number, max: number, m
 
 export function readIdadeAnos(raw: string | null | undefined): IdadePaciente {
   const { min, max } = IDADE_PACIENTE.anos
-  return readInteiro(raw, min, max, IDADE_PACIENTE_MENSAGENS.anos)
+  return readInteiro(raw, min, max, IDADE_PACIENTE_MENSAGENS.anos, IDADE_PACIENTE_MENSAGENS.anosFracao)
 }
 
 export function readIdadeMeses(raw: string | null | undefined): IdadePaciente {

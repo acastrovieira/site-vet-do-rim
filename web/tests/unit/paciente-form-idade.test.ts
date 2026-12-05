@@ -19,7 +19,8 @@ import {
 
 const webRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 
-type Esperado = number | 'empty' | 'invalid'
+// 'fracao': recusado, e a entrada tem vírgula ou ponto (a mensagem de anos traz a dica do meio ano).
+type Esperado = number | 'empty' | 'invalid' | 'fracao'
 type Leitura = { kind: 'empty' } | { kind: 'invalid'; message: string } | { kind: 'value'; value: number }
 
 // Casos dos AC2 a AC4, comuns aos dois campos (dentro de 0–11).
@@ -31,8 +32,8 @@ const COMUNS: Array<[string | null | undefined, Esperado]> = [
   ['   ', 'empty'],
   [null, 'empty'],
   [undefined, 'empty'],
-  ['1,5', 'invalid'],
-  ['1.5', 'invalid'],
+  ['1,5', 'fracao'],
+  ['1.5', 'fracao'],
   ['2 anos', 'invalid'],
   ['-1', 'invalid'],
   ['+1', 'invalid'],
@@ -56,19 +57,51 @@ const BATERIA_MESES: Array<[string | null | undefined, Esperado]> = [
   ['15', 'invalid'],
 ]
 
-function confere(leitor: (raw: string | null | undefined) => Leitura, raw: string | null | undefined, esperado: Esperado, mensagem: string) {
+function confere(
+  leitor: (raw: string | null | undefined) => Leitura,
+  raw: string | null | undefined,
+  esperado: Esperado,
+  mensagens: { regra: string; fracao: string },
+) {
   const lido = leitor(raw)
   if (esperado === 'empty') assert.deepEqual(lido, { kind: 'empty' }, `${JSON.stringify(raw)} deveria ser vazio`)
-  else if (esperado === 'invalid') assert.deepEqual(lido, { kind: 'invalid', message: mensagem }, `${JSON.stringify(raw)} deveria ser recusado`)
+  else if (esperado === 'invalid') assert.deepEqual(lido, { kind: 'invalid', message: mensagens.regra }, `${JSON.stringify(raw)} deveria ser recusado só com a regra`)
+  else if (esperado === 'fracao') assert.deepEqual(lido, { kind: 'invalid', message: mensagens.fracao }, `${JSON.stringify(raw)} deveria ser recusado com a mensagem de fração`)
   else assert.deepEqual(lido, { kind: 'value', value: esperado }, `${JSON.stringify(raw)} deveria ser ${esperado}`)
 }
 
 test('idade (anos): inteiro de 0 a 40, branco é vazio, o resto é recusado com mensagem (AC2, AC4)', () => {
-  for (const [raw, esperado] of BATERIA_ANOS) confere(readIdadeAnos, raw, esperado, IDADE_PACIENTE_MENSAGENS.anos)
+  for (const [raw, esperado] of BATERIA_ANOS) confere(readIdadeAnos, raw, esperado, {
+    regra: IDADE_PACIENTE_MENSAGENS.anos,
+    fracao: IDADE_PACIENTE_MENSAGENS.anosFracao,
+  })
 })
 
 test('idade (meses): inteiro de 0 a 11, branco é vazio, o resto é recusado com mensagem (AC3, AC4)', () => {
-  for (const [raw, esperado] of BATERIA_MESES) confere(readIdadeMeses, raw, esperado, IDADE_PACIENTE_MENSAGENS.meses)
+  for (const [raw, esperado] of BATERIA_MESES) confere(readIdadeMeses, raw, esperado, {
+    regra: IDADE_PACIENTE_MENSAGENS.meses,
+    fracao: IDADE_PACIENTE_MENSAGENS.meses,
+  })
+})
+
+// REQ-LF2-04: a dica "1 ano e 6 meses" só faz sentido quando a entrada tem cara de fração
+// (vírgula ou ponto). Para faixa ("41", "-1") ou texto ("2 anos"), a mensagem diz só a regra.
+// A dica é só orientação: nada é convertido, "1,5" continua recusado.
+test('idade (anos): a dica do meio ano só aparece com vírgula ou ponto (REQ-LF2-04)', () => {
+  const DICA = /1 ano e 6 meses/
+  assert.match(IDADE_PACIENTE_MENSAGENS.anosFracao, DICA)
+  assert.ok(IDADE_PACIENTE_MENSAGENS.anosFracao.startsWith(IDADE_PACIENTE_MENSAGENS.anos), 'a mensagem de fração repete a regra antes da dica')
+  assert.doesNotMatch(IDADE_PACIENTE_MENSAGENS.anos, DICA)
+  assert.doesNotMatch(IDADE_PACIENTE_MENSAGENS.meses, DICA)
+  for (const raw of ['1,5', '1.5', ' 2,0 ', '0.5', ',5', '1,']) {
+    const lido = readIdadeAnos(raw)
+    assert.equal(lido.kind, 'invalid', `${JSON.stringify(raw)} deveria ser recusado`)
+    assert.match(lido.kind === 'invalid' ? lido.message : '', DICA, `${JSON.stringify(raw)} deveria trazer a dica`)
+  }
+  for (const raw of ['41', '-1', '+1', '2 anos', '1e1', '0x1', '0041', '１']) {
+    const lido = readIdadeAnos(raw)
+    assert.deepEqual(lido, { kind: 'invalid', message: IDADE_PACIENTE_MENSAGENS.anos }, `${JSON.stringify(raw)} deveria trazer só a regra`)
+  }
 })
 
 // AC5, evidência "antes": a mesma bateria contra a leitura antiga do formulário
@@ -84,7 +117,7 @@ function errosDaLeituraAntiga(bateria: Array<[string | null | undefined, Esperad
   const erros: string[] = []
   for (const [raw, esperado] of bateria) {
     const enviado = leituraAntigaEnviaria(raw)
-    const correto = esperado === 'invalid'
+    const correto = esperado === 'invalid' || esperado === 'fracao'
       ? false // a leitura antiga nunca bloqueia o envio
       : enviado === (esperado === 'empty' ? null : esperado)
     if (!correto) erros.push(`${JSON.stringify(raw)} -> ${JSON.stringify(enviado)}`)
@@ -144,7 +177,7 @@ test('envio: idade e peso válidos viram o payload; em branco vira null; filhote
 test('envio: "1,5" nunca vira null nem número; bloqueia, aponta o campo e mostra todos os erros na ordem da tela', () => {
   assert.deepEqual(readDadosFisicosPaciente({ idade_anos: '1,5', idade_meses: '', peso_atual: '' }), {
     ok: false,
-    erros: { idade_anos: IDADE_PACIENTE_MENSAGENS.anos },
+    erros: { idade_anos: IDADE_PACIENTE_MENSAGENS.anosFracao },
     primeiroInvalido: 'idade_anos',
   })
   assert.deepEqual(readDadosFisicosPaciente({ idade_anos: '2', idade_meses: '1,5', peso_atual: '4,5' }), {

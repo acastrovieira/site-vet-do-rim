@@ -106,10 +106,9 @@ As três dúvidas do @sm, com a decisão tomada na validação:
 
 ## File List
 
-- `web/src/lib/lab-free/storage.ts` (modificado: marcador de gravação no Web Locks e leitura dentro do lock que espera a cópia local alcançar a última gravação; as quatro mutações usam `readStateForMutation`). `FreeLabApp.tsx` e `FreePatientForm.tsx` **não** mudaram: a causa não está na camada React.
-- `web/tests/unit/lab-free-cache-entre-abas.test.ts` (novo: teste determinístico do AC3, um caso por operação: `savePatient`, `saveExam`, `deletePatient`, `deleteExam`; roda no `npm test` pelo glob `tests/unit/**/*.test.ts`)
+- `web/src/lib/lab-free/storage.ts` (modificado: marcador de gravação no Web Locks; leitura dentro do lock que espera a cópia local alcançar a última gravação publicada; a aba solta o próprio marcador quando os dados são apagados ou trocados por fora; as quatro mutações usam `readStateForMutation`). `FreeLabApp.tsx` e `FreePatientForm.tsx` **não** mudaram: a causa não está na camada React.
+- `web/tests/unit/lab-free-cache-entre-abas.test.ts` (novo: teste determinístico do AC3, um caso por operação `savePatient`, `saveExam`, `deletePatient`, `deleteExam`, mais teto, liberação do marcador e dados apagados ou trocados por fora; roda no `npm test` pelo glob `tests/unit/**/*.test.ts`)
 - `docs/stories/REL-FIX-001.perda-silenciosa-de-rascunho-entre-abas-na-planilha.md` (status, checkboxes, Causa raiz, Medições, File List, Dev Agent Record, Change Log)
-- `docs/STATUS.md` (REL-005 e B-02; feito pelo orquestrador, não tocado pelo @dev)
 
 ## Causa raiz
 
@@ -180,6 +179,53 @@ Diagnóstico depois (mesma cópia descartável instrumentada, 10 repetições, p
 
 **AC7, gates (raiz).** `npm run lint`: verde. `npm run typecheck`: verde. `npm test`: 933 testes, 933 passaram, piso de cobertura OK. `npm --prefix web run check:audit`: produção 0 vulnerabilidades, árvore completa sem vulnerabilidade não permitida (nenhum aviso novo).
 
+### Iteração 2 (QA loop, gate FAIL de `8ffdfb1`)
+
+**TEST-RF1-01, novo ponto de entrega do dublê (`lab-free-cache-entre-abas.test.ts:208-258`).** `FakeLockManager.query` avisa o teste (`:81`). A gravação de A só é entregue à cópia de B depois que B leu o estado antigo dentro do lock **e** consultou os marcadores, e depois de o laço de eventos esvaziar as microtarefas (`queriedByB.then(nextMacrotask)`, `:245`), ou quando B termina. Nesse ponto B já decidiu: ou gravou, ou está esperando o evento. A leitura dupla de `readFreeLabState` e a guarda de `commitState` já passaram, então só a lógica nova pode produzir o CONFLICT. `setImmediate` aqui é ordenação do laço de eventos, não espera por tempo. O teto usa o relógio simulado do `node:test` (`t.mock.timers`), sem tempo real.
+
+**Contagens do arquivo de teste (10 execuções em cada código, `node --experimental-strip-types --test tests/unit/lab-free-cache-entre-abas.test.ts`).**
+
+| Código de `storage.ts` | Execuções | Casos que falham em cada execução | Mensagem |
+|---|---|---|---|
+| `89b32d2` (sem correção) | 10/10 falham | 6 de 10: as quatro operações, teto e marcador | `<operação>: a aba com cópia antiga gravou com sucesso sobre a revisão confirmada pela outra aba (gravação perdida em silêncio)`; `a aba com cópia antiga gravou sem nunca receber a gravação da outra aba`; `marcadores da mesma aba acumulados: 0`. Os 4 casos de dados apagados ou trocados passam na base, que gravava nesses cenários. |
+| `94ac09c` (correção da iteração 1, = commit `b23a48a`) | 10/10 falham | 4 de 10: os casos de dados apagados ou trocados | `apagado na própria aba: a aba não voltou a gravar de primeira (BUSY)`, idem `apagado em outra aba` e `revisão anterior restaurada`; no caso "tentativa com revisão antiga", recebe `BUSY` em vez de `CONFLICT` |
+| `bc7e6ca` (correção da iteração 2) | **10/10 passam** | 0 de 10 | |
+
+**Tabela de mutações** (script fora do repositório, `/tmp/claude-0/s/414586641564/scratchpad/dev-relfix001/mutate2.py`: cada mutação aplicada em `storage.ts` do HEAD, uma execução do arquivo, `storage.ts` restaurado ao fim). Rótulos M1 a M12 do gate; M13 a M17 cobrem o código novo do REG-RF1-02.
+
+| Mutação | Resultado | Casos que a matam |
+|---|---|---|
+| M1 `isBehindPublishedCommit` sempre false | morta | as quatro operações e o teto |
+| M2 não publica o marcador | morta | as quatro operações, teto e marcador |
+| M3 espera só o teto (ignora `storage`) | morta | as quatro operações (BUSY em vez de CONFLICT) |
+| M4 não relê depois do sinal | **equivalente** (confirma o @qa) | Depois do sinal a cópia local já tem a gravação de A, e a guarda de `commitState` (`storage.ts:432-436`) compara a leitura antiga com a cópia atual e dá CONFLICT. Nada é gravado sobre a outra aba. O único desvio possível seria a exclusão de um item ausente da cópia antiga virar no-op sem erro, e a tela não oferece excluir o que não mostra. |
+| M5 `Math.max` vira `Math.min` | morta | `saveExam`, `deletePatient`, `deleteExam` |
+| M6 teto ignorado | morta | teto |
+| M7 `documentId` nulo nunca atrasado | morta | `savePatient` e teto |
+| M8 filtro do `storage` errado na espera | morta | as quatro operações |
+| M9 `deleteExam` com `readFreeLabState` | morta | `deleteExam` |
+| M10 não solta o marcador anterior | morta | marcador |
+| M11 comparação `>=` | morta | as quatro operações, marcador e dados trocados |
+| M12 só registra ouvinte vazio (sem correção) | morta | as quatro operações e o teto |
+| M13 não solta o próprio marcador obsoleto | morta | os dois casos de dados apagados na própria aba e dados trocados |
+| M14 sem ouvinte permanente de limpeza | morta | dados apagados em outra aba |
+| M15 ouvinte permanente ignora `newValue === null` | morta | dados apagados em outra aba |
+| M16 marcadores já soltos continuam contando | morta | os dois casos de dados apagados na própria aba e dados trocados |
+| M17 obsoleto só por documento (ignora revisão menor) | morta | dados trocados por uma revisão anterior |
+
+Total: 16 mortas, 1 equivalente (M4).
+
+**REG-RF1-02 no Chrome real** (`clear-spec.ts` do @qa, cópia temporária fora do commit, projeto `chromium`, build de produção, `--retries=0 --workers=1`). Cenário: cadastrar um paciente, apagar a chave v2 (na própria aba, ou com `removeItem` em outra aba), cadastrar de novo, depois cadastrar numa aba nova.
+
+| Código | Execuções | Resultado |
+|---|---|---|
+| `94ac09c` (antes) | 2 (uma por via) | As duas vias: tentativa 1 `BUSY` (~5,0 s), tentativa 2 `BUSY` (~3,1 s), aba nova `BUSY` (~4,6 a 5,0 s). Só grava depois de fechar a aba que gravou. |
+| `bc7e6ca` (depois) | 6 (3 por via) | 6/6: tentativa 1 grava de primeira (diálogo fechado, sem alerta, ~1,1 a 1,3 s); aba nova grava de primeira; final revisão 2 com 2 pacientes. |
+
+**AC5, depois (iteração 2).** Build de produção de `bc7e6ca`, comando de referência com `--repeat-each=30 --retries=0 --workers=1 --trace off`: **30/30 passaram**. `git diff 89b32d2..HEAD -- web/tests/e2e/cross-browser-smoke.spec.ts web/playwright.config.ts` vazio.
+
+**AC7, gates (iteração 2).** `npm run lint`, `npm run typecheck`: verdes. `npm test`: 939 testes, 939 passaram, piso de cobertura OK. `npm --prefix web run check:audit`: produção 0 vulnerabilidades, árvore completa sem vulnerabilidade não permitida.
+
 ## Dev Agent Record
 
 **Agente/modelo:** @dev (Dex), modo YOLO. **Data:** 2026-12-05. **Branch:** `claude/modest-dijkstra-56jew1` (commits locais, sem push).
@@ -188,7 +234,8 @@ Diagnóstico depois (mesma cópia descartável instrumentada, 10 repetições, p
 1. `774b906` docs(story): medição antes e causa raiz (AC1, AC2), antes de qualquer código de produção.
 2. `1f67ceb` test(lab-free): teste determinístico (AC3), falhando 10/10 sobre o código sem correção.
 3. `94ac09c` fix(lab-free): correção em `storage.ts` (AC4).
-4. Este registro na story.
+4. `bd8c021` registro na story.
+5. Iteração 2 (gate FAIL `8ffdfb1`): `b23a48a` test(lab-free), com novo ponto de entrega do dublê, teto, marcador e dados apagados (falha sobre `94ac09c`); `bc7e6ca` fix(lab-free), marcador próprio obsoleto (REG-RF1-02) e comentário (DOC-RF1-04); depois, este registro.
 
 **Decisões.**
 - A causa é de armazenamento entre processos, não de React; por isso a correção ficou só em `storage.ts`, no ponto comum das quatro mutações (decisão 2 do @po), sem tocar em `FreeLabApp.tsx` nem `FreePatientForm.tsx`. Comportamento visível inalterado: a aba com cópia antiga passa a receber o mesmo `CONFLICT` que a aba com cópia em dia já recebia (mesmo texto, mesmo diálogo aberto, mesmo reenvio).
@@ -197,11 +244,19 @@ Diagnóstico depois (mesma cópia descartável instrumentada, 10 repetições, p
 - Sem `navigator.locks.query` (navegador sem o método) o comportamento é o anterior; Chrome, Firefox e Safari atuais têm `query`.
 - Regra de "atrás": mesmo `documentId` com revisão publicada maior que a lida, ou leitura sem documento v2 com marcador publicado. Uma aba de build antigo (sem marcador) que grave só aumenta a revisão e não bloqueia ninguém.
 
+**Decisões da iteração 2.**
+- REG-RF1-02 (`storage.ts:475-614`). A aba sempre vê a própria gravação. Se a leitura dentro do lock fica atrás do próprio marcador (documento diferente ou revisão menor), os dados foram apagados ou trocados por fora, e a aba solta o próprio marcador (`releaseOwnCommitIfStale`, `:579-585`, chamado em `:610`). A aba também solta o marcador ao receber `storage` com `key === null` ou com `newValue === null` na chave v2 (`installExternalClearListener`, `:519-533`). Marcadores soltos e ainda listados pelo `query` não contam (`releasedCommitNames`, `:560`). Sem texto novo nem mudança visível: os cenários voltam a gravar como na base.
+- Ouvinte permanente: um único ouvinte `storage` por aba, instalado na primeira gravação com marcador (abas que só leem não instalam) e nunca removido. O custo é uma comparação de chave por evento `storage` da origem. Ele é necessário porque a aba que gravou pode não fazer outra mutação, e o marcador dela bloquearia as outras abas.
+- Removida a exclusão do próprio marcador na consulta (versão intermediária desta iteração): ficou redundante com a liberação do marcador obsoleto, e a mutação M16 da versão anterior mostrou que uma das duas era código morto.
+- DOC-RF1-04: o comentário do bloco (`storage.ts:475-493`) diz quando o marcador é mantido e solto e que, sem `locks.query`, volta o comportamento anterior. `docs/STATUS.md` saiu da File List.
+
 **Riscos residuais (para o @qa/@po).**
-- Se alguém apagar o `localStorage` do site por fora (DevTools ou configuração do navegador) com abas abertas que já gravaram, as mutações dessas abas e das novas respondem `BUSY` até as abas com marcador serem recarregadas ou fechadas. Sem perda de dados; só bloqueio com mensagem existente. Nenhum código do site apaga a chave v2.
+- **Marcador de uma aba que não recebeu o evento de limpeza.** Cenário: os dados são apagados por um caminho que não dispara `storage` nas outras abas, ou uma aba que já gravou está congelada e não processa o evento. As abas que gravaram se recuperam sozinhas na próxima mutação (marcador próprio obsoleto). Uma aba que ainda não gravou responde `BUSY` ("Outra aba ainda está concluindo uma alteração. Aguarde alguns segundos e tente novamente.") enquanto existir marcador de outra aba. Isso se resolve quando a aba que gravou tenta qualquer gravação, é recarregada ou é fechada. Sem perda de dados. Não verificado: se "limpar dados do site" pelo DevTools ou pelas configurações do Chrome dispara `storage` nas abas abertas (o @qa e eu reproduzimos com `removeItem`, que dispara).
+- **Janela curta depois da limpeza.** Soltar um lock é assíncrono. Uma aba que grave no mesmo instante em que a outra solta o marcador pode ainda vê-lo e, como nenhum evento vai chegar, responde `BUSY` uma vez; a tentativa seguinte grava. Não reproduzido.
+- **Documento trocado (anterior a esta iteração).** A regra de "atrás" compara revisões só dentro do mesmo documento. Uma perda continuaria possível só se, ao mesmo tempo, os dados fossem apagados por fora, outra aba criasse um documento novo e uma terceira aba, com cópia ainda anterior à limpeza, gravasse em milissegundos. Exige limpeza externa; não tratado para não bloquear abas com marcador de documento antigo.
 - Firefox e webkit não foram executados aqui; o defeito foi visto no Firefox no CI. A correção não depende de motor (Web Locks e evento `storage` são padrão), mas a confirmação é do @qa no CI (AC5).
 
-**Não executado.** Firefox e webkit (ausentes; `playwright install` proibido). CodeRabbit (CLI configurado para WSL, indisponível neste ambiente Linux). `check:predeploy` completo (fora do pedido; os gates do AC7 e a regressão do AC6 foram rodados à parte). AC8 não foi acionado (houve reprodução e causa demonstrada).
+**Não executado.** Firefox e webkit (ausentes; `playwright install` proibido). CodeRabbit (CLI configurado para WSL, indisponível neste ambiente Linux). `check:predeploy` completo (fora do pedido; os gates do AC7 e a regressão do AC6 foram rodados à parte). Na iteração 2, a regressão E2E do AC6 não foi refeita (só mudou `storage.ts`; o teste existente rodou 30 vezes e o cenário de limpeza 6 vezes), nem a limpeza real pelo DevTools ou pelas configurações do navegador. AC8 não foi acionado (houve reprodução e causa demonstrada).
 
 ## QA Results
 
@@ -228,3 +283,4 @@ Diagnóstico depois (mesma cópia descartável instrumentada, 10 repetições, p
 | 2026-12-05 | 0.2.0 | Validated GO (9/10) — Status: Draft → Ready. Ajustes do @po: comando de referência e ambiente no AC1 (firefox/webkit ausentes aqui, verificação deles no CI pelo @qa); AC3 exige ordem forçada sem tempo, falha 10/10 antes pela asserção e passa 10/10 depois; AC4 inclui `deleteExam`; AC5 trava o corpo do teste e a config e manda devolver ao @po se o teste tiver defeito; AC6 com a lista do grep (sem `weight-history-safety`, com `mobile-layout` e `accessibility-keyboard`); AC8 novo (critério de parada); proibições explícitas; "Decisões do @po" substitui as dúvidas; seções Dev Agent Record e QA Results. | @po (Pax) |
 | 2026-12-05 | 0.3.0 | Status: Ready → InProgress. AC1 medido (2/20 falhas no HEAD `89b32d2`) e causa raiz registrada antes do código (cópia local do `localStorage` atrás da concessão do Web Lock). | @dev (Dex) |
 | 2026-12-05 | 0.4.0 | Teste determinístico (10/10 falha antes, 10/10 passa depois, 4 operações), correção em `storage.ts`, 20/20 no teste existente, regressão e gates verdes. Status: InProgress → Ready for Review. | @dev (Dex) |
+| 2026-12-05 | 0.5.0 | QA loop, iteração 2 (gate FAIL `8ffdfb1`). TEST-RF1-01/03: o dublê entrega a gravação depois da consulta aos marcadores; casos de teto, marcador e dados apagados ou trocados; 16 de 17 mutações mortas, M4 equivalente. REG-RF1-02: a aba solta o próprio marcador obsoleto e, ao receber evento de limpeza, volta a gravar de primeira (Chrome 6/6). DOC-RF1-04. Teste existente 30/30; gates verdes. Status: Ready for Review. | @dev (Dex) |

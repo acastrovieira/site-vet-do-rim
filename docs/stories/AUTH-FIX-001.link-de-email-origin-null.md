@@ -1,6 +1,6 @@
 # AUTH-FIX-001 — Link de e-mail: o botão de `/auth/confirmar` responde 403 por `Origin: null`
 
-**Status:** Draft
+**Status:** Ready
 **Tipo:** correção de defeito (SDC) · **Data:** 2026-12-05
 
 ## Story
@@ -24,11 +24,12 @@ Como pessoa que recebe um link de e-mail da plataforma (recuperar senha, confirm
 
 ## Critérios de Aceite
 
-- [ ] AC1. Em navegador real (Playwright, Chromium), abrir `/auth/confirmar?token_hash=<valor válido no formato>&type=recovery` e clicar no botão **não devolve 403**. Com o contador de rate limit indisponível em ambiente local, o esperado é a página 503 "Acesso temporariamente indisponível"; o teste deve provar que o pedido passou da checagem de origem (status diferente de 403 e sem evento `csrf_rejected`). Novo spec em `web/tests/e2e/`.
+- [ ] AC1. Em navegador real (Playwright, Chromium), abrir `/auth/confirmar?token_hash=<valor válido no formato>&type=recovery` e clicar no botão **não devolve 403**. Com o contador de rate limit indisponível em ambiente local, o esperado é a página 503 "Acesso temporariamente indisponível"; o teste deve provar que o pedido passou da checagem de origem: a resposta da navegação do POST tem status diferente de 403 e a página não mostra "Request rejected". A ausência do evento `csrf_rejected` nesse caminho é provada no teste unitário de `decideEmailConfirmation` (AC2a), não no e2e. O spec não usa token real nem Supabase. Novo spec em `web/tests/e2e/`.
 - [ ] AC2. Testes unitários em `web/tests/unit/iter003-auth-email-confirmation.test.ts` cobrem: (a) `Origin: null` com `Sec-Fetch-Site: same-origin` **aceito**; (b) `Origin: null` sem `Sec-Fetch-Site` **recusado**; (c) `Origin: null` com `Sec-Fetch-Site: cross-site` **recusado**; (d) `Origin: null` com `Sec-Fetch-Site: same-site` **recusado**.
-- [ ] AC3. Conferir se a mesma falha existe nos outros POSTs de `/auth` servidos com `no-referrer` (ao menos `web/src/app/auth/redefinir-senha/concluir/route.ts`, e qualquer outro POST de formulário ou `fetch` sob `/auth/*` que o @dev encontrar). Se existir, corrigir e cobrir com teste; se não existir, registrar a conclusão e a evidência no Change Log.
+- [ ] AC3. Conferir se a mesma falha existe nos outros POSTs de `/auth` servidos com `no-referrer` (ao menos `web/src/app/auth/redefinir-senha/concluir/route.ts`, e qualquer outro POST de formulário ou `fetch` sob `/auth/*` que o @dev encontrar). Se existir, corrigir com a **mesma regra estrita** da opção (a) (aceitar `Origin: null` só com `Sec-Fetch-Site: same-origin`; `Origin` de outro host, `Origin: null` sem `Sec-Fetch-Site` e `Sec-Fetch-Site` diferente de `same-origin` continuam recusados) e cobrir com teste unitário dos casos aceito e recusados; se não existir, registrar a conclusão e a evidência (navegador e cabeçalhos observados) no Change Log. Não é permitido resolver removendo ou afrouxando a checagem de origem.
 - [ ] AC4. A proteção da ITER-003 continua intacta, com teste que falha se for removida: `Sec-Fetch-Site: cross-site` ou `same-site` recusado (com ou sem `Origin` válido); `Origin` de outro host recusado; pedido sem `Origin` e sem `Sec-Fetch-Site` recusado; pedido só com `Referer` recusado. Os testes existentes dessas regras continuam verdes sem afrouxar nenhuma asserção.
-- [ ] AC5. `npm run lint`, `npm run typecheck` e `npm test` verdes na raiz (pisos de cobertura mantidos).
+- [ ] AC5. O comentário de documentação de `isStrictSameOriginPost` passa a descrever a regra nova (hoje afirma que `Origin: null` é sempre recusado).
+- [ ] AC6. `npm run lint`, `npm run typecheck` e `npm test` verdes na raiz (pisos de cobertura mantidos).
 
 ## Escopo
 
@@ -69,8 +70,33 @@ Pequena (cerca de 0,5 dia): uma função, um cabeçalho eventual, testes unitár
 - `web/tests/e2e/auth-confirmar-origin.spec.ts` (novo)
 - `docs/STATUS.md` (P-18 atualizado depois da publicação)
 
+## Validação do @po
+
+**Veredito:** GO, nota 9/10 (checklist de 10 pontos, `.claude/rules/story-lifecycle.md`). Validado em 2026-12-05.
+
+| # | Ponto | Resultado |
+|---|---|---|
+| 1 | Título claro | OK |
+| 2 | Descrição completa | OK. Causa conferida no código: `isStrictSameOriginPost` recusa `Origin: null` antes de olhar `Sec-Fetch-Site`; `/auth/(.*)` sai com `no-referrer` em `web/next.config.ts` |
+| 3 | ACs testáveis | Parcial na versão 0.1: o e2e não tinha como observar `csrf_rejected` e o AC3 não fixava a regra da correção. Ajustado nesta versão |
+| 4 | Escopo dentro/fora | OK |
+| 5 | Dependências | OK: ITER-003 (AC17, AC18, T-AU-2) e ordem de publicação depois da LAB-FIX-001 (AC8) |
+| 6 | Estimativa | OK (0,5 dia) |
+| 7 | Valor | OK: todo link de e-mail está quebrado em produção |
+| 8 | Riscos | OK |
+| 9 | Critério de pronto | OK (AC6 + gate da story) |
+| 10 | Alinhamento | OK com STATUS P-18 e ITER-003 |
+
+**Condições para o @dev:**
+
+1. **Opção (a) é a preferida pelo @po.** A opção (b) só com justificativa escrita de que o `token_hash` não vaza por `Referer` (T-AU-1) em nenhuma saída de `/auth/confirmar`, e com teste do cabeçalho por rota.
+2. A regra nova aceita `Origin: null` **somente** com `Sec-Fetch-Site: same-origin`. Nenhuma asserção existente da ITER-003 pode ser removida ou afrouxada (AC4).
+3. O `redefinir-senha/concluir` (chamado por `fetch` a partir de página com `no-referrer`) provavelmente tem a mesma falha: hoje compara `Origin` exato quando o cabeçalho existe. Se confirmada, a correção segue a mesma regra estrita (AC3).
+4. Merge e publicação dependem de confirmação explícita do dono e da migration da LAB-FIX-001 aplicada em produção (ver Riscos).
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |
 |---|---|---|---|
 | 2026-12-05 | 0.1 | Story criada em Draft a partir do diagnóstico do P-18 (STATUS §2.1) | @sm (River) |
+| 2026-12-05 | 0.2.0 | Validação do @po: GO 9/10. AC1 deixa de exigir a observação de `csrf_rejected` no e2e (passa ao unitário); AC3 exige a mesma regra estrita na correção; novo AC5 (comentário da função); antigo AC5 vira AC6. Status Draft → Ready | @po (Pax) |

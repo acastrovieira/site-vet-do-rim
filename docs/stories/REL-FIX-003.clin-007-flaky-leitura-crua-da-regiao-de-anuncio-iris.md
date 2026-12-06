@@ -210,7 +210,17 @@ Também conferido: no próprio `iris-unificada.spec.ts` há 11 asserções `toHa
 
 ## QA Results
 
-(a preencher pelo @qa)
+**Gate:** CONCERNS (sem bloqueio para o PR) · **Revisor:** Quinn (@qa) · **Data:** 2026-12-06 · **HEAD revisado:** `a967592` · Arquivo: `docs/qa/gates/REL-FIX-003-clin-007-leitura-crua-da-regiao-de-anuncio-iris.yml`.
+
+- **Escopo (AC5):** só o corpo do CLIN-007 mudou (5 blocos, linhas 216 a 242); nada em `web/src/`; `grep` no diff por `skip`/`fixme`/`only`/`waitForTimeout`/`timeout`/`retries` vazio; `textContent`/`innerText`/`expect.poll` só nas 2 linhas removidas.
+- **Força do teste:** mais forte que o antigo. Comparar cada leitura com o mesmo literal não vazio implica a igualdade vírgula = ponto, fixa o conteúdo anunciado e elimina o "vazio = vazio"; a precondição antes do 2º Enter prova a origem do texto final. Nenhuma asserção antiga foi perdida além das leituras cruas.
+- **Refeito pelo @qa (sonda própria, descartável, apagada; `git status --short` vazio):** teste novo passa nos 4 cenários de rAF atrasado em 400 ms; teste antigo passa vazio no cenário 2 e falha nos 3 e 4 (reproduz o AC1); mutações M1, M1b, M2, M4 e as extras M5 ("15" no lugar de "1,5": a região recebe o texto do Estágio 4 e a asserção do AC2 falha) e M6 ("15" no lugar de "1.5") falham todas na asserção esperada.
+- **AC9(a):** `--repeat-each=10 --retries=0 -g "CLIN-007"` → 10 passed; spec inteiro → 14 passed (Chromium, servidor de produção, porta 3107).
+- **AC10:** lint exit 0; typecheck exit 0; `npm test` 965/965, piso OK.
+- **AC8 (amostra de 4):** concordo com `tools-functional`, `local-extraction-auth` (por leitura) e `public-flows`; concordo em parte com `cross-browser-smoke` (não é a corrida do CLIN-007, mas há corrida de ramo: o diálogo do vencedor fecha depois de um `await`) → TEST-RF3-01, low, proposta para o B-10.
+- **Achados:** TEST-RF3-01 (low, não bloqueia); REQ-RF3-02 (low, não bloqueia: `origin/main...HEAD` também lista os docs de `bc21f6f`); TEST-RF3-03 (info: diferença de frequência 7/95 e 5/95 × 0/148 e 0/39 **não explicada**, D4); REQ-RF3-04 (medium, condição para Done, não para o PR: AC9(b) não conferido pelo @qa).
+- **AC11(a):** `TEST-ELE-01` marcado como fechado no gate da HOMOL-001 (bloco `update_2026_12_06`), com a condição do merge e do AC9(b).
+- Status não alterado pelo @qa (instrução do orquestrador): Done depois do AC9(b).
 
 ## Medições
 
@@ -312,3 +322,4 @@ Pendente: depende do PR (@devops). Ler o relatório do job "E2E Public" (sem fla
 | 2026-12-06 | 0.1 | Rascunho criado a partir de TEST-ELE-01 (gate HOMOL-001) e do item B-06 do plano. Status: Draft. Decisões D1 a D5 para o @po | @sm (River) |
 | 2026-12-06 | 0.2 | Validação do @po: GO (10/10). D1 → B (só evidência), D2 → só classificar (0 correções fora do CLIN-007), D3 → precondição de região vazia antes do segundo Enter e literal nas duas asserções (premissa do @sm corrigida: `fill` invalida o resultado), D4 → aceita, D5 → `--repeat-each=10` com `--retries=0` mais o spec inteiro. ACs reescritos com comandos e verificações objetivas; mutação M4 acrescentada; referências pelo nome do teste (linhas mudam com a LAB-FIX-003). Status: Ready | @po (Pax) |
 | 2026-12-06 | 0.3 | Implementação: corpo do CLIN-007 com literal na região após cada envio e precondição de região vazia e título ausente antes do 2º Enter; AC1 e AC6 (4 cenários antes/depois), M1 a M4 (+M4b) por sonda descartável, varredura classificada (16 ocorrências, 0 candidatas), 10/10 e spec inteiro 14/14 locais, lint/typecheck/test verdes. Pendentes: AC9(b) (CI do PR) e AC11 (@qa/@po). Status: InReview | @dev (Dex) |
+| 2026-12-06 | 0.4 | QA gate: CONCERNS (sem bloqueio para o PR). Sonda própria do @qa (4 cenários de atraso, 6 mutações mortas), 10/10 e 14/14, lint/typecheck/965 verdes; achados TEST-RF3-01, REQ-RF3-02, TEST-RF3-03 e REQ-RF3-04; TEST-ELE-01 fechado no gate da HOMOL-001 com condição. Status não alterado | @qa (Quinn) |

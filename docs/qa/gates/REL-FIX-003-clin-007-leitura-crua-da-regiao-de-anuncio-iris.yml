@@ -1,0 +1,223 @@
+schema: 1
+storyId: REL-FIX-003
+story: 'REL-FIX-003'
+title: 'CLIN-007 (IRIS): o teste lê a região de anúncio sem esperar e pode passar vazio'
+verdict: CONCERNS
+gate: CONCERNS
+scope: technical
+iteration: 1
+status_reason: >-
+  A correção faz o que a story pede e nada além: só o corpo do teste CLIN-007 mudou (8 linhas a mais, 2 a menos),
+  nada em web/src/, sem skip/fixme/only/waitForTimeout/timeout/retries e sem textContent() cru no teste. O teste
+  novo é mais forte que o antigo: compara cada leitura com o literal do Estágio 2 (não vazio), o que implica a
+  igualdade vírgula = ponto que o antigo verificava e fecha o caso "vazio = vazio". O @qa refez a prova com sonda
+  própria descartável: o teste novo passa nos 4 cenários de requestAnimationFrame atrasado em 400 ms; o antigo
+  reproduz a tabela do "Problema" (passa vazio no cenário 2, falha nos 3 e 4); 6 mutações sobre o teste novo
+  falham todas, na asserção esperada. 10/10 no CLIN-007 com --retries=0, spec inteiro 14/14, lint, typecheck e
+  965/965 verdes. CONCERNS, e não PASS, porque o AC9(b) (job "E2E Public" do PR sem flaky) ainda não foi conferido
+  (fica com o orquestrador), porque a diferença de frequência com o registro da HOMOL-001 segue sem explicação
+  (D4) e por dois achados low sem bloqueio (um risco parecido, de outro tipo, em cross-browser-smoke.spec.ts e o
+  AC5 literal, que a branch não cumpre por commits só de documentação).
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-06T01:07:55Z'
+base: 48db8b5
+head: a967592
+branch: claude/modest-dijkstra-56jew1
+commits_reviewed: >-
+  a967592 (spec e story). ed76cb6 (rascunho e validação da story) e bc21f6f (STATUS, plano e story da
+  LAB-FIX-003, registro pós-merge de outro item) são só documentação e ficaram fora da revisão técnica.
+delta_reviewed: >-
+  git show a967592 -- web/tests/e2e/iris-unificada.spec.ts: 5 blocos (-U0), todos entre a linha do
+  test('CLIN-007: vírgula decimal digitada dá o mesmo resultado que ponto') e o seu fechamento (linhas 216 a 242
+  do arquivo novo). Constante local textoEstagio2 dentro do corpo; STAGE_TEXT, helpers, beforeEach e demais
+  testes intactos. git diff ed76cb6 a967592 -- web/ só lista o spec (a build local de ed76cb6 vale para o HEAD).
+  Lido sem diff: IRISStagingModel.tsx, linhas 183-245 (invalidateResult, handleFieldChange, handleSubmit com
+  setLiveText('') e requestAnimationFrame).
+story_status_transition: >-
+  [AUTO-DECISION] Pela regra do ciclo de vida, CONCERNS permitiria InReview -> Done. A instrução do orquestrador
+  limita a edição da story a QA Results e Change Log e diz que ele muda o Status depois do merge, então o @qa
+  NÃO mudou a linha de Status. Done só depois da conferência do AC9(b).
+
+gates_rerun_by_qa:
+  lint: 'npm run lint (raiz): exit 0, sem erro nem aviso.'
+  typecheck: 'npm run typecheck (raiz): exit 0 (tsc --noEmit sem saída).'
+  test: 'npm test (raiz): tests 965, pass 965, fail 0, cancelled 0, skipped 0, todo 0; "Piso de cobertura: OK."'
+  coverage_floor: 'web/tests/coverage-floor.json, playwright.config.ts, web/tests/e2e-groups.json e .github/: sem diff em a967592.'
+  e2e_clin_007_x10: >-
+    Em web/: PORT=3107 PLAYWRIGHT_USE_PRODUCTION_SERVER=1 NEXT_PUBLIC_SUPABASE_URL=https://example.supabase.co
+    NEXT_PUBLIC_SUPABASE_ANON_KEY=placeholder npx playwright test tests/e2e/iris-unificada.spec.ts --project=chromium
+    --trace off --retries=0 --repeat-each=10 -g "CLIN-007" → "10 passed (10.1s)", nenhuma falha, nenhum flaky.
+  e2e_spec_inteiro: 'Mesmo ambiente, sem -g e sem --repeat-each, --retries=0 → "14 passed (12.2s)".'
+  ambiente: 'Chromium local, servidor de produção (next start) sobre a build existente (BUILD_ID de ed76cb6, sem diff em web/src até a967592). Nenhum playwright install.'
+
+code_review:
+  escopo: >-
+    OK. Só o corpo do CLIN-007. grep no diff por test.skip|test.fixme|test.only|waitForTimeout|timeout|retries|.only(|.skip(
+    → nenhuma linha (exit 1). grep por textContent|innerText|expect.poll|evaluate → só as 2 linhas removidas
+    (comVirgula e a comparação final). No arquivo novo, nenhuma ocorrência de textContent/innerText entre as
+    linhas 214 e 243.
+  o_que_o_teste_prova: >-
+    Continua provando o CLIN-007: "1,5"/"0,05" digitados tecla a tecla dão Estágio 2 (título visível; Estágio 4
+    ausente; "Proteinúria: Não Proteinúrico") e anunciam o texto exato do Estágio 2 por creatinina; "1.5"/"0.05"
+    dão o mesmo título, a mesma proteinúria e o mesmo texto exato. Todas as asserções do teste antigo foram
+    mantidas, exceto as duas leituras cruas.
+  forca_relativa: >-
+    Mais forte, não equivalente. O antigo comparava as duas leituras entre si: provava só a igualdade relativa e
+    aceitava "" = "" (cenário 2) ou qualquer texto igual nos dois lados (por exemplo, os dois envios anunciando um
+    estágio errado igual, o que as asserções de título só pegam pelo nome "Estágio 2", não pelo texto da região).
+    O novo compara cada lado com o mesmo literal não vazio: igualdade com um terceiro valor implica a igualdade
+    entre os dois (transitividade), e ainda fixa o conteúdo (estágio, rótulo "DRC Leve", "via creatinina" e o
+    aviso NOTICE). toHaveText com string é comparação do texto inteiro (normalizando espaços), não de prefixo:
+    a story proíbe afrouxar para prefixo e não foi afrouxado. A precondição nova (região vazia e nenhum título
+    de resultado depois dos fill, antes do 2º Enter) prova que o texto final vem do 2º envio, o que o antigo não
+    provava. Custo aceito: mudar o texto clínico do Estágio 2 ou o NOTICE quebra o teste, a mesma trava desejada
+    do bloco STAGE_TEXT (LAB-FIX-003). Nenhum ponto ficou mais fraco: a ausência de "Estágio 4" só é afirmada
+    depois do 1º envio, como no antigo.
+  pendencia_raf_apos_edicao: >-
+    A observação do @po (rAF pendente de um envio pode repreencher a região depois de uma edição) não é exercida
+    pelo teste: a 1ª asserção espera o texto antes do fill, então o rAF já rodou. Fora do escopo, como a story diz.
+
+probe_by_qa:
+  arquivo: 'web/tests/e2e/zz-qa-probe-rel-fix-003.spec.ts, escrito pelo @qa do zero (não reaproveita a sonda do @dev), executado uma vez e apagado junto com web/test-results/; git status --short vazio depois.'
+  mecanismo: >-
+    page.addInitScript envolve window.requestAnimationFrame e consulta window.__qaRaf: 'delay' → setTimeout(400 ms)
+    e depois o rAF original; 'drop' → nunca chama o callback; 'none' → original. O modo é ligado por page.evaluate
+    logo antes do Enter escolhido e volta a 'none' logo depois. Contador de chamadas afetadas registrado.
+    Comando: o mesmo do AC9(a) com o arquivo da sonda, --workers=1 --reporter=list. Uma execução por caso.
+  novo_quatro_cenarios:
+    S1_sem_atraso: 'passa (0,8 s); 0 chamadas de rAF afetadas.'
+    S2_atraso_nos_dois: 'passa (2,3 s); 2 chamadas afetadas (uma por envio).'
+    S3_so_no_primeiro: 'passa (1,5 s); 1 chamada afetada.'
+    S4_so_no_segundo: 'passa (1,6 s); 1 chamada afetada.'
+  antigo_referencia_m3:
+    S1: 'passa; comprimentos 97 e 97.'
+    S2: 'PASSA comparando vazio com vazio; comprimentos 0 e 0.'
+    S3: 'falha em toBe: Expected "" / Received texto de 97.'
+    S4: 'falha em toBe: Expected texto de 97 / Received "".'
+    conclusao: 'Reproduz a tabela do "Problema" e o AC1 do @dev sem divergência.'
+  mutacoes_sobre_o_teste_novo:
+    - 'M1 rAF nunca chama o callback, desde o addInitScript: FALHA na asserção do AC2 ("região de anúncio depois do envio com vírgula", toHaveText, Received "").'
+    - 'M1b rAF descartado só no 1º envio: FALHA na mesma asserção do AC2.'
+    - 'M2 rAF descartado só no 2º envio: FALHA na asserção final ("região de anúncio depois do envio com ponto", Received "").'
+    - 'M4 sem o 2º Enter (e sem as duas asserções de título pós-Enter, para isolar a região; forma M4b do @dev): FALHA na asserção final (Received ""). Com os títulos mantidos, a falha viria antes, no título.'
+    - 'M5 (extra do @qa) 1º valor digitado "15" em vez de "1,5", simulando a regressão do CLIN-007: FALHA na asserção do AC2 com Received "Estágio 4 — DRC Grave (Uremia), via creatinina. …"; a região pega a regressão antes do título.'
+    - 'M6 (extra do @qa) 2º valor "15" em vez de "1.5" (lado do ponto diverge): FALHA no título "Estágio 2" pós-Enter.'
+  mutacoes_sobreviventes: 'nenhuma'
+
+sweep_review_ac8:
+  recontagem: 'grep -rnE "\.(textContent|innerText|inputValue|isVisible|isChecked|isEnabled|isDisabled|getAttribute|count)\(" tests/e2e/ (em web/) → 16 ocorrências em 10 arquivos, igual ao @dev.'
+  amostra:
+    tools_functional_isVisible: >-
+      CONCORDO (sem a mesma corrida). anonymousGate.isVisible() vem depois de
+      expect(anonymousGate.or(validationErrorGate)).toBeVisible(); os dois títulos são estados finais excludentes e
+      cada ramo tem asserções com espera.
+    local_extraction_auth_count: >-
+      CONCORDO, por leitura (E2E autenticado, não executado aqui). A contagem vem depois de toBeVisible de
+      "leituras encontradas" e do parágrafo "Creatinina" e só exige > 0; uma lista sem caixa marcada falha alto.
+    public_flows_expectNoFrameworkOverlay: >-
+      CONCORDO com a classificação "sem a mesma corrida (risco de outro tipo)": é asserção negativa instantânea,
+      não comparação de valor capturado. O risco (overlay que aparece depois não é visto) já está registrado na D2.
+    cross_browser_smoke_dialogA_isVisible: >-
+      CONCORDO EM PARTE. Não é a corrida do CLIN-007 (não pode passar vazio: escolher o ramo errado faz o teste
+      falhar alto), mas a razão do @dev ("depois de expect.poll do armazenamento") não elimina uma corrida de
+      ramo. Por leitura de FreePatientForm.tsx:108-109 e FreeLabApp.tsx:153-159, o vencedor grava o
+      localStorage (savePatient) e só depois de await refreshPatients() fecha o diálogo; então o poll pode ver
+      revision 1 com o diálogo do vencedor ainda aberto, e dialogA.isVisible() pode eleger o vencedor como
+      perdedor (a asserção seguinte, toContainText do alerta, falharia). Ver TEST-RF3-01. Não executado.
+
+issues:
+  - id: TEST-RF3-01
+    severity: low
+    category: tests
+    owner: '@dev (proposta para o lote B-10)'
+    blocking: false
+    status: open
+    description: >-
+      cross-browser-smoke.spec.ts, teste "free lab prevents silent loss when two tabs save the same revision":
+      const loser = await dialogA.isVisible() ? pageA : pageB lê o diálogo na hora, logo depois de um expect.poll
+      que espera só o armazenamento. No componente, o diálogo do vencedor fecha depois de um await (refreshPatients),
+      não no mesmo passo da gravação. Por leitura, há uma janela em que o vencedor ainda tem o diálogo aberto e é
+      escolhido como perdedor; o efeito seria falha intermitente (nunca passar vazio). Não reproduzido nem medido
+      pelo @qa; fora do escopo desta story (D2: zero correções fora do CLIN-007).
+    recommendation: >-
+      Proposta para o B-10, sem ação aqui: escolher o perdedor pelo estado que só ele terá (por exemplo, esperar
+      o alerta de conflito com expect(...).toBeVisible() em pageA.or(pageB)) ou esperar o diálogo do vencedor
+      fechar antes de decidir; confirmar primeiro com sonda de atraso no refreshPatients.
+  - id: REQ-RF3-02
+    severity: low
+    category: process
+    owner: 'orquestrador / @devops'
+    blocking: false
+    status: open
+    description: >-
+      AC5 pede que git diff --name-only origin/main...HEAD liste só o spec e a story. Hoje lista também
+      docs/STATUS.md, docs/plano-conclusao-2026-12.md e a story da LAB-FIX-003, vindos de bc21f6f (registro
+      pós-merge de outro item, só documentação). O @dev registrou "não conferido". O espírito do AC5 (nenhuma
+      linha fora do CLIN-007 em código ou teste) está cumprido; o texto literal, não.
+    recommendation: 'Aceitar no PR com a explicação (commits só de documentação, de outro item) ou separar bc21f6f; decisão do orquestrador.'
+  - id: TEST-RF3-03
+    severity: info
+    category: tests
+    owner: '@po / orquestrador'
+    blocking: false
+    status: open
+    description: >-
+      Diferença de frequência NÃO explicada (D4, AC11): a story mãe HOMOL-001 registra falha do CLIN-007 em 7/95
+      (HEAD da época) e 5/95 (4b4dc69, worktree com build próprio) em 2026-12-03; as medições desta sessão dão 0/148
+      locais (40 + 108, informadas pelo orquestrador), 0/39 jobs "E2E Public" do CI (idem) e, nesta revisão, 10/10
+      e 14/14 do teste corrigido. O @qa não tem dado para reconciliar os dois conjuntos e não registra causa: a
+      hipótese de carga do worktree da época segue não conferida. A correção não depende disso, porque a prova
+      principal é determinística (4 cenários com atraso e 6 mutações).
+    recommendation: 'Nenhuma ação nesta story. Se o CLIN-007 corrigido voltar a falhar no CI, reabrir com o relatório do job.'
+  - id: REQ-RF3-04
+    severity: medium
+    category: requirements
+    owner: 'orquestrador'
+    blocking: false
+    condition_for_done: true
+    note: 'Não bloqueia o PR (o próprio PR gera a evidência); é condição para Status → Done.'
+    status: open
+    description: 'AC9(b) não conferido pelo @qa: o job "E2E Public" do CI (disparado por workflow_dispatch em a967592) e o do PR não foram lidos nesta revisão, por instrução.'
+    recommendation: >-
+      Antes de Done: job "E2E Public" verde, zero "flaky" no relatório (o CI tem retries: 2; flaky conta como
+      falha) e contagens de executados e pulados iguais às da última execução na main, registradas na story.
+
+seven_checks:
+  1_requisitos: 'OK. AC1 a AC8 e AC10 com evidência reproduzida pelo @qa; AC9(a) refeito; AC9(b) pendente (REQ-RF3-04); AC11 entregue neste gate e no gate da HOMOL-001.'
+  2_padroes: 'OK. Reuso do padrão expect(liveRegion(page)).toHaveText(...) do próprio spec; mensagens de asserção explícitas.'
+  3_testes: 'OK. Teste mais forte que o antigo; prova independente do tempo e 6 mutações mortas.'
+  4_seguranca: 'N/A. Só teste E2E público com dados sintéticos; nenhuma rota, credencial ou dado real.'
+  5_desempenho: 'OK. O teste continua em ~1 s por execução.'
+  6_documentacao: 'OK, com REQ-RF3-02 (AC5 literal). Medições do @dev batem com as do @qa.'
+  7_privacidade: 'OK. Sem PII; sem identificador de modelo nos arquivos do gate.'
+
+ac_trace:
+  AC1: 'PASS. Reproduzido pelo @qa com sonda própria: antigo passa em S1, passa vazio em S2 (0 e 0), falha em S3 e S4.'
+  AC2: 'PASS. Literal completo depois do 1º Enter; títulos e proteinúria mantidos; sem textContent/innerText/expect.poll no corpo.'
+  AC3: 'PASS. toHaveText("") e resultHeading toHaveCount(0) depois dos fill e antes do 2º Enter; literal depois do 2º Enter; sem goto extra. M4 morta.'
+  AC4: 'PASS. Nenhuma comparação com valor lido em execução; M1 falha na asserção do AC2 com mensagem de toHaveText.'
+  AC5: 'PASS no spec (5 blocos dentro do CLIN-007; grep de padrões proibidos vazio); literal do name-only não cumprido por bc21f6f (REQ-RF3-02, low).'
+  AC6: 'PASS. Os 4 cenários com atraso de 400 ms passam (uma execução cada, sonda do @qa).'
+  AC7: 'PASS. M1, M1b, M2 e M4 (+ M5 e M6 do @qa) falham; M3 = AC1. Nenhuma sobrevivente.'
+  AC8: 'PASS com TEST-RF3-01. 16 ocorrências em 10 arquivos confirmadas; 3 de 4 amostras concordam; a de cross-browser-smoke concorda quanto à corrida do CLIN-007, mas tem outra corrida de ramo (proposta para B-10).'
+  AC9: '(a) PASS: 10 passed com --retries=0 e spec inteiro 14 passed. (b) NÃO CONFERIDO pelo @qa (REQ-RF3-04), fica com o orquestrador.'
+  AC10: 'PASS. lint exit 0, typecheck exit 0, test 965/965 com piso OK; coverage-floor intacto; nenhum teste novo.'
+  AC11: '(a) Entregue: TEST-ELE-01 atualizado no gate da HOMOL-001 (bloco update_2026_12_06) e diferença de frequência anotada como não explicada (TEST-RF3-03). (b) linha B-06 do plano: do orquestrador, depois do merge.'
+
+origin_findings_update:
+  TEST-ELE-01: >-
+    FECHADO na branch por a967592 (gate HOMOL-001, bloco update_2026_12_06), com a condição de valer para a main
+    só depois do merge do PR com o AC9(b) verde.
+
+not_executed:
+  - 'AC9(b): CI do workflow_dispatch em a967592 e do PR (instrução do orquestrador).'
+  - 'Outros navegadores (Firefox/WebKit): só Chromium no ambiente; o spec roda no grupo public com Chromium no CI.'
+  - 'TEST-RF3-01: só por leitura, sem sonda.'
+  - 'local-extraction-auth.spec.ts: E2E autenticado, sem stack Supabase local.'
+  - 'CodeRabbit: CLI só em WSL, indisponível neste ambiente Linux; revisão manual registrada aqui.'
+  - 'Mais de uma execução por cenário de atraso: uma por caso, como o AC6 pede.'
+
+next_steps:
+  - 'Orquestrador: conferir AC9(b) (E2E Public sem flaky, contagens iguais às da main) e registrar na story; então Status → Done e linha B-06 do plano.'
+  - 'Orquestrador: decidir REQ-RF3-02 (aceitar no PR ou separar bc21f6f).'
+  - 'Lote B-10: avaliar TEST-RF3-01 (cross-browser-smoke, escolha do perdedor).'

@@ -1,6 +1,6 @@
 # LAB-FIX-006 — Lançamento manual: dizer "nada foi salvo" quando o servidor garante que nada foi gravado (`LOOKUP_FAILED`)
 
-**Status:** Ready
+**Status:** InReview
 **Tipo:** correção de texto de erro no cliente (SDC) · **Data:** 2026-12-06 · **Validação:** GO 9/10 (@po, 2026-12-06; ver "Validação do @po")
 **Origem:** item B-16 de `docs/plano-conclusao-2026-12.md:76` ("Mensagem do lançamento manual quando o servidor afirma que nada foi gravado (`LOOKUP_FAILED`, 503): hoje aparece "Não foi possível confirmar o salvamento", que sugere dúvida; trocar por texto que diga que nada foi salvo e peça novo envio, sem afetar os outros casos ambíguos (rede, tempo esgotado)"; critério: "Teste do texto por código de erro; casos ambíguos mantêm a mensagem atual"). Decisão D4 da `LAB-FIX-003` (`docs/stories/LAB-FIX-003.exportacao-avisa-descarte-exame-manual-falha-fechado-e-testes-do-cartao-iris.md`, D4 e "Riscos", "Mensagem do cliente após o 503"), que adiou o texto.
 **Executor:** @dev · **Gate:** @qa · **Estimativa:** P, 0,25 dia (como no plano). Sem banco, sem API, sem migration, sem E2E.
@@ -85,15 +85,15 @@ No componente, o ternário continua: `isMutationOutcomeAmbiguous(result) ? manua
 
 ## Critérios de aceite
 
-- [ ] AC1. `export function manualExamAmbiguousMessage(result: ClientMutationResult): string` em `web/src/lib/lab/manual-entry-input.ts` (D3), pura, sem import de runtime novo (só `import type { ClientMutationResult } from '../client-mutation.ts'`). Devolve o texto novo se e somente se `result.code === 'LOOKUP_FAILED'`; senão o texto atual. Sem decidir por `status`, por `error` nem por `isMutationOutcomeAmbiguous`.
-- [ ] AC2. Para cada uma das **10 linhas** da tabela, a função devolve exatamente (`assert.strictEqual`) o texto da coluna "Mensagem", com os **dois textos escritos por extenso, à mão, no teste** (não importados do código; lição do TEST-005 da LAB-FIX-003: oráculo copiado do código não prova nada).
-- [ ] AC3. Em `ManualExamForm.tsx:190-196` a frase literal sai do componente e a escolha passa a ser `isMutationOutcomeAmbiguous(result) ? manualExamAmbiguousMessage(result) : result.error ?? 'Não foi possível salvar o lançamento manual.'`, com o import acrescentado ao de `@/lib/lab/manual-entry-input` (`:9`). O resto de `handleSubmit` fica intacto; o guardrail `ui-e-textos.test.ts:668-682` continua verde sem edição. Guardrail de fonte novo no arquivo do AC2 (técnica de `ui-e-textos.test.ts`: `readFileSync` + `assert.match`/`doesNotMatch`): o componente contém `manualExamAmbiguousMessage(result)` dentro do ramo `isMutationOutcomeAmbiguous(result) ?` e não contém mais "confirmar o salvamento" nem "Nada foi salvo".
-- [ ] AC4. **Cadeia real com o cliente HTTP** (sem DOM): com `requestJsonMutation` e um `fetcher` falso (como `frontend-safety.test.ts:1146-1165`), a mensagem final (`isMutationOutcomeAmbiguous(r) ? manualExamAmbiguousMessage(r) : r.error`) é: NOVA para resposta 503 com corpo `{ ok: false, code: 'LOOKUP_FAILED', error: <texto do servidor> }` (os dois textos do servidor: o do pet, sem acento, e o do tutor); ATUAL para 503 `SAVE_FAILED`; ATUAL para `fetcher` que rejeita com `AbortError` (`TIMEOUT`, `timeoutMs` pequeno) e com `TypeError` (`NETWORK`); ATUAL para 503 com corpo não JSON (`INVALID_RESPONSE`); e o texto do servidor para 409 `IDEMPOTENCY_CONFLICT` (não ambíguo, caminho intocado).
-- [ ] AC5. **Falha antes, passa depois**, em três tempos, com saída registrada na story: (i) só o arquivo de teste novo contra a árvore atual: falha ao carregar (export `manualExamAmbiguousMessage` inexistente); (ii) função implementada e componente **ainda antigo**: AC2 e AC4 passam, o guardrail do AC3 reprova (registrar); (iii) componente ligado: tudo verde.
-- [ ] AC6. **Mutações mortas**, uma a uma, desfeita cada uma e `git status --short` conferido, em tabela (mutação, teste que pegou). Funções e componente: M1 rede e tempo esgotado (`TIMEOUT`, `NETWORK`) também recebem o texto novo; M2 `LOOKUP_FAILED` devolve o texto atual (função sem o ramo); M3 decide por `status === 503` em vez do código (então `SAVE_FAILED` 503, `AUTHORIZATION_UNAVAILABLE` e `RATE_LIMIT_UNAVAILABLE` recebem o novo); M4 decide por `status >= 500` (`INTERNAL` e `INVALID_RESPONSE` recebem o novo); M5 texto novo sem "Nada foi salvo" ou sem o fecho "não será duplicado"; M6 texto atual alterado em uma palavra; M7 o componente volta à frase inline (não usa a função); M8 o componente usa a função também no ramo não ambíguo (mostraria o texto de dúvida ou o novo para 400/409); M9 `isMutationOutcomeAmbiguous` passa a tratar `LOOKUP_FAILED` como não ambíguo (cai no `result.error` do servidor, sem acento no caso do pet): morta por `frontend-safety.test.ts:1138`; M10 a função decide pelo texto do servidor (`result.error` contendo "Nada foi salvo") em vez do código (o 503 do pet, sem essa frase, ficaria com o texto atual); M11 texto novo sem "nesta tentativa" (a frase passaria a afirmar mais do que o servidor garante, ver D1 da validação). Mutação viva: o @dev registra por quê e o @qa decide.
-- [ ] AC7. **Sem efeito colateral.** `git diff --name-only` lista só os arquivos da "File List" (nada em `supabase/`, `web/src/app/api/`, `web/src/lib/client-mutation.ts`, `web/src/lib/lab/lab-submission.ts`, `web/src/proxy.ts`, `web/src/lib/server-authorization.ts`, `web/tests/e2e/`, `web/tests/unit/guardrails/`); nenhum `console.*` novo; sem migration; sem PII em teste, log ou texto (dados sintéticos; o texto novo não cita nome, tutor nem paciente); nenhum `skip`, `todo`, `only`, `fixme`, `timeout` ou `retries` alterado ou acrescentado (o `timeoutMs` do AC4 é argumento de `requestJsonMutation` num teste novo, não configuração do runner).
+- [x] AC1. `export function manualExamAmbiguousMessage(result: ClientMutationResult): string` em `web/src/lib/lab/manual-entry-input.ts` (D3), pura, sem import de runtime novo (só `import type { ClientMutationResult } from '../client-mutation.ts'`). Devolve o texto novo se e somente se `result.code === 'LOOKUP_FAILED'`; senão o texto atual. Sem decidir por `status`, por `error` nem por `isMutationOutcomeAmbiguous`.
+- [x] AC2. Para cada uma das **10 linhas** da tabela, a função devolve exatamente (`assert.strictEqual`) o texto da coluna "Mensagem", com os **dois textos escritos por extenso, à mão, no teste** (não importados do código; lição do TEST-005 da LAB-FIX-003: oráculo copiado do código não prova nada).
+- [x] AC3. Em `ManualExamForm.tsx:190-196` a frase literal sai do componente e a escolha passa a ser `isMutationOutcomeAmbiguous(result) ? manualExamAmbiguousMessage(result) : result.error ?? 'Não foi possível salvar o lançamento manual.'`, com o import acrescentado ao de `@/lib/lab/manual-entry-input` (`:9`). O resto de `handleSubmit` fica intacto; o guardrail `ui-e-textos.test.ts:668-682` continua verde sem edição. Guardrail de fonte novo no arquivo do AC2 (técnica de `ui-e-textos.test.ts`: `readFileSync` + `assert.match`/`doesNotMatch`): o componente contém `manualExamAmbiguousMessage(result)` dentro do ramo `isMutationOutcomeAmbiguous(result) ?` e não contém mais "confirmar o salvamento" nem "Nada foi salvo".
+- [x] AC4. **Cadeia real com o cliente HTTP** (sem DOM): com `requestJsonMutation` e um `fetcher` falso (como `frontend-safety.test.ts:1146-1165`), a mensagem final (`isMutationOutcomeAmbiguous(r) ? manualExamAmbiguousMessage(r) : r.error`) é: NOVA para resposta 503 com corpo `{ ok: false, code: 'LOOKUP_FAILED', error: <texto do servidor> }` (os dois textos do servidor: o do pet, sem acento, e o do tutor); ATUAL para 503 `SAVE_FAILED`; ATUAL para `fetcher` que rejeita com `AbortError` (`TIMEOUT`, `timeoutMs` pequeno) e com `TypeError` (`NETWORK`); ATUAL para 503 com corpo não JSON (`INVALID_RESPONSE`); e o texto do servidor para 409 `IDEMPOTENCY_CONFLICT` (não ambíguo, caminho intocado).
+- [x] AC5. **Falha antes, passa depois**, em três tempos, com saída registrada na story: (i) só o arquivo de teste novo contra a árvore atual: falha ao carregar (export `manualExamAmbiguousMessage` inexistente); (ii) função implementada e componente **ainda antigo**: AC2 e AC4 passam, o guardrail do AC3 reprova (registrar); (iii) componente ligado: tudo verde.
+- [x] AC6. **Mutações mortas**, uma a uma, desfeita cada uma e `git status --short` conferido, em tabela (mutação, teste que pegou). Funções e componente: M1 rede e tempo esgotado (`TIMEOUT`, `NETWORK`) também recebem o texto novo; M2 `LOOKUP_FAILED` devolve o texto atual (função sem o ramo); M3 decide por `status === 503` em vez do código (então `SAVE_FAILED` 503, `AUTHORIZATION_UNAVAILABLE` e `RATE_LIMIT_UNAVAILABLE` recebem o novo); M4 decide por `status >= 500` (`INTERNAL` e `INVALID_RESPONSE` recebem o novo); M5 texto novo sem "Nada foi salvo" ou sem o fecho "não será duplicado"; M6 texto atual alterado em uma palavra; M7 o componente volta à frase inline (não usa a função); M8 o componente usa a função também no ramo não ambíguo (mostraria o texto de dúvida ou o novo para 400/409); M9 `isMutationOutcomeAmbiguous` passa a tratar `LOOKUP_FAILED` como não ambíguo (cai no `result.error` do servidor, sem acento no caso do pet): morta por `frontend-safety.test.ts:1138`; M10 a função decide pelo texto do servidor (`result.error` contendo "Nada foi salvo") em vez do código (o 503 do pet, sem essa frase, ficaria com o texto atual); M11 texto novo sem "nesta tentativa" (a frase passaria a afirmar mais do que o servidor garante, ver D1 da validação). Mutação viva: o @dev registra por quê e o @qa decide.
+- [x] AC7. **Sem efeito colateral.** `git diff --name-only` lista só os arquivos da "File List" (nada em `supabase/`, `web/src/app/api/`, `web/src/lib/client-mutation.ts`, `web/src/lib/lab/lab-submission.ts`, `web/src/proxy.ts`, `web/src/lib/server-authorization.ts`, `web/tests/e2e/`, `web/tests/unit/guardrails/`); nenhum `console.*` novo; sem migration; sem PII em teste, log ou texto (dados sintéticos; o texto novo não cita nome, tutor nem paciente); nenhum `skip`, `todo`, `only`, `fixme`, `timeout` ou `retries` alterado ou acrescentado (o `timeoutMs` do AC4 é argumento de `requestJsonMutation` num teste novo, não configuração do runner).
 - [ ] AC8 [Dono, A-09]. **Pendência nomeada, não bloqueia o Done.** Prova em navegador com sessão real: forçar a falha de leitura do tutor (ou do paciente) no lançamento manual e ver o texto novo no alerta, com os valores ainda no formulário; forçar `TIMEOUT` ou rede fora do ar e ver o texto atual. Feita na A-09 (E2E autenticado, `docs/runbooks/iter-004-ativacao-ci-staging.md`) ou por conferência manual registrada pelo dono. Nenhum agente marca este item sem execução real. Precedente: AC11 da `LAB-FIX-004`, AC18 da `LAB-FIX-003`.
-- [ ] AC9. Gate de saída na raiz: `npm run lint`, `npm run typecheck` e `npm test` verdes, com a contagem de testes antes e depois registrada (o total cresce pelo arquivo novo; nenhum teste existente some).
+- [x] AC9. Gate de saída na raiz: `npm run lint`, `npm run typecheck` e `npm test` verdes, com a contagem de testes antes e depois registrada (o total cresce pelo arquivo novo; nenhum teste existente some).
 
 ## Definição de pronto
 
@@ -227,9 +227,51 @@ Total 9,5, arredondado para 9 por conservadorismo.
 
 **B-38 (nova, baixa prioridade):** Lançamento manual, mensagem própria para `AUTHORIZATION_UNAVAILABLE` e `RATE_LIMIT_UNAVAILABLE` (503): os dois respondem antes de qualquer gravação (`exames-manuais/route.ts:52-53` e `:64-69`), mas o formulário mostra "Não foi possível confirmar o salvamento", que sugere dúvida. Avaliar texto que diga que nada foi salvo nesta tentativa e peça para aguardar e reenviar, escolhido pelo código, sem afetar os casos incertos (origem: D2 da `LAB-FIX-006`). Fazer só depois da B-16 mesclada, estendendo `manualExamAmbiguousMessage` | `@sm` `@po` `@dev` `@qa` | B-16 | 0,25 d | Teste do texto por código; `SAVE_FAILED`, `INTERNAL`, rede e tempo esgotado mantêm a mensagem atual; `LOOKUP_FAILED` mantém o texto da B-16
 
+## Dev Agent Record (@dev, Dex, 2026-12-06)
+
+Worktree `wt-b16`, branch `local/b16`, base `4fbcdca`. Modo YOLO. Node v22.23.5; `npm ci` em `web/`.
+
+**Commits**
+- `e628081` test(lab): mensagem do lançamento manual por código de erro, falhando [LAB-FIX-006]
+- `f25efe3` fix(lab): manualExamAmbiguousMessage escolhe o texto pelo código LOOKUP_FAILED [LAB-FIX-006]
+- `466d08f` fix(lab): lançamento manual mostra 'nada foi salvo nesta tentativa' no LOOKUP_FAILED [LAB-FIX-006]
+
+**IDS:** REUSE do módulo `manual-entry-input.ts` (D3) e da técnica de `fetcher` falso de `frontend-safety.test.ts:1146-1165` e de leitura de fonte de `ui-e-textos.test.ts`; CREATE só do arquivo de teste novo (D3 pede arquivo próprio).
+
+**AC5, três tempos** (`node --test tests/unit/lancamento-manual-mensagem-erro.test.ts`, em `web/`)
+- (i) só o teste, árvore em `4fbcdca`: `SyntaxError: The requested module '../../src/lib/lab/manual-entry-input.ts' does not provide an export named 'manualExamAmbiguousMessage'` → `tests 1, pass 0, fail 1` (falha ao carregar, motivo certo).
+- (ii) função implementada, componente antigo: `tests 19, pass 18, fail 1`; reprovou só `LAB-FIX-006 AC3: o formulário usa manualExamAmbiguousMessage só no ramo ambíguo e não tem a frase inline` (primeira asserção: import ausente).
+- (iii) componente ligado: o arquivo novo + `frontend-safety.test.ts` + `guardrails/ui-e-textos.test.ts`: `tests 85, pass 85, fail 0` (guardrail `ui-e-textos.test.ts:668-682` verde sem edição).
+
+**AC6, mutações** (uma por vez, aplicada por script descartável fora do repositório, rodando os três arquivos acima; revertida com `git checkout` e `git status --short` vazio depois de cada uma)
+
+| Mutação | Resultado | Teste(s) que pegaram |
+|---|---|---|
+| M1 `TIMEOUT`/`NETWORK` recebem o texto novo | Morta (4) | AC2 linhas 4 e 5; AC4 tempo esgotado e rede |
+| M2 função sem o ramo `LOOKUP_FAILED` | Morta (4) | AC2 linha 1; AC1 código; AC4 pet e tutor |
+| M3 decide por `status === 503` | Morta (8) | AC2 linhas 2, 6, 8, 9, 10; AC1; AC4 `SAVE_FAILED` e não JSON |
+| M4 decide por `status >= 500` | Morta (9) | AC2 linhas 2, 3, 6, 8, 9, 10; AC1; AC4 `SAVE_FAILED` e não JSON |
+| M5a texto novo sem "Nada foi salvo" | Morta (4) | AC2 linha 1; AC1; AC4 pet e tutor |
+| M5b texto novo sem o fecho "o mesmo lançamento não será duplicado" | Morta (4) | idem M5a |
+| M6 texto atual com uma palavra trocada ("confirmar" → "verificar") | Morta (14) | AC2 linhas 2 a 10; AC1; AC4 `SAVE_FAILED`, tempo, rede, não JSON |
+| M7 componente volta à frase inline | Morta (1) | AC3 guardrail |
+| M8 componente usa a função também no ramo não ambíguo | Morta (1) | AC3 guardrail |
+| M9 `isMutationOutcomeAmbiguous` trata `LOOKUP_FAILED` como não ambíguo | Morta (3) | `frontend-safety.test.ts` LAB-FIX-003 AC11; AC4 pet e tutor |
+| M10 decide por `result.error` contendo "Nada foi salvo" | Morta (3) | AC2 linha 1; AC1; AC4 pet (o do tutor contém a frase e passa, como previsto) |
+| M11 texto novo sem "nesta tentativa" | Morta (4) | AC2 linha 1; AC1; AC4 pet e tutor |
+
+Nenhuma mutação viva. Árvore limpa ao fim (`git status --short` vazio).
+
+**AC7:** `git diff --name-only 4fbcdca` (antes do commit desta story) = `web/src/components/lab/ManualExamForm.tsx`, `web/src/lib/lab/manual-entry-input.ts`, `web/tests/unit/lancamento-manual-mensagem-erro.test.ts` (mais esta story). Diff: +187/-2 (`ManualExamForm.tsx` +2/-2, `manual-entry-input.ts` +18/-0, teste +167/-0). Nenhum `console.*`, `skip`, `only`, `todo`, `fixme`, `retries` ou config de teste acrescentado (o único `timeoutMs: 5` é argumento de `requestJsonMutation`); sem migration; dados sintéticos (UUIDs de zeros, sem nome). O módulo só ganhou `import type`.
+
+**AC9, gate na raiz:** `npm run lint` saída 0; `npm run typecheck` saída 0; `npm test` saída 0, 92 arquivos, `tests 1054, pass 1054, fail 0, skipped 0, todo 0` (base 1035; +19 do arquivo novo; nenhum teste existente removido). Piso de cobertura: verificado pelo próprio `npm test` (saída 0).
+
+**Não executado / pendente:** AC8 (navegador com sessão real, dono, A-09); CodeRabbit (só no WSL do dono); E2E; build do Next (`npm run build`) não executado (fora do gate da story).
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |
 |---|---|---|---|
 | 2026-12-06 | 0.1 | Rascunho criado a partir do B-16. Status: Draft | @sm (River) |
 | 2026-12-06 | 0.2 | Validada: GO 9/10, Status Ready. D1 a D6 decididas (texto proposto aprovado sem mudança; só `LOOKUP_FAILED`; B-38 proposta). Correção factual: `already_applied` em vez de `replayed`. AC6 ganha M11 | @po (Pax) |
+| 2026-12-06 | 0.3 | Implementada: `manualExamAmbiguousMessage`, componente ligado, 19 testes novos, M1 a M11 mortas, gates verdes (1054). Status InReview; AC8 aberto (dono, A-09) | @dev (Dex) |

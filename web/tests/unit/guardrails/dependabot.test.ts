@@ -94,8 +94,11 @@ function analyze(text: string) {
     .filter((group) => group.excludes.some((item) => unquote(item) === PACKAGE && !/^(["']).*\1$/.test(item)))
     .map((group) => group.name)
   const multiEcosystem = webItems.some((item) => /^\s+multi-ecosystem-group:/m.test(item))
-  return { webItems, groups, capturing, unquoted, multiEcosystem }
+  const unrecognized: string[] = []
+  return { webItems, groups, capturing, unquoted, multiEcosystem, unrecognized }
 }
+
+const unrecognizedShapeMessage = (lines: string[]) => `${DEPENDABOT}: ${lines.join(', ')}`
 
 test('REL-FIX-010 AC3 G1: @playwright/test fica fora dos grupos do bloco npm de /web no dependabot.yml', () => {
   const { webItems, groups, capturing, unquoted, multiEcosystem } = analyze(readFileSync(resolve(repoRoot, DEPENDABOT), 'utf8'))
@@ -119,19 +122,40 @@ test('REL-FIX-010 AC3 G2: o detector acusa grupo que captura o pacote e poupa ex
   const sample = (groups: string) =>
     ['version: 2', 'updates:', '  - package-ecosystem: npm', '    directory: /web', '    groups:', groups].join('\n')
   const dev = '      dev:\n        dependency-type: development\n        update-types:\n          - minor\n'
-  const cases: [string, string, string[]][] = [
-    ['development sem exclusão', sample(dev), ['dev']],
-    ['exclusão com @playwright/tests', sample(`${dev}        exclude-patterns:\n          - "@playwright/tests"\n`), ['dev']],
-    [
-      'grupo novo com patterns ["*"] sem exclusão',
-      sample(`${dev}        exclude-patterns:\n          - "@playwright/test"\n      dev-all:\n        patterns: ["*"]\n`),
-      ['dev-all'],
-    ],
-    ['exclusão só em comentário', sample(`${dev}        exclude-patterns:\n          # - "@playwright/test"\n`), ['dev']],
-    ['exclusão do AC2', sample(`${dev}        # REL-FIX-010\n        exclude-patterns:\n          - "@playwright/test"\n`), []],
-    ['produção sem exclusão', sample('      prod:\n        dependency-type: production\n        update-types:\n          - patch\n'), []],
+  const excluded = `${dev}        exclude-patterns:\n          - "@playwright/test"\n`
+  const devAll = (nameLine: string) => `      ${nameLine}\n        dependency-type: development\n        patterns: ["*"]\n`
+  const prod = '      prod:\n        dependency-type: production\n        update-types:\n          - patch\n'
+  const flow = 'dev-all: {dependency-type: development}'
+  // [rótulo, texto, grupos que capturam, linhas recusadas (forma de grupo não reconhecida, REL-FIX-017)]
+  const cases: [string, string, string[], string[]][] = [
+    ['development sem exclusão', sample(dev), ['dev'], []],
+    ['exclusão com @playwright/tests', sample(`${dev}        exclude-patterns:\n          - "@playwright/tests"\n`), ['dev'], []],
+    ['grupo novo com patterns ["*"] sem exclusão', sample(`${excluded}      dev-all:\n        patterns: ["*"]\n`), ['dev-all'], []],
+    ['exclusão só em comentário', sample(`${dev}        exclude-patterns:\n          # - "@playwright/test"\n`), ['dev'], []],
+    ['exclusão do AC2', sample(`${dev}        # REL-FIX-010\n        exclude-patterns:\n          - "@playwright/test"\n`), [], []],
+    ['produção sem exclusão', sample(prod), [], []],
+    // REL-FIX-017: burlas X10, X11, X12 e X22 do gate da REL-FIX-010 e controles da regra.
+    ['X10 nome entre aspas duplas', sample(`${excluded}${devAll('"dev-all":')}`), ['dev-all'], []],
+    ['X11 nome entre aspas antes do grupo com exclusão', sample(`${devAll('"dev-first":')}${excluded}`), ['dev-first'], []],
+    ['X12 grupo em fluxo', sample(`${excluded}      ${flow}\n`), [], [flow]],
+    ['X22 nome com |', sample(`${excluded}${devAll('dev|all:')}`), ['dev|all'], []],
+    ['E1 nome entre aspas simples', sample(`${excluded}${devAll("'dev-all':")}`), ['dev-all'], []],
+    ['aspas desencontradas', sample(`${excluded}      "dev-all':\n`), [], [`"dev-all':`]],
+    ['E2 espaço antes dos dois-pontos', sample(`${excluded}      dev-all :\n`), [], ['dev-all :']],
+    ['E3 comentário depois do nome', sample(`${excluded}      dev-all: # grupo\n`), [], ['dev-all: # grupo']],
+    ['E11 âncora depois do nome', sample(`${excluded}      dev-all: &a\n`), [], ['dev-all: &a']],
+    ['fluxo como primeiro grupo do bloco', sample(`      ${flow}\n${excluded}`), [], [flow]],
+    ['grupo entre aspas com a exclusão do AC2', sample(excluded.replace('      dev:', '      "dev":')), [], []],
+    ['comentário de 6 espaços entre grupos', sample(`${excluded}      # grupo de produção\n${prod}`), [], []],
   ]
-  for (const [label, text, expected] of cases) {
-    assert.deepEqual(analyze(text).capturing, expected, `amostra "${label}"`)
+  const results = cases.map(([label, text]) => {
+    const { capturing, unrecognized } = analyze(text)
+    return { label, capturing, unrecognized }
+  })
+  const expected = cases.map(([label, , capturing, unrecognized]) => ({ label, capturing, unrecognized }))
+  assert.deepEqual(results, expected, 'amostras do detector (capturing e linhas recusadas)')
+  const message = unrecognizedShapeMessage([flow])
+  for (const piece of [DEPENDABOT, 'forma de grupo não reconhecida', flow, 'Conserto']) {
+    assert.ok(message.includes(piece), `a mensagem da recusa tem de trazer "${piece}": ${message}`)
   }
 })

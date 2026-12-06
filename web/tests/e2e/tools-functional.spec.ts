@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { createFreePatient } from './a11y-scenarios'
 
 const publicToolRoutes = [
   '/ferramentas',
@@ -323,4 +324,351 @@ test.describe('professional clinical tools gates', () => {
       await expect(page.getByText(/homologação clínica formal pelo médico-veterinário responsável/i)).toBeVisible()
     })
   }
+})
+
+// ---------------------------------------------------------------------------
+// REL-FIX-015 (B-23): o diálogo de cadastro não pode ficar preso em "Salvando com proteção…"
+// quando a releitura disparada pelo salvamento é ultrapassada por outra (`focus`,
+// `visibilitychange`, `storage`). A janela real é de milissegundos; para provar o caminho de
+// código, os casos abaixo retêm `SubtleCrypto.prototype.digest` (único ponto de espera da
+// releitura) por SINAL, armado no `setItem` da chave v2, sem nenhuma espera por tempo.
+// A retenção vale só nestes casos (addInitScript dentro de cada teste). Dados fictícios.
+// Os casos não afirmam nada sobre o aviso "Dados atualizados em outra aba" (B-50, AC9).
+// ---------------------------------------------------------------------------
+
+const FREE_LAB_STATE_KEY = 'vetdorim_free_state_v2'
+
+type RereadHold = {
+  armOnCommit: boolean
+  armed: boolean
+  held: Array<{ go: () => void; fail: () => void }>
+  settled: number
+  seen: { deletedAlert: boolean; addExamDisabled: boolean }
+  release: () => number
+  releaseN: (n: number) => number
+  failNewest: (n: number) => number
+}
+
+type HoldWindow = Window & { __relFix015Hold: RereadHold }
+
+async function installRereadHold(page: import('@playwright/test').Page) {
+  await page.addInitScript((stateKey: string) => {
+    const scope = window as unknown as HoldWindow
+    const originalDigest = SubtleCrypto.prototype.digest
+    const originalSetItem = Storage.prototype.setItem
+    const hold: RereadHold = {
+      armOnCommit: false,
+      armed: false,
+      held: [],
+      settled: 0,
+      seen: { deletedAlert: false, addExamDisabled: false },
+      // Desarma e libera tudo, na ordem de chegada (o digest real é chamado).
+      release: () => {
+        hold.armed = false
+        const calls = hold.held.splice(0)
+        calls.forEach((call) => call.go())
+        return calls.length
+      },
+      // Libera só as `n` mais antigas; a retenção continua armada para as próximas.
+      releaseN: (n: number) => {
+        const calls = hold.held.splice(0, n)
+        calls.forEach((call) => call.go())
+        return calls.length
+      },
+      // Desarma, libera as mais antigas e rejeita as `n` mais novas.
+      failNewest: (n: number) => {
+        hold.armed = false
+        const calls = hold.held.splice(0)
+        calls.forEach((call, index) => (index >= calls.length - n ? call.fail() : call.go()))
+        return calls.length
+      },
+    }
+    scope.__relFix015Hold = hold
+
+    SubtleCrypto.prototype.digest = function digest(
+      this: SubtleCrypto,
+      ...args: Parameters<SubtleCrypto['digest']>
+    ): Promise<ArrayBuffer> {
+      if (!hold.armed) return originalDigest.apply(this, args)
+      return new Promise<ArrayBuffer>((resolve, reject) => {
+        hold.held.push({
+          go: () => {
+            originalDigest.apply(this, args).then(
+              (value) => { hold.settled += 1; resolve(value) },
+              (error: unknown) => { hold.settled += 1; reject(error) },
+            )
+          },
+          fail: () => reject(new DOMException('Retenção do teste REL-FIX-015', 'OperationError')),
+        })
+      })
+    }
+
+    // Arma a retenção logo depois que a gravação confirma a chave v2: o que fica retido é a
+    // releitura disparada pelo salvamento, e não outra.
+    Storage.prototype.setItem = function setItem(this: Storage, key: string, value: string) {
+      originalSetItem.call(this, key, value)
+      if (key === stateKey && this === window.localStorage && hold.armOnCommit) {
+        hold.armOnCommit = false
+        hold.armed = true
+      }
+    }
+
+    // Registra se, em algum instante, apareceu o alerta de "excluído em outra aba" ou o botão
+    // "Adicionar Exame" desabilitado (estado antigo na tela; AC15).
+    const check = () => {
+      const text = document.body?.textContent ?? ''
+      if (text.includes('Este paciente foi excluído em outra aba')) hold.seen.deletedAlert = true
+      const addExam = Array.from(document.querySelectorAll('button'))
+        .find((button) => (button.textContent ?? '').includes('Adicionar Exame'))
+      if (addExam?.disabled) hold.seen.addExamDisabled = true
+    }
+    const watch = () => {
+      new MutationObserver(check).observe(document.documentElement, {
+        childList: true, subtree: true, attributes: true, characterData: true,
+      })
+    }
+    if (document.documentElement) watch()
+    else document.addEventListener('DOMContentLoaded', watch)
+  }, FREE_LAB_STATE_KEY)
+}
+
+function collectPageErrors(page: import('@playwright/test').Page) {
+  const errors: string[] = []
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(`console.error: ${message.text()}`)
+  })
+  page.on('pageerror', (error) => errors.push(`pageerror: ${error.message}`))
+  return errors
+}
+
+const heldCount = (page: import('@playwright/test').Page) =>
+  page.evaluate(() => (window as unknown as HoldWindow).__relFix015Hold.held.length)
+
+const settledCount = (page: import('@playwright/test').Page) =>
+  page.evaluate(() => (window as unknown as HoldWindow).__relFix015Hold.settled)
+
+async function armOnCommit(page: import('@playwright/test').Page) {
+  await page.evaluate(() => { (window as unknown as HoldWindow).__relFix015Hold.armOnCommit = true })
+}
+
+async function releaseAll(page: import('@playwright/test').Page) {
+  await page.evaluate(() => (window as unknown as HoldWindow).__relFix015Hold.release())
+}
+
+async function expectHeld(page: import('@playwright/test').Page, count: number, message: string) {
+  await expect.poll(() => heldCount(page), { message }).toBe(count)
+}
+
+type RereadTrigger = 'focus' | 'storage' | 'visibilitychange'
+
+async function fireTrigger(page: import('@playwright/test').Page, trigger: RereadTrigger) {
+  if (trigger === 'visibilitychange') {
+    // AC4: o ouvinte só relê com a aba visível; sem isso o caso falharia por outro motivo.
+    expect(
+      await page.evaluate(() => document.visibilityState),
+      'pré-condição do AC4: a aba precisa estar visível para o visibilitychange reler',
+    ).toBe('visible')
+  }
+  await page.evaluate(({ kind, stateKey }) => {
+    if (kind === 'focus') window.dispatchEvent(new Event('focus'))
+    else if (kind === 'visibilitychange') document.dispatchEvent(new Event('visibilitychange'))
+    else window.dispatchEvent(new StorageEvent('storage', { key: stateKey, storageArea: localStorage }))
+  }, { kind: trigger, stateKey: FREE_LAB_STATE_KEY })
+}
+
+async function openFreeLab(page: import('@playwright/test').Page) {
+  await page.goto('/ferramentas/planilha-laboratorial')
+  await expect(page.getByRole('button', { name: /Cadastrar Primeiro Paciente|Novo Paciente/i }).first()).toBeVisible()
+}
+
+async function fillSondaPatient(page: import('@playwright/test').Page) {
+  await page.getByRole('button', { name: /Cadastrar Primeiro Paciente|Novo Paciente/i }).first().click()
+  const dialog = page.getByRole('dialog', { name: 'Novo Paciente' })
+  // Espera o foco inicial antes de digitar e confere os valores (B-32; foco no produto: B-27).
+  await expect(page.getByLabel('Nome do Pet (obrigatório)', { exact: true })).toBeFocused()
+  await page.getByLabel('Nome do Pet (obrigatório)', { exact: true }).fill('Pet Sonda')
+  await page.getByLabel('Nome do Tutor (obrigatório)', { exact: true }).fill('Tutor Sonda')
+  await expect(page.getByLabel('Nome do Pet (obrigatório)', { exact: true })).toHaveValue('Pet Sonda')
+  await expect(page.getByLabel('Nome do Tutor (obrigatório)', { exact: true })).toHaveValue('Tutor Sonda')
+  return dialog
+}
+
+async function fillUreiaExam(page: import('@playwright/test').Page) {
+  await page.getByRole('button', { name: /Adicionar Exame/i }).click()
+  const dialog = page.getByRole('dialog', { name: 'Adicionar Exame Laboratorial' })
+  await expect(dialog).toBeVisible()
+  // Mesma espera de foco e conferência de valores de `createFreeExam` (a11y-scenarios.ts).
+  await expect(page.locator('#free-exam-date')).toBeFocused()
+  await page.locator('#free-exam-date').fill('2025-01-10')
+  await page.getByLabel('Parâmetro 1', { exact: true }).fill('Ureia')
+  await page.getByLabel(/^Valor do parâmetro/).first().fill('45')
+  await expect(page.locator('#free-exam-date')).toHaveValue('2025-01-10')
+  await expect(page.getByLabel('Parâmetro 1', { exact: true })).toHaveValue('Ureia')
+  await expect(page.getByLabel(/^Valor do parâmetro/).first()).toHaveValue('45')
+  return dialog
+}
+
+async function expectPatientDashboardWithoutStaleState(page: import('@playwright/test').Page) {
+  await expect(page.getByRole('heading', { name: 'Pet Sonda', exact: true })).toBeVisible()
+  await expect(page.getByText('Este paciente foi excluído em outra aba')).toHaveCount(0)
+  const seen = await page.evaluate(() => (window as unknown as HoldWindow).__relFix015Hold.seen)
+  expect(seen, 'nenhum instante com alerta de "excluído" nem "Adicionar Exame" desabilitado')
+    .toEqual({ deletedAlert: false, addExamDisabled: false })
+}
+
+// AC8: depois de recarregar, um registro só (lido como o smoke das duas abas lê) e a lista com
+// um só paciente com o nome do caso.
+async function expectSingleRecordAfterReload(
+  page: import('@playwright/test').Page,
+  petName: string,
+  exams: number,
+) {
+  await page.reload()
+  await expect(page.getByRole('button', { name: /^Abrir paciente / })).toHaveCount(1)
+  await expect(page.getByRole('button', { name: `Abrir paciente ${petName}`, exact: true })).toBeVisible()
+  const stored = await page.evaluate((stateKey) => {
+    const raw = localStorage.getItem(stateKey)
+    if (!raw) return null
+    const state = JSON.parse(raw) as { patients?: unknown[]; exams?: unknown[] }
+    return { patients: state.patients?.length, exams: state.exams?.length }
+  }, FREE_LAB_STATE_KEY)
+  expect(stored).toEqual({ patients: 1, exams })
+}
+
+test.describe('REL-FIX-015 diálogo de cadastro com a releitura ultrapassada', () => {
+  const patientTriggers: Array<{ trigger: RereadTrigger; ac: string }> = [
+    { trigger: 'focus', ac: 'AC2' },
+    { trigger: 'storage', ac: 'AC3' },
+    { trigger: 'visibilitychange', ac: 'AC4' },
+  ]
+
+  for (const { trigger, ac } of patientTriggers) {
+    test(`${ac}: paciente fecha quando a releitura do salvamento é ultrapassada por ${trigger}`, async ({ page }) => {
+      const errors = collectPageErrors(page)
+      await installRereadHold(page)
+      await openFreeLab(page)
+      const dialog = await fillSondaPatient(page)
+
+      await armOnCommit(page)
+      await dialog.getByRole('button', { name: 'Salvar Paciente' }).click()
+      await expectHeld(page, 2, 'releitura do salvamento retida (2 digest)')
+      await fireTrigger(page, trigger)
+      await expectHeld(page, 4, 'releitura nova começou (ultrapassagem)')
+      await releaseAll(page)
+
+      await expect(dialog, 'o diálogo "Novo Paciente" fecha depois da gravação').toBeHidden()
+      await expectPatientDashboardWithoutStaleState(page)
+      await expectSingleRecordAfterReload(page, 'Pet Sonda', 0)
+      expect(errors).toEqual([])
+    })
+  }
+
+  test('AC5: exame fecha quando a releitura do salvamento é ultrapassada por focus', async ({ page }) => {
+    const errors = collectPageErrors(page)
+    await installRereadHold(page)
+    await openFreeLab(page)
+    await createFreePatient(page)
+    const dialog = await fillUreiaExam(page)
+
+    await armOnCommit(page)
+    await dialog.getByRole('button', { name: /Salvar Exame/i }).click()
+    await expectHeld(page, 2, 'releitura do salvamento retida (2 digest)')
+    await fireTrigger(page, 'focus')
+    await expectHeld(page, 4, 'releitura nova começou (ultrapassagem)')
+    await releaseAll(page)
+
+    await expect(dialog, 'o diálogo "Adicionar Exame Laboratorial" fecha depois da gravação').toBeHidden()
+    await expect(page.getByRole('rowheader', { name: /Ureia/ })).toBeVisible()
+    await expectSingleRecordAfterReload(page, 'Rex E2E', 1)
+    expect(errors).toEqual([])
+  })
+
+  test('AC6: controle do paciente, retenção sem gatilho fecha o diálogo', async ({ page }) => {
+    const errors = collectPageErrors(page)
+    await installRereadHold(page)
+    await openFreeLab(page)
+    const dialog = await fillSondaPatient(page)
+
+    await armOnCommit(page)
+    await dialog.getByRole('button', { name: 'Salvar Paciente' }).click()
+    await expectHeld(page, 2, 'releitura do salvamento retida (2 digest)')
+    await releaseAll(page)
+
+    await expect(dialog).toBeHidden()
+    await expectPatientDashboardWithoutStaleState(page)
+    await expectSingleRecordAfterReload(page, 'Pet Sonda', 0)
+    expect(errors).toEqual([])
+  })
+
+  test('AC6: controle do exame, retenção sem gatilho fecha o diálogo', async ({ page }) => {
+    const errors = collectPageErrors(page)
+    await installRereadHold(page)
+    await openFreeLab(page)
+    await createFreePatient(page)
+    const dialog = await fillUreiaExam(page)
+
+    await armOnCommit(page)
+    await dialog.getByRole('button', { name: /Salvar Exame/i }).click()
+    await expectHeld(page, 2, 'releitura do salvamento retida (2 digest)')
+    await releaseAll(page)
+
+    await expect(dialog).toBeHidden()
+    await expect(page.getByRole('rowheader', { name: /Ureia/ })).toBeVisible()
+    await expectSingleRecordAfterReload(page, 'Rex E2E', 1)
+    expect(errors).toEqual([])
+  })
+
+  test('AC15: paciente em cadeia de releituras só fecha quando a mais recente aplica', async ({ page }) => {
+    const errors = collectPageErrors(page)
+    await installRereadHold(page)
+    await openFreeLab(page)
+    const dialog = await fillSondaPatient(page)
+
+    await armOnCommit(page)
+    await dialog.getByRole('button', { name: 'Salvar Paciente' }).click()
+    await expectHeld(page, 2, 'releitura do salvamento retida (2 digest)')
+    await fireTrigger(page, 'focus')
+    await expectHeld(page, 4, 'releitura nova começou (ultrapassagem)')
+
+    // Libera só a releitura do salvamento e espera os 2 digest liberados resolverem.
+    await page.evaluate(() => (window as unknown as HoldWindow).__relFix015Hold.releaseN(2))
+    await expect.poll(() => settledCount(page), { message: 'digest da releitura do salvamento resolvidos' }).toBe(2)
+    await expect(dialog, 'o diálogo espera a releitura mais recente').toBeVisible()
+    await expect(page.getByText('Este paciente foi excluído em outra aba')).toHaveCount(0)
+
+    await fireTrigger(page, 'focus')
+    await expectHeld(page, 4, 'a releitura anterior e a nova retidas')
+    await releaseAll(page)
+
+    await expect(dialog, 'o diálogo "Novo Paciente" fecha depois da releitura mais recente').toBeHidden()
+    await expectPatientDashboardWithoutStaleState(page)
+    await expectSingleRecordAfterReload(page, 'Pet Sonda', 0)
+    expect(errors).toEqual([])
+  })
+
+  test('AC16: paciente com a releitura mais nova falhando mostra a tela bloqueante e o formulário não volta', async ({ page }) => {
+    const errors = collectPageErrors(page)
+    await installRereadHold(page)
+    await openFreeLab(page)
+    const dialog = await fillSondaPatient(page)
+
+    await armOnCommit(page)
+    await dialog.getByRole('button', { name: 'Salvar Paciente' }).click()
+    await expectHeld(page, 2, 'releitura do salvamento retida (2 digest)')
+    await fireTrigger(page, 'focus')
+    await expectHeld(page, 4, 'releitura nova começou (ultrapassagem)')
+    await page.evaluate(() => (window as unknown as HoldWindow).__relFix015Hold.failNewest(2))
+
+    const protectedAlert = page.getByRole('alert').filter({ hasText: 'Dados locais protegidos' })
+    await expect(protectedAlert).toBeVisible()
+    await expect(dialog).toBeHidden()
+
+    await page.getByRole('button', { name: 'Tentar carregar novamente' }).click()
+    await expect(protectedAlert).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Abrir paciente Pet Sonda', exact: true })).toBeVisible()
+    await expect(dialog, 'o diálogo "Novo Paciente" não reaparece depois de recarregar os dados').toHaveCount(0)
+
+    await expectSingleRecordAfterReload(page, 'Pet Sonda', 0)
+    expect(errors).toEqual([])
+  })
 })

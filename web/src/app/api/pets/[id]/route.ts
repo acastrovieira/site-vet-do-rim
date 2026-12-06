@@ -17,6 +17,7 @@ import {
   authorizationFailureJson,
   privateApiJson,
 } from '@/lib/server-api-response'
+import { PESO_PACIENTE } from '@/lib/forms/paciente-form'
 import { isUuid } from '@/lib/identifiers'
 import { CLINICAL_RATE_LIMIT_SCOPES, consumeClinicalRateLimit } from '@/lib/server-rate-limit'
 import { createServiceClient } from '@/lib/supabase/service'
@@ -103,7 +104,7 @@ export async function PATCH(request: Request, { params }: Params) {
     if (body.raca !== undefined) updates.raca = optionalText(body.raca, 'Raca', 120)
     if (body.idade_anos !== undefined) updates.idade_anos = optionalNumber(body.idade_anos, 'Idade em anos', 0, 40, { integer: true })
     if (body.idade_meses !== undefined) updates.idade_meses = optionalNumber(body.idade_meses, 'Idade em meses', 0, 11, { integer: true })
-    if (body.peso_atual !== undefined) updates.peso_atual = optionalNumber(body.peso_atual, 'Peso atual', 0.01, 250)
+    if (body.peso_atual !== undefined) updates.peso_atual = optionalNumber(body.peso_atual, 'Peso atual', PESO_PACIENTE.min, PESO_PACIENTE.max, { decimals: PESO_PACIENTE.casas })
     if (body.status_paciente !== undefined) {
       const status = requiredText(body.status_paciente, 'Status', 32).toLowerCase()
       if (!STATUS.has(status)) return badRequest('Status invalido')

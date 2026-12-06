@@ -17,6 +17,7 @@ import {
   authorizationFailureJson,
   privateApiJson,
 } from '@/lib/server-api-response'
+import { PESO_PACIENTE } from '@/lib/forms/paciente-form'
 import { isUuid } from '@/lib/identifiers'
 import { CLINICAL_RATE_LIMIT_SCOPES, consumeClinicalRateLimit } from '@/lib/server-rate-limit'
 import { createServiceClient } from '@/lib/supabase/service'
@@ -69,7 +70,7 @@ export async function POST(request: Request) {
     const raca = optionalText(body.raca, 'Raca', 120)
     const idadeAnos = optionalNumber(body.idade_anos, 'Idade em anos', 0, 40, { integer: true })
     const idadeMeses = optionalNumber(body.idade_meses, 'Idade em meses', 0, 11, { integer: true })
-    const pesoAtual = optionalNumber(body.peso_atual, 'Peso atual', 0.01, 250)
+    const pesoAtual = optionalNumber(body.peso_atual, 'Peso atual', PESO_PACIENTE.min, PESO_PACIENTE.max, { decimals: PESO_PACIENTE.casas })
     const statusPaciente = body.status_paciente === undefined || body.status_paciente === null
       ? 'ativo'
       : requiredText(body.status_paciente, 'Status', 32).toLowerCase()

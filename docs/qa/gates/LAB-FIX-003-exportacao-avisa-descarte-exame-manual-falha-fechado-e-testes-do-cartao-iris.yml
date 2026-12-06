@@ -238,3 +238,19 @@ anotacoes_posteriores:
     AUTHORIZATION_UNAVAILABLE, RATE_LIMIT_UNAVAILABLE) mantêm "Não foi possível confirmar o salvamento. Envie de
     novo: o mesmo lançamento não será duplicado." isMutationOutcomeAmbiguous e a rota não mudaram (o LAB-FIX-003
     AC11 de frontend-safety.test.ts continua verde). Prova em navegador pendente na A-09 (AC8 da LAB-FIX-006).
+
+closure_lab_fix_010:
+  data: '2026-12-06'
+  aplicado_por: 'orquestrador (@devops), depois do merge do PR #72 (567a51c)'
+  REQ-LF3-01: >-
+    FECHADO pela LAB-FIX-010 (B-28): o 404 "nada exportado" só culpa o laudo ilegível sozinho quando todos os laudos
+    lidos são ilegíveis; com laudo ilegível e também laudo legível sem resultado, diz "Nenhum resultado foi encontrado
+    para exportar. Além disso, N laudo(s) concluído(s) deste paciente não pôde/puderam ser lido(s) pelo sistema e
+    ficou/ficaram fora desta busca." (singular e plural testados com literal). Sem descarte, só fala em período
+    quando houve from ou to não vazio.
+  TEST-LF3-02: >-
+    FECHADO pela LAB-FIX-010 (B-28): o teste de cota degradada com descarte afirma X-RateLimit-Policy:
+    degraded-read-only e X-Export-Skipped juntos, no CSV e no XLSX; a mutação que tira o X-Export-Skipped no caminho
+    degradado morre.
+  nota: 'O campo status dos achados acima fica como o @qa escreveu; este bloco é o registro do fechamento.'
+

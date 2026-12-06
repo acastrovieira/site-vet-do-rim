@@ -1,0 +1,278 @@
+schema: 1
+storyId: REL-FIX-011
+story: 'REL-FIX-011'
+title: 'Falha do banco ao ler o pet vira 503 LOOKUP_FAILED (e não 404) na exportação e no results-local'
+verdict: CONCERNS
+gate: CONCERNS
+scope: technical
+iteration: 1
+status_reason: >-
+  O código está correto e cumpre AC1 a AC11. O @qa conferiu por conta própria: o 404 de pet ausente, de outra
+  clínica ou escondido pela RLS continua idêntico byte a byte ao da base, e o 503 só sai com error não nulo. A
+  ordem autenticação, autorização, cota e validação não mudou. O 503 de results-local sai antes do tutor, do
+  cliente de serviço, do storage e da RPC. O log leva só o código. lint, typecheck, test 1054/1054 e
+  check:migrations passaram. CONCERNS, sem bloqueio, por um motivo: 2 mutações sobrevivem a toda a suíte. Trocar
+  privateApiJson por Response.json nos dois 503 novos tira o no-store e nenhum teste reprova (TEST-RF11-01, low).
+  Há também texto desatualizado na story (DOC-RF11-02, low).
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-06T18:00:00Z'
+base: 9e3d72b
+head: 3819365
+branch: local/b17
+delta_reviewed: >-
+  git diff 9e3d72b..3819365 (commits ac16200 testes, aca2fff rotas, 3819365 story): web/src/app/api/lab/export/route.ts
+  (+10/-1), web/src/app/api/laudos/[id]/results-local/route.ts (+10/-1), web/tests/unit/api-handlers-lab.test.ts
+  (um bloco, em torno da linha 519), web/tests/unit/api-handlers-laudos.test.ts (um bloco, em torno da linha 763) e a
+  story. git diff --name-only: nenhum arquivo fora da File List; nada em supabase/, proxy.ts,
+  server-authorization.ts, server-api-response.ts, LocalExtractionReview.tsx, page.tsx do paciente, harness de teste
+  nem configuração de teste.
+story_status_transition: >-
+  [AUTO-DECISION] CONCERNS permite InReview -> Done pela regra de ciclo de vida, mas o @qa só tem autorização para
+  editar a seção QA Results da story. Por isso o @qa NÃO mudou a linha de Status nem o Change Log; o orquestrador
+  faz isso depois do merge (motivo: a restrição explícita vale mais que a regra geral, como nos gates da
+  LAB-FIX-003 e da LAB-FIX-004).
+
+security_review:
+  existence_oracle:
+    by_code: >-
+      export/route.ts:97-115 e results-local/route.ts:113-130 na cabeça: if (petError) -> 503 e, separado, if (!pet)
+      com o 404 de antes (mesmo literal, mesmo privateApiJson). O 503 depende só de error não nulo. Em
+      export, o petId passa por isUuid antes (:61-63), e a consulta filtra id (PRIMARY KEY) + clinic_id da clínica
+      autorizada, então chega no máximo 1 linha. Em results-local, o id do pet vem do laudo já autorizado
+      (laudo.clinic_id === authorization.clinicId, :86), não do cliente. A policy pets_select_active_member
+      (20260823234842_sprint0_security_forward_hardening.sql:164-173) chama
+      private.has_clinic_role(clinic_id, roles). A versão vigente
+      (20260828000000_remediation_001_recreate_has_clinic_role.sql:37-60) é LANGUAGE sql e só faz EXISTS sobre
+      clinics e clinic_memberships, sem RAISE. Uma linha escondida pela RLS some sem erro.
+    by_execution_postgrest_js: >-
+      Script descartável (qa-b17/postgrest-oracle.cjs) com o @supabase/postgrest-js instalado (2.105.4), fetch
+      falso, .maybeSingle() na consulta exata da exportação. Com 0 linhas (inexistente, de outra clínica ou
+      escondida pela RLS), devolve data null e error null. Com 1 linha, devolve os dados. Com 2 linhas, devolve
+      PGRST116 (impossível aqui com PK + clinic_id). PostgREST 500/503 devolve code XX000/PGRST002. Com fetch
+      rejeitado (rede), devolve code "" (vazio, por isso o || 'UNKNOWN'). Com corpo não-JSON 502, devolve code
+      ausente. Em todos os erros, data é null. Nenhum error depende do id pedido.
+    by_execution_routes: >-
+      A sonda descartável (qa-b17/qa-b17-probe.test.ts) chamou os handlers reais com o harness. Rodou em duas
+      cópias fora do repositório: as rotas da base 9e3d72b e as rotas da cabeça 3819365. Status, corpo,
+      cabeçalhos e logs são iguais entre base e cabeça em 17 de 21 cenários. Os 4 que mudam são os de erro do
+      banco no pet (3 viram 503; o 4.º, exames-manuais, é só o modelo). Iguais: export com pet inexistente, pet
+      de outra clínica pedido por A, membro de B pedindo pet de A; results-local com pet inexistente e com pet de
+      outra clínica. Na cabeça, o 404 de "inexistente", de "outra clínica" e de "membro de B" tem corpo e
+      cabeçalhos idênticos (export: 3 casos; results-local: 2). O 503 de export é igual para um id existente e
+      para um id inexistente. Limite: o harness não distingue "escondido pela RLS" de "inexistente" (os dois são
+      0 linhas). Essa equivalência vem da leitura do postgrest-js e das migrations acima.
+  check_order_unchanged: >-
+    Diff só nas linhas da leitura do pet. Na sonda, com pets falhando, a cabeça responde igual à base: export
+    sem sessão 401, sem membership 403 CLINIC_REQUIRED, cota negada 429, petId malformado 400, cross-site 403;
+    results-local sem sessão 401, sem membership 403, laudo de outra clínica 404 NOT_FOUND, cota 429, id malformado
+    400, CSRF 403. Em todos, pets não é lido (pets=0). Nenhum usuário sem acesso passa a receber 503.
+  service_role_order: >-
+    Em results-local, o 503 (:121-127) vem antes do tutor (:132), de createServiceClient() (:149), do storage
+    (:151) e da RPC (:170). Na sonda: svc=0, tutores=0. Nos testes: assertNothingWritten e
+    fromCalls('tutores').length === 0. Antes do 503 só há leituras com o cliente da sessão e o consumo do contador
+    de cota (:58), como no 503 do tutor (LAB-FIX-003).
+  logging: >-
+    Linhas reais capturadas no teste e na sonda: error ["[Export] pet_lookup_failed",{"code":"XX000"}] e
+    error ["[POST /api/laudos/:id/results-local] pet lookup failed",{"code":"XX000"}]. Com código vazio, sai
+    {"code":"UNKNOWN"}. Uma linha por falha, sem id de pet, tutor, clínica ou laudo, sem message, details nem hint
+    (mutações M5, M6a-e e M15b morrem). O 404 continua sem log.
+  response_body_and_headers: >-
+    Corpos literais dos ACs, sem sentinela nem detalhe do banco (assertNoInternalDetail). Cabeçalhos dos dois 503
+    na sonda: cache-control "private, no-store, no-cache, max-age=0, must-revalidate", content-type
+    application/json, expires 0, pragma no-cache. São idênticos aos do 503 do modelo exames-manuais, medidos na
+    mesma sonda. Sem Retry-After (D4). Sem Content-Disposition no 503 da exportação (afirmado no teste). Nenhum
+    teste prende esses cabeçalhos (TEST-RF11-01).
+
+before_after:
+  method: >-
+    Duas cópias descartáveis em qa-b17/ (git archive, node_modules por link): "before", com os testes da cabeça e
+    as duas rotas da base 9e3d72b, e a cabeça. Comando em web/: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON
+    --experimental-strip-types --test --test-reporter=spec tests/unit/api-handlers-lab.test.ts
+    tests/unit/api-handlers-laudos.test.ts.
+  before: >-
+    72 testes, 68 pass, 4 fail. Reprovam [ACHADO-1, REL-FIX-011], AC5b da exportação, [ACHADO-3, REL-FIX-011] e
+    AC5b de results-local, os 4 com "404 !== 503". O teste novo do 404 de results-local (AC8) passa, como previsto.
+  after: '72 testes, 72 pass, 0 fail.'
+
+gates_rerun_by_qa:
+  node_local: 'v22.23.5'
+  lint: 'npm run lint (raiz): exit 0, sem erro nem aviso.'
+  typecheck: 'npm run typecheck (raiz): exit 0.'
+  test: >-
+    npm test (raiz): exit 0. 1054 testes, 1054 pass, 0 fail, 0 skipped, 0 todo; "Piso de cobertura: OK". A base
+    9e3d72b (cópia completa descartável) deu 1051/1051. A diferença é +3, como o @dev relatou.
+  check_migrations: 'npm run check:migrations: exit 0, "Migration integrity PASS: 45 active file(s)".'
+  test_names_base_vs_head: >-
+    Comparação das listas de nomes (✔) da base e da cabeça na suíte inteira. Os únicos renomeados são
+    [ACHADO-1] e [ACHADO-3]. Os 3 novos são o AC5b da exportação, o AC5b de results-local e o AC8. Nenhum teste
+    sumiu. O teste "outra clínica -> 404" da exportação e os de sucesso de results-local e da exportação não foram
+    editados (o diff tem um bloco por arquivo, só nos testes do achado).
+  rewritten_tests_strength: >-
+    Nenhum ficou mais fraco. O [ACHADO-1] antes afirmava status, corpo exato, assertNoInternalDetail, laudos_pdf
+    não consultado e logs vazios. Agora afirma tudo isso no contrato novo, mais content-disposition nulo,
+    assertLogsClean com PII sintética e a linha de log exata. O [ACHADO-3] antes afirmava status, code,
+    assertNoInternalDetail e assertNothingWritten. Agora afirma corpo exato, tutores não lido, assertLogsClean e
+    linha de log exata.
+
+mutations:
+  method: >-
+    Script descartável qa-b17/mutate.mjs: troca exata e única no arquivo da rota; roda os 2 arquivos de teste;
+    git checkout -- web/src; git status --short conferido vazio depois de cada mutação. M14 também foi rodada na
+    suíte inteira (node scripts/run-unit-tests.mjs).
+  killed:
+    - 'M1 (export, 503 -> 404): [ACHADO-1] e AC5b.'
+    - 'M2 (results-local, 503 -> 404): [ACHADO-3] e AC5b.'
+    - 'M3 (results-local, if (petError || !pet) -> 503): AC8.'
+    - 'M4 (export, o mesmo): "outra clínica -> 404" (sem edição).'
+    - 'M5a/M5b (log do petError inteiro, cada rota): linha de log exata e assertLogsClean.'
+    - 'M6a/M6b (message no log), M6c/M6d (petId / laudo.pet_id no log), M6e (details no log): linha de log exata.'
+    - 'M7a (results-local, só o bloco petError depois do tutor): [ACHADO-3] e AC5b, pelo status (404 do !pet).'
+    - 'M7b (petError + !pet depois do tutor, com pet?.tutor_id): [ACHADO-3] (tutores lido) e AC8.'
+    - 'M7c (petError + !pet depois do storage, antes da RPC): [ACHADO-3], AC5b e AC8 (assertNothingWritten).'
+    - 'M7d (petError + !pet depois da RPC): [ACHADO-3], AC5b e AC8.'
+    - 'M8a (export, só o bloco petError depois de laudos_pdf): [ACHADO-1] e AC5b, pelo status.'
+    - 'M8b (export, petError + !pet depois de laudos_pdf): [ACHADO-1], AC5b e "outra clínica".'
+    - 'M9a (code PET_NOT_FOUND), M9b (code trocado), M9c (sem ok), M9d (sem code): deepEqual do corpo.'
+    - 'M10a (sem "nesta tentativa"), M10b (sem acento), M10c (texto da exportação trocado): deepEqual do corpo.'
+    - 'M11a (corpo do 404 da exportação com ok/code), M11b (404 de results-local com acento), M11c (404 da exportação vira 410): "outra clínica" e AC8.'
+    - 'M12 (export volta a { data: pet } sem o bloco petError): [ACHADO-1] e AC5b.'
+    - 'M13a/M13b (?? em vez de ||), M13c/M13d (só petError.code): AC5b de cada rota.'
+    - 'M15a (prefixo do log trocado), M15b (log duplicado): linha de log exata.'
+    - 'M16 (export, 503 -> 500): [ACHADO-1] e AC5b.'
+  survived:
+    - 'M14a (export: o 503 sai por Response.json em vez de privateApiJson, sem cache-control/expires/pragma): 72/72 nos dois arquivos e 1054/1054 na suíte inteira.'
+    - 'M14b (results-local: o mesmo): 72/72 e 1054/1054 (rodadas juntas na suíte inteira).'
+  dev_observation_m7: >-
+    Procede. O harness (fake-supabase.ts:86-88) devolve data null quando há erro, igual ao postgrest-js real (a
+    sonda confirma data null em todos os erros). Mover só o bloco petError para baixo deixa o if (!pet) responder
+    404 antes. A mutação morre pelo status, não pela asserção de ordem, mas a mudança de comportamento é real (volta
+    o defeito). As asserções de ordem ficam provadas pelas variantes que movem os dois blocos (M7b, M7c, M7d, M8b),
+    todas mortas. M7b só morre pelo fromCalls('tutores') do [ACHADO-3]: o AC5b não afirma a leitura de tutores e
+    passa nessa variante. Basta, porque o [ACHADO-3] cobre. Não há mutante equivalente.
+
+client_effect:
+  results_local: >-
+    Por leitura de LocalExtractionReview.tsx:143-168: qualquer resposta com !response.ok lança Error(body.error);
+    o catch faz setPhase('review') e setError(texto do servidor). O rascunho (draft) e a seleção ficam intactos
+    (nenhum setDraft no catch). O submitter (lab-submission.ts:94-113) só troca a chave quando isSuccess é true;
+    com 503 a chave é mantida e o reenvio usa a mesma. A tela passa a mostrar "Não foi possível consultar o
+    cadastro do paciente. Nada foi salvo nesta tentativa: tente salvar de novo." em vez de "Paciente nao
+    encontrado". A frase é verdadeira em todos os caminhos que chegam ao 503: nessa requisição só houve leituras
+    com o cliente da sessão e o consumo do contador de cota (que não é dado do exame). "nesta tentativa" cobre a
+    tentativa anterior de resultado incerto (laudo concluido segue até a RPC, que responde already_applied com a
+    mesma chave). Não há teste de componente para o 503 do pet (o contrato do submitter com 503 LOOKUP_FAILED está
+    em frontend-safety.test.ts:1137-1177, com a mensagem do tutor).
+  export_links: >-
+    Por leitura de pacientes/[petId]/page.tsx:371-383: "Baixar CSV" e "Baixar Excel" são <a href> simples. Com 503
+    o navegador navega e mostra o JSON novo ({"ok":false,"error":"Não foi possível consultar o paciente. Tente
+    novamente em instantes.","code":"LOOKUP_FAILED"}), como antes mostrava {"error":"Pet não encontrado."}. Não há
+    formulário nem dado digitado a perder; "Voltar" retorna à ficha. Com no-store, o erro não fica em cache. O JSON
+    cru na tela é anterior e está fora (D6, B-41).
+
+issues:
+  - id: TEST-RF11-01
+    severity: low
+    category: tests
+    blocking: false
+    status: open
+    description: >-
+      Os cabeçalhos dos dois 503 novos não são afirmados por nenhum teste. Trocar privateApiJson por Response.json
+      no 503 da exportação e no de results-local (M14a, M14b) tira Cache-Control no-store, Expires e Pragma, e a
+      suíte inteira continua 1054/1054. Hoje o código está certo: a sonda mostra cabeçalhos idênticos aos do modelo
+      exames-manuais. O corpo não tem dado sensível; o risco é uma regressão futura deixar um 503 cacheável sem
+      nenhum teste reprovar.
+    recommendation: >-
+      @dev, 2 linhas: no teste [ACHADO-1, REL-FIX-011] de api-handlers-lab.test.ts e no [ACHADO-3, REL-FIX-011] de
+      api-handlers-laudos.test.ts, acrescentar
+      assert.equal(response.headers.get('cache-control'), 'private, no-store, no-cache, max-age=0, must-revalidate')
+      (ou assert.match(..., /no-store/), como em api-handlers-laudos.test.ts:320). Opcional: também
+      assert.equal(response.headers.get('retry-after'), null) para prender a D4. Pode ir numa story curta ou junto
+      da B-39/B-40.
+  - id: DOC-RF11-02
+    severity: low
+    category: docs
+    blocking: false
+    status: open
+    description: >-
+      Texto desatualizado ou quebrado na story. (1) "Riscos", último item, ainda diz "por isso ?? 'UNKNOWN'"; a D8
+      e o código usam || 'UNKNOWN'. (2) A tabela da File List está partida: o parágrafo "Arquivos efetivamente
+      alterados…" ficou entre as linhas da tabela, e a linha da própria story ficou solta depois dele. A linha de
+      api-handlers-lab.test.ts diz só "[ACHADO-1] reescrito para 503" (falta o AC5b novo, citado no parágrafo).
+      (3) "Limites de verificação" ainda diz "execução de qualquer teste (story em rascunho)" como não conferida;
+      o Dev Agent Record mostra que a execução foi feita.
+    recommendation: '@po ou orquestrador: corrigir os três trechos. É edição de texto da story, fora da alçada do @qa.'
+  - id: INFO-RF11-03
+    severity: low
+    category: reliability
+    blocking: false
+    status: accepted
+    description: >-
+      Nas duas rotas o 503 sai depois do consumo do contador de cota. Cada nova tentativa durante um incidente do
+      banco gasta uma unidade da cota (localExtraction, export). É o mesmo comportamento do 503 do tutor
+      (LAB-FIX-003) e do modelo, e está fora do escopo do REL-002.
+    recommendation: 'Nenhuma ação agora. Se a cota apertar durante incidentes, avaliar numa story própria.'
+
+seven_checks:
+  code_review: 'OK. Diff mínimo (+10/-1 por rota), igual ao modelo exames-manuais, com || UNKNOWN da D8. Comentário curto citando REL-002. Sem Retry-After (D4).'
+  unit_tests: 'CONCERNS. 4 testes falham antes com "404 !== 503" e passam depois; o AC8 é novo. 35 de 37 mutações morrem; M14a/M14b (cabeçalhos no-store) sobrevivem (TEST-RF11-01).'
+  acceptance_criteria: 'AC1 a AC11 atendidos (ver ac_trace).'
+  no_regressions: 'OK. 1054/1054 (base 1051/1051); nomes de teste base x cabeça: só os 2 renomeados e 3 novos; testes de sucesso e "outra clínica" sem edição; sucesso de results-local igual byte a byte na sonda.'
+  performance: 'OK. Nenhuma consulta nova; só um ramo a mais depois da mesma leitura.'
+  security: 'OK. Sem oráculo de existência (código, postgrest-js e sonda); ordem de autenticação, autorização, cota e validação intacta; 503 antes do service role; log só com o código; corpo sem detalhe interno; cabeçalhos no-store iguais aos do modelo (sem teste, TEST-RF11-01).'
+  documentation: 'CONCERNS leve. Story com evidência por AC, antes/depois e mutações; três trechos desatualizados (DOC-RF11-02).'
+
+ac_trace:
+  AC1: 'PASS. Status 503, corpo exato, laudos_pdf não consultado e content-disposition nulo, tudo afirmado em [ACHADO-1, REL-FIX-011]; reproduzido na sonda.'
+  AC2: 'PASS. 503 com o corpo exato (com "nesta tentativa"); tutores não lido; assertNothingWritten. Na sonda, svc=0 e tutores=0.'
+  AC3: 'PASS. Os dois 404 iguais aos da base byte a byte (sonda base x cabeça); "outra clínica" igual a "inexistente" em corpo e cabeçalhos; o teste da exportação "outra clínica" não foi editado.'
+  AC4: 'PASS. Títulos com [ACHADO-1, REL-FIX-011] e [ACHADO-3, REL-FIX-011], sem "(esperado …)" e sem o comentário "Comportamento atual fixado".'
+  AC5: 'PASS. Linha de log exata nos dois testes; assertLogsClean com PII sintética; assertNoInternalDetail. AC5b: sentinelError("") -> {"code":"UNKNOWN"} nas duas rotas.'
+  AC6: 'PASS. Testes de sucesso e o 500 de laudos_pdf sem edição e verdes (diff de um bloco por arquivo).'
+  AC7: 'PASS. Refeito pelo @qa em cópia descartável: 4 fail com "404 !== 503" antes; o AC8 passa antes; 72/72 depois.'
+  AC8: 'PASS. Teste novo: 404 PET_NOT_FOUND literal, logs.length 0, assertNothingWritten e tutores não lido. Mata M3 e M11b.'
+  AC9: 'PASS. Filtros clinic_id e authorizeClinicalRoute intactos; service role depois do 503; sem migration nem supabase/; nenhum skip/only/todo/timeout/retries novo (grep no diff); nenhuma config de teste tocada.'
+  AC10: 'PASS. lint 0, typecheck 0, test 1054/1054 com piso; check:migrations PASS (extra). check:predeploy não executado (não exigido).'
+  AC11: 'PASS com ressalva. M1 a M13 refeitas pelo @qa em variantes, todas mortas; M14 (fora da lista da AC11, pedida pelo orquestrador) sobrevive: TEST-RF11-01.'
+
+story_checks:
+  checkboxes: 'Tarefas 1 a 6 marcadas [x] e coerentes com o diff.'
+  file_list: 'Os 4 arquivos de código/teste e a story batem com git diff --name-only. O gate da ITER-004 está listado como "não tocado pelo @dev", e de fato não foi tocado. A formatação da tabela está quebrada (DOC-RF11-02).'
+  forbidden_changes: 'Nenhum skip, only, todo, timeout ou retries novo; nenhuma configuração de teste nem harness alterado.'
+
+not_executed:
+  - 'Banco real ou Supabase local (sem Docker): o error.code real que o PostgREST de produção devolve em cada falha não foi conferido; a falha do banco é simulada pelo harness e o formato pelo postgrest-js com fetch falso.'
+  - 'RLS real: "escondido pela RLS" vira 0 linhas pela leitura da policy e da função; não foi executado contra Postgres.'
+  - 'Navegador: o efeito do 503 em LocalExtractionReview e nos links de exportação é só por leitura de código; sem teste de componente para o 503 do pet.'
+  - 'E2E, build, check:predeploy, CI da branch.'
+  - 'CodeRabbit (só no WSL do dono), diagnóstico SYNAPSE e checklist-runner anexados ao pedido (fora da missão do gate).'
+
+closures_for_origin_gates:
+  ITER-004:
+    target: 'docs/qa/gates/ITER-004-testes-e-ci-de-verdade.yml, issue REL-002 (mudar status: open -> closed e acrescentar o bloco abaixo, depois do merge)'
+    text: |
+      closed_2026_12_06:
+        by: 'Quinn (@qa)'
+        story: 'REL-FIX-011 (commit aca2fff; gate docs/qa/gates/REL-FIX-011-falha-do-banco-ao-ler-o-pet-vira-503-na-exportacao-e-no-results-local.yml, CONCERNS sem bloqueio)'
+        how: >-
+          Só a falha da consulta (error não nulo) vira 503. Em GET /api/lab/export, a leitura do pet passa a ler o
+          error e responde 503 { ok: false, error: 'Não foi possível consultar o paciente. Tente novamente em
+          instantes.', code: 'LOOKUP_FAILED' } antes de consultar laudos_pdf. Em POST /api/laudos/[id]/results-local,
+          petError e !pet foram separados; o 503 ('Não foi possível consultar o cadastro do paciente. Nada foi salvo
+          nesta tentativa: tente salvar de novo.') sai antes do tutor, do cliente de serviço, do storage e da RPC.
+          As duas rotas fazem uma linha de log só com o código (vazio ou ausente vira UNKNOWN). Pet ausente, de outra
+          clínica ou escondido pela RLS continua no mesmo 404 de antes, byte a byte (sem oráculo de existência,
+          conferido pelo @qa no código, no postgrest-js e com sonda base x cabeça). Os testes [ACHADO-1] e
+          [ACHADO-3] foram reescritos para o novo contrato. Há testes novos para o código vazio (AC5b) e para o 404
+          de results-local (AC8). Os 4 testes falham antes com 404 !== 503 e passam depois. 35 de 37 mutações do
+          @qa morrem.
+        residual: >-
+          Os cabeçalhos no-store dos dois 503 estão certos, mas nenhum teste os prende (TEST-RF11-01 do gate
+          REL-FIX-011, low). Fora deste achado: falha do storage em results-local vira 409 (B-39), mensagens sem
+          acento e falha de rede em inglês na tela (B-40), JSON cru nos links de exportação (B-41). Prova com banco
+          real fica com o dono (A-09).
+
+next_steps:
+  - 'Orquestrador: depois do merge, colar closures_for_origin_gates.ITER-004 no REL-002 do gate ITER-004 (status -> closed); mudar o Status da story para Done (CONCERNS permite) e atualizar o plano (B-17) e docs/STATUS.md.'
+  - '@dev: TEST-RF11-01 (2 asserções de cabeçalho), numa story curta ou junto da B-39/B-40.'
+  - '@po: DOC-RF11-02 (três trechos da story).'
+  - '@devops: push e PR só com confirmação do dono.'

@@ -348,3 +348,34 @@ Todas mortas (27 variantes). Nenhum mutante equivalente identificado. Observaç�
 | 2026-12-06 | 0.1 | Rascunho a partir do item B-17 do plano (REL-002) | River (@sm) |
 | 2026-12-06 | 0.2 | Validada pelo @po: GO 9/10, Status Ready; D1 a D7 decididas, D8 nova (código vazio no log vira `UNKNOWN`); texto de `results-local` com "nesta tentativa"; AC5b e M13 novos; linhas B-39, B-40 e B-41 propostas | Pax (@po) |
 | 2026-12-06 | 0.3 | Implementada: 503 `LOOKUP_FAILED` nas duas leituras do pet, testes `[ACHADO-1]`/`[ACHADO-3]` reescritos, AC5b e AC8 novos; falha antes/passa depois registrada; M1 a M13 mortas; `lint`, `typecheck`, `npm test` (1054) verdes; Status InReview | Dex (@dev) |
+
+## QA Results
+
+### Review Date: 2026-12-06
+
+### Reviewed By: Quinn (@qa)
+
+**Decisão: CONCERNS, sem bloqueio.** Base `9e3d72b`, cabeça `3819365`, branch `local/b17`. Tudo refeito pelo @qa de forma independente; scripts e evidências ficaram fora do repositório.
+
+- **Segurança.** O código, o `postgrest-js` instalado (2.105.4, chamado com `fetch` falso) e uma sonda nos handlers reais rodada em cópias da base e da cabeça confirmam os pontos abaixo.
+  - O 404 de pet inexistente, de outra clínica e de membro de outra clínica continua idêntico byte a byte ao da base, em corpo e cabeçalhos.
+  - O 503 só sai com `error` não nulo e não depende do id. `.maybeSingle()` devolve 0 linhas sem erro; `PGRST116` exige 2 linhas, o que é impossível com PK + `clinic_id`. `has_clinic_role` é SQL sem `RAISE`.
+  - Com `pets` falhando, quem não tem acesso recebe o mesmo 401, 403, 429 ou 400 da base, sem ler `pets`.
+  - Em `results-local`, o 503 sai antes do tutor, do cliente de serviço, do storage e da RPC.
+  - O log tem só o código, por exemplo `{"code":"XX000"}`, ou `UNKNOWN` quando o código vem vazio.
+  - Os cabeçalhos dos 503 são iguais aos do modelo `exames-manuais`.
+- **Antes/depois.** Antes: 72 testes, 4 fail, todos com `404 !== 503`; o AC8 passa. Depois: 72/72.
+- **Gate da raiz.** `lint` 0, `typecheck` 0, `npm test` 1054/1054 com piso (a base dá 1051/1051), `check:migrations` PASS. Na comparação dos nomes de teste base × cabeça, só os 2 testes reescritos mudaram de nome e entraram 3 novos. Nada sumiu e nenhum teste ficou mais fraco.
+- **Mutações.** 35 de 37 morrem (M1 a M13 em variantes, além de M15 e M16). A observação do @dev sobre M7/M8 procede: as asserções de ordem ficam provadas pelas variantes que movem os dois blocos. **Sobrevivem M14a e M14b:** responder o 503 sem `privateApiJson`, ou seja, sem `no-store`, não reprova nenhum teste, nem na suíte inteira.
+- **Cliente.** Por leitura de código: `LocalExtractionReview` mostra o texto do 503, mantém o rascunho e mantém a chave de idempotência. "Nada foi salvo nesta tentativa" é verdade, porque antes do 503 só há leituras e o contador de cota. Nos links de exportação, o 503 mostra JSON cru, como o 404 de antes (D6, B-41).
+- **Achados.**
+  - TEST-RF11-01 (low): nenhum teste prende os cabeçalhos dos dois 503. Correção: 2 asserções de `cache-control`.
+  - DOC-RF11-02 (low): "Riscos" ainda cita `??`; a tabela da File List está partida; "Limites de verificação" está desatualizado.
+  - INFO-RF11-03 (low, aceito): o 503 consome cota, como o 503 do tutor.
+- **Não executado.** Banco real e RLS real, navegador, E2E, build, `check:predeploy`, CI, CodeRabbit.
+- `[AUTO-DECISION]` Status e Change Log não alterados → só a seção QA Results é da alçada do @qa nesta missão (reason: restrição explícita; o orquestrador muda para Done, que CONCERNS permite).
+- O texto de fechamento do REL-002 do gate ITER-004 está pronto em `closures_for_origin_gates` (não editado aqui).
+
+### Gate Status
+
+Gate: CONCERNS → docs/qa/gates/REL-FIX-011-falha-do-banco-ao-ler-o-pet-vira-503-na-exportacao-e-no-results-local.yml

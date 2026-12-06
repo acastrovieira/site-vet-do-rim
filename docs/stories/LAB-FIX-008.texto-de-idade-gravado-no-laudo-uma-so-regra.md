@@ -1,6 +1,6 @@
 # LAB-FIX-008 — Texto de idade gravado no laudo: uma só regra nas duas rotas, sem "0 anos e 4 meses"
 
-**Status:** Ready
+**Status:** InReview
 **Tipo:** correção de consistência de dado gravado (SDC) · **Data:** 2026-12-06 · **Validação:** GO 8/10 (@po, 2026-12-06; ver "Validação do @po")
 **Origem:** item B-19 de `docs/plano-conclusao-2026-12.md:79` ("Texto de idade gravado no laudo: `formatAge` duplicado em `exames-manuais/route.ts:29-34` e `results-local/route.ts:32-37` (vai para `paciente.idade` do resultado) usa regra diferente da tela: mostra "0 anos e 4 meses" e "0 anos e 0 meses", e idade nula vira texto vazio. Decidir se passa a usar `formatIdadePaciente` (LAB-FIX-004) e o que gravar quando não há idade; só laudos novos, sem reescrever os gravados. Primeiro passo: levantar onde `paciente.idade` é lido depois (PDF, tela, exportação)"; critério do plano: "Uma só regra nas duas rotas; teste do texto gravado para filhote, "1 ano" e idade ausente; laudos já gravados intactos"). Registrado pelo @po na validação da `LAB-FIX-004`, decisão D4 (`docs/stories/LAB-FIX-004.idade-do-pet-na-ficha-do-tutor.md`, "Decisões do @po" e linha B-19). Dependência cumprida: `LAB-FIX-004` Done (`formatIdadePaciente` em `web/src/lib/forms/paciente-form.ts:51-59`).
 **Executor:** @dev · **Gate:** @qa · **Estimativa:** P, 0,25 dia (decisão D6 do @po: o campo não tem leitor, a prova foi enxugada para 8 mutações e dois tempos; o rascunho propunha 0,5). Sem banco, sem migration, sem E2E, sem mudança de autorização, sem AC do dono (D7).
@@ -117,8 +117,8 @@ Fora da faixa do cadastro (meses >= 12, anos > 40, negativo) sai como está, sem
 
 Reescritos pelo @po na validação (D1 a D7). Dados sempre sintéticos (`Pet Sintetico`, `Tutor Sintetico`).
 
-- [ ] AC1. Existe **uma só** função que produz o texto de idade gravado, em `web/src/lib/lab/local-extraction/reviewed-result.ts` (D5), exportada, com assinatura `(anos: number | null | undefined, meses: number | null | undefined) => string`, cujo corpo é só `formatIdadePaciente(anos, meses) ?? ''` (D1, D2, D3), com `formatIdadePaciente` importada de `../../forms/paciente-form.ts` (import relativo com `.ts`, como o resto do arquivo). Nenhuma cópia da regra de plural ou de presença. Nome a critério do @dev (sugestão: `idadeParaLaudo`). Verificação: leitura do diff e AC2.
-- [ ] AC2. Teste da função (arquivo novo, sugestão `web/tests/unit/idade-gravada-no-laudo.test.ts`) com `assert.strictEqual` contra o esperado **escrito à mão** (nunca calculado com `formatIdadePaciente` nem com a cópia antiga), exatamente esta tabela, que é o que a tela mostra para os mesmos valores com `null` trocado por `''`:
+- [x] AC1. Existe **uma só** função que produz o texto de idade gravado, em `web/src/lib/lab/local-extraction/reviewed-result.ts` (D5), exportada, com assinatura `(anos: number | null | undefined, meses: number | null | undefined) => string`, cujo corpo é só `formatIdadePaciente(anos, meses) ?? ''` (D1, D2, D3), com `formatIdadePaciente` importada de `../../forms/paciente-form.ts` (import relativo com `.ts`, como o resto do arquivo). Nenhuma cópia da regra de plural ou de presença. Nome a critério do @dev (sugestão: `idadeParaLaudo`). Verificação: leitura do diff e AC2.
+- [x] AC2. Teste da função (arquivo novo, sugestão `web/tests/unit/idade-gravada-no-laudo.test.ts`) com `assert.strictEqual` contra o esperado **escrito à mão** (nunca calculado com `formatIdadePaciente` nem com a cópia antiga), exatamente esta tabela, que é o que a tela mostra para os mesmos valores com `null` trocado por `''`:
 
   | # | anos | meses | Texto gravado (literal) | Texto antigo (`formatAge`) |
   |---|---|---|---|---|
@@ -137,15 +137,15 @@ Reescritos pelo @po na validação (D1 a D7). Dados sempre sintéticos (`Pet Sin
   | 13 | null | 0 | `''` | `'0 meses'` |
 
   Fora da faixa do cadastro a função não valida nem converte: o texto é o de `formatIdadePaciente` (D9 da LAB-FIX-004, já travado em `web/tests/unit/paciente-form-idade-exibicao.test.ts:36-37`, por exemplo `-1` anos → `'-1 anos'`, `41` → `'41 anos'`). Esses casos **não** entram nesta tabela (já têm dono); colunas `integer` (`full_schema_setup.sql:93-94`) tornam valor não inteiro inalcançável pela rota.
-- [ ] AC3. `formatAge` deixa de existir nos dois arquivos (`exames-manuais/route.ts:29-34` e `results-local/route.ts:32-37`) e, nos dois, a linha `age:` (`:112` e `:165`) passa a chamar a função do AC1 com `pet.idade_anos, pet.idade_meses`, importada do `import` de `@/lib/lab/local-extraction/reviewed-result` que cada rota já tem (`exames-manuais/route.ts:16`; `results-local/route.ts:15-18`). O `git diff` de cada rota tem só: o nome acrescentado ao import, a remoção de `formatAge` e a linha `age:`. Guardrail de fonte mínimo no arquivo de teste do AC2 (`readFileSync` + `assert.match`/`doesNotMatch`): nenhuma das duas rotas contém `function formatAge` nem `idade_anos !== null`/`years !== null`, e cada uma contém exatamente uma chamada da função do AC1 com `pet.idade_anos, pet.idade_meses`.
-- [ ] AC4. **Texto gravado, nas duas rotas**, em testes novos (sem editar os existentes) de `web/tests/unit/api-handlers-lab.test.ts` (`exames-manuais`) e `web/tests/unit/api-handlers-laudos.test.ts` (`results-local`), lendo `p_result.paciente` nos argumentos da RPC como os testes existentes (`api-handlers-lab.test.ts:678-681`; `api-handlers-laudos.test.ts:665-668`), com `deepEqual` do objeto `paciente` inteiro: (a) **filhote** `idade_anos: 0`, `idade_meses: 4` → `idade: '4 meses'`; (b) **"1 ano"** `idade_anos: 1`, `idade_meses: 0` → `idade: '1 ano'`; (c) **idade ausente** `idade_anos: null`, `idade_meses: null` → `idade: ''`. São 6 casos. (a) e (b) **reprovam** na árvore atual (texto antigo `'0 anos e 4 meses'` e `'1 ano e 0 meses'`). (c) **é guarda de contrato**: a regra antiga já gravava `''` para nulo e nulo, então passa antes e depois; não conta como prova de que a mudança funciona, só de que o "ausente" continua `''`. Os testes existentes (`'7 anos e 1 mês'`, `'5 meses'`) seguem **sem alteração** e verdes. As RPCs gravam `p_result` sem transformar (`20261201120300_iter002_review_and_transactional_results.sql:330`, `save_local_laudo_result`; `:506`, `create_manual_lab_exam`), por isso o argumento da RPC é a prova do que fica gravado (D7).
-- [ ] AC5. **Laudos já gravados intactos.** O diff não contém migration, script, SQL, `UPDATE`, backfill nem rotina que reescreva `resultado_ia`; nada em `supabase/`; `npm run check:migrations` verde sem mudar o manifesto. Só laudos criados depois do merge usam a regra nova. Verificação: `git diff --name-only` e `npm run check:migrations`.
-- [ ] AC6. **Falha antes, passa depois**, em dois tempos, com saída registrada na story: (i) só os testes novos contra a árvore atual: o arquivo do AC2 falha ao carregar (export inexistente); nos dois arquivos de rota, (a) e (b) reprovam mostrando o texto antigo (`'0 anos e 4 meses'`, `'1 ano e 0 meses'`) e (c) passa (guarda de contrato, registrar assim, sem forçar falha); (ii) função implementada e rotas ligadas: tudo verde.
-- [ ] AC7. **Mutações mortas**, uma por vez, desfeitas com `git status --short` conferido depois de cada uma, em tabela (mutação, teste que pegou, resultado): M1 a função usa a regra antiga (`!== null`) em vez de delegar; M2 ausente devolve `null` (sem `?? ''`); M3 ausente devolve texto fixo (`'não informada'`); M4 a função passa `(meses, anos)` a `formatIdadePaciente`; M5 argumentos trocados (`pet.idade_meses, pet.idade_anos`) em `exames-manuais`; M6 idem em `results-local`; M7 uma das rotas volta à `formatAge` local; M8 uma das rotas grava `''` fixo. Mutações internas de `formatIdadePaciente` (plural, separador, ordem) ficam fora: já são da LAB-FIX-004. Mutação viva: o @dev registra o motivo e o @qa decide.
-- [ ] AC8. **Sem efeito colateral; invariantes 1, 2, 3 e 7 intactas.** `git diff --name-only` lista só os arquivos da File List; nada em `supabase/` (incluindo `supabase/functions/parse-laudo/`), `web/src/proxy.ts`, `web/src/lib/server-authorization.ts`, `web/src/lib/supabase/`, `web/tests/e2e/` nem `web/tests/unit/guardrails/`. Nas duas rotas o diff não altera a chamada de `authorizeClinicalRoute`, os `.eq('clinic_id', ...)`, o ponto de `createServiceClient()`, os `console.error` nem a ordem das gravações; `git diff <base>...HEAD | grep '^+.*console\.'` vazio. Sem PII em teste, log ou registro.
-- [ ] AC9. **Nenhuma regra clínica muda.** Nenhum rótulo novo, faixa etária, conversão de meses em anos ou validação; o texto só passa a seguir a convenção que a tela já usa. Verificação: leitura do diff.
+- [x] AC3. `formatAge` deixa de existir nos dois arquivos (`exames-manuais/route.ts:29-34` e `results-local/route.ts:32-37`) e, nos dois, a linha `age:` (`:112` e `:165`) passa a chamar a função do AC1 com `pet.idade_anos, pet.idade_meses`, importada do `import` de `@/lib/lab/local-extraction/reviewed-result` que cada rota já tem (`exames-manuais/route.ts:16`; `results-local/route.ts:15-18`). O `git diff` de cada rota tem só: o nome acrescentado ao import, a remoção de `formatAge` e a linha `age:`. Guardrail de fonte mínimo no arquivo de teste do AC2 (`readFileSync` + `assert.match`/`doesNotMatch`): nenhuma das duas rotas contém `function formatAge` nem `idade_anos !== null`/`years !== null`, e cada uma contém exatamente uma chamada da função do AC1 com `pet.idade_anos, pet.idade_meses`.
+- [x] AC4. **Texto gravado, nas duas rotas**, em testes novos (sem editar os existentes) de `web/tests/unit/api-handlers-lab.test.ts` (`exames-manuais`) e `web/tests/unit/api-handlers-laudos.test.ts` (`results-local`), lendo `p_result.paciente` nos argumentos da RPC como os testes existentes (`api-handlers-lab.test.ts:678-681`; `api-handlers-laudos.test.ts:665-668`), com `deepEqual` do objeto `paciente` inteiro: (a) **filhote** `idade_anos: 0`, `idade_meses: 4` → `idade: '4 meses'`; (b) **"1 ano"** `idade_anos: 1`, `idade_meses: 0` → `idade: '1 ano'`; (c) **idade ausente** `idade_anos: null`, `idade_meses: null` → `idade: ''`. São 6 casos. (a) e (b) **reprovam** na árvore atual (texto antigo `'0 anos e 4 meses'` e `'1 ano e 0 meses'`). (c) **é guarda de contrato**: a regra antiga já gravava `''` para nulo e nulo, então passa antes e depois; não conta como prova de que a mudança funciona, só de que o "ausente" continua `''`. Os testes existentes (`'7 anos e 1 mês'`, `'5 meses'`) seguem **sem alteração** e verdes. As RPCs gravam `p_result` sem transformar (`20261201120300_iter002_review_and_transactional_results.sql:330`, `save_local_laudo_result`; `:506`, `create_manual_lab_exam`), por isso o argumento da RPC é a prova do que fica gravado (D7).
+- [x] AC5. **Laudos já gravados intactos.** O diff não contém migration, script, SQL, `UPDATE`, backfill nem rotina que reescreva `resultado_ia`; nada em `supabase/`; `npm run check:migrations` verde sem mudar o manifesto. Só laudos criados depois do merge usam a regra nova. Verificação: `git diff --name-only` e `npm run check:migrations`.
+- [x] AC6. **Falha antes, passa depois**, em dois tempos, com saída registrada na story: (i) só os testes novos contra a árvore atual: o arquivo do AC2 falha ao carregar (export inexistente); nos dois arquivos de rota, (a) e (b) reprovam mostrando o texto antigo (`'0 anos e 4 meses'`, `'1 ano e 0 meses'`) e (c) passa (guarda de contrato, registrar assim, sem forçar falha); (ii) função implementada e rotas ligadas: tudo verde.
+- [x] AC7. **Mutações mortas**, uma por vez, desfeitas com `git status --short` conferido depois de cada uma, em tabela (mutação, teste que pegou, resultado): M1 a função usa a regra antiga (`!== null`) em vez de delegar; M2 ausente devolve `null` (sem `?? ''`); M3 ausente devolve texto fixo (`'não informada'`); M4 a função passa `(meses, anos)` a `formatIdadePaciente`; M5 argumentos trocados (`pet.idade_meses, pet.idade_anos`) em `exames-manuais`; M6 idem em `results-local`; M7 uma das rotas volta à `formatAge` local; M8 uma das rotas grava `''` fixo. Mutações internas de `formatIdadePaciente` (plural, separador, ordem) ficam fora: já são da LAB-FIX-004. Mutação viva: o @dev registra o motivo e o @qa decide.
+- [x] AC8. **Sem efeito colateral; invariantes 1, 2, 3 e 7 intactas.** `git diff --name-only` lista só os arquivos da File List; nada em `supabase/` (incluindo `supabase/functions/parse-laudo/`), `web/src/proxy.ts`, `web/src/lib/server-authorization.ts`, `web/src/lib/supabase/`, `web/tests/e2e/` nem `web/tests/unit/guardrails/`. Nas duas rotas o diff não altera a chamada de `authorizeClinicalRoute`, os `.eq('clinic_id', ...)`, o ponto de `createServiceClient()`, os `console.error` nem a ordem das gravações; `git diff <base>...HEAD | grep '^+.*console\.'` vazio. Sem PII em teste, log ou registro.
+- [x] AC9. **Nenhuma regra clínica muda.** Nenhum rótulo novo, faixa etária, conversão de meses em anos ou validação; o texto só passa a seguir a convenção que a tela já usa. Verificação: leitura do diff.
 - AC10. **Removido pelo @po (D7).** O rascunho pedia ao dono uma consulta somente leitura em staging. Não há leitor do campo, as RPCs gravam `p_result` sem transformar e o AC4 já prova o argumento enviado; uma consulta ao banco real não acrescenta prova proporcional ao custo e ao risco. Não há AC do dono nesta story.
-- [ ] AC11. Gate de saída na raiz: `npm run lint`, `npm run typecheck` e `npm test` verdes, com a contagem de testes antes e depois registrada (o total cresce; nenhum teste existente some).
+- [x] AC11. Gate de saída na raiz: `npm run lint`, `npm run typecheck` e `npm test` verdes, com a contagem de testes antes e depois registrada (o total cresce; nenhum teste existente some).
 
 ## Definição de pronto
 
@@ -308,9 +308,107 @@ Padrões, em `web/src`, `supabase/` (migrations, tests, functions) e, por `git g
 
 Nenhuma linha nova (B-44 não usada).
 
+## File List (realizada)
+
+`git diff --name-only 91ee2e1` depois do commit da story lista exatamente estes 7 arquivos, os mesmos da File List prevista:
+
+| Arquivo | Mudança |
+|---|---|
+| `web/src/lib/lab/local-extraction/reviewed-result.ts` | `idadeParaLaudo` exportada (`:169`), corpo `formatIdadePaciente(anos, meses) ?? ''`; import relativo `../../forms/paciente-form.ts` |
+| `web/src/app/api/lab/pacientes/[petId]/exames-manuais/route.ts` | `idadeParaLaudo` no import existente (`:16`); `formatAge` removida; `age:` (`:105`) |
+| `web/src/app/api/laudos/[id]/results-local/route.ts` | `idadeParaLaudo` no import existente (`:17`); `formatAge` removida; `age:` (`:159`) |
+| `web/tests/unit/idade-gravada-no-laudo.test.ts` | novo: contagem da tabela, 13 casos literais (AC2), guardrail de fonte das duas rotas (AC3) |
+| `web/tests/unit/api-handlers-lab.test.ts` | 3 testes novos no fim do arquivo (`:753` em diante); nenhum existente alterado |
+| `web/tests/unit/api-handlers-laudos.test.ts` | 3 testes novos no fim do arquivo (`:820` em diante); nenhum existente alterado |
+| `docs/stories/LAB-FIX-008.texto-de-idade-gravado-no-laudo-uma-so-regra.md` | Status, checkboxes, File List, registro do @dev |
+
+## Dev Agent Record (@dev, Dex, 2026-12-06)
+
+Worktree `wt-b19`, branch `local/b19`, base `91ee2e1`. Node `v22.23.5`. Commits: `87baede` (testes, vermelho), `205db27` (correção), e o desta atualização da story. Saídas completas no scratchpad da sessão (`dev-b19/`), fora do repositório.
+
+- `[AUTO-DECISION]` Nome da função → `idadeParaLaudo` (reason: sugestão do AC1 e do Q5; nome a critério do @dev).
+- `[AUTO-DECISION]` Casos de rota como 3 testes separados por arquivo, gerados de uma tabela, cada um sobrescrevendo só `idade_anos`/`idade_meses` do pet da fixture existente (`manualPet()`, `localTables()`) → um nome de teste por caso na saída (reason: o tempo (i) precisa mostrar (a) e (b) reprovando e (c) passando separadamente).
+- `[AUTO-DECISION]` O arquivo do AC2 tem 16 testes: 1 de contagem da tabela, 13 casos e 2 de guardrail (um por rota) (reason: o mesmo padrão de `paciente-form-idade-exibicao.test.ts`).
+- Mudança de ordem de import em `reviewed-result.ts`: o import novo entra depois de `canonical-observation.ts`; lint verde.
+- `git log` das duas rotas conferido antes de começar: últimos commits `344a10c` (REL-FIX-011) e `e1e1e31` (LAB-FIX-003); nenhum toca `formatAge`.
+
+### Medições
+
+**Tempo (i): testes novos contra a árvore de `91ee2e1`** (comando por arquivo, de `web/`: `node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --test --test-reporter=spec tests/unit/<arquivo>`; nos de rota com `--test-name-pattern='LAB-FIX-008'`):
+
+```
+idade-gravada-no-laudo.test.ts  (exit 1; tests 1, pass 0, fail 1)
+SyntaxError: The requested module '../../src/lib/lab/local-extraction/reviewed-result.ts' does not provide an export named 'idadeParaLaudo'
+
+api-handlers-lab.test.ts  (exit 1; tests 3, pass 1, fail 2)
+✖ POST exames-manuais [LAB-FIX-008 AC4] (a) filhote: (0, 4) grava idade '4 meses'
+    actual: { ..., idade: '0 anos e 4 meses', ... }
+✖ POST exames-manuais [LAB-FIX-008 AC4] (b) "1 ano": (1, 0) grava idade '1 ano'
+    actual: { ..., idade: '1 ano e 0 meses', ... }
+✔ POST exames-manuais [LAB-FIX-008 AC4] (c) idade ausente: (null, null) grava idade ''
+
+api-handlers-laudos.test.ts  (exit 1; tests 3, pass 1, fail 2)
+✖ POST /api/laudos/[id]/results-local [LAB-FIX-008 AC4] (a) filhote: (0, 4) grava idade '4 meses'
+    actual: { ..., idade: '0 anos e 4 meses', ... }
+✖ POST /api/laudos/[id]/results-local [LAB-FIX-008 AC4] (b) "1 ano": (1, 0) grava idade '1 ano'
+    actual: { ..., idade: '1 ano e 0 meses', ... }
+✔ POST /api/laudos/[id]/results-local [LAB-FIX-008 AC4] (c) idade ausente: (null, null) grava idade ''
+```
+
+O caso (c) passa antes da mudança: é **guarda de contrato** (a regra antiga já gravava `''` para nulo e nulo), não prova da mudança. Os dois arquivos de rota inteiros, no mesmo tempo: tests 78, pass 74, fail 4 (só os quatro (a)/(b) acima); os testes existentes, inclusive `'7 anos e 1 mês'` e `'5 meses'`, passam.
+
+**Tempo (ii): função implementada e rotas ligadas.** `idade-gravada-no-laudo.test.ts`: tests 16, pass 16, fail 0 (exit 0). Os dois arquivos de rota inteiros: tests 78, pass 78, fail 0 (exit 0); os 6 casos `[LAB-FIX-008 AC4]` com `✔`.
+
+**Mutações (AC7)**, aplicadas uma por vez sobre `205db27`, rodando os três arquivos de teste (94 testes), desfeitas com `git checkout --` e com `git status --short` vazio depois de cada uma:
+
+| # | Mutação | Testes que pegaram | Resultado |
+|---|---|---|---|
+| M1 | corpo de `idadeParaLaudo` com a regra antiga (presença por `!== null`/`!== undefined`, plural só no 1, `join(' e ')`) | casos 1, 2, 3, 4, 12, 13 da função; (a) e (b) nas duas rotas (10 falhas) | morta |
+| M2 | `return formatIdadePaciente(anos, meses) as string` (sem `?? ''`, devolve `null`) | casos 3, 11, 12, 13 da função; (c) nas duas rotas (6 falhas) | morta |
+| M3 | `?? 'não informada'` | casos 3, 11, 12, 13 da função; (c) nas duas rotas (6 falhas) | morta |
+| M4 | `formatIdadePaciente(meses, anos)` | casos 1, 2, 4 a 10 da função; (a) e (b) e o caminho feliz existente nas duas rotas (15 falhas) | morta |
+| M5 | `idadeParaLaudo(pet.idade_meses, pet.idade_anos)` em `exames-manuais` | guardrail de `exames-manuais`; (a), (b) e caminho feliz existente de `exames-manuais` (4 falhas) | morta |
+| M6 | idem em `results-local` | guardrail de `results-local`; (a), (b) e caminho feliz existente de `results-local` (4 falhas) | morta |
+| M7 | `exames-manuais` volta à `formatAge` local (função recolocada, `age: formatAge(...)`) | guardrail de `exames-manuais`; (a) e (b) de `exames-manuais` (3 falhas) | morta |
+| M8 | `results-local` grava `age: ''` fixo | guardrail de `results-local`; (a), (b) e caminho feliz existente de `results-local` (4 falhas) | morta |
+
+Nenhuma mutação viva. M7 foi aplicada só em `exames-manuais` e M8 só em `results-local` (o AC pede "uma das rotas"); o guardrail e os casos (a)/(b) são simétricos nas duas.
+
+**Gate (raiz do worktree):**
+
+| Comando | Resultado |
+|---|---|
+| `npm run lint` | exit 0 (`eslint src/ scripts/ tests/`, sem aviso) |
+| `npm run typecheck` | exit 0 (`tsc --noEmit`) |
+| `npm test` em `91ee2e1` (antes) | tests 1076, pass 1076, fail 0; piso de cobertura OK (3 execuções) |
+| `npm test` em `205db27` (depois) | tests 1098, pass 1098, fail 0; piso de cobertura OK (3 execuções). +22 = 16 do arquivo novo + 6 de rota; nenhum teste sumiu |
+| `npm run check:migrations` | exit 0: `Migration integrity PASS: 45 active file(s), SHA-256 raw bytes, 7 disclosed transition(s).`; manifesto inalterado |
+
+**Cobertura de `src/lib/**`** (linha do resumo do `npm test`; arquivos carregados, linhas, branches, funções), 3 execuções idênticas de cada lado, só registro:
+
+| Execução | Árvore | Arquivos | Linhas | Branches | Funções |
+|---|---|---|---|---|---|
+| antes 1 | `91ee2e1` | 82/88 | 93.20% | 93.17% | 93.80% |
+| antes 2 | `91ee2e1` | 82/88 | 93.20% | 93.17% | 93.80% |
+| antes 3 | `91ee2e1` | 82/88 | 92.38% | 92.29% | 92.38% |
+| depois 1 | `205db27` | 82/88 | 93.21% | 93.18% | 93.81% |
+| depois 2 | `205db27` | 82/88 | 93.21% | 93.18% | 93.81% |
+| depois 3 | `205db27` | 82/88 | 93.21% | 93.18% | 93.81% |
+
+A execução "antes 3" deu números menores que as duas anteriores na mesma árvore, sem mudança de código; a causa não foi investigada.
+
+**AC5 e AC8:** `git diff --name-only 91ee2e1` só com os 7 arquivos da File List; nada em `supabase/` (`git diff 91ee2e1 -- supabase` vazio); `git diff 91ee2e1...HEAD | grep -c '^+.*console\.'` = 0. O diff das rotas contém só o nome no import, a remoção de `formatAge` e a linha `age:` (autorização, `.eq('clinic_id', ...)`, `createServiceClient()`, `console.error` e ordem das gravações sem mudança). Fixtures só com `Pet Sintetico`/`Tutor Sintetico`.
+
+### Não executado
+
+- CodeRabbit (só no WSL do dono).
+- E2E (fora de escopo); build de produção (`npm run build`) e `npm run check:predeploy`.
+- Nenhuma consulta a banco (staging ou produção); nada de leitores fora do repositório conferido.
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |
 |---|---|---|---|
 | 2026-12-06 | 0.1 | Rascunho criado a partir do B-19. Status: Draft | @sm (River) |
 | 2026-12-06 | 0.2 | Validada: GO 8/10, Status Ready. D0 a D7 (fazer pequeno; delega a `formatIdadePaciente`; `''` para ausente e 0 e 0; em `reviewed-result.ts`; 0,25 d; AC do dono removido). Busca própria confirma: nenhum leitor de `paciente.idade`. ACs reescritos (tabela literal, caso nulo como guarda de contrato, M1 a M8, dois tempos); risco do hash de idempotência acrescentado | @po (Pax) |
+| 2026-12-06 | 0.3 | Implementada: `idadeParaLaudo` em `reviewed-result.ts`, `formatAge` removida das duas rotas; 13 casos da função, guardrail e 6 casos de rota; dois tempos registrados; M1 a M8 mortas; 1076 → 1098 testes. Status: InReview | @dev (Dex) |

@@ -304,3 +304,20 @@ not_executed:
 next_steps:
   - '@devops: abrir o PR só da B-44 e registrar a linha de src/lib/** do CI (cnd-1).'
   - 'Orquestrador: Status → Done depois do merge com a cnd-1 cumprida; levar TEST-RF13-01 e TEST-RF13-02 para o próximo item que reabrir coverage-floor.test.ts (ou para a B-45) e o RISK-RF13-03 para a medição da B-45.'
+
+apos_o_gate:
+  data: '2026-12-06'
+  registrado_por: 'orquestrador (@devops), antes do PR'
+  TEST-RF13-01: >-
+    Fechado com o teste 'REL-FIX-013: H e F são comparados como número, não como texto ("10" contra "9")' em
+    web/tests/unit/coverage-floor.test.ts: maior H com dois dígitos contra um dígito e desempate por F com dois
+    dígitos, nas duas ordens. Conferido: comparar H como texto e comparar F como texto no desempate fazem o teste
+    novo falhar; revertidas, árvore limpa.
+  TEST-RF13-02: >-
+    Fechado com o teste 'REL-FIX-013: registro repetido com menos ou com mais linhas DA do que o LF também é
+    recusado' no mesmo arquivo, nas duas ordens. Conferido: recusar só com zero DA, só com menos DA que LF e só com
+    mais DA que LF fazem pelo menos um teste falhar; revertidas, árvore limpa.
+  nota: >-
+    Só inserções no arquivo de teste (19 de 19 no arquivo). Nenhum código do verificador mudou depois do gate. O
+    campo status dos achados acima fica como o @qa escreveu; este bloco é o registro do fechamento. RISK-RF13-03 e
+    cnd-1 seguem: a linha de src/lib/** do CI do PR entra no bloco post_merge, e a medição no CI fica na B-45.

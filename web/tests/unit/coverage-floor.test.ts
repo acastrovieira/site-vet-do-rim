@@ -407,6 +407,36 @@ test('REL-FIX-013 AC8: registro repetido com DA incoerente com LF é recusado; D
   assert.equal(united?.LH, 2)
 })
 
+// Depois do gate (achados TEST-RF13-01 e TEST-RF13-02).
+test('REL-FIX-013: H e F são comparados como número, não como texto ("10" contra "9")', () => {
+  const parseBoth = (a: string, b: string) => [parseLcov(`${a}\n${b}`, webRoot), parseLcov(`${b}\n${a}`, webRoot)]
+
+  // Maior H com dois dígitos: como texto, "9" venceria "10".
+  const a1 = detailedRecord('src/lib/a.ts', { LF: 2, LH: 1, FNF: 20, FNH: 9, BRF: 100, BRH: 9, da: da(2, [1]) })
+  const a2 = detailedRecord('src/lib/a.ts', { LF: 2, LH: 1, FNF: 30, FNH: 10, BRF: 12, BRH: 10, da: da(2, [1]) })
+  for (const records of parseBoth(a1, a2)) {
+    assert.deepEqual(records.get('src/lib/a.ts'), { file: 'src/lib/a.ts', LF: 2, LH: 1, BRF: 12, BRH: 10, FNF: 30, FNH: 10 })
+  }
+
+  // Empate em H, desempate por F com dois dígitos: como texto, "9" venceria "10".
+  const b1 = detailedRecord('src/lib/a.ts', { LF: 2, LH: 1, FNF: 9, FNH: 5, BRF: 10, BRH: 5, da: da(2, [1]) })
+  const b2 = detailedRecord('src/lib/a.ts', { LF: 2, LH: 1, FNF: 10, FNH: 5, BRF: 9, BRH: 5, da: da(2, [1]) })
+  for (const records of parseBoth(b1, b2)) {
+    assert.deepEqual(records.get('src/lib/a.ts'), { file: 'src/lib/a.ts', LF: 2, LH: 1, BRF: 10, BRH: 5, FNF: 10, FNH: 5 })
+  }
+})
+
+test('REL-FIX-013: registro repetido com menos ou com mais linhas DA do que o LF também é recusado', () => {
+  const coherent = detailedRecord('src/lib/a.ts', { LF: 3, LH: 1, da: da(3, [1]) })
+  const fewer = detailedRecord('src/lib/a.ts', { LF: 3, LH: 1, da: da(2, [1]) })
+  const more = detailedRecord('src/lib/a.ts', { LF: 3, LH: 1, da: da(4, [1]) })
+  for (const odd of [fewer, more]) {
+    for (const lcov of [`${coherent}\n${odd}`, `${odd}\n${coherent}`]) {
+      assert.throws(() => parseLcov(lcov, webRoot), /src\/lib\/a\.ts tem registros repetidos/)
+    }
+  }
+})
+
 test('AC3: o verificador sai com código != 0 abaixo do piso e com lcov ausente', () => {
   const scratch = mkdtempSync(join(tmpdir(), 'coverage-floor-cli-'))
   try {

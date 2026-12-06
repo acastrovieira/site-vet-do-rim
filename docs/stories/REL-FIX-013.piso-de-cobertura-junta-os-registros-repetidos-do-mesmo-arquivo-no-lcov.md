@@ -355,6 +355,8 @@ Script: `/tmp/claude-0/s/414586641564/scratchpad/dev-b44/mutate.mjs` (substitui�
 |---|---|
 | `web/scripts/lib/coverage-floor.mjs` | `parseLcov` agrupa por arquivo e junta registros repetidos (`mergeRepeatedRecords`, `pickLargestHit`); recusa `DA` incoerente com `LF` em registro repetido |
 | `web/tests/unit/coverage-floor.test.ts` | 5 testes novos (AC1, AC2, AC3, AC5, AC8) e helpers `detailedRecord`, `da`, `permutations`; testes existentes sem edição |
+| `web/tests/unit/coverage-floor.test.ts` | Depois do gate (orquestrador): 2 testes novos, só inserções, que fecham `TEST-RF13-01` (H e F comparados como número) e `TEST-RF13-02` (recusa com menos e com mais `DA` do que `LF`); registro no bloco `apos_o_gate` do gate |
+| `docs/qa/gates/REL-FIX-013-piso-de-cobertura-junta-os-registros-repetidos-do-mesmo-arquivo-no-lcov.yml` | Criado (@qa, `bfffbff`): CONCERNS sem bloqueio; bloco `apos_o_gate` do orquestrador |
 | `docs/stories/REL-FIX-013.piso-de-cobertura-junta-os-registros-repetidos-do-mesmo-arquivo-no-lcov.md` | Status, tarefas, Medições, Dev Agent Record, File List, Change Log |
 
 ## Registro do @sm

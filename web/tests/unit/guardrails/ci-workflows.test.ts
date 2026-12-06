@@ -391,4 +391,23 @@ test('REL-FIX-006 (AC8): e2e-cross-browser sobe o rastro do Playwright quando al
   ]) {
     assert.ok(expression.includes(branch), `${where}: o if: do upload precisa do ramo ${branch}; hoje: ${condition}`)
   }
+  // TEST-RF6-01 (gate): procurar cada ramo como trecho deixava passar `||` no lugar de `&&`,
+  // `&& false` e ramos escondidos em comentário de fim de linha. A expressão inteira é comparada
+  // por igualdade (espaços normalizados); mudar a condição exige mudar este texto de propósito.
+  assert.equal(
+    expression.replace(/\s+/g, ' '),
+    "!cancelled() && (steps.summary.outputs.failed_attempts == 'true' || steps.smoke.outcome == 'failure' || steps.summary.outcome == 'failure')",
+    `${where}: a condição do upload do rastro mudou; hoje: ${condition}`,
+  )
+  // TEST-RF6-03 (gate): o path tem exatamente os dois diretórios (um nome parecido passava).
+  assert.deepEqual(
+    path.split('\n').map((line) => line.trim()).filter((line) => line && line !== '|'),
+    ['web/test-results', 'web/playwright-report'],
+    `${where}: o path do upload do rastro precisa ser exatamente web/test-results e web/playwright-report`,
+  )
+  // D4 = B da story: o job e2e-public fica como estava (um upload, só em falha).
+  const publicUploads = jobBlock('e2e-public').split(/\n {6}- /).slice(1)
+    .filter((step) => /^ {8}uses: actions\/upload-artifact@[0-9a-f]{40}\b/m.test(step))
+  assert.equal(publicUploads.length, 1, 'ci.yml, job e2e-public: o upload do rastro da REL-FIX-006 não entra neste job (D4 = B)')
+  assert.match(publicUploads[0], /^ {8}if: failure\(\)$/m, 'ci.yml, job e2e-public: o upload existente continua só em falha')
 })

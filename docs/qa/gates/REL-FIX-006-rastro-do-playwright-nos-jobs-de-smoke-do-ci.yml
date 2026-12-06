@@ -201,7 +201,11 @@ issues:
     category: tests
     owner: '@dev (guardrail) e @devops (ci.yml não muda)'
     blocking: false
-    status: open
+    status: closed
+    closed_note: >-
+      Corrigido depois do gate, só no guardrail (ci.yml intacto): a expressão do if: do upload é comparada por
+      igualdade com o texto exato (espaços normalizados). Conferido pelo orquestrador, não pelo @qa: as mutações
+      QA-a, QA-l, QA-m e QA-n deste gate, reaplicadas uma a uma, passam a falhar (23 de 24); base 24 de 24.
     description: >-
       O guardrail do AC8 confere a condição do upload por startsWith('!cancelled()') e includes() de cada ramo, sobre a
       linha crua. Sobrevivem: troca de && por || (QA-l: o upload passa a rodar em todo run verde e, como
@@ -233,6 +237,10 @@ issues:
     owner: '@dev'
     blocking: false
     status: open
+    partial_note: >-
+      Fechadas depois do gate, no mesmo commit do TEST-RF6-01 e conferidas pelo orquestrador (não pelo @qa): QA-c2
+      (o path é comparado por igualdade com os dois diretórios) e QA-f (o job e2e-public precisa ter exatamente um
+      upload, só em falha). Continuam vivas e aceitas: QA-d e QA-h, no script de resumo.
     description: >-
       Lacunas de teste sobreviventes: (QA-d) failed_attempts=true quando só há teste pulado (nenhum teste combina pulado
       com GITHUB_OUTPUT; no smoke de hoje não há pulado, no E2E Public há 4, mas lá ninguém lê a saída); (QA-h)

@@ -273,6 +273,38 @@ Worktree `local/b15`, base `9a59f18`. Commits: `65004b8` test, `57aa261` feat (f
 
 **Não executado.** Página real em navegador com sessão e banco (AC10, dono, A-09); renderização de `LabEvolutionTable` e da página (AC5(e) só por leitura); contraste calculado; CodeRabbit (só existe no WSL do dono); reexecução de `npm test` na base `9a59f18`.
 
+## QA Results
+
+### Gate do @qa (Quinn), 2026-12-06: CONCERNS (sem bloqueio)
+
+Gate: `docs/qa/gates/LAB-FIX-005-aviso-na-tela-do-paciente-laudo-concluido-ilegivel.yml`. Revisado em `c1b79c2`, base `9a59f18`. O @qa não alterou Status, checkboxes nem ACs (missão limitada a esta seção). Tudo refeito de forma independente, com scripts descartáveis fora do repositório; árvore limpa ao fim.
+
+| Prova | Resultado |
+|---|---|
+| Antes, tempo (i): testes novos sobre a base `9a59f18` (worktree descartável) | Os dois arquivos falham ao carregar: falta `countUnreadableLaudos` e `PATIENT_LAUDO_WINDOW` (pass 0, fail 1 cada) |
+| Tempo (ii): `57aa261` | `lab-laudo-ilegivel-aviso` 11 pass / 2 fail, exatamente os guardrails AC4 e AC5(d); `lab-export-selection` 8/8 |
+| Depois: cabeça | Testes alvo + `guardrails/rotas-e-autorizacao`: 50/50 |
+| Controle do AC5 na base | `transformLaudosToEvolution` da base lança com `items:[null]` (`reading 'parametro'`) e com `observation:{}` (`reading 'printedUnit'`); nulo e texto não lançam |
+| Tabela com legíveis, base × cabeça | Saída idêntica (`JSON.stringify`) para 7 laudos legíveis ou de outros status, com e sem os 5 ilegíveis misturados e filtrados; o filtro tira exatamente os 5 |
+| Componente renderizado (0, 1, 3) | 0 → `""` (inclusive legíveis, `{}`, `items:'x'` e ilegíveis em outros status); 1 → `role="note"` + texto singular literal; 3 → plural literal; sem `alert`/`status`/`aria-live`; sem id, nome de arquivo nem tipo de exame |
+| Contraste (helper `contrast.ts`, tokens reais) | Claro 6,83:1; escuro 9,88:1 (composição em sRGB, aproximação) |
+| Mutações (30) | 26 mortas: Q1 a Q14, Q16 a Q20, Q5b, Q7a, Q7c, Q12b, QT1, QT2, QX3. Vivas: Q7b (“50” fixo só no plural), Q15 (`console.error`, só o grep do AC8 pega), QX1 (`{false && <linha exata>}`), QX2 (`className="hidden"`) |
+| Gate de saída | `lint` 0, `typecheck` 0, `npm test` 1051/1051 com piso OK; base 1035/1035 (refeita pelo @qa); nenhum nome de teste da base sumiu; `check:migrations` PASS |
+| Escopo e invariantes | Diff só na File List; única mudança de consulta `.limit(50)` → `.limit(PATIENT_LAUDO_WINDOW)`; 0 `console.` e 0 `skip`/`only`/`timeout`/`retries` novos; guardrail do literal `'concluido'` continua valendo (QX3 morta) |
+
+**Achados.**
+- **EVID-LF5-01 (medium, open, dono):** a ficha real não foi vista; o aviso na página e a ficha que não cai estão provados só por função, componente isolado e guardrail de fonte. AC10 na A-09.
+- **TEST-LF5-01 (low, open):** o caso de janela 7 só existe no singular; “50” fixo no texto plural passa (Q7b). Correção sugerida ao @dev: uma asserção `patientLaudosUnreadableNotice(2, 7)` contra o literal plural. Não bloqueia.
+- **TEST-LF5-02 (low, accepted):** a ligação página → aviso é guardrail de texto; burlas deliberadas (QX1, QX2) passam. As formas naturais morrem.
+- **TEST-LF5-03 (low, accepted):** `console.*` nesses arquivos só é barrado pelo grep do AC8 no momento da entrega (sem regra `no-console`). Suficiente para esta story; guardrail opcional.
+- **INFO-LF5-04 (info):** contraste e `role="note"` conferidos.
+
+**Números do @dev.** Batem: 1051 testes (16 novos), três tempos, Q1 a Q20 como registradas. A base 1035, que o @dev não refez, foi confirmada pelo @qa. A nota sobre a Q7 (“um número diferente de 50 também seria pego”) vale só para o singular (TEST-LF5-01).
+
+**Não executado.** AC10 (página com sessão e banco); renderização da página e de `LabEvolutionTable`; build de produção (registro do @dev); leitor de tela, celular e navegador; CI da branch; CodeRabbit (só no WSL do dono).
+
+**Próximos passos.** Orquestrador: Status → Done (CONCERNS permite) e plano/STATUS.md; depois do merge, as anotações de `closures_for_origin_gates` no gate da `LAB-FIX-003` (REQ-001-UI) e da ITER-004 (REQ-001). @dev, opcional: TEST-LF5-01. Dono: AC10 na A-09.
+
 ## File List
 
 | Arquivo | Mudança |

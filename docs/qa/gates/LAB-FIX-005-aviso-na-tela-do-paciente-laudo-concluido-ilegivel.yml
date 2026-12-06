@@ -1,0 +1,273 @@
+schema: 1
+storyId: LAB-FIX-005
+story: 'LAB-FIX-005'
+title: 'Aviso na tela do paciente quando há laudo concluído que não pôde ser lido, e tabela evolutiva protegida contra esses laudos (B-15)'
+verdict: CONCERNS
+gate: CONCERNS
+scope: technical
+iteration: 1
+status_reason: >-
+  O predicado único (isUnreadableConcluidoLaudo), a contagem, o filtro da tabela, o texto e o componente estão
+  corretos e bem provados: o @qa refez o antes/depois numa árvore descartável da base 9a59f18 (os testes novos
+  falham ao carregar por falta das exportações; no commit intermediário 57aa261 só os dois guardrails da página
+  reprovam; na cabeça tudo passa), confirmou que o controle do AC5 é real na base (a tabela lança com
+  items:[null] e com observation:{}), renderizou o componente com 0, 1 e 3 laudos ilegíveis e conferiu o HTML, e
+  mostrou que transformLaudosToEvolution dá saída idêntica à da base para laudos legíveis. Das 30 mutações
+  rodadas (Q1 a Q20 e 10 variantes), 26 morreram; vivas: Q7b (low, "50" fixo só no texto plural), Q15
+  (console.error, pega só pelo grep do AC8), QX1 e QX2 (burlas deliberadas do guardrail de fonte). lint 0,
+  typecheck 0, npm test 1051/1051 (base 1035/1035 reexecutada pelo @qa; nenhum teste sumiu), check:migrations
+  PASS. CONCERNS, e não PASS, porque a ficha real com sessão e banco não foi vista (AC10, dono, A-09): o aviso na
+  página e o fato de a ficha não cair com laudo ilegível estão provados só por função pura, renderização do
+  componente isolado e guardrail de fonte. Nenhum achado bloqueia o Done.
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-06T17:01:56Z'
+base: 9a59f18
+head: c1b79c2
+branch: 'local/b15 (não enviada)'
+commits_reviewed: >-
+  65004b8 (testes), 57aa261 (funções, texto e componente), 746bb9f (ligação na página), c1b79c2 (story).
+  git diff --name-only 9a59f18..HEAD: a story e os 6 arquivos da File List; nada em supabase/, web/src/app/api/,
+  web/src/proxy.ts, web/src/lib/server-authorization.ts, .github/, web/tests/e2e/, web/tests/e2e-groups.json nem
+  web/tests/unit/guardrails/.
+story_status_transition: >-
+  [AUTO-DECISION] CONCERNS permite InReview -> Done pela regra de ciclo de vida, mas a missão limita o @qa à seção
+  QA Results; o @qa NÃO mudou Status, checkboxes nem ACs (como nos gates da LAB-FIX-003 e LAB-FIX-004).
+
+environment:
+  worktree: 'local/b15 em c1b79c2 (árvore limpa antes e depois de cada mutação e ao final)'
+  base_tree: >-
+    git worktree descartável em 9a59f18 dentro do diretório de rascunho do @qa (fora do repositório), com
+    web/node_modules ligado por symlink ao do worktree; o commit intermediário 57aa261 foi verificado no mesmo
+    worktree descartável.
+  node: 'v22.23.5; testes alvo com node --experimental-strip-types --test (em web/)'
+  scripts: 'Todos descartáveis, no diretório de rascunho do @qa; nenhum arquivo de produto ou de teste editado.'
+
+reproduction:
+  before_after:
+    tempo_i_base_9a59f18: >-
+      Só os arquivos de teste novos copiados para a base: lab-laudo-ilegivel-aviso.test.ts -> "SyntaxError: The
+      requested module '../../src/lib/lab/transform-laudo-data.ts' does not provide an export named
+      'countUnreadableLaudos'" (pass 0, fail 1); lab-export-selection.test.ts -> "... export-selection.ts' does not
+      provide an export named 'PATIENT_LAUDO_WINDOW'" (pass 0, fail 1). Motivo certo: as exportações não existem.
+    tempo_ii_57aa261: >-
+      Funções e componente prontos, página sem ligação: lab-laudo-ilegivel-aviso pass 11 / fail 2, reprovando
+      exatamente "AC4: a página importa o aviso e a janela, e liga o componente na seção de laudos" e "AC5(d): a
+      tabela evolutiva recebe a lista sem os laudos ilegíveis"; lab-export-selection pass 8 / fail 0. Bate com o
+      registro do @dev.
+    tempo_iii_cabeca: 'lab-laudo-ilegivel-aviso + lab-export-selection + guardrails/rotas-e-autorizacao: 50 testes, 50 pass.'
+  ac5_control_real_on_base: >-
+    Script descartável chamando transformLaudosToEvolution da base 9a59f18 com um laudo concluido sintético:
+    items:[null] -> lança "Cannot read properties of null (reading 'parametro')"; items:[{parametro:'ureia',
+    observation:{}}] -> lança "Cannot read properties of undefined (reading 'printedUnit')"; nulo e texto -> 0
+    grupos sem erro; items:'x' -> lança ".items.find is not a function" (B-37, fora de escopo, de propósito não
+    coberto). Na cabeça o corpo da função é o mesmo e lança igual (o controle do teste continua honesto).
+  evolution_equivalence: >-
+    Conjunto sintético com 7 legíveis/outros status (concluido com bioquímica e hemograma, concluido {},
+    concluido com extracao_local.items legível e observation null, aguardando_revisao, erro e processando com
+    resultado nulo) e 5 ilegíveis concluido (nulo, texto, lista, items:[null], observation:{}).
+    JSON.stringify(base.transformLaudosToEvolution(legiveis)) === head.transformLaudosToEvolution(
+    head.excludeUnreadableLaudos(legiveis)) === head.transformLaudosToEvolution(head.excludeUnreadableLaudos(misto)):
+    true nas duas comparações; excludeUnreadableLaudos tirou exatamente 5 e não tocou nenhum legível;
+    countUnreadableLaudos(misto) = 5; base.transformLaudosToEvolution(misto) lança. Limite: a saída tinha 1 grupo
+    (619 caracteres); não é um teste exaustivo de todos os parâmetros.
+  component_render: >-
+    LaudoIlegivelAviso renderizado com renderToStaticMarkup (via o loader de TSX do harness do repositório;
+    asserções próprias do @qa) com laudos sintéticos que levam id, nome_arquivo e tipo_exame reconhecíveis:
+    lista vazia -> ""; concluido legível, concluido {}, concluido items:'x', processando/erro/pendente ilegíveis ->
+    ""; 1 ilegível concluido (mais 1 legível e 1 erro) -> um único <div role="note" ...> com ícone svg
+    aria-hidden="true" e <p> com o texto singular literal do D5; 3 ilegíveis concluido (nulo, items:[null], lista)
+    mais 1 legível e 1 processando -> texto plural literal com "3 laudos concluídos". Nenhum role="alert",
+    role="status" nem aria-live; nenhum id, nome de arquivo ou tipo de exame no HTML; a única informação variável
+    é a contagem (e a janela 50).
+
+code_review:
+  predicate: >-
+    transform-laudo-data.ts: isUnreadableConcluidoLaudo = status === EVOLUTION_LAUDO_STATUS &&
+    !isStoredResultadoIA(resultado_ia); countUnreadableLaudos e excludeUnreadableLaudos usam essa mesma função
+    (Q20 morre). Concluído legível nunca é contado nem tirado (conferido por execução, inclusive {} e items:'x');
+    status diferente de concluido nunca é contado nem tirado; resultado_ia nulo em concluido conta e sai, como
+    decidido (D2 herdada da LAB-FIX-003, repetida na story), e coincide com a exportação, que descarta o mesmo
+    laudo pela mesma guarda (export/route.ts:134). Parâmetros tipados com resultado_ia: unknown (o tipo da linha
+    "mente" para dado ilegível).
+  text: >-
+    export-selection.ts: PATIENT_LAUDO_WINDOW = 50 e patientLaudosUnreadableNotice(count, window): null para
+    count <= 0; singular e plural idênticos aos literais do D5 (conferido caractere a caractere pelos testes
+    literais e pelo HTML renderizado). Português correto, com acentos ("Atenção", "concluído", "não pôde",
+    "evolução"); concordância certa ("1 laudo concluído não pôde ser lido" / "N laudos concluídos não puderam ser
+    lidos"; "Isso não significa que o exame não existe" / "os exames não existem"). Sem "IA", "parser" ou "JSON".
+  component: >-
+    LaudoIlegivelAviso.tsx: sem 'use client', sem hook, sem fetch, sem log; calcula a contagem dentro; devolve null
+    com contagem 0; props tipadas sem id/nome_arquivo. A prop se chama "window" (sombra o global do navegador só
+    no escopo da função; inofensivo em componente de servidor, lint e typecheck verdes).
+  page: >-
+    pacientes/[petId]/page.tsx: além dos imports, só .limit(50) -> .limit(PATIENT_LAUDO_WINDOW) (mesmo valor), a
+    linha <LaudoIlegivelAviso laudos={laudos ?? []} window={PATIENT_LAUDO_WINDOW} /> logo depois do cabeçalho da
+    seção "Laudos e Exames" (antes da lista e fora do bloco laudos.some(isLaudoInEvolution), D1) e
+    excludeUnreadableLaudos(laudos).map( na lista entregue a LabEvolutionTable. Colunas, .eq('pet_id'),
+    .eq('clinic_id', activeClinic.clinicId) condicional, ordens, assertServerQuerySucceeded e
+    requireLabClinicContext intocados (git diff -U0 conferido). LabEvolutionTable.tsx e o corpo de
+    transformLaudosToEvolution não mudaram.
+
+mutations:
+  method: >-
+    Script do @qa (fora do repositório) com troca exata e única por mutação; cada uma aplicada sozinha, rodados
+    lab-laudo-ilegivel-aviso, lab-export-selection, guardrails/rotas-e-autorizacao, guardrails/ui-e-textos,
+    guardrails/sql-e-migrations e json-rpc; revertida com git checkout -- <arquivo>; git status --short vazio
+    conferido depois de cada uma (30 de 30).
+  killed:
+    - 'Q1 predicado sem filtro de status: 5 fail (AC1 outros status e mistura, AC3(a), AC3(c), AC5(c)).'
+    - 'Q2 só resultado_ia nulo: 4 fail (AC1 formatos e mistura, AC3(c), AC5(c)).'
+    - 'Q3 predicado invertido (sem a negação): 7 fail (AC1, AC3(a), AC3(c), AC3(d), AC5(c)).'
+    - 'Q4 conta {} também: 3 fail (AC1 {} -> 0, mistura, AC3(a)).'
+    - 'Q5 contêiner role="note" vazio com contagem 0: AC3(a).'
+    - 'Q5b aviso com contagem 0 (Math.max(1, contagem)): AC3(a).'
+    - 'Q6a sempre plural: AC2, AC3(b), AC3(d). Q6b sempre singular: AC2, AC3(c).'
+    - 'Q7a "50" fixo no texto singular: AC2 (caso janela 7).'
+    - 'Q7c constante 40: AC2 (PATIENT_LAUDO_WINDOW === 50).'
+    - 'QT1 texto singular sem acento ("pode"): AC2, AC3(b). QT2 plural trocado ("existam"): AC2, AC3(c).'
+    - 'Q8 role="alert": AC3(b). Q9 aria-live="polite" acrescentado: AC3(b).'
+    - 'Q10 nome_arquivo no texto do aviso: AC3(d).'
+    - 'Q11 slice(0, 10), Q12 [], Q12b lista já filtrada por excludeUnreadableLaudos (contagem sempre 0): guardrail AC4 (linha exata).'
+    - 'Q13 aviso movido para dentro de <div id="evolucao-laboratorial">: guardrail AC4 (ordem).'
+    - 'Q14 .limit(50) de volta: guardrail AC4.'
+    - 'Q16 tabela volta a laudos.map(: guardrail AC5(d).'
+    - 'Q17 exclude devolve a lista intacta, Q18 devolve [], Q19 exclude com o critério de isLaudoInEvolution, Q20 exclude só com resultado_ia nulo e contagem com o predicado do AC1: todas AC5(c).'
+    - 'QX3 literal status === ''concluido'' no predicado novo: guardrail existente rotas-e-autorizacao "AC10: todos os consumidores de status leem só concluido" (o guardrail continua valendo para transform-laudo-data.ts).'
+  survived:
+    - 'Q7b "50" fixo só no texto PLURAL (no lugar de ${window}): 0 fail. Ver TEST-LF5-01.'
+    - 'Q15 console.error em countUnreadableLaudos: 0 fail nos testes; o grep do AC8 sobre o diff acha 1 linha. Ver TEST-LF5-03.'
+    - 'QX1 linha do aviso envolvida em {false && ...} (o texto exato da linha continua no fonte): 0 fail. Ver TEST-LF5-02.'
+    - 'QX2 className="hidden ..." no contêiner do aviso: 0 fail. Ver TEST-LF5-02.'
+  note: >-
+    Cobertas todas as mutações pedidas pela missão (inverter predicado, sem status, singular/plural, texto
+    literal, janela 50, contagem 0, sem excludeUnreadableLaudos na página, Q20, aviso dentro do bloco) e o
+    restante de Q1 a Q20. O resultado das 20 do @dev se confirma; as vivas novas são variantes que o @dev não
+    listou.
+
+issues:
+  - id: EVID-LF5-01
+    severity: medium
+    category: requirements
+    blocking: false
+    status: open
+    description: >-
+      A ficha real (/lab/pacientes/[petId]) com sessão e banco não foi renderizada por ninguém: nem que o aviso
+      aparece na página, nem que a ficha deixa de cair com laudo concluído de formato ilegível (antes cairia,
+      por leitura, em src/app/error.tsx; isso também não foi visto). Provas existentes: função pura, renderização
+      do componente isolado, guardrails de fonte da ligação e equivalência da tabela por função.
+    recommendation: 'Dono, na A-09: cumprir o AC10 com execução real (paciente com 1 laudo concluído ilegível mostra o aviso; todos legíveis, nada; laudo com items:[null] abre a ficha com o aviso).'
+  - id: TEST-LF5-01
+    severity: low
+    category: tests
+    blocking: false
+    status: open
+    description: >-
+      O caso "janela vinda do parâmetro" (window = 7) só existe no singular. Trocar ${window} por "50" fixo no texto
+      plural passa com a suíte verde (Q7b). Hoje não há efeito (a constante é 50), mas se PATIENT_LAUDO_WINDOW
+      mudar, o plural continuaria dizendo 50 e só o teste da constante avisaria. A nota do @dev ("um número
+      diferente de 50 também seria pego") vale só para o singular.
+    recommendation: '@dev, uma asserção: patientLaudosUnreadableNotice(2, 7) contra o literal plural com "entre os 7 laudos mais recentes". Pode ir num lote de testes; não bloqueia.'
+  - id: TEST-LF5-02
+    severity: low
+    category: tests
+    blocking: false
+    status: accepted
+    description: >-
+      A ligação página -> aviso é protegida por guardrail de texto (substring da linha exata e ordem). Desligar o
+      aviso com {false && <linha exata>} ou escondê-lo com className "hidden" passa (QX1, QX2). São burlas
+      deliberadas, não erros plausíveis de edição; as formas naturais (slice, [], lista filtrada, posição dentro do
+      bloco, .limit(50), laudos.map) morrem. Mesmo limite aceito em TEST-LF4-04.
+    recommendation: 'Nenhuma ação agora. A prova definitiva é o AC10 na A-09.'
+  - id: TEST-LF5-03
+    severity: low
+    category: tests
+    blocking: false
+    status: accepted
+    description: >-
+      Q15 (console.* na contagem ou no componente) não é pega por teste; só pelo grep do AC8 no momento da
+      entrega, e o repositório não tem regra no-console no ESLint nem guardrail para estes arquivos. Para esta
+      story basta: o @qa refez o grep (0 linhas com console. no diff 9a59f18..HEAD) e o código só lida com
+      contagem. Depois do merge, um console.* futuro nesses arquivos não seria barrado automaticamente; o risco de
+      PII é baixo (a função recebe status e resultado_ia, sem nome de tutor/pet), mas resultado_ia é conteúdo
+      clínico (invariante 7).
+    recommendation: 'Opcional (@dev, numa story de guardrails): assert.doesNotMatch(/console\./) sobre LaudoIlegivelAviso.tsx, como já existe para outros arquivos em rotas-e-autorizacao.test.ts:722.'
+  - id: INFO-LF5-04
+    severity: info
+    category: accessibility
+    blocking: false
+    status: closed
+    description: >-
+      Contraste calculado pelo @qa com o helper do repositório (tests/unit/support/contrast.ts, tokens reais do
+      Tailwind v4 e de globals.css): claro, text-amber-800 (#973C00) sobre bg-amber-50 (#FFFBEB) = 6,83:1; escuro,
+      text-amber-300 sobre bg-amber-500/10 composto sobre --bg-main escuro (#0C1E3D, fundo resultante #242A37) =
+      9,88:1. Ambos acima de 4,5:1 (AA texto normal). Aproximação: composição em sRGB, não a color-mix em OKLab do
+      Tailwind v4; a diferença não muda a conclusão. Supõe o aviso sobre o fundo da página (main sem fundo
+      próprio), conferido por leitura de LabShell.tsx. role="note" coerente com a D6; informação não depende de cor
+      (começa com "Atenção:", ícone aria-hidden). Leitor de tela real: não conferido.
+    recommendation: 'Nenhuma.'
+
+seven_checks:
+  code_review: 'OK. Diff pequeno e local (+72/-3 em produto), predicado único, sem consulta nova, sem tocar LabEvolutionTable nem o corpo de transformLaudosToEvolution.'
+  unit_tests: 'OK com ressalvas low. 16 testes novos com literais escritos à mão; 26 de 30 mutações mortas; vivas: Q7b (TEST-LF5-01), Q15 (TEST-LF5-03), QX1/QX2 adversariais (TEST-LF5-02).'
+  acceptance_criteria: 'AC1 a AC9 atendidos (ver ac_trace). AC10 é do dono, aberto, como prevê a definição de pronto.'
+  no_regressions: 'OK. npm test 1051/1051 na cabeça e 1035/1035 na base (reexecutada pelo @qa); os 1035 nomes da base estão todos na cabeça, mais 16 novos; guardrails existentes da página intactos e verdes; saída da tabela evolutiva idêntica à da base para laudos legíveis.'
+  performance: 'OK. Dois filter() sobre no máximo 50 itens já em memória por render de servidor; nenhuma consulta nova.'
+  security: 'OK. Única mudança de consulta: .limit(50) -> .limit(PATIENT_LAUDO_WINDOW) (50); tenancy, RLS e requireLabClinicContext inalterados; nada vem do cliente (o componente recebe a lista do servidor); nenhum console.*; aviso só com a contagem; sem migration; dados de teste sintéticos.'
+  documentation: 'OK. Story com três tempos, tabela de mutações, AC8 e AC9 registrados; File List e checkboxes batem com o diff; números do @dev batem com os do @qa (1051; base 1035, que o @dev não reexecutou e o @qa confirmou).'
+
+ac_trace:
+  AC1: 'PASS. Predicado com a constante, contagem pelo mesmo predicado; testes literais cobrem todos os casos pedidos (vazia, nulo, texto, número, lista, items:[null], observation:{}, {}, legível, items:''x'', cinco outros status, mistura = 3). Conferido também por execução própria.'
+  AC2: 'PASS com TEST-LF5-01. Constante 50; null para 0 e -1; singular, plural 2 e 3 e janela 7 contra literal com strictEqual.'
+  AC3: 'PASS. Componente de servidor, contagem dentro, null com 0; harness de renderização com HTML === '''' e literais; refeito pelo @qa com 0, 1 e 3.'
+  AC4: 'PASS com TEST-LF5-02. Imports, .limit(PATIENT_LAUDO_WINDOW), linha exata depois de "Laudos e Exames" (linha 299) e antes de laudos && laudos.some(isLaudoInEvolution) (linha 364); id, texto da janela e links intactos; sem literal status === ''concluido''.'
+  AC5: 'PASS. (a) excludeUnreadableLaudos preserva ordem e outros status; (b) só a origem da lista mudou; (c) controle real na base e correção com valor literal 1.4; (d) guardrail de posição; (e) efeito visível declarado, não renderizado.'
+  AC6: 'PASS. Três tempos reproduzidos pelo @qa (base, 57aa261, cabeça), mesmos resultados do @dev.'
+  AC7: 'PASS. Amostra do @qa cobre Q1 a Q20 (todas exceto Q15 mortas por teste; Q15 pega pelo grep do AC8) e 10 variantes.'
+  AC8: 'PASS. Diff só na File List; 0 linhas com console. ou skip/todo/only/fixme/timeout/retries acrescentadas; nada em diretórios proibidos; check:migrations PASS.'
+  AC9: 'PASS (lint, typecheck, test refeitos pelo @qa). Build de produção: registro do @dev, não refeito pelo @qa.'
+  AC10: 'Dono (A-09). Não verificado. Ver EVID-LF5-01.'
+
+gates_rerun_by_qa:
+  lint: 'npm run lint (raiz): exit 0.'
+  typecheck: 'npm run typecheck (raiz): exit 0.'
+  test: 'npm test (raiz): exit 0. ℹ tests 1051, pass 1051, fail 0, cancelled 0, skipped 0, todo 0; "Piso de cobertura: OK". Base 9a59f18: 1035/1035, exit 0.'
+  check_migrations: 'npm run check:migrations: "Migration integrity PASS: 45 active file(s)", exit 0.'
+  targeted: 'lab-laudo-ilegivel-aviso + lab-export-selection + guardrails/rotas-e-autorizacao: 50/50.'
+
+closures_for_origin_gates:
+  nota: >-
+    Texto para o orquestrador anotar DEPOIS do merge desta story (trocar <sha> pelo commit de merge). O @qa NÃO
+    editou nenhum gate de origem. Sugere-se manter o status "accepted" do REQ-001-UI até o AC10 (navegador) se o
+    dono quiser prova visual antes de fechar; com o merge, o requisito está entregue em código e testes.
+  gate_LAB-FIX-003:
+    arquivo: 'docs/qa/gates/LAB-FIX-003-exportacao-avisa-descarte-exame-manual-falha-fechado-e-testes-do-cartao-iris.yml'
+    onde: 'issues[id: REQ-001-UI] (low, accepted)'
+    anotacao: >-
+      closed_note: Entregue pela LAB-FIX-005 (B-15, merge <sha>; gate
+      docs/qa/gates/LAB-FIX-005-aviso-na-tela-do-paciente-laudo-concluido-ilegivel.yml, CONCERNS). A ficha do
+      paciente mostra, renderizado no servidor e sem clique, um aviso (role="note") quando há laudo concluído que
+      não pôde ser lido entre os 50 mais recentes, pelo mesmo critério da exportação (status concluido e
+      isStoredResultadoIA falso; resultado_ia nulo conta, D2). Opção A da decisão D1 do @po desta story: aviso na
+      seção "Laudos e Exames", fora do bloco dos botões; nenhum código lê X-Export-Skipped (opção B descartada).
+      A janela é 50 na tela e 200 no arquivo (D4): a tela pode contar menos, nunca mais; o aviso no arquivo
+      continua sendo a garantia. A mesma story tira esses laudos da tabela evolutiva, que antes lançava com dois
+      formatos ilegíveis. Prova em navegador pendente do dono (AC10, A-09).
+  gate_ITER-004:
+    arquivo: 'docs/qa/gates/ITER-004-testes-e-ci-de-verdade.yml'
+    onde: 'issues[id: REQ-001] (já closed em 2026-12-06 com "aviso na tela fica no B-15")'
+    anotacao: 'Resto do REQ-001 (aviso na tela, B-15) entregue pela LAB-FIX-005 (merge <sha>); prova em navegador pendente do dono (AC10, A-09).'
+
+not_executed:
+  - 'AC10: a ficha real com sessão e banco (sem Supabase local nem Docker); nenhum E2E (D7).'
+  - 'O que a página fazia antes com laudo ilegível (queda em src/app/error.tsx): só por leitura; renderização de LabEvolutionTable e da página inteira não feita.'
+  - 'Build de produção (registro do @dev; não refeito).'
+  - 'Leitor de tela, celular e navegador reais; contraste com a composição exata color-mix em OKLab.'
+  - 'Empate de created_at na borda das janelas 50/200; existência no banco real de laudo concluido ilegível.'
+  - 'CI da branch; CodeRabbit (CLI só no WSL do dono); diagnóstico SYNAPSE e checklist-runner anexados ao pedido (fora do escopo do gate; não executados).'
+
+next_steps:
+  - 'Orquestrador: Status -> Done (CONCERNS permite; o @qa não mexeu no Status) e plano/STATUS.md (B-15; linha B-37 proposta pelo @po).'
+  - '@dev (opcional, low): TEST-LF5-01 (uma asserção do plural com janela 7) num lote de testes.'
+  - '@devops: push e PR só com confirmação do dono.'
+  - 'Depois do merge: anotações de closures_for_origin_gates com o <sha> do merge.'
+  - 'Dono, na A-09: AC10 (EVID-LF5-01).'

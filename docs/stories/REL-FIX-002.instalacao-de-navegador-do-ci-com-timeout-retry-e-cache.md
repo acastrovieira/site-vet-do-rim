@@ -308,6 +308,8 @@ Registro do @devops em 2026-12-06, pelo método do AC1(d) (`gh api …/runs` e `
 - Tempos por execução: seção "Medições (PERF-RF2-06)" da story `REL-FIX-004` (mesmos ids).
 - A amostra das 30 primeiras execuções está completa, com zero falha de provisionamento. O @qa ainda não reconferiu a amostra e o @po ainda não declarou o fechamento: **B-04 segue aberta até essa conferência**. Execuções posteriores (a partir da 31ª, entre elas as 8 dos PRs #53 a #60 abertos pelo Dependabot em 2026-12-06) não entram no critério.
 
+**Reconferência do @qa (2026-12-06).** Lista refeita de forma independente pela API (`…/workflows/ci.yml/runs?created=>=2026-12-05T23:57:08Z`, data do commit `5a0e4ea`, ordenada por `created_at`; a 1ª é o push do próprio merge, como no método acima). Os 30 ids são os mesmos e na mesma ordem. Em `…/attempts/1/jobs`, "E2E Smoke (webkit-smoke)" existe nas 30, em `success`, com todos os passos em `success`/`skipped`; "Initialize containers" em `success` (19 a 40 s, iguais à tabela da `REL-FIX-004`); nenhum passo de instalação de navegador. Zero falha de provisionamento. `47598416139` e `47646400567`: 1 flaky e 2 passed no webkit (anotação do Playwright); `47645998402`: webkit `success` na tentativa 1, "Database Types" em falha, tentativa 2 só desse job (cancelada). **Critério da decisão D atendido.** Detalhes e o que não foi conferido: bloco `reconferencia_decisao_d` do gate. O fechamento do B-04 é do @po.
+
 ## Dev Agent Record
 
 **Agente/modelo usado:** agente @devops (AIOX)

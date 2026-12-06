@@ -734,6 +734,26 @@ test('POST exames-manuais: sem sessão → 401; sem membership → 403 CLINIC_RE
   }
 })
 
+// LAB-FIX-013 (B-38), AC5: o formulário diz "Nada foi salvo nesta tentativa" para
+// AUTHORIZATION_UNAVAILABLE; aqui a rota prova que esse código sai antes da cota,
+// da leitura do paciente e de qualquer gravação, nas três origens da falha.
+test('POST exames-manuais: autorização indisponível (profiles, clinic_memberships, clinics) → 503 sem cota, sem leitura e sem gravação', async () => {
+  for (const table of ['profiles', 'clinic_memberships', 'clinics']) {
+    resetRouteTestState()
+    const ctx = setupManual({ tableErrors: { [table]: sentinelError() } })
+    const response = await postManual()
+    assert.equal(response.status, 503, table)
+    const text = await response.text()
+    assert.equal(JSON.parse(text).code, 'AUTHORIZATION_UNAVAILABLE', table)
+    assertNoInternalDetail(text, table)
+    assert.deepEqual(ctx.rateLimitCalls(), [], `${table}: contador de cota chamado`)
+    assert.equal(ctx.user.fromCalls('pets').length, 0, `${table}: paciente lido`)
+    assert.equal(ctx.user.fromCalls('tutores').length, 0, `${table}: tutor lido`)
+    assertNothingWritten(ctx, table)
+    assert.ok(hasEvent('authorization_unavailable', 'AUTHORIZATION_UNAVAILABLE'), `${table}: evento ausente`)
+  }
+})
+
 test('POST exames-manuais: paciente de outra clínica → 404 PET_NOT_FOUND sem RPC', async () => {
   const ctx = setupManual({
     userId: IDS.userB,

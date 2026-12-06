@@ -318,3 +318,29 @@ Cada uma aplicada por script sobre a árvore da correção, três arquivos de te
 | 2026-12-06 | 0.1 | Rascunho a partir do item B-29 do plano (REQ-LF-04): levantamento do caminho do peso, tabela das três opções, recomendação pelo caminho 1, ACs, riscos e decisões D1 a D5 | River (@sm) |
 | 2026-12-06 | 0.2 | Validação do `@po`: **GO 9/10**, status Ready. D1 caminho 1 (rota); D2 literal `Peso atual aceita no maximo 3 casas decimais`, sem acento, ordem tipo/faixa/inteiro/casas; D3 rotas leem `PESO_PACIENTE` (módulo puro, conferido) com teste que fixa a constante; D4 nenhum outro campo; D5 resíduo aceito, sem B-52. Correções: "impresso no laudo" não se confirma (peso só exibido e copiado para `peso_kg`, sem leitor); linhas `api-validation.ts:215` e `:219`, `paciente-form.ts:30-36`; "só a rota chama as RPCs" conferido (incluindo `parse-laudo` e scripts). ACs: AC3/AC4 com corpo JSON cru, `249.999`/`249.9995` nas bordas, AC7 com `250.0004`, `1e-7`, `0.001`, `1e21`; AC10 sem ramo novo nas rotas e cobertura antes/depois; bateria numérica com varredura exaustiva (0 erros) | Pax (@po) |
 | 2026-12-06 | 0.3 | Implementação (caminho 1): `optionalNumber` com `decimals`, rotas lendo `PESO_PACIENTE`, 16 testes novos (vermelho em `5f95b2b`, verde em `f508206`), 18 mutações mortas (M1 a M12 e M14, com M3 em seis variantes) e 1 equivalente declarada (M13), gate local verde; status InReview | Dex (@dev) |
+| 2026-12-06 | 0.4 | Gate do `@qa`: **PASS** (`docs/qa/gates/LAB-FIX-011-peso-da-api-recusa-a-quarta-casa-decimal.yml`). Vermelho/verde refeito, regra numérica exaustiva, 31 mutações próprias (29 mortas, 2 equivalentes), `optionalNumber` sem `decimals` idêntico ao de `567a51c`, `next build` verde, gate local verde. Seção "QA Results" acrescentada; status segue InReview | Quinn (@qa) |
+
+## QA Results
+
+**Gate: PASS** (Quinn, @qa, 2026-12-06). Arquivo: `docs/qa/gates/LAB-FIX-011-peso-da-api-recusa-a-quarta-casa-decimal.yml`. Base `567a51c`, cabeça revisada `9676007`. Nenhum commit de teste do `@qa` (nenhuma mutação viva é buraco de teste). Evidências fora do repositório em `/tmp/claude-0/s/414586641564/scratchpad/qa-b29/`.
+
+- **Literal (D2):** a mensagem gerada pelo helper real é `Peso atual aceita no maximo 3 casas decimais`, igual à D2 caractere a caractere (44 caracteres, só ASCII). Corpo 400 `{ ok: false, error, code: 'VALIDATION' }` afirmado por `deepEqual` nas duas rotas; o valor enviado não é ecoado (o mutante que ecoa morre em 6 testes).
+- **Vermelho antes / verde depois (checkout temporário dos 3 arquivos de produção de `567a51c`, revertido):** reprovam 6 testes, AC1 (201 em vez de 400), AC2 (200 em vez de 400), AC4 de rota e três do helper; `npm test` 1168/1174. Na cabeça, 1174/1174.
+- **Regra numérica (script próprio sobre o helper real):** varredura exaustiva, 249.991 valores de 3 casas de 0.010 a 250.000 aceitos; 2.249.910 valores de 4 casas na faixa recusados com a mensagem de casas; 99 de 4 casas fora da faixa com `Peso atual invalido`; amostra de 996.561 valores com 5 a 7 casas, 0 aceitos. Bordas conferidas (`249.9995`, `250.0004`, `0.0049`, `1e-7`, `-0`, `1e21`, `MAX_SAFE_INTEGER`, `4.12499999999999`, inteiros). `NaN` e `Infinity` não são JSON válido (400 `JSON invalido`); `1e400` vira `Infinity` e é recusado pela faixa.
+- **Mutações (script próprio):** M1 a M6 e mais 25 do `@qa` (POST e PATCH separados, ordem, `!=`, `===`, `toFixed(decimals ± 1)`, `decimals` sem `!== undefined`, literais de faixa mais largos e mais estreitos, constante alterada, mensagem). 31: 29 mortas, 2 vivas equivalentes (`!=` e `Math.round`, 0 divergências em 4,5 milhões de valores).
+- **Não regressão:** `optionalNumber` sem `decimals` comparado com o de `567a51c` em 1.500.198 chamadas (peso e idades): 0 divergências. Testes antigos sem edição; autorização, tenancy, service role e RPCs fora do diff; nenhum log novo; fixtures sintéticas.
+- **Módulo `paciente-form`:** puro (sem `'use client'`, sem API de navegador, único import `decimal-input.ts`); `typecheck` e `npm run build` (Next.js 16.4.5) verdes.
+- **Cobertura (AC10):** `src/lib/**` 94,06/93,30/93,97 (piso 93/92/92); `src/app/api/**` 91,86/86,40/95,12 (piso 91/84/94), 21/21; nas duas rotas, funções 2/2 e branches 28 e 39, iguais à base.
+- **Gate local da raiz:** `lint` 0, `typecheck` 0, `check:migrations` 0 (45 arquivos), `npm test` 0 com 1174/1174 e piso OK.
+
+| Id | Severidade | Bloqueia? | Situação |
+|---|---|---|---|
+| INFO-LF11-01 | low | não | `decimals` fora de 0..100 faria o `toFixed` lançar `RangeError` (500); não alcançável hoje (constante 3) |
+| INFO-LF11-02 | info | não | dois mutantes equivalentes declarados |
+| INFO-LF11-03 | info | não | varredura de 4 casas da suíte é parcial; a exaustiva do `@qa` fecha como evidência |
+| INFO-LF11-04 | info | não | forma e ordem diferentes entre tela e API, e resíduo da RPC (D5): aceitos pelo `@po` |
+| COND-LF11-01 | info | não | CI do PR verde (com piso) antes do merge, pelo `@devops` |
+
+**AC13:** depois do merge, o orquestrador anota o fechamento do REQ-LF-04 no gate `docs/qa/gates/LAB-FIX-001-peso-do-paciente.yml` com o texto de `ac13_fechamento` do gate desta story.
+
+Não conferido pelo `@qa`: banco real, existência de cliente externo com mais de 3 casas, `check:predeploy`, E2E, CI e CodeRabbit (só no WSL do dono).

@@ -512,6 +512,13 @@ test('GET /api/lab/export [LAB-FIX-010 C3-0]: só laudo legível sem valor extra
   await assertEmptyExport(await doExport(), NOTHING_FOUND, [])
 })
 
+// Gate do @qa (TEST-LF10-01): `from=` e `to=` vazios contam como sem período (AC4),
+// a mesma verdade do filtro; mata o mutante que troca a regra por "parâmetro presente".
+test('GET /api/lab/export [LAB-FIX-010 AC4]: `from=` e `to=` vazios → 404 sem falar em período, sem log', async () => {
+  setupClinical({ tables: { pets: [exportPet()], laudos_pdf: [noValueLaudo()] } })
+  await assertEmptyExport(await doExport(`petId=${IDS.petA}&format=csv&from=&to=`), NOTHING_FOUND, [])
+})
+
 test('GET /api/lab/export [LAB-FIX-010 C5]: ilegível e legível fora do período pedido → 404 nomeia as duas coisas (singular)', async () => {
   const outside = laudoRow({ id: IDS.laudoA, clinicId: IDS.clinicA, creatinina: 3.3, dataColeta: '2025-08-01' })
   setupClinical({ tables: { pets: [exportPet()], laudos_pdf: [outside, malformedLaudo()] } })

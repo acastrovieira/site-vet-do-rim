@@ -434,16 +434,29 @@ jobs:
 
       # O relatório JSON é escrito e lido pelo mesmo $RUNNER_TEMP do shell do contêiner.
       - name: Run non-mutating browser smoke
+        id: smoke
         env:
           PLAYWRIGHT_PROJECT: ${{ matrix.project }}
           PLAYWRIGHT_USE_PRODUCTION_SERVER: '1'
         run: PLAYWRIGHT_JSON_REPORT="${RUNNER_TEMP:?}/e2e-smoke.json" node scripts/run-e2e-group.mjs cross-browser --project="$PLAYWRIGHT_PROJECT" --workers=1
 
       - name: Publish executed and skipped counts
+        id: summary
         if: ${{ !cancelled() }}
         env:
           PLAYWRIGHT_PROJECT: ${{ matrix.project }}
         run: node scripts/e2e-report-summary.mjs "$RUNNER_TEMP/e2e-smoke.json" --title "E2E Smoke ($PLAYWRIGHT_PROJECT)"
+
+      - name: Upload Playwright rastro (smoke)
+        if: ${{ !cancelled() && (steps.summary.outputs.failed_attempts == 'true' || steps.smoke.outcome == 'failure' || steps.summary.outcome == 'failure') }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: playwright-smoke-${{ matrix.project }}-${{ github.run_attempt }}
+          path: |
+            web/test-results
+            web/playwright-report
+          if-no-files-found: ignore
+          retention-days: 7
 
   # AC14 (D7, opção a): E2E autenticado contra stack Supabase LOCAL e efêmero no
   # runner (127.0.0.1; os ciclos recusam outro alvo). Sem segredo. Dormente até

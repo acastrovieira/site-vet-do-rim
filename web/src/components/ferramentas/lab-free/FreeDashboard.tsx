@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import type { FreePatient, FreeLabExam } from '@/lib/lab-free/types'
+import { formatLabFreeAge } from '@/lib/lab-free/age'
 import { FreeEvolutionTable } from './FreeEvolutionTable'
 import dynamic from 'next/dynamic'
 
@@ -16,7 +17,7 @@ import {
   ArrowLeft, Plus, TrendingUp, Info,
   FlaskConical, CalendarDays, Cloud,
 } from 'lucide-react'
-import { differenceInYears, differenceInMonths, format, parseISO } from 'date-fns'
+import { format, parseISO } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 
 interface Props {
@@ -71,12 +72,7 @@ export function FreeDashboard({
     if (!patientAvailable) onBack()
   }
 
-  function getAge() {
-    if (!patient.birthDate) return null
-    const b = parseISO(patient.birthDate)
-    const y = differenceInYears(new Date(), b)
-    return y >= 1 ? `${y} ano${y !== 1 ? 's' : ''}` : `${differenceInMonths(new Date(), b)} mês(es)`
-  }
+  const age = formatLabFreeAge(patient.birthDate, new Date())
 
   const tabs: { id: Tab; label: string; icon: React.ReactNode; count?: number }[] = [
     { id: 'lab', label: 'Laboratorial', icon: <FlaskConical className="h-3.5 w-3.5" />, count: exams.length },
@@ -127,7 +123,7 @@ export function FreeDashboard({
               <h2 className="break-words text-xl font-extrabold tracking-tight text-slate-900 dark:text-white">{patient.petName}</h2>
               <p className="break-words mt-0.5 text-sm text-slate-500 dark:text-science-200">
                 {patient.species}{patient.breed ? ` · ${patient.breed}` : ''}
-                {getAge() && ` · ${getAge()}`}
+                {age && ` · ${age}`}
               </p>
               <p className="break-words mt-0.5 text-xs text-slate-400 dark:text-science-400">Tutor: {patient.tutorName}</p>
             </div>
@@ -221,7 +217,7 @@ export function FreeDashboard({
           />
         )}
         {tab === 'charts' && <FreeChartsView exams={exams} />}
-        {tab === 'info' && <PatientInfoCard patient={patient} age={getAge()} />}
+        {tab === 'info' && <PatientInfoCard patient={patient} age={age} />}
         {tab === 'advanced' && (
           <div className="space-y-4">
             <LeadGate

@@ -260,6 +260,27 @@ issues:
     status: open
     finding: 'Herdado da iteração 1, fora da story: CLIN-007 (iris-unificada.spec.ts) flaky; sem diff no delta.'
     recommendation: 'Como na iteração 1.'
+    update_2026_12_06:
+      status: closed
+      closed_by: 'REL-FIX-003, commit a967592 (branch claude/modest-dijkstra-56jew1)'
+      condition: 'Vale para a main depois do merge do PR, com o job "E2E Public" sem flaky (AC9 b da REL-FIX-003, conferido pelo orquestrador).'
+      reviewer: 'Quinn (@qa)'
+      gate: 'docs/qa/gates/REL-FIX-003-clin-007-leitura-crua-da-regiao-de-anuncio-iris.yml'
+      cause: >-
+        O teste lia a região de anúncio com textContent() sem esperar; o componente a preenche no quadro seguinte ao
+        envio (requestAnimationFrame, intencional). Com atraso de 400 ms no rAF, o teste antigo passava comparando
+        vazio com vazio (atraso nos dois envios) e falhava com atraso em um só.
+      fix: >-
+        Só o corpo do CLIN-007: toHaveText com o literal do Estágio 2 depois de cada envio e região vazia e título
+        ausente depois da edição, antes do 2º Enter. Nada em web/src/.
+      evidence: >-
+        Sonda descartável do @qa: teste novo passa nos 4 cenários de atraso; 6 mutações (rAF nunca chama, descarte
+        no 1º e no 2º envio, sem o 2º Enter, "15" no lugar de "1,5" e de "1.5") falham. 10/10 com --retries=0 e
+        spec inteiro 14/14 no Chromium local; lint, typecheck e 965/965 verdes.
+      frequency_not_explained: >-
+        A diferença entre 7/95 e 5/95 (registro de 2026-12-03 na story HOMOL-001) e 0/148 locais e 0/39 jobs de CI
+        (medições de 2026-12-06) NÃO foi explicada; nenhuma causa é registrada como fato. A correção não depende
+        dessa explicação, porque a prova é determinística.
   - id: TEST-ELE-02
     severity: low
     category: tests

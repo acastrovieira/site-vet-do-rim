@@ -214,6 +214,9 @@ test.describe('IRIS unificada (ITER-005 Onda 4)', () => {
   // CLIN-007 (QA gate): com type="number" o Chrome descartava a vírgula — "1,5" virava 15
   // (Estágio 4) e "0,05" no UPC virava 5 (Proteinúrico). Digitação real, tecla a tecla.
   test('CLIN-007: vírgula decimal digitada dá o mesmo resultado que ponto', async ({ page }) => {
+    // REL-FIX-003: a região de anúncio é preenchida no quadro seguinte ao envio
+    // (requestAnimationFrame); por isso asserções com espera e texto literal, nunca leitura crua.
+    const textoEstagio2 = `Estágio 2 — DRC Leve, via creatinina. ${NOTICE}`
     await page.goto(IRIS)
     await speciesButton(page, 'Cão').click()
     const upc = page.getByRole('textbox', { name: /Razão UPC/ })
@@ -222,17 +225,20 @@ test.describe('IRIS unificada (ITER-005 Onda 4)', () => {
     await upc.pressSequentially('0,05')
     await expect(creatinine(page)).toHaveValue('1,5')
     await upc.press('Enter')
-    const comVirgula = await liveRegion(page).textContent()
+    await expect(liveRegion(page), 'região de anúncio depois do envio com vírgula').toHaveText(textoEstagio2)
     await expect(page.getByRole('heading', { name: /Estágio 2/ })).toBeVisible()
     await expect(page.getByRole('heading', { name: /Estágio 4/ })).toHaveCount(0)
     await expect(page.getByText('Proteinúria: Não Proteinúrico')).toBeVisible()
 
+    // Editar os campos invalida o 1º resultado: só o 2º envio pode voltar a preencher a região.
     await creatinine(page).fill('1.5')
     await upc.fill('0.05')
+    await expect(liveRegion(page), 'editar um campo esvazia a região de anúncio antes do 2º envio').toHaveText('')
+    await expect(resultHeading(page), 'editar um campo invalida o resultado antes do 2º envio').toHaveCount(0)
     await upc.press('Enter')
     await expect(page.getByRole('heading', { name: /Estágio 2/ })).toBeVisible()
     await expect(page.getByText('Proteinúria: Não Proteinúrico')).toBeVisible()
-    expect(await liveRegion(page).textContent()).toBe(comVirgula)
+    await expect(liveRegion(page), 'região de anúncio depois do envio com ponto').toHaveText(textoEstagio2)
   })
 
   // CLIN-008 (QA gate): entrada malformada não pode virar "não avaliado" em silêncio.

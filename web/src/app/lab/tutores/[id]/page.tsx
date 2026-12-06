@@ -7,7 +7,7 @@ import {
 } from '@/lib/server-query-safety'
 import { TutorPetActions } from './TutorPetActions'
 import { ListPagination } from '@/components/lab/ListPagination'
-import { formatIdadePaciente, formatPesoKg, formatResumoPet } from '@/lib/forms/paciente-form'
+import { formatIdadePaciente, formatPesoKg, formatResumoPetDetalhes } from '@/lib/forms/paciente-form'
 import { isUuid } from '@/lib/identifiers'
 import { listPageRange, parseListPage } from '@/lib/list-pagination'
 import { requireLabClinicContext } from '@/lib/server-lab-context'
@@ -196,8 +196,9 @@ export default async function TutorDetailPage({
                     >
                       {pet.nome}
                     </Link>
-                    <p className="text-xs text-slate-400 dark:text-science-400 capitalize">
-                      {formatResumoPet({ especie: pet.especie, raca: pet.raca, idade: formatIdadePaciente(pet.idade_anos, pet.idade_meses) })}
+                    <p className="text-xs text-slate-400 dark:text-science-400">
+                      <span className="capitalize">{pet.especie}</span>
+                      {formatResumoPetDetalhes({ raca: pet.raca, idade: formatIdadePaciente(pet.idade_anos, pet.idade_meses) })}
                     </p>
                     {pet.peso_atual && (
                       <p className="text-xs text-slate-500 dark:text-science-200 mt-0.5">{formatPesoKg(pet.peso_atual)} kg</p>

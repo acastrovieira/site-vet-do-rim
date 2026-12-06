@@ -59,16 +59,32 @@ export function formatIdadePaciente(
 }
 
 /**
- * Linha de resumo do cartão do pet na ficha do tutor (LAB-FIX-004, TEST-LF4-01): espécie, raça se
- * houver e idade se houver, separadas por " · " ("cão · SRD · 4 meses", "gato · 1 ano e 1 mês").
+ * Cauda da linha de resumo do pet, o que vem depois da espécie (LAB-FIX-009): raça se houver e
+ * idade se houver, cada uma precedida de " · " (" · SRD · 3 anos e 5 meses", " · 1 ano"); cadeia
+ * vazia quando não há nenhuma das duas. É o único lugar da regra do separador. Existe à parte
+ * porque o cartão da ficha do tutor escreve a espécie num `<span className="capitalize">` e a cauda
+ * logo depois, sem `capitalize` (raça como foi gravada, "3 anos e 5 meses" em minúsculas).
  * `idade` é o texto de `formatIdadePaciente`; raça nula ou vazia não entra.
+ */
+export function formatResumoPetDetalhes({ raca, idade }: {
+  raca: string | null
+  idade: string | null
+}): string {
+  return `${raca ? ` · ${raca}` : ''}${idade ? ` · ${idade}` : ''}`
+}
+
+/**
+ * Linha de resumo do pet como texto único (LAB-FIX-004, TEST-LF4-01): espécie, raça se houver e
+ * idade se houver, separadas por " · " ("cão · SRD · 4 meses", "gato · 1 ano e 1 mês"). Desde a
+ * LAB-FIX-009 é a espécie seguida de `formatResumoPetDetalhes`, com a mesma saída de antes; fica
+ * como contrato do texto que o cartão escreve no DOM (o cartão não a chama mais).
  */
 export function formatResumoPet({ especie, raca, idade }: {
   especie: string
   raca: string | null
   idade: string | null
 }): string {
-  return `${especie}${raca ? ` · ${raca}` : ''}${idade ? ` · ${idade}` : ''}`
+  return `${especie}${formatResumoPetDetalhes({ raca, idade })}`
 }
 
 // Leitura da idade (LAB-FIX-002, CLIN-009). Os campos eram `input type="number"` lidos com

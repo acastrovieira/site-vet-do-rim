@@ -1,6 +1,6 @@
 # LAB-FIX-003 — Exportação avisa o laudo descartado, exame manual falha fechado sem o tutor e testes que matam M5/M6 do cartão IRIS
 
-**Status:** Ready
+**Status:** InReview
 **Tipo:** correção de defeito de requisito e de teste (SDC) · **Data:** 2026-12-06
 **Origem:** item B-05 de `docs/plano-conclusao-2026-12.md:65` ("REQ-001, REQ-002, TEST-005 (medium da ITER-004/005) | `@dev` | 1 d | Itens fechados no gate"). Achados, todos `status: open`, `blocking: false`:
 - **REQ-001** (medium, requisitos) em `docs/qa/gates/ITER-004-testes-e-ci-de-verdade.yml:256-269` (contexto: `lab_export_drop_malformed`, `:209-213`, e AC11).
@@ -51,35 +51,35 @@ Três defeitos medium abertos, de natureza parecida (o sistema faz algo errado s
 
 ### Parte A, exportação (REQ-001)
 
-- [ ] AC1. Em `web/src/app/api/lab/export/route.ts`, laudo que falha em `isStoredResultadoIA` (`:129`) incrementa um contador `skippedLaudos`; descarte por período (`:131-132`) **não** incrementa. O contador conta apenas laudos dentre os até 200 lidos (`EXPORT_LAUDO_LIMIT`).
-- [ ] AC2. Resposta 200 (CSV e XLSX) com `n > 0` leva o cabeçalho `X-Export-Skipped: <n>` (inteiro decimal, sem texto); com `n = 0` o cabeçalho **não** existe. Convive com `X-Export-Truncated` e `X-RateLimit-Policy` sem sobrescrever.
-- [ ] AC3. Com `n > 0`, o arquivo CSV (última linha, como o aviso de truncamento, `web/src/lib/lab/export-csv.ts:50-52`) e o XLSX (linha extra, `web/src/lib/lab/export-xlsx.ts:66`) trazem o texto de aviso fixado em "Comportamento esperado" e o nome do arquivo ganha `_parcial` (`route.ts:188`). O texto vem de uma função pura nova `exportSkippedNotice(n)` em `web/src/lib/lab/export-selection.ts` (ao lado de `exportTruncationNotice`, `:29-32`), testada em `web/tests/unit/lab-export-selection.test.ts` com valor literal para `n = 1` e `n = 3`, e `null` para `n = 0`.
-- [ ] AC4. Com `n > 0`, a rota registra **uma** linha `console.error('[Export] skipped_laudos', { count: n, code: 'RESULT_MALFORMED' })` por requisição (padrão do `[Export] query_error`, `route.ts:118`). Nenhum id de laudo, de pet, nome de arquivo, nome do paciente ou valor clínico no log; o teste usa `assertLogsClean` com os ids e nomes sintéticos (`web/tests/unit/support/route-test-harness.ts:306`) e confere que o registro tem exatamente `{ count, code }`.
-- [ ] AC5. `items.length === 0` com `n > 0`: status 404 mantido, mensagem nova da seção "Comportamento esperado" (singular e plural), vinda de uma função pura `exportSkippedEmptyMessage(n)` no mesmo `export-selection.ts`, testada com valor literal para `n = 1` e `n = 3`; com `n = 0` a mensagem atual (`route.ts:181`) fica intacta. Corpo continua `{ error }`, sem `ok`/`code` (formato da rota).
-- [ ] AC6. Testes: (a) o teste `GET /api/lab/export [ITER-004 AC11]` (`api-handlers-lab.test.ts:349-368`) passa a afirmar cabeçalho `x-export-skipped` = `'2'` (um laudo malformado e um não-objeto), o aviso no CSV e o `_parcial`, o log com `{count: 2, code}`, e continua afirmando que `9,9` e `7,7` não entram no arquivo; (b) variante XLSX (com o `createRequire` já usado em `:370-384`) que abre o ZIP e confere o aviso na planilha; (c) caso com truncamento (`tableCounts: { laudos_pdf: 250 }`) **e** descarte: os dois avisos presentes; (d) o teste sem descarte (`:300-333`) passa a afirmar `x-export-skipped === null`, que o CSV **não** contém `arquivo incompleto` e que o nome do arquivo **não** tem `_parcial` (quando também não há truncamento); (e) o 404 com só malformado afirma a mensagem nova (singular, `n = 1`); (f) laudo malformado com filtro `from=`/`to=` continua contado (D2), e laudo válido fora do período **não** é contado (R4).
-- [ ] AC7. As saídas de referência de `web/tests/unit/lab-export-output.test.ts` (sha256 de CSV e XLSX de fixtures **sem** descarte) continuam iguais, sem atualizar hash. Atenção: esse teste chama `buildCsv`/`buildXlsx` direto (`:27-28`), não a rota; ele prova que os geradores não mudaram. A prova de que a **rota** não altera o arquivo quando `n = 0` é o AC6(d).
+- [x] AC1. Em `web/src/app/api/lab/export/route.ts`, laudo que falha em `isStoredResultadoIA` (`:129`) incrementa um contador `skippedLaudos`; descarte por período (`:131-132`) **não** incrementa. O contador conta apenas laudos dentre os até 200 lidos (`EXPORT_LAUDO_LIMIT`).
+- [x] AC2. Resposta 200 (CSV e XLSX) com `n > 0` leva o cabeçalho `X-Export-Skipped: <n>` (inteiro decimal, sem texto); com `n = 0` o cabeçalho **não** existe. Convive com `X-Export-Truncated` e `X-RateLimit-Policy` sem sobrescrever.
+- [x] AC3. Com `n > 0`, o arquivo CSV (última linha, como o aviso de truncamento, `web/src/lib/lab/export-csv.ts:50-52`) e o XLSX (linha extra, `web/src/lib/lab/export-xlsx.ts:66`) trazem o texto de aviso fixado em "Comportamento esperado" e o nome do arquivo ganha `_parcial` (`route.ts:188`). O texto vem de uma função pura nova `exportSkippedNotice(n)` em `web/src/lib/lab/export-selection.ts` (ao lado de `exportTruncationNotice`, `:29-32`), testada em `web/tests/unit/lab-export-selection.test.ts` com valor literal para `n = 1` e `n = 3`, e `null` para `n = 0`.
+- [x] AC4. Com `n > 0`, a rota registra **uma** linha `console.error('[Export] skipped_laudos', { count: n, code: 'RESULT_MALFORMED' })` por requisição (padrão do `[Export] query_error`, `route.ts:118`). Nenhum id de laudo, de pet, nome de arquivo, nome do paciente ou valor clínico no log; o teste usa `assertLogsClean` com os ids e nomes sintéticos (`web/tests/unit/support/route-test-harness.ts:306`) e confere que o registro tem exatamente `{ count, code }`.
+- [x] AC5. `items.length === 0` com `n > 0`: status 404 mantido, mensagem nova da seção "Comportamento esperado" (singular e plural), vinda de uma função pura `exportSkippedEmptyMessage(n)` no mesmo `export-selection.ts`, testada com valor literal para `n = 1` e `n = 3`; com `n = 0` a mensagem atual (`route.ts:181`) fica intacta. Corpo continua `{ error }`, sem `ok`/`code` (formato da rota).
+- [x] AC6. Testes: (a) o teste `GET /api/lab/export [ITER-004 AC11]` (`api-handlers-lab.test.ts:349-368`) passa a afirmar cabeçalho `x-export-skipped` = `'2'` (um laudo malformado e um não-objeto), o aviso no CSV e o `_parcial`, o log com `{count: 2, code}`, e continua afirmando que `9,9` e `7,7` não entram no arquivo; (b) variante XLSX (com o `createRequire` já usado em `:370-384`) que abre o ZIP e confere o aviso na planilha; (c) caso com truncamento (`tableCounts: { laudos_pdf: 250 }`) **e** descarte: os dois avisos presentes; (d) o teste sem descarte (`:300-333`) passa a afirmar `x-export-skipped === null`, que o CSV **não** contém `arquivo incompleto` e que o nome do arquivo **não** tem `_parcial` (quando também não há truncamento); (e) o 404 com só malformado afirma a mensagem nova (singular, `n = 1`); (f) laudo malformado com filtro `from=`/`to=` continua contado (D2), e laudo válido fora do período **não** é contado (R4).
+- [x] AC7. As saídas de referência de `web/tests/unit/lab-export-output.test.ts` (sha256 de CSV e XLSX de fixtures **sem** descarte) continuam iguais, sem atualizar hash. Atenção: esse teste chama `buildCsv`/`buildXlsx` direto (`:27-28`), não a rota; ele prova que os geradores não mudaram. A prova de que a **rota** não altera o arquivo quando `n = 0` é o AC6(d).
 
 ### Parte B, exame manual falha fechado (REQ-002)
 
-- [ ] AC8. Em `exames-manuais/route.ts`, a consulta do tutor lê o `error`; quando existe, devolve 503 `LOOKUP_FAILED` (corpo e texto da seção "Comportamento esperado"), **antes** de montar o resultado e de criar o cliente de serviço (`createServiceClient`, `:107`); o RPC não é chamado.
-- [ ] AC8b (D8). Em `results-local/route.ts`, a consulta do tutor (`:123-128`) lê o `error`; quando existe, devolve 503 `LOOKUP_FAILED` com a mesma mensagem do AC8, **antes** de `createServiceClient()` (`:130`), da listagem do storage e do RPC `save_local_laudo_result`; nada é gravado. Novo teste em `web/tests/unit/api-handlers-laudos.test.ts`, no molde do teste de falha de leitura do laudo (`:715`): `tableErrors: { tutores: sentinelError() }` → status 503; `code === 'LOOKUP_FAILED'`; `assertNoInternalDetail(texto)`; zero RPC de serviço; `assertLogsClean` com os nomes sintéticos; exatamente uma linha de log, só com o código. O caminho feliz (`:642`) e o `[ACHADO-3]` (`:745`) seguem intactos.
-- [ ] AC9. O log da falha (nas duas rotas) tem só `{ code: <código do erro do banco> }` (padrão `:84`); sem `message`, `details`, `hint`, nome do tutor ou do paciente, id.
-- [ ] AC10. O teste `[ACHADO-2]` (`api-handlers-lab.test.ts:586-595`) é reescrito (título sem "esperado: falhar ou registrar") e passa a afirmar: status 503; `code === 'LOOKUP_FAILED'`; `assertNoInternalDetail(texto)`; `assertNothingWritten(ctx)` (zero RPC de serviço); `assertLogsClean(['Pet Sintetico', 'Tutor Sintetico'])`; exatamente uma linha de log, só com o código. O teste de falha do pet (`:556-584`) e o de sucesso (`:540-554`, que mantém `tutor: 'Tutor Sintetico'`) seguem intactos.
-- [ ] AC11. Contrato do cliente provado por teste (a ser conferido antes pelo @dev se já existe em `frontend-safety.test.ts` ou `guardrails/ui-e-textos.test.ts`; se não existir, escrever): resposta `{ ok: false, code: 'LOOKUP_FAILED', status: 503 }` em `isMutationOutcomeAmbiguous` (`web/src/lib/client-mutation.ts:100-107`) é `true` (mensagem de reenvio seguro, `ManualExamForm.tsx:192-194`); `createIdempotentSubmitter` mantém a chave depois de falha e só a troca depois de sucesso (`web/src/lib/lab/lab-submission.ts:78-79,109`); e `ManualExamForm.tsx` só chama `resetForm()` no ramo de sucesso (`:199`, depois do `return` do ramo de erro em `:196`). Isto prova que "falhar fechado" **não faz a pessoa perder o que digitou**. Conferido pelo @po: a parte de `isMutationOutcomeAmbiguous` com 503 já existe (`frontend-safety.test.ts:342-350`, `REQUEST_FAILED`/503) e o submitter tem teste em `iter002-laudo-ia-flow.test.ts:223`; o @dev acrescenta o caso com `code: 'LOOKUP_FAILED'` e reaproveita o resto, citando o teste. A ordem `resetForm()` só depois do ramo de erro é conferida por leitura do fonte (não há harness de DOM, D7): é verificação textual, aceita aqui só porque a mutação R14 tem de derrubá-la.
+- [x] AC8. Em `exames-manuais/route.ts`, a consulta do tutor lê o `error`; quando existe, devolve 503 `LOOKUP_FAILED` (corpo e texto da seção "Comportamento esperado"), **antes** de montar o resultado e de criar o cliente de serviço (`createServiceClient`, `:107`); o RPC não é chamado.
+- [x] AC8b (D8). Em `results-local/route.ts`, a consulta do tutor (`:123-128`) lê o `error`; quando existe, devolve 503 `LOOKUP_FAILED` com a mesma mensagem do AC8, **antes** de `createServiceClient()` (`:130`), da listagem do storage e do RPC `save_local_laudo_result`; nada é gravado. Novo teste em `web/tests/unit/api-handlers-laudos.test.ts`, no molde do teste de falha de leitura do laudo (`:715`): `tableErrors: { tutores: sentinelError() }` → status 503; `code === 'LOOKUP_FAILED'`; `assertNoInternalDetail(texto)`; zero RPC de serviço; `assertLogsClean` com os nomes sintéticos; exatamente uma linha de log, só com o código. O caminho feliz (`:642`) e o `[ACHADO-3]` (`:745`) seguem intactos.
+- [x] AC9. O log da falha (nas duas rotas) tem só `{ code: <código do erro do banco> }` (padrão `:84`); sem `message`, `details`, `hint`, nome do tutor ou do paciente, id.
+- [x] AC10. O teste `[ACHADO-2]` (`api-handlers-lab.test.ts:586-595`) é reescrito (título sem "esperado: falhar ou registrar") e passa a afirmar: status 503; `code === 'LOOKUP_FAILED'`; `assertNoInternalDetail(texto)`; `assertNothingWritten(ctx)` (zero RPC de serviço); `assertLogsClean(['Pet Sintetico', 'Tutor Sintetico'])`; exatamente uma linha de log, só com o código. O teste de falha do pet (`:556-584`) e o de sucesso (`:540-554`, que mantém `tutor: 'Tutor Sintetico'`) seguem intactos.
+- [x] AC11. Contrato do cliente provado por teste (a ser conferido antes pelo @dev se já existe em `frontend-safety.test.ts` ou `guardrails/ui-e-textos.test.ts`; se não existir, escrever): resposta `{ ok: false, code: 'LOOKUP_FAILED', status: 503 }` em `isMutationOutcomeAmbiguous` (`web/src/lib/client-mutation.ts:100-107`) é `true` (mensagem de reenvio seguro, `ManualExamForm.tsx:192-194`); `createIdempotentSubmitter` mantém a chave depois de falha e só a troca depois de sucesso (`web/src/lib/lab/lab-submission.ts:78-79,109`); e `ManualExamForm.tsx` só chama `resetForm()` no ramo de sucesso (`:199`, depois do `return` do ramo de erro em `:196`). Isto prova que "falhar fechado" **não faz a pessoa perder o que digitou**. Conferido pelo @po: a parte de `isMutationOutcomeAmbiguous` com 503 já existe (`frontend-safety.test.ts:342-350`, `REQUEST_FAILED`/503) e o submitter tem teste em `iter002-laudo-ia-flow.test.ts:223`; o @dev acrescenta o caso com `code: 'LOOKUP_FAILED'` e reaproveita o resto, citando o teste. A ordem `resetForm()` só depois do ramo de erro é conferida por leitura do fonte (não há harness de DOM, D7): é verificação textual, aceita aqui só porque a mutação R14 tem de derrubá-la.
 
 ### Parte C, cartão IRIS (TEST-005)
 
-- [ ] AC12. **E2E por estágio** em `web/tests/e2e/iris-unificada.spec.ts` (grupo `public` de `web/tests/e2e-groups.json`, roda no job "E2E Public" do CI, ativo, e no Chromium local, sem sessão): para cada estágio 1 a 4 (cão; creatinina `1.0`, `2.0`, `3.5`, `6.0`, os mesmos valores já usados em `:50-52` e `iter005-iris-unificada.test.ts:53-58`), **dentro do cartão de resultado** (escopo no contêiner do `resultHeading`, nunca na página inteira, porque a seção "Progressão" mostra o `sub`, a descrição e a faixa dos quatro estágios o tempo todo, `IRISStagingModel.tsx:570-625`), conferir com texto **literal digitado no teste**: o subtítulo (`sub`: `Não Azotêmico`, `Azotemia Leve`, `Azotemia Moderada`, `Azotemia Grave`, `:103,119,136,153`), a descrição para tutor (`tutorDesc`), os sinais para tutor (`signs.tutor`) e a primeira recomendação para tutor (`tutorRecs[0]`) do **próprio** estágio; e que o cartão **não** contém o `sub` dos outros três estágios. A verificação de ausência é **sensível a maiúsculas e exata** (string, nunca regex com `i`): a descrição do motor dentro do cartão usa "Azotemia leve/moderada/grave" em minúscula (`tfg-calculator.ts:64,70,76`) e o `signs.vet` do estágio 1 diz "Não azotêmico". Os literais ficam num único bloco constante no topo do spec, com comentário apontando `IRISStagingModel.tsx` `STAGE_META` (D9).
-- [ ] AC13. **E2E da linguagem** no mesmo arquivo: no estágio 3 (gato, `3.5`, SDMA `30`, como `:51`), com "Tutor" ativo, o cartão mostra o título `Próximos passos`, a recomendação `Procure avaliação veterinária em curto prazo` e **não** mostra `Avaliar complicações e tendência dos marcadores`; ao clicar "Veterinário" sem reenviar (o resultado permanece, `:139-141`), o título vira `Pontos de avaliação`, a recomendação do veterinário aparece, a do tutor some, e `vetDesc` e `signs.vet` substituem os do tutor; clicar "Tutor" volta ao estado anterior.
-- [ ] AC14. **Unitário com esperado literal** em `web/tests/unit/iter005-iris-unificada.test.ts`: (a) cada item de `CASES` (`:51-69`) ganha o `TFGInput` esperado **escrito à mão** (por exemplo `{ species: 'cao', creatininaMgDl: 1, sdmaMcgDl: undefined, upcRatio: undefined, pressaoSistolicaMmhg: undefined }`) e `legacyTfgInput` (`:82-90`) deixa de ser a fonte do esperado (some ou vira só caracterização marcada como tal); (b) tabela literal de limites para a leitura do formulário: creatinina `'0'`, `'-2'`, `'30.1'` → erro `Creatinina inválida (0–30 mg/dL)`; `'30'` → aceita 30; SDMA, UPC e pressão com `'0'`, `'-1'`, `'-0.2'` → `input === null` e erro `Resultado não é válido`; em branco → `undefined` (não avaliado). (c) Um caso que fixa **por que** o guarda importa, com valor literal do motor: `calcularTFG` com `upcRatio: 0` devolve `proteinuriaSubstage === 'nao-proteinurico'` e com `pressaoSistolicaMmhg: 0` devolve `'normotenso'` (`tfg-calculator.ts:101-116`); a tela não pode chegar a esses valores com 0 digitado.
-- [ ] AC15. **Prova por mutação**, registrada na story (mutação aplicada, resultado antes e depois, desfeita com `git checkout`, árvore limpa conferida): M5 e M6 do gate e as variantes da seção "Testing". Cada mutação que **sobrevivia** antes tem de ser **morta** agora; se alguma continuar viva, o @dev registra por quê e o @qa decide.
+- [x] AC12. **E2E por estágio** em `web/tests/e2e/iris-unificada.spec.ts` (grupo `public` de `web/tests/e2e-groups.json`, roda no job "E2E Public" do CI, ativo, e no Chromium local, sem sessão): para cada estágio 1 a 4 (cão; creatinina `1.0`, `2.0`, `3.5`, `6.0`, os mesmos valores já usados em `:50-52` e `iter005-iris-unificada.test.ts:53-58`), **dentro do cartão de resultado** (escopo no contêiner do `resultHeading`, nunca na página inteira, porque a seção "Progressão" mostra o `sub`, a descrição e a faixa dos quatro estágios o tempo todo, `IRISStagingModel.tsx:570-625`), conferir com texto **literal digitado no teste**: o subtítulo (`sub`: `Não Azotêmico`, `Azotemia Leve`, `Azotemia Moderada`, `Azotemia Grave`, `:103,119,136,153`), a descrição para tutor (`tutorDesc`), os sinais para tutor (`signs.tutor`) e a primeira recomendação para tutor (`tutorRecs[0]`) do **próprio** estágio; e que o cartão **não** contém o `sub` dos outros três estágios. A verificação de ausência é **sensível a maiúsculas e exata** (string, nunca regex com `i`): a descrição do motor dentro do cartão usa "Azotemia leve/moderada/grave" em minúscula (`tfg-calculator.ts:64,70,76`) e o `signs.vet` do estágio 1 diz "Não azotêmico". Os literais ficam num único bloco constante no topo do spec, com comentário apontando `IRISStagingModel.tsx` `STAGE_META` (D9).
+- [x] AC13. **E2E da linguagem** no mesmo arquivo: no estágio 3 (gato, `3.5`, SDMA `30`, como `:51`), com "Tutor" ativo, o cartão mostra o título `Próximos passos`, a recomendação `Procure avaliação veterinária em curto prazo` e **não** mostra `Avaliar complicações e tendência dos marcadores`; ao clicar "Veterinário" sem reenviar (o resultado permanece, `:139-141`), o título vira `Pontos de avaliação`, a recomendação do veterinário aparece, a do tutor some, e `vetDesc` e `signs.vet` substituem os do tutor; clicar "Tutor" volta ao estado anterior.
+- [x] AC14. **Unitário com esperado literal** em `web/tests/unit/iter005-iris-unificada.test.ts`: (a) cada item de `CASES` (`:51-69`) ganha o `TFGInput` esperado **escrito à mão** (por exemplo `{ species: 'cao', creatininaMgDl: 1, sdmaMcgDl: undefined, upcRatio: undefined, pressaoSistolicaMmhg: undefined }`) e `legacyTfgInput` (`:82-90`) deixa de ser a fonte do esperado (some ou vira só caracterização marcada como tal); (b) tabela literal de limites para a leitura do formulário: creatinina `'0'`, `'-2'`, `'30.1'` → erro `Creatinina inválida (0–30 mg/dL)`; `'30'` → aceita 30; SDMA, UPC e pressão com `'0'`, `'-1'`, `'-0.2'` → `input === null` e erro `Resultado não é válido`; em branco → `undefined` (não avaliado). (c) Um caso que fixa **por que** o guarda importa, com valor literal do motor: `calcularTFG` com `upcRatio: 0` devolve `proteinuriaSubstage === 'nao-proteinurico'` e com `pressaoSistolicaMmhg: 0` devolve `'normotenso'` (`tfg-calculator.ts:101-116`); a tela não pode chegar a esses valores com 0 digitado.
+- [x] AC15. **Prova por mutação**, registrada na story (mutação aplicada, resultado antes e depois, desfeita com `git checkout`, árvore limpa conferida): M5 e M6 do gate e as variantes da seção "Testing". Cada mutação que **sobrevivia** antes tem de ser **morta** agora; se alguma continuar viva, o @dev registra por quê e o @qa decide.
 
 ### Gates e limites
 
-- [ ] AC16. **Prova por mutação das Partes A e B** (mesmo formato do AC15), com as mutações da seção "Testing".
-- [ ] AC17. Gate de saída: `npm run lint`, `npm run typecheck` e `npm test` verdes na raiz; o E2E `iris-unificada.spec.ts` executado no Chromium local (build de produção, como o job "E2E Public"; o @dev registra o comando exato usado) com todos os casos verdes.
+- [x] AC16. **Prova por mutação das Partes A e B** (mesmo formato do AC15), com as mutações da seção "Testing".
+- [x] AC17. Gate de saída: `npm run lint`, `npm run typecheck` e `npm test` verdes na raiz; o E2E `iris-unificada.spec.ts` executado no Chromium local (build de produção, como o job "E2E Public"; o @dev registra o comando exato usado) com todos os casos verdes.
 - [ ] AC18 [Dono, A-09]. Prova **com sessão e banco** das Partes A e B (baixar de fato o CSV/XLSX de um paciente com laudo malformado e ver o aviso; provocar 503 no tutor e ver o formulário manter os dados e permitir reenvio) no job "E2E Authenticated (local)" do CI, dormente até `E2E_AUTH_LOCAL_ENABLED=true` (runbook `docs/runbooks/iter-004-ativacao-ci-staging.md`). **Não bloqueia o Done** (precedente: AC8c da LAB-FIX-002); pendência nomeada até a A-09. Nenhum agente marca este item sem execução real no CI.
-- [ ] AC19. Sem migration, sem alteração em `supabase/` nem no manifesto `supabase/migration-integrity.json`; sem alteração em `.github/`, em `web/src/lib/tfg-calculator.ts`, em `web/src/lib/iris-staging.ts` nem em qualquer texto clínico.
+- [x] AC19. Sem migration, sem alteração em `supabase/` nem no manifesto `supabase/migration-integrity.json`; sem alteração em `.github/`, em `web/src/lib/tfg-calculator.ts`, em `web/src/lib/iris-staging.ts` nem em qualquer texto clínico.
 
 ## Definição de pronto
 
@@ -227,11 +227,111 @@ Os esperados do E2E são **literais digitados no teste**, copiados do `STAGE_MET
 
 ## File List
 
-(vazia até a implementação)
+| Arquivo | Parte | Mudança |
+|---|---|---|
+| `web/src/lib/lab/export-selection.ts` | A | `exportSkippedNotice(n)` e `exportSkippedEmptyMessage(n)` (puras, singular/plural literais) |
+| `web/src/app/api/lab/export/route.ts` | A | contador `skippedLaudos`, `X-Export-Skipped`, aviso composto no arquivo, `_parcial`, log `{ count, code }`, 404 com mensagem nova |
+| `web/tests/unit/lab-export-selection.test.ts` | A | literais de `n = 0, 1, 3` das duas funções |
+| `web/tests/unit/api-handlers-lab.test.ts` | A, B | AC6 (a) a (f); `[ACHADO-2]` reescrito (AC10) |
+| `web/src/app/api/lab/pacientes/[petId]/exames-manuais/route.ts` | B | `if (tutorError)` → 503 `LOOKUP_FAILED` antes do cliente de serviço |
+| `web/src/app/api/laudos/[id]/results-local/route.ts` | B | idem, antes de `createServiceClient()`, storage e RPC (D8) |
+| `web/tests/unit/api-handlers-laudos.test.ts` | B | teste novo do AC8b |
+| `web/tests/unit/frontend-safety.test.ts` | B | AC11: cadeia `requestJsonMutation` → `isMutationOutcomeAmbiguous` → `createIdempotentSubmitter` com o 503 `LOOKUP_FAILED` |
+| `web/tests/unit/guardrails/ui-e-textos.test.ts` | B | AC11: `resetForm()` só depois do `return` do ramo de erro em `handleSubmit` (textual, D7) |
+| `web/tests/e2e/iris-unificada.spec.ts` | C | bloco `STAGE_TEXT` (literais, D9), `resultCard`, 4 testes AC12 e 1 teste AC13; nenhum teste existente alterado |
+| `web/tests/unit/iter005-iris-unificada.test.ts` | C | `CASES` com `input` literal, `legacyTfgInput` removida; AC14b e AC14c |
 
 ## Dev Agent Record
 
-(a preencher pelo @dev)
+**Executor:** @dev (Dex), modo YOLO, 2026-12-06. Commits locais (sem push): `ceca5a0` (Parte A), `e1e1e31` (Parte B), `b09bee1` (Parte C).
+
+### Estados antes (Tarefa 1) e TDD
+
+- Parte A: com os testes novos e a rota antiga, `api-handlers-lab.test.ts` + `lab-export-selection.test.ts` deram 27 pass, 6 fail (AC6a: `x-export-skipped` `null` em vez de `'2'`; AC6b, AC6c, AC6f idem; AC6e: 404 com "Nenhum resultado encontrado para este pet no período."; `lab-export-selection` sem as funções novas). Depois da implementação: 75/75 (inclui `lab-export-output.test.ts` com os hashes intactos, AC7, e `guardrails/rotas-e-autorizacao.test.ts`).
+- Parte B: com o teste `[ACHADO-2]` reescrito e o novo do AC8b, as rotas antigas deram 201 (exames-manuais) e 200 (results-local) em vez de 503: 67 pass, 2 fail. Depois: 0 fail.
+- Parte C: M5 a M6d **vivas** contra o spec antigo (só M5d já morria, pelo teste AC11/AC16 que confere "Pontos de avaliação"); ver tabela.
+
+### Decisões de implementação
+
+- `[AUTO-DECISION]` Nome da variável passada a `buildCsv`/`buildXlsx` → continua `truncationNotice` (agora o aviso composto: truncamento + descarte), e o aviso só de limite virou `limitNotice` (reason: `guardrails/rotas-e-autorizacao.test.ts` exige o texto literal `buildCsv(items, truncationNotice)` e a story diz que esse guardrail não pode quebrar; o nome coincide com o parâmetro dos geradores, cuja assinatura não muda).
+- `[AUTO-DECISION]` `exportSkippedNotice(0)` e `exportSkippedEmptyMessage(0)` devolvem `null`; a rota usa `?? 'Nenhum resultado encontrado para este pet no período.'` (reason: AC3 pede `null` para `n = 0`; AC5 pede a mensagem atual intacta com `n = 0`).
+- `[AUTO-DECISION]` O log `[Export] skipped_laudos` é emitido antes do teste de `items.length === 0`, então também sai no 404 de tudo-descartado (reason: AC4 diz "com n > 0, uma linha por requisição", sem excluir o 404). `X-Export-Skipped` só vai nas respostas 200 (AC2).
+- `[AUTO-DECISION]` Seletor do cartão no E2E: `main div` que contém o `h2` do resultado e **não** contém o `h2` "Progressão da Doença Renal Crônica", `.first()` (o mais externo nessa condição é o próprio cartão, irmão da seção Progressão) (reason: sem classe CSS, como pede a Dev Note; M6a a M6d mortas provam que o seletor não é largo demais).
+- `[AUTO-DECISION]` AC11: a parte comportamental ficou em `frontend-safety.test.ts` (cadeia real com a resposta da rota: `requestJsonMutation` → `isMutationOutcomeAmbiguous` → `createIdempotentSubmitter`, chave mantida após o 503 e trocada só após o 201), reaproveitando o caso 503 genérico (`client mutation identifies outcomes...`) e o teste do submitter em `iter002-laudo-ia-flow.test.ts` (AC12); a verificação textual da ordem de `resetForm()` ficou em `guardrails/ui-e-textos.test.ts`, onde já vivem as leituras de fonte do `ManualExamForm` (reason: separar comportamento de leitura de fonte, padrão do repositório).
+- AC14: `legacyTfgInput` foi **removida**; cada item de `CASES` tem o `TFGInput` esperado escrito à mão e o motor é chamado com esse literal.
+
+### Prova por mutação (AC15, AC16)
+
+Método: mutação aplicada por script, testes rodados, arquivo restaurado com `git checkout -- <arquivo>` e `git status --short` conferido vazio depois de cada uma (todas: árvore limpa). Unitário: `node --experimental-strip-types --test` nos arquivos citados. E2E: build de produção por mutação e o spec rodado no Chromium, junto com uma cópia temporária do spec antigo (`11a2568`) para o "antes"; a cópia foi apagada no fim.
+
+**Parte A e B** (todas mortas; "antes" = a funcionalidade não existia: R1, R10 e R15 são exatamente o comportamento antigo, que a suíte antiga aceitava, como mostra o TDD acima)
+
+| Mutação | Depois | Teste(s) que derrubam |
+|---|---|---|
+| R1 contador nunca incrementa | morta (5 fail) | AC6a, AC6b, AC6c, AC6e, AC6f |
+| R2 sem `X-Export-Skipped` | morta (4) | AC6a, AC6b, AC6c, AC6f |
+| R3 cabeçalho com `n = 0` | morta (2) | CSV sem descarte (AC6d), AC6b (parte limpa) |
+| R4 conta descarte por período | morta (2) | AC6f; "mais de 200 laudos... período sem dados" |
+| R5a aviso só no CSV | morta (1) | AC6b |
+| R5b aviso só no XLSX | morta (3) | AC6a, AC6c, AC6f |
+| R6a descarte substitui truncamento | morta (1) | AC6c |
+| R6b truncamento substitui descarte | morta (1) | AC6c |
+| R6c ordem invertida | morta (1) | AC6c |
+| R7a log com `laudo.id` | morta (5) | AC6a/b/c/e (`assertLogsClean` e registro exato) |
+| R7b log com `nome_arquivo` | morta (5) | idem |
+| R7c uma linha de log por laudo | morta (5) | idem (exatamente uma linha) |
+| R8 sem `_parcial` | morta (2) | AC6a, AC6b |
+| R9 404 com a mensagem antiga | morta (1) | AC6e |
+| R18 404 sempre no plural | morta (2) | AC5 literal (`n = 1`), AC6e |
+| R18b aviso do arquivo sempre no plural | morta (3) | AC3 literal, AC6c, AC6f |
+| R18c 404 com "(s)" | morta (1) | AC5 literal |
+| R10 exames-manuais sem `if (tutorError)` | morta (1) | `[ACHADO-2, AC10]` |
+| R11 503 depois do RPC | morta (1) | `[ACHADO-2, AC10]` (`assertNothingWritten`) |
+| R12 log com `error.message` | morta (1) | `[ACHADO-2, AC10]` |
+| R13a código diferente de `LOOKUP_FAILED` | morta (1) | `[ACHADO-2, AC10]` |
+| R13b status 500 | morta (1) | `[ACHADO-2, AC10]` |
+| R14a `isMutationOutcomeAmbiguous` sem `>= 500` | morta (2) | AC11 (novo) e o caso 503 genérico existente |
+| R14b `resetForm()` antes do envio | morta (1) | AC11 (textual) |
+| R14c `resetForm()` também no ramo de erro | morta (1) | AC11 (textual) |
+| R14d submitter troca a chave após falha | morta (1) | AC11 (comportamental) |
+| R15 results-local sem `if (tutorError)` | morta (1) | AC8b |
+| R16 503 depois de `createServiceClient()` | morta (1) | AC8b |
+| R16b 503 depois do storage e do RPC | morta (1) | AC8b |
+| R17 log com `error.message` | morta (1) | AC8b |
+
+**Parte C** (E2E, `IRISStagingModel.tsx`)
+
+| Mutação | Antes (spec de `11a2568`) | Depois (spec novo) | Testes novos que falham |
+|---|---|---|---|
+| M5 recomendações sempre `tutorRecs` | viva | morta | AC13 |
+| M5b sinais ignoram o modo | viva | morta | AC13 |
+| M5c descrição ignora o modo | viva | morta | AC13 |
+| M5d título ignora o modo | **morta** (AC11/AC16) | morta | AC11/AC16 e AC13 |
+| M6 `STAGE_META[1]` fixo | viva | morta | AC12 estágios 2, 3, 4 e AC13 |
+| M6a só `meta.sub` fixo | viva | morta | AC12 estágios 2, 3, 4 |
+| M6b só `tutorDesc` fixo | viva | morta | AC12 estágios 2, 3, 4 e AC13 |
+| M6c só `signs` fixo | viva | morta | AC12 estágios 2, 3, 4 e AC13 |
+| M6d só recomendações fixas | viva | morta | AC12 estágios 2, 3, 4 e AC13 |
+
+**M7** (unitário, AC14): `upc` aceitando `'0'` em `iris-staging.ts` → morta pelo AC14b, AC14c e "decisão do dono" (já morria antes pelo teste "decisão do dono"); literal de `CASES` trocado (`creatininaMgDl: 1.4` → `1.5`) → morta (AC21); leitura opcional com a fórmula antiga `parseFloat(...) || undefined` em `upc` → morta (5 testes; antes também morria, por CLIN-007/CLIN-008/"decisão do dono"). M7 não era sobrevivente; o AC14 tira a fórmula do código do papel de oráculo.
+
+### Gate (AC17), da raiz, no commit `b09bee1`
+
+- `npm run lint`: verde (eslint sem saída de erro).
+- `npm run typecheck`: verde (`tsc --noEmit` sem saída).
+- `npm test`: 89 arquivos, **965 testes, 965 pass, 0 fail**, 0 skipped, 0 todo; "Piso de cobertura: OK." (12 testes novos nesta story; o `[ACHADO-2]` foi reescrito, não somado).
+- E2E, em `web/`: `NEXT_PUBLIC_SUPABASE_URL=https://example.supabase.co NEXT_PUBLIC_SUPABASE_ANON_KEY=placeholder npm run build` e depois `PORT=3107 PLAYWRIGHT_USE_PRODUCTION_SERVER=1 NEXT_PUBLIC_SUPABASE_URL=https://example.supabase.co NEXT_PUBLIC_SUPABASE_ANON_KEY=placeholder npx playwright test tests/e2e/iris-unificada.spec.ts --project=chromium --trace off` → **14 passed** (9 existentes, inclusive o CLIN-007 sem alteração, + 5 novos). O servidor imprime `[WebServer] Error: NEXT_PUBLIC_SUPABASE_ANON_KEY is not configured` em requisições de servidor (chave de placeholder recusada); não afeta a página pública da IRIS e não derrubou nenhum caso.
+- AC19: `git diff 11a2568 --name-only` sem `supabase/`, `.github/`, `tfg-calculator.ts`, `iris-staging.ts` nem `IRISStagingModel.tsx`; nenhum texto clínico alterado.
+
+### Não feito / não conferido
+
+- **AC18** (dono, A-09): prova com sessão e banco não executada; aberto.
+- Sem Supabase local: Partes A e B provadas só por unidade com dublês; download real do arquivo e reenvio real do formulário após 503 não verificados (AC18).
+- E2E só no Chromium local; Firefox/WebKit fora do grupo `public` (não rodados). Não rodado no CI.
+- CodeRabbit não executado (só existe no WSL do dono).
+- `npm run check:predeploy` não executado (fora do gate pedido).
+- Não conferido se existe laudo `concluido` legítimo sem `resultado_ia` (D2): se existir, entra na contagem.
+- `graphify update .` não executado.
 
 ## QA Results
 
@@ -243,3 +343,5 @@ Os esperados do E2E são **literais digitados no teste**, copiados do `STAGE_MET
 |---|---|---|---|
 | 2026-12-06 | 0.1 | Rascunho criado a partir de REQ-001, REQ-002 (ITER-004) e TEST-005 (ITER-005), item B-05 do plano. Status: Draft. Decisões D1 a D7 para o @po | @sm (River) |
 | 2026-12-06 | 0.2.0 | Validated GO (9/10) — Status: Draft → Ready. Decisões D1 a D9 do @po (por delegação do dono, reversíveis): aviso no arquivo, tela vira backlog; contagem inclui `resultado_ia` ausente e independe do período; 404 com mensagem nova em singular e plural (`exportSkippedEmptyMessage`); falhar fechado com mensagem acentuada; texto final do aviso ("pelo sistema"); E2E público + unitário literal; `results-local` incluída na Parte B (AC8b, mesmo defeito do REQ-002, achado na validação); literais clínicos como trava. AC6(d) e (f) reforçados, AC7 esclarecido (testa os geradores, não a rota), AC11 com o que já existe, AC12 com ausência sensível a maiúsculas, mutações R15 a R18, riscos de cota e de seletor, caminho de `reviewed-result.ts` corrigido; três linhas de backlog propostas | @po (Pax) |
+| 2026-12-06 | 0.3.0 | Development started (YOLO mode) — Status: Ready → InProgress | @dev (Dex) |
+| 2026-12-06 | 0.4.0 | Partes A, B e C implementadas com TDD (commits `ceca5a0`, `e1e1e31`, `b09bee1`); AC1 a AC17 e AC19 marcados com evidência no Dev Agent Record; prova por mutação: R1 a R18 (30 variantes) mortas, M5 a M6d mortas pelo spec novo (8 vivas antes, M5d já morta), M7 morta; gate: lint e typecheck verdes, `npm test` 965/965, piso OK; E2E `iris-unificada.spec.ts` 14 passed no Chromium (build de produção). AC18 aberto (dono, A-09). Status: InProgress → InReview | @dev (Dex) |

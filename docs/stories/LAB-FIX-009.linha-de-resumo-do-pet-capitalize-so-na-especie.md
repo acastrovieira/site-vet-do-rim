@@ -1,6 +1,6 @@
 # LAB-FIX-009 — Linha de resumo do pet: `capitalize` só na espécie ("3 anos e 5 meses", raça como foi gravada)
 
-**Status:** Ready
+**Status:** InReview
 **Tipo:** correção de defeito de exibição (SDC) · **Data:** 2026-12-06 · **Validação:** GO 8/10 (@po, 2026-12-06; ver "Validação do @po")
 **Origem:** item **B-21** de `docs/plano-conclusao-2026-12.md:81` ("Linha de resumo do pet com `capitalize` (`web/src/app/lab/tutores/[id]/page.tsx:199` e `web/src/app/lab/pacientes/[petId]/page.tsx:234`): o navegador desenha a idade como "3 Anos E 5 Meses" (e a raça com todas as iniciais maiúsculas). Aplicar o `capitalize` só à espécie. Mudança de marcação; precisa de conferência visual"; critério do plano: "Guardrail de fonte que prende `capitalize` só à espécie; captura de tela das duas páginas no claro e no escuro"). Registrado pelo @po na validação da `LAB-FIX-004` (`docs/stories/LAB-FIX-004.idade-do-pet-na-ficha-do-tutor.md:89`, `:164`, `:171`; gate `docs/qa/gates/LAB-FIX-004-idade-do-pet-na-ficha-do-tutor.yml:55`).
 **Executor:** @dev (marcação, função e teste) · **Conferência visual:** @ux-design-expert e @qa · **Gate:** @qa · **Estimativa:** P, 0,5 dia (decisão D7 do @po: 0,25 d de código e teste e 0,25 d da evidência do trecho em página descartável; o plano dizia 0,25 d). Sem banco, sem API, sem migration. E2E: não (D8).
@@ -136,13 +136,13 @@ Respondidas na "Validação do @po": Q1 → D1; Q2 → D3; Q3, Q4 e Q6 → D4; Q
 
 ## Tarefas
 
-- [ ] T1. (@dev) Escrever primeiro os testes novos em `web/tests/unit/paciente-form-idade-exibicao.test.ts` (AC4 b e c, AC6 a, b e c, com `LINHA_DO_CARTAO` reescrito conforme a D5) e rodar contra a árvore atual: os guardrails do AC6 e os testes de `formatResumoPetDetalhes` devem falhar (registrar a saída).
-- [ ] T2. (@dev) `web/src/lib/forms/paciente-form.ts`: `formatResumoPetDetalhes` e `formatResumoPet` delegando (AC3); os 8 testes literais de hoje continuam verdes sem alteração (AC4 a).
-- [ ] T3. (@dev) `pacientes/[petId]/page.tsx`: `<span className="capitalize">{pet.especie}</span>` e `capitalize` fora do `<p>` (AC2).
-- [ ] T4. (@dev) `tutores/[id]/page.tsx`: `<p>` sem `capitalize`, `<span>` da espécie e `{formatResumoPetDetalhes(...)}`; import trocado (AC1).
-- [ ] T5. (@dev) Rodar os testes (passam); mutações M1 a M6 do AC6, uma por vez, cada uma reprova e é desfeita; registrar.
-- [ ] T6. (@dev) `npm run lint`, `npm run typecheck`, `npm test`, `npm run check:migrations`; `git diff --name-only` conferido contra o AC7.
-- [ ] T7. (@dev) Página descartável fora do repositório e registro do AC10(a) (texto e 8 capturas); relatar o que foi e o que não foi provado.
+- [x] T1. (@dev) Escrever primeiro os testes novos em `web/tests/unit/paciente-form-idade-exibicao.test.ts` (AC4 b e c, AC6 a, b e c, com `LINHA_DO_CARTAO` reescrito conforme a D5) e rodar contra a árvore atual: os guardrails do AC6 e os testes de `formatResumoPetDetalhes` devem falhar (registrar a saída).
+- [x] T2. (@dev) `web/src/lib/forms/paciente-form.ts`: `formatResumoPetDetalhes` e `formatResumoPet` delegando (AC3); os 8 testes literais de hoje continuam verdes sem alteração (AC4 a).
+- [x] T3. (@dev) `pacientes/[petId]/page.tsx`: `<span className="capitalize">{pet.especie}</span>` e `capitalize` fora do `<p>` (AC2).
+- [x] T4. (@dev) `tutores/[id]/page.tsx`: `<p>` sem `capitalize`, `<span>` da espécie e `{formatResumoPetDetalhes(...)}`; import trocado (AC1).
+- [x] T5. (@dev) Rodar os testes (passam); mutações M1 a M6 do AC6, uma por vez, cada uma reprova e é desfeita; registrar.
+- [x] T6. (@dev) `npm run lint`, `npm run typecheck`, `npm test`, `npm run check:migrations`; `git diff --name-only` conferido contra o AC7.
+- [x] T7. (@dev) Página descartável fora do repositório e registro do AC10(a) (texto e 8 capturas); relatar o que foi e o que não foi provado.
 - [ ] T8. (@qa) Gate: confere T1, T5 e o registro do AC10(a); AC10(b) registrado como pendência do dono.
 
 ## Testes
@@ -253,9 +253,124 @@ Total 9, menos 1 por conservadorismo (a evidência visual não alcança a págin
 - Se a geração do CSS pelo `@tailwindcss/postcss` instalado funciona fora do Next (o pacote e o `postcss` existem em `web/node_modules`; não há CLI do Tailwind).
 - O selo de status na tela (B-46) e leitor de tela.
 
+## Dev Agent Record
+
+**Agente:** @dev (Dex) · **Data:** 2026-12-06 · **Modo:** YOLO, TDD · **Worktree:** `wt-b21`, branch `local/b21`, base `b2065f8`.
+
+### Commits
+
+| Commit | O que é |
+|---|---|
+| `e0695ef` | `test(lab)`: testes novos e guardrail reescrito (vermelhos na árvore antiga) |
+| `91c78b3` | `fix(lab)`: `formatResumoPetDetalhes`, `formatResumoPet` delegando, `<span className="capitalize">` nas duas páginas |
+| (este) | `docs(story)`: registro do @dev, Status InReview |
+
+### Falha antes da correção (T1, AC6 d)
+
+- **Arquivo de teste novo contra a árvore antiga** (`e0695ef`, `node --test tests/unit/paciente-form-idade-exibicao.test.ts`): o arquivo inteiro falha ao carregar, `SyntaxError: The requested module '../../src/lib/forms/paciente-form.ts' does not provide an export named 'formatResumoPetDetalhes'` (`# tests 1`, `# fail 1`). É o motivo certo para os testes da função (AC4 b e c): ela não existe.
+- **Guardrails contra as páginas antigas, teste a teste.** Como a falha de carga esconde os guardrails, foram rodados de dois jeitos, com o mesmo resultado (`# tests 51`, `# pass 47`, `# fail 4`): (i) cópia do arquivo de teste fora do repositório, com a função substituída por uma cópia do texto do AC3 e as páginas da árvore antiga; (ii) no repositório, depois de implementar só `paciente-form.ts` e antes de mexer nas páginas. Falham exatamente os quatro guardrails, pelo motivo certo:
+  - `guardrail: a linha do cartão da ficha do tutor é a espécie num <span> e formatResumoPetDetalhes, ...` → `import de formatResumoPetDetalhes` (a página ainda importa e chama `formatResumoPet`, com `capitalize` no `<p>`);
+  - `guardrail: a linha do cabeçalho do paciente tem capitalize só na espécie` → `linha do cabeçalho: <p className="text-sm text-slate-500 dark:text-science-200 mt-0.5"><span className="capitalize">{pet.especie}</span>...`;
+  - `guardrail: na ficha do tutor, capitalize só em elemento com {pet.especie} (1)` → `todo capitalize está num elemento cujo conteúdo é só {pet.especie}`, `1 !== 0`;
+  - `guardrail: na página do paciente, capitalize só em elemento com {pet.especie} (2)` → mesma mensagem, `2 !== 1` (o `<dd>` "Espécie" casa; o `<p>` não).
+- **Depois da correção** (`91c78b3`): `# tests 51`, `# pass 51`, `# fail 0`. Os 8 testes literais de `formatResumoPet` não foram alterados (AC4 a).
+
+### Mutações (T5, AC6)
+
+Cada uma aplicada sozinha sobre `91c78b3`, arquivo de teste rodado, mutação desfeita (`git status` limpo ao fim). Todas mortas.
+
+| Mutação | Arquivo | Resultado | Testes que reprovam |
+|---|---|---|---|
+| M1 `capitalize` de volta no `<p>` do cartão | `tutores/[id]/page.tsx` | morta (2 de 51) | guardrail do cartão; regra geral na ficha do tutor |
+| M2 `capitalize` de volta no `<p>` do cabeçalho | `pacientes/[petId]/page.tsx` | morta (2 de 51) | guardrail do cabeçalho; regra geral na página do paciente |
+| M3 raça do cabeçalho num `<span className="capitalize">` | `pacientes/[petId]/page.tsx` | morta (2 de 51) | guardrail do cabeçalho; regra geral na página do paciente |
+| M4 espaço literal entre `</span>` e `{formatResumoPetDetalhes(` na mesma linha | `tutores/[id]/page.tsx` | morta (1 de 51) | guardrail do cartão |
+| M5 `<span>` da espécie tirado no cabeçalho | `pacientes/[petId]/page.tsx` | morta (2 de 51) | guardrail do cabeçalho; regra geral (contagem 1, esperado 2) |
+| M6 " · " trocado por " - " em `formatResumoPetDetalhes` | `paciente-form.ts` | morta (16 de 51) | 6 dos 7 literais de `LINHAS_DO_CARTAO`, o teste "a idade entra como texto", 6 das 7 concatenações e 3 dos 4 casos literais da cauda (os que não têm separador, como "cão" e `''`, passam, como esperado) |
+
+### Gate (T6, AC9)
+
+Na raiz do worktree, em `91c78b3`:
+
+| Comando | Resultado |
+|---|---|
+| `npm run lint` | verde (`eslint src/ scripts/ tests/`, sem saída de erro) |
+| `npm run typecheck` | verde (`tsc --noEmit`) |
+| `npm test` | verde: **1140 testes, 1140 passam**, 0 falham; piso de cobertura OK. Antes, em `b2065f8`: 1126, 1126 passam. Diferença +14 = 7 concatenações (AC4 b) + 4 casos da cauda (AC4 c) + guardrail do cabeçalho + 2 da regra geral (AC6 b e c); o guardrail do cartão foi reescrito no lugar (D5) |
+| `npm run check:migrations` | verde: `Migration integrity PASS: 45 active file(s), SHA-256 raw bytes, 7 disclosed transition(s).` |
+| arquivo da story (`node --test tests/unit/paciente-form-idade-exibicao.test.ts`) | 37 → 51, nenhum dos 37 sumiu |
+
+`git diff --name-only b2065f8...HEAD`: as duas páginas, `web/src/lib/forms/paciente-form.ts`, `web/tests/unit/paciente-form-idade-exibicao.test.ts` e esta story (AC7). No diff de `web/src` não há `select`, `authorizeClinicAccess`, rota, migration, nem mudança em `formatIdadePaciente`, `formatPesoKg`, `readPesoPaciente`, `ESPECIE_EMOJI` ou `STATUS_LABELS`; nenhum `aria-*` nem `inline-block` novo (AC8). Conferência adicional: o JSX das duas linhas transpilado pelo TypeScript de `web/node_modules` não gera filho de texto só de espaço entre o `<span>` e as expressões.
+
+### Medições (T7, AC10 a)
+
+**Como foi montado.** Tudo fora do repositório, em `/tmp/claude-0/s/414586641564/scratchpad/dev-b21/` (scripts `gera-pagina.mjs`, `gera-css.mjs`, `mede.mjs`).
+
+- **Trechos:** os quatro `<p>` foram recortados mecanicamente do código (`git show b2065f8:` para o antes, `HEAD` para o depois), sem edição (`trechos-copiados.txt`), compilados como estão pelo TypeScript e renderizados com o React de `web/node_modules`. O antes do cartão chama o `formatResumoPet` da árvore `b2065f8` (cópia do arquivo de então); o depois chama o `formatResumoPetDetalhes` novo. Cada `<p>` fica dentro de `div.flex-1.min-w-0` de 280 px ou 640 px.
+- **CSS:** gerado de `web/src/app/globals.css` por `postcss` 8.5.26 com `@tailwindcss/postcss` 4.3.0 (os de `web/node_modules`, mesmo plugin de `web/postcss.config.mjs`), com `@source` apontando para a página descartável; sem CDN. O CSS gerado contém `.text-xs`, `.text-sm`, `.mt-0\.5`, `.text-slate-400`/`-500` (via `--text-muted`), `dark:text-science-200`/`-400` (variante `.dark` do `globals.css`) e `.capitalize`.
+- **Navegador:** Chromium headless shell 158.0.8127.88 por `executablePath` (Playwright 1.61.1 de `web/node_modules`), e a mesma medição repetida no Chrome do ambiente com `channel: 'chrome'` (versão relatada 158.0.8127.88): as medições por texto saíram **idênticas** nos dois. Claro e escuro pela classe `dark` no `<html>`.
+
+**Resultado** (8 casos × 2 larguras × 2 temas = 32 comparações; registro completo, uma linha por caso, largura e tema, em `medidas.txt`, `medidas-chrome.txt` e `medidas.json`). `textContent` e `innerText` não variam com largura nem tema (conferido por script); altura não varia com o tema. Casos fora do critério: **0 de 32**.
+
+| Caso | `textContent` (antes = depois) | `innerText` antes | `innerText` depois | Altura 280 px (antes / depois) | Altura 640 px (antes / depois) |
+|---|---|---|---|---|---|
+| C1 | `canino · pastor alemão · 3 anos e 5 meses` | `Canino · Pastor Alemão · 3 Anos E 5 Meses` | `Canino · pastor alemão · 3 anos e 5 meses` | 16 / 16 | 16 / 16 |
+| C2 | `felino · 1 ano e 1 mês` | `Felino · 1 Ano E 1 Mês` | `Felino · 1 ano e 1 mês` | 16 / 16 | 16 / 16 |
+| C3 | `canino · SRD` | `Canino · SRD` | `Canino · SRD` | 16 / 16 | 16 / 16 |
+| C4 | `canino` | `Canino` | `Canino` | 16 / 16 | 16 / 16 |
+| C5 | `outro · srd · 4 meses` | `Outro · Srd · 4 Meses` | `Outro · srd · 4 meses` | 16 / 16 | 16 / 16 |
+| H1 | `canino · golden retriever · 3 anos e 5 meses · 4,25 kg` | `Canino · Golden Retriever · 3 Anos E 5 Meses · 4,25 Kg` | `Canino · golden retriever · 3 anos e 5 meses · 4,25 kg` | 40 / 40 | 20 / 20 |
+| H2 | `suino · 2 anos` | `Suino · 2 Anos` | `Suino · 2 anos` | 20 / 20 | 20 / 20 |
+| H3 | `felino · SRD · 13,1 kg` | `Felino · SRD · 13,1 Kg` | `Felino · SRD · 13,1 kg` | 20 / 20 | 20 / 20 |
+
+- Cores calculadas, iguais antes e depois em todos os casos: claro, cartão e cabeçalho `rgb(83, 100, 125)` (`--text-muted` #53647D); escuro, cartão `rgb(122, 155, 200)` (science-400) e cabeçalho `rgb(212, 226, 245)` (science-200).
+- `text-transform` calculado: antes, `capitalize` no `<p>`; depois, `none` no `<p>` e `capitalize` no `<span>`, que é `display: inline`.
+- H1 a 280 px quebra em duas linhas (40 px) antes e depois; o "kg" fica na segunda linha nos dois (ver captura).
+- Grade opcional das nove espécies (cabeçalho, depois, 640 px): "Canino", "Felino", "Equino", "Bovino", "Suino", "Ave", "Roedor", "Reptil", "Outro", todas com " · 2 anos · 4,25 kg" em minúsculas, 20 px (confirma "Suino"/"Reptil" sem acento, assunto da B-47).
+- **Capturas** (fora do repositório, não entram no commit), em `/tmp/claude-0/s/414586641564/scratchpad/dev-b21/`: `captura-{antes,depois}-{claro,escuro}-{280,640}.png` (as 8 pedidas, todos os casos em cada uma), as mesmas 8 com sufixo `-chrome`, e `captura-especies-depois-{claro,escuro}-640.png` (mais as `-chrome`).
+
+**O que esta evidência não prova:** a página real (as duas ficam atrás de login; nenhuma foi aberta), o `LabShell`, as fontes de `next/font` (a página descartável não as carrega: a fonte calculada foi "Times New Roman", a de reserva do navegador, então alturas e quebras com Inter podem ser outras, embora iguais entre antes e depois), o fundo real do cartão, dados reais, leitor de tela e aparelho móvel. Isso fica com o dono no AC10(b).
+
+### Rastreio por AC
+
+| AC | Situação | Evidência |
+|---|---|---|
+| AC1 | feito | `tutores/[id]/page.tsx`: `<p>` sem `capitalize`, `<span>` + `formatResumoPetDetalhes(...)` em linhas separadas, import trocado; guardrail do cartão verde |
+| AC2 | feito | `pacientes/[petId]/page.tsx`: `<p>` sem `capitalize`, `<span>` na mesma linha, três expressões intactas; guardrail do cabeçalho verde |
+| AC3 | feito | `paciente-form.ts`: `formatResumoPetDetalhes` e `formatResumoPet` delegando, comentários atualizados |
+| AC4 | feito | 8 literais intactos e verdes; 7 concatenações; 4 casos da cauda |
+| AC5 | feito no trecho | tabela acima (AC10 a); páginas reais pendentes do dono (AC10 b) |
+| AC6 | feito | (a), (b), (c) falham antes e passam depois; M1 a M6 mortas |
+| AC7 | feito | `git diff --name-only` acima |
+| AC8 | feito | conferência do diff acima |
+| AC9 | feito | gate acima |
+| AC10 (a) | feito pelo @dev, **a conferir pelo @qa** | Medições acima |
+| AC10 (b) | **pendente do dono**, fora do gate | não executável aqui |
+| AC10 (c) | cumprido | nenhuma captura de página real declarada; só valores fictícios |
+| AC11 | cumprido | valores fictícios da própria story |
+
+### Decisões e desvios
+
+- [AUTO-DECISION] Contagem exata na regra geral (1 no cartão, 2 no paciente) além da igualdade entre ocorrências e casamentos → incluída (razão: o AC6 c diz que "continuam 1 e 2"; também mata M5 pela regra geral).
+- [AUTO-DECISION] Função nova importada por nome no teste (forma final), em vez de import por namespace só para o vermelho ficar teste a teste → a falha de carga do vermelho foi registrada e os guardrails foram mostrados teste a teste pelos dois caminhos descritos acima.
+- Desvio de forma, não de conteúdo, no AC10(a): o AC fala do Chrome com `channel: 'chrome'`; a orientação do orquestrador foi o Chromium headless shell por `executablePath`. Rodei os dois e as medições coincidem.
+- Fixei os casos fictícios de idade e peso sem idade/peso como `null`; H2 usa `idade_meses: 0` para "2 anos".
+
+### Não executado
+
+- Páginas reais, `LabShell`, `next/font`, leitor de tela, celular (AC10 b, dono).
+- CI e jobs E2E (nenhum E2E novo, D8); `lab-crud.spec.ts` não rodado (exige credenciais e stack).
+- Gate do @qa (T8). CodeRabbit não foi executado pelo @dev.
+
 ## File List
 
-(vazia; o @dev preenche)
+| Arquivo | Ação |
+|---|---|
+| `web/src/lib/forms/paciente-form.ts` | modificado: `formatResumoPetDetalhes` nova; `formatResumoPet` delega |
+| `web/src/app/lab/tutores/[id]/page.tsx` | modificado: `<p>` sem `capitalize`, `<span>` da espécie, cauda por `formatResumoPetDetalhes`, import |
+| `web/src/app/lab/pacientes/[petId]/page.tsx` | modificado: `<p>` sem `capitalize`, `<span>` da espécie |
+| `web/tests/unit/paciente-form-idade-exibicao.test.ts` | modificado: guardrail do cartão reescrito (D5); testes novos (AC4 b e c, AC6 b e c) |
+| `docs/stories/LAB-FIX-009.linha-de-resumo-do-pet-capitalize-so-na-especie.md` | modificado: registro do @dev |
 
 ## Change Log
 
@@ -264,3 +379,4 @@ Total 9, menos 1 por conservadorismo (a evidência visual não alcança a págin
 | 2026-12-06 | 0.1 | Rascunho a partir do item B-21: levantamento por leitura das duas páginas, AC1 a AC11, perguntas Q1 a Q6 para o @po, evidência visual proposta com limites declarados | @sm (River) |
 | 2026-12-06 | 0.2 | Parecer de UX (Q2 a Q6 e evidência visual): raça como gravada, `capitalize` só na espécie, "kg" minúsculo, marcação sem efeito colateral, selo de status como defeito real (linha proposta para o plano), requisitos da página descartável | @ux-design-expert (Uma) |
 | 2026-12-06 | 0.3 | Validação do @po: GO 8/10, Status Ready. D1 a D9: `formatResumoPetDetalhes` em `paciente-form.ts` com `formatResumoPet` delegando; texto do DOM idêntico; raça como gravada e "kg" minúsculo; selo de status e rótulo de espécie fora (B-46, B-47); guardrail sem número de linha com M1 a M6; evidência do trecho em página descartável e páginas reais com o dono; estimativa 0,5 d; correção sobre o `lab-crud.spec.ts` no CI e regra de merge. ACs reescritos; texto proposto para o plano | @po (Pax) |
+| 2026-12-06 | 0.4 | Implementação (TDD): testes vermelhos em `e0695ef`, correção em `91c78b3`; M1 a M6 mortas; gate verde (1126 → 1140 testes); AC10(a) registrado por texto e capturas fora do repositório (CSS gerado do `globals.css` por `@tailwindcss/postcss`, Chromium e Chrome); AC10(b) pendente do dono. Status InReview | @dev (Dex) |

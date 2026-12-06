@@ -401,7 +401,7 @@ issues:
     category: reliability
     owner: '@devops'
     blocking: false
-    status: open (iteração 2)
+    status: closed  # 2026-12-06, decisão D da REL-FIX-002 atendida (B-04 fechado pelo @po)
     finding: >-
       Os passos "Install <browser> runtime" (E2E Smoke da matriz, e "Install Chromium runtime" em E2E
       Public e nos E2E autenticados) rodam playwright install --with-deps sem timeout-minutes por passo,
@@ -416,6 +416,19 @@ issues:
       não as dependências apt), ou, para eliminar o apt, rodar os jobs de navegador no contêiner
       oficial mcr.microsoft.com/playwright fixado por digest e na mesma versão do pacote. Não instalar
       Playwright nem dependências fora do lockfile.
+    resolution: >-
+      FECHADO em 2026-12-06 pela REL-FIX-002 (PR #42, merge 5a0e4ea), pelo critério da decisão D do @po. As 30
+      primeiras execuções do ci.yml depois do merge (47585126165 a 47666514932, qualquer evento, tentativa 1) têm
+      "E2E Smoke (webkit-smoke)" em success, todos os passos em success/skipped, "Initialize containers" em success
+      (19 a 40 s) e nenhum passo de instalação de navegador: zero falha ou cancelamento por provisionamento.
+      Reconferência independente do @qa pela API, com os mesmos ids e ordem da contagem do @devops (bloco
+      reconferencia_decisao_d do gate da REL-FIX-002); B-04 fechado pelo @po (story REL-FIX-002, "Fechamento da
+      decisão D pelo @po"). Os 4 checks públicos saíram do apt por construção (imagem oficial do Playwright fixada
+      por digest). Resíduo declarado, aceito: os 2 jobs autenticados (E2E Authenticated (local) e (hosted)) seguem
+      com playwright install --with-deps (apt), só com timeout-minutes: 20 no passo, e estão dormentes: nas 30
+      execuções o (hosted) foi skipped e o (local) terminou success com "Install Chromium runtime" skipped. Limites
+      (do @po): não é prova estatística e a janela cobre cerca de 15 h. Uma falha de provisionamento futura não
+      reabre este achado; vira item novo do plano pelo @po.
     update_2026_12_05:
       author: 'Quinn (@qa), gate da REL-FIX-002 (AC11)'
       segundo_cancelamento: >-
@@ -460,6 +473,11 @@ issues:
           run: '47585126165 (push no main, head 5a0e4ea, tentativa 1)'
           job: '145878464933 "E2E Smoke (webkit-smoke)"'
           estado: 'em andamento, não contada (conferido pelo @qa em 2026-12-05T23:58:36Z: run in_progress, job in_progress)'
+          atualizacao_2026_12_06: 'concluída: job success na tentativa 1, Initialize containers success (29 s); conta como 1 de 30.'
+        - n: 1-30
+          run: '47585126165 a 47666514932 (lista completa, em ordem, no bloco reconferencia_decisao_d de docs/qa/gates/REL-FIX-002-e2e-publicos-no-conteiner-oficial-do-playwright.yml)'
+          job: '"E2E Smoke (webkit-smoke)", tentativa 1'
+          estado: '30 de 30 em success; zero falha de provisionamento; 2 com teste repetido (47598416139 e 47646400567, sabotagens da REL-FIX-006 e REL-FIX-007), que não contam contra. Contado pelo @devops e reconferido pelo @qa em 2026-12-06.'
   - id: MNT-003
     severity: low
     category: maintainability

@@ -259,7 +259,7 @@ issues:
     severity: low
     category: performance
     blocking: false
-    status: open
+    status: closed  # 2026-12-06, acompanhamento concluído (ver conclusao_perf_rf2_06 no gate da REL-FIX-004)
     description: >-
       Cache do npm: miss nos 4 jobs ("npm cache is not found") com a mesma chave que o main restaurou, porque o
       contêiner usa outro caminho (/github/home/.npm) e gzip em vez de zstd (cache.tgz × cache.tzst). O PR deve
@@ -268,6 +268,16 @@ issues:
       firefox +26 s: Initialize containers de 19-27 s × instalação de 16-18 s), e o passo de testes do webkit levou
       45 s × 29 s (uma amostra cada).
     recommendation: 'Registro; acompanhar nas 30 execuções da decisão D (tempo do passo de testes do webkit e de Initialize containers).'
+    resolution: >-
+      ACOMPANHAMENTO CONCLUÍDO em 2026-12-06 (@qa), nas 30 execuções da decisão D (47585126165 a 47666514932,
+      tentativa 1); tempos reconferidos pelo @qa pela API nas 30 linhas da tabela "Medições (PERF-RF2-06)" da story
+      REL-FIX-004. Passo de testes do webkit: mediana 24,5 s, máximo 57 s (base 45 × 29). Initialize containers:
+      mediana 25 s, 18 a 48 s (120 medidas). Jobs, mediana/máximo: Public 303/347 (n=29), chromium 63/85,
+      firefox 65,5/133, webkit 82,5/113. O custo fixo do contêiner nos jobs curtos persiste (chromium e firefox
+      cerca de 15-18 s acima da única amostra do main antes do merge), sem tendência de piora na janela. Cache do
+      npm: hit nos 4 jobs em 29 de 30 (miss só na 1ª, o push do merge), pela leitura de log do @devops, não
+      reconferida pelo @qa. Sem limiar numérico (D4); se abre item novo é decisão do @po. Detalhes e
+      not_executed: bloco conclusao_perf_rf2_06 de docs/qa/gates/REL-FIX-004-guardrails-do-ci-residuos-low-do-gate-da-rel-fix-002.yml.
   - id: DOC-RF2-07
     severity: low
     category: docs

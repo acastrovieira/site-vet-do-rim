@@ -58,12 +58,15 @@ export function FreeLabApp() {
   const refreshRequestRef = useRef(0)
   const appliedStorageTokenRef = useRef('')
   const examDraftOpenRef = useRef(false)
+  // REL-FIX-015: promessa da releitura mais recente. Uma releitura ultrapassada devolve esta
+  // promessa em vez de `false`: quem espera (o salvamento) só segue quando o estado lido depois
+  // da gravação já está na tela (`true`) ou quando a tela bloqueante já foi armada (`false`).
+  const latestRefreshRef = useRef<Promise<boolean> | null>(null)
 
-  const refreshPatients = useCallback(async (source: 'local' | 'remote' = 'local') => {
-    const requestId = ++refreshRequestRef.current
+  const readAndApplySnapshot = useCallback(async (requestId: number, source: 'local' | 'remote'): Promise<boolean> => {
     try {
       const snapshot = await getFreeLabSnapshot()
-      if (requestId !== refreshRequestRef.current) return false
+      if (requestId !== refreshRequestRef.current) return latestRefreshRef.current ?? false
       const changedSinceLastRead = appliedStorageTokenRef.current !== ''
         && appliedStorageTokenRef.current !== snapshot.storageToken
       appliedStorageTokenRef.current = snapshot.storageToken
@@ -96,12 +99,21 @@ export function FreeLabApp() {
       }
       return true
     } catch (error) {
-      if (requestId !== refreshRequestRef.current) return false
+      if (requestId !== refreshRequestRef.current) return latestRefreshRef.current ?? false
       setStorageError(storageErrorCopy(error))
       setStorageStatus('error')
       return false
     }
   }, [])
+
+  const refreshPatients = useCallback((source: 'local' | 'remote' = 'local'): Promise<boolean> => {
+    // Contador e promessa registrados antes de qualquer `await`: a mais recente nunca espera
+    // a si mesma, e toda releitura ultrapassada espera uma iniciada depois dela.
+    const requestId = ++refreshRequestRef.current
+    const refresh = readAndApplySnapshot(requestId, source)
+    latestRefreshRef.current = refresh
+    return refresh
+  }, [readAndApplySnapshot])
 
   const handleStorageFailure = useCallback((error: unknown) => {
     setStorageError(storageErrorCopy(error))
@@ -151,8 +163,11 @@ export function FreeLabApp() {
   }
 
   async function handleSavePatient(p: FreePatient) {
-    if (await refreshPatients()) {
-      setShowForm(false)
+    const applied = await refreshPatients()
+    // A gravação já foi confirmada por `savePatient`: o formulário fecha mesmo quando a releitura
+    // falha (a tela bloqueante assume) e não reaparece vazio depois de "Tentar carregar novamente".
+    setShowForm(false)
+    if (applied) {
       currentPatientIdRef.current = p.id
       setCurrentPatient(p)
       setView('dashboard')

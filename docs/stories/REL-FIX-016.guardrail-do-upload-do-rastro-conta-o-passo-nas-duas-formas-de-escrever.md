@@ -1,6 +1,6 @@
 # REL-FIX-016 — O guardrail do upload do rastro conta o passo `actions/upload-artifact` nas duas formas de escrever (TEST-RF7-01)
 
-**Status:** Ready (2026-12-06; validada pelo @po, GO 8,5/10; ver "Validação do @po")
+**Status:** Ready for Review (2026-12-06; implementada pelo @dev, aguardando o gate do @qa; validada pelo @po, GO 8,5/10)
 **Tipo:** manutenção de guardrail de CI (SDC) · **Data:** 2026-12-06
 **Origem:** item B-33 de `docs/plano-conclusao-2026-12.md:93` e achado TEST-RF7-01 (low, não bloqueante) do gate `docs/qa/gates/REL-FIX-007-rastro-do-playwright-no-e2e-public-quando-ha-flaky.yml` (`issues`, `:166-177`; mutação Q3, `:68`; resumo, `:14`). Critério do plano: "A burla Q3 do gate da `REL-FIX-007` morre com mensagem que diz o job e o conserto; mutações anteriores continuam mortas; lint, typecheck e test verdes".
 **Executor:** @dev (teste) e @qa (mutações e gate) · **Estimativa:** 0,25 dia (plano). Sem banco, sem migration, sem E2E, sem mudança de tela, sem código de produção, **sem mudança em `.github/workflows/ci.yml`**.
@@ -149,10 +149,10 @@ Fica **fora** desta lista, e viva por decisão do gate (INFO-RF7-03): Q1, Q2 (pa
 ## Tarefas
 
 - [x] 1. O @po decide o escopo (D1), a forma da prova (D2) e a forma exigida do passo real (D3). Ver "Validação do @po".
-- [ ] 2. @dev (TDD, AC1): refatorar `assertRastroUpload` para receber o bloco (32 verdes), acrescentar o teste em memória da Q3 e da F14 e registrar o vermelho.
-- [ ] 3. @dev: corrigir `assertRastroUpload` com as contagens (a) e (b) do AC2, sem mudar o recorte `:381`, com a mensagem do AC3 (AC2, AC3, AC4).
-- [ ] 4. @dev: testes em memória das demais mutações (N3 a N10, N12), dos controles C2, C3, C5, C6 e do FP1 (AC6, AC7); acrescentar o item (vii) ao comentário de limites (AC10).
-- [ ] 5. @dev: `lint`, `typecheck`, `npm test` na raiz e o arquivo de guardrails em `web/` (AC8); conferir `git diff --name-only` (AC9).
+- [x] 2. @dev (TDD, AC1): refatorar `assertRastroUpload` para receber o bloco (32 verdes), acrescentar o teste em memória da Q3 e da F14 e registrar o vermelho.
+- [x] 3. @dev: corrigir `assertRastroUpload` com as contagens (a) e (b) do AC2, sem mudar o recorte `:381`, com a mensagem do AC3 (AC2, AC3, AC4).
+- [x] 4. @dev: testes em memória das demais mutações (N3 a N10, N12), dos controles C2, C3, C5, C6 e do FP1 (AC6, AC7); acrescentar o item (vii) ao comentário de limites (AC10).
+- [x] 5. @dev: `lint`, `typecheck`, `npm test` na raiz e o arquivo de guardrails em `web/` (AC8); conferir `git diff --name-only` (AC9).
 - [ ] 6. @qa: repetir as mutações de AC5 e AC6 em `ci.yml` (desfeitas), gate; File List e Change Log.
 - [ ] 7. Orquestrador: PR, CI, fecho do TEST-RF7-01 no gate da `REL-FIX-007` e atualização do plano (AC11).
 
@@ -248,7 +248,54 @@ Para o orquestrador aplicar em `docs/plano-conclusao-2026-12.md` (Sprint B, linh
 
 ## Dev Agent Record
 
-(a preencher pelo @dev: vermelho do AC1, verde, mutações)
+Executado pelo @dev (Dex) em 2026-12-06, modo YOLO, no worktree `local/b33` (base `3c02869`), Node 22.23.5. Evidências fora do repositório: `/tmp/claude-0/s/414586641564/scratchpad/dev-b33/` (`00-base.txt`, `01-refatoracao.txt`, `02-vermelho.txt`, `03-verde.txt`, `04-mutacoes-ci.txt`, `05-mutacoes-conserto.txt`, `06-lint.txt` a `09-migrations.txt`, scripts `mutate_ci.py` e `mutate_fix.py`). Comando do arquivo, em `web/`: `node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --test tests/unit/guardrails/ci-workflows.test.ts`.
+
+**AC1 (TDD).** (a) Refatoração pura, só o parâmetro `block = jobBlock(job)`: 32/32 verdes (`01-refatoracao.txt`; linha de base também 32/32, `00-base.txt`). (b) Testes em memória acrescentados, um caso por mutação e por job (`RASTRO_MUTATIONS` e `RASTRO_CONTROLS`, 34 testes); contra o contador antigo: **66 testes, 38 pass, 28 fail** (`02-vermelho.txt`): as 26 mutações (N1/N2, N3 a N10, N12, FP1, nos dois jobs) com `Missing expected exception.` (o guardrail não recusava) e o C5 nos dois jobs com `ci.yml, job <id>: 0 passos actions/upload-artifact@<SHA>; precisa de exatamente um …` (a forma `- uses:` do passo real não era lida); C2, C3 e C6 já verdes. (c) Correção: **66/66** (`03-verde.txt`). Commits: `29c79c1` (teste vermelho, com a refatoração) e `eac82eb` (correção e item (vii)).
+
+**AC2 e AC3, como ficou.** Mesmo recorte `split(/\n {6}- /)`. (a) passo lido: `/^uses: actions\/upload-artifact@[0-9a-f]{40}\b/` no início do passo (forma `- uses:`) ou `/^ {8}uses: …/m` (forma de linha própria); exige 1. (b) `(text.match(/upload-artifact/gi) ?? []).length` igual aos passos lidos. `text` é o bloco com `withoutComments` (idempotente para o bloco de `jobBlock`; necessário para o bloco em memória do C2). Mensagem, exemplo da Q3: `ci.yml, job e2e-public: 2 passo(s) actions/upload-artifact@<SHA> lido(s) e 2 ocorrência(s) de "upload-artifact" no job (sem diferenciar caixa, fora de comentário de linha inteira); precisa de exatamente um passo … O contador lê duas formas: … Conserto: junte-os num só passo, com a condição unificada da REL-FIX-006/REL-FIX-007. Linhas com upload-artifact: [...]`; o conserto muda com o caso (0 passos: "devolva o passo de upload depois do resumo"; ocorrências diferentes dos passos: "reescreva o passo numa das duas formas lidas; …").
+
+**AC4 a AC7, mutações em memória (permanentes, 66/66 verdes):** N1/N2, N3, N4, N5, N6, N7, N8, N9 (aspas duplas e simples), N10, N12 e FP1 (em `run:` e em comentário de fim de linha) falham com a mensagem do AC3 **nos dois jobs**; C2, C3, C5 e C6 verdes nos dois jobs. O teste confere o job, os dois números, as duas formas, o conserto e a lista de linhas. N8: o número de passos lidos não é conferido (depende do passo anterior do `ci.yml`; hoje 1 lido e 2 ocorrências, depois de outro passo seriam 2 e 2), só as ocorrências (2) e um dos dois consertos.
+
+**AC5 e AC6, mutações em cópia do `ci.yml`** (`mutate_ci.py`, uma por vez, restaurada com `git checkout -- .github/workflows/ci.yml .github/workflows/schema-drift.yml` depois de cada rodada; `git status --short` vazio no fim; resultado em `04-mutacoes-ci.txt`, "x/66" = testes que passam):
+
+| Id | Resultado | Quem mata (além dos testes em memória que dependem do bloco real) |
+|---|---|---|
+| M1, M3, M4, M4b, M5, M7, M7b, M9 | MORTAS (61/66) | `REL-FIX-007 (AC3)`, mesma mensagem da story da REL-FIX-007 |
+| M2, M2b, M12c | MORTAS (48/66) | `REL-FIX-007 (AC3)` |
+| M5b | MORTA (61/66) | `REL-FIX-006 (AC8)` |
+| M6 | MORTA (56/66) | `REL-FIX-006 (AC8)` e `REL-FIX-007 (AC3)` |
+| M8 | MORTA (48/66) | `REL-FIX-007 (AC3)`, agora com a mensagem nova: `… 2 passo(s) … lido(s) e 2 ocorrência(s) …` |
+| M10 | MORTA (48/66) | `REL-FIX-006 (AC8)`: `… 0 passo(s) … lido(s) e 0 ocorrência(s) …` |
+| M10b | MORTA (48/66) | `REL-FIX-006 (AC8)` |
+| M11, M12b | MORTAS (65/66) | `REL-FIX-007 (AC4)` |
+| M12 | MORTA (64/66) | `REL-FIX-007 (AC4)` e `LOW-FIX-001 (TEST-RF4-01)` |
+| Q3 | **MORTA** (48/66) | `REL-FIX-007 (AC3)`: `ci.yml, job e2e-public: 2 passo(s) …` (antes VIVA, 32/32) |
+| Q4, Q5 | MORTAS (47/66) | `AC22` ("sem SHA") **e** `REL-FIX-007 (AC3)`: `1 passo(s) … e 2 ocorrência(s)` (mensagem do contador, nova) |
+| Q11, Q13, Q14, Q19 | MORTAS (65/66) | `REL-FIX-007 (AC4)` |
+| Q16, Q17 | MORTAS (48/66 e 61/66) | `REL-FIX-007 (AC3)` |
+| Q21 | MORTA (17/66) | `REL-FIX-007 (AC4)` e outros |
+| Q20 (controle) | VERDE (66/66) | — |
+| N1 a N8, N10, N12 | MORTAS (48/66) | `REL-FIX-007 (AC3)` (N2: `REL-FIX-006 (AC8)`), mensagem do AC3 |
+| N9 (duplas e simples) | MORTAS (47/66) | `AC22` e `REL-FIX-007 (AC3)` |
+| FP1 (`run:` e fim de linha) | MORTAS (48/66) | `REL-FIX-007 (AC3)`, `1 passo(s) … e 2 ocorrência(s)` |
+| C2, C3, C5, C6 | VERDES (66/66) | — |
+| Q1, Q2, Q7, Q8, Q9, Q10, Q12, Q15, Q18 | VIVAS (66/66) | fora do escopo (INFO-RF7-03), como no gate da REL-FIX-007 |
+| Q6 | "morta" (65/66) só pelo teste em memória do C5, que não acha o passo real na forma esperada (o `if:` duplicado separa `if:` e `uses:`) e falha alto com "C5 sem efeito"; o guardrail do rastro em si continua não vendo a chave duplicada (fora do escopo, INFO-RF7-03) | — |
+
+**Mutações do próprio conserto** (`mutate_fix.py`, no arquivo de teste, uma por vez, restaurado com `git checkout --`; `05-mutacoes-conserto.txt`): MORTAS: sem a trava (b) (22 testes falham), `>=` no lugar de `===` na trava (22), sem o `i` da contagem (N7 nos dois jobs), sem a forma `- uses:` em (a) (N1/N2, N3, C5), sem a forma de 8 espaços em (a) (32, inclusive os dois testes do `ci.yml` real), sem `withoutComments` no bloco recebido (C2), "exatamente um" virando "pelo menos um" (N1/N2, N3), mensagem sem "junte-os" (N1/N2, N3), sem a lista de linhas (26), sem o job (26). VIVAS, com motivo: (1) flag `m` na regex da forma `- uses:` (equivalente: no bloco, só o início do passo tem `uses:` sem recuo); (2) sem o `\b` depois do SHA e (3) aceitar qualquer ref em (a) (equivalentes na prática: ref fora do SHA de 40 já morre no `AC22`; um segundo upload por tag continua contado como segundo passo); (4) recorte que passa a abrir passo no traço sozinho (a N8 continua morta, com 2 passos lidos; o "recorte não muda" do AC2 é conferido pelo diff, não por teste).
+
+**AC8, gate local** (raiz do worktree): `npm run lint` verde; `npm run typecheck` verde; `npm test` **1208 testes, 1208 pass, 0 fail, 0 skipped** (antes 1174; +34 desta story), "Piso de cobertura: OK."; `npm run check:migrations` PASS (45 arquivos). `guardrails-sem-import` (AC6 dos guardrails) verde.
+
+**AC9:** `git diff 3c02869 --name-only` = `web/tests/unit/guardrails/ci-workflows.test.ts` e esta story. `ci.yml` intacto.
+
+**Decisões e desvios.**
+- `[AUTO-DECISION]` Todos os casos em memória (N, controles, FP1) entraram no commit do vermelho, não só a Q3 e a F14 → o vermelho fica provado para todas as N (reason: TDD mais forte; a tarefa 4 previa acrescentá-los depois da correção).
+- `[AUTO-DECISION]` Um teste por mutação e por job (laços sobre tabelas) em vez de um teste por grupo → o vermelho e o verde aparecem por id na saída (reason: rastreabilidade das N e dos controles). Os casos N3 a N12, FP1 e controles rodam também no `e2e-cross-browser` (a story pedia no mínimo o `e2e-public`).
+- `[AUTO-DECISION]` `withoutComments` aplicado ao bloco dentro da função (na correção, não na refatoração) → sem isso o C2 em memória não teria sentido (reason: o bloco do teste não vem de `jobBlock`); para o `ci.yml` real é idempotente.
+- Ajuste antes da entrega: a primeira versão dos testes do N8 e do C5 dependia da ordem dos passos do `ci.yml` (pegos pela rodada de mutações em arquivo C3, C5 e C6); corrigido e incorporado ao commit do teste (`29c79c1`), com o vermelho e o verde refeitos.
+- O CodeRabbit não foi rodado (só existe no WSL do dono).
+
+**Não conferido:** CI do PR (AC11); se o GitHub Actions aceita as grafias N5, N7, N8; nenhuma variante rodada no CI.
 
 ## QA Results
 
@@ -256,7 +303,10 @@ Para o orquestrador aplicar em `docs/plano-conclusao-2026-12.md` (Sprint B, linh
 
 ## File List
 
-(vazia; o @dev preenche na execução)
+| Arquivo | Mudança |
+|---|---|
+| `web/tests/unit/guardrails/ci-workflows.test.ts` | `assertRastroUpload` recebe o bloco do job (parâmetro opcional), conta o upload nas duas formas e falha fechado pelas ocorrências de `upload-artifact`; mensagem do AC3; 34 testes em memória (N1 a N10, N12, FP1, C2, C3, C5, C6, nos dois jobs); item (vii) no comentário de limites |
+| `docs/stories/REL-FIX-016.guardrail-do-upload-do-rastro-conta-o-passo-nas-duas-formas-de-escrever.md` | status, tarefas, Dev Agent Record, File List, Change Log |
 
 ## Registro do @sm
 
@@ -273,3 +323,4 @@ Para o orquestrador aplicar em `docs/plano-conclusao-2026-12.md` (Sprint B, linh
 |---|---|---|---|
 | 2026-12-06 | 0.1 | Rascunho a partir do item B-33 e do achado TEST-RF7-01, com a Q3 reproduzida por execução (VIVA, 32/32), 16 formas extras testadas, mutações, riscos e decisões D1 a D6 para o @po | River (@sm) |
 | 2026-12-06 | 0.2 | Validação do @po: GO 8,5/10, status Ready; Q3, F14, F2, F15 e F16 reexecutadas (vivas); cegueira do `AC22` medida (linha B-51); D1 com trava "falha fechada", D2 teste em memória, D3 passo real aceito nas duas formas (contraria o @sm), D4 a D6; ACs, mutações, riscos e texto do plano ajustados | Pax (@po) |
+| 2026-12-06 | 0.3 | Implementada (TDD): vermelho 38/66 → verde 66/66 no arquivo; Q3, N1 a N10 e N12 mortas em memória e em cópia do `ci.yml`, 19 da REL-FIX-007 e 9 do @qa seguem mortas, controles verdes; `npm test` 1208/1208. Status: Ready for Review | Dex (@dev) |

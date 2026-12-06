@@ -148,6 +148,13 @@ checks:
       @playwright/test 1.62.0 em web/package-lock.json. Suba a tag e o digest da imagem em ci.yml, nos dois jobs;
       consulta do digest no passo AC1(b) da story REL-FIX-002." Ensina o que fazer; o comando está no comentário do
       ci.yml. Mas quem trocar só a tag passa no guardrail (TEST-RF2-02).
+    d_dependabot_tratado: >-
+      Tratado pela REL-FIX-010 (item B-13, PR #52, merge c966431). @playwright/test saiu do grupo
+      development-minor-patch por exclude-patterns e, pela documentação do Dependabot lida em 2026-12-06, vem em PR
+      individual. O guardrail web/tests/unit/guardrails/dependabot.test.ts prova a regra no arquivo. A troca da imagem
+      continua manual, pelo runbook docs/runbooks/atualizacao-playwright-ci.md. Resíduo: só a próxima atualização
+      real do Dependabot prova o PR individual (AC6 da REL-FIX-010). Texto do @qa (gate da REL-FIX-010), colado
+      pelo @devops depois do merge.
     e_matrix_browser: 'Sem leitor; inofensivo, confunde (MNT-RF2-10).'
     f_node: 'Node 22.18.0 do setup-node (ver 4_ci_real.node).'
   7_gates:
@@ -252,7 +259,7 @@ issues:
     severity: low
     category: performance
     blocking: false
-    status: open
+    status: closed  # 2026-12-06, acompanhamento concluído (ver conclusao_perf_rf2_06 no gate da REL-FIX-004)
     description: >-
       Cache do npm: miss nos 4 jobs ("npm cache is not found") com a mesma chave que o main restaurou, porque o
       contêiner usa outro caminho (/github/home/.npm) e gzip em vez de zstd (cache.tgz × cache.tzst). O PR deve
@@ -261,6 +268,16 @@ issues:
       firefox +26 s: Initialize containers de 19-27 s × instalação de 16-18 s), e o passo de testes do webkit levou
       45 s × 29 s (uma amostra cada).
     recommendation: 'Registro; acompanhar nas 30 execuções da decisão D (tempo do passo de testes do webkit e de Initialize containers).'
+    resolution: >-
+      ACOMPANHAMENTO CONCLUÍDO em 2026-12-06 (@qa), nas 30 execuções da decisão D (47585126165 a 47666514932,
+      tentativa 1); tempos reconferidos pelo @qa pela API nas 30 linhas da tabela "Medições (PERF-RF2-06)" da story
+      REL-FIX-004. Passo de testes do webkit: mediana 24,5 s, máximo 57 s (base 45 × 29). Initialize containers:
+      mediana 25 s, 18 a 48 s (120 medidas). Jobs, mediana/máximo: Public 303/347 (n=29), chromium 63/85,
+      firefox 65,5/133, webkit 82,5/113. O custo fixo do contêiner nos jobs curtos persiste (chromium e firefox
+      cerca de 15-18 s acima da única amostra do main antes do merge), sem tendência de piora na janela. Cache do
+      npm: hit nos 4 jobs em 29 de 30 (miss só na 1ª, o push do merge), pela leitura de log do @devops, não
+      reconferida pelo @qa. Sem limiar numérico (D4); se abre item novo é decisão do @po. Detalhes e
+      not_executed: bloco conclusao_perf_rf2_06 de docs/qa/gates/REL-FIX-004-guardrails-do-ci-residuos-low-do-gate-da-rel-fix-002.yml.
   - id: DOC-RF2-07
     severity: low
     category: docs
@@ -541,3 +558,47 @@ closure_rel_fix_004:
     para um terceiro job em contêiner: TEST-RF4-01 no gate da REL-FIX-004.
   TEST-RF2-11: 'ACEITO POR ESCRITO (decisão D1 da REL-FIX-004): sem lista selada; limite N10/N7 declarado em comentário junto de PLAYWRIGHT_IMAGE_DIGESTS; quem pega é o CI do PR (4 checks públicos obrigatórios).'
   PERF-RF2-06: 'CONTINUA EM ACOMPANHAMENTO: medições na seção "Medições (PERF-RF2-06)" da story REL-FIX-004 (D4); conclusão no gate da REL-FIX-004 ao fim das 30 execuções da decisão D. Não fecha agora.'
+
+reconferencia_decisao_d:
+  data: '2026-12-06'
+  feito_por: '@qa (Quinn), leitura independente da API do GitHub; sem confiar nos ids do @devops'
+  nota: 'Bloco de reconferência. Não altera o veredito nem os campos anteriores deste gate; o fechamento do B-04 é do @po.'
+  metodo:
+    - 'Data do merge: gh api repos/<repo>/commits/5a0e4ea, .commit.committer.date = 2026-12-05T23:57:08Z.'
+    - 'Execuções: gh api repos/<repo>/actions/workflows/ci.yml/runs?per_page=100&page=N&created=>=2026-12-05T23:57:08Z (page 1 e 2; total_count 38, page 2 vazia), ordenadas por created_at, 30 primeiras.'
+    - 'Por execução: gh api repos/<repo>/actions/runs/<id>/attempts/1/jobs?per_page=100, job "E2E Smoke (webkit-smoke)": conclusão do job e de cada passo; "Initialize containers" medido por started_at/completed_at do passo.'
+    - 'Complemento: anotações do check run do job webkit (repos/<repo>/check-runs/<job_id>/annotations), resumo do Playwright (passed/flaky). Sem download de logs nem artefatos.'
+    - 'Scripts e JSON fora do repositório (scratchpad da sessão, pasta qa-b04).'
+  fronteira: >-
+    A 1ª execução é a do próprio merge (47585126165, push no main, sha 5a0e4ea, criada 2 s depois do commit); ela conta,
+    como no método declarado na story ("criadas a partir do merge do PR #42, qualquer evento, tentativa 1"). A execução
+    anterior (47583799653, pull_request do PR #42, 2026-12-05T23:41:48Z) fica fora. Sem divergência de fronteira.
+  janela: '30 execuções, de 47585126165 (2026-12-05T23:57:10Z) a 47666514932 (2026-12-06T15:22:25Z); eventos: 11 push, 10 pull_request, 9 workflow_dispatch.'
+  contagens:
+    job_webkit_presente: 30
+    job_webkit_success_tentativa_1: 30
+    initialize_containers_success: 30
+    initialize_containers_segundos: '19 a 40 (iguais, execução a execução, à coluna webkit da tabela Medições da REL-FIX-004)'
+    passo_nao_success_no_job_webkit: 0
+    falha_ou_cancelamento_por_provisionamento_de_navegador: 0
+    falha_de_outra_natureza_no_webkit: 0
+    execucoes_com_teste_repetido_no_webkit: 2
+  passos_do_job: >-
+    Nenhum passo de instalação de navegador: Set up job, Initialize containers, Checkout, Setup Node.js 22, Install
+    dependencies, Download/Restore production build, Run non-mutating browser smoke, Publish executed and skipped counts,
+    (a partir de 47598416139) Upload Playwright rastro (smoke), passos Post, Stop containers, Complete job. 13 passos
+    nas execuções 1-12 e 14 a partir da 13ª; todos success ou skipped.
+  casos_especiais:
+    '47598416139': 'webkit success na tentativa 1; anotação do Playwright: 1 flaky (cross-browser-smoke.spec.ts:21:7), 2 passed. Confere com a story (sabotagem da REL-FIX-006); a intenção da sabotagem não é visível pela API.'
+    '47646400567': 'webkit success na tentativa 1; anotação: 1 flaky (mesmo teste), 2 passed. Confere com a story (sabotagem da REL-FIX-007).'
+    '47645998402': 'run_attempt atual = 2. Tentativa 1: "Database Types" failure (passo "Start isolated PostgreSQL"), webkit success (3 passed). Tentativa 2: só "Database Types" repetido e cancelado. Confere com a story; a tentativa 2 não conta.'
+    '47596141296': 'workflow_dispatch com conclusão cancelled por "E2E Public" cancelado; webkit success na tentativa 1 (3 passed). Conta. Não é citado na seção da decisão D da REL-FIX-002, só nas notas da REL-FIX-004; não muda o resultado.'
+  comparacao_com_a_story: 'Mesmos 30 ids, na mesma ordem, na seção "Decisão D" da REL-FIX-002 e na tabela "Medições (PERF-RF2-06)" da REL-FIX-004. Nenhuma divergência de id, ordem, conclusão ou tempo de Initialize containers do webkit.'
+  divergencias: 'Nenhuma material. Observação: a execução 31 em diante (8 PRs do Dependabot, 15:23-15:24Z) fica fora da janela, como a story diz.'
+  veredito: 'CRITÉRIO ATENDIDO: 30 de 30 execuções, tentativa 1, "E2E Smoke (webkit-smoke)" em success, zero falha de provisionamento de navegador.'
+  not_executed:
+    - 'Logs dos jobs e artefatos não baixados (por instrução); resumo de testes lido só pelas anotações do check run.'
+    - 'Tempos dos outros jobs (Public, chromium, firefox) e cache do npm da tabela PERF-RF2-06 não reconferidos; só o Initialize containers do webkit.'
+    - 'Intenção das sabotagens da REL-FIX-006/007 não verificável pela API; aceita pelo registro das stories.'
+    - 'Causa do cancelamento de 47596141296 (concorrência) não conferida.'
+    - 'Nenhum build, servidor, Playwright, re-run ou disparo de workflow.'

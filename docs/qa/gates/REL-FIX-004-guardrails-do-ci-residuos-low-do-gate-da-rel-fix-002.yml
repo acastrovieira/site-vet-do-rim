@@ -305,3 +305,49 @@ closure_low_fix_001:
     cuja aceitação pelo GitHub Actions não foi verificada. Sem código novo.'
   OBS-RF4-04: 'CONTINUA ABERTO como info (decisão do @po na LOW-FIX-001: fora do lote B-10, não vira item agora).
     Nenhuma mudança pela LOW-FIX-001 (PR #49, merge 74a3632).'
+
+conclusao_perf_rf2_06:
+  data: '2026-12-06'
+  feito_por: '@qa (Quinn)'
+  criterio: >-
+    O do próprio achado (gate da REL-FIX-002: "Registro; acompanhar nas 30 execuções da decisão D (tempo do passo de
+    testes do webkit e de Initialize containers)") e a D4 desta story: sem limiar numérico; o @qa escreve mediana e
+    máximo por job e o estado do cache do npm no main ao fim das 30; o @po decide se abre item novo.
+  janela: '30 execuções do ci.yml, tentativa 1, de 47585126165 a 47666514932 (as mesmas do bloco reconferencia_decisao_d do gate da REL-FIX-002). A tabela da story tem 30 linhas (não 32).'
+  reconferencia_da_tabela: >-
+    Todas as 30 linhas, não só amostra: duração dos jobs E2E Public e dos três E2E Smoke, "Initialize containers" nos
+    4 jobs e passo de testes do webkit ("Run non-mutating browser smoke"), recalculados de started_at/completed_at em
+    …/runs/<id>/attempts/1/jobs. Batem com a tabela, valor por valor (270 de 270 valores: 150 de duração de job e de passo de testes, 120
+    de Initialize containers). A coluna de cache do npm não foi reconferida (ver not_executed).
+  medianas_e_maximos_s:
+    e2e_public: 'mediana 303, máximo 347, mínimo 248 (n = 29; fora o 47596141296, cancelado aos 184 s)'
+    chromium_tablet_smoke: 'mediana 63, máximo 85'
+    firefox_smoke: 'mediana 65,5, máximo 133'
+    webkit_smoke: 'mediana 82,5, máximo 113'
+    passo_de_testes_webkit: 'mediana 24,5, máximo 57, mínimo 16'
+    initialize_containers: 'mediana 25, 18 a 48 (120 medidas; por job, máximos 37 / 35 / 48 / 40)'
+  comparacao_com_a_base: >-
+    Base do gate da REL-FIX-002 (main antes do merge, uma execução): 310 / 48 / 48 / 92; passo de testes do webkit 29.
+    Public e webkit ficaram na mesma faixa ou abaixo. Chromium e firefox seguem cerca de 15-18 s acima, custo fixo
+    do contêiner (Initialize containers ~25 s), já descrito no achado; sem tendência de piora ao longo da janela.
+    O passo de testes do webkit é bimodal (16-27 s ou 42-57 s): nos 10 pull_request ficou entre 16 e 26 s; os
+    valores altos aparecem só em push e workflow_dispatch. Causa não investigada (logs não lidos); não é falha.
+  pontos_altos: >-
+    Firefox acima de 100 s em 4 execuções (47594647590, 47595504201, 47598416139, 47637569053). Pelas notas do
+    @devops, as três primeiras tiveram teste repetido (B-26; não conferido pelo @qa); na quarta, conferido, o
+    Initialize containers do firefox levou 48 s, o maior da janela.
+  cache_do_npm_no_main: >-
+    Pela tabela do @devops (leitura de log): miss nos 4 jobs só em 47585126165 (push do merge) e hit nos 4 em todas
+    as 29 seguintes, inclusive nos 11 pushes no main. Responde a pergunta do achado (o cache do contêiner passou a
+    dar hit depois do merge), com a ressalva de que o @qa não reconferiu.
+  conclusao: >-
+    PERF-RF2-06 CONCLUÍDO (acompanhamento encerrado; status closed no gate da REL-FIX-002). Nenhuma regressão de
+    tempo nova na janela; o custo do contêiner nos jobs curtos fica como conhecido e aceito. Não há limiar (D4):
+    abrir item novo (por exemplo, para o passo de testes do webkit bimodal ou o custo de Initialize containers) é
+    decisão do @po. O resumo provisório do @devops na story (webkit 82,5/113; passo de testes 24,5) confere; o
+    "máximo 51" do passo de testes ali era das 18 primeiras, nas 30 o máximo é 57 (47645267270).
+  not_executed:
+    - 'Coluna de cache do npm (hit/miss): não reconferida; depende do log do setup-node, que não foi baixado, e a API de caches do Actions respondeu 403 pelo proxy deste ambiente.'
+    - 'Causa do passo de testes do webkit bimodal e dos testes repetidos no firefox (B-26): não investigada (logs não lidos).'
+    - 'Linha "Conclusão" da seção Medições da story REL-FIX-004 não preenchida: o @qa só edita gates nesta tarefa; o texto está aqui.'
+    - 'Nenhum build, servidor, Playwright, re-run ou disparo de workflow.'

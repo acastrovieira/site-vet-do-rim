@@ -324,6 +324,8 @@ Preenche: @devops, nas mesmas execuções da decisão D da `REL-FIX-002`. Reconf
 | `47648162991` | push (`9940b65`) | 288 | 63 | 66 | 91 | 27 / 27 / 27 / 23 | 42 | hit nos 4 |
 | `47654389393` | pull_request (`ed3a899`) | 310 | 63 | 62 | 67 | 19 / 26 / 20 / 26 | 16 | hit nos 4 |
 | `47655191098` | push (`0c9d192`) | 314 | 72 | 65 | 92 | 20 / 32 / 19 / 20 | 45 | hit nos 4 |
+| `47665831137` | pull_request (`74e291c`) | 263 | 54 | 74 | 72 | 25 / 23 / 28 / 25 | 18 | hit nos 4 |
+| `47666514932` | push (`c966431`) | 317 | 67 | 61 | 95 | 19 / 28 / 20 / 40 | 22 | hit nos 4 |
 
 Notas do @devops (coleta de 2026-12-06, 18 execuções; duração em segundos; "Initialize containers" na ordem Public / chromium / firefox / webkit; só a tentativa 1 de cada execução, e nenhuma teve tentativa 2):
 
@@ -334,7 +336,7 @@ Notas do @devops (coleta de 2026-12-06, 18 execuções; duração em segundos; "
 - Execuções com teste repetido (`flaky`), para cruzar: `47588917854` (Public, `planilha-pdf-download.spec.ts:12:7`, botão "Salvar Exame" desabilitado até o limite de 30 s; ver B-27 no plano), `47591690797` (chromium, teste das duas abas; B-22), `47594647590` e `47595504201` (firefox; B-26), `47598416139` (sabotagem proposital da `REL-FIX-006` nos três smoke, mais o estouro do firefox da B-26).
 - Resumo provisório do @devops, sem valor de conclusão (a conclusão é do @qa ao fim da janela): mediana / máximo por job, só execuções em sucesso: Public 291 / 321 (n = 17); chromium 63 / 85; firefox 66 / 133; webkit 82,5 / 113 (n = 18 nos três). Passo de testes do webkit: mediana 24,5, máximo 51. "Initialize containers": 18 a 48.
 
-Conclusão (mediana e máximo por job; cache do npm no `main`): (a preencher pelo @qa ao fim da janela)
+Conclusão (mediana e máximo por job; cache do npm no `main`): registrada pelo @qa em 2026-12-06 no bloco `conclusao_perf_rf2_06` do gate desta story (`docs/qa/gates/REL-FIX-004-guardrails-do-ci-residuos-low-do-gate-da-rel-fix-002.yml`), com as 30 execuções: E2E Public mediana 303 s e máximo 347 s (n = 29); chromium 63 e 85; firefox 65,5 e 133; webkit 82,5 e 113; "Initialize containers" mediana 25 s e máximo 48 s. Cache do npm (hit em 29 de 30) vem da leitura de log do @devops e não foi reconferido pelo @qa. Transcrito pelo orquestrador a partir do gate.
 
 ## Change Log
 

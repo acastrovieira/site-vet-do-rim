@@ -285,3 +285,19 @@ next_steps:
   - '@devops: abrir o PR (T6), um PR só da B-13, sem B-33.'
   - 'Orquestrador: marcar a T7 com este gate; depois do merge, Status → Done e, se quiser, colar a anotação de closures_for_origin_gates.'
   - 'Plano: linha de acompanhamento do AC6 (texto proposto na story) e TEST-RF10-01 para o próximo item que reabrir dependabot.test.ts.'
+
+post_merge:
+  data: '2026-12-06'
+  registrado_por: 'orquestrador (@devops), depois do merge'
+  pr: 52
+  merge: 'c966431'
+  ci_do_pr: >-
+    Run 47665831137 (pull_request, cabeça 74e291c, success, tentativa 1): 12 jobs success e 1 skipped. "E2E Public"
+    174 passed e 4 skipped; os três "E2E Smoke" 3 passed cada; sem flaky; uploads de rastro skipped; artefatos só
+    coverage e web-build. Check ".github/dependabot.yml" do app dependabot ("Dependabot config file validation"):
+    success, "All changes look good".
+  nota: >-
+    PR #52 mesclado no sha conferido (74e291c). TEST-RF10-01 aceito pelo @po e levado para a linha B-35 do plano.
+    Anotação de closures_for_origin_gates colada no gate da REL-FIX-002 (6_o_que_piora.d_dependabot_tratado).
+    Resíduo do AC6 (PR individual na próxima atualização real do Dependabot) registrado como acompanhamento na
+    linha B-13 do plano.

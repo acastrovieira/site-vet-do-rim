@@ -275,3 +275,15 @@ closure_low_fix_001:
     5 (:148). Conferido por leitura pelo @qa em 2026-12-06.'
   DOC-LF-09: 'FECHADO (registro pela LOW-FIX-001, PR #49, merge 74a3632): "nenhuma linha" é o esperado do LF-02 na
     seção 3 (runbook :109) e na tabela de evidências da seção 7 (:177). Conferido por leitura pelo @qa em 2026-12-06.'
+
+closure_lab_fix_011:
+  data: '2026-12-06'
+  aplicado_por: 'orquestrador (@devops), depois do merge do PR #73 (6d059a8)'
+  REQ-LF-04: >-
+    FECHADO pela LAB-FIX-011 (B-29; gate docs/qa/gates/LAB-FIX-011-peso-da-api-recusa-a-quarta-casa-decimal.yml,
+    PASS). Decisão do @po (D1): recusar na rota, sem migration. POST /api/pets e PATCH /api/pets/[id] chamam
+    optionalNumber com PESO_PACIENTE.min, PESO_PACIENTE.max e decimals PESO_PACIENTE.casas; peso com mais de 3 casas
+    recebe 400 VALIDATION "Peso atual aceita no maximo 3 casas decimais", sem chamar a RPC. Resíduo aceito por
+    escrito (D5): a RPC continua sem limite de casas, e um chamador futuro que pule a rota não seria barrado.
+  nota: 'O campo status do achado acima fica como o @qa escreveu; este bloco é o registro do fechamento.'
+

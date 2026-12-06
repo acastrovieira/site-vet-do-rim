@@ -282,3 +282,18 @@ apos_o_gate:
     8 de 8. Nenhum código de produto mudou depois do gate. O campo status do achado acima fica como o @qa
     escreveu (open); este bloco é o registro do fechamento.
 
+post_merge:
+  data: '2026-12-06'
+  registrado_por: 'orquestrador (@devops), depois do merge'
+  pr: 63
+  merge: 'a4aca4e'
+  ci_do_pr: >-
+    Run 47677068741 (pull_request, cabeça 6d240c8, success, tentativa 1): 12 jobs success e 1 skipped. "E2E Public"
+    174 passed e 4 skipped; os três "E2E Smoke" 3 passed cada; sem flaky; uploads de rastro skipped; artefatos só
+    coverage e web-build. O job "Build" compilou a página alterada; nenhum job abre a ficha do paciente com sessão.
+  ci_do_main: >-
+    CI do `main` depois do merge, run `47677770188` (push, `a4aca4e`, tentativa 1): todo verde, "E2E Public" 174 passed e 4 skipped e os três "E2E Smoke" 3 passed cada, sem teste repetido; Vercel no commit: *Deployment has completed*.
+  nota: >-
+    PR #63 mesclado no sha conferido (6d240c8). Anotações de closures_for_origin_gates coladas nos gates da
+    LAB-FIX-003 (REQ-001-UI, mantido accepted até o AC10, como sugere o @qa) e da ITER-004 (REQ-001). EVID-LF5-01
+    continua aberto com o dono: a ficha real com sessão e banco não foi vista por ninguém.

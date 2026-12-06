@@ -13,6 +13,7 @@
 
 import type { HemogramaKey } from './reference-values.ts'
 import type { ReviewedLocalItem } from './local-extraction/types.ts'
+import type { ClientMutationResult } from '../client-mutation.ts'
 import { parseLocalNumber } from './local-extraction/number-parser.ts'
 
 export type ManualNumberRejection = 'empty' | 'invalid' | 'qualified' | 'ambiguous'
@@ -151,4 +152,21 @@ export function validateManualDates(
   }
   if (result && result > today) return 'A data do resultado não pode ser futura.'
   return null
+}
+
+/**
+ * Mensagem do lançamento manual quando o resultado do envio é ambíguo
+ * (`isMutationOutcomeAmbiguous` já foi conferido pelo chamador).
+ *
+ * LAB-FIX-006: só `LOOKUP_FAILED` diz que nada foi salvo, porque a rota
+ * responde esse código antes de qualquer gravação. A escolha é pelo código,
+ * nunca pelo status (503 também é `SAVE_FAILED`, incerto) nem pelo texto do
+ * servidor. "Nesta tentativa" é obrigatório: uma tentativa anterior com a mesma
+ * chave pode ter gravado; o reenvio não duplica.
+ */
+export function manualExamAmbiguousMessage(result: ClientMutationResult): string {
+  if (result.code === 'LOOKUP_FAILED') {
+    return 'Nada foi salvo nesta tentativa: o sistema não conseguiu consultar o cadastro agora. Os valores continuam no formulário. Envie de novo: o mesmo lançamento não será duplicado.'
+  }
+  return 'Não foi possível confirmar o salvamento. Envie de novo: o mesmo lançamento não será duplicado.'
 }

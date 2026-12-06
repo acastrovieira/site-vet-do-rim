@@ -165,6 +165,17 @@ issues:
       escrito fechar o REQ-001 com o aviso no arquivo (D1) e propôs a linha B-15 para o aviso na tela do paciente.
       Hoje os botões são <a href> e nenhum código lê X-Export-Truncated nem X-Export-Skipped.
     recommendation: 'Quem mantém o plano inclui o B-15. Não é pendência desta story.'
+    closed_note: >-
+      Anotação de 2026-12-06 (orquestrador, texto do @qa no gate da LAB-FIX-005; o status fica accepted até a
+      prova em navegador). Entregue pela LAB-FIX-005 (B-15, merge a4aca4e; gate
+      docs/qa/gates/LAB-FIX-005-aviso-na-tela-do-paciente-laudo-concluido-ilegivel.yml, CONCERNS). A ficha do
+      paciente mostra, renderizado no servidor e sem clique, um aviso (role="note") quando há laudo concluído que
+      não pôde ser lido entre os 50 mais recentes, pelo mesmo critério da exportação (status concluido e
+      isStoredResultadoIA falso; resultado_ia nulo conta, D2). Opção A da decisão D1 do @po daquela story: aviso na
+      seção "Laudos e Exames", fora do bloco dos botões; nenhum código lê X-Export-Skipped (opção B descartada).
+      A janela é 50 na tela e 200 no arquivo (D4): a tela pode contar menos, nunca mais; o aviso no arquivo
+      continua sendo a garantia. A mesma story tira esses laudos da tabela evolutiva, que antes lançava com dois
+      formatos ilegíveis. Prova em navegador pendente do dono (AC10, A-09).
 
 seven_checks:
   code_review: 'OK. Mudança curta e local, seguindo os padrões existentes (privateApiJson, LOOKUP_FAILED/503, log só com code, cabeçalho no molde do X-Export-Truncated).'

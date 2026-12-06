@@ -273,6 +273,9 @@ issues:
       Story de follow-up: contar os laudos descartados, devolver X-Export-Skipped: <n> (como o
       X-Export-Truncated), mostrar o aviso na UI e registrar console.error só com contagem e código,
       sem id nem PII.
+    aviso_na_tela_2026_12_06: >-
+      Resto do REQ-001 (aviso na tela, B-15) entregue pela LAB-FIX-005 (merge a4aca4e); prova em navegador
+      pendente do dono (AC10, A-09). Anotado pelo orquestrador com o texto do @qa no gate da LAB-FIX-005.
     closed_2026_12_06:
       by: 'Quinn (@qa)'
       story: 'LAB-FIX-003 (commit ceca5a0; gate docs/qa/gates/LAB-FIX-003-exportacao-avisa-descarte-exame-manual-falha-fechado-e-testes-do-cartao-iris.yml, CONCERNS sem bloqueio)'

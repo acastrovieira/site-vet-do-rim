@@ -368,6 +368,132 @@ test('PATCH /api/pets/[id] chama update_pet sem leitura prévia (a RPC trava a l
 })
 
 // ---------------------------------------------------------------------------
+// LAB-FIX-011 (B-29, REQ-LF-04): o peso pela API aceita no máximo 3 casas.
+// O corpo vai como texto JSON cru: formas como `4.1000`, `4.125e0` e `1e-2`
+// sumiriam num `JSON.stringify` e o caso não testaria nada.
+// ---------------------------------------------------------------------------
+
+const PESO_CASAS = { ok: false, error: 'Peso atual aceita no maximo 3 casas decimais', code: 'VALIDATION' }
+const PESO_INVALIDO = { ok: false, error: 'Peso atual invalido', code: 'VALIDATION' }
+
+function rawJsonRequest(path: string, method: 'POST' | 'PATCH', text: string) {
+  return new Request(`${ORIGIN}${path}`, {
+    method,
+    headers: { 'content-type': 'application/json', origin: ORIGIN, host: 'app.example.test' },
+    body: text,
+  })
+}
+
+const PESO_ROUTES = {
+  POST: {
+    ok: 201,
+    rpc: 'create_pet',
+    call: (pesoRaw: string) => petsRoute.POST(rawJsonRequest(
+      '/api/pets',
+      'POST',
+      `{"nome":"Pet Sintetico","tutor_id":"${SYNTHETIC.tutorA}","especie":"Canino","peso_atual":${pesoRaw}}`,
+    )),
+  },
+  PATCH: {
+    ok: 200,
+    rpc: 'update_pet',
+    call: (pesoRaw: string) => petRoute.PATCH(
+      rawJsonRequest(`/api/pets/${SYNTHETIC.petA}`, 'PATCH', `{"peso_atual":${pesoRaw}}`),
+      idParams(SYNTHETIC.petA),
+    ),
+  },
+} as const
+
+async function assertPesoAceito(pesoRaw: string, expected: number | null) {
+  for (const [method, route] of Object.entries(PESO_ROUTES)) {
+    captureTelemetry()
+    const ctx = setup({})
+    const response = await route.call(pesoRaw)
+    const label = `${method} peso_atual=${pesoRaw}`
+    assert.equal(response.status, route.ok, label)
+    const calls = ctx.service.rpcCalls()
+    assert.equal(calls.length, 1, label)
+    assert.equal(calls[0].name, route.rpc, label)
+    const payload = (calls[0].args as { p_payload: Record<string, unknown> }).p_payload
+    assert.ok(Object.hasOwn(payload, 'peso_atual'), `${label}: peso no payload`)
+    assert.equal(payload.peso_atual, expected, `${label}: a RPC recebe o número como o JSON.parse o leu`)
+  }
+}
+
+async function assertPesoRecusado(pesoRaw: string, expected: typeof PESO_CASAS | typeof PESO_INVALIDO) {
+  for (const [method, route] of Object.entries(PESO_ROUTES)) {
+    captureTelemetry()
+    const ctx = setup({})
+    const response = await route.call(pesoRaw)
+    const label = `${method} peso_atual=${pesoRaw}`
+    assert.equal(response.status, 400, label)
+    const { text, body } = await readJson(response)
+    assert.deepEqual(body, expected, label)
+    assert.equal(text.includes(pesoRaw), false, `${label}: a resposta não ecoa o valor enviado`)
+    assert.equal(ctx.service.rpcCalls().length, 0, `${label}: ${route.rpc} não é chamada`)
+    assert.equal(ctx.serviceClientsCreated(), 0, `${label}: sem service role`)
+  }
+}
+
+test('POST /api/pets com peso_atual 4.1255 → 400 "aceita no maximo 3 casas decimais" e create_pet não é chamada (LAB-FIX-011 AC1)', async () => {
+  captureTelemetry()
+  const ctx = setup({})
+  const response = await PESO_ROUTES.POST.call('4.1255')
+  assert.equal(response.status, 400)
+  assert.deepEqual((await readJson(response)).body, PESO_CASAS)
+  assert.equal(ctx.service.rpcCalls().length, 0)
+  assert.equal(ctx.serviceClientsCreated(), 0)
+})
+
+test('PATCH /api/pets/[id] com peso_atual 4.1255 → 400 "aceita no maximo 3 casas decimais" e update_pet não é chamada (LAB-FIX-011 AC2)', async () => {
+  captureTelemetry()
+  const ctx = setup({})
+  const response = await PESO_ROUTES.PATCH.call('4.1255')
+  assert.equal(response.status, 400)
+  assert.deepEqual((await readJson(response)).body, PESO_CASAS)
+  assert.equal(ctx.service.rpcCalls().length, 0)
+  assert.equal(ctx.serviceClientsCreated(), 0)
+})
+
+test('peso com até 3 casas, inclusive em formas textuais que o JSON.parse reduz, segue aceito no POST e no PATCH (LAB-FIX-011 AC3)', async () => {
+  const cases: Array<[string, number]> = [
+    ['4.125', 4.125],
+    ['4.1', 4.1],
+    ['4.1000', 4.1],
+    ['4.1250', 4.125],
+    ['4.125e0', 4.125],
+    ['41.25e-1', 4.125],
+    ['0.01', 0.01],
+    ['1e-2', 0.01],
+    ['249.999', 249.999],
+    ['250', 250],
+    ['12.5', 12.5],
+  ]
+  for (const [raw, expected] of cases) await assertPesoAceito(raw, expected)
+})
+
+test('peso com a quarta casa diferente de zero → 400 de casas no POST e no PATCH, sem RPC (LAB-FIX-011 AC4, AC12)', async () => {
+  for (const raw of ['4.1255', '4.1255e0', '0.0105', '1.0005', '249.9995', '4.12499999999999']) {
+    await assertPesoRecusado(raw, PESO_CASAS)
+  }
+})
+
+test('peso de até 3 casas com representação binária inexata é aceito (regra Number(v.toFixed(3)) === v) (LAB-FIX-011 AC5)', async () => {
+  for (const [raw, expected] of [['4.35', 4.35], ['12.345', 12.345], ['1.005', 1.005], ['8.675', 8.675]] as const) {
+    await assertPesoAceito(raw, expected)
+  }
+})
+
+test('peso como texto segue "Peso atual invalido"; fora da faixa, com ou sem casas demais, também; null segue válido (LAB-FIX-011 AC6, AC7)', async () => {
+  await assertPesoRecusado('"4.5"', PESO_INVALIDO)
+  for (const raw of ['0', '-1', '0.001', '1e21', '0.0049', '250.0001', '250.0004', '1e-7']) {
+    await assertPesoRecusado(raw, PESO_INVALIDO)
+  }
+  // POST sem peso grava null; PATCH com null limpa o peso.
+  await assertPesoAceito('null', null)
+})
+
+// ---------------------------------------------------------------------------
 // Mapeamento de erros do contrato (Registro da Onda 1).
 // ---------------------------------------------------------------------------
 

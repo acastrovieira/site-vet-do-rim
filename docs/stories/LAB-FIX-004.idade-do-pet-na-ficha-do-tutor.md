@@ -323,6 +323,30 @@ Gates da raiz: `npm run lint` verde; `npm run typecheck` verde; `npm test` **100
 - **Status:** `[AUTO-DECISION]` CONCERNS permite InReview → Done. O @qa não mudou a linha de Status porque o pedido limitou a edição a esta seção e ao Change Log (motivo: a instrução explícita é mais restrita que a regra geral).
 - **Não executado:** AC11 (sessão real), grants no banco real, build, os três tempos do AC7 e as mutações M1 a M15 uma a uma (a amostra de 9 bate com a tabela do @dev), CI da branch, CodeRabbit (só no WSL do dono), diagnóstico SYNAPSE e checklist-runner.
 
+### QA loop, iteração 2 (Quinn, @qa, 2026-12-06; revisão de `2984795`, head `8f59f1a`)
+
+**Gate:** CONCERNS mantido, sem bloqueio (bloco `iteration_2` no mesmo arquivo de gate).
+
+- **ATENÇÃO, continua sem prova de navegador:** as duas telas mudam texto visível. EVID-LF4-01 segue aberto com o dono (AC11, na A-09).
+- **TEST-LF4-01: fechado.** A linha do cartão sai de `formatResumoPet` (`paciente-form.ts`), que mantém a regra do JSX antigo e é testada com 7 linhas literais. A página tem uma única chamada dentro do `<p capitalize>`, presa por um guardrail exato.
+- **Mutações refeitas pelo @qa** (desfeitas com `git checkout`, árvore limpa conferida):
+  - **Mortas:**
+    - QA-6 na forma nova, com a lib ignorando a idade (5 fail).
+    - QA-8 na forma nova, `!!pet.idade_anos && formatResumoPet(...)` (1 fail).
+    - R3, `idade: pet.idade_anos ? … : null` (2 fail).
+    - R4, `idade: null` com a expressão antiga concatenada no mesmo `<p>` (3 fail).
+    - R5, `Number(pet.idade_anos) > 0 ? … : null` (1 fail).
+    - R6, idade antes da raça na lib (3 fail).
+    - R7, meses anulados quando anos é 0 (2 fail).
+  - **Sobreviveu:** R8, com o `<p>` inteiro condicionado por `Boolean(pet.idade_anos) &&` (37/37). É burla deliberada, aceita como TEST-LF4-04 (low). A prova definitiva é o AC11.
+- **E2E `lab-crud.spec.ts` "7 anos":** procura `getByText('7 anos', { exact: true })` na **página do paciente** (`:127-132`), e o único elemento com esse texto inteiro é o `<dd>` do campo "Idade". O `<p>` do cabeçalho já não casava antes. A iteração 2 não toca a página do paciente, e o E2E não confere idade na ficha do tutor. O E2E não quebra (lido, não executado). Na ficha, o `<p>` para cão, SRD e 7 anos continua com o texto "cão · SRD · 7 anos": antes eram três nós de texto, agora é um só.
+- **Gates reexecutados:** `npm run lint` exit 0; `npm run typecheck` exit 0; `npm test` 1002 testes, 1002 pass, 0 fail, 0 skipped, 0 todo, piso OK. O arquivo da story dá 37/37.
+- **Achados novos (low, aceitos):**
+  - TEST-LF4-04: o R8 acima.
+  - REQ-LF4-05: o AC1 previa só uma função nova em `paciente-form.ts`; `formatResumoPet` é consequência da correção pedida pelo @qa.
+- **DOC-LF4-03** fica aberto, com o orquestrador.
+- **Status:** não alterado. CONCERNS permite Done.
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |
@@ -333,3 +357,4 @@ Gates da raiz: `npm run lint` verde; `npm run typecheck` verde; `npm test` **100
 | 2026-12-06 | 0.4 | Decisão do @po (Pax) sobre o D-DEV-1: D10 aceita a correção de grafia "mêses" → "meses" na página do paciente como parte da story. AC4 e AC5(c) reescritos para dizer a verdade (texto idêntico exceto o plural de mês; regra de verificação com troca "mêses"→"meses", diferenças só com meses diferente de 1, total 32) e marcados após leitura do teste e do diff e execução só do arquivo de teste (28/28). Nota de conferência da tabela corrigida (a leitura anterior não viu o "mêses"); "Limites de verificação" e AC11 incluem a mudança de texto visível sem prova de navegador. Status inalterado (InReview) | @po (Pax) |
 | 2026-12-06 | 0.5 | QA gate CONCERNS, sem bloqueio (`docs/qa/gates/LAB-FIX-004-idade-do-pet-na-ficha-do-tutor.yml`). Gates reexecutados: lint e typecheck verdes, test 993/993 com piso. D10 conferida no `main` (`ef1ee54`): a única mudança de texto na página do paciente é "mêses" → "meses". 9 mutações refeitas, 7 mortas e 2 vivas na ligação da ficha (TEST-LF4-01). Achados: EVID-LF4-01 (as duas telas mudam texto sem prova de navegador, AC11/A-09), TEST-LF4-01, REQ-LF4-02 (accepted), DOC-LF4-03. Linha de Status não alterada por instrução do orquestrador; o gate permite Done | @qa (Quinn) |
 | 2026-12-06 | 0.6 | QA loop, iteração 2 (@dev, Dex): TEST-LF4-01 corrigido. Linha do cartão da ficha por `formatResumoPet` (lib), testada com texto literal; guardrail exato da linha; QA-6 e QA-8 (e variantes) mortas, M9 a M15 reaplicadas e mortas; 1002 testes; build ok. Status segue InReview | @dev (Dex) |
+| 2026-12-06 | 0.7 | QA loop, iteração 2 (@qa, Quinn): gate CONCERNS mantido, sem bloqueio. TEST-LF4-01 fechado (`formatResumoPet` + guardrail exato). 8 mutações refeitas: 7 mortas, R8 (`<p>` condicionado por `Boolean(pet.idade_anos)`) viva e aceita como TEST-LF4-04 (low); REQ-LF4-05 (low, accepted). E2E `lab-crud` "7 anos" não afetado (procura o `<dd>` da página do paciente). Gates: lint e typecheck verdes, test 1002/1002 com piso. EVID-LF4-01 (sem prova de navegador, AC11/A-09) e DOC-LF4-03 abertos. Linha de Status não alterada | @qa (Quinn) |

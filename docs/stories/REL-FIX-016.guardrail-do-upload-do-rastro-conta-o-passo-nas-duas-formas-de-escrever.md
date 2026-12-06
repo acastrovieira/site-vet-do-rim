@@ -299,7 +299,17 @@ Executado pelo @dev (Dex) em 2026-12-06, modo YOLO, no worktree `local/b33` (bas
 
 ## QA Results
 
-(a preencher pelo @qa)
+**Gate: CONCERNS** (Quinn, @qa, 2026-12-06). Arquivo: `docs/qa/gates/REL-FIX-016-guardrail-do-upload-do-rastro-conta-o-passo-nas-duas-formas-de-escrever.yml`. Evidências e scripts próprios do @qa, fora do repositório: `/tmp/claude-0/s/414586641564/scratchpad/qa-b33/`. As evidências do @dev não foram reaproveitadas; tudo abaixo foi refeito.
+
+- **Escopo:** `git diff 6d059a8 --stat` mostra só o arquivo de teste e esta story; `.github/` sem diferença; recorte de passos igual; sem import novo.
+- **TDD refeito:** 32/32 em `6d059a8`. Em `29c79c1`, 38/66: as 26 mutações falham com "Missing expected exception." e o C5 com a mensagem antiga de 0 passos. Em `eac82eb` e `dca6c74`, 66/66.
+- **Mutações em cópia do `ci.yml`**, uma por vez, restauradas: as 19 da REL-FIX-007 e as 9 do @qa (Q4, Q5, Q11, Q13, Q14, Q16, Q17, Q19, Q21) estão **mortas**. A **Q3 morre** (48/66) com "ci.yml, job e2e-public: 2 passo(s) actions/upload-artifact@<SHA> lido(s) e 2 ocorrência(s) …; Conserto: junte-os num só passo, com a condição unificada da REL-FIX-006/REL-FIX-007" e a lista de linhas. Q20, C2, C3, C5 e C6 verdes. N1, N2, N4 (também na forma YAML válida), N5, N8, N9 e FP1 mortas com a mensagem do AC3.
+- **Mutações do conserto:** as 6 pedidas estão mortas, e 7 das 8 do @qa também. As 4 vivas do @dev foram julgadas: F7 equivalente; F8 e F9 cobertas pelo AC22, com prova; F10 sem buraco. A F11 do @qa ("no máximo um") sobrevive no arquivo (INFO-RF16-05).
+- **Ataque adversarial:** achada burla viva com a action oficial, **TEST-RF16-01** (low, intenção deliberada). A9, um alias `- *extra` de um passo ancorado no job `build`, passa 66/66 sem depender de outro guardrail. Escape `\x2d`/`-` em aspas duplas com a chave em fluxo, `uses :` ou entre aspas passa 66/66 (lacuna da B-51). Com a chave na forma de linha, o AC22 mata. Não conferido se o Actions aceita essas grafias.
+- **Desvios do @dev:** (a) N8 sem número de lidos, aceito; (b) a Q6 conta como viva, e o C5 depende da ordem das chaves do passo real (**TEST-RF16-03**, low); (c) casos no commit do vermelho, aceito.
+- **Gate local da raiz:** lint 0, typecheck 0, `npm test` 1208/1208 com "Piso de cobertura: OK.", `check:migrations` PASS.
+- **Para valer no merge:** **COND-RF16-02**: o @dev corrige o item (vii), que hoje diz "qualquer outra grafia" falha (**TEST-RF16-02**), com o texto exato do gate; só comentário. **COND-RF16-01**: CI do PR verde na primeira tentativa (AC11). **COND-RF16-03**: o plano registra o TEST-RF16-01 (B-51 ampliada e linha nova para âncora e alias). O texto de fechamento do TEST-RF7-01 para o gate da REL-FIX-007 está em `closure_proposals`.
+- O @qa não mudou o Status nem a tarefa 6 (missão restrita a QA Results e Change Log).
 
 ## File List
 
@@ -324,3 +334,4 @@ Executado pelo @dev (Dex) em 2026-12-06, modo YOLO, no worktree `local/b33` (bas
 | 2026-12-06 | 0.1 | Rascunho a partir do item B-33 e do achado TEST-RF7-01, com a Q3 reproduzida por execução (VIVA, 32/32), 16 formas extras testadas, mutações, riscos e decisões D1 a D6 para o @po | River (@sm) |
 | 2026-12-06 | 0.2 | Validação do @po: GO 8,5/10, status Ready; Q3, F14, F2, F15 e F16 reexecutadas (vivas); cegueira do `AC22` medida (linha B-51); D1 com trava "falha fechada", D2 teste em memória, D3 passo real aceito nas duas formas (contraria o @sm), D4 a D6; ACs, mutações, riscos e texto do plano ajustados | Pax (@po) |
 | 2026-12-06 | 0.3 | Implementada (TDD): vermelho 38/66 → verde 66/66 no arquivo; Q3, N1 a N10 e N12 mortas em memória e em cópia do `ci.yml`, 19 da REL-FIX-007 e 9 do @qa seguem mortas, controles verdes; `npm test` 1208/1208. Status: Ready for Review | Dex (@dev) |
+| 2026-12-06 | 0.4 | Gate do @qa: CONCERNS. TDD, mutações (19 + 9 mortas, Q3 morta, amostra da D4 morta, controles verdes) e gate local (1208/1208) refeitos. Burla deliberada por escape ou alias de YAML viva (TEST-RF16-01); item (vii) a corrigir antes do PR (TEST-RF16-02, COND-RF16-02); controle C5 frágil (TEST-RF16-03) | Quinn (@qa) |

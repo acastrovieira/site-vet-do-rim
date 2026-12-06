@@ -1,0 +1,474 @@
+schema: 1
+storyId: REL-FIX-016
+story: 'REL-FIX-016'
+title: 'O guardrail do upload do rastro conta o passo actions/upload-artifact nas duas formas de escrever (B-33, fecha TEST-RF7-01)'
+verdict: CONCERNS
+gate: CONCERNS
+scope: technical
+iteration: 1
+status_reason: >-
+  O critério do plano está cumprido e reconferido por execução própria do @qa. A burla Q3 da REL-FIX-007 morre em cópia
+  do ci.yml (48/66), com mensagem que diz o job, os números e o conserto. As 19 mutações da REL-FIX-007 e as 9 mortas
+  do @qa seguem mortas; Q20, C1 a C6 verdes. O vermelho (38/66 em 29c79c1, pelo motivo certo) e o verde (66/66 em
+  eac82eb e em dca6c74) foram refeitos. Gate local da raiz: lint 0, typecheck 0, npm test 1208/1208, "Piso de
+  cobertura: OK.", check:migrations PASS. ci.yml igual ao da base. CONCERNS, e não PASS, porque o ataque adversarial
+  achou burla viva com a action oficial (TEST-RF16-01, low). Ela usa grafias de YAML que não deixam o texto literal
+  "upload-artifact" no job: âncora e alias (A9, viva sem depender de nenhum outro guardrail) e escape em aspas duplas
+  (A1, A2, A3, A5, A6 e A12, vivas só onde a chave também escapa do AC22, linha B-51). Exige intenção, como as
+  Q1 e Q2 do INFO-RF7-03. Mas o item (vii) do comentário de limites afirma que "qualquer outra grafia" falha, o que é
+  falso (TEST-RF16-02, low). Esse conserto é de uma linha de comentário e fica como condição (COND-RF16-02), com o
+  texto exato para o @dev. Há ainda um controle frágil (TEST-RF16-03, low) e quatro observações info.
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-06T21:50:53Z'
+base: 6d059a8
+head: dca6c74
+branch: 'local/b33 (worktree wt-b33, sem push, sem PR)'
+commits_reviewed: >-
+  a646f36 (story Draft) e 3c02869 (validação do @po, GO 8,5/10) só tocam a story. 29c79c1 (teste vermelho, com o
+  parâmetro block), eac82eb (correção e item (vii)) e dca6c74 (Dev Agent Record) são os da implementação.
+  git diff eac82eb dca6c74 só toca a story.
+story_status_transition: >-
+  [AUTO-DECISION] A missão limita a edição do @qa à seção QA Results e ao Change Log. O @qa NÃO mudou o Status
+  (segue "Ready for Review") nem marcou a tarefa 6. Recomenda ao orquestrador: depois da COND-RF16-02, marcar a
+  tarefa 6 e mover para InReview; Done depois do merge e da COND-RF16-01.
+
+environment:
+  node: 'v22.23.5 (local); PyYAML 6.0.3 para conferir que cada mutação é YAML válido e quantos passos de upload o parser vê.'
+  comando_arquivo: 'em web/: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --test tests/unit/guardrails/ci-workflows.test.ts'
+  evidencias: >-
+    Fora do repositório, em /tmp/claude-0/s/414586641564/scratchpad/qa-b33/. Scripts próprios do @qa (rodados com
+    python3 -I; não reaproveitam os do @dev, só a lista de mutações da REL-FIX-007): qa_mut_ci.py (mutações em
+    cópia do ci.yml, uma por vez, yaml.safe_load de cada variante, restauração com git checkout -- ci.yml e
+    schema-drift.yml depois de cada rodada e no finally), qa_mut_fix.py (mutações no conserto), combo.py,
+    run_extra.py, run_r1.py e run_ctrl.py. Saídas: 00 a 03 (vermelho e verde), 10 (adversarial), 11 a 15
+    (mutações em arquivo), 20 a 23 (conserto), 30 a 33 (gate local).
+  git_status_final: 'Vazio depois de cada rodada (cada script imprime git status --short) e antes do commit do gate.'
+
+diff_scope:
+  name_only: >-
+    git diff 6d059a8 --stat: web/tests/unit/guardrails/ci-workflows.test.ts (147 linhas, 138 a mais e 9 a menos) e a
+    story. Com este gate, 3 arquivos, que é o que o AC9 permite.
+  ci_yml: 'git diff --quiet 6d059a8 -- .github: sem diferença. Nenhum workflow mudou.'
+  recorte: >-
+    O recorte de passos não mudou: a linha passa a ser text.split(/\n {6}- /).slice(1), com o mesmo regex. Só a
+    origem mudou, de jobBlock(job) para withoutComments(block), que é idempotente para o bloco vindo de jobBlock.
+  imports: 'Nenhum import novo; guardrails-sem-import verde dentro do npm test.'
+
+tdd_rerun:
+  base_6d059a8: 'Arquivo de teste de 6d059a8: tests 32, pass 32 (02-base-6d059a8.txt).'
+  vermelho_29c79c1: >-
+    Arquivo de teste de 29c79c1 (git checkout 29c79c1 -- <arquivo>, depois devolvido): tests 66, pass 38, fail 28
+    (01-vermelho-29c79c1.txt). Motivo certo. 26 mutações (N1/N2, N3 a N10, N12 e FP1, nos dois jobs) falham com
+    "Missing expected exception.": o contador antigo não recusava. O C5 falha nos dois jobs com a mensagem antiga, "0
+    passos actions/upload-artifact@<SHA>", porque a forma "- uses:" do passo real não era lida. Os 32 testes antigos
+    passam nesse commit, e a refatoração do parâmetro block não mudou comportamento. C2, C3 e C6 já passavam (são
+    controles).
+  verde: 'eac82eb: 66/66 (03-verde-eac82eb.txt). dca6c74 (HEAD): 66/66 (00-head-verde.txt).'
+  worktree: 'Devolvido a dca6c74 com git checkout HEAD -- <arquivo>; git status limpo.'
+
+mutations:
+  metodo: >-
+    Uma mutação por vez em cópia de trabalho do ci.yml (ou do schema-drift.yml, na Q19), por substituição exata ou
+    passo acrescentado depois do último passo do job. Cada variante passa por yaml.safe_load, com a lista de "uses"
+    de upload que o parser vê. Depois, o comando do arquivo; restauração com git checkout. "x/66" é o número de
+    testes que passam. "+n em memória": testes em memória da REL-FIX-016 que também caem, porque usam o bloco real
+    do job (ver INFO-RF16-07).
+  rel_fix_007_story:
+    resumo: '19 de 19 MORTAS, pelos mesmos testes registrados na REL-FIX-007 (11-mutacoes-rel-fix-007.txt).'
+    tabela:
+      - { id: M1, resultado: 'MORTA 61/66', quem_mata: 'REL-FIX-007 (AC3)' }
+      - { id: M2, resultado: 'MORTA 48/66', quem_mata: 'REL-FIX-007 (AC3)' }
+      - { id: M2b, resultado: 'MORTA 48/66', quem_mata: 'REL-FIX-007 (AC3)' }
+      - { id: M3, resultado: 'MORTA 61/66', quem_mata: 'REL-FIX-007 (AC3)' }
+      - { id: M4, resultado: 'MORTA 61/66', quem_mata: 'REL-FIX-007 (AC3)' }
+      - { id: M4b, resultado: 'MORTA 61/66', quem_mata: 'REL-FIX-007 (AC3)' }
+      - { id: M5, resultado: 'MORTA 61/66', quem_mata: 'REL-FIX-007 (AC3)' }
+      - { id: M5b, resultado: 'MORTA 61/66', quem_mata: 'REL-FIX-006 (AC8)' }
+      - { id: M6, resultado: 'MORTA 56/66', quem_mata: 'REL-FIX-006 (AC8) e REL-FIX-007 (AC3)' }
+      - { id: M7, resultado: 'MORTA 61/66', quem_mata: 'REL-FIX-007 (AC3)' }
+      - { id: M7b, resultado: 'MORTA 61/66', quem_mata: 'REL-FIX-007 (AC3)' }
+      - { id: M8, resultado: 'MORTA 48/66', quem_mata: 'REL-FIX-007 (AC3), agora com a mensagem do contador (2 passos lidos, 2 ocorrências)' }
+      - { id: M9, resultado: 'MORTA 61/66', quem_mata: 'REL-FIX-007 (AC3)' }
+      - { id: M10, resultado: 'MORTA 48/66', quem_mata: 'REL-FIX-006 (AC8)' }
+      - { id: M10b, resultado: 'MORTA 48/66', quem_mata: 'REL-FIX-006 (AC8)' }
+      - { id: M11, resultado: 'MORTA 65/66', quem_mata: 'REL-FIX-007 (AC4)' }
+      - { id: M12, resultado: 'MORTA 64/66', quem_mata: 'REL-FIX-007 (AC4) e LOW-FIX-001 (TEST-RF4-01)' }
+      - { id: M12b, resultado: 'MORTA 65/66', quem_mata: 'REL-FIX-007 (AC4)' }
+      - { id: M12c, resultado: 'MORTA 48/66', quem_mata: 'REL-FIX-007 (AC3)' }
+  qa_rel_fix_007:
+    resumo: '9 de 9 seguem MORTAS; Q3 passa a MORTA; controle Q20 VERDE (12-mutacoes-qa-rf7.txt).'
+    tabela:
+      - { id: Q3, resultado: 'MORTA 48/66 (era VIVA 32/32)', quem_mata: 'REL-FIX-007 (AC3), mensagem do contador (abaixo)' }
+      - { id: Q4, resultado: 'MORTA 47/66', quem_mata: 'AC22 ("sem SHA") e REL-FIX-007 (AC3): 1 passo lido e 2 ocorrências (mensagem nova, além da antiga)' }
+      - { id: Q5, resultado: 'MORTA 47/66', quem_mata: 'AC22 ("actions/upload-artifact@v4 sem SHA") e REL-FIX-007 (AC3): 1 passo lido e 2 ocorrências' }
+      - { id: Q11, resultado: 'MORTA 65/66', quem_mata: 'REL-FIX-007 (AC4)' }
+      - { id: Q13, resultado: 'MORTA 65/66', quem_mata: 'REL-FIX-007 (AC4)' }
+      - { id: Q14, resultado: 'MORTA 65/66', quem_mata: 'REL-FIX-007 (AC4)' }
+      - { id: Q16, resultado: 'MORTA 48/66', quem_mata: 'REL-FIX-007 (AC3)' }
+      - { id: Q17, resultado: 'MORTA 61/66', quem_mata: 'REL-FIX-007 (AC3)' }
+      - { id: Q19, resultado: 'MORTA 65/66', quem_mata: 'REL-FIX-007 (AC4) (job entre aspas no schema-drift.yml)' }
+      - { id: Q21, resultado: 'MORTA 17/66', quem_mata: 'REL-FIX-007 (AC4) e mais 14 testes do arquivo' }
+      - { id: Q20, resultado: 'VERDE 66/66 (controle)', quem_mata: '-' }
+      - { id: Q6, resultado: 'fora do escopo (INFO-RF7-03); 65/66 só pelo C5 em memória', quem_mata: 'nenhum guardrail; ver desvio (b) e TEST-RF16-03' }
+    mensagem_q3_por_extenso: >-
+      ci.yml, job e2e-public: 2 passo(s) actions/upload-artifact@<SHA> lido(s) e 2 ocorrência(s) de "upload-artifact"
+      no job (sem diferenciar caixa, fora de comentário de linha inteira); precisa de exatamente um passo para o rastro
+      do Playwright (REL-FIX-006/REL-FIX-007) e de nenhuma outra ocorrência. O contador lê duas formas: "- name: ..."
+      com "uses: actions/upload-artifact@<SHA de 40>" em linha própria (8 espaços), ou "- uses:
+      actions/upload-artifact@<SHA de 40>" na linha do traço. Conserto: junte-os num só passo, com a condição
+      unificada da REL-FIX-006/REL-FIX-007. Linhas com upload-artifact: ["uses:
+      actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2","- uses:
+      actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2"]
+    leitura: 'Diz o job, os dois números, as duas formas lidas, o conserto e as linhas a procurar. Atende o AC3 e o critério do plano.'
+  novas_amostra_d4:
+    resumo: >-
+      A amostra da D4 morre em cópia do ci.yml com a mensagem do AC3 (13-mutacoes-novas.txt e 14-n4-valido.txt):
+      N1, N2, N4, N5, N8 e N9 (aspas duplas e simples). Os controles C2, C3, C5 e C6 seguem verdes também em arquivo
+      (15-controles-arquivo.txt), e o FP1 falha alto nas duas formas.
+    tabela:
+      - { id: N1, resultado: 'MORTA 48/66', quem_mata: 'REL-FIX-007 (AC3): 2 lidos, 2 ocorrências, "junte-os"' }
+      - { id: N2, resultado: 'MORTA 48/66', quem_mata: 'REL-FIX-006 (AC8): job e2e-cross-browser, 2 lidos, 2 ocorrências' }
+      - { id: N4, resultado: 'MORTA 48/66', quem_mata: 'REL-FIX-007 (AC3): 1 lido, 2 ocorrências, "reescreva". Primeira forma (corpo a 8 espaços) é YAML inválido; refeita com o corpo a 10 espaços (N4v, YAML válido, o parser vê 2 uploads): MORTA, mesma mensagem. Ver INFO-RF16-04' }
+      - { id: N5, resultado: 'MORTA 48/66', quem_mata: 'REL-FIX-007 (AC3): 1 lido, 2 ocorrências, "reescreva"' }
+      - { id: N8, resultado: 'MORTA 48/66', quem_mata: 'REL-FIX-007 (AC3): 1 lido, 2 ocorrências (o uses: cai dentro do passo real)' }
+      - { id: N9a, resultado: 'MORTA 47/66', quem_mata: 'AC22 e REL-FIX-007 (AC3)' }
+      - { id: N9b, resultado: 'MORTA 47/66', quem_mata: 'AC22 e REL-FIX-007 (AC3)' }
+      - { id: FP1a, resultado: 'MORTA 48/66 (falso positivo aceito)', quem_mata: 'REL-FIX-007 (AC3): 1 lido, 2 ocorrências; a mensagem lista run: echo "upload-artifact" e diz que texto em run:, name: ou comentário de fim de linha também conta' }
+      - { id: FP1b, resultado: 'MORTA 48/66 (falso positivo aceito)', quem_mata: 'REL-FIX-007 (AC3), idem, com a linha do comentário de fim de linha' }
+      - { id: C2, resultado: 'VERDE 66/66', quem_mata: '-' }
+      - { id: C3, resultado: 'VERDE 66/66', quem_mata: '-' }
+      - { id: C5, resultado: 'VERDE 66/66 (passo real reescrito com "- uses:" em arquivo)', quem_mata: '-' }
+      - { id: C6, resultado: 'VERDE 66/66', quem_mata: '-' }
+  em_memoria: >-
+    Os 34 testes novos cobrem N1/N2 a N12 e FP1 com a mensagem do AC3 (13 casos x 2 jobs) e os controles C2, C3, C5 e C6
+    (4 x 2). Todos passam em dca6c74. O @qa leu cada caso contra a tabela da story.
+  conserto:
+    metodo: 'qa_mut_fix.py: uma mutação por vez no arquivo de teste, restaurado com git checkout --; saída em 20-mutacoes-conserto.txt.'
+    tabela:
+      - { id: F1, mutacao: 'sem a trava (b)', resultado: 'MORTA 44/66' }
+      - { id: F2, mutacao: '>= no lugar da igualdade na trava', resultado: 'MORTA 44/66' }
+      - { id: F3, mutacao: 'contagem sem a flag i', resultado: 'MORTA 64/66 (N7 nos dois jobs)' }
+      - { id: F4, mutacao: 'sem a forma "- uses:" em (a)', resultado: 'MORTA 60/66' }
+      - { id: F5, mutacao: 'sem a forma de 8 espaços em (a)', resultado: 'MORTA 34/66 (inclusive os dois testes do ci.yml real)' }
+      - { id: F6, mutacao: 'sem o filtro de comentários (text = block)', resultado: 'MORTA 64/66 (C2)' }
+      - { id: F7, mutacao: '(@dev) flag m na forma "- uses:"', resultado: 'VIVA 66/66, EQUIVALENTE (ver julgamento)' }
+      - { id: F8, mutacao: '(@dev) sem \b depois do SHA', resultado: 'VIVA 66/66, COBERTA pelo AC22 (ver julgamento)' }
+      - { id: F9, mutacao: '(@dev) qualquer ref em (a)', resultado: 'VIVA 66/66, COBERTA pelo AC22 e pelo contador (ver julgamento)' }
+      - { id: F10, mutacao: '(@dev) recorte abre passo no traço sozinho', resultado: 'VIVA 66/66, sem buraco (ver julgamento)' }
+      - { id: F11, mutacao: '(@qa) "exatamente um" vira "no máximo um" (uploads.length <= 1)', resultado: 'VIVA 66/66 no arquivo; com M10 em arquivo morre por outra asserção. Ver INFO-RF16-05' }
+      - { id: F12, mutacao: '(@qa) contar "upload-artifact@" (com arroba)', resultado: 'MORTA 60/66 (FP1 e N10)' }
+      - { id: F13, mutacao: '(@qa) contagem sem a flag g (só a primeira ocorrência)', resultado: 'MORTA 40/66' }
+      - { id: F14, mutacao: '(@qa) forma "- uses:" sem a âncora ^', resultado: 'MORTA 62/66' }
+      - { id: F15, mutacao: '(@qa) contar só "uses: ...upload-artifact"', resultado: 'MORTA 60/66 (FP1)' }
+      - { id: F16, mutacao: '(@qa) mensagem sem a lista de linhas', resultado: 'MORTA 40/66' }
+      - { id: F17, mutacao: '(@qa) conserto "reescreva" só quando 0 passos lidos', resultado: 'MORTA 44/66' }
+      - { id: F18, mutacao: '(@qa) bloco recebido ignorado (sempre jobBlock)', resultado: 'MORTA 40/66' }
+    julgamento_das_4_vivas_do_dev:
+      F7: >-
+        EQUIVALENTE. Com a flag m, "^uses:" casaria qualquer linha do passo na coluna 0. Dentro do bloco de um job
+        nenhuma linha está na coluna 0 (0 linhas nos dois jobs, 23-f7-equivalencia.txt); YAML válido não admite
+        linha na coluna 0 dentro de um job, porque ela fecharia o mapeamento jobs. Depois do recorte, só o início do
+        passo fica sem recuo.
+      F8: >-
+        COBERTA pelo AC22. Sem o \b, um SHA de 41 caracteres seria lido como passo. As duas formas que (a) lê são
+        justamente as que o AC22 lê (linha "uses:" ou "- uses:"), e o AC22 exige 40 hex e fim. Prova
+        (21-vivas-combinadas.txt): F8 com o passo real em "@<SHA>0" dá 65/66, com o AC22 "…f43607fa020 sem SHA".
+      F9: >-
+        COBERTA pelo AC22 e pelo contador. Prova: F9 com o passo real em "@v4" dá 65/66 (AC22, "sem SHA"); F9 com a Q5
+        dá 47/66 (AC22 e o contador: 2 passos lidos). Um ref fora do SHA nunca passa, só muda qual teste fala.
+      F10: >-
+        SEM BURACO. Abrir passo no traço sozinho é leitura mais correta, não mais fraca: a N8 continua morta, com 2
+        lidos em vez de 1. Nenhuma mutação morta revive. O "recorte não muda" do AC2 é conferido pelo diff (ver
+        diff_scope.recorte), não por teste. Teste que prenda o recorte seria teste de implementação.
+
+adversarial:
+  objetivo: >-
+    Escrever um segundo upload com a action oficial actions/upload-artifact, no e2e-public (e no e2e-cross-browser), que
+    passe pelo guardrail novo, em qualquer grafia que o YAML aceite. Cada variante foi conferida com yaml.safe_load:
+    o parser vê dois passos com uses = "actions/upload-artifact@ea165f8d…". Saída em 10-adversarial.txt.
+  vivas:
+    - id: A9
+      forma: >-
+        Passo de upload novo, ancorado ("- &extra", if: !cancelled(), path web/test-results e web/playwright-report), no
+        job build, que não tem contador; no fim do e2e-public, o alias "- *extra".
+      resultado: >-
+        VIVA 66/66. No e2e-public não há texto "upload-artifact" nem chave "uses". O AC22 lê o passo do build, que tem
+        SHA, e passa. Não depende da B-51.
+    - id: A1
+      forma: '- { name: Extra, uses: "actions/upload\x2dartifact@<SHA>", if: "${{ !cancelled() }}", with: {...} } (fluxo + escape \x2d)'
+      resultado: 'VIVA 66/66. A trava não vê o texto; o AC22 não lê passo em fluxo (B-51).'
+    - id: A12
+      forma: 'A1 no e2e-cross-browser'
+      resultado: 'VIVA 66/66.'
+    - id: A2
+      forma: '- uses : "actions/upload\x2dartifact@<SHA>" (espaço antes dos dois-pontos + escape)'
+      resultado: 'VIVA 66/66 (o AC22 não lê "uses :", B-51).'
+    - id: A3
+      forma: '- "uses": "actions/upload-artifact@<SHA>" (chave entre aspas + escape -)'
+      resultado: 'VIVA 66/66 (o AC22 não lê a chave entre aspas, B-51).'
+    - id: A5
+      forma: 'passo em fluxo com quebra de linha escapada dentro das aspas duplas ("actions/upload-\ e artifact@<SHA>" na linha seguinte)'
+      resultado: 'VIVA 66/66.'
+    - id: A6
+      forma: 'âncora "&up actions/upload-artifact@<SHA>" no env: de topo e passo em fluxo "- { name: Extra, uses: *up, ... }"'
+      resultado: 'VIVA 66/66.'
+  mortas:
+    - { id: A4, forma: '- uses: "actions/upload\x2dartifact@<SHA>" (chave na forma de linha)', resultado: 'MORTA 65/66 pelo AC22 ("sem SHA")' }
+    - { id: A7, forma: '- name: Extra + uses: "actions/upload\x2dartifact@<SHA>"', resultado: 'MORTA 65/66 pelo AC22' }
+    - { id: A10, forma: '- uses: *up (alias como valor, forma de linha)', resultado: 'MORTA 65/66 pelo AC22 ("*up sem SHA")' }
+    - { id: A11, forma: 'uses: com o valor na linha seguinte (escalar simples em duas linhas)', resultado: 'MORTA 48/66 pela trava (1 lido, 2 ocorrências)' }
+    - { id: A8, forma: 'alias do passo real do e2e-cross-browser usado no e2e-public', resultado: 'n/a: YAML inválido (alias antes da âncora, "found undefined alias")' }
+  leitura: >-
+    A trava "falha fechada" cobre toda grafia em que o nome da ação aparece literalmente no job. Não cobre o nome
+    montado pelo parser: escape em aspas duplas ou âncora e alias. Com escape, a chave precisa escapar também do AC22
+    (fluxo, "uses :" ou "uses" entre aspas), que é a lacuna já registrada na B-51. Com alias do passo inteiro (A9),
+    nada mais é preciso. Todas exigem intenção (ninguém escreve \x2d ou "- *extra" por acaso), e o repositório não usa
+    âncora nem alias em nenhum workflow hoje (grep: 0). Não conferido: se o GitHub Actions aceita essas grafias
+    (escape, âncora e alias, fluxo); não rodei nenhuma no CI.
+  fora_do_escopo: 'Upload por gh ou curl em run: (F8) e fork com outro nome: limite (vii), não refeitos.'
+  falso_positivo_fp1: >-
+    Confirmado em arquivo: run: echo "upload-artifact" e "# actions/upload-artifact" no fim de uma linha de código
+    derrubam o teste do job (48/66). A mensagem explica o conserto: "reescreva o passo numa das duas formas lidas;
+    texto upload-artifact em run:, name: ou comentário de fim de linha também conta", e lista as linhas. Comentário de
+    linha inteira não conta (C2 verde).
+
+desvios_do_dev:
+  a_n8_sem_numero_de_lidos: >-
+    NÃO é defeito. O número de passos lidos na N8 depende do passo que vem antes do traço sozinho. Hoje é o upload
+    real, e o @qa mediu em arquivo 1 lido e 2 ocorrências. Depois de outro passo seriam 2 e 2. O teste fixa as 2
+    ocorrências, o job, as duas formas, um dos dois consertos e a lista de linhas, e assim prova a trava sem acoplar
+    à ordem dos passos. Fixar 1 seria mais forte hoje e frágil amanhã. Aceito.
+  b_q6: >-
+    Correto como o @dev descreveu. A Q6 (if: duplicado) não é morta pelo guardrail: quem cai é o C5 em memória,
+    porque o if: extra fica entre o name: e o uses: do passo real. O guardrail continua sem ver a chave duplicada,
+    que é fora do escopo (INFO-RF7-03). Para efeito de gate, a Q6 conta como VIVA, como na REL-FIX-007. O sintoma
+    revela que o C5 depende da ordem das chaves do passo real (TEST-RF16-03).
+  c_casos_no_commit_vermelho: >-
+    NÃO é defeito; melhora o TDD. O vermelho foi refeito: as 26 mutações falham por "Missing expected exception." e
+    o C5 pela mensagem antiga; os 32 testes antigos passam no mesmo commit.
+
+test_quality:
+  asserts: >-
+    Bons. assertRastroCountFailure usa assert.throws com função validadora. Exige AssertionError, mensagem que começa
+    por "ci.yml, job <id>: ", os dois números exatos (ou o de ocorrências, na N8), a frase das duas formas, o conserto
+    esperado por regex e a lista de linhas. Não aceita "lança qualquer coisa". As mutações F16 e F17 morrem por isso.
+  dependencia_do_ci_real: >-
+    withExtraStep acrescenta o passo depois do bloco real, então os casos N e FP1 dependem de o ci.yml real estar
+    válido. Toda mutação do passo real derruba de 4 a 17 testes em memória junto com o teste real. É ruído, mas
+    do lado seguro (INFO-RF16-07). O C5 depende da ordem name/if/uses do passo real: reordenar as chaves (YAML
+    idêntico, R1) derruba o C5 com "C5 sem efeito", e o ci.yml real segue aceito (22-r1-reordem-chaves.txt).
+    Ver TEST-RF16-03.
+  yaml_dos_casos: 'O caso em memória N4 é YAML inválido (corpo a 8 espaços depois de "-   uses:"). A forma válida também morre (N4v). INFO-RF16-04.'
+
+ac_trace:
+  AC1: 'ATENDIDO. Ver tdd_rerun: refatoração do parâmetro, vermelho 38/66 pelo motivo certo, verde 66/66; ci.yml não editado.'
+  AC2: >-
+    ATENDIDO no que pede: (a) lê as duas formas; (b) ocorrências iguais aos passos lidos; recorte igual. A promessa de
+    "qualquer forma" vale para grafias literais. Grafias montadas pelo parser escapam (TEST-RF16-01).
+  AC3: 'ATENDIDO. Mensagem da Q3 por extenso acima; consertos "devolva", "junte-os" e "reescreva" conforme o caso; lista de linhas.'
+  AC4: 'ATENDIDO. C1 66/66; C5 verde em memória e em arquivo; nome, condição, path, retenção, if-no-files-found e ordem continuam testados (M1 a M9 mortas).'
+  AC5: 'ATENDIDO. 19/19 da REL-FIX-007 e 9/9 do @qa mortas; Q4 e Q5 agora também com a mensagem do contador; Q20 verde.'
+  AC6: 'ATENDIDO. N1 a N10, N12 e FP1 em memória nos dois jobs; amostra da D4 em arquivo morta; C1 a C3, C5 e C6 verdes; FP1 vermelho com a mensagem do AC3.'
+  AC7: 'ATENDIDO. C1, C2, C3 e C6 verdes (em memória e em arquivo); FP1 falha alto com conserto.'
+  AC8: 'ATENDIDO. Arquivo 66/66; lint 0, typecheck 0, npm test 1208/1208 com "Piso de cobertura: OK.".'
+  AC9: 'ATENDIDO. Só o arquivo de teste, a story e este gate; nada em .github/, web/src/, supabase/, plano ou STATUS; sem import novo.'
+  AC10: >-
+    PARCIAL. O item (vii) existe, na linguagem dos itens (i) a (vi), e declara as duas formas, a trava, o FP1, gh e
+    curl. Mas afirma que "qualquer outra grafia" falha, e A1 a A3, A5, A6, A9 e A12 provam o contrário. Ver
+    TEST-RF16-02 e COND-RF16-02.
+  AC11: 'PENDENTE, do @devops e do orquestrador (COND-RF16-01): CI do PR, run do main e fecho do TEST-RF7-01 (closure_proposals).'
+
+issues:
+  - id: TEST-RF16-01
+    severity: low
+    category: tests
+    owner: 'orquestrador (plano), @dev quando reabrir o arquivo'
+    blocking: false
+    status: open
+    description: >-
+      Burla viva da trava "falha fechada" com a action oficial. A trava conta o texto "upload-artifact" no job. O nome
+      da ação montado pelo parser de YAML não deixa esse texto: escape em aspas duplas (\x2d, -, quebra de linha
+      escapada) ou âncora e alias. Medido (10-adversarial.txt): A9 (alias "- *extra" de um passo ancorado no job
+      build) passa 66/66 sem depender de nenhum outro guardrail. A1, A2, A3, A5, A6 e A12 passam 66/66 porque a
+      chave também escapa do AC22 (fluxo, "uses :", "uses" entre aspas: a lacuna da B-51). A4, A7 e A10, com a chave
+      na forma de linha, morrem no AC22. Efeito igual ao da Q3: segundo upload com if: !cancelled() em todo run, num
+      repositório público. Exige intenção, como Q1 e Q2 (INFO-RF7-03). Nenhum workflow usa âncora, alias ou escape
+      hoje. Não conferido se o Actions aceita essas grafias.
+    recommendation: >-
+      Não bloqueia esta story: o pedido da B-33 (as duas formas, Q3) está cumprido. (1) Ampliar o critério da B-51:
+      com o AC22 lendo toda chave uses e exigindo valor simples owner/repo@<SHA de 40>, sem aspas, barra invertida nem
+      alias, morrem A1, A2, A3, A5, A6 e A12. (2) Linha nova no plano para A9: guardrail "nenhuma âncora (&nome) nem
+      alias (*nome) de YAML em .github/workflows/*.yml, fora de comentário e de bloco run:". Hoje são 0 ocorrências;
+      a falha diz o arquivo e o conserto: escrever o passo por extenso. Texto em closure_proposals.plano.
+  - id: TEST-RF16-02
+    severity: low
+    category: documentation
+    owner: '@dev'
+    blocking: true
+    status: open
+    description: >-
+      O item (vii) do comentário de limites (web/tests/unit/guardrails/ci-workflows.test.ts, linhas 590 a 599 em
+      dca6c74) diz "Qualquer outra grafia (...) FALHA alto pela trava". Pelo TEST-RF16-01 isso é falso para grafias
+      não literais. Quem ler o comentário vai supor uma garantia que o teste não dá. Os limites (i) a (vi) existem
+      justamente para declarar o que não é lido. Defeito pequeno e inequívoco, só em comentário, sem mudança de
+      escopo.
+    recommendation: >-
+      Instrução exata para o @dev, só no comentário, sem tocar código nem ci.yml: (1) na linha que começa por
+      "//     outra chave) e `- uses: actions/upload-artifact@<SHA>` na linha do traço. Qualquer outra grafia",
+      trocar "Qualquer outra grafia" por "Qualquer outra grafia literal". (2) Depois de "artefato `playwright-*`) e o
+      `permissions` sem escrita do AC22." (fim do item), acrescentar estas linhas, no mesmo recuo:
+      "//     Também NÃO é lido o nome da ação montado pelo parser de YAML (burla deliberada, TEST-RF16-01 do gate da"
+      "//     REL-FIX-016): escape em aspas duplas (`\x2d`, `-`, quebra de linha escapada) e passo repetido por"
+      "//     âncora e alias (`- *nome`). Com escape, a chave precisa escapar também do AC22 (fluxo, `uses :`, chave"
+      "//     entre aspas; linha B-51 do plano); com alias do passo inteiro, nada mais é preciso. A defesa é a revisão"
+      "//     do PR e o AC7 da REL-FIX-007." Depois, arquivo em web/ verde (66/66), lint e typecheck verdes, commit
+      "docs(guardrails): limite (vii) declara escape e alias de YAML [B-33]".
+  - id: TEST-RF16-03
+    severity: low
+    category: tests
+    owner: '@dev'
+    blocking: false
+    status: open
+    description: >-
+      O controle C5 monta o passo real na forma "- uses:" com um replace que exige as linhas name:, if: e uses:
+      seguidas, nessa ordem. Reordenar as chaves do passo real (R1: uses: antes de if:) gera YAML idêntico, e o ci.yml
+      real segue aceito, mas o C5 cai com "C5 sem efeito" (65/66, 22-r1-reordem-chaves.txt). Pelo mesmo motivo a Q6
+      parece "morta". Falha do lado seguro e com mensagem clara, então não bloqueia.
+    recommendation: >-
+      Opcional, junto com o TEST-RF16-02 ou na B-51. No C5, localizar o passo pelo "- name: Upload Playwright …",
+      tirar dele a linha "        uses: …" onde ela estiver e reescrever o início como "      - uses: …" seguido de
+      "        name: …". Manter o assert "C5 sem efeito" para o caso de o passo não ser achado.
+  - id: INFO-RF16-04
+    severity: info
+    category: tests
+    owner: '@dev'
+    blocking: false
+    status: accepted
+    description: >-
+      O caso em memória N4 ("-   uses:" seguido do corpo a 8 espaços) não é YAML válido: o mapeamento abre na coluna
+      10. O guardrail é de texto e mata o caso do mesmo jeito. O @qa refez em arquivo a forma válida (corpo a 10
+      espaços; o parser vê 2 uploads), que também morre com a mensagem do AC3 (14-n4-valido.txt).
+    recommendation: 'Nenhuma ação obrigatória. Quem reabrir pode recuar o corpo do N4 para 10 espaços.'
+  - id: INFO-RF16-05
+    severity: info
+    category: tests
+    owner: '@dev'
+    blocking: false
+    status: accepted
+    description: >-
+      Nenhum caso em memória tira o upload (0 passos), então o ramo "devolva o passo de upload depois do resumo" da
+      mensagem não é fixado. A mutação F11 ("no máximo um") sobrevive no arquivo. Em arquivo, a M10 continua morta,
+      mas pela asserção seguinte ("o upload precisa vir depois do passo de resumo"), não pela mensagem do AC3
+      (21-vivas-combinadas.txt).
+    recommendation: 'Opcional: caso em memória sem o passo de upload, esperando "0 passo(s)" e "devolva o passo de upload depois do resumo".'
+  - id: INFO-RF16-06
+    severity: info
+    category: tests
+    owner: '@qa'
+    blocking: false
+    status: accepted
+    description: >-
+      As 4 mutações vivas do conserto relatadas pelo @dev foram refeitas e julgadas: F7 equivalente, F8 e F9 cobertas
+      pelo AC22 (e pelo contador), F10 sem buraco. Provas em mutations.conserto.julgamento_das_4_vivas_do_dev.
+    recommendation: 'Nenhuma ação.'
+  - id: INFO-RF16-07
+    severity: info
+    category: tests
+    owner: '@qa'
+    blocking: false
+    status: accepted
+    description: >-
+      Os testes em memória usam o bloco real do job, então uma regressão no ci.yml real derruba, além do teste real,
+      de 4 a 17 testes em memória. O primeiro erro da saída pode ser o de um caso em memória ("mensagem sem os
+      números …") e não o do teste real. É do lado seguro; o teste real continua na lista com a mensagem certa.
+    recommendation: 'Nenhuma ação. Ao ler uma falha deste arquivo no CI, procurar primeiro o teste "REL-FIX-006 (AC8)" ou "REL-FIX-007 (AC3)".'
+
+conditions:
+  - id: COND-RF16-01
+    texto: >-
+      AC11: o CI do PR fica verde nos 9 checks obrigatórios na primeira tentativa, sem teste instável e sem
+      repetição. O @devops confere e o orquestrador registra no Change Log o run do PR e o do main depois do merge.
+      Se ci-workflows.test.ts falhar no CI, o merge para e volta ao @dev.
+  - id: COND-RF16-02
+    texto: >-
+      Antes do PR, o @dev aplica o TEST-RF16-02 exatamente como descrito: só comentário, um commit. O @qa confere por
+      leitura do diff (só as linhas do item (vii)) e pelo arquivo em web/ (66/66). Sem isso, o gate não passa a valer
+      para o merge.
+  - id: COND-RF16-03
+    texto: >-
+      O orquestrador registra o TEST-RF16-01 no plano (ampliação do critério da B-51 e linha nova para âncora e alias),
+      pelo texto de closure_proposals.plano, antes de fechar a B-33.
+
+closure_proposals:
+  nota: >-
+    Texto pronto para o orquestrador aplicar DEPOIS do merge, trocando os campos entre <> pelos valores reais. O @qa
+    NÃO editou o gate da REL-FIX-007 nem o plano.
+  gate_REL-FIX-007:
+    arquivo: 'docs/qa/gates/REL-FIX-007-rastro-do-playwright-no-e2e-public-quando-ha-flaky.yml'
+    TEST-RF7-01_status: 'closed  # <data>, REL-FIX-016 (PR #<n>, merge <sha>)'
+    TEST-RF7-01_nota_post_merge: >-
+      FECHADO pela REL-FIX-016 (B-33; PR #<n>, merge <sha>; gate da REL-FIX-016 CONCERNS). assertRastroUpload passa a
+      contar o upload nas duas formas de escrever o passo: "uses:" em linha própria com 8 espaços e "- uses:" na
+      linha do traço. Também falha fechado: as ocorrências de "upload-artifact" no job, fora de comentário de linha
+      inteira, têm de ser iguais aos passos lidos. A burla Q3 deste gate (segundo upload "- uses:" com if:
+      !cancelled(), antes viva em 32/32) morre em cópia do ci.yml (48/66) com "ci.yml, job e2e-public: 2 passo(s)
+      actions/upload-artifact@<SHA> lido(s) e 2 ocorrência(s) …; Conserto: junte-os num só passo, com a condição
+      unificada da REL-FIX-006/REL-FIX-007", e fica provada por teste permanente em memória nos dois jobs. As 19
+      mutações desta story e as 9 mortas do @qa seguem mortas; Q20 verde. Resíduo: grafias que o parser monta
+      (escape em aspas duplas, âncora e alias) seguem vivas por intenção deliberada (TEST-RF16-01 do gate da
+      REL-FIX-016), no plano pela B-51 ampliada e por uma linha nova.
+    INFO-RF7-03_anotacao: >-
+      Sem mudança (REL-FIX-016): Q1, Q2, Q6, Q7, Q8 e Q12 continuam vivas e fora do escopo. A Q6 parece morta em
+      dca6c74 só porque o controle C5 em memória depende da ordem das chaves do passo real (TEST-RF16-03 do gate da
+      REL-FIX-016). O guardrail não vê a chave duplicada.
+  plano:
+    B-51_criterio_ampliado: >-
+      Acrescentar ao critério da B-51: "e as burlas A1, A2, A3, A5, A6 e A12 do gate da REL-FIX-016 (segundo upload
+      com o nome da ação escapado em aspas duplas ou por alias, com a chave em fluxo, 'uses :' ou entre aspas) morrem
+      no AC22, que passa a exigir valor simples owner/repo@<SHA de 40>, sem aspas, barra invertida nem alias".
+    linha_nova_ancora_alias: >-
+      | B-<n> | Guardrail novo em web/tests/unit/guardrails/ci-workflows.test.ts: nenhuma âncora (&nome) nem alias
+      (*nome) de YAML em .github/workflows/*.yml, fora de comentário e de bloco run:. Hoje são 0 ocorrências. Motivo:
+      TEST-RF16-01 do gate da REL-FIX-016, burla A9. Um passo de upload ancorado em job sem contador, repetido por
+      "- *nome" no e2e-public, passa todos os guardrails (66/66) e subiria artefato em todo run; o AC22 e o contador
+      do rastro leem texto e não resolvem alias. A aceitação de âncora pelo GitHub Actions não foi conferida. A falha
+      diz o arquivo, a linha e o conserto (escrever o passo por extenso). Só o arquivo de teste muda | @dev @qa |
+      B-33 (mesmo arquivo) | 0,1 d | A9 morre com a mensagem nova; nenhum falso positivo nos workflows de hoje;
+      mutações anteriores do arquivo continuam mortas; lint, typecheck e test verdes |
+
+gates_rerun_by_qa:
+  arquivo: 'web/: tests 66, pass 66, fail 0 (00-head-verde.txt).'
+  lint: 'npm run lint (raiz do worktree): exit 0 (30-lint.txt).'
+  typecheck: 'npm run typecheck (raiz): exit 0 (31-typecheck.txt).'
+  test: 'npm test (raiz): exit 0, tests 1208, pass 1208, fail 0, cancelled 0, skipped 0; "Piso de cobertura: OK." (32-npm-test.txt). Bate com o relatado pelo @dev.'
+  check_migrations: 'npm run check:migrations: exit 0, "Migration integrity PASS: 45 active file(s)" (33-migrations.txt).'
+
+seven_checks:
+  1_requisitos: 'OK com ressalva. AC1 a AC9 atendidos; AC10 parcial (TEST-RF16-02, COND-RF16-02); AC11 é condição (COND-RF16-01).'
+  2_padroes: >-
+    OK. Mesmo estilo do arquivo: tabelas de casos e mensagens que dizem onde e como consertar. TDD em commits
+    separados (vermelho, verde, docs). Recorte intacto.
+  3_testes: >-
+    OK com ressalvas. 34 testes novos com assert.throws e validador da mensagem. 6 de 6 mutações do conserto pedidas
+    mortas, mais 7 de 8 do @qa (F11 viva, INFO-RF16-05). As 4 vivas do @dev julgadas. Controle frágil
+    (TEST-RF16-03).
+  4_regressoes: 'OK. 32 testes antigos verdes; 19 + 9 mutações anteriores mortas; npm test 1208/1208.'
+  5_desempenho: 'N/A. Só teste; arquivo em cerca de 0,26 s.'
+  6_seguranca: >-
+    CONCERNS (low). A burla natural Q3 está fechada. A deliberada, por escape ou alias, segue viva (TEST-RF16-01).
+    Nada de segredo, permissão ou dado pessoal no diff; ci.yml intacto.
+  7_documentacao: 'CONCERNS (low). Story com Dev Agent Record e File List completos; item (vii) promete mais do que o teste dá (TEST-RF16-02).'
+
+not_executed:
+  - 'CI do PR: sem PR (COND-RF16-01).'
+  - 'Se o GitHub Actions aceita escape em uses:, âncora e alias, passo em fluxo, "uses :" ou chave entre aspas: não conferido; nenhuma variante rodada no CI.'
+  - 'F8 (upload por gh ou curl em run:) e fork com outro nome: fora do escopo, não refeitos.'
+  - 'Mutações N3, N6, N7, N10 e N12 em arquivo: só em memória (a D4 pede a amostra N1, N2, N4, N5, N8 e N9).'
+  - 'Node diferente de 22.23.5.'
+  - 'CodeRabbit: CLI só no WSL do dono, indisponível aqui. Diagnóstico SYNAPSE e checklist-runner: fora da missão; não executados.'
+
+next_steps:
+  - '@dev: aplicar o TEST-RF16-02 (só comentário) e, se quiser, o TEST-RF16-03 e os INFO-RF16-04 e 05; devolver ao @qa.'
+  - '@qa: conferir o diff do TEST-RF16-02 e o arquivo 66/66 (COND-RF16-02).'
+  - '@devops: PR só da B-33; CI do PR (COND-RF16-01).'
+  - 'Orquestrador: depois do merge, closure_proposals no gate da REL-FIX-007 e no plano (COND-RF16-03); Status → Done.'

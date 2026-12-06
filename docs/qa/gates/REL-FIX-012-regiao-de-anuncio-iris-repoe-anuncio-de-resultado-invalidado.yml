@@ -253,3 +253,20 @@ apos_o_gate:
     depois do gate. A D3 do @po continua valendo (sem E2E para o envio inválido). O campo status do achado acima fica
     como o @qa escreveu (aberto); este bloco é o registro do fechamento.
   REQ-RF12-01: 'Segue aberto até o CI do PR; o resultado entra no bloco post_merge.'
+
+post_merge:
+  data: '2026-12-06'
+  registrado_por: 'orquestrador (@devops), depois do merge'
+  pr: 68
+  merge: 'c3adb28'
+  ci_do_pr: >-
+    run `47686853263` (`pull_request`, cabeça `57f84a7`, tentativa 1): 12 jobs success e 1 skipped; "E2E Public" 178 passed e 4 skipped (os 174 de antes mais os 4 casos novos), os três "E2E Smoke" 3 passed cada, sem teste instável nem repetido; nenhum artefato `playwright-*`
+  ci_do_main: >-
+    CI do `main` depois do merge, run `47687531495` (`push`, `c3adb28`, tentativa 1): 12 success e 1 skipped, "E2E Public" 178 passed e 4 skipped, os três "E2E Smoke" 3 passed cada, sem teste instável; Vercel no commit: *Deployment has completed*.
+  REQ-RF12-01: >-
+    Fechado: AC10(d) conferido no CI do PR (cabeça 57f84a7), sem falha nem repetição em teste de
+    iris-unificada.spec.ts ou em E2E que carregue a IRIS (D5). O campo status do achado acima fica como o @qa
+    escreveu (aberto); este bloco é o registro do fechamento.
+  nota: >-
+    Nenhum leitor de tela real foi usado em nenhuma etapa: o medido é o conteúdo da região de anúncio no DOM.
+

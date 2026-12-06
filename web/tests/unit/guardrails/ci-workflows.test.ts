@@ -378,7 +378,9 @@ const RASTRO_PATH = ['web/test-results', 'web/playwright-report', '!web/test-res
 const normalizeExpressions = (text: string) => text.replace(/\$\{\{\s*(.*?)\s*\}\}/g, (_, inner: string) => `\${{ ${inner.replace(/\s+/g, ' ')} }}`)
 
 function assertRastroUpload(job: string, testsId: string, testsPattern: RegExp, expectedName: string, block = jobBlock(job)) {
-  const steps = block.split(/\n {6}- /).slice(1)
+  // O bloco vindo de jobBlock já está sem comentários de linha inteira; o de um teste em memória, não.
+  const text = withoutComments(block)
+  const steps = text.split(/\n {6}- /).slice(1)
   const where = `ci.yml, job ${job}`
   const testsIndex = steps.findIndex((step) => testsPattern.test(step))
   const summaryIndex = steps.findIndex((step) => /e2e-report-summary\.mjs/.test(step))
@@ -391,12 +393,28 @@ function assertRastroUpload(job: string, testsId: string, testsPattern: RegExp, 
   assert.match(steps[testsIndex], new RegExp(`^ {8}id: ${testsId}$`, 'm'), `${where}: o passo de testes (${testsPattern}) precisa de "id: ${testsId}" (a condição do upload lê steps.${testsId}.outcome)`)
   assert.match(steps[summaryIndex], /^ {8}id: summary$/m, `${where}: o passo que roda e2e-report-summary.mjs precisa de "id: summary" (a condição do upload lê steps.summary)`)
 
-  const uploads = steps.filter((step) => /^ {8}uses: actions\/upload-artifact@[0-9a-f]{40}\b/m.test(step))
-  assert.equal(
-    uploads.length,
-    1,
-    `${where}: ${uploads.length} passos actions/upload-artifact@<SHA>; precisa de exatamente um para o rastro do Playwright (REL-FIX-006/REL-FIX-007). `
-      + 'Sem nenhum, devolva o passo de upload depois do resumo; com mais de um, junte-os num só, com a condição unificada.',
+  // REL-FIX-016 (B-33): (a) o contador lê as duas formas de escrever o passo: `uses:` em linha
+  // própria com 8 espaços, ou `- uses:` na linha do traço (que, depois do recorte acima, abre o
+  // passo sem recuo); (b) trava "falha fechada": toda ocorrência de `upload-artifact` no job, sem
+  // diferenciar caixa e fora de comentário de linha inteira, tem de ser um passo lido em (a).
+  const uploads = steps.filter((step) => /^uses: actions\/upload-artifact@[0-9a-f]{40}\b/.test(step)
+    || /^ {8}uses: actions\/upload-artifact@[0-9a-f]{40}\b/m.test(step))
+  const uploadLines = text.split('\n').filter((line) => /upload-artifact/i.test(line))
+  const occurrences = (text.match(/upload-artifact/gi) ?? []).length
+  const fixes = [
+    ...(uploads.length === 0 ? ['devolva o passo de upload depois do resumo'] : []),
+    ...(uploads.length > 1 ? ['junte-os num só passo, com a condição unificada da REL-FIX-006/REL-FIX-007'] : []),
+    ...(occurrences !== uploads.length
+      ? ['reescreva o passo numa das duas formas lidas; texto `upload-artifact` em `run:`, `name:` ou comentário de fim de linha também conta']
+      : []),
+  ]
+  assert.ok(
+    uploads.length === 1 && occurrences === uploads.length,
+    `${where}: ${uploads.length} passo(s) actions/upload-artifact@<SHA> lido(s) e ${occurrences} ocorrência(s) de "upload-artifact" no job `
+      + '(sem diferenciar caixa, fora de comentário de linha inteira); precisa de exatamente um passo para o rastro do Playwright '
+      + '(REL-FIX-006/REL-FIX-007) e de nenhuma outra ocorrência. O contador lê duas formas: "- name: ..." com '
+      + '"uses: actions/upload-artifact@<SHA de 40>" em linha própria (8 espaços), ou "- uses: actions/upload-artifact@<SHA de 40>" na linha do traço. '
+      + `Conserto: ${fixes.join('; ')}. Linhas com upload-artifact: ${JSON.stringify(uploadLines.map((line) => line.trim()))}`,
   )
   const upload = uploads[0]
   assert.ok(steps.indexOf(upload) > summaryIndex, `${where}: o upload precisa vir depois do passo de resumo (usa a saída dele)`)
@@ -568,7 +586,17 @@ for (const [id, build] of RASTRO_CONTROLS) {
 //     (chave sem aspas, recuo de 4 espaços; a forma em fluxo na mesma linha é lida): chave entre
 //     aspas, outro recuo ou contêiner em outro workflow não são lidos. Id de job entre aspas
 //     (`"e2e-extra":`) não é lido pelo recorte de jobs (`workflowJobs`, `jobBlock`) e é recusado
-//     pelo teste REL-FIX-007 (AC4) (TEST-LF1-01, gate da LOW-FIX-001).
+//     pelo teste REL-FIX-007 (AC4) (TEST-LF1-01, gate da LOW-FIX-001);
+// (vii) o contador do upload do rastro (`assertRastroUpload`, REL-FIX-016) lê duas formas do passo:
+//     `uses: actions/upload-artifact@<SHA>` em linha própria com 8 espaços (depois de `- name:` ou de
+//     outra chave) e `- uses: actions/upload-artifact@<SHA>` na linha do traço. Qualquer outra grafia
+//     (`uses :`, outra caixa, fluxo, traço sozinho, `-   uses:`, aspas, tag, sub-ação, fork de mesmo
+//     nome) FALHA alto pela trava "falha fechada": as ocorrências de `upload-artifact` no job, sem
+//     diferenciar caixa e fora de comentário de linha inteira, têm de ser iguais aos passos lidos. Por
+//     isso o texto `upload-artifact` em `run:`, `name:` ou comentário de fim de linha também reprova o
+//     job (falso positivo aceito, falha alto; FP1). NÃO é lido: upload por outro meio em `run:` (`gh`,
+//     `curl`) nem ação de outro nome que suba arquivo; a defesa é o AC7 da REL-FIX-007 (run sem
+//     artefato `playwright-*`) e o `permissions` sem escrita do AC22.
 
 // Jobs de um workflow (chave com 2 espaços), sem comentários de linha inteira, com o id do job.
 function workflowJobs(source: string) {

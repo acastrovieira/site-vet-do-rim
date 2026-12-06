@@ -1,0 +1,277 @@
+schema: 1
+storyId: REL-FIX-007
+story: 'REL-FIX-007'
+title: 'Rastro do Playwright no job "E2E Public" quando há flaky: mesma condição da REL-FIX-006, sem a cópia duplicada do trace.zip (PERF-RF6-02), e o recorte de jobs entre aspas (TEST-LF1-01)'
+verdict: CONCERNS
+gate: CONCERNS
+scope: technical
+iteration: 1
+status_reason: >-
+  Os 9 ACs estão atendidos e foram reconferidos pelo @qa. O ci.yml só muda dentro de e2e-public e e2e-cross-browser.
+  As 19 mutações da story morrem, com a mensagem certa. A prova positiva (run 47646400567) e a negativa (run
+  47647351502, CI do PR #50) foram conferidas pela API e pelos logs. Os 4 artefatos foram varridos de novo, por script
+  próprio: sem segredo e sem dado pessoal. lint, typecheck e npm test (1024/1024) verdes. CONCERNS, e não PASS, por
+  dois achados low e não bloqueantes. TEST-RF7-01: um segundo upload escrito com "- uses:" na linha do traço escapa
+  do "exatamente um". REQ-RF7-02: o name-only do AC9 lista 5 arquivos de docs de um commit pós-merge de outro item.
+  Há ainda três observações info.
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-06T12:12:24Z'
+base: d03b6b1
+head: 46fd85d
+head_local: '082931e (só acrescenta a decisão do @po na story; não enviado)'
+branch: 'local/b25 (PR #50, branch claude/modest-dijkstra-56jew1)'
+commits_reviewed: >-
+  5269490 (ci.yml e guardrail), d784ecc (sabotagem), ba9eec0 (reversão), f9bf7b6, 46fd85d e 082931e (story e plano).
+  58d5742 e 06bce9d (rascunho e validação) só tocam a story. d03b6b1 (pós-merge da LOW-FIX-001, só docs) é a base.
+story_status_transition: >-
+  [AUTO-DECISION] A story está InProgress, não InReview, e a missão limita a edição do @qa à seção QA Results e à
+  T5. O @qa NÃO mudou o Status nem marcou checkboxes de AC. Recomenda ao orquestrador marcar AC7 e AC9 com a
+  evidência abaixo e mover para Done depois do merge.
+
+gates_rerun_by_qa:
+  lint: 'npm run lint (raiz do worktree): exit 0.'
+  typecheck: 'npm run typecheck (raiz): exit 0.'
+  test: 'npm test (raiz): tests 1024, pass 1024, fail 0, cancelled 0, skipped 0; "Piso de cobertura: OK."'
+  guardrails_sozinhos: 'Em web/, comando do AC5: tests 32, pass 32.'
+  yaml: >-
+    ci.yml lido com yaml.safe_load: e2e-public com ids public e summary e um único upload; a condição do Public é
+    igual à do smoke trocando só steps.public por steps.smoke; path igual nos dois jobs; chaves do upload: name, uses,
+    if, with (name, path, if-no-files-found, retention-days). Nada além disso.
+  git_status_final: 'vazio depois de todas as mutações e burlas (o harness restaura o arquivo; conferido com git status).'
+
+code_review:
+  ci_yml: >-
+    OK. git diff -U0 origin/main...46fd85d: cinco blocos @@ (355, 361, 366, 369-373 em e2e-public; 463 em
+    e2e-cross-browser, só a linha de exclusão). Os run: dos dois passos textualmente iguais (só entra id:). if:
+    failure() saiu de vez (nenhuma ocorrência no job). Sem continue-on-error, secrets., shell:, permissions,
+    include-hidden-files nas linhas novas (grep = 0); grep -rn continue-on-error em .github/workflows: vazio. Mesmo SHA
+    da action, retention-days 7, if-no-files-found ignore.
+  guardrail: >-
+    OK. assertRastroUpload(job, testsId, testsPattern, expectedName) aplica ao Public e ao smoke as regras da
+    REL-FIX-006, agora com nome, condição e path por igualdade. O padrão do passo do Public (public\s) recusa
+    public-manual. O teste do AC4 lê cada workflow sem linhas de comentário, entre "jobs:" e a próxima chave de topo.
+    Mensagens dizem onde e o que fazer. Sem import novo. Item (vi) do comentário de limites atualizado.
+
+mutations:
+  harness: >-
+    Script Python do @qa no rascunho da sessão, fora do repositório, montado sobre a lista do script do @devops
+    (lida antes) e com as burlas do @qa acrescentadas. Aplica cada mudança por substituição exata no ci.yml do
+    worktree, roda o arquivo de guardrails com o comando do AC5 e restaura o original ao fim.
+  da_story: >-
+    19 de 19 MORTAS, com a mensagem prevista: M1, M2, M2b, M3, M4, M4b, M5, M7, M7b, M8, M9, M12c em "REL-FIX-007
+    (AC3)"; M5b, M10, M10b em "REL-FIX-006 (AC8)"; M6 nos dois (30/32); M11 e M12b em "REL-FIX-007 (AC4)"; M12 em
+    "REL-FIX-007 (AC4)" e "LOW-FIX-001 (TEST-RF4-01)" (30/32). Primeiras linhas iguais às registradas pelo @devops na
+    story.
+  do_qa:
+    Q1: 'VIVA (32/32). Passo-isca com "id: public" e "echo run-e2e-group.mjs public" antes do passo real, que fica sem id. O findIndex pega a isca. Evasão deliberada; limite (INFO-RF7-03).'
+    Q2: 'VIVA (32/32). O mesmo com uma isca "id: summary" que ecoa e2e-report-summary.mjs; o resumo real fica sem id. Evasão deliberada; limite (INFO-RF7-03).'
+    Q3: 'VIVA (32/32). Segundo upload-artifact@<SHA> escrito com "- uses:" na linha do traço e if: !cancelled(). O filtro de uploads exige "uses:" com 8 espaços e não conta esse passo. Forma natural de YAML; subiria artefato em todo run. Defeito; ver TEST-RF7-01.'
+    Q4: 'MORTA (AC22). Segundo upload com uses: entre aspas: "sem SHA".'
+    Q5: 'MORTA (AC22). Segundo upload por tag v4: "sem SHA".'
+    Q6: 'VIVA (32/32). if: duplicado no upload (if: failure() depois do correto). Chave duplicada, mesma classe de B12/B13 da LOW-FIX-001. Não verificado se o Actions aceita chave duplicada; informativo (INFO-RF7-03).'
+    Q7: 'VIVA (32/32). name: duplicado no with do upload. Mesma classe da Q6.'
+    Q8: 'VIVA (32/32). include-hidden-files: true no upload do Public. Só o grep do AC1/AC9 pega, na hora do PR; nenhum teste permanente. Informativo (INFO-RF7-03).'
+    Q9: 'VIVA (32/32). "|| true" no run: do passo de testes (engole a falha). Classe anterior a esta story e fora do escopo dela (vale para qualquer passo); informativo.'
+    Q10: 'VIVA (32/32). overwrite: true no upload. Equivalente: com -${{ github.run_attempt }} no nome não há o que sobrescrever.'
+    Q11: "MORTA (AC4). id de job com aspas simples ('e2e-extra':)."
+    Q12: 'VIVA (32/32). id de job em chave explícita de YAML ("? \"e2e-extra\"" e ":" na linha seguinte). Forma exótica; limite (INFO-RF7-03).'
+    Q13: 'MORTA (AC4). "e2e-extra" com espaço antes do dois-pontos.'
+    Q14: 'MORTA (AC4). id entre aspas com o job em forma de fluxo na mesma linha.'
+    Q15: 'VIVA (32/32). id entre aspas com aspas escapadas dentro. Equivalente: pela documentação do Actions, o id de job só aceita letra, dígito, _ e -, então o workflow seria recusado (não verificado no CI).'
+    Q16: 'MORTA (AC3). id: "public" entre aspas. Falso positivo aceitável (falha do lado seguro).'
+    Q17: 'MORTA (AC3). steps.public.conclusion no lugar de outcome.'
+    Q18: 'VIVA (32/32). linha "# nota" dentro do bloco | do path. Equivalente: o leitor de padrões da action trata linha começada por # como comentário (pela documentação do @actions/glob; não verificado no CI).'
+    Q19: 'MORTA (AC4). Job entre aspas em schema-drift.yml (outro workflow).'
+    Q20: 'CONTROLE, passa (32/32): espaços a mais dentro de ${{ }} no name: são normalizados, como pedido.'
+    Q21: 'MORTA (AC4 e outros 10 testes). "jobs: # x" com comentário de fim de linha: o AC4 avisa que não achou o bloco jobs. Falha do lado seguro.'
+  resumo: '19/19 da story mortas; das 21 do @qa, 9 mortas, 1 controle verde, 11 vivas: 1 defeito (Q3), 6 limites ou informativas (Q1, Q2, Q6, Q7, Q8, Q12), 1 fora do escopo (Q9), 3 equivalentes (Q10, Q15, Q18).'
+
+ci_proof_ac6:
+  run: '47646400567: event workflow_dispatch, head_sha d784ecc…, status completed, conclusion success, run_attempt 1 (gh api, pelo @qa). Branch claude/modest-dijkstra-56jew1.'
+  jobs: >-
+    12 jobs: 11 success, 1 skipped (E2E Authenticated (hosted)). E2E Public: success, "Upload Playwright report"
+    success. Os três E2E Smoke: success, "Upload Playwright rastro (smoke)" success.
+  resumo_nos_logs: >-
+    Log do E2E Public baixado de novo pelo @qa (byte a byte igual ao do orquestrador): "| 173 | 0 | 1 | 4 |" e a
+    seção "Tentativas que falharam" com public-smoke.spec.ts:19 (tentativa 1/2, flaky) e o subitem :20 com o erro
+    da sabotagem. Logs dos três smoke (do orquestrador): "| 2 | 0 | 1 | 0 |" e a mesma seção com
+    cross-browser-smoke.spec.ts:21 e :22. Log do upload do Public: 24 arquivos, digest e tamanho iguais aos da API.
+  artefatos: >-
+    playwright-report-public-1 871286 B; playwright-smoke-chromium-tablet-smoke-1 651148 B; -firefox-smoke-1 651750 B;
+    -webkit-smoke-1 651485 B. Todos criados em 2026-12-06, expires_at 2026-12-13 (7 dias), expired false. O sha256
+    dos 4 zips baixados é igual ao digest da API.
+  conteudo_ac6c: >-
+    Lido em memória com python3 -I, script fora do diretório dos zips, sem extrair. Nos 4: raiz com só
+    playwright-report/ e test-results/ (24 entradas); playwright-report/index.html presente; 1 zip em
+    playwright-report/data/; 0 trace.zip em test-results/ e 0 em qualquer lugar do nível do artefato; o diretório da
+    tentativa que falhou está lá com error-context.md e test-failed-1.png. O texto da sabotagem aparece no test.trace
+    do zip de data/ nos 4. report.json do Public: total 178, expected 173, flaky 1, skipped 4, 17 arquivos de spec.
+  tamanho_ac6d: >-
+    Conferido: Public 2.251.329 B descompactado (index.html 839.166; visualizador de rastro 1.388.045; data/*.zip
+    5.786; test-results 9.166). Smoke 1,96 a 1,98 MB descompactados; data/*.zip 9.290 (chromium), 13.114 (firefox),
+    8.845 (webkit). Ganho da exclusão neste run: 6 a 13 KB. Números iguais aos da story.
+
+ci_proof_ac7:
+  run: '47647351502: event pull_request, head_sha 46fd85d…, status completed, conclusion success, run_attempt 1 (gh api, pelo @qa).'
+  jobs: >-
+    12 jobs: 11 success, 1 skipped (E2E Authenticated (hosted)). Os 9 checks da lista REQUIRED_CHECKS do guardrail
+    em success (o ruleset em si não pôde ser lido pela API com este acesso; ver not_executed).
+  public: 'Log baixado pelo @qa: "| 174 | 0 | 0 | 4 |"; 0 ocorrências de "Tentativas que falharam"; "Upload Playwright report" skipped.'
+  smoke: 'Os três: "| 3 | 0 | 0 | 0 |", sem a seção, "Upload Playwright rastro (smoke)" skipped.'
+  artefatos: 'Só web-build e coverage; nomes começando por playwright-: 0.'
+  flaky_real: 'Nenhum teste repetido em nenhum job E2E do run. O critério por job do AC7 nem precisou ser usado.'
+
+privacy_ac8:
+  metodo: >-
+    Script próprio do @qa (python3 -I, só leitura, em memória). Desce nos zips de data/, nos zips em base64 do
+    index.html (report.json e os JSON por arquivo), em error-context.md e nos .md. Imprime só padrão, arquivo,
+    contagem e forma mascarada. Os scripts do orquestrador foram lidos, não reaproveitados.
+  resultado: >-
+    Nos 4 artefatos, contagem 0 para: JWT de três partes, chave do Supabase (sb_secret_, sb_publishable_),
+    service_role, apikey, token do GitHub (ghp_ etc. e github_pat_), chave AWS, sk-, chave privada, GITHUB_TOKEN,
+    ACTIONS_*, RUNNER_TEMP, GITHUB_OUTPUT, CPF formatado, cookie de sessão sb-…-auth-token, campo password com valor,
+    host real do Supabase, authorization com valor.
+  ocorrencias_explicadas: >-
+    authorization, cookie, set-cookie e "bearer <palavra>" só no Public e só em texto de teste: título do teste de
+    api-security ("…without valid bearer authorization"), nomes de cenário do banner de cookies, trecho de código de
+    spec (headers()['set-cookie'] e uma regex com cookie|token). Nos 4, também no JavaScript do visualizador de
+    rastro. eyJ: 3 no index.html do Public e 1 em cada smoke, todas dentro de base64 binário (não decodificam como
+    JSON). O placeholder da chave anônima não aparece. E-mail: só do domínio example.invalid (o sintético do cenário
+    cadastro-erro, esperado pelo AC8(f)), o noreply genérico do autor do commit em metadata.gitCommit e nomes de
+    quadro do screencast que parecem e-mail. O e-mail de contato do rodapé não aparece.
+  rede: 'Nenhuma requisição nos .network dos 4 rastros: a sabotagem falha antes de navegar.'
+  metadados_git: 'metadata.gitCommit com author, body, branch, committer, hash, shortHash, subject; autor genérico do agente; sem diff (SEC-RF6-06, sem mudança).'
+  conclusao: 'Nenhum segredo nem dado pessoal real. Nenhum artefato a apagar.'
+
+ac_trace:
+  AC1: 'PASS. Diff e YAML conferidos (code_review.ci_yml); if: failure() saiu; condição, nome, path, ignore e 7 dias como pedido.'
+  AC2: 'PASS. No smoke, só a linha !web/test-results/**/trace.zip (um bloco @@ de uma linha).'
+  AC3: 'PASS. Função única para os dois jobs, igualdade de nome, condição e path; trecho :421-425 removido; 32 testes. Lacuna low em TEST-RF7-01.'
+  AC4: 'PASS. M11, M12, M12b, Q11, Q13, Q14, Q19 mortas; item (vi) atualizado. Resíduos exóticos em INFO-RF7-03.'
+  AC5: 'PASS. lint 0, typecheck 0, 1024/1024, arquivo 32/32 (refeito pelo @qa).'
+  AC6: 'PASS. ci_proof_ac6 (API, logs, digests e conteúdo reconferidos).'
+  AC7: 'PASS. ci_proof_ac7: Public 174/0/0/4 sem a seção; 4 uploads skipped; 0 artefatos playwright-*; 9 checks verdes.'
+  AC8: 'PASS. privacy_ac8. AC8(c) não exercitado (ver INFO-RF7-04).'
+  AC9: >-
+    PASS com REQ-RF7-02 (low). Depois de git fetch: origin/main = 74a3632, ancestral de 46fd85d. Diff de web/src,
+    supabase, playwright.config.ts, web/tests/e2e, e2e-groups.json e web/scripts: 0 bytes. grep de +secrets./shell:/
+    continue-on-error/include-hidden-files/permissions no ci.yml: 0. Árvore de ba9eec0 = árvore de f9bf7b6 (9a1b477…);
+    git diff f9bf7b6 ba9eec0 vazio. show --stat de d784ecc e de ba9eec0: só public-smoke.spec.ts e
+    cross-browser-smoke.spec.ts, 1 linha cada (um throw só na retry 0, sem skip, only, fixme nem retries); pai de
+    d784ecc = f9bf7b6. Desvio das mensagens: o registro do @po (opção A) bate com os fatos (mensagens, hash de
+    árvore, "Reverte d784ecc" e o run no corpo de ba9eec0); não reaberto. Descrição do PR #50 (gh api): cita
+    d784ecc, ba9eec0 e o run 47646400567. name-only: ver REQ-RF7-02.
+
+issues:
+  - id: TEST-RF7-01
+    severity: low
+    category: tests
+    owner: '@dev'
+    blocking: false
+    status: open
+    description: >-
+      O "exatamente um upload" de assertRastroUpload só conta passos com "uses: actions/upload-artifact@<SHA>" em
+      linha própria com 8 espaços. Um segundo upload escrito com "- uses:" na linha do traço (forma comum de YAML)
+      não é contado (Q3). Com if: !cancelled(), ele subiria artefato em todo run verde, que é o que o AC7 proíbe.
+      Hoje nenhum workflow do repositório usa essa forma, então é risco de regressão, não defeito atual. A mesma
+      restrição de forma vale para o passo achado por findIndex (Q1, Q2).
+    recommendation: >-
+      Na próxima mudança do arquivo: contar upload por /^(?: {8}|)uses: actions\/upload-artifact@/m no texto do passo
+      (ou por qualquer "upload-artifact@" no passo) e ver a Q3 morrer. Sem ação neste PR.
+  - id: REQ-RF7-02
+    severity: low
+    category: process
+    owner: 'orquestrador'
+    blocking: false
+    status: open
+    description: >-
+      O AC9 pede que git diff --name-only origin/main...HEAD liste, além de ci.yml e do guardrail, só a story, o gate,
+      STATUS e plano. Lista também 5 arquivos de docs de d03b6b1 (pós-merge da LOW-FIX-001: gates ITER-005,
+      LAB-FIX-001, REL-FIX-004, REL-FIX-006 e a story LOW-FIX-001). Nenhum código fora da File List; espírito
+      cumprido, literal não. Mesma classe do REQ-RF6-04.
+    recommendation: 'Aceitar no PR com esta explicação.'
+  - id: INFO-RF7-03
+    severity: info
+    category: tests
+    owner: '@qa'
+    blocking: false
+    status: accepted
+    description: >-
+      Burlas vivas que exigem intenção ou forma exótica: passo-isca com o id e o texto procurado (Q1, Q2); chave
+      duplicada no upload (Q6, Q7, mesma classe de B12/B13 da LOW-FIX-001); include-hidden-files: true (Q8, só o
+      grep do PR pega); id de job como chave explícita de YAML (Q12).
+    recommendation: 'Nenhuma ação. Registrado para quem reabrir o arquivo.'
+  - id: INFO-RF7-04
+    severity: info
+    category: security
+    owner: 'orquestrador'
+    blocking: false
+    status: accepted
+    description: >-
+      A prova do AC8 cobre um rastro mínimo: a sabotagem falha antes de navegar (0 requisições nos .network). O caso
+      do AC8(c) (set-cookie de public-flows.spec.ts:85 no rastro) não foi exercitado. O repositório é público, e um
+      flaky real de outro teste vai gerar rastro com páginas, rede e snapshots que esta varredura não viu.
+    recommendation: >-
+      Manter a regra do AC7: todo artefato playwright-* de flaky real passa pela mesma conferência do AC8 logo
+      depois do run. Se isso ficar frequente, pedir um item para versionar o script de varredura (hoje só no
+      rascunho da sessão).
+  - id: INFO-RF7-05
+    severity: info
+    category: performance
+    owner: '@devops'
+    blocking: false
+    status: accepted
+    description: >-
+      Neste run, o ganho da exclusão foi de 6 a 13 KB, porque o rastro é mínimo. O ganho num rastro grande (os 58 MB
+      do Firefox da REL-FIX-006) e o tamanho com falha nas 3 tentativas não foram medidos de novo. O ganho decorre de
+      dois fatos provados: a cópia era idêntica (cmp, gate da REL-FIX-006) e a exclusão tira o trace.zip sem mudar a
+      raiz nem perder o rastro do relatório (este run). A story declara o limite com clareza.
+    recommendation: 'Nenhuma ação. Se um flaky real gerar artefato grande, anotar o tamanho no item da causa (B-32/B-27).'
+
+seven_checks:
+  1_requisitos: 'OK. AC1 a AC9 com evidência reconferida pelo @qa.'
+  2_padroes: 'OK. Mesmo SHA, retenção e forma da REL-FIX-006; guardrail no estilo do arquivo; mensagens que dizem onde consertar.'
+  3_testes: 'OK com TEST-RF7-01 (low). 19/19 da story mortas; 9 das 21 do @qa mortas, as vivas classificadas.'
+  4_regressoes: 'OK. 30 testes antigos verdes; 1024/1024; CI do PR verde e sem artefato playwright-*.'
+  5_desempenho: 'OK. Exclusão funcionando; INFO-RF7-05.'
+  6_seguranca: 'OK. Sem secrets, permissions, continue-on-error nem include-hidden-files; artefatos sem segredo nem PII (privacy_ac8); INFO-RF7-04.'
+  7_documentacao: 'OK. Medições da story batem com as do @qa; limites declarados.'
+
+closures_for_origin_gates:
+  nota: >-
+    Texto pronto para o orquestrador colar nos gates de origem DEPOIS do merge do PR #50, trocando "<sha>" pelo
+    commit de merge. O @qa NÃO editou nenhum gate de origem.
+  gate_REL-FIX-006:
+    arquivo: 'docs/qa/gates/REL-FIX-006-rastro-do-playwright-nos-jobs-de-smoke-do-ci.yml'
+    PERF-RF6-02: >-
+      FECHADO pela REL-FIX-007 (PR #50, merge <sha>): o path do upload do smoke (e o do E2E Public) ganhou
+      "!web/test-results/**/trace.zip". No run 47646400567 os 4 artefatos têm 0 trace.zip em test-results/, a raiz
+      continua playwright-report/ e test-results/, o diretório da tentativa falha segue com error-context.md e a
+      captura, e o rastro está em playwright-report/data/<hash>.zip (conferido pelo @qa). Guardrail compara o path
+      por igualdade (M6 morta). Ganho neste run de 6 a 13 KB (rastro mínimo); ganho em rastro grande não medido de
+      novo, decorre da cópia idêntica medida neste gate.
+    QA-p: >-
+      MORTA depois da REL-FIX-007 (PR #50, merge <sha>): o name: do smoke é comparado por igualdade com
+      playwright-smoke-${{ matrix.project }}-${{ github.run_attempt }}; a mutação M5b (sem -${{ github.run_attempt }})
+      falha em "REL-FIX-006 (AC8)" (31/32), reaplicada pelo @qa.
+  gate_LOW-FIX-001:
+    arquivo: 'docs/qa/gates/LOW-FIX-001-lote-de-achados-low-parte-1-guardrails-do-ci-e-fechamento-documental.yml'
+    TEST-LF1-01: >-
+      FECHADO pela REL-FIX-007 (PR #50, merge <sha>): o teste "REL-FIX-007 (AC4)" recusa id de job entre aspas em
+      qualquer workflow, inclusive seguido de comentário de fim de linha ou com o job em forma de fluxo, e o item (vi)
+      do comentário de limites declara isso. B3 (M11) e B3b (M12) morrem, reaplicadas pelo @qa, além de aspas
+      simples, espaço antes do dois-pontos e job entre aspas em outro workflow. Resíduo exótico aceito (chave
+      explícita "? \"id\"", aspas escapadas) em INFO-RF7-03 do gate da REL-FIX-007.
+
+not_executed:
+  - 'Logs dos três smoke do run 47646400567: lidos da cópia do orquestrador, não baixados de novo (o do Public foi baixado e é igual).'
+  - 'Ruleset da main pela API: a resposta veio vazia com este acesso; os 9 checks obrigatórios foram conferidos contra REQUIRED_CHECKS do guardrail.'
+  - 'Se o Actions aceita chave duplicada (Q6, Q7), id com aspas escapadas (Q15) e "#" como comentário no path (Q18): só pela documentação.'
+  - 'Rastro grande, falha nas 3 tentativas e AC8(c): não exercitados (INFO-RF7-04, INFO-RF7-05).'
+  - 'npx playwright show-trace (sem tela); quota de armazenamento de artefatos.'
+  - 'CodeRabbit: CLI só em WSL, indisponível neste ambiente Linux. Diagnóstico SYNAPSE e checklist-runner: fora da missão de gate; não executados.'
+
+next_steps:
+  - 'Orquestrador: marcar AC7 e AC9 na story com ci_proof_ac7 e ac_trace.AC9; aceitar REQ-RF7-02 no PR.'
+  - 'Depois do merge: colar closures_for_origin_gates; Status → Done.'
+  - 'TEST-RF7-01 para o próximo item que reabrir ci-workflows.test.ts.'

@@ -183,7 +183,7 @@ AC1 a AC9 marcados; mutações M1 a M12 (com M5b, M12b e M12c) mortas e controle
 - [x] **T2 (@devops).** AC1 e AC2: editar o `ci.yml` até o guardrail passar; conferir o diff contra "Compatibilidade". AC5 (@dev) com a árvore inteira.
 - [x] **T3 (@devops).** AC6 e AC8: `<sab>` (um push com a implementação), **um** dispatch, registro, download e conferência do artefato, `git revert`, push. **Só depois** do T2 verde; antes de abrir o PR.
 - [ ] **T4 (@devops).** Abrir o PR; AC7 é o CI dele; AC9.
-- [ ] **T5 (@qa).** Mutações M1 a M12 e controles, AC8 e AC9, gate.
+- [x] **T5 (@qa).** Mutações M1 a M12 e controles, AC8 e AC9, gate.
 
 ## Riscos
 
@@ -340,7 +340,19 @@ Nenhum achado; nenhum artefato apagado. **Limite:** como o teste sabotado falha 
 
 ## QA Results
 
-(a preencher pelo @qa.)
+### Gate do @qa (Quinn), 2026-12-06: CONCERNS
+
+Arquivo: `docs/qa/gates/REL-FIX-007-rastro-do-playwright-no-e2e-public-quando-ha-flaky.yml`. Revisão de `d03b6b1..46fd85d` (mais `082931e`, só story).
+
+- **ACs:** AC1 a AC9 atendidos, todos reconferidos pelo @qa. AC9 tem um desvio low no literal do `name-only` (REQ-RF7-02: 5 arquivos de docs de `d03b6b1`, pós-merge da LOW-FIX-001). O desvio das mensagens de commit, aceito pelo @po, bate com os fatos.
+- **Gates locais:** lint 0, typecheck 0, `npm test` 1024/1024, arquivo de guardrails 32/32.
+- **Mutações:** as 19 da story morrem com a mensagem registrada. Das 21 do @qa, 9 morrem e 1 é controle. Das 11 vivas, 1 é defeito low (TEST-RF7-01: segundo upload escrito com `- uses:` na linha do traço não é contado), 6 são evasão ou forma exótica (INFO-RF7-03), 1 está fora do escopo e 3 são equivalentes. `git status` limpo ao fim.
+- **AC6 (run `47646400567`):** reconferido pela API, pelo log do Public baixado de novo e pelo digest dos 4 zips.
+- **AC7 (run `47647351502`, `pull_request`, `46fd85d`, `success`, tentativa 1):** E2E Public `| 174 | 0 | 0 | 4 |` sem a seção; os três smoke `| 3 | 0 | 0 | 0 |`; os 4 uploads `skipped`; 0 artefatos `playwright-*`; 9 checks obrigatórios verdes; nenhum flaky real.
+- **AC8:** varredura própria dos 4 artefatos, inclusive dos zips em base64 do `index.html`. Sem segredo e sem dado pessoal real. As ocorrências são só as esperadas (texto de teste, e-mail sintético, autor genérico do commit).
+- **PERF-RF6-02, QA-p (REL-FIX-006) e TEST-LF1-01 (LOW-FIX-001):** podem ser fechados depois do merge. O texto pronto está em `closures_for_origin_gates` no gate.
+- **Não verificado:** logs dos três smoke do AC6 baixados de novo (usada a cópia do orquestrador); o ruleset pela API (vazio com este acesso; os checks foram conferidos contra `REQUIRED_CHECKS`). Também não verificado como o Actions trata chave duplicada, aspas escapadas no id e `#` no `path`: só pela documentação. Ficaram de fora ainda o rastro grande, a falha nas 3 tentativas e o AC8(c), que não foram exercitados (INFO-RF7-04, INFO-RF7-05), além de `show-trace`, a quota e o CodeRabbit (indisponível aqui).
+- **Status:** o @qa não mudou o Status (InProgress) nem os checkboxes de AC. Recomenda marcar AC7 e AC9 e passar a Done depois do merge.
 
 ## Change Log
 
@@ -351,3 +363,4 @@ Nenhum achado; nenhum artefato apagado. **Limite:** como o teste sabotado falha 
 | 2026-12-06 | 0.3 | Parte local: `ci.yml` (`e2e-public` com `id: public`/`id: summary` e upload unificado; exclusão do `trace.zip` nos dois jobs) e guardrail (`assertRastroUpload`, REL-FIX-007 AC3 e AC4, item (vi)); TDD vermelho registrado; 30 → 32 testes no arquivo; 19 mutações mortas; lint, typecheck e `npm test` (1024/1024) verdes; `sabotagem.patch` preparado fora do repositório. Status: Ready → InProgress (faltam AC6 a AC8 e o fecho do AC9) | @devops (Gage) |
 | 2026-12-06 | 0.4 | Prova no CI: run `47646400567` com a sabotagem (`d784ecc`), revertida em `ba9eec0` (árvore igual à de `f9bf7b6`). AC6 e AC8 conferidos e marcados; exclusão do `trace.zip` funcionou (fallback da D2 não usado); desvio de mensagem de commit do AC9 registrado para o @po | orquestrador |
 | 2026-12-06 | 0.5 | Decisão do @po sobre o desvio do AC9: A, desvio das mensagens de `d784ecc`/`ba9eec0` aceito (proteção real = árvore de `ba9eec0` igual à de `f9bf7b6`, `show --stat` só dos dois specs); cláusula da descrição do PR atendida no PR #50. AC9 segue aberto para o fecho do orquestrador | @po (Pax) |
+| 2026-12-06 | 0.6 | Gate do @qa: CONCERNS (TEST-RF7-01 e REQ-RF7-02, low; três info). AC7 conferido no run `47647351502`; QA Results preenchida; T5 marcada. Status e checkboxes de AC não alterados | @qa (Quinn) |

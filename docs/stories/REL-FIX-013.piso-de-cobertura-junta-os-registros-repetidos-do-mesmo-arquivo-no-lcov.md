@@ -1,6 +1,6 @@
 # REL-FIX-013 — O piso de cobertura de `src/lib/**` junta os registros repetidos do mesmo arquivo no lcov (hoje fica com o último, e a ordem muda)
 
-**Status:** Ready
+**Status:** InReview
 **Tipo:** correção de confiabilidade do gate (SDC) · **Data:** 2026-12-06 · **Validação:** GO 8/10 pelo @po em 2026-12-06 (ver "Validação do @po"; as decisões de lá prevalecem sobre as recomendações do @sm abaixo)
 **Origem:** item B-44 de `docs/plano-conclusao-2026-12.md:103` ("Piso de cobertura de `src/lib/**` medido de forma não determinística", achado COV-LF7-01 do gate da `LAB-FIX-007`, medium, pré-existente; critério do plano: "Teste de unidade do verificador com lcov de dois registros do mesmo arquivo (cobertura de um não contida no outro) que falha antes e passa depois; 6 execuções seguidas de `npm test` dão os mesmos números de `storage.ts` e de `src/lib/**`; nenhum piso de `tests/coverage-floor.json` rebaixado; lint, typecheck e test verdes").
 **Executor:** @dev · **Gate:** @qa · **Estimativa:** 0,5 dia (plano). Sem banco, sem migration, sem E2E, sem mudança de tela, sem código de produção do app.
@@ -128,12 +128,12 @@ Nenhum, nas três execuções (os outros 112 arquivos aparecem uma vez). Nada im
 
 ## Tarefas
 
-- [ ] 1. Escrever os testes das AC1 a AC3 e AC8 contra a árvore atual e registrar a falha (AC4).
-- [ ] 2. `web/scripts/lib/coverage-floor.mjs`: `parseLcov` guarda por registro as linhas `DA` (fora do objeto devolvido) e, no fim, para cada arquivo com mais de um registro, aplica a regra B (união de `DA` para `LF/LH`; par de maior `H`, empate pelo maior `F`, para funções e, à parte, para ramos); mantém o formato `{ file, LF, LH, BRF, BRH, FNF, FNH }` e o comportamento de registro único (AC1, AC2, AC3, AC5).
-- [ ] 3. Recusa de registro repetido com número de `DA` diferente de `LF` (D1) (AC8).
-- [ ] 4. Rodar `coverage-floor.test.ts`, depois `npm run lint`, `npm run typecheck`, `npm test` e `npm run check:migrations` na raiz (AC5, AC9).
-- [ ] 5. 6 execuções seguidas de `npm test` e a tabela (AC6); conferir `git diff --stat` do piso e do teste das abas (AC7, AC10).
-- [ ] 6. Preparar para o @qa as mutações da AC11, File List, Dev Agent Record, Change Log.
+- [x] 1. Escrever os testes das AC1 a AC3 e AC8 contra a árvore atual e registrar a falha (AC4).
+- [x] 2. `web/scripts/lib/coverage-floor.mjs`: `parseLcov` guarda por registro as linhas `DA` (fora do objeto devolvido) e, no fim, para cada arquivo com mais de um registro, aplica a regra B (união de `DA` para `LF/LH`; par de maior `H`, empate pelo maior `F`, para funções e, à parte, para ramos); mantém o formato `{ file, LF, LH, BRF, BRH, FNF, FNH }` e o comportamento de registro único (AC1, AC2, AC3, AC5).
+- [x] 3. Recusa de registro repetido com número de `DA` diferente de `LF` (D1) (AC8).
+- [x] 4. Rodar `coverage-floor.test.ts`, depois `npm run lint`, `npm run typecheck`, `npm test` e `npm run check:migrations` na raiz (AC5, AC9).
+- [x] 5. 6 execuções seguidas de `npm test` e a tabela (AC6); conferir `git diff --stat` do piso e do teste das abas (AC7, AC10).
+- [x] 6. Preparar para o @qa as mutações da AC11, File List, Dev Agent Record, Change Log.
 
 ## Riscos
 
@@ -258,9 +258,104 @@ Para o orquestrador aplicar em `docs/plano-conclusao-2026-12.md` (Sprint B) **de
 
 | B-45 | Subir o piso de `src/lib/**` depois da `REL-FIX-013` (B-44): com a medida determinística, `src/lib/**` mede 94,03/93,21/93,96 (local, `6d5fa7a`, Node 22.23.5) contra o piso 90/90/92; pela regra da estratégia (`max(piso, floor(medido) − 1)`, `docs/qa/estrategia-de-testes-e-cobertura.md:208` e `:214`) o piso iria a 93/92/92. Medir de novo no CI (Node 22.18.0) na cabeça da `main` depois do merge da B-44, aplicar a regra ao valor medido (não a esta estimativa) e registrar a entrada nova no `historico` de `tests/coverage-floor.json` | `@qa` | B-44 | 0,1 d | 6 execuções locais e a do CI com os mesmos números; `tests/coverage-floor.json` com os valores novos e entrada no `historico` (`checkCoverageFloorHistory` sem problema); `npm test` verde |
 
+## Medições (@dev, 2026-12-06, worktree `local/b44`, Node 22.23.5)
+
+6 execuções seguidas de `npm test` na raiz do worktree, cabeça `a60c16e` (correção), todas com exit 0 e `ℹ tests 1130 / pass 1130 / fail 0`. Script: `/tmp/claude-0/s/414586641564/scratchpad/dev-b44/seis.sh` (copia `web/coverage/lcov.info` de cada execução para `lcovN.info`). Números de `storage.ts` lidos por `parseLcov` (o novo) com `node /tmp/claude-0/s/414586641564/scratchpad/dev-b44/storage.mjs` (importa `web/scripts/lib/coverage-floor.mjs` e faz `parseLcov(texto, webRoot).get('src/lib/lab-free/storage.ts')`); linha de `src/lib/**` copiada do relatório do piso em `runN.log`.
+
+| Execução | `SF:` no lcov | `SF:` de `storage.ts` | `storage.ts` LF/LH · FNF/FNH · BRF/BRH | `src/lib/**` (relatório): carregados · linhas · branches · funções | Piso |
+|---|---:|---:|---|---|---|
+| 1 | 161 | 49 | 748/705 · 69/51 · 171/145 | 83/89 · 94.03% · 93.21% · 93.96% | OK |
+| 2 | 161 | 49 | 748/705 · 69/51 · 171/145 | 83/89 · 94.03% · 93.21% · 93.96% | OK |
+| 3 | 161 | 49 | 748/705 · 69/51 · 171/145 | 83/89 · 94.03% · 93.21% · 93.96% | OK |
+| 4 | 161 | 49 | 748/705 · 69/51 · 171/145 | 83/89 · 94.03% · 93.21% · 93.96% | OK |
+| 5 | 161 | 49 | 748/705 · 69/51 · 171/145 | 83/89 · 94.03% · 93.21% · 93.96% | OK |
+| 6 | 161 | 49 | 748/705 · 69/51 · 171/145 | 83/89 · 94.03% · 93.21% · 93.96% | OK |
+
+- **Iguais nas 6** e iguais ao valor de referência do @po (AC6): nenhuma diferença a explicar.
+- Nas 6: `src/app/api/**` 91.85% / 85.93% / 95.12% (21/21); `src/**` total 43.07% (113/237).
+- **Não medido:** CI do PR (Node 22.18.0). A linha de `src/lib/**` do CI fica para o @devops/@qa registrar (AC6, última frase).
+
+## Dev Agent Record
+
+**Agente:** Dex (@dev), modo YOLO, 2026-12-06. Evidências fora do repositório em `/tmp/claude-0/s/414586641564/scratchpad/dev-b44/` (`red.log`, `green.log`, `mutate.mjs`, `mutacoes.txt`, `seis.sh`, `run1.log` a `run6.log`, `lcov1.info` a `lcov6.info`, `exits.txt`, `storage.mjs`, `storage.txt`, `srclib.txt`, `recusa.info`, `recusa.log`, `lint.log`, `typecheck.log`, `migrations.log`, `final-test.log`).
+
+### Implementação
+
+- `parseLcov` passa a agrupar os registros por arquivo (cada um com as suas linhas `DA` num `Map` linha → acerto, fora do objeto devolvido). Grupo de um registro devolve o próprio registro (totais, como antes). Grupo de mais de um passa por `mergeRepeatedRecords`: recusa se algum registro tem número de linhas `DA` distintas diferente do próprio `LF` (`Error` com o caminho relativo e as duas contagens, sem conteúdo); `LF` = linhas distintas da união; `LH` = linhas com acerto `> 0` em algum registro (acerto guardado pelo máximo, D5); `(FNF, FNH)` e, à parte, `(BRF, BRH)` por `pickLargestHit` (maior `H`, empate pelo maior `F`). `FN`, `FNDA` e `BRDA` não são lidos. Sem dependência nova (só `node:`). `check-coverage-floor.mjs` e `run-unit-tests.mjs` intocados.
+- IDS: REUSE de `parseLcov`/`evaluateCoverage` e do contrato `{ file, LF, LH, BRF, BRH, FNF, FNH }`; ADAPT de `parseLcov`; CREATE só das duas funções internas (`pickLargestHit`, `mergeRepeatedRecords`), não exportadas. Testes: ADAPT de `coverage-floor.test.ts` (helpers `detailedRecord`, `da`, `permutations` ao lado do `record()` existente, que ficou sem edição).
+
+### AC4 — falha antes, passa depois
+
+Comando (em `web/`): `node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --test tests/unit/coverage-floor.test.ts`.
+
+- **Antes** (commit `d11b862`, testes novos sobre o `parseLcov` antigo): exit 1, 13 de 17 verdes. Reprovam pelo motivo certo:
+  - AC1: `deepEqual` com `LH: 3` no lugar de `5` (ficou o último registro);
+  - AC2: `FNF 3 / FNH 3` no lugar de `8 / 4` e `LH 2` no lugar de `4` (último registro);
+  - AC3: `FNF 2 / FNH 2` no lugar de `10 / 5` (último registro);
+  - AC8: `Missing expected exception.` (não recusa).
+  - O teste novo da AC5 passa antes, como esperado (regressão: registro único já valia pelos totais).
+- **Depois** (commit `a60c16e`): exit 0, 17 de 17 verdes (`# pass 17`, `# fail 0`).
+
+### AC8 — execução manual da CLI
+
+`recusa.info` (dois registros de `src/lib/a.ts`; o segundo sem `DA` e `LF:3`). Em `web/`: `node scripts/check-coverage-floor.mjs --lcov …/recusa.info --summary …/recusa-summary.md` → **exit 1**, `Error: lcov: src/lib/a.ts tem registros repetidos e um deles traz 0 linhas DA para LF 3; não dá para juntar as linhas` (exceção não capturada em `main()`, sem mudar o script).
+
+### AC11 — mutações (cada uma aplicada sobre `a60c16e`, suíte do verificador rodada, desfeita)
+
+Script: `/tmp/claude-0/s/414586641564/scratchpad/dev-b44/mutate.mjs` (substituição de texto, roda `coverage-floor.test.ts`, restaura o original no `finally`; `git status` limpo depois).
+
+| Mut. | Mutação aplicada | Resultado | Testes que reprovaram |
+|---|---|---|---|
+| M1 | vale o último registro | morta | AC1, AC2, AC3, AC8 |
+| M2 | vale o primeiro registro | morta | AC1, AC2, AC3, AC8 |
+| M3 | linhas por interseção (mínimo do acerto) | morta | AC1, AC2 |
+| M4a | `LF` pela soma dos `LF` | morta | AC1, AC2, AC3, AC8 |
+| M4b | `LH` pela soma dos `LH` | morta | AC1, AC2, AC3 |
+| M5 | menor `H` | morta | AC2, AC3 |
+| M6 | maior porcentagem `H/F` | morta | AC2, AC3 |
+| M7a | desempate pelo menor `F` | morta | AC2, AC3 |
+| M7b | sem desempate (fica o primeiro visto) | morta | AC2, AC3 |
+| M8 | ramos do registro escolhido para funções | morta | AC2, AC3 |
+| M9a | junção em todo arquivo, inclusive registro único | morta | AC5 e 8 testes antigos (registros só com totais passam a ser recusados) |
+| M9b | junção em registro único que tem `DA` (variante que não quebra os testes antigos) | morta | AC5 |
+| M10 | sem recusa | morta | AC8 |
+| M11 | recusa conjuntos de `DA` diferentes | morta | AC8 |
+
+14 de 14 mortas; nenhuma equivalente.
+
+### Critérios de aceitação
+
+- [x] AC1 — `REL-FIX-013 AC1` (união 1–3 ∪ 3–5 → `LF 5 LH 5`, `linhasEscopoInteiro` 100; com a linha 5 sem acerto → `LH 4`, 80).
+- [x] AC2 — `REL-FIX-013 AC2`: 3 registros nas 6 ordens + um com `DA` embaralhadas, mesmo registro e mesmo `measured`. Ver desvio 1 sobre "nenhum dos dois é o primeiro nem o último".
+- [x] AC3 — `REL-FIX-013 AC3` (a), (b), (c), cada um nas duas ordens.
+- [x] AC4 — ver acima.
+- [x] AC5 — 11 testes antigos sem edição (`git diff 49506ed -- web/tests/unit/coverage-floor.test.ts` só acrescenta linhas, nenhuma removida); teste novo `REL-FIX-013 AC5` (`DA` com 3 executadas e `LH:2` → `LH 2`; registro único sem `DA` e com `DA` incoerente não é recusado).
+- [x] AC6 — local: 6 de 6 iguais (tabela em "Medições"). [ ] linha do CI do PR (Node 22.18.0): **não executado** pelo @dev, fica para o @devops/@qa.
+- [x] AC7 — `git diff --stat 49506ed HEAD -- web/tests/coverage-floor.json web/tests/unit/lab-free-cache-entre-abas.test.ts web/tests/unit/frontend-safety.test.ts` vazio.
+- [x] AC8 — `REL-FIX-013 AC8` (recusa nas duas ordens, mensagem com `src/lib/a.ts` e sem o caminho absoluto; `DA` diferentes coerentes → une, `LF 5 LH 2`) e execução manual da CLI acima.
+- [x] AC9 — da raiz do worktree: `npm run lint` exit 0 (sem aviso); `npm run typecheck` exit 0; `npm run check:migrations` exit 0 (`Migration integrity PASS: 45 active file(s)`); `npm test` exit 0, 1130/1130, piso OK (6 execuções acima e uma final depois da edição desta story). `check:predeploy` não rodado (não exigido).
+- [x] AC10 — `git diff --name-only 49506ed` só com `web/scripts/lib/coverage-floor.mjs`, `web/tests/unit/coverage-floor.test.ts` e esta story.
+- [x] AC11 — 14 de 14 mortas (tabela acima); a confirmação independente é do @qa.
+
+### Desvios e decisões
+
+1. `[AUTO-DECISION]` AC2 pede um caso com o maior `FNH` e o maior `BRH` em registros diferentes "e nenhum dos dois é o primeiro nem o último na ordem original", mas com **três** registros só uma posição não é primeira nem última → impossível com dois registros distintos. Decisão: o caso de 3 registros nas 6 ordens tem os vencedores em registros diferentes (funções no 2º por desempate de `F`, ramos no 3º por desempate de `F`, ambos com empate de `H`), e acrescentei um caso de **4 registros nas 24 ordens** com o maior `FNH` no 2º e o maior `BRH` no 3º (reason: cumprir as duas exigências sem mudar o AC; o @qa confere).
+2. "Número de linhas `DA`" contado como linhas **distintas** por número de linha dentro do registro (o `Map`); uma linha `DA` repetida dentro do mesmo registro conta uma vez. O Node não emite linha repetida nestes lcov; não testado.
+3. Contagem do `npm test`: 1125 (medida do @po na base) → 1130 (+5 testes novos).
+
+### Não executado
+
+- CI do PR (Node 22.18.0) e a linha de `src/lib/**` de lá (AC6).
+- CodeRabbit (só no WSL do dono).
+- `npm run check:predeploy` (não exigido pela AC9).
+
 ## File List
 
-*(vazia; o @dev preenche ao implementar)*
+| Arquivo | Mudança |
+|---|---|
+| `web/scripts/lib/coverage-floor.mjs` | `parseLcov` agrupa por arquivo e junta registros repetidos (`mergeRepeatedRecords`, `pickLargestHit`); recusa `DA` incoerente com `LF` em registro repetido |
+| `web/tests/unit/coverage-floor.test.ts` | 5 testes novos (AC1, AC2, AC3, AC5, AC8) e helpers `detailedRecord`, `da`, `permutations`; testes existentes sem edição |
+| `docs/stories/REL-FIX-013.piso-de-cobertura-junta-os-registros-repetidos-do-mesmo-arquivo-no-lcov.md` | Status, tarefas, Medições, Dev Agent Record, File List, Change Log |
 
 ## Registro do @sm
 
@@ -277,3 +372,4 @@ Para o orquestrador aplicar em `docs/plano-conclusao-2026-12.md` (Sprint B) **de
 |---|---|---|---|
 | 2026-12-06 | 0.1 | Rascunho a partir do item B-44 do plano (COV-LF7-01), com medição de 3 execuções e formato real dos registros repetidos | River (@sm) |
 | 2026-12-06 | 0.2 | Validada: GO 8/10. Regra B (união de `DA`; funções e ramos pelo par de maior `H`, empate pelo maior `F`) no lugar da união heurística, que não deu os mesmos totais de `storage.ts` em 6 execuções; ACs 1 a 11 reescritos; recusa só de `DA` incoerente com `LF`; piso intocado e B-45 proposta; regra de merge; Status Ready | Pax (@po) |
+| 2026-12-06 | 0.3 | Implementada (regra B em `parseLcov`); testes vermelho `d11b862` e correção `a60c16e`; 14 de 14 mutações mortas; 6 execuções iguais (`storage.ts` 748/705, 69/51, 171/145; `src/lib/**` 94,03 / 93,21 / 93,96); 1125 → 1130 testes; Status InReview; CI do PR pendente | Dex (@dev) |

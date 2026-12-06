@@ -323,12 +323,31 @@ issues:
     category: reliability
     owner: '@dev'
     blocking: false
-    status: open
+    status: closed
     finding: >-
       ACHADO-1 e ACHADO-3 (pré-existentes): falha do banco ao ler o pet vira 404 (lab/export "Pet
       não encontrado"; results-local PET_NOT_FOUND) em vez de 503, sem log. Não vaza dado; induz o
       usuário a erro e esconde incidente.
     suggested_action: 'Mapear erro de leitura para 503 LOOKUP_FAILED com log só do code; atualizar os testes [ACHADO-1]/[ACHADO-3].'
+    closed_2026_12_06:
+      by: 'Quinn (@qa); colado pelo orquestrador depois do merge'
+      story: 'REL-FIX-011 (B-17; PR #65, merge 42b202a; gate docs/qa/gates/REL-FIX-011-falha-do-banco-ao-ler-o-pet-vira-503-na-exportacao-e-no-results-local.yml, CONCERNS sem bloqueio)'
+      how: >-
+        Só a falha da consulta (error não nulo) vira 503. Em GET /api/lab/export, a leitura do pet passa a ler o
+        error e responde 503 { ok: false, error: 'Não foi possível consultar o paciente. Tente novamente em
+        instantes.', code: 'LOOKUP_FAILED' } antes de consultar laudos_pdf. Em POST /api/laudos/[id]/results-local,
+        petError e !pet foram separados; o 503 ('Não foi possível consultar o cadastro do paciente. Nada foi salvo
+        nesta tentativa: tente salvar de novo.') sai antes do tutor, do cliente de serviço, do storage e da RPC.
+        As duas rotas fazem uma linha de log só com o código (vazio ou ausente vira UNKNOWN). Pet ausente, de outra
+        clínica ou escondido pela RLS continua no mesmo 404 de antes, byte a byte (sem oráculo de existência,
+        conferido pelo @qa no código, no postgrest-js e com sonda base x cabeça). Os testes [ACHADO-1] e
+        [ACHADO-3] foram reescritos para o novo contrato. Há testes novos para o código vazio (AC5b) e para o 404
+        de results-local (AC8). Os 4 testes falham antes com 404 !== 503 e passam depois.
+      residual: >-
+        Os cabeçalhos no-store dos dois 503 passaram a ter teste antes do PR (TEST-RF11-01 fechado; ver apos_o_gate
+        no gate da REL-FIX-011). Fora deste achado: falha do storage em results-local vira 409 (B-39), mensagens
+        sem acento e falha de rede em inglês na tela (B-40), JSON cru nos links de exportação (B-41). Prova com
+        banco real fica com o dono (A-09).
   - id: TEST-001
     severity: low
     category: tests

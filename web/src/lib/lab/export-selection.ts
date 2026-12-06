@@ -62,13 +62,32 @@ export function patientLaudosUnreadableNotice(count: number, window: number): st
 }
 
 /**
- * Mensagem do 404 quando nada sobrou para exportar porque todos os laudos
- * lidos foram descartados, ou null sem descarte (LAB-FIX-003, D3).
+ * Mensagem do 404 quando nada sobrou para exportar e houve laudo concluído
+ * descartado por não poder ser lido, ou null sem descarte (LAB-FIX-003, D3).
+ * `readable` conta os laudos que passaram na leitura, antes do filtro de
+ * período: com algum legível, o descarte não é a única causa, e o texto diz as
+ * duas coisas sem afirmar qual delas esvaziou o arquivo (LAB-FIX-010, D1, D2).
+ * Só a contagem, sem PII.
  */
-export function exportSkippedEmptyMessage(skipped: number): string | null {
+export function exportSkippedEmptyMessage(skipped: number, readable: number): string | null {
   if (skipped <= 0) return null
+  if (readable > 0) {
+    if (skipped === 1) {
+      return 'Nenhum resultado foi encontrado para exportar. Além disso, 1 laudo concluído deste paciente não pôde ser lido pelo sistema e ficou fora desta busca. Confira esse laudo na ficha do paciente.'
+    }
+    return `Nenhum resultado foi encontrado para exportar. Além disso, ${skipped} laudos concluídos deste paciente não puderam ser lidos pelo sistema e ficaram fora desta busca. Confira esses laudos na ficha do paciente.`
+  }
   if (skipped === 1) {
     return 'Nenhum resultado pôde ser exportado: 1 laudo concluído deste paciente não pôde ser lido pelo sistema. Confira esse laudo na ficha do paciente.'
   }
   return `Nenhum resultado pôde ser exportado: ${skipped} laudos concluídos deste paciente não puderam ser lidos pelo sistema. Confira esses laudos na ficha do paciente.`
+}
+
+/**
+ * Mensagem do 404 sem descarte. Só fala em período quando a consulta pediu
+ * `from` ou `to` não vazio, a mesma regra do filtro da rota (LAB-FIX-010, D1b).
+ */
+export function exportNothingFoundMessage(periodRequested: boolean): string {
+  if (periodRequested) return 'Nenhum resultado encontrado para este pet no período.'
+  return 'Nenhum resultado encontrado para este pet.'
 }

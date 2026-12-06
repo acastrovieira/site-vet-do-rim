@@ -1,0 +1,249 @@
+schema: 1
+storyId: LAB-FIX-010
+story: 'LAB-FIX-010'
+title: 'Exportação: o 404 "nada exportado" nomeia as duas causas e o descarte ganha teste junto da cota degradada (B-28)'
+verdict: PASS
+gate: PASS
+scope: technical
+iteration: 1
+status_reason: >-
+  PASS, com uma condição aberta (CI do PR). O diff de produção é o prometido: route.ts ganha o import, o contador
+  readableLaudos logo depois do continue do descarte e antes dos dois continue de período, e a escolha do texto do
+  404 (exportSkippedEmptyMessage(skippedLaudos, readableLaudos) ?? exportNothingFoundMessage(Boolean(fromDate ||
+  toDate))); export-selection.ts ganha o segundo parâmetro, os dois literais M-MIX e a função pura
+  exportNothingFoundMessage. Os seis literais conferem byte a byte com a tabela "Decisão do @po (D1 e D1b)" (NFC,
+  sem caractere estranho). Refeito pelo @qa: com a produção de b4c675f e os testes da cabeça reprovam C1-0, C3-0,
+  C5, C6 (corpo errado) e o arquivo lab-export-selection.test.ts inteiro (import); passam C2-to, AC6 e AC7, como o
+  AC11 prevê. 25 mutações próprias: 24 mortas, 1 viva equivalente (depois do teste do @qa; antes dele, 2 vivas,
+  sendo 1 buraco de teste que o @qa fechou: TEST-LF10-01). Sondas de borda no dublê sem defeito. lint, typecheck,
+  test 1158/1158 com piso OK e check:migrations verdes. Nenhum achado bloqueia.
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-06T23:59:00Z'
+base: b4c675f
+head: ce3cf69
+branch: 'local/b28 (worktree wt-b28, não enviada)'
+commits_reviewed: >-
+  d56e1d4 (story validada pelo @po), bcf0a56 (testes, vermelho), 796eca0 (correção: route.ts +5/-1,
+  export-selection.ts +22/-3), 1df0714 (docs da story). Commit do @qa: ce3cf69 (um teste novo, TEST-LF10-01).
+story_status_transition: >-
+  [AUTO-DECISION] Status (InReview), ACs, escopo e tarefas não alterados: a missão limita o @qa à seção "QA Results" e
+  ao Change Log (motivo: instrução explícita). O orquestrador põe Done depois do merge.
+
+environment:
+  node: 'v22.23.5; web/node_modules do worktree, não alterado (nenhum npm install, nenhum playwright install).'
+  copias_descartaveis: >-
+    git archive HEAD (web) em qa-b28/copy e git archive b4c675f (web) em qa-b28/copy-base, fora do repositório, com
+    symlink para web/node_modules do worktree. Vermelho, mutações e sondas só nas cópias; ao fim, diff -r de web/src
+    e web/tests entre worktree e cópia vazio. O worktree só recebeu o teste do @qa (commit próprio) e os docs.
+  cleanup: 'git status --short do worktree vazio antes de cada commit; evidências só em qa-b28/.'
+  evidencias: >-
+    /tmp/claude-0/s/414586641564/scratchpad/qa-b28/: red-base.log, red-ac2-stub.log, green-head.log, literais.py e
+    literais.out, mutar_qa.py, mutacoes.txt/json (sem o teste do @qa), mutacoes-com-teste-qa.txt/json,
+    sondas-bloco.ts e sondas.log, red-base-teste-qa.log, gate-*.log e gate2-*.log, lcov-head.info, base-npmtest.log.
+
+code_review:
+  escopo: >-
+    EXECUTADO: git diff --name-only b4c675f..1df0714 dá exatamente route.ts, export-selection.ts, os dois arquivos de
+    teste e a story. git diff de supabase/, docs/STATUS.md, docs/plano*, web/scripts/, web/tests/coverage-floor.json e
+    web/src/app/lab/ com 0 bytes: nada de B-41, B-39, B-40, B-49 (.limit(200) intacto), page.tsx ou piso.
+  diff_producao: >-
+    EXECUTADO, linha a linha. route.ts: só import, let readableLaudos = 0 (com comentário correto: "legíveis contados
+    antes do filtro de período; só escolhem o texto do 404"), readableLaudos += 1 entre o continue do descarte e o
+    filtro de período, e a expressão do 404. Nenhum ?. ou ?? novo; nenhuma função nova; nada depois do 404 mudou
+    (truncationHeaders, CSV, XLSX, nome _parcial). export-selection.ts: JSDoc reescrito e correto (readable antes do
+    período; o texto diz as duas coisas sem afirmar a causa; só contagem, sem PII); guarda skipped <= 0 mantida
+    antes do ramo novo; função nova pura e documentada.
+  diff_proibido: >-
+    EXECUTADO: grep nas linhas + de web/ por console., .only(, skip, timeout, retries, as any, @ts-, eslint-disable,
+    authorize, clinic_id: só falsos positivos (x-export-skipped, skippedLog). Nenhum log novo.
+  seguranca: >-
+    LIDO na cabeça: authorizeClinicalRoute antes de consumeClinicalRateLimit, ambos antes de ler; .eq('clinic_id',
+    authorization.clinicId) nas duas consultas; nenhuma dessas linhas no diff. O log [Export] skipped_laudos continua
+    uma linha com { count, code }. Mensagens novas só com a contagem. Fixtures sintéticas (laudoRow, malformedLaudo,
+    IDS, Pet Sintetico, laudo-sintetico.pdf); assertLogsClean(EXPORT_PII) em todos os testes novos.
+  testes_antigos: >-
+    EXECUTADO: git diff -U0 b4c675f..1df0714 de web/tests. Linhas removidas: só o setupClinical do trecho degradado do
+    teste de cota (AC6/D5; a metade 429 intacta) e as três chamadas de exportSkippedEmptyMessage do teste LAB-FIX-003
+    AC5 (só o segundo argumento 0, literais iguais; AC2). Os testes de sucesso citados no AC5 e os de C2
+    ("período sem dados → 404", AC6f) e C4 (AC5, AC6e) sem edição.
+
+before_after:
+  producao_antiga: >-
+    EXECUTADO na cópia: route.ts e export-selection.ts de b4c675f, testes da cabeça (1df0714). tests 43, pass 38,
+    fail 5: C1-0 e C3-0 (recebem "Nenhum resultado encontrado para este pet no período."), C5 (recebe M-SKIP-1), C6
+    (recebe M-SKIP-N com 2) e o arquivo lab-export-selection.test.ts (SyntaxError: exportNothingFoundMessage não
+    existe). Passam C2-to, AC6 (teste de cota estendido) e AC7 (XLSX), como o AC11 prevê.
+  vermelho_por_asserção_do_ac2: >-
+    EXECUTADO (sonda além do pedido): export-selection.ts de b4c675f com um stub de exportNothingFoundMessage que
+    devolve o texto antigo. Reprovam "ilegível junto de legível" e "frase genérica"; passam "sem descarte" e "só
+    ilegíveis" (regressão do texto de hoje). O vermelho do AC2 vem do literal, não só do import.
+  cabeca: 'EXECUTADO: 54/54 nos dois arquivos com 1df0714; 55/55 com ce3cf69.'
+  teste_do_qa: 'EXECUTADO: o teste novo do @qa reprova com a produção de b4c675f (recebe "… no período.") e passa na cabeça.'
+
+literais:
+  metodo: 'qa-b28/literais.py: extrai os seis literais da tabela do @po e procura cada um no código e nos testes; confere NFC e caracteres fora de ASCII.'
+  resultado: >-
+    M-SKIP-1, M-SKIP-N, M-MIX-1, M-MIX-N, M-GEN-P e M-GEN-0 presentes no código byte a byte (acentos, vírgulas,
+    dois-pontos e pontos finais iguais), todos NFC, só á, ã, ç, é, í, ó, ô, ú fora de ASCII. Nos testes, por extenso:
+    M-MIX-1 e M-MIX-N (com 2) na rota; M-MIX-N (com 3) e M-SKIP-N (com 3) na função pura; M-GEN-P e M-GEN-0 nos dois.
+
+mutations:
+  nota: >-
+    Script próprio (qa-b28/mutar_qa.py), não o do @dev: troca exata com alvo único conferido, roda os dois arquivos
+    de teste da story, restaura. M1 a M11 da story refeitas, mais as pedidas (a) a (e) e X1 a X6 do @qa. Resultado
+    abaixo com o teste do @qa (ce3cf69); sem ele, X3 sobrevivia.
+  mortas:
+    - 'M1 X-Export-Skipped só sem degradado: 2 fail (AC6, AC7).'
+    - 'M2a XLSX sem X-RateLimit-Policy: 1 fail (AC7).'
+    - 'M2b XLSX com ...(rateLimitDegraded ? {} : truncationHeaders): 1 fail (AC7).'
+    - 'M3 CSV com rateLimitDegraded && skippedLaudos === 0: 1 fail (AC6).'
+    - 'M4 readable > 0 → readable < 0: 3 fail (C5, C6, AC2).'
+    - 'M5 = (c1) readable > 0 → readable >= 0: 3 fail (C4 AC5/AC6e, LAB-FIX-003 AC5, AC2).'
+    - 'M6a singular e plural trocados em M-MIX: 3 fail. M6b e M6c sem "Além disso, ": 2 fail cada.'
+    - 'M7 = (a) readableLaudos += 1 depois dos dois continue de período: 1 fail (C5).'
+    - 'M8 só a frase genérica: 3 fail (C4, C5, C6).'
+    - 'M9 exportNothingFoundMessage(true): 3 fail (C1-0, C3-0, AC4 do @qa).'
+    - 'M10 = (b2) só fromDate: 1 fail (C2-to).'
+    - 'M11 exportNothingFoundMessage(false): 3 fail (C2 existentes e C2-to).'
+    - '(b1) fromDate && toDate: 3 fail (C2 existentes e C2-to).'
+    - '(b3) só toDate: 2 fail (C2 existentes).'
+    - '(c2) readable > 1: 3 fail (C5, C6, AC2).'
+    - '(e) readableLaudos também para o ilegível: 1 fail (C4, AC5/AC6e).'
+    - 'X1 guarda skipped < 0 em vez de <= 0: 8 fail.'
+    - 'X2 readableLaudos começa em 1: 1 fail (C4).'
+    - "X3 período = searchParams.has('from') || has('to'): 1 fail (AC4 do @qa). VIVA antes de ce3cf69: TEST-LF10-01."
+    - 'X4 readableLaudos - 1: 2 fail (C5, C6).'
+    - 'X5 M-MIX-N com ${readable} no lugar de ${skipped}: 2 fail (C6, AC2).'
+    - 'X6 período = fromDate || toDate || petId: 3 fail.'
+  vivas:
+    - '(d) skipped === 1 → skipped <= 1 no ramo novo: 0 fail. EQUIVALENTE: skipped <= 0 já devolveu null antes; skipped é contagem inteira, então <= 1 e === 1 coincidem no ramo.'
+  total: '25 mutações: 24 mortas, 1 viva equivalente.'
+
+sondas_de_borda:
+  metodo: 'qa-b28/sondas-bloco.ts anexado à cópia de api-handlers-lab.test.ts (fora do repositório), handler real com o dublê; saída em qa-b28/sondas.log; cópia restaurada.'
+  resultados:
+    - "from=&to= sem laudo e from= com legível sem valor: 404 M-GEN-0, sem log (vazio conta como sem período, AC4)."
+    - "from=%20 e to=%20%20: 400 'Período inválido.' antes de autorizar e ler (a rota recusa antes; o 404 não é alcançado)."
+    - "from=2025-13-45: 400 'Período inválido.'; from > to: 400 'Data inicial deve ser anterior à data final.'."
+    - '150 ilegíveis sem legível: 404 M-SKIP-N com 150; 150 ilegíveis e 1 legível fora do período: 404 M-MIX-N com 150; log com count 150.'
+    - 'C5 no plural (2 ilegíveis + legível fora do período), por from e por to: 404 M-MIX-N com 2.'
+    - 'XLSX: C1-0 → M-GEN-0, C2 → M-GEN-P, C5 → M-MIX-1, C4 plural → M-SKIP-N; o 404 é JSON e independe do formato.'
+    - 'Legível sem data de coleta, com período, e 1 ilegível: 404 M-MIX-1 (o legível conta antes do período, mesmo sem data).'
+    - 'Todos os 404: x-export-skipped ausente, corpo só { error } (sem ok nem code).'
+
+issues:
+  - id: TEST-LF10-01
+    severity: low
+    category: tests
+    owner: '@qa'
+    blocking: false
+    status: resolved
+    finding: >-
+      O AC4 diz que from= vazio conta como sem período e cita C1-0, C3-0 e C2-to como prova, mas nenhum desses
+      testes envia parâmetro vazio. O mutante X3 (período = searchParams.has('from') || has('to')) passava em todos
+      os testes e faria ?from=&to= mostrar "… no período". A produção está certa (sonda), faltava o teste.
+    suggested_action: >-
+      Fechado pelo @qa em ce3cf69: teste "[LAB-FIX-010 AC4]: from= e to= vazios → 404 sem falar em período, sem log"
+      (legível sem valor extraível, ?from=&to=, M-GEN-0, logs []). Reprova com a produção de b4c675f, passa na
+      cabeça, mata X3. Só teste; nenhuma linha de produção.
+  - id: INFO-LF10-02
+    severity: info
+    category: tests
+    owner: '@qa'
+    blocking: false
+    status: accepted
+    finding: 'Mutante (d) skipped <= 1 no ramo novo sobrevive e é equivalente (guarda skipped <= 0 antes).'
+    suggested_action: 'Nenhuma.'
+  - id: INFO-LF10-03
+    severity: info
+    category: process
+    owner: '@dev'
+    blocking: false
+    status: accepted
+    finding: >-
+      AC11: o vermelho do arquivo lab-export-selection.test.ts antes da correção é falha de import (função nova
+      inexistente), não asserção por literal; o @dev declarou o desvio. O @qa refez com stub fora do repositório e
+      confirmou o vermelho por literal nos dois testes do AC2 que devem reprovar.
+    suggested_action: 'Nenhuma.'
+  - id: INFO-LF10-04
+    severity: info
+    category: ux-texto
+    owner: '@po'
+    blocking: false
+    status: accepted
+    finding: >-
+      Duas famílias de abertura convivem no mesmo 404: "Nenhum resultado foi encontrado para exportar." (M-MIX) e
+      "Nenhum resultado encontrado para este pet." (M-GEN). Em C5 (URL com período) a M-MIX não menciona o período.
+      Ambos são decisão explícita do @po (D1), com motivo registrado; não é defeito.
+    suggested_action: 'Nenhuma nesta story; revisitar só se a B-41 levar a mensagem para a ficha.'
+  - id: INFO-LF10-05
+    severity: info
+    category: process
+    owner: 'orquestrador'
+    blocking: false
+    status: open
+    finding: >-
+      REQ-LF3-01 e TEST-LF3-02 continuam abertos no gate da LAB-FIX-003 (a File List atribui o fechamento ao QA
+      "depois do gate"). Não editados aqui para não registrar fechamento antes do merge e do CI.
+    suggested_action: 'Depois do merge com CI verde, marcar os dois como resolvidos em LAB-FIX-010 no gate da LAB-FIX-003.'
+  - id: COND-LF10-01
+    severity: info
+    category: ci
+    owner: '@devops'
+    blocking: false
+    status: open
+    finding: >-
+      CI do PR não rodou (sem push). Regra de merge: os jobs do PR verdes na primeira tentativa, com npm test (piso de
+      cobertura incluído: src/app/api/** 91/84/94 e src/lib/** 93/92/92) passando; falha ou repetição em
+      api-handlers-lab.test.ts ou lab-export-selection.test.ts bloqueia. O PR #71 já está em b4c675f (piso 91/84/94
+      no coverage-floor.json da base), então a ordem de merge da D7 está cumprida.
+    suggested_action: 'Push e PR pelo @devops; conferir o CI antes do merge.'
+
+seven_checks:
+  1_requisitos: 'OK. AC1 a AC11 conferidos por execução ou leitura (ac_trace).'
+  2_padroes: 'OK. Texto em função pura da lib, como os avisos irmãos; rota só com contador e escolha; nenhum padrão novo.'
+  3_testes: 'OK. Vermelho antes/verde depois refeito; 24 de 25 mutações próprias mortas, 1 viva equivalente; literais por extenso; 1 buraco barato fechado pelo @qa.'
+  4_regressoes: 'OK. 1158/1158; nenhum status, cabeçalho ou corpo de 200 mudou; testes de sucesso sem edição.'
+  5_desempenho: 'N/A. Um contador inteiro no laço existente.'
+  6_seguranca: 'OK. Autorização, cota e tenancy fora do diff; nenhum log novo; mensagens só com contagem; fixtures sintéticas.'
+  7_documentacao: 'OK. File List bate com git diff --name-only; números do @dev (1157, cobertura antes/depois) conferidos na cabeça; o "antes" de src/lib/** não refeito (ver not_executed).'
+
+ac_trace:
+  AC1: 'PASS. C1-0, C2-to, C3-0, C5, C6 novos com status 404, deepEqual { error }, x-export-skipped ausente, logs exatos e assertLogsClean; C2 (dois) e C4 existentes sem edição.'
+  AC2: 'PASS. Função pura com (0,0), (0,5), (1,0), (3,0), (1,1), (3,2), true, false; LAB-FIX-003 AC5 só com o segundo argumento 0.'
+  AC3: 'PASS. Contador entre o continue do descarte e o filtro de período; prova C5 e mutante M7/(a) morto.'
+  AC4: 'PASS. Boolean(fromDate || toDate), a mesma verdade do filtro; C1-0, C3-0, C2-to e o teste do @qa com from= e to= vazios (TEST-LF10-01).'
+  AC5: 'PASS. Diff da rota não toca nada depois do 404; testes de sucesso sem edição; 404 continua { error } sem X-Export-Skipped (sondas); log de descarte igual.'
+  AC6: 'PASS. Trecho degradado com malformado: degraded-read-only, x-export-skipped 1, _parcial.csv", logs [skippedLog(1)]; metade 429 intacta; M1 e M3 mortos.'
+  AC7: 'PASS. Teste irmão XLSX com withGlobalRequire; M1, M2a e M2b mortos.'
+  AC8: 'PASS. M1 a M11 refeitas pelo @qa, todas mortas; mais 14 próprias.'
+  AC9: 'PASS. authorizeClinicalRoute, cota e .eq(clinic_id) fora do diff; nenhuma migration; nada em supabase/; sem PII.'
+  AC10: >-
+    PASS. Cabeça: src/lib/** 94,04/93,24/93,97 (piso 93/92/92), src/app/api/** 91,86/86,25/95,12 (piso 91/84/94),
+    21/21 carregados. lcov de src/app/api/**: funções 39/41 na base e na cabeça (nenhuma função nova; diff sem
+    function nem =>), branches 568/661 → 571/662. route.ts 2/2 funções, 93/95 branches, 250/250 linhas;
+    export-selection.ts 7/7, 38/38, 93/93.
+  AC11: 'PASS. lint 0, typecheck 0, test 0, check:migrations 0; vermelho conforme o previsto (INFO-LF10-03); nenhum skip, timeout ou retries.'
+
+gates_rerun_by_qa:
+  lint: 'npm run lint (raiz): exit 0, em 1df0714 e em ce3cf69.'
+  typecheck: 'npm run typecheck (raiz): exit 0, nas duas.'
+  test: >-
+    npm test (raiz): 1df0714 exit 0, 1157/1157; ce3cf69 exit 0, tests 1158, pass 1158, fail 0, skipped 0;
+    src/lib/** 94.04/93.24/93.97, src/app/api/** 91.86/86.25/95.12 (21/21); "Piso de cobertura: OK".
+  check_migrations: 'npm run check:migrations: exit 0, "Migration integrity PASS: 45 active file(s), SHA-256 raw bytes, 7 disclosed transition(s)."'
+
+not_executed:
+  - >-
+    Cobertura de src/lib/** na base pelo @qa: o npm test da cópia de b4c675f fora do repositório falha 44 testes que
+    leem arquivos fora de web/ (guardrails, docs, supabase), o que baixa src/lib/**; o escopo src/app/api/** da
+    cópia (91,85/85,93/95,12) bate com o @dev e com o histórico do piso (REL-FIX-014). O "antes" de src/lib/**
+    (94,04/93,21/93,96) é do @dev e do histórico, não refeito.
+  - 'Comportamento contra banco real (só o dublê; a mensagem é função pura dos dados).'
+  - 'npm run build, check:predeploy, E2E e CI do PR (sem push; COND-LF10-01).'
+  - 'Script de mutação do @dev: não usado como evidência (mutações refeitas por script próprio).'
+  - 'CodeRabbit (CLI só no WSL do dono), diagnóstico SYNAPSE e checklist-runner anexados ao pedido: fora da missão do gate, não executados.'
+
+next_steps:
+  - '@devops: push, PR e CI (COND-LF10-01).'
+  - 'Depois do merge: orquestrador muda o Status, atualiza B-28 (e cria B-49) no plano e no STATUS.md, e fecha REQ-LF3-01 e TEST-LF3-02 no gate da LAB-FIX-003 (INFO-LF10-05).'

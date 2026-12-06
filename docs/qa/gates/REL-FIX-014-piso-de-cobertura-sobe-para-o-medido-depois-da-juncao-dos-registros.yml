@@ -253,3 +253,18 @@ apos_o_gate:
     93.21%, 93.96% e src/app/api/** 21/21, 91.85%, 85.93%, 95.12%, "Piso de cobertura: OK.". As provas m1 e m2 e os
     controles c1 a c3 não foram reexecutados pelo orquestrador.
   INFO-B45-06: 'Virou a linha B-48 do plano (corrigir só a mensagem de violação; veredito inalterado).'
+
+post_merge:
+  data: '2026-12-06'
+  registrado_por: 'orquestrador (@devops), depois do merge'
+  pr: 71
+  merge: 'b4c675f'
+  ci_do_pr: >-
+    run `47698707833` (`pull_request`, cabeça `1519370`, tentativa 1, Node 22.18.0): 12 jobs success e 1 skipped; no "Quality Gates", `src/lib/**` 83/89, 94.04%, 93.21% e 93.96% contra o piso 93/92/92, e `src/app/api/**` 21/21, 91.85%, 85.93% e 95.12% contra 91/84/94, "Piso de cobertura: OK."; "E2E Public" 178 passed e 4 skipped, os três "E2E Smoke" 3 passed cada, sem teste instável nem repetido; nenhum artefato `playwright-*`
+  ci_do_main: >-
+    run `47699512524` (`push`, `main` em `b4c675f`, tentativa 1): 12 jobs success e 1 skipped, as mesmas duas linhas de cobertura e "Piso de cobertura: OK."; "E2E Public" 178 passed e 4 skipped, os três "E2E Smoke" 3 passed cada, sem teste instável nem repetido; Vercel "Deployment has completed".
+  cnd-1: 'Cumprida: as linhas dos dois escopos no CI do PR e no main são as da medição, com o passo do piso verde.'
+  cnd-2: 'Não se aplicou: entre a medição (bc6a318) e o merge, a main só recebeu documentação.'
+  nota: >-
+    PR #71 mesclado no sha conferido (1519370). INFO-B45-06 virou a linha B-48 do plano.
+

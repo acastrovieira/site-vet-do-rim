@@ -476,6 +476,62 @@ test('GET /api/lab/export [LAB-FIX-003 AC6f]: laudo ilegível conta mesmo fora d
   assert.deepEqual(logs, [])
 })
 
+// LAB-FIX-010 (REQ-LF3-01): o 404 "nada exportado" escolhe o texto por ilegíveis,
+// legíveis e período pedido (D1, D1b, D2). Literais por extenso, só dados sintéticos.
+const NOTHING_FOUND_PERIOD = 'Nenhum resultado encontrado para este pet no período.'
+const NOTHING_FOUND = 'Nenhum resultado encontrado para este pet.'
+const MIXED_EMPTY_1 = 'Nenhum resultado foi encontrado para exportar. Além disso, 1 laudo concluído deste paciente não pôde ser lido pelo sistema e ficou fora desta busca. Confira esse laudo na ficha do paciente.'
+const MIXED_EMPTY_2 = 'Nenhum resultado foi encontrado para exportar. Além disso, 2 laudos concluídos deste paciente não puderam ser lidos pelo sistema e ficaram fora desta busca. Confira esses laudos na ficha do paciente.'
+/** Legível (passa em `isStoredResultadoIA`) sem nenhum valor extraível. */
+const noValueLaudo = () => ({
+  ...laudoRow({ id: IDS.laudoA, clinicId: IDS.clinicA, creatinina: 2.1, dataColeta: '2025-09-30' }),
+  resultado_ia: { data_coleta: '2025-09-30' },
+})
+
+async function assertEmptyExport(response: Response, error: string, expectedLogs: string[]) {
+  assert.equal(response.status, 404)
+  assert.equal(response.headers.get('x-export-skipped'), null, '404 não é arquivo')
+  assert.deepEqual((await readJson(response)).body, { error })
+  assert.deepEqual(logs, expectedLogs)
+  assertLogsClean(EXPORT_PII)
+}
+
+test('GET /api/lab/export [LAB-FIX-010 C1-0]: nenhum laudo concluído e sem período → 404 sem falar em período, sem log', async () => {
+  setupClinical({ tables: { pets: [exportPet()], laudos_pdf: [] } })
+  await assertEmptyExport(await doExport(), NOTHING_FOUND, [])
+})
+
+test('GET /api/lab/export [LAB-FIX-010 C2-to]: só `to` pedido e laudo legível depois dele → 404 com "no período"', async () => {
+  const after = laudoRow({ id: IDS.laudoA, clinicId: IDS.clinicA, creatinina: 2.1, dataColeta: '2025-09-30' })
+  setupClinical({ tables: { pets: [exportPet()], laudos_pdf: [after] } })
+  await assertEmptyExport(await doExport(`petId=${IDS.petA}&format=csv&to=2025-09-01`), NOTHING_FOUND_PERIOD, [])
+})
+
+test('GET /api/lab/export [LAB-FIX-010 C3-0]: só laudo legível sem valor extraível e sem período → 404 sem falar em período, sem log', async () => {
+  setupClinical({ tables: { pets: [exportPet()], laudos_pdf: [noValueLaudo()] } })
+  await assertEmptyExport(await doExport(), NOTHING_FOUND, [])
+})
+
+// Gate do @qa (TEST-LF10-01): `from=` e `to=` vazios contam como sem período (AC4),
+// a mesma verdade do filtro; mata o mutante que troca a regra por "parâmetro presente".
+test('GET /api/lab/export [LAB-FIX-010 AC4]: `from=` e `to=` vazios → 404 sem falar em período, sem log', async () => {
+  setupClinical({ tables: { pets: [exportPet()], laudos_pdf: [noValueLaudo()] } })
+  await assertEmptyExport(await doExport(`petId=${IDS.petA}&format=csv&from=&to=`), NOTHING_FOUND, [])
+})
+
+test('GET /api/lab/export [LAB-FIX-010 C5]: ilegível e legível fora do período pedido → 404 nomeia as duas coisas (singular)', async () => {
+  const outside = laudoRow({ id: IDS.laudoA, clinicId: IDS.clinicA, creatinina: 3.3, dataColeta: '2025-08-01' })
+  setupClinical({ tables: { pets: [exportPet()], laudos_pdf: [outside, malformedLaudo()] } })
+  await assertEmptyExport(await doExport(`petId=${IDS.petA}&format=csv&from=2025-10-01`), MIXED_EMPTY_1, [skippedLog(1)])
+})
+
+test('GET /api/lab/export [LAB-FIX-010 C6]: ilegíveis e legível sem valor extraível, sem período → 404 nomeia as duas coisas (plural)', async () => {
+  setupClinical({
+    tables: { pets: [exportPet()], laudos_pdf: [noValueLaudo(), malformedLaudo(IDS.laudoB), malformedLaudo(IDS.eventA, '2025-09-28')] },
+  })
+  await assertEmptyExport(await doExport(), MIXED_EMPTY_2, [skippedLog(2)])
+})
+
 test('GET /api/lab/export (XLSX): devolve um ZIP OpenXML com a planilha', async () => {
   // O handler usa `require('adm-zip')`, que o bundler do Next resolve. No Node
   // puro um módulo ESM não tem `require`: o teste injeta um equivalente.
@@ -503,10 +559,28 @@ test('GET /api/lab/export: cota negada → 429 sem leitura; contador indisponív
   assert.equal(limitedResponse.headers.get('retry-after'), '17')
   assert.equal(limited.user.fromCalls('pets').length, 0)
 
-  setupClinical({ tables: exportTables(), rateLimit: 'unavailable' })
+  // LAB-FIX-010 (TEST-LF3-02, AC6): descarte junto da cota degradada, os dois cabeçalhos no mesmo 200.
+  setupClinical({ tables: { ...exportTables(), laudos_pdf: [...exportTables().laudos_pdf, malformedLaudo()] }, rateLimit: 'unavailable' })
   const degraded = await doExport()
   assert.equal(degraded.status, 200)
   assert.equal(degraded.headers.get('x-ratelimit-policy'), 'degraded-read-only')
+  assert.equal(degraded.headers.get('x-export-skipped'), '1')
+  assert.match(degraded.headers.get('content-disposition') ?? '', /_parcial\.csv"$/)
+  assert.deepEqual(logs, [skippedLog(1)])
+  assertLogsClean(EXPORT_PII)
+})
+
+test('GET /api/lab/export (XLSX) [LAB-FIX-010 AC7]: contador indisponível e descarte → os dois cabeçalhos no mesmo 200', async () => {
+  await withGlobalRequire(async () => {
+    setupClinical({ tables: { ...exportTables(), laudos_pdf: [...exportTables().laudos_pdf, malformedLaudo()] }, rateLimit: 'unavailable' })
+    const degraded = await doExport(`petId=${IDS.petA}&format=xlsx`)
+    assert.equal(degraded.status, 200)
+    assert.equal(degraded.headers.get('x-ratelimit-policy'), 'degraded-read-only')
+    assert.equal(degraded.headers.get('x-export-skipped'), '1')
+    assert.match(degraded.headers.get('content-disposition') ?? '', /_parcial\.xlsx"$/)
+    assert.deepEqual(logs, [skippedLog(1)])
+    assertLogsClean(EXPORT_PII)
+  })
 })
 
 test('GET /api/lab/export: falha do banco nos laudos → 500 sem detalhe interno', async () => {

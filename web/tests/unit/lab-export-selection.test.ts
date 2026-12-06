@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {
   EXPORT_LAUDO_LIMIT,
   PATIENT_LAUDO_WINDOW,
+  exportNothingFoundMessage,
   exportSkippedEmptyMessage,
   exportSkippedNotice,
   exportTruncationNotice,
@@ -55,15 +56,48 @@ test('LAB-FIX-003 AC3: aviso de laudo descartado, literal em singular e plural, 
 })
 
 test('LAB-FIX-003 AC5: mensagem do 404 quando tudo foi descartado, literal em singular e plural, e null sem descarte', () => {
-  assert.equal(exportSkippedEmptyMessage(0), null)
+  assert.equal(exportSkippedEmptyMessage(0, 0), null)
   assert.equal(
-    exportSkippedEmptyMessage(1),
+    exportSkippedEmptyMessage(1, 0),
     'Nenhum resultado pôde ser exportado: 1 laudo concluído deste paciente não pôde ser lido pelo sistema. Confira esse laudo na ficha do paciente.',
   )
   assert.equal(
-    exportSkippedEmptyMessage(3),
+    exportSkippedEmptyMessage(3, 0),
     'Nenhum resultado pôde ser exportado: 3 laudos concluídos deste paciente não puderam ser lidos pelo sistema. Confira esses laudos na ficha do paciente.',
   )
+})
+
+// LAB-FIX-010 (AC2): literais decididos pelo @po (D1, D1b, D2), escritos por extenso.
+test('LAB-FIX-010 AC2: sem descarte não há mensagem de descarte, mesmo com laudo legível', () => {
+  assert.equal(exportSkippedEmptyMessage(0, 0), null)
+  assert.equal(exportSkippedEmptyMessage(0, 5), null)
+})
+
+test('LAB-FIX-010 AC2: só ilegíveis (readable = 0) mantém o texto de hoje, singular e plural', () => {
+  assert.equal(
+    exportSkippedEmptyMessage(1, 0),
+    'Nenhum resultado pôde ser exportado: 1 laudo concluído deste paciente não pôde ser lido pelo sistema. Confira esse laudo na ficha do paciente.',
+  )
+  assert.equal(
+    exportSkippedEmptyMessage(3, 0),
+    'Nenhum resultado pôde ser exportado: 3 laudos concluídos deste paciente não puderam ser lidos pelo sistema. Confira esses laudos na ficha do paciente.',
+  )
+})
+
+test('LAB-FIX-010 AC2: ilegível junto de legível (readable ≥ 1) nomeia as duas coisas, singular e plural', () => {
+  assert.equal(
+    exportSkippedEmptyMessage(1, 1),
+    'Nenhum resultado foi encontrado para exportar. Além disso, 1 laudo concluído deste paciente não pôde ser lido pelo sistema e ficou fora desta busca. Confira esse laudo na ficha do paciente.',
+  )
+  assert.equal(
+    exportSkippedEmptyMessage(3, 2),
+    'Nenhum resultado foi encontrado para exportar. Além disso, 3 laudos concluídos deste paciente não puderam ser lidos pelo sistema e ficaram fora desta busca. Confira esses laudos na ficha do paciente.',
+  )
+})
+
+test('LAB-FIX-010 AC2: frase genérica fala em período só quando houve período pedido', () => {
+  assert.equal(exportNothingFoundMessage(true), 'Nenhum resultado encontrado para este pet no período.')
+  assert.equal(exportNothingFoundMessage(false), 'Nenhum resultado encontrado para este pet.')
 })
 
 // LAB-FIX-005 (AC2): aviso na ficha do paciente; texto final decidido pelo @po (D5).

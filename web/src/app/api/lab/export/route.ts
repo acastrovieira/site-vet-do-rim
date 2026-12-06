@@ -14,6 +14,7 @@ import {
 import { type HemogramaKey } from '@/lib/lab/reference-values'
 import {
   EXPORT_LAUDO_LIMIT,
+  exportNothingFoundMessage,
   exportSkippedEmptyMessage,
   exportSkippedNotice,
   exportTruncationNotice,
@@ -136,6 +137,8 @@ export async function GET(request: Request) {
   // LAB-FIX-003 (REQ-001): laudo concluído ilegível fica fora, mas é contado e
   // avisado. Conta independe do período: a data de coleta dele não pode ser lida (D2).
   let skippedLaudos = 0
+  // LAB-FIX-010 (D6): legíveis contados antes do filtro de período; só escolhem o texto do 404.
+  let readableLaudos = 0
   for (const laudo of laudos ?? []) {
     // Mesmo descarte de antes para resultado ausente ou que não é objeto; a
     // guarda também descarta item de `extracao_local` malformado (ITER-004 AC11).
@@ -144,6 +147,7 @@ export async function GET(request: Request) {
       skippedLaudos += 1
       continue
     }
+    readableLaudos += 1
     const collectionDate = isCivilDate(result.data_coleta) ? result.data_coleta : null
     if (fromDate && (!collectionDate || collectionDate < fromDate)) continue
     if (toDate && (!collectionDate || collectionDate > toDate)) continue
@@ -200,7 +204,7 @@ export async function GET(request: Request) {
 
   if (items.length === 0) {
     return privateApiJson(
-      { error: exportSkippedEmptyMessage(skippedLaudos) ?? 'Nenhum resultado encontrado para este pet no período.' },
+      { error: exportSkippedEmptyMessage(skippedLaudos, readableLaudos) ?? exportNothingFoundMessage(Boolean(fromDate || toDate)) },
       { status: 404 },
     )
   }

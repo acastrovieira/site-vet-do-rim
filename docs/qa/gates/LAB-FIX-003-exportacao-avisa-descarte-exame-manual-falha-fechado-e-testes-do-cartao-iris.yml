@@ -227,3 +227,14 @@ next_steps:
   - 'Orquestrador: conferir o CI de 3182fb4; com verde, mudar o Status da story para Done e atualizar o plano e o STATUS.md (B-05; incluir B-15, B-16 e B-17).'
   - '@dev: TEST-LF3-02 e REQ-LF3-01 quando for conveniente (low).'
   - '@devops: push e PR só com confirmação do dono.'
+
+anotacoes_posteriores:
+  d4_mensagem_do_cliente_2026_12_06: >-
+    Registro do orquestrador, com o texto do @qa no gate da LAB-FIX-006. D4 (mensagem do cliente após o 503
+    LOOKUP_FAILED): tratada pela LAB-FIX-006 (B-16, merge 51e1327, gate CONCERNS). O ManualExamForm escolhe o texto
+    pelo código: LOOKUP_FAILED mostra "Nada foi salvo nesta tentativa: o sistema não conseguiu consultar o cadastro
+    agora. Os valores continuam no formulário. Envie de novo: o mesmo lançamento não será duplicado."; todos os
+    outros casos ambíguos (rede, tempo esgotado, resposta inválida, SAVE_FAILED, INTERNAL,
+    AUTHORIZATION_UNAVAILABLE, RATE_LIMIT_UNAVAILABLE) mantêm "Não foi possível confirmar o salvamento. Envie de
+    novo: o mesmo lançamento não será duplicado." isMutationOutcomeAmbiguous e a rota não mudaram (o LAB-FIX-003
+    AC11 de frontend-safety.test.ts continua verde). Prova em navegador pendente na A-09 (AC8 da LAB-FIX-006).

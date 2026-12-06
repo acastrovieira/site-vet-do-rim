@@ -254,3 +254,18 @@ apos_o_gate:
     produto mudou depois do gate. O campo status do achado acima fica como o @qa escreveu (aberto); este bloco é o
     registro do fechamento.
 
+post_merge:
+  data: '2026-12-06'
+  registrado_por: 'orquestrador (@devops), depois do merge'
+  pr: 64
+  merge: '51e1327'
+  ci_do_pr: >-
+    Run 47678673235 (pull_request, cabeça 3d7c712, success, tentativa 1): 12 jobs success e 1 skipped. "E2E Public"
+    174 passed e 4 skipped; os três "E2E Smoke" 3 passed cada; sem flaky; uploads de rastro skipped; artefatos só
+    coverage e web-build. Nenhum job abre o formulário de lançamento manual com sessão.
+  ci_do_main: >-
+    CI do `main` no push `51e1327`: run `47679286723` success na primeira tentativa (12 jobs success e 1 skipped; "E2E Public" 174 passed e 4 skipped; os três "E2E Smoke" 3 passed cada; sem teste instável); Vercel "Deployment has completed".
+  nota: >-
+    PR #64 mesclado no sha conferido (3d7c712). Anotação da D4 colada no gate da LAB-FIX-003
+    (anotacoes_posteriores). EVID-LF6-02 continua aberto com o dono: o texto novo não foi visto no navegador.
+    AUTHORIZATION_UNAVAILABLE e RATE_LIMIT_UNAVAILABLE ficaram na linha B-38 do plano.

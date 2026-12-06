@@ -271,3 +271,14 @@ next_steps:
   - '@devops: push e PR só com confirmação do dono.'
   - 'Depois do merge: anotações de closures_for_origin_gates com o <sha> do merge.'
   - 'Dono, na A-09: AC10 (EVID-LF5-01).'
+
+apos_o_gate:
+  data: '2026-12-06'
+  registrado_por: 'orquestrador (@devops), antes do PR'
+  TEST-LF5-01: >-
+    Fechado com a asserção sugerida pelo @qa: patientLaudosUnreadableNotice(2, 7) com o texto plural literal, em
+    web/tests/unit/lab-export-selection.test.ts (commit "test(lab): janela do aviso também conferida no texto
+    plural"). Conferido: com a mutação Q7b ("50" fixo no plural) o arquivo passa de 8 de 8 para 7 de 8; revertida,
+    8 de 8. Nenhum código de produto mudou depois do gate. O campo status do achado acima fica como o @qa
+    escreveu (open); este bloco é o registro do fechamento.
+

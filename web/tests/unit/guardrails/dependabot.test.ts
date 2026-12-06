@@ -10,6 +10,7 @@
 // captura o pacote se não tem `dependency-type: production`, se não tem `patterns` ou algum item
 // casa (`*` é curinga) e se nenhum item de `exclude-patterns` casa. O que só a próxima execução
 // real do Dependabot prova (PR individual) é resíduo declarado na story (AC6).
+// Linha de grupo (6 espaços) em forma que o leitor não reconhece é recusada, com a linha e o conserto (REL-FIX-017).
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -54,20 +55,26 @@ function listValue(body: string[], key: string): string[] {
   return items
 }
 
-// Grupos de um item de `updates`: `groups:` com 4 espaços, nomes com 6, chaves com 8.
-function groupsOf(item: string): Group[] {
+// Nome de grupo: 6 espaços e `nome:` sem nada depois; `nome` em [\w.|-], sem aspas ou num par igual.
+const GROUP_NAME = /^ {6}(["']?)([\w.|-]+)\1:\s*$/
+
+// Grupos de um item de `updates`: `groups:` com 4 espaços, nomes com 6, chaves com 8. Linha de
+// 6 espaços que não é nome reconhecido vai para `unrecognized` (nem corpo do grupo anterior, nem descarte).
+function groupsOf(item: string): { groups: Group[]; unrecognized: string[] } {
   const lines = item.split('\n')
   const start = lines.findIndex((line) => /^ {4}groups:\s*$/.test(line))
-  if (start < 0) return []
+  if (start < 0) return { groups: [], unrecognized: [] }
   const raw: { name: string; body: string[] }[] = []
+  const unrecognized: string[] = []
   for (const line of lines.slice(start + 1)) {
     if (line.trim() === '') continue
     if (!/^ {5}/.test(line)) break
-    const name = line.match(/^ {6}([\w.-]+):\s*$/)
-    if (name) raw.push({ name: name[1], body: [] })
+    const name = line.match(GROUP_NAME)
+    if (name) raw.push({ name: name[2], body: [] })
+    else if (/^ {6}\S/.test(line)) unrecognized.push(line.trim())
     else raw.at(-1)?.body.push(line)
   }
-  return raw.map(({ name, body }) => {
+  const groups = raw.map(({ name, body }) => {
     const dependencyType = scalar(body.join('\n'), 'dependency-type', 8)
     return {
       name,
@@ -76,6 +83,7 @@ function groupsOf(item: string): Group[] {
       excludes: listValue(body, 'exclude-patterns'),
     }
   })
+  return { groups, unrecognized }
 }
 
 // Detector: analisa o texto do dependabot.yml e devolve o bloco npm de /web e o que ele captura.
@@ -83,7 +91,7 @@ function analyze(text: string) {
   const webItems = updateItems(text).filter(
     (item) => unquote(scalar(item, 'package-ecosystem', 4) ?? '') === 'npm' && unquote(scalar(item, 'directory', 4) ?? '') === '/web',
   )
-  const groups = webItems.length === 1 ? groupsOf(webItems[0]) : []
+  const { groups, unrecognized } = webItems.length === 1 ? groupsOf(webItems[0]) : { groups: [], unrecognized: [] }
   const capturing = groups
     .filter((group) => group.dependencyType !== 'production')
     // `patterns` ausente ou vazio: o grupo vale para tudo (leitura conservadora).
@@ -94,15 +102,20 @@ function analyze(text: string) {
     .filter((group) => group.excludes.some((item) => unquote(item) === PACKAGE && !/^(["']).*\1$/.test(item)))
     .map((group) => group.name)
   const multiEcosystem = webItems.some((item) => /^\s+multi-ecosystem-group:/m.test(item))
-  const unrecognized: string[] = []
   return { webItems, groups, capturing, unquoted, multiEcosystem, unrecognized }
 }
 
-const unrecognizedShapeMessage = (lines: string[]) => `${DEPENDABOT}: ${lines.join(', ')}`
+// Mensagem da recusa (REL-FIX-017 AC3), função pura usada pelo G1 e conferida pelo G2.
+const unrecognizedShapeMessage = (lines: string[]) =>
+  `${DEPENDABOT}: forma de grupo não reconhecida no bloco npm de /web: ${lines.map((line) => `"${line}"`).join(', ')}. ` +
+  'Conserto: escreva o grupo em forma de bloco: o nome sozinho na linha, com 6 espaços, letras, dígitos, "_", "-", "." ou "|", ' +
+  'com aspas opcionais (um par igual), sem comentário, âncora nem fluxo na mesma linha, e as chaves (dependency-type, patterns, ' +
+  'update-types, exclude-patterns) com 8 espaços; depois confira que o grupo não captura @playwright/test (story REL-FIX-010, AC2; story REL-FIX-017).'
 
 test('REL-FIX-010 AC3 G1: @playwright/test fica fora dos grupos do bloco npm de /web no dependabot.yml', () => {
-  const { webItems, groups, capturing, unquoted, multiEcosystem } = analyze(readFileSync(resolve(repoRoot, DEPENDABOT), 'utf8'))
+  const { webItems, groups, capturing, unquoted, multiEcosystem, unrecognized } = analyze(readFileSync(resolve(repoRoot, DEPENDABOT), 'utf8'))
   assert.equal(webItems.length, 1, `${DEPENDABOT}: esperado exatamente um item npm com directory /web, achados ${webItems.length}`)
+  assert.deepEqual(unrecognized, [], unrecognizedShapeMessage(unrecognized))
   assert.ok(
     groups.some((group) => group.name === 'development-minor-patch'),
     `${DEPENDABOT}: o analisador não leu o grupo development-minor-patch do bloco npm de /web ` +

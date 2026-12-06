@@ -377,8 +377,8 @@ const RASTRO_PATH = ['web/test-results', 'web/playwright-report', '!web/test-res
 // `${{ expr }}` com espaços normalizados dentro das chaves (o nome é comparado por igualdade).
 const normalizeExpressions = (text: string) => text.replace(/\$\{\{\s*(.*?)\s*\}\}/g, (_, inner: string) => `\${{ ${inner.replace(/\s+/g, ' ')} }}`)
 
-function assertRastroUpload(job: string, testsId: string, testsPattern: RegExp, expectedName: string) {
-  const steps = jobBlock(job).split(/\n {6}- /).slice(1)
+function assertRastroUpload(job: string, testsId: string, testsPattern: RegExp, expectedName: string, block = jobBlock(job)) {
+  const steps = block.split(/\n {6}- /).slice(1)
   const where = `ci.yml, job ${job}`
   const testsIndex = steps.findIndex((step) => testsPattern.test(step))
   const summaryIndex = steps.findIndex((step) => /e2e-report-summary\.mjs/.test(step))
@@ -441,6 +441,107 @@ test('REL-FIX-007 (AC3): e2e-public sobe o rastro do Playwright quando alguma te
   // `public\s`: o passo do grupo `public`, nunca o de `public-manual` (ajuste (ii) do @po).
   assertRastroUpload('e2e-public', 'public', /run-e2e-group\.mjs public\s/, 'playwright-report-public-${{ github.run_attempt }}')
 })
+
+// REL-FIX-016 (B-33, TEST-RF7-01 do gate da REL-FIX-007): o próprio guardrail do rastro, provado com
+// o bloco do job mutado EM MEMÓRIA (ci.yml não muda). Os argumentos são os das duas chamadas acima.
+const RASTRO_JOBS = {
+  'e2e-public': ['public', /run-e2e-group\.mjs public\s/, 'playwright-report-public-${{ github.run_attempt }}'],
+  'e2e-cross-browser': ['smoke', /run-e2e-group\.mjs cross-browser\b/, 'playwright-smoke-${{ matrix.project }}-${{ github.run_attempt }}'],
+} as const satisfies Record<string, readonly [string, RegExp, string]>
+type RastroJob = keyof typeof RASTRO_JOBS
+const RASTRO_SHA = 'ea165f8d65b6e75b540449e92b4886f43607fa02'
+// Corpo de um passo extra (chaves com 8 espaços), igual ao da burla Q3 do gate da REL-FIX-007.
+const EXTRA_STEP_BODY = ['        if: ${{ !cancelled() }}', '        with:', '          name: extra', '          path: web/test-results']
+
+const checkRastro = (job: RastroJob, block: string) => {
+  const [testsId, testsPattern, expectedName] = RASTRO_JOBS[job]
+  assertRastroUpload(job, testsId, testsPattern, expectedName, block)
+}
+// O bloco real do job com linhas acrescentadas depois do último passo.
+const withExtraStep = (job: RastroJob, lines: string[]) => `${jobBlock(job).replace(/\n*$/, '\n')}${lines.join('\n')}\n`
+
+// A falha tem de ser a do contador (AC3 da REL-FIX-016): começa por "ci.yml, job <id>:", diz os dois
+// números, as duas formas lidas, o conserto e as linhas com upload-artifact.
+// `recognized` null: o número de passos lidos depende do passo anterior do ci.yml (N8) e não é conferido.
+function assertRastroCountFailure(job: RastroJob, block: string, recognized: number | null, occurrences: number, fix: RegExp) {
+  assert.throws(
+    () => checkRastro(job, block),
+    (error: unknown) => {
+      assert.ok(error instanceof assert.AssertionError, `esperava AssertionError, veio ${String(error)}`)
+      const message = error.message
+      assert.ok(message.startsWith(`ci.yml, job ${job}: `), `mensagem sem o job: ${message}`)
+      const counts = `passo(s) actions/upload-artifact@<SHA> lido(s) e ${occurrences} ocorrência(s) de "upload-artifact"`
+      assert.ok(
+        recognized === null ? new RegExp(`: \\d+ ${counts.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`).test(message) : message.includes(`${recognized} ${counts}`),
+        `mensagem sem os números ${recognized ?? '<n>'} e ${occurrences}: ${message}`,
+      )
+      assert.ok(message.includes('"- uses: actions/upload-artifact@<SHA de 40>" na linha do traço'), `mensagem sem as duas formas lidas: ${message}`)
+      assert.match(message, fix, `mensagem sem o conserto ${fix}: ${message}`)
+      assert.match(message, /Linhas com upload-artifact: \[".*upload-artifact/i, `mensagem sem as linhas: ${message}`)
+      return true
+    },
+  )
+}
+
+const JUNTE = /junte-os num só passo, com a condição unificada da REL-FIX-006\/REL-FIX-007/
+const REESCREVA = /reescreva o passo numa das duas formas lidas; texto `upload-artifact` em `run:`, `name:` ou comentário de fim de linha também conta/
+
+const RASTRO_JOB_IDS = Object.keys(RASTRO_JOBS) as RastroJob[]
+const dashUses = (target: string) => [`      - uses: ${target}`, ...EXTRA_STEP_BODY]
+const nameThenUses = (target: string) => ['      - name: Extra', `        uses: ${target}`, ...EXTRA_STEP_BODY]
+
+// Mutações novas (N) e falso positivo aceito (FP1): passo extra acrescentado ao fim do job, nos dois
+// jobs. [id, linhas, passos lidos esperados, ocorrências esperadas, conserto esperado na mensagem].
+const RASTRO_MUTATIONS: Array<[string, string[], number | null, number, RegExp]> = [
+  // (a) do AC2: a burla Q3 (N1 no e2e-public, N2 no e2e-cross-browser) e a mesma com if: failure() (N3).
+  ['N1/N2 (- uses: na linha do traço, burla Q3)', [`      - uses: actions/upload-artifact@${RASTRO_SHA} # v4.6.2`, ...EXTRA_STEP_BODY], 2, 2, JUNTE],
+  ['N3 (- uses: com if: failure())', [`      - uses: actions/upload-artifact@${RASTRO_SHA}`, '        if: ${{ failure() }}', ...EXTRA_STEP_BODY.slice(1)], 2, 2, JUNTE],
+  // (b) do AC2: formas que o contador não lê caem na trava "falha fechada", sem enumeração.
+  ['N4 (-   uses:)', [`      -   uses: actions/upload-artifact@${RASTRO_SHA}`, ...EXTRA_STEP_BODY], 1, 2, REESCREVA],
+  ['N5 (uses :)', [`      - uses : actions/upload-artifact@${RASTRO_SHA}`, ...EXTRA_STEP_BODY], 1, 2, REESCREVA],
+  ['N6 (passo em fluxo)', [`      - { name: Extra, uses: actions/upload-artifact@${RASTRO_SHA}, if: '\${{ !cancelled() }}', with: { name: extra, path: web/test-results } }`], 1, 2, REESCREVA],
+  ['N7 (outra caixa)', nameThenUses(`Actions/Upload-Artifact@${RASTRO_SHA}`), 1, 2, REESCREVA],
+  // O traço sozinho não abre passo no recorte: o `uses:` cai no passo anterior (hoje, o upload real,
+  // então 1 passo lido e 2 ocorrências; depois de outro passo seriam 2 lidos). Os dois caminhos falham.
+  ['N8 (traço sozinho)', ['      -', `        uses: actions/upload-artifact@${RASTRO_SHA}`, ...EXTRA_STEP_BODY], null, 2, new RegExp(`${JUNTE.source}|${REESCREVA.source}`)],
+  ['N9 (aspas duplas)', dashUses(`"actions/upload-artifact@${RASTRO_SHA}"`), 1, 2, REESCREVA],
+  ['N9 (aspas simples)', dashUses(`'actions/upload-artifact@${RASTRO_SHA}'`), 1, 2, REESCREVA],
+  ['N10 (sub-ação merge)', nameThenUses(`actions/upload-artifact/merge@${RASTRO_SHA}`), 1, 2, REESCREVA],
+  ['N12 (fork de mesmo nome)', nameThenUses(`someone/upload-artifact@${RASTRO_SHA}`), 1, 2, REESCREVA],
+  // AC7: falso positivo aceito, falha alto (padrão dos limites (iii) e (iv)).
+  ['FP1 (upload-artifact em run:)', ['      - name: Eco', '        run: echo "upload-artifact"'], 1, 2, REESCREVA],
+  ['FP1 (upload-artifact em comentário de fim de linha)', ['      - name: Eco', '        run: echo ok # actions/upload-artifact'], 1, 2, REESCREVA],
+]
+
+for (const [id, lines, recognized, occurrences, fix] of RASTRO_MUTATIONS) {
+  for (const job of RASTRO_JOB_IDS) {
+    test(`REL-FIX-016 (AC1 a AC3, AC6): ${id} no ${job} falha com a mensagem do contador`, () => {
+      assertRastroCountFailure(job, withExtraStep(job, lines), recognized, occurrences, fix)
+    })
+  }
+}
+
+// Controles (AC4, AC7): continuam aceitos.
+const RASTRO_CONTROLS: Array<[string, (job: RastroJob) => string]> = [
+  ['C2 (comentário de linha inteira)', (job) => withExtraStep(job, [`      # - uses: actions/upload-artifact@${RASTRO_SHA}`])],
+  ['C3 (a palavra upload sem upload-artifact)', (job) => withExtraStep(job, ['      - name: Upload notes', '        run: echo ok'])],
+  // D3 do @po: o mesmo passo real, com "uses:" na linha do traço e o name: do passo depois.
+  ['C5 (passo real escrito com - uses: na linha do traço)', (job) => {
+    const real = jobBlock(job)
+    const rewritten = real.replace(/( {6})- name: (Upload Playwright .+)\n( {8}if: .+)\n {8}(uses: .+)\n/, '$1- $4\n        name: $2\n$3\n')
+    assert.match(rewritten, /\n {6}- uses: actions\/upload-artifact@/, `${job}: o passo real de upload não está na forma "- uses:" (C5 sem efeito)`)
+    return rewritten
+  }],
+  ['C6 (actions/download-artifact)', (job) => withExtraStep(job, ['      - name: Baixar', `        uses: actions/download-artifact@${RASTRO_SHA}`])],
+]
+
+for (const [id, build] of RASTRO_CONTROLS) {
+  for (const job of RASTRO_JOB_IDS) {
+    test(`REL-FIX-016 (AC4, AC7): ${id} no ${job} continua aceito`, () => {
+      checkRastro(job, build(job))
+    })
+  }
+}
 
 // REL-FIX-004 (B-14): resíduos low do gate da REL-FIX-002. TEST-RF2-05 (a) a (d) viram G1 a G4,
 // TEST-RF2-12 vira G5; TEST-RF2-11 ficou aceito por escrito (comentário junto de

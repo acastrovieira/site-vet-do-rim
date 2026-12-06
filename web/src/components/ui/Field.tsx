@@ -104,9 +104,12 @@ function FieldError({ id, error, tone }: { id: string; error: string; tone?: Fie
  * ```tsx
  * <Field id="creatinina" name="creatinina" label="Creatinina sérica (mg/dL)" requirement="required"
  *        hint="IRIS 2026: cão < 1,4 · gato < 1,6 no estágio 1" error={errors.creatinina}>
- *   {(control) => <input {...control} type="number" inputMode="decimal" step="0.1" />}
+ *   {(control) => <input {...control} type="text" inputMode="decimal" />}
  * </Field>
  * ```
+ *
+ * Campo numérico clínico é `type="text"` com `inputMode="decimal"` (CLIN-007: `type="number"`
+ * descartava a vírgula); o valor é lido por `readDecimalInput` (`src/lib/forms/decimal-input.ts`).
  */
 export function Field({ label, id, name, hint, error, requirement, disabled, className, tone, children }: FieldProps) {
   const generatedId = useId()

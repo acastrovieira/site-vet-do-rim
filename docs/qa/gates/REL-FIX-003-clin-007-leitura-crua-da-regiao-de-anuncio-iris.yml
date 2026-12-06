@@ -131,7 +131,7 @@ issues:
     category: tests
     owner: '@dev (proposta para o lote B-10)'
     blocking: false
-    status: open
+    status: closed  # 2026-12-06, REL-FIX-005 (ver closure_rel_fix_005)
     description: >-
       cross-browser-smoke.spec.ts, teste "free lab prevents silent loss when two tabs save the same revision":
       const loser = await dialogA.isVisible() ? pageA : pageB lê o diálogo na hora, logo depois de um expect.poll
@@ -221,3 +221,16 @@ next_steps:
   - 'Orquestrador: conferir AC9(b) (E2E Public sem flaky, contagens iguais às da main) e registrar na story; então Status → Done e linha B-06 do plano.'
   - 'Orquestrador: decidir REQ-RF3-02 (aceitar no PR ou separar bc21f6f).'
   - 'Lote B-10: avaliar TEST-RF3-01 (cross-browser-smoke, escolha do perdedor).'
+
+closure_rel_fix_005:
+  data: '2026-12-06'
+  aplicado_por: '@devops, depois do merge do PR #48 (27bb66d), com a liberação registrada pelo @qa no gate da REL-FIX-005 (blocos origin_findings_update_it2 e pr_ci_check_2026_12_06)'
+  TEST-RF3-01: >-
+    FECHADO pela REL-FIX-005 (PR #48, merge 27bb66d): o teste das duas abas elege a aba perdedora pelo aviso de
+    conflito, com espera (expect.poll até exatamente uma aba mostrar o aviso), e não mais por isVisible() lido na
+    hora. Provas no gate da REL-FIX-005: sonda com atraso nos dois sentidos, mutações M1 a M4 mortas, 340 execuções
+    locais sem falha pelo @dev e outras 340 pelo @qa (Chromium), e CI (dispatch 47643686062 e PR #48, run
+    47644433969) com os três jobs "E2E Smoke" em 3 de 3 na primeira tentativa. A corrida foi reproduzida (deixou de
+    ser "só por leitura"). Segunda causa achada no mesmo teste (TEST-RF5-01, foco inicial do diálogo) fechada na
+    mesma story. Seguem abertos, fora deste achado: B-26 (estouro de 60 s no Firefox) e B-27 (possível defeito de
+    produto do foco inicial).

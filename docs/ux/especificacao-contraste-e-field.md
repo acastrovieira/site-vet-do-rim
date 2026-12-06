@@ -553,6 +553,8 @@ Uso:
 | Obrigatório | "(obrigatório)" em texto no rótulo | `required` no controle (o formulário mantém `noValidate`, então não aparece balão nativo) |
 | Opcional | "(opcional)" em texto, quando o formulário marca opcionais | nenhum atributo |
 
+> **Divergência registrada no Foco (A11Y-005, LOW-FIX-001).** O código do `Field` usa `focus-within` e não `focus-visible` nas classes do anel (`focus-within:outline-none focus-within:ring-2 focus-within:ring-brand-500 focus-within:ring-offset-2 dark:focus-within:ring-gold-400 dark:focus-within:ring-offset-[#0F2244]`, em `fieldControlClass`). Motivo: no Chromium, quando o Tab chega ao botão do calendário dentro de `input type="date"`, o campo deixa de casar `:focus` e `:focus-visible` e o anel sumia (K3 da ITER-005; justificativa em `web/src/components/ui/Field.tsx:27-30`). Efeito: o anel também aparece no clique com mouse em `select` e `date` (em campos de texto o `focus-visible` já aparecia no clique); só estético, sem impacto em WCAG. Aceite: A11Y-005 (low, `accepted`, @qa) em `docs/qa/gates/ITER-005-acessibilidade-e-ux.yml:740`. A linha "Foco" da tabela acima fica como a especificação original; vale o `focus-within` do código.
+
 **Decisão do @ux:** a exigência fica **dentro** do rótulo (entra no nome acessível) e o controle também recebe `required`. Alguns leitores dirão "obrigatório" duas vezes; é o custo de não depender do asterisco, e é o padrão mais robusto entre leitores (a confirmar no roteiro do AC24).
 
 ### 6.5 Mensagens de erro

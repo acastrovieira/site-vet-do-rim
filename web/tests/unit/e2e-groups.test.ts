@@ -393,3 +393,53 @@ test('REL-FIX-006 (f2): sem GITHUB_OUTPUT sai 0 e não cria arquivo; relatório 
   assert.match(missing.summary, /nenhum teste foi executado/)
   assert.equal(missing.output, '')
 })
+
+// LOW-FIX-001 (QA-d e QA-h do gate da REL-FIX-006): `failed_attempts` é a condição do upload do
+// rastro no ci.yml. Teste pulado não é tentativa falha (QA-d); resultado `interrupted` é (QA-h).
+const skippedTest = (title: string, line: number) => ({ title, line, status: 'skipped', results: [{ retry: 0, status: 'skipped' }] })
+
+test('LOW-FIX-001 (QA-d): só testes pulados dão failed_attempts=false, sem a seção de tentativas e com a lista de pulados', () => {
+  const run = runSummary(smokeReport([skippedTest('pulado sem alvo', 40), skippedTest('outro pulado', 44)], { expected: 0, unexpected: 0, flaky: 0, skipped: 2 }))
+  assert.equal(run.status, 0, run.stderr)
+  assert.equal(run.output, 'failed_attempts=false\n', 'teste pulado não é tentativa que falhou: failed_attempts tem de ficar false (condição do upload do rastro no ci.yml)')
+  assert.doesNotMatch(run.summary, /Tentativas que falharam/)
+  assert.match(run.summary, /Testes pulados/)
+  assert.match(run.summary, /^- smoke\.spec\.ts › pulado sem alvo \[firefox-smoke\]$/m)
+  assert.match(run.summary, /^- smoke\.spec\.ts › outro pulado \[firefox-smoke\]$/m)
+})
+
+test('LOW-FIX-001 (QA-d): pulado + flaky dão failed_attempts=true e o pulado não vira linha de tentativa', () => {
+  const run = runSummary(smokeReport([
+    skippedTest('pulado sem alvo', 40),
+    {
+      title: 'instável',
+      line: 50,
+      status: 'flaky',
+      results: [
+        { retry: 0, status: 'failed', error: { message: 'Error: falha na 1ª tentativa', location: { file: join(e2eDir, 'smoke.spec.ts'), line: 52, column: 3 } } },
+        { retry: 1, status: 'passed' },
+      ],
+    },
+  ], { expected: 0, unexpected: 0, flaky: 1, skipped: 1 }))
+  assert.equal(run.status, 0, run.stderr)
+  assert.equal(run.output, 'failed_attempts=true\n')
+  const attempts = attemptLines(run.summary)
+  assert.equal(attempts.length, 1, `só a tentativa falha do flaky; saída:\n${run.summary}`)
+  assert.match(attempts[0], /instável \[firefox-smoke\] · tentativa 1\/2 · flaky$/)
+  assert.ok(!attempts.some((line) => line.includes('pulado sem alvo')), 'teste pulado listado como tentativa')
+  assert.match(run.summary, /^- smoke\.spec\.ts › pulado sem alvo \[firefox-smoke\]$/m)
+})
+
+test('LOW-FIX-001 (QA-h): resultado interrupted conta como tentativa que falhou', () => {
+  const run = runSummary(smokeReport([{
+    title: 'interrompido',
+    line: 60,
+    status: 'unexpected',
+    results: [{ retry: 0, status: 'interrupted', error: { message: 'Error: teste interrompido' } }],
+  }], { expected: 0, unexpected: 1, flaky: 0, skipped: 0 }))
+  assert.equal(run.status, 0, run.stderr)
+  assert.equal(run.output, 'failed_attempts=true\n', 'resultado interrupted é tentativa não aprovada: failed_attempts tem de ser true (FAILED_ATTEMPT em e2e-report-summary.mjs)')
+  const attempts = attemptLines(run.summary)
+  assert.equal(attempts.length, 1, `uma linha para a tentativa interrompida; saída:\n${run.summary}`)
+  assert.match(attempts[0], / · tentativa 1\/1 · falhou$/)
+})

@@ -439,15 +439,28 @@ test('REL-FIX-006 (AC8): e2e-cross-browser sobe o rastro do Playwright quando al
 //     (`{ chave: valor }`) e a chave entre aspas;
 // (iii) `withoutComments` só remove linhas INTEIRAS de comentário: um comentário no fim de uma linha
 //     com código continua no texto (por exemplo, `continue-on-error:` num comentário de fim de linha
-//     dispara o G1; falso positivo aceito).
+//     dispara o G1; falso positivo aceito). O G2 e o G3 tiram o comentário de fim de linha (espaço +
+//     `#`) antes de comparar o valor (LOW-FIX-001, TEST-RF4-02);
+// (iv) o G5 também dispara com o texto `shell:` dentro de `run:` (falso positivo aceito, falha alto;
+//     LOW-FIX-001, TEST-RF4-02 L9);
+// (v) o G1 não lê chave com escape em aspas duplas (`"continue\x2don-error"`) nem chave complexa
+//     (`? continue-on-error`), formas que só aparecem por evasão deliberada e cuja aceitação pelo
+//     GitHub Actions NÃO foi verificada (LOW-FIX-001, TEST-RF4-03);
+// (vi) a lista de jobs em contêiner (LOW-FIX-001, TEST-RF4-01) vem de `^    container:` no ci.yml
+//     (chave sem aspas, recuo de 4 espaços; a forma em fluxo na mesma linha é lida): chave entre
+//     aspas, outro recuo ou contêiner em outro workflow não são lidos.
+
+// Jobs de um workflow (chave com 2 espaços), sem comentários de linha inteira, com o id do job.
+function workflowJobs(source: string) {
+  const text = withoutComments(source)
+  return text.slice(text.indexOf('\njobs:\n') + 1).split(/\n(?= {2}[A-Za-z0-9_-]+:\n)/).slice(1)
+    .map((job) => ({ id: job.match(/^ {2}([A-Za-z0-9_-]+):/)?.[1] ?? '?', text: job }))
+}
 
 // Passos de um workflow (`      - ` com 6 espaços, chaves com 8), sem comentários de linha inteira,
 // com o id do job. Cada passo termina na primeira linha com recuo menor que 8.
 function workflowSteps(source: string) {
-  const text = withoutComments(source)
-  const jobs = text.slice(text.indexOf('\njobs:\n') + 1).split(/\n(?= {2}[A-Za-z0-9_-]+:\n)/).slice(1)
-  return jobs.flatMap((job) => {
-    const id = job.match(/^ {2}([A-Za-z0-9_-]+):/)?.[1] ?? '?'
+  return workflowJobs(source).flatMap(({ id, text: job }) => {
     return job.split(/\n {6}- /).slice(1).map((chunk) => {
       const lines = chunk.split('\n')
       const end = lines.findIndex((line, index) => index > 0 && /^ {0,7}\S/.test(line))
@@ -545,9 +558,10 @@ test('REL-FIX-004 (G2, TEST-RF2-05 b): todo actions/checkout com persist-credent
     for (const step of steps) {
       assert.match(
         stepWith(step.text),
-        /^ {10}persist-credentials: false$/m,
+        // LOW-FIX-001 (TEST-RF4-02, L5): comentário de fim de linha (espaço + `#`) aceito; o valor continua literal.
+        /^ {10}persist-credentials: false(?:\s+#.*)?$/m,
         `.github/workflows/${file}, job ${step.job}, passo "${stepName(step.text)}": checkout sem "persist-credentials: false". `
-          + 'Acrescente "with:" / "persist-credentials: false" (literal, sem aspas); sem a chave o padrão do actions/checkout grava o token no .git/config.',
+          + 'Acrescente "with:" / "persist-credentials: false" (literal, sem aspas; o comentário no fim da linha é aceito); sem a chave o padrão do actions/checkout grava o token no .git/config.',
       )
     }
   }
@@ -560,7 +574,8 @@ test('REL-FIX-004 (G3, TEST-RF2-05 c): todo actions/setup-node fixa node-version
     if (file === 'ci.yml') assert.ok(steps.length >= 1, 'ci.yml sem nenhum actions/setup-node reconhecido (o recorte de passos quebrou?)')
     for (const step of steps) {
       const raw = stepWith(step.text).match(/^ {10}node-version:(.*)$/m)?.[1]
-      const version = raw?.trim().replace(/^(['"])(.*)\1$/, '$2')
+      // LOW-FIX-001 (TEST-RF4-02, L8): tira o comentário de fim de linha antes de comparar o valor.
+      const version = raw?.replace(/\s+#.*$/, '').trim().replace(/^(['"])(.*)\1$/, '$2')
       const where = `.github/workflows/${file}, job ${step.job}, passo "${stepName(step.text)}"`
       const howTo = `Para subir o Node, mude engines.node de web/package.json e todos os node-version dos workflows no mesmo PR (grep -rn "node-version:" .github/workflows).`
       assert.ok(version !== undefined, `${where}: setup-node sem node-version (o job usaria outro Node, no contêiner o da imagem). Acrescente node-version: '${floor}'. ${howTo}`)
@@ -602,5 +617,27 @@ test('REL-FIX-004 (G5, TEST-RF2-12): nenhum passo dos jobs em contêiner declara
         )
       }
     }
+  }
+})
+
+// LOW-FIX-001 (TEST-RF4-01, gate da REL-FIX-004): CONTAINER_JOBS era só uma lista escrita à mão, e
+// um terceiro job com `container:` ficava fora da imagem fixada, do `--user 1001`, do
+// `defaults.run.shell: bash` e do G5. Os jobs com `^    container:` (texto sem linhas de comentário)
+// são comparados com CONTAINER_JOBS nos dois sentidos. Limite declarado no item (vi) acima.
+test('LOW-FIX-001 (TEST-RF4-01): jobs com container: em ci.yml = CONTAINER_JOBS, nos dois sentidos', () => {
+  const withContainer = workflowJobs(ci).filter((job) => /^ {4}container:/m.test(job.text)).map((job) => job.id)
+  for (const id of withContainer) {
+    assert.ok(
+      CONTAINER_JOBS.includes(id),
+      `ci.yml: job ${id} tem container: e não está em CONTAINER_JOBS; acrescente-o em CONTAINER_JOBS (ci-workflows.test.ts) `
+        + '(ganha imagem, `--user 1001`, `defaults.run.shell: bash` e G5).',
+    )
+  }
+  for (const id of CONTAINER_JOBS) {
+    assert.ok(
+      withContainer.includes(id),
+      `ci.yml: job ${id} está em CONTAINER_JOBS e não tem container:. Devolva o bloco "    container:" ao job em ci.yml `
+        + '(imagem do Playwright e options: --user 1001) ou tire o id de CONTAINER_JOBS (ci-workflows.test.ts) com justificativa na story.',
+    )
   }
 })

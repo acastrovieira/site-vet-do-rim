@@ -302,7 +302,25 @@ Cada mutação com build de produção, casos REL-FIX-015 `--workers=2 --repeat-
 
 ## QA Results
 
-_Vazio até o gate do @qa._
+**Gate: CONCERNS** (@qa Quinn, 2026-12-06, iteração 1) · arquivo: `docs/qa/gates/REL-FIX-015-dialogo-de-cadastro-da-planilha-publica-fica-preso-quando-a-releitura-e-ultrapassada.yml` · base `11df9b1`, cabeça revisada `3a59650`.
+
+Refeito pelo @qa por execução (build de produção com as variáveis fictícias do CI, `next start` na 3328, Chromium headless shell 1243, `--retries=0`, `--trace off`; evidências fora do repositório em `/tmp/claude-0/s/414586641564/scratchpad/qa-b23/gate/`):
+
+| Verificação | Resultado |
+|---|---|
+| Escopo (`git diff 11df9b1 --stat`) | story, `FreeLabApp.tsx` (+21/−6), `tools-functional.spec.ts` (+348/−0, só o `import` e o bloco novo); nada em `lib/lab-free/**`, API, banco |
+| Vermelho (`FreeLabApp.tsx` de `11df9b1`, spec novo, `--repeat-each=5 --workers=1`) | AC2, AC3, AC4, AC5, AC15 e AC16 falham 5/5 cada na asserção certa; botão "Salvando com proteção…" desabilitado nas 25 falhas com gatilho; controles do AC6 5/5 |
+| Verde (HEAD, `--repeat-each=10`) | 80/80 com `--workers=1` e 80/80 com `--workers=2`, 0 instáveis; casos de 2,0 a 4,7 s |
+| Não regressão (`tools-functional` inteiro, `accessibility-keyboard`, `planilha-pdf-download`, `--repeat-each=5`) | 205/205 (41 × 5), incluindo os testes da REL-FIX-001 citados no AC10 e os dois K4/K6 |
+| Smoke das duas abas (`chromium-tablet-smoke`, `--repeat-each=5`) | 5/5 |
+| Gate da raiz | `lint` 0, `typecheck` 0, `npm test` 1174/1174 com o piso OK, `check:migrations` PASS (45) |
+| Mutações (build próprio cada, 3 repetições) | M1, M2b, M3, M4, Q1 (dashboard com `false`), Q2 (`ref` nunca atualizado), Q3 (fecha antes de esperar) e Q5 mortas; M2a equivalente por argumento; **Q4 (só o retorno de ultrapassada do `catch`, `:102`, volta a `false`) sobrevive 24/24** |
+
+Revisão de código: sem ciclo nem autoespera (a promessa devolvida é sempre de uma releitura de id maior, registrada de forma síncrona; `readAndApplySnapshot` não rejeita); desmontagem com releituras pendentes conferida por execução (sonda S3, 5/5, sem erro de console); só `handleSavePatient` e o `onSaved` do `FreeDashboard` leem o booleano, e nenhum chamador usava o `false` de ultrapassada como sinal deliberado; perda silenciosa da REL-FIX-001 intacta (`catch` dos formulários sem diff, smoke 5/5); foco sem caminho novo (por leitura).
+
+Achados: **TEST-RF15-01** (baixo, não bloqueante): o ramo "releitura do salvamento falha e a mais nova aplica" não tem teste; com a Q4 a sonda do @qa prende de novo o diálogo de exame (3/3) e impede o dashboard do paciente (3/3); HEAD passa 5/5. Instrução exata para o @dev no gate (`failOldest(n)` e um caso de exame, vermelho contra a Q4). INFO-RF15-01 (M2a equivalente), INFO-RF15-02 (rajada contínua espera a última releitura), INFO-RF15-03 (foco depois de "Tentar carregar novamente", anterior à story).
+
+Condições: **COND-RF15-01** (CI do PR verde na primeira tentativa, sem teste instável nos testes que o PR toca; B-26 do Firefox registrado e avaliado pelo rastro) e **COND-RF15-02** (TEST-RF15-01 resolvido ou aceito por escrito pelo @po). Proposta de fechamento parcial do REL-RF5-03 (gate da REL-FIX-005): parte B-23 fechada, parte B-26 aberta.
 
 ## Texto proposto para o plano
 
@@ -338,3 +356,4 @@ Não previstos (conferir no AC11 e no AC12): `FreePatientForm.tsx`, `FreeExamFor
 | 2026-12-06 | 0.1 | Rascunho criado a partir do B-23 do plano, da reprodução do @qa (50/50 e 10/10 com a releitura retida, 0/170 sem atraso) e da leitura do código em `b4c675f`. Opções A, B, C (e D como complemento), tabela de casos e linhas B-23, B-50 e B-51 propostas. Status: Draft. Decisões D1 a D6 para o @po | @sm (River) |
 | 2026-12-06 | 0.2 | Validated GO (9/10) — Status: Draft → Ready. Decisões: D1 = C + fechamento do formulário de paciente pela gravação (achado por execução: o formulário reaparecia vazio depois de "Tentar carregar novamente"); D2 = sem rede de segurança e sem B-51; D3 = B-50 à parte; D4 = AC2 a AC6 mais AC15 (cadeia) e AC16 (mais nova falha); D5 = sem guardrail de fonte; D6 = `tools-functional.spec.ts`. Corrigidas citações de linha (`FreeDashboard.tsx:60-62`, `storage.ts:328-339`, `FreeExamForm.tsx:170-181`, smoke `:118-123`) e a armadilha do AC8; AC2 e AC5 esperam o foco inicial (B-32); AC4 afirma `visibilityState`; AC13 com rodada `--workers=2` e comando de smoke corrigido; tabela de casos com 2b e casos 3/4 atualizados; seção "Validação do @po" com a sonda e os protótipos | @po (Pax) |
 | 2026-12-06 | 0.3 | Implementada com TDD — Status: Ready → InReview. Testes `7e99fb2` (8 casos REL-FIX-015; antes: gatilhos e AC16 falham 10/10 pela asserção certa, controles 10/10), correção `4b4ab6e` em `FreeLabApp.tsx` (depois: 80/80 com `--workers=1` e 80/80 com `--workers=2`); smoke das duas abas 5/5; não regressão 41/41; gate local verde (1158 testes, piso OK); mutação 4 de 5 mortas, 1 equivalente na prática. AC13 aberto até o CI do PR | @dev (Dex) |
+| 2026-12-06 | 0.4 | Gate do @qa: **CONCERNS**. Vermelho refeito (gatilhos e AC16 5/5, controles 5/5), verde 80/80 (1 worker) e 80/80 (2 workers), não regressão 205/205, smoke 5/5, gate da raiz verde (1174). Mutações: 8 de 9 mortas, M2a equivalente, Q4 sobrevive (TEST-RF15-01: ramo `catch` de ultrapassada sem teste). Condições COND-RF15-01 (CI do PR) e COND-RF15-02 (TEST-RF15-01). Status segue InReview | @qa (Quinn) |

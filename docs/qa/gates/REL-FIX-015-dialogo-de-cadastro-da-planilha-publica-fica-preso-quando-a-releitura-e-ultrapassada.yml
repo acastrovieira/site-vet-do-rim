@@ -1,0 +1,330 @@
+schema: 1
+storyId: REL-FIX-015
+story: 'REL-FIX-015'
+title: 'Planilha pública: o diálogo de cadastro (paciente e exame) não fica preso quando a releitura do salvamento é ultrapassada (B-23)'
+verdict: CONCERNS
+gate: CONCERNS
+scope: technical
+iteration: 1
+status_reason: >-
+  A correção está certa e cumpre a D1 do @po (opção C mais o fechamento do formulário de paciente pela gravação). Refeito
+  pelo @qa por execução: com o FreeLabApp.tsx de 11df9b1 e o spec novo, os casos com gatilho (AC2, AC3, AC4, AC5, AC15) e o
+  AC16 falham 5 de 5 cada pela asserção certa, com o botão "Salvando com proteção…" desabilitado nas 25 falhas dos casos
+  com gatilho; os dois controles do AC6 passam 5 de 5. Em HEAD, os 8 casos novos passam 80/80 com --workers=1 e 80/80 com
+  --workers=2 (--repeat-each=10, --retries=0); não regressão 205/205 (41 testes × 5) e smoke das duas abas 5/5; gate da
+  raiz verde (lint 0, typecheck 0, npm test 1174/1174 com o piso OK, check:migrations PASS). Mutações: 8 de 9 executadas
+  morrem; a M2a do @dev é equivalente por argumento conferido no código. Um achado não bloqueante decide o CONCERNS:
+  o retorno de "ultrapassada" do ramo catch (FreeLabApp.tsx:102), alterado por esta story, não tem teste; a mutação Q4
+  (só esse retorno volta a false) passa nos 8 casos (24/24) e, na sonda do @qa, prende de novo o diálogo de exame e
+  impede o dashboard do paciente (TEST-RF15-01). Em HEAD a sonda passa 15/15. AC13 depende do CI do PR (COND-RF15-01).
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-06T22:39:00Z'
+base: 11df9b1
+head: '3a59650 (correção em e4bd7e4; o commit deste gate vem depois)'
+branch: 'local/b23 (worktree wt-b23, sem push, sem PR)'
+commits_reviewed: >-
+  bbecb97 (story validada pelo @po, GO 9/10), f986f09 (8 casos E2E, vermelhos antes da correção), e4bd7e4 (correção em
+  FreeLabApp.tsx) e 3a59650 (docs do @dev). Base do diff: 11df9b1 (origin/main depois do PR #74).
+story_status_transition: >-
+  Continua InReview. O orquestrador põe Done depois do merge, com o CI do PR (AC13, COND-RF15-01) e a decisão sobre o
+  TEST-RF15-01 registrados.
+
+environment:
+  build: >-
+    next build (Next.js 16.4.5, Turbopack) em web/ do worktree com as variáveis fictícias do job "Build" do CI
+    (NEXT_PUBLIC_SUPABASE_URL=https://example.supabase.co e a chave anon placeholder); um build por variante
+    (vermelho, cada mutação, HEAD).
+  servidor: 'next start --hostname localhost --port 3328, subido e derrubado por script fora do repositório; porta 3328 livre ao fim (curl devolve 000).'
+  navegador: >-
+    Chromium headless shell 1243 por executablePath numa config descartável fora do repositório
+    (qa-b23/gate/pw.gate.config.ts, cópia da forma da config do @dev, porta 3328, trace off, expect 10 s, teste 30 s).
+    Playwright 1.61.1 do web/node_modules; Node 22.23.5. Sem Firefox nem WebKit locais; nenhum playwright install.
+  carga: >-
+    Máquina compartilhada com outros agentes (4 CPUs, carga média entre 1,4 e 2,3 durante as rodadas). Nenhum teste
+    sensível a tempo falhou em HEAD, então não houve repetição isolada a registrar.
+  evidencias: >-
+    Fora do repositório, em /tmp/claude-0/s/414586641564/scratchpad/qa-b23/gate/: red-w1.*, green-w1.*, green-w2.*,
+    naoreg.*, smoke.*, mut-<M>.* (json, log e resumo .sum), probe/qa-rf15.spec.ts e probe-*.sum, build-*.log, lint.log,
+    typecheck.log, npm-test.log, migrations.log, test-results-red/ (error-context.md das 30 falhas do vermelho). Podem
+    sumir com a limpeza do ambiente. Dados fictícios ("Pet Sonda", "Rex E2E").
+
+diff_scope:
+  arquivos: >-
+    git diff 11df9b1 --stat (antes deste gate): a story (+340), web/src/components/ferramentas/lab-free/FreeLabApp.tsx
+    (+21/−6) e web/tests/e2e/tools-functional.spec.ts (+348/−0). Nada em web/src/lib/**, web/src/app/api/**, supabase/,
+    web/tests/e2e-groups.json nem web/package.json (git diff --name-only vazio nesses caminhos).
+  spec: >-
+    Só acréscimos: uma linha de import de createFreePatient no topo e o bloco "REL-FIX-015 diálogo de cadastro com a
+    releitura ultrapassada" no fim. Nenhuma linha removida (numstat 348/0); nenhum teste existente tocado. Sem
+    waitForTimeout, setTimeout, skip, fixme ou timeout novo no bloco.
+  producao: >-
+    Um arquivo. latestRefreshRef (useRef<Promise<boolean> | null>); o corpo antigo de refreshPatients virou
+    readAndApplySnapshot(requestId, source) com os dois retornos de "ultrapassada" (:69 e :102) devolvendo
+    latestRefreshRef.current ?? false; refreshPatients (não async) incrementa o contador, chama readAndApplySnapshot e
+    guarda a promessa no ref antes de devolvê-la; handleSavePatient chama setShowForm(false) sempre depois de
+    await refreshPatients() e só seleciona o paciente e abre o dashboard com true. Nenhum texto visível, log ou chave
+    de armazenamento novo. FreePatientForm, FreeExamForm, FreeDashboard e FreePatientList sem diff.
+
+red_before_fix:
+  metodo: >-
+    git checkout 11df9b1 -- FreeLabApp.tsx (spec de HEAD), build próprio, casos REL-FIX-015 com --project=chromium
+    --workers=1 --repeat-each=5 --retries=0. Arquivo restaurado com git checkout HEAD depois (git status limpo).
+  resultado: 'exit 1; 30 falhas, 10 passagens, 0 instáveis (red-w1.sum).'
+  casos:
+    - { caso: 'AC2 focus', resultado: 'falha 5/5', ponto: 'toBeHidden do diálogo "Novo Paciente" (recebido visible)' }
+    - { caso: 'AC3 storage', resultado: 'falha 5/5', ponto: 'idem' }
+    - { caso: 'AC4 visibilitychange', resultado: 'falha 5/5', ponto: 'idem; a pré-condição visibilityState = visible passou nas 5' }
+    - { caso: 'AC5 exame focus', resultado: 'falha 5/5', ponto: 'toBeHidden do diálogo "Adicionar Exame Laboratorial"' }
+    - { caso: 'AC15 cadeia', resultado: 'falha 5/5', ponto: 'toBeHidden final (o meio do caso passou)' }
+    - { caso: 'AC16 mais nova falha', resultado: 'falha 5/5', ponto: 'toHaveCount(0) do diálogo depois de "Tentar carregar novamente" (o diálogo voltou vazio)' }
+    - { caso: 'AC6 controle paciente', resultado: 'passa 5/5' }
+    - { caso: 'AC6 controle exame', resultado: 'passa 5/5' }
+  evidencia_do_botao: >-
+    error-context.md com "Salvando com proteção…" em 25 de 25 falhas dos casos com gatilho (botões "Fechar cadastro de
+    paciente", "Salvando com proteção…" e "Cancelar" [disabled]); no AC16, dialog "Novo Paciente" de novo aberto com
+    "Nome do Pet (obrigatório)" [active] por cima da lista que já tem "Abrir paciente Pet Sonda".
+
+green_after_fix:
+  workers_1: 'HEAD, --workers=1 --repeat-each=10 --retries=0: 80/80, 0 instáveis (green-w1.sum).'
+  workers_2: 'HEAD, --workers=2 --repeat-each=10 --retries=0: 80/80, 0 instáveis (green-w2.sum).'
+  tempos_s:
+    - { caso: AC2, w1: '2,0–3,0', w2: '2,4–2,9' }
+    - { caso: AC3, w1: '2,3–2,8', w2: '2,3–2,9' }
+    - { caso: AC4, w1: '2,6–2,8', w2: '2,6–2,9' }
+    - { caso: AC5, w1: '3,2–4,7', w2: '3,3–4,7' }
+    - { caso: 'AC6 paciente', w1: '2,4–2,8', w2: '2,1–2,9' }
+    - { caso: 'AC6 exame', w1: '3,6–4,7', w2: '3,5–4,4' }
+    - { caso: AC15, w1: '2,2–2,7', w2: '2,4–2,8' }
+    - { caso: AC16, w1: '2,5–2,8', w2: '2,3–2,8' }
+
+nao_regressao:
+  e2e: >-
+    tools-functional.spec.ts inteiro, accessibility-keyboard.spec.ts e planilha-pdf-download.spec.ts, chromium,
+    --workers=2 --repeat-each=5 --retries=0: 205/205 (41 testes × 5), 0 instáveis (naoreg.sum). Entre eles, 5/5 cada:
+    "free lab spreadsheet creates a patient dashboard", "free lab keeps the form open when local storage is
+    unavailable", "free lab preserves corrupt local data and blocks unsafe mutations", os dois "K4/K6" (diálogo de
+    paciente e de exame) e "gera e baixa o PDF da tabela evolutiva".
+  smoke_duas_abas: >-
+    cross-browser-smoke.spec.ts, chromium-tablet-smoke, -g "free lab prevents silent loss when two tabs save the same
+    revision" --workers=1 --repeat-each=5 --retries=0: 5/5, 2,4–2,6 s (smoke.sum). É o único E2E do CONFLICT da
+    REL-FIX-001.
+  unitarios: 'npm test da raiz 1174/1174, incluindo tests/unit/lab-free-cache-entre-abas.test.ts inteiro (REL-FIX-001 e REL-FIX-008 T1 a T8); storage.ts sem diff.'
+
+mutations:
+  metodo: >-
+    Script próprio do @qa (qa-b23/gate/mut.py e mut.sh): cada mutação aplicada sobre HEAD, build de produção, next start
+    na 3328, casos REL-FIX-015 com --workers=2 --repeat-each=3 --retries=0, arquivo restaurado com git checkout -- e
+    git status limpo ao fim. 3 execuções por caso (24 por mutação).
+  tabela:
+    - { id: M1, mutacao: 'os dois retornos de ultrapassada voltam a false', resultado: MORTA, quem_mata: 'AC2, AC3, AC4 (dashboard "Pet Sonda" não abre), AC5 (diálogo de exame preso), AC15 (fecha antes da hora): 3/3 cada; AC6 e AC16 passam' }
+    - { id: M2a, mutacao: 'promessa guardada depois de uma microtarefa (do @dev)', resultado: 'EQUIVALENTE (não reexecutada pelo @qa)', quem_mata: 'ninguém; ver INFO-RF15-01' }
+    - { id: M2b, mutacao: 'promessa guardada só quando a leitura resolve (.then)', resultado: MORTA, quem_mata: 'AC15 3/3 (diálogo some antes da hora), AC16 3/3 (abre o dashboard em vez da lista)' }
+    - { id: M3, mutacao: 'setShowForm(false) só quando applied', resultado: MORTA, quem_mata: 'AC16 3/3 (o diálogo volta depois de "Tentar carregar novamente")' }
+    - { id: M4, mutacao: 'os dois retornos de ultrapassada devolvem true na hora (opção A)', resultado: MORTA, quem_mata: 'AC15 3/3, AC16 3/3' }
+    - { id: Q1, mutacao: 'handleSavePatient abre o dashboard mesmo com applied false', resultado: MORTA, quem_mata: 'AC16 3/3 (lista não aparece depois de recarregar os dados)' }
+    - { id: Q2, mutacao: 'latestRefreshRef nunca atualizado (sempre null, cai no ?? false)', resultado: MORTA, quem_mata: 'AC2, AC3, AC4, AC5, AC15 3/3 cada' }
+    - { id: Q3, mutacao: 'setShowForm(false) antes de esperar a releitura', resultado: MORTA, quem_mata: 'AC15 3/3 (diálogo some antes da releitura mais recente)' }
+    - { id: Q4, mutacao: 'só o retorno de ultrapassada do catch (:102) volta a false', resultado: 'SOBREVIVEU (24/24)', quem_mata: 'nenhum caso do spec; morta pela sonda do @qa (S1 3/3, S2 3/3); ver TEST-RF15-01' }
+    - { id: Q5, mutacao: 'só o retorno de ultrapassada do sucesso (:69) volta a false', resultado: MORTA, quem_mata: 'AC2, AC3, AC4, AC5, AC15 3/3 cada' }
+  placar: '8 de 9 executadas mortas pelo spec; Q4 sobrevive (lacuna de teste real, não equivalente); M2a equivalente por argumento.'
+
+probe_qa:
+  arquivo: 'qa-b23/gate/probe/qa-rf15.spec.ts (fora do repositório; reaproveita os helpers do bloco REL-FIX-015 lidos do spec, mais failOldest(n), que rejeita as n chamadas retidas mais antigas e libera as demais).'
+  casos:
+    - { id: S1, roteiro: 'exame: fila 2, focus, fila 4, failOldest(2) (a releitura do salvamento falha, a mais nova aplica)', head: 'passa 5/5', Q4: 'falha 3/3 (diálogo de exame preso)' }
+    - { id: S2, roteiro: 'paciente: mesmo roteiro', head: 'passa 5/5', Q4: 'falha 3/3 (dashboard "Pet Sonda" não abre)' }
+    - { id: S3, roteiro: 'paciente: fila 2, focus, fila 4, navegação no cliente por um link do cabeçalho (FreeLabApp desmontado, mesmo documento), release(), espera as chamadas resolverem', head: 'passa 5/5: nenhum console.error nem pageerror; 1 paciente ao voltar à planilha', Q4: 'falha 3/3 por contagem da própria sonda (5 chamadas liberadas em vez de 4; corrigida para >= 4 antes da rodada em HEAD)' }
+
+code_review:
+  promessa_e_ciclo: >-
+    Sem ciclo nem autoespera, conferido no código. Uma releitura só devolve latestRefreshRef.current quando
+    requestId !== refreshRequestRef.current, e essa verificação vem depois do primeiro await (getFreeLabSnapshot). O
+    contador só cresce, e quem o incrementou registrou a sua promessa no ref de forma síncrona, na mesma pilha
+    (readAndApplySnapshot roda até o primeiro await e devolve; a retomada de um await é sempre microtarefa, nunca
+    síncrona). Logo a promessa devolvida é de uma releitura de id maior; a mais recente nunca se devolve a si mesma,
+    e a cadeia termina na última releitura (finita para um número finito de gatilhos; sob rajada contínua dura o que
+    a rajada durar, como a D1 aceitou). readAndApplySnapshot não rejeita: todo o corpo está no try/catch e o catch só
+    chama setters e storageErrorCopy, que não lançam. O ?? false só serviria se não houvesse promessa registrada, o
+    que não acontece depois de uma ultrapassagem.
+  desmontagem: >-
+    Por execução (S3, 5/5): desmontar o FreeLabApp com duas releituras retidas, uma ultrapassada, e liberá-las depois
+    não gera console.error nem pageerror; o registro fica gravado 1 vez. A cadeia não cria timer nem ouvinte; os
+    setState tardios caem num componente desmontado, sem efeito no React 19. O handleSavePatient pendente também
+    resolve sem efeito visível.
+  chamadores: >-
+    Procurados todos (grep de refreshPatients, onRefresh, refreshExams, onExamsChange em lab-free/). Só dois usam o
+    booleano: handleSavePatient (FreeLabApp.tsx:166) e o onSaved do FreeDashboard (:249, if (await refreshExams())
+    closeExamForm()). Os demais ignoram o valor: FreePatientList.tsx:92 e :106, FreePatientForm.tsx:119,
+    FreeExamForm.tsx:179, FreeEvolutionTable.tsx:55, :62, :75 e :88, e os void refreshPatients() do próprio app. Nenhum
+    chamador tratava o false de "ultrapassada" como sinal deliberado para não agir: nos dois que leem o valor, o false
+    era o defeito. A mudança de comportamento é que, ao ser ultrapassado, o chamador passa a esperar a releitura mais
+    recente (milissegundos) e então age com o estado dela, que foi lido depois da gravação (o contador só cresce), ou
+    vê a tela bloqueante se ela falhar. Se outra aba excluiu o paciente nesse meio-tempo, aparece o alerta de excluído,
+    que é o comportamento já existente e correto (caso 10 da story).
+  caminho_do_exame: >-
+    Tinha o mesmo defeito (vermelho AC5 5/5) e é corrigido pela mudança em refreshPatients, sem tocar no FreeDashboard:
+    o onSaved recebe true quando a mais recente aplica (AC5 verde 80/80 somando as duas rodadas). O ramo em que a
+    releitura do salvamento falha e a mais nova aplica também é corrigido (S1 5/5), mas sem teste no spec
+    (TEST-RF15-01).
+  perda_ou_duplicacao: >-
+    AC8 conferido em todos os 8 casos (recarrega e lê a chave v2: 1 paciente, e 1 exame nos casos de exame; lista com
+    um só "Abrir paciente"). O segundo caminho de duplicata (diálogo vazio de volta depois de "Tentar carregar
+    novamente") está fechado: AC16 vermelho 5/5 antes, verde 80/80 depois, e a M3 morre nele.
+  perda_silenciosa: >-
+    Intacta. handleSavePatient e onSaved só são chamados depois de savePatient/saveExam resolverem (FreePatientForm.tsx
+    :108-109); se a gravação lança (CONFLICT, erro bloqueante, WRITE_FAILED), o catch dos formulários, sem diff, cuida
+    e o formulário não fecha. Por execução: smoke das duas abas 5/5 e "keeps the form open when local storage is
+    unavailable" 5/5.
+  acessibilidade: >-
+    Por leitura, sem caminho novo de foco. No sucesso, setShowForm(false) e setView('dashboard') vão no mesmo lote
+    depois do await, como antes; o desmonte do diálogo devolve o foco pelo useAccessibleDialog (acionador se ainda
+    conectado, senão o fallback), igual ao caminho normal. Na falha, a tela bloqueante desmonta o diálogo e o efeito de
+    storageStatus foca o alerta "Dados locais protegidos", também como antes; setShowForm(false) depois disso não
+    monta nem desmonta nada. K4/K6 5/5. Não medido por execução: para onde vai o foco depois de "Tentar carregar
+    novamente" (comportamento anterior à story, não alterado).
+
+test_quality:
+  mecanismo: >-
+    Fiel ao produto. A retenção do digest só arma no setItem da chave v2 (o commit da gravação) e o que fica retido é a
+    releitura do salvamento: a fila chega a exatamente 2 (os dois sha256 em Promise.all de fingerprintLegacy) e a 4
+    depois do gatilho. A ordem forçada (gatilho entre o commit e a aplicação da releitura) é possível no produto, só
+    rara: a janela é a do digest assíncrono (relatório anterior do @qa: 0/170 sem atraso, 50/50 com retenção). O digest
+    real é chamado ao liberar; failNewest rejeita com DOMException, que o sha256 converte em UNAVAILABLE, como uma falha
+    real do navegador. A retenção é instalada por teste (addInitScript dentro do caso) e morre com o contexto.
+  instabilidade: >-
+    Risco baixo. Nenhuma espera fixa; todas as esperas são expect.poll ou expect com condição (timeout de 10 s da
+    config). 0 falhas em 160 rodadas dos casos novos (w1 e w2) e 40 da não regressão. Pontos frágeis conhecidos:
+    (1) as contagens exatas 2 e 4 quebram se um focus ou visibilitychange real chegar no meio do caso; no headless não
+    ocorreu em 200 execuções do @qa e falharia com mensagem clara, não com falso verde; (2) o AC4 depende de
+    visibilityState = visible, afirmado antes do disparo; (3) no AC15 o toBeVisible do meio passa na hora (não espera o
+    fechamento indevido); a robustez vem do MutationObserver consultado no fim, e as três mutações do tipo (M2b, M4, Q3)
+    morreram 3/3 exatamente nesse passo. Os casos novos rodam só no projeto chromium ("E2E Public"); os smokes
+    cross-browser não mudaram, mas exercitam o componente alterado no teste das duas abas.
+
+seven_checks:
+  1_requisitos: 'OK com ressalva. AC1 a AC12, AC14 a AC16 com evidência própria; AC13 depende do CI do PR (COND-RF15-01).'
+  2_padroes: 'OK. Diff pequeno, comentado, sem dependência nova; lint e typecheck verdes; commits de teste, correção e docs separados.'
+  3_testes: 'CONCERNS. 8 casos com vermelho e verde refeitos e mutação forte (8 de 9 mortas); o retorno do catch (:102) ficou sem teste (TEST-RF15-01).'
+  4_regressoes: 'OK. 205/205 na não regressão, smoke das duas abas 5/5, npm test 1174/1174.'
+  5_desempenho: 'OK. Só a espera da releitura mais recente (milissegundos) quando há ultrapassagem; nenhum timer, ouvinte ou leitura a mais.'
+  6_seguranca: 'OK. Nenhum log, chave de armazenamento, texto ou dado novo; nada em lib/lab-free/**, API, banco ou migration; dados de teste fictícios.'
+  7_documentacao: 'OK. Story com Medições, Dev Agent Record, File List e Change Log; números do @dev conferem com os do @qa na mesma ordem de grandeza.'
+
+ac_trace:
+  AC1: 'ATENDIDO. Vermelho refeito pelo @qa (5 repetições; o @dev registrou 10): gatilhos e AC16 falham 5/5 na asserção certa, controles 5/5 (red_before_fix).'
+  AC2: 'ATENDIDO. Verde 20/20 (w1 + w2); fila 2 e 4 afirmadas; sem alerta de excluído (MutationObserver).'
+  AC3: 'ATENDIDO. Verde 20/20.'
+  AC4: 'ATENDIDO. Verde 20/20; pré-condição visibilityState afirmada no caso.'
+  AC5: 'ATENDIDO. Verde 20/20; "Ureia" na tabela; 1 exame depois de recarregar.'
+  AC6: 'ATENDIDO. Controles 5/5 antes e 20/20 depois, cada.'
+  AC7: 'ATENDIDO. Retenção por sinal no addInitScript de cada caso, release/releaseN/failNewest e settled; sem waitForTimeout (test_quality).'
+  AC8: 'ATENDIDO. Recarrega e conta 1 paciente (e 1 exame) em todos os casos; console.error e pageerror coletados e vazios.'
+  AC9: 'ATENDIDO. Nenhuma asserção sobre "Dados atualizados em outra aba".'
+  AC10: 'ATENDIDO no Chromium local (nao_regressao); a parte dos três navegadores do smoke fica para o CI (COND-RF15-01).'
+  AC11: 'ATENDIDO. Ver diff_scope.producao; os catch dos formulários ficam idênticos (arquivos sem diff).'
+  AC12: 'ATENDIDO. Ver diff_scope.arquivos (mais este gate).'
+  AC13: 'PARCIAL. Parte local cumprida pelo @qa (gate da raiz, E2E da planilha, 10 de 10 w1 e w2, smoke 5/5, tempos registrados). CI do PR pendente (COND-RF15-01).'
+  AC14: 'ATENDIDO. Nada em src/lib/**; npm test com "Piso de cobertura: OK."'
+  AC15: 'ATENDIDO. Verde 20/20; distingue C de A: M4 (opção A) e M2b morrem nele.'
+  AC16: 'ATENDIDO. Verde 20/20; M2b, M3, M4 e Q1 morrem nele.'
+
+issues:
+  - id: TEST-RF15-01
+    severity: low
+    category: tests
+    owner: '@dev'
+    blocking: false
+    status: open
+    description: >-
+      O retorno de "ultrapassada" no catch de readAndApplySnapshot (FreeLabApp.tsx:102), alterado por esta story, não tem
+      teste. Cenário: a releitura do salvamento falha (por exemplo BUSY ou UNAVAILABLE) depois de ter sido ultrapassada
+      por uma releitura que aplica. A mutação Q4 (só esse retorno volta a false) passa nos 8 casos (24/24); na sonda do
+      @qa ela prende de novo o diálogo de exame (S1 3/3) e impede o dashboard do paciente (S2 3/3). HEAD passa a sonda
+      5/5 em cada caso. A correção está certa; falta a trava contra regressão nesse ramo.
+    instruction_for_dev: >-
+      No bloco "REL-FIX-015 ..." de web/tests/e2e/tools-functional.spec.ts, acrescentar ao RereadHold um comando
+      failOldest(n) (desarma, rejeita as n chamadas retidas mais antigas com a mesma DOMException e libera as demais pelo
+      digest real) e um caso de exame: createFreePatient, fillUreiaExam, armOnCommit, "Salvar Exame", expectHeld 2,
+      fireTrigger focus, expectHeld 4, failOldest(2); então o diálogo "Adicionar Exame Laboratorial" fica oculto, "Ureia"
+      aparece na tabela, o alerta "Dados locais protegidos" não aparece, expectSingleRecordAfterReload('Rex E2E', 1) e
+      nenhum erro de console. Opcional: o mesmo roteiro para paciente com expectPatientDashboardWithoutStaleState.
+      Provar que o caso falha com a Q4 (FreeLabApp.tsx:102 devolvendo false) e passa em HEAD, com --repeat-each=10
+      --retries=0. Não mexer em web/src/. Alternativa, decisão do @po: aceitar por escrito e abrir linha própria.
+  - id: INFO-RF15-01
+    severity: info
+    category: tests
+    owner: '@qa'
+    blocking: false
+    status: closed
+    description: >-
+      M2a (promessa guardada depois de uma microtarefa) é equivalente, por argumento conferido no código. A ultrapassagem
+      só é detectada na retomada do await de getFreeLabSnapshot, e toda leitura passa por sha256 → crypto.subtle.digest
+      (storage.ts:334), cuja resolução chega em tarefa nova; antes disso a microtarefa que registra a promessa já rodou.
+      A única leitura sem digest é com crypto.subtle ausente (storage.ts:329), que rejeita em microtarefas; mesmo aí, uma
+      releitura iniciada numa tarefa anterior esgota a sua cadeia de microtarefas antes de outra releitura começar, e o
+      código não tem duas chamadas de refreshPatients na mesma pilha síncrona. Pior caso teórico da M2a: a ultrapassada
+      se devolveria a si mesma e a promessa rejeitaria com TypeError de cadeia, caindo no catch do formulário (mensagem
+      de erro, sem diálogo preso). Não reexecutada pelo @qa.
+  - id: INFO-RF15-02
+    severity: info
+    category: reliability
+    owner: '@po'
+    blocking: false
+    status: accepted
+    description: >-
+      Sob uma rajada contínua de focus, visibilitychange ou storage, o diálogo espera a última releitura da rajada, como
+      a D1 aceitou. O botão continua "Salvando com proteção…" nesse intervalo. Não medido; sem ação.
+  - id: INFO-RF15-03
+    severity: info
+    category: accessibility
+    owner: '@ux-design-expert'
+    blocking: false
+    status: accepted
+    description: >-
+      Depois de "Tentar carregar novamente" na tela "Dados locais protegidos", o alerta focado sai da árvore e o foco não
+      é levado a um ponto definido (provavelmente o body). Comportamento anterior a esta story, que agora também vale
+      para quem caiu nessa tela logo depois de salvar (AC16). Por leitura, não medido. Candidato a linha própria se o
+      @ux-design-expert julgar relevante.
+
+conditions:
+  - id: COND-RF15-01
+    texto: >-
+      CI do PR verde na primeira tentativa, sem teste instável nem repetido nos testes que o PR toca: os 8 casos
+      REL-FIX-015 e os demais de tools-functional.spec.ts no "E2E Public", e o "free lab prevents silent loss when two
+      tabs save the same revision" nos três "E2E Smoke" (Chromium tablet, Firefox, WebKit). O @devops registra o run,
+      as contagens e as repetições. Se o teste das duas abas do Firefox repetir ou estourar (B-26), registrar o run e o
+      rastro e avaliar se o PR tocou o caminho: o PR muda o que acontece depois de uma releitura ultrapassada (espera a
+      mais recente), o que alcança o await onRefresh() do catch de CONFLICT da aba perdedora. Um estouro de 60 s no
+      clique ou na espera da aba vencedora, com o mesmo perfil do B-26 anterior a esta story, não é atribuído ao PR sem
+      leitura do rastro; falha de asserção sobre o alerta de conflito ou o rascunho volta ao @qa.
+  - id: COND-RF15-02
+    texto: >-
+      TEST-RF15-01 resolvido antes do merge (caso novo do @dev com o vermelho contra a Q4 registrado, conferido pelo @qa)
+      ou aceito por escrito pelo @po com linha própria no plano. Sem uma das duas, o gate continua CONCERNS e não vira
+      PASS.
+
+closure_proposals:
+  - gate: 'docs/qa/gates/REL-FIX-005-smoke-das-duas-abas-escolhe-a-aba-perdedora-sem-esperar.yml'
+    issue: REL-RF5-03
+    proposta: >-
+      Fechamento parcial, depois do merge e com COND-RF15-01 cumprida: a parte "B-23 (hipótese de produto)" fica
+      resolvida pela REL-FIX-015 (diálogo de cadastro preso com a releitura ultrapassada reproduzido 5/5 por caso antes e
+      corrigido 80/80 e 80/80 depois). A parte "B-26 (inventário)" continua aberta: esta story não mexe no estouro do
+      Firefox no smoke das duas abas. Texto sugerido para o @devops anexar ao gate de origem (sem editar a entrada
+      original): "REL-RF5-03: parte B-23 FECHADA pela REL-FIX-015 (PR #<n>, merge <sha>); parte B-26 segue aberta."
+
+not_executed:
+  - 'CI do PR (AC13 parte remota, COND-RF15-01): sem PR.'
+  - 'Firefox e WebKit: não há navegadores locais.'
+  - 'M2a: não reexecutada; julgada equivalente por argumento (INFO-RF15-01).'
+  - 'Vermelho com 10 repetições: o @qa fez 5 por caso (pedido mínimo da missão); as 10 são do @dev.'
+  - 'Foco depois de "Tentar carregar novamente" e foco ao fechar nos caminhos novos: só por leitura (INFO-RF15-03).'
+  - 'Aparelho lento e eventos reais de foco ou de aba (só sintéticos e storage sintético).'
+  - 'npm run check:predeploy completo: substituído pelos quatro comandos da raiz e pelos E2E da planilha contra o build de produção.'
+  - 'CodeRabbit: CLI só no WSL do dono, indisponível aqui. Diagnóstico SYNAPSE e checklist-runner: fora da missão; não executados.'
+
+next_steps:
+  - '@dev: TEST-RF15-01 pela instruction_for_dev (ou o @po aceita por escrito; COND-RF15-02).'
+  - '@qa: conferir o caso novo (vermelho contra a Q4, verde 10 de 10) e atualizar este gate.'
+  - '@devops: PR só da B-23 depois disso; registrar o CI pela COND-RF15-01 e aplicar o closure_proposals.'
+  - 'Orquestrador: depois do merge, Status → Done, AC13 no Change Log, linhas B-23 e B-50 do plano pelo texto proposto na story.'

@@ -19,6 +19,7 @@ async function expectStableViewport(page: import('@playwright/test').Page) {
 
 test.describe('public cross-browser smoke', () => {
   test('core routes render without horizontal overflow', async ({ page }) => {
+    if (test.info().retry === 0) throw new Error('sabotagem REL-FIX-007: só na 1ª tentativa')
     test.setTimeout(60_000)
     const routes = [
       { path: '/', heading: /Nefrologia|Urologia/i },

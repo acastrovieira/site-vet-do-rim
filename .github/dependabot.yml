@@ -29,6 +29,9 @@ updates:
         update-types:
           - minor
           - patch
+        # REL-FIX-010: PR próprio; troca da imagem do CI em docs/runbooks/atualizacao-playwright-ci.md
+        exclude-patterns:
+          - "@playwright/test"
 
   - package-ecosystem: npm
     directory: /.aiox-core

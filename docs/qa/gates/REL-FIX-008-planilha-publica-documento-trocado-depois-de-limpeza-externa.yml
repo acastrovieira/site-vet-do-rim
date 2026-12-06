@@ -2,11 +2,19 @@ schema: 1
 storyId: REL-FIX-008
 story: 'REL-FIX-008'
 title: 'Planilha pública: aba com cópia anterior à limpeza não grava por cima do documento novo (REL-RF1-06, item B-12)'
-verdict: CONCERNS
-gate: CONCERNS
+verdict: PASS
+gate: PASS
 scope: technical
-iteration: 1
+iteration: 2
 status_reason: >-
+  Iteração 2 (2026-12-06, HEAD adddb47): CONCERNS → PASS. A iteração 1 deu CONCERNS só por dois achados low
+  (TEST-RF8-01 e REL-RF8-02). TEST-RF8-01 está fechado: o @dev acrescentou T7 e T8 (f210497, só no arquivo de teste,
+  +63/-0; storage.ts sem diff contra 493b02b), e o @qa reaplicou as mutações: Q3, Q4 e Q5 morrem em T7, Q8 morre em
+  T8. REL-RF8-02 foi aceito pelo @po como resíduo (v), low, com condição de reabertura escrita na story. PROC-RF8-03
+  foi aceito pelo @po (AC1 com texto ajustado e marcado). Não sobra achado de código ou de teste aberto. Ficam abertos
+  só itens de processo e de merge, que não são do @qa: REQ-RF8-04 (orquestrador) e AC5.5 (CI do PR, condição de
+  merge com o orquestrador). Arquivo 24/24 em 10/10 execuções; npm test 1033/1033; lint 0; typecheck 0.
+status_reason_iteracao_1: >-
   A correção (regra A + A2) faz o que a story pede e o @qa reproduziu tudo sem usar os registros do @dev. Com o
   storage.ts da base, T1, T1b, T2 e T3 falham 10/10 pela asserção "gravação do documento novo perdida em silêncio".
   Com a correção, o arquivo passa 22/22 em 20/20 execuções. M1 a M8 morrem, cada uma no teste previsto. No Chrome for
@@ -18,15 +26,51 @@ status_reason: >-
   perda, que exige duas trocas manuais do armazenamento em outra aba (sonda S8). Há ainda o desvio de processo do
   AC1 (PROC-RF8-03) e o literal do AC8 (REQ-RF8-04). AC5.5 depende do CI do PR.
 reviewer: 'Quinn (@qa)'
-updated: '2026-12-06T13:09:04Z'
+updated: '2026-12-06T13:22:04Z'
 base: 0883953
-head: 198ccb8
+head: adddb47
+head_iteracao_1: 198ccb8
 commit_codigo: 493b02b
+commit_teste_ac10: f210497
 branch: 'local/b12 (sem push, sem PR)'
 story_status_transition: >-
   [AUTO-DECISION] A story está InProgress. A missão limita o @qa à seção QA Results. Não mudei o Status nem marquei
   checkbox de AC. Recomendo ao @po marcar o AC1 com a evidência de red_before (ver PROC-RF8-03). O AC5 fica aberto
   até o CI do PR (AC5.5).
+
+story_status_iteracao_2: 'Status continua InProgress (falta o AC5.5). O @qa não mudou Status nem checkbox.'
+
+iteration_2_ac10:
+  escopo: >-
+    git diff 0cfebd2 adddb47 --stat: só web/tests/unit/lab-free-cache-entre-abas.test.ts (+63/-0, numstat "63 0") e a
+    story. git diff 493b02b adddb47 -- web/src/lib/lab-free/storage.ts: vazio. Nenhuma linha removida no teste.
+    Nenhum skip, only, todo ou fixme nas linhas acrescentadas.
+  leitura_T7_T8: >-
+    T7 e T8 são um test(...) cada e afirmam comportamento: pré-condição de um único marcador de A; a cada valor (T7:
+    ilegível, sem documentId, documentId número, documentId nulo, JSON null, número, array) assert.doesNotThrow em
+    tabA.deliver() e locks.isHeld do marcador próprio; a cada chave (T8: vetdorim_free_patients,
+    vetdorim_free_state_v1, chave alheia) o marcador continua de pé. As mensagens nomeiam o valor ou a chave que
+    falhou. deliver() chama o ouvinte de forma síncrona, por isso o doesNotThrow pega a exceção (confirmado pela Q3).
+  mutacoes: >-
+    Script do @qa (qa-b12/mut/run.mjs), copiado com saída para outro diretório, uma execução do arquivo por mutação,
+    storage.ts restaurado ao fim; git diff --quiet HEAD depois. Q3 (sem try): MORTA em T7, 23/24, "Got unwanted
+    exception: o ouvinte de storage lançou exceção com newValue ilegível". Q4 (não texto conta como diferente): MORTA
+    em T7, 23/24, "marcador próprio solto com newValue sem documentId na chave v2". Q5 (ilegível solta): MORTA em T7,
+    23/24, "marcador próprio solto com newValue ilegível na chave v2". Q8 (A2 para qualquer chave): MORTA em T8, 23/24,
+    "marcador próprio solto por evento da chave vetdorim_free_patients". Controles: M1 MORTA (T1, T1b, T2, T3; 20/24),
+    M7 MORTA (T6; 23/24), M8 MORTA (:663, REL-FIX-001 "gravação normal de outra aba"; 23/24): os mesmos casos da
+    iteração 1.
+  verde: 'Arquivo, 10 execuções na HEAD adddb47: 10/10 com tests 24, pass 24, fail 0, cancelled 0, skipped 0, todo 0.'
+  base: >-
+    Extra (aceite 1 do AC10): storage.ts da base 0883953 com os testes da HEAD, 10 execuções: 10/10 com pass 20, fail
+    4, sempre T1, T1b, T2 e T3; T7 e T8 passam (são guardas). storage.ts restaurado com git checkout; git status vazio.
+  gates: >-
+    npm test (raiz): tests 1033, pass 1033, fail 0, cancelled 0, skipped 0, todo 0; "Piso de cobertura: OK.". npm run
+    lint: exit 0. npm run typecheck: exit 0.
+  nao_refeito_na_iteracao_2: >-
+    M2 a M6, M8b, Q1, Q2, Q6, Q7 e Q9 (o storage.ts não mudou; a tabela do @dev na story as dá como mortas, e a Q2 como
+    viva e equivalente); vias no Chrome e E2E das duas abas (sem mudança em código de produção).
+  git_status_final: 'Vazio antes do commit do @qa.'
 
 gates_rerun_by_qa:
   lint: 'npm run lint (raiz do worktree): exit 0, nenhum aviso.'
@@ -220,6 +264,10 @@ ac_trace:
     cabeçalhos do git diff -U0. Nada em .github, supabase, web/tests/e2e, web/src/app/api ou playwright.config.ts, e
     nenhuma dependência nova. Nenhum skip, only, todo ou fixme, aumento de LOCK_TIMEOUT_MS, retry ou espera fixa.
   AC9: 'Nenhum critério de parada atingido: nenhuma via deu BUSY; T4, T5 e T6 passam sem afrouxar a regra; T1 falha 10/10 antes.'
+  AC7_iteracao_2: 'PASS. lint 0, typecheck 0, npm test 1033/1033 (1024 + 9), conferido pelo @qa.'
+  AC10: >-
+    PASS (iteração 2). Só o arquivo de teste mudou (+63/-0); storage.ts sem diff contra 493b02b. T7 e T8 um test(...)
+    cada; passam com a HEAD (10/10) e com a base (10/10). Q3, Q4, Q5 em T7 e Q8 em T8, mortas. 24 casos; 1033/1033.
 
 issues:
   - id: TEST-RF8-01
@@ -227,7 +275,11 @@ issues:
     category: tests
     owner: '@dev'
     blocking: false
-    status: open
+    status: closed
+    resolution: >-
+      FECHADO na iteração 2 pelo AC10 (f210497: T7 e T8, só no arquivo de teste, +63/-0). Reaplicadas pelo @qa: Q3, Q4
+      e Q5 morrem em T7 e Q8 morre em T8 (23/24 cada); M1, M7 e M8 continuam mortas nos mesmos casos. Arquivo 24/24 em
+      10/10; npm test 1033/1033. Evidência em iteration_2_ac10.
     description: >-
       O AC3.2 diz que valor ilegível e documentId ausente ou não texto mantêm o marcador. Nenhum teste do repositório
       exercita isso, nem o evento de outra chave. Quatro mutações sobrevivem aos 22 casos: Q3 (sem try), Q4 (não
@@ -243,7 +295,12 @@ issues:
     category: reliability
     owner: '@po'
     blocking: false
-    status: open
+    status: accepted
+    resolution: >-
+      Aceito pelo @po em 2026-12-06 como resíduo (v), low (story, "Decisões do @po sobre os achados do gate", item 1):
+      a única escrita da chave v2 pela aplicação não devolve X:2 depois de W; o cenário exige escrita manual. Reabre se
+      a aplicação ganhar importação ou restauração de arquivo, sincronização ou outra escrita da chave v2, ou se o
+      cenário for reproduzido pelo uso normal da interface. O @qa não refez a S8 na iteração 2 (storage.ts sem mudança).
     description: >-
       Resíduo (v), novo e causado pela A2 (sonda S8). A aba A grava X:2 e a aba D tem a cópia X:1. Outra aba troca a
       chave v2 por um documento W e depois devolve X:2, antes de D receber a gravação de A. A soltou o marcador no
@@ -259,7 +316,11 @@ issues:
     category: process
     owner: '@po'
     blocking: false
-    status: open
+    status: accepted
+    resolution: >-
+      Aceito pelo @po em 2026-12-06 (story, item 2): o AC1 passou a pedir "vermelho reproduzível com o arquivo da base"
+      e está marcado. Reconferido na iteração 2: storage.ts da base com os testes da HEAD, 10/10 com T1, T1b, T2 e T3
+      falhando.
     description: >-
       O AC1 pede um commit só de teste antes da correção. Por instrução do orquestrador, teste e correção saíram juntos
       em 493b02b. O @qa refez o vermelho sem o @dev: storage.ts da base + testes da HEAD, 10/10 falhando pela asserção
@@ -275,7 +336,7 @@ issues:
     category: process
     owner: 'orquestrador'
     blocking: false
-    status: open
+    status: accepted  # 2026-12-06, orquestrador (ver post_merge)
     description: >-
       O AC8 pede que git diff --name-only origin/main...HEAD liste só storage.ts, o teste e a story. Lista também 4
       arquivos de docs de commits locais anteriores (d524b4f, 098a59f, b167966: gates REL-FIX-006, REL-FIX-007,
@@ -293,14 +354,14 @@ issues:
 
 residuals:
   iv_troca_na_propria_aba: 'Aceito pelo @po (low). Não refeito pelo @qa; registro do @dev na via (f).'
-  v_dupla_troca_externa: 'Novo, low: REL-RF8-02.'
+  v_dupla_troca_externa: 'Novo, low: REL-RF8-02. Aceito pelo @po em 2026-12-06, com condição de reabertura.'
   i_ii_da_REL-FIX-001: 'Sem mudança. A regra A não piora o (i): quem cria documento lê documento nulo e já esperava. O (ii) é o D3, aceito (S9).'
 
 seven_checks:
   1_requisitos: 'OK. AC1 a AC4 e AC6 a AC9 com evidência reproduzida pelo @qa; AC5 pendente só do CI (AC5.5).'
   2_padroes: 'OK. Mudança mínima, simétrica ao ramo do documento nulo; sem dependência nova; comentário atualizado.'
-  3_testes: 'CONCERNS (low). 9/9 mutações da story mortas; das minhas, 4 mortas, 4 vivas que as sondas matam (TEST-RF8-01), 1 equivalente.'
-  4_regressoes: 'OK. Os 15 casos antigos sem alteração e verdes; 1031/1031; E2E das duas abas 10/10; vias 10/10.'
+  3_testes: 'OK (iteração 2). Iteração 1: CONCERNS (Q3, Q4, Q5 e Q8 vivas). Agora T7 e T8 matam as quatro; só a Q2 segue viva, equivalente.'
+  4_regressoes: 'OK. Os 15 casos antigos sem alteração e verdes; 1033/1033 (iteração 2); E2E das duas abas 10/10 e vias 10/10 (iteração 1, storage.ts sem mudança desde então).'
   5_desempenho: 'OK. Só a espera que já existia (teto 3 s); nenhum laço novo.'
   6_seguranca_privacidade: 'OK. Dados só no navegador; sem API, banco, segredo, console.* ou PII nova.'
   7_documentacao: 'OK. As medições da story batem com as do @qa (vermelho, verde, M1 a M8, lista da M3, gates).'
@@ -312,8 +373,8 @@ merge_conditions:
     silent loss when two tabs save the same revision" aparece como passed, sem "flaky" e sem tentativa repetida. O
     resumo do job não tem a seção "Tentativas que falharam" e nenhum artefato playwright-smoke-* foi gerado. Qualquer
     falha ou repetição volta ao @dev (o AC5.5 não é dispensável).
-  - '@po: decidir PROC-RF8-03 (marcar o AC1) e aceitar REL-RF8-02 como resíduo (v).'
   - 'Orquestrador: aceitar REQ-RF8-04 no PR.'
+  - 'Cumprido na iteração 2: o @po decidiu PROC-RF8-03 (AC1 marcado) e aceitou REL-RF8-02 como resíduo (v).'
 
 closures_for_origin_gates:
   nota: >-
@@ -337,3 +398,19 @@ not_executed:
   - 'Limpeza pela interface do DevTools ou pelas configurações do Chrome (usei removeItem e clear por script); aba em segundo plano ou congelada; bfcache ativo (a medição g não teve restauração).'
   - 'Aviso "Dados atualizados em outra aba" e rascunho preservado em CONFLICT, no navegador, para este cenário.'
   - 'CodeRabbit: CLI só em WSL, indisponível neste ambiente Linux. Diagnóstico SYNAPSE e checklist-runner: fora da missão de gate; não executados.'
+
+post_merge:
+  data: '2026-12-06'
+  registrado_por: 'orquestrador (@devops), depois do merge'
+  pr: 51
+  merge: '0c9d192'
+  ci_do_pr: >-
+    Run 47654389393 (pull_request, cabeça ed3a899, success, tentativa 1): 12 checks success e 1 skipped. Os três
+    "E2E Smoke" (chromium-tablet, firefox, webkit) com 3 passed cada, sem flaky, sem a seção "Tentativas que
+    falharam", upload do rastro skipped. "E2E Public" com 174 passed e 4 skipped, sem flaky. Artefatos: só coverage
+    e web-build. AC5.5 cumprido.
+  nota: >-
+    PR #51 mesclado no sha conferido (ed3a899). REL-RF1-06 fechado no gate da REL-FIX-001 com o texto de
+    closures_for_origin_gates. REQ-RF8-04 aceito: os arquivos a mais do name-only eram só documentação de pós-merge
+    de itens anteriores (mesmo tratamento do REQ-RF7-02 e do REQ-RF6-04); nenhum código fora da File List.
+    DOC-RF8-05 (info) segue aberto, sem item de plano próprio.

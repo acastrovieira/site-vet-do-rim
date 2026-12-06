@@ -841,5 +841,11 @@ closure_b31:
     origem, sai com todos os cabeçalhos. Opções ensaiadas e revertidas: redirect no proxy.ts (funciona, não cobre a
     barra final, mexe no arquivo de autorização), page.tsx com permanentRedirect() (funciona, rota vira dinâmica e
     sem cache), headers() com a origem exata (não funciona). Nenhuma linha de código mudou.'
+  pr: 74
+  merge: '11df9b1'
+  ci_do_pr: >-
+    run `47705047445` (`pull_request`, cabeça `8284d5d`, tentativa 1): 12 jobs success e 1 skipped; "Quality Gates" com 1174 testes, `src/lib/**` 94.06%, 93.30% e 93.97% contra o piso 93/92/92 e `src/app/api/**` 91.86%, 86.40% e 95.12% contra 91/84/94, "Piso de cobertura: OK."; "E2E Public" 178 passed e 4 skipped, os três "E2E Smoke" 3 passed cada, sem teste instável nem repetido; nenhum artefato `playwright-*`
+  ci_do_main: >-
+    run `47705849921` (`push`, `main` em `11df9b1`, tentativa 1): 12 jobs success e 1 skipped; "E2E Public" 178 passed e 4 skipped; "E2E Smoke" `chromium-tablet-smoke` e `webkit-smoke` 3 passed cada; "E2E Smoke (firefox-smoke)" 2 passed e 1 flaky (teste das duas abas da planilha pública, que o PR não toca: quinta ocorrência da B-26, registrada nessa linha; artefato `playwright-smoke-firefox-smoke-1`); Vercel "Deployment has completed".
   vercel: 'NÃO CONFERIDA pelos agentes (o ambiente não alcança o host do Preview). O comando e a tabela de leitura
     estão na seção 7 do ADR-006; a conferência é do dono e não muda o aceite.'

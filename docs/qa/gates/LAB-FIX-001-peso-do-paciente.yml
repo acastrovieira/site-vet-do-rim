@@ -263,3 +263,15 @@ next_steps:
   - '@data-engineer + @devops: revisão do runbook, que ele mesmo declara pendente.'
   - '@dev (follow-up, story nova pelo @sm/@po): TEST-LF-01 (medium), TEST-LF-02, TEST-LF-03 e REQ-LF-04.'
   - '@po: REL-LF-05 (decidir com o dono como tratar a janela até o AC8). A11Y-LF-06 entra na ITER-005.1.'
+
+closure_low_fix_001:
+  data: '2026-12-06'
+  aplicado_por: '@devops, depois do merge do PR #49 (74a3632), com o texto de closure_proposals do gate da LOW-FIX-001 (escrito pelo @qa)'
+  DOC-LF-07: 'FECHADO (registro pela LOW-FIX-001, PR #49, merge 74a3632): docs/runbooks/lab-fix-001-aplicacao-producao.md:63
+    traz a instrução de destacar só o SELECT e usar Run selected, valendo também para a seção 6 (v1.0.2 da LAB-FIX-001).
+    Conferido por leitura pelo @qa em 2026-12-06; o comportamento do SQL Editor segue não testado.'
+  DOC-LF-08: 'FECHADO (registro pela LOW-FIX-001, PR #49, merge 74a3632): soma dos pesos em gramas como inteiro (soma_pesos_em_gramas,
+    ::bigint, runbook :77), descrita como idêntica antes e depois (:90) e comparada caractere por caractere na seção
+    5 (:148). Conferido por leitura pelo @qa em 2026-12-06.'
+  DOC-LF-09: 'FECHADO (registro pela LOW-FIX-001, PR #49, merge 74a3632): "nenhuma linha" é o esperado do LF-02 na
+    seção 3 (runbook :109) e na tabela de evidências da seção 7 (:177). Conferido por leitura pelo @qa em 2026-12-06.'

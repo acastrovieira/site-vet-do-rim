@@ -697,7 +697,7 @@ issues:
     category: docs
     owner: '@dev'
     blocking: false
-    status: open
+    status: closed  # 2026-12-06, LOW-FIX-001 (ver closure_low_fix_001)
     opened_in: 'iteração 3'
     finding: 'O exemplo do JSDoc em web/src/components/ui/Field.tsx:107 ainda mostra <input type="number" inputMode="decimal" step="0.1" /> para a creatinina, o padrão que o CLIN-007 removeu.'
     suggested_action: 'Trocar o exemplo por type="text" + inputMode="decimal" + readDecimalInput junto do CLIN-009.'
@@ -742,7 +742,7 @@ issues:
     category: accessibility
     owner: '@ux-design-expert'
     blocking: false
-    status: accepted
+    status: accepted  # 2026-12-06, LOW-FIX-001 (ver closure_low_fix_001)
     finding: 'O Field usa :focus-within (diverge do §4 da especificação) por causa do input date: o anel aparece também no clique com mouse em select e date. Sem impacto em WCAG.'
     suggested_action: 'Registrar a divergência na especificação. Revisitar se a revisão visual do dono reclamar.'
   - id: DOC-006
@@ -750,7 +750,7 @@ issues:
     category: docs
     owner: '@dev'
     blocking: false
-    status: open
+    status: accepted  # 2026-12-06, LOW-FIX-001 (ver closure_low_fix_001)
     finding: >-
       graphify update não foi executado (ferramenta ausente). O next dev regrava web/AGENTS.md; o commit ecaf198
       apareceu durante o gate depois de uma execução de next dev do @qa.
@@ -813,3 +813,18 @@ next:
     se o CLIN-007 (vírgula; agora provado no UPC) entra antes da publicação da tela unificada, e tratar o CLIN-008 junto.
   before_production_iteration_1: 'Decisão do dono sobre CLIN-005 e CLIN-006 e correção pelo @dev antes de publicar a tela unificada (cumprida na iteração 2)'
   then: 'Follow-ups por dono: CLIN-009 e REL-005 (high, pré-existentes, stories próprias), TEST-005 (medium), cenário axe iris-erro-opcional (@dev), CLIN-010, DOC-007, SEC-004, A11Y-005, DOC-006 (low); ITER-005.1 pelo @sm'
+
+closure_low_fix_001:
+  data: '2026-12-06'
+  aplicado_por: '@devops, depois do merge do PR #49 (74a3632), com o texto de closure_proposals do gate da LOW-FIX-001 (escrito pelo @qa)'
+  DOC-007: 'FECHADO pela LOW-FIX-001 (PR #49, merge 74a3632): o exemplo do JSDoc de web/src/components/ui/Field.tsx
+    mostra type="text" inputMode="decimal" e cita readDecimalInput (src/lib/forms/decimal-input.ts); só comentário,
+    conferido pelo @qa por leitura e pelo comando do AC6 (nenhuma linha de código mudou).'
+  A11Y-005: 'ACEITO E REGISTRADO pela LOW-FIX-001 (PR #49, merge 74a3632): a divergência focus-within está escrita
+    em docs/ux/especificacao-contraste-e-field.md (nota logo depois da tabela de estados do §6.4), com motivo (K3,
+    input date), efeito (anel também no clique em select e date; sem impacto em WCAG) e referência a este achado.
+    Ação sugerida cumprida; conferido pelo @qa por leitura.'
+  DOC-006: 'ACEITO POR ESCRITO (LOW-FIX-001, decisão D6; PR #49, merge 74a3632). O bloco de regras do Next em web/AGENTS.md
+    foi commitado em ecaf198 e o próprio bloco explica que o next dev o regrava (convenção do Next 16, como sugerido
+    neste gate). O graphify update . fica no item G-03 do plano. Conferido por leitura em 2026-12-06 pelo @po e pelo
+    @qa.'

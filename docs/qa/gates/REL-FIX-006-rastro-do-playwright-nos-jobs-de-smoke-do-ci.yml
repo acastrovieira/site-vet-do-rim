@@ -236,7 +236,7 @@ issues:
     category: tests
     owner: '@dev'
     blocking: false
-    status: open
+    status: closed  # 2026-12-06, LOW-FIX-001 (ver closure_low_fix_001)
     partial_note: >-
       Fechadas depois do gate, no mesmo commit do TEST-RF6-01 e conferidas pelo orquestrador (não pelo @qa): QA-c2
       (o path é comparado por igualdade com os dois diretórios) e QA-f (o job e2e-public precisa ter exatamente um
@@ -319,3 +319,14 @@ next_steps:
   - 'Orquestrador: decidir TEST-RF6-01 neste PR (recomendado, 2–3 linhas no guardrail) ou como item novo.'
   - 'Orquestrador/@devops: abrir o PR e conferir o AC6 conforme REQ-RF6-05; registrar na story; então Status → Done.'
   - 'Plano: PERF-RF6-02 e TEST-RF6-03 podem entrar na B-25; b26_second_reading como entrada da B-26.'
+
+closure_low_fix_001:
+  data: '2026-12-06'
+  aplicado_por: '@devops, depois do merge do PR #49 (74a3632), com o texto de closure_proposals do gate da LOW-FIX-001 (escrito pelo @qa)'
+  QA-d: 'MORTA depois da LOW-FIX-001 (PR #49, merge 74a3632): o teste "LOW-FIX-001 (QA-d): só testes pulados …" afirma
+    failed_attempts=false com GITHUB_OUTPUT; a mutação (failedAttempts.length > 0 || skipped.length > 0) morre (20/21).'
+  QA-h: 'MORTA depois da LOW-FIX-001 (PR #49, merge 74a3632): o teste "LOW-FIX-001 (QA-h)" usa resultado interrupted
+    e afirma failed_attempts=true e "· tentativa 1/1 · falhou"; tirar ''interrupted'' de FAILED_ATTEMPT morre (20/21).'
+  TEST-RF6-03: 'FECHADO pela LOW-FIX-001 (PR #49, merge 74a3632): QA-c2 e QA-f já estavam fechadas (partial_note);
+    QA-d e QA-h deixam de ser "vivas e aceitas" (decisão D4 = A da LOW-FIX-001), com teste e mutação reaplicada pelo
+    @qa. Script e2e-report-summary.mjs sem mudança.'

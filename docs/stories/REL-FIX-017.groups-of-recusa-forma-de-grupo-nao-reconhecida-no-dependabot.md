@@ -1,6 +1,6 @@
 # REL-FIX-017 — O guardrail do `dependabot.yml` recusa a forma de grupo que não reconhece, em vez de juntá-la ao grupo anterior (TEST-RF10-01)
 
-**Status:** Ready (2026-12-06; validada pelo `@po`, GO 9/10; aguarda o `@dev`)
+**Status:** Ready for Review (2026-12-06; implementada pelo `@dev`, aguarda o gate do `@qa`; validada pelo `@po`, GO 9/10)
 **Tipo:** endurecimento de guardrail de teste (SDC) · **Data:** 2026-12-06 · **Validação:** GO 9/10 (`@po`, 2026-12-06; decisões D1 a D7 em "Validação do `@po`")
 **Origem:** item **B-35** de `docs/plano-conclusao-2026-12.md:95` (achado TEST-RF10-01, low, do gate `docs/qa/gates/REL-FIX-010-imagem-do-playwright-no-ci-acompanha-o-pacote.yml`; aceito pelo `@po` na `REL-FIX-010`). Critério do plano: "As burlas X10, X11, X12 e X22 do gate da `REL-FIX-010` morrem no G1 com mensagem que diz o grupo e o conserto, e entram como amostras no G2; as mutações M1 a M12 continuam mortas; o `dependabot.yml` atual continua 2/2; lint, typecheck e test verdes".
 **Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** 0,25 dia (plano). Só `web/tests/unit/guardrails/dependabot.test.ts` muda. Sem banco, sem migration, sem tela, sem código de produção, **sem mudança em `.github/dependabot.yml`**.
@@ -131,13 +131,13 @@ Se algum N não morrer onde está previsto, o `@dev` reforça o teste (não reba
 
 ## Tarefas
 
-- [ ] 1. **Vermelho primeiro (`@dev`).** Reproduzir as quatro burlas com o teste **de hoje** (cópia temporária do yml, uma por vez, 2/2 = viva), guardando comando e saída; escrever as amostras novas do G2 (AC5) **antes** de mexer em `groupsOf` e ver G2 falhar nas amostras X10 (nome sem aspas esperado), X11, X12, X22 e nas recusadas.
-- [ ] 2. **Implementar em `groupsOf`/`analyze`** (AC1, AC2): regex do nome com aspas opcionais e par igual, conjunto `[\w.|-]`, lista de recusadas, nome sem aspas; função pura da mensagem (AC3, AC5).
-- [ ] 3. **Asserção nova no G1**, depois de (i) e antes de (ii) (AC3).
-- [ ] 4. **Verde:** arquivo de teste 2/2 no `dependabot.yml` atual (AC7); G2 com todas as amostras.
-- [ ] 5. **As quatro burlas por execução** (AC4): cada uma vermelha em G1 com a mensagem prevista; `git status` vazio no fim.
-- [ ] 6. **Mutações M1 a M12 e N1 a N12** (AC6, tabelas acima); registrar resultado de cada uma.
-- [ ] 7. `npm run lint`, `npm run typecheck`, `npm test` na raiz (AC8); `git diff --name-only` (AC9).
+- [x] 1. **Vermelho primeiro (`@dev`).** Reproduzir as quatro burlas com o teste **de hoje** (cópia temporária do yml, uma por vez, 2/2 = viva), guardando comando e saída; escrever as amostras novas do G2 (AC5) **antes** de mexer em `groupsOf` e ver G2 falhar nas amostras X10 (nome sem aspas esperado), X11, X12, X22 e nas recusadas.
+- [x] 2. **Implementar em `groupsOf`/`analyze`** (AC1, AC2): regex do nome com aspas opcionais e par igual, conjunto `[\w.|-]`, lista de recusadas, nome sem aspas; função pura da mensagem (AC3, AC5).
+- [x] 3. **Asserção nova no G1**, depois de (i) e antes de (ii) (AC3).
+- [x] 4. **Verde:** arquivo de teste 2/2 no `dependabot.yml` atual (AC7); G2 com todas as amostras.
+- [x] 5. **As quatro burlas por execução** (AC4): cada uma vermelha em G1 com a mensagem prevista; `git status` vazio no fim.
+- [x] 6. **Mutações M1 a M12 e N1 a N12** (AC6, tabelas acima); registrar resultado de cada uma.
+- [x] 7. `npm run lint`, `npm run typecheck`, `npm test` na raiz (AC8); `git diff --name-only` (AC9).
 - [ ] 8. `@qa`: gate; reaplicar pelo menos M1, M5, M9, M11 e as quatro burlas; ao menos 10 variantes extras do levantamento (E1 a E21) com oráculo.
 
 ## Riscos
@@ -237,8 +237,89 @@ Linhas novas: **nenhuma** (decisão do `@po`, D2 e D5: nenhum defeito real confe
 | Arquivo | Mudança |
 |---|---|
 | `docs/stories/REL-FIX-017.groups-of-recusa-forma-de-grupo-nao-reconhecida-no-dependabot.md` | Esta story (`@sm`, `@po`; `@dev`: tarefas, File List, Dev Agent Record, Change Log, status) |
+| `web/tests/unit/guardrails/dependabot.test.ts` | `@dev`: `GROUP_NAME` (`^ {6}(["']?)([\w.\|-]+)\1:\s*$`); `groupsOf` devolve `{ groups, unrecognized }` e recusa toda linha de exatamente 6 espaços que não é nome reconhecido; `analyze` repassa `unrecognized`; função pura `unrecognizedShapeMessage`; G1 com a asserção nova entre (i) e (ii); G2 com 12 amostras novas e comparação de `capturing` e recusadas; uma frase no cabeçalho. 137 para 174 linhas, sem auxiliar novo (D4) |
 
-(Lista vazia de implementação: o `@dev` acrescenta `web/tests/unit/guardrails/dependabot.test.ts` e o `@qa` o gate.)
+(O `@qa` acrescenta o gate `docs/qa/gates/REL-FIX-017-….yml`.)
+
+## Dev Agent Record
+
+**Agente:** Dex (`@dev`), 2026-12-06, modo YOLO, worktree `local/b35` sobre `5936aa0` (base `6d059a8`), Node 22.23.5. Evidências em `/tmp/claude-0/s/414586641564/scratchpad/dev-b35/` (`burlas.py`, `mutacoes.py` e as saídas `01-…` a `09-…`).
+
+**Commits:** `259c107` (teste vermelho), `6bb43ad` (correção), mais o desta atualização da story.
+
+### Vermelho e verde (teste isolado, de `web/`: `node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --test tests/unit/guardrails/dependabot.test.ts`)
+
+- **Antes de tudo, burlas no teste de hoje** (`01-burlas-antes.txt`): base exit 0, 2/2; X10, X11, X11b, X12, X12b e X22 exit 0, 2/2 (vivas); controle `dev-all:` sem aspas exit 1, falha em G1 (iv).
+- **Vermelho** (`259c107`, `02-vermelho.txt`): G2 com as amostras novas; `analyze` devolvia `unrecognized` sempre vazio e a mensagem era provisória (só para compilar). Exit 1, pass 1 (G1), fail 1 (G2). O diff do `deepEqual` mostra exatamente as amostras previstas: X10, X11, X22 e E1 com `capturing` `[]` (nome não lido); X12, aspas desencontradas, E2, E3, E11 e fluxo como primeiro grupo com recusadas `[]`; as seis amostras antigas e os controles (aspas com exclusão, comentário de 6 espaços) iguais ao esperado. A conferência da mensagem não chegou a rodar no vermelho (a primeira asserção do G2 já falhava).
+- **Verde** (`6bb43ad`, `03-verde.txt`): exit 0, `# pass 2`, `# fail 0`, dois `test(...)`, sem `skip`, `only` nem `todo` (AC7).
+
+### AC4: burlas por execução (`04-burlas-depois.txt`; cópia do yml uma por vez, restaurada com `git checkout -- .github/dependabot.yml`; `git status` vazio no fim)
+
+Em todas, exit 1, pass 1 (G2 verde), fail 1 (G1). `FIX` abaixo é o texto de `:21-24` ("Conserto: no grupo development-minor-patch … (story REL-FIX-010, AC2).").
+
+| Id | Asserção | Mensagem |
+|---|---|---|
+| Base | — | exit 0, 2/2 |
+| X10 `"dev-all":` | G1 (iv) | `.github/dependabot.yml: o grupo [dev-all] do bloco npm de /web captura @playwright/test; o PR do pacote reprova o guardrail da imagem (b)/(b2) e seguraria o grupo.` + `FIX` |
+| X11 `"dev-first":` antes | G1 (iv) | `… o grupo [dev-first] do bloco npm de /web captura @playwright/test; …` + `FIX` (o `development-minor-patch` real não aparece) |
+| X11b `dev\|first:` antes | G1 (iv) | `… o grupo [dev\|first] … captura @playwright/test; …` + `FIX` |
+| X12 fluxo no fim | G1, recusa (AC3) | `.github/dependabot.yml: forma de grupo não reconhecida no bloco npm de /web: "dev-all: {dependency-type: development}". Conserto: escreva o grupo em forma de bloco: o nome sozinho na linha, com 6 espaços, letras, dígitos, "_", "-", "." ou "\|", com aspas opcionais (um par igual), sem comentário, âncora nem fluxo na mesma linha, e as chaves (dependency-type, patterns, update-types, exclude-patterns) com 8 espaços; depois confira que o grupo não captura @playwright/test (story REL-FIX-010, AC2; story REL-FIX-017).` |
+| X12b fluxo antes | G1, recusa | a mesma, com `"dev-first: {dependency-type: development}"` |
+| X22 `dev\|all:` | G1 (iv) | `… o grupo [dev\|all] … captura @playwright/test; …` + `FIX` |
+| Controle `dev-all:` | G1 (iv) | `… o grupo [dev-all] … captura @playwright/test; …` + `FIX` (como antes) |
+
+### Mutações (`05-mutacoes.txt`; uma por vez, teste e yml restaurados com `git checkout`, `git status` vazio no fim)
+
+| Id | Resultado | Onde |
+|---|---|---|
+| M1, M2, M3, M4, M5, M7 | morta | G1 (iv) |
+| M6 | morta | G1 (iii) |
+| M8 | morta | G1 (i) |
+| M9 | morta | G1 (v) |
+| M10 | morta | G1 (ii) (a recusa nova não acusa: as linhas de 4 espaços param a leitura antes) |
+| M11 | morta | G2 e G1 (iv) |
+| M12 | morta | G2 e G1 (iv) |
+| N1 (linha volta a ser corpo do anterior) | morta | G2: X12, aspas desencontradas, E2, E3, E11, fluxo primeiro |
+| N2 (recusa só com grupo já lido) | morta | G2: fluxo como primeiro grupo |
+| N3 (sem `\|`) | morta | G2: X22 |
+| N4 (sem aspas duplas) | morta | G2: X10, X11, grupo entre aspas com exclusão |
+| N5 (sem aspas simples) | morta | G2: E1 |
+| N6 (sem `\1`) | morta | G2: aspas desencontradas |
+| N7 (`:\s*$` vira `:`) | morta | G2: X12, E3, E11, fluxo primeiro (E2 continua recusada: o espaço antes dos dois-pontos não casa nem com a mutação) |
+| N8 (`^ {6,}\S`) | morta | G1 (recusa nova, falso vermelho no arquivo real) e G2 (todas as amostras) |
+| N9 (`updateItems` sem `withoutComments`) | morta | G2: comentário de 6 espaços entre grupos |
+| N10a (mensagem sem "Conserto") | morta | G2, conferência da mensagem |
+| N10b (mensagem sem a linha) | morta | G2, conferência da mensagem |
+| N11 (sem a asserção nova no G1) | **viva na suíte**, como a story prevê | yml real: 2/2; cópia com X12: 2/2, ou seja, a prova do AC4 (X12 morre no G1) é que a acusa |
+| N12 (asserção nova depois de (ii)), com V-N12 | discriminada | com a mutação, G1 cai em (ii) ("não leu o grupo development-minor-patch … (grupos lidos: [production-minor-patch]); indentação mudou?"); sem a mutação, V-N12 cai na recusa com a linha `"development-minor-patch: {dependency-type: development, update-types: [minor, patch], exclude-patterns: ["@playwright/test"]}"` e o conserto |
+| F1 (linha de 6 espaços descartada) | morta | G2 (as mesmas amostras de N1) |
+| F2 (qualquer linha de 6 espaços é nome) | morta | G2 e G1 (ii) |
+| F3, F4a, F4b, F5 (= N3, N4, N5, N6) | mortas | G2, como acima |
+| F6 (nome guardado com as aspas) | morta | G2: X10, X11, E1 |
+| F7 (N1 mais N11, cópia com X12) | morta | G2 |
+
+Os rótulos de amostra vêm do diff do `deepEqual` lido pelo script; o de N4 foi conferido à mão (a primeira leitura do script listou X12 por engano de recorte).
+
+### Gate local (raiz do worktree, em `6bb43ad`; a story só muda depois)
+
+- `npm run lint`: exit 0 (`06-lint.txt`).
+- `npm run typecheck`: exit 0 (`07-typecheck.txt`).
+- `npm test`: exit 0, `tests 1174`, `pass 1174`, `fail 0`, `skipped 0`, `todo 0`; "Piso de cobertura: OK."; `guardrails-sem-import` (AC6) verde (`08-npm-test.txt`). Mesma contagem da base (1174): nenhum `test(...)` novo.
+- `npm run check:migrations`: exit 0, "Migration integrity PASS: 45 active file(s)" (`09-check-migrations.txt`).
+- `git diff 5936aa0 --stat`: só `web/tests/unit/guardrails/dependabot.test.ts` e esta story; `.github/dependabot.yml` sem diff.
+
+### Decisões e desvios
+
+- [AUTO-DECISION] Como fazer o vermelho compilar (o `typecheck` inclui `tests/`)? → no commit do vermelho, `analyze` passou a devolver `unrecognized` vazio e a mensagem da recusa era provisória; o comportamento de `groupsOf` não mudou (razão: o vermelho falha pelas asserções, não por erro de tipo).
+- [AUTO-DECISION] Forma do G2 → as amostras (antigas e novas) são comparadas numa só tabela (`deepEqual` de `{ label, capturing, unrecognized }[]`), em vez de um `deepEqual` por amostra (razão: o diff mostra de uma vez todas as amostras erradas, como no vermelho acima; a força é a mesma: cada amostra continua comparada por igualdade exata). As seis amostras antigas têm o mesmo texto e o mesmo esperado; só ganharam recusadas `[]`.
+- Linhas do corpo de um grupo recusado (8 espaços ou mais) seguem indo para o grupo anterior, como antes; o G1 já falha pela recusa, então isso não abre burla. Fora do AC1, sem mudança.
+- N11 não é morta pela suíte, como a própria tabela prevê; não reforcei (matar exigiria rodar o G1 sobre amostras, mudança de estrutura fora do pedido).
+- CodeRabbit: não executado (só no WSL do dono).
+
+### Não conferido
+
+- O comportamento real do Dependabot para as formas recusadas (resíduo da B-13, como na story).
+- CI do PR (sem push nem PR nesta etapa).
 
 ## Limites de verificação (declarados)
 
@@ -255,3 +336,4 @@ Linhas novas: **nenhuma** (decisão do `@po`, D2 e D5: nenhum defeito real confe
 |---|---|---|---|
 | 2026-12-06 | 0.1 | Rascunho a partir do item B-35 do plano (TEST-RF10-01): reprodução por execução das burlas X10, X11, X12 e X22 (vivas), levantamento de 21 formas extras, ACs, mutações M1 a M12 e N1 a N12, riscos, decisões D1 a D7 e texto para o plano | River (@sm) |
 | 2026-12-06 | 0.2 | Validação do `@po`: **GO 9/10**, status Ready. D1 aspas duplas e simples em par; D2 só 6 espaços, sem B-52; D3 `[\w.\|-]`; D4 sem auxiliar; D5 sem B-53; D6 responsável `@dev`, `@qa`; D7 amostras extras mantidas. Reexecutados X10, X11, X12, X22 (vivas) e controle (morto). N12 trocada pela variante V-N12; cabeçalho `:1-12` no AC9; risco de falso vermelho por fluxo válido registrado | Pax (@po) |
+| 2026-12-06 | 0.3 | Implementação: vermelho (`259c107`) e correção (`6bb43ad`) em `dependabot.test.ts`; X10, X11, X11b, X12, X12b e X22 morrem no G1; M1 a M12 mortas no lugar previsto; N1 a N10 mortas, N11 viva na suíte (prevista), N12 discriminada por V-N12; lint, typecheck, test (1174/1174) e check:migrations verdes. Status Ready for Review | Dex (@dev) |

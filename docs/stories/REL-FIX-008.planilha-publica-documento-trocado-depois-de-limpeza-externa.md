@@ -1,10 +1,10 @@
 # REL-FIX-008 — Planilha pública: aba com cópia anterior à limpeza não grava por cima do documento novo (REL-RF1-06)
 
-**Status:** Draft
+**Status:** Ready
 **Tipo:** correção de resíduo de confiabilidade (SDC), `low`, pré-existente · **Data:** 2026-12-06
 **Origem:** achado **REL-RF1-06** (`severity: low`, `status: open`) do gate da `REL-FIX-001` (`docs/qa/gates/REL-FIX-001-perda-silenciosa-de-rascunho-entre-abas-na-planilha.yml:426-432`; descrição do resíduo (iii) em `:392-398`), e item **B-12** de `docs/plano-conclusao-2026-12.md:72`. Convenção de ID: `{área}-FIX-{nº}`; `ls docs/stories | grep REL-FIX` lista 001 a 007 (conferido em `local/b12`, base `d524b4f`); `008` está livre.
 **Executor:** @dev (TDD) · **Gate:** @qa (mutações e prova no Chrome) · **Validação:** @po · **Estimativa:** 0,5 d é a do plano e é realista (a correção é de poucas linhas; o custo está nos casos de teste, nas mutações e na prova de que o `BUSY` permanente não volta). Passou de 1 d: parar e devolver ao @po.
-**Escopo:** `web/src/lib/lab-free/storage.ts` (só a regra de "atrás" e o comentário do bloco REL-FIX-001) e `web/tests/unit/lab-free-cache-entre-abas.test.ts` (casos acrescentados). Nenhum componente React, E2E, config do Playwright, CI, banco, API ou migration.
+**Escopo (ajustado pelo @po, D1):** `web/src/lib/lab-free/storage.ts` (só a regra de "atrás", `:574-577`; a condição do ouvinte de limpeza, `:528-532`; e o comentário do bloco REL-FIX-001, `:475-493`) e `web/tests/unit/lab-free-cache-entre-abas.test.ts` (casos acrescentados). Nenhum componente React, E2E, config do Playwright, CI, banco, API ou migration.
 
 ## Problema
 
@@ -88,41 +88,54 @@ Um segundo custo de A, menor: se o marcador estrangeiro some sem que chegue even
 
 > "Dublê" = o conjunto `FakeLockManager`/`FakeTab`/`BrowserStorage` de `web/tests/unit/lab-free-cache-entre-abas.test.ts:41-183`. Comandos a partir de `web/` (o `npm test` da raiz roda o mesmo glob `tests/unit/**/*.test.ts`):
 > `node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --test tests/unit/lab-free-cache-entre-abas.test.ts`
-> Os ACs valem para a Opção A (recomendada). Se o @po escolher outra, o @sm reescreve AC3 a AC5 antes de Ready.
+> ACs reescritos pelo @po para a decisão D1 (Opção A **com** a soltura do marcador próprio quando outro documento é gravado por fora, chamada aqui de **A2**). Ver "Decisões do @po".
 
-- [ ] **AC1. Caso determinístico que falha antes (vermelho primeiro).** Um commit só de teste acrescenta ao arquivo existente o caso **T1** (cenário da seção "Sequência exata": A grava X; D nasce com a cópia de X; a chave é apagada por C; A recebe o evento de limpeza e solta o marcador; C grava Y; D grava com a revisão 1 e só recebe a gravação de C depois de ter lido dentro do lock e consultado os marcadores). Contra o `storage.ts` **sem** correção: falha em **10/10** execuções do arquivo, **pela asserção de comportamento** (o paciente de C ausente do armazenamento final, mensagem do tipo "gravação do documento novo perdida em silêncio"), não por erro de montagem, timeout nem exceção. A mensagem da falha fica registrada em "Medições".
-- [ ] **AC2. Ordem forçada, sem tempo.** T1 e os demais casos novos impõem a ordem pelo dublê (`deliver()`, `deliverClear()`, `settleAfterStall`, `nextMacrotask` que é ordenação do laço de eventos, como nos casos existentes); o teto usa `t.mock.timers`, como `:370-388`. Proibido: `setTimeout`/sleep real, `waitForTimeout`, repetição até "pegar" a corrida, aumento de `LOCK_TIMEOUT_MS`.
-- [ ] **AC3. Correção.** Com a Opção A, a leitura de uma aba cujo documento **não tem marcador**, havendo marcador de **outro** documento, passa a ser tratada como atrás: a operação espera o evento `storage` e, se ele não chegar, termina em `BUSY` no teto **sem gravar** (comportamento já existente em `:601-612`). Mudança restrita a `isBehindPublishedCommit` (`storage.ts:574-577`) e ao comentário do bloco (`:475-493`, acrescentar o caso). Com a correção, T1 passa em **10/10** e o paciente de C continua no armazenamento final.
-- [ ] **AC4. Casos de contrato acrescentados (todos passam depois; os que dependem da regra nova falham antes).**
-  1. **T1** (AC1): paciente de C preservado; D conclui (grava sobre Y revisão 2) **ou** recebe `CONFLICT`, sem sobrescrever Y (asserção no invariante "o documento de C não foi perdido", não no código exato; ver D2).
-  2. **T2** (Y na revisão 2): C grava duas vezes antes de D; D recebe `CONFLICT` e o armazenamento final é exatamente o que C gravou.
-  3. **T3** (teto): a gravação de C nunca chega à cópia de D; com o relógio simulado em 3 000 ms, D termina em `BUSY` e **nada** é gravado depois da última gravação de C.
-  4. **T4** (sem marcador algum): documento X escrito por aba sem marcador (como o caso de `:663-699`, aba de versão anterior, ou aba que gravou e já fechou) e nenhum outro marcador no gerenciador: uma aba em dia grava **de primeira**, sem espera e sem `BUSY`.
-  5. **T5** (limpeza com todos em dia): A grava X; os dados são apagados; **todas** as abas recebem o evento; C grava Y; A e D, já atualizadas, gravam de primeira (nenhuma em `BUSY`, relógio simulado nunca avançado).
+- [ ] **AC1. Caso determinístico que falha antes (vermelho primeiro).** Um commit só de teste acrescenta ao arquivo existente o caso **T1**, nesta ordem e só com o dublê: (1) a aba A grava o paciente A (documento X, revisão 1); (2) as abas D e C nascem (`new FakeTab(browser)`) com a cópia de X revisão 1; (3) C remove a chave v2 (`tabC.storage.removeItem`); (4) `tabA.deliver()` (A recebe o evento com `newValue === null` e solta `X:1`) e `nextMacrotask()`; (5) C grava o paciente C com revisão 0 (documento Y, revisão 1); **pré-condição** afirmada: os marcadores do gerenciador são só os de Y; (6) D grava o paciente D com revisão 1 por `settleAfterStall`, e a gravação de C só chega a D (`tabD.deliver()`) depois de D ter lido dentro do lock e consultado os marcadores. Asserção principal, com a mensagem literal `gravação do documento novo perdida em silêncio`: o paciente C está no armazenamento final. Contra o `storage.ts` **sem** correção: falha em **10/10** execuções do arquivo **por essa asserção** (não pela pré-condição, montagem, timeout ou exceção). Mensagem registrada em "Medições". Sondagem do @po (cópia descartável fora do repositório, apagada): no `HEAD` `9d231d7`, 3/3 execuções falham por essa asserção; armazenamento final na revisão 2 com os pacientes A e D, sem o C.
+- [ ] **AC2. Ordem forçada, sem tempo.** T1 e os demais casos novos impõem a ordem pelo dublê (`deliver()`, `deliverClear()`, `settleAfterStall`, `settleOrHitCeiling`, `nextMacrotask`, que é ordenação do laço de eventos, como nos casos existentes); o teto usa `t.mock.timers`, como `:370-388`. Proibido: `setTimeout`/sleep real, `waitForTimeout`, repetição até "pegar" a corrida, aumento de `LOCK_TIMEOUT_MS`.
+- [ ] **AC3. Correção (D1 = A + A2).** Só estas mudanças em `storage.ts`:
+  1. **Regra de "atrás"** (`isBehindPublishedCommit`, `:574-577`): documento nulo **ou** documento sem marcador em `latest` é atrás quando `latest.size > 0`; documento com marcador compara a revisão como hoje. `latest` continua sendo o de `latestPublishedRevisions` (marcador já solto pela própria aba não conta, `:560`).
+  2. **A2, no ouvinte de `installExternalClearListener`** (`:528-532`): além dos dois casos de hoje, a aba solta o próprio marcador ao receber evento `storage` da chave v2 com `newValue` não nulo cujo `documentId` (lido do JSON sem deixar exceção escapar) é **diferente** do documento do marcador próprio. Mesmo documento, `newValue` ilegível ou sem `documentId` em texto: mantém o marcador (o caso `:663` segue valendo sem alteração).
+  3. Comentário do bloco (`:475-493`): uma ou duas frases para os dois casos.
+  Com a correção, T1 passa **10/10** com D **concluindo** (D2): revisão final 2, pacientes C e D presentes, paciente A ausente (D não regravou a cópia de X). A espera, quando não recebe o evento, termina em `BUSY` no teto **sem gravar** (comportamento já existente em `:601-612`). Nenhum texto visível muda (`getFreeLabMutationErrorCopy`, `:64-81`, intacta). Sondagem do @po (cópia descartável de `storage.ts` fora do repositório, apagada): com 1 e 2, os 15 casos existentes e os casos T1, T1b, T2, T3, T4 e T6 desta story passaram em 3/3 execuções; com só a regra 1, T6 terminou em `BUSY` em 3/3.
+- [ ] **AC4. Casos de contrato acrescentados.** Todos passam depois. A coluna "Antes" é o esperado contra o `storage.ts` sem correção; o observado vai para "Medições".
+
+  | Caso | Cenário | Depois | Antes |
+  |---|---|---|---|
+  | T1 | AC1 | D conclui; C e D presentes, A ausente, revisão 2 | falha (AC1) |
+  | T1b | igual ao T1, mas a entrega a D vem em dois eventos: `tabD.deliverClear()` e, na macrotarefa seguinte, `tabD.deliver()` (D primeiro vê o vazio, depois Y) | igual ao T1 | falha |
+  | T2 | C grava duas vezes antes de D (Y revisão 2) | D recebe `CONFLICT`; armazenamento igual, byte a byte, ao que C gravou | falha |
+  | T3 | a gravação de C nunca chega a D; relógio simulado em 3 000 ms | D termina em `BUSY`; armazenamento igual ao que C gravou | falha |
+  | T4 | documento X escrito por aba sem marcador (versão anterior ou aba já fechada) e gerenciador sem nenhum marcador | aba em dia grava de primeira (`settleOrHitCeiling` + `assertSavedFirstTry`) | passa |
+  | T5 | limpeza com todas as abas notificadas; C grava Y; A e D, já com Y, gravam | as duas de primeira, sem `BUSY` (`settleOrHitCeiling` + `assertSavedFirstTry`) | passa |
+  | T6 | **guarda da A2**: A grava X e fica parada com `X:1`; outra aba troca a chave v2 por cópia válida de X com `documentId` diferente (W); `tabA.deliver()`; `nextMacrotask()`; aba B nova (cópia W) grava com revisão 1 | grava de primeira (`settleOrHitCeiling` + `assertSavedFirstTry`) | passa |
+
 - [ ] **AC5. O `BUSY` permanente não volta.**
-  1. Os casos existentes ficam **sem nenhuma alteração** e verdes: `:392` (marcador da mesma aba solto), `:438` (limpeza na própria aba), `:463` (limpeza em outra aba), `:492` (tentativa com revisão antiga), `:522` (revisão anterior restaurada), `:573`, `:606`, `:637` (`clear()`), `:663`, `:701`. Verificação: `git diff --numstat origin/main...HEAD -- web/tests/unit/lab-free-cache-entre-abas.test.ts` mostra **0 linhas removidas** (só acréscimos) fora do bloco de comentário inicial, se este mudar.
-  2. T4 e T5 (AC4) provam por execução que o documento sem marcador e a limpeza com eventos entregues continuam gravando de primeira.
-  3. **Prova no Chrome real (@qa), 4 vias da `REG-RF1-02`** (`removeItem` e `clear()`, na própria aba e em outra; cópia temporária de spec **fora do repositório**, projeto `chromium`, build de produção, `--retries=0 --workers=1`, como o gate da `REL-FIX-001` fez, `story REL-FIX-001:218-223`): **8/8** gravam de primeira (diálogo fechado, sem alerta, sem `BUSY`). Se qualquer via der `BUSY`, vale o AC9.
-  4. O teste existente `cross-browser-smoke.spec.ts › free lab prevents silent loss when two tabs save the same revision` passa **10/10** com o comando de referência da `REL-FIX-001` (AC1 daquela story), com `git diff` do spec e de `web/playwright.config.ts` vazio.
+  1. Os **15** casos existentes (`:313`, `:335`, `:345`, `:357`, `:370`, `:392`, `:438`, `:463`, `:492`, `:522`, `:573`, `:606`, `:637`, `:663`, `:701`) ficam sem alteração e verdes. Verificação: `git diff --numstat origin/main...HEAD -- web/tests/unit/lab-free-cache-entre-abas.test.ts` com **0** linhas removidas (o cabeçalho e os auxiliares só podem ganhar linhas).
+  2. T4, T5 e T6 provam por execução que documento sem marcador, limpeza com eventos entregues e troca do documento por outra aba seguem gravando de primeira.
+  3. **Prova no Chrome real (@qa, D4).** Cópia temporária de spec **fora do repositório**, projeto `chromium`, build de produção do `HEAD`, `--retries=0 --workers=1`, como o @qa fez na `REL-FIX-001` (`story REL-FIX-001:218-223`). Vias: (a) `removeItem` da chave v2 na própria aba; (b) `removeItem` em outra aba; (c) `clear()` na própria aba; (d) `clear()` em outra aba; (e) **nova (A2):** outra aba troca a chave v2 por cópia com `documentId` diferente. Em cada via: cadastrar na aba que gravou antes e numa aba nova. **2 execuções por via, 10/10** gravam de primeira (diálogo fechado, sem alerta, sem `BUSY`). Medição informativa, que não reprova: (f) a mesma troca da via (e) feita **na própria** aba que gravou (sem evento para ela): registrar o que a outra aba recebe e se a aba dona grava de primeira (resíduo (iv), ver "Riscos"). Se (a) a (e) derem `BUSY`, vale o AC9.
+  4. O teste existente `cross-browser-smoke.spec.ts › free lab prevents silent loss when two tabs save the same revision` passa **10/10** com o comando de referência da `REL-FIX-001` (AC1 daquela story: `chromium-tablet-smoke`, `--retries=0`, build de produção do `HEAD`), com `git diff` do spec e de `web/playwright.config.ts` vazio.
+  5. Firefox e WebKit: os jobs de smoke do CI (`firefox-smoke` e `webkit-smoke`, `web/playwright.config.ts:82` e `:90`) verdes **na 1ª tentativa** no run do PR; o @devops registra o run. Falha neles volta ao @dev; não é dispensável.
 - [ ] **AC6. Mutações obrigatórias** (script fora do repositório, uma por vez em `storage.ts` do `HEAD`, uma execução do arquivo de teste, `storage.ts` restaurado ao fim; tabela com id, caso que matou e primeira linha da mensagem em "Medições"):
 
   | Id | Mutação | Deve morrer em |
   |---|---|---|
-  | M1 | remover o ramo novo (voltar a `return (latest.get(state.documentId) ?? 0) > state.revision` sem o caso "sem marcador") | T1, T2, T3 |
-  | M2 | o ramo novo devolve `true` mesmo com `latest.size === 0` (aba em dia sem nenhum marcador espera, `BUSY` permanente) | T4 |
-  | M3 | o ramo novo vale para qualquer documento, inclusive os que têm marcador próprio (`latest.size > 0` em todo caso) | `:392` e `:573` (esperado; o @qa confirma e registra) |
-  | M4 | o ramo novo usa `latest.size > 1` no lugar de `> 0` | T1, T2, T3 |
-  | M5 | o ramo novo ignora o evento `storage` (não espera, só teto) | T1, T2 |
-  | M6 | o ramo novo grava no teto em vez de `BUSY` | T3 |
+  | M1 | voltar `isBehindPublishedCommit` ao do `HEAD` (sem a regra 1) | T1, T1b, T2, T3 |
+  | M2 | a regra 1 devolve `true` mesmo com `latest.size === 0` | T4 |
+  | M3 | documento **com** marcador também passa a usar `latest.size > 0` | casos existentes (sondagem do @po: vários falham, entre eles `:392`; a execução foi cortada pelo limite de 120 s, então o @qa registra a lista exata) |
+  | M4 | a regra 1 com `latest.size > 1` | T1, T1b, T2, T3 |
+  | M5 | a espera de `:612` só pelo teto (ignora `storageChanged`) | T1, T1b, T2 |
+  | M6 | no teto, gravar em vez de `BUSY` | T3 (e `:370`) |
+  | M7 | remover a A2 (ouvinte igual ao do `HEAD`) | T6 |
+  | M8 | A2 sem comparar o documento (solta com qualquer `newValue` não nulo) | `:663` (sondagem do @po: morreu) |
 
   Mutação viva exige caso novo ou justificativa escrita de equivalência (como a M4 da `REL-FIX-001`). Controle: os 15 casos existentes passam sem alteração antes e depois.
-- [ ] **AC7. Gates na raiz:** `npm run lint`, `npm run typecheck` e `npm test` verdes; contagem de testes antes e depois registrada em "Medições" (antes = N, depois = N + os casos novos).
-- [ ] **AC8. Escopo fechado e sem paliativo.** `git diff --name-only origin/main...HEAD` lista **só** `web/src/lib/lab-free/storage.ts`, `web/tests/unit/lab-free-cache-entre-abas.test.ts` e esta story. Diff vazio em `web/src` fora de `storage.ts`, `web/tests/e2e/`, `web/playwright.config.ts`, `.github/`, `supabase/`, `docs/STATUS.md` e `docs/plano-conclusao-2026-12.md`. Nenhuma migration, API ou mudança de banco. `grep -nE "\.(skip|only)\(|fixme|todo:" web/tests/unit/lab-free-cache-entre-abas.test.ts` vazio (hoje vazio, conferido). Sem aumento de `LOCK_TIMEOUT_MS`, sem retry e sem espera fixa para "ganhar" a corrida.
-- [ ] **AC9. Critério de parada.** Se a prova do AC5.3 mostrar `BUSY` em qualquer via, ou o teste T4/T5 falhar com a regra nova e a correção só passar afrouxando a regra, o @dev **para**: não entrega a correção, registra em "Medições" o que mediu e devolve ao @po com as opções B, C e D reavaliadas. A story não fica pronta se o AC5 não passar.
+- [ ] **AC7. Gates na raiz:** `npm run lint`, `npm run typecheck` e `npm test` verdes; contagem de testes antes e depois registrada em "Medições" (depois = antes + 7, os casos T1, T1b e T2 a T6).
+- [ ] **AC8. Escopo fechado e sem paliativo.** `git diff --name-only origin/main...HEAD` lista **só** `web/src/lib/lab-free/storage.ts`, `web/tests/unit/lab-free-cache-entre-abas.test.ts` e esta story. Em `storage.ts`, os trechos alterados ficam dentro de `:475-493`, `:528-533` e `:574-577` (numeração do `HEAD`; conferir pelos cabeçalhos dos trechos do `git diff`). Diff vazio em `web/src` fora de `storage.ts`, `web/tests/e2e/`, `web/playwright.config.ts`, `.github/`, `supabase/`, `docs/STATUS.md` e `docs/plano-conclusao-2026-12.md`. Nenhuma migration, API ou mudança de banco; nenhum texto visível novo ou alterado. `grep -nE "\.(skip|only)\(|fixme|todo:" web/tests/unit/lab-free-cache-entre-abas.test.ts` vazio (hoje vazio). Sem aumento de `LOCK_TIMEOUT_MS`, sem retry e sem espera fixa para "ganhar" a corrida.
+- [ ] **AC9. Critérios de parada.** O @dev (ou o @qa, no gate) **para**, não entrega a correção, registra em "Medições" o que mediu e devolve ao @po se: (a) qualquer via (a) a (e) do AC5.3 der `BUSY`; (b) T4, T5 ou T6 falharem com a correção e só passarem afrouxando a regra (tempo, retry, tirar a comparação de documento da A2); (c) T1 não falhar 10/10 antes pela asserção principal; (d) o trabalho passar de 1 d. **Proibido entregar só a regra 1 sem a A2**: é o `BUSY` permanente do T6. A story não fica pronta se o AC5 não passar.
 
 ## Definição de pronto
 
-AC1 a AC8 marcados com evidência registrada: T1 falhando 10/10 antes pela asserção e passando 10/10 depois (AC1, AC3), casos T2 a T5 (AC4), os 15 casos existentes sem alteração (AC5.1), 8/8 no Chrome real e 10/10 do teste existente (AC5.3, AC5.4), mutações M1 a M6 mortas ou equivalência justificada (AC6) e gates verdes (AC7). "Coberto" sem execução e contagem não conta.
+AC1 a AC8 marcados com evidência registrada: T1 falhando 10/10 antes pela asserção e passando 10/10 depois (AC1, AC3), T1b e T2 a T6 (AC4), os 15 casos existentes sem alteração (AC5.1), 10/10 nas vias (a) a (e) no Chrome, (f) registrada, 10/10 do teste existente e os smokes de Firefox e WebKit verdes na 1ª tentativa no CI (AC5.3 a AC5.5), mutações M1 a M8 mortas ou equivalência justificada (AC6) e gates verdes (AC7). "Coberto" sem execução e contagem não conta.
 
 ## Decisões para o @po
 
@@ -155,9 +168,67 @@ AC1 a AC8 marcados com evidência registrada: T1 falhando 10/10 antes pela asser
 
 - **Recomendado:** o @qa registra no gate da própria story que o `REL-RF1-06` está fechado; o @po (ou o orquestrador) ajusta o `status` do achado no gate da `REL-FIX-001` depois do merge, como já foi feito para outros achados (`d524b4f`). Esta story não edita o gate antigo.
 
+## Decisões do @po (2026-12-06, Pax)
+
+> Respondem às perguntas acima e valem sobre elas. Nenhuma exige nova rodada de validação; os critérios de parada estão no AC9.
+
+- **D1 = A + A2.** A regra 1 (Opção A) fecha a perda do T1. Sozinha, ela **reabre um `BUSY` permanente**: se outra aba troca a chave v2 por um documento diferente (DevTools, extensão, cópia colada), a aba que gravou recebe o evento, não solta o marcador (o ouvinte de `:529` só solta com `newValue === null`) e todas as outras abas leem um documento sem marcador ao lado de um marcador estrangeiro: `BUSY` a cada tentativa até a aba dona gravar, recarregar ou fechar. Sondagem do @po no dublê (T6, 3/3): `HEAD` grava; só a regra 1 dá `BUSY`; regra 1 + A2 grava. A A2 é uma condição no ouvinte que já existe, simétrica à soltura por limpeza, e não afrouxa o `:663` (gravação comum do mesmo documento continua sem soltar; a mutação M8 morre nele). B, C e D rejeitadas pelos motivos do @sm; E rejeitada (é a `REG-RF1-02`).
+- **D2 = A.** Com a revisão numericamente igual, D grava sobre Y; nenhum dado de C se perde e o que D digitou é salvo. É o mesmo desfecho que D já tem hoje quando os eventos chegam antes do clique. T1 afirma o desfecho exato (D conclui; C e D presentes; A ausente; revisão 2).
+- **D3 = A.** Aceito `BUSY` uma vez quando a espera não recebe evento; a tentativa seguinte grava. Sem código extra. No cenário do T1 o evento sempre vem, porque C gravou.
+- **D4 = A (obrigatória), com o ambiente definido.** Exigido: AC5.3 (vias (a) a (e), 2 execuções cada, 10/10; (f) só registrada) e AC5.4 (10/10). "Chrome real" = navegador Blink de verdade, com abas em processos separados, não o dublê. Neste ambiente o @po viu `/usr/bin/google-chrome` = "Google Chrome for Testing 158.0.8127.88", que é o canal padrão fora do CI (`web/playwright.config.ts:7`; projetos em `:66` e `:74`). Se no ambiente do @qa houver só o Chromium do Playwright: rodar com `PLAYWRIGHT_CHANNEL` vazio (por leitura de `:7`, `''` não é nulo para o `??` e o `...(localChromiumChannel ? … : {})` o ignora, então o Playwright usa o Chromium instalado; **não executado pelo @po**) ou `CI=1`, e registrar `browser.version()` e o caminho do executável. Vale como prova; não vale trocar por dublê. Firefox e WebKit só no CI (AC5.5).
+- **D5 = recomendado.** O @qa registra no gate desta story que o `REL-RF1-06` está resolvido e acrescenta o resíduo (iv) como aceito (low). Depois do merge, o @po (ou o orquestrador) muda o `status` do `REL-RF1-06` para `closed` no gate da `REL-FIX-001`, com `resolution` citando esta story e o hash do merge, num commit só de docs, como em `d524b4f`. Esta story não edita o gate antigo.
+- **Estimativa.** Fica 0,5 d do plano (a A2 acrescenta uma condição, um caso e uma via); teto 1 d (AC9(d)).
+
+### Casos em que a correção poderia fazer uma aba esperar à toa (analisados pelo @po)
+
+| Caso | Com A + A2 | Fonte |
+|---|---|---|
+| Marcador estrangeiro de aba viva, documento trocado **em outra aba** | A dona recebe o evento e solta (A2); as outras gravam de primeira | T6; via (e) |
+| Marcador estrangeiro, documento trocado **na própria aba dona** (sem evento para ela) | As outras abas recebem `BUSY` até a dona gravar (ela grava de primeira: `releaseOwnCommitIfStale`, `:579-584`), recarregar ou fechar. Sem perda. **Resíduo (iv), aceito**: exige editar o armazenamento à mão na aba que gravou; mesma classe do resíduo (i) do gate da `REL-FIX-001` | sondagem do @po (3/3); via (f) |
+| Aba congelada ou sem evento de limpeza | Igual a hoje (resíduo (i)). A regra 1 não piora: um documento novo não nasce com marcador estrangeiro de pé, porque quem cria lê documento nulo e já espera (`:575`) | leitura |
+| Aba única depois da limpeza | Nunca espera: sem outra aba não há marcador estrangeiro; o próprio marcador obsoleto é solto (`:579-584`) e marcador solto não conta (`:560`) | leitura; `:438`, `:492` |
+| Importação ou restauração de arquivo | Não existe na aplicação: a única escrita da chave v2 é `storage.ts:452`; os componentes só leem e escutam (`FreeLabApp.tsx:117-126`). Restauração manual = troca por fora (linhas 1 e 2) | `grep` em `web/src/lib/lab-free/` e `web/src/components/ferramentas/lab-free/` |
+| Duas planilhas legítimas | Não existe: uma chave por origem (`:18`). Outro perfil ou janela anônima tem armazenamento e gerenciador de locks próprios (modelo do navegador; não verificado em navegador) | leitura |
+| Aba de versão anterior (sem marcador) | Documento sem marcador e sem marcador nenhum grava de primeira | T4; `:663` |
+
+### Experiência final da pessoa na aba D
+
+- **Caso comum (Y na revisão 1, D enviou revisão 1):** o salvar demora alguns milissegundos a mais (até a cópia de D receber Y) e conclui. O cadastro de D entra **junto** com o de C; o de C não some. A lista de D passa a mostrar o documento Y (os dados antigos de X já tinham sido apagados por quem limpou). A tela de D tende a mostrar o aviso que já existe, "Dados atualizados em outra aba. Esta tela foi recarregada às HH:MM." (`FreeLabApp.tsx:89-95`, disparado pelo evento `storage`, `:117-126`; por leitura, **não visto em navegador**). Se D editava um paciente de X, ele volta a existir em Y com a edição de D (`savePatient` acrescenta quando não acha o id, `storage.ts:657-664`): nada se perde.
+- **Y já em outra revisão:** `CONFLICT` com a mensagem existente "Os dados foram alterados em outra aba. Seu rascunho foi preservado; revise os dados atualizados e confirme novamente." (`storage.ts:69`). O reenvio grava em Y.
+- **Exame de um paciente de X:** `PARENT_NOT_FOUND`, mensagem existente "Este paciente foi excluído em outra aba. O exame não foi salvo; copie o rascunho antes de fechar." (`storage.ts:75`).
+- **Evento não chega em 3 s:** `BUSY`, mensagem existente (`storage.ts:72`); a tentativa seguinte cai num dos casos acima.
+
+Em nenhum caso a pessoa perde em silêncio o que digitou em D ou o que C salvou. Aceitável. **Nenhuma mensagem nova ou alterada.**
+
+## Validação do @po (2026-12-06)
+
+**Checklist de 10 pontos** (`.claude/rules/story-lifecycle.md:41-54`):
+
+| # | Critério | Resultado |
+|---|---|---|
+| 1 | Título claro e objetivo | OK |
+| 2 | Descrição completa | OK. Sequência e linhas citadas conferidas por leitura (`storage.ts:18-24`, `:357-399`, `:419-473`, `:511-618`); cenário reproduzido no dublê pelo @po (3/3) |
+| 3 | ACs testáveis | Parcial no rascunho: desfecho do T1 indefinido (D2 aberta); AC5.1 listava 10 dos 15 casos e o `--numstat` não distingue "fora do comentário"; nenhum caso para o `BUSY` novo da troca de documento; M3 com expectativa não conferida. Corrigidos (AC1, AC3, AC4, AC5, AC6) |
+| 4 | Escopo IN/OUT | OK, ampliado em uma condição do ouvinte (D1), com trechos de `storage.ts` fixados no AC8 |
+| 5 | Dependências | OK (`REL-FIX-001` Done; nada pendente) |
+| 6 | Estimativa | OK (0,5 d, teto 1 d) |
+| 7 | Valor | OK (perda silenciosa rara, correção pequena) |
+| 8 | Riscos | Parcial no rascunho: o `BUSY` permanente da troca de documento por outra aba (o risco real da Opção A) não estava descrito; faltava o resíduo (iv). Escritos |
+| 9 | Definição de pronto | OK, atualizada (T1b, T6, via (e), M7, M8, smokes do CI) |
+| 10 | Alinhamento com o plano | OK: B-12 "caso determinístico que falha antes e passa depois, sem voltar o `BUSY` permanente" |
+
+**Nota: 8/10. GO.** Status: Draft → Ready.
+
+**Ajustes feitos pelo @po:** AC1 com ordem passo a passo, pré-condição e mensagem literal; AC3 reescrito para A + A2, com desfecho exato do T1; AC4 em tabela, com T1b e T6; AC5.1 com os 15 casos e 0 linhas removidas; AC5.3 com a via (e) e a medição (f), 10/10; AC5.5 novo (Firefox e WebKit no CI); AC6 com M7 e M8 e M3 corrigida; AC7 com "antes + 7"; AC8 com trechos de `storage.ts` e "nenhum texto visível"; AC9 com quatro critérios de parada e a proibição de entregar só a regra 1; escopo, riscos, tarefas, File List e texto do plano.
+
+**Não verificado pelo @po:** nada no Chrome real, Firefox ou WebKit; `npm test`, `lint` e `typecheck` não rodados; sondagens com 3 execuções, não 10; contagem exata da M3 (execução cortada); se limpar dados pelo DevTools ou pelas configurações dispara `storage`; locks de abas congeladas ou em cache de navegação; o aviso de "Dados atualizados" na aba D e a preservação do rascunho em `CONFLICT` em navegador; o efeito de `PLAYWRIGHT_CHANNEL` vazio (só leitura).
+
 ## Riscos
 
 - **`BUSY` permanente** (o principal): ver seções acima; mitigado por AC5 e AC9; não eliminado por construção na Opção A.
+- **`BUSY` permanente pela troca de documento (achado do @po):** só com a regra 1, uma troca da chave v2 por outro documento feita em outra aba deixa todas as abas em `BUSY` até a aba dona gravar, recarregar ou fechar (T6, sondagem 3/3). Fechado pela A2 (D1), guardado por T6, M7 e a via (e).
+- **Resíduo (iv), aceito pelo @po (low):** a mesma troca feita **na própria** aba que gravou (sem evento para ela) deixa as outras abas em `BUSY` até a dona gravar (ela grava de primeira), recarregar ou fechar. Sem perda. Exige editar o armazenamento à mão; mesma classe do resíduo (i). Medido como informação na via (f).
+- **A2 solta um marcador que ainda protegia alguém:** só se a troca por outro documento vier de quem não publica marcador (DevTools ou aba de versão anterior); nesse caso a gravação por fora já não tem proteção hoje. A A2 não age com o mesmo documento (`:663`, M8).
 - **Teste que não depende da correção** (o que reprovou a iteração 1 da `REL-FIX-001`, `TEST-RF1-01`): mitigado pelo AC1 (10/10 antes), pelo ponto de entrega do dublê (a entrega só depois de a aba D ter lido e consultado os marcadores) e pelas mutações do AC6.
 - **Dublê diferente do navegador:** o caso foi reproduzido só no dublê (como o gate registra, `gate.yml:444`). Não há como exercitar três abas em milissegundos no Chrome com segurança; a prova real cobre as vias de limpeza, não o cenário D.
 - **Regra de "atrás" mais larga que o necessário:** M3 e `:392`/`:573` guardam contra um ramo que valha para documentos com marcador.
@@ -169,27 +240,28 @@ AC1 a AC8 marcados com evidência registrada: T1 falhando 10/10 antes pela asser
 - Mudar a assinatura das funções de gravação ou os componentes React (opção C).
 - Mudar o formato do armazenamento v2, as chaves v1, o teto de 3 s ou o nome do lock.
 - A planilha autenticada do `/lab`, banco, API, migration, CI.
-- Resíduos (i) e (ii) do gate da `REL-FIX-001` (aceitos pelo @qa) e `TEST-RF1-05` (fechado na `REL-FIX-001`, `story:253`).
+- Resíduos (i) e (ii) do gate da `REL-FIX-001` (aceitos pelo @qa) e `TEST-RF1-05` (tratado na `REL-FIX-001`, `story:253`; **nota do @po:** o gate ainda o lista com `status: open`, `gate.yml:412-416`; acertar junto com a D5, fora desta story).
 - Firefox e WebKit locais (ausentes neste ambiente); a conferência é do CI.
 
 ## Tarefas
 
 1. @dev: commit só de teste com T1; rodar 10 vezes contra o `storage.ts` atual e registrar a falha pela asserção (AC1, AC2).
-2. @dev: acrescentar T2 a T5; T4 e T5 devem **passar** já antes da correção (são o guarda do `BUSY`); T2 e T3 conforme o que a regra nova exigir; registrar quais falham antes.
-3. @dev: corrigir `isBehindPublishedCommit` e o comentário do bloco (AC3); T1 a T5 verdes 10/10; os 15 casos antigos intactos (AC5.1).
+2. @dev: acrescentar T1b e T2 a T6; T4, T5 e T6 devem **passar** já antes da correção (são o guarda do `BUSY`); T1b, T2 e T3 devem falhar antes; registrar o observado.
+3. @dev: regra 1, A2 e comentário do bloco (AC3); os 7 casos novos verdes 10/10; os 15 casos antigos intactos (AC5.1).
 4. @dev: `npm run lint`, `npm run typecheck`, `npm test` (AC7); conferir escopo (AC8); registrar em "Medições" e no Dev Agent Record.
-5. @qa: mutações M1 a M6 (AC6); prova no Chrome real (AC5.3 e AC5.4); conferir escopo e ausência de `skip`/`only`; gate.
-6. @po: validar o rascunho (10 pontos), responder D1 a D5; pós-merge, fechar o achado no gate de origem (D5).
+5. @qa: mutações M1 a M8 (AC6); prova no Chrome real, vias (a) a (f) (AC5.3) e AC5.4; conferir escopo e ausência de `skip`/`only`; gate com o resíduo (iv).
+6. @devops: smokes de Firefox e WebKit verdes na 1ª tentativa no CI do PR (AC5.5).
+7. @po: feito (validação e D1 a D5). Pós-merge, fechar o achado no gate de origem (D5).
 
 ## Texto proposto para o plano e o STATUS (não editados por este @sm)
 
-- `docs/plano-conclusao-2026-12.md`, linha B-12: acrescentar ao fim do texto "Story `REL-FIX-008`. Corrige `isBehindPublishedCommit` (`web/src/lib/lab-free/storage.ts:574-577`) para tratar como atrás a leitura de um documento sem marcador quando existe marcador de outro documento; prova determinística no dublê de `lab-free-cache-entre-abas.test.ts` e prova no Chrome real de que a limpeza externa segue gravando de primeira" e, em "Pronto quando", "…; os 15 casos existentes do arquivo sem alteração; 8/8 nas quatro vias de limpeza no Chrome".
-- `docs/STATUS.md`: nenhuma linha até a story sair de Draft. Depois do merge: "Planilha pública: REL-RF1-06 (documento trocado depois de limpeza externa) fechado pela `REL-FIX-008`", com o hash do merge e o run do CI, sem inventar números antes da execução.
+- `docs/plano-conclusao-2026-12.md`, linha B-12 (texto final, decidido pelo @po): acrescentar ao fim da descrição "Story `REL-FIX-008` (Ready, GO 8/10). Corrige `isBehindPublishedCommit` (`web/src/lib/lab-free/storage.ts:574-577`) para tratar como atrás a leitura de um documento sem marcador quando existe marcador de outro documento, e faz a aba soltar o próprio marcador quando outra aba grava um documento diferente (sem isso a regra reabriria o `BUSY` permanente)" e, em "Pronto quando", "Caso determinístico que falha antes e passa depois, sem voltar o `BUSY` permanente: os 15 casos existentes do arquivo sem alteração, 10/10 nas cinco vias de limpeza e troca de documento no Chrome e smokes de Firefox e WebKit verdes no CI".
+- `docs/STATUS.md`: nenhuma linha antes do merge (o @po não edita o STATUS). Depois do merge: "Planilha pública: REL-RF1-06 (documento trocado depois de limpeza externa) fechado pela `REL-FIX-008`", com o hash do merge e o run do CI, sem inventar números antes da execução.
 
 ## Testing
 
 - Unidade: `npm test` na raiz; para iterar, o comando por arquivo no cabeçalho dos ACs. Mutações por substituição exata, uma por vez, desfeitas com `git checkout --`.
-- Real: AC5.3 e AC5.4 no Chrome (`/usr/bin/google-chrome`, projeto `chromium` e `chromium-tablet-smoke`; build de produção do `HEAD`).
+- Real: AC5.3 e AC5.4 no Chrome (`/usr/bin/google-chrome`, projeto `chromium` e `chromium-tablet-smoke`; build de produção do `HEAD`). Sem Chrome, ver D4. Firefox e WebKit: AC5.5, no CI.
 
 ## Não verificado (por este @sm)
 
@@ -205,8 +277,8 @@ AC1 a AC8 marcados com evidência registrada: T1 falhando 10/10 antes pela asser
 
 | Arquivo | Ação |
 |---|---|
-| `web/src/lib/lab-free/storage.ts` | Modificado: `isBehindPublishedCommit` (`:574-577`) e comentário do bloco REL-FIX-001 (`:475-493`) |
-| `web/tests/unit/lab-free-cache-entre-abas.test.ts` | Modificado: casos T1 a T5 acrescentados; nenhum caso existente alterado |
+| `web/src/lib/lab-free/storage.ts` | Modificado: `isBehindPublishedCommit` (`:574-577`), condição do ouvinte de limpeza (`:528-532`, A2) e comentário do bloco REL-FIX-001 (`:475-493`) |
+| `web/tests/unit/lab-free-cache-entre-abas.test.ts` | Modificado: casos T1, T1b e T2 a T6 acrescentados; nenhum caso existente alterado |
 | `docs/stories/REL-FIX-008.planilha-publica-documento-trocado-depois-de-limpeza-externa.md` | Criado (este arquivo); Status, checkboxes, Medições, Dev Agent Record e QA Results atualizados por @dev e @qa |
 
 ## Medições
@@ -226,3 +298,4 @@ AC1 a AC8 marcados com evidência registrada: T1 falhando 10/10 antes pela asser
 | Data | Versão | Descrição | Autor |
 |---|---|---|---|
 | 2026-12-06 | 0.1 | Rascunho criado a partir do item B-12 do plano e do achado REL-RF1-06 do gate da `REL-FIX-001`. Cenário reproduzido em dublê (1 execução), opções A a E e decisões D1 a D5 para o @po. Status: Draft | @sm (River) |
+| 2026-12-06 | 0.2 | Validada: GO 8/10. Decisões do @po: D1 = A + A2 (a aba solta o próprio marcador quando outra aba grava um documento diferente; sem isso a Opção A reabre o `BUSY` permanente, visto no dublê); D2 = A (D grava sobre Y, desfecho exato no T1); D3 = A; D4 = A, com ambiente e alternativa ao Chrome definidos e Firefox/WebKit no CI; D5 como recomendado. Ajustes: AC1, AC3, AC4 (T1b, T6), AC5 (15 casos, via (e), medição (f), AC5.5), AC6 (M7, M8, M3), AC7, AC8, AC9; escopo, riscos (resíduo (iv)), tarefas, File List e texto do plano. Status: Draft → Ready | @po (Pax) |

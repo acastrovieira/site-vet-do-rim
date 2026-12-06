@@ -487,7 +487,41 @@ Comando por rodada, em `web/`: `PORT=3108 PLAYWRIGHT_USE_PRODUCTION_SERVER=1 NEX
 
 ## QA Results
 
-### Data da revisão: 2026-12-06
+### Iteração 2 — Data da revisão: 2026-12-06
+
+### Revisado por: Quinn (@qa), revisão independente por execução (worktree `local/b22`, `ef1ee54..8db2ca1`)
+
+**Decisão: CONCERNS (não bloqueante).** A correção de `preparePatient` fecha a `TEST-RF5-01`. Dois pontos pedem registro do @po antes do fechamento (TEST-RF5-06 e TEST-RF5-07); nenhum pede mudança no spec.
+
+**Diff (8db2ca1).** Só `preparePatient`: comentário (`:75`), `toBeFocused` no pet (`:76`), `fill` literais (`:77-78`), `toHaveValue` do pet e do tutor (`:79-80`). Nada em `web/src/`, `playwright.config.ts`, `e2e-groups.json`, `coverage-floor.json` ou `.github` (`git diff --quiet` exit 0). `grep` do AC2 e do AC6 sem resultado (exit 1); contra `ef1ee54`, só as duas linhas previstas removidas; nenhuma forma proibida do AC3 (a0).
+
+**AC7, reexecutado pelo @qa com o conjunto inteiro do adendo 2** (o texto não prevê amostra menor para o @qa). Build de produção própria sobre `8db2ca1`, servidor na porta 3108, `--retries=0`, `--trace retain-on-failure`, `--output` próprio por rodada (fora do repositório), parando na primeira falha:
+
+| Bloco | Rodadas × execuções | Workers | Carga | Passaram | Falharam |
+|---|---|---|---|---|---|
+| (i) | 10 × 20 | 2 | nenhuma (load 1 min 0.75 a 12.34) | 200 | 0 |
+| (ii) | 5 × 20 | 2 | 4 processos de laço (load 1 min 10.09 a 16.40) | 100 | 0 |
+| (iii) | 2 × 20 | 1 | nenhuma | 40 | 0 |
+
+**Sonda própria (descartável, apagada; 134 execuções no `chromium-tablet-smoke`).** O embrulho de `focus` foi de fato chamado: em toda execução com a sonda F a página registrou 1 chamada do produto retida no pet (os `fill` não passam pelo embrulho), o gatilho e o tempo.
+- AC11: controle (`1382a5b`) **falha 10 de 10** (F na A 5/5, na B 5/5; soma `:128` com `Received: 0`; pet com o tutor concatenado, tutor vazio; gatilho `tutor-focusin`). Teste final **passa 30 de 30** (A, B, as duas); `click` → foco no pet de 1813 a 1964 ms com a sonda (gatilho `timeout`, 1500 a 1557 ms), contra 8 a 103 ms sem ela.
+- AC12: M5 morta 10/10 em `:79` (`Received: "Paciente Aba ATutor A"` / `"...BTutor B"`); M7 morta 10/10 em `:76` (`Expected: focused`, `Received: inactive`); M6 morta 19 de 20 em `:79`. **A execução viva da M6 foi medida:** o tutor já tinha `Tutor A` no instante do roubo, ou seja, o foco voltou ao pet depois da digitação e a mutação não teve efeito (pet e tutor corretos). Explicação por leitura do Playwright 1.61.1: o `fill` foca num `evaluate` e insere o texto noutra ida e volta (`keyboard.insertText`); o `setTimeout(0)` da M6 disputa a vez com essa inserção. Regressão: cenários 1 e 6 passam 5/5 cada; M1 (2/2, soma `Received: 0`), M2 (2/2, revisão 2 `:145`), M3 (4/4, soma `Received: 2`), M4 (2/2, soma `Received: 0`) mortas no ponto da iteração 1. Nas 72 execuções da sonda que passaram, o perdedor escolhido foi sempre o real.
+
+**Tentativas de quebrar.** (a) Chromium com duas abas: a aba A é preparada sem estar à frente; `document.hasFocus()` `true` e `visibilityState` `visible` nas duas abas em toda execução; nenhum falso negativo do `toBeFocused`; ele não pendura (limite de 10 s). Foco inicial levado ao tutor: falha 3/3 em `:76` (acoplamento aceito no adendo 2, E2). Foco síncrono no pet, sem timer: passa 10/10. Desligar a emulação de foco por CDP não mudou `hasFocus` (inconclusivo). **Firefox e WebKit: não verificado localmente**; `toBeFocused` exige `document.hasFocus()`, então o CI do PR tem de mostrar este teste sem tentativa falha em `:76`/`:79`/`:80` nos jobs `firefox-smoke` e `webkit-smoke` (TEST-RF5-07; falha ali é AC8 a). (b) Escolha do perdedor: sem corrida nova no produto correto (soma monótona 0 → 1); continua o limite aceito do aviso transitório (TEST-RF5-02, E6).
+
+**Gates (raiz do worktree):** `npm run lint` exit 0; `npm run typecheck` exit 0; `npm test` `tests 965`, `pass 965`, `fail 0`, `cancelled 0`, `skipped 0`, `todo 0`, piso de cobertura OK.
+
+**Achados:** TEST-RF5-01 **fechado** na branch. TEST-RF5-06 (low, não bloqueia): a M6 da tabela é corrida por construção; o AC12 diz "nunca passando" e, ao pé da letra, 1 de 20 (@qa) e 1 de 25 (@dev) passaram sem efeito; recomendação ao @po: critério "toda execução em que o roubo desviou texto morre em `:79`" (cumprido: 19/19 e 15/15 instrumentadas). TEST-RF5-07 (low, não bloqueia): Firefox/WebKit no CI. TEST-RF5-05 e REQ-RF5-04 fechados; TEST-RF5-02 aceito pelo @po; REL-RF5-03 com B-23/B-26.
+
+**AC10(a):** `TEST-RF3-01` segue fechado na branch, agora sem a ressalva da TEST-RF5-01; pode ser fechado na `main` depois do merge, se o CI do PR (AC8) não mostrar falha de asserção neste teste em nenhuma tentativa. **Não verificado:** AC8 (PR não aberto), Firefox e WebKit, CodeRabbit (CLI só em WSL).
+
+`[AUTO-DECISION]` Marcar AC7 e AC12 na story? → não; o @qa só edita "QA Results" e "Change Log" por instrução (reason: o @po decide a leitura do AC12 para a M6; AC7 cumprido pelos dois executores, registrado aqui e no gate).
+
+### Gate Status (iteração 2)
+
+Gate: CONCERNS → docs/qa/gates/REL-FIX-005-smoke-das-duas-abas-escolhe-a-aba-perdedora-sem-esperar.yml
+
+### Iteração 1 (histórico) — Data da revisão: 2026-12-06
 
 ### Revisado por: Quinn (@qa), revisão independente por execução (worktree `local/b22`, `ef1ee54..1382a5b`)
 
@@ -507,7 +541,7 @@ Comando por rodada, em `web/`: `PORT=3108 PLAYWRIGHT_USE_PRODUCTION_SERVER=1 NEX
 
 `[AUTO-DECISION]` Mudar o Status para InProgress, como a task do gate manda em FAIL? → não; a instrução do orquestrador limita o @qa a "QA Results" e "Change Log" (reason: mesmo procedimento da REL-FIX-003; o @po decide o escopo e então o Status volta ao @dev).
 
-### Gate Status
+### Gate Status (iteração 1)
 
 Gate: FAIL → docs/qa/gates/REL-FIX-005-smoke-das-duas-abas-escolhe-a-aba-perdedora-sem-esperar.yml
 
@@ -522,3 +556,4 @@ Gate: FAIL → docs/qa/gates/REL-FIX-005-smoke-das-duas-abas-escolhe-a-aba-perde
 | 2026-12-06 | 0.5 | QA Gate FAIL: correção do diff confirmada por execução (AC2 a AC6, AC9; seis cenários do AC4; M1 a M4 e mutações do @qa), mas AC7 não cumprido (258 de 260 com 2 workers) por segunda causa no mesmo teste (TEST-RF5-01: `preparePatient` sem esperar o foco inicial do diálogo), que exige decisão de escopo do @po. `TEST-RF3-01` registrado como fechado na branch (AC10 a). Status mantido em InReview por instrução (troca fica com o @po/orquestrador). | @qa (Quinn) |
 | 2026-12-06 | 0.6 | Adendo 2 do @po (QA loop, iteração 2) sobre o gate FAIL de `9fe02b0`: `TEST-RF5-01` entra nesta story (mesmo teste, mesma classe de defeito; AC7/AC8 não fecham sem ela; um PR por item). Correção definida: em `preparePatient`, `toBeFocused` no pet antes do primeiro `fill` e `toHaveValue` nos dois campos depois (AC3 a0; repetir `fill` ou forçar foco proibido). AC11 (sonda F de foco inicial retido, controle e teste corrigido) e AC12 (M5 a M7 e regressão) novos; AC7 mantido com 340 execuções por executor (2 workers com e sem carga, 1 worker), rastro por rodada e regra para falha desconhecida; AC8 (b) remetido à B-26 (fato novo do run `47598416139`), regra confirmada. `TEST-RF5-02` aceito por escrito; `REL-RF5-03` vira nota da B-23 (perdedor perde o rascunho se a releitura falhar) e inventário da B-26; B-27 proposta (foco inicial tardio pode desviar digitação de pessoas; reproduzir antes). Status: InReview → InProgress. | @po (Pax) |
 | 2026-12-06 | 0.7 | Iteração 2 (adendo 2): em `preparePatient`, `toBeFocused` no pet antes do primeiro `fill` e `toHaveValue` nos dois campos depois (AC3 a0). Sonda F no projeto do spec: controle (`1382a5b`) falha 5/5 na aba A e 9/10 na B (soma `Received: 0`, pet com o tutor concatenado); teste final passa 30/30 (A, B, as duas), foco esperado ~1,8 a 2,0 s contra D = 1,5 s. M5 (10/10) e M6 (24/25; a execução viva foi sem efeito, inferido e registrado) mortas no `toHaveValue` do pet; M7 (10/10) morta no `toBeFocused`. Regressão: cenários 1 e 6 do AC4 passam 10/10; M1 a M4 mortas no mesmo ponto da iteração 1 (M4 após corrigir a injeção da sonda). AC7 pelo @dev: 340 de 340 (200 + 100 com carga de 4 processos + 40 com 1 worker), rastro por rodada, nenhuma falha. AC9: lint 0, typecheck 0, test 965/965. AC3, AC6, AC9, AC11 e AC12 marcados; AC7 aguarda o @qa; AC8 aguarda o PR. Status: InProgress → InReview. | @dev (Dex) |
+| 2026-12-06 | 0.8 | QA Gate CONCERNS (iteração 2, `8db2ca1`): AC7 reexecutado pelo @qa com o conjunto inteiro, 340 de 340 (200 + 100 com carga + 40 com 1 worker); sonda F própria: controle falha 10/10, final passa 30/30; M5 e M7 mortas 10/10, M6 19/20 (a viva sem efeito, medido); regressão igual à iteração 1; lint 0, typecheck 0, test 965/965. TEST-RF5-01 fechado; TEST-RF5-06 (leitura do AC12 para a M6) e TEST-RF5-07 (Firefox/WebKit no CI) não bloqueiam. `TEST-RF3-01` pode ser fechado na `main` depois do merge e do AC8. Status não alterado pelo @qa. | @qa (Quinn) |

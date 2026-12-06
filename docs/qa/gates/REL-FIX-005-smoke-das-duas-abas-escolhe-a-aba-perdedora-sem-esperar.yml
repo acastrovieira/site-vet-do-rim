@@ -2,292 +2,557 @@ schema: 1
 storyId: REL-FIX-005
 story: 'REL-FIX-005'
 title: 'Smoke das duas abas: a escolha da aba "perdedora" lê o diálogo sem esperar e pode eleger a vencedora'
-verdict: FAIL
-gate: FAIL
+verdict: CONCERNS
+gate: CONCERNS
 scope: technical
-iteration: 1
+iteration: 2
 status_reason: >-
-  A correção entregue (1382a5b) está certa e deve ficar: só o corpo do teste mudou, a corrida do isVisible() acabou
-  (seis cenários de atraso com ordem forçada passam; o teste antigo falha nos mesmos cenários) e M1 a M4 mais quatro
-  mutações do @qa morrem. FAIL porque o AC7 não se cumpriu na reexecução do @qa (spec real, --retries=0,
-  --repeat-each=20, 2 workers: 19 de 20 na primeira rodada; 2 falhas em 260 execuções com 2 workers no total) e a
-  causa, achada e reproduzida pelo @qa, é uma SEGUNDA fonte de instabilidade no mesmo teste, fora das linhas que o
-  AC3 deixa mudar: o preenchimento do rascunho (preparePatient) pode cair no campo errado quando o foco inicial do
-  diálogo (setTimeout 0 em useAccessibleDialog) dispara atrasado; a aba fica com o tutor vazio, não envia, e a soma
-  do AC2 termina em 0. Essa falha sai como asserção (AC8 a bloquearia no CI) e, no teste antigo, dá a mesma mensagem
-  do CI do PR #44. Precisa de decisão do @po sobre o escopo; nada do diff deve ser revertido.
+  Iteração 2 (commit 8db2ca1, adendo 2 do @po). A correção de preparePatient (toBeFocused no pet antes do primeiro
+  fill e toHaveValue nos dois campos depois) fecha a TEST-RF5-01: o AC7 foi reexecutado pelo @qa com o mesmo conjunto
+  do adendo 2 e deu 340 de 340, 0 falha; a sonda F própria do @qa reproduz o desvio no teste de 1382a5b (10 de 10) e
+  o teste final passa sob ela nas duas abas (30 de 30); M5, M6 e M7 morrem no ponto previsto; regressão (cenários 1 e
+  6, M1 a M4) igual à da iteração 1. CONCERNS, não bloqueante, por dois pontos que pedem registro do @po antes do
+  fechamento: (1) a M6 como definida na tabela (setTimeout 0 depois do foco do tutor) é corrida por construção e às
+  vezes não tem efeito; nessas execuções o teste passa corretamente (o texto já estava no tutor), mas o AC12 diz
+  "nunca passando" e, ao pé da letra, 1 de 20 (do @qa) e 1 de 25 (do @dev) passaram; (2) toBeFocused depende de
+  document.hasFocus() (Playwright 1.61.1) e o comportamento em aba que não está à frente no Firefox e no WebKit não
+  foi verificado localmente; só o CI do PR (AC8) mostra isso.
 reviewer: 'Quinn (@qa)'
-updated: '2026-12-06T03:37:33Z'
+updated: '2026-12-06T11:21:12Z'
 base: ef1ee54
-head: 1382a5b
+head: 8db2ca1
 branch: local/b22 (worktree local, sem push)
 commits_reviewed: >-
-  1382a5b (spec e story) revisado por diff e por execução. d6481ff (só a story: rascunho e validação) lido, sem
-  código.
+  8db2ca1 (spec e story) por diff e execução; 2868f98 (só a story, adendo 2 do @po) lido. 1382a5b e 9fe02b0 já
+  revisados na iteração 1 (abaixo, em iteration_1_history).
 delta_reviewed: >-
-  git diff -U0 ef1ee54 1382a5b -- web/tests/e2e/cross-browser-smoke.spec.ts: 4 blocos, todos dentro do teste
-  "free lab prevents silent loss when two tabs save the same revision" (linhas 79-83 helper conflictAlert ao lado de
-  preparePatient; 121-126 poll da soma e escolha de loser/winner; 129-133 rascunho por toHaveValue; 143
-  toHaveCount(0) da vencedora). Únicas linhas removidas: "const dialogA = ..." e "const loser = await
-  dialogA.isVisible() ? pageA : pageB". git diff --stat: 1 arquivo, 17 inserções, 2 remoções. Lido sem diff:
-  FreePatientForm.tsx (55-122, 223-236), FreeLabApp.tsx (55-165, 225-243), storage.ts (60-90, 485-670),
-  src/hooks/useAccessibleDialog.ts (34-98), playwright.config.ts.
-story_status_transition: >-
-  [AUTO-DECISION] A task qa-gate manda InReview -> InProgress em FAIL. A instrução do orquestrador limita a edição da
-  story a "QA Results" e "Change Log" (como na REL-FIX-003), então o @qa NÃO mudou a linha de Status. Recomendação:
-  o @po decide o escopo (TEST-RF5-01) e então o Status volta a InProgress para o @dev.
+  git show 8db2ca1 -- web/: +4 linhas, todas em preparePatient (spec :75 comentário "ver B-27"; :76 toBeFocused no
+  pet; :79 toHaveValue(petName); :80 toHaveValue(tutorName)); click e os dois fill literais (:74, :77, :78), mesmos
+  localizadores. git diff --stat ef1ee54 -- web/: 1 arquivo, 21 inserções, 2 remoções. git diff --name-only
+  2868f98 8db2ca1: só o spec e a story.
 
-gates_rerun_by_qa:
-  lint: 'npm run lint (raiz do worktree): exit 0, sem erro nem aviso.'
+objective_checks_it2:
+  AC2_grep: 'grep -nE "isVisible|Promise\.race|waitForTimeout|\.catch\(" web/tests/e2e/cross-browser-smoke.spec.ts -> sem resultado (exit 1).'
+  AC6_grep: "git diff -U0 ef1ee54 -- web/tests/e2e/cross-browser-smoke.spec.ts | grep -E '^\\+' | grep -nE 'test\\.(skip|fixme|only)|waitForTimeout|timeout|retries|isVisible|\\.catch\\(' -> sem resultado (exit 1)."
+  AC3_removidas: 'git diff -U0 ef1ee54: só "const dialogA = ..." e "const loser = await dialogA.isVisible() ? pageA : pageB".'
+  AC3_proibidos_em_preparePatient: 'Nenhum toPass, laço, clear/redigitar, focus()/click no campo, evaluate, pressSequentially/keyboard, waitForTimeout ou { timeout } nas linhas adicionadas (lido no diff; o único "evaluate" no grep é linha de contexto já existente, :140).'
+  intactos: 'git diff --quiet ef1ee54 -- web/src web/playwright.config.ts web/tests/e2e-groups.json web/tests/coverage-floor.json .github -> exit 0.'
+
+gates_rerun_by_qa_it2:
+  ambiente: >-
+    Worktree com node_modules próprio; build de produção refeita pelo @qa sobre 8db2ca1 (npm run build com as
+    variáveis placeholder, exit 0); next start na porta 3108 iniciado pelo @qa e encerrado pelo PID ao fim. Só
+    Chromium (canal chrome), projeto chromium-tablet-smoke. Spec inteiro uma vez: 3 passed (5.0s).
+  lint: 'npm run lint (raiz): exit 0, sem erro nem aviso.'
   typecheck: 'npm run typecheck (raiz): exit 0 (tsc --noEmit sem saída).'
   test: 'npm test (raiz): tests 965, pass 965, fail 0, cancelled 0, skipped 0, todo 0; "Piso de cobertura: OK."'
-  intactos: 'git diff ef1ee54 -- web/tests/coverage-floor.json web/playwright.config.ts web/tests/e2e-groups.json .github: vazio.'
-  ambiente: >-
-    Chromium local (canal chrome), build de produção feita pelo @qa no worktree (npm run build com as variáveis
-    placeholder), next start na porta 3108 iniciado à parte e reaproveitado pelo Playwright. Firefox e WebKit não
-    existem aqui. A máquina estava compartilhada com outro agente (load average entre ~1 e ~16 durante a revisão);
-    as rodadas mais lentas (~1,1 min por 20) coincidem com as falhas.
 
-objective_checks:
-  AC2_grep: 'grep -nE "isVisible|Promise\.race|waitForTimeout|\.catch\(" web/tests/e2e/cross-browser-smoke.spec.ts -> sem resultado (exit 1).'
-  AC6_grep: "git diff -U0 ef1ee54 1382a5b -- web/tests/e2e/cross-browser-smoke.spec.ts | grep -E '^\\+' | grep -nE 'test\\.(skip|fixme|only)|waitForTimeout|timeout|retries|isVisible|\\.catch\\(' -> sem resultado (exit 1)."
-  AC6_name_only: 'git diff --name-only ef1ee54 1382a5b -> só o spec e a story; d6481ff -> só a story.'
-  projeto: >-
-    Conferido em playwright.config.ts: o projeto chromium tem testIgnore: crossBrowserSmoke (--list com o spec dá
-    "Total: 0 tests"); o chromium-tablet-smoke tem testMatch: crossBrowserSmoke (spec inteiro: 3 passed).
-  ordem_AC2_AC3: >-
-    Lido no arquivo novo: helper (i) na 80-82; poll da soma (ii) com message e sem timeout na 121-124; loser/winner (iii)
-    na 125-126; toContainText literal na 128; toHaveValue (d) na 132-133; click (e) na 134; poll revisão 2 (f) na
-    136-141; toBeHidden (g) na 142; toHaveCount(0) (h) na 143; expectStableViewport (i) na 144-145. Nenhum Locator.or.
-
-probe_by_qa:
-  arquivo: >-
-    web/tests/e2e/zz-qa-b22/cross-browser-smoke.spec.ts (diretório zz-, nome do arquivo escolhido para casar o
-    testMatch do chromium-tablet-smoke e rodar no mesmo projeto do spec real, não no chromium como a sonda do @dev),
-    escrito pelo @qa do zero, apagado ao fim junto com web/test-results/. Registro por execução em arquivo
-    descartável fora do repositório.
-  atraso: >-
-    page.addInitScript (por aba, antes do goto) ou context.addInitScript (duas abas) embrulhando crypto.subtle.digest
-    com 800 ms quando vetdorim_free_state_v2 tem revisão >= 1.
-  ordem_forcada: >-
-    Envia a aba que deve vencer, espera navigator.locks.query() na lockPage mostrar 1 pedido pendente de
-    vetdorim:free-lab:state (poll de 10 ms), envia a outra, espera 2, libera. 110 execuções com ordem forçada, nenhuma
-    falha do mecanismo, vencedora real sempre a forçada; 54 a 115 ms do 1º envio até a fila completa.
-  teste_antigo_referencia:
-    A_vence_atraso_em_A: '5 execuções, 5 falharam: toContainText "alterados em outra aba" / element(s) not found; perdedor escolhido A (a vencedora).'
-    B_vence_atraso_em_B: '5 execuções, 5 passaram (ramo acerta por acaso).'
-    atraso_nas_duas_Promise_all: '5 execuções, 5 falharam (vencedora A nas 5). O orquestrador registrou 1 passou e 4 falharam; o @dev, 1 e 4.'
-    sem_atraso_Promise_all: '10 execuções, 10 passaram (A venceu 7, B 3).'
-  AC4_teste_corrigido:
-    c1_A_vence_atraso_na_vencedora: '10 execuções, 10 passaram; diálogo da vencedora ainda aberto na escolha em 10 de 10 (a janela da corrida); perdedor escolhido B em todas.'
-    c2_B_vence_atraso_na_vencedora: '10 execuções, 10 passaram; diálogo da vencedora aberto na escolha em 10 de 10; perdedor escolhido A.'
-    c3_A_vence_atraso_no_perdedor: '10 execuções, 10 passaram; diálogo da vencedora aberto na escolha em 0 de 10.'
-    c4_B_vence_atraso_no_perdedor: '10 execuções, 10 passaram; aberto em 0 de 10.'
-    c5_sem_atraso: '10 execuções, 10 passaram (A venceu 9, B 1).'
-    c6_atraso_nas_duas: '10 execuções, 10 passaram (A venceu 8, B 2); aberto em 0 de 10 (o atraso também segura o CONFLICT do perdedor dentro do lock).'
-    conclusao: 'Em todas, perdedor escolhido = aba que de fato perdeu. Contagens, não taxa.'
-
-mutations:
-  obrigatorias:
-    M1: 'context.route nos chunks /_next/static/**/*.js trocando o literal (patch confirmado no chunk). A vence. 5 de 5 MORTA na soma (:124), "exatamente uma aba mostra o alerta de conflito", Expected 1, Received 0.'
-    M2: 'Storage.prototype.setItem no perdedor (B) ignora vetdorim_free_state_v2 com revisão >= 2. A vence. 3 de 3 MORTA no poll da revisão 2 (:141), toEqual deep equality.'
-    M3: 'Elemento persistente role=dialog "Novo Paciente" + role=alert com o texto completo na vencedora, a partir da revisão 1. A vence: 5 de 5; B vence: 3 de 3. MORTA na soma (:124), Received 2.'
-    M4: 'MutationObserver no perdedor esvazia pet e tutor pelo setter nativo + input com bubbles. A vence: 5 de 5; B vence: 3 de 3. MORTA na soma (:124), Received 0 (a edição vista pelo React limpa o aviso, FreePatientForm.tsx:79-83).'
-  do_qa:
-    a_rascunho_apagado_no_produto: >-
-      Mutação de produto (build própria): no catch do CONFLICT de FreePatientForm.tsx, depois de setGeneralError,
-      setForm com petName e tutorName vazios (o aviso fica). Spec real sem sonda: 3 de 3 MORTA no toHaveValue do pet
-      (:132), Expected "Paciente Aba B", Received "". Sonda: A vence 2 de 2 e B vence 2 de 2, MORTA no mesmo ponto.
-      Responde ao ponto fraco do @dev: os novos toHaveValue têm, sim, mutação que morre neles (a M4 morre antes porque
-      a edição pelo React limpa o aviso; apagar o rascunho por estado, sem passar por set(), não limpa).
-    b_vencedora_avisada_depois_do_salvamento_do_perdedor: >-
-      Elemento falso persistente na vencedora só a partir da revisão 2 (depois do reenvio do perdedor). A vence 3 de 3
-      e B vence 2 de 2: MORTA no toHaveCount(0) (:143), Expected 0, Received 1. Variante transitória (o elemento some
-      1,5 s depois): 3 de 3 VIVA, porque toHaveCount(0) espera a contagem chegar a 0 (ver TEST-RF5-02).
-    c_soma_por_leitura_crua: >-
-      Troca do expect.poll da soma por soma lida uma vez + expect(...).toBe(1). Atraso no perdedor (c3): 7 de 7 MORTA
-      (Received 0). Atraso na vencedora (c1): 4 de 5 morta. Sem atraso (c5): 3 de 10 morta, 7 de 10 viva. O poll é
-      necessário; a leitura crua só falha quando o aviso chega depois da leitura.
-    d_vencedora_com_aviso_transitorio_no_produto: >-
-      Mutação de produto (build própria): no caminho de sucesso de FreePatientForm.handleSubmit, depois de
-      savePatient, setGeneralError com o texto de CONFLICT antes de onSave (a vencedora mostra o aviso até o diálogo
-      fechar). Spec real sem sonda: 10 de 10 VIVA (passou). Sonda: c2, c3, c4 3 de 3 viva cada; c5 5 de 5 viva; c1 1 de
-      3 morta; c6 3 de 3 morta. As mortes NÃO vêm de asserção: a soma vê 1 enquanto só a vencedora tem o aviso, o teste
-      escolhe a vencedora, toContainText e toHaveValue passam no diálogo dela ainda aberto, e o click em "Salvar
-      Paciente" espera até "locator.click: Test timeout of 60000ms exceeded" (waiting for getByRole('dialog', { name:
-      'Novo Paciente' }).getByRole('button', { name: 'Salvar Paciente' })). Ver TEST-RF5-02 e REL-RF5-03.
-  sobreviventes: 'b transitória (3/3) e d (viva sem atraso; morre só com atraso, por tempo esgotado). Registradas em TEST-RF5-02, low.'
-  todas_as_falhas_vieram_de: 'expect/expect.poll, exceto d (tempo esgotado do teste no click). Nenhuma de sintaxe, navegação ou beforeEach.'
-
-ac7_repeticao_spec_real:
+ac7_reexecucao_qa_it2:
+  regra_seguida: >-
+    Adendo 2 do AC7, "o @dev executa e o @qa reexecuta o mesmo conjunto": o texto não permite amostra menor para o
+    @qa, então foi rodado o conjunto inteiro (10x20 com 2 workers sem carga; 5x20 com 2 workers e carga; 2x20 com 1
+    worker), uma rodada por vez, parando na primeira falha.
   comando: >-
     Em web/: PORT=3108 PLAYWRIGHT_USE_PRODUCTION_SERVER=1 NEXT_PUBLIC_SUPABASE_URL=https://example.supabase.co
     NEXT_PUBLIC_SUPABASE_ANON_KEY=placeholder npx playwright test tests/e2e/cross-browser-smoke.spec.ts -g "free lab
-    prevents silent loss" --project=chromium-tablet-smoke --trace off --retries=0 --repeat-each=20 --workers=<W>
-  workers_2: >-
-    1ª rodada: "Running 20 tests using 2 workers" -> "1 failed, 19 passed (1.2m)" (mensagem não guardada: a rodada
-    seguinte limpou test-results). Mais 6 rodadas com log: 119 de 120 passaram; a falha foi na soma (:124),
-    "exatamente uma aba mostra o alerta de conflito", Expected 1, Received 0. Mais 6 rodadas (trace retain-on-failure):
-    120 de 120. Total com 2 workers: 258 de 260.
-  workers_1: '2 rodadas: "20 passed (2.1m)" e "20 passed (2.1m)". 40 de 40.'
-  workers_4_extra: '4 rodadas: 80 de 80.'
-  spec_inteiro: '--project=chromium-tablet-smoke --retries=0, sem -g: "3 passed", duas vezes (build inicial e build restaurada).'
-  veredito: 'AC7 NÃO cumprido na reexecução do @qa (o AC exige todas passando, 0 falha, com 1 e com 2 workers).'
+    prevents silent loss" --project=chromium-tablet-smoke --retries=0 --repeat-each=20 --workers=<W> --trace
+    retain-on-failure --output <diretório próprio da rodada, fora do repositório>
+  bloco_i_2_workers_sem_carga: >-
+    10 rodadas, todas "Running 20 tests using 2 workers" -> "20 passed" (42.9s a 47.5s); load average de 1 min entre
+    0.75 e 12.34. 200 de 200.
+  bloco_ii_2_workers_com_carga: >-
+    4 processos bash "while :; do :; done" (máquina de 4 CPUs), conferidos por pgrep em cada rodada (4) e encerrados
+    pelos PIDs ao fim (0 restantes). 5 rodadas "20 passed" (1.2m a 1.4m); load average de 1 min entre 10.09 e 16.40.
+    100 de 100.
+  bloco_iii_1_worker: '2 rodadas "Running 20 tests using 1 worker" -> "20 passed (1.1m)". 40 de 40.'
+  total: '340 de 340, 0 falha, 0 flaky. Nenhum diretório de saída com rastro (só .last-run.json), coerente com nenhuma falha.'
+  dito_como_e: '340 sem falha não provam ausência de falha rara; a prova independente de sorte é a dos AC4, AC5, AC11 e AC12 (abaixo).'
 
-second_flake_source:
-  sintoma: 'Soma do AC2 termina em 0 (asserção, :124) com o armazenamento em { revision: 1, patients: 1 }.'
-  diagnostico_por_sonda: >-
-    Sonda com o corpo do teste corrigido + registro, na falha, do estado de cada aba e de um log em página (pedidos e
-    concessões de navigator.locks, eventos submit/storage/focus). Sob carga sintética de CPU (3 a 6 processos de
-    laço), Promise.all como no spec: 4 falhas em 180 execuções, todas na soma com Received 0. Nas 2 com diagnóstico
-    completo, a aba que perdeu mostra: diálogo aberto, botão "Salvar Paciente" (não está salvando), nenhum aviso, o
-    campo do pet com "Paciente Aba ATutor A" (ou "...BTutor B"), o do tutor vazio, resumo "1 campo com erro: Nome do
-    Tutor", e o log da página tem o evento submit SEM nenhum pedido do lock de estado. Ou seja: a aba não chegou a
-    salvar porque a validação falhou; nunca houve conflito para avisar.
-  mecanismo: >-
-    useAccessibleDialog (src/hooks/useAccessibleDialog.ts:49-53) põe o foco inicial no campo do pet num
-    setTimeout(0). preparePatient (spec :69-77, linhas que o AC3 manda manter) clica em "Novo Paciente" e preenche
-    pet e tutor sem esperar esse foco. Se o timer dispara depois de o Playwright focar o tutor e antes de inserir o
-    texto, o texto do tutor vai para o pet.
-  reproducao_deterministica: >-
-    Simulação na sonda: na primeira vez que o campo do tutor recebe foco, um setTimeout(0) devolve o foco ao pet (o
-    que o timer atrasado faria). Na aba B: teste corrigido 4 de 5 falharam na soma (Received 0), mesmo estado da
-    falha sob carga; teste antigo 2 de 3 falharam com toContainText "alterados em outra aba" / "element(s) not
-    found", a mesma mensagem do CI do PR #44. Na aba A a simulação não pegou em 9 execuções (não explicado).
-  consequencias:
-    - 'AC7 não cumprido (acima).'
-    - 'No CI, essa falha sai como asserção na soma: pelo AC8 (a) bloquearia e seria lida como "a correção não resolveu", o que seria atribuição errada.'
-    - 'A falha do CI do PR #44 (run 47591690797) não pode mais ser atribuída só à corrida do isVisible(): a segunda causa produz a mesma primeira linha. A corrida existe e foi corrigida; qual das duas ocorreu naquele job não dá para saber sem rastro.'
-    - 'Explica, por inferência compatível com os sintomas, as 2 falhas em 107 do mecanismo de ordem forçada do @dev (item abaixo).'
+probe_by_qa_it2:
+  arquivo: >-
+    web/tests/e2e/zz-qa2/cross-browser-smoke.spec.ts (projeto chromium-tablet-smoke, o mesmo do spec), partindo da
+    cópia do @dev, com variantes acrescentadas pelo @qa (M6 síncrona, foco legítimo síncrono, redirecionamento do
+    foco inicial, emulação de foco desligada, estado hasFocus/visibilityState por aba). Apagada ao fim; git status
+    --short --untracked-files=all vazio depois. 134 execuções, 2 workers, --retries=0, saída e registro por execução
+    fora do repositório. Linhas sonda <-> spec: :260 <-> :76 (toBeFocused); :266 <-> :79 (toHaveValue do pet);
+    :328 <-> :128 (soma); :346 <-> :145 (revisão 2).
+  prova_de_que_a_sonda_F_injeta: >-
+    Em toda execução com F, a própria página registrou held 1 e wrappedPetCalls 1 na aba sondada (a chamada de focus()
+    do produto passou pelo embrulho; os fill do Playwright não passam), o gatilho que soltou o foco e o tempo. Controle:
+    gatilho "tutor-focusin" em 10 de 10 (23 a 152 ms). Teste final: gatilho "timeout" em 40 de 40 retenções (1500 a 1557 ms).
+  AC11_controle_1382a5b:
+    F_so_na_A: '5 de 5 FALHARAM na soma (spec :128), "exatamente uma aba mostra o alerta de conflito", Received 0; aba A: pet "Paciente Aba ATutor A", tutor ""; B venceu nas 5.'
+    F_so_na_B: '5 de 5 FALHARAM na soma (:128), Received 0; aba B: pet "Paciente Aba BTutor B", tutor ""; A venceu nas 5.'
+  AC11_teste_final:
+    F_na_A: '10 de 10 passaram; click -> foco no pet na aba A 1832 a 1964 ms (sem sonda F nem M7: 8 a 103 ms, 133 medições por aba).'
+    F_na_B: '10 de 10 passaram; click -> foco na aba B 1813 a 1961 ms.'
+    F_nas_duas: '10 de 10 passaram; A 1816 a 1964 ms, B 1818 a 1887 ms.'
+    conclusao: 'A espera de fato esperou o foco retido (~1,5 s + intervalo do toBeFocused) e o foco tardio nunca roubou a digitação.'
+  AC12_mutacoes_novas:
+    M5_A: '5 de 5 MORTA no toHaveValue do pet (:79): Expected "Paciente Aba A", Received "Paciente Aba ATutor A". Nunca na soma.'
+    M5_B: '5 de 5 MORTA em :79: Received "Paciente Aba BTutor B".'
+    M6_A_timer: >-
+      10 execuções: 9 MORTAS em :79 (Received "Paciente Aba ATutor A"), 1 PASSOU. Instrumentada (valor do tutor no
+      instante do roubo): nas 9 mortas o tutor estava "" no roubo; na que passou o tutor já tinha "Tutor A" no roubo,
+      ou seja, o foco voltou ao pet depois de o texto do tutor ter sido inserido: a mutação não teve efeito naquela
+      execução e o teste passou corretamente (pet e tutor com os valores certos, nada a detectar).
+    M6_B_timer: '10 de 10 MORTA em :79 (Received "Paciente Aba BTutor B"); tutor "" no roubo nas 10.'
+    M6_explicacao: >-
+      Por leitura do Playwright 1.61.1 (coreBundle.js, ElementHandle._fill): fill faz um evaluate no mundo utilitário
+      (injected.fill seleciona e foca o campo) e só depois, noutra ida e volta do protocolo, keyboard.insertText. O
+      setTimeout(0) da M6 é agendado no focusin do tutor e disputa a vez com o insertText; quando o insertText chega
+      primeiro (o Chromium prioriza tarefas de entrada sobre timers; inferência compatível com o que foi medido, não
+      provada para a execução), o roubo acontece depois da digitação e não desvia nada. É a mesma explicação inferida
+      pelo @dev para a execução viva dele, agora com o valor do tutor medido na execução viva.
+    M6_variante_sincrona_qa: >-
+      Extra, não exigida: devolver o foco ao pet de forma síncrona dentro do focusin do tutor. 10 de 10 passaram (A 5,
+      B 5): no Chromium essa forma não desvia o texto (o fill termina no tutor); é mutante equivalente e não serve como
+      prova. Registrado para que ninguém troque a M6 por ela.
+    M7_A: '5 de 5 MORTA no toBeFocused (:76): "Expected: focused", "Received: inactive" (1 chamada ignorada por execução).'
+    M7_B: '5 de 5 MORTA em :76, mesma mensagem.'
+  AC12_regressao:
+    cenario_1: '5 de 5 passaram (ordem forçada A, atraso 800 ms em A); vencedora A, escolhido B.'
+    cenario_6: '5 de 5 passaram (atraso nas duas, Promise.all); vencedora A 4, B 1; escolha correta.'
+    M1: '2 de 2 MORTA na soma (:128), Received 0.'
+    M2: '2 de 2 MORTA no poll da revisão 2 (:145), toEqual deep equality.'
+    M3: 'A vence 2 de 2 e B vence 2 de 2: MORTA na soma (:128), Received 2.'
+    M4: '2 de 2 MORTA na soma (:128), Received 0; aba B com pet e tutor "" (ponto alternativo previsto, como na iteração 1).'
+    mecanismo_da_fila: 'Ordem forçada em 15 execuções, nenhuma falha do mecanismo (TEST-RF5-05 não reapareceu).'
+  escolha_do_perdedor: 'Em todas as 72 execuções da sonda que passaram, o perdedor escolhido foi a aba que de fato perdeu.'
+
+tentativas_de_quebrar_it2:
+  a_foco_inicial_e_abas:
+    chromium_duas_abas: >-
+      No spec a aba A é preparada sem estar à frente (B e a lockPage foram abertas depois). Medido no Chromium
+      headless em toda execução da sonda: document.hasFocus() true e visibilityState "visible" nas duas abas no início
+      de preparePatient e ao fim do teste. Nenhum falso negativo do toBeFocused em 340 + 134 execuções. Tentativa de
+      desligar a emulação de foco por CDP (Emulation.setFocusEmulationEnabled false numa sessão à parte, na A e na B):
+      3 de 3 passaram cada, e hasFocus continuou true; inconclusiva (não deu para simular uma aba sem foco).
+    nao_pendura: 'toBeFocused tem o limite de 10 s do expect; M7 e o redirecionamento falham em ~10 s com mensagem de foco, sem esgotar os 60 s.'
+    mudanca_do_produto_no_foco_inicial: >-
+      Foco inicial levado ao tutor (redirecionamento no embrulho de focus): 3 de 3 FALHAM no toBeFocused (:76),
+      "Received: inactive". É o acoplamento aceito no adendo 2 (E2): mudar o primeiro campo focado exige atualizar o
+      teste junto (o tools-functional.spec.ts:175 já afirma o mesmo foco no pet). Mudança legítima que deve passar:
+      produto foca o pet de forma síncrona assim que o campo entra no DOM (sem timer): 10 de 10 passaram (A 5, B 5).
+    firefox_webkit: >-
+      NÃO VERIFICADO LOCALMENTE (motores ausentes). Por leitura do Playwright 1.61.1, toBeFocused exige activeElement
+      === campo E document.hasFocus(); a emulação de foco por CDP só aparece no código do Chromium. Se, no Firefox ou
+      no WebKit, a aba que não está à frente devolver hasFocus() false, o toBeFocused falha em :76 com "Received:
+      inactive" mesmo com o foco certo. O CI do PR tem de mostrar, nos jobs firefox-smoke e webkit-smoke, este teste
+      passando sem nenhuma tentativa falha em :76 (ou :79/:80); qualquer falha ali é AC8 (a), bloqueia e volta ao
+      @dev/@po (não é "tempo esgotado").
+  b_corrida_na_escolha_do_perdedor: >-
+    Por leitura: no produto correto a soma é monótona 0 -> 1 (só o perdedor recebe o aviso, que só some por edição,
+    novo envio ou desmontagem); as duas contagens são lidas em sequência, mas só um aviso chega a existir, então a
+    leitura não soma 1 falsamente; a escolha seguinte relê a contagem da A, estável. Medido: 72 de 72 escolhas certas
+    na sonda. Limite que continua (não é corrida nova): expect.poll(...).toBe(1) tolera um estado transitório "2" ou um
+    aviso transitório na vencedora antes de chegar a 1 (TEST-RF5-02, aceito por escrito no adendo 2, E6); a versão
+    persistente morre (M3).
 
 issues:
   - id: TEST-RF5-01
     severity: medium
     category: tests
-    owner: '@po (decisão de escopo) -> @dev'
-    blocking: true
+    owner: '@dev'
+    blocking: false
+    status: closed
+    description: 'preparePatient digitava sem esperar o foco inicial do diálogo (iteração 1).'
+    resolution: >-
+      FECHADO na branch local/b22 por 8db2ca1: AC7 340 de 340 pelo @qa; sonda F reproduz no teste antigo (10 de 10) e
+      o teste final passa (30 de 30); M5 e M6 caem no toHaveValue de preparePatient, não mais na soma; M7 cai no
+      toBeFocused. Vale para a main só depois do merge; AC8 pendente.
+  - id: TEST-RF5-06
+    severity: low
+    category: tests
+    owner: '@po'
+    blocking: false
     status: open
     description: >-
-      Segunda fonte de instabilidade no mesmo teste, independente da corrida desta story e anterior a ela:
-      preparePatient preenche pet e tutor sem esperar o foco inicial do diálogo (setTimeout 0 em useAccessibleDialog);
-      com o timer atrasado (carga), o texto do tutor cai no campo do pet, a aba falha na validação e não salva, e a
-      soma do AC2 termina em 0. Reproduzido sob carga (4 em 180 na sonda; 2 em 260 no spec real com 2 workers) e por
-      simulação determinística (4 de 5). As linhas de preparePatient estão no corpo do teste, mas o AC3 manda mantê-las
-      iguais, então o @dev não pode corrigir sem mudança de escopo.
+      A M6 da tabela do adendo 2 (setTimeout 0 no primeiro focusin do tutor) é corrida por construção com o
+      insertText do fill: às vezes o roubo acontece depois da digitação e não desvia nada. Medido: @qa 1 de 20 sem
+      efeito (tutor já com "Tutor A" no roubo), 19 de 19 com efeito mortas em :79; @dev 1 de 25 viva sem
+      instrumentação, 15 de 15 instrumentadas mortas. O AC12 diz "nunca passando"; ao pé da letra não se cumpre para a
+      M6, embora nenhuma execução em que a mutação teve efeito tenha sobrevivido. A variante síncrona não serve (não
+      tem efeito no Chromium).
     recommendation: >-
-      O @po decide (story nova ou adendo a esta). Forma sugerida, só no teste: em preparePatient, esperar o foco
-      inicial antes de digitar (await expect(campo do pet).toBeFocused()) e afirmar o valor de cada campo depois do
-      fill (toHaveValue), para que um preenchimento desviado falhe ali com mensagem própria e não na soma. Provar com
-      a simulação de foco atrasado (deve passar) e com uma mutação que desvie o texto (deve falhar no novo ponto).
-      Observação de produto, low, não verificada como defeito para pessoas: o foco inicial atrasado pode roubar o
-      foco de quem já começou a digitar em outro campo num aparelho muito lento; fica para o @po decidir se vira item.
+      @po registrar que, para a M6, o critério é "toda execução em que o roubo desviou texto (tutor vazio no roubo)
+      morre em :79", o que está cumprido (instrumentadas: @qa 19 de 19, @dev 15 de 15; ao todo 43 mortas e 2 vivas,
+      ambas sem efeito, uma delas medida), e marcar o AC12 com essa leitura; nenhuma mudança no spec.
+  - id: TEST-RF5-07
+    severity: low
+    category: tests
+    owner: '@devops (PR) / @qa (leitura do CI)'
+    blocking: false
+    status: open
+    description: >-
+      toBeFocused depende de document.hasFocus(); comportamento na aba que não está à frente no Firefox e no WebKit não
+      verificado (só Chromium aqui; no Chromium headless as duas abas têm hasFocus true).
+    recommendation: >-
+      No CI do PR, ler o log completo dos jobs firefox-smoke e webkit-smoke e confirmar 0 tentativa falha deste teste
+      em :76/:79/:80. Se falhar por "Received: inactive" só nesses motores, é AC8 (a): volta ao @dev/@po.
   - id: TEST-RF5-02
     severity: low
     category: tests
-    owner: '@po (backlog)'
+    owner: '@po'
     blocking: false
-    status: open
-    description: >-
-      A garantia "a vencedora nunca recebe o aviso" (AC3 h) só é verificada no fim e por toHaveCount(0), que espera a
-      contagem chegar a 0. Um aviso transitório na vencedora passa: a mutação de produto (d) ficou viva no spec real
-      (10 de 10) e a variante injetada transitória (b) também (3 de 3). Quando (d) morre, é por tempo esgotado no
-      click, não por asserção. A versão persistente (M3, M3 tardia, b) morre.
-    recommendation: 'Sem ação nesta story. Se o @po quiser cobrir o caso, exige outro desenho (por exemplo, observar o aviso na vencedora durante todo o teste); não é corrida, é limite do que o teste afirma.'
+    status: waived
+    description: 'Aviso transitório na vencedora não é pego pelo toHaveCount(0) final.'
+    resolution: 'Aceito por escrito pelo @po no adendo 2 (E6). Sem ação.'
   - id: REL-RF5-03
     severity: low
     category: reliability
-    owner: 'B-24'
+    owner: 'B-23 / B-26'
     blocking: false
     status: open
-    description: >-
-      Pista para o tempo esgotado do Firefox (B-24), não é causa: neste teste, o único passo depois da escolha do
-      perdedor que pode produzir "Test timeout of 60000ms exceeded" sem linha de asserção é o click em "Salvar
-      Paciente" (sem limite próprio). Medido sob a mutação (d): quando o diálogo escolhido passa nas asserções e
-      depois fecha (ou perde o botão habilitado), a falha é exatamente "locator.click: Test timeout of 60000ms
-      exceeded", aguardando getByRole('dialog', { name: 'Novo Paciente' }).getByRole('button', { name: 'Salvar
-      Paciente' }), e o teste dura ~60 s. Hipótese não verificada para o produto sem mutação: qualquer caminho em que
-      o diálogo do perdedor desmonte depois do aviso (por exemplo, a releitura de onRefresh() depois do CONFLICT
-      falhar e storageStatus virar "error", FreeLabApp.tsx:98-102 e :234) levaria a esse mesmo sintoma. A segunda
-      fonte (TEST-RF5-01) não leva a tempo esgotado: falha em asserção de 10 s.
-    recommendation: 'Levar à B-24: ao reler o log do run 47594647590, procurar "locator.click" e "Salvar Paciente" logo depois da linha do tempo esgotado.'
+    description: 'Encaminhado pelo @po (adendo 2, E7) à B-23 (hipótese de produto) e à B-26 (inventário). Nada nesta story.'
   - id: REQ-RF5-04
     severity: low
     category: process
     owner: '@po'
     blocking: false
-    status: open
-    description: >-
-      O AC1 mandava devolver ao @po a diferença com a medição do orquestrador antes de corrigir; o @dev seguiu por
-      [AUTO-DECISION]. Reexecutado pelo @qa: teste antigo sem atraso 10 de 10 passaram (o @dev viu 25 de 25; o
-      orquestrador, 4 de 5). Com atraso nas duas abas os três conjuntos coincidem (o @qa viu 5 de 5 falharem). A
-      diferença em si é de frequência e não muda a decisão D1 (a corrida existe e a forma b a elimina). Mas há uma
-      conclusão que muda: a falha sem atraso do orquestrador (perdedor escolhido = A) é compatível tanto com a corrida
-      quanto com a TEST-RF5-01 (aba A falha na validação, B vence, o diálogo de A fica aberto e A é escolhida), e não dá
-      para dizer qual foi.
-    recommendation: 'Registrar na story que a falha do CI e a do orquestrador têm duas causas possíveis; nenhuma mudança de código por isso.'
+    status: closed
+    resolution: 'Registrado no "Problema" da story pelo adendo 2 (E9).'
   - id: TEST-RF5-05
     severity: low
     category: tests
     owner: '@dev'
     blocking: false
-    status: open
-    description: >-
-      As 2 falhas em 107 do mecanismo de ordem forçada da sonda do @dev (espera da fila do lock com Received 0) não
-      foram reproduzidas pelo @qa (0 em 110 com ordem forçada, sem carga), mas têm explicação compatível com o que o
-      @qa mediu: se a aba enviada falha na validação (TEST-RF5-01), ela nunca pede o lock; "toBe(1) recebeu 0" é a 1ª
-      aba que não pediu; "toBe(2) recebeu 0" é a 2ª que não pediu, com a 1ª abortada pelo LOCK_TIMEOUT_MS de 3 s
-      (storage.ts:24 e :625-626). Inferência, não prova para aquelas duas execuções. Não é defeito do produto nem do
-      teste corrigido em si.
-    recommendation: 'Nenhuma ação própria; some com a TEST-RF5-01.'
+    status: closed
+    resolution: 'Não reapareceu: 21 execuções com ordem forçada do @dev e 15 do @qa na iteração 2, sem falha do mecanismo.'
 
-seven_checks:
-  1_requisitos: 'FALHA no AC7. AC2, AC3, AC4, AC5, AC6 e AC9 conferidos por execução; AC1 reproduzido; AC8 não executado; AC10(a) registrado abaixo.'
-  2_padroes: 'OK. Helper local com o mesmo tipo inline usado no arquivo (import type do @playwright/test); padrão expect.poll já do teste; mensagem explícita.'
-  3_testes: 'OK no que o diff faz (corrida eliminada, oito mutações mortas, duas vivas registradas); FALHA na estabilidade do teste como um todo (TEST-RF5-01).'
-  4_seguranca: 'N/A. Só teste E2E público com dados sintéticos; nenhuma rota, credencial ou dado real.'
-  5_desempenho: 'OK. ~2,5 a 3,6 s por execução no Chromium local sem carga.'
-  6_documentacao: 'OK. Medições do @dev batem com as do @qa onde comparáveis; divergências registradas (REQ-RF5-04).'
-  7_privacidade: 'OK. Só nomes sintéticos do próprio teste; sem PII, sem path de storage real, sem identificador de modelo neste arquivo.'
+seven_checks_it2:
+  1_requisitos: 'AC2, AC3 (a0 incluso), AC6, AC7 (340/340 pelo @qa), AC9, AC11 e AC12 conferidos por execução; AC12 com a ressalva da M6 (TEST-RF5-06). AC8 não executado. AC10(a) abaixo.'
+  2_padroes: 'OK. Mesmos localizadores e padrão de asserção do spec; um comentário apontando a B-27.'
+  3_testes: 'OK. Duas causas tratadas, cada uma com ponto de falha próprio (M5/M6 em :79, M7 em :76, corrida em :128).'
+  4_seguranca: 'N/A. Teste E2E público com dados sintéticos.'
+  5_desempenho: 'OK. Sem sonda F, o toBeFocused espera 8 a 103 ms; teste de 2,9 a 4,2 s por execução (5 execuções de referência, 2 workers).'
+  6_documentacao: 'OK. Medições do @dev batem com as do @qa onde comparáveis (AC7, AC11, M5 a M7, regressão).'
+  7_privacidade: 'OK. Só nomes sintéticos; sem PII nem segredos (variáveis placeholder).'
 
-ac_trace:
-  AC1: 'PASS (reproduzido pelo @qa): antigo falha 5 de 5 com A vencendo e atraso em A, e 5 de 5 com atraso nas duas; mensagem igual à do CI. Diferença sem atraso registrada (REQ-RF5-04).'
-  AC2: 'PASS. grep vazio; helper, poll da soma com message e sem timeout, escolha depois do poll, nessa ordem.'
-  AC3: 'PASS. Só as duas linhas previstas removidas; ordem (a) a (i) conferida; toHaveValue com valores derivados de loser === pageA.'
-  AC4: 'PASS. Seis cenários, 10 execuções cada, todos passaram; ordem forçada sem falha do mecanismo em 110.'
-  AC5: 'PASS. M1 a M4 mortas no ponto previsto (M4 no ponto alternativo previsto); mutações do @qa: a, b persistente e c mortas; b transitória e d vivas (TEST-RF5-02).'
-  AC6: 'PASS. name-only e grep das linhas adicionadas vazios; nada em web/src, config, grupos ou CI.'
-  AC7: 'FAIL. 2 falhas em 260 com 2 workers (1ª rodada 19 de 20); 40 de 40 com 1 worker. Causa: TEST-RF5-01.'
-  AC8: 'NÃO EXECUTADO (PR não aberto; CI fica com o @devops/orquestrador). Atenção: com a TEST-RF5-01 aberta, uma falha na soma no CI cai em AC8 (a).'
-  AC9: 'PASS. lint 0, typecheck 0, test 965/965, piso OK, coverage-floor intacto, nenhum teste novo.'
-  AC10: '(a) registrado abaixo (origin_findings_update). (b) e (c): do orquestrador.'
+ac_trace_it2:
+  AC1: 'PASS (iteração 1).'
+  AC2: 'PASS. grep vazio; ordem helper -> poll -> escolha mantida.'
+  AC3: 'PASS. (a0) conferido no diff; só as duas linhas previstas removidas contra ef1ee54; nenhuma forma proibida.'
+  AC4: 'PASS (iteração 1; cenários 1 e 6 reconferidos no AC12).'
+  AC5: 'PASS (iteração 1; M1 a M4 reconferidas no AC12).'
+  AC6: 'PASS. Só spec e story no commit; grep vazio; arquivos protegidos intactos.'
+  AC7: 'PASS. @qa 340 de 340 (200 + 100 com carga + 40 com 1 worker), 0 falha.'
+  AC8: 'NÃO EXECUTADO (PR não aberto). Atenção a TEST-RF5-07 (Firefox/WebKit).'
+  AC9: 'PASS. lint 0, typecheck 0, test 965/965, piso OK.'
+  AC10: '(a) abaixo; (b) e (c) do orquestrador.'
+  AC11: 'PASS. Controle 10 de 10 falham (A 5, B 5); final 30 de 30 passam; evidência do embrulho chamado.'
+  AC12: 'PASS com ressalva (TEST-RF5-06): M5 10/10, M7 10/10, M6 19/20 (a viva sem efeito, medido), regressão igual à iteração 1.'
 
-origin_findings_update:
+origin_findings_update_it2:
   TEST-RF3-01: >-
-    FECHADO na branch local/b22 por 1382a5b, quanto ao que o achado descreve (a escolha do perdedor por isVisible()
-    sem espera pode eleger a vencedora): provado pelo @qa com sonda própria (antigo falha 10 de 10 nos dois cenários
-    de atraso em que A vence; corrigido passa 60 de 60 nos seis cenários; M1 a M4 mortas). Condições: vale para a
-    main só depois do merge, e o AC8 (CI do PR) não foi executado. O gate da REL-FIX-003 não foi editado (a story
-    põe isso fora de escopo). Ressalva: a estabilidade do teste não fica garantida por esse fechamento; a TEST-RF5-01
-    é outra causa, com o mesmo sintoma, e segue aberta.
+    Continua FECHADO na branch (iteração 1, por 1382a5b) e agora sem a ressalva da TEST-RF5-01 (fechada por 8db2ca1).
+    Pode ser fechado na main depois do merge desta branch, desde que o CI do PR (AC8) não mostre falha de asserção
+    neste teste em nenhuma tentativa nos três jobs "E2E Smoke"; um "Test timeout of 60000ms exceeded" segue a regra AC8
+    (b) e vai para a B-26. O gate da REL-FIX-003 não foi editado (fora de escopo).
 
-b24_pistas: >-
-  Nenhuma execução do @qa reproduziu tempo esgotado no produto sem mutação (só Chromium; 380 execuções do spec real
-  e ~500 da sonda). Pista de mecanismo em REL-RF5-03 (click em "Salvar Paciente" é o único passo sem limite próprio
-  depois da escolha). A segunda fonte (TEST-RF5-01) falha em asserção, não em tempo esgotado. B-23 (diálogo preso):
-  nenhuma ocorrência observada; os diagnósticos da sonda nunca mostraram vencedora com "Salvando com proteção…"
-  depois do tempo da soma.
+not_executed_it2:
+  - 'AC8: CI do PR (PR não aberto).'
+  - 'Firefox e WebKit, inclusive toBeFocused em aba que não está à frente: não verificado localmente.'
+  - 'Simulação de aba sem foco no Chromium: a tentativa por CDP não mudou hasFocus (inconclusiva).'
+  - 'CodeRabbit: CLI só em WSL, indisponível aqui; revisão manual.'
+  - 'Prova de que o Chromium processou o insertText antes do timer na execução viva da M6: só inferida (o valor do tutor no roubo foi medido).'
 
-not_executed:
-  - 'AC8: CI do PR (três jobs "E2E Smoke"), PR não aberto.'
-  - 'Firefox e WebKit: inexistentes neste ambiente; só no CI.'
-  - 'CodeRabbit: CLI só em WSL, indisponível neste Linux; revisão manual registrada aqui.'
-  - 'Mensagem da 1ª falha do AC7 (2 workers, 1ª rodada): não guardada; a causa provável é a TEST-RF5-01, não provada para essa execução.'
-  - 'Simulação de foco atrasado na aba A: não pegou (0 de 9), sem explicação.'
-  - 'Erros "Failed to load resource: 500" no console das duas abas em toda execução: vistos na sonda, não investigados (provável efeito das variáveis placeholder do Supabase); não afetam o teste.'
-  - 'Correção da TEST-RF5-01: fora do papel do @qa e do escopo atual.'
+next_steps_it2:
+  - '@po: registrar a leitura do AC12 para a M6 (TEST-RF5-06) e marcar AC7/AC12 conforme este gate.'
+  - '@devops: abrir o PR; @qa/@dev: ler os três jobs "E2E Smoke" conforme o AC8 e TEST-RF5-07.'
+  - 'Orquestrador: AC10 (b) e (c); fechar TEST-RF3-01 na main depois do merge e do AC8.'
 
-next_steps:
-  - '@po: decidir o escopo da TEST-RF5-01 (adendo a esta story ou story nova antes do PR desta); a correção do diff atual fica.'
-  - '@dev: depois da decisão, corrigir preparePatient e reprovar AC7 (1 e 2 workers) e a simulação de foco atrasado.'
-  - 'Orquestrador: B-24 recebe a pista REL-RF5-03; AC10 (b) e (c) seguem com o orquestrador.'
-  - '@devops: só depois de novo gate.'
+iteration_1_history:
+  schema: 1
+  storyId: REL-FIX-005
+  story: 'REL-FIX-005'
+  title: 'Smoke das duas abas: a escolha da aba "perdedora" lê o diálogo sem esperar e pode eleger a vencedora'
+  verdict: FAIL
+  gate: FAIL
+  scope: technical
+  iteration: 1
+  status_reason: >-
+    A correção entregue (1382a5b) está certa e deve ficar: só o corpo do teste mudou, a corrida do isVisible() acabou
+    (seis cenários de atraso com ordem forçada passam; o teste antigo falha nos mesmos cenários) e M1 a M4 mais quatro
+    mutações do @qa morrem. FAIL porque o AC7 não se cumpriu na reexecução do @qa (spec real, --retries=0,
+    --repeat-each=20, 2 workers: 19 de 20 na primeira rodada; 2 falhas em 260 execuções com 2 workers no total) e a
+    causa, achada e reproduzida pelo @qa, é uma SEGUNDA fonte de instabilidade no mesmo teste, fora das linhas que o
+    AC3 deixa mudar: o preenchimento do rascunho (preparePatient) pode cair no campo errado quando o foco inicial do
+    diálogo (setTimeout 0 em useAccessibleDialog) dispara atrasado; a aba fica com o tutor vazio, não envia, e a soma
+    do AC2 termina em 0. Essa falha sai como asserção (AC8 a bloquearia no CI) e, no teste antigo, dá a mesma mensagem
+    do CI do PR #44. Precisa de decisão do @po sobre o escopo; nada do diff deve ser revertido.
+  reviewer: 'Quinn (@qa)'
+  updated: '2026-12-06T03:37:33Z'
+  base: ef1ee54
+  head: 1382a5b
+  branch: local/b22 (worktree local, sem push)
+  commits_reviewed: >-
+    1382a5b (spec e story) revisado por diff e por execução. d6481ff (só a story: rascunho e validação) lido, sem
+    código.
+  delta_reviewed: >-
+    git diff -U0 ef1ee54 1382a5b -- web/tests/e2e/cross-browser-smoke.spec.ts: 4 blocos, todos dentro do teste
+    "free lab prevents silent loss when two tabs save the same revision" (linhas 79-83 helper conflictAlert ao lado de
+    preparePatient; 121-126 poll da soma e escolha de loser/winner; 129-133 rascunho por toHaveValue; 143
+    toHaveCount(0) da vencedora). Únicas linhas removidas: "const dialogA = ..." e "const loser = await
+    dialogA.isVisible() ? pageA : pageB". git diff --stat: 1 arquivo, 17 inserções, 2 remoções. Lido sem diff:
+    FreePatientForm.tsx (55-122, 223-236), FreeLabApp.tsx (55-165, 225-243), storage.ts (60-90, 485-670),
+    src/hooks/useAccessibleDialog.ts (34-98), playwright.config.ts.
+  story_status_transition: >-
+    [AUTO-DECISION] A task qa-gate manda InReview -> InProgress em FAIL. A instrução do orquestrador limita a edição da
+    story a "QA Results" e "Change Log" (como na REL-FIX-003), então o @qa NÃO mudou a linha de Status. Recomendação:
+    o @po decide o escopo (TEST-RF5-01) e então o Status volta a InProgress para o @dev.
+
+  gates_rerun_by_qa:
+    lint: 'npm run lint (raiz do worktree): exit 0, sem erro nem aviso.'
+    typecheck: 'npm run typecheck (raiz): exit 0 (tsc --noEmit sem saída).'
+    test: 'npm test (raiz): tests 965, pass 965, fail 0, cancelled 0, skipped 0, todo 0; "Piso de cobertura: OK."'
+    intactos: 'git diff ef1ee54 -- web/tests/coverage-floor.json web/playwright.config.ts web/tests/e2e-groups.json .github: vazio.'
+    ambiente: >-
+      Chromium local (canal chrome), build de produção feita pelo @qa no worktree (npm run build com as variáveis
+      placeholder), next start na porta 3108 iniciado à parte e reaproveitado pelo Playwright. Firefox e WebKit não
+      existem aqui. A máquina estava compartilhada com outro agente (load average entre ~1 e ~16 durante a revisão);
+      as rodadas mais lentas (~1,1 min por 20) coincidem com as falhas.
+
+  objective_checks:
+    AC2_grep: 'grep -nE "isVisible|Promise\.race|waitForTimeout|\.catch\(" web/tests/e2e/cross-browser-smoke.spec.ts -> sem resultado (exit 1).'
+    AC6_grep: "git diff -U0 ef1ee54 1382a5b -- web/tests/e2e/cross-browser-smoke.spec.ts | grep -E '^\\+' | grep -nE 'test\\.(skip|fixme|only)|waitForTimeout|timeout|retries|isVisible|\\.catch\\(' -> sem resultado (exit 1)."
+    AC6_name_only: 'git diff --name-only ef1ee54 1382a5b -> só o spec e a story; d6481ff -> só a story.'
+    projeto: >-
+      Conferido em playwright.config.ts: o projeto chromium tem testIgnore: crossBrowserSmoke (--list com o spec dá
+      "Total: 0 tests"); o chromium-tablet-smoke tem testMatch: crossBrowserSmoke (spec inteiro: 3 passed).
+    ordem_AC2_AC3: >-
+      Lido no arquivo novo: helper (i) na 80-82; poll da soma (ii) com message e sem timeout na 121-124; loser/winner (iii)
+      na 125-126; toContainText literal na 128; toHaveValue (d) na 132-133; click (e) na 134; poll revisão 2 (f) na
+      136-141; toBeHidden (g) na 142; toHaveCount(0) (h) na 143; expectStableViewport (i) na 144-145. Nenhum Locator.or.
+
+  probe_by_qa:
+    arquivo: >-
+      web/tests/e2e/zz-qa-b22/cross-browser-smoke.spec.ts (diretório zz-, nome do arquivo escolhido para casar o
+      testMatch do chromium-tablet-smoke e rodar no mesmo projeto do spec real, não no chromium como a sonda do @dev),
+      escrito pelo @qa do zero, apagado ao fim junto com web/test-results/. Registro por execução em arquivo
+      descartável fora do repositório.
+    atraso: >-
+      page.addInitScript (por aba, antes do goto) ou context.addInitScript (duas abas) embrulhando crypto.subtle.digest
+      com 800 ms quando vetdorim_free_state_v2 tem revisão >= 1.
+    ordem_forcada: >-
+      Envia a aba que deve vencer, espera navigator.locks.query() na lockPage mostrar 1 pedido pendente de
+      vetdorim:free-lab:state (poll de 10 ms), envia a outra, espera 2, libera. 110 execuções com ordem forçada, nenhuma
+      falha do mecanismo, vencedora real sempre a forçada; 54 a 115 ms do 1º envio até a fila completa.
+    teste_antigo_referencia:
+      A_vence_atraso_em_A: '5 execuções, 5 falharam: toContainText "alterados em outra aba" / element(s) not found; perdedor escolhido A (a vencedora).'
+      B_vence_atraso_em_B: '5 execuções, 5 passaram (ramo acerta por acaso).'
+      atraso_nas_duas_Promise_all: '5 execuções, 5 falharam (vencedora A nas 5). O orquestrador registrou 1 passou e 4 falharam; o @dev, 1 e 4.'
+      sem_atraso_Promise_all: '10 execuções, 10 passaram (A venceu 7, B 3).'
+    AC4_teste_corrigido:
+      c1_A_vence_atraso_na_vencedora: '10 execuções, 10 passaram; diálogo da vencedora ainda aberto na escolha em 10 de 10 (a janela da corrida); perdedor escolhido B em todas.'
+      c2_B_vence_atraso_na_vencedora: '10 execuções, 10 passaram; diálogo da vencedora aberto na escolha em 10 de 10; perdedor escolhido A.'
+      c3_A_vence_atraso_no_perdedor: '10 execuções, 10 passaram; diálogo da vencedora aberto na escolha em 0 de 10.'
+      c4_B_vence_atraso_no_perdedor: '10 execuções, 10 passaram; aberto em 0 de 10.'
+      c5_sem_atraso: '10 execuções, 10 passaram (A venceu 9, B 1).'
+      c6_atraso_nas_duas: '10 execuções, 10 passaram (A venceu 8, B 2); aberto em 0 de 10 (o atraso também segura o CONFLICT do perdedor dentro do lock).'
+      conclusao: 'Em todas, perdedor escolhido = aba que de fato perdeu. Contagens, não taxa.'
+
+  mutations:
+    obrigatorias:
+      M1: 'context.route nos chunks /_next/static/**/*.js trocando o literal (patch confirmado no chunk). A vence. 5 de 5 MORTA na soma (:124), "exatamente uma aba mostra o alerta de conflito", Expected 1, Received 0.'
+      M2: 'Storage.prototype.setItem no perdedor (B) ignora vetdorim_free_state_v2 com revisão >= 2. A vence. 3 de 3 MORTA no poll da revisão 2 (:141), toEqual deep equality.'
+      M3: 'Elemento persistente role=dialog "Novo Paciente" + role=alert com o texto completo na vencedora, a partir da revisão 1. A vence: 5 de 5; B vence: 3 de 3. MORTA na soma (:124), Received 2.'
+      M4: 'MutationObserver no perdedor esvazia pet e tutor pelo setter nativo + input com bubbles. A vence: 5 de 5; B vence: 3 de 3. MORTA na soma (:124), Received 0 (a edição vista pelo React limpa o aviso, FreePatientForm.tsx:79-83).'
+    do_qa:
+      a_rascunho_apagado_no_produto: >-
+        Mutação de produto (build própria): no catch do CONFLICT de FreePatientForm.tsx, depois de setGeneralError,
+        setForm com petName e tutorName vazios (o aviso fica). Spec real sem sonda: 3 de 3 MORTA no toHaveValue do pet
+        (:132), Expected "Paciente Aba B", Received "". Sonda: A vence 2 de 2 e B vence 2 de 2, MORTA no mesmo ponto.
+        Responde ao ponto fraco do @dev: os novos toHaveValue têm, sim, mutação que morre neles (a M4 morre antes porque
+        a edição pelo React limpa o aviso; apagar o rascunho por estado, sem passar por set(), não limpa).
+      b_vencedora_avisada_depois_do_salvamento_do_perdedor: >-
+        Elemento falso persistente na vencedora só a partir da revisão 2 (depois do reenvio do perdedor). A vence 3 de 3
+        e B vence 2 de 2: MORTA no toHaveCount(0) (:143), Expected 0, Received 1. Variante transitória (o elemento some
+        1,5 s depois): 3 de 3 VIVA, porque toHaveCount(0) espera a contagem chegar a 0 (ver TEST-RF5-02).
+      c_soma_por_leitura_crua: >-
+        Troca do expect.poll da soma por soma lida uma vez + expect(...).toBe(1). Atraso no perdedor (c3): 7 de 7 MORTA
+        (Received 0). Atraso na vencedora (c1): 4 de 5 morta. Sem atraso (c5): 3 de 10 morta, 7 de 10 viva. O poll é
+        necessário; a leitura crua só falha quando o aviso chega depois da leitura.
+      d_vencedora_com_aviso_transitorio_no_produto: >-
+        Mutação de produto (build própria): no caminho de sucesso de FreePatientForm.handleSubmit, depois de
+        savePatient, setGeneralError com o texto de CONFLICT antes de onSave (a vencedora mostra o aviso até o diálogo
+        fechar). Spec real sem sonda: 10 de 10 VIVA (passou). Sonda: c2, c3, c4 3 de 3 viva cada; c5 5 de 5 viva; c1 1 de
+        3 morta; c6 3 de 3 morta. As mortes NÃO vêm de asserção: a soma vê 1 enquanto só a vencedora tem o aviso, o teste
+        escolhe a vencedora, toContainText e toHaveValue passam no diálogo dela ainda aberto, e o click em "Salvar
+        Paciente" espera até "locator.click: Test timeout of 60000ms exceeded" (waiting for getByRole('dialog', { name:
+        'Novo Paciente' }).getByRole('button', { name: 'Salvar Paciente' })). Ver TEST-RF5-02 e REL-RF5-03.
+    sobreviventes: 'b transitória (3/3) e d (viva sem atraso; morre só com atraso, por tempo esgotado). Registradas em TEST-RF5-02, low.'
+    todas_as_falhas_vieram_de: 'expect/expect.poll, exceto d (tempo esgotado do teste no click). Nenhuma de sintaxe, navegação ou beforeEach.'
+
+  ac7_repeticao_spec_real:
+    comando: >-
+      Em web/: PORT=3108 PLAYWRIGHT_USE_PRODUCTION_SERVER=1 NEXT_PUBLIC_SUPABASE_URL=https://example.supabase.co
+      NEXT_PUBLIC_SUPABASE_ANON_KEY=placeholder npx playwright test tests/e2e/cross-browser-smoke.spec.ts -g "free lab
+      prevents silent loss" --project=chromium-tablet-smoke --trace off --retries=0 --repeat-each=20 --workers=<W>
+    workers_2: >-
+      1ª rodada: "Running 20 tests using 2 workers" -> "1 failed, 19 passed (1.2m)" (mensagem não guardada: a rodada
+      seguinte limpou test-results). Mais 6 rodadas com log: 119 de 120 passaram; a falha foi na soma (:124),
+      "exatamente uma aba mostra o alerta de conflito", Expected 1, Received 0. Mais 6 rodadas (trace retain-on-failure):
+      120 de 120. Total com 2 workers: 258 de 260.
+    workers_1: '2 rodadas: "20 passed (2.1m)" e "20 passed (2.1m)". 40 de 40.'
+    workers_4_extra: '4 rodadas: 80 de 80.'
+    spec_inteiro: '--project=chromium-tablet-smoke --retries=0, sem -g: "3 passed", duas vezes (build inicial e build restaurada).'
+    veredito: 'AC7 NÃO cumprido na reexecução do @qa (o AC exige todas passando, 0 falha, com 1 e com 2 workers).'
+
+  second_flake_source:
+    sintoma: 'Soma do AC2 termina em 0 (asserção, :124) com o armazenamento em { revision: 1, patients: 1 }.'
+    diagnostico_por_sonda: >-
+      Sonda com o corpo do teste corrigido + registro, na falha, do estado de cada aba e de um log em página (pedidos e
+      concessões de navigator.locks, eventos submit/storage/focus). Sob carga sintética de CPU (3 a 6 processos de
+      laço), Promise.all como no spec: 4 falhas em 180 execuções, todas na soma com Received 0. Nas 2 com diagnóstico
+      completo, a aba que perdeu mostra: diálogo aberto, botão "Salvar Paciente" (não está salvando), nenhum aviso, o
+      campo do pet com "Paciente Aba ATutor A" (ou "...BTutor B"), o do tutor vazio, resumo "1 campo com erro: Nome do
+      Tutor", e o log da página tem o evento submit SEM nenhum pedido do lock de estado. Ou seja: a aba não chegou a
+      salvar porque a validação falhou; nunca houve conflito para avisar.
+    mecanismo: >-
+      useAccessibleDialog (src/hooks/useAccessibleDialog.ts:49-53) põe o foco inicial no campo do pet num
+      setTimeout(0). preparePatient (spec :69-77, linhas que o AC3 manda manter) clica em "Novo Paciente" e preenche
+      pet e tutor sem esperar esse foco. Se o timer dispara depois de o Playwright focar o tutor e antes de inserir o
+      texto, o texto do tutor vai para o pet.
+    reproducao_deterministica: >-
+      Simulação na sonda: na primeira vez que o campo do tutor recebe foco, um setTimeout(0) devolve o foco ao pet (o
+      que o timer atrasado faria). Na aba B: teste corrigido 4 de 5 falharam na soma (Received 0), mesmo estado da
+      falha sob carga; teste antigo 2 de 3 falharam com toContainText "alterados em outra aba" / "element(s) not
+      found", a mesma mensagem do CI do PR #44. Na aba A a simulação não pegou em 9 execuções (não explicado).
+    consequencias:
+      - 'AC7 não cumprido (acima).'
+      - 'No CI, essa falha sai como asserção na soma: pelo AC8 (a) bloquearia e seria lida como "a correção não resolveu", o que seria atribuição errada.'
+      - 'A falha do CI do PR #44 (run 47591690797) não pode mais ser atribuída só à corrida do isVisible(): a segunda causa produz a mesma primeira linha. A corrida existe e foi corrigida; qual das duas ocorreu naquele job não dá para saber sem rastro.'
+      - 'Explica, por inferência compatível com os sintomas, as 2 falhas em 107 do mecanismo de ordem forçada do @dev (item abaixo).'
+
+  issues:
+    - id: TEST-RF5-01
+      severity: medium
+      category: tests
+      owner: '@po (decisão de escopo) -> @dev'
+      blocking: true
+      status: open
+      description: >-
+        Segunda fonte de instabilidade no mesmo teste, independente da corrida desta story e anterior a ela:
+        preparePatient preenche pet e tutor sem esperar o foco inicial do diálogo (setTimeout 0 em useAccessibleDialog);
+        com o timer atrasado (carga), o texto do tutor cai no campo do pet, a aba falha na validação e não salva, e a
+        soma do AC2 termina em 0. Reproduzido sob carga (4 em 180 na sonda; 2 em 260 no spec real com 2 workers) e por
+        simulação determinística (4 de 5). As linhas de preparePatient estão no corpo do teste, mas o AC3 manda mantê-las
+        iguais, então o @dev não pode corrigir sem mudança de escopo.
+      recommendation: >-
+        O @po decide (story nova ou adendo a esta). Forma sugerida, só no teste: em preparePatient, esperar o foco
+        inicial antes de digitar (await expect(campo do pet).toBeFocused()) e afirmar o valor de cada campo depois do
+        fill (toHaveValue), para que um preenchimento desviado falhe ali com mensagem própria e não na soma. Provar com
+        a simulação de foco atrasado (deve passar) e com uma mutação que desvie o texto (deve falhar no novo ponto).
+        Observação de produto, low, não verificada como defeito para pessoas: o foco inicial atrasado pode roubar o
+        foco de quem já começou a digitar em outro campo num aparelho muito lento; fica para o @po decidir se vira item.
+    - id: TEST-RF5-02
+      severity: low
+      category: tests
+      owner: '@po (backlog)'
+      blocking: false
+      status: open
+      description: >-
+        A garantia "a vencedora nunca recebe o aviso" (AC3 h) só é verificada no fim e por toHaveCount(0), que espera a
+        contagem chegar a 0. Um aviso transitório na vencedora passa: a mutação de produto (d) ficou viva no spec real
+        (10 de 10) e a variante injetada transitória (b) também (3 de 3). Quando (d) morre, é por tempo esgotado no
+        click, não por asserção. A versão persistente (M3, M3 tardia, b) morre.
+      recommendation: 'Sem ação nesta story. Se o @po quiser cobrir o caso, exige outro desenho (por exemplo, observar o aviso na vencedora durante todo o teste); não é corrida, é limite do que o teste afirma.'
+    - id: REL-RF5-03
+      severity: low
+      category: reliability
+      owner: 'B-24'
+      blocking: false
+      status: open
+      description: >-
+        Pista para o tempo esgotado do Firefox (B-24), não é causa: neste teste, o único passo depois da escolha do
+        perdedor que pode produzir "Test timeout of 60000ms exceeded" sem linha de asserção é o click em "Salvar
+        Paciente" (sem limite próprio). Medido sob a mutação (d): quando o diálogo escolhido passa nas asserções e
+        depois fecha (ou perde o botão habilitado), a falha é exatamente "locator.click: Test timeout of 60000ms
+        exceeded", aguardando getByRole('dialog', { name: 'Novo Paciente' }).getByRole('button', { name: 'Salvar
+        Paciente' }), e o teste dura ~60 s. Hipótese não verificada para o produto sem mutação: qualquer caminho em que
+        o diálogo do perdedor desmonte depois do aviso (por exemplo, a releitura de onRefresh() depois do CONFLICT
+        falhar e storageStatus virar "error", FreeLabApp.tsx:98-102 e :234) levaria a esse mesmo sintoma. A segunda
+        fonte (TEST-RF5-01) não leva a tempo esgotado: falha em asserção de 10 s.
+      recommendation: 'Levar à B-24: ao reler o log do run 47594647590, procurar "locator.click" e "Salvar Paciente" logo depois da linha do tempo esgotado.'
+    - id: REQ-RF5-04
+      severity: low
+      category: process
+      owner: '@po'
+      blocking: false
+      status: open
+      description: >-
+        O AC1 mandava devolver ao @po a diferença com a medição do orquestrador antes de corrigir; o @dev seguiu por
+        [AUTO-DECISION]. Reexecutado pelo @qa: teste antigo sem atraso 10 de 10 passaram (o @dev viu 25 de 25; o
+        orquestrador, 4 de 5). Com atraso nas duas abas os três conjuntos coincidem (o @qa viu 5 de 5 falharem). A
+        diferença em si é de frequência e não muda a decisão D1 (a corrida existe e a forma b a elimina). Mas há uma
+        conclusão que muda: a falha sem atraso do orquestrador (perdedor escolhido = A) é compatível tanto com a corrida
+        quanto com a TEST-RF5-01 (aba A falha na validação, B vence, o diálogo de A fica aberto e A é escolhida), e não dá
+        para dizer qual foi.
+      recommendation: 'Registrar na story que a falha do CI e a do orquestrador têm duas causas possíveis; nenhuma mudança de código por isso.'
+    - id: TEST-RF5-05
+      severity: low
+      category: tests
+      owner: '@dev'
+      blocking: false
+      status: open
+      description: >-
+        As 2 falhas em 107 do mecanismo de ordem forçada da sonda do @dev (espera da fila do lock com Received 0) não
+        foram reproduzidas pelo @qa (0 em 110 com ordem forçada, sem carga), mas têm explicação compatível com o que o
+        @qa mediu: se a aba enviada falha na validação (TEST-RF5-01), ela nunca pede o lock; "toBe(1) recebeu 0" é a 1ª
+        aba que não pediu; "toBe(2) recebeu 0" é a 2ª que não pediu, com a 1ª abortada pelo LOCK_TIMEOUT_MS de 3 s
+        (storage.ts:24 e :625-626). Inferência, não prova para aquelas duas execuções. Não é defeito do produto nem do
+        teste corrigido em si.
+      recommendation: 'Nenhuma ação própria; some com a TEST-RF5-01.'
+
+  seven_checks:
+    1_requisitos: 'FALHA no AC7. AC2, AC3, AC4, AC5, AC6 e AC9 conferidos por execução; AC1 reproduzido; AC8 não executado; AC10(a) registrado abaixo.'
+    2_padroes: 'OK. Helper local com o mesmo tipo inline usado no arquivo (import type do @playwright/test); padrão expect.poll já do teste; mensagem explícita.'
+    3_testes: 'OK no que o diff faz (corrida eliminada, oito mutações mortas, duas vivas registradas); FALHA na estabilidade do teste como um todo (TEST-RF5-01).'
+    4_seguranca: 'N/A. Só teste E2E público com dados sintéticos; nenhuma rota, credencial ou dado real.'
+    5_desempenho: 'OK. ~2,5 a 3,6 s por execução no Chromium local sem carga.'
+    6_documentacao: 'OK. Medições do @dev batem com as do @qa onde comparáveis; divergências registradas (REQ-RF5-04).'
+    7_privacidade: 'OK. Só nomes sintéticos do próprio teste; sem PII, sem path de storage real, sem identificador de modelo neste arquivo.'
+
+  ac_trace:
+    AC1: 'PASS (reproduzido pelo @qa): antigo falha 5 de 5 com A vencendo e atraso em A, e 5 de 5 com atraso nas duas; mensagem igual à do CI. Diferença sem atraso registrada (REQ-RF5-04).'
+    AC2: 'PASS. grep vazio; helper, poll da soma com message e sem timeout, escolha depois do poll, nessa ordem.'
+    AC3: 'PASS. Só as duas linhas previstas removidas; ordem (a) a (i) conferida; toHaveValue com valores derivados de loser === pageA.'
+    AC4: 'PASS. Seis cenários, 10 execuções cada, todos passaram; ordem forçada sem falha do mecanismo em 110.'
+    AC5: 'PASS. M1 a M4 mortas no ponto previsto (M4 no ponto alternativo previsto); mutações do @qa: a, b persistente e c mortas; b transitória e d vivas (TEST-RF5-02).'
+    AC6: 'PASS. name-only e grep das linhas adicionadas vazios; nada em web/src, config, grupos ou CI.'
+    AC7: 'FAIL. 2 falhas em 260 com 2 workers (1ª rodada 19 de 20); 40 de 40 com 1 worker. Causa: TEST-RF5-01.'
+    AC8: 'NÃO EXECUTADO (PR não aberto; CI fica com o @devops/orquestrador). Atenção: com a TEST-RF5-01 aberta, uma falha na soma no CI cai em AC8 (a).'
+    AC9: 'PASS. lint 0, typecheck 0, test 965/965, piso OK, coverage-floor intacto, nenhum teste novo.'
+    AC10: '(a) registrado abaixo (origin_findings_update). (b) e (c): do orquestrador.'
+
+  origin_findings_update:
+    TEST-RF3-01: >-
+      FECHADO na branch local/b22 por 1382a5b, quanto ao que o achado descreve (a escolha do perdedor por isVisible()
+      sem espera pode eleger a vencedora): provado pelo @qa com sonda própria (antigo falha 10 de 10 nos dois cenários
+      de atraso em que A vence; corrigido passa 60 de 60 nos seis cenários; M1 a M4 mortas). Condições: vale para a
+      main só depois do merge, e o AC8 (CI do PR) não foi executado. O gate da REL-FIX-003 não foi editado (a story
+      põe isso fora de escopo). Ressalva: a estabilidade do teste não fica garantida por esse fechamento; a TEST-RF5-01
+      é outra causa, com o mesmo sintoma, e segue aberta.
+
+  b24_pistas: >-
+    Nenhuma execução do @qa reproduziu tempo esgotado no produto sem mutação (só Chromium; 380 execuções do spec real
+    e ~500 da sonda). Pista de mecanismo em REL-RF5-03 (click em "Salvar Paciente" é o único passo sem limite próprio
+    depois da escolha). A segunda fonte (TEST-RF5-01) falha em asserção, não em tempo esgotado. B-23 (diálogo preso):
+    nenhuma ocorrência observada; os diagnósticos da sonda nunca mostraram vencedora com "Salvando com proteção…"
+    depois do tempo da soma.
+
+  not_executed:
+    - 'AC8: CI do PR (três jobs "E2E Smoke"), PR não aberto.'
+    - 'Firefox e WebKit: inexistentes neste ambiente; só no CI.'
+    - 'CodeRabbit: CLI só em WSL, indisponível neste Linux; revisão manual registrada aqui.'
+    - 'Mensagem da 1ª falha do AC7 (2 workers, 1ª rodada): não guardada; a causa provável é a TEST-RF5-01, não provada para essa execução.'
+    - 'Simulação de foco atrasado na aba A: não pegou (0 de 9), sem explicação.'
+    - 'Erros "Failed to load resource: 500" no console das duas abas em toda execução: vistos na sonda, não investigados (provável efeito das variáveis placeholder do Supabase); não afetam o teste.'
+    - 'Correção da TEST-RF5-01: fora do papel do @qa e do escopo atual.'
+
+  next_steps:
+    - '@po: decidir o escopo da TEST-RF5-01 (adendo a esta story ou story nova antes do PR desta); a correção do diff atual fica.'
+    - '@dev: depois da decisão, corrigir preparePatient e reprovar AC7 (1 e 2 workers) e a simulação de foco atrasado.'
+    - 'Orquestrador: B-24 recebe a pista REL-RF5-03; AC10 (b) e (c) seguem com o orquestrador.'
+    - '@devops: só depois de novo gate.'

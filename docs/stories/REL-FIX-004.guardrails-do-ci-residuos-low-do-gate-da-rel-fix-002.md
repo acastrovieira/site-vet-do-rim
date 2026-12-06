@@ -237,7 +237,22 @@ Nenhuma muda o sentido de um AC; são números.
 
 ## QA Results
 
-(a preencher)
+**Revisor:** Quinn (@qa) · **Data:** 2026-12-06 · **Head revisado:** `c903700` (base `ea0b173`) · **Gate:** `docs/qa/gates/REL-FIX-004-guardrails-do-ci-residuos-low-do-gate-da-rel-fix-002.yml`
+
+**Decisão: CONCERNS** (nenhum achado bloqueia; três low novos e uma observação).
+
+- **Reexecutado pelo @qa (raiz):** `npm run lint` exit 0; `npm run typecheck` exit 0; `npm test` 1018 testes, 1018 pass, 0 fail, 0 skipped, 0 todo, 0 cancelled. `ci-workflows.test.ts` sozinho: 29/29 (24 em `ea0b173`).
+- **Mutações obrigatórias (D5, todas, não só o mínimo):** M1 a M11b, M17 e M18 **mortas** no guardrail indicado (M9, M10a e M10b também no AC16/AC20); controles M14, M15 e M16 **verdes** (29/29). Cada uma desfeita com `git checkout --`; `git status --short` vazio depois de cada uma e no fim. Mensagens copiadas no gate.
+- **Burlas do @qa (26):** 19 mortas (chave com espaço antes dos dois-pontos, entre aspas, dentro de `with:`; `persist-credentials` em comentário de fim de linha, `"false"`, `no`, `False`; checkout em fluxo; `node-version: ${{ matrix.node }}`; `engines.node` trocado, o G3 acompanha; `fromJSON` na matriz; `project` duplicado; `shell : sh`, `pwsh`, `bash -e {0}`, `>-`, dois `shell:` no passo). 7 vivas: terceiro job em contêiner (TEST-RF4-01), escape `\x2d` e chave complexa `?` (TEST-RF4-03), chave duplicada e `node-version-file` junto (informativas), `PLAYWRIGHT_PROJECT` fixo e `if:` com `matrix.project` (fora do escopo, OBS-RF4-04).
+- **Mudanças legítimas (9):** passam o SHA novo do checkout (Dependabot), comentário de linha inteira, `node-version` sem aspas, `fetch-depth: 0` e um workflow novo sem checkout (só o AC12 antigo, de lista fixa, falha). Falham: comentário de fim de linha com `continue-on-error:` (declarado), `persist-credentials: false # …` e `node-version: '22.18.0' # …` e texto `shell:` dentro de `run:` (TEST-RF4-02).
+- **AC6:** TEST-RF2-11: ACEITO POR ESCRITO (decisão D1 da REL-FIX-004). Comentário junto de `PLAYWRIGHT_IMAGE_DIGESTS` conferido; sem lista selada nem quarto ponto.
+- **AC7:** seção de medições e linha de base conferidas contra o gate da `REL-FIX-002`; faltam as linhas por execução (id, evento, jobs, Initialize containers, testes do webkit, cache do npm), do `gh run view <id> --json jobs` nas execuções da decisão D, pelo @devops (D4).
+- **AC9:** os commits desta story (`af5b787`, `ebbfdbf`, `c903700`) tocam só o teste e a story; o restante do name-only vem de `306ad41` (pós-merge da `REL-FIX-006`). Espírito cumprido (REQ-RF4-05, low).
+- **REL-FIX-006 (AC8)** intacto (só linha de contexto no diff).
+- **Achados:** TEST-RF4-01 (low, terceiro job em contêiner escapa do G5), TEST-RF4-02 (low, falsos positivos com comentário de fim de linha; mensagem do G2 engana), TEST-RF4-03 (low, sintaxes raras de chave escapam do G1), OBS-RF4-04 (info, fora do escopo), REQ-RF4-05 (low, processo). Nenhum bloqueia.
+- **Origem:** depois do merge, TEST-RF2-05 e TEST-RF2-12 podem ser **fechados** no gate da `REL-FIX-002` (texto proposto em `closure_proposal_rel_fix_002` do gate); TEST-RF2-11 aceito por escrito; PERF-RF2-06 continua em acompanhamento.
+- **Não executado:** execução real do workflow (não pedida); se o parser do Actions aceita chave duplicada, escape e chave complexa; CodeRabbit (WSL ausente).
+- [AUTO-DECISION] Mudar o Status para Done → não mudado pelo @qa (razão: a missão limita a edição da story a QA Results e Change Log); recomendado ao orquestrador InReview → Done.
 
 ## Medições
 
@@ -286,3 +301,4 @@ Conclusão (mediana e máximo por job; cache do npm no `main`): (a preencher pel
 | 0.2 | 2026-12-06 | @po (Pax) | Validated GO (9/10). Status: Draft → Ready. Decisões: D1 = A (TEST-RF2-11 aceito por escrito, sem lista selada; M12/M13 retiradas), D2 = todos os workflows (texto, não execução), D3 = igualdade com `engines.node`, D4 = sem limiar (@devops preenche, @qa conclui, não bloqueia o Done), D5 = @dev aplica e @qa reaplica. Ajustes: escopo sem nenhuma linha em `.github/`; G4 sem par `project`→`browser`; G1/G5 com busca não ancorada e mutações M17/M18; controle de cobertura do recorte em G2/G3; AC13 (mensagens) e AC14 (limites declarados); comandos objetivos nos AC7, AC8, AC9 e AC11; referências de linha corrigidas (`deploy-edge-function.yml`, gate `:517-520`). |
 | 0.3 | 2026-12-06 | @dev (Dex) | Status: Ready → InProgress. Implementação em `ci-workflows.test.ts`: G1 a G5 (5 testes novos), AC16/AC20 expandindo a matriz pelo `include` real, comentário do limite TEST-RF2-11 (AC6) e dos limites do regex (AC14). |
 | 0.4 | 2026-12-06 | @dev (Dex) | Status: InProgress → InReview. M1 a M11b, M17 e M18 mortas; M14 a M16 passam (tabela em "Medições > Mutações"). Arquivo 24 → 29 testes; `npm test` 1013 → 1018; lint e typecheck verdes. Diferenças entre o texto da story e o `ci.yml` depois da `REL-FIX-006` registradas no Dev Agent Record (só números). |
+| 0.5 | 2026-12-06 | @qa (Quinn) | Gate CONCERNS (não bloqueia). 15/15 mutações obrigatórias mortas e 3/3 controles verdes, reaplicados; 26 burlas do @qa (19 mortas, 7 vivas) e 9 mudanças legítimas (5 passam, 4 falham); lint, typecheck e `npm test` 1018/1018 verdes. Achados TEST-RF4-01 a TEST-RF4-03 (low), OBS-RF4-04 (info), REQ-RF4-05 (low). TEST-RF2-11: ACEITO POR ESCRITO (decisão D1 da REL-FIX-004). Status não alterado pelo @qa (recomendado InReview → Done). |

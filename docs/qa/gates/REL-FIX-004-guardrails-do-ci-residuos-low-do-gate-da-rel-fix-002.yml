@@ -1,0 +1,289 @@
+schema: 1
+storyId: REL-FIX-004
+story: 'REL-FIX-004'
+title: 'Guardrails do CI: resíduos low do gate da REL-FIX-002 (TEST-RF2-05, TEST-RF2-11, TEST-RF2-12) e acompanhamento do PERF-RF2-06 (B-14)'
+verdict: CONCERNS
+gate: CONCERNS
+scope: technical
+iteration: 1
+status_reason: >-
+  A entrega faz o que a story pede e só no lugar pedido: af5b787 toca apenas
+  web/tests/unit/guardrails/ci-workflows.test.ts (+195 / -2; as 2 linhas removidas são a lista fixa da matriz e a
+  mensagem antiga do AC16/AC20), c903700 só a story; nenhuma linha em .github/, web/src/, package.json ou lockfile.
+  O @qa reaplicou as 15 mutações obrigatórias (todas MORTAS no guardrail indicado) e os 3 controles (todos verdes,
+  29/29), e 35 próprias: das 26 tentativas de burla, 19 morrem e 7 sobrevivem (2 informativas, 2 fora do
+  escopo declarado, 3 que viram achado low); das 9 mudanças legítimas, 5 passam e 4 falham (1 já aceita pela story, 3
+  não declaradas). lint 0, typecheck 0, npm test 1018/1018, arquivo sozinho 29/29. CONCERNS, e não PASS, por três
+  achados low novos, nenhum bloqueante: um terceiro job em contêiner escapa do G5 (TEST-RF4-01), comentário de fim
+  de linha em persist-credentials/node-version dá falso positivo com mensagem enganosa no G2 (TEST-RF4-02), e
+  sintaxes raras de chave YAML escapam do G1 (TEST-RF4-03). PERF-RF2-06 segue em acompanhamento (D4).
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-06T10:36:18Z'
+base: ea0b173
+head: c903700
+branch: claude/modest-dijkstra-56jew1
+commits_reviewed: >-
+  af5b787 (código: só ci-workflows.test.ts), ebbfdbf e c903700 (story). 306ad41 (registro pós-merge da REL-FIX-006:
+  STATUS, plano, story e gate da REL-FIX-006) ficou fora da revisão técnica (ver ac_trace.AC9).
+story_status_transition: >-
+  [AUTO-DECISION] Gate CONCERNS → pela regra do ciclo a story iria para Done, mas a missão deste @qa limita a edição da
+  story a QA Results e Change Log. O @qa NÃO mudou o campo Status (segue InReview); recomenda InReview → Done ao
+  orquestrador, sem pendência de AC (o AC7 é preenchido depois do Done, D4).
+
+gates_rerun_by_qa:
+  lint: 'npm run lint (raiz): exit 0, sem erro nem aviso.'
+  typecheck: 'npm run typecheck (raiz): exit 0.'
+  test: 'npm test (raiz): tests 1018, pass 1018, fail 0, cancelled 0, skipped 0, todo 0; "Piso de cobertura: OK." Igual ao informado pelo @dev.'
+  guardrails_sozinhos: 'node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --test tests/unit/guardrails/ci-workflows.test.ts (em web/): tests 29, pass 29. Contagem de test( em ea0b173: 24; em HEAD: 29 (+5).'
+  git_status_final: 'vazio depois de cada mutação (conferido pelo harness após cada git checkout -- .github web/package.json) e no fim.'
+
+code_review:
+  diff: >-
+    OK. Funções novas pequenas e no estilo do arquivo (workflowSteps, stepsUsing com controle de cobertura,
+    nodeVersionFloor, shellValue, smokeMatrixProjects); 5 testes novos (G1 a G5); AC16/AC20 expande a matriz pelo
+    include real (lista literal removida, leitura do diff). Nenhum import novo (grep de "+import" no diff vazio);
+    sem skip/only/todo/fixme no diff; sem Date.now/performance.now/startedAt/completedAt/durationMs/hrtime (AC7).
+  rel_fix_006: >-
+    O teste "REL-FIX-006 (AC8)" não foi enfraquecido: no diff aparece só como linha de contexto do hunk @@ -411,3
+    +424,183 (acréscimos depois dele); nenhuma linha removida ou alterada nele.
+  comentarios: >-
+    AC6: comentário junto de PLAYWRIGHT_IMAGE_DIGESTS (ci-workflows.test.ts:218-222) cita TEST-RF2-11, a decisão
+    D1 = A da REL-FIX-004, N10 e N7, e diz que não há lista selada nem quarto ponto. AC14: bloco de limites (i) texto e
+    não execução, inclusive nos dormentes, (ii) âncoras/aliases/escalares em bloco/documentos múltiplos, com falha
+    alta em G2-G4 e busca não ancorada em G1/G5, (iii) comentário de fim de linha não é removido. Nenhum SEALED_DIGESTS
+    em web/tests nem em .github.
+
+mutations:
+  harness: >-
+    Script Node do @qa fora do repositório (rascunho da sessão, qa-b14/harness.mjs): cada mutação é edição por número
+    de linha com conferência do conteúdo esperado (aborta se não bater), roda só ci-workflows.test.ts com o comando do
+    AC8, grava diff e saída em logs/<id>.log e desfaz com git checkout -- .github web/package.json; git status --short
+    conferido vazio depois de cada uma. Linhas de ci.yml em c903700.
+  obrigatorias:
+    M1: 'MORTA (28/29), G1: ".github/workflows/ci.yml:305: continue-on-error deixaria um check obrigatório verde com o passo falhando. Remova a chave; uma exceção legítima exige mudar este guardrail com justificativa na story e aprovação do @po."'
+    M2: 'MORTA (28/29), G1: ".github/workflows/ci.yml:438: continue-on-error deixaria um check obrigatório verde com o passo falhando. …"'
+    M3: 'MORTA (28/29), G1: ".github/workflows/schema-drift.yml:61: continue-on-error deixaria um check obrigatório verde com o passo falhando. …"'
+    M4: 'MORTA (28/29), G2: ".github/workflows/ci.yml, job e2e-public, passo \"Checkout repository\": checkout sem \"persist-credentials: false\". Acrescente \"with:\" / \"persist-credentials: false\" (literal, sem aspas); sem a chave o padrão do actions/checkout grava o token no .git/config."'
+    M5: 'MORTA (28/29), G2: ".github/workflows/deploy-edge-function.yml, job deploy, passo \"Checkout repository\": checkout sem \"persist-credentials: false\". …"'
+    M6: "MORTA (28/29), G3: \".github/workflows/ci.yml, job e2e-public, passo \\\"Setup Node.js 22\\\": setup-node sem node-version (o job usaria outro Node, no contêiner o da imagem). Acrescente node-version: '22.18.0'. Para subir o Node, mude engines.node de web/package.json e todos os node-version dos workflows no mesmo PR (grep -rn \\\"node-version:\\\" .github/workflows).\""
+    M7: "MORTA (28/29), G3: \".github/workflows/ci.yml, job e2e-cross-browser, passo \\\"Setup Node.js 22\\\": node-version '22.x' não é X.Y.Z fixo. Use '22.18.0' (piso de web/package.json engines.node). …\""
+    M8: 'MORTA (28/29), G3: ".github/workflows/staging.yml, job apply, passo \"Setup Node.js 22\": node-version 22.17.0 diferente do piso 22.18.0 de web/package.json engines.node. …"'
+    M9: 'MORTA (27/29), AC16/AC20: "job \"E2E Smoke (webkit-smoke)\" ausente de ci.yml (nomes dos jobs, com a matriz de e2e-cross-browser expandida pelo include). Devolva o job ou o project ao include; …" e G4: "ci.yml, job e2e-cross-browser: o include da matriz (chromium-tablet-smoke, firefox-smoke) difere dos checks E2E Smoke (…) obrigatórios (chromium-tablet-smoke, firefox-smoke, webkit-smoke). …"'
+    M10a: 'MORTA (27/29), AC16/AC20 ("job \"E2E Smoke (firefox-smoke)\" ausente de ci.yml …") e G4 ("o include da matriz (chromium-tablet-smoke, firefox-smoke-x, webkit-smoke) difere …").'
+    M10b: 'MORTA (27/29), AC16/AC20 e G4: "ci.yml, job e2e-cross-browser: a matriz tem exclude:, que tira um check obrigatório sem mexer no include. Remova o exclude:; para tirar um navegador, mude antes REQUIRED_CHECKS (ci-workflows.test.ts), .github/rulesets/main.json e o runbook (regra do AC16)."'
+    M11a: 'MORTA (28/29), G5: "ci.yml, job e2e-cross-browser, passo \"Install dependencies\": shell \"sh\" no passo. Tire o shell: do passo (vale o defaults.run.shell: bash) ou use bash; no contêiner o padrão seria sh -e {0} (dash)."'
+    M11b: 'MORTA (28/29), G5: "ci.yml, job e2e-public, passo \"Install dependencies\": shell \"sh -e {0}\" no passo. …"'
+    M17: 'MORTA (28/29), G1: ".github/workflows/ci.yml:342: continue-on-error deixaria um check obrigatório verde …"'
+    M18: 'MORTA (28/29), G5: "ci.yml, job e2e-public, passo \"{ name: Probe, run: echo ok, shell: sh }\": shell \"sh\" no passo. …"'
+  controles:
+    M14: 'PASSOU (29/29): fail-fast: false intacto (estado atual).'
+    M15: 'PASSOU (29/29): shell: bash explícito no passo Install dependencies do e2e-cross-browser.'
+    M16: 'PASSOU (29/29): linha inteira "# continue-on-error: true" no job e2e-public.'
+  do_qa_tentativas_de_burla:
+    Q1: 'MORTA (G1). "continue-on-error : true" (espaço antes dos dois-pontos) no passo smoke: ci.yml:438.'
+    Q2: "MORTA (G1). chave entre aspas simples 'continue-on-error': true."
+    Q3: 'VIVA (29/29). chave com escape YAML "continue\x2don-error": true (o YAML lê continue-on-error). Ver TEST-RF4-03.'
+    Q4: 'VIVA (29/29). chave complexa "? continue-on-error" / ": true" em duas linhas. Ver TEST-RF4-03.'
+    Q5: >-
+      VIVA (29/29). Terceiro job em contêiner (e2e-extra, mesma imagem, --user 1001, checkout correto, needs: [build])
+      sem defaults.run.shell e com passo "shell: sh". O G5 e o teste antigo de defaults só olham CONTAINER_JOBS (lista
+      fixa de dois). Com "needs: build" a mesma mutação morre, mas por acaso, no AC12 (contagem de needs: build = 2,
+      mensagem "Expected values to be strictly equal: 3 !== 2"). Ver TEST-RF4-01.
+    Q6: 'MORTA (G1 e AC22). continue-on-error: true dentro de with: de uma action composta local: ci.yml:426.'
+    Q7: 'MORTA (G2). persist-credentials: true com "# persist-credentials: false" como comentário de fim de linha.'
+    Q8: 'MORTA (G2). persist-credentials: "false" (aspas duplas).'
+    Q9: 'MORTA (G2). persist-credentials: no.'
+    Q10: 'MORTA (G2). persist-credentials: False.'
+    Q11: >-
+      VIVA (29/29), informativa. persist-credentials: false seguido de persist-credentials: true no mesmo with:
+      (chave duplicada). Não verificado se o parser do GitHub Actions aceita chave duplicada (a expectativa é que
+      recuse o workflow, o que torna a burla inócua); sem achado.
+    Q12: 'MORTA (G2, controle de cobertura). checkout em fluxo "- { name: …, uses: actions/checkout@<sha>, with: { persist-credentials: true } }": "ci.yml: 9 menções a actions/checkout@ e 8 passos reconhecidos com \"uses: actions/checkout@\". Escreva o passo no formato de bloco …"'
+    Q13: 'MORTA (G3). node-version: ${{ matrix.node }} → "node-version ${{ matrix.node }} não é X.Y.Z fixo. …"'
+    Q14: >-
+      VIVA (29/29), informativa. node-version: '22.18.0' com node-version-file: .nvmrc junto. O actions/setup-node
+      documenta que, com os dois, vale o node-version; continua 22.18.0. Sem achado.
+    Q15: 'MORTA (G3). engines.node >=24.0.0 em web/package.json (o guardrail acompanha): "job quality, passo \"Setup Node.js 22\": node-version 22.18.0 diferente do piso 24.0.0 de web/package.json engines.node. …"'
+    Q16: 'MORTA (G3). engines.node ">=22.18.0 <23": "web/package.json: engines.node = \">=22.18.0 <23\" fora do formato \">=X.Y.Z\". …"'
+    Q17: 'MORTA (AC16/AC20 e G4). matrix: ${{ fromJSON(…include…) }}: "não reconheci a matriz (esperado strategy.matrix só com include:, …); a matriz nunca é expandida para vazio."'
+    Q18: 'MORTA (G4). project firefox-smoke duplicado no include: "project repetido no include (…). Deixe um item por navegador."'
+    Q19: 'MORTA (G5). "shell : sh" com espaço antes dos dois-pontos.'
+    Q20: 'MORTA (G5). shell: pwsh.'
+    Q21: "MORTA (G5). shell: 'bash -e {0}' (perde o pipefail): shell \"bash -e {0}\" no passo."
+    Q22: 'MORTA (AC16/AC20 e G4). segunda dimensão node: [22] na matriz: "não reconheci a matriz …".'
+    Q23: >-
+      VIVA (29/29), fora do escopo. PLAYWRIGHT_PROJECT: chromium-tablet-smoke fixo no passo smoke (em vez de
+      ${{ matrix.project }}): os três checks ficam verdes rodando só chromium. O TEST-RF2-05 (d) pedia a matriz contra
+      REQUIRED_CHECKS, o que está feito; o uso do matrix.project pelo passo não é conferido por nenhum teste. Registrado
+      como observação (OBS-RF4-04), não como achado desta story.
+    Q24: >-
+      VIVA (29/29), fora do escopo declarado. if: matrix.project != 'webkit-smoke' no passo smoke: o webkit fica verde sem
+      testar. Mesma classe de "if: always() mascarando falha", que a story põe em Fora de escopo. Ver OBS-RF4-04.
+    Q25: "MORTA (G5). shell: >- / sh (escalar dobrado): shell \">-\" no passo (falha alta, como pede o AC14)."
+    Q26: 'MORTA (G5). shell: bash seguido de shell: sh no mesmo passo: o G5 lê todas as ocorrências.'
+  legitimas_falso_positivo:
+    L1: 'PASSA. Dependabot sobe o SHA do actions/checkout (40 hex novos, comentário # v4.3.2).'
+    L2: >-
+      Workflow novo legítimo sem checkout (zz-qa-ping.yml): G1, G2 e G3 PASSAM; falha só o teste antigo
+      "AC12: workflow único…" (lista fixa de workflowFiles, pré-existente e intencional). Sem achado para esta story.
+    L3: 'FALHA (G1) com ci.yml:341: comentário de fim de linha "# sem continue-on-error: falha alta". Falso positivo DECLARADO e aceito pela story (G1, Riscos, AC14 iii); mensagem diz a linha.'
+    L4: 'PASSA. Comentário de linha inteira "# Não use continue-on-error: …" no job.'
+    L5: >-
+      FALHA (G2): persist-credentials: false # o token não fica no .git/config. Mensagem enganosa: "checkout sem
+      \"persist-credentials: false\"" quando a chave está lá. Comentário de fim de linha é o estilo do próprio repo
+      (todo uses: tem "# vX.Y.Z"). Ver TEST-RF4-02.
+    L6: 'PASSA. node-version: 22.18.0 sem aspas.'
+    L7: 'PASSA. fetch-depth: 0 acrescentado ao with: do checkout.'
+    L8: >-
+      FALHA (G3): node-version: '22.18.0' # piso de engines.node → "node-version '22.18.0' # piso de engines.node não
+      é X.Y.Z fixo". A mensagem mostra o comentário, então dá para entender; mesmo assim é falso positivo. Ver TEST-RF4-02.
+    L9: >-
+      FALHA (G5): run: echo "shell: sh desligado" && npm ci … num passo de e2e-public → shell "sh desligado\" && npm
+      ci …" no passo. Texto dentro de run: dispara o G5 (falso positivo improvável; a story só declara isso para o G1).
+      Registrado em TEST-RF4-02.
+
+ac_trace:
+  AC1: 'PASS. M1, M2, M3, M17 mortas no G1; M14 e M16 passam (reaplicado).'
+  AC2: 'PASS. 13 checkouts conformes; M4, M5 mortas; controle de cobertura morde a forma em fluxo (Q12).'
+  AC3: 'PASS. 11 setup-node conformes; M6, M7, M8 mortas; piso lido de engines.node (Q15, Q16).'
+  AC4: 'PASS. Lista literal removida (diff); expansão pelo include; igualdade de conjuntos; exclude: recusado; matriz não reconhecida falha (Q17, Q22); par project→browser não conferido. M9, M10a, M10b mortas.'
+  AC5: 'PASS no texto do AC (dois jobs em contêiner): M11a, M11b, M18 mortas; M15 passa; defaults não mascara (Q26). Lacuna para um terceiro job: TEST-RF4-01.'
+  AC6: 'PASS. Comentário conferido (ci-workflows.test.ts:218-222). TEST-RF2-11: ACEITO POR ESCRITO (decisão D1 da REL-FIX-004). Sem SEALED_DIGESTS nem quarto ponto.'
+  AC7: 'PASS. Seção "### Medições (PERF-RF2-06)" existe com a tabela de colunas e a linha de base igual ao gate da REL-FIX-002 (perf_tres_amostras); grep de tempo no diff vazio. Preenchimento pendente por desenho (D4), ver perf_rf2_06.'
+  AC8: 'PASS. 15/15 mortas e 3/3 controles verdes, reaplicado pelo @qa (além do mínimo da D5); git diff --stat origin/main...HEAD -- .github vazio; git status --short .github web/package.json web/package-lock.json vazio.'
+  AC9: >-
+    PASS no espírito. Os commits desta story tocam só o teste (af5b787) e a story (ebbfdbf, c903700), conferido por
+    git show --name-only. O name-only de origin/main...HEAD lista também docs/STATUS.md, docs/plano-conclusao-2026-12.md,
+    a story e o gate da REL-FIX-006, todos de 306ad41 (registro pós-merge do item anterior, prática do projeto).
+    Literal não cumprido só por isso; mesmo tratamento do REQ-RF6-04 e do REQ-RF3-02. Nenhum guardrail exigiu mudar o ci.yml.
+  AC10: 'PASS. Sem import novo; guardrails-sem-import verde dentro dos 1018.'
+  AC11: 'PASS. git diff --name-only origin/main...HEAD -- .github vazio.'
+  AC12: 'PASS. lint 0, typecheck 0, 1018/1018; arquivo 24 → 29 (o "23" da story estava desatualizado, registrado pelo @dev).'
+  AC13: >-
+    PASS. Toda asserção nova de G1 a G5 diz onde (arquivo:linha ou arquivo/job/passo) e o conserto (exemplos nas
+    mensagens copiadas em mutations). Ressalvas menores: as asserções de controle "ci.yml sem nenhum actions/checkout
+    reconhecido (o recorte de passos quebrou?)" e "região \"    steps:\" não encontrada" dizem onde, mas não o que fazer
+    (são de integridade do próprio teste, aceitável); e a mensagem do G2 engana no caso L5 (TEST-RF4-02).
+  AC14: 'PASS. Comentário de limites com (i), (ii) e (iii) presente (leitura do diff).'
+
+perf_rf2_06:
+  estado: 'EM ACOMPANHAMENTO (D4). A seção existe; a tabela tem só a linha "(a preencher)".'
+  o_que_falta: >-
+    Uma linha por execução do ci.yml da janela de 30 da decisão D da REL-FIX-002 (as MESMAS execuções, sem coleta
+    dupla): id da execução, evento, duração dos jobs E2E Public e dos três E2E Smoke (…), passo "Initialize containers",
+    passo de testes do webkit e npm ci com hit ou miss do cache do npm (pergunta concreta: no main, depois do merge da
+    REL-FIX-002, o cache do contêiner passou a dar hit?).
+  de_onde_vem: >-
+    gh run view <id> --json jobs (só leitura), campos startedAt/completedAt de cada job e de cada passo; hit/miss do
+    log do passo setup-node ("npm cache is not found" = miss; "Cache restored" = hit). Quem preenche: @devops. O @qa
+    reconfere uma amostra e, ao fim das 30, escreve num bloco datado deste gate a mediana e o máximo por job e o estado
+    do cache no main; o @po decide se abre item novo. Não bloqueia o Done.
+
+closure_proposal_rel_fix_002:
+  nota: 'Proposta para o gate da REL-FIX-002, a aplicar DEPOIS do merge do PR desta story (o @qa não editou aquele gate).'
+  TEST-RF2-05: >-
+    FECHADO pela REL-FIX-004 (PR #<n>, merge <sha>): G1 (continue-on-error em todos os workflows), G2
+    (persist-credentials: false em todo checkout), G3 (node-version = piso de engines.node) e G4 (include da matriz =
+    E2E Smoke de REQUIRED_CHECKS, sem exclude:). Q18, Q19, Q29, Q33 e Q34 reaplicadas como M1, M2, M4, M6 e M9: mortas.
+    Resíduos low novos no gate da REL-FIX-004 (TEST-RF4-02, TEST-RF4-03).
+  TEST-RF2-12: >-
+    FECHADO pela REL-FIX-004 (PR #<n>, merge <sha>): G5 recusa shell diferente de bash em qualquer passo dos dois jobs
+    em contêiner, inclusive em fluxo e com chave entre aspas. N3 e N3b reaplicadas como M11a e M11b: mortas. Resíduo
+    para um terceiro job em contêiner: TEST-RF4-01 no gate da REL-FIX-004.
+  TEST-RF2-11: 'ACEITO POR ESCRITO (decisão D1 da REL-FIX-004): sem lista selada; limite N10/N7 declarado em comentário junto de PLAYWRIGHT_IMAGE_DIGESTS; quem pega é o CI do PR (4 checks públicos obrigatórios).'
+  PERF-RF2-06: 'CONTINUA EM ACOMPANHAMENTO: medições na seção "Medições (PERF-RF2-06)" da story REL-FIX-004 (D4); conclusão no gate da REL-FIX-004 ao fim das 30 execuções da decisão D. Não fecha agora.'
+
+findings_status:
+  TEST-RF2-05: 'FECHÁVEL depois do merge (ver closure_proposal_rel_fix_002).'
+  TEST-RF2-11: 'TEST-RF2-11: ACEITO POR ESCRITO (decisão D1 da REL-FIX-004).'
+  TEST-RF2-12: 'FECHÁVEL depois do merge (ver closure_proposal_rel_fix_002).'
+  PERF-RF2-06: 'EM ACOMPANHAMENTO (D4); seção de medições aberta.'
+
+issues:
+  - id: TEST-RF4-01
+    severity: low
+    category: tests
+    owner: '@dev'
+    blocking: false
+    status: open
+    description: >-
+      O G5 (e o teste antigo de defaults.run.shell) só olha CONTAINER_JOBS = ['e2e-public', 'e2e-cross-browser'],
+      lista fixa. Um terceiro job em contêiner sem defaults.run.shell: bash e com passo shell: sh passa 29/29 (Q5, com
+      needs: [build]). Com needs: build morre só por acaso, no AC12. O AC5 fala em "dois jobs em contêiner" e está
+      cumprido; a lacuna é para o próximo job.
+    recommendation: >-
+      Item pequeno (B-25 ou similar): derivar os jobs em contêiner do texto (todo job com "^    container:") e afirmar
+      igualdade com CONTAINER_JOBS, com mensagem "job <id> tem container: e não está em CONTAINER_JOBS; acrescente-o
+      (ganha imagem, --user 1001, defaults.run.shell: bash e G5)".
+  - id: TEST-RF4-02
+    severity: low
+    category: tests
+    owner: '@dev'
+    blocking: false
+    status: open
+    description: >-
+      Falsos positivos não declarados: (L5) "persist-credentials: false # comentário" falha no G2 com a mensagem
+      "checkout sem \"persist-credentials: false\"", que engana quem está olhando a chave; (L8) "node-version: '22.18.0'
+      # comentário" falha no G3 (mensagem mostra o comentário, então é diagnosticável); (L9) texto "shell: …" dentro de
+      um run: de passo em contêiner dispara o G5. Comentário de fim de linha é o estilo do repo (todo uses: tem
+      "# vX.Y.Z"), então L5/L8 são prováveis. Falha alta, sem risco de segurança.
+    recommendation: >-
+      Em G2 e G3, tirar o comentário de fim de linha (/\s+#.*$/) antes de comparar o valor, ou ao menos citar na
+      mensagem do G2 "sem comentário no fim da linha". Para L9, declarar no comentário do AC14 (iii) que o G5 também
+      dispara com texto em run:.
+  - id: TEST-RF4-03
+    severity: low
+    category: tests
+    owner: '@dev'
+    blocking: false
+    status: open
+    description: >-
+      O G1 não pega a chave escrita com escape em aspas duplas ("continue\x2don-error": true, Q3) nem a chave complexa
+      do YAML ("? continue-on-error" / ": true", Q4). Só por evasão deliberada; nenhuma das duas formas é escrita por
+      descuido. Não verificado se o parser do GitHub Actions aceita essas formas. O AC14 (ii) declara âncoras, aliases e
+      escalares em bloco, mas não escapes nem chave complexa.
+    recommendation: 'Sem código: acrescentar escapes em aspas duplas e chave complexa (?) à lista do AC14 (ii) na próxima mudança do arquivo. Ou aceitar por escrito.'
+  - id: OBS-RF4-04
+    severity: info
+    category: tests
+    owner: '@po'
+    blocking: false
+    status: open
+    description: >-
+      Fora do escopo desta story: o passo de testes do e2e-cross-browser pode ignorar o navegador da matriz
+      (PLAYWRIGHT_PROJECT fixo, Q23) ou pular um navegador (if: matrix.project != …, Q24) e os três checks ficam verdes.
+      O G4 garante a matriz, não que o passo a use. Q24 é da classe "if: … mascarando falha", já em Fora de escopo.
+    recommendation: 'Se o @po quiser, item novo: exigir PLAYWRIGHT_PROJECT: ${{ matrix.project }} no passo smoke e nenhum if: com matrix. no job. Sem ação agora.'
+  - id: REQ-RF4-05
+    severity: low
+    category: process
+    owner: 'orquestrador / @devops'
+    blocking: false
+    status: open
+    description: >-
+      AC9: git diff --name-only origin/main...HEAD lista, além do teste e da story, docs/STATUS.md,
+      docs/plano-conclusao-2026-12.md e a story e o gate da REL-FIX-006, todos de 306ad41 (pós-merge do PR #46). Os
+      commits desta story (af5b787, ebbfdbf, c903700) tocam só o teste e a story. Espírito cumprido; literal não.
+    recommendation: 'Aceitar no PR com a explicação (mesmo tratamento do REQ-RF6-04 e do REQ-RF3-02).'
+
+seven_checks:
+  1_requisitos: 'OK. AC1 a AC14 com evidência reconferida pelo @qa; AC7 com preenchimento pendente por desenho (D4).'
+  2_padroes: 'OK. Texto + regex no estilo do arquivo, sem parser nem import novo, funções pequenas, mensagens que ensinam.'
+  3_testes: 'OK com TEST-RF4-01, TEST-RF4-02 e TEST-RF4-03 (low). 15/15 obrigatórias mortas, 3/3 controles verdes; 19 das 26 burlas do @qa mortas (Q1 a Q26).'
+  4_regressoes: 'OK. 1018/1018; REL-FIX-006 (AC8) intacto; AC16/AC20 só mudou a fonte da expansão e a mensagem.'
+  5_desempenho: 'OK. Arquivo roda em ~0,2 s. PERF-RF2-06 em acompanhamento (fora do código).'
+  6_seguranca: 'OK. G2 protege o token no checkout; nenhuma linha em .github/; sem segredo nem PII no diff ou nas mensagens.'
+  7_documentacao: 'OK. Story com Dev Agent Record e tabela de mutações batendo com a reaplicação do @qa (só a linha do M1 muda: o @dev registrou :303, o @qa viu :305, diferença do ponto exato da inserção).'
+
+not_executed:
+  - 'Execução real do ci.yml na branch: não pedida (nenhum guardrail mudou .github/, AC9). Os 29 testes rodam no job quality do CI do PR.'
+  - 'Se o parser do GitHub Actions aceita chave duplicada (Q11), escape \x2d em chave (Q3) e chave complexa (Q4): não verificado.'
+  - 'Preenchimento e reconferência das medições do PERF-RF2-06: depende das execuções da janela da decisão D (@devops).'
+  - 'CodeRabbit: CLI só em WSL, indisponível neste ambiente Linux; revisão manual registrada aqui.'
+  - 'Diagnóstico SYNAPSE e checklist-runner: fora do escopo da missão de gate; não executados.'
+
+next_steps:
+  - 'Orquestrador: Status InReview → Done (o @qa não mexeu no campo, ver story_status_transition); @devops abre o PR.'
+  - 'Depois do merge: aplicar closure_proposal_rel_fix_002 no gate da REL-FIX-002 com o número do PR e o sha do merge.'
+  - '@po: TEST-RF4-01 a TEST-RF4-03 podem entrar na B-25 (ou item novo); OBS-RF4-04 a critério.'
+  - '@devops: preencher "Medições (PERF-RF2-06)" nas execuções da decisão D; @qa conclui neste gate ao fim das 30.'

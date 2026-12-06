@@ -515,7 +515,8 @@ const RASTRO_MUTATIONS: Array<[string, string[], number | null, number, RegExp]>
   ['N1/N2 (- uses: na linha do traço, burla Q3)', [`      - uses: actions/upload-artifact@${RASTRO_SHA} # v4.6.2`, ...EXTRA_STEP_BODY], 2, 2, JUNTE],
   ['N3 (- uses: com if: failure())', [`      - uses: actions/upload-artifact@${RASTRO_SHA}`, '        if: ${{ failure() }}', ...EXTRA_STEP_BODY.slice(1)], 2, 2, JUNTE],
   // (b) do AC2: formas que o contador não lê caem na trava "falha fechada", sem enumeração.
-  ['N4 (-   uses:)', [`      -   uses: actions/upload-artifact@${RASTRO_SHA}`, ...EXTRA_STEP_BODY], 1, 2, REESCREVA],
+  // Corpo a 10 espaços: depois de "-   " o mapeamento do passo abre na coluna 10 (YAML válido; INFO-RF16-04).
+  ['N4 (-   uses:)', [`      -   uses: actions/upload-artifact@${RASTRO_SHA}`, ...EXTRA_STEP_BODY.map((line) => `  ${line}`)], 1, 2, REESCREVA],
   ['N5 (uses :)', [`      - uses : actions/upload-artifact@${RASTRO_SHA}`, ...EXTRA_STEP_BODY], 1, 2, REESCREVA],
   ['N6 (passo em fluxo)', [`      - { name: Extra, uses: actions/upload-artifact@${RASTRO_SHA}, if: '\${{ !cancelled() }}', with: { name: extra, path: web/test-results } }`], 1, 2, REESCREVA],
   ['N7 (outra caixa)', nameThenUses(`Actions/Upload-Artifact@${RASTRO_SHA}`), 1, 2, REESCREVA],
@@ -539,16 +540,50 @@ for (const [id, lines, recognized, occurrences, fix] of RASTRO_MUTATIONS) {
   }
 }
 
+// O passo real do rastro dentro do bloco do job: o passo ("      - …" até o passo seguinte ou o fim do
+// bloco) que contém o `upload-artifact`, em qualquer das duas formas e em qualquer ordem de chaves
+// (TEST-RF16-03).
+function rastroStep(job: RastroJob) {
+  const real = jobBlock(job)
+  const mention = real.search(/upload-artifact/)
+  const start = real.lastIndexOf('\n      - ', mention) + 1
+  assert.ok(mention >= 0 && start > 0, `${job}: passo real de upload (actions/upload-artifact) não encontrado no bloco do job`)
+  const next = real.slice(start + 1).search(/\n {6}- /)
+  const end = next === -1 ? real.length : start + 1 + next + 1
+  return { before: real.slice(0, start), step: real.slice(start, end), after: real.slice(end) }
+}
+
+// INFO-RF16-05 (gate da REL-FIX-016): sem o passo de upload, 0 passos lidos e o conserto "devolva".
+for (const job of RASTRO_JOB_IDS) {
+  test(`REL-FIX-016 (AC3): sem o passo de upload no ${job} falha com a mensagem do contador`, () => {
+    const { before, after } = rastroStep(job)
+    assert.throws(
+      () => checkRastro(job, `${before}${after}`),
+      (error: unknown) => {
+        assert.ok(error instanceof assert.AssertionError, `esperava AssertionError, veio ${String(error)}`)
+        const message = error.message
+        assert.ok(message.startsWith(`ci.yml, job ${job}: 0 passo(s) actions/upload-artifact@<SHA> lido(s) e 0 ocorrência(s) de "upload-artifact"`), `mensagem sem o job ou os números 0 e 0: ${message}`)
+        assert.match(message, /Conserto: devolva o passo de upload depois do resumo\. Linhas com upload-artifact: \[\]$/, `mensagem sem o conserto "devolva": ${message}`)
+        return true
+      },
+    )
+  })
+}
+
 // Controles (AC4, AC7): continuam aceitos.
 const RASTRO_CONTROLS: Array<[string, (job: RastroJob) => string]> = [
   ['C2 (comentário de linha inteira)', (job) => withExtraStep(job, [`      # - uses: actions/upload-artifact@${RASTRO_SHA}`])],
   ['C3 (a palavra upload sem upload-artifact)', (job) => withExtraStep(job, ['      - name: Upload notes', '        run: echo ok'])],
-  // D3 do @po: o mesmo passo real, com "uses:" na linha do traço e o name: do passo depois.
+  // D3 do @po: o mesmo passo real, com "uses:" na linha do traço e o name: do passo depois. A linha
+  // "uses:" sai de onde estiver no passo (a ordem das chaves não importa; TEST-RF16-03).
   ['C5 (passo real escrito com - uses: na linha do traço)', (job) => {
-    const real = jobBlock(job)
-    const rewritten = real.replace(/( {6})- name: (Upload Playwright .+)\n( {8}if: .+)\n {8}(uses: .+)\n/, '$1- $4\n        name: $2\n$3\n')
-    assert.match(rewritten, /\n {6}- uses: actions\/upload-artifact@/, `${job}: o passo real de upload não está na forma "- uses:" (C5 sem efeito)`)
-    return rewritten
+    const { before, step, after } = rastroStep(job)
+    const uses = step.match(/^ {8}(uses: .+)\n/m)?.[1]
+    const rewritten = uses === undefined
+      ? step
+      : step.replace(/^ {8}uses: .+\n/m, '').replace(/^ {6}- name: /, `      - ${uses}\n        name: `)
+    assert.match(rewritten, /^ {6}- uses: actions\/upload-artifact@/, `${job}: o passo real de upload não está na forma "- uses:" (C5 sem efeito)`)
+    return `${before}${rewritten}${after}`
   }],
   ['C6 (actions/download-artifact)', (job) => withExtraStep(job, ['      - name: Baixar', `        uses: actions/download-artifact@${RASTRO_SHA}`])],
 ]

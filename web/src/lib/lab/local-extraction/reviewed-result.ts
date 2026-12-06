@@ -2,6 +2,7 @@ import { ApiValidationError, assertAllowedKeys, optionalText } from '../../api-v
 import { isCivilDate } from '../../civil-date.ts'
 import type { ResultadoIA } from '../transform-laudo-data.ts'
 import { buildCanonicalLaboratoryObservation } from '../canonical-observation.ts'
+import { formatIdadePaciente } from '../../forms/paciente-form.ts'
 import { LOCAL_PARAMETER_KEYS } from './parameter-catalog.ts'
 import { LOCAL_PARSER_VERSION } from './text-parser.ts'
 import {
@@ -159,6 +160,17 @@ export function parseReviewedLocalExtractionPayload(
     source,
     ...(inputKind ? { inputKind } : {}),
   }
+}
+
+/**
+ * Texto de idade gravado em `paciente.idade` pelas rotas sem IA (LAB-FIX-008): a mesma regra
+ * da tela (`formatIdadePaciente`, LAB-FIX-004), com '' quando não há nada a mostrar.
+ */
+export function idadeParaLaudo(
+  anos: number | null | undefined,
+  meses: number | null | undefined,
+): string {
+  return formatIdadePaciente(anos, meses) ?? ''
 }
 
 interface LocalPatientSnapshot {

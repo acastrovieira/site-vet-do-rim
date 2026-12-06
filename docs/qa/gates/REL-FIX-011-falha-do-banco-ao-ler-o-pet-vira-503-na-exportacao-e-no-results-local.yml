@@ -276,3 +276,23 @@ next_steps:
   - '@dev: TEST-RF11-01 (2 asserções de cabeçalho), numa story curta ou junto da B-39/B-40.'
   - '@po: DOC-RF11-02 (três trechos da story).'
   - '@devops: push e PR só com confirmação do dono.'
+
+apos_o_gate:
+  data: '2026-12-06'
+  registrado_por: 'orquestrador (@devops), antes do PR'
+  nota: 'O status acima é o que o @qa escreveu e não foi alterado. Este bloco registra o que mudou depois.'
+  TEST-RF11-01:
+    situacao: 'fechado antes do PR'
+    como: >-
+      Os testes [ACHADO-1, REL-FIX-011] (api-handlers-lab.test.ts) e [ACHADO-3, REL-FIX-011]
+      (api-handlers-laudos.test.ts) passaram a afirmar, logo depois do status 503, o cabeçalho cache-control
+      literal de privateApiJson e a ausência de Retry-After. Conferido por execução: com privateApiJson trocado
+      por Response.json no bloco do petError de cada rota (mutação M14 do gate), o teste da rota correspondente
+      falha; revertida a mutação, os dois arquivos passam inteiros.
+  DOC-RF11-02:
+    situacao: 'fechado antes do PR'
+    como: >-
+      Os três trechos da story foram acertados: "Riscos" cita || 'UNKNOWN' (decisão D8); a File List voltou a ser
+      uma tabela só e a linha de api-handlers-lab.test.ts cita o AC5b; "Limites de verificação" não diz mais que
+      nenhum teste foi executado.
+

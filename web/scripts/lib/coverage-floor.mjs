@@ -88,23 +88,69 @@ export function validateCoverageFloorConfig(config) {
   return config
 }
 
-/** Interpreta lcov (SF/LF/LH/BRF/BRH/FNF/FNH) em Map caminho-relativo → totais. */
+/** Par (F, H) do registro de maior H; empate pelo maior F. Não depende da ordem. */
+function pickLargestHit(group, found, hit) {
+  let best = group[0].record
+  for (const { record } of group) {
+    if (record[hit] > best[hit] || (record[hit] === best[hit] && record[found] > best[found])) best = record
+  }
+  return [best[found], best[hit]]
+}
+
+/**
+ * Junta os registros repetidos do mesmo arquivo (REL-FIX-013): linhas pela união
+ * de DA (executada se acerto > 0 em algum registro); funções e, à parte, ramos
+ * pelo par do registro de maior H. FN, FNDA e BRDA não são lidos.
+ */
+function mergeRepeatedRecords(file, group) {
+  const union = new Map()
+  for (const { record, lines } of group) {
+    if (lines.size !== record.LF) {
+      throw new Error(
+        `lcov: ${file} tem registros repetidos e um deles traz ${lines.size} linhas DA para LF ${record.LF}; não dá para juntar as linhas`,
+      )
+    }
+    for (const [line, hits] of lines) union.set(line, Math.max(union.get(line) ?? 0, hits))
+  }
+  const [FNF, FNH] = pickLargestHit(group, 'FNF', 'FNH')
+  const [BRF, BRH] = pickLargestHit(group, 'BRF', 'BRH')
+  const LH = [...union.values()].filter((hits) => hits > 0).length
+  return { file, LF: union.size, LH, BRF, BRH, FNF, FNH }
+}
+
+/**
+ * Interpreta lcov (SF/LF/LH/BRF/BRH/FNF/FNH) em Map caminho-relativo → totais.
+ * Registro único vale pelos totais; registros repetidos do mesmo arquivo são
+ * juntados por mergeRepeatedRecords (resultado independente da ordem).
+ */
 export function parseLcov(text, webRoot) {
-  const records = new Map()
+  const groups = new Map()
   let current = null
+  let lines = null
   for (const rawLine of text.split(/\r?\n/)) {
     const line = rawLine.trim()
     if (line.startsWith('SF:')) {
       const source = line.slice(3)
       const rel = toPosix(source.startsWith('/') || /^[A-Za-z]:[\\/]/.test(source) ? relative(webRoot, source) : source)
       current = { file: rel, LF: 0, LH: 0, BRF: 0, BRH: 0, FNF: 0, FNH: 0 }
+      lines = new Map()
     } else if (line === 'end_of_record') {
-      if (current) records.set(current.file, current)
+      if (current) {
+        const group = groups.get(current.file) ?? []
+        group.push({ record: current, lines })
+        groups.set(current.file, group)
+      }
       current = null
     } else if (current) {
       const match = /^(LF|LH|BRF|BRH|FNF|FNH):(\d+)$/.exec(line)
       if (match) current[match[1]] = Number(match[2])
+      const daLine = /^DA:(\d+),(\d+)/.exec(line)
+      if (daLine) lines.set(Number(daLine[1]), Math.max(lines.get(Number(daLine[1])) ?? 0, Number(daLine[2])))
     }
+  }
+  const records = new Map()
+  for (const [file, group] of groups) {
+    records.set(file, group.length === 1 ? group[0].record : mergeRepeatedRecords(file, group))
   }
   return records
 }

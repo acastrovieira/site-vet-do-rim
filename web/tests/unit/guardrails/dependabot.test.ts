@@ -1,0 +1,137 @@
+// Guardrails textuais: este arquivo lê código, SQL, YAML ou JSON como texto e NÃO executa
+// código de `src/`. Não conta para a cobertura (ITER-004 AC3, AC6).
+// Não importa nada de `src/`, `scripts/` nem `supabase/functions/` em tempo de execução
+// (só `node:*` e `typescript` para AST); conferido por guardrails-sem-import.test.ts.
+// Tema: `.github/dependabot.yml` tira `@playwright/test` dos grupos do bloco npm de `/web`
+// (REL-FIX-010). O PR do pacote reprova o guardrail da imagem (b)/(b2) de ci-workflows.test.ts
+// até a troca manual da imagem (docs/runbooks/atualizacao-playwright-ci.md); dentro de um grupo,
+// seguraria as outras atualizações. Leitura por regex, sem parser de YAML: o G2 autotesta o detector.
+// Regra de captura (documentação do Dependabot, opções `groups`, lida em 2026-12-06): um grupo
+// captura o pacote se não tem `dependency-type: production`, se não tem `patterns` ou algum item
+// casa (`*` é curinga) e se nenhum item de `exclude-patterns` casa. O que só a próxima execução
+// real do Dependabot prova (PR individual) é resíduo declarado na story (AC6).
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import test from 'node:test'
+
+const repoRoot = resolve(import.meta.dirname, '../../../..')
+const DEPENDABOT = '.github/dependabot.yml'
+const PACKAGE = '@playwright/test'
+const FIX =
+  'Conserto: no grupo development-minor-patch do bloco npm de /web, depois de update-types, ' +
+  'acrescentar `exclude-patterns:` (8 espaços) com o item `- "@playwright/test"` (10 espaços, entre aspas); ' +
+  'troca da imagem do CI em docs/runbooks/atualizacao-playwright-ci.md (story REL-FIX-010, AC2).'
+
+type Group = { name: string; dependencyType?: string; patterns: string[]; excludes: string[] }
+
+const withoutComments = (text: string) => text.split('\n').filter((line) => !/^\s*#/.test(line)).join('\n')
+const unquote = (value: string) => value.replace(/^(["'])(.*)\1$/, '$2')
+const globMatches = (pattern: string, name: string) =>
+  new RegExp(`^${unquote(pattern).split('*').map((part) => part.replace(/[.+?^${}()|[\]\\/]/g, '\\$&')).join('.*')}$`).test(name)
+
+// Itens de `updates` (chave `  - ` com 2 espaços), com o `- ` trocado por espaços: chaves ficam com 4.
+function updateItems(text: string) {
+  const body = withoutComments(text).split(/^updates:\s*$/m)[1] ?? ''
+  return body.split(/^ {2}- /m).slice(1).map((item) => `    ${item}`)
+}
+
+const scalar = (lines: string, key: string, indent: number) =>
+  lines.match(new RegExp(`^ {${indent}}${key}:[ \\t]*(\\S.*?)\\s*$`, 'm'))?.[1]
+
+// Lista de um grupo: `chave: [a, b]` ou itens `- x` com 10 espaços. Valores crus (aspas preservadas).
+function listValue(body: string[], key: string): string[] {
+  const index = body.findIndex((line) => new RegExp(`^ {8}${key}:`).test(line))
+  if (index < 0) return []
+  const inline = body[index].slice(body[index].indexOf(':') + 1).trim()
+  if (inline.startsWith('[')) return inline.slice(1, -1).split(',').map((item) => item.trim()).filter(Boolean)
+  const items: string[] = []
+  for (const line of body.slice(index + 1)) {
+    const item = line.match(/^ {10}- (.+?)\s*$/)
+    if (!item) break
+    items.push(item[1])
+  }
+  return items
+}
+
+// Grupos de um item de `updates`: `groups:` com 4 espaços, nomes com 6, chaves com 8.
+function groupsOf(item: string): Group[] {
+  const lines = item.split('\n')
+  const start = lines.findIndex((line) => /^ {4}groups:\s*$/.test(line))
+  if (start < 0) return []
+  const raw: { name: string; body: string[] }[] = []
+  for (const line of lines.slice(start + 1)) {
+    if (line.trim() === '') continue
+    if (!/^ {5}/.test(line)) break
+    const name = line.match(/^ {6}([\w.-]+):\s*$/)
+    if (name) raw.push({ name: name[1], body: [] })
+    else raw.at(-1)?.body.push(line)
+  }
+  return raw.map(({ name, body }) => {
+    const dependencyType = scalar(body.join('\n'), 'dependency-type', 8)
+    return {
+      name,
+      dependencyType: dependencyType && unquote(dependencyType),
+      patterns: listValue(body, 'patterns'),
+      excludes: listValue(body, 'exclude-patterns'),
+    }
+  })
+}
+
+// Detector: analisa o texto do dependabot.yml e devolve o bloco npm de /web e o que ele captura.
+function analyze(text: string) {
+  const webItems = updateItems(text).filter(
+    (item) => unquote(scalar(item, 'package-ecosystem', 4) ?? '') === 'npm' && unquote(scalar(item, 'directory', 4) ?? '') === '/web',
+  )
+  const groups = webItems.length === 1 ? groupsOf(webItems[0]) : []
+  const capturing = groups
+    .filter((group) => group.dependencyType !== 'production')
+    // `patterns` ausente ou vazio: o grupo vale para tudo (leitura conservadora).
+    .filter((group) => group.patterns.length === 0 || group.patterns.some((pattern) => globMatches(pattern, PACKAGE)))
+    .filter((group) => !group.excludes.some((pattern) => globMatches(pattern, PACKAGE)))
+    .map((group) => group.name)
+  const unquoted = groups
+    .filter((group) => group.excludes.some((item) => unquote(item) === PACKAGE && !/^(["']).*\1$/.test(item)))
+    .map((group) => group.name)
+  const multiEcosystem = webItems.some((item) => /^\s+multi-ecosystem-group:/m.test(item))
+  return { webItems, groups, capturing, unquoted, multiEcosystem }
+}
+
+test('REL-FIX-010 AC3 G1: @playwright/test fica fora dos grupos do bloco npm de /web no dependabot.yml', () => {
+  const { webItems, groups, capturing, unquoted, multiEcosystem } = analyze(readFileSync(resolve(repoRoot, DEPENDABOT), 'utf8'))
+  assert.equal(webItems.length, 1, `${DEPENDABOT}: esperado exatamente um item npm com directory /web, achados ${webItems.length}`)
+  assert.ok(
+    groups.some((group) => group.name === 'development-minor-patch'),
+    `${DEPENDABOT}: o analisador não leu o grupo development-minor-patch do bloco npm de /web ` +
+      `(grupos lidos: [${groups.map((group) => group.name).join(', ')}]); indentação mudou? ${FIX}`,
+  )
+  assert.equal(multiEcosystem, false, `${DEPENDABOT}: o bloco npm de /web não pode ter multi-ecosystem-group (fora do escopo da REL-FIX-010)`)
+  assert.deepEqual(
+    capturing,
+    [],
+    `${DEPENDABOT}: o grupo [${capturing.join(', ')}] do bloco npm de /web captura ${PACKAGE}; ` +
+      `o PR do pacote reprova o guardrail da imagem (b)/(b2) e seguraria o grupo. ${FIX}`,
+  )
+  assert.deepEqual(unquoted, [], `${DEPENDABOT}: no grupo [${unquoted.join(', ')}], o item ${PACKAGE} de exclude-patterns tem de estar entre aspas (o @ é reservado no YAML). ${FIX}`)
+})
+
+test('REL-FIX-010 AC3 G2: o detector acusa grupo que captura o pacote e poupa exclusão e grupo de produção', () => {
+  const sample = (groups: string) =>
+    ['version: 2', 'updates:', '  - package-ecosystem: npm', '    directory: /web', '    groups:', groups].join('\n')
+  const dev = '      dev:\n        dependency-type: development\n        update-types:\n          - minor\n'
+  const cases: [string, string, string[]][] = [
+    ['development sem exclusão', sample(dev), ['dev']],
+    ['exclusão com @playwright/tests', sample(`${dev}        exclude-patterns:\n          - "@playwright/tests"\n`), ['dev']],
+    [
+      'grupo novo com patterns ["*"] sem exclusão',
+      sample(`${dev}        exclude-patterns:\n          - "@playwright/test"\n      dev-all:\n        patterns: ["*"]\n`),
+      ['dev-all'],
+    ],
+    ['exclusão só em comentário', sample(`${dev}        exclude-patterns:\n          # - "@playwright/test"\n`), ['dev']],
+    ['exclusão do AC2', sample(`${dev}        # REL-FIX-010\n        exclude-patterns:\n          - "@playwright/test"\n`), []],
+    ['produção sem exclusão', sample('      prod:\n        dependency-type: production\n        update-types:\n          - patch\n'), []],
+  ]
+  for (const [label, text, expected] of cases) {
+    assert.deepEqual(analyze(text).capturing, expected, `amostra "${label}"`)
+  }
+})

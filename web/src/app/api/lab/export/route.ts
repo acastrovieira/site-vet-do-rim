@@ -14,6 +14,8 @@ import {
 import { type HemogramaKey } from '@/lib/lab/reference-values'
 import {
   EXPORT_LAUDO_LIMIT,
+  exportSkippedEmptyMessage,
+  exportSkippedNotice,
   exportTruncationNotice,
   sortExportItemsMostRecentFirst,
 } from '@/lib/lab/export-selection'
@@ -119,14 +121,20 @@ export async function GET(request: Request) {
     return privateApiJson({ error: 'Erro ao buscar dados.' }, { status: 500 })
   }
 
-  const truncationNotice = exportTruncationNotice(totalLaudos ?? null, EXPORT_LAUDO_LIMIT)
+  const limitNotice = exportTruncationNotice(totalLaudos ?? null, EXPORT_LAUDO_LIMIT)
 
   const collected: ExamItem[] = []
+  // LAB-FIX-003 (REQ-001): laudo concluído ilegível fica fora, mas é contado e
+  // avisado. Conta independe do período: a data de coleta dele não pode ser lida (D2).
+  let skippedLaudos = 0
   for (const laudo of laudos ?? []) {
     // Mesmo descarte de antes para resultado ausente ou que não é objeto; a
     // guarda também descarta item de `extracao_local` malformado (ITER-004 AC11).
     const result = laudo.resultado_ia
-    if (!isStoredResultadoIA(result)) continue
+    if (!isStoredResultadoIA(result)) {
+      skippedLaudos += 1
+      continue
+    }
     const collectionDate = isCivilDate(result.data_coleta) ? result.data_coleta : null
     if (fromDate && (!collectionDate || collectionDate < fromDate)) continue
     if (toDate && (!collectionDate || collectionDate > toDate)) continue
@@ -176,19 +184,28 @@ export async function GET(request: Request) {
 
   const items = sortExportItemsMostRecentFirst(collected)
 
+  if (skippedLaudos > 0) {
+    // Só contagem e código: nenhum id, nome de arquivo, paciente ou valor clínico.
+    console.error('[Export] skipped_laudos', { count: skippedLaudos, code: 'RESULT_MALFORMED' })
+  }
+
   if (items.length === 0) {
     return privateApiJson(
-      { error: 'Nenhum resultado encontrado para este pet no período.' },
+      { error: exportSkippedEmptyMessage(skippedLaudos) ?? 'Nenhum resultado encontrado para este pet no período.' },
       { status: 404 },
     )
   }
 
+  // Os dois avisos vão na mesma linha/célula, truncamento primeiro. O nome
+  // segue o parâmetro de `buildCsv`/`buildXlsx`, cuja assinatura não muda.
+  const truncationNotice = [limitNotice, exportSkippedNotice(skippedLaudos)].filter(Boolean).join(' ') || null
   const petNome = pet.nome.replace(/[^a-zA-Z0-9_-]/g, '_')
   const dateStr = new Date().toISOString().split('T')[0]
   const filename = `resultados_${petNome}_${dateStr}${truncationNotice ? '_parcial' : ''}`
-  const truncationHeaders: Record<string, string> = truncationNotice
-    ? { 'X-Export-Truncated': `total=${totalLaudos}; limit=${EXPORT_LAUDO_LIMIT}` }
-    : {}
+  const truncationHeaders: Record<string, string> = {
+    ...(limitNotice ? { 'X-Export-Truncated': `total=${totalLaudos}; limit=${EXPORT_LAUDO_LIMIT}` } : {}),
+    ...(skippedLaudos > 0 ? { 'X-Export-Skipped': String(skippedLaudos) } : {}),
+  }
 
   if (format === 'csv') {
     const csv = buildCsv(items, truncationNotice)

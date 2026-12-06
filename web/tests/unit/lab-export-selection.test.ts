@@ -2,6 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   EXPORT_LAUDO_LIMIT,
+  exportSkippedEmptyMessage,
+  exportSkippedNotice,
   exportTruncationNotice,
   sortExportItemsMostRecentFirst,
 } from '../../src/lib/lab/export-selection.ts'
@@ -36,4 +38,28 @@ test('ITER-001 AC8: truncation is announced with total and limit, and only when 
   assert.match(notice, /200 laudos mais recentes/)
   assert.match(notice, /347/)
   assert.match(notice, /147/)
+})
+
+test('LAB-FIX-003 AC3: aviso de laudo descartado, literal em singular e plural, e null sem descarte', () => {
+  assert.equal(exportSkippedNotice(0), null)
+  assert.equal(
+    exportSkippedNotice(1),
+    'AVISO: arquivo incompleto. 1 laudo concluído deste paciente não pôde ser lido pelo sistema e ficou fora deste arquivo. A ausência de valores aqui não significa que o exame não existe: confira esse laudo na ficha do paciente antes de usar este arquivo.',
+  )
+  assert.equal(
+    exportSkippedNotice(3),
+    'AVISO: arquivo incompleto. 3 laudos concluídos deste paciente não puderam ser lidos pelo sistema e ficaram fora deste arquivo. A ausência de valores aqui não significa que o exame não existe: confira esses laudos na ficha do paciente antes de usar este arquivo.',
+  )
+})
+
+test('LAB-FIX-003 AC5: mensagem do 404 quando tudo foi descartado, literal em singular e plural, e null sem descarte', () => {
+  assert.equal(exportSkippedEmptyMessage(0), null)
+  assert.equal(
+    exportSkippedEmptyMessage(1),
+    'Nenhum resultado pôde ser exportado: 1 laudo concluído deste paciente não pôde ser lido pelo sistema. Confira esse laudo na ficha do paciente.',
+  )
+  assert.equal(
+    exportSkippedEmptyMessage(3),
+    'Nenhum resultado pôde ser exportado: 3 laudos concluídos deste paciente não puderam ser lidos pelo sistema. Confira esses laudos na ficha do paciente.',
+  )
 })

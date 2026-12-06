@@ -283,6 +283,12 @@ history:
     fix_commit: 1f6ee14
     updated: '2026-12-05'
     result: 'Idade em anos e meses do PacienteForm fechada (antes falha / depois passa, por campo, no Chrome). CLIN-009 segue partially_closed só pelas 3 calculadoras contidas. Veredito da story inalterado (REL-005 e TEST-005 abertos).'
+  - post_gate_verification: 'TEST-005 (LAB-FIX-003, item B-05 do plano de conclusão)'
+    verdict_unchanged: CONCERNS
+    head: 3182fb4
+    fix_commit: b09bee1
+    updated: '2026-12-06'
+    result: 'TEST-005 fechado: E2E do cartão por estágio e da linguagem, e unitário com esperado literal; M5, M6a e a troca de texto de um estágio refeitas pelo @qa e mortas. Veredito da story inalterado (REL-005 segue aberto).'
 
 # ---------------------------------------------------------------------------
 # Iteração 1 (df056b8), preservada sem alteração de conteúdo. O status_reason original:
@@ -700,7 +706,20 @@ issues:
     category: tests
     owner: '@dev'
     blocking: false
-    status: open
+    status: closed
+    closed_2026_12_06:
+      by: 'Quinn (@qa)'
+      story: 'LAB-FIX-003 (commit b09bee1; gate docs/qa/gates/LAB-FIX-003-exportacao-avisa-descarte-exame-manual-falha-fechado-e-testes-do-cartao-iris.yml, CONCERNS sem bloqueio)'
+      how: >-
+        Em web/tests/e2e/iris-unificada.spec.ts (grupo public), um E2E por estágio (cão, 1 a 4) confere dentro do
+        cartão de resultado (seletor que exclui a seção Progressão) o subtítulo, a descrição, os sinais e a
+        primeira recomendação para tutor, com literais de STAGE_META num bloco único, e a ausência exata do
+        subtítulo dos outros estágios. Um E2E de linguagem (estágio 3, gato) confere título, descrição, sinais e
+        recomendação nas duas direções. No unitário, cada caso tem o TFGInput esperado escrito à mão
+        (legacyTfgInput removida), há uma tabela literal de limites com 0 e negativos e o caso do motor com 0. O
+        @qa refez com build de produção e Chromium: M5 (recomendações sempre tutorRecs), M6a (sub fixo no estágio
+        1) e troca do texto de um estágio. Todas morreram; as demais variantes (M5b-d, M6, M6b-d) estão mortas
+        segundo a tabela do @dev. E2E final 14/14.
     finding: >-
       As mutações M5 (recomendações ignoram a linguagem tutor/veterinário) e M6 (cartão de resultado com o STAGE_META do
       estágio 1 para qualquer estágio, ou seja, subtítulo, descrições, recomendações e sinais clínicos de outro estágio)

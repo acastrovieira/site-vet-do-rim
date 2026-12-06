@@ -1,0 +1,218 @@
+schema: 1
+storyId: LAB-FIX-003
+story: 'LAB-FIX-003'
+title: 'Exportação avisa o laudo descartado, exame manual falha fechado sem o tutor e testes que matam M5/M6 do cartão IRIS'
+verdict: CONCERNS
+gate: CONCERNS
+scope: technical
+iteration: 1
+status_reason: >-
+  As três partes fecham os achados de origem (REQ-001 com o aviso no arquivo pela decisão D1 do @po, REQ-002 nas
+  duas rotas que gravavam tutor vazio, TEST-005). O código de produção tem 4 arquivos e cerca de 80 linhas, sem
+  mudança de autorização, de tenancy ou de cliente de serviço; o log novo leva só contagem e código. lint,
+  typecheck e test 965/965 com piso passaram na reexecução do @qa, e o E2E iris-unificada deu 14/14 no Chromium.
+  Das 10 mutações refeitas pelo @qa, 9 morreram na primeira tentativa; a outra (QA-B3) ficou viva porque o
+  próprio @qa a aplicou errado e morreu quando refeita certa. CONCERNS, e não PASS, por dois achados low sem
+  bloqueio (mensagem do 404 imprecisa num caso de período; convivência com X-RateLimit-Policy sem teste), pela
+  parte "aviso na tela" do REQ-001 que foi para o backlog (B-15) e pelo AC18, que é do dono e não tem prova com
+  sessão e banco.
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-06T12:00:00Z'
+base: 11a2568
+head: 3182fb4
+branch: claude/modest-dijkstra-56jew1
+delta_reviewed: >-
+  git diff 11a2568..HEAD (4 commits: ceca5a0 Parte A, e1e1e31 Parte B, b09bee1 Parte C, 3182fb4 story), 12
+  arquivos: web/src/lib/lab/export-selection.ts, web/src/app/api/lab/export/route.ts,
+  web/src/app/api/lab/pacientes/[petId]/exames-manuais/route.ts, web/src/app/api/laudos/[id]/results-local/route.ts,
+  seis arquivos de teste unitário, web/tests/e2e/iris-unificada.spec.ts e a story. Batem com a File List. Também
+  foram lidos, sem diff: as rotas inteiras (ordem de autorização, cota, leituras e cliente de serviço) e
+  IRISStagingModel.tsx (STAGE_META, linhas 93-162, 188, 439, 479, 490).
+story_status_transition: >-
+  [AUTO-DECISION] Pela regra de ciclo de vida, CONCERNS leva InReview -> Done. O pedido do orquestrador limitou
+  a edição da story a QA Results e Change Log, então o @qa NÃO mudou a linha de Status. Fica registrado na story
+  que o gate permite Done. Quem muda o Status é o orquestrador, depois de conferir o CI de 3182fb4 (motivo: a
+  instrução explícita e mais restrita vale mais que a regra geral, e mudar o status não depende de nada que o
+  @qa ainda tenha de verificar).
+
+gates_rerun_by_qa:
+  lint: 'npm run lint (raiz): exit 0, sem erro nem aviso.'
+  typecheck: 'npm run typecheck (raiz): exit 0 (tsc --noEmit sem saída).'
+  test: 'npm test (raiz): exit 0. 965 testes, 965 pass, 0 fail, 0 cancelled, 0 skipped, 0 todo; "Piso de cobertura: OK".'
+  e2e: >-
+    Em web/, com a build de produção já existente: PORT=3107 PLAYWRIGHT_USE_PRODUCTION_SERVER=1
+    NEXT_PUBLIC_SUPABASE_URL=https://example.supabase.co NEXT_PUBLIC_SUPABASE_ANON_KEY=placeholder npx playwright
+    test tests/e2e/iris-unificada.spec.ts --project=chromium --trace off -> 14 passed. Depois das mutações da Parte C
+    a build foi refeita com o fonte restaurado e o spec rodou de novo: 14 passed. A string mutante não ficou na
+    build final (grep em .next/server/app vazio).
+  not_run: 'CI (o orquestrador confere a run de workflow_dispatch em 3182fb4), check:predeploy, CodeRabbit (só existe no WSL do dono), diagnóstico SYNAPSE e checklist-runner anexados ao pedido.'
+
+code_review:
+  export_route:
+    count: >-
+      skippedLaudos só cresce no ramo !isStoredResultadoIA, antes dos filtros de período, então a contagem não
+      depende de from/to (D2) e o descarte por período não conta (mutação QA-A3 morta). Conta só os até 200 lidos
+      (EXPORT_LAUDO_LIMIT), como pede o AC1.
+    header: 'X-Export-Skipped só com n > 0, valor String(n). Vai junto do X-Export-Truncated no mesmo objeto; X-RateLimit-Policy é espalhado depois, com chave diferente, então nada se sobrescreve (lido, sem teste: TEST-LF3-02).'
+    notice_and_filename: >-
+      Aviso composto [limitNotice, exportSkippedNotice(n)].filter(Boolean).join(' ') || null, com o truncamento
+      primeiro, passado no parâmetro truncationNotice de buildCsv/buildXlsx, sem mudar a assinatura (os hashes de
+      lab-export-output.test.ts não mudaram; o arquivo nem está no diff). _parcial é posto quando há qualquer um dos
+      dois avisos. O texto bate letra por letra com a D6 (singular e plural).
+    not_found: >-
+      404 mantido, corpo { error } sem ok/code; com n > 0 a mensagem passa a ser a da D3 e, com n = 0, a antiga fica
+      igual. Imprecisão num caso de borda: ver REQ-LF3-01.
+    log: >-
+      console.error('[Export] skipped_laudos', { count, code: 'RESULT_MALFORMED' }), uma vez por requisição, depois
+      do laço. Não tem id, nome de arquivo, nome do paciente nem valor. Também sai no 404 de tudo descartado
+      (decisão do @dev, coerente com o AC4).
+    auth_and_tenancy: 'Inalterados: authorizeClinicalRoute antes da cota, .eq(clinic_id) nas consultas de pets e laudos_pdf. A rota não usa cliente de serviço.'
+  exames_manuais_route: >-
+    if (tutorError) logo depois da leitura do tutor (que mantém .eq('clinic_id', authorization.clinicId)), antes
+    de buildReviewedLocalResult e de createServiceClient. O 503 sai com o corpo da story e o log só com { code }.
+    Autorização, CSRF e cota não mudaram de lugar. A cota é consumida antes, risco já aceito na story.
+  results_local_route: >-
+    O mesmo bloco, antes de createServiceClient(), da listagem do storage e do RPC save_local_laudo_result
+    (mutação QA-B3, 503 depois do storage, morta por "cliente service role criado"). A leitura do pet (erro vira
+    404) não mudou, porque é o REL-002 e está fora do escopo.
+  service_role: 'Nas duas rotas, o cliente de serviço só é criado depois da autorização e depois da nova checagem do tutor. Nada novo em código cliente ou NEXT_PUBLIC_*.'
+  pii: 'Logs novos: contagem e código, ou só o código do erro do banco. Os testes usam assertLogsClean com ids e nomes sintéticos e conferem a linha exata do log. Nada de PII nos arquivos de teste novos (Pet Sintetico, Tutor Sintetico, ids de fixture).'
+  invariants: 'Sem migration, sem supabase/, sem manifesto, sem .github/, sem tfg-calculator.ts, iris-staging.ts ou IRISStagingModel.tsx no diff (git diff --name-only, grep vazio).'
+
+tests_review:
+  part_a: >-
+    Seis testes de rota novos ou reforçados: AC6a CSV com 2 descartados, AC6b XLSX abrindo o ZIP, AC6c truncamento
+    junto com descarte, AC6d limpo, AC6e 404 no singular e AC6f período. Mais os literais puros de
+    exportSkippedNotice e exportSkippedEmptyMessage para n = 0, 1 e 3. As asserções usam o valor exato do
+    cabeçalho, a última linha exata do CSV e a linha de log exata.
+  part_b: >-
+    O [ACHADO-2] foi reescrito para o contrato novo (503, corpo exato, assertNoInternalDetail,
+    assertNothingWritten, assertLogsClean, uma linha de log). O teste novo do results-local segue o mesmo molde, e
+    assertNothingWritten também falha se o cliente de serviço for criado. O AC11 tem uma cadeia comportamental
+    real (requestJsonMutation -> isMutationOutcomeAmbiguous -> createIdempotentSubmitter, com a chave mantida
+    depois do 503 e trocada só depois do 201) e uma leitura textual da ordem de resetForm() (D7). A leitura textual
+    depende do formato 'return\n' do fonte e pode quebrar se o código for reformatado, mas falha fechado (o teste
+    quebra, não passa em silêncio).
+  part_c: >-
+    O E2E por estágio fica dentro do cartão (seletor sem classe CSS, que exclui o contêiner da seção Progressão),
+    usa literais num único bloco STAGE_TEXT com origem citada (D9) e verifica a ausência com string exata e
+    sensível a maiúsculas. O E2E de linguagem cobre título, descrição, sinais e recomendação nas duas direções. A
+    tabela unitária usa esperado literal, e legacyTfgInput foi removida.
+  unchanged_and_no_skip: >-
+    git diff 11a2568..HEAD -- web/tests/e2e/iris-unificada.spec.ts não tem nenhuma linha removida, então o teste
+    "CLIN-007: vírgula decimal digitada dá o mesmo resultado que ponto" (linha 216) está intacto. Não há
+    .skip/.only/.fixme/.todo nas linhas adicionadas em web/tests.
+
+mutations:
+  method: >-
+    Refeitas pelo @qa por script próprio (fora do repositório): troca de texto exata e única no arquivo, teste alvo
+    rodado com node --experimental-strip-types --test (reporter spec), arquivo restaurado com git checkout -- e
+    git status --short conferido vazio depois de cada uma. Parte C: build de produção por mutação, com as duas
+    variáveis de placeholder, e o spec E2E rodado no Chromium.
+  killed:
+    - 'QA-A1 (Parte A, contagem removida: skippedLaudos += 0): 5 fail (AC6a, AC6b, AC6c, AC6e, AC6f).'
+    - 'QA-A2 (Parte A, aviso fora do arquivo: [limitNotice] no lugar do aviso composto): 4 fail (AC6a, AC6b, AC6c, AC6f).'
+    - 'QA-A3 (Parte A, descarte por período passa a contar): 2 fail (AC6f e "mais de 200 laudos... período sem dados").'
+    - 'QA-A4 (Parte A, log com petId): 5 fail (assertLogsClean e linha de log exata).'
+    - 'QA-B1 (Parte B, exames-manuais grava mesmo com erro do tutor: if (tutorError && false)): 1 fail ([ACHADO-2, AC10]).'
+    - 'QA-B2 (Parte B, results-local grava mesmo com erro do tutor: if (tutorError && false)): 1 fail (AC8b).'
+    - 'QA-B3 (Parte B, results-local responde 503 só depois de criar o cliente de serviço e listar o storage): 1 fail (AC8b, "cliente service role criado").'
+    - 'QA-C1 (Parte C, texto de um estágio trocado: sub do estágio 2 "Azotemia Leve" -> "Azotemia Discreta" em STAGE_META): E2E 1 failed, 13 passed (AC12 estágio 2). A trava D9 funciona.'
+    - 'QA-C2 (Parte C, M6a: cartão com STAGE_META[1].sub em qualquer estágio, linha 439): E2E 3 failed (AC12 estágios 2, 3 e 4), 11 passed. O seletor do cartão não é largo demais.'
+    - 'QA-C3 (Parte C, M5: recomendações sempre tutorRecs, linha 490): E2E 1 failed (AC13), 13 passed.'
+  note: >-
+    Na primeira tentativa da QA-B3, o @qa acrescentou o 503 depois do storage sem desligar o bloco original e
+    viu 37/37 pass. Era erro da própria mutação, não do teste. Refeita certa (bloco original desligado e 503
+    depois da listagem): morta.
+  survived: []
+
+issues:
+  - id: REQ-LF3-01
+    severity: low
+    category: requirements
+    blocking: false
+    status: open
+    description: >-
+      Com o período pedido sem nenhum laudo legível e pelo menos um laudo ilegível, o 404 põe a culpa só no
+      ilegível. Reproduzido pelo @qa com sonda temporária (apagada; árvore limpa conferida): um laudo válido de
+      2025-08-01, um malformado e from=2025-10-01 dão 404 { error: "Nenhum resultado pôde ser exportado: 1 laudo
+      concluído deste paciente não pôde ser lido pelo sistema. Confira esse laudo na ficha do paciente." }. Isso
+      cumpre o AC5 ao pé da letra (items.length === 0 com n > 0), mas a frase não diz que também não havia
+      resultado legível no período. Também vale para laudo legível sem nenhum valor extraível. A direção é segura
+      (manda conferir a ficha) e não esconde nada.
+    recommendation: >-
+      @po/@dev, opcional: quando houver laudo legível fora do período, juntar as duas causas (por exemplo
+      "Nenhum resultado no período; além disso, n laudos não puderam ser lidos..."), ou limitar a mensagem nova ao
+      caso em que todos os laudos lidos são ilegíveis. Pode ir junto do B-15.
+  - id: TEST-LF3-02
+    severity: low
+    category: tests
+    blocking: false
+    status: open
+    description: >-
+      O AC2 diz que X-Export-Skipped convive com X-Export-Truncated e X-RateLimit-Policy sem sobrescrever. O par
+      com X-Export-Truncated está testado (AC6c). O par com X-RateLimit-Policy: degraded-read-only só foi conferido
+      pela leitura do código (chaves diferentes no mesmo objeto de cabeçalhos); nenhum teste junta cota indisponível
+      com descarte.
+    recommendation: 'Num teste existente de cota degradada, incluir um laudo malformado e afirmar os dois cabeçalhos. Uma linha de fixture e duas asserções.'
+  - id: REQ-001-UI
+    severity: low
+    category: requirements
+    blocking: false
+    status: accepted
+    description: >-
+      Do suggested_action original do REQ-001, a parte "mostrar o aviso na UI" não foi entregue. O @po aceitou por
+      escrito fechar o REQ-001 com o aviso no arquivo (D1) e propôs a linha B-15 para o aviso na tela do paciente.
+      Hoje os botões são <a href> e nenhum código lê X-Export-Truncated nem X-Export-Skipped.
+    recommendation: 'Quem mantém o plano inclui o B-15. Não é pendência desta story.'
+
+seven_checks:
+  code_review: 'OK. Mudança curta e local, seguindo os padrões existentes (privateApiJson, LOOKUP_FAILED/503, log só com code, cabeçalho no molde do X-Export-Truncated).'
+  unit_tests: 'OK. 965/965; as mutações refeitas morrem, e as asserções são literais e exatas (cabeçalho, linha do CSV, célula do XLSX, linha de log).'
+  acceptance_criteria: 'AC1 a AC17 e AC19 atendidos (ver ac_trace); AC18 é do dono, como prevê a definição de pronto.'
+  no_regressions: 'OK. Os hashes de lab-export-output.test.ts não mudaram, o guardrail rotas-e-autorizacao passa, o teste de sucesso de exames-manuais mantém "Tutor Sintetico", os [ACHADO-1]/[ACHADO-3] estão intactos e o CLIN-007 do E2E não mudou.'
+  performance: 'OK. Um contador no laço já existente e uma condição a mais por requisição.'
+  security: 'OK. Sem mudança de autorização ou de tenancy; cliente de serviço só depois de autorizar e da checagem nova; sem PII em log, corpo de resposta ou cabeçalho (o cabeçalho leva só um inteiro).'
+  documentation: 'OK. A story traz evidência por AC, a tabela de mutações e os limites declarados. O STATUS.md e o plano ficam com o orquestrador depois do merge.'
+
+ac_trace:
+  AC1: 'PASS. route.ts:129-137: o contador só cresce no ramo !isStoredResultadoIA; o filtro de período fica depois (QA-A3 morta).'
+  AC2: 'PASS com TEST-LF3-02. route.ts:205-208. Com n > 0 vai o inteiro ("2", "1" testados); com n = 0 o cabeçalho não existe (AC6d, AC6b limpo). Convive com X-Export-Truncated (AC6c); com X-RateLimit-Policy, só pela leitura.'
+  AC3: 'PASS. exportSkippedNotice em export-selection.ts com literais para 0, 1 e 3; aviso como última linha do CSV (AC6a, AC6f) e na planilha XLSX (AC6b); _parcial no nome (AC6a, AC6b, AC6c).'
+  AC4: 'PASS. Uma linha { count, code: RESULT_MALFORMED } por requisição, conferida exata; assertLogsClean com ids, nome de arquivo e nome sintéticos (QA-A4 morta).'
+  AC5: 'PASS com REQ-LF3-01. exportSkippedEmptyMessage com literais para 0, 1 e 3; 404 { error } sem ok/code; mensagem antiga com n = 0 (AC6f, segunda metade).'
+  AC6: 'PASS. Itens (a) a (f) presentes, com asserções exatas; QA-A1 e QA-A2 derrubam 4 a 5 deles.'
+  AC7: 'PASS. lab-export-output.test.ts fora do diff e verde na suíte.'
+  AC8: 'PASS. exames-manuais/route.ts: 503 LOOKUP_FAILED antes de buildReviewedLocalResult e createServiceClient (QA-B1 morta).'
+  AC8b: 'PASS. results-local/route.ts: 503 antes de createServiceClient, do storage e do RPC; teste novo em api-handlers-laudos.test.ts (QA-B2 e QA-B3 mortas).'
+  AC9: 'PASS. Nas duas rotas o log é { code: tutorError.code }; testes conferem a linha exata e assertLogsClean.'
+  AC10: 'PASS. [ACHADO-2] reescrito com título novo e todas as asserções pedidas; testes de sucesso e de falha do pet intactos.'
+  AC11: 'PASS. Cadeia comportamental em frontend-safety.test.ts e leitura textual da ordem de resetForm() em guardrails/ui-e-textos.test.ts (D7).'
+  AC12: 'PASS. Quatro testes por estágio, escopados no cartão, com literais D9 e ausência exata dos outros sub. QA-C1 e QA-C2 mortas.'
+  AC13: 'PASS. Estágio 3 gato: título, recomendação, descrição e sinais nas duas linguagens, ida e volta. QA-C3 (M5) morta.'
+  AC14: 'PASS. CASES com input literal, legacyTfgInput removida, tabela de limites (AC14b) e caso do motor com 0 (AC14c).'
+  AC15: 'PASS. Tabela do @dev conferida por amostra (QA-C1 a QA-C3).'
+  AC16: 'PASS. Tabela do @dev conferida por amostra (QA-A1 a QA-A4, QA-B1 a QA-B3).'
+  AC17: 'PASS. lint, typecheck e test verdes na reexecução do @qa; E2E 14/14 no Chromium com build de produção.'
+  AC18: 'Dono (A-09). Não verificado: sem sessão nem banco no ambiente. Não bloqueia o Done (definição de pronto).'
+  AC19: 'PASS. Nenhum caminho proibido no diff; nenhum texto clínico alterado.'
+
+origin_findings_update:
+  REQ-001: 'closed em ITER-004-testes-e-ci-de-verdade.yml (aviso no arquivo, cabeçalho e log; aviso na tela fica no B-15, decisão D1 do @po).'
+  REQ-002: 'closed em ITER-004-testes-e-ci-de-verdade.yml (exames-manuais e também results-local, D8).'
+  TEST-005: 'closed em ITER-005-acessibilidade-e-ux.yml (M5 e M6 e variantes mortas pelo E2E escopado; esperado literal no unitário).'
+
+not_executed:
+  - 'AC18: download real de CSV/XLSX com laudo malformado e 503 do tutor com sessão e banco (sem Docker, sem Supabase local).'
+  - 'CI da branch (a run de workflow_dispatch em 3182fb4 fica com o orquestrador; nenhuma chamada ao GitHub).'
+  - 'Firefox e WebKit; leitor de tela e celular reais.'
+  - 'CodeRabbit (só existe no WSL do dono), diagnóstico SYNAPSE e checklist-runner anexados ao pedido.'
+  - 'Não refeitas pelo @qa: R2, R3, R5 a R9, R11 a R14, R16b a R18c, M5b a M5d, M6, M6b a M6d e M7 (o relatório do @dev diz que todas morreram; a amostra refeita bate com ele).'
+
+owner_checks_after_publish:
+  - 'AC18: ativar E2E_AUTH_LOCAL_ENABLED pelo runbook docs/runbooks/iter-004-ativacao-ci-staging.md (A-09) e baixar um arquivo com laudo malformado.'
+
+next_steps:
+  - 'Orquestrador: conferir o CI de 3182fb4; com verde, mudar o Status da story para Done e atualizar o plano e o STATUS.md (B-05; incluir B-15, B-16 e B-17).'
+  - '@dev: TEST-LF3-02 e REQ-LF3-01 quando for conveniente (low).'
+  - '@devops: push e PR só com confirmação do dono.'

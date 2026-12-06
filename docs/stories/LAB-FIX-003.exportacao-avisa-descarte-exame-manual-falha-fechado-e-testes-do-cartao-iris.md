@@ -335,7 +335,20 @@ Método: mutação aplicada por script, testes rodados, arquivo restaurado com `
 
 ## QA Results
 
-(a preencher pelo @qa)
+**Gate:** CONCERNS, sem bloqueio · **Revisor:** Quinn (@qa) · **Data:** 2026-12-06 · **Delta:** `11a2568..3182fb4` · **Arquivo:** `docs/qa/gates/LAB-FIX-003-exportacao-avisa-descarte-exame-manual-falha-fechado-e-testes-do-cartao-iris.yml`
+
+- **ACs:** AC1 a AC17 e AC19 atendidos e conferidos no código e nos testes (rastreio em `ac_trace` no gate). AC18 é do dono (A-09), sem verificação.
+- **Código de produção:** autorização e `clinic_id` não mudaram. O cliente de serviço só é criado depois de autorizar e depois da nova checagem do tutor nas duas rotas. Os logs novos levam só contagem e código. O 404 continua `{ error }` sem `ok`/`code`. `_parcial` aparece com qualquer um dos dois avisos. Os avisos vão juntos na mesma linha, truncamento primeiro. A contagem não depende do período (D2).
+- **Gates reexecutados pelo @qa:** `npm run lint` exit 0; `npm run typecheck` exit 0; `npm test` 965 testes, 965 pass, 0 fail, 0 skipped, piso OK. E2E `iris-unificada.spec.ts` no Chromium com build de produção: 14 passed, antes e depois das mutações (build refeita com o fonte restaurado).
+- **Mutações refeitas pelo @qa** (todas desfeitas com `git checkout`, árvore limpa conferida): QA-A1 contagem removida (5 fail), QA-A2 aviso fora do arquivo (4 fail), QA-A3 período contado (2 fail), QA-A4 log com `petId` (5 fail), QA-B1 exames-manuais grava com erro do tutor (1 fail), QA-B2 results-local grava com erro do tutor (1 fail), QA-B3 results-local com 503 depois do storage (1 fail), QA-C1 texto do `sub` do estágio 2 trocado (E2E: 1 failed), QA-C2 M6a (E2E: 3 failed), QA-C3 M5 (E2E: 1 failed). Nenhuma sobreviveu.
+- **Conferido:** o teste "CLIN-007: vírgula decimal..." não mudou (nenhuma linha removida do spec). Não há `skip`/`only`/`fixme` novo. Nenhum caminho proibido no diff (AC19).
+- **Achados (nenhum bloqueia):**
+  - REQ-LF3-01 (low): se o período pedido não tem laudo legível e há um laudo ilegível, o 404 põe a culpa só no ilegível. Reproduzido pelo @qa. Cumpre o AC5 ao pé da letra.
+  - TEST-LF3-02 (low): a convivência de `X-Export-Skipped` com `X-RateLimit-Policy` foi conferida só pela leitura do código, sem teste.
+  - REQ-001-UI (low, accepted): o aviso na tela foi para o backlog (B-15), pela decisão D1.
+- **Achados de origem:** REQ-001 fechado no gate da ITER-004, com o aviso no arquivo (D1 do @po; o aviso na tela vai para o B-15). REQ-002 fechado no gate da ITER-004 (exames-manuais e results-local). TEST-005 fechado no gate da ITER-005. Cada um tem um bloco `closed_2026_12_06`.
+- **Status:** `[AUTO-DECISION]` CONCERNS permite InReview → Done. O @qa não mudou a linha de Status porque o pedido limitou a edição da story a esta seção e ao Change Log (motivo: a instrução explícita é mais restrita que a regra geral). O orquestrador muda para Done depois de conferir o CI de `3182fb4`.
+- **Não executado:** AC18 (sessão e banco), CI da branch, Firefox/WebKit, CodeRabbit (só no WSL do dono), diagnóstico SYNAPSE e checklist-runner. O @qa não refez as demais mutações R e M; a amostra refeita bate com a tabela do @dev.
 
 ## Change Log
 
@@ -345,3 +358,4 @@ Método: mutação aplicada por script, testes rodados, arquivo restaurado com `
 | 2026-12-06 | 0.2.0 | Validated GO (9/10) — Status: Draft → Ready. Decisões D1 a D9 do @po (por delegação do dono, reversíveis): aviso no arquivo, tela vira backlog; contagem inclui `resultado_ia` ausente e independe do período; 404 com mensagem nova em singular e plural (`exportSkippedEmptyMessage`); falhar fechado com mensagem acentuada; texto final do aviso ("pelo sistema"); E2E público + unitário literal; `results-local` incluída na Parte B (AC8b, mesmo defeito do REQ-002, achado na validação); literais clínicos como trava. AC6(d) e (f) reforçados, AC7 esclarecido (testa os geradores, não a rota), AC11 com o que já existe, AC12 com ausência sensível a maiúsculas, mutações R15 a R18, riscos de cota e de seletor, caminho de `reviewed-result.ts` corrigido; três linhas de backlog propostas | @po (Pax) |
 | 2026-12-06 | 0.3.0 | Development started (YOLO mode) — Status: Ready → InProgress | @dev (Dex) |
 | 2026-12-06 | 0.4.0 | Partes A, B e C implementadas com TDD (commits `ceca5a0`, `e1e1e31`, `b09bee1`); AC1 a AC17 e AC19 marcados com evidência no Dev Agent Record; prova por mutação: R1 a R18 (30 variantes) mortas, M5 a M6d mortas pelo spec novo (8 vivas antes, M5d já morta), M7 morta; gate: lint e typecheck verdes, `npm test` 965/965, piso OK; E2E `iris-unificada.spec.ts` 14 passed no Chromium (build de produção). AC18 aberto (dono, A-09). Status: InProgress → InReview | @dev (Dex) |
+| 2026-12-06 | 0.5.0 | QA gate CONCERNS, sem bloqueio (`docs/qa/gates/LAB-FIX-003-...yml`). Gates reexecutados: lint e typecheck verdes; test 965/965 com piso; E2E 14/14. 10 mutações refeitas pelo @qa, todas mortas. Achados low: REQ-LF3-01, TEST-LF3-02, REQ-001-UI (accepted). REQ-001 (aviso no arquivo, D1), REQ-002 e TEST-005 fechados nos gates da ITER-004 e da ITER-005. Linha de Status não alterada por instrução do orquestrador: o gate permite Done | @qa (Quinn) |

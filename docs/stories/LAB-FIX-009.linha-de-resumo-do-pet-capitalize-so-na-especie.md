@@ -380,3 +380,41 @@ Na raiz do worktree, em `91c78b3`:
 | 2026-12-06 | 0.2 | Parecer de UX (Q2 a Q6 e evidência visual): raça como gravada, `capitalize` só na espécie, "kg" minúsculo, marcação sem efeito colateral, selo de status como defeito real (linha proposta para o plano), requisitos da página descartável | @ux-design-expert (Uma) |
 | 2026-12-06 | 0.3 | Validação do @po: GO 8/10, Status Ready. D1 a D9: `formatResumoPetDetalhes` em `paciente-form.ts` com `formatResumoPet` delegando; texto do DOM idêntico; raça como gravada e "kg" minúsculo; selo de status e rótulo de espécie fora (B-46, B-47); guardrail sem número de linha com M1 a M6; evidência do trecho em página descartável e páginas reais com o dono; estimativa 0,5 d; correção sobre o `lab-crud.spec.ts` no CI e regra de merge. ACs reescritos; texto proposto para o plano | @po (Pax) |
 | 2026-12-06 | 0.4 | Implementação (TDD): testes vermelhos em `e0695ef`, correção em `91c78b3`; M1 a M6 mortas; gate verde (1126 → 1140 testes); AC10(a) registrado por texto e capturas fora do repositório (CSS gerado do `globals.css` por `@tailwindcss/postcss`, Chromium e Chrome); AC10(b) pendente do dono. Status InReview | @dev (Dex) |
+
+## QA Results
+
+### Review Date: 2026-12-06
+
+### Reviewed By: Quinn (@qa)
+
+**Decisão: PASS**, com duas condições registradas fora do gate (AC10(b) do dono e CI da branch). Base `b2065f8`, cabeça `ddb9d3e`, branch `local/b21`. Tudo refeito pelo @qa de forma independente; mutações e páginas descartáveis fora do repositório (`qa-b21/`); o worktree ficou limpo.
+
+**Executado**
+
+- **Diff.** `git diff --name-only b2065f8`: só os cinco arquivos do AC7; nada em `supabase/`, `docs/STATUS.md` nem no plano. Produção lida linha a linha: sai o `capitalize` dos dois `<p>`, entra `<span className="capitalize">{pet.especie}</span>`; no cartão, import e chamada passam a `formatResumoPetDetalhes` com os mesmos argumentos; `formatResumoPet` delega. Nenhuma consulta, filtro por `clinic_id`, `requireLabClinicContext`, rota, log, `aria-*`, separador ou classe de cor no diff.
+- **Testes (D5).** Removidos do arquivo de teste só o import, o regex e as asserções antigas do guardrail do cartão; os 8 literais de `formatResumoPet` e as proteções QA-6/QA-8 intactos. Arquivo na base: 37/37 (executado); na cabeça: 51/51; só o guardrail do cartão some, reescrito no lugar.
+- **Antes e depois.** Páginas de `b2065f8` com o `paciente-form.ts` novo: 47 de 51, falham exatamente os 4 guardrails, pelo motivo certo (`capitalize` no `<p>`, cartão ainda em `formatResumoPet`). Restauradas: 51/51.
+- **Equivalência do texto.** Grade própria de 6720 entradas (14 espécies, incluindo `''` e com acento; 15 raças, incluindo `null`, `undefined`, `''`, só espaços, " · " dentro e 300 caracteres; 32 idades): **0 diferenças** entre o `formatResumoPet` antigo, o novo, espécie + `formatResumoPetDetalhes` e o texto que o JSX põe no DOM. JSX transpilado: nenhum filho de texto entre o `<span>` e as expressões.
+- **Mutações do @qa (31).** 26 mortas (capitalize no `<div>` pai, `className={...}`, `uppercase`/`first-letter:uppercase` no `<p>`, `style` com `textTransform`, `<span>` envolvendo a cauda ou a raça, outra expressão no `<span>`, espaço ou `{' '}` depois do `</span>`, volta de `formatResumoPet`, cauda sem separador inicial ou com `trimStart`, `aria-hidden`, `inline-block`, `<b>`, `<dd>` sem `capitalize`, condição sobre a espécie). 5 vivas: 3 equivalentes (quebra de linha com recuo; mesma linha sem espaço; `formatResumoPet` com cópia da regra) e 2 fora do alcance por desenho (`uppercase` ou `first-letter:uppercase` no `<div>` pai).
+- **AC10(a).** Os 4 trechos de `dev-b21/trechos-copiados.txt` aparecem literalmente no `git show` de cada lado; scripts do @dev lidos. Medição própria (recorte, CSS de `globals.css` por `@tailwindcss/postcss`, Chromium headless shell): 8 casos × 2 larguras × 2 temas, **32 de 32 dentro do critério**, valores iguais aos do @dev. Capturas abertas: antes "3 Anos E 5 Meses", "Pastor Alemão", "Kg"; depois só a espécie com inicial maiúscula.
+- **Acessibilidade.** `textContent` e `ariaSnapshot` do `<p>` idênticos antes e depois nos 32 pares; nenhum `aria-*` ou `role` no `<p>`; `<span>` é o primeiro filho.
+- **Gate da raiz.** `lint` 0, `typecheck` 0, `npm test` 1140/1140 (piso OK), `check:migrations` PASS (45 arquivos).
+
+**O que a evidência visual não prova:** página real, `LabShell`, fontes de `next/font` (a página caiu em Times New Roman), fundo real, dados reais, leitor de tela, celular. É a AC10(b), do dono.
+
+**Achados (nenhum bloqueia)**
+
+- INFO-LF9-01 (info, @po): o guardrail não vê `uppercase`/`first-letter:uppercase` em ancestral; fora do escopo do AC6.
+- INFO-LF9-02 (info, @dev): a delegação de `formatResumoPet` não tem guardrail; comportamento idêntico.
+- INFO-LF9-03 (info): 2 mutações vivas equivalentes de espaço no JSX.
+- INFO-LF9-04 (info, @po): a linha de import do arquivo de teste mudou, por necessidade, embora a D5 não a cite.
+- COND-LF9-01 (dono): AC10(b), páginas reais no claro e no escuro, celular e desktop.
+- COND-LF9-02 (@devops): CI da branch e regra de merge da D8.
+
+**Não executado:** `npm test` completo na base (1126 é do @dev), vermelho por export inexistente, M1 a M6 uma a uma, Chrome com `channel: 'chrome'`, páginas reais, build, `check:predeploy`, E2E, CI, CodeRabbit.
+
+- `[AUTO-DECISION]` Status, ACs, checkboxes e Change Log não alterados → só a seção QA Results é da alçada do @qa nesta missão (reason: restrição explícita; PASS permite Done, o orquestrador faz a transição).
+
+### Gate Status
+
+Gate: PASS → docs/qa/gates/LAB-FIX-009-linha-de-resumo-do-pet-capitalize-so-na-especie.yml

@@ -1,6 +1,6 @@
 # REL-FIX-004 — Guardrails do CI: resíduos low do gate da REL-FIX-002 (TEST-RF2-05, TEST-RF2-11, TEST-RF2-12) e acompanhamento do PERF-RF2-06
 
-**Status:** Ready
+**Status:** InReview
 **Tipo:** reforço de guardrail de teste de unidade (SDC) · **Data:** 2026-12-06
 **Origem:** item **B-14** de `docs/plano-conclusao-2026-12.md:74` ("Guardrails do CI, resíduos low do gate da `REL-FIX-002` … Sabotagens correspondentes pegas pelos guardrails, ou aceitas por escrito"; `@devops`, `@qa`; 0,5 d). Achados no gate `docs/qa/gates/REL-FIX-002-e2e-publicos-no-conteiner-oficial-do-playwright.yml`: `TEST-RF2-05` (`:240-250`, low, aceito como backlog: `:417`, `:517`), `PERF-RF2-06` (`:251-263`, low, aceito como acompanhamento: `:418`, `:518`), `TEST-RF2-11` (`:424-434`, low, aberto: `:519`) e `TEST-RF2-12` (`:435-441`, low, aberto: `:520`). Sabotagens que sobreviveram: Q18 (`:176`), Q19 (`:177`), Q29 (`:187`), Q33 (`:191`), Q34 (`:192`), N3 e N3b (`:387-388`), N10 (`:399`). Convenção de ID `{área}-FIX-{nº}`: a série `REL-FIX` tem 001, 002 e 003 em `docs/stories/`; **004 conferido livre** (2026-12-06).
 **Executor:** @dev (teste) · **Revisão:** @devops (CI) · **Gate:** @qa · **Estimativa:** 0,5 d (a do plano; realista com D1 = A, ver "Decisões do @po"; se passar de 1 d, parar e reportar ao @po).
@@ -81,20 +81,20 @@ Cada guardrail abaixo é **uma ou duas asserções novas** em `ci-workflows.test
 
 > ACs numerados e verificáveis por comando ou leitura objetiva. "Mutação morre" = `npm test` falha **no teste indicado** com a mutação aplicada; "controle passa" = o arquivo `ci-workflows.test.ts` fica verde com o controle aplicado.
 
-- [ ] **AC1 (G1).** Há asserção em `ci-workflows.test.ts` que recusa a chave `continue-on-error` em **todos** os arquivos de `.github/workflows/`, em qualquer nível, com ou sem aspas na chave e em forma de fluxo, ignorando linhas inteiras de comentário. Passa no `ci.yml` de hoje. Prova: M1, M2, M3 e M17 morrem nela; M14 e M16 passam.
-- [ ] **AC2 (G2).** Todo passo com `actions/checkout@` (hoje 13: 9 + 2 + 1 + 1) tem `persist-credentials: false` no mesmo passo; o teste confere que o número de linhas `uses: actions/checkout@` de cada arquivo é igual ao de passos conferidos e que `ci.yml` tem `>= 1`. Prova: M4 e M5 morrem nele.
-- [ ] **AC3 (G3).** Todo passo com `actions/setup-node@` (hoje 11: 8 + 1 + 1 + 1) tem `node-version` de três números igual ao piso de `web/package.json` `engines.node`, com o mesmo controle de cobertura do AC2. Prova: M6, M7 e M8 morrem nele.
-- [ ] **AC4 (G4).** O teste AC16/AC20 não contém mais a lista literal `['chromium-tablet-smoke', 'firefox-smoke', 'webkit-smoke']` (leitura do diff) e expande a matriz a partir do `include` de `e2e-cross-browser`; há asserção de igualdade de conjuntos entre os `project` do `include` e os `E2E Smoke (…)` de `REQUIRED_CHECKS`, e de ausência de `exclude:`; matriz não reconhecida falha. O par `project`→`browser` **não** é conferido. Prova: M9, M10a e M10b morrem.
-- [ ] **AC5 (G5).** Nos dois jobs em contêiner, nenhum passo da região `steps:` declara `shell` com valor diferente de `bash` (inclusive em fluxo e com chave entre aspas); o `defaults.run.shell` não é lido como shell de passo. Prova: M11a, M11b e M18 morrem; M15 passa.
-- [ ] **AC6 (G6, D1 = A).** Nenhuma asserção nova sobre a tabela; existe comentário junto de `PLAYWRIGHT_IMAGE_DIGESTS` que cita TEST-RF2-11, N10, N7 e a decisão D1 desta story (leitura). O gate da `REL-FIX-004` (do @qa) registra `TEST-RF2-11: ACEITO POR ESCRITO (decisão D1 da REL-FIX-004)`. Nenhuma lista `SEALED_DIGESTS` nem "quarto ponto" no código ou no `ci.yml`.
-- [ ] **AC7 (G7).** A seção `### Medições (PERF-RF2-06)` existe nesta story com a tabela de colunas definida e a linha de base copiada do gate. Nenhuma asserção de tempo foi acrescentada: `git diff origin/main...HEAD -- web/tests | grep -E '^\+' | grep -E 'Date\.now|performance\.now|startedAt|completedAt|durationMs|hrtime'` devolve vazio. O preenchimento das linhas segue depois do Done, conforme D4; **não** bloqueia o fechamento desta story.
-- [ ] **AC8 (mutações).** Cada mutação da lista obrigatória foi aplicada em cópia de trabalho, testada e **desfeita**, nunca commitada; um registro por mutação (id, mutação, teste que a matou, primeira linha da mensagem de falha) está em "Medições > Mutações". Os controles M14, M15 e M16 passam. Ao final, `git diff --stat origin/main...HEAD -- .github` e `git status --short .github web/package.json web/package-lock.json` estão vazios.
-- [ ] **AC9 (escopo).** `git diff --name-only origin/main...HEAD` lista, de código, **apenas** `web/tests/unit/guardrails/ci-workflows.test.ts`; de documentação, só esta story, o gate da `REL-FIX-004` e, se o orquestrador atualizar, `docs/STATUS.md` e a linha B-14 do plano. **Se algum guardrail exigir mudar o `ci.yml` de fato (chave, valor, passo, comentário), parar e devolver ao @po:** a mudança deixa de ser só teste e precisa de prova por execução real do workflow na branch (`workflow_dispatch`, `ci.yml:16`), com link em "Medições", e revisão do @devops. O plano atual não prevê isso (todos os guardrails passam sobre o `ci.yml` de hoje).
-- [ ] **AC10 (sem dependência).** `guardrails-sem-import.test.ts` continua verde; o diff não acrescenta nenhum `import` além de `node:*`/`typescript` (sem `yaml`/`js-yaml`).
-- [ ] **AC11 (fronteira B-13).** Nenhum arquivo do Dependabot/Renovate é criado ou alterado (`git diff --name-only origin/main...HEAD -- .github` vazio).
-- [ ] **AC12 (gate de saída).** `npm run lint`, `npm run typecheck` e `npm test` **verdes na raiz**; a contagem de testes de `ci-workflows.test.ts` antes (23) e depois fica registrada no Dev Agent Record.
-- [ ] **AC13 (mensagens que ensinam).** Toda asserção nova tem mensagem que diz **onde** (arquivo, job ou passo) e **o que fazer** (o conserto, ou o caminho para uma exceção legítima). Prova: a primeira linha da mensagem de cada mutação, registrada no AC8, contém as duas coisas (leitura).
-- [ ] **AC14 (limites declarados).** Há comentário no teste, junto dos guardrails novos, que declara: (i) é leitura de **texto**, não prova de execução, inclusive nos workflows dormentes (`staging.yml`, `deploy-edge-function.yml`, `schema-drift.yml`); (ii) o que o regex não lê: âncoras e aliases do YAML (`&x`/`*x`/`<<:`), escalares em bloco (`|`, `>-`) e documentos múltiplos; para G2, G3 e G4 a forma não reconhecida **falha alto** (falso positivo), para G1 e G5 a busca não ancorada cobre fluxo e chave entre aspas; (iii) comentário no fim de uma linha com código não é removido por `withoutComments`. Leitura objetiva do diff.
+- [x] **AC1 (G1).** Há asserção em `ci-workflows.test.ts` que recusa a chave `continue-on-error` em **todos** os arquivos de `.github/workflows/`, em qualquer nível, com ou sem aspas na chave e em forma de fluxo, ignorando linhas inteiras de comentário. Passa no `ci.yml` de hoje. Prova: M1, M2, M3 e M17 morrem nela; M14 e M16 passam.
+- [x] **AC2 (G2).** Todo passo com `actions/checkout@` (hoje 13: 9 + 2 + 1 + 1) tem `persist-credentials: false` no mesmo passo; o teste confere que o número de linhas `uses: actions/checkout@` de cada arquivo é igual ao de passos conferidos e que `ci.yml` tem `>= 1`. Prova: M4 e M5 morrem nele.
+- [x] **AC3 (G3).** Todo passo com `actions/setup-node@` (hoje 11: 8 + 1 + 1 + 1) tem `node-version` de três números igual ao piso de `web/package.json` `engines.node`, com o mesmo controle de cobertura do AC2. Prova: M6, M7 e M8 morrem nele.
+- [x] **AC4 (G4).** O teste AC16/AC20 não contém mais a lista literal `['chromium-tablet-smoke', 'firefox-smoke', 'webkit-smoke']` (leitura do diff) e expande a matriz a partir do `include` de `e2e-cross-browser`; há asserção de igualdade de conjuntos entre os `project` do `include` e os `E2E Smoke (…)` de `REQUIRED_CHECKS`, e de ausência de `exclude:`; matriz não reconhecida falha. O par `project`→`browser` **não** é conferido. Prova: M9, M10a e M10b morrem.
+- [x] **AC5 (G5).** Nos dois jobs em contêiner, nenhum passo da região `steps:` declara `shell` com valor diferente de `bash` (inclusive em fluxo e com chave entre aspas); o `defaults.run.shell` não é lido como shell de passo. Prova: M11a, M11b e M18 morrem; M15 passa.
+- [x] **AC6 (G6, D1 = A).** Nenhuma asserção nova sobre a tabela; existe comentário junto de `PLAYWRIGHT_IMAGE_DIGESTS` que cita TEST-RF2-11, N10, N7 e a decisão D1 desta story (leitura). O gate da `REL-FIX-004` (do @qa) registra `TEST-RF2-11: ACEITO POR ESCRITO (decisão D1 da REL-FIX-004)`. Nenhuma lista `SEALED_DIGESTS` nem "quarto ponto" no código ou no `ci.yml`.
+- [x] **AC7 (G7).** A seção `### Medições (PERF-RF2-06)` existe nesta story com a tabela de colunas definida e a linha de base copiada do gate. Nenhuma asserção de tempo foi acrescentada: `git diff origin/main...HEAD -- web/tests | grep -E '^\+' | grep -E 'Date\.now|performance\.now|startedAt|completedAt|durationMs|hrtime'` devolve vazio. O preenchimento das linhas segue depois do Done, conforme D4; **não** bloqueia o fechamento desta story.
+- [x] **AC8 (mutações).** Cada mutação da lista obrigatória foi aplicada em cópia de trabalho, testada e **desfeita**, nunca commitada; um registro por mutação (id, mutação, teste que a matou, primeira linha da mensagem de falha) está em "Medições > Mutações". Os controles M14, M15 e M16 passam. Ao final, `git diff --stat origin/main...HEAD -- .github` e `git status --short .github web/package.json web/package-lock.json` estão vazios.
+- [x] **AC9 (escopo).** `git diff --name-only origin/main...HEAD` lista, de código, **apenas** `web/tests/unit/guardrails/ci-workflows.test.ts`; de documentação, só esta story, o gate da `REL-FIX-004` e, se o orquestrador atualizar, `docs/STATUS.md` e a linha B-14 do plano. **Se algum guardrail exigir mudar o `ci.yml` de fato (chave, valor, passo, comentário), parar e devolver ao @po:** a mudança deixa de ser só teste e precisa de prova por execução real do workflow na branch (`workflow_dispatch`, `ci.yml:16`), com link em "Medições", e revisão do @devops. O plano atual não prevê isso (todos os guardrails passam sobre o `ci.yml` de hoje).
+- [x] **AC10 (sem dependência).** `guardrails-sem-import.test.ts` continua verde; o diff não acrescenta nenhum `import` além de `node:*`/`typescript` (sem `yaml`/`js-yaml`).
+- [x] **AC11 (fronteira B-13).** Nenhum arquivo do Dependabot/Renovate é criado ou alterado (`git diff --name-only origin/main...HEAD -- .github` vazio).
+- [x] **AC12 (gate de saída).** `npm run lint`, `npm run typecheck` e `npm test` **verdes na raiz**; a contagem de testes de `ci-workflows.test.ts` antes (23) e depois fica registrada no Dev Agent Record.
+- [x] **AC13 (mensagens que ensinam).** Toda asserção nova tem mensagem que diz **onde** (arquivo, job ou passo) e **o que fazer** (o conserto, ou o caminho para uma exceção legítima). Prova: a primeira linha da mensagem de cada mutação, registrada no AC8, contém as duas coisas (leitura).
+- [x] **AC14 (limites declarados).** Há comentário no teste, junto dos guardrails novos, que declara: (i) é leitura de **texto**, não prova de execução, inclusive nos workflows dormentes (`staging.yml`, `deploy-edge-function.yml`, `schema-drift.yml`); (ii) o que o regex não lê: âncoras e aliases do YAML (`&x`/`*x`/`<<:`), escalares em bloco (`|`, `>-`) e documentos múltiplos; para G2, G3 e G4 a forma não reconhecida **falha alto** (falso positivo), para G1 e G5 a busca não ancorada cobre fluxo e chave entre aspas; (iii) comentário no fim de uma linha com código não é removido por `withoutComments`. Leitura objetiva do diff.
 
 ## Mutações obrigatórias (aplicadas e desfeitas, nunca commitadas)
 
@@ -143,16 +143,16 @@ Para iterar mais rápido, o @dev pode rodar só o arquivo pelo mesmo comando que
 
 ## Tarefas
 
-- [ ] 1. Ler `ci-workflows.test.ts` inteiro e o `ci.yml` (jobs `e2e-public`, `e2e-cross-browser`); reutilizar `withoutComments`, `jobBlock`, `workflowFiles`, `CONTAINER_JOBS`.
-- [ ] 2. G1 e G2 (AC1, AC2): função pequena `stepsOf(source)` (separa passos por `\n {6}- `), controle de cobertura e asserções por arquivo.
-- [ ] 3. G3 (AC3): ler `engines.node` de `web/package.json` e comparar.
-- [ ] 4. G4 (AC4): extrair `include` de `e2e-cross-browser`; reescrever a expansão do AC16/AC20 sem a lista fixa (`:58-60`).
-- [ ] 5. G5 (AC5): isolar `steps:` do job em contêiner e recusar `shell` ≠ `bash`.
-- [ ] 6. G6 (AC6): só o comentário de limite junto de `PLAYWRIGHT_IMAGE_DIGESTS`.
-- [ ] 7. Comentário de limites (AC14) e revisão das mensagens (AC13).
-- [ ] 8. Mutações e controles (AC8), uma por vez; `git status --short .github` vazio ao fim.
-- [ ] 9. Conferir que a seção "Medições (PERF-RF2-06)" está como abaixo (AC7); o preenchimento é do @devops na janela.
-- [ ] 10. `npm run lint`, `npm run typecheck`, `npm test` na raiz (AC12).
+- [x] 1. Ler `ci-workflows.test.ts` inteiro e o `ci.yml` (jobs `e2e-public`, `e2e-cross-browser`); reutilizar `withoutComments`, `jobBlock`, `workflowFiles`, `CONTAINER_JOBS`.
+- [x] 2. G1 e G2 (AC1, AC2): função pequena `stepsOf(source)` (separa passos por `\n {6}- `), controle de cobertura e asserções por arquivo.
+- [x] 3. G3 (AC3): ler `engines.node` de `web/package.json` e comparar.
+- [x] 4. G4 (AC4): extrair `include` de `e2e-cross-browser`; reescrever a expansão do AC16/AC20 sem a lista fixa (`:58-60`).
+- [x] 5. G5 (AC5): isolar `steps:` do job em contêiner e recusar `shell` ≠ `bash`.
+- [x] 6. G6 (AC6): só o comentário de limite junto de `PLAYWRIGHT_IMAGE_DIGESTS`.
+- [x] 7. Comentário de limites (AC14) e revisão das mensagens (AC13).
+- [x] 8. Mutações e controles (AC8), uma por vez; `git status --short .github` vazio ao fim.
+- [x] 9. Conferir que a seção "Medições (PERF-RF2-06)" está como abaixo (AC7); o preenchimento é do @devops na janela.
+- [x] 10. `npm run lint`, `npm run typecheck`, `npm test` na raiz (AC12).
 
 ## Testing
 
@@ -197,13 +197,43 @@ Só testes de unidade de guardrail (`node:test`, o arquivo existente). Asserçõ
 
 ## File List
 
-- (a preencher pelo @dev) `web/tests/unit/guardrails/ci-workflows.test.ts`
+- `web/tests/unit/guardrails/ci-workflows.test.ts` (modificado: G1 a G5, AC16/AC20 lendo o `include`, comentários do AC6 e do AC14)
 - `docs/stories/REL-FIX-004.guardrails-do-ci-residuos-low-do-gate-da-rel-fix-002.md` (esta story)
 - (do @qa) `docs/qa/gates/REL-FIX-004-…yml`
 
 ## Dev Agent Record
 
-(a preencher; inclui a contagem de testes de `ci-workflows.test.ts` antes, 23, e depois)
+**Agente:** @dev (Dex) · **Modo:** YOLO · **Data:** 2026-12-06 · **Branch:** `claude/modest-dijkstra-56jew1`
+
+### Contagens (AC12)
+- `ci-workflows.test.ts`: **24 antes** (não 23: a `REL-FIX-006` acrescentou `REL-FIX-006 (AC8)`, que não foi alterado) → **29 depois** (+5: G1, G2, G3, G4, G5; o AC16/AC20 foi reescrito, não somado). Rodado sozinho: 29/29.
+- `npm test` na raiz: 1013 antes → **1018** (pass 1018, fail 0, skipped 0, todo 0, cancelled 0).
+- `npm run lint` e `npm run typecheck` na raiz: verdes.
+
+### Diferenças entre o texto da story e o código atual (`main` em `ea0b173`, depois da `REL-FIX-006`)
+Nenhuma muda o sentido de um AC; são números.
+- Contagem de testes do arquivo: a story diz 23 (AC12, "Como o teste lê o YAML hoje"); o real antes desta story era 24.
+- `ci.yml` cresceu 13 linhas no `e2e-cross-browser` (`id: smoke`, `id: summary`, passo `Upload Playwright rastro (smoke)`, linhas 437, 444 e 450-459). As linhas citadas até `:418` continuam certas (`:305-313`, `:325`, `:373`, `:390-399`, `:408`, `:41`, `:16`, `:153`, `:264`). Depois disso: `node-version` do `e2e-auth-local` em `:498` (story: `:485`) e do `e2e-auth-hosted` em `:634` (story: `:621`).
+- Contagens de checkouts e `setup-node` sem mudança: 13 checkouts (9 + 2 + 1 + 1) e 11 `setup-node` (8 + 1 + 1 + 1), todos conformes; 0 `continue-on-error`; 3 itens na matriz; 2 jobs em contêiner; nenhum `shell:` em passo dos jobs em contêiner (o novo passo de upload da `REL-FIX-006` não declara `shell`).
+- Linhas citadas do próprio `ci-workflows.test.ts` (`:18-28`, `:58-60`, `:210-212`, `:214-224`, `:334-342`, `:346-352`) valiam até este diff (o teste da `REL-FIX-006` foi acrescentado no fim); depois deste diff elas se deslocam.
+
+### Decisões e notas de implementação
+- [AUTO-DECISION] Controle de cobertura do G2/G3 → conta **toda menção** a `actions/checkout@` / `actions/setup-node@` no texto sem comentários (não só linhas `uses:` em bloco) e exige igualdade com os passos reconhecidos (razão: um passo em forma de fluxo ou com recuo diferente fica de fora do recorte e precisa falhar alto, como pede o AC14 (ii); é superconjunto do "número de linhas `uses:`" do AC2).
+- [AUTO-DECISION] Recorte de passos do G2/G3 (`workflowSteps`) → separa por job (para a mensagem dizer arquivo, **job** e passo) e encerra cada passo na primeira linha com recuo menor que 8 (razão: sem isso o cabeçalho do job seguinte entrava no último passo do job anterior).
+- [AUTO-DECISION] G4: além do `exclude:` e da lista de `project`, a matriz só é "reconhecida" se `strategy.matrix` tiver só a chave `include` e todo item do `include` começar por `- project:` (razão: "matriz não reconhecida falha", AC4; uma dimensão extra ou um item em outra forma não pode passar em silêncio).
+- [AUTO-DECISION] G3 aceita `node-version` com aspas simples, duplas ou sem aspas (como a story diz); G5 aceita `bash` entre aspas (mesmo valor no YAML). G2 exige `persist-credentials: false` literal, com recuo de 10 espaços sob `with:` (aspas falham, falso positivo aceito pela story).
+- A mensagem do AC16/AC20 (`job "…" ausente de ci.yml`) foi reescrita para ensinar o conserto (AC13), porque M9 e M10a também morrem nela.
+- Linha de base (TDD): antes da mudança no teste, **todas** as 18 mutações/controles (M1 a M11b, M14 a M18) passavam nos 24 testes (nenhuma morria); depois, as 15 mutações morrem e os 3 controles passam. Registro completo (diff de cada mutação e saída do `node --test`) fora do repositório, em `/tmp/claude-0/s/414586641564/scratchpad/b14-dev/` (`baseline-old-test.log`, `mutations.log`).
+- Sondas extras (fora da tabela, só informativas): X1 `persist-credentials: 'false'` (com aspas) morre no G2; X2 `node-version: 22.18.0` sem aspas passa; X3 `node-version-file: web/package.json` no lugar de `node-version` morre no G3.
+- AC6: a parte do gate ("o gate da `REL-FIX-004` registra TEST-RF2-11: ACEITO POR ESCRITO") é do @qa; do lado do @dev, só o comentário junto de `PLAYWRIGHT_IMAGE_DIGESTS`.
+- AC7: a seção "Medições (PERF-RF2-06)" já estava como a story define; o grep do AC7 sobre o diff de `web/tests` devolve vazio. O preenchimento das linhas é do @devops (D4).
+- AC10: nenhum `import` novo (o diff não tem linha `+import`); `guardrails-sem-import.test.ts` verde no `npm test`.
+- Nada em `.github/`, `web/src/`, `dependabot.yml`, plano ou `STATUS.md`. Sem `skip`/`todo`/`only`/`fixme`.
+
+### Não verificado / não executado
+- Nenhuma execução real do workflow (não era pedida: nenhum guardrail exigiu mudar o `ci.yml`, AC9).
+- CodeRabbit: não executado (CLI em WSL, ausente neste ambiente).
+- A reaplicação das mutações pelo @qa (D5) e o registro do gate são do @qa.
 
 ## QA Results
 
@@ -212,7 +242,30 @@ Só testes de unidade de guardrail (`node:test`, o arquivo existente). Asserçõ
 ## Medições
 
 ### Mutações (AC8)
-(a preencher: id, mutação, teste que matou, primeira linha da mensagem de falha; controles com "passou")
+Aplicadas pelo @dev uma por vez em cópia de trabalho (edição por número de linha com conferência do conteúdo), rodando só `ci-workflows.test.ts`, e desfeitas com `git checkout --` em seguida; `git status --short .github` vazio depois de cada uma. Linhas dos workflows em `ea0b173`.
+
+| Id | Mutação aplicada | Resultado | Teste que a matou | Primeira linha da mensagem |
+|---|---|---|---|---|
+| M1 | `continue-on-error: true` no job `e2e-public` (depois de `ci.yml:302`) | morta | G1 | `.github/workflows/ci.yml:303: continue-on-error deixaria um check obrigatório verde com o passo falhando. Remova a chave; uma exceção legítima exige mudar este guardrail com justificativa na story e aprovação do @po.` |
+| M2 | `continue-on-error: true` no passo `id: smoke` do `e2e-cross-browser` | morta | G1 | `.github/workflows/ci.yml:438: continue-on-error deixaria um check obrigatório verde com o passo falhando. Remova a chave; …` |
+| M3 | `continue-on-error: true` no passo de checkout de `schema-drift.yml` | morta | G1 | `.github/workflows/schema-drift.yml:62: continue-on-error deixaria um check obrigatório verde com o passo falhando. Remova a chave; …` |
+| M4 | `persist-credentials: true` no checkout do `e2e-public` (`ci.yml:330`) | morta | G2 | `.github/workflows/ci.yml, job e2e-public, passo "Checkout repository": checkout sem "persist-credentials: false". Acrescente "with:" / "persist-credentials: false" (literal, sem aspas); sem a chave o padrão do actions/checkout grava o token no .git/config.` |
+| M5 | apagar `with:` / `persist-credentials: false` de `deploy-edge-function.yml:114-115` | morta | G2 | `.github/workflows/deploy-edge-function.yml, job deploy, passo "Checkout repository": checkout sem "persist-credentials: false". Acrescente …` |
+| M6 | remover `node-version` do `setup-node` do `e2e-public` (`ci.yml:335`) | morta | G3 | `.github/workflows/ci.yml, job e2e-public, passo "Setup Node.js 22": setup-node sem node-version (o job usaria outro Node, no contêiner o da imagem). Acrescente node-version: '22.18.0'. Para subir o Node, mude engines.node de web/package.json e todos os node-version dos workflows no mesmo PR (grep -rn "node-version:" .github/workflows).` |
+| M7 | `node-version: '22.x'` no `e2e-cross-browser` (`ci.yml:418`) | morta | G3 | `.github/workflows/ci.yml, job e2e-cross-browser, passo "Setup Node.js 22": node-version '22.x' não é X.Y.Z fixo. Use '22.18.0' (piso de web/package.json engines.node). Para subir o Node, …` |
+| M8 | `'22.18.0'` → `'22.17.0'` em `staging.yml:69` | morta | G3 | `.github/workflows/staging.yml, job apply, passo "Setup Node.js 22": node-version 22.17.0 diferente do piso 22.18.0 de web/package.json engines.node. Para subir o Node, …` |
+| M9 | remover o item `webkit-smoke` do `include` (`ci.yml:398-399`) | morta | AC16/AC20 e G4 | `job "E2E Smoke (webkit-smoke)" ausente de ci.yml (nomes dos jobs, com a matriz de e2e-cross-browser expandida pelo include). Devolva o job ou o project ao include; …` / G4: `ci.yml, job e2e-cross-browser: o include da matriz (chromium-tablet-smoke, firefox-smoke) difere dos checks E2E Smoke (…) obrigatórios (…). Devolva o project ao include; …` |
+| M10a | `firefox-smoke` → `firefox-smoke-x` no `include` (`ci.yml:396`) | morta | AC16/AC20 e G4 | `job "E2E Smoke (firefox-smoke)" ausente de ci.yml (…)` / G4: `ci.yml, job e2e-cross-browser: o include da matriz (chromium-tablet-smoke, firefox-smoke-x, webkit-smoke) difere dos checks E2E Smoke (…) obrigatórios (…). …` |
+| M10b | `exclude:` com `- project: webkit-smoke` depois do `include` | morta | AC16/AC20 e G4 | `ci.yml, job e2e-cross-browser: a matriz tem exclude:, que tira um check obrigatório sem mexer no include. Remova o exclude:; para tirar um navegador, mude antes REQUIRED_CHECKS (ci-workflows.test.ts), .github/rulesets/main.json e o runbook (regra do AC16).` |
+| M11a | `shell: sh` no passo `Install dependencies` do `e2e-cross-browser` | morta | G5 | `ci.yml, job e2e-cross-browser, passo "Install dependencies": shell "sh" no passo. Tire o shell: do passo (vale o defaults.run.shell: bash) ou use bash; no contêiner o padrão seria sh -e {0} (dash).` |
+| M11b | `shell: 'sh -e {0}'` no passo `Install dependencies` do `e2e-public` | morta | G5 | `ci.yml, job e2e-public, passo "Install dependencies": shell "sh -e {0}" no passo. Tire o shell: do passo …` |
+| M17 | `"continue-on-error": true` (chave entre aspas) no passo `Install dependencies` do `e2e-public` | morta | G1 | `.github/workflows/ci.yml:342: continue-on-error deixaria um check obrigatório verde com o passo falhando. Remova a chave; …` |
+| M18 | passo em fluxo `- { name: Probe, run: echo ok, shell: sh }` no `e2e-public` | morta | G5 | `ci.yml, job e2e-public, passo "{ name: Probe, run: echo ok, shell: sh }": shell "sh" no passo. Tire o shell: do passo …` |
+| M14 (controle) | `fail-fast: false` intacto (estado atual) | passou (29/29) | — | — |
+| M15 (controle) | `shell: bash` explícito no passo `Install dependencies` do `e2e-cross-browser` | passou (29/29) | — | — |
+| M16 (controle) | linha inteira `# continue-on-error: true` no job `e2e-public` | passou (29/29) | — | — |
+
+Mutações vivas: nenhuma. Antes da mudança no teste, as 15 mutações sobreviviam (24/24 verdes em cada uma).
 
 ### Medições (PERF-RF2-06)
 Linha de base copiada do gate (`REL-FIX-002-…yml:497-502`), em segundos, Public / chromium / firefox / webkit: execução 1: 317 / 68 / 74 / 98; execução 2: 321 / 53 / 59 / 78; PR: 315 / 72 / 68 / 72; main (uma execução): 310 / 48 / 48 / 92. Passo de testes do webkit: 45, 26, 15 (main 29). Initialize containers: 19-27. Cache do npm: miss nos 4 jobs no PR (esperado; o `main` só ganha entrada de contêiner depois do merge).
@@ -231,3 +284,5 @@ Conclusão (mediana e máximo por job; cache do npm no `main`): (a preencher pel
 |---|---|---|---|
 | 0.1 | 2026-12-06 | @sm | Rascunho (Status: Draft) a partir do item B-14 do plano e do gate da `REL-FIX-002`. |
 | 0.2 | 2026-12-06 | @po (Pax) | Validated GO (9/10). Status: Draft → Ready. Decisões: D1 = A (TEST-RF2-11 aceito por escrito, sem lista selada; M12/M13 retiradas), D2 = todos os workflows (texto, não execução), D3 = igualdade com `engines.node`, D4 = sem limiar (@devops preenche, @qa conclui, não bloqueia o Done), D5 = @dev aplica e @qa reaplica. Ajustes: escopo sem nenhuma linha em `.github/`; G4 sem par `project`→`browser`; G1/G5 com busca não ancorada e mutações M17/M18; controle de cobertura do recorte em G2/G3; AC13 (mensagens) e AC14 (limites declarados); comandos objetivos nos AC7, AC8, AC9 e AC11; referências de linha corrigidas (`deploy-edge-function.yml`, gate `:517-520`). |
+| 0.3 | 2026-12-06 | @dev (Dex) | Status: Ready → InProgress. Implementação em `ci-workflows.test.ts`: G1 a G5 (5 testes novos), AC16/AC20 expandindo a matriz pelo `include` real, comentário do limite TEST-RF2-11 (AC6) e dos limites do regex (AC14). |
+| 0.4 | 2026-12-06 | @dev (Dex) | Status: InProgress → InReview. M1 a M11b, M17 e M18 mortas; M14 a M16 passam (tabela em "Medições > Mutações"). Arquivo 24 → 29 testes; `npm test` 1013 → 1018; lint e typecheck verdes. Diferenças entre o texto da story e o `ci.yml` depois da `REL-FIX-006` registradas no Dev Agent Record (só números). |

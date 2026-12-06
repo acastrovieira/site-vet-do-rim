@@ -1,6 +1,6 @@
 # LAB-FIX-010 — Exportação: o 404 "nada exportado" nomeia as duas causas e o descarte ganha teste junto da cota degradada
 
-**Status:** Ready
+**Status:** InReview
 **Tipo:** correção de mensagem e de teste (SDC) · **Data:** 2026-12-06 · **Validação:** GO 8/10 (@po, 2026-12-06; ver "Validação do @po")
 **Ordem de merge:** o PR desta story entra **depois** do PR #71 (piso de `src/app/api/**` 91 / 84 / 94); ver AC10.
 **Origem:** item **B-28** de `docs/plano-conclusao-2026-12.md:88`. Dois achados `low`, abertos e não bloqueantes, do gate `docs/qa/gates/LAB-FIX-003-exportacao-avisa-descarte-exame-manual-falha-fechado-e-testes-do-cartao-iris.yml`: `REQ-LF3-01` (`:130-146`) e `TEST-LF3-02` (`:147-157`).
@@ -171,13 +171,13 @@ Reescritos pelo @po na validação (D1 a D7). Números de linha são da árvore 
 
 ## Tarefas
 
-- [ ] 1. Testes primeiro (vermelho): AC2 em `lab-export-selection.test.ts`; C1-0, C2-to, C3-0, C5 e C6 em `api-handlers-lab.test.ts` (perto de `:448-477`); registrar quais reprovam contra a árvore atual (AC11).
-- [ ] 2. `web/src/lib/lab/export-selection.ts`: segundo parâmetro de `exportSkippedEmptyMessage`, os dois literais M-MIX e as frases genéricas (D1, D1b); atualizar o comentário da função (`:64-67`).
-- [ ] 3. `web/src/app/api/lab/export/route.ts`: contador de legíveis no laço (AC3) e a escolha da mensagem do 404 em `:201-206` (AC4). Nenhuma outra linha da rota muda.
-- [ ] 4. AC6 (CSV, no teste existente) e AC7 (XLSX, teste irmão).
-- [ ] 5. `lint`, `typecheck`, `test`, `check:migrations`; saída do piso de cobertura (AC10).
-- [ ] 6. Preparar para o @qa as mutações M1 a M11 (comando e diff de cada uma) e registrar o resultado.
-- [ ] 7. `git diff --name-only`, File List, Dev Agent Record, Change Log.
+- [x] 1. Testes primeiro (vermelho): AC2 em `lab-export-selection.test.ts`; C1-0, C2-to, C3-0, C5 e C6 em `api-handlers-lab.test.ts` (perto de `:448-477`); registrar quais reprovam contra a árvore atual (AC11).
+- [x] 2. `web/src/lib/lab/export-selection.ts`: segundo parâmetro de `exportSkippedEmptyMessage`, os dois literais M-MIX e as frases genéricas (D1, D1b); atualizar o comentário da função (`:64-67`).
+- [x] 3. `web/src/app/api/lab/export/route.ts`: contador de legíveis no laço (AC3) e a escolha da mensagem do 404 em `:201-206` (AC4). Nenhuma outra linha da rota muda.
+- [x] 4. AC6 (CSV, no teste existente) e AC7 (XLSX, teste irmão).
+- [x] 5. `lint`, `typecheck`, `test`, `check:migrations`; saída do piso de cobertura (AC10).
+- [x] 6. Preparar para o @qa as mutações M1 a M11 (comando e diff de cada uma) e registrar o resultado.
+- [x] 7. `git diff --name-only`, File List, Dev Agent Record, Change Log.
 
 ## Fora de escopo
 
@@ -230,11 +230,11 @@ Reescritos pelo @po na validação (D1 a D7). Números de linha são da árvore 
 
 | Arquivo | Mudança prevista |
 |---|---|
-| `docs/stories/LAB-FIX-010.exportacao-404-sem-resultado-nomeia-as-duas-causas-e-teste-do-descarte-com-cota-degradada.md` | esta story |
-| `web/src/lib/lab/export-selection.ts` | `exportSkippedEmptyMessage(skipped, readable)`, literais M-MIX-1/N e frases genéricas M-GEN-P/M-GEN-0 (D1, D1b) |
-| `web/src/app/api/lab/export/route.ts` | contador de legíveis no laço e escolha da mensagem do 404 (`:201-206`) |
-| `web/tests/unit/lab-export-selection.test.ts` | literais da função (AC2) |
-| `web/tests/unit/api-handlers-lab.test.ts` | C1-0, C2-to, C3-0, C5, C6 (AC1) e degradado com descarte, CSV e XLSX (AC6, AC7) |
+| `docs/stories/LAB-FIX-010.exportacao-404-sem-resultado-nomeia-as-duas-causas-e-teste-do-descarte-com-cota-degradada.md` | esta story (status, tarefas, File List, Dev Agent Record, Change Log) |
+| `web/src/lib/lab/export-selection.ts` | **feito:** `exportSkippedEmptyMessage(skipped, readable)` com M-MIX-1/N e comentário novo; função nova `exportNothingFoundMessage(periodRequested)` com M-GEN-P/M-GEN-0 (D1, D1b, D2) |
+| `web/src/app/api/lab/export/route.ts` | **feito:** import, `readableLaudos` contado logo depois da guarda `isStoredResultadoIA` e antes do período, e a escolha do texto do 404 (4 linhas mudadas/acrescentadas; nenhuma função nova) |
+| `web/tests/unit/lab-export-selection.test.ts` | **feito:** teste `LAB-FIX-003 AC5` só com o segundo argumento `0`; quatro testes novos do AC2 |
+| `web/tests/unit/api-handlers-lab.test.ts` | **feito:** C1-0, C2-to, C3-0, C5, C6 (AC1); trecho degradado do teste de cota estendido com descarte (AC6); teste irmão XLSX (AC7) |
 | `docs/qa/gates/LAB-FIX-003-…yml` | (QA) fechar `REQ-LF3-01` e `TEST-LF3-02` depois do gate; não tocado pelo @dev |
 | `docs/plano-conclusao-2026-12.md` | (orquestrador) linha B-28 e linha nova B-49 |
 
@@ -262,12 +262,85 @@ Sonda executada (cópia descartável de `web/` em diretório de rascunho; `web/`
 - `[AUTO-DECISION]` XLSX incluído (AC7) → dois pontos de espalhamento no código (reason: a mutação M2 sobreviveria só com CSV).
 - Não conferido: execução de qualquer teste, o PR #71, as linhas de `page.tsx`, o caso C3 e a fixture do AC4 por execução.
 
+## Dev Agent Record (Dex, @dev, 2026-12-06)
+
+Árvore: worktree `local/b28`, base `d56e1d4` (story sobre `b4c675f`, `main` com o PR #71 e o piso 93/92/92 e 91/84/94 já em `web/tests/coverage-floor.json`). Commits: `bcf0a56` (testes, vermelho) e `796eca0` (correção). Saídas guardadas fora do repositório em `/tmp/claude-0/s/414586641564/scratchpad/dev-b28/`.
+
+### O que foi feito
+
+- `exportSkippedEmptyMessage(skipped, readable)`: `null` com `skipped ≤ 0`; com `readable > 0`, M-MIX-1 ou M-MIX-N; senão M-SKIP-1 ou M-SKIP-N como hoje. Função nova `exportNothingFoundMessage(periodRequested)`: M-GEN-P ou M-GEN-0. Literais copiados da tabela "Decisão do @po (D1 e D1b)".
+- Rota: `let readableLaudos = 0`, `readableLaudos += 1` logo depois do `continue` do descarte e antes do filtro de período (D6: sem `?.` nem `??` novos); 404 com `exportSkippedEmptyMessage(skippedLaudos, readableLaudos) ?? exportNothingFoundMessage(Boolean(fromDate || toDate))`. "Período pedido" é a mesma verdade do filtro (`from=` vazio conta como sem período). Nenhuma outra linha da rota mudou; nenhuma função nova em `src/app/api/**`.
+- Testes por extenso (literais escritos à mão, não montados pela expressão do código). Fixtures só sintéticas (`laudoRow`, `malformedLaudo`, ids de `IDS`); "sem valor extraível" = `resultado_ia: { data_coleta: '2025-09-30' }`, como decidido.
+
+### Antes e depois (AC11)
+
+| Caso | Teste | Antes (`d56e1d4` + testes) | Depois (`796eca0`) |
+|---|---|---|---|
+| AC2 | `lab-export-selection.test.ts`, 4 testes `LAB-FIX-010 AC2` + assinatura do `LAB-FIX-003 AC5` | reprova (o arquivo inteiro falha no import: `exportNothingFoundMessage` não existe) | passa (12/12) |
+| C1-0 | `[LAB-FIX-010 C1-0]` | reprova (recebe "… no período.") | passa |
+| C2-to | `[LAB-FIX-010 C2-to]` | passa (regressão; prova = M10) | passa |
+| C3-0 | `[LAB-FIX-010 C3-0]` | reprova (recebe "… no período.") | passa |
+| C5 | `[LAB-FIX-010 C5]` | reprova (recebe M-SKIP-1) | passa |
+| C6 | `[LAB-FIX-010 C6]` | reprova (recebe M-SKIP-N) | passa |
+| C2, C4 | existentes `período sem dados → 404`, `AC6f`, `AC5, AC6e` | passam | passam, sem edição |
+| AC6 | `cota negada → 429 …; contador indisponível …` (estendido) | passa (prova = M1, M3) | passa |
+| AC7 | `(XLSX) [LAB-FIX-010 AC7]` | passa (prova = M1, M2) | passa |
+
+`api-handlers-lab.test.ts` antes: 42 testes, 38 passam, 4 reprovam (C1-0, C3-0, C5, C6). Depois: 42/42.
+
+### Mutações (AC8), todas mortas
+
+Cada uma aplicada por script sobre a árvore da correção, os dois arquivos de teste rodados e o arquivo restaurado; `git status` limpo depois. Registro com a substituição exata e os testes que falharam: `dev-b28/mutacoes.txt` (script `dev-b28/mutar.py`).
+
+| Mut. | Aplicada como | Morta por |
+|---|---|---|
+| M1 | `skippedLaudos > 0 && !rateLimitDegraded` no `X-Export-Skipped` | AC6 (teste de cota) e AC7 |
+| M2a | XLSX sem o espalhamento de `X-RateLimit-Policy` | AC7 |
+| M2b | XLSX com `...(rateLimitDegraded ? {} : truncationHeaders)` | AC7 |
+| M3 | CSV com `rateLimitDegraded && skippedLaudos === 0` | AC6 |
+| M4 | `readable > 0` → `readable < 0` (ignora legíveis) | C5, C6, AC2 |
+| M5 | `readable > 0` → `readable >= 0` (M-MIX com `readable = 0`) | C4 (`AC5, AC6e`), AC2, `LAB-FIX-003 AC5` |
+| M6a | singular e plural trocados em M-MIX | C5, C6, AC2 |
+| M6b, M6c | sem "Além disso, " em M-MIX-1 e em M-MIX-N | C5 e AC2; C6 e AC2 |
+| M7 | `readableLaudos += 1` depois dos `continue` de período | C5 |
+| M8 | só a frase genérica (sem `exportSkippedEmptyMessage`) | C4, C5, C6 |
+| M9 | `exportNothingFoundMessage(true)` | C1-0, C3-0 |
+| M10 | `Boolean(fromDate)` | C2-to |
+| M11 | `exportNothingFoundMessage(false)` | C2 (`período sem dados → 404`, `AC6f`), C2-to |
+
+Nenhum mutante equivalente.
+
+### Gate local (raiz do worktree, depois da correção)
+
+`npm run lint` 0; `npm run typecheck` 0; `npm run check:migrations` 0 (PASS, 45 arquivos); `npm test` 0: 1157 testes, 1157 passam (antes: 1147/1147), piso OK.
+
+| Escopo (AC10) | Antes (`d56e1d4`) linhas / branches / funções | Depois (`796eca0`) | Piso |
+|---|---|---|---|
+| `src/lib/**` (83/89 carregados) | 94,04 / 93,21 / 93,96 | 94,04 / 93,24 / 93,97 | 93 / 92 / 92 |
+| `src/app/api/**` (21/21) | 91,85 / 85,93 / 95,12 | 91,86 / 86,25 / 95,12 | 91 / 84 / 94 |
+
+Por arquivo (lcov): `route.ts` funções 2/2 → 2/2, branches 90/94 → 93/95, linhas 246/246 → 250/250; `export-selection.ts` funções 6/6 → 7/7, branches 29/29 → 38/38, linhas 74/74 → 93/93. Nenhuma folga consumida; o único ramo novo da rota (`fromDate || toDate`) é exercido com só `from` (C2), só `to` (C2-to) e nenhum (C1-0).
+
+### Decisões e desvios
+
+- `[AUTO-DECISION]` Frases genéricas na lib (`exportNothingFoundMessage`) e não na rota → sugestão do AC2 e folga 0 de funções em `src/app/api/**` (reason: AC10).
+- `[AUTO-DECISION]` Teste e correção em dois commits (`test(lab)` vermelho, depois `fix(lab)`) → mesmo padrão de `710bf2a`/`fff807b` (B-21).
+- `[AUTO-DECISION]` AC7 também afirma `logs` igual a `[skippedLog(1)]` e `assertLogsClean(EXPORT_PII)`, como o AC6 → mais estrito, não muda escopo.
+- Desvio de forma no AC11: o vermelho do AC2 é falha de import do arquivo inteiro (a função nova não existia), não uma asserção por literal; o comportamento por literal está provado pelas mutações M4 a M6c.
+- Nenhum desvio de AC, escopo ou título. Não tocados: `docs/plano-conclusao-2026-12.md`, `docs/STATUS.md`, `page.tsx`, `results-local`, `web/scripts/`, `web/tests/coverage-floor.json`, `supabase/`, o `.limit(200)` (B-49).
+
+### Não conferido
+
+- Comportamento contra banco real (só o dublê; a mensagem é função pura dos dados).
+- CI do PR (sem push, por regra).
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |
 |---|---|---|---|
 | 2026-12-06 | 0.1 | Rascunho a partir do item B-28 do plano (REQ-LF3-01 e TEST-LF3-02 do gate da `LAB-FIX-003`): tabela de casos, três opções de redação com recomendação, AC1 a AC11, linha B-48 proposta | River (@sm) |
 | 2026-12-06 | 0.2 | Validação do @po: GO 8/10, Status Ready. D1: Opção A sem "no período" (M-MIX-1/N: "Nenhum resultado foi encontrado para exportar. Além disso, …ficou/ficaram fora desta busca. Confira … na ficha do paciente."); D1b: sem período, "Nenhum resultado encontrado para este pet." (a tela nunca envia `from`/`to`); D2 singular e plural; D3 XLSX incluído; D4 filtro depois do `.limit(200)` vira B-49 (não B-48, já usada no PR #71), confirmado só no dublê; D5 teste existente + irmão XLSX; D6 `readable` contador no laço, sem `?.`/`??` novos; D7 PR #71 antes. Correções: C1 não tem teste (`:349-351` é C2); M2 do rascunho já morria hoje (reescrita); ACs reescritos (C1-0, C2-to, C3-0, C5, C6; M1 a M11; AC10 com folga 0 de funções) | Pax (@po) |
+| 2026-12-06 | 0.3 | Implementada com TDD: testes vermelhos (`bcf0a56`) e correção (`796eca0`); M1 a M11 mortas; gate local verde (1157 testes; `src/app/api/**` 91,86/86,25/95,12; `src/lib/**` 94,04/93,24/93,97). Status InReview | Dex (@dev) |
 
 ## QA Results
 

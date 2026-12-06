@@ -311,3 +311,19 @@ not_executed:
 next_steps:
   - '@devops: push, PR e CI (COND-LF11-01).'
   - 'Depois do merge: orquestrador muda o Status para Done, atualiza B-29 no plano e no STATUS.md, e anota o fechamento do REQ-LF-04 no gate da LAB-FIX-001 com o texto de ac13_fechamento.'
+
+post_merge:
+  data: '2026-12-06'
+  registrado_por: 'orquestrador (@devops), depois do merge'
+  pr: 73
+  merge: '6d059a8'
+  ci_do_pr: >-
+    run `47703541069` (`pull_request`, cabeça `34b3bf6`, tentativa 1): 12 jobs success e 1 skipped; "Quality Gates" com 1174 testes, `src/lib/**` 94.06%, 93.30% e 93.97% contra o piso 93/92/92 e `src/app/api/**` 91.86%, 86.40% e 95.12% contra 91/84/94, "Piso de cobertura: OK."; "E2E Public" 178 passed e 4 skipped, os três "E2E Smoke" 3 passed cada, sem teste instável nem repetido; nenhum artefato `playwright-*`
+  ci_do_main: >-
+    run `47704191198` (`push`, `main` em `6d059a8`, tentativa 1): 12 jobs success e 1 skipped; "E2E Public" 178 passed e 4 skipped, os três "E2E Smoke" 3 passed cada, sem teste instável nem repetido; Vercel "Deployment has completed".
+  COND-LF11-01: 'Cumprida: CI do PR verde na primeira tentativa, com o piso de cobertura, sem teste instável nem repetido.'
+  AC13: 'Feito: bloco closure_lab_fix_011 no gate da LAB-FIX-001 (o campo status do achado fica como o @qa escreveu).'
+  nota: >-
+    PR #73 mesclado no sha conferido (34b3bf6). INFO-LF11-01 a INFO-LF11-04 ficam registrados como o @qa escreveu,
+    sem ação.
+

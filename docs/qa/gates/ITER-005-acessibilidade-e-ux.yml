@@ -734,7 +734,7 @@ issues:
     category: security
     owner: '@architect'
     blocking: false
-    status: open
+    status: accepted  # 2026-12-06, ADR-006 (ver closure_b31)
     finding: 'O 308 de /ferramentas/calculadora-tfg sai sem os cabeçalhos de headers() no next start local. O corpo é só o caminho. Vercel não verificada.'
     suggested_action: 'Conferir na Vercel (Preview). Se repetir, mover para proxy.ts ou para page.tsx com permanentRedirect(), ou aceitar formalmente.'
   - id: A11Y-005
@@ -828,3 +828,18 @@ closure_low_fix_001:
     foi commitado em ecaf198 e o próprio bloco explica que o next dev o regrava (convenção do Next 16, como sugerido
     neste gate). O graphify update . fica no item G-03 do plano. Conferido por leitura em 2026-12-06 pelo @po e pelo
     @qa.'
+
+closure_b31:
+  data: '2026-12-06'
+  aplicado_por: '@devops, com a decisão do @architect registrada em docs/architecture/ADR-006-cabecalhos-de-seguranca-em-redirects-de-config.md'
+  SEC-004: 'ACEITO POR ESCRITO (ADR-006, item B-31 do plano). Reproduzido em 2026-12-06 com next build + next start
+    (Next 16.4.5): o 308 sai só com location e Refresh, sem os 8 cabeçalhos de SECURITY_HEADERS e sem a CSP; o destino
+    (200), o 404, /api/health e os redirects feitos pelo proxy saem com todos. Causa: quando uma regra de redirects()
+    casa, o roteador do Next descarta os cabeçalhos acumulados de headers() (resHeaders: null em
+    next/dist/server/lib/router-utils/resolve-routes.js) e o proxy não roda; o mesmo vale para o 308 de barra final
+    que o Next gera sozinho. Risco mantido em low (informativo): o 308 não entrega documento e o destino, da mesma
+    origem, sai com todos os cabeçalhos. Opções ensaiadas e revertidas: redirect no proxy.ts (funciona, não cobre a
+    barra final, mexe no arquivo de autorização), page.tsx com permanentRedirect() (funciona, rota vira dinâmica e
+    sem cache), headers() com a origem exata (não funciona). Nenhuma linha de código mudou.'
+  vercel: 'NÃO CONFERIDA pelos agentes (o ambiente não alcança o host do Preview). O comando e a tabela de leitura
+    estão na seção 7 do ADR-006; a conferência é do dono e não muda o aceite.'

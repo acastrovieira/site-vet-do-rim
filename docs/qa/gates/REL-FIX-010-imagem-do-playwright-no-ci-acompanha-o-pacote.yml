@@ -1,0 +1,281 @@
+schema: 1
+storyId: REL-FIX-010
+story: 'REL-FIX-010'
+title: 'Imagem do Playwright no CI acompanha o pacote: PR do @playwright/test isolado do grupo development-minor-patch, runbook da troca manual e guardrail do dependabot.yml (item B-13)'
+verdict: CONCERNS
+gate: CONCERNS
+scope: technical
+iteration: 1
+status_reason: >-
+  Os ACs 1 a 7 estão atendidos e o @qa os reconferiu por execução própria. O dependabot.yml muda só em 3 linhas
+  adicionadas (um trecho @@ -31,0 +32,3 @@). Lido com PyYAML, ele fica igual à base, exceto por exclude-patterns:
+  ['@playwright/test'] no grupo development-minor-patch de /web. Com o dependabot.yml da base, o G1 falha pela asserção
+  (iv) e aponta [development-minor-patch]; com o entregue, o arquivo passa 2/2. As 12 mutações da story, reescritas
+  pelo @qa, morrem no teste previsto (M11 e M12 derrubam G1 e G2). A documentação oficial, baixada de novo, confirma
+  exclude-patterns, o PR individual do pacote excluído, a precedência do primeiro grupo e que um grupo sem
+  dependency-type inclui todos os tipos. lint 0, typecheck 0, npm test 1035/1035. CONCERNS, e não PASS, por um achado
+  low e não bloqueante (TEST-RF10-01). Um grupo novo que capture o pacote passa despercebido pelo detector quando o nome
+  vem entre aspas, quando tem "|" (permitido pela documentação) ou quando o grupo é escrito em forma de fluxo. São 4
+  falsos verdes confirmados pelo oráculo. Isso contraria em parte a promessa de "falha fechada" da story. Há ainda duas
+  observações info.
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-06T15:10:26Z'
+base: a656653
+base_branch_point: 4b1886f
+head: 4534561
+branch: 'local/b13 (sem push, sem PR)'
+commits_reviewed: >-
+  2d129d9 (dependabot.yml e guardrail), b50bc18 (runbook e docs/README.md), 4534561 (story: medições, File List,
+  InReview). a656653 (validação do @po) é a base do diff.
+story_status_transition: >-
+  [AUTO-DECISION] A story está InReview. A missão limita o @qa à seção QA Results, então o @qa NÃO mudou o Status, os
+  checkboxes de AC nem a T7. Recomendação ao orquestrador: marcar a T7 com este gate e passar a Done depois do merge.
+  A T6 (abrir o PR) continua com o @devops.
+
+gates_rerun_by_qa:
+  lint: 'npm run lint (raiz do worktree): exit 0, nenhum aviso.'
+  typecheck: 'npm run typecheck (raiz): exit 0.'
+  test: >-
+    npm test (raiz): exit 0; "Testes unitários: 91 arquivos"; tests 1035, pass 1035, fail 0, cancelled 0, skipped 0,
+    todo 0; "Piso de cobertura: OK.". O "antes" (1033, 90 arquivos) não foi remedido; o número vem da story e do gate
+    da REL-FIX-008 (1033/1033 em main).
+  arquivo: 'Em web/, node --experimental-strip-types --test tests/unit/guardrails/dependabot.test.ts: 2/2.'
+  git_status_final: >-
+    Vazio depois do vermelho, das 42 mutações (12 da story e 30 extras) e dos gates. Os arquivos mutados foram restaurados por script e
+    conferidos byte a byte ("yml igual=true teste igual=true"). O npm test gera só arquivos ignorados pelo git.
+
+red_green:
+  metodo: >-
+    O @qa gravou git show a656653:.github/dependabot.yml por cima do arquivo do worktree, rodou o arquivo de teste e
+    restaurou a cópia do entregue (git status vazio depois).
+  vermelho: >-
+    not ok 1 (G1), ok 2 (G2); pass 1, fail 1. A asserção que falhou é a (iv), deepEqual de capturing: actual
+    ['development-minor-patch'], expected []. Mensagem: ".github/dependabot.yml: o grupo [development-minor-patch] do
+    bloco npm de /web captura @playwright/test; o PR do pacote reprova o guardrail da imagem (b)/(b2) e seguraria o
+    grupo. Conserto: … (story REL-FIX-010, AC2)". Bate com o T2 da story.
+  verde: 'Com o entregue: ok 1, ok 2.'
+
+yaml_check:
+  parser: 'PyYAML 6.0.3, yaml.safe_load, rodado fora do repositório.'
+  resultado: >-
+    O arquivo entregue é YAML válido. Há 4 itens em updates (igual à base) e 1 bloco npm com directory /web, com os
+    grupos [production-minor-patch, development-minor-patch] nessa ordem. development-minor-patch = {dependency-type:
+    development, update-types: [minor, patch], exclude-patterns: ['@playwright/test']}. production-minor-patch fica
+    sem exclusão. Nenhum outro grupo do arquivo tem exclude-patterns. Apagando a chave exclude-patterns, a estrutura
+    parseada é igual (==) à da base.
+  diff: 'git diff -U0 a656653 -- .github/dependabot.yml: um único trecho @@ -31,0 +32,3 @@, 3 linhas +, 0 linhas -.'
+
+documentation_check:
+  fonte: >-
+    As 4 URLs da story ([R], [E], [O], [M]) foram baixadas de novo com curl -sL (HTTP 200, URL final igual à citada)
+    e convertidas para texto. Foram tratadas como dado, só leitura, em qa-b13/docs/ no rascunho da sessão.
+  exclude_patterns: >-
+    CONFIRMADO em [R], seção groups: "exclude-patterns Define one or more patterns to exclude dependencies from the
+    group." e "If a dependency matches both a pattern and an exclude-pattern, then it is excluded from the group."
+    Curinga: "Both options support using * as a wild card".
+  pr_individual: >-
+    CONFIRMADO em [R]: "Any outdated dependencies that do not match a rule are updated in individual pull requests.".
+    Em [O], exemplo 2: "Dependabot continues to raise single pull requests for these dependencies".
+  precedencia: >-
+    CONFIRMADO em [R]: "If a dependency matches more than one rule, it's included in the first group that it
+    matches.". O primeiro grupo, production-minor-patch, tem dependency-type: production. [R] diz: "Use production to
+    include only dependencies in the 'Production dependency group.'" @playwright/test está em devDependencies
+    (web/package.json:65-67), então o grupo de produção não o captura. Fora os dois grupos, nada no bloco /web casa
+    com o pacote, que fica sem grupo e vai para PR individual.
+  leitura_conservadora: >-
+    COERENTE. [R]: "By default, a group will include all types of dependencies." Os exemplos de [O] têm grupos só com
+    dependency-type, e o grupo development-minor-patch da base, sem patterns, agrupava o pacote. Por isso, grupo sem
+    patterns vale para todos, e o detector acerta nisso. Sobre patterns com lista vazia a documentação não diz nada;
+    tratar como "vale para tudo" é o lado seguro, porque gera falso vermelho e nunca falso verde.
+  applies_to: >-
+    [R]: "When undefined, defaults to version updates." O detector ignora applies-to: um grupo com applies-to:
+    security-updates seria acusado mesmo sem capturar version updates. Isso é falso vermelho, aceitável.
+  identificador_de_grupo: >-
+    Dado novo, relevante para o TEST-RF10-01. [R]: "This must start and end with a letter, and can contain letters,
+    pipes |, underscores _, or hyphens -." Nomes com espaço ou "+" são inválidos no Dependabot (erro de configuração,
+    não falso verde). Já "|" é válido e o detector ([\w.-]+) não o lê.
+  outros_ecossistemas: >-
+    As citações das perguntas 1, 2 e 4 da story batem com o texto atual. [E]: "Dependabot only supports updates to
+    GitHub Actions using the GitHub repository syntax…" e "references to Docker container actions using docker://
+    syntax aren't supported". Na seção Docker, a página cita Dockerfile, Kubernetes manifests e Helm charts, sem
+    workflow. [O]: "You must configure groups per individual package ecosystem". [M]: "The patterns key is defined
+    for each ecosystem (required when using multi-ecosystem-group)." Não há divergência que acione o critério de
+    parada.
+  nao_verificado: 'Renovate (fora do escopo, D1); comportamento real do Dependabot (resíduo AC6).'
+
+mutations:
+  harness: >-
+    Script próprio do @qa (qa-b13/mut.mjs no rascunho da sessão, fora do repositório), escrito sem reaproveitar o do
+    @devops; li o dele depois, só para comparar. Cada mutação é uma substituição exata no arquivo do worktree, seguida
+    de uma execução do arquivo de teste. Depois o original é restaurado e o arquivo roda de novo, e cada restauração
+    deu 2/2. Para cada mutação do YAML, um oráculo (qa-b13/oraculo.py: PyYAML com recusa de chave duplicada mais a
+    regra documentada de [R]) diz se o Dependabot agruparia o pacote de verdade. Isso separa falso verde de falso
+    vermelho.
+  obrigatorias: >-
+    12/12 MORTAS, cada uma no teste previsto e confirmada pelo oráculo. M1, M2, M3, M4 e M7 morrem em G1 (iv),
+    [development-minor-patch]; M5 em G1 (iv), [dev-all]; M6 em G1 (iii), multi-ecosystem-group; M8 em G1 (i),
+    "achados 2"; M9 em G1 (v), "entre aspas" (o oráculo confirma YAML inválido); M10 em G1 (ii), "grupos lidos: []".
+    M11 (o filtro de exclude-patterns removido) derruba G1 (iv) e G2. M12 (o filtro de produção removido) derruba G1
+    (iv) [production-minor-patch] e G2, amostra "produção sem exclusão". Batem com a tabela de Medições da story.
+  extras_qa:
+    - { id: X1, mutacao: 'exclusão só num grupo novo dev-other (patterns eslint*), development sem exclusão', teste: 'MORTA G1 (iv)', oraculo: 'captura', classe: 'correto' }
+    - { id: X2, mutacao: "item com aspas simples '@playwright/test'", teste: 'passa', oraculo: 'não captura', classe: 'verde correto' }
+    - { id: X3, mutacao: 'comentário de fim de linha no item', teste: 'MORTA G1 (iv)', oraculo: 'não captura', classe: 'falso vermelho (INFO-RF10-03)' }
+    - { id: X4, mutacao: 'nome com espaço no fim "@playwright/test "', teste: 'MORTA G1 (iv)', oraculo: 'captura', classe: 'correto' }
+    - { id: X5, mutacao: 'patterns ["@playwright/*"] no grupo, exclusão mantida', teste: 'passa', oraculo: 'não captura', classe: 'verde correto' }
+    - { id: X5b, mutacao: 'patterns: [] no grupo, exclusão mantida', teste: 'passa', oraculo: 'não captura', classe: 'verde correto' }
+    - { id: X6, mutacao: 'segundo bloco npm /web (target-branch: develop) sem exclusão', teste: 'MORTA G1 (i)', oraculo: 'captura', classe: 'correto' }
+    - { id: X7, mutacao: 'exclude-patterns: ["@playwright/test"] (fluxo)', teste: 'passa', oraculo: 'não captura', classe: 'verde correto' }
+    - { id: X7b, mutacao: 'exclude-patterns: [@playwright/test] (fluxo sem aspas)', teste: 'MORTA G1 (v)', oraculo: 'YAML inválido', classe: 'correto' }
+    - { id: X7c, mutacao: 'fluxo com comentário de fim de linha', teste: 'MORTA G1 (iv)', oraculo: 'não captura', classe: 'falso vermelho (INFO-RF10-03)' }
+    - { id: X8, mutacao: 'chave groups duplicada, a última sem exclusão', teste: 'SOBREVIVEU', oraculo: 'chave duplicada (inválido em YAML 1.2); com a última valendo, captura', classe: 'exótico (INFO-RF10-02)' }
+    - { id: X8b, mutacao: 'exclude-patterns duplicada no grupo, a última sem o pacote', teste: 'SOBREVIVEU', oraculo: 'chave duplicada; com a última valendo, captura', classe: 'exótico (INFO-RF10-02)' }
+    - { id: X8c, mutacao: 'grupo development-minor-patch duplicado, o segundo sem exclusão', teste: 'MORTA G1 (iv)', oraculo: 'chave duplicada; com a última valendo, captura', classe: 'correto' }
+    - { id: X9, mutacao: 'tab na indentação do item', teste: 'MORTA G1 (iv)', oraculo: 'YAML inválido', classe: 'correto (falha fechada)' }
+    - { id: X9b, mutacao: 'tab na chave exclude-patterns', teste: 'MORTA G1 (iv)', oraculo: 'YAML inválido', classe: 'correto (falha fechada)' }
+    - { id: X10, mutacao: 'grupo novo "dev-all": (nome entre aspas), dependency-type development, patterns ["*"], sem exclusão', teste: 'SOBREVIVEU', oraculo: 'captura [dev-all]', classe: 'FALSO VERDE (TEST-RF10-01)' }
+    - { id: X10b, mutacao: 'grupo novo "dev all" (nome com espaço)', teste: 'SOBREVIVEU', oraculo: 'captura no parser; identificador inválido por [R]', classe: 'Dependabot recusaria o nome (não é falso verde de agrupamento)' }
+    - { id: X10c, mutacao: 'grupo novo dev+all', teste: 'SOBREVIVEU', oraculo: 'captura no parser; identificador inválido por [R]', classe: 'Dependabot recusaria o nome (não é falso verde de agrupamento)' }
+    - { id: X11, mutacao: 'grupo "dev-first": entre produção e development, sem exclusão', teste: 'SOBREVIVEU', oraculo: 'captura [dev-first], e é o primeiro grupo que casa', classe: 'FALSO VERDE (TEST-RF10-01)' }
+    - { id: X12, mutacao: 'grupo em fluxo: dev-all: {dependency-type: development}', teste: 'SOBREVIVEU', oraculo: 'captura [dev-all]', classe: 'FALSO VERDE (TEST-RF10-01)' }
+    - { id: X13, mutacao: 'comentário de fim de linha em dependency-type: production', teste: 'MORTA G1 (iv) [production-minor-patch]', oraculo: 'não captura', classe: 'falso vermelho (INFO-RF10-03)' }
+    - { id: X14, mutacao: 'ignore: dependency-name "@playwright/test" no bloco /web', teste: 'passa', oraculo: 'não captura; pacote nunca atualizado', classe: 'fora do escopo do guardrail (INFO-RF10-02)' }
+    - { id: X15, mutacao: 'item com 8 espaços (sequência compacta, YAML válido)', teste: 'MORTA G1 (iv)', oraculo: 'não captura', classe: 'falso vermelho (INFO-RF10-03)' }
+    - { id: X16, mutacao: 'exclusão por curinga "@playwright/*"', teste: 'passa', oraculo: 'não captura', classe: 'verde correto' }
+    - { id: X17, mutacao: 'linha em branco entre exclude-patterns: e o item', teste: 'passa', oraculo: 'não captura', classe: 'verde correto' }
+    - { id: X18, mutacao: 'directories: ["/web"] no lugar de directory', teste: 'MORTA G1 (i), "achados 0"', oraculo: 'não captura', classe: 'falso vermelho (INFO-RF10-03)' }
+    - { id: X19, mutacao: '"multi-ecosystem-group": tooling (chave entre aspas)', teste: 'SOBREVIVEU', oraculo: 'multi-ecosystem-group presente', classe: 'exótico; (iii) é recorte de escopo (INFO-RF10-02)' }
+    - { id: X20, mutacao: '"exclude-patterns": (chave entre aspas)', teste: 'MORTA G1 (iv)', oraculo: 'não captura', classe: 'falso vermelho (INFO-RF10-03)' }
+    - { id: X21, mutacao: 'grupo dev-alias com <<: *prod (merge) e dependency-type development', teste: 'MORTA G1 (iv) [dev-alias]', oraculo: 'captura', classe: 'correto' }
+    - { id: X22, mutacao: 'grupo novo dev|all: (pipe, identificador válido por [R]) com dependency-type development', teste: 'SOBREVIVEU', oraculo: 'captura [dev|all]', classe: 'FALSO VERDE (TEST-RF10-01)' }
+  resumo: >-
+    Foram 30 extras. 14 morrem, 6 delas por falso vermelho (falha fechada, INFO-RF10-03), e 6 passam com verde
+    correto. X14 (ignore) também passa, mas está fora do escopo do guardrail. Das 9 que sobrevivem, 4 são falso verde
+    real (X10, X11, X12, X22: TEST-RF10-01) e 2 usam identificador que o Dependabot recusa (X10b, X10c). As 3
+    restantes são exóticas ou fora do recorte: chave duplicada (X8, X8b) e multi-ecosystem-group entre aspas (X19),
+    todas na INFO-RF10-02. X22 rodou à parte, com o mesmo método. git status vazio no fim.
+
+code_review:
+  guardrail: >-
+    OK no essencial. Abre com as duas linhas do cabeçalho exigido, idênticas às de guardrails-sem-import.test.ts.
+    Importa só node:assert/strict, node:fs, node:path e node:test, e tem exatamente 2 test(...), sem skip, only nem
+    todo. Linhas de comentário inteiras são descartadas antes da análise. G1 cobre (i) a (v) com mensagens que dizem o
+    arquivo, o grupo, o motivo e o conserto (AC2 e runbook). G2 compara por deepEqual as 6 amostras do AC3. O detector
+    cabe em cerca de 75 linhas legíveis, dentro do critério de parada. Ponto fraco: groupsOf junta à lista do grupo
+    anterior, sem avisar, qualquer linha de 6 espaços que não case ^ {6}([\w.-]+):\s*$, ou a descarta quando ainda
+    não há grupo. É a causa do TEST-RF10-01.
+  dependabot_yml: 'OK. Só as 3 linhas do AC2, com o comentário acima da chave, 8 espaços na chave e 10 no item, entre aspas.'
+  runbook: >-
+    OK. Conferi contra o repositório. ci.yml:315 e :392 são as duas container.image, iguais
+    (v1.61.1-resolute@sha256:6b3d024e…). ci.yml:309-311 tem o curl. ci-workflows.test.ts:223 é PLAYWRIGHT_IMAGE_DIGESTS.
+    O lockfile tem node_modules/@playwright/test 1.61.1 em :1776-1777. O curl do runbook é o do ci.yml e o da mensagem
+    do (b2), com as mesmas opções, o mesmo Accept e a mesma URL (só quebrado em duas linhas com \). Os dois greps do
+    AC5 dão 1 cada. O passo a passo cobre versão no lockfile, digest do índice, troca de tag e digest nos dois jobs,
+    tabela sem apagar entradas, lint, typecheck e test, e commit (§3). Cobre também o que o CI confirma (§4), o limite
+    offline (§5), a falta da tag no MCR (§6) e o pacote dentro do grupo (§7). Não falta passo para quem nunca fez a
+    troca: package.json e lockfile vêm do PR do Dependabot, e na troca manual por story a §1 manda seguir o mesmo
+    procedimento. Sem segredo, credencial ou PII (grep de token/secret/password/e-mail/CPF vazio). A consulta ao MCR é
+    anônima.
+  readme: 'OK. Uma linha adicionada na tabela de runbooks, nenhuma removida.'
+  story: >-
+    O diff a656653..HEAD da story (59/-14) só troca Status, checkboxes de AC2 a AC7 e de T2 a T5 e os dois textos de
+    preenchimento. Também acrescenta File List, Medições e Change Log 0.3. O texto dos ACs não muda.
+
+ac_trace:
+  AC1: 'ATENDIDO (feito pelo @po). Citações reconferidas pelo @qa na documentação atual, sem divergência (documentation_check).'
+  AC2: 'ATENDIDO. diff -U0 com só as 3 linhas; outros blocos e production-minor-patch idênticos (yaml_check).'
+  AC3: 'ATENDIDO. Cabeçalho, imports só node:*, comentários descartados, exatamente 2 test(...), G1 (i) a (v), G2 com as 6 amostras e deepEqual. Lacuna de forma: TEST-RF10-01.'
+  AC4: 'ATENDIDO. 12/12 mortas no teste previsto, reproduzidas pelo script do @qa; arquivos restaurados byte a byte.'
+  AC5: 'ATENDIDO. greps = 1 e 1; linhas citadas e curl conferidos; leitura do @qa feita (code_review.runbook).'
+  AC6: 'ATENDIDO (resíduo declarado em Medições, no Change Log e no texto proposto para o plano). Não bloqueia.'
+  AC7: 'ATENDIDO. diff --stat com só os 5 arquivos; lint 0; typecheck 0; npm test 1035, fail/cancelled/skipped/todo 0, 91 arquivos.'
+
+issues:
+  - id: TEST-RF10-01
+    severity: low
+    category: tests
+    owner: '@devops'
+    blocking: false
+    status: open
+    description: >-
+      O detector só reconhece um grupo quando a linha do nome casa ^ {6}([\w.-]+):\s*$. Se a linha não casa, o
+      conteúdo do grupo é anexado ao grupo anterior, ou descartado quando ainda não há grupo. Com isso, um grupo novo
+      que capture @playwright/test passa no G1 em quatro formas, todas YAML válido e identificador aceito pela
+      documentação ([R]: letras, "|", "_" e "-"). X10: nome entre aspas, "dev-all":. X11: um grupo "dev-first":
+      antes de development-minor-patch, que seria o primeiro a casar. X12: grupo em forma de fluxo, dev-all:
+      {dependency-type: development}. X22: nome com "|", dev|all:. O oráculo confirma que, nas quatro, o Dependabot
+      agruparia o pacote e o PR agrupado voltaria a ficar vermelho, que é o problema da B-13. A story diz que o G1
+      (ii) "falha fechado"; isso vale para a mudança de indentação, não para estas formas. Hoje o arquivo não tem
+      nenhuma delas: é risco de regressão, não defeito atual.
+    recommendation: >-
+      No próximo item que reabrir dependabot.test.ts: recusar, em groupsOf, qualquer linha de 6 espaços que não seja
+      nome de grupo reconhecido, aceitando nomes entre aspas e com "|". Uma forma é ^ {6}(["']?)([A-Za-z|_-]+)\1:\s*$,
+      com falha que diga "forma de grupo não reconhecida". Acrescentar ao G2 amostras de X10, X12 e X22 e ver as
+      quatro morrerem. Sem ação neste PR.
+  - id: INFO-RF10-02
+    severity: info
+    category: tests
+    owner: '@devops'
+    blocking: false
+    status: accepted
+    description: >-
+      Burlas exóticas ou fora do recorte. X8 e X8b: chave duplicada (groups ou exclude-patterns). É inválido em YAML
+      1.2; o PyYAML fica com a última, e como o Dependabot trata isso não foi verificado. É a mesma classe das chaves
+      duplicadas aceitas na INFO-RF7-03. X19: "multi-ecosystem-group" com a chave entre aspas escapa do (iii), que é
+      recorte de escopo e não regra de captura. X14: ignore do pacote no bloco /web passa no guardrail; o pacote nunca
+      seria atualizado, o que está fora do que a story pede provar.
+    recommendation: 'Nenhuma ação. Registrado para quem reabrir o arquivo.'
+  - id: INFO-RF10-03
+    severity: info
+    category: tests
+    owner: '@devops'
+    blocking: false
+    status: accepted
+    description: >-
+      Falsos vermelhos, todos do lado seguro. YAML válido em que o pacote não é capturado, mas o teste falha: X3 e
+      X7c (comentário de fim de linha no item ou na lista de fluxo), X13 (comentário de fim de linha em
+      dependency-type: production), X15 (item na mesma indentação da chave), X18 (directories no lugar de directory)
+      e X20 (chave entre aspas). Em quase todos a mensagem diz que o grupo "captura" o pacote, quando o problema real é
+      uma forma que o detector não reconhece. A mensagem traz o trecho exato do AC2, então quem a ler acaba no formato
+      certo.
+    recommendation: 'Nenhuma ação. Se o TEST-RF10-01 for tratado, avaliar uma mensagem de "forma não reconhecida".'
+
+seven_checks:
+  1_requisitos: 'OK. AC1 a AC7 com evidência reconferida pelo @qa (ac_trace).'
+  2_padroes: 'OK. Cabeçalho e imports dos guardrails; mensagens que dizem onde e como consertar; runbook no formato dos existentes e indexado.'
+  3_testes: 'OK com TEST-RF10-01 (low). Vermelho e verde reproduzidos; 12/12 obrigatórias mortas; 30 extras com oráculo, 4 falsos verdes de forma.'
+  4_regressoes: 'OK. npm test 1035/1035; nenhum arquivo fora dos 5; ci.yml, ci-workflows.test.ts, package.json e lockfile sem diff.'
+  5_desempenho: 'N/A. O teste lê um arquivo pequeno (2 casos, poucos ms).'
+  6_seguranca: 'OK. Sem segredo, credencial nem PII no runbook, no teste ou no YAML; consulta ao MCR anônima; nada de produção.'
+  7_documentacao: 'OK. Medições da story batem com as do @qa; resíduo AC6 declarado; documentação oficial reconferida.'
+
+closures_for_origin_gates:
+  nota: >-
+    Conferi o gate da REL-FIX-002 e não há achado aberto da decisão C. A decisão C vive na story da REL-FIX-002
+    (linha 167), não no gate. No gate, o tema aparece só como observação em 6_o_que_piora.d_dependabot, sem id e sem
+    status. TEST-RF2-02 e TEST-RF2-11 tratam de digest e tabela e não mudam com esta story (D3 mantém o limite da
+    TEST-RF2-11). O texto abaixo é opcional: uma anotação que o orquestrador pode colar DEPOIS do merge, trocando "<pr>"
+    e "<sha>". O @qa NÃO editou nenhum gate de origem.
+  gate_REL-FIX-002:
+    arquivo: 'docs/qa/gates/REL-FIX-002-e2e-publicos-no-conteiner-oficial-do-playwright.yml'
+    anotacao_d_dependabot: >-
+      Tratado pela REL-FIX-010 (item B-13, PR <pr>, merge <sha>). @playwright/test saiu do grupo
+      development-minor-patch por exclude-patterns e, pela documentação do Dependabot lida em 2026-12-06, vem em PR
+      individual. O guardrail web/tests/unit/guardrails/dependabot.test.ts prova a regra no arquivo. A troca da imagem
+      continua manual, pelo runbook docs/runbooks/atualizacao-playwright-ci.md. Resíduo: só a próxima atualização
+      real do Dependabot prova o PR individual (AC6 da REL-FIX-010).
+
+not_executed:
+  - 'Execução real do Dependabot (PR individual do pacote, grupo sem ele, ausência de erro de configuração): resíduo AC6, só a próxima atualização prova.'
+  - 'Como o Dependabot trata chave duplicada (X8, X8b) e identificador inválido (X10b, X10c): só pela documentação e pelo PyYAML, não pelo parser do Dependabot.'
+  - 'curl ao MCR do runbook: não executado (nenhuma versão nova para consultar); conferido só que o texto é igual ao do ci.yml e do (b2).'
+  - 'Contagem "antes" do npm test (1033, 90 arquivos): não remedida pelo @qa; vem da story e do gate da REL-FIX-008.'
+  - 'Build do Next, servidor e Playwright/E2E: proibidos nesta missão (outra medição de E2E na máquina). A story não muda código de produção nem workflow.'
+  - 'CI do PR: o PR não foi aberto (T6).'
+  - 'Renovate: fora do escopo (D1), não verificado.'
+  - 'CodeRabbit: CLI só em WSL, indisponível neste ambiente Linux. Diagnóstico SYNAPSE e checklist-runner: fora da missão de gate; não executados.'
+
+next_steps:
+  - '@devops: abrir o PR (T6), um PR só da B-13, sem B-33.'
+  - 'Orquestrador: marcar a T7 com este gate; depois do merge, Status → Done e, se quiser, colar a anotação de closures_for_origin_gates.'
+  - 'Plano: linha de acompanhamento do AC6 (texto proposto na story) e TEST-RF10-01 para o próximo item que reabrir dependabot.test.ts.'

@@ -227,6 +227,23 @@ Todas as mensagens do G1 começam por `.github/dependabot.yml:`. Nenhuma mutaç�
 
 Registrado pelo @po em 2026-12-06: documentação do Dependabot lida (URLs [R], [E], [O], [M] acima); `npm test` não rodado na validação (contagem de referência 1033, medida no gate da `REL-FIX-008`).
 
+## QA Results
+
+### Gate do @qa (Quinn), 2026-12-06: CONCERNS
+
+Arquivo: `docs/qa/gates/REL-FIX-010-imagem-do-playwright-no-ci-acompanha-o-pacote.yml`. Revisão de `a656653..4534561`.
+
+- **ACs:** AC1 a AC7 atendidos, reconferidos por execução própria (AC6 é resíduo declarado e não bloqueia).
+- **Vermelho e verde:** com o `dependabot.yml` da `a656653`, o G1 falha na asserção (iv) com `[development-minor-patch]` e o G2 passa. Com o entregue, 2/2.
+- **YAML:** válido no PyYAML. A única diferença para a base é `exclude-patterns: ['@playwright/test']` no grupo `development-minor-patch` de `/web`. O `diff -U0` dá um trecho só, +3/-0.
+- **Mutações:** as 12 da story, reescritas pelo @qa, morrem no teste previsto. Das 30 extras, um oráculo semântico (PyYAML mais a regra da documentação) classificou cada uma. 14 morrem (6 por falso vermelho, do lado seguro) e 6 passam com verde correto. Há 4 falsos verdes reais: grupo novo com nome entre aspas, com `|` ou em forma de fluxo, inclusive antes de `development-minor-patch` (TEST-RF10-01, low, não bloqueia). As demais são exóticas ou fora do recorte (INFO-RF10-02).
+- **Documentação** (as 4 URLs baixadas de novo): confirma `exclude-patterns`, o PR individual do pacote excluído, a precedência do primeiro grupo e que um grupo sem `dependency-type` inclui todos os tipos. O grupo de produção não captura o pacote, que está em `devDependencies`. Com isso, a leitura conservadora do detector está correta. As citações das perguntas 1, 2 e 4 batem com o texto atual.
+- **Runbook:** linhas citadas, `curl` e cabeçalho conferidos contra `ci.yml`, a mensagem do (b2) e `ci-workflows.test.ts:223`. Não falta passo. Sem segredo nem PII.
+- **Gates:** lint 0, typecheck 0, `npm test` 1035/1035 (91 arquivos, 0 pulado). Diff com só os 5 arquivos. `git status` limpo depois de tudo.
+- **Gate de origem:** o gate da `REL-FIX-002` não tem achado aberto da decisão C. Há uma anotação opcional em `closures_for_origin_gates`.
+- **Não verificado:** execução real do Dependabot (AC6), `curl` ao MCR, build, servidor e E2E (proibidos nesta missão), CI do PR (não aberto) e CodeRabbit (indisponível aqui).
+- **Status:** o @qa não mudou o Status nem os checkboxes. Recomenda marcar a T7 com este gate e passar a Done depois do merge.
+
 ## Change Log
 
 | Data | Versão | Mudança | Autor |

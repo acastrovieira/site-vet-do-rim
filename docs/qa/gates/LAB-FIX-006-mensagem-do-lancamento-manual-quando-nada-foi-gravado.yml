@@ -241,3 +241,16 @@ next_steps:
   - '@devops: push, PR e CI.'
   - 'Depois do merge: orquestrador cola a anotação de closures_for_origin_gates no gate da LAB-FIX-003, atualiza o B-16 no plano e no STATUS.md e muda o Status para Done (AC8 segue aberto com o dono).'
   - 'Dono: AC8 na A-09 (EVID-LF6-02).'
+
+apos_o_gate:
+  data: '2026-12-06'
+  registrado_por: 'orquestrador (@devops), antes do PR'
+  TEST-LF6-01: >-
+    Fechado com três linhas a mais na tabela de web/tests/unit/lancamento-manual-mensagem-erro.test.ts, todas
+    esperando o texto atual: código 'lookup_failed', 'LOOKUP_FAILED_PARTIAL' e 'LOOKUP' (commit "test(lab): só a
+    igualdade exata do código troca a mensagem"). Conferido: o arquivo passa 22 de 22; com cada uma das variantes
+    (toUpperCase, includes('LOOKUP_FAILED'), includes('LOOKUP'), startsWith('LOOKUP') e
+    'LOOKUP_FAILED'.startsWith(code)) pelo menos um teste falha; revertidas, árvore limpa. Nenhum código de
+    produto mudou depois do gate. O campo status do achado acima fica como o @qa escreveu (aberto); este bloco é o
+    registro do fechamento.
+

@@ -301,3 +301,17 @@ post_merge:
     Anotação de closures_for_origin_gates colada no gate da REL-FIX-002 (6_o_que_piora.d_dependabot_tratado).
     Resíduo do AC6 (PR individual na próxima atualização real do Dependabot) registrado como acompanhamento na
     linha B-13 do plano.
+
+closure_rel_fix_017:
+  data: '2026-12-06'
+  aplicado_por: 'orquestrador (@devops), depois do merge do PR #75 (cf57a70), com o texto de closure_proposals do gate da REL-FIX-017 (escrito pelo @qa)'
+  TEST-RF10-01: >-
+    Fechado pela REL-FIX-017 (item B-35, PR #75, merge cf57a70, CI do PR run 47707365615; gate
+    docs/qa/gates/REL-FIX-017-groups-of-recusa-forma-de-grupo-nao-reconhecida-no-dependabot.yml, PASS). groupsOf lê
+    nomes sem aspas, entre aspas duplas ou simples em par e com "|" ([\w.|-]), e recusa toda linha de 6 espaços do
+    bloco groups: de /web que não seja nome reconhecido, com a falha "forma de grupo não reconhecida", a linha e o
+    conserto. X10, X11 e X22 morrem em G1 (iv) com o grupo e o FIX; X12 morre na asserção nova com a linha e o
+    conserto; as quatro são amostras do G2. M1 a M12 seguem mortas. dependabot.yml sem diff, 2/2. Resíduo fora do
+    recorte (corpo do grupo em 8 e 10 espaços, anterior a esta correção): TEST-RF17-01, na linha B-53 do plano.
+  nota: 'O campo status do achado acima fica como o @qa escreveu; este bloco é o registro do fechamento.'
+

@@ -312,3 +312,22 @@ not_executed:
 next_steps:
   - '@devops: abrir o PR só da B-35 e conferir COND-RF17-01.'
   - 'Orquestrador: depois do merge, Status → Done, linha B-35 pela versão "Concluída" da story, anotação de closure_proposals no gate da REL-FIX-010 e decidir a linha de proposed_plan_line (TEST-RF17-01).'
+
+post_merge:
+  data: '2026-12-06'
+  registrado_por: 'orquestrador (@devops), depois do merge'
+  pr: 75
+  merge: 'cf57a70'
+  ci_do_pr: >-
+    run `47707365615` (`pull_request`, cabeça `a162d24`, tentativa 1): 12 jobs success e 1 skipped; "Quality Gates" com 1174 testes, `src/lib/**` 94.06%, 93.30% e 93.97% contra o piso 93/92/92 e `src/app/api/**` 91.86%, 86.40% e 95.12% contra 91/84/94, "Piso de cobertura: OK."; "E2E Public" 178 passed e 4 skipped; "E2E Smoke" `chromium-tablet-smoke` e `webkit-smoke` 3 passed cada; "E2E Smoke (firefox-smoke)" 2 passed e 1 flaky (teste das duas abas da planilha pública, que o PR não toca: sexta ocorrência da B-26; mesclado pela regra do dono; artefato `playwright-smoke-firefox-smoke-1`)
+  ci_do_main: >-
+    run `47708036055` (`push`, `main` em `cf57a70`, tentativa 1): 12 jobs success e 1 skipped; "E2E Public" 178 passed e 4 skipped, os três "E2E Smoke" 3 passed cada, sem teste instável nem repetido; Vercel "Deployment has completed".
+  COND-RF17-01: >-
+    Cumprida com ressalva: CI do PR verde na primeira tentativa do run, com o piso de cobertura e G1 e G2 ok; no
+    job "E2E Smoke (firefox-smoke)" o teste das duas abas da planilha pública (cross-browser-smoke.spec.ts:49),
+    que o PR não toca, precisou de repetição (sexta ocorrência da B-26). Mesclado pela regra do dono de 2026-12-06
+    (docs/STATUS.md): repetição em teste não tocado não bloqueia; ocorrência registrada na linha B-26 do plano.
+  TEST-RF17-01: 'Levado para a linha B-53 do plano.'
+  closure: 'Bloco closure_rel_fix_017 colado no gate da REL-FIX-010 (TEST-RF10-01).'
+  nota: 'PR #75 mesclado no sha conferido (a162d24).'
+

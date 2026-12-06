@@ -234,3 +234,18 @@ next_steps:
   - '@devops: push, PR e CI.'
   - 'Depois do merge: orquestrador muda o Status para Done e atualiza B-19 no plano e no STATUS.md.'
   - '@qa da B-20: considerar os números de cobertura de INFO-LF8-02.'
+
+post_merge:
+  data: '2026-12-06'
+  registrado_por: 'orquestrador (@devops), depois do merge'
+  pr: 67
+  merge: '6d5fa7a'
+  ci_do_pr: >-
+    run `47685262232` (`pull_request`, cabeça `9d07508`, tentativa 1): 12 jobs success e 1 skipped; "E2E Public" 174 passed e 4 skipped, os três "E2E Smoke" 3 passed cada, sem teste instável nem repetido; nenhum artefato `playwright-*`
+  ci_do_main: >-
+    CI do `main` depois do merge, run `47685966403` (`push`, `6d5fa7a`, tentativa 1): 12 success e 1 skipped, "E2E Public" 174 passed e 4 skipped, os três "E2E Smoke" 3 passed cada, sem teste instável; Vercel no commit: *Deployment has completed*.
+  nota: >-
+    PR #67 mesclado no sha conferido (9d07508). INFO-LF8-02 (oscilação da cobertura de src/lib) está na linha B-44
+    do plano. Nenhum job do CI grava laudo num banco real: o texto gravado foi conferido nos testes de rota, com
+    a RPC simulada.
+

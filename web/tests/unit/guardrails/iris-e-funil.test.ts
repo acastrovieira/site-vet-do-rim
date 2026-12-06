@@ -147,6 +147,24 @@ test('ITER-005 AC11: campos com Field, botões com aria-pressed, região viva fo
   assert.match(component, /<FormErrorSummary text=\{summary\} \/>/)
 })
 
+// REL-FIX-012 (D3, achado TEST-RF12-01 do gate): o envio inválido depois de um válido não tem
+// caso E2E, porque em uso real o formulário só fica inválido depois de uma edição. A garantia
+// é de desenho: o quadro pendente é cancelado DENTRO de invalidateResult(), e o ramo inválido
+// do envio continua passando por ela.
+test('REL-FIX-012 AC3: o quadro pendente é cancelado dentro de invalidateResult(), ponto comum dos três caminhos', () => {
+  const component = read(IRIS_COMPONENT)
+  const body = /function invalidateResult\(\) \{\n([\s\S]*?)\n {2}\}\n/.exec(component)
+  assert.ok(body, 'corpo de invalidateResult() localizado')
+  assert.match(body[1], /^\s*cancelPendingLiveFrame\(\)$/m, 'cancelamento dentro de invalidateResult()')
+  assert.match(
+    component,
+    /function handleFieldChange\([^)]*\) \{\n\s*invalidateResult\(\)\n/,
+    'edição de campo invalida',
+  )
+  assert.match(component, /if \(next !== species\) invalidateResult\(\)\n/, 'troca de espécie invalida')
+  assert.match(component, /if \(!input\) \{\n\s*invalidateResult\(\)\n/, 'envio inválido invalida')
+})
+
 // ---------------------------------------------------------------------------
 // AC21 (D2): uma só tela; a rota antiga é 308.
 // ---------------------------------------------------------------------------

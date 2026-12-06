@@ -17,7 +17,6 @@ test.describe('public website smoke', () => {
   })
 
   test('home renders primary navigation and CTAs', async ({ page }) => {
-    if (test.info().retry === 0) throw new Error('sabotagem REL-FIX-007: só na 1ª tentativa')
     await page.goto('/')
 
     await expect(page).toHaveTitle(/Nefrologia|Veterin/i)

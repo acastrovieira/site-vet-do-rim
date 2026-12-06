@@ -1,7 +1,7 @@
 # REL-FIX-013 — O piso de cobertura de `src/lib/**` junta os registros repetidos do mesmo arquivo no lcov (hoje fica com o último, e a ordem muda)
 
-**Status:** Draft
-**Tipo:** correção de confiabilidade do gate (SDC) · **Data:** 2026-12-06 · **Validação:** pendente (@po)
+**Status:** Ready
+**Tipo:** correção de confiabilidade do gate (SDC) · **Data:** 2026-12-06 · **Validação:** GO 8/10 pelo @po em 2026-12-06 (ver "Validação do @po"; as decisões de lá prevalecem sobre as recomendações do @sm abaixo)
 **Origem:** item B-44 de `docs/plano-conclusao-2026-12.md:103` ("Piso de cobertura de `src/lib/**` medido de forma não determinística", achado COV-LF7-01 do gate da `LAB-FIX-007`, medium, pré-existente; critério do plano: "Teste de unidade do verificador com lcov de dois registros do mesmo arquivo (cobertura de um não contida no outro) que falha antes e passa depois; 6 execuções seguidas de `npm test` dão os mesmos números de `storage.ts` e de `src/lib/**`; nenhum piso de `tests/coverage-floor.json` rebaixado; lint, typecheck e test verdes").
 **Executor:** @dev · **Gate:** @qa · **Estimativa:** 0,5 dia (plano). Sem banco, sem migration, sem E2E, sem mudança de tela, sem código de produção do app.
 
@@ -65,6 +65,8 @@ Protótipo que junta os registros repetidos por união e alimenta o `evaluateCov
 | União por linha; função por linha de declaração + ordem na linha; ramo por linha + ordem do bloco na linha + índice do ramo, execuções 1 / 2 / 3 | LF 748, LH 705; FNF 76, FNH 70; BRF 238, BRH 201 (**igual nas três**) | **94,03 / 93,02 / 95,64 nas três** | sim |
 | Mesma união, mas ramo pela chave literal `(linha, bloco, ramo)` (execução 1) | BRF 1.479, BRH 889 | 94,03 / **83,27** / 95,32 | **não** (branches abaixo de 90) |
 
+> **Correção do @po (2026-12-06, 6 execuções próprias):** a linha "igual nas três" da união não se repetiu. Com a mesma chave (ordem do bloco na linha, tanto por número do bloco quanto por ordem de aparição), `storage.ts` saiu com **BRF 236, BRH 199 em 4 de 6 execuções e BRF 238, BRH 201 em 2 de 6**; `src/lib/**` fica 93,02% de branches nas duas arredondado, mas os totais de `storage.ts` mudam, e o critério do plano exige os mesmos números de `storage.ts`. A opção A foi trocada pela B (ver "Validação do @po", D2).
+
 A chave de ramo por "linha + ordem do bloco na linha" é **heurística, não provada**: dá o mesmo número nas três execuções, mas não sei se identifica o mesmo ramo em todos os casos (duas expressões na mesma linha com blocos em ordem diferente entre instâncias). Uma variante por linha + índice do ramo, sem a ordem do bloco, dava resultados que variavam de execução para execução (colisão de ramos distintos na mesma linha) e foi descartada. A escolha da chave é decisão do @dev com o @qa, validada pelas ACs 3 e 6.
 
 ### Arquivos com registro repetido além de `storage.ts`
@@ -77,55 +79,72 @@ Nenhum, nas três execuções (os outros 112 arquivos aparecem uma vez). Nada im
 
 ## Comportamento esperado
 
-1. **Arquivo repetido no lcov é unido, não sobrescrito.** Para cada arquivo com mais de um registro `SF:`, o verificador calcula `LF/LH`, `FNF/FNH` e `BRF/BRH` da **união**: linha executada se algum registro a executou; função executada se alguma instância a executou; ramo executado se alguma instância o executou. `LF`, `FNF` e `BRF` são o número de elementos distintos da união.
-2. **O resultado não depende da ordem dos registros** (nem da ordem das linhas `DA`/`FN`/`BRDA` dentro de cada um).
-3. **Arquivo de registro único não muda de comportamento**: continua valendo o total do próprio registro (`LF/LH/...`), o formato devolvido por `parseLcov` e os testes existentes sem edição.
-4. **Se a união não puder ser feita com segurança, o verificador recusa** com mensagem objetiva (só caminho do arquivo e motivo; sem PII), em vez de escolher um registro: registros repetidos sem as linhas de detalhe, conjuntos de linhas `DA` diferentes entre os registros do mesmo arquivo (hoje não ocorre: 1 conjunto em 49) ou contagem incoerente. A decisão fina do que é "não pode" fica para o @po (D1, D2).
+(Reescrito pelo @po: regra B, decisões D1 e D2.)
+
+1. **Arquivo repetido no lcov é juntado, não sobrescrito, por uma regra determinística:**
+   - **Linhas: união exata por número de linha (`DA`).** `LF` = número de linhas distintas que aparecem em `DA` em algum registro do arquivo; `LH` = número dessas linhas com acerto `> 0` em algum registro.
+   - **Funções: o par `(FNF, FNH)` do registro com maior `FNH`; empate → o de maior `FNF`.** Nenhum par é recalculado; vale o total que o Node escreveu numa instância.
+   - **Ramos: o par `(BRF, BRH)` escolhido do mesmo jeito, de forma independente** (maior `BRH`; empate → maior `BRF`). O registro escolhido para ramos pode ser outro que o escolhido para funções.
+   - `FN`, `FNDA` e `BRDA` **não são lidos** (nome `anonymous_N` e número de bloco não identificam nada entre instâncias; ver tabela do formato).
+2. **O resultado não depende da ordem dos registros** nem da ordem das linhas `DA` dentro de cada um: a união é um conjunto, e a escolha do par depende só dos valores (dois pares empatados em `H` e `F` são iguais).
+3. **Arquivo de registro único não muda de comportamento**: continua valendo o total do próprio registro (`LF/LH/...`), mesmo com linhas `DA` presentes; o formato devolvido por `parseLcov` (`{ file, LF, LH, BRF, BRH, FNF, FNH }`) e os testes existentes ficam sem edição.
+4. **Recusa só do que a união de linhas não consegue calcular** (D1): se um arquivo tem mais de um registro e algum deles tem número de linhas `DA` diferente do próprio `LF`, `parseLcov` lança `Error` com o caminho relativo do arquivo e o motivo (sem conteúdo do arquivo, sem PII). Conjuntos de linhas `DA` diferentes entre os registros **não** são recusados: a união por número de linha continua definida.
 5. **Nenhum piso muda.** `tests/coverage-floor.json` fica como está (D3).
 
 ## Critérios de Aceitação
 
-1. **AC1 — junção por união, caso mínimo.** Teste de unidade do verificador (`web/tests/unit/coverage-floor.test.ts`, ou arquivo ao lado) com lcov sintético de **dois registros do mesmo arquivo em que a cobertura de um não está contida na do outro** (ex.: o registro A executa as linhas 1 a 3 e a função `f`; o registro B executa as linhas 3 a 5 e a função `g`; a união executa 1 a 5, `f` e `g`). `parseLcov` devolve **um** registro desse arquivo, com `LF/LH`, `FNF/FNH` e `BRF/BRH` da união, e `evaluateCoverage` passa a medir esse valor (afirmar `measured.linhasEscopoInteiro`, `funcoes` e `branches` do escopo).
-2. **AC2 — independência da ordem.** O mesmo lcov com os dois registros em ordem trocada (e, em outro caso, com as linhas de detalhe embaralhadas dentro de um registro) dá **exatamente** o mesmo registro e o mesmo `measured`. O teste também cobre mais de dois registros (ao menos 3).
-3. **AC3 — chave de função e de ramo não depende de nome anônimo nem de número de bloco.** Teste com duas instâncias em que a mesma função anônima tem nomes diferentes (`anonymous_17` numa, `anonymous_18` na outra) e o mesmo ramo tem número de bloco diferente: a união conta **uma** função e **um** ramo, não duas. Teste com dois ramos distintos na mesma linha: contam **dois**.
-4. **AC4 — falha antes, passa depois.** O @dev registra a execução dos testes das AC1 a AC3 contra a árvore **sem** a mudança (reprovam: o verificador fica com o último registro) e depois com ela (todos verdes), com o comando e a saída resumida no Dev Agent Record.
-5. **AC5 — sem regressão.** Os testes existentes de `coverage-floor.test.ts` (inclusive `parseLcov` com `deepEqual` no formato, `:87-99`) continuam verdes **sem edição**; arquivo de registro único (com ou sem linhas de detalhe) mede o mesmo que hoje.
-6. **AC6 — 6 execuções seguidas dão o mesmo número.** Depois da mudança, 6 execuções seguidas de `npm test` na raiz, com os mesmos números em todas: (a) a linha de `src/lib/**` do relatório (linhas, branches, funções); (b) os totais de `src/lib/lab-free/storage.ts` lidos do `coverage/lcov.info` por `parseLcov` (o relatório **não** imprime `storage.ts`; o @dev registra o comando usado). Tabela execução a execução no Dev Agent Record. Se as 6 não forem idênticas, a story não passa.
-7. **AC7 — nenhum piso rebaixado, teste das abas intacto.** `web/tests/coverage-floor.json` sem diferença no diff (D3); `web/tests/unit/lab-free-cache-entre-abas.test.ts` sem diferença no diff.
-8. **AC8 — caso que não pode ser unido.** Teste de unidade para o caso de recusa decidido em D1 (ex.: dois registros do mesmo arquivo sem linhas de detalhe, ou com conjuntos de linhas `DA` diferentes): o verificador sai com código != 0 e mensagem com o caminho do arquivo, sem escolher um registro.
+(ACs reescritos pelo @po para a regra B; ver "Validação do @po". Os lcov dos testes são sintéticos, com caminhos fictícios como `src/lib/a.ts`, e trazem `DA` além dos totais.)
+
+1. **AC1 — linhas pela união, caso mínimo.** Teste de unidade do verificador (`web/tests/unit/coverage-floor.test.ts`, ou arquivo ao lado) com lcov de **dois registros do mesmo arquivo em que as linhas executadas de um não estão contidas nas do outro** (ex.: as duas com `DA` das linhas 1 a 5, `LF:5`; o registro A executa 1 a 3 e o B executa 3 a 5). `parseLcov` devolve **um** registro desse arquivo com `LF 5` e `LH 5` (nenhum registro sozinho chega a 5), e `evaluateCoverage` passa a medir esse valor (afirmar `measured.linhasEscopoInteiro` do escopo). No mesmo teste, linha com acerto 0 em todos os registros continua não executada (`LH` menor que `LF` num segundo caso).
+2. **AC2 — independência da ordem.** Com **três** registros do mesmo arquivo, todas as 6 ordens dos registros (e, em um caso, as linhas `DA` embaralhadas dentro de um registro) dão **exatamente** o mesmo registro devolvido (`deepEqual`) e o mesmo `measured`. Pelo menos um dos casos tem o registro de maior `FNH` diferente do de maior `BRH`, e nenhum dos dois é o primeiro nem o último na ordem original.
+3. **AC3 — funções e ramos pela regra fixa.** Casos com registros repetidos e valores escolhidos para separar as regras:
+   - (a) `FNF/FNH` = 10/5 num registro e 2/2 no outro → sai **10/5** (maior `FNH`, não a maior porcentagem); `BRF/BRH` = 4/1 e 8/6 → sai **8/6**, de outro registro que o das funções.
+   - (b) empate em `FNH`: 8/4 e 6/4 → sai **8/4** (maior `FNF`), nas duas ordens; o mesmo para ramos.
+   - (c) linhas `FN`, `FNDA` e `BRDA` presentes e contraditórias com os totais (nomes `anonymous_N` diferentes, números de bloco diferentes) **não mudam** o resultado: vale o total `FNF/FNH`/`BRF/BRH` do registro escolhido.
+4. **AC4 — falha antes, passa depois.** O @dev registra a execução dos testes das AC1 a AC3 e AC8 contra a árvore **sem** a mudança (reprovam: o verificador fica com o último registro e não recusa) e depois com ela (todos verdes), com o comando e a saída resumida no Dev Agent Record.
+5. **AC5 — sem regressão.** Os testes existentes de `coverage-floor.test.ts` (inclusive `parseLcov` com `deepEqual` no formato, `:87-99`) continuam verdes **sem edição**. Teste novo: arquivo de **registro único** com `DA` que discorda dos totais (ex.: `DA` com 3 linhas executadas e `LH:2`) mede pelo total (`LH 2`), como hoje.
+6. **AC6 — 6 execuções seguidas dão o mesmo número.** Depois da mudança, 6 execuções seguidas de `npm test` na raiz, com os mesmos números em todas: (a) a linha de `src/lib/**` do relatório (linhas, branches, funções); (b) os totais de `src/lib/lab-free/storage.ts` lidos do `coverage/lcov.info` por `parseLcov`, com o comando registrado (o relatório não imprime `storage.ts`, D4). Tabela execução a execução no Dev Agent Record. Se as 6 não forem idênticas, a story não passa. **Valor de referência** (simulação do @po sobre 6 lcov de `6d5fa7a`, Node 22.23.5): `storage.ts` `LF 748 LH 705`, `FNF 69 FNH 51`, `BRF 171 BRH 145`; `src/lib/**` **94,03% / 93,21% / 93,96%**. Diferença contra a referência não reprova por si (a base pode ter mudado), mas o @dev a explica. O @dev ou o @devops registra também a linha de `src/lib/**` do CI do PR (Node 22.18.0); se diferir da local, registra a diferença.
+7. **AC7 — nenhum piso mudado, teste das abas intacto.** `web/tests/coverage-floor.json` sem diferença no diff (nem para baixo nem para cima, D3); `web/tests/unit/lab-free-cache-entre-abas.test.ts` e `web/tests/unit/frontend-safety.test.ts` sem diferença no diff.
+8. **AC8 — recusa do caso que a união não calcula.** Teste de unidade: dois registros do mesmo arquivo, um deles **sem linhas `DA`** e com `LF > 0` (caso que os lcov sintéticos de hoje produziriam se repetidos) → `parseLcov` lança `Error` cuja mensagem contém o caminho relativo do arquivo e não escolhe registro. Segundo caso: dois registros com conjuntos de `DA` diferentes mas cada um coerente com o próprio `LF` → **não** recusa e une por número de linha. Registro único sem `DA` → não recusa (AC5). O @dev confere uma vez, por execução manual registrada, que `node scripts/check-coverage-floor.mjs --lcov <lcov de recusa>` em `web/` sai com código != 0 (exceção não capturada em `main()` sai com 1; `check-coverage-floor.mjs` não precisa mudar).
 9. **AC9 — gate de saída.** Da raiz: `npm run lint`, `npm run typecheck`, `npm test` e `npm run check:migrations` verdes. `npm run check:predeploy` não é exigido (a story não mexe em migration, edge nem build); se o @dev o rodar, registrar.
-10. **AC10 — escopo do diff.** `git diff --name-only` contém só `web/scripts/lib/coverage-floor.mjs`, `web/tests/unit/coverage-floor.test.ts` (ou arquivo de teste novo ao lado), esta story e, se o @po aceitar (D6), a nota de rastreio do plano. Nada em `src/`, `supabase/`, `.github/`, `web/scripts/check-coverage-floor.mjs` ou `run-unit-tests.mjs` sem justificativa no Dev Agent Record.
+10. **AC10 — escopo do diff.** `git diff --name-only` contra a base contém só `web/scripts/lib/coverage-floor.mjs`, `web/tests/unit/coverage-floor.test.ts` (ou um arquivo de teste novo ao lado) e esta story. Nada em `src/`, `supabase/`, `.github/`, `docs/plano-conclusao-2026-12.md`, `docs/STATUS.md`, `web/scripts/check-coverage-floor.mjs` ou `run-unit-tests.mjs`. `coverage-floor.mjs` continua sem dependência externa (só `node:`).
 11. **AC11 — mutações do @qa** (cada uma aplicada, testes rodados, desfeita; todas mortas pela suíte do verificador):
 
     | Mut. | Mutação | Teste que deve matar |
     |---|---|---|
-    | M1 | Voltar a `records.set(current.file, current)` sem união | AC1 |
-    | M2 | Unir com interseção em vez de união (executado só se todos executaram) | AC1 |
-    | M3 | Guardar o primeiro registro em vez do último | AC1 e AC2 |
-    | M4 | Chave de função por nome anônimo | AC3 |
-    | M5 | Chave de ramo `(linha, bloco, ramo)` literal | AC3 |
-    | M6 | Chave de ramo só por linha (colapsa ramos distintos da mesma linha) | AC3 (dois ramos na mesma linha) |
-    | M7 | Somar `LF` dos registros em vez de contar linhas distintas | AC1 |
-    | M8 | Aplicar a junção também a arquivo de registro único e perder o total | AC5 |
+    | M1 | Voltar a `records.set(current.file, current)` sem junção (vale o último) | AC1, AC2 |
+    | M2 | Guardar o primeiro registro em vez do último | AC1, AC2 |
+    | M3 | Linhas por interseção (executada só se todos executaram) | AC1 |
+    | M4 | Somar `LF` (ou `LH`) dos registros em vez de contar linhas distintas | AC1 |
+    | M5 | Funções ou ramos pelo **menor** `H` | AC3(a) |
+    | M6 | Funções ou ramos pela maior porcentagem `H/F` | AC3(a) |
+    | M7 | Desempate pelo menor `F`, ou sem desempate (fica o primeiro visto) | AC3(b), AC2 |
+    | M8 | Ramos tirados do mesmo registro escolhido para funções | AC3(a), AC2 |
+    | M9 | Aplicar a junção a arquivo de registro único (recalcular `LF/LH` por `DA`) | AC5 |
+    | M10 | Tirar a recusa (registro sem `DA` entra na união) | AC8 |
+    | M11 | Recusar conjuntos de `DA` diferentes | AC8 (segundo caso) |
 
     Mutantes equivalentes, se houver, são declarados com o motivo.
 
 ## Tarefas
 
 - [ ] 1. Escrever os testes das AC1 a AC3 e AC8 contra a árvore atual e registrar a falha (AC4).
-- [ ] 2. `web/scripts/lib/coverage-floor.mjs`: `parseLcov` acumula os registros repetidos do mesmo arquivo e calcula a união de `DA`, `FN`/`FNDA` e `BRDA` com as chaves de D2; mantém o formato `{ file, LF, LH, BRF, BRH, FNF, FNH }` e o comportamento de registro único (AC1, AC2, AC3, AC5).
-- [ ] 3. Recusa do caso não unível, se o @po decidir assim (D1) (AC8).
+- [ ] 2. `web/scripts/lib/coverage-floor.mjs`: `parseLcov` guarda por registro as linhas `DA` (fora do objeto devolvido) e, no fim, para cada arquivo com mais de um registro, aplica a regra B (união de `DA` para `LF/LH`; par de maior `H`, empate pelo maior `F`, para funções e, à parte, para ramos); mantém o formato `{ file, LF, LH, BRF, BRH, FNF, FNH }` e o comportamento de registro único (AC1, AC2, AC3, AC5).
+- [ ] 3. Recusa de registro repetido com número de `DA` diferente de `LF` (D1) (AC8).
 - [ ] 4. Rodar `coverage-floor.test.ts`, depois `npm run lint`, `npm run typecheck`, `npm test` e `npm run check:migrations` na raiz (AC5, AC9).
 - [ ] 5. 6 execuções seguidas de `npm test` e a tabela (AC6); conferir `git diff --stat` do piso e do teste das abas (AC7, AC10).
 - [ ] 6. Preparar para o @qa as mutações da AC11, File List, Dev Agent Record, Change Log.
 
 ## Riscos
 
-- **Chave de ramo errada.** A numeração de bloco do `BRDA` não é estável (nem entre instâncias, nem entre execuções). Uma chave que colapsa ramos distintos subconta (sobe a porcentagem sem merecer); uma que não os junta superconta e derruba o piso de branches de `src/lib/**` de forma enganosa (83,27% medido com a chave literal). Mitigação: AC3 e AC6; o @qa confere a chave com mutações M5 e M6.
-- **A junção sobe o número medido sem subir o piso.** `storage.ts` sai de 64,71 a 79,55% para 94,25% de linhas; `src/lib/**` de 92,40 a 93,82% de funções para cerca de 95,6%. O piso de funções (92) passa a ter folga de cerca de 3,6 pontos em vez de 0,40, ou seja, protege menos contra queda real. Subir o piso é decisão separada (D3).
+- **Chave de ramo errada** (superado pela D2 do @po: a regra B não usa chave de função nem de ramo; mantido como registro do que levou à escolha). A numeração de bloco do `BRDA` não é estável (nem entre instâncias, nem entre execuções). Uma chave que colapsa ramos distintos subconta (sobe a porcentagem sem merecer); uma que não os junta superconta e derruba o piso de branches de `src/lib/**` de forma enganosa (83,27% medido com a chave literal). Mitigação: AC3 e AC6; o @qa confere a chave com mutações M5 e M6.
+- **A junção sobe o número medido sem subir o piso.** `storage.ts` sai de 64,71 a 79,55% para 94,25% de linhas. Com a regra B (D2), `src/lib/**` vai de 92,40/92,33/92,40 ou 93,22/93,21/93,82 para **94,03/93,21/93,96** (folga 4,03/3,21/1,96 contra 90/90/92); com a união heurística seriam 95,65% de funções. Subir o piso é decisão separada (D3, B-45 proposta).
 - **Recusa em excesso.** Se a recusa for larga demais, o `npm test` fica vermelho para quem importar um módulo com query string. Mitigação: recusar só o que a união não consegue calcular (D1).
 - **Cobertura mascarada pelas abas.** Hoje a cobertura de `storage.ts` já é (por acaso) a de uma instância qualquer; depois será a soma das 49. Isso é o número certo para "o módulo é exercitado pela suíte", mas uma instância sozinha pode não ser (nenhuma passa de 605/748). Não é problema novo, só passa a aparecer.
 - **Outro arquivo de teste com query string.** Não existe hoje (só `storage.ts` repete), mas o defeito voltaria sem aviso; a regra geral das AC1 a AC4 cobre.
+- **(@po) As instâncias não são as mesmas em toda execução.** Nas 6 execuções do @po, o multiconjunto dos totais dos 49 registros de `storage.ts` foi igual em 4 e diferente em 2: um registro (`LH 543`, `BRF 100`) saiu com `BRH 56` em 4 execuções e `BRH 55` em 2, com `BRDA` executados em linhas diferentes (589, 590, 626 contra 358, 394) e as mesmas linhas `DA`. É variação de execução dentro de uma instância, não só de ordem. A regra B não a sente porque esse registro não é o de maior `FNH` nem o de maior `BRH`; se a variação cair um dia no registro escolhido, o número de funções ou de ramos de `storage.ts` volta a oscilar (em uma unidade). Mitigação: AC6 (6 execuções) e a linha do CI; se acontecer, é achado novo, não reabre esta regra sem medição.
+- **(@po) Escolha de uma instância esconde pouco, mas não é a cobertura do módulo.** Funções e ramos de `storage.ts` passam a ser os da instância que mais executou (51/69 funções, 145/171 ramos), abaixo da união heurística em funções (70/76) e perto dela em ramos (199/236). Não infla: nenhum par sai de fora do que o Node escreveu numa instância. A desvantagem é subcontar funções exercitadas só em outras instâncias; aceito (o gate erra para o lado do piso).
+- **(@po) Catraca da estratégia (seção 3.5, item 1) contra o escopo do plano.** `docs/qa/estrategia-de-testes-e-cobertura.md:214` manda o @qa subir o piso no mesmo PR quando `floor(medido) − 1` passa o piso. O plano proíbe rebaixar e não pede subir nesta linha; o orquestrador pediu piso intocado. Decisão D3: o piso fica, e a subida vira linha própria do plano (B-45 proposta), para não misturar a mudança da medida com a mudança do limite no mesmo PR.
 
 ## Fora de escopo
 
@@ -158,6 +177,7 @@ Nenhum, nas três execuções (os outros 112 arquivos aparecem uma vez). Nada im
 - O plano propõe a união "por ramo (`BRDA`)"; com a chave literal do lcov (`linha,bloco,ramo`), a união **derruba o piso de branches** de `src/lib/**` (83,27% medido contra o piso 90), porque o número do bloco muda entre instâncias. A união por ramo só funciona com chave independente do bloco.
 - O plano diz "6 execuções … os mesmos números de `storage.ts`"; o verificador não mostra `storage.ts`, só o escopo. Os números de `storage.ts` têm de vir do lcov (D4).
 - As linhas de `parseLcov` citadas no plano (`:92-110`) conferem com o código em `6d5fa7a`.
+- (@po) A chamada de `parseLcov` em `web/scripts/check-coverage-floor.mjs` está em `:55-58` (`evaluateCoverage({ … lcovRecords: parseLcov(…) … })`), não em `:61-65`.
 
 ## Dev Notes (conferido no código, 2026-12-06)
 
@@ -166,6 +186,77 @@ Nenhum, nas três execuções (os outros 112 arquivos aparecem uma vez). Nada im
 - Formato lcov (o que o Node emite aqui): `SF:`, `FN:<linha>,<nome>`, `FNDA:<acertos>,<nome>`, `FNF`, `FNH`, `BRDA:<linha>,<bloco>,<ramo>,<acertos>`, `BRF`, `BRH`, `DA:<linha>,<acertos>`, `LF`, `LH`, `end_of_record`. Em alguns registros as linhas vêm em ordem diferente entre execuções.
 - Os testes existentes do verificador usam lcov sintético só com totais; os novos precisam de `DA`, `FN`/`FNDA` e `BRDA`. Não depender da cobertura real da suíte (o arquivo diz isso no cabeçalho, `coverage-floor.test.ts:1-2`).
 - Sem PII: os lcov de teste usam caminhos fictícios (`src/lib/a.ts`), sem dado clínico.
+
+## Validação do @po (Pax, 2026-12-06)
+
+Checklist de 10 pontos de `.claude/rules/story-lifecycle.md` (Phase 2), aplicada ao rascunho `c21c69e` com conferência no código do worktree (base `6d5fa7a`) e **6 execuções próprias** de `npm test` na raiz (Node 22.23.5, todas exit 0, 1125 testes cada). Evidências fora do repositório: `/tmp/claude-0/s/414586641564/scratchpad/po-b44/` (`lcov1.info` a `lcov6.info`, `run1.log` a `run6.log`, `analisa.mjs`, `analise.txt`, `exato.txt`, `ms.mjs`, `rec.mjs`). Nota antes das correções; as correções já estão aplicadas no comportamento esperado, nos ACs, nas tarefas e nos riscos.
+
+| # | Ponto | Nota | Observação |
+|---|---|---|---|
+| 1 | Título claro e objetivo | 1 | Diz o defeito (fica com o último) e a correção (junta). |
+| 2 | Descrição completa | 0,5 | Conferido: `parseLcov` (`coverage-floor.mjs:92-110`, sobrescrita em `:102`, só totais em `:105`), `evaluateCoverage` (`:165-176`, `:203`, `:212-215`, `:236-243`), `run-unit-tests.mjs:45-51`, `lab-free-cache-entre-abas.test.ts:32` e `:37`, `coverage-floor.test.ts:1-2`, `:58-68`, `:87-99`; 49 registros, 1 conjunto de `DA`, `LH` 409 a 605, `FNF` 61 a 71, `BRF` 61 a 171, nenhum `BRDA` com `-`, os outros 112 arquivos idênticos nas 6 execuções. Dois erros: a união "igual nas três" não se repetiu (`BRF/BRH` 236/199 ou 238/201), e o conjunto dos 49 registros **não** é o mesmo em toda execução (ver D2). Linha de `check-coverage-floor.mjs` corrigida (`:55-58`). |
+| 3 | ACs testáveis | 0,5 | AC3 e AC6 presos a uma chave heurística que, medida, não dá os mesmos totais de `storage.ts` (AC6(b) reprovaria). Reescritos para a regra B, com valores escolhidos para separar regras (AC3(a) maior `H` contra maior porcentagem), valor de referência no AC6 e casos positivo e negativo da recusa (AC8). |
+| 4 | Escopo (dentro e fora) | 1 | Claro; AC10 fechado (plano e `STATUS.md` fora do diff; `frontend-safety.test.ts` também intocado no AC7). |
+| 5 | Dependências | 1 | Nenhuma story prévia; independe da B-42 (PR em andamento mexe no plano, este PR não). |
+| 6 | Estimativa | 1 | 0,5 d do plano; a regra B é menor que a A. |
+| 7 | Valor | 1 | Gate que decide por sorteio a 0,40 ponto do piso de funções. |
+| 8 | Riscos | 0,5 | Faltavam: variação de execução dentro de uma instância, efeito da escolha de uma instância, conflito com a catraca da estratégia (3.5). Acrescentados. |
+| 9 | Definição de pronto | 0,5 | AC6 sem valor de referência nem registro do CI (Node 22.18.0). Acrescentados. |
+| 10 | Alinhamento com a fonte | 1 | B-44 (`docs/plano-conclusao-2026-12.md:103`) admite "junta … ou recusa"; a regra B junta, com linhas pela união de `DA` como o plano pede. Funções e ramos se afastam da redação do plano ("por função (`FNDA`) e por ramo (`BRDA`)"); a divergência está documentada e a linha substituta do plano vai abaixo. |
+
+**Nota: 8/10. Veredito: GO** (≥ 7), com as correções aplicadas nesta revisão. Status: `Draft` → `Ready`.
+
+### Medição do @po (6 execuções, base `6d5fa7a`)
+
+Linha de `src/lib/**` do relatório (linhas / branches / funções), hoje: execuções 1, 3 e 6 → **93,22 / 93,21 / 93,82**; execuções 2, 4 e 5 → **92,40 / 92,33 / 92,40** (último registro de `storage.ts` 595/748 ou 484/748). Metade das vezes no valor baixo, como o @qa mediu.
+
+Simulação das regras sobre os 6 `lcov.info` (o `storage.ts` juntado é posto no `Map` de `parseLcov` e passado ao `evaluateCoverage` real; `exato.txt` tem os valores com 4 casas):
+
+| Regra | `storage.ts` (LF/LH, FNF/FNH, BRF/BRH) | `src/lib/**` linhas / branches / funções | Folga contra 90 / 90 / 92 | Igual nas 6? |
+|---|---|---|---|---|
+| Hoje (último registro) | 748/484, 65/36, 88/38 ou 748/595, 69/50, 171/145 | 92,40 / 92,33 / 92,40 ou 93,22 / 93,21 / 93,82 | 2,40 / 2,33 / 0,40 no pior caso | não |
+| A: união; função por linha + ordem na linha; ramo por linha + ordem do bloco + índice | 748/705, 76/70, **236/199 (4 de 6) ou 238/201 (2 de 6)** | 94,03 / 93,02 / 95,65 (branches 93,0206 ou 93,0246) | 4,03 / 3,02 / 3,65 | **não** (totais de `storage.ts` mudam) |
+| **B: união de `DA`; funções e ramos pelo par de maior `H` (empate: maior `F`)** | **748/705, 69/51, 171/145** | **94,03 / 93,21 / 93,96** | **4,03 / 3,21 / 1,96** | **sim** |
+| B pelo menor `H` (ou menor porcentagem) | 748/705, 61/25, 88/38 | 94,03 / 92,33 / **91,39** | funções −0,61 | sim, mas **reprova o piso** |
+
+Multiconjunto ordenado dos totais `LF/LH/FNF/FNH/BRF/BRH` dos 49 registros: **igual em 4 das 6 execuções, diferente em 2** (execuções 3 e 6): um único registro troca `748/543/65/40/100/56` por `748/543/65/40/100/55`. Nesse registro as linhas `DA` executadas são as mesmas, e os `BRDA` executados mudam de linha (com `BRH 56`: ramos executados a mais nas linhas 589 (dois), 590 e 626; com `BRH 55`: a mais nas linhas 358 e 394 (dois), e um ramo não executado a mais na 589). Ou seja: além da ordem, uma instância varia de execução para execução. Nenhum dos registros extremos (maior e menor `FNH`, maior e menor `BRH`) variou nas 6.
+
+### Decisões do @po
+
+Prevalecem sobre as recomendações do @sm.
+
+- **D1 → juntar; recusar só registro repetido com número de `DA` diferente do próprio `LF`.** Recusar tudo derruba o `npm test` de hoje (49 registros, teste das abas intocável). A única conta que a regra B refaz é a união de linhas; ela só fica indefinida se faltarem as linhas `DA` (é o que aconteceria com os lcov sintéticos de hoje, só com totais, se repetidos). Conjuntos de `DA` diferentes entre registros não são recusados: o número de linha é identidade estável e a união continua definida (hoje 1 conjunto em 49, nas 6 execuções). Registro único nunca é recusado.
+- **D2 → opção B: linhas pela união exata de `DA`; funções e, à parte, ramos pelo par `(F, H)` do registro de maior `H`, empate pelo maior `F`.** Razões, pelos critérios do pedido: (1) **resultado igual em qualquer ordem**: a união é conjunto e a escolha depende só dos valores; nas 6 execuções a B deu os mesmos totais de `storage.ts`, a A não (236/199 ou 238/201); (2) **não infla**: nenhum par de funções ou ramos sai de fora do que o Node escreveu numa instância; funções ficam abaixo da A (51/69 contra 70/76); o critério "maior `H`" em vez de "maior porcentagem" impede que um registro com poucas funções declaradas (o `FNF` vai de 61 a 71 porque o Node só lista o que a instância compilou) ganhe por denominador pequeno; (3) **nenhum piso rebaixado e `npm test` verde com folga conhecida**: 94,03 / 93,21 / 93,96 contra 90 / 90 / 92, folga 4,03 / 3,21 / 1,96; a variante pelo menor reprovaria funções (91,39) e foi descartada; (4) **menor código**: só lê `DA` além do que já lê, sem `FN`/`FNDA`/`BRDA`, sem chave heurística; (5) teste das abas intocado. Limite declarado: o pré-requisito pedido para a B ("o conjunto dos 49 registros é o mesmo entre execuções") **não vale por inteiro**: vale para os registros extremos nas 6 execuções e falhou num registro intermediário em 2 de 6 (ver risco). A A também não resolve isso (foi justamente o que a fez oscilar).
+- **D3 → piso fica nesta story; subida vira linha nova B-45.** Medido com a regra B: 94,03 / 93,21 / 93,96. Pela regra da estratégia (`max(piso, floor(medido) − 1)`, `docs/qa/estrategia-de-testes-e-cobertura.md:208` e `:214`): linhas 90 → **93**, branches 90 → **92**, funções 92 → 92 (fica). A seção 3.5, item 1, mandaria o @qa subir no mesmo PR; o plano não pede e o orquestrador pediu piso intocado, então a subida fica para a B-45, medida no CI (Node 22.18.0) depois do merge. Observação, sem ação aqui: mesmo com o valor baixo de hoje, `floor(92,40) − 1 = 91` e `floor(92,33) − 1 = 91` já passavam o piso 90 de linhas e de branches; a catraca não foi aplicada nos gates desde a ITER-004 (o `historico` de `coverage-floor.json` mostra 90/90/92 em todas as entradas desde 2026-12-02).
+- **D4 → relatório intocado.** `storage.ts` lido do `lcov.info` por `parseLcov` na AC6(b), com o comando registrado. Imprimir `storage.ts` a cada `npm test` mexeria em `porArquivo` (piso) e fica fora.
+- **D5 → linha executada = acerto `> 0` em algum registro.** Soma ou "ou" dão o mesmo `LH`; o @dev escolhe. Não se aplica a funções e ramos (regra B não une).
+- **D6 → o plano muda, mas não neste PR.** A redação da B-44 ("união … por função (`FNDA`) e por ramo (`BRDA`)") não corresponde à regra escolhida e omite que linhas e branches também oscilam. O orquestrador aplica a linha substituta abaixo depois do merge; esta story não edita o plano (AC10).
+
+### Regra de merge deste item (`docs/STATUS.md:55`)
+
+Contam como "testes que o PR tocou": **todos os testes de `web/tests/unit/coverage-floor.test.ts`** (e do arquivo de teste novo ao lado, se houver) e o **passo do piso de cobertura** do `npm test` (`check-coverage-floor.mjs`, que passa a usar a regra nova). Falha ou repetição em qualquer um deles no CI bloqueia o merge, inclusive um piso que passe numa tentativa e falhe noutra. `lab-free-cache-entre-abas.test.ts`, `frontend-safety.test.ts` e os E2E não são tocados (AC7, AC10): neles vale a regra do dono (mesclar, registrar no plano com a causa ou "não explicada", avisar).
+
+### O que o @po não conferiu
+
+- Não escrevi nem rodei a implementação da regra B: os números da B vêm de simulação sobre os 6 lcov (`analisa.mjs`, `exato.txt`), com o `evaluateCoverage` real. O AC6 os confirma ou não.
+- Não reproduzi o protótipo do @sm: reconstruí a chave da A pela descrição (ordem do bloco por número e por ordem de aparição, mesmo resultado); pode diferir do dele.
+- Não investiguei por que um registro varia `BRH` entre execuções (a ordem dos eventos no teste das abas usa `setImmediate`, `lab-free-cache-entre-abas.test.ts:15-16` no comentário; não confirmei a relação).
+- Não rodei no Node 22.18.0 do CI nem consultei o CI; não sei se o CI emite os mesmos 49 registros.
+- 6 execuções, uma só máquina; nenhuma com carga paralela.
+- Não rodei lint, typecheck nem `check:migrations` (a story não tem código ainda).
+- Próximo número livre do plano: `B-45`, conferido em todos os ramos locais e remotos (`main` e `local/b44` vão até B-44, sem B-42; `claude/modest-dijkstra-56jew1` traz B-42; nenhum ramo tem B-45; `grep B-45 docs/` vazio).
+
+## Texto proposto para o plano
+
+Para o orquestrador aplicar em `docs/plano-conclusao-2026-12.md` (Sprint B) **depois do merge**, ajustando ao resultado real do AC6. Esta story não edita o plano.
+
+**Substituto da linha B-44:**
+
+| B-44 | Piso de cobertura de `src/lib/**` medido de forma não determinística (achado COV-LF7-01 do gate da `LAB-FIX-007`, medium, pré-existente). O `coverage/lcov.info` do `npm test` traz 49 registros `SF:src/lib/lab-free/storage.ts` (uma instância do módulo por `import` com `?aba=N` em `web/tests/unit/lab-free-cache-entre-abas.test.ts:37`); `parseLcov` (`web/scripts/lib/coverage-floor.mjs:92-110`) fica com o último, e a ordem muda. Medido pelo `@po` em 6 execuções em `6d5fa7a`: `src/lib/**` sai 92,40/92,33/92,40 ou 93,22/93,21/93,82 (linhas, branches e funções oscilam, não só funções). Os registros têm as mesmas linhas `DA`, mas funções (`FNF` 61 a 71, nomes `anonymous_N` em linhas diferentes) e ramos (número de bloco diferente) não têm identidade entre instâncias; a união por `BRDA` literal derruba branches para 83,27%, e uma chave heurística não deu os mesmos totais em 6 execuções. Correção na story `REL-FIX-013` (GO 8/10 do `@po`): linhas pela união exata de `DA`; funções e ramos pelo par do registro de maior número executado (empate: maior total), sem ler `FN`/`BRDA`; recusa só de registro repetido sem `DA` coerente com `LF`. Valor esperado em `6d5fa7a`: 94,03/93,21/93,96 contra o piso 90/90/92; piso intocado (subida na B-45); teste das abas intocado | `@dev` `@qa` | — | 0,5 d | Testes de unidade do verificador (união de linhas com registros não contidos um no outro, 6 ordens de 3 registros, escolha por maior número executado com desempate, recusa) que falham antes e passam depois; 6 execuções seguidas de `npm test` com os mesmos números de `storage.ts` e de `src/lib/**`; linha do CI registrada; `tests/coverage-floor.json` sem diff; lint, typecheck e test verdes |
+
+**Linha nova B-45:**
+
+| B-45 | Subir o piso de `src/lib/**` depois da `REL-FIX-013` (B-44): com a medida determinística, `src/lib/**` mede 94,03/93,21/93,96 (local, `6d5fa7a`, Node 22.23.5) contra o piso 90/90/92; pela regra da estratégia (`max(piso, floor(medido) − 1)`, `docs/qa/estrategia-de-testes-e-cobertura.md:208` e `:214`) o piso iria a 93/92/92. Medir de novo no CI (Node 22.18.0) na cabeça da `main` depois do merge da B-44, aplicar a regra ao valor medido (não a esta estimativa) e registrar a entrada nova no `historico` de `tests/coverage-floor.json` | `@qa` | B-44 | 0,1 d | 6 execuções locais e a do CI com os mesmos números; `tests/coverage-floor.json` com os valores novos e entrada no `historico` (`checkCoverageFloorHistory` sem problema); `npm test` verde |
 
 ## File List
 
@@ -185,3 +276,4 @@ Nenhum, nas três execuções (os outros 112 arquivos aparecem uma vez). Nada im
 | Data | Versão | Descrição | Autor |
 |---|---|---|---|
 | 2026-12-06 | 0.1 | Rascunho a partir do item B-44 do plano (COV-LF7-01), com medição de 3 execuções e formato real dos registros repetidos | River (@sm) |
+| 2026-12-06 | 0.2 | Validada: GO 8/10. Regra B (união de `DA`; funções e ramos pelo par de maior `H`, empate pelo maior `F`) no lugar da união heurística, que não deu os mesmos totais de `storage.ts` em 6 execuções; ACs 1 a 11 reescritos; recusa só de `DA` incoerente com `LF`; piso intocado e B-45 proposta; regra de merge; Status Ready | Pax (@po) |

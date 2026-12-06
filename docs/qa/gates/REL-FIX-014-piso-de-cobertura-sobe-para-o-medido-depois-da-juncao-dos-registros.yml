@@ -1,0 +1,239 @@
+schema: 1
+storyId: REL-FIX-014
+story: 'REL-FIX-014'
+title: 'O piso de cobertura sobe para o valor medido depois que a REL-FIX-013 tornou a medida determinística (item B-45)'
+verdict: PASS
+gate: PASS
+scope: technical
+iteration: 1
+status_reason: >-
+  As ACs 1 a 11 estão atendidas com evidência própria do @qa; a AC12 é do orquestrador depois do merge e fica como
+  condição (cnd-1). A conferência da D3 em bc6a318 (1 execução de npm test, de web/) deu coverage-summary.md idêntico
+  byte a byte ao summary1.md do orquestrador (md5 c74ef5f0…), então o piso novo foi calculado sobre os números da
+  tabela da story: src/lib/** 94,04 / 93,21 / 93,96 → 93 / 92 / 92 e src/app/api/** 91,85 / 85,93 / 95,12 → 91 / 84 /
+  94, pela regra max(piso, floor(medido) − 1). O commit de configuração muda só 4 valores de escopos, acrescenta uma
+  entrada no fim do historico e troca 2 linhas do teste AC3. O piso novo morde nas 4 métricas que sobem (exit 1 contra
+  o piso novo, 0 contra o antigo, com o lcov alterado fora do repositório), e os controles na folga exata passam nos
+  dois. Gate local da raiz: lint 0, typecheck 0, npm test 1147/1147 com os pisos novos na linha do escopo,
+  check:migrations PASS. Nenhum achado bloqueante. Limitação declarada: executor e revisor são o mesmo agente
+  (LIM-B45-01); a conferência independente fica com o orquestrador (independent_review_checklist).
+reviewer: 'Quinn (@qa), também executor desta story'
+updated: '2026-12-06T20:32:18Z'
+base: bc6a318
+head: '665e156 (commit de configuração; os commits de docs vêm depois)'
+branch: 'local/b45 (sem push, sem PR)'
+commits_reviewed: >-
+  10a30fe (story validada pelo @po, GO 8/10) e 665e156 (chore(cobertura): web/tests/coverage-floor.json e
+  web/tests/unit/coverage-floor.test.ts). bc6a318 (cabeça da main, depois dos PRs #69 e #70) é a base do diff.
+story_status_transition: >-
+  Ready → InReview, pelo @qa como executor (a story atribui a execução ao @qa). O orquestrador põe Done depois do merge,
+  com a AC12 registrada.
+
+limitations:
+  - id: LIM-B45-01
+    texto: >-
+      Executor e revisor são o mesmo agente (Quinn, @qa), porque a §3.5 da estratégia atribui a subida do piso ao @qa.
+      Este gate não é revisão independente: as escolhas do executor (o texto do motivo, a forma das mutações do AC9, a
+      leitura do diff) não foram vistas por outro par de olhos. O orquestrador faz a conferência independente pela
+      lista em independent_review_checklist.
+
+measurement_d3:
+  arvore: >-
+    bc6a318 (git rev-parse origin/main na cópia local = bc6a3180ac406461f8ccc46417159b1dcb2a1fab; o worktree está em
+    10a30fe, que só acrescenta a story sobre bc6a318). Não consultei o remoto para saber se a main andou depois.
+  execucao_qa: >-
+    1 execução de npm test, de web/, Node 22.23.5, antes de qualquer edição: exit 0, tests 1147, pass 1147, fail 0,
+    "Piso de cobertura: OK." (qa-b45/qa-conferencia.log). coverage-summary.md copiado para
+    qa-b45/qa-summary-conferencia.md: md5 c74ef5f0ee3fb13a4153e7a9a1cc3700, cmp igual ao summary1.md. lcov guardado em
+    qa-b45/qa-lcov-conferencia.info (161 registros SF, só storage.ts repetido, 49 vezes).
+  evidencia_orquestrador: >-
+    summary1.md a summary6.md com o mesmo md5 (conferido pelo @qa); ci-main-quality-gates.log: sha bc6a3180… na linha
+    126, node-version 22.18.0 na 151, run 47696566906 na URL do artefato, e nas linhas 1608 e 1609 src/lib/** 83/89 ·
+    94.04% · 93.21% · 93.96% e src/app/api/** 21/21 · 91.85% · 85.93% · 95.12%, iguais ao local.
+  diferenca: 'Nenhuma. Os números medidos são os da tabela da story; nada a registrar como divergência.'
+  regra:
+    - { escopo: 'src/lib/**', metrica: linhas, medido: 94.04, floor_menos_1: 93, piso_antigo: 90, piso_novo: 93 }
+    - { escopo: 'src/lib/**', metrica: branches, medido: 93.21, floor_menos_1: 92, piso_antigo: 90, piso_novo: 92 }
+    - { escopo: 'src/lib/**', metrica: funcoes, medido: 93.96, floor_menos_1: 92, piso_antigo: 92, piso_novo: 92 }
+    - { escopo: 'src/app/api/**', metrica: linhas, medido: 91.85, floor_menos_1: 90, piso_antigo: 91, piso_novo: 91 }
+    - { escopo: 'src/app/api/**', metrica: branches, medido: 85.93, floor_menos_1: 84, piso_antigo: 78, piso_novo: 84 }
+    - { escopo: 'src/app/api/**', metrica: funcoes, medido: 95.12, floor_menos_1: 94, piso_antigo: 93, piso_novo: 94 }
+
+gates_run_by_qa:
+  lint: 'npm run lint (raiz do worktree, depois do commit de configuração): exit 0, sem aviso nem erro (qa-b45/gate-lint.log).'
+  typecheck: 'npm run typecheck (raiz): exit 0 (qa-b45/gate-typecheck.log).'
+  test: >-
+    npm test (raiz): exit 0, tests 1147, pass 1147, fail 0, duration_ms 20771. Linha de src/lib/**: "83/89 | 94.04% |
+    93% | 93.21% | 92% | 93.96% | 92%"; linha de src/app/api/**: "21/21 | 91.85% | 91% | 85.93% | 84% | 95.12% | 94%";
+    "Piso de cobertura: OK." (qa-b45/gate-test.log). O resumo difere do summary1.md só nas duas colunas de piso
+    dessas duas linhas (qa-b45/gate-summary.md).
+  check_migrations: 'npm run check:migrations: exit 0, "Migration integrity PASS: 45 active file(s)" (qa-b45/gate-check-migrations.log).'
+  saidas: 'qa-b45/gate-exits.txt com os 4 códigos de saída.'
+  git_status_final: 'Vazio depois do gate e das provas do AC9 (coverage/ é ignorado pelo git; as cópias do lcov ficam fora do repositório).'
+
+diff_scope:
+  arquivos: >-
+    git diff --name-only bc6a318 (ao fim): web/tests/coverage-floor.json, web/tests/unit/coverage-floor.test.ts, a story
+    e este gate. Nada em web/src/, web/scripts/, supabase/, .github/, no plano, no docs/STATUS.md nem na estratégia.
+  coverage_floor_json: >-
+    git diff -U0: hunk @@ -9,2 +9,2 @@ (src/lib/** linhasEscopoInteiro 90 → 93, branches 90 → 92), hunk @@ -20,2 +20,2 @@
+    (src/app/api/** branches 78 → 84, funcoes 93 → 94) e hunk @@ -126,0 +127,11 @@ (a entrada nova). O git apresenta o
+    fecho como "    }," acrescentado depois da linha 126, reaproveitando o "    }" antigo como fecho da entrada nova; é
+    a mesma mudança que a AC4 descreve como "a linha :127 vira },". Conferido por programa (qa-b45/ac4-ac7-conferencia.txt):
+    as 8 entradas antigas do historico são iguais às de bc6a318, na mesma ordem.
+  teste: 'git diff -U0: um só hunk, @@ -241,2 +241,2 @@ (comentário e valores fixados). Nenhuma outra linha.'
+
+ac_trace:
+  AC1: >-
+    ATENDIDO. Base bc6a318 = origin/main local; 1 execução de conferência com summary idêntico ao summary1.md
+    (measurement_d3). O motivo cita bc6a318 e os PRs #69 e #70, o run 47696566906 (push, Node 22.18.0), o local (Node
+    22.23.5, 6 execuções iguais e mais a de conferência), os números dos dois escopos e a regra.
+  AC2: >-
+    ATENDIDO. escopos: src/lib/** 93/92/92, src/app/api/** 91/84/94. O teste AC3 de coverage-floor.test.ts compara esses
+    valores e passa (npm test 1147/1147).
+  AC3: >-
+    ATENDIDO. Entrada nona, no fim: data 2026-12-06, story REL-FIX-014, por "@qa", fase "final", motivo com todos os
+    itens da AC (ver AC1), valores com os dois escopos iguais a escopos, sem motivoBaixa (conferido por programa).
+  AC4: >-
+    ATENDIDO. Ver diff_scope.coverage_floor_json. schema, fase, decididoPor, fonte, lcov, excluir dos dois escopos e
+    exigirTodosCarregados iguais aos de bc6a318 (conferido por programa).
+  AC5: 'ATENDIDO. As 6 métricas ficam >= às de antes (90→93, 90→92, 92→92, 91→91, 78→84, 93→94); nenhuma null.'
+  AC6: 'ATENDIDO. porArquivo igual ao de bc6a318, 11 entradas (conferido por programa).'
+  AC7: >-
+    ATENDIDO. checkCoverageFloorHistory do arquivo gravado devolve [] (chamada direta, qa-b45/ac4-ac7-conferencia.txt);
+    o teste AC3 confere o mesmo, e a CLI do piso, que chama a função antes do lcov, saiu com 0 no npm test.
+  AC8: >-
+    ATENDIDO. coverage-floor.test.ts muda só nas linhas 241 (comentário cita a REL-FIX-014) e 242 ([93, 92, 92] e [91,
+    84, 94]). inventario-handlers-de-rota.test.ts e os demais testes sem diff.
+  AC9: >-
+    ATENDIDO. Ver ac9_proofs. As 4 métricas que sobem reprovam contra o piso gravado (exit 1, uma violação cada, na
+    forma "- <escopo>: <métrica> <valor>% abaixo do piso <n>%") e passam contra o piso antigo (exit 0). O lcov sem
+    mutação passa nos dois. O @qa acrescentou 3 controles na folga exata, que passam nos dois pisos.
+  AC10: 'ATENDIDO. Ver gates_run_by_qa. check:coverage não rodado da raiz (não existe lá); a CLI foi exercida pelo npm test e pelo AC9.'
+  AC11: 'ATENDIDO. Ver diff_scope.'
+  AC12: 'PENDENTE, do orquestrador depois do merge (cnd-1). Não é do @qa nem bloqueia este gate.'
+
+ac9_proofs:
+  metodo: >-
+    Script próprio do @qa (qa-b45/ac9-scripts/mutar_qa.py, rodado com python3 -I, fora do repositório; não reaproveita
+    os arquivos do @po). Entrada: o lcov da conferência da AC1 (qa-b45/ac9/base.info, cópia de
+    qa-lcov-conferencia.info). Cada cópia muda só um total (LH, BRH, ou FNF/FNH) de um registro com um único SF:, dentro
+    do escopo, fora de porArquivo e das exclusões, para que a única violação seja a métrica provada. A quantidade
+    retirada é a folga + 1 (a menor que reprova); o controle tira exatamente a folga. Para funções de src/app/api/**,
+    soma 3 a FNF e 2 a FNH (3 funções novas, 2 cobertas), sem zerar FNH de rota. Em web/: node
+    scripts/check-coverage-floor.mjs --config qa-b45/ac9/piso-antigo.json --lcov <cópia> --summary qa-b45/ac9/out/… e
+    node scripts/check-coverage-floor.mjs --lcov <cópia> --summary qa-b45/ac9/out/… (piso gravado no commit 665e156).
+    piso-antigo.json = git show bc6a318:web/tests/coverage-floor.json (md5 7edfbe81…). Códigos em qa-b45/ac9/exits.txt,
+    saídas em qa-b45/ac9/out-<caso>-{antigo,novo}.log.
+  casos:
+    - { caso: base, mutacao: 'nenhuma', antigo: 0, novo: 0 }
+    - { caso: m1-lib-linhas, mutacao: 'src/lib/lab/local-extraction/photo-intake.ts LH 462→321 (−141); src/lib/** 12646/13598', antigo: 0, novo: 1, mensagem: '- src/lib/**: linhasEscopoInteiro 93.00% abaixo do piso 93%' }
+    - { caso: c1-lib-linhas-folga, mutacao: 'mesmo arquivo LH 462→322 (−140)', antigo: 0, novo: 0, medido: '93.01%' }
+    - { caso: m2-lib-branches, mutacao: 'photo-intake.ts BRH 176→133 (−43)', antigo: 0, novo: 1, mensagem: '- src/lib/**: branches 91.97% abaixo do piso 92%' }
+    - { caso: c2-lib-branches-folga, mutacao: 'photo-intake.ts BRH 176→134 (−42)', antigo: 0, novo: 0, medido: '92.00%' }
+    - { caso: m3-api-branches, mutacao: 'src/app/api/lab/export/route.ts BRH 90→77 (−13)', antigo: 0, novo: 1, mensagem: '- src/app/api/**: branches 83.96% abaixo do piso 84%' }
+    - { caso: c3-api-branches-folga, mutacao: 'export/route.ts BRH 90→78 (−12)', antigo: 0, novo: 0, medido: '84.11%' }
+    - { caso: m4-api-funcoes, mutacao: 'src/app/api/cron/cleanup-storage/route.ts FNF 1→4, FNH 1→3 (41/44)', antigo: 0, novo: 1, mensagem: '- src/app/api/**: funcoes 93.18% abaixo do piso 94%' }
+  folga_confirmada: >-
+    Os pares mutação/controle confirmam por execução a folga da story com o piso novo: 140 linhas e 42 branches em
+    src/lib/**, 12 branches em src/app/api/** (o 141º, o 43º e o 13º reprovam).
+  git_status: 'Depois das 16 execuções, git status mostrava só as duas mudanças da AC11, ainda não commitadas; nenhum arquivo novo no repositório.'
+
+risks:
+  - id: RISK-B45-01
+    severity: low
+    category: process
+    status: accepted
+    description: >-
+      Folga menor, objetivo da story. Com o denominador de bc6a318: src/lib/** tolera perder 140 linhas ou 42 branches
+      (funções 14, piso igual); src/app/api/** tolera perder 12 branches (era 52) e 24 linhas. Uma story que acrescente
+      código em src/lib/** ou src/app/api/** com poucos testes passa a reprovar no npm test por cobertura.
+    mitigation: 'Baixar piso só com motivoBaixa e decisão do @qa (§3.5 item 2); nenhum piso rebaixado nesta story.'
+  - id: RISK-B45-02
+    severity: low
+    category: process
+    status: accepted
+    description: >-
+      Folga estreita de src/app/api/**: 12 branches (1,8 ponto, 0,151 pt por branch) e 0 funções (39/41; uma função a
+      menos dá 38/41 = 92,68%, que já reprovava com o piso antigo 93). Com o denominador crescendo, 94 aperta: 3 funções
+      novas com 2 cobertas (41/44 = 93,18%) passava com 93 e agora reprova (caso m4). É o efeito pretendido da catraca.
+      A medida do escopo é estável (sem SF repetido no escopo; mesmo resumo em 6 + 1 execuções locais e no CI).
+    mitigation: 'Handler novo com teste passa; se reprovar sem mudança de código, é achado novo (RISK-B45-03).'
+  - id: RISK-RF13-03
+    severity: low
+    category: reliability
+    status: accepted
+    description: >-
+      Herdado da REL-FIX-013. Conferido pelo @qa no lcov da sua execução (qa-b45/storage-pares.txt): storage.ts com 49
+      registros, parseLcov escolhe 748/705, 69/51 e 171/145; os três primeiros pares por FNH são 69/51, 71/50 e 69/50 e
+      por BRH 171/145, 128/82 e 122/77. Se o par de funções virar 71/50, src/lib/** vai a 684/731 = 93,57% de funções,
+      acima do piso 92 (que não muda). Se o par de branches virar 128/82, src/lib/** vai a 3176/3432 = 92,54% de
+      branches, acima do piso novo 92 por 18 branches. Contas sobre o lcov, não medidas numa execução com o par trocado.
+    mitigation: 'Nenhuma troca observada em 16 lcov embaralhados (REL-FIX-013) nem nas 8 execuções em bc6a318 (6 do orquestrador, a de conferência e a do gate, com o mesmo resumo de src/lib/**); se ocorrer, é achado novo.'
+  - id: RISK-B45-03
+    severity: low
+    category: reliability
+    status: accepted
+    description: >-
+      Sensibilidade ao Node: os números são de Node 22.23.5 (local) e 22.18.0 (CI). Sem a folga de 3 a 8 pontos de
+      antes, uma mudança de versão que altere contagem de linhas ou de funções anônimas pode reprovar sem mudança de
+      código. Node e run estão no motivo do historico.
+    mitigation: 'Se acontecer, remedir e tratar como achado novo; baixar só com motivoBaixa.'
+
+issues:
+  - id: INFO-B45-06
+    severity: info
+    category: code
+    owner: '@dev'
+    blocking: false
+    status: accepted
+    description: >-
+      Na prova m1, a mensagem é "linhasEscopoInteiro 93.00% abaixo do piso 93%": o valor real é 12646/13598 =
+      92,9996%, e formatPercent arredonda para 2 casas. O veredito está certo (comparação value < floor sobre o número
+      sem arredondar); só a mensagem confunde quem lê o CI quando a medida cai a menos de 0,005 ponto do piso.
+    recommendation: >-
+      Fora do escopo (a story proíbe mexer em web/scripts/). Para quem reabrir coverage-floor.mjs: arredondar para baixo
+      na mensagem de violação, ou mostrar 3 casas quando o valor arredondado for igual ao piso.
+
+conditions:
+  - id: cnd-1
+    texto: >-
+      AC12: o orquestrador registra o run do CI do PR e o do main depois do merge, com a linha de src/lib/** (83/89 ·
+      94.04% · 93% · 93.21% · 92% · 93.96% · 92%) e a de src/app/api/** (21/21 · 91.85% · 91% · 85.93% · 84% · 95.12% ·
+      94%) e o passo do piso verde. Se o CI do PR (Node 22.18.0) medir número diferente, ou o passo do piso ou
+      coverage-floor.test.ts falhar, o merge fica bloqueado e o @qa remede antes de qualquer ajuste de piso.
+  - id: cnd-2
+    texto: >-
+      Se a main andar antes do merge com mudança em web/src/ ou web/tests/, a D3 manda refazer 6 execuções e pegar a
+      linha do CI da nova cabeça; o piso é recalculado do medido e o motivo do historico é atualizado antes do merge.
+
+independent_review_checklist:
+  - 'git diff -U0 bc6a318 -- web/tests/coverage-floor.json web/tests/unit/coverage-floor.test.ts: só os 3 hunks do JSON e o hunk 241-242 do teste.'
+  - 'Conta da regra: floor(94.04)−1=93, floor(93.21)−1=92, max(92, floor(93.96)−1)=92, max(91, floor(91.85)−1)=91, floor(85.93)−1=84, floor(95.12)−1=94.'
+  - 'motivo da entrada nova contra as evidências: bc6a318, run 47696566906 (push, Node 22.18.0), Node 22.23.5, números dos dois escopos (ci-main-quality-gates.log:1608-1609 e summary1.md).'
+  - 'md5 de qa-b45/qa-summary-conferencia.md igual ao de summary1.md (c74ef5f0ee3fb13a4153e7a9a1cc3700).'
+  - 'Reexecutar uma prova do AC9 (por exemplo m3) com qa-b45/ac9/m3-api-branches.info: exit 0 com --config qa-b45/ac9/piso-antigo.json e exit 1 sem --config.'
+  - 'npm test da raiz verde com a linha de piso nova; checkCoverageFloorHistory = [].'
+  - 'Que nenhuma das 8 entradas antigas do historico nem porArquivo mudou (comparar com git show bc6a318:web/tests/coverage-floor.json).'
+
+seven_checks:
+  1_requisitos: 'OK. AC1–AC11 com evidência própria; AC12 do orquestrador (cnd-1).'
+  2_padroes: 'OK. Entrada nova no formato das anteriores (mesmas chaves, por "@qa" como a ITER-004); commit de configuração separado dos de docs.'
+  3_testes: 'OK. Só o valor fixado do teste AC3 mudou, junto com o piso; nenhum teste pulado, desabilitado ou enfraquecido (o teste fixa o piso mais alto).'
+  4_regressoes: 'OK. npm test 1147/1147, mesmos números de cobertura da base; porArquivo e historico antigo intactos.'
+  5_desempenho: 'N/A. Só configuração; npm test em cerca de 21 s.'
+  6_seguranca: 'OK. Nada do app, banco, migration ou workflow; nenhum dado pessoal nos arquivos; mutações fora do repositório.'
+  7_documentacao: 'OK. Story com Dev Agent Record, File List e Change Log; plano e STATUS.md ficam com o orquestrador.'
+
+not_executed:
+  - 'CI do PR (Node 22.18.0): sem PR; fica como cnd-1.'
+  - 'Remoto não consultado: a cabeça da main foi tomada de origin/main na cópia local (bc6a318), como a missão informou.'
+  - 'Só 1 execução local de npm test antes da edição (D3) e 1 depois (gate); as 6 de bc6a318 são do orquestrador.'
+  - 'Nenhuma execução com o par de storage.ts trocado (RISK-RF13-03 é conta sobre o lcov).'
+  - 'Outras versões do Node além de 22.23.5 (local) e 22.18.0 (CI, do orquestrador).'
+  - 'npm run check:predeploy, build e E2E: não exigidos (só configuração e teste).'
+  - 'CodeRabbit: CLI só no WSL do dono, indisponível aqui. Diagnóstico SYNAPSE e checklist-runner: fora da missão; não executados.'
+
+next_steps:
+  - '@devops: abrir o PR só da B-45 e registrar as duas linhas de escopo do CI (cnd-1).'
+  - 'Orquestrador: conferência independente (independent_review_checklist); depois do merge, Status → Done, AC12 no Change Log, linha B-45 do plano pelo texto proposto (caminho B) e STATUS.md.'

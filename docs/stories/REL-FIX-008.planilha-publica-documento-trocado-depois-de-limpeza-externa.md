@@ -1,6 +1,6 @@
 # REL-FIX-008 — Planilha pública: aba com cópia anterior à limpeza não grava por cima do documento novo (REL-RF1-06)
 
-**Status:** InProgress
+**Status:** InReview (2026-12-06: implementada; gate do @qa CONCERNS sem bloqueio; achados decididos pelo @po; AC10 cumprido; falta o AC5.5, que é o CI do PR)
 **Tipo:** correção de resíduo de confiabilidade (SDC), `low`, pré-existente · **Data:** 2026-12-06
 **Origem:** achado **REL-RF1-06** (`severity: low`, `status: open`) do gate da `REL-FIX-001` (`docs/qa/gates/REL-FIX-001-perda-silenciosa-de-rascunho-entre-abas-na-planilha.yml:426-432`; descrição do resíduo (iii) em `:392-398`), e item **B-12** de `docs/plano-conclusao-2026-12.md:72`. Convenção de ID: `{área}-FIX-{nº}`; `ls docs/stories | grep REL-FIX` lista 001 a 007 (conferido em `local/b12`, base `d524b4f`); `008` está livre.
 **Executor:** @dev (TDD) · **Gate:** @qa (mutações e prova no Chrome) · **Validação:** @po · **Estimativa:** 0,5 d é a do plano e é realista (a correção é de poucas linhas; o custo está nos casos de teste, nas mutações e na prova de que o `BUSY` permanente não volta). Passou de 1 d: parar e devolver ao @po.

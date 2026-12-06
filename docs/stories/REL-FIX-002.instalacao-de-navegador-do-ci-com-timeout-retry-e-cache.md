@@ -298,6 +298,16 @@ Nenhuma sobreviveu. Na primeira tentativa, a N5 "sobreviveu" por erro do meu scr
 - **Rodada 2 (correções do gate, commit `6728f81`):** `npm run lint` código 0; `npm run typecheck` código 0; `npm test` código 0, 89 arquivos, `tests 954`, `pass 954`, `fail 0`, `skipped 0`, "Piso de cobertura: OK." (arquivo de guardrails: 23 testes). YAML: `yaml` 2.9.0, `parseDocument` com 0 erros e 0 avisos; `defaults` e `container` dos dois jobs conferidos no objeto. `check:predeploy` não foi refeito nesta rodada.
 - `npm run check:predeploy` (rodada 1) → código 0, "Predeploy check completed.": verificações de cadeia de suprimentos, migrations, Edge, auditoria de dependências (com rede, pelo proxy do ambiente), lint, typecheck, `npm test` (951/951), `npm run build` e o grupo E2E `public` (`173` testes: `169 passed`, `4 skipped`, 4,1 min). Ressalva: esse E2E local roda **fora** do contêiner, com o Google Chrome do ambiente (canal `chrome`, porque `CI` não está definido); não prova nada sobre a imagem, só que os specs e o build seguem verdes.
 
+### Decisão D: contagem do "E2E Smoke (webkit-smoke)" depois do merge (parcial)
+
+Registro do @devops em 2026-12-06, pelo método do AC1(d) (`gh api …/runs` e `…/runs/<id>/attempts/1/jobs`). Contam todas as execuções do `ci.yml` criadas a partir do merge do PR #42 (`5a0e4ea`), qualquer evento, tentativa 1.
+
+- **18 de 30** execuções contadas: em todas, "E2E Smoke (webkit-smoke)" terminou em `success` na tentativa 1 e o passo "Initialize containers" em `success` (19 a 40 s no webkit). **Zero** falha ou cancelamento por provisionamento de navegador.
+- Ids, em ordem: `47585126165`, `47588917854`, `47589751805`, `47590397848`, `47591042912`, `47591690797`, `47594186889`, `47594647590`, `47595504201`, `47595943733`, `47596141296`, `47596492451`, `47598416139`, `47637569053`, `47638096437`, `47638793547`, `47639466064`, `47640048554`.
+- Falha de outra natureza no webkit, que não conta a favor nem contra: no `47598416139`, 1 teste repetido, sabotagem proposital da `REL-FIX-006` (desfeita antes do PR #46).
+- Tempos por execução: seção "Medições (PERF-RF2-06)" da story `REL-FIX-004` (mesmos ids).
+- Faltam 12 execuções. O @qa ainda não reconferiu a amostra e o @po ainda não declarou o fechamento: **B-04 segue aberta**.
+
 ## Dev Agent Record
 
 **Agente/modelo usado:** agente @devops (AIOX)

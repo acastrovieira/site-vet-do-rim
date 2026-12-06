@@ -72,8 +72,17 @@ test.describe('public cross-browser smoke', () => {
       tutorName: string,
     ) {
       await target.getByRole('button', { name: /Cadastrar Primeiro Paciente|Novo Paciente/i }).first().click()
+      // Espera o foco inicial do diálogo (setTimeout 0 do produto) antes de digitar; ver B-27.
+      await expect(target.getByLabel('Nome do Pet (obrigatório)', { exact: true })).toBeFocused()
       await target.getByLabel('Nome do Pet (obrigatório)', { exact: true }).fill(petName)
       await target.getByLabel('Nome do Tutor (obrigatório)', { exact: true }).fill(tutorName)
+      await expect(target.getByLabel('Nome do Pet (obrigatório)', { exact: true })).toHaveValue(petName)
+      await expect(target.getByLabel('Nome do Tutor (obrigatório)', { exact: true })).toHaveValue(tutorName)
+    }
+
+    // O perdedor é a aba cujo diálogo mostra o aviso de conflito (a vencedora nunca o recebe).
+    function conflictAlert(target: import('@playwright/test').Page) {
+      return target.getByRole('dialog', { name: 'Novo Paciente' }).getByRole('alert').filter({ hasText: 'alterados em outra aba' })
     }
 
     await preparePatient(pageA, 'Paciente Aba A', 'Tutor A')
@@ -113,10 +122,19 @@ test.describe('public cross-browser smoke', () => {
       return { revision: state.revision, patients: state.patients?.length }
     })).toEqual({ revision: 1, patients: 1 })
 
-    const dialogA = pageA.getByRole('dialog', { name: 'Novo Paciente' })
-    const loser = await dialogA.isVisible() ? pageA : pageB
+    await expect.poll(
+      async () => (await conflictAlert(pageA).count()) + (await conflictAlert(pageB).count()),
+      { message: 'exatamente uma aba mostra o alerta de conflito' },
+    ).toBe(1)
+    const loser = (await conflictAlert(pageA).count()) === 1 ? pageA : pageB
+    const winner = loser === pageA ? pageB : pageA
     const loserDialog = loser.getByRole('dialog', { name: 'Novo Paciente' })
     await expect(loserDialog.getByRole('alert')).toContainText('alterados em outra aba')
+    const loserDraft = loser === pageA
+      ? { petName: 'Paciente Aba A', tutorName: 'Tutor A' }
+      : { petName: 'Paciente Aba B', tutorName: 'Tutor B' }
+    await expect(loserDialog.getByLabel('Nome do Pet (obrigatório)', { exact: true })).toHaveValue(loserDraft.petName)
+    await expect(loserDialog.getByLabel('Nome do Tutor (obrigatório)', { exact: true })).toHaveValue(loserDraft.tutorName)
     await loserDialog.getByRole('button', { name: 'Salvar Paciente' }).click()
 
     await expect.poll(() => loser.evaluate(() => {
@@ -126,6 +144,7 @@ test.describe('public cross-browser smoke', () => {
       return { revision: state.revision, patients: state.patients?.length }
     })).toEqual({ revision: 2, patients: 2 })
     await expect(loserDialog).toBeHidden()
+    await expect(conflictAlert(winner)).toHaveCount(0)
     await expectStableViewport(pageA)
     await expectStableViewport(pageB)
     await lockPage.close()

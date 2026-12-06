@@ -1,6 +1,6 @@
 # REL-FIX-004 — Guardrails do CI: resíduos low do gate da REL-FIX-002 (TEST-RF2-05, TEST-RF2-11, TEST-RF2-12) e acompanhamento do PERF-RF2-06
 
-**Status:** InReview
+**Status:** Done
 **Tipo:** reforço de guardrail de teste de unidade (SDC) · **Data:** 2026-12-06
 **Origem:** item **B-14** de `docs/plano-conclusao-2026-12.md:74` ("Guardrails do CI, resíduos low do gate da `REL-FIX-002` … Sabotagens correspondentes pegas pelos guardrails, ou aceitas por escrito"; `@devops`, `@qa`; 0,5 d). Achados no gate `docs/qa/gates/REL-FIX-002-e2e-publicos-no-conteiner-oficial-do-playwright.yml`: `TEST-RF2-05` (`:240-250`, low, aceito como backlog: `:417`, `:517`), `PERF-RF2-06` (`:251-263`, low, aceito como acompanhamento: `:418`, `:518`), `TEST-RF2-11` (`:424-434`, low, aberto: `:519`) e `TEST-RF2-12` (`:435-441`, low, aberto: `:520`). Sabotagens que sobreviveram: Q18 (`:176`), Q19 (`:177`), Q29 (`:187`), Q33 (`:191`), Q34 (`:192`), N3 e N3b (`:387-388`), N10 (`:399`). Convenção de ID `{área}-FIX-{nº}`: a série `REL-FIX` tem 001, 002 e 003 em `docs/stories/`; **004 conferido livre** (2026-12-06).
 **Executor:** @dev (teste) · **Revisão:** @devops (CI) · **Gate:** @qa · **Estimativa:** 0,5 d (a do plano; realista com D1 = A, ver "Decisões do @po"; se passar de 1 d, parar e reportar ao @po).
@@ -289,7 +289,33 @@ Preenche: @devops, nas mesmas execuções da decisão D da `REL-FIX-002`. Reconf
 
 | Execução (id) | Evento | Public | chromium | firefox | webkit | Initialize containers | Testes webkit | Cache do npm (hit/miss) |
 |---|---|---|---|---|---|---|---|---|
-| (a preencher) | | | | | | | | |
+| `47585126165` | push (`5a0e4ea`) | 278 | 68 | 68 | 113 | 27 / 19 / 26 / 29 | 50 | miss nos 4 |
+| `47588917854` | workflow_dispatch (`3182fb4`) | 315 | 62 | 66 | 92 | 25 / 27 / 23 / 19 | 46 | hit nos 4 |
+| `47589751805` | pull_request (`3506657`) | 313 | 57 | 68 | 72 | 19 / 19 / 28 / 28 | 19 | hit nos 4 |
+| `47590397848` | push (`48db8b5`) | 277 | 61 | 66 | 93 | 26 / 19 / 25 / 19 | 45 | hit nos 4 |
+| `47591042912` | workflow_dispatch (`a967592`) | 291 | 68 | 59 | 84 | 37 / 28 / 19 / 36 | 18 | hit nos 4 |
+| `47591690797` | pull_request (`f69ebe3`) | 284 | 85 | 65 | 73 | 28 / 29 / 27 / 29 | 19 | hit nos 4 |
+| `47594186889` | push (`ef1ee54`) | 320 | 58 | 63 | 93 | 23 / 26 / 19 / 19 | 44 | hit nos 4 |
+| `47594647590` | workflow_dispatch (`11d359d`) | 254 | 61 | 131 | 85 | 24 / 26 / 30 / 28 | 34 | hit nos 4 |
+| `47595504201` | workflow_dispatch (`8f59f1a`) | 321 | 65 | 123 | 108 | 19 / 26 / 19 / 28 | 51 | hit nos 4 |
+| `47595943733` | pull_request (`8853d37`) | 251 | 57 | 66 | 70 | 24 / 19 / 26 / 27 | 17 | hit nos 4 |
+| `47596141296` | workflow_dispatch (`ef1ee54`) | 184 (cancelled) | 59 | 76 | 103 | 27 / 19 / 35 / 28 | 50 | hit nos 4 |
+| `47596492451` | push (`0e24ce7`) | 303 | 68 | 73 | 78 | 18 / 30 / 30 / 28 | 20 | hit nos 4 |
+| `47598416139` | workflow_dispatch (`210e991`) | 248 | 78 | 133 | 80 | 25 / 35 / 25 / 20 | 25 | hit nos 4 |
+| `47637569053` | pull_request (`c962818`) | 251 | 63 | 112 | 81 | 25 / 19 / 48 / 29 | 23 | hit nos 4 |
+| `47638096437` | push (`ea0b173`) | 319 | 55 | 62 | 75 | 30 / 19 / 19 / 19 | 27 | hit nos 4 |
+| `47638793547` | workflow_dispatch (`c903700`) | 278 | 63 | 60 | 75 | 28 / 24 / 25 / 20 | 24 | hit nos 4 |
+| `47639466064` | pull_request (`8960f33`) | 313 | 63 | 59 | 70 | 19 / 28 / 27 / 26 | 18 | hit nos 4 |
+| `47640048554` | push (`a343452`) | 312 | 65 | 61 | 94 | 21 / 28 / 18 / 40 | 20 | hit nos 4 |
+
+Notas do @devops (coleta de 2026-12-06, 18 execuções; duração em segundos; "Initialize containers" na ordem Public / chromium / firefox / webkit; só a tentativa 1 de cada execução, e nenhuma teve tentativa 2):
+
+- Método: `gh api …/actions/workflows/ci.yml/runs?created>=<data do merge do PR #42>` e, por execução, `…/runs/<id>/attempts/1/jobs` (campos `started_at`/`completed_at` do job e dos passos); cache do npm lido no log de cada um dos 4 jobs ("Cache restored from key" = hit).
+- Cache do npm: **miss** nos 4 jobs só na primeira execução depois do merge (`47585126165`, push no `main`); **hit** nos 4 jobs em todas as 17 seguintes, inclusive em PR e `workflow_dispatch`. Responde a pergunta aberta pelo gate da `REL-FIX-002` (`:251-263`).
+- `47596141296`: execução cancelada pela concorrência do workflow quando entrou o push do `0e24ce7` no `main` (mesmo grupo `workflow`+`ref`; inferido pelo horário); só o "E2E Public" foi cancelado, aos 184 s; os três smoke já tinham terminado em sucesso.
+- Firefox acima de 110 s (`47594647590`, `47595504201`, `47598416139`, `47637569053`): nas três primeiras, estouro de 60 s do teste das duas abas com repetição (B-26); na quarta não houve teste repetido, e o "Initialize containers" levou 48 s.
+- Execuções com teste repetido (`flaky`), para cruzar: `47588917854` (Public, `planilha-pdf-download.spec.ts:12:7`, botão "Salvar Exame" desabilitado até o limite de 30 s; ver B-27 no plano), `47591690797` (chromium, teste das duas abas; B-22), `47594647590` e `47595504201` (firefox; B-26), `47598416139` (sabotagem proposital da `REL-FIX-006` nos três smoke, mais o estouro do firefox da B-26).
+- Resumo provisório do @devops, sem valor de conclusão (a conclusão é do @qa ao fim da janela): mediana / máximo por job, só execuções em sucesso: Public 291 / 321 (n = 17); chromium 63 / 85; firefox 66 / 133; webkit 82,5 / 113 (n = 18 nos três). Passo de testes do webkit: mediana 24,5, máximo 51. "Initialize containers": 18 a 48.
 
 Conclusão (mediana e máximo por job; cache do npm no `main`): (a preencher pelo @qa ao fim da janela)
 
@@ -302,3 +328,4 @@ Conclusão (mediana e máximo por job; cache do npm no `main`): (a preencher pel
 | 0.3 | 2026-12-06 | @dev (Dex) | Status: Ready → InProgress. Implementação em `ci-workflows.test.ts`: G1 a G5 (5 testes novos), AC16/AC20 expandindo a matriz pelo `include` real, comentário do limite TEST-RF2-11 (AC6) e dos limites do regex (AC14). |
 | 0.4 | 2026-12-06 | @dev (Dex) | Status: InProgress → InReview. M1 a M11b, M17 e M18 mortas; M14 a M16 passam (tabela em "Medições > Mutações"). Arquivo 24 → 29 testes; `npm test` 1013 → 1018; lint e typecheck verdes. Diferenças entre o texto da story e o `ci.yml` depois da `REL-FIX-006` registradas no Dev Agent Record (só números). |
 | 0.5 | 2026-12-06 | @qa (Quinn) | Gate CONCERNS (não bloqueia). 15/15 mutações obrigatórias mortas e 3/3 controles verdes, reaplicados; 26 burlas do @qa (19 mortas, 7 vivas) e 9 mudanças legítimas (5 passam, 4 falham); lint, typecheck e `npm test` 1018/1018 verdes. Achados TEST-RF4-01 a TEST-RF4-03 (low), OBS-RF4-04 (info), REQ-RF4-05 (low). TEST-RF2-11: ACEITO POR ESCRITO (decisão D1 da REL-FIX-004). Status não alterado pelo @qa (recomendado InReview → Done). |
+| 1.0 | 2026-12-06 | @devops | Status: InReview → Done. Mesclada pelo PR #47, merge `a343452`. CI do PR no commit testado `8960f33` (run `47639466064`, tentativa 1): 12 checks success, 1 skipped; "E2E Public" 174 passed e 4 skipped; os três "E2E Smoke" com 3 passed; nenhum teste instável; passo de upload do rastro `skipped` e nenhum artefato `playwright-smoke-*`. `TEST-RF2-05` e `TEST-RF2-12` fechados no gate da `REL-FIX-002` com o texto de `closure_proposal_rel_fix_002`. |

@@ -352,6 +352,147 @@ test.describe('IRIS unificada (ITER-005 Onda 4)', () => {
   })
 })
 
+// REL-FIX-012 (B-18): o quadro de animação agendado no envio não pode repor na região de
+// anúncio o texto de um resultado já invalidado (edição de campo, troca de espécie).
+// Retenção de quadro instalada SÓ nestes casos (D1, AC7(a)): enquanto ligada, o
+// `requestAnimationFrame` da página guarda o callback e devolve um id único e diferente de
+// zero; o `cancelAnimationFrame` substituto remove o callback retido com aquele id (fiel ao
+// cancelamento, AC7(b)) e delega ao original nos demais casos. Asserções só sobre a região
+// viva e o título do resultado enquanto a retenção existir (AC7(d)).
+type FrameHold = { hold: () => void; release: () => void; settled: () => boolean }
+type WindowWithFrameHold = Window & { __irisFrameHold: FrameHold }
+
+const TEXTO_ESTAGIO_2 = `Estágio 2 — DRC Leve, via creatinina. ${NOTICE}`
+
+async function installFrameHold(page: Page) {
+  await page.addInitScript(() => {
+    const nativeRequest = window.requestAnimationFrame.bind(window)
+    const nativeCancel = window.cancelAnimationFrame.bind(window)
+    const held = new Map<number, FrameRequestCallback>()
+    let holding = false
+    // Faixa própria de ids, longe dos ids reais do navegador: cancelar um id real nunca
+    // remove um callback retido, e vice-versa.
+    let nextHeldId = 1_000_000_000
+    let released = 0
+    let ran = 0
+    window.requestAnimationFrame = (callback: FrameRequestCallback) => {
+      if (!holding) return nativeRequest(callback)
+      nextHeldId += 1
+      held.set(nextHeldId, callback)
+      return nextHeldId
+    }
+    window.cancelAnimationFrame = (id: number) => {
+      if (held.delete(id)) return
+      nativeCancel(id)
+    }
+    const frameHold: FrameHold = {
+      hold: () => {
+        holding = true
+      },
+      // Desliga a retenção e devolve os callbacks ainda retidos a quadros reais.
+      release: () => {
+        holding = false
+        const pending = [...held.values()]
+        held.clear()
+        released += pending.length
+        for (const callback of pending) {
+          nativeRequest((time) => {
+            try {
+              callback(time)
+            } finally {
+              ran += 1
+            }
+          })
+        }
+      },
+      settled: () => ran === released,
+    }
+    ;(window as unknown as WindowWithFrameHold).__irisFrameHold = frameHold
+  })
+}
+
+/** Liga a retenção imediatamente antes do envio (AC7(a)). */
+async function holdFrames(page: Page) {
+  await page.evaluate(() => (window as unknown as WindowWithFrameHold).__irisFrameHold.hold())
+}
+
+/**
+ * Libera os quadros retidos e espera por condição (AC7(c)): todos os callbacks liberados
+ * terminaram e mais dois quadros reais passaram. Sem espera por tempo fixo.
+ */
+async function releaseFrames(page: Page) {
+  await page.evaluate(() => (window as unknown as WindowWithFrameHold).__irisFrameHold.release())
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as WindowWithFrameHold).__irisFrameHold.settled()))
+    .toBe(true)
+  await page.evaluate(
+    () => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
+  )
+}
+
+async function submitStage2WithHeldFrame(page: Page) {
+  await installFrameHold(page)
+  await page.goto(IRIS)
+  await speciesButton(page, 'Cão').click()
+  await creatinine(page).fill('2.0')
+  await holdFrames(page)
+  await submit(page).click()
+  await expect(resultHeading(page)).toHaveText('Estágio 2 — DRC Leve')
+  await expect(liveRegion(page), 'região de anúncio vazia enquanto o quadro está retido').toHaveText('')
+}
+
+test.describe('REL-FIX-012: quadro de anúncio retido não repõe resultado invalidado', () => {
+  test('REL-FIX-012 AC1: editar a creatinina antes do quadro não repõe o anúncio do resultado invalidado', async ({ page }) => {
+    await submitStage2WithHeldFrame(page)
+
+    await creatinine(page).fill('6.0')
+    await expect(liveRegion(page), 'região de anúncio depois da edição').toHaveText('')
+    await expect(resultHeading(page), 'resultado depois da edição').toHaveCount(0)
+
+    await releaseFrames(page)
+    await expect(liveRegion(page), 'região de anúncio depois da liberação do quadro').toHaveText('')
+    await expect(resultHeading(page), 'resultado depois da liberação do quadro').toHaveCount(0)
+  })
+
+  test('REL-FIX-012 AC2: trocar a espécie antes do quadro não repõe o anúncio do resultado invalidado', async ({ page }) => {
+    await submitStage2WithHeldFrame(page)
+
+    await speciesButton(page, 'Gato').click()
+    await expect(liveRegion(page), 'região de anúncio depois da troca de espécie').toHaveText('')
+    await expect(resultHeading(page), 'resultado depois da troca de espécie').toHaveCount(0)
+
+    await releaseFrames(page)
+    await expect(liveRegion(page), 'região de anúncio depois da liberação do quadro').toHaveText('')
+    await expect(resultHeading(page), 'resultado depois da liberação do quadro').toHaveCount(0)
+  })
+
+  test('REL-FIX-012 AC4: dois envios iguais seguidos esvaziam e repõem o anúncio nas duas vezes', async ({ page }) => {
+    await installFrameHold(page)
+    await page.goto(IRIS)
+    await speciesButton(page, 'Cão').click()
+    await creatinine(page).fill('2.0')
+
+    for (const envio of [1, 2]) {
+      await holdFrames(page)
+      await submit(page).click()
+      await expect(resultHeading(page), `resultado do envio ${envio}`).toHaveText('Estágio 2 — DRC Leve')
+      await expect(liveRegion(page), `região de anúncio esvaziada no envio ${envio}`).toHaveText('')
+
+      await releaseFrames(page)
+      await expect(liveRegion(page), `região de anúncio reposta no envio ${envio}`).toHaveText(TEXTO_ESTAGIO_2)
+      await expect(resultHeading(page), `resultado depois da liberação no envio ${envio}`).toHaveCount(1)
+    }
+  })
+
+  test('REL-FIX-012 AC5: controle sem edição, o quadro liberado anuncia o resultado', async ({ page }) => {
+    await submitStage2WithHeldFrame(page)
+
+    await releaseFrames(page)
+    await expect(liveRegion(page), 'região de anúncio depois da liberação do quadro').toHaveText(TEXTO_ESTAGIO_2)
+    await expect(resultHeading(page), 'resultado depois da liberação do quadro').toHaveCount(1)
+  })
+})
+
 test.describe('funil da planilha gratuita alinhado à política de papéis (ITER-005 AC19)', () => {
   test('nenhum convite de cadastro promete função profissional; entrada só por /auth/login', async ({ page }) => {
     await page.goto('/ferramentas/planilha-laboratorial')

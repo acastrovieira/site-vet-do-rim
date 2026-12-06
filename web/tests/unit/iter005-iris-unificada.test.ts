@@ -40,6 +40,8 @@ const STAGE_NAMES = {
 
 type Case = {
   raw: { species: Species; creatinina: string; sdma?: string; upc?: string; pressao?: string }
+  /** LAB-FIX-003 AC14: leitura esperada do formulário, escrita à mão (não recalculada). */
+  input: TFGInput
   stage: 1 | 2 | 3 | 4
   basis: 'creatinina' | 'sdma' | 'ambos'
   creatininaRef: string
@@ -50,22 +52,50 @@ type Case = {
 
 const CASES: Case[] = [
   // Cão: estágios por creatinina e limites (estágio 1 < 1,4; ≤ 2,8; ≤ 5,0; > 5,0).
-  { raw: { species: 'cao', creatinina: '1.0' }, stage: 1, basis: 'creatinina', creatininaRef: '< 1,4 mg/dL', sdmaRef: 'Não informado', prot: null, bp: null },
-  { raw: { species: 'cao', creatinina: '1.4' }, stage: 2, basis: 'creatinina', creatininaRef: '1,4–2,8 mg/dL', sdmaRef: 'Não informado', prot: null, bp: null },
-  { raw: { species: 'cao', creatinina: '2.8' }, stage: 2, basis: 'creatinina', creatininaRef: '1,4–2,8 mg/dL', sdmaRef: 'Não informado', prot: null, bp: null },
-  { raw: { species: 'cao', creatinina: '3.5', sdma: '40', upc: '0.1', pressao: '130' }, stage: 3, basis: 'ambos', creatininaRef: '2,9–5,0 mg/dL', sdmaRef: '40 µg/dL', prot: 'NP', bp: 'NT' },
-  { raw: { species: 'cao', creatinina: '5.0', upc: '0.5', pressao: '150' }, stage: 3, basis: 'creatinina', creatininaRef: '2,9–5,0 mg/dL', sdmaRef: 'Não informado', prot: 'BP', bp: 'PH' },
-  { raw: { species: 'cao', creatinina: '6.2', sdma: '20', upc: '0.6', pressao: '170' }, stage: 4, basis: 'creatinina', creatininaRef: '> 5,0 mg/dL', sdmaRef: '20 µg/dL', prot: 'P', bp: 'H' },
+  { raw: { species: 'cao', creatinina: '1.0' },
+    input: { species: 'cao', creatininaMgDl: 1, sdmaMcgDl: undefined, upcRatio: undefined, pressaoSistolicaMmhg: undefined },
+    stage: 1, basis: 'creatinina', creatininaRef: '< 1,4 mg/dL', sdmaRef: 'Não informado', prot: null, bp: null },
+  { raw: { species: 'cao', creatinina: '1.4' },
+    input: { species: 'cao', creatininaMgDl: 1.4, sdmaMcgDl: undefined, upcRatio: undefined, pressaoSistolicaMmhg: undefined },
+    stage: 2, basis: 'creatinina', creatininaRef: '1,4–2,8 mg/dL', sdmaRef: 'Não informado', prot: null, bp: null },
+  { raw: { species: 'cao', creatinina: '2.8' },
+    input: { species: 'cao', creatininaMgDl: 2.8, sdmaMcgDl: undefined, upcRatio: undefined, pressaoSistolicaMmhg: undefined },
+    stage: 2, basis: 'creatinina', creatininaRef: '1,4–2,8 mg/dL', sdmaRef: 'Não informado', prot: null, bp: null },
+  { raw: { species: 'cao', creatinina: '3.5', sdma: '40', upc: '0.1', pressao: '130' },
+    input: { species: 'cao', creatininaMgDl: 3.5, sdmaMcgDl: 40, upcRatio: 0.1, pressaoSistolicaMmhg: 130 },
+    stage: 3, basis: 'ambos', creatininaRef: '2,9–5,0 mg/dL', sdmaRef: '40 µg/dL', prot: 'NP', bp: 'NT' },
+  { raw: { species: 'cao', creatinina: '5.0', upc: '0.5', pressao: '150' },
+    input: { species: 'cao', creatininaMgDl: 5, sdmaMcgDl: undefined, upcRatio: 0.5, pressaoSistolicaMmhg: 150 },
+    stage: 3, basis: 'creatinina', creatininaRef: '2,9–5,0 mg/dL', sdmaRef: 'Não informado', prot: 'BP', bp: 'PH' },
+  { raw: { species: 'cao', creatinina: '6.2', sdma: '20', upc: '0.6', pressao: '170' },
+    input: { species: 'cao', creatininaMgDl: 6.2, sdmaMcgDl: 20, upcRatio: 0.6, pressaoSistolicaMmhg: 170 },
+    stage: 4, basis: 'creatinina', creatininaRef: '> 5,0 mg/dL', sdmaRef: '20 µg/dL', prot: 'P', bp: 'H' },
   // Cão: SDMA mais grave prevalece (estágio 1 por creatinina, 4 por SDMA).
-  { raw: { species: 'cao', creatinina: '1.2', sdma: '60', pressao: '185' }, stage: 4, basis: 'sdma', creatininaRef: '> 5,0 mg/dL', sdmaRef: '60 µg/dL', prot: null, bp: 'SH' },
+  { raw: { species: 'cao', creatinina: '1.2', sdma: '60', pressao: '185' },
+    input: { species: 'cao', creatininaMgDl: 1.2, sdmaMcgDl: 60, upcRatio: undefined, pressaoSistolicaMmhg: 185 },
+    stage: 4, basis: 'sdma', creatininaRef: '> 5,0 mg/dL', sdmaRef: '60 µg/dL', prot: null, bp: 'SH' },
   // Gato: limite do estágio 1 em 1,6; SDMA com faixas próprias; UPC limítrofe até 0,4.
-  { raw: { species: 'gato', creatinina: '1.5' }, stage: 1, basis: 'creatinina', creatininaRef: '< 1,6 mg/dL', sdmaRef: 'Não informado', prot: null, bp: null },
-  { raw: { species: 'gato', creatinina: '1.6', sdma: '20' }, stage: 2, basis: 'ambos', creatininaRef: '1,6–2,8 mg/dL', sdmaRef: '20 µg/dL', prot: null, bp: null },
-  { raw: { species: 'gato', creatinina: '2.4', sdma: '25', upc: '0.7', pressao: '165' }, stage: 2, basis: 'ambos', creatininaRef: '1,6–2,8 mg/dL', sdmaRef: '25 µg/dL', prot: 'P', bp: 'H' },
-  { raw: { species: 'gato', creatinina: '2.4', sdma: '30', upc: '0.4' }, stage: 3, basis: 'sdma', creatininaRef: '2,9–5,0 mg/dL', sdmaRef: '30 µg/dL', prot: 'BP', bp: null },
-  { raw: { species: 'gato', creatinina: '3.5', sdma: '30', upc: '0.7', pressao: '165' }, stage: 3, basis: 'ambos', creatininaRef: '2,9–5,0 mg/dL', sdmaRef: '30 µg/dL', prot: 'P', bp: 'H' },
-  { raw: { species: 'gato', creatinina: '5.5', sdma: '10', upc: '0.19', pressao: '139' }, stage: 4, basis: 'creatinina', creatininaRef: '> 5,0 mg/dL', sdmaRef: '10 µg/dL', prot: 'NP', bp: 'NT' },
-  { raw: { species: 'gato', creatinina: '1.0', sdma: '40', pressao: '180' }, stage: 4, basis: 'sdma', creatininaRef: '> 5,0 mg/dL', sdmaRef: '40 µg/dL', prot: null, bp: 'SH' },
+  { raw: { species: 'gato', creatinina: '1.5' },
+    input: { species: 'gato', creatininaMgDl: 1.5, sdmaMcgDl: undefined, upcRatio: undefined, pressaoSistolicaMmhg: undefined },
+    stage: 1, basis: 'creatinina', creatininaRef: '< 1,6 mg/dL', sdmaRef: 'Não informado', prot: null, bp: null },
+  { raw: { species: 'gato', creatinina: '1.6', sdma: '20' },
+    input: { species: 'gato', creatininaMgDl: 1.6, sdmaMcgDl: 20, upcRatio: undefined, pressaoSistolicaMmhg: undefined },
+    stage: 2, basis: 'ambos', creatininaRef: '1,6–2,8 mg/dL', sdmaRef: '20 µg/dL', prot: null, bp: null },
+  { raw: { species: 'gato', creatinina: '2.4', sdma: '25', upc: '0.7', pressao: '165' },
+    input: { species: 'gato', creatininaMgDl: 2.4, sdmaMcgDl: 25, upcRatio: 0.7, pressaoSistolicaMmhg: 165 },
+    stage: 2, basis: 'ambos', creatininaRef: '1,6–2,8 mg/dL', sdmaRef: '25 µg/dL', prot: 'P', bp: 'H' },
+  { raw: { species: 'gato', creatinina: '2.4', sdma: '30', upc: '0.4' },
+    input: { species: 'gato', creatininaMgDl: 2.4, sdmaMcgDl: 30, upcRatio: 0.4, pressaoSistolicaMmhg: undefined },
+    stage: 3, basis: 'sdma', creatininaRef: '2,9–5,0 mg/dL', sdmaRef: '30 µg/dL', prot: 'BP', bp: null },
+  { raw: { species: 'gato', creatinina: '3.5', sdma: '30', upc: '0.7', pressao: '165' },
+    input: { species: 'gato', creatininaMgDl: 3.5, sdmaMcgDl: 30, upcRatio: 0.7, pressaoSistolicaMmhg: 165 },
+    stage: 3, basis: 'ambos', creatininaRef: '2,9–5,0 mg/dL', sdmaRef: '30 µg/dL', prot: 'P', bp: 'H' },
+  { raw: { species: 'gato', creatinina: '5.5', sdma: '10', upc: '0.19', pressao: '139' },
+    input: { species: 'gato', creatininaMgDl: 5.5, sdmaMcgDl: 10, upcRatio: 0.19, pressaoSistolicaMmhg: 139 },
+    stage: 4, basis: 'creatinina', creatininaRef: '> 5,0 mg/dL', sdmaRef: '10 µg/dL', prot: 'NP', bp: 'NT' },
+  { raw: { species: 'gato', creatinina: '1.0', sdma: '40', pressao: '180' },
+    input: { species: 'gato', creatininaMgDl: 1, sdmaMcgDl: 40, upcRatio: undefined, pressaoSistolicaMmhg: 180 },
+    stage: 4, basis: 'sdma', creatininaRef: '> 5,0 mg/dL', sdmaRef: '40 µg/dL', prot: null, bp: 'SH' },
 ]
 
 function rawForm(c: Case) {
@@ -78,17 +108,6 @@ function rawForm(c: Case) {
   }
 }
 
-/** A leitura do antigo `TFGCalculator.validate`, transcrita para comparação. */
-function legacyTfgInput(c: Case): TFGInput {
-  return {
-    species: c.raw.species,
-    creatininaMgDl: parseFloat(c.raw.creatinina),
-    sdmaMcgDl: parseFloat(c.raw.sdma ?? '') || undefined,
-    upcRatio: parseFloat(c.raw.upc ?? '') || undefined,
-    pressaoSistolicaMmhg: parseFloat(c.raw.pressao ?? '') || undefined,
-  }
-}
-
 test('AC21: a tela unificada exibe calcularTFG sem transformação (cão e gato, estágios 1 a 4, subestágios)', () => {
   const stagesSeen = new Set<string>()
   const protSeen = new Set<string | null>()
@@ -98,12 +117,12 @@ test('AC21: a tela unificada exibe calcularTFG sem transformação (cão e gato,
     const parsed = parseIrisForm(rawForm(c))
     assert.deepEqual(parsed.errors, {}, label)
     assert.ok(parsed.input, label)
-    // A leitura do formulário é a mesma do antigo TFGCalculator.
-    assert.deepEqual(parsed.input, legacyTfgInput(c), label)
+    // LAB-FIX-003 AC14: esperado literal do caso, não a fórmula do código.
+    assert.deepEqual(parsed.input, c.input, label)
 
     const view = buildIrisStagingView(parsed.input)
     // Mesmo objeto que o motor devolve para a mesma entrada: nada recalculado na tela.
-    assert.deepEqual(view.result, calcularTFG(legacyTfgInput(c)), label)
+    assert.deepEqual(view.result, calcularTFG(c.input), label)
     assert.equal(view.result.stage, c.stage, label)
     assert.equal(view.result.stageName, STAGE_NAMES[c.stage], label)
     assert.equal(view.result.creatininaRef, c.creatininaRef, label)
@@ -126,7 +145,7 @@ test('AC21: a tela unificada exibe calcularTFG sem transformação (cão e gato,
 
 test('AC21: o estágio exibido é o mesmo que o modelo ao vivo mostrava (maior entre creatinina e SDMA)', () => {
   for (const c of CASES) {
-    const input = legacyTfgInput(c)
+    const input = c.input
     const creat = getStageByCreatinine(input.creatininaMgDl, input.species)
     const sdma = input.sdmaMcgDl !== undefined ? getStageBySdma(input.sdmaMcgDl, input.species) : null
     const modelStage = sdma ? Math.max(creat, sdma) : creat
@@ -273,4 +292,49 @@ test('AC21: o componente renderiza os campos do resultado do motor diretamente',
   assert.match(source, /\{result\.stage\}/)
   // A tela não recalcula o estágio por conta própria.
   assert.doesNotMatch(source, /getStageByCreatinine|getStageBySdma|getProteinuriaSubstage|getHypertensionSubstage|Math\.max/)
+})
+
+// LAB-FIX-003 AC14 (TEST-005): limites da leitura do formulário em tabela literal; nada
+// recalculado com a fórmula do código.
+test('LAB-FIX-003 AC14b: tabela literal de limites da leitura do formulário', () => {
+  const base = { species: 'cao', creatinina: '2', sdma: '', upc: '', pressao: '' }
+  const creatinineCases: Array<[string, number | 'erro']> = [
+    ['0', 'erro'],
+    ['-2', 'erro'],
+    ['30.1', 'erro'],
+    ['30', 30],
+  ]
+  for (const [raw, expected] of creatinineCases) {
+    const parsed = parseIrisForm({ ...base, creatinina: raw })
+    if (expected === 'erro') {
+      assert.equal(parsed.input, null, `creatinina=${raw}`)
+      assert.deepEqual(parsed.errors, { creatinina: 'Creatinina inválida (0–30 mg/dL)' }, `creatinina=${raw}`)
+    } else {
+      assert.deepEqual(parsed.errors, {}, `creatinina=${raw}`)
+      assert.equal(parsed.input?.creatininaMgDl, expected, `creatinina=${raw}`)
+    }
+  }
+
+  for (const field of ['sdma', 'upc', 'pressao'] as const) {
+    for (const raw of ['0', '-1', '-0.2']) {
+      const parsed = parseIrisForm({ ...base, [field]: raw })
+      assert.equal(parsed.input, null, `${field}=${raw}`)
+      assert.deepEqual(parsed.errors, { [field]: 'Resultado não é válido' }, `${field}=${raw}`)
+    }
+  }
+
+  // Em branco: não avaliado (undefined), sem erro.
+  assert.deepEqual(parseIrisForm(base), {
+    input: { species: 'cao', creatininaMgDl: 2, sdmaMcgDl: undefined, upcRatio: undefined, pressaoSistolicaMmhg: undefined },
+    errors: {},
+  })
+})
+
+test('LAB-FIX-003 AC14c: por que o guarda importa — o motor classificaria 0 como normal', () => {
+  // Valores literais do motor (tfg-calculator.ts): com 0 o motor devolve "não proteinúrico"
+  // e "normotenso", um falso normal. A tela não pode chegar a esses valores com 0 digitado.
+  assert.equal(calcularTFG({ species: 'cao', creatininaMgDl: 2, upcRatio: 0 }).proteinuriaSubstage, 'nao-proteinurico')
+  assert.equal(calcularTFG({ species: 'cao', creatininaMgDl: 2, pressaoSistolicaMmhg: 0 }).hypertensionSubstage, 'normotenso')
+  assert.equal(parseIrisForm({ species: 'cao', creatinina: '2', sdma: '', upc: '0', pressao: '' }).input, null)
+  assert.equal(parseIrisForm({ species: 'cao', creatinina: '2', sdma: '', upc: '', pressao: '0' }).input, null)
 })

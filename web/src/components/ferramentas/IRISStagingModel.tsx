@@ -7,7 +7,7 @@
 // completo aberto para qualquer visitante, com o aviso de confirmação veterinária.
 // Página estática: sem sessão e sem cliente de dados. Especificação:
 // docs/ux/especificacao-contraste-e-field.md §5 e §7.
-import { Fragment, useRef, useState, type FormEvent } from 'react'
+import { Fragment, useEffect, useRef, useState, type FormEvent } from 'react'
 import { usePostHog } from 'posthog-js/react'
 import {
   AlertTriangle,
@@ -183,6 +183,18 @@ export function IRISStagingModel() {
   const [errors, setErrors] = useState<IrisFieldErrors>({})
   const [view, setView] = useState<IrisStagingView | null>(null)
   const [liveText, setLiveText] = useState('')
+  // Quadro pendente que repõe a região viva depois do envio (REL-FIX-012): cancelado ao
+  // invalidar, ao reenviar e ao desmontar, para não anunciar um resultado que já não existe.
+  const liveFrameRef = useRef<number | null>(null)
+
+  function cancelPendingLiveFrame() {
+    if (liveFrameRef.current !== null) {
+      cancelAnimationFrame(liveFrameRef.current)
+      liveFrameRef.current = null
+    }
+  }
+
+  useEffect(() => cancelPendingLiveFrame, [])
 
   const result = view?.result ?? null
   const meta = view ? STAGE_META[view.result.stage] : null
@@ -191,6 +203,7 @@ export function IRISStagingModel() {
 
   /** Resultado desatualizado: qualquer mudança de entrada esvazia o resultado e a região viva, em silêncio. */
   function invalidateResult() {
+    cancelPendingLiveFrame()
     setView(null)
     setLiveText('')
   }
@@ -232,8 +245,12 @@ export function IRISStagingModel() {
     const nextView = buildIrisStagingView(input)
     setView(nextView)
     // Esvazia e repreenche no quadro seguinte: um novo envio é anunciado mesmo com o mesmo texto.
+    cancelPendingLiveFrame()
     setLiveText('')
-    requestAnimationFrame(() => setLiveText(nextView.liveText))
+    liveFrameRef.current = requestAnimationFrame(() => {
+      liveFrameRef.current = null
+      setLiveText(nextView.liveText)
+    })
 
     // Rastreio de produto (PostHog). Ramo A (D1): só espécie e estágio; sem marca de bloqueio.
     if (posthog) {

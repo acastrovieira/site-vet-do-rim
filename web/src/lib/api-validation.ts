@@ -208,7 +208,7 @@ export function optionalNumber(
   field: string,
   min: number,
   max: number,
-  { integer = false } = {},
+  { integer = false, decimals }: { integer?: boolean; decimals?: number } = {},
 ) {
   if (value === null || value === undefined) return null
   if (
@@ -219,6 +219,12 @@ export function optionalNumber(
     (integer && !Number.isInteger(value))
   ) {
     throw new ApiValidationError(`${field} invalido`)
+  }
+  // LAB-FIX-011: casas decimais depois de tipo, faixa e inteiro (fora da faixa segue "invalido").
+  // A rota só vê o número já lido pelo JSON.parse, então a regra é numérica: o valor tem no
+  // máximo `decimals` casas se arredondá-lo a essa precisão não o altera. Sem ecoar o valor.
+  if (decimals !== undefined && Number(value.toFixed(decimals)) !== value) {
+    throw new ApiValidationError(`${field} aceita no maximo ${decimals} casas decimais`)
   }
   return value
 }

@@ -1,0 +1,313 @@
+schema: 1
+storyId: LAB-FIX-011
+story: 'LAB-FIX-011'
+title: 'Peso do paciente pela API: recusar a quarta casa decimal em vez de arredondar (REQ-LF-04, B-29)'
+verdict: PASS
+gate: PASS
+scope: technical
+iteration: 1
+status_reason: >-
+  PASS, com uma condição aberta (CI do PR). O diff de produção é o prometido: api-validation.ts ganha a opção
+  decimals em optionalNumber, com a checagem Number(value.toFixed(decimals)) !== value depois de tipo, finitude,
+  faixa e inteiro, num throw próprio; as duas rotas de /api/pets só ganham o import de PESO_PACIENTE e os
+  argumentos da chamada do peso (D3). O literal "Peso atual aceita no maximo 3 casas decimais" confere byte a byte
+  com a D2 (44 caracteres, só ASCII, sem acento de propósito). Refeito pelo @qa: com a produção de 567a51c e os
+  testes da cabeça reprovam exatamente 6 testes (AC1 201≠400, AC2 200≠400, AC4 de rota e três do helper); na
+  cabeça 1174/1174. Regra numérica exaustiva com script próprio sobre o helper real: 249.991 valores de 3 casas
+  aceitos, 2.249.910 valores de 4 casas na faixa recusados com a mensagem de casas, 0 divergências. 31 mutações
+  próprias: 29 mortas, 2 vivas equivalentes. optionalNumber sem decimals idêntico ao de 567a51c em 1.500.198
+  comparações. next build verde. lint, typecheck, test e check:migrations verdes. Nenhum achado bloqueia.
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-06T23:59:00Z'
+base: 567a51c
+head: 9676007
+branch: 'local/b29 (worktree wt-b29, não enviada)'
+commits_reviewed: >-
+  ed64c8f (story validada pelo @po), 5f95b2b (testes, vermelho), f508206 (correção: api-validation.ts +7/-1,
+  pets/route.ts +2/-1, pets/[id]/route.ts +2/-1), 9676007 (docs da story). Nenhum commit de teste do @qa: nenhuma
+  mutação viva é buraco de teste.
+story_status_transition: >-
+  [AUTO-DECISION] Status (InReview), ACs, escopo e tarefas não alterados: a missão limita o @qa à seção "QA Results" e
+  ao Change Log (motivo: instrução explícita). O orquestrador põe Done depois do merge.
+
+environment:
+  node: 'v22.23.5; web/node_modules do worktree, não alterado (nenhum npm install, nenhum playwright install).'
+  metodo_vermelho: >-
+    Checkout temporário, dentro do worktree, dos três arquivos de produção de 567a51c (git checkout 567a51c --
+    api-validation.ts pets/route.ts pets/[id]/route.ts), execução, e git checkout HEAD dos mesmos; git status --short
+    vazio depois (vermelho-status-depois.txt). O mesmo método, com os testes de 567a51c, mediu a cobertura da base.
+  copias_descartaveis: >-
+    Para comparar o comportamento antigo de optionalNumber: git show 567a51c:web/src/lib/api-validation.ts em
+    qa-b29/base/, com o import de security-telemetry.ts apontado para o arquivo do worktree (idêntico entre
+    567a51c e a cabeça, conferido com git diff --quiet).
+  cleanup: >-
+    git status --short do worktree vazio depois de cada etapa e antes do commit; web/.next gerado pelo build
+    removido (já era ignorado pelo git). Evidências só em qa-b29/.
+  evidencias: >-
+    /tmp/claude-0/s/414586641564/scratchpad/qa-b29/: cabeca-*.txt e cabeca-npm-test-2.txt (gate local),
+    vermelho-dois-arquivos.txt, vermelho-npm-test.txt, vermelho-status-*.txt, base-npm-test.txt, saida-regra.txt
+    (scripts/regra.mts), equivalencia.txt (scripts/equivalencia.mjs), regressao-sem-decimals.txt
+    (scripts/regressao.mts), literal.txt (scripts/literal.mts), mutacoes.txt (scripts/mutar.py),
+    escopo-e-nao-regressao.txt, modulo-puro.txt, build.txt, lcov-base-567a51c.txt, lcov-cabeca.txt,
+    lcov-api-cabeca.txt, lcov-vermelho-prod-antiga-testes-novos.txt.
+
+code_review:
+  escopo: >-
+    EXECUTADO: git diff --name-status 567a51c..9676007 dá exatamente a story (nova), api-validation.ts, as duas rotas,
+    api-validation-optional-number.test.ts (novo) e iter003-tutores-pets-routes.test.ts. git diff de supabase/,
+    web/src/lib/forms/, web/src/app/lab/, web/scripts/, web/tests/coverage-floor.json, docs/plano-conclusao-2026-12.md,
+    docs/STATUS.md e docs/qa/gates/ vazio.
+  diff_producao: >-
+    EXECUTADO, linha a linha. api-validation.ts: assinatura { integer = false, decimals }: { integer?: boolean;
+    decimals?: number } = {}; o bloco de tipo, finitude, faixa e inteiro intacto; depois dele, if (decimals !==
+    undefined && Number(value.toFixed(decimals)) !== value) throw new ApiValidationError(`${field} aceita no maximo
+    ${decimals} casas decimais`). Sem função nova. Rotas: import { PESO_PACIENTE } from '@/lib/forms/paciente-form'
+    e optionalNumber(body.peso_atual, 'Peso atual', PESO_PACIENTE.min, PESO_PACIENTE.max, { decimals:
+    PESO_PACIENTE.casas }); nada mais. As chamadas de idade (anos 0..40, meses 0..11, { integer: true }) intactas.
+  diff_proibido: >-
+    EXECUTADO: nas linhas + de web/src, nenhum console., recordSecurityEvent, logger, createServiceClient, .rpc(,
+    clinic_id ou authoriz. Nenhuma mensagem antiga mudou (as três linhas removidas de web/ são as duas chamadas do
+    peso e a assinatura antiga); nenhuma mensagem acentuada (B-40 é outra linha).
+  seguranca: >-
+    LIDO na cabeça: a validação do peso continua antes de createServiceClient e da RPC (os testes de recusa afirmam
+    serviceClientsCreated() === 0 e rpcCalls() vazio); o ApiValidationError vira 400 em badRequest sem registrar o
+    corpo (pets/route.ts:141; o PATCH no mesmo padrão). Autorização, tenancy por clinic_id, service role e RPCs fora
+    do diff. A mensagem não ecoa o valor (mutante Q22, que ecoa, é morto por 6 testes).
+  testes_antigos: >-
+    EXECUTADO: iter003-tutores-pets-routes.test.ts com 126 linhas adicionadas e 0 removidas (bloco novo entre o teste
+    do PATCH e o mapeamento de erros); api-handlers-* e paciente-form-peso fora do diff. Nenhum skip, only, timeout
+    ou retries.
+  fixtures: >-
+    EXECUTADO: nas linhas + de web/tests, só "Pet Sintetico" e UUIDs de SYNTHETIC; nenhum e-mail, CPF, telefone ou
+    nome real (grep em escopo-e-nao-regressao.txt). Pesos são números sintéticos.
+  modulo_paciente_form: >-
+    EXECUTADO: web/src/lib/forms/paciente-form.ts sem 'use client', sem window, document, navigator ou React; único
+    import ./decimal-input.ts, que não importa nada. Já era importado no servidor (lab/tutores/[id]/page.tsx,
+    lab/pacientes/[petId]/page.tsx, lib/lab/local-extraction/reviewed-result.ts). ESLint sem regra de import para
+    lib/forms. typecheck exit 0 e next build exit 0 com /api/pets e /api/pets/[id] como rotas dinâmicas.
+  coderabbit: 'NÃO EXECUTADO: a CLI só existe no WSL do dono; este ambiente é Linux sem WSL.'
+
+before_after:
+  producao_antiga: >-
+    EXECUTADO: produção de 567a51c com os testes da cabeça. Dois arquivos da story: reprovam 6 testes. Rota: AC1
+    (actual 201, expected 400), AC2 (actual 200, expected 400) e AC4 de rota. Helper: "decimals: 3 recusa a quarta
+    casa", "a mensagem de casas é gerada…" e a varredura de 4 casas. npm test da raiz: tests 1174, pass 1168,
+    fail 6. Passam AC3, AC5, AC6/AC7 e os testes de AC8, que são de regressão (o vermelho deles vem das mutações).
+  cabeca: 'EXECUTADO: npm test da raiz em 9676007, tests 1174, pass 1174, fail 0, duas vezes (cabeca-npm-test.txt e cabeca-npm-test-2.txt).'
+  base: 'EXECUTADO: produção e testes de 567a51c (checkout temporário, revertido): tests 1158, pass 1158.'
+
+literal_e_corpo:
+  literal: >-
+    EXECUTADO (literal.txt): a mensagem gerada pelo helper real com field 'Peso atual' e decimals 3 é "Peso atual
+    aceita no maximo 3 casas decimais", 44 caracteres, só ASCII (hex conferido), igual à D2 caractere a caractere.
+  corpo_400: >-
+    Provado pelos testes da rota com deepEqual em { ok: false, error: 'Peso atual aceita no maximo 3 casas
+    decimais', code: 'VALIDATION' } e { ok: false, error: 'Peso atual invalido', code: 'VALIDATION' }, status 400,
+    sem chamada de RPC e sem cliente service role, nas duas rotas. Mutantes Q17 (mensagem vira "invalido") e Q22
+    (mensagem ecoa o valor) mortos.
+
+regra_numerica:
+  metodo: >-
+    scripts/regra.mts importa o optionalNumber e o PESO_PACIENTE reais do worktree e chama como a rota chama. Valores
+    gerados como texto canônico e lidos por JSON.parse, como a rota recebe.
+  resultados:
+    - '3 casas, exaustivo de 0.010 a 250.000: 249.991 valores, 0 recusados.'
+    - >-
+      4 casas com a 4ª diferente de zero, exaustivo de 0.0001 a 250.0009: 2.250.009 valores, 0 aceitos; os 2.249.910
+      na faixa recebem a mensagem de casas; os 99 fora da faixa (0.0001 a 0.0099 e 250.0001 a 250.0009) recebem
+      "Peso atual invalido".
+    - 'Amostra aleatória (semente fixa) de 996.561 valores na faixa com 5 a 7 casas e alguma casa além da 3ª diferente de zero: 0 aceitos.'
+    - >-
+      Bordas: 249.9995 e 4.12499999999999 → casas; 250.0004, 250.0001, 0.0049, 1e-7, -0, 0, 0.001, 1e21,
+      Number.MAX_SAFE_INTEGER, NaN, Infinity, -Infinity, 5e-324, "4.5" e true → "Peso atual invalido"; 1, 14,
+      250, 0.01, 249.999, 4.125, 1.005, 8.675, 4.35, 12.345 → aceitos intactos; null → null.
+    - >-
+      Pelo JSON: NaN e Infinity não são JSON válido (JSON.parse lança, a rota devolve 400 "JSON invalido" antes de
+      validar o peso); 1e400 e -1e400 viram ±Infinity e 1e-400 vira 0, todos "Peso atual invalido"; -0 chega como
+      -0 e é recusado pela faixa. 4.1250000000000000001 vira 4.125 no parse e é aceito (limite do number, já
+      registrado pelo @po); 4.12500000000001 é recusado por casas.
+    - >-
+      Ordem: todo valor fora da faixa, com ou sem casas demais, recebe "Peso atual invalido"; nenhum valor fora da
+      faixa recebeu a mensagem de casas na varredura. Inteiro antes de casas: 7.5 com { integer: true, decimals: 0 }
+      dá "Idade em anos invalido" (teste do @dev; mutante Q14 morto).
+    - >-
+      Equivalência (equivalencia.txt): toFixed, Math.round(v * 1000) / 1000 e != comparados em 4.499.901 valores
+      (exaustivo 0.0100 a 250.0000 mais 2 milhões aleatórios na faixa): 0 divergências.
+  toFixed_fora_do_intervalo: >-
+    EXECUTADO: decimals -1 ou 101 → RangeError do toFixed (não é ApiValidationError, então a rota cairia no 500
+    genérico "Erro interno inesperado", com log só de safeErrorSummary, sem PII); decimals 2.5 ou NaN não quebram,
+    mas a mensagem sai "aceita no maximo 2.5 casas" / "NaN casas"; decimals 100 aceita 4.1255. Hoje é teórico: os
+    dois únicos chamadores com decimals passam PESO_PACIENTE.casas, constante as const igual a 3, travada por teste.
+    Ver INFO-LF11-01.
+
+nao_regressao:
+  comportamento_sem_decimals: >-
+    EXECUTADO (regressao-sem-decimals.txt): optionalNumber de 567a51c contra o da cabeça, sem decimals, em 6
+    configurações (peso sem opções, com {} e com undefined; idades com { integer: true }; { integer: false }) e
+    250.033 valores (pontuais, tipos não numéricos, 200 mil reais e 50 mil inteiros aleatórios): 1.500.198
+    comparações, 0 divergências no retorno, na classe e na mensagem do erro.
+  outros_chamadores: 'EXECUTADO: optionalNumber só tem as quatro chamadas de idade (sem diff) e as duas do peso em /api/pets.'
+
+mutations:
+  nota: >-
+    Script próprio (qa-b29/scripts/mutar.py), não o do @dev: troca textual exata com alvo único conferido (a
+    assinatura entra na âncora de M5 para não pegar optionalText), roda api-validation-optional-number,
+    iter003-tutores-pets-routes e paciente-form-peso, restaura; git status vazio no fim.
+  mortas:
+    - 'M1 POST sem { decimals }: 2 fail (AC1, AC4 de rota).'
+    - 'M2 PATCH sem { decimals }: 2 fail (AC2, AC4 de rota).'
+    - 'M3a/M3c POST/PATCH com decimals 2: 4 fail cada (AC1 ou AC2, AC3, AC4, AC5). M3b/M3d com 4: 2 fail cada.'
+    - 'M4 !== → ===: 13 fail.'
+    - 'M5 casas logo depois do tipo, antes da faixa: 3 fail (AC7 de rota e helper, integer antes de casas).'
+    - 'M6 checagem de casas apagada: 6 fail.'
+    - 'Q2 toFixed(decimals + 1) e Q3 toFixed(decimals - 1): 6 fail cada.'
+    - 'Q4 decimals !== undefined → decimals: 1 fail (mensagem com decimals 0).'
+    - 'Q5 a Q8 min literal 0 ou max literal 250.001, no POST e no PATCH separadamente: 1 fail cada (AC7: 0.001, 250.0001/250.0004).'
+    - 'Q9 a Q12 faixa mais estreita (min 0.02, max 249.999), POST e PATCH separadamente: 2 fail cada (AC3).'
+    - 'Q13 PATCH com min e max trocados: 4 fail.'
+    - 'Q14 casas antes do inteiro (depois da faixa): 1 fail.'
+    - 'Q16 mensagem com 3 fixo: 1 fail. Q21 toFixed(3) fixo: 1 fail.'
+    - 'Q17 mensagem de casas → invalido: 6 fail. Q18 arredonda e devolve em vez de recusar: 6 fail. Q22 mensagem ecoa o valor: 6 fail.'
+    - 'Q19 PESO_PACIENTE.casas = 4 na constante: 5 fail. Q20 PESO_PACIENTE.max = 300: 3 fail.'
+  vivas:
+    - >-
+      Q1 !== → !=: 0 fail. EQUIVALENTE: depois do typeof, value é number e Number(...) também; == e === coincidem
+      entre dois number (equivalencia.txt, 0 divergências).
+    - >-
+      Q15 Math.round(value * 10 ** decimals) / 10 ** decimals no lugar de toFixed (o M13 do @dev): 0 fail.
+      EQUIVALENTE no domínio do peso: as duas regras aceitam exatamente o double mais próximo de k/1000;
+      0 divergências em 4.499.901 valores. A story (Risco 1) dá as duas como válidas.
+  total: '31 mutações: 29 mortas, 2 vivas equivalentes. Nenhum buraco de teste; nenhum teste novo do @qa.'
+
+coverage:
+  cabeca: >-
+    EXECUTADO: src/lib/** 94,06/93,30/93,97 (piso 93/92/92); src/app/api/** 91,86/86,40/95,12 (piso 91/84/94),
+    21/21 carregados; "Piso de cobertura: OK".
+  base: 'EXECUTADO em 567a51c (produção e testes da base): src/lib/** 94,04/93,24/93,97; src/app/api/** 91,86/86,25/95,12. Bate com o @dev.'
+  funcoes_api: >-
+    lcov da cabeça: src/app/api/** com 41 funções, 39 executadas (95,12%, igual à base). pets/route.ts e
+    pets/[id]/route.ts com 2/2 funções na base e na cabeça; branches 28 e 39 na base e na cabeça (nenhum ramo
+    novo; executados 20 e 24 → 20 e 25). Linhas +1 em cada rota (o import). api-validation.ts: branches 87 → 92,
+    executados 74 → 81 (os ramos novos todos executados; dois antigos passaram a ser).
+
+seven_checks:
+  1_requisitos: 'OK. AC1 a AC12 provados por execução; AC13 depende da anotação no gate da LAB-FIX-001 depois do merge (ac13_fechamento).'
+  2_padroes: 'OK. Opção nova no mesmo formato de integer; mensagem sem acento como as irmãs; fonte única PESO_PACIENTE (D3).'
+  3_testes: 'OK. Vermelho antes/verde depois refeito; 29 de 31 mutações mortas, 2 equivalentes; regra numérica exaustiva confirmada fora da suíte.'
+  4_regressoes: 'OK. optionalNumber sem decimals idêntico (1,5 milhão de comparações); 1174/1174; testes antigos sem edição.'
+  5_desempenho: 'OK. Um toFixed por requisição com peso.'
+  6_seguranca: 'OK. Recusa antes do service role e da RPC; autorização, tenancy e RPCs fora do diff; nenhum log novo; valor não ecoado; fixtures sintéticas.'
+  7_documentacao: 'OK. File List bate com git diff --name-status; números do @dev (1174, 1168/6, cobertura antes e depois, 45 migrations) conferidos.'
+
+ac_trace:
+  AC1: 'PASS. "POST /api/pets com peso_atual 4.1255 → 400 … (AC1)": deepEqual do corpo, rpcCalls vazio, serviceClientsCreated 0. Vermelho em 567a51c (201). M1 morto.'
+  AC2: 'PASS. "PATCH /api/pets/[id] com peso_atual 4.1255 → 400 … (AC2)", idem com update_pet. Vermelho em 567a51c (200). M2 morto.'
+  AC3: 'PASS. "peso com até 3 casas, inclusive em formas textuais … (AC3)": 11 valores em corpo JSON cru (rawJsonRequest), POST e PATCH, p_payload.peso_atual igual ao número lido. M3a, M3c, Q9 a Q12 mortos.'
+  AC4: 'PASS. "peso com a quarta casa diferente de zero → 400 de casas … (AC4, AC12)": os 6 valores da AC, POST e PATCH, corpo exato, sem RPC, sem service role. Vermelho em 567a51c.'
+  AC5: 'PASS. "peso de até 3 casas com representação binária inexata … (AC5)" (4.35, 12.345, 1.005, 8.675 nas duas rotas) e varredura de 3 casas no helper. Varredura exaustiva do @qa: 0 recusados.'
+  AC6: 'PASS. "peso como texto segue \"Peso atual invalido\" … (AC6, AC7)": "4.5" nas duas rotas com o literal antigo.'
+  AC7: 'PASS. Mesmo teste: 0, -1, 0.001, 1e21, 0.0049, 250.0001, 250.0004, 1e-7 → "Peso atual invalido" nas duas rotas; null aceito (POST grava null, PATCH limpa). M5, Q5 a Q8 mortos.'
+  AC8: 'PASS. Testes "sem decimals: comportamento de antes", "com integer segue igual", "PESO_PACIENTE fica fixo"; comparação de comportamento do @qa sem divergência; testes antigos sem edição; diff sem lib/forms, app/lab, supabase. Q19, Q20 mortos.'
+  AC9: 'PASS. Refeito: 6 testes reprovam com a produção de 567a51c (AC1 e AC2 pelo status), 1174/1174 na cabeça.'
+  AC10: 'PASS. lint, typecheck, test, check:migrations exit 0; piso respeitado; nenhuma função nem ramo novo nas rotas (lcov); ramos novos do helper executados.'
+  AC11: 'PASS. M1 a M6 refeitas por script próprio, todas mortas; mais 25 do @qa; M13 do @dev (Q15) confirmado equivalente.'
+  AC12: 'PASS. Mensagem sem o valor (asserção de não eco nas duas rotas e no helper; Q22 morto); fixtures sintéticas.'
+  AC13: >-
+    PASS condicionado ao merge. D1 (caminho 1) consta na "Validação do @po". O fechamento do REQ-LF-04 no gate da
+    LAB-FIX-001 não foi escrito aqui (a missão proíbe editar aquele gate antes do merge); o texto está em
+    ac13_fechamento para o orquestrador.
+
+ac13_fechamento:
+  gate: 'docs/qa/gates/LAB-FIX-001-peso-do-paciente.yml'
+  onde: 'findings[id: REQ-LF-04] (low, requirements), linha 149'
+  quando: 'Depois do merge da LAB-FIX-011 com o CI do PR verde (COND-LF11-01).'
+  anotacao: >-
+    status: resolved
+    closed_by: 'LAB-FIX-011 (B-29, merge <sha>; gate
+    docs/qa/gates/LAB-FIX-011-peso-da-api-recusa-a-quarta-casa-decimal.yml, PASS)'
+    closed_note: >-
+      Decisão do @po (D1 da LAB-FIX-011): recusar na rota, sem migration. POST /api/pets e PATCH /api/pets/[id]
+      chamam optionalNumber(…, PESO_PACIENTE.min, PESO_PACIENTE.max, { decimals: PESO_PACIENTE.casas }); peso com
+      mais de 3 casas, dentro da faixa, recebe 400 { ok: false, error: "Peso atual aceita no maximo 3 casas
+      decimais", code: "VALIDATION" }, sem chamar a RPC; fora da faixa segue "Peso atual invalido". Regra numérica
+      Number(v.toFixed(3)) === v, conferida exaustivamente pelo @qa (todos os valores de 3 casas de 0.010 a 250.000
+      aceitos; todos os de 4 casas na faixa recusados). Resíduo aceito (D5): as RPCs create_pet/update_pet
+      continuam sem limite de casas e o banco ainda arredondaria um chamador que pulasse a rota; hoje só service_role
+      tem EXECUTE e a rota é a única porta.
+
+issues:
+  - id: INFO-LF11-01
+    severity: low
+    category: code
+    owner: '@dev'
+    blocking: false
+    status: accepted
+    finding: >-
+      optionalNumber não valida a própria opção decimals. Com valor fora de 0..100 o toFixed lança RangeError, que
+      não é ApiValidationError e viraria 500 genérico na rota; com valor não inteiro ou NaN a mensagem sai "2.5
+      casas" / "NaN casas". Medido em saida-regra.txt. Não alcançável hoje: os dois chamadores passam
+      PESO_PACIENTE.casas (3, as const, travado por teste).
+    suggested_action: >-
+      Nenhuma nesta story. Se o helper ganhar chamador com decimals vindo de configuração ou de dado, validar a opção
+      (Number.isInteger e 0..100) ou estreitar o tipo, numa story própria.
+  - id: INFO-LF11-02
+    severity: info
+    category: tests
+    owner: '@qa'
+    blocking: false
+    status: accepted
+    finding: 'Dois mutantes vivos, ambos equivalentes: != no lugar de !== e Math.round no lugar de toFixed (0 divergências em 4,5 milhões de valores).'
+    suggested_action: 'Nenhuma.'
+  - id: INFO-LF11-03
+    severity: info
+    category: tests
+    owner: '@dev'
+    blocking: false
+    status: accepted
+    finding: >-
+      A varredura de 4 casas da suíte cobre 0.0101 a 10.0000 e 240.0001 a 250.0000 (cerca de 180 mil valores), não a
+      faixa inteira; declarado pelo @dev para manter o teste rápido. A varredura exaustiva do @qa (2.249.910 valores
+      na faixa) fecha a lacuna como evidência; a suíte não precisa crescer.
+    suggested_action: 'Nenhuma.'
+  - id: INFO-LF11-04
+    severity: info
+    category: requirements
+    owner: '@po'
+    blocking: false
+    status: accepted
+    finding: >-
+      Formulário e API seguem diferentes na forma e na ordem: a tela conta casas no texto ("4,1250" recusado) e
+      checa casas antes da faixa; a API vê o número (4.1250 chega como 4.125 e é aceito) e checa a faixa antes. E o
+      resíduo D5 (RPC sem limite de casas). Ambos aceitos por escrito pelo @po (Risco 4 e D5).
+    suggested_action: 'Nenhuma nesta story.'
+  - id: COND-LF11-01
+    severity: info
+    category: ci
+    owner: '@devops'
+    blocking: false
+    status: open
+    finding: >-
+      CI do PR não rodou (sem push). Regra de merge: os jobs do PR verdes na primeira tentativa, com npm test (piso de
+      cobertura incluído: src/lib/** 93/92/92 e src/app/api/** 91/84/94, 21/21 rotas) passando; falha ou repetição em
+      api-validation-optional-number.test.ts ou iter003-tutores-pets-routes.test.ts bloqueia.
+    suggested_action: 'Push e PR pelo @devops; conferir o CI antes do merge; depois, a anotação de ac13_fechamento.'
+
+gates_rerun_by_qa:
+  lint: 'npm run lint (raiz): exit 0.'
+  typecheck: 'npm run typecheck (raiz): exit 0.'
+  test: >-
+    npm test (raiz) em 9676007: exit 0, tests 1174, pass 1174, fail 0; src/lib/** 94.06/93.30/93.97,
+    src/app/api/** 91.86/86.40/95.12 (21/21); "Piso de cobertura: OK".
+  check_migrations: 'npm run check:migrations: exit 0, "Migration integrity PASS: 45 active file(s), SHA-256 raw bytes, 7 disclosed transition(s)."'
+  build: 'npm run build (web/, Next.js 16.4.5 Turbopack): exit 0, "Compiled successfully", sem aviso; 22 s. web/.next removido depois.'
+
+not_executed:
+  - 'Comportamento contra banco real (a recusa acontece antes da RPC; nenhum banco usado).'
+  - 'Existência de cliente externo que mande mais de 3 casas (exige logs de produção; invariante 6).'
+  - 'check:predeploy, E2E e CI do PR (sem push; COND-LF11-01).'
+  - 'Script de mutação do @dev: não usado como evidência (mutações refeitas por script próprio).'
+  - 'CodeRabbit (CLI só no WSL do dono), diagnóstico SYNAPSE e checklist-runner anexados ao pedido: fora da missão do gate, não executados.'
+
+next_steps:
+  - '@devops: push, PR e CI (COND-LF11-01).'
+  - 'Depois do merge: orquestrador muda o Status para Done, atualiza B-29 no plano e no STATUS.md, e anota o fechamento do REQ-LF-04 no gate da LAB-FIX-001 com o texto de ac13_fechamento.'

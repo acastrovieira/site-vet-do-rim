@@ -247,3 +247,19 @@ not_executed:
 next_steps:
   - '@devops: push, PR e CI (COND-LF10-01).'
   - 'Depois do merge: orquestrador muda o Status, atualiza B-28 (e cria B-49) no plano e no STATUS.md, e fecha REQ-LF3-01 e TEST-LF3-02 no gate da LAB-FIX-003 (INFO-LF10-05).'
+
+post_merge:
+  data: '2026-12-06'
+  registrado_por: 'orquestrador (@devops), depois do merge'
+  pr: 72
+  merge: '567a51c'
+  ci_do_pr: >-
+    run `47700955822` (`pull_request`, cabeça `86d561c`, tentativa 1): 12 jobs success e 1 skipped; "Quality Gates" com 1158 testes, `src/lib/**` 94.04%, 93.24% e 93.97% contra o piso 93/92/92 e `src/app/api/**` 91.86%, 86.25% e 95.12% contra 91/84/94, "Piso de cobertura: OK."; "E2E Public" 178 passed e 4 skipped, os três "E2E Smoke" 3 passed cada, sem teste instável nem repetido; nenhum artefato `playwright-*`
+  ci_do_main: >-
+    run `47701646746` (`push`, `main` em `567a51c`, tentativa 1): 12 jobs success e 1 skipped; "E2E Public" 178 passed e 4 skipped, os três "E2E Smoke" 3 passed cada, sem teste instável nem repetido; Vercel "Deployment has completed".
+  COND-LF10-01: 'Cumprida: CI do PR verde na primeira tentativa, com o piso de cobertura, sem teste instável nem repetido.'
+  INFO-LF10-05: 'Feito: bloco closure_lab_fix_010 no gate da LAB-FIX-003.'
+  nota: >-
+    PR #72 mesclado no sha conferido (86d561c). O filtro de período depois do limite de 200 laudos virou a linha B-49
+    do plano. A mensagem continua aparecendo como JSON cru na ficha até a B-41.
+

@@ -1,6 +1,6 @@
 # LAB-FIX-011 — Peso do paciente pela API: recusar a quarta casa decimal em vez de arredondar (REQ-LF-04)
 
-**Status:** Ready (2026-12-06; validada pelo `@po`, GO 9/10, caminho 1)
+**Status:** InReview (2026-12-06; implementada pelo `@dev`, caminho 1; aguarda o gate do `@qa`)
 **Tipo:** correção de validação (SDC) · **Data:** 2026-12-06 · **Validação:** `@po` (Pax), GO 9/10, decisões D1 a D5 em "Validação do @po"
 **Origem:** item **B-29** de `docs/plano-conclusao-2026-12.md:89` ("Peso do paciente pela API, REQ-LF-04 do gate da `LAB-FIX-001`: rotas (`api/pets`, `api/pets/[id]`) e RPCs aceitam qualquer número de casas e o banco arredonda (4.1255 vira 4.126); pelo formulário não acontece. `@po` decide entre recusar a 4ª casa na rota (`optionalNumber` com opção de casas; sem migration), na RPC (migration nova, `@data-engineer`) ou aceitar por escrito"; critério do plano: "Decisão registrada; se recusar, teste que falha antes e passa depois no POST e no PATCH"). Achado REQ-LF-04 em `docs/qa/gates/LAB-FIX-001-peso-do-paciente.yml:149-160` (severity low, category requirements, "Afeta só cliente que chama a API direto. O AC3 fala só de faixa, então não é violação de AC"; recomendação: "Story futura (@po decide)").
 **Executor:** @dev (caminho 1) · **Gate:** @qa · **Estimativa:** P, 0,25 dia (caminho 1). Sem banco, sem migration, sem mudança de tela. Os caminhos 2 e 3 estão custeados na tabela.
@@ -141,13 +141,13 @@ Quem lê a mensagem: na aplicação, ninguém. O formulário de cadastro trata q
 
 ## Tarefas
 
-- [ ] **1. Helper.** Em `web/src/lib/api-validation.ts:206-224`, acrescentar `decimals` às opções de `optionalNumber` (`{ integer = false, decimals }: { integer?: boolean; decimals?: number } = {}`) e a checagem `Number(value.toFixed(decimals)) === value` **depois** da faixa e do inteiro, num `throw` separado do atual; mensagem `` `${field} aceita no maximo ${decimals} casas decimais` `` (AC1, AC4, AC5, AC7, AC8).
-- [ ] **2. Rotas.** `pets/route.ts:72` e `pets/[id]/route.ts:106`: importar `PESO_PACIENTE` de `@/lib/forms/paciente-form` e chamar `optionalNumber(body.peso_atual, 'Peso atual', PESO_PACIENTE.min, PESO_PACIENTE.max, { decimals: PESO_PACIENTE.casas })` (D3). Nenhuma função nem ramo novo (AC10).
-- [ ] **3. Testes de rota.** Em `web/tests/unit/iter003-tutores-pets-routes.test.ts` (já tem `petBody`, `jsonRequest` e o fake de RPC): casos de AC1 a AC7 para POST e PATCH, verificando também que a RPC não é chamada nas recusas e recebe o número intacto nas aceitações.
-- [ ] **4. Teste do helper.** Teste direto de `optionalNumber` com e sem `decimals` (AC8, AC5, AC7), em arquivo novo em `web/tests/unit/` (hoje nenhum teste importa `optionalNumber` diretamente), mais o teste que fixa `PESO_PACIENTE` (AC8).
-- [ ] **5. Falha antes, passa depois** (AC9) e **mutações** (AC11), registradas no Dev Agent Record.
-- [ ] **6. Gate** (AC10): `npm run lint`, `npm run typecheck`, `npm test`, `npm run check:migrations`, da raiz; conferir o piso de cobertura.
-- [ ] **7. Story.** Marcar checkboxes, File List, Change Log; o `@qa` fecha o REQ-LF-04 no gate (AC13).
+- [x] **1. Helper.** Em `web/src/lib/api-validation.ts:206-224`, acrescentar `decimals` às opções de `optionalNumber` (`{ integer = false, decimals }: { integer?: boolean; decimals?: number } = {}`) e a checagem `Number(value.toFixed(decimals)) === value` **depois** da faixa e do inteiro, num `throw` separado do atual; mensagem `` `${field} aceita no maximo ${decimals} casas decimais` `` (AC1, AC4, AC5, AC7, AC8).
+- [x] **2. Rotas.** `pets/route.ts:72` e `pets/[id]/route.ts:106`: importar `PESO_PACIENTE` de `@/lib/forms/paciente-form` e chamar `optionalNumber(body.peso_atual, 'Peso atual', PESO_PACIENTE.min, PESO_PACIENTE.max, { decimals: PESO_PACIENTE.casas })` (D3). Nenhuma função nem ramo novo (AC10).
+- [x] **3. Testes de rota.** Em `web/tests/unit/iter003-tutores-pets-routes.test.ts` (já tem `petBody`, `jsonRequest` e o fake de RPC): casos de AC1 a AC7 para POST e PATCH, verificando também que a RPC não é chamada nas recusas e recebe o número intacto nas aceitações.
+- [x] **4. Teste do helper.** Teste direto de `optionalNumber` com e sem `decimals` (AC8, AC5, AC7), em arquivo novo em `web/tests/unit/` (hoje nenhum teste importa `optionalNumber` diretamente), mais o teste que fixa `PESO_PACIENTE` (AC8).
+- [x] **5. Falha antes, passa depois** (AC9) e **mutações** (AC11), registradas no Dev Agent Record.
+- [x] **6. Gate** (AC10): `npm run lint`, `npm run typecheck`, `npm test`, `npm run check:migrations`, da raiz; conferir o piso de cobertura.
+- [x] **7. Story.** Marcar checkboxes, File List, Change Log; o `@qa` fecha o REQ-LF-04 no gate (AC13).
 
 ## O que muda se a decisão for outra
 
@@ -223,16 +223,93 @@ Nenhuma linha nova é proposta (nenhum outro campo tem o problema). Se o `@po` e
 
 | Arquivo | Mudança |
 |---|---|
-| `docs/stories/LAB-FIX-011.peso-da-api-recusa-a-quarta-casa-decimal.md` | Esta story (`@sm`) |
-| `web/src/lib/api-validation.ts` | (`@dev`, caminho 1) `optionalNumber` com opção `decimals` |
-| `web/src/app/api/pets/route.ts` | (`@dev`) `{ decimals: 3 }` no peso (`:72`) |
-| `web/src/app/api/pets/[id]/route.ts` | (`@dev`) `{ decimals: 3 }` no peso (`:106`) |
-| `web/tests/unit/iter003-tutores-pets-routes.test.ts` | (`@dev`) casos de AC1 a AC7 para POST e PATCH |
-| `web/tests/unit/` (arquivo novo) | (`@dev`) teste do helper com e sem `decimals` e teste que fixa `PESO_PACIENTE` |
+| `docs/stories/LAB-FIX-011.peso-da-api-recusa-a-quarta-casa-decimal.md` | Esta story (`@sm`, `@po`; `@dev`: tarefas, File List, Dev Agent Record, Change Log, status) |
+| `web/src/lib/api-validation.ts` | (`@dev`) `optionalNumber` com a opção `decimals`, checada depois de tipo, faixa e inteiro |
+| `web/src/app/api/pets/route.ts` | (`@dev`) import de `PESO_PACIENTE`; peso com `PESO_PACIENTE.min`, `PESO_PACIENTE.max` e `{ decimals: PESO_PACIENTE.casas }` |
+| `web/src/app/api/pets/[id]/route.ts` | (`@dev`) idem, no PATCH |
+| `web/tests/unit/iter003-tutores-pets-routes.test.ts` | (`@dev`) 6 testes novos (AC1 a AC7, POST e PATCH, corpo JSON cru); nenhum teste existente editado |
+| `web/tests/unit/api-validation-optional-number.test.ts` | (`@dev`, novo) 10 testes diretos de `optionalNumber` com e sem `decimals`, varreduras de 3 e 4 casas e o teste que fixa `PESO_PACIENTE` |
 | `docs/qa/gates/LAB-FIX-001-peso-do-paciente.yml` | (`@qa`) `closed_…` do REQ-LF-04 depois do gate; não tocado pelo `@dev` |
-| `docs/plano-conclusao-2026-12.md` | (`@po`/`@devops`, depois da decisão) linha B-29 |
+| `docs/plano-conclusao-2026-12.md` | (`@po`/`@devops`, depois da decisão) linha B-29; não tocado pelo `@dev` |
 
-Não tocados: `web/src/lib/forms/`, `web/src/app/lab/`, `supabase/`.
+Não tocados: `web/src/lib/forms/`, `web/src/app/lab/`, `supabase/`, `web/scripts/`, `web/tests/coverage-floor.json`.
+
+## Dev Agent Record (Dex, @dev, 2026-12-06)
+
+Árvore: worktree `local/b29`, base `ed64c8f` (story validada sobre `567a51c`). Commits: `5f95b2b` (testes, vermelho) e `f508206` (correção). Saídas guardadas fora do repositório em `/tmp/claude-0/s/414586641564/scratchpad/dev-b29/` (`antes-*`, `vermelho-*`, `verde-*`, `depois-*`, `mutacoes.txt`, `scripts/mutar.py`).
+
+### O que foi feito
+
+- `optionalNumber(value, field, min, max, { integer = false, decimals }: { integer?: boolean; decimals?: number } = {})`: o bloco de tipo, finitude, faixa e inteiro ficou igual; depois dele, um `if (decimals !== undefined && Number(value.toFixed(decimals)) !== value)` lança `ApiValidationError(\`${field} aceita no maximo ${decimals} casas decimais\`)`. Sem função auxiliar nova; sem `decimals`, nenhum caminho muda.
+- Rotas: só o import de `PESO_PACIENTE` (`@/lib/forms/paciente-form`) e os argumentos da chamada do peso (`PESO_PACIENTE.min`, `PESO_PACIENTE.max`, `{ decimals: PESO_PACIENTE.casas }`). Nenhuma função nem ramo novo em `src/app/api/**`.
+- Testes de rota com corpo JSON cru (`rawJsonRequest`, auxiliar local do arquivo de teste), para que `4.1000`, `4.1250`, `4.125e0`, `41.25e-1`, `1e-2`, `4.1255e0`, `1e21` e `1e-7` cheguem à rota na forma textual. Cada caso roda no POST e no PATCH; nas recusas confere corpo exato, ausência do valor na resposta, nenhuma chamada de RPC e nenhum cliente service role criado; nas aceitações confere que a RPC recebe em `p_payload.peso_atual` o número como o `JSON.parse` o leu.
+- Teste do helper: com e sem `decimals`, `integer` antes das casas, mensagem gerada com campo e casas pedidos (`decimals` 0, 1 e 4), AC5 com `4.35`, `12.345`, `1.005`, `8.675` (e `0.1`, `0.3`, `2.675`, `1.255`, `10.005`), varredura de todos os 249.991 valores de 3 casas de `0.010` a `250.000` (0 recusados) e varredura dos valores de 4 casas com a 4ª diferente de zero de `0.0101` a `10.0000` e de `240.0001` a `250.0000` (0 aceitos, todos com a mensagem de casas). A varredura de 4 casas cobre só essas duas faixas (≈ 180 mil valores), não as 2.249.910 da bateria do `@po`, para manter o teste rápido.
+
+### Antes e depois (AC9)
+
+| AC | Teste | Antes (`5f95b2b`, sem a correção) | Depois (`f508206`) |
+|---|---|---|---|
+| AC1 | `POST /api/pets com peso_atual 4.1255 → 400 … (LAB-FIX-011 AC1)` | reprova (`201 !== 400`: a rota aceita e chama `create_pet`) | passa |
+| AC2 | `PATCH /api/pets/[id] com peso_atual 4.1255 → 400 … (LAB-FIX-011 AC2)` | reprova (200: a rota aceita e chama `update_pet`) | passa |
+| AC3 | `peso com até 3 casas, inclusive em formas textuais … (AC3)`; helper `decimals: 3 aceita até 3 casas …` | passa (regressão; provas = M3a, M3c, M3e, M4) | passa |
+| AC4, AC12 | `peso com a quarta casa diferente de zero → 400 de casas … (AC4, AC12)`; helper `decimals: 3 recusa a quarta casa …` e varredura de 4 casas | reprovam | passam |
+| AC5 | `peso de até 3 casas com representação binária inexata … (AC5)`; helper AC5 pontual e varredura de 3 casas | passam (regressão; provas = M3a, M3c, M3e, M4) | passam |
+| AC6, AC7 | `peso como texto segue "Peso atual invalido"; fora da faixa … (AC6, AC7)`; helper `ordem: tipo e finitude, faixa, inteiro, casas …` | passam (regressão; provas = M5, M11, M12) | passam |
+| AC8 | helper `PESO_PACIENTE fica fixo …`, `sem decimals: comportamento de antes …`, `com integer segue igual …`; testes existentes de `iter003-tutores-pets-routes` e `api-handlers-*` sem edição | passam (provas = M8, M10, M14) | passam |
+
+`npm test` da raiz com os testes novos e sem a correção (`vermelho-npm-test.txt`): 1174 testes, 1168 passam, 6 reprovam (AC1, AC2, AC4 de rota; recusa de 4ª casa, mensagem gerada e varredura de 4 casas do helper). Depois: 1174/1174. Antes dos testes novos: 1158/1158.
+
+### Mutações (AC11)
+
+Cada uma aplicada por script sobre a árvore da correção, três arquivos de teste rodados (`api-validation-optional-number`, `iter003-tutores-pets-routes`, `paciente-form-peso`) e o arquivo restaurado; `git status` só com a correção depois. Registro completo com os testes que falharam: `dev-b29/mutacoes.txt`.
+
+| Mut. | Aplicada como | Resultado | Morta por (exemplos) |
+|---|---|---|---|
+| M1 | POST sem `{ decimals: PESO_PACIENTE.casas }` | morta | AC1, AC4 de rota |
+| M2 | PATCH sem `{ decimals: … }` | morta | AC2, AC4 de rota |
+| M3a / M3b | POST com `decimals: 2` / `4` | mortas | AC1, AC3, AC4, AC5 / AC1, AC4 |
+| M3c / M3d | PATCH com `decimals: 2` / `4` | mortas | AC2, AC3, AC4, AC5 / AC2, AC4 |
+| M3e / M3f | helper com `toFixed(decimals - 1)` / `toFixed(decimals + 1)` | mortas | AC3, AC5 e varredura de 3 casas / AC1, AC2, AC4 e varredura de 4 casas |
+| M4 | `!==` → `===` | morta | 13 testes, inclusive os existentes `POST /api/pets chama create_pet` e o de erros das RPCs |
+| M5 | casas checadas logo depois do tipo, antes da faixa | morta | AC7 de rota e helper (`0.0049` etc. passam a dar a mensagem de casas), `integer` antes das casas |
+| M6 | checagem de casas apagada | morta | AC1, AC2, AC4 |
+| M7 (extra) | mensagem de casas trocada por `invalido` | morta | AC1, AC2, AC4 |
+| M8 (extra) | `decimals !== undefined &&` → `decimals &&` | morta | mensagem com `decimals: 0` |
+| M9 (extra) | `toFixed(3)` fixo no helper | morta | mensagem com `decimals` 1 e 4 |
+| M10 (extra) | `PESO_PACIENTE.casas` = 4 na constante | morta | teste que fixa a constante, AC1, AC2, AC4 e `paciente-form-peso` |
+| M11 (extra) | POST com `min` literal `0` | morta | AC7 (`0.001`) |
+| M12 (extra) | PATCH com `max` literal `250.001` | morta | AC7 (`250.0004`/`250.0001`) |
+| M14 (extra) | casas antes do inteiro | morta | helper `integer` antes das casas |
+| M13 (extra) | `Math.round(value * 10 ** decimals) / 10 ** decimals !== value` no lugar de `toFixed` | **viva, equivalente declarada** | a story (Risco 1) dá essa regra como alternativa válida; as duas varreduras passam com ela, então nenhum teste deve distingui-las no domínio do peso |
+
+### Gate local (raiz do worktree, depois da correção)
+
+| Comando | Resultado |
+|---|---|
+| `npm run lint` | verde |
+| `npm run typecheck` | verde |
+| `npm test` | 1174 testes, 1174 passam, piso OK |
+| `npm run check:migrations` | `Migration integrity PASS: 45 active file(s)` |
+
+| Escopo (linhas / branches / funções) | Antes (`ed64c8f`) | Depois (`f508206`) | Piso |
+|---|---|---|---|
+| `src/lib/**` | 94,04 / 93,24 / 93,97 | 94,06 / 93,30 / 93,97 | 93 / 92 / 92 |
+| `src/app/api/**` (21/21 rotas) | 91,86 / 86,25 / 95,12 | 91,86 / 86,40 / 95,12 | 91 / 84 / 94 |
+
+`api-validation.ts`: 93,01 / 85,06 / 94,12 antes (as linhas 221-222, o `throw` de `invalido` de `optionalNumber`, não eram executadas por nenhum teste) e 94,04 / 88,04 / 94,12 depois.
+
+### Decisões e desvios
+
+- Regra `Number(value.toFixed(decimals)) !== value`, como a story fixa; confirmada pelas varreduras.
+- Ramo novo só no helper. A expressão `decimals !== undefined && …` tem os três caminhos exercitados (sem `decimals`; com e valor aceito; com e valor recusado).
+- Nenhum desvio de AC. A varredura de 4 casas do teste é parcial (ver acima); a exaustiva fica como evidência do `@po`.
+- CodeRabbit não foi rodado: a skill depende de WSL, que não existe neste ambiente.
+
+### Não conferido
+
+- Comportamento contra banco real (nenhum banco usado; a recusa acontece antes da RPC).
+- Existência de cliente externo que mande mais de 3 casas (exige logs de produção).
+- CI do PR: só o gate local.
 
 ## Change Log
 
@@ -240,3 +317,4 @@ Não tocados: `web/src/lib/forms/`, `web/src/app/lab/`, `supabase/`.
 |---|---|---|---|
 | 2026-12-06 | 0.1 | Rascunho a partir do item B-29 do plano (REQ-LF-04): levantamento do caminho do peso, tabela das três opções, recomendação pelo caminho 1, ACs, riscos e decisões D1 a D5 | River (@sm) |
 | 2026-12-06 | 0.2 | Validação do `@po`: **GO 9/10**, status Ready. D1 caminho 1 (rota); D2 literal `Peso atual aceita no maximo 3 casas decimais`, sem acento, ordem tipo/faixa/inteiro/casas; D3 rotas leem `PESO_PACIENTE` (módulo puro, conferido) com teste que fixa a constante; D4 nenhum outro campo; D5 resíduo aceito, sem B-52. Correções: "impresso no laudo" não se confirma (peso só exibido e copiado para `peso_kg`, sem leitor); linhas `api-validation.ts:215` e `:219`, `paciente-form.ts:30-36`; "só a rota chama as RPCs" conferido (incluindo `parse-laudo` e scripts). ACs: AC3/AC4 com corpo JSON cru, `249.999`/`249.9995` nas bordas, AC7 com `250.0004`, `1e-7`, `0.001`, `1e21`; AC10 sem ramo novo nas rotas e cobertura antes/depois; bateria numérica com varredura exaustiva (0 erros) | Pax (@po) |
+| 2026-12-06 | 0.3 | Implementação (caminho 1): `optionalNumber` com `decimals`, rotas lendo `PESO_PACIENTE`, 16 testes novos (vermelho em `5f95b2b`, verde em `f508206`), 18 mutações mortas (M1 a M12 e M14, com M3 em seis variantes) e 1 equivalente declarada (M13), gate local verde; status InReview | Dex (@dev) |

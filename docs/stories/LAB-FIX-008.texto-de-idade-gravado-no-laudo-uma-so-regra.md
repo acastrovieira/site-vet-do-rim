@@ -412,3 +412,41 @@ A execução "antes 3" deu números menores que as duas anteriores na mesma árv
 | 2026-12-06 | 0.1 | Rascunho criado a partir do B-19. Status: Draft | @sm (River) |
 | 2026-12-06 | 0.2 | Validada: GO 8/10, Status Ready. D0 a D7 (fazer pequeno; delega a `formatIdadePaciente`; `''` para ausente e 0 e 0; em `reviewed-result.ts`; 0,25 d; AC do dono removido). Busca própria confirma: nenhum leitor de `paciente.idade`. ACs reescritos (tabela literal, caso nulo como guarda de contrato, M1 a M8, dois tempos); risco do hash de idempotência acrescentado | @po (Pax) |
 | 2026-12-06 | 0.3 | Implementada: `idadeParaLaudo` em `reviewed-result.ts`, `formatAge` removida das duas rotas; 13 casos da função, guardrail e 6 casos de rota; dois tempos registrados; M1 a M8 mortas; 1076 → 1098 testes. Status: InReview | @dev (Dex) |
+
+## QA Results
+
+### Review Date: 2026-12-06
+
+### Reviewed By: Quinn (@qa)
+
+**Decisão: PASS.** Base `91ee2e1`, cabeça `dff93bb`, branch `local/b19`. Tudo refeito pelo @qa de forma independente, em cópias descartáveis fora do repositório (`qa-b19/base`, `qa-b19/head`); o worktree ficou limpo.
+
+**Executado**
+
+- **Diff de produção.** `git diff --numstat 91ee2e1`: rotas +2/-9 e +2/-8, só import, remoção de `formatAge` e linha `age:`; `reviewed-result.ts` +12 (import relativo e `idadeParaLaudo`). `git diff 91ee2e1 -- supabase` com 0 bytes. Nenhum `as any`, `@ts-`, `console.`, `.only`, `skip` no diff.
+- **Antes/depois.** Na produção de `91ee2e1` com os testes novos: o arquivo da função falha ao carregar (export inexistente); nas duas rotas (a) reprova com `'0 anos e 4 meses'` e (b) com `'1 ano e 0 meses'`; (c) passa (guarda de contrato). Na cabeça, os 94 testes dos três arquivos passam.
+- **Promessa central.** Sonda de 33 pares (anos {null, 0, 1, 2, 7, 20} × meses {null, 0, 1, 5, 11}, mais 3 com `undefined`): `idadeParaLaudo` igual a `formatIdadePaciente ?? ''` em 33 de 33.
+- **Mutações do @qa (14).** 11 mortas: `(anos, null)` nas duas rotas; `?? 0` nas duas rotas e `formatIdadePaciente` direto com `?? ''` local nas duas rotas (só o guardrail pega, como a D1 quer); vírgula no lugar de " e "; idade lida do corpo da requisição nas duas rotas; chamada dupla; meses ignorados. 3 vivas, todas equivalentes: `||` no lugar de `??`, `.trim()`, `.toLowerCase()`.
+- **Corpo da requisição.** Os parsers das duas rotas recusam corpo com `idade_anos`, `idade` ou `paciente` ("JSON contem campos nao permitidos").
+- **Gate da raiz.** `lint` 0, `typecheck` 0, `check:migrations` PASS (45 arquivos). `npm test` 4 vezes: 1098/1098, piso OK.
+- **Cobertura `src/lib/**`.** Execuções 1 e 2: 92,39 / 92,30 / 92,39. Execuções 3 e 4: 93,21 / 93,18 / 93,81. Nenhuma abaixo do piso; a folga de funções na leitura baixa é 0,39 pp. Causa fica para a B-20.
+
+**Lido (não executado)**
+
+- As duas páginas (`tutores/[id]/page.tsx:200`, `pacientes/[petId]/page.tsx:203`) chamam `formatIdadePaciente(pet.idade_anos, pet.idade_meses)`; as rotas passam os mesmos dois campos do pet lido com `clinic_id`, antes do service role.
+- Idempotência: hash com `p_result::text` em `20261201120300_iter002_review_and_transactional_results.sql:265` e `:433`; num reenvio com a mesma chave que atravesse o deploy, `ManualExamForm` e `LocalExtractionReview` mostram o 409 "Este formulário já foi salvo com outros valores. Recarregue a página…". Não duplica, não perde dado. Aceitável.
+- Tipos: `LocalPatientSnapshot.age: string` e `ResultadoIA.paciente.idade: string` inalterados.
+
+**Achados (nenhum bloqueia)**
+
+- INFO-LF8-01 (info, aceito): 409 em vez de `already_applied` no reenvio que atravessa o deploy; a frase "com outros valores" não é exata nesse caso.
+- INFO-LF8-02 (info, B-20): cobertura de `src/lib/**` com duas leituras na mesma árvore, sempre acima do piso.
+- INFO-LF8-03 (info, aceito): 3 mutações vivas equivalentes.
+
+**Não executado:** `npm test` na base (1076 é do @dev), M1 a M8 do @dev uma a uma, banco, navegador, E2E, build, `check:predeploy`, CI, CodeRabbit.
+
+- `[AUTO-DECISION]` Status, checkboxes e Change Log não alterados → só a seção QA Results é da alçada do @qa nesta missão (reason: restrição explícita; PASS permite Done, o orquestrador faz a transição).
+
+### Gate Status
+
+Gate: PASS → docs/qa/gates/LAB-FIX-008-texto-de-idade-gravado-no-laudo-uma-so-regra.yml

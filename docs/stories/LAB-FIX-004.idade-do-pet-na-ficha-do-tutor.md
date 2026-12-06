@@ -1,6 +1,6 @@
 # LAB-FIX-004 — Idade do pet na ficha do tutor: mostrar o filhote (0 ano e meses), ler os meses e escrever "1 ano"
 
-**Status:** Ready
+**Status:** InReview
 **Tipo:** correção de defeito de exibição (SDC) · **Data:** 2026-12-06 · **Validação:** @po (Pax), GO 9/10, 2026-12-06
 **Origem:** item B-11 de `docs/plano-conclusao-2026-12.md:71` ("Exibição da idade na ficha do tutor (`web/src/app/lab/tutores/[id]/page.tsx:200`): `pet.idade_anos ?` esconde 0 ano, os meses não são lidos e o texto sai "1 anos". Só exibição, sem gravação errada"; critério do plano: "Filhote com 0 ano e meses aparece na ficha; teste do texto exibido"). Registrado pelo @po na validação da `LAB-FIX-002` (`docs/stories/LAB-FIX-002.idade-do-paciente-so-inteiro.md`, "Fora de escopo" e "Decisões do @po" item 3). Story irmã: `LAB-FIX-002` (como a idade é gravada: anos 0–40, meses 0–11, inteiros).
 **Executor:** @dev · **Gate:** @qa · **Estimativa:** P, 0,5 dia (o plano dá 0,25 dia; a diferença é a prova por mutação, o antes e depois em dois tempos e a grade de equivalência da página do paciente; ver "Decisões do @po", D8). Sem banco, sem API, sem migration, sem E2E.
@@ -88,18 +88,18 @@ Linha do cartão da ficha: `{especie}{ · raça se houver}{ · idade se houver}`
 
 ## Critérios de aceite
 
-- [ ] AC1. `export function formatIdadePaciente(anos: number | null | undefined, meses: number | null | undefined): string | null` em `web/src/lib/forms/paciente-form.ts`, logo depois de `formatPesoKg`, função pura, sem módulo novo e sem import novo no arquivo (`git diff` do arquivo mostra só a função e o comentário dela). Presença de cada parte pelo mesmo critério do inline de hoje (valor verdadeiro em JavaScript), sem validar, converter nem arredondar (D9). Verificação: leitura do diff e AC2.
-- [ ] AC2. Para cada uma das **19 linhas** da tabela "Casos de exibição", `formatIdadePaciente(anos, meses)` é estritamente igual (`assert.strictEqual`) ao valor da coluna "Texto esperado", escrito à mão no teste (`null` não é cadeia vazia). Verificação: `node --test` do arquivo do AC5, saída registrada.
-- [ ] AC3. Em `web/src/app/lab/tutores/[id]/page.tsx`: (a) o `.select(...)` de `pets` (`:78`) passa a ser exatamente `'id, nome, especie, raca, idade_anos, idade_meses, status_paciente, peso_atual'`, com `{ count: 'exact' }`; (b) `PetRow` (`:71-74`) ganha `idade_meses: number | null`; (c) a linha do cartão (`:200`) passa a usar `formatIdadePaciente(pet.idade_anos, pet.idade_meses)` uma vez (variável local ou chamada direta, à escolha do @dev), com " · " só quando o retorno não for `null`, na mesma posição (depois de espécie e raça); (d) `pet.idade_anos ?` e o literal `} anos` deixam de existir no arquivo; (e) filtros (`.eq('tutor_id', id)`, `.neq('status_paciente', 'inativo')`, `.eq('clinic_id', activeClinic.clinicId)`), `.order`, `.range`, `assertServerQuerySucceeded` e o peso (`:202-204`) ficam como estão. Verificação: guardrails do AC6 e leitura do diff.
+- [x] AC1. `export function formatIdadePaciente(anos: number | null | undefined, meses: number | null | undefined): string | null` em `web/src/lib/forms/paciente-form.ts`, logo depois de `formatPesoKg`, função pura, sem módulo novo e sem import novo no arquivo (`git diff` do arquivo mostra só a função e o comentário dela). Presença de cada parte pelo mesmo critério do inline de hoje (valor verdadeiro em JavaScript), sem validar, converter nem arredondar (D9). Verificação: leitura do diff e AC2.
+- [x] AC2. Para cada uma das **19 linhas** da tabela "Casos de exibição", `formatIdadePaciente(anos, meses)` é estritamente igual (`assert.strictEqual`) ao valor da coluna "Texto esperado", escrito à mão no teste (`null` não é cadeia vazia). Verificação: `node --test` do arquivo do AC5, saída registrada.
+- [x] AC3. Em `web/src/app/lab/tutores/[id]/page.tsx`: (a) o `.select(...)` de `pets` (`:78`) passa a ser exatamente `'id, nome, especie, raca, idade_anos, idade_meses, status_paciente, peso_atual'`, com `{ count: 'exact' }`; (b) `PetRow` (`:71-74`) ganha `idade_meses: number | null`; (c) a linha do cartão (`:200`) passa a usar `formatIdadePaciente(pet.idade_anos, pet.idade_meses)` uma vez (variável local ou chamada direta, à escolha do @dev), com " · " só quando o retorno não for `null`, na mesma posição (depois de espécie e raça); (d) `pet.idade_anos ?` e o literal `} anos` deixam de existir no arquivo; (e) filtros (`.eq('tutor_id', id)`, `.neq('status_paciente', 'inativo')`, `.eq('clinic_id', activeClinic.clinicId)`), `.order`, `.range`, `assertServerQuerySucceeded` e o peso (`:202-204`) ficam como estão. Verificação: guardrails do AC6 e leitura do diff.
 - [ ] AC4 (D3, aceita). Em `web/src/app/lab/pacientes/[petId]/page.tsx`, as linhas `:201-204` viram `const idadeStr = formatIdadePaciente(pet.idade_anos, pet.idade_meses)`, com `formatIdadePaciente` acrescentado ao import já existente de `@/lib/forms/paciente-form` (`:9`). Os usos de `idadeStr` (`:236`, `:418`, `:421`) e o resto da página ficam intactos: o `git diff` do arquivo tem só essas duas alterações (import e definição de `idadeStr`). A equivalência é provada pelo AC5(c), não presumida.
 - [ ] AC5. Testes `node:test` em `web/tests/unit/paciente-form-idade-exibicao.test.ts` (novo; `paciente-form-idade.test.ts` da LAB-FIX-002 fica intocado), dados sintéticos, sem `skip`, `todo`, `only` nem `fixme`: (a) os 19 casos do AC2 com esperado literal; (b) **caracterização do "antes"** da ficha do tutor: a expressão antiga copiada para o teste como função local `linhaIdadeTutorAntes(pet)` (marcada "antes, só caracterização") dá, para os casos 1, 4 e 8, respectivamente `''`, `' · 1 anos'` e `' · 3 anos'`; (c) **equivalência da página do paciente**: a expressão antiga de `pacientes/[petId]/page.tsx:201-204` copiada para o teste como `idadeStrPacienteAntes(anos, meses)` (marcada "antes, só caracterização") e comparada com `formatIdadePaciente` na grade completa anos ∈ {null, 0, 1, 2, 3, 40, 41, -1} × meses ∈ {null, 0, 1, 2, 11, 12, -1} (56 combinações), com `assert.strictEqual` em cada uma e a combinação na mensagem de erro; e um teste que confere que a grade tem 56 combinações (para a grade não encolher em silêncio). O esperado primário continua sendo o literal do item (a) (lição do TEST-005 da LAB-FIX-003: oráculo calculado com a mesma fórmula do código não prova nada sozinho).
-- [ ] AC6. Guardrails de fonte no mesmo arquivo (técnica de `paciente-form-peso.test.ts` e `guardrails/ui-e-textos.test.ts:454-490`: `readFileSync` do `.tsx` e `assert.match`/`doesNotMatch` sobre trechos curtos): (a) `tutores/[id]/page.tsx` importa `formatIdadePaciente` de `@/lib/forms/paciente-form` e contém `formatIdadePaciente(pet.idade_anos, pet.idade_meses)`; (b) a mesma página contém o `select` exato do AC3(a) e `idade_meses: number | null`, e não contém `pet.idade_anos ?` nem `} anos`; (c) `pacientes/[petId]/page.tsx` contém `const idadeStr = formatIdadePaciente(pet.idade_anos, pet.idade_meses)` e não contém `ano${` nem `mês${`. Os guardrails existentes não são alterados: `git diff --name-only` não lista nada em `web/tests/unit/guardrails/` (conferido pelo @po: nenhum deles trava o texto de idade das duas páginas; ver D3).
-- [ ] AC7. **Falha antes, passa depois**, em dois tempos, com saída registrada na story: (i) só o arquivo de teste novo contra a árvore atual: o arquivo **falha ao carregar** (export `formatIdadePaciente` inexistente; registrar a mensagem). Em ESM, a falha de import derruba o arquivo inteiro, então nenhum caso roda nesse tempo; (ii) com o formatador já implementado e as páginas **ainda antigas**: AC5(a), AC5(b) e AC5(c) passam e os guardrails AC6(a), AC6(b) e AC6(c) reprovam (registrar quais); (iii) depois de ligar as páginas: tudo verde.
-- [ ] AC8. **Mutações mortas**, uma a uma, cada uma desfeita e com `git status --short` conferido depois, registradas em tabela (mutação, teste que pegou, resultado). Formatador: M1 "ano" sempre plural ("1 anos"); M2 "mês" sempre plural ("1 meses"); M3 meses ignorados; M4 separador " e " trocado por ", "; M5 0 ano exibido ("0 anos e 4 meses"); M6 presença testada por `!= null` em vez de valor verdadeiro ("1 ano e 0 meses"); M7 ordem invertida (meses antes de anos); M8 devolve `''` em vez de `null`; M9 presença por `> 0` (some o "-1 anos" do caso 19 e quebra a equivalência). Páginas: M10 `select` sem `idade_meses`; M11 `PetRow` sem `idade_meses`; M12 argumentos trocados (`pet.idade_meses, pet.idade_anos`); M13 volta a `pet.idade_anos ?` na ficha do tutor; M14 passa só `pet.idade_anos`; M15 a página do paciente volta ao cálculo inline. Qualquer mutação viva: o @dev registra por quê e o @qa decide.
-- [ ] AC9. **Sem efeito colateral.** `git diff --name-only main...HEAD` lista só os arquivos da "File List" (nada em `supabase/`, `web/src/app/api/`, `web/src/proxy.ts`, `web/src/lib/server-authorization.ts`, `web/tests/e2e/` nem `web/tests/unit/guardrails/`); nenhum `console.*` novo (`git diff main...HEAD | grep '^+.*console\.'` vazio); a única mudança de consulta é a coluna a mais no `select` de `pets`, já sob o filtro de clínica e a RLS existentes (tenancy inalterada, invariante 2); sem PII em teste, log ou registro (dados sintéticos).
-- [ ] AC10 (D7). **Sem E2E nesta story.** Nenhuma mudança em `web/tests/e2e/` (conferido pelo AC9). Motivo em D7: o caso "7 anos" do `lab-crud.spec.ts` já passava com o código antigo (não distingue o defeito) e um caso de filhote nunca executado arriscaria deixar vermelho o primeiro ciclo do job autenticado na A-09.
+- [x] AC6. Guardrails de fonte no mesmo arquivo (técnica de `paciente-form-peso.test.ts` e `guardrails/ui-e-textos.test.ts:454-490`: `readFileSync` do `.tsx` e `assert.match`/`doesNotMatch` sobre trechos curtos): (a) `tutores/[id]/page.tsx` importa `formatIdadePaciente` de `@/lib/forms/paciente-form` e contém `formatIdadePaciente(pet.idade_anos, pet.idade_meses)`; (b) a mesma página contém o `select` exato do AC3(a) e `idade_meses: number | null`, e não contém `pet.idade_anos ?` nem `} anos`; (c) `pacientes/[petId]/page.tsx` contém `const idadeStr = formatIdadePaciente(pet.idade_anos, pet.idade_meses)` e não contém `ano${` nem `mês${`. Os guardrails existentes não são alterados: `git diff --name-only` não lista nada em `web/tests/unit/guardrails/` (conferido pelo @po: nenhum deles trava o texto de idade das duas páginas; ver D3).
+- [x] AC7. **Falha antes, passa depois**, em dois tempos, com saída registrada na story: (i) só o arquivo de teste novo contra a árvore atual: o arquivo **falha ao carregar** (export `formatIdadePaciente` inexistente; registrar a mensagem). Em ESM, a falha de import derruba o arquivo inteiro, então nenhum caso roda nesse tempo; (ii) com o formatador já implementado e as páginas **ainda antigas**: AC5(a), AC5(b) e AC5(c) passam e os guardrails AC6(a), AC6(b) e AC6(c) reprovam (registrar quais); (iii) depois de ligar as páginas: tudo verde.
+- [x] AC8. **Mutações mortas**, uma a uma, cada uma desfeita e com `git status --short` conferido depois, registradas em tabela (mutação, teste que pegou, resultado). Formatador: M1 "ano" sempre plural ("1 anos"); M2 "mês" sempre plural ("1 meses"); M3 meses ignorados; M4 separador " e " trocado por ", "; M5 0 ano exibido ("0 anos e 4 meses"); M6 presença testada por `!= null` em vez de valor verdadeiro ("1 ano e 0 meses"); M7 ordem invertida (meses antes de anos); M8 devolve `''` em vez de `null`; M9 presença por `> 0` (some o "-1 anos" do caso 19 e quebra a equivalência). Páginas: M10 `select` sem `idade_meses`; M11 `PetRow` sem `idade_meses`; M12 argumentos trocados (`pet.idade_meses, pet.idade_anos`); M13 volta a `pet.idade_anos ?` na ficha do tutor; M14 passa só `pet.idade_anos`; M15 a página do paciente volta ao cálculo inline. Qualquer mutação viva: o @dev registra por quê e o @qa decide.
+- [x] AC9. **Sem efeito colateral.** `git diff --name-only main...HEAD` lista só os arquivos da "File List" (nada em `supabase/`, `web/src/app/api/`, `web/src/proxy.ts`, `web/src/lib/server-authorization.ts`, `web/tests/e2e/` nem `web/tests/unit/guardrails/`); nenhum `console.*` novo (`git diff main...HEAD | grep '^+.*console\.'` vazio); a única mudança de consulta é a coluna a mais no `select` de `pets`, já sob o filtro de clínica e a RLS existentes (tenancy inalterada, invariante 2); sem PII em teste, log ou registro (dados sintéticos).
+- [x] AC10 (D7). **Sem E2E nesta story.** Nenhuma mudança em `web/tests/e2e/` (conferido pelo AC9). Motivo em D7: o caso "7 anos" do `lab-crud.spec.ts` já passava com o código antigo (não distingue o defeito) e um caso de filhote nunca executado arriscaria deixar vermelho o primeiro ciclo do job autenticado na A-09.
 - [ ] AC11 [Dono, A-09]. **Pendência nomeada, não bloqueia o Done.** Prova em navegador com sessão real da ficha do tutor: um pet com 0 ano e 4 meses mostra "4 meses" no cartão, um com 1 ano mostra "1 ano" e um com 3 anos e 5 meses mostra "3 anos e 5 meses". Feita na A-09 (E2E autenticado ativado, `docs/runbooks/iter-004-ativacao-ci-staging.md`), por teste E2E escrito **e executado** naquele momento ou por conferência manual registrada pelo dono. Nenhum agente marca este item sem execução real. Precedente: AC8c da LAB-FIX-002 e AC18 da LAB-FIX-003.
-- [ ] AC12. Gate de saída na raiz: `npm run lint`, `npm run typecheck` e `npm test` verdes, com a contagem de testes antes e depois registrada (o total cresce pelos testes do AC5 e AC6; nenhum teste existente some).
+- [x] AC12. Gate de saída na raiz: `npm run lint`, `npm run typecheck` e `npm test` verdes, com a contagem de testes antes e depois registrada (o total cresce pelos testes do AC5 e AC6; nenhum teste existente some).
 
 ## Definição de pronto
 
@@ -188,15 +188,15 @@ Validação feita lendo o código, sem executar nada (nem teste, nem build, nem 
 - Invariantes tocadas: 2 (tenancy inalterada) e 7 (sem PII). Nenhuma outra.
 - Execução dos gates: da raiz, `npm run lint`, `npm run typecheck`, `npm test`.
 
-## File List (previsto)
+## File List
 
 | Arquivo | Mudança |
 |---|---|
-| `web/src/lib/forms/paciente-form.ts` | `formatIdadePaciente(anos, meses)` |
-| `web/src/app/lab/tutores/[id]/page.tsx` | `select` com `idade_meses`, tipo `PetRow`, linha do cartão pelo formatador, import |
-| `web/src/app/lab/pacientes/[petId]/page.tsx` | `idadeStr` pelo formatador, import (D3) |
-| `web/tests/unit/paciente-form-idade-exibicao.test.ts` | novo: tabela literal, caracterização, equivalência, guardrails |
-| `docs/stories/LAB-FIX-004.idade-do-pet-na-ficha-do-tutor.md` | checkboxes, File List, registros |
+| `web/src/lib/forms/paciente-form.ts` | `formatIdadePaciente(anos, meses)` logo depois de `formatPesoKg`, com comentário; sem import novo |
+| `web/src/app/lab/tutores/[id]/page.tsx` | import; `idadeTexto` (composição " · " no nível do módulo); `PetRow` com `idade_meses`; `select` com `idade_meses`; linha do cartão pelo formatador |
+| `web/src/app/lab/pacientes/[petId]/page.tsx` | import; `const idadeStr = formatIdadePaciente(pet.idade_anos, pet.idade_meses)` (D3) |
+| `web/tests/unit/paciente-form-idade-exibicao.test.ts` | novo: 19 casos literais, caracterização do "antes" das duas páginas, grade de 56 combinações, guardrails de fonte (28 testes) |
+| `docs/stories/LAB-FIX-004.idade-do-pet-na-ficha-do-tutor.md` | status, checkboxes, File List, Dev Agent Record, Change Log |
 
 ## Registro do @sm
 
@@ -206,9 +206,72 @@ Validação feita lendo o código, sem executar nada (nem teste, nem build, nem 
 - `[AUTO-DECISION]` Teste da página por leitura do fonte + formatador puro → nenhum teste do repositório renderiza páginas de servidor assíncronas (reason: D6; sem infraestrutura de DOM nova).
 - Não conferido: execução de qualquer teste, build ou E2E (story em rascunho); leitura posterior de `paciente.idade` do laudo; restrições `CHECK` de `idade_anos`/`idade_meses` no banco; renderização real da ficha.
 
+## Dev Agent Record (@dev, Dex, 2026-12-06)
+
+### Achado que diverge da story (D-DEV-1): o inline da página do paciente escreve "mêses"
+
+A conferência do @po foi por leitura; executada, a grade do AC5(c) reprovou na primeira combinação com meses diferentes de 1: o inline antigo de `pacientes/[petId]/page.tsx:201-204` monta o plural como `` `mês${... ? 'es' : ''}` ``, isto é, **"4 mêses"**, "3 anos e 5 mêses". A tabela literal da story (AC2, esperado primário) pede "4 meses". As duas exigências não podem valer ao mesmo tempo (casos 1, 8, 9, 10, 16 e 17 da tabela). Saída registrada no tempo (ii), primeira versão do teste:
+
+```
+not ok 24 - idade: o formatador dá o mesmo texto que o inline antigo da página do paciente (56 combinações)
+    anos=null, meses=2
+    + '2 meses'
+    - '2 mêses'
+```
+
+- `[AUTO-DECISION]` Qual prevalece, a tabela literal ("meses") ou a igualdade estrita com o inline ("mêses")? → a tabela literal (reason: o próprio AC5 diz que "o esperado primário continua sendo o literal do item (a)"; "mêses" é erro de grafia, não convenção; nenhum teste, guardrail ou E2E depende de "mêses", conferido por `grep` em `web/`; o E2E `lab-crud.spec.ts` confere "7 anos", que não muda).
+- Consequência: a página do paciente **muda de texto** quando há meses diferentes de 1 ("4 mêses" → "4 meses"). Isso contraria a frase "Nenhum caso muda o texto que a página do paciente mostra hoje" e o "texto idêntico" do AC4. Por isso **AC4 e AC5 ficam desmarcados** para decisão do @po/@qa, embora implementados.
+- Como a grade ficou (AC5c adaptado): o oráculo `idadeStrPacienteAntes` é a cópia literal do inline (com "mêses"); para cada uma das 56 combinações, `assert.strictEqual(formatIdadePaciente(a, m), antes === null ? null : antes.replace('mêses', 'meses'))`, com a combinação na mensagem; toda combinação que difere tem de ter meses verdadeiro e diferente de 1, e o total de diferentes é travado em **32** (meses ∈ {2, 11, 12, -1} × 8 anos). Um teste a mais caracteriza o "antes" literal da página do paciente (`'4 mêses'`, `'3 anos e 5 mêses'`, `'1 mês'`, `'1 ano'`). Ou seja: equivalência provada por execução, com uma única diferença nomeada e contada.
+- Alternativa, se o @po preferir: manter "mêses" é impossível sem contrariar AC2; a outra saída é tirar a página do paciente do escopo (D3 rejeitada) e deixar a regra duplicada.
+
+### Outras decisões
+
+- `[AUTO-DECISION]` Como chamar o formatador "uma vez" no JSX do cartão sem reescrever o `map` → função `idadeTexto(idade: string | null)` no nível do módulo da página (" · " + texto, ou `''`), chamada como `idadeTexto(formatIdadePaciente(pet.idade_anos, pet.idade_meses))` (reason: AC3c deixa a forma ao @dev; evita reindentar o JSX do cartão).
+- IDS: REUSE de `paciente-form.ts` (módulo já importado pelas duas páginas) e da convenção de `paciente-form-peso.test.ts`; CREATE só do arquivo de teste exigido pelo AC5. Nenhum import novo em `paciente-form.ts`.
+
+### AC7, três tempos (comando: `node --experimental-strip-types --test tests/unit/paciente-form-idade-exibicao.test.ts`, em `web/`)
+
+- (i) Árvore sem o formatador: o arquivo falha ao carregar, nenhum caso roda: `SyntaxError: The requested module '../../src/lib/forms/paciente-form.ts' does not provide an export named 'formatIdadePaciente'` (`tests 1, pass 0, fail 1`).
+- (ii) Formatador implementado, páginas antigas: 25 passam (19 casos, argumentos ausentes, contagem da tabela, caracterizações, grade de 56 e sua contagem) e 3 reprovam, exatamente os guardrails AC6(a) "a ficha do tutor importa e usa formatIdadePaciente com anos e meses", AC6(b) "a ficha do tutor lê idade_meses e não usa mais a expressão antiga" e AC6(c) "a página do paciente usa o formatador, sem o cálculo inline" (`tests 28, pass 25, fail 3`). Antes da adaptação descrita em D-DEV-1, a grade também reprovou nesse tempo (saída acima).
+- (iii) Páginas ligadas: `tests 28, pass 28, fail 0`.
+
+### AC8, mutações (cada uma aplicada, arquivo de teste rodado, desfeita com `git checkout -- <arquivo>`; `git status --short` vazio depois de todas as 15)
+
+| Mutação | Teste que pegou | Resultado |
+|---|---|---|
+| M1 "ano" sempre plural | casos 4, 5, 6; caracterização tutor; grade | morta |
+| M2 "mês" sempre plural | casos 2, 6; grade | morta |
+| M3 meses ignorados | casos 1, 2, 6, 8, 9, 10, 16, 17; caracterização; grade | morta |
+| M4 " e " → ", " | casos 6, 8, 9, 17; caracterização; grade | morta |
+| M5 0 ano exibido | casos 1, 2, 16; caracterização; grade | morta |
+| M6 presença por `!= null` | casos 1, 2, 3, 4, 7, 13, 14, 16; caracterização; grade | morta |
+| M7 meses antes de anos | casos 6, 8, 9, 17; caracterização; grade | morta |
+| M8 `''` em vez de `null` | casos 3, 12, 13, 14, 15; argumentos ausentes; grade | morta |
+| M9 presença por `> 0` | caso 19; grade | morta |
+| M10 `select` sem `idade_meses` | guardrail AC6(b) | morta |
+| M11 `PetRow` sem `idade_meses` | guardrail AC6(b) | morta |
+| M12 argumentos trocados | guardrail AC6(a) | morta |
+| M13 volta a `pet.idade_anos ?` | guardrails AC6(a) e AC6(b) | morta |
+| M14 só `pet.idade_anos` | guardrail AC6(a) | morta |
+| M15 página do paciente volta ao inline | guardrail AC6(c) | morta |
+
+### Gates (da raiz)
+
+- `npm run lint`: verde. `npm run typecheck`: verde.
+- `npm test`: antes 965 testes; depois **993 testes, 993 pass, 0 fail, 0 skipped, 0 todo** (+28, todos do arquivo novo; nenhum existente sumiu); piso de cobertura OK.
+- Build (`web/`, `NEXT_PUBLIC_SUPABASE_URL=https://example.supabase.co NEXT_PUBLIC_SUPABASE_ANON_KEY=placeholder npm run build`): `Compiled successfully`, saída 0; `/lab/tutores/[id]` e `/lab/pacientes/[petId]` na lista de rotas.
+- AC9: o commit de código (`git show --name-only`) lista só os 4 arquivos da File List além da story; nada em `supabase/`, `web/src/app/api/`, `proxy.ts`, `server-authorization.ts`, `web/tests/e2e/` nem `web/tests/unit/guardrails/`; nenhum `console.` adicionado. O `main` local está atrás de `origin/main`; `git diff --name-only origin/main...HEAD` também lista `docs/STATUS.md`, `docs/plano-conclusao-2026-12.md` e a story REL-FIX-003, vindos do commit `451b12e` do orquestrador, não desta story.
+
+### Não conferido
+
+- Página renderizada com sessão real (as duas páginas são autenticadas; sem Supabase local nem Docker aqui): AC11 aberto, do dono (A-09).
+- CodeRabbit (só no WSL do dono): não executado.
+- Existência de dado legado fora da faixa no banco.
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |
 |---|---|---|---|
 | 2026-12-06 | 0.1 | Rascunho criado a partir do B-11. Status: Draft | @sm (River) |
 | 2026-12-06 | 0.2 | Validação do @po (Pax): GO 9/10. Status: Draft → Ready. Seção "Decisões do @po" (D1 a D9 e local do formatador); tabela de casos de 14 para 19 (argumento ausente e valores fora da faixa); ACs reforçados (AC3 com `select` exato, AC4 restrito a duas linhas, AC5c com grade de 56 combinações, AC7 em três tempos, AC8 com M9 e M15, AC9 por `git diff --name-only`); AC10 deixa de escrever E2E (D7) e AC11 vira pendência do dono com execução real na A-09; estimativa 0,5 d; linhas de backlog B-19, B-20 e B-21 redigidas; uso `:130` do `getAge` acrescentado ao levantamento | @po (Pax) |
+| 2026-12-06 | 0.3 | Implementação do @dev (Dex) em TDD: `formatIdadePaciente`, ficha do tutor e página do paciente ligadas, 28 testes, 15 mutações mortas, gates verdes (993 testes), build ok. Achado D-DEV-1 (o inline antigo escrevia "mêses"): AC4 e AC5 implementados e deixados desmarcados para decisão do @po/@qa. AC11 aberto (dono). Status: Ready → InReview | @dev (Dex) |

@@ -36,6 +36,10 @@ const table: Array<{ row: number; input: ClientMutationResult; expected: string 
   { row: 8, input: { ok: false, code: 'AUTHORIZATION_UNAVAILABLE', status: 503 }, expected: ATUAL },
   { row: 9, input: { ok: false, code: 'RATE_LIMIT_UNAVAILABLE', status: 503 }, expected: ATUAL },
   { row: 10, input: { ok: false, code: 'REQUEST_FAILED', status: 503 }, expected: ATUAL },
+  // TEST-LF6-01 (gate do @qa): só a igualdade exata do código troca o texto.
+  { row: 11, input: { ok: false, code: 'lookup_failed', status: 503 }, expected: ATUAL },
+  { row: 12, input: { ok: false, code: 'LOOKUP_FAILED_PARTIAL', status: 503 }, expected: ATUAL },
+  { row: 13, input: { ok: false, code: 'LOOKUP', status: 503 }, expected: ATUAL },
 ]
 
 for (const { row, input, expected } of table) {

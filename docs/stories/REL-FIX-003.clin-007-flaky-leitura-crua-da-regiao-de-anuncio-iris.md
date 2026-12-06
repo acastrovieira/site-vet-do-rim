@@ -1,6 +1,6 @@
 # REL-FIX-003 — CLIN-007 (IRIS): o teste lê a região de anúncio sem esperar e pode passar vazio
 
-**Status:** Ready
+**Status:** InReview
 **Tipo:** correção de teste E2E instável (SDC) · **Data:** 2026-12-06
 **Origem:** achado `TEST-ELE-01` (medium, `category: tests`, `owner: '@dev (teste da ITER-005)'`, `blocking: false`, `status: open`) em `docs/qa/gates/HOMOL-001-homologacao-reposicao-eletrolitica.yml:255-262` ("Herdado da iteração 1, fora da story: CLIN-007 (iris-unificada.spec.ts) flaky; sem diff no delta"; recomendação: "Como na iteração 1"). A iteração 1 do gate (`:34-41`, veredito CONCERNS, 2026-12-03) só o cita no resumo ("TEST-ELE-01 (CLIN-007 flaky)"), sem mais detalhe; o reexame da iteração 2 diz "ABERTO, fora da story: iris-unificada.spec.ts sem diff no delta. Não reexecutado nesta iteração" (`:141`). O detalhe de frequência está na story mãe: `docs/stories/HOMOL-001.homologacao-reposicao-eletrolitica.md:1020` ("flaky **pré-existente**, e não regressão. Falhou em 7/95 no HEAD e em 5/95 em `4b4dc69` (worktree com build próprio). O teste lê a região viva sem esperar (TEST-ELE-01)"). No plano: tarefa **B-06** de `docs/plano-conclusao-2026-12.md:66` ("CLIN-007 flaky e TEST-ELE-01 (E2E da IRIS) | `@qa`, `@dev` | — | 0,5 d | 0 falhas em 10 execuções"). Convenção de ID: `{área}-FIX-{nº}`, a mesma de `REL-FIX-001` e `REL-FIX-002` (a série REL-FIX só tem 001 e 002; 003 conferido livre em `docs/stories/`).
 **Executor:** @dev · **Gate:** @qa · **Estimativa:** 0,5 d (a do plano).
@@ -59,16 +59,16 @@ Um teste de acessibilidade da IRIS (o anúncio do resultado a leitores de tela e
 
 > ACs reforçados pelo @po em 2026-12-06 (D1 a D5 decididas; ver "Decisões do @po"). O teste é localizado pelo nome `CLIN-007: vírgula decimal digitada dá o mesmo resultado que ponto`; `TEXTO_ESTAGIO_2` abaixo é só o nome usado nesta story para o literal `` `Estágio 2 — DRC Leve, via creatinina. ${NOTICE}` `` (o @dev escolhe se declara constante ou escreve o literal na asserção).
 
-- [ ] AC1. **Causa confirmada no HEAD antes de corrigir.** Dado o teste CLIN-007 **atual** (da `main` com a LAB-FIX-003 mesclada), quando o @dev o executa por sonda descartável fora do commit (cópia do corpo do teste mais `page.addInitScript` que atrasa o `requestAnimationFrame` em 400 ms nos envios escolhidos), no Chromium local com servidor de produção (`PLAYWRIGHT_USE_PRODUCTION_SERVER=1`, após `npm run build` em `web/`), então os quatro cenários da tabela do "Problema" se reproduzem (sem atraso passa; atraso nos dois passa com `''` = `''`; só no 1º falha; só no 2º falha). Registro em "Medições": comando, mecanismo do atraso (como os envios são distinguidos de outros usos de `requestAnimationFrame` da página) e, por cenário, passa/falha e o comprimento do texto lido (não o texto). Divergência da tabela: registra e volta ao @po antes de qualquer correção. A sonda não entra no commit (`git status --short` limpo fora do spec, AC5).
-- [ ] AC2. **Primeiro envio com espera e texto exato.** No teste CLIN-007 corrigido, logo depois do Enter com vírgula, há `await expect(liveRegion(page)).toHaveText(TEXTO_ESTAGIO_2)` (texto literal completo, no padrão do teste "AC11/AC16" do mesmo spec). As asserções existentes de título (Estágio 2 visível, Estágio 4 ausente) e de `Proteinúria: Não Proteinúrico` permanecem. Verificação por leitura: o corpo do teste não contém `textContent()`, `innerText()` nem `expect.poll` sobre a região.
-- [ ] AC3. **Segundo envio provado como origem do texto (D3).** Depois de `creatinine(page).fill('1.5')` e `upc.fill('0.05')` e **antes** do segundo Enter, o teste afirma `await expect(liveRegion(page)).toHaveText('')` e `await expect(resultHeading(page)).toHaveCount(0)` (a edição de campo invalidou o primeiro resultado). Depois do segundo Enter, afirma o título de Estágio 2, `Proteinúria: Não Proteinúrico` e `await expect(liveRegion(page)).toHaveText(TEXTO_ESTAGIO_2)` (o mesmo literal do AC2: igualdade vírgula = ponto). Sem `page.goto`/recarga extra. Verificação por leitura do diff e pela mutação M4 do AC7.
-- [ ] AC4. **O teste não passa mais com a região vazia.** Nenhuma asserção do CLIN-007 corrigido compara a região com um valor lido em tempo de execução; as duas asserções de texto positivas usam o literal não vazio. Prova objetiva: a mutação M1 do AC7 faz o teste **falhar** na asserção do AC2 (mensagem de `toHaveText`, não erro de sintaxe nem timeout de navegação).
-- [ ] AC5. **Só o corpo do CLIN-007.** `git diff --name-only origin/main...HEAD` lista apenas `web/tests/e2e/iris-unificada.spec.ts` e o arquivo desta story. No spec, todos os trechos alterados (`git diff origin/main...HEAD -- web/tests/e2e/iris-unificada.spec.ts`) ficam dentro do `test('CLIN-007: ...')` (exceção única: uma constante de texto ao lado de `NOTICE`, se o @dev optar por declarar `TEXTO_ESTAGIO_2`). Zero linha em `web/src/`, nos testes e no bloco `STAGE_TEXT` da LAB-FIX-003, nos helpers, no `beforeEach`, em `playwright.config.ts`, `web/tests/e2e-groups.json` e no CI. O diff não contém `test.skip`, `test.fixme`, `test.only`, `waitForTimeout`, `timeout:` nem `retries` (conferir por `grep` no diff, resultado registrado).
-- [ ] AC6. **Prova independente do tempo (evidência, não teste permanente: D1).** O CLIN-007 corrigido, executado por sonda descartável com o mesmo mecanismo do AC1, **passa nos quatro cenários** (sem atraso; atraso nos dois envios; só no 1º; só no 2º). Registro em "Medições": comando, mecanismo e resultado de cada cenário (uma execução por cenário, dita como tal). Nenhum caso de atraso entra no spec.
-- [ ] AC7. **Prova por mutação** (uma por vez, sobre o teste final, só por `page.addInitScript`/`page.evaluate` numa cópia descartável do teste ou por edição local desfeita, **sem commitar e sem tocar `web/src/`**; depois de cada uma, `git diff --stat` só com a mudança pretendida da story): (M1) `requestAnimationFrame` substituído por função que nunca chama o callback → o teste corrigido **falha** no AC2; (M2) os callbacks de `requestAnimationFrame` passam a ser descartados só depois do primeiro texto anunciado (por exemplo, sinalizador ligado por `page.evaluate` antes do segundo Enter) → **falha** na asserção final do AC3; (M3) o teste **original** (restaurado da `main`) com os cenários 2, 3 e 4 → o cenário 2 passa vazio e os 3 e 4 falham (é a mesma medição do AC1, pode ser referenciada); (M4) a cópia do teste corrigido **sem** o segundo `upc.press('Enter')` → **falha** (prova da D3: o texto final só vem do segundo envio). Mutação que sobreviva: registrada com a razão, e o @qa decide no gate.
-- [ ] AC8. **Varredura só classifica (D2).** O @dev refaz a busca do @sm em `web/tests/e2e/` (comando `grep` exato registrado) e, para **cada** ocorrência fora do CLIN-007, registra em "Medições" uma linha: arquivo e trecho (pelo nome do teste, não só pela linha), classificação ("sem a mesma corrida" ou "candidata") e a razão em uma frase. **Nenhuma correção fora do CLIN-007**, inclusive em `local-extraction-auth.spec.ts` e `public-flows.spec.ts`. Candidata confirmada vira proposta de item para o lote B-10 (texto entregue ao orquestrador, não editado no plano por esta story). Contagem diferente da do @sm (18 ocorrências em 11 arquivos): registra a diferença, não bloqueia.
+- [x] AC1. **Causa confirmada no HEAD antes de corrigir.** Dado o teste CLIN-007 **atual** (da `main` com a LAB-FIX-003 mesclada), quando o @dev o executa por sonda descartável fora do commit (cópia do corpo do teste mais `page.addInitScript` que atrasa o `requestAnimationFrame` em 400 ms nos envios escolhidos), no Chromium local com servidor de produção (`PLAYWRIGHT_USE_PRODUCTION_SERVER=1`, após `npm run build` em `web/`), então os quatro cenários da tabela do "Problema" se reproduzem (sem atraso passa; atraso nos dois passa com `''` = `''`; só no 1º falha; só no 2º falha). Registro em "Medições": comando, mecanismo do atraso (como os envios são distinguidos de outros usos de `requestAnimationFrame` da página) e, por cenário, passa/falha e o comprimento do texto lido (não o texto). Divergência da tabela: registra e volta ao @po antes de qualquer correção. A sonda não entra no commit (`git status --short` limpo fora do spec, AC5).
+- [x] AC2. **Primeiro envio com espera e texto exato.** No teste CLIN-007 corrigido, logo depois do Enter com vírgula, há `await expect(liveRegion(page)).toHaveText(TEXTO_ESTAGIO_2)` (texto literal completo, no padrão do teste "AC11/AC16" do mesmo spec). As asserções existentes de título (Estágio 2 visível, Estágio 4 ausente) e de `Proteinúria: Não Proteinúrico` permanecem. Verificação por leitura: o corpo do teste não contém `textContent()`, `innerText()` nem `expect.poll` sobre a região.
+- [x] AC3. **Segundo envio provado como origem do texto (D3).** Depois de `creatinine(page).fill('1.5')` e `upc.fill('0.05')` e **antes** do segundo Enter, o teste afirma `await expect(liveRegion(page)).toHaveText('')` e `await expect(resultHeading(page)).toHaveCount(0)` (a edição de campo invalidou o primeiro resultado). Depois do segundo Enter, afirma o título de Estágio 2, `Proteinúria: Não Proteinúrico` e `await expect(liveRegion(page)).toHaveText(TEXTO_ESTAGIO_2)` (o mesmo literal do AC2: igualdade vírgula = ponto). Sem `page.goto`/recarga extra. Verificação por leitura do diff e pela mutação M4 do AC7.
+- [x] AC4. **O teste não passa mais com a região vazia.** Nenhuma asserção do CLIN-007 corrigido compara a região com um valor lido em tempo de execução; as duas asserções de texto positivas usam o literal não vazio. Prova objetiva: a mutação M1 do AC7 faz o teste **falhar** na asserção do AC2 (mensagem de `toHaveText`, não erro de sintaxe nem timeout de navegação).
+- [x] AC5. **Só o corpo do CLIN-007.** `git diff --name-only origin/main...HEAD` lista apenas `web/tests/e2e/iris-unificada.spec.ts` e o arquivo desta story. No spec, todos os trechos alterados (`git diff origin/main...HEAD -- web/tests/e2e/iris-unificada.spec.ts`) ficam dentro do `test('CLIN-007: ...')` (exceção única: uma constante de texto ao lado de `NOTICE`, se o @dev optar por declarar `TEXTO_ESTAGIO_2`). Zero linha em `web/src/`, nos testes e no bloco `STAGE_TEXT` da LAB-FIX-003, nos helpers, no `beforeEach`, em `playwright.config.ts`, `web/tests/e2e-groups.json` e no CI. O diff não contém `test.skip`, `test.fixme`, `test.only`, `waitForTimeout`, `timeout:` nem `retries` (conferir por `grep` no diff, resultado registrado).
+- [x] AC6. **Prova independente do tempo (evidência, não teste permanente: D1).** O CLIN-007 corrigido, executado por sonda descartável com o mesmo mecanismo do AC1, **passa nos quatro cenários** (sem atraso; atraso nos dois envios; só no 1º; só no 2º). Registro em "Medições": comando, mecanismo e resultado de cada cenário (uma execução por cenário, dita como tal). Nenhum caso de atraso entra no spec.
+- [x] AC7. **Prova por mutação** (uma por vez, sobre o teste final, só por `page.addInitScript`/`page.evaluate` numa cópia descartável do teste ou por edição local desfeita, **sem commitar e sem tocar `web/src/`**; depois de cada uma, `git diff --stat` só com a mudança pretendida da story): (M1) `requestAnimationFrame` substituído por função que nunca chama o callback → o teste corrigido **falha** no AC2; (M2) os callbacks de `requestAnimationFrame` passam a ser descartados só depois do primeiro texto anunciado (por exemplo, sinalizador ligado por `page.evaluate` antes do segundo Enter) → **falha** na asserção final do AC3; (M3) o teste **original** (restaurado da `main`) com os cenários 2, 3 e 4 → o cenário 2 passa vazio e os 3 e 4 falham (é a mesma medição do AC1, pode ser referenciada); (M4) a cópia do teste corrigido **sem** o segundo `upc.press('Enter')` → **falha** (prova da D3: o texto final só vem do segundo envio). Mutação que sobreviva: registrada com a razão, e o @qa decide no gate.
+- [x] AC8. **Varredura só classifica (D2).** O @dev refaz a busca do @sm em `web/tests/e2e/` (comando `grep` exato registrado) e, para **cada** ocorrência fora do CLIN-007, registra em "Medições" uma linha: arquivo e trecho (pelo nome do teste, não só pela linha), classificação ("sem a mesma corrida" ou "candidata") e a razão em uma frase. **Nenhuma correção fora do CLIN-007**, inclusive em `local-extraction-auth.spec.ts` e `public-flows.spec.ts`. Candidata confirmada vira proposta de item para o lote B-10 (texto entregue ao orquestrador, não editado no plano por esta story). Contagem diferente da do @sm (18 ocorrências em 11 arquivos): registra a diferença, não bloqueia.
 - [ ] AC9. **Critério de saída do plano (B-06), em duas medidas (D4, D5):** (a) em `web/`, depois de `npm run build`, com `PLAYWRIGHT_USE_PRODUCTION_SERVER=1 PORT=3310 PLAYWRIGHT_HOST=127.0.0.1 PLAYWRIGHT_REUSE_EXISTING_SERVER=0`: `npx playwright test tests/e2e/iris-unificada.spec.ts --project=chromium --retries=0 --repeat-each=10 -g "CLIN-007"` termina com **10 passed, 0 failed, 0 flaky**, e `npx playwright test tests/e2e/iris-unificada.spec.ts --project=chromium --retries=0` (spec inteiro, uma vez) termina sem falha; comandos e linhas de resumo copiados em "Medições"; (b) no CI do PR, o job "E2E Public" verde **sem nenhum teste "flaky"** no relatório (o CI tem `retries: 2`; flaky conta como falha para esta story), com contagens de executados e pulados iguais às da última execução do job na `main` (linha lida do relatório e registrada). Dito como é: 0 em 10 não prova ausência de falha rara; a prova que não depende de sorte é a do AC6 com as mutações do AC7.
-- [ ] AC10. **Gate de saída (raiz do repositório):** `npm run lint`, `npm run typecheck` e `npm test` verdes, com os números reais registrados. `web/tests/coverage-floor.json` intacto. Nenhum teste novo em `web/tests/unit/` nem em `web/tests/e2e/`.
+- [x] AC10. **Gate de saída (raiz do repositório):** `npm run lint`, `npm run typecheck` e `npm test` verdes, com os números reais registrados. `web/tests/coverage-floor.json` intacto. Nenhum teste novo em `web/tests/unit/` nem em `web/tests/e2e/`.
 - [ ] AC11. **Fechamento (tarefa do @qa/@po, não do @dev):** (a) `TEST-ELE-01` em `docs/qa/gates/HOMOL-001-homologacao-reposicao-eletrolitica.yml` passa de `open` a fechado com o commit e as medições do AC6 a AC9, registrado **no gate desta story** (esta story **não** edita o gate da HOMOL-001); o gate anota que a diferença de frequência 7/95 e 5/95 × 0/148 e 0/39 **não foi explicada** (D4); (b) a linha B-06 de `docs/plano-conclusao-2026-12.md` é atualizada pelo orquestrador depois do merge. O @dev só registra a pendência.
 
 ## Definição de pronto
@@ -175,11 +175,38 @@ Também conferido: no próprio `iris-unificada.spec.ts` há 11 asserções `toHa
 
 ## File List
 
-(vazia até a implementação)
+| Arquivo | Ação |
+|---|---|
+| `web/tests/e2e/iris-unificada.spec.ts` | Modificado: só o corpo do teste `CLIN-007: vírgula decimal digitada dá o mesmo resultado que ponto` |
+| `docs/stories/REL-FIX-003.clin-007-flaky-leitura-crua-da-regiao-de-anuncio-iris.md` | Modificado: checkboxes, File List, Dev Agent Record, Medições, Change Log, Status |
 
 ## Dev Agent Record
 
-(a preencher pelo @dev)
+**Agente:** @dev (Dex), modo YOLO, 2026-12-06. Base: `ed76cb6` (contém o merge do PR #43, LAB-FIX-003); o orquestrador comitou `bc21f6f` (só docs) durante a implementação.
+
+**O que mudou no teste CLIN-007** (único trecho alterado do spec; os 5 blocos do `git diff -U0` ficam entre a linha do `test('CLIN-007: ...')` e o `})` que o fecha):
+- constante local `textoEstagio2` = `` `Estágio 2 — DRC Leve, via creatinina. ${NOTICE}` `` (declarada dentro do corpo do teste, não ao lado de `NOTICE`);
+- logo depois do Enter com vírgula: `await expect(liveRegion(page), 'região de anúncio depois do envio com vírgula').toHaveText(textoEstagio2)` (AC2); as asserções de título (Estágio 2 visível, Estágio 4 ausente) e `Proteinúria: Não Proteinúrico` foram mantidas;
+- depois de `creatinine(page).fill('1.5')` e `upc.fill('0.05')`, antes do 2º Enter: `toHaveText('')` na região e `toHaveCount(0)` em `resultHeading(page)` (AC3, D3);
+- depois do 2º Enter: títulos mantidos e `await expect(liveRegion(page), 'região de anúncio depois do envio com ponto').toHaveText(textoEstagio2)` (AC3);
+- removidas as duas leituras cruas `textContent()` e a comparação com valor lido em execução (AC4). Comentário de 2 linhas dentro do corpo explicando o motivo.
+
+**IDS:** REUSE do padrão `await expect(liveRegion(page)).toHaveText(...)` do teste "AC11/AC16" do mesmo spec e dos helpers `liveRegion`/`resultHeading`/`NOTICE`; nenhum arquivo novo entregue.
+
+**Decisões autônomas:**
+- `[AUTO-DECISION]` Constante dentro do corpo ou ao lado de `NOTICE`? → dentro do corpo (reason: mantém o diff 100% dentro do `test('CLIN-007')`, AC5, sem usar a exceção).
+- `[AUTO-DECISION]` Distinção dos envios no atraso do `requestAnimationFrame` → janela por sinalizador (`window.__rafMode`) ligado por `page.evaluate` imediatamente antes do Enter escolhido e desligado logo depois dele; toda chamada de `requestAnimationFrame` feita dentro da janela é atrasada (não só a do envio) (reason: dispensa contar chamadas de outros usuários do rAF; a do envio é feita de forma síncrona dentro do evento de teclado, então cai na janela).
+- `[AUTO-DECISION]` M1 aplicada desde o `addInitScript` (rAF nunca chama o callback na página inteira, desde o carregamento) → (reason: forma mais fiel ao texto do AC7; a página carregou e o fluxo chegou ao Enter mesmo assim).
+- `[AUTO-DECISION]` M4 rodada em duas formas (M4 literal e M4b sem as duas asserções de título pós-Enter) → (reason: a M4 literal falha já no título; a M4b isola e mostra que a asserção de região também falha sozinha).
+
+**Sonda descartável:** `web/tests/e2e/zz-probe-rel-fix-003.spec.ts`, criada, executada e apagada nesta sessão junto com `web/test-results/`; nunca adicionada ao git. `git status --short` conferido depois: só o spec modificado.
+
+**Não feito / não conferido:**
+- AC9(b) (job "E2E Public" do CI do PR sem flaky e contagens iguais às da `main`): depende do PR, que é do @devops; pendente.
+- AC11: tarefa do @qa/@po (fechar `TEST-ELE-01` no gate desta story, anotar D4) e do orquestrador (linha B-06 do plano após o merge). Registrado aqui como pendência; nada editado no gate da HOMOL-001 nem no plano.
+- CodeRabbit não executado (CLI em WSL não disponível neste ambiente Linux).
+- Durante as execuções o servidor de produção imprimiu `[WebServer] Error: NEXT_PUBLIC_SUPABASE_ANON_KEY is not configured...` (o ambiente local não tem `.env.local`); os testes da IRIS não dependem disso (Supabase abortado no `beforeEach`). Não investigado (fora do escopo).
+- Observação do @po sobre rAF pendente repreencher a região depois de uma edição: não exercitada (fora do escopo).
 
 ## QA Results
 
@@ -187,7 +214,96 @@ Também conferido: no próprio `iris-unificada.spec.ts` há 11 asserções `toHa
 
 ## Medições
 
-(a preencher pelo @dev: AC1 quatro cenários no HEAD; AC6 quatro cenários no teste corrigido; AC7 mutações; AC8 varredura; AC9 10 execuções e CI)
+Todas em 2026-12-06, Chromium local (canal `chrome`), servidor de produção (`next start`) após `NEXT_PUBLIC_SUPABASE_URL=https://example.supabase.co NEXT_PUBLIC_SUPABASE_ANON_KEY=placeholder npm run build` em `web/` (build refeita uma vez sobre `ed76cb6`; o spec só tem teste, então as mutações no teste não exigiram nova build).
+
+### Mecanismo da sonda (AC1, AC6, AC7)
+
+Arquivo temporário `web/tests/e2e/zz-probe-rel-fix-003.spec.ts` (apagado; fora do commit), com cópias do corpo ANTIGO (do `ed76cb6`) e do corpo NOVO (idêntico ao do spec), cada uma com ganchos antes e depois de cada `press('Enter')`. `page.addInitScript` troca `window.requestAnimationFrame` por um invólucro que lê `window.__rafMode`: `'delay'` → `setTimeout(() => original(cb), 400)`; `'drop'` → nunca chama o callback; `'none'` → original. O modo é ligado por `page.evaluate` imediatamente antes do Enter escolhido e volta a `'none'` logo depois dele. Toda chamada de rAF feita nessa janela é afetada (não só a do envio); a chamada do envio é síncrona no evento de teclado, então sempre cai na janela. Uma execução por cenário (não repetida).
+
+Comando: `PORT=3107 PLAYWRIGHT_USE_PRODUCTION_SERVER=1 NEXT_PUBLIC_SUPABASE_URL=https://example.supabase.co NEXT_PUBLIC_SUPABASE_ANON_KEY=placeholder npx playwright test tests/e2e/zz-probe-rel-fix-003.spec.ts --project=chromium --trace off --retries=0 --workers=1 --reporter=list` (em `web/`).
+
+### AC1 / M3 — teste ANTIGO (corpo do `ed76cb6`)
+
+| Cenário | 1ª leitura (comprimento) | 2ª leitura (comprimento) | Resultado |
+|---|---|---|---|
+| S1 sem atraso | 97 | 97 | passa |
+| S2 atraso nos dois envios | 0 | 0 | **passa comparando vazio com vazio** |
+| S3 atraso só no 1º | 0 | 97 | **falha** (`toBe`: Expected `""`, Received texto de 97) |
+| S4 atraso só no 2º | 97 | 0 | **falha** (`toBe`: Expected texto de 97, Received `""`) |
+
+Reproduz a tabela do "Problema" sem divergência. A mesma medição vale como M3 do AC7 (executada duas vezes nesta sessão, mesmo resultado nas duas).
+
+### AC6 — teste CORRIGIDO
+
+| Cenário | Resultado |
+|---|---|
+| S1 sem atraso | passa (0,8 s) |
+| S2 atraso nos dois envios | passa (2,2 s) |
+| S3 atraso só no 1º | passa (1,4 s) |
+| S4 atraso só no 2º | passa (1,5 s) |
+
+(tempos da 2ª rodada; na 1ª rodada os quatro também passaram.)
+
+### AC7 — mutações sobre o teste corrigido (uma por vez, só na sonda; `web/src/` intacto)
+
+| Mutação | Resultado | Onde falhou |
+|---|---|---|
+| M1: rAF nunca chama o callback (desde o `addInitScript`) | **falha** | asserção do AC2: `Error: região de anúncio depois do envio com vírgula` / `expect(locator).toHaveText(expected) failed` / Received `""` |
+| M2: callbacks de rAF descartados só a partir de logo antes do 2º Enter (depois do 1º texto anunciado) | **falha** | asserção final do AC3: `Error: região de anúncio depois do envio com ponto` / `toHaveText` / Received `""` |
+| M3: teste original nos cenários 2, 3, 4 | S2 passa vazio; S3 e S4 falham | ver AC1 acima |
+| M4: corpo corrigido sem o 2º `upc.press('Enter')` | **falha** | primeira asserção pós-Enter: `toBeVisible` do título `Estágio 2` (element(s) not found) |
+| M4b: como M4 e também sem as duas asserções de título pós-Enter | **falha** | asserção final do AC3: `Error: região de anúncio depois do envio com ponto` / `toHaveText` / Received `""` |
+
+Nenhuma mutação sobreviveu. Depois de apagar a sonda e `web/test-results/`: `git diff --stat` = `web/tests/e2e/iris-unificada.spec.ts | 10 ++++++++--` (só a mudança da story).
+
+### AC5 — escopo do diff
+
+- `git diff -U0 -- web/tests/e2e/iris-unificada.spec.ts`: 5 blocos, todos dentro do `test('CLIN-007: ...')` (linhas 216 a 242 do arquivo novo); `STAGE_TEXT`, helpers, `beforeEach` e demais testes intactos.
+- `git diff -- web/tests/e2e/iris-unificada.spec.ts | grep -nE 'test\.skip|test\.fixme|test\.only|waitForTimeout|timeout:|retries'` → nenhuma linha (exit 1).
+- `... | grep -nE 'textContent|innerText|expect\.poll'` → só as 2 linhas **removidas** (`-`) das leituras cruas antigas.
+- `git diff --name-only origin/main...HEAD` não conferido antes do commit (o AC fala do PR); no commit desta story entram só o spec e esta story.
+
+### AC8 — varredura (só classificação, D2)
+
+Comando (em `web/`): `grep -rnE '\.(textContent|innerText|inputValue|isVisible|isChecked|isEnabled|isDisabled|getAttribute|count)\(' tests/e2e/`
+
+Resultado: **16 ocorrências em 10 arquivos** (25 arquivos `.ts` em `tests/e2e/` depois da LAB-FIX-003). Diferença com o @sm (18 em 11): são as 2 leituras do próprio CLIN-007 (`iris-unificada.spec.ts`), que deixaram de existir. `inputValue`, `isChecked`, `isEnabled`, `isDisabled` não aparecem.
+
+| Arquivo · teste/função | Leitura | Classificação | Razão |
+|---|---|---|---|
+| `tools-functional.spec.ts` · `` `${route} fails closed without validated professional access` `` | `anonymousGate.isVisible()` | sem a mesma corrida | decide o ramo depois de `await expect(anonymousGate.or(validationErrorGate)).toBeVisible()`, e cada ramo tem asserção com espera. |
+| `auth-utils.ts` · `expectLabArea` | `desktopNavigation.isVisible()` | sem a mesma corrida | ramo menu fixo × botão "Abrir menu" depois de `toHaveURL`; o ramo alternativo faz `toBeVisible` com espera (não lê região assíncrona preenchida depois). |
+| `cross-browser-smoke.spec.ts` · `free lab prevents silent loss when two tabs save the same revision` | `dialogA.isVisible()` | sem a mesma corrida | escolhe a aba perdedora depois de `expect.poll` do armazenamento; a asserção seguinte (`toContainText` do alerta) espera. |
+| `motion-runtime.spec.ts` · `product demo stays frozen offscreen and advances only while visible` | `demo.getAttribute('data-demo-scene')` | sem a mesma corrida | baseline deliberado lido logo após pausar, comparado por `toHaveAttribute` depois da espera fixa do próprio teste (medição, não leitura de região assíncrona). |
+| `motion-runtime.spec.ts` · `product demo preserves progress while its tab is hidden` | `demo.getAttribute('data-demo-scene')` | sem a mesma corrida | vem logo depois de `toHaveAttribute('data-demo-scene', 'dashboard')`, que já fixou o valor. |
+| `accessibility-keyboard.spec.ts` · `K4: envio vazio por Enter foca o primeiro inválido...` | `nome.getAttribute('aria-describedby')` | sem a mesma corrida | lido depois de `toHaveAttribute('aria-invalid', 'true')` do mesmo campo e mesma renderização; seguido de `toBeVisible` do erro. |
+| `public-smoke.spec.ts` · `` `development signature on ${path}` `` | `signature.getAttribute('rel')` | sem a mesma corrida | depois de `toBeVisible` e dois `toHaveAttribute` do mesmo elemento (atributo estático). |
+| `local-extraction-auth.spec.ts` · `extrai, preserva a revisão durante o upload, salva, exibe tabela e exporta` | `page.locator('input[type="checkbox"]:checked').count()` | sem a mesma corrida (por leitura, não executado: E2E autenticado) | conta depois de `toBeVisible` de "leituras encontradas" e do parágrafo "Creatinina" da mesma renderização, e exige só `> 0`. |
+| `public-flows.spec.ts` · `expectNoFrameworkOverlay` | `page.locator('body').innerText()` + `not.toMatch` | sem a mesma corrida (risco de outro tipo) | asserção negativa instantânea: não compara valor capturado com outro; pode não ver um overlay que apareça depois, o que é outro risco, já registrado pelo @po na D2. |
+| `public-flows.spec.ts` · `public entry pages do not expose broken internal links` | `link.getAttribute('href')` dentro de `evaluateAll` | sem a mesma corrida | leitura de DOM dentro do navegador para listar links. |
+| `accessibility-navigation.spec.ts` · `home section labels resolve to real headings` | `getAttribute` dentro de `evaluateAll` | sem a mesma corrida | idem, medição dentro do navegador. |
+| `mobile-layout.spec.ts` · `header controls have accessible names on mobile` (2 linhas) | `textContent`/`getAttribute` dentro de `evaluateAll` | sem a mesma corrida | idem. |
+| `accessibility-keyboard.spec.ts` · `describeFocused` (3 linhas) | `getAttribute` dentro de `page.evaluate` | sem a mesma corrida | idem. |
+
+**Candidatas confirmadas: 0.** Nenhuma correção fora do CLIN-007; nenhuma proposta nova para o lote B-10 (o risco de `expectNoFrameworkOverlay` já está registrado na D2, se o orquestrador quiser levá-lo ao B-10).
+
+### AC9(a) — 10 execuções e spec inteiro
+
+Em `web/`, com `NEXT_PUBLIC_SUPABASE_URL=https://example.supabase.co NEXT_PUBLIC_SUPABASE_ANON_KEY=placeholder PLAYWRIGHT_USE_PRODUCTION_SERVER=1 PORT=3310 PLAYWRIGHT_HOST=127.0.0.1 PLAYWRIGHT_REUSE_EXISTING_SERVER=0` (build de `ed76cb6`):
+- `npx playwright test tests/e2e/iris-unificada.spec.ts --project=chromium --trace off --retries=0 --repeat-each=10 -g "CLIN-007"` → `10 passed (10.5s)`, nenhuma falha, nenhum flaky.
+- `npx playwright test tests/e2e/iris-unificada.spec.ts --project=chromium --trace off --retries=0` → `14 passed (10.8s)`, nenhuma falha.
+
+Dito como é: 0 em 10 não prova ausência de falha rara; a prova que não depende de sorte é AC6 + AC7.
+
+### AC9(b) — CI
+
+Pendente: depende do PR (@devops). Ler o relatório do job "E2E Public" (sem flaky; contagens de executados/pulados iguais às da última execução na `main`).
+
+### AC10 — gate de saída (raiz)
+
+- `npm run lint` → exit 0, sem avisos.
+- `npm run typecheck` → exit 0.
+- `npm test` → `tests 965 · pass 965 · fail 0 · skipped 0`; "Piso de cobertura: OK."; `web/tests/coverage-floor.json` intacto. Nenhum teste novo em `web/tests/unit/` nem `web/tests/e2e/`.
 
 ## Change Log
 
@@ -195,3 +311,4 @@ Também conferido: no próprio `iris-unificada.spec.ts` há 11 asserções `toHa
 |---|---|---|---|
 | 2026-12-06 | 0.1 | Rascunho criado a partir de TEST-ELE-01 (gate HOMOL-001) e do item B-06 do plano. Status: Draft. Decisões D1 a D5 para o @po | @sm (River) |
 | 2026-12-06 | 0.2 | Validação do @po: GO (10/10). D1 → B (só evidência), D2 → só classificar (0 correções fora do CLIN-007), D3 → precondição de região vazia antes do segundo Enter e literal nas duas asserções (premissa do @sm corrigida: `fill` invalida o resultado), D4 → aceita, D5 → `--repeat-each=10` com `--retries=0` mais o spec inteiro. ACs reescritos com comandos e verificações objetivas; mutação M4 acrescentada; referências pelo nome do teste (linhas mudam com a LAB-FIX-003). Status: Ready | @po (Pax) |
+| 2026-12-06 | 0.3 | Implementação: corpo do CLIN-007 com literal na região após cada envio e precondição de região vazia e título ausente antes do 2º Enter; AC1 e AC6 (4 cenários antes/depois), M1 a M4 (+M4b) por sonda descartável, varredura classificada (16 ocorrências, 0 candidatas), 10/10 e spec inteiro 14/14 locais, lint/typecheck/test verdes. Pendentes: AC9(b) (CI do PR) e AC11 (@qa/@po). Status: InReview | @dev (Dex) |

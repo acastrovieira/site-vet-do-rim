@@ -692,15 +692,24 @@ test('POST exames-manuais: falhas do banco → 503 LOOKUP_FAILED / mapeamento da
   }
 })
 
-test('POST exames-manuais [ACHADO-2]: falha ao ler o tutor é ignorada e o exame é gravado com tutor vazio (esperado: falhar ou registrar)', async () => {
-  // Comportamento atual fixado, NÃO o desejado: o `error` da consulta de
-  // `tutores` é descartado; o resultado persistido leva `tutor: ''` sem log.
+test('POST exames-manuais [ACHADO-2, LAB-FIX-003 AC10]: falha ao ler o tutor → 503 LOOKUP_FAILED antes de gravar; log só com o código', async () => {
+  // Antes da LAB-FIX-003 o `error` da consulta de `tutores` era descartado e o
+  // exame era gravado como concluído com `tutor: ''`, sem log (REQ-002).
   const ctx = setupManual({ tableErrors: { tutores: sentinelError() } })
   const response = await postManual()
-  assert.equal(response.status, 201)
-  const args = ctx.service.rpcCalls()[0].args as { p_result: { paciente: { tutor: string } } }
-  assert.equal(args.p_result.paciente.tutor, '')
-  assert.equal(logs.length, 0, 'a falha nem é registrada em log')
+  assert.equal(response.status, 503)
+  const text = await response.text()
+  assert.deepEqual(JSON.parse(text), {
+    ok: false,
+    error: 'Não foi possível consultar o cadastro do tutor. Nada foi salvo: tente salvar de novo.',
+    code: 'LOOKUP_FAILED',
+  })
+  assertNoInternalDetail(text)
+  assertNothingWritten(ctx)
+  assertLogsClean(['Pet Sintetico', 'Tutor Sintetico', IDS.petA, IDS.tutorA])
+  assert.deepEqual(logs, [
+    `error ${JSON.stringify(['[POST /api/lab/pacientes/:petId/exames-manuais] tutor lookup failed', { code: 'XX000' }])}`,
+  ], 'exatamente uma linha de log, só com o código')
 })
 
 test('POST exames-manuais: cota negada → 429; contador indisponível → 503; nada lido nem escrito', async () => {

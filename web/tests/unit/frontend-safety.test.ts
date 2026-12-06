@@ -61,6 +61,7 @@ import {
   formatCivilDate,
 } from '../../src/lib/civil-date.ts'
 import { resolveLaudoFunctionFailure } from '../../src/lib/lab/function-error.ts'
+import { createIdempotentSubmitter } from '../../src/lib/lab/lab-submission.ts'
 
 function installMockLocalStorage(
   initial: Record<string, string> = {},
@@ -1123,4 +1124,51 @@ test('ITER-004 AC11: o documento v2 do localStorage passa por guarda de tipo; in
       storage.restore()
     }
   }
+})
+
+// ---------------------------------------------------------------------------
+// LAB-FIX-003 AC11: o 503 LOOKUP_FAILED do lançamento manual (tutor não lido)
+// não faz a pessoa perder o que digitou. Reaproveita o caso 503 genérico acima
+// e o teste do submitter (`iter002-laudo-ia-flow.test.ts`, AC12); aqui a cadeia
+// inteira com a resposta real da rota. A ordem do `resetForm()` no componente
+// é conferida por leitura do fonte em `guardrails/ui-e-textos.test.ts`.
+// ---------------------------------------------------------------------------
+
+test('LAB-FIX-003 AC11: 503 LOOKUP_FAILED é ambíguo (mensagem de reenvio seguro) e a chave de idempotência é mantida até o sucesso', async () => {
+  assert.equal(isMutationOutcomeAmbiguous({ ok: false, code: 'LOOKUP_FAILED', status: 503 }), true)
+
+  let counter = 0
+  const submitter = createIdempotentSubmitter(() => `00000000-0000-4000-8000-00000000000${++counter}`)
+  const sentKeys: string[] = []
+  const responses = [
+    new Response(JSON.stringify({
+      ok: false,
+      error: 'Não foi possível consultar o cadastro do tutor. Nada foi salvo: tente salvar de novo.',
+      code: 'LOOKUP_FAILED',
+    }), { status: 503, headers: { 'Content-Type': 'application/json' } }),
+    new Response(JSON.stringify({ ok: true, id: '00000000-0000-4000-8000-0000000000d1', disposition: 'created' }), {
+      status: 201,
+      headers: { 'Content-Type': 'application/json' },
+    }),
+  ]
+  const fetcher = (async (_url: RequestInfo | URL, init?: RequestInit) => {
+    sentKeys.push(JSON.parse(String(init?.body)).idempotencyKey)
+    return responses.shift() as Response
+  }) as typeof fetch
+  const send = (idempotencyKey: string) => requestJsonMutation('/api/lab/pacientes/x/exames-manuais', { idempotencyKey }, { fetcher })
+
+  const failed = await submitter.submit(send, (outcome) => outcome.ok)
+  assert.deepEqual(failed, {
+    ok: false,
+    code: 'LOOKUP_FAILED',
+    error: 'Não foi possível consultar o cadastro do tutor. Nada foi salvo: tente salvar de novo.',
+    status: 503,
+  })
+  assert.equal(isMutationOutcomeAmbiguous(failed), true, 'o formulário mostra a mensagem de reenvio seguro')
+  assert.equal(submitter.key, '00000000-0000-4000-8000-000000000001', 'falha mantém a chave')
+
+  const retried = await submitter.submit(send, (outcome) => outcome.ok)
+  assert.equal(retried.ok, true)
+  assert.deepEqual(sentKeys, ['00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000001'], 'reenvio com a mesma chave')
+  assert.equal(submitter.key, '00000000-0000-4000-8000-000000000002', 'só o sucesso troca a chave')
 })

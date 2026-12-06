@@ -6,7 +6,7 @@ import { isMutationOutcomeAmbiguous, requestJsonMutation } from '@/lib/client-mu
 import { createIdempotentSubmitter } from '@/lib/lab/lab-submission'
 import type { HemogramaKey } from '@/lib/lab/reference-values'
 import { todayInSaoPaulo } from '@/lib/civil-date'
-import { buildManualItems, validateManualDates } from '@/lib/lab/manual-entry-input'
+import { buildManualItems, manualExamAmbiguousMessage, validateManualDates } from '@/lib/lab/manual-entry-input'
 
 export interface ManualExamFormProps {
   petId: string
@@ -190,7 +190,7 @@ export function ManualExamForm({ petId, petSpecies }: ManualExamFormProps) {
       if (!result.ok) {
         setErrorMessage(
           isMutationOutcomeAmbiguous(result)
-            ? 'Não foi possível confirmar o salvamento. Envie de novo: o mesmo lançamento não será duplicado.'
+            ? manualExamAmbiguousMessage(result)
             : result.error ?? 'Não foi possível salvar o lançamento manual.',
         )
         return

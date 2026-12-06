@@ -1,6 +1,6 @@
 # LAB-FIX-003 — Exportação avisa o laudo descartado, exame manual falha fechado sem o tutor e testes que matam M5/M6 do cartão IRIS
 
-**Status:** InReview
+**Status:** Done
 **Tipo:** correção de defeito de requisito e de teste (SDC) · **Data:** 2026-12-06
 **Origem:** item B-05 de `docs/plano-conclusao-2026-12.md:65` ("REQ-001, REQ-002, TEST-005 (medium da ITER-004/005) | `@dev` | 1 d | Itens fechados no gate"). Achados, todos `status: open`, `blocking: false`:
 - **REQ-001** (medium, requisitos) em `docs/qa/gates/ITER-004-testes-e-ci-de-verdade.yml:256-269` (contexto: `lab_export_drop_malformed`, `:209-213`, e AC11).
@@ -359,3 +359,4 @@ Método: mutação aplicada por script, testes rodados, arquivo restaurado com `
 | 2026-12-06 | 0.3.0 | Development started (YOLO mode) — Status: Ready → InProgress | @dev (Dex) |
 | 2026-12-06 | 0.4.0 | Partes A, B e C implementadas com TDD (commits `ceca5a0`, `e1e1e31`, `b09bee1`); AC1 a AC17 e AC19 marcados com evidência no Dev Agent Record; prova por mutação: R1 a R18 (30 variantes) mortas, M5 a M6d mortas pelo spec novo (8 vivas antes, M5d já morta), M7 morta; gate: lint e typecheck verdes, `npm test` 965/965, piso OK; E2E `iris-unificada.spec.ts` 14 passed no Chromium (build de produção). AC18 aberto (dono, A-09). Status: InProgress → InReview | @dev (Dex) |
 | 2026-12-06 | 0.5.0 | QA gate CONCERNS, sem bloqueio (`docs/qa/gates/LAB-FIX-003-...yml`). Gates reexecutados: lint e typecheck verdes; test 965/965 com piso; E2E 14/14. 10 mutações refeitas pelo @qa, todas mortas. Achados low: REQ-LF3-01, TEST-LF3-02, REQ-001-UI (accepted). REQ-001 (aviso no arquivo, D1), REQ-002 e TEST-005 fechados nos gates da ITER-004 e da ITER-005. Linha de Status não alterada por instrução do orquestrador: o gate permite Done | @qa (Quinn) |
+| 2026-12-06 | 0.6.0 | Mesclada pelo PR #43 (`48db8b5`). CI do PR no commit `3506657`: 12 checks success, 1 skipped, na primeira tentativa; nos jobs "E2E Public" e nos três "E2E Smoke" nenhum teste instável nem repetido. Vercel no commit do merge: *Deployment has completed*. Status: InReview → Done (gate CONCERNS sem bloqueio). AC18 segue pendente do dono (A-09) | orquestrador |

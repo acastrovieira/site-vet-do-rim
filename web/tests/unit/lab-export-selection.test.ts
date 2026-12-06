@@ -93,4 +93,9 @@ test('LAB-FIX-005 AC2: aviso da ficha no singular e no plural, com a janela vind
     patientLaudosUnreadableNotice(1, 7),
     'Atenção: entre os 7 laudos mais recentes deste paciente, 1 laudo concluído não pôde ser lido pelo sistema. Os valores desse laudo não aparecem na tabela de evolução nem nos arquivos CSV e Excel. Isso não significa que o exame não existe: confira esse laudo antes de usar os dados.',
   )
+  // TEST-LF5-01 (gate do @qa): a janela também entra no texto plural.
+  assert.strictEqual(
+    patientLaudosUnreadableNotice(2, 7),
+    'Atenção: entre os 7 laudos mais recentes deste paciente, 2 laudos concluídos não puderam ser lidos pelo sistema. Os valores desses laudos não aparecem na tabela de evolução nem nos arquivos CSV e Excel. Isso não significa que os exames não existem: confira esses laudos antes de usar os dados.',
+  )
 })

@@ -55,10 +55,18 @@ test('AC12: um único npm run build, reaproveitado como artefato pelos E2E contr
 
 test('AC16/AC20: nomes dos jobs estáveis = checks obrigatórios do ruleset, incluindo Database Types', () => {
   const names = jobNames(ci)
+  // REL-FIX-004 (G4): a matriz é expandida a partir do `include` real de e2e-cross-browser
+  // (não de uma lista fixa), então tirar um navegador da matriz faz faltar o check aqui.
   const expanded = names.flatMap((name) => name === 'E2E Smoke (${{ matrix.project }})'
-    ? ['chromium-tablet-smoke', 'firefox-smoke', 'webkit-smoke'].map((project) => `E2E Smoke (${project})`)
+    ? smokeMatrixProjects().map((project) => `E2E Smoke (${project})`)
     : [name])
-  for (const check of REQUIRED_CHECKS) assert.ok(expanded.includes(check), `job "${check}" ausente de ci.yml`)
+  for (const check of REQUIRED_CHECKS) {
+    assert.ok(
+      expanded.includes(check),
+      `job "${check}" ausente de ci.yml (nomes dos jobs, com a matriz de e2e-cross-browser expandida pelo include). `
+        + 'Devolva o job ou o project ao include; para tirar um check obrigatório, mude antes REQUIRED_CHECKS, .github/rulesets/main.json e o runbook.',
+    )
+  }
   assert.equal(new Set(names).size, names.length, 'nomes de job repetidos')
 
   const ruleset = JSON.parse(read('.github/rulesets/main.json'))
@@ -207,6 +215,11 @@ const IMAGE_PATTERN = /^mcr\.microsoft\.com\/playwright:v(\d+\.\d+\.\d+)-resolut
 //     https://mcr.microsoft.com/v2/playwright/manifests/v<versão>-resolute   (cabeçalho Docker-Content-Digest)
 // Este teste confere a coerência lockfile/tag/digest com a tabela; que o digest é mesmo o do
 // registro só o curl (e a linha "Digest:" do log do CI) confirma.
+// Limite aceito por escrito (TEST-RF2-11, decisão D1 = A da story REL-FIX-004): a tabela é
+// conferida só como estado atual. Renomear a chave para a versão nova mantendo o digest antigo
+// (N10), assim como colar um digest errado (N7), passa offline; quem pega é a primeira execução
+// do CI do PR (os 4 checks públicos, obrigatórios no ruleset, falham com "Executable doesn't
+// exist" ou no `docker pull`). Por decisão, não há lista selada de digests nem quarto ponto manual.
 const PLAYWRIGHT_IMAGE_DIGESTS: Record<string, string> = {
   '1.61.1': 'sha256:6b3d024edb132382b0064c4ca56abec52d5df95b93c63dd61a81d3a37abdef7f',
 }
@@ -410,4 +423,184 @@ test('REL-FIX-006 (AC8): e2e-cross-browser sobe o rastro do Playwright quando al
     .filter((step) => /^ {8}uses: actions\/upload-artifact@[0-9a-f]{40}\b/m.test(step))
   assert.equal(publicUploads.length, 1, 'ci.yml, job e2e-public: o upload do rastro da REL-FIX-006 não entra neste job (D4 = B)')
   assert.match(publicUploads[0], /^ {8}if: failure\(\)$/m, 'ci.yml, job e2e-public: o upload existente continua só em falha')
+})
+
+// REL-FIX-004 (B-14): resíduos low do gate da REL-FIX-002. TEST-RF2-05 (a) a (d) viram G1 a G4,
+// TEST-RF2-12 vira G5; TEST-RF2-11 ficou aceito por escrito (comentário junto de
+// PLAYWRIGHT_IMAGE_DIGESTS) e PERF-RF2-06 é acompanhamento na story, sem teste de tempo.
+// Limites declarados (AC14):
+// (i) é leitura de TEXTO dos workflows, não prova de execução; nos dormentes (staging.yml,
+//     deploy-edge-function.yml, schema-drift.yml) só diz que o arquivo está escrito certo, não que
+//     o workflow roda nem que roda certo;
+// (ii) o regex não lê âncoras e aliases do YAML (`&x`, `*x`, `<<:`), escalares em bloco (`|`, `>-`)
+//     nem documentos múltiplos. Nas exigências (G2 persist-credentials, G3 node-version, G4 matriz)
+//     uma forma não reconhecida FALHA alto (falso positivo, com mensagem); nas proibições (G1
+//     continue-on-error, G5 shell por passo) a busca não é ancorada e pega também a forma em fluxo
+//     (`{ chave: valor }`) e a chave entre aspas;
+// (iii) `withoutComments` só remove linhas INTEIRAS de comentário: um comentário no fim de uma linha
+//     com código continua no texto (por exemplo, `continue-on-error:` num comentário de fim de linha
+//     dispara o G1; falso positivo aceito).
+
+// Passos de um workflow (`      - ` com 6 espaços, chaves com 8), sem comentários de linha inteira,
+// com o id do job. Cada passo termina na primeira linha com recuo menor que 8.
+function workflowSteps(source: string) {
+  const text = withoutComments(source)
+  const jobs = text.slice(text.indexOf('\njobs:\n') + 1).split(/\n(?= {2}[A-Za-z0-9_-]+:\n)/).slice(1)
+  return jobs.flatMap((job) => {
+    const id = job.match(/^ {2}([A-Za-z0-9_-]+):/)?.[1] ?? '?'
+    return job.split(/\n {6}- /).slice(1).map((chunk) => {
+      const lines = chunk.split('\n')
+      const end = lines.findIndex((line, index) => index > 0 && /^ {0,7}\S/.test(line))
+      return { job: id, text: (end === -1 ? lines : lines.slice(0, end)).join('\n') }
+    })
+  })
+}
+
+const stepName = (step: string) => step.match(/^(?: {8})?name: (.+)$/m)?.[1]?.trim() ?? step.split('\n')[0].trim()
+const stepWith = (step: string) => step.match(/^ {8}with:\n((?: {10}.*\n?)*)/m)?.[1] ?? ''
+const usesAction = (step: string, action: string) => new RegExp(`^(?: {8})?uses: ${action.replace('/', '\\/')}@`, 'm').test(step)
+
+// Passos que usam `action`, com o controle de cobertura do recorte: toda menção a `<action>@` no
+// texto sem comentários precisa cair num passo reconhecido (um `split` errado ou um passo em forma
+// de fluxo não pode pular a conferência em silêncio).
+function stepsUsing(file: string, action: string) {
+  const source = read(`.github/workflows/${file}`)
+  const steps = workflowSteps(source).filter((step) => usesAction(step.text, action))
+  const mentions = withoutComments(source).split(`${action}@`).length - 1
+  assert.equal(
+    steps.length,
+    mentions,
+    `.github/workflows/${file}: ${mentions} menções a ${action}@ e ${steps.length} passos reconhecidos com "uses: ${action}@". `
+      + 'Escreva o passo no formato de bloco do arquivo ("      - name: ..." e "        uses: ..." com "        with:"); '
+      + 'forma em fluxo ou recuo diferente não é lida por este guardrail (REL-FIX-004).',
+  )
+  return steps
+}
+
+function nodeVersionFloor() {
+  const engines = JSON.parse(read('web/package.json')).engines?.node
+  const floor = typeof engines === 'string' ? engines.match(/^>=(\d+\.\d+\.\d+)$/)?.[1] : undefined
+  assert.ok(
+    floor,
+    `web/package.json: engines.node = ${JSON.stringify(engines)} fora do formato ">=X.Y.Z". `
+      + 'O guardrail de node-version dos workflows (REL-FIX-004, G3) compara com esse piso; volte ao formato ">=X.Y.Z" ou mude o guardrail com justificativa na story.',
+  )
+  return floor
+}
+
+// Valor de `shell:` como o YAML o leria numa linha de bloco ou num item em fluxo.
+function shellValue(raw: string) {
+  const text = raw.replace(/\s+#.*$/, '').trim()
+  const quoted = text.match(/^(['"])(.*?)\1/)
+  if (quoted) return quoted[2]
+  return text.split(/[,}]/)[0].trim()
+}
+
+// Projetos da matriz de e2e-cross-browser, lidos do `include` (G4). Matriz em outra forma falha.
+function smokeMatrixProjects() {
+  const where = 'ci.yml, job e2e-cross-browser'
+  const block = jobBlock('e2e-cross-browser')
+  assert.doesNotMatch(
+    block,
+    /exclude["']?\s*:/,
+    `${where}: a matriz tem exclude:, que tira um check obrigatório sem mexer no include. Remova o exclude:; `
+      + 'para tirar um navegador, mude antes REQUIRED_CHECKS (ci-workflows.test.ts), .github/rulesets/main.json e o runbook (regra do AC16).',
+  )
+  const matrix = block.match(/^ {6}matrix:\n((?: {8}.*\n?)+)/m)?.[1]
+  const keys = [...(matrix ?? '').matchAll(/^ {8}(\S[^:]*):/gm)].map((match) => match[1])
+  assert.deepEqual(
+    keys,
+    ['include'],
+    `${where}: não reconheci a matriz (esperado strategy.matrix só com include:, um item "- project: <nome>" por navegador). `
+      + 'Volte ao formato include ou mude este guardrail (REL-FIX-004, G4) com justificativa na story; a matriz nunca é expandida para vazio.',
+  )
+  const items = matrix?.match(/^ {10}- /gm)?.length ?? 0
+  const projects = [...(matrix ?? '').matchAll(/^ {10}- project: (\S+)$/gm)].map((match) => match[1])
+  assert.ok(
+    projects.length > 0 && projects.length === items,
+    `${where}: ${items} itens no include e ${projects.length} no formato "- project: <nome>". `
+      + 'Cada item do include começa por "- project: <nome>" (G4, REL-FIX-004).',
+  )
+  return projects
+}
+
+test('REL-FIX-004 (G1, TEST-RF2-05 a): nenhum workflow usa continue-on-error', () => {
+  for (const file of workflowFiles) {
+    read(`.github/workflows/${file}`).split('\n').forEach((line, index) => {
+      if (/^\s*#/.test(line)) return
+      assert.doesNotMatch(
+        line,
+        /continue-on-error["']?\s*:/,
+        `.github/workflows/${file}:${index + 1}: continue-on-error deixaria um check obrigatório verde com o passo falhando. `
+          + 'Remova a chave; uma exceção legítima exige mudar este guardrail com justificativa na story e aprovação do @po.',
+      )
+    })
+  }
+})
+
+test('REL-FIX-004 (G2, TEST-RF2-05 b): todo actions/checkout com persist-credentials: false', () => {
+  for (const file of workflowFiles) {
+    const steps = stepsUsing(file, 'actions/checkout')
+    if (file === 'ci.yml') assert.ok(steps.length >= 1, 'ci.yml sem nenhum actions/checkout reconhecido (o recorte de passos quebrou?)')
+    for (const step of steps) {
+      assert.match(
+        stepWith(step.text),
+        /^ {10}persist-credentials: false$/m,
+        `.github/workflows/${file}, job ${step.job}, passo "${stepName(step.text)}": checkout sem "persist-credentials: false". `
+          + 'Acrescente "with:" / "persist-credentials: false" (literal, sem aspas); sem a chave o padrão do actions/checkout grava o token no .git/config.',
+      )
+    }
+  }
+})
+
+test('REL-FIX-004 (G3, TEST-RF2-05 c): todo actions/setup-node fixa node-version igual ao piso de engines.node', () => {
+  const floor = nodeVersionFloor()
+  for (const file of workflowFiles) {
+    const steps = stepsUsing(file, 'actions/setup-node')
+    if (file === 'ci.yml') assert.ok(steps.length >= 1, 'ci.yml sem nenhum actions/setup-node reconhecido (o recorte de passos quebrou?)')
+    for (const step of steps) {
+      const raw = stepWith(step.text).match(/^ {10}node-version:(.*)$/m)?.[1]
+      const version = raw?.trim().replace(/^(['"])(.*)\1$/, '$2')
+      const where = `.github/workflows/${file}, job ${step.job}, passo "${stepName(step.text)}"`
+      const howTo = `Para subir o Node, mude engines.node de web/package.json e todos os node-version dos workflows no mesmo PR (grep -rn "node-version:" .github/workflows).`
+      assert.ok(version !== undefined, `${where}: setup-node sem node-version (o job usaria outro Node, no contêiner o da imagem). Acrescente node-version: '${floor}'. ${howTo}`)
+      assert.match(version, /^\d+\.\d+\.\d+$/, `${where}: node-version ${raw?.trim()} não é X.Y.Z fixo. Use '${floor}' (piso de web/package.json engines.node). ${howTo}`)
+      assert.equal(version, floor, `${where}: node-version ${version} diferente do piso ${floor} de web/package.json engines.node. ${howTo}`)
+    }
+  }
+})
+
+test('REL-FIX-004 (G4, TEST-RF2-05 d): include da matriz de e2e-cross-browser = checks E2E Smoke (…) de REQUIRED_CHECKS', () => {
+  const projects = smokeMatrixProjects()
+  const where = 'ci.yml, job e2e-cross-browser'
+  assert.equal(new Set(projects).size, projects.length, `${where}: project repetido no include (${projects.join(', ')}). Deixe um item por navegador.`)
+  const required = REQUIRED_CHECKS.flatMap((check) => check.match(/^E2E Smoke \((.+)\)$/)?.[1] ?? [])
+  assert.deepEqual(
+    [...projects].sort(),
+    [...required].sort(),
+    `${where}: o include da matriz (${projects.join(', ')}) difere dos checks E2E Smoke (…) obrigatórios (${required.join(', ')}). `
+      + 'Devolva o project ao include; para acrescentar ou tirar um navegador, mude antes REQUIRED_CHECKS, .github/rulesets/main.json e o runbook (regra do AC16).',
+  )
+})
+
+test('REL-FIX-004 (G5, TEST-RF2-12): nenhum passo dos jobs em contêiner declara shell diferente de bash', () => {
+  for (const id of CONTAINER_JOBS) {
+    const block = jobBlock(id)
+    const start = block.search(/^ {4}steps:$/m)
+    assert.ok(start >= 0, `ci.yml, job ${id}: região "    steps:" não encontrada (o guardrail de shell por passo não reconhece o job)`)
+    // Só a região de passos: o defaults.run.shell: bash fica de fora e não mascara um passo `sh`.
+    const steps = block.slice(start).split(/\n {6}- /).slice(1)
+    assert.ok(steps.length > 0, `ci.yml, job ${id}: nenhum passo reconhecido depois de "    steps:"`)
+    for (const step of steps) {
+      for (const match of step.matchAll(/(?:^|[\s{,])["']?shell["']?\s*:[ \t]*([^\n]*)/g)) {
+        const value = shellValue(match[1])
+        assert.equal(
+          value,
+          'bash',
+          `ci.yml, job ${id}, passo "${stepName(step)}": shell "${value}" no passo. `
+            + 'Tire o shell: do passo (vale o defaults.run.shell: bash) ou use bash; no contêiner o padrão seria sh -e {0} (dash).',
+        )
+      }
+    }
+  }
 })

@@ -268,7 +268,12 @@ issues:
     blocking: false
     condition_for_done: true
     note: 'Não bloqueia o PR (o próprio PR gera a evidência); é condição para Status → Done.'
-    status: open
+    status: closed
+    closed_note: >-
+      AC6 conferido pelo orquestrador no CI do PR #46 (run 47637569053, pull_request, commit c962818, tentativa 1,
+      success): nos três jobs E2E Smoke, 3 passed, nenhum flaky, sem a seção "Tentativas que falharam" e o passo
+      "Upload Playwright rastro (smoke)" com conclusion skipped; 0 artefatos playwright-smoke-* (o run só tem
+      coverage e web-build); E2E Public com 174 passed, 4 skipped, sem a seção. 12 checks success, 1 skipped.
     description: 'AC6 (run negativo) não executado: é o CI do PR, que não existe.'
     recommendation: >-
       No run pull_request do PR (aberto depois de a663993, sem novo dispatch): (1) os três "E2E Smoke (…)" em success

@@ -1,0 +1,282 @@
+schema: 1
+storyId: REL-FIX-009
+story: 'REL-FIX-009'
+title: 'Helpers de E2E da planilha pública digitam antes do foco inicial do diálogo: o texto muda de campo e "Salvar Exame" fica desabilitado (B-32)'
+verdict: PASS
+gate: PASS
+scope: technical
+iteration: 1
+status_reason: >-
+  AC1 a AC10 foram reconferidos pelo @qa por execução própria, no build de produção da cabeça e com classificador
+  próprio. Controle com o helper da base e a sonda: 17 execuções efetivas, todas falham no ponto esperado e nenhuma
+  passa. Correção com a sonda: 40 de 40 passam, e as 60 retenções saem por timeout, nenhuma por focusin. M1, M3 e M4
+  morrem no ponto da tabela da v0.6, por asserção de valor ou de foco, nunca no click nem por timeout do teste. Das 6
+  mutações extras, nenhuma revela falso verde no diff. AC9 por amostra: 432 de 432 passam, com e sem carga. lint,
+  typecheck e test (1024) verdes. O diff só acrescenta 22 linhas em 3 arquivos de E2E. As duas decisões do @po batem
+  com a evidência. Há só achados info, nenhum bloqueante. AC11 (CI do PR) e AC12 continuam pendentes, como a story
+  prevê. A causa das duas falhas do CI continua "muito provável, não provada".
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-06T16:37:05Z'
+base: 154b0c9
+head: e9f371b
+branch: 'local/b32 (não enviada; origin/main hoje em 18cca93; git merge-tree origin/main HEAD sem conflito; main não mexeu nos 3 specs, em lab-free nem em useAccessibleDialog.ts desde 154b0c9)'
+commits_reviewed: >-
+  8dc7f91 (único commit de código: +13 a11y-scenarios.ts, +6 tools-functional.spec.ts, +3 iris-unificada.spec.ts,
+  0 linhas removidas). eda40f8, ae5232c, ecb55c7, 4d19407, 23d4bad, 0b4965a e e9f371b só tocam a story.
+story_status_transition: >-
+  [AUTO-DECISION] Status (InReview), checkboxes de AC e a T4 não foram alterados: a missão limita o @qa à seção
+  "QA Results". Recomendação ao orquestrador: marcar a T4 com este gate; Done só depois do AC11 (CI do PR) e do AC12.
+
+environment:
+  build: >-
+    npm run build em web/, com os placeholders públicos do ci.yml (NEXT_PUBLIC_SUPABASE_URL e
+    NEXT_PUBLIC_SUPABASE_ANON_KEY do job build). Árvore limpa da cabeça e9f371b, BUILD_ID NKyJD-vkKi5cy43vdYRi1, exit
+    0. O @qa refez o build; o do @dev era ckVAJxgzLawHrIZLa2DNT, de 4d19407, com a mesma árvore de web/src.
+  server: 'next start --hostname localhost --port 3391 (porta própria); encerrado ao fim; curl na 3391 devolve 000.'
+  browser: >-
+    Canal chrome do config real: /usr/bin/google-chrome é o Chrome for Testing 158.0.8127.88. Não é o Chromium 149 do
+    contêiner do CI. Playwright 1.61.1, Node v22.23.5, 4 vCPUs.
+  probe: >-
+    zz-b32-lib.ts e zz-b32-probe.spec.ts são copiados da cópia-mestra do @dev a cada rodada, e o cmp confere que estão
+    sem mudança. A config descartável é a do @dev (timeout 20 s, expect 10 s, retries 0), só com a porta trocada para
+    3391. Flags: --workers=1 --retries=0 --trace off. Helpers reais, importados de ./a11y-scenarios.
+  classifier: >-
+    Script próprio do @qa, fora do repositório (qa-b32/cls.mjs), escrito sem reutilizar o classify.mjs do @dev. Aplica
+    E1 a E3 da v0.4: emparelha cada hold com o release seguinte e conta os holds no meio (E2). O alvo vazio no hold é
+    E1; o alvo vazio no release é E3. Status, linha, Expected e Received vêm do relatório JSON do Playwright; o estado
+    final vem do evento end da sonda.
+  cleanup: >-
+    Sonda, config e linhas temporárias foram removidas. As mutações foram desfeitas com git checkout --, com "git diff
+    --quiet" conferido depois de cada uma. git status --short --untracked-files=all ficou vazio antes do commit do gate.
+    Não sobrou nenhum next-server nem laço de carga.
+
+code_review:
+  diff: >-
+    OK. Em cada ponto há um toBeFocused antes do primeiro fill e um toHaveValue por campo depois do último fill, antes
+    do click de salvar. Os localizadores são os mesmos que cada ponto já usava. O resto dos helpers está literal, com
+    um comentário de uma linha por helper (B-32 e B-27).
+  campo_certo: >-
+    OK, conferido no código. useAccessibleDialog.ts:49-53 faz focus() em initialFocusRef dentro de um setTimeout(0).
+    No exame, initialFocusRef é examDateRef, que corresponde a #free-exam-date (FreeExamForm.tsx:81, :86, :217-224).
+    No paciente, é petNameRef, que corresponde a #free-pet-name (FreePatientForm.tsx:76, :157-165). Nos 7 pontos, o
+    toBeFocused está no campo que o produto foca. A mutação extra X1 confirma: o mesmo toBeFocused em "Parâmetro 1"
+    falha 3 de 3 sem sonda.
+  falso_verde: >-
+    Não encontrado. O toBeFocused só pode ficar verde por causa do foco do produto. Antes do click, o foco está no
+    botão (tools-functional.spec.ts:191 afirma isso na 2ª abertura). O fill e o click de abrir não focam o primeiro
+    campo. O efeito do diálogo agenda um único timer por abertura: as dependências são refs estáveis e open, e a sonda
+    viu 1 chamada de focus() do produto por diálogo. No 2º diálogo de exame, o expect(dialog).toBeHidden() do 1º vem
+    antes, então #free-exam-date é único: com dois diálogos abertos daria erro de modo estrito, nunca verde. As
+    toHaveValue usam valor exato. A mutação X2b mostra que um not.toBeEmpty no pet deixaria passar o texto
+    concatenado ("Rex E2ETutor E2E").
+  falso_vermelho: >-
+    Não encontrado. Nenhum dos campos tem máscara ou normalização no onChange. O pet e o tutor guardam
+    e.target.value; o "Valor do parâmetro" passa por updateParam sem formatar. A data é type="date", e os valores
+    passados são ISO (2025-01-10, 2025-02-10) ou '' (planilha-exame-erro). O fill substitui um valor já preenchido:
+    na 2ª abertura de tools-functional:159, depois do 'Rex' e do Escape, o teste passa 10 de 10 com a sonda (@dev) e
+    8 de 8 sem a sonda (@qa, AC9: 5 sem carga e 3 com carga). O rótulo do valor muda para "Valor do parâmetro Ureia" depois do nome, e a regex
+    /^Valor do parâmetro/ cobre os dois. Diálogo reaberto: coberto. Data vazia: coberta (f-err-*, 10 de 10).
+  escopo_e_proibicoes: >-
+    OK (AC7, AC8). git diff --name-only 154b0c9...HEAD lista a story e os 3 specs. O diff contra web/src, supabase,
+    .github, web/playwright.config.ts, web/tests/e2e-groups.json, web/tests/unit e web/tests/coverage-floor.json tem 0
+    linhas. O grep do AC8 nas linhas acrescentadas não acha nada (exit 1). Linhas removidas em web/: 0. git grep de
+    .skip(/.fixme(/.only( em web/tests/e2e dá 11 na base e 11 na cabeça. Não há fill repetido, foco forçado,
+    evaluate, timeout novo nem waitForTimeout.
+
+reproduction:
+  controle_ac1:
+    how: >-
+      Fica em cópia de trabalho o a11y-scenarios.ts de ae5232c (git show; o diff mostra só as 13 linhas da correção a
+      menos). Sonda em modo delay. Exame: createFreePatient + createFreeExam x2. Paciente: createFreePatient.
+    name: >-
+      6 rodadas, 6 efetivas, 6 falham, 0 passam, 0 sem efeito. Todas com "Test timeout of 20000ms exceeded." e o
+      locator.click pendente em a11y-scenarios.ts:91 ("element is not enabled", <button disabled type="submit">).
+      Estado final: data 2025-01-10, nome "", valor "45", botão disabled "Salvar Exame". Liberação por
+      focusin:Parâmetro 1 em 22 a 42 ms.
+    value: >-
+      6 rodadas, 6 efetivas, 6 falham, 0 passam, 0 sem efeito. Mesmo erro em :91. Estado final: data 2025-01-10, nome
+      "Ureia", valor "", botão disabled. Liberação por focusin:Valor do parâmetro Ureia em 27 a 41 ms.
+    tutor: >-
+      5 rodadas, 5 efetivas, 5 falham, 0 passam, 0 sem efeito. "expect(locator).toBeVisible() failed" em
+      a11y-scenarios.ts:81. Estado final: pet "Rex E2ETutor E2E", tutor "". Liberação por focusin:#free-tutor-name em
+      20 a 29 ms.
+    conclusao: 'Bate com a v0.3 e a v0.5 do @dev. Nenhuma execução efetiva passou.'
+  correcao_ac5:
+    name: '10 de 10 passam; 20 aberturas retidas, 20 com o alvo vazio no hold, 20 liberadas por timeout, 0 por focusin.'
+    value: '10 de 10 passam; 20 aberturas retidas, 20 com o alvo vazio no hold, 20 por timeout, 0 por focusin.'
+    tutor: '10 de 10 passam; 10 aberturas retidas, 10 com o alvo vazio no hold, 10 por timeout, 0 por focusin.'
+    planilha_exame_erro: >-
+      setup real, obtido de A11Y_SCENARIOS: 5 de 5 com a sonda name e 5 de 5 com a sonda value; 10 aberturas, 10 por
+      timeout.
+    total: '40 de 40 passam; 60 liberações, todas por timeout, entre 1500 e 1503 ms; 1 focus() do produto por diálogo.'
+  mutacoes_obrigatorias:
+    M1_name: '3 rodadas, 3 efetivas, 3 morrem em a11y-scenarios.ts:97 (arquivo mutado): toHaveValue de "Parâmetro 1", Expected "Ureia", Received "".'
+    M1_value: >-
+      3 rodadas, 3 efetivas, 3 morrem em :98: toHaveValue do valor, Received "". Duas morrem no 1º exame (Expected
+      "45"). Uma morre no 2º (Expected "60"), porque no 1º exame a liberação veio depois do insertText (E3, sem efeito).
+    M1_tutor: '3 rodadas, 3 efetivas, 3 morrem em a11y-scenarios.ts:81: toHaveValue do pet, Expected "Rex E2E", Received "Rex E2ETutor E2E".'
+    M1_tools_functional_159: >-
+      Linha temporária da sonda + sem o toBeFocused da 2ª abertura. 3 rodadas, 3 efetivas, 3 morrem em :197: pet com
+      Received "Rex E2EMaria E2E". A 1ª abertura, que já espera o foco, sai por timeout e não conta, como previsto.
+    M1_tools_functional_204: >-
+      6 rodadas em dois blocos de 3. 5 efetivas, todas morrem em :224 (pet, Received "Rex E2EMaria E2E"). 1 sem efeito
+      (E3, release com o tutor já "Maria E2E") passou: 17 %, abaixo do teto de 20 %. Não é sobrevivente, pela regra da
+      v0.4.
+    M1_iris_356: '3 rodadas, 3 efetivas, 3 morrem em :375: pet com Received "Rex E2ETutor E2E", depois do reload.'
+    M3_exame: '3 de 3 morrem em a11y-scenarios.ts:93: toBeFocused, locator #free-exam-date, Received inactive; 1 m3-ignored por execução.'
+    M3_paciente: '3 de 3 morrem em a11y-scenarios.ts:79: toBeFocused do pet, Received inactive; 1 m3-ignored por execução.'
+    M4: '3 de 3 morrem em a11y-scenarios.ts:99: toHaveValue do valor, Expected "45", Received ""; m4-erased com DOM "" registrado; nenhuma morte no click.'
+    conclusao: >-
+      Todas morrem no ponto da tabela vigente (v0.6), com a primeira linha de expect. Nenhuma morre no click de salvar
+      nem por Test timeout. Nenhuma execução efetiva sobrevive.
+  mutacoes_extras_do_qa:
+    X1_toBeFocused_no_campo_errado: >-
+      Em createFreeExam, troca #free-exam-date por getByLabel('Parâmetro 1') no toBeFocused, sem sonda. 3 de 3 falham
+      em :93 (toBeFocused, inactive). Morta: a asserção acompanha o campo que o produto foca, e não é satisfeita por
+      outro campo.
+    X2_toHaveValue_por_not_toBeEmpty: >-
+      M1 + as duas toHaveValue do paciente trocadas por not.toBeEmpty(), sonda tutor. 3 de 3 morrem em :82 (tutor
+      vazio). Morta, mas só porque o tutor fica vazio: a mensagem perde o recebido "Rex E2ETutor E2E".
+    X2b_not_toBeEmpty_so_no_pet: >-
+      M1 + not.toBeEmpty() só no pet e sem a asserção do tutor, sonda tutor. 3 de 3 passam pela asserção, porque o pet
+      com o texto do tutor concatenado não está vazio. Só morrem depois, no toBeVisible do cabeçalho (:83). Sobrevive
+      à etapa de asserção de valor: mostra que o valor exato é o que dá ponto e mensagem próprios. Não é falso verde
+      no diff real, que usa o valor exato. Ver INFO-RF9-03.
+    X3_sem_a_espera_so_na_copia_planilha_exame_erro: >-
+      Ponto não coberto pela M1 da story. Sonda name, setup do cenário. 6 rodadas, 5 efetivas, todas morrem em :228
+      (toHaveValue "Ureia", Received ""). 1 sem efeito (E3) passou. Morta.
+    X4_espera_do_foco_depois_do_1o_fill: >-
+      Em createFreeExam, o toBeFocused vai para depois do fill da data, sonda name. 3 de 3 morrem em :98 (toHaveValue
+      "Ureia", Received ""). Esperar o foco depois de digitar não protege, mas as toHaveValue pegam. Morta.
+    sobreviventes: 'Nenhum falso verde no diff. A X2b sobrevive só como forma mais fraca hipotética, ausente do diff.'
+  ac9_sem_sonda:
+    how: >-
+      Config real (web/playwright.config.ts sem mudança), PORT=3391, PLAYWRIGHT_USE_PRODUCTION_SERVER=1,
+      --project=chromium --retries=0 --workers=1 --trace retain-on-failure, --output próprio por rodada e relatório JSON
+      por rodada. Os "specs tocados inteiros" = tools-functional.spec.ts, iris-unificada.spec.ts e
+      planilha-pdf-download.spec.ts (38 testes), mais accessibility-axe.spec.ts -g planilha (16 testes; o arquivo
+      inteiro tem 62).
+    sem_carga: >-
+      Os 3 specs com --repeat-each=5: 190 de 190 (load 0,49 -> 3,53). axe planilha com --repeat-each=5: 80 de 80 (3,53
+      -> 2,82).
+    com_carga: >-
+      4 laços "while :; do :; done" em 4 vCPUs, 20 s de aquecimento (load 3,16 no início). Os 3 specs com
+      --repeat-each=3: 114 de 114 (3,16 -> 8,65). axe planilha com --repeat-each=3: 48 de 48 (8,65 -> 7,96). Laços
+      encerrados: 0 vivos.
+    total: '432 execuções; o relatório JSON dá expected 432, unexpected 0, flaky 0, skipped 0. Nenhuma rodada repetida nem descartada; nenhum rastro gerado.'
+    leitura: 'Como diz o AC9, não prova ausência de falha rara; mostra que a correção não traz quebra sistemática.'
+  gates:
+    lint: 'npm run lint (raiz do worktree): exit 0.'
+    typecheck: 'npm run typecheck: exit 0.'
+    test: 'npm test: tests 1024, pass 1024, fail 0, cancelled 0, skipped 0; "Piso de cobertura: OK". 1024 é o esperado para esta base (1035 no main de hoje).'
+
+po_decisions_check:
+  v0_4_injecao_efetiva: >-
+    CONFIRMADA. Nas execuções do @qa sem a espera (controle, M1 e X3), toda execução que passou foi sem efeito, sempre
+    com o subtipo E3. Isso aconteceu 2 vezes: M1 em :204 e X3. Nas duas, o instantâneo do release já mostra o
+    campo-alvo preenchido ("Maria E2E", "Ureia"): o foco retido chegou depois do insertText, e nenhum texto mudou de
+    campo. Essa é a única razão para o helper antigo passar aí. Não há execução sem efeito que falhe por outro motivo,
+    nem efetiva que passe. Um caso parcial (M1_value, 1º exame E3, 2º efetivo) falhou no 2º exame, com a data final
+    2025-02-10, como a regra (iii) prevê. Com a espera, as retenções saem 60 de 60 por timeout, então o critério do AC5
+    é determinístico. Sem efeito por variante: controle 0 %; M1 entre 0 % e 17 %, abaixo do teto de 20 %.
+  v0_6_ponto_de_morte_m1: >-
+    CONFIRMADA. Nas 12 execuções efetivas da M1 do "Novo Paciente" (3 no helper, 3 em :159, 5 em :204, 3 em iris), a
+    morte é sempre no toHaveValue do pet, com Expected "Rex E2E" e Received igual a "Rex E2E" + o texto do tutor
+    daquele ponto. O controle mostra o mesmo estado final (pet concatenado, tutor ""). O recebido identifica o defeito
+    (o texto mudou de campo) melhor que um tutor vazio. A X2 e a X2b confirmam que trocar o valor exato por uma forma
+    mais fraca piora o ponto ou a mensagem.
+
+ac_trace:
+  AC1: 'PASS (reproduzido por amostra: name 6/6, value 6/6, tutor 5/5 efetivas falhando; 0 efetiva passando; 0 % sem efeito).'
+  AC2: 'PASS (leitura do diff; campo de foco conferido no produto; X1 e X4).'
+  AC3: 'PASS (leitura; AC5(c) 10 de 10; X3 morta).'
+  AC4: 'PASS (correção dos 3 pontos por leitura; M1 nos 3 pontos morta no pet; controle dos pontos e correção sob a sonda: dados do @dev, não refeitos pelo @qa).'
+  AC5: 'PASS (40 de 40; 60 liberações por timeout; 0 por focusin).'
+  AC6: 'PASS (M1, M3 e M4 no ponto da v0.6; M2 informativa não refeita).'
+  AC7: 'PASS (escopo e diff conferidos contra 154b0c9).'
+  AC8: 'PASS (grep vazio; skip/only/fixme 11 = 11; leitura do diff).'
+  AC9: 'PASS (amostra do @qa: 432 de 432; os 290 do @dev não foram refeitos um a um).'
+  AC10: 'PASS (lint 0, typecheck 0, test 1024/1024).'
+  AC11: 'PENDENTE (CI do PR, @devops). Bloqueia o merge se houver repetição ou falha nos specs tocados.'
+  AC12: 'PENDENTE (orquestrador/@po).'
+
+issues:
+  - id: INFO-RF9-01
+    severity: info
+    category: tests
+    owner: '@devops (PR) / @qa (leitura do CI)'
+    blocking: false
+    status: open
+    description: >-
+      Toda a prova local rodou no Chrome for Testing 158. Sem verificação local: o Chromium 149 do contêiner do CI, o
+      toBeFocused e o toHaveValue(date) em type="date" nesse navegador, e a causa das falhas dos runs 47588917854 e
+      47643686062. Essa causa continua "muito provável, não provada", porque não há rastro daquelas tentativas.
+    recommendation: >-
+      No AC11, ler o resumo do "E2E Public" do PR: verde na 1ª tentativa e sem "Tentativas que falharam" em
+      planilha-pdf-download, accessibility-axe planilha-*, tools-functional e iris-unificada. Se uma tentativa falhar
+      nesses specs, abrir o rastro (REL-FIX-007) e classificar pela primeira linha.
+  - id: INFO-RF9-02
+    severity: info
+    category: documentation
+    owner: 'orquestrador / @po'
+    blocking: false
+    status: open
+    description: >-
+      Em "Medições" (v0.5, AC10), a story registra que o main tinha 1033 testes de unidade; hoje são 1035, depois da
+      REL-FIX-008 e da REL-FIX-010. A branch está em 154b0c9 e o main em 18cca93. O merge-tree não tem conflito, e o
+      main não mexeu nos arquivos tocados nem no código que eles testam.
+    recommendation: 'Nenhuma ação na story. Depois do merge, o CI do PR mede o número real (1035 + 0 desta story).'
+  - id: INFO-RF9-03
+    severity: info
+    category: tests
+    owner: '@qa'
+    blocking: false
+    status: accepted
+    description: >-
+      Mutação extra X2b: trocar o toHaveValue('Rex E2E') do pet por not.toBeEmpty() e tirar a asserção do tutor deixa
+      o desvio passar pela etapa de valor. O texto concatenado não fica vazio, e a falha só aparece no cabeçalho, sem o
+      recebido. O diff real usa o valor exato nos dois campos, e não há sobrevivente nele.
+    recommendation: 'Nenhuma ação. Registro para quem reabrir os helpers: manter o valor exato nas toHaveValue.'
+
+seven_checks:
+  1_requisitos: 'OK. AC1 a AC10 reconferidos por execução, por amostra; AC11 e AC12 pendentes, como a story prevê.'
+  2_padroes: 'OK. Mesmo padrão da B-22 (cross-browser-smoke.spec.ts:75-80), inline (D2), com os localizadores de cada ponto.'
+  3_testes: 'OK. Controle, correção e mutações independentes da sorte sob a sonda; 6 mutações extras sem falso verde no diff.'
+  4_regressoes: 'OK. 432 de 432 sem a sonda (com e sem carga); 1024/1024 nos testes de unidade.'
+  5_desempenho: 'OK. Sem a sonda, o toBeFocused espera o timer de 0 ms (dezenas de ms sob carga); os specs tocados levam 3,1 min em 5 repetições, sem carga.'
+  6_seguranca: 'N/A. Só código de teste E2E público, com dados sintéticos e placeholders; nada em web/src.'
+  7_documentacao: 'OK. Os números da story batem com os do @qa onde comparáveis; INFO-RF9-02.'
+
+closures_for_origin_gates:
+  nota: >-
+    Conferido nos gates da REL-FIX-002 a 007 e da LOW-FIX-001: nenhum achado aberto trata do flaky de
+    accessibility-axe.spec.ts:50 (runs 47588917854 e 47643686062), então nada a fechar. Há dois registros
+    descritivos que o orquestrador pode anotar DEPOIS do merge e do AC11 verde, trocando <sha> pelo commit de merge.
+    O @qa NÃO editou nenhum gate de origem.
+  gate_REL-FIX-005:
+    arquivo: 'docs/qa/gates/REL-FIX-005-smoke-das-duas-abas-escolhe-a-aba-perdedora-sem-esperar.yml'
+    onde: 'pr_ci_check_2026_12_06.runs[run 47643686062].jobs.e2e_public (nota "Fora do diff desta story; B-32 no plano"; não é issue).'
+    anotacao: >-
+      B-32 tratada pela REL-FIX-009 (merge <sha>). O mecanismo foi provado por sonda: o foco inicial do diálogo vem num
+      setTimeout(0) e desvia o texto do fill. Os helpers agora esperam o foco e conferem os valores. A causa desta
+      tentativa continua muito provável, não provada (sem rastro).
+  gate_REL-FIX-007:
+    arquivo: 'docs/qa/gates/REL-FIX-007-rastro-do-playwright-no-e2e-public-quando-ha-flaky.yml'
+    INFO-RF7-05: >-
+      Continua accepted. A REL-FIX-009 não gerou artefato playwright-* (anotar o resultado do AC11). Nada a medir
+      enquanto não houver flaky real.
+
+not_executed:
+  - 'Controle (3 pontos) e correção sob a sonda (30 execuções) do AC4 nos pontos extras: o @qa refez só a M1 desses pontos; os números do @dev (v0.3, v0.5) foram lidos, não refeitos.'
+  - 'M2 (informativa): não refeita.'
+  - 'AC9 do @dev item a item (290 execuções com os mesmos filtros e repetições): substituído pela amostra do @qa (432, com outro recorte).'
+  - 'Contagens mínimas da story (10 efetivas por variante no controle e na M1, 5 nas mutações): o @qa rodou a amostra pedida na missão (5 ou mais no controle, 3 ou mais nas mutações), não o mínimo da story.'
+  - 'Chromium 149 do contêiner do CI, Firefox e WebKit: indisponíveis aqui (os specs tocados só rodam em chromium, grupo public).'
+  - 'Causa das falhas dos runs 47588917854 e 47643686062: não provada (sem rastro).'
+  - 'AC11 (CI do PR) e AC12 (fechamento): não são do @qa nesta etapa.'
+  - 'CodeRabbit: CLI só em WSL, indisponível neste ambiente Linux; revisão manual. Diagnóstico SYNAPSE e checklist-runner: fora da missão de gate; não executados.'
+
+next_steps:
+  - 'Orquestrador: marcar a T4 com este gate.'
+  - '@devops: push, PR e AC11 (E2E Public verde na 1ª tentativa, sem tentativa falha nos specs tocados; INFO-RF9-01).'
+  - 'Depois do merge e do AC11: AC12, as anotações de closures_for_origin_gates e Status → Done.'

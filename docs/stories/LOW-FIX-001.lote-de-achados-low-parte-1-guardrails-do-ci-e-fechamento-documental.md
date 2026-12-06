@@ -1,6 +1,6 @@
 # LOW-FIX-001 — Lote de achados low (B-10), parte 1: guardrails do CI, testes do script de resumo e fechamento documental
 
-**Status:** Ready
+**Status:** InReview
 **Tipo:** reforço de teste de guardrail e fechamento de achados por escrito (SDC) · **Data:** 2026-12-06
 **Origem:** item **B-10** de `docs/plano-conclusao-2026-12.md:70` ("Itens low abertos (CLIN-010, DOC-007, SEC-004, A11Y-005/006, DOC-LF, REQ-LF-04; … REQ-LF3-01 … TEST-LF3-02 … TEST-RF4-01 … TEST-RF4-02 … TEST-RF4-03 … QA-d e QA-h … ) em lote"; `@dev`; 1 d; critério do plano: "Fechados ou aceitos por escrito").
 **Executor:** @dev · **Gate:** @qa · **Validação:** @po · **Estimativa:** P, 0,5 dia. Sem banco, sem API, sem migration, sem E2E, sem mudança de comportamento de produto, sem mudança em `.github/`.
@@ -115,20 +115,20 @@ Esta story cobre só a parte 1. Linhas novas do plano, em texto pronto (o plano 
 
 > Verificáveis por comando ou leitura objetiva. "Mutação morre" = `npm test` falha **no teste indicado** com a mutação aplicada em cópia de trabalho; "controle passa" = o arquivo de teste fica verde com o controle aplicado. Todos os ACs valem depois de D1 = A (se outra, o @po reescreve a lista).
 
-- [ ] **AC1 (TEST-RF4-01).** O teste lê do texto de `ci.yml` (sem linhas inteiras de comentário) todo job com `^    container:` e afirma igualdade de conjuntos com `CONTAINER_JOBS`, com mensagem no formato "job <id> tem container: e não está em CONTAINER_JOBS; acrescente-o (ganha imagem, `--user 1001`, `defaults.run.shell: bash` e G5)" e, no sentido inverso, "job <id> está em CONTAINER_JOBS e não tem container:". Prova: M1 e M2 morrem com a primeira mensagem; M2b morre com a mensagem do sentido inverso; C1 passa. *(Ajuste do @po: a M2 do rascunho prova o mesmo sentido da M1, pelo lado da lista; a M2b cobre o sentido inverso.)*
-- [ ] **AC2 (TEST-RF4-02, L5 e L8).** O G2 aceita `persist-credentials: false` seguido de comentário de fim de linha (`  # texto`) e o G3 lê `node-version` sem o comentário de fim de linha; os dois **continuam recusando** valor errado mesmo com comentário (`persist-credentials: true # false`, `node-version: '22.17.0' # 22.18.0`). A mensagem do G2 passa a dizer "(sem aspas; o comentário no fim da linha é aceito)" ou equivalente. Prova: C2 e C3 **falham antes** da mudança (na base, registrado no Dev Agent Record: é a prova de que o L5 e o L8 existiam) e **passam depois**; M3 e M4 morrem antes e depois (são travas contra um conserto que abra burla, por exemplo um regex que aceite `false` em qualquer ponto da linha).
-- [ ] **AC3 (TEST-RF4-02 L9 e TEST-RF4-03, D2 = A e D3 = A).** O comentário de limites do AC14 de `ci-workflows.test.ts` (bloco que começa em `// REL-FIX-004 (B-14)`) passa a declarar: (iv) o G5 também dispara com o texto `shell:` dentro de `run:` (falso positivo aceito, falha alto); (v) o G1 não lê chave com escape em aspas duplas (`"continue\x2don-error"`) nem chave complexa (`? continue-on-error`), formas que só aparecem por evasão deliberada e cuja aceitação pelo GitHub Actions **não foi verificada**; (vi) a lista de jobs em contêiner do AC1 vem de `^    container:` no `ci.yml` (chave sem aspas, recuo de 4 espaços; forma em fluxo na mesma linha é lida): chave entre aspas, outro recuo ou contêiner em outro workflow não são lidos. E o item (iii) existente passa a dizer que o G2 e o G3 tiram o comentário de fim de linha antes de comparar o valor (o resto continua como está). Leitura objetiva do diff; nenhuma asserção nova para as formas de (iv) e (v).
-- [ ] **AC4 (QA-d).** `web/tests/unit/e2e-groups.test.ts` tem teste que roda `e2e-report-summary.mjs` (via `runSummary`) com um relatório que tem **só testes pulados** (nenhuma tentativa não aprovada) e afirma `output === 'failed_attempts=false\n'`, que a seção "Tentativas que falharam" não aparece e que a lista de pulados aparece; e um segundo caso com **pulado + flaky** que afirma `failed_attempts=true\n` e que o teste pulado não vira linha de tentativa. Prova: M5 morre.
-- [ ] **AC5 (QA-h).** O mesmo arquivo tem teste com uma tentativa de `status: 'interrupted'` (teste `unexpected`, uma tentativa) que afirma `failed_attempts=true\n`, a linha de tentativa terminando em `· tentativa 1/1 · falhou` (rótulo que o script dá a teste `unexpected`), e `status: 0`. Prova: M6 morre.
-- [ ] **AC6 (DOC-007).** O exemplo do JSDoc de `web/src/components/ui/Field.tsx` (hoje `:107`) mostra `type="text" inputMode="decimal"` e cita `readDecimalInput` (`web/src/lib/forms/decimal-input.ts`) como leitor do valor, sem `type="number"` nem `step`. Só comentário: `git diff -U0 8915973...HEAD -- web/src/components/ui/Field.tsx | grep -E '^[+-]' | grep -vE '^(\+\+\+|---)' | grep -vE '^[+-]\s*(\*|/\*\*|\*/)'` devolve vazio (nenhuma linha de código mudou).
-- [ ] **AC7 (A11Y-005, D5 = A).** `docs/ux/especificacao-contraste-e-field.md` registra, junto do Foco do `Field` (hoje `:550`), que o código usa `focus-within` e não `focus-visible`, o motivo (botão do calendário do `input type="date"`, K3 da ITER-005, `Field.tsx:27-30`), o efeito (anel também no clique com mouse em `select` e `date`; sem impacto em WCAG) e o aceite (A11Y-005, low, @qa, `docs/qa/gates/ITER-005-acessibilidade-e-ux.yml:740`). Prova: `grep -n "focus-within" docs/ux/especificacao-contraste-e-field.md` acha a nota.
-- [ ] **AC8 (DOC-LF, D7).** A seção "Registro do @sm" desta story traz, para DOC-LF-07, -08 e -09, o fechamento proposto com a evidência (arquivo:linha) da tabela, em texto pronto para o @qa colar no gate. Esta story **não edita** `docs/qa/gates/*.yml`.
-- [ ] **AC9 (A11Y-006, D6).** O registro "A11Y-006: fonte não encontrada" está nesta story (feito) e o texto final da linha do B-10 (seção "Decisões do @po") não atribui conteúdo ao id. O "Registro do @sm" traz também o texto de aceite do DOC-006 (D6) pronto para o @qa colar no gate da `ITER-005` (feito pelo @po nesta validação). Esta story não edita o plano nem gates.
-- [ ] **AC10 (mutações).** Cada mutação da lista obrigatória foi aplicada em cópia de trabalho, testada e **desfeita**, nunca commitada; um registro por mutação (id, mutação, teste que a matou, primeira linha da mensagem de falha) está no Dev Agent Record. Os controles C1 a C3 passam. Ao final, `git status --short .github web/package.json web/package-lock.json web/scripts` está vazio.
-- [ ] **AC11 (escopo).** `git diff --name-only 8915973...HEAD` lista (base da branch; `origin/main...HEAD` incluiria dois commits de docs da `REL-FIX-004` que vieram antes do rascunho), de código/teste, **apenas** `web/tests/unit/guardrails/ci-workflows.test.ts`, `web/tests/unit/e2e-groups.test.ts` e `web/src/components/ui/Field.tsx` (só o comentário); de documentação, só esta story, `docs/ux/especificacao-contraste-e-field.md` e, se o orquestrador atualizar, `docs/STATUS.md` e a linha do B-10 do plano. **Se algum teste exigir mudar o `ci.yml` ou o `e2e-report-summary.mjs`, parar e devolver ao @po** (muda de teste para mudança de CI/script; precisa de prova por execução e revisão do @devops).
-- [ ] **AC12 (sem dependência nova).** `web/tests/unit/guardrails/guardrails-sem-import.test.ts` continua verde; o diff não acrescenta `import` além de `node:*`/`typescript`.
-- [ ] **AC13 (mensagens que ensinam).** Toda asserção nova de guardrail (AC1, AC2) tem mensagem que diz **onde** (arquivo, job ou passo) e **o que fazer**. Prova: a primeira linha da mensagem de M1, M2, M2b, M3 e M4, registrada no AC10, contém as duas coisas.
-- [ ] **AC14 (gate de saída).** `npm run lint`, `npm run typecheck` e `npm test` **verdes na raiz**, sem mutação aplicada; contagem de testes antes e depois registrada no Dev Agent Record (antes: não medida pelo @sm; o @po mediu só os dois arquivos afetados em `8e80a35`, 47 testes verdes em `ci-workflows.test.ts` + `e2e-groups.test.ts`; a contagem total do `npm test` o @dev mede antes de começar).
+- [x] **AC1 (TEST-RF4-01).** O teste lê do texto de `ci.yml` (sem linhas inteiras de comentário) todo job com `^    container:` e afirma igualdade de conjuntos com `CONTAINER_JOBS`, com mensagem no formato "job <id> tem container: e não está em CONTAINER_JOBS; acrescente-o (ganha imagem, `--user 1001`, `defaults.run.shell: bash` e G5)" e, no sentido inverso, "job <id> está em CONTAINER_JOBS e não tem container:". Prova: M1 e M2 morrem com a primeira mensagem; M2b morre com a mensagem do sentido inverso; C1 passa. *(Ajuste do @po: a M2 do rascunho prova o mesmo sentido da M1, pelo lado da lista; a M2b cobre o sentido inverso.)*
+- [x] **AC2 (TEST-RF4-02, L5 e L8).** O G2 aceita `persist-credentials: false` seguido de comentário de fim de linha (`  # texto`) e o G3 lê `node-version` sem o comentário de fim de linha; os dois **continuam recusando** valor errado mesmo com comentário (`persist-credentials: true # false`, `node-version: '22.17.0' # 22.18.0`). A mensagem do G2 passa a dizer "(sem aspas; o comentário no fim da linha é aceito)" ou equivalente. Prova: C2 e C3 **falham antes** da mudança (na base, registrado no Dev Agent Record: é a prova de que o L5 e o L8 existiam) e **passam depois**; M3 e M4 morrem antes e depois (são travas contra um conserto que abra burla, por exemplo um regex que aceite `false` em qualquer ponto da linha).
+- [x] **AC3 (TEST-RF4-02 L9 e TEST-RF4-03, D2 = A e D3 = A).** O comentário de limites do AC14 de `ci-workflows.test.ts` (bloco que começa em `// REL-FIX-004 (B-14)`) passa a declarar: (iv) o G5 também dispara com o texto `shell:` dentro de `run:` (falso positivo aceito, falha alto); (v) o G1 não lê chave com escape em aspas duplas (`"continue\x2don-error"`) nem chave complexa (`? continue-on-error`), formas que só aparecem por evasão deliberada e cuja aceitação pelo GitHub Actions **não foi verificada**; (vi) a lista de jobs em contêiner do AC1 vem de `^    container:` no `ci.yml` (chave sem aspas, recuo de 4 espaços; forma em fluxo na mesma linha é lida): chave entre aspas, outro recuo ou contêiner em outro workflow não são lidos. E o item (iii) existente passa a dizer que o G2 e o G3 tiram o comentário de fim de linha antes de comparar o valor (o resto continua como está). Leitura objetiva do diff; nenhuma asserção nova para as formas de (iv) e (v).
+- [x] **AC4 (QA-d).** `web/tests/unit/e2e-groups.test.ts` tem teste que roda `e2e-report-summary.mjs` (via `runSummary`) com um relatório que tem **só testes pulados** (nenhuma tentativa não aprovada) e afirma `output === 'failed_attempts=false\n'`, que a seção "Tentativas que falharam" não aparece e que a lista de pulados aparece; e um segundo caso com **pulado + flaky** que afirma `failed_attempts=true\n` e que o teste pulado não vira linha de tentativa. Prova: M5 morre.
+- [x] **AC5 (QA-h).** O mesmo arquivo tem teste com uma tentativa de `status: 'interrupted'` (teste `unexpected`, uma tentativa) que afirma `failed_attempts=true\n`, a linha de tentativa terminando em `· tentativa 1/1 · falhou` (rótulo que o script dá a teste `unexpected`), e `status: 0`. Prova: M6 morre.
+- [x] **AC6 (DOC-007).** O exemplo do JSDoc de `web/src/components/ui/Field.tsx` (hoje `:107`) mostra `type="text" inputMode="decimal"` e cita `readDecimalInput` (`web/src/lib/forms/decimal-input.ts`) como leitor do valor, sem `type="number"` nem `step`. Só comentário: `git diff -U0 8915973...HEAD -- web/src/components/ui/Field.tsx | grep -E '^[+-]' | grep -vE '^(\+\+\+|---)' | grep -vE '^[+-]\s*(\*|/\*\*|\*/)'` devolve vazio (nenhuma linha de código mudou).
+- [x] **AC7 (A11Y-005, D5 = A).** `docs/ux/especificacao-contraste-e-field.md` registra, junto do Foco do `Field` (hoje `:550`), que o código usa `focus-within` e não `focus-visible`, o motivo (botão do calendário do `input type="date"`, K3 da ITER-005, `Field.tsx:27-30`), o efeito (anel também no clique com mouse em `select` e `date`; sem impacto em WCAG) e o aceite (A11Y-005, low, @qa, `docs/qa/gates/ITER-005-acessibilidade-e-ux.yml:740`). Prova: `grep -n "focus-within" docs/ux/especificacao-contraste-e-field.md` acha a nota.
+- [x] **AC8 (DOC-LF, D7).** A seção "Registro do @sm" desta story traz, para DOC-LF-07, -08 e -09, o fechamento proposto com a evidência (arquivo:linha) da tabela, em texto pronto para o @qa colar no gate. Esta story **não edita** `docs/qa/gates/*.yml`.
+- [x] **AC9 (A11Y-006, D6).** O registro "A11Y-006: fonte não encontrada" está nesta story (feito) e o texto final da linha do B-10 (seção "Decisões do @po") não atribui conteúdo ao id. O "Registro do @sm" traz também o texto de aceite do DOC-006 (D6) pronto para o @qa colar no gate da `ITER-005` (feito pelo @po nesta validação). Esta story não edita o plano nem gates.
+- [x] **AC10 (mutações).** Cada mutação da lista obrigatória foi aplicada em cópia de trabalho, testada e **desfeita**, nunca commitada; um registro por mutação (id, mutação, teste que a matou, primeira linha da mensagem de falha) está no Dev Agent Record. Os controles C1 a C3 passam. Ao final, `git status --short .github web/package.json web/package-lock.json web/scripts` está vazio.
+- [x] **AC11 (escopo).** `git diff --name-only 8915973...HEAD` lista (base da branch; `origin/main...HEAD` incluiria dois commits de docs da `REL-FIX-004` que vieram antes do rascunho), de código/teste, **apenas** `web/tests/unit/guardrails/ci-workflows.test.ts`, `web/tests/unit/e2e-groups.test.ts` e `web/src/components/ui/Field.tsx` (só o comentário); de documentação, só esta story, `docs/ux/especificacao-contraste-e-field.md` e, se o orquestrador atualizar, `docs/STATUS.md` e a linha do B-10 do plano. **Se algum teste exigir mudar o `ci.yml` ou o `e2e-report-summary.mjs`, parar e devolver ao @po** (muda de teste para mudança de CI/script; precisa de prova por execução e revisão do @devops).
+- [x] **AC12 (sem dependência nova).** `web/tests/unit/guardrails/guardrails-sem-import.test.ts` continua verde; o diff não acrescenta `import` além de `node:*`/`typescript`.
+- [x] **AC13 (mensagens que ensinam).** Toda asserção nova de guardrail (AC1, AC2) tem mensagem que diz **onde** (arquivo, job ou passo) e **o que fazer**. Prova: a primeira linha da mensagem de M1, M2, M2b, M3 e M4, registrada no AC10, contém as duas coisas.
+- [x] **AC14 (gate de saída).** `npm run lint`, `npm run typecheck` e `npm test` **verdes na raiz**, sem mutação aplicada; contagem de testes antes e depois registrada no Dev Agent Record (antes: não medida pelo @sm; o @po mediu só os dois arquivos afetados em `8e80a35`, 47 testes verdes em `ci-workflows.test.ts` + `e2e-groups.test.ts`; a contagem total do `npm test` o @dev mede antes de começar).
 
 ## Mutações obrigatórias (aplicadas e desfeitas, nunca commitadas)
 
@@ -162,15 +162,15 @@ Para iterar mais rápido (dentro de `web/`): `node --disable-warning=MODULE_TYPE
 
 ## Tarefas
 
-- [ ] 1. Medir `npm test` em `local/b10` antes de mexer (contagem para o AC14), conferir que as linhas citadas na tabela ainda batem (a base pode andar) e registrar C2 e C3 **falhando** na base (AC2).
-- [ ] 2. AC1: função que lista os jobs com `^    container:` (sobre o texto sem comentários, reaproveitando o recorte de jobs de `workflowSteps`/`jobBlock`) e asserções de igualdade nos dois sentidos, com as mensagens do AC1/AC13.
-- [ ] 3. AC2: tolerar `\s+#.*$` no valor de `persist-credentials` e de `node-version`, sem enfraquecer a recusa de valor errado; ajustar a mensagem do G2.
-- [ ] 4. Conferir (AC6) que `iris-e-funil.test.ts`, `field-e-graficos.test.ts` e `iter005-*field*.test.ts` não leem o texto do JSDoc do `Field`; trocar o exemplo.
-- [ ] 5. AC3: acrescentar (iv) e (v) ao comentário de limites.
-- [ ] 6. AC4 e AC5: três casos novos em `e2e-groups.test.ts`, reaproveitando `smokeReport`, `runSummary` e `attemptLines`; relatórios sintéticos, sem texto de página.
-- [ ] 7. AC7: nota na especificação do `Field`.
-- [ ] 8. AC10: mutações (M1, M2, M2b, M3 a M6) e controles, um por vez; `git status --short` limpo nos caminhos do AC10 ao final.
-- [ ] 9. AC14: `npm run lint`, `npm run typecheck`, `npm test` na raiz.
+- [x] 1. Medir `npm test` em `local/b10` antes de mexer (contagem para o AC14), conferir que as linhas citadas na tabela ainda batem (a base pode andar) e registrar C2 e C3 **falhando** na base (AC2).
+- [x] 2. AC1: função que lista os jobs com `^    container:` (sobre o texto sem comentários, reaproveitando o recorte de jobs de `workflowSteps`/`jobBlock`) e asserções de igualdade nos dois sentidos, com as mensagens do AC1/AC13.
+- [x] 3. AC2: tolerar `\s+#.*$` no valor de `persist-credentials` e de `node-version`, sem enfraquecer a recusa de valor errado; ajustar a mensagem do G2.
+- [x] 4. Conferir (AC6) que `iris-e-funil.test.ts`, `field-e-graficos.test.ts` e `iter005-*field*.test.ts` não leem o texto do JSDoc do `Field`; trocar o exemplo.
+- [x] 5. AC3: acrescentar (iv) e (v) ao comentário de limites.
+- [x] 6. AC4 e AC5: três casos novos em `e2e-groups.test.ts`, reaproveitando `smokeReport`, `runSummary` e `attemptLines`; relatórios sintéticos, sem texto de página.
+- [x] 7. AC7: nota na especificação do `Field`.
+- [x] 8. AC10: mutações (M1, M2, M2b, M3 a M6) e controles, um por vez; `git status --short` limpo nos caminhos do AC10 ao final.
+- [x] 9. AC14: `npm run lint`, `npm run typecheck`, `npm test` na raiz.
 
 ## Testing
 
@@ -215,9 +215,9 @@ Testes de unidade de guardrail e de script (`node:test`, arquivos existentes). D
 
 ## File List
 
-Prevista (o @dev atualiza):
+Conferida pelo @dev (igual à prevista):
 
-- `web/tests/unit/guardrails/ci-workflows.test.ts` (modificado: AC1, AC2, comentário AC3)
+- `web/tests/unit/guardrails/ci-workflows.test.ts` (modificado: AC1, AC2, comentário AC3; helper `workflowJobs` extraído de `workflowSteps`)
 - `web/tests/unit/e2e-groups.test.ts` (modificado: AC4, AC5)
 - `web/src/components/ui/Field.tsx` (modificado: só o comentário JSDoc, AC6)
 - `docs/ux/especificacao-contraste-e-field.md` (modificado: nota do AC7)
@@ -226,7 +226,55 @@ Prevista (o @dev atualiza):
 
 ## Dev Agent Record
 
-_(a preencher pelo @dev: contagem de testes antes e depois, uma linha por mutação M1 a M6 e controle C1 a C3, diferenças entre o texto da story e o código na data da implementação, não verificado.)_
+**Agente:** @dev (Dex), 2026-12-06, worktree de `local/b10` (cabeça inicial `69d32e9`, base de diff `8915973`). Dependências: `npm ci` em `web/` (589 pacotes) e na raiz (lockfile sem dependências).
+
+**Contagens (medidas):**
+
+| Momento | `ci-workflows.test.ts` | `e2e-groups.test.ts` | `npm test` na raiz |
+|---|---|---|---|
+| Antes (`69d32e9`, sem mudança) | 29/29 | 18/18 | 1018/1018 (0 fail, 0 skipped, 0 todo), piso de cobertura OK |
+| Depois (sem mutação) | 30/30 | 21/21 | 1022/1022 (0 fail, 0 skipped, 0 todo), piso de cobertura OK |
+
+**Gate de saída (raiz, sem mutação):** `npm run lint` verde (exit 0); `npm run typecheck` verde (`tsc --noEmit`, exit 0); `npm test` verde, 1022 testes. `guardrails-sem-import.test.ts` verde dentro do `npm test`; o diff não acrescenta nenhuma linha de `import` (AC12).
+
+**Controles C2 e C3 na base (prova de que L5 e L8 existiam, antes de mexer no teste):**
+
+| Id | Resultado na base | Teste | Primeira linha da mensagem |
+|---|---|---|---|
+| C2 (`persist-credentials: false  # nota`, checkout de `e2e-public`) | **falhou** | G2 (`REL-FIX-004 (G2, TEST-RF2-05 b)`) | `.github/workflows/ci.yml, job e2e-public, passo "Checkout repository": checkout sem "persist-credentials: false". Acrescente "with:" / "persist-credentials: false" (literal, sem aspas); …` |
+| C3 (`node-version: '22.18.0'  # piso de engines`, setup-node de `e2e-public`) | **falhou** | G3 (`REL-FIX-004 (G3, TEST-RF2-05 c)`) | `.github/workflows/ci.yml, job e2e-public, passo "Setup Node.js 22": node-version '22.18.0'  # piso de engines não é X.Y.Z fixo. Use '22.18.0' …` |
+| M1 (na base, referência) | viva (29/29 verdes) | — | — |
+| M3 (na base) | morta | G2 | mesma mensagem do C2 na base |
+| M4 (na base) | morta | G3 | `… node-version '22.17.0' # 22.18.0 não é X.Y.Z fixo. …` |
+
+**Mutações e controles depois da mudança** (cada um aplicado em cópia de trabalho com `sed`, rodado com `node --experimental-strip-types --test` no arquivo afetado e desfeito restaurando a cópia; nenhum commitado):
+
+| Id | Mutação | Resultado | Teste que falhou | Primeira linha da mensagem |
+|---|---|---|---|---|
+| M1 | `    container: { image: 'x' }` no job `quality` de `ci.yml` | **morta** (29/30) | `LOW-FIX-001 (TEST-RF4-01)` | "ci.yml: job quality tem container: e não está em CONTAINER_JOBS; acrescente-o em CONTAINER_JOBS (ci-workflows.test.ts) (ganha imagem, --user 1001, defaults.run.shell: bash e G5)." (no código, os três itens entre crases) |
+| M2 | `CONTAINER_JOBS = ['e2e-public']` (ci.yml intacto) | **morta** (29/30) | `LOW-FIX-001 (TEST-RF4-01)` | `ci.yml: job e2e-cross-browser tem container: e não está em CONTAINER_JOBS; acrescente-o em CONTAINER_JOBS (ci-workflows.test.ts) (…)` |
+| M2b | bloco `container:` (3 linhas) tirado de `e2e-cross-browser` | **morta** (24/30; junto falham REL-FIX-002 (a), (b), (c), (g), (b2)) | `LOW-FIX-001 (TEST-RF4-01)` | `ci.yml: job e2e-cross-browser está em CONTAINER_JOBS e não tem container:. Devolva o bloco "    container:" ao job em ci.yml (imagem do Playwright e options: --user 1001) ou tire o id de CONTAINER_JOBS (ci-workflows.test.ts) com justificativa na story.` |
+| M3 | `persist-credentials: true # false` no checkout de `e2e-public` | **morta** (29/30) | G2 | `.github/workflows/ci.yml, job e2e-public, passo "Checkout repository": checkout sem "persist-credentials: false". Acrescente "with:" / "persist-credentials: false" (literal, sem aspas; o comentário no fim da linha é aceito); …` |
+| M4 | `node-version: '22.17.0' # 22.18.0` no setup-node de `e2e-public` | **morta** (29/30) | G3 | `.github/workflows/ci.yml, job e2e-public, passo "Setup Node.js 22": node-version 22.17.0 diferente do piso 22.18.0 de web/package.json engines.node. Para subir o Node, …` |
+| M5 | `e2e-report-summary.mjs:139`: `failedAttempts.length > 0 \|\| skipped.length > 0` | **morta** (20/21) | `LOW-FIX-001 (QA-d): só testes pulados dão failed_attempts=false, …` | `teste pulado não é tentativa que falhou: failed_attempts tem de ficar false (condição do upload do rastro no ci.yml)` |
+| M6 | `e2e-report-summary.mjs:29`: `new Set(['failed', 'timedOut'])` | **morta** (20/21) | `LOW-FIX-001 (QA-h): resultado interrupted conta como tentativa que falhou` | `resultado interrupted é tentativa não aprovada: failed_attempts tem de ser true (FAILED_ATTEMPT em e2e-report-summary.mjs)` |
+| C1 | `ci.yml` intacto | **passa** (30/30) | — | — |
+| C2 | `persist-credentials: false  # nota` | **passa** (30/30) | — | — |
+| C3 | `node-version: '22.18.0'  # piso de engines` | **passa** (30/30) | — | — |
+
+Depois de todas: `git status --short .github web/package.json web/package-lock.json web/scripts` vazio (AC10). AC6: o comando do AC6 sobre `8915973...HEAD` devolve vazio. AC7: `grep -n "focus-within" docs/ux/especificacao-contraste-e-field.md` acha a nota (linha 556).
+
+**Tarefa 4 (AC6):** `field-e-graficos.test.ts` (CLIN-009) lista 4 componentes de ferramenta e não inclui `Field.tsx`; `iter005-contraste-field.test.ts` lê de `Field.tsx` só as constantes de classes (`const <nome> = '…'`); `iter005-field-a11y.test.ts` e `iris-e-funil.test.ts` não leem o texto do JSDoc. Nenhum depende do exemplo trocado.
+
+**Diferenças entre o texto da story e o código (2026-12-06):** nenhuma nas linhas citadas (`ci.yml` 314 e 386, `ci-workflows.test.ts` 208, 548, 562, 595, `e2e-report-summary.mjs` 29 e 139, `Field.tsx` 107 e 27-30 conferidas).
+
+**Decisões e desvios:**
+- [AUTO-DECISION] Mensagem do AC1 → prefixo `ci.yml:` e "acrescente-o em CONTAINER_JOBS (ci-workflows.test.ts)" além do texto do AC1 (razão: o AC13 pede onde e o que fazer; o texto do AC1 continua contido na mensagem).
+- [AUTO-DECISION] Recorte de jobs → extraí `workflowJobs` do corpo de `workflowSteps` e reaproveitei nos dois (razão: Dev Notes pedem reaproveitar o recorte; o comportamento de `workflowSteps` ficou igual, G2, G3 e o controle de cobertura `stepsUsing` seguem verdes).
+- O G3 tira `\s+#.*$` do valor cru antes de tirar as aspas; o G2 aceita `false` seguido só de espaço + `#` (um `false#x` sem espaço continua recusado, como o YAML o leria como texto).
+- Nenhuma linha em `.github/`, `web/scripts/` ou `package*.json`; nenhum teste pulado ou desabilitado.
+
+**Não verificado:** execução real no GitHub Actions (só leitura de texto, limite (i)); se o Actions aceita chave com escape ou complexa (TEST-RF4-03, declarado como limite); fechamentos nos gates (são do @qa: D7, AC8, AC9); revisão de UX da nota do AC7 (texto de registro, conferido só por leitura). CodeRabbit não executado (a skill do projeto depende de WSL, ausente neste ambiente).
 
 ## QA Results
 
@@ -238,3 +286,4 @@ _(a preencher pelo @qa.)_
 |---|---|---|---|
 | 0.1 | 2026-12-06 | @sm (River) | Rascunho (Status: Draft) a partir do item B-10 do plano e dos gates da `ITER-005`, `LAB-FIX-001`, `LAB-FIX-003`, `REL-FIX-004` e `REL-FIX-006`. Parte 1 de uma divisão proposta (D1); achados CLIN-010, SEC-004, REQ-LF-04, REQ-LF3-01 e TEST-LF3-02 classificados (c). |
 | 0.2 | 2026-12-06 | @po (Pax) | Validada **GO (8/10)**, Status: Draft → Ready. D1 a D7 decididas (seção "Decisões do @po"); texto final de B-10 e B-28 a B-31; M2b, C2/C3 falhando antes, AC3 (iii) e (vi), AC5 exato, base `8915973` no AC6/AC11, risco do `container` corrigido, DOC-006 como leitura provável do "A11Y-006", ordem com B-25/B-17, OBS-RF4-04 decidido. |
+| 0.3 | 2026-12-06 | @dev (Dex) | Implementada, Status: Ready → InProgress → InReview. AC1 a AC14 e tarefas 1 a 9 marcados; C2 e C3 registrados falhando na base; M1, M2, M2b, M3 a M6 mortas e desfeitas; C1 a C3 verdes; `npm test` 1018 → 1022, lint e typecheck verdes. Commits `b296b5e` (testes) e `31130ac` (JSDoc e especificação). |

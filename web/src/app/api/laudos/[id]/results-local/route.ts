@@ -116,7 +116,16 @@ export async function POST(request: Request, { params }: Params) {
       .eq('id', laudo.pet_id)
       .eq('clinic_id', authorization.clinicId)
       .maybeSingle()
-    if (petError || !pet) {
+    // REL-FIX-011 (REL-002): falha da consulta é 503 antes de qualquer escrita;
+    // pet ausente ou escondido pela RLS segue no mesmo 404 de sempre.
+    if (petError) {
+      console.error('[POST /api/laudos/:id/results-local] pet lookup failed', { code: petError.code || 'UNKNOWN' })
+      return privateApiJson(
+        { ok: false, error: 'Não foi possível consultar o cadastro do paciente. Nada foi salvo nesta tentativa: tente salvar de novo.', code: 'LOOKUP_FAILED' },
+        { status: 503 },
+      )
+    }
+    if (!pet) {
       return privateApiJson({ ok: false, error: 'Paciente nao encontrado', code: 'PET_NOT_FOUND' }, { status: 404 })
     }
 

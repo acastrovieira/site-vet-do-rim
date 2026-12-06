@@ -94,13 +94,22 @@ export async function GET(request: Request) {
   const rateLimitDegraded = rateLimit.state === 'unavailable'
 
   // Busca informações do pet para o nome do arquivo
-  const { data: pet } = await supabase
+  const { data: pet, error: petError } = await supabase
     .from('pets')
     .select('nome, especie')
     .eq('id', petId)
     .eq('clinic_id', authorization.clinicId)
     .maybeSingle()
 
+  // REL-FIX-011 (REL-002): só a falha da consulta vira 503; pet ausente ou
+  // escondido pela RLS continua no mesmo 404 abaixo (sem oráculo de existência).
+  if (petError) {
+    console.error('[Export] pet_lookup_failed', { code: petError.code || 'UNKNOWN' })
+    return privateApiJson(
+      { ok: false, error: 'Não foi possível consultar o paciente. Tente novamente em instantes.', code: 'LOOKUP_FAILED' },
+      { status: 503 },
+    )
+  }
   if (!pet) {
     return privateApiJson({ error: 'Pet não encontrado.' }, { status: 404 })
   }

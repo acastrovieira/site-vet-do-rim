@@ -763,17 +763,54 @@ test('POST /api/laudos/[id]/results-local [LAB-FIX-003 AC8b]: falha ao ler o tut
   ], 'exatamente uma linha de log, só com o código')
 })
 
-test('POST /api/laudos/[id]/results-local [ACHADO-3]: falha do banco ao ler o pet vira 404 PET_NOT_FOUND (esperado: 503 sem detalhe)', async () => {
-  // Comportamento atual fixado, NÃO o desejado: `petError` e "pet ausente"
-  // caem no mesmo 404, sem log. A leitura do laudo, logo acima, já distingue
-  // (503 LOOKUP_FAILED). Ver relatório da Onda 2.
+const LOCAL_PET_LOOKUP_FAILED = {
+  ok: false,
+  error: 'Não foi possível consultar o cadastro do paciente. Nada foi salvo nesta tentativa: tente salvar de novo.',
+  code: 'LOOKUP_FAILED',
+}
+
+test('POST /api/laudos/[id]/results-local [ACHADO-3, REL-FIX-011]: falha do banco ao ler o pet → 503 LOOKUP_FAILED antes do tutor e do cliente de serviço; log só com o código', async () => {
+  // Antes da REL-FIX-011 `petError` e "pet ausente" caíam no mesmo 404
+  // PET_NOT_FOUND, sem log (REL-002).
   const ctx = setupClinical({ ...localInput(), tableErrors: { pets: sentinelError() } })
   const response = await saveLocal()
-  assert.equal(response.status, 404)
+  assert.equal(response.status, 503)
+  // TEST-RF11-01 (gate do @qa): o 503 novo sai com no-store e sem Retry-After (D4).
+  assert.equal(response.headers.get('cache-control'), 'private, no-store, no-cache, max-age=0, must-revalidate')
+  assert.equal(response.headers.get('retry-after'), null)
   const text = await response.text()
-  assert.equal(JSON.parse(text).code, 'PET_NOT_FOUND')
+  assert.deepEqual(JSON.parse(text), LOCAL_PET_LOOKUP_FAILED)
+  assertNoInternalDetail(text)
+  assert.equal(ctx.user.fromCalls('tutores').length, 0)
+  assertNothingWritten(ctx)
+  assertLogsClean(['Pet Sintetico', 'Tutor Sintetico', IDS.petA, IDS.tutorA, IDS.laudoA])
+  assert.deepEqual(logs, [
+    `error ${JSON.stringify(['[POST /api/laudos/:id/results-local] pet lookup failed', { code: 'XX000' }])}`,
+  ], 'exatamente uma linha de log, só com o código')
+})
+
+test('POST /api/laudos/[id]/results-local [REL-FIX-011 AC5b]: falha do pet sem código (rede) → mesmo 503; log com code UNKNOWN', async () => {
+  const ctx = setupClinical({ ...localInput(), tableErrors: { pets: sentinelError('') } })
+  const response = await saveLocal()
+  assert.equal(response.status, 503)
+  const text = await response.text()
+  assert.deepEqual(JSON.parse(text), LOCAL_PET_LOOKUP_FAILED)
   assertNoInternalDetail(text)
   assertNothingWritten(ctx)
+  assertLogsClean(['Pet Sintetico', 'Tutor Sintetico', IDS.petA, IDS.tutorA, IDS.laudoA])
+  assert.deepEqual(logs, [
+    `error ${JSON.stringify(['[POST /api/laudos/:id/results-local] pet lookup failed', { code: 'UNKNOWN' }])}`,
+  ], 'código vazio vira UNKNOWN')
+})
+
+test('POST /api/laudos/[id]/results-local [REL-FIX-011 AC8]: pet ausente (sem erro) → 404 PET_NOT_FOUND inalterado; sem log; nada gravado', async () => {
+  const ctx = setupClinical({ ...localInput(), tables: { ...localTables(), pets: [] } })
+  const response = await saveLocal()
+  assert.equal(response.status, 404)
+  assert.deepEqual((await readJson(response)).body, { ok: false, error: 'Paciente nao encontrado', code: 'PET_NOT_FOUND' })
+  assert.equal(ctx.user.fromCalls('tutores').length, 0)
+  assertNothingWritten(ctx)
+  assert.equal(logs.length, 0)
 })
 
 test('POST /api/laudos/[id]/results-local: cota negada → 429; contador indisponível → 503; laudo não lido', async () => {

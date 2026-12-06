@@ -1,0 +1,308 @@
+schema: 1
+storyId: LAB-FIX-004
+story: 'LAB-FIX-004'
+title: 'Idade do pet na ficha do tutor: mostrar o filhote (0 ano e meses), ler os meses e escrever "1 ano"'
+verdict: CONCERNS
+gate: CONCERNS
+scope: technical
+iteration: 2
+status_reason: >-
+  ITERAÇÃO 2 (head 8f59f1a, correção em 2984795): CONCERNS mantido, sem bloqueio. O TEST-LF4-01 está fechado: a
+  linha do cartão saiu para formatResumoPet (lib, testada com texto literal) e um guardrail exato da linha; QA-6 e
+  QA-8 refeitas pelo @qa na forma nova morrem, assim como 5 variantes de burla; uma variante adversarial (o <p>
+  inteiro condicionado por Boolean(pet.idade_anos)) ainda passa (TEST-LF4-04, low). O E2E lab-crud "7 anos" não
+  é afetado (procura o <dd> da página do paciente, não o cartão da ficha). lint, typecheck e test 1002/1002 com
+  piso. Seguem abertos EVID-LF4-01 (DUAS TELAS MUDAM TEXTO VISÍVEL SEM PROVA DE NAVEGADOR, AC11/A-09, dono) e
+  DOC-LF4-03 (orquestrador). Histórico da iteração 1 abaixo.
+  ITERAÇÃO 1: O formatador formatIdadePaciente está correto e bem provado (19 casos literais, grade de 56 combinações contra
+  cópia fiel do inline removido, 32 diferenças contadas, todas "mêses" -> "meses"). As duas páginas foram ligadas
+  com diff mínimo; a consulta da ficha do tutor mantém filtros, count exact, ordem e paginação, e a coluna nova
+  existe e tem SELECT concedido no nível da tabela. lint, typecheck e test 993/993 com piso passaram na
+  reexecução do @qa. CONCERNS, e não PASS, por três motivos: (1) DUAS TELAS MUDAM TEXTO VISÍVEL SEM PROVA DE
+  NAVEGADOR (ficha do tutor e página do paciente; pendência do dono, A-09/AC11); (2) duas mutações refeitas pelo
+  @qa sobreviveram na ligação da ficha do tutor (TEST-LF4-01: a composição do cartão não é testada, e o filhote
+  pode voltar a sumir com a suíte verde); (3) trechos da story ainda dizem que a página do paciente "já faz certo
+  o plural" (DOC-LF4-03). Nenhum achado bloqueia: o código atual está correto pela leitura.
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-06T12:00:00Z'
+base: ef1ee54
+head: 8f59f1a
+branch: claude/modest-dijkstra-56jew1
+delta_reviewed: >-
+  Revisão técnica do commit 7fe0547 (4 arquivos: web/src/lib/forms/paciente-form.ts,
+  web/src/app/lab/tutores/[id]/page.tsx, web/src/app/lab/pacientes/[petId]/page.tsx,
+  web/tests/unit/paciente-form-idade-exibicao.test.ts). 11d359d e c3081ba só tocam a story. 3927fd4 (story) e
+  451b12e (docs/STATUS.md, docs/plano-conclusao-2026-12.md e a story REL-FIX-003) são documentação fora da revisão
+  técnica. git diff --name-only ef1ee54..HEAD: nenhum arquivo de código ou teste fora da File List; nada em
+  supabase/, web/src/app/api/, proxy.ts, server-authorization.ts, web/tests/e2e/ nem web/tests/unit/guardrails/;
+  nenhum console. adicionado.
+story_status_transition: >-
+  [AUTO-DECISION] Pela regra de ciclo de vida, CONCERNS permite InReview -> Done. O pedido do orquestrador limitou
+  a edição da story a QA Results e Change Log, então o @qa NÃO mudou a linha de Status (motivo: a instrução
+  explícita e mais restrita vale mais que a regra geral, como no gate da LAB-FIX-003).
+
+browser_proof_pending:
+  highlight: >-
+    ATENÇÃO: as duas telas mudam texto visível e nenhuma foi vista em navegador com sessão real. Ficha do tutor
+    (/lab/tutores/[id]): o cartão do pet passa a mostrar o filhote ("4 meses"), os meses ("3 anos e 5 meses") e o
+    singular ("1 ano"). Página do paciente (/lab/pacientes/[petId]): "N mêses" passa a "N meses" no cabeçalho e no
+    campo "Idade" (D10). Tudo provado só por unidade e por leitura do fonte. Pendência do dono no AC11, a ser
+    cumprida na A-09 (docs/runbooks/iter-004-ativacao-ci-staging.md), com execução real. Nenhum agente pode marcar
+    o AC11.
+  owner_check: >-
+    Na A-09: um pet com 0 ano e 4 meses mostra "4 meses" no cartão da ficha; um com 1 ano mostra "1 ano"; um com 3
+    anos e 5 meses mostra "3 anos e 5 meses" no cartão e, na página do paciente, "3 anos e 5 meses" (sem "mêses")
+    no cabeçalho e no campo "Idade". O navegador desenha com iniciais maiúsculas por causa do capitalize (B-21),
+    o que não é defeito desta story.
+
+gates_rerun_by_qa:
+  lint: 'npm run lint (raiz): exit 0, sem erro nem aviso.'
+  typecheck: 'npm run typecheck (raiz): exit 0 (tsc --noEmit sem saída).'
+  test: 'npm test (raiz): exit 0. 993 testes, 993 pass, 0 fail, 0 cancelled, 0 skipped, 0 todo; "Piso de cobertura: OK". Bate com o número do @dev.'
+  file_alone: 'node --experimental-strip-types --test tests/unit/paciente-form-idade-exibicao.test.ts (em web/): 28 testes, 28 pass.'
+  not_run: 'E2E (D7; páginas autenticadas, sem Supabase local), build, CI da branch (workflow_dispatch em 11d359d fica com o orquestrador), CodeRabbit (só no WSL do dono), diagnóstico SYNAPSE e checklist-runner anexados ao pedido.'
+
+code_review:
+  formatter: >-
+    paciente-form.ts:51-59. Função pura, sem import novo, logo depois de formatPesoKg. Presença por valor
+    verdadeiro (if (anos), if (meses)), singular só para === 1, anos antes de meses, " e ", null sem partes.
+    Não valida, não converte, não arredonda (D9).
+  d10_mes_spelling: >-
+    Confirmado no main: git show ef1ee54:"web/src/app/lab/pacientes/[petId]/page.tsx", linha 203, monta
+    `${pet.idade_meses} mês${pet.idade_meses !== 1 ? 'es' : ''}`, ou seja "4 mêses". A função
+    idadeStrPacienteAntes do teste é cópia fiel das linhas 201-204 removidas (só pet.idade_anos/pet.idade_meses
+    viram anos/meses; filter(Boolean).join(' e ') || null idêntico). A parte dos anos é equivalente letra por
+    letra (`ano` + 's' == 'anos'); a única diferença possível é a grafia do plural de mês, e a grade prova isso por
+    execução nas 56 combinações (32 diferentes, todas com meses verdadeiro e diferente de 1). replace('mêses',
+    'meses') troca só a primeira ocorrência, o que basta porque o inline só tem uma parte de meses. Valores fora da
+    grade (NaN, outros inteiros) seguem a mesma regra pela leitura. Os usos de idadeStr (:236, :418, :421 no main; :233, :415, :418 hoje, deslocados pelas 3 linhas a menos) não
+    mudaram e o tipo continua string | null. Conclusão: a ÚNICA mudança de texto visível na página do paciente é
+    "mêses" -> "meses".
+  d10_registration: >-
+    Bem registrada: D10 em "Decisões do @po" com motivo, AC4 e AC5(c) reescritos, nota de correção na tabela de
+    casos, "Limites de verificação" e AC11 incluem a página do paciente. Ressalva em DOC-LF4-03 (trechos antigos
+    da story não foram corrigidos).
+  tutor_query: >-
+    tutores/[id]/page.tsx:81-91. Só a lista do select mudou (idade_meses acrescentada); { count: 'exact' },
+    .eq('tutor_id', id), .neq('status_paciente', 'inativo'), as duas .order, .range(firstRow, lastRow), o
+    .eq('clinic_id', activeClinic.clinicId) e assertServerQuerySucceeded/TUTOR_PETS_COUNT_MISSING estão
+    intactos. O cliente é o mesmo de antes (requireLabClinicContext), o mesmo que a página do paciente usa para
+    ler idade_meses de pets (pacientes/[petId]/page.tsx:99 e :116).
+  column_permissions: >-
+    idade_meses existe em database.generated.ts:481 (pets.Row, number | null) e em
+    20260531000000_full_schema_setup.sql:94 (integer). pets é lida direto da tabela, não por visão (nenhum CREATE
+    VIEW sobre pets em supabase/migrations). 20261118120000_security_audit_total_hardening.sql faz REVOKE ALL e
+    depois GRANT SELECT ON TABLE public.pets TO authenticated no nível da TABELA (GRANT por coluna só para
+    INSERT/UPDATE, e ambos incluem idade_meses); a única REVOKE posterior sobre a tabela
+    (20261202120400_iter003_revoke_direct_writes.sql) tira INSERT/UPDATE, não SELECT. RLS filtra linhas, não
+    colunas. Logo, pelo repositório, o select novo não pede coluna sem permissão. Não conferido: o estado real do
+    banco de produção (grants aplicados de fato, drift) — sem credencial nem Supabase local; a página do paciente
+    já lê a mesma coluna com o mesmo cliente em produção, o que é evidência indireta forte.
+  tenancy_and_security: 'Sem mudança de autorização, de clinic_id, de cliente de serviço, de API ou de banco. Sem log novo. Dados de teste sintéticos.'
+
+edge_cases_d9:
+  method: 'Executado pelo @qa num processo node isolado contra o formatador real (sem arquivo no repositório).'
+  results:
+    - 'NaN, 4 -> "4 meses" (NaN é falso, some; igual ao inline antigo).'
+    - '-0, 1 -> "1 mês".'
+    - '1.5, null -> "1.5 anos" (ponto, não vírgula; e plural).'
+    - '0.5, 0 -> "0.5 anos".'
+    - 'Infinity, null -> "Infinity anos".'
+    - '"1" (string), null -> "1 anos" (=== 1 falha para string); "3", "5" -> "3 anos e 5 meses".'
+  exceptions: 'Nenhuma entrada lança exceção (só template string e comparação).'
+  reachability: >-
+    Fração, Infinity e string não chegam do banco: as colunas são integer e o PostgREST devolve inteiro como número
+    JSON; a RPC limita a gravação a 0-40 e 0-11. Negativo e fora da faixa só por dado legado, exibido como está
+    (D9, casos 16 a 19). Ver REQ-LF4-02 (informativo).
+
+mutations:
+  method: >-
+    Refeitas pelo @qa com sed de troca exata, arquivo de teste rodado com node --experimental-strip-types --test
+    (em web/), restaurado com git checkout -- e git status --short conferido vazio ao final.
+  killed:
+    - 'QA-1 (formatador, "ano" sempre plural): 5 fail (casos 4, 5, 6, caracterização da ficha, grade).'
+    - 'QA-2 (formatador, singular de mês por meses <= 1): 1 fail (grade, combinação com meses=-1).'
+    - 'QA-3 (formatador, meses só aparecem com anos, esconde o filhote): 6 fail (casos 1, 2, 10, 16, caracterização, grade).'
+    - 'QA-4 (ficha do tutor, select sem idade_meses): 1 fail (guardrail AC6(b)).'
+    - 'QA-5 (página do paciente, argumentos trocados): 1 fail (guardrail AC6(c)).'
+    - 'QA-7 (ficha do tutor, pet.idade_anos ? idadeTexto(...) : vazio): 1 fail (guardrail AC6(b), por "pet.idade_anos ?").'
+    - 'QA-9 (ficha do tutor, argumentos trocados): 1 fail (guardrail AC6(a)).'
+  survived:
+    - 'QA-6 (ficha do tutor, idadeTexto passa a devolver sempre cadeia vazia): 28/28 pass. Nenhuma idade aparece no cartão.'
+    - 'QA-8 (ficha do tutor, {!!pet.idade_anos && idadeTexto(formatIdadePaciente(pet.idade_anos, pet.idade_meses))}): 28/28 pass. Reintroduz exatamente o defeito "filhote some".'
+  note: 'As 15 mutações do @dev (M1 a M15) não foram todas refeitas; a amostra refeita morre como a tabela do @dev diz. As sobreviventes são variantes que o @dev não listou.'
+
+issues:
+  - id: EVID-LF4-01
+    severity: medium
+    category: requirements
+    blocking: false
+    status: open
+    description: >-
+      As duas telas mudam texto visível sem prova de navegador: o cartão da ficha do tutor (filhote, meses, "1 ano")
+      e a página do paciente ("mêses" -> "meses", D10). As páginas são autenticadas e não há Supabase local nem
+      E2E desta story (D7). A prova é só unitária e por leitura do fonte. Com TEST-LF4-01, isso significa que a
+      chegada do texto ao DOM da ficha não tem nenhuma prova executada.
+    recommendation: 'Dono, na A-09: cumprir o AC11 com execução real (E2E escrito e executado ou conferência manual registrada), incluindo a página do paciente com meses diferente de 1.'
+  - id: TEST-LF4-01
+    severity: medium
+    category: tests
+    blocking: false
+    status: closed
+    closed_in: 'iteração 2 (2984795); ver iteration_2.mutations. Risco residual em TEST-LF4-04.'
+    description: >-
+      A ligação do formatador no cartão da ficha do tutor só é protegida por guardrails de texto
+      (includes('formatIdadePaciente(pet.idade_anos, pet.idade_meses)') e ausência de 'pet.idade_anos ?'). A
+      função local idadeTexto e a composição do JSX não são exercitadas. Duas mutações sobreviveram com 28/28:
+      QA-6 (idadeTexto devolve sempre '') e QA-8 (!!pet.idade_anos && ...), esta última reintroduz o defeito
+      central do B-11 (filhote some na ficha). O código atual está correto pela leitura (tutores/[id]/page.tsx:38-40
+      e :205); o risco é de regressão futura passar verde. A D6 aceitou não renderizar a página, mas a lacuna vai
+      além da junção " · ".
+    recommendation: >-
+      @dev, barato: mover a composição para paciente-form.ts (por exemplo uma função que recebe espécie, raça,
+      anos e meses e devolve a linha inteira, ou ao menos idadeTexto) e testá-la com literais (filhote, "1 ano",
+      sem idade); e/ou guardrail que exige o trecho exato do JSX
+      "{pet.especie}{pet.raca ? ` · ${pet.raca}` : ''}{idadeTexto(formatIdadePaciente(pet.idade_anos, pet.idade_meses))}"
+      e o corpo de idadeTexto. Arquivos de página do Next não podem exportar funções arbitrárias, por isso o
+      caminho é o módulo de lib. Pode ir no lote B-10 ou numa story curta.
+  - id: REQ-LF4-02
+    severity: low
+    category: requirements
+    blocking: false
+    status: accepted
+    description: >-
+      D9 fora da faixa: fração sai com ponto e plural ("1.5 anos"), Infinity sai "Infinity anos" e string numérica
+      "1" sai "1 anos". Nenhuma dessas entradas chega de coluna integer via PostgREST; não há exceção possível.
+    recommendation: 'Nenhuma ação agora. Se o formatador passar a receber valor de outra origem (formulário, JSON de laudo), validar antes.'
+  - id: DOC-LF4-03
+    severity: low
+    category: docs
+    blocking: false
+    status: open
+    description: >-
+      A D10 corrigiu a nota de conferência da tabela de casos, mas a story ainda diz em "O que já existe" (linha 30)
+      que o inline da página do paciente "já faz certo plural (ano/anos, mês/meses)" e, no levantamento (linha 42),
+      "Correto (regra completa)" e "texto idêntico (D3)". Quem lê só essas seções conclui que a página do paciente
+      não muda de texto.
+    recommendation: '@po: anotar nessas duas linhas "(ver D10: o inline escrevia mêses)". Edição de texto da story, fora da alçada do @qa.'
+
+seven_checks:
+  code_review: 'OK. Diff mínimo e local; formatador puro no módulo já importado pelas duas páginas; nome idadeStr mantido para não tocar o JSX.'
+  unit_tests: 'CONCERNS. Formatador muito bem coberto (literais, caracterização do antes, grade com cópia fiel do inline, contagem travada). Ligação da ficha só por guardrail de texto, com duas mutações vivas (TEST-LF4-01).'
+  acceptance_criteria: 'AC1 a AC10 e AC12 atendidos (ver ac_trace). AC11 é do dono, aberto, como prevê a definição de pronto.'
+  no_regressions: 'OK. 993/993; guardrails existentes intactos e verdes (count exact da ficha preservado); E2E lab-crud "7 anos" continua válido pela leitura (mesmo texto).'
+  performance: 'OK. Uma coluna integer a mais no select de até 24 linhas por página.'
+  security: 'OK. Sem mudança de autorização, tenancy, cliente de serviço ou log. SELECT de pets concedido no nível da tabela; RLS inalterada.'
+  documentation: 'CONCERNS leve. Story com evidência por AC, três tempos e mutações; trechos antigos contradizem a D10 (DOC-LF4-03).'
+
+ac_trace:
+  AC1: 'PASS. paciente-form.ts:45-59 (comentário + função), logo depois de formatPesoKg; git show 7fe0547 do arquivo só acrescenta isso; nenhum import novo.'
+  AC2: 'PASS. CASOS com 19 linhas literais iguais à tabela da story; assert.strictEqual por caso; teste que trava 19 casos numerados; null distinto de cadeia vazia (casos 3, 12-15 e argumentos ausentes). 28/28 na execução do @qa.'
+  AC3: 'PASS. (a) select exato com count exact (page.tsx:83); (b) PetRow com idade_meses: number | null (:78); (c) idadeTexto(formatIdadePaciente(pet.idade_anos, pet.idade_meses)) na mesma posição (:205), " · " só com retorno não nulo (:38-40); (d) "pet.idade_anos ?" e "} anos" ausentes; (e) filtros, order, range, clinic_id e assertServerQuerySucceeded intactos, peso intacto. Ver TEST-LF4-01 sobre a força da prova de (c).'
+  AC4: 'PASS. Diff de 2 linhas (import :9 e idadeStr :201); usos de idadeStr intactos (:236, :418, :421 no main; :233, :415, :418 hoje); única mudança de texto visível é "mêses" -> "meses" (confirmado no main ef1ee54 e pela grade). Sem prova de navegador (EVID-LF4-01).'
+  AC5: 'PASS. (a) 19 literais; (b) linhaIdadeTutorAntes com '''', '' · 1 anos'', '' · 3 anos''; (c) idadeStrPacienteAntes é cópia fiel do inline removido, caracterização literal do "mêses", grade 56 com replace, diferenças só com meses verdadeiro e != 1, total travado em 32, tamanho da grade travado; sem skip/todo/only/fixme.'
+  AC6: 'PASS com TEST-LF4-01. Guardrails (a), (b), (c) presentes; QA-4, QA-5, QA-7 e QA-9 mortas por eles; web/tests/unit/guardrails/ fora do diff. Não pegam QA-6 nem QA-8.'
+  AC7: 'PASS (registro do @dev, não refeito em três tempos pelo @qa). A falha de carga do tempo (i) é coerente com ESM; o tempo (ii) é coerente com os guardrails falharem antes da ligação.'
+  AC8: 'PASS com ressalva. Amostra refeita pelo @qa (QA-1 a QA-5, QA-7, QA-9) morre como a tabela do @dev; duas variantes novas sobrevivem (TEST-LF4-01).'
+  AC9: 'PASS. Nenhum arquivo de código ou teste fora da File List em ef1ee54..HEAD; os demais arquivos são documentação de 3927fd4/451b12e (fora da revisão técnica, como no gate da REL-FIX-003); nenhum console. novo; só a coluna a mais no select; dados sintéticos.'
+  AC10: 'PASS. Nada em web/tests/e2e/.'
+  AC11: 'Dono (A-09). Não verificado: páginas autenticadas, sem sessão nem banco. Não bloqueia o Done (definição de pronto). Ver EVID-LF4-01.'
+  AC12: 'PASS. lint exit 0, typecheck exit 0, test 993/993 (965 antes + 28), piso OK, na reexecução do @qa.'
+
+not_executed:
+  - 'AC11: as duas páginas renderizadas com sessão real (sem Supabase local nem Docker); nenhum E2E autenticado tentado.'
+  - 'Grants e RLS no banco real de produção (só conferidos nas migrations do repositório).'
+  - 'Build de produção (o @dev registra Compiled successfully; não refeita).'
+  - 'Os três tempos do AC7 e as mutações M1 a M15 não refeitas uma a uma (amostra de 9 refeita).'
+  - 'CI da branch (workflow_dispatch em 11d359d, com o orquestrador), CodeRabbit (só no WSL do dono), diagnóstico SYNAPSE e checklist-runner anexados ao pedido.'
+
+owner_checks_after_publish:
+  - 'AC11 na A-09 (docs/runbooks/iter-004-ativacao-ci-staging.md): ficha do tutor com filhote, "1 ano" e "3 anos e 5 meses"; página do paciente com "3 anos e 5 meses" no cabeçalho e no campo "Idade".'
+
+next_steps:
+  - 'Orquestrador: conferir o CI da branch; com verde, mudar o Status para Done (CONCERNS permite) e atualizar plano e STATUS.md (B-11; incluir B-19, B-20, B-21 e o ajuste de estimativa D8).'
+  - '@dev: TEST-LF4-01 (medium, sem bloqueio) numa story curta ou no lote B-10.'
+  - '@po: DOC-LF4-03.'
+  - '@devops: push e PR só com confirmação do dono.'
+
+iteration_2:
+  date: '2026-12-06'
+  verdict: CONCERNS
+  blocking_findings: 0
+  delta_reviewed: >-
+    git show 2984795 (3 arquivos: web/src/lib/forms/paciente-form.ts, web/src/app/lab/tutores/[id]/page.tsx,
+    web/tests/unit/paciente-form-idade-exibicao.test.ts); 8f59f1a só toca a story (File List e seção "QA loop,
+    iteração 2" do @dev). Desde 1cfd5ac, nenhum arquivo fora da File List; a página do paciente não mudou.
+  code_review: >-
+    formatResumoPet({ especie, raca, idade }) em paciente-form.ts:66-72, pura, sem import novo, devolve
+    `${especie}${raca ? ` · ${raca}` : ''}${idade ? ` · ${idade}` : ''}`, a mesma regra do JSX antigo (raça e idade
+    só quando verdadeiras). A página (tutores/[id]/page.tsx:199-201) põe uma única chamada no <p capitalize>;
+    idadeTexto foi removida. especie é NOT NULL (database.generated.ts, pets.Row especie: string), então
+    `${especie}` não vira "null". Para "cão", "SRD", 7 anos o texto do <p> é "cão · SRD · 7 anos" antes e depois:
+    antes eram três nós de texto no mesmo <p>, agora é um só, com o mesmo textContent.
+  e2e_lab_crud_7_anos: >-
+    web/tests/e2e/lab-crud.spec.ts:127-132: depois de page.goto(`/lab/pacientes/${petId}`), procura
+    getByText('7 anos', { exact: true }) na PÁGINA DO PACIENTE, não na ficha do tutor. O único elemento cujo texto
+    inteiro é "7 anos" é o <dd> do campo "Idade" (pacientes/[petId]/page.tsx:418, {idadeStr}); o <p> do cabeçalho
+    (:231-235) tem texto maior ("cão · SRD renal · 7 anos · 13,1 kg") e já não casava com exact antes. A iteração 2
+    não toca a página do paciente, e idadeStr para 7 anos continua "7 anos" (caso 7 da tabela, grade). O E2E não
+    procura texto de idade na ficha do tutor (grep de "anos" em web/tests/e2e: só :76, mensagem de validação, e
+    :132). Conclusão: a mudança não quebra esse E2E. Não executado (autenticado, sem Supabase local).
+  gates_rerun_by_qa:
+    lint: 'npm run lint (raiz): exit 0.'
+    typecheck: 'npm run typecheck (raiz): exit 0.'
+    test: 'npm test (raiz): exit 0. 1002 testes, 1002 pass, 0 fail, 0 cancelled, 0 skipped, 0 todo; "Piso de cobertura: OK". Bate com o @dev (993 + 9).'
+    file_alone: 'paciente-form-idade-exibicao.test.ts: 37 testes, 37 pass.'
+  mutations:
+    method: >-
+      Refeitas pelo @qa com script de troca exata e única (fora do repositório, no scratchpad), arquivo de teste
+      rodado em web/ com node --experimental-strip-types --test, restaurado com git checkout -- e git status
+      --short conferido vazio ao final.
+    killed:
+      - 'QA-6 na forma nova (lib: formatResumoPet ignora idade): 5 fail (4 linhas do cartão com idade e o teste de texto).'
+      - 'QA-8 na forma nova ({!!pet.idade_anos && formatResumoPet(...)}): 1 fail (guardrail da linha do cartão).'
+      - 'R3 (idade: pet.idade_anos ? formatIdadePaciente(...) : null): 2 fail (guardrail da linha do cartão e AC6(b)).'
+      - 'R4 (idade: null e a expressão antiga ` · ${pet.idade_anos} anos` concatenada no mesmo <p>): 3 fail (AC6(a), linha do cartão, AC6(b)).'
+      - 'R5 (idade: Number(pet.idade_anos) > 0 ? formatIdadePaciente(...) : null): 1 fail (guardrail da linha do cartão).'
+      - 'R6 (lib: idade antes da raça): 3 fail (linhas do cartão e teste de texto).'
+      - 'R7 (meses anulados quando idade_anos é 0: (pet.idade_anos || null) && pet.idade_meses): 2 fail (AC6(a) e linha do cartão).'
+    survived:
+      - 'R8 ({Boolean(pet.idade_anos) && <p ...capitalize>{formatResumoPet(...)}</p>}): 37/37 pass. O filhote perde a linha inteira (espécie, raça e idade). Ver TEST-LF4-04.'
+  issues:
+    - id: TEST-LF4-04
+      severity: low
+      category: tests
+      blocking: false
+      status: accepted
+      description: >-
+        Risco residual do guardrail de fonte: condicionar o <p> inteiro por uma expressão que não tenha a forma
+        "pet.idade_anos &&|?|||" (por exemplo Boolean(pet.idade_anos) &&) esconde a linha do filhote com a suíte
+        verde (R8). É burla deliberada, não um erro plausível de edição; as formas naturais de reintroduzir o defeito
+        morrem. Só a renderização da página (AC11) fecha isso de vez.
+      recommendation: 'Nenhuma ação agora. Se quiser endurecer: o guardrail pode exigir que o trecho anterior ao <p capitalize> seja exatamente o </Link> do nome. A prova definitiva é o AC11 na A-09.'
+    - id: REQ-LF4-05
+      severity: low
+      category: requirements
+      blocking: false
+      status: accepted
+      description: >-
+        O AC1 diz que o diff de paciente-form.ts mostra "só a função e o comentário dela"; agora há também
+        formatResumoPet. É consequência direta da correção pedida pelo @qa (TEST-LF4-01), registrada pelo @dev na
+        story e na File List, sem import novo e sem mudar regra.
+      recommendation: 'Nenhuma. Se o @po quiser, uma nota no AC1 referindo o QA loop 2.'
+  findings_status:
+    EVID-LF4-01: 'open (dono, AC11/A-09). As duas telas mudam texto visível sem prova de navegador; a iteração 2 não muda isso.'
+    TEST-LF4-01: 'closed (2984795).'
+    REQ-LF4-02: 'accepted, sem mudança.'
+    DOC-LF4-03: 'open, com o orquestrador (deixado como está a pedido).'
+    TEST-LF4-04: 'accepted (low, novo).'
+    REQ-LF4-05: 'accepted (low, novo).'
+  ac_trace_delta:
+    AC1: 'PASS com REQ-LF4-05 (segunda função na lib, decorrente do QA loop).'
+    AC3: 'PASS. (c) a idade continua vindo de formatIdadePaciente(pet.idade_anos, pet.idade_meses), com " · " só quando há texto (agora em formatResumoPet, testado com literais), na mesma posição; (a), (b), (d), (e) inalterados.'
+    AC6: 'PASS. Guardrails (a), (b), (c) inalterados e verdes; guardrail novo da linha do cartão.'
+    AC8: 'PASS. Amostra da iteração 2: 7 mortas, 1 sobrevivente adversarial aceita (TEST-LF4-04).'
+    AC11: 'Dono (A-09), aberto.'
+    AC12: 'PASS. lint 0, typecheck 0, test 1002/1002 com piso.'
+  not_executed:
+    - 'AC11 (sessão real) e o E2E lab-crud (autenticado); build; CI da branch; CodeRabbit (só no WSL do dono).'

@@ -7,7 +7,7 @@ import {
 } from '@/lib/server-query-safety'
 import { TutorPetActions } from './TutorPetActions'
 import { ListPagination } from '@/components/lab/ListPagination'
-import { formatPesoKg } from '@/lib/forms/paciente-form'
+import { formatIdadePaciente, formatPesoKg, formatResumoPet } from '@/lib/forms/paciente-form'
 import { isUuid } from '@/lib/identifiers'
 import { listPageRange, parseListPage } from '@/lib/list-pagination'
 import { requireLabClinicContext } from '@/lib/server-lab-context'
@@ -70,12 +70,12 @@ export default async function TutorDetailPage({
 
   type PetRow = {
     id: string; nome: string; especie: string; raca: string | null
-    idade_anos: number | null; status_paciente: string; peso_atual: number | null
+    idade_anos: number | null; idade_meses: number | null; status_paciente: string; peso_atual: number | null
   }
 
   let petsQuery = supabase
     .from('pets')
-    .select('id, nome, especie, raca, idade_anos, status_paciente, peso_atual', { count: 'exact' })
+    .select('id, nome, especie, raca, idade_anos, idade_meses, status_paciente, peso_atual', { count: 'exact' })
     .eq('tutor_id', id)
     .neq('status_paciente', 'inativo')
     .order('criado_em', { ascending: false })
@@ -197,7 +197,7 @@ export default async function TutorDetailPage({
                       {pet.nome}
                     </Link>
                     <p className="text-xs text-slate-400 dark:text-science-400 capitalize">
-                      {pet.especie}{pet.raca ? ` · ${pet.raca}` : ''}{pet.idade_anos ? ` · ${pet.idade_anos} anos` : ''}
+                      {formatResumoPet({ especie: pet.especie, raca: pet.raca, idade: formatIdadePaciente(pet.idade_anos, pet.idade_meses) })}
                     </p>
                     {pet.peso_atual && (
                       <p className="text-xs text-slate-500 dark:text-science-200 mt-0.5">{formatPesoKg(pet.peso_atual)} kg</p>

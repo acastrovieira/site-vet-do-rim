@@ -205,7 +205,7 @@ issues:
     category: tests
     owner: '@dev'
     blocking: false
-    status: open
+    status: closed  # 2026-12-06, LOW-FIX-001 (ver closure_low_fix_001)
     description: >-
       O G5 (e o teste antigo de defaults.run.shell) só olha CONTAINER_JOBS = ['e2e-public', 'e2e-cross-browser'],
       lista fixa. Um terceiro job em contêiner sem defaults.run.shell: bash e com passo shell: sh passa 29/29 (Q5, com
@@ -220,7 +220,7 @@ issues:
     category: tests
     owner: '@dev'
     blocking: false
-    status: open
+    status: closed  # 2026-12-06, LOW-FIX-001 (ver closure_low_fix_001)
     description: >-
       Falsos positivos não declarados: (L5) "persist-credentials: false # comentário" falha no G2 com a mensagem
       "checkout sem \"persist-credentials: false\"", que engana quem está olhando a chave; (L8) "node-version: '22.18.0'
@@ -236,7 +236,7 @@ issues:
     category: tests
     owner: '@dev'
     blocking: false
-    status: open
+    status: closed  # 2026-12-06, LOW-FIX-001 (ver closure_low_fix_001)
     description: >-
       O G1 não pega a chave escrita com escape em aspas duplas ("continue\x2don-error": true, Q3) nem a chave complexa
       do YAML ("? continue-on-error" / ": true", Q4). Só por evasão deliberada; nenhuma das duas formas é escrita por
@@ -287,3 +287,21 @@ next_steps:
   - 'Depois do merge: aplicar closure_proposal_rel_fix_002 no gate da REL-FIX-002 com o número do PR e o sha do merge.'
   - '@po: TEST-RF4-01 a TEST-RF4-03 podem entrar na B-25 (ou item novo); OBS-RF4-04 a critério.'
   - '@devops: preencher "Medições (PERF-RF2-06)" nas execuções da decisão D; @qa conclui neste gate ao fim das 30.'
+
+closure_low_fix_001:
+  data: '2026-12-06'
+  aplicado_por: '@devops, depois do merge do PR #49 (74a3632), com o texto de closure_proposals do gate da LOW-FIX-001 (escrito pelo @qa)'
+  TEST-RF4-01: 'FECHADO pela LOW-FIX-001 (PR #49, merge 74a3632): o teste "LOW-FIX-001 (TEST-RF4-01)" lê de ci.yml
+    (sem linhas de comentário) os jobs com "^    container:" e afirma igualdade com CONTAINER_JOBS nos dois sentidos.
+    A Q5 deste gate, reaplicada pelo @qa (job e2e-extra em contêiner com shell: sh), morre: "job e2e-extra tem container:
+    e não está em CONTAINER_JOBS". M1, M2 e M2b mortas. Limite declarado no item (vi) do comentário; resíduo low novo
+    (id de job entre aspas) em TEST-LF1-01 do gate da LOW-FIX-001.'
+  TEST-RF4-02: 'FECHADO pela LOW-FIX-001 (PR #49, merge 74a3632): L5 e L8 corrigidos (G2 aceita "false" seguido de
+    espaço + "#"; G3 tira o comentário de fim de linha antes de comparar). Controles C2 e C3 falhavam na base e passam;
+    M3 (persist-credentials: true # false) e M4 (node-version: ''22.17.0'' # 22.18.0) morrem antes e depois. L9 (texto
+    shell: dentro de run:) declarado como falso positivo aceito no item (iv) do comentário de limites.'
+  TEST-RF4-03: 'FECHADO POR DECLARAÇÃO pela LOW-FIX-001 (PR #49, merge 74a3632), decisão D2 = A: o item (v) do comentário
+    de limites declara que o G1 não lê chave com escape em aspas duplas nem chave complexa "?", formas de evasão deliberada
+    cuja aceitação pelo GitHub Actions não foi verificada. Sem código novo.'
+  OBS-RF4-04: 'CONTINUA ABERTO como info (decisão do @po na LOW-FIX-001: fora do lote B-10, não vira item agora).
+    Nenhuma mudança pela LOW-FIX-001 (PR #49, merge 74a3632).'

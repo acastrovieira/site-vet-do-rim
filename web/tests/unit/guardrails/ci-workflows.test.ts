@@ -364,65 +364,82 @@ test('REL-FIX-002: jobs em contêiner com defaults.run.shell: bash (e working-di
   }
 })
 
-// REL-FIX-006 (B-24, AC8): o job de smoke guarda o rastro do Playwright (trace, capturas e o
-// relatório HTML) quando alguma tentativa falhou, inclusive em teste `flaky`, que deixa o job
-// verde e por isso escapa de `if: failure()`. A condição depende de três ramos: a saída
-// `failed_attempts` do e2e-report-summary.mjs (passo `id: summary`), a falha do passo de testes
-// (`id: smoke`, quando o Playwright cai sem gravar o JSON) e a falha do próprio resumo (JSON
-// ilegível). Sem os `id`, a condição nunca é verdadeira e nada falha: por isso este teste.
-test('REL-FIX-006 (AC8): e2e-cross-browser sobe o rastro do Playwright quando alguma tentativa falhou', () => {
-  const steps = jobBlock('e2e-cross-browser').split(/\n {6}- /).slice(1)
-  const where = 'ci.yml, job e2e-cross-browser'
-  const smokeIndex = steps.findIndex((step) => /run-e2e-group\.mjs cross-browser/.test(step))
+// REL-FIX-006 (B-24, AC8) e REL-FIX-007 (B-25, AC3): os jobs de E2E públicos guardam o rastro do
+// Playwright (trace, capturas e o relatório HTML) quando alguma tentativa falhou, inclusive em teste
+// `flaky`, que deixa o job verde e por isso escapa de `if: failure()`. A condição depende de três
+// ramos: a saída `failed_attempts` do e2e-report-summary.mjs (passo `id: summary`), a falha do passo
+// de testes (`id: smoke` ou `id: public`, quando o Playwright cai sem gravar o JSON) e a falha do
+// próprio resumo (JSON ilegível). Sem os `id`, a condição nunca é verdadeira e nada falha: por isso
+// este teste. O `trace.zip` de web/test-results é cópia idêntica do que o relatório HTML embute
+// (PERF-RF6-02, gate da REL-FIX-006) e fica fora do artefato pela linha de exclusão do `path`.
+const RASTRO_PATH = ['web/test-results', 'web/playwright-report', '!web/test-results/**/trace.zip']
+
+// `${{ expr }}` com espaços normalizados dentro das chaves (o nome é comparado por igualdade).
+const normalizeExpressions = (text: string) => text.replace(/\$\{\{\s*(.*?)\s*\}\}/g, (_, inner: string) => `\${{ ${inner.replace(/\s+/g, ' ')} }}`)
+
+function assertRastroUpload(job: string, testsId: string, testsPattern: RegExp, expectedName: string) {
+  const steps = jobBlock(job).split(/\n {6}- /).slice(1)
+  const where = `ci.yml, job ${job}`
+  const testsIndex = steps.findIndex((step) => testsPattern.test(step))
   const summaryIndex = steps.findIndex((step) => /e2e-report-summary\.mjs/.test(step))
-  assert.ok(smokeIndex >= 0 && summaryIndex >= 0, `${where}: passos de testes e de resumo não encontrados`)
-  assert.match(steps[smokeIndex], /^ {8}id: smoke$/m, `${where}: o passo que roda run-e2e-group.mjs cross-browser precisa de "id: smoke" (a condição do upload lê steps.smoke.outcome)`)
+  assert.ok(
+    testsIndex >= 0,
+    `${where}: passo de testes não encontrado (padrão ${testsPattern}). O passo que roda o grupo do job precisa continuar `
+      + 'chamando run-e2e-group.mjs com o grupo do job (o guardrail do rastro procura por ele).',
+  )
+  assert.ok(summaryIndex >= 0, `${where}: passo de resumo (e2e-report-summary.mjs) não encontrado; devolva o passo "Publish executed and skipped counts"`)
+  assert.match(steps[testsIndex], new RegExp(`^ {8}id: ${testsId}$`, 'm'), `${where}: o passo de testes (${testsPattern}) precisa de "id: ${testsId}" (a condição do upload lê steps.${testsId}.outcome)`)
   assert.match(steps[summaryIndex], /^ {8}id: summary$/m, `${where}: o passo que roda e2e-report-summary.mjs precisa de "id: summary" (a condição do upload lê steps.summary)`)
 
   const uploads = steps.filter((step) => /^ {8}uses: actions\/upload-artifact@[0-9a-f]{40}\b/m.test(step))
-  assert.equal(uploads.length, 1, `${where}: precisa de exatamente um passo actions/upload-artifact@<SHA> para o rastro do Playwright (REL-FIX-006)`)
+  assert.equal(
+    uploads.length,
+    1,
+    `${where}: ${uploads.length} passos actions/upload-artifact@<SHA>; precisa de exatamente um para o rastro do Playwright (REL-FIX-006/REL-FIX-007). `
+      + 'Sem nenhum, devolva o passo de upload depois do resumo; com mais de um, junte-os num só, com a condição unificada.',
+  )
   const upload = uploads[0]
   assert.ok(steps.indexOf(upload) > summaryIndex, `${where}: o upload precisa vir depois do passo de resumo (usa a saída dele)`)
 
-  assert.match(upload.match(/^ {10}name: (.+)$/m)?.[1] ?? '', /\$\{\{\s*matrix\.project\s*\}\}/, `${where}: o name: do artefato precisa conter \${{ matrix.project }} (um artefato por perna da matriz)`)
+  // QA-p (gate da REL-FIX-006): o name: é comparado por igualdade (com -${{ github.run_attempt }}, sem
+  // colisão de nome numa nova tentativa do run).
+  assert.equal(
+    normalizeExpressions(upload.match(/^ {10}name: (.+)$/m)?.[1]?.trim() ?? ''),
+    expectedName,
+    `${where}: o name: do artefato do rastro precisa ser ${expectedName} (o -\${{ github.run_attempt }} evita nome repetido numa nova tentativa do run)`,
+  )
   assert.match(upload, /^ {10}retention-days: 7$/m, `${where}: upload do rastro com retention-days: 7`)
   assert.match(upload, /^ {10}if-no-files-found: ignore$/m, `${where}: upload do rastro com if-no-files-found: ignore`)
   const path = upload.match(/^ {10}path:(.*(?:\n {12}.+)*)/m)?.[1] ?? ''
-  assert.match(path, /\bweb\/test-results\b/, `${where}: o path do upload precisa incluir web/test-results (trace.zip, error-context.md, capturas)`)
-  assert.match(path, /\bweb\/playwright-report\b/, `${where}: o path do upload precisa incluir web/playwright-report (relatório HTML)`)
 
   const condition = upload.match(/^ {8}if: (.+)$/m)?.[1]?.trim() ?? ''
   const expression = condition.replace(/^\$\{\{\s*/, '').replace(/\s*\}\}$/, '')
   assert.ok(expression, `${where}: o upload do rastro precisa de if: (sem ele roda só em sucesso)`)
   assert.doesNotMatch(expression, /\balways\(\)/, `${where}: o if: do upload não pode usar always() (subiria artefato em run cancelado)`)
-  assert.notEqual(expression, 'failure()', `${where}: if: failure() não cobre teste flaky (job verde)`)
+  assert.notEqual(expression, 'failure()', `${where}: if: failure() não cobre teste flaky (job verde); use a condição unificada da REL-FIX-006 com steps.${testsId}`)
   assert.ok(expression.startsWith('!cancelled()'), `${where}: o if: do upload precisa começar por !cancelled(); hoje: ${condition}`)
-  for (const branch of [
-    "steps.summary.outputs.failed_attempts == 'true'",
-    "steps.smoke.outcome == 'failure'",
-    "steps.summary.outcome == 'failure'",
-  ]) {
-    assert.ok(expression.includes(branch), `${where}: o if: do upload precisa do ramo ${branch}; hoje: ${condition}`)
-  }
-  // TEST-RF6-01 (gate): procurar cada ramo como trecho deixava passar `||` no lugar de `&&`,
-  // `&& false` e ramos escondidos em comentário de fim de linha. A expressão inteira é comparada
-  // por igualdade (espaços normalizados); mudar a condição exige mudar este texto de propósito.
+  // TEST-RF6-01 (gate da REL-FIX-006): a expressão inteira é comparada por igualdade (espaços
+  // normalizados); `||` no lugar de `&&`, `&& false` e ramo em comentário de fim de linha não passam.
   assert.equal(
     expression.replace(/\s+/g, ' '),
-    "!cancelled() && (steps.summary.outputs.failed_attempts == 'true' || steps.smoke.outcome == 'failure' || steps.summary.outcome == 'failure')",
-    `${where}: a condição do upload do rastro mudou; hoje: ${condition}`,
+    `!cancelled() && (steps.summary.outputs.failed_attempts == 'true' || steps.${testsId}.outcome == 'failure' || steps.summary.outcome == 'failure')`,
+    `${where}: a condição do upload do rastro mudou; hoje: ${condition}. Mudar a condição exige mudar este texto de propósito.`,
   )
-  // TEST-RF6-03 (gate): o path tem exatamente os dois diretórios (um nome parecido passava).
+  // TEST-RF6-03 (gate da REL-FIX-006) e PERF-RF6-02: o path tem exatamente estas linhas, nesta ordem.
   assert.deepEqual(
     path.split('\n').map((line) => line.trim()).filter((line) => line && line !== '|'),
-    ['web/test-results', 'web/playwright-report'],
-    `${where}: o path do upload do rastro precisa ser exatamente web/test-results e web/playwright-report`,
+    RASTRO_PATH,
+    `${where}: o path do upload do rastro precisa ser exatamente (bloco |, uma por linha) ${RASTRO_PATH.join(', ')}`,
   )
-  // D4 = B da story: o job e2e-public fica como estava (um upload, só em falha).
-  const publicUploads = jobBlock('e2e-public').split(/\n {6}- /).slice(1)
-    .filter((step) => /^ {8}uses: actions\/upload-artifact@[0-9a-f]{40}\b/m.test(step))
-  assert.equal(publicUploads.length, 1, 'ci.yml, job e2e-public: o upload do rastro da REL-FIX-006 não entra neste job (D4 = B)')
-  assert.match(publicUploads[0], /^ {8}if: failure\(\)$/m, 'ci.yml, job e2e-public: o upload existente continua só em falha')
+}
+
+test('REL-FIX-006 (AC8): e2e-cross-browser sobe o rastro do Playwright quando alguma tentativa falhou', () => {
+  assertRastroUpload('e2e-cross-browser', 'smoke', /run-e2e-group\.mjs cross-browser\b/, 'playwright-smoke-${{ matrix.project }}-${{ github.run_attempt }}')
+})
+
+test('REL-FIX-007 (AC3): e2e-public sobe o rastro do Playwright quando alguma tentativa falhou', () => {
+  // `public\s`: o passo do grupo `public`, nunca o de `public-manual` (ajuste (ii) do @po).
+  assertRastroUpload('e2e-public', 'public', /run-e2e-group\.mjs public\s/, 'playwright-report-public-${{ github.run_attempt }}')
 })
 
 // REL-FIX-004 (B-14): resíduos low do gate da REL-FIX-002. TEST-RF2-05 (a) a (d) viram G1 a G4,
@@ -448,7 +465,9 @@ test('REL-FIX-006 (AC8): e2e-cross-browser sobe o rastro do Playwright quando al
 //     GitHub Actions NÃO foi verificada (LOW-FIX-001, TEST-RF4-03);
 // (vi) a lista de jobs em contêiner (LOW-FIX-001, TEST-RF4-01) vem de `^    container:` no ci.yml
 //     (chave sem aspas, recuo de 4 espaços; a forma em fluxo na mesma linha é lida): chave entre
-//     aspas, outro recuo ou contêiner em outro workflow não são lidos.
+//     aspas, outro recuo ou contêiner em outro workflow não são lidos. Id de job entre aspas
+//     (`"e2e-extra":`) não é lido pelo recorte de jobs (`workflowJobs`, `jobBlock`) e é recusado
+//     pelo teste REL-FIX-007 (AC4) (TEST-LF1-01, gate da LOW-FIX-001).
 
 // Jobs de um workflow (chave com 2 espaços), sem comentários de linha inteira, com o id do job.
 function workflowJobs(source: string) {
@@ -638,6 +657,28 @@ test('LOW-FIX-001 (TEST-RF4-01): jobs com container: em ci.yml = CONTAINER_JOBS,
       withContainer.includes(id),
       `ci.yml: job ${id} está em CONTAINER_JOBS e não tem container:. Devolva o bloco "    container:" ao job em ci.yml `
         + '(imagem do Playwright e options: --user 1001) ou tire o id de CONTAINER_JOBS (ci-workflows.test.ts) com justificativa na story.',
+    )
+  }
+})
+
+// REL-FIX-007 (AC4, TEST-LF1-01 do gate da LOW-FIX-001): `workflowJobs` e `jobBlock` só reconhecem id
+// de job sem aspas; um `"e2e-extra":` (YAML válido) seria juntado ao job anterior e escaparia do
+// guardrail de jobs em contêiner. O padrão pega também o id entre aspas seguido de comentário de fim
+// de linha ou de forma em fluxo.
+test('REL-FIX-007 (AC4): nenhum id de job entre aspas em .github/workflows', () => {
+  for (const file of workflowFiles) {
+    const text = withoutComments(read(`.github/workflows/${file}`))
+    const start = text.indexOf('\njobs:\n')
+    assert.ok(start >= 0, `.github/workflows/${file}: bloco "jobs:" (sem recuo, linha própria) não encontrado; o guardrail de id de job não lê o arquivo`)
+    const rest = text.slice(start + '\njobs:\n'.length)
+    const end = rest.search(/^\S/m)
+    const jobs = end === -1 ? rest : rest.slice(0, end)
+    const quoted = jobs.match(/^ {2}["'][^"'\n]+["']\s*:/m)?.[0]
+    assert.equal(
+      quoted,
+      undefined,
+      `.github/workflows/${file}: id de job entre aspas (${quoted?.trim()}). Escreva o id sem aspas ("  e2e-extra:"); `
+        + 'o recorte de jobs dos guardrails (workflowJobs, jobBlock) não lê id entre aspas e o job ficaria fora das conferências (TEST-LF1-01).',
     )
   }
 })

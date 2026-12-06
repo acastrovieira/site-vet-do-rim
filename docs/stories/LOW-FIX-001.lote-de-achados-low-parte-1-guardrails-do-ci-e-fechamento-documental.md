@@ -1,6 +1,6 @@
 # LOW-FIX-001 — Lote de achados low (B-10), parte 1: guardrails do CI, testes do script de resumo e fechamento documental
 
-**Status:** InReview
+**Status:** Done
 **Tipo:** reforço de teste de guardrail e fechamento de achados por escrito (SDC) · **Data:** 2026-12-06
 **Origem:** item **B-10** de `docs/plano-conclusao-2026-12.md:70` ("Itens low abertos (CLIN-010, DOC-007, SEC-004, A11Y-005/006, DOC-LF, REQ-LF-04; … REQ-LF3-01 … TEST-LF3-02 … TEST-RF4-01 … TEST-RF4-02 … TEST-RF4-03 … QA-d e QA-h … ) em lote"; `@dev`; 1 d; critério do plano: "Fechados ou aceitos por escrito").
 **Executor:** @dev · **Gate:** @qa · **Validação:** @po · **Estimativa:** P, 0,5 dia. Sem banco, sem API, sem migration, sem E2E, sem mudança de comportamento de produto, sem mudança em `.github/`.
@@ -304,3 +304,4 @@ Gate: CONCERNS → docs/qa/gates/LOW-FIX-001-lote-de-achados-low-parte-1-guardra
 | 0.2 | 2026-12-06 | @po (Pax) | Validada **GO (8/10)**, Status: Draft → Ready. D1 a D7 decididas (seção "Decisões do @po"); texto final de B-10 e B-28 a B-31; M2b, C2/C3 falhando antes, AC3 (iii) e (vi), AC5 exato, base `8915973` no AC6/AC11, risco do `container` corrigido, DOC-006 como leitura provável do "A11Y-006", ordem com B-25/B-17, OBS-RF4-04 decidido. |
 | 0.3 | 2026-12-06 | @dev (Dex) | Implementada, Status: Ready → InProgress → InReview. AC1 a AC14 e tarefas 1 a 9 marcados; C2 e C3 registrados falhando na base; M1, M2, M2b, M3 a M6 mortas e desfeitas; C1 a C3 verdes; `npm test` 1018 → 1022, lint e typecheck verdes. Commits `b296b5e` (testes) e `31130ac` (JSDoc e especificação). |
 | 0.4 | 2026-12-06 | @qa (Quinn) | QA Gate **CONCERNS** (sem bloqueio): 7/7 mutações mortas e 3/3 controles reaplicados; base conferida; 22 de 29 burlas mortas; TEST-LF1-01 (low) e três informativos; lint, typecheck e `npm test` 1022/1022 verdes. Gate em `docs/qa/gates/LOW-FIX-001-lote-de-achados-low-parte-1-guardrails-do-ci-e-fechamento-documental.yml`. Status não alterado pelo @qa (restrição da missão); recomendado InReview → Done. |
+| 1.0 | 2026-12-06 | @devops | Status: InReview → Done. Mesclada pelo PR #49, merge `74a3632`. CI do PR no commit testado `50202f7` (run `47645478683`, tentativa 1): 12 checks success, 1 skipped; "E2E Public" 174 passed e 4 skipped; os três "E2E Smoke" com 3 passed; nenhum teste repetido. Fechamentos aplicados nos gates de origem (`REL-FIX-004`, `REL-FIX-006`, `ITER-005`, `LAB-FIX-001`) com o texto de `closure_proposals`. Plano: B-10 concluída, B-28 a B-31 criadas, TEST-LF1-01 na B-25. |

@@ -352,20 +352,25 @@ jobs:
 
       # O relatório JSON é escrito e lido pelo mesmo $RUNNER_TEMP do shell do contêiner.
       - name: Run public, non-mutating flows
+        id: public
         run: PLAYWRIGHT_JSON_REPORT="${RUNNER_TEMP:?}/e2e-public.json" node scripts/run-e2e-group.mjs public --workers=1
         env:
           PLAYWRIGHT_USE_PRODUCTION_SERVER: '1'
 
       - name: Publish executed and skipped counts
+        id: summary
         if: ${{ !cancelled() }}
         run: node scripts/e2e-report-summary.mjs "$RUNNER_TEMP/e2e-public.json" --title "E2E Public"
 
       - name: Upload Playwright report
-        if: failure()
+        if: ${{ !cancelled() && (steps.summary.outputs.failed_attempts == 'true' || steps.public.outcome == 'failure' || steps.summary.outcome == 'failure') }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: playwright-report-public
-          path: web/playwright-report
+          name: playwright-report-public-${{ github.run_attempt }}
+          path: |
+            web/test-results
+            web/playwright-report
+            !web/test-results/**/trace.zip
           if-no-files-found: ignore
           retention-days: 7
 
@@ -455,6 +460,7 @@ jobs:
           path: |
             web/test-results
             web/playwright-report
+            !web/test-results/**/trace.zip
           if-no-files-found: ignore
           retention-days: 7
 

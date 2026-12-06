@@ -1,6 +1,6 @@
 # REL-FIX-011 — Falha do banco ao ler o pet vira 503 `LOOKUP_FAILED` (e não 404) na exportação e no `results-local`
 
-**Status:** Ready
+**Status:** InReview
 **Tipo:** correção de confiabilidade (SDC) · **Data:** 2026-12-06 · **Validação:** GO 9/10 (@po, 2026-12-06; ver "Validação do @po")
 **Origem:** item B-17 de `docs/plano-conclusao-2026-12.md:77` ("REL-002 (low, `ITER-004`): falha do banco ao ler o pet vira 404 em `lab/export` e em `results-local` (`PET_NOT_FOUND`); mapear para 503 `LOOKUP_FAILED` com log só do código e atualizar os testes `[ACHADO-1]`/`[ACHADO-3]`"; critério do plano: "Achado fechado no gate"). Achado REL-002 em `docs/qa/gates/ITER-004-testes-e-ci-de-verdade.yml:318-328` (severity low, owner @dev, `status: open`, não bloqueante). Registrado como fora de escopo na `LAB-FIX-003` (`docs/stories/LAB-FIX-003.*.md:45`, `:111`, `:195`) para a Parte A não crescer.
 **Executor:** @dev · **Gate:** @qa · **Estimativa:** P, 0,5 dia. Sem banco, sem migration, sem E2E novo, sem mudança de tela.
@@ -134,12 +134,12 @@ Uma linha por falha, só o objeto `{ code }` com o `code` do erro do banco, com 
 
 ## Tarefas
 
-- [ ] 1. Reescrever `[ACHADO-1]` em `web/tests/unit/api-handlers-lab.test.ts:522-534` e `[ACHADO-3]` em `web/tests/unit/api-handlers-laudos.test.ts:766-778` para o contrato novo, e acrescentar o teste do 404 de `results-local` (AC8). Acrescentar o teste do código vazio em cada rota (AC5b). Rodar contra a árvore atual e registrar a falha (AC4, AC5, AC5b, AC7, AC8).
-- [ ] 2. `web/src/app/api/lab/export/route.ts`: ler `error` da consulta do pet, 503 `LOOKUP_FAILED` com log do código, `!pet` separado e inalterado (AC1, AC3, AC5).
-- [ ] 3. `web/src/app/api/laudos/[id]/results-local/route.ts`: separar `petError` de `!pet`, 503 antes do tutor/serviço/storage/RPC (AC2, AC3, AC5).
-- [ ] 4. Rodar os dois arquivos de teste, depois `npm run lint`, `npm run typecheck`, `npm test` na raiz (AC6, AC10).
-- [ ] 5. Preparar para o @qa as mutações da AC11 (comando e diff de cada uma), registrar o resultado (AC11).
-- [ ] 6. `git diff --name-only`, File List, Dev Agent Record, Change Log (AC9).
+- [x] 1. Reescrever `[ACHADO-1]` em `web/tests/unit/api-handlers-lab.test.ts:522-534` e `[ACHADO-3]` em `web/tests/unit/api-handlers-laudos.test.ts:766-778` para o contrato novo, e acrescentar o teste do 404 de `results-local` (AC8). Acrescentar o teste do código vazio em cada rota (AC5b). Rodar contra a árvore atual e registrar a falha (AC4, AC5, AC5b, AC7, AC8).
+- [x] 2. `web/src/app/api/lab/export/route.ts`: ler `error` da consulta do pet, 503 `LOOKUP_FAILED` com log do código, `!pet` separado e inalterado (AC1, AC3, AC5).
+- [x] 3. `web/src/app/api/laudos/[id]/results-local/route.ts`: separar `petError` de `!pet`, 503 antes do tutor/serviço/storage/RPC (AC2, AC3, AC5).
+- [x] 4. Rodar os dois arquivos de teste, depois `npm run lint`, `npm run typecheck`, `npm test` na raiz (AC6, AC10).
+- [x] 5. Preparar para o @qa as mutações da AC11 (comando e diff de cada uma), registrar o resultado (AC11).
+- [x] 6. `git diff --name-only`, File List, Dev Agent Record, Change Log (AC9).
 
 ## Riscos
 
@@ -195,7 +195,9 @@ Uma linha por falha, só o objeto `{ code }` com o `code` do erro do banco, com 
 | `web/src/app/api/laudos/[id]/results-local/route.ts` | Separar `petError` de `!pet`; 503 `LOOKUP_FAILED` + log do código antes do tutor |
 | `web/tests/unit/api-handlers-lab.test.ts` | `[ACHADO-1]` reescrito para 503 |
 | `web/tests/unit/api-handlers-laudos.test.ts` | `[ACHADO-3]` reescrito para 503; teste novo do 404 de pet ausente |
-| `docs/qa/gates/ITER-004-testes-e-ci-de-verdade.yml` | (QA) `closed_…` do REL-002 depois do gate, no formato do REQ-002 |
+| `docs/qa/gates/ITER-004-testes-e-ci-de-verdade.yml` | (QA) `closed_…` do REL-002 depois do gate, no formato do REQ-002 — **não tocado pelo @dev** |
+
+Arquivos efetivamente alterados pelo @dev (`git diff --numstat 9e3d72b`): `web/src/app/api/lab/export/route.ts` (+10/-1), `web/src/app/api/laudos/[id]/results-local/route.ts` (+10/-1), `web/tests/unit/api-handlers-lab.test.ts` (+30/-7; `[ACHADO-1]` reescrito e teste AC5b novo), `web/tests/unit/api-handlers-laudos.test.ts` (+40/-6; `[ACHADO-3]` reescrito, testes AC5b e AC8 novos) e esta story.
 | `docs/stories/REL-FIX-011.falha-do-banco-ao-ler-o-pet-vira-503-na-exportacao-e-no-results-local.md` | status, checkboxes, File List, Dev Agent Record, Change Log |
 
 ## Registro do @sm
@@ -280,9 +282,69 @@ Uma queda de conexão no `fetch` de `LocalExtractionReview.tsx:152-157` mostra o
 
 **B-41 (nova, baixa prioridade):** Exportação na ficha do paciente: "Baixar CSV" e "Baixar Excel" são links simples (`web/src/app/lab/pacientes/[petId]/page.tsx:371-383`); qualquer erro (400, 404, 429, 500, 503) leva o usuário a uma página com JSON cru. Trocar por download via `fetch` com aviso na própria ficha, sem mudar a rota (origem: D6 da `REL-FIX-011`) | `@ux-design-expert` `@sm` `@po` `@dev` `@qa` | B-15, B-17 | 0,5 d | Prova em navegador do aviso em 404 e 503 e do download no caminho feliz; `lint`, `typecheck` e `test` verdes |
 
+## Dev Agent Record (Dex, @dev, 2026-12-06)
+
+Worktree `local/b17` a partir de `9e3d72b`. Node v22.23.5; `npm ci` em `web/`.
+
+### Commits
+
+- `ac16200` test(lab): `[ACHADO-1]`/`[ACHADO-3]` afirmam 503 LOOKUP_FAILED; 404 de pet ausente e código vazio [REL-FIX-011]
+- `aca2fff` fix(lab): falha do banco ao ler o pet vira 503 LOOKUP_FAILED na exportação e no results-local [REL-FIX-011]
+- (este registro) docs(story)
+
+### Implementação
+
+- `export/route.ts`: a consulta passa a desestruturar `error: petError`; `if (petError)` loga `['[Export] pet_lookup_failed', { code: petError.code || 'UNKNOWN' }]` e responde por `privateApiJson` 503 `{ ok: false, error: 'Não foi possível consultar o paciente. Tente novamente em instantes.', code: 'LOOKUP_FAILED' }`; o `if (!pet)` 404 `{ error: 'Pet não encontrado.' }` ficou idêntico, logo depois. Nada antes (CSRF, parâmetros, autorização, cota) nem depois (laudos, montagem) mudou.
+- `results-local/route.ts`: `if (petError || !pet)` virou `if (petError)` 503 (log `['[POST /api/laudos/:id/results-local] pet lookup failed', { code: petError.code || 'UNKNOWN' }]`, corpo literal da AC2) seguido de `if (!pet)` com o 404 `PET_NOT_FOUND` de hoje, sem alteração. O 503 sai antes do tutor, de `createServiceClient()`, do storage e da RPC.
+- Sem `Retry-After` (D4), sem migration, sem `supabase/`, filtros `clinic_id` e autorização intocados (AC9).
+
+### AC7 — falha antes, passa depois
+
+Comando (dos dois arquivos): `node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --test --test-reporter=spec tests/unit/api-handlers-lab.test.ts tests/unit/api-handlers-laudos.test.ts` (em `web/`).
+
+- Antes (testes em `ac16200`, rotas de `9e3d72b`): `tests 72, pass 68, fail 4`. Reprovam os 4 esperados — `[ACHADO-1]`, AC5b da exportação, `[ACHADO-3]`, AC5b de `results-local` — todos com `AssertionError: 404 !== 503` (recebem o 404 antigo). O teste novo do 404 (AC8) passa, como previsto.
+- Depois (`aca2fff`): `tests 72, pass 72, fail 0`.
+
+### AC10 — gate (da raiz do worktree)
+
+- `npm run lint`: exit 0. `npm run typecheck`: exit 0.
+- `npm test`: exit 0, `tests 1054, pass 1054, fail 0, skipped 0, todo 0` (base 1051 + 3 testes novos); "Piso de cobertura: OK".
+- `npm run check:predeploy`: não executado (não exigido).
+
+### AC11 — mutações
+
+Aplicadas uma por vez por script descartável (fora do repositório), rodando os dois arquivos de teste, revertidas com `git checkout` (árvore limpa após cada uma). Onde a mutação tem mais de uma forma ou vale para as duas rotas, foram rodadas variantes.
+
+| Mut. | Variante | Resultado | Teste que matou |
+|---|---|---|---|
+| M1 | 503→404 em export | morta | `[ACHADO-1]`, AC5b export |
+| M2 | 503→404 em results-local | morta | `[ACHADO-3]`, AC5b results-local |
+| M3 | `if (petError \|\| !pet)` → 503 (results-local) | morta | AC8 (404 de pet ausente) |
+| M4 | o mesmo em export | morta | "outra clínica → 404" (`api-handlers-lab.test.ts`, sem edição) |
+| M5 | log do `petError` inteiro: a) export, b) results-local | mortas | `deepEqual` da linha de log / `assertLogsClean` |
+| M6 | a) `message` no log (export); b) `petId: laudo.pet_id` (results-local); c) `petId` (export) | mortas | `deepEqual` da linha de log |
+| M7 | a) só o bloco `petError` depois do tutor; b) só o bloco depois de `createServiceClient()`; c) bloco `petError`+`!pet` depois de `createServiceClient()` (com `pet?.tutor_id`); d) bloco `petError`+`!pet` depois do tutor, antes do serviço | mortas | a/b: o `!pet` 404 dispara antes (morta pelo status, não pelo `assertNothingWritten`); c/d: `[ACHADO-3]` — em d, `fromCalls('tutores').length` `1 !== 0` |
+| M8 | a) só o bloco `petError` depois de `laudos_pdf`; b) bloco `petError`+`!pet` depois de `laudos_pdf` | mortas | a: status (o `!pet` 404 dispara antes); b: `[ACHADO-1]`/AC5b e "outra clínica" |
+| M9 | a) `code: 'PET_NOT_FOUND'` (export); b) sem `code` (results-local); c) sem `ok` (export) | mortas | `deepEqual` do corpo |
+| M10 | a) sem acento; b) sem "Nada foi salvo nesta tentativa"; c) sem "nesta tentativa" | mortas | `deepEqual` do corpo (AC2) |
+| M11 | a) 404 de export com `ok`/`code`; b) 404 de results-local com outra mensagem | mortas | a: "outra clínica"; b: AC8 |
+| M12 | export volta a `{ data: pet }` sem o bloco `petError` | morta | `[ACHADO-1]`, AC5b export |
+| M13 | `??` em vez de `\|\|`: a) export, b) results-local; só `petError.code`: c) export, d) results-local | mortas | AC5b da rota |
+
+Todas mortas (27 variantes). Nenhum mutante equivalente identificado. Observação para o @qa: M7a/M7b/M8a, como escritas, são mortas pelo 404 de `!pet` (o `data` é nulo quando há erro), não pela asserção de ordem; as variantes c/d e M8b movem os dois blocos e provam a asserção de ordem.
+
+### Decisões e limites
+
+- `[AUTO-DECISION]` Os testes 503 afirmam também `fromCalls('tutores').length === 0` em `results-local` → a AC2 pede "sem ler `tutores`" e `assertNothingWritten` não cobre leitura (reason: sem isso M7d sobreviveria).
+- `[AUTO-DECISION]` Teste AC1 afirma `content-disposition` nulo → AC1 pede "sem `Content-Disposition`".
+- Não executado: CodeRabbit (só no WSL do dono), `check:predeploy`, E2E, banco real, navegador. Não conferido: `code` real do PostgREST em produção.
+- Nenhum `skip`, `only`, `timeout`, `retries` ou configuração de teste alterados. Gate da ITER-004 não editado (fechamento do REL-002 é do @qa).
+- Nenhuma divergência entre story e código encontrada; linhas citadas conferem com `9e3d72b`.
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |
 |---|---|---|---|
 | 2026-12-06 | 0.1 | Rascunho a partir do item B-17 do plano (REL-002) | River (@sm) |
 | 2026-12-06 | 0.2 | Validada pelo @po: GO 9/10, Status Ready; D1 a D7 decididas, D8 nova (código vazio no log vira `UNKNOWN`); texto de `results-local` com "nesta tentativa"; AC5b e M13 novos; linhas B-39, B-40 e B-41 propostas | Pax (@po) |
+| 2026-12-06 | 0.3 | Implementada: 503 `LOOKUP_FAILED` nas duas leituras do pet, testes `[ACHADO-1]`/`[ACHADO-3]` reescritos, AC5b e AC8 novos; falha antes/passa depois registrada; M1 a M13 mortas; `lint`, `typecheck`, `npm test` (1054) verdes; Status InReview | Dex (@dev) |

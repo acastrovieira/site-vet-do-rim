@@ -1,6 +1,6 @@
 # REL-FIX-011 — Falha do banco ao ler o pet vira 503 `LOOKUP_FAILED` (e não 404) na exportação e no `results-local`
 
-**Status:** InReview
+**Status:** Done (2026-12-06; mesclada pelo PR #65, merge `42b202a`; gate do `@qa` CONCERNS sem bloqueio, com `TEST-RF11-01` e `DOC-RF11-02` fechados antes do PR; CI do PR, run `47680172050` (`pull_request`, cabeça `fba503a`, tentativa 1): 12 jobs success e 1 skipped; "E2E Public" 174 passed e 4 skipped, os três "E2E Smoke" 3 passed cada, sem teste instável nem repetido; nenhum artefato `playwright-*`. **Sem prova contra banco real: a conferência em produção fica com o dono, A-09.**)
 **Tipo:** correção de confiabilidade (SDC) · **Data:** 2026-12-06 · **Validação:** GO 9/10 (@po, 2026-12-06; ver "Validação do @po")
 **Origem:** item B-17 de `docs/plano-conclusao-2026-12.md:77` ("REL-002 (low, `ITER-004`): falha do banco ao ler o pet vira 404 em `lab/export` e em `results-local` (`PET_NOT_FOUND`); mapear para 503 `LOOKUP_FAILED` com log só do código e atualizar os testes `[ACHADO-1]`/`[ACHADO-3]`"; critério do plano: "Achado fechado no gate"). Achado REL-002 em `docs/qa/gates/ITER-004-testes-e-ci-de-verdade.yml:318-328` (severity low, owner @dev, `status: open`, não bloqueante). Registrado como fora de escopo na `LAB-FIX-003` (`docs/stories/LAB-FIX-003.*.md:45`, `:111`, `:195`) para a Parte A não crescer.
 **Executor:** @dev · **Gate:** @qa · **Estimativa:** P, 0,5 dia. Sem banco, sem migration, sem E2E novo, sem mudança de tela.
@@ -348,6 +348,7 @@ Todas mortas (27 variantes). Nenhum mutante equivalente identificado. Observaç�
 | 2026-12-06 | 0.1 | Rascunho a partir do item B-17 do plano (REL-002) | River (@sm) |
 | 2026-12-06 | 0.2 | Validada pelo @po: GO 9/10, Status Ready; D1 a D7 decididas, D8 nova (código vazio no log vira `UNKNOWN`); texto de `results-local` com "nesta tentativa"; AC5b e M13 novos; linhas B-39, B-40 e B-41 propostas | Pax (@po) |
 | 2026-12-06 | 0.3 | Implementada: 503 `LOOKUP_FAILED` nas duas leituras do pet, testes `[ACHADO-1]`/`[ACHADO-3]` reescritos, AC5b e AC8 novos; falha antes/passa depois registrada; M1 a M13 mortas; `lint`, `typecheck`, `npm test` (1054) verdes; Status InReview | Dex (@dev) |
+| 2026-12-06 | 1.0 | `TEST-RF11-01` (cabeçalhos dos 503) e `DOC-RF11-02` (três trechos desta story) fechados antes do PR. PR #65 mesclado (`42b202a`); CI do PR: run `47680172050` (`pull_request`, cabeça `fba503a`, tentativa 1): 12 jobs success e 1 skipped; "E2E Public" 174 passed e 4 skipped, os três "E2E Smoke" 3 passed cada, sem teste instável nem repetido; nenhum artefato `playwright-*`. CI do `main` no push `42b202a`: run `47680927598` success na primeira tentativa (12 jobs success e 1 skipped; "E2E Public" 174 passed e 4 skipped; os três "E2E Smoke" 3 passed cada; sem teste instável); Vercel "Deployment has completed". REL-002 fechado no gate da `ITER-004`. Linhas B-39, B-40 e B-41 criadas no plano. Status: Done | orquestrador (@devops) |
 
 ## QA Results
 

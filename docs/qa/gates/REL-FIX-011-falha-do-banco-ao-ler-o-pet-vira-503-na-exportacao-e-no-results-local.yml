@@ -296,3 +296,18 @@ apos_o_gate:
       uma tabela só e a linha de api-handlers-lab.test.ts cita o AC5b; "Limites de verificação" não diz mais que
       nenhum teste foi executado.
 
+post_merge:
+  data: '2026-12-06'
+  registrado_por: 'orquestrador (@devops), depois do merge'
+  pr: 65
+  merge: '42b202a'
+  ci_do_pr: >-
+    run `47680172050` (`pull_request`, cabeça `fba503a`, tentativa 1): 12 jobs success e 1 skipped; "E2E Public" 174 passed e 4 skipped, os três "E2E Smoke" 3 passed cada, sem teste instável nem repetido; nenhum artefato `playwright-*`
+  ci_do_main: >-
+    CI do `main` no push `42b202a`: run `47680927598` success na primeira tentativa (12 jobs success e 1 skipped; "E2E Public" 174 passed e 4 skipped; os três "E2E Smoke" 3 passed cada; sem teste instável); Vercel "Deployment has completed".
+  nota: >-
+    PR #65 mesclado no sha conferido (fba503a). REL-002 fechado no gate da ITER-004 com o texto de
+    closures_for_origin_gates, com o resíduo atualizado (TEST-RF11-01 fechado antes do PR). Nenhum job do CI lê
+    o pet num banco real com a consulta falhando: a conferência em produção fica com o dono (A-09). Falha do
+    storage (B-39), textos sem acento (B-40) e JSON cru nos links de exportação (B-41) ficaram no plano.
+

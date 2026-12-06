@@ -375,7 +375,18 @@ Controle de sensibilidade (extra, não exigido): build de produção com a A2 de
 
 ## QA Results
 
-(a preencher pelo @qa)
+**Gate: CONCERNS** (2026-12-06, @qa Quinn). Arquivo: `docs/qa/gates/REL-FIX-008-planilha-publica-documento-trocado-depois-de-limpeza-externa.yml`. Revisado `0883953..198ccb8` (código em `493b02b`).
+
+- **Reproduzido pelo @qa.** Com o `storage.ts` da base, T1, T1b, T2 e T3 falham 10/10 pela asserção `gravação do documento novo perdida em silêncio`. Com a correção, o arquivo passa 22/22 em 20/20 execuções. M1 a M8 morrem no caso previsto, e a lista exata da M3 está no gate. lint 0, typecheck 0, `npm test` 1031/1031.
+- **Chrome for Testing 158.0.8127.88, build de produção da HEAD.** Vias (a) a (e): 2 execuções cada, 10/10 de via e 20/20 cadastros de primeira. O spec do @qa confere a tela e também o nome no `localStorage`. E2E das duas abas (`chromium-tablet-smoke`, `--repeat-each=10`): 10/10.
+- **Sondas próprias** (11, no dublê, fora do repositório). Nenhum `BUSY` permanente e nenhuma perda em cenário realista. Eventos ilegíveis ou sem `documentId` mantêm o marcador. O evento que chega durante o `locks.query` não se perde. Sem `locks.query`, o comportamento é igual ao da base.
+- **Achados (todos low, não bloqueantes):**
+  - `TEST-RF8-01`: as guardas da A2 do AC3.2 não têm teste. 4 mutações sobrevivem; as sondas S1 e S2 matam todas.
+  - `REL-RF8-02`: resíduo novo (v). Duas trocas manuais do armazenamento em outra aba fazem a A2 soltar o marcador e uma aba atrasada grava por cima.
+  - `PROC-RF8-03`: AC1 sem commit só de teste. O vermelho foi reproduzido pelo @qa; recomendo marcar o AC1.
+  - `REQ-RF8-04`: o literal do `name-only` do AC8 lista também commits de docs anteriores.
+- **Condição de merge:** AC5.5, smokes de Firefox e WebKit verdes na 1ª tentativa no CI do PR, sem repetição do teste das duas abas. O texto para fechar `REL-RF1-06` no gate da REL-FIX-001 depois do merge está no gate.
+- **Não verificado:** Firefox e WebKit; a medição (f) refeita; cenário T1 no navegador; limpeza pela interface do Chrome; bfcache ativo.
 
 ## Change Log
 

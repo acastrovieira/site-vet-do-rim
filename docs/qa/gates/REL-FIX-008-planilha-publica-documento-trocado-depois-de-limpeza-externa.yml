@@ -1,0 +1,339 @@
+schema: 1
+storyId: REL-FIX-008
+story: 'REL-FIX-008'
+title: 'Planilha pública: aba com cópia anterior à limpeza não grava por cima do documento novo (REL-RF1-06, item B-12)'
+verdict: CONCERNS
+gate: CONCERNS
+scope: technical
+iteration: 1
+status_reason: >-
+  A correção (regra A + A2) faz o que a story pede e o @qa reproduziu tudo sem usar os registros do @dev. Com o
+  storage.ts da base, T1, T1b, T2 e T3 falham 10/10 pela asserção "gravação do documento novo perdida em silêncio".
+  Com a correção, o arquivo passa 22/22 em 20/20 execuções. M1 a M8 morrem, cada uma no teste previsto. No Chrome for
+  Testing 158, as vias (a) a (e) gravam de primeira em 2/2 execuções cada, conferido na tela e no armazenamento. O E2E
+  das duas abas passa 10/10. lint, typecheck e npm test (1031/1031) estão verdes. Não achei BUSY permanente nem perda
+  silenciosa em cenário realista. CONCERNS, e não PASS, por dois achados low e não bloqueantes. TEST-RF8-01: as
+  guardas da A2 que o AC3.2 pede (valor ilegível, documentId ausente ou não texto, outra chave) não têm teste; 4
+  mutações sobrevivem e as minhas sondas S1 e S2 matam todas. REL-RF8-02: a A2 abre uma janela nova e estreita de
+  perda, que exige duas trocas manuais do armazenamento em outra aba (sonda S8). Há ainda o desvio de processo do
+  AC1 (PROC-RF8-03) e o literal do AC8 (REQ-RF8-04). AC5.5 depende do CI do PR.
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-06T13:09:04Z'
+base: 0883953
+head: 198ccb8
+commit_codigo: 493b02b
+branch: 'local/b12 (sem push, sem PR)'
+story_status_transition: >-
+  [AUTO-DECISION] A story está InProgress. A missão limita o @qa à seção QA Results. Não mudei o Status nem marquei
+  checkbox de AC. Recomendo ao @po marcar o AC1 com a evidência de red_before (ver PROC-RF8-03). O AC5 fica aberto
+  até o CI do PR (AC5.5).
+
+gates_rerun_by_qa:
+  lint: 'npm run lint (raiz do worktree): exit 0, nenhum aviso.'
+  typecheck: 'npm run typecheck (raiz): exit 0.'
+  test: 'npm test (raiz): tests 1031, pass 1031, fail 0, cancelled 0, skipped 0, todo 0; "Piso de cobertura: OK."'
+  arquivo_20x: >-
+    Comando do cabeçalho dos ACs, 20 execuções seguidas: 20/20 com tests 22, pass 22, fail 0.
+  git_status_final: >-
+    Vazio depois de cada etapa: vermelho, mutações (o script restaura o arquivo; git diff --quiet), build e E2E.
+    Apaguei web/.next, web/test-results e os resultados das sondas. Continuam no worktree só arquivos que o git ignora
+    (web/coverage, gerado pelo npm test, e web/next-env.d.ts, web/tsconfig.tsbuildinfo, web/public/vendor).
+
+red_before:
+  metodo: >-
+    Copiei o storage.ts da base (git show 0883953:web/src/lib/lab-free/storage.ts) por cima do arquivo do worktree e
+    rodei o arquivo de teste 10 vezes. Depois restaurei o arquivo da HEAD; cmp com git show HEAD deu igual e o git
+    status ficou vazio.
+  resultado: >-
+    10/10 execuções com pass 18, fail 4. Falham sempre T1, T1b, T2 e T3, com failureType testCodeFailure,
+    AssertionError e a mensagem 'gravação do documento novo perdida em silêncio' (4 ocorrências por execução, 40/40).
+    A pré-condição (só marcadores de Y) passou em todas, porque o erro vem de assertNewDocumentKept, chamada depois
+    dela. T4, T5 e T6 passam na base, como a tabela do AC4 prevê.
+
+code_review:
+  regra_A: >-
+    OK. isBehindPublishedCommit trata documento nulo e documento sem marcador do mesmo jeito: atrás se latest.size > 0.
+    Documento com marcador continua comparando a revisão. latest continua vindo de latestPublishedRevisions, que ignora
+    os marcadores já soltos pela própria aba.
+  A2: >-
+    OK. O ouvinte solta o próprio marcador quando recebe um evento da chave v2 com newValue legível e documentId em
+    texto diferente do documento do marcador. O caminho de limpeza (key null, ou chave v2 com newValue null) ficou
+    igual e ganhou um return, que não muda nada (ver Q2). Há guarda para ownCommit nulo, outra chave e newValue nulo.
+    O JSON.parse está dentro de try. Valor ilegível, documentId ausente, nulo, número, JSON null, número ou array
+    mantêm o marcador (sonda S1). documentId texto vazio conta como outro documento e solta (S3). Isso é coerente:
+    nenhum documento gravado pela aplicação tem id vazio.
+  espera_sem_perda_de_aviso: >-
+    OK. Em readStateForMutation, a promessa storageChanged é criada antes da leitura. Por isso um evento que chega
+    entre a leitura e o locks.query não se perde (sonda S4: D conclui sem tocar no relógio). Na base, o mesmo cenário
+    dá CONFLICT.
+  compatibilidade_sem_locks_query: >-
+    Igual à base. Sem query, publishCommitMarker sai cedo, o ouvinte não é instalado e readStateForMutation lê direto.
+    Sonda S7, com o mesmo resultado na base e na HEAD: nenhum marcador, nenhum ouvinte, e D grava por cima de Y. É a
+    perda que já existia nesse caminho de compatibilidade; não é regressão.
+  textos_e_logs: >-
+    Nenhuma string visível nova ou alterada; a única string literal nova é o 'string' do typeof. Nenhum console.*
+    novo. getFreeLabMutationErrorCopy está intacta. Nenhuma calculadora ou texto clínico foi tocado.
+  comentario_jsdoc: >-
+    O JSDoc de uma linha acima de installExternalClearListener (:523) ainda fala só de "dados apagados por fora". O
+    AC8 não deixava mexer ali. Fica como informação (DOC-RF8-05).
+
+adversarial_analysis:
+  a_espera_sem_fim_ou_BUSY_repetido: >-
+    Não achei caminho novo realista. Para uma aba em dia esperar à toa, precisa existir um documento W sem marcador e,
+    ao mesmo tempo, um marcador de outro documento Z de uma aba viva. Pela leitura, Z só sobrevive em dois casos. (1)
+    A aba dona não recebeu evento: troca feita na própria aba (resíduo iv, aceito pelo @po) ou aba congelada (resíduo
+    i, que já existia). (2) W foi escrito por quem não publica marcador (DevTools ou build anterior). Nos dois, cada
+    tentativa termina em BUSY no teto, sem gravar. O BUSY acaba quando a aba dona grava, recarrega ou fecha. Sonda
+    S9: se o marcador de Y some sem evento, D dá BUSY uma vez; depois de receber Y, grava de primeira (D3).
+  b_A2_soltando_quando_nao_devia: >-
+    Achei uma janela nova, estreita (REL-RF8-02, sonda S8). A aba A grava X:2. A aba D ainda tem a cópia X:1. Outra
+    aba troca a chave v2 por um documento W e depois devolve X:2. A recebe o evento de W e solta o marcador. Sem
+    marcador, D grava X:2 com a cópia antiga, e o paciente de X:2 some. Na base, D espera e recebe CONFLICT. Exige
+    duas edições manuais do armazenamento em outra aba antes de D receber a gravação de A. Pela leitura, há um caso
+    teórico parecido: A recebe atrasado o evento de um documento que ela mesma já sobrescreveu. Mas isso só acontece
+    depois de uma perda que já existia (dona de Y fechada em milissegundos). Não reproduzi no navegador. Com o mesmo
+    documento, a A2 não solta: o caso :663, a M8 e a minha Q1 confirmam.
+  c_eventos_anomalos: >-
+    Sondas S1, S2, S3 e S11. Ilegível, sem documentId, documentId número ou nulo, JSON null, número ou array: o
+    marcador fica e o ouvinte não lança exceção. Outra chave (v1, chave alheia) com documentId diferente: fica. Chave
+    v2 com newValue null ou key null: solta (casos :463 e :606). Aba sem marcador que recebe documento diferente: sem
+    exceção.
+  d_ordem_dos_eventos: >-
+    S4: o evento chega durante o query e D conclui. S5: o evento chega antes do clique e D grava de primeira. S6: D vê
+    só a limpeza e salva com revisão 0. Resultado: BUSY no teto sem gravar. Depois de receber Y, o reenvio com 0 dá
+    CONFLICT e o reenvio com 1 grava. T1b cobre limpeza e depois Y durante a espera. S10: exame de paciente de X dá
+    PARENT_NOT_FOUND e nada é gravado. Aba em segundo plano: não medido. bfcache: medição (g) no Chrome. A aba com
+    marcador que navega para fora soltou o marcador e não foi restaurada do bfcache nesta configuração. Isso não prova
+    o comportamento com o bfcache ativo.
+  e_sem_navigator_locks_ou_query: >-
+    Sem navigator.locks, withMutationLock dá LOCK_UNAVAILABLE, igual à base (trecho não alterado). Sem query: sonda
+    S7, igual à base.
+
+probes:
+  local: 'Fora do repositório: cópia do arquivo de teste com o dublê, storage.ts da HEAD e da base lado a lado. Apagadas do worktree; nada versionado.'
+  determinismo: >-
+    30/30 execuções na HEAD com o mesmo resultado (16 passam; a S8 falha de propósito, porque registra a perda). Uma
+    primeira versão da S4 contava macrotarefas e saiu instável (3 de 30). O motivo é o sha256 do crypto.subtle, que
+    não é microtarefa. Reescrevi a S4 para esperar o desfecho sem tocar no relógio. O defeito era da minha sonda, não
+    do código, e não atinge os testes do @dev: neles, o ponto de parada vem depois do query.
+  resultados_head_vs_base:
+    S1: 'A2 mantém o marcador com newValue ilegível, sem documentId, documentId número ou nulo, JSON null, número ou array (7 casos). HEAD 7/7; base 7/7.'
+    S2: 'A2 ignora outra chave (vetdorim_free_patients, v1, chave alheia) com documentId diferente. HEAD passa; base passa.'
+    S3: 'documentId texto vazio solta. HEAD passa; base falha (não tem A2).'
+    S4: 'Evento de Y entregue durante o locks.query: D conclui, C e D presentes, revisão 2. HEAD passa; base dá CONFLICT.'
+    S5: 'D já com Y antes do clique grava de primeira com a revisão 1. HEAD e base passam.'
+    S6: 'D só com a limpeza, revisão 0: BUSY no teto sem gravar; com Y, CONFLICT; reenvio com 1 grava. HEAD e base passam.'
+    S7: 'Sem locks.query: nenhum marcador, nenhum ouvinte; D grava por cima de Y (pacientes A e D). Mesmo resultado na HEAD e na base.'
+    S8: 'Dupla troca (W e volta para X:2) por outra aba: HEAD perde o paciente de X:2 (D conclui, pacientes A e D); base dá CONFLICT e mantém A e B. Ver REL-RF8-02.'
+    S9: 'O marcador de Y some sem evento a D: BUSY uma vez; depois de Y entregue, grava de primeira. HEAD passa; base falha (grava por cima de Y na 1ª).'
+    S10: 'Exame de paciente de X com cópia antiga: PARENT_NOT_FOUND, armazenamento igual ao de C. HEAD passa; base falha.'
+    S11: 'Aba sem marcador (já solto) recebe documento diferente: sem exceção. HEAD e base passam.'
+
+tests_review:
+  deterministicos: >-
+    Sim. A ordem é forçada pelo dublê (deliver, deliverClear, settleAfterStall, settleOrHitCeiling, nextMacrotask). O
+    teto usa t.mock.timers. Não há setTimeout real, sleep ou repetição, e o LOCK_TIMEOUT_MS não mudou. 20/20 verde e
+    10/10 vermelho, iguais.
+  afirmam_comportamento: >-
+    Sim. Afirmam o conteúdo final do armazenamento (C presente, D presente, A ausente, revisão), o código do erro e se
+    algo foi gravado depois do teto. A única afirmação sobre o mecanismo é a pré-condição "só marcadores de Y", que
+    descreve o cenário. Não fixa a implementação.
+  linhas_removidas: 'git diff 0883953..198ccb8 -- <arquivo de teste> | grep -c "^-[^-]" = 0; numstat 207 0.'
+  skip_only_todo: 'grep -nE "\.(skip|only)\(|fixme|todo:" no arquivo: vazio.'
+
+mutations:
+  harness: >-
+    Script Node do @qa, fora do repositório. Faz substituição exata (o alvo tem de aparecer uma única vez), roda uma
+    vez o arquivo de teste e restaura o storage.ts ao fim. git diff --quiet depois do script.
+  da_story:
+    M1: 'MORTA. T1, T1b, T2, T3 (18/22), "gravação do documento novo perdida em silêncio".'
+    M2: 'MORTA. T4, T6, :313, :522 (18/22), "Free laboratory storage operation failed" (BUSY).'
+    M3: 'MORTA. Falham :313, :335, :345, :357, :392. Passam :370, :438, :463, :492. Cancelados pelo próprio executor (promessas pendentes): :522, :573, :606, :637, :663, :701 e os 7 novos. Lista igual à do @dev.'
+    M4: 'MORTA. T1, T1b, T2, T3 (18/22).'
+    M5: 'MORTA. T1, T1b, T2 e :313, :335, :345, :357, :573, :606, :663, :701 (11/22).'
+    M6: 'MORTA. T3 ("gravação do documento novo perdida em silêncio") e :370 (20/22).'
+    M7: 'MORTA. T6 (21/22).'
+    M8: 'MORTA. :663 (21/22), comparação trocada por "typeof documentId === string".'
+    M8b: 'MORTA. :663 (21/22), soltura incondicional (a forma que o @dev descreveu).'
+  do_qa:
+    Q1_inverte_comparacao_A2: 'MORTA. :663 e T6 (20/22).'
+    Q2_tira_return_da_limpeza: 'VIVA (22/22) e também viva nas sondas. EQUIVALENTE: depois de releaseOwnCommit, ownCommit é nulo, ou key é nula, ou newValue é nulo. A linha seguinte sai em todos os casos.'
+    Q3_tira_try: 'VIVA (22/22). Morre na sonda S1 (ilegível: o ouvinte lança exceção). No navegador, a exceção num ouvinte é só reportada e o marcador fica, então o efeito é quase equivalente. Falta teste: TEST-RF8-01.'
+    Q4_nao_texto_conta_como_diferente: 'VIVA (22/22). Morre em 6 casos da S1 (sem documentId, número, nulo, JSON null, número, array). O AC3.2 pede o contrário. Falta teste: TEST-RF8-01.'
+    Q5_ilegivel_solta: 'VIVA (22/22). Morre na S1 (ilegível). O AC3.2 pede o contrário. Falta teste: TEST-RF8-01.'
+    Q6_sem_guarda_ownCommit_nulo: 'MORTA. T5 (TypeError: Cannot read properties of null).'
+    Q7_regra_com_maior_ou_igual: 'MORTA. 5 falhas e 13 cancelados, igual à M3.'
+    Q8_A2_para_qualquer_chave: 'VIVA (22/22). Morre na S2. Na prática, é equivalente: nenhuma outra chave da aplicação tem documentId. Falta teste: TEST-RF8-01.'
+    Q9_documento_sem_marcador_nunca_atras: 'MORTA. T1, T1b, T2, T3 (é a regra da base escrita de outro jeito).'
+  resumo: >-
+    Da story: 9/9 mortas (M1 a M8 e M8b). Do @qa: 9 mutações. 4 morrem nos testes do repositório (Q1, Q6, Q7, Q9),
+    4 sobrevivem e as sondas S1 e S2 matam (Q3, Q4, Q5, Q8) e 1 é equivalente (Q2).
+
+browser_proof:
+  ambiente: >-
+    /usr/bin/google-chrome é um script que executa /opt/pw-browsers/chromium, "Google Chrome for Testing
+    158.0.8127.88"; browser.version() = 158.0.8127.88. Playwright do web/node_modules, canal chrome, projeto
+    chromium (Desktop Chrome). Build de produção (npm run build) do worktree limpo na HEAD 198ccb8, servido por npm
+    run start na porta 3417 pelo webServer de uma config do @qa fora do repositório. O Playwright subiu e derrubou o
+    servidor; depois a porta não respondeu e não sobrou processo do worktree. Outro worktree rodava E2E na mesma
+    máquina: os tempos não servem como referência de desempenho.
+  spec_proprio: >-
+    Spec próprio, inspirado no do @dev, com conferências a mais. Depois de cada clique em "Salvar Paciente", espera o
+    diálogo fechar sem role=alert com texto. Também lê o localStorage da aba e confere que o nome cadastrado está lá e
+    qual é a revisão. Registra os marcadores (locks.query) antes e depois da via e os eventos storage que a aba dona
+    recebe. No fim, abre outra aba e confere a lista exata de pets. Conferi a sonda do @dev: "gravou" lá significa
+    diálogo fechado e sem alerta, e o armazenamento só é registrado, não afirmado. A minha afirma o armazenamento.
+  comando: 'npx playwright test -c <config do @qa> --retries=0 --workers=1 --trace off (2 execuções completas).'
+  vias:
+    a_removeItem_propria_aba: 'Exec. 1 e 2: dona e nova gravam (revisões 1 e 2; final Segundo e Terceiro). Sem evento na dona; marcador X:1 continua até a gravação seguinte.'
+    b_removeItem_outra_aba: 'Exec. 1 e 2: a nova grava primeiro (rev. 1), depois a dona (rev. 2); final Terceiro e Segundo. A dona recebe "v2:null" e o marcador some.'
+    c_clear_propria_aba: 'Exec. 1 e 2: dona e nova gravam; marcador X:1 continua, como em (a).'
+    d_clear_outra_aba: 'Exec. 1 e 2: nova e dona gravam; a dona recebe "key null" e o marcador some.'
+    e_troca_de_documento_em_outra_aba: 'Exec. 1 e 2: a nova grava primeiro (rev. 2), depois a dona (rev. 3); final Primeiro, Terceiro e Segundo. A dona recebe "v2:valor" e o marcador some (A2).'
+    resultado: '10/10 execuções de via, 20/20 cadastros gravados de primeira, todos achados no armazenamento; nenhum BUSY.'
+    f_informativa: 'Não refeita pelo @qa. O @dev registrou BUSY na aba nova antes de a dona gravar (resíduo iv), e depois as duas gravaram.'
+    g_bfcache_informativa: 'Exec. 1 e 2: a aba dona navega para "/" e o marcador some do gerenciador. A volta não veio do bfcache (estado JS perdido). Depois, uma aba nova grava de primeira. Não prova o comportamento com bfcache ativo.'
+  ac5_4: >-
+    PORT=3417 PLAYWRIGHT_REUSE_EXISTING_SERVER=0 PLAYWRIGHT_USE_PRODUCTION_SERVER=1 npx playwright test
+    tests/e2e/cross-browser-smoke.spec.ts --project=chromium-tablet-smoke -g "free lab prevents silent loss when two
+    tabs save the same revision" --repeat-each=10 --retries=0 --workers=1 --trace off: 10 passed (58,8 s), mesma
+    build. git diff do spec e de web/playwright.config.ts: vazio.
+
+ac_trace:
+  AC1: >-
+    PASS na substância, desvio na forma (PROC-RF8-03). O @qa refez o vermelho: 10/10 pela asserção principal, com a
+    mensagem literal. A ordem de T1 segue os passos (1) a (6), e a pré-condição é afirmada. Não existe o commit só de
+    teste.
+  AC2: 'PASS. Ordem só pelo dublê; teto com t.mock.timers; sem tempo real nem repetição (tests_review).'
+  AC3: >-
+    PASS. Regra 1, A2 e comentário como pedido. T1 passa 20/20 com D concluindo: revisão 2, C e D presentes, A ausente.
+    Nenhum texto visível novo ou alterado. Lacuna de teste nas guardas da A2 em TEST-RF8-01.
+  AC4: 'PASS. Os 7 casos passam depois. Antes, T1, T1b, T2 e T3 falham e T4, T5 e T6 passam, como a tabela prevê.'
+  AC5: >-
+    PARCIAL (pendente o AC5.5). AC5.1: 0 linhas removidas, os 15 casos verdes. AC5.2: T4, T5 e T6 verdes; M2, M7 e Q6
+    morrem neles. AC5.3: vias (a) a (e) 10/10 pelo @qa; (f) do @dev. AC5.4: 10/10 pelo @qa. AC5.5: CI do PR
+    (condição de merge).
+  AC6: 'PASS. M1 a M8 mortas no caso previsto (e M8b); lista exata da M3 registrada.'
+  AC7: 'PASS. lint 0, typecheck 0, npm test 1031/1031 (antes 1024, conforme o @dev; +7 casos).'
+  AC8: >-
+    PASS com REQ-RF8-04. Trechos do storage.ts só em :492 (comentário), :530-531 (ouvinte) e :575-576 (regra), pelos
+    cabeçalhos do git diff -U0. Nada em .github, supabase, web/tests/e2e, web/src/app/api ou playwright.config.ts, e
+    nenhuma dependência nova. Nenhum skip, only, todo ou fixme, aumento de LOCK_TIMEOUT_MS, retry ou espera fixa.
+  AC9: 'Nenhum critério de parada atingido: nenhuma via deu BUSY; T4, T5 e T6 passam sem afrouxar a regra; T1 falha 10/10 antes.'
+
+issues:
+  - id: TEST-RF8-01
+    severity: low
+    category: tests
+    owner: '@dev'
+    blocking: false
+    status: open
+    description: >-
+      O AC3.2 diz que valor ilegível e documentId ausente ou não texto mantêm o marcador. Nenhum teste do repositório
+      exercita isso, nem o evento de outra chave. Quatro mutações sobrevivem aos 22 casos: Q3 (sem try), Q4 (não
+      texto conta como diferente), Q5 (ilegível solta) e Q8 (A2 para qualquer chave). As sondas S1 e S2 do @qa matam
+      as quatro.
+    recommendation: >-
+      Acrescentar ao arquivo dois casos no formato das sondas S1 e S2. Primeiro: aba com marcador X:1 recebe na chave
+      v2 '{nao-e-json', '{"revision":3}', '{"documentId":42}' e 'null'; o marcador continua e deliver() não lança
+      exceção. Segundo: um evento de outra chave com documentId diferente não solta. Pode ser no mesmo PR, se o @po
+      quiser, ou no próximo item que reabrir o arquivo.
+  - id: REL-RF8-02
+    severity: low
+    category: reliability
+    owner: '@po'
+    blocking: false
+    status: open
+    description: >-
+      Resíduo (v), novo e causado pela A2 (sonda S8). A aba A grava X:2 e a aba D tem a cópia X:1. Outra aba troca a
+      chave v2 por um documento W e depois devolve X:2, antes de D receber a gravação de A. A soltou o marcador no
+      evento de W, então D grava por cima de X:2 e o paciente de X:2 some. Na base, D recebe CONFLICT. Exige duas
+      edições manuais do armazenamento (DevTools ou extensão) em outra aba, em milissegundos, com uma terceira aba
+      atrasada. Mesma classe dos resíduos (i) e (iv): manipulação externa do armazenamento. Não reproduzido no
+      navegador.
+    recommendation: >-
+      Aceitar como resíduo low, junto com o (iv), e registrar na story. Fechar por construção só com a opção C (o
+      documento na API), que está fora de escopo.
+  - id: PROC-RF8-03
+    severity: low
+    category: process
+    owner: '@po'
+    blocking: false
+    status: open
+    description: >-
+      O AC1 pede um commit só de teste antes da correção. Por instrução do orquestrador, teste e correção saíram juntos
+      em 493b02b. O @qa refez o vermelho sem o @dev: storage.ts da base + testes da HEAD, 10/10 falhando pela asserção
+      com a mensagem do AC1, só T1, T1b, T2 e T3. O commit separado só provaria que o teste existia antes. O que
+      importa é que o teste falha sem a correção, e isso foi reproduzido. A mutação M1 (regra da base) dá o mesmo
+      resultado dentro da HEAD, e qualquer revisor repete com um comando.
+    recommendation: >-
+      Aceitar a prova como suficiente e marcar o AC1, citando red_before deste gate. Para as próximas stories:
+      escrever o AC como "vermelho reproduzível com o storage.ts da base", não como forma de commit, já que a regra
+      do orquestrador proíbe commit vermelho sozinho.
+  - id: REQ-RF8-04
+    severity: low
+    category: process
+    owner: 'orquestrador'
+    blocking: false
+    status: open
+    description: >-
+      O AC8 pede que git diff --name-only origin/main...HEAD liste só storage.ts, o teste e a story. Lista também 4
+      arquivos de docs de commits locais anteriores (d524b4f, 098a59f, b167966: gates REL-FIX-006, REL-FIX-007,
+      LOW-FIX-001 e a story REL-FIX-007), que ainda não estão em origin/main (9940b65), e este gate. Nenhum código
+      fora da File List. Mesma classe do REQ-RF7-02.
+    recommendation: 'Aceitar no PR com esta explicação, ou mandar antes os commits de docs pendentes.'
+  - id: DOC-RF8-05
+    severity: info
+    category: documentation
+    owner: '@dev'
+    blocking: false
+    status: accepted
+    description: 'O JSDoc de uma linha de installExternalClearListener (storage.ts:523) fala só de "dados apagados"; a A2 também solta quando o documento é trocado. O comentário do bloco já explica. O AC8 impedia a edição.'
+    recommendation: 'Ajustar na próxima mudança do arquivo.'
+
+residuals:
+  iv_troca_na_propria_aba: 'Aceito pelo @po (low). Não refeito pelo @qa; registro do @dev na via (f).'
+  v_dupla_troca_externa: 'Novo, low: REL-RF8-02.'
+  i_ii_da_REL-FIX-001: 'Sem mudança. A regra A não piora o (i): quem cria documento lê documento nulo e já esperava. O (ii) é o D3, aceito (S9).'
+
+seven_checks:
+  1_requisitos: 'OK. AC1 a AC4 e AC6 a AC9 com evidência reproduzida pelo @qa; AC5 pendente só do CI (AC5.5).'
+  2_padroes: 'OK. Mudança mínima, simétrica ao ramo do documento nulo; sem dependência nova; comentário atualizado.'
+  3_testes: 'CONCERNS (low). 9/9 mutações da story mortas; das minhas, 4 mortas, 4 vivas que as sondas matam (TEST-RF8-01), 1 equivalente.'
+  4_regressoes: 'OK. Os 15 casos antigos sem alteração e verdes; 1031/1031; E2E das duas abas 10/10; vias 10/10.'
+  5_desempenho: 'OK. Só a espera que já existia (teto 3 s); nenhum laço novo.'
+  6_seguranca_privacidade: 'OK. Dados só no navegador; sem API, banco, segredo, console.* ou PII nova.'
+  7_documentacao: 'OK. As medições da story batem com as do @qa (vermelho, verde, M1 a M8, lista da M3, gates).'
+
+merge_conditions:
+  - >-
+    AC5.5 (@devops/orquestrador): no run do CI do PR, os jobs "E2E Smoke" de firefox-smoke e webkit-smoke (e o de
+    chromium-tablet-smoke) com conclusion success e run_attempt 1. No log de cada smoke, o teste "free lab prevents
+    silent loss when two tabs save the same revision" aparece como passed, sem "flaky" e sem tentativa repetida. O
+    resumo do job não tem a seção "Tentativas que falharam" e nenhum artefato playwright-smoke-* foi gerado. Qualquer
+    falha ou repetição volta ao @dev (o AC5.5 não é dispensável).
+  - '@po: decidir PROC-RF8-03 (marcar o AC1) e aceitar REL-RF8-02 como resíduo (v).'
+  - 'Orquestrador: aceitar REQ-RF8-04 no PR.'
+
+closures_for_origin_gates:
+  nota: >-
+    Texto pronto para o @po ou o orquestrador colar no gate da REL-FIX-001 DEPOIS do merge, trocando <pr> e <sha>.
+    O @qa NÃO editou o gate de origem.
+  gate_REL-FIX-001:
+    arquivo: 'docs/qa/gates/REL-FIX-001-perda-silenciosa-de-rascunho-entre-abas-na-planilha.yml'
+    REL-RF1-06: >-
+      status: closed. resolution: FECHADO pela REL-FIX-008 (PR #<pr>, merge <sha>). Leitura de documento sem marcador
+      com marcador de outro documento passa a contar como atrás. A aba solta o próprio marcador quando outra aba grava
+      um documento diferente na chave v2 (A2), para não voltar o BUSY permanente. Com o storage.ts anterior, o caso
+      T1 falhava 10/10 com "gravação do documento novo perdida em silêncio"; agora passa 20/20, com C e D presentes.
+      M1 a M8 mortas. No Chrome, vias (a) a (e) 10/10 de primeira e E2E das duas abas 10/10 (gate da REL-FIX-008, pelo
+      @qa). Firefox e WebKit verdes na 1ª tentativa no CI do PR. Resíduos (iv) e (v), low, aceitos no gate da
+      REL-FIX-008.
+
+not_executed:
+  - 'AC5.5: Firefox e WebKit (ausentes neste ambiente); depende do CI do PR.'
+  - 'Medição (f) no Chrome: não refeita pelo @qa (informativa; registro do @dev).'
+  - 'Cenário T1 (três abas em milissegundos) e sonda S8 no navegador real: só no dublê.'
+  - 'Limpeza pela interface do DevTools ou pelas configurações do Chrome (usei removeItem e clear por script); aba em segundo plano ou congelada; bfcache ativo (a medição g não teve restauração).'
+  - 'Aviso "Dados atualizados em outra aba" e rascunho preservado em CONFLICT, no navegador, para este cenário.'
+  - 'CodeRabbit: CLI só em WSL, indisponível neste ambiente Linux. Diagnóstico SYNAPSE e checklist-runner: fora da missão de gate; não executados.'

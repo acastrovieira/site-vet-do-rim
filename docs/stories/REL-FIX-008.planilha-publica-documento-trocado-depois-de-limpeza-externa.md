@@ -430,6 +430,11 @@ Q3, Q4, Q5 e Q8, vivas no gate, agora morrem no caso previsto. Q2 segue viva e e
 - **Condição de merge:** AC5.5, smokes de Firefox e WebKit verdes na 1ª tentativa no CI do PR, sem repetição do teste das duas abas. O texto para fechar `REL-RF1-06` no gate da REL-FIX-001 depois do merge está no gate.
 - **Não verificado:** Firefox e WebKit; a medição (f) refeita; cenário T1 no navegador; limpeza pela interface do Chrome; bfcache ativo.
 
+**Gate, iteração 2: PASS** (2026-12-06, @qa Quinn, `HEAD` `adddb47`). Era CONCERNS só por `TEST-RF8-01` e `REL-RF8-02`; os dois saíram.
+- **AC10 conferido.** `0cfebd2..adddb47` muda só o arquivo de teste (+63/-0) e a story; `storage.ts` sem diff contra `493b02b`; sem `skip`/`only`/`todo`/`fixme`. Reaplicadas pelo @qa: Q3, Q4 e Q5 morrem em T7 e Q8 em T8 (23/24 cada); controles M1, M7 e M8 mortos nos mesmos casos de antes. `TEST-RF8-01` fechado.
+- **Medições do @qa.** Arquivo 24/24 em 10/10 execuções; com o `storage.ts` da base, 10/10 com só T1, T1b, T2 e T3 falhando (T7 e T8 passam). `npm test` 1033/1033, lint 0, typecheck 0.
+- **Decisões do @po registradas no gate:** `REL-RF8-02` aceito como resíduo (v), `PROC-RF8-03` aceito. Seguem com o orquestrador `REQ-RF8-04` e a condição de merge do AC5.5 (CI do PR). Não refeitos: M2 a M6, M8b, Q1, Q2, Q6, Q7, Q9, vias no Chrome e E2E (`storage.ts` sem mudança).
+
 ### Decisões do @po sobre os achados do gate (2026-12-06)
 
 > @po (Pax). Conferido por leitura de `web/src/lib/lab-free/storage.ts` na `HEAD` `6d6fbc7` e pela execução das sondas do @qa (cópia fora do repositório): S1, S2 e S8 contra o `storage.ts` da `HEAD` (igual, por `cmp`) e contra o da base; e o script de mutações das guardas.

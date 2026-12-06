@@ -714,3 +714,210 @@ test('REL-FIX-001 excluir com cópia antiga um exame que a outra aba já excluiu
   assert.deepEqual(snapshot.exams, [])
   assert.equal(run.browser.values.get(STATE_KEY), run.committedByA, 'a exclusão repetida gravou de novo')
 })
+
+// REL-FIX-008 (REL-RF1-06): depois de os dados serem apagados por fora, a aba
+// que gravou X solta o marcador; uma aba com a cópia anterior à limpeza não
+// pode gravar X por cima do documento novo Y criado por outra aba. A ordem é
+// forçada pelo dublê, como acima: a entrega a D só acontece depois de D ter
+// lido dentro do lock e consultado os marcadores.
+
+const patientC = patient('patient-aba-c', 'Paciente Aba C', 'Tutor C')
+const patientD = patient('patient-aba-d', 'Paciente Aba D', 'Tutor D')
+
+function commitMarkers(locks: FakeLockManager) {
+  return locks.heldNames().filter((name) => name.startsWith(COMMIT_MARKER_PREFIX))
+}
+
+/**
+ * Passos 1 a 5 do AC1: A grava X; D e C nascem com a cópia de X; C apaga a
+ * chave v2; A recebe o evento de limpeza; C grava o documento novo Y
+ * (`writesByC` vezes). Pré-condição afirmada: só há marcadores de Y. Com
+ * `notifyAll`, A e D também recebem a limpeza e as gravações de C.
+ */
+async function clearThenNewDocument(options: { writesByC?: number; notifyAll?: boolean } = {}) {
+  const browser = new BrowserStorage()
+  const locks = new FakeLockManager()
+  const moduleA = await loadTabModule()
+  const moduleC = await loadTabModule()
+  const moduleD = await loadTabModule()
+  const tabA = new FakeTab(browser)
+  installTab(tabA, locks)
+  await moduleA.savePatient(patientA, 0)
+
+  const tabD = new FakeTab(browser)
+  const tabC = new FakeTab(browser)
+  tabC.storage.removeItem(STATE_KEY)
+  tabA.deliver()
+  if (options.notifyAll) tabD.deliver()
+  await nextMacrotask()
+
+  installTab(tabC, locks)
+  const writesByC = options.writesByC ?? 1
+  for (let revision = 0; revision < writesByC; revision += 1) {
+    await moduleC.savePatient(revision === 0 ? patientC : { ...patientC, breed: `Revisão ${revision + 1}` }, revision)
+  }
+  await nextMacrotask()
+  const committedByC = browser.values.get(STATE_KEY)
+  const documentY = (JSON.parse(committedByC ?? '{}') as { documentId?: string }).documentId
+  const markers = commitMarkers(locks)
+  assert.ok(markers.length > 0, 'pré-condição: C não publicou marcador')
+  assert.ok(
+    markers.every((name) => name.startsWith(`${COMMIT_MARKER_PREFIX}${documentY}:`)),
+    `pré-condição: há marcador de outro documento além de Y: ${markers.join(', ')}`,
+  )
+  if (options.notifyAll) {
+    tabA.deliver()
+    tabD.deliver()
+    await nextMacrotask()
+  }
+  return { browser, locks, tabA, tabD, moduleA, moduleD, committedByC }
+}
+
+function assertNewDocumentKept(browser: BrowserStorage) {
+  assert.ok(
+    storedState(browser).patients.some((item) => item.id === patientC.id),
+    'gravação do documento novo perdida em silêncio',
+  )
+}
+
+function assertDConcludedOverY(result: RaceResult, browser: BrowserStorage) {
+  assert.equal(result.status, 'fulfilled', `D não concluiu (${resultCode(result)})`)
+  const state = storedState(browser)
+  assert.equal(state.revision, 2)
+  assert.deepEqual(state.patients.map((item) => item.id), [patientC.id, patientD.id])
+  assert.ok(!state.patients.some((item) => item.id === patientA.id), 'D regravou a cópia anterior à limpeza')
+}
+
+test('REL-FIX-008 T1: aba com cópia anterior à limpeza não grava por cima do documento novo de outra aba', async () => {
+  const restore = saveGlobals()
+  try {
+    const { browser, locks, tabD, moduleD } = await clearThenNewDocument()
+    installTab(tabD, locks)
+    const result = await settleAfterStall(locks, () => moduleD.savePatient(patientD, 1), () => tabD.deliver())
+    assertNewDocumentKept(browser)
+    assertDConcludedOverY(result, browser)
+  } finally {
+    restore()
+  }
+})
+
+test('REL-FIX-008 T1b: D recebe primeiro a limpeza e depois o documento novo, e não perde a gravação de C', async () => {
+  const restore = saveGlobals()
+  try {
+    const { browser, locks, tabD, moduleD } = await clearThenNewDocument()
+    installTab(tabD, locks)
+    const result = await settleAfterStall(locks, () => moduleD.savePatient(patientD, 1), () => {
+      tabD.deliverClear()
+      void nextMacrotask().then(() => tabD.deliver())
+    })
+    assertNewDocumentKept(browser)
+    assertDConcludedOverY(result, browser)
+  } finally {
+    restore()
+  }
+})
+
+test('REL-FIX-008 T2: documento novo já na revisão 2: D recebe CONFLICT e nada é sobrescrito', async () => {
+  const restore = saveGlobals()
+  try {
+    const { browser, locks, tabD, moduleD, committedByC } = await clearThenNewDocument({ writesByC: 2 })
+    installTab(tabD, locks)
+    const result = await settleAfterStall(locks, () => moduleD.savePatient(patientD, 1), () => tabD.deliver())
+    assertNewDocumentKept(browser)
+    assert.equal(resultCode(result), 'CONFLICT')
+    assert.equal(browser.values.get(STATE_KEY), committedByC, 'o documento gravado por C foi alterado')
+  } finally {
+    restore()
+  }
+})
+
+test('REL-FIX-008 T3: gravação de C nunca chega a D: teto em BUSY e nada é gravado', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const restore = saveGlobals()
+  try {
+    const { browser, locks, tabD, moduleD, committedByC } = await clearThenNewDocument()
+    installTab(tabD, locks)
+    const result = await settleOrHitCeiling(t, locks, () => moduleD.savePatient(patientD, 1))
+    assertNewDocumentKept(browser)
+    assert.equal(resultCode(result), 'BUSY')
+    assert.equal(browser.values.get(STATE_KEY), committedByC, 'algo foi gravado depois do teto')
+  } finally {
+    restore()
+  }
+})
+
+test('REL-FIX-008 T4: documento escrito por aba sem marcador e nenhum marcador publicado: a aba em dia grava de primeira', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const restore = saveGlobals()
+  try {
+    const browser = new BrowserStorage()
+    const locks = new FakeLockManager()
+    const moduleOld = await loadTabModule()
+    const moduleB = await loadTabModule()
+    // Aba de versão anterior: Web Locks sem `query`, não publica marcador.
+    const tabOld = new FakeTab(browser)
+    installTab(tabOld, locks)
+    Object.defineProperty(globalThis, 'navigator', {
+      configurable: true,
+      value: { locks: { request: locks.request.bind(locks) } },
+    })
+    await moduleOld.savePatient(patientA, 0)
+    assert.deepEqual(commitMarkers(locks), [])
+
+    installTab(new FakeTab(browser), locks)
+    const result = await settleOrHitCeiling(t, locks, () => moduleB.savePatient(patientB, 1))
+    assertSavedFirstTry(result, 'documento sem marcador')
+    assert.equal(storedState(browser).revision, 2)
+  } finally {
+    restore()
+  }
+})
+
+test('REL-FIX-008 T5: limpeza com todas as abas notificadas: A e D, já com o documento novo, gravam de primeira', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const restore = saveGlobals()
+  try {
+    const { browser, locks, tabA, tabD, moduleA, moduleD } = await clearThenNewDocument({ notifyAll: true })
+    installTab(tabA, locks)
+    const resultA = await settleOrHitCeiling(t, locks, () => moduleA.savePatient(patientA, 1))
+    assertSavedFirstTry(resultA, 'aba A depois da limpeza')
+    tabD.deliver()
+    await nextMacrotask()
+
+    installTab(tabD, locks)
+    const resultD = await settleOrHitCeiling(t, locks, () => moduleD.savePatient(patientD, 2))
+    assertSavedFirstTry(resultD, 'aba D depois da limpeza')
+    const state = storedState(browser)
+    assert.equal(state.revision, 3)
+    assert.deepEqual(state.patients.map((item) => item.id), [patientC.id, patientA.id, patientD.id])
+  } finally {
+    restore()
+  }
+})
+
+test('REL-FIX-008 T6: outra aba troca o documento por outro (W): a aba dona solta o marcador e a aba nova grava de primeira', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const restore = saveGlobals()
+  try {
+    const browser = new BrowserStorage()
+    const locks = new FakeLockManager()
+    const moduleA = await loadTabModule()
+    const moduleB = await loadTabModule()
+    const tabA = new FakeTab(browser)
+    installTab(tabA, locks)
+    await moduleA.savePatient(patientA, 0) // A fica parada com o marcador X:1
+
+    const tabOther = new FakeTab(browser)
+    const documentX = JSON.parse(browser.values.get(STATE_KEY) ?? '{}') as Record<string, unknown>
+    tabOther.storage.setItem(STATE_KEY, JSON.stringify({ ...documentX, documentId: 'documento-w-trocado-por-fora' }))
+    tabA.deliver()
+    await nextMacrotask()
+
+    installTab(new FakeTab(browser), locks)
+    const result = await settleOrHitCeiling(t, locks, () => moduleB.savePatient(patientB, 1))
+    assertSavedFirstTry(result, 'documento trocado por outra aba')
+    assert.equal(storedState(browser).revision, 2)
+  } finally {
+    restore()
+  }
+})

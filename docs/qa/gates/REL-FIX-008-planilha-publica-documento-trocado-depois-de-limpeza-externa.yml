@@ -336,7 +336,7 @@ issues:
     category: process
     owner: 'orquestrador'
     blocking: false
-    status: open
+    status: accepted  # 2026-12-06, orquestrador (ver post_merge)
     description: >-
       O AC8 pede que git diff --name-only origin/main...HEAD liste só storage.ts, o teste e a story. Lista também 4
       arquivos de docs de commits locais anteriores (d524b4f, 098a59f, b167966: gates REL-FIX-006, REL-FIX-007,
@@ -398,3 +398,19 @@ not_executed:
   - 'Limpeza pela interface do DevTools ou pelas configurações do Chrome (usei removeItem e clear por script); aba em segundo plano ou congelada; bfcache ativo (a medição g não teve restauração).'
   - 'Aviso "Dados atualizados em outra aba" e rascunho preservado em CONFLICT, no navegador, para este cenário.'
   - 'CodeRabbit: CLI só em WSL, indisponível neste ambiente Linux. Diagnóstico SYNAPSE e checklist-runner: fora da missão de gate; não executados.'
+
+post_merge:
+  data: '2026-12-06'
+  registrado_por: 'orquestrador (@devops), depois do merge'
+  pr: 51
+  merge: '0c9d192'
+  ci_do_pr: >-
+    Run 47654389393 (pull_request, cabeça ed3a899, success, tentativa 1): 12 checks success e 1 skipped. Os três
+    "E2E Smoke" (chromium-tablet, firefox, webkit) com 3 passed cada, sem flaky, sem a seção "Tentativas que
+    falharam", upload do rastro skipped. "E2E Public" com 174 passed e 4 skipped, sem flaky. Artefatos: só coverage
+    e web-build. AC5.5 cumprido.
+  nota: >-
+    PR #51 mesclado no sha conferido (ed3a899). REL-RF1-06 fechado no gate da REL-FIX-001 com o texto de
+    closures_for_origin_gates. REQ-RF8-04 aceito: os arquivos a mais do name-only eram só documentação de pós-merge
+    de itens anteriores (mesmo tratamento do REQ-RF7-02 e do REQ-RF6-04); nenhum código fora da File List.
+    DOC-RF8-05 (info) segue aberto, sem item de plano próprio.

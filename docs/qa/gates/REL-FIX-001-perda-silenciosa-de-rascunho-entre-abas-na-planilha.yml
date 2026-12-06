@@ -427,9 +427,18 @@ iteration_2:
       severity: low
       category: reliability
       blocking: false
-      status: open
+      status: closed  # 2026-12-06, REL-FIX-008 (PR #51, merge 0c9d192)
       description: 'Resíduo (iii): perda teórica com documento trocado depois de limpeza externa; pré-existente à story.'
       recommendation: '@po: item de backlog low.'
+      resolution: >-
+        FECHADO pela REL-FIX-008 (PR #51, merge 0c9d192). Leitura de documento sem marcador com marcador de outro
+        documento passa a contar como atrás. A aba solta o próprio marcador quando outra aba grava um documento
+        diferente na chave v2 (A2), para não voltar o BUSY permanente. Com o storage.ts anterior, o caso T1 falhava
+        10/10 com "gravação do documento novo perdida em silêncio"; agora passa 20/20, com C e D presentes. M1 a M8
+        mortas. No Chrome, vias (a) a (e) 10/10 de primeira e E2E das duas abas 10/10 (gate da REL-FIX-008, pelo
+        @qa). Firefox e WebKit verdes na 1ª tentativa no CI do PR (run 47654389393). Resíduos (iv) e (v), low,
+        aceitos no gate da REL-FIX-008. Texto do @qa (closures_for_origin_gates do gate da REL-FIX-008), aplicado
+        pelo @devops depois do merge.
   seven_checks:
     code_review: 'OK. Regra restrita ao próprio marcador, ouvinte com condição estreita, sem efeito no import.'
     unit_tests: 'CONCERNS. 10 casos reais (antes falha, depois passa); 15 de 21 mutações mortas; Q2 e Q3 sem guarda (TEST-RF1-05).'

@@ -1,9 +1,9 @@
 # LAB-FIX-007 — Planilha pública (Lab Free): idade do paciente com singular e plural certos ("1 mês", "5 meses") e texto decidido para o primeiro mês
 
-**Status:** Draft
-**Tipo:** correção de defeito de exibição (SDC) · **Data:** 2026-12-06 · **Validação:** pendente (@po)
+**Status:** Ready
+**Tipo:** correção de defeito de exibição (SDC) · **Data:** 2026-12-06 · **Validação:** GO 9/10 (@po, 2026-12-06; ver "Validação do @po")
 **Origem:** item B-20 de `docs/plano-conclusao-2026-12.md:80` ("Lab Free (ferramenta pública), idade por data de nascimento em `FreeDashboard.tsx:74-79` (usada em `:130` e `:224`): abaixo de 1 ano o texto sai "N mês(es)" literal, inclusive "0 mês(es)" no primeiro mês. Corrigir só o plural ("1 mês", "N meses"), sem regra clínica nova; decidir por escrito o texto do primeiro mês"; critério do plano: "Teste do texto com data fixa (relógio controlado) para 0, 1 e 5 meses e 1 e 3 anos"). Registrado pelo @po na validação da `LAB-FIX-004` (`docs/stories/LAB-FIX-004.idade-do-pet-na-ficha-do-tutor.md`, D5, que pôs o `getAge` do Lab Free fora daquela story, e D2, que decidiu "0 ano e 0 mês → nada" no `/lab`).
-**Executor:** @dev · **Gate:** @qa · **Estimativa:** P, 0,25 dia (como no plano; pode subir para 0,5 se o @po incluir o caso do dia 29 de fevereiro, Q4). Sem banco, sem API, sem migration. E2E: não (D-E2E abaixo).
+**Executor:** @dev · **Gate:** @qa · **Estimativa:** P, 0,5 dia (o plano dá 0,25 dia; ajuste do @po, ver "Validação do @po", D-EST). Sem banco, sem API, sem migration. E2E: não (D-E2E abaixo).
 
 ## Problema
 
@@ -116,52 +116,69 @@ A idade exibida **não entra em nenhum cálculo clínico** da planilha: `getAge`
 
 ## Comportamento esperado
 
-`formatLabFreeAge(birthDate: string, now: Date): string | null` (nome e lugar sujeitos a Q5 e Q6):
+`formatLabFreeAge(birthDate: string, now: Date): string | null` em `web/src/lib/lab-free/age.ts` (decidido pelo @po: D5, D6). Regras, nesta ordem:
 
-- `birthDate === ''` (falsy) → `null` (igual ao `:75` de hoje).
-- Anos inteiros completos >= 1 → "1 ano", "N anos" (singular só para 1). **Meses descartados** (igual a hoje; "1 ano e 11 meses" continua "1 ano").
-- Anos = 0 → meses completos: "1 mês", "N meses" (singular só para 1).
-- Primeiro mês (0 meses completos), data futura e data inválida: **conforme Q1, Q2 e Q3**; enquanto o @po não decidir, a story não pode ir a Ready.
-- Cálculo (`differenceInYears`, `differenceInMonths` de `date-fns`, `parseISO`) **inalterado**: nenhum número muda, só o texto.
+1. `birthDate` vazio (`''`) → `null` (igual ao `:75` de hoje).
+2. `parseISO(birthDate)` sem data válida (`Invalid Date`) → `null` (D3).
+3. Nascimento **depois** de `now` (comparação estrita dos instantes: `nascimento > now`; nascimento igual a `now` não é futuro) → `null` (D2).
+4. Anos completos (`differenceInYears(now, nascimento)`) >= 1 → `1 ano` ou `N anos` (singular só para 1). **Meses descartados**, como hoje (D7).
+5. Senão, meses completos (`differenceInMonths(now, nascimento)`) >= 1 → `1 mês` ou `N meses` (singular só para 1).
+6. Senão (0 meses completos, primeiro mês de vida) → `menos de 1 mês` (D1).
 
-**Casos de exibição** (esperados escritos à mão no teste; `now` = 2026-12-06 12:00 local):
+Cálculo **inalterado**: `parseISO`, `differenceInYears` e `differenceInMonths` do `date-fns` já usados em `FreeDashboard.tsx:19` (D6). Nenhum número exibido hoje para data válida e não futura muda; só o texto ao redor do número e o primeiro mês. Textos exatos possíveis da função: `null`, `menos de 1 mês`, `1 mês`, `N meses` (N >= 2; o 12 aparece na borda do 29/02, linha 21), `1 ano`, `N anos` (N >= 2). Nenhum outro texto, nenhum rótulo clínico.
 
-| # | Nascimento | Texto esperado | Origem |
-|---|---|---|---|
-| 1 | 2026-12-06 (0 meses) | **PENDENTE Q1** | decisão do @po |
-| 2 | 2026-11-20 (0 meses, 16 dias) | **PENDENTE Q1** | idem |
-| 3 | 2026-11-06 (1 mês) | `1 mês` | plano, B-20 |
-| 4 | 2026-07-06 (5 meses) | `5 meses` | plano, B-20 |
-| 5 | 2025-12-07 (11 meses e 29 dias) | `11 meses` | plural; ainda abaixo de 1 ano |
-| 6 | 2025-12-06 (exatamente 1 ano) | `1 ano` | plano, B-20; já certo hoje |
-| 7 | 2025-12-05 (1 ano e 1 dia) | `1 ano` | já certo hoje |
-| 8 | 2023-12-06 (3 anos) | `3 anos` | plano, B-20; já certo hoje |
-| 9 | 2024-12-06 (2 anos) | `2 anos` | já certo hoje |
-| 10 | `''` | `null` | `:75` de hoje |
-| 11 | 2026-12-20 (futuro) | **PENDENTE Q2** | decisão do @po |
-| 12 | `abc` e 2026-02-30 (inválida) | **PENDENTE Q3** | decisão do @po |
-| 13 | 2024-02-29, `now` 2025-02-28 | **PENDENTE Q4** (hoje "12 mês(es)") | decisão do @po |
+**Casos de exibição** (esperados escritos à mão no teste, `assert.strictEqual`). Coluna `now`: **N** = `new Date(2026, 11, 6, 12, 0, 0)` (6 de dezembro de 2026, meio-dia local); **N0** = `new Date(2026, 11, 6, 0, 0, 0)`; **N23** = `new Date(2026, 11, 6, 23, 59, 59)`; demais com o construtor local escrito na linha. Todos os resultados foram conferidos pelo @po por execução de uma réplica candidata (ver "Validação do @po"), iguais em `TZ=UTC` e `TZ=America/Sao_Paulo`.
 
-Os casos 6 a 9 já saem certos hoje: entram para travar que a correção **não mexe** em "anos".
+| # | Nascimento | `now` | Texto esperado | Por quê |
+|---|---|---|---|---|
+| 1 | `2026-12-06` | N | `menos de 1 mês` | primeiro mês, dia 0 (D1); plano: "0 meses" |
+| 2 | `2026-12-06` | N0 | `menos de 1 mês` | nascimento igual a `now`: não é futuro (regra 3, `>` estrito) |
+| 3 | `2026-11-20` | N | `menos de 1 mês` | 16 dias |
+| 4 | `2026-11-07` | N | `menos de 1 mês` | borda de dia: **amanhã faz 1 mês** |
+| 5 | `2026-11-07` | N23 | `menos de 1 mês` | mesma borda no último segundo do dia |
+| 6 | `2026-11-06` | N | `1 mês` | borda de dia: **hoje faz exatamente 1 mês**; plano: "1 mês" |
+| 7 | `2026-11-06` | N0 | `1 mês` | mesma borda no primeiro segundo do dia |
+| 8 | `2026-07-06` | N | `5 meses` | plano: "5 meses" |
+| 9 | `2025-12-07` | N | `11 meses` | 11 meses e 29 dias, ainda abaixo de 1 ano |
+| 10 | `2025-12-06` | N | `1 ano` | exatamente 1 ano; plano: "1 ano"; já certo hoje |
+| 11 | `2025-12-05` | N | `1 ano` | 1 ano e 1 dia; já certo hoje |
+| 12 | `2024-12-07` | N | `1 ano` | 1 ano, 11 meses e 29 dias: meses descartados (D7) |
+| 13 | `2024-12-06` | N | `2 anos` | já certo hoje |
+| 14 | `2023-12-06` | N | `3 anos` | plano: "3 anos"; já certo hoje |
+| 15 | `''` | N | `null` | sem data (`:75` de hoje) |
+| 16 | `2026-12-07` | N | `null` | futuro, amanhã (D2) |
+| 17 | `2026-12-20` | N | `null` | futuro no mesmo mês; hoje sai "0 mês(es)" (D2) |
+| 18 | `2027-03-01` | N | `null` | futuro; hoje sai "-2 mês(es)" (D2) |
+| 19 | `abc` | N | `null` | inválida; hoje sai "NaN mês(es)" (D3) |
+| 20 | `2026-02-30` | N | `null` | dia inexistente; hoje sai "NaN mês(es)" (D3) |
+| 21 | `2024-02-29` | `new Date(2025, 1, 28, 12, 0, 0)` | `12 meses` | 29/02: número do `date-fns` mantido, só o plural (D4) |
+| 22 | `2024-02-29` | `new Date(2025, 2, 1, 12, 0, 0)` | `1 ano` | 29/02, dia seguinte (D4) |
+| 23 | `2026-01-31` | `new Date(2026, 1, 28, 12, 0, 0)` | `1 mês` | fim de mês: regra do `differenceInMonths` mantida (D6) |
+| 24 | `2020-01-15` | `new Date(2020, 2, 15, 12, 0, 0)` | `2 meses` | par com a 25: o resultado depende de `now` (mata M7 em qualquer dia) |
+| 25 | `2020-01-15` | `new Date(2023, 0, 15, 12, 0, 0)` | `3 anos` | par com a 24 |
+
+As linhas 10, 11, 13 e 14 já saem certas hoje e as 21 a 23 travam o número do `date-fns`: entram para provar que a correção **não mexe** em "anos" nem no cálculo. O `now` N coincide com a data desta validação (2026-12-06); por isso a prova de que a função usa o parâmetro `now` vem do par 24/25, e não da tabela com N.
 
 ## Critérios de aceite
 
-- [ ] AC1. Existe `formatLabFreeAge(birthDate: string, now: Date): string | null` (lugar e nome finais conforme Q5 e Q6), função **pura**, sem ler `new Date()` por dentro, sem efeito colateral. Os cálculos continuam sendo `parseISO`, `differenceInYears` e `differenceInMonths` do `date-fns` já em uso, sem alterar a regra de "só anos a partir de 1 ano, só meses abaixo disso". Verificação: leitura do diff e AC2.
-- [ ] AC2. Para cada linha da tabela "Casos de exibição" **já decidida**, a função é estritamente igual (`assert.strictEqual`) ao texto da coluna "Texto esperado", escrito à mão no teste (`null` não é cadeia vazia). Em particular, com `now` fixo: **1 mês → `1 mês`; 5 meses → `5 meses`; 1 ano → `1 ano`; 3 anos → `3 anos`**; e **0 meses → o texto decidido em Q1** (linhas 1 e 2; **pendente** até a decisão do @po, não implementar por suposição). As linhas pendentes 11, 12 e 13 só entram quando Q2, Q3 e Q4 forem decididas.
-- [ ] AC3. **Relógio controlado.** Todo caso do AC2 passa `now` fixo, montado com o construtor local de `Date` (meio-dia), sem `Date.now()`, sem `new Date()` sem argumento e sem simular o relógio global; o teste dá o mesmo resultado em qualquer dia e em qualquer fuso. Verificação: leitura do teste; `grep` por `new Date()` sem argumento no arquivo de teste vazio. Mutação M7 do AC6 prova.
-- [ ] AC4. `FreeDashboard.tsx` usa a função nos dois lugares em que mostra idade: cabeçalho (`:130`) e `PatientInfoCard` (`:224`, `age`). O `getAge` interno e o literal `mês(es)` deixam de existir no arquivo; `differenceInYears` e `differenceInMonths` saem do import `:19` (`format` e `parseISO` ficam, usados em `:159` e `:270`). **Nenhuma mudança visual além do texto**: o `git diff` de `FreeDashboard.tsx` toca só o import, a definição de `getAge` e as linhas de uso da idade; classes, estrutura do JSX, `aria-*`, ordem das abas e o resto do arquivo ficam iguais; o cabeçalho continua com " · " só quando há idade e a aba continua com "—" quando não há. Guardrail de fonte no arquivo de teste novo (técnica de `ui-e-textos.test.ts:505-526`: `readFileSync` + `assert.match`/`doesNotMatch` sobre trechos curtos): o componente chama a função, não contém `mês(es)`, `differenceInMonths` nem `differenceInYears`. Os guardrails existentes (`ui-e-textos.test.ts:505-526`, `:564-575`) continuam verdes **sem edição**.
-- [ ] AC5. **Falha antes, passa depois**, em três tempos, com saída registrada na story (como `LAB-FIX-004` AC7 e `LAB-FIX-006` AC5): (i) só o teste novo contra a árvore atual: falha ao carregar (export inexistente; registrar a mensagem); (ii) função implementada e componente **ainda antigo**: AC2 passa e o guardrail do AC4 reprova (registrar); (iii) componente ligado: tudo verde. Além disso, **caracterização do "antes"**: a expressão antiga copiada para o teste como `getAgeAntes(birthDate, now)` (marcada "antes, só caracterização") dá, com o mesmo `now`, `0 mês(es)`, `1 mês(es)` e `5 mês(es)` para as linhas 1, 3 e 4 e `1 ano` e `3 anos` para as linhas 6 e 8, provando que o defeito existe nos dados do teste e que "anos" não muda. O esperado primário continua sendo o literal da tabela (lição do TEST-005 da LAB-FIX-003: oráculo calculado com a mesma fórmula do código não prova nada sozinho).
-- [ ] AC6. **Mutações mortas**, uma a uma, cada uma desfeita e `git status --short` conferido, em tabela (mutação, teste que pegou, resultado): M1 "ano" sempre plural ("1 anos"); M2 "mês" sempre plural ("1 meses"); M3 "mês" sempre singular ("5 mês"); M4 o limite de 1 ano muda de `y >= 1` para `y > 1` (a linha 6, exatamente 1 ano, cairia em "12 meses"); M5 o limite muda para `y >= 2` (a linha 9 e a linha 7 cairiam em meses); M6 argumentos de `differenceInMonths` trocados (resultado negativo); M7 a função ignora o parâmetro `now` e lê `new Date()` (o teste com data fixa precisa falhar em qualquer dia; por isso as datas do teste ficam longe de qualquer "hoje" plausível ou o `now` fixo é distinto do relógio real); M8 anos e meses trocados na montagem do texto; M9 `''` devolve `''` em vez de `null`; M10 o texto do primeiro mês (Q1) alterado em uma palavra; M11 o componente volta a conter `mês(es)` ou o cálculo inline; M12 o componente passa `new Date()` fixo errado ou argumentos trocados (`formatLabFreeAge(new Date(), patient.birthDate)`); M13 só o cabeçalho usa a função e a aba "Paciente" volta ao antigo (ou o inverso). **Mutante equivalente conhecido:** trocar `y !== 1` por `y > 1` dentro do ramo `y >= 1` não muda nenhum resultado (os dois só diferem para y < 1, que não entra no ramo); o @dev registra como equivalente e não como mutação viva. Qualquer outra mutação viva: o @dev registra por quê e o @qa decide.
-- [ ] AC7. **Sem regra clínica nova e sem mudar o estado da ferramenta (invariante 5).** Esta story **não altera** que o Lab Free é uma ferramenta pública aberta: não acrescenta nem retira `ClinicalReviewNotice`, `robots`/`noindex`, entrada no `sitemap` ou na lista de `/ferramentas`, nem o status "Liberada" do checklist clínico; não altera `reference-status.ts`, faixas, PDF, exportação nem armazenamento. A idade continua só texto de exibição, sem faixa etária, rótulo clínico ("filhote", "idoso") nem cálculo derivado. Verificação: `git diff --name-only` só com os arquivos da "File List"; `git diff` sem `ClinicalReviewNotice`, `noindex`, `robots`, `sitemap`.
-- [ ] AC8. **Sem efeito colateral.** `git diff --name-only` lista só os arquivos da "File List" (nada em `supabase/`, `web/src/app/`, `web/src/proxy.ts`, `web/src/lib/server-authorization.ts`, `web/src/lib/lab-free/storage.ts`, `web/src/lib/lab-free/pdf-export.ts`, `web/tests/e2e/`, `web/tests/unit/guardrails/`); nenhum `console.*` novo; nenhum `skip`, `todo`, `only`, `fixme`, `timeout` ou `retries` alterado ou acrescentado; sem PII em teste, log ou texto (datas sintéticas, sem nomes); nenhuma nova dependência (`web/package.json` e o lockfile intocados).
-- [ ] AC9 [Dono, sem A-09]. **Pendência nomeada, não bloqueia o Done.** Prova em navegador: na planilha pública (não exige login nem banco), cadastrar pacientes sintéticos com nascimento hoje, há 1 mês, há 5 meses, há 1 ano e há 3 anos e ver o cabeçalho e a aba "Paciente" com o texto da tabela. Nenhum agente marca este item sem execução real. Precedente: AC11 da `LAB-FIX-004`, AC8 da `LAB-FIX-006`.
-- [ ] AC10. Gate de saída na raiz: `npm run lint`, `npm run typecheck` e `npm test` verdes, com a contagem de testes antes e depois registrada (o total cresce pelo arquivo novo; nenhum teste existente some).
+- [ ] AC1. Existe `export function formatLabFreeAge(birthDate: string, now: Date): string | null` em `web/src/lib/lab-free/age.ts` (arquivo novo; D5, D6), função **pura**: não lê `new Date()`, `Date.now()` nem relógio global por dentro, sem efeito colateral, sem `'use client'`, sem React. Imports permitidos: só `parseISO`, `differenceInYears` e `differenceInMonths` de `date-fns` (já dependência, `web/package.json:48`); **não** importa `web/src/lib/forms/paciente-form.ts` nem nada do `/lab` (D5). Aplica as seis regras de "Comportamento esperado", na ordem: `''` → `null`; data inválida → `null`; nascimento estritamente depois de `now` → `null`; anos completos >= 1 → `1 ano`/`N anos`; meses completos >= 1 → `1 mês`/`N meses`; senão → `menos de 1 mês`. Os únicos textos que a função devolve são `null`, `menos de 1 mês`, `1 mês`, `N meses`, `1 ano` e `N anos` (N inteiro >= 2, espaço simples, minúsculas, sem ponto). Verificação: leitura do diff e AC2.
+- [ ] AC2. **Tabela literal.** Para cada uma das 25 linhas de "Casos de exibição", `assert.strictEqual(formatLabFreeAge(nascimento, now), esperado)` com o esperado escrito à mão no teste (`null` é `null`, não cadeia vazia). Cobre o critério do plano (B-20): **0 meses → `menos de 1 mês`** (linhas 1 a 5), **1 mês → `1 mês`** (6, 7), **5 meses → `5 meses`** (8), **1 ano → `1 ano`** (10), **3 anos → `3 anos`** (14); e as bordas decididas: futuro → `null` (16 a 18), inválida → `null` (19, 20), 29/02 → `12 meses` e `1 ano` (21, 22), fim de mês → `1 mês` (23), par dependente de `now` (24, 25). Nenhuma linha pode ser omitida, agrupada num laço que esconda o esperado ou ter o esperado calculado.
+- [ ] AC3. **Relógio e fuso controlados.** (a) Todo `now` do teste é montado com o construtor **local** de `Date` com componentes explícitos, `new Date(ano, mêsBase0, dia, hora, minuto, segundo)` (N = `new Date(2026, 11, 6, 12, 0, 0)`, N0 = `new Date(2026, 11, 6, 0, 0, 0)`, N23 = `new Date(2026, 11, 6, 23, 59, 59)` e os da tabela); o nascimento é a cadeia `YYYY-MM-DD`, que o `parseISO` lê como meia-noite **local**; como os dois lados são locais, a diferença em dias de calendário é a mesma em qualquer fuso. Proibidos no teste: `Date.now()`, `new Date()` sem argumento, `new Date('...')` com cadeia ou com `Z`/deslocamento, `Date.UTC` e simulação do relógio global (`mock.timers` ou equivalente). (b) **Bordas de dia obrigatórias:** "hoje faz exatamente 1 mês" (linhas 6 e 7, nascimento `2026-11-06` → `1 mês` ao meio-dia e à 00:00:00) e "amanhã faz 1 mês" (linhas 4 e 5, nascimento `2026-11-07` → `menos de 1 mês` ao meio-dia e às 23:59:59); nascimento igual a `now` não é futuro (linha 2). (c) **Execução nos dois fusos, saída registrada na story:** em `web/`, `TZ=UTC node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --test tests/unit/lab-free-idade.test.ts` e o mesmo com `TZ=America/Sao_Paulo`, mesmos testes, todos verdes nos dois. Verificação: leitura do teste; `grep -nE "Date\.now|new Date\(\)|Date\.UTC|mock\.timers" web/tests/unit/lab-free-idade.test.ts` sem nenhuma linha além do padrão do guardrail de fonte do AC4 (que procura `formatLabFreeAge(patient.birthDate, new Date())` no componente); as duas saídas.
+- [ ] AC4. **Ligação no componente, sem mudança visual além do texto.** Em `web/src/components/ferramentas/lab-free/FreeDashboard.tsx`: (a) a idade é calculada **uma vez** por render, no corpo do componente, como `const age = formatLabFreeAge(patient.birthDate, new Date())` (D8); (b) o cabeçalho (`:130` de hoje) passa a `` {age && ` · ${age}`} ``, dentro do mesmo `<p>` e com as mesmas classes; (c) a aba "Paciente" (`:224` de hoje) passa a `<PatientInfoCard patient={patient} age={age} />`; (d) `PatientInfoCard` fica **intacto**, inclusive `['Idade', age || '—']` (`:271`), de modo que `null` continua "—" na aba e nada depois da raça no cabeçalho; (e) a função `getAge` e o literal `mês(es)` deixam de existir no arquivo; `differenceInYears` e `differenceInMonths` saem do import do `date-fns` (`:19`); `format` e `parseISO` ficam (usados em `:159` e `:270`); (f) o `git diff` do arquivo toca só os imports, a remoção de `getAge`, a linha `const age = ...` e as duas linhas de uso; classes, JSX, `aria-*` e ordem das abas iguais. Guardrail de fonte no teste novo (técnica de `ui-e-textos.test.ts:504-526`, `readFileSync` + `assert.match`/`doesNotMatch`): exatamente **uma** ocorrência de `formatLabFreeAge(patient.birthDate, new Date())`; presença de `age={age}` e de `` ` · ${age}` ``; import de `formatLabFreeAge` vindo de `@/lib/lab-free/age`; ausência de `getAge`, `mês(es)`, `differenceInMonths` e `differenceInYears`. Os guardrails existentes que leem o arquivo (`ui-e-textos.test.ts:504-526` e `:561-578`) continuam verdes **sem edição**.
+- [ ] AC5. **Falha antes, passa depois**, em três tempos, com saída registrada na story (como `LAB-FIX-004` AC7 e `LAB-FIX-006` AC5): (i) só o teste novo contra a árvore atual: falha ao carregar (`age.ts` inexistente; registrar a mensagem); (ii) função implementada e componente **ainda antigo**: AC2 e AC3 passam e o guardrail do AC4 reprova (registrar); (iii) componente ligado: tudo verde. Além disso, **caracterização do "antes"**: a expressão antiga copiada para o teste como `getAgeAntes(birthDate, now)` (comentário "antes, só caracterização; não é oráculo"), com o mesmo `now`, dá estritamente `0 mês(es)` (linha 1), `1 mês(es)` (linha 6), `5 mês(es)` (linha 8), `-2 mês(es)` (linha 18), `NaN mês(es)` (linha 19), `1 ano` (linha 10) e `3 anos` (linha 14), provando que o defeito existe nos dados do teste e que "anos" não muda. O esperado primário continua sendo o literal da tabela (lição do TEST-005 da `LAB-FIX-003`).
+- [ ] AC6. **Mutações mortas**, uma a uma, cada uma desfeita e `git status --short` conferido, em tabela (mutação, teste que pegou, resultado): M1 "ano" sempre plural (`1 anos`); M2 "mês" sempre plural (`1 meses`); M3 "mês" sempre singular (`5 mês`); M4 limite de anos `>= 1` → `> 1` (linha 10 cai em `12 meses`); M5 limite de anos → `>= 2` (linhas 10 a 12 caem em meses); M6 argumentos do `differenceInMonths` trocados; M7 a função ignora `now` e lê `new Date()` (o par 24/25 precisa falhar em qualquer dia de execução); M8 anos e meses trocados na montagem do texto; M9 `''` devolve `''` em vez de `null`; M10 `menos de 1 mês` alterado em uma palavra ou trocado por `null`; M11 o componente volta a conter `mês(es)` ou o cálculo inline; M12 argumentos trocados na chamada do componente (`formatLabFreeAge(new Date(), patient.birthDate)`, que o `typecheck` também recusa; registrar qual dos dois pegou); M13 só o cabeçalho usa `age` e a aba "Paciente" volta ao antigo (ou o inverso); M14 sem a regra do futuro (linhas 16 a 18 saem `menos de 1 mês`); M15 sem a regra da data inválida (linhas 19 e 20 saem `menos de 1 mês`); M16 regra do futuro com `>=` em vez de `>` (linha 2 sai `null`); M17 limite de meses `>= 1` → `> 1` (linhas 6, 7 e 23 saem `menos de 1 mês`). **Mutante equivalente conhecido:** trocar o teste de singular `y === 1` por `y <= 1` (ou `y !== 1` por `y > 1`) dentro do ramo `y >= 1` não muda nenhum resultado; o @dev registra como equivalente. Qualquer outra mutação viva: o @dev registra por quê e o @qa decide.
+- [ ] AC7. **Sem regra clínica nova e sem mudar o estado da ferramenta (invariante 5).** O Lab Free é ferramenta "Liberada" (`docs/clinical/homologacao-clinica-checklist-2026-11-19.md:15`), aberta e indexável (`web/src/app/sitemap.ts:13`; `web/src/app/ferramentas/page.tsx:51`; `planilha-laboratorial/page.tsx` sem `ClinicalReviewNotice`, `robots` nem `noindex`). Esta story **não** acrescenta nem retira `ClinicalReviewNotice`, `robots`/`noindex`, entrada no `sitemap` ou na lista de `/ferramentas`, nem altera o status no checklist clínico, `reference-status.ts`, faixas, PDF, exportação ou armazenamento. A idade continua só texto de exibição: nenhum rótulo clínico ou faixa etária ("recém-nascido", "neonato", "filhote", "adulto", "idoso"), nenhum texto em dias ou semanas, nenhum cálculo derivado usado em outro lugar. Verificação: `git diff --name-only` só com os arquivos da "File List"; `git diff` sem `ClinicalReviewNotice`, `noindex`, `robots`, `sitemap`; `grep -niE "rec[ée]m|neonat|filhote|adulto|idoso|semana|\bdias?\b" web/src/lib/lab-free/age.ts` vazio.
+- [ ] AC8. **Sem efeito colateral.** `git diff --name-only` lista só os arquivos da "File List" (nada em `supabase/`, `web/src/app/`, `web/src/proxy.ts`, `web/src/lib/server-authorization.ts`, `web/src/lib/forms/`, `web/src/lib/lab-free/storage.ts`, `web/src/lib/lab-free/pdf-export.ts`, `web/tests/e2e/`, `web/tests/unit/guardrails/`, `docs/clinical/`); nenhum `console.*` novo; nenhum `skip`, `todo`, `only`, `fixme`, `timeout` ou `retries` alterado ou acrescentado; sem PII em teste, log ou texto (só datas sintéticas, sem nome de pet ou tutor); nenhuma dependência nova (`web/package.json` e o lockfile intocados).
+- [ ] AC9 [Dono, sem A-09]. **Pendência nomeada, não bloqueia o merge nem o Done.** Prova em navegador: na planilha pública (sem login nem banco), cadastrar pacientes sintéticos com nascimento hoje, há 20 dias, há exatamente 1 mês, há 5 meses, há exatamente 1 ano e há 3 anos e ver no cabeçalho (" · menos de 1 mês", " · 1 mês", " · 5 meses", " · 1 ano", " · 3 anos") e na linha "Idade" da aba "Paciente" o texto da tabela; e um paciente sem nascimento, com cabeçalho sem idade e "—" na aba. Nenhum agente marca este item sem execução real. Precedente: AC11 da `LAB-FIX-004`, AC8 da `LAB-FIX-006`.
+- [ ] AC10. Gate de saída na raiz: `npm run lint`, `npm run typecheck` e `npm test` verdes, com a contagem de testes antes e depois registrada (o total cresce pelo arquivo novo; nenhum teste existente some) e o piso de cobertura (`web/tests/coverage-floor.json`, chamado pelo runner) aprovado.
 
 ## Definição de pronto
 
-AC1 a AC8 e AC10 marcados com evidência na story (saídas dos três tempos, tabela de mutações, `git diff --name-only`); AC9 fica aberto como pendência do dono, e isso aparece no registro do @dev e no gate do @qa. "Coberto" sem execução real não conta. **Antes de Ready, o @po responde Q1 a Q6.**
+AC1 a AC8 e AC10 marcados com evidência na story (saídas dos três tempos, saídas nos dois fusos, tabela de mutações, `git diff --name-only`); AC9 fica aberto como pendência do dono, e isso aparece no registro do @dev e no gate do @qa. "Coberto" sem execução real não conta. Q1 a Q8 respondidas pelo @po (D1 a D8, "Validação do @po").
 
-## Perguntas abertas para o @po (cada uma com a recomendação do @sm)
+## Perguntas que o @sm deixou para o @po (cada uma com a recomendação do @sm)
+
+> **Respondidas pelo @po em 2026-12-06: ver D1 a D8 em "Validação do @po".** O texto abaixo é o registro do rascunho e não vale como decisão.
 
 1. **Q1. Texto do primeiro mês (0 meses completos)**, hoje "0 mês(es)". O plano exige decisão por escrito. Opções: (a) **nada** (`null`: cabeçalho sem idade, aba "Paciente" com "—"), igual à D2 da `LAB-FIX-004` para o `/lab`; (b) **"menos de 1 mês"**: descreve só o cálculo, sem classificar; (c) **"recém-nascido"**: é rótulo clínico, contra o "sem regra clínica nova" do plano; (d) **dias** ("16 dias"): exige regra e cálculo novos. **Recomendação do @sm: (b) "menos de 1 mês".** Motivo: aqui a data de nascimento **existe** (aparece na linha de cima da mesma aba, `:270`), então "—" na Idade esconde um dado conhecido, diferente do `/lab`, onde 0 e 0 pode ser "não informado" (motivo da D2). A D2 chamou "menos de 1 mês" de inventado **naquele contexto**; se o @po preferir a consistência com o `/lab`, a opção (a) é a segunda escolha e não exige texto novo. (c) e (d) descartadas: regra nova.
 2. **Q2. Data de nascimento no futuro** (hoje "0 mês(es)" ou "-2 mês(es)"; só alcançável com relógio do aparelho atrasado ou `localStorage` editado, ver tabela de borda). Opções: (a) `null` (sem idade, "—"); (b) mesmo texto do primeiro mês; (c) manter como está (fora de escopo, sem teste). **Recomendação: (a)**, porque número negativo não é idade e não inventa texto; o cadastro já recusa a data (`FreePatientForm.tsx:90`).
@@ -175,35 +192,37 @@ AC1 a AC8 e AC10 marcados com evidência na story (saídas dos três tempos, tab
 ## Decisões do @sm sem pergunta (pelo plano)
 
 - **D-E2E, sem E2E.** O E2E público roda no CI sem login, mas nenhuma fixture dele cria paciente com data de nascimento (`tools-functional.spec.ts:280` usa `''`) e a data de hoje muda a cada dia; um E2E exigiria relógio simulado do Playwright (não conferido que o projeto use) para um texto que a função pura já prova. A conferência de navegador fica no AC9.
-- **Nome do arquivo de teste (proposta):** `web/tests/unit/lab-free-idade.test.ts` (o runner descobre `tests/unit/*.test.ts` por glob, `web/scripts/run-unit-tests.mjs`; não conferido o glob exato, só o cabeçalho do script).
+- **Nome do arquivo de teste:** `web/tests/unit/lab-free-idade.test.ts`. O runner descobre por glob `tests/unit/**/*.test.ts` (`web/scripts/lib/unit-test-discovery.mjs:11`, usado em `web/scripts/run-unit-tests.mjs:14,52`; conferido pelo @po), então o arquivo entra sem registro manual.
 
 ## Dependências
 
-- Nenhuma story bloqueante. Parte da decisão D5 da `LAB-FIX-004` (concluída); não depende dela em código (função própria, opção B).
-- Se o @po escolher a opção A de Q5, depende de `formatIdadePaciente` (já no `main`).
+- Nenhuma story bloqueante. Parte da decisão D5 da `LAB-FIX-004` (concluída); não depende dela em código (função própria, D5 desta validação).
 - **Coordenação:** `FreeDashboard.tsx` é arquivo único; conferir antes de começar se outra story em andamento o toca (B-22 e B-24 do plano falam de teste E2E das duas abas da planilha, não deste arquivo; não conferido o diff aberto de outras branches).
 
 ## Tarefas
 
-1. Escrever o arquivo de teste (tabela literal do AC2 sem as linhas pendentes, `getAgeAntes`, guardrail do componente) e registrar a falha de carga contra a árvore atual — AC5(i).
-2. Implementar `formatLabFreeAge` e registrar o tempo intermediário — AC1, AC5(ii).
-3. Ligar no `FreeDashboard.tsx` (import, uma chamada, usar nos dois pontos, retirar `getAge` e os imports sem uso) — AC4.
-4. Registrar o tempo final — AC5(iii).
-5. Prova por mutação — AC6.
-6. Gates, `git diff --name-only` e registro na story — AC7, AC8, AC10.
+1. Escrever `web/tests/unit/lab-free-idade.test.ts`: as 25 linhas literais do AC2, `getAgeAntes` do AC5 e o guardrail de fonte do AC4; registrar a falha de carga contra a árvore atual — AC5(i).
+2. Criar `web/src/lib/lab-free/age.ts` com `formatLabFreeAge` (seis regras, nessa ordem) e registrar o tempo intermediário — AC1, AC2, AC5(ii).
+3. Rodar o arquivo de teste com `TZ=UTC` e com `TZ=America/Sao_Paulo` e registrar as duas saídas — AC3(c).
+4. Ligar no `FreeDashboard.tsx`: import de `@/lib/lab-free/age`, `const age = formatLabFreeAge(patient.birthDate, new Date())`, os dois usos, remoção de `getAge` e de `differenceInYears`/`differenceInMonths` do import — AC4.
+5. Registrar o tempo final — AC5(iii).
+6. Prova por mutação M1 a M17 — AC6.
+7. Gates da raiz, `git diff --name-only`, greps do AC7 e registro na story — AC7, AC8, AC10. AC9 fica aberto (dono).
 
 ## Riscos
 
-- **Texto do primeiro mês escolhido sem decisão**: o @dev não pode escolher; AC2 pendente enquanto Q1 aberta.
-- **Mudar número, não só texto**: se o cálculo for reescrito sem `date-fns`, casos de borda (fim de mês, 29/02) podem mudar o número exibido; mitigado por manter `date-fns` (Q6) e pela caracterização "antes" do AC5.
-- **Teste que depende do fuso ou do relógio**: mitigado pelo `now` com construtor local ao meio-dia e pela M7. Não conferido o fuso do CI.
+- **Texto do primeiro mês**: decidido (D1, `menos de 1 mês`); o @dev não muda a redação; M10 trava.
+- **Mudar número, não só texto**: se o cálculo for reescrito sem `date-fns`, casos de borda (fim de mês, 29/02) podem mudar o número exibido; mitigado por manter `date-fns` (D6) e pelas linhas 21 a 23 da tabela.
+- **`date-fns` não carregar no runner de unidade**: risco baixo; há precedente de teste que carrega pacote de `node_modules` por arquivo de `src/lib` (`web/tests/unit/production-safety.test.ts:49` importa `src/lib/blog.ts`, que importa `yaml` em `:3`), e o @po carregou `date-fns` 4.1.0 a partir de um `src/lib/lab-free/age.ts` de rascunho com as flags do runner (Node 22.23.5; o CI usa 22.18.0, `.github/workflows/ci.yml:47`, não executado nessa versão). Se falhar no CI, o @dev para e devolve ao @po; não troca por `Date` puro por conta própria (D6).
+- **Teste que depende do fuso ou do relógio**: mitigado pelo AC3 (construtor local com componentes, bordas de dia, execução em `UTC` e `America/Sao_Paulo`) e pelo par 24/25 (M7). O CI não define `TZ` (`.github/workflows/ci.yml`, `runs-on: ubuntu-latest`; fuso padrão do executor não conferido), o que o AC3(c) cobre.
+- **`now` igual ao dia da validação**: o N (2026-12-06) é o dia de hoje; sozinho, não provaria o uso de `now`. Mitigado pelo par 24/25.
 - **Falta de prova de navegador**: a lógica é pura e provada por unidade; a ligação, por leitura do fonte; a tela renderizada, só no AC9.
 - **Ampliar o escopo** para faixa etária ou rótulo clínico: proibido pelo AC7.
-- **Dado inválido ou futuro no `localStorage`**: hoje mostra "NaN mês(es)"/"-2 mês(es)"; resolvido só se Q2/Q3 forem decididas como (a).
+- **Dado inválido ou futuro no `localStorage`**: a idade passa a `null` (D2, D3). Resíduo conhecido e fora de escopo: com data inválida, a linha "Data de Nascimento" da aba (`FreeDashboard.tsx:270`) chama `format(parseISO(...))`, que lança `RangeError: Invalid time value` (conferido pelo @po por execução com `date-fns` 4.1.0); não é alcançável, porque a leitura do `localStorage` passa por `parsePatientsStorage` (`web/src/lib/lab-free/storage.ts:214-215`), que exige data de calendário válida (`:133-138`, `:161`).
 
 ## Fora de escopo
 
-- Qualquer regra clínica (faixa etária, "filhote", "idoso", "recém-nascido", dias de vida), nova regra de exibição de meses a partir de 1 ano (Q7) e o limite do dia 29/02 (Q4, salvo decisão do @po).
+- Qualquer regra clínica (faixa etária, "filhote", "idoso", "recém-nascido", "neonato", dias ou semanas de vida), nova regra de exibição de meses a partir de 1 ano (D7) e qualquer regra própria para o limite do dia 29/02 (D4; proposta como B-43).
 - `formatAge` das rotas `exames-manuais` e `results-local` (B-19), `capitalize` do `/lab` (B-21), idade do pet na ficha do tutor e na página do paciente (`LAB-FIX-004`, concluída).
 - A data de nascimento exibida (`FreeDashboard.tsx:270`), o formulário de cadastro (`FreePatientForm.tsx`) e o armazenamento (`storage.ts`), inclusive recusar data futura ao ler do `localStorage`.
 - PDF, `reference-status.ts`, `ClinicalReviewNotice`, `noindex`, `sitemap`, homologação clínica.
@@ -214,7 +233,7 @@ AC1 a AC8 e AC10 marcados com evidência na story (saídas dos três tempos, tab
 - **Não executei** a suíte (`npm test`), `lint`, `typecheck`, build nem E2E, nem escrevi teste ou código de produção, como pedido.
 - **Executei duas réplicas descartáveis de `getAge` com `date-fns` 4.1.0 e `node`**, em scripts fora do repositório (`probe-b20.cjs` e `probe2-b20.cjs` no diretório de rascunho da sessão, usando o `node_modules` do checkout principal, porque o worktree desta branch não tem `node_modules`). Os resultados da tabela de borda (item 4) vêm dessa execução, fuso UTC da sessão, `now` montado com o construtor local. É **réplica** da expressão de `FreeDashboard.tsx:74-79`, **não** a execução do componente. O fuso do CI e o comportamento com horário de verão: não conferidos.
 - **Não vi a tela** (cabeçalho e aba "Paciente") renderizada; "0 mês(es)" e "1 mês(es)" na tela decorrem da leitura do JSX (`:130`, `:271`) mais a réplica.
-- **Não conferido:** se o lint do projeto reprova import sem uso (`FreeDashboard.tsx:19`); se `date-fns` carrega no runner de unidade (`node --test` com `--experimental-strip-types`) a partir de `web/src/lib` (nenhum arquivo de `lib` o importa hoje); o glob exato do runner; se há outra branch aberta tocando `FreeDashboard.tsx`.
+- **Não conferido (pelo @sm):** se o lint do projeto reprova import sem uso (`FreeDashboard.tsx:19`); se `date-fns` carrega no runner de unidade a partir de `web/src/lib`; o glob exato do runner; se há outra branch aberta tocando `FreeDashboard.tsx`. **Conferido depois pelo @po** (ver "Validação do @po"): o lint só avisa (`@typescript-eslint/no-unused-vars: 'warn'` no `eslint-config-next`, e `eslint src/ scripts/ tests/` sem `--max-warnings`, `web/package.json:14`), por isso a remoção dos imports é exigida pelo AC4 e não pelo lint; `date-fns` carrega; o glob é `tests/unit/**/*.test.ts`. Outras branches: continua não conferido.
 - **Não conferido:** se o `render.ts` consegue carregar `FreeDashboard.tsx` (uso de `dynamic`, alias `@/`, `lucide-react`); a proposta de teste não depende disso.
 - Leitor de tela e celular reais: sem mudança de marcação, não verificados.
 - CodeRabbit só no WSL do dono: não executado.
@@ -223,7 +242,7 @@ AC1 a AC8 e AC10 marcados com evidência na story (saídas dos três tempos, tab
 
 - Convenção de teste do projeto: `node:test`, import de `../../src/lib/...ts` com extensão (`web/tests/unit/paciente-form-idade-exibicao.test.ts:11`), `readFileSync` do `.tsx` para guardrail de fonte (`ui-e-textos.test.ts:505-526`). Esperados escritos à mão; a expressão antiga entra só como oráculo de caracterização.
 - Dados sintéticos: só datas; sem nome de pet ou tutor.
-- Datas do teste, com `now = new Date(2026, 11, 6, 12, 0, 0)`: 2026-12-06, 2026-11-20, 2026-11-06, 2026-07-06, 2025-12-07, 2025-12-06, 2025-12-05, 2024-12-06, 2023-12-06 (resultados da tabela de borda, item 4, conferidos pela réplica).
+- Datas e `now` do teste: exatamente as 25 linhas de "Casos de exibição" (resultados conferidos pelo @po por execução de réplica candidata, em `UTC` e `America/Sao_Paulo`).
 - Invariantes tocadas: 5 (declarada não alterada, AC7) e 7 (sem PII). Nenhuma outra (sem tenancy, service role, cron, migration; a planilha pública guarda dados só no `localStorage`, `web/src/lib/lab-free/types.ts:2-4`).
 - Execução dos gates: da raiz, `npm run lint`, `npm run typecheck`, `npm test`.
 
@@ -231,9 +250,9 @@ AC1 a AC8 e AC10 marcados com evidência na story (saídas dos três tempos, tab
 
 | Arquivo | Mudança |
 |---|---|
-| `web/src/lib/lab-free/age.ts` | **novo** (lugar sujeito a Q6): `formatLabFreeAge(birthDate, now)` |
-| `web/src/components/ferramentas/lab-free/FreeDashboard.tsx` | import da função; `getAge` interno removido; imports `differenceInYears` e `differenceInMonths` retirados; idade em `:130` e `:224` pela função |
-| `web/tests/unit/lab-free-idade.test.ts` | **novo**: tabela literal, `getAgeAntes`, guardrail de fonte do componente |
+| `web/src/lib/lab-free/age.ts` | **novo** (D6): `formatLabFreeAge(birthDate, now)` |
+| `web/src/components/ferramentas/lab-free/FreeDashboard.tsx` | import da função; `getAge` interno removido; `const age = formatLabFreeAge(patient.birthDate, new Date())` uma vez; idade em `:130` e `:224` por `age`; `differenceInYears` e `differenceInMonths` retirados do import |
+| `web/tests/unit/lab-free-idade.test.ts` | **novo**: 25 linhas literais, `getAgeAntes`, guardrail de fonte do componente |
 | `docs/stories/LAB-FIX-007.idade-do-paciente-do-lab-free-singular-e-primeiro-mes.md` | status, checkboxes, File List, Dev Agent Record, Change Log |
 
 ## Registro do @sm
@@ -247,8 +266,86 @@ AC1 a AC8 e AC10 marcados com evidência na story (saídas dos três tempos, tab
 - **Checklist de rascunho (`story-draft-checklist.md`, autoavaliação do @sm, sem executar nada):** 1 objetivo e contexto: claro (problema, origem, valor); 2 orientação técnica: arquivos e linhas lidos, função e lugar propostos, imports e lint apontados; 3 referências: as da `LAB-FIX-004`, `LAB-FIX-006` e do plano, com linha; 4 autossuficiência: tabela de casos e de borda inclusas, decisões marcadas como pendentes; 5 testes: tabela literal, relógio fixo, "antes" caracterizado, 13 mutações. Item 3 do checklist (CodeRabbit) é condicional e não se aplica a este ambiente. **Resultado: pronto para o @po, com as pendências Q1 a Q8 explícitas; não equivale a Ready.**
 - Não conferido: tudo o que está em "Limites de verificação".
 
+## Validação do @po (Pax, 2026-12-06)
+
+**Veredito: GO, 9/10.** Status Draft → Ready.
+
+Validação feita lendo o código no worktree (`local/b20`, base `77b1f11`) e executando só uma sonda descartável fora do repositório (abaixo). Nenhum teste, build, lint, typecheck ou E2E do projeto foi executado; nenhum arquivo além desta story foi alterado.
+
+### Checklist de 10 pontos (`validate-next-story`)
+
+| # | Ponto | Nota | Observação |
+|---|---|---|---|
+| 1 | Título e objetivo claros | 1 | Um texto, dois pontos de uso, uma decisão de primeiro mês |
+| 2 | Descrição completa (problema, estado atual) | 1 | Função, usos `:130` e `:224`→`:271`, ausência no PDF e na lista, réplica do comportamento atual; conferidos linha a linha (abaixo) |
+| 3 | Critérios de aceite testáveis | 0,5 | No rascunho, o AC2 tinha cinco linhas pendentes e o `now` fixo (2026-12-06) é o dia de hoje, então a M7 só seria morta por acaso de data. Corrigido: 25 linhas literais, par 24/25 dependente de `now`, bordas de dia e execução em dois fusos (AC3) |
+| 4 | Escopo dentro e fora definido | 1 | "Fora de escopo" e File List fechados; AC7 e AC8 listam o que não pode aparecer no diff |
+| 5 | Dependências mapeadas | 1 | Nenhuma bloqueante; LAB-FIX-004 concluída; coordenação de arquivo declarada |
+| 6 | Estimativa compatível | 0,5 | 0,25 d não cobre 25 casos literais, três tempos, dois fusos e 17 mutações; ajustada para 0,5 d (D-EST), como na D8 da `LAB-FIX-004` |
+| 7 | Valor claro | 1 | Tira "mês(es)" e "0 mês(es)" da ferramenta pública mais aberta |
+| 8 | Riscos documentados | 1 | Incluídos agora o carregamento do `date-fns` no runner, o fuso do CI e o `now` igual ao dia de hoje |
+| 9 | Critério de pronto | 1 | Exige evidência executada; AC9 aberto e nomeado |
+| 10 | Alinhamento com plano, épico e fatos do código | 1 | Fatos do rascunho conferidos e corretos; os "não conferidos" do @sm resolvidos abaixo; nenhum fato errado encontrado |
+
+Total 9/10.
+
+### Fatos conferidos no código (worktree em `77b1f11`)
+
+- **Função e usos.** `getAge` em `web/src/components/ferramentas/lab-free/FreeDashboard.tsx:74-79`; cabeçalho `:130` chama `getAge()` duas vezes (`` {getAge() && ` · ${getAge()}`} ``); aba `:224` passa `age={getAge()}` ao `PatientInfoCard`. Import `differenceInYears, differenceInMonths, format, parseISO` em `:19`; `format`/`parseISO` também em `:159` e `:270`.
+- **`PatientInfoCard` com `null`.** Assinatura `age: string | null` (`:264`); a linha é `['Idade', age || '—']` (`:271`), então `null` (e também `''`) vira "—". O mesmo cartão usa "—" para dado ausente em `:267` (raça) e `:270` (data de nascimento). No cabeçalho, `null &&` não renderiza nada.
+- **Data inválida derruba a aba de qualquer jeito.** `:270` faz `format(parseISO(patient.birthDate), ...)`; com `Invalid Date` o `date-fns` 4.1.0 lança `RangeError: Invalid time value` (executado na sonda). Inalcançável: a leitura passa por `parsePatientsStorage` (`web/src/lib/lab-free/storage.ts:214-215`), que aplica `isFreePatient` (`:154-163`) com `isCalendarDate(value.birthDate, true)` (`:133-138`, `:161`). Futuro não é recusado pelo armazenamento (só pelo formulário, `FreePatientForm.tsx:90` e `max` em `:203`), então só aparece com relógio do aparelho atrasado ou `localStorage` editado.
+- **Guardrails que leem `FreeDashboard.tsx`.** Só dois: `web/tests/unit/guardrails/ui-e-textos.test.ts:504-526` (`aria-label="Voltar para pacientes"`, `role="tablist"`, `aria-selected={tab === t.id}`, botão de aba, `flex flex-wrap items-center`) e `:561-578` (presença de `dark:`). Nenhum trava texto de idade, `getAge` ou import do `date-fns`; a mudança do AC4 não os afeta. `grep -rn "parseISO\|date-fns\|differenceIn" web/tests/unit`: nada. `referencias-clinicas.test.ts:283-290` inclui `lib/lab-free/` e só procura `min: N, max: N`; o arquivo novo não tem isso.
+- **Runner e `date-fns`.** `npm test` → `node scripts/run-unit-tests.mjs` (`web/package.json:18`), que roda `node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --experimental-test-coverage ... --test tests/unit/**/*.test.ts` (`web/scripts/run-unit-tests.mjs:43-53`; glob em `web/scripts/lib/unit-test-discovery.mjs:11`), sem `TZ`. Nenhum arquivo de `web/src/lib` importa `date-fns` hoje. **Precedente de pacote de `node_modules` carregado por arquivo de `src/lib` num teste de unidade:** `web/tests/unit/production-safety.test.ts:49` importa `../../src/lib/blog.ts`, que importa `yaml` (`web/src/lib/blog.ts:3`). **Sonda:** em `/tmp/claude-0/s/414586641564/scratchpad/po-b20/web/` (com `node_modules` apontando, só para leitura, para o do checkout principal), um `src/lib/lab-free/age.ts` de rascunho importando `date-fns` carregou e rodou com `--experimental-strip-types --test` em Node 22.23.5, com `TZ=UTC` e `TZ=America/Sao_Paulo`; os 25 casos da tabela deram o mesmo resultado nos dois fusos. O CI usa Node 22.18.0 (`.github/workflows/ci.yml:47`): não executado nessa versão; o precedente do `yaml` roda nela.
+- **Lint.** `eslint src/ scripts/ tests/` (`web/package.json:14`) sem `--max-warnings`; `eslint-config-next` declara `@typescript-eslint/no-unused-vars: 'warn'` (`node_modules/eslint-config-next/dist/typescript.js:36`, checkout principal). Import sem uso não reprova o gate; o AC4 exige a remoção.
+- **Invariante 5.** "Planilha Laboratorial Gratuita" está "Liberada" em `docs/clinical/homologacao-clinica-checklist-2026-11-19.md:15`; `web/src/app/ferramentas/planilha-laboratorial/page.tsx` sem `robots`, `noindex` nem `ClinicalReviewNotice` (`grep` vazio); no `sitemap` (`web/src/app/sitemap.ts:13`) e em `/ferramentas` (`web/src/app/ferramentas/page.tsx:51`).
+- **D2 da `LAB-FIX-004`** (`docs/stories/LAB-FIX-004.idade-do-pet-na-ficha-do-tutor.md:124`): "0 e 0 (ou ambos nulos) → nada. Nenhum rótulo novo ('recém-nascido', 'menos de 1 mês') seria inventado", com a ressalva de que a exibição do `/lab` trata `0` digitado e `null` como "sem idade".
+
+### Decisões
+
+- **D1 (Q1), primeiro mês → `menos de 1 mês`.** Escolhi o texto descritivo e não "nada" porque aqui o dado é outro: a D2 da `LAB-FIX-004` decidiu "nada" para o `/lab`, onde a entrada são dois inteiros e "0 e 0" não se distingue de "não informado"; no Lab Free a data de nascimento é conhecida e aparece na linha de cima do mesmo cartão (`:270`), e "—" é a marca de dado ausente nesse cartão (`:267`, `:270`), então "—" na Idade diria "não sabemos" sobre algo que sabemos. "menos de 1 mês" só lê o cálculo que já existe (zero meses completos de `differenceInMonths`), não cria limite novo, não classifica e não usa rótulo clínico. Reconheço que a D2 citou essa expressão como "inventada"; a divergência fica restrita ao Lab Free e a D2 continua valendo no `/lab`. Rejeitados: "recém-nascido", "neonato", "filhote" (rótulos clínicos, fora do plano) e dias/semanas (cálculo novo).
+- **D2 (Q2), nascimento no futuro → `null`** (sem idade no cabeçalho, "—" na aba). Futuro estrito (`nascimento > now`); nascimento igual a `now` não é futuro (linha 2). Defesa barata contra "-2 meses" e contra "menos de 1 mês" para quem ainda não nasceu; não muda formulário nem armazenamento.
+- **D3 (Q3), data inválida → `null`.** Inalcançável pela leitura validada, mas a guarda custa uma linha e impede "NaN meses" se a validação mudar. A queda da linha "Data de Nascimento" com data inválida fica fora (inalcançável; registrada em Riscos, sem linha de plano).
+- **D4 (Q4), 29/02 → manter o número do `date-fns`, só o plural** ("12 meses" em 28/02/2025, "1 ano" em 01/03/2025). Fixado no teste (linhas 21 e 22) como comportamento aceito, porque prova que o cálculo não mudou; qualquer regra de limite é nova e vira a B-43 (baixa prioridade).
+- **D5 (Q5), função própria do Lab Free (opção B), sem importar `formatIdadePaciente`.** A regra difere (entrada por data, meses descartados a partir de 1 ano) e o primeiro mês tem texto próprio (D1), que a opção A não comporta; a ferramenta pública não passa a depender de módulo do `/lab`. Duplica duas palavras de plural, aceito.
+- **D6 (Q6), `web/src/lib/lab-free/age.ts`, mantendo `date-fns`.** Pasta de módulos puros do Lab Free, testável sem DOM, fora da varredura de componentes. `date-fns` mantido porque reimplementar `differenceInMonths` com `Date` puro arrisca mudar o número em fim de mês e 29/02 (linhas 21 a 23), e o risco de carga no runner é baixo (precedente `blog.ts`/`yaml` e sonda). Se o runner do CI não carregar o `date-fns`, o @dev para e devolve ao @po, sem trocar o cálculo por conta própria.
+- **D7 (Q7), "1 ano e 11 meses" continua `1 ano`.** Mostrar meses depois de 1 ano seria regra de exibição nova; linha 12 trava.
+- **D8 (Q8), uma chamada por render.** `const age = formatLabFreeAge(patient.birthDate, new Date())` no corpo do componente, usada no cabeçalho e na aba; evita duas leituras de relógio na mesma tela.
+- **D-EST, estimativa 0,5 d** (o plano dá 0,25 d), pelo volume de prova exigido. Texto substituto do B-20 abaixo leva a nova estimativa.
+- **D-AC9, prova em navegador com o dono**, pendência nomeada que não bloqueia merge nem Done, como o AC11 da `LAB-FIX-004` e o AC8 da `LAB-FIX-006`.
+
+### ACs alterados
+
+- AC1: lugar e nome fechados; seis regras em ordem; textos possíveis enumerados; proibido importar `paciente-form.ts`.
+- AC2: tabela de 13 linhas (5 pendentes) → 25 linhas literais, sem pendência.
+- AC3: construção do `now` explicitada (construtor local com componentes), bordas de dia obrigatórias, execução em `TZ=UTC` e `TZ=America/Sao_Paulo`.
+- AC4: forma exata da ligação (`const age`, `age={age}`, `` ` · ${age}` ``) e guardrail com contagem de uma ocorrência.
+- AC5: caracterização do "antes" ganha "-2 mês(es)" e "NaN mês(es)".
+- AC6: M7 passa a depender do par 24/25; novas M14 a M17.
+- AC7: fontes do estado "Liberada"/indexável citadas; `grep` contra rótulos clínicos.
+- AC8: `web/src/lib/forms/` e `docs/clinical/` na lista de proibidos.
+- AC9: casos do navegador com os textos exatos; não bloqueia merge.
+- AC10: piso de cobertura explicitado.
+
+### Texto proposto para o plano (`docs/plano-conclusao-2026-12.md`; o @po não edita o plano daqui)
+
+**B-20 (substitui a linha atual):**
+
+| B-20 | Lab Free (ferramenta pública), idade por data de nascimento em `web/src/components/ferramentas/lab-free/FreeDashboard.tsx:74-79` (usada em `:130` e `:224`). Story `LAB-FIX-007` (GO 9/10, Ready). Função pura `formatLabFreeAge(birthDate, now)` em `web/src/lib/lab-free/age.ts`, com o cálculo do `date-fns` mantido, chamada uma vez por render para o cabeçalho e a aba "Paciente": "1 mês", "N meses", "1 ano", "N anos" (meses continuam descartados a partir de 1 ano); primeiro mês → "menos de 1 mês" (texto descritivo, sem rótulo clínico; difere de propósito da D2 da `LAB-FIX-004`, porque aqui a data é conhecida); nascimento futuro ou data inválida → sem idade ("—" na aba). Ferramenta segue "Liberada" e indexável. Prova em navegador fica com o dono, sem bloquear | `@dev` `@qa` | — | 0,5 d | Teste com 25 casos literais e relógio controlado (0, 1 e 5 meses, 1 e 3 anos, bordas de dia, futuro, inválida, 29/02), verde com `TZ=UTC` e `TZ=America/Sao_Paulo`; 17 mutações mortas; lint, typecheck e test verdes |
+
+**B-43 (nova, baixa prioridade):**
+
+| B-43 | Lab Free, idade de pet nascido em 29/02: em 28/02 de ano não bissexto o texto sai "12 meses" e no dia seguinte "1 ano", porque `differenceInMonths` e `differenceInYears` do `date-fns` divergem nesse limite (linhas 21 e 22 do teste da `LAB-FIX-007`). Decidir por escrito se entra regra de limite de calendário (meses >= 12 com anos 0 → "1 ano") ou se fica como está; não é regra clínica. Um dia a cada quatro anos por pet afetado (origem: D4 da `LAB-FIX-007`) | `@sm` `@po` `@dev` `@qa` | B-20 | 0,25 d | Decisão escrita; se mudar, só as linhas 21 e 22 do teste mudam, por decisão do `@po`, e os outros 23 casos ficam iguais |
+
+### Não conferido pelo @po
+
+- Execução de qualquer teste, lint, typecheck ou build do projeto; Node 22.18.0 do CI; fuso padrão do executor do CI.
+- Renderização da planilha no navegador (AC9).
+- Branches abertas que toquem `FreeDashboard.tsx`.
+- Todas as varreduras amplas de `src/` nos guardrails (li as que citam `lab-free`, `date-fns` e `FreeDashboard`; não li cada `sourceFiles` de `assinatura-anderflow`, `inventario-handlers-de-rota`, `csp-e-headers` e `field-e-graficos`).
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |
 |---|---|---|---|
 | 2026-12-06 | 0.1 | Rascunho criado a partir do B-20. Status: Draft; perguntas Q1 a Q8 abertas para o @po | @sm (River) |
+| 2026-12-06 | 0.2 | Validação do @po (Pax): GO 9/10. Status: Draft → Ready. D1 a D8 decididas (primeiro mês `menos de 1 mês`; futuro e data inválida → `null`; 29/02 mantém o número do `date-fns`; função própria em `web/src/lib/lab-free/age.ts` com `date-fns`; meses descartados a partir de 1 ano; uma chamada por render); tabela de casos de 13 linhas (5 pendentes) para 25 literais; AC3 com construção do `now`, bordas de dia e execução em `UTC` e `America/Sao_Paulo`; AC6 com M14 a M17 e M7 pelo par 24/25; estimativa 0,5 d; B-20 reescrita e B-43 proposta | @po (Pax) |

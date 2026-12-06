@@ -18,7 +18,7 @@ status_reason: >-
   document.hasFocus() (Playwright 1.61.1) e o comportamento em aba que não está à frente no Firefox e no WebKit não
   foi verificado localmente; só o CI do PR (AC8) mostra isso.
 reviewer: 'Quinn (@qa)'
-updated: '2026-12-06T11:21:12Z'
+updated: '2026-12-06T11:41:39Z'
 base: ef1ee54
 head: 8db2ca1
 branch: local/b22 (worktree local, sem push)
@@ -183,7 +183,11 @@ issues:
     category: tests
     owner: '@devops (PR) / @qa (leitura do CI)'
     blocking: false
-    status: open
+    status: closed
+    resolution: >-
+      FECHADO em 2026-12-06 pela leitura dos logs completos (pr_ci_check_2026_12_06): firefox-smoke e webkit-smoke,
+      dispatch 47643686062 e PR 48 (run 47644433969), 3 de 3 na primeira tentativa, 0 instável, 0 tentativa falha em
+      preparePatient (:76, :79, :80).
     description: >-
       toBeFocused depende de document.hasFocus(); comportamento na aba que não está à frente no Firefox e no WebKit não
       verificado (só Chromium aqui; no Chromium headless as duas abas têm hasFocus true).
@@ -237,7 +241,7 @@ ac_trace_it2:
   AC5: 'PASS (iteração 1; M1 a M4 reconferidas no AC12).'
   AC6: 'PASS. Só spec e story no commit; grep vazio; arquivos protegidos intactos.'
   AC7: 'PASS. @qa 340 de 340 (200 + 100 com carga + 40 com 1 worker), 0 falha.'
-  AC8: 'NÃO EXECUTADO (PR não aberto). Atenção a TEST-RF5-07 (Firefox/WebKit).'
+  AC8: 'PASS em 2026-12-06 (ver pr_ci_check_2026_12_06; antes: não executado, PR não aberto).'
   AC9: 'PASS. lint 0, typecheck 0, test 965/965, piso OK.'
   AC10: '(a) abaixo; (b) e (c) do orquestrador.'
   AC11: 'PASS. Controle 10 de 10 falham (A 5, B 5); final 30 de 30 passam; evidência do embrulho chamado.'
@@ -261,6 +265,63 @@ next_steps_it2:
   - '@po: registrar a leitura do AC12 para a M6 (TEST-RF5-06) e marcar AC7/AC12 conforme este gate.'
   - '@devops: abrir o PR; @qa/@dev: ler os três jobs "E2E Smoke" conforme o AC8 e TEST-RF5-07.'
   - 'Orquestrador: AC10 (b) e (c); fechar TEST-RF3-01 na main depois do merge e do AC8.'
+
+pr_ci_check_2026_12_06:
+  reviewer: 'Quinn (@qa)'
+  method: >-
+    Leitura, só com grep/sed, dos logs completos baixados pelo orquestrador (um arquivo por job). Job identificado
+    pela linha "Complete job name: ..." e conferido pela linha do comando "playwright test [grupo cross-browser: 1
+    specs] --project=<projeto> --workers=1" (no E2E Public: "[grupo public: 17 specs] --project=chromium"). Nada foi
+    executado (nem npm, nem Playwright, nem gh).
+  runs:
+    - run: 47643686062
+      event: workflow_dispatch na branch
+      commit: 91462a8
+      note: 'Depois de 91462a8 só entraram commits de documentação (git diff --stat 91462a8 9bd7ae5: só a story e o plano).'
+      jobs:
+        chromium-tablet-smoke: 'log 146063831203. Running 3 tests; linha do dot "···"; "3 passed (8.8s)"; resumo | 3 | 0 | 0 | 0 | (ok, falhos, instáveis, pulados); sem seção "Tentativas que falharam".'
+        firefox-smoke: 'log 146063831189. Running 3 tests; "···"; "3 passed (11.9s)"; resumo | 3 | 0 | 0 | 0 |; sem "Tentativas que falharam".'
+        webkit-smoke: 'log 146063831185. Running 3 tests; "···"; "3 passed (16.7s)"; resumo | 3 | 0 | 0 | 0 |; sem "Tentativas que falharam".'
+        e2e_public: >-
+          log 146063831171. Running 178 tests; 173 passed, 1 flaky, 4 skipped; tentativa 1/2 falha em
+          accessibility-axe.spec.ts:50 (planilha-graficos [dark]), "Test timeout of 60000ms exceeded" no click de
+          "Salvar Exame" (a11y-scenarios.ts:91, botão desabilitado). Fora do diff desta story; B-32 no plano.
+    - run: 47644433969
+      event: pull_request (PR 48), tentativa 1
+      commit: 9bd7ae5
+      jobs:
+        chromium-tablet-smoke: 'log 146066285883. Running 3 tests; "···"; "3 passed (7.1s)"; resumo | 3 | 0 | 0 | 0 |; sem "Tentativas que falharam".'
+        firefox-smoke: 'log 146066285911. Running 3 tests; "···"; "3 passed (12.0s)"; resumo | 3 | 0 | 0 | 0 |; sem "Tentativas que falharam".'
+        webkit-smoke: 'log 146066285888. Running 3 tests; "···"; "3 passed (25.0s)"; resumo | 3 | 0 | 0 | 0 |; sem "Tentativas que falharam".'
+        e2e_public: 'log 146066285878. Running 178 tests; 174 passed, 4 skipped; resumo | 174 | 0 | 0 | 4 |; sem flaky e sem tentativa falha.'
+  smoke_log_search: >-
+    Nos 6 logs de smoke, grep -ciE de flaky, "retry #", failed, toBeFocused, toHaveValue, "Test timeout", "Tentativas
+    que falharam", ×, ±, "free lab", "two tabs", "Upload Playwright", playwright-smoke: 0 ocorrência em cada um.
+  two_tabs_test: >-
+    O reporter do CI (dot) não lista título de teste aprovado; o título "free lab prevents silent loss" não aparece em
+    nenhum log de smoke. Base: o spec tem 3 testes, nenhum skip/fixme, e este é um deles (cross-browser-smoke.spec.ts
+    :49); cada job rodou 3, os 3 passaram, 0 instável, 0 pulado, e a linha do dot "···" não tem × nem ±. Logo o teste
+    das duas abas passou na primeira tentativa nos 3 jobs dos 2 runs. 0 tentativa falha em preparePatient (:76, :79,
+    :80) em firefox-smoke e webkit-smoke nos dois runs.
+  main_counts: >-
+    O relatório de uma execução da main não foi lido (não estava entre os logs). Igualdade das contagens conferida
+    pelo código: origin/main tem o mesmo spec com os mesmos 3 testes e nenhum skip/fixme, e o diff origin/main..9bd7ae5
+    em web/ e .github/ é só o corpo deste teste (1 arquivo, +21/−2); 3 executados e 0 pulados nos dois lados.
+  rastro_upload: >-
+    No log, os jobs de smoke não têm grupo "Run actions/upload-artifact" (a action só aparece no download inicial das
+    actions); depois do resumo vêm só os "Post job cleanup". Passo "skipped" e ausência de artefato playwright-smoke-*:
+    informação do orquestrador (API), não lida no log.
+  from_orchestrator_only:
+    - 'Conclusão success dos 3 jobs de smoke nos 2 runs; passo "Upload Playwright rastro (smoke)" skipped; nenhum artefato playwright-smoke-*.'
+    - 'Run do PR: 13 checks, 12 success e 1 skipped.'
+  decision:
+    AC8: >-
+      CUMPRIDO. Três jobs "E2E Smoke" verdes nos dois runs, 3 executados e 0 pulados (igual à main pelo código),
+      nenhuma tentativa falha deste teste: nada em (a), (b) ou (c).
+    TEST-RF5-07: 'FECHADO (0 tentativa falha em preparePatient em firefox-smoke e webkit-smoke, dispatch e PR).'
+    AC10: >-
+      Liberado para depois do merge do PR 48: (a) o @qa registra o fechamento de TEST-RF3-01 (gate da REL-FIX-003 não
+      editado agora); (b) e (c) do orquestrador.
 
 iteration_1_history:
   schema: 1

@@ -129,10 +129,10 @@ Um segundo custo de A, menor: se o marcador estrangeiro some sem que chegue even
   | M8 | A2 sem comparar o documento (solta com qualquer `newValue` não nulo) | `:663` (sondagem do @po: morreu) |
 
   Mutação viva exige caso novo ou justificativa escrita de equivalência (como a M4 da `REL-FIX-001`). Controle: os 15 casos existentes passam sem alteração antes e depois.
-- [ ] **AC7. Gates na raiz:** `npm run lint`, `npm run typecheck` e `npm test` verdes; contagem de testes antes e depois registrada em "Medições" (depois = antes + 9, os casos T1, T1b, T2 a T6, T7 e T8: 1024 → **1033**). Ajustado pelo @po em 2026-12-06 (TEST-RF8-01); a medição anterior, 1031 (+7), vale para `493b02b` e é refeita depois do AC10.
+- [x] **AC7. Gates na raiz:** `npm run lint`, `npm run typecheck` e `npm test` verdes; contagem de testes antes e depois registrada em "Medições" (depois = antes + 9, os casos T1, T1b, T2 a T6, T7 e T8: 1024 → **1033**). Ajustado pelo @po em 2026-12-06 (TEST-RF8-01); a medição anterior, 1031 (+7), vale para `493b02b` e é refeita depois do AC10.
 - [x] **AC8. Escopo fechado e sem paliativo.** `git diff --name-only origin/main...HEAD` lista **só** `web/src/lib/lab-free/storage.ts`, `web/tests/unit/lab-free-cache-entre-abas.test.ts` e esta story. Em `storage.ts`, os trechos alterados ficam dentro de `:475-493`, `:528-533` e `:574-577` (numeração do `HEAD`; conferir pelos cabeçalhos dos trechos do `git diff`). Diff vazio em `web/src` fora de `storage.ts`, `web/tests/e2e/`, `web/playwright.config.ts`, `.github/`, `supabase/`, `docs/STATUS.md` e `docs/plano-conclusao-2026-12.md`. Nenhuma migration, API ou mudança de banco; nenhum texto visível novo ou alterado. `grep -nE "\.(skip|only)\(|fixme|todo:" web/tests/unit/lab-free-cache-entre-abas.test.ts` vazio (hoje vazio). Sem aumento de `LOCK_TIMEOUT_MS`, sem retry e sem espera fixa para "ganhar" a corrida.
 - [x] **AC9. Critérios de parada.** O @dev (ou o @qa, no gate) **para**, não entrega a correção, registra em "Medições" o que mediu e devolve ao @po se: (a) qualquer via (a) a (e) do AC5.3 der `BUSY`; (b) T4, T5 ou T6 falharem com a correção e só passarem afrouxando a regra (tempo, retry, tirar a comparação de documento da A2); (c) T1 não falhar 10/10 antes pela asserção principal; (d) o trabalho passar de 1 d. **Proibido entregar só a regra 1 sem a A2**: é o `BUSY` permanente do T6. A story não fica pronta se o AC5 não passar.
-- [ ] **AC10. Guardas da A2 com teste (TEST-RF8-01, acrescentado pelo @po em 2026-12-06).** Só `web/tests/unit/lab-free-cache-entre-abas.test.ts` muda; `git diff 493b02b -- web/src/lib/lab-free/storage.ts` vazio. Dois casos novos, no formato das sondas S1 e S2 do @qa, cada um um único `test(...)` (sem laço que gere vários casos):
+- [x] **AC10. Guardas da A2 com teste (TEST-RF8-01, acrescentado pelo @po em 2026-12-06).** Só `web/tests/unit/lab-free-cache-entre-abas.test.ts` muda; `git diff 493b02b -- web/src/lib/lab-free/storage.ts` vazio. Dois casos novos, no formato das sondas S1 e S2 do @qa, cada um um único `test(...)` (sem laço que gere vários casos):
   - **T7.** Aba A com marcador `X:1`. Outra aba grava na chave v2, em sequência, `'{nao-e-json'`, `{"kind":"x","revision":3}` (sem `documentId`), `{"documentId":42,"revision":3}`, `{"documentId":null,"revision":3}`, `'null'`, `'5'` e `'[]'`; a cada valor, `tabA.deliver()` não lança exceção (`assert.doesNotThrow`), `nextMacrotask()`, e o marcador `X:1` continua de pé.
   - **T8.** Mesma montagem; outra aba grava `{"documentId":"outro"}` em `vetdorim_free_patients`, em `vetdorim_free_state_v1` e numa chave alheia; a cada uma, `tabA.deliver()` e `nextMacrotask()`; o marcador `X:1` continua de pé.
   - **Aceite.** (1) T7 e T8 passam 10/10 com o `storage.ts` da `HEAD` e também com o da base (são guardas, não vermelho). (2) Mutações, uma por vez, uma execução do arquivo, `storage.ts` restaurado ao fim: **Q3** (sem `try`), **Q4** (não texto conta como diferente) e **Q5** (ilegível solta) morrem em T7; **Q8** (A2 para qualquer chave) morre em T8. Q2 segue viva e equivalente (justificativa do gate). M1 a M8, Q1, Q6, Q7 e Q9 continuam mortas. (3) Arquivo: 24 casos, todos verdes; 0 linhas removidas (AC5.1). (4) `npm test` na raiz: **1033/1033** (AC7). Resultado em "Medições".
@@ -283,7 +283,7 @@ Em nenhum caso a pessoa perde em silêncio o que digitou em D ou o que C salvou.
 | Arquivo | Ação |
 |---|---|
 | `web/src/lib/lab-free/storage.ts` | Modificado (`493b02b`): `isBehindPublishedCommit`, ouvinte de `installExternalClearListener` (A2) e comentário do bloco REL-FIX-001; +17/-2 |
-| `web/tests/unit/lab-free-cache-entre-abas.test.ts` | Modificado (`493b02b`): T1, T1b e T2 a T6 e helpers acrescentados; +207/-0 |
+| `web/tests/unit/lab-free-cache-entre-abas.test.ts` | Modificado (`493b02b`): T1, T1b e T2 a T6 e helpers acrescentados; +207/-0. Modificado (`f210497`, AC10): T7 e T8 acrescentados; +63/-0 |
 | `docs/stories/REL-FIX-008.planilha-publica-documento-trocado-depois-de-limpeza-externa.md` | Modificado: Status, checkboxes, Medições, Dev Agent Record, File List e Change Log |
 
 ### File List (prevista pelo @sm)
@@ -354,13 +354,49 @@ Controle de sensibilidade (extra, não exigido): build de produção com a A2 de
 
 **AC5.5.** Não executado: depende do CI do PR (@devops).
 
+**AC10 (TEST-RF8-01), em 2026-12-06, `HEAD` `0cfebd2` + T7 e T8 (commit `f210497`).** Só o arquivo de teste mudou: `git diff --numstat` = `63 0`; `git diff 493b02b -- web/src/lib/lab-free/storage.ts` vazio. T7 e T8 são um `test(...)` cada; os valores e as chaves são percorridos dentro do caso, com asserção a cada passo. `grep -nE "\.(skip|only)\(|fixme|todo:"` no arquivo: vazio. Arquivo: **24 casos**.
+
+- **`HEAD`:** 10 execuções do arquivo, **10/10** com `# tests 24`, `# pass 24`, `# fail 0`.
+- **Base (`git show 0883953:web/src/lib/lab-free/storage.ts`):** 10 execuções, **10/10** com `# pass 20`, `# fail 4`; T7 e T8 passam nas 10; as quatro falhas são sempre T1, T1b, T2 e T3 (o vermelho do AC1). `storage.ts` restaurado com `git checkout --`; `git status` só com o arquivo de teste.
+
+**Mutações (AC10).** Script do @qa (`qa-b12/mut/run.mjs`, mesmas substituições exatas), copiado para o scratchpad com saída própria. Uma mutação por vez, uma execução do arquivo, `storage.ts` restaurado ao fim de cada lote (`git status` sem `storage.ts`; diff contra `493b02b` vazio).
+
+| Id | Resultado do arquivo | Casos que mataram | Primeira linha da mensagem |
+|---|---|---|---|
+| Q3 (sem `try`) | 23 pass, 1 fail | T7 | `Got unwanted exception: o ouvinte de storage lançou exceção com newValue ilegível` |
+| Q4 (não texto conta como diferente) | 23 pass, 1 fail | T7 | `marcador próprio solto com newValue sem documentId na chave v2` |
+| Q5 (ilegível solta) | 23 pass, 1 fail | T7 | `marcador próprio solto com newValue ilegível na chave v2` |
+| Q8 (A2 para qualquer chave) | 23 pass, 1 fail | T8 | `marcador próprio solto por evento da chave vetdorim_free_patients` |
+| Q2 (sem `return` na limpeza) | 24 pass | nenhum: **viva**, equivalente (justificativa do gate) | — |
+| M1 | 20 pass, 4 fail | T1, T1b, T2, T3 | `gravação do documento novo perdida em silêncio` |
+| M2 | 20 pass, 4 fail | `:313`, `:522`, T4, T6 | T4: `documento sem marcador: a aba não voltou a gravar de primeira (BUSY)` |
+| M3 | 4 pass, 5 fail, 15 cancelados | fail: `:313`, `:335`, `:345`, `:357`, `:392`; cancelados: os mesmos 13 de antes mais T7 e T8 | `:313`: `savePatient: esperado CONFLICT, recebido BUSY` |
+| M4 | 20 pass, 4 fail | T1, T1b, T2, T3 | `gravação do documento novo perdida em silêncio` |
+| M5 | 13 pass, 11 fail | T1, T1b, T2 e `:313`, `:335`, `:345`, `:357`, `:573`, `:606`, `:663`, `:701` | `:313`: `savePatient: esperado CONFLICT, recebido BUSY` |
+| M6 | 22 pass, 2 fail | `:370`, T3 | `:370`: `a aba com cópia antiga gravou sem nunca receber a gravação da outra aba` |
+| M7 | 23 pass, 1 fail | T6 | `documento trocado por outra aba: a aba não voltou a gravar de primeira (BUSY)` |
+| M8 | 23 pass, 1 fail | `:663` | `a aba com cópia antiga gravou: o evento de uma gravação comum fez a aba A soltar o marcador` |
+| M8b | 22 pass, 2 fail | `:663`, T7 | `:663`: mesma da M8; T7: `marcador próprio solto com newValue sem documentId na chave v2` |
+| Q1 (A2 invertida) | 22 pass, 2 fail | `:663`, T6 | `:663`: mesma da M8 |
+| Q6 (sem guarda de `ownCommit` nulo) | 23 pass, 1 fail | T5 | `Cannot read properties of null (reading 'documentId')` |
+| Q7 (regra com `>=`) | 4 pass, 5 fail, 15 cancelados | igual à M3 | `:313`: igual à M3 |
+| Q9 (sem marcador nunca atrás) | 20 pass, 4 fail | T1, T1b, T2, T3 | `gravação do documento novo perdida em silêncio` |
+
+Q3, Q4, Q5 e Q8, vivas no gate, agora morrem no caso previsto. Q2 segue viva e equivalente. M1 a M8, Q1, Q6, Q7 e Q9 seguem mortas.
+
+**Gates (AC7), depois do AC10.** `npm run lint`: saída 0, sem aviso. `npm run typecheck`: saída 0. `npm test`: `ℹ tests 1033`, `ℹ pass 1033`, `ℹ fail 0`, `ℹ cancelled 0`, `ℹ skipped 0`, `ℹ todo 0`. Antes 1024, depois 1033 (+9), como o AC7 prevê.
+
 ## Dev Agent Record
 
 **Agente:** @dev (Dex), modo YOLO. **Data:** 2026-12-06. **Branch:** `local/b12` (commits locais, sem push).
 
 **Commits:**
 1. `493b02b` fix(lab-free): correção (regra 1, A2, comentário) e os 7 casos novos, no mesmo commit.
-2. (este) docs(stories): Medições, File List, Dev Agent Record e Change Log.
+2. docs(stories): Medições, File List, Dev Agent Record e Change Log.
+3. `f210497` test(lab-free): T7 e T8 (AC10, TEST-RF8-01); só o arquivo de teste.
+4. (este) docs(stories): AC10 e AC7 marcados, Medições do AC10, File List, Dev Agent Record e Change Log.
+
+**AC10 (2026-12-06).** Acrescentei T7 e T8 no formato das sondas S1 e S2 do @qa, sem helper novo (usam `commitMarkers`, `FakeTab`, `nextMacrotask`). Diferença das sondas: a S1 era um caso por valor, numa aba nova; o T7 percorre os sete valores na mesma aba A, em sequência, como o AC10 pede, e afirma a cada valor. O T8 afirma o marcador depois de cada chave (a S2 afirmava só no fim). Medições no bloco "AC10". Status mantido em InProgress: falta o AC5.5 (CI) e a confirmação do @qa sobre o AC10.
 
 **O que fiz.** Escrevi T1, T1b e T2 a T6 com o dublê existente (helpers novos só acrescentados: `commitMarkers`, `clearThenNewDocument`, `assertNewDocumentKept`, `assertDConcludedOverY`, `patientC`, `patientD`); vi T1, T1b, T2 e T3 falharem 10/10 pela asserção principal e T4 a T6 passarem; implementei a regra 1 (documento nulo ou sem marcador é atrás quando `latest.size > 0`), a A2 no ouvinte de `installExternalClearListener` (solta o próprio marcador quando a chave v2 recebe `newValue` legível com `documentId` em texto diferente do marcador próprio; ilegível, sem `documentId` ou mesmo documento mantém) e duas frases no comentário do bloco. Rodei M1 a M8, gates, vias (a) a (e) e (f) no Chrome for Testing e o E2E das duas abas 10/10.
 
@@ -377,6 +413,7 @@ Controle de sensibilidade (extra, não exigido): build de produção com a A2 de
 - O aviso "Dados atualizados em outra aba" na aba D e o rascunho preservado em `CONFLICT` no navegador, para este cenário.
 - A M3 terminou com 13 casos cancelados pelo próprio executor (promessas pendentes), não por timeout externo; não investiguei cada um.
 - O comentário JSDoc de uma linha acima de `installExternalClearListener` (`:518`, fora dos trechos permitidos) fala só de "dados apagados"; não alterei por causa do AC8.
+- AC10: as mutações rodaram uma execução cada (não 10). Não rodei o CI nem Firefox/WebKit. Não repeti as vias do Chrome (o `storage.ts` não mudou).
 
 ## QA Results
 
@@ -420,3 +457,4 @@ Controle de sensibilidade (extra, não exigido): build de produção com a A2 de
 | 2026-12-06 | 0.2 | Validada: GO 8/10. Decisões do @po: D1 = A + A2 (a aba solta o próprio marcador quando outra aba grava um documento diferente; sem isso a Opção A reabre o `BUSY` permanente, visto no dublê); D2 = A (D grava sobre Y, desfecho exato no T1); D3 = A; D4 = A, com ambiente e alternativa ao Chrome definidos e Firefox/WebKit no CI; D5 como recomendado. Ajustes: AC1, AC3, AC4 (T1b, T6), AC5 (15 casos, via (e), medição (f), AC5.5), AC6 (M7, M8, M3), AC7, AC8, AC9; escopo, riscos (resíduo (iv)), tarefas, File List e texto do plano. Status: Draft → Ready | @po (Pax) |
 | 2026-12-06 | 0.3 | Implementada com TDD (`493b02b`): regra 1 + A2 + comentário. Vermelho 10/10 (T1, T1b, T2, T3 pela asserção principal); verde 10/10; M1 a M8 mortas; `npm test` 1024 → 1031; vias (a) a (e) no Chrome for Testing 158 com 2 execuções cada, 20/20 cadastros de primeira; (f) registrada (resíduo (iv)); E2E das duas abas 10/10. AC1 sem marcar (teste e correção no mesmo commit, por instrução do orquestrador) e AC5 sem marcar (AC5.5 depende do CI). Status: Ready → InProgress | @dev (Dex) |
 | 2026-12-06 | 0.4 | Decisões do @po sobre os achados do gate: REL-RF8-02 aceito como resíduo (v), low, com condição de reabertura; PROC-RF8-03: AC1 com texto ajustado ("vermelho reproduzível com o arquivo da base") e marcado; TEST-RF8-01: AC10 novo (T7 e T8, só no arquivo de teste; Q3, Q4, Q5 e Q8 devem morrer), AC7 ajustado para +9 (1033) e desmarcado até a nova medição. Riscos, Tarefas e Definição de pronto alinhados. Status: InProgress (sem mudança) | @po (Pax) |
+| 2026-12-06 | 0.5 | AC10 cumprido (`f210497`): T7 e T8 acrescentados só no arquivo de teste (+63/-0; `storage.ts` sem diff contra `493b02b`). T7 e T8 10/10 com o `storage.ts` da `HEAD` e da base. Q3, Q4 e Q5 morrem em T7; Q8 morre em T8; Q2 viva (equivalente); M1 a M8, M8b, Q1, Q6, Q7 e Q9 mortas. Arquivo com 24 casos. AC7: lint 0, typecheck 0, `npm test` 1033/1033 (+9). AC7 e AC10 marcados. Status: InProgress (sem mudança; falta AC5.5) | @dev (Dex) |

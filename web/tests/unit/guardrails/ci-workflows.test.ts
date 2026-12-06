@@ -589,7 +589,7 @@ for (const [id, build] of RASTRO_CONTROLS) {
 //     pelo teste REL-FIX-007 (AC4) (TEST-LF1-01, gate da LOW-FIX-001);
 // (vii) o contador do upload do rastro (`assertRastroUpload`, REL-FIX-016) lê duas formas do passo:
 //     `uses: actions/upload-artifact@<SHA>` em linha própria com 8 espaços (depois de `- name:` ou de
-//     outra chave) e `- uses: actions/upload-artifact@<SHA>` na linha do traço. Qualquer outra grafia
+//     outra chave) e `- uses: actions/upload-artifact@<SHA>` na linha do traço. Qualquer outra grafia literal
 //     (`uses :`, outra caixa, fluxo, traço sozinho, `-   uses:`, aspas, tag, sub-ação, fork de mesmo
 //     nome) FALHA alto pela trava "falha fechada": as ocorrências de `upload-artifact` no job, sem
 //     diferenciar caixa e fora de comentário de linha inteira, têm de ser iguais aos passos lidos. Por
@@ -597,6 +597,11 @@ for (const [id, build] of RASTRO_CONTROLS) {
 //     job (falso positivo aceito, falha alto; FP1). NÃO é lido: upload por outro meio em `run:` (`gh`,
 //     `curl`) nem ação de outro nome que suba arquivo; a defesa é o AC7 da REL-FIX-007 (run sem
 //     artefato `playwright-*`) e o `permissions` sem escrita do AC22.
+//     Também NÃO é lido o nome da ação montado pelo parser de YAML (burla deliberada, TEST-RF16-01 do gate da
+//     REL-FIX-016): escape em aspas duplas (`\x2d`, `\u002d`, quebra de linha escapada) e passo repetido por
+//     âncora e alias (`- *nome`). Com escape, a chave precisa escapar também do AC22 (fluxo, `uses :`, chave
+//     entre aspas; linha B-51 do plano); com alias do passo inteiro, nada mais é preciso. A defesa é a revisão
+//     do PR e o AC7 da REL-FIX-007.
 
 // Jobs de um workflow (chave com 2 espaços), sem comentários de linha inteira, com o id do job.
 function workflowJobs(source: string) {

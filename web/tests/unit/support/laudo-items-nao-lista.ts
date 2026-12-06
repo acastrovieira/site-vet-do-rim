@@ -1,0 +1,67 @@
+// Story LAB-FIX-012 (B-37): fixture única dos formatos de `extracao_local`
+// "não-lista" (lista F da story), compartilhada pelo teste da tabela evolutiva
+// (`lab-evolucao-items-nao-lista.test.ts`) e pela caracterização da exportação
+// (`api-handlers-lab.test.ts`), para que um formato novo entre nos dois (AC6).
+// Dados sintéticos: nenhum nome real, UUID real, texto de laudo ou caminho de storage.
+
+/** Marca "sem a chave `extracao_local`" (diferente de `extracao_local: undefined`). */
+export const SEM_EXTRACAO_LOCAL = Symbol('sem-extracao-local')
+
+/**
+ * Lista F: `items` que não é lista (texto, número, booleano, `null`, objeto e
+ * ausente) e `extracao_local` que não é objeto (texto, número, booleano e lista).
+ * A guarda `isStoredResultadoIA` aceita todos; a exportação os trata como "sem
+ * evidência local".
+ */
+export const FORMATOS_NAO_LISTA: ReadonlyArray<readonly [rotulo: string, extracaoLocal: unknown]> = [
+  ["items: 'x'", { reviewed: true, items: 'x' }],
+  ['items: 7', { reviewed: true, items: 7 }],
+  ['items: true', { reviewed: true, items: true }],
+  ['items: null', { reviewed: true, items: null }],
+  ['items: {}', { reviewed: true, items: {} }],
+  ['items ausente', { reviewed: true }],
+  ["extracao_local: 'x'", 'x'],
+  ['extracao_local: 7', 7],
+  ['extracao_local: true', true],
+  ['extracao_local: []', []],
+]
+
+/** Valores esperados escritos à mão (a guarda não é oráculo). */
+export const CREATININA_VALOR = 2.1
+export const DATA_COLETA = '2025-09-30'
+export const DATA_EXIBIDA = '30/09/2025'
+export const UNIDADE_CREATININA = 'mg/dL'
+export const LABORATORIO_SINTETICO = 'Lab Sintetico'
+/** Linha do CSV da exportação para a creatinina, com e sem `unidades`. */
+export const LINHA_CSV_COM_UNIDADES = '2025-09-30,Bioquímica Renal,Creatinina,"2,1",mg/dL,,,—,canino,Lab Sintetico,bioquimica'
+export const LINHA_CSV_SEM_UNIDADES = '2025-09-30,Bioquímica Renal,Creatinina,"2,1",,,,—,canino,Lab Sintetico,bioquimica'
+
+/** `resultado_ia` sintético com creatinina 2,1 e o `extracao_local` pedido. */
+export function resultadoSintetico(
+  extracaoLocal: unknown,
+  opcoes: { unidades?: boolean } = {},
+): Record<string, unknown> {
+  return {
+    bioquimica: { creatinina: CREATININA_VALOR },
+    data_coleta: DATA_COLETA,
+    laboratorio: LABORATORIO_SINTETICO,
+    ...(opcoes.unidades ? { unidades: { creatinina: UNIDADE_CREATININA } } : {}),
+    ...(extracaoLocal === SEM_EXTRACAO_LOCAL ? {} : { extracao_local: extracaoLocal }),
+  }
+}
+
+/** Laudo concluído sintético com o `resultado_ia` de `resultadoSintetico`. */
+export function laudoSintetico(
+  id: string,
+  extracaoLocal: unknown,
+  opcoes: { unidades?: boolean } = {},
+) {
+  return {
+    id,
+    status: 'concluido',
+    nome_arquivo: 'laudo-sintetico.pdf',
+    tipo_exame: 'bioquimica',
+    created_at: '2025-10-01T12:00:00.000Z',
+    resultado_ia: resultadoSintetico(extracaoLocal, opcoes),
+  }
+}

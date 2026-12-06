@@ -330,6 +330,20 @@ Os rótulos de amostra vêm do diff do `deepEqual` lido pelo script; o de N4 foi
 - `docs/accumulated-context.md` não existe nesta árvore; a coerência com stories vizinhas foi conferida por leitura da `REL-FIX-010`, da `REL-FIX-014` e da `LAB-FIX-011`.
 - CodeRabbit só no WSL do dono: não executado.
 
+## QA Results
+
+**Gate: PASS** (Quinn, `@qa`, 2026-12-06; worktree `local/b35` em `286f861`, base `6d059a8`, Node 22.23.5, PyYAML 6.0.3). Arquivo: `docs/qa/gates/REL-FIX-017-groups-of-recusa-forma-de-grupo-nao-reconhecida-no-dependabot.yml`. Condição para o merge: **COND-RF17-01**, CI do PR verde na primeira tentativa, sem teste instável (a conferir pelo `@devops`). Evidências do `@qa`, refeitas com script próprio, sem reaproveitar o do `@dev`: `/tmp/claude-0/s/414586641564/scratchpad/qa-b35/`.
+
+- **Escopo:** o diff contra `6d059a8` tem só `dependabot.test.ts` (+59/-22) e esta story; `.github/dependabot.yml` sem diff.
+- **Vermelho e verde refeitos:** o teste de `259c107` dá exit 1, G2 falha só nas amostras novas (o detector antigo não lê o nome com aspas ou com `|` nem recusa a linha). Na cabeça, 2/2. O G2 não mudou entre o vermelho e a correção.
+- **Burlas (cópia do yml, uma por vez):** X10, X11, X11b e X22 morrem em G1 (iv), com o grupo (`[dev-all]`, `[dev-first]`, `[dev|first]`, `[dev|all]`) e o `FIX`. X12 e X12b morrem na asserção nova, com a linha e o conserto. O controle `dev-all:` morre como antes; o arquivo atual dá 2/2.
+- **Mutações:** M1 a M12 mortas no lugar da `REL-FIX-010`. N1 a N10 mortas. V-N12 discrimina a ordem. As 5 do conserto estão mortas. Das 9 próprias, 6 morreram. Sobrevivem N11 e Q4 (equivalente). N11 é aceitável: nenhuma asserção do G1 é morta pela suíte, porque o G1 só lê o yml real (a Q9, que tira a (iv) da `REL-FIX-010`, também sobrevive), e a X12 em cópia é a prova. Q8 (apagar amostra) sobrevive por construção, como no laço antigo.
+- **Ataque adversarial:** nenhuma burla viva dentro do escopo (linha de 6 espaços com identificador válido). Fora dele, quatro formas no **corpo** do grupo passam 2/2 com um grupo que captura `@playwright/test`, e já passavam em `6d059a8`: comentário no fim de `patterns: ["*"]` ou do item, escalar entre aspas em várias linhas com `dependency-type: production` e corpo em fluxo de várias linhas. Ficam como **TEST-RF17-01** (low, não bloqueante, linha nova proposta no gate). O falso vermelho previsto pelo `@po` (grupo em fluxo válido que não captura) foi conferido, e a mensagem manda reescrever em forma de bloco, que é o conserto.
+- **Desvios do `@dev`:** aceitos. (a) Tabela única com um `deepEqual`, mesma força: as 6 amostras antigas mantêm texto e esperado. (b) O corpo de grupo recusado vai para o anterior, sem efeito, porque a recusa falha antes. (c) 1174 testes, 2 `test(...)` antes e depois.
+- **Gate local (raiz):** `lint` 0, `typecheck` 0, `npm test` 1174/1174 com "Piso de cobertura: OK.", `check:migrations` PASS (45). `git status` vazio no fim.
+- **Achados:** TEST-RF17-01 (low, aberto, `@dev`); INFO-RF17-01 (NBSP depois dos 6 espaços, identificador inválido); INFO-RF17-02 (`FIX` fixo aponta `development-minor-patch` mesmo quando o grupo acusado é outro, herdado); INFO-RF17-03 (classe da N11). O bloco `closure_proposals` do gate traz o texto para fechar o TEST-RF10-01 no gate da `REL-FIX-010` depois do merge.
+- Não conferido: CI do PR; comportamento real do Dependabot; `npm test` em `6d059a8`; CodeRabbit (só no WSL do dono).
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |
@@ -337,3 +351,4 @@ Os rótulos de amostra vêm do diff do `deepEqual` lido pelo script; o de N4 foi
 | 2026-12-06 | 0.1 | Rascunho a partir do item B-35 do plano (TEST-RF10-01): reprodução por execução das burlas X10, X11, X12 e X22 (vivas), levantamento de 21 formas extras, ACs, mutações M1 a M12 e N1 a N12, riscos, decisões D1 a D7 e texto para o plano | River (@sm) |
 | 2026-12-06 | 0.2 | Validação do `@po`: **GO 9/10**, status Ready. D1 aspas duplas e simples em par; D2 só 6 espaços, sem B-52; D3 `[\w.\|-]`; D4 sem auxiliar; D5 sem B-53; D6 responsável `@dev`, `@qa`; D7 amostras extras mantidas. Reexecutados X10, X11, X12, X22 (vivas) e controle (morto). N12 trocada pela variante V-N12; cabeçalho `:1-12` no AC9; risco de falso vermelho por fluxo válido registrado | Pax (@po) |
 | 2026-12-06 | 0.3 | Implementação: vermelho (`259c107`) e correção (`6bb43ad`) em `dependabot.test.ts`; X10, X11, X11b, X12, X12b e X22 morrem no G1; M1 a M12 mortas no lugar previsto; N1 a N10 mortas, N11 viva na suíte (prevista), N12 discriminada por V-N12; lint, typecheck, test (1174/1174) e check:migrations verdes. Status Ready for Review | Dex (@dev) |
+| 2026-12-06 | 0.4 | Gate do `@qa`: **PASS**, com COND-RF17-01 (CI do PR). Vermelho e verde, seis burlas, M1 a M12, N1 a N10, V-N12, mutações do conserto e próprias refeitas por execução. Ataque adversarial sem burla viva no escopo; TEST-RF17-01 (low, corpo do grupo, anterior à story) e INFO-RF17-01 a 03 registrados; texto para fechar o TEST-RF10-01 em `closure_proposals` | Quinn (@qa) |

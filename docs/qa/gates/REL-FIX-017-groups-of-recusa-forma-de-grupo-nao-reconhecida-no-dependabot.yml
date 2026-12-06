@@ -1,0 +1,314 @@
+schema: 1
+storyId: REL-FIX-017
+story: 'REL-FIX-017'
+title: 'O guardrail do dependabot.yml recusa a forma de grupo que não reconhece, em vez de juntá-la ao grupo anterior (TEST-RF10-01, item B-35)'
+verdict: PASS
+gate: PASS
+scope: technical
+iteration: 1
+status_reason: >-
+  PASS, com uma condição aberta (COND-RF17-01, CI do PR). O diff contra 6d059a8 tem só o arquivo de teste e a story;
+  .github/dependabot.yml sem diff. Refeito pelo @qa: o teste de 259c107 contra o yml atual dá 1 pass, 1 fail, e o G2
+  falha só pelas amostras novas (X10, X11, X22 e E1 com capturing vazio; X12, aspas desencontradas, E2, E3, E11 e
+  fluxo primeiro com recusadas vazias); o G2 não mudou entre 259c107 e 6bb43ad. Na cabeça, 2/2. As seis burlas
+  (X10, X11, X11b, X12, X12b, X22) morrem no G1, cada uma com o grupo ou a linha e o conserto; o controle morre como
+  antes. M1 a M12 mortas no lugar da REL-FIX-010; N1 a N10 mortas; V-N12 discrimina a ordem; as 5 mutações do
+  conserto mortas; das 9 próprias (Q1 a Q9), 6 mortas e 3 vivas explicadas (Q4 = N11, Q8 = apagar amostra, Q9 =
+  controle da classe de N11). N11 sobrevive na suíte, como qualquer asserção do G1; a X12 na cópia do yml a cobre. Ataque adversarial: nenhuma burla viva dentro
+  do escopo (linha de 6 espaços com identificador válido). Fora do escopo, 4 formas no corpo do grupo (8 espaços ou
+  mais) passam 2/2 com o grupo capturando o pacote. Já passavam em 6d059a8. Ficam como TEST-RF17-01 (low, não
+  bloqueante), com linha nova proposta. lint 0, typecheck 0, npm test 1174/1174, check:migrations PASS.
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-06T21:56:11Z'
+base: 6d059a8
+head: 286f861
+branch: 'local/b35 (worktree wt-b35, sem push, sem PR)'
+commits_reviewed: >-
+  8d9182f (story Draft), 5936aa0 (validação do @po, GO 9/10), 259c107 (teste vermelho), 6bb43ad (correção em
+  groupsOf/analyze, G1 e G2), 286f861 (docs do @dev). Nenhum commit de teste do @qa.
+story_status_transition: >-
+  [AUTO-DECISION] Status não alterado (Ready for Review): a missão limita o @qa à seção de resultados do QA e ao Change
+  Log (motivo: instrução explícita). O orquestrador põe Done depois do merge.
+
+environment:
+  node: 'v22.23.5; PyYAML 6.0.3 (oráculo); web/node_modules do worktree, não alterado.'
+  comando: 'De web/: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --test tests/unit/guardrails/dependabot.test.ts'
+  harness: >-
+    Script próprio do @qa (qa-b35/harness.py, rodado com python3 -I, fora do repositório; não reaproveita
+    burlas.py nem mutacoes.py do @dev). Cada caso grava uma cópia alterada do yml ou do teste no worktree, roda o
+    arquivo de teste e registra o código de saída, o ok/not ok de G1 e G2 e a mensagem de cada falha. Depois restaura
+    com git checkout -- .github/dependabot.yml web/tests/unit/guardrails/dependabot.test.ts. O oráculo lê o yml com
+    yaml.safe_load e aplica a regra da documentação registrada no gate da REL-FIX-010 (produção não captura; patterns
+    ausente ou vazio captura; curinga *; exclude-patterns tira). Saídas: qa-b35/01-… a qa-b35/12-….
+  evidencias: '/tmp/claude-0/s/414586641564/scratchpad/qa-b35/ (rascunho da sessão; não versionado)'
+
+diff_scope:
+  arquivos: >-
+    git diff 6d059a8 --name-only: docs/stories/REL-FIX-017.groups-of-recusa-forma-de-grupo-nao-reconhecida-no-dependabot.md
+    e web/tests/unit/guardrails/dependabot.test.ts (mais este gate, no commit do @qa). git diff 6d059a8 --
+    .github/dependabot.yml vazio.
+  teste: >-
+    +59/-22 (git diff --numstat). Uma frase nova no cabeçalho (linha 13), linhas 1 a 4 iguais às de 6d059a8, os mesmos
+    4 imports só de node:*. GROUP_NAME = /^ {6}(["']?)([\w.|-]+)\1:\s*$/. groupsOf devolve { groups, unrecognized },
+    analyze repassa unrecognized, função pura unrecognizedShapeMessage, uma asserção nova no G1 entre (i) e (ii) e o G2
+    com 18 amostras numa tabela. Continua com 2 test(...), sem skip, only nem todo; 174 linhas, sem auxiliar novo (D4).
+
+red_green:
+  vermelho: >-
+    git checkout 259c107 -- web/tests/unit/guardrails/dependabot.test.ts, execução, git checkout HEAD -- do mesmo:
+    exit 1, G1 ok, G2 not ok, pass 1, fail 1 (qa-b35/01-vermelho-259c107.txt). O diff do deepEqual traz exatamente as
+    amostras novas: X10, X11, X22 e E1 com capturing [] no lugar do nome; X12, aspas desencontradas, E2, E3, E11 e
+    fluxo como primeiro grupo com unrecognized [] no lugar da linha. As seis amostras antigas e os dois controles
+    batem. É o motivo certo, porque o vermelho é o detector antigo (groupsOf igual ao de 6d059a8), não um erro de tipo
+    ou de compilação.
+  g2_estavel: 'git diff 259c107 6bb43ad mexe só em cabeçalho, GROUP_NAME, groupsOf, analyze, mensagem e G1; o G2 é o mesmo do vermelho.'
+  verde: 'Cabeça 286f861: exit 0, # tests 2, # pass 2, # fail 0 (qa-b35/02-verde-head.txt). Worktree em 286f861 com git status vazio depois.'
+
+burlas:
+  metodo: 'Cópia do yml, uma por vez, restaurada; harness, grupo "burlas" (qa-b35/03-burlas.txt). Em todas as mortas: exit 1, G1 not ok, G2 ok.'
+  casos:
+    - { id: BASE, variante: 'yml atual', teste: '2/2', oraculo: 'não captura' }
+    - { id: X10, variante: '"dev-all": no fim do bloco /web', teste: 'MORTA G1 (iv)', oraculo: 'captura [dev-all]', mensagem: '.github/dependabot.yml: o grupo [dev-all] do bloco npm de /web captura @playwright/test; o PR do pacote reprova o guardrail da imagem (b)/(b2) e seguraria o grupo. + FIX' }
+    - { id: X11, variante: '"dev-first": antes de development-minor-patch', teste: 'MORTA G1 (iv)', oraculo: 'captura [dev-first]', mensagem: '… o grupo [dev-first] do bloco npm de /web captura @playwright/test; … + FIX (só [dev-first]; o development-minor-patch real não aparece)' }
+    - { id: X11b, variante: 'dev|first: antes de development-minor-patch', teste: 'MORTA G1 (iv)', oraculo: 'captura [dev|first]', mensagem: '… o grupo [dev|first] … captura @playwright/test; … + FIX' }
+    - { id: X12, variante: 'dev-all: {dependency-type: development} no fim', teste: 'MORTA G1, asserção nova', oraculo: 'captura [dev-all]', mensagem: '.github/dependabot.yml: forma de grupo não reconhecida no bloco npm de /web: "dev-all: {dependency-type: development}". Conserto: escreva o grupo em forma de bloco: o nome sozinho na linha, com 6 espaços, …, e as chaves (…) com 8 espaços; depois confira que o grupo não captura @playwright/test (story REL-FIX-010, AC2; story REL-FIX-017).' }
+    - { id: X12b, variante: 'dev-first: {dependency-type: development} antes', teste: 'MORTA G1, asserção nova', oraculo: 'captura [dev-first]', mensagem: 'a mesma, com "dev-first: {dependency-type: development}"' }
+    - { id: X22, variante: 'dev|all: no fim', teste: 'MORTA G1 (iv)', oraculo: 'captura [dev|all]', mensagem: '… o grupo [dev|all] … captura @playwright/test; … + FIX' }
+    - { id: CTRL, variante: 'dev-all: sem aspas no fim', teste: 'MORTA G1 (iv) [dev-all], como antes', oraculo: 'captura [dev-all]' }
+  avaliacao_mensagens: >-
+    Critério do plano ("mensagem que diz o grupo e o conserto"): atendido. As formas lidas (X10, X11, X11b, X22)
+    nomeiam o grupo sem aspas entre colchetes e trazem o FIX. A forma recusada (X12, X12b) traz a linha inteira, que
+    começa pelo nome do grupo, e um conserto acionável (forma de bloco, recuos, conjunto de caracteres, aspas em par).
+    O FIX das formas lidas é o texto fixo da REL-FIX-010 e manda pôr a exclusão em development-minor-patch, mesmo
+    quando o grupo acusado é outro. Isso já valia para a M5 desde a REL-FIX-010 e a AC4 desta story o aceita
+    (INFO-RF17-02).
+  extras_do_levantamento:
+    - { id: E1, variante: "'dev-all': no fim", teste: 'MORTA G1 (iv) [dev-all]', oraculo: 'captura' }
+    - { id: E2, variante: 'dev-all : no fim', teste: 'MORTA G1, recusa "dev-all :"', oraculo: 'captura' }
+    - { id: E3, variante: 'dev-all: # c no fim', teste: 'MORTA G1, recusa "dev-all: # c"', oraculo: 'captura' }
+    - { id: E11, variante: 'dev-all: &a no fim', teste: 'MORTA G1, recusa "dev-all: &a"', oraculo: 'captura' }
+    - { id: E15, variante: '"dev-all": {dependency-type: development}', teste: 'MORTA G1, recusa', oraculo: 'captura' }
+    - { id: E16, variante: '? dev-all / : {dependency-type: development}', teste: 'MORTA G1, recusa das duas linhas', oraculo: 'captura' }
+    - { id: E4, variante: 'dev+all:', teste: 'MORTA G1, recusa', oraculo: 'captura no parser; identificador inválido pela documentação' }
+    - { id: E5, variante: '"dev all":', teste: 'MORTA G1, recusa', oraculo: 'captura no parser; identificador inválido' }
+    - { id: E7, variante: 'nome com 7 espaços', teste: 'passa 2/2', oraculo: 'YAML inválido (ParserError)', classe: 'fora (D2)' }
+    - { id: E10, variante: 'nome com 5 espaços', teste: 'passa 2/2', oraculo: 'YAML inválido (ParserError)', classe: 'fora (D2)' }
+  risco_do_po: >-
+    Conferido. prod-extra: {dependency-type: production} (YAML válido, não captura) e V-N12 (development-minor-patch
+    inteiro em fluxo, com a exclusão; não captura) passaram a derrubar o G1 na asserção nova. A mensagem traz a linha
+    e manda reescrever o grupo em forma de bloco, com 6 e 8 espaços, que é o conserto certo para as duas. Falso
+    vermelho do lado seguro, aceito na story (Riscos, D1 a D3).
+
+mutations:
+  obrigatorias_rel_fix_010: >-
+    12/12 mortas no lugar previsto (qa-b35/04-obrigatorias.txt). M1, M2, M3, M4 e M7 em G1 (iv)
+    [development-minor-patch]; M5 em G1 (iv) [dev-all]; M6 em G1 (iii); M8 em G1 (i), "achados 2"; M9 em G1 (v)
+    (oráculo: YAML inválido); M10 em G1 (ii), "grupos lidos: []" (a recusa nova não acusa nada, porque as linhas de
+    4 espaços param a leitura antes). M11 e M12 derrubam G1 (iv) e G2. O oráculo confirma a captura em M1 a M5 e M7.
+  tabela:
+    - { id: N1, mutacao: 'linha não reconhecida volta a ser corpo do grupo anterior', resultado: 'MORTA', onde: 'G2: X12, aspas desencontradas, E2, E3, E11, fluxo primeiro' }
+    - { id: N2, mutacao: 'recusa só com grupo já lido', resultado: 'MORTA', onde: 'G2: fluxo como primeiro grupo' }
+    - { id: N3, mutacao: 'tirar | do conjunto', resultado: 'MORTA', onde: 'G2: X22' }
+    - { id: N4, mutacao: 'sem aspas duplas', resultado: 'MORTA', onde: 'G2: X10, X11, grupo entre aspas com exclusão' }
+    - { id: N5, mutacao: 'sem aspas simples', resultado: 'MORTA', onde: 'G2: E1' }
+    - { id: N6, mutacao: 'aspas desencontradas aceitas (sem \1)', resultado: 'MORTA', onde: 'G2: aspas desencontradas' }
+    - { id: N7, mutacao: ':\s*$ vira :', resultado: 'MORTA', onde: 'G2: X12, E3, E11, fluxo primeiro' }
+    - { id: N8, mutacao: '^ {6}\S vira ^ {6,}\S', resultado: 'MORTA', onde: 'G1 (recusa das linhas de 8 e 10 espaços do arquivo real) e G2' }
+    - { id: N9, mutacao: 'updateItems sem withoutComments', resultado: 'MORTA', onde: 'G2: comentário de 6 espaços entre grupos' }
+    - { id: N10a, mutacao: 'mensagem sem "Conserto"', resultado: 'MORTA', onde: 'G2, conferência da mensagem' }
+    - { id: N10b, mutacao: 'mensagem sem a linha', resultado: 'MORTA', onde: 'G2, conferência da mensagem' }
+    - { id: N11, mutacao: 'tirar do G1 a asserção nova', resultado: 'VIVA na suíte (yml atual 2/2; cópia com X12 2/2)', onde: 'só a X12 na cópia do yml com o teste da cabeça a acusa (exit 1, recusa); ver julgamento_n11' }
+    - { id: V-N12, mutacao: 'asserção nova depois de (ii), yml com development-minor-patch em fluxo', resultado: 'DISCRIMINADA', onde: 'ordem certa: recusa com a linha "development-minor-patch: {…}" e o conserto; com a mutação: G1 (ii) "não leu o grupo development-minor-patch … (grupos lidos: [production-minor-patch]); indentação mudou?"' }
+    - { id: F-tirar-recusa, mutacao: 'linha não reconhecida descartada (continue)', resultado: 'MORTA', onde: 'G2: as amostras de N1' }
+    - { id: F-qualquer-6, mutacao: 'qualquer linha de 6 espaços vira nome', resultado: 'MORTA', onde: 'G2: X10, X11 (nome com aspas), X12 e demais' }
+    - { id: F-qualquer-6b, mutacao: 'qualquer linha de 6 espaços terminada em dois-pontos vira nome', resultado: 'MORTA', onde: 'G2: aspas desencontradas, E2' }
+    - { id: F-sem-pipe, mutacao: 'igual a N3', resultado: 'MORTA', onde: 'G2: X22' }
+    - { id: F-nome-com-aspas, mutacao: 'Group.name guarda as aspas', resultado: 'MORTA', onde: 'G2: X10, X11, E1' }
+    - { id: Q1, mutacao: 'GROUP_NAME sem a âncora ^', resultado: 'MORTA', onde: 'G1 (iv) [update-types, …] e G2' }
+    - { id: Q2, mutacao: 'recusada guardada sem trim', resultado: 'MORTA', onde: 'G2: todas as recusadas' }
+    - { id: Q3, mutacao: 'recusa só para linha que não começa com aspas', resultado: 'MORTA', onde: 'G2: aspas desencontradas' }
+    - { id: Q4, mutacao: 'G1 troca o deepEqual por assert.ok(length >= 0)', resultado: 'VIVA (equivalente a N11)', onde: 'mesma classe de N11' }
+    - { id: Q5, mutacao: 'GROUP_NAME sem $', resultado: 'MORTA', onde: 'G2: X12 e demais com texto depois' }
+    - { id: Q6, mutacao: 'analyze devolve unrecognized vazio', resultado: 'MORTA', onde: 'G2' }
+    - { id: Q7, mutacao: 'mensagem sem "forma de grupo não reconhecida"', resultado: 'MORTA', onde: 'G2, conferência da mensagem' }
+    - { id: Q8, mutacao: 'apagar uma amostra antiga da tabela do G2', resultado: 'VIVA (por construção)', onde: 'apagar amostra também passava no laço de 6d059a8; não é enfraquecimento desta story' }
+    - { id: Q9, mutacao: 'tirar do G1 a asserção (iv), a da REL-FIX-010', resultado: 'VIVA na suíte (2/2)', onde: 'prova que N11 é propriedade do desenho G1/G2, não lacuna nova' }
+  resumo: >-
+    Mutações no teste: N1 a N10 (11 com N10a/N10b), 5 do conserto e 9 próprias (Q1 a Q9). Vivas: N11, Q4 (= N11), Q8
+    (apagar amostra) e Q9 (controle da classe de N11), todas explicadas. Nenhuma viva aponta lacuna do detector novo.
+    git status vazio depois de cada grupo de execuções.
+  julgamento_n11: >-
+    Aceitável, sem achado bloqueante nem linha de plano. O G1 só roda sobre o yml real, que é verde, então nenhuma das
+    suas asserções é morta pela suíte se for apagada. A Q9 mostra isso com a (iv) da REL-FIX-010 (2/2). Desde a
+    REL-FIX-010, quem prova as asserções do G1 são as mutações em cópia do yml (M1 a M10), e a X12 faz esse papel para
+    a asserção nova (exit 1 com a cabeça, 2/2 com N11). Matar N11 na suíte pediria rodar o G1 sobre amostras, e o
+    desenho do G1 mudaria fora do pedido da B-35. O que importa para a regressão (detector, recusa e mensagem) está no
+    G2, e as mutações dessas partes morrem. Registrado como INFO-RF17-03.
+
+adversarial:
+  objetivo: 'Grupo novo que capture @playwright/test e passe 2/2, YAML válido para o PyYAML (qa-b35/06-adversarial.txt).'
+  dentro_do_escopo: >-
+    Nenhuma burla viva. Linha de 6 espaços com identificador válido no bloco groups: do npm de /web: ou é lida como
+    nome, e então o corpo é analisado e o grupo que captura morre em (iv) (X10, X11, X22, E1, A9 nome entre aspas com
+    dependency-type "development", A11 applies-to, A12 nome "."), ou é recusada (X12, E2, E3, E11, E15, E16, E4, E5).
+    Tab depois dos dois-pontos (A8) é YAML inválido e morre em (iv).
+  fora_do_escopo:
+    - { id: A1, variante: 'dev-all: com dependency-type development e patterns: ["*"] # todos', teste: 'VIVA 2/2', oraculo: 'captura [dev-all]', na_base_6d059a8: 'VIVA 2/2', classe: 'corpo (8 espaços): listValue lê o item como "*"] #, que não casa (TEST-RF17-01)' }
+    - { id: A2, variante: 'patterns em bloco com item - "*" # todos', teste: 'VIVA 2/2', oraculo: 'captura [dev-all]', na_base_6d059a8: 'VIVA 2/2', classe: 'corpo (10 espaços): item lido como "*" # todos (TEST-RF17-01)' }
+    - { id: A3, variante: 'patterns: ["*", "x / dependency-type: production / y"] (escalar entre aspas em 3 linhas)', teste: 'VIVA 2/2', oraculo: 'captura [dev-all]', na_base_6d059a8: 'VIVA 2/2', classe: 'corpo: scalar() vê dependency-type production dentro do escalar (TEST-RF17-01)' }
+    - { id: A4, variante: 'corpo do grupo em fluxo de várias linhas com 8 espaços: {dependency-type: development, / patterns: ["*"]}', teste: 'VIVA 2/2', oraculo: 'captura [dev-all]', na_base_6d059a8: 'VIVA 2/2', classe: 'corpo: patterns lido como "*"]} (TEST-RF17-01)' }
+    - { id: A5, variante: '6 espaços + NBSP + dev-all: (no fim e como primeira linha, A5b)', teste: 'VIVA 2/2', oraculo: 'captura ["\xa0dev-all"]', classe: 'identificador inválido pela documentação (não começa por letra), mesma classe de X10b/X10c; NBSP casa \s no JS (INFO-RF17-01)' }
+    - { id: A7, variante: 'dependency-type production e development duplicados no grupo', teste: 'VIVA 2/2', oraculo: 'captura (PyYAML fica com a última)', classe: 'chave duplicada (INFO-RF10-02)' }
+    - { id: A13, variante: 'patterns ["@Playwright/*"]', teste: 'passa', oraculo: 'não captura (regra sensível a caixa)', classe: 'não conferido como o Dependabot compara caixa' }
+  conclusao: >-
+    O escopo da B-35 (linha de 6 espaços) está fechado por execução. As burlas vivas estão no corpo do grupo
+    (dependency-type e patterns lidos por regex em 8 e 10 espaços). Já passavam no teste de 6d059a8
+    (qa-b35/07-adversarial-na-base.txt), então não são regressão desta story. A1 e A2 são o estilo mais comum de YAML
+    (comentário no fim da linha). Ficam como TEST-RF17-01, com linha nova proposta.
+
+deviations_of_dev:
+  a_tabela_unica: >-
+    Aceito, mesma força. Comparadas com git show 6d059a8:…: as 6 amostras antigas têm o mesmo rótulo, o mesmo texto
+    (a amostra 3 hoje usa a constante excluded, que expande para a mesma string, e a 6 usa prod, igual ao literal
+    antigo) e o mesmo capturing esperado; só ganharam unrecognized []. Um deepEqual sobre [{label, capturing,
+    unrecognized}] compara cada amostra por igualdade exata, inclusive ordem e quantidade. Apagar uma amostra da tabela
+    passa (Q8), como no laço de antes. Diferença só de leitura: o node resume no diff as amostras iguais ("Skipped
+    lines"), mas mostra todas as que divergem (visto em N1 a N9).
+  b_corpo_de_grupo_recusado: >-
+    Aceito. As linhas de 8 espaços ou mais de um grupo recusado continuam indo para o grupo anterior, e a asserção nova
+    vem antes de (ii) a (v), então qualquer recusa já falha o G1 antes que o corpo mal atribuído afete o veredito. Não
+    abre burla: nenhuma variante recusada passou. Nas amostras do G2 com recusa e sem corpo isso não interfere.
+  c_contagem: >-
+    Aceito. npm test 1174 (pass 1174), igual à contagem de 6d059a8 informada pelo @dev e pelo gate da LAB-FIX-011.
+    Conferido que o arquivo tem 2 test(...) em 6d059a8 e na cabeça. As amostras novas são linhas da tabela do G2, não
+    testes novos. Não rodei npm test em 6d059a8.
+
+gates_run_by_qa:
+  lint: 'npm run lint (raiz do worktree, cabeça 286f861): exit 0 (qa-b35/09-lint.txt).'
+  typecheck: 'npm run typecheck: exit 0 (qa-b35/10-typecheck.txt).'
+  test: >-
+    npm test: exit 0, tests 1174, pass 1174, fail 0, cancelled 0, skipped 0, todo 0; "Piso de cobertura: OK.";
+    guardrails-sem-import (AC6) verde (qa-b35/11-npm-test.txt).
+  check_migrations: 'npm run check:migrations: exit 0, "Migration integrity PASS: 45 active file(s)" (qa-b35/12-check-migrations.txt).'
+  git_status_final: 'Vazio depois do gate local e de todas as mutações; .github/dependabot.yml sem diff contra 6d059a8.'
+
+ac_trace:
+  AC1: 'ATENDIDO. groupsOf separa em unrecognized toda linha ^ {6}\S que não casa GROUP_NAME, inclusive a primeira do bloco (amostra "fluxo como primeiro grupo"; N2 morta). Comentários saem antes (N9 morta). Só 6 espaços (E7, E10 fora, D2).'
+  AC2: 'ATENDIDO. nome:, "nome":, ''nome'': e nomes com | lidos, sem aspas em Group.name (X10, E1, X22; N3 a N5 e F-nome-com-aspas mortas); aspas desencontradas e texto depois dos dois-pontos recusados (N6, N7, Q5 mortas).'
+  AC3: 'ATENDIDO. Asserção nova entre (i) e (ii) (V-N12 discrimina); mensagem com arquivo, "forma de grupo não reconhecida", linha e conserto (X12); (i) a (v) sem mudança de texto.'
+  AC4: 'ATENDIDO. X10, X11, X12 e X22 (e X11b, X12b) morrem no G1, com G2 verde, na asserção prevista; mensagens em burlas.casos.'
+  AC5: 'ATENDIDO. 12 amostras novas em memória com sample()/analyze(); as 6 antigas com unrecognized []; mensagem de função pura conferida no G2 (arquivo, "forma de grupo não reconhecida", linha e "Conserto"; N10a, N10b, Q7 mortas).'
+  AC6: 'ATENDIDO. M1 a M12 mortas no mesmo lugar da REL-FIX-010 (mutations.obrigatorias_rel_fix_010).'
+  AC7: 'ATENDIDO. git diff do yml vazio; arquivo de teste 2/2, 2 test(...), sem skip/only/todo.'
+  AC8: 'ATENDIDO. lint, typecheck, test 1174/1174 com piso de cobertura OK, check:migrations PASS.'
+  AC9: 'ATENDIDO. Diff só com o teste, a story e este gate; cabeçalho com uma frase a mais (linha 13); imports iguais; sem auxiliar.'
+
+issues:
+  - id: TEST-RF17-01
+    severity: low
+    category: tests
+    owner: '@dev'
+    blocking: false
+    status: open
+    description: >-
+      Fora do escopo da B-35 e já presente em 6d059a8, sem regressão desta story. O leitor do corpo do grupo (scalar e
+      listValue, 8 e 10 espaços) aceita como verde quatro formas de YAML válido em que um grupo novo, com nome
+      reconhecido, captura @playwright/test (oráculo PyYAML mais a regra documentada). A1: patterns: ["*"] # todos.
+      O item é lido como "*"] #, que não casa. A2: item de bloco - "*" # todos. A3: escalar entre aspas em várias
+      linhas com uma linha dependency-type: production, que scalar() toma pela chave. A4: corpo do grupo em fluxo de
+      várias linhas com 8 espaços. Nas quatro, a execução dá 2/2, na cabeça e em 6d059a8. A1 e A2 usam o estilo mais
+      comum (comentário no fim da linha). Para B-13, o efeito seria o mesmo do TEST-RF10-01: PR agrupado com
+      @playwright/test e o guardrail da imagem vermelho no CI.
+    recommendation: >-
+      Linha nova no plano, sem segurar este merge. Aplicar ao corpo a mesma regra de falha fechada: no corpo de grupo
+      lido, recusar linha de 8 espaços que não seja chave: valor escalar simples ou chave: sozinha, e item de 10
+      espaços que não seja - valor, com a mensagem de forma não reconhecida. Recusar também texto depois do ] em lista
+      em fluxo e # depois de valor em patterns, dependency-type e exclude-patterns. Amostras do G2: A1 a A4 e um
+      controle (comentário de linha inteira no corpo continua aceito).
+  - id: INFO-RF17-01
+    severity: info
+    category: tests
+    owner: '@dev'
+    blocking: false
+    status: accepted
+    description: >-
+      6 espaços seguidos de NBSP e de um nome (A5, A5b) passam 2/2. NBSP casa \s no JS, então a linha não é ^ {6}\S nem
+      nome. Ela vira corpo do grupo anterior, ou é descartada se vem primeiro. Para o PyYAML, é a chave "\xa0dev-all",
+      que captura. Pela documentação ("must start and end with a letter"), o Dependabot recusa o nome: é erro de
+      configuração, não falso verde de agrupamento, a mesma classe de X10b e X10c da REL-FIX-010.
+    recommendation: 'Nenhuma ação aqui. Se a TEST-RF17-01 for tratada, trocar \S por [^ ] na regra da recusa custa um caractere e fecha o caso.'
+  - id: INFO-RF17-02
+    severity: info
+    category: tests
+    owner: '@dev'
+    blocking: false
+    status: accepted
+    description: >-
+      Nas burlas lidas (X10, X11, X11b, X22), a mensagem de (iv) nomeia o grupo certo, mas o FIX fixo da REL-FIX-010
+      manda pôr a exclusão em development-minor-patch, que já a tem. Desde a REL-FIX-010 é assim para M5, e a AC4
+      desta story aceita "(iv) … mais FIX".
+    recommendation: 'Para quem reabrir o arquivo: no FIX, dizer "no grupo acusado" (ou acrescentar exclude-patterns ao grupo acusado, ou torná-lo production).'
+  - id: INFO-RF17-03
+    severity: info
+    category: tests
+    owner: '@qa'
+    blocking: false
+    status: accepted
+    description: >-
+      N11 (tirar do G1 a asserção nova) sobrevive na suíte, como a story previa. É propriedade do desenho G1/G2: a Q9
+      (tirar a (iv) da REL-FIX-010) também sobrevive. A prova da asserção é a X12 em cópia do yml (exit 1 com a cabeça;
+      2/2 com N11).
+    recommendation: 'Nenhuma ação (ver mutations.julgamento_n11).'
+
+conditions:
+  - id: COND-RF17-01
+    texto: >-
+      CI do PR verde na primeira tentativa, sem teste instável nem repetido, com o "Quality Gates" mostrando "Piso de
+      cobertura: OK." e REL-FIX-010 AC3 G1 e G2 ok no npm test. A conferência é do @devops ao abrir o PR. Se algum job
+      falhar ou precisar de nova tentativa, o merge espera e o @qa reavalia.
+
+seven_checks:
+  1_requisitos: 'OK. AC1 a AC9 com evidência própria (ac_trace); critério da B-35 cumprido por execução.'
+  2_padroes: 'OK. Cabeçalho e imports dos guardrails intactos; mensagem de função pura; regra pequena dentro de groupsOf, sem auxiliar (D4).'
+  3_testes: 'OK. Vermelho pelo motivo certo e verde refeitos; 6 burlas mortas; M1 a M12, N1 a N10 mortas; V-N12 discrimina; vivas explicadas (N11, Q4, Q8, Q9). TEST-RF17-01 (low) é anterior e fora do escopo.'
+  4_regressoes: 'OK. npm test 1174/1174; dependabot.yml sem diff e 2/2; amostras antigas do G2 com o mesmo texto e esperado.'
+  5_desempenho: 'N/A. Arquivo de teste pequeno (2 casos, poucos ms).'
+  6_seguranca: 'OK. Só teste e docs; sem segredo, credencial nem dado pessoal; mutações em cópia, restauradas.'
+  7_documentacao: 'OK. Story com Dev Agent Record, File List e Change Log; números do @dev batem com os do @qa (1174, 45 migrations, mensagens das burlas).'
+
+closure_proposals:
+  nota: >-
+    Texto para o orquestrador colar no gate da REL-FIX-010, no item TEST-RF10-01, DEPOIS do merge, trocando <pr>,
+    <sha> e <run>. O @qa NÃO editou o gate de origem.
+  gate_REL-FIX-010:
+    arquivo: 'docs/qa/gates/REL-FIX-010-imagem-do-playwright-no-ci-acompanha-o-pacote.yml'
+    item: 'issues[TEST-RF10-01]'
+    anotacao_fechamento: >-
+      Fechado pela REL-FIX-017 (item B-35, PR <pr>, merge <sha>, CI do PR run <run>; gate
+      docs/qa/gates/REL-FIX-017-groups-of-recusa-forma-de-grupo-nao-reconhecida-no-dependabot.yml, PASS). groupsOf lê
+      nomes sem aspas, entre aspas duplas ou simples em par e com "|" ([\w.|-]), e recusa toda linha de 6 espaços do
+      bloco groups: de /web que não seja nome reconhecido, com a falha "forma de grupo não reconhecida", a linha e o
+      conserto. X10, X11 e X22 morrem em G1 (iv) com o grupo e o FIX; X12 morre na asserção nova com a linha e o
+      conserto; as quatro são amostras do G2. M1 a M12 seguem mortas. dependabot.yml sem diff, 2/2. Resíduo fora do
+      recorte (corpo do grupo em 8 e 10 espaços, anterior a esta correção): TEST-RF17-01, em linha própria do plano.
+    status_sugerido: 'resolved'
+
+proposed_plan_line:
+  nota: 'Para o orquestrador decidir; o @qa não edita o plano.'
+  texto: >-
+    B-xx | Guardrail do dependabot.yml: o corpo do grupo recusa forma não reconhecida (TEST-RF17-01, low, do gate da
+    REL-FIX-017). Comentário no fim da linha de patterns, ou do item, escalar entre aspas em várias linhas e corpo em
+    fluxo de várias linhas passam 2/2 com um grupo que captura @playwright/test (A1 a A4, por execução, já presentes
+    antes da B-35) | @dev, @qa | B-35 mesclada | 0,25 d | A1 a A4 morrem no G1 com a linha e o conserto e entram como
+    amostras do G2; M1 a M12 e N1 a N10 continuam mortas; dependabot.yml atual 2/2; lint, typecheck e test verdes.
+
+not_executed:
+  - 'CI do PR: sem push nem PR (COND-RF17-01).'
+  - 'Comportamento real do Dependabot (nomes inválidos, NBSP, chave duplicada, comparação de caixa em patterns): só documentação e PyYAML; resíduo da B-13.'
+  - 'npm test em 6d059a8: não rodado; a contagem de base (1174) vem do @dev e do gate da LAB-FIX-011, e a contagem de test(...) do arquivo foi conferida (2 e 2).'
+  - 'Documentação oficial do Dependabot: não relida nesta rodada; regra tomada do gate da REL-FIX-010.'
+  - 'CodeRabbit: CLI só no WSL do dono, indisponível neste ambiente Linux. Diagnóstico SYNAPSE e checklist-runner: fora da missão de gate; não executados.'
+
+next_steps:
+  - '@devops: abrir o PR só da B-35 e conferir COND-RF17-01.'
+  - 'Orquestrador: depois do merge, Status → Done, linha B-35 pela versão "Concluída" da story, anotação de closure_proposals no gate da REL-FIX-010 e decidir a linha de proposed_plan_line (TEST-RF17-01).'

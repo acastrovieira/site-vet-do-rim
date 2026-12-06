@@ -8,7 +8,7 @@ import { dirname, resolve } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 
-import { formatIdadePaciente } from '../../src/lib/forms/paciente-form.ts'
+import { formatIdadePaciente, formatResumoPet } from '../../src/lib/forms/paciente-form.ts'
 
 const webRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 
@@ -110,6 +110,32 @@ test('idade: o formatador dá o texto do inline antigo da página do paciente, s
   assert.strictEqual(diferentes, 32)
 })
 
+// QA loop, iteração 2 (TEST-LF4-01): a linha de resumo do cartão da ficha do tutor sai de
+// `formatResumoPet`, testada com o texto exibido inteiro (esperados escritos à mão).
+const LINHAS_DO_CARTAO: ReadonlyArray<readonly [string, string, string | null, Idade, Idade, string]> = [
+  ['filhote, 0 ano', 'cão', 'SRD', 0, 4, 'cão · SRD · 4 meses'],
+  ['sem raça', 'gato', null, 1, 1, 'gato · 1 ano e 1 mês'],
+  ['sem idade', 'cão', 'SRD', null, null, 'cão · SRD'],
+  ['sem raça e sem idade', 'cão', null, null, null, 'cão'],
+  ['anos e meses', 'cão', 'SRD', 3, 5, 'cão · SRD · 3 anos e 5 meses'],
+  ['raça vazia conta como ausente', 'cão', '', 1, 0, 'cão · 1 ano'],
+  ['0 ano e 0 mês: nada depois da raça', 'cão', 'SRD', 0, 0, 'cão · SRD'],
+]
+
+for (const [nome, especie, raca, anos, meses, esperado] of LINHAS_DO_CARTAO) {
+  test(`cartão do pet: ${nome} → ${JSON.stringify(esperado)}`, () => {
+    assert.strictEqual(
+      formatResumoPet({ especie, raca, idade: formatIdadePaciente(anos, meses) }),
+      esperado,
+    )
+  })
+}
+
+test('cartão do pet: a idade entra como texto, sem filtro próprio', () => {
+  assert.strictEqual(formatResumoPet({ especie: 'cão', raca: 'SRD', idade: '4 meses' }), 'cão · SRD · 4 meses')
+  assert.strictEqual(formatResumoPet({ especie: 'cão', raca: null, idade: null }), 'cão')
+})
+
 const IMPORT_FORMATADOR = /import \{[^}]*\bformatIdadePaciente\b[^}]*\} from '@\/lib\/forms\/paciente-form'/
 const tutorPage = () => readFileSync(resolve(webRoot, 'src/app/lab/tutores/[id]/page.tsx'), 'utf8')
 const pacientePage = () => readFileSync(resolve(webRoot, 'src/app/lab/pacientes/[petId]/page.tsx'), 'utf8')
@@ -118,6 +144,22 @@ test('guardrail: a ficha do tutor importa e usa formatIdadePaciente com anos e m
   const source = tutorPage()
   assert.ok(IMPORT_FORMATADOR.test(source), 'import de formatIdadePaciente de @/lib/forms/paciente-form')
   assert.ok(source.includes('formatIdadePaciente(pet.idade_anos, pet.idade_meses)'))
+})
+
+// O `<p>` do resumo do cartão contém só a chamada, sem condição em volta (QA-8: `!!pet.idade_anos &&`
+// traria de volta o filhote sumido) e sem montagem local da idade (QA-6: `idadeTexto`).
+const LINHA_DO_CARTAO =
+  /<p className="[^"]*\bcapitalize\b[^"]*">\s*\{formatResumoPet\(\{ especie: pet\.especie, raca: pet\.raca, idade: formatIdadePaciente\(pet\.idade_anos, pet\.idade_meses\) \}\)\}\s*<\/p>/
+
+test('guardrail: a linha do cartão da ficha do tutor é só formatResumoPet, sem condição sobre a idade', () => {
+  const source = tutorPage()
+  assert.ok(/import \{[^}]*\bformatResumoPet\b[^}]*\} from '@\/lib\/forms\/paciente-form'/.test(source), 'import de formatResumoPet')
+  assert.ok(LINHA_DO_CARTAO.test(source), 'linha do cartão: <p ...capitalize>{formatResumoPet({ especie: pet.especie, raca: pet.raca, idade: formatIdadePaciente(pet.idade_anos, pet.idade_meses) })}</p>')
+  assert.strictEqual(source.split('formatResumoPet(').length - 1, 1, 'uma chamada de formatResumoPet')
+  assert.strictEqual(source.split('formatIdadePaciente(').length - 1, 1, 'uma chamada de formatIdadePaciente')
+  assert.ok(!source.includes('idadeTexto'), 'sem montagem local da idade')
+  assert.ok(!/pet\.idade_anos\s*(&&|\?|\|\|)/.test(source), 'sem condição sobre pet.idade_anos')
+  assert.ok(!/pet\.idade_meses\s*(&&|\?|\|\|)/.test(source), 'sem condição sobre pet.idade_meses')
 })
 
 test('guardrail: a ficha do tutor lê idade_meses e não usa mais a expressão antiga', () => {

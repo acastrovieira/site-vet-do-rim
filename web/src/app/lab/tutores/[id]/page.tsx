@@ -7,7 +7,7 @@ import {
 } from '@/lib/server-query-safety'
 import { TutorPetActions } from './TutorPetActions'
 import { ListPagination } from '@/components/lab/ListPagination'
-import { formatIdadePaciente, formatPesoKg } from '@/lib/forms/paciente-form'
+import { formatIdadePaciente, formatPesoKg, formatResumoPet } from '@/lib/forms/paciente-form'
 import { isUuid } from '@/lib/identifiers'
 import { listPageRange, parseListPage } from '@/lib/list-pagination'
 import { requireLabClinicContext } from '@/lib/server-lab-context'
@@ -33,11 +33,6 @@ const ESPECIE_EMOJI: Record<string, string> = {
 }
 
 const PAGE_SIZE = 24
-
-/** Trecho da idade na linha do cartão (LAB-FIX-004): " · 4 meses", ou nada sem idade. */
-function idadeTexto(idade: string | null): string {
-  return idade ? ` · ${idade}` : ''
-}
 
 export default async function TutorDetailPage({
   params,
@@ -202,7 +197,7 @@ export default async function TutorDetailPage({
                       {pet.nome}
                     </Link>
                     <p className="text-xs text-slate-400 dark:text-science-400 capitalize">
-                      {pet.especie}{pet.raca ? ` · ${pet.raca}` : ''}{idadeTexto(formatIdadePaciente(pet.idade_anos, pet.idade_meses))}
+                      {formatResumoPet({ especie: pet.especie, raca: pet.raca, idade: formatIdadePaciente(pet.idade_anos, pet.idade_meses) })}
                     </p>
                     {pet.peso_atual && (
                       <p className="text-xs text-slate-500 dark:text-science-200 mt-0.5">{formatPesoKg(pet.peso_atual)} kg</p>

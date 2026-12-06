@@ -58,6 +58,19 @@ export function formatIdadePaciente(
   return partes.length > 0 ? partes.join(' e ') : null
 }
 
+/**
+ * Linha de resumo do cartão do pet na ficha do tutor (LAB-FIX-004, TEST-LF4-01): espécie, raça se
+ * houver e idade se houver, separadas por " · " ("cão · SRD · 4 meses", "gato · 1 ano e 1 mês").
+ * `idade` é o texto de `formatIdadePaciente`; raça nula ou vazia não entra.
+ */
+export function formatResumoPet({ especie, raca, idade }: {
+  especie: string
+  raca: string | null
+  idade: string | null
+}): string {
+  return `${especie}${raca ? ` · ${raca}` : ''}${idade ? ` · ${idade}` : ''}`
+}
+
 // Leitura da idade (LAB-FIX-002, CLIN-009). Os campos eram `input type="number"` lidos com
 // `raw ? Number(raw) : null`: no Chrome, "1,5" digitado em anos virava 15 (a vírgula some) e
 // era gravado sem aviso; "1e1" virava 10, "0x1" virava 1 e "1,5" fora do Chrome virava `NaN`,

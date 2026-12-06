@@ -6,7 +6,7 @@ import { TutorPetActions } from '@/app/lab/tutores/[id]/TutorPetActions'
 import { LabEvolutionTable } from '@/components/lab/LabEvolutionTable'
 import { ManualExamForm } from '@/components/lab/ManualExamForm'
 import { isLaudoInEvolution, type ResultadoIA } from '@/lib/lab/transform-laudo-data'
-import { formatPesoKg } from '@/lib/forms/paciente-form'
+import { formatIdadePaciente, formatPesoKg } from '@/lib/forms/paciente-form'
 import { isUuid } from '@/lib/identifiers'
 import {
   assertServerQuerySucceeded,
@@ -198,10 +198,7 @@ export default async function PacienteDetailPage({ params }: Props) {
 
   const statusInfo = STATUS_LABELS[pet.status_paciente] ?? { label: pet.status_paciente, color: 'bg-slate-100 text-slate-500 dark:bg-white/10 dark:text-science-200' }
 
-  const idadeStr = [
-    pet.idade_anos ? `${pet.idade_anos} ano${pet.idade_anos !== 1 ? 's' : ''}` : null,
-    pet.idade_meses ? `${pet.idade_meses} mês${pet.idade_meses !== 1 ? 'es' : ''}` : null,
-  ].filter(Boolean).join(' e ') || null
+  const idadeStr = formatIdadePaciente(pet.idade_anos, pet.idade_meses)
 
   return (
     <div className="space-y-6">

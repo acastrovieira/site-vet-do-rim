@@ -42,6 +42,22 @@ export function formatPesoKg(peso: number): string {
   return peso.toLocaleString('pt-BR', { maximumFractionDigits: PESO_PACIENTE.casas })
 }
 
+/**
+ * Idade para exibição (LAB-FIX-004): "4 meses", "1 ano", "3 anos e 5 meses"; `null` quando não
+ * há nada a mostrar. Parte nula, indefinida ou 0 não aparece (mesmo teste de valor verdadeiro do
+ * inline antigo da página do paciente); singular só para 1. Só exibição: valor fora da faixa do
+ * cadastro sai como está, sem validar, converter meses em anos nem arredondar.
+ */
+export function formatIdadePaciente(
+  anos: number | null | undefined,
+  meses: number | null | undefined,
+): string | null {
+  const partes: string[] = []
+  if (anos) partes.push(`${anos} ${anos === 1 ? 'ano' : 'anos'}`)
+  if (meses) partes.push(`${meses} ${meses === 1 ? 'mês' : 'meses'}`)
+  return partes.length > 0 ? partes.join(' e ') : null
+}
+
 // Leitura da idade (LAB-FIX-002, CLIN-009). Os campos eram `input type="number"` lidos com
 // `raw ? Number(raw) : null`: no Chrome, "1,5" digitado em anos virava 15 (a vírgula some) e
 // era gravado sem aviso; "1e1" virava 10, "0x1" virava 1 e "1,5" fora do Chrome virava `NaN`,

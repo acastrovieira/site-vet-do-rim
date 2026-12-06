@@ -1,0 +1,241 @@
+schema: 1
+storyId: REL-FIX-012
+story: 'REL-FIX-012'
+title: 'IRIS: o quadro de animação pendente repõe, na região de anúncio, o texto de um resultado já invalidado (B-18)'
+verdict: CONCERNS
+gate: CONCERNS
+scope: technical
+iteration: 1
+status_reason: >-
+  CONCERNS, sem bloqueio para o PR: o código está aprovado. A correção faz o que a story pede e nada além (componente
+  +19/-2, spec +141/-0, JSX, textos, regra clínica e contenção intactos). O @qa refez o antes/depois com build de
+  produção própria: AC1 e AC2 falham 10 de 10 antes, na asserção depois da liberação, com o texto do Estágio 2 no
+  Received; os quatro casos passam 10 de 10 depois, 30 de 30 com 1 worker e 30 de 30 com 4 workers. Spec inteiro 3
+  vezes (54 de 54) e os 5 specs que carregam a IRIS (125 de 125) sem falha. 10 mutações do @qa: 5 mortas pelo spec,
+  1 morta só pelos testes antigos (i), 4 vivas, todas equivalentes no comportamento observável ou aceitas pela D2/D3
+  (a, d, e, g/M5) e uma viva da família D3 (j) registrada como low. O caminho "envio inválido depois de válido" foi
+  executado de verdade pela primeira vez (form.reset() por script, sem evento): reproduz o defeito antes e não depois.
+  lint, typecheck e test (1073/1073) verdes. CONCERNS, e não PASS, só porque o AC10(d) (CI do PR: "E2E Public" e os
+  três "E2E Smoke" sem falha nem repetição em teste tocado) não pode ser conferido aqui, e o local usou o
+  chrome-headless-shell 1243, não a imagem do CI nem Firefox/WebKit.
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-06T18:32:00Z'
+base: 2c8eed0
+head: f348e7a
+branch: 'local/b18 (worktree descartável, não enviada)'
+commits_reviewed: >-
+  99c1919 (spec: bloco REL-FIX-012 com 4 casos e a retenção de quadro), 47ca187 (IRISStagingModel.tsx: liveFrameRef,
+  cancelPendingLiveFrame, useEffect de limpeza, cancelamento em invalidateResult e no reenvio), f348e7a (só a story).
+story_status_transition: >-
+  [AUTO-DECISION] Status (InReview) e checkboxes não alterados: a missão limita o @qa à seção "QA Results" (motivo:
+  instrução explícita). CONCERNS permite InReview -> Done depois do AC10(d) conferido no CI do PR.
+
+environment:
+  worktree: '/tmp/claude-0/s/414586641564/scratchpad/wt-b18 (local/b18), web/node_modules do worktree.'
+  navegador: >-
+    Chromium chrome-headless-shell build 1243 por executablePath
+    (/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell); Playwright
+    1.61.1 pede o 1228, ausente; nenhum playwright install.
+  config: >-
+    Config descartável do @qa fora do repositório
+    (/tmp/claude-0/s/414586641564/scratchpad/qa-b18-gate/playwright.qa-b18.config.ts): timeout 30 s, expect 10 s,
+    retries 0, projeto chromium (Desktop Chrome), sem webServer. Servidor de produção subido à mão pelo @qa na porta
+    3318 (next start depois de npm run build com NEXT_PUBLIC_SUPABASE_URL de exemplo), PID registrado e derrubado ao
+    fim de cada rodada; nenhum processo next ou navegador ficou de pé (contagem 0 ao fim).
+  antes_depois: >-
+    Antes: só IRISStagingModel.tsx trocado por git show 2c8eed0:... (spec do HEAD), build própria; depois: git checkout
+    do arquivo e nova build. git status --short vazio depois de cada passo e ao fim.
+  evidencias: '/tmp/claude-0/s/414586641564/scratchpad/qa-b18-gate/ (logs, sonda probe/qa-b18-gate.spec.ts, probe-results.jsonl, mutate.py, run-mut.sh, srv.sh).'
+
+gates_rerun_by_qa:
+  lint: 'npm run lint (raiz): exit 0, 0 avisos no log; npx eslint --max-warnings=0 no componente e no spec: exit 0 (react-hooks/exhaustive-deps ativo como warn, react-hooks/refs como error).'
+  typecheck: 'npm run typecheck (raiz): exit 0.'
+  test: 'npm test (raiz): tests 1073, pass 1073, fail 0, cancelled 0, skipped 0, todo 0; "Piso de cobertura: OK."'
+  guardrails_fonte: >-
+    Verdes sem edição (linhas no log do npm test): ITER-005 AC16 (síncrona, sem setTimeout), ITER-005 AC20 (sessão e
+    aviso literal), ITER-005 AC11 (região viva fora do condicional), AC21 (campos do motor), CLIN-009, AC5 (selos do
+    IRIS). git diff 2c8eed0 --quiet -- web/tests/unit web/tests/coverage-floor.json web/playwright.config.ts
+    web/tests/e2e-groups.json web/src/lib web/src/app → exit 0.
+
+code_review:
+  escopo: >-
+    git diff --name-only 2c8eed0 → só IRISStagingModel.tsx (+19/-2), iris-unificada.spec.ts (+141/-0) e a story.
+    Nenhuma linha removida do spec (corpos de CLIN-007 e AC11/AC16 intactos). grep no diff por role=|aria-|<p|
+    STAGE_META|PROT_META|BP_META|className → vazio: JSX, região viva, cartão, textos e regras inalterados.
+  componente_linha_a_linha: >-
+    useEffect entra no import existente de 'react' (sem especificador novo). liveFrameRef useRef<number|null>.
+    cancelPendingLiveFrame() cancela e zera só se houver id. invalidateResult() chama o cancelamento antes de
+    setView/setLiveText (ponto único dos três chamadores). No envio válido: cancela, esvazia, agenda o quadro guardando
+    o id; o callback zera o ref antes de setLiveText. Sem setTimeout.
+  useEffect_limpeza: >-
+    useEffect(() => cancelPendingLiveFrame, []): a função capturada no primeiro render só lê e escreve
+    liveFrameRef.current, e o objeto do ref é o mesmo em todos os renders; logo a closure velha age sobre o quadro
+    atual. A forma é estável o bastante. exhaustive-deps não reclama (eslint --max-warnings=0 exit 0) porque a
+    função não é dependência lida dentro do corpo do efeito, é o próprio valor de retorno.
+  strict_mode: >-
+    Em desenvolvimento (App Router, Strict Mode ligado por padrão; next.config.ts sem reactStrictMode, lido) o
+    efeito monta, limpa e monta de novo na montagem, antes de qualquer envio: o ref é null e a limpeza não faz nada.
+    Não há cenário real de perda de anúncio por isso; perda só haveria se a limpeza rodasse depois de um envio,
+    o que acontece em desmonte de verdade (desejado) ou em Fast Refresh (só desenvolvimento). Executado em next dev
+    na porta 3318: REL-FIX-012, CLIN-007 e AC11/AC16 com --repeat-each=3 → 18 de 18; sonda 4 de 4. A mutação (h),
+    efeito sem lista de dependências (limpa a cada render), mostra o risco que o [] evita: AC4, AC5, CLIN-007 e
+    AC11/AC16 falham com a região vazia.
+
+ac6_antes_depois_by_qa:
+  comando: >-
+    (em web/) npx playwright test -c /tmp/claude-0/s/414586641564/scratchpad/qa-b18-gate/playwright.qa-b18.config.ts
+    iris-unificada.spec.ts -g "REL-FIX-012" --repeat-each=10 --retries=0 --workers=1
+  antes: >-
+    "Running 40 tests using 1 worker", 20 failed, 20 passed (4.2m). AC1 10 falhas, AC2 10 falhas, AC4 10 ok, AC5 10
+    ok. As 20 falhas: "Error: região de anúncio depois da liberação do quadro" (iris-unificada.spec.ts:453 no AC1 e :465
+    no AC2), Received "Estágio 2 — DRC Leve, via creatinina. O resultado precisa ser confirmado pelo
+    médico-veterinário." em 20 de 20. Nenhuma falha em seletor, título, asserção de depois da edição ou tempo.
+    (antes-repeat10.log)
+  depois: '"Running 40 tests using 1 worker", 40 passed (29.1s); 10 de 10 em cada caso. (depois-repeat10.log)'
+
+ac7_mecanismo:
+  ids_e_cancelamento: >-
+    Lido: ids únicos a partir de 1 000 000 001 (faixa própria), cancelAnimationFrame substituto faz held.delete(id) e
+    delega ao nativo nos demais. Retenção começa desligada e é ligada por page.evaluate antes do envio.
+  espera: 'expect.poll do contador ran === released e dois requestAnimationFrame reais encadeados. Sem tempo fixo.'
+  proibidos: >-
+    git diff 2c8eed0 -- web/tests/e2e/iris-unificada.spec.ts | grep -nE
+    "^[+-].*(waitForTimeout|setTimeout|\.skip|\.only|\.fixme|test\.setTimeout|retries|timeout)" → nenhuma linha (exit 1).
+  escopo_addInitScript: >-
+    installFrameHold é chamada só dentro dos casos AC1, AC2, AC4 e AC5 (por submitStage2WithHeldFrame ou no corpo),
+    nunca no beforeEach. addInitScript é por página, e o fixture page do Playwright é novo a cada teste. Executado:
+    teste temporário "QA-LEAK" inserido no bloco (entre AC4 e AC5, depois revertido) que, sem installFrameHold,
+    confere ausência de __irisFrameHold e requestAnimationFrame/cancelAnimationFrame nativos; --repeat-each=5
+    --workers=1 → 25 de 25, o QA-LEAK rodou 5 vezes logo depois de um caso com retenção no mesmo worker.
+  workers_do_ci: >-
+    Lido: .github/workflows/ci.yml:356 roda "node scripts/run-e2e-group.mjs public --workers=1" (E2E Public) e :446
+    os smokes com --workers=1; CI com retries 2 (web/playwright.config.ts:41).
+
+repeticoes_by_qa:
+  servidor: 'produção (next start), porta 3318, build de 47ca187 (HEAD f348e7a)'
+  novos_r10_w1: '40 de 40 (depois-repeat10.log)'
+  novos_r30_w1: '"Running 120 tests using 1 worker", 120 passed (1.6m); 30 de 30 por caso (depois-repeat30-w1.log)'
+  novos_r30_w4: '"Running 120 tests using 4 workers", 120 passed (50.2s); 30 de 30 por caso (depois-repeat30-w4.log)'
+  novos_com_leak: '20 de 20 dos casos novos dentro da rodada QA-LEAK (leak.log)'
+  spec_inteiro_x3: '3 rodadas de "Running 18 tests using 1 worker" → 18 passed cada (spec-inteiro-r1..r3.log)'
+  specs_que_carregam_a_iris: >-
+    tools-functional, accessibility-keyboard, accessibility-axe, public-smoke, public-flows, uma vez, --workers=1:
+    "Running 125 tests using 1 worker", 125 passed (1.6m) (specs-iris.log)
+  cross_browser_smoke_chromium: '"primary public navigation reaches a live tool" só no Chromium desktop: 1 passed. Tablet, Firefox e WebKit não executados.'
+  taxa_observada: >-
+    Casos novos depois da correção, servidor de produção: 312 execuções (40 + 120 + 120 + 20 + 12 das 3 rodadas do
+    spec), 0 falhas. Arquivo inteiro: 54 execuções em 3 rodadas, 0 falhas (os 42 dos testes antigos incluídos). Mais
+    18 de 18 em next dev. Zero falha em 312 dá, pela regra de 3, limite superior de ~1% por execução (95%); com 1
+    worker no CI e retries 2, a chance de uma repetição nesses 4 casos num PR é baixa, mas não é zero e não foi medida
+    na imagem do CI.
+
+mutacoes_by_qa:
+  metodo: >-
+    qa-b18-gate/mutate.py troca texto exato (confere 1 ocorrência), build de produção nova por mutação, servidor na
+    3318, casos novos --repeat-each=3 --retries=0 --workers=1, spec inteiro uma vez, sonda P1-P3 uma vez; git checkout
+    do componente e git status --short vazio depois de cada uma.
+  a_cancela_depois_de_setLiveText_sem_zerar_ref: >-
+    VIVA (12/12, spec 18/18, sonda 4/4). Equivalente: o quadro não roda no meio do manipulador síncrono, então a ordem
+    em relação ao setLiveText('') não importa; o id velho que fica no ref só gera cancelAnimationFrame de um id já
+    executado, que é nulo. Aceita.
+  b_zera_ref_sem_cancelAnimationFrame: 'MORTA: AC1 3/3 e AC2 3/3 falham em "depois da liberação do quadro" com o Estágio 2 no Received; sonda P1 e P1b falham.'
+  c_cancela_so_na_edicao_de_campo: >-
+    MORTA pelo AC2 (3/3, mesma asserção); AC1 passa. Exige tirar o cancelamento de invalidateResult e duplicá-lo em
+    handleFieldChange, porque os três caminhos passam por invalidateResult. A sonda P1 (ramo if (!input)) também pega.
+  d_callback_sem_zerar_ref: 'VIVA (12/12, 18/18, 4/4). Equivalente pelo mesmo motivo da (a): cancelar um id já executado é nulo. Aceita.'
+  e_sem_useEffect_de_limpeza: 'VIVA (12/12, 18/18, 4/4), como esperado: D2 decidiu sem teste. Aceita.'
+  f_microtarefa_no_lugar_do_quadro: >-
+    MORTA só pelos casos novos: AC1, AC2, AC4, AC5 3/3 falham ("vazia enquanto o quadro está retido" 9 vezes,
+    "esvaziada no envio 1" 3 vezes). Os testes antigos (CLIN-007, AC11/AC16) passam com ela; a sonda registra que a
+    região chega a ficar vazia no DOM entre os dois textos, mas sem quadro entre eles. Os casos novos passam a ser a
+    única trava da garantia "esvazia e repõe no quadro seguinte" da REL-FIX-003.
+  g_M5_sem_cancelamento_no_reenvio: >-
+    VIVA, confirmada (12/12, 18/18, sonda 4/4). Argumento do @dev confere e é mais forte do que ele disse: na sonda P2
+    os dois envios válidos têm textos DIFERENTES (Estágio 2 e depois Estágio 4, valor trocado por script, sem evento) e
+    mesmo assim o MutationObserver registra só ["Estágio 4"], igual ao componente corrigido: os dois callbacks rodam no
+    mesmo quadro e o React aplica os dois setLiveText num único render. Por uso real não há como ter textos diferentes
+    sem onChange (ver resposta ao item 6). Equivalente no DOM; o cancelamento no reenvio fica como higiene. Aceita.
+  h_efeito_sem_lista_de_dependencias: >-
+    MORTA: AC4 e AC5 3/3 falham com Received ""; no spec inteiro também CLIN-007 e AC11/AC16. A limpeza a cada render
+    cancela o quadro legítimo do envio (perda total do anúncio).
+  i_invalidateResult_sem_setLiveText_vazio: >-
+    MORTA só pelos testes antigos (CLIN-007 e AC11/AC16 falham); os casos novos passam, porque com o quadro retido a
+    região já está vazia na hora da edição. Sem achado: a cobertura existe no arquivo.
+  j_ramo_invalido_sem_cancelamento: >-
+    VIVA no spec (12/12, 18/18); morta só pela sonda P1 do @qa (região recebe o Estágio 2 com 0 títulos). Cancelamento
+    tirado de invalidateResult e duplicado em handleFieldChange e selectSpecies. Equivalente para o usuário (D3: ficar
+    inválido exige um onChange, que já cancela), mas é o único ponto em que uma refatoração quebraria o desenho do AC3
+    sem nenhum teste falhar. Ver TEST-RF12-01.
+  resumo: '10 mutações: mortas b, c, f, h (spec novo) e i (testes antigos); vivas a, d (equivalentes), e (D2), g (M5, equivalente), j (D3, low).'
+
+caminho_d3_executado:
+  sonda: >-
+    qa-b18-gate/probe/qa-b18-gate.spec.ts (fora do repositório), mesmo mecanismo de retenção, mais MutationObserver
+    na região viva. P1: envio válido com o quadro retido; document.querySelector('main form').reset() por
+    page.evaluate (sem evento input); confere que o título continua (1, prova de que nenhum onChange rodou) e a
+    creatinina ficou ""; reenvio (ramo if (!input)); liberação.
+  antes: '3 de 3: região viva recebe "Estágio 2…" com 0 títulos (o defeito também existe por esse ramo).'
+  depois: '3 de 3: região vazia, 0 títulos, nenhuma mutação registrada na região.'
+  p1b_roteiro_de_usuario: >-
+    Esvaziar a creatinina com fill('') com o quadro retido: o título some antes do reenvio (0), ou seja, o onChange já
+    rodou invalidateResult; antes da correção falha 3/3 pelo caminho do AC1, depois passa 3/3. Confirma a D3 do @po.
+  conclusao: >-
+    Confirmado por execução: o ramo isolado só é alcançado sem evento (form.reset() ou atribuição de value por
+    script). O formulário não tem botão de reset; colar, autocompletar, desfazer e arrastar texto disparam o evento
+    input (conhecimento de plataforma, não executado aqui). Contraexemplo de uso real: nenhum encontrado.
+
+acessibilidade:
+  regiao_viva: '<p role="status" aria-live="polite" aria-atomic="true" className="sr-only"> sem diff (grep vazio no diff do componente); guardrail ITER-005 AC11 verde.'
+  limite: 'Nenhum leitor de tela real foi usado; o medido é o conteúdo do DOM da região viva.'
+
+issues:
+  - id: REQ-RF12-01
+    severity: medium
+    category: process
+    owner: 'orquestrador / @devops'
+    blocking: false
+    status: open
+    finding: >-
+      AC10(d) não conferido: o CI do PR ("E2E Public" e os três "E2E Smoke") não existe ainda. Pela regra do dono
+      (docs/STATUS.md, 2026-12-06) e pela D5, falha ou repetição em qualquer teste de iris-unificada.spec.ts ou em E2E
+      que carregue a IRIS bloqueia o merge. Local: 312 execuções dos casos novos e 54 do arquivo inteiro sem falha,
+      mas com chrome-headless-shell 1243, não a imagem do CI; tablet, Firefox e WebKit não rodaram.
+    suggested_action: >-
+      Condição para Done, não para abrir o PR: ler os quatro jobs, contar executados/pulados contra a última main e
+      procurar "flaky" no resumo; se houver repetição em teste tocado, não mesclar e voltar ao @qa.
+  - id: TEST-RF12-01
+    severity: low
+    category: tests
+    owner: '@po (decisão) / @dev'
+    blocking: false
+    status: open
+    finding: >-
+      O ramo "envio inválido depois de válido" (if (!input) em handleSubmit) não tem teste permanente (D3). A mutação
+      (j), que move o cancelamento de invalidateResult para os chamadores de edição e de espécie, passa no spec
+      inteiro; só a sonda do @qa com form.reset() a pega. Para o usuário é equivalente (D3 confirmada por execução),
+      então o risco é só de refatoração futura.
+    suggested_action: >-
+      Aceitar como está (registrado) ou, se o @po quiser trava, um guardrail de leitura de fonte que exija
+      cancelPendingLiveFrame() dentro de invalidateResult(), ou um caso E2E com form.reset() declarado como não-uso-real.
+      Nenhuma ação nesta story.
+  - id: TEST-RF12-02
+    severity: info
+    category: tests
+    owner: '—'
+    blocking: false
+    status: closed
+    finding: >-
+      Mutações vivas a, d, e e g (M5) avaliadas e aceitas: a e d são equivalentes (cancelar id já executado é nulo);
+      e é a D2; g é equivalente no DOM mesmo com textos diferentes entre envios, porque os dois callbacks caem no mesmo
+      quadro e o React junta os dois setLiveText. A mutação f (microtarefa) só é pega pelos casos novos: eles também
+      reforçam a garantia da REL-FIX-003.
+    suggested_action: 'Nenhuma.'
+
+not_executed_by_qa:
+  - 'CI do PR (AC10(d)) e qualquer coisa no GitHub.'
+  - 'Projetos chromium-tablet-smoke, firefox-smoke e webkit-smoke (Firefox e WebKit não instalados); canal chrome local.'
+  - 'Leitor de tela real.'
+  - 'Autofill, colar, desfazer e arrastar texto com o quadro retido (afirmação sobre o evento input é conhecimento de plataforma).'
+  - 'Fast Refresh em desenvolvimento com quadro pendente.'
+  - 'CodeRabbit (não disponível neste ambiente).'
+  - 'AC11 (fechamento do plano), tarefa do orquestrador.'

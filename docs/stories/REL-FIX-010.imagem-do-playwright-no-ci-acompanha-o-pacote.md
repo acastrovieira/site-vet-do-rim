@@ -1,6 +1,6 @@
 # REL-FIX-010 — Imagem do Playwright no CI acompanha o pacote: PR do `@playwright/test` isolado do grupo `development-minor-patch`, procedimento manual em runbook e avaliação do Dependabot para `container.image`
 
-**Status:** Ready
+**Status:** InReview
 **Tipo:** configuração de dependências, runbook e guardrail de unidade (SDC) · **Data:** 2026-12-06
 **Origem:** item **B-13** de `docs/plano-conclusao-2026-12.md:73` ("Atualização da imagem do Playwright no CI junto com o pacote: avaliar o ecossistema do Dependabot (ou Renovate) que atualize tag e digest de `container.image` … no mesmo PR do `@playwright/test`; no mínimo, tirar `@playwright/test` do grupo `development-minor-patch` para que o PR dele venha sozinho e não segure o grupo"; `@devops`; depende da `REL-FIX-002`; 0,5 d). Critério do plano: "Uma atualização do Playwright chega num PR que troca pacote, tag e digest juntos com os guardrails verdes, **ou** o procedimento manual está no runbook e o PR do Playwright vem isolado". Esta story cumpre a **segunda** alternativa (D1). Origem do item: decisão C do @po na `REL-FIX-002` (`docs/stories/REL-FIX-002.instalacao-de-navegador-do-ci-com-timeout-retry-e-cache.md`, linha 167 e Riscos, linha 91).
 **Id:** `REL-FIX-010` (conferido em 2026-12-06: `ls docs/stories | grep REL-FIX` lista 001 a 008; `grep -rn "REL-FIX-010" docs .claude` vazio; a 009 existe em outra branch local e não é tocada aqui).
@@ -63,21 +63,21 @@ Fonte lida em 2026-12-06 (`docs.github.com` liberado na rede do ambiente; págin
 ## Critérios de aceite
 
 - [x] AC1. **Verificação documental registrada.** Perguntas 1 a 7 respondidas com URL e trecho, ou "não verificado"/"a documentação não diz", na seção "Avaliação do Dependabot". Cumprido na validação pelo @po (2026-12-06). O @devops não refaz; se, ao escrever o YAML, a página [R] mostrar algo diferente do citado, para e devolve ao @po.
-- [ ] AC2. **`@playwright/test` fora do grupo `development-minor-patch`.** No bloco `npm` de `/web`, o grupo `development-minor-patch` ganha, depois de `update-types`, com a indentação dos irmãos (8 espaços na chave, 10 no item):
+- [x] AC2. **`@playwright/test` fora do grupo `development-minor-patch`.** No bloco `npm` de `/web`, o grupo `development-minor-patch` ganha, depois de `update-types`, com a indentação dos irmãos (8 espaços na chave, 10 no item):
   ```yaml
           # REL-FIX-010: PR próprio; troca da imagem do CI em docs/runbooks/atualizacao-playwright-ci.md
           exclude-patterns:
             - "@playwright/test"
   ```
   (o comentário pode ir acima da chave, com a mesma indentação). Verificação: `git diff -U0 <base> -- .github/dependabot.yml` mostra **só essas 3 linhas adicionadas** e nenhuma removida; os blocos `github-actions`, `/.aiox-core`, dashboard e o grupo `production-minor-patch` ficam idênticos.
-- [ ] AC3. **Guardrail de unidade `web/tests/unit/guardrails/dependabot.test.ts`.** Abre com o cabeçalho exigido por `guardrails-sem-import.test.ts` (primeira linha idêntica e a frase "Não conta para a cobertura (ITER-004 AC3, AC6)."), importa só `node:*`, lê o YAML por texto e regex, **descarta linhas de comentário antes de analisar**, e tem **exatamente 2** `test(...)`:
+- [x] AC3. **Guardrail de unidade `web/tests/unit/guardrails/dependabot.test.ts`.** Abre com o cabeçalho exigido por `guardrails-sem-import.test.ts` (primeira linha idêntica e a frase "Não conta para a cobertura (ITER-004 AC3, AC6)."), importa só `node:*`, lê o YAML por texto e regex, **descarta linhas de comentário antes de analisar**, e tem **exatamente 2** `test(...)`:
   - **G1 (estado do arquivo).** (i) Existe **exatamente um** item de `updates` com `package-ecosystem: npm` e `directory: /web`; (ii) o analisador encontra nele o grupo `development-minor-patch` (falha fechada: se a indentação mudar e nenhum grupo for lido, o teste falha em vez de passar vazio); (iii) o bloco não tem `multi-ecosystem-group:`; (iv) **nenhum grupo do bloco captura `@playwright/test`**, pela regra documentada: um grupo captura o pacote se não tem `dependency-type: production` **e** (não tem `patterns` **ou** algum item de `patterns` casa com o nome, com `*` como curinga) **e** nenhum item de `exclude-patterns` casa com o nome; (v) o item que exclui o pacote está entre aspas (`"` ou `'`). A mensagem de falha diz o arquivo, o grupo, o motivo ("o PR do pacote reprova o guardrail da imagem (b)/(b2) e seguraria o grupo") e o conserto (o trecho do AC2 e o runbook).
   - **G2 (autoteste do detector).** O mesmo detector, aplicado a amostras em texto dentro do teste, acusa: grupo `development` sem exclusão; exclusão com `@playwright/tests`; grupo novo com `patterns: ["*"]` sem exclusão; exclusão só em comentário; e **não** acusa: grupo com a exclusão do AC2; grupo com `dependency-type: production` sem exclusão. Igualdade exata (`deepEqual`) da lista de grupos acusados por amostra.
   Verificação: T2 (vermelho antes do AC2) e AC4.
-- [ ] AC4. **Mutações mortas.** Tabela "Mutações obrigatórias" abaixo, todas aplicadas uma por vez em cópia de trabalho, rodando `node --experimental-strip-types --test tests/unit/guardrails/dependabot.test.ts` em `web/`, e desfeitas (nunca commitadas). Cada uma falha no teste indicado; ao desfazer, o arquivo volta a 2/2. Verificação: tabela mutação → teste que falhou → trecho da mensagem, em "Medições"; `git diff <base> -- .github/dependabot.yml web/tests/unit/guardrails/dependabot.test.ts` no fim igual ao entregue.
-- [ ] AC5. **Runbook** `docs/runbooks/atualizacao-playwright-ci.md` com: quando se aplica (PR do Dependabot que sobe `@playwright/test`, que chega sozinho pela regra do AC2); passo a passo (ler a versão em `web/package-lock.json`, `node_modules/@playwright/test`; consultar o digest do **índice** no MCR com o `curl` de `ci.yml:309-311`, copiado com `<versão>`, cabeçalho `Docker-Content-Digest`; trocar tag e digest nos **dois** jobs (`e2e-public` e `e2e-cross-browser`); acrescentar `'<versão>': '<digest>'` em `PLAYWRIGHT_IMAGE_DIGESTS`, sem apagar entradas; rodar `npm test`, `npm run lint`, `npm run typecheck`; commitar no próprio branch do PR do Dependabot ou num PR do @devops que o substitua); o que o CI do PR confirma (os 4 checks públicos puxam a imagem; o log mostra a linha `Digest:` com o mesmo digest); o limite aceito (digest errado ou chave renomeada passa offline, quem pega é o CI); se o MCR não tiver `v<versão>-resolute` (não mesclar; não trocar sufixo nem imagem sem story nova; deixar o PR aberto e registrar); se o PR do Playwright vier **dentro** do grupo (isolamento falhou: não mesclar o grupo, registrar e abrir item no plano). Sem credencial (consulta anônima), sem PII. As linhas citadas (`ci.yml:315`, `:392`, `ci-workflows.test.ts:223`) são conferidas na hora de escrever. Verificação: `grep -c "Docker-Content-Digest" docs/runbooks/atualizacao-playwright-ci.md` ≥ 1; `grep -c "application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json"` ≥ 1 (mesmo cabeçalho do `ci.yml` e do (b2)); leitura do @qa.
-- [ ] AC6. **Resíduo declarado.** O CI não exercita o `dependabot.yml`; a unidade prova só que o arquivo tem a regra na sintaxe documentada. Registrar em "Medições" e no Change Log: o que só a próxima execução real do Dependabot em `/web` com atualização minor/patch do `@playwright/test` prova (PR individual do pacote; PR `development-minor-patch` sem ele; nenhum erro de configuração reportado pelo Dependabot). Vira linha de acompanhamento no texto proposto para o plano. **Não bloqueia o gate.**
-- [ ] AC7. **Escopo e gates.** `git diff --stat <base>..HEAD` (base = commit desta validação) lista **só**: `.github/dependabot.yml`, `docs/runbooks/atualizacao-playwright-ci.md`, `web/tests/unit/guardrails/dependabot.test.ts`, `docs/README.md` (uma linha adicionada na tabela de runbooks, nenhuma removida) e esta story. Na raiz: `npm run lint` saída 0; `npm run typecheck` saída 0; `npm test` com **depois = antes + 2** (hoje no `main`: 1033 → **1035**), `fail 0`, `cancelled 0`, `skipped 0`, `todo 0`, e o runner contando 1 arquivo a mais. Se o "antes" medido não for 1033, registrar o número real e manter "+2". Verificação: saídas em "Medições".
+- [x] AC4. **Mutações mortas.** Tabela "Mutações obrigatórias" abaixo, todas aplicadas uma por vez em cópia de trabalho, rodando `node --experimental-strip-types --test tests/unit/guardrails/dependabot.test.ts` em `web/`, e desfeitas (nunca commitadas). Cada uma falha no teste indicado; ao desfazer, o arquivo volta a 2/2. Verificação: tabela mutação → teste que falhou → trecho da mensagem, em "Medições"; `git diff <base> -- .github/dependabot.yml web/tests/unit/guardrails/dependabot.test.ts` no fim igual ao entregue.
+- [x] AC5. **Runbook** `docs/runbooks/atualizacao-playwright-ci.md` com: quando se aplica (PR do Dependabot que sobe `@playwright/test`, que chega sozinho pela regra do AC2); passo a passo (ler a versão em `web/package-lock.json`, `node_modules/@playwright/test`; consultar o digest do **índice** no MCR com o `curl` de `ci.yml:309-311`, copiado com `<versão>`, cabeçalho `Docker-Content-Digest`; trocar tag e digest nos **dois** jobs (`e2e-public` e `e2e-cross-browser`); acrescentar `'<versão>': '<digest>'` em `PLAYWRIGHT_IMAGE_DIGESTS`, sem apagar entradas; rodar `npm test`, `npm run lint`, `npm run typecheck`; commitar no próprio branch do PR do Dependabot ou num PR do @devops que o substitua); o que o CI do PR confirma (os 4 checks públicos puxam a imagem; o log mostra a linha `Digest:` com o mesmo digest); o limite aceito (digest errado ou chave renomeada passa offline, quem pega é o CI); se o MCR não tiver `v<versão>-resolute` (não mesclar; não trocar sufixo nem imagem sem story nova; deixar o PR aberto e registrar); se o PR do Playwright vier **dentro** do grupo (isolamento falhou: não mesclar o grupo, registrar e abrir item no plano). Sem credencial (consulta anônima), sem PII. As linhas citadas (`ci.yml:315`, `:392`, `ci-workflows.test.ts:223`) são conferidas na hora de escrever. Verificação: `grep -c "Docker-Content-Digest" docs/runbooks/atualizacao-playwright-ci.md` ≥ 1; `grep -c "application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json"` ≥ 1 (mesmo cabeçalho do `ci.yml` e do (b2)); leitura do @qa.
+- [x] AC6. **Resíduo declarado.** O CI não exercita o `dependabot.yml`; a unidade prova só que o arquivo tem a regra na sintaxe documentada. Registrar em "Medições" e no Change Log: o que só a próxima execução real do Dependabot em `/web` com atualização minor/patch do `@playwright/test` prova (PR individual do pacote; PR `development-minor-patch` sem ele; nenhum erro de configuração reportado pelo Dependabot). Vira linha de acompanhamento no texto proposto para o plano. **Não bloqueia o gate.**
+- [x] AC7. **Escopo e gates.** `git diff --stat <base>..HEAD` (base = commit desta validação) lista **só**: `.github/dependabot.yml`, `docs/runbooks/atualizacao-playwright-ci.md`, `web/tests/unit/guardrails/dependabot.test.ts`, `docs/README.md` (uma linha adicionada na tabela de runbooks, nenhuma removida) e esta story. Na raiz: `npm run lint` saída 0; `npm run typecheck` saída 0; `npm test` com **depois = antes + 2** (hoje no `main`: 1033 → **1035**), `fail 0`, `cancelled 0`, `skipped 0`, `todo 0`, e o runner contando 1 arquivo a mais. Se o "antes" medido não for 1033, registrar o número real e manter "+2". Verificação: saídas em "Medições".
 
 ## Mutações obrigatórias (cópia de trabalho, uma por vez, desfeitas, nunca commitadas)
 
@@ -109,11 +109,11 @@ T2 (vermelho primeiro) não é mutação: é o teste contra o `dependabot.yml` d
 ## Tarefas
 
 - [x] T1 (@po). Verificação documental (AC1), feita na validação.
-- [ ] T2 (@devops, TDD). Escrever `dependabot.test.ts` (AC3) antes de mudar o YAML; rodar e registrar G1 vermelho (iv, `development-minor-patch`) e G2 verde.
-- [ ] T3 (@devops). Alterar o grupo `development-minor-patch` (AC2); rodar o arquivo 2/2.
-- [ ] T4 (@devops). Escrever o runbook (AC5) e a linha em `docs/README.md` (D4).
-- [ ] T5 (@devops). Mutações M1 a M12 (AC4); `npm run lint`, `npm run typecheck`, `npm test` na raiz (AC7).
-- [ ] T6 (@devops). Declarar o resíduo do AC6; preencher "Medições" e File List; abrir o PR (um PR por item, sem B-33).
+- [x] T2 (@devops, TDD). Escrever `dependabot.test.ts` (AC3) antes de mudar o YAML; rodar e registrar G1 vermelho (iv, `development-minor-patch`) e G2 verde.
+- [x] T3 (@devops). Alterar o grupo `development-minor-patch` (AC2); rodar o arquivo 2/2.
+- [x] T4 (@devops). Escrever o runbook (AC5) e a linha em `docs/README.md` (D4).
+- [x] T5 (@devops). Mutações M1 a M12 (AC4); `npm run lint`, `npm run typecheck`, `npm test` na raiz (AC7).
+- [ ] T6 (@devops). Declarar o resíduo do AC6; preencher "Medições" e File List; abrir o PR (um PR por item, sem B-33). Resíduo, Medições e File List feitos em 2026-12-06; **PR não aberto** (fora desta missão: envio e PR ficam para o orquestrador depois do gate do @qa).
 - [ ] T7 (@qa). Gate: reaplicar pelo menos M1, M2, M4, M5, M9 e M11; conferir AC7 por diff.
 
 ## Riscos
@@ -146,7 +146,7 @@ T2 (vermelho primeiro) não é mutação: é o teste contra o `dependabot.yml` d
 
 ## File List
 
-Planejada (a lista final é preenchida pelo @devops):
+Final (@devops, 2026-12-06; `git diff --numstat a656653..HEAD`, contagens na seção Medições):
 
 - `.github/dependabot.yml` (modificado, 3 linhas adicionadas)
 - `docs/runbooks/atualizacao-playwright-ci.md` (novo)
@@ -179,7 +179,51 @@ Planejada (a lista final é preenchida pelo @devops):
 
 ## Medições
 
-(A preencher pelo @devops e pelo @qa.)
+### @devops (2026-12-06, worktree em `local/b13`, base `a656653`)
+
+**Ambiente.** O worktree não tinha `node_modules`: `npm ci --no-audit --no-fund` em `web/` (589 pacotes, saída 0). Por regra da missão (outra medição de E2E na mesma máquina), não foram executados build do Next, servidor nem Playwright.
+
+**AC1 (critério de parada).** A página [R] não foi relida pelo @devops (sem divergência a apontar; o AC1 não pede refazer). Nada a devolver ao @po.
+
+**T2, vermelho antes do YAML.** `node --experimental-strip-types --test tests/unit/guardrails/dependabot.test.ts` em `web/`, com o `dependabot.yml` da base: `not ok 1` (G1), `ok 2` (G2). Mensagem do G1: ".github/dependabot.yml: o grupo [development-minor-patch] do bloco npm de /web captura @playwright/test; o PR do pacote reprova o guardrail da imagem (b)/(b2) e seguraria o grupo. Conserto: …". Depois do AC2: 2/2.
+
+**AC2.** `git diff -U0 a656653 -- .github/dependabot.yml`: um único trecho `@@ -31,0 +32,3 @@` com as 3 linhas do AC2 (comentário acima da chave), nenhuma removida. Leitura de conferência com `yaml.safe_load` (Python, fora do teste): o grupo vira `{'dependency-type': 'development', 'update-types': ['minor', 'patch'], 'exclude-patterns': ['@playwright/test']}`.
+
+**AC3.** Detector por regex (sem parser de YAML, só `node:*`), comentários de linha inteira descartados antes da análise, exatamente 2 `test(...)`. Leitura conservadora registrada no código: grupo com `patterns` ausente **ou vazio** conta como "vale para tudo".
+
+**AC4, mutações** (script fora do repositório, `dev-b13/mutacoes.mjs`; cada mutação aplicada sozinha, arquivo restaurado e o teste rodado de novo: 2/2 depois de cada uma; ao fim, `dependabot.yml` e o teste byte a byte iguais ao entregue):
+
+| Id | Teste que falhou | Primeira linha da mensagem |
+|---|---|---|
+| M1 | G1 (iv) | o grupo [development-minor-patch] do bloco npm de /web captura @playwright/test; … |
+| M2 | G1 (iv) | o grupo [development-minor-patch] do bloco npm de /web captura @playwright/test; … |
+| M3 | G1 (iv) | o grupo [development-minor-patch] do bloco npm de /web captura @playwright/test; … |
+| M4 | G1 (iv) | o grupo [development-minor-patch] do bloco npm de /web captura @playwright/test; … |
+| M5 | G1 (iv) | o grupo [dev-all] do bloco npm de /web captura @playwright/test; … |
+| M6 | G1 (iii) | o bloco npm de /web não pode ter multi-ecosystem-group (fora do escopo da REL-FIX-010) |
+| M7 | G1 (iv) | o grupo [development-minor-patch] do bloco npm de /web captura @playwright/test; … |
+| M8 | G1 (i) | esperado exatamente um item npm com directory /web, achados 2 |
+| M9 | G1 (v) | no grupo [development-minor-patch], o item @playwright/test de exclude-patterns tem de estar entre aspas (o @ é reservado no YAML). … |
+| M10 | G1 (ii) | o analisador não leu o grupo development-minor-patch do bloco npm de /web (grupos lidos: []); indentação mudou? … |
+| M11 | G2 e G1 (iv) | G2: amostra "grupo novo com patterns ["*"] sem exclusão"; G1: o grupo [development-minor-patch] … captura @playwright/test |
+| M12 | G2 e G1 (iv) | G2: amostra "produção sem exclusão"; G1: o grupo [production-minor-patch] … captura @playwright/test |
+
+Todas as mensagens do G1 começam por `.github/dependabot.yml:`. Nenhuma mutação sobreviveu. M12 também derruba o G1 (o grupo `production-minor-patch` real passa a capturar); a story pede G2, que também falhou.
+
+**AC5.** `grep -c "Docker-Content-Digest" docs/runbooks/atualizacao-playwright-ci.md` = 1; `grep -c "application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json" docs/runbooks/atualizacao-playwright-ci.md` = 1. Linhas citadas conferidas na hora de escrever: `ci.yml:315` e `:392` (`container.image`), `ci.yml:309-311` (comentário do `curl`), `ci-workflows.test.ts:223` (`PLAYWRIGHT_IMAGE_DIGESTS`), lockfile `:1776-1777` (1.61.1). O `curl` do runbook **não foi executado** (o procedimento é para a próxima versão; nada a consultar agora). Leitura do @qa pendente.
+
+**AC6, resíduo declarado (não bloqueia).** O CI não exercita o `dependabot.yml`; a unidade prova só que o arquivo tem a regra na sintaxe documentada. Só a próxima execução real do Dependabot em `/web` com atualização minor/patch do `@playwright/test` prova: PR individual do pacote; PR `development-minor-patch` sem ele; nenhum erro de configuração reportado pelo Dependabot.
+
+**AC7.** Da raiz do worktree: `npm run lint` saída 0; `npm run typecheck` saída 0; `npm test` saída 0 com `ℹ tests 1035`, `pass 1035`, `fail 0`, `cancelled 0`, `skipped 0`, `todo 0`, runner com "91 arquivos". Antes (mesmo worktree, `dependabot.test.ts` retirado temporariamente para fora do repositório e devolvido idêntico): `ℹ tests 1033`, `fail 0`, "90 arquivos". Depois = antes + 2, um arquivo a mais. Escopo, `git diff --numstat a656653..HEAD` (adições, remoções, arquivo), além desta story:
+
+```
+3	0	.github/dependabot.yml
+1	0	docs/README.md
+80	0	docs/runbooks/atualizacao-playwright-ci.md
+137	0	web/tests/unit/guardrails/dependabot.test.ts
+```
+
+`docs/README.md`: uma linha adicionada na tabela de runbooks, nenhuma removida. Nenhuma linha em `ci.yml`, `ci-workflows.test.ts`, `web/src/`, `supabase/`, `package.json` ou lockfile.
 
 Registrado pelo @po em 2026-12-06: documentação do Dependabot lida (URLs [R], [E], [O], [M] acima); `npm test` não rodado na validação (contagem de referência 1033, medida no gate da `REL-FIX-008`).
 
@@ -189,3 +233,4 @@ Registrado pelo @po em 2026-12-06: documentação do Dependabot lida (URLs [R], 
 |---|---|---|---|
 | 2026-12-06 | 0.1 | Rascunho a partir do item B-13 do plano. Leitura de `dependabot.yml`, `ci.yml:314-316` e `:391-393`, `ci-workflows.test.ts`, `REL-FIX-002`, `REL-FIX-004`, `REL-FIX-007`. Documentação do Dependabot e do Renovate **não verificada** (sem rede para `docs.github.com`). Nada executado: nem `npm test`. | @sm |
 | 2026-12-06 | 0.2 | Validada: GO 9/10. Documentação oficial lida (`exclude-patterns`, PR individual do excluído, precedência do primeiro grupo, `multi-ecosystem-groups`; nenhum ecossistema documentado lê `container.image` de workflow). Decisões D1 = A, D2 = `exclude-patterns` com nome exato entre aspas e PR individual, D3 = manter limite, D4 = runbook com apontamento no `dependabot.yml` e em `docs/README.md` sem tocar `ci.yml`, D5 = B-33 em PR próprio, D6 = 0,5 d com teto 1 d. AC1 cumprido; AC2 com trecho exato; AC3 com G1/G2; mutações M1 a M12; AC7 com 1033 → 1035 e escopo de 5 arquivos; AC8 condicional removido; critérios de parada. Executor único @devops. Status: Draft → Ready | @po (Pax) |
+| 2026-12-06 | 0.3 | Implementada: `exclude-patterns: ["@playwright/test"]` no grupo `development-minor-patch` (3 linhas), guardrail `dependabot.test.ts` (G1/G2; vermelho em G1 (iv) antes do YAML), runbook `atualizacao-playwright-ci.md` e linha em `docs/README.md`. Mutações M1 a M12 mortas. `lint` e `typecheck` 0; `npm test` 1033 → 1035, 0 falha. Resíduo AC6 declarado: só a próxima execução real do Dependabot prova o PR individual. Não executados: build, servidor, Playwright, `curl` ao MCR, PR. Status: Ready → InReview | @devops (Gage) |

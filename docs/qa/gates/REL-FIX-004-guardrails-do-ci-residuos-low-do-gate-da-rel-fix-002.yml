@@ -182,21 +182,21 @@ perf_rf2_06:
 closure_proposal_rel_fix_002:
   nota: 'Proposta para o gate da REL-FIX-002, a aplicar DEPOIS do merge do PR desta story (o @qa não editou aquele gate).'
   TEST-RF2-05: >-
-    FECHADO pela REL-FIX-004 (PR #<n>, merge <sha>): G1 (continue-on-error em todos os workflows), G2
+    FECHADO pela REL-FIX-004 (PR #47, merge a343452): G1 (continue-on-error em todos os workflows), G2
     (persist-credentials: false em todo checkout), G3 (node-version = piso de engines.node) e G4 (include da matriz =
     E2E Smoke de REQUIRED_CHECKS, sem exclude:). Q18, Q19, Q29, Q33 e Q34 reaplicadas como M1, M2, M4, M6 e M9: mortas.
     Resíduos low novos no gate da REL-FIX-004 (TEST-RF4-02, TEST-RF4-03).
   TEST-RF2-12: >-
-    FECHADO pela REL-FIX-004 (PR #<n>, merge <sha>): G5 recusa shell diferente de bash em qualquer passo dos dois jobs
+    FECHADO pela REL-FIX-004 (PR #47, merge a343452): G5 recusa shell diferente de bash em qualquer passo dos dois jobs
     em contêiner, inclusive em fluxo e com chave entre aspas. N3 e N3b reaplicadas como M11a e M11b: mortas. Resíduo
     para um terceiro job em contêiner: TEST-RF4-01 no gate da REL-FIX-004.
   TEST-RF2-11: 'ACEITO POR ESCRITO (decisão D1 da REL-FIX-004): sem lista selada; limite N10/N7 declarado em comentário junto de PLAYWRIGHT_IMAGE_DIGESTS; quem pega é o CI do PR (4 checks públicos obrigatórios).'
   PERF-RF2-06: 'CONTINUA EM ACOMPANHAMENTO: medições na seção "Medições (PERF-RF2-06)" da story REL-FIX-004 (D4); conclusão no gate da REL-FIX-004 ao fim das 30 execuções da decisão D. Não fecha agora.'
 
 findings_status:
-  TEST-RF2-05: 'FECHÁVEL depois do merge (ver closure_proposal_rel_fix_002).'
+  TEST-RF2-05: 'FECHADO depois do merge (PR #47, merge a343452); aplicado no gate da REL-FIX-002 em 2026-12-06 (ver closure_proposal_rel_fix_002).'
   TEST-RF2-11: 'TEST-RF2-11: ACEITO POR ESCRITO (decisão D1 da REL-FIX-004).'
-  TEST-RF2-12: 'FECHÁVEL depois do merge (ver closure_proposal_rel_fix_002).'
+  TEST-RF2-12: 'FECHADO depois do merge (PR #47, merge a343452); aplicado no gate da REL-FIX-002 em 2026-12-06 (ver closure_proposal_rel_fix_002).'
   PERF-RF2-06: 'EM ACOMPANHAMENTO (D4); seção de medições aberta.'
 
 issues:

@@ -241,7 +241,7 @@ issues:
     severity: low
     category: tests
     blocking: false
-    status: open
+    status: closed  # 2026-12-06, REL-FIX-004 (ver closure_rel_fix_004)
     description: >-
       Proibições do AC8 e decisões de desenho sem guarda (pré-existente ou fora do escopo dos guardrails pedidos):
       continue-on-error no job ou no passo de testes (Q18, Q19) faria um check obrigatório ficar verde com teste
@@ -425,7 +425,7 @@ iteration_2:
       severity: low
       category: tests
       blocking: false
-      status: open
+      status: accepted  # 2026-12-06, decisão D1 da REL-FIX-004 (ver closure_rel_fix_004)
       description: >-
         N10: renomear a chave da tabela de '1.61.1' para '1.62.0' (mantendo o digest antigo) junto com lockfile e
         tag passa 23/23. O (b3) só pega a cópia se a entrada antiga ficar. É o atalho natural de quem atualiza com
@@ -436,7 +436,7 @@ iteration_2:
       severity: low
       category: tests
       blocking: false
-      status: open
+      status: closed  # 2026-12-06, REL-FIX-004 (ver closure_rel_fix_004)
       description: 'N3/N3b: shell: sh num passo dos jobs em contêiner passa; o guardrail só olha defaults.run.'
       recommendation: 'Recusar shell: diferente de bash em qualquer passo run: dos dois jobs.'
   merge_blockers: 'Só REQ-RF2-01: conferir a execução do PR. Nenhum achado de código bloqueia.'
@@ -523,3 +523,21 @@ iteration_3:
     CONCERNS, e não PASS, porque seguem abertos os low TEST-RF2-11 e TEST-RF2-12 e os aceitos TEST-RF2-05 e
     PERF-RF2-06, nenhum bloqueante. O REL-004 do ITER-004 continua aberto até o critério da decisão D do @po.
   status_transition: 'Ready → Done, registrado pelo @qa (REQ-RF2-09), depois do merge.'
+
+closure_rel_fix_004:
+  data: '2026-12-06'
+  aplicado_por: '@devops, com o texto de closure_proposal_rel_fix_002 do gate da REL-FIX-004 (escrito pelo @qa)'
+  nota: >-
+    Os blocos anteriores deste gate ficam como foram escritos (histórico). Este bloco é o estado vigente dos quatro
+    achados que seguiam abertos ou aceitos; o campo status dos três primeiros foi atualizado nas entradas originais.
+  TEST-RF2-05: >-
+    FECHADO pela REL-FIX-004 (PR #47, merge a343452): G1 (continue-on-error em todos os workflows), G2
+    (persist-credentials: false em todo checkout), G3 (node-version = piso de engines.node) e G4 (include da matriz =
+    E2E Smoke de REQUIRED_CHECKS, sem exclude:). Q18, Q19, Q29, Q33 e Q34 reaplicadas como M1, M2, M4, M6 e M9: mortas.
+    Resíduos low novos no gate da REL-FIX-004 (TEST-RF4-02, TEST-RF4-03).
+  TEST-RF2-12: >-
+    FECHADO pela REL-FIX-004 (PR #47, merge a343452): G5 recusa shell diferente de bash em qualquer passo dos dois jobs
+    em contêiner, inclusive em fluxo e com chave entre aspas. N3 e N3b reaplicadas como M11a e M11b: mortas. Resíduo
+    para um terceiro job em contêiner: TEST-RF4-01 no gate da REL-FIX-004.
+  TEST-RF2-11: 'ACEITO POR ESCRITO (decisão D1 da REL-FIX-004): sem lista selada; limite N10/N7 declarado em comentário junto de PLAYWRIGHT_IMAGE_DIGESTS; quem pega é o CI do PR (4 checks públicos obrigatórios).'
+  PERF-RF2-06: 'CONTINUA EM ACOMPANHAMENTO: medições na seção "Medições (PERF-RF2-06)" da story REL-FIX-004 (D4); conclusão no gate da REL-FIX-004 ao fim das 30 execuções da decisão D. Não fecha agora.'

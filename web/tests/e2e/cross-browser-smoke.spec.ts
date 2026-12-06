@@ -72,8 +72,12 @@ test.describe('public cross-browser smoke', () => {
       tutorName: string,
     ) {
       await target.getByRole('button', { name: /Cadastrar Primeiro Paciente|Novo Paciente/i }).first().click()
+      // Espera o foco inicial do diálogo (setTimeout 0 do produto) antes de digitar; ver B-27.
+      await expect(target.getByLabel('Nome do Pet (obrigatório)', { exact: true })).toBeFocused()
       await target.getByLabel('Nome do Pet (obrigatório)', { exact: true }).fill(petName)
       await target.getByLabel('Nome do Tutor (obrigatório)', { exact: true }).fill(tutorName)
+      await expect(target.getByLabel('Nome do Pet (obrigatório)', { exact: true })).toHaveValue(petName)
+      await expect(target.getByLabel('Nome do Tutor (obrigatório)', { exact: true })).toHaveValue(tutorName)
     }
 
     // O perdedor é a aba cujo diálogo mostra o aviso de conflito (a vencedora nunca o recebe).

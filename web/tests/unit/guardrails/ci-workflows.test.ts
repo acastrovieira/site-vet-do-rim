@@ -350,3 +350,64 @@ test('REL-FIX-002: jobs em contêiner com defaults.run.shell: bash (e working-di
     assert.match(run, /^ {8}working-directory: web$/m, `${id}: defaults.run.working-directory deve continuar web`)
   }
 })
+
+// REL-FIX-006 (B-24, AC8): o job de smoke guarda o rastro do Playwright (trace, capturas e o
+// relatório HTML) quando alguma tentativa falhou, inclusive em teste `flaky`, que deixa o job
+// verde e por isso escapa de `if: failure()`. A condição depende de três ramos: a saída
+// `failed_attempts` do e2e-report-summary.mjs (passo `id: summary`), a falha do passo de testes
+// (`id: smoke`, quando o Playwright cai sem gravar o JSON) e a falha do próprio resumo (JSON
+// ilegível). Sem os `id`, a condição nunca é verdadeira e nada falha: por isso este teste.
+test('REL-FIX-006 (AC8): e2e-cross-browser sobe o rastro do Playwright quando alguma tentativa falhou', () => {
+  const steps = jobBlock('e2e-cross-browser').split(/\n {6}- /).slice(1)
+  const where = 'ci.yml, job e2e-cross-browser'
+  const smokeIndex = steps.findIndex((step) => /run-e2e-group\.mjs cross-browser/.test(step))
+  const summaryIndex = steps.findIndex((step) => /e2e-report-summary\.mjs/.test(step))
+  assert.ok(smokeIndex >= 0 && summaryIndex >= 0, `${where}: passos de testes e de resumo não encontrados`)
+  assert.match(steps[smokeIndex], /^ {8}id: smoke$/m, `${where}: o passo que roda run-e2e-group.mjs cross-browser precisa de "id: smoke" (a condição do upload lê steps.smoke.outcome)`)
+  assert.match(steps[summaryIndex], /^ {8}id: summary$/m, `${where}: o passo que roda e2e-report-summary.mjs precisa de "id: summary" (a condição do upload lê steps.summary)`)
+
+  const uploads = steps.filter((step) => /^ {8}uses: actions\/upload-artifact@[0-9a-f]{40}\b/m.test(step))
+  assert.equal(uploads.length, 1, `${where}: precisa de exatamente um passo actions/upload-artifact@<SHA> para o rastro do Playwright (REL-FIX-006)`)
+  const upload = uploads[0]
+  assert.ok(steps.indexOf(upload) > summaryIndex, `${where}: o upload precisa vir depois do passo de resumo (usa a saída dele)`)
+
+  assert.match(upload.match(/^ {10}name: (.+)$/m)?.[1] ?? '', /\$\{\{\s*matrix\.project\s*\}\}/, `${where}: o name: do artefato precisa conter \${{ matrix.project }} (um artefato por perna da matriz)`)
+  assert.match(upload, /^ {10}retention-days: 7$/m, `${where}: upload do rastro com retention-days: 7`)
+  assert.match(upload, /^ {10}if-no-files-found: ignore$/m, `${where}: upload do rastro com if-no-files-found: ignore`)
+  const path = upload.match(/^ {10}path:(.*(?:\n {12}.+)*)/m)?.[1] ?? ''
+  assert.match(path, /\bweb\/test-results\b/, `${where}: o path do upload precisa incluir web/test-results (trace.zip, error-context.md, capturas)`)
+  assert.match(path, /\bweb\/playwright-report\b/, `${where}: o path do upload precisa incluir web/playwright-report (relatório HTML)`)
+
+  const condition = upload.match(/^ {8}if: (.+)$/m)?.[1]?.trim() ?? ''
+  const expression = condition.replace(/^\$\{\{\s*/, '').replace(/\s*\}\}$/, '')
+  assert.ok(expression, `${where}: o upload do rastro precisa de if: (sem ele roda só em sucesso)`)
+  assert.doesNotMatch(expression, /\balways\(\)/, `${where}: o if: do upload não pode usar always() (subiria artefato em run cancelado)`)
+  assert.notEqual(expression, 'failure()', `${where}: if: failure() não cobre teste flaky (job verde)`)
+  assert.ok(expression.startsWith('!cancelled()'), `${where}: o if: do upload precisa começar por !cancelled(); hoje: ${condition}`)
+  for (const branch of [
+    "steps.summary.outputs.failed_attempts == 'true'",
+    "steps.smoke.outcome == 'failure'",
+    "steps.summary.outcome == 'failure'",
+  ]) {
+    assert.ok(expression.includes(branch), `${where}: o if: do upload precisa do ramo ${branch}; hoje: ${condition}`)
+  }
+  // TEST-RF6-01 (gate): procurar cada ramo como trecho deixava passar `||` no lugar de `&&`,
+  // `&& false` e ramos escondidos em comentário de fim de linha. A expressão inteira é comparada
+  // por igualdade (espaços normalizados); mudar a condição exige mudar este texto de propósito.
+  assert.equal(
+    expression.replace(/\s+/g, ' '),
+    "!cancelled() && (steps.summary.outputs.failed_attempts == 'true' || steps.smoke.outcome == 'failure' || steps.summary.outcome == 'failure')",
+    `${where}: a condição do upload do rastro mudou; hoje: ${condition}`,
+  )
+  // TEST-RF6-03 (gate): o path tem exatamente os dois diretórios (um nome parecido passava).
+  assert.deepEqual(
+    path.split('\n').map((line) => line.trim()).filter((line) => line && line !== '|'),
+    ['web/test-results', 'web/playwright-report'],
+    `${where}: o path do upload do rastro precisa ser exatamente web/test-results e web/playwright-report`,
+  )
+  // D4 = B da story: o job e2e-public fica como estava (um upload, só em falha).
+  const publicUploads = jobBlock('e2e-public').split(/\n {6}- /).slice(1)
+    .filter((step) => /^ {8}uses: actions\/upload-artifact@[0-9a-f]{40}\b/m.test(step))
+  assert.equal(publicUploads.length, 1, 'ci.yml, job e2e-public: o upload do rastro da REL-FIX-006 não entra neste job (D4 = B)')
+  assert.match(publicUploads[0], /^ {8}if: failure\(\)$/m, 'ci.yml, job e2e-public: o upload existente continua só em falha')
+})

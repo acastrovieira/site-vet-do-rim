@@ -178,7 +178,8 @@ issues:
     severity: low
     category: docs
     blocking: false
-    status: open
+    status: closed
+    closed_note: 'Corrigido pelo orquestrador no commit 8853d37 (Change Log 0.8 da story): as duas passagens citam a D10 e a grafia "mêses".'
     description: >-
       A D10 corrigiu a nota de conferência da tabela de casos, mas a story ainda diz em "O que já existe" (linha 30)
       que o inline da página do paciente "já faz certo plural (ano/anos, mês/meses)" e, no levantamento (linha 42),

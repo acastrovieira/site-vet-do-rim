@@ -1,0 +1,316 @@
+schema: 1
+storyId: REL-FIX-006
+story: 'REL-FIX-006'
+title: 'Rastro do Playwright nos jobs "E2E Smoke" do CI: guardar o trace da tentativa que falhou (inclusive flaky) e listar arquivo:linha e a primeira linha do erro no resumo'
+verdict: CONCERNS
+gate: CONCERNS
+scope: technical
+iteration: 1
+status_reason: >-
+  A entrega faz o que a story pede: o ci.yml só ganhou 13 linhas, todas dentro do job e2e-cross-browser (dois id e o
+  passo de upload com a condição de três ramos, mesmo SHA da action, 7 dias, ignore), nenhuma linha removida, zero
+  continue-on-error; o script lista as tentativas não aprovadas com a primeira linha limpa e escreve failed_attempts.
+  O @qa conferiu pela API o run 47598416139 (workflow_dispatch em 210e991, success, não cancelado): três jobs de smoke
+  verdes com flaky, seção "Tentativas que falharam" nos três logs, três artefatos com expiração em 7 dias, digests
+  sha256 dos zips do Firefox e do Chromium iguais aos da API. As 10 mutações da story morrem; das 18 do @qa, 11 morrem e
+  7 sobrevivem (detalhe em mutations). lint, typecheck e npm test (1013/1013) verdes; guardrails sozinhos 24/24.
+  AC11 sem achado (o e-mail do error-context.md é o de contato do rodapé público; o telefone dos snapshots também está
+  em web/src). CONCERNS, e não PASS, porque o AC6 (run negativo = CI do PR) não existe ainda, porque o guardrail do AC8
+  deixa passar uma troca de && por || (TEST-RF6-01, medium, não bloqueia) e por achados low de tamanho, de cobertura
+  de teste e de escopo do diff.
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-06T10:11:14Z'
+base: 0e24ce7
+head: b1169b0
+branch: claude/modest-dijkstra-56jew1
+commits_reviewed: >-
+  43d46e7 (script e testes do resumo), ff950fd (ci.yml e guardrail do AC8), 210e991 (sabotagem, NÃO MESCLAR),
+  a663993 (revert), 4b2ae49, 57d0f2d, 56bf810 e b1169b0 (story). a42bd38 (pós-merge de outro item, só docs) ficou fora
+  da revisão técnica.
+story_status_transition: >-
+  [AUTO-DECISION] A story está InProgress (não InReview) e o AC6 depende do PR, que ainda não existe; a instrução do
+  orquestrador limita a edição da story a QA Results e Change Log. O @qa NÃO mudou o Status nem marcou checkboxes.
+  Done só depois da conferência do AC6 (REQ-RF6-05).
+
+gates_rerun_by_qa:
+  lint: 'npm run lint (raiz): exit 0, sem erro nem aviso.'
+  typecheck: 'npm run typecheck (raiz): exit 0.'
+  test: 'npm test (raiz): tests 1013, pass 1013, fail 0, cancelled 0, skipped 0, todo 0; "Piso de cobertura: OK."'
+  guardrails_sozinhos: 'node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --test tests/unit/guardrails/ci-workflows.test.ts (em web/): tests 24, pass 24.'
+  resumo_sozinho: 'mesmo comando com tests/unit/e2e-groups.test.ts: tests 18, pass 18.'
+  git_status_final: 'vazio depois de todas as mutações (conferido pelo próprio harness e no fim).'
+
+code_review:
+  ci_yml: >-
+    OK. git diff -U0 origin/main: três blocos (@@ +437, +444, +450,11), todos entre e2e-cross-browser: (:372) e
+    e2e-auth-local: (:464). Os run: dos passos de smoke e resumo inalterados (regra $RUNNER_TEMP intacta). Sem shell:,
+    include-hidden-files, permissions, secrets. e2e-public sem mudança (D4 = B).
+  script: >-
+    OK. Tira ANSI antes de tudo, primeira linha não vazia, corte em 200 com reticências antes do escape, escapa |,
+    crase e <; linhas da seção começam por "- " ou "  - " (nenhuma por ::); JSON ilegível sai 1 sem ecoar conteúdo;
+    relatório ausente sai 0 sem escrever a saída. No contêiner, location absoluta vira tests/e2e/x:N (conferido no
+    log do Firefox). Observação sem achado: & não é escapado (só <), sem efeito prático no resumo.
+  testes: 'OK. 10 testes novos (a) a (f2); teste antigo do resumo sem linha removida (grep -c "^-[^-]" = 0).'
+
+mutations:
+  harness: >-
+    Script Python do @qa no rascunho da sessão (fora do repositório): aplica cada mutação por substituição exata,
+    roda o arquivo de teste correspondente com o comando do AC9 e desfaz com git checkout -- (script e ci.yml).
+  da_story:
+    M1: 'MORTA. sem tirar ANSI → 16/18; (b) e (c): "did not match /^ {2}- tests\/e2e\/smoke\.spec\.ts:49 · Test timeout of 60000ms exceeded\.$/m".'
+    M2: 'MORTA. só a última tentativa (result !== results.at(-1)) → 10/18; (a) "did not match /…:21 › core routes render [firefox-smoke] · tentativa 1\/2 · flaky/".'
+    M3: 'MORTA. sem cair em spec.file:spec.line → 17/18; (b), mesma mensagem da M1.'
+    M4: 'MORTA. failed_attempts=true fixo → 17/18; (f) "Expected values to be strictly equal".'
+    M5: 'MORTA. if: failure() → 23/24; "if: failure() não cobre teste flaky (job verde)".'
+    M6: 'MORTA. name sem matrix.project → 23/24; "o name: do artefato precisa conter ${{ matrix.project }}".'
+    M7a: 'MORTA. sem if-no-files-found → 23/24; "upload do rastro com if-no-files-found: ignore".'
+    M7b: 'MORTA. sem retention-days → 23/24; "upload do rastro com retention-days: 7".'
+    M8: 'MORTA. sem o passo de upload → 23/24; "precisa de exatamente um passo actions/upload-artifact@<SHA>".'
+    M9a: 'MORTA. sem id: summary → 23/24; "precisa de \"id: summary\"".'
+    M9b: 'MORTA. sem id: smoke → 23/24; "precisa de \"id: smoke\"".'
+    M10: 'MORTA. só result.error → 14/18; (b) "did not match /…:77 · Error: locator\.click: Test timeout…/".'
+  do_qa:
+    QA-M2b: 'MORTA. lista as tentativas aprovadas em vez das não aprovadas → 10/18, (a).'
+    QA-e: 'MORTA. conta como falha a tentativa passed de teste expected → 17/18, (f) "expected to not match /Tentativas que falharam/".'
+    QA-i: 'MORTA. linha da tentativa sem escape → 17/18, (d).'
+    QA-j: 'MORTA. relatório ausente escreve failed_attempts=false → 17/18, (f2).'
+    QA-k: 'MORTA. corte em 2000 → 17/18, (d) "sem reticências no corte".'
+    QA-b: 'MORTA. upload antes do resumo → 23/24, "o upload precisa vir depois do passo de resumo".'
+    QA-c: 'MORTA. path test-results (sem web/) → 23/24, "o path do upload precisa incluir web/test-results".'
+    QA-g: 'MORTA. retention-days: 70 → 23/24, "upload do rastro com retention-days: 7".'
+    QA-a: 'VIVA (24/24). if: só com steps.smoke.outcome e os outros dois ramos num comentário de fim de linha (o YAML descarta o comentário; o teste lê a linha crua com includes()). Ver TEST-RF6-01.'
+    QA-l: 'VIVA (24/24). !cancelled() || (…) no lugar de &&: o passo roda em todo run verde e, como web/playwright-report sempre existe, cria artefato em todo run. Ver TEST-RF6-01.'
+    QA-m: 'VIVA (24/24). !cancelled() && false && (…): o upload nunca roda. Ver TEST-RF6-01.'
+    QA-n: "VIVA (24/24). failed_attempts == 'true' && false || …: o ramo do flaky morto, substring mantida. Ver TEST-RF6-01."
+    QA-c2: 'VIVA (24/24). path web/test-results-x (diretório inexistente): o \b do regex aceita o sufixo. Ver TEST-RF6-03.'
+    QA-d: 'VIVA (18/18). script escreve failed_attempts=true quando só há teste pulado. Ver TEST-RF6-03.'
+    QA-h: "VIVA (18/18). 'interrupted' fora do conjunto de tentativas não aprovadas. Ver TEST-RF6-03."
+    QA-f: 'VIVA (24/24). um segundo upload com a mesma condição colado no e2e-public (D4 = B): nenhum teste pega. Ver TEST-RF6-03.'
+    QA-o: 'VIVA (24/24). continue-on-error: true no passo smoke: nenhum teste deste arquivo pega hoje; o G1 da REL-FIX-004 (não mesclada) e o grep do AC10 pegam. Informativo.'
+    QA-p: 'VIVA (24/24). name sem -${{ github.run_attempt }}: o AC8 não exige; informativo.'
+
+ci_proof_ac5:
+  run: '47598416139: event workflow_dispatch, head_sha 210e991d…, conclusion success, status completed, run_attempt 1 (gh api, pelo @qa).'
+  jobs: >-
+    E2E Smoke (firefox-smoke) success, upload success; (chromium-tablet-smoke) success, upload success; (webkit-smoke)
+    success, upload success; E2E Public success, passo antigo "Upload Playwright report" skipped.
+  resumo_nos_logs: >-
+    Logs dos três jobs baixados de novo pelo @qa: tabela | 1 | 0 | 2 | 0 | (Firefox) e | 2 | 0 | 1 | 0 | (Chromium,
+    WebKit); seção "Tentativas que falharam" com tests/e2e/cross-browser-smoke.spec.ts:21 … tentativa 1/2 · flaky e o
+    subitem :23 · Error: sabotagem REL-FIX-006: só na 1ª tentativa nos três. No Firefox, segunda linha para o teste das
+    duas abas (:50 com a sabotagem) com um único subitem "Test timeout of 60000ms exceeded." (sem a linha do evaluate
+    pendente, ver b26_second_reading). E2E Public: | 174 | 0 | 0 | 4 |, sem a seção.
+  artefatos: >-
+    playwright-smoke-chromium-tablet-smoke-1 657416 B; -webkit-smoke-1 657960 B; -firefox-smoke-1 58349534 B; expires_at
+    2026-12-13 (7 dias). sha256 de ff.zip e cr.zip baixados = digest da API. ff.zip com 35 entradas, nenhum arquivo
+    oculto (o .last-run.json não foi enviado: include-hidden-files padrão confirmado na prática).
+
+ac_trace:
+  AC1: 'PASS. Leitura do script e testes (a)–(f2); M1, M2, M3, M10 mortas; formato real confirmado nos logs do CI.'
+  AC2: 'PASS por leitura e teste (f), (f2), (d2); prova local do @dev não refeita pelo @qa (não executado).'
+  AC3: 'PASS. 18/18; teste antigo sem linha removida (0); lacunas low em TEST-RF6-03.'
+  AC4: 'PASS. Diff só de adições, dentro do job; condição, nome, path, ignore, 7 dias, mesmo SHA; e2e-public intacto.'
+  AC5: 'PASS. Reconferido pela API e pelos logs (ci_proof_ac5); test.trace do trace.zip do teste sabotado com 1 ocorrência de "sabotagem REL-FIX-006" no Firefox e no Chromium; playwright-report/index.html presente nos dois (conferido pelo @qa).'
+  AC6: 'NÃO EXECUTADO (o PR não existe). REQ-RF6-05.'
+  AC7: 'Retirado pelo @po (D5 = B).'
+  AC8: 'PASS no texto do AC (M5–M9 mortas), com TEST-RF6-01 (medium): a forma da expressão não é fixada.'
+  AC9: 'PASS. lint 0, typecheck 0, 1013/1013, arquivo de guardrails 24/24.'
+  AC10: >-
+    PASS no código. grep -rn continue-on-error .github/workflows/ vazio (exit 1); diff de playwright.config.ts,
+    tests/e2e, e2e-groups.json, web/src e supabase vazio (0 bytes); .github só ci.yml; grep de +secrets./shell:/
+    continue-on-error/include-hidden-files/permissions = 0; código só os 4 arquivos. Literal do name-only não cumprido
+    por a42bd38 (REQ-RF6-04, low).
+  AC11: 'PASS (ver privacy_ac11).'
+  AC12: >-
+    PASS. git show --stat de 210e991 e a663993: só web/tests/e2e/cross-browser-smoke.spec.ts (+1 / -1); a linha é um
+    throw na retry 0, sem skip/only/fixme/retries; pai de 210e991 = ff950fd (<base>); git diff ff950fd a663993 e
+    ff950fd HEAD nos caminhos do AC = vazio; mensagens com NÃO MESCLAR e [Story REL-FIX-006] e Revert "…". (e)
+    descrição do PR: não executado (PR não existe).
+
+privacy_ac11:
+  metodo: >-
+    Scripts Python do @qa (python3 -I, só leitura) sobre art-ff/ e art-cr/, descendo em todo zip (trace.zip e
+    playwright-report/data/*.zip) e no report.json embutido em base64 no index.html. Nada do material foi executado.
+  resultados: >-
+    authorization/cookie: só no bundle JS do visualizador de traces (código do Playwright, idêntico nos dois artefatos);
+    nenhum em .network, .trace, snapshots, error-context.md ou report.json. set-cookie, apikey, bearer, JWT (nem o
+    placeholder: o rastro não o contém), tokens GitHub/AWS/sk-, chave privada, nomes de variável de ambiente do runner
+    (GITHUB_TOKEN, ACTIONS_*, RUNNER_TEMP, GITHUB_OUTPUT…) e nomes de segredo do projeto: 0. CPF: 0. Rede do rastro do
+    Firefox: 154 requisições, todas GET para localhost, cabeçalhos sem cookie nem authorization, nenhum POST.
+  email_error_context: >-
+    CONFIRMADO. O único e-mail do error-context.md do teste das duas abas é igual, por comparação programática, ao
+    mailto: de web/src/components/marketing/Footer.tsx:101 (contato público do site). O mesmo endereço aparece 24 vezes
+    nos snapshots do rastro (rodapé). Os demais "e-mails" achados pelo regex são nomes de quadro do screencast
+    (page@<hash>-<tempo>.jpeg), não e-mails.
+  telefone: 'Um telefone com DDD aparece nos snapshots do rastro; está em web/src (contato público do site). Não é dado pessoal.'
+  nomes: 'Só os sintéticos do teste (Paciente Aba A/B, Tutor A/B) e o "author" das meta tags do site.'
+  metadados_git: >-
+    O report.json embutido no index.html traz metadata.gitCommit (hash, assunto, corpo da mensagem, nome e e-mail do
+    autor e do committer, branch) e o link do run. Hoje o autor é a identidade genérica do agente e tudo isso já é
+    público no histórico do repositório; ver SEC-RF6-06 (info).
+
+size_assessment:
+  medido: >-
+    Firefox 58,3 MB = playwright-report 30 MB + test-results 28 MB. O trace.zip do teste das duas abas (28,5 MB) é
+    byte a byte igual a playwright-report/data/eab5c53….zip (cmp); 97 % dele são 925 quadros JPEG do screencast (três
+    abas por ~60 s). Chromium/WebKit 0,66 MB.
+  avaliacao: >-
+    Aceitável para 7 dias e só em run com tentativa falha, mas vira achado low (PERF-RF6-02): metade é cópia, e o pior
+    caso cresce com o tempo de travamento (teste de 60 s que falha nas 3 tentativas dá ~3 x 28 MB, duplicados ≈ 170 MB
+    por perna). Quota ou cobrança de armazenamento de artefatos para repositório público: não conferido.
+
+github_output_npm_test:
+  avaliacao: >-
+    Inofensivo. O passo "npm test" do job de qualidade (ci.yml:73) não tem id, então steps.<id>.outputs não pode ser
+    lido; não há outputs: de job mapeando failed_attempts; o $GITHUB_OUTPUT é um arquivo por passo; o valor escrito
+    é false. O resumo desse teste vai para um arquivo temporário (GITHUB_STEP_SUMMARY é sobrescrito), não para o
+    resumo real. Risco residual só se alguém der id ao passo de npm test e ler failed_attempts dele (não há motivo).
+    Não conferido no log do CI (o conteúdo do GITHUB_OUTPUT não aparece no log).
+
+b26_second_reading:
+  fonte: 'tr-ff2/test.trace, 0-trace.trace, 0-trace.network e 0-trace.stacks (JSONL), lidos por script; sem show-trace.'
+  confirma: >-
+    A leitura do @devops se sustenta. A última chamada da API é Evaluate em lockPage (pw:api@42, call@100, stack na
+    linha 83 do spec com a sabotagem = :82 na árvore final), iniciada aos 9976 ms do relógio do trace (≈2,25 s depois
+    do início do corpo), sem after até o erro "Test timeout of 60000ms exceeded" e o After Hooks aos 67726 ms. A
+    terceira aba não tem frame-snapshot after@call@86 (o goto dela terminou com resposta aos 9393 ms) nem o
+    before@call@100 da evaluate; as abas A e B têm todos os seus.
+  pistas_a_mais:
+    - >-
+      O JavaScript da aplicação na terceira aba estava vivo DEPOIS do goto: ela fez requisições de prefetch do Next
+      (cabeçalho next-router-prefetch, que só sai de fetch() do roteador no cliente) e carregou chunks dinâmicos entre
+      9419 e 9560 ms, no mesmo padrão e no mesmo tempo da aba B. Então "já não respondia ao fim do carregamento" vale
+      para a ponte do Playwright (snapshot e evaluate), não comprovadamente para o thread principal da página até ~9,56 s.
+    - 'Nenhum evento de console, pageerror, diálogo, download nem navegação extra no rastro (os únicos 3 eventos são a criação das 3 abas); nenhuma requisição falha na terceira aba (os 3 NS_BINDING_ABORTED são da aba A durante o reload).'
+    - 'Depois de 9560 ms nenhuma aba faz requisição; a ausência de rede da terceira aba depois disso não distingue nada.'
+    - 'Screencast das três abas com quadros até o fim (≈67,7 s), sem lacuna > 2 s; os bytes dos quadros mudam, mas sem decodificar não dá para dizer se a página mudou ou só a compressão.'
+    - >-
+      Os dois goto (B e terceira aba) rodaram em paralelo (Promise.all); a terceira aba é a última criada e a única
+      que perdeu o snapshot after. O JSON do Playwright trouxe só uma entrada em errors[] (o timeout), sem a da
+      evaluate pendente: o resumo novo mostrou :50 e não a linha do lockPage.evaluate. É limite do Playwright para
+      evaluate pendente no Firefox, não defeito do script (o AC1 segue o formato); fica como dado para a B-26.
+  nao_da_para_afirmar: >-
+    Se o thread principal da terceira aba travou depois de ~9,56 s, se o problema está no canal Juggler do Firefox
+    (mundo utilitário/injeção), ou se navigator.locks tem relação (a evaluate nem chegou a responder, então não há
+    indício de que o callback rodou). Hipótese a testar na B-26, não conclusão: o paralelismo dos dois goto. Console
+    não registrado pode ser ausência de mensagem ou de captura; não dá para separar.
+
+issues:
+  - id: TEST-RF6-01
+    severity: medium
+    category: tests
+    owner: '@dev (guardrail) e @devops (ci.yml não muda)'
+    blocking: false
+    status: closed
+    closed_note: >-
+      Corrigido depois do gate, só no guardrail (ci.yml intacto): a expressão do if: do upload é comparada por
+      igualdade com o texto exato (espaços normalizados). Conferido pelo orquestrador, não pelo @qa: as mutações
+      QA-a, QA-l, QA-m e QA-n deste gate, reaplicadas uma a uma, passam a falhar (23 de 24); base 24 de 24.
+    description: >-
+      O guardrail do AC8 confere a condição do upload por startsWith('!cancelled()') e includes() de cada ramo, sobre a
+      linha crua. Sobrevivem: troca de && por || (QA-l: o upload passa a rodar em todo run verde e, como
+      web/playwright-report sempre existe, cria artefato em todo run, o que o plano proíbe), "&& false &&" (QA-m:
+      nunca sobe), "== 'true' && false ||" (QA-n: o ramo do flaky morre) e os ramos movidos para um comentário de fim
+      de linha (QA-a). O ci.yml atual está correto; a lacuna é de proteção contra regressão.
+    recommendation: >-
+      Neste PR, se couber (2 a 3 linhas): tirar um eventual comentário de fim de linha e comparar a expressão
+      normalizada (espaços colapsados) por igualdade com o literal "!cancelled() && (steps.summary.outputs.failed_attempts
+      == 'true' || steps.smoke.outcome == 'failure' || steps.summary.outcome == 'failure')". Ver as 4 mutações morrerem.
+  - id: PERF-RF6-02
+    severity: low
+    category: performance
+    owner: '@devops'
+    blocking: false
+    status: open
+    description: >-
+      Artefato do Firefox com 58 MB, metade cópia: o trace.zip de test-results é idêntico ao data/<hash>.zip do
+      relatório; 97 % são quadros do screencast. Aceitável para 7 dias só em run com falha; cresce com o tempo de
+      travamento e com o número de tentativas falhas.
+    recommendation: >-
+      Item próprio (sem implementar aqui): manter web/playwright-report inteiro e, de web/test-results, excluir os
+      trace.zip com um padrão de exclusão da própria action (linha "!web/test-results/**/trace.zip" no path), o que
+      corta ~50 % sem perder nada (o trace segue em playwright-report/data e abre com show-trace); atualizar o guardrail
+      junto. Alternativa: só playwright-report (D2 = C). Retenção de 7 dias mantida.
+  - id: TEST-RF6-03
+    severity: low
+    category: tests
+    owner: '@dev'
+    blocking: false
+    status: open
+    partial_note: >-
+      Fechadas depois do gate, no mesmo commit do TEST-RF6-01 e conferidas pelo orquestrador (não pelo @qa): QA-c2
+      (o path é comparado por igualdade com os dois diretórios) e QA-f (o job e2e-public precisa ter exatamente um
+      upload, só em falha). Continuam vivas e aceitas: QA-d e QA-h, no script de resumo.
+    description: >-
+      Lacunas de teste sobreviventes: (QA-d) failed_attempts=true quando só há teste pulado (nenhum teste combina pulado
+      com GITHUB_OUTPUT; no smoke de hoje não há pulado, no E2E Public há 4, mas lá ninguém lê a saída); (QA-h)
+      'interrupted' fora do conjunto; (QA-c2) path web/test-results-x aceito pelo \b; (QA-f) upload colado também no
+      e2e-public não é pego (D4 = B sem trava).
+    recommendation: >-
+      Em (f), incluir um teste pulado e manter failed_attempts=false; um caso com status interrupted; no guardrail,
+      casar a linha do path inteira (^ {12}web/test-results$) e afirmar que e2e-public não tem upload com
+      failed_attempts. Pode ir no B-25.
+  - id: REQ-RF6-04
+    severity: low
+    category: process
+    owner: 'orquestrador / @devops'
+    blocking: false
+    status: open
+    description: >-
+      AC10 pede que git diff --name-only origin/main...HEAD liste, além dos 4 arquivos de código, só a story, o gate,
+      STATUS e plano. Lista também docs/stories/LAB-FIX-004… e docs/qa/gates/LAB-FIX-004…, de a42bd38 (pós-merge de
+      outro item, só docs). Espírito cumprido (nenhum código fora da File List); literal não.
+    recommendation: 'Aceitar no PR com a explicação, como no REQ-RF3-02 da REL-FIX-003.'
+  - id: REQ-RF6-05
+    severity: medium
+    category: requirements
+    owner: 'orquestrador'
+    blocking: false
+    condition_for_done: true
+    note: 'Não bloqueia o PR (o próprio PR gera a evidência); é condição para Status → Done.'
+    status: open
+    description: 'AC6 (run negativo) não executado: é o CI do PR, que não existe.'
+    recommendation: >-
+      No run pull_request do PR (aberto depois de a663993, sem novo dispatch): (1) os três "E2E Smoke (…)" em success
+      com "| n | 0 | 0 | 0 |" (Falhos 0, Instáveis 0) e sem "Tentativas que falharam" no log do passo "Publish executed
+      and skipped counts"; (2) o passo "Upload Playwright rastro (smoke)" com conclusion skipped nos três, pela consulta
+      do AC6 (gh api …/runs/<id>/jobs --jq …); (3) gh api …/runs/<id>/artifacts com zero nomes playwright-smoke-*; (4)
+      "E2E Public" sem a seção e com 174/0/0/4; (5) os 9 checks obrigatórios verdes; (6) descrição do PR cita 210e991,
+      a663993 e o run 47598416139 (AC12 e). Se houver flaky real: registrar como prova extra e fazer UM dispatch na
+      mesma cabeça; se este também tiver flaky, parar e levar ao @po.
+  - id: SEC-RF6-06
+    severity: info
+    category: security
+    owner: '@devops'
+    blocking: false
+    status: open
+    description: >-
+      O relatório HTML publicado embute metadata.gitCommit (assunto e corpo do commit, nome e e-mail de autor e
+      committer, branch). Hoje é a identidade genérica do agente e tudo já está no histórico público; não amplia
+      exposição. Registrado porque um commit com e-mail pessoal teria o e-mail repetido no artefato (que já está no git).
+    recommendation: 'Nenhuma ação nesta story. Se o dono quiser, captureGitInfo/metadata no playwright.config.ts (fora do escopo; exige aprovação).'
+
+seven_checks:
+  1_requisitos: 'OK com pendência: AC1–AC5, AC8–AC12 com evidência reconferida; AC6 pendente (REQ-RF6-05).'
+  2_padroes: 'OK. Mesmo SHA da action, mesmos padrões de retenção, guardrail no estilo do arquivo, mensagens que dizem onde consertar.'
+  3_testes: 'OK com TEST-RF6-01 (medium) e TEST-RF6-03 (low). 10/10 mutações da story mortas; 11/18 do @qa mortas.'
+  4_regressoes: 'OK. Teste antigo intacto; saída de run verde byte a byte igual (teste f); 1013/1013; E2E Public no run de prova 174/0/0/4.'
+  5_desempenho: 'OK com PERF-RF6-02 (tamanho do artefato no pior caso).'
+  6_seguranca: 'OK. Sem secrets, sem permissions, sem continue-on-error; artefato e resumo sem segredo nem PII (privacy_ac11); SEC-RF6-06 info.'
+  7_documentacao: 'OK. Story com medições de @dev e @devops batendo com as do @qa, exceto a nuance da B-26 (b26_second_reading).'
+
+not_executed:
+  - 'AC6: CI do PR (o PR não existe).'
+  - 'AC12(e): descrição do PR.'
+  - 'Artefato do WebKit: não baixado; só conferidos nome, tamanho, expiração e digest pela API e o log do job.'
+  - 'Prova local do AC2 (sonda Playwright): não refeita; confiança nos testes de unidade e no run real.'
+  - 'npx playwright show-trace (sem tela); decodificação dos quadros JPEG do screencast.'
+  - 'Quota/cobrança de armazenamento de artefatos para repositório público.'
+  - 'Conteúdo do $GITHUB_OUTPUT do passo npm test no CI (não aparece no log).'
+  - 'CodeRabbit: CLI só em WSL, indisponível neste ambiente Linux; revisão manual registrada aqui.'
+  - 'Diagnóstico SYNAPSE e checklist-runner: fora do escopo da missão de gate; não executados.'
+
+next_steps:
+  - 'Orquestrador: decidir TEST-RF6-01 neste PR (recomendado, 2–3 linhas no guardrail) ou como item novo.'
+  - 'Orquestrador/@devops: abrir o PR e conferir o AC6 conforme REQ-RF6-05; registrar na story; então Status → Done.'
+  - 'Plano: PERF-RF6-02 e TEST-RF6-03 podem entrar na B-25; b26_second_reading como entrada da B-26.'

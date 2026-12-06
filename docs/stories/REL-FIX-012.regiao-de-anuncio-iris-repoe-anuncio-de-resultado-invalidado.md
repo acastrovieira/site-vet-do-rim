@@ -220,9 +220,11 @@ Para o orquestrador aplicar em `docs/plano-conclusao-2026-12.md` (Sprint B) **de
 |---|---|
 | `web/src/components/ferramentas/IRISStagingModel.tsx` | Modificado (@dev, `47ca187`): id do quadro em `useRef` (`liveFrameRef`), `cancelPendingLiveFrame()` chamado dentro de `invalidateResult()`, no início do reenvio válido e na limpeza de um `useEffect` (D2); ref zerado quando o quadro roda; `useEffect` no import já existente de `'react'`; sem `setTimeout`; JSX intacto |
 | `web/tests/e2e/iris-unificada.spec.ts` | Modificado (@dev, `99c1919`): bloco `REL-FIX-012: quadro de anúncio retido não repõe resultado invalidado` com quatro casos (AC1, AC2, AC4, AC5) e a retenção de quadro instalada só neles (AC7); só inserções, nenhum teste existente alterado |
+| `web/tests/unit/guardrails/iris-e-funil.test.ts` | Modificado (orquestrador, depois do gate): um teste novo de leitura de fonte que trava o cancelamento dentro de `invalidateResult()` e os três chamadores (fecha TEST-RF12-01) |
+| `docs/qa/gates/REL-FIX-012-regiao-de-anuncio-iris-repoe-anuncio-de-resultado-invalidado.yml` | Criado (@qa, `235900d`): CONCERNS sem bloqueio; bloco `apos_o_gate` do orquestrador |
 | `docs/stories/REL-FIX-012.regiao-de-anuncio-iris-repoe-anuncio-de-resultado-invalidado.md` | Criado (@sm); validado (@po); depois checkboxes, Medições, Dev Agent Record, Change Log |
 
-Nenhum teste de unidade muda (`web/tests/unit/guardrails/iris-e-funil.test.ts` permanece como está; AC8).
+Depois do gate (orquestrador, achado TEST-RF12-01): `web/tests/unit/guardrails/iris-e-funil.test.ts` ganhou **um** teste, `REL-FIX-012 AC3: o quadro pendente é cancelado dentro de invalidateResult(), ponto comum dos três caminhos` (só inserção; os testes que já existiam continuam verdes sem edição, AC8). Registro no bloco `apos_o_gate` do gate.
 
 ## QA Results
 

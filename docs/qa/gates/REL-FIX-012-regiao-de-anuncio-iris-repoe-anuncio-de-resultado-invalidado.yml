@@ -239,3 +239,17 @@ not_executed_by_qa:
   - 'Fast Refresh em desenvolvimento com quadro pendente.'
   - 'CodeRabbit (não disponível neste ambiente).'
   - 'AC11 (fechamento do plano), tarefa do orquestrador.'
+
+apos_o_gate:
+  data: '2026-12-06'
+  registrado_por: 'orquestrador (@devops), antes do PR'
+  TEST-RF12-01: >-
+    Fechado com um guardrail de leitura de fonte (a primeira opção sugerida pelo @qa), sem caso E2E novo: teste
+    "REL-FIX-012 AC3: o quadro pendente é cancelado dentro de invalidateResult(), ponto comum dos três caminhos" em
+    web/tests/unit/guardrails/iris-e-funil.test.ts. Só inserção; nenhum teste existente foi alterado (o AC8 pedia que
+    os guardrails existentes continuassem verdes sem edição, e continuam). Conferido: o arquivo passa 13 de 13; sem
+    cancelPendingLiveFrame() dentro de invalidateResult() (núcleo da mutação j) o teste novo falha; com o ramo
+    if (!input) sem invalidateResult() o teste novo falha; revertidas, árvore limpa. Nenhum código de produto mudou
+    depois do gate. A D3 do @po continua valendo (sem E2E para o envio inválido). O campo status do achado acima fica
+    como o @qa escreveu (aberto); este bloco é o registro do fechamento.
+  REQ-RF12-01: 'Segue aberto até o CI do PR; o resultado entra no bloco post_merge.'

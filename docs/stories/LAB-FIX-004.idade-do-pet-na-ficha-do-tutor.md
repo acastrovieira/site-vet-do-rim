@@ -196,10 +196,10 @@ Validação feita lendo o código, sem executar nada (nem teste, nem build, nem 
 
 | Arquivo | Mudança |
 |---|---|
-| `web/src/lib/forms/paciente-form.ts` | `formatIdadePaciente(anos, meses)` logo depois de `formatPesoKg`, com comentário; sem import novo |
-| `web/src/app/lab/tutores/[id]/page.tsx` | import; `idadeTexto` (composição " · " no nível do módulo); `PetRow` com `idade_meses`; `select` com `idade_meses`; linha do cartão pelo formatador |
+| `web/src/lib/forms/paciente-form.ts` | `formatIdadePaciente(anos, meses)` logo depois de `formatPesoKg`, com comentário; `formatResumoPet({ especie, raca, idade })` (QA loop 2, TEST-LF4-01); sem import novo |
+| `web/src/app/lab/tutores/[id]/page.tsx` | import; `PetRow` com `idade_meses`; `select` com `idade_meses`; linha do cartão por `formatResumoPet` + `formatIdadePaciente` (QA loop 2: `idadeTexto` removida) |
 | `web/src/app/lab/pacientes/[petId]/page.tsx` | import; `const idadeStr = formatIdadePaciente(pet.idade_anos, pet.idade_meses)` (D3) |
-| `web/tests/unit/paciente-form-idade-exibicao.test.ts` | novo: 19 casos literais, caracterização do "antes" das duas páginas, grade de 56 combinações, guardrails de fonte (28 testes) |
+| `web/tests/unit/paciente-form-idade-exibicao.test.ts` | novo: 19 casos literais, caracterização do "antes" das duas páginas, grade de 56 combinações, guardrails de fonte; QA loop 2: 7 linhas do cartão com texto literal, 1 teste de `formatResumoPet` e 1 guardrail da linha do cartão (37 testes) |
 | `docs/stories/LAB-FIX-004.idade-do-pet-na-ficha-do-tutor.md` | status, checkboxes, File List, Dev Agent Record, Change Log |
 
 ## Registro do @sm
@@ -272,6 +272,37 @@ not ok 24 - idade: o formatador dá o mesmo texto que o inline antigo da página
 - CodeRabbit (só no WSL do dono): não executado.
 - Existência de dado legado fora da faixa no banco.
 
+### QA loop, iteração 2 (TEST-LF4-01, 2026-12-06)
+
+Achado do @qa: a ligação do formatador no cartão da ficha só era vigiada por leitura do fonte; QA-6 (`idadeTexto` devolvendo `''`) e QA-8 (`{!!pet.idade_anos && ...}`, o filhote volta a sumir) sobreviveram com 28/28.
+
+- Mudança: a linha de resumo do cartão saiu do JSX para `formatResumoPet({ especie, raca, idade })` em `paciente-form.ts` (pura, sem import novo), com o texto de antes: `{especie}{ · raça se verdadeira}{ · idade se não nula}`. A página renderiza `{formatResumoPet({ especie: pet.especie, raca: pet.raca, idade: formatIdadePaciente(pet.idade_anos, pet.idade_meses) })}` no mesmo `<p>` (classes e `capitalize` intactos, B-21); `idadeTexto` some. Página do paciente sem mudança.
+- `[AUTO-DECISION]` `formatResumoPet` recebe o texto da idade, não `idadeAnos`/`idadeMeses` (sugestão do orquestrador) → a chamada `formatIdadePaciente(pet.idade_anos, pet.idade_meses)` fica dentro da própria expressão do cartão (reason: AC3(c) e AC6(a) exigem essa chamada literal na página e não posso alterar ACs; a correspondência espécie/raça/anos/meses continua numa única expressão, presa pelo guardrail exato; os testes do cartão compõem as duas funções como a página faz).
+- Testes novos (texto literal, dados sintéticos): `cão · SRD · 4 meses` (0 ano e 4 meses), `gato · 1 ano e 1 mês` (sem raça), `cão · SRD` (sem idade), `cão` (sem raça e sem idade), `cão · SRD · 3 anos e 5 meses`, `cão · 1 ano` (raça vazia), `cão · SRD` (0 ano e 0 mês); mais um teste com a idade já em texto. Guardrail: o `<p ... capitalize>` contém só `{formatResumoPet({ especie: pet.especie, raca: pet.raca, idade: formatIdadePaciente(pet.idade_anos, pet.idade_meses) })}`; uma chamada de cada função; sem `idadeTexto`; nenhum `pet.idade_anos`/`pet.idade_meses` seguido de `&&`, `?` ou `||`.
+- Três tempos: (i) sem a função, o arquivo falha ao carregar (`does not provide an export named 'formatResumoPet'`); (ii) com a função e a página antiga, 36 de 37 passam e só o guardrail novo reprova; (iii) com a página ligada, 37 de 37.
+
+Mutações (aplicadas uma a uma sobre `2984795`, desfeitas com `git checkout -- <arquivo>`, `git status --short` vazio depois de cada):
+
+| Mutação | Teste que pegou | Resultado |
+|---|---|---|
+| QA-6 (lib): `formatResumoPet` sem a idade | 4 linhas do cartão com idade; teste de texto | morta |
+| QA-6 (página): `idade: null` | guardrails AC6(a) e da linha do cartão | morta |
+| QA-6 (página, forma original): `idadeTexto` local devolvendo `''` | guardrail da linha do cartão | morta |
+| QA-8: `{!!pet.idade_anos && formatResumoPet(...)}` | guardrail da linha do cartão | morta |
+| QA-8b: `idade: pet.idade_anos ? formatIdadePaciente(...) : null` | guardrail da linha do cartão; AC6(b) | morta |
+| QA-8c: `idade: (pet.idade_anos && formatIdadePaciente(...)) \|\| null` | guardrail da linha do cartão | morta |
+| R1 (lib): raça ignorada | 4 linhas do cartão; teste de texto | morta |
+| R2 (lib): separador da idade `, ` | 4 linhas do cartão; teste de texto | morta |
+| M9 presença por `> 0` (reaplicada) | caso 19; grade | morta |
+| M10 `select` sem `idade_meses` (reaplicada) | guardrail AC6(b) | morta |
+| M11 `PetRow` sem `idade_meses` (reaplicada) | guardrail AC6(b) | morta |
+| M12 argumentos trocados (reaplicada) | guardrails AC6(a) e da linha do cartão | morta |
+| M13 cartão volta à expressão antiga (reaplicada na forma nova: a linha inteira volta) | guardrails AC6(a), AC6(b) e da linha do cartão | morta |
+| M14 só `pet.idade_anos` (reaplicada) | guardrails AC6(a) e da linha do cartão | morta |
+| M15 página do paciente volta ao inline (reaplicada) | guardrail AC6(c) | morta |
+
+Gates da raiz: `npm run lint` verde; `npm run typecheck` verde; `npm test` **1002 testes, 1002 pass, 0 fail, 0 skipped, 0 todo** (antes 993; +9, todos do arquivo da story), piso de cobertura OK. Build em `web/` com as variáveis de placeholder: `Compiled successfully`, saída 0, `/lab/tutores/[id]` e `/lab/pacientes/[petId]` na lista de rotas. Não conferido: cartão renderizado com sessão real (AC11, dono, A-09); CodeRabbit.
+
 ## QA Results
 
 **Gate:** CONCERNS, sem bloqueio · **Revisor:** Quinn (@qa) · **Data:** 2026-12-06 · **Revisão técnica:** `7fe0547` (base `ef1ee54`, head `c3081ba`) · **Arquivo:** `docs/qa/gates/LAB-FIX-004-idade-do-pet-na-ficha-do-tutor.yml`
@@ -301,3 +332,4 @@ not ok 24 - idade: o formatador dá o mesmo texto que o inline antigo da página
 | 2026-12-06 | 0.3 | Implementação do @dev (Dex) em TDD: `formatIdadePaciente`, ficha do tutor e página do paciente ligadas, 28 testes, 15 mutações mortas, gates verdes (993 testes), build ok. Achado D-DEV-1 (o inline antigo escrevia "mêses"): AC4 e AC5 implementados e deixados desmarcados para decisão do @po/@qa. AC11 aberto (dono). Status: Ready → InReview | @dev (Dex) |
 | 2026-12-06 | 0.4 | Decisão do @po (Pax) sobre o D-DEV-1: D10 aceita a correção de grafia "mêses" → "meses" na página do paciente como parte da story. AC4 e AC5(c) reescritos para dizer a verdade (texto idêntico exceto o plural de mês; regra de verificação com troca "mêses"→"meses", diferenças só com meses diferente de 1, total 32) e marcados após leitura do teste e do diff e execução só do arquivo de teste (28/28). Nota de conferência da tabela corrigida (a leitura anterior não viu o "mêses"); "Limites de verificação" e AC11 incluem a mudança de texto visível sem prova de navegador. Status inalterado (InReview) | @po (Pax) |
 | 2026-12-06 | 0.5 | QA gate CONCERNS, sem bloqueio (`docs/qa/gates/LAB-FIX-004-idade-do-pet-na-ficha-do-tutor.yml`). Gates reexecutados: lint e typecheck verdes, test 993/993 com piso. D10 conferida no `main` (`ef1ee54`): a única mudança de texto na página do paciente é "mêses" → "meses". 9 mutações refeitas, 7 mortas e 2 vivas na ligação da ficha (TEST-LF4-01). Achados: EVID-LF4-01 (as duas telas mudam texto sem prova de navegador, AC11/A-09), TEST-LF4-01, REQ-LF4-02 (accepted), DOC-LF4-03. Linha de Status não alterada por instrução do orquestrador; o gate permite Done | @qa (Quinn) |
+| 2026-12-06 | 0.6 | QA loop, iteração 2 (@dev, Dex): TEST-LF4-01 corrigido. Linha do cartão da ficha por `formatResumoPet` (lib), testada com texto literal; guardrail exato da linha; QA-6 e QA-8 (e variantes) mortas, M9 a M15 reaplicadas e mortas; 1002 testes; build ok. Status segue InReview | @dev (Dex) |

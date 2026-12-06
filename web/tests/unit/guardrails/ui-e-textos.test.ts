@@ -662,3 +662,21 @@ test('ITER-001 AC3b: red cell unit is canonical and the legacy default stays com
   assert.match(form, /key: 'hemacias', label: 'Hemácias', defaultUnit: '×10⁶\/µL'/)
   assert.doesNotMatch(form, /milhões\/µL/)
 })
+
+test('LAB-FIX-003 AC11: o lançamento manual só limpa o formulário depois de sucesso confirmado (verificação textual, D7)', () => {
+  // Sem harness de DOM (D7): a ordem é conferida no fonte. O 503 LOOKUP_FAILED
+  // cai no ramo de erro, que retorna antes do `resetForm()`.
+  const form = readFileSync(resolve(testsUnitDir, '../../src/components/lab/ManualExamForm.tsx'), 'utf8')
+  const start = form.indexOf('async function handleSubmit(')
+  const handler = form.slice(start, form.indexOf('\n  return (', start))
+  const calls = [...handler.matchAll(/(?<!function )\bresetForm\(\)/g)].map((match) => match.index ?? -1)
+  assert.equal(calls.length, 1, 'resetForm() chamado uma única vez no envio')
+  const submit = handler.indexOf('await submitter.submit(')
+  const errorBranch = handler.indexOf('if (!result.ok) {')
+  const errorReturn = handler.indexOf('return\n', errorBranch)
+  assert.ok(submit > 0, 'envio pelo submitter idempotente')
+  assert.ok(errorBranch > submit, 'ramo de erro depois do envio')
+  assert.ok(errorReturn > errorBranch, 'ramo de erro retorna')
+  assert.ok(calls[0] > errorReturn, 'resetForm() só depois do return do ramo de erro')
+  assert.match(handler.slice(errorBranch, errorReturn), /isMutationOutcomeAmbiguous\(result\)/)
+})

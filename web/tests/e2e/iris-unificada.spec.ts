@@ -22,6 +22,52 @@ const submit = (page: Page) => page.getByRole('button', { name: 'Classificar fai
 const liveRegion = (page: Page) => page.locator('main p.sr-only[role="status"][aria-live="polite"]')
 const resultHeading = (page: Page) => page.getByRole('heading', { level: 2, name: /^Estágio [1-4] — / })
 
+// LAB-FIX-003 (TEST-005, D9): textos clínicos LITERAIS do cartão de resultado, copiados de
+// `STAGE_META` em src/components/ferramentas/IRISStagingModel.tsx. Não importar nem
+// recalcular: mudar um texto clínico exige atualizar este bloco (trava desejada).
+const STAGE_TEXT = {
+  1: {
+    sub: 'Não Azotêmico',
+    tutorDesc: 'A função renal ainda está relativamente preservada. Alterações precoces podem ser detectadas pelos exames antes de qualquer sintoma aparecer.',
+    signsTutor: 'Geralmente ausentes',
+    firstTutorRec: 'Leve o resultado ao veterinário antes de mudar dieta ou medicação',
+  },
+  2: {
+    sub: 'Azotemia Leve',
+    tutorDesc: 'A função renal está reduzida, mas muitos pets ainda parecem saudáveis. Pode haver aumento na ingestão de água e na produção de urina.',
+    signsTutor: 'Possível aumento na sede e na urina',
+    firstTutorRec: 'Agende avaliação veterinária para confirmar e contextualizar o resultado',
+  },
+  3: {
+    sub: 'Azotemia Moderada',
+    tutorDesc: 'A função renal está comprometida de forma significativa. Sintomas como náusea, perda de apetite e cansaço podem afetar a qualidade de vida.',
+    signsTutor: 'Náusea, perda de apetite, perda de peso, letargia',
+    firstTutorRec: 'Procure avaliação veterinária em curto prazo',
+  },
+  4: {
+    sub: 'Azotemia Grave',
+    tutorDesc: 'A função renal está gravemente comprometida. Seu pet precisa de cuidados intensivos. Converse com o veterinário sobre as melhores opções de conforto e qualidade de vida.',
+    signsTutor: 'Vômitos frequentes, prostração, possível recusa alimentar',
+    firstTutorRec: 'Procure atendimento veterinário imediato, especialmente se houver vômitos ou prostração',
+  },
+} as const
+// Estágio 3 na linguagem do veterinário (mesma origem).
+const STAGE_3_VET = {
+  vetDesc: 'Faixa de azotemia moderada. Correlacionar com sinais clínicos, tendência e complicações.',
+  signsVet: 'Síndrome urêmica inicial; anemia, hiperfosfatemia',
+  firstVetRec: 'Avaliar complicações e tendência dos marcadores',
+}
+
+/**
+ * Cartão de resultado: o contêiner mais externo do título do resultado que NÃO contém a
+ * seção "Progressão" (que mostra os textos dos quatro estágios o tempo todo). Sem classe CSS.
+ */
+const resultCard = (page: Page) =>
+  page.locator('main div')
+    .filter({ has: resultHeading(page) })
+    .filter({ hasNot: page.getByRole('heading', { level: 2, name: 'Progressão da Doença Renal Crônica' }) })
+    .first()
+
 async function stage(page: Page, species: 'Cão' | 'Gato', values: { creat: string; sdma?: string; upc?: string; pas?: string }) {
   await speciesButton(page, species).click()
   await creatinine(page).fill(values.creat)
@@ -238,6 +284,65 @@ test.describe('IRIS unificada (ITER-005 Onda 4)', () => {
     await expect(page.getByRole('heading', { name: /Estágio 3/ })).toBeVisible()
     await expect(page.getByText('Resultado não é válido')).toHaveCount(0)
     await expect(page.getByText(/Não avaliad[oa]/).first()).toBeVisible()
+  })
+
+  // LAB-FIX-003 AC12 (TEST-005, mutações M6 a M6d): o cartão mostra o STAGE_META do próprio estágio.
+  const STAGE_CREATININE = { 1: '1.0', 2: '2.0', 3: '3.5', 4: '6.0' } as const
+  for (const n of [1, 2, 3, 4] as const) {
+    test(`LAB-FIX-003 AC12: cartão do estágio ${n} (cão) mostra só os textos do próprio estágio`, async ({ page }) => {
+      await page.goto(IRIS)
+      await stage(page, 'Cão', { creat: STAGE_CREATININE[n] })
+      await expect(resultHeading(page)).toHaveText(new RegExp(`^Estágio ${n} — `))
+      const card = resultCard(page)
+      const expected = STAGE_TEXT[n]
+      await expect(card.getByText(expected.sub, { exact: true })).toBeVisible()
+      await expect(card.getByText(expected.tutorDesc, { exact: true })).toBeVisible()
+      await expect(card).toContainText(`Sinais clínicos: ${expected.signsTutor}`)
+      await expect(card.getByRole('listitem').first()).toHaveText(expected.firstTutorRec)
+      // Ausência sensível a maiúsculas e exata (string, não regex): a descrição do motor no
+      // cartão usa "Azotemia leve/moderada/grave" em minúscula.
+      for (const other of [1, 2, 3, 4] as const) {
+        if (other === n) continue
+        await expect(card, `sub do estágio ${other}`).not.toContainText(STAGE_TEXT[other].sub)
+      }
+    })
+  }
+
+  // LAB-FIX-003 AC13 (TEST-005, mutações M5 a M5d): linguagem tutor/veterinário no cartão.
+  test('LAB-FIX-003 AC13: estágio 3 (gato) troca título, descrição, sinais e recomendações pela linguagem', async ({ page }) => {
+    await page.goto(IRIS)
+    await stage(page, 'Gato', { creat: '3.5', sdma: '30' })
+    await expect(resultHeading(page)).toHaveText('Estágio 3 — DRC Moderada')
+    const card = resultCard(page)
+    const tutor = STAGE_TEXT[3]
+
+    const expectTutor = async () => {
+      await expect(card.getByText('Próximos passos', { exact: true })).toBeVisible()
+      await expect(card.getByText('Pontos de avaliação', { exact: true })).toHaveCount(0)
+      await expect(card.getByText(tutor.firstTutorRec, { exact: true })).toBeVisible()
+      await expect(card.getByText(STAGE_3_VET.firstVetRec, { exact: true })).toHaveCount(0)
+      await expect(card.getByText(tutor.tutorDesc, { exact: true })).toBeVisible()
+      await expect(card.getByText(STAGE_3_VET.vetDesc, { exact: true })).toHaveCount(0)
+      await expect(card).toContainText(`Sinais clínicos: ${tutor.signsTutor}`)
+      await expect(card).not.toContainText(STAGE_3_VET.signsVet)
+    }
+
+    await expectTutor()
+
+    // Sem reenviar: o resultado permanece e só a linguagem muda.
+    await page.getByRole('button', { name: 'Veterinário', exact: true }).click()
+    await expect(resultHeading(page)).toHaveText('Estágio 3 — DRC Moderada')
+    await expect(card.getByText('Pontos de avaliação', { exact: true })).toBeVisible()
+    await expect(card.getByText('Próximos passos', { exact: true })).toHaveCount(0)
+    await expect(card.getByText(STAGE_3_VET.firstVetRec, { exact: true })).toBeVisible()
+    await expect(card.getByText(tutor.firstTutorRec, { exact: true })).toHaveCount(0)
+    await expect(card.getByText(STAGE_3_VET.vetDesc, { exact: true })).toBeVisible()
+    await expect(card.getByText(tutor.tutorDesc, { exact: true })).toHaveCount(0)
+    await expect(card).toContainText(`Sinais clínicos: ${STAGE_3_VET.signsVet}`)
+    await expect(card).not.toContainText(tutor.signsTutor)
+
+    await page.getByRole('button', { name: 'Tutor', exact: true }).click()
+    await expectTutor()
   })
 })
 

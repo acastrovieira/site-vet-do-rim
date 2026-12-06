@@ -306,6 +306,9 @@ test('GET /api/lab/export (CSV): filtra pela clínica da sessão, ordena, limita
   assert.match(response.headers.get('content-disposition') ?? '', /^attachment; filename="resultados_Pet_Sintetico_\d{4}-\d{2}-\d{2}\.csv"$/)
   assert.equal(response.headers.get('x-export-truncated'), null)
   assert.equal(response.headers.get('x-ratelimit-policy'), null)
+  // LAB-FIX-003 AC6d: sem descarte, nada de cabeçalho, aviso ou `_parcial`.
+  assert.equal(response.headers.get('x-export-skipped'), null)
+  assert.doesNotMatch(response.headers.get('content-disposition') ?? '', /_parcial/)
 
   const bytes = new Uint8Array(await response.arrayBuffer())
   assert.deepEqual([...bytes.slice(0, 3)], [0xef, 0xbb, 0xbf], 'BOM UTF-8 para o Excel')
@@ -316,6 +319,8 @@ test('GET /api/lab/export (CSV): filtra pela clínica da sessão, ordena, limita
   assert.ok(lines.some((line) => line.startsWith('2025-09-30,Bioquímica Renal,Creatinina,"2,1",mg/dL')))
   assert.ok(!csv.includes('9,9') && !csv.includes('7,7'), 'laudo de outra clínica ou não concluído vazou')
   assert.ok(csv.includes(`"'=HYPERLINK(""x"")"`), 'fórmula neutralizada com apóstrofo')
+  assert.ok(!csv.includes('arquivo incompleto'), 'aviso de descarte sem descarte')
+  assert.deepEqual(logs, [], 'sem descarte, sem log')
 
   assert.deepEqual(ctx.rateLimitCalls(), [{ p_scope: 'lab_export' }])
   const [laudosQuery] = ctx.user.fromCalls('laudos_pdf')
@@ -346,25 +351,129 @@ test('GET /api/lab/export: mais de 200 laudos → arquivo parcial avisado; perí
   assert.deepEqual((await readJson(empty)).body, { error: 'Nenhum resultado encontrado para este pet no período.' })
 })
 
-test('GET /api/lab/export [ITER-004 AC11]: resultado_ia malformado é descartado pela guarda; o restante exporta', async () => {
+// LAB-FIX-003 (REQ-001): textos literais do aviso de laudo descartado (D3, D6).
+const SKIPPED_NOTICE_2 = 'AVISO: arquivo incompleto. 2 laudos concluídos deste paciente não puderam ser lidos pelo sistema e ficaram fora deste arquivo. A ausência de valores aqui não significa que o exame não existe: confira esses laudos na ficha do paciente antes de usar este arquivo.'
+const SKIPPED_NOTICE_1 = 'AVISO: arquivo incompleto. 1 laudo concluído deste paciente não pôde ser lido pelo sistema e ficou fora deste arquivo. A ausência de valores aqui não significa que o exame não existe: confira esse laudo na ficha do paciente antes de usar este arquivo.'
+const SKIPPED_EMPTY_1 = 'Nenhum resultado pôde ser exportado: 1 laudo concluído deste paciente não pôde ser lido pelo sistema. Confira esse laudo na ficha do paciente.'
+const skippedLog = (count: number) => `error ${JSON.stringify(['[Export] skipped_laudos', { count, code: 'RESULT_MALFORMED' }])}`
+/** Ids, nome de arquivo e nome do paciente sintéticos: nada disso pode ir para o log. */
+const EXPORT_PII = [IDS.laudoA, IDS.laudoB, IDS.eventA, IDS.petA, 'laudo-sintetico.pdf', 'Pet Sintetico']
+
+const malformedLaudo = (id: string = IDS.laudoB, dataColeta = '2025-09-29') => ({
+  ...laudoRow({ id, clinicId: IDS.clinicA, creatinina: 9.9, dataColeta }),
+  resultado_ia: { bioquimica: { creatinina: 9.9 }, data_coleta: dataColeta, extracao_local: { items: [null] } },
+})
+const notObjectLaudo = () => ({ ...laudoRow({ id: IDS.eventA, clinicId: IDS.clinicA, creatinina: 7.7, dataColeta: '2025-09-28' }), resultado_ia: ['x'] })
+
+/** Lê o XLSX da resposta (ZIP) e devolve o XML das strings compartilhadas. */
+async function xlsxSharedStrings(response: Response) {
+  const requireCjs = createRequire(import.meta.url)
+  const AdmZip = requireCjs('adm-zip') as typeof import('adm-zip')
+  const zip = new AdmZip(Buffer.from(await response.arrayBuffer()))
+  return zip.readAsText('xl/sharedStrings.xml')
+}
+
+/** O handler usa `require('adm-zip')`; no Node puro um módulo ESM não tem `require`. */
+async function withGlobalRequire<T>(fn: () => Promise<T>): Promise<T> {
+  const globals = globalThis as { require?: unknown }
+  const previous = globals.require
+  globals.require = createRequire(import.meta.url)
+  try {
+    return await fn()
+  } finally {
+    if (previous === undefined) delete globals.require
+    else globals.require = previous
+  }
+}
+
+test('GET /api/lab/export [ITER-004 AC11, LAB-FIX-003 AC6a]: resultado_ia malformado é descartado pela guarda, contado e avisado; o restante exporta', async () => {
   // Antes da guarda: item nulo em `extracao_local.items` fazia o handler lançar
   // TypeError (`item.parametro` de null) e a exportação inteira falhava (erro 500 do Next).
+  // LAB-FIX-003: o descarte deixa de ser silencioso (cabeçalho, aviso, `_parcial`, log só com contagem).
   const valid = laudoRow({ id: IDS.laudoA, clinicId: IDS.clinicA, creatinina: 2.1, dataColeta: '2025-09-30' })
-  const malformed = {
-    ...laudoRow({ id: IDS.laudoB, clinicId: IDS.clinicA, creatinina: 9.9, dataColeta: '2025-09-29' }),
-    resultado_ia: { bioquimica: { creatinina: 9.9 }, data_coleta: '2025-09-29', extracao_local: { items: [null] } },
-  }
-  const notObject = { ...laudoRow({ id: IDS.eventA, clinicId: IDS.clinicA, creatinina: 7.7, dataColeta: '2025-09-28' }), resultado_ia: ['x'] }
-  setupClinical({ tables: { pets: [exportPet()], laudos_pdf: [valid, malformed, notObject] } })
+  setupClinical({ tables: { pets: [exportPet()], laudos_pdf: [valid, malformedLaudo(), notObjectLaudo()] } })
   const response = await doExport()
   assert.equal(response.status, 200)
+  assert.equal(response.headers.get('x-export-skipped'), '2')
+  assert.equal(response.headers.get('x-export-truncated'), null)
+  assert.match(response.headers.get('content-disposition') ?? '', /^attachment; filename="resultados_Pet_Sintetico_\d{4}-\d{2}-\d{2}_parcial\.csv"$/)
   const csv = await response.text()
   assert.ok(csv.includes('2025-09-30,Bioquímica Renal,Creatinina,"2,1",mg/dL'), 'laudo válido exportado')
   assert.ok(!csv.includes('9,9') && !csv.includes('7,7'), 'laudo malformado ou não-objeto entrou no arquivo')
+  const lines = csv.split('\r\n')
+  assert.equal(lines[lines.length - 1], SKIPPED_NOTICE_2, 'aviso como última linha do CSV')
+  assert.deepEqual(logs, [skippedLog(2)], 'uma linha de log, só com { count, code }')
+  assertLogsClean(EXPORT_PII)
+})
 
-  setupClinical({ tables: { pets: [exportPet()], laudos_pdf: [malformed] } })
+test('GET /api/lab/export (XLSX) [LAB-FIX-003 AC6b]: descarte avisado dentro da planilha, cabeçalho e _parcial', async () => {
+  await withGlobalRequire(async () => {
+    const valid = laudoRow({ id: IDS.laudoA, clinicId: IDS.clinicA, creatinina: 2.1, dataColeta: '2025-09-30' })
+    setupClinical({ tables: { pets: [exportPet()], laudos_pdf: [valid, malformedLaudo(), notObjectLaudo()] } })
+    const response = await doExport(`petId=${IDS.petA}&format=xlsx`)
+    assert.equal(response.status, 200)
+    assert.equal(response.headers.get('x-export-skipped'), '2')
+    assert.match(response.headers.get('content-disposition') ?? '', /_parcial\.xlsx"$/)
+    const strings = await xlsxSharedStrings(response)
+    assert.ok(strings.includes(`<t>${SKIPPED_NOTICE_2}</t>`), 'aviso de descarte ausente da planilha')
+    assert.deepEqual(logs, [skippedLog(2)])
+    assertLogsClean(EXPORT_PII)
+
+    // Sem descarte: nem aviso, nem cabeçalho, nem `_parcial`.
+    resetRouteTestState()
+    setupClinical({ tables: exportTables() })
+    const clean = await doExport(`petId=${IDS.petA}&format=xlsx`)
+    assert.equal(clean.status, 200)
+    assert.equal(clean.headers.get('x-export-skipped'), null)
+    assert.doesNotMatch(clean.headers.get('content-disposition') ?? '', /_parcial/)
+    assert.ok(!(await xlsxSharedStrings(clean)).includes('arquivo incompleto'))
+  })
+})
+
+test('GET /api/lab/export [LAB-FIX-003 AC6c]: truncamento e descarte juntos → os dois avisos, truncamento primeiro, os dois cabeçalhos', async () => {
+  const valid = laudoRow({ id: IDS.laudoA, clinicId: IDS.clinicA, creatinina: 2.1, dataColeta: '2025-09-30' })
+  setupClinical({ tables: { pets: [exportPet()], laudos_pdf: [valid, malformedLaudo()] }, tableCounts: { laudos_pdf: 250 } })
+  const response = await doExport()
+  assert.equal(response.status, 200)
+  assert.equal(response.headers.get('x-export-truncated'), 'total=250; limit=200')
+  assert.equal(response.headers.get('x-export-skipped'), '1')
+  assert.match(response.headers.get('content-disposition') ?? '', /_parcial\.csv"$/)
+  const lines = (await response.text()).split('\r\n')
+  const truncation = 'AVISO: arquivo parcial. Exportados os 200 laudos mais recentes de 250; 50 laudos mais antigos ficaram fora deste arquivo.'
+  // A célula tem ';' (do aviso de truncamento): vai entre aspas no CSV.
+  assert.equal(lines[lines.length - 1], `"${truncation} ${SKIPPED_NOTICE_1}"`)
+  assert.deepEqual(logs, [skippedLog(1)])
+})
+
+test('GET /api/lab/export [LAB-FIX-003 AC5, AC6e]: só laudo ilegível → 404 com a mensagem do descarte (singular), sem ok/code', async () => {
+  setupClinical({ tables: { pets: [exportPet()], laudos_pdf: [malformedLaudo()] } })
   const onlyMalformed = await doExport()
   assert.equal(onlyMalformed.status, 404)
+  assert.equal(onlyMalformed.headers.get('x-export-skipped'), null, '404 não é arquivo')
+  assert.deepEqual((await readJson(onlyMalformed)).body, { error: SKIPPED_EMPTY_1 })
+  assert.deepEqual(logs, [skippedLog(1)])
+  assertLogsClean(EXPORT_PII)
+})
+
+test('GET /api/lab/export [LAB-FIX-003 AC6f]: laudo ilegível conta mesmo fora do período pedido; laudo válido fora do período não conta', async () => {
+  const inside = laudoRow({ id: IDS.laudoA, clinicId: IDS.clinicA, creatinina: 2.1, dataColeta: '2025-09-30' })
+  const outside = laudoRow({ id: IDS.eventA, clinicId: IDS.clinicA, creatinina: 3.3, dataColeta: '2025-08-01' })
+  setupClinical({ tables: { pets: [exportPet()], laudos_pdf: [inside, outside, malformedLaudo(IDS.laudoB, '2025-08-02')] } })
+  const response = await doExport(`petId=${IDS.petA}&format=csv&from=2025-09-01&to=2025-12-31`)
+  assert.equal(response.status, 200)
+  assert.equal(response.headers.get('x-export-skipped'), '1', 'só o ilegível é contado (D2); o filtro de período não')
+  const csv = await response.text()
+  assert.ok(!csv.includes('3,3'), 'laudo fora do período entrou')
+  assert.equal(csv.split('\r\n').at(-1), SKIPPED_NOTICE_1)
+  assert.deepEqual(logs, [skippedLog(1)])
+
+  // Só laudo válido fora do período: 404 com a mensagem de sempre, sem log.
+  resetRouteTestState()
+  setupClinical({ tables: { pets: [exportPet()], laudos_pdf: [outside] } })
+  const empty = await doExport(`petId=${IDS.petA}&format=csv&from=2025-09-01`)
+  assert.equal(empty.status, 404)
+  assert.deepEqual((await readJson(empty)).body, { error: 'Nenhum resultado encontrado para este pet no período.' })
+  assert.deepEqual(logs, [])
 })
 
 test('GET /api/lab/export (XLSX): devolve um ZIP OpenXML com a planilha', async () => {
@@ -583,15 +692,24 @@ test('POST exames-manuais: falhas do banco → 503 LOOKUP_FAILED / mapeamento da
   }
 })
 
-test('POST exames-manuais [ACHADO-2]: falha ao ler o tutor é ignorada e o exame é gravado com tutor vazio (esperado: falhar ou registrar)', async () => {
-  // Comportamento atual fixado, NÃO o desejado: o `error` da consulta de
-  // `tutores` é descartado; o resultado persistido leva `tutor: ''` sem log.
+test('POST exames-manuais [ACHADO-2, LAB-FIX-003 AC10]: falha ao ler o tutor → 503 LOOKUP_FAILED antes de gravar; log só com o código', async () => {
+  // Antes da LAB-FIX-003 o `error` da consulta de `tutores` era descartado e o
+  // exame era gravado como concluído com `tutor: ''`, sem log (REQ-002).
   const ctx = setupManual({ tableErrors: { tutores: sentinelError() } })
   const response = await postManual()
-  assert.equal(response.status, 201)
-  const args = ctx.service.rpcCalls()[0].args as { p_result: { paciente: { tutor: string } } }
-  assert.equal(args.p_result.paciente.tutor, '')
-  assert.equal(logs.length, 0, 'a falha nem é registrada em log')
+  assert.equal(response.status, 503)
+  const text = await response.text()
+  assert.deepEqual(JSON.parse(text), {
+    ok: false,
+    error: 'Não foi possível consultar o cadastro do tutor. Nada foi salvo: tente salvar de novo.',
+    code: 'LOOKUP_FAILED',
+  })
+  assertNoInternalDetail(text)
+  assertNothingWritten(ctx)
+  assertLogsClean(['Pet Sintetico', 'Tutor Sintetico', IDS.petA, IDS.tutorA])
+  assert.deepEqual(logs, [
+    `error ${JSON.stringify(['[POST /api/lab/pacientes/:petId/exames-manuais] tutor lookup failed', { code: 'XX000' }])}`,
+  ], 'exatamente uma linha de log, só com o código')
 })
 
 test('POST exames-manuais: cota negada → 429; contador indisponível → 503; nada lido nem escrito', async () => {

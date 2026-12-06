@@ -11,6 +11,7 @@ import {
   idParams,
   IDS,
   jsonRequest,
+  logs,
   readJson,
   resetRouteTestState,
   restoreRouteTestState,
@@ -740,6 +741,26 @@ test('POST /api/laudos/[id]/results-local: falha de leitura do laudo → 503; er
     assertNoInternalDetail(text, label)
     assertLogsClean(['Pet Sintetico', 'Tutor Sintetico'])
   }
+})
+
+test('POST /api/laudos/[id]/results-local [LAB-FIX-003 AC8b]: falha ao ler o tutor → 503 LOOKUP_FAILED antes do cliente de serviço; nada gravado', async () => {
+  // Antes da LAB-FIX-003 o `error` da consulta de `tutores` era descartado e o
+  // resultado revisado era gravado com `tutor: ''`, sem log (mesmo defeito do REQ-002).
+  const ctx = setupClinical({ ...localInput(), tableErrors: { tutores: sentinelError() } })
+  const response = await saveLocal()
+  assert.equal(response.status, 503)
+  const text = await response.text()
+  assert.deepEqual(JSON.parse(text), {
+    ok: false,
+    error: 'Não foi possível consultar o cadastro do tutor. Nada foi salvo: tente salvar de novo.',
+    code: 'LOOKUP_FAILED',
+  })
+  assertNoInternalDetail(text)
+  assertNothingWritten(ctx)
+  assertLogsClean(['Pet Sintetico', 'Tutor Sintetico', IDS.petA, IDS.tutorA, IDS.laudoA])
+  assert.deepEqual(logs, [
+    `error ${JSON.stringify(['[POST /api/laudos/:id/results-local] tutor lookup failed', { code: 'XX000' }])}`,
+  ], 'exatamente uma linha de log, só com o código')
 })
 
 test('POST /api/laudos/[id]/results-local [ACHADO-3]: falha do banco ao ler o pet vira 404 PET_NOT_FOUND (esperado: 503 sem detalhe)', async () => {

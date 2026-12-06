@@ -107,6 +107,12 @@ history:
     verdict: CONCERNS
     reason: 'REL-001 fechado e provado (guardrail + mutação + run 46905488168 success na tentativa 2). Novo REL-004 (medium) e MNT-003 (low).'
     story_status: 'InReview -> Done'
+  - post_gate_verification: 'REQ-001 e REQ-002 (LAB-FIX-003, item B-05 do plano de conclusão)'
+    date: '2026-12-06'
+    head: 3182fb4
+    fix_commits: [ceca5a0, e1e1e31]
+    verdict_unchanged: CONCERNS
+    result: 'REQ-001 fechado com o aviso no arquivo (D1 do @po; aviso na tela vai para o B-15). REQ-002 fechado (falha fechado em exames-manuais e results-local). Ver closed_2026_12_06 em cada issue.'
 
 # ---------------------------------------------------------------------------
 # Abaixo: registro da iteração 1 (base 525aaa3, head 1536316), preservado.
@@ -258,7 +264,7 @@ issues:
     category: requirements
     owner: '@dev (decisão de produto do dono)'
     blocking: false
-    status: open
+    status: closed
     finding: >-
       lab/export descarta em silêncio o laudo com resultado_ia malformado (AC11): sem log, sem
       cabeçalho e sem aviso no arquivo. É mudança de comportamento numa story "sem mudar
@@ -267,16 +273,48 @@ issues:
       Story de follow-up: contar os laudos descartados, devolver X-Export-Skipped: <n> (como o
       X-Export-Truncated), mostrar o aviso na UI e registrar console.error só com contagem e código,
       sem id nem PII.
+    closed_2026_12_06:
+      by: 'Quinn (@qa)'
+      story: 'LAB-FIX-003 (commit ceca5a0; gate docs/qa/gates/LAB-FIX-003-exportacao-avisa-descarte-exame-manual-falha-fechado-e-testes-do-cartao-iris.yml, CONCERNS sem bloqueio)'
+      how: >-
+        lab/export conta todo laudo concluído lido que falha em isStoredResultadoIA (inclusive resultado_ia
+        nulo ou não-objeto), independente do período pedido. Com n > 0: cabeçalho X-Export-Skipped: <n>; aviso
+        literal no CSV (última linha) e no XLSX (linha extra), junto do aviso de truncamento quando ele também
+        existe; sufixo _parcial no nome; uma linha console.error('[Export] skipped_laudos', { count, code:
+        'RESULT_MALFORMED' }), sem id nem PII. Quando nada sobra, o 404 explica o motivo. Testes de rota com
+        asserções exatas; as mutações do @qa (contagem removida, aviso fora do arquivo, período contado, log com
+        id) morrem.
+      deviation_accepted: >-
+        Fechado com o aviso NO ARQUIVO, não na tela. Decisão D1 do @po na validação da LAB-FIX-003, aceita por
+        escrito: os botões de exportação são links diretos (<a href>) e nenhum código lê os cabeçalhos. O
+        "mostrar o aviso na UI" do suggested_action foi para o backlog (linha B-15 proposta pelo @po: aviso fixo na
+        página do paciente). Resíduo low registrado no gate da LAB-FIX-003 (REQ-001-UI, accepted; REQ-LF3-01 sobre
+        a mensagem do 404 num caso de período).
   - id: REQ-002
     severity: medium
     category: requirements
     owner: '@dev'
     blocking: false
-    status: open
+    status: closed
     finding: >-
       ACHADO-2 (pré-existente): exames-manuais grava o exame com paciente.tutor='' quando a leitura
       do tutor falha, sem log. É dado clínico persistido incompleto, em silêncio.
     suggested_action: 'Falhar fechado (503 LOOKUP_FAILED) ou registrar evento sem PII; o teste [ACHADO-2] passa a afirmar o novo contrato.'
+    closed_2026_12_06:
+      by: 'Quinn (@qa)'
+      story: 'LAB-FIX-003 (commit e1e1e31; gate docs/qa/gates/LAB-FIX-003-exportacao-avisa-descarte-exame-manual-falha-fechado-e-testes-do-cartao-iris.yml, CONCERNS sem bloqueio)'
+      how: >-
+        Falhar fechado (D4 do @po). Em POST /api/lab/pacientes/[petId]/exames-manuais, o erro na leitura do tutor
+        devolve 503 { ok: false, code: 'LOOKUP_FAILED' } antes de montar o resultado e de criar o cliente de
+        serviço, com log só do código do erro do banco. O teste [ACHADO-2] foi reescrito para o novo contrato
+        (503, nada gravado, logs limpos, uma linha de log). O mesmo defeito em POST /api/laudos/[id]/results-local
+        (achado do @po, D8) foi corrigido igual, antes do cliente de serviço, do storage e do RPC, com teste novo.
+        Mutações do @qa (gravar mesmo com erro, em cada rota; 503 depois do storage) morrem. O contrato do cliente
+        (reenvio seguro com a mesma chave, formulário não limpo) está provado em frontend-safety.test.ts e
+        guardrails/ui-e-textos.test.ts.
+      residual: >-
+        Fora deste achado: a mensagem genérica do ManualExamForm para o 503 (B-16 proposto) e o tutor nulo sem
+        erro (drift de schema). Prova com sessão e banco fica no AC18 da LAB-FIX-003 (dono, A-09).
   - id: REL-002
     severity: low
     category: reliability
@@ -407,6 +445,21 @@ issues:
         Mantida medium e o status continua open: nada foi mesclado, os jobs autenticados seguem no apt e o
         fechamento pede 30 execuções do webkit-smoke, tentativa 1, sem falha de provisionamento depois do merge
         (decisão D do @po na REL-FIX-002). Gate da story: docs/qa/gates/REL-FIX-002-e2e-publicos-no-conteiner-oficial-do-playwright.yml.
+      merge: >-
+        REL-FIX-002 mesclada no main pelo PR #42 (merge commit 5a0e4ea, 2026-12-05), depois da conferência do CI
+        do PR pelo @qa (run pull_request 47583799653, tentativa 1: sem apt nem instalação nos 4 checks públicos,
+        digest 6b3d024e…ef7f, mesmas contagens do main). Gate da story: CONCERNS final, sem bloqueador.
+      estado_apos_merge: >-
+        REL-004 segue ABERTO (medium) até o critério da decisão D do @po: as 30 primeiras execuções de "E2E Smoke
+        (webkit-smoke)", tentativa 1, depois do merge, sem nenhuma falha ou cancelamento por provisionamento de
+        navegador (Initialize containers, pull da imagem, "Executable doesn't exist" ou cancelamento pelo limite
+        do job antes dos testes). Uma falha de provisionamento zera a contagem e devolve o assunto ao @po. Os
+        dois jobs autenticados continuam no apt, só com timeout-minutes: 20 no passo.
+      contagem_decisao_d:
+        - n: 1
+          run: '47585126165 (push no main, head 5a0e4ea, tentativa 1)'
+          job: '145878464933 "E2E Smoke (webkit-smoke)"'
+          estado: 'em andamento, não contada (conferido pelo @qa em 2026-12-05T23:58:36Z: run in_progress, job in_progress)'
   - id: MNT-003
     severity: low
     category: maintainability

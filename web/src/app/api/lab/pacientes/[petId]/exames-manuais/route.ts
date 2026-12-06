@@ -88,12 +88,22 @@ export async function POST(request: Request, { params }: Params) {
       return privateApiJson({ ok: false, error: 'Paciente nao encontrado', code: 'PET_NOT_FOUND' }, { status: 404 })
     }
 
-    const { data: tutor } = await supabase
+    const { data: tutor, error: tutorError } = await supabase
       .from('tutores')
       .select('nome')
       .eq('id', pet.tutor_id)
       .eq('clinic_id', authorization.clinicId)
       .maybeSingle()
+
+    // LAB-FIX-003 (REQ-002): sem o tutor o resultado seria gravado com
+    // `tutor: ''` para sempre; falha fechado antes de qualquer escrita.
+    if (tutorError) {
+      console.error('[POST /api/lab/pacientes/:petId/exames-manuais] tutor lookup failed', { code: tutorError.code })
+      return privateApiJson(
+        { ok: false, error: 'Não foi possível consultar o cadastro do tutor. Nada foi salvo: tente salvar de novo.', code: 'LOOKUP_FAILED' },
+        { status: 503 },
+      )
+    }
 
     const result = buildReviewedLocalResult(payload, {
       name: pet.nome,

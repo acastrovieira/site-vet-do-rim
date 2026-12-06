@@ -369,3 +369,29 @@ No commit `396b87b`: `npm run lint` verde (exit 0), `npm run typecheck` verde (e
 | 2026-12-06 | 0.1 | Rascunho a partir do item B-37 do plano: reprodução por execução (tabela, componente e exportação, 11 formatos), levantamento dos gravadores (nenhum produz o formato), efeito na ficha, opções A a D com recomendação A, ACs, mutações, decisões D1 a D6 e texto do plano em 6 colunas | River (@sm) |
 | 2026-12-06 | 0.2 | Validação: GO 9/10, status Ready; D1 a D6 decididas (A, A, A, A, A, executar já); reexecução da função, do componente e da exportação; o que some da tela quando a evidência é ignorada; AC3, AC5 e AC6 ampliados; M6 e M7 corrigidas; `LaudoUploader` reclassificado (inalcançável); risco 6 e linha nova B-54 (pergunta ao dono sobre a coluna "Unidade"); texto do plano preenchido | Pax (@po) |
 | 2026-12-06 | 0.3 | Implementação: fixture única da lista F, 28 testes da tabela (22 vermelhos antes da correção, `TypeError` em `transform-laudo-data.ts:294`), 2 testes de caracterização da exportação (verdes antes e depois), correção de `extractLocalEvidence` com `Array.isArray`; mutações M1 a M12 mortas; gate da raiz verde (1204 testes, piso de cobertura OK); status Ready for Review, aguardando gate do `@qa` | Dex (@dev) |
+| 2026-12-06 | 0.4 | Gate do `@qa`: **PASS** (`docs/qa/gates/LAB-FIX-012-tabela-evolutiva-nao-cai-com-items-que-nao-e-lista.yml`). Vermelho/verde refeito em `9e5f17b`/`aba20fa`, 24 mutações (M1 a M12 mortas; 12 do `@qa`, 4 vivas julgadas), tabela idêntica à de `c8ea1b5` para entradas válidas, paridade com a exportação pela rota real, B-54 conferida por renderização, gate local verde (1240/1240, piso OK). Seção "QA Results" acrescentada; status não alterado | Quinn (@qa) |
+
+## QA Results
+
+**Gate: PASS** (Quinn, `@qa`, 2026-12-06). Arquivo: `docs/qa/gates/LAB-FIX-012-tabela-evolutiva-nao-cai-com-items-que-nao-e-lista.yml`. Base `c8ea1b5`, cabeça revisada `aba20fa` (commits `9e5f17b` testes, `f9d1a2f` correção, `aba20fa` docs). Evidências fora do repositório em `/tmp/claude-0/s/414586641564/scratchpad/qa-b37/`; as do `@dev` não foram usadas como prova.
+
+- **Escopo:** `git diff c8ea1b5` com exatamente 5 arquivos (story, `transform-laudo-data.ts` +6/-1, fixture, teste novo, `api-handlers-lab.test.ts` +50/-0). Exportação, componentes, `app/lab`, `supabase/`, `export-*.ts`, `coverage-floor.json` e os 4 arquivos de teste do AC7 sem diff. Produção: só `extractLocalEvidence`, com a mesma expressão `Array.isArray` da exportação; sem `try/catch`, `throw`, log ou função nova.
+- **Vermelho antes / verde depois (checkout temporário da produção de `9e5f17b`, devolvido):** `lab-evolucao-items-nao-lista` 6 pass / 22 fail, todos `TypeError` em `transform-laudo-data.ts:294` (10 × `.find is not a function`, 10 × `reading 'find'` de `undefined`, 2 de `null`); caracterização da exportação e controles verdes. Na cabeça, tudo verde.
+- **Mutações (script próprio, 18 arquivos, 343 testes):** M1 a M12 mortas. 12 do `@qa`: 8 mortas (`try/catch` sobre a correção, `?.find`, `typeof object && !null`, só `extracao_local` objeto, `Array.isArray` no nível errado, `filter(Boolean)`, `{ unit: undefined }`, primeiro item sempre); 4 vivas: `?.find?.()`, objeto array-like e `Array.from` (TEST-LF12-01) e `findLast` (divergência anterior, INFO-LF12-01).
+- **Valor clínico:** saída da tabela idêntica entre `c8ea1b5` e a cabeça em 10 entradas válidas do `@qa` (evidência presente, ausente, `null`, lista vazia, parâmetro não citado, fonte não laboratório, vários laudos, hemograma). Nos 10 formatos de F, o valor sai sem unidade, faixa ou classificação inventadas e o laudo não some; a exportação (rota real, mesma entrada) dá o mesmo número e a mesma unidade.
+- **B-54:** conferida por renderização do `LabEvolutionTable` real: 2,1 mg/dL e 177 sem unidade na mesma linha mostram "Creatinina | mg/dL | — | 2,1 | 177"; fiel a `LabEvolutionTable.tsx:262-276`.
+- **Adversarial:** nenhuma entrada vinda de JSON aceita pela guarda faz a tabela lançar na cabeça; `__proto__`, protótipo nulo, iterável, array-like, `{find: 'x'}` e `''` tratados como sem evidência. Lista com item malformado segue lançando por decisão (D4). Outro leitor sem checagem: só `LaudoUploader.tsx:70`, inalcançável com dado do banco (por leitura e grep).
+- **Gate local da raiz:** `lint` 0, `typecheck` 0, `check:migrations` 0 (45 arquivos), `npm test` 1240/1240; `src/lib/**` 94,09/93,31/94,11 (piso 93/92/92), `src/app/api/**` 91,86/86,40/95,12 (piso 91/84/94), "Piso de cobertura: OK.".
+- **Desvios do `@dev`:** os 4 aceitos; a previsão errada de M4 confirmada.
+
+| Id | Severidade | Bloqueia? | Situação |
+|---|---|---|---|
+| TEST-LF12-01 | low | não | F sem objeto array-like nem `{find: 'x'}`: 3 reescritas da correção passariam; acrescentar os dois formatos à fixture num lote de testes |
+| INFO-LF12-01 | info | não | divergências anteriores tabela × exportação em lista válida (parâmetro duplicado; unidade `null` com `unidades`); nenhum gravador produz |
+| INFO-LF12-02 | info | não | item malformado segue lançando (D4); array esparso passa na guarda mas não vem de JSON |
+| INFO-LF12-03 | info | não | pgTAP G1 mostra a RPC aceitando `extracao_local` sem `items` |
+| DOC-LF12-01 | info | não | Dev Agent Record anterior ao rebase (hashes e 1204); números atuais neste gate |
+| COND-LF12-01 | — | condição | CI do PR verde, com o piso, pelo `@devops` |
+| COND-LF12-02 | — | condição | B-37 e B-54 no plano, pelo orquestrador |
+
+Não conferido pelo `@qa`: página inteira e `error.tsx`, XLSX, banco real e produção (D5), contagem e cobertura da base `c8ea1b5`, CI e CodeRabbit (só no WSL do dono).

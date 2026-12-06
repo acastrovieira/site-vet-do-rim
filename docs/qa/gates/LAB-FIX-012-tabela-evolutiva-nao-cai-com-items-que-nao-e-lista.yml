@@ -1,0 +1,323 @@
+schema: 1
+storyId: LAB-FIX-012
+story: 'LAB-FIX-012'
+title: 'Tabela evolutiva não cai com extracao_local.items que não é lista (B-37)'
+verdict: PASS
+gate: PASS
+scope: technical
+iteration: 1
+status_reason: >-
+  PASS, com uma condição aberta (CI do PR). O diff de produção é uma expressão em extractLocalEvidence
+  (transform-laudo-data.ts, +6/-1, 3 linhas de comentário): .find só quando result.extracao_local?.items é lista
+  (Array.isArray), a mesma regra da exportação. Guarda, página, LabEvolutionTable, rota de exportação, supabase/ e
+  piso de cobertura fora do diff. Refeito pelo @qa: com a produção de 9e5f17b os 22 testes novos da tabela reprovam
+  pelo motivo certo (TypeError em transform-laudo-data.ts:294) e os 2 de caracterização da exportação, os controles
+  e os 4 arquivos do AC7 passam; na cabeça tudo verde. 24 mutações (M1 a M12 e 12 do @qa): 20 mortas, 4 vivas;
+  3 vivas são burla com formato JSON fora da lista F (TEST-LF12-01, low) e 1 é divergência anterior entre tabela e
+  exportação (INFO-LF12-01). Saída da tabela idêntica à de c8ea1b5 em 10 entradas válidas do @qa; os 10 formatos de F
+  mostram o valor do laudo sem unidade, faixa nem classificação inventadas, iguais à exportação (rota real, entrada
+  do @qa). Gate local verde: 1240/1240, piso de cobertura OK. Nenhum achado bloqueia.
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-06T22:30:00Z'
+base: c8ea1b5
+head: aba20fa
+branch: 'local/b37 (worktree wt-b37, rebaseada sobre origin/main em c8ea1b5, sem push, sem PR)'
+commits_reviewed: >-
+  553daeb (story Draft) e 0032c19 (validação do @po, GO 9/10) só tocam a story. 9e5f17b (testes: fixture, 28 testes
+  da tabela, 2 de caracterização da exportação; nada em web/src), f9d1a2f (correção, só transform-laudo-data.ts) e
+  aba20fa (docs da story). Nenhum commit de teste do @qa.
+story_status_transition: >-
+  [AUTO-DECISION] Status (Ready for Review), ACs, título e tarefas não alterados: a missão limita o @qa à seção
+  "QA Results" e a uma linha no Change Log (motivo: instrução explícita). O orquestrador move para Done depois do
+  merge e da COND-LF12-01.
+
+environment:
+  node: 'v22.23.5; web/node_modules do worktree, sem npm install.'
+  comando_arquivo: 'em web/: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --test tests/unit/<arquivo>'
+  metodo_vermelho: >-
+    git checkout 9e5f17b -- web/src/lib/lab/transform-laudo-data.ts (idêntico a c8ea1b5; git diff c8ea1b5 9e5f17b --
+    web/src vazio), execução, git checkout HEAD -- do mesmo arquivo; git status --short vazio depois. O mesmo método,
+    com c8ea1b5, gerou a saída "antes" da comparação de valor clínico.
+  evidencias: >-
+    Fora do repositório, em /tmp/claude-0/s/414586641564/scratchpad/qa-b37/: tdd-red-*.log e tdd-green-*.log (6
+    arquivos de teste cada), mut.py e mut/ (um log por mutação e resumo.jsonl), tabela.ts com tabela-base.json e
+    tabela-head.json (valor clínico e adversarial), paridade.test.ts com paridade.json (tabela × exportação, rota
+    real), b54.test.ts com b54.html (renderização da B-54), gate-lint.log, gate-tc.log, gate-mig.log e
+    gate-test.log. As evidências do @dev (dev-b37/) não foram usadas como prova.
+
+diff_scope:
+  arquivos: >-
+    EXECUTADO: git diff c8ea1b5 --stat dá exatamente 5 arquivos: a story, transform-laudo-data.ts (+6/-1),
+    tests/unit/support/laudo-items-nao-lista.ts (novo, 67), tests/unit/lab-evolucao-items-nao-lista.test.ts (novo,
+    165) e tests/unit/api-handlers-lab.test.ts (+50/-0).
+  proibido: >-
+    EXECUTADO: git diff c8ea1b5 -- web/src/app/api/lab/export/ web/src/components web/src/app/lab supabase
+    web/tests/coverage-floor.json vazio (0 bytes). Também vazios: web/src/lib/lab/export-*.ts, web/scripts e os 4
+    arquivos de teste do AC7 (lab-laudo-ilegivel-aviso, json-rpc, production-safety, iter002-laudo-ia-flow).
+  diff_producao: >-
+    LIDO linha a linha: só extractLocalEvidence muda; return Array.isArray(result.extracao_local?.items) ?
+    result.extracao_local.items.find((item) => item.parametro === key) : undefined, mais 3 linhas de comentário.
+    isStoredResultadoIA (:139-144), excludeUnreadableLaudos e o bloco que monta a linha (unidade, faixa, fonte,
+    classificação, fallback de unidades) intactos. Sem função nova, sem try/catch, sem throw, sem console.*, sem
+    gravação. É a mesma expressão de route.ts:155-157.
+  testes_antigos: >-
+    EXECUTADO: api-handlers-lab.test.ts com 50 linhas adicionadas e 0 removidas (import da fixture e bloco novo
+    entre o teste LAB-FIX-010 C6 e o de XLSX); nenhuma asserção antiga mexida; nenhum skip, only, todo ou timeout.
+
+tdd_rerun:
+  vermelho_9e5f17b: >-
+    EXECUTADO (produção de 9e5f17b com os testes da cabeça). lab-evolucao-items-nao-lista: tests 28, pass 6, fail 22.
+    Reprovam os 10 AC1/AC2, os 10 AC4 (um por formato de F), AC6 e AC8; todos TypeError com o topo da pilha em
+    transform-laudo-data.ts:294 (extractLocalEvidence): 10 × "result.extracao_local?.items.find is not a function",
+    10 × "Cannot read properties of undefined (reading 'find')", 2 × "Cannot read properties of null (reading
+    'find')". Verdes já: os 4 AC3, o AC7 e o controle do AC4. api-handlers-lab 45/45 (os 2 de LAB-FIX-012 AC5
+    verdes), lab-laudo-ilegivel-aviso 13/13, json-rpc 3/3, production-safety 26/26, iter002-laudo-ia-flow 14/14.
+  verde_cabeca: 'EXECUTADO: os mesmos 6 arquivos, 28/28, 45/45, 13/13, 3/3, 26/26, 14/14. Bate com o registro do @dev.'
+  limpeza: 'git status --short vazio depois de devolver o arquivo.'
+
+mutations:
+  nota: >-
+    Script próprio (qa-b37/mut.py): troca textual com alvo único conferido, roda 18 arquivos (os 6 acima mais
+    lab-export-output, idade-gravada-no-laudo, clinical-reference-single-source, frontend-safety,
+    lancamento-manual-mensagem-erro, multi-clinic-switcher, iter003-csp-hybrid e os 5 guardrails que citam a tabela
+    ou a exportação; 343 testes, 343 verdes sem mutação), restaura com git checkout -- e confere git status vazio
+    depois de cada uma.
+  tabela:
+    - {id: M1, mutacao: 'volta ao original (?.items.find)', resultado: morta, falhas: 22, testes: 'AC1/AC2 e AC4 dos 10 formatos, AC6, AC8'}
+    - {id: M2, mutacao: 'Array.isArray → items != null', resultado: morta, falhas: 10, testes: "AC1/AC2 e AC4 de 'x', 7, true e {}; AC6; AC8"}
+    - {id: M3, mutacao: "typeof items === 'object'", resultado: morta, falhas: 6, testes: 'AC1/AC2 e AC4 de null e {}; AC6; AC8'}
+    - {id: M4, mutacao: 'devolve undefined sempre', resultado: morta, falhas: 4, testes: 'AC3 (com e sem observation), AC7, lab-laudo-ilegivel-aviso AC5(c) controle'}
+    - {id: M5, mutacao: 'try/catch na leitura original', resultado: morta, falhas: 2, testes: 'AC7, AC5(c) controle'}
+    - {id: M6, mutacao: 'tira o ?. de extracao_local', resultado: morta, falhas: 7, testes: 'AC3 null/ausente, AC5(c) correção, iter002 AC10 e AC11, 3 de production-safety'}
+    - {id: M7, mutacao: '(items ?? []).find', resultado: morta, falhas: 10, testes: "AC1/AC2 e AC4 de 'x', 7, true e {}; AC6; AC8"}
+    - {id: M8, mutacao: 'ramo unidades vira {}', resultado: morta, falhas: 14, testes: 'AC1/AC2 dos 10 formatos, 2 de AC3, AC6, iter002 AC11'}
+    - {id: M9, mutacao: 'guarda recusa items não-lista (opção B)', resultado: morta, falhas: 3, testes: 'api-handlers-lab LAB-FIX-012 AC5, json-rpc isStoredResultadoIA, lab-laudo-ilegivel-aviso AC1'}
+    - {id: M10, mutacao: 'exportação: Array.isArray → != null', resultado: morta, falhas: 1, testes: "api-handlers-lab LAB-FIX-012 AC5 ('result.extracao_local.items.map is not a function')"}
+    - {id: M11, mutacao: '(@dev) só extracao_local objeto, sem olhar items', resultado: morta, falhas: 14, testes: 'AC1/AC2 e AC4 dos 6 formatos de items; AC6; AC8'}
+    - {id: M12, mutacao: '(@dev) items[0] em vez de find', resultado: morta, falhas: 3, testes: 'AC3 "não cita a creatinina", AC7, AC5(c) controle'}
+    - {id: Q1, mutacao: 'try/catch genérico em volta da correção', resultado: morta, falhas: 2, testes: 'AC7, AC5(c) controle (items [null] deixa de lançar)'}
+    - {id: Q2, mutacao: 'items?.find?.(…) (optional chaining total)', resultado: VIVA, falhas: 0, testes: 'nenhum; ver TEST-LF12-01'}
+    - {id: Q3, mutacao: 'items?.find(…) (optional chaining só em items)', resultado: morta, falhas: 10, testes: "AC1/AC2 e AC4 de 'x', 7, true e {}; AC6; AC8"}
+    - {id: Q4, mutacao: 'aceita objeto array-like (Array.prototype.find.call)', resultado: VIVA, falhas: 0, testes: 'nenhum; ver TEST-LF12-01'}
+    - {id: Q5, mutacao: 'Array.from(items ?? []).find(…)', resultado: VIVA, falhas: 0, testes: 'nenhum; ver TEST-LF12-01'}
+    - {id: Q6, mutacao: "typeof items === 'object' && items !== null", resultado: morta, falhas: 4, testes: 'AC1/AC2 e AC4 de {}; AC6; AC8'}
+    - {id: Q7, mutacao: 'só checa extracao_local objeto (lista incluída)', resultado: morta, falhas: 16, testes: 'AC1/AC2 e AC4 dos 6 formatos de items e de []; AC6; AC8'}
+    - {id: Q8, mutacao: 'Array.isArray no nível errado (extracao_local)', resultado: morta, falhas: 8, testes: 'AC3 (2), AC7, AC5(c) controle, [] em AC1/AC2 e AC4, AC6, AC8'}
+    - {id: Q9, mutacao: 'filter(Boolean) antes do find (tolera item malformado)', resultado: morta, falhas: 2, testes: 'AC7, AC5(c) controle'}
+    - {id: Q10, mutacao: 'findLast em vez de find', resultado: VIVA, falhas: 0, testes: 'nenhum; divergência anterior, ver INFO-LF12-01'}
+    - {id: Q11, mutacao: 'sem evidência devolve { unit: undefined } em vez de {}', resultado: morta, falhas: 12, testes: 'AC1/AC2 dos 10 formatos, 2 de AC3'}
+    - {id: Q12, mutacao: 'find aceita qualquer item com parametro (primeiro sempre)', resultado: morta, falhas: 2, testes: 'AC3 "não cita a creatinina", AC7'}
+  m4_previsao: >-
+    Confirmado o desvio declarado pelo @dev: M4 não derruba production-safety nem iter002-laudo-ia-flow (a story
+    previa); morre pelo AC3 e pelos controles de lista malformada.
+  total: '24 mutações: 20 mortas, 4 vivas (Q2, Q4, Q5: TEST-LF12-01; Q10: INFO-LF12-01). M1 a M12 todas mortas.'
+
+valor_clinico:
+  validas_antes_e_depois: >-
+    EXECUTADO (tabela.ts, função real, c8ea1b5 por checkout temporário e HEAD): 10 entradas válidas do @qa com
+    creatinina 0,85, ureia 60 e fósforo 4,2: lista com observation (faixa do laboratório, within) e sem; lista vazia;
+    parâmetro não citado; extracao_local ausente; extracao_local null; fonte que não é laboratory_report; evidência de
+    parâmetro sem valor estruturado; 3 laudos mistos fora de ordem; hemograma; evidência com unidade null e
+    unidades preenchido. Saída de transformLaudosToEvolution IGUAL (JSON idêntico) nas 10.
+  formatos_F: >-
+    EXECUTADO: os 10 formatos de F com dados do @qa (unidades só da ureia): em c8ea1b5 os 10 lançam TypeError; na
+    cabeça a creatinina sai { laudoId, date: '10/01/2025', value: 0.85 }, sem unit, referenceMin, referenceMax,
+    referenceSource nem referenceStatus; a ureia mantém a unidade de unidades; fósforo presente. Nenhum número,
+    unidade ou faixa inventados; o laudo não some.
+  paridade_exportacao: >-
+    EXECUTADO (paridade.test.ts, rota real GET /api/lab/export?format=csv com o banco fake do harness, mesma entrada):
+    nos 10 formatos de F a exportação responde 200, sem x-export-skipped, sem log, com "Uréia,60,mg/dL" e
+    "Creatinina,\"0,85\",," (unidade vazia, status —); a tabela mostra 0,85 sem unidade e 60 mg/dL. Mesmo número e
+    mesma unidade nos dois lados (AC6).
+  b54: >-
+    EXECUTADO (b54.test.ts, renderização estática do LabEvolutionTable real): creatinina 2,1 com unidades mg/dL num
+    laudo e 177 num laudo com items 'x' sem unidades: a linha mostra "Creatinina | mg/dL | — | 2,1 | 177". Confere
+    com LabEvolutionTable.tsx:262-276 (laboratoryUnits só dos valores com unit; tamanho 1 vira a unidade da linha) e
+    com o texto da B-54 na story.
+
+adversarial:
+  executado: >-
+    tabela.ts, base e cabeça: (A1) array esparso [ , item] → lança "reading 'parametro'" antes e depois; a guarda
+    devolve true (every pula buracos). (A2) items [undefined] → lança antes e depois; guarda false (a página filtra).
+    (A3) item sem parametro e (A4) parametro número → não lançam, sem evidência. (A5) items iterável não-lista
+    (Symbol.iterator) → antes lança, agora sem evidência. (A6) extracao_local com protótipo nulo e lista válida →
+    lê a evidência igual. (A7) resultado_ia de JSON.parse com chave __proto__ → é propriedade própria, nada é lido
+    dela, sem efeito. (A8) items array-like {length:1, 0:item} → antes lança, agora sem evidência (igual à
+    exportação). (A9) parametro duplicado → a tabela usa o primeiro, a exportação o último (INFO-LF12-01). (A10)
+    items ['x', 1, true] e (A14) lista aninhada → não lançam; guarda false. (A11) observation com partes vazias →
+    não lança, sem classificação. (A12) items {find: 'x'} e (A13) items '' → antes lançam, agora sem evidência.
+  conclusao: >-
+    Nenhuma entrada vinda de JSON que a guarda aceita faz a função lançar na cabeça. O único caso que a guarda aceita
+    e a tabela não aguenta é o array esparso (A1), que JSON.parse não produz (INFO-LF12-02). Lista com item
+    malformado continua lançando por decisão (D4, AC7).
+  outros_leitores: >-
+    EXECUTADO grep de extracao_local em web/src, supabase/functions e scripts: além da tabela e da exportação, só
+    LaudoUploader.tsx:69-70 (result.extracao_local.items.find depois de checar reviewed). Está em componente de tela
+    (upload), mas recebe só o resultado da gravação da mesma tentativa: setResult com null (:209, :243, :264),
+    localResult de onSaved (:733) e reviewed de onConfirmed (:777), conferido por grep; a análise do @po (fora de
+    escopo, sem linha) se sustenta. Não executado.
+  rpc_aceita_formato: >-
+    LIDO: supabase/tests/laudo_ia_flow_behavior_test.sql:821-824 (cenário G1) grava com save_local_laudo_result um
+    resultado com "extracao_local": {"reviewed": true}, sem items, e o pgTAP espera 'applied'. Prova no repositório de
+    que a RPC (service_role) aceita um formato de F; reforça o valor da correção (INFO-LF12-03).
+
+seguranca_lgpd: >-
+  OK. Nenhum console.*, log, evento ou throw novo em web/src (grep no diff); nada é gravado; autorização, tenancy,
+  service role e RPCs fora do diff. Fixtures sintéticas: "Lab Sintetico", "Pet Sintetico", "laudo-sintetico.pdf",
+  IDS do harness e 'laudo-sintetico-b37'; nenhum e-mail, CPF, telefone, nome real, caminho de storage ou texto de
+  laudo. AC8 captura console durante a leitura de F (morre com M1, M2, M3, M7, M11).
+
+desvios_do_dev:
+  - desvio: 'Linhas da exportação montadas com laudoSintetico da fixture, não com laudoRow.'
+    parecer: 'ACEITO. laudoRow não recebe extracao_local e traz ureia; a fixture única é exigida pelo AC6; laudoRow não foi editado.'
+  - desvio: 'AC5 afirma o CSV inteiro ([cabeçalho, linha]) em vez de "contém a linha".'
+    parecer: 'ACEITO. Mais estrito; cobre "sem aviso no corpo". Os 10 formatos sem unidades também entram (superconjunto do pedido).'
+  - desvio: 'AC6 sem chamar a tabela dentro do teste da exportação; paridade pelos literais compartilhados e por um teste do lado da tabela.'
+    parecer: >-
+      ACEITO. A caracterização tem de passar antes da correção, e a tabela lançaria. A paridade foi conferida pelo
+      @qa por execução com entrada própria (paridade.test.ts). O lado fraco (os dois testes leem a mesma constante,
+      não um ao outro) está registrado como risco 2 da story e na D3.
+  - desvio: 'Correção com a mesma expressão de route.ts:155-157, sem variável intermediária nem cast.'
+    parecer: 'ACEITO. typecheck verde; o TypeScript estreita igual à rota.'
+  - desvio: 'M4 não derruba production-safety nem iter002 (previsão da story).'
+    parecer: 'CONFIRMADO por execução; nenhum teste existente alterado.'
+
+ac_trace:
+  AC1: 'PASS. "AC1/AC2 [formato]" × 10, deepEqual da saída inteira; vermelho em 9e5f17b; M1, M2, M3, M7, M11 mortas.'
+  AC2: 'PASS. Mesmo teste, com e sem unidades, e laço que proíbe as 4 chaves de evidência; M8 e Q11 mortas.'
+  AC3: 'PASS. 4 testes (com e sem observation, não cita/vazia, null/ausente); M4, M6, M12, Q8 mortas.'
+  AC4: 'PASS. "AC4 [formato]" × 10 e o controle com "Acima da referência"; vermelho em 9e5f17b para os 10.'
+  AC5: 'PASS. 2 testes em api-handlers-lab, verdes antes (9e5f17b) e depois; M9 e M10 mortas; export fora do diff.'
+  AC6: 'PASS. Fixture única em support/, teste do lado da tabela, e paridade refeita pelo @qa com a rota real.'
+  AC7: 'PASS. Os 4 arquivos sem edição e verdes; controle AC5(c) morre com M4, M5, M12, Q1, Q8, Q9.'
+  AC8: 'PASS. Sem console/throw/try/gravação novos; teste de console; fixtures sintéticas.'
+  AC9: 'PASS. Refeito pelo @qa (tdd_rerun).'
+  AC10: 'PASS. Gate da raiz verde; src/lib/** 94,09/93,31/94,11 e src/app/api/** 91,86/86,40/95,12; sem função nova; ramo novo nos dois sentidos.'
+  AC11: 'PASS. M1 a M12 mortas por script próprio; 12 do @qa, 4 vivas julgadas.'
+
+issues:
+  - id: TEST-LF12-01
+    severity: low
+    category: tests
+    owner: '@dev'
+    blocking: false
+    status: open
+    finding: >-
+      A lista F não tem objeto "array-like" ({length: 1, 0: item}) nem objeto com chave find ({find: 'x'}); por isso
+      três reescritas plausíveis da correção passam com a suíte verde (343/343 nos 18 arquivos): Q2 (items?.find?.(…))
+      lança para {find: 'x'} e derrubaria a ficha; Q4 (Array.prototype.find.call) e Q5 (Array.from) leem a evidência
+      de um objeto array-like que a exportação ignora, quebrando a paridade (unidade e faixa na tela, campo vazio no
+      CSV). A correção atual trata os dois casos certo (executado, A8 e A12). Só alcançável por dado legado ou escrita
+      direta (nenhum gravador do repositório produz).
+    suggested_action: >-
+      Num lote de testes, acrescentar à FORMATOS_NAO_LISTA os formatos "items array-like" ({ reviewed: true, items:
+      { length: 1, 0: { parametro: 'creatinina', valor: 2.1, unidade: 'µmol/L', ref_min: null, ref_max: null } } })
+      e "items com chave find" ({ reviewed: true, items: { find: 'x' } }); entram nos dois testes (tabela e
+      exportação) de uma vez. Não bloqueia.
+  - id: INFO-LF12-01
+    severity: info
+    category: requirements
+    owner: '@po'
+    blocking: false
+    status: accepted
+    finding: >-
+      Divergências anteriores entre tabela e exportação em lista VÁLIDA (não mudam com esta story; saída igual em
+      c8ea1b5 e na cabeça): (a) parametro duplicado: a tabela usa o primeiro item (find), a exportação o último
+      (Map); executado: tabela mg/dL, CSV µmol/L para o mesmo laudo (por isso Q10 sobrevive). (b) evidência com
+      unidade null e unidades preenchido: a tabela fica sem unidade, a exportação usa unidades (mg/dL). Nenhum
+      gravador produz: a revisão local recusa parâmetro repetido (reviewed-result.ts:149) e unidades só vem da revisão
+      da IA, que não carrega extracao_local.
+    suggested_action: >-
+      Sem linha própria no plano. Se a D3 (helper compartilhado entre tabela e exportação) for reaberta, levar (a) e
+      (b) junto.
+  - id: INFO-LF12-02
+    severity: info
+    category: code
+    owner: '@dev'
+    blocking: false
+    status: accepted
+    finding: >-
+      Lista com item malformado continua lançando na função da tabela (D4, AC7): [null], [undefined], observation {}.
+      A guarda recusa e a página filtra. Exceção teórica: array esparso passa na guarda (every pula buracos) e a
+      tabela lança; JSON.parse não produz buracos, então não chega do banco. Na exportação não executado.
+    suggested_action: 'Nenhuma; não merece linha de plano.'
+  - id: INFO-LF12-03
+    severity: info
+    category: requirements
+    owner: '@po'
+    blocking: false
+    status: accepted
+    finding: >-
+      O pgTAP do repositório (laudo_ia_flow_behavior_test.sql:821-824, cenário G1) grava com save_local_laudo_result
+      um resultado com extracao_local sem items e espera 'applied': a RPC aceita um formato de F. Confirma a leitura da
+      story (as RPCs não validam extracao_local) e mostra que o formato não é só hipotético no banco de teste.
+    suggested_action: 'Nenhuma nesta story; a D5 (não contar em produção) segue válida.'
+  - id: DOC-LF12-01
+    severity: info
+    category: documentation
+    owner: '@dev'
+    blocking: false
+    status: open
+    finding: >-
+      O Dev Agent Record é anterior ao rebase: cita os commits 9dff19b e 396b87b, base d418486 sobre 11df9b1 e npm test
+      1204 (base 1174). Depois do rebase sobre c8ea1b5 os commits são 9e5f17b e f9d1a2f e o @qa mediu 1240/1240
+      (1210 + 30). Cobertura igual à relatada. Os fatos estavam certos para a árvore em que foram medidos.
+    suggested_action: 'Orquestrador: usar os números deste gate no plano e no PR; não exige novo commit do @dev.'
+
+conditions:
+  - id: COND-LF12-01
+    texto: >-
+      CI do PR verde na primeira tentativa, com npm test e o piso de cobertura (src/lib/** 93/92/92 e src/app/api/**
+      91/84/94); falha ou repetição em lab-evolucao-items-nao-lista.test.ts ou api-handlers-lab.test.ts para o merge e
+      volta ao @dev.
+    status: aberta (@devops)
+  - id: COND-LF12-02
+    texto: >-
+      O orquestrador acrescenta ao plano a linha B-54 (texto da story, "Linha nova no plano") e troca a B-37 pelo
+      texto proposto da story, no mesmo PR ou logo depois do merge.
+    status: aberta (orquestrador)
+
+closure_proposals:
+  nota: >-
+    A origem é a D8 da LAB-FIX-005; o gate da LAB-FIX-005 não tem issue com id para a B-37 (só a menção em
+    ac5_control_real_on_base). Texto para o orquestrador aplicar DEPOIS do merge; o @qa não editou outros gates nem o
+    plano.
+  gate_LAB-FIX-005:
+    arquivo: 'docs/qa/gates/LAB-FIX-005-aviso-na-tela-do-paciente-laudo-concluido-ilegivel.yml'
+    anotacao_post_merge: >-
+      B-37 (items:'x' lança na tabela, citado em ac5_control_real_on_base) fechada pela LAB-FIX-012 (PR #<n>, merge
+      <sha>; gate PASS): extractLocalEvidence só chama .find em lista, como a exportação. O controle AC5(c) desta
+      story (items [null] e observation {} lançam) continua verde e sem edição.
+  plano: 'Linha B-37: o texto "concluída" da story, com os campos <> preenchidos; linha B-54 nova (COND-LF12-02).'
+
+gates_rerun_by_qa:
+  lint: 'npm run lint (raiz do worktree): exit 0.'
+  typecheck: 'npm run typecheck (raiz): exit 0.'
+  test: >-
+    npm test (raiz) em aba20fa: exit 0, tests 1240, pass 1240, fail 0. Cobertura: "| `src/lib/**` | 83/89 | 94.09% |
+    93% | 93.31% | 92% | 94.11% | 92% |" e "| `src/app/api/**` | 21/21 | 91.86% | 91% | 86.40% | 84% | 95.12% | 94%
+    |"; "Piso de cobertura: OK.". transform-laudo-data.ts 99,28/95,04/100,00.
+  check_migrations: 'npm run check:migrations: exit 0, "Migration integrity PASS: 45 active file(s), SHA-256 raw bytes, 7 disclosed transition(s)."'
+
+seven_checks:
+  1_requisitos: 'OK. AC1 a AC11 provados por execução (ac_trace).'
+  2_padroes: 'OK. Mesma expressão da exportação; comentário curto; TDD em commits separados; fixture única em support/.'
+  3_testes: 'OK com ressalva low. 30 testes novos com literais escritos à mão; M1 a M12 mortas; 3 vivas do @qa por formato fora de F (TEST-LF12-01).'
+  4_regressoes: 'OK. Tabela idêntica à base em 10 entradas válidas; 1240/1240; testes antigos sem edição.'
+  5_desempenho: 'OK. Um Array.isArray por chave e laudo.'
+  6_seguranca: 'OK. Só leitura; nenhum log; autorização fora do diff; fixtures sintéticas.'
+  7_documentacao: 'OK com ressalva info. File List bate com o diff; tarefas 1 a 6 marcadas; Dev Agent Record anterior ao rebase (DOC-LF12-01).'
+
+not_executed:
+  - 'Página /lab/pacientes/[petId] inteira e app/error.tsx (só função pura e renderização estática do componente).'
+  - 'Exportação XLSX para os formatos de F (só CSV).'
+  - 'Contagem da base c8ea1b5 (1210) não rodada pelo @qa: inferida de 1240 menos os 30 testes novos. Cobertura da base não medida pelo @qa.'
+  - 'Banco real; existência do formato em produção (D5).'
+  - 'LaudoUploader.tsx:70 só por leitura e grep.'
+  - 'CI do PR (sem push; COND-LF12-01).'
+  - 'CodeRabbit (CLI só no WSL do dono), diagnóstico SYNAPSE e checklist-runner anexados ao pedido: fora da missão do gate, não executados.'
+
+next_steps:
+  - '@devops: push, PR e CI (COND-LF12-01).'
+  - 'Orquestrador: B-37 e B-54 no plano (COND-LF12-02); depois do merge, anotação de closure_proposals.gate_LAB-FIX-005; Status → Done.'
+  - '@dev (lote de testes, sem pressa): TEST-LF12-01.'

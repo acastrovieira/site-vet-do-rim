@@ -526,3 +526,24 @@ not_executed:
 next_steps:
   - '@devops: PR só da B-33; CI do PR verde na primeira tentativa (COND-RF16-01).'
   - 'Orquestrador: registrar B-51 ampliada e B-52 no plano com as linhas de closure_proposals.plano (COND-RF16-03); depois do merge, closure_proposals no gate da REL-FIX-007; Status → Done.'
+
+post_merge:
+  data: '2026-12-06'
+  registrado_por: 'orquestrador (@devops), depois do merge'
+  pr: 76
+  merge: 'c8ea1b5'
+  ci_do_pr: >-
+    run `47708766802` (`pull_request`, cabeça `7fe24a2`, tentativa 1): 12 jobs success e 1 skipped, sem repetição de teste; "Quality Gates" com 1210 testes, `src/lib/**` 94.06%, 93.30% e 93.97% contra o piso 93/92/92 e `src/app/api/**` 91.86%, 86.40% e 95.12% contra 91/84/94, "Piso de cobertura: OK."; "E2E Public" 178 passed e 4 skipped; "E2E Smoke" 3 passed em cada um dos três navegadores
+  ci_do_main: >-
+    CI do `main`, run `47709554573` (`push`, `c8ea1b5`, tentativa 1): 12 jobs success e 1 skipped, sem repetição de teste, 1210 testes, "Piso de cobertura: OK."; Vercel no commit: *Deployment has completed*.
+  COND-RF16-01: >-
+    Cumprida: CI do PR (run 47708766802) verde na primeira tentativa, 12 jobs success e 1 skipped, sem teste instável e sem repetição; ci-workflows.test.ts verde dentro dos 1210 testes do job Quality Gates. Run do main depois do merge (47709554573) também verde na primeira tentativa, sem repetição.
+  COND-RF16-03: >-
+    Cumprida antes do PR: a B-51 ampliada e a B-52 nova entraram no plano com o texto de closure_proposals.plano, no
+    mesmo PR.
+  TEST-RF16-01: 'Segue aberto (low, não bloqueante), nas linhas B-51 e B-52 do plano.'
+  closure: 'Bloco closure_rel_fix_016 colado no gate da REL-FIX-007 (TEST-RF7-01).'
+  nota: >-
+    PR #76 mesclado no sha conferido (7fe24a2). O campo status das condições acima fica como o @qa escreveu; este
+    bloco é o registro do cumprimento.
+

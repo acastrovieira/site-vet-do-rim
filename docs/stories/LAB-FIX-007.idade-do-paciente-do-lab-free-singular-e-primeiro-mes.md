@@ -473,6 +473,52 @@ Cada mutação aplicada por substituição única no arquivo, arquivo de teste r
 - Nenhum desvio de comportamento. Variantes extras de mutação (M8b, M10b, M11b a M11d, M13b) acrescentadas para cobrir os "ou" do AC6; não substituem nenhuma das 17.
 - Guardrail do AC4: a presença de `age={age}` é conferida pela linha inteira `<PatientInfoCard patient={patient} age={age} />` (mais estrita que o texto do AC).
 
+## QA Results
+
+**Gate: PASS** (Quinn, @qa, 2026-12-06; iteração 1). Arquivo: `docs/qa/gates/LAB-FIX-007-idade-do-paciente-do-lab-free-singular-e-primeiro-mes.yml`. Base `b9e9dff`, cabeça `59f14cb`. Status e checkboxes não alterados pelo @qa (só esta seção); AC9 continua aberto para o dono.
+
+### Executado pelo @qa
+
+- **Diff:** `git diff --name-only b9e9dff` = os 4 arquivos da File List. `FreeDashboard.tsx` lido linha a linha: só import (`:5`, `:20`), `const age` (`:75`), cabeçalho (`:126`) e aba (`:220`); `PatientInfoCard` intacto (`:267`). Cabeçalho e aba recebem a mesma variável, calculada uma vez por render. Nada além do texto da idade muda na tela.
+- **Gate da raiz:** `npm run lint` exit 0; `npm run typecheck` exit 0; `npm test` 1100/1100 com "Piso de cobertura: OK" (base `b9e9dff`: 1073/1073); `npm run check:migrations` PASS (45 arquivos).
+- **Fusos:** `lab-free-idade.test.ts` 27/27 em `UTC`, `America/Sao_Paulo`, `Pacific/Auckland`, `Asia/Kolkata`, `Pacific/Kiritimati` e `America/Los_Angeles`.
+- **Antes/depois** (checkout descartável da base, fora do repositório): sem `age.ts`, `ERR_MODULE_NOT_FOUND` (1 fail); com `age.ts` e componente antigo, 26/27 (só o guardrail); com a expressão antiga de `getAge` no lugar da função, 9/27 (falham as linhas com `0 mês(es)`, `5 mês(es)`, `-2 mês(es)`, `NaN mês(es)`, `12 mês(es)`); cabeça 27/27.
+- **Mutações próprias (19, diferentes de M1 a M17):** 15 mortas, 4 vivas e equivalentes.
+
+| Mutação | Resultado |
+|---|---|
+| Q1 guarda de futuro antes da de inválida | viva, equivalente (`NaN > x` é falso) |
+| Q2 `parseISO` → `new Date(birthDate)` | morta em todos os fusos rodados; em `UTC` só pela linha 20; em `America/Sao_Paulo` e `America/Los_Angeles` linhas 5 e 20; em `Asia/Kolkata` 2, 7, 20; em `Pacific/Auckland` 10 linhas |
+| Q3 futuro comparado com o início do dia | viva, equivalente (nascimento é sempre meia-noite local) |
+| Q4 anos por `differenceInMonths / 12` | morta (linha 21) |
+| Q5a/Q5b/Q5c espaço duro, "mes" sem acento | mortas (linhas 1 a 5; 6, 7, 23) |
+| Q6/Q6b idade calculada duas vezes no JSX | mortas (guardrail) |
+| Q7 `new Date()` como constante de módulo; Q7b `useMemo` por `birthDate` | mortas (guardrail) |
+| Q8 `patient.birthDate ?? ''` | morta (guardrail; equivalente na prática) |
+| Q9 sem guarda de vazio | viva, equivalente (`parseISO('')` é inválido) |
+| Q10 inválida por `!birth` | morta (linhas 19, 20) |
+| Q11/Q12 `differenceInCalendarYears`/`Months` | mortas |
+| Q13 singular por `months <= 1` | viva, equivalente |
+| Q14 cabeçalho com ternário | morta (guardrail; equivalente na tela) |
+| Q15 futuro por `differenceInMonths < 0` | morta (linhas 16, 17) |
+
+- **Hidratação (leitura):** sem risco e igual ao antes. O painel só é montado com `storageStatus === 'ready' && view === 'dashboard' && currentPatient` (`FreeLabApp.tsx:221`), estados iniciados como `'loading'`, `'list'` e `null` (`:53`, `:47`, `:51`) e mudados só no cliente; o servidor nunca renderiza a idade. Na tela, nenhum erro de console.
+- **Tela (Chromium headless, `next dev` na porta 3220, fuso `America/Sao_Paulo`, dados sintéticos):** 5 meses → "Canino · 5 meses" / "5 meses"; 10 dias → "Canino · menos de 1 mês" / "menos de 1 mês"; hoje, 1 mês, 1 ano, 3 anos e sem data também como a tabela ("—" na aba e nada no cabeçalho sem data). Servidor encerrado ao fim.
+- **Cobertura (12 execuções, 6 na cabeça e 6 na base):** dois resultados possíveis nas duas árvores. Funções de `src/lib/**`: cabeça 92,39 (2/6) ou 93,81 (4/6); base 92,38 (3/6) ou 93,80 (3/6); piso 92; 0 de 12 abaixo do piso. A oscilação é pré-existente e esta story não a piora (+0,01 ponto nos dois modos). Causa medida: o lcov tem 49 registros de `storage.ts` (instâncias `?aba=N` de `lab-free-cache-entre-abas.test.ts:37`) e `parseLcov` (`web/scripts/lib/coverage-floor.mjs:92-110`) fica com o último, que varia com a ordem de leitura dos arquivos de cobertura do V8.
+
+### Achados
+
+| ID | Severidade | Bloqueia? | Resumo |
+|---|---|---|---|
+| COV-LF7-01 | medium | não | Piso de `src/lib/**` medido sobre um registro arbitrário de `storage.ts` (pré-existente). Proposta de linha B-44 no gate |
+| INFO-LF7-02 | info | não | Em `UTC`, a troca de `parseISO` por `new Date` só é pega pela linha 20 |
+| EVID-LF7-03 | low | não | AC9 segue com o dono; execução equivalente do @qa em Chromium registrada |
+| INFO-LF7-04 | info | não | Guardrail fixa o texto exato da ligação (refatoração equivalente também reprova), como o AC4 pede |
+
+### Não executado pelo @qa
+
+AC9 no navegador do dono e `next build`; Node 22.18.0 e fuso do executor do CI; M1 a M17 do @dev uma a uma; conserto da B-44; E2E e `check:predeploy`; CodeRabbit (só WSL); branches abertas que toquem `FreeDashboard.tsx`.
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |

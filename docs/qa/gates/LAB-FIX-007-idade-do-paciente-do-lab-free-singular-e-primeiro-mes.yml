@@ -1,0 +1,284 @@
+schema: 1
+storyId: LAB-FIX-007
+story: 'LAB-FIX-007'
+title: 'Planilha pública (Lab Free): idade do paciente com singular e plural certos ("1 mês", "5 meses") e "menos de 1 mês" no primeiro mês (B-20)'
+verdict: PASS
+gate: PASS
+scope: technical
+iteration: 1
+status_reason: >-
+  PASS. O diff de produção é só o texto da idade: age.ts novo (função pura, seis regras na ordem do AC1) e
+  FreeDashboard.tsx com 5+/9− (import, const age uma vez, cabeçalho e aba com o mesmo valor). Teste novo falha na base
+  pelo motivo declarado e passa na cabeça; verde em seis fusos (UTC, America/Sao_Paulo, Pacific/Auckland, Asia/Kolkata,
+  Pacific/Kiritimati, America/Los_Angeles). 19 mutações do @qa: 15 mortas, 4 vivas e todas equivalentes no contrato
+  (entrada YYYY-MM-DD validada pelo armazenamento). lint, typecheck, test (1100, base 1073) e check:migrations verdes.
+  Na tela, com o servidor de desenvolvimento e Chromium, os sete casos do AC9 (inclusive 5 meses e 10 dias) saem como a
+  tabela, no cabeçalho e na aba "Paciente", sem erro de console. A oscilação de cobertura de storage.ts relatada pelo
+  @dev é real, existe igual na base e não piora com esta story (a cabeça fica +0,01 ponto acima da base nos dois
+  modos); causa medida: o lcov tem 49 registros de storage.ts e o verificador do piso fica com o último. Vira a linha
+  B-44 (COV-LF7-01, medium, não bloqueia este PR). AC9 continua aberto para o dono, como a story prevê.
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-06T18:30:00Z'
+base: b9e9dff
+head: 59f14cb
+branch: 'local/b20 (worktree wt-b20, não enviada)'
+commits_reviewed: >-
+  1ecdd52 (teste novo, vermelho), b8c624f (age.ts +24; FreeDashboard.tsx +5/−9), 59f14cb (só a story).
+story_status_transition: >-
+  [AUTO-DECISION] Status (InReview) e checkboxes não alterados, inclusive o AC9: a missão limita o @qa à seção "QA
+  Results" (motivo: instrução explícita). PASS permite InReview → Done; AC9 fica com o dono, que pode aceitar como
+  prova a execução de navegador do @qa registrada abaixo (EVID-LF7-03).
+
+environment:
+  node: 'v22.23.5 (o CI usa 22.18.0: não executado nessa versão); fuso da máquina UTC.'
+  base_checkout: >-
+    git archive b9e9dff extraído em scratchpad/qa-b20/base (fora do repositório), com symlink para web/node_modules do
+    worktree (só leitura). Nada instalado.
+  mutations: >-
+    Script próprio (scratchpad/qa-b20/scripts/mutate.mjs): troca de texto exata (confere ocorrência única), roda
+    lab-free-idade.test.ts (e guardrails/ui-e-textos.test.ts nas mutações do componente), desfaz com git checkout -- e
+    confere git status --short vazio depois de cada uma. Q2 rodada em cinco fusos.
+  cleanup: >-
+    git status --short vazio ao fim (0 linhas) antes do commit do gate; servidor da porta 3220 encerrado (nenhum
+    processo com cwd no worktree, nenhuma escuta em 3220 em /proc/net/tcp; ss não existe nesta máquina). Evidências só em
+    scratchpad/qa-b20/.
+
+code_review:
+  diff_name_only: >-
+    git diff --name-only b9e9dff = 4 arquivos, iguais à File List: a story, FreeDashboard.tsx, age.ts (novo) e
+    lab-free-idade.test.ts (novo). package.json, lockfiles, app/, storage.ts, pdf-export.ts, guardrails, e2e, supabase e
+    docs/clinical intocados.
+  age_ts: >-
+    OK. Sem React, sem 'use client', sem relógio interno; imports só differenceInMonths, differenceInYears e parseISO.
+    Ordem: vazio → null; Number.isNaN(getTime) → null; birth > now (estrito) → null; anos >= 1 → "1 ano"/"N anos";
+    meses >= 1 → "1 mês"/"N meses"; senão "menos de 1 mês". Espaços simples (U+0020), acentos corretos.
+  free_dashboard: >-
+    OK. Linha a linha: import novo (:5); import do date-fns reduzido a format, parseISO (:20; os dois seguem usados em
+    :155 e :266); getAge (5 linhas) trocado por const age = formatLabFreeAge(patient.birthDate, new Date()) (:75);
+    cabeçalho {age && ` · ${age}`} (:126) no mesmo <p> e com as mesmas classes; aba <PatientInfoCard patient={patient}
+    age={age} /> (:220). PatientInfoCard intacto (['Idade', age || '—'], :267). Nenhuma classe, aria-*, ordem de abas
+    ou outro JSX mudou. Cabeçalho e aba recebem a mesma variável, calculada uma vez por render (antes eram três
+    chamadas, cada uma com new Date() próprio).
+  hidratacao_ssr: >-
+    Sem risco, e sem mudança em relação ao antes. FreeDashboard.tsx:1 e FreeLabApp.tsx:1 são 'use client', mas são
+    pré-renderizados no servidor; o que impede a divergência é o estado inicial: FreeLabApp.tsx:47 view='list', :51
+    currentPatient=null e :53 storageStatus='loading', e o FreeDashboard só é montado em :221 com storageStatus ===
+    'ready' && view === 'dashboard' && currentPatient, estados que só mudam no cliente (leitura do localStorage em
+    refreshPatients, :62-71, e cliques em handleSelectPatient/handleSavePatient, :147-160). No servidor e na primeira
+    renderização do cliente o painel não existe, então a idade nunca é hidratada. O getAge antigo também lia new Date()
+    no render, nas mesmas condições. Executado: na tela (abaixo), nenhum erro de console nem pageerror (inclui avisos
+    de hidratação do React).
+
+before_after:
+  base_sem_funcao: >-
+    Teste novo copiado para a base b9e9dff: "Error [ERR_MODULE_NOT_FOUND]: Cannot find module
+    '.../web/src/lib/lab-free/age.ts'", tests 1, fail 1. Motivo certo.
+  intermediario: >-
+    Base + age.ts da cabeça, componente antigo: tests 27, pass 26, fail 1; só o guardrail de fonte ("a idade deve ser
+    calculada exatamente uma vez por render", 0 !== 1).
+  expressao_antiga_como_funcao: >-
+    Extra do @qa: base + age.ts contendo a expressão antiga de getAge (sem guardas): tests 27, pass 9, fail 18. Falham
+    as linhas 1 a 9 e 16 a 23 com actual '0 mês(es)', '1 mês(es)', '5 mês(es)', '11 mês(es)', '-2 mês(es)',
+    'NaN mês(es)', '12 mês(es)' (o defeito declarado) e o guardrail; passam 10 a 15, 25 e a caracterização ("anos" já
+    certo).
+  cabeca: 'tests 27, pass 27, fail 0.'
+
+timezones:
+  comando: 'TZ=<fuso> node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --test --test-reporter=spec tests/unit/lab-free-idade.test.ts (de web/)'
+  resultados:
+    - 'UTC (offset 0): 27/27, exit 0.'
+    - 'America/Sao_Paulo (offset +180 min, meia-noite local = 03:00Z): 27/27, exit 0.'
+    - 'Pacific/Auckland (offset −780, meia-noite local cai no dia anterior em UTC): 27/27, exit 0.'
+    - 'Asia/Kolkata (offset −330, idem): 27/27, exit 0.'
+    - 'Pacific/Kiritimati (offset −840, extremo): 27/27, exit 0.'
+    - 'America/Los_Angeles (offset +480): 27/27, exit 0.'
+  ac3_grep: >-
+    grep -nE "Date\.now|new Date\(\)|Date\.UTC|mock\.timers" no teste: só a linha 154 (a cadeia procurada pelo
+    guardrail), como o AC3 permite.
+
+mutations:
+  mortas:
+    - 'Q2 parseISO(birthDate) → new Date(birthDate) (lê YYYY-MM-DD como meia-noite UTC): morre em todos os cinco fusos rodados, mas por linhas diferentes. UTC: só linha 20 (V8 aceita 2026-02-30 como 2026-03-02). America/Sao_Paulo e America/Los_Angeles: linhas 5 e 20. Asia/Kolkata: 2, 7, 20. Pacific/Auckland: 1, 2, 6, 7, 10, 13, 14, 20, 24, 25.'
+    - 'Q4 anos = floor(differenceInMonths/12) no ramo de anos: linha 21 (29/02 vira "1 ano").'
+    - 'Q5a "menos de 1 mês" com espaço duro U+00A0: linhas 1 a 5.'
+    - 'Q5b "menos de 1 mes" sem acento: linhas 1 a 5.'
+    - 'Q5c "1 mes" sem acento no singular: linhas 6, 7, 23.'
+    - 'Q6 aba volta a chamar formatLabFreeAge no JSX (duas chamadas por render): guardrail de fonte (contagem 2).'
+    - 'Q6b cabeçalho calcula inline duas vezes: guardrail de fonte.'
+    - 'Q7 new Date() como constante de módulo (MODULE_NOW, congelada entre renders e no SSR): guardrail de fonte (contagem 0).'
+    - 'Q7b useMemo(..., [patient.birthDate]) (relógio congelado por paciente): guardrail de fonte (regex const age = formatLabFreeAge().'
+    - 'Q8 componente passa patient.birthDate ?? '''': guardrail de fonte (contagem 0). Semanticamente equivalente (birthDate é string); morre porque o guardrail fixa o texto da chamada (INFO-LF7-04).'
+    - 'Q10 inválida por !birth (Date inválido é truthy): linhas 19 e 20.'
+    - 'Q11 differenceInYears → differenceInCalendarYears: linhas 9, 12, 21.'
+    - 'Q12 differenceInMonths → differenceInCalendarMonths: linhas 3, 4, 5, 9 (e outras).'
+    - 'Q14 cabeçalho com ternário equivalente (age ? ` · ${age}` : null): guardrail de fonte. Equivalente na tela; morre pelo texto fixado (INFO-LF7-04).'
+    - 'Q15 futuro por differenceInMonths(now, birth) < 0: linhas 16 e 17 (futuro no mesmo mês escapa).'
+  vivas:
+    - 'Q1 ordem das guardas trocada (futuro antes de inválida): 0 fail. EQUIVALENTE: NaN > x é false, a data inválida passa pela guarda de futuro e cai na de inválida.'
+    - 'Q3 futuro comparado com o início do dia de now: 0 fail. EQUIVALENTE no contrato: parseISO de YYYY-MM-DD dá meia-noite local, e meia-noite do dia D > now ⇔ D > dia de now ⇔ meia-noite de D > início do dia de now. Só diferiria com birthDate com hora, que isCalendarDate (storage.ts:133-138) não deixa entrar.'
+    - 'Q9 guarda de vazio removida: 0 fail. EQUIVALENTE: parseISO('''') é Invalid Date e a guarda seguinte devolve null.'
+    - 'Q13 singular de mês por months <= 1: 0 fail. EQUIVALENTE dentro do ramo months >= 1 (mesma família do mutante equivalente declarado no AC6).'
+  nota: >-
+    19 mutações do @qa, todas diferentes das M1 a M17 do @dev: 15 mortas, 4 vivas e equivalentes. Nenhuma viva é
+    buraco de teste. Árvore limpa depois de cada uma (clean=true nas 19).
+
+coverage_investigation:
+  onde_o_piso_e_aplicado: >-
+    npm test → web/scripts/run-unit-tests.mjs (cobertura nativa do Node só em src/**, lcov em coverage/lcov.info) →
+    web/scripts/check-coverage-floor.mjs, que lê os pisos de web/tests/coverage-floor.json (src/lib/**: linhas 90,
+    branches 90, funções 92). O CI aplica o piso no job "Quality Gates", passo "Unit tests with coverage floor" (run: npm
+    test, .github/workflows/ci.yml:72-73), Node 22.18.0 (:47).
+  medicoes: >-
+    12 execuções de node scripts/run-unit-tests.mjs, intercaladas cabeça/base, exit 0 em todas. Há exatamente dois
+    resultados possíveis, decididos só pelo registro de storage.ts que o verificador escolhe.
+    Cabeça (1100 testes): modo baixo 2/6 (storage.ts 64,71/43,18/55,38; src/lib/** 92,39/92,33/92,39) e modo alto 4/6
+    (storage.ts 79,55/84,80/72,46; src/lib/** 93,21/93,20/93,81). Base b9e9dff (1073 testes): modo baixo 3/6 (src/lib/**
+    92,38/92,29/92,38) e modo alto 3/6 (93,20/93,17/93,80). Mínimo de funções de src/lib/**: cabeça 92,39, base 92,38;
+    máximo: cabeça 93,81, base 93,80. Execuções abaixo do piso: 0 de 12 (folga mínima 0,38 ponto na base e 0,39 na
+    cabeça).
+  causa_medida: >-
+    O coverage/lcov.info tem 49 registros SF:src/lib/lab-free/storage.ts (contado nas duas árvores), com LH de 409 a 605
+    de 748 linhas. lab-free-cache-entre-abas.test.ts:37 importa storage.ts com ?aba=N (uma instância de módulo por
+    "aba"); o Node junta a cobertura por URL com a query (TestCoverage.mergeCoverage, lido com --expose-internals), então
+    cada instância vira um registro, e o lcov remove a query do caminho. parseLcov (web/scripts/lib/coverage-floor.mjs:92-110)
+    faz records.set(current.file, ...) e fica com o ÚLTIMO registro. Na execução baixa da base o último registro tinha
+    LH 484 (64,71%); na execução alta da cabeça, LH 595 (79,55%), o mesmo registro que na base estava em primeiro. A
+    ordem dos registros vem da ordem de leitura dos arquivos de cobertura do V8 (getCoverageFromDirectory usa
+    opendirSync/readSync, sem ordenar). Ou seja: o piso mede uma instância arbitrária de storage.ts, não a união.
+  efeito_desta_story: >-
+    Não piora. Nos dois modos a cabeça fica +0,01 ponto acima da base em funções (age.ts 100/100/100 acrescenta uma
+    função coberta). O arquivo novo não usa query nem toca storage.ts.
+  conclusao: >-
+    Sem risco de CI vermelho criado por este PR (0/12 abaixo do piso; a margem mínima é a mesma da base). Problema
+    pré-existente e real (medição não determinística do piso), registrado como COV-LF7-01 e proposto como B-44.
+
+screen_check:
+  como: >-
+    npx next dev -p 3220 -H 127.0.0.1 em web/ do worktree, com NEXT_PUBLIC_SUPABASE_URL=https://example.supabase.co e
+    a NEXT_PUBLIC_SUPABASE_ANON_KEY de exemplo do CI; Playwright do node_modules do worktree com executablePath
+    chrome-headless-shell-1243, contexto timezoneId America/Sao_Paulo, locale pt-BR. Script e capturas fora do
+    repositório (scratchpad/qa-b20/scripts/tela.mjs, scratchpad/qa-b20/tela/). Planilha pública, sem login, dados
+    sintéticos ("Sintetico ...", tutor "Tutor Sintetico"). Hoje = 2026-12-06.
+  resultados:
+    - 'nascimento 2026-07-06 (5 meses): cabeçalho "Canino · 5 meses"; aba Idade "5 meses".'
+    - 'nascimento 2026-11-26 (10 dias): cabeçalho "Canino · menos de 1 mês"; aba "menos de 1 mês".'
+    - 'nascimento 2026-12-06 (hoje): "Canino · menos de 1 mês"; aba "menos de 1 mês".'
+    - 'nascimento 2026-11-06 (1 mês exato): "Canino · 1 mês"; aba "1 mês".'
+    - 'nascimento 2025-12-06 (1 ano): "Canino · 1 ano"; aba "1 ano".'
+    - 'nascimento 2023-12-06 (3 anos): "Canino · 3 anos"; aba "3 anos".'
+    - 'sem nascimento: cabeçalho "Canino" (nada depois da espécie); aba Idade "—".'
+  console: 'Nenhum erro de console nem pageerror nas sete telas.'
+  capturas: 'scratchpad/qa-b20/tela/{1..7}-cabecalho.png e {1..7}-aba-paciente.png (página inteira, sem o banner de consentimento).'
+
+issues:
+  - id: COV-LF7-01
+    severity: medium
+    category: tests
+    owner: '@dev (com @qa no gate)'
+    blocking: false
+    status: open
+    finding: >-
+      Pré-existente, fora do diff. O piso de cobertura de src/lib/** é medido de forma não determinística: o lcov traz
+      49 registros de src/lib/lab-free/storage.ts (instâncias ?aba=N de lab-free-cache-entre-abas.test.ts:37 mais a
+      importação normal), e parseLcov (web/scripts/lib/coverage-floor.mjs:92-110) fica com o último, cuja identidade
+      depende da ordem de leitura dos arquivos de cobertura do V8. Resultado: storage.ts entra com 64,71% ou 79,55% de
+      linhas e src/lib/** com funções 92,38% ou 93,80% (piso 92) em execuções idênticas; na base, 3 de 6 execuções no
+      modo baixo. Hoje não reprova (0/12), mas qualquer story que tire ~0,4 ponto de funções de src/lib/** fica
+      vermelha em parte das execuções do CI, e o número publicado no resumo do CI não é a cobertura real de storage.ts.
+    suggested_action: 'Linha B-44 do plano (texto em plan_line_proposal). Não bloqueia este PR.'
+  - id: INFO-LF7-02
+    severity: info
+    category: tests
+    owner: '@dev'
+    blocking: false
+    status: accepted
+    finding: >-
+      A mutação Q2 (new Date(birthDate) no lugar de parseISO) morre em UTC só pela linha 20 (2026-02-30, que o V8 lê
+      como 2026-03-02); em UTC, nenhuma linha de data válida percebe a troca de fuso, porque meia-noite UTC e meia-noite
+      local coincidem. O CI não fixa TZ (fuso do executor não conferido). Hoje está coberta; se a linha 20 sair um dia, a
+      troca passaria em UTC.
+    suggested_action: 'Nenhuma ação nesta story. Se o arquivo for reaberto, manter a linha 20 ou acrescentar execução com TZ positivo.'
+  - id: EVID-LF7-03
+    severity: low
+    category: evidence
+    owner: 'dono'
+    blocking: false
+    status: open
+    finding: >-
+      AC9 (navegador, dono) continua aberto, como a story prevê. O @qa executou a mesma lista do AC9 em Chromium
+      headless contra o servidor de desenvolvimento do worktree (sete casos, cabeçalho e aba "Paciente", textos
+      iguais à tabela, sem erro de console). Não é o navegador nem o build de produção do dono.
+    suggested_action: 'Dono decide se aceita a execução do @qa como prova do AC9 ou repete no navegador dele.'
+  - id: INFO-LF7-04
+    severity: info
+    category: tests
+    owner: '@dev'
+    blocking: false
+    status: accepted
+    finding: >-
+      O guardrail de fonte do AC4 fixa o texto exato da ligação; refatorações equivalentes (Q8 ?? '', Q14 ternário)
+      também reprovam. É o desenho pedido pela story (AC4) e mata as mutações perigosas (Q6, Q6b, Q7, Q7b); o custo é
+      editar o guardrail em qualquer refatoração futura dessa linha.
+    suggested_action: 'Nenhuma ação.'
+
+plan_line_proposal:
+  nota: >-
+    Maior ID em docs/plano-conclusao-2026-12.md deste worktree: B-38; B-39 a B-43 reservados em outras branches
+    (informação do orquestrador). B-44 livre aqui; se já tiver sido usado, renumerar.
+  linha: >-
+    | B-44 | Piso de cobertura de `src/lib/**` medido de forma não determinística (achado COV-LF7-01 do gate da
+    `LAB-FIX-007`, medium, pré-existente). O `coverage/lcov.info` do `npm test` traz 49 registros
+    `SF:src/lib/lab-free/storage.ts`: `web/tests/unit/lab-free-cache-entre-abas.test.ts:37` importa o módulo com
+    `?aba=N`, o Node guarda a cobertura de cada instância separada (junção por URL com a query) e o lcov tira a query do
+    caminho; `parseLcov` (`web/scripts/lib/coverage-floor.mjs:92-110`) fica com o último registro, que muda conforme a
+    ordem de leitura dos arquivos de cobertura do V8. Efeito medido pelo `@qa` em 12 execuções idênticas (6 em
+    `b9e9dff`, 6 na cabeça da `LAB-FIX-007`): `storage.ts` sai com 64,71% ou 79,55% de linhas e `src/lib/**` com
+    funções 92,38% ou 93,80% (piso 92), metade das vezes no valor baixo; nunca abaixo do piso até agora, mas qualquer
+    story que tire ~0,4 ponto de funções fica vermelha só em parte das execuções do CI. Conserto proposto: o
+    verificador junta os registros repetidos do mesmo arquivo pela união por linha (`DA`), por função (`FNDA`) e por
+    ramo (`BRDA`) em vez de sobrescrever, ou recusa lcov com arquivo repetido; não mexer no teste das abas nem rebaixar
+    piso | `@dev` `@qa` | — | 0,5 d | Teste de unidade do verificador com lcov de dois registros do mesmo arquivo
+    (cobertura de um não contida no outro) que falha antes e passa depois; 6 execuções seguidas de `npm test` dão os
+    mesmos números de `storage.ts` e de `src/lib/**`; nenhum piso de `tests/coverage-floor.json` rebaixado; lint,
+    typecheck e test verdes |
+
+seven_checks:
+  1_requisitos: 'OK. AC1 a AC8 e AC10 reconferidos por execução própria; AC9 aberto (dono), com execução de navegador do @qa registrada.'
+  2_padroes: 'OK. Função pura em lib/lab-free, date-fns mantido (D6), teste node:test com oráculo literal, guardrail de fonte no molde de ui-e-textos.'
+  3_testes: 'OK. Falha antes/passa depois refeito na base; seis fusos; 15 de 19 mutações do @qa mortas, 4 vivas equivalentes.'
+  4_regressoes: 'OK. Só o texto da idade muda na tela; cabeçalho e aba com a mesma variável; ui-e-textos verde sem edição; 1100/1100 (base 1073, +27, nenhum removido).'
+  5_desempenho: 'N/A. Uma chamada por render em vez de três.'
+  6_seguranca: 'OK. Sem console.*, sem dependência nova, sem PII (datas e nomes sintéticos), sem skip/only/todo/fixme/retries; Lab Free segue Liberada e indexável (page.tsx sem robots/noindex/ClinicalReviewNotice; sitemap.ts:13; checklist clínico :15).'
+  7_documentacao: 'OK. File List = git diff --name-only b9e9dff; números do Dev Agent Record (27 testes, 1073 → 1100, 92,39% de funções numa execução) batem com os do @qa.'
+
+ac_trace:
+  AC1: 'PASS. age.ts:11-24, leitura do diff.'
+  AC2: 'PASS. 25 test() separados, strictEqual com literal escrito à mão.'
+  AC3: 'PASS. now só com construtor local; grep só na linha 154; verde em seis fusos.'
+  AC4: 'PASS. FreeDashboard.tsx:5, :20, :75, :126, :220; PatientInfoCard :267 intacto; Q6, Q6b, Q7, Q7b mortas pelo guardrail.'
+  AC5: 'PASS. Três tempos refeitos pelo @qa em checkout descartável da base; caracterização verde.'
+  AC6: 'PASS. M1 a M17 do @dev não refeitas uma a uma; 19 mutações próprias, 15 mortas e 4 equivalentes.'
+  AC7: 'PASS. Sem ClinicalReviewNotice/noindex/robots/sitemap no diff; grep de rótulos clínicos em age.ts vazio; checklist clínico intocado.'
+  AC8: 'PASS. git diff --name-only = File List; sem console.*, sem dependência nova, sem skip/only/todo/fixme/timeout/retries (grep nas linhas acrescentadas: vazio).'
+  AC9: 'PENDENTE (dono). Não marcado. Execução equivalente do @qa em Chromium headless: 7/7 casos certos (EVID-LF7-03).'
+  AC10: 'PASS. lint exit 0, typecheck exit 0, test 1100/1100 com piso OK, check:migrations PASS (45 arquivos).'
+
+gates_rerun_by_qa:
+  lint: 'npm run lint (raiz): exit 0, sem aviso impresso.'
+  typecheck: 'npm run typecheck (raiz): exit 0.'
+  test: 'npm test (raiz): exit 0; tests 1100, pass 1100, fail 0, skipped 0, todo 0; "Piso de cobertura: OK". Base b9e9dff: 1073/1073 (6 execuções).'
+  check_migrations: 'npm run check:migrations: "Migration integrity PASS: 45 active file(s)".'
+
+not_executed:
+  - 'AC9 no navegador do dono e build de produção (next build): não executados; a tela foi vista no servidor de desenvolvimento.'
+  - 'Node 22.18.0 do CI e fuso do executor do CI: não executados.'
+  - 'M1 a M17 do @dev: não reaplicadas uma a uma (lidas; as 19 do @qa são outras).'
+  - 'Conserto da B-44: não implementado nem prototipado; a causa foi medida no lcov e no código do Node, não corrigida.'
+  - 'E2E, check:predeploy: não executados (fora do gate da story).'
+  - 'CodeRabbit: CLI só em WSL, indisponível neste ambiente Linux; revisão manual. Diagnóstico SYNAPSE e checklist-runner: fora da missão de gate; não executados.'
+  - 'Branches abertas que toquem FreeDashboard.tsx: não conferido.'
+
+next_steps:
+  - '@devops: push, PR e CI.'
+  - 'Orquestrador/@po: incluir a linha B-44 (plan_line_proposal) no plano, renumerando se preciso.'
+  - 'Depois do merge: B-20 concluída no plano e no STATUS.md; Status → Done com AC9 aberto (dono, EVID-LF7-03).'

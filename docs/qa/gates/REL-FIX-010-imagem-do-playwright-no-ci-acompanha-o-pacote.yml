@@ -196,7 +196,13 @@ issues:
     category: tests
     owner: '@devops'
     blocking: false
-    status: open
+    status: accepted
+    resolution: >-
+      Aceito pelo @po em 2026-12-06 como low, risco de regressão e não defeito atual (story, "Decisões do @po sobre os
+      achados do gate", item 1): conferido por leitura de groupsOf (dependabot.test.ts:58-79); o dependabot.yml
+      entregue não tem nenhuma das quatro formas. Vai para linha própria do plano (B-35, texto proposto na story), sem
+      segurar o merge, como o precedente TEST-RF7-01 → B-33. A afirmação de "falha fechada" foi corrigida em Riscos da
+      story; o texto do AC3 já restringia a falha fechada à leitura vazia e não muda.
     description: >-
       O detector só reconhece um grupo quando a linha do nome casa ^ {6}([\w.-]+):\s*$. Se a linha não casa, o
       conteúdo do grupo é anexado ao grupo anterior, ou descartado quando ainda não há grupo. Com isso, um grupo novo

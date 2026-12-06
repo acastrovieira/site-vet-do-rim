@@ -1,6 +1,6 @@
 # REL-FIX-012 — IRIS: o quadro de animação pendente repõe, na região de anúncio, o texto de um resultado já invalidado
 
-**Status:** Ready
+**Status:** InReview
 **Tipo:** correção de defeito de acessibilidade em componente público (SDC, com TDD) · **Data:** 2026-12-06
 **Origem:** item **B-18** de `docs/plano-conclusao-2026-12.md:78` (coluna "Critério de saída": "Reprodução registrada (ou descartada por escrito); se confirmada, teste que falha antes e passa depois, sem perder o anúncio repetido do mesmo texto"). A suspeita nasceu como observação do @po na validação da `REL-FIX-003` (`docs/stories/REL-FIX-003.clin-007-flaky-leitura-crua-da-regiao-de-anuncio-iris.md`, seção "Decisões do @po", último item: "Observação fora do escopo ... Não conferido por execução; se o dono quiser, vira item próprio com mudança em `web/src/`"). Esta story é esse item próprio. Convenção de ID: série `REL-FIX`, 012 conferido livre em `docs/stories/` (a série vai até a 010 no worktree de base `51e1327`).
 **Executor:** @dev · **Gate:** @qa · **Estimativa:** 0,5 d para o @dev (teto do plano; ver "Validação do @po", D6), sem contar o gate do @qa.
@@ -50,24 +50,24 @@ Guardar o id do quadro em um `useRef<number | null>` (`useRef` já é importado 
 
 > Todos testáveis. Valores clínicos sintéticos (cão, creatinina 2,0 e 6,0). Nenhum texto digitado vai para relatório. ACs reescritos pelo @po em 2026-12-06 (ver "Validação do @po"; decisões D1 a D6). `TEXTO_ESTAGIO_2` é só o nome usado aqui para o literal `` `Estágio 2 — DRC Leve, via creatinina. ${NOTICE}` `` (o mesmo do teste CLIN-007). Testes localizados **pelo nome**, não pela linha.
 
-- [ ] AC1. **Edição de campo não repõe anúncio antigo.** Dado cão e creatinina `2.0` e a retenção de quadro (AC7) ligada, quando o usuário envia (o título `Estágio 2 — ...` aparece), edita a creatinina (`fill('6.0')`) antes da liberação, e o quadro é então liberado e a espera do AC7 termina, então `await expect(liveRegion(page)).toHaveText('')` e `await expect(resultHeading(page)).toHaveCount(0)` valem **depois da edição e de novo depois da liberação e da espera**.
-- [ ] AC2. **Troca de espécie não repõe anúncio antigo.** Mesmo cenário do AC1, com clique em "Gato" (troca Cão → Gato) no lugar da edição: as mesmas duas asserções depois da troca e depois da liberação e da espera.
-- [ ] AC3. **Envio inválido depois de válido: coberto pelo ponto comum de cancelamento, sem E2E próprio (D3).** Verificação por leitura do diff, registrada em "Medições" com o trecho: (i) o cancelamento do quadro pendente está **dentro** de `invalidateResult()`, não repetido em cada chamador; (ii) os três chamadores continuam chamando `invalidateResult()`: `handleFieldChange`, `selectSpecies` (quando a espécie muda) e o ramo `if (!input)` de `handleSubmit`. Nenhum caso E2E diz cobrir esse caminho (o roteiro "esvaziar a creatinina e reenviar" passaria antes pelo `onChange`, ou seja, pelo caminho do AC1; razão na D3).
-- [ ] AC4. **O anúncio repetido do mesmo texto continua (regressão da `REL-FIX-003`).** Com a retenção ligada, dois envios válidos iguais seguidos (sem edição entre eles), cada um com liberação e espera: depois de cada envio e antes da liberação, `toHaveText('')` na região; depois da liberação e da espera, `toHaveText(TEXTO_ESTAGIO_2)` e 1 título; nas duas vezes. Os testes existentes `CLIN-007: vírgula decimal digitada dá o mesmo resultado que ponto` e `AC11/AC16: só teclado, resultado síncrono anunciado na região viva` continuam verdes **sem alteração** (`git diff` não toca o corpo deles).
-- [ ] AC5. **Controle sem edição.** Com a mesma retenção e **sem** edição, depois da liberação e da espera: `toHaveText(TEXTO_ESTAGIO_2)` na região e `toHaveCount(1)` em `resultHeading(page)` (prova que o mecanismo de teste entrega o anúncio normal). Pode ser o mesmo caso do AC4 (primeiro envio), a critério do @dev.
-- [ ] AC6. **TDD: falha registrada antes da correção, pela razão certa e de forma repetível.** Os casos novos (AC1, AC2, AC4, AC5) são escritos e executados **antes** de qualquer mudança em `web/src/`, sobre a `main` de partida, com `--retries=0`:
+- [x] AC1. **Edição de campo não repõe anúncio antigo.** Dado cão e creatinina `2.0` e a retenção de quadro (AC7) ligada, quando o usuário envia (o título `Estágio 2 — ...` aparece), edita a creatinina (`fill('6.0')`) antes da liberação, e o quadro é então liberado e a espera do AC7 termina, então `await expect(liveRegion(page)).toHaveText('')` e `await expect(resultHeading(page)).toHaveCount(0)` valem **depois da edição e de novo depois da liberação e da espera**.
+- [x] AC2. **Troca de espécie não repõe anúncio antigo.** Mesmo cenário do AC1, com clique em "Gato" (troca Cão → Gato) no lugar da edição: as mesmas duas asserções depois da troca e depois da liberação e da espera.
+- [x] AC3. **Envio inválido depois de válido: coberto pelo ponto comum de cancelamento, sem E2E próprio (D3).** Verificação por leitura do diff, registrada em "Medições" com o trecho: (i) o cancelamento do quadro pendente está **dentro** de `invalidateResult()`, não repetido em cada chamador; (ii) os três chamadores continuam chamando `invalidateResult()`: `handleFieldChange`, `selectSpecies` (quando a espécie muda) e o ramo `if (!input)` de `handleSubmit`. Nenhum caso E2E diz cobrir esse caminho (o roteiro "esvaziar a creatinina e reenviar" passaria antes pelo `onChange`, ou seja, pelo caminho do AC1; razão na D3).
+- [x] AC4. **O anúncio repetido do mesmo texto continua (regressão da `REL-FIX-003`).** Com a retenção ligada, dois envios válidos iguais seguidos (sem edição entre eles), cada um com liberação e espera: depois de cada envio e antes da liberação, `toHaveText('')` na região; depois da liberação e da espera, `toHaveText(TEXTO_ESTAGIO_2)` e 1 título; nas duas vezes. Os testes existentes `CLIN-007: vírgula decimal digitada dá o mesmo resultado que ponto` e `AC11/AC16: só teclado, resultado síncrono anunciado na região viva` continuam verdes **sem alteração** (`git diff` não toca o corpo deles).
+- [x] AC5. **Controle sem edição.** Com a mesma retenção e **sem** edição, depois da liberação e da espera: `toHaveText(TEXTO_ESTAGIO_2)` na região e `toHaveCount(1)` em `resultHeading(page)` (prova que o mecanismo de teste entrega o anúncio normal). Pode ser o mesmo caso do AC4 (primeiro envio), a critério do @dev.
+- [x] AC6. **TDD: falha registrada antes da correção, pela razão certa e de forma repetível.** Os casos novos (AC1, AC2, AC4, AC5) são escritos e executados **antes** de qualquer mudança em `web/src/`, sobre a `main` de partida, com `--retries=0`:
   - AC1 e AC2 **falham em 10 de 10** com `--repeat-each=10`, e a falha registrada é a asserção `toHaveText('')` da região **depois da liberação**, com `Received` contendo `Estágio 2 — DRC Leve, via creatinina.` (texto do resultado antigo). Falha em outro ponto (seletor, título que não aparece, a asserção de depois da edição, tempo do teste de 30 s, navegação) **não conta** e volta ao @dev; menos de 10 de 10 também não conta (indica que a espera do AC7 não garante que o quadro liberado foi aplicado) e volta ao @po.
   - AC4 e AC5 **passam** antes e depois da correção.
   - Depois da correção, AC1, AC2, AC4 e AC5 passam 10 de 10 com `--repeat-each=10 --retries=0`. Comando, linha de resumo e o trecho `Expected`/`Received` da falha anterior ficam em "Medições".
-- [ ] AC7. **Mecanismo de retenção: no caso, fiel ao cancelamento e sem espera por tempo (D1).**
+- [x] AC7. **Mecanismo de retenção: no caso, fiel ao cancelamento e sem espera por tempo (D1).**
   - (a) **Onde:** `page.addInitScript` chamado **dentro** de cada caso novo (ou de um `test.describe` só com os casos novos), antes do `page.goto`; nunca no `beforeEach` de nível superior do spec, nunca em outro teste. O sinal de retenção começa desligado e é ligado por `page.evaluate` imediatamente antes do envio.
   - (b) **Fiel ao cancelamento (obrigatório):** enquanto retém, o `requestAnimationFrame` substituto devolve um id **único e diferente de zero** por chamada, e `cancelAnimationFrame` também é substituído para **remover** da fila retida o callback com aquele id (e delegar ao original nos demais casos). A sonda do @qa devolve `-1` e não substitui `cancelAnimationFrame` (`/tmp/.../qa-b18/b18-probe.spec.ts`, lido pelo @po): com ela, o componente corrigido não consegue cancelar o callback retido e o AC1 **continuaria falhando depois da correção**. Copiar a sonda sem isso não atende o AC.
   - (c) **Espera sem tempo fixo:** depois da liberação, o teste espera por condição: os callbacks liberados terminaram (contador incrementado pelo envoltório, lido com `expect.poll`) **e** mais dois quadros reais passaram (`page.evaluate` com dois `requestAnimationFrame` encadeados). Proibido `page.waitForTimeout` e `setTimeout` no lugar dessa espera (a sonda usa `waitForTimeout(300)`; não copiar).
   - (d) **Asserções só sobre a região viva e o título de resultado** enquanto a retenção existir; nunca sobre o resumo de erros, foco, animação ou outra parte da página que use `requestAnimationFrame`.
   - (e) Nenhum `test.skip`, `test.fixme`, `test.only`, `test.setTimeout`, aumento de `timeout`/`retries`. Conferido por `grep` no diff, com o comando registrado.
-- [ ] AC8. **Escopo do diff e guardrails de leitura de fonte.** `git diff --name-only` contra a `main` de partida lista só `web/src/components/ferramentas/IRISStagingModel.tsx`, `web/tests/e2e/iris-unificada.spec.ts` e esta story (mais o gate do @qa, quando existir). Continuam verdes **sem edição** os testes de unidade que leem o componente: em `web/tests/unit/guardrails/iris-e-funil.test.ts`, `ITER-005 AC16: a tela de IRIS calcula de forma síncrona, sem estado de "calculando"` (proíbe `setTimeout` no componente: o cancelamento não pode usar `setTimeout`), `ITER-005 AC20: a tela de IRIS não consulta sessão nem bloqueia o resultado` (lista fechada de **especificadores de módulo** importados, `:91-101`), `ITER-005 AC20: aviso literal ...` e `ITER-005 AC11: ... região viva fora do condicional` (texto exato da tag da região viva); `web/tests/unit/iter005-iris-unificada.test.ts` (`AC21: o componente renderiza os campos do resultado do motor diretamente`, `:284-294`); `web/tests/unit/guardrails/field-e-graficos.test.ts` (`CLIN-009 ...`) e `web/tests/unit/iter005-contraste-selos.test.ts` (selos do IRIS). **Nenhum especificador de módulo novo**: `useEffect`, se usado (D2), entra no import já existente de `'react'` (`:10`), o que a lista fechada permite porque ela compara só o texto depois de `from` (`iris-e-funil.test.ts:91`).
-- [ ] AC9. **Nenhuma mudança de regra clínica, de texto clínico, visual, nem de contenção/indexação de calculadora.** (i) `git diff` vazio em `web/src/lib/iris-staging.ts`, `web/src/lib/tfg-calculator.ts`, `web/src/app/ferramentas/estadiamento-iris/page.tsx`, `web/src/app/sitemap.ts`, `web/src/components/ferramentas/ClinicalReviewNotice.tsx` e nas páginas das calculadoras contidas (`web/src/app/ferramentas/{reposicao-eletrolitica,dieta-renal,fluidoterapia}/page.tsx`); garantido pelo AC8, conferido com o comando registrado. (ii) No componente, o diff toca só o estado/ref do quadro, `invalidateResult()`, o trecho do envio que agenda o quadro e (D2) um efeito de limpeza; **não** muda `STAGE_META`, `PROT_META`, `BP_META`, rótulos, nem o JSX (a região viva `<p role="status" aria-live="polite" aria-atomic="true" className="sr-only">` e o cartão ficam idênticos). (iii) Estado de contenção conferido pelo @po: a IRIS é **liberada**, não contida (`docs/clinical/homologacao-clinica-checklist-2026-11-19.md:13`, "Liberada (triagem IRIS 2026)"; decisão do dono "ramo A", resultado aberto com aviso, `docs/STATUS.md:156`; sem `ClinicalReviewNotice` nem `robots` em `web/src/app/ferramentas/estadiamento-iris/`; no sitemap, `web/src/app/sitemap.ts:11`); contidas com `ClinicalReviewNotice` e `robots: { index: false }` são Reposição, Dieta Renal e Fluidoterapia (`page.tsx` de cada uma, `:13`/`:36`, `:22`/`:49`, `:13`/`:38`). Esta story mantém os dois estados como estão.
-- [ ] AC10. **Gate de saída e CI.**
+- [x] AC8. **Escopo do diff e guardrails de leitura de fonte.** `git diff --name-only` contra a `main` de partida lista só `web/src/components/ferramentas/IRISStagingModel.tsx`, `web/tests/e2e/iris-unificada.spec.ts` e esta story (mais o gate do @qa, quando existir). Continuam verdes **sem edição** os testes de unidade que leem o componente: em `web/tests/unit/guardrails/iris-e-funil.test.ts`, `ITER-005 AC16: a tela de IRIS calcula de forma síncrona, sem estado de "calculando"` (proíbe `setTimeout` no componente: o cancelamento não pode usar `setTimeout`), `ITER-005 AC20: a tela de IRIS não consulta sessão nem bloqueia o resultado` (lista fechada de **especificadores de módulo** importados, `:91-101`), `ITER-005 AC20: aviso literal ...` e `ITER-005 AC11: ... região viva fora do condicional` (texto exato da tag da região viva); `web/tests/unit/iter005-iris-unificada.test.ts` (`AC21: o componente renderiza os campos do resultado do motor diretamente`, `:284-294`); `web/tests/unit/guardrails/field-e-graficos.test.ts` (`CLIN-009 ...`) e `web/tests/unit/iter005-contraste-selos.test.ts` (selos do IRIS). **Nenhum especificador de módulo novo**: `useEffect`, se usado (D2), entra no import já existente de `'react'` (`:10`), o que a lista fechada permite porque ela compara só o texto depois de `from` (`iris-e-funil.test.ts:91`).
+- [x] AC9. **Nenhuma mudança de regra clínica, de texto clínico, visual, nem de contenção/indexação de calculadora.** (i) `git diff` vazio em `web/src/lib/iris-staging.ts`, `web/src/lib/tfg-calculator.ts`, `web/src/app/ferramentas/estadiamento-iris/page.tsx`, `web/src/app/sitemap.ts`, `web/src/components/ferramentas/ClinicalReviewNotice.tsx` e nas páginas das calculadoras contidas (`web/src/app/ferramentas/{reposicao-eletrolitica,dieta-renal,fluidoterapia}/page.tsx`); garantido pelo AC8, conferido com o comando registrado. (ii) No componente, o diff toca só o estado/ref do quadro, `invalidateResult()`, o trecho do envio que agenda o quadro e (D2) um efeito de limpeza; **não** muda `STAGE_META`, `PROT_META`, `BP_META`, rótulos, nem o JSX (a região viva `<p role="status" aria-live="polite" aria-atomic="true" className="sr-only">` e o cartão ficam idênticos). (iii) Estado de contenção conferido pelo @po: a IRIS é **liberada**, não contida (`docs/clinical/homologacao-clinica-checklist-2026-11-19.md:13`, "Liberada (triagem IRIS 2026)"; decisão do dono "ramo A", resultado aberto com aviso, `docs/STATUS.md:156`; sem `ClinicalReviewNotice` nem `robots` em `web/src/app/ferramentas/estadiamento-iris/`; no sitemap, `web/src/app/sitemap.ts:11`); contidas com `ClinicalReviewNotice` e `robots: { index: false }` são Reposição, Dieta Renal e Fluidoterapia (`page.tsx` de cada uma, `:13`/`:36`, `:22`/`:49`, `:13`/`:38`). Esta story mantém os dois estados como estão.
+- [ ] AC10. **Gate de saída e CI.** *(@dev: (a) e (b) feitos, ver "Medições"; (b) com o `chrome-headless-shell` 1243 por `executablePath`, não o canal `chrome`; (d) pendente: depende do PR pelo @devops.)*
   - (a) Raiz do repositório: `npm run lint`, `npm run typecheck` e `npm test` verdes, com os números reais registrados; `web/tests/coverage-floor.json` intacto.
   - (b) Local, servidor de produção (`npm run build` em `web/` e `PLAYWRIGHT_USE_PRODUCTION_SERVER=1`), projeto `chromium`, `--retries=0`: casos novos com `--repeat-each=10` (AC6) e o spec `iris-unificada.spec.ts` inteiro uma vez. Registrar qual navegador rodou: fora do CI o projeto `chromium` usa o canal `chrome` por padrão (`web/playwright.config.ts:7`, salvo `PLAYWRIGHT_CHANNEL`); no CI, o Chromium da imagem do Playwright. **Não rodar `playwright install`.**
   - (c) **Navegadores:** o spec roda **só** no projeto `chromium` (grupo `public`, `web/tests/e2e-groups.json:6` e `:19`; o job usa os projetos do grupo, `web/scripts/run-e2e-group.mjs:48`, `.github/workflows/ci.yml:354`). A retenção por `addInitScript` foi reproduzida e é exigida só em Chromium; se um dia o spec entrar em outro projeto, o mecanismo tem de ser revalidado lá antes. O componente alterado também é carregado pelo smoke de outros navegadores (`cross-browser-smoke.spec.ts`, `primary public navigation reaches a live tool`, projetos `chromium-tablet-smoke`, `firefox-smoke`, `webkit-smoke`), sem envio do formulário.
@@ -218,15 +218,121 @@ Para o orquestrador aplicar em `docs/plano-conclusao-2026-12.md` (Sprint B) **de
 
 | Arquivo | Ação |
 |---|---|
-| `web/src/components/ferramentas/IRISStagingModel.tsx` | A modificar (@dev): id do quadro em `useRef`, cancelamento dentro de `invalidateResult()`, no reenvio e na desmontagem (D2); sem `setTimeout`, sem especificador de import novo |
-| `web/tests/e2e/iris-unificada.spec.ts` | A modificar (@dev): casos novos (AC1, AC2, AC4, AC5) com retenção de quadro restrita aos casos e fiel ao `cancelAnimationFrame` (AC7) |
+| `web/src/components/ferramentas/IRISStagingModel.tsx` | Modificado (@dev, `47ca187`): id do quadro em `useRef` (`liveFrameRef`), `cancelPendingLiveFrame()` chamado dentro de `invalidateResult()`, no início do reenvio válido e na limpeza de um `useEffect` (D2); ref zerado quando o quadro roda; `useEffect` no import já existente de `'react'`; sem `setTimeout`; JSX intacto |
+| `web/tests/e2e/iris-unificada.spec.ts` | Modificado (@dev, `99c1919`): bloco `REL-FIX-012: quadro de anúncio retido não repõe resultado invalidado` com quatro casos (AC1, AC2, AC4, AC5) e a retenção de quadro instalada só neles (AC7); só inserções, nenhum teste existente alterado |
 | `docs/stories/REL-FIX-012.regiao-de-anuncio-iris-repoe-anuncio-de-resultado-invalidado.md` | Criado (@sm); validado (@po); depois checkboxes, Medições, Dev Agent Record, Change Log |
 
 Nenhum teste de unidade muda (`web/tests/unit/guardrails/iris-e-funil.test.ts` permanece como está; AC8).
 
 ## Medições
 
-(a preencher pelo @dev: falha antes da correção com comando, asserção, esperado e recebido; passagem depois; regressão do AC4; `--repeat-each=10`; spec inteiro; lint, typecheck, test; CI.)
+Executado pelo @dev em 2026-12-06 no worktree `local/b18` (base `2c8eed0`). Ambiente: config descartável **fora do repositório** (`/tmp/claude-0/s/414586641564/scratchpad/dev-b18/playwright.dev-b18.config.ts`), que espelha `timeout` 30 s, `expect.timeout` 10 s e `retries` 0 do `web/playwright.config.ts`, projeto `chromium` (`devices['Desktop Chrome']`) com `executablePath` apontando para `/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell` (o Playwright 1.61.1 pede o build 1228, ausente; **não** foi rodado `playwright install`; não é o canal `chrome` do padrão local). Servidor de produção: `npm run build` em `web/` (com `NEXT_PUBLIC_SUPABASE_URL=https://example.supabase.co` e chave anônima de exemplo) e `npm run start -- --hostname localhost --port 3218`, subido e derrubado pelo próprio Playwright (`reuseExistingServer: false`). `web/playwright.config.ts` e `web/tests/e2e-groups.json` não foram alterados. Registros brutos em `/tmp/claude-0/s/414586641564/scratchpad/dev-b18/`.
+
+### AC6: antes da correção (spec `99c1919`, componente igual a `2c8eed0`, build de produção `build-antes.log`)
+
+Comando (em `web/`):
+
+```
+npx playwright test -c /tmp/claude-0/s/414586641564/scratchpad/dev-b18/playwright.dev-b18.config.ts iris-unificada.spec.ts -g "REL-FIX-012" --repeat-each=10 --retries=0
+```
+
+Resumo (`antes-repeat10.log`): `Running 40 tests using 2 workers` · `20 failed` · `20 passed (2.1m)`.
+
+| Caso | Falhou | Passou |
+|---|---|---|
+| AC1 (edição da creatinina) | 10 | 0 |
+| AC2 (troca Cão → Gato) | 10 | 0 |
+| AC4 (dois envios iguais) | 0 | 10 |
+| AC5 (controle sem edição) | 0 | 10 |
+
+As 20 falhas são todas na asserção `toHaveText('')` **depois da liberação** (`Error: região de anúncio depois da liberação do quadro`, 20 de 20; `iris-unificada.spec.ts:453` no AC1, 10 vezes, e `:465` no AC2, 10 vezes). Nenhuma falha em seletor, título, asserção de depois da edição/troca, tempo do teste ou navegação. Trecho (AC2; o do AC1 é idêntico, linha `:453`):
+
+```
+Error: região de anúncio depois da liberação do quadro
+
+expect(locator).toHaveText(expected) failed
+
+Locator:  locator('main p.sr-only[role="status"][aria-live="polite"]')
+Expected: ""
+Received: "Estágio 2 — DRC Leve, via creatinina. O resultado precisa ser confirmado pelo médico-veterinário."
+Timeout:  10000ms
+```
+
+`Received` com esse texto em 20 de 20 falhas (`grep -E "^\s+Received: " antes-repeat10.log | sort | uniq -c`).
+
+### AC6: depois da correção (`47ca187`, novo build de produção `build-depois.log`)
+
+Mesmo comando. Resumo (`depois-repeat10.log`): `Running 40 tests using 2 workers` · `40 passed (20.8s)`. AC1, AC2, AC4 e AC5: 10 de 10 cada.
+
+### AC10(b): spec inteiro e specs que carregam a IRIS (servidor de produção, `47ca187`, `--retries=0`, uma vez)
+
+- `iris-unificada.spec.ts` inteiro: `Running 18 tests using 2 workers` · `18 passed (11.1s)` (14 existentes + 4 novos) — `depois-spec-inteiro.log`.
+- `grep -rln "estadiamento-iris" web/tests/e2e/` → `a11y-scenarios.ts`, `tools-functional.spec.ts`, `accessibility-keyboard.spec.ts`, `iris-unificada.spec.ts`, `cross-browser-smoke.spec.ts`, `seo-metadata.spec.ts`, `public-smoke.spec.ts`, `public-flows.spec.ts`; `a11y-scenarios.ts` é importado por `accessibility-axe.spec.ts` (entre outros). Lista final de D5: `iris-unificada`, `tools-functional`, `accessibility-keyboard`, `accessibility-axe`, `public-smoke`, `public-flows` e o teste de `cross-browser-smoke` (`seo-metadata` só lê o sitemap, fora).
+- `tools-functional.spec.ts accessibility-keyboard.spec.ts accessibility-axe.spec.ts public-smoke.spec.ts public-flows.spec.ts` (specs inteiros): `Running 125 tests using 2 workers` · `125 passed (1.2m)` — `depois-specs-iris.log`.
+- `cross-browser-smoke.spec.ts -g "primary public navigation reaches a live tool"`: `1 passed`, mas **só no Chromium desktop da config descartável**; os projetos `chromium-tablet-smoke`, `firefox-smoke` e `webkit-smoke` **não** foram executados (Firefox e WebKit não estão instalados em `/opt/pw-browsers/`). Ficam para o CI (AC10(d)).
+
+### AC3: leitura do diff
+
+```
+   function invalidateResult() {
++    cancelPendingLiveFrame()
+     setView(null)
+     setLiveText('')
+   }
+```
+
+(i) O cancelamento está **dentro** de `invalidateResult()`; nenhum chamador o repete. (ii) `grep -n "invalidateResult()" IRISStagingModel.tsx` depois da correção: `:205` (definição), `:212` (`handleFieldChange`), `:217` (`selectSpecies`, `if (next !== species) invalidateResult()`), `:239` (ramo `if (!input)` de `handleSubmit`). Os três chamadores continuam. Nenhum caso E2E diz cobrir o envio inválido (D3).
+
+### AC7(e), AC8, AC9: conferências
+
+- `git diff 2c8eed0 -- web/tests/e2e/iris-unificada.spec.ts | grep -nE "^[+-].*(waitForTimeout|setTimeout|test\.skip|test\.fixme|test\.only|test\.setTimeout|retries|timeout:)"` → nenhuma linha (saída 1). Linhas removidas do spec: 0 (corpos de `CLIN-007` e `AC11/AC16` intactos).
+- `git diff --name-only 2c8eed0` antes do commit da story: `web/src/components/ferramentas/IRISStagingModel.tsx`, `web/tests/e2e/iris-unificada.spec.ts` (mais esta story no commit de docs).
+- `git diff 2c8eed0 --quiet -- web/src/lib/iris-staging.ts web/src/lib/tfg-calculator.ts web/src/app/ferramentas/estadiamento-iris/page.tsx web/src/app/sitemap.ts web/src/components/ferramentas/ClinicalReviewNotice.tsx web/src/app/ferramentas/{reposicao-eletrolitica,dieta-renal,fluidoterapia}/page.tsx web/tests/coverage-floor.json web/playwright.config.ts web/tests/e2e-groups.json web/tests/unit` → saída 0 (sem diferença).
+- Componente: diff de 21 linhas (19 inseridas, 2 removidas): import (`useEffect` no import de `'react'`), `liveFrameRef`, `cancelPendingLiveFrame()`, `useEffect` de limpeza, chamada em `invalidateResult()`, chamada e ref no trecho do envio. Sem `setTimeout` (`grep` vazio), sem mudança de JSX, `STAGE_META`, `PROT_META`, `BP_META` ou textos.
+- Guardrails de leitura de fonte, **sem edição**, verdes em `npm test`: `ITER-005 AC16: a tela de IRIS calcula de forma síncrona, sem estado de "calculando"`, `ITER-005 AC20: a tela de IRIS não consulta sessão nem bloqueia o resultado`, `ITER-005 AC20: aviso literal no resultado e no fim da região viva; evento sem requires_auth`, `ITER-005 AC11: campos com Field, botões com aria-pressed, região viva fora do condicional`, `AC21: o componente renderiza os campos do resultado do motor diretamente`, `CLIN-009: IRIS, controle de peso, IRA e a Reposição nova não usam input type="number"`, `AC5: selos de estágio e subestágios do IRIS (claro e escuro) ≥ 4,5:1`.
+
+### Mutações (cada uma aplicada, executada e revertida; `next dev` na porta 3218, para não refazer o build a cada uma; casos novos com `--repeat-each=3 --retries=0`)
+
+| Mutação | AC1 | AC2 | AC4 | AC5 | Resultado |
+|---|---|---|---|---|---|
+| M1: sem `cancelPendingLiveFrame()` em `invalidateResult()` | 3 falhas | 3 falhas | 3 ok | 3 ok | **morta** (falha em "depois da liberação do quadro") |
+| M2: id não guardado no ref (cancelar `null`) | 3 falhas | 3 falhas | 3 ok | 3 ok | **morta** (idem) |
+| M3: sem `setLiveText('')` no envio (regressão da REL-FIX-003) | 3 ok | 3 ok | 3 falhas | 3 ok | **morta** (falha em "região de anúncio esvaziada no envio 2") |
+| M4: `setLiveText` síncrono no lugar do `requestAnimationFrame` | 3 falhas | 3 falhas | 3 falhas | 3 falhas | **morta** (falha em "vazia enquanto o quadro está retido" e "esvaziada no envio 1") |
+| M5: sem cancelamento no início do reenvio | 3 ok | 3 ok | 3 ok | 3 ok | **viva** |
+| M6 (mecanismo de teste): `cancelAnimationFrame` substituto não remove da fila (`held.has` no lugar de `held.delete`), com a correção aplicada | 3 falhas | 3 falhas | 3 ok | 3 ok | **morta** (falha em "depois da liberação do quadro"): os casos dependem do cancelamento real |
+
+M5 viva, por quê: só há quadro pendente no reenvio se dois envios acontecerem antes de o primeiro quadro rodar **sem** edição entre eles (qualquer edição ou troca de espécie passa por `invalidateResult()`, que já cancela; os campos não são controlados, D3). Sem edição, os dois quadros pendentes repõem o **mesmo** texto, então não há diferença observável na região viva; o AC4 libera o quadro do 1º envio antes do 2º. O cancelamento no reenvio é higiene (no máximo um quadro pendente), como a nota do @po em "Correção mínima proposta" já previa; nenhum caso o exige. Registros: `mutacao-M1.log` a `mutacao-M6.log`.
+
+### AC10(a): gates da raiz do worktree
+
+| Gate | Antes (`2c8eed0`) | Depois (`47ca187`) |
+|---|---|---|
+| `npm test` | `tests 1073`, `pass 1073`, `fail 0`, `skipped 0` | `tests 1073`, `pass 1073`, `fail 0`, `skipped 0`; "Piso de cobertura: OK." |
+| `npm run lint` | saída 0 (com o spec novo, antes da correção) | saída 0 |
+| `npm run typecheck` | saída 0 (com o spec novo, antes da correção) | saída 0 |
+
+`web/tests/coverage-floor.json` intacto. Nenhum servidor ficou de pé: `pgrep -af "next (start|dev)|next-server"` vazio e a porta 3218 fora de `/proc/net/tcp*` ao fim (`ss` não existe neste ambiente).
+
+### Não executado
+
+- AC10(d): CI do PR ("E2E Public" e os três "E2E Smoke") — depende do PR pelo @devops.
+- Projetos `chromium-tablet-smoke`, `firefox-smoke`, `webkit-smoke` localmente.
+- Canal `chrome` do padrão local (usado o `chrome-headless-shell` 1243).
+- Mutações contra servidor de produção (rodadas em `next dev`).
+- Leitor de tela real.
+
+## Dev Agent Record
+
+- **Agente:** @dev (Dex), 2026-12-06, modo YOLO; worktree `/tmp/claude-0/s/414586641564/scratchpad/wt-b18`, branch `local/b18`.
+- **Commits:** `99c1919` `test(iris): …` (só o spec, vermelho comprovado); `47ca187` `fix(iris): …` (só o componente); este commit `docs(story): …`.
+- **IDS:** REUSE do padrão `const frame = requestAnimationFrame(...)` / `cancelAnimationFrame(frame)` de `web/src/hooks/useFormErrorFeedback.ts`, adaptado a um `useRef` porque o quadro é agendado num manipulador de evento e não num efeito; ADAPT da sonda do @qa (`qa-b18/b18-probe.spec.ts`) para o mecanismo do teste, com as diferenças exigidas pelo AC7 (ids únicos numa faixa própria a partir de 1 000 000 001, `cancelAnimationFrame` substituto que remove o retido e delega o resto, espera por condição em vez de `waitForTimeout`). Nenhum arquivo novo no repositório.
+- `[AUTO-DECISION]` AC5 em caso próprio, separado do AC4 → quatro casos, como pede a tarefa (reason: o AC5 permite "pode ser o mesmo caso"; separado, o controle de um envio só fica legível na contagem 10 de 10).
+- `[AUTO-DECISION]` Callbacks liberados devolvidos a quadros reais (`requestAnimationFrame` nativo), com contador `ran`/`released` lido por `expect.poll`, e depois dois quadros reais encadeados → AC7(c) (reason: executar o callback dentro de um quadro, como no navegador; a prova de que a espera basta é o 10 de 10 do AC6).
+- `[AUTO-DECISION]` Removida antes do commit do spec a asserção `aria-pressed` do botão Gato que eu tinha posto no AC2 → só região viva e título enquanto a retenção existe, AC7(d); o "antes" foi refeito com o spec final (é o registro acima).
+- `[AUTO-DECISION]` `useEffect(() => cancelPendingLiveFrame, [])` como limpeza (D2) → a função lê o ref (objeto estável), então a closure do primeiro render basta; ESLint (`react-hooks`) sem aviso.
+- **Desvios:** mutações medidas com `next dev`, não com servidor de produção; smokes de Firefox/WebKit/Chromium tablet não rodados localmente; navegador local é o `chrome-headless-shell` 1243 por `executablePath`, não o canal `chrome`.
+- **Fora do escopo, não feito:** AC10(d) (CI), AC11 (plano), CodeRabbit (não disponível neste ambiente).
 
 ## Change Log
 
@@ -234,3 +340,4 @@ Nenhum teste de unidade muda (`web/tests/unit/guardrails/iris-e-funil.test.ts` p
 |---|---|---|---|
 | 2026-12-06 | 0.1 | Rascunho criado a partir do B-18 do plano e da reprodução do @qa (edição 12/12, controle 12/12, troca de espécie 10/10; envio inválido só por leitura). Status: Draft. Perguntas (a) a (d) para o @po | @sm (River) |
 | 2026-12-06 | 0.2 | Validação do @po: GO (9/10). D1 → retenção por `addInitScript` aceita como teste permanente, só nos casos novos e fiel ao `cancelAnimationFrame` (a sonda devolvia `-1`; o teste não passaria depois da correção); D2 → cancelar também ao desmontar, sem teste; D3 → envio inválido sem E2E, coberto pelo cancelamento dentro de `invalidateResult()` (campos não controlados: o roteiro proposto passaria antes pela edição); D4 → Dieta Renal vira B-42, só reprodução, sem tocar a calculadora contida; D5 → falha ou repetição em teste do spec ou que carregue a IRIS bloqueia o merge; D6 → 0,5 d. AC6 exige 10 de 10 falhas antes pela razão certa; AC7 com espera por condição; AC8 com os guardrails de leitura de fonte (proibição de `setTimeout`; lista fechada de especificadores permite `useEffect`); AC9 reescrito: IRIS liberada (ramo A), contenção de nenhuma calculadora muda; AC10 só Chromium no spec, "E2E Public" e três "E2E Smoke". Seção "Texto proposto para o plano" (B-18 substituta e B-42). Status: Draft → Ready | @po (Pax) |
+| 2026-12-06 | 0.3 | Implementação (@dev): spec vermelho comprovado (`99c1919`, AC1/AC2 falham 10 de 10 na asserção depois da liberação), correção no componente (`47ca187`, 40 de 40 depois), mutações M1 a M6 (M5 viva, explicada), gates. Status: Ready → InReview. AC10(d) e AC11 pendentes (PR/CI e fechamento) | @dev (Dex) |

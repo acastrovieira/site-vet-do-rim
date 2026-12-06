@@ -280,3 +280,21 @@ next_steps:
   - 'Orquestrador: marcar a T4 com este gate.'
   - '@devops: push, PR e AC11 (E2E Public verde na 1ª tentativa, sem tentativa falha nos specs tocados; INFO-RF9-01).'
   - 'Depois do merge e do AC11: AC12, as anotações de closures_for_origin_gates e Status → Done.'
+
+post_merge:
+  data: '2026-12-06'
+  registrado_por: 'orquestrador (@devops), depois do merge'
+  pr: 62
+  merge: 'a927990'
+  ac11_ci_do_pr: >-
+    Run 47674683827 (pull_request, cabeça 3d82022, success, tentativa 1): 12 jobs success e 1 skipped. "E2E Public"
+    174 passed e 4 skipped, linha de resumo 174 / 0 / 0 / 4, sem a seção "Tentativas que falharam"; os três
+    "E2E Smoke" 3 passed cada; uploads de rastro skipped; artefatos só coverage e web-build (nenhum playwright-*).
+    INFO-RF9-01: o Chromium do contêiner do CI rodou os specs tocados sem repetição nesta execução (uma execução, não
+    prova estatística); a causa das falhas dos runs 47588917854 e 47643686062 continua muito provável, não provada.
+  ci_do_main: >-
+    CI do `main` depois do merge, run `47675359262` (push, `a927990`, tentativa 1): todo verde, "E2E Public" 174 passed e 4 skipped e os três "E2E Smoke" 3 passed cada, sem teste repetido; Vercel no commit: *Deployment has completed*.
+  nota: >-
+    PR #62 mesclado no sha conferido (3d82022). Anotações de closures_for_origin_gates coladas nos gates da
+    REL-FIX-005 (nota do run 47643686062) e da REL-FIX-007 (INFO-RF7-05). Linhas B-32 (Concluída) e B-27
+    (continua aberta) do plano atualizadas.

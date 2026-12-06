@@ -286,6 +286,10 @@ pr_ci_check_2026_12_06:
           log 146063831171. Running 178 tests; 173 passed, 1 flaky, 4 skipped; tentativa 1/2 falha em
           accessibility-axe.spec.ts:50 (planilha-graficos [dark]), "Test timeout of 60000ms exceeded" no click de
           "Salvar Exame" (a11y-scenarios.ts:91, botão desabilitado). Fora do diff desta story; B-32 no plano.
+          Anotação de 2026-12-06 (orquestrador, texto do @qa no gate da REL-FIX-009): B-32 tratada pela REL-FIX-009
+          (merge a927990). O mecanismo foi provado por sonda: o foco inicial do diálogo vem num setTimeout(0) e
+          desvia o texto do fill. Os helpers agora esperam o foco e conferem os valores. A causa desta tentativa
+          continua muito provável, não provada (sem rastro).
     - run: 47644433969
       event: pull_request (PR 48), tentativa 1
       commit: 9bd7ae5

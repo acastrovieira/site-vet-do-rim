@@ -227,6 +227,10 @@ issues:
       dois fatos provados: a cópia era idêntica (cmp, gate da REL-FIX-006) e a exclusão tira o trace.zip sem mudar a
       raiz nem perder o rastro do relatório (este run). A story declara o limite com clareza.
     recommendation: 'Nenhuma ação. Se um flaky real gerar artefato grande, anotar o tamanho no item da causa (B-32/B-27).'
+    anotacao_2026_12_06: >-
+      Continua accepted (orquestrador, texto do @qa no gate da REL-FIX-009). A REL-FIX-009 (PR #62, merge a927990)
+      não gerou artefato playwright-*: no run 47674683827 do PR não houve teste repetido. Nada a medir enquanto
+      não houver flaky real.
 
 seven_checks:
   1_requisitos: 'OK. AC1 a AC9 com evidência reconferida pelo @qa.'

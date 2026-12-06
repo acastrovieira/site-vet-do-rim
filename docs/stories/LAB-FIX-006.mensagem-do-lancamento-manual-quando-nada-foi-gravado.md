@@ -1,0 +1,180 @@
+# LAB-FIX-006 — Lançamento manual: dizer "nada foi salvo" quando o servidor garante que nada foi gravado (`LOOKUP_FAILED`)
+
+**Status:** Draft
+**Tipo:** correção de texto de erro no cliente (SDC) · **Data:** 2026-12-06 · **Validação:** pendente (@po)
+**Origem:** item B-16 de `docs/plano-conclusao-2026-12.md:76` ("Mensagem do lançamento manual quando o servidor afirma que nada foi gravado (`LOOKUP_FAILED`, 503): hoje aparece "Não foi possível confirmar o salvamento", que sugere dúvida; trocar por texto que diga que nada foi salvo e peça novo envio, sem afetar os outros casos ambíguos (rede, tempo esgotado)"; critério: "Teste do texto por código de erro; casos ambíguos mantêm a mensagem atual"). Decisão D4 da `LAB-FIX-003` (`docs/stories/LAB-FIX-003.exportacao-avisa-descarte-exame-manual-falha-fechado-e-testes-do-cartao-iris.md`, D4 e "Riscos", "Mensagem do cliente após o 503"), que adiou o texto.
+**Executor:** @dev · **Gate:** @qa · **Estimativa:** P, 0,25 dia (como no plano). Sem banco, sem API, sem migration, sem E2E.
+
+## Problema
+
+Quando a leitura do paciente ou do tutor falha no banco, a rota do lançamento manual responde 503 `LOOKUP_FAILED` **antes de qualquer gravação** (`web/src/app/api/lab/pacientes/[petId]/exames-manuais/route.ts:83-86` e `:100-106`). O formulário (`web/src/components/lab/ManualExamForm.tsx:190-196`) trata todo 503 como "resultado incerto" e mostra a mesma frase de dúvida:
+
+> Não foi possível confirmar o salvamento. Envie de novo: o mesmo lançamento não será duplicado.
+
+Para o `LOOKUP_FAILED` isso é impreciso: o servidor **sabe** que nada foi gravado. A frase de dúvida faz a pessoa conferir a planilha à procura de um exame que não existe. A mensagem é segura (leva a reenviar), mas diz menos do que se sabe.
+
+## O que existe hoje (conferido no código, 2026-12-06)
+
+**Respostas da rota** (`exames-manuais/route.ts`) e certeza de "nada gravado". A gravação do exame é uma só chamada, `service.rpc('create_manual_lab_exam', ...)` em `:117-125`. Tudo que sai antes dela não gravou exame. (O contador de cota, `consumeClinicalRateLimit`, `:57`, é consumido antes; não é dado clínico.)
+
+| Resposta | Onde | Nada gravado? | Como o cliente trata hoje |
+|---|---|---|---|
+| 400 `VALIDATION` (id inválido, corpo, chave) | `:25-27`, `:49`, `:149` | Sim, antes da RPC | Não ambíguo (status < 500): mostra `result.error` |
+| 401/403/503 de autorização (`UNAUTHENTICATED`, `FORBIDDEN`, `CLINIC_REQUIRED`, `AUTHORIZATION_UNAVAILABLE`) | `:52-53`; `web/src/lib/server-authorization.ts:65,77,94,138,183,217` | Sim, antes da RPC | 401/403: erro do servidor. **503 `AUTHORIZATION_UNAVAILABLE`: mensagem de dúvida** |
+| 403 `CSRF_REJECTED`, 413 `PAYLOAD_TOO_LARGE`, 415 `UNSUPPORTED_MEDIA_TYPE` | `:55`, `:72`, `:140-148` | Sim, antes da RPC | Não ambíguo: `result.error` |
+| 429 `RATE_LIMITED` | `:58-63` | Sim | Não ambíguo: `result.error` |
+| **503 `RATE_LIMIT_UNAVAILABLE`** | `:64-69` | **Sim, antes da RPC** | **Mensagem de dúvida** |
+| 404 `PET_NOT_FOUND` (pet não existe na clínica) | `:87-89` | Sim | `result.error` |
+| **503 `LOOKUP_FAILED` (pet)** | `:83-86` | **Sim, antes de `createServiceClient` (`:117`) e da RPC** | **Mensagem de dúvida** (alvo desta story) |
+| **503 `LOOKUP_FAILED` (tutor)** | `:100-106` | **Sim, idem** (LAB-FIX-003 AC8) | **Mensagem de dúvida** (alvo desta story) |
+| 409/404/413/400 vindos da RPC (`IDEMPOTENCY_CONFLICT`, `PET_NOT_FOUND`, `PAYLOAD_TOO_LARGE`, `VALIDATION`) | `:128-131`; `web/src/lib/lab/lab-submission.ts:47-62` | A RPC recusou com erro controlado; **não conferido** o corpo SQL da RPC | Não ambíguo: `result.error` |
+| **503 `SAVE_FAILED`** (erro desconhecido da RPC, ou RPC sem linha) | `:128-131`; `lab-submission.ts:63-65` | **Incerto**: não há como provar pelo código que a transação não confirmou antes de a resposta falhar | Mensagem de dúvida (**deve continuar**) |
+| **500 `INTERNAL`** (qualquer exceção, inclusive depois da RPC) | `:150-151` | **Incerto** | Mensagem de dúvida (**deve continuar**) |
+| 200/201 | `:135-138` | Gravado | Sucesso |
+
+**Casos que só existem no cliente** (`web/src/lib/client-mutation.ts`): `TIMEOUT` (15 s, `:17`, `:33`, `:88`) e `NETWORK` (`:88`): a requisição pode ter chegado e gravado; `INVALID_RESPONSE` (corpo que não é JSON ou sem `ok` booleano, `:47-60`; sucesso sem `id` UUID, `:71-77`): idem. Todos incertos, mensagem de dúvida (**deve continuar**).
+
+**Onde a mensagem é escolhida.** `ManualExamForm.tsx:190-196`, dentro de `handleSubmit` (componente `'use client'`), como ternário inline: `isMutationOutcomeAmbiguous(result)` (`client-mutation.ts:100-107`: `TIMEOUT`, `NETWORK`, `INVALID_RESPONSE` ou `status >= 500`) escolhe a frase de dúvida; senão mostra `result.error ?? 'Não foi possível salvar o lançamento manual.'`. **Não existe função pura**: a escolha está no componente e não é testável sem DOM (sem jsdom no projeto). O catch de `:205-206` mostra `error.message`; `requestJsonMutation` não lança, então é caminho residual (não alterado).
+
+**Por que não usar o texto do servidor.** O 503 do tutor já traz "Nada foi salvo: tente salvar de novo." (`route.ts:103`), mas o do paciente traz `'Nao foi possivel verificar o paciente'` sem acento e sem dizer que nada foi salvo (`:85`). A mensagem do cliente tem de ser uma só, escrita no cliente, escolhida pelo **código**.
+
+**Estado do formulário na falha.** `resetForm()` e `setIsOpen(false)` só rodam no sucesso (`ManualExamForm.tsx:199-204`); o formulário continua aberto com os valores. A chave de idempotência é mantida depois de falha (`lab-submission.ts:78-79`), então reenviar devolve o mesmo exame se uma tentativa anterior tiver gravado (`disposition: 'replayed'`, `route.ts:134-137`). Isso é o que torna "envie de novo" seguro.
+
+**Testes que já existem.**
+- Nenhum teste referencia o texto "Não foi possível confirmar o salvamento" (`grep` no repositório: só `ManualExamForm.tsx:193`). A mensagem hoje não tem teste.
+- `web/tests/unit/frontend-safety.test.ts:1137-1185` (LAB-FIX-003 AC11): `isMutationOutcomeAmbiguous({ ok: false, code: 'LOOKUP_FAILED', status: 503 })` é `true`, e a chave é mantida. **Fica intacto** e protege contra tornar o `LOOKUP_FAILED` "não ambíguo".
+- `web/tests/unit/frontend-safety.test.ts:343-361`: classificação de ambíguos (`TIMEOUT`, `NETWORK`, `INVALID_RESPONSE`, `REQUEST_FAILED` 503).
+- `web/tests/unit/guardrails/ui-e-textos.test.ts:668-682`: ordem do `resetForm()` e que o ramo de erro contém `isMutationOutcomeAmbiguous(result)` (`:681`). **Esta story mantém essa chamada no componente** (ver "Comportamento esperado"), então o guardrail não precisa mudar.
+- `web/tests/unit/api-handlers-lab.test.ts:665-715`: contrato da rota (503 `LOOKUP_FAILED` do pet e do tutor, `SAVE_FAILED`, sem detalhe interno). Intacto.
+
+## Comportamento esperado
+
+Uma função pura escolhe, entre as mensagens de resultado incerto, qual mostrar: `manualExamAmbiguousMessage(result: ClientMutationResult): string`.
+
+- `result.code === 'LOOKUP_FAILED'` → **texto novo**.
+- Qualquer outro código → **texto atual, literal, sem mudança de uma letra**.
+
+**Texto atual (permanece para todos os outros casos ambíguos):**
+
+`Não foi possível confirmar o salvamento. Envie de novo: o mesmo lançamento não será duplicado.`
+
+**Texto novo (proposta, D1):**
+
+`Nada foi salvo nesta tentativa: o sistema não conseguiu consultar o cadastro agora. Os valores continuam no formulário. Envie de novo: o mesmo lançamento não será duplicado.`
+
+Por que "nesta tentativa": a chave de idempotência é a mesma depois de falha (`lab-submission.ts:78-79`). Se uma tentativa anterior tiver dado `TIMEOUT` (talvez gravou) e a seguinte voltar `LOOKUP_FAILED`, o servidor só garante que **esta** requisição não gravou. A frase "nada foi salvo" sem esse limite seria falsa nesse caso. O fecho "o mesmo lançamento não será duplicado" continua verdadeiro enquanto a pessoa reenvia no mesmo formulário aberto (mesma chave) e é o que impede o exame em duplicidade; ele é mantido de propósito.
+
+A escolha é pelo **código**, não pelo status: o 503 também é o status do `SAVE_FAILED` (incerto), de `AUTHORIZATION_UNAVAILABLE` e de `RATE_LIMIT_UNAVAILABLE` (D2, D4).
+
+No componente, o ternário continua: `isMutationOutcomeAmbiguous(result) ? manualExamAmbiguousMessage(result) : result.error ?? 'Não foi possível salvar o lançamento manual.'`. Os casos não ambíguos não mudam. `isMutationOutcomeAmbiguous` não muda.
+
+**Tabela código → mensagem (esperados escritos à mão no teste):**
+
+| # | Entrada (`code`, `status`) | Mensagem |
+|---|---|---|
+| 1 | `LOOKUP_FAILED`, 503 | NOVA |
+| 2 | `SAVE_FAILED`, 503 | ATUAL |
+| 3 | `INTERNAL`, 500 | ATUAL |
+| 4 | `TIMEOUT`, sem status | ATUAL |
+| 5 | `NETWORK`, sem status | ATUAL |
+| 6 | `INVALID_RESPONSE`, 503 | ATUAL |
+| 7 | `INVALID_RESPONSE`, 201 (sucesso sem `id`) | ATUAL |
+| 8 | `AUTHORIZATION_UNAVAILABLE`, 503 | ATUAL (D2) |
+| 9 | `RATE_LIMIT_UNAVAILABLE`, 503 | ATUAL (D2) |
+| 10 | `REQUEST_FAILED`, 503 (corpo sem `code`) | ATUAL |
+
+## Critérios de aceite
+
+- [ ] AC1. `export function manualExamAmbiguousMessage(result: ClientMutationResult): string` em `web/src/lib/lab/manual-entry-input.ts` (D3), pura, sem import de runtime novo (só `import type { ClientMutationResult } from '../client-mutation.ts'`). Devolve o texto novo se e somente se `result.code === 'LOOKUP_FAILED'`; senão o texto atual. Sem decidir por `status`, por `error` nem por `isMutationOutcomeAmbiguous`.
+- [ ] AC2. Para cada uma das **10 linhas** da tabela, a função devolve exatamente (`assert.strictEqual`) o texto da coluna "Mensagem", com os **dois textos escritos por extenso, à mão, no teste** (não importados do código; lição do TEST-005 da LAB-FIX-003: oráculo copiado do código não prova nada).
+- [ ] AC3. Em `ManualExamForm.tsx:190-196` a frase literal sai do componente e a escolha passa a ser `isMutationOutcomeAmbiguous(result) ? manualExamAmbiguousMessage(result) : result.error ?? 'Não foi possível salvar o lançamento manual.'`, com o import acrescentado ao de `@/lib/lab/manual-entry-input` (`:9`). O resto de `handleSubmit` fica intacto; o guardrail `ui-e-textos.test.ts:668-682` continua verde sem edição. Guardrail de fonte novo no arquivo do AC2 (técnica de `ui-e-textos.test.ts`: `readFileSync` + `assert.match`/`doesNotMatch`): o componente contém `manualExamAmbiguousMessage(result)` dentro do ramo `isMutationOutcomeAmbiguous(result) ?` e não contém mais "confirmar o salvamento" nem "Nada foi salvo".
+- [ ] AC4. **Cadeia real com o cliente HTTP** (sem DOM): com `requestJsonMutation` e um `fetcher` falso (como `frontend-safety.test.ts:1146-1165`), a mensagem final (`isMutationOutcomeAmbiguous(r) ? manualExamAmbiguousMessage(r) : r.error`) é: NOVA para resposta 503 com corpo `{ ok: false, code: 'LOOKUP_FAILED', error: <texto do servidor> }` (os dois textos do servidor: o do pet, sem acento, e o do tutor); ATUAL para 503 `SAVE_FAILED`; ATUAL para `fetcher` que rejeita com `AbortError` (`TIMEOUT`, `timeoutMs` pequeno) e com `TypeError` (`NETWORK`); ATUAL para 503 com corpo não JSON (`INVALID_RESPONSE`); e o texto do servidor para 409 `IDEMPOTENCY_CONFLICT` (não ambíguo, caminho intocado).
+- [ ] AC5. **Falha antes, passa depois**, em três tempos, com saída registrada na story: (i) só o arquivo de teste novo contra a árvore atual: falha ao carregar (export `manualExamAmbiguousMessage` inexistente); (ii) função implementada e componente **ainda antigo**: AC2 e AC4 passam, o guardrail do AC3 reprova (registrar); (iii) componente ligado: tudo verde.
+- [ ] AC6. **Mutações mortas**, uma a uma, desfeita cada uma e `git status --short` conferido, em tabela (mutação, teste que pegou). Funções e componente: M1 rede e tempo esgotado (`TIMEOUT`, `NETWORK`) também recebem o texto novo; M2 `LOOKUP_FAILED` devolve o texto atual (função sem o ramo); M3 decide por `status === 503` em vez do código (então `SAVE_FAILED` 503, `AUTHORIZATION_UNAVAILABLE` e `RATE_LIMIT_UNAVAILABLE` recebem o novo); M4 decide por `status >= 500` (`INTERNAL` e `INVALID_RESPONSE` recebem o novo); M5 texto novo sem "Nada foi salvo" ou sem o fecho "não será duplicado"; M6 texto atual alterado em uma palavra; M7 o componente volta à frase inline (não usa a função); M8 o componente usa a função também no ramo não ambíguo (mostraria o texto de dúvida ou o novo para 400/409); M9 `isMutationOutcomeAmbiguous` passa a tratar `LOOKUP_FAILED` como não ambíguo (cai no `result.error` do servidor, sem acento no caso do pet): morta por `frontend-safety.test.ts:1138`; M10 a função decide pelo texto do servidor (`result.error` contendo "Nada foi salvo") em vez do código (o 503 do pet, sem essa frase, ficaria com o texto atual). Mutação viva: o @dev registra por quê e o @qa decide.
+- [ ] AC7. **Sem efeito colateral.** `git diff --name-only` lista só os arquivos da "File List" (nada em `supabase/`, `web/src/app/api/`, `web/src/lib/client-mutation.ts`, `web/src/lib/lab/lab-submission.ts`, `web/src/proxy.ts`, `web/src/lib/server-authorization.ts`, `web/tests/e2e/`, `web/tests/unit/guardrails/`); nenhum `console.*` novo; sem migration; sem PII em teste, log ou texto (dados sintéticos; o texto novo não cita nome, tutor nem paciente); nenhum `skip`, `todo`, `only`, `fixme`, `timeout` ou `retries` alterado ou acrescentado (o `timeoutMs` do AC4 é argumento de `requestJsonMutation` num teste novo, não configuração do runner).
+- [ ] AC8 [Dono, A-09]. **Pendência nomeada, não bloqueia o Done.** Prova em navegador com sessão real: forçar a falha de leitura do tutor (ou do paciente) no lançamento manual e ver o texto novo no alerta, com os valores ainda no formulário; forçar `TIMEOUT` ou rede fora do ar e ver o texto atual. Feita na A-09 (E2E autenticado, `docs/runbooks/iter-004-ativacao-ci-staging.md`) ou por conferência manual registrada pelo dono. Nenhum agente marca este item sem execução real. Precedente: AC11 da `LAB-FIX-004`, AC18 da `LAB-FIX-003`.
+- [ ] AC9. Gate de saída na raiz: `npm run lint`, `npm run typecheck` e `npm test` verdes, com a contagem de testes antes e depois registrada (o total cresce pelo arquivo novo; nenhum teste existente some).
+
+## Definição de pronto
+
+AC1 a AC7 e AC9 marcados com evidência na story (saídas dos três tempos, tabela de mutações, `git diff --name-only`); AC8 fica aberto como pendência do dono até a A-09, e isso aparece no registro do @dev e no gate do @qa. "Coberto" sem execução real não conta.
+
+## Decisões para o @po (cada uma com a recomendação do @sm)
+
+1. **D1, texto novo.** Proposta: `Nada foi salvo nesta tentativa: o sistema não conseguiu consultar o cadastro agora. Os valores continuam no formulário. Envie de novo: o mesmo lançamento não será duplicado.` Pontos de redação que o @po pode ajustar sem mexer em código além da constante e do teste: "nesta tentativa" (necessário, ver acima; sem ele a frase pode ser falsa depois de um tempo esgotado anterior), "o cadastro" (cobre paciente e tutor sem jargão) e o fecho de segurança (não pode sair: é ele que diz que reenviar não duplica). **Recomendação: o texto proposto.**
+2. **D2, escopo: só `LOOKUP_FAILED` ou também os outros 503 que o código prova anteriores à gravação?** Conferido: `AUTHORIZATION_UNAVAILABLE` (`route.ts:52-53`) e `RATE_LIMIT_UNAVAILABLE` (`:64-69`) também respondem antes de qualquer gravação e hoje mostram a mesma frase de dúvida. O plano só pede `LOOKUP_FAILED`, e o texto novo diz "consultar o cadastro", que não descreve esses dois. **Recomendação: só `LOOKUP_FAILED`** (escopo do plano, sem texto novo por causa). Se o @po quiser, linha de backlog: "mensagem própria para `AUTHORIZATION_UNAVAILABLE` e `RATE_LIMIT_UNAVAILABLE` no lançamento manual" (0,25 d). Esses dois ficam com o texto atual, e a tabela os trava (linhas 8 e 9) para ninguém ampliar sem querer.
+3. **D3, onde mora a função.** Opções: `web/src/lib/lab/manual-entry-input.ts` (já importado pelo formulário, módulo só do lançamento manual, testado em `manual-entry-input.test.ts`) ou `web/src/lib/lab/lab-submission.ts` (compartilhado com `results-local`). **Recomendação: `manual-entry-input.ts`**: o texto é do formulário manual; `lab-submission.ts` serve também ao fluxo de revisão do PDF, que tem outro texto. Teste em arquivo novo, para não misturar com o existente.
+4. **D4, o que decide a mensagem: o código, e só o código.** Status 503 é compartilhado com casos incertos (`SAVE_FAILED`, `AUTHORIZATION_UNAVAILABLE`, `RATE_LIMIT_UNAVAILABLE`); o texto do servidor muda entre pet e tutor e não é contrato de interface. **Recomendação: `result.code === 'LOOKUP_FAILED'`**, sem exigir status (a rota só emite esse código com 503; o filtro `isMutationOutcomeAmbiguous` já está antes). A M3 e a M10 provam isso.
+5. **D5, a rota não muda.** Nenhum fato do código exige mudar a rota (o código `LOOKUP_FAILED` já a distingue de `SAVE_FAILED`). Se o @po quiser alinhar o texto do servidor do paciente (`route.ts:85`, sem acento) ao do tutor, é mudança de rota e de teste de contrato (`api-handlers-lab.test.ts:665-675`), **fora desta story**; o cliente não usa esse texto.
+6. **D6, sem E2E.** O projeto não renderiza `ManualExamForm` em teste de unidade (sem DOM) e o E2E autenticado só roda na A-09. A prova é a cadeia do AC4 mais o guardrail de fonte do AC3; a de navegador fica no AC8. Declarado como limite.
+
+## Dependências
+
+- Nenhuma story bloqueante. Parte da `LAB-FIX-003` (concluída), que criou o `LOOKUP_FAILED` da rota.
+- AC8 depende da A-09 (`docs/plano-conclusao-2026-12.md`, dono).
+- **Coordenação:** o B-15 (`LAB-FIX-005`) mexe em `web/src/app/lab/pacientes/[petId]/page.tsx`, `web/src/lib/lab/transform-laudo-data.ts` e `web/src/lib/lab/export-selection.ts`. Esta story **não toca nenhum deles**. A `page.tsx` do paciente só importa `ManualExamForm` (guardrail `ui-e-textos.test.ts:587-590`); a interface do componente (`ManualExamFormProps`) não muda.
+
+## Tarefas
+
+1. Escrever o arquivo de teste (tabela literal do AC2, cadeia do AC4, guardrail do AC3) e registrar a falha de carga contra a árvore atual — AC5(i).
+2. Implementar `manualExamAmbiguousMessage` em `manual-entry-input.ts` e registrar o tempo intermediário — AC1, AC5(ii).
+3. Ligar no `ManualExamForm.tsx` — AC3.
+4. Registrar o tempo final — AC5(iii).
+5. Prova por mutação — AC6.
+6. Gates, `git diff --name-only` e registro na story — AC7, AC9.
+
+## Riscos
+
+- **Afirmar "nada foi salvo" quando pode ter sido** (tentativa anterior incerta): mitigado pelo "nesta tentativa" e pelo fecho "o mesmo lançamento não será duplicado" (mesma chave, `lab-submission.ts:78-79`). Se a pessoa recarregar a página, a chave muda; esse risco já existe hoje com a frase atual e não é alterado.
+- **Ampliar o texto novo a casos incertos** (`SAVE_FAILED`, `INTERNAL`, rede, tempo esgotado): é o erro que a story existe para evitar; coberto pelas linhas 2 a 10 da tabela e pelas M1, M3, M4.
+- **Mudança de texto visível sem prova em navegador** (AC8).
+- **`LOOKUP_FAILED` vindo de outra rota:** o código também existe em `laudos/[id]/...` (`results-local/route.ts:84,135`, `review/route.ts:85`, `review/reject/route.ts:65`, `status/route.ts:41`), mas `ManualExamForm` só chama `exames-manuais`. Os outros clientes dessas rotas não são alterados. Se um dia o formulário manual chamar outra rota, o texto continua correto só se a rota também falhar antes de gravar.
+- **Respostas geradas antes da rota** (por exemplo pelo `web/src/proxy.ts` ou pela hospedagem): não conferido. Se vierem como 503 com código próprio ou sem JSON, caem na frase atual (`INVALID_RESPONSE`/outro código), nunca no texto novo.
+
+## Fora de escopo
+
+- Mudar a rota `exames-manuais`, o `client-mutation.ts` ou `isMutationOutcomeAmbiguous`.
+- Mensagem do fluxo de revisão do PDF (`LocalExtractionReview.tsx`): não conferida nesta story.
+- Mensagens próprias para `AUTHORIZATION_UNAVAILABLE` e `RATE_LIMIT_UNAVAILABLE` (D2), texto do servidor do paciente (D5).
+- Banco, migration, produção, autorização, cron, CI, E2E.
+
+## Limites de verificação (declarados)
+
+- Prova só por unidade e por leitura do fonte; **sem prova em navegador** do alerta renderizado (AC8, A-09).
+- Não conferido: o corpo SQL de `create_manual_lab_exam` (se todos os erros controlados revertem a transação); respostas do proxy antes da rota; o tratamento de erro de `LocalExtractionReview.tsx`.
+- Leitor de tela e celular reais: o alerta já é `role="alert"` (`ManualExamForm.tsx:250-256`), sem mudança de marcação; não verificados.
+- CodeRabbit só no WSL do dono: não executado.
+
+## Dev Notes (conferido no código, 2026-12-06)
+
+- Convenção de teste: `node:test`, import de `../../src/lib/...ts` (`web/tests/unit/manual-entry-input.test.ts`); o runner descobre `tests/unit/*.test.ts` por glob (`web/scripts/run-unit-tests.mjs`), então o arquivo novo entra sozinho. Nome sugerido: `web/tests/unit/lancamento-manual-mensagem-erro.test.ts`.
+- Cadeia do AC4: copiar a técnica de `frontend-safety.test.ts:1146-1165` (`Response` com `Content-Type: application/json`, `fetcher` tipado `as typeof fetch`).
+- Dados sintéticos: sem nomes; o texto não tem dado do paciente.
+- Invariantes tocadas: 7 (sem PII). Nenhuma outra (sem tenancy, service role, cron, migration).
+- Execução dos gates: da raiz, `npm run lint`, `npm run typecheck`, `npm test`.
+
+## File List
+
+| Arquivo | Mudança |
+|---|---|
+| `web/src/lib/lab/manual-entry-input.ts` | `manualExamAmbiguousMessage(result)` e os dois textos; só `import type` novo |
+| `web/src/components/lab/ManualExamForm.tsx` | import; ternário de `:190-196` usa a função no ramo ambíguo |
+| `web/tests/unit/lancamento-manual-mensagem-erro.test.ts` | novo: tabela de 10 linhas, cadeia com `requestJsonMutation`, guardrail de fonte |
+| `docs/stories/LAB-FIX-006.mensagem-do-lancamento-manual-quando-nada-foi-gravado.md` | status, checkboxes, File List, Dev Agent Record, Change Log |
+
+Nenhum dos três arquivos do B-15 (`pacientes/[petId]/page.tsx`, `transform-laudo-data.ts`, `export-selection.ts`) é tocado.
+
+## Registro do @sm
+
+- Rascunho redigido pelo @sm (River) em 2026-12-06 a partir de `docs/plano-conclusao-2026-12.md:76`, da D4 da `LAB-FIX-003` e do código citado. Modelo de formato: `LAB-FIX-004`.
+- `[AUTO-DECISION]` Mensagem escolhida pelo código, só `LOOKUP_FAILED` → o plano pede só esse caso e os outros 503 pré-gravação têm causa diferente (reason: escopo e honestidade do texto; D2, D4).
+- `[AUTO-DECISION]` Função pura em `manual-entry-input.ts` e `isMutationOutcomeAmbiguous` mantido no componente → o guardrail `ui-e-textos.test.ts:681` segue válido sem editar teste existente (reason: menor diff, nenhum guardrail alterado).
+- `[AUTO-DECISION]` "Nesta tentativa" no texto → uma tentativa anterior incerta com a mesma chave pode ter gravado (reason: não afirmar o que o servidor não garante).
+- Fato do código que contraria o plano: o plano trata `LOOKUP_FAILED` como o caso em que "o servidor afirma que nada foi gravado"; o código mostra que **também** `AUTHORIZATION_UNAVAILABLE` e `RATE_LIMIT_UNAVAILABLE` (503) respondem antes de qualquer gravação (D2). E o "teste do texto por código de erro" parte do zero: hoje não há função pura nem teste da mensagem.
+- Não conferido: execução de qualquer teste, build ou E2E (story em rascunho); corpo SQL da RPC; proxy; `LocalExtractionReview.tsx`.
+
+## Change Log
+
+| Data | Versão | Descrição | Autor |
+|---|---|---|---|
+| 2026-12-06 | 0.1 | Rascunho criado a partir do B-16. Status: Draft | @sm (River) |

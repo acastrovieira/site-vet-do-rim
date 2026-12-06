@@ -1,7 +1,7 @@
 # REL-FIX-017 — O guardrail do `dependabot.yml` recusa a forma de grupo que não reconhece, em vez de juntá-la ao grupo anterior (TEST-RF10-01)
 
-**Status:** Draft (2026-12-06; rascunho do `@sm`, aguarda validação do `@po`)
-**Tipo:** endurecimento de guardrail de teste (SDC) · **Data:** 2026-12-06 · **Validação:** pendente (`@po`, decisões D1 a D5 abaixo)
+**Status:** Ready (2026-12-06; validada pelo `@po`, GO 9/10; aguarda o `@dev`)
+**Tipo:** endurecimento de guardrail de teste (SDC) · **Data:** 2026-12-06 · **Validação:** GO 9/10 (`@po`, 2026-12-06; decisões D1 a D7 em "Validação do `@po`")
 **Origem:** item **B-35** de `docs/plano-conclusao-2026-12.md:95` (achado TEST-RF10-01, low, do gate `docs/qa/gates/REL-FIX-010-imagem-do-playwright-no-ci-acompanha-o-pacote.yml`; aceito pelo `@po` na `REL-FIX-010`). Critério do plano: "As burlas X10, X11, X12 e X22 do gate da `REL-FIX-010` morrem no G1 com mensagem que diz o grupo e o conserto, e entram como amostras no G2; as mutações M1 a M12 continuam mortas; o `dependabot.yml` atual continua 2/2; lint, typecheck e test verdes".
 **Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** 0,25 dia (plano). Só `web/tests/unit/guardrails/dependabot.test.ts` muda. Sem banco, sem migration, sem tela, sem código de produção, **sem mudança em `.github/dependabot.yml`**.
 
@@ -89,7 +89,7 @@ Texto sugerido da mensagem (o `@dev` ajusta, mantendo os quatro elementos): `.gi
 6. **AC6 — M1 a M12 continuam mortas.** As 12 mutações da `REL-FIX-010` (tabela abaixo), reaplicadas, morrem no mesmo teste previsto lá (M1 a M5 e M7 em G1 (iv); M6 em G1 (iii); M8 em G1 (i); M9 em G1 (v); M10 em G1 (ii); M11 e M12 em G2). Observação: M5 (grupo `dev-all` sem aspas depois de `development-minor-patch`) segue morrendo em (iv).
 7. **AC7 — o `dependabot.yml` atual continua 2/2 e não muda.** `git diff` do `.github/dependabot.yml` vazio; o arquivo de teste dá `# pass 2`, `# fail 0` (a contagem de casos de teste não muda: dois `test(...)`, sem `skip`, `only` nem `todo`).
 8. **AC8 — gate de saída.** Da raiz: `npm run lint`, `npm run typecheck`, `npm test` verdes; `npm run check:migrations` não é afetado (não rodar não é falha; rodar é cortesia). O `npm test` mantém o piso de cobertura "OK" (o arquivo não conta para a cobertura: `dependabot.test.ts`, cabeçalho `:1-3`).
-9. **AC9 — escopo do diff.** `git diff --name-only` contra a base contém só `web/tests/unit/guardrails/dependabot.test.ts`, esta story e o gate do `@qa` (`docs/qa/gates/REL-FIX-017-….yml`). Nenhum auxiliar novo, salvo se o `@dev` justificar (D4). O cabeçalho do arquivo e os imports (`node:assert/strict`, `node:fs`, `node:path`, `node:test`) ficam como estão; `guardrails-sem-import.test.ts` segue verde. Os comentários de cabeçalho do teste (`:1-14`) ganham no máximo uma frase sobre a recusa.
+9. **AC9 — escopo do diff.** `git diff --name-only` contra a base contém só `web/tests/unit/guardrails/dependabot.test.ts`, esta story e o gate do `@qa` (`docs/qa/gates/REL-FIX-017-….yml`). Nenhum auxiliar novo, salvo se o `@dev` justificar (D4). O cabeçalho do arquivo e os imports (`node:assert/strict`, `node:fs`, `node:path`, `node:test`) ficam como estão; `guardrails-sem-import.test.ts` segue verde. Os comentários de cabeçalho do teste (`:1-12`; os imports são `:13-16`) ganham no máximo uma frase sobre a recusa.
 
 ## Mutações obrigatórias (cópia de trabalho, uma por vez, desfeitas, nunca commitadas)
 
@@ -125,7 +125,7 @@ Mutações novas desta story (no **teste**, salvo as marcadas "cópia do yml"):
 | N9 | Aplicar a recusa antes de descartar os comentários (`withoutComments`) | G2, amostra "comentário de 6 espaços entre grupos" |
 | N10 | Mensagem da recusa sem o texto "Conserto" ou sem a linha | G2 (confere a função pura da mensagem) |
 | N11 (cópia do yml) | Tirar do G1 a asserção nova de recusadas | só pela execução do X12 na cópia do yml (AC4): o G2 não vê a asserção do G1; o `@qa` registra |
-| N12 (cópia do yml) | Pôr a asserção nova depois de (ii) ou (iv) em vez de antes de (ii) | X12b (fluxo antes de `development-minor-patch`) continua morrendo; o `@qa` confere que a mensagem é a de "forma não reconhecida", não a de (iv) |
+| N12 (cópia do yml) | Pôr a asserção nova depois de (ii) em vez de antes de (ii) | Variante V-N12 na cópia do yml: o próprio `development-minor-patch` reescrito em fluxo (`development-minor-patch: {dependency-type: development, update-types: [minor, patch], exclude-patterns: ["@playwright/test"]}`). Com a ordem certa, G1 falha com "forma de grupo não reconhecida" e a linha; com a mutação, falha antes em (ii) ("não leu o grupo development-minor-patch… indentação mudou?"). O `@qa` confere a mensagem. (X12b não serve para esta mutação: ali o `development-minor-patch` continua lido, (ii) passa e a recusa aparece em qualquer posição; ajuste do `@po`) |
 
 Se algum N não morrer onde está previsto, o `@dev` reforça o teste (não rebaixa a tabela) e registra.
 
@@ -145,6 +145,7 @@ Se algum N não morrer onde está previsto, o `@dev` reforça o teste (não reba
 - **Falso vermelho novo.** A recusa por linha de 6 espaços pode acusar uma forma de YAML válida que o Dependabot aceita (por exemplo, `dev-all:  ` com espaços depois já é aceita por `\s*$`; `dev-all: # c` não). Mitigação: é o lado seguro (falha fechada, mensagem com o conserto) e o escopo do item; as formas YAML válidas que o `@qa` da `REL-FIX-010` listou como falso vermelho (INFO-RF10-03) não pioram.
 - **Nome com `.`.** O leitor atual aceita `.` no nome; a documentação do Dependabot não o lista. A story mantém `.` para não mudar o que já é lido (D3). Sem efeito no arquivo atual.
 - **A regex sozinha não prova o que o Dependabot faz.** O oráculo é a documentação lida em 2026-12-06 (via gate da `REL-FIX-010`) e PyYAML; a execução real do Dependabot continua sendo o resíduo AC6 da `REL-FIX-010` (B-13).
+- **Falso vermelho novo por forma válida que não captura (aceito).** Um grupo em fluxo que não captura o pacote (por exemplo `prod-extra: {dependency-type: production}`, ou o `development-minor-patch` inteiro em fluxo com a exclusão, variante V-N12, YAML válido conferido pelo `@po` com PyYAML) hoje passa ou cai em (ii); depois desta story cai na asserção nova. É o "falha fechada" pedido pela linha B-35 (D1 a D3 em "Validação do `@po`"): a mensagem diz a linha e o conserto (escrever em forma de bloco).
 - **Mensagem diz "captura" onde o problema é forma.** Para as formas que continuam falsos vermelhos já aceitos (E13, E14, E17, INFO-RF10-03), a mensagem de G1 (ii) ainda fala em "indentação"; fora de escopo (D5).
 - **Não conferido nesta rodada:** `npm test` completo, `lint` e `typecheck` (o `@sm` não implementa); nenhum código foi alterado.
 
@@ -158,7 +159,7 @@ Se algum N não morrer onde está previsto, o `@dev` reforça o teste (não reba
 - A conferência real do Dependabot (resíduo AC6 da `REL-FIX-010`, linha B-13 do plano).
 - Editar o plano ou o `STATUS.md` (do orquestrador, depois do merge).
 
-## Decisões abertas para o `@po`
+## Decisões abertas para o `@po` (propostas do `@sm`; decididas em "Validação do `@po`")
 
 - **D1 — aspas simples.** O item diz "nomes entre aspas". Recomendo aceitar as duas, `"` e `'`, como par igual (o gate já propõe `["']?`): E1 é YAML válido, sobrevive hoje e custa um caractere na regex. Alternativa: só duplas, e E1 vira linha recusada. Recomendação: **aceitar as duas**.
 - **D2 — linhas de 5 e 7 espaços, tabulação.** O item fala em "linha de 6 espaços". As variantes E7, E9 e E10 são YAML inválido e o Dependabot as recusa. Recomendo **não ampliar**: manter só 6 espaços (sem requisito novo). Se o `@po` quiser, vira linha própria **B-52** (recusar linha do bloco `groups:` com recuo entre 1 e 7 espaços que não seja o nome ou o corpo).
@@ -167,6 +168,55 @@ Se algum N não morrer onde está previsto, o `@dev` reforça o teste (não reba
 - **D5 — mensagem das formas já falso vermelho (E13, E14, E17).** Trocar a mensagem de G1 (ii) ("indentação mudou?") por uma que também diga "forma não reconhecida". Fora do item. Recomendação: **não fazer aqui**; se quiser, linha **B-53**.
 - **D6 — responsável da linha B-35.** O plano diz `@devops`, `@qa` (herança da `REL-FIX-010`, quando o `@devops` implementou). Pelo fluxo da story, proponho `@dev`, `@qa`. Recomendação: **trocar para `@dev`, `@qa`**; a abertura do PR continua com o `@devops`.
 - **D7 — amostras extras no G2.** O critério do plano pede X10, X11, X12 e X22. A story acrescenta, sem requisito novo (a mesma regra), E1, E2, E3, E11, aspas desencontradas, fluxo como primeiro grupo, grupo entre aspas **com** exclusão e comentário de 6 espaços (para provar que a regra não acusa o que não deve). Recomendação: **manter**; custo de poucas linhas.
+
+## Validação do `@po`
+
+**Veredito: GO, 9/10** (Pax, 2026-12-06, worktree `local/b35` em `8d9182f` sobre `6d059a8`, checklist de 10 pontos do `validate-next-story`).
+
+| # | Critério | Resultado |
+|---|---|---|
+| 1 | Título claro e objetivo | OK |
+| 2 | Descrição completa (problema, valor) | OK: mecanismo em `groupsOf` descrito com arquivo:linha, conferido |
+| 3 | ACs testáveis | OK depois dos ajustes: a mutação N12 não discriminava (com X12b a recusa aparece em qualquer posição da asserção); trocada pela variante V-N12. Ponto descontado |
+| 4 | Escopo bem definido (dentro e fora) | OK: só `dependabot.test.ts`; `dependabot.yml` sem diff (AC7, AC9) |
+| 5 | Dependências mapeadas | OK: REL-FIX-010 mesclada pelo PR #52 (`c966431`, conferido em `docs/plano-conclusao-2026-12.md`, linha B-13) |
+| 6 | Estimativa de complexidade | OK (P, 0,25 d, a do plano) |
+| 7 | Valor de negócio | OK, modesto (achado low, risco de regressão, não defeito atual) |
+| 8 | Riscos documentados | OK; acrescentado o falso vermelho novo por forma em fluxo válida que não captura (aceito, falha fechada) |
+| 9 | Critérios de pronto | OK (AC4 a AC9, mutações M1 a M12 e N1 a N12, gate de saída) |
+| 10 | Alinhamento com épico e plano | OK: AC4, AC5, AC6, AC7 e AC8 repetem o "Pronto quando" da B-35; nada além da regra pedida |
+
+### Conferência por leitura (amostragem, `8d9182f`)
+
+- `dependabot.test.ts:58-79` `groupsOf`, `:65` `break` em linha com menos de 5 espaços, `:66` regex do nome `^ {6}([\w.-]+):\s*$`, `:67-68` junta ao grupo anterior ou descarta: confere.
+- `:82-98` `analyze`, `:100-116` G1 (asserções (i) a (v)), `:118-137` G2 com seis amostras e `deepEqual` sobre `capturing`: confere.
+- Cabeçalho: os comentários são `:1-12` e os imports `:13-16` (a story dizia `:1-14`; corrigido no AC9).
+- `.github/dependabot.yml:21-34`: bloco `npm` de `/web` com `production-minor-patch` e `development-minor-patch` em 6 espaços, sem aspas nem `|`: confere.
+
+### Reexecução (Node 22.23.5; de `web/`, `node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --test tests/unit/guardrails/dependabot.test.ts`; cópia alterada do yml uma por vez, restaurada com `git checkout -- .github/dependabot.yml`, `git status` vazio no fim)
+
+| Variante | Saída | Leitura |
+|---|---|---|
+| Base, sem alteração | exit 0, pass 2, fail 0 | linha de base |
+| X10 `"dev-all":` no fim do bloco `/web` | exit 0, pass 2, fail 0 | burla viva |
+| X12 `dev-all: {dependency-type: development}` no fim | exit 0, pass 2, fail 0 | burla viva |
+| X22 `dev\|all:` no fim | exit 0, pass 2, fail 0 | burla viva |
+| X11 `"dev-first":` antes de `development-minor-patch` | exit 0, pass 2, fail 0 | burla viva |
+| Controle `dev-all:` sem aspas no fim | exit 1, pass 1, fail 1 (G1, "o grupo [dev-all] … captura @playwright/test" com o conserto) | morta: o ensaio mede o que diz |
+
+Protótipo da regra **só em memória** (Python, sem tocar o repositório; não é a implementação): no `dependabot.yml` atual, nenhuma linha recusada e os dois grupos lidos (AC7 viável); X10, X11, X22 e aspas simples lidos como grupo (e, portanto, pegos em (iv)); X12 recusado. PyYAML 6.0.3: E7 (7 espaços), E9 (tabulação) e E10 (5 espaços) são YAML inválido; aspas desencontradas também; V-N12 é YAML válido. Evidências: `po-b35/reexec.py`, `reexec-saida.txt`, `prototipo.py`, `prototipo-saida.txt` no scratchpad da sessão.
+
+Não conferido: a implementação (só o `@dev`); `npm test` completo, `lint` e `typecheck`; o comportamento real do Dependabot para as formas inválidas (fica com o check "Dependabot config file validation", registrado no gate da `REL-FIX-010`, e com a B-13).
+
+### Decisões
+
+- **D1 — Aceitar aspas duplas e simples, em par igual.** A linha B-35 diz "nomes entre aspas", sem restringir; aspas simples são YAML válido, capturam pelo oráculo e estão vivas hoje (E1). Recusá-las também seria falha fechada, mas daria falso vermelho a um nome válido sem ganho. Aspas desencontradas ficam recusadas.
+- **D2 — Só linhas de exatamente 6 espaços; sem linha nova.** É o que a B-35 pede. E7, E9 e E10 são YAML inválido (conferido com PyYAML), que o Dependabot não aceita; não é defeito do guardrail conferido por execução contra um arquivo que o Dependabot usaria. B-52 não é aberta.
+- **D3 — Conjunto `[\w.|-]` (o de hoje mais `|`).** O `[A-Za-z|_-]` do gate recusaria `.` e dígitos, que o leitor de hoje aceita; isso mudaria o que já é lido sem motivo escrito. O `dependabot.yml` atual segue 2/2 (protótipo). Nomes fora do conjunto (E4 a E6) caem na recusa, o lado seguro.
+- **D4 — Sem auxiliar novo.** A regra fica em `groupsOf`/`analyze` dentro de `dependabot.test.ts`, como a linha pede; auxiliar só com justificativa escrita do `@dev` (AC9).
+- **D5 — Mensagem de G1 (i)/(ii) não muda; sem linha nova.** E13, E14 e E17 já falham fechado com o conserto; trocar o texto não corrige defeito conferido, é polimento fora da B-35. B-53 não é aberta.
+- **D6 — Responsável da B-35 passa a `@dev`, `@qa`.** O arquivo é teste em `web/tests/unit/guardrails/`, trabalho de `@dev`, como na B-33; o `@devops` só abre o PR. Refletido no "Texto proposto para o plano".
+- **D7 — Manter as amostras extras no G2.** Provam que a regra não acusa o que não deve (aspas com exclusão, comentário de 6 espaços) e matam N2 a N9; mesma regra, nenhum requisito novo, poucas linhas.
 
 ## Texto proposto para o plano
 
@@ -180,7 +230,7 @@ Para o orquestrador aplicar em `docs/plano-conclusao-2026-12.md` (Sprint B, linh
 
 | B-35 | **Concluída em [data]** (story `REL-FIX-017` Done, GO [nota]; mesclada pelo PR #[n], `[sha]`; CI do PR, run `[id]` (`pull_request`, cabeça `[sha]`, tentativa 1): [n] jobs success e [n] skipped; "Quality Gates" com o piso de cobertura "OK"; gate do `@qa` [PASS]). Guardrail do `dependabot.yml` (`web/tests/unit/guardrails/dependabot.test.ts`, `groupsOf`), achado TEST-RF10-01 do gate da `REL-FIX-010` (low): [as quatro burlas, X10, X11, X12 e X22, passavam 2/2 antes; agora morrem no G1: X10, X11 e X22 em (iv), com o grupo e o conserto, X12 na asserção "forma de grupo não reconhecida", com a linha e o conserto; as quatro são amostras do G2; M1 a M12 mortas e N1 a N12 mortas; `dependabot.yml` sem diff, 2/2]. Sem efeito em produção; resíduo da B-13 (PR individual do `@playwright/test` na próxima atualização real do Dependabot) segue na linha B-13 | `@dev`, `@qa` | REL-FIX-010 mesclada (PR #52) | 0,25 d | As burlas X10, X11, X12 e X22 do gate da `REL-FIX-010` morrem no G1 com mensagem que diz o grupo e o conserto, e entram como amostras no G2; as mutações M1 a M12 continuam mortas; o `dependabot.yml` atual continua 2/2; lint, typecheck e test verdes |
 
-Linhas novas, **só se o `@po` aceitar**: **B-52** (recusar recuo irregular, 1 a 7 espaços, no bloco `groups:`; D2) e **B-53** (mensagem de "forma não reconhecida" nas falhas G1 (i) e (ii); D5). Os números B-48 a B-51 estão usados ou reservados.
+Linhas novas: **nenhuma** (decisão do `@po`, D2 e D5: nenhum defeito real conferido por execução; B-52 e B-53 não são abertas).
 
 ## File List
 
@@ -204,3 +254,4 @@ Linhas novas, **só se o `@po` aceitar**: **B-52** (recusar recuo irregular, 1 a
 | Data | Versão | Descrição | Autor |
 |---|---|---|---|
 | 2026-12-06 | 0.1 | Rascunho a partir do item B-35 do plano (TEST-RF10-01): reprodução por execução das burlas X10, X11, X12 e X22 (vivas), levantamento de 21 formas extras, ACs, mutações M1 a M12 e N1 a N12, riscos, decisões D1 a D7 e texto para o plano | River (@sm) |
+| 2026-12-06 | 0.2 | Validação do `@po`: **GO 9/10**, status Ready. D1 aspas duplas e simples em par; D2 só 6 espaços, sem B-52; D3 `[\w.\|-]`; D4 sem auxiliar; D5 sem B-53; D6 responsável `@dev`, `@qa`; D7 amostras extras mantidas. Reexecutados X10, X11, X12, X22 (vivas) e controle (morto). N12 trocada pela variante V-N12; cabeçalho `:1-12` no AC9; risco de falso vermelho por fluxo válido registrado | Pax (@po) |

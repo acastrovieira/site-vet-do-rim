@@ -1,6 +1,6 @@
 # REL-FIX-016 — O guardrail do upload do rastro conta o passo `actions/upload-artifact` nas duas formas de escrever (TEST-RF7-01)
 
-**Status:** Draft (2026-12-06; aguardando validação do @po)
+**Status:** Ready (2026-12-06; validada pelo @po, GO 8,5/10; ver "Validação do @po")
 **Tipo:** manutenção de guardrail de CI (SDC) · **Data:** 2026-12-06
 **Origem:** item B-33 de `docs/plano-conclusao-2026-12.md:93` e achado TEST-RF7-01 (low, não bloqueante) do gate `docs/qa/gates/REL-FIX-007-rastro-do-playwright-no-e2e-public-quando-ha-flaky.yml` (`issues`, `:166-177`; mutação Q3, `:68`; resumo, `:14`). Critério do plano: "A burla Q3 do gate da `REL-FIX-007` morre com mensagem que diz o job e o conserto; mutações anteriores continuam mortas; lint, typecheck e test verdes".
 **Executor:** @dev (teste) e @qa (mutações e gate) · **Estimativa:** 0,25 dia (plano). Sem banco, sem migration, sem E2E, sem mudança de tela, sem código de produção, **sem mudança em `.github/workflows/ci.yml`**.
@@ -20,11 +20,14 @@ O gate classificou como low: nenhum workflow do repositório usa essa forma hoje
 
 O guardrail do rastro passa a recusar um segundo upload escrito de qualquer das formas comuns de YAML, com mensagem que diz o job e o conserto, e a recusa fica provada por teste permanente (não só por mutação feita à mão num gate). Custo: uma função de teste e uma ou duas expressões regulares.
 
-## O que já existe (conferido por leitura e por execução em `local/b33`, base `567a51c`, 2026-12-06)
+## O que já existe (conferido por leitura e por execução em `local/b33`, 2026-12-06)
+
+Nota do @po: o `local/b33` está sobre `6d059a8` (não `567a51c`, como dizia o rascunho); `git diff --stat 567a51c 6d059a8 -- .github web/tests/unit/guardrails` é vazio, então as referências abaixo valem nas duas cabeças.
 
 - `ci.yml` no `e2e-public` (`:365-375`): passo `Upload Playwright report`, `if:` unificado, `uses: actions/upload-artifact@ea165f8d...` com comentário de versão no fim da linha, `name: playwright-report-public-${{ github.run_attempt }}`, `path` de 3 linhas, `if-no-files-found: ignore`, `retention-days: 7`. O `e2e-cross-browser` (`:455-467`) é igual no `if`, no `path`, na retenção e no `if-no-files-found`; o `name` é `playwright-smoke-${{ matrix.project }}-${{ github.run_attempt }}`.
 - `withoutComments` (`:227`) tira só linhas **inteiras** de comentário; `jobBlock(id)` (`:230-237`) devolve o bloco do job sem elas. Um comentário no fim da linha continua no texto (limite (iii), `:457-460`).
-- `AC22` (`:85-91`) confere que todo `uses:` do repositório (inclusive `- uses:`) está fixado por SHA de 40 caracteres, mas só vê a chave escrita exatamente `uses:` (`/^\s*(?:-\s+)?uses:\s*(\S+)/gm`). Mata o segundo upload escrito com tag ou entre aspas, com a mensagem "sem SHA" (não a do contador).
+- `AC22` (`:84-91`) confere que todo `uses:` do repositório (inclusive `- uses:`) está fixado por SHA de 40 caracteres, mas só vê a chave escrita exatamente `uses:` (`/^\s*(?:-\s+)?uses:\s*(\S+)/gm`). Mata o segundo upload escrito com tag ou com o **valor** entre aspas, com a mensagem "sem SHA" (não a do contador). Não vê `uses :`, passo em fluxo nem a **chave** entre aspas (`"uses":`): as três passam sem SHA (medido pelo @po; ver D5).
+- O comentário de limites declarados vai de `:448` a `:470` (itens (i) a (vi)); não há `assert.throws` em nenhum arquivo de `web/tests/unit/guardrails/` (conferido pelo @po).
 - Mutações já provadas pelo gate da `REL-FIX-007` (`:49-69`, e a story, "Medições"): 19 da story mortas e 9 das 21 do @qa mortas (Q4, Q5, Q11, Q13, Q14, Q16, Q17, Q19, Q21), mais o controle Q20 verde. Q1, Q2, Q6 a Q10, Q12, Q15 e Q18 ficaram vivas por decisão do @qa (INFO-RF7-03: isca deliberada, chave duplicada, `include-hidden-files`, equivalentes); **continuam fora desta story**.
 - A `REL-FIX-015` e a `LAB-FIX-011` não estão nesta árvore (`docs/stories/` vai até a `REL-FIX-014`); o identificador `REL-FIX-016` foi designado pelo orquestrador. Não conferi se `REL-FIX-015` existe em outro ramo.
 
@@ -57,44 +60,47 @@ Não conferido: se o Actions aceita `uses :` (F2) e `Actions/Upload-Artifact` em
 
 ## Comportamento esperado
 
-1. Um segundo passo `actions/upload-artifact`, escrito de qualquer das formas do escopo (D1), faz `assertRastroUpload` falhar com mensagem que diz **o job**, **quantos** passos de upload encontrou e **como consertar** (juntar num só passo, com a condição unificada, ou remover o extra).
+1. Um segundo passo `actions/upload-artifact`, escrito de qualquer forma (D1: as duas formas lidas pelo contador e, por trava "falha fechada", qualquer outra), faz `assertRastroUpload` falhar com mensagem que diz **o job**, **quantos** passos de upload encontrou e **como consertar** (juntar num só passo, com a condição unificada, ou remover o extra).
 2. O passo de upload real do `ci.yml`, como está, continua aceito (os 32 testes de hoje continuam verdes).
 3. A prova de que a burla Q3 morre é um teste permanente (D2), não só uma mutação de gate.
 4. `ci.yml` não muda.
 
 ## Critérios de Aceitação
 
-1. **AC1 — a Q3 fica vermelha primeiro (TDD).** Antes de mexer em `assertRastroUpload`, o @dev acrescenta um teste que reproduz a Q3 (e F14, a mesma burla no smoke) **sem editar `ci.yml`** e vê o teste **falhar** contra o código de hoje; o comando e a saída (vermelho) ficam em "Dev Agent Record". Forma sugerida (D2): `assertRastroUpload` recebe o bloco do job como parâmetro opcional (`block = jobBlock(job)`), e o teste monta o bloco de `jobBlock('e2e-public')` e de `jobBlock('e2e-cross-browser')` acrescentando o passo extra, e espera `assert.throws` com a mensagem do AC3.
-2. **AC2 — conta o upload nas duas formas de escrever o passo.** Passos com `uses: actions/upload-artifact@...` em linha própria (8 espaços, depois de `- name:` ou de outra chave) **e** com `- uses: actions/upload-artifact@...` na linha do traço entram no mesmo contador; o contador exige exatamente 1 por job. Vale para `e2e-public` e `e2e-cross-browser` (a função é uma só).
-3. **AC3 — mensagem com o job e o conserto.** Com 0 ou 2 ou mais passos de upload, a mensagem começa por `ci.yml, job <id>:`, diz o número encontrado e o conserto ("junte-os num só passo, com a condição unificada da REL-FIX-006/REL-FIX-007" ou "devolva o passo de upload depois do resumo"), e cita as duas formas que o contador lê. Para o passo extra, nomeia o passo (valor de `name:` quando houver; senão a posição) para o @dev achar a linha.
-4. **AC4 — o passo real continua aceito e o resto da função não muda de comportamento.** `ci.yml` real: nome por igualdade, condição por igualdade, `path` por igualdade, `retention-days: 7`, `if-no-files-found: ignore` e "upload depois do resumo" continuam como estão. O passo real, escrito com `- uses:` na linha do traço, **não** passa a ser aceito por acidente nem some do contador: o teste deixa explícito qual forma ele exige (D3).
-5. **AC5 — mutações anteriores continuam mortas.** As 19 mutações da `REL-FIX-007` (M1, M2, M2b, M3, M4, M4b, M5, M5b, M6, M7, M7b, M8, M9, M10, M10b, M11, M12, M12b, M12c) e as 9 mortas do @qa (Q4, Q5, Q11, Q13, Q14, Q16, Q17, Q19, Q21) continuam **mortas**, por pelo menos um teste (a mensagem de Q4 e Q5 pode passar a ser a do contador, em vez de "sem SHA"; registrar). O controle Q20 continua verde. Registro por mutação em "Dev Agent Record" e no gate do @qa.
-6. **AC6 — as mutações novas morrem.** Ver "Mutações e provas obrigatórias": N1 a N8 (e N9 e N10 se a D1 for B) mortas com a mensagem do AC3; controles C1 a C4 verdes.
-7. **AC7 — nenhum falso positivo no `ci.yml` real.** O arquivo de guardrails, em `web/`, passa com o comando do AC8 sem mutação; os comentários de linha inteira e o texto `upload-artifact` dentro de `name:`, `run:` ou comentário de fim de linha não são contados (C2 a C4).
+1. **AC1 — a Q3 fica vermelha primeiro (TDD).** Ordem (D2): (a) refatoração pura: `assertRastroUpload` passa a receber o bloco do job como parâmetro opcional (`block = jobBlock(job)`), sem mudar mais nada; os 32 testes continuam verdes (registrar); (b) o @dev acrescenta o teste que reproduz a Q3 (e a F14, a mesma burla no smoke) **sem editar `ci.yml`**: monta o bloco de `jobBlock('e2e-public')` e de `jobBlock('e2e-cross-browser')` acrescentando o passo extra **em memória** e espera `assert.throws` com a mensagem do AC3; vê o teste **falhar** contra o contador de hoje; (c) só então corrige o contador. Comando e saída do vermelho ficam em "Dev Agent Record".
+2. **AC2 — conta o upload nas duas formas de escrever o passo e falha fechado nas demais.** Duas contagens sobre o bloco do job (o de `jobBlock`, sem comentários de linha inteira), na mesma função, para `e2e-public` e `e2e-cross-browser`:
+   - **(a) passos reconhecidos:** passos cujo `uses: actions/upload-artifact@<SHA de 40>` está em linha própria com 8 espaços (depois de `- name:` ou de outra chave) **ou** na linha do traço (`- uses: ...`, que depois do recorte `:381` fica no início do passo). Exige exatamente 1.
+   - **(b) trava "falha fechada":** o número de ocorrências do texto `upload-artifact`, sem diferenciar caixa, no bloco do job tem de ser **igual** ao de passos reconhecidos em (a). Qualquer forma que (a) não lê (`uses :`, outra caixa, fluxo `{ uses: ... }`, traço sozinho, `-   uses:`, aspas, tag, sub-ação `upload-artifact/merge`, fork `<outro>/upload-artifact`) derruba o teste sem precisar ser enumerada.
+   - O recorte de passos (`:381`) **não muda** (RISK-B33-02).
+3. **AC3 — mensagem com o job e o conserto.** Com 0 ou 2 ou mais passos reconhecidos, ou com (b) diferente de (a), a mensagem começa por `ci.yml, job <id>:`, diz os números encontrados (passos reconhecidos e ocorrências de `upload-artifact`), cita as duas formas que o contador lê e o conserto ("junte-os num só passo, com a condição unificada da REL-FIX-006/REL-FIX-007", "devolva o passo de upload depois do resumo" ou "reescreva o passo numa das duas formas lidas; texto `upload-artifact` em `run:`, `name:` ou comentário de fim de linha também conta"). Para o @dev achar a linha, lista as linhas do bloco que contêm `upload-artifact` (texto aparado, sem número de linha do arquivo se não for fácil de obter).
+4. **AC4 — o passo real continua aceito e o resto da função não muda de comportamento.** `ci.yml` real: nome por igualdade, condição por igualdade, `path` por igualdade, `retention-days: 7`, `if-no-files-found: ignore` e "upload depois do resumo" continuam como estão. Pela D3, o passo real é aceito nas **duas** formas lidas (`- name:` + `uses:` em linha própria, como hoje, ou `- uses:` na linha do traço com as demais chaves a 8 espaços): é o mesmo YAML, e as demais exigências continuam valendo sobre o passo reconhecido. Prova: controle C5 verde.
+5. **AC5 — mutações anteriores continuam mortas.** As 19 mutações da `REL-FIX-007` (M1, M2, M2b, M3, M4, M4b, M5, M5b, M6, M7, M7b, M8, M9, M10, M10b, M11, M12, M12b, M12c) e as 9 mortas do @qa (Q4, Q5, Q11, Q13, Q14, Q16, Q17, Q19, Q21) continuam **mortas**, por pelo menos um teste (a mensagem de Q4 e Q5 pode passar a ser a do contador, além de "sem SHA"; registrar). O controle Q20 continua verde. Registro por mutação em "Dev Agent Record" e no gate do @qa.
+6. **AC6 — as mutações novas morrem.** Ver "Mutações e provas obrigatórias": N1 a N10 e N12 mortas com a mensagem do AC3, cada uma por teste permanente em memória (D2) **e** pelo @qa em cópia do `ci.yml` (D4); controles C1 a C3, C5 e C6 verdes; FP1 vermelho com a mensagem do AC3 (falso positivo aceito, falha alto).
+7. **AC7 — nenhum falso positivo no `ci.yml` real.** O arquivo de guardrails, em `web/`, passa com o comando do AC8 sem mutação (C1). Comentário de linha inteira não conta (C2); a palavra "upload" sem `upload-artifact` não conta (C3); `actions/download-artifact` não conta (C6). O texto `upload-artifact` dentro de `run:`, `name:` ou comentário de fim de linha **conta** e falha alto (FP1): falso positivo aceito, no padrão dos limites (iii) e (iv), porque a alternativa (tirar comentário de fim de linha, interpretar aspas) reabre a burla.
 8. **AC8 — gate de saída.** Em `web/`: `node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --test tests/unit/guardrails/ci-workflows.test.ts` verde (32 testes de hoje mais os novos). Da raiz: `npm run lint`, `npm run typecheck` e `npm test` verdes (a linha "Piso de cobertura: OK." continua; o arquivo de guardrails não conta para a cobertura, cabeçalho `:1-2`).
 9. **AC9 — escopo do diff.** `git diff --name-only` contra a base contém só `web/tests/unit/guardrails/ci-workflows.test.ts` (e, se for preciso, um auxiliar de teste em `web/tests/unit/`), esta story e o gate do @qa. Nada em `.github/`, `web/src/`, `supabase/`, `docs/plano-conclusao-2026-12.md`, `docs/STATUS.md`. Sem import novo de `src/` (`guardrails-sem-import.test.ts` continua verde).
-10. **AC10 — o comentário de limites acompanha.** O item (vi) (ou um item novo) do comentário de limites `:441-471` registra o que o contador lê e o que não lê (formas fora do escopo da D1), com a mesma linguagem dos itens (i) a (vi).
+10. **AC10 — o comentário de limites acompanha.** Um item novo (vii) no comentário de limites (`:448-470`), com a mesma linguagem dos itens (i) a (vi), registra: as duas formas que o contador lê; a trava "falha fechada" e o falso positivo aceito (FP1); e o que **não** é lido: upload por outro meio em `run:` (`gh`, `curl`; F8) e ação de outro nome que suba arquivo (limite conhecido, a defesa é o AC7 da `REL-FIX-007`, run sem artefato `playwright-*`, e o `permissions` sem escrita do `AC22`).
 11. **AC11 — CI e fecho.** O CI do PR verde nos 9 checks obrigatórios; o orquestrador registra no Change Log o run do PR e o do `main`, e fecha o TEST-RF7-01 no gate da `REL-FIX-007` (campo `status` da issue e nota em `post_merge`, como fez com os demais).
 
 ## Mutações e provas obrigatórias
 
-Aplicadas em **cópia de trabalho do `ci.yml`**, uma por vez, com o comando do AC8, e **desfeitas** (`git checkout -- .github/workflows/ci.yml`; `git status` limpo no fim). Nunca commitadas. O `harness.py` do @sm (`/tmp/claude-0/s/414586641564/scratchpad/sm-b33/harness.py`) é ponto de partida; vale refazer à mão.
+Duas camadas (D2, D4): (1) **teste permanente em memória** (o @dev): cada N e cada controle abaixo vira caso de teste que alimenta `assertRastroUpload` com o bloco do job mais a mutação, sem tocar `ci.yml`; (2) **mutação em cópia de trabalho do `ci.yml`** (o @qa): uma por vez, com o comando do AC8, e **desfeita** (`git checkout -- .github/workflows/ci.yml`; `git status` limpo no fim), nunca commitada, para provar que o `ci.yml` real é lido pelo mesmo caminho. O `harness.py` do @sm (`/tmp/claude-0/s/414586641564/scratchpad/sm-b33/harness.py`) e o `po_harness.py` do @po (`/tmp/claude-0/s/414586641564/scratchpad/po-b33/po_harness.py`) são ponto de partida.
 
-**Novas (hoje vivas; devem morrer com a mensagem do AC3):**
+**Novas (hoje vivas; devem morrer com a mensagem do AC3).** "Mata" diz qual contagem do AC2 pega a forma:
 
-| Id | Mutação | Entra se | Mata |
-|---|---|---|---|
-| N1 | Q3: `- uses: actions/upload-artifact@<SHA>` + `if: ${{ !cancelled() }}` no fim do `e2e-public` | A e B | contador (AC2) |
-| N2 | a mesma burla no fim do `e2e-cross-browser` (F14) | A e B | contador |
-| N3 | N1 com `if: ${{ failure() }}` (F17) | A e B | contador |
-| N4 | `-   uses: ...` (F15) | A e B | contador |
-| N5 | `- uses : ...` (F2) | B | contador |
-| N6 | passo em fluxo `- { name: ..., uses: ..., ... }` (F6) | B | contador |
-| N7 | `- uses: Actions/Upload-Artifact@<SHA>` (F4) | B | contador |
-| N8 | traço sozinho e `uses:` na linha seguinte (F16) | B | contador (exige ajuste do recorte `:381`) |
-| N9 | `- uses: "actions/upload-artifact@<SHA>"` e com aspas simples (F1, F11) | B | contador (hoje só o AC22 mata, com "sem SHA") |
-| N10 | `- uses: actions/upload-artifact/merge@<SHA>` (F12) | B (D1) | contador |
-| N11 | o **passo real** reescrito `- uses: ...` na linha do traço, sem mais nenhum upload | A e B | mensagem do AC4 (forma exigida) |
+| Id | Mutação | Mata |
+|---|---|---|
+| N1 | Q3: `- uses: actions/upload-artifact@<SHA>` + `if: ${{ !cancelled() }}` no fim do `e2e-public` | (a), 2 passos reconhecidos |
+| N2 | a mesma burla no fim do `e2e-cross-browser` (F14) | (a) |
+| N3 | N1 com `if: ${{ failure() }}` (F17) | (a) |
+| N4 | `-   uses: ...` (F15) | (b) |
+| N5 | `- uses : ...` (F2) | (b) |
+| N6 | passo em fluxo `- { name: ..., uses: actions/upload-artifact@<SHA>, ... }` (F6) | (b) |
+| N7 | `uses: Actions/Upload-Artifact@<SHA>` (F4) | (b) |
+| N8 | traço sozinho e `uses:` na linha seguinte (F16; o passo cai dentro do anterior, sem mudar o recorte) | (b) |
+| N9 | `- uses: "actions/upload-artifact@<SHA>"` e com aspas simples (F1, F11) | (b), além do `AC22` |
+| N10 | `uses: actions/upload-artifact/merge@<SHA>` (F12) | (b) |
+| N12 | `uses: someone/upload-artifact@<SHA>` (F5, fork; morre por consequência da trava, sem requisito próprio) | (b) |
 
 **Controles (devem continuar verdes):**
 
@@ -102,8 +108,15 @@ Aplicadas em **cópia de trabalho do `ci.yml`**, uma por vez, com o comando do A
 |---|---|
 | C1 | `ci.yml` real sem mutação |
 | C2 | linha de comentário inteira `# - uses: actions/upload-artifact@<SHA>` dentro do job |
-| C3 | passo `- name: Upload notes` com `run: echo ok` (a palavra "upload" sem `uses:`) |
-| C4 | `run: echo "uses: actions/upload-artifact@x"` e comentário de fim de linha `# uses: actions/upload-artifact@<SHA>` |
+| C3 | passo `- name: Upload notes` com `run: echo ok` (a palavra "upload" sem `upload-artifact`) |
+| C5 | o **passo real** reescrito com `- uses: actions/upload-artifact@<SHA>` na linha do traço, `name:` do passo depois e as demais chaves inalteradas, sem mais nenhum upload (D3: aceito) |
+| C6 | passo `- name: Baixar` com `uses: actions/download-artifact@<SHA>` (não é upload) |
+
+**Falso positivo aceito (deve falhar alto, com a mensagem do AC3):**
+
+| Id | Caso |
+|---|---|
+| FP1 | `run: echo "upload-artifact"` num passo do job, e, em outra rodada, comentário de fim de linha `# actions/upload-artifact` numa linha com código |
 
 **A repetir, mortas (AC5):** as 19 da `REL-FIX-007`, com a primeira linha da mensagem registrada:
 
@@ -135,30 +148,30 @@ Fica **fora** desta lista, e viva por decisão do gate (INFO-RF7-03): Q1, Q2 (pa
 
 ## Tarefas
 
-- [ ] 1. O @po decide o escopo (D1), a forma da prova (D2) e a forma exigida do passo real (D3).
-- [ ] 2. @dev (TDD, AC1): acrescentar o teste da Q3 e da F14 que falha contra o código de hoje; registrar o vermelho.
-- [ ] 3. @dev: corrigir `assertRastroUpload` (contador, e recorte se a D1 pedir) com mensagem do AC3 (AC2, AC3, AC4).
-- [ ] 4. @dev: testes das demais mutações do escopo (N3 em diante) e dos controles C2 a C4 (AC6, AC7); atualizar o comentário de limites (AC10).
+- [x] 1. O @po decide o escopo (D1), a forma da prova (D2) e a forma exigida do passo real (D3). Ver "Validação do @po".
+- [ ] 2. @dev (TDD, AC1): refatorar `assertRastroUpload` para receber o bloco (32 verdes), acrescentar o teste em memória da Q3 e da F14 e registrar o vermelho.
+- [ ] 3. @dev: corrigir `assertRastroUpload` com as contagens (a) e (b) do AC2, sem mudar o recorte `:381`, com a mensagem do AC3 (AC2, AC3, AC4).
+- [ ] 4. @dev: testes em memória das demais mutações (N3 a N10, N12), dos controles C2, C3, C5, C6 e do FP1 (AC6, AC7); acrescentar o item (vii) ao comentário de limites (AC10).
 - [ ] 5. @dev: `lint`, `typecheck`, `npm test` na raiz e o arquivo de guardrails em `web/` (AC8); conferir `git diff --name-only` (AC9).
 - [ ] 6. @qa: repetir as mutações de AC5 e AC6 em `ci.yml` (desfeitas), gate; File List e Change Log.
 - [ ] 7. Orquestrador: PR, CI, fecho do TEST-RF7-01 no gate da `REL-FIX-007` e atualização do plano (AC11).
 
 ## Riscos
 
-- **RISK-B33-01, falso positivo.** Um contador largo demais conta `upload-artifact` em comentário, `name:` ou `run:` e reprova o `ci.yml` real. Mitigação: ancorar na chave `uses` (não em `upload-artifact` solto) e testar C2 a C4.
-- **RISK-B33-02, mudar o recorte `:381` muda os outros passos.** Se o `split` passar a normalizar a primeira linha do passo (por exemplo, para ler `- id: public`), os testes `id:`, `if:` e `name:` passam a aceitar formas que hoje recusam (Q1 e Q2 seguem iscas, mas `- id: summary` passaria a valer). Isso é mudança de comportamento fora do pedido. Mitigação: contar uploads por função própria, deixando `steps` como está, e dizer na D3 o que a função exige do passo real.
+- **RISK-B33-01, falso positivo.** A trava (b) do AC2 conta `upload-artifact` solto, então o texto em `run:`, `name:` ou comentário de fim de linha reprova o job (FP1). Decisão do @po: aceito, falha alto e com mensagem (padrão dos limites (iii) e (iv)); hoje o `ci.yml` real tem 1 ocorrência por job, igual aos passos reconhecidos (medido pelo @po, `count-probe.txt`). Comentário de linha inteira não conta (C2).
+- **RISK-B33-02, mudar o recorte `:381` muda os outros passos.** Se o `split` passar a normalizar a primeira linha do passo (por exemplo, para ler `- id: public`), os testes `id:`, `if:` e `name:` passam a aceitar formas que hoje recusam (Q1 e Q2 seguem iscas, mas `- id: summary` passaria a valer). Isso é mudança de comportamento fora do pedido. Mitigação (decidida): o recorte não muda; a F16 (traço sozinho) morre pela trava (b), sem ajuste do recorte.
 - **RISK-B33-03, guardrail de texto.** Continua sendo leitura de texto, não prova de execução (limite (i)). O contador não substitui o AC7 da `REL-FIX-007` (run do PR sem artefato `playwright-*`).
 - **RISK-B33-04, forma que o Actions não aceita.** F2, F4 e F16 são YAML válido, mas **não conferi** se o Actions as aceita; recusá-las no guardrail falha do lado seguro (mensagem manda reescrever).
-- **RISK-B33-05, cegueira do AC22.** `uses :` e `uses: "..."` escapam do `AC22` (F2 passou 32/32 mesmo sem SHA). É outro guardrail e **não entra** aqui (ver D5).
+- **RISK-B33-05, cegueira do AC22.** `uses :`, passo em fluxo e chave entre aspas (`"uses":`) escapam do `AC22`: com `actions/download-artifact@v4` (sem SHA), as três passaram 32/32, e o controle `- uses: actions/download-artifact@v4` morreu no `AC22` (medido pelo @po, `run-po-d5.txt`). O **valor** entre aspas (`uses: "..."`, F1, F11) não escapa: morre no `AC22`. É outro guardrail e **não entra** aqui; vira a linha B-51 do plano (D5).
 
 ## Fora de escopo
 
 - Mudar `ci.yml`, o `path`, a retenção, a condição ou o nome do artefato.
 - Passo-isca com o `id` (Q1, Q2), chave duplicada (Q6, Q7), `include-hidden-files` (Q8), `|| true` (Q9) e as demais vivas do gate (INFO-RF7-03).
-- Upload por outro meio (`gh`, `curl`, `run:`; F8): não há como reconhecer um upload arbitrário por texto sem falso positivo; a defesa é o AC7 da `REL-FIX-007` (run sem artefato) e o `permissions` sem escrita (`AC22`, `:94`).
-- Action de outro dono ou fork (F5): não é `actions/upload-artifact`; o `AC22` só exige SHA, não o dono. Se o @po quiser, vira item novo.
+- Upload por outro meio (`gh`, `curl`, `run:`; F8) e ação de outro nome que suba arquivo: não há como reconhecer um upload arbitrário por texto sem falso positivo; a defesa é o AC7 da `REL-FIX-007` (run sem artefato) e o `permissions` sem escrita (`AC22`, `:94`). **Limite conhecido do guardrail**, registrado no item (vii) (AC10), sem linha nova no plano.
+- Action de outro dono ou fork com o nome `upload-artifact` (F5): sem requisito próprio; morre por consequência da trava (b) (N12). Fork com outro nome cai no item anterior.
 - Ação local (F13): já morre no `AC22`.
-- Tornar o `AC22` ciente de `uses :` e de chave entre aspas (D5).
+- Tornar o `AC22` ciente de `uses :`, de passo em fluxo e de chave entre aspas: linha B-51 do plano (D5).
 - Qualquer mudança nos guardrails de outros jobs ou workflows.
 
 ## Decisões abertas para o @po
@@ -174,17 +187,64 @@ Fica **fora** desta lista, e viva por decisão do gate (INFO-RF7-03): Q1, Q2 (pa
 - **D5 — O `AC22` cego a `uses :` e a `uses: "..."` vira item novo?** Achado desta redação (F2 passa o `AC22` mesmo sem SHA, F1 e F11 morrem só porque a regex pega a aspa). **Recomendação:** não ampliar esta story; o @po decide se vira linha nova no plano. Não inventei o item.
 - **D6 — Estimativa.** 0,25 dia (plano) cobre A e a D2 recomendada. Com B inteira, 0,3 a 0,4 (palpite, não medido).
 
+## Validação do @po (Pax, 2026-12-06)
+
+Checklist de 10 pontos de `.claude/rules/story-lifecycle.md` (Phase 2), aplicada ao rascunho com conferência no código do worktree (`local/b33`, cabeça `a646f36`, sobre `6d059a8`) e nas evidências do @sm em `/tmp/claude-0/s/414586641564/scratchpad/sm-b33/`. Evidências do @po fora do repositório: `/tmp/claude-0/s/414586641564/scratchpad/po-b33/` (`po_harness.py`, `run-po.txt`, `run-po-d5.txt`, `count_probe.mjs`, `count-probe.txt`, `design_probe.mjs`, `design-probe.txt`). Nota antes das correções; as correções já estão aplicadas acima.
+
+**Reexecutado pelo @po** (Node 22.23.5, comando do AC8 em `web/`, `ci.yml` restaurado com `git checkout -- .github/workflows/ci.yml` no `finally`; `git status` limpo depois): linha de base 32/32; **Q3 VIVA (32/32)**, F14 VIVA, F2 VIVA, F16 VIVA, F15 VIVA, como o @sm mediu. AC22 com `actions/download-artifact@v4` sem SHA: `- uses :`, fluxo `- { name: X, uses: ... }` e chave `"uses":` VIVAS (32/32); controle `- uses: actions/download-artifact@v4` MORTO no `AC22` ("sem SHA"). Uma primeira sonda com `actions/checkout@v4` morreu pelo G2 (`persist-credentials`), não pelo `AC22`; descartada. Ensaio da trava (b) do AC2 em memória (`design_probe.mjs`, só as contagens, não a função inteira): no `ci.yml` real, 1 ocorrência de `upload-artifact` e 1 passo reconhecido em cada um dos dois jobs; N1, N3 a N10 e N12 vermelhos; C1, C2, C3, C5 e C6 verdes; FP1 vermelho.
+
+**Conferido (sem divergência):** `assertRastroUpload` em `ci-workflows.test.ts:380`, recorte `:381`, filtro de 8 espaços `:394`, chamadas `:437` e `:442`; `withoutComments` `:227`, `jobBlock` `:230-237`; `AC22` `:84-91` com a regex citada; limite (iii) `:457-460`; cabeçalho `:1-2`; `ci.yml` com os 5 `actions/upload-artifact` em `:88`, `:146`, `:234`, `:367`, `:457`, todos com `uses:` em linha própria; linha B-33 em `docs/plano-conclusao-2026-12.md:93`; gate da `REL-FIX-007` com o TEST-RF7-01 em `:166` e a Q3 em `:68`.
+
+**Corrigido na story:** base do worktree (`6d059a8`, sem diferença nos arquivos citados em relação a `567a51c`); faixa do comentário de limites (`:448-470`, não `:441-471`); `AC22` em `:84-91`; RISK-B33-05 (o valor entre aspas não escapa do `AC22`; escapam `uses :`, fluxo e chave entre aspas); AC1 (a refatoração do parâmetro vem antes do vermelho, senão o teste em memória não compila contra o código de hoje); AC2 (trava "falha fechada"); AC3 (nomear o passo extra pelo `name:` não funciona nas formas em fluxo e traço sozinho; passa a listar as linhas com `upload-artifact`); AC4 e N11 (D3); AC6, AC7, AC10; tabela de mutações (sem coluna "Entra se", N12, C5, C6, FP1; C4 virou FP1).
+
+| # | Ponto | Nota | Observação |
+|---|---|---|---|
+| 1 | Título claro e objetivo | 1 | Diz o guardrail, o que muda e o achado. |
+| 2 | Descrição completa | 1 | Mecanismo do escape explicado com arquivo:linha; Q3 e 16 formas medidas; refs conferidas, duas faixas de linha corrigidas. |
+| 3 | ACs testáveis | 0,5 | AC1 pedia o vermelho "antes de mexer" na função, mas o teste em memória precisa do parâmetro novo; AC3 pedia nomear o passo extra, impraticável nas formas F6 e F16; C4 contradizia a trava. Corrigidos. |
+| 4 | Escopo (dentro e fora) | 1 | `ci.yml` intacto, AC9 com o diff permitido, fora de escopo explícito. |
+| 5 | Dependências | 1 | Nenhuma; base `6d059a8` tem o guardrail da `REL-FIX-007`. |
+| 6 | Estimativa | 1 | 0,25 d do plano (D6). |
+| 7 | Valor | 1 | Repositório público: segundo upload em todo run verde perderia a guarda do AC7 e do AC8 da `REL-FIX-007`. |
+| 8 | Riscos | 0,5 | RISK-B33-05 trocava o valor entre aspas (que morre) pela chave entre aspas (que escapa) e não citava o fluxo; RISK-B33-01 passa a ser falso positivo aceito. Corrigidos. |
+| 9 | Definição de pronto | 1 | AC8, AC9 e AC11 cobrem gate local, diff e CI. |
+| 10 | Alinhamento com a fonte | 0,5 | A letra da B-33 pede "as duas formas"; a D1 do rascunho oferecia enumerar mais formas (opção B), o que é requisito além da letra. Resolvido na D1: as duas formas são as lidas; a trava fecha o resto sem enumerar formas novas. |
+
+**Nota: 8,5/10. Veredito: GO** (≥ 7), com as correções aplicadas nesta revisão. Status: `Draft` → `Ready`.
+
+### Decisões do @po
+
+Prevalecem sobre as recomendações do @sm.
+
+- **D1 → o contador lê as duas formas pedidas pela B-33 e falha fechado no resto (requisito, AC2 (a) e (b)); rejeitadas as opções A e B do rascunho.** Razões: (1) a B-33 pede "contar os uploads pelas duas formas de escrever o passo"; (a) faz exatamente isso, sem inventar formas (artigo IV); (2) a opção A deixa vivas F2, F4, F6, F12 e F16, e a opção B exige enumerar formas uma a uma (regex nova por forma e ajuste do recorte para a F16, RISK-B33-02), sempre atrás da próxima grafia; (3) a trava (b) não é requisito novo: é a forma de o "exatamente um" valer de verdade, e custa uma contagem a mais na mesma função; mata N4 a N10 e N12 sem enumerá-las e sem mexer no recorte (ensaio em `design-probe.txt`); (4) o custo é o falso positivo FP1 (texto `upload-artifact` em `run:`, `name:` ou comentário de fim de linha), que falha alto com mensagem, no padrão já aceito dos limites (iii) e (iv); hoje não há nenhum no `ci.yml` (`count-probe.txt`). A sub-ação `merge` (N10) e o fork com o mesmo nome (N12) morrem por consequência, sem requisito próprio. Adotada como **requisito** (não sugestão) porque é mais simples e mais segura que as duas opções do rascunho.
+- **D2 → teste permanente com bloco em memória (requisito, AC1 e AC6).** `assertRastroUpload(job, testsId, testsPattern, expectedName, block = jobBlock(job))`; as duas chamadas atuais (`:437`, `:442`) não passam o bloco, então o comportamento sobre o `ci.yml` real não muda: os 32 testes continuam lendo o arquivo real (C1) e as 19 mutações da `REL-FIX-007` mais as 9 do @qa continuam provadas em cópia do `ci.yml` (AC5). O vermelho do TDD não exige editar o `ci.yml`.
+- **D3 → o passo real é aceito nas duas formas lidas (contraria o @sm).** É o mesmo YAML; recusar `- uses:` no passo real seria falso positivo sem ganho de proteção, e as demais exigências (nome, condição, `path`, retenção, `if-no-files-found`, ordem) continuam valendo sobre o passo reconhecido. Sai de graça com o filtro (a), sem mudar o recorte. A N11 do rascunho vira o controle C5 (verde).
+- **D4 → @dev prova o vermelho e todas as N, controles e FP1 por teste em memória; @qa refaz em cópia do `ci.yml`, uma por vez com `git checkout --`, as 19 da `REL-FIX-007`, as 9 do @qa, o Q20 e as N1, N2, N4, N5, N8 e N9 (amostra das duas contagens e dos dois jobs), e assina o gate.** O teste em memória prova a função; a mutação em arquivo prova que o `ci.yml` real chega a ela pelo mesmo `jobBlock`.
+- **D5 → defeito real, fora do escopo, linha nova B-51 no plano.** Medido: `- uses : actions/download-artifact@v4`, `- { name: X, uses: actions/download-artifact@v4 }` e `- "uses": actions/download-artifact@v4` passam 32/32 sem SHA; o controle `- uses: actions/download-artifact@v4` morre no `AC22`. É regressão possível (nenhum workflow usa essas formas hoje), mesma classe do TEST-RF7-01, em outro teste; ampliar esta story misturaria dois guardrails no mesmo gate. Texto da linha em "Texto proposto para o plano". Não conferi se o GitHub Actions aceita essas três formas.
+- **D6 → 0,25 d (a do plano), sem acréscimo.** A trava (b) substitui a enumeração de formas da opção B; o trabalho é um parâmetro, uma contagem a mais, uma mensagem e cerca de 17 casos em memória. Palpite, não medido.
+
+### O que o @po não conferiu
+
+- Não rodei `npm test`, `lint` nem `typecheck` (sem código novo nesta etapa); só o arquivo de guardrails isolado.
+- O ensaio da trava aplicou só as contagens do AC2 a blocos em memória, não a função inteira; em particular o C5 (passo real em `- uses:`) não foi passado pelas checagens de nome, condição e `path`. O @dev prova no AC4.
+- Não refiz F4, F6, F12, F17 nem F1, F10, F11, F13, F5, F8 por execução em arquivo; valem as saídas do @sm (`run1.txt`, `run2.txt`), lidas por amostragem.
+- Não conferi se o GitHub Actions aceita `uses :`, outra caixa, traço sozinho ou chave entre aspas; nem se `REL-FIX-015` existe em outro ramo (o identificador `REL-FIX-016` é do orquestrador).
+
 ## Texto proposto para o plano
 
-Para o orquestrador aplicar em `docs/plano-conclusao-2026-12.md` (Sprint B, linha B-33). Esta story não edita o plano. Colunas: id, descrição, executor, dependência, estimativa, critério. Ajustar ao que o @po decidir em D1 a D3 e ao resultado real.
+Para o orquestrador aplicar em `docs/plano-conclusao-2026-12.md` (Sprint B, linha B-33, e linha nova B-51). Esta story não edita o plano. Colunas: id, descrição, executor, dependência, estimativa, critério. Os campos entre `<>` vêm do resultado real.
 
 **Estado "Implementada (story `REL-FIX-016`), aguardando CI do PR e merge":**
 
-| B-33 | **Implementada em 2026-12-06, aguardando CI do PR e merge** (story `REL-FIX-016`, GO `<nota>`/10; gate do `@qa` `<veredito>`: `<n>` mutações novas e as 19 da `REL-FIX-007` mais as 9 do `@qa` mortas, controles verdes; `npm test` `<total>`). Guardrail do upload do rastro (`web/tests/unit/guardrails/ci-workflows.test.ts`, `assertRastroUpload`), achado TEST-RF7-01 do gate da `REL-FIX-007` (low): um segundo passo `actions/upload-artifact` escrito com `- uses:` na linha do traço não era contado no "exatamente um upload" (o filtro exigia `uses:` com 8 espaços); com `if: !cancelled()` ele subiria artefato em todo run verde, num repositório público. Agora o contador lê as duas formas de escrever o passo `<e as formas extras decididas na D1>`, com mensagem que diz o job, quantos achou e o conserto; a prova da burla é teste permanente `<se D2 = teste>`. Só o arquivo de teste mudou; `ci.yml` intacto | `@dev` `@qa` | — | 0,25 d | A burla Q3 do gate da `REL-FIX-007` morre com mensagem que diz o job e o conserto; mutações anteriores continuam mortas; lint, typecheck e test verdes |
+| B-33 | **Implementada em `<data>`, aguardando CI do PR e merge** (story `REL-FIX-016`, GO 8,5/10; gate do `@qa` `<veredito>`: `<n>` mutações novas mortas por teste permanente e em cópia do `ci.yml`, as 19 da `REL-FIX-007` e as 9 do `@qa` seguem mortas, controles verdes; `npm test` `<total>`). Guardrail do upload do rastro (`web/tests/unit/guardrails/ci-workflows.test.ts`, `assertRastroUpload`), achado TEST-RF7-01 do gate da `REL-FIX-007` (low): um segundo passo `actions/upload-artifact` escrito com `- uses:` na linha do traço não era contado no "exatamente um upload" (o filtro exigia `uses:` com 8 espaços); com `if: !cancelled()` ele subiria artefato em todo run verde, num repositório público. Agora o contador lê as duas formas de escrever o passo (`uses:` em linha própria e `- uses:` na linha do traço) e falha fechado: o número de ocorrências de `upload-artifact` no job tem de ser igual ao de passos lidos, então qualquer outra grafia (`uses :`, outra caixa, fluxo, traço sozinho, sub-ação, fork de mesmo nome) também falha, com mensagem que diz o job, quantos achou e o conserto; texto `upload-artifact` em `run:` ou comentário de fim de linha falha alto (falso positivo aceito). A prova é teste permanente com bloco em memória. Só o arquivo de teste mudou; `ci.yml` intacto | `@dev` `@qa` | — | 0,25 d | A burla Q3 do gate da `REL-FIX-007` morre com mensagem que diz o job e o conserto; mutações anteriores continuam mortas; lint, typecheck e test verdes |
 
 **Estado "Concluída":**
 
-| B-33 | **Concluída em `<data>`** (story `REL-FIX-016` Done, GO `<nota>`/10, gate do `@qa` `<veredito>`; mesclada pelo PR #`<n>`, `<sha>`; CI do PR, run `<id>`: `<n>` checks success, 1 skipped, tentativa 1; CI do `main` depois do merge, run `<id>` (push, `<sha>`): todo verde). Guardrail do upload do rastro (`web/tests/unit/guardrails/ci-workflows.test.ts`, `assertRastroUpload`), achado TEST-RF7-01 do gate da `REL-FIX-007` (low) fechado: o contador de uploads lê as duas formas de escrever o passo (`uses:` em linha própria e `- uses:` na linha do traço) `<e as extras da D1>`; a burla Q3 (segundo upload `- uses:` com `if: !cancelled()`, antes viva em 32/32) agora falha com mensagem que diz o job e o conserto; as 19 mutações da `REL-FIX-007` e as 9 do `@qa` seguem mortas, controles verdes. Só o arquivo de teste mudou, `ci.yml` intacto | `@dev` `@qa` | — | 0,25 d | A burla Q3 do gate da `REL-FIX-007` morre com mensagem que diz o job e o conserto; mutações anteriores continuam mortas; lint, typecheck e test verdes |
+| B-33 | **Concluída em `<data>`** (story `REL-FIX-016` Done, GO 8,5/10, gate do `@qa` `<veredito>`; mesclada pelo PR #`<n>`, `<sha>`; CI do PR, run `<id>`: `<n>` checks success, 1 skipped, tentativa 1; CI do `main` depois do merge, run `<id>` (push, `<sha>`): todo verde). Guardrail do upload do rastro (`web/tests/unit/guardrails/ci-workflows.test.ts`, `assertRastroUpload`), achado TEST-RF7-01 do gate da `REL-FIX-007` (low) fechado: o contador de uploads lê as duas formas de escrever o passo (`uses:` em linha própria e `- uses:` na linha do traço) e falha fechado em qualquer outra grafia (ocorrências de `upload-artifact` no job iguais aos passos lidos); a burla Q3 (segundo upload `- uses:` com `if: !cancelled()`, antes viva em 32/32) agora falha com mensagem que diz o job e o conserto, provada por teste permanente; as 19 mutações da `REL-FIX-007` e as 9 do `@qa` seguem mortas, controles verdes. Upload por `run:` (`gh`, `curl`) segue fora, como limite declarado (vii). Só o arquivo de teste mudou, `ci.yml` intacto | `@dev` `@qa` | — | 0,25 d | A burla Q3 do gate da `REL-FIX-007` morre com mensagem que diz o job e o conserto; mutações anteriores continuam mortas; lint, typecheck e test verdes |
+
+**Linha nova B-51 (D5), a acrescentar depois da B-49 (a B-50 está reservada para a `REL-FIX-015`):**
+
+| B-51 | Guardrail `AC22` (todo `uses:` fixado por SHA de 40 caracteres, `web/tests/unit/guardrails/ci-workflows.test.ts:84-91`) só lê a chave escrita exatamente `uses:` (regex `/^\s*(?:-\s+)?uses:\s*(\S+)/gm`): um passo `- uses : <ação>@v4` (espaço antes dos dois-pontos), em fluxo `- { name: X, uses: <ação>@v4 }` ou com a chave entre aspas `- "uses": <ação>@v4` passa sem SHA (medido pelo `@po` na validação da `REL-FIX-016`, 2026-12-06, com `actions/download-artifact@v4`: as três formas 32/32 verdes; o controle `- uses: <ação>@v4` morre no `AC22`). Nenhum workflow usa essas formas hoje (risco de regressão, low); aceitação delas pelo GitHub Actions não conferida. Fazer o `AC22` falhar fechado, como o contador da B-33: toda chave `uses` (com ou sem aspas, com ou sem espaço antes dos dois-pontos, em bloco ou em fluxo) fora de comentário de linha inteira tem de ser lida e fixada por SHA, senão falha com mensagem que diz o arquivo e o conserto. Só o arquivo de teste muda | `@dev` `@qa` | B-33 (mesmo arquivo) | 0,1 d | As três formas medidas, sem SHA, falham no `AC22` com mensagem que diz o arquivo e o conserto; a forma `uses:` com SHA continua aceita; mutações anteriores do `AC22` continuam mortas; lint, typecheck e test verdes |
 
 ## Dev Agent Record
 
@@ -212,3 +272,4 @@ Para o orquestrador aplicar em `docs/plano-conclusao-2026-12.md` (Sprint B, linh
 | Data | Versão | Descrição | Autor |
 |---|---|---|---|
 | 2026-12-06 | 0.1 | Rascunho a partir do item B-33 e do achado TEST-RF7-01, com a Q3 reproduzida por execução (VIVA, 32/32), 16 formas extras testadas, mutações, riscos e decisões D1 a D6 para o @po | River (@sm) |
+| 2026-12-06 | 0.2 | Validação do @po: GO 8,5/10, status Ready; Q3, F14, F2, F15 e F16 reexecutadas (vivas); cegueira do `AC22` medida (linha B-51); D1 com trava "falha fechada", D2 teste em memória, D3 passo real aceito nas duas formas (contraria o @sm), D4 a D6; ACs, mutações, riscos e texto do plano ajustados | Pax (@po) |

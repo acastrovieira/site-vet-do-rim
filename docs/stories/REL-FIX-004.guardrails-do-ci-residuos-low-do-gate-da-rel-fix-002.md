@@ -336,7 +336,7 @@ Notas do @devops (coleta de 2026-12-06, 18 execuções; duração em segundos; "
 - Execuções com teste repetido (`flaky`), para cruzar: `47588917854` (Public, `planilha-pdf-download.spec.ts:12:7`, botão "Salvar Exame" desabilitado até o limite de 30 s; ver B-27 no plano), `47591690797` (chromium, teste das duas abas; B-22), `47594647590` e `47595504201` (firefox; B-26), `47598416139` (sabotagem proposital da `REL-FIX-006` nos três smoke, mais o estouro do firefox da B-26).
 - Resumo provisório do @devops, sem valor de conclusão (a conclusão é do @qa ao fim da janela): mediana / máximo por job, só execuções em sucesso: Public 291 / 321 (n = 17); chromium 63 / 85; firefox 66 / 133; webkit 82,5 / 113 (n = 18 nos três). Passo de testes do webkit: mediana 24,5, máximo 51. "Initialize containers": 18 a 48.
 
-Conclusão (mediana e máximo por job; cache do npm no `main`): (a preencher pelo @qa ao fim da janela)
+Conclusão (mediana e máximo por job; cache do npm no `main`): registrada pelo @qa em 2026-12-06 no bloco `conclusao_perf_rf2_06` do gate desta story (`docs/qa/gates/REL-FIX-004-guardrails-do-ci-residuos-low-do-gate-da-rel-fix-002.yml`), com as 30 execuções: E2E Public mediana 303 s e máximo 347 s (n = 29); chromium 63 e 85; firefox 65,5 e 133; webkit 82,5 e 113; "Initialize containers" mediana 25 s e máximo 48 s. Cache do npm (hit em 29 de 30) vem da leitura de log do @devops e não foi reconferido pelo @qa. Transcrito pelo orquestrador a partir do gate.
 
 ## Change Log
 

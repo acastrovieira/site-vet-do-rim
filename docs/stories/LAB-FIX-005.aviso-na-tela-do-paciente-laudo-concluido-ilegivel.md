@@ -1,0 +1,180 @@
+# LAB-FIX-005 — Aviso na tela do paciente quando há laudo concluído que não pôde ser lido
+
+**Status:** Draft
+**Tipo:** correção de requisito (SDC) · **Data:** 2026-12-06
+**Origem:** item **B-15** de `docs/plano-conclusao-2026-12.md:75` ("Aviso **na tela** do paciente quando há laudo concluído que não pôde ser lido (resto do REQ-001, decisão D1 da `LAB-FIX-003`) ... Pronto quando: paciente com laudo ilegível mostra o aviso na tela; sem laudo ilegível, nada aparece; teste que falha antes e passa depois"). Resto do **REQ-001** (`docs/qa/gates/ITER-004-testes-e-ci-de-verdade.yml:256-269`) e achado `REQ-001-UI` (low, accepted) do gate da `LAB-FIX-003` (`docs/qa/gates/LAB-FIX-003-exportacao-avisa-descarte-exame-manual-falha-fechado-e-testes-do-cartao-iris.yml`). A decisão D1 do `@po` está em `docs/stories/LAB-FIX-003.exportacao-avisa-descarte-exame-manual-falha-fechado-e-testes-do-cartao-iris.md` ("Decisões do @po", D1, e a linha de backlog proposta). Modelos de formato: `LAB-FIX-004` e `REL-FIX-009`.
+**Executor:** @dev · **Validação:** @po · **Gate:** @qa · **Estimativa:** 0,5 d (a do plano); 0,75 d se o `@po` aceitar a D3 (ver "Decisões para o @po"). **Sem banco, sem migration, sem API nova, sem mudança de conteúdo clínico.**
+**Dependência:** `LAB-FIX-003` (Done; mesclada pelo PR #43, `48db8b5`, segundo o plano).
+
+## Problema
+
+Desde a `LAB-FIX-003`, o arquivo exportado avisa quando um laudo concluído ficou de fora por não poder ser lido (aviso no arquivo, nome `_parcial`, cabeçalho `X-Export-Skipped`; `web/src/app/api/lab/export/route.ts:129-137,187-190,201,204,207`). Mas **a tela do paciente não diz nada**. Os botões "Baixar CSV" e "Baixar Excel" são links diretos (`<a href="/api/lab/export?...">`, `web/src/app/lab/pacientes/[petId]/page.tsx:367-380`): o navegador baixa o arquivo sem JavaScript e nenhum cabeçalho chega à tela. Quem só olha a página vê o laudo com a etiqueta "Estruturado" (`page.tsx:82`, status `concluido`) e não sabe que o sistema não conseguiu ler o conteúdo dele.
+
+O `@po` decidiu na `LAB-FIX-003` (D1) fechar o REQ-001 com o aviso no arquivo e deixar a tela para uma story própria, anotando que a página do paciente já carrega `resultado_ia` e pode contar os ilegíveis com `isStoredResultadoIA` sem componente cliente. Esta story é essa.
+
+## Valor
+
+Quem abre a ficha do paciente fica sabendo, antes de baixar qualquer arquivo e sem depender de ler o arquivo, que há laudo concluído sem leitura possível e que a ausência de valores não quer dizer "exame inexistente". Em dado clínico, o silêncio é o risco; o aviso mínimo na tela fecha o resto do REQ-001.
+
+## O que o código faz hoje (conferido em 2026-12-06 no worktree `local/b15`)
+
+**Critério exato de "laudo concluído que não pôde ser lido"** (o mesmo da exportação):
+- Status do laudo igual a `concluido` (`EVOLUTION_LAUDO_STATUS`, `web/src/lib/lab/transform-laudo-data.ts:114`; a exportação filtra por ele na consulta, `export/route.ts:115`) **e** `isStoredResultadoIA(resultado_ia)` falso (`transform-laudo-data.ts:139-144`, usado em `export/route.ts:134`).
+- `isStoredResultadoIA` é falso quando `resultado_ia` não é objeto simples (nulo, texto, número, lista; `:116-118,140`) ou quando `extracao_local.items` é uma lista com algum item que não é objeto ou cuja `observation` existe mas não tem `measurement`, `reference` e `assessment` como objetos (`:120-128,141-143`). É **verdadeiro** para `{}` (legado sem seções, legível; teste em `web/tests/unit/json-rpc.test.ts:64`).
+- Decisão D2 da `LAB-FIX-003` (herdada): `resultado_ia` ausente ou nulo num laudo `concluido` **conta** como ilegível (aviso a mais é preferível a sumiço calado). Continua não conferido se existe laudo `concluido` legítimo sem `resultado_ia`.
+
+**A página do paciente já carrega o campo necessário?** Sim, mas com consulta diferente da exportação:
+
+| | Página do paciente | Exportação |
+|---|---|---|
+| Colunas | inclui `resultado_ia` (`page.tsx:156`) | inclui `resultado_ia` (`export/route.ts:112`) |
+| Filtro de status | **nenhum** (traz todos os status) (`page.tsx:154-163`) | só `concluido` (`:115`) |
+| Limite | **50** mais recentes (`page.tsx:160`) | **200** (`EXPORT_LAUDO_LIMIT`, `export-selection.ts:9`; `route.ts:117`) |
+| Ordem | `created_at` desc, depois `id` desc (`:158-159`) | `created_at` desc (`:116`) |
+| Clínica | `.eq('clinic_id', activeClinic.clinicId)` (`:161-163`) | `.eq('clinic_id', authorization.clinicId)` (`:114`) |
+
+Consequências, todas por leitura (não executadas):
+1. **A contagem na tela precisa filtrar `status === 'concluido'`.** Sem isso, um laudo em `erro`, `pendente`, `aguardando_revisao` ou `abandonado` (que legitimamente não tem `resultado_ia` legível) viraria aviso falso.
+2. **A tela pode contar menos do que a exportação.** Os 50 mais recentes de qualquer status contêm no máximo 50 laudos `concluido`, que são um subconjunto dos 200 `concluido` mais recentes lidos pela exportação (salvo empate de `created_at`, não conferido). Logo a contagem da tela é **menor ou igual** à do arquivo, nunca maior. Exemplo sintético: paciente com 120 laudos concluídos e 1 ilegível na posição 90: o arquivo diz "1 laudo", a tela diz nada. O texto do aviso tem de dizer "entre os 50 mais recentes" e a ausência de aviso não prova que a exportação esteja completa (decisão D4).
+3. **O bloco dos botões só existe quando `laudos.some(isLaudoInEvolution)`** (`page.tsx:360`), e `isLaudoInEvolution` é `status === 'concluido' && Boolean(resultado_ia)` (`transform-laudo-data.ts:146-148`). Um laudo concluído com `resultado_ia` nulo (ilegível) **não** abre o bloco; se for o único concluído, **os botões nem aparecem**. Um aviso posto "junto de Baixar CSV/Excel" (o texto do plano) ficaria invisível exatamente nesse caso (decisão D1). Também não existe texto literal "Baixar CSV/Excel": são dois links, "Baixar CSV" (`:372`) e "Baixar Excel" (`:379`).
+4. **Achado novo (reproduzido por execução, não está no plano):** um laudo ilegível pode **derrubar a renderização da tabela evolutiva**, antes de qualquer aviso. A página entrega `resultado_ia` ao componente cliente `LabEvolutionTable` sem passar pela guarda (`page.tsx:383-392`), que chama `transformLaudosToEvolution` (`web/src/components/lab/LabEvolutionTable.tsx:7,62`), e esta lê `result.extracao_local?.items.find(...)` (`transform-laudo-data.ts:271-273`). Rodando a função com um laudo `concluido` sintético (script descartável fora do repositório, `node --experimental-strip-types`): `resultado_ia` nulo, texto ou lista → devolve sem erro (0 grupos); `{ extracao_local: { items: [null] } }` → **lança** `Cannot read properties of null (reading 'parametro')`; `{ extracao_local: { items: [{ parametro: 'ureia', observation: {} }] } }` → **lança** `Cannot read properties of undefined (reading 'printedUnit')`. Nos dois casos `isStoredResultadoIA` é falso. Não conferido: se o erro no cliente derruba a página inteira ou só o componente, e se existe `error.tsx` que a captura (não executei a página, sem Supabase local). Se derruba, o aviso proposto nunca chega a aparecer para esses formatos. Decisão D3.
+5. **Caso inverso, fora do escopo:** `{ extracao_local: { items: 'x' } }` passa na guarda (`true`; `json-rpc.test.ts:66`, "items que não é array é ignorado pelo export") mas `transformLaudosToEvolution` lança `result.extracao_local?.items.find is not a function` (mesmo script). A exportação ignora esse caso (`export/route.ts:142-144` usa `Array.isArray`), a tabela não. Defeito pré-existente da tabela, não ilegibilidade segundo a guarda; D8.
+
+**Opções do plano, com fatos:**
+
+- **Opção A (servidor, sugerida pelo `@po`):** a página, componente de servidor, conta com `isStoredResultadoIA` os laudos já carregados e mostra um aviso fixo.
+  - Prós: sem componente cliente novo; sem `fetch`; sem mudança do download nativo (nome do arquivo, cancelamento); sem dependência de CSP `connect-src` (não conferida); o aviso aparece ao abrir a ficha, sem exigir clique; sem consulta nova nem mudança de autorização (o filtro `clinic_id` e a RLS da consulta existente valem; invariante 2); custo de renderização é um laço sobre no máximo 50 itens já em memória.
+  - Contras: **janela de 50** (não 200) e consulta sem filtro de status, então pode contar menos que o arquivo (item 2 acima); o aviso não vem do mesmo cálculo que o arquivo (dois lugares para manter coerentes: `isStoredResultadoIA` é compartilhada, mas o laço não).
+- **Opção B (botão cliente que lê `X-Export-Skipped` e `X-Export-Truncated`):** os dois links viram botões que fazem `fetch`, leem os cabeçalhos e salvam o blob.
+  - Prós: o número é exatamente o do arquivo (até 200 laudos) e também cobre o truncamento.
+  - Contras (todos conferidos no código): o aviso só aparece **depois do clique** e do download; `X-Export-Skipped` e `X-Export-Truncated` só saem na resposta 200 (`export/route.ts:205-208,218,233`): quando **tudo** foi descartado a rota responde 404 sem cabeçalho, só com mensagem no corpo (`:192-197`); componente cliente novo e troca do download nativo; nenhum código em `web/src` lê esses cabeçalhos hoje (`Grep` em `web/` só acha a rota, `export-selection.ts` e testes); CSP `connect-src` e comportamento de blob/nome de arquivo em cada navegador não conferidos; muito acima de 0,5 d.
+- **Recomendação do `@sm`: A**, com o aviso fora do bloco dos botões (D1), a janela declarada no texto (D4) e, se o `@po` aceitar, a proteção da tabela (D3). A escolha é do `@po`.
+
+## Comportamento esperado
+
+- A página do paciente conta os laudos **do conjunto já carregado** (`laudos`, `page.tsx:165`) com `status === 'concluido'` e `isStoredResultadoIA(resultado_ia) === false`.
+- Contagem 0: **nada** é renderizado (nenhum contêiner vazio, nenhum texto).
+- Contagem n ≥ 1: um aviso fixo, no servidor, com o texto abaixo. Nenhuma informação que identifique o laudo (id, nome de arquivo, tipo de exame, data); só o número.
+- O aviso não é botão, não depende de JavaScript no cliente, não faz requisição, não grava nada, não registra log.
+
+**Texto proposto** (literal; texto final é decisão do `@po`, D5; português sem jargão; "sistema", não "IA", "parser" ou "JSON"):
+
+- plural: `Atenção: {n} laudos concluídos, entre os 50 mais recentes, não puderam ser lidos pelo sistema e ficam fora dos arquivos CSV e Excel. A ausência de valores não significa que o exame não existe: confira esses laudos antes de usar os dados.`
+- singular: `Atenção: 1 laudo concluído, entre os 50 mais recentes, não pôde ser lido pelo sistema e fica fora dos arquivos CSV e Excel. A ausência de valores não significa que o exame não existe: confira esse laudo antes de usar os dados.`
+
+O "50" vem de uma constante (`PATIENT_LAUDO_WINDOW`, a mesma do `.limit(...)` da consulta), não de literal repetido no texto. O vocabulário segue o do arquivo (`export-selection.ts:40-46`: "não pôde ser lido pelo sistema", "A ausência de valores aqui não significa que o exame não existe"). O texto não afirma nada sobre a tabela evolutiva (o que a tabela faz com cada formato é o item 4 acima, não conferido por renderização); se o `@po` aceitar a D3, o texto passa a poder dizer "ficam fora da tabela de evolução e dos arquivos CSV e Excel" (mudança só da constante de texto e do teste literal).
+
+**Acessibilidade (proposta, D6):** elemento estático renderizado no servidor, `role="note"`, sem `role="alert"`, sem `role="status"` e sem `aria-live` (conteúdo presente no carregamento da página, não é mudança dinâmica; `alert` interromperia o leitor de tela a cada visita, o que não cabe a um aviso persistente e não urgente; no `/lab`, `role="alert"` é usado para erro de formulário e de lista, por exemplo `PacienteForm.tsx:300`, `pacientes/page.tsx:134`). A informação **não depende de cor**: começa com a palavra "Atenção:" e o ícone, se houver, é `aria-hidden`. Cores no padrão âmbar já usado em avisos do `/lab` (`web/src/app/lab/pacientes/novo/page.tsx:108`, `bg-amber-50 ... text-amber-800`, com variante escura); contraste calculado **não conferido** (há helper em `web/tests/unit/support/contrast.ts`; o `@dev` pode usá-lo, ver AC3). Leitor de tela e celular reais: não verificados.
+
+## Critérios de aceite
+
+- [ ] AC1. Função pura `countUnreadableLaudos(laudos)` em `web/src/lib/lab/transform-laudo-data.ts` (ao lado de `isLaudoInEvolution`, `:146`): conta os itens com `status === EVOLUTION_LAUDO_STATUS` e `!isStoredResultadoIA(resultado_ia)`. Não valida mais nada, não lê nenhum outro campo, não loga. Teste `node:test` com esperado **literal** escrito à mão, dados sintéticos: lista vazia → 0; `concluido` com `resultado_ia` nulo → 1; `concluido` com texto, número e lista → 1 cada; `concluido` com `{ extracao_local: { items: [null] } }` e com `{ extracao_local: { items: [{ parametro: 'ureia', observation: {} }] } }` → 1 cada; `concluido` com `{}`, com objeto legível e com `{ extracao_local: { items: 'x' } }` → 0 (a guarda aceita; ver item 5); os mesmos formatos ilegíveis com status `erro`, `pendente`, `processando`, `aguardando_revisao` e `abandonado` → 0; mistura de 3 ilegíveis `concluido`, 2 legíveis e 2 ilegíveis em outros status → 3.
+- [ ] AC2. `PATIENT_LAUDO_WINDOW = 50` e `patientLaudosUnreadableNotice(count, window)` em `web/src/lib/lab/export-selection.ts` (ao lado de `exportSkippedNotice`, `:40`): `null` para `count <= 0`; texto literal do "Comportamento esperado" para `count = 1` (singular) e `count = 3` (plural, `"3 laudos concluídos"`), com `window = 50`. Testado em `web/tests/unit/lab-export-selection.test.ts` com `assert.strictEqual` contra literal (não recalculado com a mesma fórmula; lição do TEST-005 da `LAB-FIX-003`).
+- [ ] AC3. Componente de apresentação de servidor `web/src/components/lab/LaudoIlegivelAviso.tsx` (sem `'use client'`, sem hook, sem `fetch`), props `{ laudos, window }`, que calcula a contagem por `countUnreadableLaudos` **dentro** dele e devolve `null` quando for 0. Com contagem ≥ 1 renderiza o texto do AC2 num elemento com `role="note"` e **sem** `role="alert"`, `role="status"` nem `aria-live`. Teste com o harness `carregarTsx`/`renderizar` (`web/tests/unit/support/render/render.ts`, `renderToStaticMarkup`, como em `web/tests/unit/assinatura-anderflow-componente.test.ts:14`): (a) lista sem ilegível, lista vazia e lista só com ilegíveis fora de `concluido` → HTML **igual a `''`**; (b) 1 ilegível concluído → contém o texto literal singular e `role="note"`, não contém `role="alert"`, `role="status"` nem `aria-live`; (c) 3 → texto literal plural; (d) laudos sintéticos com `id` e `nome_arquivo` reconhecíveis (`Arquivo Sintetico.pdf`) → o HTML **não** contém nenhum deles nem `tipo_exame`. Calcular a contagem dentro do componente, e não na página, é de propósito: a ligação página→aviso fica em uma linha de JSX, e o comportamento (status, guarda, texto, vazio) é provado por renderização e não só por leitura do fonte (lição do TEST-LF4-01 da `LAB-FIX-004`).
+- [ ] AC4. Em `web/src/app/lab/pacientes/[petId]/page.tsx`: (a) import de `LaudoIlegivelAviso` e de `PATIENT_LAUDO_WINDOW`; (b) `.limit(50)` (`:160`) passa a `.limit(PATIENT_LAUDO_WINDOW)`; **nenhuma outra** mudança na consulta de `laudos_pdf` (colunas, `.eq('pet_id', petId)`, `.eq('clinic_id', activeClinic.clinicId)`, ordens, `assertServerQuerySucceeded`), na autorização (`requireLabClinicContext`, `:99`) nem em qualquer outra consulta; (c) `<LaudoIlegivelAviso laudos={laudos ?? []} window={PATIENT_LAUDO_WINDOW} />` renderizado **dentro** da seção "Laudos e Exames" e **fora** do bloco `laudos && laudos.some(isLaudoInEvolution)` (`:360`), para aparecer também quando os botões de exportação não existem (item 3; posição final é a D1); (d) `laudos.some(isLaudoInEvolution)` (`:360`), `id="evolucao-laboratorial"` (`:361`), o texto "Janela evolutiva: até os 50 laudos mais recentes." (`:364`) e os dois links de exportação ficam como estão (guardrails existentes que leem a página: `web/tests/unit/guardrails/rotas-e-autorizacao.test.ts:596-603` exige `laudos\.some\(isLaudoInEvolution\)`; `web/tests/unit/guardrails/sql-e-migrations.test.ts:277` exige `id="evolucao-laboratorial"`; `web/tests/unit/guardrails/ui-e-textos.test.ts:399-406` exige os rótulos de status; nenhum é alterado). Guardrail de fonte novo no teste do AC3 (técnica de `web/tests/unit/paciente-form-idade-exibicao.test.ts:141`: `readFileSync` da página e `assert.match` sobre trechos curtos): contém a linha exata do JSX acima; contém `.limit(PATIENT_LAUDO_WINDOW)` e **não** contém `.limit(50)`; a posição de `<LaudoIlegivelAviso` fica antes de `laudos && laudos.some(isLaudoInEvolution)` no arquivo.
+- [ ] AC5 [**condicional à D3**]. Se o `@po` aceitar a D3: a lista entregue a `LabEvolutionTable` (`page.tsx:384-390`) passa a excluir os laudos `concluido` ilegíveis (`laudos.filter((l) => l.status !== 'concluido' || isStoredResultadoIA(l.resultado_ia))` antes do `map`; forma exata à escolha do `@dev`), para que a página não dependa de a tabela tolerar o formato. Teste de unidade que chama `transformLaudosToEvolution` com o laudo já filtrado e afirma que não lança, mais guardrail de fonte da linha do filtro. O texto do AC2 ganha "da tabela de evolução e " (mudança de literal e de teste). **Se a D3 for recusada, este AC sai e o risco do item 4 vira linha de backlog e entra em "Limites de verificação".**
+- [ ] AC6. **Falha antes, passa depois**, em dois tempos com saída registrada na story (padrão da `LAB-FIX-004`, AC7): (i) só os arquivos de teste novos contra a árvore atual: falham ao carregar (exportações e componente inexistentes; registrar a mensagem); (ii) com `countUnreadableLaudos`, `patientLaudosUnreadableNotice` e o componente prontos e a página **ainda sem a ligação**: AC1 a AC3 passam e o guardrail do AC4 reprova (registrar quais); (iii) página ligada: tudo verde.
+- [ ] AC7. **Prova por mutação** feita pelo `@dev` e refeita em amostra pelo `@qa`, cada uma aplicada uma a uma, desfeita com `git checkout -- <arquivo>` e com `git status --short` conferido depois, registradas em tabela (mutação, teste que pegou, resultado). Mutações mínimas: Q1 contagem sem o filtro de status; Q2 conta só `resultado_ia` nulo (esquece objeto malformado); Q3 `isStoredResultadoIA` sem a negação; Q4 conta também `{}` (legado legível); Q5 componente renderiza o contêiner com contagem 0; Q6 texto sempre no plural (e sempre no singular); Q7 número da janela escrito fixo no texto, diferente da constante; Q8 `role="alert"` no lugar de `note`; Q9 acréscimo de `aria-live`; Q10 texto com `nome_arquivo` ou `id`; Q11 página passa `laudos.slice(0, 10)` ao componente; Q12 página passa `[]`; Q13 aviso colocado **dentro** do bloco `laudos.some(isLaudoInEvolution)`; Q14 página volta a `.limit(50)`; Q15 `console.error`/`console.log` na contagem ou no componente (AC8); Q16 (só com D3) o filtro da tabela removido. Qualquer mutação viva: o `@dev` registra por quê e o `@qa` decide.
+- [ ] AC8. **Sem efeito colateral.** `git diff --name-only` lista só os arquivos da "File List"; nada em `supabase/`, `web/src/app/api/`, `web/src/proxy.ts`, `web/src/lib/server-authorization.ts`, `.github/`, `web/tests/e2e/` (D7), `web/tests/e2e-groups.json` nem `web/tests/unit/guardrails/`; **sem migration** e sem tocar `supabase/migration-integrity.json`; nenhum `console.*` novo (`git diff | grep '^+.*console\.'` vazio); nenhum `skip`, `todo`, `only`, `fixme`, `timeout` ou `retries` de teste novo ou alterado; a única mudança de consulta é `.limit(50)` → `.limit(PATIENT_LAUDO_WINDOW)` (mesmo valor), sem consulta nova (tenancy por `clinic_id` + membership inalterada, invariante 2; nada autorizado por valor do cliente); sem PII em teste, log ou registro (dados sintéticos, invariante 7).
+- [ ] AC9. Gate de saída na raiz: `npm run lint`, `npm run typecheck` e `npm test` verdes, com a contagem de testes antes e depois registrada (o total cresce pelos testes novos; nenhum teste existente some). Build de produção em `web/` (`NEXT_PUBLIC_SUPABASE_URL=https://example.supabase.co NEXT_PUBLIC_SUPABASE_ANON_KEY=placeholder npm run build`) compilando, como na `LAB-FIX-004`.
+- [ ] AC10 [Dono, A-09]. **Pendência nomeada, não bloqueia o Done.** Prova em navegador com sessão e banco reais (job "E2E Authenticated (local)", dormante até `E2E_AUTH_LOCAL_ENABLED=true`, `docs/runbooks/iter-004-ativacao-ci-staging.md`): paciente com um laudo `concluido` de `resultado_ia` ilegível mostra o aviso e com todos legíveis não mostra nada; e, se a D3 for aceita, a página abre com o laudo ilegível de formato que antes derrubava a tabela. Nenhum agente marca este item sem execução real. Precedente: AC18 da `LAB-FIX-003`, AC11 da `LAB-FIX-004`.
+
+## Definição de pronto
+
+AC1 a AC9 marcados com evidência na story (saídas do antes e depois, tabela de mutações, `git diff --name-only`, contagem de testes); AC5 só se a D3 for aceita; AC10 aberto como pendência do dono até a A-09, e isso aparece no registro do `@dev` e no gate do `@qa`. "Coberto" sem execução real não conta.
+
+## Decisões para o @po (cada uma com a recomendação do @sm)
+
+1. **D1, onde o aviso fica: "junto dos botões" ou na seção de laudos?** O plano diz "junto de Baixar CSV/Excel". Fato: os botões só existem quando `laudos.some(isLaudoInEvolution)` (`page.tsx:360`), e um laudo concluído com `resultado_ia` nulo **não** satisfaz isso (item 3). **(A, recomendada)** aviso dentro da seção "Laudos e Exames", acima da lista, fora do bloco: aparece sempre que a contagem é ≥ 1. **(B)** dentro do bloco, junto dos botões: mais perto da ação de baixar, mas some quando o único laudo concluído é um com `resultado_ia` nulo, que é o caso mais certo de estar ilegível. Se o `@po` preferir B, o AC4(c) muda de lugar e o AC3/AC4 ganham um caso "só laudo nulo" declarado como não coberto.
+2. **D2, opção do plano: A (servidor) ou B (botão cliente com `fetch`)?** **Recomendação: A.** Prós e contras factuais acima; o B só aparece depois do clique, não vê o caso "tudo descartado" (404 sem cabeçalho) e é um componente novo com download diferente do nativo.
+3. **D3, incluir a proteção da tabela evolutiva (AC5)?** Achado novo, reproduzido: a tabela lança com dois formatos ilegíveis (item 4). Se a página cai por isso, o aviso é inútil para esses laudos. **Recomendação: incluir** (poucas linhas, mesma página, mesmo teste, o aviso passa a ser alcançável) com estimativa 0,75 d; alternativa: story própria e esta entrega só o aviso, declarando o risco. Antes de decidir, o `@dev` pode reproduzir na tarefa T1 (só leitura) se a página cai ou só o componente. Não é mudança de regra clínica.
+4. **D4, janela de 50 (tela) contra 200 (arquivo).** **Recomendação: aceitar a divergência e dizer "entre os 50 mais recentes" no texto** (a contagem da tela é menor ou igual à do arquivo, item 2). Alternativa: uma consulta própria só dos laudos `concluido` (até 200) com `resultado_ia`, para igualar a contagem; custo: carregar até 200 `resultado_ia` por abertura da página (peso não medido) e consulta nova. A ausência de aviso na tela **não** prova que o arquivo esteja completo; o aviso no arquivo (`LAB-FIX-003`) continua sendo a garantia.
+5. **D5, texto do aviso** (literal acima; ajuste de redação é do `@po`/dono; mudar o texto muda só a constante e o teste literal). Pontos para decidir: abrir com "Atenção:"; mencionar "entre os 50 mais recentes"; mencionar a tabela só se D3 for aceita.
+6. **D6, semântica: `role="note"` (recomendada), `role="status"` ou `role="alert"`.** Recomendação conferida contra o uso do `/lab` (alert para erro; status para confirmação após ação): aviso persistente do carregamento fica como nota estática, sem região viva. Não conferido com leitor de tela real.
+7. **D7, E2E: não escrever nesta story.** Motivo: o único E2E que alcança a ficha do paciente é autenticado (`web/tests/e2e/lab-crud.spec.ts`, grupos com sessão em `web/tests/e2e-groups.json`, dormentes até a A-09) e **não há como criar um laudo com `resultado_ia` ilegível pela interface** (as rotas gravam resultado validado) nem semeadura por serviço nos E2E de laboratório (única ocorrência de `service_role`/`createServiceClient` em `web/tests/e2e` é `mobile-layout.spec.ts`; uso lá não conferido). Um E2E exigiria banco semeado: fica no AC10 para a A-09. A prova de renderização aqui é o harness de componente (AC3). Não é E2E público: a rota é autenticada.
+8. **D8, formato que passa na guarda mas derruba a tabela** (`items` que não é lista, item 5). Fora desta story. Proposta de linha de backlog (o `@sm` não edita o plano): "Tabela evolutiva lança com `extracao_local.items` que não é lista (a guarda `isStoredResultadoIA` aceita; `extractLocalEvidence`, `transform-laudo-data.ts:271-273`, chama `.find`): alinhar a guarda ou a leitura, com teste que falha antes. 0,25 d. Depende de B-15." Não conferido se o gravador (RPCs) algum dia produz esse formato.
+9. **D9, identificar qual laudo está ilegível** (marca na linha da lista, por exemplo uma etiqueta no lugar de "Estruturado"). O texto do aviso só traz o número, como pedido; a lista mostra só os 10 mais recentes (`page.tsx:325`). **Recomendação: fora**, backlog se o dono quiser; teria de decidir o que a etiqueta diz, e mexe na lista.
+10. **D10, estimativa:** 0,5 d (plano) sem D3; 0,75 d com D3 (AC5, Q16). Se passar disso, parar e reportar ao `@po`.
+
+## Tarefas
+
+1. Reproduzir o estado atual, só leitura: rodar o script descartável do item 4 (fora do repositório) e registrar o que lança; se possível ver o comportamento da página com um laudo desses (sem Supabase local, só por leitura de `error.tsx`, se existir; não conferido aqui) — D3, AC5.
+2. Ler `node_modules/next/dist/docs/` no que a mudança tocar (a página é componente de servidor assíncrono com `params: Promise<...>`, `page.tsx:30,97`; `web/AGENTS.md` avisa que o Next 16 difere do que se conhece). A mudança só adiciona JSX de servidor e uma constante; nenhuma API do Next é nova. Não conferido por mim: o conteúdo desses docs.
+3. Escrever primeiro os testes do AC1, AC2 e AC3 (e o guardrail do AC4) e registrar a falha de carga — AC6(i).
+4. Implementar `countUnreadableLaudos`, a constante e `patientLaudosUnreadableNotice`, e o componente; registrar o tempo intermediário — AC1 a AC3, AC6(ii).
+5. Ligar na página (import, `.limit(PATIENT_LAUDO_WINDOW)`, linha de JSX); com D3, o filtro da tabela — AC4, AC5, AC6(iii).
+6. Prova por mutação — AC7.
+7. Gates, build, `git diff --name-only` e registro na story — AC8, AC9.
+
+## Testing (como provar, e o que o @qa deve matar)
+
+- **Unitário (`node:test`, `web/tests/unit`)**, lógica pura e componente: arquivo novo `web/tests/unit/lab-laudo-ilegivel-aviso.test.ts` (AC1, AC3, guardrail do AC4) e casos novos em `web/tests/unit/lab-export-selection.test.ts` (AC2). Esperados literais escritos à mão; nunca recalcular o esperado com a fórmula do código (`isStoredResultadoIA` não entra como oráculo do esperado: os formatos ilegíveis são literais no teste).
+- **Falha antes, passa depois:** AC6, em dois tempos, com a saída registrada.
+- **E2E:** não cabe nesta story (D7). Não existe E2E público da ficha do paciente (rota autenticada). O spec autenticado que alcança a ficha é `web/tests/e2e/lab-crud.spec.ts`, mas não há como produzir `resultado_ia` ilegível pela interface; fica no AC10 (A-09).
+- **Mutações para o `@qa` matar:** Q1 a Q16 do AC7. As de maior risco de sobrevivência, pelo desenho: Q13 (aviso dentro do bloco: só o guardrail de ordem a pega), Q11 e Q12 (ligação da página: só o guardrail da linha exata a pega) e Q7/Q14 (janela: só a constante e o guardrail a pegam). Se alguma sobreviver, o `@qa` pede o reforço do teste, não a troca da mutação.
+- **Restrições repetidas:** tenancy por `clinic_id` + membership, nada autorizado por valor do cliente; sem PII em logs, eventos ou relatórios; sem migration; nenhum `skip`/`timeout`/`retries` de teste mexido; gate de saída `npm run lint`, `npm run typecheck`, `npm test` verdes na raiz.
+
+## Limites de verificação (declarados)
+
+- **Sem Supabase local** (sem Docker): nenhuma prova de navegador com sessão (AC10, dono, A-09). O aviso renderizado na ficha real, e o que a página faz com laudo de formato ilegível, **não estão provados em navegador**.
+- **O que acontece com a página quando a tabela lança** (item 4): não conferido por execução da página; só a função foi executada.
+- **Contagem da tela ≤ arquivo** (item 2): provado por leitura (subconjunto por ordem e limite); empate de `created_at` e o laudo na borda da janela não foram exercitados.
+- Existência, no banco real, de laudo `concluido` com `resultado_ia` ilegível ou nulo: não conferido (herdado da D2 da `LAB-FIX-003`).
+- Contraste e leitor de tela reais, celular: não verificados.
+- CodeRabbit só existe no WSL do dono: não executado.
+
+## Riscos
+
+- **Falsa segurança pela janela:** a tela sem aviso não garante arquivo completo (D4). Mitigação: texto diz "entre os 50 mais recentes"; o arquivo continua avisando por conta própria.
+- **Aviso invisível por posição** (D1) ou **página que cai antes do aviso** (D3). Mitigações: posição fora do bloco; AC5 se aceito.
+- **Aviso falso por status:** contar laudo `erro`/`pendente` como ilegível. Mitigação: filtro por `concluido` no AC1 e Q1.
+- **Texto lido como erro grave ou como instrução vaga:** diz o que aconteceu, o risco e o que fazer ("confira esses laudos"). O paciente não é identificado.
+- **Guardrails de leitura de fonte frágeis a reformatação da página:** usar trechos curtos e estáveis (linha de JSX, `.limit(PATIENT_LAUDO_WINDOW)`).
+- **Divergência dos dois cálculos** (arquivo e tela) com o tempo: ambos usam `isStoredResultadoIA` e `EVOLUTION_LAUDO_STATUS`; Q3/Q4 e o teste do AC1 prendem o critério na tela.
+
+## Fora de escopo
+
+- Qualquer mudança na rota de exportação, nos geradores de CSV/XLSX, em cabeçalhos ou em texto do arquivo (`LAB-FIX-003`), inclusive os achados `REQ-LF3-01` e `TEST-LF3-02` (B-28, B-17).
+- Botão cliente com `fetch` que lê `X-Export-Skipped`/`X-Export-Truncated` (D2, opção B).
+- Etiqueta por laudo na lista (D9), correção da tabela para `items` que não é lista (D8), correção do dado ilegível ou reprocessamento.
+- Qualquer conteúdo clínico, `tfg-calculator.ts`, `iris-staging.ts`, banco, migration, produção, `.github/`, E2E.
+- Aviso em outras telas (lista de pacientes, ficha do tutor, página de laudos `.../laudos`): não conferido se a página de histórico completo tem o mesmo cenário.
+
+## Dev Notes (conferido no código, 2026-12-06)
+
+- Página: `web/src/app/lab/pacientes/[petId]/page.tsx`. Consulta de laudos `:154-166` (`.limit(50)` em `:160`, tipo da linha com `resultado_ia: ResultadoIA | null` em `:144-152`, que **mente** para dado ilegível: em execução o campo pode ser qualquer JSON). Lista de 10 em `:325`; bloco evolutivo `:360-393`; botões `:367-380`; tabela `:383-392`.
+- Guarda e status: `web/src/lib/lab/transform-laudo-data.ts:114` (`EVOLUTION_LAUDO_STATUS`), `:139-144` (`isStoredResultadoIA`), `:146-148` (`isLaudoInEvolution`).
+- Rota de exportação (referência do critério, não alterar): `web/src/app/api/lab/export/route.ts:110-117,129-137,187-190`.
+- Textos e constantes de exportação: `web/src/lib/lab/export-selection.ts` (`EXPORT_LAUDO_LIMIT` `:9`, `exportSkippedNotice` `:40`).
+- Padrão de componente testado por renderização estática: `web/tests/unit/support/render/render.ts` (`carregarTsx`, `renderizar`), exemplo `web/tests/unit/assinatura-anderflow-componente.test.ts:14`. Nenhum teste do repositório renderiza uma página de servidor assíncrona do `/lab` (`LAB-FIX-004`, D6); por isso o cálculo vive no componente.
+- Dados sintéticos: `Pet Sintetico`, `Tutor Sintetico`, `Arquivo Sintetico.pdf`.
+- Invariantes tocadas: 2 (tenancy inalterada) e 7 (sem PII). Nenhuma outra.
+- Execução dos gates: da raiz, `npm run lint`, `npm run typecheck`, `npm test`.
+
+## Registro do @sm
+
+- Rascunho redigido pelo `@sm` (River) em 2026-12-06 a partir de `docs/plano-conclusao-2026-12.md:75`, da `LAB-FIX-003` (D1 e gate) e do código citado. Modelos de formato: `LAB-FIX-004` e `REL-FIX-009`. Id `LAB-FIX-005` conferido livre em `docs/stories` neste worktree (`ls | grep LAB-FIX` lista 001 a 004).
+- `[AUTO-DECISION]` Contagem e texto dentro de um componente de servidor, não na página → o harness de componente existe e a página assíncrona não é renderizável nos testes; assim o comportamento é provado por HTML, e a ligação fica numa linha (reason: lição do TEST-LF4-01).
+- `[AUTO-DECISION]` Constante `PATIENT_LAUDO_WINDOW` e `.limit(...)` ligado a ela → evita o "50" do texto divergir do "50" da consulta (reason: a divergência 50/200 já é o ponto fraco desta opção).
+- `[AUTO-DECISION]` Texto sem afirmar nada sobre a tabela evolutiva → não verifiquei por renderização o que a tabela faz por formato (reason: Artigo IV, não inventar).
+- `[AUTO-DECISION]` Sem E2E → ver D7 (reason: sem caminho de semeadura de dado ilegível e job autenticado dormente).
+- **Diferenças entre o texto do plano/da `LAB-FIX-003` e o código:** (1) a página não filtra por status (`page.tsx:154-163`), a contagem precisa filtrar; (2) o bloco dos botões só existe se algum concluído tem `resultado_ia` verdadeiro (`:360`), então "junto de Baixar CSV/Excel" fica invisível no caso nulo; (3) "Baixar CSV/Excel" são dois links separados; (4) as linhas de `page.tsx` citadas na `LAB-FIX-003` (`:156-160`, `:367`, `:370-383`) deslocaram: hoje `:154-163`, `:367-380`; (5) a tabela evolutiva lança com formatos que a guarda reprova (achado novo, item 4).
+- Não conferido: execução de qualquer teste da story (em rascunho); renderização real da ficha; se um erro de cliente derruba a página inteira; existência de `error.tsx` aplicável; conteúdo de `node_modules/next/dist/docs/`; empate de `created_at`; legitimidade de laudo `concluido` sem `resultado_ia`; CSP `connect-src` (só relevante à opção B).
+
+## File List
+
+| Arquivo | Mudança |
+|---|---|
+| `web/src/lib/lab/transform-laudo-data.ts` | `countUnreadableLaudos(laudos)` ao lado de `isLaudoInEvolution` |
+| `web/src/lib/lab/export-selection.ts` | `PATIENT_LAUDO_WINDOW` e `patientLaudosUnreadableNotice(count, window)` |
+| `web/src/components/lab/LaudoIlegivelAviso.tsx` | novo, componente de servidor, `role="note"`, `null` com contagem 0 |
+| `web/src/app/lab/pacientes/[petId]/page.tsx` | import, `.limit(PATIENT_LAUDO_WINDOW)`, linha de JSX fora do bloco evolutivo; com D3, filtro da lista da tabela |
+| `web/tests/unit/lab-laudo-ilegivel-aviso.test.ts` | novo: AC1, AC3, guardrail do AC4 (e AC5 se D3) |
+| `web/tests/unit/lab-export-selection.test.ts` | AC2: literais de `count = 0, 1, 3` |
+| `docs/stories/LAB-FIX-005.aviso-na-tela-do-paciente-laudo-concluido-ilegivel.md` | status, checkboxes, File List, Dev Agent Record, Change Log |
+
+## Change Log
+
+| Data | Versão | Descrição | Autor |
+|---|---|---|---|
+| 2026-12-06 | 0.1 | Rascunho criado a partir do item B-15 do plano e da decisão D1 da `LAB-FIX-003`. Status: Draft. Decisões D1 a D10 para o `@po`; achado novo da tabela evolutiva (D3) e divergência 50/200 (D4) declarados | @sm (River) |

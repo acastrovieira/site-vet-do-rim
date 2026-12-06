@@ -191,8 +191,11 @@ test.describe('public clinical tools', () => {
     await expect(newPatientButton).toBeFocused()
 
     await newPatientButton.click()
+    await expect(page.getByLabel('Nome do Pet (obrigatório)', { exact: true })).toBeFocused()
     await page.getByLabel('Nome do Pet (obrigatório)', { exact: true }).fill('Rex E2E')
     await page.getByLabel('Nome do Tutor (obrigatório)', { exact: true }).fill('Maria E2E')
+    await expect(page.getByLabel('Nome do Pet (obrigatório)', { exact: true })).toHaveValue('Rex E2E')
+    await expect(page.getByLabel('Nome do Tutor (obrigatório)', { exact: true })).toHaveValue('Maria E2E')
     await page.getByRole('button', { name: /Salvar Paciente/i }).click()
 
     await expect(page.getByRole('heading', { name: 'Rex E2E', exact: true })).toBeVisible()
@@ -215,8 +218,11 @@ test.describe('public clinical tools', () => {
 
     await page.getByRole('button', { name: /Cadastrar Primeiro Paciente|Novo Paciente/i }).first().click()
     const dialog = page.getByRole('dialog', { name: 'Novo Paciente' })
+    await expect(page.getByLabel('Nome do Pet (obrigatório)', { exact: true })).toBeFocused()
     await page.getByLabel('Nome do Pet (obrigatório)', { exact: true }).fill('Rex E2E')
     await page.getByLabel('Nome do Tutor (obrigatório)', { exact: true }).fill('Maria E2E')
+    await expect(page.getByLabel('Nome do Pet (obrigatório)', { exact: true })).toHaveValue('Rex E2E')
+    await expect(page.getByLabel('Nome do Tutor (obrigatório)', { exact: true })).toHaveValue('Maria E2E')
     await page.getByRole('button', { name: /Salvar Paciente/i }).click()
 
     await expect(dialog).toBeVisible()

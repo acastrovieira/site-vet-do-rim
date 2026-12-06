@@ -75,8 +75,12 @@ export async function openWeightForm(page: Page) {
 
 export async function createFreePatient(page: Page) {
   await page.getByRole('button', { name: /Cadastrar Primeiro Paciente|Novo Paciente/i }).first().click()
+  // Espera o foco inicial do diálogo antes de digitar e confere os valores (B-32; foco no produto: B-27).
+  await expect(page.getByLabel('Nome do Pet (obrigatório)', { exact: true })).toBeFocused()
   await page.getByLabel('Nome do Pet (obrigatório)', { exact: true }).fill('Rex E2E')
   await page.getByLabel('Nome do Tutor (obrigatório)', { exact: true }).fill('Tutor E2E')
+  await expect(page.getByLabel('Nome do Pet (obrigatório)', { exact: true })).toHaveValue('Rex E2E')
+  await expect(page.getByLabel('Nome do Tutor (obrigatório)', { exact: true })).toHaveValue('Tutor E2E')
   await page.getByRole('button', { name: /Salvar Paciente/i }).click()
   await expect(page.getByRole('heading', { name: 'Rex E2E', exact: true })).toBeVisible()
 }
@@ -85,9 +89,14 @@ export async function createFreeExam(page: Page, date: string, value: string) {
   await page.getByRole('button', { name: /Adicionar Exame/i }).click()
   const dialog = page.getByRole('dialog')
   await expect(dialog).toBeVisible()
+  // Espera o foco inicial do diálogo antes de digitar e confere os valores (B-32; foco no produto: B-27).
+  await expect(page.locator('#free-exam-date')).toBeFocused()
   await page.locator('#free-exam-date').fill(date)
   await page.getByLabel('Parâmetro 1', { exact: true }).fill('Ureia')
   await page.getByLabel(/^Valor do parâmetro/).first().fill(value)
+  await expect(page.locator('#free-exam-date')).toHaveValue(date)
+  await expect(page.getByLabel('Parâmetro 1', { exact: true })).toHaveValue('Ureia')
+  await expect(page.getByLabel(/^Valor do parâmetro/).first()).toHaveValue(value)
   await page.getByRole('button', { name: /Salvar Exame/i }).click()
   await expect(dialog).toBeHidden()
 }
@@ -212,9 +221,13 @@ export const A11Y_SCENARIOS: A11yScenario[] = [
     setup: async (page) => {
       await createFreePatient(page)
       await page.getByRole('button', { name: /Adicionar Exame/i }).click()
+      await expect(page.locator('#free-exam-date')).toBeFocused()
       await page.locator('#free-exam-date').fill('')
       await page.getByLabel('Parâmetro 1', { exact: true }).fill('Ureia')
       await page.getByLabel(/^Valor do parâmetro/).first().fill('45')
+      await expect(page.locator('#free-exam-date')).toHaveValue('')
+      await expect(page.getByLabel('Parâmetro 1', { exact: true })).toHaveValue('Ureia')
+      await expect(page.getByLabel(/^Valor do parâmetro/).first()).toHaveValue('45')
       await page.getByRole('button', { name: /Salvar Exame/i }).click()
       await expect(page.locator('#free-exam-date')).toHaveAttribute('aria-invalid', 'true')
     },

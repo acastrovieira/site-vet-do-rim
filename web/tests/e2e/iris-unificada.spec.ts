@@ -369,8 +369,11 @@ test.describe('funil da planilha gratuita alinhado à política de papéis (ITER
     await expect(main.getByText(/conta gratuita|Criar Conta/i)).toHaveCount(0)
 
     await page.getByRole('button', { name: /Cadastrar Primeiro Paciente|Novo Paciente/i }).first().click()
+    await expect(page.getByLabel(/^Nome do Pet/)).toBeFocused()
     await page.getByLabel(/^Nome do Pet/).fill('Rex E2E')
     await page.getByLabel(/^Nome do Tutor/).fill('Tutor E2E')
+    await expect(page.getByLabel(/^Nome do Pet/)).toHaveValue('Rex E2E')
+    await expect(page.getByLabel(/^Nome do Tutor/)).toHaveValue('Tutor E2E')
     await page.getByRole('button', { name: /Salvar Paciente/i }).click()
     await expect(page.getByRole('heading', { name: 'Rex E2E', exact: true })).toBeVisible()
 

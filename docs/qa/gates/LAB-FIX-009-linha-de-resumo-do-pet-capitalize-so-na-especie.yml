@@ -1,0 +1,296 @@
+schema: 1
+storyId: LAB-FIX-009
+story: 'LAB-FIX-009'
+title: 'Linha de resumo do pet: capitalize só na espécie ("3 anos e 5 meses", raça como foi gravada) (B-21)'
+verdict: PASS
+gate: PASS
+scope: technical
+iteration: 1
+status_reason: >-
+  PASS, com duas condições registradas fora do gate (AC10(b) do dono e CI da branch). O diff de produção é o mínimo
+  prometido: nas duas páginas só sai o capitalize do <p> e entra <span className="capitalize">{pet.especie}</span>
+  (no cartão, também o import e a troca de formatResumoPet por formatResumoPetDetalhes); paciente-form.ts ganha
+  formatResumoPetDetalhes e formatResumoPet passa a delegar. Nenhuma consulta, filtro por clinic_id, autorização,
+  rota, log, aria-*, separador ou classe de cor mudou; nada em supabase/. Refeito pelo @qa: com as páginas de
+  b2065f8 e o paciente-form.ts novo, falham exatamente os 4 guardrails (51 testes, 47 passam); restauradas, 51/51.
+  Grade de equivalência de 6720 entradas: 0 diferenças entre formatResumoPet antigo, o novo, espécie +
+  formatResumoPetDetalhes e o texto que o JSX põe no DOM. 31 mutações do @qa: 26 mortas, 5 vivas (3 equivalentes,
+  2 fora do alcance do guardrail por desenho). Medição própria no Chromium headless shell com CSS gerado do
+  globals.css: 32 de 32 comparações dentro do critério do AC10(a), e os valores batem com os do @dev. lint,
+  typecheck, test 1140/1140 e check:migrations verdes. Achados só informativos; nenhum bloqueia.
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-06T23:30:00Z'
+base: b2065f8
+head: ddb9d3e
+branch: 'local/b21 (worktree wt-b21, não enviada)'
+commits_reviewed: >-
+  e0695ef (testes, vermelho), 91c78b3 (correção: tutores/[id]/page.tsx +4/-3, pacientes/[petId]/page.tsx +2/-2,
+  paciente-form.ts +19/-3), ddb9d3e (só a story).
+story_status_transition: >-
+  [AUTO-DECISION] Status (InReview), ACs, checkboxes e Change Log não alterados: a missão limita o @qa à seção "QA
+  Results" (motivo: instrução explícita). PASS permite InReview → Done; o orquestrador faz a transição depois do
+  merge e da conferência do dono (AC10(b)), se assim decidir.
+
+environment:
+  node: 'v22.23.5; web/node_modules do worktree, não alterado (nenhum npm install).'
+  copias_descartaveis: >-
+    git archive HEAD (web e supabase) em qa-b21/head e git archive b2065f8 (web) em qa-b21/base, fora do
+    repositório, com symlink para web/node_modules do worktree. Mutações só em qa-b21/head; ao fim, diff -r de
+    web/src entre worktree e cópia vazio.
+  navegador: >-
+    Chromium headless shell 1243 por executablePath
+    (/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell), Playwright
+    1.61.1 de web/node_modules. Sem playwright install, sem CDN.
+  cleanup: 'git status --short do worktree vazio antes do commit do gate; evidências só em qa-b21/; nenhum processo de navegador deixado de pé.'
+
+code_review:
+  escopo_ac7: >-
+    EXECUTADO: git diff --name-only b2065f8 dá exatamente as duas páginas, paciente-form.ts, o arquivo de teste e a
+    story. git diff b2065f8 -- supabase docs/STATUS.md docs/plano* com 0 bytes.
+  diff_producao: >-
+    EXECUTADO, linha a linha. pacientes/[petId]/page.tsx: o <p> perde " capitalize" (classes restantes idênticas) e
+    {pet.especie} vira <span className="capitalize">{pet.especie}</span>, na mesma linha, colado à expressão da raça;
+    as linhas de idade e peso intactas. tutores/[id]/page.tsx: import troca formatResumoPet por
+    formatResumoPetDetalhes; <p> perde " capitalize"; conteúdo vira o <span> e, na linha seguinte, a chamada de
+    formatResumoPetDetalhes com os mesmos argumentos raca e idade de antes. O <p> do peso não muda.
+    paciente-form.ts: função nova, pura, corpo igual à cauda do texto antigo; formatResumoPet com a mesma
+    assinatura, corpo especie + formatResumoPetDetalhes; JSDoc atualizado; formatIdadePaciente, formatPesoKg e
+    readPesoPaciente fora do diff.
+  diff_proibido: >-
+    EXECUTADO: grep nas linhas +/- de web/ por as any, @ts-, eslint-disable, console., .only(, skip, aria-,
+    select(, clinic_id, authorize, from(: nenhuma ocorrência.
+  seguranca: >-
+    LIDO na cabeça: as duas páginas continuam com requireLabClinicContext e os .eq('clinic_id',
+    activeClinic.clinicId) das consultas (tutores :62, :85; pacientes :53, :122, :138, :164, :185), nenhum no diff.
+    O pedido cita authorizeClinicAccess; estas páginas usam requireLabClinicContext. O dado mostrado é o mesmo
+    pet.especie/raca/idade já selecionado; só a marcação muda.
+  outros_chamadores: 'EXECUTADO: grep em web/src: formatResumoPet só é definido em paciente-form.ts, sem chamada de produção (como a D1 prevê).'
+  testes_d5: >-
+    EXECUTADO: git diff -U0 b2065f8 do arquivo de teste. Linhas removidas: o import (passa a importar também
+    formatResumoPetDetalhes), o comentário e o regex antigo de LINHA_DO_CARTAO, o nome do teste do cartão, a
+    asserção do import de formatResumoPet, a asserção LINHA_DO_CARTAO e "uma chamada de formatResumoPet(". Tudo
+    dentro do que a D5 permite, mais o import do arquivo (INFO-LF9-04). As asserções de formatIdadePaciente( uma
+    vez, sem idadeTexto e sem condição sobre pet.idade_anos/idade_meses seguem sem mudança. Nada removido nas
+    linhas 1 a 138 além do import: os 8 testes literais de formatResumoPet intactos. Na base o arquivo tem 37
+    testes (37 passam, executado pelo @qa); na cabeça 51; comparação dos nomes: só o guardrail do cartão some, por
+    ter sido reescrito no lugar (+15 = 1 reescrito + 7 concatenações + 4 caudas + cabeçalho + 2 da regra geral).
+
+before_after:
+  paginas_antigas: >-
+    EXECUTADO no worktree: git checkout b2065f8 -- das duas páginas, com paciente-form.ts e testes da cabeça.
+    tests 51, pass 47, fail 4: guardrail do cartão (para na asserção "import de formatResumoPetDetalhes"), guardrail
+    do cabeçalho (regex), regra geral na ficha do tutor (expected 0, actual 1) e na página do paciente (expected 1,
+    actual 2). Motivo certo em todos: capitalize no <p> e cartão ainda em formatResumoPet.
+  restaurado: 'EXECUTADO: git checkout HEAD -- das duas páginas; 51/51; git status --short vazio.'
+  vermelho_da_funcao: 'NÃO refeito pelo @qa (SyntaxError por export inexistente em e0695ef); aceito pela leitura do commit, que só tem o teste.'
+
+equivalencia_texto:
+  script: 'qa-b21/scripts/grade.mts (fora do repositório); formatResumoPet antigo de git show b2065f8:web/src/lib/forms/paciente-form.ts.'
+  grade: >-
+    EXECUTADO: 14 espécies (as 9 do enum, '', ' ', 'Canino', 'cão', 'Équino') x 15 raças (null, undefined, '', ' ',
+    '   ', 'SRD', 'srd', 'pastor alemão', 'Golden Retriever', 'a · b', ' · ', 300 caracteres, com apóstrofo e
+    hífen, 'ÉÇÃ', '0') x 32 idades (null, undefined, '', '3 anos e 5 meses', '4 meses', '1 ano', '1 ano e 1 mês'
+    e as 25 saídas distintas de formatIdadePaciente para anos {null, undefined, 0, 1, 2, 3, 20} x meses {null,
+    undefined, 0, 1, 4, 5, 11}) = 6720 entradas.
+  resultado: >-
+    0 diferenças entre: formatResumoPet de b2065f8, formatResumoPet novo, especie + formatResumoPetDetalhes e
+    String(especie) + cauda (o que o JSX do cartão põe no DOM). formatIdadePaciente antigo x novo: 49 pares, 0
+    diferenças. Espécie vazia: a função antiga não omitia nem tratava a espécie (devolvia " · SRD"); a nova dá o
+    mesmo, e o <span> vazio não acrescenta texto. Espécie nula não ocorre (pets.especie text NOT NULL,
+    20260531000000_full_schema_setup.sql:91; a rota de escrita exige e passa a minúsculas).
+  jsx: >-
+    EXECUTADO (qa-b21/scripts/jsx-ws.cjs, typescript de web/node_modules): o JSX atual das duas linhas não gera
+    filho de texto entre o <span> e as expressões; quebra de linha com recuo também não; espaço na mesma linha
+    gera filho " ".
+
+mutations:
+  nota: >-
+    Script próprio (qa-b21/scripts/mutate.mjs) na cópia qa-b21/head: troca de texto exata (alvo único conferido),
+    roda o arquivo de teste da story (51 testes) e tsc --noEmit, restaura. M1 a M6 do @dev não refeitas uma a uma
+    (Q1, Q3, Q5, Q7, Q9 cobrem a mesma família).
+  mortas:
+    - 'Q1a capitalize no <div> pai da linha do cartão: 1 fail (regra geral).'
+    - 'Q1b capitalize no <div> pai da linha do cabeçalho: 1 fail (regra geral).'
+    - "Q2a className={'capitalize'} no span do cartão: 2 fail (guardrail do cartão, regra geral)."
+    - 'Q2b className={`capitalize`} no span do cabeçalho: 2 fail (guardrail do cabeçalho, regra geral).'
+    - 'Q2c className={"capitalize"} no span do cartão: 2 fail.'
+    - 'Q3a uppercase no <p> do cartão: 1 fail (classes exatas do <p>).'
+    - 'Q3b first-letter:uppercase no <p> do cabeçalho: 1 fail (classes exatas do <p>).'
+    - "Q4a style={{ textTransform: 'capitalize' }} no <p> do cartão: 2 fail."
+    - 'Q4b e Q4c style textTransform capitalize no <div> pai (cartão e cabeçalho): 1 fail cada (a palavra capitalize conta na regra geral).'
+    - 'Q5a span envolvendo espécie e cauda no cartão: 2 fail.'
+    - 'Q5b span envolvendo espécie e raça no cabeçalho: 2 fail.'
+    - 'Q6a {pet.nome}, Q6b {pet.raca}, Q6c {pet.especie.trim()} dentro do span: 2 fail cada.'
+    - 'Q7a espaço literal entre </span> e a raça no cabeçalho: 1 fail.'
+    - "Q7b {' '} entre </span> e a raça: 1 fail."
+    - "Q8a cartão chama formatResumoPet({ especie: '', ... }) depois do span: 1 fail e tsc exit 2."
+    - 'Q8b cartão volta a formatResumoPet no <p> inteiro: 2 fail e tsc exit 2.'
+    - 'Q9a formatResumoPetDetalhes sem o separador inicial da raça: 11 fail.'
+    - 'Q9b formatResumoPetDetalhes com .trimStart(): 16 fail.'
+    - 'Q11 aria-hidden no span do cartão: 2 fail.'
+    - 'Q12 inline-block no span do cabeçalho: 1 fail.'
+    - 'Q13 <b> no lugar do <span> no cabeçalho: 1 fail.'
+    - 'Q14 capitalize tirado do <dd> "Espécie" de Dados clínicos: 1 fail (contagem 2).'
+    - 'Q15 {pet.especie && <span>} no cartão: 1 fail.'
+  vivas:
+    - 'Q7c quebra de linha com recuo entre </span> e a raça no cabeçalho: 0 fail. EQUIVALENTE: o JSX descarta (transpilado conferido).'
+    - 'Q7d span e cauda na mesma linha, sem espaço, no cartão: 0 fail. EQUIVALENTE: mesmos filhos no JSX transpilado.'
+    - 'Q10 formatResumoPet volta a ter cópia da regra em vez de delegar: 0 fail. EQUIVALENTE em comportamento; a promessa "regra num lugar só" (D1) não tem guardrail. INFO-LF9-02.'
+    - 'Q3c uppercase no <div> pai do cartão: 0 fail. VIVA, fora do alcance: a pessoa veria nome, espécie, raça e idade em maiúsculas. O guardrail é sobre capitalize, por desenho. INFO-LF9-01.'
+    - 'Q3d first-letter:uppercase no <div> pai do cabeçalho: 0 fail. VIVA, fora do alcance: afetaria só a primeira letra do nome do pet (o primeiro texto do <div>). INFO-LF9-01.'
+
+evidencia_visual_ac10a:
+  trechos: >-
+    EXECUTADO (qa-b21/scripts/confere-trechos.mjs): cada um dos 4 blocos de dev-b21/trechos-copiados.txt aparece
+    1 vez, literalmente, em git show b2065f8 (antes) e HEAD (depois) da página correspondente. Lidos
+    gera-pagina.mjs, gera-css.mjs e mede.mjs do @dev antes de qualquer uso: recortam do git show, transpilam com
+    typescript, renderizam com react-dom/server, geram CSS do globals.css por @tailwindcss/postcss com @source na
+    página descartável; nada escrito no repositório. A cópia de paciente-form.ts de b2065f8 usada pelo @dev é
+    byte a byte a de git show (cmp).
+  medicao_propria: >-
+    EXECUTADO (qa-b21/scripts/evidencia.mjs, independente dos scripts do @dev): recorte próprio por git show,
+    render com react-dom/server (formatResumoPet de b2065f8 no antes), CSS próprio de globals.css (23970 bytes;
+    contém .text-xs, .text-sm, .mt-0.5, .text-slate-400/-500, dark:text-science-400/-200, .capitalize), Chromium
+    headless shell. Todos os 8 casos (C1 a C5, H1 a H3; o pedido mínimo era C1, C3, H1), 280 e 640 px, claro e
+    escuro: 32 de 32 dentro do critério (textContent igual antes e depois; innerText depois = textContent com só
+    a primeira letra maiúscula; altura igual; cor igual; text-transform none no <p> e capitalize no <span>
+    inline). Exemplos: C1 antes "Canino · Pastor Alemão · 3 Anos E 5 Meses", depois "Canino · pastor alemão · 3
+    anos e 5 meses"; C3 "Canino · SRD" nos dois; H1 antes "... 3 Anos E 5 Meses · 4,25 Kg", depois "Canino ·
+    golden retriever · 3 anos e 5 meses · 4,25 kg"; H1 a 280 px com 40/40 px (duas linhas), 640 px 20/20.
+    Cores: claro rgb(83, 100, 125); escuro cartão rgb(122, 155, 200), cabeçalho rgb(212, 226, 245). Os 128
+    textContent/innerText do @qa aparecem todos em dev-b21/medidas.json.
+  capturas_abertas: >-
+    Abertas: qa-captura-antes-280-claro.png e qa-captura-depois-280-escuro.png (do @qa), captura-depois-claro-640.png
+    e captura-antes-escuro-280.png (do @dev). Antes: "Pastor Alemão", "3 Anos E 5 Meses", "Srd", "Kg". Depois:
+    espécie com inicial maiúscula e o resto como no DOM ("pastor alemão", "3 anos e 5 meses", "srd", "kg"); H1 a
+    280 px quebra em duas linhas com "4,25 kg" na segunda, igual ao antes. Fonte de reserva com serifa (Times New
+    Roman), contorno tracejado da moldura da página de evidência.
+  o_que_prova: >-
+    Que os dois <p> exatamente como estão no código, com o CSS que o Tailwind do projeto gera do globals.css, num
+    Chromium real, desenham só a espécie com inicial maiúscula, sem mudar o texto do DOM, a altura nem a cor, nos
+    dois temas e nas duas larguras.
+  o_que_nao_prova: >-
+    A página real (as duas ficam atrás de login; nenhuma foi aberta), LabShell e o fundo real do cartão, as fontes
+    de next/font (calculada "Times New Roman"; alturas e quebras com Inter podem ser outras, embora iguais entre
+    antes e depois), dados reais, leitor de tela real, aparelho móvel, Chrome com channel 'chrome' (o @qa usou só o
+    headless shell; o @dev diz ter rodado os dois com resultado idêntico, não refeito). Isso é a AC10(b) do dono.
+  repositorio_e_pii: >-
+    EXECUTADO: git diff --name-only b2065f8 HEAD sem png/json/html/css/txt; git ls-files sem captura, medidas,
+    pagina.html ou tailwind-gerado. Valores dos casos: só os fictícios da story (canino, pastor alemão, SRD,
+    golden retriever, 4,25 kg...); nenhum nome de pet, tutor, e-mail ou identificador.
+
+acessibilidade:
+  executado: >-
+    No DOM renderizado (Chromium), para os 32 pares: textContent idêntico antes e depois; ariaSnapshot do <p>
+    idêntico antes e depois (ex.: "- paragraph: canino · pastor alemão · 3 anos e 5 meses"), ou seja, o nome
+    acessível é o texto do DOM, em minúsculas, nos dois. Nenhum atributo aria-* nem role dentro do <p>; o <span> é
+    o primeiro filho, então a ordem de leitura não muda. text-transform só altera o desenho.
+  nao_executado: 'Leitor de tela real (NVDA, VoiceOver, TalkBack).'
+
+issues:
+  - id: INFO-LF9-01
+    severity: info
+    category: tests
+    owner: '@po'
+    blocking: false
+    status: open
+    finding: >-
+      O guardrail prende capitalize (e a palavra capitalize em style), mas não outras transformações em ancestrais:
+      uppercase no <div> pai do cartão (Q3c) ou first-letter:uppercase no <div> pai do cabeçalho (Q3d) passam em
+      todos os testes. Consequência visível se alguém fizer isso: no cartão, nome, espécie, raça e idade em
+      maiúsculas. Não é defeito desta entrega (o código não tem nada disso) e o AC6 limita o guardrail a
+      capitalize, por desenho.
+    suggested_action: 'Nenhuma nesta story. Se a B-47 mexer nesse trecho, considerar estender a regra a uppercase/first-letter nas duas linhas.'
+  - id: INFO-LF9-02
+    severity: info
+    category: maintainability
+    owner: '@dev'
+    blocking: false
+    status: accepted
+    finding: >-
+      A D1 promete a regra do separador num lugar só, mas nenhum teste prende formatResumoPet delegando a
+      formatResumoPetDetalhes: uma cópia da regra em formatResumoPet (Q10) passa. O comportamento é idêntico, e os
+      testes literais pegariam qualquer divergência de texto.
+    suggested_action: 'Opcional: guardrail de fonte em paciente-form.ts exigindo a delegação. Não bloqueia.'
+  - id: INFO-LF9-03
+    severity: info
+    category: tests
+    owner: '@qa'
+    blocking: false
+    status: accepted
+    finding: 'Q7c e Q7d sobrevivem e são equivalentes (mesmos filhos no JSX transpilado); o regex aceita só quebra de linha com recuo, como o AC6 manda.'
+    suggested_action: 'Nenhuma.'
+  - id: INFO-LF9-04
+    severity: info
+    category: process
+    owner: '@po'
+    blocking: false
+    status: accepted
+    finding: >-
+      A linha de import do arquivo de teste mudou (passa a importar formatResumoPetDetalhes). A D5 não a lista entre
+      as mudanças permitidas, mas é consequência necessária dos testes do AC4 (b) e (c); os 8 testes literais e as
+      proteções QA-6/QA-8 não mudaram.
+    suggested_action: 'Nenhuma.'
+  - id: COND-LF9-01
+    severity: info
+    category: verification
+    owner: 'dono'
+    blocking: false
+    status: open
+    finding: >-
+      AC10(b): conferência das duas páginas reais (ficha do tutor e ficha do paciente de cadastro de teste com idade
+      composta, raça e peso), claro e escuro, celular e desktop, em produção ou preview autenticado. Não executável
+      aqui; registrada como condição, não como reprovação. Capturas do dono fora do repositório.
+    suggested_action: 'Dono confere depois do deploy; raça de cadastros antigos em minúsculas é esperado.'
+  - id: COND-LF9-02
+    severity: info
+    category: ci
+    owner: '@devops'
+    blocking: false
+    status: open
+    finding: >-
+      CI da branch não rodou (sem push). Regra de merge da D8: falha em qualquer teste unitário tocado ou falha ou
+      repetição no lab-crud.spec.ts (se algum job autenticado rodar) bloqueia.
+    suggested_action: 'Push e PR pelo @devops; conferir o CI antes do merge.'
+
+seven_checks:
+  1_requisitos: 'OK. AC1 a AC9 e AC11 conferidos por execução ou leitura; AC10(a) refeito; AC10(b) condição do dono.'
+  2_padroes: 'OK. Função no módulo onde a regra já morava; import pelo alias @/ nas páginas; nenhum padrão novo.'
+  3_testes: 'OK. Falha antes/passa depois refeito; 26 de 31 mutações do @qa mortas, 3 vivas equivalentes e 2 fora do alcance por desenho; esperados literais.'
+  4_regressoes: 'OK. 1140/1140; arquivo da story 37 → 51 sem perda além do guardrail reescrito no lugar; grade de 6720 entradas sem diferença.'
+  5_desempenho: 'N/A. Um <span> a mais por linha e uma função pura.'
+  6_seguranca: 'OK. Nenhuma consulta, filtro por clinic_id, autorização, rota ou log no diff; nada em supabase/; sem PII nos testes e evidências.'
+  7_documentacao: 'OK. File List bate com git diff --name-only; números do @dev (1126 → 1140, 37 → 51, medições) conferidos, exceto 1126 (não reexecutado).'
+
+ac_trace:
+  AC1: 'PASS. <p className="text-xs text-slate-400 dark:text-science-400">, span e formatResumoPetDetalhes com os argumentos de antes, separados por quebra de linha; import trocado; <p> do peso intacto.'
+  AC2: 'PASS. Classes exatas sem capitalize; span colado à expressão da raça; três expressões byte a byte.'
+  AC3: 'PASS. formatResumoPetDetalhes pura com o corpo do AC3; formatResumoPet delega, mesma assinatura; JSDoc das duas; nenhuma outra função mudou.'
+  AC4: 'PASS. 8 literais intactos e verdes; 7 concatenações; 4 caudas; grade própria de 6720 entradas sem diferença.'
+  AC5: 'PASS no trecho (medição própria, 32/32); páginas reais pela AC10(b).'
+  AC6: 'PASS. (a), (b), (c) sem número de linha; falham com as páginas antigas e passam depois; mutações próprias cobrem M1 a M6.'
+  AC7: 'PASS. Exatamente os 5 arquivos.'
+  AC8: 'PASS. Nenhuma das coisas listadas no diff.'
+  AC9: 'PASS. lint 0, typecheck 0, test 1140/1140, check:migrations PASS (45 arquivos).'
+  AC10: '(a) PASS, conferida e refeita pelo @qa; (b) condição do dono (COND-LF9-01); (c) cumprida: nenhuma captura de página real declarada.'
+  AC11: 'PASS. Só valores fictícios.'
+
+gates_rerun_by_qa:
+  lint: 'npm run lint (raiz): exit 0.'
+  typecheck: 'npm run typecheck (raiz): exit 0.'
+  test: 'npm test (raiz), 1 execução: exit 0; tests 1140, pass 1140, fail 0; src/lib/** 92.41/92.33/92.41, src/app/api/** 91.85/85.93/95.12; "Piso de cobertura: OK".'
+  check_migrations: 'npm run check:migrations: exit 0, "Migration integrity PASS: 45 active file(s), SHA-256 raw bytes, 7 disclosed transition(s)."'
+
+not_executed:
+  - 'npm test completo na base (1126 é do @dev); só o arquivo da story na base (37/37).'
+  - 'Vermelho do arquivo de teste contra a função inexistente (SyntaxError em e0695ef): não refeito.'
+  - 'M1 a M6 do @dev uma a uma: substituídas pelas 31 mutações próprias.'
+  - 'Chrome com channel chrome: só o Chromium headless shell.'
+  - 'Páginas reais, LabShell, next/font, dados reais, leitor de tela, celular (AC10(b), dono).'
+  - 'npm run build, check:predeploy, E2E (lab-crud.spec.ts exige stack e credenciais), CI da branch (sem push).'
+  - 'CodeRabbit (CLI só no WSL do dono), diagnóstico SYNAPSE e checklist-runner anexados ao pedido: fora da missão do gate, não executados.'
+
+next_steps:
+  - '@devops: push, PR e CI (COND-LF9-02).'
+  - 'Dono: conferência das páginas reais (COND-LF9-01).'
+  - 'Depois do merge: orquestrador muda o Status e atualiza B-21 no plano e no STATUS.md.'

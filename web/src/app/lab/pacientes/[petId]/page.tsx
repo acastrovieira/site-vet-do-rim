@@ -230,8 +230,8 @@ export default async function PacienteDetailPage({ params }: Props) {
                 {statusInfo.label}
               </span>
             </div>
-            <p className="text-sm text-slate-500 dark:text-science-200 mt-0.5 capitalize">
-              {pet.especie}{pet.raca ? ` · ${pet.raca}` : ''}
+            <p className="text-sm text-slate-500 dark:text-science-200 mt-0.5">
+              <span className="capitalize">{pet.especie}</span>{pet.raca ? ` · ${pet.raca}` : ''}
               {idadeStr ? ` · ${idadeStr}` : ''}
               {pet.peso_atual ? ` · ${formatPesoKg(pet.peso_atual)} kg` : ''}
             </p>

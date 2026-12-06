@@ -341,7 +341,27 @@ Por arquivo (lcov): `route.ts` funções 2/2 → 2/2, branches 90/94 → 93/95, 
 | 2026-12-06 | 0.1 | Rascunho a partir do item B-28 do plano (REQ-LF3-01 e TEST-LF3-02 do gate da `LAB-FIX-003`): tabela de casos, três opções de redação com recomendação, AC1 a AC11, linha B-48 proposta | River (@sm) |
 | 2026-12-06 | 0.2 | Validação do @po: GO 8/10, Status Ready. D1: Opção A sem "no período" (M-MIX-1/N: "Nenhum resultado foi encontrado para exportar. Além disso, …ficou/ficaram fora desta busca. Confira … na ficha do paciente."); D1b: sem período, "Nenhum resultado encontrado para este pet." (a tela nunca envia `from`/`to`); D2 singular e plural; D3 XLSX incluído; D4 filtro depois do `.limit(200)` vira B-49 (não B-48, já usada no PR #71), confirmado só no dublê; D5 teste existente + irmão XLSX; D6 `readable` contador no laço, sem `?.`/`??` novos; D7 PR #71 antes. Correções: C1 não tem teste (`:349-351` é C2); M2 do rascunho já morria hoje (reescrita); ACs reescritos (C1-0, C2-to, C3-0, C5, C6; M1 a M11; AC10 com folga 0 de funções) | Pax (@po) |
 | 2026-12-06 | 0.3 | Implementada com TDD: testes vermelhos (`bcf0a56`) e correção (`796eca0`); M1 a M11 mortas; gate local verde (1157 testes; `src/app/api/**` 91,86/86,25/95,12; `src/lib/**` 94,04/93,24/93,97). Status InReview | Dex (@dev) |
+| 2026-12-06 | 0.4 | `*qa-gate`: **PASS** com condição aberta (CI do PR). Vermelho/verde refeito; 25 mutações próprias (24 mortas, 1 viva equivalente); teste novo do @qa para `from=`/`to=` vazios (`ce3cf69`, TEST-LF10-01); gate local verde (1158 testes, piso OK). Status mantido InReview | Quinn (@qa) |
 
 ## QA Results
 
-_(a preencher pelo @qa)_
+**Gate: PASS** (Quinn, @qa, 2026-12-06). Arquivo: `docs/qa/gates/LAB-FIX-010-exportacao-404-sem-resultado-nomeia-as-duas-causas-e-teste-do-descarte-com-cota-degradada.yml`. Base `b4c675f`, cabeça revisada `1df0714`, mais o commit de teste do @qa `ce3cf69`. Evidências fora do repositório em `/tmp/claude-0/s/414586641564/scratchpad/qa-b28/`.
+
+- **Literais (D1, D1b, D2):** os seis textos da tabela do @po estão no código byte a byte (acentuação, pontuação, NFC); nos testes, por extenso.
+- **Vermelho antes / verde depois (refeito em cópia fora do repositório):** com a produção de `b4c675f` reprovam C1-0, C3-0, C5, C6 (corpo errado) e o arquivo da função pura (import); com stub, os dois testes do AC2 que devem reprovar reprovam pelo literal; passam C2-to, AC6 e AC7, como o AC11 prevê. Na cabeça, 55/55 nos dois arquivos.
+- **Mutações (script próprio):** M1 a M11, as pedidas (a) a (e) e X1 a X6: 25, 24 mortas, 1 viva equivalente (`skipped <= 1` no ramo novo; a guarda `skipped <= 0` vem antes). Antes do teste do @qa, X3 (`searchParams.has` no lugar de "não vazio") sobrevivia: buraco de teste do AC4, fechado.
+- **Sondas de borda (dublê):** `from=&to=` → M-GEN-0; só espaços ou data inválida → 400 antes de ler; 150 ilegíveis → plural com 150 (com e sem legível); C5 no plural por `from` e por `to` → M-MIX-N; XLSX dá o mesmo 404 JSON. Todo 404 sem `X-Export-Skipped` e só `{ error }`.
+- **Não regressão:** testes de sucesso sem edição; mudanças em testes antigos só as autorizadas (AC6 e assinatura do AC2); autorização, cota, tenancy e log de descarte fora do diff; nenhum log novo; fixtures sintéticas.
+- **Cobertura (AC10):** `src/lib/**` 94,04/93,24/93,97 (piso 93/92/92); `src/app/api/**` 91,86/86,25/95,12 (piso 91/84/94), funções 39/41 antes e depois: nenhuma função nova na rota.
+- **Gate local da raiz:** `lint` 0, `typecheck` 0, `check:migrations` 0 (45 arquivos), `npm test` 0 com 1158/1158 e piso OK.
+
+| Id | Severidade | Bloqueia? | Situação |
+|---|---|---|---|
+| TEST-LF10-01 | low | não | resolvido pelo @qa (`ce3cf69`): teste de `from=`/`to=` vazios |
+| INFO-LF10-02 | info | não | mutante equivalente declarado |
+| INFO-LF10-03 | info | não | vermelho do AC2 por import (desvio declarado pelo @dev); refeito por literal |
+| INFO-LF10-04 | info | não | duas aberturas de frase no mesmo 404; decisão do @po (D1) |
+| INFO-LF10-05 | info | não | fechar REQ-LF3-01 e TEST-LF3-02 no gate da `LAB-FIX-003` depois do merge |
+| COND-LF10-01 | info | não | CI do PR verde (com piso) antes do merge, pelo @devops |
+
+Não conferido pelo @qa: cobertura de `src/lib/**` na base (a cópia fora do repositório reprova testes que leem `docs/` e `supabase/`; o escopo `src/app/api/**` da base bate com o @dev), banco real, build, E2E e CI.

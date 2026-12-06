@@ -490,6 +490,11 @@ async function commitState(
  * apagados ou trocados por fora (evento `storage` de limpeza, ou leitura que
  * fica atrás do próprio marcador, já que a aba sempre vê a própria gravação)
  * ou até fechar. Sem `navigator.locks.query` volta o comportamento anterior.
+ *
+ * REL-FIX-008: documento lido sem marcador quando há marcador de outro
+ * documento também conta como atrás (cópia anterior a uma limpeza não grava por
+ * cima do documento novo). Para isso não virar espera sem fim, a aba solta o
+ * próprio marcador quando outra aba grava um documento diferente na chave v2.
  */
 interface PublishedCommit {
   name: string
@@ -528,7 +533,16 @@ function installExternalClearListener() {
   window.addEventListener('storage', (event: StorageEvent) => {
     if (event.key === null || (event.key === FREE_LAB_STATE_KEY && event.newValue === null)) {
       releaseOwnCommit()
+      return
     }
+    if (event.key !== FREE_LAB_STATE_KEY || event.newValue === null || !ownCommit) return
+    let documentId: unknown
+    try {
+      documentId = (JSON.parse(event.newValue) as { documentId?: unknown } | null)?.documentId
+    } catch {
+      return
+    }
+    if (typeof documentId === 'string' && documentId !== ownCommit.documentId) releaseOwnCommit()
   })
 }
 
@@ -572,8 +586,9 @@ async function latestPublishedRevisions() {
 }
 
 function isBehindPublishedCommit(state: InternalFreeLabState, latest: Map<string, number>) {
-  if (state.documentId === null) return latest.size > 0
-  return (latest.get(state.documentId) ?? 0) > state.revision
+  const published = state.documentId === null ? undefined : latest.get(state.documentId)
+  if (published === undefined) return latest.size > 0
+  return published > state.revision
 }
 
 function releaseOwnCommitIfStale(state: InternalFreeLabState) {

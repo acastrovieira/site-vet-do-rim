@@ -77,6 +77,13 @@ Cada guardrail abaixo é **uma ou duas asserções novas** em `ci-workflows.test
 - Quais números (por execução do `ci.yml`, só leitura, `gh run view <id> --json jobs`, campos `startedAt`/`completedAt` do job e dos passos): duração de `E2E Public` e dos três `E2E Smoke (…)`; passo "Initialize containers"; passo de testes do webkit; `npm ci` com hit ou miss do cache do npm (no `main`, depois do merge, o cache do contêiner deveria passar a dar hit: é a pergunta concreta aberta pelo gate `:251-263`).
 - Linha de base (gate `:497-502`): ver a seção "Medições".
 
+Segunda coleta (2026-12-06, depois do merge do PR #50; 8 execuções, total 26; mesmo método, só a tentativa 1):
+
+- As 8 execuções têm os 4 jobs de navegador em `success`; cache do npm com hit nos 4 jobs em todas.
+- `47643686062`: 1 teste repetido no Public (`accessibility-axe.spec.ts:50`, botão "Salvar Exame" desabilitado; B-32 do plano). `47646400567`: sabotagem proposital da `REL-FIX-007` nos 4 jobs (desfeita antes do PR #50). Nas outras 6, nenhum teste repetido.
+- `47645998402`: o run terminou vermelho pelo job "Database Types" (B-34 do plano), que não é job de navegador; os tempos acima são da tentativa 1.
+- Os números agregados da primeira coleta (medianas e máximos) **não foram recalculados** com estas 8 linhas; a conclusão continua sendo do @qa ao fim da janela.
+
 ## Critérios de aceite
 
 > ACs numerados e verificáveis por comando ou leitura objetiva. "Mutação morre" = `npm test` falha **no teste indicado** com a mutação aplicada; "controle passa" = o arquivo `ci-workflows.test.ts` fica verde com o controle aplicado.
@@ -307,6 +314,14 @@ Preenche: @devops, nas mesmas execuções da decisão D da `REL-FIX-002`. Reconf
 | `47638793547` | workflow_dispatch (`c903700`) | 278 | 63 | 60 | 75 | 28 / 24 / 25 / 20 | 24 | hit nos 4 |
 | `47639466064` | pull_request (`8960f33`) | 313 | 63 | 59 | 70 | 19 / 28 / 27 / 26 | 18 | hit nos 4 |
 | `47640048554` | push (`a343452`) | 312 | 65 | 61 | 94 | 21 / 28 / 18 / 40 | 20 | hit nos 4 |
+| `47643686062` | workflow_dispatch (`91462a8`) | 347 | 55 | 63 | 74 | 27 / 18 / 22 / 24 | 17 | hit nos 4 |
+| `47644433969` | pull_request (`9bd7ae5`) | 321 | 66 | 62 | 77 | 20 / 28 / 19 / 19 | 26 | hit nos 4 |
+| `47645267270` | push (`27bb66d`) | 257 | 64 | 64 | 111 | 24 / 25 / 28 / 19 | 57 | hit nos 4 |
+| `47645478683` | pull_request (`50202f7`) | 274 | 61 | 61 | 70 | 25 / 25 / 19 / 27 | 17 | hit nos 4 |
+| `47645998402` | push (`74a3632`) | 326 | 57 | 71 | 101 | 31 / 25 / 28 / 27 | 50 | hit nos 4 |
+| `47646400567` | workflow_dispatch (`d784ecc`) | 311 | 65 | 64 | 88 | 19 / 19 / 27 / 30 | 25 | hit nos 4 |
+| `47647351502` | pull_request (`46fd85d`) | 282 | 53 | 69 | 80 | 29 / 20 / 28 / 27 | 22 | hit nos 4 |
+| `47648162991` | push (`9940b65`) | 288 | 63 | 66 | 91 | 27 / 27 / 27 / 23 | 42 | hit nos 4 |
 
 Notas do @devops (coleta de 2026-12-06, 18 execuções; duração em segundos; "Initialize containers" na ordem Public / chromium / firefox / webkit; só a tentativa 1 de cada execução, e nenhuma teve tentativa 2):
 

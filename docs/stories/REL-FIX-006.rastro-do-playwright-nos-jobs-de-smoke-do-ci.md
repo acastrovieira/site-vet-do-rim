@@ -366,6 +366,55 @@ Proposta (a autoridade do `.claude/rules/agent-authority.md` prevalece): **@devo
 - **Achado para o @qa:** o teste existente do resumo (`e2e-groups.test.ts:125-166`, que não pode mudar) repassa `process.env`; no job de CI que roda `npm test`, o script vai acrescentar `failed_attempts=false` ao `$GITHUB_OUTPUT` **desse passo**. Inofensivo (nenhum passo lê), registrado. Os testes novos removem `GITHUB_OUTPUT` do ambiente antes de definir o seu.
 - **Não executado pelo @dev:** nada em `.github/`; AC4 a AC6, AC9 (depois do T3), AC10 a AC12; Firefox/WebKit; o CI.
 
+## QA Results
+
+### Iteração 1: **CONCERNS** (Quinn, @qa, HEAD `b1169b0`, 2026-12-06). Gate: `docs/qa/gates/REL-FIX-006-rastro-do-playwright-nos-jobs-de-smoke-do-ci.yml`
+
+Revisão independente: o @qa reexecutou mutações, comandos do AC10/AC12, consultas à API do run, varredura de privacidade e o gate de saída; não se apoiou nos registros do @dev nem do @devops. Status **não** alterado (instrução do orquestrador; Done depende do AC6).
+
+**Gate de saída (raiz):** `npm run lint` exit 0; `npm run typecheck` exit 0; `npm test` tests 1013, pass 1013, fail 0, skipped 0, "Piso de cobertura: OK.". Guardrails sozinhos 24/24; `e2e-groups.test.ts` sozinho 18/18.
+
+**Mutações (harness do @qa fora do repositório; cada uma aplicada, testada e desfeita com `git checkout --`; `git status --short` vazio no fim):**
+
+| Id | Mutação | Resultado | Primeira mensagem |
+|---|---|---|---|
+| M1 | sem tirar ANSI | morta (16/18) | (b) `did not match …:49 · Test timeout of 60000ms exceeded.` |
+| M2 | só a última tentativa | morta (10/18) | (a) `did not match …tentativa 1/2 · flaky` |
+| M3 | sem `spec.file:spec.line` | morta (17/18) | (b), idem M1 |
+| M4 | `failed_attempts=true` fixo | morta (17/18) | (f) `Expected values to be strictly equal` |
+| M5 | `if: failure()` | morta (23/24) | `if: failure() não cobre teste flaky` |
+| M6 | `name` sem `matrix.project` | morta (23/24) | `o name: do artefato precisa conter ${{ matrix.project }}` |
+| M7a / M7b | sem `if-no-files-found` / sem `retention-days` | mortas (23/24) | `upload do rastro com if-no-files-found: ignore` / `… retention-days: 7` |
+| M8 | sem o upload | morta (23/24) | `precisa de exatamente um passo actions/upload-artifact@<SHA>` |
+| M9a / M9b | sem `id: summary` / sem `id: smoke` | mortas (23/24) | `precisa de "id: summary"` / `"id: smoke"` |
+| M10 | só `result.error` | morta (14/18) | (b) `did not match …:77 · Error: locator.click…` |
+| QA-M2b, QA-e, QA-i, QA-j, QA-k | lista aprovadas; conta `passed` de `expected`; título sem escape; ausente escreve `false`; corte 2000 | mortas | (a); (f); (d); (f2); (d) |
+| QA-b, QA-c, QA-g | upload antes do resumo; `path: test-results`; `retention-days: 70` | mortas (23/24) | ordem; `path … web/test-results`; `retention-days: 7` |
+| QA-a | ramos em comentário de fim de linha | **viva** (24/24) | TEST-RF6-01 |
+| QA-l | `!cancelled() \|\| (…)` (artefato em todo run verde) | **viva** | TEST-RF6-01 |
+| QA-m, QA-n | `&& false &&`; `== 'true' && false \|\|` | **vivas** | TEST-RF6-01 |
+| QA-c2 | `web/test-results-x` | **viva** | TEST-RF6-03 |
+| QA-d | `failed_attempts=true` só com pulado | **viva** | TEST-RF6-03 |
+| QA-h | sem `interrupted` | **viva** | TEST-RF6-03 |
+| QA-f | upload colado também no `e2e-public` | **viva** | TEST-RF6-03 |
+| QA-o, QA-p | `continue-on-error` no smoke; `name` sem `run_attempt` | vivas, informativas | G1 da REL-FIX-004 e grep do AC10 pegam a primeira |
+
+**AC5 reconferido:** run `47598416139` = `workflow_dispatch`, `210e991`, `success`, attempt 1; três smoke verdes com upload `success`, E2E Public com o upload antigo `skipped`; logs dos três jobs com a seção e o subitem `:23 · Error: sabotagem REL-FIX-006…`; três artefatos com expiração em 2026-12-13; sha256 de `ff.zip`/`cr.zip` = digest da API; `test.trace` do teste sabotado com a mensagem nos dois; nenhum arquivo oculto no zip.
+
+**AC10 / AC12:** todos os comandos da story refeitos com o resultado esperado (ver `ac_trace` no gate); o `name-only` lista também os docs da LAB-FIX-004 vindos de `a42bd38` (REQ-RF6-04, low).
+
+**AC11 (repositório público):** varredura dos dois artefatos inteiros, inclusive zips internos e o `report.json` embutido no HTML: zero cabeçalho de autorização ou cookie fora do código do visualizador, zero JWT, token, chave, variável de ambiente do runner ou nome de segredo, zero CPF; rede do rastro só GET para `localhost`, sem cookie. O e-mail do `error-context.md` é o de contato do rodapé público (`Footer.tsx:101`, comparação programática): **confirmado**. Telefone dos snapshots também é o público de `web/src`. Metadados de commit embutidos no HTML: SEC-RF6-06 (info).
+
+**Achados:** TEST-RF6-01 (medium, não bloqueia: guardrail aceita `||` no lugar de `&&`, ramos em comentário etc.; recomendado corrigir neste PR com comparação por igualdade da expressão), PERF-RF6-02 (low: 58 MB no Firefox, metade cópia do mesmo `trace.zip`; excluir `web/test-results/**/trace.zip` do `path`), TEST-RF6-03 (low: lacunas de teste), REQ-RF6-04 (low: literal do AC10), REQ-RF6-05 (medium, condição para Done: AC6), SEC-RF6-06 (info).
+
+**`failed_attempts=false` no passo `npm test`:** inofensivo (passo sem `id`, nenhum `outputs:` de job, arquivo por passo, valor `false`).
+
+**B-26, segunda leitura:** a leitura do @devops se sustenta (evaluate da terceira aba pendente desde ~9,98 s; sem snapshot `after` do `goto` nem `before` da evaluate nessa aba). Pista a mais: o JavaScript da aplicação na terceira aba estava vivo depois do `goto` (prefetch do roteador do Next e chunks dinâmicos até ~9,56 s, no mesmo padrão da aba B); o que parou de responder comprovadamente foi a ponte do Playwright. Sem console, pageerror, navegação extra nem requisição falha nessa aba. O JSON trouxe só a entrada de timeout em `errors[]` (sem a linha da evaluate). Não dá para afirmar se o thread principal travou depois, se é o canal do Firefox ou `navigator.locks`; hipótese a testar: os dois `goto` em paralelo.
+
+**Não executado:** AC6 (PR inexistente), AC12(e), artefato do WebKit (só API e log), sonda local do AC2, `show-trace`, quota de artefatos, CodeRabbit (só WSL).
+
+**O que o orquestrador confere no PR (AC6):** três "E2E Smoke" verdes com Falhos 0 e Instáveis 0 e sem a seção; passo "Upload Playwright rastro (smoke)" `skipped` nos três; zero artefatos `playwright-smoke-*`; E2E Public sem a seção (174/0/0/4); 9 checks obrigatórios verdes; descrição do PR com `210e991`, `a663993` e o run `47598416139`. Com flaky real: prova extra e um único dispatch na mesma cabeça.
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |
@@ -374,3 +423,4 @@ Proposta (a autoridade do `.claude/rules/agent-authority.md` prevalece): **@devo
 | 2026-12-06 | 0.2 | Validated GO (9/10). Status: Draft → Ready. D1 = A com terceiro ramo `steps.summary.outcome == 'failure'`; D2 = A; D3 = A com prova de árvore (`<base>`, `<sab>`, `<rev>`) e um push só para implementação + sabotagem; D4 = B (E2E Public vira B-25 proposta); D5 = B (AC7 retirado); D6 confirmada com ordem TDD; D7 = 0,5 d. Ajustes: AC1(iv) e AC3(b) usam `results[].errors[]` (achado da sonda: a ação pendente do estouro de tempo está lá), `config.rootDir` para arquivo:linha; AC3 ganha (b2), (b3), (d2), (f2) e ordem TDD; AC4 sem mudança no `e2e-public` e verificação por diff; AC5 com verificação por `gh api` e `unzip`; AC6 pelo CI do PR com passo `skipped`; AC8 com os três ramos e os `id`; AC10 e AC12 com comandos; AC11 com repositório público registrado; concorrência corrigida (push na branch não dispara o `ci.yml`); M9, M10 e C4 novos; tarefas reordenadas; texto proposto para a linha B-24 e para a B-25. | @po (Pax) |
 | 2026-12-06 | 0.3 | T1 e T2 do @dev: AC1, AC2 (prova local confirmou as 4 linhas) e AC3 com TDD; script com a seção "Tentativas que falharam" e a saída `failed_attempts`; guardrail do AC8 escrito e visto falhar, deixado sem commit para o @devops; mutações M1 a M4 e M10 mortas no script, M5 a M9 mortas no guardrail numa cópia descartável. Status: Ready → InProgress (o T3 é do @devops). | @dev (Dex) |
 | 2026-12-06 | 0.4 | T3 e T4 do @devops: `ci.yml` (AC4) com o guardrail verde (24/24); prova do AC5 no run `47598416139` (três jobs verdes com flaky, seção no resumo, três artefatos com 7 dias); AC11 conferido em dois artefatos, sem achado; sabotagem `210e991` desfeita por `a663993` (AC12). No mesmo run, o timeout do Firefox no teste das duas abas apareceu com rastro: `lockPage.evaluate` pendente; causa não determinada (B-26). | @devops (orquestrador) |
+| 2026-12-06 | 0.5 | QA gate (T5), iteração 1: **CONCERNS**. M1 a M10 mortas; 18 mutações do @qa, 11 mortas e 7 vivas (TEST-RF6-01 medium, TEST-RF6-03 low); AC5, AC10, AC11, AC12 reconferidos; lint, typecheck e 1013/1013 verdes; AC6 pendente (REQ-RF6-05, condição para Done). Status não alterado. Gate em `docs/qa/gates/REL-FIX-006-rastro-do-playwright-nos-jobs-de-smoke-do-ci.yml`. | @qa (Quinn) |

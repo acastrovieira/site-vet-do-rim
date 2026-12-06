@@ -1,0 +1,317 @@
+schema: 1
+storyId: LOW-FIX-001
+story: 'LOW-FIX-001'
+title: 'Lote de achados low (B-10), parte 1: guardrails do CI, testes do script de resumo e fechamento documental'
+verdict: CONCERNS
+gate: CONCERNS
+scope: technical
+iteration: 1
+status_reason: >-
+  Todos os ACs atendidos: as 7 mutações obrigatórias morrem no teste indicado, os 3 controles passam, C2/C3 falhavam
+  e M1/M2/M5/M6 sobreviviam na base, lint/typecheck verdes e npm test 1022/1022. CONCERNS, e não PASS, por um achado
+  low novo e não bloqueante (TEST-LF1-01: job com id entre aspas é absorvido pelo job anterior e um terceiro contêiner
+  pode escapar do AC1), além de três observações info.
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-06T11:35:25Z'
+base: 8915973
+head: cd55dae
+branch: local/b10
+commits_reviewed: >-
+  b296b5e (testes: ci-workflows.test.ts e e2e-groups.test.ts), 31130ac (JSDoc do Field e nota na especificação),
+  cd55dae (story). 8e80a35 e 69d32e9 (rascunho e validação da story) só tocam a story.
+story_status_transition: >-
+  [AUTO-DECISION] Gate CONCERNS → pela regra do ciclo a story iria para Done, mas a missão deste @qa proíbe mudar o
+  Status. O @qa NÃO mudou o campo (segue InReview) e recomenda InReview → Done ao orquestrador; não há AC pendente.
+
+gates_rerun_by_qa:
+  lint: 'npm run lint (raiz do worktree): exit 0, sem erro nem aviso.'
+  typecheck: 'npm run typecheck (raiz): exit 0 (tsc --noEmit).'
+  test: 'npm test (raiz): tests 1022, pass 1022, fail 0, cancelled 0, skipped 0, todo 0; "Piso de cobertura: OK." Igual ao informado pelo @dev.'
+  arquivos_sozinhos: >-
+    Em web/, com node --experimental-strip-types --test: ci-workflows.test.ts 30/30 em HEAD e 29/29 com o arquivo
+    de 8915973; e2e-groups.test.ts 21/21 em HEAD e 18/18 com o arquivo de 8915973. Os 29 + 18 testes antigos têm os
+    mesmos nomes e passam nos dois lados; os novos são 1 + 3 (1018 + 4 = 1022, coerente com o "antes" do @dev, que o
+    @qa não remediu com npm test completo na base).
+  git_status_final: 'vazio depois de cada mutação (o harness confere git status após cada git checkout HEAD --) e no fim.'
+
+code_review:
+  escopo: >-
+    OK. git diff --name-only 8915973...HEAD lista só a story, docs/ux/especificacao-contraste-e-field.md,
+    web/src/components/ui/Field.tsx e os dois arquivos de teste. git diff --stat 8915973...HEAD -- .github web/scripts
+    web/package.json web/package-lock.json vazio. Nenhuma linha "+import" de código no diff (as 3 ocorrências da
+    palavra são texto da story). Sem skip/only/todo/fixme nem medição de tempo nas linhas novas.
+  field_tsx: >-
+    Só comentário: o comando do AC6 (git diff -U0 … | grep linhas não comentário) devolve vazio. O exemplo virou
+    type="text" inputMode="decimal" e cita readDecimalInput (existe: web/src/lib/forms/decimal-input.ts:19).
+  refatoracao_workflowJobs: >-
+    Sem mudança de comportamento. Leitura: o corpo antigo de workflowSteps (withoutComments, slice em "\njobs:\n",
+    split por chave de job, id pelo regex) foi movido sem alteração para workflowJobs, e workflowSteps consome
+    {id, text}. Execução: script do @qa com as duas versões lado a lado sobre os 5 workflows dá saída idêntica (ci.yml
+    83 passos, deploy-edge-function.yml 10, schema-drift.yml 4, staging.yml 11, supabase-keep-alive.yml 2). Os 29
+    testes antigos passam antes e depois.
+  g2_g3: >-
+    G2: /^ {10}persist-credentials: false(?:\s+#.*)?$/m (exige espaço antes do #; o valor continua literal). G3: tira
+    /\s+#.*$/ da captura de uma linha antes do trim e das aspas. Mensagem do G2 cita "o comentário no fim da linha é
+    aceito". Comentário de limites com (iii) estendido e (iv), (v), (vi) novos, como pede o AC3.
+  testes_do_resumo: >-
+    Três casos novos reaproveitam smokeReport, runSummary e attemptLines; relatórios sintéticos, sem texto de página.
+    O caso "pulado + flaky" afirma o rótulo "tentativa 1/2 · flaky" e que o pulado não vira linha de tentativa.
+
+mutations:
+  harness: >-
+    Script Python do @qa fora do repositório (rascunho da sessão, qa/mut.py): cada mutação é substituição de texto
+    exata, ancorada no job (aborta se o alvo não existir), roda só o arquivo de teste afetado com reporter TAP, extrai
+    o teste que falhou e a primeira linha da mensagem, e desfaz com git checkout HEAD -- <arquivo>. Na base, o arquivo
+    de teste de 8915973 é posto no lugar do de HEAD na mesma rodada e restaurado do mesmo jeito.
+  obrigatorias_em_head:
+    M1: 'MORTA (29/30), LOW-FIX-001 (TEST-RF4-01): "ci.yml: job quality tem container: e não está em CONTAINER_JOBS; acrescente-o em CONTAINER_JOBS (ci-workflows.test.ts) (ganha imagem, `--user 1001`, `defaults.run.shell: bash` e G5)."'
+    M2: 'MORTA (29/30), LOW-FIX-001 (TEST-RF4-01): "ci.yml: job e2e-cross-browser tem container: e não está em CONTAINER_JOBS; acrescente-o em CONTAINER_JOBS (ci-workflows.test.ts) (…)"'
+    M2b: >-
+      MORTA (24/30). Entre as falhas está LOW-FIX-001 (TEST-RF4-01) com a mensagem do sentido inverso: "ci.yml: job
+      e2e-cross-browser está em CONTAINER_JOBS e não tem container:. Devolva o bloco \"    container:\" ao job em ci.yml
+      (imagem do Playwright e options: --user 1001) ou tire o id de CONTAINER_JOBS (ci-workflows.test.ts) com
+      justificativa na story." Junto falham REL-FIX-002 (a), (b), (c), (g) e (b2), como previsto.
+    M3: 'MORTA (29/30), G2: ".github/workflows/ci.yml, job e2e-public, passo \"Checkout repository\": checkout sem \"persist-credentials: false\". Acrescente \"with:\" / \"persist-credentials: false\" (literal, sem aspas; o comentário no fim da linha é aceito); …"'
+    M4: 'MORTA (29/30), G3: ".github/workflows/ci.yml, job e2e-public, passo \"Setup Node.js 22\": node-version 22.17.0 diferente do piso 22.18.0 de web/package.json engines.node. …"'
+    M5: 'MORTA (20/21), LOW-FIX-001 (QA-d) só testes pulados: "teste pulado não é tentativa que falhou: failed_attempts tem de ficar false (condição do upload do rastro no ci.yml)"'
+    M6: 'MORTA (20/21), LOW-FIX-001 (QA-h): "resultado interrupted é tentativa não aprovada: failed_attempts tem de ser true (FAILED_ATTEMPT em e2e-report-summary.mjs)"'
+  controles_em_head:
+    C1: 'PASSOU (30/30): ci.yml intacto.'
+    C2: 'PASSOU (30/30): persist-credentials: false  # nota (checkout de e2e-public).'
+    C3: "PASSOU (30/30): node-version: '22.18.0'  # piso de engines (setup-node de e2e-public)."
+  na_base_8915973:
+    M1: 'VIVA (29/29): confirma a lacuna do TEST-RF4-01.'
+    M2: 'VIVA (29/29).'
+    M2b: 'MORTA (24/29), mas só pelos testes REL-FIX-002 (a), (b), (c), (g), (b2); não havia mensagem de conjunto.'
+    M3: 'MORTA (28/29), G2, mensagem antiga "(literal, sem aspas)".'
+    M4: "MORTA (28/29), G3: \"node-version '22.17.0' # 22.18.0 não é X.Y.Z fixo\" (falha pelo motivo errado, como o L8)."
+    C1: 'PASSOU (29/29).'
+    C2: 'FALHOU (28/29), G2: "checkout sem \"persist-credentials: false\" …" (prova do L5).'
+    C3: "FALHOU (28/29), G3: \"node-version '22.18.0'  # piso de engines não é X.Y.Z fixo\" (prova do L8)."
+    M5: 'VIVA (18/18): confirma QA-d.'
+    M6: 'VIVA (18/18): confirma QA-h.'
+  do_qa_tentativas_de_burla:
+    B1: 'MORTA (AC1). container: { image: x } # nota (fluxo com comentário) no job quality.'
+    B2: 'MORTA (AC1). "    container: # nota" em bloco, no job quality.'
+    B3: 'VIVA (30/30). job "e2e-extra" (id entre aspas) com container: node:22, inserido logo depois de e2e-cross-browser: o recorte de jobs não reconhece o id entre aspas e o junta ao job anterior, que já está em CONTAINER_JOBS. Ver TEST-LF1-01.'
+    B3b: 'MORTA (AC1), mas com o job errado na mensagem ("job quality tem container: …"): o mesmo job entre aspas inserido logo depois de quality. Ver TEST-LF1-01.'
+    B3c: 'MORTA (G5): B3 com passo "shell: sh"; o passo absorvido é conferido como se fosse de e2e-cross-browser ("job e2e-cross-browser, passo \"Probe\": shell \"sh\""). Atenua o TEST-LF1-01.'
+    B4: 'VIVA (30/30). chave "container": entre aspas no job quality. Limite DECLARADO no item (vi); aceito.'
+    B5: 'MORTA (AC1). container: no último job do arquivo (e2e-auth-hosted).'
+    B6: 'MORTA (AC1, sentido inverso, e REL-FIX-002). container: de e2e-cross-browser só em linha de comentário.'
+    B7: 'MORTA (G2). persist-credentials: false#x (sem espaço; o YAML lê a string "false#x").'
+    B8: "MORTA (G2). persist-credentials: 'false' # x (aspas)."
+    B9: 'MORTA (G3). node-version: 22.17.0 # 22.18.0 (sem aspas).'
+    B10: "MORTA (G3). node-version: '22.18.0 # x' (o # dentro das aspas faz parte do valor)."
+    B11: "MORTA (G3). node-version: '22.18.0'#x."
+    B12: 'VIVA (30/30). persist-credentials: false # nota seguido de persist-credentials: true (chave duplicada). Pré-existente: viva também na base (sem o comentário); mesma classe do Q11 da REL-FIX-004, informativa (não verificado se o Actions aceita chave duplicada).'
+    B13: "VIVA (30/30). node-version: '22.18.0' # x seguido de node-version: '22.17.0' (chave duplicada). Mesma classe do B12."
+    B14: 'MORTA (G2). persist-credentials: "false#" # x.'
+    B15: 'MORTA (AC1). Q5 da REL-FIX-004 reaplicada: job e2e-extra com a imagem do Playwright, --user 1001, needs: [build], sem defaults.run.shell e com passo shell: sh. Na base passava; agora "job e2e-extra tem container: e não está em CONTAINER_JOBS".'
+    B16: 'MORTA (AC1). "    container:   " com espaços sobrando, no job quality.'
+    S1: 'MORTA (QA-d). failed_attempts com "|| stats.skipped > 0".'
+    S2: 'MORTA (REL-FIX-006 (f) e QA-d). failed_attempts sempre true (length >= 0).'
+    S3: 'MORTA (REL-FIX-006 (f) e QA-d). saída escrita só quando há falha.'
+    S4: 'MORTA (QA-d, os dois casos). "skipped" incluído em FAILED_ATTEMPT.'
+    S5: 'MORTA (REL-FIX-006 (b)). "timedOut" tirado de FAILED_ATTEMPT.'
+    S6: 'MORTA (8 testes, inclusive QA-d pulado + flaky). flaky com repetição aprovada ignorado no coletor.'
+    S7: 'MORTA (resumo antigo e QA-d). lista de pulados some.'
+    S8: 'MORTA (REL-FIX-006 (e) e QA-h). rótulo do teste unexpected trocado de "falhou" para "flaky".'
+    S9: 'VIVA, mutante equivalente para o teste existente: interrupted ignorado em tentativa > 1 de teste unexpected (o caso QA-h tem 1 tentativa). Sem achado.'
+    S10: 'VIVA, mutante equivalente: teste pulado não passa pelo coletor (resultado skipped nunca entra em FAILED_ATTEMPT). Sem achado.'
+    S11: 'VIVA (21/21). interrupted só conta em teste unexpected (num flaky com tentativa interrupted, failed_attempts ficaria false). Ver INFO-LF1-02.'
+  legitimas_falso_positivo:
+    L1: 'PASSA. persist-credentials: false # true (o YAML lê false).'
+    L2: 'PASSA. node-version: "22.18.0" # 22.17.0 (aspas duplas e comentário).'
+    L3: 'PASSA. node-version: 22.18.0 # 22.17.0 (sem aspas).'
+    L4: 'PASSA. persist-credentials: false<TAB># tab.'
+    L5: 'FALHA (G2). persist-credentials: false seguido de espaços, sem comentário. Pré-existente (falha também na base). Ver INFO-LF1-03.'
+    L6: "PASSA. node-version: '22.18.0' seguido de espaços."
+    L7: 'AC1 PASSA: terceiro job com container: declarado também em CONTAINER_JOBS. Falham, como desenhado, os testes REL-FIX-002 que exigem a imagem do Playwright, --user 1001, defaults e caminho do artefato nesse job (a lista é a dos jobs de E2E em contêiner); a mensagem do AC1 avisa isso ("ganha imagem, --user 1001, …").'
+  contagem: >-
+    Burlas do @qa: 29 (18 no guardrail do CI, 11 no script de resumo). Morreram 22; viveram 7: B3 (achado novo
+    TEST-LF1-01), B4 (limite declarado (vi), aceito), B12 e B13 (chave duplicada, pré-existente, informativa como o
+    Q11 da REL-FIX-004), S9 e S10 (mutantes equivalentes), S11 (INFO-LF1-02). Mudanças legítimas: 7; 5 passam, L7 passa
+    no AC1 com as falhas previstas dos testes REL-FIX-002, L5 falha (pré-existente, INFO-LF1-03).
+
+documental:
+  DOC-007: >-
+    CONFERIDO. Field.tsx:107 mostra <input {...control} type="text" inputMode="decimal" /> e :111-112 explicam o
+    CLIN-007 e citam readDecimalInput (src/lib/forms/decimal-input.ts; a função existe em :19 e é usada pelos
+    leitores de iris-staging, paciente, IRA e eletrólitos). É o que o gate da ITER-005 (:702) sugeriu. Sem mudança
+    de código (comando do AC6 vazio).
+  A11Y-005: >-
+    CONFERIDO. A nota em docs/ux/especificacao-contraste-e-field.md:556 diz o mesmo que o gate da ITER-005 aceitou
+    (:740-747 e field_focus_within :424-427): focus-within por causa do input date, anel também no clique com mouse em
+    select e date, em texto o focus-visible já aparecia, só estético, sem impacto em WCAG. As classes citadas batem
+    com fieldControlClass (Field.tsx:35-36); a justificativa citada está em Field.tsx:27-30 (linha 26 é o cabeçalho
+    do mesmo comentário). A referência ":740" é a linha do id A11Y-005 no gate.
+  DOC-LF: >-
+    CONFERIDO. Runbook docs/runbooks/lab-fix-001-aplicacao-producao.md: :7 "Revisto em 2026-12-04, com os achados
+    DOC-LF-07, DOC-LF-08 e DOC-LF-09"; :63 "destaque só o SELECT … Run selected", vale também para a seção 6
+    (DOC-LF-07); :77 soma em gramas ::bigint e :90 "idêntico antes e depois", :148 compara caractere por caractere
+    (DOC-LF-08); :109 "nenhuma linha … é o esperado" e :177 o mesmo na seção 7 (DOC-LF-09). Story da LAB-FIX-001
+    :95 (v1.0.2). Conferência só por leitura; nenhum bloco SQL executado pelo @qa.
+  DOC-006: >-
+    CONFERIDO. ecaf198 só toca web/AGENTS.md (bloco do Next regenerado pelo next dev); o bloco (:1-9) diz que é
+    escrito e regravado pelo next dev, o que é a convenção que o gate da ITER-005 (:748-756) sugeriu aceitar; o
+    graphify update está no G-03 do plano (docs/plano-conclusao-2026-12.md:144). Aceite por escrito (D6) é coerente.
+  A11Y-006: >-
+    Sem fonte, confirmado: grep de "A11Y-006" fora da LOW-FIX-001 vazio. Ressalva de redação: o plano escreve
+    "A11Y-005/006", então "git log --all -S 'A11Y-006'" acha só os commits da LOW-FIX-001; quem acha a7f12bc é
+    "-S 'A11Y-005/006'". A conclusão (id sem descrição, provável DOC-006) não muda. Ver INFO-LF1-04.
+
+ac_trace:
+  AC1: 'PASS. M1, M2 e M2b mortas com as mensagens dos dois sentidos; C1 passa; B15 (Q5 original) morta.'
+  AC2: 'PASS. C2 e C3 falhavam na base e passam; M3 e M4 morrem antes e depois; B7 a B11 e B14 mortas.'
+  AC3: 'PASS. Comentário de limites com (iii) estendido, (iv), (v) e (vi) (leitura do diff); sem asserção nova para (iv) e (v).'
+  AC4: 'PASS. Dois casos (só pulados; pulado + flaky) com as asserções pedidas; M5 morta.'
+  AC5: 'PASS. Caso interrupted com failed_attempts=true, linha "· tentativa 1/1 · falhou" e status 0; M6 morta.'
+  AC6: 'PASS. Comando do AC6 vazio; exemplo e citação conferidos.'
+  AC7: 'PASS. grep -n focus-within acha a nota em :556.'
+  AC8: 'PASS. Texto pronto no Registro do @sm; reconferido e usado em closure_proposals.'
+  AC9: 'PASS. Registro do A11Y-006 e texto do DOC-006 presentes (ressalva de redação em INFO-LF1-04).'
+  AC10: 'PASS. Reaplicado pelo @qa: 7/7 mortas, 3/3 controles verdes; git status dos caminhos do AC10 vazio.'
+  AC11: 'PASS. Só os 5 arquivos esperados; nada em .github/ nem em web/scripts/.'
+  AC12: 'PASS. Sem import novo; guardrails-sem-import verde dentro dos 1022.'
+  AC13: 'PASS. As primeiras linhas de M1, M2, M2b, M3 e M4 dizem onde (ci.yml, job, passo) e o que fazer.'
+  AC14: 'PASS. lint 0, typecheck 0, 1022/1022 (antes 1018, coerente com 29→30 e 18→21).'
+
+issues:
+  - id: TEST-LF1-01
+    severity: low
+    category: tests
+    owner: '@dev'
+    blocking: false
+    status: open
+    description: >-
+      O recorte de jobs (workflowJobs, e também jobBlock) só reconhece id de job sem aspas ([A-Za-z0-9_-]+:). Um job
+      com id entre aspas ("e2e-extra":, YAML válido) é juntado ao job anterior. Se o anterior está em CONTAINER_JOBS,
+      um terceiro job em contêiner passa no AC1 (B3); se não está, o AC1 falha, mas cita o job errado (B3b). O passo
+      com shell: sh no job absorvido ainda é pego pelo G5 (B3c), mas imagem, --user 1001 e defaults não são
+      conferidos para ele. O item (vi) declara chave container entre aspas, não id de job entre aspas. Só por forma
+      incomum ou evasão; não verificado se o Actions trata id entre aspas de forma diferente (a expectativa é que não).
+    recommendation: >-
+      Na próxima mudança do arquivo (B-25, por exemplo): declarar no item (vi) que id de job entre aspas não é lido,
+      ou fazer o recorte aceitar ["']?id["']?: e recusar com mensagem um id entre aspas. Sem ação nesta story.
+  - id: INFO-LF1-02
+    severity: low
+    category: tests
+    owner: '@qa'
+    blocking: false
+    status: accepted
+    description: >-
+      Informativo. Mutação S11 (interrupted só conta em teste unexpected) sobrevive: nenhum teste combina teste flaky
+      com tentativa interrupted e GITHUB_OUTPUT. Não verificado se o Playwright repete um teste depois de interrupted
+      (a interrupção vem de parada do run ou de maxFailures, quando não há nova tentativa).
+    recommendation: 'Nenhuma agora; se o B-25 mexer no resumo, um caso de uma linha cobre.'
+  - id: INFO-LF1-03
+    severity: low
+    category: tests
+    owner: '@dev'
+    blocking: false
+    status: accepted
+    description: >-
+      Informativo, pré-existente. "persist-credentials: false" seguido só de espaços falha no G2 com a mesma mensagem
+      que engana ("checkout sem …") que o L5 tinha; o G3 já tolera espaço no fim. Falha alta; espaço no fim de linha é
+      raro e editores costumam tirar.
+    recommendation: 'Se o arquivo for mexido: (?:\s+#.*|\s*)$ no G2. Sem ação nesta story.'
+  - id: INFO-LF1-04
+    severity: low
+    category: docs
+    owner: '@po'
+    blocking: false
+    status: accepted
+    description: >-
+      Informativo. A story (tabela, linha A11Y-006, e D6) diz que "git log --all -S 'A11Y-006'" acha a7f12bc; medido
+      pelo @qa, esse comando acha só 8e80a35 e 69d32e9, e a7f12bc aparece com -S 'A11Y-005/006' (o plano não tem a
+      string "A11Y-006"). A conclusão não muda.
+    recommendation: 'Nenhuma; registrado aqui para quem reler a story.'
+
+closure_proposals:
+  nota: >-
+    Texto pronto para aplicar nos gates de origem DEPOIS do merge do PR desta story, trocando o marcador
+    "(PR #<n>, merge <sha>)". O @qa NÃO editou nenhum gate de origem.
+  gate_REL-FIX-004:
+    arquivo: 'docs/qa/gates/REL-FIX-004-guardrails-do-ci-residuos-low-do-gate-da-rel-fix-002.yml'
+    TEST-RF4-01: >-
+      FECHADO pela LOW-FIX-001 (PR #<n>, merge <sha>): o teste "LOW-FIX-001 (TEST-RF4-01)" lê de ci.yml (sem linhas de
+      comentário) os jobs com "^    container:" e afirma igualdade com CONTAINER_JOBS nos dois sentidos. A Q5 deste gate,
+      reaplicada pelo @qa (job e2e-extra em contêiner com shell: sh), morre: "job e2e-extra tem container: e não está
+      em CONTAINER_JOBS". M1, M2 e M2b mortas. Limite declarado no item (vi) do comentário; resíduo low novo
+      (id de job entre aspas) em TEST-LF1-01 do gate da LOW-FIX-001.
+    TEST-RF4-02: >-
+      FECHADO pela LOW-FIX-001 (PR #<n>, merge <sha>): L5 e L8 corrigidos (G2 aceita "false" seguido de espaço + "#";
+      G3 tira o comentário de fim de linha antes de comparar). Controles C2 e C3 falhavam na base e passam; M3
+      (persist-credentials: true # false) e M4 (node-version: '22.17.0' # 22.18.0) morrem antes e depois. L9 (texto
+      shell: dentro de run:) declarado como falso positivo aceito no item (iv) do comentário de limites.
+    TEST-RF4-03: >-
+      FECHADO POR DECLARAÇÃO pela LOW-FIX-001 (PR #<n>, merge <sha>), decisão D2 = A: o item (v) do comentário de
+      limites declara que o G1 não lê chave com escape em aspas duplas nem chave complexa "?", formas de evasão
+      deliberada cuja aceitação pelo GitHub Actions não foi verificada. Sem código novo.
+    OBS-RF4-04: >-
+      CONTINUA ABERTO como info (decisão do @po na LOW-FIX-001: fora do lote B-10, não vira item agora). Nenhuma
+      mudança pela LOW-FIX-001 (PR #<n>, merge <sha>).
+  gate_REL-FIX-006:
+    arquivo: 'docs/qa/gates/REL-FIX-006-rastro-do-playwright-nos-jobs-de-smoke-do-ci.yml'
+    QA-d: >-
+      MORTA depois da LOW-FIX-001 (PR #<n>, merge <sha>): o teste "LOW-FIX-001 (QA-d): só testes pulados …" afirma
+      failed_attempts=false com GITHUB_OUTPUT; a mutação (failedAttempts.length > 0 || skipped.length > 0) morre (20/21).
+    QA-h: >-
+      MORTA depois da LOW-FIX-001 (PR #<n>, merge <sha>): o teste "LOW-FIX-001 (QA-h)" usa resultado interrupted e
+      afirma failed_attempts=true e "· tentativa 1/1 · falhou"; tirar 'interrupted' de FAILED_ATTEMPT morre (20/21).
+    TEST-RF6-03: >-
+      FECHADO pela LOW-FIX-001 (PR #<n>, merge <sha>): QA-c2 e QA-f já estavam fechadas (partial_note); QA-d e QA-h
+      deixam de ser "vivas e aceitas" (decisão D4 = A da LOW-FIX-001), com teste e mutação reaplicada pelo @qa.
+      Script e2e-report-summary.mjs sem mudança.
+  gate_ITER-005:
+    arquivo: 'docs/qa/gates/ITER-005-acessibilidade-e-ux.yml'
+    DOC-007: >-
+      FECHADO pela LOW-FIX-001 (PR #<n>, merge <sha>): o exemplo do JSDoc de web/src/components/ui/Field.tsx mostra
+      type="text" inputMode="decimal" e cita readDecimalInput (src/lib/forms/decimal-input.ts); só comentário,
+      conferido pelo @qa por leitura e pelo comando do AC6 (nenhuma linha de código mudou).
+    A11Y-005: >-
+      ACEITO E REGISTRADO pela LOW-FIX-001 (PR #<n>, merge <sha>): a divergência focus-within está escrita em
+      docs/ux/especificacao-contraste-e-field.md (nota logo depois da tabela de estados do §6.4), com motivo (K3,
+      input date), efeito (anel também no clique em select e date; sem impacto em WCAG) e referência a este achado.
+      Ação sugerida cumprida; conferido pelo @qa por leitura.
+    DOC-006: >-
+      ACEITO POR ESCRITO (LOW-FIX-001, decisão D6; PR #<n>, merge <sha>). O bloco de regras do Next em web/AGENTS.md
+      foi commitado em ecaf198 e o próprio bloco explica que o next dev o regrava (convenção do Next 16, como sugerido
+      neste gate). O graphify update . fica no item G-03 do plano. Conferido por leitura em 2026-12-06 pelo @po e pelo @qa.
+  gate_LAB-FIX-001:
+    arquivo: 'docs/qa/gates/LAB-FIX-001-peso-do-paciente.yml'
+    DOC-LF-07: >-
+      FECHADO (registro pela LOW-FIX-001, PR #<n>, merge <sha>): docs/runbooks/lab-fix-001-aplicacao-producao.md:63
+      traz a instrução de destacar só o SELECT e usar Run selected, valendo também para a seção 6 (v1.0.2 da
+      LAB-FIX-001). Conferido por leitura pelo @qa em 2026-12-06; o comportamento do SQL Editor segue não testado.
+    DOC-LF-08: >-
+      FECHADO (registro pela LOW-FIX-001, PR #<n>, merge <sha>): soma dos pesos em gramas como inteiro
+      (soma_pesos_em_gramas, ::bigint, runbook :77), descrita como idêntica antes e depois (:90) e comparada caractere
+      por caractere na seção 5 (:148). Conferido por leitura pelo @qa em 2026-12-06.
+    DOC-LF-09: >-
+      FECHADO (registro pela LOW-FIX-001, PR #<n>, merge <sha>): "nenhuma linha" é o esperado do LF-02 na seção 3
+      (runbook :109) e na tabela de evidências da seção 7 (:177). Conferido por leitura pelo @qa em 2026-12-06.
+
+seven_checks:
+  1_requisitos: 'OK. AC1 a AC14 com evidência reconferida pelo @qa.'
+  2_padroes: 'OK. Regex no estilo do arquivo, sem parser nem import novo; refatoração workflowJobs equivalente (medido).'
+  3_testes: 'OK com TEST-LF1-01 (low). 7/7 obrigatórias mortas, 3/3 controles; 22 das 29 burlas do @qa mortas, sobreviventes classificadas.'
+  4_regressoes: 'OK. 1022/1022; os 29 + 18 testes antigos passam antes e depois, com os mesmos nomes.'
+  5_desempenho: 'OK. Só testes de unidade; os dois arquivos rodam em poucos segundos.'
+  6_seguranca: 'OK. G2 continua recusando persist-credentials diferente de false literal (M3, B7, B8, B14); nada em .github/; sem segredo nem PII no diff.'
+  7_documentacao: 'OK. JSDoc e especificação conferidos; Dev Agent Record bate com a reaplicação do @qa (ressalva de redação INFO-LF1-04).'
+
+not_executed:
+  - 'Execução real do ci.yml no GitHub Actions: não pedida (nenhuma linha em .github/); os testes rodam no job quality do CI do PR.'
+  - 'Se o Actions aceita chave duplicada (B12, B13), id de job entre aspas (B3), escape ou chave complexa (TEST-RF4-03): não verificado.'
+  - 'Se o Playwright repete um teste depois de interrupted (INFO-LF1-02): não verificado.'
+  - 'npm test completo na base 8915973: não executado; o "antes" 1018 foi conferido pela soma dos dois arquivos (29 e 18 na base).'
+  - 'Blocos SQL do runbook da LAB-FIX-001: não executados (fechamento por leitura).'
+  - 'CodeRabbit: CLI só em WSL, indisponível neste ambiente Linux; revisão manual registrada aqui.'
+  - 'Diagnóstico SYNAPSE e checklist-runner: injetados na sessão, fora do escopo da missão de gate; não executados.'
+
+next_steps:
+  - 'Orquestrador: Status InReview → Done (o @qa não mexeu no campo, ver story_status_transition); @devops abre o PR.'
+  - 'Depois do merge: aplicar closure_proposals nos gates da REL-FIX-004, REL-FIX-006, ITER-005 e LAB-FIX-001, com o número do PR e o sha do merge.'
+  - '@po: TEST-LF1-01 pode entrar no B-25 (mesmo arquivo de teste) ou ficar aberto como low.'

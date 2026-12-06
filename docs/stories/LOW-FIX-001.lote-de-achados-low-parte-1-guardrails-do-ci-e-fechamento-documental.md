@@ -278,7 +278,23 @@ Depois de todas: `git status --short .github web/package.json web/package-lock.j
 
 ## QA Results
 
-_(a preencher pelo @qa.)_
+### Review Date: 2026-12-06
+
+### Reviewed By: Quinn (@qa)
+
+**Decisão: CONCERNS** (sem bloqueio). Todos os ACs atendidos; um achado low novo (TEST-LF1-01) e três informativos.
+
+- **Escopo:** `git diff --name-only 8915973...HEAD` = a story, a especificação, `Field.tsx` (só comentário; comando do AC6 vazio) e os dois testes. Nada em `.github/`, `web/scripts/`, `web/package*.json`; nenhum `import` novo. A refatoração `workflowJobs`/`workflowSteps` dá saída idêntica nos 5 workflows (script do @qa com as duas versões) e os 29 + 18 testes antigos passam antes e depois, com os mesmos nomes.
+- **Mutações reaplicadas pelo @qa (HEAD):** M1, M2, M2b, M3, M4, M5, M6 mortas no teste indicado (M2b com a mensagem do sentido inverso); C1, C2, C3 verdes. **Na base `8915973`:** C2 e C3 falham (G2 e G3), M1, M2, M5 e M6 sobrevivem; M2b morria só pelos testes REL-FIX-002.
+- **Burlas do @qa:** 29 (18 no CI, 11 no script); 22 morreram. Sobreviventes: id de job entre aspas absorvido pelo job anterior (B3, achado TEST-LF1-01), chave `"container"` entre aspas (limite declarado (vi)), chave duplicada (B12, B13, pré-existente, como o Q11 da REL-FIX-004), dois mutantes equivalentes (S9, S10) e `interrupted` em teste flaky (S11, INFO-LF1-02). A Q5 original da REL-FIX-004 agora morre. Mudanças legítimas: 7; 5 passam, a do terceiro contêiner declarado passa no AC1 (com as falhas previstas dos testes REL-FIX-002) e `false` com espaços no fim falha no G2 (pré-existente, INFO-LF1-03).
+- **Documental:** DOC-007, A11Y-005, DOC-LF-07 a -09 e DOC-006 conferidos por leitura nas linhas citadas. Ressalva de redação: `git log --all -S 'A11Y-006'` não acha `a7f12bc` (quem acha é `-S 'A11Y-005/006'`), INFO-LF1-04; conclusão inalterada.
+- **Gates de saída (raiz):** lint exit 0; typecheck exit 0; `npm test` 1022/1022 (0 fail, 0 skipped, 0 todo), piso de cobertura OK.
+- **Textos de fechamento** para os gates da REL-FIX-004, REL-FIX-006, ITER-005 e LAB-FIX-001: bloco `closure_proposals` do gate, a aplicar depois do merge.
+- **Status:** não alterado pelo @qa (restrição da missão); recomendado InReview → Done ao orquestrador.
+
+### Gate Status
+
+Gate: CONCERNS → docs/qa/gates/LOW-FIX-001-lote-de-achados-low-parte-1-guardrails-do-ci-e-fechamento-documental.yml
 
 ## Change Log
 
@@ -287,3 +303,4 @@ _(a preencher pelo @qa.)_
 | 0.1 | 2026-12-06 | @sm (River) | Rascunho (Status: Draft) a partir do item B-10 do plano e dos gates da `ITER-005`, `LAB-FIX-001`, `LAB-FIX-003`, `REL-FIX-004` e `REL-FIX-006`. Parte 1 de uma divisão proposta (D1); achados CLIN-010, SEC-004, REQ-LF-04, REQ-LF3-01 e TEST-LF3-02 classificados (c). |
 | 0.2 | 2026-12-06 | @po (Pax) | Validada **GO (8/10)**, Status: Draft → Ready. D1 a D7 decididas (seção "Decisões do @po"); texto final de B-10 e B-28 a B-31; M2b, C2/C3 falhando antes, AC3 (iii) e (vi), AC5 exato, base `8915973` no AC6/AC11, risco do `container` corrigido, DOC-006 como leitura provável do "A11Y-006", ordem com B-25/B-17, OBS-RF4-04 decidido. |
 | 0.3 | 2026-12-06 | @dev (Dex) | Implementada, Status: Ready → InProgress → InReview. AC1 a AC14 e tarefas 1 a 9 marcados; C2 e C3 registrados falhando na base; M1, M2, M2b, M3 a M6 mortas e desfeitas; C1 a C3 verdes; `npm test` 1018 → 1022, lint e typecheck verdes. Commits `b296b5e` (testes) e `31130ac` (JSDoc e especificação). |
+| 0.4 | 2026-12-06 | @qa (Quinn) | QA Gate **CONCERNS** (sem bloqueio): 7/7 mutações mortas e 3/3 controles reaplicados; base conferida; 22 de 29 burlas mortas; TEST-LF1-01 (low) e três informativos; lint, typecheck e `npm test` 1022/1022 verdes. Gate em `docs/qa/gates/LOW-FIX-001-lote-de-achados-low-parte-1-guardrails-do-ci-e-fechamento-documental.yml`. Status não alterado pelo @qa (restrição da missão); recomendado InReview → Done. |

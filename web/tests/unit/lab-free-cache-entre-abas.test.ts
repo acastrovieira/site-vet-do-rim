@@ -921,3 +921,66 @@ test('REL-FIX-008 T6: outra aba troca o documento por outro (W): a aba dona solt
     restore()
   }
 })
+
+// REL-FIX-008 AC10 (TEST-RF8-01): guardas da A2. Só um documento diferente,
+// legível e com `documentId` em texto, gravado na chave v2, solta o marcador
+// próprio; qualquer outro evento com `newValue` não nulo o mantém.
+
+test('REL-FIX-008 T7: evento da chave v2 ilegível, sem documentId ou com documentId fora de texto não lança e não solta o marcador próprio', async () => {
+  const restore = saveGlobals()
+  try {
+    const browser = new BrowserStorage()
+    const locks = new FakeLockManager()
+    const moduleA = await loadTabModule()
+    const tabA = new FakeTab(browser)
+    installTab(tabA, locks)
+    await moduleA.savePatient(patientA, 0) // A fica parada com o marcador X:1
+    const markers = commitMarkers(locks)
+    assert.equal(markers.length, 1, `pré-condição: esperado um marcador de A, há ${markers.length}`)
+    const ownMarker = markers[0]
+
+    const tabOther = new FakeTab(browser)
+    const values: [label: string, newValue: string][] = [
+      ['ilegível', '{nao-e-json'],
+      ['sem documentId', JSON.stringify({ kind: 'x', revision: 3 })],
+      ['documentId número', JSON.stringify({ documentId: 42, revision: 3 })],
+      ['documentId nulo', JSON.stringify({ documentId: null, revision: 3 })],
+      ['JSON null', 'null'],
+      ['JSON número', '5'],
+      ['JSON array', '[]'],
+    ]
+    for (const [label, newValue] of values) {
+      tabOther.storage.setItem(STATE_KEY, newValue)
+      assert.doesNotThrow(() => tabA.deliver(), `o ouvinte de storage lançou exceção com newValue ${label}`)
+      await nextMacrotask()
+      assert.ok(locks.isHeld(ownMarker), `marcador próprio solto com newValue ${label} na chave v2`)
+    }
+  } finally {
+    restore()
+  }
+})
+
+test('REL-FIX-008 T8: documento diferente gravado em outra chave (v1 ou alheia) não solta o marcador próprio', async () => {
+  const restore = saveGlobals()
+  try {
+    const browser = new BrowserStorage()
+    const locks = new FakeLockManager()
+    const moduleA = await loadTabModule()
+    const tabA = new FakeTab(browser)
+    installTab(tabA, locks)
+    await moduleA.savePatient(patientA, 0) // A fica parada com o marcador X:1
+    const markers = commitMarkers(locks)
+    assert.equal(markers.length, 1, `pré-condição: esperado um marcador de A, há ${markers.length}`)
+    const ownMarker = markers[0]
+
+    const tabOther = new FakeTab(browser)
+    for (const key of ['vetdorim_free_patients', 'vetdorim_free_state_v1', 'chave-alheia']) {
+      tabOther.storage.setItem(key, JSON.stringify({ documentId: 'outro' }))
+      tabA.deliver()
+      await nextMacrotask()
+      assert.ok(locks.isHeld(ownMarker), `marcador próprio solto por evento da chave ${key}`)
+    }
+  } finally {
+    restore()
+  }
+})

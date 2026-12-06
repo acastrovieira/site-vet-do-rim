@@ -297,6 +297,22 @@ Executado pelo @dev (Dex) em 2026-12-06, modo YOLO, no worktree `local/b33` (bas
 
 **Não conferido:** CI do PR (AC11); se o GitHub Actions aceita as grafias N5, N7, N8; nenhuma variante rodada no CI.
 
+**Correções do gate do @qa (CONCERNS, 2026-12-06).** Evidências com prefixo `10-` em `/tmp/claude-0/s/414586641564/scratchpad/dev-b33/`.
+- **TEST-RF16-02 (COND-RF16-02), commit `72cd83e`, só comentário:** "Qualquer outra grafia literal" e as cinco linhas do limite do nome montado pelo parser (escape em aspas duplas, âncora e alias). Desvio do texto exato: no segundo escape escrevi `` `\u002d` `` onde o gate traz `` `-` `` (o hífen sozinho não é escape; a variante A3 do @qa, em `qa_mut_ci.py`, usa `\u002d`). Arquivo 66/66 nesse commit.
+- **TEST-RF16-03, commit `c2ffa39`:** o C5 em memória acha o passo real pelo passo que contém `upload-artifact` (`rastroStep`) e tira a linha `uses:` de onde ela estiver. Prova em arquivo: R1 (passo real do `e2e-public` com `uses:` antes de `if:`, YAML idêntico) 68/68; C5 em arquivo (passo real já em `- uses:`) 68/68; Q6 volta a VIVA (68/68), como no gate da REL-FIX-007.
+- **INFO-RF16-05, commit `c2ffa39`:** caso em memória sem o passo de upload, nos dois jobs; espera `ci.yml, job <id>: 0 passo(s) … e 0 ocorrência(s)` e "Conserto: devolva o passo de upload depois do resumo". Com a F11 do @qa (`uploads.length <= 1`): 66/68, os dois casos novos falham (a mensagem passa a ser "o upload precisa vir depois do passo de resumo"); arquivo restaurado com `git checkout --` (`10-f11.txt`).
+- **INFO-RF16-04, commit `c2ffa39`:** corpo do N4 em memória a 10 espaços. PyYAML 6.0.3: a forma antiga (8 espaços) dá "while parsing a block collection"; a nova é válida e vira um passo com `uses`, `if` e `with`. Continua 1 lido e 2 ocorrências, "reescreva".
+- **Arquivo isolado:** 68/68 (antes 66; +2, os casos de 0 passos).
+- **Mutações refeitas.** `10-mutacoes-ci.txt`, em cópia do `ci.yml`, restaurada com `git checkout --` depois de cada rodada, `git status` vazio no fim:
+  - as 19 da REL-FIX-007 continuam mortas (M10 com `0 passo(s) … e 0 ocorrência(s)`);
+  - Q3, Q4, Q5, Q11, Q13, Q14, Q16, Q17, Q19 e Q21 continuam mortas;
+  - N1 a N10, N12 e FP1 continuam mortas;
+  - Q20, C2, C3, C5, C6 e R1 ficam verdes;
+  - Q1, Q2, Q6 a Q10, Q12, Q15 e Q18 seguem vivas (fora do escopo).
+- **Mutações do conserto** (`10-mutacoes-conserto.txt`): as 10 mortas continuam mortas, e a F11 agora morre (2 testes). FM11 a FM14 continuam vivas, julgadas pelo @qa (INFO-RF16-06).
+- **Gate local:** lint verde; typecheck verde; `npm test` **1210/1210** (0 fail, 0 skipped; "Piso de cobertura: OK."); `check:migrations` PASS (45 arquivos).
+- Nota de processo: o `mutate_fix.py` restaura o arquivo de teste com `git checkout --`. Uma rodada feita antes de commitar as edições as descartou. Reapliquei as edições a partir do mesmo script e passei a commitar antes de mutar. As rodadas registradas acima são todas sobre os commits.
+
 ## QA Results
 
 **Gate: CONCERNS** (Quinn, @qa, 2026-12-06). Arquivo: `docs/qa/gates/REL-FIX-016-guardrail-do-upload-do-rastro-conta-o-passo-nas-duas-formas-de-escrever.yml`. Evidências e scripts próprios do @qa, fora do repositório: `/tmp/claude-0/s/414586641564/scratchpad/qa-b33/`. As evidências do @dev não foram reaproveitadas; tudo abaixo foi refeito.
@@ -315,7 +331,7 @@ Executado pelo @dev (Dex) em 2026-12-06, modo YOLO, no worktree `local/b33` (bas
 
 | Arquivo | Mudança |
 |---|---|
-| `web/tests/unit/guardrails/ci-workflows.test.ts` | `assertRastroUpload` recebe o bloco do job (parâmetro opcional), conta o upload nas duas formas e falha fechado pelas ocorrências de `upload-artifact`; mensagem do AC3; 34 testes em memória (N1 a N10, N12, FP1, C2, C3, C5, C6, nos dois jobs); item (vii) no comentário de limites |
+| `web/tests/unit/guardrails/ci-workflows.test.ts` | `assertRastroUpload` recebe o bloco do job (parâmetro opcional), conta o upload nas duas formas e falha fechado pelas ocorrências de `upload-artifact`; mensagem do AC3; 36 testes em memória (N1 a N10, N12, FP1, C2, C3, C5, C6 e 0 passos, nos dois jobs); C5 independente da ordem das chaves; N4 em YAML válido; item (vii) no comentário de limites, com o limite de escape, âncora e alias (gate do @qa) |
 | `docs/stories/REL-FIX-016.guardrail-do-upload-do-rastro-conta-o-passo-nas-duas-formas-de-escrever.md` | status, tarefas, Dev Agent Record, File List, Change Log |
 
 ## Registro do @sm
@@ -335,3 +351,4 @@ Executado pelo @dev (Dex) em 2026-12-06, modo YOLO, no worktree `local/b33` (bas
 | 2026-12-06 | 0.2 | Validação do @po: GO 8,5/10, status Ready; Q3, F14, F2, F15 e F16 reexecutadas (vivas); cegueira do `AC22` medida (linha B-51); D1 com trava "falha fechada", D2 teste em memória, D3 passo real aceito nas duas formas (contraria o @sm), D4 a D6; ACs, mutações, riscos e texto do plano ajustados | Pax (@po) |
 | 2026-12-06 | 0.3 | Implementada (TDD): vermelho 38/66 → verde 66/66 no arquivo; Q3, N1 a N10 e N12 mortas em memória e em cópia do `ci.yml`, 19 da REL-FIX-007 e 9 do @qa seguem mortas, controles verdes; `npm test` 1208/1208. Status: Ready for Review | Dex (@dev) |
 | 2026-12-06 | 0.4 | Gate do @qa: CONCERNS. TDD, mutações (19 + 9 mortas, Q3 morta, amostra da D4 morta, controles verdes) e gate local (1208/1208) refeitos. Burla deliberada por escape ou alias de YAML viva (TEST-RF16-01); item (vii) a corrigir antes do PR (TEST-RF16-02, COND-RF16-02); controle C5 frágil (TEST-RF16-03) | Quinn (@qa) |
+| 2026-12-06 | 0.5 | Correções do gate do @qa: TEST-RF16-02 (item (vii), só comentário), TEST-RF16-03 (C5 sem depender da ordem das chaves), INFO-RF16-05 (caso de 0 passos; mata a F11), INFO-RF16-04 (N4 em YAML válido); arquivo 68/68, `npm test` 1210/1210, mutações refeitas | Dex (@dev) |

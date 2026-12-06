@@ -2,9 +2,11 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   EXPORT_LAUDO_LIMIT,
+  PATIENT_LAUDO_WINDOW,
   exportSkippedEmptyMessage,
   exportSkippedNotice,
   exportTruncationNotice,
+  patientLaudosUnreadableNotice,
   sortExportItemsMostRecentFirst,
 } from '../../src/lib/lab/export-selection.ts'
 
@@ -61,5 +63,39 @@ test('LAB-FIX-003 AC5: mensagem do 404 quando tudo foi descartado, literal em si
   assert.equal(
     exportSkippedEmptyMessage(3),
     'Nenhum resultado pôde ser exportado: 3 laudos concluídos deste paciente não puderam ser lidos pelo sistema. Confira esses laudos na ficha do paciente.',
+  )
+})
+
+// LAB-FIX-005 (AC2): aviso na ficha do paciente; texto final decidido pelo @po (D5).
+test('LAB-FIX-005 AC2: a janela da ficha do paciente é de 50 laudos', () => {
+  assert.strictEqual(PATIENT_LAUDO_WINDOW, 50)
+})
+
+test('LAB-FIX-005 AC2: sem laudo ilegível não há aviso na ficha', () => {
+  assert.strictEqual(patientLaudosUnreadableNotice(0, 50), null)
+  assert.strictEqual(patientLaudosUnreadableNotice(-1, 50), null)
+})
+
+test('LAB-FIX-005 AC2: aviso da ficha no singular e no plural, com a janela vinda do parâmetro', () => {
+  assert.strictEqual(
+    patientLaudosUnreadableNotice(1, 50),
+    'Atenção: entre os 50 laudos mais recentes deste paciente, 1 laudo concluído não pôde ser lido pelo sistema. Os valores desse laudo não aparecem na tabela de evolução nem nos arquivos CSV e Excel. Isso não significa que o exame não existe: confira esse laudo antes de usar os dados.',
+  )
+  assert.strictEqual(
+    patientLaudosUnreadableNotice(2, 50),
+    'Atenção: entre os 50 laudos mais recentes deste paciente, 2 laudos concluídos não puderam ser lidos pelo sistema. Os valores desses laudos não aparecem na tabela de evolução nem nos arquivos CSV e Excel. Isso não significa que os exames não existem: confira esses laudos antes de usar os dados.',
+  )
+  assert.strictEqual(
+    patientLaudosUnreadableNotice(3, 50),
+    'Atenção: entre os 50 laudos mais recentes deste paciente, 3 laudos concluídos não puderam ser lidos pelo sistema. Os valores desses laudos não aparecem na tabela de evolução nem nos arquivos CSV e Excel. Isso não significa que os exames não existem: confira esses laudos antes de usar os dados.',
+  )
+  assert.strictEqual(
+    patientLaudosUnreadableNotice(1, 7),
+    'Atenção: entre os 7 laudos mais recentes deste paciente, 1 laudo concluído não pôde ser lido pelo sistema. Os valores desse laudo não aparecem na tabela de evolução nem nos arquivos CSV e Excel. Isso não significa que o exame não existe: confira esse laudo antes de usar os dados.',
+  )
+  // TEST-LF5-01 (gate do @qa): a janela também entra no texto plural.
+  assert.strictEqual(
+    patientLaudosUnreadableNotice(2, 7),
+    'Atenção: entre os 7 laudos mais recentes deste paciente, 2 laudos concluídos não puderam ser lidos pelo sistema. Os valores desses laudos não aparecem na tabela de evolução nem nos arquivos CSV e Excel. Isso não significa que os exames não existem: confira esses laudos antes de usar os dados.',
   )
 })

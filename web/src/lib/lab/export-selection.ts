@@ -45,6 +45,22 @@ export function exportSkippedNotice(skipped: number): string | null {
   return `AVISO: arquivo incompleto. ${skipped} laudos concluídos deste paciente não puderam ser lidos pelo sistema e ficaram fora deste arquivo. A ausência de valores aqui não significa que o exame não existe: confira esses laudos na ficha do paciente antes de usar este arquivo.`
 }
 
+/** LAB-FIX-005: janela de laudos carregados na ficha do paciente (`.limit` da consulta). */
+export const PATIENT_LAUDO_WINDOW = 50
+
+/**
+ * Aviso da ficha do paciente quando, entre os `window` laudos mais recentes,
+ * há laudo concluído que não pôde ser lido, ou null sem nenhum (LAB-FIX-005,
+ * AC2). Texto decidido pelo @po (D5); só a contagem, sem PII.
+ */
+export function patientLaudosUnreadableNotice(count: number, window: number): string | null {
+  if (count <= 0) return null
+  if (count === 1) {
+    return `Atenção: entre os ${window} laudos mais recentes deste paciente, 1 laudo concluído não pôde ser lido pelo sistema. Os valores desse laudo não aparecem na tabela de evolução nem nos arquivos CSV e Excel. Isso não significa que o exame não existe: confira esse laudo antes de usar os dados.`
+  }
+  return `Atenção: entre os ${window} laudos mais recentes deste paciente, ${count} laudos concluídos não puderam ser lidos pelo sistema. Os valores desses laudos não aparecem na tabela de evolução nem nos arquivos CSV e Excel. Isso não significa que os exames não existem: confira esses laudos antes de usar os dados.`
+}
+
 /**
  * Mensagem do 404 quando nada sobrou para exportar porque todos os laudos
  * lidos foram descartados, ou null sem descarte (LAB-FIX-003, D3).

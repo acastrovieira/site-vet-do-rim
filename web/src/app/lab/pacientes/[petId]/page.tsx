@@ -4,8 +4,10 @@ import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
 import { TutorPetActions } from '@/app/lab/tutores/[id]/TutorPetActions'
 import { LabEvolutionTable } from '@/components/lab/LabEvolutionTable'
+import { LaudoIlegivelAviso } from '@/components/lab/LaudoIlegivelAviso'
 import { ManualExamForm } from '@/components/lab/ManualExamForm'
-import { isLaudoInEvolution, type ResultadoIA } from '@/lib/lab/transform-laudo-data'
+import { excludeUnreadableLaudos, isLaudoInEvolution, type ResultadoIA } from '@/lib/lab/transform-laudo-data'
+import { PATIENT_LAUDO_WINDOW } from '@/lib/lab/export-selection'
 import { formatIdadePaciente, formatPesoKg } from '@/lib/forms/paciente-form'
 import { isUuid } from '@/lib/identifiers'
 import {
@@ -157,7 +159,7 @@ export default async function PacienteDetailPage({ params }: Props) {
     .eq('pet_id', petId)
     .order('created_at', { ascending: false })
     .order('id', { ascending: false })
-    .limit(50)
+    .limit(PATIENT_LAUDO_WINDOW)
   if (activeClinic?.clinicId) {
     laudosQuery = laudosQuery.eq('clinic_id', activeClinic.clinicId)
   }
@@ -305,6 +307,8 @@ export default async function PacienteDetailPage({ params }: Props) {
           </Link>
         </div>
 
+        <LaudoIlegivelAviso laudos={laudos ?? []} window={PATIENT_LAUDO_WINDOW} />
+
         {!laudos || laudos.length === 0 ? (
           <div className="bg-white dark:bg-white/5 rounded-2xl border border-slate-100 dark:border-white/10 p-10 text-center">
             <FlaskConical className="h-10 w-10 mx-auto mb-3 text-slate-200" strokeWidth={1.5} />
@@ -381,7 +385,7 @@ export default async function PacienteDetailPage({ params }: Props) {
             </div>
           </div>
           <LabEvolutionTable
-            laudos={laudos.map((l) => ({
+            laudos={excludeUnreadableLaudos(laudos).map((l) => ({
               id: l.id,
               created_at: l.created_at,
               resultado_ia: l.resultado_ia,

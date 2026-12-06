@@ -147,6 +147,28 @@ export function isLaudoInEvolution(laudo: Pick<LaudoRow, 'status' | 'resultado_i
   return laudo.status === EVOLUTION_LAUDO_STATUS && Boolean(laudo.resultado_ia)
 }
 
+/**
+ * LAB-FIX-005 (AC1): laudo concluído cujo `resultado_ia` não passa em
+ * `isStoredResultadoIA` (o mesmo critério do descarte na exportação). Predicado
+ * único da contagem do aviso na ficha e do filtro da tabela evolutiva.
+ */
+export function isUnreadableConcluidoLaudo(laudo: { status: string; resultado_ia: unknown }): boolean {
+  return laudo.status === EVOLUTION_LAUDO_STATUS && !isStoredResultadoIA(laudo.resultado_ia)
+}
+
+export function countUnreadableLaudos(laudos: ReadonlyArray<{ status: string; resultado_ia: unknown }>): number {
+  return laudos.filter(isUnreadableConcluidoLaudo).length
+}
+
+/**
+ * LAB-FIX-005 (AC5): mesma lista, na mesma ordem, sem os laudos de
+ * `isUnreadableConcluidoLaudo`, para que um laudo ilegível não derrube a
+ * tabela evolutiva. Os demais status passam intactos.
+ */
+export function excludeUnreadableLaudos<T extends { status: string; resultado_ia: unknown }>(laudos: readonly T[]): T[] {
+  return laudos.filter((laudo) => !isUnreadableConcluidoLaudo(laudo))
+}
+
 export type LaudoDateSource = 'collection' | 'upload' | 'unavailable'
 
 export interface LaudoChronology {

@@ -519,18 +519,41 @@ test('GET /api/lab/export: falha do banco nos laudos → 500 sem detalhe interno
   assertLogsClean(['Pet Sintetico'])
 })
 
-test('GET /api/lab/export [ACHADO-1]: falha do banco ao ler o pet vira 404 "Pet não encontrado" (esperado: 5xx)', async () => {
-  // Comportamento atual fixado, NÃO o desejado: a rota ignora `error` da
-  // consulta de `pets` e responde como se o paciente não existisse. Estratégia
-  // §4.1 (7): falha do banco → 5xx sem detalhe. Ver relatório da Onda 2.
+const EXPORT_PET_LOOKUP_FAILED = {
+  ok: false,
+  error: 'Não foi possível consultar o paciente. Tente novamente em instantes.',
+  code: 'LOOKUP_FAILED',
+}
+
+test('GET /api/lab/export [ACHADO-1, REL-FIX-011]: falha do banco ao ler o pet → 503 LOOKUP_FAILED sem consultar laudos; log só com o código', async () => {
+  // Antes da REL-FIX-011 o `error` da consulta de `pets` era descartado e a
+  // falha virava 404 "Pet não encontrado", sem log (REL-002).
   const ctx = setupClinical({ tables: exportTables(), tableErrors: { pets: sentinelError() } })
   const response = await doExport()
-  assert.equal(response.status, 404)
+  assert.equal(response.status, 503)
+  assert.equal(response.headers.get('content-disposition'), null)
   const text = await response.text()
-  assert.deepEqual(JSON.parse(text), { error: 'Pet não encontrado.' })
+  assert.deepEqual(JSON.parse(text), EXPORT_PET_LOOKUP_FAILED)
   assertNoInternalDetail(text)
   assert.equal(ctx.user.fromCalls('laudos_pdf').length, 0)
-  assert.equal(logs.length, 0, 'a falha nem é registrada em log')
+  assertLogsClean(['Pet Sintetico', 'Tutor Sintetico', IDS.petA, IDS.tutorA, IDS.laudoA])
+  assert.deepEqual(logs, [
+    `error ${JSON.stringify(['[Export] pet_lookup_failed', { code: 'XX000' }])}`,
+  ], 'exatamente uma linha de log, só com o código')
+})
+
+test('GET /api/lab/export [REL-FIX-011 AC5b]: falha do pet sem código (rede) → mesmo 503; log com code UNKNOWN', async () => {
+  const ctx = setupClinical({ tables: exportTables(), tableErrors: { pets: sentinelError('') } })
+  const response = await doExport()
+  assert.equal(response.status, 503)
+  const text = await response.text()
+  assert.deepEqual(JSON.parse(text), EXPORT_PET_LOOKUP_FAILED)
+  assertNoInternalDetail(text)
+  assert.equal(ctx.user.fromCalls('laudos_pdf').length, 0)
+  assertLogsClean(['Pet Sintetico', IDS.petA])
+  assert.deepEqual(logs, [
+    `error ${JSON.stringify(['[Export] pet_lookup_failed', { code: 'UNKNOWN' }])}`,
+  ], 'código vazio vira UNKNOWN')
 })
 
 // ===========================================================================

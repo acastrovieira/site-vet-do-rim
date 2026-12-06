@@ -366,6 +366,25 @@ Script: `/tmp/claude-0/s/414586641564/scratchpad/dev-b44/mutate.mjs` (substitui�
 - `[AUTO-DECISION]` Números de `storage.ts` lidos do lcov, relatório intocado → o relatório não os imprime e imprimir mudaria `porArquivo`/piso (reason: escopo).
 - Não conferido: execução de qualquer teste da story (rascunho); 6 execuções; CI; mecanismo do Node; se a chave de ramo proposta identifica o mesmo ramo em todos os casos. Nenhum código de produção ou de teste foi escrito.
 
+## QA Results
+
+### Gate do @qa (Quinn), 2026-12-06: CONCERNS
+
+Arquivo: `docs/qa/gates/REL-FIX-013-piso-de-cobertura-junta-os-registros-repetidos-do-mesmo-arquivo-no-lcov.yml`. Revisão de `49506ed..4de221a`. Evidências fora do repositório em `/tmp/claude-0/s/414586641564/scratchpad/qa-b44/`.
+
+- **ACs:** AC1 a AC5 e AC7 a AC11 atendidas, reconferidas por execução própria. A AC6 está atendida localmente; a linha do CI (Node 22.18.0) fica como condição cnd-1, sem reprovar. O desvio 1 do @dev (AC2 com 3 registros em 6 ordens mais 4 registros em 24 ordens) cobre a intenção da AC. A contagem de `DA` distintas (desvio 2) é coerente com a D1.
+- **Código:** `parseLcov` faz a regra B e nada além. A ordem não importa por construção: `pickLargestHit` só troca com `H` maior, ou com `H` igual e `F` maior. O registro único vale pelos totais. Só imports `node:`.
+- **Diff:** só 3 arquivos. `coverage-floor.json`, `lab-free-cache-entre-abas.test.ts`, `frontend-safety.test.ts`, `check-coverage-floor.mjs` e `run-unit-tests.mjs` sem diff. O teste só recebe inserções (+164/−0).
+- **Vermelho e verde:** com o `coverage-floor.mjs` de `49506ed`, 13/17, e reprovam AC1, AC2, AC3 e AC8 pelo motivo certo. Com o entregue, 17/17. `git status` vazio depois.
+- **Mutações do @qa (16):** 9 mortas e 3 vivas equivalentes (`>=` no desempate de `F`; soma em vez de máximo na união; `DA` estrito, sem efeito no dado do Node). Uma viva fica fora do escopo (registro sem `end_of_record`, comportamento anterior). Três vivas têm achado: comparar `H` como texto passa nos testes e, no lcov real, troca os ramos de `storage.ts` de 171/145 para 128/82 (TEST-RF13-01, low); recusar só sem `DA`, ou só com `DA` < `LF`, passa nos testes (TEST-RF13-02, low). Nenhuma das duas bloqueia: o código entregue está certo nos dois casos.
+- **Ordem com dado real:** 12 lcov do @po e do @dev × 202 ordens e 4 lcov do @qa × 52 ordens (registros e linhas `DA` embaralhados) dão **um único resultado**: `storage.ts` 748/705, 69/51, 171/145; `src/lib/**` 94,03 / 93,21 / 93,96. A variante intermediária que o @po achou (BRH 55/56) aparece em 3 de 16 lcov e não muda nada. Conclusão: a regra **elimina** a oscilação nos dados disponíveis, mas em princípio só a **reduz**. A folga de funções entre os dois primeiros registros é de 1 (69/51 contra 71/50). Se ela virar, `src/lib/**` vai a 93,82 ou 93,56, ainda acima de 92 (RISK-RF13-03, low, para a medição da B-45).
+- **4 execuções de `npm test`:** as 4 com exit 0 e 1130/1130. `src/lib/**` 83/89 · 94.03% · 93.21% · 93.96% e `storage.ts` 748/705 · 69/51 · 171/145 nas 4, iguais aos do @dev. O parser antigo teria dado o valor baixo (92,40 / 92,33 / 92,40) nas 4.
+- **Inflação:** a folga contra 90/90/92 passa de 2,40/2,33/0,40 (antigo baixo) ou 3,22/3,21/1,82 (antigo alto) para 4,03/3,21/1,96. Linha nunca executada continua descoberta (43 de 748 em `storage.ts`). Funções e ramos são os de uma instância, então uma função executada só em outra instância não conta (a regra subconta). Nenhum código não testado deixa de ser visto.
+- **Gates:** lint 0, typecheck 0, `npm test` 1130/1130 (4×), `check:migrations` PASS (45). A CLI com lcov de recusa sai com 1 e mostra o caminho relativo.
+- **Segurança e escopo:** nada do app, banco, migration ou workflow muda; só o script de verificação e o teste.
+- **Não executado:** CI do PR, 6 execuções próprias (foram 4), reaplicação uma a uma das 14 mutações do @dev, causa da variante intra-instância, `check:predeploy`, build, E2E, CodeRabbit (só WSL).
+- **Status:** o @qa não mudou o Status nem os checkboxes. Recomenda Done depois do merge, com a cnd-1 registrada.
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |

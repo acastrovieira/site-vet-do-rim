@@ -1,0 +1,306 @@
+schema: 1
+storyId: REL-FIX-013
+story: 'REL-FIX-013'
+title: 'O piso de cobertura de src/lib/** junta os registros repetidos do mesmo arquivo no lcov (item B-44)'
+verdict: CONCERNS
+gate: CONCERNS
+scope: technical
+iteration: 1
+status_reason: >-
+  As ACs 1 a 5 e 7 a 11 estão atendidas, e o @qa as reconferiu por execução própria. A AC6 está atendida localmente;
+  falta a linha do CI, registrada como condição. O código faz o que a regra B da story pede e nada além: linhas pela
+  união de DA, funções e ramos pelo par de maior H (empate pelo maior F), escolhidos à parte, e recusa de registro
+  repetido com DA diferente de LF. O registro único continua valendo pelos totais. Com o coverage-floor.mjs da base
+  49506ed, 4 dos 17 testes reprovam pelo motivo certo (AC1, AC2, AC3 e AC8); com o entregue, 17/17. Embaralhando
+  202 vezes a ordem dos registros de cada um dos 12 lcov do @po e do @dev, e 52 vezes cada um dos 4 do @qa, sai um
+  único resultado: storage.ts 748/705, 69/51, 171/145; src/lib/** 94,03 / 93,21 / 93,96. As 4 execuções de npm test
+  do @qa dão esses mesmos números, iguais aos do @dev. lint 0, typecheck 0, npm test 1130/1130, check:migrations PASS.
+  O resultado é CONCERNS, e não PASS, por dois achados low e não bloqueantes nos testes: TEST-RF13-01 (comparação de
+  H como texto sobrevive, e no dado real ela troca os ramos de storage.ts de 171/145 para 128/82) e TEST-RF13-02 (a
+  recusa só é testada com zero linhas DA, e duas formas mais estreitas da recusa sobrevivem). Há ainda um risco
+  residual medido (RISK-RF13-03: as funções têm folga de 1 entre os dois primeiros registros) e uma observação info.
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-06T19:08:27Z'
+base: 49506ed
+head: 4de221a
+branch: 'local/b44 (sem push, sem PR)'
+commits_reviewed: >-
+  d11b862 (testes vermelhos), a60c16e (correção em web/scripts/lib/coverage-floor.mjs), 4de221a (story: Medições, Dev
+  Agent Record, File List, InReview). 49506ed (validação do @po) é a base do diff.
+story_status_transition: >-
+  [AUTO-DECISION] A story está InReview. A missão limita o @qa à seção QA Results, então o @qa NÃO mudou o Status, os
+  checkboxes nem o Change Log. Recomendação ao orquestrador: Done depois do merge, com a linha do CI registrada (AC6).
+
+gates_rerun_by_qa:
+  lint: 'npm run lint (raiz do worktree): exit 0, sem aviso nem erro.'
+  typecheck: 'npm run typecheck (raiz): exit 0.'
+  test: >-
+    npm test (raiz), 4 execuções seguidas, todas com exit 0, tests 1130, pass 1130, fail 0 e "Piso de cobertura: OK.".
+    Cada execução levou de 15 a 16 s.
+  check_migrations: 'npm run check:migrations: exit 0, "Migration integrity PASS: 45 active file(s)".'
+  arquivo: >-
+    Em web/, node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --test
+    tests/unit/coverage-floor.test.ts: 17/17.
+  cli_recusa: >-
+    lcov próprio do @qa com dois registros de src/lib/a.ts, o segundo sem DA e com LF:3. Em web/, node
+    scripts/check-coverage-floor.mjs --lcov <recusa.info> sai com exit 1, e a mensagem é "Error: lcov: src/lib/a.ts tem
+    registros repetidos e um deles traz 0 linhas DA para LF 3; não dá para juntar as linhas". Só o caminho relativo,
+    sem conteúdo.
+  git_status_final: >-
+    Vazio depois do vermelho e verde, das 16 mutações e dos gates. As mutações foram restauradas pelo script no finally,
+    e o arquivo foi conferido com git status. O npm test gera só arquivos ignorados pelo git.
+
+diff_scope:
+  arquivos: >-
+    git diff --name-only 49506ed traz só 3 arquivos: a story, web/scripts/lib/coverage-floor.mjs (+49/-3) e
+    web/tests/unit/coverage-floor.test.ts (+164/-0, só inserções, depois do teste "AC3: tests/coverage-floor.json é
+    válido"; os 12 testes antigos e o helper record() ficam sem edição).
+  intocados: >-
+    git diff --stat 49506ed -- web/tests/coverage-floor.json web/tests/unit/lab-free-cache-entre-abas.test.ts
+    web/tests/unit/frontend-safety.test.ts web/scripts/check-coverage-floor.mjs web/scripts/run-unit-tests.mjs: vazio.
+    Nada em src/, supabase/, .github/, docs/STATUS.md nem no plano.
+  dependencias: 'coverage-floor.mjs continua importando só node:fs, node:path e node:util.'
+
+code_review:
+  leitura: >-
+    Leitura linha a linha de coverage-floor.mjs. parseLcov agrupa os registros por caminho relativo e guarda, por
+    registro, um Map linha → acerto com as linhas DA, fora do objeto devolvido. A regex /^DA:(\d+),(\d+)/ aceita sufixo
+    (",hash"). Dentro do registro, uma linha repetida fica com o maior acerto e conta uma vez. Grupo com um registro
+    devolve o próprio registro, pelos totais (AC5). Grupo com mais de um passa por mergeRepeatedRecords, que: (1) recusa
+    com Error se algum registro tem lines.size diferente do próprio LF (D1); (2) faz a união com o máximo do acerto, e
+    LF é o tamanho da união; (3) conta em LH as linhas com acerto > 0; (4) escolhe, por pickLargestHit, (FNF, FNH) e, à
+    parte, (BRF, BRH) com H > H ou (H igual e F > F). FN, FNDA e BRDA não são lidos. O formato devolvido segue {file,
+    LF, LH, BRF, BRH, FNF, FNH}. Não há nada além do que a story pede.
+  ordem: >-
+    pickLargestHit parte de group[0] e troca só com H estritamente maior, ou com H igual e F estritamente maior. Dois
+    pares empatados em H e F são o mesmo par, então o resultado não depende da ordem (confirmado pelo embaralhamento e
+    pela mutação Q2b, equivalente).
+  mensagem: 'A mensagem de recusa traz o caminho relativo e duas contagens, sem PII nem conteúdo de arquivo. O teste da AC8 confere que o webRoot absoluto não aparece.'
+
+red_green:
+  metodo: >-
+    O @qa gravou git show 49506ed:web/scripts/lib/coverage-floor.mjs por cima do arquivo do worktree, rodou o arquivo
+    de teste, restaurou com git checkout e rodou de novo (git status vazio depois).
+  vermelho: >-
+    exit 1; tests 17, pass 13, fail 4. As que reprovam são AC1 (deepEqual: LH 3 em vez de 5, porque fica o último
+    registro), AC2 (FNF/FNH 3/3 em vez de 8/4 e LH 2 em vez de 4), AC3 (FNF/FNH 2/2 em vez de 10/5) e AC8 ("Missing
+    expected exception."). A AC5 passa antes, como esperado (regressão). Bate com o AC4 do Dev Agent Record.
+  verde: 'Com o entregue: exit 0, 17/17.'
+
+mutations:
+  harness: >-
+    Script próprio do @qa (qa-b44/mutate.mjs no rascunho da sessão, fora do repositório). Cada mutação é uma
+    substituição exata em coverage-floor.mjs, seguida da suíte do verificador, e o original é restaurado no finally.
+    As 14 do @dev (AC11) não foram repetidas uma a uma: Q2, Q9, Q10, Q11 e Q14 as cruzam, e as demais são novas.
+  qa:
+    - { id: Q1, mutacao: 'H e F comparados como texto em pickLargestHit', resultado: 'VIVA', classe: 'achado TEST-RF13-01: no lcov real troca os ramos de storage.ts de 171/145 para 128/82 ("82" > "145" como texto)' }
+    - { id: Q1b, mutacao: 'só H comparado como texto', resultado: 'VIVA', classe: 'achado TEST-RF13-01' }
+    - { id: Q2, mutacao: '>= no lugar de > na comparação de H', resultado: 'morta (AC2, AC3)', classe: 'não é equivalente: com H igual, um registro posterior de F menor tomaria o lugar; a ordem passaria a importar' }
+    - { id: Q2b, mutacao: '>= no desempate por F', resultado: 'VIVA', classe: 'equivalente: H e F iguais dão o mesmo par' }
+    - { id: Q3, mutacao: 'acerto 0 conta como executado (hits >= 0)', resultado: 'morta (AC1, AC2, AC3, AC8)', classe: 'correto' }
+    - { id: Q4, mutacao: 'soma dos acertos na união em vez do máximo', resultado: 'VIVA', classe: 'equivalente (D5: soma e máximo dão o mesmo LH para acerto > 0)' }
+    - { id: Q5, mutacao: 'DA estrito (^DA:n,n$), recusando o sufixo ,hash', resultado: 'VIVA', classe: 'equivalente no dado do Node: 0 linhas DA com 3 campos nos 16 lcov; o código entregue aceita o sufixo (borda conferida: DA:1,1,abc conta)' }
+    - { id: Q6, mutacao: 'recusa só quando o registro não tem DA (lines.size === 0 && LF > 0)', resultado: 'VIVA', classe: 'achado TEST-RF13-02' }
+    - { id: Q7, mutacao: 'recusa só quando DA < LF (DA a mais passa)', resultado: 'VIVA', classe: 'achado TEST-RF13-02' }
+    - { id: Q8, mutacao: 'recusa só no primeiro registro do grupo', resultado: 'morta (AC8, ordem invertida)', classe: 'correto' }
+    - { id: Q9, mutacao: 'LF do primeiro registro em vez da união', resultado: 'morta (AC8, segundo caso)', classe: 'correto' }
+    - { id: Q10, mutacao: 'LF = maior LF entre os registros', resultado: 'morta (AC8, segundo caso)', classe: 'correto' }
+    - { id: Q11, mutacao: 'DA de mesma linha contada duas vezes no registro', resultado: 'morta (AC2, AC8)', classe: 'correto' }
+    - { id: Q12, mutacao: 'Map de DA não reiniciado a cada SF', resultado: 'morta (AC8)', classe: 'correto' }
+    - { id: Q13, mutacao: 'registro sem end_of_record no fim do arquivo também entra', resultado: 'VIVA', classe: 'fora do escopo: comportamento anterior (descarta) mantido; INFO-RF13-04' }
+    - { id: Q14, mutacao: 'ramos tirados do par de funções', resultado: 'morta (AC2, AC3)', classe: 'correto (= M8 do @dev)' }
+  resumo: >-
+    16 mutações: 9 mortas, 3 vivas equivalentes (Q2b, Q4, Q5), 1 viva fora do escopo (Q13) e 3 vivas com achado (Q1 e
+    Q1b → TEST-RF13-01; Q6 e Q7 → TEST-RF13-02).
+  bordas_executadas: >-
+    Com o código entregue (qa-b44/bordas.mjs): (a) DA:n,h,hash é lido normalmente. (b) Um registro com BRF 0 e outro
+    com BRF 4 e BRH 0: H empata em 0 e vence o maior F, saindo 4/0 (conservador). (c) Arquivo repetido em que um
+    registro é o único com LF 0 (sem DA): não é recusado (0 = 0) e não contribui para a união; sai LF 3, LH 1. (d)
+    Conjuntos de DA diferentes ({1,2} e {3,4}): LF 4 = tamanho da união. A story aceita isso (D1), e é coerente: conta
+    toda linha que alguma instância declarou. (e) DA a mais que LF num registro repetido: recusa. (f) CRLF: lido. (g)
+    SF absoluto e SF relativo do mesmo arquivo: viram uma chave só e são juntados. (h) SF com "./" ou com "\" não se
+    juntam a "src/a.ts": ficam como chaves separadas, comportamento anterior de toPosix (INFO-RF13-04). (i) Último
+    registro sem end_of_record: descartado em silêncio, comportamento anterior (INFO-RF13-04).
+
+order_independence_real_data:
+  metodo: >-
+    Script próprio do @qa (qa-b44/embaralha.mjs, fora do repositório, semente fixa). Para cada lcov, o script embaralha
+    a ordem de todos os registros N vezes, com as linhas DA também embaralhadas em cerca de metade dos registros, e
+    ainda testa a ordem invertida. Em cada ordem roda parseLcov e evaluateCoverage com tests/coverage-floor.json real.
+    Também mede o parser antigo (49506ed) no lcov original.
+  por_lcov:
+    - { lcov: 'po-b44/lcov1', ordens: 202, distintos: 1, novo: '748/705 69/51 171/145; 94.03/93.21/93.96', antigo: '748/595 69/50 171/145; 93.22/93.21/93.82', multiconjunto_49: 'A' }
+    - { lcov: 'po-b44/lcov2', ordens: 202, distintos: 1, novo: '748/705 69/51 171/145; 94.03/93.21/93.96', antigo: '748/484 65/36 88/38; 92.40/92.33/92.40', multiconjunto_49: 'A' }
+    - { lcov: 'po-b44/lcov3', ordens: 202, distintos: 1, novo: '748/705 69/51 171/145; 94.03/93.21/93.96', antigo: '748/595 69/50 171/145; 93.22/93.21/93.82', multiconjunto_49: 'B' }
+    - { lcov: 'po-b44/lcov4', ordens: 202, distintos: 1, novo: '748/705 69/51 171/145; 94.03/93.21/93.96', antigo: '748/484 65/36 88/38; 92.40/92.33/92.40', multiconjunto_49: 'A' }
+    - { lcov: 'po-b44/lcov5', ordens: 202, distintos: 1, novo: '748/705 69/51 171/145; 94.03/93.21/93.96', antigo: '748/484 65/36 88/38; 92.40/92.33/92.40', multiconjunto_49: 'A' }
+    - { lcov: 'po-b44/lcov6', ordens: 202, distintos: 1, novo: '748/705 69/51 171/145; 94.03/93.21/93.96', antigo: '748/595 69/50 171/145; 93.22/93.21/93.82', multiconjunto_49: 'B' }
+    - { lcov: 'dev-b44/lcov1', ordens: 202, distintos: 1, novo: '748/705 69/51 171/145; 94.03/93.21/93.96', antigo: '748/595 69/50 171/145; 93.22/93.21/93.82', multiconjunto_49: 'A' }
+    - { lcov: 'dev-b44/lcov2', ordens: 202, distintos: 1, novo: '748/705 69/51 171/145; 94.03/93.21/93.96', antigo: '748/484 65/36 88/38; 92.40/92.33/92.40', multiconjunto_49: 'A' }
+    - { lcov: 'dev-b44/lcov3', ordens: 202, distintos: 1, novo: '748/705 69/51 171/145; 94.03/93.21/93.96', antigo: '748/595 69/50 171/145; 93.22/93.21/93.82', multiconjunto_49: 'A' }
+    - { lcov: 'dev-b44/lcov4', ordens: 202, distintos: 1, novo: '748/705 69/51 171/145; 94.03/93.21/93.96', antigo: '748/595 69/50 171/145; 93.22/93.21/93.82', multiconjunto_49: 'A' }
+    - { lcov: 'dev-b44/lcov5', ordens: 202, distintos: 1, novo: '748/705 69/51 171/145; 94.03/93.21/93.96', antigo: '748/484 65/36 88/38; 92.40/92.33/92.40', multiconjunto_49: 'A' }
+    - { lcov: 'dev-b44/lcov6', ordens: 202, distintos: 1, novo: '748/705 69/51 171/145; 94.03/93.21/93.96', antigo: '748/595 69/50 171/145; 93.22/93.21/93.82', multiconjunto_49: 'A' }
+    - { lcov: 'qa-b44/lcov1', ordens: 52, distintos: 1, novo: '748/705 69/51 171/145; 94.03/93.21/93.96', antigo: '748/484 65/36 88/38; 92.40/92.33/92.40', multiconjunto_49: 'A' }
+    - { lcov: 'qa-b44/lcov2', ordens: 52, distintos: 1, novo: '748/705 69/51 171/145; 94.03/93.21/93.96', antigo: '748/484 65/36 88/38; 92.40/92.33/92.40', multiconjunto_49: 'A' }
+    - { lcov: 'qa-b44/lcov3', ordens: 52, distintos: 1, novo: '748/705 69/51 171/145; 94.03/93.21/93.96', antigo: '748/484 65/36 88/38; 92.40/92.33/92.40', multiconjunto_49: 'A' }
+    - { lcov: 'qa-b44/lcov4', ordens: 52, distintos: 1, novo: '748/705 69/51 171/145; 94.03/93.21/93.96', antigo: '748/484 65/36 88/38; 92.40/92.33/92.40', multiconjunto_49: 'B' }
+  multiconjunto: >-
+    A e B são os dois multiconjuntos ordenados dos totais LF/LH/FNF/FNH/BRF/BRH dos 49 registros de storage.ts. B é a
+    variante que o @po registrou: um registro intermediário com BRH 55 no lugar de 56. B aparece em 3 de 16 lcov
+    (po 3 e 6, qa 4) e em nenhum dos 6 do @dev.
+  conclusao: >-
+    Nos 16 lcov disponíveis, a regra ELIMINA a oscilação: um só resultado em todas as ordens e em todos os lcov,
+    inclusive nos 3 com a variante B. Em princípio, porém, ela só REDUZ a oscilação. A ordem deixa de importar
+    (garantido pelo código), mas a variação dentro de uma instância continua possível. Ela não pesa hoje porque cai num
+    registro que não é o escolhido. Os três primeiros por FNH são 69/51, 71/50 e 69/50 (folga de 1). Os três primeiros
+    por BRH são 171/145, 128/82 e 122/77 (folga de 63). Ver RISK-RF13-03.
+  formato_real: >-
+    Nos 16 lcov, os 161 registros de cada um terminam em end_of_record. SF é relativo e com "/", sem "\". Nenhuma
+    linha DA tem 3 campos ou acerto negativo, nenhum BRDA termina em "-", nenhuma linha DA se repete dentro de um
+    registro e o número de DA bate com LF em todos os registros. A recusa nunca dispara no dado real, e contar DA
+    distintas é o mesmo que contar linhas DA.
+
+six_runs_qa:
+  - { execucao: 1, exit: 0, testes: '1130/1130', src_lib: '83/89 · 94.03% · 93.21% · 93.96%', storage: '748/705 · 69/51 · 171/145' }
+  - { execucao: 2, exit: 0, testes: '1130/1130', src_lib: '83/89 · 94.03% · 93.21% · 93.96%', storage: '748/705 · 69/51 · 171/145' }
+  - { execucao: 3, exit: 0, testes: '1130/1130', src_lib: '83/89 · 94.03% · 93.21% · 93.96%', storage: '748/705 · 69/51 · 171/145' }
+  - { execucao: 4, exit: 0, testes: '1130/1130', src_lib: '83/89 · 94.03% · 93.21% · 93.96%', storage: '748/705 · 69/51 · 171/145' }
+six_runs_nota: >-
+  São 4 execuções do @qa, não 6 (a missão pediu pelo menos 4). Os números são iguais aos do @dev (94.03 / 93.21 /
+  93.96; 748/705, 69/51, 171/145) e ao valor de referência do @po. storage.ts foi lido do coverage/lcov.info de cada
+  execução com o parseLcov entregue (qa-b44/q1real.mjs). O parser antigo teria dado o valor BAIXO nas 4 (92.40 /
+  92.33 / 92.40), o que mostra a oscilação que a story corrige.
+
+inflation_check:
+  folga_contra_piso_90_90_92:
+    antigo_valor_baixo: '92.40 / 92.33 / 92.40 → folga 2.40 / 2.33 / 0.40'
+    antigo_valor_alto: '93.22 / 93.21 / 93.82 → folga 3.22 / 3.21 / 1.82'
+    regra_nova: '94.03 / 93.21 / 93.96 → folga 4.03 / 3.21 / 1.96'
+  leitura: >-
+    Contra o valor alto antigo, a regra sobe 0,81 em linhas, 0 em ramos e 0,14 em funções. Linhas: a união conta como
+    executada só a linha que alguma instância executou. As 43 linhas de storage.ts que nenhuma instância executou
+    (748 − 705) continuam descobertas, e linha com acerto 0 em todos os registros continua não executada (AC1, mutação
+    Q3 morta). Funções e ramos: vale o par que o Node escreveu numa instância, sem recalcular, e nada sai de fora do
+    que uma instância mediu. Função executada só em outra instância NÃO conta: a regra subconta, do lado do piso.
+    Função nunca executada continua não executada no denominador do registro escolhido (FNF 69), mas uma função que
+    essa instância nem listou (o FNF vai de 61 a 71) fica fora do denominador. Essa é a mesma limitação de qualquer
+    registro único do Node, não é nova. Conclusão: a regra não infla; nenhum código não testado deixa de ser visto
+    por causa dela. exigirTodosCarregados (FNH === 0) não muda.
+
+ac_trace:
+  AC1: 'ATENDIDO. União 1–3 ∪ 3–5 → LF 5, LH 5, medida 100; com a linha 5 sem acerto → LH 4, medida 80. Morre com Q3 e M1–M4.'
+  AC2: >-
+    ATENDIDO, com o desvio declarado aceito. Com 3 registros, só a posição do meio não é primeira nem última, então
+    não cabem dois vencedores distintos fora das pontas. O @dev cobre a intenção com dois casos: 3 registros nas 6
+    ordens, com os vencedores em registros diferentes e decididos por desempate de F, mais DA embaralhadas; e 4
+    registros nas 24 ordens, com o maior FNH no 2º e o maior BRH no 3º. Lacuna menor: o caso de 4 registros afirma
+    só o registro (deepEqual), não o measured; como evaluateCoverage é função pura do registro, não é achado.
+  AC3: 'ATENDIDO. (a) 10/5 contra 2/2 e 8/6 de outro registro; (b) empate de H, vence o maior F nas duas ordens; (c) FN, FNDA e BRDA contraditórios sem efeito. Lacuna de valores de um só dígito: TEST-RF13-01.'
+  AC4: 'ATENDIDO. Vermelho e verde reproduzidos pelo @qa (red_green).'
+  AC5: 'ATENDIDO. Os 12 testes antigos sem edição (diff só de inserção); registro único com DA discordante mede por LH 2; registro único sem DA, ou com DA incoerente, não é recusado.'
+  AC6: >-
+    ATENDIDO LOCALMENTE: 6/6 do @dev e 4/4 do @qa iguais, mais 16 lcov × N ordens com um resultado só. CONDIÇÃO
+    REGISTRADA, sem reprovação: a linha de src/lib/** do CI do PR (Node 22.18.0) ainda falta (cnd-1).
+  AC7: 'ATENDIDO. coverage-floor.json, lab-free-cache-entre-abas.test.ts e frontend-safety.test.ts sem diff.'
+  AC8: >-
+    ATENDIDO no que a AC descreve: um registro sem DA e com LF > 0 é recusado nas duas ordens, com o caminho relativo
+    e sem o absoluto; DA diferentes e coerentes são unidas (LF 5, LH 2); a CLI sai com 1. A regra da D1 ("número de DA
+    diferente de LF") é mais larga que o caso testado: TEST-RF13-02.
+  AC9: 'ATENDIDO. lint 0, typecheck 0, npm test 1130/1130 (4×), check:migrations PASS.'
+  AC10: 'ATENDIDO. Só os 3 arquivos; só imports node:.'
+  AC11: >-
+    ATENDIDO para M1–M11: o @dev mediu 14/14 mortas, e o @qa cruzou M1, M4, M8 e M10/M11 com Q9–Q14 e o vermelho. As
+    mutações próprias do @qa expõem 2 lacunas (TEST-RF13-01 e TEST-RF13-02) fora da lista da AC11.
+  D1_contagem: >-
+    COERENTE. A D1 recusa "número de linhas DA diferente do próprio LF". O código conta números de linha distintos (o
+    desvio 2 do @dev). No dado real não há DA repetida dentro de um registro (16 lcov), então distintas e brutas dão o
+    mesmo número. Com DA repetida, contar distintas é o lado certo, porque a união também é por número de linha.
+
+issues:
+  - id: TEST-RF13-01
+    severity: low
+    category: tests
+    owner: '@dev'
+    blocking: false
+    status: open
+    description: >-
+      Todos os valores de H (e de F, quando há desempate) nos testes novos têm um dígito só. Comparar H e F como
+      texto em pickLargestHit (Q1, ou só H em Q1b) passa nos 17 testes. No lcov real, essa mutação troca os ramos de
+      storage.ts de 171/145 para 128/82, porque "82" > "145" como texto. O código entregue compara números (Number() na
+      leitura) e está correto; o risco é de regressão, por exemplo se alguém mudar a leitura e deixar os totais como
+      texto.
+    recommendation: >-
+      No próximo item que reabrir coverage-floor.test.ts: um caso em AC3 com H de dígitos diferentes (por exemplo
+      FNH 9 contra 10, e BRH 82 contra 145) e um empate de H com F de dígitos diferentes (9 contra 10). Q1 e Q1b devem
+      morrer.
+  - id: TEST-RF13-02
+    severity: low
+    category: tests
+    owner: '@dev'
+    blocking: false
+    status: open
+    description: >-
+      A recusa (D1, AC8) só é testada com um registro sem nenhuma linha DA. Duas formas mais estreitas da recusa passam
+      nos 17 testes: recusar só quando não há DA (Q6) e recusar só quando DA < LF (Q7). Ou seja, um registro repetido
+      com DA a menos, mas não zero, ou com DA a mais que LF, não tem teste. O código entregue recusa os dois casos
+      (borda (e) executada). O dado real nunca dispara a recusa (DA = LF em todos os registros dos 16 lcov).
+    recommendation: >-
+      No próximo item que reabrir coverage-floor.test.ts: dois casos repetidos, um com 2 linhas DA para LF:3 e outro
+      com 4 linhas DA para LF:3, os dois recusados com o caminho na mensagem. Q6 e Q7 devem morrer.
+  - id: RISK-RF13-03
+    severity: low
+    category: reliability
+    owner: '@qa'
+    blocking: false
+    status: accepted
+    description: >-
+      Risco residual medido, já previsto pelo @po em Riscos. A variação dentro de uma instância (variante B do
+      multiconjunto, um registro com BRH 55 em vez de 56) apareceu em 3 de 16 lcov e não muda o resultado. Mas a folga
+      de funções entre os dois primeiros é de 1 (69/51 contra 71/50). Se a instância escolhida perder uma função
+      executada numa execução, as funções de storage.ts passam a 69/50 ou 71/50, e as de src/lib/** a 93,82 ou 93,56
+      (qa-b44/flip.txt), ainda acima do piso 92. A folga de ramos é de 63 e não preocupa. Linhas não são afetadas
+      (união).
+    recommendation: >-
+      Medir de novo na B-45 (6 execuções locais e o CI) antes de subir o piso de funções. Se funções de src/lib/**
+      oscilarem entre 93,96 e 93,8x, é achado novo, e a subida do piso usa o valor mais baixo.
+  - id: INFO-RF13-04
+    severity: info
+    category: code
+    owner: '@dev'
+    blocking: false
+    status: accepted
+    description: >-
+      Comportamentos anteriores de parseLcov, mantidos e fora do escopo da story: (a) registro sem end_of_record no fim
+      do arquivo é descartado em silêncio (Q13); (b) SF com "./" ou "\" não vira a mesma chave de "src/…" (toPosix usa o
+      separador da plataforma) e fica fora dos escopos. Nenhum dos dois ocorre no lcov do Node aqui (161 de 161
+      registros com end_of_record; SF relativo com "/").
+    recommendation: 'Nenhuma ação nesta story. Registrado para quem reabrir parseLcov.'
+
+conditions:
+  - id: cnd-1
+    texto: >-
+      AC6, última frase: o @devops ou o @qa registra a linha de src/lib/** do CI do PR (Node 22.18.0) e, se ela diferir
+      de 94.03 / 93.21 / 93.96, a diferença. Pela regra de merge da story, uma falha ou repetição do passo do piso ou de
+      coverage-floor.test.ts no CI bloqueia o merge.
+
+seven_checks:
+  1_requisitos: 'OK. AC1–AC11 com evidência reconferida (ac_trace); AC6 com a condição do CI.'
+  2_padroes: 'OK. Funções internas não exportadas, comentário curto com a regra, contrato de parseLcov mantido, só imports node:.'
+  3_testes: 'OK com TEST-RF13-01 e TEST-RF13-02 (low). Vermelho e verde reproduzidos; 16 mutações próprias, 3 vivas com achado.'
+  4_regressoes: 'OK. 12 testes antigos sem edição; npm test 1130/1130 (4×); arquivos de piso, teste das abas e scripts de execução sem diff.'
+  5_desempenho: 'N/A na prática. Um Map por registro; 161 registros em poucos ms; npm test leva de 15 a 16 s.'
+  6_seguranca: 'OK. Só script de verificação e teste; nada do app, banco, migration ou workflow; mensagem de erro sem PII nem caminho absoluto; testes com caminhos fictícios.'
+  7_documentacao: 'OK. Medições e Dev Agent Record batem com as do @qa; os desvios 1 e 2 estão declarados e coerentes.'
+
+not_executed:
+  - 'CI do PR (Node 22.18.0): o PR não foi aberto; fica como cnd-1.'
+  - 'Só 4 execuções de npm test pelo @qa (as 6 da AC6 são do @dev); nenhuma com carga paralela; uma máquina só (Node 22.23.5).'
+  - 'As 14 mutações do @dev não foram reaplicadas uma a uma; o @qa cruzou parte delas (Q2, Q9–Q14) e rodou 16 próprias.'
+  - 'Causa da variação dentro de uma instância (variante B): não investigada.'
+  - 'npm run check:predeploy, build, E2E: não exigidos (a story não mexe em app, migration nem build).'
+  - 'CodeRabbit: CLI só no WSL do dono, indisponível aqui. Diagnóstico SYNAPSE e checklist-runner: fora da missão de gate; não executados.'
+
+next_steps:
+  - '@devops: abrir o PR só da B-44 e registrar a linha de src/lib/** do CI (cnd-1).'
+  - 'Orquestrador: Status → Done depois do merge com a cnd-1 cumprida; levar TEST-RF13-01 e TEST-RF13-02 para o próximo item que reabrir coverage-floor.test.ts (ou para a B-45) e o RISK-RF13-03 para a medição da B-45.'

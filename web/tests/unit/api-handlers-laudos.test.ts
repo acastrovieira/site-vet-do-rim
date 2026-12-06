@@ -816,3 +816,29 @@ test('POST /api/laudos/[id]/results-local [REL-FIX-011 AC8]: pet ausente (sem er
 test('POST /api/laudos/[id]/results-local: cota negada → 429; contador indisponível → 503; laudo não lido', async () => {
   await assertRateLimitDenials(() => saveLocal(), localInput(), 'laudo_local_extraction', 'laudos_pdf')
 })
+
+// LAB-FIX-008, AC4: texto de idade gravado em `p_result.paciente`, com a regra da tela
+// (`formatIdadePaciente`) e '' quando não há idade. (c) é guarda de contrato: já dava ''.
+const IDADE_GRAVADA_LOCAL: Array<[string, number | null, number | null, string]> = [
+  ['(a) filhote', 0, 4, '4 meses'],
+  ['(b) "1 ano"', 1, 0, '1 ano'],
+  ['(c) idade ausente', null, null, ''],
+]
+for (const [label, idadeAnos, idadeMeses, idade] of IDADE_GRAVADA_LOCAL) {
+  test(`POST /api/laudos/[id]/results-local [LAB-FIX-008 AC4] ${label}: (${idadeAnos}, ${idadeMeses}) grava idade '${idade}'`, async () => {
+    const tables = localTables()
+    const ctx = setupClinical({
+      ...localInput(),
+      tables: { ...tables, pets: [{ ...tables.pets[0], idade_anos: idadeAnos, idade_meses: idadeMeses }] },
+    })
+    const response = await saveLocal()
+    assert.equal(response.status, 200)
+    const [call] = ctx.service.rpcCalls()
+    assert.equal(ctx.service.rpcCalls().length, 1)
+    assert.equal(call.name, 'save_local_laudo_result')
+    const result = (call.args as Record<string, unknown>).p_result as { paciente: Record<string, unknown> }
+    assert.deepEqual(result.paciente, {
+      nome: 'Pet Sintetico', especie: 'felino', raca: 'SRD', idade, peso_kg: 4.2, tutor: 'Tutor Sintetico',
+    })
+  })
+}

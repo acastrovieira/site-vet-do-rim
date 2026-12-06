@@ -749,3 +749,27 @@ test('POST exames-manuais: cota negada → 429; contador indisponível → 503; 
     assertNothingWritten(ctx)
   }
 })
+
+// LAB-FIX-008, AC4: texto de idade gravado em `p_result.paciente`, com a regra da tela
+// (`formatIdadePaciente`) e '' quando não há idade. (c) é guarda de contrato: já dava ''.
+const IDADE_GRAVADA_MANUAL: Array<[string, number | null, number | null, string]> = [
+  ['(a) filhote', 0, 4, '4 meses'],
+  ['(b) "1 ano"', 1, 0, '1 ano'],
+  ['(c) idade ausente', null, null, ''],
+]
+for (const [label, idadeAnos, idadeMeses, idade] of IDADE_GRAVADA_MANUAL) {
+  test(`POST exames-manuais [LAB-FIX-008 AC4] ${label}: (${idadeAnos}, ${idadeMeses}) grava idade '${idade}'`, async () => {
+    const ctx = setupManual({
+      tables: { ...manualTables(), pets: [{ ...manualPet(), idade_anos: idadeAnos, idade_meses: idadeMeses }] },
+    })
+    const response = await postManual()
+    assert.equal(response.status, 201)
+    const [call] = ctx.service.rpcCalls()
+    assert.equal(ctx.service.rpcCalls().length, 1)
+    assert.equal(call.name, 'create_manual_lab_exam')
+    const result = (call.args as Record<string, unknown>).p_result as { paciente: Record<string, unknown> }
+    assert.deepEqual(result.paciente, {
+      nome: 'Pet Sintetico', especie: 'canino', raca: '', idade, peso_kg: 12.5, tutor: 'Tutor Sintetico',
+    })
+  })
+}

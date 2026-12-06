@@ -148,6 +148,13 @@ checks:
       @playwright/test 1.62.0 em web/package-lock.json. Suba a tag e o digest da imagem em ci.yml, nos dois jobs;
       consulta do digest no passo AC1(b) da story REL-FIX-002." Ensina o que fazer; o comando está no comentário do
       ci.yml. Mas quem trocar só a tag passa no guardrail (TEST-RF2-02).
+    d_dependabot_tratado: >-
+      Tratado pela REL-FIX-010 (item B-13, PR #52, merge c966431). @playwright/test saiu do grupo
+      development-minor-patch por exclude-patterns e, pela documentação do Dependabot lida em 2026-12-06, vem em PR
+      individual. O guardrail web/tests/unit/guardrails/dependabot.test.ts prova a regra no arquivo. A troca da imagem
+      continua manual, pelo runbook docs/runbooks/atualizacao-playwright-ci.md. Resíduo: só a próxima atualização
+      real do Dependabot prova o PR individual (AC6 da REL-FIX-010). Texto do @qa (gate da REL-FIX-010), colado
+      pelo @devops depois do merge.
     e_matrix_browser: 'Sem leitor; inofensivo, confunde (MNT-RF2-10).'
     f_node: 'Node 22.18.0 do setup-node (ver 4_ci_real.node).'
   7_gates:

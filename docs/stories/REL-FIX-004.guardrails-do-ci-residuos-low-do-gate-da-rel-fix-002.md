@@ -324,6 +324,8 @@ Preenche: @devops, nas mesmas execuções da decisão D da `REL-FIX-002`. Reconf
 | `47648162991` | push (`9940b65`) | 288 | 63 | 66 | 91 | 27 / 27 / 27 / 23 | 42 | hit nos 4 |
 | `47654389393` | pull_request (`ed3a899`) | 310 | 63 | 62 | 67 | 19 / 26 / 20 / 26 | 16 | hit nos 4 |
 | `47655191098` | push (`0c9d192`) | 314 | 72 | 65 | 92 | 20 / 32 / 19 / 20 | 45 | hit nos 4 |
+| `47665831137` | pull_request (`74e291c`) | 263 | 54 | 74 | 72 | 25 / 23 / 28 / 25 | 18 | hit nos 4 |
+| `47666514932` | push (`c966431`) | 317 | 67 | 61 | 95 | 19 / 28 / 20 / 40 | 22 | hit nos 4 |
 
 Notas do @devops (coleta de 2026-12-06, 18 execuções; duração em segundos; "Initialize containers" na ordem Public / chromium / firefox / webkit; só a tentativa 1 de cada execução, e nenhuma teve tentativa 2):
 

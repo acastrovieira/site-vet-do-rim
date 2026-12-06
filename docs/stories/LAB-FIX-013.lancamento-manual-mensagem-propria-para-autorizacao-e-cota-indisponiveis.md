@@ -1,6 +1,6 @@
 # LAB-FIX-013 — Lançamento manual: mensagem própria quando a autorização ou a cota estão indisponíveis (nada foi salvo)
 
-**Status:** Ready (2026-12-06; validada pelo `@po`)
+**Status:** Ready for Review (2026-12-06; implementada pelo `@dev`, aguardando gate do `@qa`)
 **Tipo:** correção de mensagem (SDC) · **Data:** 2026-12-06 · **Validação:** GO 9/10 (`@po`, 2026-12-06; ver "Validação do @po" e "Decisões do @po")
 **Origem:** item **B-38** de `docs/plano-conclusao-2026-12.md:98` ("Lançamento manual, mensagem própria para `AUTHORIZATION_UNAVAILABLE` e `RATE_LIMIT_UNAVAILABLE` (503): os dois respondem antes de qualquer gravação (`exames-manuais/route.ts:52-53` e `:64-69`), mas o formulário mostra 'Não foi possível confirmar o salvamento', que sugere dúvida. Avaliar texto que diga que nada foi salvo nesta tentativa e peça para aguardar e reenviar, escolhido pelo código, sem afetar os casos incertos (origem: D2 da `LAB-FIX-006`). Fazer só depois da B-16 mesclada, estendendo `manualExamAmbiguousMessage`"). Critério do plano: "Teste do texto por código; `SAVE_FAILED`, `INTERNAL`, rede e tempo esgotado mantêm a mensagem atual; `LOOKUP_FAILED` mantém o texto da B-16". Decisão D2 em `docs/stories/LAB-FIX-006.mensagem-do-lancamento-manual-quando-nada-foi-gravado.md:105` (recomendou ficar só com `LOOKUP_FAILED` e abrir esta linha de backlog); anotação no gate `docs/qa/gates/LAB-FIX-006-mensagem-do-lancamento-manual-quando-nada-foi-gravado.yml:226,271`.
 **Dependência:** B-16 (`LAB-FIX-006`), **mesclada** (PR #64, `51e1327`; a linha B-16 do plano marca "Concluída em 2026-12-06").
@@ -157,13 +157,13 @@ Nota de coerência com a B-16: o texto da B-16 diz "Envie de novo", sem pedir es
 ## Tarefas
 
 - [x] **1. Decisão D1.** Fixada pelo `@po` (Alternativa A ajustada; literais no AC1).
-- [ ] **2. Função.** `web/src/lib/lab/manual-entry-input.ts:167-172`: acrescentar os ramos por igualdade exata de código, na ordem `LOOKUP_FAILED`, `AUTHORIZATION_UNAVAILABLE`, `RATE_LIMIT_UNAVAILABLE`, padrão; atualizar o comentário de `:156-166` (AC1, AC2, AC6).
-- [ ] **3. Tabela e testes da função.** Em `web/tests/unit/lancamento-manual-mensagem-erro.test.ts`: constantes novas escritas à mão ao lado de `NOVA` e `ATUAL` (`:19-20`); linhas 8 e 9 da tabela trocam o esperado; linhas novas de igualdade exata (as seis do AC2); teste de "decide só pelo código" para os dois códigos novos; cabeçalho do arquivo (`:1-5`) e comentário da tabela (`:25`, "10 linhas") atualizados (AC1 a AC3).
-- [ ] **4. Cadeia real.** Testes novos do AC4 no mesmo arquivo, no padrão de `:85-138` (503 `AUTHORIZATION_UNAVAILABLE`, 503 `RATE_LIMIT_UNAVAILABLE`, 503 HTML, 503 JSON sem `code`, 502 JSON sem `code`).
-- [ ] **5. Prova de rota.** Teste de `POST exames-manuais` com `AUTHORIZATION_UNAVAILABLE` nas três origens (`profiles`, `clinic_memberships`, `clinics`) em `web/tests/unit/api-handlers-lab.test.ts` (AC5). Como o teste prova uma afirmação que já é verdadeira, ele passa antes e depois; o AC8 não se aplica a ele, e a prova de que morde é a M13.
-- [ ] **6. Falha antes, passa depois** (AC8) e **mutações** (AC7), registradas no Dev Agent Record.
-- [ ] **7. Gate** (AC9): `npm run lint`, `npm run typecheck`, `npm test`, da raiz; conferir o piso de cobertura.
-- [ ] **8. Story.** Marcar checkboxes, File List, Change Log; o `@qa` registra no gate o AC11 como pendência do dono.
+- [x] **2. Função.** `web/src/lib/lab/manual-entry-input.ts:167-172`: acrescentar os ramos por igualdade exata de código, na ordem `LOOKUP_FAILED`, `AUTHORIZATION_UNAVAILABLE`, `RATE_LIMIT_UNAVAILABLE`, padrão; atualizar o comentário de `:156-166` (AC1, AC2, AC6).
+- [x] **3. Tabela e testes da função.** Em `web/tests/unit/lancamento-manual-mensagem-erro.test.ts`: constantes novas escritas à mão ao lado de `NOVA` e `ATUAL` (`:19-20`); linhas 8 e 9 da tabela trocam o esperado; linhas novas de igualdade exata (as seis do AC2); teste de "decide só pelo código" para os dois códigos novos; cabeçalho do arquivo (`:1-5`) e comentário da tabela (`:25`, "10 linhas") atualizados (AC1 a AC3).
+- [x] **4. Cadeia real.** Testes novos do AC4 no mesmo arquivo, no padrão de `:85-138` (503 `AUTHORIZATION_UNAVAILABLE`, 503 `RATE_LIMIT_UNAVAILABLE`, 503 HTML, 503 JSON sem `code`, 502 JSON sem `code`).
+- [x] **5. Prova de rota.** Teste de `POST exames-manuais` com `AUTHORIZATION_UNAVAILABLE` nas três origens (`profiles`, `clinic_memberships`, `clinics`) em `web/tests/unit/api-handlers-lab.test.ts` (AC5). Como o teste prova uma afirmação que já é verdadeira, ele passa antes e depois; o AC8 não se aplica a ele, e a prova de que morde é a M13.
+- [x] **6. Falha antes, passa depois** (AC8) e **mutações** (AC7), registradas no Dev Agent Record.
+- [x] **7. Gate** (AC9): `npm run lint`, `npm run typecheck`, `npm test`, da raiz; conferir o piso de cobertura.
+- [x] **8. Story.** Marcar checkboxes, File List, Change Log; o `@qa` registra no gate o AC11 como pendência do dono. (`@dev`: checkboxes, File List, Dev Agent Record e Change Log feitos; o registro do AC11 no gate fica com o `@qa`.)
 
 ## Mutações a matar (`@dev` e `@qa`)
 
@@ -289,7 +289,7 @@ O plano não é tocado nesta story nem pelo `@dev`; o orquestrador troca a linha
 
 | B-55 | Cadastro de tutor e de paciente, ramo inalcançável de `AUTHORIZATION_UNAVAILABLE` em `getMutationErrorCopy` (`web/src/lib/client-mutation.ts:135-140`, "Autorização temporariamente indisponível … Aguarde e tente novamente."): as rotas devolvem esse código sempre com 503 (`server-api-response.ts:36-39`; `pets/route.ts:36-37`, `tutores/route.ts:62-63`), e o ramo ambíguo (`client-mutation.ts:113-119`) vem antes, então a pessoa lê "Confirmação pendente … Confira a lista antes de iniciar outra tentativa" (reproduzido por execução em 2026-12-06; só sem status o texto próprio aparece). Achado do `@po` na validação da `LAB-FIX-013`. Decidir entre mostrar o texto próprio (as duas rotas autorizam antes de gravar) ou remover o ramo morto; atenção: conferir antes se as rotas de tutor e paciente têm idempotência (o comentário de `client-mutation.ts:95-99` diz que não), porque o fecho "não será duplicado" do lançamento manual não pode ser copiado sem essa prova | `@sm` `@po` `@dev` `@qa` | B-38 | 0,25 d | Teste com `status: 503` real pela cadeia `requestJsonMutation` para tutor e paciente; os outros casos ambíguos mantêm "Confirmação pendente"; `lint`, `typecheck` e `test` verdes |
 
-## File List (prevista)
+## File List (prevista; real na tabela seguinte)
 
 | Arquivo | Mudança |
 |---|---|
@@ -301,6 +301,88 @@ O plano não é tocado nesta story nem pelo `@dev`; o orquestrador troca a linha
 | `docs/plano-conclusao-2026-12.md` | (`@po`/`@devops`, depois da decisão e do merge) linha B-38; não tocado pelo `@dev` |
 
 Não tocados: `web/src/components/lab/ManualExamForm.tsx`, `web/src/lib/client-mutation.ts`, `web/src/app/api/lab/pacientes/[petId]/exames-manuais/route.ts`, `web/src/lib/server-authorization.ts`, `web/src/lib/server-rate-limit.ts`, `supabase/`, `web/tests/e2e/`, `web/tests/coverage-floor.json`.
+
+### File List real (`@dev`, `git diff c8ea1b5 --stat`)
+
+| Arquivo | Mudança |
+|---|---|
+| `docs/stories/LAB-FIX-013.lancamento-manual-mensagem-propria-para-autorizacao-e-cota-indisponiveis.md` | Status, tarefas, File List, Dev Agent Record, Change Log |
+| `web/src/lib/lab/manual-entry-input.ts` | `manualExamAmbiguousMessage`: ramos `AUTHORIZATION_UNAVAILABLE` e `RATE_LIMIT_UNAVAILABLE` por igualdade exata, depois de `LOOKUP_FAILED`; comentário atualizado |
+| `web/tests/unit/lancamento-manual-mensagem-erro.test.ts` | Constantes `AUTORIZACAO` e `COTA` escritas à mão; linhas 8 e 9 trocadas; linhas 14 a 19 de igualdade exata; testes AC1 e AC2 da LAB-FIX-013; cadeia real (503 dos dois códigos, 500 `INTERNAL`, 503 e 502 JSON sem `code`); cabeçalho e comentário da tabela |
+| `web/tests/unit/api-handlers-lab.test.ts` | Teste de `POST exames-manuais` com `AUTHORIZATION_UNAVAILABLE` nas três origens (AC5) |
+
+`web/src/lib/client-mutation.ts`, `web/src/app/api/**`, `ManualExamForm.tsx`, `server-authorization.ts`, `server-rate-limit.ts`, `supabase/`, `web/tests/e2e/` e `web/tests/coverage-floor.json`: sem diff (conferido com `git diff c8ea1b5 -- web/src/lib/client-mutation.ts web/src/app/api`, vazio, e `--stat`).
+
+## Dev Agent Record
+
+**Agente:** `@dev` (Dex), modo YOLO, 2026-12-06. Worktree `local/b38` sobre `c0c6647` (base `origin/main` `c8ea1b5`). Evidências fora do repositório em `/tmp/claude-0/s/414586641564/scratchpad/dev-b38/`.
+
+### Commits
+
+- `ab68560` `test(lab)`: testes novos e as linhas 8 e 9 da tabela (vermelho).
+- `cecc72f` `fix(lab)`: os dois ramos novos em `manualExamAmbiguousMessage` (verde).
+- `docs(story)`: este registro.
+
+### Decisões e desvios
+
+- **Tarefa 4, "503 HTML":** o teste existente `LAB-FIX-006 AC4: 503 com corpo não JSON (INVALID_RESPONSE) → texto atual` já trava esse cenário exatamente (corpo `<html>`, 503, `INVALID_RESPONSE`, texto de dúvida); não foi duplicado. Novos na cadeia: 503 `AUTHORIZATION_UNAVAILABLE`, 503 `RATE_LIMIT_UNAVAILABLE`, 500 `INTERNAL` (o AC4 cita `INTERNAL` 500 e a cadeia ainda não o tinha), 503 e 502 JSON sem `code` (`REQUEST_FAILED`, com `status` conferido).
+- **Nome dos testes da tabela:** o título gerado passou de `texto novo`/`texto atual` para uma função `label` que distingue os quatro textos; nenhuma asserção mudou além das linhas 8 e 9.
+- **`RATE_LIMITED` chamado direto** (AC2) ficou no teste `LAB-FIX-013 AC2`, não na tabela.
+- **Mutações de rota (M13, M15, M16):** feitas numa cópia da rota e do arquivo de teste fora do worktree (`dev-b38/mut/rota-copia/`, apagada a cada rodada; a cópia do teste importa a rota copiada e resolve `@/` pelo mesmo `route-module-hooks.mjs`). Controle: a cópia sem mutação passa 44/44.
+- Nenhum log novo, nenhum dado real; testes com UUIDs de teste e "Pet Sintetico" do harness.
+
+### AC8, falha antes e passa depois
+
+- Arquivo isolado, de `web/` (`node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --test tests/unit/lancamento-manual-mensagem-erro.test.ts`): no commit `ab68560`, 35 testes, 29 passam, **6 falham**, todos com `actual` igual ao texto de dúvida e `expected` igual a um dos dois literais novos: linhas 8 e 9, `LAB-FIX-013 AC1`, `LAB-FIX-013 AC2`, `LAB-FIX-013 AC4` 503 `AUTHORIZATION_UNAVAILABLE` e 503 `RATE_LIMIT_UNAVAILABLE`. Em `cecc72f`: 35/35.
+- `tests/unit/api-handlers-lab.test.ts`: 44/44 nos dois commits (o teste do AC5 caracteriza comportamento existente; a prova de que morde são M13, M15 e M16).
+- `npm test` da raiz com a função de antes (`git checkout ab68560 -- web/src/lib/lab/manual-entry-input.ts`, depois restaurada): 1224 testes, 1218 passam, 6 falham (os mesmos 6). Depois da correção: 1224/1224.
+
+### AC7, mutações (uma por vez; `git checkout --` e `git status --short` limpo depois de cada uma)
+
+| # | Mutação aplicada | Resultado | Testes que caíram (resumo) |
+|---|---|---|---|
+| M1 | Remove o ramo `AUTHORIZATION_UNAVAILABLE` | morta | linha 8, AC1, AC2, AC4 503 autorização |
+| M2 | Remove o ramo `RATE_LIMIT_UNAVAILABLE` | morta | linha 9, AC1, AC2, AC4 503 cota |
+| M3a | Troca os dois textos entre si | morta | linhas 8 e 9, AC1, AC2, AC4 dos dois códigos |
+| M3b | Dá o texto da autorização aos dois códigos | morta | linha 9, AC1, AC2, AC4 503 cota |
+| M4 | Ramo da autorização por `status === 503` | morta | linhas 2, 6, 9, 10 a 19, AC1 da B-16, AC1 e AC2, AC4 `SAVE_FAILED`, HTML, cota e 503 sem `code` (20) |
+| M5 | Ramo da autorização por `status >= 500` | morta | as de M4 mais linha 3, AC4 500 `INTERNAL` e 502 sem `code` (23) |
+| M6 | Ramos por `result.error` (`/autoriza\|Nada foi salvo/i`, `/limite/i`) | morta | linhas 8 e 9, AC1 da B-16, AC1 e AC2 |
+| M7a | `code.includes('AUTHORIZATION')` | morta | linhas 16 e 18 |
+| M7b | `code.startsWith('RATE_LIMIT')` | morta | linhas 17 e 19, AC2 (`RATE_LIMITED` direto) |
+| M7c | `code.toUpperCase() === ...` nos dois ramos | morta | linhas 14 e 15 |
+| M7d | `'RATE_LIMIT_UNAVAILABLE'.includes(code)` | morta | linha 19 |
+| M8 | `TIMEOUT` e `NETWORK` no ramo da autorização | morta | linhas 4 e 5, AC4 tempo esgotado e rede |
+| M9 | `SAVE_FAILED` e `INTERNAL` no ramo da cota | morta | linhas 2 e 3, AC1 da B-16, AC2, AC4 `SAVE_FAILED` e `INTERNAL` |
+| M10a | Muda o texto da B-16 (tira "agora") | morta | linha 1, AC1 da B-16, AC4 pet e tutor |
+| M10b | `LOOKUP_FAILED` cai no ramo da autorização | morta | linha 1, AC1 da B-16, AC4 pet e tutor |
+| M11a | Tira "nesta tentativa" do texto da autorização | morta | linha 8, AC1, AC2, AC4 |
+| M11b | Tira "Os valores continuam no formulário." do texto da cota | morta | linha 9, AC1, AC2, AC4 |
+| M11c | Tira o pedido de aguardar do texto da autorização | morta | linha 8, AC1, AC2, AC4 |
+| M12 | `switch` sem `LOOKUP_FAILED` e sem `default` (retorno `undefined`) | morta | todas as linhas de `ATUAL` e `NOVA` (28) |
+| M13 | Rota (cópia): RPC `create_manual_lab_exam` antes da autorização | morta | AC5 ("profiles cliente service role criado", `assertNothingWritten`) e mais 11 testes da rota |
+| M14a | Formulário: `result.error ?? manualExamAmbiguousMessage(result)` no ramo ambíguo | morta | guardrail `LAB-FIX-006 AC3` |
+| M14b | Formulário: chama a função fora do ramo ambíguo | morta | guardrail `LAB-FIX-006 AC3` |
+| M15 | Rota (cópia): `consumeClinicalRateLimit` antes da autorização | morta | AC5 ("profiles: contador de cota chamado") e mais 3 |
+| M16 | Rota (cópia): leitura de `pets` antes da autorização | morta | AC5 ("profiles: paciente lido") e mais 3 |
+| M17 | `RATE_LIMITED` no lugar de `RATE_LIMIT_UNAVAILABLE` | morta | linha 9, AC1, AC2, AC4 503 cota |
+| X1 (`@dev`) | Ramo da autorização exige também `status === 503` | morta | `LAB-FIX-013 AC2` (500 e sem status) |
+| X2 (`@dev`) | `client-mutation.ts`: corpo sem `code` vira `RATE_LIMIT_UNAVAILABLE` em vez de `REQUEST_FAILED` | morta | AC4 503 e 502 JSON sem `code` |
+
+Nenhuma sobrevivente; nenhuma equivalente declarada. Script e saídas: `dev-b38/mut/run.py`, `dev-b38/mut/resumo.txt`, um `.log` por mutação.
+
+### AC9, gate local (raiz do worktree, depois de `cecc72f`)
+
+- `npm run lint`: verde. `npm run typecheck`: verde. `npm run check:migrations`: "Migration integrity PASS: 45 active file(s)".
+- `npm test`: 1224 testes, 1224 passam (base `c8ea1b5`: 1210, informado pelo orquestrador e não reexecutado; +13 no arquivo de mensagem, +1 na rota).
+- Cobertura (linhas/branches/funções contra o piso): `src/lib/**` 94.06%/93.34%/93.97% (piso 93/92/92); `src/app/api/**` 91.86%/86.40%/95.12% (piso 91/84/94). "**Piso de cobertura: OK.**"
+
+### Não conferido
+
+- Prova em navegador (AC11, do dono).
+- CI do PR (sem push nesta etapa).
+- Suíte da base `c8ea1b5` reexecutada (o 1210 vem do orquestrador).
+- CodeRabbit (não disponível neste ambiente).
 
 ## Limites de verificação (declarados)
 
@@ -315,3 +397,4 @@ Não tocados: `web/src/components/lab/ManualExamForm.tsx`, `web/src/lib/client-m
 |---|---|---|
 | 2026-12-06 | `@sm` (River) | Rascunho (Draft) a partir da linha B-38 do plano e da D2 da `LAB-FIX-006`. Levantamento por leitura de código em `cf57a70`; estado atual reproduzido por execução isolada. Aguarda `@po`. |
 | 2026-12-06 | `@po` (Pax) | Validada: GO 9/10, Status Draft → Ready. D1 a D6 decididas (Alternativa A com ajuste; dois textos; "Aguarde" só nos novos; contador de cota não muda o texto; D5 confirmada com 502 sem código no AC4; AC5 dentro, com as três origens). AC1 com os literais finais; AC2 com seis linhas de igualdade exata; AC5 com harness conferido por teste descartável; M3 sem condição e M15 a M17 novas. Terceira origem de `AUTHORIZATION_UNAVAILABLE` (`clinics`) acrescentada. Risco de outra camada julgado (proxy não emite os códigos). Texto do plano (B-38 "Implementada" e "Concluída") e linha nova B-55. |
+| 2026-12-06 | `@dev` (Dex) | Implementada: testes primeiro (`ab68560`, 6 vermelhos pelo texto de dúvida), correção mínima em `manualExamAmbiguousMessage` (`cecc72f`), M1 a M17 e duas extras mortas, gate local verde (1224 testes, piso de cobertura OK). Status Ready → Ready for Review. |

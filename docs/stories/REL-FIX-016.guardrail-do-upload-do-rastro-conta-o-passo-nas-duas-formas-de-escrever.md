@@ -327,6 +327,14 @@ Executado pelo @dev (Dex) em 2026-12-06, modo YOLO, no worktree `local/b33` (bas
 - **Para valer no merge:** **COND-RF16-02**: o @dev corrige o item (vii), que hoje diz "qualquer outra grafia" falha (**TEST-RF16-02**), com o texto exato do gate; só comentário. **COND-RF16-01**: CI do PR verde na primeira tentativa (AC11). **COND-RF16-03**: o plano registra o TEST-RF16-01 (B-51 ampliada e linha nova para âncora e alias). O texto de fechamento do TEST-RF7-01 para o gate da REL-FIX-007 está em `closure_proposals`.
 - O @qa não mudou o Status nem a tarefa 6 (missão restrita a QA Results e Change Log).
 
+**Reconferência: PASS** (Quinn, @qa, 2026-12-06, iteração 2, sobre `72cd83e`, `c2ffa39` e `f4cde44`). Evidências com prefixo `40-` em `/tmp/claude-0/s/414586641564/scratchpad/qa-b33/`; as `10-` do @dev não foram reaproveitadas.
+- **COND-RF16-02 cumprida:** `git diff 9995cf5 72cd83e` é só comentário do item (vii), com o texto pedido. O desvio do @dev (a sequência de escape do hífen no segundo exemplo, como na A3) foi aceito: o hífen solto era defeito de escrita do próprio gate, corrigido nele.
+- **c2ffa39:** o C5 não depende mais da ordem das chaves (R1 verde, 68/68). O caso de 0 uploads existe nos dois jobs, e a F11 agora morre (66/68). O N4 é YAML válido no PyYAML. Nenhuma asserção antiga foi afrouxada.
+- **Execução refeita:** arquivo 68/68. Q3, M1, M10, Q13, N1, N4, N5 e N8 mortas em cópia do `ci.yml`. Q20, C2, C3, C5, C6 e R1 verdes. Mutações do conserto como antes, com a F11 morta.
+- **Gate local:** lint 0, typecheck 0, `npm test` 1210/1210 com "Piso de cobertura: OK.", `check:migrations` PASS. `ci.yml` igual ao da base; diff contra `6d059a8` só com o teste, a story e o gate.
+- **Achados:** TEST-RF16-02, TEST-RF16-03, INFO-RF16-04 e INFO-RF16-05 fechados. TEST-RF16-01 (burla deliberada por escape ou alias) segue aberto, low, declarado no item (vii).
+- **Condições abertas:** COND-RF16-01 (CI do PR, @devops) e COND-RF16-03 (orquestrador: linhas B-51 ampliada e B-52, prontas no gate em `closure_proposals.plano`).
+
 ## File List
 
 | Arquivo | Mudança |
@@ -352,3 +360,4 @@ Executado pelo @dev (Dex) em 2026-12-06, modo YOLO, no worktree `local/b33` (bas
 | 2026-12-06 | 0.3 | Implementada (TDD): vermelho 38/66 → verde 66/66 no arquivo; Q3, N1 a N10 e N12 mortas em memória e em cópia do `ci.yml`, 19 da REL-FIX-007 e 9 do @qa seguem mortas, controles verdes; `npm test` 1208/1208. Status: Ready for Review | Dex (@dev) |
 | 2026-12-06 | 0.4 | Gate do @qa: CONCERNS. TDD, mutações (19 + 9 mortas, Q3 morta, amostra da D4 morta, controles verdes) e gate local (1208/1208) refeitos. Burla deliberada por escape ou alias de YAML viva (TEST-RF16-01); item (vii) a corrigir antes do PR (TEST-RF16-02, COND-RF16-02); controle C5 frágil (TEST-RF16-03) | Quinn (@qa) |
 | 2026-12-06 | 0.5 | Correções do gate do @qa: TEST-RF16-02 (item (vii), só comentário), TEST-RF16-03 (C5 sem depender da ordem das chaves), INFO-RF16-05 (caso de 0 passos; mata a F11), INFO-RF16-04 (N4 em YAML válido); arquivo 68/68, `npm test` 1210/1210, mutações refeitas | Dex (@dev) |
+| 2026-12-06 | 0.6 | Reconferência do @qa: PASS. COND-RF16-02 cumprida, TEST-RF16-02 e 03 e INFO-RF16-04 e 05 fechados; arquivo 68/68, `npm test` 1210/1210, mutações refeitas; restam COND-RF16-01 (CI do PR) e COND-RF16-03 (plano: B-51 ampliada e B-52) | Quinn (@qa) |

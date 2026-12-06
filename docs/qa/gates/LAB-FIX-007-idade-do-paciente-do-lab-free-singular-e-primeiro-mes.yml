@@ -282,3 +282,18 @@ next_steps:
   - '@devops: push, PR e CI.'
   - 'Orquestrador/@po: incluir a linha B-44 (plan_line_proposal) no plano, renumerando se preciso.'
   - 'Depois do merge: B-20 concluída no plano e no STATUS.md; Status → Done com AC9 aberto (dono, EVID-LF7-03).'
+
+post_merge:
+  data: '2026-12-06'
+  registrado_por: 'orquestrador (@devops), depois do merge'
+  pr: 66
+  merge: '479496b'
+  ci_do_pr: >-
+    run `47683733192` (`pull_request`, cabeça `afdfbb1`, tentativa 1): 12 jobs success e 1 skipped; "E2E Public" 174 passed e 4 skipped; "E2E Smoke" 3 passed no Chromium tablet e no WebKit; **no Firefox, 1 flaky e 2 passed**: o teste das duas abas da planilha (`cross-browser-smoke.spec.ts:49`, que o PR não toca) estourou os 60 s na primeira tentativa e passou na segunda, mesmo sintoma da linha B-26 do plano, causa não determinada; mesclado pela regra do dono de 2026-12-06
+  ci_do_main: >-
+    CI do `main` no push `479496b`: run `47684491793` success na primeira tentativa (12 jobs success e 1 skipped; "E2E Public" 174 passed e 4 skipped; os três "E2E Smoke" 3 passed cada; sem teste instável); Vercel "Deployment has completed".
+  nota: >-
+    PR #66 mesclado no sha conferido (afdfbb1). COV-LF7-01 virou a linha B-44 do plano; o caso de 29/02 virou a
+    B-43. EVID-LF7-03 continua aberto com o dono: a tela em produção não foi vista (o @qa conferiu em next dev
+    com dados sintéticos). Nenhum job do CI lê o texto da idade na planilha pública.
+

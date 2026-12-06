@@ -14,6 +14,7 @@ import { authorizationFailureJson, privateApiJson } from '@/lib/server-api-respo
 import { isUuid } from '@/lib/identifiers'
 import {
   buildReviewedLocalResult,
+  idadeParaLaudo,
   parseReviewedLocalExtractionPayload,
 } from '@/lib/lab/local-extraction/reviewed-result'
 import { toRpcJson } from '@/lib/json'
@@ -27,13 +28,6 @@ interface Params {
 
 function validationError(message: string, status = 400) {
   return privateApiJson({ ok: false, error: message, code: 'VALIDATION' }, { status })
-}
-
-function formatAge(years: number | null, months: number | null) {
-  const parts: string[] = []
-  if (years !== null) parts.push(`${years} ano${years === 1 ? '' : 's'}`)
-  if (months !== null) parts.push(`${months} ${months === 1 ? 'mês' : 'meses'}`)
-  return parts.join(' e ')
 }
 
 /**
@@ -162,7 +156,7 @@ export async function POST(request: Request, { params }: Params) {
       name: pet.nome,
       species: pet.especie,
       breed: pet.raca ?? '',
-      age: formatAge(pet.idade_anos, pet.idade_meses),
+      age: idadeParaLaudo(pet.idade_anos, pet.idade_meses),
       weightKg: pet.peso_atual,
       tutor: tutor?.nome ?? '',
     })

@@ -1,0 +1,236 @@
+schema: 1
+storyId: LAB-FIX-008
+story: 'LAB-FIX-008'
+title: 'Texto de idade gravado no laudo: uma só regra nas duas rotas, sem "0 anos e 4 meses" (B-19)'
+verdict: PASS
+gate: PASS
+scope: technical
+iteration: 1
+status_reason: >-
+  PASS. O diff de produção é o mínimo prometido: em cada rota só mudam o import, a remoção da formatAge local e a
+  linha age:; reviewed-result.ts ganha idadeParaLaudo (corpo formatIdadePaciente(anos, meses) ?? '') e o import
+  relativo. Autorização, filtros por clinic_id, service role, logs, ordem das checagens, status e mensagens não
+  aparecem no diff; nada em supabase/. Refeito pelo @qa em cópia descartável de 91ee2e1: a função nova não existe
+  (SyntaxError), filhote e "1 ano" reprovam nas duas rotas com o texto antigo ('0 anos e 4 meses', '1 ano e 0
+  meses') e o caso ausente passa (guarda de contrato). Sonda de 33 pares: idadeParaLaudo coincide com
+  formatIdadePaciente ?? '' em todos, e as duas páginas chamam formatIdadePaciente(pet.idade_anos, pet.idade_meses).
+  14 mutações do @qa: 11 mortas, 3 vivas e todas equivalentes no domínio alcançável (|| no lugar de ??, .trim(),
+  .toLowerCase()). lint, typecheck, test 1098/1098 (4 execuções) e check:migrations verdes. Achados só
+  informativos, nenhum bloqueia: reenvio idempotente que atravessa o deploy recebe 409 (aceito pelo @po, não
+  duplica nem perde dado) e a cobertura de src/lib/** oscilou entre duas leituras nesta árvore, sempre acima do
+  piso (assunto da B-20).
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-06T21:00:00Z'
+base: 91ee2e1
+head: dff93bb
+branch: 'local/b19 (worktree wt-b19, não enviada)'
+commits_reviewed: >-
+  87baede (testes, vermelho), 205db27 (correção: reviewed-result.ts +12, exames-manuais +2/-9, results-local
+  +2/-8), dff93bb (só a story).
+story_status_transition: >-
+  [AUTO-DECISION] Status (InReview), checkboxes e Change Log não alterados: a missão limita o @qa à seção "QA
+  Results" (motivo: instrução explícita). PASS permite InReview → Done; o orquestrador faz a transição depois do
+  merge.
+
+environment:
+  node: 'v22.23.5; web/node_modules do worktree (hardlink do checkout principal), não alterado.'
+  copias_descartaveis: >-
+    git archive 91ee2e1 e git archive HEAD (web e supabase) extraídos em qa-b19/base e qa-b19/head, fora do
+    repositório, com symlink para web/node_modules do worktree. Na base foram copiados só os três arquivos de teste
+    da cabeça. As mutações rodaram só em qa-b19/head; ao fim, git diff --no-index web/src (worktree x head) vazio.
+  cleanup: 'git status --short do worktree vazio antes do commit do gate; evidências só em qa-b19/.'
+
+code_review:
+  diff_producao: >-
+    EXECUTADO (git diff 91ee2e1 -- web/src; --numstat). exames-manuais/route.ts +2/-9: linha 16 (import ganha
+    idadeParaLaudo), remoção das 6 linhas de formatAge e da linha em branco seguinte, linha 105 age:. results-local
+    +2/-8: linha 17 (idadeParaLaudo no import existente), remoção de formatAge (6 linhas e a linha em branco), linha
+    159 age:. Nenhuma linha +/- fora disso nas rotas. reviewed-result.ts +12/-0: import relativo
+    '../../forms/paciente-form.ts' (:5), JSDoc e idadeParaLaudo (:169), assinatura (number | null | undefined,
+    number | null | undefined) => string, corpo só formatIdadePaciente(anos, meses) ?? ''.
+  autorizacao_e_ordem: >-
+    LIDO na cabeça e confirmado ausente do diff. As rotas usam authorizeClinicalRoute (não authorizeClinicAccess,
+    nome citado no pedido); ordem: isUuid, createClient, authorizeClinicalRoute, assertSameOriginMutation, cota,
+    readJsonObject/takeIdempotencyKey/parse estrito, pet com .eq('clinic_id', authorization.clinicId), tutor com o
+    mesmo filtro, depois createServiceClient e RPC. console.error, status (400/404/409/503/201/200) e mensagens:
+    nenhuma linha do diff os toca.
+  supabase: 'EXECUTADO: git diff 91ee2e1 -- supabase com 0 bytes.'
+  bundle: >-
+    LIDO: reviewed-result.ts só é importado pelas duas rotas e por manual-entry.ts (grep em web/src); paciente-form.ts
+    não tem 'use client' e só importa decimal-input.ts. Nenhum código de servidor vai ao cliente.
+  diff_proibido: >-
+    EXECUTADO: grep no diff de web/ por as any, as unknown, @ts-, eslint-disable, console., .only(, skip, todo:
+    nenhuma ocorrência. Nada em proxy.ts, server-authorization.ts, lib/supabase, tests/e2e, tests/unit/guardrails.
+
+before_after:
+  base_com_testes_novos: >-
+    EXECUTADO em qa-b19/base (produção de 91ee2e1 + os três arquivos de teste da cabeça).
+    idade-gravada-no-laudo.test.ts: SyntaxError "does not provide an export named 'idadeParaLaudo'" (tests 1, fail
+    1). api-handlers-lab.test.ts com --test-name-pattern LAB-FIX-008: (a) filhote reprova com actual idade '0 anos e
+    4 meses'; (b) "1 ano" reprova com actual '1 ano e 0 meses'; (c) ausente passa (tests 3, pass 1, fail 2).
+    api-handlers-laudos.test.ts: o mesmo par de reprovações com os mesmos textos antigos e (c) passando (tests 3,
+    pass 1, fail 2).
+  cabeca: 'EXECUTADO: os mesmos 94 testes dos três arquivos passam (linha de base de cada mutação, fail 0 em Q1).'
+
+promessa_central:
+  sonda: >-
+    EXECUTADO (qa-b19/scripts/sonda.mjs): para anos em {null, 0, 1, 2, 7, 20} x meses em {null, 0, 1, 5, 11} (30
+    pares) mais 3 com undefined, idadeParaLaudo(a, m) === (formatIdadePaciente(a, m) ?? '') em 33 de 33, sempre
+    string. Vazio: (null,null), (null,0), (0,null), (0,0). Exemplos: (0,5) '5 meses'; (1,0) '1 ano'; (1,1) '1 ano e
+    1 mês'; (20,11) '20 anos e 11 meses'.
+  tela: >-
+    LIDO: tutores/[id]/page.tsx:200 chama formatIdadePaciente(pet.idade_anos, pet.idade_meses) com as colunas
+    selecionadas em :78 (passa por formatResumoPet, que omite idade falsa); pacientes/[petId]/page.tsx:203 idem, com
+    as colunas de :119; :235 e :419 só mostram quando o texto é verdadeiro. Logo o null da tela e o '' gravado
+    significam o mesmo: nada é mostrado. As rotas passam os mesmos dois campos do pet do banco.
+
+mutations:
+  nota: >-
+    Script próprio (qa-b19/scripts/mutate.mjs): troca de texto exata, confere que o alvo existe, roda
+    idade-gravada-no-laudo, api-handlers-lab e api-handlers-laudos (94 testes) e restaura o arquivo. M1 a M8 do @dev
+    não refeitas uma a uma; Q2, Q4 e Q7 cobrem a família das rotas.
+  mortas:
+    - "Q2a exames-manuais idadeParaLaudo(pet.idade_anos, null): 3 fail (caminho feliz existente '7 anos e 1 mês', (a) filhote, guardrail)."
+    - "Q2b results-local idadeParaLaudo(pet.idade_anos, null): 3 fail (caminho feliz existente '5 meses', (a), guardrail)."
+    - "Q3a exames-manuais idadeParaLaudo(pet.idade_anos ?? 0, pet.idade_meses ?? 0): 1 fail (só o guardrail; comportamento equivalente, 0 e null são falsos)."
+    - 'Q3b results-local, idem: 1 fail (só o guardrail).'
+    - "Q4a exames-manuais chama formatIdadePaciente(...) ?? '' direto: 1 fail (só o guardrail; comportamento igual). O guardrail pega, como a D1 pede."
+    - 'Q4b results-local, idem: 1 fail (só o guardrail).'
+    - "Q6 função troca ' e ' por ', ': 4 fail (casos 6, 8, 9 da função e caminho feliz de exames-manuais)."
+    - "Q7a exames-manuais lê idade_anos/idade_meses do corpo da requisição: 4 fail (caminho feliz, (a), (b), guardrail)."
+    - 'Q7b results-local, idem: 4 fail (caminho feliz, (a), (b), guardrail).'
+    - 'Q8 results-local chama idadeParaLaudo duas vezes na linha age:: 1 fail (guardrail, contagem exata de 1).'
+    - 'Q9 função ignora meses quando há anos: 4 fail (casos 6, 8, 9 e caminho feliz de exames-manuais).'
+  vivas:
+    - "Q1 ?? '' trocado por || '': 0 fail. EQUIVALENTE: formatIdadePaciente devolve null ou texto com pelo menos uma parte não vazia, nunca ''; ?? e || dão o mesmo em todo o domínio."
+    - "Q5a (... ?? '').trim(): 0 fail. EQUIVALENTE: o texto é montado de número + palavra fixa unidos por ' e '; não há espaço nas pontas."
+    - "Q5b (... ?? '').toLowerCase(): 0 fail. EQUIVALENTE no domínio alcançável: palavras fixas já minúsculas e dígitos; só Infinity ('Infinity anos') mudaria, inalcançável (colunas integer, JSON sem Infinity)."
+
+tenancy_invariantes_2_3:
+  leitura: >-
+    LIDO: nas duas rotas a idade vem de pet, lido com .eq('id', ...) e .eq('clinic_id', authorization.clinicId) pelo
+    cliente da sessão (RLS), antes do createServiceClient; o corpo nunca é consultado para idade.
+  execucao: >-
+    EXECUTADO: (1) Q7a/Q7b (idade lida do corpo) morrem: os testes mandam corpo sem idade e o pet do banco com (0,4)
+    e (1,0), então o texto gravado só bate se vier do banco. (2) Sonda qa-b19/scripts/sonda-corpo.mjs:
+    parseManualLabEntryPayload e parseReviewedLocalExtractionPayload recusam corpo com idade_anos, idade ou paciente
+    ("JSON contem campos nao permitidos"); um valor de idade do cliente não chega à rota. Não existe teste de rota
+    que mande idade conflitante no corpo; o caso é coberto pela allowlist de chaves e pelas mortes de Q7.
+
+idempotencia:
+  sql: >-
+    LIDO: supabase/migrations/20261201120300_iter002_review_and_transactional_results.sql, única definição das duas
+    RPCs (nenhuma migration posterior as redefine, grep). save_local_laudo_result: hash em :263-269 sobre p_laudo_id
+    || '|' || p_result::text (:265); conflito em :289-291 (laudo diferente OU hash diferente) → idempotency_conflict;
+    igual → already_applied (:294). create_manual_lab_exam: hash em :431-437 sobre p_pet_id, laboratório e
+    p_result::text (:433); conflito em :456-457; already_applied em :460.
+  cliente: >-
+    LIDO: lab-submission.ts:48-53 mapeia idempotency_conflict para 409 IDEMPOTENCY_CONFLICT com "Este formulário já
+    foi salvo com outros valores. Recarregue a página e confira a planilha antes de lançar de novo.".
+    ManualExamForm.tsx:186-195: 409 não é ambíguo (isMutationOutcomeAmbiguous só para TIMEOUT, NETWORK,
+    INVALID_RESPONSE e status >= 500, client-mutation.ts:100-107), então mostra esse texto e mantém os campos.
+    LocalExtractionReview.tsx:159-167: lança Error(body.error) e mostra o mesmo texto, volta à fase de revisão. A
+    chave não é trocada em falha (lab-submission.ts:109), então novos envios com a mesma chave continuam em 409 até
+    recarregar.
+  classificacao: >-
+    ACEITÁVEL. Só acontece se a primeira tentativa gravou com o servidor antigo e o reenvio com a mesma chave cai no
+    servidor novo com pet de idade afetada; o exame existe uma vez (não duplica), o dado já gravado fica como está
+    (não perde) e a orientação "recarregue a página e confira a planilha" leva ao estado certo. A frase "com outros
+    valores" é imprecisa nesse caso (o usuário não mudou nada), mesma classe do "pet alterado entre tentativas" da
+    LAB-FIX-006. INFO-LF8-01.
+
+tipos:
+  executado: >-
+    git diff 91ee2e1 -- web/src/lib/lab/transform-laudo-data.ts vazio; grep no diff sem as any. typecheck exit 0.
+  lido: 'LocalPatientSnapshot.age: string (reviewed-result.ts:180); ResultadoIA.paciente.idade: string (transform-laudo-data.ts:30).'
+
+cobertura_src_lib:
+  nota: 'Linha "src/lib/**" do resumo do npm test, 4 execuções seguidas da cabeça dff93bb, sem outra carga na máquina. Piso: linhas 90, branches 90, funções 92.'
+  execucoes:
+    - 'run1: 82/88, linhas 92.39%, branches 92.30%, funções 92.39%. Piso OK.'
+    - 'run2: 82/88, linhas 92.39%, branches 92.30%, funções 92.39%. Piso OK.'
+    - 'run3: 82/88, linhas 93.21%, branches 93.18%, funções 93.81%. Piso OK.'
+    - 'run4: 82/88, linhas 93.21%, branches 93.18%, funções 93.81%. Piso OK.'
+  leitura: >-
+    Nenhuma execução abaixo do piso; na leitura baixa a folga de funções é 0,39 pp. A oscilação (duas leituras na
+    mesma árvore) reproduz a que o @dev viu na base; nas 3 execuções dele na cabeça só apareceu a leitura alta. Causa
+    não investigada aqui (B-20). src/app/api/** igual nas 4: 91.85 / 85.93 / 95.12. INFO-LF8-02.
+
+issues:
+  - id: INFO-LF8-01
+    severity: info
+    category: reliability
+    owner: '@po'
+    blocking: false
+    status: accepted
+    finding: >-
+      O hash de idempotência das duas RPCs inclui p_result::text (20261201120300:265 e :433). Um reenvio com a mesma
+      chave que atravesse o deploy, para pet de idade afetada (0 ano com meses, meses 0 com anos, 0 e 0), recebe 409
+      IDEMPOTENCY_CONFLICT em vez de already_applied. Não duplica nem perde dado; o texto do 409 diz "com outros
+      valores", o que não é exato nesse caso, mas a ação pedida (recarregar e conferir) é a certa. Risco já
+      registrado e aceito pelo @po na story.
+    suggested_action: 'Nenhuma ação nesta story. Se o texto do 409 for revisto um dia (B-38), considerar a causa "dados do cadastro mudaram".'
+  - id: INFO-LF8-02
+    severity: info
+    category: tests
+    owner: '@qa (B-20)'
+    blocking: false
+    status: open
+    finding: >-
+      A cobertura de src/lib/** deu duas leituras na mesma árvore em 4 execuções (92.39/92.30/92.39 e
+      93.21/93.18/93.81), todas acima do piso; folga de funções de 0,39 pp na leitura baixa. Não é efeito desta story
+      (a oscilação já existia na base).
+    suggested_action: 'Encaminhar os números à investigação da B-20; nada a fazer na LAB-FIX-008.'
+  - id: INFO-LF8-03
+    severity: info
+    category: tests
+    owner: '@dev'
+    blocking: false
+    status: accepted
+    finding: >-
+      Três mutações do @qa sobrevivem (|| no lugar de ??, .trim(), .toLowerCase()), todas equivalentes no domínio
+      alcançável. Q3 (?? 0 nas rotas) e Q4 (formatIdadePaciente direto com ?? local) só morrem pelo guardrail de
+      fonte, porque o comportamento é igual; é exatamente o papel que a D1 deu ao guardrail.
+    suggested_action: 'Nenhuma. Não há teste que distinga mutação equivalente.'
+
+seven_checks:
+  1_requisitos: 'OK. AC1 a AC9 e AC11 conferidos por execução ou leitura (ver ac_trace); AC10 removido pelo @po (D7).'
+  2_padroes: 'OK. Função no módulo que define LocalPatientSnapshot (D5), import relativo com .ts como o resto do arquivo; rotas usam o import existente.'
+  3_testes: 'OK. Falha antes/passa depois refeito; 11 de 14 mutações do @qa mortas e 3 equivalentes; esperados escritos à mão.'
+  4_regressoes: 'OK. 1098/1098 em 4 execuções (base 1076 segundo o @dev, +22 = 16 + 6 pelos arquivos novos); testes existentes sem edição (diff só acrescenta).'
+  5_desempenho: 'N/A. Uma chamada de função pura no lugar de outra.'
+  6_seguranca: 'OK. Idade só do pet lido com clinic_id; corpo com chaves de idade é recusado; service role depois da autorização; sem console.* novo; fixtures sintéticas (Pet Sintetico, Tutor Sintetico).'
+  7_documentacao: 'OK. File List realizada bate com git diff --name-only (7 arquivos) e com as linhas citadas (:169, :16, :105, :17, :159, :753, :820).'
+
+ac_trace:
+  AC1: 'PASS. reviewed-result.ts:169, corpo único formatIdadePaciente(anos, meses) ?? '''', import relativo :5.'
+  AC2: 'PASS. 13 casos literais com strictEqual + contagem; sonda do @qa confirma a tabela.'
+  AC3: 'PASS. formatAge ausente nas duas rotas; diff só com import, remoção e age:; guardrail mata Q3, Q4, Q8.'
+  AC4: 'PASS. 6 casos de rota com deepEqual do paciente; (a)/(b) reprovam na base nas duas rotas, (c) passa (guarda de contrato).'
+  AC5: 'PASS. Nada em supabase/; check:migrations PASS, 45 arquivos, manifesto intocado.'
+  AC6: 'PASS. Dois tempos refeitos pelo @qa em cópia descartável.'
+  AC7: 'PASS. M1 a M8 registradas pelo @dev; mutações próprias do @qa cobrem a mesma família, nenhuma viva não equivalente.'
+  AC8: 'PASS. Diff restrito à File List; nada em proxy, authorization, lib/supabase, e2e, guardrails; sem console.*.'
+  AC9: 'PASS. Nenhuma regra clínica, rótulo ou conversão nova.'
+  AC10: 'N/A (removido pelo @po, D7).'
+  AC11: 'PASS. lint 0, typecheck 0, test 1098/1098 com piso OK nas 4 execuções.'
+
+gates_rerun_by_qa:
+  lint: 'npm run lint (raiz): exit 0.'
+  typecheck: 'npm run typecheck (raiz): exit 0.'
+  test: 'npm test (raiz), 4 execuções: exit 0; tests 1098, pass 1098, fail 0 em todas; "Piso de cobertura: OK" em todas.'
+  check_migrations: 'npm run check:migrations: exit 0, "Migration integrity PASS: 45 active file(s), SHA-256 raw bytes, 7 disclosed transition(s)."'
+
+not_executed:
+  - 'Contagem 1076 da base: não reexecutada pelo @qa (npm test só na cabeça); o delta +22 conferido pelos arquivos novos.'
+  - 'M1 a M8 do @dev uma a uma: não refeitas; substituídas pelas 14 mutações próprias.'
+  - 'Banco real ou Supabase local: o hash de idempotência e o 409 foram lidos no SQL e no cliente, não executados.'
+  - 'Navegador e E2E: a tela foi lida, não renderizada; o texto gravado só é observável no jsonb.'
+  - 'npm run build, check:predeploy, CI da branch (sem push).'
+  - 'Leitores de paciente.idade fora do repositório (SQL manual, planilhas, BI): não conferidos.'
+  - 'CodeRabbit (CLI só no WSL do dono), diagnóstico SYNAPSE e checklist-runner anexados ao pedido: fora da missão do gate, não executados.'
+
+next_steps:
+  - '@devops: push, PR e CI.'
+  - 'Depois do merge: orquestrador muda o Status para Done e atualiza B-19 no plano e no STATUS.md.'
+  - '@qa da B-20: considerar os números de cobertura de INFO-LF8-02.'

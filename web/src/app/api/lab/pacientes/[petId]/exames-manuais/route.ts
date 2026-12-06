@@ -13,7 +13,7 @@ import { authorizeClinicalRoute } from '@/lib/server-authorization'
 import { authorizationFailureJson, privateApiJson } from '@/lib/server-api-response'
 import { isUuid } from '@/lib/identifiers'
 import { parseManualLabEntryPayload } from '@/lib/lab/manual-entry'
-import { buildReviewedLocalResult } from '@/lib/lab/local-extraction/reviewed-result'
+import { buildReviewedLocalResult, idadeParaLaudo } from '@/lib/lab/local-extraction/reviewed-result'
 import { toRpcJson } from '@/lib/json'
 import { mapLabSubmissionError, takeIdempotencyKey } from '@/lib/lab/lab-submission'
 import { CLINICAL_RATE_LIMIT_SCOPES, consumeClinicalRateLimit } from '@/lib/server-rate-limit'
@@ -24,13 +24,6 @@ interface Params {
 
 function validationError(message: string, status = 400) {
   return privateApiJson({ ok: false, error: message, code: 'VALIDATION' }, { status })
-}
-
-function formatAge(years: number | null, months: number | null) {
-  const parts: string[] = []
-  if (years !== null) parts.push(`${years} ano${years === 1 ? '' : 's'}`)
-  if (months !== null) parts.push(`${months} ${months === 1 ? 'mês' : 'meses'}`)
-  return parts.join(' e ')
 }
 
 /**
@@ -109,7 +102,7 @@ export async function POST(request: Request, { params }: Params) {
       name: pet.nome,
       species: pet.especie,
       breed: pet.raca ?? '',
-      age: formatAge(pet.idade_anos, pet.idade_meses),
+      age: idadeParaLaudo(pet.idade_anos, pet.idade_meses),
       weightKg: pet.peso_atual,
       tutor: tutor?.nome ?? '',
     })

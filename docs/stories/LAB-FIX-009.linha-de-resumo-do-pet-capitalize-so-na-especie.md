@@ -1,6 +1,6 @@
 # LAB-FIX-009 — Linha de resumo do pet: `capitalize` só na espécie ("3 anos e 5 meses", raça como foi gravada)
 
-**Status:** InReview
+**Status:** Done (2026-12-06; mesclada pelo PR #70, merge `bc6a318`; gate do `@qa` PASS; CI do PR: run `47695747614` (`pull_request`, cabeça `271a524`, tentativa 1): 12 jobs success e 1 skipped; "E2E Public" 178 passed e 4 skipped, os três "E2E Smoke" 3 passed cada, sem teste instável nem repetido; nenhum artefato `playwright-*`. **AC10(b) aberto com o dono:** as páginas reais do `/lab` não foram vistas, só o trecho com o CSS do projeto.)
 **Tipo:** correção de defeito de exibição (SDC) · **Data:** 2026-12-06 · **Validação:** GO 8/10 (@po, 2026-12-06; ver "Validação do @po")
 **Origem:** item **B-21** de `docs/plano-conclusao-2026-12.md:81` ("Linha de resumo do pet com `capitalize` (`web/src/app/lab/tutores/[id]/page.tsx:199` e `web/src/app/lab/pacientes/[petId]/page.tsx:234`): o navegador desenha a idade como "3 Anos E 5 Meses" (e a raça com todas as iniciais maiúsculas). Aplicar o `capitalize` só à espécie. Mudança de marcação; precisa de conferência visual"; critério do plano: "Guardrail de fonte que prende `capitalize` só à espécie; captura de tela das duas páginas no claro e no escuro"). Registrado pelo @po na validação da `LAB-FIX-004` (`docs/stories/LAB-FIX-004.idade-do-pet-na-ficha-do-tutor.md:89`, `:164`, `:171`; gate `docs/qa/gates/LAB-FIX-004-idade-do-pet-na-ficha-do-tutor.yml:55`).
 **Executor:** @dev (marcação, função e teste) · **Conferência visual:** @ux-design-expert e @qa · **Gate:** @qa · **Estimativa:** P, 0,5 dia (decisão D7 do @po: 0,25 d de código e teste e 0,25 d da evidência do trecho em página descartável; o plano dizia 0,25 d). Sem banco, sem API, sem migration. E2E: não (D8).
@@ -143,7 +143,7 @@ Respondidas na "Validação do @po": Q1 → D1; Q2 → D3; Q3, Q4 e Q6 → D4; Q
 - [x] T5. (@dev) Rodar os testes (passam); mutações M1 a M6 do AC6, uma por vez, cada uma reprova e é desfeita; registrar.
 - [x] T6. (@dev) `npm run lint`, `npm run typecheck`, `npm test`, `npm run check:migrations`; `git diff --name-only` conferido contra o AC7.
 - [x] T7. (@dev) Página descartável fora do repositório e registro do AC10(a) (texto e 8 capturas); relatar o que foi e o que não foi provado.
-- [ ] T8. (@qa) Gate: confere T1, T5 e o registro do AC10(a); AC10(b) registrado como pendência do dono.
+- [x] T8. (@qa) Gate: confere T1, T5 e o registro do AC10(a); AC10(b) registrado como pendência do dono.
 
 ## Testes
 
@@ -380,6 +380,7 @@ Na raiz do worktree, em `91c78b3`:
 | 2026-12-06 | 0.2 | Parecer de UX (Q2 a Q6 e evidência visual): raça como gravada, `capitalize` só na espécie, "kg" minúsculo, marcação sem efeito colateral, selo de status como defeito real (linha proposta para o plano), requisitos da página descartável | @ux-design-expert (Uma) |
 | 2026-12-06 | 0.3 | Validação do @po: GO 8/10, Status Ready. D1 a D9: `formatResumoPetDetalhes` em `paciente-form.ts` com `formatResumoPet` delegando; texto do DOM idêntico; raça como gravada e "kg" minúsculo; selo de status e rótulo de espécie fora (B-46, B-47); guardrail sem número de linha com M1 a M6; evidência do trecho em página descartável e páginas reais com o dono; estimativa 0,5 d; correção sobre o `lab-crud.spec.ts` no CI e regra de merge. ACs reescritos; texto proposto para o plano | @po (Pax) |
 | 2026-12-06 | 0.4 | Implementação (TDD): testes vermelhos em `e0695ef`, correção em `91c78b3`; M1 a M6 mortas; gate verde (1126 → 1140 testes); AC10(a) registrado por texto e capturas fora do repositório (CSS gerado do `globals.css` por `@tailwindcss/postcss`, Chromium e Chrome); AC10(b) pendente do dono. Status InReview | @dev (Dex) |
+| 2026-12-06 | 1.0 | Gate do @qa PASS. PR #70 mesclado (`bc6a318`); CI do PR: run `47695747614` (`pull_request`, cabeça `271a524`, tentativa 1): 12 jobs success e 1 skipped; "E2E Public" 178 passed e 4 skipped, os três "E2E Smoke" 3 passed cada, sem teste instável nem repetido; nenhum artefato `playwright-*`. run `47696566906` (`push`, `main` em `bc6a318`, tentativa 1): 12 jobs success e 1 skipped; "E2E Public" 178 passed e 4 skipped, os três "E2E Smoke" 3 passed cada, sem teste instável nem repetido; Vercel "Deployment has completed" Plano atualizado (B-21 Concluída, B-46 e B-47 criadas). AC10(b) segue com o dono. Status: Done | orquestrador (@devops) |
 
 ## QA Results
 

@@ -294,3 +294,21 @@ next_steps:
   - '@devops: push, PR e CI (COND-LF9-02).'
   - 'Dono: conferência das páginas reais (COND-LF9-01).'
   - 'Depois do merge: orquestrador muda o Status e atualiza B-21 no plano e no STATUS.md.'
+
+post_merge:
+  data: '2026-12-06'
+  registrado_por: 'orquestrador (@devops), depois do merge'
+  pr: 70
+  merge: 'bc6a318'
+  ci_do_pr: >-
+    run `47695747614` (`pull_request`, cabeça `271a524`, tentativa 1): 12 jobs success e 1 skipped; "E2E Public" 178 passed e 4 skipped, os três "E2E Smoke" 3 passed cada, sem teste instável nem repetido; nenhum artefato `playwright-*`
+  ci_do_main: >-
+    run `47696566906` (`push`, `main` em `bc6a318`, tentativa 1): 12 jobs success e 1 skipped; "E2E Public" 178 passed e 4 skipped, os três "E2E Smoke" 3 passed cada, sem teste instável nem repetido; Vercel "Deployment has completed"
+  COND-LF9-02: 'Cumprida: CI do PR verde na primeira tentativa, sem falha nem repetição em teste tocado (D8).'
+  COND-LF9-01: >-
+    Aberta com o dono (AC10(b)): conferir as duas páginas reais do /lab em produção, no claro e no escuro, no
+    celular e no desktop. Nenhum job do CI abre essas páginas.
+  nota: >-
+    PR #70 mesclado no sha conferido (271a524). INFO-LF9-01 a INFO-LF9-04 ficam registrados como o @qa escreveu,
+    sem ação. Selo de status e rótulo único de espécie viraram as linhas B-46 e B-47 do plano.
+

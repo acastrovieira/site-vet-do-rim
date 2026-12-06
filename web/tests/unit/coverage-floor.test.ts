@@ -238,8 +238,8 @@ test('AC3: tests/coverage-floor.json é válido, com os valores do @qa e histori
         [rule.linhasEscopoInteiro, rule.branches, rule.funcoes],
       ]),
     ),
-    // Piso final fixado pelo @qa no *qa-gate da ITER-004 (historico, fase "final").
-    { 'src/lib/**': [90, 90, 92], 'src/app/api/**': [91, 78, 93] },
+    // Piso final subido pelo @qa na REL-FIX-014 (catraca da §3.5; historico, fase "final").
+    { 'src/lib/**': [93, 92, 92], 'src/app/api/**': [91, 84, 94] },
   )
 })
 

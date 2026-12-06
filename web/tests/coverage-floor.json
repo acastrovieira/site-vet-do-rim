@@ -6,8 +6,8 @@
   "lcov": "coverage/lcov.info",
   "escopos": {
     "src/lib/**": {
-      "linhasEscopoInteiro": 90,
-      "branches": 90,
+      "linhasEscopoInteiro": 93,
+      "branches": 92,
       "funcoes": 92,
       "excluir": [
         { "glob": "src/lib/supabase/{client,server,service}.ts", "motivo": "invólucro do SDK trocado por fake; coberto por E2E autenticado" },
@@ -17,8 +17,8 @@
     },
     "src/app/api/**": {
       "linhasEscopoInteiro": 91,
-      "branches": 78,
-      "funcoes": 93,
+      "branches": 84,
+      "funcoes": 94,
       "exigirTodosCarregados": true,
       "excluir": []
     }
@@ -123,6 +123,17 @@
       "valores": {
         "src/lib/**": { "linhasEscopoInteiro": 90, "branches": 90, "funcoes": 92 },
         "src/app/api/**": { "linhasEscopoInteiro": 91, "branches": 78, "funcoes": 93 }
+      }
+    },
+    {
+      "data": "2026-12-06",
+      "story": "REL-FIX-014",
+      "por": "@qa",
+      "fase": "final",
+      "motivo": "catraca da §3.5 item 1 depois da REL-FIX-013 (medida determinística), regra max(piso, floor(medido) − 1); medido em bc6a318 (main depois dos PRs #69 e #70): local Node 22.23.5, 6 execuções de npm test com o mesmo coverage-summary.md e 1 de conferência do @qa igual, e CI run 47696566906 (push) Node 22.18.0, números iguais: lib 94,04/93,21/93,96 → 93/92/92; api 91,85/85,93/95,12 com 21/21 rotas → 91/84/94. porArquivo inalterado; nenhum piso rebaixado",
+      "valores": {
+        "src/lib/**": { "linhasEscopoInteiro": 93, "branches": 92, "funcoes": 92 },
+        "src/app/api/**": { "linhasEscopoInteiro": 91, "branches": 84, "funcoes": 94 }
       }
     }
   ]

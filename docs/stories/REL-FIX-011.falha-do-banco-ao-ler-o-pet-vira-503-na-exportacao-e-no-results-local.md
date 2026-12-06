@@ -1,7 +1,7 @@
 # REL-FIX-011 — Falha do banco ao ler o pet vira 503 `LOOKUP_FAILED` (e não 404) na exportação e no `results-local`
 
-**Status:** Draft
-**Tipo:** correção de confiabilidade (SDC) · **Data:** 2026-12-06 · **Validação:** pendente (@po)
+**Status:** Ready
+**Tipo:** correção de confiabilidade (SDC) · **Data:** 2026-12-06 · **Validação:** GO 9/10 (@po, 2026-12-06; ver "Validação do @po")
 **Origem:** item B-17 de `docs/plano-conclusao-2026-12.md:77` ("REL-002 (low, `ITER-004`): falha do banco ao ler o pet vira 404 em `lab/export` e em `results-local` (`PET_NOT_FOUND`); mapear para 503 `LOOKUP_FAILED` com log só do código e atualizar os testes `[ACHADO-1]`/`[ACHADO-3]`"; critério do plano: "Achado fechado no gate"). Achado REL-002 em `docs/qa/gates/ITER-004-testes-e-ci-de-verdade.yml:318-328` (severity low, owner @dev, `status: open`, não bloqueante). Registrado como fora de escopo na `LAB-FIX-003` (`docs/stories/LAB-FIX-003.*.md:45`, `:111`, `:195`) para a Parte A não crescer.
 **Executor:** @dev · **Gate:** @qa · **Estimativa:** P, 0,5 dia. Sem banco, sem migration, sem E2E novo, sem mudança de tela.
 
@@ -82,14 +82,14 @@ Só a **falha da consulta** (`error` não nulo do cliente Supabase) vira 503. Da
 
 ### `GET /api/lab/export` (pet, `route.ts:97-106`)
 
-- `if (petError)`: `console.error('[Export] pet_lookup_failed', { code: petError.code ?? 'UNKNOWN' })` (mesmo prefixo e estilo de `[Export] query_error`, `:120`) e `privateApiJson({ ok: false, error: 'Não foi possível consultar o paciente. Tente novamente em instantes.', code: 'LOOKUP_FAILED' }, { status: 503 })`.
+- `if (petError)`: `console.error('[Export] pet_lookup_failed', { code: petError.code || 'UNKNOWN' })` (mesmo prefixo e estilo de `[Export] query_error`, `:120`) e `privateApiJson({ ok: false, error: 'Não foi possível consultar o paciente. Tente novamente em instantes.', code: 'LOOKUP_FAILED' }, { status: 503 })`.
 - `if (!pet)` separado depois, **idêntico** ao de hoje: 404, `{ error: 'Pet não encontrado.' }`.
 - Ordem: o 503 sai antes da consulta a `laudos_pdf` e da montagem do arquivo. A autorização, o `sec-fetch-site`, a validação de parâmetros e o contador de cota (`:43-95`) não mudam.
 
 ### `POST /api/laudos/[id]/results-local` (pet, `route.ts:113-121`)
 
 - Separar `petError` de `!pet`.
-- `if (petError)`: `console.error('[POST /api/laudos/:id/results-local] pet lookup failed', { code: petError.code ?? 'UNKNOWN' })` e `privateApiJson({ ok: false, error: 'Não foi possível consultar o cadastro do paciente. Nada foi salvo: tente salvar de novo.', code: 'LOOKUP_FAILED' }, { status: 503 })`, **antes** da leitura do tutor, de `createServiceClient()` (`:140`), do storage (`:142`) e da RPC (`:161`).
+- `if (petError)`: `console.error('[POST /api/laudos/:id/results-local] pet lookup failed', { code: petError.code || 'UNKNOWN' })` e `privateApiJson({ ok: false, error: 'Não foi possível consultar o cadastro do paciente. Nada foi salvo nesta tentativa: tente salvar de novo.', code: 'LOOKUP_FAILED' }, { status: 503 })`, **antes** da leitura do tutor, de `createServiceClient()` (`:140`), do storage (`:142`) e da RPC (`:161`).
 - `if (!pet)`: 404 `PET_NOT_FOUND` com o **mesmo corpo de hoje** (`{ ok: false, error: 'Paciente nao encontrado', code: 'PET_NOT_FOUND' }`); a mensagem sem acento do 404 **não** é mexida aqui (D5).
 
 ### Cabeçalhos
@@ -98,17 +98,17 @@ Os dois 503 saem por `privateApiJson` (no-store, igual ao modelo). Sem `Retry-Af
 
 ### Log
 
-Uma linha por falha, só o objeto `{ code }` com o `code` do erro do banco (`?? 'UNKNOWN'`, como `pets/[id]/obito/route.ts:90-92`). Nada de `petError` inteiro, `message`, `details`, `hint`, id do pet, id do tutor, id do laudo, nome do arquivo ou nome do pet.
+Uma linha por falha, só o objeto `{ code }` com o `code` do erro do banco, com `|| 'UNKNOWN'` (e não `??`): o `postgrest-js` instalado (2.105.4) devolve `code: ""` (texto vazio) quando o `fetch` falha (queda de rede, tempo esgotado), e `??` deixaria passar o vazio (decisão do @po na validação). Nada de `petError` inteiro, `message`, `details`, `hint`, id do pet, id do tutor, id do laudo, nome do arquivo ou nome do pet.
 
 ## Critérios de Aceitação
 
 1. **AC1 — exportação, falha da consulta.** Com `pets` falhando, `GET /api/lab/export` responde **503** com o corpo exato `{ ok: false, error: 'Não foi possível consultar o paciente. Tente novamente em instantes.', code: 'LOOKUP_FAILED' }`, sem consultar `laudos_pdf` e sem `Content-Disposition`.
-2. **AC2 — `results-local`, falha da consulta.** Com `pets` falhando, `POST /api/laudos/[id]/results-local` responde **503** com o corpo exato `{ ok: false, error: 'Não foi possível consultar o cadastro do paciente. Nada foi salvo: tente salvar de novo.', code: 'LOOKUP_FAILED' }`, **sem** ler `tutores`, **sem** criar o cliente de serviço, **sem** tocar no storage e **sem** chamar RPC (`assertNothingWritten`).
+2. **AC2 — `results-local`, falha da consulta.** Com `pets` falhando, `POST /api/laudos/[id]/results-local` responde **503** com o corpo exato `{ ok: false, error: 'Não foi possível consultar o cadastro do paciente. Nada foi salvo nesta tentativa: tente salvar de novo.', code: 'LOOKUP_FAILED' }`, **sem** ler `tutores`, **sem** criar o cliente de serviço, **sem** tocar no storage e **sem** chamar RPC (`assertNothingWritten`).
 3. **AC3 — 404 de pet inexistente inalterado.** Pet ausente (sem `error`) devolve 404 com o corpo de hoje em ambas as rotas: export `{ error: 'Pet não encontrado.' }`; `results-local` `{ ok: false, error: 'Paciente nao encontrado', code: 'PET_NOT_FOUND' }`. Pet de outra clínica / escondido pela RLS devolve o **mesmo** 404, byte a byte, que o pet inexistente (sem oráculo de existência). O teste de `lab/export` de outra clínica (`api-handlers-lab.test.ts:280-292`) continua verde sem edição; o de `results-local` é novo (AC8).
 4. **AC4 — testes `[ACHADO-1]` e `[ACHADO-3]` reescritos.** Os dois passam a afirmar o contrato novo (AC1 e AC2, mais AC5), com título sem "(esperado …)" e sem o comentário "Comportamento atual fixado, NÃO o desejado". Os rótulos `[ACHADO-1]` e `[ACHADO-3]` ficam no título (rastreio).
-5. **AC5 — log só do código.** Em cada rota, depois da falha, `logs` tem **exatamente uma** linha: `error ["[Export] pet_lookup_failed",{"code":"XX000"}]` e `error ["[POST /api/laudos/:id/results-local] pet lookup failed",{"code":"XX000"}]`; `assertLogsClean` com a PII sintética (`Pet Sintetico`, `Tutor Sintetico`, `IDS.petA`, `IDS.tutorA`, `IDS.laudoA`) e `assertNoInternalDetail` no corpo (sem a sentinela, sem `relation`/`violates`).
+5. **AC5 — log só do código.** Em cada rota, depois da falha, `logs` tem **exatamente uma** linha: `error ["[Export] pet_lookup_failed",{"code":"XX000"}]` e `error ["[POST /api/laudos/:id/results-local] pet lookup failed",{"code":"XX000"}]`; `assertLogsClean` com a PII sintética (`Pet Sintetico`, `Tutor Sintetico`, `IDS.petA`, `IDS.tutorA`, `IDS.laudoA`) e `assertNoInternalDetail` no corpo (sem a sentinela, sem `relation`/`violates`). **AC5b (acrescentado pelo @po):** em cada rota, um teste com `tableErrors: { pets: sentinelError('') }` (falha sem código, como a de rede) afirma o mesmo 503 e a linha de log com `{"code":"UNKNOWN"}`.
 6. **AC6 — sucesso inalterado.** Os testes de sucesso existentes de `lab/export` (CSV, XLSX, truncamento, período, laudos ilegíveis) e de `results-local` (gravação, reenvio idempotente, tutor 503 da `LAB-FIX-003`) continuam verdes **sem edição**. O 500 de `laudos_pdf` da exportação (`{ error: 'Erro ao buscar dados.' }`) não muda.
-7. **AC7 — falha antes, passa depois.** O @dev registra a execução dos dois testes reescritos (e do novo 404 de `results-local`) contra a árvore **sem** a mudança (AC1, AC2, AC5 reprovam: recebem 404 sem log; o 404 novo passa) e depois com ela (todos verdes), com o comando e a saída resumida no Dev Agent Record.
+7. **AC7 — falha antes, passa depois.** O @dev registra a execução dos dois testes reescritos (e do novo 404 de `results-local`) contra a árvore **sem** a mudança (AC1, AC2, AC5, AC5b reprovam: recebem 404 sem log; o 404 novo passa) e depois com ela (todos verdes), com o comando e a saída resumida no Dev Agent Record.
 8. **AC8 — 404 de `results-local` com teste próprio.** Novo teste: pet ausente sem erro (`tables` sem o pet) → 404 `PET_NOT_FOUND`, corpo literal, `logs.length === 0`, `assertNothingWritten`. Sem ele a mutação M3 não é morta (ver abaixo).
 9. **AC9 — invariantes.** Tenancy por `clinic_id` + membership intocada: os filtros `eq('clinic_id', authorization.clinicId)` das duas consultas (`export/route.ts:101`, `results-local/route.ts:117`) e a autorização (`authorizeClinicalRoute`) não mudam; o diff não toca `clinic_id`, `profiles.role`, nem a ordem autorizar → (cota) → ler. Service role só depois de autorizar e depois do 503 do pet (`results-local`), nunca antes. Sem migration, sem `supabase/`. Nenhum `skip`, `timeout` ou `retries` alterado em testes ou configuração.
 10. **AC10 — gate de saída.** Da raiz: `npm run lint`, `npm run typecheck` e `npm test` verdes. `npm run check:predeploy` não é exigido (a story não mexe em migration, edge nem build); se o @dev o rodar, registrar.
@@ -125,15 +125,16 @@ Uma linha por falha, só o objeto `{ code }` com o `code` do erro do banco (`?? 
     | M7 | 503 só depois de ler o tutor, ou depois de `createServiceClient()`/storage (`results-local`) | `assertNothingWritten` do `[ACHADO-3]` |
     | M8 | 503 só depois de consultar `laudos_pdf` (`export`) | `fromCalls('laudos_pdf').length === 0` do `[ACHADO-1]` |
     | M9 | Mudar `code` para `PET_NOT_FOUND` ou omitir `code`/`ok` no 503 | `deepEqual` do corpo (AC1, AC2) |
-    | M10 | Remover o acento da mensagem de `results-local` ou o "Nada foi salvo" | `deepEqual` do corpo (AC2) |
+    | M10 | Remover o acento da mensagem de `results-local`, o "Nada foi salvo" ou o "nesta tentativa" | `deepEqual` do corpo (AC2) |
     | M11 | Responder o 404 de pet ausente com `error` no corpo ou outra mensagem | AC3 (deepEqual dos dois 404) |
     | M12 | Descartar de novo o `error` em `export/route.ts:97` (voltar a `{ data: pet }`) | `[ACHADO-1]` |
+    | M13 | Trocar `petError.code \|\| 'UNKNOWN'` por `petError.code ?? 'UNKNOWN'` (ou por `petError.code`) em cada rota | teste do código vazio (AC5b) |
 
     Mutantes equivalentes, se houver, são declarados com o motivo.
 
 ## Tarefas
 
-- [ ] 1. Reescrever `[ACHADO-1]` em `web/tests/unit/api-handlers-lab.test.ts:522-534` e `[ACHADO-3]` em `web/tests/unit/api-handlers-laudos.test.ts:766-778` para o contrato novo, e acrescentar o teste do 404 de `results-local` (AC8). Rodar contra a árvore atual e registrar a falha (AC4, AC5, AC7, AC8).
+- [ ] 1. Reescrever `[ACHADO-1]` em `web/tests/unit/api-handlers-lab.test.ts:522-534` e `[ACHADO-3]` em `web/tests/unit/api-handlers-laudos.test.ts:766-778` para o contrato novo, e acrescentar o teste do 404 de `results-local` (AC8). Acrescentar o teste do código vazio em cada rota (AC5b). Rodar contra a árvore atual e registrar a falha (AC4, AC5, AC5b, AC7, AC8).
 - [ ] 2. `web/src/app/api/lab/export/route.ts`: ler `error` da consulta do pet, 503 `LOOKUP_FAILED` com log do código, `!pet` separado e inalterado (AC1, AC3, AC5).
 - [ ] 3. `web/src/app/api/laudos/[id]/results-local/route.ts`: separar `petError` de `!pet`, 503 antes do tutor/serviço/storage/RPC (AC2, AC3, AC5).
 - [ ] 4. Rodar os dois arquivos de teste, depois `npm run lint`, `npm run typecheck`, `npm test` na raiz (AC6, AC10).
@@ -206,8 +207,82 @@ Uma linha por falha, só o objeto `{ code }` com o `code` do erro do banco (`?? 
 - `[AUTO-DECISION]` Linhas 3, 4 e 7 da tabela ficam fora → não são falha de consulta virando 404 (reason: o achado é só o pet; decisão final é do @po, D2/D3).
 - Não conferido: execução de qualquer teste, build ou E2E (story em rascunho); testes de cliente do 503; leituras de lista nas demais rotas; `error.code` real do PostgREST.
 
+## Validação do @po (Pax, 2026-12-06)
+
+**Veredito: GO, 9/10.** Status Draft → Ready.
+
+### Checklist de 10 pontos (`validate-next-story`)
+
+| # | Ponto | Nota | Observação |
+|---|---|---|---|
+| 1 | Título e objetivo claros | 1 | Um defeito, duas leituras, um código de erro |
+| 2 | Descrição completa (problema, estado atual) | 1 | Linhas conferidas no código (abaixo); tabela de leituras fecha o que entra e o que fica fora |
+| 3 | Critérios de aceite testáveis | 1 | Corpos literais, linha de log literal, prova por mutação (M1 a M13) |
+| 4 | Escopo dentro e fora definido | 1 | "Fora de escopo" e File List fechados; D2, D3, D5 e D6 viram decisão ou linha de backlog |
+| 5 | Dependências mapeadas | 1 | Nenhuma; sem arquivo em comum com `local/b15` e `local/b16` (`git diff --stat 6612683...local/b15` e `...local/b16` nos 2 arquivos de rota, nos 2 de teste e em `LocalExtractionReview.tsx`: vazio) |
+| 6 | Estimativa compatível | 1 | P, 0,5 d, igual ao plano; o AC5b soma 2 testes curtos |
+| 7 | Valor claro | 1 | Incidente do banco deixa de parecer "paciente não existe" e passa a ser registrado |
+| 8 | Riscos documentados | 1 | Oráculo de existência, ordem de escrita, JSON cru na exportação |
+| 9 | Critério de pronto | 1 | AC7 (falha antes, passa depois), AC10 (gate), AC11 (mutações) |
+| 10 | Alinhamento com plano, achado e fatos do código | 0,5 | Dois ajustes: o texto "Nada foi salvo" sem "nesta tentativa" podia ser falso depois de uma tentativa anterior incerta (coerência com a `LAB-FIX-006`); e `?? 'UNKNOWN'` não cobre o código vazio que o `postgrest-js` devolve na falha de rede. Corrigidos nos ACs |
+
+Total 9,5, arredondado para 9.
+
+### Fatos conferidos no código (worktree em `6612683`)
+
+- **As duas leituras.** `web/src/app/api/lab/export/route.ts:97-106`: desestrutura só `{ data: pet }` (o `error` é descartado) e `if (!pet)` responde 404 `{ error: 'Pet não encontrado.' }` sem log. `web/src/app/api/laudos/[id]/results-local/route.ts:113-121`: lê `petError`, mas `if (petError || !pet)` responde o mesmo 404 `PET_NOT_FOUND` sem log. Modelo: `web/src/app/api/lab/pacientes/[petId]/exames-manuais/route.ts:83-89` (503 com `console.error(..., { code: petError.code })`, depois `if (!pet)` 404). Confirmado.
+- **Sem oráculo de existência.** No `postgrest-js` instalado (`web/node_modules/@supabase/postgrest-js`, 2.105.4, `dist/index.cjs:359-371`), `.maybeSingle()` com 0 linhas devolve `data: null, error: null`; o único erro gerado pelo próprio cliente é `PGRST116` quando vêm **mais de uma** linha. As duas consultas filtram por `id`, que é `PRIMARY KEY` de `public.pets` (`supabase/migrations/20260531000000_full_schema_setup.sql:88`), mais `clinic_id`: no máximo 1 linha, então o `PGRST116` não acontece. Linha escondida pela RLS (`pets_select_active_member`, `20260823234842_sprint0_security_forward_hardening.sql:164-173`, `USING private.has_clinic_role(clinic_id, …)`) simplesmente não volta: 0 linhas, sem erro, 404. Id malformado não chega ao banco: a exportação valida `isUuid(petId)` antes (`export/route.ts:61-63`) e em `results-local` o id vem do próprio laudo (`laudo.pet_id`, `:116`). Logo o 503 só sai quando o banco ou a rede falham, e não depende do id pedido. Não conferido: se `private.has_clinic_role` pode lançar erro para alguma linha específica (o argumento é o `clinic_id` da linha, e o filtro já restringe à clínica autorizada).
+- **"Nada foi salvo" é verdade nesta requisição.** Em `results-local` o ponto do 503 (`:119`) vem antes do tutor (`:123`), de `createServiceClient()` (`:140`), do storage (`:142-144`) e da RPC `save_local_laudo_result` (`:161`); antes dele só há leituras com o cliente da sessão e o contador de cota (`:58`). `assertNothingWritten` (`web/tests/unit/support/route-test-harness.ts:257-262`) prova: nenhum cliente de serviço, nenhuma RPC, nenhum storage.
+- **Cliente.** `web/src/components/lab/LocalExtractionReview.tsx:160-167`: qualquer resposta não ok lança `Error(body?.error …)`; o `catch` faz `setPhase('review')` e `setError(...)`, sem tocar em `draft` nem na seleção; o alerta (`:231-236`) aparece em qualquer fase. A chave de idempotência é criada uma vez (`:55`), nunca é zerada (`submitter.reset()` não é chamado no componente; `grep`) e só muda depois de sucesso (`web/src/lib/lab/lab-submission.ts:100-116`). Reenvio seguro: com a mesma chave a RPC devolve o mesmo resultado (`results-local/route.ts:92-93`, laudo `concluido` segue até a RPC, que responde `already_applied`).
+- **Por que "nesta tentativa".** O `fetch` de `LocalExtractionReview.tsx:152-157` não tem tempo limite; se a conexão cair depois que a RPC confirmou, o cliente mostra erro e mantém a chave. A tentativa seguinte pode voltar o 503 do pet, e o servidor só garante que **esta** requisição não gravou. É o mesmo raciocínio aprovado na `LAB-FIX-006` (commit `6f8a1dc`, D1). Daí o texto final abaixo.
+- **Log sem dado pessoal.** O `code` vem do JSON de erro do PostgREST (SQLSTATE de 5 caracteres ou `PGRST…`) ou é vazio/ausente: na falha de `fetch` o cliente monta `code: ""` (`dist/index.cjs:297` e `:312-327`); em resposta não-JSON, `{ message: body }` sem `code` (`:386`). Nenhum desses traz nome, id ou conteúdo. A `message`, os `details` e o `hint` (onde o banco põe texto livre e, na falha de rede, a pilha) **não** são logados (AC5, M5, M6). O vazio motivou o `|| 'UNKNOWN'` (AC5b, M13).
+- **Testes de hoje.** `web/tests/unit/api-handlers-lab.test.ts:522-534` (`[ACHADO-1]`): afirma 404, corpo `{ error: 'Pet não encontrado.' }`, nenhuma consulta a `laudos_pdf` e `logs.length === 0`. `web/tests/unit/api-handlers-laudos.test.ts:766-778` (`[ACHADO-3]`): afirma 404, `code === 'PET_NOT_FOUND'`, `assertNoInternalDetail`, `assertNothingWritten`; nada sobre log. `api-handlers-lab.test.ts:280-292` (outra clínica → 404) mata a M4. `sentinelError(code = 'XX000')` aceita o código como argumento (`route-test-harness.ts:38-43`), o que permite o AC5b sem mexer no harness.
+- **Não conferido:** execução de qualquer teste (story sem código); renderização no navegador; o `code` real devolvido pelo PostgREST de produção em cada tipo de falha.
+
+### Decisões
+
+- **D1, corpo do 503 da exportação.** `{ ok: false, error, code: 'LOOKUP_FAILED' }`, sem mexer nos outros corpos da rota, porque o plano exige o código e é o formato do modelo.
+- **D2, `laudos_pdf` da exportação (500).** Fora: não é 404, já loga o código e tem teste; não vale linha de backlog (só destoa no número do status).
+- **D3, storage em `results-local` (409 `PDF_NOT_FOUND`).** Fora desta story, com linha de backlog B-39 (texto abaixo), porque é o cliente de serviço e outra semântica (o usuário pode reenviar o PDF).
+- **D4, `Retry-After`.** Não enviar, porque nenhum 503 `LOOKUP_FAILED` do repositório envia e o valor seria inventado.
+- **D5, acento das mensagens existentes.** Não mexer aqui; linha B-40 (texto abaixo) para acentuar as mensagens que a tela de `results-local` mostra e alinhar o "nesta tentativa" da mensagem do tutor.
+- **D6, exportação mostra JSON cru.** Fora; linha B-41 (texto abaixo), com prova em navegador.
+- **D7, lote.** Story própria, porque a B-10 (`LAB-FIX-003`) já está fechada.
+- **Acrescentada pelo @po, D8, código vazio no log.** `|| 'UNKNOWN'` em vez de `?? 'UNKNOWN'` nas duas rotas, com AC5b e M13, porque o `postgrest-js` instalado devolve `code: ""` na falha de rede.
+
+### Textos finais (literais)
+
+- Exportação, 503: `Não foi possível consultar o paciente. Tente novamente em instantes.`
+- `results-local`, 503: `Não foi possível consultar o cadastro do paciente. Nada foi salvo nesta tentativa: tente salvar de novo.`
+- Os dois 404 ficam como estão: `Pet não encontrado.` (exportação) e `Paciente nao encontrado` (`results-local`, acento fica para a B-40).
+
+### Resíduo aceito
+
+Na mesma tela, a mensagem do tutor (`results-local/route.ts:135`, "Nada foi salvo: tente salvar de novo.") fica sem "nesta tentativa" até a B-40. Mudar aqui editaria 4 literais em 3 arquivos de teste (`api-handlers-lab.test.ts:704`, `api-handlers-laudos.test.ts:755`, `frontend-safety.test.ts:1146` e `:1164`) e a rota `exames-manuais`, fora do achado REL-002.
+
+### Observação (não vira linha própria)
+
+Uma queda de conexão no `fetch` de `LocalExtractionReview.tsx:152-157` mostra o texto do erro do navegador (`reason.message`, `:167`), em inglês, porque o `catch` não separa erro de rede de resposta do servidor. Fica registrada dentro da B-40.
+
+### ACs que mudaram
+
+- AC2 (texto com "nesta tentativa"); AC5 ganhou o AC5b (código vazio → `UNKNOWN`); AC7 inclui o AC5b; AC11: M10 inclui "nesta tentativa", M13 nova; Tarefa 1 inclui o AC5b; "Comportamento esperado" e "Log" com `|| 'UNKNOWN'`.
+
+### Texto proposto para o plano
+
+**B-17 (substitui a descrição atual):** REL-002 (low, `ITER-004`): falha do banco ao ler o pet vira 404 em `lab/export` e em `results-local`. Story `REL-FIX-011` (GO 9/10, Ready). Só `error` da consulta vira 503 `LOOKUP_FAILED` (pet ausente ou escondido pela RLS continua no mesmo 404), com log só do código (vazio ou ausente vira `UNKNOWN`); exportação: "Não foi possível consultar o paciente. Tente novamente em instantes."; `results-local`, antes de qualquer escrita: "Não foi possível consultar o cadastro do paciente. Nada foi salvo nesta tentativa: tente salvar de novo."; `[ACHADO-1]`/`[ACHADO-3]` reescritos, teste novo do 404 de `results-local` e do código vazio | `@dev` `@qa` | — | 0,5 d | Achado fechado no gate; testes falham antes e passam depois; M1 a M13 mortas; `lint`, `typecheck` e `test` verdes |
+
+**B-28:** continua correta como está escrita (mesma rota e mesmo arquivo de teste; a dependência da B-17 é só para evitar conflito em `api-handlers-lab.test.ts`). A B-17 não muda os corpos `{ error }` nem os cabeçalhos que a B-28 trata.
+
+**B-39 (nova, baixa prioridade):** `results-local`: falha do storage vira 409 `PDF_NOT_FOUND` ("O PDF ainda nao foi confirmado no armazenamento"), sem log (`web/src/app/api/laudos/[id]/results-local/route.ts:142-150`, `storageError || !objects…`). Separar a falha do storage (503 com log só do código, nada gravado) do objeto ausente (409 inalterado), mesmo padrão da `REL-FIX-011` (origem: D3 da `REL-FIX-011`) | `@sm` `@po` `@dev` `@qa` | B-17 | 0,25 d | Teste que falha antes e passa depois com erro do storage; objeto ausente segue 409 com o mesmo corpo; `lint`, `typecheck` e `test` verdes |
+
+**B-40 (nova, baixa prioridade):** Textos que a tela de `results-local` mostra: `LocalExtractionReview.tsx:160-167` exibe o `error` do servidor, e várias mensagens da rota estão sem acento ("Paciente nao encontrado", "Laudo nao encontrado", "Este laudo nao esta mais pendente", "Caminho do laudo invalido", "O PDF ainda nao foi confirmado no armazenamento"); a mensagem do tutor no `LOOKUP_FAILED` diz "Nada foi salvo" sem "nesta tentativa" (a da `REL-FIX-011` já diz); queda de conexão mostra o texto em inglês do navegador (`:167`). Acentuar, alinhar "nesta tentativa" e dar texto fixo à falha de rede, atualizando os literais dos testes (origem: D5 da `REL-FIX-011`) | `@sm` `@po` `@dev` `@qa` | B-17 | 0,25 d | Testes com os literais novos; nenhuma mudança de status ou `code`; `lint`, `typecheck` e `test` verdes |
+
+**B-41 (nova, baixa prioridade):** Exportação na ficha do paciente: "Baixar CSV" e "Baixar Excel" são links simples (`web/src/app/lab/pacientes/[petId]/page.tsx:371-383`); qualquer erro (400, 404, 429, 500, 503) leva o usuário a uma página com JSON cru. Trocar por download via `fetch` com aviso na própria ficha, sem mudar a rota (origem: D6 da `REL-FIX-011`) | `@ux-design-expert` `@sm` `@po` `@dev` `@qa` | B-15, B-17 | 0,5 d | Prova em navegador do aviso em 404 e 503 e do download no caminho feliz; `lint`, `typecheck` e `test` verdes |
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |
 |---|---|---|---|
 | 2026-12-06 | 0.1 | Rascunho a partir do item B-17 do plano (REL-002) | River (@sm) |
+| 2026-12-06 | 0.2 | Validada pelo @po: GO 9/10, Status Ready; D1 a D7 decididas, D8 nova (código vazio no log vira `UNKNOWN`); texto de `results-local` com "nesta tentativa"; AC5b e M13 novos; linhas B-39, B-40 e B-41 propostas | Pax (@po) |

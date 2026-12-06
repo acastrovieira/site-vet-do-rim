@@ -297,3 +297,13 @@ post_merge:
     B-43. EVID-LF7-03 continua aberto com o dono: a tela em produção não foi vista (o @qa conferiu em next dev
     com dados sintéticos). Nenhum job do CI lê o texto da idade na planilha pública.
 
+closure_rel_fix_013:
+  data: '2026-12-06'
+  aplicado_por: 'orquestrador (@devops), depois do merge do PR #69 (4666861)'
+  COV-LF7-01: >-
+    FECHADO pela REL-FIX-013 (B-44): o verificador do piso junta os registros repetidos do mesmo arquivo no lcov por
+    regra fixa (linhas pela união de DA; funções e ramos pelo par do registro de maior número executado), sem
+    depender da ordem. Medido: 6 execuções do @dev, 4 do @qa e 16 lcov reais embaralhados com um único resultado
+    (src/lib/** 94,03 / 93,21 / 93,96 contra o piso 90/90/92). No CI: Node 22.18.0, 83/89 arquivos, linhas 94.03%, branches 93.21%, funções 93.96% (iguais aos locais), no CI do PR e de novo no CI do `main`. Provas no gate da REL-FIX-013. O
+    campo status do achado acima fica como o @qa escreveu; este bloco é o registro do fechamento.
+

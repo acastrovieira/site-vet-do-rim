@@ -321,3 +321,19 @@ apos_o_gate:
     Só inserções no arquivo de teste (19 de 19 no arquivo). Nenhum código do verificador mudou depois do gate. O
     campo status dos achados acima fica como o @qa escreveu; este bloco é o registro do fechamento. RISK-RF13-03 e
     cnd-1 seguem: a linha de src/lib/** do CI do PR entra no bloco post_merge, e a medição no CI fica na B-45.
+
+post_merge:
+  data: '2026-12-06'
+  registrado_por: 'orquestrador (@devops), depois do merge'
+  pr: 69
+  merge: '4666861'
+  ci_do_pr: >-
+    run `47690053899` (`pull_request`, cabeça `ad17281`, tentativa 1): 12 jobs success e 1 skipped; "Quality Gates" com 1133 testes; "E2E Public" 178 passed e 4 skipped, os três "E2E Smoke" 3 passed cada, sem teste instável nem repetido; nenhum artefato `playwright-*`
+  ci_do_main: >-
+    CI do `main` depois do merge, run `47694955779` (`push`, `4666861`, tentativa 1): 12 success e 1 skipped, "E2E Public" 178 passed e 4 skipped, os três "E2E Smoke" 3 passed cada, sem teste instável; a linha de `src/lib/**` repetiu os mesmos números; Vercel no commit: *Deployment has completed*.
+  cnd-1: >-
+    Cumprida: linha de src/lib/** no CI (Node do CI, job "Quality Gates"): Node 22.18.0, 83/89 arquivos, linhas 94.03%, branches 93.21%, funções 93.96% (iguais aos locais), no CI do PR e de novo no CI do `main`.
+  nota: >-
+    PR #69 mesclado no sha conferido (ad17281). RISK-RF13-03 segue registrado; a medição para subir o piso é a
+    linha B-45 do plano. Nenhum código da aplicação mudou: só o script de verificação e o teste dele.
+

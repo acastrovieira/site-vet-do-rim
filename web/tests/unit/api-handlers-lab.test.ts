@@ -531,6 +531,9 @@ test('GET /api/lab/export [ACHADO-1, REL-FIX-011]: falha do banco ao ler o pet â
   const ctx = setupClinical({ tables: exportTables(), tableErrors: { pets: sentinelError() } })
   const response = await doExport()
   assert.equal(response.status, 503)
+  // TEST-RF11-01 (gate do @qa): o 503 novo sai com no-store e sem Retry-After (D4).
+  assert.equal(response.headers.get('cache-control'), 'private, no-store, no-cache, max-age=0, must-revalidate')
+  assert.equal(response.headers.get('retry-after'), null)
   assert.equal(response.headers.get('content-disposition'), null)
   const text = await response.text()
   assert.deepEqual(JSON.parse(text), EXPORT_PET_LOOKUP_FAILED)

@@ -147,7 +147,7 @@ Uma linha por falha, só o objeto `{ code }` com o `code` do erro do banco, com 
 - **Mensagem do 503 vira texto de tela só em `results-local`.** Por isso leva acento e "Nada foi salvo" (que é verdade: a rota falha antes de qualquer escrita, AC2). Se alguém reordenar a rota e o 503 passar a sair depois de uma escrita, a mensagem fica falsa; `assertNothingWritten` (M7) guarda isso.
 - **Oráculo de existência.** Mitigado pela regra única: só `error` vira 503, e o 503 não depende do id pedido. A AC3 prende que "outra clínica" e "inexistente" dão a mesma resposta.
 - **Arquivos de outros itens.** Esta story não toca nenhum dos arquivos em andamento de B-15 (`pacientes/[petId]/page.tsx`, `transform-laudo-data.ts`, `export-selection.ts`) nem de B-16 (`manual-entry-input.ts`, `ManualExamForm.tsx`). `export/route.ts` **importa** `transform-laudo-data` e `export-selection` (`:7-21`), mas só os consome; sem conflito textual. Se a B-15 mudar a assinatura de algum import usado por `export/route.ts`, o conflito seria no import, não nas linhas desta story.
-- **Falta de prova com banco real.** Sem Docker/Supabase aqui, a falha do banco é simulada pelo harness (`tableErrors`). Não conferido: o `error.code` real que o PostgREST devolve em cada falha (queda de conexão pode vir sem `code`; por isso `?? 'UNKNOWN'`).
+- **Falta de prova com banco real.** Sem Docker/Supabase aqui, a falha do banco é simulada pelo harness (`tableErrors`). Não conferido: o `error.code` real que o PostgREST devolve em cada falha (queda de conexão pode vir sem `code` ou com `code` vazio; por isso `|| 'UNKNOWN'`, decisão D8 do @po).
 
 ## Fora de escopo
 
@@ -159,7 +159,7 @@ Uma linha por falha, só o objeto `{ code }` com o `code` do erro do banco, com 
 
 - Prova só por teste de unidade com banco simulado; **sem** sessão real nem banco (A-09, dono, cobre o E2E autenticado).
 - O efeito no cliente é por leitura do código (`arquivo:linha` acima); **nenhum teste de navegador** foi escrito ou executado para o 503.
-- Não conferido: teste de `frontend-safety.test.ts`/`ui-e-textos.test.ts` para o 503 de `results-local` (citado no gate da `LAB-FIX-003`, não reaberto aqui); leituras de listas em rotas sem `.maybeSingle()`; execução de qualquer teste (story em rascunho).
+- Não conferido: teste de `frontend-safety.test.ts`/`ui-e-textos.test.ts` para o 503 de `results-local` (citado no gate da `LAB-FIX-003`, não reaberto aqui); leituras de listas em rotas sem `.maybeSingle()`. (A execução dos testes de unidade foi feita depois, pelo @dev e pelo @qa: ver Dev Agent Record e QA Results.)
 - CodeRabbit só no WSL do dono: não executado.
 
 ## Decisões abertas para o @po
@@ -193,12 +193,12 @@ Uma linha por falha, só o objeto `{ code }` com o `code` do erro do banco, com 
 |---|---|
 | `web/src/app/api/lab/export/route.ts` | Ler `error` do pet; 503 `LOOKUP_FAILED` + log do código; `!pet` separado (404 inalterado) |
 | `web/src/app/api/laudos/[id]/results-local/route.ts` | Separar `petError` de `!pet`; 503 `LOOKUP_FAILED` + log do código antes do tutor |
-| `web/tests/unit/api-handlers-lab.test.ts` | `[ACHADO-1]` reescrito para 503 |
-| `web/tests/unit/api-handlers-laudos.test.ts` | `[ACHADO-3]` reescrito para 503; teste novo do 404 de pet ausente |
+| `web/tests/unit/api-handlers-lab.test.ts` | `[ACHADO-1]` reescrito para 503; teste novo do código vazio (AC5b) |
+| `web/tests/unit/api-handlers-laudos.test.ts` | `[ACHADO-3]` reescrito para 503; testes novos do 404 de pet ausente (AC8) e do código vazio (AC5b) |
 | `docs/qa/gates/ITER-004-testes-e-ci-de-verdade.yml` | (QA) `closed_…` do REL-002 depois do gate, no formato do REQ-002 — **não tocado pelo @dev** |
+| `docs/stories/REL-FIX-011.falha-do-banco-ao-ler-o-pet-vira-503-na-exportacao-e-no-results-local.md` | status, checkboxes, File List, Dev Agent Record, Change Log |
 
 Arquivos efetivamente alterados pelo @dev (`git diff --numstat 9e3d72b`): `web/src/app/api/lab/export/route.ts` (+10/-1), `web/src/app/api/laudos/[id]/results-local/route.ts` (+10/-1), `web/tests/unit/api-handlers-lab.test.ts` (+30/-7; `[ACHADO-1]` reescrito e teste AC5b novo), `web/tests/unit/api-handlers-laudos.test.ts` (+40/-6; `[ACHADO-3]` reescrito, testes AC5b e AC8 novos) e esta story.
-| `docs/stories/REL-FIX-011.falha-do-banco-ao-ler-o-pet-vira-503-na-exportacao-e-no-results-local.md` | status, checkboxes, File List, Dev Agent Record, Change Log |
 
 ## Registro do @sm
 

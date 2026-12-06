@@ -775,6 +775,9 @@ test('POST /api/laudos/[id]/results-local [ACHADO-3, REL-FIX-011]: falha do banc
   const ctx = setupClinical({ ...localInput(), tableErrors: { pets: sentinelError() } })
   const response = await saveLocal()
   assert.equal(response.status, 503)
+  // TEST-RF11-01 (gate do @qa): o 503 novo sai com no-store e sem Retry-After (D4).
+  assert.equal(response.headers.get('cache-control'), 'private, no-store, no-cache, max-age=0, must-revalidate')
+  assert.equal(response.headers.get('retry-after'), null)
   const text = await response.text()
   assert.deepEqual(JSON.parse(text), LOCAL_PET_LOOKUP_FAILED)
   assertNoInternalDetail(text)

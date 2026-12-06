@@ -275,3 +275,13 @@ next_steps:
   - 'Orquestrador: marcar AC7 e AC9 na story com ci_proof_ac7 e ac_trace.AC9; aceitar REQ-RF7-02 no PR.'
   - 'Depois do merge: colar closures_for_origin_gates; Status → Done.'
   - 'TEST-RF7-01 para o próximo item que reabrir ci-workflows.test.ts.'
+
+post_merge:
+  data: '2026-12-06'
+  registrado_por: 'orquestrador (@devops), depois do merge'
+  pr: 50
+  merge: '9940b65'
+  nota: >-
+    PR #50 mesclado no sha conferido (46fd85d). Fechamentos de closures_for_origin_gates aplicados nos gates da
+    REL-FIX-006 (PERF-RF6-02, QA-p) e da LOW-FIX-001 (TEST-LF1-01). TEST-RF7-01 foi para a linha B-33 do plano;
+    REQ-RF7-02 aceito (mesmo tratamento do REQ-RF6-04).

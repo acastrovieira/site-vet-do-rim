@@ -221,7 +221,7 @@ issues:
     category: performance
     owner: '@devops'
     blocking: false
-    status: open
+    status: closed  # 2026-12-06, REL-FIX-007 (ver closure_rel_fix_007)
     description: >-
       Artefato do Firefox com 58 MB, metade cópia: o trace.zip de test-results é idêntico ao data/<hash>.zip do
       relatório; 97 % são quadros do screencast. Aceitável para 7 dias só em run com falha; cresce com o tempo de
@@ -330,3 +330,16 @@ closure_low_fix_001:
   TEST-RF6-03: 'FECHADO pela LOW-FIX-001 (PR #49, merge 74a3632): QA-c2 e QA-f já estavam fechadas (partial_note);
     QA-d e QA-h deixam de ser "vivas e aceitas" (decisão D4 = A da LOW-FIX-001), com teste e mutação reaplicada pelo
     @qa. Script e2e-report-summary.mjs sem mudança.'
+
+closure_rel_fix_007:
+  data: '2026-12-06'
+  aplicado_por: '@devops, depois do merge do PR #50 (9940b65), com o texto de closures_for_origin_gates do gate da REL-FIX-007 (escrito pelo @qa)'
+  PERF-RF6-02: 'FECHADO pela REL-FIX-007 (PR #50, merge 9940b65): o path do upload do smoke (e o do E2E Public) ganhou
+    "!web/test-results/**/trace.zip". No run 47646400567 os 4 artefatos têm 0 trace.zip em test-results/, a raiz
+    continua playwright-report/ e test-results/, o diretório da tentativa falha segue com error-context.md e a
+    captura, e o rastro está em playwright-report/data/<hash>.zip (conferido pelo @qa). Guardrail compara o path
+    por igualdade (M6 morta). Ganho neste run de 6 a 13 KB (rastro mínimo); ganho em rastro grande não medido de
+    novo, decorre da cópia idêntica medida neste gate.'
+  QA-p: 'MORTA depois da REL-FIX-007 (PR #50, merge 9940b65): o name: do smoke é comparado por igualdade com
+    playwright-smoke-${{ matrix.project }}-${{ github.run_attempt }}; a mutação M5b (sem -${{ github.run_attempt }})
+    falha em "REL-FIX-006 (AC8)" (31/32), reaplicada pelo @qa.'

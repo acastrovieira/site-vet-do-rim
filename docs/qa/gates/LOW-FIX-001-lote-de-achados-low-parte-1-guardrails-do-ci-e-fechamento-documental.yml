@@ -183,7 +183,7 @@ issues:
     category: tests
     owner: '@dev'
     blocking: false
-    status: open
+    status: closed  # 2026-12-06, REL-FIX-007 (ver closure_rel_fix_007)
     description: >-
       O recorte de jobs (workflowJobs, e também jobBlock) só reconhece id de job sem aspas ([A-Za-z0-9_-]+:). Um job
       com id entre aspas ("e2e-extra":, YAML válido) é juntado ao job anterior. Se o anterior está em CONTAINER_JOBS,
@@ -315,3 +315,12 @@ next_steps:
   - 'Orquestrador: Status InReview → Done (o @qa não mexeu no campo, ver story_status_transition); @devops abre o PR.'
   - 'Depois do merge: aplicar closure_proposals nos gates da REL-FIX-004, REL-FIX-006, ITER-005 e LAB-FIX-001, com o número do PR e o sha do merge.'
   - '@po: TEST-LF1-01 pode entrar no B-25 (mesmo arquivo de teste) ou ficar aberto como low.'
+
+closure_rel_fix_007:
+  data: '2026-12-06'
+  aplicado_por: '@devops, depois do merge do PR #50 (9940b65), com o texto de closures_for_origin_gates do gate da REL-FIX-007 (escrito pelo @qa)'
+  TEST-LF1-01: 'FECHADO pela REL-FIX-007 (PR #50, merge 9940b65): o teste "REL-FIX-007 (AC4)" recusa id de job entre aspas em
+    qualquer workflow, inclusive seguido de comentário de fim de linha ou com o job em forma de fluxo, e o item (vi)
+    do comentário de limites declara isso. B3 (M11) e B3b (M12) morrem, reaplicadas pelo @qa, além de aspas
+    simples, espaço antes do dois-pontos e job entre aspas em outro workflow. Resíduo exótico aceito (chave
+    explícita, aspas escapadas) em INFO-RF7-03 do gate da REL-FIX-007.'

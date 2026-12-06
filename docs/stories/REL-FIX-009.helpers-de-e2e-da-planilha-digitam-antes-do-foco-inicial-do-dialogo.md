@@ -447,6 +447,44 @@ Não verificado pelo @po (só leitura; nada executado):
 - Não executado: nada do que é do @dev ficou de fora. T4 (@qa), AC11 e AC12 não são do @dev. Chromium 149 do CI não verificado localmente (só Chrome for Testing 158).
 - Esforço acumulado: não medido com precisão.
 
+## QA Results
+
+### Gate do @qa (Quinn), 2026-12-06: PASS
+
+Gate: `docs/qa/gates/REL-FIX-009-helpers-de-e2e-da-planilha-digitam-antes-do-foco-inicial-do-dialogo.yml`. Revisado em `e9f371b`, base `154b0c9`; o código é o de `8dc7f91`. O @qa não alterou o Status, os checkboxes de AC nem a T4 (missão limitada a esta seção).
+
+**Ambiente.** Build de produção da árvore limpa de `e9f371b`, com os placeholders do `ci.yml` (`BUILD_ID` `NKyJD-vkKi5cy43vdYRi1`), servido na porta 3391 e encerrado ao fim. Navegador: Chrome for Testing 158.0.8127.88 (canal `chrome`). Playwright 1.61.1. Sonda e config descartável são as do @dev, sem mudança (conferidas por `cmp`; só a porta da config mudou). A classificação E1 a E3 é de um script próprio do @qa. Execuções com `--workers=1 --retries=0 --trace off`. Ao fim, `git status --short --untracked-files=all` ficou vazio, sem servidor nem laço de carga vivo.
+
+| Prova (reprodução por amostra) | Resultado |
+|---|---|
+| Controle AC1 (helper de `ae5232c`, importado, + sonda) | `name` 6/6 efetivas falham (`Test timeout`, `click` em `:91` com o botão `disabled`, nome `""`); `value` 6/6 (valor `""`); `tutor` 5/5 (`toBeVisible` em `:81`, pet `"Rex E2ETutor E2E"`, tutor `""`). 0 efetiva passa, 0 % sem efeito |
+| Correção AC5 (+ sonda) | `name` 10/10, `value` 10/10, `tutor` 10/10, `planilha-exame-erro` 5/5 + 5/5: 40/40 passam. 60 retenções, todas com o alvo vazio no `hold` e liberadas por `timeout` (1500 a 1503 ms); 0 por `focusin` |
+| M1 | `name` 3/3 em `:97` (`"Ureia"` / `""`); `value` 3/3 em `:98` (`""`); `tutor` 3/3 em `:81`, pet `"Rex E2ETutor E2E"`; `tools-functional:159` 3/3 em `:197` e `:204` 5/5 efetivas em `:224`, pet `"Rex E2EMaria E2E"` (1 execução sem efeito E3 passou, 17 %); `iris:356` 3/3 em `:375` |
+| M3 / M4 | M3 exame 3/3 no `toBeFocused` de `:93`; M3 paciente 3/3 em `:79` (`Received: inactive`); M4 3/3 no `toHaveValue` do valor em `:99` (`""`, apagamento registrado). Nenhuma morte no `click` nem por timeout do teste |
+| Mutações extras | X1 `toBeFocused` em "Parâmetro 1" (sem sonda): 3/3 morrem no foco. X2 (M1 + `not.toBeEmpty` nos dois campos): 3/3 morrem no tutor. X2b (só o pet com `not.toBeEmpty`): passa pela etapa de valor e só morre no cabeçalho; forma mais fraca, ausente do diff (INFO-RF9-03). X3 (sem a espera só na cópia `planilha-exame-erro`): 5/5 efetivas morrem em `:228`. X4 (espera depois do 1º `fill`): 3/3 morrem em `:98`. Nenhum falso verde no diff |
+| AC9 sem sonda (config real) | `tools-functional` + `iris-unificada` + `planilha-pdf-download` inteiros (38 testes) e axe `-g planilha` (16 testes). Com `--repeat-each=5`, sem carga: 190 + 80. Com `--repeat-each=3` e 4 laços de CPU (`load average` de 3,16 até 8,65): 114 + 48. **432 de 432**, 0 instável, 0 falha |
+| Gate de saída | `lint` 0, `typecheck` 0, `npm test` `ℹ tests 1024`, `pass 1024`, `fail 0`, piso de cobertura OK |
+| Escopo e proibições | Diff de `154b0c9...HEAD`: só a story e os 3 specs (+22, 0 linhas removidas); 0 linhas em `web/src`, `supabase`, `.github`, `playwright.config.ts`, `e2e-groups.json` e `tests/unit`; grep do AC8 vazio; `skip`/`only`/`fixme` 11 = 11 |
+
+**Decisões do @po conferidas contra a evidência.**
+- v0.4 (injeção efetiva): toda execução sem a espera que passou foi E3, com o alvo já preenchido no `release`, ou seja, sem desvio de texto. Nenhuma efetiva passou.
+- v0.6 (ponto de morte da M1): as 12 efetivas do "Novo Paciente" morrem no `toHaveValue` do pet, com o texto do tutor concatenado no recebido.
+
+**Achados (só info, nenhum bloqueante).**
+- **INFO-RF9-01:** a prova foi feita no Chrome 158. Não foram verificados aqui o Chromium 149 do CI nem a causa das duas falhas do CI, que continua "muito provável, não provada". Fica para o AC11.
+- **INFO-RF9-02:** a contagem de testes do main registrada na v0.5 ficou velha (hoje 1035). O merge com `origin/main` (`18cca93`) não tem conflito.
+- **INFO-RF9-03:** a X2b mostra por que manter o valor exato nas `toHaveValue`.
+
+**Não executado.** Pelo @qa não foram refeitos:
+- o controle e a correção sob a sonda dos 3 pontos do AC4 (refeita só a M1);
+- a M2;
+- os 290 do AC9 do @dev item a item (substituídos pela amostra de 432);
+- as contagens mínimas da story (a amostra é a da missão).
+
+Ficaram fora do alcance local o Chromium 149, Firefox e WebKit. AC11 e AC12 não são desta etapa. CodeRabbit não rodou (CLI só em WSL).
+
+**Próximos passos.** Orquestrador: marcar a T4. @devops: PR e AC11 (bloqueia o merge se algum teste dos specs tocados repetir ou falhar). Depois do merge: AC12, as anotações de `closures_for_origin_gates` (nenhum achado aberto de gate de origem a fechar) e Status → Done.
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |

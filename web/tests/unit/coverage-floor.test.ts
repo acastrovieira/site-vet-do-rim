@@ -243,6 +243,170 @@ test('AC3: tests/coverage-floor.json é válido, com os valores do @qa e histori
   )
 })
 
+// REL-FIX-013 (B-44): registros repetidos do mesmo arquivo no lcov (uma instância
+// do módulo por import com query string) são juntados por regra fixa, sem depender
+// da ordem: linhas pela união de DA; funções e, à parte, ramos pelo par do registro
+// de maior H (empate: maior F); FN, FNDA e BRDA não são lidos.
+type Totals = { LF: number; LH: number; BRF?: number; BRH?: number; FNF?: number; FNH?: number }
+
+function detailedRecord(file: string, counts: Totals & { da?: Array<[number, number]>; detail?: string[] }) {
+  return [
+    `SF:${file}`,
+    ...(counts.detail ?? []),
+    `FNF:${counts.FNF ?? 0}`,
+    `FNH:${counts.FNH ?? 0}`,
+    `BRF:${counts.BRF ?? 0}`,
+    `BRH:${counts.BRH ?? 0}`,
+    ...(counts.da ?? []).map(([line, hits]) => `DA:${line},${hits}`),
+    `LF:${counts.LF}`,
+    `LH:${counts.LH}`,
+    'end_of_record',
+  ].join('\n')
+}
+
+/** Linhas DA de 1 a `total`, com acerto 1 nas `executed` e 0 nas demais. */
+function da(total: number, executed: number[]): Array<[number, number]> {
+  return Array.from({ length: total }, (_, index): [number, number] => [index + 1, executed.includes(index + 1) ? 1 : 0])
+}
+
+function permutations<T>(items: T[]): T[][] {
+  if (items.length <= 1) return [items]
+  return items.flatMap((item, index) =>
+    permutations([...items.slice(0, index), ...items.slice(index + 1)]).map((rest) => [item, ...rest]),
+  )
+}
+
+test('REL-FIX-013 AC1: linhas de registros repetidos são a união de DA (executada se acerto > 0 em algum)', () => {
+  withTree({ 'src/lib/a.ts': 'x\n'.repeat(5) }, (root) => {
+    const lcov = [
+      detailedRecord('src/lib/a.ts', { LF: 5, LH: 3, FNF: 2, FNH: 1, BRF: 2, BRH: 1, da: da(5, [1, 2, 3]) }),
+      detailedRecord('src/lib/a.ts', { LF: 5, LH: 3, FNF: 2, FNH: 1, BRF: 2, BRH: 1, da: da(5, [3, 4, 5]) }),
+    ].join('\n')
+    const records = parseLcov(lcov, root)
+
+    assert.equal(records.size, 1)
+    assert.deepEqual(records.get('src/lib/a.ts'), { file: 'src/lib/a.ts', LF: 5, LH: 5, BRF: 2, BRH: 1, FNF: 2, FNH: 1 })
+    const result = evaluateCoverage({ config: config(), lcovRecords: records, webRoot: root })
+    assert.equal(result.scopes[0].measured.linhasEscopoInteiro, 100)
+
+    // Linha com acerto 0 em todos os registros continua não executada.
+    const withGap = [
+      detailedRecord('src/lib/a.ts', { LF: 5, LH: 2, FNF: 2, FNH: 1, BRF: 2, BRH: 1, da: da(5, [1, 2]) }),
+      detailedRecord('src/lib/a.ts', { LF: 5, LH: 3, FNF: 2, FNH: 1, BRF: 2, BRH: 1, da: da(5, [2, 3, 4]) }),
+    ].join('\n')
+    const gapRecords = parseLcov(withGap, root)
+    assert.deepEqual(gapRecords.get('src/lib/a.ts'), { file: 'src/lib/a.ts', LF: 5, LH: 4, BRF: 2, BRH: 1, FNF: 2, FNH: 1 })
+    const gapResult = evaluateCoverage({ config: config(), lcovRecords: gapRecords, webRoot: root })
+    assert.equal(gapResult.scopes[0].measured.linhasEscopoInteiro, 80)
+  })
+})
+
+test('REL-FIX-013 AC2: o registro juntado não depende da ordem dos registros nem das linhas DA', () => {
+  withTree({ 'src/lib/a.ts': 'x\n'.repeat(6) }, (root) => {
+    // Funções: maior FNH empatado (4) entre o 1º e o 2º; vence o de maior FNF (o 2º).
+    // Ramos: maior BRH empatado (3) entre o 2º e o 3º; vence o de maior BRF (o 3º).
+    const three = [
+      { LF: 6, LH: 2, FNF: 6, FNH: 4, BRF: 4, BRH: 2, da: da(6, [1, 2]) },
+      { LF: 6, LH: 1, FNF: 8, FNH: 4, BRF: 5, BRH: 3, da: da(6, [3]) },
+      { LF: 6, LH: 2, FNF: 3, FNH: 3, BRF: 9, BRH: 3, da: da(6, [2, 4]) },
+    ]
+    const expectedThree = { file: 'src/lib/a.ts', LF: 6, LH: 4, BRF: 9, BRH: 3, FNF: 8, FNH: 4 }
+    const orders = permutations(three)
+    assert.equal(orders.length, 6)
+    const measuredOf = (records: ReturnType<typeof parseLcov>) =>
+      evaluateCoverage({ config: config(), lcovRecords: records, webRoot: root }).scopes[0].measured
+    const reference = measuredOf(parseLcov(three.map((counts) => detailedRecord('src/lib/a.ts', counts)).join('\n'), root))
+    for (const order of orders) {
+      const records = parseLcov(order.map((counts) => detailedRecord('src/lib/a.ts', counts)).join('\n'), root)
+      assert.deepEqual(records.get('src/lib/a.ts'), expectedThree)
+      assert.deepEqual(measuredOf(records), reference)
+    }
+
+    // Linhas DA embaralhadas dentro de um registro dão o mesmo resultado.
+    const shuffled = [three[0], { ...three[1], da: [...three[1].da].reverse() }, { ...three[2], da: [3, 0, 5, 1, 4, 2].map((i) => three[2].da[i]) }]
+    const shuffledRecords = parseLcov(shuffled.map((counts) => detailedRecord('src/lib/a.ts', counts)).join('\n'), root)
+    assert.deepEqual(shuffledRecords.get('src/lib/a.ts'), expectedThree)
+    assert.deepEqual(measuredOf(shuffledRecords), reference)
+
+    // Maior FNH (2º) e maior BRH (3º) em registros diferentes, nenhum o primeiro nem o último.
+    const four = [
+      { LF: 6, LH: 1, FNF: 4, FNH: 2, BRF: 4, BRH: 2, da: da(6, [1]) },
+      { LF: 6, LH: 1, FNF: 10, FNH: 7, BRF: 6, BRH: 3, da: da(6, [2]) },
+      { LF: 6, LH: 1, FNF: 5, FNH: 3, BRF: 12, BRH: 8, da: da(6, [3]) },
+      { LF: 6, LH: 1, FNF: 3, FNH: 1, BRF: 2, BRH: 1, da: da(6, [1]) },
+    ]
+    const expectedFour = { file: 'src/lib/a.ts', LF: 6, LH: 3, BRF: 12, BRH: 8, FNF: 10, FNH: 7 }
+    const fourOrders = permutations(four)
+    assert.equal(fourOrders.length, 24)
+    for (const order of fourOrders) {
+      const records = parseLcov(order.map((counts) => detailedRecord('src/lib/a.ts', counts)).join('\n'), root)
+      assert.deepEqual(records.get('src/lib/a.ts'), expectedFour)
+    }
+  })
+})
+
+test('REL-FIX-013 AC3: funções e ramos pelo par de maior H (empate: maior F), escolhidos à parte', () => {
+  const parseBoth = (a: string, b: string) => [parseLcov(`${a}\n${b}`, webRoot), parseLcov(`${b}\n${a}`, webRoot)]
+
+  // (a) maior FNH, não a maior porcentagem; ramos vêm de outro registro.
+  const a1 = detailedRecord('src/lib/a.ts', { LF: 2, LH: 1, FNF: 10, FNH: 5, BRF: 4, BRH: 1, da: da(2, [1]) })
+  const a2 = detailedRecord('src/lib/a.ts', { LF: 2, LH: 1, FNF: 2, FNH: 2, BRF: 8, BRH: 6, da: da(2, [1]) })
+  for (const records of parseBoth(a1, a2)) {
+    assert.deepEqual(records.get('src/lib/a.ts'), { file: 'src/lib/a.ts', LF: 2, LH: 1, BRF: 8, BRH: 6, FNF: 10, FNH: 5 })
+  }
+
+  // (b) empate em H: vence o maior F, nas duas ordens; o mesmo para ramos.
+  const b1 = detailedRecord('src/lib/a.ts', { LF: 2, LH: 1, FNF: 8, FNH: 4, BRF: 6, BRH: 4, da: da(2, [1]) })
+  const b2 = detailedRecord('src/lib/a.ts', { LF: 2, LH: 1, FNF: 6, FNH: 4, BRF: 8, BRH: 4, da: da(2, [1]) })
+  for (const records of parseBoth(b1, b2)) {
+    assert.deepEqual(records.get('src/lib/a.ts'), { file: 'src/lib/a.ts', LF: 2, LH: 1, BRF: 8, BRH: 4, FNF: 8, FNH: 4 })
+  }
+
+  // (c) FN, FNDA e BRDA contraditórios com os totais não mudam o resultado.
+  const c1 = detailedRecord('src/lib/a.ts', {
+    LF: 2, LH: 1, FNF: 10, FNH: 5, BRF: 4, BRH: 1, da: da(2, [1]),
+    detail: ['FN:1,anonymous_1', 'FN:2,anonymous_2', 'FNDA:9,anonymous_1', 'FNDA:9,anonymous_2', 'BRDA:1,0,0,1', 'BRDA:1,0,1,1', 'BRDA:2,3,0,5'],
+  })
+  const c2 = detailedRecord('src/lib/a.ts', {
+    LF: 2, LH: 1, FNF: 2, FNH: 2, BRF: 8, BRH: 6, da: da(2, [1]),
+    detail: ['FN:2,anonymous_1', 'FNDA:0,anonymous_1', 'FN:1,anonymous_7', 'FNDA:3,anonymous_7', 'BRDA:1,2,0,0', 'BRDA:1,2,1,-', 'BRDA:2,0,0,0'],
+  })
+  for (const records of parseBoth(c1, c2)) {
+    assert.deepEqual(records.get('src/lib/a.ts'), { file: 'src/lib/a.ts', LF: 2, LH: 1, BRF: 8, BRH: 6, FNF: 10, FNH: 5 })
+  }
+})
+
+test('REL-FIX-013 AC5: registro único mede pelos totais, mesmo com DA que discorda deles', () => {
+  const single = detailedRecord('src/lib/a.ts', { LF: 4, LH: 2, FNF: 3, FNH: 1, BRF: 2, BRH: 1, da: da(4, [1, 2, 3]) })
+  assert.deepEqual(parseLcov(single, webRoot).get('src/lib/a.ts'), { file: 'src/lib/a.ts', LF: 4, LH: 2, BRF: 2, BRH: 1, FNF: 3, FNH: 1 })
+
+  // Registro único sem DA, ou com número de DA diferente de LF, não é recusado.
+  const withoutDa = record('src/lib/a.ts', { LF: 10, LH: 9 })
+  assert.equal(parseLcov(withoutDa, webRoot).get('src/lib/a.ts')?.LH, 9)
+  const incoherent = detailedRecord('src/lib/a.ts', { LF: 7, LH: 2, da: da(4, [1, 2]) })
+  assert.equal(parseLcov(incoherent, webRoot).get('src/lib/a.ts')?.LF, 7)
+})
+
+test('REL-FIX-013 AC8: registro repetido com DA incoerente com LF é recusado; DA diferentes entre registros não', () => {
+  const absolute = join(webRoot, 'src/lib/a.ts')
+  const withDa = detailedRecord(absolute, { LF: 3, LH: 1, da: da(3, [1]) })
+  const withoutDa = record(absolute, { LF: 3, LH: 2 })
+  for (const lcov of [`${withDa}\n${withoutDa}`, `${withoutDa}\n${withDa}`]) {
+    assert.throws(
+      () => parseLcov(lcov, webRoot),
+      (error: unknown) =>
+        error instanceof Error && error.message.includes('src/lib/a.ts') && !error.message.includes(webRoot),
+    )
+  }
+
+  // Conjuntos de DA diferentes, cada um coerente com o próprio LF: une por número de linha.
+  const first = detailedRecord('src/lib/a.ts', { LF: 3, LH: 1, da: [[1, 1], [2, 0], [3, 0]] })
+  const second = detailedRecord('src/lib/a.ts', { LF: 4, LH: 1, da: [[2, 0], [3, 0], [4, 0], [5, 2]] })
+  const united = parseLcov(`${first}\n${second}`, webRoot).get('src/lib/a.ts')
+  assert.equal(united?.LF, 5)
+  assert.equal(united?.LH, 2)
+})
+
 test('AC3: o verificador sai com código != 0 abaixo do piso e com lcov ausente', () => {
   const scratch = mkdtempSync(join(tmpdir(), 'coverage-floor-cli-'))
   try {

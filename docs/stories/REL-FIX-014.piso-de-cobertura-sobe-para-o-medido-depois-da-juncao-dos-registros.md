@@ -1,6 +1,6 @@
 # REL-FIX-014 — O piso de cobertura sobe para o valor medido depois que a `REL-FIX-013` tornou a medida determinística
 
-**Status:** Ready (2026-12-06; validada pelo @po, GO 8/10; escopo decidido: caminho B, os dois escopos)
+**Status:** InReview (2026-12-06; executada pelo @qa, gate PASS em `docs/qa/gates/REL-FIX-014-piso-de-cobertura-sobe-para-o-medido-depois-da-juncao-dos-registros.yml`; o orquestrador põe Done depois do merge, com a AC12)
 **Tipo:** manutenção do gate de cobertura (SDC) · **Data:** 2026-12-06 · **Validação:** GO 8/10 pelo @po em 2026-12-06 (ver "Validação do @po"; as decisões de lá prevalecem sobre as recomendações do @sm abaixo)
 **Origem:** item B-45 de `docs/plano-conclusao-2026-12.md:105` ("Subir o piso de `src/lib/**` depois da `REL-FIX-013` (B-44)"; critério do plano: "6 execuções locais e a do CI com os mesmos números; `tests/coverage-floor.json` com os valores novos e entrada no `historico` (`checkCoverageFloorHistory` sem problema); `npm test` verde"). Regra: `docs/qa/estrategia-de-testes-e-cobertura.md:208` (§3.4, `piso_final = max(piso, floor(medido) − 1)`) e `:214` (§3.5, item 1, "o piso só sobe").
 **Executor:** @qa (a §3.5 diz que é o @qa quem sobe o piso no gate) · **Gate:** @qa (revisão de outra rodada, se o @po quiser) · **Estimativa:** 0,1 dia (plano). Sem banco, sem migration, sem E2E, sem mudança de tela, sem código de produção do app, sem script de cobertura.
@@ -121,11 +121,11 @@ Leitura: depois da subida, `src/lib/**` tolera perder 140 linhas ou 42 branches;
 ## Tarefas
 
 - [x] 1. O @po decide o escopo (A ou B de "Decisões abertas"): caminho B (D1, "Validação do @po").
-- [ ] 2. @qa: refazer a medição na árvore final (cabeça da `main` no momento) e calcular o piso novo pela regra; se a árvore for `bc6a318`, conferir que os números batem com a tabela; registrar a folga em unidades com o `lcov` real (AC1).
-- [ ] 3. Editar `web/tests/coverage-floor.json` (`escopos` e entrada nova de `historico`) e `web/tests/unit/coverage-floor.test.ts:241-242` (AC2 a AC8).
-- [ ] 4. Provar que o piso novo morde, com mutação temporária revertida (AC9).
-- [ ] 5. Rodar da raiz `npm run lint`, `npm run typecheck`, `npm test` e `npm run check:migrations` (AC10); conferir `git diff --name-only` e `git diff` do arquivo (AC4, AC11).
-- [ ] 6. Gate do @qa; File List e Change Log.
+- [x] 2. @qa: refazer a medição na árvore final (cabeça da `main` no momento) e calcular o piso novo pela regra; se a árvore for `bc6a318`, conferir que os números batem com a tabela; registrar a folga em unidades com o `lcov` real (AC1).
+- [x] 3. Editar `web/tests/coverage-floor.json` (`escopos` e entrada nova de `historico`) e `web/tests/unit/coverage-floor.test.ts:241-242` (AC2 a AC8).
+- [x] 4. Provar que o piso novo morde, com mutação temporária revertida (AC9).
+- [x] 5. Rodar da raiz `npm run lint`, `npm run typecheck`, `npm test` e `npm run check:migrations` (AC10); conferir `git diff --name-only` e `git diff` do arquivo (AC4, AC11).
+- [x] 6. Gate do @qa; File List e Change Log.
 
 ## Fora de escopo
 
@@ -208,7 +208,46 @@ Para o orquestrador aplicar em `docs/plano-conclusao-2026-12.md` (Sprint B) **de
 
 ## Dev Agent Record
 
-(Reservado ao @qa na execução, com evidências em `/tmp/claude-0/s/414586641564/scratchpad/` e comandos usados.)
+Executor: Quinn (@qa), 2026-12-06, worktree `local/b45` sobre `bc6a318`. Evidências fora do repositório em `/tmp/claude-0/s/414586641564/scratchpad/qa-b45/`.
+
+### Medição (AC1, D3)
+
+- Base: `bc6a318` (`origin/main` na cópia local; o worktree em `10a30fe` só acrescenta esta story). Remoto não consultado.
+- 1 execução de `npm test`, de `web/`, Node 22.23.5, antes de editar: exit 0, 1147 testes, 1147 passam, 0 falham (`qa-conferencia.log`). `coverage/coverage-summary.md` copiado para `qa-summary-conferencia.md`: md5 `c74ef5f0ee3fb13a4153e7a9a1cc3700`, `cmp` igual ao `summary1.md`. lcov em `qa-lcov-conferencia.info`.
+- **Nenhuma diferença** em relação à tabela de "O que já existe": `src/lib/**` 94,04 / 93,21 / 93,96 e `src/app/api/**` 91,85 / 85,93 / 95,12. Piso novo pela regra: 93/92/92 e 91/84/94.
+- `storage.ts` no lcov da conferência (`storage-pares.txt`): 49 registros; `parseLcov` escolhe 748/705, 69/51, 171/145; três primeiros pares por FNH 69/51, 71/50, 69/50; por BRH 171/145, 128/82, 122/77 (iguais aos do RISK-RF13-03).
+
+### Edição (AC2 a AC8), commit `665e156`
+
+- `web/tests/coverage-floor.json`: `src/lib/**` `linhasEscopoInteiro` 90 → 93 e `branches` 90 → 92; `src/app/api/**` `branches` 78 → 84 e `funcoes` 93 → 94; entrada nova no fim do `historico` (2026-12-06, `REL-FIX-014`, `@qa`, `final`, sem `motivoBaixa`). O `git diff -U0` mostra o fecho como `    },` acrescentado depois da linha 126 (o `    }` antigo vira o fecho da entrada nova); é a mesma mudança que a AC4 descreve.
+- `web/tests/unit/coverage-floor.test.ts`: só `:241` (comentário) e `:242` (`[93, 92, 92]` e `[91, 84, 94]`).
+- Conferência por programa (`ac4-ac7-conferencia.txt`): as 8 entradas antigas do `historico` iguais às de `bc6a318`, na mesma ordem; `porArquivo` igual (11 entradas); `schema`, `fase`, `decididoPor`, `fonte`, `lcov`, `excluir` e `exigirTodosCarregados` iguais; nenhuma métrica baixou; `valores` da entrada nova iguais a `escopos`; `checkCoverageFloorHistory` → `[]`.
+
+### Prova de que o piso novo morde (AC9)
+
+Script próprio (`ac9-scripts/mutar_qa.py`, com `python3 -I`; não reaproveita os arquivos do @po). Cópias em `ac9/`, cada uma mudando um total de um registro com um único `SF:`, fora de `porArquivo` e das exclusões; a mutação tira a folga + 1, o controle tira a folga. Em `web/`: `node scripts/check-coverage-floor.mjs [--config <ac9/piso-antigo.json>] --lcov <cópia> --summary <ac9/out/…>`; `piso-antigo.json` = `git show bc6a318:web/tests/coverage-floor.json`. Códigos em `ac9/exits.txt`.
+
+| Cópia | Mutação | Piso antigo | Piso novo | Mensagem com o piso novo |
+|---|---|---:|---:|---|
+| `base` | nenhuma | 0 | 0 | — |
+| `m1-lib-linhas` | `photo-intake.ts` LH 462 → 321 (−141) | 0 | 1 | `- src/lib/**: linhasEscopoInteiro 93.00% abaixo do piso 93%` (12646/13598 = 92,9996%) |
+| `c1-lib-linhas-folga` | LH 462 → 322 (−140) | 0 | 0 | — (93,01%) |
+| `m2-lib-branches` | `photo-intake.ts` BRH 176 → 133 (−43) | 0 | 1 | `- src/lib/**: branches 91.97% abaixo do piso 92%` |
+| `c2-lib-branches-folga` | BRH 176 → 134 (−42) | 0 | 0 | — (92,00%) |
+| `m3-api-branches` | `api/lab/export/route.ts` BRH 90 → 77 (−13) | 0 | 1 | `- src/app/api/**: branches 83.96% abaixo do piso 84%` |
+| `c3-api-branches-folga` | BRH 90 → 78 (−12) | 0 | 0 | — (84,11%) |
+| `m4-api-funcoes` | `api/cron/cleanup-storage/route.ts` FNF 1 → 4, FNH 1 → 3 (41/44) | 0 | 1 | `- src/app/api/**: funcoes 93.18% abaixo do piso 94%` |
+
+Os controles confirmam por execução a folga da tabela "Folga depois da subida": 140 linhas e 42 branches em `src/lib/**`, 12 branches em `src/app/api/**`. Observação (INFO-B45-06 no gate): em `m1` a mensagem arredonda 92,9996% para "93.00%"; o veredito está certo, só a mensagem confunde. Fora do escopo (não mexer em `web/scripts/`).
+
+### Gate de saída (AC10, AC11)
+
+Da raiz, depois do commit de configuração: `npm run lint` exit 0 (sem aviso); `npm run typecheck` exit 0; `npm test` exit 0, 1147/1147, linha `src/lib/**` `83/89 | 94.04% | 93% | 93.21% | 92% | 93.96% | 92%`, linha `src/app/api/**` `21/21 | 91.85% | 91% | 85.93% | 84% | 95.12% | 94%`, "Piso de cobertura: OK."; `npm run check:migrations` exit 0, "Migration integrity PASS: 45 active file(s)" (`gate-*.log`, `gate-exits.txt`). `git diff --name-only bc6a318` ao fim: os dois arquivos de teste, esta story e o gate.
+
+### Limites
+
+- Executor e revisor são o mesmo agente (LIM-B45-01 no gate); a conferência independente fica com o orquestrador (lista no gate).
+- Não houve CI do PR (AC12, do orquestrador). Não testei outras versões do Node nem uma execução com o par de `storage.ts` trocado. CodeRabbit indisponível aqui (só no WSL do dono).
 
 ## File List
 
@@ -234,3 +273,4 @@ Para o orquestrador aplicar em `docs/plano-conclusao-2026-12.md` (Sprint B) **de
 |---|---|---|---|
 | 2026-12-06 | 0.1 | Rascunho a partir do item B-45 do plano, com a regra aplicada à medida de `bc6a318` (local e CI), folga aproximada, riscos, e pergunta de escopo (A ou B) para o @po | River (@sm) |
 | 2026-12-06 | 0.2 | Validação: **GO 8/10**, `Draft` → `Ready`. D1 → caminho B (`src/lib/**` 93/92/92, `src/app/api/**` 91/84/94); D2 → `por` `"@qa"`; D3 → 1 execução se a base for `bc6a318`, 6 e CI se a `main` andou em `web/`. Folga refeita com o lcov de `bc6a318`; AC1, AC2, AC4, AC9, AC10 e AC11 revistos (AC9 com ensaio das 4 métricas que sobem); riscos corrigidos (RISK-RF13-03, RISK-B45-04) e RISK-B45-05 novo; referências de linha corrigidas | Pax (@po) |
+| 2026-12-06 | 0.3 | Execução pelo @qa: conferência da D3 em `bc6a318` (resumo idêntico ao `summary1.md`); piso `src/lib/**` 93/92/92 e `src/app/api/**` 91/84/94 com entrada nova no `historico` e teste AC3 atualizado (commit `665e156`); AC9 com 4 mutações e 3 controles fora do repositório; lint, typecheck, test (1147/1147) e `check:migrations` verdes; gate **PASS**; `Ready` → `InReview` | Quinn (@qa) |

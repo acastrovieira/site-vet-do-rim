@@ -268,6 +268,42 @@ Nenhuma mutação viva. Árvore limpa ao fim (`git status --short` vazio).
 
 **Não executado / pendente:** AC8 (navegador com sessão real, dono, A-09); CodeRabbit (só no WSL do dono); E2E; build do Next (`npm run build`) não executado (fora do gate da story).
 
+## QA Results
+
+**Gate:** CONCERNS, sem bloqueio · **Revisor:** Quinn (@qa) · **Data:** 2026-12-06 · **Revisão:** base `4fbcdca`, head `672f7a9` · **Arquivo:** `docs/qa/gates/LAB-FIX-006-mensagem-do-lancamento-manual-quando-nada-foi-gravado.yml`
+
+- **ATENÇÃO, sem prova de navegador:** o texto visível do alerta muda. A renderização não foi vista com sessão real. Fica com o dono no AC8, na A-09 (EVID-LF6-02).
+- **A frase nova, parte por parte, conferida no código:**
+  - "Nada foi salvo nesta tentativa": **verdadeira**. Os únicos `LOOKUP_FAILED` saem de `exames-manuais/route.ts:83-86` e `:100-106`, antes de `createServiceClient` (`:117`) e da RPC (`:118-125`). Antes deles, a única escrita é o contador de cota (`route.ts:57`), que não é exame. O cliente lê o código do corpo JSON e só quando o corpo tem `ok` booleano (`client-mutation.ts:54-68`). `proxy.ts` não devolve JSON com `code`. Páginas de erro da hospedagem caem em `INVALID_RESPONSE`, ou seja, no texto atual (não executado).
+  - "Os valores continuam no formulário": **verdadeira**. O ramo de erro retorna antes de `resetForm()` e de `setIsOpen(false)` (`ManualExamForm.tsx:190-203`).
+  - "Envie de novo": **verdadeira**. `finally setSubmitting(false)` (`:207-208`) e `pending = null` (`lab-submission.ts:111-113`).
+  - "O mesmo lançamento não será duplicado": **condicional**. A chave é mantida depois da falha (`lab-submission.ts:109`; o formulário nunca chama `reset()`). Com os mesmos dados, a RPC devolve `already_applied` com o mesmo exame se uma tentativa anterior gravou, ou cria um só (migration `20261201120300`, `:439-462`, `:474-529`). Com os dados alterados, devolve 409 `IDEMPOTENCY_CONFLICT` se uma tentativa anterior gravou, ou cria um só. Recarregar a página troca a chave. Esse risco já existia e está declarado em "Riscos" (INFO-LF6-03).
+- **Antes/depois, refeito em checkout descartável da base:**
+  - Na base, o teste novo falha ao carregar: o export `manualExamAmbiguousMessage` não existe.
+  - Com a função e o componente antigo: 18/19, e só o guardrail do AC3 reprova.
+  - Na cabeça: 19/19.
+- **Mutações do @qa (20, desfeitas uma a uma com a árvore limpa conferida):**
+  - **16 mortas:** `LOOKUP_FAILED` com o texto antigo; rede ou tempo esgotado com o texto novo; decisão por `status === 503` e por `>= 500`; texto sem "nesta tentativa", sem o fecho ou sem "Os valores continuam"; `SAVE_FAILED` com o texto novo; componente sem `isMutationOutcomeAmbiguous` antes (3 formas); componente com o texto inline (2 formas); decisão por `result.error`; texto atual alterado; `isMutationOutcomeAmbiguous` tratando `LOOKUP_FAILED` como não ambíguo.
+  - **4 vivas:** a comparação do código sem igualdade exata (`toUpperCase`, `includes('LOOKUP_FAILED')`, `includes('LOOKUP')`, `startsWith('LOOKUP')`). Hoje equivalem ao código, porque nenhuma rota emite código parecido, mas o "somente se" do AC1 não está travado.
+- **Achados:**
+  - TEST-LF6-01 (low, aberto): as 4 mutações vivas acima. Recomendação ao @dev, só no teste: duas entradas escritas à mão esperando o texto atual, `code: 'lookup_failed'` e `code: 'LOOKUP_FAILED_PARTIAL'`. Pode ir de carona na B-38.
+  - EVID-LF6-02 (medium, aberto, dono): AC8.
+  - INFO-LF6-03 (info, aceito): a troca de chave ao recarregar e o consumo de cota, já descritos acima.
+- **Regressão e invariantes:**
+  - Do componente, só mudam as linhas 9 e 193. O ramo não ambíguo, o sucesso, o `catch` e o `finally` estão idênticos.
+  - O `import type` sai na compilação, sem ciclo (`client-mutation.ts` só importa `identifiers.ts`).
+  - Sem `console.*`, sem PII, sem migration, rota intocada, nenhum `skip`/`only`/`todo`/`retries`/config novo.
+  - Os textos batem letra por letra com a D1 do @po.
+- **Gates reexecutados na raiz:** `npm run lint` exit 0; `npm run typecheck` exit 0; `npm test` 1054/1054, 0 fail, 0 skipped. A base dá 1035/1035.
+- **File List e checkboxes:** batem com `git diff --name-only 4fbcdca..HEAD`. O AC8 continua desmarcado, como deve.
+- **Status:** `[AUTO-DECISION]` não alterado pelo @qa, porque a missão limita a edição a esta seção. Com CONCERNS, a story pode ir de InReview para Done depois do merge, e o AC8 fica aberto com o dono.
+- **Não executado:**
+  - AC8, no navegador.
+  - Respostas reais da hospedagem.
+  - A RPC em banco: o reenvio foi lido no SQL, não executado.
+  - Build, E2E e CI.
+  - CodeRabbit (só no WSL do dono), diagnóstico SYNAPSE e checklist-runner.
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |
@@ -275,3 +311,4 @@ Nenhuma mutação viva. Árvore limpa ao fim (`git status --short` vazio).
 | 2026-12-06 | 0.1 | Rascunho criado a partir do B-16. Status: Draft | @sm (River) |
 | 2026-12-06 | 0.2 | Validada: GO 9/10, Status Ready. D1 a D6 decididas (texto proposto aprovado sem mudança; só `LOOKUP_FAILED`; B-38 proposta). Correção factual: `already_applied` em vez de `replayed`. AC6 ganha M11 | @po (Pax) |
 | 2026-12-06 | 0.3 | Implementada: `manualExamAmbiguousMessage`, componente ligado, 19 testes novos, M1 a M11 mortas, gates verdes (1054). Status InReview; AC8 aberto (dono, A-09) | @dev (Dex) |
+| 2026-12-06 | 0.4 | QA gate CONCERNS (sem bloqueio): TEST-LF6-01 low, EVID-LF6-02 medium (AC8, dono), INFO-LF6-03; seção QA Results | @qa (Quinn) |

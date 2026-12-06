@@ -1,0 +1,243 @@
+schema: 1
+storyId: LAB-FIX-006
+story: 'LAB-FIX-006'
+title: 'Lançamento manual: dizer "nada foi salvo" quando o servidor garante que nada foi gravado (LOOKUP_FAILED) (B-16)'
+verdict: CONCERNS
+gate: CONCERNS
+scope: technical
+iteration: 1
+status_reason: >-
+  CONCERNS, sem bloqueio. As quatro afirmações do texto novo foram conferidas no código pelo @qa: "nada foi salvo
+  nesta tentativa" é verdadeira (os dois únicos 503 LOOKUP_FAILED saem antes de createServiceClient e da RPC, e
+  nenhuma outra camada emite esse código com corpo { ok: false }); "os valores continuam no formulário" e "envie de
+  novo" são verdadeiras; "o mesmo lançamento não será duplicado" é verdadeira dentro do mesmo formulário aberto
+  (mesma chave), condicional fora dele (recarregar a página troca a chave), risco que já existia com o texto atual e
+  que a story declara. Teste novo falha na base pelo motivo certo e passa na cabeça; 16 de 20 mutações do @qa
+  morrem. As 4 vivas são todas da mesma família (comparação do código sem igualdade exata: maiúsculas, includes,
+  startsWith) e são equivalentes no contrato de hoje (nenhuma rota emite código parecido), mas o AC1 pede "se e
+  somente se result.code === 'LOOKUP_FAILED'" e o teste não trava o "somente se": TEST-LF6-01 (low). lint,
+  typecheck e test (1054, base 1035) verdes. AC8 (navegador, dono, A-09) aberto, como a story prevê.
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-06T17:10:00Z'
+base: 4fbcdca
+head: 672f7a9
+branch: 'local/b16 (worktree descartável, não enviada)'
+commits_reviewed: >-
+  e628081 (teste novo, falhando), f25efe3 (manualExamAmbiguousMessage em manual-entry-input.ts, +18), 466d08f
+  (ManualExamForm.tsx +2/-2: import e ramo ambíguo), 672f7a9 (só a story).
+story_status_transition: >-
+  [AUTO-DECISION] Status (InReview) e checkboxes não alterados: a missão limita o @qa à seção "QA Results" (motivo:
+  instrução explícita). CONCERNS permite InReview → Done; AC8 continua aberto como pendência nomeada do dono.
+
+environment:
+  node: 'v22.23.5; node_modules do worktree (npm ci do @dev).'
+  base_checkout: >-
+    git archive 4fbcdca extraído em qa-b16/base (fora do repositório), com symlink para web/node_modules do
+    worktree. npm test na base: 1035 tests, 1035 pass, 0 fail.
+  mutations: >-
+    Script próprio do @qa (qa-b16/scripts/mutate.mjs, fora do repositório): troca de texto exata por mutação, confere
+    que o alvo existe, roda node --test em lancamento-manual-mensagem-erro.test.ts, frontend-safety.test.ts e
+    guardrails/ui-e-textos.test.ts, desfaz com git checkout -- e confere git status --short vazio depois de cada uma.
+  cleanup: 'git status --short vazio depois das mutações e dos gates; evidências só em qa-b16/.'
+
+claim_check:
+  nada_foi_salvo_nesta_tentativa:
+    veredito: VERDADEIRA
+    evidencia: >-
+      exames-manuais/route.ts:83-86 (pet) e :100-106 (tutor) são os únicos pontos que devolvem LOOKUP_FAILED; ambos
+      retornam antes de createServiceClient (:117) e da RPC create_manual_lab_exam (:118-125), a única gravação de
+      exame. Antes deles só há escrita do contador de cota (server-rate-limit.ts:30, consume_clinical_rate_limit), que
+      não é dado clínico; server-authorization.ts, api-validation.ts, manual-entry.ts e reviewed-result.ts não têm
+      insert/update/upsert/delete/rpc. Depois da RPC, mapLabSubmissionError (lab-submission.ts:32-69) não tem
+      LOOKUP_FAILED e o catch (:139-151) só emite CSRF_REJECTED, PAYLOAD_TOO_LARGE, UNSUPPORTED_MEDIA_TYPE,
+      VALIDATION e INTERNAL. grep em web/src: LOOKUP_FAILED só nessa rota e em laudos/[id]/*, que o formulário não chama
+      (ManualExamForm.tsx:184).
+    como_o_cliente_obtem_o_codigo: >-
+      client-mutation.ts:62-68: o código vem do corpo JSON (data.code), não do status, e só quando o corpo é objeto com
+      ok booleano (:54-60); corpo não JSON ou sem ok booleano vira INVALID_RESPONSE (:47-60). Uma camada anterior
+      (proxy, hospedagem) só chegaria ao texto novo se devolvesse JSON com ok booleano E code exatamente
+      'LOOKUP_FAILED'. proxy.ts não devolve JSON com code (só redirect e 'Invalid path' texto 400, :130-139; o code
+      INVALID_PATH é de evento de segurança, não de resposta). Páginas de erro da hospedagem: não conferidas por
+      execução; não trazem ok booleano no formato conhecido e cairiam em INVALID_RESPONSE (texto atual).
+  valores_continuam_no_formulario:
+    veredito: VERDADEIRA
+    evidencia: >-
+      ManualExamForm.tsx:190-196 faz setErrorMessage e return antes de resetForm() (:199) e setIsOpen(false) (:203);
+      o estado dos campos (:122-125) vive no componente; o alerta é renderizado dentro do formulário aberto
+      (:248-257).
+  envie_de_novo:
+    veredito: VERDADEIRA
+    evidencia: >-
+      O return do ramo de erro passa pelo finally setSubmitting(false) (:207-208), que reabilita "Salvar Exame Manual"
+      (:404-410, disabled={submitting}); o submitter zera pending no finally (lab-submission.ts:111-113), então
+      submitter.inFlight (ManualExamForm.tsx:149) não bloqueia o reenvio.
+  nao_sera_duplicado:
+    veredito: 'CONDICIONAL (verdadeira no mesmo formulário aberto; risco fora dele pré-existente e declarado)'
+    evidencia: >-
+      Chave mantida depois de falha: lab-submission.ts:109 só troca a chave se isSuccess; o formulário cria o
+      submitter uma vez (ManualExamForm.tsx:119) e nunca chama submitter.reset() (nem em "Limpar campos", :396-399).
+      RPC (supabase/migrations/20261201120300_iter002_review_and_transactional_results.sql, única definição; a de
+      20261201120000 é anterior): advisory lock por clínica+usuário+chave (:439-445), busca a submissão (:447-453).
+      Reenvio com os mesmos dados: se uma tentativa anterior gravou, devolve 'already_applied' com o mesmo laudo_id
+      (:455-461) e a rota responde 200 (route.ts:134-137); se nenhuma gravou (o caso do LOOKUP_FAILED, que não chega
+      à RPC), cria um exame só (:474-529). O hash (:431-437) cobre pet_id, laboratório e p_result, e p_result é
+      determinístico (reviewed-result.ts sem Date/now/random). Reenvio com dados alterados (valores editados, ou
+      cadastro do pet/tutor mudado entre as tentativas, que entram em p_result): se uma tentativa anterior gravou,
+      idempotency_conflict → 409 IDEMPOTENCY_CONFLICT com texto próprio (lab-submission.ts:48-53), sem segundo
+      exame; se nenhuma gravou, cria um exame só. Condição: recarregar a página ou abrir outra aba gera chave nova;
+      se uma tentativa anterior incerta (TIMEOUT) tiver gravado, o reenvio pela página nova duplica. Esse risco existe
+      igual com o texto atual e está em "Riscos" da story (INFO-LF6-03).
+
+code_review:
+  diff: >-
+    OK. manual-entry-input.ts ganha só import type de ClientMutationResult (apagado na compilação) e a função pura com
+    igualdade exata no código; ManualExamForm.tsx troca o literal do ramo ambíguo pela chamada e acrescenta o import.
+  regressao_do_handler: >-
+    OK. git diff 4fbcdca..HEAD do componente: só as linhas 9 e 193 mudam. Ramo não ambíguo (result.error ?? 'Não foi
+    possível salvar o lançamento manual.'), validação de datas, buildManualItems, sucesso (resetForm, mensagem,
+    setIsOpen(false), router.refresh), catch e finally idênticos.
+  imports: >-
+    OK. client-mutation.ts só importa identifiers.ts (sem ciclo com manual-entry-input.ts). Outros consumidores de
+    manual-entry-input.ts: lab-free/reference-status.ts (ambiguousNumberMessage) e o formulário; import type não
+    leva código ao bundle, e client-mutation.ts não tem código de servidor.
+  texto: >-
+    OK. Os dois literais em manual-entry-input.ts:169 e :171 batem caractere a caractere com o decidido pelo @po (D1)
+    na story (:210-211), conferido pelos asserts strictEqual do teste contra literais escritos à mão; acentos
+    corretos (não, possível, formulário, lançamento, será).
+
+before_after:
+  base_sem_implementacao: >-
+    Teste novo copiado para a base (4fbcdca): falha ao carregar, "SyntaxError: The requested module
+    '../../src/lib/lab/manual-entry-input.ts' does not provide an export named 'manualExamAmbiguousMessage'"
+    (tests 1, fail 1). Motivo certo.
+  intermediario: >-
+    Base + manual-entry-input.ts da cabeça, componente antigo: tests 19, pass 18, fail 1; só reprova "LAB-FIX-006 AC3:
+    o formulário usa manualExamAmbiguousMessage só no ramo ambíguo e não tem a frase inline".
+  cabeca: 'tests 19, pass 19, fail 0.'
+
+mutations:
+  mortas:
+    - 'Q1 função sem o ramo LOOKUP_FAILED (texto antigo): 4 fail (AC2 linha 1, AC1, AC4 pet e tutor).'
+    - 'Q2 TIMEOUT/NETWORK recebem o texto novo: 4 fail (AC2 linhas 4 e 5, AC4 tempo e rede).'
+    - 'Q3 decide por status === 503: 8 fail.'
+    - 'Q4 decide por status >= 500: 9 fail.'
+    - 'Q5 texto novo sem "nesta tentativa": 4 fail.'
+    - 'Q6 SAVE_FAILED também recebe o texto novo: 3 fail (AC2 linha 2, AC1, AC4 SAVE_FAILED).'
+    - 'Q7a componente sem isMutationOutcomeAmbiguous antes (condição true): 2 fail (LAB-FIX-003 AC11 em ui-e-textos e LAB-FIX-006 AC3).'
+    - 'Q7b componente troca isMutationOutcomeAmbiguous por status >= 500 inline: 2 fail (idem).'
+    - 'Q7c componente com LOOKUP_FAILED || isMutationOutcomeAmbiguous: 1 fail (AC3).'
+    - 'Q8 componente volta ao texto inline: 1 fail (AC3).'
+    - 'Q8b componente com os dois textos inline e condicional própria: 1 fail (AC3).'
+    - 'Q10 decide por result.error contendo "Nada foi salvo": 3 fail.'
+    - 'Q11 texto atual com uma palavra trocada: 14 fail.'
+    - 'Q12 texto novo sem o fecho "o mesmo lançamento não será duplicado": 4 fail.'
+    - 'Q13 texto novo sem "Os valores continuam no formulário.": 4 fail.'
+    - 'Q14 isMutationOutcomeAmbiguous trata LOOKUP_FAILED como não ambíguo: 3 fail (frontend-safety LAB-FIX-003 AC11, AC4 pet e tutor).'
+  vivas:
+    - 'Q9a result.code.toUpperCase() === ''LOOKUP_FAILED'': 0 fail.'
+    - 'Q9b result.code.includes(''LOOKUP_FAILED''): 0 fail.'
+    - 'Q9c result.code.includes(''LOOKUP''): 0 fail.'
+    - 'Q9d result.code.startsWith(''LOOKUP''): 0 fail.'
+  nota: >-
+    16 mortas, 4 vivas (Q9a a Q9d, TEST-LF6-01). Árvore limpa depois de cada uma. M1 a M11 do @dev cobertas pelas Q1
+    a Q14 (M5 = Q12, M6 = Q11, M9 = Q14, M11 = Q5).
+
+issues:
+  - id: TEST-LF6-01
+    severity: low
+    category: tests
+    owner: '@dev'
+    blocking: false
+    status: open
+    description: >-
+      Quatro mutações vivas na comparação do código (Q9a maiúsculas/minúsculas, Q9b includes('LOOKUP_FAILED'), Q9c
+      includes('LOOKUP'), Q9d startsWith('LOOKUP')). O AC1 pede o texto novo "se e somente se result.code ===
+      'LOOKUP_FAILED'", mas a tabela só tem códigos que não se parecem com LOOKUP_FAILED, então o "somente se" não é
+      travado. Hoje é equivalente (nenhuma rota emite código em minúsculas nem com LOOKUP no nome além de
+      LOOKUP_FAILED; grep em web/src), por isso não bloqueia; o risco é um código futuro do tipo LOOKUP_* que não
+      garanta "nada gravado" herdar o texto novo.
+    recommendation: >-
+      Acrescentar ao arquivo web/tests/unit/lancamento-manual-mensagem-erro.test.ts (tabela do AC2 ou teste próprio)
+      pelo menos duas entradas esperando ATUAL, escritas à mão: { ok: false, code: 'lookup_failed', status: 503 } e
+      { ok: false, code: 'LOOKUP_FAILED_PARTIAL', status: 503 } (ou 'PET_LOOKUP' / 'LOOKUP_TIMEOUT'). Nenhuma mudança
+      de código de produto. Pode ir de carona na B-38 (que já vai estender manualExamAmbiguousMessage).
+  - id: EVID-LF6-02
+    severity: medium
+    category: evidence
+    owner: 'dono (A-09)'
+    blocking: false
+    status: open
+    description: >-
+      Texto visível muda sem prova em navegador com sessão real (AC8). A cadeia requestJsonMutation →
+      isMutationOutcomeAmbiguous → manualExamAmbiguousMessage está provada por unidade e a ligação no componente por
+      guardrail de fonte; a renderização do alerta não foi vista.
+    recommendation: 'AC8 na A-09 ou conferência manual registrada pelo dono, como a story prevê.'
+  - id: INFO-LF6-03
+    severity: info
+    category: requirements
+    owner: '@po'
+    blocking: false
+    status: accepted
+    description: >-
+      "O mesmo lançamento não será duplicado" vale com a mesma chave (mesmo formulário aberto). Recarregar a página
+      ou abrir outra aba troca a chave; se uma tentativa anterior incerta tiver gravado, o reenvio pela página nova
+      cria um segundo exame. Igual ao texto atual (o fecho já existia), declarado em "Riscos" da story; esta story
+      não muda isso. Também: o 503 LOOKUP_FAILED sai depois de consumir uma unidade da cota (route.ts:57); não é dado
+      clínico, e "nada foi salvo" se refere ao exame.
+    recommendation: 'Nenhuma ação nesta story.'
+
+seven_checks:
+  1_requisitos: 'OK. AC1 a AC7 e AC9 atendidos e reconferidos por execução própria; AC8 aberto (dono), como previsto. "Somente se" do AC1 sem trava de teste (TEST-LF6-01).'
+  2_padroes: 'OK. Função pura no módulo do formulário (D3), escolha pelo código (D4), teste node:test com oráculo literal, guardrail de fonte no molde de ui-e-textos.'
+  3_testes: 'CONCERNS. Falha antes/passa depois provado; 16 de 20 mutações mortas; 4 vivas da mesma família (TEST-LF6-01, low).'
+  4_regressoes: 'OK. Só as linhas 9 e 193 do componente mudam; ramo não ambíguo e sucesso intactos; 1054/1054 (base 1035, +19, nenhum removido).'
+  5_desempenho: 'N/A. Uma comparação de string no ramo de erro.'
+  6_seguranca: 'OK. Sem console.* novo, sem PII (UUIDs de zeros), sem migration, rota, client-mutation, lab-submission, proxy e server-authorization intocados; nenhum skip/only/todo/fixme/retries/config novo (timeoutMs: 5 é argumento de requestJsonMutation); import type sem código de servidor no bundle.'
+  7_documentacao: 'OK. File List e checkboxes batem com git diff --name-only 4fbcdca..HEAD (3 arquivos de web/ + a story); números do Dev Agent Record batem com os do @qa (19 testes, 1054, três tempos).'
+
+ac_trace:
+  AC1: 'PASS com TEST-LF6-01. manual-entry-input.ts:166-172, só import type novo (:16).'
+  AC2: 'PASS. 10 linhas, strictEqual, literais NOVA e ATUAL escritos à mão no teste (:19-20).'
+  AC3: 'PASS. ManualExamForm.tsx:9 e :192-194; guardrail novo; ui-e-textos.test.ts verde sem edição (Q7a/Q7b mortas também por ele).'
+  AC4: 'PASS. Pet (sem acento), tutor, SAVE_FAILED, TIMEOUT, NETWORK, não JSON e 409 pela cadeia real.'
+  AC5: 'PASS. Três tempos refeitos pelo @qa em checkout descartável da base.'
+  AC6: 'PASS com TEST-LF6-01. M1 a M11 reconferidas por mutações equivalentes; vivas só as extras Q9a a Q9d.'
+  AC7: 'PASS. git diff --name-only = File List; sem console.*, sem PII, sem migration, sem config de teste.'
+  AC8: 'PENDENTE (dono, A-09). Não marcado.'
+  AC9: 'PASS. lint exit 0, typecheck exit 0, test 1054/1054 (base 1035).'
+
+gates_rerun_by_qa:
+  lint: 'npm run lint (raiz): exit 0.'
+  typecheck: 'npm run typecheck (raiz): exit 0.'
+  test: 'npm test (raiz): exit 0; tests 1054, pass 1054, fail 0, skipped 0, todo 0. Base 4fbcdca: 1035/1035.'
+
+closures_for_origin_gates:
+  nota: >-
+    O @qa NÃO editou gates de origem. Texto para o orquestrador colar DEPOIS do merge, trocando <sha> pelo commit de
+    merge.
+  gate_LAB-FIX-003:
+    arquivo: 'docs/qa/gates/LAB-FIX-003-exportacao-avisa-descarte-exame-manual-falha-fechado-e-testes-do-cartao-iris.yml'
+    onde: 'Decisão D4 da story LAB-FIX-003 (mensagem do cliente após o 503 LOOKUP_FAILED adiada; linha B-16). Não há issue aberta no gate sobre isso; anotar como registro.'
+    anotacao: >-
+      D4 (mensagem do cliente após o 503 LOOKUP_FAILED): tratada pela LAB-FIX-006 (B-16, merge <sha>, gate CONCERNS).
+      O ManualExamForm escolhe o texto pelo código: LOOKUP_FAILED mostra "Nada foi salvo nesta tentativa: o sistema
+      não conseguiu consultar o cadastro agora. Os valores continuam no formulário. Envie de novo: o mesmo lançamento
+      não será duplicado."; todos os outros casos ambíguos (rede, tempo esgotado, resposta inválida, SAVE_FAILED,
+      INTERNAL, AUTHORIZATION_UNAVAILABLE, RATE_LIMIT_UNAVAILABLE) mantêm "Não foi possível confirmar o salvamento.
+      Envie de novo: o mesmo lançamento não será duplicado." isMutationOutcomeAmbiguous e a rota não mudaram (o
+      LAB-FIX-003 AC11 de frontend-safety.test.ts continua verde). Prova em navegador pendente na A-09 (AC8 da
+      LAB-FIX-006).
+
+not_executed:
+  - 'AC8: navegador com sessão real (dono, A-09).'
+  - 'Respostas reais da hospedagem (páginas de erro da plataforma) antes da rota: não executadas; analisadas só pelo formato exigido por client-mutation.ts.'
+  - 'Execução da RPC create_manual_lab_exam em banco (pgTAP, Supabase local): não executada; comportamento do reenvio lido no SQL.'
+  - 'npm run build e E2E: não executados (fora do gate da story).'
+  - 'CI da branch: não existe (branch local, sem push).'
+  - 'CodeRabbit: CLI só em WSL, indisponível neste ambiente Linux; revisão manual. Diagnóstico SYNAPSE e checklist-runner: fora da missão de gate; não executados.'
+
+next_steps:
+  - 'Opcional antes do merge (não bloqueia): @dev fecha TEST-LF6-01 com as duas entradas da recomendação; o @qa reconfere Q9a a Q9d.'
+  - '@devops: push, PR e CI.'
+  - 'Depois do merge: orquestrador cola a anotação de closures_for_origin_gates no gate da LAB-FIX-003, atualiza o B-16 no plano e no STATUS.md e muda o Status para Done (AC8 segue aberto com o dono).'
+  - 'Dono: AC8 na A-09 (EVID-LF6-02).'

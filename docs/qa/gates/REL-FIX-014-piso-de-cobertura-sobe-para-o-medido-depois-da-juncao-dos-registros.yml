@@ -237,3 +237,19 @@ not_executed:
 next_steps:
   - '@devops: abrir o PR só da B-45 e registrar as duas linhas de escopo do CI (cnd-1).'
   - 'Orquestrador: conferência independente (independent_review_checklist); depois do merge, Status → Done, AC12 no Change Log, linha B-45 do plano pelo texto proposto (caminho B) e STATUS.md.'
+
+apos_o_gate:
+  data: '2026-12-06'
+  registrado_por: 'orquestrador (@devops), antes do PR'
+  conferencia_independente: >-
+    Feita pelo orquestrador sobre os commits do @qa (LIM-B45-01), item a item do independent_review_checklist.
+    (1) git diff -U0 contra bc6a318: só os 3 hunks do JSON e as linhas 241-242 do teste. (2) Conta da regra refeita
+    por programa a partir dos números medidos e do piso de bc6a318: src/lib/** 93/92/92 e src/app/api/** 91/84/94,
+    iguais aos gravados. (3) As 8 entradas antigas do historico, porArquivo e os demais campos iguais aos de
+    bc6a318; nenhuma métrica baixou; valores da última entrada iguais aos de escopos. (4) Provas m3 (branches da
+    API) e m4 (funções da API) reexecutadas com check-coverage-floor.mjs: exit 0 com o piso antigo e exit 1 com o
+    novo, com as mensagens "branches 83.96% abaixo do piso 84%" e "funcoes 93.18% abaixo do piso 94%". (5) Da raiz:
+    lint, typecheck, test e check:migrations com exit 0; linhas de escopo do npm test: src/lib/** 83/89, 94.04%,
+    93.21%, 93.96% e src/app/api/** 21/21, 91.85%, 85.93%, 95.12%, "Piso de cobertura: OK.". As provas m1 e m2 e os
+    controles c1 a c3 não foram reexecutados pelo orquestrador.
+  INFO-B45-06: 'Virou a linha B-48 do plano (corrigir só a mensagem de violação; veredito inalterado).'

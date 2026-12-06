@@ -318,6 +318,32 @@ O projeto `chromium-tablet-smoke` roda neste ambiente. Spec inteiro, uma vez, `-
 | `web/tests/e2e/cross-browser-smoke.spec.ts` | Modificado: só o corpo do teste `free lab prevents silent loss when two tabs save the same revision` (helper `conflictAlert` dentro do teste; +17/−2) |
 | `docs/stories/REL-FIX-005.smoke-das-duas-abas-escolhe-a-aba-perdedora-sem-esperar.md` | Criado (este arquivo); depois: checkboxes, File List, Dev Agent Record, Medições, Change Log, Status |
 
+## QA Results
+
+### Data da revisão: 2026-12-06
+
+### Revisado por: Quinn (@qa), revisão independente por execução (worktree `local/b22`, `ef1ee54..1382a5b`)
+
+**Decisão: FAIL.** A correção do diff está certa e deve ficar; o que falha é o AC7, por uma segunda causa de instabilidade no mesmo teste, fora das linhas que o AC3 deixa mudar. Precisa de decisão do @po sobre o escopo.
+
+**O que o diff faz (conferido por execução).**
+- AC2, AC3, AC6: `grep` do AC2 e `grep` das linhas adicionadas do AC6 sem resultado (exit 1); `git diff --name-only` só com o spec e a story; só as duas linhas previstas removidas; ordem (a) a (i) conferida; nada em `web/src/`, `playwright.config.ts`, `e2e-groups.json` ou CI.
+- Sonda própria do @qa (descartável, apagada; rodou no projeto `chromium-tablet-smoke`, o mesmo do spec): teste antigo falha 5 de 5 com A vencendo e atraso em A, e 5 de 5 com atraso nas duas abas (mesma mensagem do CI); teste corrigido passa 10 de 10 em cada um dos seis cenários do AC4. Ordem forçada: 110 execuções, nenhuma falha do mecanismo, vencedora real sempre a forçada.
+- Mutações: M1 (5/5), M2 (3/3), M3 (8/8), M4 (8/8) mortas no ponto previsto. Do @qa: (a) produto apaga o rascunho do perdedor sem apagar o aviso, **morta no `toHaveValue` do pet** (spec real 3/3; sonda 4/4): os novos `toHaveValue` têm, sim, mutação que morre neles; (b) vencedora com aviso persistente só depois do reenvio do perdedor, morta no `toHaveCount(0)` (5/5), mas a variante transitória sobrevive (3/3); (c) soma por leitura crua, morta com atraso no perdedor (7/7), viva em 7 de 10 sem atraso; (d) produto mostra o aviso na vencedora até o diálogo dela fechar, **viva** no spec real (10/10) e morta só com atraso, por tempo esgotado no `click` (TEST-RF5-02).
+- AC9: `npm run lint` exit 0; `npm run typecheck` exit 0; `npm test` 965/965, piso de cobertura OK.
+
+**Por que FAIL.** AC7 reexecutado: com 2 workers, 1ª rodada `1 failed, 19 passed`; no total 258 de 260 (1 worker: 40 de 40; 4 workers: 80 de 80). A falha com mensagem guardada é na soma do AC2 (`Expected: 1`, `Received: 0`). Causa achada pelo @qa (TEST-RF5-01, medium, bloqueia): o foco inicial do diálogo (`setTimeout(0)` em `src/hooks/useAccessibleDialog.ts:49-53`) pode disparar depois de o Playwright focar o campo do tutor em `preparePatient`; o texto do tutor cai no pet ("Paciente Aba BTutor B"), a aba falha na validação, não pede o lock e nunca recebe conflito. Reproduzido sob carga (4 em 180 na sonda, com diagnóstico do estado das abas) e por simulação determinística (teste corrigido 4 de 5 falham na soma; teste antigo 2 de 3 falham com `element(s) not found`, a mesma mensagem do CI do PR #44). Consequências: o AC8 (a) bloquearia no CI por essa causa e a atribuiria à correção; a falha do PR #44 não pode mais ser atribuída só à corrida; e as 2 falhas em 107 da ordem forçada do @dev têm explicação compatível (a aba enviada não pediu o lock).
+
+**Outros achados (não bloqueiam):** TEST-RF5-02 (low, aviso transitório na vencedora não é pego), REL-RF5-03 (low, pista para a B-24: o `click` em "Salvar Paciente" é o único passo sem limite próprio depois da escolha e dá exatamente `Test timeout of 60000ms exceeded` quando o diálogo escolhido some; hipótese não verificada no produto sem mutação), REQ-RF5-04 (low, divergência do AC1 é só de frequência e não muda a D1, mas a falha do orquestrador sem atraso também é compatível com a TEST-RF5-01), TEST-RF5-05 (low, falhas da sonda do @dev).
+
+**AC10(a):** `TEST-RF3-01` registrado como fechado na branch por `1382a5b` no gate desta story (condicionado ao merge e ao AC8), com a ressalva de que a TEST-RF5-01 segue aberta. **AC8:** não executado (PR não aberto). **Não verificado:** Firefox e WebKit (só no CI), CodeRabbit (CLI só em WSL).
+
+`[AUTO-DECISION]` Mudar o Status para InProgress, como a task do gate manda em FAIL? → não; a instrução do orquestrador limita o @qa a "QA Results" e "Change Log" (reason: mesmo procedimento da REL-FIX-003; o @po decide o escopo e então o Status volta ao @dev).
+
+### Gate Status
+
+Gate: FAIL → docs/qa/gates/REL-FIX-005-smoke-das-duas-abas-escolhe-a-aba-perdedora-sem-esperar.yml
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |
@@ -326,3 +352,4 @@ O projeto `chromium-tablet-smoke` roda neste ambiente. Spec inteiro, uma vez, `-
 | 2026-12-06 | 0.2 | Validated GO (10/10) — Status: Draft → Ready. D1 → (b) com soma de `count()` e asserção final de que a vencedora não tem o aviso; D2 → não; D3 → sim (`toHaveValue` do rascunho); D4 → só evidência; D5 → 0,5 d. ACs 2 a 6 reforçados (verificação por `grep`/`git diff -U0`), cenário 6 no AC4, tabela "Mutações obrigatórias" (M1, M3 e M4 redefinidas), Dev Notes com `readStateForMutation` conferido, risco de mutação mal injetada, seção "Decisões do @po", linhas B-22 e B-23 para o plano (OBS-1 procede por leitura, fora desta story). | @po (Pax) |
 | 2026-12-06 | 0.3 | Adendo de validação por evidência nova (run `47594647590`, firefox-smoke, 1 flaky neste teste com `Test timeout of 60000ms exceeded`, causa desconhecida). A1: por leitura, a corrida desta story termina sempre em asserção de 10 s, não em tempo esgotado do teste; não dá para afirmar que a correção cubra o sintoma. A2: AC8 revisto (asserção bloqueia; tempo esgotado do teste é registrado e remetido à B-24; outro sintoma ou job `failed` volta ao @po). A3: rastro do Playwright no CI vira a linha B-24, fora desta story; nota de que o job "E2E Smoke" não tem upload algum. A4: só o AC8 muda; DoD, B-22, Riscos e Fora de escopo alinhados. Status: Ready (mantido). | @po (Pax) |
 | 2026-12-06 | 0.4 | Implementação: escolha do perdedor pelo aviso de conflito (soma de contagens), rascunho afirmado por `toHaveValue`, vencedora sem aviso. Medições dos AC1, AC4 (seis cenários, ordem do lock forçada), AC5 (M1 a M4 mortas, mais M3 tardia), AC7 (20/20 com 1 e 2 workers) e AC9. AC8 pendente do CI do PR; AC10 do @qa/orquestrador. Status: Ready → InReview. | @dev (Dex) |
+| 2026-12-06 | 0.5 | QA Gate FAIL: correção do diff confirmada por execução (AC2 a AC6, AC9; seis cenários do AC4; M1 a M4 e mutações do @qa), mas AC7 não cumprido (258 de 260 com 2 workers) por segunda causa no mesmo teste (TEST-RF5-01: `preparePatient` sem esperar o foco inicial do diálogo), que exige decisão de escopo do @po. `TEST-RF3-01` registrado como fechado na branch (AC10 a). Status mantido em InReview por instrução (troca fica com o @po/orquestrador). | @qa (Quinn) |

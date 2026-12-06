@@ -1,6 +1,6 @@
 # LAB-FIX-012 — Tabela evolutiva não cai com `extracao_local.items` que não é lista (a leitura da tabela passa a ser a da exportação)
 
-**Status:** Ready
+**Status:** Ready for Review
 **Tipo:** correção de leitura defensiva (SDC) · **Data:** 2026-12-06 · **Validação:** `@po` GO 9/10 em 2026-12-06 (D1 = A, ver "Decisões do @po")
 **Origem:** item **B-37** de `docs/plano-conclusao-2026-12.md:97` ("Tabela evolutiva lança quando `extracao_local.items` não é lista (ex.: texto) ... Alinhar a leitura da tabela à da exportação (ou a guarda), sem mudar o que a exportação faz hoje; não conferido se algum gravador produz esse formato"; critério do plano: "Teste que falha antes e passa depois com `items: 'x'` na tabela; exportação com o mesmo resultado de antes para esse formato; `lint`, `typecheck` e `test` verdes"). Nasceu da decisão **D8** da `LAB-FIX-005` (`docs/stories/LAB-FIX-005.aviso-na-tela-do-paciente-laudo-concluido-ilegivel.md`, "Levantamento" item 5 e "Decisões do @po", D8), que deixou esse caso fora de propósito.
 **Executor:** @dev · **Gate:** @qa · **Estimativa:** P, 0,25 dia (a do plano). Sem banco, sem migration, sem mudança de tela, sem E2E.
@@ -105,12 +105,12 @@ Formatos "não-lista" (lista **F**, uma fixture única): `items` igual a `'x'`, 
 
 ## Tarefas
 
-- [ ] **1. Fixture compartilhada.** Criar `web/tests/unit/support/laudo-items-nao-lista.ts` com a lista **F** (rótulo e valor de `extracao_local`) e um construtor de laudo sintético; conferir que o glob de `npm test` não trata arquivo de `support/` como teste (`scripts/lib/unit-test-discovery.mjs`).
-- [ ] **2. Testes da tabela, vermelhos** (AC1 a AC4, AC7, AC8), em `web/tests/unit/lab-evolucao-items-nao-lista.test.ts`: função pura e `LabEvolutionTable` renderizado. Rodar contra o código sem a mudança e guardar a saída (AC9).
-- [ ] **3. Caracterização da exportação** (AC5, AC6) em `web/tests/unit/api-handlers-lab.test.ts` (já tem `laudoRow`, `exportPet`, `doExport`), usando a fixture da tarefa 1. Rodar **antes** da correção: tem de passar (AC5).
-- [ ] **4. Correção.** Em `transform-laudo-data.ts:293-295`, `extractLocalEvidence` lê `result.extracao_local?.items`, e só chama `.find` se for lista (`Array.isArray`), como `route.ts:155-157`. Comentário curto dizendo que o critério é o da exportação e que a guarda aceita esse formato de propósito. Sem `try/catch`, sem função nova.
-- [ ] **5. Verde, mutações e gate** (AC9 a AC11): rodar tudo, registrar antes e depois, mutações M1 a M10, gate da raiz, cobertura.
-- [ ] **6. Story.** Marcar checkboxes, File List, Change Log; o `@qa` registra o gate.
+- [x] **1. Fixture compartilhada.** Criar `web/tests/unit/support/laudo-items-nao-lista.ts` com a lista **F** (rótulo e valor de `extracao_local`) e um construtor de laudo sintético; conferir que o glob de `npm test` não trata arquivo de `support/` como teste (`scripts/lib/unit-test-discovery.mjs`).
+- [x] **2. Testes da tabela, vermelhos** (AC1 a AC4, AC7, AC8), em `web/tests/unit/lab-evolucao-items-nao-lista.test.ts`: função pura e `LabEvolutionTable` renderizado. Rodar contra o código sem a mudança e guardar a saída (AC9).
+- [x] **3. Caracterização da exportação** (AC5, AC6) em `web/tests/unit/api-handlers-lab.test.ts` (já tem `laudoRow`, `exportPet`, `doExport`), usando a fixture da tarefa 1. Rodar **antes** da correção: tem de passar (AC5).
+- [x] **4. Correção.** Em `transform-laudo-data.ts:293-295`, `extractLocalEvidence` lê `result.extracao_local?.items`, e só chama `.find` se for lista (`Array.isArray`), como `route.ts:155-157`. Comentário curto dizendo que o critério é o da exportação e que a guarda aceita esse formato de propósito. Sem `try/catch`, sem função nova.
+- [x] **5. Verde, mutações e gate** (AC9 a AC11): rodar tudo, registrar antes e depois, mutações M1 a M10, gate da raiz, cobertura.
+- [x] **6. Story.** Marcar checkboxes, File List, Change Log; o `@qa` registra o gate. (Parte do `@dev` feita; o gate fica com o `@qa`.)
 
 ## Mutações que `@dev` e `@qa` devem matar (AC11)
 
@@ -252,10 +252,12 @@ Os campos entre `<>` são do `@devops`/orquestrador depois do merge; o `@sm` e o
 | Arquivo | Mudança prevista |
 |---|---|
 | `docs/stories/LAB-FIX-012.tabela-evolutiva-nao-cai-com-items-que-nao-e-lista.md` | esta story (`@sm`, `@po`; `@dev`: tarefas, File List, Dev Agent Record, Change Log, status) |
+| `web/src/lib/lab/transform-laudo-data.ts` | `extractLocalEvidence` (`:293-300`): só chama `.find` quando `result.extracao_local?.items` é lista (`Array.isArray`, a mesma expressão de `route.ts:155-157`), senão `undefined`; comentário de 3 linhas. Sem função nova, sem `try/catch`, sem log (`@dev`) |
+| `web/tests/unit/support/laudo-items-nao-lista.ts` | novo: fixture única da lista **F**, `SEM_EXTRACAO_LOCAL`, esperados literais (valor, datas, unidade, as duas linhas do CSV) e construtores `resultadoSintetico`/`laudoSintetico` (`@dev`) |
+| `web/tests/unit/lab-evolucao-items-nao-lista.test.ts` | novo: 28 testes (AC1/AC2 por formato, AC3, AC4 por formato e controle, AC6 lado da tabela, AC7, AC8) (`@dev`) |
+| `web/tests/unit/api-handlers-lab.test.ts` | 2 testes novos de caracterização da exportação (AC5, AC6) e import da fixture; nenhum teste existente editado (`@dev`) |
 
-(Vazia de código nesta fase. O `@dev` acrescenta os arquivos abaixo ao implementar.)
-
-Previstos, a confirmar pelo `@dev`: `web/src/lib/lab/transform-laudo-data.ts` (`extractLocalEvidence`), `web/tests/unit/support/laudo-items-nao-lista.ts` (novo), `web/tests/unit/lab-evolucao-items-nao-lista.test.ts` (novo), `web/tests/unit/api-handlers-lab.test.ts` (testes de caracterização novos, nenhum existente editado), `docs/qa/gates/LAB-FIX-012-*.yml` (`@qa`), `docs/plano-conclusao-2026-12.md` (linha B-37 e linha nova B-54, `@po`/`@devops`, depois da decisão).
+Previstos pelo `@sm`/`@po` (registro; os quatro arquivos de código e teste acima foram confirmados pelo `@dev`): `web/src/lib/lab/transform-laudo-data.ts` (`extractLocalEvidence`), `web/tests/unit/support/laudo-items-nao-lista.ts` (novo), `web/tests/unit/lab-evolucao-items-nao-lista.test.ts` (novo), `web/tests/unit/api-handlers-lab.test.ts` (testes de caracterização novos, nenhum existente editado), `docs/qa/gates/LAB-FIX-012-*.yml` (`@qa`), `docs/plano-conclusao-2026-12.md` (linha B-37 e linha nova B-54, `@po`/`@devops`, depois da decisão).
 
 Não tocados: `web/src/app/api/lab/export/`, `web/src/lib/lab/export-*.ts`, `isStoredResultadoIA`, `excludeUnreadableLaudos`, `web/src/app/lab/`, `web/src/components/lab/`, `supabase/`, `web/scripts/`, `web/tests/coverage-floor.json`.
 
@@ -277,9 +279,93 @@ Não tocados: `web/src/app/api/lab/export/`, `web/src/lib/lab/export-*.ts`, `isS
 - `[AUTO-DECISION]` `LaudoUploader.tsx:70` fora, sem linha → só recebe o resultado que a rota acabou de montar na mesma tentativa (reason: `LocalExtractionReview.tsx:164`, `AiResultReview.tsx:74`, `results-local/route.ts:179`, `review/route.ts:144-145`).
 - Discordâncias com o `@sm`: M7 reescrita (a original não era uma mutação concreta); M6 apontava para um caso fora de **F** (agora controle no AC3); o risco de unidade foi descrito como "igual à exportação", mas na tela a unidade é uma por linha e pode ser afirmada para valor sem unidade, o que o CSV não faz.
 
+## Dev Agent Record
+
+**Agente:** Dex (`@dev`), modo YOLO, 2026-12-06. Branch local `local/b37` sobre `d418486` (`origin/main` em `11df9b1`), Node 22.23.5. Commits: `9dff19b` (`test(lab)`, testes vermelhos), `396b87b` (`fix(lab)`, correção), e o desta atualização da story (`docs(story)`). Evidências e scripts na pasta temporária da sessão, `dev-b37/` (fora do repositório).
+
+### Correção (diff de produção, inteiro)
+
+```diff
++// LAB-FIX-012: mesmo critério da exportação (`Array.isArray`). A guarda
++// `isStoredResultadoIA` aceita de propósito `items` que não é lista (e
++// `extracao_local` que não é objeto); aqui isso vale como "sem evidência local".
+ function extractLocalEvidence(result: ResultadoIA, key: HemogramaKey) {
+-  return result.extracao_local?.items.find((item) => item.parametro === key)
++  return Array.isArray(result.extracao_local?.items)
++    ? result.extracao_local.items.find((item) => item.parametro === key)
++    : undefined
+ }
+```
+
+### AC9: vermelho antes, verde depois
+
+Comando isolado, de `web/`: `node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --test tests/unit/<arquivo>`.
+
+| Momento | `lab-evolucao-items-nao-lista.test.ts` | `api-handlers-lab.test.ts` (inclui os 2 de AC5) |
+|---|---|---|
+| Commit `9dff19b` (testes, sem correção) | 28 testes, **6 pass, 22 fail**: os 10 de AC1/AC2, os 10 de AC4, AC6 e AC8; todos `TypeError` em `transform-laudo-data.ts:294` (`extractLocalEvidence`): 10 × `result.extracao_local?.items.find is not a function`, 10 × `Cannot read properties of undefined (reading 'find')`, 2 × `Cannot read properties of null (reading 'find')`. Verdes já: AC3 (4), AC7 e o controle do AC4 | 45 pass, 0 fail (os 2 de AC5 verdes) |
+| Commit `396b87b` (com correção) | 28 pass, 0 fail | 45 pass, 0 fail (mesmos 2 de AC5 verdes, mesmas asserções literais) |
+
+`npm test` da raiz no commit `9dff19b`: 1204 testes, 1182 pass, **22 fail** (exatamente os 22 acima; os 2 de AC5 com `✔`). No commit `396b87b`: 1204 pass, 0 fail.
+
+AC5 fixa a saída inteira do CSV (`deepEqual` de `[cabeçalho, linha]`), o nome do arquivo sem `_parcial`, ausência de `x-export-skipped`, `logs` vazio e nada gravado, para os 10 formatos de **F** com e sem `unidades`, mais o controle sem `extracao_local` (mesmas linhas) e o 404 de `items: [null, 'x', 1]` com o texto de `exportSkippedEmptyMessage` e o log de descarte existente.
+
+### AC7: controles sem edição
+
+`lab-laudo-ilegivel-aviso.test.ts` (13 pass), `json-rpc.test.ts` (3 pass), `production-safety.test.ts` (26 pass), `iter002-laudo-ia-flow.test.ts` (14 pass), todos sem edição, antes e depois. `git diff 11df9b1 -- web/src/app/api/lab/export/ web/src/lib/lab/export-*.ts web/src/components web/src/app/lab supabase web/tests/coverage-floor.json` e os quatro arquivos de teste acima: **vazio**. `isStoredResultadoIA`, `excludeUnreadableLaudos` e `countUnreadableLaudos` não mudaram (o diff de produção é só o bloco acima).
+
+### AC11: mutações (uma por vez, restaurada com `git checkout --` depois dos commits)
+
+Arquivos rodados em cada mutação: `lab-evolucao-items-nao-lista`, `api-handlers-lab`, `lab-laudo-ilegivel-aviso`, `json-rpc`, `production-safety`, `iter002-laudo-ia-flow`.
+
+| # | Mutação | Resultado | Teste(s) que caíram |
+|---|---|---|---|
+| M1 | volta ao original (`result.extracao_local?.items.find`) | morta | 22 de `lab-evolucao-items-nao-lista` (AC1/AC2, AC4, AC6, AC8) |
+| M2 | `Array.isArray(...)` → `items != null` | morta | 10: AC1/AC2 e AC4 de `'x'`, `7`, `true`, `{}`, AC6, AC8 |
+| M3 | → `typeof items === 'object'` | morta | 6: AC1/AC2 e AC4 de `null` e `{}`, AC6, AC8 |
+| M4 | devolve `undefined` sempre | morta | AC3 (com e sem `observation`), AC7 (`[null]` deixa de lançar) e `lab-laudo-ilegivel-aviso` AC5(c) controle. **Divergência da previsão:** `production-safety` e `iter002-laudo-ia-flow` **não** caíram com M4 |
+| M5 | `try/catch` em volta da leitura, devolvendo `undefined` | morta | AC7 e `lab-laudo-ilegivel-aviso` AC5(c) controle (`items: [null]` deixa de lançar) |
+| M6 | tira o `?.` de `extracao_local` | morta | AC3 (`null` e ausente), `lab-laudo-ilegivel-aviso` AC5(c) correção, 3 de `production-safety`, 2 de `iter002-laudo-ia-flow` |
+| M7 | `(items ?? []).find(...)` | morta | 10: AC1/AC2 e AC4 de `'x'`, `7`, `true`, `{}`, AC6, AC8 |
+| M8 | ramo `unidades` vira `{}` | morta | 13 de `lab-evolucao-items-nao-lista` (AC1/AC2 dos 10 formatos, na parte com `unidades`; AC3 "lista que não cita a creatinina" e "`null`/ausente" com `unidades`; AC6) e `iter002-laudo-ia-flow` AC11 |
+| M9 | guarda recusa `items` não-lista e `extracao_local` não-objeto (opção B) | morta | `api-handlers-lab` LAB-FIX-012 AC5 (404 em vez de 200), `json-rpc` (guarda), `lab-laudo-ilegivel-aviso` AC1 |
+| M10 | exportação: `Array.isArray` → `items != null` | morta | `api-handlers-lab` LAB-FIX-012 AC5 (`result.extracao_local.items.map is not a function`, `route.ts:156`) |
+| M11 (`@dev`) | critério só por `extracao_local` objeto não-lista (sem olhar `items`) | morta | 14 de `lab-evolucao-items-nao-lista` (AC1/AC2 e AC4 de `items` `'x'`, `7`, `true`, `null`, `{}` e ausente; AC6; AC8) |
+| M12 (`@dev`) | `.find(parametro === key)` → `[0]` (primeiro item, de qualquer parâmetro) | morta | AC3 "lista que não cita a creatinina", AC7 e `lab-laudo-ilegivel-aviso` AC5(c) controle |
+
+12 de 12 mortas; nenhuma equivalente declarada. Depois de cada uma, `git status` limpo.
+
+### AC10: gate da raiz e cobertura
+
+No commit `396b87b`: `npm run lint` verde (exit 0), `npm run typecheck` verde (exit 0), `npm run check:migrations` verde ("Migration integrity PASS: 45 active file(s)"), `npm test` **1204/1204** (base `d418486`: 1174/1174; +28 do arquivo novo, +2 em `api-handlers-lab`).
+
+| Escopo | Antes (`d418486`) L / B / F | Depois (`396b87b`) L / B / F | Piso |
+|---|---|---|---|
+| `src/lib/**` | 94,06% / 93,30% / 93,97% | 94,09% / 93,31% / 94,11% | 93 / 92 / 92 |
+| `src/app/api/**` | 91,86% / 86,40% / 95,12% | 91,86% / 86,40% / 95,12% | 91 / 84 / 94 |
+| `transform-laudo-data.ts` | 98,29% / 95,24% / 95,65% | 99,28% / 95,04% / 100,00% | — |
+
+"**Piso de cobertura: OK.**" nos dois momentos. O ramo novo é executado nos dois sentidos (lista: AC3; não-lista: AC1/AC2).
+
+### Desvios e decisões
+
+- `[AUTO-DECISION]` Linhas da exportação montadas com `laudoSintetico` da fixture (mais `pet_id`/`clinic_id` do harness) em vez de `laudoRow` → `laudoRow` não recebe `extracao_local` e traz `ureia`, o que tiraria a fixture única do AC6 (reason: AC6 exige a mesma fixture nos dois testes; `laudoRow` não foi editado).
+- `[AUTO-DECISION]` AC5 afirma o CSV inteiro (`[cabeçalho, linha]`), não só "contém a linha" → mais estrito, e cobre "sem aviso no corpo" (reason: AC5).
+- `[AUTO-DECISION]` AC6 sem chamar a tabela dentro do teste da exportação → a caracterização tem de passar antes da correção, e a tabela lançaria (reason: AC5 "passam antes"). A paridade fica pelos esperados literais compartilhados na fixture (`CREATININA_VALOR`, `UNIDADE_CREATININA`, `LINHA_CSV_*`) e por um teste do lado da tabela.
+- `[AUTO-DECISION]` Correção com a mesma expressão de `route.ts:155-157` (`Array.isArray(result.extracao_local?.items) ? result.extracao_local.items...`), sem variável intermediária nem cast → o TypeScript estreita o tipo igual à rota (reason: D1, "mesmo critério").
+- M4: a previsão da story incluía `production-safety` e `iter002-laudo-ia-flow`; eles não caíram (a mutação é morta pelo AC3 e pelos controles de lista malformada). Registrado, sem teste existente alterado.
+
+### Não conferido
+
+- XLSX da exportação para os formatos de **F** (só CSV executado, como no levantamento).
+- A página `/lab/pacientes/[petId]` inteira e o `app/error.tsx` (só função pura e renderização estática do componente).
+- Existência do formato em produção (D5).
+- CodeRabbit (sem WSL neste ambiente) e CI do PR (sem push nesta fase).
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |
 |---|---|---|---|
 | 2026-12-06 | 0.1 | Rascunho a partir do item B-37 do plano: reprodução por execução (tabela, componente e exportação, 11 formatos), levantamento dos gravadores (nenhum produz o formato), efeito na ficha, opções A a D com recomendação A, ACs, mutações, decisões D1 a D6 e texto do plano em 6 colunas | River (@sm) |
 | 2026-12-06 | 0.2 | Validação: GO 9/10, status Ready; D1 a D6 decididas (A, A, A, A, A, executar já); reexecução da função, do componente e da exportação; o que some da tela quando a evidência é ignorada; AC3, AC5 e AC6 ampliados; M6 e M7 corrigidas; `LaudoUploader` reclassificado (inalcançável); risco 6 e linha nova B-54 (pergunta ao dono sobre a coluna "Unidade"); texto do plano preenchido | Pax (@po) |
+| 2026-12-06 | 0.3 | Implementação: fixture única da lista F, 28 testes da tabela (22 vermelhos antes da correção, `TypeError` em `transform-laudo-data.ts:294`), 2 testes de caracterização da exportação (verdes antes e depois), correção de `extractLocalEvidence` com `Array.isArray`; mutações M1 a M12 mortas; gate da raiz verde (1204 testes, piso de cobertura OK); status Ready for Review, aguardando gate do `@qa` | Dex (@dev) |

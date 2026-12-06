@@ -1,6 +1,6 @@
 # REL-FIX-009 — Helpers de E2E da planilha pública digitam antes do foco inicial do diálogo: o texto muda de campo e "Salvar Exame" fica desabilitado
 
-**Status:** Ready (validada pelo @po em 2026-12-06: GO, 9/10; ver "Decisões do @po" e "Validação do @po")
+**Status:** InProgress, **parada no AC1** pelo @dev em 2026-12-06 (controle da variante `name`: 9 de 10 falham, não 10 de 10; critério de parada "volta ao @po antes de editar"). Nenhuma correção aplicada. Aguarda decisão do @po (ver "Medições" e "Dev Agent Record"). Validada antes pelo @po em 2026-12-06: GO, 9/10.
 **Tipo:** correção de teste E2E instável (SDC) · **Data:** 2026-12-06
 **Origem:** item **B-32** de `docs/plano-conclusao-2026-12.md` (linha `| B-32 |`, `:92` em `154b0c9`). O plano manda **reproduzir antes de corrigir** e, se a hipótese (1) se confirmar, "esperar o foco e afirmar o valor dos campos nos dois helpers, só em teste". A reprodução já foi feita pelo @qa (relatório fora do repositório, ver "Evidência"); esta story é a correção, com a prova refeita pelo @dev no HEAD.
 **Id:** `REL-FIX-009` (conferido em `154b0c9`: `ls docs/stories | grep REL-FIX` lista 001 a 007; a 008 está reservada à B-12, em outro worktree, informação do orquestrador, não conferida no arquivo).
@@ -203,6 +203,40 @@ Conferido por leitura em `eda40f8` (sem execução): `web/tests/e2e/a11y-scenari
 
 (a preencher pelo @dev e pelo @qa: AC1 controle, AC5 correção, AC6 mutações, AC8 varredura do diff, AC9 repetições, AC10 gate, AC11 CI do PR; versão do navegador usada.)
 
+### @dev, 2026-12-06: controle (AC1 e AC4), antes de qualquer edição
+
+**Ambiente.** Worktree em `ae5232c`, árvore limpa. `npm run build` em `web/` com os placeholders públicos do `ci.yml` (`BUILD_ID` `twvBDSm7J3zmkeugQ5KkU`), servido por `next start --hostname localhost --port 3291` (encerrado ao fim). Playwright 1.61.1, Node v22.23.5. Navegador: canal `chrome` do config real, que aqui é `/opt/google/chrome/chrome` → `/usr/bin/google-chrome` → `/opt/pw-browsers/chromium-1243/chrome-linux64/chrome`, **Chrome for Testing 158.0.8127.88** (não o headless shell do @qa; não o Chromium 149 do CI). Sem carga sintética; `load average` 0,16 no início e 0,40 no fim.
+
+**Config descartável** (`web/zz-b32.config.ts`, apagada; cópia fora do repositório): projeto `chromium` com `devices['Desktop Chrome']` e `channel: 'chrome'`, `timeout` do teste **20 s**, `expect.timeout` 10 s, `retries: 0`, `baseURL` na 3291. Comandos com `--repeat-each=N --retries=0 --workers=1 --trace off --output <fora do repositório>`.
+
+**Sonda** (`web/tests/e2e/zz-b32-lib.ts` e `zz-b32-probe.spec.ts`, apagados; cópias fora do repositório). Mecanismo: o da seção "Sondas". `addInitScript` no mundo principal embrulha `HTMLElement.prototype.focus`; a primeira chamada do produto em cada `#free-exam-date` (variantes `name` e `value`) ou `#free-pet-name` (variante `tutor`) fica retida até o primeiro de `focusin` no campo-alvo ou 1500 ms, e roda por `setTimeout(0)` original. Registro por evento via `page.exposeFunction` (retenção, gatilho, ms, elemento ativo, campos) e, no `afterEach` da sonda, o estado final (data, nome, valor, pet, tutor, botão). Os helpers são os **reais**, por `import { createFreeExam, createFreePatient } from './a11y-scenarios'`. Exame: `createFreePatient` + `createFreeExam('2025-01-10', '45')` + `createFreeExam('2025-02-10', '60')`.
+
+Chamadas de `focus()` vistas no mundo principal: 1 por abertura de diálogo (o foco inicial) mais 1 por fechamento (devolução do foco ao botão que abriu, `useAccessibleDialog.ts:95`). Nenhuma de `fill`.
+
+**AC1, controle com os helpers atuais (HEAD `ae5232c`):**
+
+| Variante | Resultado | Linha e 1ª linha | Campos no fim | Retenções |
+|---|---|---|---|---|
+| `name` | **9 de 10 falham; 1 passa (execução 4)** | 9 × `Test timeout of 20000ms exceeded.`, com `locator.click` pendente em `a11y-scenarios.ts:91`, `locator resolved to <button disabled type="submit" …>`, `element is not enabled` | nas 9: data `2025-01-10`, nome `""`, valor `45`, botão `disabled` com texto "Salvar Exame", ativo "Valor do parâmetro 1" (todas no 1º exame) | 11 de 11 por `focusin:Parâmetro 1`, 18 a 32 ms (mediana 25) |
+| `value` | **10 de 10 falham** | 10 × idem, `a11y-scenarios.ts:91` | data intacta (9 × `2025-01-10`, 1 × `2025-02-10`), nome `Ureia`, valor `""`, botão `disabled` "Salvar Exame", ativo `#free-exam-date` | 11 de 11 por `focusin:Valor do parâmetro Ureia`, 25 a 61 ms (mediana 41) |
+| `tutor` | **10 de 10 falham** | 10 × `Error: expect(locator).toBeVisible() failed` em `a11y-scenarios.ts:81` | pet `"Rex E2ETutor E2E"`, tutor `""`, ativo `#free-tutor-name` | 10 de 10 por `focusin:#free-tutor-name`, 23 a 35 ms (mediana 30) |
+
+A execução 4 da variante `name` teve as duas retenções injetadas (`focusin:Parâmetro 1` a 22 ms e 20 ms), mas nos dois exames a liberação chegou depois do `insertText`: os dois exames gravaram e o teste passou. É a corrida por construção que o relatório do @qa descreve ("quando um exame passa apesar da retenção, é porque o timer liberado chegou depois do `insertText`"). **Resultado diferente do esperado ("todas falham"): critério de parada do AC1 acionado; nenhuma edição de correção foi feita.**
+
+Diagnóstico informativo (não substitui o controle; todas as execuções rodadas estão aqui): a mesma variante `name` com o headless shell do @qa (`/opt/pw-browsers/chromium_headless_shell-1243/…/chrome-headless-shell`, mesma config com `executablePath`): 10 de 10 falham, mas na execução 7 o 1º exame também escapou (retenção a 1117 ms) e só o 2º falhou. A fuga não é efeito do navegador: em 22 exames retidos por `focusin` na variante `name` (os dois blocos), 3 escaparam.
+
+**AC4, controle dos pontos extras (sonda `tutor`, sem correção).** Sonda posta por uma linha temporária no início de cada teste, em cópia de trabalho: `await (await import('./zz-b32-lib')).installB32Probe(page, test.info())`; desfeita com `git checkout --` nos dois specs (diff vazio conferido). As linhas abaixo estão deslocadas pela linha temporária; entre parênteses, a linha no arquivo original.
+
+| Ponto | Resultado | Linha e 1ª linha | Campos (instantâneo ARIA do `error-context.md`) | Retenções |
+|---|---|---|---|---|
+| `tools-functional.spec.ts:193-195` (teste `:159`) | **5 de 5 falham** | `:199` (`:198`), `Error: expect(locator).toBeVisible() failed` | pet `Rex E2EMaria E2E`, tutor vazio, "Erro: Nome do tutor é obrigatório." | 1ª abertura: 5 × `timeout` (1500 ms; o teste já espera o foco ali); 2ª abertura: 5 × `focusin:#free-tutor-name` (4 a 15 ms) |
+| `tools-functional.spec.ts:216-219` (teste `:204`) | **5 de 5 falham** | `:225` (`:223`), `Error: expect(locator).toContainText(expected) failed` | pet `Rex E2EMaria E2E`, tutor vazio, erro de tutor obrigatório | 5 × `focusin:#free-tutor-name`; o `addInitScript` do teste (setItem que lança) e o da sonda ficaram ativos juntos |
+| `iris-unificada.spec.ts:371-373` (teste `:356`) | **5 de 5 falham** | `:376` (`:375`), `Error: expect(locator).toBeVisible() failed` | pet `Rex E2ETutor E2E`, tutor vazio, erro de tutor obrigatório | 5 × `focusin:#free-tutor-name`, todas depois do `reload` (o diálogo só abre depois dele) |
+
+Os três pontos reproduzem 5 de 5 na linha que o AC4 previa: nenhum sai do diff por "Critérios de parada".
+
+**Não executado (por causa da parada):** AC2, AC3, AC4 (correção e M1), AC5, AC6, AC7, AC8, AC9, AC10. Nenhum `lint`, `typecheck` ou `npm test` (o diff é só desta story). AC11 e AC12 não são do @dev.
+
 ## Não verificado (por este @sm, em 2026-12-06, só leitura; nada foi executado)
 
 - Nenhuma execução (sonda, Playwright, lint, typecheck, testes): tudo que é medição vem do relatório do @qa, registrado como informado. Foi conferido por leitura em `154b0c9` o texto dos helpers (`a11y-scenarios.ts:76-93`, `:214-217`), o `setTimeout(0)` (`useAccessibleDialog.ts:49-53`), o `disabled` do botão (`FreeExamForm.tsx:404`), os `initialFocusRef` (`FreeExamForm.tsx:86`, `FreePatientForm.tsx:76`), os três pontos de `tools-functional.spec.ts` e `iris-unificada.spec.ts`, o grupo `public` (`web/tests/e2e-groups.json`) e a linha `:76-80` já corrigida de `cross-browser-smoke.spec.ts`. O relatório do @qa cita `d03b6b1` como HEAD; os números de linha dele batem com `154b0c9`.
@@ -245,9 +279,20 @@ Não verificado pelo @po (só leitura; nada executado):
 - `web/tests/unit/e2e-groups.test.ts:33` e `:43` citam `tools-functional.spec.ts` e `iris-unificada.spec.ts` só pelo nome do arquivo (por `grep`); não li o teste inteiro. A story não renomeia nem cria spec.
 - Os hashes de merge da B-22 e da B-25 (`27bb66d`, `9940b65`) vêm do plano e do `docs/STATUS.md`; não conferidos no `git log`.
 
+## Dev Agent Record
+
+**Agente:** @dev (Dex), 2026-12-06. **Resultado:** parada no AC1, antes de qualquer edição de correção.
+
+- **Critério de parada acionado:** "Controle do AC1 não falha em todas as execuções de uma variante". Variante `name`: 9 de 10 (as outras duas, 10 de 10). Detalhe por execução em "Medições".
+- **Leitura do @dev (para o @po decidir, não aplicada):** a sonda especificada libera o foco retido por `setTimeout(0)` depois do `focusin` no campo-alvo; o `insertText` do `fill` vem numa ida e volta do CDP separada, e às vezes chega antes da liberação. Cada exame retido escapa com alguma chance (variante `name`: 3 de 22 exames, nos dois navegadores), e uma execução só passa se os dois exames escaparem. O "todas falham" do AC1 é, portanto, probabilístico com esta sonda. Caminhos possíveis, todos decisão do @po: (a) aceitar o controle como está, registrado; (b) trocar o critério do AC1 para "toda execução falha ou tem as retenções liberadas depois do `insertText`" (verificável pelos campos gravados); (c) mudar o mecanismo da sonda (por exemplo, liberar o foco de forma síncrona no `focusin`), o que muda a seção "Sondas" e exige refazer o controle. A prova da correção (AC5) não depende disso: lá as retenções têm de sair por `timeout`, o que é determinístico.
+- **Desvios:** navegador do canal `chrome` (Chrome for Testing 158 completo), não o headless shell do @qa; `--trace off` nas execuções da sonda (pedido do orquestrador; o AC1 não exige rastro); uma rodada diagnóstica extra com o headless shell, registrada inteira.
+- **Arquivos temporários:** sonda, biblioteca da sonda e as duas configs descartáveis ficaram em `web/` só durante as execuções e foram apagadas; as linhas temporárias da sonda nos dois specs foram desfeitas com `git checkout --`. `git status --short --untracked-files=all` sem nada fora desta story; `git diff -- web/src` vazio. `web/test-results/` (ignorado) já existia antes, da investigação do @qa; não foi tocado.
+- **Não verificado:** tudo depois do AC1 (ver "Medições"); Chromium 149 do CI; execução sob carga.
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |
 |---|---|---|---|
 | 2026-12-06 | 0.1 | Rascunho criado a partir do item B-32 do plano e do relatório de reprodução do @qa (mecanismo provado por sonda; causa das duas falhas do CI muito provável, não provada). Decisões D1 a D5 para o @po. Status: Draft | @sm (River) |
 | 2026-12-06 | 0.2 | Validada pelo @po: GO 9/10. D1 = B, D2 inline, D3 não, D4 manter, D5 0,75 d; D-C (custo das provas: AC9 de cerca de 770 para 290 execuções, conta do axe corrigida) e D-M (M1, M3, M4 obrigatórias; M2 informativa; nenhuma em `web/src/`). AC1, AC4, AC5, AC6, AC7, AC9, AC11 ajustados; "Critérios de parada" e dois riscos novos; texto final das linhas B-32 e B-27. Status: Draft → Ready | @po (Pax) |
+| 2026-12-06 | 0.3 | Controle refeito pelo @dev com os helpers reais: `value` 10 de 10 e `tutor` 10 de 10 falham como esperado; `name` 9 de 10 (uma execução escapou pela corrida da sonda). Pontos do AC4: 5 de 5 cada, nas linhas previstas. Critério de parada do AC1 acionado; nenhuma correção aplicada. Status: Ready → InProgress (parada; aguarda @po) | @dev (Dex) |

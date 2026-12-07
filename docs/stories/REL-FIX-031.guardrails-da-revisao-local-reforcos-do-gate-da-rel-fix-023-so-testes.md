@@ -1,9 +1,9 @@
 # REL-FIX-031 — Reforços do guardrail da revisão local, pendências low do gate da REL-FIX-023 (só testes)
 
-**Status:** Draft (2026-12-07, `@sm`)
+**Status:** Ready (2026-12-07, GO 8/10 do `@po`; Draft do `@sm` no mesmo dia)
 **Tipo:** só teste (SDC) · **Data:** 2026-12-07
 **Origem:** item **B-67** de `docs/plano-conclusao-2026-12.md:126`; achados `TEST-RF23-01` a `TEST-RF23-05` do gate `docs/qa/gates/REL-FIX-023-leitura-local-do-pdf-texto-fixo-para-erro-desconhecido-e-guardrail-reforcado.yml` (`issues:` em `:286-353`; mutantes vivos do `@qa` em `:202-217`; `closure_rel_fix_027` em `:479-495`), reduzidos pela `REL-FIX-027` (B-65; gate `docs/qa/gates/REL-FIX-027-revisao-da-leitura-por-ia-texto-fixo-para-queda-de-conexao-e-guardrail-dos-componentes.yml`).
-**Executor:** @dev · **Gate:** @qa · **Estimativa:** **0,15 d** no plano; a proposta do `@sm` é 0,2 d (D6). Baixa prioridade.
+**Executor:** @dev · **Gate:** @qa · **Estimativa:** **0,2 d** (D6 do `@po`; o plano dizia 0,15 d). Baixa prioridade.
 **Dependência:** `REL-FIX-023` (B-60) e `REL-FIX-027` (B-65), as duas Done e no `main`. Árvore do levantamento: `main` em `246646c`.
 **Numeração:** `REL-FIX-031` indicada pelo orquestrador.
 **Sem banco, sem migration, sem E2E, sem tela, sem código do app (`web/src`).** O componente, o extrator, a página e `local-review.ts` NÃO mudam: estão certos. Só crescem dois arquivos de teste.
@@ -49,13 +49,13 @@ Mutantes citados na linha B-67 e no gate (Q12, Q13, Q17 a Q25, Q28):
 | Q13 | `MAX_PDF_BYTES = 20 * 1024 * 1024` (extrator `:18`) | vive | vive | **vive** | vivo | AC4 |
 | Q17 | foto: mantém `setError(photoErrorMessage(reason))` e acrescenta `const show = setError` e `show(String(reason))` | vive | **mata** | mata (pela 027) | morto (027) | confere |
 | Q18 | foto: `console.error(reason)` antes do `setError` | vive | **mata** | mata (pela 027) | morto (027) | confere |
-| Q19 | `extractLocalDraftFromPdf(file, options).catch((cause: unknown) => { setError(String(cause)); return null as unknown as LocalExtractionDraft })` | vive | **mata** | mata (pela 027) | **vivo** | **divergência 1** |
-| Q19b | igual à Q19 com `return null as never` | vive | **mata** | mata (pela 027) | morto (027) | confere |
+| Q19 | `extractLocalDraftFromPdf(file, options).catch((cause: unknown) => { setError(String(cause)); return null as unknown as LocalExtractionDraft })` | vive | **mata** | mata (pela 027) | **vivo** | **divergência 1**; AC2 `(i)` em duplicidade |
+| Q19b | igual à Q19 com `return null as never` | vive | **mata** | mata (pela 027) | morto (027) | confere; AC2 `(i)` em duplicidade |
 | Q20 | `disabled={disabled \|\| phase === 'error'}` no botão (`:209`) | vive | vive | **vive** | vivo | AC3 |
 | Q21 | alerta com `{error && phase !== 'error' && (` (`:237`) | vive | vive | **vive** | vivo | AC3 |
 | Q22 | em `page.tsx`, `{false && <ManualExamForm petId={petId} petSpecies={pet.especie} />}` no lugar da linha `:145` | **vive** (só o autoteste do M30 cai, porque a âncora de `:145` sumiu) | vive | **vive** | vivo | AC3 |
-| Q23 | `const localSaveFailureMessage = (r: unknown) => String(r)` dentro de `saveReviewedResults` | vive | **mata** | mata (pela 027) | **vivo** | **divergência 1** |
-| Q24 | `fetch` trocado por auxiliar `enviar(` fora de `saveReviewedResults` (o auxiliar tem `try/catch` com `String(cause)`) | vive | **mata** (o `catch` do auxiliar usa o motivo) | mata (pela 027) | vivo (limite declarado, risco 4) | **divergência 1**; AC1 (t) |
+| Q23 | `const localSaveFailureMessage = (r: unknown) => String(r)` dentro de `saveReviewedResults` | vive | **mata** | mata (pela 027) | **vivo** | **divergência 1**; AC1 `(n)` em duplicidade |
+| Q24 | `fetch` trocado por auxiliar `enviar(` fora de `saveReviewedResults` (o auxiliar tem `try/catch` com `String(cause)`) | vive | **mata** (o `catch` do auxiliar usa o motivo) | mata (pela 027) | vivo (limite declarado, risco 4) | **divergência 1**; só a 027 (D3 = não) |
 | Q25 | `Promise.allSettled` com `settled['rea' + 'son']` gravado em `body.error` e o `throw` igual ao de hoje (forma do gate) | vive | **mata** | mata (pela 027) | morto (027) | confere |
 | Q28 | `error.trim() !== ''` trocado por `/\p{L}/u.test(error)` (`local-review.ts:131`) | n/a | n/a | **vive** (`local-review-save-message` 6/6) | vivo | AC5 |
 
@@ -63,7 +63,7 @@ Observações do `@sm` sobre a tabela:
 
 - **Q17 e Q25 têm duas formas.** Se a mutação **troca** a linha `setError(photoErrorMessage(reason))` por `const show = setError; show(String(reason))`, a 023 também mata (o `(e)` do AC6 nota que o `setError` sumiu); se **mantém** a linha e acrescenta as duas, só a 027 mata. Vale a forma que mantém (a do gate, TEST-RF23-02). Idem Q25: se o `throw` passa a receber outro argumento, o `(a)` do AC8 cai; mantendo `localSaveResponseMessage(body)` e gravando o texto em `body.error`, só a 027 mata.
 - **Q22 cai só por âncora.** `leitura-local-erros.test.ts:557-565` troca a linha `      <ManualExamForm petId={petId} petSpecies={pet.especie} />\n` por `mutate()`; com a linha já alterada pela Q22, o `mutate()` falha por "trecho não encontrado" e o teste `AC6 (h)` cai por isso, **não** porque `promiseProblems` viu algo. Confirmado: o teste do fonte real (`AC6 (h): o botão de tentar de novo aparece em erro…`) segue verde com a página alterada; só o autoteste cai.
-- **Q24** só morre na 027 por causa do `try/catch` do auxiliar; a forma limite do gate (auxiliar sem usar o motivo) segue sem vazar nada e não é testável por texto. Ver AC1 (t) e D3.
+- **Q24** só morre na 027 por causa do `try/catch` do auxiliar; a forma limite do gate (auxiliar sem usar o motivo) segue sem vazar nada e não é testável por texto. Ver D3 (o `@po` decidiu não prender: fica com a 027).
 
 Mutantes novos do `@sm` (cada um com diff exato na seção "Mutantes"; mesma medição):
 
@@ -73,14 +73,14 @@ Mutantes novos do `@sm` (cada um com diff exato na seção "Mutantes"; mesma med
 | R02 | classe local `class LocalSaveResponseError extends Error {}` dentro de `saveReviewedResults` | vive | vive | **vive** | AC1 |
 | R03 | `localSaveResponseMessage as _semUso` no import e outro `import { localSaveResponseMessage }` de `local-extraction/outro` (a S18 do gate) | vive | vive | **vive** | AC1 |
 | R04 | o mesmo para `LocalSaveResponseError` | vive | vive | **vive** | AC1 |
-| R05 | o mesmo para `localSaveFailureMessage` | vive | **mata** | mata (pela 027) | AC1 (reforço da 023, duplica a 027) |
-| R06 | `function localSaveResponseMessage(b: unknown) { return String(b) }` no nível do módulo, import mantido | vive | vive | **vive** | AC1 |
-| R07 | o mesmo para `localSaveFailureMessage` | vive | **mata** | mata (pela 027) | AC1 (idem R05) |
+| R05 | o mesmo para `localSaveFailureMessage` | vive | **mata** | mata (pela 027) | AC1 (D4 parcial; duplica a 027) |
+| R06 | `function localSaveResponseMessage(b: unknown) { return String(b) }` no nível do módulo, import mantido | vive | vive | **vive** | AC1 (o `tsc` também barra, TS2440, medido pelo `@po`) |
+| R07 | o mesmo para `localSaveFailureMessage` | vive | **mata** | mata (pela 027) | AC1 (idem R05; o `tsc` também barra, TS2440) |
 | R08 | parâmetro homônimo: `async function saveReviewedResults(localSaveResponseMessage: (b: unknown) => string = (b) => String(b)) {` | vive (cai só o autoteste, por âncora) | vive | **vive** | AC1 |
-| R09 | parâmetro homônimo `pdfExtractionFailure` em `extract(...)` | **vive** (`declaredNames` não vê parâmetro) | **mata** | mata (pela 027) | AC1, se D4 = sim |
+| R09 | parâmetro homônimo `pdfExtractionFailure` em `extract(...)` | **vive** (`declaredNames` não vê parâmetro) | **mata** | mata (pela 027) | só a 027 (D4 parcial: `pdfExtractionFailure` fora da lista) |
 | R10 | `.catch(() => null)` na chamada do extrator | vive | vive | **vive** | AC2 |
-| R11 | `.then((valor) => valor)` na chamada do extrator | vive | vive | **vive** | AC2 |
-| R12 | `reason.name === 'TimeoutError'` no lugar de `'AbortError'` no `aborted` da foto | vive | vive | **vive** | AC2 (só a forma 2b, D2) |
+| R11 | `.then((valor) => valor)` na chamada do extrator | vive | vive | **vive** | **equivalente** (`.then` de um argumento propaga a rejeição); fica viva por decisão (D2) |
+| R12 | `reason.name === 'TimeoutError'` no lugar de `'AbortError'` no `aborted` da foto | vive | vive | **vive** | residual declarado (D2: forma 2b recusada) |
 | R13 | `aborted` com `\|\| (reason as { code?: string }).code === 'ABORT'` | vive | **mata** | mata (pela 027) | confere |
 | R14 | `disabled={disabled \|\| error !== null}` no botão | vive | vive | **vive** | AC3 |
 | R15 | `hidden={phase === 'error'}` no botão | vive | vive | **vive** | AC3 |
@@ -125,13 +125,13 @@ Regras comuns aos cinco reforços:
 
 ### Reforço 1 (TEST-RF23-01): nomes da mensagem do salvamento, no AC8 (`saveProblems`)
 
-**O que falta conferir.** Os nomes `localSaveResponseMessage` e `LocalSaveResponseError` (e, por D4, `localSaveFailureMessage`) são os importados de `@/lib/lab/local-extraction/local-review`, **sem alias, sem outra ligação com o mesmo nome** (declaração, parâmetro, classe local, import do mesmo nome de outro módulo). Hoje `saveProblems` só olha o nome importado (`:236-240`).
+**O que falta conferir.** Os nomes `localSaveResponseMessage` e `LocalSaveResponseError` (e, pela D4 do `@po`, `localSaveFailureMessage`) são os importados de `@/lib/lab/local-extraction/local-review`, **sem alias, sem outra ligação com o mesmo nome** (declaração, parâmetro, classe local, import do mesmo nome de outro módulo). Hoje `saveProblems` só olha o nome importado (`:236-240`).
 
-**Forma.** Função nova `bindingProblems(file, source, expected)` com `expected` uma lista de pares `[nome, módulo]`, chamada no fim de `saveProblems`, antes de `return problems` (`:241`), com os três pares do plano (e o quarto e o quinto, de `pdfExtractionFailure` e `photoErrorMessage`, só se D4 = sim). Para cada nome, varre o arquivo inteiro e junta **toda ligação** do nome: import nomeado, import padrão, import de namespace, `FunctionDeclaration`, `ClassDeclaration`, `FunctionExpression` e `ClassExpression` nomeadas, `VariableDeclaration` (inclusive desestruturada, por `bindingNames`, `:87-90`) e `Parameter`. Passa só se há **exatamente uma** ligação, ela é import nomeado, de `module`, com `imported === local` e não é `import type`. Tag `(n)`.
+**Forma.** Função nova `bindingProblems(file, source, expected)` com `expected` uma lista de pares `[nome, módulo]`, chamada no fim de `saveProblems`, antes de `return problems` (`:241`), com **exatamente três pares**: `localSaveFailureMessage`, `LocalSaveResponseError` e `localSaveResponseMessage`, os três com o módulo `@/lib/lab/local-extraction/local-review` (os mesmos nomes de `:238`; pela D4 do `@po`, `pdfExtractionFailure` e `photoErrorMessage` **não** entram). Para cada nome, varre o arquivo inteiro e junta **toda ligação** do nome: import nomeado (pelo nome local), import padrão, import de namespace, `FunctionDeclaration`, `ClassDeclaration`, `FunctionExpression` e `ClassExpression` nomeadas, `VariableDeclaration` (inclusive desestruturada, por `bindingNames`, `:87-90`) e `Parameter`. Passa só se há **exatamente uma** ligação, ela é import nomeado, de `module`, com `imported === local` e não é `import type`. Tag `(n)`.
 
-**Forma de (t) (D3).** Em `saveProblems`: exatamente uma chamada `fetch(` em `saveReviewedResults` e nenhuma no resto do componente. Tag `(t)`. Mata a Q24 também na 023 (o auxiliar `enviar(` deixa zero `fetch(` na função).
+**Sem checagem de `fetch(` (D3 do `@po` = não).** A Q24 que vaza texto morre na 027; a forma sem `try/catch` no auxiliar não vaza nada e é refatoração legítima (ver D3).
 
-**Amostra certa (A1).**
+**Amostra certa (A1).** O autoteste chama `bindingProblems(COMPONENT, fonte, pares)` direto, com os mesmos três pares de `saveProblems` (A1 não tem `saveReviewedResults`, então não passa por `saveProblems`).
 
 ```ts
 import { localSaveFailureMessage, localSaveResponseMessage, LocalSaveResponseError } from '@/lib/lab/local-extraction/local-review'
@@ -150,18 +150,19 @@ export function Tela() {
 | E1 | a primeira linha vira `import { localSaveFailureMessage, localSaveResponseMessage as _semUso, LocalSaveResponseError } from '@/lib/lab/local-extraction/local-review'` e entra, logo depois, `import { localSaveResponseMessage } from '@/lib/lab/local-extraction/outro'` | `localSaveResponseMessage` |
 | E2 | `  async function salvar() {` vira `  async function salvar() {` + `\n    const localSaveResponseMessage = (corpo: unknown) => String(corpo)` | `localSaveResponseMessage` |
 | E3 | no mesmo ponto entra `\n    class LocalSaveResponseError extends Error {}` | `LocalSaveResponseError` |
-| E4 | `  async function salvar() {` vira `  async function salvar(localSaveFailureMessage: (motivo: unknown) => string) {` (só com D4 = sim; sem D4 o nome não está na lista) | `localSaveFailureMessage` |
+| E4 | `  async function salvar() {` vira `  async function salvar(localSaveFailureMessage: (motivo: unknown) => string) {` | `localSaveFailureMessage` |
 | E5 | depois da linha de import entra `function localSaveResponseMessage(corpo: unknown) { return String(corpo) }` | `localSaveResponseMessage` |
 | E6 | a linha de import vira `import { localSaveFailureMessage, localSaveResponseMessage } from '@/lib/lab/local-extraction/local-review'` e entra `import type { LocalSaveResponseError } from '@/lib/lab/local-extraction/local-review'` | `LocalSaveResponseError` |
 | E7 | a linha de import vira `import { localSaveFailureMessage, LocalSaveResponseError } from '@/lib/lab/local-extraction/local-review'` (some `localSaveResponseMessage`) | `localSaveResponseMessage` (sem ligação) |
+| E8 (`@po`) | a primeira linha vira `import { localSaveFailureMessage, localSaveFailureMessage as localSaveResponseMessage, LocalSaveResponseError } from '@/lib/lab/local-extraction/local-review'` | `localSaveResponseMessage` (ligação única, do módulo certo, mas com `imported !== local`) |
 
-(t), se D3 = sim, com amostra própria A1t: `async function salvar() { const r = await fetch('/x'); return r }` certa (`[]`); errada `async function salvar() { const r = await enviar('/x'); return r }`, com `async function enviar(u: string) { return fetch(u) }` no arquivo (zero na função, uma fora): `(t)`.
+E8 segura a regra `imported === local`: um verificador que conferisse só o módulo e a contagem aprovaria. Import padrão e de namespace entram na varredura, mas não têm amostra que os distinga: o alias sozinho já deixa zero ligações (E7), e a ligação duplicada no topo do arquivo é erro do `tsc` (medido para a função homônima no módulo, R06: TS2440; não medido para import padrão).
 
-### Reforço 2 (TEST-RF23-02, só a forma estrita opcional): `extract()`, no AC6 (`extractProblems`)
+### Reforço 2 (TEST-RF23-02, forma estrita reduzida pela D2 do `@po`): nenhuma `.catch(` em `extract()`, no AC6 (`extractProblems`)
 
-**O que falta conferir.** Em toda `extract()`: nenhum `.catch(` nem `.then(`; no ramo da foto, `reason` aparece só como único argumento de `photoErrorMessage(...)` e dentro do cálculo de `aborted`. Hoje o ramo da foto só confere os nós `setError` e `setPhase` (`:301-306`) e a função não olha `.catch(`/`.then(` (só `catch` de bloco, `:276-280`).
+**O que falta conferir.** Em toda `extract()`: nenhuma chamada `.catch(`. Hoje a função só conta `catch` de bloco (`:276-280`). A 027 já reprova `.catch(` com parâmetro usado e `.then(` com tratador de rejeição (`erros-nos-componentes.test.ts:262-276`), mas aceita `.catch(() => null)`, que **engole** a falha do PDF: `extracted` vira `null`, `setDraft(null)` e `setPhase('review')` rodam, e a tela fica sem rascunho, sem alerta e sem o botão de tentar de novo (R10; suíte inteira, `tsc` e `eslint` verdes, medido pelo `@po`). **Fora, pela D2:** `.then(` (com um argumento propaga a rejeição, então R11 é equivalente; com dois, a 027 já reprova), a restrição de `reason` no ramo da foto (todo vazamento ali já morre na 027: Q17, Q18, R13; e o ramo da foto é da LAB-ING-002) e o texto exato de `aborted` (R12, residual declarado).
 
-**Forma.** Função nova `photoBranchProblems(file, source)`, chamada no fim de `extractProblems`, antes de `return problems` (`:329`). Tag `(i)`: cada `CallExpression` em `extract()` cujo `memberName` (`:56-62`) é `catch` ou `then`. Tag `(j)`: cada identificador `reason` do ramo da foto que não esteja (1) como único argumento da única chamada `photoErrorMessage(...)` nem (2) dentro do inicializador da única declaração `aborted`. **Forma 2b (só se D2 = b):** tag `(o)`: o inicializador de `aborted` é exatamente `reason instanceof DOMException && reason.name === 'AbortError'` (comparado por `flat`, `:41`).
+**Forma.** Função nova `extractCatchProblems(source)`, chamada no fim de `extractProblems`, antes de `return problems` (`:329`). Acha a `extract()` por `functionsNamed` (`:43-47`); se não há exatamente uma, devolve `(0)` (falha fechada). Tag `(i)`: cada `CallExpression` em `extract()` cujo `memberName` (`:56-62`) é `catch`.
 
 **Amostra certa (A2).**
 
@@ -186,25 +187,24 @@ async function extract() {
 }
 ```
 
-**Amostras erradas (A2 com a troca exata):**
+**Amostras (A2 com a troca exata):**
 
 | # | Troca exata em A2 | Esperado |
 |---|---|---|
 | E1 | `await extractLocalDraftFromPdf(file, options)` vira `await extractLocalDraftFromPdf(file, options).catch(() => null)` | `(i)` |
-| E2 | o mesmo trecho vira `await extractLocalDraftFromPdf(file, options).then((valor) => valor)` | `(i)` |
-| E3 | `      setError(photoErrorMessage(reason))` vira `      console.error(reason)` + `\n      setError(photoErrorMessage(reason))` | `(j)` |
-| E4 | a mesma linha vira `      setError(photoErrorMessage(reason))` + `\n      const mostrar = setError\n      mostrar(String(reason))` | `(j)` |
-| E5 | `setPhase(aborted ? 'idle' : 'error')` vira `setPhase(aborted ? 'idle' : reason instanceof Error ? 'error' : 'error')` | `(j)` |
-| E6 | `async function extract() {` vira `async function extrair() {` | falha fechada (`(0)`) |
-| E7 (2b) | `reason.name === 'AbortError'` vira `reason.name === 'TimeoutError'` | `(o)` |
-
-**Amostra certa B (2a, prova de que não reprova refatoração legítima da regra do cancelamento):** A2 com `const aborted = reason instanceof DOMException && ['AbortError', 'TimeoutError'].includes(reason.name)` devolve `[]` (só vale com D2 = a; com D2 = b ela passa a devolver `(o)`).
+| E2 | o mesmo trecho vira `await extractLocalDraftFromPdf(file, options).catch((cause: unknown) => { setError(String(cause)); return null as never })` | `(i)` |
+| E3 | `async function extract() {` vira `async function extrair() {` | falha fechada (`(0)`) |
+| OK1 | o mesmo trecho de E1 vira `await extractLocalDraftFromPdf(file, options).then((valor) => valor)` | `[]` (`.then(` de um argumento fica de fora, D2) |
 
 ### Reforço 3 (TEST-RF23-03): a promessa do botão, do alerta e da página, no AC6 (h) (`promiseProblems`)
 
 **O que falta conferir.** O texto de erro da tela promete "Tente de novo ou lance o exame manualmente, mais abaixo nesta página". Hoje só se prende a condição de exibição do botão e a ordem das tags. Falta: (k) nenhum atributo do botão de extração depende de `phase` nem de `error`; (l) o alerta é `{error && (…)}` com o lado esquerdo exatamente `error`; (m) `LaudoUploader` e `ManualExamForm` não estão sob nenhuma condição em `page.tsx`.
 
 **Forma.** Acréscimo no fim de `promiseProblems`, antes de `return problems` (`:353`), ou função nova chamada ali. (k): sobe do texto "Extrair parâmetros gratuitamente" (`:345`) até o `JsxElement` de `button`; para cada atributo (`JsxAttribute` ou espalhamento), qualquer identificador `phase` ou `error` nele é problema. (l): acha as `JsxExpression` cujo conteúdo é o identificador `error` e cujo pai é `JsxElement` (o `<p>{error}</p>`); exige **exatamente uma**; sobe até o `&&` mais próximo e exige o lado esquerdo `error` por `flat`. (m): para cada tag `LaudoUploader` e `ManualExamForm` (`:337-340`), sobe os ancestrais até a função e reprova `JsxExpression`, `ConditionalExpression` ou `BinaryExpression` no caminho.
+
+**Caminho até o `return` (D8 do `@po`).** "Sobe até o `&&` mais próximo" não basta: o alerta dentro de outro bloco `{phase !== 'error' && (<>{error && (…)}</>)}` passaria em (l), e o botão dentro do mesmo tipo de bloco passaria em (h) e (k), com a promessa quebrada. Por isso (k) e (l) também sobem do nó (o texto do botão; o `<p>{error}</p>`) até o `return` do componente e contam as expressões condicionais **ancestrais** (`&&`, `||`, `??` ou `?:`): tem de haver **exatamente uma**, a do AC6 (h) para o botão e `error && (` para o alerta. Nenhuma no caminho do alerta é falha fechada `(l)`. Conferido pelo `@po` por protótipo fora da árvore: no fonte real, uma em cada caminho.
+
+**Limite declarado.** Indireção por variável local (`const bloqueado = disabled || phase === 'error'` e `disabled={bloqueado}`) não é vista por (k), como o auxiliar da Q24 não era visto pelo AC8: o guardrail é de forma, não de fluxo de dados (risco 8).
 
 **Amostra certa do componente (A3c).**
 
@@ -254,6 +254,8 @@ export default function Pagina() {
 | E6 | em A3p, a linha do `ManualExamForm` vira `{false && <ManualExamForm petId={petId} petSpecies={pet.especie} />}` | `(m)` |
 | E7 | em A3p, a linha do `LaudoUploader` vira `{pet && <LaudoUploader petId={petId} />}` | `(m)` |
 | E8 | em A3p, a linha do `ManualExamForm` vira `{pet.especie ? <ManualExamForm petId={petId} petSpecies={pet.especie} /> : null}` | `(m)` |
+| E9 (`@po`) | em A3c, o bloco do alerta (de `      {error && (` até o segundo `      )}`, inclusive) fica entre uma linha nova `      {phase !== 'error' && (<>` antes e uma linha nova `      </>)}` depois | `(l)` (duas condicionais no caminho) |
+| E10 (`@po`) | em A3c, o bloco do botão (de `      {(phase === 'idle' \|\| phase === 'error') && (` até o primeiro `      )}`, inclusive) fica entre uma linha nova `      {phase !== 'error' && (<>` antes e uma linha nova `      </>)}` depois | `(k)` (duas condicionais no caminho; o `(h)` de hoje segue aprovando) |
 
 ### Reforço 4 (TEST-RF23-04): posição do throw do OCR e `MAX_PDF_BYTES`, no AC5 (`extractorProblems`)
 
@@ -301,17 +303,17 @@ export async function extractLocalDraftFromPdf(file: File) {
 
 Regra comum: cada reforço entra **por acréscimo** nos verificadores existentes (nenhuma linha existente editada ou removida) e vem com um teste novo cujo nome começa por `REL-FIX-031 ACn (TEST-RF23-0x)`.
 
-1. **AC1 (TEST-RF23-01):** `saveProblems` chama `bindingProblems` (tag `(n)`) para `localSaveResponseMessage` e `LocalSaveResponseError` (e para `localSaveFailureMessage`, `pdfExtractionFailure` e `photoErrorMessage` se D4 = sim). Com A1 devolve `[]`; com E1, E2, E3, E5, E6 e E7 devolve `(n)` citando o nome da tabela (E4 só se D4 = sim). Sobre o fonte real passa sem edição; com `mutate()` do fonte real, R01, R02, R03, R04, R06 e R08 são reprovados (e R05 e R07 também). Se D3 = sim, `(t)` conforme a amostra A1t e Q24 reprovada sobre o fonte real.
-2. **AC2 (TEST-RF23-02, forma estrita):** conforme D2. Se aceita (a ou b): `extractProblems` chama `photoBranchProblems`; A2 devolve `[]`; E1 e E2 devolvem `(i)`; E3, E4 e E5 devolvem `(j)`; E6 devolve falha fechada. Sobre o fonte real passa sem edição; R10 e R11 reprovados (e Q17, Q18, Q19 e Q19b também reprovados na 023, em duplicidade com a 027). Se D2 = b, E7 devolve `(o)` e R12 é reprovado; se D2 = a, a amostra certa B devolve `[]`.
-3. **AC3 (TEST-RF23-03):** `promiseProblems` acusa (k), (l) e (m) conforme as amostras do Reforço 3: A3c e A3p devolvem `[]`; E1 a E3 devolvem `(k)`; E4 e E5, `(l)`; E6, E7 e E8, `(m)`. Sobre o fonte real passa sem edição; Q20, Q21, Q22, R14, R15, R16, R17 e R18 são reprovados **pelo verificador**: o teste novo aplica cada uma ao fonte com `mutate()` e afirma o problema com a tag `(k)`, `(l)` ou `(m)` (nunca só "o teste ficou vermelho"), e o `@qa` confere em cópia que Q22, R17 e R18 deixam vermelho o teste do **fonte real** (`AC6 (h)`), não só o autoteste por âncora (AC11).
+1. **AC1 (TEST-RF23-01):** `saveProblems` chama `bindingProblems` (tag `(n)`) com exatamente os três pares `localSaveFailureMessage`, `LocalSaveResponseError` e `localSaveResponseMessage`, de `@/lib/lab/local-extraction/local-review` (D4). `bindingProblems(COMPONENT, A1, pares)` devolve `[]`; com E1 a E8 devolve `(n)` citando o nome da tabela. Sobre o fonte real passa sem edição; com `mutate()` do fonte real, R01, R02, R03, R04, R06 e R08 são reprovados, e R05, R07 e Q23 também (em duplicidade com a 027). Nenhuma checagem de `fetch(` (D3).
+2. **AC2 (TEST-RF23-02, forma estrita reduzida, D2):** `extractProblems` chama `extractCatchProblems` (tag `(i)`): A2 e OK1 devolvem `[]`; E1 e E2 devolvem `(i)`; E3 devolve `(0)`. Sobre o fonte real passa sem edição; com `mutate()` do fonte real, R10 é reprovado, e Q19 e Q19b também (em duplicidade com a 027). R11 (equivalente) e R12 (residual declarado) **continuam aceitos**: nenhuma regra nova sobre `.then(`, sobre `reason` no ramo da foto nem sobre o texto de `aborted`.
+3. **AC3 (TEST-RF23-03):** `promiseProblems` acusa (k), (l) e (m) conforme as amostras do Reforço 3: A3c e A3p devolvem `[]`; E1 a E3 e E10 devolvem `(k)`; E4, E5 e E9, `(l)`; E6, E7 e E8, `(m)`; (k) e (l) contam as condicionais ancestrais até o `return` (D8). Sobre o fonte real passa sem edição; Q20, Q21, Q22, R14, R15, R16, R17 e R18 são reprovados **pelo verificador**: o teste novo aplica cada uma ao fonte com `mutate()` e afirma o problema com a tag `(k)`, `(l)` ou `(m)` (nunca só "o teste ficou vermelho"), e o `@qa` confere em cópia que Q22, R17 e R18 deixam vermelho o teste do **fonte real** (`AC6 (h)`), não só o autoteste por âncora (AC11).
 4. **AC4 (TEST-RF23-04):** `extractorProblems` chama `orderAndSizeProblems`: A4 e OK2 devolvem `[]`; E1 e E2 devolvem `(d)`; E3, E4 e E5 devolvem `(e)`. Sobre o fonte real passa sem edição; Q12, Q13, R19, R21 e R22 reprovados; R20 continua aceito.
 5. **AC5 (TEST-RF23-05):** o teste novo do Reforço 5 passa sobre o fonte real sem edição e fica **vermelho** em cópia com Q28, R23, R24 e R25 aplicadas a `local-review.ts` (um por vez).
 6. **AC6 (nada em `web/src`; fonte real sem edição):** `git diff --stat` do trabalho mostra só os dois arquivos de teste, esta story e, no fim, o gate do `@qa` e o plano. **Nenhum** arquivo de `web/src`, `supabase/`, `.aiox-core/` ou `web/tests/unit/guardrails/erros-nos-componentes.test.ts` muda. Todos os verificadores novos devolvem `[]` sobre o fonte real de `246646c` (ou da cabeça do `main` na hora, se igual nesses arquivos).
 7. **AC7 (mensagens):** cada problema novo segue `(tag) arquivo:linha: o que foi achado; conserto: ...`, com o caminho de `COMPONENT`, `EXTRACTOR` ou `LAUDOS_PAGE` (`:15-18`) e a linha do nó; o trecho do código achado tem no máximo 90 caracteres e a mensagem inteira no máximo 300; nenhuma mensagem despeja o arquivo (teste: `assert.ok(problem.length <= 300)` e a mensagem não contém uma linha inteira de 120 caracteres do fonte).
-8. **AC8 (nada removido, pulado nem afrouxado):** `git diff -U0` dos dois arquivos de teste mostra **só linhas `+`** (nenhuma `-`); nenhum `skip`/`todo`/`only`. As contagens só crescem: `grep -c '^test('` em `leitura-local-erros.test.ts` de 10 para **pelo menos 14** (um teste novo por AC1 a AC4; D2 = fora reduz para 13), em `local-review-save-message.test.ts` de 6 para **7**; `grep -c 'assert\.'` de 12 e de 31 para mais. Os 10 + 6 testes atuais seguem passando sem edição.
+8. **AC8 (nada removido, pulado nem afrouxado):** `git diff -U0` dos dois arquivos de teste mostra **só linhas `+`** (nenhuma `-`); nenhum `skip`/`todo`/`only`. As contagens só crescem: `grep -c '^test('` em `leitura-local-erros.test.ts` de 10 para **pelo menos 14** (um teste novo por AC1 a AC4), em `local-review-save-message.test.ts` de 6 para **7**; `grep -c 'assert\.'` de 12 e de 31 para mais. Os 10 + 6 testes atuais seguem passando sem edição.
 9. **AC9 (regra da casa):** `guardrails-sem-import.test.ts` e `erros-nos-componentes.test.ts` verdes **sem edição**; `leitura-local-erros.test.ts` continua importando só `node:assert/strict`, `node:fs`, `node:path`, `node:test` e `typescript` (`:6-10`) e mantém o cabeçalho de guardrail (`:1-5`). Nenhum verificador novo importa outro teste.
 10. **AC10 (sem caractere invisível literal):** nenhum dos arquivos tocados (os dois testes e esta story) tem caractere invisível literal. Verificação: `rg -nP '[\x{00A0}\x{00AD}\x{034F}\x{061C}\x{115F}\x{1160}\x{17B4}\x{17B5}\x{180E}\x{2000}-\x{200F}\x{2028}-\x{202F}\x{205F}-\x{206F}\x{2800}\x{3000}\x{3164}\x{FEFF}\x{FFA0}]'` sobre os três arquivos sem achado (a lista é a de `INVISIBLE`, `erros-nos-componentes.test.ts:1131`). As ferramentas de edição convertem a sequência de escape `\u` em caractere literal: o `—` do Reforço 5 (travessão, visível, inofensivo) pode ser gravado como está, mas **qualquer escape de caractere invisível** (por exemplo para a regra D4 do INFO-RF23-01) tem de ser gravado **por script** (`node -e` ou `python3`) e conferido pelo comando acima.
-11. **AC11 (cada mutante morre):** aplicados **um por vez**, em cópia `git archive HEAD` fora da árvore (a árvore nunca é mutada), com o fonte restaurado a cada um: Q12, Q13, Q20, Q21, Q22, Q28 e R01 a R04, R06, R08, R10, R11, R14 a R19, R21 a R25 deixam vermelho o **teste sobre o fonte real** (não só o autoteste por âncora) nos arquivos novos; Q19, Q23, Q24, R05, R07 e R09 também ficam vermelhos na 023 (Q19 só com D2 = a ou b, Q24 só com D3 = sim, R09 só com D4 = sim); R20 fica verde. O Dev Agent Record traz, por mutante, `pass/tests` e o nome do teste que falhou, e a base `pass/tests` antes e depois.
+11. **AC11 (cada mutante morre):** aplicados **um por vez**, em cópia `git archive HEAD` fora da árvore (a árvore nunca é mutada), com o fonte restaurado a cada um: Q12, Q13, Q19, Q19b, Q20, Q21, Q22, Q23, R01 a R08, R10, R14 a R19, R21 e R22 (25) deixam vermelho, em `leitura-local-erros.test.ts`, um teste que roda o verificador sobre o **fonte real** (não só o autoteste por âncora); Q28 e R23 a R25 (4) deixam vermelho o teste novo de `local-review-save-message.test.ts`; R20 fica verde; R26 segue vermelho no teste antigo. Por decisão (D2 a D4), Q24, R09 e R13 ficam com a 027 (seguem vermelhos em `erros-nos-componentes.test.ts`) e R11 e R12 seguem **verdes** na suíte inteira: é a prova de que as regras novas não amarram o código além do decidido. O Dev Agent Record traz, por mutante, `pass/tests` e o nome do teste que falhou, e a base `pass/tests` antes e depois.
 12. **AC12 (gate de saída):** da raiz, `npm run lint`, `npm run typecheck` e `npm test` verdes, com a saída do `npm test` trazendo "Piso de cobertura: OK."; o total de testes passa de 1654 para **pelo menos 1659** (4 novos em `leitura-local-erros` e 1 em `local-review-save-message`). `npm run check:predeploy` recomendado antes de entregar. `git status --porcelain` limpo ao fim.
 13. **AC13 (sem PII, sem efeito colateral):** as amostras são código sintético (nenhum nome, e-mail, CPF, telefone nem texto clínico); nenhum `console.*` novo; nenhum arquivo escrito fora de `web/tests/unit/`.
 
@@ -326,6 +328,7 @@ Cada diff é **texto exato** do fonte desta árvore (`246646c`); `F` = `LocalExt
 | Q12 | X | o bloco `    if (pdf.numPages > PDF_MAX_OCR_PAGES) {\n      throw new PdfExtractionError('PDF_SCANNED_TOO_MANY_PAGES')\n    }\n\n` (de `:111-114`) | removido, e o mesmo bloco inserido antes de `    const digitalDraft = parseLocalLabText(digitalPages, 'pdf-text')\n` |
 | Q13 | X | `const MAX_PDF_BYTES = 10 * 1024 * 1024` | `const MAX_PDF_BYTES = 20 * 1024 * 1024` |
 | Q19 | F | `: await extractLocalDraftFromPdf(file, options)\n` | `: await extractLocalDraftFromPdf(file, options).catch((cause: unknown) => { setError(String(cause)); return null as unknown as LocalExtractionDraft })\n` |
+| Q19b | F | o de Q19 | `: await extractLocalDraftFromPdf(file, options).catch((cause: unknown) => { setError(String(cause)); return null as never })\n` (acrescentada pelo `@po`; medida: 023 vive, 027 mata) |
 | Q20 | F | `          disabled={disabled}\n          className="flex min-h-11 w-full items-center` | `          disabled={disabled \|\| phase === 'error'}\n          className="flex min-h-11 w-full items-center` |
 | Q21 | F | `      {error && (\n        <div className="flex items-start gap-2 rounded-xl border border-amber-200` | `      {error && phase !== 'error' && (\n        <div className="flex items-start gap-2 rounded-xl border border-amber-200` |
 | Q22 | P | `      <ManualExamForm petId={petId} petSpecies={pet.especie} />` | `      {false && <ManualExamForm petId={petId} petSpecies={pet.especie} />}` |
@@ -364,11 +367,14 @@ Cada diff é **texto exato** do fonte desta árvore (`246646c`); `F` = `LocalExt
 | R25 | R | o de Q28 | `typeof error === 'string' && /[\x21-\x7e]/.test(error) ? error` |
 | R26 | R | o de Q28 | `typeof error === 'string' && error.length > 0 ? error` (**já morre hoje**; tem de continuar morrendo) |
 
+**Decisões do `@po` sobre a lista:** Q24, R09 e R13 ficam só com a 027 (D3, D4); R11 é equivalente e R12 é residual declarado (D2); nenhum dos cinco entra no AC11 como morte na 023. O controle `Q24lim` do `@po` (o auxiliar `enviar(` só com `return fetch(url, init)`, sem `try/catch`) vive em tudo, inclusive `tsc` e `eslint`, e **não é defeito**: é refatoração legítima (D3).
+
 **Do teste (para o `@qa` tentar além das listadas):**
 
 - T1: o verificador novo devolvendo sempre `[]`: o autoteste de cada AC tem de ficar vermelho (por isso o vermelho vem **antes** do verde, Tarefas).
-- T2: remover do verificador a varredura de `Parameter` (cai R08), de `import type` (cai E6), do import padrão ou de namespace: cada tag tem de ter uma amostra que a segura.
-- T3: trocar a falha fechada por `[]` quando o botão, o alerta, `MAX_PDF_BYTES` ou o `return digitalDraft` não são achados: as amostras E6 do Reforço 2, E5 do 3 e E5 do 4 seguram.
+- T2: remover do verificador a varredura de `Parameter` (cai R08 e E4), de `import type` (cai E6) ou a comparação `imported === local` (cai E8). Import padrão e de namespace ficam na varredura sem amostra própria (ver a nota depois da tabela do Reforço 1).
+- T3: trocar a falha fechada por `[]` quando a `extract()`, o botão, o alerta, `MAX_PDF_BYTES` ou o `return digitalDraft` não são achados: as amostras E3 do Reforço 2, E5 do 3 e E5 do 4 seguram.
+- T7 (`@po`): trocar a contagem das condicionais ancestrais de (k) e (l) por "a mais próxima": E9 e E10 do Reforço 3 seguram.
 - T4: `getStart()` trocado por `getFullStart()` ou comparação por `>=` no `(d)`: E1 e E2 do Reforço 4 seguram.
 - T5: o cálculo de `MAX_PDF_BYTES` passando a aceitar identificador: E4 do Reforço 4 segura.
 - T6: no Reforço 5, apagar `'!!!'`, `'+++'` ou `'—'`: R23, R24 e R25 voltam a viver (AC11 segura).
@@ -377,10 +383,10 @@ Cada diff é **texto exato** do fonte desta árvore (`246646c`); `F` = `LocalExt
 
 - [ ] Ler `.claude/CLAUDE.md`, `web/AGENTS.md`, esta story inteira, o gate da `REL-FIX-023` (`:186-217`, `:286-353`, `:479-495`) e os dois arquivos de teste.
 - [ ] Cópia `git archive HEAD` fora da árvore, `web/node_modules` por link; confirmar a base: três arquivos 32/32 e suíte inteira 1654/1654.
-- [ ] **Vermelho (reforço 1):** escrever o teste `REL-FIX-031 AC1` com A1 e E1 a E7 e `bindingProblems` ainda devolvendo `[]`; ver vermelho em todas as erradas. Implementar `bindingProblems`; ver verde; ligar ao fim de `saveProblems`; fonte real verde; aplicar R01 a R04, R06, R08 (e R05, R07, e Q23); ver vermelho no teste do fonte real.
-- [ ] **Vermelho (reforço 3):** o mesmo para AC3 (A3c, A3p, E1 a E8), verificador ligado no fim de `promiseProblems`; aplicar Q20, Q21, Q22, R14 a R18.
+- [ ] **Vermelho (reforço 1):** escrever o teste `REL-FIX-031 AC1` com A1 e E1 a E8 e `bindingProblems` ainda devolvendo `[]`; ver vermelho em todas as erradas. Implementar `bindingProblems`; ver verde; ligar ao fim de `saveProblems`; fonte real verde; aplicar R01 a R04, R06, R08 (e R05, R07, e Q23); ver vermelho no teste do fonte real.
+- [ ] **Vermelho (reforço 3):** o mesmo para AC3 (A3c, A3p, E1 a E10), verificador ligado no fim de `promiseProblems`; aplicar Q20, Q21, Q22, R14 a R18.
 - [ ] **Vermelho (reforço 4):** o mesmo para AC4 (A4, E1 a E5, OK2); aplicar Q12, Q13, R19 a R22 (R20 verde).
-- [ ] **Vermelho (reforço 2), conforme D2:** o mesmo para AC2; aplicar R10, R11 (e R12 se 2b).
+- [ ] **Vermelho (reforço 2), conforme D2:** o mesmo para AC2 (A2, E1 a E3, OK1), `extractCatchProblems` ligado no fim de `extractProblems`; aplicar R10, Q19 e Q19b (vermelho) e R11 e R12 (verdes).
 - [ ] **Reforço 5:** escrever o teste novo, ver verde; aplicar Q28, R23, R24, R25 a `local-review.ts` em cópia e ver vermelho; R26 já vermelho no teste antigo.
 - [ ] Conferir AC6 a AC10 (`git diff --stat`, `git diff -U0` sem linhas `-`, contagens, `rg` dos invisíveis).
 - [ ] Rodar da raiz `npm run lint`, `npm run typecheck`, `npm test` (procurar "Piso de cobertura: OK.").
@@ -388,13 +394,14 @@ Cada diff é **texto exato** do fonte desta árvore (`246646c`); `F` = `LocalExt
 
 ## Riscos
 
-1. **Falso positivo que reprove uma refatoração legítima do componente.** Os verificadores novos são mais estritos que os de hoje: extrair o alerta para um subcomponente (`<ErrorAlert error={error} />`), mover o `fetch` do salvamento para um módulo (`lab-submission`), trocar o `<button>` por um componente de botão, ou renomear `phase`/`error` reprova com a mensagem "conserto: ...". É o custo aceito de um guardrail de forma (INFO-RF23-05, mesma natureza do gate da 023); a mensagem diz o arquivo, a linha e o que fazer. **Mitigação:** cada checagem falha **fechada e explicando** (nunca passa vazia), e as formas mais prováveis de refatoração (mover a regra do cancelamento da foto, calcular `MAX_PDF_BYTES` com `_` ou parênteses) têm amostra certa que **tem** de passar (amostra B do Reforço 2, OK2 do 4).
+1. **Falso positivo que reprove uma refatoração legítima do componente.** Os verificadores novos são mais estritos que os de hoje: extrair o alerta para um subcomponente (`<ErrorAlert error={error} />`), trocar o `<button>` por um componente de botão, ou renomear `phase`/`error` reprova com a mensagem "conserto: ...". É o custo aceito de um guardrail de forma (INFO-RF23-05, mesma natureza do gate da 023); a mensagem diz o arquivo, a linha e o que fazer. **Mitigação:** cada checagem falha **fechada e explicando** (nunca passa vazia), e as formas mais prováveis de refatoração (calcular `MAX_PDF_BYTES` com `_` ou parênteses; `.then(` de um argumento na chamada do extrator) têm amostra certa que **tem** de passar (OK2 do Reforço 4, OK1 do 2). Mover o `fetch` do salvamento e a regra de cancelamento da foto **não** reprovam (D2, D3).
 2. **Acoplamento do teste à forma do código.** (k) e (l) amarram o teste ao nome das variáveis `phase` e `error` e ao `role="alert"` por `<p>{error}</p>`; (n) amarra aos nomes das três funções; (d) à ordem do fluxo do extrator. Quem renomear tem de ajustar o teste na mesma mudança. A alternativa (resolver símbolos com `ts.Program`/`TypeChecker`) exigiria `tsconfig` e leitura de vários arquivos; fora da regra de guardrail (`node:*` e `typescript`, sem importar `src/`) e mais lenta. Não adotada.
-3. **Duplicar a 027.** Os reforços 1 e 2 repetem, na 023, o que a 027 já pega para vazamento de texto (Q17, Q18, Q19, Q23, Q25). Se a 027 for afrouxada ou refatorada (B-76), a 023 continua de pé; se for apertada, a duplicata é redundante, não errada. Os dois guardrails não compartilham código (`guardrails-sem-import`).
+3. **Duplicar a 027.** Os reforços 1 e 2 repetem, na 023, parte do que a 027 já pega (Q19, Q19b, Q23, R05, R07), só onde isso sai de graça (a mesma lista de nomes de `:238`; a mesma regra `.catch(` que mata a R10, viva de verdade). O resto da sobreposição (Q17, Q18, Q24, Q25, R09, R13) ficou fora pelas D2 a D4. Se a 027 for afrouxada ou refatorada (B-76), esses ficam só lá. Os dois guardrails não compartilham código (`guardrails-sem-import`).
 4. **`10_485_760` e o cálculo de `MAX_PDF_BYTES`.** O verificador calcula só `NumericLiteral`, parênteses e `*`; qualquer outra forma (por exemplo `10 << 20`, ou `10 * KB * KB`) reprova com "não consegui calcular". Aceitável (nenhuma está no fonte), documentado na mensagem.
 5. **Teste que passa pela razão errada.** Q22, R08, R17 e R18 hoje caem no teste do `M30`/`M23` só por âncora quebrada; o autoteste novo tem de afirmar o **problema do verificador** (`promiseProblems`/`saveProblems` devolveu a tag), não só "o teste ficou vermelho". Por isso AC3 e AC11 pedem a morte pelo teste do fonte real.
 6. **Contagem de testes na base muda sozinha** se outra story entrar antes: o AC12 usa "pelo menos" e a diferença (+5), não o total absoluto.
 7. **Caractere invisível.** A story e os testes novos não carregam nenhum; o risco é de edição futura (as ferramentas convertem `\u` em literal). AC10 pede conferência por comando.
+8. **Indireção por variável local** (`@po`). (k) não vê `const bloqueado = disabled || phase === 'error'` seguido de `disabled={bloqueado}`, nem (l) uma condição calculada antes do `return`. Limite declarado do guardrail de forma, como o auxiliar da Q24 para o AC8; não entra amostra.
 
 ## Fora de escopo
 
@@ -405,7 +412,7 @@ Cada diff é **texto exato** do fonte desta árvore (`246646c`); `F` = `LocalExt
 - O canal lateral `window.addEventListener('unhandledrejection')` (limite de prova por fonte, `:177` do gate).
 - Editar o plano, os gates ou `.aiox-core/` (o plano e o gate são do orquestrador e do `@qa`).
 
-## Não conferido (registro do `@sm`)
+## Não conferido (registro do `@sm`; o que o `@po` conferiu depois está em "Validação do `@po`")
 
 - **`npm run lint` e `npm run typecheck` com os mutantes aplicados** (o gate registra só a Q19 e a Q19b com lint/typecheck; esta story mediu só os testes). Os mutantes que mudam o tipo do componente (R08, R09, R10, R12, R13) podem ser barrados pelo `tsc` ou pelo `eslint` mesmo com a suíte verde; isso **não** muda o que o guardrail deve pegar.
 - **O esboço dos verificadores** foi prototipado **fora da árvore** só para confirmar que a abordagem por AST funciona (passa sobre o fonte real; reprova Q12, Q13, Q20, Q21, Q22, Q23, Q24, R01 a R06, R08, R10, R11, R14 a R19, R21, R22; aceita R20; não reprova R12 nem R13 na forma 2a); **não é a implementação** e não foi rodado como teste do `node:test`. O `@dev` escreve o seu.
@@ -420,7 +427,7 @@ Cada diff é **texto exato** do fonte desta árvore (`246646c`); `F` = `LocalExt
 
 Conferidos contra `.claude/CLAUDE.md`: (1) **migrations append-only**: nenhuma migration tocada; (2) **tenancy por `clinic_id`**: sem dado clínico, sem rota, sem banco; (3) **service role**: não usada; (4) **cron**: não tocado; (5) **calculadoras não homologadas**: não tocadas; (6) **produção**: sem runbook nem produção envolvidos, nenhum push (a branch é local); (7) **sem PII**: as amostras são código sintético, os testes não registram texto clínico e nenhum verificador novo imprime mais que 90 caracteres do fonte. A story reforça a invariante 7 (texto cru de erro nunca na tela nem em log). Artigos da constituição: III (story antes do trabalho), IV (sem invenção: cada afirmação cita arquivo:linha desta árvore e o que não foi conferido está acima) e V (qualidade: `lint`, `typecheck` e `test` verdes).
 
-## Decisões abertas para o @po (propostas do `@sm`)
+## Decisões abertas para o @po (propostas do `@sm`; decididas em "Decisões do `@po`")
 
 | # | Decisão | Proposta do `@sm` | Motivo |
 |---|---|---|---|
@@ -434,19 +441,84 @@ Conferidos contra `.claude/CLAUDE.md`: (1) **migrations append-only**: nenhuma m
 
 ## Texto proposto para o plano
 
-**Quando implementada** (a linha B-67, `docs/plano-conclusao-2026-12.md:126`; 6 colunas e 7 barras; os números entre `<>` o orquestrador preenche depois do merge):
+(Reescrito pelo `@po` depois das decisões; a proposta do `@sm`, com marcadores `<D2>`, `<D3>` e `<D4>` e a linha B-83 condicional, fica superada.)
+
+**Quando implementada** (a linha B-67, `docs/plano-conclusao-2026-12.md:126`; 6 colunas e 7 barras, nenhuma barra dentro de célula; o `@qa` preenche `<veredito>` e o `N/N` do `npm test`):
 
 ```
-| B-67 | **Implementada em 2026-12-07, aguardando CI do PR e merge** (story `REL-FIX-031`, GO do `@po`; gate do `@qa` <veredito>). Guardrails da revisão local (`web/tests/unit/guardrails/leitura-local-erros.test.ts`) e o teste de valor `web/tests/unit/local-review-save-message.test.ts`, só teste, sem mudar código: fechadas as pendências low TEST-RF23-01 a 05 do gate da `REL-FIX-023`, que a `REL-FIX-027` (B-65) já havia reduzido. Medido em cópia de `246646c`: Q19, Q23 e Q24 já morriam pela 027; vivos de verdade eram Q12, Q13, Q20, Q21, Q22 e Q28. Reforços por AST: (1) nomes `localSaveResponseMessage`, `LocalSaveResponseError` (e <D4>) com uma só ligação, importada sem alias de `local-review`, e um só `fetch(` em `saveReviewedResults` <D3>; (2) <D2: sem `.catch(`/`.then(` em `extract()` e `reason` da foto só em `photoErrorMessage(reason)` e `aborted` | fora, ver B-83>; (3) botão de extração sem `phase` nem `error` nos atributos, alerta `{error && (…)}` e as duas tags de `laudos/page.tsx` fora de condição; (4) `throw` de `PDF_SCANNED_TOO_MANY_PAGES` depois de `return digitalDraft` e antes de `openLocalOcrSession(`, e `MAX_PDF_BYTES` calculado igual a 10 MB; (5) `error` visível sem letra volta igual (`'409'`, `'!!!'`, `'+++'`, travessão). Cada reforço com autoteste sobre amostra sintética e sobre o fonte real alterado; <N> mutantes (Q12, Q13, Q19 a Q24, Q28 e R01 a R25) mortos, R20 aceito; testes 1654 → <1659+>; `web/src` sem diff. Fechamento anotado no gate da `REL-FIX-023` | `@sm` `@po` `@dev` `@qa` | B-60; B-65 | 0,2 d | Cada mutação viva listada no gate da `REL-FIX-023` e não morta pelo guardrail da `REL-FIX-027` cai no teste sobre o fonte real; nenhum teste existente afrouxado; contagens só crescem; `lint`, `typecheck` e `test` verdes |
+| B-67 | **Implementada em 2026-12-07, aguardando CI do PR e merge** (story `REL-FIX-031`, GO 8/10 do `@po`; gate do `@qa` <veredito>). Guardrails da revisão local (`web/tests/unit/guardrails/leitura-local-erros.test.ts`) e o teste de valor `web/tests/unit/local-review-save-message.test.ts`, só teste, `web/src` sem diff: fechadas as pendências low TEST-RF23-01 a 05 do gate da `REL-FIX-023`, que a `REL-FIX-027` (B-65) já havia reduzido. Medido em cópia de `246646c`: Q19, Q23 e Q24 já morriam pela 027; vivos de verdade eram Q12, Q13, Q20, Q21, Q22 e Q28. Reforços por AST: (1) `localSaveFailureMessage`, `LocalSaveResponseError` e `localSaveResponseMessage` com uma só ligação no componente (inclusive parâmetro), importada sem alias de `local-review`; (2) nenhuma `.catch(` em `extract()` (`.catch(() => null)` engolia a falha do PDF e deixava a tela sem saída); (3) botão de extração sem `phase` nem `error` nos atributos e alerta `{error && (…)}`, cada um sob uma só condição, e as duas tags de `laudos/page.tsx` fora de condição; (4) `throw` de `PDF_SCANNED_TOO_MANY_PAGES` depois de `return digitalDraft` e antes de `openLocalOcrSession(`, e `MAX_PDF_BYTES` calculado igual a 10 MB; (5) `error` visível sem letra volta igual (`'409'`, `'!!!'`, `'+++'`, travessão). Cada reforço com autoteste sobre amostra sintética e sobre o fonte real alterado; 29 mutantes mortos no teste sobre o fonte real (Q12, Q13, Q19, Q19b, Q20 a Q23, Q28, R01 a R08, R10, R14 a R19, R21 a R25), R20 (equivalente) aceito; Q24, R09 e R13 ficam com o guardrail da 027; R11 equivalente; R12 (regra de cancelamento da foto, LAB-ING-002) residual declarado na story; testes 1654 → `npm test` N/N, piso de cobertura OK. Fechamento anotado no gate da `REL-FIX-023` | `@sm` `@po` `@dev` `@qa` | B-60; B-65 | 0,2 d | Cada mutação viva listada no gate da `REL-FIX-023` e não morta pelo guardrail da `REL-FIX-027` cai no teste sobre o fonte real; nenhum teste existente afrouxado; contagens só crescem; `lint`, `typecheck` e `test` verdes |
 ```
 
-**Linha nova, só se sobrar algo** (números livres a partir de **B-83**), condicional à decisão do `@po`:
+**Linha nova: nenhuma.** Não sobra item para a B-83 (que fica livre): a Q24 na forma sem `try/catch` é refatoração legítima, não defeito (D3); a R11 é equivalente; a R12 (regra de cancelamento da foto) é residual de baixo risco, fora do escopo da B-60, e o conserto certo seria mudar código (levar a regra para uma função pura testada por valor), não pinar texto em guardrail (D2). Se o dono quiser a R12 presa, abre-se linha própria depois, por decisão dele.
 
-```
-| B-83 | Regra de cancelamento da foto e prova de que o `fetch` do salvamento não é embrulhado (o que sobra da `REL-FIX-031` se D2 = (a) e D3 = não): R12, `aborted` da foto com `reason.name === 'TimeoutError'` (`web/src/components/lab/LocalExtractionReview.tsx:91`), segue vivo na suíte inteira; e Q24 (auxiliar `enviar(` fora de `saveReviewedResults`) só morre pela 027. Nenhum dos dois vaza texto. Pinar o texto exato de `aborted` ou exigir um só `fetch(` no componente, só teste. Baixa prioridade, só se o dono quiser o ramo da foto preso por texto | `@dev` `@qa` | B-67 | 0,05 d | `aborted` com texto exato no guardrail da `REL-FIX-023` e um só `fetch(` no componente; cada mutante morre no teste sobre o fonte real; `lint`, `typecheck` e `test` verdes |
-```
+**Fechamento no gate.** O bloco de fechamento (`closure_rel_fix_031`, escrito pelo `@qa` em `closure_proposals` do gate da `REL-FIX-031` e aplicado pelo orquestrador depois do merge) vai para `docs/qa/gates/REL-FIX-023-leitura-local-do-pdf-texto-fixo-para-erro-desconhecido-e-guardrail-reforcado.yml`, ao lado do `closure_rel_fix_027` (`:479-495`). Fecha o `residual` deixado lá: **TEST-RF23-01** (o resto: `localSaveResponseMessage` e `LocalSaveResponseError`; a parte (4), fetch embrulhado, segue limite declarado, agora com o vazamento preso pela 027), **TEST-RF23-02** (forma estrita, reduzida pela D2 a `.catch(` em `extract()`; o resto já estava na 027), **TEST-RF23-03**, **TEST-RF23-04** e **TEST-RF23-05**, e as vivas Q12, Q13, Q20, Q21, Q22 e Q28 de `qa_proprias.vivas`. Residual que o bloco registra: R12, sem linha no plano. Não fecha COND-RF23-02 (prova em navegador, com a A-09) nem INFO-RF23-02 e INFO-RF23-03 (fora de escopo).
 
-Se D2 = (b) e D3 = sim, a linha B-83 **não** é criada.
+## Validação do `@po`
+
+**Veredito: GO, 8/10** (2026-12-07, Pax). Story só de teste, bem levantada: a tabela "mutante × quem mata hoje" do `@sm` confere por execução, linha a linha, inclusive as três divergências do plano. O `@po` reduziu o escopo onde a proposta passava do critério do item (low, só teste, menor conjunto que mata os vivos de verdade sem amarrar o teste à forma do código): fora a checagem de `fetch(` (D3), a forma estrita do ramo da foto e o `.then(` (D2) e dois dos cinco nomes da D4. Achou três furos nas fontes sintéticas e nos ACs, corrigidos na story (E8, E9 e E10, D8; A1 que reprovaria com a D4 cheia).
+
+### Checklist de 10 pontos (`validate-next-story`, `.claude/rules/story-lifecycle.md`)
+
+| # | Ponto | Resultado | Nota |
+|---|---|---|---|
+| 1 | Título claro e objetivo | PASS | Diz o que é (guardrails, só testes) e de onde vem (gate da `REL-FIX-023`) |
+| 2 | Descrição completa | PASS | Problema em linguagem simples e no código, com linhas conferidas nesta árvore (`saveProblems` `:145-242`, `declaredNames` `:128-135`, `promiseProblems` `:333-354`, extrator `:105-115`, `local-review.ts:131`) |
+| 3 | ACs testáveis | PARCIAL (corrigido pelo `@po`) | Com a D4 cheia, a amostra "certa" A1 reprovaria (não importa `pdfExtractionFailure` nem `photoErrorMessage`); "sobe até o `&&` mais próximo" aprovaria o alerta e o botão embrulhados em outra condição; nenhuma amostra segurava `imported === local`; o T2 prometia amostra para import padrão e namespace que não existe. Corrigidos: D4 parcial, D8 com E9 e E10, E8, T2 reescrito |
+| 4 | Escopo (dentro e fora) | PASS | `web/src` intocado; `erros-nos-componentes.test.ts` fora; B-73, B-75, B-76 fora |
+| 5 | Dependências | PASS | `REL-FIX-023` e `REL-FIX-027` Done; `e30e002` (merge do PR #91, B-65) é ancestral de `246646c` (conferido por `git merge-base`) |
+| 6 | Estimativa | PASS | 0,2 d (D6) |
+| 7 | Valor | PASS | Vermelho imediato para quem esconder o botão ou o alerta em erro, tirar o formulário manual da página, mexer no limite de 10 MB, mover a checagem do OCR ou trocar a função de mensagem por homônima |
+| 8 | Riscos | PASS | Riscos 1 a 7 certos; o `@po` acrescentou o 8 (indireção por variável local) e ajustou o 1 e o 3 às decisões |
+| 9 | Critério de pronto | PASS | `lint`, `typecheck`, `test` com "Piso de cobertura: OK.", contagens 10 → 14 e 6 → 7, 1654 → pelo menos 1659, AC11 por mutante |
+| 10 | Alinhamento com o plano | PARCIAL (corrigido) | Divergências 1 a 4 confirmadas; mas a proposta ia além da linha B-67 em pontos redundantes com a 027 ou que amarram forma (`fetch(` único, `.then(`, ramo da foto, cinco nomes). Reduzido; texto do plano reescrito |
+
+Executor `@dev`, gate `@qa`. Sem UI nova, sem segurança nova, sem banco. CodeRabbit: não se aplica (não rodado).
+
+### Conferido por execução
+
+Cópia `git archive HEAD` de `b9acb3d` (`local/b67`; `web/src` igual a `246646c`) fora da árvore, `web/node_modules` por link, Node 22.23.5. Ferramentas e saídas em `/tmp/claude-0/s/414586641564/scratchpad/po-b67/` (`tools/muts.py`, `tools/run.py`, `tools/tsc.py`, `tools/a3.cjs`, `run-base.out`, `run-full.out`, `tsc-muts.out`). Cada mutação aplicada ao fonte da cópia por troca exata de trecho único, fonte restaurado depois de cada uma e conferido por `diff -r` contra a árvore ao fim de cada rodada.
+
+1. **Base:** `leitura-local-erros` 10/10, `erros-nos-componentes` 16/16, `local-review-save-message` 6/6; suíte inteira (`node --test "tests/unit/**/*.test.ts"`) 1654/1654. Confere com o `@sm`.
+2. **Os três arquivos, por mutante (Q12, Q13, Q19, Q19b, Q20 a Q24, Q28, R01 a R26 e o controle Q24lim; Q17, Q18 e Q25 não refeitas):** confere linha a linha com as duas tabelas do `@sm`. Q19, Q19b, Q23, Q24, R05, R07, R09 e R13 caem só na 027 (12/16, quatro testes, entre eles `REL-FIX-027 AC8/AC10`, que roda sobre o fonte real); a 023 fica 10/10 em todos eles. Q12, Q13, Q20, Q21, Q28, R01 a R04, R06, R10, R11, R12, R14 a R16, R19 a R25 vivos nos três. Q22, R17 e R18 derrubam só `REL-FIX-023 AC6 (h): mover o formulário manual ou esconder o botão em erro cai (M30)` (o autoteste, por âncora); R08 derruba só `REL-FIX-023 AC8: outras reescritas do salvamento caem` (âncora do M23). R26 morre no teste de espaços existente. **As divergências 1, 2 e 4 do `@sm` se confirmam.**
+3. **Suíte inteira** para Q12, Q13, Q20, Q21, Q22, Q28, R01 a R04, R06, R08, R10 a R12, R14 a R19, R21 a R25 e o controle `Q24lim`: 1654/1654 em todos, menos Q22, R08, R17 e R18 (1653/1654, só o autoteste por âncora). Confere.
+4. **`tsc --noEmit` e `eslint` nos arquivos mutados** (amostra; base: `tsc` código 0): Q12, Q20, Q21, Q24lim, R01, R08, R10, R11, R12, R15, R17 e R21 passam nos dois (R01 e R08 com um aviso do `eslint`, não erro). **Barrados pelo `tsc`:** R06 (TS2440, o import conflita com a função homônima do módulo), R03 (TS2307, porque o módulo `outro` não existe; com um módulo real passaria) e Q22 (TS18047, `pet` possivelmente nulo dentro de `false && …`; uma condição verdadeira, como na R17, passa). Nada disso muda o que o guardrail tem de pegar, mas qualifica o risco real: R06/R07/E5 já não passam no gate de saída.
+5. **Reforço 5 em protótipo** (teste descartável na cópia, apagado depois): fonte real 6/6; Q28 0/6; R23 3/6 (`'!!!'`, `'+++'`, `'—'`); R24 5/6 (`'+++'`); R25 5/6 (`'—'`); R26 6/6 (morre no teste antigo). Confere com o `@sm`: cada texto mata o que o anterior não mata.
+6. **`10_485_760`:** o `text` do `NumericLiteral` no TypeScript da árvore vem `"10485760"` (sem `_`); `0x10` vem `"16"`. O cálculo do Reforço 4 por `text` funciona como a story diz.
+7. **Caminho condicional (D8), protótipo fora da árvore** (`tools/a3.cjs`, `tools/path.cjs`): no fonte real, uma condicional ancestral no caminho do botão e uma no do alerta, um só `<p>{error}</p>`; A3c 1 e 1; E9 alerta 2; E10 botão 2; as três fontes sem erro de parse.
+
+### Ataque às fontes sintéticas e aos ACs
+
+- **Amostra certa que reprovaria:** A1 com a D4 cheia (cinco pares): `pdfExtractionFailure` e `photoErrorMessage` sem ligação em A1 dariam `(n)`. Resolvido pela D4 parcial e pelo AC1, que agora diz com quais pares o autoteste chama `bindingProblems`.
+- **Amostra errada que um verificador razoável aprovaria:** (1) alerta ou botão dentro de um segundo bloco condicional, que "o `&&` mais próximo" não vê (E9, E10; D8); (2) `localSaveFailureMessage as localSaveResponseMessage` do módulo certo, que um verificador que conferisse só módulo e contagem aprovaria (E8).
+- **AC que reprovaria refatoração legítima:** o `(t)` da D3 (mover o `fetch` para um auxiliar ou para `lab-submission`), o `(o)` da forma 2b (mover a regra de cancelamento) e o `(j)` (levar a detecção de cancelamento para uma função `isAbort(reason)`). Os três saíram (D2, D3). O `.then(` da forma (a) reprovaria código equivalente (R11): saiu.
+- **AC que não dava para testar como escrito:** o T2 pedia amostra para cada ligação, mas import padrão e namespace não têm forma que só eles peguem (a duplicata é erro do `tsc`; o alias sozinho já dá zero ligações). Reescrito.
+- **Aceito como está:** (k) sobre todos os atributos do botão (um `aria-busy={phase === 'extracting'}` futuro reprovaria; o botão só aparece em `idle` e `error`, então não há motivo legítimo hoje, e a mensagem diz o conserto); (l) e (m) amarrados aos nomes `error`, `LaudoUploader` e `ManualExamForm` (risco 2).
+
+### Não conferido pelo `@po`
+
+- A implementação dos verificadores: só os protótipos acima (caminho condicional, cálculo de `MAX_PDF_BYTES`, Reforço 5). `bindingProblems`, `extractCatchProblems` e `orderAndSizeProblems` não foram prototipados pelo `@po`; os mutantes que eles devem matar foram medidos vivos hoje, não mortos por um verificador.
+- `tsc` e `eslint` nos demais mutantes (só a amostra do item 4); o `npm run lint` da raiz não foi rodado por mutante (só `eslint` nos arquivos mutados).
+- `npm test` da raiz e "Piso de cobertura: OK." na base (só `node --test` dentro de `web/`).
+- R02, R04, R05, R07, R09, R13, R14, R16, R18, R19, R20, R22 com `tsc`/`eslint`.
+- Q17, Q18 e Q25 (o `@sm` as dá mortas pela 027 e o `closure_rel_fix_027` do gate diz o mesmo; não refeitas).
+- CI, navegador, outras plataformas além de Linux e Node 22.23.5.
+
+## Decisões do `@po`
+
+| # | Decisão | Motivo |
+|---|---|---|
+| D1 | **Sim.** Escopo medido aceito; Q19, Q23 e Q24 registradas como "já mortas pela 027" | Confirmado por execução (item 2). O plano dava os três como vivos; a 027 os mata no teste sobre o fonte real |
+| D2 | **Forma reduzida: só `.catch(` proibida em `extract()`** (tag `(i)`, função `extractCatchProblems`). Fora: `.then(`, a restrição de `reason` no ramo da foto (`(j)`) e o texto de `aborted` (`(o)`, forma 2b) | `.catch(() => null)` (R10) é o único vivo de verdade aqui: engole a falha do PDF e deixa a tela sem rascunho, sem alerta e sem botão, com suíte, `tsc` e `eslint` verdes; custa ~5 linhas. `.then(` de um argumento propaga a rejeição (R11 é equivalente) e com dois a 027 já reprova. Todo vazamento do ramo da foto (Q17, Q18, R13) já morre na 027, o ramo é da LAB-ING-002 e `(j)` reprovaria uma refatoração legítima da detecção de cancelamento; R12 fica residual declarado |
+| D3 | **Não.** Sem checagem de um só `fetch(` | A Q24 que vaza (auxiliar com `try/catch` e `String(cause)`) já morre na 027; a forma sem `try/catch` (controle `Q24lim`, medido vivo em tudo) não vaza nada e é refatoração legítima, que o próprio risco 1 do `@sm` citava. Defesa em profundidade que só reprovaria código certo não paga o custo |
+| D4 | **Parcial: só `localSaveFailureMessage`** entra junto de `LocalSaveResponseError` e `localSaveResponseMessage` (três pares). `pdfExtractionFailure` e `photoErrorMessage` ficam fora | Os três são a lista que `saveProblems` já confere em `:238` e A1 já importa os três: custo zero e o AC8 fica coerente. Os outros dois são do `extract()` (AC6) e da foto (LAB-ING-002), presos pela 027 (R09 morre lá); misturá-los em `saveProblems` fazia A1 reprovar. O furo de parâmetro do `declaredNames` no AC6 (divergência 4) fica coberto pela 027 e registrado aqui |
+| D5 | **Sim, os quatro textos** `'409'`, `'!!!'`, `'+++'`, `'—'` | Teste de valor, não amarra forma; cada texto mata uma variante que o anterior deixa viva (item 5). O travessão é visível e já aparece em outros testes de unidade |
+| D6 | **0,2 d** | Quatro verificadores (com a regra de caminho da D8) e um teste de valor, 33 amostras e 29 mutantes medidos; a redução das D2 e D3 compensa a D8 |
+| D7 | **Não** | O comando do AC10 basta para três arquivos; um teste novo traria outra cópia de `INVISIBLE` (guardrail não importa guardrail) |
+| D8 (`@po`) | **(k) e (l) contam as condicionais ancestrais até o `return`: exatamente uma**; amostras E9 e E10 | "O `&&` mais próximo" deixa passar o alerta ou o botão escondidos por um segundo bloco `phase !== 'error' && (…)`, a mesma brecha da Q21 e da Q20 por outro caminho. Conferido por protótipo: fonte real e A3c passam, E9 e E10 reprovam |
+| D9 (`@po`) | **E8 no Reforço 1 e T2 reescrito** | Sem E8 nada segura `imported === local`; a promessa do T2 sobre import padrão e namespace não era testável |
+| D10 (`@po`) | **Sem linha B-83** | Nada sobra que valha linha: Q24 sem `try/catch` não é defeito, R11 é equivalente e R12 é residual de baixo risco fora da B-60 (ver "Texto proposto para o plano") |
+
+**Arquivos que o `@dev` toca:** `web/tests/unit/guardrails/leitura-local-erros.test.ts` (10 → pelo menos 14 testes, só linhas `+`) e `web/tests/unit/local-review-save-message.test.ts` (6 → 7 testes, só linhas `+`), mais esta story (caixas, File List, Dev Agent Record). Suíte inteira 1654 → pelo menos 1659.
 
 ## File List (prevista)
 
@@ -460,3 +532,4 @@ Se D2 = (b) e D3 = sim, a linha B-83 **não** é criada.
 | Data | Versão | Mudança | Autor |
 |---|---|---|---|
 | 2026-12-07 | 0.1 | Story criada (Draft) para a B-67, com a medição de 39 mutantes (13 do gate e 26 novos) em cópia de `246646c`, as cinco sobras em AC, amostras sintéticas, decisões D1 a D7 e texto proposto para o plano | `@sm` |
+| 2026-12-07 | 0.2 | Validada pelo `@po` (GO 8/10, Draft → Ready): tabela de mutantes conferida por execução (mais Q19b e o controle Q24lim); D1 a D10 decididas (D2 reduzida a `.catch(` em `extract()`, D3 não, D4 parcial, D8 caminho condicional com E9 e E10, E8 no Reforço 1); ACs 1, 2, 3, 8 e 11, mutantes, T2, T3, T7, tarefas, riscos 1, 3 e 8 e texto do plano reescritos; sem B-83 | `@po` |

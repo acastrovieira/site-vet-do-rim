@@ -290,8 +290,13 @@ export function extractResultValue(result: ResultadoIA, key: HemogramaKey): numb
   }
 }
 
+// LAB-FIX-012: mesmo critério da exportação (`Array.isArray`). A guarda
+// `isStoredResultadoIA` aceita de propósito `items` que não é lista (e
+// `extracao_local` que não é objeto); aqui isso vale como "sem evidência local".
 function extractLocalEvidence(result: ResultadoIA, key: HemogramaKey) {
-  return result.extracao_local?.items.find((item) => item.parametro === key)
+  return Array.isArray(result.extracao_local?.items)
+    ? result.extracao_local.items.find((item) => item.parametro === key)
+    : undefined
 }
 
 /** Todas as chaves extraíveis na ordem natural */

@@ -1,6 +1,6 @@
 # REL-FIX-016 — O guardrail do upload do rastro conta o passo `actions/upload-artifact` nas duas formas de escrever (TEST-RF7-01)
 
-**Status:** Ready for Review (2026-12-06; implementada pelo @dev, aguardando o gate do @qa; validada pelo @po, GO 8,5/10)
+**Status:** Done (2026-12-06; mesclada pelo PR #76, merge `c8ea1b5`; gate do `@qa` PASS na reconferência; CI do PR: run `47708766802` (`pull_request`, cabeça `7fe24a2`, tentativa 1): 12 jobs success e 1 skipped, sem repetição de teste; "Quality Gates" com 1210 testes, `src/lib/**` 94.06%, 93.30% e 93.97% contra o piso 93/92/92 e `src/app/api/**` 91.86%, 86.40% e 95.12% contra 91/84/94, "Piso de cobertura: OK."; "E2E Public" 178 passed e 4 skipped; "E2E Smoke" 3 passed em cada um dos três navegadores.)
 **Tipo:** manutenção de guardrail de CI (SDC) · **Data:** 2026-12-06
 **Origem:** item B-33 de `docs/plano-conclusao-2026-12.md:93` e achado TEST-RF7-01 (low, não bloqueante) do gate `docs/qa/gates/REL-FIX-007-rastro-do-playwright-no-e2e-public-quando-ha-flaky.yml` (`issues`, `:166-177`; mutação Q3, `:68`; resumo, `:14`). Critério do plano: "A burla Q3 do gate da `REL-FIX-007` morre com mensagem que diz o job e o conserto; mutações anteriores continuam mortas; lint, typecheck e test verdes".
 **Executor:** @dev (teste) e @qa (mutações e gate) · **Estimativa:** 0,25 dia (plano). Sem banco, sem migration, sem E2E, sem mudança de tela, sem código de produção, **sem mudança em `.github/workflows/ci.yml`**.
@@ -153,8 +153,8 @@ Fica **fora** desta lista, e viva por decisão do gate (INFO-RF7-03): Q1, Q2 (pa
 - [x] 3. @dev: corrigir `assertRastroUpload` com as contagens (a) e (b) do AC2, sem mudar o recorte `:381`, com a mensagem do AC3 (AC2, AC3, AC4).
 - [x] 4. @dev: testes em memória das demais mutações (N3 a N10, N12), dos controles C2, C3, C5, C6 e do FP1 (AC6, AC7); acrescentar o item (vii) ao comentário de limites (AC10).
 - [x] 5. @dev: `lint`, `typecheck`, `npm test` na raiz e o arquivo de guardrails em `web/` (AC8); conferir `git diff --name-only` (AC9).
-- [ ] 6. @qa: repetir as mutações de AC5 e AC6 em `ci.yml` (desfeitas), gate; File List e Change Log.
-- [ ] 7. Orquestrador: PR, CI, fecho do TEST-RF7-01 no gate da `REL-FIX-007` e atualização do plano (AC11).
+- [x] 6. @qa: repetir as mutações de AC5 e AC6 em `ci.yml` (desfeitas), gate; File List e Change Log.
+- [x] 7. Orquestrador: PR, CI, fecho do TEST-RF7-01 no gate da `REL-FIX-007` e atualização do plano (AC11).
 
 ## Riscos
 
@@ -361,3 +361,4 @@ Executado pelo @dev (Dex) em 2026-12-06, modo YOLO, no worktree `local/b33` (bas
 | 2026-12-06 | 0.4 | Gate do @qa: CONCERNS. TDD, mutações (19 + 9 mortas, Q3 morta, amostra da D4 morta, controles verdes) e gate local (1208/1208) refeitos. Burla deliberada por escape ou alias de YAML viva (TEST-RF16-01); item (vii) a corrigir antes do PR (TEST-RF16-02, COND-RF16-02); controle C5 frágil (TEST-RF16-03) | Quinn (@qa) |
 | 2026-12-06 | 0.5 | Correções do gate do @qa: TEST-RF16-02 (item (vii), só comentário), TEST-RF16-03 (C5 sem depender da ordem das chaves), INFO-RF16-05 (caso de 0 passos; mata a F11), INFO-RF16-04 (N4 em YAML válido); arquivo 68/68, `npm test` 1210/1210, mutações refeitas | Dex (@dev) |
 | 2026-12-06 | 0.6 | Reconferência do @qa: PASS. COND-RF16-02 cumprida, TEST-RF16-02 e 03 e INFO-RF16-04 e 05 fechados; arquivo 68/68, `npm test` 1210/1210, mutações refeitas; restam COND-RF16-01 (CI do PR) e COND-RF16-03 (plano: B-51 ampliada e B-52) | Quinn (@qa) |
+| 2026-12-06 | 1.0 | PR #76 mesclado (`c8ea1b5`); CI do PR: run `47708766802` (`pull_request`, cabeça `7fe24a2`, tentativa 1): 12 jobs success e 1 skipped, sem repetição de teste; "Quality Gates" com 1210 testes, `src/lib/**` 94.06%, 93.30% e 93.97% contra o piso 93/92/92 e `src/app/api/**` 91.86%, 86.40% e 95.12% contra 91/84/94, "Piso de cobertura: OK."; "E2E Public" 178 passed e 4 skipped; "E2E Smoke" 3 passed em cada um dos três navegadores. CI do `main`, run `47709554573` (`push`, `c8ea1b5`, tentativa 1): 12 jobs success e 1 skipped, sem repetição de teste, 1210 testes, "Piso de cobertura: OK."; Vercel no commit: *Deployment has completed*. Plano atualizado (B-33 Concluída; TEST-RF16-01 nas linhas B-51 e B-52); TEST-RF7-01 anotado como fechado no gate da REL-FIX-007. Status: Done | orquestrador (@devops) |

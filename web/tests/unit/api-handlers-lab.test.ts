@@ -20,6 +20,13 @@ import {
   setupClinical,
   type ClinicalSetupInput,
 } from './support/route-test-harness.ts'
+import {
+  FORMATOS_NAO_LISTA,
+  LINHA_CSV_COM_UNIDADES,
+  LINHA_CSV_SEM_UNIDADES,
+  SEM_EXTRACAO_LOCAL,
+  laudoSintetico,
+} from './support/laudo-items-nao-lista.ts'
 
 /**
  * ITER-004, AC5: handlers REAIS de `lab/active-clinic` (POST/DELETE),
@@ -530,6 +537,49 @@ test('GET /api/lab/export [LAB-FIX-010 C6]: ilegíveis e legível sem valor extr
     tables: { pets: [exportPet()], laudos_pdf: [noValueLaudo(), malformedLaudo(IDS.laudoB), malformedLaudo(IDS.eventA, '2025-09-28')] },
   })
   await assertEmptyExport(await doExport(), MIXED_EMPTY_2, [skippedLog(2)])
+})
+
+// LAB-FIX-012 (B-37, AC5 e AC6): caracterização da exportação para os formatos
+// de `extracao_local` "não-lista" (fixture única com o teste da tabela). Fixa o
+// comportamento de antes da correção da tabela: a rota não muda.
+const naoListaRow = (extracaoLocal: unknown, opcoes: { unidades?: boolean } = {}) => ({
+  ...laudoSintetico(IDS.laudoA, extracaoLocal, opcoes),
+  pet_id: IDS.petA,
+  clinic_id: IDS.clinicA,
+})
+const CSV_HEADER = 'Data Coleta,Categoria,Parâmetro,Valor,Unidade,Ref. Mín.,Ref. Máx.,Status,Espécie,Laboratório,Tipo Exame'
+
+async function assertNaoListaExport(extracaoLocal: unknown, opcoes: { unidades?: boolean }, linha: string, rotulo: string) {
+  resetRouteTestState()
+  const ctx = setupClinical({ tables: { pets: [exportPet()], laudos_pdf: [naoListaRow(extracaoLocal, opcoes)] } })
+  const response = await doExport()
+  assert.equal(response.status, 200, rotulo)
+  assert.equal(response.headers.get('x-export-skipped'), null, rotulo)
+  assert.match(response.headers.get('content-disposition') ?? '', /^attachment; filename="resultados_Pet_Sintetico_\d{4}-\d{2}-\d{2}\.csv"$/, rotulo)
+  const lines = (await response.text()).replace(/^﻿/, '').split('\r\n')
+  assert.deepEqual(lines, [CSV_HEADER, linha], rotulo)
+  assert.deepEqual(logs, [], `${rotulo}: sem linha de log`)
+  assertNothingWritten(ctx)
+}
+
+test('GET /api/lab/export [LAB-FIX-012 AC5]: formatos não-lista de extracao_local exportam o valor como laudo sem evidência, sem aviso nem log', async () => {
+  for (const [rotulo, extracaoLocal] of FORMATOS_NAO_LISTA) {
+    await assertNaoListaExport(extracaoLocal, { unidades: true }, LINHA_CSV_COM_UNIDADES, `${rotulo} com unidades`)
+    await assertNaoListaExport(extracaoLocal, {}, LINHA_CSV_SEM_UNIDADES, `${rotulo} sem unidades`)
+  }
+  // Controle: o mesmo laudo sem `extracao_local` exporta exatamente as mesmas linhas.
+  await assertNaoListaExport(SEM_EXTRACAO_LOCAL, { unidades: true }, LINHA_CSV_COM_UNIDADES, 'sem extracao_local com unidades')
+  await assertNaoListaExport(SEM_EXTRACAO_LOCAL, {}, LINHA_CSV_SEM_UNIDADES, 'sem extracao_local sem unidades')
+})
+
+test('GET /api/lab/export [LAB-FIX-012 AC5]: items em lista com item malformado continua descartado → 404 com o texto do descarte', async () => {
+  setupClinical({ tables: { pets: [exportPet()], laudos_pdf: [naoListaRow({ items: [null, 'x', 1] }, { unidades: true })] } })
+  const response = await doExport()
+  assert.equal(response.status, 404)
+  assert.equal(response.headers.get('x-export-skipped'), null, '404 não é arquivo')
+  assert.deepEqual((await readJson(response)).body, { error: SKIPPED_EMPTY_1 })
+  assert.deepEqual(logs, [skippedLog(1)])
+  assertLogsClean(EXPORT_PII)
 })
 
 test('GET /api/lab/export (XLSX): devolve um ZIP OpenXML com a planilha', async () => {

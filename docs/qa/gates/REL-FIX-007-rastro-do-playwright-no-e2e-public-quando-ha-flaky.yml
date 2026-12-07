@@ -289,3 +289,24 @@ post_merge:
     PR #50 mesclado no sha conferido (46fd85d). Fechamentos de closures_for_origin_gates aplicados nos gates da
     REL-FIX-006 (PERF-RF6-02, QA-p) e da LOW-FIX-001 (TEST-LF1-01). TEST-RF7-01 foi para a linha B-33 do plano;
     REQ-RF7-02 aceito (mesmo tratamento do REQ-RF6-04).
+
+closure_rel_fix_016:
+  data: '2026-12-06'
+  aplicado_por: 'orquestrador (@devops), depois do merge do PR #76 (c8ea1b5), com o texto de closure_proposals do gate da REL-FIX-016 (escrito pelo @qa)'
+  TEST-RF7-01: >-
+    FECHADO pela REL-FIX-016 (B-33; PR #76, merge c8ea1b5, CI do PR run 47708766802; gate da REL-FIX-016 PASS na
+    reconferência). assertRastroUpload passa a contar o upload nas duas formas de escrever o passo: "uses:" em linha
+    própria com 8 espaços e "- uses:" na linha do traço. Também falha fechado: as ocorrências de "upload-artifact" no
+    job, fora de comentário de linha inteira, têm de ser iguais aos passos lidos. A burla Q3 deste gate (segundo
+    upload "- uses:" com if: !cancelled(), antes viva em 32/32) morre em cópia do ci.yml (49/68 em f4cde44) com
+    "ci.yml, job e2e-public: 2 passo(s) actions/upload-artifact@<SHA> lido(s) e 2 ocorrência(s) …; Conserto: junte-os
+    num só passo, com a condição unificada da REL-FIX-006/REL-FIX-007", e fica provada por teste permanente em
+    memória nos dois jobs. As 19 mutações desta story e as 9 mortas do @qa seguem mortas; Q20 verde. Resíduo: grafias
+    que o parser monta (escape em aspas duplas, âncora e alias) seguem vivas por intenção deliberada (TEST-RF16-01 do
+    gate da REL-FIX-016), no plano pela B-51 ampliada e pela linha nova B-52.
+  INFO-RF7-03: >-
+    Sem mudança (REL-FIX-016): Q1, Q2, Q6, Q7, Q8 e Q12 continuam vivas e fora do escopo. Em f4cde44 a Q6 dá 68/68
+    (o C5 deixou de depender da ordem das chaves, TEST-RF16-03 do gate da REL-FIX-016); o guardrail não vê a chave
+    duplicada.
+  nota: 'O campo status do achado acima fica como o @qa escreveu; este bloco é o registro do fechamento.'
+

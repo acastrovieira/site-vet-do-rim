@@ -186,6 +186,20 @@ function formatPercent(value) {
   return value === null ? 'n/a' : `${value.toFixed(2)}%`
 }
 
+/**
+ * Medida na mensagem de violação (REL-FIX-020): duas casas e, quando duas casas
+ * empatariam com o piso, as casas necessárias (até 12) para ficar estritamente
+ * abaixo dele; depois disso, o número exato. Só formata: o veredito é `value < floor`.
+ */
+function formatBelowFloor(value, floor) {
+  if (value === null) return 'n/a'
+  for (let digits = 2; digits <= 12; digits += 1) {
+    const text = value.toFixed(digits)
+    if (Number(text) < floor) return `${text}%`
+  }
+  return `${String(value)}%`
+}
+
 function formatFloor(value) {
   return value === null || value === undefined ? 'só relatório' : `${value}%`
 }
@@ -240,7 +254,7 @@ export function evaluateCoverage({ config, lcovRecords, webRoot }) {
       if (floor === null) continue
       const value = measured[metric]
       if (value === null || value < floor) {
-        violations.push(`${scope}: ${metric} ${formatPercent(value)} abaixo do piso ${floor}%`)
+        violations.push(`${scope}: ${metric} ${formatBelowFloor(value, floor)} abaixo do piso ${floor}%`)
       }
     }
     if (rule.exigirTodosCarregados) {
@@ -272,7 +286,7 @@ export function evaluateCoverage({ config, lcovRecords, webRoot }) {
       const value = measured[metric]
       // Sem branches/funções no arquivo não há o que exigir (denominador zero).
       if (value === null) continue
-      if (value < floor) violations.push(`${file}: ${metric} ${formatPercent(value)} abaixo do piso ${floor}%`)
+      if (value < floor) violations.push(`${file}: ${metric} ${formatBelowFloor(value, floor)} abaixo do piso ${floor}%`)
     }
   }
 

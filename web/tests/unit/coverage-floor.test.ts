@@ -468,3 +468,217 @@ test('AC3: o verificador sai com código != 0 abaixo do piso e com lcov ausente'
     rmSync(scratch, { recursive: true, force: true })
   }
 })
+
+// REL-FIX-020 (B-48): a mensagem de violação mostra a medida com duas casas e,
+// quando duas casas empatariam com o piso, com as casas necessárias (até 12;
+// depois, o número exato) para ficar estritamente abaixo dele. O veredito, a
+// tabela do resumo e o texto da frase não mudam.
+type LineCounts = { LF: number; LH: number; BRF?: number; BRH?: number }
+
+/** Escopo `src/lib/**` com um arquivo só (`src/lib/a.ts`) e só o piso de linhas. */
+function evaluateScope(counts: LineCounts, floors: Partial<Metrics>) {
+  let result: ReturnType<typeof evaluateCoverage> | undefined
+  const floorConfig = config({ linhasEscopoInteiro: 0, branches: null, funcoes: null, ...floors })
+  withTree({ 'src/lib/a.ts': tenLines }, (root) => {
+    result = evaluateCoverage({ config: floorConfig, lcovRecords: parseLcov(record('src/lib/a.ts', counts), root), webRoot: root })
+  })
+  assert.ok(result)
+  return { result, report: formatCoverageReport(result, floorConfig) }
+}
+
+/** Piso próprio de `src/lib/motor.ts` (linhas), com o escopo sem violação. */
+function evaluateFile(counts: LineCounts, linhas: number) {
+  let result: ReturnType<typeof evaluateCoverage> | undefined
+  const floorConfig = config(
+    { linhasEscopoInteiro: 0, branches: null, funcoes: null },
+    { 'src/lib/motor.ts': { linhas, branches: null, funcoes: null } },
+  )
+  withTree({ 'src/lib/motor.ts': tenLines }, (root) => {
+    result = evaluateCoverage({ config: floorConfig, lcovRecords: parseLcov(record('src/lib/motor.ts', counts), root), webRoot: root })
+  })
+  assert.ok(result)
+  return { result, report: formatCoverageReport(result, floorConfig) }
+}
+
+test('REL-FIX-020 AC1: medida a menos de 0,005 abaixo do piso mostra valor menor que o piso (escopo)', () => {
+  const { result } = evaluateScope({ LF: 100000, LH: 92996 }, { linhasEscopoInteiro: 93 })
+  assert.equal(result.ok, false)
+  assert.deepEqual(result.violations, ['src/lib/**: linhasEscopoInteiro 92.996% abaixo do piso 93%'])
+})
+
+test('REL-FIX-020 AC2: várias casas quando preciso, com o piso certo de cada métrica', () => {
+  const { result } = evaluateScope(
+    { LF: 1000000000, LH: 929999996, BRF: 10, BRH: 4 },
+    { linhasEscopoInteiro: 93, branches: 50 },
+  )
+  assert.deepEqual(result.violations, [
+    'src/lib/**: linhasEscopoInteiro 92.9999996% abaixo do piso 93%',
+    'src/lib/**: branches 40.00% abaixo do piso 50%',
+  ])
+})
+
+test('REL-FIX-020 AC3: piso 100', () => {
+  const { result } = evaluateScope({ LF: 100000, LH: 99996 }, { linhasEscopoInteiro: 100 })
+  assert.equal(result.ok, false)
+  assert.deepEqual(result.violations, ['src/lib/**: linhasEscopoInteiro 99.996% abaixo do piso 100%'])
+})
+
+test('REL-FIX-020 AC4: piso por arquivo, inclusive piso não inteiro', () => {
+  assert.deepEqual(evaluateFile({ LF: 1000000000, LH: 929999996 }, 93).result.violations, [
+    'src/lib/motor.ts: linhas 92.9999996% abaixo do piso 93%',
+  ])
+  assert.deepEqual(evaluateFile({ LF: 1000000, LH: 924996 }, 92.5).result.violations, [
+    'src/lib/motor.ts: linhas 92.4996% abaixo do piso 92.5%',
+  ])
+  assert.deepEqual(evaluateFile({ LF: 1000000000, LH: 924999996 }, 92.5).result.violations, [
+    'src/lib/motor.ts: linhas 92.4999996% abaixo do piso 92.5%',
+  ])
+})
+
+test('REL-FIX-020 AC5: casos em que duas casas bastam ficam como hoje', () => {
+  assert.deepEqual(evaluateScope({ LF: 10000000, LH: 9299490 }, { linhasEscopoInteiro: 93 }).result.violations, [
+    'src/lib/**: linhasEscopoInteiro 92.99% abaixo do piso 93%',
+  ])
+  assert.deepEqual(evaluateScope({ LF: 10, LH: 7 }, { linhasEscopoInteiro: 80 }).result.violations, [
+    'src/lib/**: linhasEscopoInteiro 70.00% abaixo do piso 80%',
+  ])
+  assert.deepEqual(evaluateScope({ LF: 100, LH: 0 }, { linhasEscopoInteiro: 93 }).result.violations, [
+    'src/lib/**: linhasEscopoInteiro 0.00% abaixo do piso 93%',
+  ])
+  assert.deepEqual(evaluateScope({ LF: 10, LH: 10 }, { linhasEscopoInteiro: 0, branches: 50 }).result.violations, [
+    'src/lib/**: branches n/a abaixo do piso 50%',
+  ])
+})
+
+test('REL-FIX-020 AC6: o veredito continua sobre o número sem arredondar', () => {
+  const failing: Array<[LineCounts, number]> = [
+    [{ LF: 100000, LH: 92996 }, 93],
+    [{ LF: 1000000000, LH: 929999996 }, 93],
+    [{ LF: 100000, LH: 92995 }, 93],
+    [{ LF: 10000000, LH: 9299490 }, 93],
+    [{ LF: 100, LH: 0 }, 93],
+    [{ LF: 100000, LH: 99996 }, 100],
+  ]
+  for (const [counts, floor] of failing) {
+    const { result } = evaluateScope(counts, { linhasEscopoInteiro: floor })
+    assert.equal(result.ok, false, `${counts.LH}/${counts.LF} contra ${floor}`)
+    assert.equal(result.violations.length, 1)
+  }
+  const passing: Array<[LineCounts, number]> = [
+    [{ LF: 100000, LH: 93004 }, 93],
+    [{ LF: 100, LH: 93 }, 93],
+    [{ LF: 100, LH: 100 }, 100],
+  ]
+  for (const [counts, floor] of passing) {
+    const { result } = evaluateScope(counts, { linhasEscopoInteiro: floor })
+    assert.equal(result.ok, true, `${counts.LH}/${counts.LF} contra ${floor}`)
+    assert.deepEqual(result.violations, [])
+  }
+})
+
+test('REL-FIX-020 AC7: código de saída e mensagem pelo CLI, com escopo de um arquivo real', () => {
+  const scratch = mkdtempSync(join(tmpdir(), 'coverage-floor-cli-'))
+  try {
+    const floors = { linhasEscopoInteiro: 93, branches: null, funcoes: null }
+    const configPath = join(scratch, 'floor.json')
+    writeFileSync(
+      configPath,
+      JSON.stringify({
+        schema: 1,
+        fase: 'provisorio',
+        lcov: 'x',
+        escopos: { 'src/lib/aki-grading.ts': { ...floors, excluir: [] } },
+        porArquivo: {},
+        historico: [
+          {
+            data: '2026-12-07',
+            story: 'REL-FIX-020',
+            por: '@dev',
+            fase: 'provisorio',
+            motivo: 'sintético',
+            valores: { 'src/lib/aki-grading.ts': floors },
+          },
+        ],
+      }),
+    )
+    const lcovPath = join(scratch, 'lcov.info')
+    const summaryPath = join(scratch, 'summary.md')
+    const cli = (hit: number) => {
+      writeFileSync(lcovPath, record('src/lib/aki-grading.ts', { LF: 100000, LH: hit }))
+      return spawnSync(
+        process.execPath,
+        ['scripts/check-coverage-floor.mjs', '--config', configPath, '--lcov', lcovPath, '--summary', summaryPath],
+        { cwd: webRoot, encoding: 'utf8' },
+      )
+    }
+
+    const below = cli(92996)
+    assert.equal(below.status, 1, below.stderr)
+    assert.ok(
+      below.stdout.split('\n').includes('- src/lib/aki-grading.ts: linhasEscopoInteiro 92.996% abaixo do piso 93%'),
+      below.stdout,
+    )
+
+    const above = cli(93004)
+    assert.equal(above.status, 0, above.stderr)
+    assert.ok(above.stdout.includes('**Piso de cobertura: OK.**'), above.stdout)
+  } finally {
+    rmSync(scratch, { recursive: true, force: true })
+  }
+})
+
+test('REL-FIX-020 AC8: a tabela do resumo continua com duas casas', () => {
+  const failing = evaluateScope({ LF: 100000, LH: 92996 }, { linhasEscopoInteiro: 93 }).report.split('\n')
+  assert.ok(failing.includes('| `src/lib/**` | 1/1 | 93.00% | 93% | n/a | só relatório | n/a | só relatório |'), failing.join('\n'))
+  assert.ok(failing.includes('| `src/**` (total, só relatório) | 1/1 | 93.00% | só relatório | | | | |'), failing.join('\n'))
+  assert.ok(failing.includes('- src/lib/**: linhasEscopoInteiro 92.996% abaixo do piso 93%'), failing.join('\n'))
+
+  const passing = evaluateScope({ LF: 100000, LH: 99996 }, { linhasEscopoInteiro: 99 }).report.split('\n')
+  assert.ok(passing.includes('| `src/lib/**` | 1/1 | 100.00% | 99% | n/a | só relatório | n/a | só relatório |'), passing.join('\n'))
+  assert.ok(passing.includes('**Piso de cobertura: OK.**'), passing.join('\n'))
+
+  // Tabela dos arquivos com piso próprio (mutação achada pelo @dev: função nova na coluna do arquivo).
+  const file = evaluateFile({ LF: 1000000000, LH: 929999996 }, 93).report.split('\n')
+  assert.ok(file.includes('| `src/lib/motor.ts` | 93.00% | 93% | n/a | só relatório | n/a | só relatório | exigido |'), file.join('\n'))
+  assert.ok(file.includes('- src/lib/motor.ts: linhas 92.9999996% abaixo do piso 93%'), file.join('\n'))
+})
+
+test('REL-FIX-020 AC12: casas extras arredondadas ao mais próximo, nem truncadas nem para cima', () => {
+  const cases: Array<[number, number, string]> = [
+    [100000, 92995, '92.995%'],
+    [10000000, 9299640, '92.996%'],
+    [10000000, 9299660, '92.997%'],
+    [10000000, 9299960, '92.9996%'],
+  ]
+  for (const [LF, LH, shown] of cases) {
+    assert.deepEqual(evaluateScope({ LF, LH }, { linhasEscopoInteiro: 93 }).result.violations, [
+      `src/lib/**: linhasEscopoInteiro ${shown} abaixo do piso 93%`,
+    ])
+  }
+})
+
+test('REL-FIX-020 AC13: limite de 12 casas e número exato depois dele', () => {
+  assert.deepEqual(
+    evaluateScope({ LF: 100000000000000, LH: 92999999999999 }, { linhasEscopoInteiro: 93 }).result.violations,
+    ['src/lib/**: linhasEscopoInteiro 92.999999999999% abaixo do piso 93%'],
+  )
+  assert.deepEqual(
+    evaluateScope({ LF: 1000000000000000, LH: 929999999999999 }, { linhasEscopoInteiro: 93 }).result.violations,
+    ['src/lib/**: linhasEscopoInteiro 92.9999999999999% abaixo do piso 93%'],
+  )
+  // 29/50 é 58% exatos, mas (29/50)*100 é 57.99999999999999 no double: o veredito
+  // (fora de escopo) falha; a mensagem tem de ser coerente com ele.
+  const artefact = evaluateScope({ LF: 50, LH: 29 }, { linhasEscopoInteiro: 58 }).result
+  assert.equal(artefact.ok, false)
+  assert.deepEqual(artefact.violations, ['src/lib/**: linhasEscopoInteiro 57.99999999999999% abaixo do piso 58%'])
+})
+
+// Achado do @dev na rodada de mutações: os limites de 13 a 20 casas, declarados
+// equivalentes na story, mudam a saída quando a medida tem 14 casas significativas
+// depois de 12 casas empatarem com o piso. A D2 manda o número exato (String).
+test('REL-FIX-020 AC13: depois de 12 casas sai o número exato, não 13 casas', () => {
+  assert.deepEqual(
+    evaluateScope({ LF: 2000000000000000, LH: 1859999999999997 }, { linhasEscopoInteiro: 93 }).result.violations,
+    ['src/lib/**: linhasEscopoInteiro 92.99999999999984% abaixo do piso 93%'],
+  )
+})

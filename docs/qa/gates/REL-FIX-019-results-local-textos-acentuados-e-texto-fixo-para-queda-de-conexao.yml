@@ -287,3 +287,26 @@ next_steps:
   - '@devops: abrir o PR só da B-40 (rebase sobre a B-58 se ela entrar antes, D7) e conferir COND-RF19-01.'
   - 'Orquestrador: linha B-40 com closure_proposals.b_40_implementada; linhas novas B-59 e B-60 com closure_proposals.b_59 e b_60 (a B-60 da story tem :93-95 deslocado; usar a deste gate); decidir se cola closure_rel_fix_019 no gate da REL-FIX-011; Status da story → Done depois do merge.'
   - '@dev (sem bloquear): TEST-RF19-01 e TEST-RF19-02, na B-60 ou na B-59.'
+
+post_merge:
+  data: '2026-12-07'
+  registrado_por: 'orquestrador (@devops), depois do merge'
+  pr: 81
+  merge: '82c729c'
+  ci_do_pr: >-
+    run `47732082869` (`pull_request`, cabeça `a36a966`, tentativa 1): 12 jobs success e 1 skipped, sem repetição de teste; "Quality Gates" com 1276 testes, `src/lib/**` 94.11%, 93.36% e 94.13% contra o piso 93/92/92 e `src/app/api/**` 92.10%, 86.83% e 95.12% contra 91/84/94, "Piso de cobertura: OK."; "E2E Public" 188 passed e 4 skipped; "E2E Smoke" 3 passed em cada um dos três navegadores
+  ci_do_main: >-
+    CI do `main`, run `47732908748` (`push`, `82c729c`, tentativa 1): 12 jobs success e 1 skipped, sem repetição de teste, 1276 testes, "Piso de cobertura: OK."; Vercel no commit: *Deployment has completed*.
+  COND-RF19-01: >-
+    Cumprida: CI do PR #81 verde na tentativa 1 na cabeça mesclada (a36a966), 12 jobs success e 1 skipped, nenhuma repetição de teste (tocado ou não), 1276 testes, "Piso de cobertura: OK." e os testes [REL-FIX-019] ok no log do "Quality Gates"; a B-58 não entrou antes; mesclado no sha conferido.
+  TEST-RF19-01: 'Segue aberto (low, não bloqueante), na linha B-60 do plano.'
+  TEST-RF19-02: 'Segue aberto (low, não bloqueante), na linha B-60 do plano.'
+  DOC-RF19-01: 'A linha B-60 entrou no plano com o texto deste gate (:93-99 e :98), não com o da story.'
+  INFO-RF19-01: 'Anotado na linha B-59 do plano (literal sintético de frontend-safety.test.ts).'
+  pendente_com_o_dono: 'Prova em navegador com a conexão derrubada (D5), junto da A-09; duas perguntas de redação do @po (D3 e D1), não bloqueantes.'
+  closure: 'Bloco closure_rel_fix_019 colado no gate da REL-FIX-011.'
+  nota: >-
+    PR #81 mesclado no sha conferido (a36a966). A B-58 não entrou antes; os commits foram rebaseados sobre 9567778
+    (merge da B-23) antes do PR, então os hashes citados neste gate são os de antes do rebase; o conteúdo é o mesmo.
+    O campo status das condições acima fica como o @qa escreveu; este bloco é o registro do cumprimento.
+

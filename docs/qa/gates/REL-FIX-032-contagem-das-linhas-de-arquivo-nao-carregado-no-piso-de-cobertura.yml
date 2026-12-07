@@ -269,3 +269,23 @@ not_executed:
 next_steps:
   - '@devops: abrir o PR só da B-72 e conferir COND-RF32-01.'
   - 'Orquestrador: linha B-72 com closure_proposals.b_72_implementada (e, depois do merge, b_72_concluida); colar closure_rel_fix_032.texto no fim do gate da REL-FIX-028 depois do merge.'
+
+post_merge:
+  data: '2026-12-07'
+  registrado_por: 'orquestrador (@devops), depois do merge'
+  pr: 94
+  merge: 'dfdd7ca'
+  ci_do_pr: >-
+    run `47880860452` (`pull_request`, cabeça `7a86eb0`, tentativa 1): 11 jobs success e 1 skipped; nenhuma repetição de teste; "Quality Gates" com 1668 testes, `src/lib/**` 94.62%, 94.07% e 94.62% contra o piso 93/92/92 e `src/app/api/**` 93.92%, 91.65% e 95.12% contra 91/84/94, "Piso de cobertura: OK."; "E2E Public" 188 passed e 4 skipped; "E2E Smoke" 3 passed nos três navegadores
+  ci_do_main: >-
+    CI do `main`, run `47882189715` (`push`, `dfdd7ca`, tentativa 1): 11 jobs success e 1 skipped, sem repetição de teste, 1668 testes, "Piso de cobertura: OK."; Vercel no commit: *Deployment has completed*.
+  COND-RF32-01: >-
+    Cumprida: CI do PR #94 verde na tentativa 1 (run 47880860452, cabeça 7a86eb0), 11 jobs success e 1 skipped, nenhuma repetição de teste, 1668 testes, "Piso de cobertura: OK.".
+  TEST-RF32-01: 'Sem mudança (info, aceito; sem linha no plano).'
+  residuais: 'N1 (D2) e N3/N4 (D3) seguem como residuais declarados, sem linha no plano.'
+  closure: 'Bloco closure_rel_fix_032 colado no gate da REL-FIX-028.'
+  nota: >-
+    PR #94 mesclado no sha conferido (7a86eb0). A story foi escrita e medida sobre o main do dia do PR (e7370a4),
+    sem rebase depois; os hashes citados neste gate são os da branch local e mudaram no transporte para a branch
+    do PR, com o mesmo conteúdo (gate local refeito: 1668/1668). O campo status da condição acima fica como
+    o @qa escreveu; este bloco é o registro do cumprimento.

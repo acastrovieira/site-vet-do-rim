@@ -756,3 +756,16 @@ Não tocados: `rotas-e-autorizacao.test.ts` (o `A1` fica sem edição), `leitura
 - **Não executado:** navegador, pgTAP, CI, E2E, CodeRabbit (WSL indisponível), `npm test` inteiro na base, 66 mutações do `@dev` fora da amostra.
 
 [AUTO-DECISION] Status não alterado (Ready for Review): o `@qa` só preenche esta seção; o orquestrador põe Done depois do merge.
+
+### Iteração 2 (Quinn, `@qa`, 2026-12-07, cabeça `0f37bb2`)
+
+**Gate: PASS** (iteração 1: CONCERNS). Mesmo arquivo de gate, com o registro da iteração 1 preservado e a seção `iteracao_2`. Evidências em `/tmp/claude-0/s/414586641564/scratchpad/qa-b65-it2/`.
+
+- **Escopo:** `git diff 5a4084b..HEAD` só com esta story, `ai-review-failure.test.ts` (dois hunks, linhas 100 a 102 e 142, mesmos pontos de código depois de resolver os escapes) e `erros-nos-componentes.test.ts` (só os acréscimos autorizados; linhas 1 a 5, as 74 reescritas e os 8 legítimos da iteração 1 sem mudança; `test(` 12 para 16, `assert.` 41 para 53; nenhum skip). `web/src` sem diff desde `056b42d`.
+- **Achados da iteração 1:** TEST-RF27-01 a 04 fechados com prova (alcance medido: 117 arquivos lidos, 62 em `src/components`, 3 em `src/hooks` e 52 em `src/app` menos `api`, zero acusações; os 5 mutantes vivos agora morrem; as 5 burlas fechadas reprovam e as 2 declaradas estão em L4 e L2; AC24 (b) provado plantando U+200B no gate, no teste e na story, um por vez, em cópia). UX-RF27-01 e INFO-RF27-01 aceitos como decisão do `@po`.
+- **Burlas novas do `@qa`:** 27; 17 acusadas, 4 declaradas ou fora do alcance declarado (L4, L7), 3 sem vazamento, 6 passam sem declaração (TEST-RF27-05, low: fronteira do Next em `error.ts`, atribuição e acessor de `getDerivedStateFromError`/`componentDidCatch`, `info.componentStack`, reexport e `import()` de `react-error-boundary`).
+- **Mutantes:** amostra do `@dev` 19/19 morta (inclui P2 a P6 e os cinco do gate); 16 próprios no código novo: 4 mortos, 1 equivalente, 11 vivos (TEST-RF27-06, low).
+- **Desvios do `@dev`:** aceitos (106 reescritas, AC20 (d) em dois testes, verificador mais estrito; os falsos positivos novos falham fechado, INFO-RF27-03).
+- **Gate local:** `lint` 0 avisos, `typecheck` 0, `npm test` 1523/1523 com "Piso de cobertura: OK." (`src/lib/**` 94.62/94.07/94.62, `src/app/api/**` 93.92/91.65/95.12), `ai-review-failure.ts` 100%, `check:migrations` PASS.
+- **Pendências:** TEST-RF27-05 e 06 (low) propostos para a B-76, reescrita só com eles; COND-RF27-01 (CI, bloqueante) e COND-RF27-02 (navegador, não bloqueante) abertas.
+- **Não executado:** navegador, pgTAP, CI, E2E, CodeRabbit; vermelho do `@dev` da iteração 2 não refeito; 31 dos 50 mutantes do `@dev` fora da amostra.

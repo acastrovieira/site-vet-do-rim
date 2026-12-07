@@ -457,6 +457,8 @@ Escopo: o fechado pelo `@po` (AC16, AC17, mutantes que passam a valer, DOC-LF16-
 
 ## QA Results
 
+### Iteração 1
+
 **Revisor:** Quinn (`@qa`), 2026-12-07, `local/b41` em `ec24184`, base `87998b7` (branch rebaseada sobre o `main` `256e53e`). Gate: `docs/qa/gates/LAB-FIX-016-exportacao-da-ficha-do-paciente-baixa-por-fetch-com-aviso-na-propria-ficha.yml`. Evidências fora da árvore, em `/tmp/claude-0/s/933048846366/scratchpad/qa-b41/` (cópias `git archive`, com `web/node_modules` por link; cópia dos mutantes conferida igual à cabeça no fim).
 
 **Veredito: CONCERNS** (não bloqueante para o merge).
@@ -469,6 +471,32 @@ Escopo: o fechado pelo `@po` (AC16, AC17, mutantes que passam a valer, DOC-LF16-
 - **Achados:** TEST-LF16-01 (medium): o componente só tem prova por fonte; 15 mutantes dele passam na suíte, inclusive a variante de ordem do mutante 17 (`preventDefault` depois da guarda) e o `useEffect` sem lista de dependências; proposta de linha B-90. TEST-LF16-02 (low): nome só com dígitos sem caso. DOC-LF16-01 (low): Dev Agent Record com hashes, base e contagens de antes do rebase e "59 de 59 mortos". UX-LF16-01 (low): `aria-disabled` sem mudança visual. INFO-LF16-01 (`trim` do `filename` sem aspas, desvio brando da regra 1) e INFO-LF16-02 (CodeRabbit e SYNAPSE não rodados).
 - **Condições:** COND-LF16-01 (dono, junto da A-09, não bloqueante): rodar o E2E do AC15, escrito e **não executado** (sem `LOCAL_SUPABASE_URL`, sem daemon do Docker, sem navegadores do Playwright; só `--list`, 4 testes). COND-LF16-02 (bloqueante para o merge): CI do PR verde na cabeça mesclada.
 - **Plano:** textos em `closure_proposals` do gate (B-41 implementada, B-78 da story e B-90); o `@qa` não editou o plano.
+
+### Iteração 2
+
+**Revisor:** Quinn (`@qa`), 2026-12-07, `local/b41` em `11b9158`, base da iteração `52641ca`. Evidências em `/tmp/claude-0/s/933048846366/scratchpad/qa2-b41/` (cópia `git archive` da cabeça com `web/node_modules` por link, conferida igual à cabeça no fim).
+
+**Veredito: PASS.** O achado medium da iteração 1 (TEST-LF16-01) está fechado com prova; duas pendências low novas de teste (TEST-LF16-03 e TEST-LF16-04), não bloqueantes, com linha nova B-90 proposta no gate.
+
+- **Limites:** `git diff 52641ca..HEAD` só com a story, o teste novo do AC16, o caso do AC17 e `web/tests/unit/support/componente/`; `web/src` sem diff; nada em `package.json`/lock, `coverage-floor.json`, `e2e-groups.json`, rota, plano, gates, `.github/`, `.aiox-core/`, guardrails, `support/characterization/` e `support/render/`; nenhuma linha removida em `web/tests`, nenhum `skip`, `only` ou `todo`; na story, só Status e Dev Agent Record reescritos (ACs, título e decisões intactos); zero invisíveis literais.
+- **Suporte novo (React simulado):** fiel o bastante para os casos provarem o que dizem (fonte real do componente e do módulo; os 16 mutantes do escopo caem por comportamento); sem vazamento de estado entre testes; globais restaurados pelo descritor original (o primeiro caso prova); coerente com `guardrails-sem-import` e com o padrão de `support/characterization/`. Limites: render síncrono dentro do `setState`, sem o lote do React, e nenhum autoteste do stub (TEST-LF16-03).
+- **Desvios `[AUTO-DECISION]` do `@dev`:** caso (f) com render explícito, aceito (é o render que, no simulado, cai depois de o controlador ir para o ref; compensa a falta de lote para o efeito sem lista, não para uma lista que muda com o estado); caso (c) com `../pasta/`, aceito (o Q08 cai nele); tarefas 10 a 15, aceitas (caixas para o escopo do `@po`, sem mudar AC, escopo ou título).
+- **Mutantes:** os 61 da iteração 1 refeitos um por vez: 60 mortos, só o Q14 vivo (aceito pelo `@po`); os 16 em escopo caem pelo caso esperado (H17 e Q01 pelo (b), Q23 pelo (c) e (d), Q06 e Q22 pelo (g), Q12 pelo AC17). 24 novos do `@qa` (16 no componente, 8 no React simulado): 19 mortos; vivos N13 (equivalente), S05 (mascarado) e três com achado: N02 (`useEffect` com `[busy]`: no React real aborta todo download e prende os links) e S06 (stub sem a limpeza antes de reexecutar o efeito; com ele, Q23 e N03 voltam a passar), TEST-LF16-03; N07 (queda de conexão sem aviso no componente), TEST-LF16-04. Experimento fora da árvore com renders agrupados no stub: cabeça verde (1757/1757) e N02 morto.
+- **DOC-LF16-01:** hashes da tabela iguais ao `git log`; hashes de antes do rebase ausentes do repositório, como dito; base `256e53e`; 1757, 1744 e os números de cobertura iguais aos do `@qa`; "59 de 59" corrigido. Fechado.
+- **Gate local na raiz:** `npm run lint` 0; `npm run typecheck` 0; `npm test` 1757/1757 (48 da LAB-FIX-016), `src/lib/**` 94,77/94,26/94,88, `src/app/api/**` 93,92/91,65/95,12, "Piso de cobertura: OK."; `export-download.ts` 100/100/100; `ExportDownloadLinks.tsx` 110 de 110 linhas, 9 de 9 funções; `npm run check:migrations` PASS (45).
+
+| Id | Severidade | Estado |
+|---|---|---|
+| TEST-LF16-01 | medium | fechado (AC16) |
+| TEST-LF16-02 | low | fechado (AC17) |
+| DOC-LF16-01 | low | fechado |
+| UX-LF16-01 | low | aceito pelo `@po` (pergunta 6 ao dono) |
+| INFO-LF16-01 e 02 | info | aceitos pelo `@po` |
+| TEST-LF16-03 | low | aberto: React simulado sem lote e sem autoteste (N02, S06), linha B-90 |
+| TEST-LF16-04 | low | aberto: queda de conexão e segunda tentativa sem caso no componente (N07), linha B-90 |
+| INFO-LF16-03 | info | aceito (N13 equivalente, S05 mascarado) |
+
+**Condições:** COND-LF16-01 (E2E do AC15 com o dono, junto da A-09, não bloqueante; não tentado de novo) e COND-LF16-02 (CI do PR verde com os 48 testes da story, bloqueante para o merge). **Não executado:** navegador e React real, E2E, CI, build, CodeRabbit (WSL), SYNAPSE, `npm test` da base `256e53e`, produção. Textos finais do plano em `closure_proposals` do gate (`b_41_implementada`, `b_78`, `b_90`). Status da story não alterado pelo `@qa`.
 
 ## Decisão do `@po` sobre o gate (iteração 1)
 

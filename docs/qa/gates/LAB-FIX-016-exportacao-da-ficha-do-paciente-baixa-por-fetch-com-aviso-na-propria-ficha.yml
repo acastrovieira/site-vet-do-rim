@@ -2,11 +2,27 @@ schema: 1
 storyId: LAB-FIX-016
 story: 'LAB-FIX-016'
 title: 'Exportação na ficha do paciente: baixar por fetch e avisar na própria ficha quando falha (item B-41)'
-verdict: CONCERNS
-gate: CONCERNS
+verdict: PASS
+gate: PASS
+verdict_iteracao_1: CONCERNS
 scope: technical
-iteration: 1
+iteration: 2
 status_reason: >-
+  Iteração 2: PASS. O achado medium da iteração 1 está fechado com prova: o fonte real de ExportDownloadLinks.tsx agora
+  roda na suíte do projeto (AC16, 12 casos, com o React simulado de web/tests/unit/support/componente/) e os 16
+  mutantes que o @po pôs em escopo caem, cada um pelo caso esperado (H17 e Q01 pelo AC16 (b), Q23 pelo (c) e (d), Q06
+  e Q22 pelo (g), Q12 pelo AC17); componente com 110 de 110 linhas e 9 de 9 funções cobertas (antes 57 e 1).
+  TEST-LF16-02 e DOC-LF16-01 fechados; UX-LF16-01, INFO-LF16-01 e INFO-LF16-02 aceitos pelo @po. Limites respeitados:
+  git diff 52641ca -- web/src vazio, só acréscimos em web/tests, nada em package, coverage-floor, e2e-groups, rota,
+  plano, gates, .github ou .aiox-core. Os 61 mutantes da iteração 1 refeitos um por vez: 60 mortos, só o Q14 vivo
+  (aceito). 24 mutantes novos do @qa (16 no componente, 8 no React simulado): 19 mortos; vivos N13 (equivalente), S05
+  (mascarado: com ele o Q06 segue morto) e três com achado low: N02 (useEffect com dependência [busy]) passa porque o
+  React simulado renderiza na hora de cada setState, sem o lote do React, e no React real esse mutante aborta todo
+  download e prende os links; S06 (o stub sem a limpeza antes de reexecutar o efeito) passa sozinho e, com ele, Q23 e
+  N03 passam (TEST-LF16-03); N07 (queda de conexão sem aviso no componente) passa porque o AC16 só exercita 404, 503 e
+  createObjectURL (TEST-LF16-04). Um React simulado com renders agrupados, experimento fora da árvore, mantém a cabeça
+  verde e mata N02. lint 0, typecheck 0, npm test 1757/1757 com "Piso de cobertura: OK.", check:migrations PASS.
+status_reason_iteracao_1: >-
   CONCERNS, não bloqueante para o merge. O código está certo e foi provado pelo @qa: o módulo puro pela suíte do
   projeto (35 testes novos, export-download.ts 100/100/100) e o componente por um harness próprio fora da árvore que
   executa o fonte real de ExportDownloadLinks.tsx com um React simulado (hooks, efeitos e desmonte) e fetch, document,
@@ -22,13 +38,16 @@ status_reason: >-
   re-render e os links ficam presos em aria-disabled); o Dev Agent Record diz 59 de 59 mortos (TEST-LF16-01, medium;
   DOC-LF16-01, low). Todos menos dois caem no harness do @qa. Prova em navegador fica com o dono (COND-LF16-01).
 reviewer: 'Quinn (@qa)'
-updated: '2026-12-07T22:36:15Z'
+updated: '2026-12-07T23:12:05Z'
 base: 87998b7
-head: ec24184
+head: 11b9158
+head_iteracao_1: ec24184
 branch: 'local/b41 (worktree wt-b41, rebaseada sobre o main 256e53e, sem push, sem PR)'
 commits_reviewed: >-
-  19c10b0 (testes vermelhos), 5dd98b4 (correção), d152f01 (Playwright), b11c38e (guardrail reforçado), ec24184 (story
-  do @dev, Ready for Review). Base de comparação 87998b7 (story validada pelo @po). Nenhum commit de código do @qa.
+  Iteração 1: 19c10b0 (testes vermelhos), 5dd98b4 (correção), d152f01 (Playwright), b11c38e (guardrail reforçado),
+  ec24184 (story do @dev, Ready for Review). Base de comparação 87998b7 (story validada pelo @po). Iteração 2: 52641ca
+  (gate CONCERNS), 8cfd98a (decisão do @po sobre o gate), a2425f2 (suporte support/componente/, AC16 e AC17), 11b9158
+  (story, Ready for Review (iteração 2)). Nenhum commit de código do @qa.
 story_status_transition: >-
   [AUTO-DECISION] Status não alterado (Ready for Review) → mantido (motivo: a missão limita o @qa ao gate e à seção QA
   Results; o orquestrador põe Done depois do merge).
@@ -180,7 +199,7 @@ gates_run_by_qa:
   e2e_run: 'npm run test:e2e:local-extraction: exit 1, "Missing LOCAL_SUPABASE_URL. Set it in the shell or in web/.env.local."; docker info sem daemon; ~/.cache/ms-playwright ausente.'
   arvore: 'git status --short vazio antes do gate; coverage/ e tsconfig.tsbuildinfo ignorados pelo git.'
 
-seven_checks:
+seven_checks_iteracao_1:
   1_requisitos: 'OK. AC1 a AC15 atendidos como escritos (ac_trace); critério da linha B-41 proposta pela story cumprido, com a prova em navegador como condição (D5).'
   2_padroes: 'OK. Desenho A+ da D3; todo catch que olha erro no módulo puro, sem variável; componente recebe só petId; ficha segue Server Component; import absoluto no componente e na ficha.'
   3_testes: 'CONCERNS. Vermelho e verde refeitos; módulo com 100% e mutantes mortos; o componente só tem prova por fonte e o E2E não rodou: 17 de 61 mutantes vivos na suíte, inclusive a variante de ordem do mutante 17 da story (TEST-LF16-01, medium; TEST-LF16-02, low).'
@@ -189,12 +208,136 @@ seven_checks:
   6_seguranca: 'OK. Sem PII em log, aviso ou evento; nome do arquivo higienizado e só no atributo download; URL do blob revogada; sem mudança de autorização.'
   7_documentacao: 'CONCERNS (low). File List e decisões coerentes com o diff; o Dev Agent Record cita hashes anteriores ao rebase (dd565d0, a2e5b68, 24d0336, 35585d7, base e30e002), contagens de antes do rebase e 59 de 59 mutantes mortos, o que a rodada do @qa não confirma para o componente (DOC-LF16-01).'
 
+iteracao_2:
+  data: '2026-12-07'
+  base: 52641ca
+  head: 11b9158
+  commits_reviewed: '8cfd98a (decisão do @po: AC16, AC17, 16 mutantes que passam a valer, DOC-LF16-01, limites), a2425f2 (suporte e testes), 11b9158 (story).'
+  evidencias: >-
+    /tmp/claude-0/s/933048846366/scratchpad/qa2-b41/ (não versionado): lint.txt, typecheck.txt, npm-test.txt,
+    migrations.txt, sem-mutante.txt (64 de 64 nos cinco arquivos ligados, sem mutante), mutantes.py (reusa a lista da
+    iteração 1 e acrescenta N01 a N14 e S01 a S08), mutantes.txt, mutantes-todos.json, combos.txt, lote.txt, lote.json.
+    Cópia mut/ (git archive 11b9158, web/node_modules por link) conferida igual ao git archive da cabeça depois de todas
+    as rodadas (diff -rq sem diferença). Evidências do @dev (dev2-b41/) e do @po (po2-b41/) lidas como referência, não
+    reaproveitadas.
+  limites: >-
+    git diff --name-only 52641ca..HEAD: a story; web/tests/unit/lab-export-download-links-comportamento.test.ts (novo,
+    400 linhas); web/tests/unit/lab-export-download.test.ts (+4, só o caso do AC17); web/tests/unit/support/componente/
+    (componente.ts, componente-hooks.mjs, stubs/react.mjs, stubs/react-jsx-runtime.mjs, stubs/lucide-react.mjs, novos).
+    git diff 52641ca -- web/src: vazio. git diff --stat 52641ca..HEAD vazio em package.json, package-lock.json,
+    web/package.json, web/package-lock.json, web/tests/coverage-floor.json, web/tests/e2e-groups.json,
+    web/src/app/api, docs/plano*, docs/qa, .github, .aiox-core, supabase, web/tests/unit/guardrails,
+    web/tests/unit/support/characterization e web/tests/unit/support/render. Nenhuma linha removida em web/tests; nenhum
+    skip, only nem todo. Na story, as 15 linhas removidas são todas do Status e do Dev Agent Record (hashes e contagens
+    de antes do rebase); título, AC1 a AC15, decisões D1 a D7 e a seção do @po sem mudança. Zero invisíveis literais nos 8
+    arquivos (invisiveis.py da iteração 1: categorias Cc, Cf, Co, Zl, Zp, Zs diferente do espaço, BOM, CR, quebra final).
+  suporte_novo:
+    fidelidade: >-
+      Lido inteiro. stubs/react.mjs simula useState (novo render síncrono quando o valor muda por Object.is; depois do
+      desmonte, ignora e conta), useRef estável, useEffect com lista de dependências (sem lista, a cada render; limpeza
+      anterior antes de reexecutar; limpezas no desmonte) e confere a ordem dos hooks. Basta para os casos provarem o que
+      dizem: o fonte real do componente e o export-download.ts real rodam, e os 16 mutantes caem pelo comportamento (não
+      por texto). Duas diferenças do React importam (TEST-LF16-03): o render acontece dentro do setState, sem o lote do
+      React, então o render do progresso cai antes de controllerRef receber o controlador; e o stub não tem autoteste,
+      então um defeito nele enfraquece o AC16 sem acusar (S06). Efeitos rodam logo depois do render, não depois da
+      pintura: sem efeito aqui.
+    estado_e_globais: >-
+      Sem vazamento entre testes: cada caso monta uma instância nova; a variável de módulo ativo volta a null num finally;
+      comComponente desmonta e restaura no finally; o node --test do projeto roda cada arquivo num processo próprio,
+      então o register() dos hooks não alcança outros arquivos (mesmo padrão de support/characterization e
+      support/render). trocarGlobais guarda e devolve os descritores originais e apaga o que não existia; o primeiro caso
+      prova isso (fetch e URL de volta, document e window ausentes) e S07 (sem o delete) cai nele. Nos dois casos (g) o
+      desmonte fica fora do finally, mas a restauração dos globais está nele; promessas de fetch falso não resolvidas não
+      seguram o processo.
+    fragilidade: >-
+      Sem dependência de detalhe frágil do componente além do que a story fixa: busca por tipo 'a' e por role="status",
+      classes comparadas com os literais escritos no teste (pedido pelo @po), ordem dos dublês do AC10. O stub de
+      lucide-react é lista fechada (ícone novo quebra alto) e o hook muda de tipo quebra alto. O caso inicial depende de
+      o Node não ter document nem window globais (falha alta se mudar).
+    padroes: >-
+      Coerente com guardrails-sem-import: o suporte fica fora de tests/unit/guardrails (que é só leitura de texto), usa
+      só node:* e typescript e executa código de src/, como support/characterization (ITER-004) e support/render;
+      register() e transpileModule iguais aos do padrão existente; cobertura medida só em src/** (o suporte fica fora).
+  desvios_do_dev:
+    caso_f: >-
+      Aceito. O render explícito (renderizarDeNovo) é o que, no React simulado, cai depois de o controlador ir para o
+      ref, como o render agrupado do React real; sem ele o Q23 só cairia pelo (c) e (d). É também o sintoma do
+      TEST-LF16-03: compensa a falta do lote para o efeito sem lista (Q23), mas não para um efeito cuja dependência muda
+      com o próprio setState (N02).
+    caso_c: >-
+      Aceito. Content-Disposition com ../pasta/ no Excel prova pelo componente que o nome que chega ao atributo download
+      é o higienizado; o Q08 (nome trocado pela reserva) cai nele.
+    tarefas_10_a_15: >-
+      Aceito. Caixas acrescentadas em Tarefas para o escopo que o @po fechou sem caixas; título, ACs e escopo sem mudança
+      (conferido no diff da story).
+  doc_lf16_01: >-
+    Conferido. Os hashes da tabela de commits existem na branch com as mensagens iguais às do git log (19c10b0, 5dd98b4,
+    d152f01, b11c38e, ec24184, a2425f2; 11b9158 como este); dd565d0, a2e5b68, 24d0336, 35585d7 e a91e469 não existem
+    no repositório, como o registro diz; e30e002 existe. Base 256e53e igual ao main local e ao merge-base. Contagens:
+    1757 de 1757 na cabeça, src/lib/** 94,77/94,26/94,88 (88/94), src/app/api/** 93,92/91,65/95,12 (21/21), iguais às
+    do @qa; 1744 da iteração 1 igual ao gate; 12 + 1 testes novos (9 test( no arquivo novo, três em laço de dois);
+    1709 da base coerente com 1744 menos 35 (não rodado pelo @qa). O "59 de 59" ficou corrigido com o motivo. O Status
+    não cita mais e30e002 como base atual.
+  mutations:
+    metodo: >-
+      mutantes.py, um por vez na cópia mut/, troca de trecho exato (falha se o trecho não aparece o número esperado de
+      vezes), restauração no finally. Testes ligados: os três arquivos da iteração 1, erros-nos-componentes.test.ts e o
+      arquivo novo do AC16 (mais os dois testes da rota no H16); sem mutante, 64 de 64. Vivo nos ligados: roda a suíte
+      inteira (node --test tests/unit/**/*.test.ts).
+    lista_da_iteracao_1: >-
+      61 refeitos (36 variantes da story e Q01 a Q25): 60 mortos, 1 vivo (Q14, aceito pelo @po). Os 16 que passam a
+      valer caem: H17 e Q01 pelo AC16 (b); Q02, Q03, Q09 e Q10 pelo (a); Q04, Q07, Q08 e Q11 pelo (c); Q05 pelo (d); Q19
+      pelo (e); Q06 e Q22 pelo (g); Q23 pelo (c) e (d); Q12 pelo AC17. Os 44 já mortos seguem mortos.
+    novos_componente: >-
+      16. Mortos 13: N01 (setBusy(true) depois do await), N03 (useEffect com [notice]), N04a (finally sem
+      busyRef.current = false, só pelo guardrail AC11), N04b (guarda não liberada com o texto do guardrail mantido por
+      controllerRef.current = false, pelo AC11 e pelo AC16 (c)), N04c (limpeza do finally removida inteira), N05 (timer de
+      revogação com 1000 ms), N06 (preventDefault depois de iniciar o download, só pelo AC11), N08 (toda falha como
+      unexpected), N09 (signal do fetch que não é o do controlador), N10 (sem descarte depois do aborto, só pelo AC11),
+      N11 (guarda pelo estado busy, só pelo AC11), N12 (unexpected do trigger em cor neutra), N14 (limpeza que não aborta
+      com download em curso). Vivos 3 na suíte inteira (1757/1757): N02 (useEffect com [busy], TEST-LF16-03), N07
+      (queda de conexão sem aviso, fica o progresso, TEST-LF16-04), N13 (ordem de setNotice e setBusy trocada:
+      equivalente, os dois antes do primeiro await e sem leitura entre eles).
+    novos_react_simulado: >-
+      8. Mortos 6: S01 (efeito ignora a lista), S02 (desmonte sem limpezas), S03 (useRef novo a cada render), S04
+      (setState sem render), S07 (trocarGlobais sem apagar o que não existia), S08 (efeitos nunca rodam). Vivos 2: S05
+      (setState depois do desmonte renderiza sem contar; mascarado: S05 com Q06 segue morto pelo AC16 (g), que também conta os renders, e S05 com N10 cai pelo AC11) e S06 (sem a
+      limpeza anterior antes de reexecutar o efeito; sozinho passa, e S06 com Q23 e S06 com N03 passam: TEST-LF16-03).
+    experimento_lote: >-
+      B01, fora da árvore: stubs/react.mjs da cópia com setState que agenda um render por microtarefa (lote, como o
+      React). Cabeça verde nos cinco arquivos ligados e na suíte inteira; B01 com N02, Q23, N03 e H17: todos mortos (N02
+      no AC16 (a), signal abortado e links presos). B01 com N13 segue vivo (equivalente).
+    total: >-
+      85 mutantes: 79 mortos, 6 vivos (Q14 aceito, N13 equivalente, S05 mascarado; N02, S06 e N07 com achado low). Mais
+      o experimento B01 e 10 combinações, que não entram na contagem.
+  coverage: 'npm test: ExportDownloadLinks.tsx LF 110, LH 110, BRF 31, BRH 30, FNF 9, FNH 9 (fora de piso; na iteração 1, 57 linhas e 1 função); export-download.ts LF 226/226, BRF 64/64, FNF 13/13.'
+  gates_run_by_qa:
+    lint: 'npm run lint na raiz do worktree: exit 0, sem aviso.'
+    typecheck: 'npm run typecheck: exit 0.'
+    test: 'npm test: 117 arquivos, 1757/1757 (pass 1757, fail 0, cancelled 0, skipped 0, todo 0), 48 deles LAB-FIX-016; src/lib/** 94.77/94.26/94.88 (piso 93/92/92), 88/94; src/app/api/** 93.92/91.65/95.12 (piso 91/84/94), 21/21; "Piso de cobertura: OK.".'
+    check_migrations: 'npm run check:migrations: "Migration integrity PASS: 45 active file(s)".'
+    arvore: 'git status --short vazio antes do commit do gate; coverage/ e tsconfig.tsbuildinfo ignorados pelo git.'
+  ac_trace_novos:
+    AC16: 'Casos (a) a (g) como o @po escreveu, com globais falsos restaurados; os 16 mutantes em escopo mortos; textos e classes comparados com literais. OK com TEST-LF16-03 e TEST-LF16-04 (low).'
+    AC17: 'Caso 2026.csv; Q12 morto só por ele. OK.'
+    DOC-LF16-01: 'Conferido (doc_lf16_01). OK.'
+
+seven_checks:
+  1_requisitos: 'OK. AC1 a AC15 (iteração 1) e AC16, AC17 e DOC-LF16-01 (iteração 2) atendidos; escopo fechado do @po cumprido.'
+  2_padroes: 'OK. Suporte no padrão de support/characterization (register(), transpileModule, stubs), só node:* e typescript; nenhum código de app tocado na iteração 2.'
+  3_testes: 'OK com TEST-LF16-03 e TEST-LF16-04 (low). 60 de 61 mutantes da iteração 1 mortos (Q14 aceito); 19 de 24 novos mortos, 1 equivalente, 1 mascarado, 3 com achado.'
+  4_regressoes: 'OK. npm test 1757/1757; web/src sem diff; nenhuma linha removida em web/tests; support/characterization e support/render sem diff.'
+  5_desempenho: 'N/A na iteração 2 (só testes; o arquivo novo roda em menos de 0,1 s por caso).'
+  6_seguranca: 'OK. Nada de app mudou; dados sintéticos; o nome do arquivo segue fora da árvore renderizada (AC16 (c)); sem log.'
+  7_documentacao: 'OK. Status, Dev Agent Record, Tarefas, File List e Change Log coerentes com o diff e com os números medidos pelo @qa (DOC-LF16-01 fechado).'
+
 issues:
   - id: TEST-LF16-01
     severity: medium
     category: tests
     blocking: false
-    status: open
+    status: closed  # iteração 2 (AC16: os 15 mutantes do componente e o H17 mortos pela suíte)
+    iteracao: 1
     finding: >-
       O comportamento do componente ExportDownloadLinks.tsx não é executado por nenhum teste do projeto: a suíte só
       renderiza o HTML inicial (cobertura do componente 57/110 linhas, 1/7 funções) e o guardrail do AC11 confere a
@@ -217,7 +360,8 @@ issues:
     severity: low
     category: tests
     blocking: false
-    status: open
+    status: closed  # iteração 2 (AC17: Q12 morto)
+    iteracao: 1
     finding: >-
       A regra 5 do nome do arquivo aceita a parte antes da extensão com "ao menos uma letra ou dígito", mas nenhum caso
       usa nome só de dígitos: Q12 (/[A-Za-z]/ no lugar de /[A-Za-z0-9]/, 123.csv vai para a reserva) passa na suíte.
@@ -227,7 +371,8 @@ issues:
     severity: low
     category: documentation
     blocking: false
-    status: open
+    status: closed  # iteração 2 (hashes, base, contagens e o 59 de 59 corrigidos; conferido pelo @qa)
+    iteracao: 1
     finding: >-
       O Dev Agent Record cita commits e base de antes do rebase (dd565d0, a2e5b68, 24d0336, 35585d7 sobre e30e002; na
       branch são 19c10b0, 5dd98b4, d152f01, b11c38e sobre 256e53e; dd565d0 não existe no repositório), contagens de antes
@@ -238,7 +383,8 @@ issues:
     severity: low
     category: ux
     blocking: false
-    status: open
+    status: accepted  # @po: fora da iteração 2, pergunta 6 ao dono; se o dono quiser, story nova
+    iteracao: 1
     finding: >-
       Durante o download os links ganham aria-disabled="true", mas a aparência não muda (classes iguais): quem enxerga
       vê o link clicável e o clique não faz nada; o aviso "Preparando o arquivo." fica logo abaixo. A story (D3) não pede
@@ -248,7 +394,8 @@ issues:
     severity: info
     category: tests
     blocking: false
-    status: open
+    status: accepted  # @po: trim aceito como parte da regra 1; Q14 deixa de ser defeito
+    iteracao: 1
     finding: >-
       exportFilename apara o valor do filename sem aspas (bare[1].trim()); a regra 1 da story diz "até ;" sem aparar.
       Desvio mais brando (aceita "a.csv ;" como a.csv em vez da reserva) e sem efeito real: a rota sempre manda o nome
@@ -258,9 +405,59 @@ issues:
     severity: info
     category: process
     blocking: false
-    status: open
+    status: accepted  # @po: nenhuma ação; na iteração 2 também não rodados
+    iteracao: 1
     finding: 'CodeRabbit e diagnóstico SYNAPSE não rodados: a CLI do CodeRabbit roda por WSL, indisponível neste ambiente Linux.'
     recommendation: 'Nenhuma ação nesta story.'
+
+  - id: TEST-LF16-03
+    severity: low
+    category: tests
+    blocking: false
+    status: open
+    iteracao: 2
+    finding: >-
+      O React simulado de web/tests/unit/support/componente/stubs/react.mjs faz o novo render dentro de cada setState,
+      sem o lote do React, e não tem autoteste. Duas consequências medidas: (1) N02, useEffect com lista [busy] no lugar
+      de [], passa no lint e na suíte inteira (1757/1757); no React real, o render agrupado do clique acontece depois de
+      controllerRef receber o controlador, a limpeza do efeito aborta o download, o finally não libera nada (signal
+      abortado) e os links ficam presos em aria-disabled com "Preparando o arquivo." para sempre. No simulado, o render
+      do setBusy(true) cai antes do controlador ir para o ref e o setBusy(false) depois de o ref voltar a null, então a
+      limpeza nunca acha controlador. Com o stub trocado por renders agrupados por microtarefa (B01, experimento do @qa
+      fora da árvore), a cabeça segue verde e N02 cai no AC16 (a). (2) S06, o stub sem a limpeza anterior antes de
+      reexecutar um efeito, passa sozinho, e com ele Q23 e N03 voltam a passar: a prova desses dois depende de um ramo do
+      stub que nenhum teste prende. Nenhum defeito existe hoje; N02 exige editar a lista de dependências (o efeito não
+      lê busy). Low e não medium: os 16 mutantes do escopo do @po caem, e o caso (f) já cobre o efeito sem lista.
+    recommendation: >-
+      No stub, agrupar os renders (setState marca e agenda um render por microtarefa, como B01) e manter o caso (f);
+      acrescentar um autoteste curto do React simulado (efeito com lista que muda, limpeza antes de reexecutar,
+      setState depois do desmonte, lote de dois setState num render), só em web/tests/unit; matar N02 e S06. Linha B-90.
+  - id: TEST-LF16-04
+    severity: low
+    category: tests
+    blocking: false
+    status: open
+    iteracao: 2
+    finding: >-
+      O AC16 exercita no componente só 404, 503 e createObjectURL que lança. N07 (o componente não mostra aviso quando
+      kind é network: fica "Preparando o arquivo." depois da queda de conexão, com os links liberados) passa no lint e
+      na suíte inteira. O mapeamento de network existe e está provado no módulo puro (AC1 e AC2), mas não a ligação no
+      componente. Também a segunda tentativa depois de um download terminado só tem prova por fonte: N04a, N06, N10 e
+      N11 caem só pelo guardrail AC11, nenhum caso do AC16 faz dois downloads seguidos. Nenhum defeito existe hoje
+      (harness da iteração 1, 87 de 87, inclusive nova tentativa depois de aviso).
+    recommendation: 'Dois casos no AC16: fetch que rejeita (texto network com a classe de aviso, links liberados) e segundo clique depois de um sucesso e de uma falha (segundo fetch com a URL do formato). Linha B-90.'
+  - id: INFO-LF16-03
+    severity: info
+    category: tests
+    blocking: false
+    status: accepted
+    iteracao: 2
+    finding: >-
+      Vivos sem achado: N13 (setNotice do progresso antes do setBusy(true)) é equivalente: os dois rodam antes do
+      primeiro await, sem leitura de estado entre eles, e também passa com renders agrupados (B01). S05 (stub que
+      renderiza setState depois do desmonte sem contar) é mascarado: com ele, Q06 segue morto pelo AC16 (g), que também
+      confere o número de renders.
+    recommendation: 'Nenhuma ação.'
 
 conditions:
   - id: COND-LF16-01
@@ -277,9 +474,11 @@ conditions:
     blocking: true
     status: open
     condition: >-
-      CI do PR verde na cabeça que for mesclada, sem teste instável, com os 35 testes LAB-FIX-016 ok no log do "Quality
-      Gates", erros-nos-componentes.test.ts verde e "Piso de cobertura: OK.". Se o main andar antes do PR, rebase e gate
-      local refeito (lint, typecheck, npm test, check:migrations).
+      CI do PR verde na cabeça que for mesclada, sem teste instável, com os 48 testes LAB-FIX-016 ok no log do "Quality
+      Gates" (35 da iteração 1, 12 do AC16 e 1 do AC17), erros-nos-componentes.test.ts verde e "Piso de cobertura: OK.".
+      Se o main andar antes do PR, rebase e gate local refeito (lint, typecheck, npm test, check:migrations). Conferido
+      por leitura na iteração 2: o main local segue em 256e53e; o ramo atual do repositório principal (377fb51, que
+      contém 256e53e) só muda web/tests/unit/guardrails/ci-workflows.test.ts entre os caminhos desta story e do suporte.
 
 not_executed:
   - 'E2E do AC15 (COND-LF16-01): npm run test:e2e:local-extraction terminou com "Missing LOCAL_SUPABASE_URL"; sem daemon do Docker para subir o Supabase local, sem navegadores do Playwright instalados. Só --list (4 testes). Nada foi visto em navegador.'
@@ -289,22 +488,28 @@ not_executed:
   - 'npm test inteiro na base 87998b7: não rodado; o vermelho foi refeito só com os três arquivos novos.'
   - 'CI do PR (COND-LF16-02); pgTAP (sem banco na story); CodeRabbit (WSL indisponível); diagnóstico SYNAPSE.'
   - 'Produção: não consultada (tamanho real do maior arquivo, qual definição de lab_export está aplicada).'
+  - 'Iteração 2: E2E do AC15 não tentado de novo (mesmo ambiente: sem LOCAL_SUPABASE_URL, sem Docker, sem navegadores do Playwright); COND-LF16-01 segue aberta. Nada visto em navegador.'
+  - 'Iteração 2: React real. O AC16 e os mutantes rodam no React simulado; o experimento B01 (renders agrupados) é do @qa, fora da árvore, e não é o React.'
+  - 'Iteração 2: npm test na base 256e53e (1709 do @dev) não refeito; conferido só pela conta 1744 menos 35. Vermelho da iteração 2 não refeito como commit: refeito por mutante (os 16 caem na cabeça pelo caso correspondente; o @dev registrou 16 de 16 vivos em 52641ca).'
+  - 'Iteração 2: lint e typecheck dos mutantes (só a suíte); build; check:predeploy; CodeRabbit (WSL indisponível); diagnóstico SYNAPSE; CI do PR (COND-LF16-02); produção.'
 
 next_steps:
-  - '@devops: PR só da B-41 a partir de local/b41; COND-LF16-02.'
-  - 'Orquestrador: linha B-41 com closure_proposals.b_41_implementada; linhas novas B-78 (closure_proposals.b_78) e B-90 (closure_proposals.b_90); DOC-LF16-01 no Dev Agent Record; Status da story para Done depois do merge.'
-  - 'Dono: COND-LF16-01 junto da A-09; perguntas da story; UX-LF16-01.'
+  - '@devops: PR só da B-41 a partir de local/b41 (rebase e gate local se o main andar); COND-LF16-02.'
+  - 'Orquestrador: linha B-41 com closure_proposals.b_41_implementada; linha nova B-78 (closure_proposals.b_78, sem mudança); linha nova B-90 (closure_proposals.b_90, TEST-LF16-03 e TEST-LF16-04); Status da story para Done depois do merge.'
+  - 'Dono: COND-LF16-01 junto da A-09; perguntas da story, inclusive a 6 (UX-LF16-01).'
+  - '@sm/@po/@dev (sem bloquear): B-90.'
 
 closure_proposals:
   nota: >-
-    Textos finais para o orquestrador. O @qa NÃO editou o plano (docs/plano-conclusao-2026-12.md) nem outros gates.
-    Cada linha tem 6 colunas e 7 barras. b_41_implementada parte da linha B-41 atual do plano (:101) e do "Texto
-    proposto para o plano" da story, com os números medidos pelo @qa; b_78 é a linha da story, conferida (route.ts:218-221
-    na cabeça); b_90 é achado do @qa. B-91 não usada.
+    Textos finais para o orquestrador (iteração 2). O @qa NÃO editou o plano (docs/plano-conclusao-2026-12.md) nem
+    outros gates. Cada linha tem 6 colunas e 7 barras. b_41_implementada reescrita sem citar outra linha nova, com os
+    números da iteração 2 medidos pelo @qa; b_78 igual à da iteração 1 (sem mudança, como o @po decidiu); b_90 é a
+    linha nova dos dois achados low da iteração 2 (a B-90 da iteração 1 não foi criada pelo @po e o número ficou livre).
+    B-91 não usada.
   b_41_implementada: >-
-    | B-41 | **Implementada em 2026-12-07, aguardando CI do PR e merge** (story `LAB-FIX-016`, GO 9/10 do `@po`; gate do `@qa` CONCERNS: o código está certo, com o módulo provado pela suíte e o componente provado pelo `@qa` com um harness próprio fora da árvore (React simulado, 87 de 87 verificações, sem navegador), mas o componente só tem prova por fonte no projeto e 17 de 61 mutantes passam na suíte, inclusive a variante de ordem do mutante 17 da story, em que o clique durante o download navega para a rota (TEST-LF16-01, medium, linha B-90); `npm test` 1744/1744, piso de cobertura OK, `export-download.ts` 100%). Exportação na ficha do paciente: "Baixar CSV" e "Baixar Excel" (`web/src/components/lab/ExportDownloadLinks.tsx`, usado em `web/src/app/lab/pacientes/[petId]/page.tsx`) mantêm os mesmos `href` (sem JavaScript, com Ctrl, Cmd, Shift ou Alt e com o botão do meio, o comportamento de antes) e, no clique simples, baixam por `fetch` com aviso de texto fixo na própria ficha, numa região `role="status"`: 400, 401, 403, 404, 429, 500, 502, 503, 504, queda de conexão e tipo inesperado com os textos da tabela da story, sem ler o corpo de erro nem mostrar texto da rota; nome do arquivo da rota higienizado e usado só no atributo `download`; um download por vez, com `aria-disabled` e `preventDefault` durante o download; aborto ao sair da página. Regra em `web/src/lib/lab/export-download.ts`; rota `web/src/app/api/lab/export/route.ts` sem diff; guardrail da `REL-FIX-027` verde sem edição (origem: D6 da `REL-FIX-011`). Aviso de arquivo parcial na B-78. Sem prova em navegador executada: teste Playwright escrito em `web/tests/e2e/local-extraction-auth.spec.ts`, não executado (COND-LF16-01, com o dono, junto da A-09). Baixa prioridade | `@ux-design-expert` `@sm` `@po` `@dev` `@qa` | B-15, B-17, B-65 | 0,5 d | Teste de unidade com texto fixo por status (400, 401, 403, 404, 429, 500, 502, 503, 504, queda de conexão, tipo inesperado) e sem texto da rota; guardrail da `REL-FIX-027` verde sem exceção nova; teste Playwright escrito para o aviso em 404 e 503 e o download no caminho feliz, com a execução registrada (se não executado, condição COND-LF16-01 com o dono junto da A-09); `lint`, `typecheck` e `test` verdes |
+    | B-41 | **Implementada em 2026-12-07, aguardando CI do PR e merge** (story `LAB-FIX-016`, GO 9/10 do `@po`; gate do `@qa` CONCERNS na iteração 1, porque o comportamento do componente só tinha prova por fonte, e PASS na iteração 2, antes do PR: o fonte real de `web/src/components/lab/ExportDownloadLinks.tsx` passa a rodar na suíte com um React simulado em `web/tests/unit/support/componente/` (clique simples nos dois links, um download por vez com `preventDefault`, `aria-disabled` nos dois links, progresso, sucesso com o nome higienizado e revogação da URL só no timer de 60 s, avisos 404 e 503 com a classe de aviso, falha ao montar o download, novo render sem abortar e desmonte que aborta sem mexer no estado), 60 de 61 mutantes da iteração 1 mortos (o vivo, `trim` do nome sem aspas, aceito pelo `@po`) e duas pendências low de teste em linha própria; `npm test` 1757/1757, piso de cobertura OK, `export-download.ts` 100%, componente com 110 de 110 linhas cobertas). Exportação na ficha do paciente: "Baixar CSV" e "Baixar Excel" (`web/src/components/lab/ExportDownloadLinks.tsx`, usado em `web/src/app/lab/pacientes/[petId]/page.tsx`) mantêm os mesmos `href` (sem JavaScript, com Ctrl, Cmd, Shift ou Alt e com o botão do meio, o comportamento de antes) e, no clique simples, baixam por `fetch` com aviso de texto fixo na própria ficha, numa região `role="status"`: 400, 401, 403, 404, 429, 500, 502, 503, 504, queda de conexão e tipo inesperado com os textos da tabela da story, sem ler o corpo de erro nem mostrar texto da rota; nome do arquivo da rota higienizado e usado só no atributo `download`; um download por vez, com `aria-disabled` e `preventDefault` durante o download; aborto ao sair da página. Regra em `web/src/lib/lab/export-download.ts`; rota `web/src/app/api/lab/export/route.ts` sem diff; guardrail da `REL-FIX-027` verde sem edição (origem: D6 da `REL-FIX-011`). Aviso de arquivo parcial na B-78. Sem prova em navegador executada: teste Playwright escrito em `web/tests/e2e/local-extraction-auth.spec.ts`, não executado (COND-LF16-01, com o dono, junto da A-09). Baixa prioridade | `@ux-design-expert` `@sm` `@po` `@dev` `@qa` | B-15, B-17, B-65 | 0,5 d (mais 0,25 d da iteração 2) | Teste de unidade com texto fixo por status (400, 401, 403, 404, 429, 500, 502, 503, 504, queda de conexão, tipo inesperado) e sem texto da rota; comportamento do componente executado por teste de unidade (clique, um download por vez, avisos, desmonte); guardrail da `REL-FIX-027` verde sem exceção nova; teste Playwright escrito para o aviso em 404 e 503 e o download no caminho feliz, com a execução registrada (se não executado, condição COND-LF16-01 com o dono junto da A-09); `lint`, `typecheck` e `test` verdes |
   b_78: >-
     | B-78 | Exportação na ficha: avisar na própria ficha quando o arquivo baixado é parcial. No 200 a rota já manda `X-Export-Truncated` (`total=<n>; limit=200`) e `X-Export-Skipped` (`<n>`) (`web/src/app/api/lab/export/route.ts:218-221`), e o arquivo já avisa por dentro e pelo sufixo `_parcial`; depois da B-41 a ficha mostra só "Arquivo pronto". Se entrar: ler só esses cabeçalhos, número validado como inteiro positivo, texto fixo (contagem só do cabeçalho validado, nunca de texto), sem mudar a rota; decidir junto com a B-49 (origem: D4 da `LAB-FIX-016`). Baixa prioridade; depende de decisão do dono | `@ux-design-expert` `@sm` `@po` `@dev` `@qa` | B-41, B-49 | 0,25 d | Decisão do dono registrada; se entrar, teste de unidade com cabeçalho ausente, inválido e válido e texto fixo letra a letra; `lint`, `typecheck` e `test` verdes |
   b_90: >-
-    | B-90 | Exportação na ficha do paciente, só teste, pendência medium do gate do `@qa` da `LAB-FIX-016` (B-41, TEST-LF16-01 e TEST-LF16-02): o componente `web/src/components/lab/ExportDownloadLinks.tsx` só tem prova por fonte (guardrail `web/tests/unit/guardrails/exportacao-download.test.ts`) e pelo E2E, que não roda no CI; 15 mutantes do componente passam no `lint` e na suíte inteira, entre eles `preventDefault` depois da guarda (o clique durante o download navega para a rota, mutante 17 da story), guarda nunca ligada (duplo clique gasta duas da cota), `aria-disabled` que nunca liga, sem texto de progresso, formato ou URL trocados entre os links, nome da rota perdido, sucesso mostrado quando o download falha no navegador, revogação imediata, desmonte que não aborta e `useEffect` sem lista de dependências (todo download abortado e links presos em `aria-disabled`); e nenhum caso do nome do arquivo só com dígitos. Teste de unidade que execute o clique sem jsdom: máquina de estados do clique como função pura em `web/src/lib/lab/export-download.ts` com dublês, ou harness de hooks em `web/tests/unit/support`; sem mudar textos, rota nem comportamento. Nenhum defeito existe hoje (provado pelo harness do `@qa`). Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-41 | 0,25 d | Os 15 mutantes listados no gate da `LAB-FIX-016` (H17, Q01 a Q11, Q19, Q22, Q23) e o Q12 caem na suíte; nenhum teste existente afrouxado; guardrail da `REL-FIX-027` verde sem edição; `lint`, `typecheck` e `test` verdes |
+    | B-90 | Exportação na ficha do paciente, só teste, pendências low do gate da iteração 2 do `@qa` da `LAB-FIX-016` (B-41, TEST-LF16-03 e TEST-LF16-04), em `web/tests/unit/`: o React simulado de `web/tests/unit/support/componente/stubs/react.mjs` renderiza dentro de cada `setState`, sem o lote do React, e não tem autoteste; por isso um `useEffect` de `web/src/components/lab/ExportDownloadLinks.tsx` com a lista `[busy]` no lugar de `[]` passa no `lint` e na suíte inteira, e no React real aborta todo download e deixa os links presos em `aria-disabled`; e o stub sem a limpeza anterior antes de reexecutar um efeito passa sozinho e faz o efeito sem lista voltar a passar. O comportamento do componente na queda de conexão (aviso de rede) e numa segunda tentativa depois de um download terminado também não tem caso. Conserto: renders agrupados por microtarefa no stub, autoteste curto do stub e três casos no teste de comportamento (`fetch` que rejeita; segundo clique depois de sucesso e depois de falha); sem mudar `web/src`. Nenhum defeito existe hoje. Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-41 | 0,1 d | Os mutantes N02, S06 e N07 listados no gate da iteração 2 da `LAB-FIX-016` caem na suíte, e Q23 segue morto com e sem o caso (f); a cabeça segue verde com o stub novo; nenhum teste existente afrouxado; `support/characterization/` e `support/render/` sem diff; `lint`, `typecheck` e `test` verdes |
   b_91: 'Não usada.'

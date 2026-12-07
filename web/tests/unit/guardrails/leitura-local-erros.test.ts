@@ -238,6 +238,8 @@ function saveProblems(source: string): string[] {
   for (const name of ['localSaveFailureMessage', 'LocalSaveResponseError', 'localSaveResponseMessage']) {
     if (!fromLocalReview.includes(name)) problems.push(`(a) ${name} não importado de local-review`)
   }
+  // REL-FIX-031 AC1 (TEST-RF23-01): uma só ligação de cada nome, o import sem alias de local-review.
+  problems.push(...bindingProblems(COMPONENT, source, SAVE_BINDINGS))
   return problems
 }
 
@@ -326,6 +328,9 @@ function extractProblems(source: string): string[] {
   if (instanceofChecks(outsidePhoto, 'DOMException').length > 0) problems.push('(g) instanceof DOMException fora do ramo da foto')
   if (stringLiterals(outsidePhoto).some((text) => text.includes('AbortError'))) problems.push("(g) 'AbortError' fora do ramo da foto")
 
+  // REL-FIX-031 AC2 (TEST-RF23-02, D2): nenhuma .catch( em extract().
+  problems.push(...extractCatchProblems(source))
+
   return problems
 }
 
@@ -350,6 +355,8 @@ function promiseProblems(componentSource: string, pageSource: string): string[] 
   }
   const condition = guard && ts.isBinaryExpression(guard) ? flat(guard.left) : ''
   if (condition !== "(phase==='idle'||phase==='error')") problems.push(`(h) condição do botão de extração: ${condition}`)
+  // REL-FIX-031 AC3 (TEST-RF23-03): (k) botão, (l) alerta e (m) página, com o caminho até o return (D8).
+  problems.push(...promiseGuardProblems(componentSource, pageSource))
   return problems
 }
 
@@ -429,12 +436,16 @@ function extractorProblems(source: string): string[] {
       problems.push(`(c) numPages comparado com literal: ${flat(node)}`)
     }
   }
+  // REL-FIX-031 AC4 (TEST-RF23-04): posição do throw do OCR e MAX_PDF_BYTES de 10 MB.
+  problems.push(...orderAndSizeProblems(EXTRACTOR, source))
   return problems
 }
 
 // ---------------------------------------------------------------------------
 // REL-FIX-031 (B-67): reforços TEST-RF23-01 a 04 do gate da REL-FIX-023.
-// (vermelho do TDD: os verificadores ainda não acusam nada)
+// Cada problema: `(tag) arquivo:linha: o que foi achado; conserto: ...`, com no
+// máximo 90 caracteres do código achado (nunca o arquivo). Falha fechada: o que
+// não é achado vira problema, nunca `[]`.
 // ---------------------------------------------------------------------------
 
 const LOCAL_REVIEW_MODULE = '@/lib/lab/local-extraction/local-review'
@@ -446,16 +457,256 @@ const SAVE_BINDINGS: ReadonlyArray<readonly [string, string]> = [
   ['localSaveResponseMessage', LOCAL_REVIEW_MODULE],
 ]
 
+function lineOf(node: ts.Node) {
+  const sf = node.getSourceFile()
+  return sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1
+}
+
+/** Até 90 caracteres do código achado, numa linha só. */
+const excerpt = (node: ts.Node) => node.getText().replace(/\s+/g, ' ').trim().slice(0, 90)
+
+function finding(tag: string, file: string, node: ts.Node | null, found: string, fix: string) {
+  return `(${tag}) ${file}:${node ? lineOf(node) : 1}: ${found}; conserto: ${fix}`
+}
+
+type NameBinding = {
+  node: ts.Node
+  /** Import nomeado: módulo, nome importado e se é só de tipo. Qualquer outra ligação fica sem `module`. */
+  module?: string
+  imported?: string
+  typeOnly?: boolean
+}
+
+/**
+ * Toda ligação de `name` no arquivo: import nomeado (pelo nome local), import padrão,
+ * import de namespace, função, classe (declaração ou expressão nomeada), variável
+ * (inclusive desestruturada e a do `catch`) e parâmetro.
+ */
+function bindingsOf(sf: ts.SourceFile, name: string): NameBinding[] {
+  const found: NameBinding[] = []
+  for (const node of descendants(sf)) {
+    if (ts.isImportSpecifier(node) && node.name.text === name) {
+      let declaration: ts.Node = node
+      while (!ts.isImportDeclaration(declaration)) declaration = declaration.parent
+      const specifier = declaration.moduleSpecifier
+      found.push({
+        node,
+        module: ts.isStringLiteral(specifier) ? specifier.text : specifier.getText(),
+        imported: (node.propertyName ?? node.name).text,
+        typeOnly: declaration.importClause?.isTypeOnly === true || node.isTypeOnly,
+      })
+    } else if ((ts.isImportClause(node) || ts.isNamespaceImport(node)) && node.name?.text === name) {
+      found.push({ node })
+    } else if ((ts.isFunctionDeclaration(node) || ts.isClassDeclaration(node) || ts.isFunctionExpression(node)
+      || ts.isClassExpression(node)) && node.name?.text === name) {
+      found.push({ node })
+    } else if ((ts.isVariableDeclaration(node) || ts.isParameter(node)) && bindingNames(node.name).includes(name)) {
+      found.push({ node })
+    }
+  }
+  return found
+}
+
+/** AC1 (TEST-RF23-01), tag (n): cada nome tem uma só ligação, o import nomeado sem alias, de `module`, não `import type`. */
 function bindingProblems(file: string, source: string, expected: ReadonlyArray<readonly [string, string]>): string[] {
-  return [file, source, expected].length === 0 ? ['?'] : []
+  const sf = parse(file, source)
+  const problems: string[] = []
+  for (const [name, module] of expected) {
+    const fix = `deixe só import { ${name} } from '${module.split('/').pop()}', sem alias nem tipo`
+    const isTheImport = (binding: NameBinding) => binding.module === module && binding.imported === name && binding.typeOnly === false
+    const found = bindingsOf(sf, name)
+    if (found.length === 1 && isTheImport(found[0])) continue
+    if (found.length === 0) {
+      problems.push(finding('n', file, null, `${name} sem nenhuma ligação no arquivo`, fix))
+      continue
+    }
+    const wrong = found.filter((binding) => !isTheImport(binding))
+    for (const binding of wrong.length > 0 ? wrong : found.slice(1)) {
+      const what = binding.module === undefined
+        ? excerpt(binding.node)
+        : `import de '${binding.module.split('/').pop()}'${binding.imported === name ? '' : ` com alias (importa ${binding.imported})`}${binding.typeOnly ? ' só de tipo' : ''}`
+      problems.push(finding('n', file, binding.node, `${name}: ${found.length} ligação(ões); esta: ${what}`, fix))
+    }
+  }
+  return problems
 }
 
+/** AC2 (TEST-RF23-02, reduzido pela D2 do @po), tag (i): nenhuma chamada `.catch(` em `extract()`. */
 function extractCatchProblems(source: string): string[] {
-  return source.length < 0 ? ['?'] : []
+  const sf = parse(COMPONENT, source)
+  const functions = functionsNamed(sf, 'extract')
+  if (functions.length !== 1 || !functions[0].body) {
+    return [finding('0', COMPONENT, null, `${functions.length} funções extract() com corpo, esperado 1`, 'mantenha uma só extract() ou ajuste este guardrail na mesma mudança')]
+  }
+  return methodCalls(descendants(functions[0].body), 'catch').map((call) => finding('i', COMPONENT, call,
+    `.catch( em extract(): ${excerpt(call)}`,
+    'tire o .catch(; a falha da leitura tem de chegar ao catch de extract() (texto fixo e botão)'))
 }
 
+const CONDITIONAL_OPERATORS: ReadonlySet<ts.SyntaxKind> = new Set([
+  ts.SyntaxKind.AmpersandAmpersandToken,
+  ts.SyntaxKind.BarBarToken,
+  ts.SyntaxKind.QuestionQuestionToken,
+])
+
+const isConditional = (node: ts.Node) => ts.isConditionalExpression(node)
+  || (ts.isBinaryExpression(node) && CONDITIONAL_OPERATORS.has(node.operatorToken.kind))
+
+/** D8 do @po: condicionais ancestrais (`&&`, `||`, `??`, `?:`) do nó até o `return`; null se não há `return`. */
+function conditionsUpToReturn(node: ts.Node): ts.Node[] | null {
+  const found: ts.Node[] = []
+  for (let current = node.parent; current; current = current.parent) {
+    if (ts.isReturnStatement(current)) return found
+    if (isConditional(current)) found.push(current)
+  }
+  return null
+}
+
+const conditionText = (node: ts.Node) => {
+  if (ts.isConditionalExpression(node)) return flat(node.condition)
+  return ts.isBinaryExpression(node) ? flat(node.left) : flat(node)
+}
+
+function nearestAnd(node: ts.Node) {
+  for (let current = node.parent; current; current = current.parent) {
+    if (ts.isBinaryExpression(current) && current.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken) return current
+  }
+  return null
+}
+
+const BUTTON_CONDITION = "(phase==='idle'||phase==='error')"
+
+/** AC3 (TEST-RF23-03): (k) botão de extração, (l) alerta, (m) as duas tags da página fora de condição. */
+function promiseGuardProblems(componentSource: string, pageSource: string): string[] {
+  const problems: string[] = []
+  const component = parse(COMPONENT, componentSource)
+  const componentNodes = descendants(component)
+
+  // (k) nenhum atributo do botão depende de phase ou error; uma só condição acima dele, a do (h).
+  const labels = componentNodes.filter((node) => ts.isJsxText(node) && node.text.includes('Extrair parâmetros gratuitamente'))
+  let button: ts.Node | undefined = labels.length === 1 ? labels[0].parent : undefined
+  while (button && !(ts.isJsxElement(button) && button.openingElement.tagName.getText() === 'button')) button = button.parent
+  if (labels.length !== 1 || !button || !ts.isJsxElement(button)) {
+    problems.push(finding('k', COMPONENT, labels[0] ?? null, `${labels.length} textos "Extrair parâmetros gratuitamente" dentro de <button>, esperado 1`,
+      'mantenha um só <button> com esse texto ou ajuste este guardrail na mesma mudança'))
+  } else {
+    for (const attribute of button.openingElement.attributes.properties) {
+      const uses = [attribute, ...descendants(attribute)].filter((node) => ts.isIdentifier(node) && ['phase', 'error'].includes(node.text))
+      if (uses.length > 0) {
+        problems.push(finding('k', COMPONENT, attribute, `atributo do botão de extração usa ${(uses[0] as ts.Identifier).text}: ${excerpt(attribute)}`,
+          'o botão fica ativo e visível em idle e em erro; não use phase nem error nos atributos dele'))
+      }
+    }
+    const conditions = conditionsUpToReturn(labels[0])
+    const fix = `deixe o botão só sob ${BUTTON_CONDITION} && (`
+    if (conditions === null || conditions.length !== 1) {
+      const seen = conditions === null ? 'sem return' : conditions.map(conditionText).join(' e ').slice(0, 90)
+      problems.push(finding('k', COMPONENT, button, `${conditions?.length ?? 0} condições acima do botão até o return, esperada 1: ${seen}`, fix))
+    } else if (conditionText(conditions[0]) !== BUTTON_CONDITION || !ts.isBinaryExpression(conditions[0])
+      || conditions[0].operatorToken.kind !== ts.SyntaxKind.AmpersandAmpersandToken) {
+      problems.push(finding('k', COMPONENT, button, `condição do botão até o return: ${excerpt(conditions[0]).slice(0, 60)}`, fix))
+    }
+  }
+
+  // (l) o alerta: um só {error} dentro de elemento, sob exatamente uma condição, `error && (`.
+  const shown = componentNodes.filter((node) => ts.isJsxExpression(node) && node.expression !== undefined
+    && ts.isIdentifier(node.expression) && node.expression.text === 'error' && ts.isJsxElement(node.parent))
+  if (shown.length !== 1) {
+    problems.push(finding('l', COMPONENT, shown[1] ?? null, `${shown.length} lugares que mostram {error}, esperado 1 (o <p>{error}</p> do alerta)`,
+      'mostre o erro num só <p>{error}</p> dentro do alerta'))
+  } else {
+    const conditions = conditionsUpToReturn(shown[0])
+    const guard = nearestAnd(shown[0])
+    const fix = 'o alerta aparece sempre que há erro: deixe-o só sob {error && ('
+    if (conditions === null || conditions.length !== 1) {
+      const seen = conditions === null ? 'sem return' : conditions.map(conditionText).join(' e ').slice(0, 90)
+      problems.push(finding('l', COMPONENT, shown[0], `${conditions?.length ?? 0} condições acima do alerta até o return, esperada 1: ${seen}`, fix))
+    } else if (!guard || guard !== conditions[0] || flat(guard.left) !== 'error') {
+      problems.push(finding('l', COMPONENT, shown[0], `condição do alerta é ${conditionText(conditions[0]).slice(0, 90)}, esperada error`, fix))
+    }
+  }
+
+  // (m) LaudoUploader e ManualExamForm direto no JSX da página, sem condição.
+  const page = parse(LAUDOS_PAGE, pageSource)
+  const pageNodes = descendants(page)
+  for (const name of ['LaudoUploader', 'ManualExamForm']) {
+    const tags = pageNodes.filter((node) => (ts.isJsxSelfClosingElement(node) || ts.isJsxOpeningElement(node)) && node.tagName.getText() === name)
+    if (tags.length === 0) problems.push(finding('m', LAUDOS_PAGE, null, `<${name}> não encontrado na página`, `mantenha <${name}> direto no JSX da página`))
+    for (const tag of tags) {
+      for (let current = tag.parent; current && !ts.isFunctionLike(current); current = current.parent) {
+        if (ts.isJsxExpression(current) || ts.isConditionalExpression(current) || ts.isBinaryExpression(current)) {
+          problems.push(finding('m', LAUDOS_PAGE, current, `<${name}> sob condição: ${excerpt(current)}`,
+            `o texto de erro promete o lançamento manual abaixo; deixe <${name}> direto no JSX, sem condição`))
+          break
+        }
+      }
+    }
+  }
+  return problems
+}
+
+const MAX_PDF_BYTES_EXPECTED = 10 * 1024 * 1024
+
+/** (e): valor de `MAX_PDF_BYTES` pela AST, sem eval: só literal numérico, parênteses e `*`. */
+function bytesValue(node: ts.Expression): number | null {
+  if (ts.isNumericLiteral(node)) return Number(node.text)
+  if (ts.isParenthesizedExpression(node)) return bytesValue(node.expression)
+  if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.AsteriskToken) {
+    const left = bytesValue(node.left)
+    const right = bytesValue(node.right)
+    return left === null || right === null ? null : left * right
+  }
+  return null
+}
+
+/** AC4 (TEST-RF23-04): (d) o throw do OCR entre `return digitalDraft` e `openLocalOcrSession(`; (e) 10 MB. */
 function orderAndSizeProblems(file: string, source: string): string[] {
-  return [file, source].length === 0 ? ['?'] : []
+  const sf = parse(file, source)
+  const problems: string[] = []
+
+  const functions = functionsNamed(sf, 'extractLocalDraftFromPdf')
+  const body = functions.length === 1 ? functions[0].body : undefined
+  if (!body) {
+    problems.push(finding('d', file, null, `${functions.length} extractLocalDraftFromPdf com corpo, esperado 1`, 'mantenha a função ou ajuste este guardrail na mesma mudança'))
+  } else {
+    const nodes = descendants(body)
+    const anchors: Array<[string, ts.Node[]]> = [
+      ['return digitalDraft', nodes.filter((node) => ts.isReturnStatement(node) && node.expression !== undefined
+        && ts.isIdentifier(node.expression) && node.expression.text === 'digitalDraft')],
+      ["throw de 'PDF_SCANNED_TOO_MANY_PAGES'", newExpressionsOf(nodes, 'PdfExtractionError').filter((node) => {
+        const args = node.arguments ?? []
+        return args.length === 1 && ts.isStringLiteral(args[0]) && args[0].text === 'PDF_SCANNED_TOO_MANY_PAGES'
+      })],
+      ['openLocalOcrSession(', callsTo(nodes, 'openLocalOcrSession')],
+    ]
+    for (const [label, found] of anchors) {
+      if (found.length !== 1) {
+        problems.push(finding('d', file, found[1] ?? null, `${found.length} ${label} em extractLocalDraftFromPdf, esperado 1`, 'mantenha um só; ou ajuste este guardrail na mesma mudança'))
+      }
+    }
+    if (anchors.every(([, found]) => found.length === 1)) {
+      const [returned, thrown, ocr] = anchors.map(([, found]) => found[0])
+      if (!(returned.getStart() < thrown.getStart() && thrown.getStart() < ocr.getStart())) {
+        problems.push(finding('d', file, thrown, `throw do OCR fora do lugar (return digitalDraft :${lineOf(returned)}, OCR :${lineOf(ocr)})`,
+          'o limite de páginas do OCR vale só para PDF sem texto: throw depois do return digitalDraft e antes do OCR'))
+      }
+    }
+  }
+
+  const declarations = descendants(sf).filter((node): node is ts.VariableDeclaration =>
+    ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.name.text === 'MAX_PDF_BYTES')
+  if (declarations.length !== 1) {
+    problems.push(finding('e', file, declarations[1] ?? null, `${declarations.length} declarações de MAX_PDF_BYTES, esperado 1`, 'declare MAX_PDF_BYTES uma vez, valendo 10 * 1024 * 1024'))
+  } else {
+    const [declaration] = declarations
+    const value = declaration.initializer ? bytesValue(declaration.initializer) : null
+    if (value === null) {
+      problems.push(finding('e', file, declaration, `não consegui calcular MAX_PDF_BYTES: ${excerpt(declaration)}`, 'escreva o valor só com números, parênteses e *, como 10 * 1024 * 1024'))
+    } else if (value !== MAX_PDF_BYTES_EXPECTED) {
+      problems.push(finding('e', file, declaration, `MAX_PDF_BYTES vale ${value}, esperado ${MAX_PDF_BYTES_EXPECTED} (10 MB)`, 'volte a 10 * 1024 * 1024; mudar o limite exige mudar este teste junto'))
+    }
+  }
+  return problems
 }
 
 /** Altera uma cópia da fonte e falha se o trecho não existir (o teste nunca roda sobre fonte igual). */

@@ -1,6 +1,6 @@
 # LAB-FIX-013 — Lançamento manual: mensagem própria quando a autorização ou a cota estão indisponíveis (nada foi salvo)
 
-**Status:** Ready for Review (2026-12-06; implementada pelo `@dev`, aguardando gate do `@qa`)
+**Status:** Ready for Review (2026-12-07; achados do gate TEST-LF13-01 a 03 corrigidos pelo `@dev` só com testes, aguardando reconferência do `@qa`)
 **Tipo:** correção de mensagem (SDC) · **Data:** 2026-12-06 · **Validação:** GO 9/10 (`@po`, 2026-12-06; ver "Validação do @po" e "Decisões do @po")
 **Origem:** item **B-38** de `docs/plano-conclusao-2026-12.md:98` ("Lançamento manual, mensagem própria para `AUTHORIZATION_UNAVAILABLE` e `RATE_LIMIT_UNAVAILABLE` (503): os dois respondem antes de qualquer gravação (`exames-manuais/route.ts:52-53` e `:64-69`), mas o formulário mostra 'Não foi possível confirmar o salvamento', que sugere dúvida. Avaliar texto que diga que nada foi salvo nesta tentativa e peça para aguardar e reenviar, escolhido pelo código, sem afetar os casos incertos (origem: D2 da `LAB-FIX-006`). Fazer só depois da B-16 mesclada, estendendo `manualExamAmbiguousMessage`"). Critério do plano: "Teste do texto por código; `SAVE_FAILED`, `INTERNAL`, rede e tempo esgotado mantêm a mensagem atual; `LOOKUP_FAILED` mantém o texto da B-16". Decisão D2 em `docs/stories/LAB-FIX-006.mensagem-do-lancamento-manual-quando-nada-foi-gravado.md:105` (recomendou ficar só com `LOOKUP_FAILED` e abrir esta linha de backlog); anotação no gate `docs/qa/gates/LAB-FIX-006-mensagem-do-lancamento-manual-quando-nada-foi-gravado.yml:226,271`.
 **Dependência:** B-16 (`LAB-FIX-006`), **mesclada** (PR #64, `51e1327`; a linha B-16 do plano marca "Concluída em 2026-12-06").
@@ -309,7 +309,9 @@ Não tocados: `web/src/components/lab/ManualExamForm.tsx`, `web/src/lib/client-m
 | `docs/stories/LAB-FIX-013.lancamento-manual-mensagem-propria-para-autorizacao-e-cota-indisponiveis.md` | Status, tarefas, File List, Dev Agent Record, Change Log |
 | `web/src/lib/lab/manual-entry-input.ts` | `manualExamAmbiguousMessage`: ramos `AUTHORIZATION_UNAVAILABLE` e `RATE_LIMIT_UNAVAILABLE` por igualdade exata, depois de `LOOKUP_FAILED`; comentário atualizado |
 | `web/tests/unit/lancamento-manual-mensagem-erro.test.ts` | Constantes `AUTORIZACAO` e `COTA` escritas à mão; linhas 8 e 9 trocadas; linhas 14 a 19 de igualdade exata; testes AC1 e AC2 da LAB-FIX-013; cadeia real (503 dos dois códigos, 500 `INTERNAL`, 503 e 502 JSON sem `code`); cabeçalho e comentário da tabela |
-| `web/tests/unit/api-handlers-lab.test.ts` | Teste de `POST exames-manuais` com `AUTHORIZATION_UNAVAILABLE` nas três origens (AC5) |
+| `web/tests/unit/api-handlers-lab.test.ts` | Teste de `POST exames-manuais` com `AUTHORIZATION_UNAVAILABLE` nas três origens (AC5); iteração 2 (gate TEST-LF13-01): exceção na RPC de gravação ou na leitura da resposta → 500 `INTERNAL`, e nenhum erro da RPC emite os dois códigos de "nada salvo" |
+
+Iteração 2 (`1c64b12`): só `web/tests/unit/lancamento-manual-mensagem-erro.test.ts` (linhas 20 a 24 da tabela, TEST-LF13-03; guardrail de fonte do `submitter.reset()`, TEST-LF13-02) e `web/tests/unit/api-handlers-lab.test.ts`. `git diff c8ea1b5 -- web/src` idêntico ao de `b5022f8` (conferido com `cmp`).
 
 `web/src/lib/client-mutation.ts`, `web/src/app/api/**`, `ManualExamForm.tsx`, `server-authorization.ts`, `server-rate-limit.ts`, `supabase/`, `web/tests/e2e/` e `web/tests/coverage-floor.json`: sem diff (conferido com `git diff c8ea1b5 -- web/src/lib/client-mutation.ts web/src/app/api`, vazio, e `--stat`).
 
@@ -384,6 +386,29 @@ Nenhuma sobrevivente; nenhuma equivalente declarada. Script e saídas: `dev-b38/
 - Suíte da base `c8ea1b5` reexecutada (o 1210 vem do orquestrador).
 - CodeRabbit (não disponível neste ambiente).
 
+### Iteração 2: achados do gate (2026-12-07, cabeça `b5022f8`)
+
+Só testes; `web/src` sem diff novo. Evidências em `/tmp/claude-0/s/414586641564/scratchpad/dev-b38/it2/` (script de mutação em `dev-b38/scripts/mut-it2.py`).
+
+- **TEST-LF13-01 (medium):** dois testes de rota em `api-handlers-lab.test.ts`. (1) A RPC `create_manual_lab_exam` lança, e a RPC responde mas a leitura da linha lança (exceção depois da gravação): 500, corpo exatamente `{ ok: false, error: 'Erro interno inesperado', code: 'INTERNAL' }`, sem `AUTHORIZATION_UNAVAILABLE` nem `RATE_LIMIT_UNAVAILABLE`, sem detalhe interno, uma RPC chamada, log só com `{ name: 'Error' }`. (2) Todos os ramos de `mapLabSubmissionError` (as oito mensagens conhecidas, mensagem com espaço, vazia, igual a um dos dois códigos e erro genérico) e as respostas sem erro e sem linha: nenhuma emite os dois códigos. Cobertura de `exames-manuais/route.ts` passou de 95.21/89.74 para 97.26/92.50 (linhas 143 a 145 agora cobertas).
+- **TEST-LF13-03 (low):** linhas 20 a 24 da tabela: `' AUTHORIZATION_UNAVAILABLE'`, `'AUTHORIZATION_UNAVAILABLE '`, `'RATE_LIMIT_UNAVAILABLE '`, `' RATE_LIMIT_UNAVAILABLE'` e `' LOOKUP_FAILED '` → texto de dúvida.
+- **TEST-LF13-02 (low):** coube no padrão de guardrail de fonte que já existe no arquivo (`LAB-FIX-006 AC3`): teste novo confere que, em `handleSubmit`, nada antes do `resetForm()` do sucesso nem o `catch` do envio chama `submitter.reset()` (nem `.reset()`). Sem teste de renderização.
+- Nenhum teste existente alterado ou afrouxado (só o comentário da tabela, que agora conta as cinco linhas novas).
+
+Mutações (uma por vez, nos dois arquivos de teste; `git checkout -- web/src` e `git status --short` vazio depois de cada uma):
+
+| # | Mutação | Antes (gate) | Agora | Teste que cai |
+|---|---|---|---|---|
+| Q18 | `catch` da rota responde 503 `AUTHORIZATION_UNAVAILABLE` | viva | morta | `POST exames-manuais [LAB-FIX-013, TEST-LF13-01]: exceção na RPC de gravação ou depois dela` |
+| Q18b (`@dev`) | `catch` da rota responde 503 `RATE_LIMIT_UNAVAILABLE` | não testada | morta | o mesmo |
+| Q10 | `trimEnd()` no código da autorização | viva | morta | linha 21 |
+| Q11 | `trim()` no código da cota | viva | morta | linhas 22 e 23 |
+| Q15 | `submitter.reset()` no ramo de erro do formulário | viva | morta | `LAB-FIX-013 (gate TEST-LF13-02)` |
+
+Gate local (raiz do worktree, depois de `1c64b12`): `npm run lint` e `npm run typecheck` verdes; `npm run check:migrations` "Migration integrity PASS: 45 active file(s)"; `npm test` 1232/1232 (antes 1224; +6 no arquivo de mensagem, +2 na rota); `src/lib/**` 94.06%/93.34%/93.97% (piso 93/92/92), `src/app/api/**` 91.97%/86.58%/95.12% (piso 91/84/94); "**Piso de cobertura: OK.**". Arquivos isolados: mensagem 41/41, rota 46/46.
+
+Não conferido nesta iteração: CI do PR, CodeRabbit, suíte inteira com cada mutação (rodadas só nos dois arquivos de teste, que bastam para matar; o `@qa` reconfere).
+
 ## Limites de verificação (declarados)
 
 - Tudo por leitura de código e pela execução isolada de `manualExamAmbiguousMessage` e `isMutationOutcomeAmbiguous`; nada contra banco real. A afirmação "o reenvio com a mesma chave não duplica" vem do SQL lido na `LAB-FIX-006`, não executado aqui.
@@ -415,3 +440,4 @@ Nenhuma sobrevivente; nenhuma equivalente declarada. Script e saídas: `dev-b38/
 | 2026-12-06 | `@po` (Pax) | Validada: GO 9/10, Status Draft → Ready. D1 a D6 decididas (Alternativa A com ajuste; dois textos; "Aguarde" só nos novos; contador de cota não muda o texto; D5 confirmada com 502 sem código no AC4; AC5 dentro, com as três origens). AC1 com os literais finais; AC2 com seis linhas de igualdade exata; AC5 com harness conferido por teste descartável; M3 sem condição e M15 a M17 novas. Terceira origem de `AUTHORIZATION_UNAVAILABLE` (`clinics`) acrescentada. Risco de outra camada julgado (proxy não emite os códigos). Texto do plano (B-38 "Implementada" e "Concluída") e linha nova B-55. |
 | 2026-12-06 | `@dev` (Dex) | Implementada: testes primeiro (`ab68560`, 6 vermelhos pelo texto de dúvida), correção mínima em `manualExamAmbiguousMessage` (`cecc72f`), M1 a M17 e duas extras mortas, gate local verde (1224 testes, piso de cobertura OK). Status Ready → Ready for Review. |
 | 2026-12-07 | `@qa` (Quinn) | Gate CONCERNS, sem bloqueio: TDD e 46 mutações refeitos (41 mortas, 1 equivalente, 4 lacunas de regressão fora do diff, TEST-LF13-01 a 03); traço "nada foi salvo" verdadeiro; gate local verde (1224/1224, piso OK). Seção "QA Results" e gate `docs/qa/gates/LAB-FIX-013-*.yml`. |
+| 2026-12-07 | `@dev` (Dex) | Achados do gate corrigidos só com testes (`1c64b12`): TEST-LF13-01 (catch da rota travado em 500 `INTERNAL`; nenhum erro da RPC emite os códigos de "nada salvo"), TEST-LF13-03 (código com espaço cai na dúvida) e TEST-LF13-02 (guardrail de fonte do `submitter.reset()`). Q18, Q10, Q11 e Q15 agora mortas; gate local verde (1232/1232, piso OK). Aguarda reconferência do `@qa`. |

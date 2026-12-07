@@ -475,3 +475,22 @@ post_merge:
     PR, então os hashes citados neste gate são os de antes do rebase; o conteúdo é o mesmo (gate local refeito
     depois do rebase: 1353/1353). O campo status das condições acima fica como o @qa escreveu; este bloco é o
     registro do cumprimento.
+
+closure_rel_fix_027:
+  data: '2026-12-07'
+  aplicado_por: 'orquestrador (@devops), depois do merge do PR #91 (e30e002), com o texto de closure_proposals do gate da REL-FIX-027 (escrito pelo @qa)'
+  itens: 'INFO-RF23-01; TEST-RF23-02 (parte); TEST-RF23-01 (parte); resíduo "mesmo padrão de texto cru na revisão por IA (B-65)" de closure_rel_fix_023'
+  how: >-
+    INFO-RF23-01: decidido na D3 da REL-FIX-027, caracteres invisíveis não contam como vazio, e o teste
+    web/tests/unit/ai-review-failure.test.ts prende isso. TEST-RF23-02: o guardrail geral
+    web/tests/unit/guardrails/erros-nos-componentes.test.ts reprova em LocalExtractionReview.tsx o
+    console.error(reason) (Q18), o alias de setError (Q17) e o .catch com parâmetro na chamada do extrator
+    (Q19b). TEST-RF23-01: o mesmo guardrail reprova Promise.allSettled, chave computada e sombra ou alias de
+    localSaveFailureMessage. Revisão por IA: AiResultReview.tsx mostra texto fixo na queda de conexão. Gate
+    docs/qa/gates/REL-FIX-027-revisao-da-leitura-por-ia-texto-fixo-para-queda-de-conexao-e-guardrail-dos-componentes.yml
+    (CONCERNS na iteração 1, PASS na iteração 2).
+  status: 'INFO-RF23-01 fechado; resíduo da B-65 fechado; TEST-RF23-01 e TEST-RF23-02 reduzidos (o que sobra está na B-67).'
+  residual: >-
+    Na B-67: TEST-RF23-01 para localSaveResponseMessage e LocalSaveResponseError; a forma estrita opcional do
+    TEST-RF23-02; TEST-RF23-03 a 05 sem mudança. TEST-RF27-01 a 04 fechados ou declarados na iteração 2 da REL-FIX-027 (sem linha nova no plano); pendências low novas da iteração 2 (TEST-RF27-05 e 06) na B-76. COND-RF23-02 e
+    COND-RF27-02 seguem com o dono (prova em navegador).

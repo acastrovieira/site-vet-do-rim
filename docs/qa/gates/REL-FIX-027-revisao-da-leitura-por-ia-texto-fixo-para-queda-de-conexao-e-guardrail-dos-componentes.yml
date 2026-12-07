@@ -582,3 +582,26 @@ closure_proposals:
           Na B-67: TEST-RF23-01 para localSaveResponseMessage e LocalSaveResponseError; a forma estrita opcional do
           TEST-RF23-02; TEST-RF23-03 a 05 sem mudança. TEST-RF27-01 a 04 fechados ou declarados na iteração 2 da REL-FIX-027 (sem linha nova no plano); pendências low novas da iteração 2 (TEST-RF27-05 e 06) na B-76. COND-RF23-02 e
           COND-RF27-02 seguem com o dono (prova em navegador).
+
+post_merge:
+  data: '2026-12-07'
+  registrado_por: 'orquestrador (@devops), depois do merge'
+  pr: 91
+  merge: 'e30e002'
+  ci_do_pr: >-
+    run `47863226838` (`pull_request`, cabeça `258446e`, tentativa 1): 11 jobs success e 1 skipped; nenhuma repetição de teste; "Quality Gates" com 1649 testes, `src/lib/**` 94.62%, 94.07% e 94.62% contra o piso 93/92/92 e `src/app/api/**` 93.92%, 91.65% e 95.12% contra 91/84/94, "Piso de cobertura: OK."; "E2E Public" 188 passed e 4 skipped; "E2E Smoke" 3 passed nos três navegadores
+  ci_do_main: >-
+    CI do `main`, run `47864893825` (`push`, `e30e002`, tentativa 1): 11 jobs success e 1 skipped, sem repetição de teste, 1649 testes, "Piso de cobertura: OK."; Vercel no commit: *Deployment has completed*.
+  COND-RF27-01: >-
+    Cumprida: CI do PR #91 verde na tentativa 1 (run 47863226838, cabeça 258446e), sem repetição de teste; "Quality Gates" com 1649 testes e "Piso de cobertura: OK."; as 31 linhas de teste com REL-FIX-027 no log do job aparecem ok, inclusive os quatro testes novos da iteração 2.
+  COND-RF27-02: 'Aberta, não bloqueante: prova em navegador com o dono, junto da A-09 e da COND-RF23-02. Nada foi visto em navegador.'
+  TEST-RF27-01_a_04: 'Fechados ou declarados na iteração 2, antes do PR.'
+  TEST-RF27-05_e_06: 'Seguem abertos (low, não bloqueantes), na linha B-76 do plano.'
+  UX-RF27-01: 'Aceito pelo @po (D3 mantida).'
+  textos: 'Os três textos fixos valem como estão; a pergunta ao dono (se estão claros para quem atende na clínica) segue aberta e não bloqueia.'
+  closure: 'Bloco closure_rel_fix_027 colado no gate da REL-FIX-023.'
+  nota: >-
+    PR #91 mesclado no sha conferido (258446e). Os hashes citados neste gate são os de antes do rebase; o
+    conteúdo é o mesmo (gate local refeito depois do rebase: 1649/1649; o gate mediu 1523/1523 sobre a
+    base anterior). O campo status das condições acima fica como o @qa escreveu; este bloco é o registro do
+    cumprimento.

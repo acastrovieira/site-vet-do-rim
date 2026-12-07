@@ -606,3 +606,27 @@ iteration_1:
     captura, 74 mutantes (65 mortos, 6 equivalentes, 3 lacunas), npm test 1500/1500. As seções de environment a
     ac_trace são o registro dela.
   conditions: 'COND-RF29-01 (CI) e COND-RF29-02 (decisão do @po; cumprida em 7f08c96, saída (a)).'
+
+post_merge:
+  data: '2026-12-07'
+  registrado_por: 'orquestrador (@devops), depois do merge'
+  pr: 93
+  merge: 'e7370a4'
+  ci_do_pr: >-
+    run `47871064886` (`pull_request`, cabeça `3b99e4f`, tentativa 1): 11 jobs success e 1 skipped; nenhuma repetição de teste; "Quality Gates" com 1665 testes, `src/lib/**` 94.62%, 94.07% e 94.62% contra o piso 93/92/92 e `src/app/api/**` 93.92%, 91.65% e 95.12% contra 91/84/94, "Piso de cobertura: OK."; "E2E Public" 188 passed e 4 skipped; "E2E Smoke" 3 passed nos três navegadores
+  ci_do_main: >-
+    CI do `main`, run `47872427735` (`push`, `e7370a4`, tentativa 1): 11 jobs success e 1 skipped, sem repetição de teste, 1665 testes, "Piso de cobertura: OK."; Vercel no commit: *Deployment has completed*.
+  COND-RF29-01: >-
+    Cumprida: CI do PR #93 verde na tentativa 1 (run 47871064886, cabeça 3b99e4f), 11 jobs success e 1 skipped, nenhuma repetição de teste, 1665 testes, "Piso de cobertura: OK.".
+  COND-RF29-02: 'Cumprida antes do PR (saída (a), iteração 2).'
+  TEST-RF29-01_e_02: 'Fechados na iteração 2, antes do PR.'
+  TEST-RF29-03: 'Segue aberto (low, não bloqueante): entrou na linha B-81 do plano, com o texto que o @qa deixou em b_81_nota. Decisão do orquestrador, sem nova rodada do @po, porque o gate é PASS e o @qa deixou o texto pronto para esse caso.'
+  DOC-RF29-01: 'Partes 2 a 4 fechadas na iteração 2; a parte 1 (número e motivo por linha) na linha B-81.'
+  INFO-RF29-01_a_04: 'Sem mudança (aceitos ou correções de registro).'
+  linhas_do_plano: 'B-74 (caixa do padrão) e B-81 criadas no PR; a b_76 proposta na iteração 1 não foi usada.'
+  closure: 'Bloco closure_rel_fix_029 colado no gate da REL-FIX-017.'
+  nota: >-
+    PR #93 mesclado no sha conferido (3b99e4f). Os hashes citados neste gate são os de antes do rebase; o
+    conteúdo é o mesmo (gate local refeito depois do rebase: 1665/1665; o gate mediu 1503/1503 sobre a
+    base anterior). O campo status das condições acima fica como o @qa escreveu; este bloco é o registro do
+    cumprimento.

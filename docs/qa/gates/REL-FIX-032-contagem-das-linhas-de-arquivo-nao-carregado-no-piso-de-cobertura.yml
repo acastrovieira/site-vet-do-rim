@@ -1,0 +1,271 @@
+schema: 1
+storyId: REL-FIX-032
+story: 'REL-FIX-032'
+title: 'Testes da contagem das linhas de arquivo não carregado no piso de cobertura, só testes (item B-72)'
+verdict: PASS
+gate: PASS
+scope: technical
+iteration: 1
+status_reason: >-
+  PASS, com uma condição aberta (COND-RF32-01, CI do PR). O diff contra bfcc1eb tem só a story e
+  web/tests/unit/coverage-floor.test.ts (+24/-0, um bloco único depois da linha 1121; as 1121 linhas de antes são
+  idênticas byte a byte ao arquivo de bfcc1eb). coverage-floor.mjs, check-coverage-floor.mjs e coverage-floor.json sem
+  diff. test( 50 → 53, assert. 182 → 188, node --test do arquivo 50/50 → 53/53; nenhum teste removido, pulado ou
+  afrouxado; no bloco novo nenhum try, assert.throws, assert.doesNotThrow, match, skip, todo nem ajudante, tipo ou
+  import novo. AC1 a AC3 conferidos letra a letra contra a story e por conta exata; na fronteira do AC3 (2000 = 50·40) o
+  módulo real devolve ok true e []. 28 execuções em cópia contra a suíte de 50 e a de 53 (1 controle, as 12 da story,
+  N3 e N4, 13 próprias): as 11 que a story manda matar estavam vivas antes (50/50) e morrem no AC indicado (V7, V8, N6
+  e P2 por recusa D4); N1 residual (D2), N3 e N4 só de relatório (D3), julgamentos do @po confirmados; das 13 próprias,
+  11 morrem, 1 é equivalente provada (ordem dos não carregados) e 1 fica viva mas só falha alto, por recusa, nunca
+  aprova em silêncio (TEST-RF32-01, info). lint 0, typecheck 0, npm test 1668/1668 com "Piso de cobertura: OK." e
+  cobertura igual à da base, check:migrations 0.
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-07T17:32:32Z'
+base: bfcc1eb
+head: d940438
+branch: 'local/b72 (worktree wt-b72, sobre o main e7370a4; sem push, sem PR)'
+commits_reviewed: >-
+  40e12c1 (story Draft), bfcc1eb (validação do @po, GO 9/10; só a story), f1fdee8 (os 3 testes, só o arquivo de
+  teste), d940438 (story do @dev, só a story). Nenhum commit de teste do @qa.
+story_status_transition: >-
+  [AUTO-DECISION] Status não alterado (Ready for Review): a missão limita o @qa, na story, à seção QA Results. Nenhum
+  AC, escopo, título ou checkbox editado. O orquestrador põe Done depois do merge.
+
+environment:
+  node: 'v22.23.5 local; Python 3 (só para a checagem de caracteres); web/node_modules do worktree por link simbólico na cópia, não alterado.'
+  comando_isolado: 'De web/ da cópia: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --test --test-reporter=tap tests/unit/coverage-floor.test.ts'
+  harness: >-
+    Script próprio do @qa, escrito do zero (as ferramentas do @dev em b72tools/ não foram usadas). Cópia git archive
+    HEAD (d940438) em qa-b72/copy, fora do repositório. qa-b72/harness.mjs troca um trecho que tem de aparecer uma vez
+    só no módulo, roda a suíte de 50 (test.50.ts = arquivo de bfcc1eb) e a de 53 (test.53.ts = arquivo da cabeça),
+    restaura módulo e teste depois de cada mutação e confere a restauração; no fim, cmp do módulo e do teste da cópia
+    com module.orig.mjs e test.53.ts (RESTORED_OK). O worktree nunca recebeu mutação.
+  evidencias: >-
+    /tmp/claude-0/s/414586641564/scratchpad/qa-b72/ (rascunho da sessão; não versionado): harness.mjs, mut.out e
+    mut.json (25 execuções), mut-extra.out e mut-partial.json (N3, N4, Q32-02b), probe/probe.mjs e probe.out (sonda
+    separadora do Q32-02), chars.py, gate-lint.out, gate-typecheck.out, gate-npm-test.out, gate-migrations.out,
+    gate-rc.out, gate-status-before.out e gate-status-after.out. Só dados sintéticos (caminhos src/lib/*.ts e números);
+    sem PII.
+
+diff_scope:
+  arquivos: >-
+    git diff --name-only bfcc1eb..HEAD: a story e web/tests/unit/coverage-floor.test.ts (mais este gate, no commit do
+    @qa). Contra e7370a4 (o main): os mesmos dois arquivos. git diff --stat bfcc1eb..HEAD -- web/scripts
+    web/tests/coverage-floor.json: vazio (também contra e7370a4). Cada commit do @dev toca um arquivo só (git show
+    --name-only).
+  teste: >-
+    numstat +24/-0. git diff -U0 mostra um hunk só, @@ -1121,0 +1122,24 @@, sem linha "-"; head -1121 da cabeça é
+    idêntico (cmp) ao arquivo de bfcc1eb. Contagens antes → depois: linhas 1121 → 1145; test( 50 → 53; assert. 182 →
+    188; node --test do arquivo 50/50 → 53/53. No bloco novo (linhas 1122 a 1145), grep de try, throws, doesNotThrow,
+    match, skip, todo e de function, const, let, type ou import na coluna 0: nada. Só os ajudantes existentes
+    (evaluateLcovText, record) e constantes locais dentro dos testes.
+  story: >-
+    numstat +72/-10. As 10 linhas removidas são o Status (Ready → Ready for Review) e as 9 caixas da lista de tarefas
+    (marcadas). ACs, escopo e título intactos.
+
+contas_exatas:
+  regra: 'Veredito exato do módulo (isBelowFloor): reprova se e só se hit·100 < piso·found; found = LF + linhas físicas dos não carregados (tenLines = 10 cada); recusa D4 se o exato reprova e o double value não fica abaixo do piso.'
+  AC1: 'a.ts 10/10, b.ts não carregado, piso 51: found 20; 1000 < 1020, abaixo; value 50 < 51, sem recusa; toFixed(2) "50.00" < 51 → "src/lib/**: linhasEscopoInteiro 50.00% abaixo do piso 51%". Igual ao literal do teste e da story.'
+  AC2: 'a.ts 10/10, b.ts e c.ts não carregados, piso 34: found 30; 1000 < 1020, abaixo; value 33.333… < 34; "33.33" < 34 → "src/lib/**: linhasEscopoInteiro 33.33% abaixo do piso 34%". Igual ao literal.'
+  AC3: 'a.ts 20/20, b.ts e c.ts não carregados, piso 50: found 40; 2000 < 2000 é falso, não reprova; value 50 e 50 < 50 falso, sem recusa. O módulo real devolve ok true e violations [] (o teste passa, 53/53; npm test 1668/1668): medida igual ao piso passa, como o AC afirma.'
+  comparacao: 'Entradas (árvore, lcov, piso), ok e a lista inteira de violations dos três testes iguais, letra a letra, aos AC1 a AC3 da story; os três chamam evaluateLcovText direto, sem capturar exceção, e comparam por assert.equal e assert.deepEqual (nenhum match).'
+
+mutations:
+  resumo: >-
+    28 execuções do @qa, cada uma contra a suíte de 50 e a de 53: 1 controle (módulo sem mudança: 50/50 e 53/53), as
+    12 da story (M-A, M-B, V1, V3, V4, V7, V8, N6, P1, P2, P3, N1), N3 e N4 (relatório, D3) e 13 próprias (Q32-01 a
+    Q32-12 e Q32-02b). As 11 da story que têm de morrer: vivas antes (50/50), mortas depois no AC indicado. 11 de 13
+    próprias mortas. Vivas na suíte de 53: N1 (residual D2), N3 e N4 (D3), Q32-04 (equivalente) e Q32-02 (TEST-RF32-01).
+  tabela: |
+    mutação | suíte de 50 | suíte de 53 | teste que mata
+    M-A     | 50/50 viva  | 51/53 | AC1, AC2
+    M-B     | 50/50 viva  | 52/53 | só AC2
+    V1      | 50/50 viva  | 52/53 | só AC2
+    V3      | 50/50 viva  | 52/53 | só AC2
+    V4      | 50/50 viva  | 51/53 | AC1, AC2
+    V7      | 50/50 viva  | 52/53 | só AC3, por recusa D4
+    V8      | 50/50 viva  | 52/53 | só AC3, por recusa D4
+    N6      | 50/50 viva  | 52/53 | só AC2, por recusa D4
+    P1      | 50/50 viva  | 52/53 | só AC2
+    P2      | 50/50 viva  | 52/53 | só AC3, por recusa D4
+    P3      | 50/50 viva  | 52/53 | só AC2
+    N1      | 50/50 viva  | 53/53 | nenhum (residual D2)
+    N3      | 50/50 viva  | 53/53 | nenhum (só relatório, D3)
+    N4      | 50/50 viva  | 53/53 | nenhum (só relatório, D3)
+    Q32-01  | 50/50 viva  | 52/53 | só AC3
+    Q32-02  | 50/50 viva  | 53/53 | nenhum (TEST-RF32-01, info)
+    Q32-02b | 37/50       | 40/53 | 13 testes da REL-FIX-020, 024 e 028 (já morta antes)
+    Q32-03  | 50/50 viva  | 52/53 | só AC2
+    Q32-04  | 50/50 viva  | 53/53 | nenhum (equivalente provada)
+    Q32-05  | 49/50       | 52/53 | AC3 antigo "exclusão registrada tira o arquivo do escopo" (já morta antes)
+    Q32-06  | 50/50 viva  | 52/53 | só AC2
+    Q32-07  | 50/50 viva  | 51/53 | AC1, AC2
+    Q32-08  | 49/50       | 51/53 | REL-FIX-028 AC3 e REL-FIX-032 AC3, por recusa D4 (já morta antes)
+    Q32-09  | 50/50 viva  | 52/53 | só AC2
+    Q32-10  | 48/50       | 49/53 | AC3 antigo (:130), REL-FIX-028 AC3, REL-FIX-032 AC1 e AC2 (já morta antes)
+    Q32-11  | 48/50       | 49/53 | AC3 antigo (:130), REL-FIX-028 AC3, REL-FIX-032 AC1 e AC2 (já morta antes)
+    Q32-12  | 50/50 viva  | 52/53 | só AC2
+  diffs_da_story: >-
+    Os da story e do Dev Agent Record, refeitos com diff próprio em coverage-floor.mjs: M-A e V4, P1, P2, P3, V7 e V8
+    trocam o par do veredito de linhasEscopoInteiro (sum.LF + notLoadedLines - notLoaded.length; - (notLoaded.length >
+    0 ? 1 : 0); - e + (notLoaded.length > 1 ? 1 : 0); Math.min(notLoadedLines, 10); + (notLoaded.length > 1 ?
+    notLoadedLines : 0); + notLoaded.slice(1).reduce(...)); V1 e V3 trocam a soma do veredito por slice(0, 1) e
+    slice(-1); M-B troca notLoaded.reduce por notLoaded.slice(0, 1).reduce (medida e veredito); N6 usa slice(0, 1) só na
+    medida; N1 usa Math.max(1, physicalLineCount(...)) na soma; N3 dobra total.notLoadedLines; N4 soma 1 a
+    counts.notLoadedLines. Números iguais aos do @po e do @dev, linha a linha.
+  proprias: >-
+    Q32-01 operador da comparação com o piso: com 2 ou mais não carregados, linhasEscopoInteiro reprova se !(value >
+    floor) (<= no double) em vez do exato. Q32-02 medida arredondada a 2 casas (Math.round(x·100)/100) só com
+    arquivo não carregado; Q32-02b o mesmo sem condição. Q32-03 medida truncada ao inteiro (Math.floor) só com
+    não carregado. Q32-04 ordem dos arquivos: notLoaded invertido (.reverse()). Q32-05 filtro de escopo: notLoaded
+    sobre sourceFiles com o glob do escopo, sem as exclusões. Q32-06 soma trocada por máximo (Math.max(acc, linhas))
+    só no veredito. Q32-07 teto de 9 linhas por arquivo só no veredito. Q32-08 piso de 11 linhas por arquivo só no
+    veredito. Q32-09 mensagem com a medida errada: com 2 ou mais não carregados, formatBelowFloor recebe a medida com
+    uma linha a menos. Q32-10 veredito com Math.max(sum.LF, notLoadedLines) no lugar da soma. Q32-11 filtro que tira o
+    último arquivo do escopo de notLoaded. Q32-12 hit com uma linha a mais com 2 ou mais não carregados.
+  equivalentes:
+    Q32-04: >-
+      notLoaded invertido só muda a ordem da lista. notLoadedLines é soma de inteiros pequenos (comutativa e exata);
+      measured, o par do veredito, violations (a ordem vem de SCOPE_METRICS e de inScope, não de notLoaded),
+      formatCoverageReport (não lê notLoaded) e o CLI (check-coverage-floor.mjs não lê notLoaded nem counts, grep)
+      ficam iguais. Só scopes[i].notLoaded muda de ordem, campo que nada consome. Equivalente em tudo que é
+      observável.
+  julgamento_n1_d2: >-
+    Confirmado. N1 conta 1 linha para arquivo vazio não carregado na soma que alimenta a medida e o veredito ao mesmo
+    tempo; found só cresce, então a medida só cai e o veredito só reprova a mais; medida e veredito usam o mesmo found,
+    então não cria recusa D4 nem aprova em silêncio. physicalLineCount('') = 0 é afirmado em :98; find web/src com
+    .ts ou .tsx vazio: 0 arquivos (refeito pelo @qa). Residual aceito, sem linha no plano.
+  julgamento_relatorio_d3: >-
+    Confirmado. N3 muda só total.linhasEscopoInteiro (linha "src/** (total, só relatório)" da tabela); N4 muda só
+    counts.notLoadedLines, que nem formatCoverageReport, nem o CLI, nem os testes leem. Nenhum dos dois toca ok,
+    violations ou o código de saída. Sem linha no plano (D3).
+  higiene: 'Módulo e teste da cópia restaurados depois de cada mutação e no fim (cmp com module.orig.mjs e test.53.ts: RESTORED_OK nas duas rodadas). git status --porcelain do worktree vazio antes e depois do gate local.'
+
+gates_run_by_qa:
+  lint: 'npm run lint (raiz do worktree, cabeça d940438): exit 0 (qa-b72/gate-lint.out).'
+  typecheck: 'npm run typecheck: exit 0 (qa-b72/gate-typecheck.out).'
+  test: >-
+    npm test: exit 0, tests 1668, pass 1668, fail 0, cancelled 0, skipped 0, todo 0; os 3 testes REL-FIX-032 ok.
+    src/lib/** 86/92, linhas 94.62% (piso 93), branches 94.07% (92), funções 94.62% (92); src/app/api/** 21/21,
+    linhas 93.92% (91), branches 91.65% (84), funções 95.12% (94). "Piso de cobertura: OK." (qa-b72/gate-npm-test.out).
+    Percentuais iguais aos da base medida pelo @sm e aos do Dev Agent Record; 1668 = 1665 + 3.
+  check_migrations: 'npm run check:migrations: exit 0, "Migration integrity PASS: 45 active file(s), SHA-256 raw bytes, 7 disclosed transition(s)." (qa-b72/gate-migrations.out).'
+  isolado: 'coverage-floor.test.ts na cópia: 50/50 (arquivo de bfcc1eb) e 53/53 (cabeça), controle do harness.'
+  caracteres: 'python3 -I qa-b72/chars.py no arquivo de teste, na story e neste gate: nenhum caractere de controle (inclusive tabulação e CR), de formato (Cf, inclusive U+200B a U+200F, U+202A a U+202E, U+2060 a U+2064, U+FEFF, U+00AD) ou espaço que não seja U+0020; nenhum espaço no fim de linha; quebra de linha final presente.'
+  git_status_final: 'Vazio antes e depois do gate local (qa-b72/gate-status-before.out e gate-status-after.out).'
+
+ac_trace:
+  AC1: 'ATENDIDO. REL-FIX-032 AC1 (coverage-floor.test.ts :1126-1131): a.ts 10/10, b.ts não carregado, piso 51; ok false e a lista inteira. Mata M-A, V4, Q32-07, Q32-10, Q32-11.'
+  AC2: 'ATENDIDO. REL-FIX-032 AC2 (:1133-1138): b.ts e c.ts não carregados, piso 34; ok false e a lista inteira. Mata M-A, M-B, V1, V3, V4, N6 (recusa D4), P1, P3, Q32-03, Q32-06, Q32-07, Q32-09, Q32-10, Q32-11, Q32-12.'
+  AC3: 'ATENDIDO. REL-FIX-032 AC3 (:1140-1145): a.ts 20/20, b.ts e c.ts não carregados, piso 50; ok true e []. Mata V7, V8, P2 e Q32-08 por recusa D4 (o teste não captura exceção) e Q32-01 por veredito.'
+  AC4: 'ATENDIDO. Refeito pelo @qa (mutations.tabela): M-A falha AC1 e AC2; M-B só AC2; V7 e V8 só AC3, por recusa D4; todas 50/50 antes e verde com o módulo original (controle 53/53). O Dev Agent Record traz pass/tests e o teste por mutação, e bate com a execução do @qa.'
+  AC5: 'ATENDIDO. diff -U0 só com linhas +, todas depois da 1121; os 50 testes de antes passam sem edição; nenhum skip ou todo.'
+  AC6: 'ATENDIDO. diff_scope: só o teste e a story; módulo, CLI e coverage-floor.json com diff vazio; nenhum ajudante, tipo ou import novo.'
+  AC7: 'ATENDIDO. test( 50 → 53, node --test do arquivo 53/53 com fail 0, assert. 182 → 188.'
+  AC8: 'ATENDIDO. lint 0, typecheck 0, npm test 1668/1668 com "Piso de cobertura: OK.". check:predeploy não rodado (recomendado, não exigido; not_executed).'
+  AC9: 'ATENDIDO. Só caminhos src/lib/*.ts e números; nenhum caractere invisível (gates_run_by_qa.caracteres); git status --porcelain vazio (mutações só em cópia).'
+
+issues:
+  - id: TEST-RF32-01
+    severity: info
+    category: tests
+    owner: '@qa'
+    blocking: false
+    status: accepted
+    description: >-
+      Mutação própria Q32-02 viva nas duas suítes (50/50 e 53/53): a medida de linhasEscopoInteiro arredondada a 2
+      casas (Math.round(x·100)/100) só quando há arquivo não carregado. Par separador com contagens pequenas, executado
+      (qa-b72/probe.out): a.ts LF 24990, LH 12499, b.ts de 10 linhas não carregado, piso 50; o código reprova com
+      "src/lib/**: linhasEscopoInteiro 49.996% abaixo do piso 50%" e o mutante lança a recusa D4 ("contagem do lcov
+      grande demais para comparar com exatidão"). Nunca aprova em silêncio: o veredito é sobre as contagens, e a
+      medida só decide a recusa (exceção, CI vermelho) e o texto. A mesma mutação sem a condição (Q32-02b) já morre em
+      13 testes da REL-FIX-020, 024 e 028; a condição "só com não carregado" é artificial.
+    recommendation: >-
+      Nenhuma ação; sem linha no plano (B-84 não aberta): falha alta, nunca silenciosa, e só com uma condição que
+      nenhuma simplificação plausível introduz. Se alguém mexer na medida do escopo com não carregados, um caso como o
+      da sonda (49.996% contra 50 com b.ts não carregado) a cobre.
+
+conditions:
+  - id: COND-RF32-01
+    status: open
+    texto: >-
+      CI do PR verde na cabeça mesclada, tentativa 1, sem repetição em teste tocado, com o job de testes ("Quality
+      Gates") mostrando "Piso de cobertura: OK.", as linhas src/lib/** (94.62%, 94.07%, 94.62%) e src/app/api/**
+      (93.92%, 91.65%, 95.12%) iguais às da base e os 3 testes REL-FIX-032 de coverage-floor.test.ts ok (o CI usa a
+      versão do Node de .github/workflows/ci.yml; aqui 22.23.5). A conferência é do orquestrador ou do @devops ao
+      abrir o PR. Se algum job falhar ou um teste tocado precisar de nova tentativa, o merge espera e o @qa reavalia.
+
+seven_checks:
+  1_requisitos: 'OK. AC1 a AC9 com teste ou execução (ac_trace); entradas e mensagens dos AC1 a AC3 iguais à story, letra a letra, e à conta exata.'
+  2_padroes: 'OK. Nome REL-FIX-032 ACn (TEST-RF28-01) (D4), comentário em português, só ajudantes existentes, regra comum dos ACs seguida (módulo chamado direto, ok e violations afirmados, assert.deepEqual).'
+  3_testes: 'OK. 53/53 no arquivo; as 11 mutações que a story manda matar morrem no AC indicado; 11 de 13 próprias mortas, 1 equivalente provada, 1 viva só com falha alta (TEST-RF32-01, info). Os três testes testam comportamento: chamam evaluateCoverage pela árvore sintética e comparam ok e violations, sem olhar a forma do código.'
+  4_regressoes: 'OK. Nenhuma linha existente editada; 50 testes antigos passam sem edição; npm test 1668/1668; cobertura igual à da base; código de produção sem diff.'
+  5_desempenho: 'OK. Os 3 testes novos montam árvore temporária de 2 ou 3 arquivos; 1,7 a 4,1 ms cada no npm test.'
+  6_seguranca: 'OK. Só teste unitário; sem rede, segredo, variável de ambiente, banco ou rota; dados sintéticos sem PII (invariante 7).'
+  7_documentacao: 'OK. File List, checkboxes, commits e Dev Agent Record batem com o diff e com a execução do @qa; desvios (comentário e nome do AC3) registrados pelo @dev e sem efeito no comportamento.'
+
+closure_proposals:
+  nota: >-
+    Textos para o orquestrador. O @qa NÃO editou o plano nem outros gates. Campos entre <> são do orquestrador depois
+    do PR ou do merge. A linha de plano tem 6 colunas (7 barras, nenhuma escapada). Sem linha nova (B-84 não aberta:
+    TEST-RF32-01 é info e aceito).
+  b_72_implementada: >-
+    | B-72 | **Implementada em 2026-12-07, aguardando CI do PR e merge** (story `REL-FIX-032`, GO 9/10 do `@po`; gate do
+    `@qa` PASS: 28 execuções em cópia contra a suíte de 50 e a de 53, as 11 mutações da story mortas no caso indicado,
+    11 de 13 próprias mortas, 1 equivalente provada e 1 viva que só falha alto, por recusa, nunca em silêncio
+    (TEST-RF32-01, info); `npm test` 1668/1668, piso de cobertura OK). Só testes: 3 testes novos no fim de
+    `coverage-floor.test.ts` (50 → 53, nenhuma linha existente editada); `coverage-floor.mjs`,
+    `check-coverage-floor.mjs` e `coverage-floor.json` intocados. Mortas agora, vivas antes (50/50): uma linha a menos
+    por arquivo não carregado só no veredito (o caso de 50.00% contra 51 e o de 33.33% contra 34 a derrubam), só o
+    primeiro arquivo não carregado contando (só o de 33.33% contra 34 a derruba) e as variantes "a partir do segundo
+    arquivo não carregado conta em dobro" só no veredito (mortas por recusa pelo caso a.ts 20/20 com dois não
+    carregados, medida exatamente no piso 50, que passa). Residual declarado na story: arquivo vazio não carregado
+    contado como 1 linha (só reprovaria a mais; não há `.ts` vazio em `web/src`). Fecha `TEST-RF28-01`. Origem: gate
+    da `REL-FIX-028`. Baixa prioridade | `@dev` `@qa` | B-69 | 0,05 d | Casos novos no fim de coverage-floor.test.ts:
+    a.ts 10/10 com b.ts de 10 linhas não carregado contra 51 reprova com "src/lib/**: linhasEscopoInteiro 50.00% abaixo
+    do piso 51%"; a.ts 10/10 com b.ts e c.ts não carregados contra 34 reprova com "src/lib/**: linhasEscopoInteiro
+    33.33% abaixo do piso 34%"; a.ts 20/20 com b.ts e c.ts não carregados contra 50 passa, sem capturar exceção; o
+    primeiro caso mata a de uma linha a menos, o segundo também a de só o primeiro arquivo, o terceiro a contagem em
+    dobro a partir do segundo arquivo; nenhum teste existente editado; lint, typecheck e test verdes |
+  b_72_concluida: >-
+    Depois do merge, trocar o começo por "**Concluída em <data do merge>** (story `REL-FIX-032` Done, GO 9/10 do
+    `@po`; mesclada pelo PR #<pr>, `<sha>`; CI do PR <run, cabeça, tentativa 1, jobs>, "Quality Gates" com <total do
+    CI> testes e "Piso de cobertura: OK."; gate do `@qa` PASS ...)" e manter o resto da linha.
+  closure_rel_fix_032:
+    arquivo: 'docs/qa/gates/REL-FIX-028-testes-do-piso-de-cobertura-que-faltam-depois-da-rel-fix-024.yml (bloco novo no fim, depois de post_merge)'
+    texto: |
+      closure_rel_fix_032:
+        data: '<data do merge>'
+        aplicado_por: 'orquestrador (@devops), depois do merge do PR #<pr> (<sha>), com o texto de closure_proposals do gate da REL-FIX-032 (escrito pelo @qa)'
+        gate: 'docs/qa/gates/REL-FIX-032-contagem-das-linhas-de-arquivo-nao-carregado-no-piso-de-cobertura.yml (PASS)'
+        fechados:
+          - id: TEST-RF28-01
+            status: closed
+            how: >-
+              REL-FIX-032 AC1, AC2 e AC3 (B-72): a.ts 10/10 com b.ts de 10 linhas não carregado contra 51 reprova com
+              "src/lib/**: linhasEscopoInteiro 50.00% abaixo do piso 51%"; a.ts 10/10 com b.ts e c.ts não carregados
+              contra 34 reprova com "33.33% abaixo do piso 34%"; a.ts 20/20 com b.ts e c.ts não carregados contra 50
+              passa (ok true, nenhuma violação), sem capturar exceção. Q28-09 (M-A, uma linha a menos por arquivo não
+              carregado só no veredito) morre no AC1 e no AC2; Q28-11 (M-B, só o primeiro arquivo não carregado conta)
+              morre no AC2; as vizinhas V1, V3, V4, N6, P1 e P3 morrem no AC2 (V4 também no AC1) e V7, V8 e P2
+              ("conta a mais com dois ou mais não carregados" só no veredito) morrem no AC3 por recusa; todas 50/50
+              antes, vermelho depois (refeito pelo @qa).
+        resta: >-
+          N1 (arquivo vazio não carregado contado como 1 linha) segue vivo como residual declarado (D2 da REL-FIX-032):
+          só reprovaria a mais, nunca aprova em silêncio; não há .ts ou .tsx vazio em web/src. N3 e N4 (linha "total,
+          só relatório" e counts.notLoadedLines) vivos e fora de veredito (D3). TEST-RF32-01 (info, aceito) no gate da
+          REL-FIX-032. INFO-RF28-01 e 02 e DOC-RF28-01 sem mudança.
+
+not_executed:
+  - 'CI do PR: sem push nem PR (COND-RF32-01).'
+  - 'npm test da base (bfcc1eb) na raiz: não rodado pelo @qa; 1665 é do @sm, coerente com 1668 - 3 e com o arquivo isolado 50 → 53, que o @qa rodou.'
+  - 'npm run check:predeploy, build e E2E: não rodados (story só de teste unitário; AC8 só recomenda o predeploy).'
+  - 'N5 (arquivo vazio fora de notLoaded): não rodada; equivalente no veredito pela story (soma 0), aceita por leitura.'
+  - 'Mutações contra a suíte inteira: só contra coverage-floor.test.ts (os outros testes não importam o módulo).'
+  - 'Varredura exaustiva de mutações da conta: só as 27 da tabela.'
+  - 'Outras versões do Node além de 22.23.5 (toFixed e String de número são do ECMAScript).'
+  - 'CodeRabbit: CLI só no WSL do dono, indisponível neste ambiente Linux. Diagnóstico SYNAPSE e checklist-runner anexados ao pedido: fora da missão de gate; não executados.'
+
+next_steps:
+  - '@devops: abrir o PR só da B-72 e conferir COND-RF32-01.'
+  - 'Orquestrador: linha B-72 com closure_proposals.b_72_implementada (e, depois do merge, b_72_concluida); colar closure_rel_fix_032.texto no fim do gate da REL-FIX-028 depois do merge.'

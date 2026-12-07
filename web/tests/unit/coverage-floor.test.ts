@@ -1119,3 +1119,27 @@ test('REL-FIX-028 reforço: arquivo com piso de funções menor que o de branche
     'src/lib/a.ts: funcoes 49.996% abaixo do piso 50%',
   ])
 })
+
+// REL-FIX-032 (B-72): contagem das linhas de arquivo não carregado no veredito (TEST-RF28-01).
+// Cada caso chama o módulo direto, sem capturar exceção (a recusa D4 derruba o teste), e
+// afirma ok e a lista inteira de violations.
+test('REL-FIX-032 AC1 (TEST-RF28-01): um arquivo não carregado de 10 linhas conta as 10 no veredito (50.00% contra 51)', () => {
+  const files = ['src/lib/a.ts', 'src/lib/b.ts']
+  const { result } = evaluateLcovText(record('src/lib/a.ts', { LF: 10, LH: 10 }), files, { linhasEscopoInteiro: 51 })
+  assert.equal(result.ok, false)
+  assert.deepEqual(result.violations, ['src/lib/**: linhasEscopoInteiro 50.00% abaixo do piso 51%'])
+})
+
+test('REL-FIX-032 AC2 (TEST-RF28-01): dois arquivos não carregados contam os dois no veredito (33.33% contra 34)', () => {
+  const files = ['src/lib/a.ts', 'src/lib/b.ts', 'src/lib/c.ts']
+  const { result } = evaluateLcovText(record('src/lib/a.ts', { LF: 10, LH: 10 }), files, { linhasEscopoInteiro: 34 })
+  assert.equal(result.ok, false)
+  assert.deepEqual(result.violations, ['src/lib/**: linhasEscopoInteiro 33.33% abaixo do piso 34%'])
+})
+
+test('REL-FIX-032 AC3 (TEST-RF28-01): dois arquivos não carregados com a medida exatamente no piso (50.00% contra 50) passam', () => {
+  const files = ['src/lib/a.ts', 'src/lib/b.ts', 'src/lib/c.ts']
+  const { result } = evaluateLcovText(record('src/lib/a.ts', { LF: 20, LH: 20 }), files, { linhasEscopoInteiro: 50 })
+  assert.equal(result.ok, true, result.violations.join('; '))
+  assert.deepEqual(result.violations, [])
+})

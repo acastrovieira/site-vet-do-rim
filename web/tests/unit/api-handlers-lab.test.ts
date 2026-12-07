@@ -930,7 +930,7 @@ test('POST exames-manuais [ACHADO-2, LAB-FIX-003 AC10]: falha ao ler o tutor →
   const text = await response.text()
   assert.deepEqual(JSON.parse(text), {
     ok: false,
-    error: 'Não foi possível consultar o cadastro do tutor. Nada foi salvo: tente salvar de novo.',
+    error: 'Não foi possível consultar o cadastro do tutor. Nada foi salvo nesta tentativa: tente salvar de novo.',
     code: 'LOOKUP_FAILED',
   })
   assertNoInternalDetail(text)

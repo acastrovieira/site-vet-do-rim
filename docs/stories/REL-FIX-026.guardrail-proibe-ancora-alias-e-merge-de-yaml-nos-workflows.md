@@ -1,6 +1,6 @@
 # REL-FIX-026 — Guardrail novo: nenhuma âncora, alias nem chave de merge de YAML em `.github/workflows/*.yml` (B-52, TEST-RF16-01, burla A9)
 
-**Status:** Ready (2026-12-07; validada pelo `@po`, GO 8/10; ver "Validação do `@po`" e "Decisões do `@po`", que **valem sobre** o rascunho do `@sm` onde divergirem)
+**Status:** Ready for Review (2026-12-07; implementada pelo `@dev`, aguardando o gate do `@qa`; validada pelo `@po`, GO 8/10; ver "Validação do `@po`" e "Decisões do `@po`", que **valem sobre** o rascunho do `@sm` onde divergirem)
 **Tipo:** endurecimento de guardrail de CI (SDC) · **Data:** 2026-12-07
 **Origem:** item **B-52** de `docs/plano-conclusao-2026-12.md:112` (achado TEST-RF16-01, low, do gate `docs/qa/gates/REL-FIX-016-guardrail-do-upload-do-rastro-conta-o-passo-nas-duas-formas-de-escrever.yml`: burla **A9** em `:194-197`, recomendação em `:334-346`). Critério do plano: "A9 do gate da `REL-FIX-016` morre com a mensagem nova; nenhum falso positivo nos workflows de hoje (`&&`, `*.json` e globs em `run:` e `path:` não contam); mutações anteriores do arquivo continuam mortas; lint, typecheck e test verdes". Reforço vindo do gate da `REL-FIX-025`: `closure_proposals.nota_b_52` (`docs/qa/gates/REL-FIX-025-guardrail-ac22-falha-fechado-em-toda-grafia-da-chave-uses.yml:349-353`) e a nota da B-52 na story `REL-FIX-025` ("Fronteira com a B-52" e "Texto proposto para o plano").
 **Dependência:** **B-51 (`REL-FIX-025`), ainda não mesclada** (branch `local/b51`, cabeça `dd963c1`, gate PASS na iteração 2). Esta story foi escrita em cima dela porque edita o **mesmo arquivo** e reaproveita três coisas dela: `withUsesSource` e `CI_LINES` (`web/tests/unit/guardrails/ci-workflows.test.ts:928-929`) e o padrão "`ci.yml` real + fonte sintética, em memória". Será rebaseada depois do merge da B-51. O plano lista só a B-33 como dependência; a B-51 passa a ser a segunda (divergência 6, abaixo).
@@ -331,9 +331,9 @@ Ensaiados pelo `@po` em memória sobre a regra decidida (`po-b52/bin/mutants.mjs
 ## Tarefas
 
 - [x] 1. `@po` valida a story e decide D1 a D8 (GO 8/10, 2026-12-07).
-- [ ] 2. `@dev` (TDD, AC1): registrar as contagens de antes (AC8); escrever a tabela `YAML_REF_SOURCES` e os testes do AC4 a AC7 contra o esqueleto que não acusa nada; rodar e registrar o vermelho, **sem tocar workflow**; incluir as 12 fontes do `@po` (A39 a A47, C22, C23, FP7) com os escapes escritos como escape.
-- [ ] 3. `@dev`: implementar `yamlRefProblems` (AC2), `YAML_REF_FIX` e `assertYamlRefs` (AC6) e o teste do AC3 sobre os arquivos reais.
-- [ ] 4. `@dev`: comentário de limites (AC9); comandos do AC10; `git diff --name-only` (AC11); contagens de depois (AC8); File List e Dev Agent Record.
+- [x] 2. `@dev` (TDD, AC1): registrar as contagens de antes (AC8); escrever a tabela `YAML_REF_SOURCES` e os testes do AC4 a AC7 contra o esqueleto que não acusa nada; rodar e registrar o vermelho, **sem tocar workflow**; incluir as 12 fontes do `@po` (A39 a A47, C22, C23, FP7) com os escapes escritos como escape.
+- [x] 3. `@dev`: implementar `yamlRefProblems` (AC2), `YAML_REF_FIX` e `assertYamlRefs` (AC6) e o teste do AC3 sobre os arquivos reais.
+- [x] 4. `@dev`: comentário de limites (AC9); comandos do AC10; `git diff --name-only` (AC11); contagens de depois (AC8); File List e Dev Agent Record.
 - [ ] 5. `@qa`: camada A (cópias desfeitas) e mutantes X1 a X24; gate em `docs/qa/gates/REL-FIX-026-*.yml`.
 - [ ] 6. Orquestrador: rebase sobre a B-51 mesclada, PR, CI, fecho no gate da `REL-FIX-016` e no plano (AC12).
 
@@ -500,9 +500,103 @@ Para o orquestrador aplicar em `docs/plano-conclusao-2026-12.md` no fecho (AC12)
 
 **Nenhuma linha B-71.**
 
+## Dev Agent Record
+
+Dex (`@dev`), 2026-12-07, worktree `local/b52` (base `56662de`), Node 22.23.5, modo YOLO. Evidências fora do repositório, em `/tmp/claude-0/s/414586641564/scratchpad/dev-b52/`: `vermelho.txt`, `verde.txt`, `bin/prova-copia.mjs` e `prova-copia-saida.txt`, `bin/mutantes.mjs` e `mutantes-saida*.txt`, `bin/x19-camada-a.mjs` e `x19-saida.txt`, `npm-test.txt`, cópia `tree/` (`git archive HEAD`).
+
+### Commits
+
+| Hash | Mensagem |
+|---|---|
+| `e4de36b` | `test(ci): autoteste do detector de âncora, alias e merge de YAML [B-52]` (vermelho) |
+| `327388d` | `test(ci): guardrail proíbe âncora, alias e merge de YAML nos workflows [B-52]` (verde) |
+| `95155a8` | `test(ci): fontes de reforço do detector de âncora, alias e merge [B-52]` (mutantes vivos) |
+| (este) | `docs(story): REL-FIX-026 implementada, aguardando gate do @qa [B-52]` |
+
+### Contagens (AC8; `web/tests/unit/guardrails/ci-workflows.test.ts`)
+
+| | Antes (`56662de`) | Depois (`95155a8`) |
+|---|---|---|
+| Testes executados no arquivo | 138 (138 verdes) | **234** (234 verdes) |
+| Chamadas `test(` (sem o `.test(` de regex) | 39 | **44** |
+| Ocorrências de `assert.` | 150 (em 147 linhas) | **174** (em 169 linhas) |
+
+Linhas removidas no diff contra a base: **3**, todas do comentário de limites (a frase do item (ii) e a última frase do item (vii), AC9). O `AC22` de `:85-92`, `usesProblems`, `USES_FORM`, `USES_FIX`, `USES_SOURCES` e os testes da B-51 ficam idênticos; o código novo vem todo depois do bloco da B-51.
+
+### Vermelho e verde (AC1)
+
+Comando (em `web/`): `node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --test tests/unit/guardrails/ci-workflows.test.ts`.
+
+- **Vermelho** (`e4de36b`, esqueleto `return []` e `YAML_REF_FIX` vazio): 228 testes, **163 verdes, 65 vermelhos** = as **54 fontes B**, as **6 FP** e os **5 testes de mensagem** do AC6 (A1, A2, A3, A22, A37). Verdes: os 138 antigos, o teste do AC3 sobre os workflows reais, o `ci.yml` real sem acréscimo e os **23 controles C**. Saída: `dev-b52/vermelho.txt`.
+- **Verde** (`327388d`): 228/228. Com o reforço (`95155a8`): **234/234**.
+
+### Implementação (AC2, AC3, AC6, AC9)
+
+- `yamlRefProblems(file, source)`: a regra decidida pelo `@po`, sem mudança de sentido; constantes com prefixo `YAML_` (`YAML_WS`, `YAML_NODE_START`, `YAML_AFTER_BLOCK`, `YAML_AFTER_FLOW`, `YAML_AFTER_KEY`, `YAML_AFTER_TAG`, `YAML_NODE`, `YAML_NAME`, `YAML_REF`, `YAML_MERGE`) porque o arquivo já tem `W` e `R` da B-51; `exempt` virou `exemptCaseLabel`. Divide só por `\n`, não pula nenhuma linha; os escapes `\r`, `\u0085`, `\u2028` e `\u2029` estão escritos como escape dentro do `String.raw`. Tipo próprio `YamlRefProblem`; nenhum import novo (`guardrails-sem-import.test.ts`: 3/3).
+- `YAML_REF_FIX`: o texto do AC6, letra a letra (conferido por script contra a story). `assertYamlRefs`: uma asserção, uma linha `.github/workflows/<arquivo>:<linha>: <texto>` por problema e depois o conserto.
+- Teste `AC22 (REL-FIX-026): nenhum workflow usa âncora, alias nem chave de merge de YAML` sobre todo `workflowFiles`: 0 problemas. Sem a exceção do `*)` (mutante X23), acusa **só** `ci.yml:550` (conferido).
+- Comentário de limites: item (ii) reescrito, última frase do item (vii) trocada e item (ix) novo (AC9).
+
+### Prova em cópia (camada A; `dev-b52/prova-copia-saida.txt`)
+
+Cópia `git archive HEAD` fora da árvore; cada caso edita a cópia, roda o arquivo inteiro e restaura (`diff -r` da cópia contra `.github/` do worktree: igual no fim).
+
+| Caso | Resultado | Linhas acusadas |
+|---|---|---|
+| base, sem edição (os 5 workflows reais) | **234/234** | nenhuma |
+| A1 + A2 no fim do `ci.yml` | reprova (144/234; cai o AC3 e, em cascata, os autotestes que leem o `ci.yml`) | `ci.yml:700`, `:702` |
+| A2 no fim do `deploy-edge-function.yml` | reprova (233/234, só o AC3) | `deploy-edge-function.yml:162` |
+| A9 real (passo ancorado no fim do `build`, `- *extra` no fim do `e2e-public`) | reprova (144/234) | `ci.yml:152`, `:383` |
+| A9-nbsp real | reprova (144/234) | `ci.yml:152`, `:383` |
+| A9-tag-parentese real | reprova (144/234) | `ci.yml:152` (o `*)` isento não é acusado; a cláusula `&)` pega a âncora) |
+| A9, A9-nbsp e A9-tag-parentese no fim do `staging.yml` | reprovam (233/234 cada, só o AC3) | `staging.yml:139` (e `:146` nas duas primeiras) |
+| A9, A9-nbsp e A9-tag-parentese no fim do `deploy-edge-function.yml` | reprovam (233/234 cada, só o AC3) | `deploy-edge-function.yml:162` (e `:169` nas duas primeiras) |
+| C18 (controle) no fim do `ci.yml` | **234/234** | nenhuma |
+
+Em todos os casos reprovados a mensagem traz `Conserto: escreva o trecho por extenso` e `abra uma story que crie a exceção`.
+
+### Mutantes (um por vez, na cópia; `dev-b52/mutantes-saida*.txt`)
+
+Cada mutante troca um trecho exato do arquivo de teste da cópia (o script exige uma ocorrência só), roda o arquivo inteiro (menos de 1 s por execução; nada travou) e restaura.
+
+- **X1 a X24 da story** (X18 em 5 variantes: sem número da linha, sem `Conserto`, sem a frase de `<<:`, sem aparar a 120, sem a frase da exceção): **todos mortos**, exceto **X19**, como a story prevê. X14 foi implementado como recorte de `run: |`/`run: >` por recuo (o cabeçalho estrito da alternativa A): morto por A25, FP2, FP3, FP4, FP6 e FP7. X17 morto por todas as fontes de uma linha (AC4).
+- **X19** (AC3 lê só o `ci.yml`): vivo em memória (os workflows reais estão limpos). Na camada A (`bin/x19-camada-a.mjs`): A2 no fim do `deploy-edge-function.yml` dá 233/234 com o detector original e **234/234** com X19, isto é, só a camada A o pega (como o M18 da B-51).
+- **Próprios (D1 a D18):** D1 (split também em CR), D2 (sem aparar as pontas), D3 (corte a 200), D5 (sem `? `), D7 (sem vírgula), D8 (só alias), D9 (exceção não aplicada), D10 (`:` colado exige espaço), D11 (começo de linha sem recuo), D12 (linha +2) e D15 (sem U+0085): **mortos na primeira rodada**. **Vivos na primeira rodada:** D4 (`<<:` sem espaço antes do `:`), D6 (exceção do `*)` sem o "fim de linha"), D13 (problemas juntados por espaço na mensagem), D14 (exceção aceita recuo com tabulação), D16 (sem U+2029), D17 (sem a posição depois de `!<…>`), D18 (só o primeiro problema por arquivo). **Reforço em commit separado** (`95155a8`): fontes A3e, FP1b, A48, A20c e A7b e um teste do AC6 com duas linhas acusadas (A1 + A2). Na segunda rodada, **todos os 18 próprios mortos**. Total: 45 mutantes mortos, 1 vivo em memória (X19, morto só na camada A), nenhum equivalente.
+
+### Gate local (da raiz do worktree)
+
+- `npm run lint`: verde. `npm run typecheck`: verde.
+- `npm test`: **1453 testes, 1453 verdes**, 0 pulados, 0 `todo`; cobertura `src/lib/**` 94,11% linhas, 93,36% branches, 94,13% funções; `src/app/api/**` 92,10% linhas, 86,83% branches, 95,12% funções; **"Piso de cobertura: OK."** Os 96 testes novos desta story entram no total (1357 antes é inferido, não medido na base).
+- `npm run check:migrations`: PASS (45 arquivos ativos).
+- `git diff --name-only 56662de` antes do commit da story: só `web/tests/unit/guardrails/ci-workflows.test.ts`. Nada em `.github/`.
+
+### Desvios em relação à story
+
+1. **Fontes e teste a mais** (reforço de mutantes vivos, como na B-51): A3e (`<<  : { name: Outro }`), FP1b (`*)` sozinho, controle da D2 (a), "seguido de espaço ou fim"), A48 (`\t*) x`: a exceção vale só com recuo de espaços), A20c (U+2029 no meio da linha), A7b (âncora depois de `!<tag:yaml.org,2002:map>`) e o teste do AC6 com duas linhas. A tabela tem **88 fontes** (58 B, 24 C, 6 FP). A tabela da story (83) foi transcrita sem mudança.
+2. **Commits refeitos antes da entrega.** A primeira versão dos commits (`4a2e1ea`, `7f894f4`, nunca enviados) tinha U+2028, U+2029, NBSP, U+3000 e U+FEFF **literais** no arquivo (a ferramenta de edição converteu os escapes). Refiz os dois commits com os escapes escritos como escape (`\u2028` etc.), repeti vermelho e verde (mesmos números) e confiro: **0** caracteres invisíveis literais no arquivo.
+3. Nomes das constantes com prefixo `YAML_` e `exemptCaseLabel` no lugar de `exempt` (colisão com `W` e `R` da B-51); a regra é a do protótipo decidido.
+4. Estimativa (D8): não medida.
+
+### Não conferido
+
+- O que o GitHub Actions aceita (âncora, alias, `<<`, tag, tabulação, nomes com espaço Unicode ou `)`, CR, U+0085, U+2028 ou U+2029 no meio da linha) e qual analisador ele usa; nada disso rodou no CI. A regra não depende da resposta.
+- O que os analisadores (`yaml` 2.9.0, PyYAML) leem nas 5 fontes de reforço: não rodei; elas fixam a regra decidida, não uma burla medida.
+- CI do PR (AC12), rebase sobre a B-51 mesclada e o gate do `@qa` (camada A e mutantes refeitos por ele).
+- Arquivo de workflow em CRLF (não rodei).
+- Total do `npm test` na base `56662de` (não rodei; 1357 é inferido).
+- CodeRabbit (só no WSL do dono) e o diagnóstico do SYNAPSE: não rodei.
+
+## File List
+
+| Arquivo | Mudança |
+|---|---|
+| `web/tests/unit/guardrails/ci-workflows.test.ts` | `yamlRefProblems`, `YAML_REF_FIX`, `assertYamlRefs`, teste do AC3, `YAML_REF_SOURCES` (88 fontes) e autoteste (AC4 a AC7), testes da mensagem (AC6), itens (ii), (vii) e (ix) do comentário de limites (AC9) |
+| `docs/stories/REL-FIX-026.guardrail-proibe-ancora-alias-e-merge-de-yaml-nos-workflows.md` | status, tarefas, Dev Agent Record, File List, Change Log |
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |
 |---|---|---|---|
 | 2026-12-07 | 0.1 | Story criada a partir do item B-52 do plano e do TEST-RF16-01, em cima da `local/b51` (`dd963c1`). Medidos: 28 linhas com `&` ou `*` nos 5 workflows (0 de YAML), A9 e 17 variantes passando 138/138, 71 fontes sintéticas, 19 mutantes. Status Draft. | `@sm` |
 | 2026-12-07 | 0.2.0 | Validated GO (8/10) — Status: Draft → Ready. Ataque ao desenho: três burlas na regra do `@sm` (nome com espaço Unicode, âncora `)` depois de tag com o `*)` isento, `:` colado depois de `]`/`}`) fechadas na D1 e na D2; 12 fontes novas (83 no total), mutantes X20 a X24; D1 a D8 decididas; pergunta ao dono (D3); texto proposto para o plano (B-52 e B-70, sem B-71). | `@po` |
+| 2026-12-07 | 0.3.0 | Implementada pelo `@dev` (TDD): vermelho 163/228 (65 vermelhos: 54 B, 6 FP, 5 AC6), verde 228/228, reforço 234/234; prova em cópia (A9, A9-nbsp, A9-tag-parentese no `ci.yml`, no `staging.yml` e no `deploy-edge-function.yml`); X1 a X24 mortos (X19 só na camada A) e 18 mutantes próprios mortos (7 depois do reforço); gate local verde (1453/1453, piso OK). Status: Ready → Ready for Review. | `@dev` |

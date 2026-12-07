@@ -1,0 +1,281 @@
+# REL-FIX-018 — Falha do storage no `results-local` vira 503 (e não "PDF não confirmado", 409 `PDF_NOT_FOUND`)
+
+**Status:** Draft
+**Tipo:** correção de confiabilidade (SDC) · **Data:** 2026-12-07 · **Validação:** pendente (`@po`)
+**Origem:** item **B-39** de `docs/plano-conclusao-2026-12.md:99` ("`results-local`: falha do storage vira 409 `PDF_NOT_FOUND` ... sem log (`web/src/app/api/laudos/[id]/results-local/route.ts`, condição `storageError || !objects…`). Separar a falha do storage (503 com log só do código, nada gravado) do objeto ausente (409 inalterado), mesmo padrão da `REL-FIX-011`"; critério do plano: "Teste que falha antes e passa depois com erro do storage; objeto ausente segue 409 com o mesmo corpo; `lint`, `typecheck` e `test` verdes"). Nasceu da decisão **D3** da `REL-FIX-011` (`docs/stories/REL-FIX-011.falha-do-banco-ao-ler-o-pet-vira-503-na-exportacao-e-no-results-local.md:169` e `:248`), que deixou a linha 4 da tabela de leituras (`:54`) fora para não crescer.
+**Executor:** @dev · **Gate:** @qa · **Estimativa:** P, 0,25 dia (a do plano). Sem banco, sem migration, sem E2E, sem mudança de tela.
+**Dependência:** `REL-FIX-011` (Done, está no `main`; é o padrão a seguir). Árvore do levantamento: `origin/main` em `33929ce`. **Fora desta story:** a **B-40** (acentos e textos da mesma rota e da tela); ver "Fora de escopo" e D7.
+
+## Problema
+
+### Em linguagem simples
+
+Antes de gravar os valores conferidos de um laudo, o sistema pergunta ao armazenamento de arquivos (o "storage", onde o PDF fica guardado) se o PDF daquele laudo realmente está lá. Há três respostas possíveis, e hoje duas delas são tratadas como se fossem a mesma:
+
+1. **O arquivo está lá.** Segue e grava.
+2. **O arquivo não está lá** (nunca chegou, ou foi removido). O sistema diz "o PDF ainda não foi confirmado no armazenamento". Está certo: a pessoa precisa reenviar o PDF.
+3. **O sistema não conseguiu perguntar** (o armazenamento ficou indisponível ou devolveu um erro). Hoje o sistema diz exatamente a mesma frase do caso 2, e **não registra nada** no log.
+
+Para a médica veterinária isso importa porque a ação certa é oposta: no caso 2 ela precisa **reenviar o PDF**; no caso 3 o PDF provavelmente está lá e basta **tentar salvar de novo em instantes**, sem refazer o envio. Com a mensagem atual ela pode reenviar um arquivo que já está guardado (trabalho perdido, e a dúvida "enviei ou não?" sobre um laudo clínico) ou desistir de um laudo que estava bem. E, sem log, quem cuida do sistema não vê que o armazenamento está falhando: o incidente fica invisível, contado como "arquivo ausente".
+
+Mesma classe do defeito da `REL-FIX-011` (falha de consulta que vira resposta enganosa); lá era o banco lendo o pet, aqui é o storage conferindo o PDF.
+
+### No código (conferido por leitura em `33929ce`)
+
+`web/src/app/api/laudos/[id]/results-local/route.ts:145-153`:
+
+```
+const { data: objects, error: storageError } = await service.storage
+  .from('laudos')
+  .list(folder, { limit: 2, search: 'original.pdf' })
+if (storageError || !objects?.some((object) => object.name === 'original.pdf')) {
+  return privateApiJson(
+    { ok: false, error: 'O PDF ainda nao foi confirmado no armazenamento', code: 'PDF_NOT_FOUND' },
+    { status: 409 },
+  )
+}
+```
+
+`storageError` e "objeto ausente" caem no mesmo 409, no mesmo corpo, sem `console.error`.
+
+Ordem da rota, na ordem em que as coisas acontecem (todos os números de linha conferidos em `33929ce`; o plano e a `REL-FIX-011` citam `:142-150`, hoje deslocado para `:145-153`):
+
+| Passo | `route.ts` | Observação |
+|---|---|---|
+| id é UUID | `:44` | 400 `VALIDATION` |
+| sessão, papel, membership, clínica ativa | `:46-48` (`authorizeClinicalRoute`) | antes de qualquer cliente de serviço |
+| CSRF (mesma origem) | `:50` | |
+| cota de extração (`consumeClinicalRateLimit`, cliente da sessão) | `:52-64` | 429 / 503 `RATE_LIMIT_UNAVAILABLE`; **o contador é consumido a cada tentativa**, inclusive as que acabam em 503 (ver Riscos) |
+| corpo, chave de idempotência, payload | `:66-68` | |
+| laudo (`laudos_pdf`, cliente da sessão) | `:70-79` | falha: 503 `LOOKUP_FAILED` com log do código |
+| laudo da clínica, autor ou `clinic_admin`, estado | `:80-93` | 404, 403, 409 `STATE_CONFLICT`; `pendente` e `concluido` seguem |
+| path canônico | `:95-105` | 409 `PATH_MISMATCH` com evento de segurança |
+| pet | `:107-124` | falha: 503 `LOOKUP_FAILED` (`REL-FIX-011`); ausente: 404 |
+| tutor | `:126-141` | falha: 503 `LOOKUP_FAILED` (`LAB-FIX-003`) |
+| **cliente de serviço** | `:143` | primeiro uso do service role (invariante 3: só depois de autorizar) |
+| **consulta ao storage** | `:144-147` | `list(folder, { limit: 2, search: 'original.pdf' })` |
+| **condição `storageError \|\| !objects…` e 409** | `:148-153` | o defeito |
+| montagem do resultado | `:155-162` | |
+| RPC `save_local_laudo_result` (única escrita) | `:164-177` | uma transação, idempotente pela chave do cliente |
+
+Há **gravação antes** da condição? Não: antes de `:148` só há leituras com o cliente da sessão, o contador de cota (`:52`) e a criação do cliente de serviço (`:143`). Há gravação **depois**? Só a RPC (`:164`), que fica depois do retorno do 409/503. Logo "nada foi gravado" é verdade nos dois casos, e o ponto do 503 (`:148`) é seguro para a mensagem "nada foi salvo nesta tentativa".
+
+### Reprodução por execução (2026-12-07, árvore `33929ce`)
+
+Teste descartável fora do repositório (`/tmp/claude-0/s/414586641564/scratchpad/sm-b39/probe.test.ts`, saída em `probe.out`), importando a rota real e o harness de `web/tests/unit/support/` (fake de banco e de storage; `serviceStorage` escolhe a resposta de `list`). Comando, da pasta `web/`: `node --experimental-strip-types --test <caminho do probe>`; 5 casos, 5 passaram (o probe só mede). Dados sintéticos do harness.
+
+| Resposta do storage (`list`) | Status | Corpo | Chamadas ao storage | RPC de serviço | Linhas de log |
+|---|---|---|---|---|---|
+| `data: []`, sem erro (objeto ausente) | **409** | `{"ok":false,"error":"O PDF ainda nao foi confirmado no armazenamento","code":"PDF_NOT_FOUND"}` | 1 | 0 | 0 |
+| `data: [{ name: 'outro.pdf' }]`, sem erro (outro nome) | **409** | o mesmo | 1 | 0 | 0 |
+| `error` de API do storage (`name: 'StorageApiError'`, `status: 500`, `statusCode: '500'`) | **409** | **o mesmo** | 1 | 0 | **0** |
+| `error` sem `statusCode` (`name: 'StorageUnknownError'`, queda de rede) | **409** | **o mesmo** | 1 | 0 | **0** |
+| `data: [{ name: 'original.pdf' }]` (controle) | 200 | `ok: true`, `disposition: 'saved'` | 1 | 1 | 0 |
+
+Resposta à pergunta do plano: **sim**, hoje, com erro do storage, a rota devolve o mesmo 409 `PDF_NOT_FOUND`, sem log e sem gravar nada, byte a byte igual ao objeto ausente.
+
+### O que o erro do storage traz (importante para o log)
+
+O erro de `list` **não tem `code`**. Em `@supabase/storage-js` 2.105.4 (`web/node_modules/@supabase/storage-js/dist/index.d.mts:14-25` e `:37-40`), `StorageError` expõe `name`, `message`, `status` (número) e `statusCode` (texto); `StorageApiError` os preenche, e uma queda de rede vira `StorageUnknownError` com `status` e `statusCode` provavelmente `undefined` (o último ponto é **por leitura da tipagem, não executado contra o storage real**). A `message` pode conter texto do servidor e **não pode ser logada**. O padrão da `REL-FIX-011` (`{ code: petError.code || 'UNKNOWN' }`, `route.ts:116`) vem de erro do PostgREST, que tem `code`; para o storage o "código" é o `statusCode`. Precedente de log de falha de storage na base: `abandon/route.ts:96-98` loga `{ name: removeError.name }`. Não existe helper de log reutilizável: cada rota escreve seu `console.error` (`results-local/route.ts:77`, `:116`, `:136`, `:174`); `safeErrorSummary` (`web/src/lib/api-validation.ts:232-235`) só devolve o `name` de um `Error` capturado (uso no `catch` final, `:191`). Ver D3.
+
+### O que a tela faz (por leitura; não executado em navegador)
+
+O único chamador de `results-local` é `web/src/components/lab/LocalExtractionReview.tsx` (montado em `LaudoUploader.tsx:726-738`), com `fetch` direto dentro de `createIdempotentSubmitter` (`:151-158`):
+
+- Se `!response.ok || !body?.ok || !body.data`, lança `Error(body?.error ?? 'Não foi possível salvar os valores revisados.')` (`:160-162`); o `catch` faz `setPhase('review')` e `setError(mensagem)` (`:165-167`). A tela mostra o texto `error` do servidor para **qualquer status** (alerta amarelo, `:231-236`); hoje o 409 e o 503 passam pelo mesmo caminho, só muda o texto.
+- O rascunho (`draft`), a seleção e a confirmação (`confirmed`) **não são zerados** nesse `catch`; `canSaveLocalReview` (`local-review.ts:61-68`) volta a liberar o botão "Salvar valores conferidos e gerar tabela" (`:308-312`). A pessoa pode tentar de novo sem refazer a revisão.
+- O submissor **mantém a chave de idempotência depois de falha** (`lab-submission.ts:73-81`; provado por `frontend-safety.test.ts:1137-1175`, que usa o 503 `LOOKUP_FAILED` do lançamento manual com o mesmo submissor). O reenvio é seguro: a RPC é idempotente pela chave (`results-local/route.ts:164-170`).
+- Por isso o 503 novo **não precisa de mudança de tela**: a mensagem do servidor aparece onde hoje aparece o 409, e a pessoa pode tentar de novo. O que a tela não faz hoje (e fica fora): diferenciar "reenviar o PDF" de "tentar de novo" por ação; quem diferencia é o **texto** da mensagem.
+- Não conferido: se o botão de reenviar o PDF (em `LaudoUploader`) fica disponível depois de um 409 de `results-local` com `laudoId` já definido (`LaudoUploader.tsx:726-738` monta o revisor com `laudoId`; o fluxo de nova reserva não foi lido nesta redação).
+
+### Testes existentes da rota (`web/tests/unit/api-handlers-laudos.test.ts`)
+
+- `:699-714` ("PDF ausente ou storage com erro → 409 PDF_NOT_FOUND sem gravar") **funde os dois casos**: três respostas de `list` (lista vazia; `outro.pdf`; `error` com `name: 'StorageApiError'` e `message` com a sentinela) e a mesma asserção (409, `code === 'PDF_NOT_FOUND'`, `assertNoInternalDetail`, `rpcCalls() == []`). Não afirma ausência de log nem o corpo inteiro. O terceiro caso passa a contradizer o contrato novo e **precisa ser reescrito** (sai deste teste e vira o teste do 503).
+- `:643-671` caminho feliz: afirma exatamente 1 chamada `list` com `[folder, { limit: 2, search: 'original.pdf' }]` e 1 RPC; passa sem edição.
+- `:673-697` (outra clínica, não autor, estado, path) usa `assertNothingWritten` e prova que o storage não é tocado antes da autorização; passa sem edição.
+- `:716-744` (falha do laudo, erros da RPC), `:746-764` e `:772-814` (tutor e pet, `REL-FIX-011`, com `logs` exatos): modelo do formato do teste novo; passam sem edição.
+- O que o harness permite simular (`web/tests/unit/support/route-test-harness.ts:188`, `:226-229`; `fake-supabase.ts:18-19`, `:136-142`): `serviceStorage(bucket, method, args)` devolve `{ data, error }` para `list` e `remove`; sem `serviceStorage` configurado o `list` **lança** (falha fechado). `FakeError` (`fake-supabase.ts:12`) é `{ code?, message?, details?, hint?, name? }`: **não tem `status` nem `statusCode`**. Para simular o erro real do storage o `@dev` estende o tipo (campo opcional) em `fake-supabase.ts` ou usa asserção de tipo no teste (ver File List). `assertNothingWritten` (`:257-262`) **não serve** aqui: ele exige zero cliente de serviço e zero chamada ao storage, e neste caso os dois acontecem; o teste afirma, explicitamente, zero RPC e exatamente uma chamada `list`.
+- `logs` e `assertLogsClean` (`route-test-harness.ts:132`, `:306-311`) já capturam `console.*` e a ausência de sentinela e de valores sintéticos.
+- Outros arquivos que citam a rota (`guardrails/rotas-e-autorizacao.test.ts:72`, `:620-640`; `guardrails/csp-e-headers.test.ts:268`; `sql-e-migrations.test.ts:48`; `scripts-workflows-e2e.test.ts:512`; `e2e/api-security.spec.ts:11`) olham fonte, cabeçalhos e 401; o `@dev` roda a suíte inteira para confirmar que nenhum quebra com o texto novo. O literal `PDF_NOT_FOUND` e o texto do 409 aparecem **só** em `route.ts:150` e em `api-handlers-laudos.test.ts:699-710` (`grep` em `web/src`, `web/tests`, `docs`; fora disso só a `REL-FIX-011` e o plano).
+
+### Mesmo padrão em outras rotas (pergunta ao `@po`, sem ampliar o escopo)
+
+`grep` por `.storage`, `.list(` e `storageError` em `web/src` e `supabase/functions` (2026-12-07):
+
+| Local | O que faz com erro do storage | Mesmo defeito? |
+|---|---|---|
+| `results-local/route.ts:145-148` | erro = "ausente" (409) | **sim, é esta story** |
+| `abandon/route.ts:93-99` | erro de `remove`: `storageCleanup = 'unconfirmed'`, log `{ name }`; "não achou" é `'not_found'` | **não**: já separa os dois |
+| `revisao/page.tsx:58-62` (`createSignedUrl`) | `signed?.signedUrl ?? null`: erro e ausência dão o mesmo "sem link"; o comentário (`:53-54`) diz que é de propósito ("se falhar, a página segue sem link") | **parecido, mas deliberado** e sem efeito de gravação; sem log |
+| `LaudoUploader.tsx:400-405` (`upload`) | erro → abandona a reserva e mostra mensagem genérica | não (é escrita, não conferência) |
+| `supabase/functions/parse-laudo/index.ts:776-777` (`download`) | **não conferido** o que faz com o erro (Edge Function da IA, fora do escopo de leitura desta story) | **não conferido** |
+
+Perguntas para o `@po` em D6.
+
+## Valor
+
+A pessoa que salva os valores de um laudo passa a saber a diferença entre "o PDF não chegou, reenvie" (409, igual a hoje) e "não consegui conferir agora, tente salvar de novo" (503, novo), sem reenviar um arquivo que já está lá. A falha do armazenamento passa a deixar rastro no log (só o código), para quem cuida do sistema ver o incidente. Nada é gravado em nenhum dos dois casos, e nenhum dado clínico entra no log.
+
+## Comportamento esperado
+
+### Regra única
+
+Só o **erro devolvido pela consulta** ao storage vira 503. Objeto ausente (lista vazia, lista sem `original.pdf`, `data` ausente sem erro) continua no 409 `PDF_NOT_FOUND` de hoje, com o **mesmo corpo, byte a byte** (a acentuação dele é da B-40).
+
+### Resposta
+
+Dentro de `results-local/route.ts`, no ponto de `:148`, separar em dois `if`, **sem função nova**:
+
+- `if (storageError)`: `console.error('[POST /api/laudos/:id/results-local] storage check failed', { code: storageError.statusCode || 'UNKNOWN' })` (campo e valor por D3) e `privateApiJson({ ok: false, error: <texto da D2>, code: <código da D1> }, { status: 503 })`. Sem `Retry-After` (padrão da `REL-FIX-011`, D4 de lá: nenhum 503 `LOOKUP_FAILED` do repositório o envia).
+- `if (!objects?.some((object) => object.name === 'original.pdf'))`: o mesmo 409 de hoje, linha de código intocada.
+
+O erro é checado **primeiro**: com erro, mesmo que `data` traga `original.pdf`, o resultado é 503 (nunca seguir para a RPC com consulta falha).
+
+### Log (invariante 7)
+
+Exatamente uma linha de `console.error` no 503, com a mensagem fixa e **só** o objeto `{ code }` (D3). **Nunca** `storageError.message`, `name` de objeto, `folder`, path, nome do arquivo, id de laudo, pet, tutor, clínica ou usuário. O 409 do objeto ausente **continua sem log** (comportamento de hoje; ausência não é falha do sistema).
+
+## Critérios de Aceitação
+
+Dados sintéticos do harness (`IDS`, "Pet Sintetico", "Tutor Sintetico"); erro do storage com a sentinela do harness (`SENTINELA_INTERNA_db`) na `message`.
+
+1. **AC1 (503 com erro do storage):** com `list` devolvendo `{ data: null, error }` para cada um dos três formatos de erro — (a) `{ name: 'StorageApiError', status: 500, statusCode: '500', message: <sentinela> }`; (b) `{ name: 'StorageUnknownError', message: <sentinela> }` (sem `statusCode`, como queda de rede); (c) `{ message: <sentinela> }` (sem `name` nem código) —, `POST /api/laudos/[id]/results-local` responde **503** com o corpo exato `{ ok: false, error: <texto da D2>, code: <código da D1> }` (`assert.deepEqual` do JSON inteiro), `Cache-Control: private, no-store, no-cache, max-age=0, must-revalidate` e **sem** `Retry-After`. Falha **antes** da correção (409 `PDF_NOT_FOUND`).
+2. **AC2 (nada gravado, no ponto certo):** nos três formatos do AC1, `ctx.service.rpcCalls()` é `[]`, `ctx.userWriteRpcCalls()` é `[]`, e `ctx.service.storageCalls()` é **exatamente** `[{ bucket: 'laudos', method: 'list', args: [`clinics/${IDS.clinicA}/laudos/${IDS.laudoA}`, { limit: 2, search: 'original.pdf' }] }]` (a consulta foi feita uma vez, com os mesmos argumentos de hoje; nada mais). Só a cota (`rateLimitCalls`) foi consumida, como em todo caso que passa de `:52`.
+3. **AC3 (log só do código):** no AC1(a), `logs` é **exatamente** `[ 'error ' + JSON.stringify(['[POST /api/laudos/:id/results-local] storage check failed', { code: '500' }]) ]` (forma do `deepEqual` de `api-handlers-laudos.test.ts:761-763`); no AC1(b) e (c), `{ code: 'UNKNOWN' }`. `assertLogsClean([...])` com a sentinela, `'Pet Sintetico'`, `'Tutor Sintetico'`, `IDS.petA`, `IDS.tutorA`, `IDS.laudoA`, `IDS.clinicA`, `IDS.userA`, `'original.pdf'` e `'clinics/'`: nenhum aparece. Código vazio (`statusCode: ''`) também vira `UNKNOWN` (mesmo critério do AC5b da `REL-FIX-011`).
+4. **AC4 (corpo do 503 sem vazamento):** o texto do corpo do AC1 não contém a sentinela, `clinics/`, `original.pdf`, nem qualquer id sintético (`assertNoInternalDetail` mais `assert.ok(!text.includes(...))` para cada um).
+5. **AC5 (objeto ausente segue 409, corpo idêntico ao de hoje):** com `list` devolvendo (a) `{ data: [], error: null }`, (b) `{ data: [{ name: 'outro.pdf' }], error: null }` e (c) `{ data: null, error: null }`, a resposta é **409** e o JSON é `deepEqual` a `{ ok: false, error: 'O PDF ainda nao foi confirmado no armazenamento', code: 'PDF_NOT_FOUND' }` (literal escrito à mão no teste, sem acento, como está hoje; a B-40 muda o acento depois). `logs` é `[]`; `rpcCalls()` é `[]`; exatamente uma chamada `list`. **Passa antes e depois** da correção (teste de caracterização). O caso (c) (`data` ausente sem erro) é o que o `!objects` cobre hoje; ver D5.
+6. **AC6 (o erro vence a lista):** com `list` devolvendo `{ data: [{ name: 'original.pdf' }], error: <erro> }` (combinação que o cliente real não produz, fixada para prender a ordem), a resposta é 503 e a RPC não é chamada.
+7. **AC7 (caminho feliz e autorização intactos):** o teste do caminho feliz (`api-handlers-laudos.test.ts:643-671`) e o de recusas anteriores (`:673-697`) passam **sem edição**: 200 com 1 `list` e 1 RPC; laudo de outra clínica, não autor, estado e path continuam respondendo antes do storage com `assertNothingWritten`. Os testes de falha do laudo, do tutor e do pet (`:716-814`) passam **sem edição**.
+8. **AC8 (o teste de `:699` é reescrito, não apagado):** o teste "PDF ausente ou storage com erro" passa a cobrir **só** o objeto ausente (AC5); o caso de erro sai dele e vira os testes de AC1 a AC4. O título do teste antigo deixa de dizer "storage com erro → 409".
+9. **AC9 (tela, por leitura, sem mudança de código):** `LocalExtractionReview.tsx`, `lab-submission.ts` e `LaudoUploader.tsx` **não mudam** (`git diff` não os toca). A story registra, com `arquivo:linha`, que o texto do 503 aparece no alerta da tela, que rascunho, seleção e confirmação ficam, que o botão volta a ficar habilitado e que a chave de idempotência é mantida (leituras de "O que a tela faz"). Prova automática do submissor: `frontend-safety.test.ts:1137-1175` passa sem edição. **Não há teste de navegador** para o 503 desta rota (limite declarado).
+10. **AC10 (texto, acentuação e linguagem):** o texto do 503 é o aprovado na D2, em português correto com acentos, diz que **nada foi salvo nesta tentativa**, diz que é para **tentar salvar de novo** e **não** manda reenviar o PDF; o corpo é `deepEqual` do literal (qualquer troca de letra falha o teste).
+11. **AC11 (invariantes e escopo):** o cliente de serviço continua criado só depois da autorização e dos três `lookup` (a ordem de `:143` não muda); `git diff --name-only` mostra só os arquivos da File List; nenhum arquivo de `supabase/` (sem banco, sem migration), nenhum `package.json`, nenhum `web/tests/coverage-floor.json`; a linha do 409 (`route.ts:149-152` de hoje) **não aparece no diff**.
+12. **AC12 (falha antes, passa depois):** o `@dev` registra no Dev Agent Record a saída dos testes de AC1 a AC4 e AC6 **falhando** contra o código sem a mudança (`409 !== 503`) e **passando** depois, e a saída do AC5 verde nos dois momentos.
+13. **AC13 (gate e cobertura):** da raiz, `npm run lint`, `npm run typecheck` e `npm test` verdes (mais `npm run check:migrations`, que deve seguir verde por não haver migration); piso de `web/tests/coverage-floor.json` respeitado em `src/app/api/**` (91/84/94 na última medida citada pela `LAB-FIX-012`, ramo e função com folga pequena): mudança **sem função nova**, ramo novo executado nos dois sentidos pelos testes. O `@dev` registra a cobertura antes e depois.
+14. **AC14 (mutações, registro no Dev Agent Record):** ver "Mutações"; cada uma derruba ao menos um teste; mutação que sobreviver vira teste novo ou é declarada equivalente com o motivo.
+
+## Mutações que `@dev` e `@qa` devem matar (AC14)
+
+| # | Mutação | Teste que deve cair |
+|---|---|---|
+| M1 | Voltar à condição única original (`storageError \|\| !objects?.some(...)` com o 409) | AC1, AC2, AC3, AC6 |
+| M2 | 503 também para objeto ausente (`!objects?.some(...)` vira 503) | AC5 (status e corpo) |
+| M3 | 409 também para erro, só que agora com log | AC1 (status, corpo) |
+| M4 | Trocar a ordem: checar o objeto ausente antes do erro | AC6 (erro com `original.pdf` na lista) e AC1 (`data: null` + erro cairia no 409) |
+| M5 | Tratar `storageError` só quando `data` é nulo (`if (!objects && storageError)`) | AC6 |
+| M6 | Logar `storageError.message` (ou `String(storageError)`) | AC3 (sentinela no log) |
+| M7 | Logar o `folder` ou o path `clinics/...` | AC3 (`assertLogsClean` com `clinics/` e `IDS.*`) |
+| M8 | Logar o nome do arquivo, `IDS.laudoA`, `IDS.clinicA` ou `IDS.userA` no objeto do log | AC3 |
+| M9 | Logar `name` e `code` (dois campos) em vez de só o código, ou o objeto de erro inteiro | AC3 (`deepEqual` da linha exata) |
+| M10 | `{ code: storageError.statusCode }` sem `\|\| 'UNKNOWN'` | AC3 (b) e (c) (`code` ausente no JSON do log) |
+| M11 | `{ code: storageError.statusCode ?? 'UNKNOWN' }` (aceita texto vazio) | AC3 (`statusCode: ''`) |
+| M12 | Logar no 409 do objeto ausente | AC5 (`logs` é `[]`) |
+| M13 | Gravar antes de checar: chamar a RPC (ou criar o resultado e gravar) antes do `if` do storage | AC2 e AC5 (`rpcCalls`) |
+| M14 | Responder 503 **depois** da RPC (mover o `if` para depois de `:164`) | AC2 (RPC chamada no 503) |
+| M15 | Mudar o texto do 409 (acento, espaço, `code`) | AC5 (`deepEqual` literal) |
+| M16 | Mudar o texto ou o `code` do 503 (tirar acento, "nesta tentativa", trocar `code`) | AC1 e AC10 (`deepEqual` literal) |
+| M17 | Adicionar `Retry-After` ao 503 | AC1 |
+| M18 | Trocar `privateApiJson` por `Response.json` no 503 (perde `no-store`) | AC1 (cabeçalho) |
+| M19 | Mover a consulta ao storage (ou o 503) para antes do pet ou do tutor | AC7 (testes de pet e tutor com `assertNothingWritten`) e AC11 |
+| M20 | Mudar os argumentos de `list` (limite, `search`, pasta) | AC2 e o caminho feliz (`:643-671`) |
+| M21 | Engolir o erro (`catch` vazio em volta do `list`) e seguir para a RPC | AC1, AC2, AC6 |
+
+Mutantes equivalentes, se houver, são declarados com o motivo.
+
+## Tarefas
+
+- [ ] 1. Estender o duble de erro (campo opcional `statusCode`/`status` em `FakeError`, `web/tests/unit/support/fake-supabase.ts:12`), sem mudar o comportamento dos testes existentes.
+- [ ] 2. Reescrever o teste de `api-handlers-laudos.test.ts:699-714` só para o objeto ausente (AC5, AC8) e acrescentar, vermelhos, os testes de AC1 a AC4 e AC6, modelados nos de tutor e pet (`:746-814`). Rodar contra a árvore atual e guardar a saída (AC12).
+- [ ] 3. `web/src/app/api/laudos/[id]/results-local/route.ts` (`:148`): separar `if (storageError)` (log só do código por D3 + 503 por D1/D2, sem função nova) do `if (!objects?.some(...))` (409 inalterado, linha de código intocada) (AC1 a AC6, AC10, AC11).
+- [ ] 4. Rodar `api-handlers-laudos.test.ts` e, da raiz, `npm run lint`, `npm run typecheck`, `npm test`, `npm run check:migrations`; registrar a cobertura antes e depois (AC7, AC13).
+- [ ] 5. Preparar para o `@qa` as mutações M1 a M21 (comando e diff de cada uma), rodar e registrar (AC14).
+- [ ] 6. `git diff --name-only`, File List, Dev Agent Record, Change Log (AC9, AC11).
+
+## Riscos
+
+1. **"Nada foi salvo" tem de continuar verdadeiro.** O 503 sai antes da RPC (`:164`) e depois de só leituras e do contador de cota. Se alguém reordenar a rota e o 503 passar a sair depois de uma escrita, a mensagem fica falsa; AC2 e M13/M14 guardam isso. A mensagem diz "nesta tentativa" de propósito: num laudo já `concluido` (reenvio com a mesma chave, `:86-93`) uma gravação **anterior** pode existir.
+2. **A conferência do storage vem antes da RPC idempotente.** Num reenvio de laudo já `concluido` (duplo clique ou resposta perdida), uma falha do storage agora devolve 503 em vez de 409; antes, a mesma falha já impedia o `already_applied`. Não muda o alcance do defeito, só o texto; registrado para o `@po`.
+3. **Cota consumida a cada tentativa.** O contador (`:52`) é consumido antes do storage; tentar de novo várias vezes durante uma indisponibilidade pode levar ao 429 `RATE_LIMITED`. Efeito já existente (vale também para o 409 e para os 503 do banco). O limite e a janela **não foram conferidos** nesta redação.
+4. **O "código" do storage não é um código de banco.** `statusCode` é texto do serviço de storage (ex.: um número HTTP em texto); o valor real em produção para cada falha **não foi observado** (sem credencial, invariante 6). O `|| 'UNKNOWN'` cobre ausência; o conteúdo do `statusCode` não é PII por natureza, mas o `@qa` confere que nenhum teste põe path ou id nele.
+5. **Falha que não vem em `error`.** `createServiceClient()` lança se faltar configuração (cai no `catch` final: 500 `INTERNAL` com log do `name`, `:191`), e uma exceção dentro de `list` seguiria o mesmo caminho. Fora do escopo; não conferido se o cliente do storage já converte todas as falhas de rede em `error`.
+6. **Texto da tela é o do servidor.** Qualquer mudança futura em `error` do 503 muda o que a pessoa lê; por isso AC10 prende o literal.
+7. **Conflito textual com a B-40.** B-39 e B-40 editam a mesma rota (a B-40 acentua o texto do 409 de `:150`) e o mesmo arquivo de teste. Ver D7.
+8. **Sem prova com storage real.** O erro do storage é simulado pelo harness; sem sessão real, sem storage real, sem navegador. A conferência em produção fica com o dono (mesmo limite da `REL-FIX-011`, A-09).
+
+## Fora de escopo
+
+- **B-40:** acento, grafia e "nesta tentativa" nas mensagens da rota e da tela, texto fixo para queda de rede no navegador (`LocalExtractionReview.tsx:165-167`). O texto do **409** continua exatamente como está (`'O PDF ainda nao foi confirmado no armazenamento'`); o texto do **503 novo** já nasce acentuado (AC10), como o do pet na `REL-FIX-011`.
+- Mudar `LocalExtractionReview.tsx`, `LaudoUploader.tsx`, `lab-submission.ts` ou qualquer tela; botão novo; distinguir ação "reenviar" de "tentar de novo" na interface (ver D4).
+- Outras rotas e locais com erro de storage tratado como ausência (tabela "Mesmo padrão em outras rotas"): só perguntas em D6.
+- Autorização, tenancy, RLS, migrations, `supabase/`, cron, CI, E2E, `web/tests/coverage-floor.json`.
+- Criar helper de log ou de resposta compartilhado (D3).
+- Auditar produção (nenhuma consulta a banco ou storage reais; invariante 6).
+
+## Decisões abertas para o @po
+
+- **D1 — Status e `code` do 503.** **Recomendação: 503 com `code: 'LOOKUP_FAILED'`** (alternativa A), o mesmo dos três 503 vizinhos da rota (`:78`, `:118`, `:138`): o cliente da tela não ramifica por `code` (só exibe `error`; `grep` de `LOOKUP_FAILED` em `web/src` só acha rotas e `manual-entry-input.ts:161-168`, do lançamento manual, outra tela), e o plano diz "mesmo padrão da `REL-FIX-011`". Alternativa B: `code` novo `STORAGE_UNAVAILABLE`, que separa nos logs e em quem consome a API "falha do storage" de "falha do banco" (custo: um código novo no vocabulário da API, sem consumidor hoje). Status 503 nas duas (falha de dependência, tentar depois). Sem `Retry-After` (D4 da `REL-FIX-011`).
+- **D2 — Texto do 503** (aparece no alerta da tela; acentuado; "nada foi salvo nesta tentativa"; não manda reenviar o PDF):
+  - **A (recomendada):** `Não foi possível conferir agora se o PDF está no armazenamento. Nada foi salvo nesta tentativa: tente salvar de novo.` (mesma estrutura da mensagem do pet, `route.ts:118`).
+  - **B:** `Não conseguimos confirmar o PDF neste momento. Nada foi salvo nesta tentativa; seus valores continuam na tela. Tente salvar de novo em instantes.` ("seus valores continuam na tela" é verdade por leitura, `LocalExtractionReview.tsx:165-167`, mas liga o texto do servidor ao comportamento da tela: se a tela mudar, a frase fica falsa).
+  - Nas duas o corpo do 409 não muda.
+- **D3 — Log: campo, valor e helper.** **Recomendação:** `{ code: storageError.statusCode || 'UNKNOWN' }`, mensagem `'[POST /api/laudos/:id/results-local] storage check failed'`, `console.error` inline, **sem helper novo** (não há helper reutilizável; a rota tem quatro `console.error` inline e `src/app/api/**` tem folga pequena de função no piso de cobertura). Alternativas: (b) `{ name: storageError.name }`, como o `abandon/route.ts:96-98` (mas `name` é o nome da classe, não o "código" que o plano pede); (c) os dois campos. A recomendação segue o texto do plano ("log só do código") e as três linhas vizinhas. Em todas, `message` fica de fora.
+- **D4 — O que a tela faz.** **Recomendação: nada** (AC9): o alerta já mostra o `error` do servidor, mantém rascunho e confirmação e libera o botão, e a chave de idempotência é mantida. Alternativa: tratamento próprio na tela (por exemplo, oferecer "reenviar o PDF" só no 409), que mexe em `LocalExtractionReview.tsx`/`LaudoUploader.tsx`, pede prova em navegador e vira linha própria (`@ux-design-expert`).
+- **D5 — `data` ausente sem erro (`{ data: null, error: null }`).** Hoje cai no 409 (`!objects`). **Recomendação:** manter 409 (AC5(c)); o cliente real devolve `data` ou `error`, e tratar a combinação inesperada como "ausente" é o comportamento atual. Alternativa: tratar como 503 (resposta malformada do storage), que muda o 409 de um caso que o plano diz para manter.
+- **D6 — Outras rotas (só pergunta; nenhuma entra aqui).** (i) `revisao/page.tsx:58-62`: erro de `createSignedUrl` vira "sem link do PDF" sem log, por decisão escrita no comentário; quer uma linha de backlog para pelo menos logar o código? (ii) `supabase/functions/parse-laudo/index.ts:776-777`: o que acontece com falha do `download`? **Não conferido** pelo `@sm`; quer que o `@analyst` ou o `@dev` leiam e registrem? (iii) O padrão de "uma linha por local" da `REL-FIX-011` ainda vale para o que o `@po` decidir.
+- **D7 — Ordem com a B-40.** As duas stories editam `results-local/route.ts` perto de `:150` e `api-handlers-laudos.test.ts` perto de `:699-714`. **Recomendação:** fazer a B-39 antes da B-40 (a B-39 mantém o texto do 409 e a B-40 o acentua com o `deepEqual` do AC5 já escrito à mão, que a B-40 atualiza); se a B-40 vier primeiro, o literal do AC5 desta story passa a ser o acentuado. O `@po` decide a ordem; a dependência no plano é só B-17 nas duas.
+
+## Dev Notes (conferido no código, 2026-12-07)
+
+- Invariantes tocadas: 3 (service role só depois de autorizar: a ordem não muda; o cliente de serviço já é criado em `:143`) e 7 (sem PII, path ou id em log: AC3/AC4). 2 (tenancy) inalterada: `clinic_id` do path vem de `authorization.clinicId` (`:95`, `:144`), não do cliente.
+- O `folder` e o path são calculados a partir da autorização e do id validado (`:95`, `:144`); **nunca** vão para log nem para o corpo.
+- Fixtures: `localInput()`, `saveLocal()`, `pdfStored` e `localBody` em `api-handlers-laudos.test.ts:598-615`; modelo de teste com `logs` exatos: `:746-814`.
+- Execução dos gates: da raiz, `npm run lint`, `npm run typecheck`, `npm test`.
+
+## Limites de verificação (declarados)
+
+- Prova só por teste de unidade com storage simulado; **sem** storage real, sem banco real, sem navegador. O valor real de `statusCode` em produção e se a queda de rede chega como `error` (e não como exceção) **não foram observados** (invariante 6; A-09 do dono).
+- O efeito na tela é por leitura de código (`arquivo:linha` acima); nenhum teste de navegador para o 503 desta rota.
+- Não conferido: o fluxo de reenvio do PDF em `LaudoUploader` depois de um 409; o limite e a janela da cota `laudo_local_extraction`; o que `parse-laudo` faz com erro do `download`; testes de `ui-e-textos.test.ts` que possam citar o texto do 409 (a busca por `PDF_NOT_FOUND` e pelo texto não achou nenhum).
+- CodeRabbit só no WSL do dono: não executado.
+
+## Texto proposto para o plano
+
+Linha B-39 em `docs/plano-conclusao-2026-12.md:99`, nos dois estados, em 6 colunas. Números de linha corrigidos: o plano e a `REL-FIX-011` citam `route.ts:142-150`, hoje `:145-153`. Os campos entre `<>` são do `@devops`/orquestrador depois do merge; o `@sm` e o `@po` não os inventam, e o texto do 503 e o `code` entram conforme D1 e D2.
+
+**Estado "Implementada (story `REL-FIX-018`), aguardando CI do PR e merge":**
+
+| B-39 | **Implementada em `<data>`, aguardando CI do PR e merge** (story `REL-FIX-018`, GO `<n>`/10 do `@po`; gate do `@qa` `<veredito>`: `<n>` mutações mortas, controles verdes; `npm test` `<total>`). `results-local` (`web/src/app/api/laudos/[id]/results-local/route.ts`, `:145-153`): erro da consulta ao storage e objeto ausente caíam no mesmo 409 `PDF_NOT_FOUND`, sem log (reproduzido por execução: 409 com o mesmo corpo e zero linhas de log nos dois casos). Agora só o **erro** vira 503 `<code da D1>` com `<texto da D2>` e um log com só o código do erro (`statusCode`, ou `UNKNOWN`), sem path, id nem mensagem; nada é gravado (zero RPC, uma consulta ao storage). Objeto ausente (lista vazia, outro nome, `data` ausente) segue 409 `PDF_NOT_FOUND` com o **mesmo corpo de antes**, sem log. Teste de `api-handlers-laudos.test.ts` que fundia os dois casos reescrito para só o objeto ausente; testes novos do 503, do log, da precedência do erro e do 409 | `@dev` `@qa` | B-17 | 0,25 d | Teste que falha antes e passa depois com erro do storage; objeto ausente segue 409 com o mesmo corpo; M1 a M21 mortas; `lint`, `typecheck` e `test` verdes |
+
+**Estado "Concluída":**
+
+| B-39 | **Concluída em `<data>`** (story `REL-FIX-018` Done, GO `<n>`/10, gate do `@qa` `<veredito>`; mesclada pelo PR #`<n>`, `<sha>`; CI do PR, run `<id>` (`pull_request`, cabeça `<sha>`, tentativa 1): `<n>` jobs success e 1 skipped; "Quality Gates" com `<n>` testes, `src/app/api/**` `<l>`%, `<b>`% e `<f>`% contra o piso 91/84/94, "Piso de cobertura: OK."; "E2E Public" e "E2E Smoke" `<resultado>`, sem teste instável nem repetido; CI do `main` depois do merge, run `<id>` (push, `<sha>`): todo verde). `results-local`: a falha da consulta ao storage deixou de virar 409 `PDF_NOT_FOUND`; responde 503 `<code da D1>` com `<texto da D2>`, log só do código, nada gravado; objeto ausente segue 409 com o mesmo corpo. Sem prova contra storage real: a conferência em produção fica com o dono (A-09) | `@dev` `@qa` | B-17 | 0,25 d | Teste que falha antes e passa depois com erro do storage; objeto ausente segue 409 com o mesmo corpo; `lint`, `typecheck` e `test` verdes |
+
+## File List
+
+| Arquivo | Mudança prevista |
+|---|---|
+| `docs/stories/REL-FIX-018.falha-do-storage-no-results-local-vira-503-e-nao-pdf-nao-confirmado.md` | esta story (`@sm`, `@po`; `@dev`: tarefas, File List, Dev Agent Record, Change Log, status) |
+| `web/src/app/api/laudos/[id]/results-local/route.ts` | `:148`: `if (storageError)` 503 + log só do código; `if (!objects?.some(...))` 409 inalterado. Sem função nova (`@dev`) |
+| `web/tests/unit/api-handlers-laudos.test.ts` | teste de `:699-714` reescrito só para objeto ausente (corpo literal, sem log); testes novos de AC1 a AC4 e AC6 (`@dev`) |
+| `web/tests/unit/support/fake-supabase.ts` | tipo `FakeError` (`:12`) com `status`/`statusCode` opcionais, para simular o erro real do storage (`@dev`; se preferir asserção de tipo no teste, este arquivo sai da lista) |
+| `docs/qa/gates/REL-FIX-018-*.yml` | gate (`@qa`) |
+| `docs/plano-conclusao-2026-12.md` | linha B-39 nos dois estados (orquestrador/`@devops`) |
+
+Não tocados: `web/src/components/lab/`, `web/src/lib/lab/lab-submission.ts`, `web/src/app/api/laudos/[id]/abandon/`, `web/src/app/lab/`, `supabase/` (inclusive `functions/`), `web/tests/coverage-floor.json`, `.github/`.
+
+## Registro do @sm
+
+- `[AUTO-DECISION]` Número `REL-FIX-018` → indicado pelo orquestrador (`REL-FIX-015` existe em outro worktree, ainda não mesclada; no `main` em `33929ce` a série vai até `-017`, sem `-015` nem `-018`) (reason: `ls docs/stories` e `grep REL-FIX-018`).
+- `[AUTO-DECISION]` Recomendar `code: 'LOOKUP_FAILED'` → plano diz "mesmo padrão da `REL-FIX-011`", a tela não ramifica por `code`, e a rota já usa esse código em três 503; código novo fica como alternativa B (reason: `grep LOOKUP_FAILED` em `web/src`).
+- `[AUTO-DECISION]` Log com `statusCode` e não `code` → o erro do `list` do `@supabase/storage-js` 2.105.4 não tem `code` (tem `status`/`statusCode`); o plano pede "só o código" (reason: `index.d.mts:14-25`, `:37-40`).
+- `[AUTO-DECISION]` `{ data: null, error: null }` mantido no 409 → é o que o `!objects` faz hoje e o plano pede o objeto ausente inalterado (reason: `route.ts:148`).
+- `[AUTO-DECISION]` Nenhuma mudança de tela proposta → a leitura mostra que a tela já exibe o `error` do servidor, mantém o rascunho e a chave, e libera o botão; mexer na tela exige prova em navegador (reason: `LocalExtractionReview.tsx:151-167`, `:231-236`; `lab-submission.ts:73-81`).
+- `[AUTO-DECISION]` Sem helper de log novo → não existe um reutilizável e a mudança cabe em dois `if` sem função nova, o que protege o piso de cobertura (reason: `route.ts:77`, `:116`, `:136`, `:174`; `LAB-FIX-012`, Riscos 3).
+- Números de linha do plano defasados: `route.ts:142-150` (plano e `REL-FIX-011`) é hoje `:145-153`; a `REL-FIX-011` cita a tela em `:152-167` e `:160-167`, hoje `:151-167`.
+- Medição por execução com teste descartável fora do repositório (`/tmp/claude-0/s/414586641564/scratchpad/sm-b39/`); nenhum arquivo de `web/` tocado, `git status` limpo antes do commit.
+
+## Change Log
+
+| Data | Versão | Descrição | Autor |
+|---|---|---|---|
+| 2026-12-07 | 0.1 | Rascunho a partir do item B-39 do plano e da D3 da `REL-FIX-011`: reprodução por execução (erro do storage, objeto ausente e controle), ordem da rota com `arquivo:linha`, o que a tela faz com 409 e 503, o que o harness permite simular, levantamento de outras rotas, ACs 1 a 14, mutações M1 a M21, decisões D1 a D7 e texto do plano em 6 colunas | River (@sm) |

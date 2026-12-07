@@ -125,7 +125,7 @@ Assinatura **decidida pelo `@po`** (D1, D4; substitui a proposta do `@sm`):
 - [x] T7 (`@dev`, D3 = incluir). `PacienteForm.tsx:33-38`: derivar os rótulos de `statusLabel(value)`, mantendo local a lista de **quatro valores** na ordem de hoje (`ativo`, `em_tratamento`, `alta`, `inativo`; sem `obito`), AC13. Nada mais muda no formulário.
 - [x] T8 (`@dev`). Mutações (tabela abaixo): aplicar cada uma sozinha, rodar o arquivo de teste, ver falhar, desfazer (`git checkout --`), conferir `git status --short`; registrar no Dev Agent Record.
 - [x] T9 (`@dev`). Gate local: `npm run lint`, `npm run typecheck`, `npm test` na raiz; `git diff --stat` para o AC9; atualizar File List e checkboxes.
-- [ ] T10 (`@qa`). Gate: conferir AC1 a AC14, repetir pelo menos M1, M2, M3, M15 e M17; confirmar que o e2e `lab-crud.spec.ts:133` não foi editado.
+- [x] T10 (`@qa`). Gate: conferir AC1 a AC14, repetir pelo menos M1, M2, M3, M15 e M17; confirmar que o e2e `lab-crud.spec.ts:133` não foi editado.
 - [ ] T11 (dono, A-09). Conferir na tela a lista e as duas fichas (ver "Limites de verificação").
 
 ## Mutações a matar (`@dev` e `@qa`)
@@ -388,6 +388,23 @@ Cada uma sozinha, com os dois arquivos de teste novos, restauração por `git ch
 | `web/tests/unit/guardrails/status-paciente.test.ts` | novo (15 testes) |
 | `docs/stories/LAB-FIX-014.selo-de-status-do-paciente-com-rotulo-compartilhado.md` | esta story |
 
+## QA Results
+
+**Revisor:** Quinn (`@qa`), 2026-12-07 · **Base:** `82c729c` · **Cabeça revisada:** `b240afe` · **Gate:** `docs/qa/gates/LAB-FIX-014-selo-de-status-do-paciente-com-rotulo-compartilhado.yml`
+
+**Veredito: PASS**, com duas condições abertas: COND-LF14-01 (CI do PR verde, inclusive E2E, do orquestrador/`@devops`) e COND-LF14-02 (conferência na tela pelo dono, A-09, T11; não bloqueia o merge, D6).
+
+- **Escopo (AC9):** `git diff --name-only 82c729c..HEAD` igual à File List real; nada em `supabase/`, `src/app/api/`, `proxy.ts`, `lib/server-*`, `lib/supabase/`, `tests/e2e/`, `coverage-floor.json` ou `package.json`.
+- **Cores (AC7, AC8):** nenhuma string de classe `bg-*`/`text-*`/`border-*` nova ou alterada nas telas; os mapas antigos das duas fichas eram idênticos entre si e ao módulo; `statusColors` e reserva da lista idênticos antes e depois. Conferido valor por valor por script (cinco valores, desconhecido, vazio, só espaços, `null`, `undefined`, chaves de protótipo).
+- **Texto visível:** com dado válido, só a lista muda, e só em `em_tratamento` ("Em_tratamento" → "Em tratamento") e `obito` ("Obito" → "Óbito"). Bordas conforme AC3/AC14; a chave de protótipo nas fichas (antes selo vazio, agora o texto em cinza) é exigida pelo AC3 e não está listada no AC14 (INFO-LF14-02).
+- **TDD:** vermelho refeito sobre `82c729c` (19 testes, 13 falham pelo motivo certo: módulo ausente, cópias de `STATUS_LABELS`, `{pet.status_paciente}` cru, `capitalize` no selo, consulta antiga nas fichas, rótulos literais no formulário); verde 50/50.
+- **Módulo puro (AC10):** sem import nem diretiva; `npm run build` verde (servidor e cliente importam o módulo); `bg-blue-100`, hoje usada só no módulo, aparece no CSS gerado, logo o Tailwind v4 varre `src/lib`.
+- **Mutações:** 47 do `@dev` rodadas de novo (47 mortas, inclusive M1, M2, M3, M15 e M17) e 32 próprias (25 mortas, 3 equivalentes justificadas, 4 vivas). Vivas: `capitalize` no `<td>` pai do selo (TEST-LF14-01, low), cópia do mapa com outro nome e escapes unicode (TEST-LF14-02, low), troca dos valores por DOMAIN/ENUM numa migration nova (TEST-LF14-03, low; dentro da letra do AC2).
+- **Gate local:** `lint` 0, `typecheck` 0, `npm test` 1298/1298 (`src/lib/**` 94,13/93,37/94,15; `src/app/api/**` 92,10/86,83/95,12; "Piso de cobertura: OK."), `check:migrations` PASS.
+- **E2E:** `lab-crud.spec.ts` sem diff; a única asserção de texto de status em `web/tests/e2e/` é a da ficha (`:133`, "Em tratamento", continua válida); nenhuma depende do texto antigo do selo da lista. Não executado aqui.
+- **Pergunta ao dono (preexistente, não é regressão):** "Óbito" é vermelho na lista e cinza nas fichas; "Ativo" e "Alta" têm a mesma cor na lista (INFO-LF14-01).
+- **Não executado:** navegador, E2E, CI do PR, tsc/ESLint das mutações, CodeRabbit (só WSL).
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |
@@ -395,3 +412,4 @@ Cada uma sozinha, com os dois arquivos de teste novos, restauração por `git ch
 | 2026-12-07 | 0.1 | Rascunho: levantamento do `CHECK` (cinco valores, nenhuma migration posterior), das duas cópias idênticas de `STATUS_LABELS`, dos três lugares que desenham o selo, das cores divergentes, módulo proposto, 12 ACs, 12 mutações e decisões D1 a D7 para o `@po` | `@sm` (River) |
 | 2026-12-07 | 0.2 | Validação: GO 9/10, Draft → Ready. Integridade do arquivo conferida (nada suspeito). Levantamento corrigido (`TutorPetActions` também na ficha do paciente; e2e `:133` com `.first()`; conjuntos de valores das rotas). D1 a D7 decididas: reserva A fechada (AC3, AC14 novo); cores intactas (AC8 com literais); formulário incluído (AC13 novo); mapa `STATUS_PACIENTE_LABELS` em `web/src/lib/lab/status-paciente.ts`; guardrail do `CHECK` em todas as migrations (AC2); sem e2e novo; rótulos mantidos. AC4 varre todo `web/src`; AC10 exige módulo sem import nem diretiva. Mutações M13 a M24 acrescentadas. Duas perguntas ao dono | `@po` (Pax) |
 | 2026-12-07 | 0.3 | Implementação por TDD: módulo `status-paciente.ts`, selo da lista com rótulo e sem `capitalize`, fichas e formulário no módulo; 22 testes novos; 47 mutações mortas (M1 a M24 e X1 a X8); `lint`, `typecheck`, `test` (1298), `check:migrations` e `build` verdes. Ready → Ready for Review | `@dev` (Dex) |
+| 2026-12-07 | 0.4 | Gate do `@qa`: PASS com COND-LF14-01 (CI do PR) e COND-LF14-02 (tela, dono). Vermelho e verde refeitos; 79 mutações (72 mortas, 3 equivalentes, 4 vivas registradas como TEST-LF14-01 a 03, low); nenhuma cor mudou; gate local verde e build verde. Status não alterado | `@qa` (Quinn) |

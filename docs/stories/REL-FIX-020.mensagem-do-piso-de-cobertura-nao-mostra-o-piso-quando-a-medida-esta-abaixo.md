@@ -338,6 +338,22 @@ Não tocados: `web/tests/coverage-floor.json`, `.github/`, `web/scripts/check-co
 - `[AUTO-DECISION]` Nome da função → `formatBelowFloor`, não exportada (reason: D2/D5).
 - `[AUTO-DECISION]` Matar os "equivalentes" com entrada nova em vez de registrá-los como equivalentes → a story autoriza e a entrada existe (reason: `probe-equiv.mjs`).
 
+## QA Results
+
+**Revisão:** 2026-12-07 · **Revisor:** Quinn (`@qa`) · cabeça `eb30210`, base `5dbc084` · evidências fora do repositório em `/tmp/claude-0/s/414586641564/scratchpad/qa-b48/`.
+
+- **Escopo:** `git diff --name-only 5dbc084` tem só esta story, `web/scripts/lib/coverage-floor.mjs` (+16/−2) e `web/tests/unit/coverage-floor.test.ts` (+214/−0, nenhuma linha removida). Comparações `value < floor` (`:256`, `:289`), `percent`, `ok` e a tabela fora do diff.
+- **TDD refeito:** módulo de `5dbc084` com os testes da cabeça: 30 testes, 9 falham, todos pelo literal da mensagem (`93.00%`, `100.00%`); com os de `cc5ab38`: 29 e 8. Cabeça: 30/30.
+- **Veredito:** CLI real em 11 casos com o mesmo código de saída antes e depois (inclusive 93 exato → 0 e 29/50 contra 58 → 1). Reprodução da tarefa 6: 92996/100000 contra 93 sai `92.996% abaixo do piso 93%`.
+- **Varredura própria:** 736.384 pares medida < piso (frações, pisos inteiros e não inteiros, 1e-3 a 1e-15 do piso, ulps, 0, piso 100, caminho público): nenhum número mostrado ≥ piso; saída igual ao oráculo BigInt da D2 em todos.
+- **Mutações do `@qa`:** 62 (36 da story e 26 próprias); 49 mortas, 4 equivalentes, 8 vivas por lacunas low (TEST-RF20-01: branches/funções perto do piso e colunas da tabela; TEST-RF20-02: piso com mais de duas casas) e 1 registrada como INFO-RF20-04.
+- **Gate local:** `lint` 0, `typecheck` 0, `npm test` 1280/1280 com "Piso de cobertura: OK." e cobertura igual à da base (resumo idêntico byte a byte), `check:migrations` PASS.
+- **Fora de escopo confirmado:** 29/50 contra piso 58 reprova medida exata (pisos 29, 57 e 58); proposta a linha B-61 no gate.
+
+### Gate Status
+
+Gate: PASS → docs/qa/gates/REL-FIX-020-mensagem-do-piso-de-cobertura-nao-mostra-o-piso-quando-a-medida-esta-abaixo.yml (condição COND-RF20-01: CI do PR)
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |
@@ -345,3 +361,4 @@ Não tocados: `web/tests/coverage-floor.json`, `.github/`, `web/scripts/check-co
 | 2026-12-07 | 0.1 | Rascunho a partir do item B-48 do plano e do achado `INFO-B45-06`: usos de `formatPercent` com `arquivo:linha`, reprodução por execução (92,996 contra 93 e 8 casos mais), leitores da saída (nenhum automático), testes existentes, três opções comparadas com saídas, recomendação (b), ACs com literais, 16 mutações e D1 a D6. | `@sm` (River) |
 | 2026-12-07 | 0.2 | Validação do `@po`: GO 9/10, Draft → Ready. D1 a D6 decididas ((b); regra exata `toFixed(d)` de 2 a 12 casas, primeira estritamente menor que o piso, senão `String(value)`; tabela sem mudança; texto da frase igual; função não exportada; sem doc de contrato). AC4 e AC7 reescritos para serem executáveis (piso do escopo fixado; CLI com escopo de um arquivo real); AC12 (arredondamento das casas extras) e AC13 (limite e artefato de ponto flutuante) novos; M17 a M23 novas e M3, M6, M13 corrigidas; Riscos 4 corrigido (o limite não é teórico: 29/50 contra 58); linhas de `run-unit-tests.mjs` e `ci.yml` ajustadas; todos os literais medidos numa cópia descartável do módulo | Pax (@po) |
 | 2026-12-07 | 0.3 | Implementação por TDD: `formatBelowFloor` (D2) nas duas mensagens de violação; 11 testes novos; 45 mutantes mortos (M1 a M23 com variantes, 6 do `@dev` e os 3 "equivalentes", que uma entrada nova separa); gate local verde (1280 testes) e resumo de cobertura idêntico antes e depois. Ready → Ready for Review | Dex (@dev) |
+| 2026-12-07 | 0.4 | Gate do `@qa`: PASS (`docs/qa/gates/REL-FIX-020-mensagem-do-piso-de-cobertura-nao-mostra-o-piso-quando-a-medida-esta-abaixo.yml`). Vermelho (9) e verde (30/30) refeitos; veredito igual antes e depois pelo CLI; varredura de 736.384 pares sem número ≥ piso; 62 mutações do `@qa`, 49 mortas, 4 equivalentes, 8 vivas em TEST-RF20-01 e TEST-RF20-02 (low) e 1 em INFO-RF20-04; `npm test` 1280/1280, piso OK; B-61 proposta. Condição: CI do PR verde (COND-RF20-01) | Quinn (@qa) |

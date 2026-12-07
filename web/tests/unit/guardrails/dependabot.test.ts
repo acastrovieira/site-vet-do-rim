@@ -558,3 +558,32 @@ test('REL-FIX-029 AC7: a mensagem da recusa traz a linha, a regra do arquivo e o
   assert.deepEqual(missing, [], `a mensagem da recusa tem de trazer cada peça: ${message}`)
   assert.ok(!/[\u0000-\u0009\u000b-\u001f\u007f-\u009f]/.test(message), 'a mensagem não pode trazer caractere de controle literal')
 })
+
+// Reforço do @dev (mutantes próprios D3, D4, D7 a D12 e D14 da REL-FIX-029): pontas da regra que a tabela
+// da story não fixava. Mesmo formato das fontes; caracteres proibidos montados pelo código, nunca literais.
+test('REL-FIX-029 reforço: cada faixa de caractere proibido, linha repetida, regra do nome, chave, directory e tipo do recuo', () => {
+  const DT = '        dependency-type: development\n'
+  const GOOD = '      dev:\n' + DT + '        update-types:\n          - minor\n          - patch\n        exclude-patterns:\n          - "@playwright/test"\n'
+  const sample = (g: string) => ['version: 2', 'updates:', '  - package-ecosystem: npm', '    directory: /web', '    groups:', g].join('\n')
+  const charOf = (hex: string) => String.fromCharCode(parseInt(hex, 16))
+  // Pontas de cada faixa do passo 1, num comentário (que o passo 3 aceitaria): a linha é recusada, com \uxxxx.
+  const forbidden = ['0000', '0008', '0009', '000b', '000d', '001f', '007f', '0085', '009f', '00a0', '1680', '2000', '200b', '200f', '2028', '2029', '202f', '205f', '2060', '206f', '3000', 'feff']
+  // Vizinhos fora das faixas: o comentário passa.
+  const allowed = ['00a1', '00e9', '167f', '1681', '1fff', '2010', '2027', '2030', '205e', '2070', '2fff', '3001', 'fefe', 'ff01']
+  const sources: ShapeSource[] = [
+    ...forbidden.map((hex): ShapeSource => [`passo 1 U+${hex}`, sample(GOOD + `        # a${charOf(hex)}b\n`), [`# a\\u${hex}b`]]),
+    ...allowed.map((hex): ShapeSource => [`passo 1 U+${hex} aceito`, sample(GOOD + `        # a${charOf(hex)}b\n`), []]),
+    // D3: a mesma linha recusada em dois lugares entra uma vez (sem repetir linha, AC2).
+    ['linha repetida', sample(GOOD + '      dev-a:\n' + DT + '        patterns: ["*"] # todos\n      dev-b:\n' + DT + '        patterns: ["*"] # todos\n'), ['patterns: ["*"] # todos']],
+    // D4: linha de 6 espaços recusada pelo passo 1 e pela regra do nome aparece uma vez, com \uxxxx.
+    ['regra do nome com caractere proibido', sample(GOOD + `      a${charOf('00a0')}b:\n`), ['a\\u00a0b:']],
+    // D11: chave fora de [a-z][a-z0-9-]*.
+    ['chave com maiúscula', sample(GOOD + '    Versioning-strategy: increase\n'), ['Versioning-strategy: increase']],
+    // D12: `.` e `..` como pasta.
+    ['directory com ..', sample(GOOD + '  - package-ecosystem: docker\n    directory: /web/..\n'), ['directory: /web/..']],
+    ['directory com .', sample(GOOD + '  - package-ecosystem: docker\n    directory: /./web\n'), ['directory: /./web']],
+    // D14: lista no mesmo recuo da chave (forma compacta) não é o bloco aberto do mesmo tipo.
+    ['lista compacta', sample(GOOD + '    labels:\n    - dependencies\n'), ['- dependencies']],
+  ]
+  checkShapeSources('reforço', sources)
+})

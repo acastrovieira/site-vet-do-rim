@@ -1,6 +1,6 @@
 # REL-FIX-021 — Mensagens de erro compartilhadas (`web/src/lib/**`) com acento (parte 1 da B-59)
 
-**Status:** Ready
+**Status:** Ready for Review
 **Tipo:** correção de mensagem (SDC) · **Data:** 2026-12-07 · **Validação:** GO 9/10 do `@po` (2026-12-07; ver "Validação do @po" e "Decisões do @po")
 **Origem:** item **B-59** de `docs/plano-conclusao-2026-12.md:119` ("Mensagens sem acento fora da `results-local` (origem: D6 da `REL-FIX-019`). (1) Compartilhadas, que chegam a várias telas: `authorizationFailureJson` ..., as classes de `web/src/lib/api-validation.ts` ..., a chave de envio (`web/src/lib/lab/lab-submission.ts:26`) e a validação do resultado local (`web/src/lib/lab/local-extraction/reviewed-result.ts` ...); (2) os mesmos textos nas rotas vizinhas ... e `web/src/lib/lab/laudo-reservation.ts` ... Acentuar texto por texto, sem mudar status, `code`, palavras nem pontuação ... Pode virar duas stories (compartilhadas; rotas). Baixa prioridade"; critério do plano: "Testes com os literais novos escritos à mão, inclusive os que hoje fixam o texto sem acento ...; nenhuma mudança de status ou `code`; `lint`, `typecheck` e `test` verdes"). Nasceu da decisão **D6** da `REL-FIX-019` (gate PASS, mesclada; `INFO-RF19-01` do gate).
 **Recorte:** esta story é a **parte 1 de 2** da B-59, proposta no "Levantamento" e em D1: tudo o que mora em `web/src/lib/**` (as "compartilhadas" e o que o levantamento achou além da linha). A **parte 2** (as 12 rotas em `web/src/app/**`, inclusive o tutor do lançamento manual sem "nesta tentativa") está descrita em "Fora de escopo", com texto de linha de plano pronto. Se o `@po` escolher uma story só (D1, opção a), as duas partes se juntam e a estimativa passa a 1 d.
@@ -263,15 +263,15 @@ Mutantes equivalentes, se houver, são declarados com o motivo.
 
 ## Tarefas
 
-- [ ] 1. Reproduzir o vermelho: escrever à mão os testes dos AC1 a AC9 e AC12 com os textos novos; rodar contra `82c729c` e guardar a saída (AC13).
-- [ ] 2. `web/src/lib/server-api-response.ts`, `web/src/lib/api-validation.ts`, `web/src/lib/lab/lab-submission.ts`: trocar só os literais de L1 a L3 (AC1 a AC4).
-- [ ] 3. `web/src/lib/lab/local-extraction/reviewed-result.ts`, `web/src/lib/lab/manual-entry.ts`, `web/src/lib/lab/ai-review.ts`: trocar só os literais e rótulos de L4 a L6 (AC5 a AC7).
-- [ ] 4. `web/src/lib/lab/laudo-reservation.ts` e `web/src/lib/tenant-write-rpc.ts`: trocar só os literais de L7 e L8 (AC8, AC9).
-- [ ] 5. Atualizar os testes consumidores da tabela "Dependências" (AC12), inclusive o E2E `api-security.spec.ts:32` e os títulos.
-- [ ] 6. Guardrail novo (AC11), com o teste do detector; conferir que passa só depois da tarefa 4.
-- [ ] 7. Rodar, da raiz, `npm run lint`, `npm run typecheck`, `npm test`, `npm run check:migrations`; registrar contagem de testes e cobertura antes e depois (AC14).
-- [ ] 8. Preparar para o `@qa` as mutações M1 a M21 (comando e diff de cada uma), rodar e registrar (AC15).
-- [ ] 9. `git diff --name-only`, File List, Dev Agent Record, Change Log (AC10).
+- [x] 1. Reproduzir o vermelho: escrever à mão os testes dos AC1 a AC9 e AC12 com os textos novos; rodar contra `82c729c` e guardar a saída (AC13).
+- [x] 2. `web/src/lib/server-api-response.ts`, `web/src/lib/api-validation.ts`, `web/src/lib/lab/lab-submission.ts`: trocar só os literais de L1 a L3 (AC1 a AC4).
+- [x] 3. `web/src/lib/lab/local-extraction/reviewed-result.ts`, `web/src/lib/lab/manual-entry.ts`, `web/src/lib/lab/ai-review.ts`: trocar só os literais e rótulos de L4 a L6 (AC5 a AC7).
+- [x] 4. `web/src/lib/lab/laudo-reservation.ts` e `web/src/lib/tenant-write-rpc.ts`: trocar só os literais de L7 e L8 (AC8, AC9).
+- [x] 5. Atualizar os testes consumidores da tabela "Dependências" (AC12), inclusive o E2E `api-security.spec.ts:32` e os títulos.
+- [x] 6. Guardrail novo (AC11), com o teste do detector; conferir que passa só depois da tarefa 4.
+- [x] 7. Rodar, da raiz, `npm run lint`, `npm run typecheck`, `npm test`, `npm run check:migrations`; registrar contagem de testes e cobertura antes e depois (AC14).
+- [x] 8. Preparar para o `@qa` as mutações M1 a M21 (comando e diff de cada uma), rodar e registrar (AC15).
+- [x] 9. `git diff --name-only`, File List, Dev Agent Record, Change Log (AC10).
 
 ## Riscos
 
@@ -493,9 +493,99 @@ Não tocados: `results-local/route.ts` e `local-review.ts` (B-58, B-60), as 12 r
 
 **Prontidão: READY para o `@po`** (clareza 8/10: o que mais pode causar dúvida é D1/D2/D8, que dependem de decisão; a lista de 76 pontos está completa para o escopo escolhido). **Perguntas que o `@dev` poderia ter:** como carregar `server-api-response.ts` sob `node:test` (resposta em "Dev Notes", 2); como disparar sozinhos cada um dos 14 textos de `reviewed-result.ts` (a ordem das validações é a do arquivo; `:76-124`); se um texto novo de rótulo sai com a concordância certa (resposta: não, D4).
 
+## Dev Agent Record (Dex, @dev, 2026-12-07)
+
+**Modo:** YOLO, TDD. Worktree `local/b59`, base `82c729c`, cabeça inicial `d15b79c`. Evidências locais, fora do repositório (scratchpad da sessão, `dev-b59/`): `vermelho.txt`, `vermelho-falhas.txt`, `npm-test-vermelho.txt`, `verde-afetados.txt`, `npm-test.txt`, `lint.txt`, `typecheck.txt`, `migrations.txt`, `build.txt`, `mutacoes.py`, `mutacoes.txt`, `mutacoes.json`, `mutacoes-reforco.txt`, `confere-diff.py`, `acentua-producao.py`, `atualiza-testes.py`, `varre-fora.mjs`.
+
+### Commits
+
+| Hash | Título |
+|---|---|
+| `2f58eea` | test(api): mensagens compartilhadas de src/lib com acento, vermelho [B-59] |
+| `8ee6983` | fix(api): mensagens de erro compartilhadas de src/lib com acento [B-59] |
+| `ec637a1` | test(api): reforço por mutação das mensagens compartilhadas [B-59] |
+| (este) | docs(story): REL-FIX-021 implementada, aguardando gate do @qa [B-59] |
+
+### Implementação
+
+- 76 pontos trocados nos 8 arquivos, um arquivo por vez, conferidos contra as tabelas L1 a L8 (4 + 10 + 1 + 18 + 7 + 9 + 11 + 16). `git diff 82c729c --stat -- web/src`: 8 arquivos, 76 inserções, 76 remoções.
+- **AC10 (a), conferido por script** (`confere-diff.py`): para cada uma das 76 linhas trocadas, a linha nova sem os diacríticos (NFD menos marcas combinantes) é **idêntica** à linha antiga, e a nova está em NFC. Logo nenhum `status`, `code`, condição, ordem, `console.*`, chave, token ou pontuação mudou; a crase da D5 (`à` → `a`) também passa por essa regra.
+- Não acentuados (contrato): `'laboratorio'`/`'interpretacao_ia'` de `REVIEWED_RESULT_KEYS`, os `includes('...')`/`token === '...'` de `laudo-reservation.ts` e `tenant-write-rpc.ts`, todos os `code`. O pronome `Esta` de L7.2/L7.7 ficou sem acento (D3).
+- IDS: REUSE do padrão do harness (`register('./support/route-module-hooks.mjs')`, `setupClinical`, `jsonRequest`, `readJson`, `hasEvent`) e do detector por árvore sintática de `guardrails-sem-import.test.ts`; ADAPT dos 10 testes consumidores; CREATE só de `mensagens-de-erro-compartilhadas.test.ts` (AC1 a AC10) e do guardrail (AC11), previstos na File List.
+- [AUTO-DECISION] Testes novos dos AC1 a AC10 num arquivo só, `web/tests/unit/mensagens-de-erro-compartilhadas.test.ts` (a File List deixa a escolha ao `@dev`; um arquivo carrega os hooks uma vez).
+- [AUTO-DECISION] Regex dos testes consumidores: os `match` de fragmento viraram regex **ancorada no texto inteiro**, `/^ApiValidationError: <texto novo>$/` (o `assert.throws` com regex compara com `String(error)`, que traz o nome da classe; conferido por execução). Mais estrito que o fragmento, nunca mais frouxo (AC12).
+
+### Desvios em relação à story
+
+1. **Guardrail, palavra `referencia` (AC11 (e)).** O texto novo exigido pelo AC6, `Lançamento manual não referencia página de PDF`, usa `referencia` como **verbo**, que não tem acento; a lista fechada do AC11 (e) o reprovaria (conferido: o guardrail ficou vermelho só nessa linha depois da correção). Ajuste mínimo, sem lista de exceções por arquivo: o padrão virou `(?<!n[aã]o )referencia` (depois de "não" é o verbo; em qualquer outra posição é o substantivo e reprova). O teste do detector (AC11 (h)) fixa os dois lados: aceita `Lançamento manual não referencia página de PDF` e reprova `Faixa de referencia ` e `Selecione: nao referencia`. A contagem do vermelho continua 81 trechos. Cabe no risco 4 ("a mudança é no guardrail, com revisão"): o `@qa` confere.
+2. **AC3, "POST /api/tutores sem nome".** Sem o campo `nome`, o código de hoje (e de depois) devolve `Nome inválido` (o tipo vem antes do "obrigatório", ordem que esta story não muda). `Nome é obrigatório` sai com nome vazio ou só de invisíveis, que é o caso de `iter003-tutores-pets-routes.test.ts:214-221` citado nas Dev Notes. Os dois ficaram fixados: o teste existente (invisíveis → `Nome é obrigatório`) e um teste novo de rota (sem `nome` → `Nome inválido`).
+3. **Um quarto commit** (`ec637a1`, reforço por mutação), como na `REL-FIX-019`.
+
+### Testes (AC13)
+
+- **Vermelho** (testes de `2f58eea` contra o código de `82c729c`; `src/` reposto por `git checkout` só para a medição): nos 12 arquivos afetados, **223 testes, 183 passam, 40 falham**, todas pelo texto (o `actual` é o texto sem acento; a falha do AC11 (g) é `server-api-response.ts` sem nenhuma mensagem acentuada). O guardrail acusa **81 trechos** nos 76 pontos, como a story previa, e deixa passar a chave `'laboratorio'`. `npm test` inteiro no vermelho: **1299, 1259 passam, 40 falham**, e as 40 são exatamente as mesmas (`diff` dos nomes vazio): nenhum teste fora da lista quebrou (AC10 (b)).
+- Os 3 testes de entrada fingida da D6 (`lancamento-manual-mensagem-erro.test.ts:107`, `:113`, `:199`) passam nos dois momentos, como deve ser (a lógica decide pelo `code`).
+- **Verde** (depois de `8ee6983`): nos 12 arquivos, 223/223.
+- Literais dos testes conferidos em NFC e sem caractere combinante (script); a forma decomposta do teste do detector está escrita como escape `̃`.
+
+### Mutações (AC15)
+
+132 mutações, cada uma aplicada sozinha, testes dos 12 arquivos, arquivo restaurado; `git status --porcelain` vazio ao fim. Para as 97 que mexem em texto ou contrato, o guardrail também rodou sozinho.
+
+| Grupo | Mortas/total | Observação |
+|---|---|---|
+| M1 a M7 (desacentuar cada um dos 76 pontos, ocorrência por ocorrência) | 76/76 | o guardrail sozinho também mata as 76 |
+| M3 parciais, M8, M18, M19 | 10/10 | idem guardrail |
+| M9 (status), M10 (`code`), M11 (palavra), M12 (pontuação), M15 (eco), M16 (`ApiCsrfError`) | 17/17 | M9/M10 de 413 e CSRF mutados na rota `tutores` só durante o teste |
+| M13 (ordem) | 4/5 | viva: `23505` antes de `22023` em `mapTenantWriteRpcError`, **equivalente** (um `code` não pode ser os dois; os ramos são disjuntos) |
+| M14 (contrato acentuado) | 4/5 → 5/5 | viva na 1ª rodada: `'laboratorio'` de `REVIEWED_RESULT_KEYS` (a chave é regravada depois por `reviewed.laboratorio = payload.laboratory`, e `iter002:178` ordena as chaves); reforçada em `ec637a1` (chave acentuada vinda do banco não entra), morta na 2ª. O guardrail não pega M14 nem P3, por desenho (AC11 (d)) |
+| M20 (esvaziar/renomear), M21 (regra (d), `\p{Lu}`, NFC, partes de template no detector) | 6/6 | só guardrail |
+| P1 a P13 (próprias: crase trocada por agudo, `Está` no pronome, token acentuado, `code`/status trocados no abandono, maiúscula a mais, espaço duplo, palavra trocada, conflito já correto alterado, só a cedilha de `Faça`, `Nào`, rótulo `Data da coleta`) | 13/13 | |
+
+M17 (acento só no teste) é de processo: provada pelo vermelho; nenhum teste importa ou lê texto de produção (o único leitor de `src/` como texto é o guardrail, por desenho). Resultado final: **131 mortas, 1 equivalente declarada.**
+
+### Gate local (AC14), da raiz do worktree
+
+- `npm run lint`: verde (0 problemas). `npm run typecheck`: verde. `npm run check:migrations`: PASS (45 arquivos). `npm run build` em `web/`: verde.
+- `npm test`: **1301 testes, 1301 passam** (base 1276; +25: 21 do arquivo novo, contando os 2 do reforço, e 4 do guardrail). `src/lib/**` 94,29 / 93,94 / 94,13 (piso 93/92/92; base 94,11/93,36/94,13); `src/app/api/**` 92,45 / 87,22 / 95,12 (piso 91/84/94). **Piso de cobertura: OK.** Os 8 arquivos: `server-api-response.ts`, `laudo-reservation.ts`, `manual-entry.ts`, `tenant-write-rpc.ts` 100/100/100; `reviewed-result.ts` 100/98,95/100; `lab-submission.ts` 100/100/88,89; `ai-review.ts` 97,08/85,71/100; `api-validation.ts` 94,89/91,84/94,12 (as linhas não cobertas, `:38-42`, `:60-61`, `:138-142`, não são desta story).
+
+### Não conferido
+
+- **E2E `web/tests/e2e/api-security.spec.ts:32`**: linha trocada para `Não autenticado`, **não rodada** (Playwright com servidor, fora do gate local); fica para o CI do PR. O texto vem de um único literal (`server-api-response.ts:29`), provado pelo AC1 (a) no gate local.
+- Nenhuma tela vista em navegador (A-09).
+- CodeRabbit: o skill depende de WSL, indisponível neste ambiente Linux; não rodado.
+- Varredura informativa de `src/lib/**` fora dos 8 arquivos com o mesmo detector: só `blog.ts` (5 trechos), `lab-free/storage.ts` (2) e `supabase/service.ts` (1), todos já listados em "Fora de escopo"; nada novo.
+
+## File List
+
+| Arquivo | Mudança |
+|---|---|
+| `docs/stories/REL-FIX-021.mensagens-de-erro-compartilhadas-em-src-lib-com-acento.md` | Status, tarefas, Dev Agent Record, File List, Change Log |
+| `web/src/lib/server-api-response.ts` | 4 literais (L1) |
+| `web/src/lib/api-validation.ts` | 10 pontos (L2) |
+| `web/src/lib/lab/lab-submission.ts` | 1 literal (L3) |
+| `web/src/lib/lab/local-extraction/reviewed-result.ts` | 18 pontos (L4) |
+| `web/src/lib/lab/manual-entry.ts` | 7 pontos (L5) |
+| `web/src/lib/lab/ai-review.ts` | 9 pontos (L6) |
+| `web/src/lib/lab/laudo-reservation.ts` | 11 pontos (L7) |
+| `web/src/lib/tenant-write-rpc.ts` | 16 pontos (L8) |
+| `web/tests/unit/mensagens-de-erro-compartilhadas.test.ts` | Novo: AC1 a AC10 |
+| `web/tests/unit/guardrails/mensagens-de-erro-com-acento.test.ts` | Novo: guardrail AC11 com teste do detector |
+| `web/tests/e2e/api-security.spec.ts` | `:32` (não rodado) |
+| `web/tests/unit/laudo-reservation-contracts.test.ts` | `:19` |
+| `web/tests/unit/iter002-laudo-ia-flow.test.ts` | `:200`, `:201`, `:203`, `:204`, `:261`, `:262` |
+| `web/tests/unit/frontend-safety.test.ts` | `:437`, `:450`, `:451` |
+| `web/tests/unit/api-validation-optional-number.test.ts` | `:13`, `:14`, `:47`, `:48`, `:49` (comentário), `:52`, `:75`, `:76`, `:79`, título `:122` |
+| `web/tests/unit/iter003-tutores-pets-routes.test.ts` | `:220`, `:376`, `:377`, títulos `:438`, `:448`, `:487` |
+| `web/tests/unit/local-extraction.test.ts` | `:136`, `:236`, `:241`, `:246`, `:250`, `:272` |
+| `web/tests/unit/manual-entry-input.test.ts` | `:122`, `:123`, `:124`, `:136` |
+| `web/tests/unit/photo-intake.test.ts` | `:510` |
+| `web/tests/unit/lancamento-manual-mensagem-erro.test.ts` | `:107`, `:113`, `:199`, título `:197` |
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |
 |---|---|---|---|
 | 2026-12-07 | 0.1 | Rascunho a partir da linha B-59 e da D6 da `REL-FIX-019`: levantamento de 118 pontos (76 em `src/lib/**`, 42 em `src/app/**`) conferido em `82c729c`, literal por literal, com status, `code` e tela; lista das dependências por texto exato (36 linhas em 10 arquivos de teste, nenhum cliente que decida por texto); proposta de duas stories com números e recomendação; esta é a parte 1 (compartilhadas) com ACs 1 a 15, mutações M1 a M21, guardrail de lista fechada, decisões D1 a D9 para o `@po`, e a parte 2 em "Fora de escopo" com linha de plano pronta | `@sm` (River) |
 | 2026-12-07 | 0.2 | Validated GO (9/10) — Status: Draft → Ready. Seções "Validação do @po" e "Decisões do @po" (D1 a D9, pendência P-1, perguntas ao dono, textos das linhas B-59 ajustada, B-63 e B-64). Ajustes: estimativa 0,5 d → 0,75 d (D7); AC2 (d) só sem `content-length`; AC11 (d) com maiúscula Unicode; AC12 e File List com o comentário `api-validation-optional-number.test.ts:49`; `local-extraction.test.ts:237` → `:236` (tabela e File List); a linha `B-59b` do `@sm` trocada por ponteiro para a B-63 | `@po` (Pax) |
+| 2026-12-07 | 0.3 | Implementada por TDD: 76 pontos acentuados nos 8 arquivos (diff só de acento, conferido por script), testes novos dos AC1 a AC10, guardrail AC11 de lista fechada com teste do detector, 10 testes consumidores atualizados; vermelho 40 falhas pelo texto, verde 1301/1301, piso OK; 132 mutações, 131 mortas e 1 equivalente declarada; desvios: `referencia` verbo no guardrail, leitura do AC3 "sem nome", quarto commit de reforço. Status: Ready → Ready for Review | `@dev` (Dex) |

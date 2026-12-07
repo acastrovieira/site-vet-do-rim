@@ -1,0 +1,584 @@
+schema: 1
+storyId: REL-FIX-027
+story: 'REL-FIX-027'
+title: 'Revisão da leitura por IA: texto fixo para queda de conexão ao confirmar ou descartar, error vazio, alinhamento do lançamento manual, do controle de peso e do login, e guardrail por AST em web/src/components/** (item B-65)'
+verdict: PASS
+gate: PASS
+verdict_iteracao_1: CONCERNS
+scope: technical
+iteration: 2
+status_reason: >-
+  Iteração 2: PASS. Os achados de teste da iteração 1 estão fechados com prova (TEST-RF27-01 a 04) ou aceitos como
+  decisão do @po (UX-RF27-01, INFO-RF27-01). git diff 5a4084b..HEAD só com a story e os dois testes autorizados;
+  web/src sem diff desde 056b42d. Alcance novo medido: 117 arquivos lidos (src/components 62, src/hooks 3, src/app
+  menos api 52), zero acusações, sem exceção nova. Os 5 mutantes vivos da iteração 1 morrem; amostra do @dev da
+  iteração 2 19/19 morta; 16 mutantes próprios no código novo: 4 mortos, 1 equivalente, 11 vivos (TEST-RF27-06, low).
+  27 burlas próprias: 17 acusadas, 4 declaradas ou fora do alcance declarado, 3 sem vazamento, 6 passam sem
+  declaração (TEST-RF27-05, low; nenhuma na forma usual nem existente hoje). AC24 (b) provado por plantio. lint 0,
+  typecheck 0, npm test 1523/1523 com "Piso de cobertura: OK.", check:migrations PASS. Abertos: dois low e um info
+  novos, COND-RF27-01 (CI) e COND-RF27-02 (navegador, não bloqueante).
+status_reason_iteracao_1: >-
+  CONCERNS, não bloqueante para o merge: o comportamento do app está certo e provado (AC1 a AC19 com teste e prova),
+  mas o guardrail novo tem um alcance não declarado (TEST-RF27-01, medium: hooks em web/src/hooks/** e error boundary
+  de classe ou prop error de fallback não são vigiados) e cinco mutantes vivos próprios do @qa (TEST-RF27-02, low).
+  Escopo: git diff ebdcab7..HEAD tem só a File List (7 arquivos de web/src, 3 testes novos, 3 testes existentes com o
+  acréscimo autorizado, a story); nada em .github/, supabase/, rotas de API ou package.json. Textos novos iguais
+  letra a letra entre story, código e teste (bytes e sha256 conferidos); textos do controle de peso e do login iguais
+  aos da base. Vermelho refeito (base ebdcab7 com os testes da cabeça: AC8/AC10 acusa exatamente os cinco pontos;
+  stub próprio do @qa com a expressão de hoje: 4 de 7 falham pelo motivo do AC15) e verde. Mutantes: 27 da amostra do
+  @dev (inclui M40b, M40c, O14, O17) mortos; 37 próprios, 31 mortos, 1 equivalente, 5 vivos. Burlas próprias: 49, 29
+  acusadas, 8 passam por limite declarado (L3, web/src/app/**), 1 sem vazamento, 11 passam sem declaração
+  (TEST-RF27-01 e 03). lint 0, typecheck 0, npm test 1519/1519 em três rodadas com o piso estável e "Piso de
+  cobertura: OK.", ai-review-failure.ts 100/100/100, check:migrations PASS.
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-07T19:00:00Z'
+base: ebdcab7
+head: 0f37bb2
+head_iteracao_1: 056b42d
+branch: 'local/b65 (worktree wt-b65, sobre o main 5d72932, sem push, sem PR)'
+commits_reviewed: >-
+  56d2817 e a357d71 (testes, vermelho), 89b81ea e efb5c92 (correção), 8096979 (reforço do guardrail), 056b42d (story
+  do @dev). Nenhum commit de teste do @qa.
+story_status_transition: >-
+  [AUTO-DECISION] Status não alterado (Ready for Review): a missão limita o @qa ao gate e à seção QA Results (motivo:
+  instrução explícita). O orquestrador põe Done depois do merge.
+
+environment:
+  node: 'v22.23.5; PyYAML 6.0.3 (validação do gate); web/node_modules do worktree, não alterado.'
+  comando: 'De web/: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --test <arquivos>'
+  harness: >-
+    Tudo fora do repositório. copia/ (git archive HEAD, node_modules por link) com o verificador do guardrail copiado
+    sem editar e exportado (qa-verifier.ts, linhas 1 a 329 do teste), qa-burlas.ts (49 burlas), qa-fp.ts (8 formas
+    legítimas), qa-alcance.ts (verificador sobre os 55 arquivos .tsx, hooks e 'use client' fora de
+    web/src/components); base/ (git archive ebdcab7 com os seis arquivos de teste da cabeça); mutantes-qa.py (cada
+    mutante sozinho na cópia, restaurado no finally; amostra do @dev lida do mutantes.py dele, sem editar);
+    textos.mjs (bytes e sha256 dos textos).
+  evidencias: >-
+    /tmp/claude-0/s/414586641564/scratchpad/qa-b65/ (rascunho da sessão; não versionado): gate-lint.log,
+    gate-tc.log, gate-mig.log, gate-test-1.log a gate-test-3.log, lcov-1.info a lcov-3.info, textos-out.txt,
+    vermelho-*.log, vermelho-ai-review-failure-stub-qa.log, burlas-out.txt, fp-out.txt, alcance-out.txt,
+    mutantes-qa-out.txt, logs/.
+
+diff_scope:
+  arquivos: >-
+    git diff --name-status ebdcab7..HEAD: M a story; M web/src/components/auth/LoginForm.tsx; M
+    web/src/components/ferramentas/ControlePesoTool.tsx; M web/src/components/lab/AiResultReview.tsx; M
+    web/src/components/lab/ManualExamForm.tsx; A web/src/lib/lab/ai-review-failure.ts; M
+    web/src/lib/lab/manual-entry-input.ts; M web/src/lib/peso-controller.ts; A web/tests/unit/ai-review-failure.test.ts;
+    M web/tests/unit/api-handlers-laudos.test.ts; A web/tests/unit/guardrails/erros-nos-componentes.test.ts; M
+    web/tests/unit/lancamento-manual-mensagem-erro.test.ts; M web/tests/unit/manual-entry-input.test.ts; A
+    web/tests/unit/peso-controller-erros.test.ts. 14 arquivos, igual à File List real.
+  fora_do_diff: >-
+    .github/, supabase/, web/src/app/** (nenhuma rota), package.json, web/tests/coverage-floor.json,
+    rotas-e-autorizacao.test.ts (A1 sem edição), leitura-local-erros.test.ts, clinical-homologation-gates.test.ts,
+    production-safety.test.ts, tests/e2e/**, LaudoUploader.tsx, LocalExtractionReview.tsx, FreeLabApp.tsx.
+  testes_existentes: >-
+    manual-entry-input.test.ts: só 8 linhas acrescentadas ao fim (um test( novo; zero linhas removidas); 13 testes
+    antes, 14 depois; assert. 62 para 64. api-handlers-laudos.test.ts: só 19 linhas ao fim (um test( novo, AC18);
+    50 para 51 testes executados; assert. 195 para 198. lancamento-manual-mensagem-erro.test.ts: diff de uma linha,
+    a âncora autorizada (handler.indexOf('} catch (error) {') para handler.indexOf('} catch {')); 41 testes antes e
+    depois, 17 test( e 42 assert. antes e depois. Nenhum skip, only ou todo nos três. guardrails-sem-import 3/3 verde.
+
+textos:
+  metodo: 'textos.mjs: lê as linhas 135, 139 e 158 da story, compara com o literal no código e no teste, e mede bytes, sha256, NFC e invisíveis.'
+  confirmar: 'Não foi possível saber se a revisão foi registrada. Os valores continuam na tela. Verifique a conexão e confirme de novo: a revisão não será registrada duas vezes. (163 caracteres, 170 bytes, sha256 c6c77bd811c7…; 1 vez no código, 2 no teste)'
+  descartar: 'Não foi possível saber se a leitura foi descartada. Verifique a conexão e rejeite de novo. (90 caracteres, 93 bytes, sha256 410535c3033e…; 1 no código, 2 no teste)'
+  lancamento_manual: 'Não foi possível saber se o lançamento foi salvo. Confira a planilha evolutiva antes de lançar de novo. (103 caracteres, 107 bytes, sha256 df144de27845…; 1 no código, 1 no teste)'
+  reservas: 'Não foi possível confirmar a revisão. Tente novamente. / Não foi possível descartar a leitura. Tente novamente. Iguais às da base (AiResultReview.tsx:72, :101 em ebdcab7).'
+  sem_mudanca: >-
+    LoginForm.tsx: o conjunto de literais de setError( da base e da cabeça tem o mesmo sha256. ControlePesoTool.tsx:
+    todos os literais iguais. peso-controller.ts: os literais diferem só por 'RegistroPesoError' (nome da classe) e
+    pela palavra instanceof no comentário; os cinco textos que chegam à tela, iguais.
+  pii: 'Nenhum texto novo tem dígito, @, nome, id, path, travessão nem fetch, failed, network, erro, falhou ou nada foi.'
+
+comportamento:
+  ai_result_review: >-
+    fetch que rejeita (rede) cai no catch, que faz setPhase('review') e setError(aiReviewFailureMessage(ação,
+    reason)): texto fixo da ação; o catch não toca items, metadata nem confirmed, e o finally devolve inFlightRef a
+    false, então os valores e os botões continuam (AC6 f e g por AST). Resposta com error de texto com conteúdo:
+    AiReviewResponseError com o texto do servidor, mostrado como veio (D3). error vazio, só espaços ou não texto,
+    corpo null (resposta que não é JSON) ou sem error: reserva da ação. Exceção de onConfirmed/onRejected (dentro do
+    try, D9): texto fixo. Laudo sem valores lidos: o alerta agora existe também nesse ramo (AC19). Repetir:
+    idempotência é da rota, que não mudou; already_confirmed (api-handlers-laudos.test.ts:435-438) e already_rejected
+    (AC18, novo) verdes no npm test.
+  manual_exam_form: >-
+    Só o catch: } catch { setErrorMessage(MANUAL_EXAM_UNKNOWN_OUTCOME_MESSAGE) }. manualExamAmbiguousMessage e
+    result.error ?? 'Não foi possível salvar o lançamento manual.' intactos (AC12 por AST e teste de :240-258 sem
+    edição).
+  controle_de_peso: >-
+    Cada throw da base comparado com a cabeça: as cinco condições e os cinco textos iguais, só new Error vira new
+    RegistroPesoError; o throw interno de lerStorage ('Formato de histórico inválido') segue Error e é engolido como
+    antes. Nenhuma mudança de cálculo, validação, armazenamento nem handleDeletar. Na tela: tudo o que era mensagem
+    própria continua aparecendo (agora por instanceof RegistroPesoError); erro desconhecido cai em "Não foi possível
+    salvar o histórico neste navegador." (reserva de hoje). Pelo código, nada no try de handleSalvar lança outra
+    coisa hoje (isCivilDate, gerarId e lerStorage não lançam), então o comportamento visível é igual.
+  login: >-
+    Credencial errada: "E-mail ou senha incorretos. Tente novamente."; erro de rede devolvido pelo Supabase como
+    error: "Não foi possível entrar agora. Tente novamente em instantes."; exceção (rede caída ou desconhecida) no
+    login por senha: "Não foi possível concluir o login agora. Verifique sua conexão e tente novamente."; no login
+    com Google: "Erro ao iniciar login com Google. Verifique sua conexão.". Antes e depois iguais (hash dos literais).
+    A única mudança é o console.error do Google, fora de produção, que passa a logar só o tipo. Nada novo que revele
+    se o e-mail existe.
+  console_e_relatorios: 'No diff de web/src, a única linha com console é a trocada em LoginForm.tsx (deixa de logar o objeto). Nenhum console, reportError, captureException nem Sentry novo.'
+  error_tsx: >-
+    web/src/app/error.tsx e global-error.tsx (fora do alcance do guardrail) mostram só um texto fixo e o digest, e
+    logam só digest e name; sem texto cru hoje.
+
+red_green:
+  base: >-
+    base/ = git archive ebdcab7 com os seis arquivos de teste da cabeça. erros-nos-componentes 8 de 12 falham; o AC8/AC10
+    acusa exatamente LoginForm.tsx:92, ControlePesoTool.tsx:259, AiResultReview.tsx:77 e :106, ManualExamForm.tsx:206
+    (LaudoUploader.tsx:417 não aparece). peso-controller-erros 5 de 6 falham por RegistroPesoError ausente (o texto,
+    conferido antes, passa). manual-entry-input 1 de 14 falha (constante ausente). lancamento-manual-mensagem-erro 1
+    de 41 falha (âncora). api-handlers-laudos 51/51 (AC18 é caracterização, esperado). ai-review-failure 1/1 falha
+    (ERR_MODULE_NOT_FOUND). guardrails-sem-import 3/3.
+  stub_proprio: >-
+    Stub do @qa, escrito sem olhar o do @dev, com a expressão da base (reason instanceof Error ? reason.message :
+    reserva; body?.error ?? reserva): 4 de 7 falham. AC1 mostra SENTINELA_INTERNA_rede no lugar do texto fixo; AC4
+    devolve '' para error vazio (o alerta sumiria); AC2 e AC5 pelo mesmo motivo. AC3, invisíveis e "ações não se
+    misturam" passam (o texto do servidor já seguia).
+  julgamento_ac15: >-
+    Prova o que o AC15 pede: a função pura não existia na base, então o vermelho de AC1 a AC5 só pode ser o módulo
+    ausente mais uma cópia fiel da expressão de hoje; a ligação da cópia com o componente real fica provada pelo
+    AC6/AC10, que falha na base sobre o AiResultReview.tsx real em :77 e :106.
+  verde: '1519/1519 no npm test da cabeça, três rodadas.'
+
+guardrail:
+  alcance: >-
+    componentFiles() varre web/src/components/**/*.{ts,tsx} (62 arquivos hoje, 61 .tsx e 1 .ts) e falha com menos de
+    40. Fora: web/src/app/** (declarado), web/src/hooks/** (não declarado), .js/.jsx/.mts (não declarado). Medido pelo
+    @qa: o mesmo verificador sobre os 55 arquivos .tsx, hooks e 'use client' fora de web/src/components acusa zero em
+    web/src/app e web/src/hooks; só 5 usos em web/src/lib/**/*.client.ts (throw reason e isAbortError(reason),
+    legítimos de módulo de lib).
+  variavel_de_erro: >-
+    Só o parâmetro de catch, o 1º parâmetro de função literal passada a .catch(, e os dois tratadores de FreeLabApp.
+    Não são variável de erro: o 1º parâmetro de getDerivedStateFromError/componentDidCatch, prop error de fallback,
+    error devolvido como dado, eventos de erro (L3).
+  burlas_qa: >-
+    49 burlas próprias (burlas-out.txt). Acusadas (29): catch ({ message: m }), const { message: m } = e, String(e),
+    e + '', e.toString(), Object.values(e), e?.message ?? x, e['message'], Reflect.get, e.cause, e.name e e.code em
+    setError, auxiliar por declaração de função no mesmo arquivo, guardar em ref e em objeto, .catch((e) =>
+    setError(e.message)), Promise.prototype.then.call, .then(undefined, f), Promise.allSettled, JSON.stringify em
+    toast, e.stack para aria-label, throw new Error(msg) derivado, auxiliar importado de outro arquivo de components,
+    .catch(setErro), .catch((e) => e).then(setError), parâmetro padrão (r = reason), IIFE, espalhamento em consumidor
+    da lista, String.raw. Passam por limite declarado (8): window error, unhandledrejection, window.onerror, onError de
+    biblioteca, error de useQuery como dado, { error } do Supabase, await res.text() na tela (L3; resposta do servidor
+    é a B-73), componente em web/src/app (fora de escopo). Sem vazamento (1): try/finally sem catch (o erro sobe ao
+    error.tsx, que mostra só o digest). Passam sem declaração (11): TEST-RF27-01 (getDerivedStateFromError,
+    componentDidCatch com console.error(error), FallbackComponent({ error }), hook em web/src/hooks) e TEST-RF27-03
+    (.catch(function () { arguments[0] }), const { catch: pegar } = p, signal.reason em catch sem parâmetro, arquivo
+    .jsx, onStorageError por espalhamento de props, onStorageError em createElement, LaudoUserError alimentado por
+    await r.text()).
+  falsos_positivos: >-
+    Código de hoje: zero, sem lista de exceção escondida. Exceções por arquivo, todas autorizadas: storageErrorCopy
+    só em FreeLabApp.tsx (AC8 iii e U5); onStorageError só em ferramentas/lab-free/ (U5 diz "recebida como
+    propriedade" e o parágrafo do AC8 limita o atributo a lab-free; o @dev aplicou o mesmo limite à chamada, mais
+    estrito); LaudoUserError só em LaudoUploader.tsx (U4). Formas legítimas que reprovam (qa-fp.ts): throw e
+    (relançar), auxiliar isAbortError(e) fora da lista, .catch(noop), .then(ok, falha) sem usar o erro,
+    Promise.allSettled só contando; todas falham fechado como a D4 e o L5 aceitam. O acréscimo do @dev ".catch/.then
+    sem chamada direta" reprova também typeof v.then === 'function' (teste de thenable), forma legítima que o AC8 não
+    lista (INFO-RF27-01). Passam: catch {} e e instanceof DOMException && e.name === 'AbortError'.
+  mensagem: 'Arquivo, linha, motivo e conserto ("use uma função da lista…"); provado pelo teste AC8 e pelos mutantes Q-G14 e Q-G15 (mortos). Para "tratador não encontrado" de FreeLabApp a linha não se aplica.'
+
+mutations:
+  amostra_dev: >-
+    27 do mutantes.py do @dev refeitos na cópia (textos lidos do script dele, sem editar): M1a, M2, M3, M6a, M9, M10,
+    M14, M21, M23, M28, M31, M32a, M32b, M33a, M33b, M38b, M40a, M40b, M40c, M41a, M42b, M43a, M43b, M44, M45a, O14,
+    O17. 27 mortos.
+  proprias: >-
+    37 do @qa (mutantes-qa-out.txt), rodados contra ai-review-failure, erros-nos-componentes, peso-controller-erros,
+    manual-entry-input e lancamento-manual-mensagem-erro (app) ou contra o guardrail (verificador). App (18, todos
+    mortos): textos fixos trocados entre as ações, reserva removida, trim parcial, instanceof invertido, mensagem crua
+    de TypeError num ramo, reserva no lugar do texto fixo, classe vazia devolvendo vazio, finally removido no
+    confirmar, setPhase('review') removido no descartar, ação trocada no catch, throw do descartar com corpo null,
+    alerta sem role=alert, lançamento manual com a mensagem ambígua, texto da D7 encurtado, escreverStorage repassando
+    o texto do navegador, RegistroPesoError estendendo TypeError, ControlePesoTool com || instanceof Error, LoginForm
+    anexando o objeto. Guardrail (19): mortos U1 alargado, U3 alargado, U4 e U5 alargados, exceção de onStorageError e
+    de LaudoUserError para qualquer arquivo, alcance reduzido a src/components/lab, varredura que lê sempre o mesmo
+    arquivo, mensagem sem linha, mensagem sem conserto, propriedade abreviada tratada como nome, .catch com parâmetro
+    não vigiado, catch com desestruturação aceito (13). Equivalente (1): Q-G03, U2 aceitando qualquer membro comparado
+    com literal (=== e !== só produzem booleano; nenhum texto do erro sai). Vivos (5, TEST-RF27-02): Q-G02, Q-G07,
+    Q-G10, Q-G12, Q-G16.
+  total: '64 rodados: 58 mortos, 1 equivalente, 5 vivos. Cópia conferida igual ao git archive HEAD depois (diff -rq sem diferença fora dos arquivos qa-*).'
+
+coverage:
+  rodadas: >-
+    npm test três vezes na raiz do worktree: 1519/1519 nas três. Números do piso (lidos de coverage/lcov.info pelo
+    script do piso): src/lib/** 94.62% linhas, 94.07% branches, 94.62% funções (piso 93/92/92); src/app/api/** 93.92%,
+    91.65%, 95.12% (piso 91/84/94); idênticos nas três; "Piso de cobertura: OK." nas três.
+  tabela_do_terminal: >-
+    lab-free/storage.ts 79.55% linhas, 84.80% branches, 72.46% funções nas três rodadas do @qa (o @dev viu 64.71% em
+    duas). Os três lcov.info diferem em bytes (um registro de storage.ts por processo de teste; num deles 55/100
+    branches no lugar de 56/100), mas a junção do piso deu o mesmo número nas três: veredito estável.
+  api_branches: 'reject/route.ts 27/28 branches na cabeça (96.43%); a queda de 91.67 para 91.65 em src/app/api/** vem do caminho novo do AC18, sem código de rota mudado.'
+  modulo_novo: 'ai-review-failure.ts 100% linhas, branches e funções.'
+
+ac_trace:
+  AC1: 'ai-review-failure.test.ts AC1 (13 motivos x 2 ações, doesNotMatch); mutantes M2, M3, Q-A04, Q-A05 mortos. OK.'
+  AC2: 'AC2 por igualdade e regex; M4, M5 (amostra) e Q-A01 mortos. OK.'
+  AC3: 'AC3, sete textos x 2 ações, direto e pela classe. OK.'
+  AC4: 'AC4 e invisíveis; M9, M10, M14, Q-A02, Q-A03, Q-A07 mortos. OK, com TEST-RF27-04 (literais em vez de escapes).'
+  AC5: 'AC5: name, subclasse, Error comum, sósia e objeto sem protótipo. OK.'
+  AC6: 'aiReviewProblems (a) a (i) sobre o fonte real, 25 mutações em memória; Q-A08 a Q-A12 mortos no arquivo real; A1 de rotas-e-autorizacao sem edição e verde. OK.'
+  AC7: 'pureModuleProblems com 7 mutações. OK.'
+  AC8: 'Varredura de 62 arquivos, zero problemas; U1 a U5 conferidos por leitura contra o texto do AC. OK, com TEST-RF27-01 e 02.'
+  AC9: 'console.* só com U1/U3; burlas console.error(x), (x, t), { erro: x }, alias, .name fora de objeto, acusadas. OK.'
+  AC10: 'Vermelho com exatamente os cinco pontos; verde com lista vazia. OK.'
+  AC11: '74 reescritas do @dev acusadas, 8 legítimas passam; 49 burlas do @qa (29 acusadas). OK, com TEST-RF27-01 e 03.'
+  AC12: 'catch sem variável, constante por AST e por igualdade; âncora de uma linha. OK.'
+  AC13: 'peso-controller-erros 6 testes; AST dos cinco new RegistroPesoError e do Error interno; LoginForm por AST. OK.'
+  AC14: 'Diff só com a File List; nenhum console novo; window.confirm e textos de custo sem diff. OK.'
+  AC15: 'Refeito (red_green). OK.'
+  AC16: 'lint 0 avisos, typecheck 0, npm test 1519/1519, piso OK, módulo novo 100%. OK.'
+  AC17: '93 mortos declarados pelo @dev; 27 refeitos e mortos; 37 próprios do @qa com 5 vivos (TEST-RF27-02).'
+  AC18: 'test( novo ao fim de api-handlers-laudos; M43a e M43b mortos na rota real (cópia). OK.'
+  AC19: 'aiReviewProblems (g) e M44 e Q-A12 mortos. OK; visual não conferido (COND-RF27-02).'
+
+seguranca:
+  invariantes: >-
+    2 e 3 não tocados: nenhuma rota, autorização, membership, RLS, cliente de serviço nem NEXT_PUBLIC_* no diff. 7:
+    nenhum log ou relatório novo com o erro; LoginForm.tsx:92 deixa de logar o objeto do erro. 1, 4, 5 e 6 não se
+    aplicam (sem migration, cron, calculadora contida nem produção).
+
+gates_run_by_qa:
+  lint: 'npm run lint: exit 0, 0 avisos.'
+  typecheck: 'npm run typecheck: exit 0.'
+  test: 'npm test: 1519/1519 (pass 1519, fail 0, skipped 0, todo 0) em três rodadas; src/lib/** 94.62/94.07/94.62; src/app/api/** 93.92/91.65/95.12; "Piso de cobertura: OK.".'
+  check_migrations: 'npm run check:migrations: PASS, 45 arquivos ativos.'
+  arvore: 'git status --short vazio antes do commit do gate.'
+
+seven_checks_iteracao_1:
+  1_requisitos: 'OK. AC1 a AC19 com teste e prova (ac_trace); critério da B-65 cumprido.'
+  2_padroes: 'OK. Mesmo padrão da REL-FIX-019 e da REL-FIX-023 (classe controlada, instanceof, texto fixo, módulo puro fora de *.client.ts).'
+  3_testes: 'CONCERNS. Vermelho e verde refeitos; amostra do @dev 27/27 morta; 5 mutantes vivos do @qa no guardrail (TEST-RF27-02) e alcance não declarado (TEST-RF27-01).'
+  4_regressoes: 'OK. npm test 1519/1519; textos do peso e do login iguais aos da base; testes existentes só com o acréscimo autorizado.'
+  5_desempenho: 'N/A. Funções puras de poucas linhas; o guardrail roda em teste.'
+  6_seguranca: 'OK. Sem log novo, um log a menos com o objeto do erro, sem mudança de autorização.'
+  7_documentacao: 'OK com TEST-RF27-04 (a linha do AC4 na story perdeu os escapes). File List e checkboxes batem com o diff; sem PII.'
+
+issues:
+  - id: TEST-RF27-01
+    severity: medium
+    category: tests
+    blocking: false
+    status: closed  # iteração 2 (AC20, AC21); resto em TEST-RF27-05
+    iteracao: 1
+    finding: >-
+      O guardrail geral só vigia web/src/components/**/*.{ts,tsx} e só trata como variável de erro o parâmetro de
+      catch e de .catch(. Passam, sem estar declarados na story nem no comentário do teste: (1) um hook cliente em
+      web/src/hooks/** com catch (e) { setM(e instanceof Error ? e.message : 'x') }, que devolve o texto ao componente
+      (Q34); (2) error boundary de classe em web/src/components com static getDerivedStateFromError(error) { return {
+      msg: error.message } } e render de {this.state.msg} (Q25), ou componentDidCatch(error) { console.error(error) }
+      (Q26); (3) FallbackComponent({ error }) de biblioteca com {error.message} (Q27). São formas usuais de escrever um
+      componente ou hook amanhã. Hoje nenhum caso existe: o verificador sobre web/src/app e web/src/hooks acusa zero
+      (medido), então ampliar o alcance não custa nada agora. web/src/app/** está declarado fora (Q35).
+    recommendation: >-
+      Na B-76: varrer também web/src/app/**/*.tsx e web/src/hooks/**, e tratar como variável de erro o 1º parâmetro de
+      getDerivedStateFromError e de componentDidCatch; ou declarar cada limite na story e no comentário do teste, com
+      decisão escrita do @po. Prop error e erro devolvido como dado podem ficar no L3, desde que escritos.
+  - id: TEST-RF27-02
+    severity: low
+    category: tests
+    blocking: false
+    status: closed  # iteração 2 (AC23, AC20 d); os cinco mutantes morrem
+    iteracao: 1
+    finding: >-
+      Cinco mutantes do verificador sobrevivem à suíte (mutantes-qa-out.txt): Q-G02, U2 aceitando qualquer operador
+      binário (passa setError(reason.name + ' '), que mostra o nome técnico do erro); Q-G07, storageErrorCopy aceita
+      em qualquer arquivo (uma função local com esse nome em outro componente passa e o parâmetro dela não é vigiado);
+      Q-G10, varredura só de .tsx (o único .ts de hoje, home-data.ts, não tem catch); Q-G12, AC10 lendo só o primeiro
+      arquivo (o "lista vazia" sobre o código de hoje é vazio de qualquer jeito); Q-G16, verificador sem descer em
+      funções aninhadas do escopo (passaria catch (e) { setTimeout(() => setError(String(e))) }, que o AC8 diz
+      cobrir). Q-G03 é equivalente (comparação só produz booleano).
+    recommendation: >-
+      Na B-76, autotestes que matam cada um: burla setError(reason.name + ' '); burla storageErrorCopy declarada em
+      outro componente; varredura inclui ao menos um .ts; o AC10 conta os escopos de erro achados por arquivo e exige
+      escopo nos arquivos-âncora (AiResultReview, LocalExtractionReview, LaudoUploader, FreeLabApp), ou roda o verificador sobre uma árvore com um ponto plantado; burla com closure
+      dentro do catch.
+  - id: TEST-RF27-03
+    severity: low
+    category: tests
+    blocking: false
+    status: closed  # iteração 2 (AC22; signal.reason e LaudoUserError declarados em L4 e L2)
+    iteracao: 1
+    finding: >-
+      Burlas artificiais que passam sem declaração: .catch(function () { setError(String(arguments[0])) }) (função
+      literal sem parâmetro); const { catch: pegar } = p; pegar.call(p, (e) => …) (desestruturação do método);
+      setError(String(controller.signal.reason)) num catch sem parâmetro; componente .jsx ou .js em
+      web/src/components (fora do filtro); onStorageError passado por espalhamento de props ({...{ onStorageError: (e)
+      => … }}) ou por createElement em FreeLabApp; throw new LaudoUserError(await r.text()) em LaudoUploader.tsx (a
+      classe controlada carrega qualquer texto; o corpo da resposta é a B-73). Nenhuma existe hoje; nenhuma é a forma
+      usual.
+    recommendation: 'Na B-76: reprovar arguments em função passada a .catch(, desestruturação de catch/then de qualquer objeto, extensões .js/.jsx/.mts em web/src/components e atributo espalhado com chave onStorageError; ou declarar como L4/L6.'
+  - id: TEST-RF27-04
+    severity: low
+    category: tests
+    blocking: false
+    status: closed  # iteração 2 (AC24; plantio provado)
+    iteracao: 1
+    finding: >-
+      O AC4 pede os sete invisíveis e os três brancos não ASCII escritos por escape no teste "para o caso ser legível
+      no diff"; web/tests/unit/ai-review-failure.test.ts (linhas 100 a 102 e 142) tem os caracteres literais. A
+      própria linha do AC4 na story perdeu os escapes (os caracteres estão literais onde o texto diz "escreva cada um
+      por escape"), o que explica o desvio. Comportamento idêntico; só a legibilidade e a revisão por diff perdem.
+    recommendation: 'Na B-76: trocar cada caractere literal pelo escape JavaScript da sua sequência (barra invertida, u e o código: U+200B, U+200C, U+200D, U+2060, U+00AD, U+3164, U+2800, U+00A0, U+2003 e U+FEFF) no teste e na linha do AC4 da story.'
+  - id: UX-RF27-01
+    severity: low
+    category: ux
+    blocking: false
+    status: accepted  # decisão do @po na iteração 2 (D3 mantida)
+    iteracao: 1
+    finding: >-
+      Resposta que não é JSON (por exemplo 502 ou 504 de proxy, que pode chegar depois de a revisão ser gravada) cai na
+      reserva "Não foi possível confirmar a revisão. Tente novamente.", que não avisa que pode já estar registrada. É a
+      decisão escrita (AC4 e D3: corpo null usa a reserva) e repetir é seguro (idempotência provada), então não há
+      dano; só o aviso é menos preciso que o da queda de conexão.
+    recommendation: 'Sem ação nesta story. Se o dono quiser, a B-76 pode tratar corpo null com resposta não ok como o caso sem confirmação (texto fixo), com decisão do @po.'
+  - id: INFO-RF27-01
+    severity: info
+    category: tests
+    blocking: false
+    status: accepted  # declarado no L5 (iteração 2)
+    iteracao: 1
+    finding: >-
+      Falsos positivos que falham fechado (aceitos pela D4 e pelo L5): throw e, auxiliar fora da lista como
+      isAbortError(e), .catch(noop), .then(ok, falha), Promise.allSettled só contando. O acréscimo do @dev ".catch/.then
+      sem chamada direta" reprova também typeof v.then === 'function', forma legítima de reconhecer promessa que o AC8
+      não lista; e a dica "use uma função da lista" não serve aos motivos estruturais (sem variável de erro).
+    recommendation: 'Nenhuma ação agora; se aparecer caso real, permitir typeof x.then e dar dica própria aos motivos estruturais.'
+  - id: INFO-RF27-02
+    severity: info
+    category: tests
+    blocking: false
+    status: info  # sem mudança
+    iteracao: 1
+    finding: >-
+      Cobertura: os três lcov.info diferem em bytes entre rodadas (registros por processo), mas o piso deu os mesmos
+      números nas três e a tabela do terminal de lab-free/storage.ts ficou em 79.55% nas três rodadas do @qa. Veredito
+      do piso estável.
+    recommendation: 'Nenhuma.'
+  - id: TEST-RF27-05
+    severity: low
+    category: tests
+    blocking: false
+    status: open
+    iteracao: 2
+    finding: >-
+      Burlas do verificador ampliado que passam sem declaração (burlas2-out.txt), nenhuma na forma usual e nenhuma
+      existente hoje: (1) F.getDerivedStateFromError = (error) => ({ msg: String(error) }) por atribuição depois da
+      classe; (2) componentDidCatch(_e, info) com console.error('t', info.componentStack) (o 2º parâmetro não é
+      vigiado; a pilha de componentes pode trazer nomes e, em desenvolvimento, caminhos); (3) fronteira do Next em
+      src/app/x/error.ts (sem JSX, com createElement; NEXT_BOUNDARY só casa .tsx, e .ts é extensão lida, então a prop
+      error não vira variável de erro); (4) export { ErrorBoundary } from 'react-error-boundary' (reexport) e (5)
+      import('react-error-boundary') dinâmico (a regra olha só ImportDeclaration; o pacote não está em
+      web/package.json); (6) get componentDidCatch() em objeto literal que devolve função com console.error(error).
+    recommendation: >-
+      Na B-76: NEXT_BOUNDARY também para error.ts e global-error.ts (ou reprovar esses nomes em src/app); reprovar
+      atribuição a membro getDerivedStateFromError/componentDidCatch e acessor com esses nomes; tratar o 2º parâmetro de
+      componentDidCatch como variável de erro; reprovar ExportDeclaration e import() de react-error-boundary. Ou
+      declarar no comentário de limites, com decisão escrita do @po.
+  - id: TEST-RF27-06
+    severity: low
+    category: tests
+    blocking: false
+    status: open
+    iteracao: 2
+    finding: >-
+      Onze mutantes próprios do código novo do verificador sobrevivem à suíte (mutantes-qa2-out.txt): A01
+      NEXT_BOUNDARY só na raiz (nenhuma burla em error.tsx aninhado); A02 B2 aceitando error.message em objeto de
+      console; A03 fronteira do Next aceitando export sem default; A04 fronteira pegando o 1º elemento desestruturado
+      em vez do chamado error; A05 .mts fora da lista de extensões; A06 allSettled fora de PROMISE_MEMBERS; A07 e A08
+      AC24 (b) sem o gate ou sem a story na lista de arquivos; A14 mínimo de src/hooks zerado; A15 chave de fronteira
+      de classe só por identificador; A16 B1 aceitando acesso em expressão binária. A regra de hoje está certa em cada
+      ponto; falta o autoteste que a prende.
+    recommendation: >-
+      Na B-76, uma reescrita por mutante: error.tsx aninhado (src/app/(g)/error.tsx) com error.message; error.tsx com
+      console.error('t', { m: error.message }); export function antes da exportada por padrão; { reset, error } nessa
+      ordem com error.message; arquivo .mts no alcance; const { allSettled } = Promise; plantio de invisível no gate e na
+      story (ou deepEqual da lista STORY_FILES); deepEqual dos mínimos por pasta; static
+      ['getDerivedStateFromError'](error); error.digest + error.message.
+  - id: INFO-RF27-03
+    severity: info
+    category: tests
+    blocking: false
+    status: accepted
+    iteracao: 2
+    finding: >-
+      Falsos positivos novos que falham fechado, nenhum hoje: error.tsx com export default por const ou por export { X
+      as default }; onStorageError como chave de objeto em uso legítimo (montar props); o identificador arguments em
+      qualquer lugar do alcance. Coerente com a D4 e o L5.
+    recommendation: 'Nenhuma ação agora; se aparecer caso real, decidir com o @po.'
+
+iteracao_2:
+  data: '2026-12-07'
+  base: 5a4084b
+  head: 0f37bb2
+  commits_reviewed: >-
+    5a4084b (decisão do @po sobre o gate, iteração 2), d4c2dfd (autoteste, vermelho), e5f9632 (verificador
+    ampliado), e17cda8 (reforço contra mutantes vivos), 0f37bb2 (story, Ready for Review). Nenhum commit de teste do
+    @qa.
+  evidencias: >-
+    /tmp/claude-0/s/414586641564/scratchpad/qa-b65-it2/ (não versionado): gate-lint.log, gate-tc.log, gate-mig.log,
+    gate-test.log, contagem-out.txt, burlas2-out.txt, plantio-ac24-out.txt, mutantes-qa2.py, mutantes-qa2-out.txt,
+    logs/; copia/ (git archive 0f37bb2, node_modules por link) com qa-verifier.ts (linhas 1 a 456 do guardrail,
+    copiadas sem editar, só com export), qa-contagem.ts e qa-burlas2.ts. Cópia conferida igual ao git archive da
+    cabeça depois de cada rodada (diff -rq sem diferença fora dos arquivos qa-*).
+  escopo: >-
+    git diff --name-only 5a4084b..HEAD: só a story, web/tests/unit/ai-review-failure.test.ts e
+    web/tests/unit/guardrails/erros-nos-componentes.test.ts. git diff 056b42d..HEAD --stat -- web/src: vazio.
+    ai-review-failure.test.ts: dois hunks, linhas 100 a 102 e 142, os mesmos pontos de código depois de resolver os
+    escapes (U+00A0, U+2003, U+FEFF; U+200B, U+200C, U+200D, U+2060, U+00AD, U+3164, U+2800, na mesma ordem); 7
+    testes e 34 assert. antes e depois. Guardrail: linhas 1 a 5 sem edição; só acréscimos autorizados (comentário de
+    limites L1 a L7, constantes, regras do AC21 e AC22, parâmetro de fronteira em allowed, scopeFiles no lugar de
+    componentFiles, scanTree, entradas ao fim de evasions() e dos legítimos, três testes novos); as 74 reescritas e
+    os 8 legítimos da iteração 1 sem mudança; o mínimo de 40 em src/components, as três âncoras e o deepEqual vazio
+    mantidos. test( 12 para 16, assert. 41 para 53, nenhum skip, only ou todo. npm test 1519 para 1523 (os 4 testes
+    novos do guardrail).
+  alcance_medido: >-
+    scopeFiles() na cabeça: src/components 62 arquivos (62 lidos), src/hooks 3 (3 lidos), src/app menos api 56 (52
+    lidos: 47 .tsx e 5 .ts; 4 imagens e css ignorados); src/app/api no alcance 0; outras extensões de código 0.
+    scanTree sobre isso: zero problemas, sem lista de exceção nova (as únicas exceções por arquivo seguem as da
+    iteração 1). src/contexts e src/providers não existem; src/lib (100 arquivos, nenhum .tsx) e src/app/api estão
+    fora e declarados no L7.
+  achados_da_iteracao_1:
+    TEST-RF27-01: >-
+      Fechado. Hook em src/hooks (HOOK_SOURCE e minha burla R01, que devolve e.message por return), fronteira de classe
+      por método, por propriedade com função literal, por propriedade sem função literal, com chave computada literal e
+      em mixin por Object.assign com método (R02, R03, R06, R07), error.tsx e global-error.tsx do Next (B1 a B3 só
+      ali; error.message, String(error), [error].join(''), objeto no log, props.error, ...resto, error passado a filho,
+      error.message dentro de useEffect, digest concatenado com message, error.digest = error.message, grupo de rota
+      (g)/error.tsx: todos acusados) e import de react-error-boundary reprovados. Extensões .js, .jsx, .mjs, .cjs,
+      .mts, .cts reprovam sem leitura. O que ainda passa está em TEST-RF27-05.
+    TEST-RF27-02: >-
+      Fechado. Q-G02, Q-G07, Q-G10, Q-G12 e Q-G16 refeitos na cópia da cabeça: os cinco morrem (AC11 pelas entradas
+      novas, AC8/AC10 e AC20 d). Q-G03 segue equivalente.
+    TEST-RF27-03: >-
+      Fechado. arguments[0] em .catch(function () {}), const { catch: pegar } = p, const { then } = p, .jsx no
+      alcance, onStorageError por espalhamento, por createElement, abreviado e como membro (por ponto e por chave
+      literal) reprovam. signal.reason (L4) e LaudoUserError com await r.text() (L2) declarados no comentário de
+      limites do teste.
+    TEST-RF27-04: >-
+      Fechado. Nenhum caractere invisível literal nos cinco arquivos do AC24 (b) (inclusive este gate, conferido antes
+      do commit). Plantio em cópia: U+200B na linha 10 do gate, de ai-review-failure.test.ts e da story, um por vez,
+      fazem o teste AC24 (b) falhar com "arquivo:10: caractere invisível literal U+200B; conserto: …"; restaurado. A
+      linha do AC4 da story agora tem os escapes.
+    UX-RF27-01: 'Aceito como decisão (D3 mantida pelo @po: corpo que não é JSON usa a reserva; repetir é seguro). Fechado sem mudança.'
+    INFO-RF27-01: 'Aceito e declarado no L5 do comentário de limites. Fechado.'
+    INFO-RF27-02: 'Sem mudança (cobertura idêntica na iteração 2).'
+  burlas_novas: >-
+    27 burlas próprias contra o verificador ampliado (burlas2-out.txt), focadas no que mudou. Acusadas (17): hook .ts
+    que devolve e.message; static getDerivedStateFromError = function (error); chave computada
+    ['getDerivedStateFromError']; mixin Object.assign com método componentDidCatch; base com getDerivedStateFromError
+    em outro arquivo do alcance; error.tsx passando error a filho; error.message dentro de useEffect; digest + message;
+    not-found.tsx com catch; error.tsx com export { X as default } e com const + export default X (falham fechado,
+    INFO-RF27-03); getDerivedStateFromError sem parâmetro com arguments; error.digest = error.message; (g)/error.tsx com
+    message; e, se varridos, arquivo em src/lib e em src/app/api (fora do alcance, L7). Declaradas (3): chave por
+    concatenação (L4), onStorageError por chave computada variável (L4), e os dois arquivos fora do alcance (L7,
+    contados acima). Sem vazamento (3): componente filho com prop error em outro arquivo (só alcançável se uma
+    fronteira lhe passar o erro, o que reprova; L3), segunda função de error.tsx com prop error que ninguém chama,
+    useEffect((...a) => …, [error]) (useEffect não passa argumento). Passam sem declaração (6, TEST-RF27-05):
+    F.getDerivedStateFromError = (error) => … por atribuição depois da classe; componentDidCatch(_e, info) com
+    console.error(info.componentStack); src/app/x/error.ts (fronteira do Next em .ts, com createElement); export {
+    ErrorBoundary } from 'react-error-boundary' (reexport); import('react-error-boundary') dinâmico; get
+    componentDidCatch() em objeto literal que devolve função com console.error(error).
+  falsos_positivos: >-
+    Código de hoje: zero no alcance novo. Estrito por decisão (falha fechado): error.tsx com export default por const
+    ou por export { X as default } reprova pedindo a função exportada por padrão; onStorageError como chave de objeto
+    (inclusive texto, colchetes, get e set) reprova também em uso legítimo como montar props em objeto; arguments
+    reprova em qualquer lugar. Nenhum caso hoje (INFO-RF27-03).
+  mutations: >-
+    Amostra do @dev (19 dos 50, lidos do mutantes.py dele sem editar): Q-G02, Q-G07, Q-G10, Q-G12, Q-G16, N1, N3, N5,
+    N8, N11, N13, N15, N16, N17, P2, P3, P4, P5, P6: 19 mortos. Próprios (16, no código novo): mortos (4) AC24 lendo
+    só a primeira linha, INVISIBLE sem U+2800, scopeFiles sem ordenar, scanTree ignorando o leitor injetado;
+    equivalente (1) A12, âncora src/app/error.tsx tirada da lista (o plantio (iii) exige o mesmo arquivo na lista);
+    vivos (11, TEST-RF27-06): A01 NEXT_BOUNDARY só na raiz de src/app, A02 B2 aceitando error.message em objeto de
+    console, A03 fronteira do Next aceitando export sem default, A04 fronteira pegando o 1º elemento em vez do chamado
+    error, A05 .mts fora da lista, A06 allSettled fora de PROMISE_MEMBERS, A07 e A08 AC24 sem o gate ou sem a story
+    na lista, A14 mínimo de src/hooks zerado, A15 chave de fronteira só por identificador, A16 B1 aceitando acesso em
+    expressão binária. Total 35: 23 mortos, 1 equivalente, 11 vivos.
+  desvios_do_dev: >-
+    Aceitos: 106 reescritas em vez de 101 (as 5 a mais são reforço contra os vivos P2 a P6 dele, todas acusadas); o
+    AC20 (d) em dois testes (plantio e .jsx; mesmas asserções pedidas); verificador mais estrito que o protótipo (chave
+    onStorageError como texto e entre colchetes, get e set, fronteira do Next exigindo export e default): não abre
+    burla, só falso positivo que falha fechado (INFO-RF27-03). Sem DOC novo.
+  gates_run_by_qa:
+    lint: 'npm run lint: exit 0, 0 avisos.'
+    typecheck: 'npm run typecheck: exit 0.'
+    test: 'npm test: 1523/1523 (pass 1523, fail 0, skipped 0, todo 0); src/lib/** 94.62/94.07/94.62 (piso 93/92/92); src/app/api/** 93.92/91.65/95.12 (piso 91/84/94); "Piso de cobertura: OK."; ai-review-failure.ts 100/100/100.'
+    check_migrations: 'npm run check:migrations: PASS, 45 arquivos ativos.'
+    arvore: 'git status --short vazio antes do commit do gate.'
+
+seven_checks:
+  1_requisitos: 'OK. AC1 a AC19 (iteração 1) e AC20 a AC25 (iteração 2) com teste e prova.'
+  2_padroes: 'OK. Mesmo verificador por AST; acréscimos só nas regras autorizadas pela decisão do @po.'
+  3_testes: 'OK com TEST-RF27-05 e 06 (low). Vermelho e verde do @dev conferidos pelo resultado; amostra do @dev 19/19 morta; 11 vivos próprios registrados.'
+  4_regressoes: 'OK. npm test 1523/1523; web/src sem diff na iteração 2; nenhum teste removido, pulado ou afrouxado.'
+  5_desempenho: 'N/A. O guardrail lê 117 arquivos em teste.'
+  6_seguranca: 'OK. Nada de app mudou; o alcance vigiado cresceu.'
+  7_documentacao: 'OK. Story com a linha do AC4 corrigida, limites L1 a L7 no teste, Dev Agent Record e File List coerentes com o diff; sem PII; sem caractere invisível.'
+
+conditions:
+  - id: COND-RF27-01
+    owner: 'orquestrador / @devops'
+    blocking: true
+    status: open
+    condition: 'CI do PR verde na cabeça que for mesclada, sem teste instável, com os testes [REL-FIX-027] e REL-FIX-027 ok no log do "Quality Gates" (inclusive os quatro novos da iteração 2) e "Piso de cobertura: OK.".'
+  - id: COND-RF27-02
+    owner: 'dono (junto da A-09 e da COND-RF23-02)'
+    blocking: false
+    status: open
+    condition: >-
+      Prova em navegador: com a conexão cortada (modo avião) ao confirmar e ao descartar, com e sem valores lidos, a
+      tela mostra o texto fixo da ação, os valores continuam e os botões ficam habilitados; repetir com a conexão de
+      volta fecha a revisão (already_confirmed ou already_rejected); registrar o texto que cada navegador mostrava
+      antes, se possível.
+
+not_executed:
+  - 'Navegador real: nada foi visto na tela (texto novo, botões habilitados, alerta no ramo sem valores, repetição fechando a revisão, texto de cada navegador). Iterações 1 e 2.'
+  - 'pgTAP (laudo_ia_flow_behavior_test.sql:371, :1053): lido pelo @sm e pelo @po, não rodado aqui.'
+  - 'CI do PR (COND-RF27-01) e E2E (nenhum E2E novo na story).'
+  - 'CodeRabbit: depende de WSL, indisponível neste ambiente Linux.'
+  - 'Iteração 1: npm test inteiro na base ebdcab7 (só os seis arquivos tocados); 66 mutações do @dev fora da amostra.'
+  - 'Iteração 2: vermelho do @dev (d4c2dfd) não refeito pelo @qa (só o verde e os mutantes); 31 dos 50 mutantes do @dev fora da amostra (lidos em mutantes-run2.txt, não rodados); npm test rodado uma vez (a iteração 1 já mostrou o piso estável em três rodadas); lint e typecheck dos mutantes.'
+
+next_steps:
+  - '@devops: abrir o PR só da B-65 e conferir COND-RF27-01.'
+  - 'Orquestrador: linha B-65 com closure_proposals.b_65_implementada; linha B-67 com closure_proposals.b_67_ajuste; linhas novas B-73, B-75 e B-76 (esta só com TEST-RF27-05 e 06, que nasceram na iteração 2; se o @po preferir declarar os dois no comentário de limites, a B-76 deixa de existir); colar closure_proposals.closure_rel_fix_027.texto no fim do gate da REL-FIX-023; Status da story para Done depois do merge.'
+  - '@sm/@po/@dev (sem bloquear): TEST-RF27-05 e 06 na B-76.'
+
+closure_proposals:
+  nota: >-
+    Textos para o orquestrador. O @qa NÃO editou o plano nem gates de origem. Campos entre <> são do orquestrador
+    depois do PR ou do merge. Cada linha tem 6 colunas e 7 barras. Iteração 2: b_65_implementada e closure_rel_fix_027
+    atualizados; b_67_ajuste, b_73 e b_75 iguais aos da iteração 1; b_76 reescrita só com o que nasceu na iteração 2.
+  b_65_implementada: >-
+    | B-65 | **Implementada em 2026-12-07, aguardando CI do PR e merge** (story `REL-FIX-027`, GO 9/10 do `@po`; gate do `@qa` CONCERNS na iteração 1 e PASS na iteração 2: os achados de teste da iteração 1 foram fechados ou declarados antes do PR, com alcance do guardrail ampliado a `web/src/hooks/**` e a `web/src/app/**` menos `web/src/app/api/**`, fronteiras de erro vigiadas (`getDerivedStateFromError`, `componentDidCatch`, `error.tsx` e `global-error.tsx` do Next), cinco mutantes vivos mortos, burlas artificiais fechadas ou declaradas e caracteres invisíveis por escape; `npm test` 1523/1523, piso de cobertura OK, `ai-review-failure.ts` 100%; pendências low novas da iteração 2, TEST-RF27-05 e 06, na B-76). Revisão da leitura por IA (`web/src/components/lab/AiResultReview.tsx`): queda de conexão ou exceção ao confirmar mostra "Não foi possível saber se a revisão foi registrada. Os valores continuam na tela. Verifique a conexão e confirme de novo: a revisão não será registrada duas vezes." e ao descartar "Não foi possível saber se a leitura foi descartada. Verifique a conexão e rejeite de novo.", nunca `reason.message`; o texto do servidor segue letra a letra por `AiReviewResponseError`; `error` vazio, só espaços ou não texto usa a reserva de hoje (caracteres invisíveis voltam como vieram, INFO-RF23-01 decidido); o alerta aparece também no laudo sem valores lidos; descarte repetido com teste de handler novo (`already_rejected`). Funções puras em `web/src/lib/lab/ai-review-failure.ts`. Junto: `web/src/components/lab/ManualExamForm.tsx` com texto fixo no `catch` ("Não foi possível saber se o lançamento foi salvo. Confira a planilha evolutiva antes de lançar de novo."), `web/src/components/ferramentas/ControlePesoTool.tsx` por `RegistroPesoError` de `web/src/lib/peso-controller.ts` (mesmos textos e condições) e `web/src/components/auth/LoginForm.tsx` logando só o tipo do erro; guardrail por AST `web/tests/unit/guardrails/erros-nos-componentes.test.ts` com lista fechada de usos da variável de erro em `web/src/components/**`, `web/src/hooks/**` e `web/src/app/**` menos `web/src/app/api/**` (zero ocorrências; limites declarados no próprio teste; fecha o `console.error(reason)` do ramo da foto, TEST-RF23-02). Sem prova em navegador (COND-RF27-02, com o dono, junto da A-09) | `@sm` `@po` `@dev` `@qa` | B-60 | 0,5 d (mais 0,15 d da iteração 2) | Teste que falha antes e passa depois: queda de conexão ao confirmar e ao descartar mostra o texto fixo e nunca `reason.message`, também no laudo sem valores; texto do servidor segue letra a letra; `error` vazio, só espaços ou não string usa a reserva; guardrail sem nenhuma ocorrência em `web/src/components/**`, `web/src/hooks/**` e `web/src/app/**` menos `web/src/app/api/**`, com pelo menos 40 reescritas caindo e sem falso positivo no código de hoje; nada de PII nem do motivo do erro em log; `lint`, `typecheck` e `test` verdes |
+  b_67_ajuste: >-
+    | B-67 | Guardrails da revisão local (`web/tests/unit/guardrails/leitura-local-erros.test.ts`), pendências low do gate da `REL-FIX-023`, só teste, reduzidas pela `REL-FIX-027` (B-65), cujo guardrail geral `web/tests/unit/guardrails/erros-nos-componentes.test.ts` já reprova em `LocalExtractionReview.tsx` qualquer forma de mostrar ou logar o motivo do erro (inclusive `console.*`, `.then(` com tratador de rejeição, `.catch(` com tratador que não seja função literal, `Promise.allSettled` e chamada por chave computada) e prende `localSaveFailureMessage(reason)`, `photoErrorMessage(reason)` e `pdfExtractionFailure(reason)` ao import exato, sem alias nem sombra. Sobra: (1) TEST-RF23-01: no AC8, repetir para `localSaveResponseMessage` e `LocalSaveResponseError` as checagens que o AC6 já faz para `pdfExtractionFailure` (nome importado igual ao local, nenhuma declaração homônima no arquivo, nenhum import do nome de outro módulo); (2) TEST-RF23-02, só a forma estrita opcional: no ramo da foto, `reason` apenas em `photoErrorMessage(reason)` e no cálculo de `aborted`, e nenhum `.catch(`/`.then(` em `extract()`; (3) TEST-RF23-03: no AC6 (h), o `disabled` do botão de extração não depende de `phase`, o alerta não depende de `phase` e `LaudoUploader`/`ManualExamForm` não ficam sob condição em `web/src/app/lab/pacientes/[petId]/laudos/page.tsx`; (4) TEST-RF23-04: no AC5, o throw de `PDF_SCANNED_TOO_MANY_PAGES` depois do `return digitalDraft` e `MAX_PDF_BYTES` igual a 10 MB; (5) TEST-RF23-05: AC7 com `error` visível sem letra (`'409'`) voltando igual. Cada reforço com autoteste do verificador contra a fonte alterada (Q12, Q13, Q17 a Q25, Q28 do gate, menos Q17, Q18, Q19b e Q25, que o guardrail da `REL-FIX-027` já mata). Baixa prioridade | `@dev` `@qa` | B-60; B-65 | 0,15 d | Cada mutação viva listada no gate da `REL-FIX-023` e ainda não morta pelo guardrail da `REL-FIX-027` cai no teste sobre o fonte real; nenhum teste existente afrouxado; `lint`, `typecheck` e `test` verdes |
+  b_73: >-
+    | B-73 | `error` vazio do servidor em outros dois envios do lab: no lançamento manual (`web/src/components/lab/ManualExamForm.tsx:196-199`, `result.error ?? 'Não foi possível salvar o lançamento manual.'`, com `web/src/lib/client-mutation.ts:66` aceitando qualquer texto) e na reserva do envio de laudo (`web/src/components/lab/LaudoUploader.tsx:387-389`, `typeof reserveBody?.error === 'string' ? reserveBody.error : GENERIC_UPLOAD_ERROR`), um `error: ''` faz o alerta sumir (os dois alertas usam `&&`) e um `error` só de espaços mostra caixa em branco. Nenhuma rota emite isso hoje (efeito prático nenhum; fechar a borda). Usar a mesma regra da D4 da `REL-FIX-023` e da D3 da `REL-FIX-027` (`typeof error === 'string' && error.trim() !== ''`, texto original sem aparar; invisíveis voltam como vieram), sem mudar `manualExamAmbiguousMessage`, `MANUAL_EXAM_UNKNOWN_OUTCOME_MESSAGE`, os textos de reserva nem as rotas (origem: D10 da `REL-FIX-027`). Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-65 | 0,15 d | Teste que falha antes e passa depois: `error` `''`, só espaços e não string usam a reserva de cada envio; texto com conteúdo (inclusive `'409'`) volta letra a letra; ramo ambíguo do lançamento manual intacto; guardrail `erros-nos-componentes.test.ts` verde; `lint`, `typecheck` e `test` verdes |
+  b_75: >-
+    | B-75 | Controle de peso (`web/src/components/ferramentas/ControlePesoTool.tsx:266-270`, `handleDeletar`): excluir um registro chama `deletarPeso` (`web/src/lib/peso-controller.ts`), que grava pelo `escreverStorage`; quando o navegador recusa gravar, `escreverStorage` lança `RegistroPesoError` (`:109-113`) e o `handleDeletar` não tem `try`, então a exclusão falha sem aviso (pelo código, a janela de confirmação continua aberta e o registro continua na lista; conferido só por leitura, não visto em navegador). Mostrar o aviso de armazenamento que o salvar já mostra (`setErroStorage`, com `error instanceof RegistroPesoError ? error.message : 'Não foi possível salvar o histórico neste navegador.'`, a forma que o guardrail `erros-nos-componentes.test.ts` aceita), sem mudar cálculo, validação, textos nem a homologação "Liberada" (origem: validação da `REL-FIX-027` pelo `@po`). Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-65 | 0,1 d | Teste que falha antes e passa depois: com `localStorage.setItem` que lança, excluir mostra "O navegador não permitiu salvar o histórico. Verifique o espaço disponível e as configurações de armazenamento antes de tentar novamente." e o histórico gravado não muda; guardrail `erros-nos-componentes.test.ts` verde; `lint`, `typecheck` e `test` verdes |
+  b_76: >-
+    | B-76 | Guardrail `web/tests/unit/guardrails/erros-nos-componentes.test.ts` depois da iteração 2 da `REL-FIX-027` (B-65), só teste, pendências low do gate do `@qa` da iteração 2 (as da iteração 1, TEST-RF27-01 a 04, já foram fechadas ou declaradas): (1) TEST-RF27-05: passam sem declaração a fronteira do Next em `error.ts`/`global-error.ts` (sem JSX), `F.getDerivedStateFromError = (error) => …` por atribuição e acessor `get componentDidCatch()`, o 2º parâmetro de `componentDidCatch` (`info.componentStack` no log) e `react-error-boundary` por reexport ou `import()` dinâmico; (2) TEST-RF27-06: onze mutantes vivos do verificador ampliado (fronteira do Next só na raiz, B2 com `error.message`, `export` sem `default`, 1º elemento no lugar de `error`, `.mts`, `allSettled` desestruturado, gate e story fora do AC24 (b), mínimo de `src/hooks`, chave computada de fronteira, B1 em expressão binária). Conserto: uma reescrita ou um autoteste por item, ou limite declarado no comentário do teste com decisão escrita do `@po`. Nenhum caso existe hoje. Baixa prioridade | `@po` `@dev` `@qa` | B-65 | 0,1 d | Cada burla e cada mutante vivo listados no gate da iteração 2 da `REL-FIX-027` caem no teste (ou ficam declarados por decisão escrita do `@po`); zero ocorrências no código de hoje, sem exceção nova; nenhum teste existente afrouxado; `lint`, `typecheck` e `test` verdes |
+  closure_rel_fix_027:
+    arquivo: 'docs/qa/gates/REL-FIX-023-leitura-local-do-pdf-texto-fixo-para-erro-desconhecido-e-guardrail-reforcado.yml (bloco novo no fim do arquivo, depois de post_merge)'
+    texto: |
+      closure_rel_fix_027:
+        data: '<data do merge>'
+        aplicado_por: 'orquestrador (@devops), depois do merge do PR #<pr> (<sha>), com o texto de closure_proposals do gate da REL-FIX-027 (escrito pelo @qa)'
+        itens: 'INFO-RF23-01; TEST-RF23-02 (parte); TEST-RF23-01 (parte); resíduo "mesmo padrão de texto cru na revisão por IA (B-65)" de closure_rel_fix_023'
+        how: >-
+          INFO-RF23-01: decidido na D3 da REL-FIX-027, caracteres invisíveis não contam como vazio, e o teste
+          web/tests/unit/ai-review-failure.test.ts prende isso. TEST-RF23-02: o guardrail geral
+          web/tests/unit/guardrails/erros-nos-componentes.test.ts reprova em LocalExtractionReview.tsx o
+          console.error(reason) (Q18), o alias de setError (Q17) e o .catch com parâmetro na chamada do extrator
+          (Q19b). TEST-RF23-01: o mesmo guardrail reprova Promise.allSettled, chave computada e sombra ou alias de
+          localSaveFailureMessage. Revisão por IA: AiResultReview.tsx mostra texto fixo na queda de conexão. Gate
+          docs/qa/gates/REL-FIX-027-revisao-da-leitura-por-ia-texto-fixo-para-queda-de-conexao-e-guardrail-dos-componentes.yml
+          (CONCERNS na iteração 1, PASS na iteração 2).
+        status: 'INFO-RF23-01 fechado; resíduo da B-65 fechado; TEST-RF23-01 e TEST-RF23-02 reduzidos (o que sobra está na B-67).'
+        residual: >-
+          Na B-67: TEST-RF23-01 para localSaveResponseMessage e LocalSaveResponseError; a forma estrita opcional do
+          TEST-RF23-02; TEST-RF23-03 a 05 sem mudança. TEST-RF27-01 a 04 fechados ou declarados na iteração 2 da REL-FIX-027 (sem linha nova no plano); pendências low novas da iteração 2 (TEST-RF27-05 e 06) na B-76. COND-RF23-02 e
+          COND-RF27-02 seguem com o dono (prova em navegador).

@@ -89,7 +89,7 @@ export function LoginForm({ redirectTo }: LoginFormProps) {
       }
     } catch (err) {
       if (process.env.NODE_ENV !== 'production') {
-        console.error('Google OAuth error:', err)
+        console.error('Google OAuth error:', { type: err instanceof Error ? err.name : 'UnknownError' })
       }
       setError('Erro ao iniciar login com Google. Verifique sua conexão.')
       setIsGooglePending(false)

@@ -444,3 +444,17 @@ closure_rel_fix_024:
       status: partial
       how: 'AC10 da REL-FIX-024 (branches e funções perto do piso, escopo e arquivo, com as linhas da tabela); Q03, Q04, Q07, Q08 e Q13 mortas. Q14 segue viva: virou TEST-RF24-03 (linha B-69).'
   resta: 'TEST-RF24-03 (resto do TEST-RF20-01) na B-69. INFO-RF20-01, 03, 04 e 06 seguem accepted, sem mudança.'
+
+closure_rel_fix_028:
+  data: '2026-12-07'
+  aplicado_por: 'orquestrador (@devops), depois do merge do PR #90 (07fd286); texto do orquestrador, a partir do gate da REL-FIX-028 (PASS), que pediu esta anotação'
+  gate: 'docs/qa/gates/REL-FIX-028-testes-do-piso-de-cobertura-que-faltam-depois-da-rel-fix-024.yml (PASS)'
+  fechados:
+    - id: TEST-RF20-01
+      status: closed
+      how: >-
+        O resto do TEST-RF20-01 era o TEST-RF24-03 do gate da REL-FIX-024 (o piso de branches do arquivo usado na
+        mensagem de funções, Q14 deste gate). A REL-FIX-028 (B-69) acrescentou os testes AC4, AC6 e um reforço em
+        coverage-floor.test.ts, que matam a Q14, o espelho no escopo e o piso de linhas na mensagem do arquivo
+        (refeito pelo @qa: 42/42 antes, vermelho depois).
+  resta: 'TEST-RF28-01 (low) na linha B-72 do plano. TEST-RF20-02 e os INFO deste gate sem mudança por esta story.'

@@ -993,3 +993,22 @@ for (const [label, idadeAnos, idadeMeses, idade] of IDADE_GRAVADA_LOCAL) {
     })
   })
 }
+
+// REL-FIX-027 (B-65, AC18): descarte repetido depois de uma queda de conexão. O laudo
+// já está em `erro` (o primeiro descarte chegou) e a RPC responde `already_rejected`:
+// a rota não barra o laudo antes da RPC e devolve 200 com a disposição, o que sustenta
+// o "rejeite de novo" do texto fixo da tela (junto do pgTAP laudo_ia_flow_behavior_test J4).
+test('POST /api/laudos/[id]/review/reject [REL-FIX-027 AC18]: descarte repetido → 200 already_rejected, uma RPC com a sessão, sem log', async () => {
+  const ctx = setupClinical({
+    ...rejectInput(reviewLaudo({ status: 'erro' })),
+    serviceRpc: () => ({ data: [{ laudo_id: IDS.laudoA, disposition: 'already_rejected' }], error: null }),
+  })
+  const response = await reject()
+  assert.equal(response.status, 200)
+  assert.deepEqual((await readJson(response)).body, { ok: true, id: IDS.laudoA, disposition: 'already_rejected' })
+  assert.deepEqual(ctx.service.rpcCalls(), [{
+    name: 'reject_laudo_ia_review',
+    args: { p_clinic_id: IDS.clinicA, p_actor_user_id: IDS.userA, p_laudo_id: IDS.laudoA },
+  }])
+  assertLogsClean()
+})

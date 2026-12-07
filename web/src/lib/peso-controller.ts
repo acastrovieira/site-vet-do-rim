@@ -36,6 +36,18 @@ const STORAGE_KEY = 'vetdorim:peso-historico'
 const MAX_REGISTROS = 500 // limite de segurança para o localStorage
 let ultimoErroStorage: string | null = null
 
+/**
+ * REL-FIX-027 (B-65, D5): erro controlado do histórico de peso. Só os textos deste
+ * módulo chegam à tela (o componente reconhece a classe por `instanceof`); o erro
+ * cru do navegador nunca é repassado.
+ */
+export class RegistroPesoError extends Error {
+  constructor(message: string) {
+    super(message)
+    this.name = 'RegistroPesoError'
+  }
+}
+
 // ─── Utilidades ───────────────────────────────────────────────────────────────
 
 function dataAtualLocalISO(): string {
@@ -97,7 +109,7 @@ function escreverStorage(registros: RegistroPeso[]): void {
   } catch {
     ultimoErroStorage =
       'O navegador não permitiu salvar o histórico. Verifique o espaço disponível e as configurações de armazenamento antes de tentar novamente.'
-    throw new Error(ultimoErroStorage)
+    throw new RegistroPesoError(ultimoErroStorage)
   }
 }
 
@@ -113,16 +125,16 @@ export function salvarPeso(
   dados: Omit<RegistroPeso, 'id' | 'criadoEm'>,
 ): RegistroPeso {
   if (!isCivilDate(dados.data)) {
-    throw new Error('Data do registro inválida. Use o formato YYYY-MM-DD.')
+    throw new RegistroPesoError('Data do registro inválida. Use o formato YYYY-MM-DD.')
   }
   if (dados.data > dataAtualLocalISO()) {
-    throw new Error('A data do registro não pode estar no futuro.')
+    throw new RegistroPesoError('A data do registro não pode estar no futuro.')
   }
 
   const historico = lerStorage()
-  if (ultimoErroStorage) throw new Error(ultimoErroStorage)
+  if (ultimoErroStorage) throw new RegistroPesoError(ultimoErroStorage)
   if (historico.length >= MAX_REGISTROS) {
-    throw new Error(
+    throw new RegistroPesoError(
       `O limite de ${MAX_REGISTROS} registros foi atingido. Exporte o histórico e remova registros conscientemente antes de continuar.`,
     )
   }

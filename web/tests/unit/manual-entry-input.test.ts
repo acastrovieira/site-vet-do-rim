@@ -210,3 +210,11 @@ test('ITER-001 QA-3: a rewrite is suggested only when it cannot mislead', () => 
     assert.match(message(raw), new RegExp(raw.replace(/[.]/g, '\\.')), raw)
   }
 })
+
+test('REL-FIX-027 AC12 (D7): texto fixo do catch do lançamento manual, verdadeiro tenha salvo ou não', async () => {
+  // Import dentro do teste: o arquivo só recebe este test( acrescentado ao fim.
+  const input = await import('../../src/lib/lab/manual-entry-input.ts') as Record<string, unknown>
+  const message = input.MANUAL_EXAM_UNKNOWN_OUTCOME_MESSAGE
+  assert.equal(message, 'Não foi possível saber se o lançamento foi salvo. Confira a planilha evolutiva antes de lançar de novo.')
+  assert.doesNotMatch(String(message), /nada foi|não foi salv|não será duplicado|[—–]/i)
+})

@@ -8,6 +8,7 @@ import {
   downloadCSV,
   limparHistorico,
   obterErroStorage,
+  RegistroPesoError,
   type RegistroPeso,
 } from '@/lib/peso-controller'
 import type { Especie, ECC } from '@/lib/dieta-renal-calculator'
@@ -255,7 +256,7 @@ export function ControlePesoTool() {
       carregarRegistros()
     } catch (error) {
       setErroStorage(
-        error instanceof Error
+        error instanceof RegistroPesoError
           ? error.message
           : 'Não foi possível salvar o histórico neste navegador.',
       )

@@ -576,3 +576,30 @@ next_steps:
   - '@po (opcional): decidir o TEST-RF15-02 (aceitar como está ou levar o caso para a story da B-50).'
   - '@devops: rebase sobre o main da época, PR só da B-23, CI lido pela COND-RF15-01 (perfis de parada e de seguimento), registro na B-26 se houver repetição no Firefox, e o closure_proposals.rel_rf5_03.'
   - 'Orquestrador: depois do merge, Status → Done, AC13 no Change Log, linhas B-23 e B-50 do plano pelo texto de closure_proposals.plano (não o da story), com os hashes atuais (DOC-RF15-01).'
+
+post_merge:
+  data: '2026-12-07'
+  registrado_por: 'orquestrador (@devops), depois do merge'
+  pr: 80
+  merge: '9567778'
+  ci_do_pr: >-
+    run `47730513494` (`pull_request`, cabeça `4a6c42c`, tentativa 1): 12 jobs success e 1 skipped, sem repetição de teste; "Quality Gates" com 1269 testes, `src/lib/**` 94.10%, 93.34% e 94.11% contra o piso 93/92/92 e `src/app/api/**` 92.10%, 86.83% e 95.12% contra 91/84/94, "Piso de cobertura: OK."; "E2E Public" 188 passed e 4 skipped (os 10 casos novos incluídos); "E2E Smoke" 3 passed em cada um dos três navegadores
+  ci_do_main: >-
+    CI do `main`, run `47731288274` (`push`, `9567778`, tentativa 1): 12 jobs success e 1 skipped, sem repetição de teste, 1269 testes, "E2E Public" 188 passed, "Piso de cobertura: OK."; Vercel no commit: *Deployment has completed*.
+  COND-RF15-01: >-
+    Cumprida pelo caminho mais simples: CI do PR #80 verde na tentativa 1, 12 jobs success e 1 skipped, nenhuma falha e nenhuma repetição em nenhum teste ("E2E Public" 188 passed, com tools-functional.spec.ts sem repetição; teste das duas abas passou de primeira no Chromium, no WebKit e no Firefox). Nenhum dos perfis (1)(a) a (f) ocorreu e o perfil (2) não precisou ser usado; nada a registrar na B-26.
+  teste_das_duas_abas_no_firefox: >-
+    passou de primeira no PR e no `main` (sem estouro; nada a registrar na B-26).
+  pre_requisito_da_B-26: >-
+    Decisão do orquestrador registrada na linha B-26 do plano antes do PR: a investigação foi feita até onde o rastro
+    disponível permite (parada da quinta ocorrência anterior a qualquer caminho que esta story altera; causa não
+    determinada) e o PR seguiu com o critério desta condição. A instrumentação do teste no CI continua pendente na B-26.
+  TEST-RF15-02: 'Segue aberto (baixo, não bloqueante), anotado na linha B-50 do plano para decisão do @po.'
+  INFO-RF15-04: 'Sem mudança.'
+  DOC-RF15-01: 'Anotado no Change Log da story: os hashes anteriores aos rebases ficam como histórico.'
+  closure: 'Bloco closure_rel_fix_015 colado no gate da REL-FIX-005 (REL-RF5-03, fechamento parcial).'
+  nota: >-
+    PR #80 mesclado no sha conferido (4a6c42c). Os commits foram rebaseados sobre 5dbc084 antes do PR; o conteúdo é
+    o mesmo que o @qa conferiu (web/src só com FreeLabApp.tsx). O campo status das condições acima fica como o @qa
+    escreveu; este bloco é o registro do cumprimento.
+

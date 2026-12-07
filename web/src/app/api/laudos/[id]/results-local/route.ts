@@ -41,7 +41,7 @@ function validationError(message: string, status = 400) {
 export async function POST(request: Request, { params }: Params) {
   try {
     const { id } = await params
-    if (!isUuid(id)) return validationError('Laudo invalido')
+    if (!isUuid(id)) return validationError('Laudo inválido')
 
     const supabase = await createClient()
     const authorization = await authorizeClinicalRoute(supabase, { mutation: true })
@@ -75,10 +75,10 @@ export async function POST(request: Request, { params }: Params) {
 
     if (laudoError) {
       console.error('[POST /api/laudos/:id/results-local] laudo lookup failed', { code: laudoError.code })
-      return privateApiJson({ ok: false, error: 'Nao foi possivel verificar o laudo', code: 'LOOKUP_FAILED' }, { status: 503 })
+      return privateApiJson({ ok: false, error: 'Não foi possível verificar o laudo', code: 'LOOKUP_FAILED' }, { status: 503 })
     }
     if (!laudo || laudo.clinic_id !== authorization.clinicId) {
-      return privateApiJson({ ok: false, error: 'Laudo nao encontrado', code: 'NOT_FOUND' }, { status: 404 })
+      return privateApiJson({ ok: false, error: 'Laudo não encontrado', code: 'NOT_FOUND' }, { status: 404 })
     }
     if (authorization.membershipRole !== 'clinic_admin' && laudo.vet_id !== authorization.userId) {
       return privateApiJson({ ok: false, error: 'Acesso negado', code: 'FORBIDDEN' }, { status: 403 })
@@ -87,7 +87,7 @@ export async function POST(request: Request, { params }: Params) {
     // `already_applied` (duplo clique/nova tentativa); chave nova é recusada.
     if (laudo.status !== 'pendente' && laudo.status !== 'concluido') {
       return privateApiJson(
-        { ok: false, error: 'Este laudo nao esta mais pendente', code: 'STATE_CONFLICT' },
+        { ok: false, error: 'Este laudo não está mais pendente', code: 'STATE_CONFLICT' },
         { status: 409 },
       )
     }
@@ -101,7 +101,7 @@ export async function POST(request: Request, { params }: Params) {
         scope: '/api/laudos/:id/results-local',
         code: 'PATH_MISMATCH',
       })
-      return privateApiJson({ ok: false, error: 'Caminho do laudo invalido', code: 'PATH_MISMATCH' }, { status: 409 })
+      return privateApiJson({ ok: false, error: 'Caminho do laudo inválido', code: 'PATH_MISMATCH' }, { status: 409 })
     }
 
     const { data: pet, error: petError } = await supabase
@@ -120,7 +120,7 @@ export async function POST(request: Request, { params }: Params) {
       )
     }
     if (!pet) {
-      return privateApiJson({ ok: false, error: 'Paciente nao encontrado', code: 'PET_NOT_FOUND' }, { status: 404 })
+      return privateApiJson({ ok: false, error: 'Paciente não encontrado', code: 'PET_NOT_FOUND' }, { status: 404 })
     }
 
     const { data: tutor, error: tutorError } = await supabase
@@ -135,7 +135,7 @@ export async function POST(request: Request, { params }: Params) {
     if (tutorError) {
       console.error('[POST /api/laudos/:id/results-local] tutor lookup failed', { code: tutorError.code })
       return privateApiJson(
-        { ok: false, error: 'Não foi possível consultar o cadastro do tutor. Nada foi salvo: tente salvar de novo.', code: 'LOOKUP_FAILED' },
+        { ok: false, error: 'Não foi possível consultar o cadastro do tutor. Nada foi salvo nesta tentativa: tente salvar de novo.', code: 'LOOKUP_FAILED' },
         { status: 503 },
       )
     }
@@ -156,7 +156,7 @@ export async function POST(request: Request, { params }: Params) {
     }
     if (!objects?.some((object) => object.name === 'original.pdf')) {
       return privateApiJson(
-        { ok: false, error: 'O PDF ainda nao foi confirmado no armazenamento', code: 'PDF_NOT_FOUND' },
+        { ok: false, error: 'O PDF ainda não foi confirmado no armazenamento', code: 'PDF_NOT_FOUND' },
         { status: 409 },
       )
     }

@@ -621,3 +621,13 @@ iteration_1_history:
     - '@dev: depois da decisão, corrigir preparePatient e reprovar AC7 (1 e 2 workers) e a simulação de foco atrasado.'
     - 'Orquestrador: B-24 recebe a pista REL-RF5-03; AC10 (b) e (c) seguem com o orquestrador.'
     - '@devops: só depois de novo gate.'
+
+closure_rel_fix_015:
+  data: '2026-12-07'
+  aplicado_por: 'orquestrador (@devops), depois do merge do PR #80 (9567778), com o texto de closure_proposals do gate da REL-FIX-015 (escrito pelo @qa)'
+  REL-RF5-03: >-
+    Parte B-23 FECHADA pela REL-FIX-015 (PR #80, merge 9567778, CI do PR run 47730513494): o diálogo de cadastro preso
+    com a releitura ultrapassada foi reproduzido 5/5 por caso antes e corrigido 100/100 e 100/100 depois, nos 10
+    casos. Parte B-26 segue aberta: a REL-FIX-015 não mexe no estouro do Firefox no smoke das duas abas.
+  nota: 'O campo status do achado acima fica como o @qa escreveu; este bloco é o registro do fechamento parcial.'
+

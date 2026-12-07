@@ -432,6 +432,32 @@ function extractorProblems(source: string): string[] {
   return problems
 }
 
+// ---------------------------------------------------------------------------
+// REL-FIX-031 (B-67): reforços TEST-RF23-01 a 04 do gate da REL-FIX-023.
+// (vermelho do TDD: os verificadores ainda não acusam nada)
+// ---------------------------------------------------------------------------
+
+const LOCAL_REVIEW_MODULE = '@/lib/lab/local-extraction/local-review'
+
+/** AC1 (D4 do @po): os três nomes que `saveProblems` já confere, todos de local-review. */
+const SAVE_BINDINGS: ReadonlyArray<readonly [string, string]> = [
+  ['localSaveFailureMessage', LOCAL_REVIEW_MODULE],
+  ['LocalSaveResponseError', LOCAL_REVIEW_MODULE],
+  ['localSaveResponseMessage', LOCAL_REVIEW_MODULE],
+]
+
+function bindingProblems(file: string, source: string, expected: ReadonlyArray<readonly [string, string]>): string[] {
+  return [file, source, expected].length === 0 ? ['?'] : []
+}
+
+function extractCatchProblems(source: string): string[] {
+  return source.length < 0 ? ['?'] : []
+}
+
+function orderAndSizeProblems(file: string, source: string): string[] {
+  return [file, source].length === 0 ? ['?'] : []
+}
+
 /** Altera uma cópia da fonte e falha se o trecho não existir (o teste nunca roda sobre fonte igual). */
 function mutate(source: string, from: string, to: string) {
   assert.ok(source.includes(from), `trecho não encontrado para a alteração: ${from}`)
@@ -582,4 +608,266 @@ test('REL-FIX-023 AC5: reescritas do extrator caem (M13, M14, M27 e variantes)',
     ['acesso a message', mutate(source, 'return digitalDraft\n', 'return { ...digitalDraft, warnings: [(digitalDraft as unknown as Error).message] }\n'), '(a) acesso a message'],
   ]
   for (const [label, altered, tag] of cases) assertCaught(extractorProblems(altered), tag, label)
+})
+
+// ---------------------------------------------------------------------------
+// REL-FIX-031 (B-67): autotestes dos reforços sobre amostras sintéticas (letra a
+// letra da story) e sobre o fonte real alterado por `mutate()`.
+// ---------------------------------------------------------------------------
+
+/** AC7: forma da mensagem, no máximo 300 caracteres, nenhuma linha longa do fonte despejada. */
+function assertFindingShape(problems: string[], tags: string[], files: string[], sources: string[], label: string) {
+  const longLines = sources.flatMap((source) => source.split('\n')).map((line) => line.trim()).filter((line) => line.length >= 120)
+  for (const problem of problems.filter((item) => tags.some((tag) => item.startsWith(tag)))) {
+    const shape = /^\((\w+)\) (\S+):(\d+): (.+); conserto: (.+)$/.exec(problem)
+    assert.ok(shape, `${label}: mensagem fora da forma (tag) arquivo:linha: achado; conserto: ...: ${problem}`)
+    assert.ok(files.includes(shape[2]), `${label}: arquivo ${shape[2]} fora de ${files.join(', ')}`)
+    assert.ok(problem.length <= 300, `${label}: mensagem com ${problem.length} caracteres`)
+    for (const line of longLines) assert.ok(!problem.includes(line), `${label}: a mensagem despeja uma linha do fonte`)
+  }
+}
+
+function assertCaughtName(problems: string[], tag: string, name: string, label: string) {
+  assertCaught(problems, tag, label)
+  assert.ok(problems.some((problem) => problem.startsWith(tag) && problem.includes(name)), `${label}: ${tag} sem citar ${name}: ${problems.join(' ; ')}`)
+}
+
+const A1 = `import { localSaveFailureMessage, localSaveResponseMessage, LocalSaveResponseError } from '@/lib/lab/local-extraction/local-review'
+export function Tela() {
+  async function salvar() {
+    throw new LocalSaveResponseError(localSaveResponseMessage(null))
+  }
+  return localSaveFailureMessage(salvar)
+}
+`
+const A1_IMPORT = "import { localSaveFailureMessage, localSaveResponseMessage, LocalSaveResponseError } from '@/lib/lab/local-extraction/local-review'"
+const A1_SAVE = '  async function salvar() {'
+
+test('REL-FIX-031 AC1 (TEST-RF23-01): os três nomes do salvamento têm uma só ligação, o import sem alias de local-review', () => {
+  assert.deepEqual(bindingProblems(COMPONENT, A1, SAVE_BINDINGS), [], 'A1')
+  assert.deepEqual(bindingProblems(COMPONENT, read(COMPONENT), SAVE_BINDINGS), [], 'fonte real')
+  const samples: Array<[string, string, string]> = [
+    ['E1', mutate(A1, A1_IMPORT, "import { localSaveFailureMessage, localSaveResponseMessage as _semUso, LocalSaveResponseError } from '@/lib/lab/local-extraction/local-review'\nimport { localSaveResponseMessage } from '@/lib/lab/local-extraction/outro'"), 'localSaveResponseMessage'],
+    ['E2', mutate(A1, A1_SAVE, `${A1_SAVE}\n    const localSaveResponseMessage = (corpo: unknown) => String(corpo)`), 'localSaveResponseMessage'],
+    ['E3', mutate(A1, A1_SAVE, `${A1_SAVE}\n    class LocalSaveResponseError extends Error {}`), 'LocalSaveResponseError'],
+    ['E4', mutate(A1, A1_SAVE, '  async function salvar(localSaveFailureMessage: (motivo: unknown) => string) {'), 'localSaveFailureMessage'],
+    ['E5', mutate(A1, `${A1_IMPORT}\n`, `${A1_IMPORT}\nfunction localSaveResponseMessage(corpo: unknown) { return String(corpo) }\n`), 'localSaveResponseMessage'],
+    ['E6', mutate(A1, A1_IMPORT, "import { localSaveFailureMessage, localSaveResponseMessage } from '@/lib/lab/local-extraction/local-review'\nimport type { LocalSaveResponseError } from '@/lib/lab/local-extraction/local-review'"), 'LocalSaveResponseError'],
+    ['E7', mutate(A1, A1_IMPORT, "import { localSaveFailureMessage, LocalSaveResponseError } from '@/lib/lab/local-extraction/local-review'"), 'localSaveResponseMessage'],
+    ['E8', mutate(A1, A1_IMPORT, "import { localSaveFailureMessage, localSaveFailureMessage as localSaveResponseMessage, LocalSaveResponseError } from '@/lib/lab/local-extraction/local-review'"), 'localSaveResponseMessage'],
+  ]
+  for (const [label, altered, name] of samples) {
+    const problems = bindingProblems(COMPONENT, altered, SAVE_BINDINGS)
+    assertCaughtName(problems, '(n)', name, label)
+    assertFindingShape(problems, ['(n)'], [COMPONENT], [altered], label)
+  }
+
+  // Fonte real alterado: o verificador do AC8 (`saveProblems`, o mesmo do teste sobre o fonte real) acusa (n).
+  const source = read(COMPONENT)
+  const outro = "import { createIdempotentSubmitter }"
+  const mutants: Array<[string, string, string]> = [
+    ['R01', mutate(source, '    type SaveBody =', '    const localSaveResponseMessage = (b: unknown) => String(b)\n    type SaveBody ='), 'localSaveResponseMessage'],
+    ['R02', mutate(source, '    type SaveBody =', '    class LocalSaveResponseError extends Error {}\n    type SaveBody ='), 'LocalSaveResponseError'],
+    ['R03', mutate(mutate(source, '  localSaveResponseMessage,\n', '  localSaveResponseMessage as _semUso,\n'), outro, `import { localSaveResponseMessage } from '@/lib/lab/local-extraction/outro'\n${outro}`), 'localSaveResponseMessage'],
+    ['R04', mutate(mutate(source, '  LocalSaveResponseError,\n', '  LocalSaveResponseError as _SemUso,\n'), outro, `import { LocalSaveResponseError } from '@/lib/lab/local-extraction/outro'\n${outro}`), 'LocalSaveResponseError'],
+    ['R05', mutate(mutate(source, '  localSaveFailureMessage,\n', '  localSaveFailureMessage as _semUso,\n'), outro, `import { localSaveFailureMessage } from '@/lib/lab/local-extraction/outro'\n${outro}`), 'localSaveFailureMessage'],
+    ['R06', mutate(source, 'export function LocalExtractionReview(', 'function localSaveResponseMessage(b: unknown) { return String(b) }\n\nexport function LocalExtractionReview('), 'localSaveResponseMessage'],
+    ['R07', mutate(source, 'export function LocalExtractionReview(', 'function localSaveFailureMessage(r: unknown) { return String(r) }\n\nexport function LocalExtractionReview('), 'localSaveFailureMessage'],
+    ['R08', mutate(source, '  async function saveReviewedResults() {', '  async function saveReviewedResults(localSaveResponseMessage: (b: unknown) => string = (b) => String(b)) {'), 'localSaveResponseMessage'],
+    ['Q23', mutate(source, '    type SaveBody =', '    const localSaveFailureMessage = (r: unknown) => String(r)\n    type SaveBody ='), 'localSaveFailureMessage'],
+  ]
+  for (const [label, altered, name] of mutants) {
+    const problems = saveProblems(altered)
+    assertCaughtName(problems, '(n)', name, label)
+    assertFindingShape(problems, ['(n)'], [COMPONENT], [altered], label)
+  }
+})
+
+const A2 = `async function extract() {
+  try {
+    const extracted = photoImage
+      ? await extractLocalDraftFromImage(photoImage, options)
+      : await extractLocalDraftFromPdf(file, options)
+    setDraft(extracted)
+  } catch (reason) {
+    if (photoImage) {
+      const aborted = reason instanceof DOMException && reason.name === 'AbortError'
+      setPhase(aborted ? 'idle' : 'error')
+      setError(photoErrorMessage(reason))
+    } else {
+      const { cancelled, message } = pdfExtractionFailure(reason)
+      setPhase(cancelled ? 'idle' : 'error')
+      setError(message)
+    }
+  }
+}
+`
+const A2_PDF_CALL = 'await extractLocalDraftFromPdf(file, options)'
+
+test('REL-FIX-031 AC2 (TEST-RF23-02): nenhuma .catch( em extract(); .then( de um argumento e a regra da foto ficam de fora (D2)', () => {
+  assert.deepEqual(extractCatchProblems(A2), [], 'A2')
+  assert.deepEqual(extractCatchProblems(mutate(A2, A2_PDF_CALL, `${A2_PDF_CALL}.then((valor) => valor)`)), [], 'OK1')
+  assert.deepEqual(extractCatchProblems(read(COMPONENT)), [], 'fonte real')
+  const samples: Array<[string, string, string]> = [
+    ['E1', mutate(A2, A2_PDF_CALL, `${A2_PDF_CALL}.catch(() => null)`), '(i)'],
+    ['E2', mutate(A2, A2_PDF_CALL, `${A2_PDF_CALL}.catch((cause: unknown) => { setError(String(cause)); return null as never })`), '(i)'],
+    ['E3', mutate(A2, 'async function extract() {', 'async function extrair() {'), '(0)'],
+  ]
+  for (const [label, altered, tag] of samples) {
+    const problems = extractCatchProblems(altered)
+    assertCaught(problems, tag, label)
+    assertFindingShape(problems, ['(i)', '(0)'], [COMPONENT], [altered], label)
+  }
+
+  // Fonte real alterado: o verificador do AC6 (`extractProblems`) acusa (i); R11 e R12 seguem aceitos.
+  const source = read(COMPONENT)
+  const call = ': await extractLocalDraftFromPdf(file, options)\n'
+  const mutants: Array<[string, string]> = [
+    ['R10', mutate(source, call, ': await extractLocalDraftFromPdf(file, options).catch(() => null) as LocalExtractionDraft\n')],
+    ['Q19', mutate(source, call, ': await extractLocalDraftFromPdf(file, options).catch((cause: unknown) => { setError(String(cause)); return null as unknown as LocalExtractionDraft })\n')],
+    ['Q19b', mutate(source, call, ': await extractLocalDraftFromPdf(file, options).catch((cause: unknown) => { setError(String(cause)); return null as never })\n')],
+  ]
+  for (const [label, altered] of mutants) {
+    const problems = extractProblems(altered)
+    assertCaught(problems, '(i)', label)
+    assertFindingShape(problems, ['(i)'], [COMPONENT], [altered], label)
+  }
+  assert.deepEqual(extractProblems(mutate(source, call, ': await extractLocalDraftFromPdf(file, options).then((valor) => valor)\n')), [], 'R11 (equivalente)')
+  assert.deepEqual(extractProblems(mutate(source, "reason instanceof DOMException && reason.name === 'AbortError'", "reason instanceof DOMException && reason.name === 'TimeoutError'")), [], 'R12 (residual declarado, D2)')
+})
+
+const A3C = `export function Tela() {
+  const [phase, setPhase] = useState('idle')
+  const [error, setError] = useState(null)
+  return (
+    <section>
+      {(phase === 'idle' || phase === 'error') && (
+        <button type="button" onClick={() => void extract()} disabled={disabled}>
+          Extrair parâmetros gratuitamente
+        </button>
+      )}
+      {error && (
+        <div role="alert">
+          <p>{error}</p>
+        </div>
+      )}
+    </section>
+  )
+}
+`
+const A3P = `export default function Pagina() {
+  return (
+    <div>
+      <LaudoUploader petId={petId} />
+      <ManualExamForm petId={petId} petSpecies={pet.especie} />
+    </div>
+  )
+}
+`
+const A3C_BUTTON = "      {(phase === 'idle' || phase === 'error') && (\n        <button type=\"button\" onClick={() => void extract()} disabled={disabled}>\n          Extrair parâmetros gratuitamente\n        </button>\n      )}\n"
+const A3C_ALERT = '      {error && (\n        <div role="alert">\n          <p>{error}</p>\n        </div>\n      )}\n'
+const UPLOADER_TAG = '      <LaudoUploader petId={petId} />'
+const MANUAL_TAG = '      <ManualExamForm petId={petId} petSpecies={pet.especie} />'
+const OTHER_BLOCK_OPEN = "      {phase !== 'error' && (<>\n"
+const OTHER_BLOCK_CLOSE = '      </>)}\n'
+
+test('REL-FIX-031 AC3 (TEST-RF23-03): botão sem phase nem error nos atributos, alerta sob error && (, uma condição cada (D8), página sem condição', () => {
+  assert.deepEqual(promiseProblems(A3C, A3P), [], 'A3c e A3p')
+  const samples: Array<[string, string, string, string]> = [
+    ['E1', mutate(A3C, 'disabled={disabled}', "disabled={disabled || phase === 'error'}"), A3P, '(k)'],
+    ['E2', mutate(A3C, 'disabled={disabled}', 'disabled={disabled || error !== null}'), A3P, '(k)'],
+    ['E3', mutate(A3C, 'disabled={disabled}', "disabled={disabled} hidden={phase === 'error'}"), A3P, '(k)'],
+    ['E4', mutate(A3C, '      {error && (', "      {error && phase !== 'error' && ("), A3P, '(l)'],
+    ['E5', mutate(A3C, '<p>{error}</p>', '<p>{String(error)}</p>'), A3P, '(l)'],
+    ['E6', A3C, mutate(A3P, MANUAL_TAG, '      {false && <ManualExamForm petId={petId} petSpecies={pet.especie} />}'), '(m)'],
+    ['E7', A3C, mutate(A3P, UPLOADER_TAG, '      {pet && <LaudoUploader petId={petId} />}'), '(m)'],
+    ['E8', A3C, mutate(A3P, MANUAL_TAG, '      {pet.especie ? <ManualExamForm petId={petId} petSpecies={pet.especie} /> : null}'), '(m)'],
+    ['E9', mutate(A3C, A3C_ALERT, `${OTHER_BLOCK_OPEN}${A3C_ALERT}${OTHER_BLOCK_CLOSE}`), A3P, '(l)'],
+    ['E10', mutate(A3C, A3C_BUTTON, `${OTHER_BLOCK_OPEN}${A3C_BUTTON}${OTHER_BLOCK_CLOSE}`), A3P, '(k)'],
+  ]
+  for (const [label, componentSource, pageSource, tag] of samples) {
+    const problems = promiseProblems(componentSource, pageSource)
+    assertCaught(problems, tag, label)
+    assertFindingShape(problems, ['(k)', '(l)', '(m)'], [COMPONENT, LAUDOS_PAGE], [componentSource, pageSource], label)
+  }
+  // E10: o (h) de hoje segue aprovando; quem acusa é a contagem de condições do (k).
+  assert.ok(!promiseProblems(samples[9][1], A3P).some((problem) => problem.startsWith('(h)')), 'E10 não cai no (h)')
+
+  // Fonte real alterado: `promiseProblems` (o mesmo do teste sobre o fonte real) acusa a tag de cada mutante.
+  const component = read(COMPONENT)
+  const page = read(LAUDOS_PAGE)
+  const buttonFrom = '          disabled={disabled}\n          className="flex min-h-11 w-full items-center'
+  const alertFrom = '      {error && (\n        <div className="flex items-start gap-2 rounded-xl border border-amber-200'
+  const mutants: Array<[string, string, string, string]> = [
+    ['Q20', mutate(component, buttonFrom, "          disabled={disabled || phase === 'error'}\n          className=\"flex min-h-11 w-full items-center"), page, '(k)'],
+    ['R14', mutate(component, buttonFrom, '          disabled={disabled || error !== null}\n          className="flex min-h-11 w-full items-center'), page, '(k)'],
+    ['R15', mutate(component, buttonFrom, "          disabled={disabled}\n          hidden={phase === 'error'}\n          className=\"flex min-h-11 w-full items-center"), page, '(k)'],
+    ['Q21', mutate(component, alertFrom, "      {error && phase !== 'error' && (\n        <div className=\"flex items-start gap-2 rounded-xl border border-amber-200"), page, '(l)'],
+    ['R16', mutate(component, alertFrom, "      {error && phase !== 'saving' && (\n        <div className=\"flex items-start gap-2 rounded-xl border border-amber-200"), page, '(l)'],
+    ['Q22', component, mutate(page, MANUAL_TAG, '      {false && <ManualExamForm petId={petId} petSpecies={pet.especie} />}'), '(m)'],
+    ['R17', component, mutate(page, UPLOADER_TAG, '      {pet && <LaudoUploader petId={petId} />}'), '(m)'],
+    ['R18', component, mutate(page, MANUAL_TAG, '      {pet.especie ? <ManualExamForm petId={petId} petSpecies={pet.especie} /> : null}'), '(m)'],
+  ]
+  for (const [label, componentSource, pageSource, tag] of mutants) {
+    const problems = promiseProblems(componentSource, pageSource)
+    assertCaught(problems, tag, label)
+    assertFindingShape(problems, ['(k)', '(l)', '(m)'], [COMPONENT, LAUDOS_PAGE], [componentSource, pageSource], label)
+  }
+})
+
+const A4 = `import { PDF_MAX_OCR_PAGES, PdfExtractionError } from './pdf-extraction-error.ts'
+const MAX_PDF_BYTES = 10 * 1024 * 1024
+export async function extractLocalDraftFromPdf(file: File) {
+  const pdf = await abrir(file)
+  const digitalDraft = ler(pdf)
+  if (digitalDraft.items.length > 0) {
+    return digitalDraft
+  }
+  if (pdf.numPages > PDF_MAX_OCR_PAGES) {
+    throw new PdfExtractionError('PDF_SCANNED_TOO_MANY_PAGES')
+  }
+  const ocr = await openLocalOcrSession(file, pdf.numPages)
+  return ocr
+}
+`
+const A4_OCR_BLOCK = "  if (pdf.numPages > PDF_MAX_OCR_PAGES) {\n    throw new PdfExtractionError('PDF_SCANNED_TOO_MANY_PAGES')\n  }\n"
+const A4_DIGITAL = '  const digitalDraft = ler(pdf)\n'
+const A4_OCR = '  const ocr = await openLocalOcrSession(file, pdf.numPages)\n'
+
+test('REL-FIX-031 AC4 (TEST-RF23-04): throw do OCR entre return digitalDraft e openLocalOcrSession(, MAX_PDF_BYTES de 10 MB pela AST', () => {
+  assert.deepEqual(orderAndSizeProblems(EXTRACTOR, A4), [], 'A4')
+  assert.deepEqual(orderAndSizeProblems(EXTRACTOR, mutate(A4, '10 * 1024 * 1024', '10_485_760')), [], 'OK2')
+  assert.deepEqual(orderAndSizeProblems(EXTRACTOR, read(EXTRACTOR)), [], 'fonte real')
+  const samples: Array<[string, string, string]> = [
+    ['E1', mutate(mutate(A4, A4_OCR_BLOCK, ''), A4_DIGITAL, `${A4_OCR_BLOCK}${A4_DIGITAL}`), '(d)'],
+    ['E2', mutate(mutate(A4, A4_OCR_BLOCK, ''), A4_OCR, `${A4_OCR}${A4_OCR_BLOCK}`), '(d)'],
+    ['E3', mutate(A4, '10 * 1024 * 1024', '20 * 1024 * 1024'), '(e)'],
+    ['E4', mutate(A4, 'const MAX_PDF_BYTES = 10 * 1024 * 1024', 'const LIMITE = 10 * 1024 * 1024\nconst MAX_PDF_BYTES = LIMITE'), '(e)'],
+    ['E5', mutate(A4, 'const MAX_PDF_BYTES = 10 * 1024 * 1024\n', ''), '(e)'],
+  ]
+  for (const [label, altered, tag] of samples) {
+    const problems = orderAndSizeProblems(EXTRACTOR, altered)
+    assertCaught(problems, tag, label)
+    assertFindingShape(problems, ['(d)', '(e)'], [EXTRACTOR], [altered], label)
+  }
+
+  // Fonte real alterado: `extractorProblems` (o mesmo do teste sobre o fonte real) acusa; R20 segue aceito.
+  const source = read(EXTRACTOR)
+  const ocrBlock = "    if (pdf.numPages > PDF_MAX_OCR_PAGES) {\n      throw new PdfExtractionError('PDF_SCANNED_TOO_MANY_PAGES')\n    }\n\n"
+  const digital = "    const digitalDraft = parseLocalLabText(digitalPages, 'pdf-text')\n"
+  const ocr = '    const ocr = await openLocalOcrSession(options, pdf.numPages)\n'
+  const size = 'const MAX_PDF_BYTES = 10 * 1024 * 1024'
+  const mutants: Array<[string, string, string]> = [
+    ['Q12', mutate(mutate(source, ocrBlock, ''), digital, `${ocrBlock}${digital}`), '(d)'],
+    ['R21', mutate(source, `${ocrBlock}${ocr}`, `${ocr}${ocrBlock}`), '(d)'],
+    ['Q13', mutate(source, size, 'const MAX_PDF_BYTES = 20 * 1024 * 1024'), '(e)'],
+    ['R19', mutate(source, size, 'const MAX_PDF_BYTES = 10 * 1024 * 1000'), '(e)'],
+    ['R22', mutate(source, size, 'const MAX_PDF_BYTES = 5 * 1024 * 1024'), '(e)'],
+  ]
+  for (const [label, altered, tag] of mutants) {
+    const problems = extractorProblems(altered)
+    assertCaught(problems, tag, label)
+    assertFindingShape(problems, ['(d)', '(e)'], [EXTRACTOR], [altered], label)
+  }
+  assert.deepEqual(extractorProblems(mutate(source, size, 'const MAX_PDF_BYTES = 10_485_760')), [], 'R20 (equivalente)')
 })

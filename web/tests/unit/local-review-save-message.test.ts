@@ -107,3 +107,13 @@ test('REL-FIX-023 AC7 (D4): error vazio, só espaços ou não string usa a reser
   assert.equal(shown, FALLBACK)
   assert.notEqual(shown, '')
 })
+
+test('REL-FIX-031 AC5 (TEST-RF23-05): error visível sem letra (número, pontuação, símbolo, travessão) volta igual, sem aparar', () => {
+  // D5 do @po: cada texto derruba uma regra mais estreita que "algum caractere que não seja espaço":
+  // '409' não tem letra; '!!!' nem letra nem número; '+++' nem pontuação; o travessão está fora do ASCII.
+  for (const text of ['409', '!!!', '+++', '\u2014']) {
+    assert.equal(localSaveResponseMessage({ ok: false, error: text }), text, JSON.stringify(text))
+  }
+  assert.equal(localSaveResponseMessage({ ok: false, error: '  409\n' }), '  409\n')
+  assert.equal(localSaveFailureMessage(new LocalSaveResponseError(localSaveResponseMessage({ ok: false, error: '409' }))), '409')
+})

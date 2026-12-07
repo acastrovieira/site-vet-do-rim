@@ -435,3 +435,39 @@ Versão do `@po` (substitui a frase do `@sm`). Seis colunas, sete barras. O orqu
 | 2026-12-07 | `@sm` (River) | Story criada em **Draft** a partir da B-84: levantamento de `TutorPetActions.tsx`, reprodução por execução (`requestJsonMutation` real, escolha de `:120-130` copiada), desenho A com alternativas, rascunho do teste por AST medido numa cópia (13 mutações), ACs 1 a 10, mutantes, riscos e decisões D1 a D8 para o `@po`. Sem código de produção alterado. |
 | 2026-12-07 | `@po` (Pax) | Validada: **GO 9/10**, Draft → Ready. D1 a D8 fechadas em "Decisões do @po"; AC4 ganhou (e) a (h) depois de nove burlas próprias que passavam no rascunho do `@sm` (Q16 a Q24); mutantes, tarefa 4, riscos 3 e 4, estimativa (0,15 d) e texto da B-84 ajustados; pergunta não bloqueante ao dono sobre o texto "cadastro" (D7). Sem código de produção alterado. |
 | 2026-12-07 | `@dev` (Dex) | Implementada em TDD: teste novo vermelho (`9e3086e`, 7 de 16 falham na base) e desenho (A) em `TutorPetActions.tsx` (`f4b1545`, 16/16). 33 mutantes mortos, 3 mudanças legítimas passam. Gate local: lint e typecheck limpos, `npm test` 1725/1725 com piso OK, `check:migrations` PASS. Status Ready → Ready for Review. |
+
+## QA Results
+
+**Revisor:** Quinn (`@qa`), 2026-12-07, `local/b84` em `11906f7`, base `3ec824a`. Gate: `docs/qa/gates/REL-FIX-035-registro-de-obito-error-vazio-do-servidor.yml`. Evidências fora da árvore, em `/tmp/claude-0/s/933048846366/scratchpad/qa-b84/` (cópia `git archive` da cabeça com `web/node_modules` por link, conferida igual à cabeça no fim; scripts `comportamento.mts` e `mutantes.py`).
+
+**Veredito: PASS**, com três achados low de teste, um low de documentação e três informativos, nenhum bloqueante.
+
+**O que o `@qa` fez, de forma independente:**
+
+- **Escopo:** 3 arquivos, igual à File List; no componente, só o `import` e a abertura e o fechamento de `withUsableServerError(` (+3 -2); diff vazio em todos os caminhos do AC8 (e em `.aiox-core`, `web/tsconfig.json`, `web/eslint.config.mjs`, `web/package.json`); nenhum teste existente com diff, nenhum `skip`, `only` ou `todo`; nenhum `console.` novo; busca do AC9 com 0 linhas no teste, no componente, nesta story e no gate.
+- **Comportamento no fonte real:** os inicializadores de `const result` e `const copy` de `handleRegistrarObito`, extraídos por AST da base e da cabeça, rodados com a `requestJsonMutation` real e `fetch` falso: 592 combinações (37 valores de `error`, entre eles 19 brancos do `trim`, 10 não texto, 4 textos e 3 invisíveis, x 16 pares HTTP/`code`, conflito também com 400, 500 e 503). Base: 4 mensagens vazias e 304 em branco; cabeça: nenhuma. Textos conferidos letra a letra; texto com conteúdo volta sem aparar; invisíveis voltam como vieram (L-B73-1); decisão do ramo de verificação igual nas 592.
+- **Vermelho e verde:** teste de `9e3086e` (idêntico ao da cabeça) contra o fonte de `3ec824a`: 7 de 16 falham, os mesmos relatados; cabeça 16/16.
+- **Mutantes:** 28 da tabela da story, todos mortos; 14 próprios: 9 mortos (um deles, o módulo que apara o texto, só pela suíte, nos testes da `REL-FIX-033`), 2 equivalentes provados (`!result.id` nunca falso com `ok` verdadeiro; espaço no fim do título não aparece), 3 vivos com achado (M02, M03, M14).
+- **Burlas contra o AC4:** 13 próprias; 8 acusadas (sombra por parâmetro com valor padrão, identificador por escape unicode, `var` em `catch`, `Object.defineProperty(result, ...)`, `result!`, parênteses extras, segundo argumento, `declare const`); 5 passam: `fetcher` próprio que guarda o corpo cru (TEST-RF35-02), mensagem do `toast` trocada por espaços e `Object.assign(copy, ...)` (TEST-RF35-01), `String.prototype.trim` trocado e alias em `tsconfig.json` (INFO-RF35-02, fora do alcance de uma prova por arquivo).
+- **AC4 (h) por `toString()`:** passa com `--experimental-strip-types` (o runner do `npm test` e do CI, Node 22.18.0) e com `--experimental-transform-types`; falha com `jiti` e com transpilação para ES2017 (INFO-RF35-01, sem efeito hoje). Refatorações: escolha numa linha, `toast` com `title` e `message` explícitos e anotação de tipo passam; renomear `copy` ou `result`, aspas duplas e um `import type` a mais reprovam (falha fechada declarada, INFO-RF35-03).
+- **Gate local na raiz:** `npm run lint` 0 sem aviso, `npm run typecheck` 0, `npm test` 1725/1725 com "Piso de cobertura: OK." (`src/lib/**` 94,80/94,24/94,79, 87/93; `src/app/api/**` 93,92/91,65/95,12, 21/21), `npm run check:migrations` PASS (45 arquivos).
+
+**Desvios do `@dev`, julgados:** os 8 aceitos (detalhe no gate, `desvios_do_dev`); o 2 com INFO-RF35-01, o 4 com a nota de DOC-RF35-01, o 6 com a medição do `import type` (R07).
+
+**Achados:**
+
+| Id | Severidade | Resumo |
+|---|---|---|
+| TEST-RF35-01 | low | A chamada do `toast` do ramo de erro não é presa: tirar a mensagem (M03), trocar o tipo para sucesso (M14), trocar a mensagem por espaços (B04) ou alterar `copy` antes (B12) passa em tudo (resíduo do risco 3 e do L-B84-1, prendível pelo mesmo AST) |
+| TEST-RF35-02 | low | Os argumentos de `requestJsonMutation` no óbito não são presos: um `fetcher` próprio que guarda o corpo cru e o lê no aviso passa (B01) |
+| TEST-RF35-03 | low | A condição do ramo de verificação não é presa no fonte (M02, anterior à story; o diff não a toca) |
+| DOC-RF35-01 | low | Dev Agent Record: "33 mutantes mortos" são 33 rodados (30 mortos e 3 legítimas que passam); "3 linhas mudadas" são 2 mudadas e 1 acrescentada; tabela de mutantes atribui Q12 e Q13 aos AC1 e AC2 |
+| INFO-RF35-01 | info | AC4 (h) depende do transformador (o do CI é o mesmo) |
+| INFO-RF35-02 | info | Burlas globais ou fora do arquivo (`String.prototype.trim`, alias em `tsconfig.json`) |
+| INFO-RF35-03 | info | Falhas fechadas medidas, já declaradas no risco 4 |
+
+**Condições:** COND-RF35-01 (CI do PR verde na cabeça mesclada), COND-RF35-02 (rebase sobre o `main` da hora e gate local refeito; nesta revisão o `main` remoto seguia em `256e53e`), COND-RF35-03 (navegador com o dono, não bloqueante).
+
+**Não executado:** navegador e renderização do componente, CI, E2E do óbito, CodeRabbit (WSL), produção, `npm test` inteiro da base e dos mutantes mortos, `eslint` e `tsc` nos mutantes da story.
+
+**Textos para o plano:** no gate, em `closure_proposals` (`b_84_implementada`, `b_89` para TEST-RF35-01 a 03, `closure_rel_fix_033`). Status da story não alterado pelo `@qa`.

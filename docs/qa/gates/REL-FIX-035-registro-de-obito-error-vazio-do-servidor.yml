@@ -1,0 +1,338 @@
+schema: 1
+storyId: REL-FIX-035
+story: 'REL-FIX-035'
+title: 'Registro de óbito do paciente: error vazio ou em branco do servidor não vira aviso mudo nem caixa em branco (item B-84)'
+verdict: PASS
+gate: PASS
+scope: technical
+iteration: 1
+status_reason: >-
+  PASS, com três achados low de teste, um low de documentação e três informativos, nenhum bloqueante. O comportamento
+  está certo e provado no fonte real: as expressões de const result e const copy de handleRegistrarObito, extraídas por
+  AST da base (3ec824a) e da cabeça (11906f7) e rodadas com a requestJsonMutation real e fetch falso, dão 592
+  combinações (37 valores de error x 16 pares HTTP/code); na base, 4 mensagens vazias e 304 em branco; na cabeça, zero e
+  zero, fora o limite declarado L-B73-1 (invisíveis voltam como vieram); a decisão do ramo de verificação é igual nas 592.
+  Escopo exato (3 arquivos), nenhum texto novo, nenhum teste existente tocado. Vermelho refeito (7 de 16 falham com o
+  fonte da base) e verde (16/16). Mutantes: 28 da story todos mortos; 14 próprios (9 mortos, 2 equivalentes provados, 3
+  vivos com achado); 13 burlas próprias contra o AC4 (8 acusadas, 5 passam: 3 com achado low, 2 fora do alcance de uma
+  prova por arquivo). lint 0, typecheck 0, npm test 1725/1725 com "Piso de cobertura: OK.", check:migrations PASS.
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-07T23:02:38Z'
+base: 3ec824a
+head: 11906f7
+branch: 'local/b84 (worktree wt-b84, sobre o main 256e53e, sem push, sem PR)'
+commits_reviewed: '9e3086e (teste, vermelho), f4b1545 (correção), 11906f7 (story do @dev). Nenhum commit de código do @qa.'
+story_status_transition: >-
+  [AUTO-DECISION] Status não alterado (Ready for Review): a missão limita o @qa ao gate e à seção QA Results (motivo:
+  instrução explícita). O orquestrador põe Done depois do merge.
+
+environment:
+  node: 'v22.23.5 local (CI: 22.18.0, mesmo runner); PyYAML 6.0.3 (validação deste gate); web/node_modules do worktree, por link simbólico na cópia.'
+  comando: 'De web/: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --test (arquivos), o mesmo de scripts/run-unit-tests.mjs.'
+  harness: >-
+    Fora do repositório: cópia arvore/ (git archive de 11906f7, node_modules por link) para mutantes e burlas, conferida
+    igual ao git archive da cabeça depois de todas as rodadas (diff -rq: só o tsconfig.tsbuildinfo do tsc, ignorado pelo
+    git). Scripts: comportamento.mts (extrai do fonte, por AST, os inicializadores de result e copy de
+    handleRegistrarObito, transpila e roda com a requestJsonMutation, a withUsableServerError, a getMutationErrorCopy e
+    a isMutationOutcomeAmbiguous reais; sem renderizar, o projeto não tem jsdom) e mutantes.py (cada mutação sozinha,
+    restaurada em finally; teste novo; nos vivos, suíte inteira; nas burlas e nos vivos, eslint do arquivo e tsc --noEmit).
+  evidencias: >-
+    /tmp/claude-0/s/933048846366/scratchpad/qa-b84/ (rascunho da sessão; não versionado): lint.out, typecheck.out,
+    npm-test.out, migrations.out, vermelho.out, verde.out, comportamento-base.out, comportamento-cabeca.out,
+    mutantes.out, comportamento.mts, mutantes.py, base-TutorPetActions.tsx, cabeca-TutorPetActions.tsx.
+
+diff_scope:
+  arquivos: >-
+    git diff --name-only 3ec824a..HEAD: a story; web/src/app/lab/tutores/[id]/TutorPetActions.tsx (+3 -2: o import e a
+    abertura e o fechamento de withUsableServerError( na chamada do óbito; 2 linhas mudadas, 1 acrescentada);
+    web/tests/unit/obito-error-vazio.test.ts (novo, 471 linhas). Igual à File List.
+  fora_do_diff: >-
+    Vazio: git diff --stat 3ec824a HEAD -- web/src/lib/client-mutation.ts web/src/lib/lab/server-error-text.ts
+    web/src/lib/lab/pet-death.ts web/src/app/api web/src/components web/tests/unit/guardrails
+    web/tests/unit/server-error-text.test.ts web/tests/coverage-floor.json supabase .github .aiox-core web/tsconfig.json
+    web/eslint.config.mjs web/package.json. git diff 256e53e..HEAD tem os mesmos 3 arquivos. A inativação
+    (handleExcluirPet), os textos e a escolha de const copy estão iguais à base.
+  testes_existentes: >-
+    git diff --diff-filter=DMR --name-only 3ec824a HEAD -- web/tests: vazio. O teste novo não tem skip, only nem todo (as
+    ocorrências de "todo" no diff são a variável todos). Nenhuma exceção nova nos guardrails.
+  invisiveis: >-
+    Busca do AC9 com LC_ALL=C.UTF-8 sobre o teste novo, TutorPetActions.tsx e a story: 0 linhas; neste gate também (o
+    teste do AC9 o lê e passou depois de escrito). Os dois arquivos de código sem BOM nem CRLF. Os invisíveis do teste
+    estão por escape e as listas dos AC1 e AC2 conferem, entrada por entrada, com as da story (leitura). O incidente de
+    escapes relatado pelo @dev (desvio 7) não deixou resíduo.
+  console: 'Nenhuma linha com console. acrescentada em web/src (git diff); TutorPetActions.tsx com zero.'
+  main: 'git fetch origin main nesta sessão: origin/main segue em 256e53e, a base do worktree.'
+
+comportamento:
+  metodo: >-
+    comportamento.mts sobre o fonte da base e da cabeça: 37 valores de error (vazio; espaço, tab, LF, CRLF, VT, FF;
+    U+00A0, U+1680, U+2000, U+2005, U+200A, U+2028, U+2029, U+202F, U+205F, U+3000, U+FEFF e uma mistura; ausente, null,
+    0, 1, true, false, objeto, lista vazia, lista, objeto com error; 'Texto do servidor.', ' a ', '0', 'null'; U+200B,
+    U+2060, U+0000) x 16 pares HTTP/code (409, 500, 503 e 400 com STATE_CONFLICT; 404 NOT_FOUND; 400 sem code; 400 e
+    422 VALIDATION; 403 FORBIDDEN; 401 UNAUTHENTICATED; 429 RATE_LIMITED; 500 DATABASE; 500 INTERNAL; 502 sem code; 503
+    RATE_LIMIT_UNAVAILABLE; 504 TIMEOUT) = 592, mais corpo que não é JSON (500) e sucesso.
+  resultado: >-
+    Base: 4 mensagens vazias (conflito com '' em 409, 500, 503 e 400) e 304 em branco (só espaços no conflito e na
+    recusa comum, 4xx e 5xx). Cabeça: zero vazias e zero em branco. Conflito sem texto utilizável: "Situação do paciente
+    alterada" / "Outra operação modificou este paciente. Atualize a tela antes de agir novamente.", também com HTTP 5xx e
+    400. Recusa comum sem texto utilizável: os avisos de getMutationErrorCopy por código, letra a letra como na story
+    (404 e 400 sem code: "Erro ao salvar paciente"; VALIDATION: "Revise os dados informados"; FORBIDDEN: "Acesso não
+    autorizado"; UNAUTHENTICATED: "Sessão expirada"; 5xx: "Confirmação pendente"). Texto com conteúdo volta como veio,
+    sem aparar (' a ', '0', 'null'), com o título "Não foi possível registrar o óbito" ou o do conflito. U+200B, U+2060 e
+    U+0000 voltam como vieram (L-B73-1). Não string (null, número, booleano, objeto, lista) usa a reserva, como antes.
+  efeito_colateral: 'A decisão isMutationOutcomeAmbiguous(result) || result.code === STATE_CONFLICT é igual na base e na cabeça nas 592 (333 verdadeiras, 259 falsas); sucesso igual; corpo não JSON igual ("Confirmação pendente").'
+  piorou: 'Nenhum caso piorou: nenhum texto útil trocado pela reserva, nenhum texto aparado.'
+
+red_green:
+  vermelho: >-
+    Teste da cabeça (idêntico ao de 9e3086e: cmp) com o TutorPetActions.tsx de 3ec824a, na cópia: 16 testes, 7 falham
+    (AC1 409, AC1 503, AC2 sem texto, AC4 (a) e (b), (d), (e), (f)), 9 passam (AC2 com texto, AC3, AC4 (c), (g), (h),
+    AC5, AC6, AC7, AC9). Igual ao relatado pelo @dev.
+  verde: 'Cabeça: 16/16 no teste novo; 1725/1725 no npm test (1709 da base do @po mais os 16).'
+
+ataque_ac4:
+  metodo: 'mutantes.py, grupo qa-burla: cada burla sozinha na cópia da cabeça; teste novo; eslint do arquivo e tsc --noEmit em todas; suíte inteira nas que passam.'
+  acusadas: >-
+    8 de 13: B05 sombra por parâmetro com valor padrão no callback do startTransition (g) e (e), eslint e tsc limpos;
+    B06 segunda chamada crua com o identificador escrito por escape unicode (o n final escrito como escape
+    de U+006E; a AST normaliza o nome), eslint e tsc limpos; B07 sombra por var dentro de catch (g); B08 Object.defineProperty(result, 'error', ...)
+    (c), eslint e tsc limpos; B09 result!.error na reserva (c) e (h); B10 parênteses extras no argumento do wrapper
+    (b), falha fechada; B11 segundo argumento no wrapper (b), o tsc também recusa; B13 declare const getMutationErrorCopy
+    (g), o tsc também recusa.
+  passam: >-
+    5, todas com o teste novo verde e a suíte inteira 1725/1725. Com achado: B01, fetcher próprio na chamada do óbito
+    que guarda o corpo cru e o toast lê corpoCru?.error (TEST-RF35-02; eslint e tsc limpos); B04, toast troca a mensagem
+    por espaços, e B12, Object.assign(copy, { message: ' ' }) antes do toast (TEST-RF35-01; eslint e tsc limpos). Fora
+    do alcance de uma prova por arquivo: B02, String.prototype.trim trocado no topo do componente (eslint e tsc limpos;
+    no navegador o wrapper deixaria '' passar); B03, alias em tsconfig paths apontando @/lib/lab/server-error-text para
+    um módulo identidade (o tsc recusou só porque o LaudoUploader importa usableServerErrorText do mesmo caminho; um
+    módulo falso que exporte as duas passaria). INFO-RF35-02.
+  ac4_h_fragilidade: >-
+    O (h) compara escolha.toString() com o inicializador de copy. Medido: passa com --experimental-strip-types (o runner
+    de npm test e do CI, Node 22.18.0 no ci.yml) e com --experimental-transform-types; falha com jiti 2.7.0 (presente em
+    node_modules; reescreve getMutationErrorCopy para (0,_clientMutation.getMutationErrorCopy)) e com transpilação para
+    ES2017 (o ?? vira (_a = ...) !== null). Hoje sem efeito: o CI e o npm test usam o mesmo runner. INFO-RF35-01.
+  refatoracoes_legitimas: >-
+    Passam: escolha reformatada numa linha (R01), toast com title e message explícitos (R02), anotação de tipo em copy
+    (R03), reler result.error, result.code e result?.error fora da escolha (L1, L2, L4). Reprovam, falha fechada já
+    declarada (risco 4, D4, D5): renomear copy (R04), aspas duplas num literal da escolha (R05), renomear result (R06),
+    import type { ClientMutationResult } de @/lib/client-mutation num segundo import (R07, pelo (f)), result.status (L3)
+    e result?.error dentro da escolha (L4b do @dev). INFO-RF35-03.
+
+desvios_do_dev:
+  d1_ac1_ac2_presos_ao_fonte: 'Aceito. Sem isso os AC1 e AC2 seriam verdes na base; a condição lê o inicializador de result por AST e o (b), (e) e (g) impedem que um nome falso a satisfaça (Q18, Q19, Q24, B05 mortos).'
+  d2_ac4_h_por_toString: 'Aceito, com INFO-RF35-01 (depende do transformador; o do CI é o mesmo).'
+  d3_result_opcional_na_escolha: 'Aceito. A story pede que result?.error passe; passa fora da escolha (L4); dentro dela muda a forma presa pelo (h), falha fechada coerente com a D5 e o risco 4.'
+  d4_q12_q13_pelo_h_e_ac6: 'Correto. A tabela de mutantes da story previa AC1 e AC2; com a escolha copiada, só o (h) e o AC6 os veem. Refeito: Q12a, Q12b, Q13a por (h) e AC6; Q13b só por (h). Registrado em DOC-RF35-01.'
+  d5_ac7_no_teste: 'Aceito; mata Q14 no próprio teste.'
+  d6_fechamentos_a_mais: 'Aceitos, todos falha fechada (risco 4). O do (f) que recusa um segundo import de client-mutation reprova também um import type legítimo (R07, medido).'
+  d7_incidente_de_escapes: 'Conferido: 0 invisíveis literais (busca do AC9 e teste); entradas iguais às da story.'
+  d8_mutantes_no_worktree: 'Aceito (o briefing do orquestrador o pedia); árvore limpa no início desta revisão (git status vazio). O @qa refez tudo numa cópia.'
+
+mutations:
+  story: >-
+    28 rodados pelo @qa a partir da tabela da story (Q01 a Q10, Q11a, Q11b, Q12a, Q12b, Q13a, Q13b, Q14 a Q24, Eq1):
+    28 mortos, cada um pelo AC previsto ou mais forte (Q05, Q07, Q08, Q10 também pelos AC1 e AC2; Q11a pelo AC1; Q11b
+    pelos AC1, AC2 e AC3; Q14 pelo AC7; Q15 pelo AC5 e (e); Q16 a Q24 por (e), (f), (g) ou (h); Eq1 por (h)). Sondas:
+    L1, L2, L4 passam; L3 reprova (D4).
+  proprias: >-
+    14 do @qa (M01 a M14). Mortos 9: M04 código do conflito trocado na escolha (h); M05 getMutationErrorCopy com 'tutor'
+    (h); M06 módulo sem trim (AC1, AC2); M07 módulo devolve sempre o cru (AC1, AC2); M08 módulo apara o texto (vivo no
+    teste novo, morto na suíte pelos AC1, AC5, AC10 e AC15 da REL-FIX-033); M09 result.error?.trim() na reserva (h); M11
+    literal de conflito da inativação (AC5); M12 sem await no argumento do wrapper (b); M13 espaço duplo dentro da
+    reserva (AC6; o (h) sozinho não veria, porque tira todo branco, inclusive dentro de literais). Equivalentes 2: M01,
+    if (!result.ok) sem !result.id (requestJsonMutation só devolve ok true depois de isUuid(data.id), client-mutation.ts;
+    nunca ok true sem id); M10, espaço no fim do título da recusa (o título vai num p com white-space normal em
+    Toast.tsx, o branco do fim não aparece; o AC6 conta por substring e o (h) tira brancos). Vivos 3, com achado: M02 (o
+    ramo de verificação do óbito sem || result.code === 'STATE_CONFLICT': TEST-RF35-03), M03 (toast do erro sem a
+    mensagem) e M14 (toast do erro com type success): TEST-RF35-01. Os três passam no eslint, no tsc e na suíte inteira.
+  total: '42 mutantes rodados (28 da story, 14 próprios): 37 mortos, 2 equivalentes provados, 3 vivos com achado; mais 13 burlas, 7 refatorações legítimas e 4 sondas.'
+
+coverage:
+  piso: 'npm test na raiz: src/lib/** 94.80% linhas, 94.24% branches, 94.79% funções (piso 93/92/92), 87/93 carregados; src/app/api/** 93.92/91.65/95.12 (piso 91/84/94), 21/21; "Piso de cobertura: OK.". Nenhum arquivo novo em src/lib nem src/app/api; coverage-floor.json sem diff.'
+
+ac_trace:
+  AC1: 'Teste :123-156 com as 20 entradas da story, HTTP 409 e 503; refeito no fonte real com 37 valores e 4 status de conflito. Q05, Q07, Q08, Q10, Q11a, Q11b, M06, M07 mortos. OK.'
+  AC2: 'Teste :162-197, 7 pares HTTP/code x 5 valores sem texto e 5 com texto; literais à mão conferidos contra getMutationErrorCopy (comportamento). OK.'
+  AC3: 'Teste :203-240, 75 entradas, campo a campo e a decisão de verificação; sucesso igual; aviso de sucesso uma vez. Refeito no fonte real (592 iguais). OK, com TEST-RF35-03 (a forma da condição no fonte não é presa; o diff não a toca).'
+  AC4: 'Teste :246-412, (a) a (h) como a story; Q01 a Q10, Q12, Q13, Q16 a Q24 e Eq1 mortos; result.error, result.code e result?.error passam; 8 de 13 burlas próprias acusadas. OK, com TEST-RF35-01, TEST-RF35-02, INFO-RF35-01 a 03.'
+  AC5: 'Teste :418-431; Q08, Q15, M11 mortos; handleExcluirPet sem diff. OK.'
+  AC6: 'Teste :437-445; Q12a, Q12b, Q13a, M13 mortos. OK.'
+  AC7: 'Teste :447-449 e git diff sem console. acrescentado; Q14 morto. OK.'
+  AC8: 'git diff --stat vazio em todos os caminhos do AC8 (e em .aiox-core, tsconfig.json, eslint.config.mjs, package.json); nenhum teste existente com diff. OK.'
+  AC9: 'Busca com LC_ALL=C.UTF-8: 0 linhas no teste, no componente, na story e neste gate; teste do AC9 verde com o gate presente. OK.'
+  AC10: 'lint 0, typecheck 0, npm test 1725/1725 com "Piso de cobertura: OK.", check:migrations PASS (45 arquivos). OK.'
+
+seguranca:
+  invariantes: >-
+    7: nenhum console. novo; o texto do servidor só vai ao aviso, como antes; evidências do @qa só com dados sintéticos.
+    2 e 3: nenhuma rota, autorização, membership, RLS, cliente de serviço nem NEXT_PUBLIC_* no diff. 1, 4, 5 e 6 não se
+    aplicam (sem migration, cron, calculadora nem produção).
+
+gates_run_by_qa:
+  lint: 'npm run lint: exit 0, sem aviso.'
+  typecheck: 'npm run typecheck: exit 0.'
+  test: 'npm test: 114 arquivos, 1725/1725 (pass 1725, fail 0, cancelled 0, skipped 0, todo 0); "Piso de cobertura: OK.".'
+  check_migrations: 'npm run check:migrations: "Migration integrity PASS: 45 active file(s)".'
+  arvore: 'git status --short vazio antes do gate; todas as mutações feitas na cópia, worktree nunca alterado fora deste gate e da seção QA Results.'
+
+seven_checks:
+  1_requisitos: 'OK. AC1 a AC10 com teste e prova (ac_trace); critério da B-84 cumprido.'
+  2_padroes: 'OK. Regra única da REL-FIX-033 reusada (sem quarta cópia); import absoluto @/lib/lab/server-error-text; prova por AST com precedente no projeto.'
+  3_testes: 'OK com TEST-RF35-01 a 03 (low). Vermelho e verde refeitos; 28 de 28 mutantes da story mortos; 14 próprios com 3 vivos de achado low; 8 de 13 burlas acusadas.'
+  4_regressoes: 'OK. npm test 1725/1725; 592 combinações no fonte real, nenhuma pior; testes existentes sem diff.'
+  5_desempenho: 'N/A. Uma chamada de função pura a mais por envio.'
+  6_seguranca: 'OK. Sem log novo, sem PII, sem mudança de autorização.'
+  7_documentacao: 'OK com DOC-RF35-01 (low). Story com status, tarefas, File List e Dev Agent Record coerentes com o diff; duas contagens do Dev Agent Record imprecisas.'
+
+issues:
+  - id: TEST-RF35-01
+    severity: low
+    category: tests
+    blocking: false
+    status: open
+    finding: >-
+      Nada prende o que acontece entre const copy e a tela: o toast do ramo de erro de handleRegistrarObito pode perder a
+      mensagem (M03, toast({ type: 'error', title: copy.title })), virar sucesso (M14, type 'success'), trocar a
+      mensagem por espaços (B04) ou receber Object.assign(copy, { message: ' ' }) antes (B12). Os quatro passam no teste
+      novo, no eslint, no tsc e na suíte inteira (1725/1725); M03 deixa todo aviso de erro do óbito só com o título. É o
+      resíduo que o risco 3 e o L-B84-1 já nomeiam ("o que acontece entre a escolha e a tela"), mas a parte do fonte
+      (a chamada do toast) é prendível pelo mesmo AST, barato. Nenhum caso existe hoje (a linha do toast é igual à base).
+    recommendation: >-
+      AC4 (i) no mesmo teste: no ramo de erro de handleRegistrarObito, exatamente uma chamada toast( cujo argumento, sem
+      brancos e sem vírgula final, é {type:'error',...copy}, depois de const copy; nenhum outro uso de copy (atribuição,
+      argumento de outra função). Ou declarar no L-B84-1, por escrito, que a chamada do toast fica fora. Linha B-89.
+  - id: TEST-RF35-02
+    severity: low
+    category: tests
+    blocking: false
+    status: open
+    finding: >-
+      O AC4 (b) prende await requestJsonMutation(...) como argumento único do wrapper, mas não os argumentos da chamada:
+      um fetcher próprio na opção ({ method: 'POST', fetcher: async (input, init) => { const resposta = await
+      fetch(input, init); corpoCru = await resposta.clone().json(); return resposta } }) guarda o corpo cru e o toast lê
+      corpoCru?.error (B01). Passa no teste novo, no eslint, no tsc e na suíte inteira; com error '' num conflito o aviso
+      volta a sair só com o título. Próximo do "fetch direto no handler" do L-B84-1, mas por dentro da chamada que o (b)
+      prende; burla deliberada, não forma usual.
+    recommendation: 'No (b): o terceiro argumento é um objeto literal com só method: POST (sem fetcher nem espalhamento); ou nenhum identificador fetch no arquivo. Linha B-89.'
+  - id: TEST-RF35-03
+    severity: low
+    category: tests
+    blocking: false
+    status: open
+    finding: >-
+      O AC3 prova que o resultado limpo decide o ramo de verificação como o cru (entradas iguais), mas a forma da
+      condição no fonte não é presa: tirar || result.code === 'STATE_CONFLICT' do if de handleRegistrarObito (M02) passa
+      no teste novo, no eslint, no tsc e na suíte inteira; num conflito 409 a tela deixaria de pedir verificação e de
+      atualizar. Anterior à story (a linha é igual à base e o diff não a toca), então não é regressão desta entrega.
+    recommendation: "Contar por AST, em handleRegistrarObito, exatamente um if cuja condição sem brancos é isMutationOutcomeAmbiguous(result)||result.code==='STATE_CONFLICT'. Linha B-89."
+  - id: DOC-RF35-01
+    severity: low
+    category: documentation
+    blocking: false
+    status: open
+    finding: >-
+      Dev Agent Record e Change Log dizem "33 mutantes mortos, 0 vivos" e "3 mudanças legítimas passam"; a evidência do
+      @dev (dev-b84/mutantes.out) tem 33 rodados: 30 mortos (os 28 da tabela, L3 e L4b) e 3 legítimas que passam (L1,
+      L2, L4). O mesmo registro diz "3 linhas mudadas, 1 acrescentada" em TutorPetActions.tsx; o diff tem 2 mudadas e 1
+      acrescentada (+3 -2). A tabela de mutantes da story ainda atribui Q12 ao AC1 e Q13 ao AC2 (é o (h) e o AC6 que os
+      matam, como o desvio 4 do @dev já explica). Nada disso muda o veredito.
+    recommendation: 'Corrigir as duas contagens no Dev Agent Record e no Change Log quando a story for tocada de novo (orquestrador ou @dev); sem nova rodada.'
+  - id: INFO-RF35-01
+    severity: info
+    category: tests
+    blocking: false
+    status: open
+    finding: >-
+      O AC4 (h) lê a cópia por escolha.toString() e depende do transformador de tipos: passa com
+      --experimental-strip-types (npm test e CI, Node 22.18.0) e com --experimental-transform-types; falha com jiti
+      2.7.0 e com transpilação para ES2017 (medido). Hoje sem efeito.
+    recommendation: 'Se o runner mudar, ler a função escolha do próprio arquivo de teste por AST (ESTE_TESTE já existe) em vez de toString(). Sem ação agora.'
+  - id: INFO-RF35-02
+    severity: info
+    category: tests
+    blocking: false
+    status: open
+    finding: >-
+      Burlas fora do alcance de uma prova por arquivo passam no teste: String.prototype.trim trocado no componente (B02,
+      eslint e tsc limpos) e alias de caminho em tsconfig.json para um módulo falso (B03). A lista do AC8 não cita
+      web/tsconfig.json (conferido sem diff nesta revisão).
+    recommendation: 'Sem ação; revisão de diff. Em stories futuras da família, incluir web/tsconfig.json na lista de caminhos sem diff.'
+  - id: INFO-RF35-03
+    severity: info
+    category: tests
+    blocking: false
+    status: open
+    finding: 'Falhas fechadas medidas (declaradas no risco 4, D4 e D5): renomear copy ou result, aspas duplas num literal da escolha, um import type a mais de @/lib/client-mutation, result.status, result?.error dentro da escolha reprovam o teste.'
+    recommendation: 'Sem ação; quem fizer uma dessas mudanças atualiza o teste junto, sem afrouxar.'
+
+conditions:
+  - id: COND-RF35-01
+    owner: 'orquestrador / @devops'
+    blocking: true
+    status: open
+    condition: 'CI do PR verde na cabeça que for mesclada, sem teste instável, com os 16 testes REL-FIX-035 ok no log do "Quality Gates" e "Piso de cobertura: OK.".'
+  - id: COND-RF35-02
+    owner: '@devops'
+    blocking: true
+    status: open
+    condition: >-
+      Branch rebaseada sobre o main da hora e gate local refeito antes do PR (lint, typecheck, npm test com "Piso de
+      cobertura: OK.", check:migrations). Nesta revisão origin/main estava em 256e53e, a base do worktree; se o main
+      andar e tocar TutorPetActions.tsx, client-mutation.ts ou server-error-text.ts, refazer o teste novo.
+  - id: COND-RF35-03
+    owner: 'dono (junto da COND-RF33-03 e da A-09)'
+    blocking: false
+    status: open
+    condition: >-
+      Prova em navegador, em ambiente de teste: registro de óbito com o servidor respondendo conflito e recusa com error
+      vazio e só com espaços; o aviso mostra "Situação do paciente alterada" com a frase de reserva, ou o aviso geral por
+      código; com um texto do servidor, o aviso mostra o texto.
+
+not_executed:
+  - 'Navegador real e renderização do componente: nada foi visto na tela (o projeto não tem jsdom; a prova roda as expressões do fonte real sem React). COND-RF35-03.'
+  - 'CI do PR (COND-RF35-01), E2E do óbito (lab-crud.spec.ts, api-security.spec.ts: não lidos nem rodados), pgTAP (sem banco na story).'
+  - 'CodeRabbit: depende de WSL, indisponível neste ambiente Linux.'
+  - 'Commit 9e3086e não reconstruído como árvore: o teste dele é idêntico ao da cabeça (cmp) e foi rodado contra o fonte de 3ec824a.'
+  - 'npm test inteiro da base e dos mutantes mortos (só o teste novo nos mortos; suíte inteira nos vivos, sem cobertura).'
+  - 'eslint e tsc nos mutantes da story (só nas burlas e nos mutantes próprios vivos).'
+  - 'B03 com um módulo falso que exporte as duas funções (inferido pela mensagem do tsc, não rodado).'
+  - 'M02 na base (vivo por leitura: a linha é igual e nenhum teste da base a lê).'
+  - 'Rebase e gate depois do rebase (COND-RF35-02). Produção: não consultada.'
+
+next_steps:
+  - '@devops: rebase sobre o main da hora, gate local, PR só da B-84, COND-RF35-01 e COND-RF35-02.'
+  - 'Orquestrador: linha B-84 com closure_proposals.b_84_implementada; linha nova B-89 com closure_proposals.b_89 (TEST-RF35-01 a 03), se o @po não preferir declarar no L-B84-1; depois do merge, colar closure_proposals.closure_rel_fix_033.texto no fim do gate da REL-FIX-033; Status da story para Done; DOC-RF35-01 quando a story for tocada.'
+  - 'Dono (sem bloquear): pergunta da D7 sobre o texto "cadastro" no óbito e COND-RF35-03.'
+
+closure_proposals:
+  nota: >-
+    Textos finais para o orquestrador. O @qa NÃO editou o plano nem outros gates. Cada linha tem 6 colunas e 7 barras.
+    Os únicos marcadores são os do bloco de fechamento (data do merge, número do PR e sha). b_84_implementada parte do
+    "Texto proposto para o plano" da story (versão do @po), com os números medidos pelo @qa.
+  b_84_implementada: >-
+    | B-84 | **Implementada em 2026-12-07, aguardando CI do PR e merge** (story `REL-FIX-035`, GO 9/10 do `@po`; gate do `@qa` PASS, `docs/qa/gates/REL-FIX-035-registro-de-obito-error-vazio-do-servidor.yml`, com três achados low de teste na linha B-89). `error` vazio do servidor no registro de óbito do paciente (`web/src/app/lab/tutores/[id]/TutorPetActions.tsx`, `handleRegistrarObito`): no conflito de estado (`STATE_CONFLICT`, também com HTTP 5xx), `error` `''` mostrava o aviso "Situação do paciente alterada" só com o título e só de espaços com a mensagem em branco; na recusa comum (inclusive 5xx com outro código), só espaços mostrava "Não foi possível registrar o óbito" com a mensagem em branco. O resultado do óbito passa por `withUsableServerError` de `web/src/lib/lab/server-error-text.ts` (`REL-FIX-033`), sem mudar `client-mutation.ts`, os textos nem a inativação: conflito sem texto utilizável mostra "Outra operação modificou este paciente. Atualize a tela antes de agir novamente."; recusa comum usa `getMutationErrorCopy`; texto com conteúdo volta como veio, sem aparar; invisíveis voltam como vieram (L-B73-1). Medido pelo `@qa` rodando as expressões do fonte real em 592 combinações: na base 4 mensagens vazias e 304 em branco, na cabeça nenhuma; decisão de verificação igual nas 592. Teste novo `web/tests/unit/obito-error-vazio.test.ts` (16 testes; prova de uso por AST com lista fechada, sem apelido, sombra, namespace, `.call` nem import dinâmico; escolha copiada presa ao fonte); 28 mutantes da story mortos. Texto "cadastro" dos avisos gerais no óbito: pergunta ao dono, fora desta linha. Prova em navegador com o dono (COND-RF35-03). Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-73 | 0,15 d | Teste que falha antes (7 de 16) e passa depois (16/16): no conflito, `error` `''` e só espaços (inclusive os espaços Unicode que o `trim` remove) mostram a frase de reserva; na recusa comum, só espaços usa `getMutationErrorCopy`; texto com conteúdo volta letra a letra; `code`, `status` e o ramo de verificação iguais; mutantes Q01 a Q24 e Eq1 mortos; inativação sem diff; nenhum teste existente afrouxado; `lint`, `typecheck` e `test` (1725/1725, "Piso de cobertura: OK.") verdes; falta CI do PR e merge |
+  b_89: >-
+    | B-89 | Prova por fonte do registro de óbito depois da `REL-FIX-035` (B-84), em `web/tests/unit/obito-error-vazio.test.ts`, só teste, pendências low do gate do `@qa`: (1) TEST-RF35-01, nada prende a chamada do `toast` do ramo de erro de `handleRegistrarObito` (`web/src/app/lab/tutores/[id]/TutorPetActions.tsx`): tirar a mensagem, trocar o tipo para sucesso, trocar a mensagem por espaços ou alterar `copy` antes do aviso passa no teste, no `eslint`, no `tsc` e na suíte inteira; (2) TEST-RF35-02, os argumentos de `requestJsonMutation` no óbito não são presos: um `fetcher` próprio que guarda o corpo cru e o lê no aviso passa; (3) TEST-RF35-03, a condição do ramo de verificação (`isMutationOutcomeAmbiguous(result)` ou `STATE_CONFLICT`) não é presa no fonte (anterior à story). Nenhum caso existe hoje. Prender por AST, no mesmo teste, a chamada `toast({ type: 'error', ...copy })` e nenhum outro uso de `copy`, o terceiro argumento como objeto literal só com `method`, e a condição do `if`; ou declarar os três no L-B84-1 com decisão escrita do `@po`. Baixa prioridade | `@dev` `@qa` | B-84 | 0,05 d | Os mutantes M02, M03 e M14 e as burlas B01, B04 e B12 do gate da `REL-FIX-035` reprovam o teste, cada um sozinho; as refatorações R01 a R03 passam; nenhum teste existente afrouxado; `lint`, `typecheck` e `test` verdes |
+  closure_rel_fix_033:
+    arquivo: 'docs/qa/gates/REL-FIX-033-error-vazio-do-servidor-no-lancamento-manual-e-na-reserva-do-envio-de-laudo.yml (bloco novo no fim do arquivo, depois de closure_proposals)'
+    texto: |
+      closure_rel_fix_035:
+        data: '<data do merge>'
+        aplicado_por: 'orquestrador (@devops), depois do merge do PR #<pr> (<sha>), com o texto de closure_proposals do gate da REL-FIX-035 (escrito pelo @qa)'
+        itens: 'D7 da REL-FIX-033 (B-84)'
+        how: >-
+          D7 da REL-FIX-033: no registro de óbito do paciente, error vazio ou só de espaços do servidor passa a mostrar a
+          frase de reserva do conflito ("Outra operação modificou este paciente. Atualize a tela antes de agir
+          novamente.") ou os avisos gerais de getMutationErrorCopy na recusa comum, pela mesma regra desta story:
+          withUsableServerError de web/src/lib/lab/server-error-text.ts aplicada ao resultado de requestJsonMutation em
+          handleRegistrarObito (web/src/app/lab/tutores/[id]/TutorPetActions.tsx), sem mudar client-mutation.ts, os
+          textos nem a inativação. Teste web/tests/unit/obito-error-vazio.test.ts (16 testes, prova de uso por AST com
+          lista fechada de usos de result, sem apelido, sombra, namespace, .call nem import dinâmico; escolha copiada
+          presa ao fonte). Gate docs/qa/gates/REL-FIX-035-registro-de-obito-error-vazio-do-servidor.yml (PASS).
+        status: 'D7 da REL-FIX-033 fechada; closure_proposals.b_84 deste gate substituído pela linha B-84 implementada.'
+        residual: >-
+          TEST-RF35-01 a 03 (low: toast do ramo de erro, argumentos da chamada e condição do ramo de verificação não
+          presos no fonte) na linha B-89; L-B84-1 e L-B73-1 (limites declarados); pergunta ao dono sobre o texto
+          "cadastro" no óbito (D7 da REL-FIX-035, sem linha); prova em navegador com o dono (COND-RF35-03, junto da
+          COND-RF33-03 e da A-09).

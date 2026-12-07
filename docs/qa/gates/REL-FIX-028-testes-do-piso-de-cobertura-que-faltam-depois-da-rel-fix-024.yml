@@ -364,3 +364,24 @@ next_steps:
   - '@devops: abrir o PR só da B-69 e conferir COND-RF28-01.'
   - 'Orquestrador: linha B-69 com closure_proposals.b_69_implementada (e, depois do merge, b_69_concluida); linha nova B-72 com closure_proposals.b_72; colar closure_rel_fix_028.texto no fim do gate da REL-FIX-024 depois do merge e anotar o fechamento do resto do TEST-RF20-01 no gate da REL-FIX-020.'
   - '@dev (sem bloquear): TEST-RF28-01 na B-72.'
+
+post_merge:
+  data: '2026-12-07'
+  registrado_por: 'orquestrador (@devops), depois do merge'
+  pr: 90
+  merge: '07fd286'
+  ci_do_pr: >-
+    run `47846335103` (`pull_request`, cabeça `116b57b`, tentativa 1): 11 jobs success e 1 skipped; nenhuma repetição de teste; "Quality Gates" com 1618 testes, `src/lib/**` 94.35%, 94.00% e 94.32% contra o piso 93/92/92 e `src/app/api/**` 93.92%, 91.67% e 95.12% contra 91/84/94, "Piso de cobertura: OK."; "E2E Public" 188 passed e 4 skipped; "E2E Smoke" 3 passed nos três navegadores
+  ci_do_main: >-
+    CI do `main`, run `47847832257` (`push`, `07fd286`, tentativa 1): 11 jobs success e 1 skipped, sem repetição de teste, 1618 testes, "Piso de cobertura: OK."; Vercel no commit: *Deployment has completed*.
+  COND-RF28-01: >-
+    Cumprida: CI do PR #90 verde na tentativa 1 (run 47846335103, cabeça 116b57b), sem repetição de teste; "Quality Gates" com 1618 testes, "Piso de cobertura: OK.", src/lib/** 94.35%, 94.00% e 94.32% e src/app/api/** 93.92%, 91.67% e 95.12%, iguais às da base; os 8 testes REL-FIX-028 de coverage-floor.test.ts aparecem ok no log do job.
+  TEST-RF28-01: 'Segue aberto (low, não bloqueante), na linha B-72 do plano.'
+  DOC-RF28-01: 'Nota de story (49 no AC11, 1499 no AC12 e "42 → 49" no texto proposto ficaram desatualizados com o reforço); sem linha no plano. O plano registra 42 → 50.'
+  INFO-RF28-01_e_02: 'Sem mudança (residuais aceitos).'
+  closure: 'Bloco closure_rel_fix_028 colado no gate da REL-FIX-024 (texto do @qa) e no gate da REL-FIX-020 (texto do orquestrador, a pedido do @qa).'
+  nota: >-
+    PR #90 mesclado no sha conferido (116b57b). Os hashes citados neste gate são os de antes do rebase; o
+    conteúdo é o mesmo (gate local refeito depois do rebase: 1618/1618; o gate mediu 1500/1500 sobre a
+    base anterior). O campo status das condições acima fica como o @qa escreveu; este bloco é o registro do
+    cumprimento.

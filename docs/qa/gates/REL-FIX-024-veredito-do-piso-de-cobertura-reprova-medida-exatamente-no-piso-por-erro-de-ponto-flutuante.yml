@@ -429,3 +429,35 @@ post_merge:
     PR #87 mesclado no sha conferido (deb35f9). Os hashes citados neste gate são os de antes do rebase; o
     conteúdo é o mesmo (gate local refeito depois do rebase: 1422/1422). O campo status das condições acima
     fica como o @qa escreveu; este bloco é o registro do cumprimento.
+
+closure_rel_fix_028:
+  data: '2026-12-07'
+  aplicado_por: 'orquestrador (@devops), depois do merge do PR #90 (07fd286), com o texto de closure_proposals do gate da REL-FIX-028 (escrito pelo @qa)'
+  gate: 'docs/qa/gates/REL-FIX-028-testes-do-piso-de-cobertura-que-faltam-depois-da-rel-fix-024.yml (PASS)'
+  fechados:
+    - id: TEST-RF24-01
+      status: closed
+      how: >-
+        REL-FIX-028 AC1, AC2, AC5 e AC7 (B-69): 6/10000000000 e 0/100 contra 7e-8 reprovam; 15/10000000000 contra
+        1.5e-7 passa e 14/10000000000 reprova; piso 5e-324 reprova 0/1 e passa 1/1; piso de 13 algarismos e 99.9
+        no piso com 40959/41000. Q07 (toFixed(6)), Q23 (escala sem as casas, por recusa) e Q05 (fração em
+        Number, por RangeError) mortas, e também toFixed(8), toFixed(10), toFixed(12), toPrecision(6) e (7),
+        arredondamento a 9 casas e veredito exato ou double; 42/42 antes, vermelho depois (refeito pelo @qa).
+    - id: TEST-RF24-02
+      status: closed
+      how: >-
+        REL-FIX-028 AC3: a.ts 10/10 com b.ts de 10 linhas não carregado contra 50 passa (ok true, nenhuma
+        violação) e 9/10 reprova com "45.00% abaixo do piso 50%". Q25 (não carregadas em dobro só no veredito)
+        morre por recusa; metade das não carregadas também morre.
+    - id: TEST-RF24-03
+      status: closed
+      how: >-
+        REL-FIX-028 AC4, AC6 e reforço: funções 299989/300000 contra 100 com branches 50 diz "99.996% abaixo do
+        piso 100%" no arquivo e no escopo, também com piso de linhas 93 no arquivo e com o piso de funções menor
+        que o de branches. Q14 da REL-FIX-020, o espelho no escopo e o piso de linhas na mensagem do arquivo
+        mortos. Com isso o resto do TEST-RF20-01 da REL-FIX-020 também fecha (anotar no gate da REL-FIX-020).
+  resta: >-
+    TEST-RF28-01 (low) na linha B-72: uma linha a menos por arquivo não carregado só no veredito, e só o primeiro
+    arquivo não carregado contando, seguem vivos. Residuais aceitos no gate da REL-FIX-028 (INFO-RF28-01 e 02):
+    A02, A06, A07, A13 e A20, só com piso de 16 ou mais algarismos ou contagens perto de 2^53. DOC-RF24-01 e
+    INFO-RF24-01 a 04 sem mudança.

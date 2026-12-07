@@ -10,6 +10,7 @@ import {
   isMutationOutcomeAmbiguous,
   requestJsonMutation,
 } from '@/lib/client-mutation'
+import { withUsableServerError } from '@/lib/lab/server-error-text'
 import {
   PET_DEATH_MIN_DATE,
   PET_DEATH_REASON_PRESETS,
@@ -100,7 +101,7 @@ export function TutorPetActions({ pet }: TutorPetActionsProps) {
     startTransition(async () => {
       let releaseMutation = true
       try {
-        const result = await requestJsonMutation(
+        const result = withUsableServerError(await requestJsonMutation(
           `/api/pets/${pet.id}/obito`,
           {
             data_obito: deathDate,
@@ -109,7 +110,7 @@ export function TutorPetActions({ pet }: TutorPetActionsProps) {
             confirm_pet_name: deathConfirm.trim(),
           },
           { method: 'POST' },
-        )
+        ))
 
         if (!result.ok || !result.id) {
           if (isMutationOutcomeAmbiguous(result) || result.code === 'STATE_CONFLICT') {

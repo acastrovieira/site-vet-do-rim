@@ -121,9 +121,14 @@ export class LocalSaveResponseError extends Error {
   }
 }
 
-/** Mensagem do erro controlado a partir do corpo da resposta (ou `null` sem JSON). */
+/**
+ * Mensagem do erro controlado a partir do corpo da resposta (ou `null` sem JSON).
+ * REL-FIX-023 (D4): `error` só é mostrado se for texto com conteúdo (devolvido
+ * como veio, sem aparar); vazio, só espaços ou não string usam a reserva.
+ */
 export function localSaveResponseMessage(body: { ok?: boolean; error?: string } | null) {
-  return body?.error ?? LOCAL_SAVE_FALLBACK_MESSAGE
+  const error: unknown = body?.error
+  return typeof error === 'string' && error.trim() !== '' ? error : LOCAL_SAVE_FALLBACK_MESSAGE
 }
 
 /**

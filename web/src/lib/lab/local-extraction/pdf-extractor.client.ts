@@ -7,12 +7,15 @@ import {
   openLocalOcrSession,
   type ExtractOptions,
 } from './ocr-worker.client.ts'
+import {
+  PDF_MAX_OCR_PAGES,
+  PDF_MAX_PAGES,
+  PdfExtractionError,
+} from './pdf-extraction-error.ts'
 
 export type { LocalPdfExtractionProgress } from './ocr-worker.client.ts'
 
 const MAX_PDF_BYTES = 10 * 1024 * 1024
-const MAX_PAGES = 20
-const MAX_OCR_PAGES = 10
 const MAX_CANVAS_PIXELS = 2_500_000
 const MIN_DIGITAL_TEXT_CHARS = 40
 
@@ -50,8 +53,8 @@ export async function extractLocalDraftFromPdf(
   file: File,
   options: ExtractOptions = {},
 ): Promise<LocalExtractionDraft> {
-  if (file.type !== 'application/pdf') throw new Error('Apenas arquivos PDF são aceitos.')
-  if (file.size <= 0 || file.size > MAX_PDF_BYTES) throw new Error('O PDF deve ter no máximo 10 MB.')
+  if (file.type !== 'application/pdf') throw new PdfExtractionError('PDF_NOT_PDF')
+  if (file.size <= 0 || file.size > MAX_PDF_BYTES) throw new PdfExtractionError('PDF_TOO_LARGE')
   assertNotAborted(options.signal)
   options.onProgress?.({ phase: 'reading', current: 0, total: 1, message: 'Abrindo PDF no dispositivo…' })
 
@@ -63,7 +66,7 @@ export async function extractLocalDraftFromPdf(
     && bytes[3] === 0x46
     && bytes[4] === 0x2d
   if (!isPdfSignature) {
-    throw new Error('O arquivo selecionado não possui assinatura PDF válida.')
+    throw new PdfExtractionError('PDF_INVALID_SIGNATURE')
   }
 
   const pdfjs = await import('pdfjs-dist')
@@ -82,8 +85,8 @@ export async function extractLocalDraftFromPdf(
   const pdf = await loadingTask.promise
 
   try {
-    if (pdf.numPages < 1 || pdf.numPages > MAX_PAGES) {
-      throw new Error(`O PDF deve ter entre 1 e ${MAX_PAGES} páginas.`)
+    if (pdf.numPages < 1 || pdf.numPages > PDF_MAX_PAGES) {
+      throw new PdfExtractionError('PDF_PAGE_COUNT')
     }
 
     const digitalPages: string[] = []
@@ -105,8 +108,8 @@ export async function extractLocalDraftFromPdf(
       return digitalDraft
     }
 
-    if (pdf.numPages > MAX_OCR_PAGES) {
-      throw new Error(`O PDF parece escaneado. O OCR local aceita até ${MAX_OCR_PAGES} páginas por vez.`)
+    if (pdf.numPages > PDF_MAX_OCR_PAGES) {
+      throw new PdfExtractionError('PDF_SCANNED_TOO_MANY_PAGES')
     }
 
     const ocr = await openLocalOcrSession(options, pdf.numPages)
@@ -129,7 +132,7 @@ export async function extractLocalDraftFromPdf(
         canvas.width = Math.ceil(viewport.width)
         canvas.height = Math.ceil(viewport.height)
         const context = canvas.getContext('2d', { alpha: false })
-        if (!context) throw new Error('Não foi possível preparar a página para OCR.')
+        if (!context) throw new PdfExtractionError('PDF_OCR_CANVAS_UNAVAILABLE')
         await page.render({ canvas, canvasContext: context, viewport }).promise
         const recognition = await worker.recognize(canvas)
         ocrPages.push(recognition.data.text)

@@ -617,6 +617,7 @@ test('AC12/AC4: os módulos do fluxo de foto não invocam IA, rede nem terceiros
     'src/lib/lab/local-extraction/photo-preprocess.ts',
     'src/lib/lab/local-extraction/photo-confidence.ts',
     'src/lib/lab/local-extraction/local-review.ts',
+    'src/lib/lab/local-extraction/pdf-extraction-error.ts',
     'src/lib/lab/local-extraction/image-extractor.client.ts',
     'src/lib/lab/local-extraction/ocr-worker.client.ts',
   ]

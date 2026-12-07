@@ -16,6 +16,7 @@ import { extractLocalDraftFromPdf } from '@/lib/lab/local-extraction/pdf-extract
 import type { LocalPdfExtractionProgress } from '@/lib/lab/local-extraction/pdf-extractor.client'
 import { extractLocalDraftFromImage } from '@/lib/lab/local-extraction/image-extractor.client'
 import { photoErrorMessage } from '@/lib/lab/local-extraction/photo-intake'
+import { pdfExtractionFailure } from '@/lib/lab/local-extraction/pdf-extraction-error'
 import {
   buildLocalReviewBody,
   canSaveLocalReview,
@@ -90,12 +91,12 @@ export function LocalExtractionReview({ file, photoImage = null, laudoId, disabl
         const aborted = reason instanceof DOMException && reason.name === 'AbortError'
         setPhase(aborted ? 'idle' : 'error')
         setError(photoErrorMessage(reason))
-      } else if (reason instanceof DOMException && reason.name === 'AbortError') {
-        setPhase('idle')
-        setError('Extração cancelada. O PDF não foi alterado.')
       } else {
-        setPhase('error')
-        setError(reason instanceof Error ? reason.message : 'Não foi possível ler o PDF localmente.')
+        // REL-FIX-023 (B-60): mensagem da tabela, cancelamento ou texto fixo;
+        // o texto bruto do erro nunca chega à tela.
+        const { cancelled, message } = pdfExtractionFailure(reason)
+        setPhase(cancelled ? 'idle' : 'error')
+        setError(message)
       }
     } finally {
       if (controllerRef.current === controller) controllerRef.current = null

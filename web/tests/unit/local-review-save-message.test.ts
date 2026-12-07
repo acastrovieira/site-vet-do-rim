@@ -75,3 +75,35 @@ test('REL-FIX-019 AC10: o texto fixo é o da D3, letra a letra, e não afirma ca
   assert.match(LOCAL_SAVE_UNCONFIRMED_MESSAGE, /salve de novo/)
   assert.match(LOCAL_SAVE_UNCONFIRMED_MESSAGE, /não será duplicado/)
 })
+
+test('REL-FIX-023 AC7 (D4): error vazio, só espaços ou não string usa a reserva; texto com conteúdo segue igual', () => {
+  const fallbackCases: Array<[string, { ok?: boolean; error?: string } | null]> = [
+    ['error vazio', { ok: false, error: '' }],
+    ['error só com espaços', { ok: false, error: '   ' }],
+    ['error só com quebra e tabulação', { ok: false, error: '\n\t' }],
+    ['error ausente', { ok: false }],
+    // Formas que a rota não emite hoje; o cast é só do teste.
+    ['error null', { ok: false, error: null as never }],
+    ['corpo null', null],
+    ['error número', { ok: false, error: 123 as never }],
+    ['error false', { ok: false, error: false as never }],
+    ['error objeto', { ok: false, error: {} as never }],
+    ['error lista', { ok: false, error: ['x', 'y'] as never }],
+  ]
+  for (const [label, body] of fallbackCases) {
+    const message = localSaveResponseMessage(body)
+    assert.equal(message, FALLBACK, label)
+    assert.notEqual(message, '', label)
+    for (const forbidden of ['123', 'false', '[object Object]', 'x,y']) {
+      assert.ok(!message.includes(forbidden), `${label}: contém ${forbidden}`)
+    }
+  }
+  assert.equal(localSaveResponseMessage({ ok: false, error: 'Laudo não encontrado' }), 'Laudo não encontrado')
+  // Um único caractere visível já é texto com conteúdo (D4).
+  assert.equal(localSaveResponseMessage({ ok: false, error: 'x' }), 'x')
+  // Texto com conteúdo é devolvido como veio, sem aparar.
+  assert.equal(localSaveResponseMessage({ ok: false, error: '  Laudo não encontrado\n' }), '  Laudo não encontrado\n')
+  const shown = localSaveFailureMessage(new LocalSaveResponseError(localSaveResponseMessage({ ok: false, error: '' })))
+  assert.equal(shown, FALLBACK)
+  assert.notEqual(shown, '')
+})

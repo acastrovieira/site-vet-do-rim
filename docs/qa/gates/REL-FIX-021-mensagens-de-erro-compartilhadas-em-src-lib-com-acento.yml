@@ -351,3 +351,25 @@ next_steps:
   - 'Orquestrador: linha B-59 com closure_proposals.b_59_implementada; linhas novas B-63 e B-64 com closure_proposals.b_63 e b_64; colar closure_rel_fix_021 no fim do gate da REL-FIX-019 depois do merge; Status da story → Done depois do merge.'
   - '@po (sem bloquear): nota no AC3 (DOC-RF21-01); pergunta 1 (P-1) e pergunta 2 (B-64) seguem com o dono.'
   - '@sm da B-63: TEST-RF21-01 e INFO-RF21-01 (ajustes do guardrail) entram na story da parte 2.'
+
+post_merge:
+  data: '2026-12-07'
+  registrado_por: 'orquestrador (@devops), depois do merge'
+  pr: 84
+  merge: 'adf4b02'
+  ci_do_pr: >-
+    run `47821965864` (`pull_request`, cabeça `a5b081a`, tentativa 1): 12 jobs success e 1 skipped; nenhuma repetição de teste; "Quality Gates" com 1334 testes, `src/lib/**` 94.30%, 93.95% e 94.15% contra o piso 93/92/92 e `src/app/api/**` 92.45%, 87.22% e 95.12% contra 91/84/94, "Piso de cobertura: OK."; "E2E Public" 188 passed e 4 skipped; "E2E Smoke" 3 passed nos três navegadores
+  ci_do_main: >-
+    CI do `main`, run `47823801065` (`push`, `adf4b02`, tentativa 1): 12 jobs success e 1 skipped, sem repetição de teste, 1334 testes, "Piso de cobertura: OK."; Vercel no commit: *Deployment has completed*.
+  COND-RF21-01: >-
+    Cumprida: CI do PR #84 verde na tentativa 1, sem repetição de teste. O spec api-security.spec.ts está no grupo "public" de web/tests/e2e-groups.json e não tem teste pulado; o job "E2E Public" passou com 188 passed, 4 skipped e nenhuma falha (o resumo do job não lista teste por teste, então a linha do spec não foi vista no log).
+  TEST-RF21-01: 'Segue aberto (low, não bloqueante) até o merge da B-63 (story REL-FIX-022), que o trata.'
+  DOC-RF21-01: 'Nota de story; sem linha no plano.'
+  INFO-RF21-01: 'Levado para a B-63 (homógrafos verbais ficam na lista sem isenção).'
+  INFO-RF21-02: 'Sem mudança.'
+  closure: 'Bloco closure_rel_fix_021 colado no gate da REL-FIX-019.'
+  nota: >-
+    PR #84 mesclado no sha conferido (a5b081a). Os commits foram rebaseados sobre d43fe5d (merge da B-46) antes do
+    PR, então os hashes citados neste gate são os de antes do rebase; o conteúdo é o mesmo (gate local refeito
+    depois do rebase: 1334/1334). O campo status das condições acima fica como o @qa escreveu; este bloco é o
+    registro do cumprimento.

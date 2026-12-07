@@ -4,9 +4,20 @@ story: 'REL-FIX-034'
 title: 'Controle de peso: excluir um registro avisa quando o navegador recusa gravar (item B-75)'
 verdict: CONCERNS
 gate: CONCERNS
+verdict_iteracao_1: CONCERNS
 scope: technical
-iteration: 1
+iteration: 2
 status_reason: >-
+  Iteração 2: CONCERNS, não bloqueante para o PR, sem pedir iteração 3. TEST-RF34-01 fechado: as travas novas (AC12,
+  AC13 e o reforço) matam Q09, Q10, Q17 e Q19, os seis do @po e a amostra de sete D do @dev; DOC-RF34-01 fechado no
+  texto; TEST-RF34-02 adiado para a B-85. git diff 2a9c3ab..HEAD só com o teste do componente (sem linha removida) e a
+  story; web/src idêntico ao da iteração 1. Dos 15 mutantes próprios novos, 4 morrem e 11 vivem, nenhum na forma que
+  as travas declaram vigiar: TEST-RF34-03 (medium) um efeito que apaga o aviso logo depois de aparecer, inclusive por
+  um só token nas dependências do useEffect que já existe; TEST-RF34-04 (low) burlas por indireção (estado derivado,
+  setter embrulhado, retorno antecipado aninhado, CSS, atributo em filho, Confirmar desabilitado pelo grupo). Os dois
+  vão para a B-85, onde uma prova por navegador (setItem que lança, clicar Confirmar, aviso visível) os mata por
+  comportamento. lint 0, typecheck 0, npm test 1681/1681 com "Piso de cobertura: OK.", check:migrations PASS.
+status_reason_iteracao_1: >-
   CONCERNS, não bloqueante para o PR: o comportamento pedido está certo e provado por execução das funções reais (com
   setItem que lança, de qualquer forma, a exclusão não lança, devolve o texto de gravação letra a letra e o histórico
   gravado não muda; sucesso, id inexistente, leitura bloqueada, sem window e histórico corrompido sem aviso falso) e o
@@ -15,13 +26,15 @@ status_reason: >-
   sobrevivem deixando o usuário sem aviso (TEST-RF34-01, medium). Escopo, guardrail 16/16 sem diff, invariante 5, sem
   PII, vermelho e verde, lint, typecheck, npm test 1678/1678 com "Piso de cobertura: OK." e check:migrations conferidos.
 reviewer: 'Quinn (@qa)'
-updated: '2026-12-07T18:30:00Z'
+updated: '2026-12-07T20:00:00Z'
 base: 6b82d66
-head: 8fe1175
+head: 5b71528
+head_iteracao_1: 8fe1175
 branch: 'local/b75 (worktree wt-b75, sobre o main e7370a4; sem push, sem PR, sem rebase)'
 commits_reviewed: >-
-  75d8b1f (testes, vermelho), abbfadd (correção), 4a3b0c7 (reforço contra o mutante P9), 8fe1175 (story do @dev).
-  Nenhum commit de teste do @qa.
+  Iteração 1: 75d8b1f (testes, vermelho), abbfadd (correção), 4a3b0c7 (reforço contra o mutante P9), 8fe1175 (story
+  do @dev). Iteração 2: 9e06b70 (decisão do @po), 9c37405 (testes do AC12 e do AC13), 747b76c (reforço contra D5 e
+  D6), 5b71528 (story do @dev). Nenhum commit de teste do @qa.
 story_status_transition: >-
   [AUTO-DECISION] Status não alterado (segue Ready for Review): a missão limita o @qa ao gate e à seção QA Results e
   proíbe marcar Done (motivo: instrução explícita). O orquestrador põe Done depois do merge.
@@ -198,7 +211,8 @@ issues:
     severity: medium
     category: tests
     blocking: false
-    status: open
+    status: closed  # iteração 2: AC12, AC13 e reforço; Q09, Q10, Q17 e Q19 mortos
+    iteracao: 1
     finding: >-
       O teste estrutural do AC5 prende só o corpo do handleDeletar. A ligação do botão Confirmar
       (ControlePesoTool.tsx:619, onClick={() => handleDeletar(r.id)}) e a condição de desenho do aviso (:500,
@@ -218,7 +232,8 @@ issues:
     severity: low
     category: tests
     blocking: false
-    status: open
+    status: deferred  # B-85, decisão do @po na iteração 2
+    iteracao: 1
     finding: >-
       handleLimpar não tem teste: Q07a (sem setConfirmLimpar(false)) e Q07b (ordem invertida) sobrevivem. Não é
       regressão desta story (o AC7 exige handleLimpar sem diff, e o diff está limpo); é a mesma lacuna da B-85.
@@ -227,7 +242,8 @@ issues:
     severity: low
     category: docs
     blocking: false
-    status: open
+    status: closed  # iteração 2: AC5 e M13 corrigidos no texto; B-75 sem a frase
+    iteracao: 1
     finding: >-
       O AC5 diz que o lint falha se sobrar o import de deletarPeso, e o Dev Agent Record diz que o lint "também
       acusaria" o P8. Na verdade @typescript-eslint/no-unused-vars está como warn em eslint-config-next e npm run lint
@@ -238,7 +254,8 @@ issues:
     severity: info
     category: code
     blocking: false
-    status: info
+    status: accepted  # sem ação, decisão do @po
+    iteracao: 1
     finding: >-
       avisoDeFalhaDoHistorico(new RegistroPesoError('')) devolve '' e o componente trataria como sucesso (fecha a
       confirmação, recarrega, sem aviso). Inalcançável hoje: as cinco instâncias do módulo usam texto fixo não vazio e
@@ -248,27 +265,140 @@ issues:
     severity: info
     category: tests
     blocking: false
-    status: info
+    status: accepted  # sem ação, decisão do @po
+    iteracao: 1
     finding: >-
       O deepEqual da forma do handleDeletar compara o bloco do if achatado; um ';' entre setErroStorage(resultado.aviso)
       e return (forma equivalente) faria o teste falhar. Falha fechado, não abre burla.
     recommendation: 'Nenhuma.'
+  - id: TEST-RF34-03
+    severity: medium
+    category: tests
+    blocking: false
+    status: deferred  # B-85: prova por navegador do aviso visível depois do Confirmar
+    iteracao: 2
+    finding: >-
+      As travas novas prendem a forma do JSX, mas não o que apaga o estado do aviso depois que ele aparece. Sobrevivem à
+      suíte, ao lint (exit 0, sem aviso) e ao typecheck: R03b, um só token no useEffect que já existe
+      (ControlePesoTool.tsx:213-216, dependências [carregarRegistros, erroStorage] no lugar de [carregarRegistros]): a
+      falha chama setErroStorage, o efeito roda de novo, carregarRegistros relê o armazenamento com sucesso e
+      obterErroStorage() volta null, então o aviso some logo depois de aparecer (por leitura; o harness não renderiza
+      estado); e R03a, um efeito novo que zera erroStorage num setTimeout. Nos dois o usuário volta a ficar sem aviso.
+      O código de hoje está certo (por leitura); falta a trava.
+    recommendation: >-
+      Na B-85, que já vai mexer nesse JSX e pede conferência em navegador: um spec Playwright em web/tests/e2e/ que
+      sobrescreve Storage.prototype.setItem para lançar, clica na lixeira e em Confirmar e confere que o role="alert"
+      com o texto de gravação continua visível (e o registro na lista) depois de um intervalo; mata R03a e R03b e as
+      burlas do TEST-RF34-04 por comportamento. Se o @po preferir trava estrutural já: setErroStorage chamado só em
+      carregarRegistros, no catch do handleSalvar e no ramo do handleDeletar, e o useEffect de carregarRegistros com
+      dependências exatamente [carregarRegistros].
+  - id: TEST-RF34-04
+    severity: low
+    category: tests
+    blocking: false
+    status: deferred  # B-85, junto do TEST-RF34-03
+    iteracao: 2
+    finding: >-
+      Burlas por indireção que passam sem declaração, nenhuma na forma usual e nenhuma existente hoje
+      (mutantes-it2-qa-out.txt): R07 erroStorage virando valor derivado (const erroStorage = confirmDeletar ? null :
+      estado); R08 setErroStorage embrulhado que descarta o aviso com a confirmação aberta (o lint só avisa); R06
+      retorno antecipado dentro de if (o teste conta só os return de primeiro nível do corpo); R09 elemento style que
+      esconde [role=alert]; R10 hidden num filho do bloco do aviso e R11 classe sr-only condicional no parágrafo do
+      texto (o reforço olha só os atributos do próprio bloco); R05a fieldset disabled e R05b pointer-events-none no
+      grupo da confirmação (o botão fica com os atributos certos, mas não dá para tentar de novo, contra a D2).
+    recommendation: >-
+      Na B-85: o spec de navegador do TEST-RF34-03 mata R05a, R05b, R06, R07, R08, R09, R10 e R11 por comportamento
+      (aviso visível e Confirmar clicável depois da falha). Não recomendo mais travas por AST para estes: cada regra
+      nova fecha uma forma e abre outra.
+  - id: INFO-RF34-03
+    severity: info
+    category: tests
+    blocking: false
+    status: info
+    iteracao: 2
+    finding: >-
+      R01: mover o bloco do aviso para o fim da página (antes do aviso de privacidade) passa nas travas, porque o AC13
+      exige só que ele seja filho direto da raiz, sem condição além de erroStorage. A posição não é contrato desta
+      story (Fora de escopo: mudar a posição do bloco); numa lista longa, o aviso no fim ficaria tão fora da vista
+      quanto no alto. Também falham fechado, aceitáveis: type="button" no Confirmar (AC12 b), role={'alert'} como
+      expressão (AC13 a) e extrair o botão ou o aviso para outro componente (a leitura é do JSX devolvido por
+      ControlePesoTool).
+    recommendation: >-
+      Registrado no texto da B-85: quem mexer na posição do aviso (rolagem, foco, aviso perto da linha) ou extrair
+      componente ajusta o AC12/AC13 junto, com o mesmo cuidado de não afrouxar; ref, tabIndex e id no bloco continuam
+      livres.
+
+iteracao_2:
+  data: '2026-12-07'
+  base: 2a9c3ab
+  head: 5b71528
+  evidencias: >-
+    /tmp/claude-0/s/414586641564/scratchpad/qa-b75/it2/ (rascunho da sessão; não versionado): gate-lint.log,
+    gate-tc.log, gate-test.log, gate-mig.log, gate-status.txt, lcov.info, mutantes-it2-qa-out.txt; cópia em
+    qa-b75/copia2/ (git archive 5b71528, web/node_modules por link) e script qa-b75/scripts/mutantes_it2.py (9 arquivos
+    de teste por mutante, os mesmos da iteração 1; eslint e tsc em cada sobrevivente; o ControlePesoTool.tsx da cópia
+    igual byte a byte ao do worktree no fim).
+  escopo: >-
+    git diff 2a9c3ab..HEAD --name-only: só web/tests/unit/controle-peso-exclusao-componente.test.ts e a story; git diff
+    -U0 2a9c3ab..HEAD -- web/tests sem nenhuma linha removida (os 5 testes da iteração 1 intactos, 3 novos). git diff
+    6b82d66..HEAD -- web/src com o mesmo sha256 do revisado na iteração 1 (ee8f41bf…); guardrail, peso-controller-erros,
+    docs/clinical, supabase, .github, .aiox-core e o plano sem diff. Varredura python3 -I sem invisível nem caractere de
+    controle nos seis arquivos tocados (inclui este gate). As mudanças da story são do @po (9e06b70: AC12 a AC14, AC5 e
+    M13 com o texto do lint corrigido, mutantes da iteração 2, tarefas 8 a 11, B-75 e B-85, decisão) e do @dev (Status,
+    tarefas 8 a 10, Dev Agent Record e File List); a tarefa 11 é do @qa e fica sem marcar (só QA Results é do @qa).
+  mutantes_da_story: >-
+    Q09, Q10, Q17 (AC12), Q19, Q19b, Q22, Q23 (AC13), Q21, Q25 (AC12), Q26 (AC13 e o reforço): 10 de 10 mortos, cada um
+    em cópia, pelo teste indicado na tabela da story.
+  amostra_do_dev: >-
+    D1 (AC13 c), D3 (AC12 b), D5, D6, D10 e D11 (reforço do AC13), D8 (AC12 c): 7 de 11 refeitos, todos mortos. D1
+    falha com mensagem normal (assert.ok por identidade), sem estouro de memória.
+  proprios_qa:
+    total: 15
+    mortos: 'R02 segundo role="alert" no grupo da confirmação (AC13 a e reforço); R04 invólucro confirmarExclusao que só às vezes chama handleDeletar (AC12 c); R04b seta local no map chamando handleDeletar só sem aviso (AC12 c e d); R06b aviso dentro de fragmento (AC13 b, falha fechado: comportamento igual).'
+    vivos: 'R03a e R03b (TEST-RF34-03, medium); R05a, R05b, R06, R07, R08, R09, R10, R11 (TEST-RF34-04, low); R01 (INFO-RF34-03: posição, fora do contrato).'
+    equivalentes: 'Nenhum declarado como equivalente; R06b morre embora seja equivalente (falha fechado).'
+  desvios_do_dev:
+    commit_a_mais: 'Aceito: o reforço contra D5 e D6 em commit separado (747b76c) deixa o vermelho por mutante legível.'
+    assert_ok_por_identidade: >-
+      Aceito. assert.ok(direito === alerta) e assert.ok(expressao.parent === raiz) comparam por identidade, como
+      assert.equal (Object.is) fazia; a mensagem da falha é a string fixa, sem diff de nós. Conferido no D1 e no R06b
+      (falham com o nome do teste, sem estourar). O estouro de memória com assert.equal não foi reproduzido pelo @qa.
+    reforco_alem_do_ac13: >-
+      Aceito: dentro do objetivo do AC13 (o aviso desenhado sem depender da confirmação) e não proíbe o que a B-85 vai
+      precisar (ref, tabIndex, id). Cobre só o próprio bloco; filhos e CSS externo ficam no TEST-RF34-04.
+    limites_declarados: >-
+      type="button" no Confirmar, role={'alert'} como expressão e extração para outro componente reprovam: falha
+      fechada, aceitável. Como a B-85 vai mexer nesse JSX (foco, rolagem), o texto da B-85 avisa para ajustar o AC12 e o
+      AC13 junto (INFO-RF34-03).
+  doc_rf34_01: 'Conferido: AC5 e M13 dizem que o lint só avisa e que quem prende o import é o teste do AC5; a linha B-75 proposta não diz que o lint reprova.'
+  test_rf34_02: 'Conferido: está no texto da B-85 da story, igual ao closure_proposals.b_85 da iteração 1.'
+  ac_trace:
+    AC12: 'OK. (a) a (e) no teste do AC12; Q09, Q10, Q17, Q21, Q25, D3, D8, R04, R04b mortos.'
+    AC13: 'OK. (a) a (d) no teste do AC13 e reforço; Q19, Q19b, Q22, Q23, Q26, D1, D5, D6, D10, D11, R02, R06b mortos. Limite: o que fica fora do JSX do próprio bloco (TEST-RF34-03 e 04).'
+    AC14: 'OK. Vermelho por mutante refeito pelo @qa (10 de 10); web/src sem diff; nenhum teste existente removido, pulado ou afrouxado; guardrail sem diff; gate local verde; AC10 vale para os arquivos tocados.'
 
 seven_checks:
-  1_code_review: 'OK. Duas funções pequenas e puras em src/lib; componente mínimo; sem caractere invisível.'
-  2_unit_tests: 'OK com TEST-RF34-01 (medium) e TEST-RF34-02 (low). 13 testes novos, funções novas 100/100/100.'
-  3_acceptance_criteria: 'OK. AC1 a AC11 cumpridos; AC5 com o limite do JSX e a imprecisão do lint (DOC-RF34-01).'
-  4_no_regressions: 'OK. npm test 1678/1678; nenhuma linha existente do módulo mudou; guardrail e testes existentes sem diff.'
-  5_performance: 'N/A. Uma chamada a mais de função por exclusão.'
-  6_security: 'OK. Sem console., sem texto do navegador na tela, sem PII; nada de servidor.'
-  7_documentation: 'OK com DOC-RF34-01. Story com Dev Agent Record e File List coerentes com o diff.'
+  1_code_review: 'OK. web/src sem mudança na iteração 2; o teste novo é legível, com limites comentados.'
+  2_unit_tests: 'OK com TEST-RF34-03 (medium) e TEST-RF34-04 (low), ambos adiados para a B-85. 16 testes da story, 3 novos; funções novas 100/100/100.'
+  3_acceptance_criteria: 'OK. AC1 a AC14 cumpridos; AC14 com o vermelho por mutante refeito pelo @qa.'
+  4_no_regressions: 'OK. npm test 1681/1681; nenhum teste existente removido, pulado ou afrouxado.'
+  5_performance: 'N/A.'
+  6_security: 'OK. Sem console., sem PII, sem texto do navegador na tela; nada de servidor.'
+  7_documentation: 'OK. DOC-RF34-01 corrigido; Dev Agent Record, File List e decisões coerentes com o diff.'
+
+gates_run_by_qa_iteracao_2:
+  lint: 'npm run lint: exit 0, 0 problemas.'
+  typecheck: 'npm run typecheck: exit 0.'
+  test: 'npm test: 1681/1681 (pass 1681, fail 0, skipped 0, todo 0), 112 arquivos; src/lib/** 94.67/94.11/94.78 (piso 93/92/92); src/app/api/** 93.92/91.65/95.12 (piso 91/84/94); "Piso de cobertura: OK."; os 16 testes REL-FIX-034 ok.'
+  check_migrations: 'npm run check:migrations: "Migration integrity PASS: 45 active file(s)", exit 0.'
+  arvore: 'git status --short vazio depois do gate local e antes do commit do gate.'
 
 conditions:
   - id: COND-RF34-01
     owner: 'orquestrador / @devops'
     blocking: true
     status: open
-    condition: 'CI do PR verde na cabeça que for mesclada, sem teste instável, com os 13 testes REL-FIX-034 ok no log do "Quality Gates" e "Piso de cobertura: OK.".'
+    condition: 'CI do PR verde na cabeça que for mesclada, sem teste instável, com os 16 testes REL-FIX-034 ok no log do "Quality Gates" e "Piso de cobertura: OK.".'
   - id: COND-RF34-02
     owner: '@dev / @devops'
     blocking: true
@@ -284,33 +414,35 @@ conditions:
     status: open
     condition: >-
       Conferência em navegador com o dono: com o armazenamento cheio ou bloqueado para gravar, clicar na lixeira e em
-      Confirmar mostra o bloco "O histórico local precisa de atenção" com o texto de gravação, o registro continua na
-      lista e a confirmação continua aberta; com o armazenamento normal, excluir funciona como antes.
+      Confirmar mostra o bloco "O histórico local precisa de atenção" com o texto de gravação, o aviso continua na tela,
+      o registro continua na lista e a confirmação continua aberta; com o armazenamento normal, excluir funciona como
+      antes.
 
 not_executed:
-  - 'Navegador real: nada visto na tela (confirmação aberta, aviso aparecendo, rolagem numa lista longa); clique no Confirmar não é executável no harness (renderToStaticMarkup).'
+  - 'Navegador real: nada visto na tela (confirmação aberta, aviso aparecendo e permanecendo, rolagem numa lista longa); clique no Confirmar não é executável no harness (renderToStaticMarkup). Iterações 1 e 2.'
+  - 'Efeito de R03a e R03b na tela (aviso que some): por leitura, não renderizado.'
   - 'Leitor de tela: anúncio do role="alert" na primeira falha e ausência de reanúncio na segunda (só por leitura).'
   - 'Safari em modo privado e navegadores que bloqueiam localStorage: qual operação lança em cada um.'
   - 'CI do PR (COND-RF34-01) e E2E (sem E2E novo, D4 do @po).'
   - 'Rebase sobre dfdd7ca e gate local depois dele (COND-RF34-02).'
   - 'CodeRabbit: depende de WSL, indisponível neste ambiente Linux.'
-  - 'npm test em mais de uma rodada (uma só; os números batem com os do @dev).'
+  - 'Iteração 2: D2, D4, D7 e D9 do @dev não refeitos (amostra de 7 de 11); estouro de memória do assert.equal com nós não reproduzido; npm test uma rodada só.'
 
 next_steps:
-  - '@po: decidir se TEST-RF34-01 entra antes do PR (cerca de 0,05 d, só teste) ou vai para a linha B-NN.'
   - '@devops: rebase sobre o main atual (COND-RF34-02), abrir o PR só da B-75 e conferir COND-RF34-01.'
-  - 'Orquestrador: linha B-75 com closure_proposals.b_75_implementada; linha nova B-85 com closure_proposals.b_85; linha b_nn_trava_do_jsx numerada (ou dobrada na B-85, se o @po preferir); colar closure_proposals.closure_rel_fix_034.texto no fim do gate da REL-FIX-027; Status da story para Done depois do merge.'
+  - 'Orquestrador: linha B-75 com closure_proposals.b_75_implementada; linha nova B-85 com closure_proposals.b_85 (já com TEST-RF34-02, 03 e 04 e INFO-RF34-03); colar closure_proposals.closure_rel_fix_034.texto no fim do gate da REL-FIX-027; Status da story para Done depois do merge.'
+  - 'Sem iteração 3: TEST-RF34-03 e 04 vão para a B-85, onde a prova por navegador os mata por comportamento.'
 
 closure_proposals:
   nota: >-
-    Textos para o orquestrador. O @qa NÃO editou o plano nem gates de origem. Cada linha tem 6 colunas e 7 barras. Na
-    linha B-75, "B-NN" é a linha nova de TEST-RF34-01; se ela for dobrada na B-85, troque por B-85.
+    Textos finais para o orquestrador (iteração 2; substituem os da iteração 1). O @qa NÃO editou o plano nem gates de
+    origem. Cada linha tem 6 colunas e 7 barras. A proposta b_nn_trava_do_jsx da iteração 1 está superada: o
+    TEST-RF34-01 entrou na iteração 2 e não há linha B-NN.
   b_75_implementada: >-
-    | B-75 | **Implementada em 2026-12-07, aguardando CI do PR e merge** (story `REL-FIX-034`, GO 9/10 do `@po`; gate do `@qa` CONCERNS, não bloqueante: comportamento provado por execução das funções reais, 50 de 58 mutantes mortos e 2 equivalentes; pendência medium TEST-RF34-01, o JSX que liga o botão Confirmar e desenha o aviso não é preso por teste, na linha B-NN; `npm test` 1678/1678, piso de cobertura OK, as duas funções novas com 100% de linhas, branches e funções). Controle de peso (`web/src/components/ferramentas/ControlePesoTool.tsx`, `handleDeletar`): excluir um registro com o navegador recusando gravar agora mostra, no mesmo aviso de armazenamento que o salvar já usa, "O navegador não permitiu salvar o histórico. Verifique o espaço disponível e as configurações de armazenamento antes de tentar novamente.", a confirmação da linha continua aberta para tentar de novo e o histórico gravado não muda; o tratamento mora em `deletarPesoComAviso` e `avisoDeFalhaDoHistorico` (`web/src/lib/peso-controller.ts`), porque o `catch` literal no componente quebraria o AC13 do guardrail `erros-nos-componentes.test.ts`, que passou sem edição; cálculo, validação, textos e homologação "Liberada" intactos. Não visto em navegador (modo privado do Safari e afins ficam para o dono); `handleLimpar`, a visibilidade do aviso e a falha repetida ficam na B-85. Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-65 | 0,15 d | Teste que falha antes e passa depois: com `localStorage.setItem` que lança, excluir mostra o texto acima e o histórico gravado não muda; guardrail `erros-nos-componentes.test.ts` verde sem edição; `lint`, `typecheck` e `test` verdes |
+    | B-75 | **Implementada em 2026-12-07, aguardando CI do PR e merge** (story `REL-FIX-034`, GO 9/10 do `@po`; gate do `@qa` CONCERNS nas duas iterações, não bloqueante: na iteração 1 o comportamento foi provado por execução das funções reais e 50 de 58 mutantes morreram, com 2 equivalentes; na iteração 2 o achado medium TEST-RF34-01 foi fechado, com testes por AST que prendem o botão Confirmar e o aviso, e 21 de 32 mutantes do JSX morreram; os 11 vivos, um efeito que apaga o aviso e burlas por indireção, TEST-RF34-03 e 04, ficam na B-85; `npm test` 1681/1681, piso de cobertura OK, as duas funções novas com 100% de linhas, branches e funções). Controle de peso (`web/src/components/ferramentas/ControlePesoTool.tsx`, `handleDeletar`): excluir um registro com o navegador recusando gravar agora mostra, no mesmo aviso de armazenamento que o salvar já usa, "O navegador não permitiu salvar o histórico. Verifique o espaço disponível e as configurações de armazenamento antes de tentar novamente.", a confirmação da linha continua aberta para tentar de novo e o histórico gravado não muda; o tratamento mora em `deletarPesoComAviso` e `avisoDeFalhaDoHistorico` (`web/src/lib/peso-controller.ts`), porque o `catch` literal no componente quebraria o AC13 do guardrail `erros-nos-componentes.test.ts`, que passou sem edição; cálculo, validação, textos e homologação "Liberada" intactos. Na iteração 2, testes por AST em `web/tests/unit/controle-peso-exclusao-componente.test.ts` prendem o botão Confirmar (chama só o tratador, sem `disabled`) e o aviso (`role="alert"` desenhado só por `erroStorage`, fora da confirmação, sem atributo que o esconda). Não visto em navegador (modo privado do Safari e afins ficam para o dono); `handleLimpar`, a visibilidade do aviso, a falha repetida e as pendências de teste do gate ficam na B-85. Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-65 | 0,2 d | Teste que falha antes e passa depois: com `localStorage.setItem` que lança, excluir mostra o texto acima e o histórico gravado não muda; botão Confirmar e aviso presos por teste; guardrail `erros-nos-componentes.test.ts` verde sem edição; `lint`, `typecheck` e `test` verdes |
   b_85: >-
-    | B-85 | Controle de peso, seguimento do aviso de armazenamento (origem: levantamento, validação e gate da `REL-FIX-034`). (1) `web/src/components/ferramentas/ControlePesoTool.tsx:276-280`, `handleLimpar`: `limparHistorico` (`web/src/lib/peso-controller.ts:194-198`) chama `localStorage.removeItem` sem `try`; se o navegador recusar a remoção, lança `DOMException` crua e "Limpar tudo" falha sem aviso (executado só na parte pura; não visto em navegador nem confirmado que `removeItem` falhe com a lista visível); tratar com texto próprio para apagar (decisão do `@po` daquela story), numa forma que mantenha o AC13 do guardrail `erros-nos-componentes.test.ts` (que conta exatamente cinco `new RegistroPesoError` no módulo) ou que justifique ajustá-lo; o `handleLimpar` hoje não tem teste nenhum (TEST-RF34-02: tirar `setConfirmLimpar(false)` ou inverter a ordem passa na suíte). (2) O aviso (`role="alert"`, acima do gráfico e da tabela) pode ficar fora da vista de quem enxerga quando excluir ou limpar falham numa lista longa, e uma segunda falha com o mesmo texto não redesenha nem reanuncia o aviso (por leitura). Sem mudar cálculo, validação nem a homologação "Liberada". Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-75 | 0,15 d | Teste que falha antes e passa depois: com `removeItem` que lança, "Limpar tudo" mostra o aviso e o histórico gravado não muda; forma do `handleLimpar` presa por teste; o aviso fica à vista quando excluir ou limpar falham longe do topo, conferido em navegador; guardrail `erros-nos-componentes.test.ts` verde; `lint`, `typecheck` e `test` verdes |
-  b_nn_trava_do_jsx: >-
-    | B-NN | Controle de peso, trava por teste do caminho do clique até o aviso (origem: TEST-RF34-01, medium, gate do `@qa` da `REL-FIX-034`). O teste estrutural `web/tests/unit/controle-peso-exclusao-componente.test.ts` prende só o corpo do `handleDeletar`; no JSX de `web/src/components/ferramentas/ControlePesoTool.tsx`, a ligação do botão Confirmar (`onClick={() => handleDeletar(r.id)}`) e a condição de desenho do aviso (`erroStorage && (...)`, bloco `role="alert"`) não são presas: o botão deixar de chamar o tratador, recarregar a lista no mesmo clique ou esconder o aviso enquanto a confirmação está aberta passam na suíte, no `lint` e no `typecheck`, e o usuário voltaria a ficar sem aviso. O código de hoje está certo nesses pontos; só teste, sem mudar `web/src`. Pode ser dobrada na B-85. Baixa prioridade | `@dev` `@qa` | B-75 | 0,05 d | Os mutantes Q09, Q10, Q17 e Q19 do gate da `REL-FIX-034` caem no teste; nenhum teste existente afrouxado; guardrail `erros-nos-componentes.test.ts` sem edição; `lint`, `typecheck` e `test` verdes |
+    | B-85 | Controle de peso, seguimento do aviso de armazenamento (origem: levantamento, validação e gate da `REL-FIX-034`). (1) `web/src/components/ferramentas/ControlePesoTool.tsx:276-280`, `handleLimpar`: `limparHistorico` (`web/src/lib/peso-controller.ts:194-198`) chama `localStorage.removeItem` sem `try`; se o navegador recusar a remoção, lança `DOMException` crua e "Limpar tudo" falha sem aviso (executado só na parte pura; não visto em navegador nem confirmado que `removeItem` falhe com a lista visível); tratar com texto próprio para apagar (decisão do `@po` daquela story), numa forma que mantenha o AC13 do guardrail `erros-nos-componentes.test.ts` (que conta exatamente cinco `new RegistroPesoError` no módulo) ou que justifique ajustá-lo; o `handleLimpar` hoje não tem teste nenhum (TEST-RF34-02: tirar `setConfirmLimpar(false)` ou inverter a ordem passa na suíte). (2) O aviso (`role="alert"`, acima do gráfico e da tabela) pode ficar fora da vista de quem enxerga quando excluir ou limpar falham numa lista longa, e uma segunda falha com o mesmo texto não redesenha nem reanuncia o aviso (por leitura). (3) Pendências de teste do gate da `REL-FIX-034`: o que apaga o aviso depois que ele aparece não é preso (TEST-RF34-03, medium: por exemplo `erroStorage` nas dependências do `useEffect` que chama `carregarRegistros`, um só token) e burlas por indireção passam nas travas por AST (TEST-RF34-04, low: estado derivado, setter embrulhado, retorno antecipado aninhado, CSS, atributo em filho do aviso, Confirmar desabilitado pelo grupo); um spec de navegador em `web/tests/e2e/` com `Storage.prototype.setItem` lançando mata todos por comportamento. As travas da `REL-FIX-034` reprovam `type="button"` no Confirmar, `role` como expressão e a extração do botão ou do aviso para outro componente: quem mexer nesse JSX ajusta o teste junto, sem afrouxar. Sem mudar cálculo, validação nem a homologação "Liberada". Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-75 | 0,2 d | Teste que falha antes e passa depois: com `removeItem` que lança, "Limpar tudo" mostra o aviso e o histórico gravado não muda; forma do `handleLimpar` presa por teste; spec de navegador com `setItem` que lança: depois de Confirmar, o aviso fica visível e à vista mesmo longe do topo, o registro continua e o Confirmar segue clicável (mata os mutantes R03a, R03b, R05a, R05b e R06 a R11 do gate da `REL-FIX-034`); guardrail `erros-nos-componentes.test.ts` verde; `lint`, `typecheck` e `test` verdes |
+  b_nn_trava_do_jsx: 'SUPERADA na iteração 2 (TEST-RF34-01 entrou na própria story; não vai para o plano).'
   closure_rel_fix_034:
     arquivo: 'docs/qa/gates/REL-FIX-027-revisao-da-leitura-por-ia-texto-fixo-para-queda-de-conexao-e-guardrail-dos-componentes.yml (bloco novo no fim do arquivo, depois de post_merge)'
     texto: |
@@ -323,16 +455,30 @@ closure_proposals:
           com o navegador recusando gravar, mostra o aviso de armazenamento com o texto de gravação, a confirmação fica
           aberta e o histórico gravado não muda. O catch fica no módulo, e o AC13 deste gate (uma só chamada
           condicional de setErroStorage no componente, cinco new RegistroPesoError no módulo) passou sem edição, 16/16.
-          Gate docs/qa/gates/REL-FIX-034-controle-de-peso-excluir-registro-avisa-quando-o-navegador-recusa-gravar.yml
-          (CONCERNS, não bloqueante).
+          Testes por AST prendem também o botão Confirmar e o bloco role="alert". Gate
+          docs/qa/gates/REL-FIX-034-controle-de-peso-excluir-registro-avisa-quando-o-navegador-recusa-gravar.yml
+          (CONCERNS nas iterações 1 e 2, não bloqueante).
         status: 'B-75 fechado.'
         residual: >-
-          Na B-85: handleLimpar sem aviso nem teste, visibilidade do aviso numa lista longa e falha repetida sem
-          reanúncio. TEST-RF34-01 (JSX do botão Confirmar e do aviso sem trava por teste) na linha nova do plano ou na
-          B-85. COND-RF27-02 e COND-RF34-03 seguem com o dono (prova em navegador).
+          Na B-85: handleLimpar sem aviso nem teste (TEST-RF34-02), visibilidade do aviso numa lista longa, falha
+          repetida sem reanúncio e as pendências de teste TEST-RF34-03 (medium) e TEST-RF34-04 (low), a fechar por um
+          spec de navegador. COND-RF27-02 e COND-RF34-03 seguem com o dono (prova em navegador).
   perguntas_ao_dono:
     - >-
-      Quando a exclusão de um peso falha porque o navegador não deixa gravar, o aviso amarelo "O histórico local
-      precisa de atenção" aparece no alto da ferramenta, acima do gráfico, e o botão "Confirmar" continua na linha do
-      registro para tentar de novo. Numa lista grande, a pessoa pode não ver o aviso sem rolar a tela para cima. Isso é
-      aceitável por enquanto (fica para a B-85), ou você prefere que o aviso apareça perto do registro já agora?
+      Na ferramenta de controle de peso, quando o navegador não deixa apagar um registro (por exemplo, memória do
+      navegador cheia), aparece um aviso amarelo no alto da página, acima do gráfico, e o registro continua na lista
+      com o botão "Confirmar" para tentar de novo. Se a lista for comprida e a pessoa estiver lá embaixo, ela pode não
+      ver o aviso sem subir a tela. Pode ficar assim por enquanto, ou prefere que a página leve a pessoa até o aviso
+      (ou mostre o aviso ao lado do registro) já agora?
+
+historico_iteracao_1:
+  nota: 'Checagens e próximos passos da iteração 1, mantidos como estavam (as conditions e closure_proposals acima são os vigentes).'
+
+seven_checks_iteracao_1:
+  1_code_review: 'OK. Duas funções pequenas e puras em src/lib; componente mínimo; sem caractere invisível.'
+  2_unit_tests: 'OK com TEST-RF34-01 (medium) e TEST-RF34-02 (low). 13 testes novos, funções novas 100/100/100.'
+  3_acceptance_criteria: 'OK. AC1 a AC11 cumpridos; AC5 com o limite do JSX e a imprecisão do lint (DOC-RF34-01).'
+  4_no_regressions: 'OK. npm test 1678/1678; nenhuma linha existente do módulo mudou; guardrail e testes existentes sem diff.'
+  5_performance: 'N/A. Uma chamada a mais de função por exclusão.'
+  6_security: 'OK. Sem console., sem texto do navegador na tela, sem PII; nada de servidor.'
+  7_documentation: 'OK com DOC-RF34-01. Story com Dev Agent Record e File List coerentes com o diff.'

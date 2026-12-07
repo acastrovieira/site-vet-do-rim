@@ -477,6 +477,20 @@ Limites também por desenho: extrair o botão ou o aviso para outro componente r
 - **Não executado:** navegador, leitor de tela, Safari privado, CI, E2E, CodeRabbit (WSL).
 - [AUTO-DECISION] Status mantido em Ready for Review (a missão proíbe marcar Done; o orquestrador faz isso depois do merge).
 
+### Revisão, iteração 2: 2026-12-07 · Quinn (`@qa`) · base `2a9c3ab`, cabeça `5b71528`
+
+**Gate: CONCERNS → `docs/qa/gates/REL-FIX-034-controle-de-peso-excluir-registro-avisa-quando-o-navegador-recusa-gravar.yml`** (não bloqueante para o PR; sem iteração 3: as pendências novas vão para a B-85).
+
+- **Escopo:** `git diff 2a9c3ab..HEAD` só com o teste do componente (sem linha removida) e a story; `web/src` idêntico ao da iteração 1 (mesmo sha256 do diff); guardrail sem diff; nenhum caractere invisível.
+- **Achados da iteração 1:** TEST-RF34-01 fechado (Q09, Q10, Q17 e Q19 morrem pelo AC12 e pelo AC13); TEST-RF34-02 adiado para a B-85 (conferido no texto); DOC-RF34-01 fechado (AC5 e M13 corrigidos); INFO-RF34-01 e 02 aceitos.
+- **Mutantes:** os 10 da story (Q09, Q10, Q17, Q19, Q19b, Q21, Q22, Q23, Q25, Q26) mortos; amostra de 7 dos D do `@dev` (D1, D3, D5, D6, D8, D10, D11) mortos; 15 próprios: 4 mortos, 11 vivos.
+- **Achados novos:** TEST-RF34-03 (medium, B-85): um efeito que apaga o aviso logo depois de aparecer passa nas travas, inclusive por um só token (`erroStorage` nas dependências do `useEffect` que chama `carregarRegistros`). TEST-RF34-04 (low, B-85): burlas por indireção (estado derivado, setter embrulhado, `return` antecipado aninhado, CSS, atributo em filho do aviso, Confirmar desabilitado pelo grupo). INFO-RF34-03: mover o aviso para o fim da página passa (posição fora do contrato); `type="button"`, `role` como expressão e extração de componente falham fechado, registrados no texto da B-85. Remédio proposto: um spec de navegador na B-85 com `setItem` que lança.
+- **Desvios do `@dev`:** os três aceitos (commit a mais; `assert.ok` continua por identidade e falha sem estourar, conferido no D1; reforço dentro do objetivo do AC13).
+- **Gate local:** `lint` 0, `typecheck` 0, `npm test` 1681/1681 (112 arquivos), `src/lib/**` 94.67/94.11/94.78, `src/app/api/**` 93.92/91.65/95.12, "Piso de cobertura: OK.", `check:migrations` PASS (45).
+- **Condições:** COND-RF34-01 a 03 seguem abertas (CI do PR; rebase sobre `dfdd7ca` com gate refeito; navegador com o dono, não bloqueante).
+- **Não executado:** navegador, leitor de tela, Safari privado, CI, E2E, CodeRabbit (WSL); D2, D4, D7 e D9 do `@dev`.
+- [AUTO-DECISION] Status mantido em Ready for Review; tarefa 11 não marcada (checkboxes são do `@dev`; o gate registra que ela foi feita).
+
 ## Decisão do `@po` sobre o gate (iteração 2)
 
 **Pax (`@po`), 2026-12-07, `local/b75` em `2a9c3ab`.** Gate CONCERNS do `@qa` lido inteiro (achados, `closure_proposals`, `perguntas_ao_dono`) e a seção "QA Results". Status Ready for Review → **Ready**: o `@dev` retoma pela iteração 2 (tarefas 8 a 10), só teste e story.

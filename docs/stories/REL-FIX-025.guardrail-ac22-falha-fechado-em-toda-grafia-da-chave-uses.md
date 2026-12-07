@@ -1,6 +1,6 @@
 # REL-FIX-025 — O guardrail `AC22` falha fechado: toda grafia da chave `uses` dos workflows tem de ser a forma reconhecida e fixada por SHA (B-51, TEST-RF16-01)
 
-**Status:** Ready (2026-12-07; GO 8/10 do `@po`, ver "Validação do `@po`")
+**Status:** Ready for Review (2026-12-07; implementada pelo `@dev`, aguardando gate do `@qa`; GO 8/10 do `@po`, ver "Validação do `@po`")
 **Tipo:** endurecimento de guardrail de CI (SDC) · **Data:** 2026-12-07
 **Origem:** item **B-51** de `docs/plano-conclusao-2026-12.md:111` (medição do `@po` na validação da `REL-FIX-016`, ampliada pelo achado TEST-RF16-01, low, do gate `docs/qa/gates/REL-FIX-016-guardrail-do-upload-do-rastro-conta-o-passo-nas-duas-formas-de-escrever.yml:326-345`; burlas A1, A2, A3, A5, A6 e A12 em `:194-226`). Critério do plano: "As três formas medidas, sem SHA, falham no `AC22` com mensagem que diz o arquivo e o conserto; a forma `uses:` com SHA continua aceita; mutações anteriores do `AC22` continuam mortas; A1, A2, A3, A5, A6 e A12 do gate da `REL-FIX-016` falham no `AC22`; lint, typecheck e test verdes".
 **Executor:** `@dev` (teste) e `@qa` (mutações e gate) · **Estimativa:** **0,1 dia, a do plano** (decisão do `@po`, D7; palpite, não medido: com D2 e D3 o recorte de `run:` e a regra da barra invertida saíram, e sobra uma função de texto, uma tabela de fontes e o comentário de limites). Sem banco, sem migration, sem E2E, sem tela, sem código de produção, **sem mudança em `.github/workflows/*.yml`**. Só `web/tests/unit/guardrails/ci-workflows.test.ts` muda (mais esta story e o gate do `@qa`).
@@ -246,9 +246,9 @@ Duas camadas, como na `REL-FIX-016`: (1) **teste permanente em memória** (`@dev
 ## Tarefas
 
 - [x] 1. `@po` valida a story e decide D1 a D8 (feito; ver "Decisões do `@po`").
-- [ ] 2. `@dev` (TDD, AC1): registrar as contagens de antes (AC8); escrever as constantes, a tabela de fontes e os testes do AC4 a AC7 contra um esqueleto de `usesProblems` com a regra de hoje; rodar e registrar o vermelho, **sem tocar workflow**.
-- [ ] 3. `@dev`: implementar a regra do AC2, a mensagem do AC6 e o teste do AC3 sobre os arquivos reais.
-- [ ] 4. `@dev`: comentário de limites (AC9); comandos do AC10; `git diff --name-only` (AC11); contagens de depois (AC8); File List e Dev Agent Record.
+- [x] 2. `@dev` (TDD, AC1): registrar as contagens de antes (AC8); escrever as constantes, a tabela de fontes e os testes do AC4 a AC7 contra um esqueleto de `usesProblems` com a regra de hoje; rodar e registrar o vermelho, **sem tocar workflow**.
+- [x] 3. `@dev`: implementar a regra do AC2, a mensagem do AC6 e o teste do AC3 sobre os arquivos reais.
+- [x] 4. `@dev`: comentário de limites (AC9); comandos do AC10; `git diff --name-only` (AC11); contagens de depois (AC8); File List e Dev Agent Record.
 - [ ] 5. `@qa`: camada A (cópias desfeitas) e mutantes X1 a X14; gate em `docs/qa/gates/REL-FIX-025-*.yml`.
 - [ ] 6. Orquestrador: PR, CI, fecho no gate da `REL-FIX-016` e no plano (AC12).
 
@@ -405,6 +405,90 @@ Para o orquestrador aplicar em `docs/plano-conclusao-2026-12.md`. Esta story nã
 
 Nada em `.github/`, `web/src/`, `supabase/`, `docs/plano-conclusao-2026-12.md` nem `docs/STATUS.md` (o plano e o gate da `REL-FIX-016` são atualizados pelo orquestrador no fecho, AC12).
 
+## Dev Agent Record
+
+Dex (`@dev`), 2026-12-07, worktree `local/b51` (base `1c67568`, story validada em `2ee030c`), Node 22.23.5, modo YOLO. Evidências fora do repositório: `/tmp/claude-0/s/414586641564/scratchpad/dev-b51/` (`antes.txt`, `vermelho.txt`, `verde.txt`, `prova-copia.mjs`, `prova-copia.txt`, `mutantes.mjs`, `mutantes-1.txt`, `mutantes-2.txt`, `m18-camadaA.txt`, `hoje.mjs`, `hoje-reforco.txt`, `lint.log`, `tc.log`, `test.log`, `mig.log`; cópia da árvore por `git archive HEAD` em `dev-b51/tree`).
+
+### Commits
+
+| Hash | Mensagem |
+|---|---|
+| `ca12816` | `test(ci): autoteste do detector de uses fora da forma única [B-51]` (vermelho) |
+| `609ef1d` | `test(ci): guardrail do uses falha fechado em toda grafia [B-51]` (verde, AC9) |
+| `7537673` | `test(ci): fontes de reforço contra mutantes vivos do detector de uses [B-51]` |
+| (este) | `docs(story): REL-FIX-025 implementada, aguardando gate do @qa [B-51]` |
+
+### Contagens (AC8), `web/tests/unit/guardrails/ci-workflows.test.ts`
+
+| | Antes (`1c67568`) | Depois (`7537673`) |
+|---|---|---|
+| Testes executados | 68 | 122 |
+| Chamadas `test(` (sem `.test(`; `grep -oP '(?<![.\w])test\('`) | 35 | 39 |
+| Linhas com `assert.` (`grep -c`) | 128 | 144 |
+| Ocorrências de `assert.` (`grep -oP '(?<![\w])assert\.'`) | 130 | 147 |
+
+O teste `AC22: toda ação fixada por SHA de 40 caracteres` (`:85-92`) ficou idêntico byte a byte (`diff` das linhas 85-92 contra `1c67568`: vazio). O diff do arquivo só remove as 3 linhas da frase do item (vii) que o AC9 manda reescrever; nenhum teste removido, pulado nem afrouxado. `guardrails-sem-import.test.ts`: 3/3 (nenhum import novo).
+
+### Vermelho (AC1)
+
+Comando, em `web/`: `node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --test tests/unit/guardrails/ci-workflows.test.ts`. Com o esqueleto de `usesProblems` aplicando a regra de hoje (a regex de `:88-89` sobre o texto inteiro, linha do `uses:` achado) e com a tabela, o teste do AC3, o autoteste e os testes de mensagem já escritos: **115 testes, 87 verdes, 28 falhas**. Falharam exatamente as 24 fontes marcadas "passa" na coluna "hoje" (P1, P2, P3, F4, F10, F11b, F11c, F12, F14, F15, F17, F18, F19, J4, J5, E1, E2, E6, A1, A2, A3, A5, A6 e o falso positivo F22) e os 4 testes do AC6 (P1, P2, P3, A1: o `assert.throws` não recebeu erro). As fontes "morre" ficaram verdes com o esqueleto, o que confere a coluna "hoje" da tabela. O teste do AC3 passou no vermelho (a regra de hoje não acusa nada nos workflows reais). Saída: `dev-b51/vermelho.txt`.
+
+### Verde (AC2 a AC7, AC9)
+
+`usesProblems(file, source)`: divide por `\n`; ignora linha que casa `/^\s*#/`; linha que casa `/\buses\b/i` e não casa `/^ *(?:- )?uses: [A-Za-z0-9_.-]+\/[A-Za-z0-9_./-]+@[0-9a-f]{40}(?: +#.*)?$/` vira `{ file, line: índice + 1, text: aparada e cortada a 120 }`. Nada mais é pulado; sem regra de barra invertida; sem exceções. `assertUsesForm` faz a asserção única (uma linha `.github/workflows/<arquivo>:<linha>: <texto>` por problema e o texto fixo do AC6). Teste do AC3 com o nome do AC3; autoteste com um teste por fonte (AC4, AC5, AC7: pelo menos um problema e todos dentro das linhas da fonte, ou zero nos controles), um teste do `ci.yml` real sem acréscimo (AC5) e quatro do AC6. Resultado: **115/115**; depois do reforço, **122/122** (`dev-b51/verde.txt` é do verde de `609ef1d`). Item (vii) reescrito e item (viii) novo no comentário de limites (AC9).
+
+### Prova contra os workflows reais em cópia (camada A, ensaio do `@dev`)
+
+`dev-b51/prova-copia.mjs` sobre `dev-b51/tree` (cópia de `HEAD`): acrescenta cada fonte ao fim de um workflow real, roda o arquivo inteiro e restaura no `finally` (`diff -r .github` da cópia contra o worktree: igual no fim). Resultado (`dev-b51/prova-copia.txt`, com o arquivo de 122 testes):
+
+- **Os 5 workflows sem edição:** 122/122; o teste novo do AC3 e o `AC22` antigo passam.
+- **As 35 fontes B e FP no `ci.yml`** (N = 699 linhas): o teste do AC3 falha em todas, com a mensagem do AC6 (`.github/workflows/ci.yml:<linha>: `, `Conserto: escreva`, a frase da exceção, sem `actions/checkout@`) e só linhas da fonte acusadas (P1 → 700; F5 e F15 → 701; F11b → 702; F20 → 703; A6 → 705). O `AC22` antigo continua passando em P1, P2, P3, F4, F10, F11b, F11c, F12, F14, F15, F17, F18, F19, J4, J5, E1, E2, E6, A1, A2, A3, A5, A6 e F22, e morrendo em F5, F6, F13, J1, D1, D3, D5, E3, E4, E5 e F20, como na coluna "hoje".
+- **P2 no `deploy-edge-function.yml`** (N = 161): o teste do AC3 falha na linha 162; arquivo 121/122. Prova que o laço lê os outros arquivos.
+- **Os 6 controles C no `ci.yml`** e **C1 no `deploy-edge-function.yml`**: 122/122.
+- **Resíduo declarado (AC9, B-70):** F16 (`"u\x73es": ...`) e E10b (`? "u\` / `ses"`) no `ci.yml`: 122/122, passam, como a story declara.
+- Efeito colateral esperado: com a burla no `ci.yml` da cópia, o autoteste em memória (que parte do `ci.yml` real) também falha, porque a linha injetada aparece como problema fora da fonte; o mesmo vale para um PR real com a burla (falha alto, mais de uma mensagem).
+
+### Mutações do detector (`dev-b51/mutantes.mjs`, um mutante por vez no arquivo da cópia, restaurado no `finally`)
+
+Primeira rodada (`mutantes-1.txt`, arquivo de `609ef1d`): **X1 a X14 (X14 em quatro partes: sem número da linha, sem `Conserto`, sem a frase da exceção, sem aparar a 120) todos mortos**, pelas fontes que a story indica (X8 por E6, X12 por F20, X13 por todas as fontes de uma linha e pelo AC6). Dos 22 próprios (M1 a M22), 13 mortos e **9 vivos**: M3 (SHA aceita maiúsculas), M4 (flag `i` na forma), M5 (SHA `[0-9a-z]{40}`), M11 (palavra como substring, `/uses/i`), M18 (o teste do AC3 lê só o primeiro workflow), M19 (dono `\S+`), M20 (caminho `.+@`), M21 (comentário sem exigir `#`), M22 (forma sem a barra dono/repo).
+
+Reforço (`7537673`, commit separado): fontes B D6 (SHA em maiúsculas, a D6 do `@sm`), D7 (SHA com uma letra não hex), F13b (`uses: <ação>@v4 # pin @<SHA>`), A6b (alias cujo nome imita a ação: `&up/x@<SHA>` no `env:` e `- uses: *up/x@<SHA>`; o pacote `yaml` do projeto, YAML 1.2, lê `uses = actions/download-artifact@v4`; o PyYAML 6.0.3 recusa o nome da âncora), E7 (`uses: <OK> v4.3.0`, versão sem `#`; a regex antiga deixa passar) e D8 (valor sem dono), e o controle C W1 (`- name: Reuses the build cache`). Coluna "hoje" das novas conferida com a regex antiga (`hoje-reforco.txt`). Segunda rodada (`mutantes-2.txt`): **todos mortos menos M18**.
+
+**M18, vivo no autoteste:** com os workflows reais limpos, ler só o `ci.yml` não muda nada em memória (é a divergência 3 do `@po`: não é matável por teste). Morre na camada A: com M18 aplicado e P2 no `deploy-edge-function.yml` da cópia, 122/122 (o teste não vê a burla); sem o mutante, o teste do AC3 falha (`m18-camadaA.txt`). Fica para a camada A do `@qa`.
+
+Restaurado: arquivo de teste e workflows da cópia iguais aos do worktree no fim; nenhuma mutação no worktree.
+
+### Gate local (da raiz do worktree, `7537673`)
+
+- `npm run lint`: verde. `npm run typecheck`: verde.
+- `npm test`: **1341 testes, 1341 verdes, 0 falhas**; cobertura `src/lib/**` linhas 94,11% (piso 93%), branches 93,36% (92%), funções 94,13% (92%); `src/app/api/**` linhas 92,10% (91%), branches 86,83% (84%), funções 95,12% (94%); **"Piso de cobertura: OK."**
+- `npm run check:migrations`: PASS (45 arquivos ativos).
+- `git diff --name-only 1c67568`: só esta story e `web/tests/unit/guardrails/ci-workflows.test.ts` (AC11; o gate do `@qa` ainda não existe). Nada em `.github/`.
+
+### Desvios em relação à story
+
+- **Sete fontes a mais na tabela** (D6, D7, F13b, A6b, E7, D8 no grupo B; W1 no grupo C), para matar mutantes próprios vivos. Só acrescentam asserções; nenhuma fonte da story foi mudada. A D6 estava fora da tabela por decisão do `@po` (D7 da validação, "mesma regra de D5"); o mutante M3/M4 mostrou que a D5 não prende a caixa do SHA.
+- O esqueleto do vermelho aplica a regex de `:88-89` sobre o texto inteiro (como o teste de hoje), e não linha a linha, para que F5 se comporte como hoje.
+- O teste do AC5 sobre o `ci.yml` real sem acréscimo é um teste próprio (`REL-FIX-025 (AC5): o ci.yml real, sem acréscimo, não tem problema de uses`).
+
+### Observação para o `@qa` (não tratada: a regra do AC2 é a decidida pelo `@po`)
+
+- **Escalar simples de várias linhas.** Uma linha reconhecida seguida de linha mais recuada sem a palavra `uses` (`        uses: actions/download-artifact@<SHA>` e depois `          x`) passa no detector, e o pacote `yaml` lê o valor `actions/download-artifact@<SHA> x`. Não vi como isso aponta para ref móvel (o valor tem espaço e o ref seria inválido), e não conferi o que o GitHub Actions faz com ele. O `AC22` antigo tem o mesmo limite. Se valer a pena, é linha nova do plano.
+
+### Não conferido
+
+- Se o GitHub Actions aceita cada grafia recusada (inclusive `Uses:`, A6b e o escalar de várias linhas acima); nenhuma variante rodou no CI.
+- Se o Dependabot grava sempre ` # <versão>` depois do SHA (RISK-B51-04).
+- CI do PR e do `main` (AC12, orquestrador); camada A e mutantes X1 a X14 pelo `@qa`; CodeRabbit (só no WSL do dono).
+- Node diferente do 22.23.5.
+
+## File List
+
+| Arquivo | Mudança |
+|---|---|
+| `web/tests/unit/guardrails/ci-workflows.test.ts` | `usesProblems`, `USES_WORD`, `USES_FORM`, `USES_FIX`, `assertUsesForm`; teste do AC3; tabela `USES_SOURCES` (41 fontes da story mais 7 de reforço) e autoteste (AC4, AC5, AC7); teste do `ci.yml` real sem acréscimo; 4 testes do AC6; item (vii) ajustado e item (viii) novo no comentário de limites (AC9). O teste de `:85-92` não mudou |
+| `docs/stories/REL-FIX-025.guardrail-ac22-falha-fechado-em-toda-grafia-da-chave-uses.md` | status, tarefas, Dev Agent Record, File List, Change Log |
+
 ## Registro do `@sm`
 
 - Rascunho de River (`@sm`) em 2026-12-07, a partir de `docs/plano-conclusao-2026-12.md:111-112`, de `ci-workflows.test.ts:1-5, 13, 84-91, 194, 227-237, 380-420, 508-588, 625-639, 662-679`, de todos os `.github/workflows/*.yml`, de `guardrails-sem-import.test.ts:14`, de `docs/qa/estrategia-de-testes-e-cobertura.md:117`, do gate da `REL-FIX-016` (`:194-226, 326-345`) e das stories `REL-FIX-016` e `REL-FIX-017` (modelo de forma).
@@ -420,3 +504,4 @@ Nada em `.github/`, `web/src/`, `supabase/`, `docs/plano-conclusao-2026-12.md` n
 |---|---|---|---|
 | 2026-12-07 | 0.1 | Rascunho a partir do item B-51 e do achado TEST-RF16-01, com 40 variantes executadas em cópia da árvore (P1, P2 e P3 do plano mais 11 outras passam o `AC22` hoje), protótipo do detector (36 linhas reconhecidas, 0 problemas nos workflows reais), alternativas, mutações, riscos, fronteira com a B-52 e decisões D1 a D8 para o `@po` | River (`@sm`) |
 | 2026-12-07 | 0.2 | Validação do `@po`: GO 8/10, status Ready. Reexecutadas em cópia da árvore as afirmações centrais (68/68; P1, P2, P3, A1, A2, A3, A5, A6 e F16 passam, C0 morre; 36 `uses` numa forma só; 0 `uses` em `run:`; 34 `\` todas em `run:`). D1 a D8 decididas: regra única sem recorte de `run:` nem regra de barra invertida, sem exceções, forma única, `:84-91` intacto, 0,1 d, recorte nasce na B-52. ACs reescritos (AC2, AC3, AC4, AC6, AC7, AC9), tabela de 41 fontes com texto exato, mutantes X1 a X14 ensaiados, tarefas, riscos, fronteira com a B-52; linha B-70 proposta (chave escapada) e correções da B-51 | Pax (`@po`) |
+| 2026-12-07 | 0.3 | Implementada: vermelho (28 falhas com o esqueleto da regra de hoje), detector de falha fechada, teste do AC3, mensagem do AC6, limites (vii) e (viii); 7 fontes de reforço contra mutantes vivos; 68 → 122 testes no arquivo; prova em cópia (35 burlas reprovadas, controles e 5 workflows reais verdes); X1 a X14 e 21 de 22 mutantes próprios mortos (M18 só na camada A); lint, typecheck, `npm test` 1341/1341 e piso de cobertura OK. Status Ready for Review | Dex (`@dev`) |

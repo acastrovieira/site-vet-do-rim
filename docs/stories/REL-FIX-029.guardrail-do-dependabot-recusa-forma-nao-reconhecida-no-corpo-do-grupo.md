@@ -712,6 +712,65 @@ Resultado: `dependabot.test.ts` 9 de 9 e `guardrails-sem-import.test.ts` 3 de 3 
 | `web/tests/unit/guardrails/dependabot.test.ts` | alterado: `fileShapeProblems` (passos 1 a 3), lista única em `analyze`, parágrafo da mensagem, cabeçalho de limites, 90 fontes em 5 testes, teste do arquivo real, teste da mensagem, laço novo no G2, teste de reforço |
 | `docs/stories/REL-FIX-029.guardrail-do-dependabot-recusa-forma-nao-reconhecida-no-corpo-do-grupo.md` | alterado: Status, tarefas 2 a 4, Dev Agent Record, File List, Change Log |
 
+## QA Results
+
+Quinn (`@qa`), 2026-12-07, na cabeça `0ca2494` (base `f3546d8`). Gate: `docs/qa/gates/REL-FIX-029-guardrail-do-dependabot-recusa-forma-nao-reconhecida-no-corpo-do-grupo.yml`. **Veredito: CONCERNS.** O que a B-53 pede está cumprido; nada bloqueia. Fica um achado medium de antes da story, que o `@po` decide (COND-RF29-02).
+
+Tudo foi feito em cópias (`git archive`). O detector usado é o real, tirado do arquivo de teste, e os analisadores ficaram só nos scripts (`yaml` 2.9.0, PyYAML 6.0.3, Psych 5.1.2; nenhum é o Dependabot). Evidências em `/tmp/claude-0/s/414586641564/scratchpad/qa-b53/`.
+
+**Escopo e contagens (AC9, AC12, AC14).**
+- O diff tem só o teste e a story. No teste, saem 2 linhas, ambas autorizadas (AC2 e AC7).
+- O G1 e o G2 ficam iguais, salvo o laço novo das seis peças no G2.
+- 2 → 10 testes, `test(` 2 → 10, `assert.` 8 → 15. `skip`, `todo` e `only`: 0.
+- `guardrails-sem-import` 3/3. Nenhum caractere invisível literal.
+
+**Fontes (AC4 a AC6).**
+- As 90 da tabela batem com o teste letra a letra (90/90), lidas do markdown desta story.
+- `analyze` dá o esperado em 132/132 (as 90 e as 42 de reforço do `@dev`).
+- Registrei o que os três analisadores leem em todas, inclusive nas 42.
+
+**Vermelho e verde (AC1).**
+- `422fbb1`: 9 testes, 6 falhas (B, P, B2, Q, G2 e mensagem).
+- Cabeça com a lista do detector vazia: 5/10.
+- Cabeça: 10/10.
+
+**Camada A (AC8, AC10).**
+- A1 a A4, as 21 burlas do `@po`, U2 a U4 e o arquivo em CRLF reprovam na asserção de recusadas do G1, com a linha: 8/10 cada (desvio (a), aceito). Em `f3546d8`, as mesmas dão 2/2. K1 dá 10/10.
+- M1 a M10 morrem onde a story diz, M9 na recusa. V-N12 morre na recusa.
+
+**Massa (gerador próprio).** São 345.666 casos. Variam:
+- formas de chave e de valor;
+- recuos, comentários e fins de linha exóticos;
+- documentos (`---`, `...`, `%YAML`, BOM) e duplicatas;
+- nomes e valores tipados.
+
+O detector aceita 21.520, e **nenhum** é lido com captura, com outro número de itens `/web` ou com `multi-ecosystem-group`.
+
+**Mutantes.** 74, dos quais 65 morrem.
+- 6 são equivalentes provados em 75.672 casos: Y22, QA12, QA19, QA21, QA22 e N1. N2 também é equivalente; rodou só na comparação.
+- 3 são lacunas de fonte, low (QA10, QA23, QA24): TEST-RF29-02.
+- Y1 a Y30 morrem, salvo Y22 na minha escrita (equivalente).
+- M11 e M12 morrem, e N3 a N10 morrem.
+
+**Gate local.**
+- `npm run lint` 0 e `npm run typecheck` 0.
+- `npm test` 1500/1500, com "Piso de cobertura: OK.":
+  - `src/lib/**`: 94,35% / 94,00% / 94,32%;
+  - `src/app/api/**`: 93,92% / 91,67% / 95,12%.
+- `npm run check:migrations` PASS.
+
+**Achados.**
+- **TEST-RF29-01 (medium, não bloqueante):** o item npm de `/web` movido para uma chave de topo nova depois de `updates` (`x:` ou `registries:`) passa 10/10. Os três analisadores leem 0 itens `/web` em `updates`, porque `updateItems` não para na próxima chave de coluna 0. É de antes da story e não há captura. Decisão do `@po`: corrigir aqui ou levar para a B-76.
+- **TEST-RF29-02 (low):** lacunas de fonte (QA10, QA23, QA24, Y22).
+- **DOC-RF29-01 (low):** a mensagem não traz o número da linha nem o motivo, mostra aparada a linha com espaço no fim e não diz "abra uma story" para formas sem reescrita (`group-by`, `directories`).
+- **INFO-RF29-01 a 03.**
+
+**Desvios do `@dev`.** Os quatro foram aceitos (ver `deviations_of_dev` no gate).
+
+**Condições.**
+- COND-RF29-01: CI do PR verde depois do rebase.
+- COND-RF29-02: decisão do `@po` sobre a TEST-RF29-01.
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |
@@ -719,3 +778,4 @@ Resultado: `dependabot.test.ts` 9 de 9 e `guardrails-sem-import.test.ts` 3 de 3 
 | 2026-12-07 | 0.1 | Rascunho a partir do item B-53 e do achado TEST-RF17-01, com 51 fontes executadas em cópia da árvore (A1 a A4 passam 2/2 hoje, e mais 18 formas do mesmo tipo), levantamento do arquivo real (13 linhas, 7 formas), protótipo da forma única (0 recusas no arquivo real e nas 12 amostras válidas do G2; 51/51 como rotulado; 27 mutantes executados (Y1 a Y26 e Y1b), todos mortos), alternativas A a D e decisões D1 a D9 para o `@po` | River (`@sm`) |
 | 2026-12-07 | 0.2 | Validated GO (8/10) — Status: Draft → Ready. O `@po` atacou o desenho A e achou 21 burlas fora do recorte (`groups` e `updates` repetidos em outra grafia, segundo item para `/web`, escalar aberto fora de `groups:`, `multi-ecosystem-group` com aspas, continuação de escalar), todas 2/2 hoje e lidas como captura por ao menos um leitor (PyYAML, `yaml` 2.9.0, Psych). Desenho decidido: forma simples do arquivo inteiro mais o bloco `groups:` do `/web` (D1, D2, D10); tabela refeita com 90 fontes, medidas; ACs, mutantes (Y1 a Y30; 29 executados no protótipo, todos mortos), riscos e tarefas reescritos; AC10 corrigido (M9 muda de lugar, N1 e N2 equivalentes); estimativa 0,5 d; linha B-74 proposta | Pax (`@po`) |
 | 2026-12-07 | 0.3 | Implementada (TDD): vermelho `422fbb1` (B, P, B2 e Q falham; K passa), verde `01f2e37` (90/90 fontes; yml real com 0 recusas), reforço `47bc33b`. Prova em cópia 27/27; mutantes: 53 mortos (Y1 a Y30 e D1 a D17), N1 e N2 equivalentes; gate local verde (1500 testes, Piso OK). Status: Ready → Ready for Review | Dex (`@dev`) |
+| 2026-12-07 | 0.4 | Gate do `@qa`: CONCERNS (TEST-RF29-01 medium, de antes da story: item `/web` fora de `updates` aprovado; TEST-RF29-02 e DOC-RF29-01 low). 90/90 fontes letra a letra; 27 burlas reprovam em cópia; massa de 345.666 casos sem burla de captura; 74 mutantes (65 mortos, 6 equivalentes, 3 lacunas low); `npm test` 1500/1500, piso OK. Status não alterado | Quinn (`@qa`) |

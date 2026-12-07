@@ -322,3 +322,17 @@ closure_rel_fix_018:
     com o mesmo corpo; exceção do list segue 500 INTERNAL. Resíduos: SEC-RF18-01 e TEST-RF18-01 (low) no gate da
     REL-FIX-018, linha B-58 do plano. Prova com storage real fica com o dono (A-09).
 
+closure_rel_fix_019:
+  data: '2026-12-07'
+  aplicado_por: 'orquestrador (@devops), depois do merge do PR #81 (82c729c), com o texto de closure_proposals do gate da REL-FIX-019 (escrito pelo @qa)'
+  item: 'resíduo "textos sem acento (B-40)" e "falha de rede em inglês na tela" (post_merge.nota; residual do REL-002)'
+  how: >-
+    Os oito literais de error sem acento ou sem "nesta tentativa" da results-local foram acentuados (tutor com
+    "Nada foi salvo nesta tentativa"), sem mudar status, code, ordem ou log. Na tela, queda de conexão e qualquer
+    motivo que não seja a resposta do servidor mostram texto fixo em português; o texto cru do navegador não
+    chega mais ao alerta. Gate docs/qa/gates/REL-FIX-019-results-local-textos-acentuados-e-texto-fixo-para-queda-de-conexao.yml
+    (PASS); PR #81, merge 82c729c, CI do PR run 47732082869.
+  residual: >-
+    Mensagens sem acento compartilhadas e de rotas vizinhas (B-59); texto cru da leitura local do PDF (B-60);
+    TEST-RF19-01 e TEST-RF19-02 (low, na B-60). Tela com a conexão derrubada não provada em navegador (D5).
+

@@ -1,6 +1,6 @@
 # REL-FIX-026 — Guardrail novo: nenhuma âncora, alias nem chave de merge de YAML em `.github/workflows/*.yml` (B-52, TEST-RF16-01, burla A9)
 
-**Status:** Draft (2026-12-07; rascunho do `@sm`, aguardando validação do `@po`)
+**Status:** Ready (2026-12-07; validada pelo `@po`, GO 8/10; ver "Validação do `@po`" e "Decisões do `@po`", que **valem sobre** o rascunho do `@sm` onde divergirem)
 **Tipo:** endurecimento de guardrail de CI (SDC) · **Data:** 2026-12-07
 **Origem:** item **B-52** de `docs/plano-conclusao-2026-12.md:112` (achado TEST-RF16-01, low, do gate `docs/qa/gates/REL-FIX-016-guardrail-do-upload-do-rastro-conta-o-passo-nas-duas-formas-de-escrever.yml`: burla **A9** em `:194-197`, recomendação em `:334-346`). Critério do plano: "A9 do gate da `REL-FIX-016` morre com a mensagem nova; nenhum falso positivo nos workflows de hoje (`&&`, `*.json` e globs em `run:` e `path:` não contam); mutações anteriores do arquivo continuam mortas; lint, typecheck e test verdes". Reforço vindo do gate da `REL-FIX-025`: `closure_proposals.nota_b_52` (`docs/qa/gates/REL-FIX-025-guardrail-ac22-falha-fechado-em-toda-grafia-da-chave-uses.yml:349-353`) e a nota da B-52 na story `REL-FIX-025` ("Fronteira com a B-52" e "Texto proposto para o plano").
 **Dependência:** **B-51 (`REL-FIX-025`), ainda não mesclada** (branch `local/b51`, cabeça `dd963c1`, gate PASS na iteração 2). Esta story foi escrita em cima dela porque edita o **mesmo arquivo** e reaproveita três coisas dela: `withUsesSource` e `CI_LINES` (`web/tests/unit/guardrails/ci-workflows.test.ts:928-929`) e o padrão "`ci.yml` real + fonte sintética, em memória". Será rebaseada depois do merge da B-51. O plano lista só a B-33 como dependência; a B-51 passa a ser a segunda (divergência 6, abaixo).
@@ -109,29 +109,32 @@ Leitura:
 
 **O que o `@sm` recomenda:** alternativa **B** (por posição, em **toda** linha, **sem recorte e sem pular nenhuma linha**), com a exceção única do D2.
 
-**Regra, em uma frase:** em cada arquivo de `.github/workflows`, toda linha em que um **`&` ou `*` seguido de caractere de nome** (qualquer um que não seja espaço nem `,` `[` `]` `{` `}`), ou um **`<<` seguido de `:`**, esteja **onde um nó de YAML começa** é um problema. Nó de YAML começa: (1) no começo da linha (depois do recuo), inclusive depois de CR, U+0085, U+2028 ou U+2029 no meio da linha; (2) depois de `- `, `? ` ou `: ` (espaço ou tabulação, e depois de `---`); (3) depois de `[`, `{` ou `,`; (4) depois de `:` colado em chave entre aspas (`{"a":*x}`); (5) depois de uma tag `!!nome` ou `!<…>` e espaço. `&` ou `*` fora dessas posições (`&&`, `>&2`, `2>&1`, `${x##*/}`, `**negrito**`, `*.json` no meio de uma palavra, `[!_]*`, cron `'*/5 * * * *'`) **não** é indicador de YAML e não conta.
+**Regra, em uma frase:** em cada arquivo de `.github/workflows`, toda linha em que um **`&` ou `*` seguido de caractere de nome** (qualquer um que não seja espaço, tabulação, CR, LF nem `,` `[` `]` `{` `}`; **NBSP, U+3000, U+FEFF e os demais espaços Unicode contam como caractere de nome**, decisão do `@po`, D1), ou um **`<<` seguido de `:`**, esteja **onde um nó de YAML começa** é um problema. Nó de YAML começa: (1) no começo da linha (depois do recuo), inclusive depois de CR, U+0085, U+2028 ou U+2029 no meio da linha; (2) depois de `- `, `? ` ou `: ` (espaço ou tabulação, e depois de `---`); (3) depois de `[`, `{` ou `,`; (4) depois de `:` colado em chave entre aspas, `]` ou `}` (`{"a":*x}`, `{ [k]:*x }`, `{ {k: v}:*x }`; `]` e `}` acrescentados pelo `@po`, D1); (5) depois de uma tag `!!nome` ou `!<…>` e espaço. **Mais (D2):** toda linha que contenha `&)` em qualquer lugar é problema. `&` ou `*` fora dessas posições (`&&`, `>&2`, `2>&1`, `${x##*/}`, `**negrito**`, `*.json` no meio de uma palavra, `[!_]*`, cron `'*/5 * * * *'`) **não** é indicador de YAML e não conta.
 
-**Protótipo medido** (`sm-b52/proto.mjs`, **não é a implementação**, só `node:*`; fontes em `sm-b52/sources.mjs`), a base para o `@dev`:
+**Protótipo, versão decidida pelo `@po`** (D1 e D2; **não é a implementação**, só `node:*`; medido em `/tmp/claude-0/s/414586641564/scratchpad/po-b52/bin/rule.mjs`, função `rulePO`). O protótipo do `@sm` (`sm-b52/proto.mjs`) tinha **três burlas** achadas pelo `@po` (ver "Validação do `@po`", ataque ao desenho); as linhas marcadas `D1`/`D2` abaixo as fecham:
 
 ```ts
 const WS = String.raw`[ \t]`
-const START = String.raw`(?:^|[\r\u0085  ])${WS}*`
+const START = String.raw`(?:^|[\r\u0085\u2028\u2029])${WS}*`     // escreva os escapes, não os caracteres
 const AFTER_BLOCK = String.raw`(?:(?<=(?:^|[\s-])[-?])|(?<=:))${WS}+`
 const AFTER_FLOW = String.raw`[\[{,]${WS}*`
-const AFTER_QKEY = String.raw`(?<=["']):${WS}*`
+const AFTER_KEY = String.raw`(?<=["'\]}]):${WS}*`                 // D1: ":" colado depois de aspas, "]" ou "}" (A26, A43, A44)
 const AFTER_TAG = String.raw`(?<=^|${WS})!(?:![^\s,\[\]{}]*|<[^>\s]*>)${WS}+`
-const NODE = `(?:${START}|${AFTER_BLOCK}|${AFTER_FLOW}|${AFTER_QKEY}|${AFTER_TAG})`
-const YAML_REF = new RegExp(`${NODE}[&*][^\\s,\\[\\]{}]`)
+const NODE = `(?:${START}|${AFTER_BLOCK}|${AFTER_FLOW}|${AFTER_KEY}|${AFTER_TAG})`
+const NAME = String.raw`[^ \t\r\n,\[\]{}]`                         // D1: NÃO o \s do JS (A39 a A42)
+const YAML_REF = new RegExp(`${NODE}[&*]${NAME}`)
 const YAML_MERGE = new RegExp(`${NODE}<<${WS}*:`)
-// por linha; D2 (a): antes de testar, tira o `*)` que abre a linha (rótulo de `case` do shell)
+// D2 (a): antes de testar YAML_REF e YAML_MERGE, tira o `*)` que abre a linha (rótulo de `case` do shell)
 const exempt = (line: string) => line.replace(/^( *)\*\)(?: |$)/, '$1')
+// D2: e toda linha que contenha `&)` em QUALQUER lugar é problema (âncora de nome ")", A45 a A47)
+const isProblem = (line: string) => YAML_REF.test(exempt(line)) || YAML_MERGE.test(exempt(line)) || line.includes('&)')
 ```
 
-Medido sobre os 5 workflows reais: **1 linha** acusada sem a exceção (`ci.yml:550`), **0** com ela. Sobre as 45 fontes B, 21 C e 5 FP da tabela: todas decididas como a tabela diz (`sm-b52/table.mjs`, coluna R1).
+Medido sobre os 5 workflows reais: **1 linha** acusada sem a exceção (`ci.yml:550`), **0** com ela. Sobre as **83 fontes** (as 71 do `@sm` mais as 12 do `@po`; 54 B, 23 C, 6 FP): todas decididas como a tabela diz; mutantes X1 a X24: todos mortos (`po-b52/mutants-saida.txt`).
 
-### Por que a exceção do `*)` é segura (D2)
+### Por que a exceção do `*)` é segura (D2, corrigido pelo `@po`)
 
-Um alias só vale se existe a âncora com o mesmo nome **antes**, no mesmo documento. A âncora `&)` (nome `)`) **é** acusada pela regra (o `)` é caractere de nome; A38 e A32 provam). Logo `*)` no começo da linha só pode ser alias de uma âncora que a regra já reprovou. A exceção só tira o falso positivo do rótulo de `case`; não abre caminho. O mutante X11 (exceção em qualquer posição) e X10 (exceção larga, qualquer `*` no começo) provam que ela é estreita.
+Um alias só vale se existe a âncora com o mesmo nome **antes**, no mesmo documento. O argumento do `@sm` ("a âncora `&)` é acusada pela regra") **era falso**: a regra por posição não lê âncora depois de tag local ou não específica (D6), e `- ! &)` no passo do `build` mais `-` e `*)` em linhas próprias no fim do `e2e-public` esconde um segundo upload (medido: o `yaml` 2.9.0 lê um segundo `actions/upload-artifact@ea165f8d…` no `e2e-public`, com e sem `merge`; o PyYAML recusa o nome `)`; o arquivo de guardrails passa 138/138; a regra do `@sm` não acusa nenhuma linha). Por isso a regra decidida ganha a cláusula **`&)` em qualquer lugar da linha reprova**: uma âncora de nome `)` só se escreve com o texto literal `&)`, então nenhuma sobrevive num arquivo aprovado, e todo `*)` que abra a linha, se fosse lido como alias, seria alias sem âncora (erro de leitura nos dois analisadores). Hoje nenhum workflow tem `&)`. X10 (exceção larga), X11 (exceção em qualquer posição) e X22 (sem a cláusula `&)`) provam que a exceção é estreita.
 
 ### Alternativas
 
@@ -178,15 +181,15 @@ Pontos de contato: (1) alias em linha com a palavra `uses` (S1, S2) já morre na
 
 Constantes (as da B-51, `ci-workflows.test.ts:922-929`, mais as novas): `SHA`, `UP = RASTRO_SHA`, `X`, `OK`, `W`, `R` e `CI_LINES` e `withUsesSource` já existem depois da B-51 e **são reaproveitadas sem edição**. "`ci.yml` real" = o texto lido de `.github/workflows/ci.yml`, com as linhas da fonte acrescentadas ao fim, em memória (`withUsesSource`). Nomes novos propostos: `yamlRefProblems(file, source)`, `YAML_REF_SOURCES`, `YAML_REF_FIX`, `assertYamlRefs`.
 
-1. **AC1 — vermelho primeiro (TDD).** O `@dev` escreve primeiro a tabela `YAML_REF_SOURCES` e os testes do AC4 a AC7 contra um esqueleto de `yamlRefProblems` que **não acusa nada** (`return []`), roda e registra em "Dev Agent Record" o comando e a saída do vermelho: têm de falhar **todas as 45 fontes B** (e as 5 FP, e os testes de mensagem do AC6); os 21 controles C passam. Só então escreve a regra.
-2. **AC2 — detector por posição (D1, D2, D4, D5, D6).** Função pura `yamlRefProblems(file, source)` em `ci-workflows.test.ts`, sem import novo (`guardrails-sem-import.test.ts` segue verde). Regra, e só ela: (a) **nenhuma linha é pulada** (nem comentário de linha inteira, nem corpo de `run:`, nem `path:`, nem fluxo); divide por `\n` apenas; (b) por linha, é problema se casar `YAML_REF` ou `YAML_MERGE` (definição do protótipo, que o `@dev` pode reescrever **desde que a tabela do AC4 a AC7 e os mutantes passem**), depois de aplicar `exempt` (D2 (a)); (c) o problema sai com `{ file, line: índice + 1, text: linha aparada nas pontas e cortada a 120 caracteres }`, o mesmo formato de `UsesProblem` (`:879`; tipo próprio, sem importar nada). Sem lista de exceções além do `*)`, sem tratamento de `${{ }}`, sem tag local (`!nome &a`; ver D6).
+1. **AC1 — vermelho primeiro (TDD).** O `@dev` escreve primeiro a tabela `YAML_REF_SOURCES` e os testes do AC4 a AC7 contra um esqueleto de `yamlRefProblems` que **não acusa nada** (`return []`), roda e registra em "Dev Agent Record" o comando e a saída do vermelho: têm de falhar **todas as 54 fontes B** (e as 6 FP, e os testes de mensagem do AC6); os 23 controles C passam. Só então escreve a regra.
+2. **AC2 — detector por posição (D1, D2, D4, D5, D6).** Função pura `yamlRefProblems(file, source)` em `ci-workflows.test.ts`, sem import novo (`guardrails-sem-import.test.ts` segue verde). Regra, e só ela: (a) **nenhuma linha é pulada** (nem comentário de linha inteira, nem corpo de `run:`, nem `path:`, nem fluxo); divide por `\n` apenas; (b) por linha, é problema se casar `YAML_REF` ou `YAML_MERGE` depois de aplicar `exempt` (D2 (a)), **ou** se a linha contiver `&)` em qualquer lugar (D2); definição na versão decidida do protótipo (nome sem o `\s` do JS; `:` colado depois de aspas, `]` ou `}`), que o `@dev` pode reescrever **desde que a tabela do AC4 a AC7 e os mutantes X1 a X24 passem**; os escapes `\u0085`, `\u2028` e `\u2029` vão escritos como escape, não como caractere; (c) o problema sai com `{ file, line: índice + 1, text: linha aparada nas pontas e cortada a 120 caracteres }`, o mesmo formato de `UsesProblem` (`:879`; tipo próprio, sem importar nada). Sem lista de exceções além do `*)`, sem tratamento de `${{ }}`, sem tag local (`!nome &a`, `! &a`; ver D6; a âncora de nome `)` depois de tag é pega pela cláusula `&)`).
 3. **AC3 — os workflows de hoje passam sem edição.** Teste novo, ao lado do da B-51, nomeado `AC22 (REL-FIX-026): nenhum workflow usa âncora, alias nem chave de merge de YAML`: aplica `yamlRefProblems` a **cada** arquivo de `workflowFiles` e exige zero problemas. Hoje: 0 problemas com a exceção do D2 (1 sem ela). O teste **não fixa** contagem. `git diff --name-only` não lista nada em `.github/`.
 4. **AC4 — cada burla reprova (autoteste em memória).** Para cada fonte do grupo **B** da tabela, `yamlRefProblems('ci.yml', <ci.yml real + fonte>)` devolve **pelo menos um** problema, e **todos** os problemas apontam linhas da fonte (número maior que `CI_LINES` e menor ou igual a `CI_LINES` mais o número de linhas da fonte; nenhuma linha real acusada), com `file === 'ci.yml'`.
 5. **AC5 — controles verdes (autoteste em memória).** Para cada fonte do grupo **C**, e para o `ci.yml` real sem acréscimo, zero problemas. Cada controle prova que a regra não é "reprovar tudo": `${{ a && b }}`, cron `*/5`, glob `**` em `path:`, multiplicação, `&&` e `>&2` em `run:`, heredoc.
-6. **AC6 — mensagem útil e curta.** A falha do teste do AC3 (e do autoteste que a exercita) é **uma** asserção cuja mensagem tem, por problema, uma linha `.github/workflows/<arquivo>:<linha>: <linha sem os espaços das pontas, até 120 caracteres>` e depois este texto fixo, letra a letra: `âncora, alias ou chave de merge de YAML não permitidos (AC22, REL-FIX-026). Os guardrails deste arquivo leem o texto do workflow e não resolvem alias: um passo, um job ou um valor repetido por "*nome" ou por "<<: *nome" some da leitura deles. Conserto: escreva o trecho por extenso, sem "&nome" (âncora), sem "*nome" (alias) e sem "<<:" (chave de merge). Se a linha é só texto (comentário, name:, with:, run:), reescreva para que "&" ou "*" não venha logo depois de ": ", de "- ", de "[", de "{", de "," nem no começo da linha.` Teste (por `assert.throws` sobre o mesmo caminho) com A1, A2, A3, A22 e A37: a mensagem contém `.github/workflows/ci.yml:<N+1>: ` (N = `CI_LINES`; para A22, `<N+2>`, a linha de continuação, e **não** `<N+1>`), `Conserto: escreva o trecho por extenso` e `sem "<<:" (chave de merge)`; **não** contém `actions/checkout@`; e, para A37 (linha de 134 caracteres), **não** contém o fim da linha (`overwrite: true } }`). Prende o número contado a partir de 1.
-7. **AC7 — falsos positivos fixados (D4).** Para cada fonte do grupo **FP** (FP2 `&& echo ok` abrindo a linha; FP3 `*.log` abrindo a linha; FP4 `echo "status: *ok*"`; FP5 comentário `# passo: &antigo`; FP6 `echo a, *b`), `yamlRefProblems` devolve um problema. É o custo aceito de não pular `run:` nem comentário (hoje 0 linhas assim); o teste existe para que pular `run:` ou comentário no futuro seja **decisão escrita**, e não efeito colateral (mutantes X14 a X16).
+6. **AC6 — mensagem útil e curta.** A falha do teste do AC3 (e do autoteste que a exercita) é **uma** asserção cuja mensagem tem, por problema, uma linha `.github/workflows/<arquivo>:<linha>: <linha sem os espaços das pontas, até 120 caracteres>` e depois este texto fixo, letra a letra: `âncora, alias ou chave de merge de YAML não permitidos (AC22, REL-FIX-026). Os guardrails deste arquivo leem o texto do workflow e não resolvem alias: um passo, um job ou um valor repetido por "*nome" ou por "<<: *nome" some da leitura deles. Conserto: escreva o trecho por extenso, sem "&nome" (âncora), sem "*nome" (alias) e sem "<<:" (chave de merge). Se a linha é só texto (comentário, name:, with:, run:), reescreva para que "&" ou "*" não venha logo depois de ": ", de "- ", de "[", de "{", de "," nem no começo da linha, e sem "&)" em lugar nenhum. Este repositório não usa âncora nem alias nos workflows, mesmo sendo recurso do GitHub: para usar, abra uma story que crie a exceção.` Teste (por `assert.throws` sobre o mesmo caminho) com A1, A2, A3, A22 e A37: a mensagem contém `.github/workflows/ci.yml:<N+1>: ` (N = `CI_LINES`; para A22, `<N+2>`, a linha de continuação, e **não** `<N+1>`), `Conserto: escreva o trecho por extenso`, `sem "<<:" (chave de merge)` e `abra uma story que crie a exceção`; **não** contém `actions/checkout@`; e, para A37 (linha de 134 caracteres), **não** contém o fim da linha (`overwrite: true } }`). Prende o número contado a partir de 1.
+7. **AC7 — falsos positivos fixados (D4).** Para cada fonte do grupo **FP** (FP2 `&& echo ok` abrindo a linha; FP3 `*.log` abrindo a linha; FP4 `echo "status: *ok*"`; FP5 comentário `# passo: &antigo`; FP6 `echo a, *b`; FP7 `echo "${dir}:*.log"`, custo da posição `}:` da D1), `yamlRefProblems` devolve um problema. É o custo aceito de não pular `run:` nem comentário (hoje 0 linhas assim); o teste existe para que pular `run:` ou comentário no futuro seja **decisão escrita**, e não efeito colateral (mutantes X14 a X16).
 8. **AC8 — nada existente afrouxado.** O teste `AC22` de `:85-92` fica **idêntico byte a byte**; `usesProblems`, `USES_FORM`, `USES_FIX`, `USES_SOURCES` e o teste do AC3 da B-51 também (`git diff` das linhas `:883-1065` contra a base: só acréscimos depois delas). Nenhum teste removido, pulado (`skip`, `todo`) nem enfraquecido; o `@dev` registra antes e depois: testes executados (hoje **138**), chamadas `test(` (hoje **39**) e ocorrências de `assert.` (hoje **150**, em 147 linhas), e os números depois só podem crescer. Nenhum workflow editado.
-9. **AC9 — comentário de limites (só comentário).** No item (ii) (`:606`), trocar "o regex não lê âncoras e aliases do YAML (`&x`, `*x`, `<<:`)" por uma frase que diga que, **depois da `REL-FIX-026`**, o teste do AC22 (`yamlRefProblems`) reprova âncora, alias e chave de merge **em qualquer lugar**, e que o que ainda não é lido é o que o item (ix) disser. Na última frase do item (vii) (`:640`, "com alias do passo inteiro, nada mais é preciso"), dizer que o alias do passo inteiro agora reprova no item (ix). Item novo (ix), na linguagem dos anteriores: o que o teste lê (posição de nó de YAML em **toda** linha, inclusive comentário de linha inteira e corpo de `run:`, `path:` e fluxo; CR, U+0085, U+2028 e U+2029 no meio da linha contam como começo de linha); a exceção única do `*)` e por que é segura; o falso positivo aceito (texto em `run:`, `name:`, `with:` ou comentário que caia numa posição de nó; falha alto); o que **não** é lido: anchor depois de tag local (`!nome &a`, inerte sem alias, e o alias reprova sozinho), qualquer YAML fora de `.github/workflows/*.yml` e `.yaml` (`.github/actions/`, subpasta de workflows, `dependabot.yml`, ruleset), e se o GitHub aceita `<<` (a documentação que li só trata de âncora e alias); a defesa de fundo é `permissions` sem escrita e a revisão do PR.
+9. **AC9 — comentário de limites (só comentário).** No item (ii) (`:606`), trocar "o regex não lê âncoras e aliases do YAML (`&x`, `*x`, `<<:`)" por uma frase que diga que, **depois da `REL-FIX-026`**, o teste do AC22 (`yamlRefProblems`) reprova âncora, alias e chave de merge **em qualquer lugar**, e que o que ainda não é lido é o que o item (ix) disser. Na última frase do item (vii) (`:640`, "com alias do passo inteiro, nada mais é preciso"), dizer que o alias do passo inteiro agora reprova no item (ix). Item novo (ix), na linguagem dos anteriores: o que o teste lê (posição de nó de YAML em **toda** linha, inclusive comentário de linha inteira e corpo de `run:`, `path:` e fluxo; CR, U+0085, U+2028 e U+2029 no meio da linha contam como começo de linha; espaços Unicode como NBSP contam como caractere de nome; `:` colado depois de aspas, `]` ou `}` conta como posição); a exceção única do `*)` e por que é segura (a cláusula `&)`); o falso positivo aceito (texto em `run:`, `name:`, `with:` ou comentário que caia numa posição de nó; falha alto); o que **não** é lido: âncora depois de tag local ou não específica (`!nome &a`, `! &a`, `!e!t &a`; inerte sem alias, e todo alias reprova sozinho; o nome `)` é pego pela cláusula `&)`; o `yaml` 2.9.0 lê até `if: !cancelled() && x` sem aspas como tag e âncora de nome `&`, também inerte), qualquer YAML fora de `.github/workflows/*.yml` e `.yaml` (`.github/actions/`, subpasta de workflows, `dependabot.yml`, ruleset), e se o GitHub aceita `<<` (a documentação que li só trata de âncora e alias); a defesa de fundo é `permissions` sem escrita e a revisão do PR.
 10. **AC10 — gate de saída.** Em `web/`: `node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --test tests/unit/guardrails/ci-workflows.test.ts` verde (138 de hoje mais os novos) e `tests/unit/guardrails/guardrails-sem-import.test.ts` verde. Da raiz: `npm run lint`, `npm run typecheck` e `npm test` verdes, com "Piso de cobertura: OK." (o arquivo de guardrails não conta para a cobertura, cabeçalho `:1-2`).
 11. **AC11 — escopo do diff.** `git diff --name-only` contra a base lista só `web/tests/unit/guardrails/ci-workflows.test.ts`, esta story e o gate do `@qa`. Nada em `.github/`, `web/src/`, `supabase/`, `docs/plano-conclusao-2026-12.md`, `docs/STATUS.md`, `.aiox-core/`.
 12. **AC12 — CI e fecho (orquestrador).** CI do PR verde nos 9 checks obrigatórios (`REQUIRED_CHECKS`, `ci-workflows.test.ts:18-28`). O orquestrador registra no Change Log o run do PR e o do `main`, anota no gate da `REL-FIX-016` o fechamento da burla **A9** do TEST-RF16-01 (com a B-51 já mesclada, o TEST-RF16-01 fica fechado, restando só a B-70), atualiza a linha B-52 do plano e aplica "Texto proposto para o plano".
@@ -194,7 +197,7 @@ Constantes (as da B-51, `ci-workflows.test.ts:922-929`, mais as novas): `SHA`, `
 
 ### Fontes sintéticas (texto exato; cada string é uma linha do arquivo)
 
-Grupo **B** (burla: tem de reprovar), **FP** (falso positivo fixado: tem de reprovar), **C** (controle: tem de passar). **As 71 passam hoje, 138/138**, cada uma acrescentada ao fim do `ci.yml` de uma cópia (`sm-b52/harness2-saida.txt`): nenhum guardrail de hoje as vê. `\r`, `\t`, ` ` e `\u0085` são escapes do TypeScript dentro de **um único elemento**: o caractere fica no meio da linha e o `split('\n')` do detector não o separa, que é o ponto da burla. Quando a fonte é um passo `A9`, `Q1`, `FH` etc. da tabela de reprodução, o equivalente em memória é A1 + A2 (sem precisar de dois jobs, porque a regra é por linha).
+Grupo **B** (burla: tem de reprovar), **FP** (falso positivo fixado: tem de reprovar), **C** (controle: tem de passar). **As 71 passam hoje, 138/138**, cada uma acrescentada ao fim do `ci.yml` de uma cópia (`sm-b52/harness2-saida.txt`): nenhum guardrail de hoje as vê. `\r`, `\t`, `\u2028` e `\u0085` são escapes do TypeScript dentro de **um único elemento**: o caractere fica no meio da linha e o `split('\n')` do detector não o separa, que é o ponto da burla. Quando a fonte é um passo `A9`, `Q1`, `FH` etc. da tabela de reprodução, o equivalente em memória é A1 + A2 (sem precisar de dois jobs, porque a regra é por linha).
 
 ```ts
 // [id, grupo, linhas]
@@ -221,7 +224,7 @@ Grupo **B** (burla: tem de reprovar), **FP** (falso positivo fixado: tem de repr
   ['A17', 'B', ['      - *k : x']],
   ['A18', 'B', ['        *k : x']],
   ['A19', 'B', ['      # nota\r      - *extra']],
-  ['A20', 'B', ['      # nota       - *extra']],
+  ['A20', 'B', ['      # nota\u2028      - *extra']],
   ['A21', 'B', ['      # nota\u0085      - *extra']],
   ['A19b','B', ['      # nota\r        *k : x']],
   ['A20b','B', ['      # nota\u2028        *k : x']],
@@ -263,7 +266,20 @@ Grupo **B** (burla: tem de reprovar), **FP** (falso positivo fixado: tem de repr
   ['C18', 'C', ['        run: echo "a" && echo "b"']],
   ['C20', 'C', ['          echo a- *b']],
   ['C19', 'C', ['      - name: Passo << sem dois-pontos']],
-  ['FP1', 'C',  ['            *) echo ok ;;']],  // D2 (a): controle; com D2 (b), a linha de exceção é a exata de ci.yml:550 e FP1 vira B
+  ['FP1', 'C',  ['            *) echo ok ;;']],  // D2 (a), decidida: controle (o nome "FP1" fica por histórico)
+  // Fontes do @po (validação, D1 e D2). "\u00a0", "\u3000" e "\ufeff" são escapes do TypeScript (um caractere cada)
+  ['A39', 'B',  ['      - &\u00a0e', '        name: Extra']],
+  ['A40', 'B',  ['      - *\u00a0e']],
+  ['A41', 'B',  ['        *\u3000k : x']],
+  ['A42', 'B',  ['      - [ *\ufeffa ]']],
+  ['A43', 'B',  ['      - { [k]:*z }']],
+  ['A44', 'B',  ['      - { {k: v}:*z }']],
+  ['A45', 'B',  ['      - ! &)', '        name: Extra']],
+  ['A46', 'B',  ['        env: !x &) { A: b }']],
+  ['A47', 'B',  ['      - !e!t &) x']],
+  ['C22', 'C',  ['      - \u00a0*b']],
+  ['C23', 'C',  ['          echo "${arr[0]}:${b}"']],
+  ['FP7', 'FP', ['          echo "${dir}:*.log"']],
   ['FP2', 'FP', ['            && echo ok']],
   ['FP3', 'FP', ['            *.log']],
   ['FP4', 'FP', ['          echo "status: *ok*"']],
@@ -271,13 +287,15 @@ Grupo **B** (burla: tem de reprovar), **FP** (falso positivo fixado: tem de repr
   ['FP6', 'FP', ['          echo a, *b']],
 ```
 
-Observações: A1 a A3d, A7 e A8, A9 a A12, A16 a A18 e A26 a A32 são formas de posição (bloco, sequência, job, fluxo, chave explícita, chave por alias, tabulação, `---`); A19 a A24 e A25 são as lições Q11, Q17 e Q17b da B-51 e o cabeçalho falso de `run:` (FH2); A30, A31, A32 e A38 provam os nomes de âncora e alias fora do alfabeto (`.x`, `)`, `&x`); A34 a A36 provam que `${{ }}`, aspas e ` #` no meio de uma linha não escondem o alias; A37 é a linha longa do AC6; A33 é o controle de que `${{ }}` depois de uma âncora não a esconde. FP1 é controle **se** a D2 for (a) e vira burla B se for (b).
+Observações: A1 a A3d, A7 e A8, A9 a A12, A16 a A18 e A26 a A32 são formas de posição (bloco, sequência, job, fluxo, chave explícita, chave por alias, tabulação, `---`); A19 a A24 e A25 são as lições Q11, Q17 e Q17b da B-51 e o cabeçalho falso de `run:` (FH2); A30, A31, A32 e A38 provam os nomes de âncora e alias fora do alfabeto (`.x`, `)`, `&x`); A34 a A36 provam que `${{ }}`, aspas e ` #` no meio de uma linha não escondem o alias; A37 é a linha longa do AC6; A33 é o controle de que `${{ }}` depois de uma âncora não a esconde. FP1 é controle (D2 (a), decidida).
+
+**Fontes do `@po` (coluna "hoje" medida: cada uma acrescentada ao fim do `ci.yml` de uma cópia `git archive`, arquivo inteiro, **138/138** em todas; `po-b52/harness-saida.txt`):** A39 a A42, nome de âncora ou alias que começa por espaço Unicode (NBSP, U+3000, U+FEFF): o `yaml` 2.9.0 lê âncora e alias (o PyYAML recusa); a regra do `@sm` não acusa porque o `\s` do JS trata esses caracteres como espaço (mutante X20). A43 e A44, alias depois de `:` colado em chave JSON-like `[k]` ou `{k: v}` em fluxo: o `yaml` 2.9.0 lê o alias (o PyYAML recusa a chave coleção); a regra do `@sm` não acusa (X21). A45 a A47, âncora de nome `)` depois de tag não específica `!`, local `!x` ou com handle `!e!t` (D6): pegas só pela cláusula `&)` (X22). C22: NBSP **não** é separador (o `yaml` e o PyYAML leem o texto ` *b`; mata X24). C23: `}:` seguido de `$` não é problema. FP7: `}:` seguido de `*.log` reprova (custo da D1, hoje 0 linhas). Totais: **83 fontes**, 54 B, 23 C, 6 FP.
 
 ## Mutações e provas obrigatórias
 
 Duas camadas, como na `REL-FIX-016` e na `REL-FIX-025`: (1) **teste permanente em memória** (`@dev`): a tabela (AC4 a AC7); (2) **mutação em cópia de trabalho** (`@qa`): uma por vez, **desfeita** com `git checkout -- .github/workflows/<arquivo>` (`git status` limpo no fim), nunca commitada, para provar que os arquivos reais chegam ao detector.
 
-**A. Em cópia de workflow (o `@qa`):** A1 e A2 (um passo ancorado e o alias) no fim do `ci.yml`; A2 no fim do `deploy-edge-function.yml` (prova que o laço lê os outros arquivos, não só o `ci.yml`); a variante **A9 real** (passo ancorado no job `build` e `- *extra` no fim do `e2e-public`; texto da tabela de reprodução). Têm de derrubar o teste do AC3 com a mensagem do AC6. Um controle verde: C18 no fim do `ci.yml`.
+**A. Em cópia de workflow (o `@qa`):** A1 e A2 (um passo ancorado e o alias) no fim do `ci.yml`; A2 no fim do `deploy-edge-function.yml` (prova que o laço lê os outros arquivos, não só o `ci.yml`); a variante **A9 real** (passo ancorado no job `build` e `- *extra` no fim do `e2e-public`; texto da tabela de reprodução). Têm de derrubar o teste do AC3 com a mensagem do AC6. Mais duas variantes do `@po` (texto em `po-b52/var/`): **A9-nbsp** (A9 com âncora `&\u00a0extra` e alias `- *\u00a0extra`) e **A9-tag-parentese** (passo do `build` aberto por `- ! &)`; no fim do `e2e-public`, `-` numa linha e `*)` na seguinte, com o recuo do conteúdo do passo); hoje as duas passam 138/138 e o `yaml` 2.9.0 lê o segundo upload no `e2e-public`; têm de derrubar o AC3. Um controle verde: C18 no fim do `ci.yml`.
 
 **B. Mutantes do detector (o `@dev` e o `@qa`, um por vez; cada um derruba pelo menos um teste).** Ensaiados pelo `@sm` no protótipo em memória (`sm-b52/mutants.mjs`): todos mortos pelas fontes indicadas.
 
@@ -302,14 +320,21 @@ Duas camadas, como na `REL-FIX-016` e na `REL-FIX-025`: (1) **teste permanente e
 | X17 | número da linha contado a partir de 0 | AC4 (todas as fontes de uma linha) e AC6 (`:<N+1>:`) |
 | X18 | mensagem sem número da linha, sem `Conserto`, sem a frase de `<<:` ou sem aparar a 120 | AC6 |
 | X19 | o laço do AC3 lê só o `ci.yml` | **só a camada A** (com os workflows reais limpos não é matável em memória, como o M18 da B-51) |
+| X20 | nome de âncora ou alias com o `\s` do JS (`[^\s,\[\]{}]`, a versão do `@sm`) | A39, A40, A41, A42 |
+| X21 | `:` colado só depois de aspas (sem `]` e `}`, a versão do `@sm`) | A43, A44, FP7 |
+| X22 | sem a cláusula `&)` | A45, A46, A47 |
+| X23 | sem a exceção do `*)` | `ci.yml:550` real e FP1 |
+| X24 | separador com o `\s` do JS em vez de espaço e tabulação | C22 |
+
+Ensaiados pelo `@po` em memória sobre a regra decidida (`po-b52/bin/mutants.mjs`, `po-b52/mutants-saida.txt`): X1 a X13, X15, X16 e X20 a X24 mortos pelas fontes indicadas (X10 agora também por A41; X9 também por A39 a A42 e FP7). X14 e X17 a X19 dependem da implementação e ficam com o `@dev` e o `@qa`.
 
 ## Tarefas
 
-- [ ] 1. `@po` valida a story e decide D1 a D8.
-- [ ] 2. `@dev` (TDD, AC1): registrar as contagens de antes (AC8); escrever a tabela `YAML_REF_SOURCES` e os testes do AC4 a AC7 contra o esqueleto que não acusa nada; rodar e registrar o vermelho, **sem tocar workflow**.
+- [x] 1. `@po` valida a story e decide D1 a D8 (GO 8/10, 2026-12-07).
+- [ ] 2. `@dev` (TDD, AC1): registrar as contagens de antes (AC8); escrever a tabela `YAML_REF_SOURCES` e os testes do AC4 a AC7 contra o esqueleto que não acusa nada; rodar e registrar o vermelho, **sem tocar workflow**; incluir as 12 fontes do `@po` (A39 a A47, C22, C23, FP7) com os escapes escritos como escape.
 - [ ] 3. `@dev`: implementar `yamlRefProblems` (AC2), `YAML_REF_FIX` e `assertYamlRefs` (AC6) e o teste do AC3 sobre os arquivos reais.
 - [ ] 4. `@dev`: comentário de limites (AC9); comandos do AC10; `git diff --name-only` (AC11); contagens de depois (AC8); File List e Dev Agent Record.
-- [ ] 5. `@qa`: camada A (cópias desfeitas) e mutantes X1 a X19; gate em `docs/qa/gates/REL-FIX-026-*.yml`.
+- [ ] 5. `@qa`: camada A (cópias desfeitas) e mutantes X1 a X24; gate em `docs/qa/gates/REL-FIX-026-*.yml`.
 - [ ] 6. Orquestrador: rebase sobre a B-51 mesclada, PR, CI, fecho no gate da `REL-FIX-016` e no plano (AC12).
 
 ## Riscos
@@ -363,7 +388,7 @@ Duas camadas, como na `REL-FIX-016` e na `REL-FIX-025`: (1) **teste permanente e
 
 Nada em `.github/`, `web/src/`, `supabase/`, `docs/plano-conclusao-2026-12.md` nem `docs/STATUS.md` (o plano e o gate da `REL-FIX-016` são atualizados pelo orquestrador no fecho, AC12).
 
-## Decisões abertas para o `@po`
+## Decisões abertas para o `@po` (propostas do `@sm`; decididas em "Decisões do `@po`")
 
 - **D1 — Abordagem.** *Proposta:* **B** (posição, toda linha, sem recorte e sem pular nada). *Motivo:* é a única que fecha FH2 e Q17 sem ler YAML, reprova 0 ou 1 linha de hoje (a alternativa N reprova 11) e reaproveita a lição da `REL-FIX-025` (falhar fechado com regra única). A (recorte de `run:`) abre FH2 e cria a superfície de pulo que a B-51 tirou; C (lista fechada) cresce a cada `&&`.
 - **D2 — O `*)` de `ci.yml:550`.** *Proposta:* **(a)** exceção estreita, só `*)` abrindo a linha, com o argumento do par âncora/alias (X10, X11, A31, A32 a protegem). *Alternativa (b):* lista fechada de **uma** linha (arquivo + texto exato `*) echo "::error::Alvo local inesperado; abortando."; exit 1 ;;`): mais rígida, mas qualquer mudança no texto dessa mensagem quebra o teste. *Alternativa (c):* trocar a linha por `(*) …` no `ci.yml`: **fora do escopo** (nada em `.github/`).
@@ -374,23 +399,110 @@ Nada em `.github/`, `web/src/`, `supabase/`, `docs/plano-conclusao-2026-12.md` n
 - **D7 — Dependência e ordem.** *Proposta:* mesclar a B-51 primeiro e rebasear esta; a story **não** reescreve nada da B-51. *Motivo:* é a ordem da nota da B-51 e elimina conflito.
 - **D8 — Estimativa.** O plano diz 0,1 d. *Proposta:* manter **0,1 d** (palpite, não medido): uma função, 71 fontes de uma ou duas linhas já escritas aqui e o comentário; os mutantes foram ensaiados. Se o `@po` escolher D2 (b) ou D3 com exceções, passa a 0,15 d.
 
+## Validação do `@po`
+
+Pax (`@po`), 2026-12-07, na cabeça `dfa885f` do worktree `local/b52`. Evidências fora do repositório, em `/tmp/claude-0/s/414586641564/scratchpad/po-b52/`: cópia `tree/` (`git archive HEAD`; `diff -r` contra `.github/` do worktree: igual no fim), `bin/rule.mjs` (regra do `@sm` e regra decidida), `bin/attack.mjs` e `bin/attack.py` (o que o `yaml` 2.9.0, com e sem `merge: true`, e o PyYAML 6.0.3 leem; só nos meus scripts), `bin/cases1.mjs` e `bin/cases2.mjs` (casos do ataque), `bin/real.mjs`, `bin/mutants.mjs`, `bin/harness.py` e as saídas `*-saida.txt`, `cases1-js.txt`, `cases1-py.txt`, `cases2-js.txt`, `cases2-py.txt`, `var-leitura.txt`. Node 22.23.5. A árvore do worktree não foi tocada fora deste arquivo.
+
+### Checklist de 10 pontos (`validate-next-story`)
+
+| # | Ponto | Nota | Comentário |
+|---|---|---|---|
+| 1 | Título claro | 1 | Diz o quê, onde e a origem (B-52, TEST-RF16-01, A9). |
+| 2 | Descrição completa | 1 | Problema em linguagem simples e no código, com linhas conferidas. |
+| 3 | ACs testáveis | 0,5 | Testáveis e com texto exato, mas o desenho central (AC2) tinha três burlas que a tabela não pegava; corrigido nesta validação (D1, D2). |
+| 4 | Escopo (dentro e fora) | 1 | Só o arquivo de teste; fora de escopo explícito (B-70, workflows, outros YAML). |
+| 5 | Dependências | 1 | B-51 não mesclada declarada, com ordem (D7). |
+| 6 | Estimativa | 1 | 0,1 d, declarada como palpite (D8). |
+| 7 | Valor | 1 | Fecha a burla A9 e a classe inteira de alias, low, sem custo hoje. |
+| 8 | Riscos | 0,5 | Bem levantados, mas "Por que a exceção do `*)` é segura" afirmava algo falso (a âncora `&)` não é acusada depois de tag); corrigido. |
+| 9 | Critério de pronto | 1 | AC10 a AC13, contagens antes e depois, mutantes. |
+| 10 | Alinhamento com o plano | 0,5 | Divergências bem listadas; faltava corrigir a B-70 (recorte de `run:` que não existirá) e algumas frases; texto proposto abaixo. |
+| | **Total** | **8/10** | **GO** |
+
+### Conferido por execução (afirmações centrais do `@sm`)
+
+- **A9 passa hoje:** reproduzida na minha cópia, arquivo de guardrails inteiro **138/138**; os três analisadores leem um segundo `actions/upload-artifact@ea165f8d…` no `e2e-public` (`var-leitura.txt`). Linha de base 138/138; 39 chamadas `test(` (contadas sem o `.test(` de regex) e 150 ocorrências de `assert.` em 147 linhas.
+- **Levantamento:** 1174 linhas; 14 com `&`, 14 com `*`, nenhuma com os dois, **0** com `<<`; as 28 linhas e os números de linha da tabela conferem um a um por `grep`; 82 comentários de linha inteira (54, 11, 5, 4, 8), nenhum com `&` ou `*`. A divisão "17 em `run:`, 11 fora" conferi pelas 11 de fora (7 `&&` em `if:`/expressão, 2 `**` em `path: |`, 2 cron).
+- **`ci.yml:550`:** é `*) echo "::error::Alvo local inesperado; abortando."; exit 1 ;;`; a regra por posição sem exceção acusa **só** essa linha nos 5 workflows; com a exceção, 0.
+- **FH2:** não refiz a execução do recorte de `run:` (alternativa A descartada; nada a decidir com ela). A regra decidida acusa a fonte A25 (que é a FH2 em memória).
+- **Protótipo:** a regra do `@sm` decide as 71 fontes como a tabela diz (com FP1 como controle) e dá 0 nos 5 workflows. Nota: `sm-b52/sources.mjs` marca FP1 como `'FP'`, a story como `'C'`; vale a story.
+- **GitHub:** li a cópia salva pelo `@sm` (`sm-b52/docs-gh/reuse-reference.html`, não baixei de novo): a seção "YAML anchors and aliases" existe e diz o que a story diz; a página não tem `<<`.
+
+### Ataque ao desenho (alternativa B), antes de aprovar
+
+Cada caso: uma fonte pequena; anoto o que os analisadores leem e o que a regra acusa (`cases1-*.txt`, `cases2-*.txt`). "Burla" = os analisadores leem um alias que a regra não acusa.
+
+**Burlas reais na regra do `@sm` (todas lidas pelo `yaml` 2.9.0, o pacote do projeto; o PyYAML recusa as três):**
+
+1. **Nome que começa por espaço Unicode** (`&\u00a0e` / `- *\u00a0e`; também U+3000, U+2000, U+1680, U+FEFF, U+2028): o YAML 1.2 só tem espaço e tabulação como espaço em branco, então NBSP é caractere de nome; o `[^\s…]` do JS trata NBSP como espaço e a regra não acusa nem a âncora nem o alias. Em cópia do `ci.yml` (A9-nbsp): 138/138, `yaml` 2.9.0 lê o segundo upload. **Fecho:** nome = qualquer caractere que não seja espaço, tabulação, CR, LF nem `,[]{}` (A39 a A42, X20).
+2. **Âncora `)` depois de tag + alias `*)` isento** (`- ! &)` … `-` / `*)`; também `!x &)`, `!e!t &)`, `*) # nota`, `*) : x`): a D6 deixa a âncora depois de tag sem ler, e a exceção da D2 isenta o alias. Em cópia (A9-tag-parentese): 138/138, `yaml` 2.9.0 lê o segundo upload. **Fecho:** toda linha com `&)` reprova (A45 a A47, X22). A lista fechada de uma linha (D2 (b)) **não** bastaria sozinha: o `yaml` 2.9.0 aceita sem erro a própria linha exata de `ci.yml:550` como chave explícita (`?` numa linha, a linha exata na seguinte) e lê ali um alias.
+3. **`:` colado depois de chave JSON-like `]` ou `}` em fluxo** (`{ [k]:*z }`, `{ {k: v}:*z }`): o `yaml` 2.9.0 lê o alias; a regra só aceitava aspas antes do `:` colado. **Fecho:** `(?<=["'\]}]):` (A43, A44, X21).
+
+**Posições que conferi e a regra já cobre ou que não são alias:** depois de `!!tag`, de `!<…>` e de `!! ` (o `yaml` recusa a tag vazia); `&x !!map`; tabulação depois de `:`/`-`; `? *x`; `- - *x`; `--- *x`; alias como chave `*k : v`; âncora em nó vazio; `%TAG` (o alias depois reprova); `"<<": *x` e `? <<` / `: *x` (o alias reprova); `!!merge <<: *x`; `<<:{…}` colado. **Não são alias** nos dois analisadores (a regra pode passar ou acusar sem risco): `*` logo depois de BOM no começo da linha, depois de `: ` ou de `- ` (os dois leem texto); NBSP ou form feed como separador (texto ou erro); `"t" *x` (erro); continuação de escalar plano `  *x` (texto, a regra acusa: falso positivo aceito, hoje 0). `{ "<<": {…} }` com chave entre aspas **não** faz merge em nenhum dos três, e a regra não acusa: correto. Em bloco, `"k":*x` colado é erro no `yaml` 2.9.0.
+
+**Falsos positivos plausíveis (o que a regra decidida diz):** `if: github.event_name == 'push' && github.ref == …` passa (o `&` não está em posição de nó); `- '**/*.md'` passa; `- **/*.md` e `- *.md` sem aspas reprovam, e os dois analisadores leem alias (erro "alias sem âncora"): correto; `- cron: */5 * * * *` sem aspas reprova, e é erro de leitura: correto; `run: echo *`, `run: echo $((2*3)) a * b`, `name: Build & test`, `- 'v*'` e `- v*`, `${{ !a && b }}`, `branches: [ main, 'release/**' ]`, `with: { path: '**/*.zip', pat: a*b }`: passam. `if: !cancelled() && x` **sem** `${{ }}`: passa na regra, e o `yaml` 2.9.0 lê tag `!cancelled()` e âncora de nome `&`, com valor `x` (inerte; é o erro clássico de esquecer `${{ }}`, que a regra não pretende pegar). Custo novo da D1: `echo "${dir}:*.log"` reprova (FP7; hoje 0 linhas com `]:` ou `}:` seguidos de `&`/`*`).
+
+**Regra decidida contra o material:** 0 nos 5 workflows; as 83 fontes como a tabela diz; X1 a X13, X15, X16 e X20 a X24 mortos (`mutants-saida.txt`). As 12 fontes novas passam hoje, 138/138, na cópia (`harness-saida.txt`).
+
+### Divergências achadas (corrigidas na story)
+
+1. Três burlas na regra (acima); protótipo, AC2, AC6, AC7, AC9, tabela e mutantes ajustados.
+2. O argumento de segurança da D2 era falso (acima).
+3. O protótipo da story tinha U+2028 e U+2029 **literais** dentro do `String.raw` (e a fonte A20 também); trocados por escape, para o `@dev` não copiar caractere invisível. Vale também para as fontes novas.
+4. A mensagem do AC6 não dizia o caminho de exceção (D3); acrescentado.
+
+## Decisões do `@po`
+
+- **D1 — Abordagem: B (posição, em toda linha, sem recorte e sem pular nada), com três correções:** nome de âncora ou alias sem o `\s` do JS; `:` colado também depois de `]` e `}`; a cláusula `&)` da D2. *Motivo:* é a única que fecha FH2 e Q17 sem ler YAML; as correções fecham as três burlas achadas no ataque, e cada uma é um caractere de classe ou uma condição a mais, sem lista de exceções.
+- **D2 — `ci.yml:550`: exceção (a) do `@sm` (`*)` que abre a linha, seguido de espaço ou fim) mais "toda linha com `&)` reprova".** *Motivo:* (a) sozinha deixava burla (âncora `&)` depois de tag); (b) sozinha também deixava o `yaml` 2.9.0 ler um alias na linha exata em posição de chave explícita; com a cláusula `&)`, nenhuma âncora de nome `)` existe num arquivo aprovado e qualquer `*)` seria alias sem âncora. (a) com a cláusula também deixa um `case … *)` novo em `run:` passar sem editar o teste. FP1 fica controle.
+- **D3 — Proibir o recurso, sem exceção por tipo (nem `env:`), valendo já.** É política do repositório, e o padrão até o dono responder (pergunta abaixo) é proibir. *Motivo:* os guardrails leem texto; liberar qualquer tipo reabriria A9 e R2. Custo hoje zero (0 âncoras). A mensagem diz o motivo e o caminho ("abra uma story que crie a exceção"). A story não fica bloqueada pela pergunta.
+- **D4 — Nenhuma linha pulada, nem comentário.** *Motivo:* coerência com a decisão da iteração 2 da B-51 (a lição: o pulo de comentário foi a única superfície que sobrou, e caiu); A19 a A24 e X15, X16. FP5 fica fixado (hoje 0 comentários com `&` ou `*`).
+- **D5 — Chave de merge incluída, inclusive `<<: { … }` sem alias (A3b).** *Motivo:* o `yaml` com `merge: true` e o PyYAML fazem merge de mapa escrito, e a documentação lida não fala de `<<`; reprovar é barato. `"<<"` entre aspas não faz merge em nenhum dos três e fica sem regra.
+- **D6 — Âncora depois de tag local ou não específica (`!x &a`, `! &a`, `!e!t &a`) não é lida, exceto o nome `)` (cláusula `&)`).** *Motivo:* âncora sozinha é inerte; todo alias é acusado por posição; ler `!x` como tag traz falso positivo nos `${{ !cancelled() && … }}` reais (X1). Declarado no item (ix).
+- **D7 — A B-51 é mesclada primeiro; esta story é rebaseada depois e não reescreve nada da B-51.** *Motivo:* mesmo arquivo; reaproveita `withUsesSource` e `CI_LINES`.
+- **D8 — 0,1 d mantido (palpite, não medido).** *Motivo:* as 83 fontes e o protótipo já estão escritos na story; o trabalho é transcrever, implementar uma função e o comentário. Se passar de 0,15 d, o `@dev` registra.
+
+### O que o `@po` não conferiu
+
+- O que o GitHub Actions aceita além da página lida (merge, tags, tabulação, nomes com espaço Unicode ou `)`, CR no meio da linha) e qual analisador ele usa. As três burlas foram lidas pelo `yaml` 2.9.0, não pelo Actions; a regra não depende da resposta.
+- Analisadores YAML 1.2 diferentes do `yaml` 2.9.0.
+- `npm run lint`, `typecheck` e `test` (nenhum código mudou nesta etapa); a execução foi só do arquivo de guardrails, na cópia.
+- A divisão "17 linhas em `run:`" e "34 barras invertidas todas em `run:`" (conferi só os totais: 28 linhas com `&`/`*`; 34 linhas com `\`, nenhuma em comentário).
+- Arquivo em CRLF (como o `@sm`).
+
+## Pendências registradas
+
+- **Sem linha nova no plano (nenhuma B-71).** Os limites que sobram (âncora inerte depois de tag local, aceitação pelo Actions, YAML fora de `.github/workflows/`) são declarados no item (ix) e não abrem burla conhecida.
+- **B-70:** a frase que previa reaproveitar o recorte de `run:` da B-52 muda (texto abaixo).
+- **Pergunta ao dono (D3):** o padrão "proibir" vale até ele responder.
+
+## Perguntas para o dono
+
+1. **Atalho de repetição nos workflows.** Os arquivos que rodam os testes e a publicação do site (os "workflows") aceitam um atalho para não escrever o mesmo trecho duas vezes: dá-se um nome a um trecho e depois se escreve só o nome. O GitHub diz que isso é permitido. O problema é que as nossas checagens automáticas leem o arquivo como texto e não enxergam o que o atalho repete; por isso alguém poderia esconder um passo indesejado (por exemplo, publicar arquivos de teste num repositório público) sem nenhum alarme. Hoje nenhum workflow usa o atalho. **Decidi proibir** e fazer o teste explicar como escrever por extenso. Você concorda com a proibição? Se um dia quisermos o atalho para encurtar os arquivos, isso vira uma tarefa própria, com uma checagem nova que entenda o atalho. Até você responder, vale a proibição.
+
 ## Texto proposto para o plano
 
-Para o orquestrador aplicar em `docs/plano-conclusao-2026-12.md`. Esta story não edita o plano.
+Para o orquestrador aplicar em `docs/plano-conclusao-2026-12.md` no fecho (AC12). Esta story não edita o plano.
 
-**Correções na linha B-52 (texto atual → texto corrigido):**
+**Linha B-52 (texto atual → texto corrigido):**
 
-- "fora de comentário e de bloco `run:` (hoje, 0 ocorrências)" → "em toda linha, sem pular comentário de linha inteira nem corpo de `run:`, onde um nó de YAML começa (começo da linha, depois de `- `, `? `, `: `, `[`, `{`, `,` ou tag; hoje 0 ocorrências de âncora, alias e chave de merge; `&`/`*` soltos em `run:`, `if:`, `path:` e cron, 28 linhas, não contam; exceção única do `*)` de `ci.yml:550`, D2)".
-- "(68/68 em `f4cde44`)" → "(68/68 em `f4cde44`; reconferido na `REL-FIX-026`, 2026-12-07, em `dd963c1`: 138/138)".
-- "aceitação de âncora pelo GitHub Actions não conferida" → "âncora e alias são documentados como suportados em workflows (`docs.github.com`, 'Reusing workflow configurations', lido em 2026-12-07, inclusive repetir um job inteiro); chave de merge, tag e demais grafias não conferidas" e "risco de regressão deliberada, low" → "uso legítimo futuro possível, a mensagem manda escrever por extenso (D3)".
-- Coluna "Depende": "B-33 (mesmo arquivo)" → "B-33, B-51 (mesmo arquivo; reaproveita `withUsesSource` e `CI_LINES`)".
-- Acrescentar ao fim do critério: "A9, Q17/Q17b com alias e merge, FH2 (cabeçalho falso de `run:`), alias de sequência, de job e de escalar de `run:` reprovam; nenhum recorte de `run:` é criado".
+- "nenhuma âncora (`&nome`) nem alias (`*nome`) de YAML em `.github/workflows/*.yml`, fora de comentário e de bloco `run:` (hoje, 0 ocorrências)" → "nenhuma âncora (`&nome`), alias (`*nome`) nem chave de merge (`<<:`) de YAML em `.github/workflows/*.yml`, lida por posição de nó de YAML em toda linha, sem pular comentário nem corpo de `run:` (hoje, 0 de YAML; o caractere `&` ou `*` aparece em 28 linhas, que não contam; exceção única: o `*)` de `case` em `ci.yml:550`, segura porque toda linha com `&)` reprova)".
+- "(68/68 em `f4cde44`)" → "(68/68 em `f4cde44`; 138/138 em `dd963c1`, reconferido pelo `@sm` e pelo `@po` na `REL-FIX-026`, 2026-12-07)".
+- "Nenhum workflow usa âncora hoje (risco de regressão deliberada, low); aceitação de âncora pelo GitHub Actions não conferida" → "Nenhum workflow usa âncora hoje (risco de regressão deliberada ou de uso legítimo futuro, low); âncora e alias são documentados pelo GitHub como suportados em workflows ('Reusing workflow configurations', lido em 2026-12-07); chave de merge e demais grafias não conferidas; a proibição é política do repositório (D3 da `REL-FIX-026`, pergunta ao dono registrada)".
+- Coluna "Depende": "B-33 (mesmo arquivo)" → "B-33, B-51 (mesmo arquivo)".
+- Critério: "(`&&`, `*.json` e globs em `run:` e `path:` não contam)" → "(`&&`, `>&2`, globs em `run:` e `path:`, cron entre aspas e o `*)` de `case` não contam; não há `*.json` nos workflows de hoje)"; e acrescentar antes de "mutações anteriores": "A9 e as variantes da `REL-FIX-026` (merge, alias de sequência, de job e de escalar de `run:`, linha que parece comentário, cabeçalho falso de `run:`, nome com espaço Unicode, `:` colado depois de `]` ou `}`, âncora `)` depois de tag) reprovam; nenhum recorte de `run:` é criado;".
 - Coluna "Est.": fica 0,1 d.
 
-**Nota para a B-70** (acrescentar ao fim do texto da B-70): "A `REL-FIX-026` **não** cria o recorte de `run:` que esta linha previa (um cabeçalho `run: |` pode estar dentro de texto entre aspas e esconder âncora e alias, FH2); o desenho da B-70 tem de ser por posição, em toda linha, e tratar as 34 barras invertidas de `run:` de hoje por outro meio."
+**Linha B-70** (texto de `closure_proposals.b_70` do gate da `REL-FIX-025`, ainda não aplicado; corrigir antes de aplicar, ou na linha, se já aplicada):
+
+- "(1) recusar barra invertida fora de `run:`, reutilizando o recorte de `run:` criado pela B-52, sem pular comentário de linha inteira que tenha barra invertida (TEST-RF25-01 da `REL-FIX-025`)" → "(1) recusar a chave escrita com escape **sem** recorte de `run:`: a B-52 não cria recorte, porque um cabeçalho `run: |` dentro de texto entre aspas esconde as linhas seguintes (FH2 da `REL-FIX-026`); o desenho, decidido na story da B-70, vale para toda linha, sem pular comentário (por exemplo, barra invertida em posição de chave de YAML), sem falso positivo nas 34 linhas com `\` dos workflows de hoje".
+- Coluna "Depende": "B-51; B-52 só para a parte (1)" → "B-51".
+
+**Nenhuma linha B-71.**
 
 ## Change Log
 
 | Data | Versão | Descrição | Autor |
 |---|---|---|---|
 | 2026-12-07 | 0.1 | Story criada a partir do item B-52 do plano e do TEST-RF16-01, em cima da `local/b51` (`dd963c1`). Medidos: 28 linhas com `&` ou `*` nos 5 workflows (0 de YAML), A9 e 17 variantes passando 138/138, 71 fontes sintéticas, 19 mutantes. Status Draft. | `@sm` |
+| 2026-12-07 | 0.2.0 | Validated GO (8/10) — Status: Draft → Ready. Ataque ao desenho: três burlas na regra do `@sm` (nome com espaço Unicode, âncora `)` depois de tag com o `*)` isento, `:` colado depois de `]`/`}`) fechadas na D1 e na D2; 12 fontes novas (83 no total), mutantes X20 a X24; D1 a D8 decididas; pergunta ao dono (D3); texto proposto para o plano (B-52 e B-70, sem B-71). | `@po` |

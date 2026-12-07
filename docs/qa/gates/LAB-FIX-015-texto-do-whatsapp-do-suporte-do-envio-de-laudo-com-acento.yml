@@ -1,0 +1,286 @@
+schema: 1
+storyId: LAB-FIX-015
+story: 'LAB-FIX-015'
+title: 'Texto pronto do WhatsApp do botão "Falar com suporte" do envio de laudo com acento, "Olá" e "Não" (item B-64)'
+verdict: PASS
+gate: PASS
+scope: technical
+iteration: 1
+status_reason: >-
+  PASS, com uma condição aberta (COND-LF15-01, CI do PR) e uma não bloqueante (COND-LF15-02, conferência em
+  navegador e no WhatsApp com o dono). O diff contra 4bee403 tem só a story, LaudoUploader.tsx e o guardrail novo;
+  em web/src, 1 linha removida e 1 acrescentada (a :41), mesma largura (126 caracteres), só duas posições diferentes:
+  U+0061 por U+00E1 (LATIN SMALL LETTER A WITH ACUTE) e U+0061 por U+00E3 (LATIN SMALL LETTER A WITH TILDE), linha
+  em NFC. Extração independente do @qa por AST: texto decodificado igual, por igualdade, ao esperado; domínio,
+  caminho (número) e cabeça do template iguais aos da base e ao phone de WhatsAppFloat.tsx; link com %C3%A1 e %C3%A3,
+  sem a%CC%81 nem a%CC%83. Vermelho (2 de 5 casos, AC1 e AC4) com o componente de 07fd286 e verde (5 de 5) na
+  cabeça. 26 mutantes do @qa: os 7 obrigatórios mortos; 19 próprios, 13 mortos, 1 limite declarado (número trocado
+  nos dois arquivos, D6), 2 controles equivalentes e 3 vivos por lacuna de teste (sombra de SUPPORT_HREF por
+  desestruturação ou parâmetro e let reatribuída: TEST-LF15-01, low, proposta B-77). Nenhuma saída de falha imprime
+  o número. lint 0, typecheck 0, npm test 1623/1623 com "Piso de cobertura: OK.", check:migrations PASS.
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-07T16:07:20Z'
+base: 4bee403
+head: 9b452a4
+branch: 'local/b64 (worktree wt-b64, sobre o main 07fd286; sem push, sem PR)'
+commits_reviewed: >-
+  436faa5 (guardrail novo, só o arquivo de teste), e60712d (correção, só LaudoUploader.tsx), 9b452a4 (story do @dev,
+  só a story). Sobre 4bee403 (validação do @po, GO 9/10) e f230391 (Draft). Nenhum commit de teste do @qa.
+story_status_transition: >-
+  [AUTO-DECISION] Status não alterado (Ready for Review): a missão limita o @qa, na story, à seção QA Results. Nenhum
+  AC, escopo, título ou checkbox editado. O orquestrador põe Done depois do merge.
+
+environment:
+  node: 'v22.23.5 local; Python 3 (unicodedata, sem dependência externa); PyYAML 6.0.3 (validação deste gate); web/node_modules do worktree por link simbólico, não alterado.'
+  comando_isolado: 'De web/ da cópia: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --test --test-reporter=tap tests/unit/guardrails/suporte-whatsapp-com-acento.test.ts tests/unit/guardrails/guardrails-sem-import.test.ts'
+  harness: >-
+    Scripts próprios do @qa, escritos do zero (mutar.py, mutar2.py e proto.mjs do @dev e do @po não usados). Cópia
+    git archive HEAD em qa-b64/copia (fora do repositório). qa-b64/mutar.py troca um trecho que tem de aparecer uma
+    vez só, roda o teste novo, restaura componente, WhatsAppFloat.tsx e teste depois de cada mutante (conferido por
+    igualdade de conteúdo e por cmp com o worktree no fim) e mascara o número em todo log gravado. O worktree nunca
+    recebeu mutação.
+  evidencias: >-
+    /tmp/claude-0/s/414586641564/scratchpad/qa-b64/ (rascunho da sessão; não versionado): diffcheck.py e
+    diffcheck.out (pontos de código do diff), link.mjs e link.out (extração por AST e montagem do link), pii.sh e
+    pii.out (busca do número lido do código, só contagens), vermelho.out e verde.out, mutar.py, mutantes.out,
+    mutantes-vivos.out e mut/*.log (número mascarado), chars.py e chars.out, gate-lint.out, gate-typecheck.out,
+    gate-npm-test.out, gate-migrations.out, gate-status.out, commit-msgs.txt. Nenhum desses arquivos tem o número
+    (pii.sh: 0 ocorrências).
+
+diff_scope:
+  arquivos: >-
+    git diff --name-only 4bee403..HEAD: a story, web/src/components/lab/LaudoUploader.tsx e
+    web/tests/unit/guardrails/suporte-whatsapp-com-acento.test.ts (mais este gate, no commit do @qa). git diff --stat
+    07fd286..HEAD -- web supabase .github: só os dois arquivos de web/ (2 +1/-1 e 207 +207/-0). Cada commit do @dev
+    toca um arquivo só (git show --name-only). git diff --diff-filter=M 4bee403..HEAD -- web/tests: vazio (nenhum
+    teste existente editado).
+  componente: >-
+    git diff -U0 4bee403..HEAD -- web/src: um hunk, @@ -41 +41 @@, 1 removida e 1 acrescentada; :40 e :42 intactas.
+    Por Python (diffcheck.out): as duas linhas têm 126 caracteres e diferem só nas posições 5 (0x61 → 0xE1) e 85
+    (0x61 → 0xE3); a linha nova é NFC e seus únicos caracteres fora do ASCII são U+00E1 e U+00E3.
+  teste: >-
+    Arquivo novo de 207 linhas; cabeçalho de quatro linhas dos guardrails nas linhas 1 a 4; imports só node:assert,
+    node:fs, node:path, node:test e typescript. guardrails-sem-import.test.ts 3/3 com o arquivo novo (verde.out).
+  story: 'Status, caixas T1 a T7, Dev Agent Record, File List e Change Log 0.3. ACs, escopo e título intactos.'
+
+link:
+  metodo: >-
+    qa-b64/link.mjs, independente do teste do @dev: acha SUPPORT_HREF por AST (typescript), pega a cabeça, o literal e
+    a cauda do template, aplica a função realmente chamada no código e monta o link; faz o mesmo no componente de
+    07fd286; lê o phone de WhatsAppFloat.tsx. Compara por igualdade e imprime só booleanos e o trecho codificado.
+  resultado: >-
+    callee encodeURIComponent; texto decodificado === "Olá! Tive uma falha ao processar um laudo no Lab Evolution e
+    preciso de suporte. Não enviarei dados do paciente por aqui." (true); protocolo https:, host wa.me, igual ao da
+    base; caminho (número) igual ao da base e igual a "/" + phone de WhatsAppFloat.tsx; único parâmetro text; cabeça
+    do template idêntica à da base. Trecho codificado:
+    Ol%C3%A1!%20Tive%20uma%20falha%20ao%20processar%20um%20laudo%20no%20Lab%20Evolution%20e%20preciso%20de%20suporte.%20N%C3%A3o%20enviarei%20dados%20do%20paciente%20por%20aqui.
+    (%C3%A1 e %C3%A3 presentes; a%CC%81 e a%CC%83 ausentes). Texto da base decodificado: "Ola! ... Nao enviarei ...".
+
+pii:
+  numero: >-
+    qa-b64/pii.sh lê o número do código (13 dígitos) e procura o valor completo e sem o DDI: 0 ocorrências no teste
+    novo, na story, nas mensagens dos três commits, na saída do npm test, em vermelho.out e verde.out e neste gate
+    (conferido antes do commit). Nenhuma evidência do @qa contém o número.
+  mensagens_de_falha: >-
+    Provocado em cópia: M8 (um dígito trocado só no componente) faz o AC3 falhar com "número de
+    src/components/lab/LaudoUploader.tsx diferente do de src/components/marketing/WhatsAppFloat.tsx: atualizar os dois
+    (e conferir Footer e HeroSection)" e "false !== true"; nenhum valor de número no log. Nas 26 execuções de
+    mutantes, a busca pelo número original e pelo número mutado na saída bruta deu falso em todas
+    (mut/resultado.json, campo numero_na_saida). As asserções do AC3 e do formato de phone são booleanas; o AC1
+    imprime só o texto, que não tem dado pessoal.
+
+red_green:
+  vermelho: >-
+    Teste da cabeça com o componente de 07fd286 (idêntico ao de 4bee403, cmp) na cópia: 8 testes (5 novos + 3 de
+    guardrails-sem-import), 6 passam, 2 falham: AC1 e AC4. AC2, AC3 e AC6 passam, como a T2 previa (vermelho.out).
+  verde: 'Componente da cabeça: 8/8 (verde.out). Componente da cópia restaurado e igual ao do worktree (cmp).'
+
+mutations:
+  resumo: >-
+    26 mutantes rodados pelo @qa, um de cada vez, em cópia: 7 obrigatórios da D4 (todos mortos) e 19 próprios (13
+    mortos, 6 vivos: Q06 limite declarado, Q18 e Q19 controles equivalentes, Q15, Q16 e Q17 lacuna → TEST-LF15-01).
+    20 mortos de 26; nenhum vivo sem classificação.
+  obrigatorios: >-
+    M1 só "Olá" acentuado (AC1, AC4); M2 só "Não" acentuado (AC1, AC4); M3 "Olá" com a + U+0301 (AC1, AC4); M5 ponto
+    final removido (AC1, AC4); M8 um dígito do número trocado em :40 (só AC3); M9 domínio api.whatsapp.com (AC1, AC2,
+    AC3, AC4); M10 encodeURIComponent removido, texto cru no trecho (AC1, AC2, AC3, AC4). Bate com o Dev Agent Record
+    caso a caso.
+  proprios_mortos: >-
+    Q01 acento combinante nas duas palavras (AC1, AC4); Q02 só "Não" com a + U+0303 (AC1, AC4; é a M4 opcional); Q03
+    "olá" minúsculo (AC1, AC4); Q04 espaço duplo em "uma  falha" (AC1, AC4); Q05 ponto final trocado por
+    exclamação (AC1, AC4); Q07 encodeURIComponent trocado por encodeURI (AC1, AC2, AC3, AC4; o link sairia igual
+    para este texto, que não tem caractere reservado, mas o AC2 (c) prende a função pelo nome); Q08 segunda
+    constante SUPPORT_HREF com o texto antigo dentro do componente, sombreando a primeira (AC1 a AC4, AC2 (a)); Q09
+    href do botão com outro valor (template com "Ola") no lugar da constante (AC2, AC4; AC2 (e) conta 0 usos); Q10
+    teste lendo WhatsAppFloat.tsx no lugar do componente (AC1 a AC4); Q11 teste lendo caminho inexistente (o arquivo
+    inteiro falha com ENOENT); Q12 espaço sem quebra U+00A0 depois de "Olá!" (AC1, AC4); Q13 U+200B dentro de "Lab
+    Evolution" (AC1, AC4); Q14 cauda do template não vazia, "&x=1" (AC2, AC4).
+  limite_declarado:
+    Q06: >-
+      Número trocado igualmente em LaudoUploader.tsx e WhatsAppFloat.tsx: vivo, como previsto. Limite declarado em
+      três lugares: AC3 da story ("trocar o número nos dois arquivos ao mesmo tempo passa neste teste"), "Não morre
+      por desenho" da seção de mutantes e D6 do @po; e no cabeçalho do próprio teste (linhas 9 a 12). Contra isso, o
+      @qa conferiu o diff (diff_scope.componente: :40 intacta) e a igualdade com a base (link.resultado).
+  equivalentes:
+    Q18: 'Controle: o mesmo literal em aspas duplas. Mesmo valor de string; vivo como esperado; confirma que o harness não marca morte falsa.'
+    Q19: 'Controle: parâmetro SUPPORT_HREF numa função interna que não envolve o <a>; o href continua resolvendo para a constante de módulo. Equivalente; vivo.'
+  proprios_vivos: >-
+    Q15: const trocado por let e uma função de módulo chamada depois da declaração reatribui SUPPORT_HREF para um
+    link com "Ola"; Q16: const { SUPPORT_HREF } = { SUPPORT_HREF: link com "Ola" } no início do corpo de
+    LaudoUploader, sombreando a constante no <a> de :887; Q17: SUPPORT_HREF como propriedade desestruturada com valor
+    padrão nos parâmetros de LaudoUploader. Nos três o <a> passa a usar outro texto e os 5 casos passam. O ESLint do
+    projeto não reprova: Q15 sem aviso; Q16 e Q17 só com aviso @typescript-eslint/no-unused-vars (exit 0, o script
+    lint não usa --max-warnings). TEST-LF15-01.
+  higiene: 'Componente, WhatsAppFloat.tsx e teste da cópia restaurados depois de cada mutante e conferidos no fim (igualdade de conteúdo e cmp com o worktree). git status --porcelain do worktree vazio depois do gate local.'
+
+caracteres:
+  metodo: 'qa-b64/chars.py: categorias Unicode Cf, Cc (inclusive tab e CR), Co, Cn, Zl, Zp, Mn, Mc, Me e Zs fora do espaço comum, por linha; NFC, BOM e CR.'
+  resultado: >-
+    LaudoUploader.tsx, o teste novo e a story: 0 suspeitos, NFC, sem BOM, sem CR. No teste, os únicos não ASCII são
+    letras acentuadas compostas de comentários e mensagens; o texto esperado e as letras do AC4 estão em escapes
+    (U+00E1 e U+00E3, escritos \u00e1 e \u00e3) e os combinantes só aparecem como escape (\u0301 e \u0303). Os emojis do componente são de antes
+    e não têm seletor de variação nem junção. Este gate passou pela mesma varredura antes do commit.
+
+gates_run_by_qa:
+  lint: 'npm run lint (raiz do worktree, cabeça 9b452a4): exit 0, nenhum aviso (qa-b64/gate-lint.out).'
+  typecheck: 'npm run typecheck: exit 0 (qa-b64/gate-typecheck.out).'
+  test: >-
+    npm test: exit 0, tests 1623, pass 1623, fail 0, cancelled 0, skipped 0, todo 0; os 5 casos novos ok.
+    src/lib/** 85/91, linhas 94.35% (piso 93), branches 94.00% (92), funções 94.32% (92); src/app/api/** 21/21,
+    linhas 93.92% (91), branches 91.67% (84), funções 95.12% (94). "Piso de cobertura: OK." (qa-b64/gate-npm-test.out).
+    Iguais aos do Dev Agent Record. A base (1618) não foi rodada pelo @qa: 1623 menos os 5 casos do único arquivo de
+    teste novo, sem outro teste alterado (diff_scope).
+  check_migrations: 'npm run check:migrations: exit 0, "Migration integrity PASS: 45 active file(s), SHA-256 raw bytes, 7 disclosed transition(s)." (qa-b64/gate-migrations.out).'
+  isolado: 'Teste novo + guardrails-sem-import na cópia: 6/8 com o componente de 07fd286, 8/8 na cabeça.'
+  git_status_final: 'Vazio depois do gate local (qa-b64/gate-status.out) e antes do commit deste gate.'
+
+ac_trace:
+  AC1: 'ATENDIDO. Teste AC1 (:152-156), assert.equal do texto decodificado contra TEXTO_ESPERADO escrito com os escapes \u00e1 e \u00e3. Falha na base, passa na cabeça; igualdade refeita pelo @qa por script próprio (link.resultado). Mata M1, M2, M3, M5, Q01 a Q05, Q12, Q13.'
+  AC2: 'ATENDIDO, com lacuna. Teste AC2 (:158-161) sobre o detector lerSuporte (:48-126): (a) uma declaração de nível superior, (b) template com um trecho e cauda vazia, (c) encodeURIComponent com um literal, (d) cabeça ^https://wa\.me/\d+\?text=$, (e) um href={SUPPORT_HREF}. Mata M9, M10, Q07, Q08, Q09, Q14. Lacuna: (a) só conta VariableDeclaration com identificador e não exige const; sombra por desestruturação ou parâmetro e let reatribuída passam (TEST-LF15-01).'
+  AC3: 'ATENDIDO. Teste AC3 (:163-174): https:, wa.me, caminho igual a /<número> e número igual ao phone de WhatsAppFloat.tsx, por asserções booleanas. Mata M8, M9. Limite declarado Q06 (D6) confirmado; número igual ao da base conferido pelo @qa (link.resultado).'
+  AC4: 'ATENDIDO. Teste AC4 (:176-185): NFC, sem U+0301 e U+0303, "Olá!" e "Não enviarei" compostos, %C3%A1 e %C3%A3 presentes, %CC%81 e %CC%83 ausentes, lista de problemas vazia. Mata M3, Q01, Q02.'
+  AC5: 'ATENDIDO. diff_scope.componente: um arquivo de web/src, 1 inserção e 1 remoção, :40 e :42 intactas, só U+00E1 e U+00E3 diferentes; supabase/, web/src/app/api/, web/tests/e2e/ e .github/ sem diff.'
+  AC6: 'ATENDIDO. Teste AC6 (:187-207): amostra com acento aprovada, sem acento reprovada por AC1 e AC4, "Olá" em NFD reprovada por AC1 e AC4 (número fictício 0). Vermelho e verde no Dev Agent Record, refeitos pelo @qa (red_green).'
+  AC7: 'ATENDIDO. Cabeçalho de quatro linhas, imports só node:* e typescript; guardrails-sem-import 3/3; descoberto pelo npm test (os 5 casos aparecem na saída).'
+  AC8: 'ATENDIDO. lint 0 sem aviso, typecheck 0, npm test 1623/1623 com "Piso de cobertura: OK."; nenhum teste existente editado (diff --diff-filter=M vazio).'
+  AC9: 'ATENDIDO. Número ausente do teste, da story, dos commits e das saídas (pii); nenhuma mudança de autorização, dado, rota ou migration; o texto continua dizendo "Não enviarei dados do paciente por aqui."'
+
+issues:
+  - id: TEST-LF15-01
+    severity: low
+    category: tests
+    owner: '@dev'
+    blocking: false
+    status: open
+    description: >-
+      O detector do guardrail identifica SUPPORT_HREF pelo nome, sem resolver a ligação do identificador usado no
+      href: conta só VariableDeclaration com nome identificador e não exige const. Três mutantes próprios do @qa
+      mudam o link que o botão abre e passam nos 5 casos (e no lint, que só avisa): Q15 (let no lugar de const e
+      reatribuição em nível de módulo), Q16 (const { SUPPORT_HREF } = {...} no corpo de LaudoUploader) e Q17
+      (SUPPORT_HREF como propriedade desestruturada com valor padrão nos parâmetros de LaudoUploader). O código
+      atual está certo (uma declaração const, um uso, sem sombra); é risco de manutenção em formas pouco prováveis,
+      fora dos mutantes que a story mandava matar. O AC2 (a) pede "uma declaração SUPPORT_HREF no arquivo"; em
+      TypeScript, BindingElement e Parameter também são declarações.
+    recommendation: >-
+      No detector, (1) exigir NodeFlags.Const na lista de declarações da constante; (2) contar como declaração
+      qualquer BindingElement ou Parameter cujo nome seja SUPPORT_HREF; (3) reprovar qualquer atribuição a
+      SUPPORT_HREF. Alternativa mais forte: ts.createProgram com o arquivo e TypeChecker.getSymbolAtLocation no
+      identificador do href, exigindo que a declaração do símbolo seja a de nível superior. Casos novos no autoteste
+      AC6 com as três amostras reprovadas. Linha B-77 (closure_proposals.b_77).
+  - id: INFO-LF15-01
+    severity: info
+    category: tests
+    owner: '@po'
+    blocking: false
+    status: accepted
+    description: >-
+      Q06 (número trocado igualmente em LaudoUploader.tsx e WhatsAppFloat.tsx) vive, como declarado no AC3, na seção
+      de mutantes, na D6 e no cabeçalho do teste. O número continua em quatro arquivos (LaudoUploader, WhatsAppFloat,
+      Footer, HeroSection); a pergunta 2 ao dono segue aberta.
+    recommendation: 'Nenhuma ação nesta story. Se o dono quiser o número num lugar só, é linha própria (D6).'
+  - id: INFO-LF15-02
+    severity: info
+    category: tests
+    owner: '@qa'
+    blocking: false
+    status: accepted
+    description: >-
+      Q07 (encodeURI no lugar de encodeURIComponent) produziria o mesmo link para este texto, que não tem caractere
+      reservado (; / ? : @ & = + $ , #); morre só porque o AC2 (c) prende a função pelo nome. É o comportamento
+      desejado (a B-64 manda não mexer no encodeURIComponent), registrado para que ninguém leia a morte como
+      diferença de saída.
+    recommendation: 'Nenhuma ação.'
+
+conditions:
+  - id: COND-LF15-01
+    status: open
+    blocking: true
+    texto: >-
+      CI do PR verde na cabeça mesclada, tentativa 1, sem repetição em teste tocado, com o job de testes ("Quality
+      Gates") mostrando os 5 casos de suporte-whatsapp-com-acento.test.ts ok, "Piso de cobertura: OK." e as linhas
+      src/lib/** (94.35%, 94.00%, 94.32%) e src/app/api/** (93.92%, 91.67%, 95.12%) iguais às da base (o CI usa a versão
+      do Node de .github/workflows/ci.yml; aqui 22.23.5). A conferência é do orquestrador ou do @devops ao abrir o PR.
+      Se algum job falhar ou um teste tocado precisar de nova tentativa, o merge espera e o @qa reavalia.
+  - id: COND-LF15-02
+    status: open
+    blocking: false
+    texto: >-
+      Conferência com o dono, em navegador e no WhatsApp (celular e web): provocar a falha do envio de laudo, ver o
+      alerta com o botão "Falar com suporte", abrir o link e conferir "Olá!" e "Não enviarei" certos na caixa de
+      mensagem, sem enviar a mensagem. Não bloqueia o merge: o link foi conferido por execução (link.resultado) e
+      usa a mesma codificação UTF-8 do botão flutuante, que já envia "Olá!".
+
+not_executed:
+  - 'Nada foi visto em navegador nem no WhatsApp: nem o alerta com o botão "Falar com suporte" (:871-897, só lido), nem o texto na caixa de mensagem (COND-LF15-02).'
+  - 'CI do PR: não há PR (COND-LF15-01).'
+  - 'npm test na base 4bee403: não rodado pelo @qa; 1618 é o número do Dev Agent Record e bate com 1623 menos os 5 casos novos.'
+  - 'npm run check:predeploy: não rodado (não exigido pela story; lint, typecheck, test e check:migrations rodados separadamente).'
+  - 'CodeRabbit: não rodou (a CLI do projeto roda em WSL, indisponível neste ambiente).'
+  - 'Mutantes opcionais M6 e M7 da story: não rodados com esse nome; Q03, Q04 e Q05 (mesma família, igualdade do AC1) morreram. M4 rodado como Q02; M11, M12 e M13 só lidos no Dev Agent Record (Q09 e Q08 cobrem M12 e M13).'
+  - 'Se o número de hoje é o oficial do suporte: fora do escopo; só se conferiu que não mudou.'
+
+seven_checks:
+  1_requisitos: 'OK. AC1 a AC9 com teste ou execução (ac_trace); critério da B-64 conferido por script próprio (texto por igualdade, domínio e número iguais aos de hoje, vermelho e verde, lint, typecheck e test).'
+  2_padroes: 'OK. Guardrail no padrão do diretório (cabeçalho de quatro linhas, AST com typescript, sem importar src/), comentários e mensagens em português, escapes no texto esperado.'
+  3_testes: 'OK com TEST-LF15-01 (low). 5 casos novos, vermelho na base e verde na cabeça; 7 de 7 mutantes obrigatórios mortos; 20 de 26 no total, 1 limite declarado, 2 controles, 3 vivos registrados.'
+  4_regressoes: 'OK. Só a linha :41 do componente mudou; nenhum teste existente editado; npm test 1623/1623; cobertura igual à da base.'
+  5_desempenho: 'OK. Sem efeito em tempo de execução (mesma constante de módulo); o guardrail lê dois arquivos e roda em milissegundos.'
+  6_seguranca: 'OK. Sem rota, autorização, dado, segredo ou migration; o texto segue dizendo que não envia dados do paciente; número de telefone fora do teste, da story, dos commits, das saídas e deste gate (pii).'
+  7_documentacao: 'OK. File List, caixas, commits e Dev Agent Record batem com o diff e com a execução do @qa; desvio de processo do @dev (escapes regravados, --amend local) registrado e sem resíduo (caracteres).'
+
+closure_proposals:
+  nota: >-
+    Textos para o orquestrador. O @qa NÃO editou o plano nem outros gates. Campos entre <> são do orquestrador depois
+    do PR ou do merge. Cada linha de plano tem 6 colunas (7 barras, nenhuma escapada).
+  b_64_implementada: >-
+    | B-64 | **Implementada em 2026-12-07, aguardando CI do PR e merge** (story `LAB-FIX-015`, GO 9/10 do `@po`; gate do
+    `@qa` PASS: diff de uma linha em `web/src/components/lab/LaudoUploader.tsx:41`, só U+00E1 e U+00E3 no lugar das
+    duas letras, NFC; link montado por AST pelo `@qa` com texto decodificado igual ao esperado, domínio e número
+    iguais aos de hoje e aos de `WhatsAppFloat.tsx`, `%C3%A1` e `%C3%A3` no link; 26 mutantes do `@qa` em cópia, os 7
+    obrigatórios e 13 próprios mortos, 1 limite declarado (número trocado nos dois arquivos), 2 controles e 3 vivos
+    registrados como TEST-LF15-01 (low, linha B-77); `npm test` 1623/1623, piso de cobertura OK, cobertura igual à
+    da base). Texto pronto do WhatsApp no botão "Falar com suporte" do envio de laudo (`LaudoUploader.tsx:40-42`,
+    usado em `:887`, no alerta de falha do envio) passa de "Ola!" e "Nao enviarei" para "Olá! Tive uma falha ao
+    processar um laudo no Lab Evolution e preciso de suporte. Não enviarei dados do paciente por aqui."; nenhuma
+    palavra, pontuação, número nem o `encodeURIComponent` mudou. Guardrail novo
+    `web/tests/unit/guardrails/suporte-whatsapp-com-acento.test.ts` (5 casos, por AST). Pergunta ao dono que segue
+    aberta, sem bloquear: só acento (padrão vigente) ou revisar a redação (por exemplo, se "Lab Evolution" ainda é o
+    nome usado). Origem: validação da `REL-FIX-021` pelo `@po`. Baixa prioridade | `@sm` `@po` `@dev` `@qa` | — |
+    0,1 d | Teste que falha antes e passa depois e compara por igualdade o texto decodificado do link ("Olá! Tive uma
+    falha ao processar um laudo no Lab Evolution e preciso de suporte. Não enviarei dados do paciente por aqui.");
+    domínio e número do link iguais aos de hoje; `lint`, `typecheck` e `test` verdes |
+  b_64_concluida: >-
+    Depois do merge, trocar a primeira célula por "**Concluída em <data do merge>** (story `LAB-FIX-015` Done, GO
+    9/10 do `@po`; gate do `@qa` PASS; PR #<pr>, <sha>; `npm test` <total do CI>)" e manter o resto da linha
+    b_64_implementada, inclusive "TEST-LF15-01 (low) segue na B-77" e a pergunta ao dono.
+  b_77: >-
+    | B-77 | Guardrail do texto do WhatsApp do suporte não resolve a ligação de `SUPPORT_HREF`, o que sobra depois da
+    `LAB-FIX-015` (gate do `@qa`; só teste, sem mudar código): TEST-LF15-01, o detector de
+    `web/tests/unit/guardrails/suporte-whatsapp-com-acento.test.ts` conta só declarações de variável com nome
+    identificador e não exige `const`; sobrevivem, com os 5 casos verdes e o `lint` sem erro, `let` reatribuída em
+    nível de módulo, `const { SUPPORT_HREF } = {...}` no corpo de `LaudoUploader` e `SUPPORT_HREF` com valor padrão
+    nos parâmetros desestruturados do componente; nos três o botão abre outro texto. Código atual certo. Origem: gate
+    da `LAB-FIX-015`. Baixa prioridade | `@dev` `@qa` | B-64 | 0,05 d | O detector exige `const`, conta como
+    declaração todo `BindingElement` ou parâmetro chamado `SUPPORT_HREF` e reprova atribuição a ele (ou resolve o
+    símbolo do `href` pelo `TypeChecker`); três amostras novas no autoteste (AC6) reprovadas; cada mutante citado
+    morre; nenhum teste existente editado; `lint`, `typecheck` e `test` verdes |

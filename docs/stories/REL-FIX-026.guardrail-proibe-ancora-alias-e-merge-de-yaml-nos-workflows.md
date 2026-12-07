@@ -334,7 +334,7 @@ Ensaiados pelo `@po` em memória sobre a regra decidida (`po-b52/bin/mutants.mjs
 - [x] 2. `@dev` (TDD, AC1): registrar as contagens de antes (AC8); escrever a tabela `YAML_REF_SOURCES` e os testes do AC4 a AC7 contra o esqueleto que não acusa nada; rodar e registrar o vermelho, **sem tocar workflow**; incluir as 12 fontes do `@po` (A39 a A47, C22, C23, FP7) com os escapes escritos como escape.
 - [x] 3. `@dev`: implementar `yamlRefProblems` (AC2), `YAML_REF_FIX` e `assertYamlRefs` (AC6) e o teste do AC3 sobre os arquivos reais.
 - [x] 4. `@dev`: comentário de limites (AC9); comandos do AC10; `git diff --name-only` (AC11); contagens de depois (AC8); File List e Dev Agent Record.
-- [ ] 5. `@qa`: camada A (cópias desfeitas) e mutantes X1 a X24; gate em `docs/qa/gates/REL-FIX-026-*.yml`.
+- [x] 5. `@qa`: camada A (cópias desfeitas) e mutantes X1 a X24; gate em `docs/qa/gates/REL-FIX-026-*.yml`.
 - [ ] 6. Orquestrador: rebase sobre a B-51 mesclada, PR, CI, fecho no gate da `REL-FIX-016` e no plano (AC12).
 
 ## Riscos
@@ -593,6 +593,31 @@ Cada mutante troca um trecho exato do arquivo de teste da cópia (o script exige
 | `web/tests/unit/guardrails/ci-workflows.test.ts` | `yamlRefProblems`, `YAML_REF_FIX`, `assertYamlRefs`, teste do AC3, `YAML_REF_SOURCES` (88 fontes) e autoteste (AC4 a AC7), testes da mensagem (AC6), itens (ii), (vii) e (ix) do comentário de limites (AC9) |
 | `docs/stories/REL-FIX-026.guardrail-proibe-ancora-alias-e-merge-de-yaml-nos-workflows.md` | status, tarefas, Dev Agent Record, File List, Change Log |
 
+## QA Results
+
+Quinn (`@qa`), 2026-12-07, cabeça `5966686` (base `56662de`), Node 22.23.5. Gate: `docs/qa/gates/REL-FIX-026-guardrail-proibe-ancora-alias-e-merge-de-yaml-nos-workflows.yml`. Evidências fora do repositório, em `/tmp/claude-0/s/414586641564/scratchpad/qa-b52/` (scripts próprios; tudo em cópia `git archive HEAD`, restaurada e conferida igual ao worktree no fim).
+
+**Veredito: CONCERNS** (sem bloqueio de qualidade no que a story pede; uma burla medium fora da tabela, com conserto medido; decisão do `@po` antes do merge).
+
+- **Escopo e histórico:** o diff contra `56662de` tem só o teste e a story. O `AC22` antigo e o detector da B-51 são os mesmos de `dd963c1`: só mudam os comentários (ii), (vii) e (ix) e o bloco novo no fim. As 3 linhas removidas são de comentário, autorizadas pelo AC9. Nenhum caractere invisível ou de controle literal no teste nem na story, nos 4 commits. Os commits antigos `4a2e1ea` e `7f894f4` não estão em nenhum ramo.
+- **Contagens (AC8):** 138 → 234 testes no arquivo; `test(` 39 → 44; `assert.` 150 → 174; nenhum `skip`, `todo` nem `only`. Os 141 nomes antigos (com o sem-import) seguem presentes.
+- **Fontes:** as 83 da story estão no teste letra a letra; as 5 a mais do `@dev` são coerentes com a D1, a D2 e a D5. A3e, A20c, A7b e o teste de duas linhas são lidos por algum analisador. FP1b e A48 são erro de leitura nos dois e fixam a regra.
+- **Vermelho e verde:** `e4de36b` dá 65 falhas (54 B, 6 FP, 5 AC6). A cabeça com detector vazio dá 70 (58 B, 6 FP, 6 AC6). A cabeça dá 234/234.
+- **Camada A:** A1+A2, A9, A9m, A9-nbsp e A9-tag-parentese reprovam no `ci.yml` e no `staging.yml`; A2 reprova no `deploy-edge-function.yml` e no `schema-drift.yml`. Todos com a mensagem do AC6. O controle C18 passa.
+- **Burla (TEST-RF26-01, medium):** faltam duas posições de nó. A primeira é o `:` colado no valor depois de chave entre aspas, `]` ou `}` com espaço antes do `:`. A segunda é o `?` logo depois de `{`, `[` ou `,`. Em cópia do `ci.yml`, com o arquivo inteiro 234/234:
+  - `- {!!merge "m" :*extra}` no fim do `e2e-public`, com o passo ancorado por `- ! &extra` no `build`: o `yaml` 2.9.0 (com e sem merge) e o PyYAML leem um **segundo upload** no `e2e-public`.
+  - `env: {"B" :&b npm run build}` mais `- {"name" : "Alias", "run" :*b}`: os três leem `npm run build` no `e2e-public`.
+  - Conserto provado na cópia: duas classes de caracteres. Os 5 workflows seguem com 0 problemas. A comparação em massa (27.600 casos por rodada) cai de 462 para 190 divergências, todas declaradas (D6, cláusula `&)`) ou inertes.
+- **Low:** TEST-RF26-02 (U+0085 antes de `-`/`?`, só PyYAML); TEST-RF26-03 (merge sem o texto `<<:`, como `? <<` e `!!merge x:`, inerte com mapa escrito); TEST-RF26-04 (fontes para os mutantes vivos Q05, Q08, Q17 e Q27); DOC-RF26-01 ("em qualquer lugar" no item (ii)).
+- **Falsos positivos:** 0 nos 5 workflows, inclusive em CRLF. Da bateria de 66 linhas legítimas, reprovam 10, todas na classe declarada (INFO-RF26-02: expansão de chaves do shell e linha de C que abre com `*`, sem exemplo no (ix)).
+- **Mutantes:** 70 ao todo.
+  - X1 a X24: 27 de 28 morrem; X19 só morre na camada A.
+  - Amostra do `@dev`: 6 de 7 morrem; o vivo é equivalente.
+  - 35 próprios: 23 morrem, 7 são equivalentes provados, Q25 só morre na camada A e 4 são lacunas (TEST-RF26-04).
+- **Gate local:** `lint` 0, `typecheck` 0, `npm test` 1453/1453, linhas `src/lib/**` 94,11% e `src/app/api/**` 92,10%, "Piso de cobertura: OK.", `check:migrations` PASS.
+- **Condições:** COND-RF26-01 (CI do PR verde); COND-RF26-02 (B-51 mesclada antes, rebase sobre o `main` e gate local refeito); COND-RF26-03 (decisão do `@po`: iteração 2 nesta story, recomendada, ou B-71).
+- **Não executado:** CI; o que o GitHub Actions aceita (li a página de âncoras e aliases; nada sobre `<<`, `!!merge`, `?` em fluxo ou U+0085); outros analisadores; CodeRabbit.
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |
@@ -600,3 +625,4 @@ Cada mutante troca um trecho exato do arquivo de teste da cópia (o script exige
 | 2026-12-07 | 0.1 | Story criada a partir do item B-52 do plano e do TEST-RF16-01, em cima da `local/b51` (`dd963c1`). Medidos: 28 linhas com `&` ou `*` nos 5 workflows (0 de YAML), A9 e 17 variantes passando 138/138, 71 fontes sintéticas, 19 mutantes. Status Draft. | `@sm` |
 | 2026-12-07 | 0.2.0 | Validated GO (8/10) — Status: Draft → Ready. Ataque ao desenho: três burlas na regra do `@sm` (nome com espaço Unicode, âncora `)` depois de tag com o `*)` isento, `:` colado depois de `]`/`}`) fechadas na D1 e na D2; 12 fontes novas (83 no total), mutantes X20 a X24; D1 a D8 decididas; pergunta ao dono (D3); texto proposto para o plano (B-52 e B-70, sem B-71). | `@po` |
 | 2026-12-07 | 0.3.0 | Implementada pelo `@dev` (TDD): vermelho 163/228 (65 vermelhos: 54 B, 6 FP, 5 AC6), verde 228/228, reforço 234/234; prova em cópia (A9, A9-nbsp, A9-tag-parentese no `ci.yml`, no `staging.yml` e no `deploy-edge-function.yml`); X1 a X24 mortos (X19 só na camada A) e 18 mutantes próprios mortos (7 depois do reforço); gate local verde (1453/1453, piso OK). Status: Ready → Ready for Review. | `@dev` |
+| 2026-12-07 | 0.4.0 | Gate do `@qa`: CONCERNS. Escopo, fontes, vermelho e verde, camada A e X1 a X24 refeitos; burla medium fora da tabela (TEST-RF26-01: `"chave" :*nome` e `{? *nome}`, lida pelos três analisadores, com conserto medido em cópia); três low e um DOC; condições COND-RF26-01 a 03. Status não alterado. | `@qa` |

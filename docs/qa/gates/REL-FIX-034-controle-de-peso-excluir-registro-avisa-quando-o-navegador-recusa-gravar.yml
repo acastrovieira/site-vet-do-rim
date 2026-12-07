@@ -482,3 +482,28 @@ seven_checks_iteracao_1:
   5_performance: 'N/A. Uma chamada a mais de função por exclusão.'
   6_security: 'OK. Sem console., sem texto do navegador na tela, sem PII; nada de servidor.'
   7_documentation: 'OK com DOC-RF34-01. Story com Dev Agent Record e File List coerentes com o diff.'
+
+post_merge:
+  data: '2026-12-07'
+  registrado_por: 'orquestrador (@devops), depois do merge'
+  pr: 95
+  merge: '7734062'
+  ci_do_pr: >-
+    run `47916826469` (`pull_request`, cabeça `e4a9e8d`, tentativa 1): 11 jobs success e 1 skipped; nenhuma repetição de teste; "Quality Gates" com 1684 testes, `src/lib/**` 94.67%, 94.11% e 94.78% contra o piso 93/92/92 e `src/app/api/**` 93.92%, 91.65% e 95.12% contra 91/84/94, "Piso de cobertura: OK."; "E2E Public" 188 passed e 4 skipped; "E2E Smoke" 3 passed nos três navegadores
+  ci_do_main: >-
+    CI do `main`, run `47918284512` (`push`, `7734062`, tentativa 1): 11 jobs success e 1 skipped, sem repetição de teste, 1684 testes, "Piso de cobertura: OK."; Vercel no commit: *Deployment has completed*.
+  COND-RF34-01: >-
+    Cumprida: CI do PR #95 verde na tentativa 1 (run 47916826469, cabeça e4a9e8d), 11 jobs success e 1 skipped, nenhuma repetição de teste, 1684 testes, "Piso de cobertura: OK.".
+  COND-RF34-02: >-
+    Cumprida: branch rebaseada sobre dfdd7ca antes do PR; gate local refeito na branch do PR: lint 0, typecheck 0,
+    npm test 1684/1684, "Piso de cobertura: OK.", check:migrations PASS.
+  COND-RF34-03: 'Aberta, com o dono (conferência em navegador; não bloqueante). Não conferido em navegador.'
+  achados: >-
+    TEST-RF34-01 e DOC-RF34-01 fechados na iteração 2. TEST-RF34-02, TEST-RF34-03, TEST-RF34-04 e INFO-RF34-03
+    seguem na B-85 (linha nova do plano, com o critério de pronto ajustado pelo @po na reabertura).
+  pergunta_ao_dono: 'Visibilidade do aviso numa lista longa: aberta; vale a D2 até a resposta.'
+  closure: 'Bloco closure_rel_fix_034 colado no gate da REL-FIX-027.'
+  nota: >-
+    PR #95 mesclado no sha conferido (e4a9e8d). Os hashes citados neste gate são os da branch local e mudaram
+    no rebase e no transporte para a branch do PR, com o mesmo conteúdo. O campo status das condições acima fica
+    como o @qa escreveu; este bloco é o registro do cumprimento.

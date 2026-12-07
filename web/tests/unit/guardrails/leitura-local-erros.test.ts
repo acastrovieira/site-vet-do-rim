@@ -238,6 +238,8 @@ function saveProblems(source: string): string[] {
   for (const name of ['localSaveFailureMessage', 'LocalSaveResponseError', 'localSaveResponseMessage']) {
     if (!fromLocalReview.includes(name)) problems.push(`(a) ${name} não importado de local-review`)
   }
+  // REL-FIX-031 AC1 (TEST-RF23-01): uma só ligação de cada nome, o import sem alias de local-review.
+  problems.push(...bindingProblems(COMPONENT, source, SAVE_BINDINGS))
   return problems
 }
 
@@ -326,6 +328,11 @@ function extractProblems(source: string): string[] {
   if (instanceofChecks(outsidePhoto, 'DOMException').length > 0) problems.push('(g) instanceof DOMException fora do ramo da foto')
   if (stringLiterals(outsidePhoto).some((text) => text.includes('AbortError'))) problems.push("(g) 'AbortError' fora do ramo da foto")
 
+  // REL-FIX-031 AC2 (TEST-RF23-02, D2): nenhuma .catch( em extract().
+  problems.push(...extractCatchProblems(source))
+  // REL-FIX-031 AC14 (TEST-RF31-02): setError(null) antes do try e setError(message) direto no else.
+  problems.push(...extractStateProblems(source))
+
   return problems
 }
 
@@ -350,6 +357,8 @@ function promiseProblems(componentSource: string, pageSource: string): string[] 
   }
   const condition = guard && ts.isBinaryExpression(guard) ? flat(guard.left) : ''
   if (condition !== "(phase==='idle'||phase==='error')") problems.push(`(h) condição do botão de extração: ${condition}`)
+  // REL-FIX-031 AC3 (TEST-RF23-03): (k) botão, (l) alerta e (m) página, com o caminho até o return (D8).
+  problems.push(...promiseGuardProblems(componentSource, pageSource))
   return problems
 }
 
@@ -428,6 +437,341 @@ function extractorProblems(source: string): string[] {
       && [node.left, node.right].some((side) => ts.isNumericLiteral(side) && side.text !== '1')) {
       problems.push(`(c) numPages comparado com literal: ${flat(node)}`)
     }
+  }
+  // REL-FIX-031 AC4 (TEST-RF23-04): posição do throw do OCR e MAX_PDF_BYTES de 10 MB.
+  problems.push(...orderAndSizeProblems(EXTRACTOR, source))
+  return problems
+}
+
+// ---------------------------------------------------------------------------
+// REL-FIX-031 (B-67): reforços TEST-RF23-01 a 04 do gate da REL-FIX-023.
+// Cada problema: `(tag) arquivo:linha: o que foi achado; conserto: ...`, com no
+// máximo 90 caracteres do código achado (nunca o arquivo). Falha fechada: o que
+// não é achado vira problema, nunca `[]`.
+// ---------------------------------------------------------------------------
+
+const LOCAL_REVIEW_MODULE = '@/lib/lab/local-extraction/local-review'
+
+/** AC1 (D4 do @po): os três nomes que `saveProblems` já confere, todos de local-review. */
+const SAVE_BINDINGS: ReadonlyArray<readonly [string, string]> = [
+  ['localSaveFailureMessage', LOCAL_REVIEW_MODULE],
+  ['LocalSaveResponseError', LOCAL_REVIEW_MODULE],
+  ['localSaveResponseMessage', LOCAL_REVIEW_MODULE],
+]
+
+function lineOf(node: ts.Node) {
+  const sf = node.getSourceFile()
+  return sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1
+}
+
+/** Até 90 caracteres do código achado, numa linha só. */
+const excerpt = (node: ts.Node) => node.getText().replace(/\s+/g, ' ').trim().slice(0, 90)
+
+function finding(tag: string, file: string, node: ts.Node | null, found: string, fix: string) {
+  return `(${tag}) ${file}:${node ? lineOf(node) : 1}: ${found}; conserto: ${fix}`
+}
+
+type NameBinding = {
+  node: ts.Node
+  /** Import nomeado: módulo, nome importado e se é só de tipo. Qualquer outra ligação fica sem `module`. */
+  module?: string
+  imported?: string
+  typeOnly?: boolean
+}
+
+/**
+ * Toda ligação de `name` no arquivo: import nomeado (pelo nome local), import padrão,
+ * import de namespace, função, classe (declaração ou expressão nomeada), variável
+ * (inclusive desestruturada e a do `catch`) e parâmetro.
+ */
+function bindingsOf(sf: ts.SourceFile, name: string): NameBinding[] {
+  const found: NameBinding[] = []
+  for (const node of descendants(sf)) {
+    if (ts.isImportSpecifier(node) && node.name.text === name) {
+      let declaration: ts.Node = node
+      while (!ts.isImportDeclaration(declaration)) declaration = declaration.parent
+      const specifier = declaration.moduleSpecifier
+      found.push({
+        node,
+        module: ts.isStringLiteral(specifier) ? specifier.text : specifier.getText(),
+        imported: (node.propertyName ?? node.name).text,
+        typeOnly: declaration.importClause?.isTypeOnly === true || node.isTypeOnly,
+      })
+    } else if ((ts.isImportClause(node) || ts.isNamespaceImport(node)) && node.name?.text === name) {
+      found.push({ node })
+    } else if ((ts.isFunctionDeclaration(node) || ts.isClassDeclaration(node) || ts.isFunctionExpression(node)
+      || ts.isClassExpression(node)) && node.name?.text === name) {
+      found.push({ node })
+    } else if ((ts.isVariableDeclaration(node) || ts.isParameter(node)) && bindingNames(node.name).includes(name)) {
+      found.push({ node })
+    }
+  }
+  return found
+}
+
+/** AC1 (TEST-RF23-01), tag (n): cada nome tem uma só ligação, o import nomeado sem alias, de `module`, não `import type`. */
+function bindingProblems(file: string, source: string, expected: ReadonlyArray<readonly [string, string]>): string[] {
+  const sf = parse(file, source)
+  const problems: string[] = []
+  for (const [name, module] of expected) {
+    const fix = `deixe só import { ${name} } from '${module.split('/').pop()}', sem alias nem tipo`
+    const isTheImport = (binding: NameBinding) => binding.module === module && binding.imported === name && binding.typeOnly === false
+    const found = bindingsOf(sf, name)
+    if (found.length === 1 && isTheImport(found[0])) continue
+    if (found.length === 0) {
+      problems.push(finding('n', file, null, `${name} sem nenhuma ligação no arquivo`, fix))
+      continue
+    }
+    const wrong = found.filter((binding) => !isTheImport(binding))
+    for (const binding of wrong.length > 0 ? wrong : found.slice(1)) {
+      const what = binding.module === undefined
+        ? excerpt(binding.node)
+        : `import de '${binding.module.split('/').pop()}'${binding.imported === name ? '' : ` com alias (importa ${binding.imported})`}${binding.typeOnly ? ' só de tipo' : ''}`
+      problems.push(finding('n', file, binding.node, `${name}: ${found.length} ligação(ões); esta: ${what}`, fix))
+    }
+  }
+  return problems
+}
+
+/** AC2 (TEST-RF23-02, reduzido pela D2 do @po), tag (i): nenhuma chamada `.catch(` em `extract()`. */
+function extractCatchProblems(source: string): string[] {
+  const sf = parse(COMPONENT, source)
+  const functions = functionsNamed(sf, 'extract')
+  if (functions.length !== 1 || !functions[0].body) {
+    return [finding('0', COMPONENT, null, `${functions.length} funções extract() com corpo, esperado 1`, 'mantenha uma só extract() ou ajuste este guardrail na mesma mudança')]
+  }
+  return methodCalls(descendants(functions[0].body), 'catch').map((call) => finding('i', COMPONENT, call,
+    `.catch( em extract(): ${excerpt(call)}`,
+    'tire o .catch(; a falha da leitura tem de chegar ao catch de extract() (texto fixo e botão)'))
+}
+
+const CONDITIONAL_OPERATORS: ReadonlySet<ts.SyntaxKind> = new Set([
+  ts.SyntaxKind.AmpersandAmpersandToken,
+  ts.SyntaxKind.BarBarToken,
+  ts.SyntaxKind.QuestionQuestionToken,
+])
+
+const isConditional = (node: ts.Node) => ts.isConditionalExpression(node)
+  || (ts.isBinaryExpression(node) && CONDITIONAL_OPERATORS.has(node.operatorToken.kind))
+
+/** D8 do @po: condicionais ancestrais (`&&`, `||`, `??`, `?:`) do nó até o `return`; null se não há `return`. */
+function conditionsUpToReturn(node: ts.Node): ts.Node[] | null {
+  const found: ts.Node[] = []
+  for (let current = node.parent; current; current = current.parent) {
+    if (ts.isReturnStatement(current)) return found
+    if (isConditional(current)) found.push(current)
+  }
+  return null
+}
+
+const conditionText = (node: ts.Node) => {
+  if (ts.isConditionalExpression(node)) return flat(node.condition)
+  return ts.isBinaryExpression(node) ? flat(node.left) : flat(node)
+}
+
+/** DOC-RF31-01: o operador da condição achada, para a mensagem do (l). */
+const conditionOperator = (node: ts.Node) => {
+  if (ts.isConditionalExpression(node)) return '?:'
+  return ts.isBinaryExpression(node) ? node.operatorToken.getText() : node.getText().slice(0, 10)
+}
+
+function nearestAnd(node: ts.Node) {
+  for (let current = node.parent; current; current = current.parent) {
+    if (ts.isBinaryExpression(current) && current.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken) return current
+  }
+  return null
+}
+
+const BUTTON_CONDITION = "(phase==='idle'||phase==='error')"
+
+/** AC3 (TEST-RF23-03): (k) botão de extração, (l) alerta, (m) as duas tags da página fora de condição. */
+function promiseGuardProblems(componentSource: string, pageSource: string): string[] {
+  const problems: string[] = []
+  const component = parse(COMPONENT, componentSource)
+  const componentNodes = descendants(component)
+
+  // (k) nenhum atributo do botão depende de phase ou error; uma só condição acima dele, a do (h).
+  const labels = componentNodes.filter((node) => ts.isJsxText(node) && node.text.includes('Extrair parâmetros gratuitamente'))
+  let button: ts.Node | undefined = labels.length === 1 ? labels[0].parent : undefined
+  while (button && !(ts.isJsxElement(button) && button.openingElement.tagName.getText() === 'button')) button = button.parent
+  if (labels.length !== 1 || !button || !ts.isJsxElement(button)) {
+    problems.push(finding('k', COMPONENT, labels[0] ?? null, `${labels.length} textos "Extrair parâmetros gratuitamente" dentro de <button>, esperado 1`,
+      'mantenha um só <button> com esse texto ou ajuste este guardrail na mesma mudança'))
+  } else {
+    for (const attribute of button.openingElement.attributes.properties) {
+      const uses = [attribute, ...descendants(attribute)].filter((node) => ts.isIdentifier(node) && ['phase', 'error'].includes(node.text))
+      if (uses.length > 0) {
+        problems.push(finding('k', COMPONENT, attribute, `atributo do botão de extração usa ${(uses[0] as ts.Identifier).text}: ${excerpt(attribute)}`,
+          'o botão fica ativo e visível em idle e em erro; não use phase nem error nos atributos dele'))
+      }
+    }
+    // AC15 (S08): um só onClick, com uma só chamada a extract() (o "tente de novo" da mensagem de erro).
+    const clicks = button.openingElement.attributes.properties
+      .filter((attribute) => ts.isJsxAttribute(attribute) && attribute.name.getText() === 'onClick')
+    const retries = clicks.length === 1 ? callsTo([clicks[0], ...descendants(clicks[0])], 'extract') : []
+    if (clicks.length !== 1 || retries.length !== 1) {
+      problems.push(finding('k', COMPONENT, clicks[0] ?? button, `onClick do botão de extração não chama extract() uma vez: ${clicks[0] ? excerpt(clicks[0]) : 'sem onClick'}`,
+        'o botão é o "tente de novo": onClick={() => void extract()}, chamando extract() direto'))
+    }
+    const conditions = conditionsUpToReturn(labels[0])
+    const fix = `deixe o botão só sob ${BUTTON_CONDITION} && (`
+    if (conditions === null || conditions.length !== 1) {
+      const seen = conditions === null ? 'sem return' : conditions.map(conditionText).join(' e ').slice(0, 90)
+      problems.push(finding('k', COMPONENT, button, `${conditions?.length ?? 0} condições acima do botão até o return, esperada 1: ${seen}`, fix))
+    } else if (conditionText(conditions[0]) !== BUTTON_CONDITION || !ts.isBinaryExpression(conditions[0])
+      || conditions[0].operatorToken.kind !== ts.SyntaxKind.AmpersandAmpersandToken) {
+      problems.push(finding('k', COMPONENT, button, `condição do botão até o return: ${excerpt(conditions[0]).slice(0, 60)}`, fix))
+    }
+  }
+
+  // (l) o alerta: um só {error} dentro de elemento, sob exatamente uma condição, `error && (`.
+  const shown = componentNodes.filter((node) => ts.isJsxExpression(node) && node.expression !== undefined
+    && ts.isIdentifier(node.expression) && node.expression.text === 'error' && ts.isJsxElement(node.parent))
+  if (shown.length !== 1) {
+    problems.push(finding('l', COMPONENT, shown[1] ?? null, `${shown.length} lugares que mostram {error}, esperado 1 (o <p>{error}</p> do alerta)`,
+      'mostre o erro num só <p>{error}</p> dentro do alerta'))
+  } else {
+    const conditions = conditionsUpToReturn(shown[0])
+    const guard = nearestAnd(shown[0])
+    const fix = 'o alerta aparece sempre que há erro: deixe-o só sob {error && ('
+    if (conditions === null || conditions.length !== 1) {
+      const seen = conditions === null ? 'sem return' : conditions.map(conditionText).join(' e ').slice(0, 90)
+      problems.push(finding('l', COMPONENT, shown[0], `${conditions?.length ?? 0} condições acima do alerta até o return, esperada 1: ${seen}`, fix))
+    } else if (!guard || guard !== conditions[0] || flat(guard.left) !== 'error') {
+      problems.push(finding('l', COMPONENT, shown[0], `condição do alerta usa ${conditionOperator(conditions[0])} sobre ${conditionText(conditions[0]).slice(0, 80)}; esperada error && (`, fix))
+    }
+    // AC15 (S07): entre o <p>{error}</p> e a condição, um elemento com role="alert" (texto literal).
+    let announced = false
+    for (let current: ts.Node = shown[0].parent; current && !isConditional(current) && !ts.isReturnStatement(current); current = current.parent) {
+      if (ts.isJsxElement(current) && current.openingElement.attributes.properties.some((attribute) => ts.isJsxAttribute(attribute)
+        && attribute.name.getText() === 'role' && attribute.initializer !== undefined && ts.isStringLiteral(attribute.initializer)
+        && attribute.initializer.text === 'alert')) announced = true
+    }
+    if (!announced) {
+      problems.push(finding('l', COMPONENT, shown[0], 'alerta sem role="alert" entre o <p>{error}</p> e a condição',
+        'mantenha role="alert" no elemento do alerta, para o leitor de tela anunciar o erro'))
+    }
+  }
+
+  // (m) LaudoUploader e ManualExamForm direto no JSX da página, sem condição.
+  const page = parse(LAUDOS_PAGE, pageSource)
+  const pageNodes = descendants(page)
+  for (const name of ['LaudoUploader', 'ManualExamForm']) {
+    const tags = pageNodes.filter((node) => (ts.isJsxSelfClosingElement(node) || ts.isJsxOpeningElement(node)) && node.tagName.getText() === name)
+    if (tags.length === 0) problems.push(finding('m', LAUDOS_PAGE, null, `<${name}> não encontrado na página`, `mantenha <${name}> direto no JSX da página`))
+    for (const tag of tags) {
+      for (let current = tag.parent; current && !ts.isFunctionLike(current); current = current.parent) {
+        if (ts.isJsxExpression(current) || ts.isConditionalExpression(current) || ts.isBinaryExpression(current)) {
+          problems.push(finding('m', LAUDOS_PAGE, current, `<${name}> sob condição: ${excerpt(current)}`,
+            `o texto de erro promete o lançamento manual abaixo; deixe <${name}> direto no JSX, sem condição`))
+          break
+        }
+      }
+    }
+  }
+  return problems
+}
+
+const MAX_PDF_BYTES_EXPECTED = 10 * 1024 * 1024
+
+/** (e): valor de `MAX_PDF_BYTES` pela AST, sem eval: só literal numérico, parênteses e `*`. */
+function bytesValue(node: ts.Expression): number | null {
+  if (ts.isNumericLiteral(node)) return Number(node.text)
+  if (ts.isParenthesizedExpression(node)) return bytesValue(node.expression)
+  if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.AsteriskToken) {
+    const left = bytesValue(node.left)
+    const right = bytesValue(node.right)
+    return left === null || right === null ? null : left * right
+  }
+  return null
+}
+
+/** AC4 (TEST-RF23-04): (d) o throw do OCR entre `return digitalDraft` e `openLocalOcrSession(`; (e) 10 MB. */
+function orderAndSizeProblems(file: string, source: string): string[] {
+  const sf = parse(file, source)
+  const problems: string[] = []
+
+  const functions = functionsNamed(sf, 'extractLocalDraftFromPdf')
+  const body = functions.length === 1 ? functions[0].body : undefined
+  if (!body) {
+    problems.push(finding('d', file, null, `${functions.length} extractLocalDraftFromPdf com corpo, esperado 1`, 'mantenha a função ou ajuste este guardrail na mesma mudança'))
+  } else {
+    const nodes = descendants(body)
+    const anchors: Array<[string, ts.Node[]]> = [
+      ['return digitalDraft', nodes.filter((node) => ts.isReturnStatement(node) && node.expression !== undefined
+        && ts.isIdentifier(node.expression) && node.expression.text === 'digitalDraft')],
+      ["throw de 'PDF_SCANNED_TOO_MANY_PAGES'", newExpressionsOf(nodes, 'PdfExtractionError').filter((node) => {
+        const args = node.arguments ?? []
+        return args.length === 1 && ts.isStringLiteral(args[0]) && args[0].text === 'PDF_SCANNED_TOO_MANY_PAGES'
+      })],
+      ['openLocalOcrSession(', callsTo(nodes, 'openLocalOcrSession')],
+    ]
+    for (const [label, found] of anchors) {
+      if (found.length !== 1) {
+        problems.push(finding('d', file, found[1] ?? null, `${found.length} ${label} em extractLocalDraftFromPdf, esperado 1`, 'mantenha um só; ou ajuste este guardrail na mesma mudança'))
+      }
+    }
+    if (anchors.every(([, found]) => found.length === 1)) {
+      const [returned, thrown, ocr] = anchors.map(([, found]) => found[0])
+      if (!(returned.getStart() < thrown.getStart() && thrown.getStart() < ocr.getStart())) {
+        problems.push(finding('d', file, thrown, `throw do OCR fora do lugar (return digitalDraft :${lineOf(returned)}, OCR :${lineOf(ocr)})`,
+          'o limite de páginas do OCR vale só para PDF sem texto: throw depois do return digitalDraft e antes do OCR'))
+      }
+    }
+  }
+
+  const declarations = descendants(sf).filter((node): node is ts.VariableDeclaration =>
+    ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.name.text === 'MAX_PDF_BYTES')
+  if (declarations.length !== 1) {
+    problems.push(finding('e', file, declarations[1] ?? null, `${declarations.length} declarações de MAX_PDF_BYTES, esperado 1`, 'declare MAX_PDF_BYTES uma vez, valendo 10 * 1024 * 1024'))
+  } else {
+    const [declaration] = declarations
+    const value = declaration.initializer ? bytesValue(declaration.initializer) : null
+    if (value === null) {
+      problems.push(finding('e', file, declaration, `não consegui calcular MAX_PDF_BYTES: ${excerpt(declaration)}`, 'escreva o valor só com números, parênteses e *, como 10 * 1024 * 1024'))
+    } else if (value !== MAX_PDF_BYTES_EXPECTED) {
+      problems.push(finding('e', file, declaration, `MAX_PDF_BYTES vale ${value}, esperado ${MAX_PDF_BYTES_EXPECTED} (10 MB)`, 'volte a 10 * 1024 * 1024; mudar o limite exige mudar este teste junto'))
+    }
+  }
+  return problems
+}
+
+/** AC14 (TEST-RF31-02 e S16): (p) o aviso anterior é limpo antes do try; (q) o ramo do PDF sempre mostra a mensagem. */
+function extractStateProblems(source: string): string[] {
+  const sf = parse(COMPONENT, source)
+  const functions = functionsNamed(sf, 'extract')
+  if (functions.length !== 1 || !functions[0].body) {
+    return [finding('0', COMPONENT, null, `${functions.length} funções extract() com corpo, esperado 1`, 'mantenha uma só extract() ou ajuste este guardrail na mesma mudança')]
+  }
+  const body = functions[0].body
+  const problems: string[] = []
+
+  // (p) exatamente um `setError(null)` como instrução direta de extract(), antes do try.
+  const tryIndex = body.statements.findIndex(ts.isTryStatement)
+  const resetFix = 'limpe o aviso anterior com setError(null) no início de extract(), antes do try'
+  if (tryIndex < 0) {
+    problems.push(finding('p', COMPONENT, functions[0], 'extract() sem try no corpo', resetFix))
+  } else {
+    const resets = body.statements.slice(0, tryIndex)
+      .filter((statement) => ts.isExpressionStatement(statement) && flat(statement.expression) === 'setError(null)')
+    if (resets.length !== 1) {
+      problems.push(finding('p', COMPONENT, body.statements[tryIndex], `${resets.length} setError(null) antes do try de extract(), esperado 1`, resetFix))
+    }
+  }
+
+  // (q) um só `setError(message)`, instrução direta do else de `if (photoImage)` no catch.
+  const shows = callsTo(descendants(body), 'setError').filter((call) => call.arguments.length === 1 && flat(call.arguments[0]) === 'message')
+  const showFix = 'no ramo do PDF, setError(message) como instrução direta do else, sem if, ternário nem &&'
+  if (shows.length !== 1) {
+    problems.push(finding('q', COMPONENT, shows[1] ?? null, `${shows.length} setError(message) em extract(), esperado 1`, showFix))
+  } else {
+    const statement = shows[0].parent
+    const block = statement.parent
+    const branch = block?.parent
+    const direct = ts.isExpressionStatement(statement) && statement.expression === shows[0] && ts.isBlock(block)
+      && branch !== undefined && ts.isIfStatement(branch) && branch.elseStatement === block && flat(branch.expression) === 'photoImage'
+      && ts.isBlock(branch.parent) && ts.isCatchClause(branch.parent.parent)
+    if (!direct) problems.push(finding('q', COMPONENT, shows[0], `setError(message) fora do lugar: ${excerpt(statement)}`, showFix))
   }
   return problems
 }
@@ -582,4 +926,417 @@ test('REL-FIX-023 AC5: reescritas do extrator caem (M13, M14, M27 e variantes)',
     ['acesso a message', mutate(source, 'return digitalDraft\n', 'return { ...digitalDraft, warnings: [(digitalDraft as unknown as Error).message] }\n'), '(a) acesso a message'],
   ]
   for (const [label, altered, tag] of cases) assertCaught(extractorProblems(altered), tag, label)
+})
+
+// ---------------------------------------------------------------------------
+// REL-FIX-031 (B-67): autotestes dos reforços sobre amostras sintéticas (letra a
+// letra da story) e sobre o fonte real alterado por `mutate()`.
+// ---------------------------------------------------------------------------
+
+/** AC7: forma da mensagem, no máximo 300 caracteres, nenhuma linha longa do fonte despejada. */
+function assertFindingShape(problems: string[], tags: string[], files: string[], sources: string[], label: string) {
+  const longLines = sources.flatMap((source) => source.split('\n')).map((line) => line.trim()).filter((line) => line.length >= 120)
+  for (const problem of problems.filter((item) => tags.some((tag) => item.startsWith(tag)))) {
+    const shape = /^\((\w+)\) (\S+):(\d+): (.+); conserto: (.+)$/.exec(problem)
+    assert.ok(shape, `${label}: mensagem fora da forma (tag) arquivo:linha: achado; conserto: ...: ${problem}`)
+    assert.ok(files.includes(shape[2]), `${label}: arquivo ${shape[2]} fora de ${files.join(', ')}`)
+    assert.ok(problem.length <= 300, `${label}: mensagem com ${problem.length} caracteres`)
+    for (const line of longLines) assert.ok(!problem.includes(line), `${label}: a mensagem despeja uma linha do fonte`)
+  }
+}
+
+function assertCaughtName(problems: string[], tag: string, name: string, label: string) {
+  assertCaught(problems, tag, label)
+  assert.ok(problems.some((problem) => problem.startsWith(tag) && problem.includes(name)), `${label}: ${tag} sem citar ${name}: ${problems.join(' ; ')}`)
+}
+
+/**
+ * Variante do fonte real trocando o texto de um nó achado pela AST, não por trecho fixo. Só nos
+ * três pontos que as equivalentes R11, R12 e R20 mudam: aplicadas ao fonte, elas não derrubam este
+ * autoteste por âncora (AC11). Sobre o fonte de hoje, o resultado é o mesmo texto do `mutate()` da
+ * story (conferido abaixo sempre que o trecho da story existe no fonte).
+ */
+function replaceNode(source: string, node: ts.Node | undefined, text: string, label: string) {
+  assert.ok(node, `${label}: nó não encontrado para a alteração`)
+  return source.slice(0, node.getStart()) + text + source.slice(node.getEnd())
+}
+
+/**
+ * AC16 (TEST-RF31-01): só compara com o `mutate()` da story quando o nó trocado tem exatamente o
+ * texto original da story (refatoração legítima em volta dele não derruba o autoteste) e o trecho de
+ * contexto existe; mensagem curta, sem despejar o arquivo.
+ */
+function sameAsStory(source: string, variant: string, node: ts.Node | undefined, original: string, from: string, to: string, label: string) {
+  if (node?.getText() === original && source.includes(from)) {
+    assert.ok(variant === mutate(source, from, to), `${label}: variante difere do mutate() da story (${original})`)
+  }
+  return variant
+}
+
+/** O operando do `await` da chamada do extrator do PDF em `extract()` (hoje `extractLocalDraftFromPdf(file, options)`). */
+function withPdfCall(source: string, tail: string, label: string) {
+  const extract = functionsNamed(parse(COMPONENT, source), 'extract')[0]
+  const call = extract ? callsTo(descendants(extract), 'extractLocalDraftFromPdf')[0] : undefined
+  let operand: ts.Node | undefined = call
+  while (operand && !ts.isAwaitExpression(operand.parent) && !ts.isFunctionLike(operand.parent)) operand = operand.parent
+  assert.ok(operand && ts.isAwaitExpression(operand.parent), `${label}: a chamada do PDF não está sob await em extract(); ajuste este autoteste`)
+  const variant = replaceNode(source, operand, `${call?.getText() ?? ''}${tail}`, label)
+  return sameAsStory(source, variant, operand, 'extractLocalDraftFromPdf(file, options)', ': await extractLocalDraftFromPdf(file, options)\n', `: await extractLocalDraftFromPdf(file, options)${tail}\n`, label)
+}
+
+/** O inicializador de `aborted` no ramo da foto de `extract()`. */
+function withAborted(source: string, text: string, label: string) {
+  const extract = functionsNamed(parse(COMPONENT, source), 'extract')[0]
+  const declaration = extract ? descendants(extract).find((node): node is ts.VariableDeclaration =>
+    ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.name.text === 'aborted') : undefined
+  const variant = replaceNode(source, declaration?.initializer, text, label)
+  const original = "reason instanceof DOMException && reason.name === 'AbortError'"
+  return sameAsStory(source, variant, declaration?.initializer, original, original, text, label)
+}
+
+/** O inicializador de `MAX_PDF_BYTES` no extrator. */
+function withMaxPdfBytes(source: string, text: string, label: string) {
+  const declaration = descendants(parse(EXTRACTOR, source)).find((node): node is ts.VariableDeclaration =>
+    ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.name.text === 'MAX_PDF_BYTES')
+  const variant = replaceNode(source, declaration?.initializer, text, label)
+  return sameAsStory(source, variant, declaration?.initializer, '10 * 1024 * 1024', 'const MAX_PDF_BYTES = 10 * 1024 * 1024', `const MAX_PDF_BYTES = ${text}`, label)
+}
+
+const A1 = `import { localSaveFailureMessage, localSaveResponseMessage, LocalSaveResponseError } from '@/lib/lab/local-extraction/local-review'
+export function Tela() {
+  async function salvar() {
+    throw new LocalSaveResponseError(localSaveResponseMessage(null))
+  }
+  return localSaveFailureMessage(salvar)
+}
+`
+const A1_IMPORT = "import { localSaveFailureMessage, localSaveResponseMessage, LocalSaveResponseError } from '@/lib/lab/local-extraction/local-review'"
+const A1_SAVE = '  async function salvar() {'
+
+test('REL-FIX-031 AC1 (TEST-RF23-01): os três nomes do salvamento têm uma só ligação, o import sem alias de local-review', () => {
+  assert.deepEqual(bindingProblems(COMPONENT, A1, SAVE_BINDINGS), [], 'A1')
+  assert.deepEqual(bindingProblems(COMPONENT, read(COMPONENT), SAVE_BINDINGS), [], 'fonte real')
+  const samples: Array<[string, string, string]> = [
+    ['E1', mutate(A1, A1_IMPORT, "import { localSaveFailureMessage, localSaveResponseMessage as _semUso, LocalSaveResponseError } from '@/lib/lab/local-extraction/local-review'\nimport { localSaveResponseMessage } from '@/lib/lab/local-extraction/outro'"), 'localSaveResponseMessage'],
+    ['E2', mutate(A1, A1_SAVE, `${A1_SAVE}\n    const localSaveResponseMessage = (corpo: unknown) => String(corpo)`), 'localSaveResponseMessage'],
+    ['E3', mutate(A1, A1_SAVE, `${A1_SAVE}\n    class LocalSaveResponseError extends Error {}`), 'LocalSaveResponseError'],
+    ['E4', mutate(A1, A1_SAVE, '  async function salvar(localSaveFailureMessage: (motivo: unknown) => string) {'), 'localSaveFailureMessage'],
+    ['E5', mutate(A1, `${A1_IMPORT}\n`, `${A1_IMPORT}\nfunction localSaveResponseMessage(corpo: unknown) { return String(corpo) }\n`), 'localSaveResponseMessage'],
+    ['E6', mutate(A1, A1_IMPORT, "import { localSaveFailureMessage, localSaveResponseMessage } from '@/lib/lab/local-extraction/local-review'\nimport type { LocalSaveResponseError } from '@/lib/lab/local-extraction/local-review'"), 'LocalSaveResponseError'],
+    ['E7', mutate(A1, A1_IMPORT, "import { localSaveFailureMessage, LocalSaveResponseError } from '@/lib/lab/local-extraction/local-review'"), 'localSaveResponseMessage'],
+    ['E8', mutate(A1, A1_IMPORT, "import { localSaveFailureMessage, localSaveFailureMessage as localSaveResponseMessage, LocalSaveResponseError } from '@/lib/lab/local-extraction/local-review'"), 'localSaveResponseMessage'],
+  ]
+  for (const [label, altered, name] of samples) {
+    const problems = bindingProblems(COMPONENT, altered, SAVE_BINDINGS)
+    assertCaughtName(problems, '(n)', name, label)
+    assertFindingShape(problems, ['(n)'], [COMPONENT], [altered], label)
+  }
+
+  // Fonte real alterado: o verificador do AC8 (`saveProblems`, o mesmo do teste sobre o fonte real) acusa (n).
+  const source = read(COMPONENT)
+  const outro = "import { createIdempotentSubmitter }"
+  const mutants: Array<[string, string, string]> = [
+    ['R01', mutate(source, '    type SaveBody =', '    const localSaveResponseMessage = (b: unknown) => String(b)\n    type SaveBody ='), 'localSaveResponseMessage'],
+    ['R02', mutate(source, '    type SaveBody =', '    class LocalSaveResponseError extends Error {}\n    type SaveBody ='), 'LocalSaveResponseError'],
+    ['R03', mutate(mutate(source, '  localSaveResponseMessage,\n', '  localSaveResponseMessage as _semUso,\n'), outro, `import { localSaveResponseMessage } from '@/lib/lab/local-extraction/outro'\n${outro}`), 'localSaveResponseMessage'],
+    ['R04', mutate(mutate(source, '  LocalSaveResponseError,\n', '  LocalSaveResponseError as _SemUso,\n'), outro, `import { LocalSaveResponseError } from '@/lib/lab/local-extraction/outro'\n${outro}`), 'LocalSaveResponseError'],
+    ['R05', mutate(mutate(source, '  localSaveFailureMessage,\n', '  localSaveFailureMessage as _semUso,\n'), outro, `import { localSaveFailureMessage } from '@/lib/lab/local-extraction/outro'\n${outro}`), 'localSaveFailureMessage'],
+    ['R06', mutate(source, 'export function LocalExtractionReview(', 'function localSaveResponseMessage(b: unknown) { return String(b) }\n\nexport function LocalExtractionReview('), 'localSaveResponseMessage'],
+    ['R07', mutate(source, 'export function LocalExtractionReview(', 'function localSaveFailureMessage(r: unknown) { return String(r) }\n\nexport function LocalExtractionReview('), 'localSaveFailureMessage'],
+    ['R08', mutate(source, '  async function saveReviewedResults() {', '  async function saveReviewedResults(localSaveResponseMessage: (b: unknown) => string = (b) => String(b)) {'), 'localSaveResponseMessage'],
+    ['Q23', mutate(source, '    type SaveBody =', '    const localSaveFailureMessage = (r: unknown) => String(r)\n    type SaveBody ='), 'localSaveFailureMessage'],
+  ]
+  // AC17 (TEST-RF31-04): E9 do Reforço 1, expressão de função nomeada (segura a V02).
+  const e9 = mutate(A1, A1_SAVE, `${A1_SAVE}\n    const montar = function localSaveResponseMessage(corpo: unknown) { return String(corpo) }\n    void montar`)
+  assertCaughtName(bindingProblems(COMPONENT, e9, SAVE_BINDINGS), '(n)', 'localSaveResponseMessage', 'E9')
+  assertFindingShape(bindingProblems(COMPONENT, e9, SAVE_BINDINGS), ['(n)'], [COMPONENT], [e9], 'E9')
+  for (const [label, altered, name] of mutants) {
+    const problems = saveProblems(altered)
+    assertCaughtName(problems, '(n)', name, label)
+    assertFindingShape(problems, ['(n)'], [COMPONENT], [altered], label)
+  }
+})
+
+const A2 = `async function extract() {
+  try {
+    const extracted = photoImage
+      ? await extractLocalDraftFromImage(photoImage, options)
+      : await extractLocalDraftFromPdf(file, options)
+    setDraft(extracted)
+  } catch (reason) {
+    if (photoImage) {
+      const aborted = reason instanceof DOMException && reason.name === 'AbortError'
+      setPhase(aborted ? 'idle' : 'error')
+      setError(photoErrorMessage(reason))
+    } else {
+      const { cancelled, message } = pdfExtractionFailure(reason)
+      setPhase(cancelled ? 'idle' : 'error')
+      setError(message)
+    }
+  }
+}
+`
+const A2_PDF_CALL = 'await extractLocalDraftFromPdf(file, options)'
+
+test('REL-FIX-031 AC2 (TEST-RF23-02): nenhuma .catch( em extract(); .then( de um argumento e a regra da foto ficam de fora (D2)', () => {
+  assert.deepEqual(extractCatchProblems(A2), [], 'A2')
+  assert.deepEqual(extractCatchProblems(mutate(A2, A2_PDF_CALL, `${A2_PDF_CALL}.then((valor) => valor)`)), [], 'OK1')
+  assert.deepEqual(extractCatchProblems(read(COMPONENT)), [], 'fonte real')
+  const samples: Array<[string, string, string]> = [
+    ['E1', mutate(A2, A2_PDF_CALL, `${A2_PDF_CALL}.catch(() => null)`), '(i)'],
+    ['E2', mutate(A2, A2_PDF_CALL, `${A2_PDF_CALL}.catch((cause: unknown) => { setError(String(cause)); return null as never })`), '(i)'],
+    ['E3', mutate(A2, 'async function extract() {', 'async function extrair() {'), '(0)'],
+  ]
+  for (const [label, altered, tag] of samples) {
+    const problems = extractCatchProblems(altered)
+    assertCaught(problems, tag, label)
+    assertFindingShape(problems, ['(i)', '(0)'], [COMPONENT], [altered], label)
+  }
+
+  // Fonte real alterado: o verificador do AC6 (`extractProblems`) acusa (i); R11 e R12 seguem aceitos.
+  const source = read(COMPONENT)
+  const mutants: Array<[string, string]> = [
+    ['R10', withPdfCall(source, '.catch(() => null) as LocalExtractionDraft', 'R10')],
+    ['Q19', withPdfCall(source, '.catch((cause: unknown) => { setError(String(cause)); return null as unknown as LocalExtractionDraft })', 'Q19')],
+    ['Q19b', withPdfCall(source, '.catch((cause: unknown) => { setError(String(cause)); return null as never })', 'Q19b')],
+  ]
+  for (const [label, altered] of mutants) {
+    const problems = extractProblems(altered)
+    assertCaught(problems, '(i)', label)
+    assertFindingShape(problems, ['(i)'], [COMPONENT], [altered], label)
+  }
+  assert.deepEqual(extractProblems(withPdfCall(source, '.then((valor) => valor)', 'R11')), [], 'R11 (equivalente)')
+  assert.deepEqual(extractProblems(withAborted(source, "reason instanceof DOMException && reason.name === 'TimeoutError'", 'R12')), [], 'R12 (residual declarado, D2)')
+})
+
+const A3C = `export function Tela() {
+  const [phase, setPhase] = useState('idle')
+  const [error, setError] = useState(null)
+  return (
+    <section>
+      {(phase === 'idle' || phase === 'error') && (
+        <button type="button" onClick={() => void extract()} disabled={disabled}>
+          Extrair parâmetros gratuitamente
+        </button>
+      )}
+      {error && (
+        <div role="alert">
+          <p>{error}</p>
+        </div>
+      )}
+    </section>
+  )
+}
+`
+const A3P = `export default function Pagina() {
+  return (
+    <div>
+      <LaudoUploader petId={petId} />
+      <ManualExamForm petId={petId} petSpecies={pet.especie} />
+    </div>
+  )
+}
+`
+const A3C_BUTTON = "      {(phase === 'idle' || phase === 'error') && (\n        <button type=\"button\" onClick={() => void extract()} disabled={disabled}>\n          Extrair parâmetros gratuitamente\n        </button>\n      )}\n"
+const A3C_ALERT = '      {error && (\n        <div role="alert">\n          <p>{error}</p>\n        </div>\n      )}\n'
+const UPLOADER_TAG = '      <LaudoUploader petId={petId} />'
+const MANUAL_TAG = '      <ManualExamForm petId={petId} petSpecies={pet.especie} />'
+const OTHER_BLOCK_OPEN = "      {phase !== 'error' && (<>\n"
+const OTHER_BLOCK_CLOSE = '      </>)}\n'
+
+test('REL-FIX-031 AC3 (TEST-RF23-03): botão sem phase nem error nos atributos, alerta sob error && (, uma condição cada (D8), página sem condição', () => {
+  assert.deepEqual(promiseProblems(A3C, A3P), [], 'A3c e A3p')
+  const samples: Array<[string, string, string, string]> = [
+    ['E1', mutate(A3C, 'disabled={disabled}', "disabled={disabled || phase === 'error'}"), A3P, '(k)'],
+    ['E2', mutate(A3C, 'disabled={disabled}', 'disabled={disabled || error !== null}'), A3P, '(k)'],
+    ['E3', mutate(A3C, 'disabled={disabled}', "disabled={disabled} hidden={phase === 'error'}"), A3P, '(k)'],
+    ['E4', mutate(A3C, '      {error && (', "      {error && phase !== 'error' && ("), A3P, '(l)'],
+    ['E5', mutate(A3C, '<p>{error}</p>', '<p>{String(error)}</p>'), A3P, '(l)'],
+    ['E6', A3C, mutate(A3P, MANUAL_TAG, '      {false && <ManualExamForm petId={petId} petSpecies={pet.especie} />}'), '(m)'],
+    ['E7', A3C, mutate(A3P, UPLOADER_TAG, '      {pet && <LaudoUploader petId={petId} />}'), '(m)'],
+    ['E8', A3C, mutate(A3P, MANUAL_TAG, '      {pet.especie ? <ManualExamForm petId={petId} petSpecies={pet.especie} /> : null}'), '(m)'],
+    ['E9', mutate(A3C, A3C_ALERT, `${OTHER_BLOCK_OPEN}${A3C_ALERT}${OTHER_BLOCK_CLOSE}`), A3P, '(l)'],
+    ['E10', mutate(A3C, A3C_BUTTON, `${OTHER_BLOCK_OPEN}${A3C_BUTTON}${OTHER_BLOCK_CLOSE}`), A3P, '(k)'],
+    // Amostras do @dev (mutantes do verificador): falha fechada sem <button> e sem a tag na página, e
+    // condição fora de chaves no JSX (só ?: ou só &&) ou chaves sem condição em volta da tag.
+    ['E11 (dev)', mutate(mutate(A3C, '<button type="button"', '<span role="button"'), '</button>', '</span>'), A3P, '(k)'],
+    ['E12 (dev)', A3C, mutate(mutate(A3P, '  return (\n', '  return pet ? (\n'), '\n  )\n}', '\n  ) : null\n}'), '(m)'],
+    ['E13 (dev)', A3C, mutate(A3P, '  return (\n', '  return pet && (\n'), '(m)'],
+    ['E14 (dev)', A3C, mutate(A3P, MANUAL_TAG, '      {mostrarSe(pet, <ManualExamForm petId={petId} petSpecies={pet.especie} />)}'), '(m)'],
+    ['E15 (dev)', A3C, mutate(A3P, `${MANUAL_TAG}\n`, ''), '(m)'],
+    // AC17 (TEST-RF31-04 e DOC-RF31-01): ?: e || no caminho da D8 (seguram V06 e V05) e alerta sob ternário.
+    ['E16', mutate(A3C, A3C_ALERT, `      {phase === 'error' ? null : (<>\n${A3C_ALERT}${OTHER_BLOCK_CLOSE}`), A3P, '(l)'],
+    ['E17', mutate(A3C, A3C_BUTTON, `      {oculto || (<>\n${A3C_BUTTON}${OTHER_BLOCK_CLOSE}`), A3P, '(k)'],
+    ['E18', mutate(mutate(A3C, '      {error && (', '      {error ? ('), '        </div>\n      )}\n', '        </div>\n      ) : null}\n'), A3P, '(l)'],
+  ]
+  for (const [label, componentSource, pageSource, tag] of samples) {
+    const problems = promiseProblems(componentSource, pageSource)
+    assertCaught(problems, tag, label)
+    assertFindingShape(problems, ['(k)', '(l)', '(m)'], [COMPONENT, LAUDOS_PAGE], [componentSource, pageSource], label)
+  }
+  // E10: o (h) de hoje segue aprovando; quem acusa é a contagem de condições do (k).
+  assert.ok(!promiseProblems(samples[9][1], A3P).some((problem) => problem.startsWith('(h)')), 'E10 não cai no (h)')
+  // E18 (DOC-RF31-01): a mensagem do (l) diz o operador achado e o esperado, sem se contradizer.
+  const e18 = promiseProblems(samples[17][1], A3P).filter((problem) => problem.startsWith('(l)'))
+  assert.ok(e18.some((problem) => problem.includes('?:') && problem.includes('error && (')), `E18: mensagem sem o operador ?: e sem error && (: ${e18.join(' ; ')}`)
+  assert.ok(e18.every((problem) => !problem.includes('esperada error,')), `E18: mensagem contraditória: ${e18.join(' ; ')}`)
+
+  // Fonte real alterado: `promiseProblems` (o mesmo do teste sobre o fonte real) acusa a tag de cada mutante.
+  const component = read(COMPONENT)
+  const page = read(LAUDOS_PAGE)
+  const buttonFrom = '          disabled={disabled}\n          className="flex min-h-11 w-full items-center'
+  const alertFrom = '      {error && (\n        <div className="flex items-start gap-2 rounded-xl border border-amber-200'
+  const mutants: Array<[string, string, string, string]> = [
+    ['Q20', mutate(component, buttonFrom, "          disabled={disabled || phase === 'error'}\n          className=\"flex min-h-11 w-full items-center"), page, '(k)'],
+    ['R14', mutate(component, buttonFrom, '          disabled={disabled || error !== null}\n          className="flex min-h-11 w-full items-center'), page, '(k)'],
+    ['R15', mutate(component, buttonFrom, "          disabled={disabled}\n          hidden={phase === 'error'}\n          className=\"flex min-h-11 w-full items-center"), page, '(k)'],
+    ['Q21', mutate(component, alertFrom, "      {error && phase !== 'error' && (\n        <div className=\"flex items-start gap-2 rounded-xl border border-amber-200"), page, '(l)'],
+    ['R16', mutate(component, alertFrom, "      {error && phase !== 'saving' && (\n        <div className=\"flex items-start gap-2 rounded-xl border border-amber-200"), page, '(l)'],
+    ['Q22', component, mutate(page, MANUAL_TAG, '      {false && <ManualExamForm petId={petId} petSpecies={pet.especie} />}'), '(m)'],
+    ['R17', component, mutate(page, UPLOADER_TAG, '      {pet && <LaudoUploader petId={petId} />}'), '(m)'],
+    ['R18', component, mutate(page, MANUAL_TAG, '      {pet.especie ? <ManualExamForm petId={petId} petSpecies={pet.especie} /> : null}'), '(m)'],
+  ]
+  for (const [label, componentSource, pageSource, tag] of mutants) {
+    const problems = promiseProblems(componentSource, pageSource)
+    assertCaught(problems, tag, label)
+    assertFindingShape(problems, ['(k)', '(l)', '(m)'], [COMPONENT, LAUDOS_PAGE], [componentSource, pageSource], label)
+  }
+})
+
+const A4 = `import { PDF_MAX_OCR_PAGES, PdfExtractionError } from './pdf-extraction-error.ts'
+const MAX_PDF_BYTES = 10 * 1024 * 1024
+export async function extractLocalDraftFromPdf(file: File) {
+  const pdf = await abrir(file)
+  const digitalDraft = ler(pdf)
+  if (digitalDraft.items.length > 0) {
+    return digitalDraft
+  }
+  if (pdf.numPages > PDF_MAX_OCR_PAGES) {
+    throw new PdfExtractionError('PDF_SCANNED_TOO_MANY_PAGES')
+  }
+  const ocr = await openLocalOcrSession(file, pdf.numPages)
+  return ocr
+}
+`
+const A4_OCR_BLOCK = "  if (pdf.numPages > PDF_MAX_OCR_PAGES) {\n    throw new PdfExtractionError('PDF_SCANNED_TOO_MANY_PAGES')\n  }\n"
+const A4_DIGITAL = '  const digitalDraft = ler(pdf)\n'
+const A4_OCR = '  const ocr = await openLocalOcrSession(file, pdf.numPages)\n'
+
+test('REL-FIX-031 AC4 (TEST-RF23-04): throw do OCR entre return digitalDraft e openLocalOcrSession(, MAX_PDF_BYTES de 10 MB pela AST', () => {
+  assert.deepEqual(orderAndSizeProblems(EXTRACTOR, A4), [], 'A4')
+  assert.deepEqual(orderAndSizeProblems(EXTRACTOR, mutate(A4, '10 * 1024 * 1024', '10_485_760')), [], 'OK2')
+  // AC17 (TEST-RF31-04): parênteses no cálculo seguem aceitos (segura a V09).
+  assert.deepEqual(orderAndSizeProblems(EXTRACTOR, mutate(A4, '10 * 1024 * 1024', '(10 * 1024) * 1024')), [], 'OK3')
+  assert.deepEqual(orderAndSizeProblems(EXTRACTOR, read(EXTRACTOR)), [], 'fonte real')
+  const samples: Array<[string, string, string]> = [
+    ['E1', mutate(mutate(A4, A4_OCR_BLOCK, ''), A4_DIGITAL, `${A4_OCR_BLOCK}${A4_DIGITAL}`), '(d)'],
+    ['E2', mutate(mutate(A4, A4_OCR_BLOCK, ''), A4_OCR, `${A4_OCR}${A4_OCR_BLOCK}`), '(d)'],
+    ['E3', mutate(A4, '10 * 1024 * 1024', '20 * 1024 * 1024'), '(e)'],
+    ['E4', mutate(A4, 'const MAX_PDF_BYTES = 10 * 1024 * 1024', 'const LIMITE = 10 * 1024 * 1024\nconst MAX_PDF_BYTES = LIMITE'), '(e)'],
+    ['E5', mutate(A4, 'const MAX_PDF_BYTES = 10 * 1024 * 1024\n', ''), '(e)'],
+    // Amostra do @dev (mutante do verificador): sem o `return digitalDraft`, falha fechada.
+    ['E6 (dev)', mutate(A4, '    return digitalDraft\n', '    return { ...digitalDraft }\n'), '(d)'],
+  ]
+  for (const [label, altered, tag] of samples) {
+    const problems = orderAndSizeProblems(EXTRACTOR, altered)
+    assertCaught(problems, tag, label)
+    assertFindingShape(problems, ['(d)', '(e)'], [EXTRACTOR], [altered], label)
+  }
+
+  // Fonte real alterado: `extractorProblems` (o mesmo do teste sobre o fonte real) acusa; R20 segue aceito.
+  const source = read(EXTRACTOR)
+  const ocrBlock = "    if (pdf.numPages > PDF_MAX_OCR_PAGES) {\n      throw new PdfExtractionError('PDF_SCANNED_TOO_MANY_PAGES')\n    }\n\n"
+  const digital = "    const digitalDraft = parseLocalLabText(digitalPages, 'pdf-text')\n"
+  const ocr = '    const ocr = await openLocalOcrSession(options, pdf.numPages)\n'
+  const mutants: Array<[string, string, string]> = [
+    ['Q12', mutate(mutate(source, ocrBlock, ''), digital, `${ocrBlock}${digital}`), '(d)'],
+    ['R21', mutate(source, `${ocrBlock}${ocr}`, `${ocr}${ocrBlock}`), '(d)'],
+    ['Q13', withMaxPdfBytes(source, '20 * 1024 * 1024', 'Q13'), '(e)'],
+    ['R19', withMaxPdfBytes(source, '10 * 1024 * 1000', 'R19'), '(e)'],
+    ['R22', withMaxPdfBytes(source, '5 * 1024 * 1024', 'R22'), '(e)'],
+  ]
+  for (const [label, altered, tag] of mutants) {
+    const problems = extractorProblems(altered)
+    assertCaught(problems, tag, label)
+    assertFindingShape(problems, ['(d)', '(e)'], [EXTRACTOR], [altered], label)
+  }
+  assert.deepEqual(extractorProblems(withMaxPdfBytes(source, '10_485_760', 'R20')), [], 'R20 (equivalente)')
+})
+
+const A5 = A2.replace('async function extract() {\n', 'async function extract() {\n  setError(null)\n')
+
+test('REL-FIX-031 AC14 (TEST-RF31-02): extract() limpa o aviso anterior antes do try e o ramo do PDF sempre mostra a mensagem', () => {
+  assert.notEqual(A5, A2)
+  assert.deepEqual(extractStateProblems(A5), [], 'A5')
+  assert.deepEqual(extractStateProblems(mutate(A5, "      setPhase(cancelled ? 'idle' : 'error')\n      setError(message)\n", "      setError(message)\n      setPhase(cancelled ? 'idle' : 'error')\n")), [], 'OK1 (forma do S01)')
+  assert.deepEqual(extractStateProblems(read(COMPONENT)), [], 'fonte real')
+  const samples: Array<[string, string, string]> = [
+    ['E1', A2, '(p)'],
+    ['E2', mutate(A5, '      setError(message)\n', '      if (!cancelled) setError(message)\n'), '(q)'],
+    ['E3', mutate(A5, 'async function extract() {', 'async function extrair() {'), '(0)'],
+    // Amostras do @dev (mutantes do verificador): segundo setError(message) e extract() sem try.
+    ['E4 (dev)', mutate(A5, '      setError(message)\n', '      setError(message)\n      setError(message)\n'), '(q)'],
+    ['E5 (dev)', 'async function extract() {\n  setError(null)\n  setDraft(await extractLocalDraftFromPdf(file, options))\n}\n', '(p)'],
+  ]
+  for (const [label, altered, tag] of samples) {
+    const problems = extractStateProblems(altered)
+    assertCaught(problems, tag, label)
+    assertFindingShape(problems, ['(p)', '(q)', '(0)'], [COMPONENT], [altered], label)
+  }
+
+  // Fonte real alterado: o verificador do AC6 (`extractProblems`, o mesmo do teste sobre o fonte real) acusa.
+  const source = read(COMPONENT)
+  const reset = "    setPhase('extracting')\n    setError(null)\n    setConfirmed(false)\n"
+  const mutants: Array<[string, string, string]> = [
+    ['S02', mutate(source, reset, "    setPhase('extracting')\n    setConfirmed(false)\n"), '(p)'],
+    ['S02b', mutate(mutate(source, reset, "    setPhase('extracting')\n    setConfirmed(false)\n"), '      setDraft(extracted)\n', '      setDraft(extracted)\n      setError(null)\n'), '(p)'],
+    ['S16', mutate(source, '        setError(message)\n', '        if (!cancelled) setError(message)\n'), '(q)'],
+  ]
+  for (const [label, altered, tag] of mutants) {
+    const problems = extractProblems(altered)
+    assertCaught(problems, tag, label)
+    assertFindingShape(problems, ['(p)', '(q)'], [COMPONENT], [altered], label)
+  }
+})
+
+/**
+ * O atributo `onClick` do botão de extração, achado pela AST: a refatoração equivalente OK4
+ * (`onClick={() => { void extract() }}`) aplicada ao fonte não derruba este autoteste por âncora.
+ */
+function withRetryClick(source: string, text: string, label: string) {
+  const label0 = descendants(parse(COMPONENT, source)).find((node) => ts.isJsxText(node) && node.text.includes('Extrair parâmetros gratuitamente'))
+  const button = label0?.parent
+  const click = button && ts.isJsxElement(button)
+    ? button.openingElement.attributes.properties.find((attribute) => ts.isJsxAttribute(attribute) && attribute.name.getText() === 'onClick')
+    : undefined
+  const variant = replaceNode(source, click, text, label)
+  return sameAsStory(source, variant, click, 'onClick={() => void extract()}', '          onClick={() => void extract()}\n', `          ${text}\n`, label)
+}
+
+test('REL-FIX-031 AC15 (TEST-RF31-03): o botão de extração chama extract() e o alerta tem role="alert"', () => {
+  assert.deepEqual(promiseProblems(mutate(A3C, 'onClick={() => void extract()}', 'onClick={() => { void extract() }}'), A3P), [], 'OK4')
+  const samples: Array<[string, string, string]> = [
+    ['E19', mutate(A3C, 'onClick={() => void extract()}', 'onClick={() => void cancelar()}'), '(k)'],
+    ['E20', mutate(A3C, '<div role="alert">', '<div>'), '(l)'],
+    // Amostra do @dev (mutante do verificador): role com outro valor não anuncia o erro.
+    ['E21 (dev)', mutate(A3C, '<div role="alert">', '<div role="status">'), '(l)'],
+  ]
+  for (const [label, altered, tag] of samples) {
+    const problems = promiseProblems(altered, A3P)
+    assertCaught(problems, tag, label)
+    assertFindingShape(problems, ['(k)', '(l)'], [COMPONENT], [altered], label)
+  }
+
+  // Fonte real alterado: `promiseProblems` (o mesmo do teste sobre o fonte real) acusa.
+  const component = read(COMPONENT)
+  const page = read(LAUDOS_PAGE)
+  const mutants: Array<[string, string, string]> = [
+    ['S08', withRetryClick(component, 'onClick={cancelExtraction}', 'S08'), '(k)'],
+    ['S07', mutate(component, ' dark:text-amber-200" role="alert">', ' dark:text-amber-200">'), '(l)'],
+  ]
+  for (const [label, altered, tag] of mutants) {
+    const problems = promiseProblems(altered, page)
+    assertCaught(problems, tag, label)
+    assertFindingShape(problems, ['(k)', '(l)'], [COMPONENT], [altered, page], label)
+  }
 })

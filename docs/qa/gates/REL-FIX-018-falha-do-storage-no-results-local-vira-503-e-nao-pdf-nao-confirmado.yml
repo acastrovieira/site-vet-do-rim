@@ -1,0 +1,330 @@
+schema: 1
+storyId: REL-FIX-018
+story: 'REL-FIX-018'
+title: 'Falha do storage no results-local vira 503 (e não "PDF não confirmado", 409 PDF_NOT_FOUND) (item B-39)'
+verdict: PASS
+gate: PASS
+scope: technical
+iteration: 1
+status_reason: >-
+  PASS, com uma condição aberta (COND-RF18-01, CI do PR). O diff contra 33929ce tem só a story, a rota, o teste da rota e
+  o tipo FakeError do harness; nada em web/src/components, web/src/lib, web/src/app/lab, supabase/,
+  web/tests/coverage-floor.json, package.json nem .github. Refeito pelo @qa: com a rota de 33929ce e os testes de
+  fb25d09, 49 testes, 43 pass e 6 fail, todos por 409 !== 503 (AC1 a AC4 nos 4 formatos, AC6 e o teste de vazamento);
+  AC5 e AC15 verdes antes. Na cabeça, 49/49. Mutações escritas do zero pelo @qa: 34 da story (M1 a M23 com variantes)
+  e 26 próprias (Q01 a Q26). 58 mortas e 2 vivas: Q11 é equivalente (privateApiJson sobrescreve Cache-Control) e Q20
+  (if (storageError && storageError.message)) não é estritamente equivalente (TEST-RF18-01, low). Leitura do
+  @supabase/storage-js 2.105.4: statusCode vem do JSON de erro do serviço sem checagem de forma (SEC-RF18-01, low, não
+  bloqueante). lint 0, typecheck 0, npm test 1247/1247 com "Piso de cobertura: OK.", check:migrations PASS.
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-07T01:17:23Z'
+base: 33929ce
+head: 8bc7c15
+branch: 'local/b39 (worktree wt-b39, sem push, sem PR)'
+commits_reviewed: >-
+  f2c46bc (story Draft), 279e535 (validação do @po, GO 9/10), fb25d09 (testes, vermelho), 44f0cc3 (correção na rota),
+  8bc7c15 (story do @dev). Os seis hashes existem (git cat-file -e). Nenhum commit de teste do @qa.
+story_status_transition: >-
+  [AUTO-DECISION] Status não alterado (Ready for Review): a missão limita o @qa ao gate e, se PASS, à linha de Change
+  Log da story (motivo: instrução explícita). A story não tem checkbox do @qa (as tarefas 1 a 6 são do @dev). O
+  orquestrador põe Done depois do merge.
+
+environment:
+  node: 'v22.23.5; PyYAML 6.0.3 (validação do gate); web/node_modules do worktree, não alterado.'
+  comando: 'De web/: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --test tests/unit/api-handlers-laudos.test.ts'
+  harness: >-
+    Script próprio do @qa (qa-b39/qa_mutate.py, fora do repositório; não reaproveita o mutate.py do @dev, que foi só
+    consultado no resumo). Cada mutação grava uma cópia alterada de route.ts no worktree, roda o arquivo de teste da
+    rota, registra exit, número de falhas e títulos, restaura com git checkout -- e exige git status --porcelain vazio
+    antes da próxima (assert no script). Saídas: qa-b39/mutations-summary.out e qa-b39/mutations.out (diff de cada uma).
+  evidencias: '/tmp/claude-0/s/414586641564/scratchpad/qa-b39/ (rascunho da sessão; não versionado): red.out, green.out, mutations*.out, gate-*.out, qa_mutate.py'
+
+diff_scope:
+  arquivos: >-
+    git diff 33929ce --name-only: docs/stories/REL-FIX-018.falha-do-storage-no-results-local-vira-503-e-nao-pdf-nao-confirmado.md,
+    web/src/app/api/laudos/[id]/results-local/route.ts, web/tests/unit/api-handlers-laudos.test.ts e
+    web/tests/unit/support/fake-supabase.ts (mais este gate, no commit do @qa). git diff --stat 33929ce -- web/src/components
+    web/src/lib web/src/app/lab supabase web/tests/coverage-floor.json package.json web/package.json .github: vazio.
+    web/tests/unit/frontend-safety.test.ts sem diff (AC9).
+  rota: >-
+    +10/-1 (numstat). Só o trecho de :148: if (storageError) com console.error('[POST /api/laudos/:id/results-local]
+    storage check failed', { code: storageError.statusCode || 'UNKNOWN' }) e privateApiJson 503 LOOKUP_FAILED; depois
+    if (!objects?.some(...)) com o 409 de antes. A linha do corpo do 409 aparece no diff só como contexto (AC11). Sem
+    função nova, sem import novo; createServiceClient() continua em :143, depois de authorizeClinicalRoute (:47), da
+    cota (:52), do laudo (:70), do path (:95), do pet (:107) e do tutor (:126).
+  teste: >-
+    +134/-8. O teste antigo "PDF ausente ou storage com erro → 409" foi reescrito para só o objeto ausente (AC8) e
+    ganhou o corpo literal, logs [], zero RPC e a chamada list exata. Novos: 4 casos de erro (loop em :754), AC6, o de
+    vazamento nos argumentos crus do console.error e o AC15. Import novo: só SENTINEL do harness.
+  fake_supabase: '+4/-1: só o tipo FakeError com status?: number e statusCode?: string; nenhum comportamento muda.'
+
+red_green:
+  vermelho: >-
+    git checkout fb25d09 -- route.ts (igual a 33929ce: git diff --quiet 33929ce fb25d09 -- web/src), execução, git
+    checkout HEAD -- route.ts: exit 1, tests 49, pass 43, fail 6 (qa-b39/red.out). Os 6 vermelhos são os 4 do loop
+    AC1-AC4/AC10 ((a) StorageApiError 500, (b) StorageUnknownError, (c) só message, statusCode vazio), o AC6 e o de
+    invariante 7, todos com 409 !== 503 (6 ocorrências no arquivo). Motivo certo: é o 409 fundido da rota antiga, não
+    erro de tipo ou de import. AC5 (ok 33) e AC15 (ok 40) já verdes antes, como caracterização.
+  verde: 'Cabeça 8bc7c15 (web/ igual a 44f0cc3): exit 0, tests 49, pass 49, fail 0 (qa-b39/green.out). git status vazio depois.'
+  conferem_com_o_dev: 'Sim: 6 vermelhos por 409 !== 503 e 49/49, os mesmos números de dev-b39/red.out e green.out.'
+
+mutations:
+  metodo: 'Uma por vez em route.ts, arquivo de teste da rota, restauração com git checkout -- e porcelain vazio exigido entre elas.'
+  da_story:
+    - { id: M1, mutacao: 'condição única original (409 para erro e ausência)', resultado: 'MORTA', falhas: 6 }
+    - { id: M2, mutacao: '503 também para objeto ausente', resultado: 'MORTA', falhas: 1, onde: 'AC5' }
+    - { id: M3, mutacao: '409 PDF_NOT_FOUND para o erro, com log', resultado: 'MORTA', falhas: 6 }
+    - { id: M4, mutacao: 'ausência checada antes do erro', resultado: 'MORTA', falhas: 5, onde: 'AC1-AC4 (data null + erro cai no 409) e vazamento; o AC6 passa, como o @dev registrou' }
+    - { id: M5, mutacao: 'if (!objects && storageError)', resultado: 'MORTA', falhas: 1, onde: 'AC6' }
+    - { id: M6, mutacao: 'log com storageError.message', resultado: 'MORTA', falhas: 6 }
+    - { id: M6b, mutacao: 'log com String(message) em campo extra', resultado: 'MORTA', falhas: 6 }
+    - { id: M7, mutacao: 'log com folder', resultado: 'MORTA', falhas: 6 }
+    - { id: M8a-d, mutacao: 'log com id do laudo, clinicId, userId, nome do arquivo (4 variantes)', resultado: 'MORTAS', falhas: '6 cada' }
+    - { id: M9a, mutacao: 'log com name e code', resultado: 'MORTA', falhas: 5 }
+    - { id: M9b, mutacao: 'log do objeto de erro inteiro', resultado: 'MORTA', falhas: 6 }
+    - { id: M10, mutacao: 'sem || UNKNOWN', resultado: 'MORTA', falhas: 3, onde: '(b), (c), statusCode vazio' }
+    - { id: M11, mutacao: '?? em vez de ||', resultado: 'MORTA', falhas: 1, onde: 'statusCode vazio' }
+    - { id: M12, mutacao: 'log no 409 do objeto ausente', resultado: 'MORTA', falhas: 1, onde: 'AC5' }
+    - { id: M13, mutacao: 'RPC antes do if do storage', resultado: 'MORTA', falhas: 12 }
+    - { id: M14, mutacao: '503 depois da RPC (409 não dispara com erro)', resultado: 'MORTA', falhas: 6 }
+    - { id: M15a, mutacao: 'acento no texto do 409', resultado: 'MORTA', falhas: 1, onde: 'AC5' }
+    - { id: M15b, mutacao: 'code do 409 trocado', resultado: 'MORTA', falhas: 1, onde: 'AC5' }
+    - { id: M16a, mutacao: '503 sem acento', resultado: 'MORTA', falhas: 5 }
+    - { id: M16b, mutacao: '503 sem "nesta tentativa"', resultado: 'MORTA', falhas: 5 }
+    - { id: M17, mutacao: 'Retry-After no 503', resultado: 'MORTA', falhas: 4 }
+    - { id: M18, mutacao: 'Response.json no 503', resultado: 'MORTA', falhas: 4, onde: 'cache-control' }
+    - { id: M19, mutacao: 'cliente de serviço, list e os dois if antes do pet', resultado: 'MORTA', falhas: 4, onde: 'testes do pet e do tutor (REL-FIX-011, LAB-FIX-003)' }
+    - { id: M20a-c, mutacao: 'limit 1; search vazio; pasta sem o id do laudo', resultado: 'MORTAS', falhas: '8 cada' }
+    - { id: M21, mutacao: 'engole o erro (sem 503) e segue para a RPC', resultado: 'MORTA', falhas: 6 }
+    - { id: M21b, mutacao: 'try/catch vazio em volta do list, erro descartado', resultado: 'MORTA', falhas: 7 }
+    - { id: M22a, mutacao: 'try/catch converte exceção em 409', resultado: 'MORTA', falhas: 1, onde: 'AC15' }
+    - { id: M22b, mutacao: 'try/catch converte exceção no 503 novo', resultado: 'MORTA', falhas: 1, onde: 'AC15' }
+    - { id: M23, mutacao: "code 'STORAGE_UNAVAILABLE'", resultado: 'MORTA', falhas: 5 }
+  do_qa:
+    - { id: Q01, mutacao: 'log com spread do erro', resultado: 'MORTA', falhas: 6 }
+    - { id: Q02, mutacao: 'log com String(storageError) no lugar do objeto', resultado: 'MORTA', falhas: 6 }
+    - { id: Q03, mutacao: 'code: String(storageError.status)', resultado: 'MORTA', falhas: 3 }
+    - { id: Q04, mutacao: '503 vira 502', resultado: 'MORTA', falhas: 6 }
+    - { id: Q05, mutacao: '503 vira 500', resultado: 'MORTA', falhas: 6 }
+    - { id: Q06, mutacao: "code 'PDF_NOT_FOUND' no 503", resultado: 'MORTA', falhas: 5 }
+    - { id: Q07, mutacao: 'if (storageError && !objects)', resultado: 'MORTA', falhas: 1, onde: 'AC6' }
+    - { id: Q08, mutacao: 'return sem log', resultado: 'MORTA', falhas: 6 }
+    - { id: Q09, mutacao: 'log duplicado', resultado: 'MORTA', falhas: 6 }
+    - { id: Q10, mutacao: "console.error com terceiro argumento constante ('storage')", resultado: 'MORTA', falhas: 6 }
+    - { id: Q11, mutacao: "privateApiJson com headers { 'Cache-Control': 'no-store' }", resultado: 'VIVA, equivalente', motivo: 'privateApiJson (web/src/lib/server-api-response.ts:14-21) aplica PRIVATE_API_HEADERS com headers.set depois de copiar init.headers; o valor passado é sobrescrito e a resposta é byte a byte a mesma' }
+    - { id: Q12, mutacao: "search 'original' (prefixo)", resultado: 'MORTA', falhas: 8 }
+    - { id: Q13, mutacao: 'console.log em vez de console.error', resultado: 'MORTA', falhas: 6 }
+    - { id: Q14, mutacao: 'code: statusCode || name || UNKNOWN', resultado: 'MORTA', falhas: 2 }
+    - { id: Q15, mutacao: 'code: statusCode || status || UNKNOWN', resultado: 'MORTA', falhas: 1, onde: 'statusCode vazio' }
+    - { id: Q16, mutacao: 'ok: true no 503', resultado: 'MORTA', falhas: 5 }
+    - { id: Q17, mutacao: "'unknown' minúsculo", resultado: 'MORTA', falhas: 3 }
+    - { id: Q18, mutacao: 'campo extra retryable no corpo do 503', resultado: 'MORTA', falhas: 5 }
+    - { id: Q19, mutacao: 'if (storageError?.statusCode)', resultado: 'MORTA', falhas: 3 }
+    - { id: Q20, mutacao: 'if (storageError && storageError.message)', resultado: 'VIVA', motivo: 'todos os erros dos testes têm message não vazia; ver TEST-RF18-01' }
+    - { id: Q21, mutacao: 'if (storageError instanceof Error)', resultado: 'MORTA', falhas: 6 }
+    - { id: Q22, mutacao: 'mensagem fixa do log trocada', resultado: 'MORTA', falhas: 6 }
+    - { id: Q23, mutacao: 'Number(statusCode) || UNKNOWN', resultado: 'MORTA', falhas: 3 }
+    - { id: Q24, mutacao: 'createServiceClient() logo depois de createClient(), antes da autorização (invariante 3)', resultado: 'MORTA', falhas: 9 }
+    - { id: Q25, mutacao: 'statusCode cortado em 2 caracteres', resultado: 'MORTA', falhas: 6 }
+    - { id: Q26, mutacao: '409 vira 404 no objeto ausente', resultado: 'MORTA', falhas: 1, onde: 'AC5' }
+  resumo: >-
+    60 mutações escritas pelo @qa (34 da story, contando variantes, e 26 próprias). 58 mortas, 2 vivas: Q11 equivalente
+    e Q20 (TEST-RF18-01). As contagens das M batem com as do @dev (dev-b39/mutations-summary.out), inclusive M4 com 5
+    falhas sem o AC6. git status --porcelain vazio depois de cada uma (assert do script) e no fim.
+
+ac_trace:
+  AC1: 'ATENDIDO. api-handlers-laudos.test.ts:754-776 (loop com 4 formatos): status 503, cache-control literal, retry-after null, deepEqual do corpo. Vermelho antes (409).'
+  AC2: 'ATENDIDO. :768-771: storageCalls exatamente LOCAL_STORAGE_LIST_CALL (:713-717), rpcCalls [], userWriteRpcCalls [], rateLimitCalls [{ p_scope: laudo_local_extraction }]. M13, M14, M21 mortas.'
+  AC3: 'ATENDIDO. :773-774: assertLogsClean com sentinela, nomes e ids sintéticos, original.pdf e clinics/; logs exatamente [storageCheckFailedLog(code)], com 500 em (a) e UNKNOWN em (b), (c) e statusCode vazio (:747-752). M6 a M11 e Q01 a Q03, Q14, Q15, Q17, Q23, Q25 mortas.'
+  AC4: 'ATENDIDO. :765-766: assertNoInternalDetail e laço de !text.includes para LOCAL_LEAK_CANDIDATES (:720-723).'
+  AC5: 'ATENDIDO. :725-746: (a) [], (b) outro.pdf, (c) { data: null, error: null } → 409 com deepEqual de LOCAL_PDF_NOT_FOUND (:703-707, literal sem acento), logs [], rpcCalls [], userWriteRpcCalls [], uma chamada list. Verde antes e depois.'
+  AC6: 'ATENDIDO. :778-792: erro com original.pdf na lista → 503, corpo literal, rpcCalls [], uma list, log 500. M5 e Q07 morrem aqui.'
+  AC7: 'ATENDIDO. Testes de :618, :622, :644, :674, :842, :872, :898, :918, :932, :942 sem edição (o diff toca só o import e o bloco :700-840); verdes. Q24 (serviço antes da autorização) e M19 (storage antes do pet) mortas.'
+  AC8: 'ATENDIDO. O teste antigo virou o de :725, com título sem "storage com erro"; o caso de erro saiu dele.'
+  AC9: 'ATENDIDO. LocalExtractionReview.tsx, lab-submission.ts e LaudoUploader.tsx sem diff; frontend-safety.test.ts:1137 sem diff e verde no npm test. Leitura da tela em seguranca.texto_na_tela.'
+  AC10: 'ATENDIDO. Literal com 123 caracteres (contado), igual na story (D2), na rota (:153) e no teste (:710); M16a, M16b, Q16, Q18 mortas.'
+  AC11: 'ATENDIDO. Ordem da rota igual; diff só com a File List; nada em supabase/, package.json, coverage-floor.json; a linha do corpo do 409 só como contexto no diff.'
+  AC12: 'ATENDIDO. Refeito pelo @qa (red_green); Dev Agent Record traz os mesmos números.'
+  AC13: 'ATENDIDO. gates_run_by_qa.'
+  AC14: 'ATENDIDO. M1 a M23 mortas; desvio da M4 registrado no Dev Agent Record (story :355).'
+  AC15: 'ATENDIDO. :827-840: list que lança → 500 com deepEqual { ok: false, error: Erro interno inesperado, code: INTERNAL }, log exato só com { name: Error }, rpcCalls [], uma list. Verde antes e depois; M22a e M22b morrem só aqui.'
+
+seguranca:
+  invariante_7: >-
+    Pelo código: rota :151 loga só { code: storageError.statusCode || 'UNKNOWN' }, sem message, name, status,
+    originalError, folder, path, id nem nome de arquivo. Pelo teste: logs exatos (:774, :791) e o teste de :794-825,
+    que captura os argumentos crus do console.error com uma message contendo path e nome de arquivo fictícios e
+    exige [[mensagem fixa, { code: '404' }]]. Nenhum teste põe path ou id no statusCode (valores usados: '500', '',
+    '404', ausente).
+  storage_js: >-
+    Lido web/node_modules/@supabase/storage-js, versão 2.105.4 (package.json). dist/index.d.mts:14-55: StorageError
+    (status?: number, statusCode?: string, name, message), StorageApiError (status e statusCode obrigatórios no tipo),
+    StorageUnknownError (originalError; status e statusCode undefined). dist/index.mjs:74-125 (classes), :287-320
+    (_getErrorMessage e handleError), :358-370 (_handleRequest), :471-485 (handleOperation), :1431-1436 (list). Formas
+    reais: (1) resposta HTTP não ok com JSON: statusCode = err.statusCode || err.code || String(status), copiado do
+    corpo do serviço sem checagem de tipo, tamanho nem padrão (:314); (2) resposta não ok sem JSON: String(status);
+    (3) falha de rede: StorageUnknownError, statusCode undefined → 'UNKNOWN' (confere com o caso (b) do teste); (4)
+    exceção que não é StorageError: relançada por handleOperation → catch final, 500 (AC15). Conclusão: nas formas
+    conhecidas do serviço de storage o valor é código HTTP em texto ou código curto de erro, sem path. Mas o valor
+    vem do corpo da resposta e não é validado; se um serviço ou gateway na frente devolver statusCode ou code com
+    texto livre (ou objeto), ele vai inteiro para o log. Por isso SEC-RF18-01 (low). Não conferido contra storage real
+    (sem credencial; invariante 6).
+  invariantes_2_e_3: >-
+    authorizeClinicalRoute (:47; membership ativa em clinic_memberships, web/src/lib/server-authorization.ts:214-228)
+    continua antes de createServiceClient() (:143). folder e expectedPath vêm de authorization.clinicId e do id
+    validado, não do cliente. A mudança fica depois de :143 e não cria caminho novo até o service role. Q24 prova que
+    a suíte acusa o cliente de serviço antes da autorização (9 falhas).
+  texto_na_tela: >-
+    D2 confere letra a letra (rota :153, story D2 e AC10, teste :710). A tela usa o texto: LocalExtractionReview.tsx:152
+    faz o POST; :160-162 lança Error(body?.error ?? texto padrão) para qualquer resposta não ok; :165-167 põe a mensagem
+    em setError sem zerar rascunho; :232-234 mostra {error} no alerta role="alert". Sem achado.
+
+issues:
+  - id: SEC-RF18-01
+    severity: low
+    category: security
+    owner: '@dev'
+    blocking: false
+    status: open
+    description: >-
+      O log do 503 leva storageError.statusCode sem checar a forma. No storage-js 2.105.4 instalado
+      (dist/index.mjs:314) o valor é err.statusCode || err.code || String(status), lido do JSON de erro da resposta,
+      sem tipo, tamanho nem padrão garantidos em execução (o tipo string é só da declaração). Nas formas conhecidas
+      do serviço é um código HTTP em texto ou um código curto, sem PII, como o @po julgou na D3. Mas um proxy ou
+      gateway que devolva JSON com statusCode ou code em texto livre (ou objeto) levaria esse conteúdo ao log.
+      Mesma classe do { code: petError.code || 'UNKNOWN' } da REL-FIX-011. Não é regressão (antes não havia log) e
+      não há evidência de valor com path.
+    recommendation: >-
+      Sem segurar este merge. Numa story futura (ou junto da B-57, que também vai logar o código do storage): aceitar
+      só typeof string que case /^[A-Za-z0-9_.-]{1,32}$/, senão 'UNKNOWN', com caso de teste para statusCode com path
+      e para valor não string.
+  - id: TEST-RF18-01
+    severity: low
+    category: tests
+    owner: '@dev'
+    blocking: false
+    status: open
+    description: >-
+      A mutação Q20, if (storageError && storageError.message), sobrevive: todos os erros de teste têm message não
+      vazia (SENTINEL ou texto de 404). Não é estritamente equivalente: _getErrorMessage (storage-js index.mjs:287-299)
+      devolve e.message quando é string, inclusive vazia, então um JSON de erro com message "" faria o erro cair no
+      409 PDF_NOT_FOUND, o defeito que a story fecha. Cenário improvável; o código atual está certo.
+    recommendation: 'Acrescentar ao loop LOCAL_STORAGE_ERRORS (api-handlers-laudos.test.ts:747-752) um quinto caso { name: StorageApiError, status: 500, statusCode: 500 em texto, message: "" } com log 500. Pode ir junto da B-40, que reabre o mesmo arquivo.'
+  - id: INFO-RF18-01
+    severity: info
+    category: docs
+    owner: '@po'
+    blocking: false
+    status: accepted
+    description: >-
+      A tabela de mutações da story (:165) diz que o AC6 derruba a M4; por execução, quem derruba é o AC1 (data null +
+      erro cai no 409), mais o teste de vazamento. O Dev Agent Record registra o desvio (:355). Refeito pelo @qa: M4
+      com 5 falhas, AC6 verde.
+    recommendation: 'Nenhuma ação: a seção do @sm/@po fica como registro; o desvio está documentado.'
+  - id: INFO-RF18-02
+    severity: info
+    category: docs
+    owner: '@po'
+    blocking: false
+    status: accepted
+    description: >-
+      A B-57 da story (D6) cita revisao/page.tsx:53-61. Na árvore 8bc7c15 (igual a 33929ce em web/src/app/lab) a linha
+      53 está em branco; o comentário começa em :54 e o bloco do createSignedUrl vai até :62. O link "PDF original"
+      fica em :92. O comportamento descrito confere: o error do createSignedUrl nem é lido (const { data: signed }),
+      então não há log nem aviso.
+    recommendation: 'Usar :54-62 (e :92 para o link) na linha B-57 (texto em closure_proposals.b_57).'
+
+conditions:
+  - id: COND-RF18-01
+    texto: >-
+      CI do PR verde, tentativa 1, sem repetição em teste tocado, com o "Quality Gates" mostrando "Piso de cobertura:
+      OK." e os testes [REL-FIX-018] de api-handlers-laudos.test.ts ok. A conferência é do orquestrador/@devops ao
+      abrir o PR. Se algum job falhar ou um teste tocado precisar de nova tentativa, o merge espera e o @qa reavalia.
+
+deviations_of_dev:
+  m4: 'Aceito (INFO-RF18-01). Refeito: M4 morre com 5 falhas, sem o AC6.'
+  quarto_caso_statusCode_vazio: 'Aceito. Pedido pela última frase do AC3; mata a M11 (e a Q15) sem teste à parte.'
+  teste_de_vazamento: >-
+    Aceito, reforça o AC3. Troca console.error dentro de try/finally e restaura o do harness; os ids do path fictício
+    não existem no harness. Os candidatos de vazamento incluem 'StorageApiError', o que também prende o name fora do
+    log. Morre nas mesmas mutações de log do AC3.
+
+gates_run_by_qa:
+  lint: 'npm run lint (raiz do worktree, cabeça 8bc7c15): exit 0 (qa-b39/gate-lint.out).'
+  typecheck: 'npm run typecheck: exit 0 (qa-b39/gate-typecheck.out).'
+  test: >-
+    npm test: exit 0, tests 1247, pass 1247, fail 0, cancelled 0, skipped 0, todo 0. Cobertura: src/lib/** 83/89
+    arquivos, linhas 94.09% (piso 93), ramos 93.31% (92), funções 94.11% (92); src/app/api/** 21/21, linhas 91.99% (91),
+    ramos 86.66% (84), funções 95.12% (94). "Piso de cobertura: OK." (qa-b39/gate-npm-test.out). Batem com o Dev Agent
+    Record.
+  check_migrations: 'npm run check:migrations: exit 0, "Migration integrity PASS: 45 active file(s), SHA-256 raw bytes, 7 disclosed transition(s)." (qa-b39/gate-migrations.out).'
+  isolado: 'api-handlers-laudos.test.ts: 49/49 (qa-b39/green.out).'
+  git_status_final: 'Vazio depois do vermelho, das 60 mutações e do gate local (antes do commit deste gate).'
+
+seven_checks:
+  1_requisitos: 'OK. AC1 a AC15 com teste e arquivo:linha (ac_trace); critério da B-39 cumprido por execução (vermelho e verde refeitos).'
+  2_padroes: 'OK. Mesmo padrão dos três 503 vizinhos (privateApiJson, LOOKUP_FAILED, log { code } com prefixo fixo, || UNKNOWN da REL-FIX-011); sem função nem helper novo.'
+  3_testes: 'OK. 49/49; 6 vermelhos pelo motivo certo; 58 de 60 mutações mortas; Q11 equivalente; Q20 vira TEST-RF18-01 (low).'
+  4_regressoes: 'OK. npm test 1247/1247; caminho feliz, recusas, pet, tutor, cota e LAB-FIX-008 sem edição e verdes; 409 do objeto ausente com o mesmo corpo.'
+  5_desempenho: 'N/A. Dois if no lugar de um; nenhuma consulta nova.'
+  6_seguranca: 'OK com SEC-RF18-01 (low). Log só com o código; nenhuma escrita antes do 503; service role depois da autorização; corpo sem detalhe interno.'
+  7_documentacao: 'OK. File List e checkboxes batem com o diff; Dev Agent Record com vermelho, verde, mutações, cobertura e o desvio da M4; hashes existem; sem PII (só ids e nomes sintéticos do harness).'
+
+closure_proposals:
+  nota: >-
+    Textos para o orquestrador. O @qa NÃO editou o plano nem gates de origem. Campos entre <> são do orquestrador
+    depois do PR ou do merge.
+  b_39_implementada: >-
+    | B-39 | **Implementada em 2026-12-07, aguardando CI do PR e merge** (story `REL-FIX-018`, GO 9/10 do `@po`;
+    gate do `@qa` PASS: 60 mutações do `@qa`, 58 mortas, 1 viva equivalente e 1 viva registrada como TEST-RF18-01,
+    low; `npm test` 1247/1247, piso de cobertura OK). `results-local` (`web/src/app/api/laudos/[id]/results-local/route.ts`,
+    `:145-162`): erro da consulta ao storage e objeto ausente caíam no mesmo 409 `PDF_NOT_FOUND`, sem log. Agora só o
+    **erro** vira 503 `LOOKUP_FAILED` ("Não foi possível conferir o PDF do laudo agora. Nada foi salvo nesta tentativa:
+    aguarde um instante e tente salvar de novo.") e uma linha de log com só o código do erro (`statusCode`, ou
+    `UNKNOWN`), sem path, id nem mensagem; nada é gravado (zero RPC, uma consulta ao storage). Objeto ausente (lista
+    vazia, outro nome, `data` ausente) segue 409 `PDF_NOT_FOUND` com o mesmo corpo de antes, sem log; exceção lançada
+    pelo `list` segue 500 `INTERNAL`. Tela sem mudança: o alerta já mostra o texto do servidor. Pendências low do gate:
+    SEC-RF18-01 (validar a forma do `statusCode` antes de logar) e TEST-RF18-01 (caso de erro com `message` vazia) |
+    `@dev` `@qa` | B-17 | 0,25 d | Teste que falha antes e passa depois com erro do storage; objeto ausente segue 409
+    com o mesmo corpo; M1 a M23 mortas; `lint`, `typecheck` e `test` verdes |
+  b_57: >-
+    | B-57 | Revisão do laudo lido pela IA (`web/src/app/lab/pacientes/[petId]/laudos/[laudoId]/revisao/page.tsx:54-62`,
+    link em `:92`): se o link temporário do PDF original não puder ser gerado (`createSignedUrl` com erro; o `error` nem
+    é lido), a página segue sem o link, sem aviso e sem log; quem revisa não sabe que o PDF existia e não pôde ser
+    aberto. Manter a página funcionando, mas mostrar um aviso curto de que o PDF não pôde ser aberto agora (recarregar
+    a página) e registrar log só com o código do erro, sem path nem id, com a forma do código validada (SEC-RF18-01)
+    (origem: D6 da `REL-FIX-018`). Baixa prioridade | `@ux-design-expert` (texto) `@sm` `@po` `@dev` `@qa` | — | 0,25 d |
+    Teste que falha antes e passa depois com erro do storage: aviso visível e log só do código; com link gerado, página
+    igual à de hoje; `lint`, `typecheck` e `test` verdes |
+  closure_rel_fix_018:
+    situacao: >-
+      Nenhum gate antigo tem achado aberto que esta story feche. "B-39" e "results-local" aparecem em
+      docs/qa/gates/REL-FIX-011-falha-do-banco-ao-ler-o-pet-vira-503-na-exportacao-e-no-results-local.yml (D3, resíduo
+      do REL-002 e post_merge) e em docs/qa/gates/ITER-004-testes-e-ci-de-verdade.yml (resíduo do REL-002, já closed),
+      sempre como "fora deste achado". LAB-FIX-010, LAB-FIX-003, LAB-FIX-007 e LAB-FIX-008 só citam a rota ou o id.
+      Anotação opcional, para registrar que o resíduo foi resolvido.
+    arquivo: 'docs/qa/gates/REL-FIX-011-falha-do-banco-ao-ler-o-pet-vira-503-na-exportacao-e-no-results-local.yml (bloco novo no fim do arquivo, depois de post_merge)'
+    texto: |
+      closure_rel_fix_018:
+        data: '<data do merge>'
+        aplicado_por: 'orquestrador (@devops), depois do merge do PR #<pr> (<sha>), com o texto de closure_proposals do gate da REL-FIX-018 (escrito pelo @qa)'
+        item: 'resíduo "falha do storage em results-local vira 409 (B-39)" (D3 desta story; residual do REL-002)'
+        how: >-
+          Resolvido pela REL-FIX-018 (B-39; gate docs/qa/gates/REL-FIX-018-falha-do-storage-no-results-local-vira-503-e-nao-pdf-nao-confirmado.yml,
+          PASS). Erro devolvido pelo list do storage vira 503 LOOKUP_FAILED com log só do código (statusCode ou
+          UNKNOWN), antes de qualquer escrita; objeto ausente segue 409 PDF_NOT_FOUND com o mesmo corpo; exceção do
+          list segue 500 INTERNAL. Resíduos: SEC-RF18-01 e TEST-RF18-01 (low) no gate da REL-FIX-018. Prova com
+          storage real fica com o dono (A-09).
+
+not_executed:
+  - 'CI do PR: sem push nem PR (COND-RF18-01).'
+  - 'Storage real e valor real de statusCode em produção: sem credencial (invariante 6); só leitura do storage-js e harness.'
+  - 'Navegador: a tela foi conferida só por leitura (LocalExtractionReview.tsx:152-167, :232-234); sem playwright.'
+  - 'Cobertura por arquivo de results-local/route.ts: não extraída pelo @qa; os números agregados batem com os do @dev.'
+  - 'npm test em 33929ce: não rodado; a base 1240 vem do @dev.'
+  - 'CodeRabbit: CLI só no WSL do dono, indisponível neste ambiente Linux. Diagnóstico SYNAPSE e checklist-runner: fora da missão de gate; não executados.'
+
+next_steps:
+  - '@devops: abrir o PR só da B-39 e conferir COND-RF18-01.'
+  - 'Orquestrador: linha B-39 com closure_proposals.b_39_implementada (e, depois do merge, a versão "Concluída" da story); linha nova B-57 com closure_proposals.b_57; decidir se cola closure_rel_fix_018 no gate da REL-FIX-011; Status da story → Done depois do merge.'
+  - '@dev (sem bloquear): SEC-RF18-01 e TEST-RF18-01, numa story curta ou junto da B-40/B-57.'

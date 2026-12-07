@@ -15,6 +15,7 @@ import {
   readJson,
   resetRouteTestState,
   restoreRouteTestState,
+  SENTINEL,
   sentinelError,
   setupClinical,
   type ClinicalSetupInput,
@@ -696,21 +697,146 @@ test('POST /api/laudos/[id]/results-local: laudo de outra clínica → 404; não
   assert.equal(admin.service.rpcCalls().length, 1)
 })
 
-test('POST /api/laudos/[id]/results-local: PDF ausente ou storage com erro → 409 PDF_NOT_FOUND sem gravar', async () => {
-  for (const storage of [
-    () => ({ data: [], error: null }),
-    () => ({ data: [{ name: 'outro.pdf' }], error: null }),
-    () => ({ data: null, error: { name: 'StorageApiError', message: 'SENTINELA_INTERNA_db' } }),
-  ]) {
+// REL-FIX-018 (B-39): a conferência do PDF no storage tem dois desfechos de
+// falha distintos. Objeto ausente segue no 409 de sempre (corpo literal de
+// hoje, sem acento; a acentuação é da B-40); erro devolvido pelo `list` vira 503.
+const LOCAL_PDF_NOT_FOUND = {
+  ok: false,
+  error: 'O PDF ainda nao foi confirmado no armazenamento',
+  code: 'PDF_NOT_FOUND',
+}
+const LOCAL_STORAGE_LOOKUP_FAILED = {
+  ok: false,
+  error: 'Não foi possível conferir o PDF do laudo agora. Nada foi salvo nesta tentativa: aguarde um instante e tente salvar de novo.',
+  code: 'LOOKUP_FAILED',
+}
+const LOCAL_STORAGE_LIST_CALL = [{
+  bucket: 'laudos',
+  method: 'list',
+  args: [`clinics/${IDS.clinicA}/laudos/${IDS.laudoA}`, { limit: 2, search: 'original.pdf' }],
+}]
+const storageCheckFailedLog = (code: string) =>
+  `error ${JSON.stringify(['[POST /api/laudos/:id/results-local] storage check failed', { code }])}`
+const LOCAL_LEAK_CANDIDATES = [
+  SENTINEL, 'Pet Sintetico', 'Tutor Sintetico',
+  IDS.petA, IDS.tutorA, IDS.laudoA, IDS.clinicA, IDS.userA, 'original.pdf', 'clinics/',
+]
+
+test('POST /api/laudos/[id]/results-local [REL-FIX-018 AC5, AC8]: PDF ausente (lista vazia, outro nome, data nula sem erro) → 409 PDF_NOT_FOUND com o corpo de hoje; sem log; sem gravar', async () => {
+  const cases: Array<[string, () => { data: unknown; error: null }]> = [
+    ['(a) lista vazia', () => ({ data: [], error: null })],
+    ['(b) outro nome', () => ({ data: [{ name: 'outro.pdf' }], error: null })],
+    ['(c) data nula sem erro', () => ({ data: null, error: null })],
+  ]
+  for (const [label, storage] of cases) {
     resetRouteTestState()
     const ctx = setupClinical({ ...localInput(), serviceStorage: storage })
     const response = await saveLocal()
-    assert.equal(response.status, 409)
+    assert.equal(response.status, 409, label)
     const text = await response.text()
-    assert.equal(JSON.parse(text).code, 'PDF_NOT_FOUND')
-    assertNoInternalDetail(text)
-    assert.deepEqual(ctx.service.rpcCalls(), [])
+    assert.deepEqual(JSON.parse(text), LOCAL_PDF_NOT_FOUND, label)
+    assertNoInternalDetail(text, label)
+    assert.deepEqual(logs, [], `${label}: objeto ausente não é falha do sistema, sem log`)
+    assert.deepEqual(ctx.service.rpcCalls(), [], label)
+    assert.deepEqual(ctx.userWriteRpcCalls(), [], label)
+    assert.deepEqual(ctx.service.storageCalls(), LOCAL_STORAGE_LIST_CALL, label)
   }
+})
+
+type StorageErrorDouble = { name?: string; message: string; status?: number; statusCode?: string }
+const LOCAL_STORAGE_ERRORS: Array<[string, StorageErrorDouble, string]> = [
+  ['(a) StorageApiError 500', { name: 'StorageApiError', status: 500, statusCode: '500', message: SENTINEL }, '500'],
+  ['(b) StorageUnknownError sem statusCode (rede)', { name: 'StorageUnknownError', message: SENTINEL }, 'UNKNOWN'],
+  ['(c) só message, sem name nem código', { message: SENTINEL }, 'UNKNOWN'],
+  ['(AC3) statusCode vazio', { name: 'StorageApiError', status: 500, statusCode: '', message: SENTINEL }, 'UNKNOWN'],
+]
+
+for (const [label, storageError, loggedCode] of LOCAL_STORAGE_ERRORS) {
+  test(`POST /api/laudos/[id]/results-local [REL-FIX-018 AC1-AC4, AC10] ${label}: erro do storage → 503 LOOKUP_FAILED; log só com o código; nada gravado`, async () => {
+    const ctx = setupClinical({ ...localInput(), serviceStorage: () => ({ data: null, error: storageError }) })
+    const response = await saveLocal()
+    // AC1: status, corpo literal (AC10), no-store e sem Retry-After.
+    assert.equal(response.status, 503)
+    assert.equal(response.headers.get('cache-control'), 'private, no-store, no-cache, max-age=0, must-revalidate')
+    assert.equal(response.headers.get('retry-after'), null)
+    const text = await response.text()
+    assert.deepEqual(JSON.parse(text), LOCAL_STORAGE_LOOKUP_FAILED)
+    // AC4: corpo sem detalhe interno, path, nome do arquivo nem ids.
+    assertNoInternalDetail(text)
+    for (const leak of LOCAL_LEAK_CANDIDATES) assert.ok(!text.includes(leak), `corpo vazou ${leak}`)
+    // AC2: uma consulta ao storage, com os argumentos de hoje; nenhuma escrita; só a cota consumida.
+    assert.deepEqual(ctx.service.storageCalls(), LOCAL_STORAGE_LIST_CALL)
+    assert.deepEqual(ctx.service.rpcCalls(), [])
+    assert.deepEqual(ctx.userWriteRpcCalls(), [])
+    assert.deepEqual(ctx.rateLimitCalls(), [{ p_scope: 'laudo_local_extraction' }])
+    // AC3: exatamente uma linha de log, só com o código (D3).
+    assertLogsClean(LOCAL_LEAK_CANDIDATES)
+    assert.deepEqual(logs, [storageCheckFailedLog(loggedCode)], 'exatamente uma linha de log, só com o código')
+  })
+}
+
+test('POST /api/laudos/[id]/results-local [REL-FIX-018 AC6]: erro do storage vence a lista com original.pdf → 503; RPC não chamada', async () => {
+  const ctx = setupClinical({
+    ...localInput(),
+    serviceStorage: () => ({
+      data: [{ name: 'original.pdf' }],
+      error: { name: 'StorageApiError', status: 500, statusCode: '500', message: SENTINEL },
+    }),
+  })
+  const response = await saveLocal()
+  assert.equal(response.status, 503)
+  assert.deepEqual((await readJson(response)).body, LOCAL_STORAGE_LOOKUP_FAILED)
+  assert.deepEqual(ctx.service.rpcCalls(), [])
+  assert.deepEqual(ctx.service.storageCalls(), LOCAL_STORAGE_LIST_CALL)
+  assert.deepEqual(logs, [storageCheckFailedLog('500')])
+})
+
+test('POST /api/laudos/[id]/results-local [REL-FIX-018 invariante 7]: message do erro do storage com path e nome de arquivo não chega aos argumentos do console.error', async () => {
+  // Path e arquivo fictícios (ids que não existem no harness), como o serviço
+  // de storage poderia devolver no texto livre da `message`.
+  const fakePath = 'clinics/11111111-2222-4333-8444-555555555555/laudos/66666666-7777-4888-8999-000000000000'
+  const fakeFile = 'laudo-ficticio-exame.pdf'
+  const ctx = setupClinical({
+    ...localInput(),
+    serviceStorage: () => ({
+      data: null,
+      error: { name: 'StorageApiError', status: 404, statusCode: '404', message: `Object not found: laudos/${fakePath}/${fakeFile}` },
+    }),
+  })
+  const captured: unknown[][] = []
+  const harnessConsoleError = console.error
+  console.error = (...args: unknown[]) => {
+    captured.push(args)
+    harnessConsoleError(...args)
+  }
+  let response: Response
+  try {
+    response = await saveLocal()
+  } finally {
+    console.error = harnessConsoleError
+  }
+  assert.equal(response.status, 503)
+  assert.deepEqual(captured, [['[POST /api/laudos/:id/results-local] storage check failed', { code: '404' }]])
+  const serialized = JSON.stringify(captured)
+  for (const leak of [fakePath, fakeFile, 'Object not found', '11111111-2222', '66666666-7777', 'clinics/', 'laudos/clinics', 'StorageApiError']) {
+    assert.ok(!serialized.includes(leak), `console.error recebeu ${leak}`)
+  }
+  assert.deepEqual(ctx.service.rpcCalls(), [])
+})
+
+test('POST /api/laudos/[id]/results-local [REL-FIX-018 AC15]: list que lança segue no 500 INTERNAL de hoje; log só com name; nada gravado', async () => {
+  const ctx = setupClinical({ ...localInput(), serviceStorage: () => { throw new Error(SENTINEL) } })
+  const response = await saveLocal()
+  assert.equal(response.status, 500)
+  const text = await response.text()
+  assert.deepEqual(JSON.parse(text), { ok: false, error: 'Erro interno inesperado', code: 'INTERNAL' })
+  assertNoInternalDetail(text)
+  assert.deepEqual(logs, [
+    `error ${JSON.stringify(['[POST /api/laudos/:id/results-local] unexpected', { name: 'Error' }])}`,
+  ])
+  assertLogsClean()
+  assert.deepEqual(ctx.service.rpcCalls(), [])
+  assert.deepEqual(ctx.service.storageCalls(), LOCAL_STORAGE_LIST_CALL)
 })
 
 test('POST /api/laudos/[id]/results-local: falha de leitura do laudo → 503; erros da RPC → contrato; sem detalhe', async () => {

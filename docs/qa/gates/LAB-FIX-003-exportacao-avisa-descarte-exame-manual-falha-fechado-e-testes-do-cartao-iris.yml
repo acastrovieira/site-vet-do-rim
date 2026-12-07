@@ -254,3 +254,13 @@ closure_lab_fix_010:
     degradado morre.
   nota: 'O campo status dos achados acima fica como o @qa escreveu; este bloco é o registro do fechamento.'
 
+closure_lab_fix_013:
+  data: '2026-12-07'
+  aplicado_por: 'orquestrador (@devops), depois do merge do PR #78 (b5579ad), com o texto de closure_proposals do gate da LAB-FIX-013 (escrito pelo @qa)'
+  atualiza: 'anotacoes_posteriores.d4_mensagem_do_cliente_2026_12_06, que listava os dois códigos entre os que mantêm o texto de dúvida.'
+  anotacao: >-
+    Atualização (LAB-FIX-013, B-38, merge b5579ad): AUTHORIZATION_UNAVAILABLE e RATE_LIMIT_UNAVAILABLE deixaram o
+    texto de dúvida; cada um tem texto próprio que começa com "Nada foi salvo nesta tentativa" e pede para aguardar e
+    enviar de novo. Rede, tempo esgotado, resposta inválida, SAVE_FAILED, INTERNAL e 5xx sem código continuam com
+    "Não foi possível confirmar o salvamento. Envie de novo: o mesmo lançamento não será duplicado."
+

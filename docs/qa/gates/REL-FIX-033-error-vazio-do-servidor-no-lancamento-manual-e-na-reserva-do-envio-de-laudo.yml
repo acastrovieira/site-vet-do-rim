@@ -508,3 +508,23 @@ post_merge:
     PR #97 mesclado no sha conferido (e1b934a). Os hashes citados neste gate são os da branch local e mudaram
     no rebase e no transporte para a branch do PR, com o mesmo conteúdo. O campo status das condições acima fica
     como o @qa escreveu; este bloco é o registro do cumprimento.
+
+closure_rel_fix_035:
+  data: '2026-12-07'
+  aplicado_por: 'orquestrador (@devops), depois do merge do PR #99 (78ca212), com o texto de closure_proposals do gate da REL-FIX-035 (escrito pelo @qa)'
+  itens: 'D7 da REL-FIX-033 (B-84)'
+  how: >-
+    D7 da REL-FIX-033: no registro de óbito do paciente, error vazio ou só de espaços do servidor passa a mostrar a
+    frase de reserva do conflito ("Outra operação modificou este paciente. Atualize a tela antes de agir
+    novamente.") ou os avisos gerais de getMutationErrorCopy na recusa comum, pela mesma regra desta story:
+    withUsableServerError de web/src/lib/lab/server-error-text.ts aplicada ao resultado de requestJsonMutation em
+    handleRegistrarObito (web/src/app/lab/tutores/[id]/TutorPetActions.tsx), sem mudar client-mutation.ts, os
+    textos nem a inativação. Teste web/tests/unit/obito-error-vazio.test.ts (16 testes, prova de uso por AST com
+    lista fechada de usos de result, sem apelido, sombra, namespace, .call nem import dinâmico; escolha copiada
+    presa ao fonte). Gate docs/qa/gates/REL-FIX-035-registro-de-obito-error-vazio-do-servidor.yml (PASS).
+  status: 'D7 da REL-FIX-033 fechada; closure_proposals.b_84 deste gate substituído pela linha B-84 implementada.'
+  residual: >-
+    TEST-RF35-01 a 03 (low: toast do ramo de erro, argumentos da chamada e condição do ramo de verificação não
+    presos no fonte) na linha B-89; L-B84-1 e L-B73-1 (limites declarados); pergunta ao dono sobre o texto
+    "cadastro" no óbito (D7 da REL-FIX-035, sem linha); prova em navegador com o dono (COND-RF35-03, junto da
+    COND-RF33-03 e da A-09).

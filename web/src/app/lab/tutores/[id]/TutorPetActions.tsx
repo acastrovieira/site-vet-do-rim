@@ -15,6 +15,7 @@ import {
   PET_DEATH_REASON_PRESETS,
   todayCivilDateSaoPaulo,
 } from '@/lib/lab/pet-death'
+import { statusPaciente } from '@/lib/lab/status-paciente'
 
 interface Pet {
   id: string
@@ -26,14 +27,6 @@ interface Pet {
 
 interface TutorPetActionsProps {
   pet: Pet
-}
-
-const STATUS_LABELS: Record<string, { label: string; color: string }> = {
-  ativo: { label: 'Ativo', color: 'bg-green-100 text-green-700 dark:bg-green-500/10 dark:text-green-300' },
-  em_tratamento: { label: 'Em tratamento', color: 'bg-blue-100 text-blue-700 dark:bg-blue-500/10 dark:text-blue-300' },
-  alta: { label: 'Alta', color: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300' },
-  obito: { label: 'Óbito', color: 'bg-slate-200 text-slate-500 dark:bg-white/10 dark:text-science-200' },
-  inativo: { label: 'Inativo', color: 'bg-slate-100 text-slate-400 dark:bg-white/10 dark:text-science-400' },
 }
 
 /**
@@ -75,7 +68,7 @@ export function TutorPetActions({ pet }: TutorPetActionsProps) {
     initialFocusRef: deleteCancelRef,
   })
 
-  const statusInfo = STATUS_LABELS[pet.status_paciente] ?? { label: pet.status_paciente, color: 'bg-slate-100 text-slate-500 dark:bg-white/10 dark:text-science-200' }
+  const statusInfo = statusPaciente(pet.status_paciente)
   const isObito = pet.status_paciente === 'obito'
   const deathReasonValid = deathReason.trim().length >= 3 && deathReason.trim().length <= 200
   const deathDateValid = deathDate >= PET_DEATH_MIN_DATE && deathDate <= maxDeathDate

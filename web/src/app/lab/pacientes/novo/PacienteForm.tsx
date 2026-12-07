@@ -17,6 +17,7 @@ import {
   readPesoPaciente,
   type CampoDadoFisico,
 } from '@/lib/forms/paciente-form'
+import { statusLabel } from '@/lib/lab/status-paciente'
 
 const especies = [
   { value: 'canino', label: 'Canino (Cão)' },
@@ -31,10 +32,10 @@ const especies = [
 ]
 
 const statusOptions = [
-  { value: 'ativo', label: 'Ativo' },
-  { value: 'em_tratamento', label: 'Em tratamento' },
-  { value: 'alta', label: 'Alta' },
-  { value: 'inativo', label: 'Inativo' },
+  { value: 'ativo', label: statusLabel('ativo') },
+  { value: 'em_tratamento', label: statusLabel('em_tratamento') },
+  { value: 'alta', label: statusLabel('alta') },
+  { value: 'inativo', label: statusLabel('inativo') },
 ]
 
 interface Props {

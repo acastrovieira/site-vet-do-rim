@@ -962,16 +962,37 @@ const USES_SOURCES: Array<[string, 'B' | 'FP' | 'C', 'passa' | 'morre', string[]
   ['A6b', 'B', 'morre', ['  extra:', '    runs-on: ubuntu-latest', '    env:', `      UP: &up/x@${SHA} ${X}`, '    steps:', `      - uses: *up/x@${SHA}`]],
   ['E7', 'B', 'passa', [`      - uses: ${OK} v4.3.0`]],
   ['D8', 'B', 'morre', [`      - uses: download-artifact@${SHA}`]],
+  // Iteração 2 (gate da REL-FIX-025, TEST-RF25-01 a 03; decisão do @po): linha que parece comentário e
+  // continua um texto entre aspas em fluxo (Q17, Q17b), CR, U+2028 ou U+0085 no meio de uma linha que o
+  // split por \n não separa (Q11, Q11c, Q11d), segunda chave escondida no comentário de fim de uma linha
+  // que parece a forma única (R1, R2) ou atrás de CR (R3), 41 hex (R4), valor com SHA entre aspas (R5) e
+  // `#@<SHA>` depois de um valor sem ref (R6).
+  ['Q17', 'B', 'passa', ['      - { name: "Extra', `          # ", uses: ${X} }`]],
+  ['Q17b', 'B', 'passa', ["      - { name: 'Extra", `          # ', uses: ${X} }`]],
+  ['Q11', 'B', 'passa', [`      # nota\r      - uses : ${X}`]],
+  ['Q11c', 'B', 'passa', [`      # nota\u2028      - uses : ${X}`]],
+  ['Q11d', 'B', 'passa', [`      # nota\u0085      - uses : ${X}`]],
+  ['R1', 'B', 'passa', ['      - { name: "Extra', `          uses: ${OK} # ", uses: ${X} }`]],
+  ['R2', 'B', 'passa', ["      - { name: 'Extra", `          uses: ${OK} # ', uses: ${X} }`]],
+  ['R3', 'B', 'passa', [`      - uses: ${OK}\r      - uses : ${X}`]],
+  ['R4', 'B', 'morre', [`      - uses: ${OK}0`]],
+  ['R5', 'B', 'morre', [`      - uses: "${OK}"`]],
+  ['R6', 'B', 'morre', [`      - uses: actions/download-artifact #@${SHA}`]],
   ['F20', 'FP', 'morre', ['      - name: X', '        run: |', '          echo ok', '          uses: foo']],
   ['F22', 'FP', 'passa', ['      - name: X', '        run: echo "this uses node"']],
   ['C1', 'C', 'passa', [`      - uses: ${OK} # v4.3.0`]],
   ['C1b', 'C', 'passa', ['      - name: X', `        uses: ${OK} # v4.3.0`]],
   ['J2', 'C', 'passa', ['  reutilizavel:', `    uses: ${R}@${SHA}`]],
   ['D4', 'C', 'passa', ['      - name: X', `        uses: octo/repo/sub/dir@${SHA}`]],
-  ['F23', 'C', 'passa', [`      # - uses: ${X}`]],
-  ['E9', 'C', 'passa', [`      - uses: ${OK} # v4.3.0, uses ok`]],
+  // Iteração 2 (decisão do @po): F23 e E9 eram controles e passam a falso positivo fixado. Nenhuma linha é
+  // pulada, nem comentário, e a linha da forma única só admite a palavra uma vez; hoje não há nenhum nos
+  // workflows reais. Conserto: apagar o passo comentado ou tirar a palavra do comentário.
+  ['F23', 'FP', 'passa', [`      # - uses: ${X}`]],
+  ['E9', 'FP', 'passa', [`      - uses: ${OK} # v4.3.0, uses ok`]],
   // Reforço do @dev: a palavra é inteira (`\buses\b`); `Reuses` não conta.
   ['W1', 'C', 'passa', ['      - name: Reuses the build cache', '        run: echo ok']],
+  // Iteração 2: comentário de linha inteira sem a palavra continua aceito.
+  ['C2', 'C', 'passa', ['      # comentário de linha inteira sem a palavra']],
 ]
 
 test('REL-FIX-025 (AC5): o ci.yml real, sem acréscimo, não tem problema de uses', () => {
@@ -998,7 +1019,8 @@ for (const [id, group, today, lines] of USES_SOURCES) {
 }
 
 // AC6: a mensagem da asserção única diz arquivo, linha (contada a partir de 1) e conserto, e só isso.
-for (const id of ['P1', 'P2', 'P3', 'A1']) {
+// Iteração 2: F23 (comentário acusado como qualquer linha) e R1 (a linha acusada é a segunda da fonte).
+for (const id of ['P1', 'P2', 'P3', 'A1', 'F23', 'R1']) {
   test(`REL-FIX-025 (AC6): a falha de ${id} diz arquivo, linha e conserto, sem despejar o workflow`, () => {
     const lines = USES_SOURCES.find((source) => source[0] === id)?.[3]
     assert.ok(lines, `${id} fora de USES_SOURCES`)
@@ -1007,8 +1029,14 @@ for (const id of ['P1', 'P2', 'P3', 'A1']) {
       (error: unknown) => {
         assert.ok(error instanceof assert.AssertionError, `esperava AssertionError, veio ${String(error)}`)
         const message = error.message
-        assert.ok(message.includes(`.github/workflows/ci.yml:${CI_LINES + 1}: `), `mensagem sem arquivo e linha ${CI_LINES + 1}: ${message}`)
-        assert.ok(message.includes(`.github/workflows/ci.yml:${CI_LINES + 1}: ${lines[0].trim().slice(0, 120)}\n`), `mensagem sem a linha aparada: ${message}`)
+        const at = id === 'R1' ? 1 : 0
+        assert.ok(message.includes(`.github/workflows/ci.yml:${CI_LINES + 1 + at}: `), `mensagem sem arquivo e linha ${CI_LINES + 1 + at}: ${message}`)
+        assert.ok(message.includes(`.github/workflows/ci.yml:${CI_LINES + 1 + at}: ${lines[at].trim().slice(0, 120)}\n`), `mensagem sem a linha aparada: ${message}`)
+        if (id === 'R1') assert.ok(!message.includes(`.github/workflows/ci.yml:${CI_LINES + 1}: `), `R1: a primeira linha da fonte não é problema: ${message}`)
+        if (id === 'F23') {
+          assert.ok(message.includes(`.github/workflows/ci.yml:${CI_LINES + 1}: # - uses:`), `F23: mensagem sem o comentário acusado: ${message}`)
+          assert.ok(message.includes('nem comentário'), `F23: mensagem sem a frase do comentário: ${message}`)
+        }
         assert.ok(message.includes('Conserto: escreva'), `mensagem sem o conserto: ${message}`)
         assert.ok(message.includes('abra uma story que crie a exceção'), `mensagem sem a frase da exceção: ${message}`)
         assert.ok(!message.includes('actions/checkout@'), `mensagem com linha que não é problema: ${message}`)

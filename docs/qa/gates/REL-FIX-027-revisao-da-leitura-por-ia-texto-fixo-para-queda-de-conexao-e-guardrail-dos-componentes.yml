@@ -623,3 +623,23 @@ closure_rel_fix_034:
     Na B-85: handleLimpar sem aviso nem teste (TEST-RF34-02), visibilidade do aviso numa lista longa, falha
     repetida sem reanúncio e as pendências de teste TEST-RF34-03 (medium) e TEST-RF34-04 (low), a fechar por um
     spec de navegador. COND-RF27-02 e COND-RF34-03 seguem com o dono (prova em navegador).
+
+closure_rel_fix_033:
+  data: '2026-12-07'
+  aplicado_por: 'orquestrador (@devops), depois do merge do PR #97 (256e53e), com o texto de closure_proposals do gate da REL-FIX-033 (escrito pelo @qa)'
+  itens: 'D10 da REL-FIX-027 (B-73)'
+  how: >-
+    D10 da REL-FIX-027: error vazio ou só de espaços do servidor no lançamento manual e na reserva do envio de
+    laudo passa a mostrar a reserva de cada envio, pela mesma regra da D4 da REL-FIX-023 e da D3 desta story
+    (web/src/lib/lab/server-error-text.ts, com usableServerErrorText em LaudoUploader.tsx e withUsableServerError
+    em ManualExamForm.tsx; a expressão result.error ?? 'Não foi possível salvar o lançamento manual.' presa pelo
+    guardrail erros-nos-componentes ficou igual). Teste web/tests/unit/server-error-text.test.ts compara as três
+    cópias da regra por valor, prende todo uso do corpo da reserva (AC13), a expressão ao throw new
+    LaudoUserError( (AC14) e um texto de 1000 caracteres (AC15). Gate
+    docs/qa/gates/REL-FIX-033-error-vazio-do-servidor-no-lancamento-manual-e-na-reserva-do-envio-de-laudo.yml
+    (CONCERNS na iteração 1, PASS na iteração 2).
+  status: 'D10 da REL-FIX-027 fechada; closure_proposals.b_73 deste gate substituído pela linha B-73 implementada.'
+  residual: >-
+    B-84 (óbito do paciente com error vazio); TEST-RF33-04 (low, três caminhos crus que o AC13 não vê), na B-87
+    do plano; L-B73-1 e L-B73-2 (limites declarados; o L-B73-2 reduzido na
+    iteração 2); prova em navegador com o dono (COND-RF33-03, junto da COND-RF27-02 e da A-09).

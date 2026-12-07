@@ -638,26 +638,44 @@ for (const [id, build] of RASTRO_CONTROLS) {
 //     REL-FIX-016): escape em aspas duplas (`\x2d`, `\u002d`, quebra de linha escapada) e passo repetido por
 //     âncora e alias (`- *nome`). Com escape, a chave precisa escapar também do AC22: depois da REL-FIX-025,
 //     a chave `uses` legível em qualquer grafia (fluxo, `uses :`, chave entre aspas, outra caixa) reprova no
-//     AC22, inclusive escondida em linha que parece comentário ou atrás de CR, e só a chave escrita com
-//     escape em aspas duplas escapa (limite (viii)); o alias do passo inteiro (`- *nome`) agora reprova
-//     no AC22 da REL-FIX-026 (item (ix)). A defesa é a revisão do PR e o AC7 da REL-FIX-007;
+//     AC22, inclusive escondida em linha que parece comentário ou atrás de CR; depois da REL-FIX-030, a chave
+//     escrita com escape em aspas duplas também reprova, no detector de escape (`escapeKeyProblems`), e só a
+//     chave fabricada por tag (`!!binary`) não é lida (limite (viii)); o alias do passo inteiro (`- *nome`)
+//     agora reprova no AC22 da REL-FIX-026 (item (ix)). A defesa é a revisão do PR e o AC7 da REL-FIX-007;
 // (viii) o AC22 da REL-FIX-025 (`usesProblems`) lê TODA linha com a palavra `uses` (sem diferenciar caixa,
 //     como palavra inteira), INCLUSIVE comentário de linha inteira e corpo de `run:` (nenhuma linha é
 //     pulada: uma linha que parece comentário pode continuar um texto entre aspas, e CR, U+2028 e U+0085
 //     no meio da linha não a dividem), e exige a forma única: `uses: <dono>/<repo>[/<caminho>]@<SHA de 40
 //     hex minúsculos>` em linha própria ou na linha do traço (`- uses:`), sem aspas, sem espaço antes dos
 //     dois-pontos, com um espaço depois deles, fora de fluxo, com comentário só depois de espaço + `#` e
-//     com a palavra `uses` uma vez só na linha (por isso o comentário de versão não pode contê-la; uma
+//     com a palavra `uses` uma vez só na linha, contada fora do valor da ação (REL-FIX-030: o nome
+//     `octo/uses-x` não conta, N01 a N03, U1, U2; o comentário de versão não pode contê-la; uma
 //     segunda chave escondida no comentário ou atrás de CR reprova). Qualquer outra grafia, mesmo fixada
 //     por SHA, FALHA alto; ação local (`./`), `docker://` e workflow reutilizável local também (sem exceção
-//     hoje). Falso positivo aceito (falha alto; F20, F22, F23 e E9 fixados no autoteste): a palavra `uses`
+//     hoje). Continuação (REL-FIX-030, tratada): depois de uma linha aprovada, a próxima linha que não seja
+//     em branco tem de ser chave ou item (`nome:` ou `- nome:`), senão ela reprova (`<SHA>` com `@v4` na
+//     linha de baixo, Q23b, V-blank, N11c); comentário logo depois de `uses:` e fluxo de várias linhas que
+//     fecha `}` na linha seguinte reprovam (falso positivo aceito, FP-cmt e FP-fl). Falso positivo aceito
+//     (falha alto; F20, F22, F23 e E9 fixados no autoteste): a palavra `uses`
 //     em comentário de linha inteira ou de fim de linha (inclusive o comentário de versão de uma linha
 //     reconhecida) e em `name:`, `with:`, `run:` de uma linha ou de bloco; o conserto é trocar a palavra
-//     ou apagar o comentário. NÃO é lido: a chave escrita com escape em aspas duplas (`"u\x73es"`, ou a quebra de linha
-//     escapada numa chave explícita `?`), que não contém a palavra (resíduo declarado, proposta B-70 do
-//     plano); tag (`!!binary`); passo inteiro repetido por alias (B-52). A defesa de fundo é o
-//     `permissions` sem escrita e a revisão do PR. Se o GitHub Actions aceita cada grafia recusada NÃO foi
-//     verificado (a regra reprova todas, então não depende da resposta).
+//     ou apagar o comentário. A chave escrita com escape em aspas duplas (`"u\x73es"`, ou a quebra de linha
+//     escapada numa chave explícita `?`), que não contém a palavra, reprova no AC22 da REL-FIX-030
+//     (`escapeKeyProblems`, regra A4p): aspa dupla de abertura onde um nó de YAML começa (`YAML_NODE`, item
+//     (ix)), depois de zero ou mais tags e âncoras, com `\` antes do fecho ou sem fechar na linha, reprova
+//     em TODA linha, inclusive comentário e `run:` (sem recorte); falsos positivos aceitos (falha alto,
+//     FP1 a FP11 fixados, hoje 0): aspas duplas de YAML com escape de propósito (`run: "echo a\nb"`,
+//     `path: "C:\tmp"`, `name: "a \"b\""`), JSON ou `[ "a\n" = x ]` em `run:` depois de `{`, `[`, `,` ou
+//     `:` colado, rótulo de `case` que abre a linha com `"` e barra, linha que abre com `"` sem fechar
+//     (heredoc, valor entre aspas que continua na linha de baixo) e `${{ !cancelled() && "a\b" }}` (`&&`
+//     lido como âncora); o conserto é aspas simples ou texto sem barra. NÃO é lido: a tag que produz a
+//     chave sem a palavra e sem barra, `!!binary` (`!!binary dXNlcw==`), também `!<tag:yaml.org,2002:binary>`,
+//     `!!%62inary` e `%TAG` que redefine `!` (o pacote `yaml` 2.9.0 dá a chave `uses` no objeto, o PyYAML
+//     a chave em bytes; pendência B-79 do plano); as posições de nó que o item (ix) não lê (o passo inteiro
+//     repetido por alias reprova no AC22 da REL-FIX-026, item (ix)). A defesa de
+//     fundo é o `permissions` sem escrita e a revisão do PR. Se o GitHub Actions aceita cada grafia recusada
+//     (chave com escape, `<SHA> @v4`, chave em bytes) NÃO foi verificado (a regra reprova todas, menos a
+//     tag, então não depende da resposta).
 // (ix) o AC22 da REL-FIX-026 (`yamlRefProblems`) reprova `&nome` (âncora), `*nome` (alias) e `<<` seguido de
 //     `:` (chave de merge, mesmo sem alias) onde um nó de YAML começa, em TODA linha, INCLUSIVE comentário de
 //     linha inteira e corpo de `run:`, de `path:` e de fluxo (nenhuma linha é pulada e não há recorte de
@@ -915,21 +933,42 @@ type UsesProblem = { file: string, line: number, text: string }
 // dos dois-pontos, valor `<dono>/<repo>[/<caminho>]@<SHA de 40 hex minúsculos>` sem aspas e, se houver,
 // comentário só depois de espaço + `#`. Iteração 2: nessa linha a palavra `uses` aparece uma vez só, então
 // o comentário de fim de linha não pode contê-la (uma segunda chave escondida nele reprova; R1, R2, E9).
+// REL-FIX-030 (AC5, D3 do @po): a forma captura o prefixo (`uses: ` com recuo e traço opcional) e o sufixo
+// (`@<SHA>` e o comentário), sem mudar o que casa; a palavra é contada em prefixo + sufixo, então o nome da
+// ação (`octo/uses-x`) não conta. O valor só tem letras, dígitos, `_`, `.`, `-` e `/`: não esconde chave.
 const USES_WORD = /\buses\b/i
 const USES_WORD_ALL = /\buses\b/gi
-const USES_FORM = /^ *(?:- )?uses: [A-Za-z0-9_.-]+\/[A-Za-z0-9_./-]+@[0-9a-f]{40}(?: +#.*)?$/
+const USES_FORM = /^( *(?:- )?uses: )[A-Za-z0-9_.-]+\/[A-Za-z0-9_./-]+(@[0-9a-f]{40}(?: +#.*)?)$/
+// REL-FIX-030 (AC4, D2 do @po): depois de uma linha aprovada, a próxima linha que não seja vazia nem só de
+// espaço e tabulação tem de ser chave de mapa ou item de lista; texto ali junta-se ao valor (`<SHA> @v4`).
+const USES_BLANK = /^[ \t]*$/
+const USES_NEXT = /^ *(?:- )*[A-Za-z0-9_-]+:(?: |$)/
 
 // Regra única (D1 a D5 do @po; D2 revista na iteração 2): NENHUMA linha é pulada (nem comentário de linha
 // inteira, nem corpo de `run:`, nem `path:`, nem fluxo); linha com a palavra `uses` é problema, a menos que
-// case a forma única E tenha a palavra uma vez só. Uma linha que parece comentário pode ser continuação de
-// texto entre aspas (Q17), e o split por \n não separa CR, U+2028 nem U+0085 (Q11): por isso nada é pulado.
-// Sem regra de barra invertida, sem exceção para `./`, `docker://` ou workflow reutilizável.
+// case a forma única E tenha a palavra uma vez só fora do valor da ação. Uma linha que parece comentário pode
+// ser continuação de texto entre aspas (Q17), e o split por \n não separa CR, U+2028 nem U+0085 (Q11): por
+// isso nada é pulado. Sem regra de barra invertida (a chave escrita com escape é do `escapeKeyProblems`, da
+// REL-FIX-030), sem exceção para `./`, `docker://` ou workflow reutilizável.
+// REL-FIX-030 (AC4): depois de uma linha aprovada, a primeira linha seguinte que não seja em branco é
+// problema se não for chave nem item (a linha da continuação é a acusada, não a do `uses:`); linha em
+// branco é pulada, comentário NÃO (o `#` encerra o escalar; pular comentário por texto abriria burla); fim de
+// arquivo depois da linha aprovada é aceito. Uma linha acusada duas vezes sai uma vez só, na ordem das linhas.
 function usesProblems(file: string, source: string): UsesProblem[] {
-  return source.split('\n').flatMap((text, index) => {
-    if (!USES_WORD.test(text)) return []
-    if (USES_FORM.test(text) && (text.match(USES_WORD_ALL) ?? []).length === 1) return []
-    return [{ file, line: index + 1, text: text.trim().slice(0, 120) }]
+  const lines = source.split('\n')
+  const flagged = new Set<number>()
+  lines.forEach((text, index) => {
+    if (!USES_WORD.test(text)) return
+    const form = USES_FORM.exec(text)
+    if (form && (`${form[1]}${form[2]}`.match(USES_WORD_ALL) ?? []).length === 1) {
+      let next = index + 1
+      while (next < lines.length && USES_BLANK.test(lines[next])) next += 1
+      if (next < lines.length && !USES_NEXT.test(lines[next])) flagged.add(next)
+      return
+    }
+    flagged.add(index)
   })
+  return [...flagged].sort((a, b) => a - b).map((index) => ({ file, line: index + 1, text: lines[index].trim().slice(0, 120) }))
 }
 
 const USES_FIX = 'forma de "uses" não reconhecida (AC22, REL-FIX-025). Conserto: escreva "uses: <dono>/<repo>[/<caminho>]@<SHA de 40 hex minúsculos> # <versão>" '
@@ -937,6 +976,8 @@ const USES_FIX = 'forma de "uses" não reconhecida (AC22, REL-FIX-025). Conserto
   + 'nessa linha a palavra "uses" aparece uma vez só. Fora dessa forma, nenhuma linha pode conter a palavra "uses", nem comentário: '
   + 'se ela é só texto (comentário de linha inteira, comentário no fim da linha, name:, with:, run:), troque por outra palavra ou apague o comentário. '
   + 'Ação local (./), imagem docker:// e workflow reutilizável local não têm exceção hoje: para usar um deles, abra uma story que crie a exceção.'
+  + ' Depois de uma linha "uses:" aprovada, a próxima linha que não seja em branco tem de ser outra chave ("nome:") ou outro item ("- nome:"); '
+  + 'texto na linha seguinte, inclusive comentário, junta-se ao valor e reprova. Na linha aprovada, o nome da ação não conta para a palavra "uses".'
 
 // A asserção única do AC3 (e do AC6): uma linha por problema e depois o conserto; nada do workflow além disso.
 function assertUsesForm(sources: Array<[file: string, source: string]>) {
@@ -1040,6 +1081,44 @@ const USES_SOURCES: Array<[string, 'B' | 'FP' | 'C', 'passa' | 'morre', string[]
   ['C2', 'C', 'passa', ['      # comentário de linha inteira sem a palavra']],
   // Reforço do @dev (iteração 2): a contagem é de palavra inteira; `reuses` no comentário de versão não conta.
   ['C3', 'C', 'passa', [`      - uses: ${OK} # v4.3.0, reuses`]],
+  // REL-FIX-030 (B-70, TEST-RF25-04 a 06; D2 a D4 do @po): continuação do valor depois de uma linha aprovada
+  // (a próxima linha não vazia tem de ser chave ou item; linha em branco é pulada, comentário não), ação com
+  // `uses` no nome (a palavra é contada sem o valor) e as fontes N16 a N18 do gate da REL-FIX-025 (K8, I15, I06).
+  // "\r" e "\t" são escapes do TypeScript, nunca o caractere.
+  ['Q23b', 'B', 'passa', ['      - name: X', `        uses: ${OK}`, '          @v4']],
+  ['Q23', 'B', 'passa', ['      - name: X', `        uses: ${OK}`, '          x']],
+  ['V-cont-dash', 'B', 'passa', [`      - uses: ${OK}`, '          @v4']],
+  ['N11c', 'B', 'passa', ['      - { name: X,', `          uses: ${OK}`, '          @v4 }']],
+  ['V-blank', 'B', 'passa', ['      - name: X', `        uses: ${OK}`, '', '          @v4']],
+  ['CT1', 'B', 'passa', ['      - name: X', `        uses: ${OK}`, '          - v4']],
+  ['CT2', 'B', 'passa', ['      - name: X', `        uses: ${OK}`, '          a:b']],
+  ['FP-cmt', 'FP', 'passa', ['      - name: X', `        uses: ${OK}`, '        # nota', '        with:']],
+  ['FP-fl', 'FP', 'passa', ['      - { name: X,', `          uses: ${OK}`, '        }']],
+  ['CC1', 'C', 'passa', ['      - name: X', `        uses: ${OK}`, '        with:']],
+  ['CC2', 'C', 'passa', ['      - name: X', `        uses: ${OK}`, '', '        with:']],
+  ['CC3', 'C', 'passa', [`      - uses: ${OK}`, '      - name: Y']],
+  ['CC4', 'C', 'passa', [`      - uses: ${OK} # v4.3.0`]],
+  ['CC5', 'C', 'passa', ['      - name: X', `        uses: ${OK}`, '\t', '        with:']],
+  ['N01', 'C', 'passa', ['      - name: X', `        uses: octo/uses-x@${SHA}`]],
+  ['N02', 'C', 'passa', ['      - name: X', `        uses: octo/x.uses@${SHA}`]],
+  ['N03', 'C', 'passa', ['      - name: X', `        uses: octo/repo/uses@${SHA}`]],
+  ['U1', 'C', 'passa', ['      - name: X', `        uses: uses/repo@${SHA}`]],
+  ['U2', 'C', 'passa', ['      - name: X', `        uses: uses/uses@${SHA}`]],
+  ['N04', 'C', 'passa', ['      - name: X', `        uses: octo/uses_x@${SHA}`]],
+  ['N05', 'C', 'passa', ['      - name: X', `        uses: octo/uses2@${SHA}`]],
+  ['G1', 'B', 'passa', ['      - name: X', `        uses: octo/uses-x@${SHA} # uses`]],
+  ['G2', 'B', 'passa', [`      - { name: X, uses: octo/uses-x@${SHA} }`]],
+  ['G3', 'B', 'morre', ['      - name: X', '        uses: octo/uses-x@v4']],
+  ['G4', 'B', 'morre', ['      - name: X', `        uses: "octo/uses-x@${SHA}"`]],
+  ['G5', 'B', 'morre', ['      - name: X', `        uses: octo/x uses/y@${SHA}`]],
+  ['N16', 'B', 'passa', [`      - uses: ${OK}\r          @v4`]],
+  ['N17', 'B', 'passa', ['      - { name: "Extra', `          uses: ${OK} # ", uses: ${X}, env: { A: uses } }`]],
+  ['N18', 'B', 'passa', ['      - { name: "Extra', `# ", uses: ${X} }`]],
+  // Reforço do @dev (REL-FIX-030, mutantes próprios vivos O1, O2 e O8): chave com hífen e chave na coluna 0
+  // depois de uma linha aprovada (controles); continuação que também é forma inválida (acusada uma vez só).
+  ['CC6', 'C', 'passa', ['      - name: X', `        uses: ${OK}`, '        timeout-minutes: 5']],
+  ['CC7', 'C', 'passa', [`      - uses: ${OK}`, 'env:', '  A: b']],
+  ['CT3', 'B', 'passa', [`      - uses: ${OK}`, `      - uses : ${X}`]],
 ]
 
 test('REL-FIX-025 (AC5): o ci.yml real, sem acréscimo, não tem problema de uses', () => {
@@ -1067,7 +1146,9 @@ for (const [id, group, today, lines] of USES_SOURCES) {
 
 // AC6: a mensagem da asserção única diz arquivo, linha (contada a partir de 1) e conserto, e só isso.
 // Iteração 2: F23 (comentário acusado como qualquer linha) e R1 (a linha acusada é a segunda da fonte).
-for (const id of ['P1', 'P2', 'P3', 'A1', 'F23', 'R1']) {
+// REL-FIX-030 (AC6): E9 (a frase "uma vez só", como R1) e Q23b e V-blank (a linha acusada é a da continuação,
+// não a do `uses:`, que é a segunda da fonte).
+for (const id of ['P1', 'P2', 'P3', 'A1', 'F23', 'R1', 'E9', 'Q23b', 'V-blank']) {
   test(`REL-FIX-025 (AC6): a falha de ${id} diz arquivo, linha e conserto, sem despejar o workflow`, () => {
     const lines = USES_SOURCES.find((source) => source[0] === id)?.[3]
     assert.ok(lines, `${id} fora de USES_SOURCES`)
@@ -1076,13 +1157,19 @@ for (const id of ['P1', 'P2', 'P3', 'A1', 'F23', 'R1']) {
       (error: unknown) => {
         assert.ok(error instanceof assert.AssertionError, `esperava AssertionError, veio ${String(error)}`)
         const message = error.message
-        const at = id === 'R1' ? 1 : 0
+        const at = id === 'R1' ? 1 : id === 'Q23b' ? 2 : id === 'V-blank' ? 3 : 0
         assert.ok(message.includes(`.github/workflows/ci.yml:${CI_LINES + 1 + at}: `), `mensagem sem arquivo e linha ${CI_LINES + 1 + at}: ${message}`)
         assert.ok(message.includes(`.github/workflows/ci.yml:${CI_LINES + 1 + at}: ${lines[at].trim().slice(0, 120)}\n`), `mensagem sem a linha aparada: ${message}`)
         if (id === 'R1') assert.ok(!message.includes(`.github/workflows/ci.yml:${CI_LINES + 1}: `), `R1: a primeira linha da fonte não é problema: ${message}`)
         if (id === 'F23') {
           assert.ok(message.includes(`.github/workflows/ci.yml:${CI_LINES + 1}: # - uses:`), `F23: mensagem sem o comentário acusado: ${message}`)
           assert.ok(message.includes('nem comentário'), `F23: mensagem sem a frase do comentário: ${message}`)
+        }
+        if (id === 'R1' || id === 'E9') {
+          assert.ok(message.includes('nessa linha a palavra "uses" aparece uma vez só'), `${id}: mensagem sem a frase "uma vez só": ${message}`)
+        }
+        if (id === 'Q23b' || id === 'V-blank') {
+          assert.ok(!message.includes(`.github/workflows/ci.yml:${CI_LINES + 2}: `), `${id}: a linha do uses: aprovada não é problema: ${message}`)
         }
         assert.ok(message.includes('Conserto: escreva'), `mensagem sem o conserto: ${message}`)
         assert.ok(message.includes('abra uma story que crie a exceção'), `mensagem sem a frase da exceção: ${message}`)
@@ -1355,4 +1442,183 @@ test('REL-FIX-026 (AC6): com duas linhas acusadas (A1 e A2), a mensagem tem uma 
       return true
     },
   )
+})
+
+// REL-FIX-030 (B-70, TEST-RF25-04 do gate da REL-FIX-025): a chave `uses` escrita com escape em aspas duplas
+// (`"u\x73es"`, `"\x75ses"`, ou `? "u\` com `ses"` na linha seguinte) não contém a palavra e escapa do detector
+// de `usesProblems`. O detector abaixo (regra A4p, D1 do @po) reprova, em TODA linha, a aspa dupla que abre uma
+// string de YAML onde um nó começa (`YAML_NODE` da REL-FIX-026, só lida), depois de zero ou mais propriedades
+// (tag `!…`, `!<…>` ou âncora `&…`, cada uma seguida de espaço ou tabulação), quando antes da próxima `"` ou do
+// fim da linha vem `\`, ou quando não há outra `"` na linha. Fica depois do bloco da REL-FIX-026 porque
+// `YAML_NODE` e `YAML_NAME` são `const` de módulo declaradas lá. Limites declarados no item (viii) acima.
+type EscapeKeyProblem = { file: string, line: number, text: string }
+
+// Propriedades de nó (tag `!…`, `!<…>` ou âncora `&…`), cada uma seguida de espaço ou tabulação, zero ou mais
+// vezes (PB1 a PB5, PB10). Nome de propriedade = `YAML_NAME` da REL-FIX-026. Nenhum caractere invisível literal:
+// os de `YAML_NODE` já estão como escape.
+const YAML_PROPS = String.raw`(?:(?:!<[^>\s]*>|[!&]${YAML_NAME}*)${YAML_WS}+)*`
+const YAML_QUOTED_ESCAPE = new RegExp(`${YAML_NODE}${YAML_PROPS}"(?:[^"\\n]*\\\\|[^"\\n]*$)`)
+
+// Regra única (AC2): NENHUMA linha é pulada (nem comentário, nem corpo de `run:`, nem fluxo) e não há recorte
+// de `run:` (FH2); a linha é problema se casar `YAML_QUOTED_ESCAPE`.
+function escapeKeyProblems(file: string, source: string): EscapeKeyProblem[] {
+  return source.split('\n').flatMap((text, index) => {
+    if (!YAML_QUOTED_ESCAPE.test(text)) return []
+    return [{ file, line: index + 1, text: text.trim().slice(0, 120) }]
+  })
+}
+
+const ESCAPE_FIX = 'aspa dupla de YAML com barra invertida ou aberta sem fechar na linha (AC22, REL-FIX-030). Uma chave escrita assim pode '
+  + 'virar "uses" sem conter a palavra (por exemplo "u\\x73es", ou ? "u\\ com ses" na linha seguinte), e o detector de uses não a vê. '
+  + 'Conserto: escreva o trecho sem aspas duplas e sem barra invertida, como o resto do arquivo; se a linha é só texto (run:, name:, '
+  + 'comentário), reescreva para que a aspa dupla não venha logo depois de ": ", "- ", "? ", "[", "{", ",", de tag ("!x ") ou de âncora '
+  + '("&a ") nem no começo da linha, ou use aspas simples. Nenhuma linha é pulada, nem comentário. Para usar aspas duplas com escape '
+  + 'de propósito, abra uma story que crie a exceção.'
+
+// A asserção única do AC3 e do AC7: uma linha por problema e depois o conserto; nada do workflow além disso.
+function assertEscapeKeys(sources: Array<[file: string, source: string]>) {
+  const problems = sources.flatMap(([file, source]) => escapeKeyProblems(file, source))
+  assert.ok(
+    problems.length === 0,
+    `${problems.map((problem) => `.github/workflows/${problem.file}:${problem.line}: ${problem.text}`).join('\n')}\n${ESCAPE_FIX}`,
+  )
+}
+
+test('AC22 (REL-FIX-030): nenhuma aspa dupla de YAML com escape nem aberta', () => {
+  assertEscapeKeys(workflowFiles.map((file) => [file, read(`.github/workflows/${file}`)]))
+})
+
+// Autoteste em memória (AC9): o ci.yml real com as linhas da fonte acrescentadas ao fim (`withUsesSource` e
+// `CI_LINES` da REL-FIX-025). `B` é UMA barra invertida no texto do arquivo; "\r", "\u0085", "\u2028" e "\u2029"
+// são escapes do TypeScript (um caractere cada, nunca literal), dentro de um único elemento: o `split('\n')`
+// do detector não os separa.
+// [id, grupo (B burla: reprova; FP falso positivo fixado: reprova; C controle: passa), linhas]
+const B = '\\'
+const ESCAPE_SOURCES: Array<[string, 'B' | 'FP' | 'C', string[]]> = [
+  ['F16', 'B', [`      - "u${B}x73es": ${X}`]],
+  ['Q02', 'B', [`      - "${B}x75ses": ${X}`]],
+  ['Q03', 'B', [`      - "${B}U00000075ses": ${X}`]],
+  ['V-u', 'B', [`      - "${B}u0075ses": ${X}`]],
+  ['V-x2', 'B', [`      - "us${B}x65s": ${X}`]],
+  ['E10b', 'B', ['      - name: X', `        ? "u${B}`, '          ses"', `        : ${X}`]],
+  ['E10b-fl', 'B', [`      - { name: X, "u${B}`, `          ses": ${X} }`]],
+  ['V-fl1', 'B', [`      - { "u${B}x73es": ${X} }`]],
+  ['V-fl2', 'B', [`      - { name: X, "u${B}x73es": ${X} }`]],
+  ['V-colon', 'B', [`      - {"a":"b","u${B}x73es": ${X}}`]],
+  ['V-tag', 'B', [`      - !!str "u${B}x73es": ${X}`]],
+  ['V-ltag', 'B', [`      - !x "u${B}x73es": ${X}`]],
+  ['V-q2', 'B', [`      - { n: '"', "u${B}`, `          ses": ${X} }`]],
+  ['V-mix', 'B', ['      - name: "ok"', `        "u${B}x73es": ${X}`]],
+  ['N09', 'B', ['      - { name: "Extra', `          uses: ${OK} # ", "u${B}x73es": ${X} }`]],
+  ['V-job', 'B', ['  reutilizavel:', `    "u${B}x73es": octo/repo/.github/workflows/x.yml@v1`]],
+  ['V-cr', 'B', [`      # nota\r      - "u${B}x73es": ${X}`]],
+  ['V-2028', 'B', [`      # nota\u2028      - "u${B}x73es": ${X}`]],
+  ['V-ok-esc', 'B', [`      - "u${B}x73es": ${OK}`]],
+  ['V-lead', 'B', ['      - name: X', '        ? "', `          ${B}x75ses"`, `        : ${X}`]],
+  ['FP1', 'FP', [`        run: "echo a${B}nb"`]],
+  ['FP2', 'FP', [`          path: "C:${B}tmp"`]],
+  ['FP3', 'FP', [`          {"a":"b${B}n"}`]],
+  ['FP4', 'FP', [`            "a${B}b") ;;`]],
+  ['FP5', 'FP', [`          [ "a${B}n" = x ]`]],
+  ['FP6', 'FP', ['          "abc']],
+  ['FP7', 'FP', [`        run: "echo ${B}"x${B}""`]],
+  ['FP8', 'FP', [`        if: "contains(x, '${B}${B}')"`]],
+  ['FP9', 'FP', [`      - name: "a ${B}"b${B}""`]],
+  ['FP10', 'FP', ['      - name: "a', '          b"']],
+  ['FP11', 'FP', [`        if: \${{ !cancelled() && "a${B}b" == x }}`]],
+  ['C1', 'C', [`      - 'u''ses': ${X}`]],
+  ['C2', 'C', ['        run: |', `          echo "a${B}nb"`]],
+  ['C3', 'C', [`          printf "%s${B}n" "$a"`]],
+  ['C4', 'C', [`          grep -E "^${B}s+x" f`]],
+  ['C5', 'C', [`          echo "C:${B}${B}tmp"`]],
+  ['C6', 'C', [`          if [ "$x" = "a${B}${B}b" ]; then`]],
+  ['C7', 'C', [`            --mount "type=bind,source=a,target=/app,readonly" ${B}`]],
+  ['C8', 'C', [`          "$SITE_URL/api/x" ${B}`]],
+  ['C9', 'C', [`          echo '{"k":"v"}' | jq -r ".k"`]],
+  ['C10', 'C', ['      - name: Eco', '        run: echo "ok"']],
+  ['C11', 'C', ['      - name: "Build"', '        run: echo ok']],
+  ['C12', 'C', ['        if: ${{ !cancelled() && "x" == y }}']],
+  ['C13', 'C', [`        run: echo "a${B}nb"`]],
+  ['B-run', 'B', ['        run: |', '          x', `          "u${B}x73es": ${X}`]],
+  // Fontes do @po (D1): propriedades entre a posição de nó e a aspa, tag literal, U+0085 e U+2029 no meio da
+  // linha, `?` colado em fluxo, cabeçalho `run: |` falso dentro de aspas (FH2) e atalho de tag com nome (vale
+  // com `%TAG !e! tag:yaml.org,2002:` no começo do arquivo).
+  ['PB1', 'B', [`      - ! &a "u${B}x73es": ${X}`]],
+  ['PB2', 'B', [`      - !x &a "u${B}x73es": ${X}`]],
+  ['PB3', 'B', [`      - { name: X, ! &a "u${B}x73es": ${X} }`]],
+  ['PB4', 'B', [`      - ! "u${B}x73es": ${X}`]],
+  ['PB5', 'B', [`      - !<tag:yaml.org,2002:str> "u${B}x73es": ${X}`]],
+  ['PB6', 'B', [`      # nota\u0085      - "u${B}x73es": ${X}`]],
+  ['PB7', 'B', [`      # nota\u2029      - "u${B}x73es": ${X}`]],
+  ['PB8', 'B', [`      - {?"u${B}x73es": ${X}}`]],
+  ['PB9', 'B', ['      - { name: "a', '          run: |", if: true }', `      - "u${B}x73es": ${X}`]],
+  ['PB10', 'B', [`        !e!str "u${B}x73es": ${X}`]],
+  // Reforço do @dev (mutantes próprios vivos O11 e O4): tag literal com vírgula colada em `{` (só o ramo `!<…>`
+  // de `YAML_PROPS` a lê; o pacote yaml e o PyYAML leem `uses`) e linha acusada com mais de 120 caracteres.
+  ['PB11', 'B', [`      - {!<tag:yaml.org,2002:str> "u${B}x73es": ${X}}`]],
+  ['V-long', 'B', [`      - { name: Extra, "u${B}x73es": ${X}, if: "\${{ !cancelled() }}", with: { name: extra, path: web/test-results, retention-days: 7 } }`]],
+]
+
+test('REL-FIX-030 (AC3): o ci.yml real, sem acréscimo, não tem aspa dupla de YAML com escape nem aberta', () => {
+  assert.deepEqual(escapeKeyProblems('ci.yml', ci), [])
+})
+
+for (const [id, group, lines] of ESCAPE_SOURCES) {
+  const label = { B: 'burla', FP: 'falso positivo fixado', C: 'controle' }[group]
+  test(`REL-FIX-030 (AC9): ${id} (${label}) ${group === 'C' ? 'passa' : 'reprova'}`, () => {
+    const problems = escapeKeyProblems('ci.yml', withUsesSource(lines))
+    if (group === 'C') {
+      assert.deepEqual(problems, [], `${id}: controle reprovado`)
+      return
+    }
+    assert.ok(problems.length > 0, `${id}: nenhuma linha acusada`)
+    for (const problem of problems) {
+      assert.ok(
+        problem.line > CI_LINES && problem.line <= CI_LINES + lines.length,
+        `${id}: linha ${problem.line} acusada fora da fonte (linhas ${CI_LINES + 1} a ${CI_LINES + lines.length}): ${problem.text}`,
+      )
+      assert.equal(problem.file, 'ci.yml')
+    }
+  })
+}
+
+// AC7: a mensagem diz arquivo, linha (contada a partir de 1) e conserto, e só isso. E10b: a linha acusada é a
+// segunda da fonte (`? "u\`); a primeira, a terceira e a quarta não aparecem.
+// V-long (reforço do @dev): a linha acusada sai aparada a 120 caracteres.
+for (const id of ['F16', 'E10b', 'V-long']) {
+  test(`REL-FIX-030 (AC7): a falha de ${id} diz arquivo, linha e conserto, sem despejar o workflow`, () => {
+    const lines = ESCAPE_SOURCES.find((source) => source[0] === id)?.[2]
+    assert.ok(lines, `${id} fora de ESCAPE_SOURCES`)
+    assert.throws(
+      () => assertEscapeKeys([['ci.yml', withUsesSource(lines)]]),
+      (error: unknown) => {
+        assert.ok(error instanceof assert.AssertionError, `esperava AssertionError, veio ${String(error)}`)
+        const message = error.message
+        const at = id === 'E10b' ? 1 : 0
+        assert.ok(message.includes(`.github/workflows/ci.yml:${CI_LINES + 1 + at}: `), `mensagem sem arquivo e linha ${CI_LINES + 1 + at}: ${message}`)
+        assert.ok(message.includes(`.github/workflows/ci.yml:${CI_LINES + 1 + at}: ${lines[at].trim().slice(0, 120)}\n`), `mensagem sem a linha aparada: ${message}`)
+        if (id === 'E10b') {
+          for (const other of [0, 2, 3]) {
+            assert.ok(!message.includes(`.github/workflows/ci.yml:${CI_LINES + 1 + other}: `), `E10b: a linha ${other + 1} da fonte não é problema: ${message}`)
+          }
+        }
+        if (id === 'V-long') {
+          assert.ok(lines[0].trim().length > 120, 'V-long deveria ter mais de 120 caracteres sem os espaços das pontas')
+          assert.ok(!message.includes('retention-days: 7 } }'), `mensagem sem aparar a 120 caracteres: ${message}`)
+        }
+        assert.ok(message.includes('Conserto: escreva'), `mensagem sem o conserto: ${message}`)
+        assert.ok(message.includes('abra uma story que crie a exceção'), `mensagem sem a frase da exceção: ${message}`)
+        assert.ok(!message.includes('actions/checkout@'), `mensagem com linha que não é problema: ${message}`)
+        return true
+      },
+    )
+  })
+}
+
+// Reforço do @dev (mutante próprio vivo O8): uma linha acusada duas vezes (continuação de uma linha aprovada e
+// forma inválida ao mesmo tempo) sai uma vez só (AC4).
+test('REL-FIX-030 (AC4): a linha acusada como continuação e como forma inválida (CT3) sai uma vez só', () => {
+  const lines = USES_SOURCES.find((source) => source[0] === 'CT3')?.[3]
+  assert.ok(lines, 'CT3 fora de USES_SOURCES')
+  assert.deepEqual(usesProblems('ci.yml', withUsesSource(lines)), [{ file: 'ci.yml', line: CI_LINES + 2, text: lines[1].trim() }])
 })

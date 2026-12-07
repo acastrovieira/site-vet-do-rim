@@ -1,7 +1,7 @@
 # REL-FIX-020 — A mensagem de violação do piso de cobertura não pode mostrar o próprio piso quando a medida está abaixo dele
 
-**Status:** Draft
-**Tipo:** correção de legibilidade do gate (SDC) · **Data:** 2026-12-07 · **Validação:** pendente (`@po`)
+**Status:** Ready
+**Tipo:** correção de legibilidade do gate (SDC) · **Data:** 2026-12-07 · **Validação:** GO 9/10 (`@po`, 2026-12-07; ver "Validação do @po" e "Decisões do @po")
 **Origem:** item **B-48** de `docs/plano-conclusao-2026-12.md:108` ("Mensagem de violação do piso de cobertura arredonda o valor medido para duas casas (`web/scripts/lib/coverage-floor.mjs:243` e `:275`, `formatPercent`) ... Corrigir só a mensagem (arredondar para baixo, ou mais casas quando o valor arredondado for igual ao piso)"; critério do plano: "Teste unitário com medida a menos de 0,005 ponto abaixo do piso mostra na mensagem um valor menor que o piso; veredito inalterado nos testes existentes"). Achado `INFO-B45-06` do gate da `REL-FIX-014` (`docs/qa/gates/REL-FIX-014-piso-de-cobertura-sobe-para-o-medido-depois-da-juncao-dos-registros.yml:184`).
 **Executor:** @dev · **Gate:** @qa · **Estimativa:** P, 0,1 dia (a do plano). Sem banco, sem migration, sem E2E, sem tela, sem código do app (`web/src`).
 **Dependência:** `REL-FIX-014` (Done, no `main`; foi quem expôs o defeito ao subir o piso para perto da medida). Árvore do levantamento: `origin/main` em `5dbc084`.
@@ -58,11 +58,11 @@ Resposta ao plano: **sim**, com medida a menos de 0,005 ponto do piso a mensagem
 
 ### Quem lê a saída (conferido por leitura em `5dbc084`; nenhum leitor automático do texto)
 
-- `web/scripts/run-unit-tests.mjs:55-58`: roda `check-coverage-floor.mjs`, usa **só o código de saída** (`floorStatus !== 0`) e imprime uma frase fixa ("Piso de cobertura não atendido ..."). Não lê o texto da violação.
+- `web/scripts/run-unit-tests.mjs:55-59`: roda `check-coverage-floor.mjs`, usa **só o código de saída** (`floorStatus !== 0`) e imprime uma frase fixa ("Piso de cobertura não atendido ..."). Não lê o texto da violação.
 - `web/scripts/check-coverage-floor.mjs:61-77`: imprime o relatório (`console.log`), grava `coverage/coverage-summary.md` e devolve `0`/`1` por `result.ok`. Não faz parse.
-- `.github/workflows/ci.yml:71-84`: o passo "Publish coverage summary" só faz `cat coverage/coverage-summary.md >> "$GITHUB_STEP_SUMMARY"`; **não há `grep`, `awk` nem regex** sobre o texto. O arquivo vai também como artefato (`:86-95`, `coverage`, 14 dias), para quem baixar.
+- `.github/workflows/ci.yml`: `:71-72` roda `npm test`; o passo "Publish coverage summary" (`:74-84`) só faz `cat coverage/coverage-summary.md >> "$GITHUB_STEP_SUMMARY"`; **não há `grep`, `awk` nem regex** sobre o texto. O arquivo vai também como artefato (`:86-95`, `coverage`, 14 dias), para quem baixar.
 - Testes que conferem o texto: ver a tabela a seguir. Nenhum outro arquivo de `web/tests` cita "abaixo do piso" (`grep -rn "abaixo do piso" web/tests`); `guardrails/scripts-workflows-e2e.test.ts:613-623` olha só a estrutura do verificador e do runner (nome do script, `'tests/coverage-floor.json'`), não a mensagem.
-- Docs: o literal do formato aparece só como **histórico** em `docs/stories/REL-FIX-014...md:233-239` e no gate `REL-FIX-014...yml:192`; `docs/qa/estrategia-de-testes-e-cobertura.md:262` descreve o teste sem citar o formato. Nenhum doc ativo define o formato como contrato. Não conferido: o texto de `docs/runbooks/iter-004-ativacao-ci-staging.md` sobre o resumo (cita o resumo, não li o trecho; ver "Limites").
+- Docs: o literal do formato aparece só como **histórico** em `docs/stories/REL-FIX-014...md:233-239` e no gate `REL-FIX-014...yml:192`; `docs/qa/estrategia-de-testes-e-cobertura.md:262` descreve o teste sem citar o formato. Nenhum doc ativo define o formato como contrato. Conferido pelo `@po`: `grep -rn "abaixo do piso\|formatPercent\|toFixed" docs/runbooks/` não acha nada; `docs/stories/ITER-004...md:403` cita uma mensagem só como registro de uma prova passada.
 
 Conclusão: **a mudança não quebra nenhum leitor automático**; muda só texto lido por pessoas.
 
@@ -118,50 +118,61 @@ function formatBelowFloor(value, floor) {
 
 Saídas medidas por execução do trecho acima (`probe.out`): `92.996 / 93 → 92.996%`; `92.99999960000001 / 93 → 92.9999996%`; `99.996 / 100 → 99.996%`; `0 / 93 → 0.00%`; `70 / 80 → 70.00%`; `92.9949 / 93 → 92.99%`; `92.4996 / 92.5 → 92.4996%` (piso não inteiro; `isThreshold` aceita número de 0 a 100, `coverage-floor.mjs`, validação do piso). Usada **só** em `:243` e `:275`; `formatPercent` fica intocada para as 7 colunas da tabela.
 
+> **Nota do `@po` (validação):** o trecho acima é o rascunho do `@sm`. O contrato final é o da D2 (limite de **12** casas e, se nem 12 bastarem, `String(value)`), não o de 8 casas com `toFixed(8)` no fim: o `toFixed(8)` do fim do rascunho pode mostrar um número **igual** ao piso (`29/50*100` contra piso 58 daria `58.00000000%`; medido, ver D2).
+
 ## Comportamento esperado
 
-1. Nas duas mensagens de violação (`:243` escopo e `:275` arquivo), o valor medido é mostrado com **duas casas, e com tantas casas a mais quanto forem necessárias (até 8) para que o número mostrado seja estritamente menor que o piso**. Quando as 2 casas já mostram valor menor que o piso, a mensagem é a mesma de hoje, letra a letra.
+1. Nas duas mensagens de violação (`:243` escopo e `:275` arquivo), o valor medido é escrito pela regra da **D2**: `value.toFixed(d)` com o menor `d` entre 2 e 12 tal que `Number(texto) < piso`; se nenhum `d` até 12 servir, `String(value)`; sempre seguido de `%`. O número mostrado é **sempre estritamente menor que o piso** quando a mensagem existe. Quando as 2 casas já mostram valor menor que o piso, a mensagem é a mesma de hoje, letra a letra. O piso continua escrito como hoje (`${floor}%`: `93%`, `92.5%`, `100%`).
 2. `value === null` (escopo) segue `n/a abaixo do piso X%` (já é assim em `:242`).
 3. A tabela do resumo, o veredito (`ok`, violações presentes ou não), o código de saída, `coverage/coverage-summary.md` de uma execução que passa, `web/tests/coverage-floor.json` e `.github/workflows/ci.yml` **não mudam**.
 
 ## Critérios de Aceitação
 
-Testes em `web/tests/unit/coverage-floor.test.ts`, com os auxiliares já existentes (`withTree`, `record`, `config`, `parseLcov`, `evaluateCoverage`, `formatCoverageReport`), lcov sintético; `config({ linhasEscopoInteiro: P, branches: null, funcoes: null })`.
+Testes em `web/tests/unit/coverage-floor.test.ts`, com os auxiliares já existentes (`withTree`, `record`, `config`, `parseLcov`, `evaluateCoverage`, `formatCoverageReport`), lcov sintético. Salvo dito, a árvore é `{ 'src/lib/a.ts': tenLines }`, o registro é `record('src/lib/a.ts', { LF, LH })` (sem `BRF`/`FNF`) e a configuração é `config({ linhasEscopoInteiro: P, branches: null, funcoes: null })`. "`violations` é X" quer dizer `assert.deepEqual(result.violations, X)` (lista inteira). Todos os literais abaixo foram **medidos pelo `@po`** (cópia descartável do módulo com a regra da D2, fora do repositório; antes da correção, o mesmo caso dá o literal citado como "hoje").
 
-1. **AC1 (medida a menos de 0,005 abaixo do piso mostra valor menor que o piso, escopo):** com `LF: 100000, LH: 92996` (92,996%) e piso 93, `result.ok === false` e `result.violations` é `deepEqual` a `['src/lib/**: linhasEscopoInteiro 92.996% abaixo do piso 93%']`. **Falha antes** da correção (hoje `93.00%`).
-2. **AC2 (várias casas quando preciso):** com `LF: 1000000000, LH: 929999996` (92,9999996%) e piso 93, `violations` é `['src/lib/**: linhasEscopoInteiro 92.9999996% abaixo do piso 93%']`.
-3. **AC3 (piso 100):** com `LF: 100000, LH: 99996` (99,996%) e piso 100, `violations` é `['src/lib/**: linhasEscopoInteiro 99.996% abaixo do piso 100%']`.
-4. **AC4 (caso por arquivo, `:275`):** com `porArquivo: { 'src/lib/motor.ts': { linhas: 93, branches: null, funcoes: null } }` e o arquivo medindo 92,996% de linhas (`LF: 100000, LH: 92996`), a violação desse arquivo é exatamente `src/lib/motor.ts: linhas 92.996% abaixo do piso 93%`. Piso não inteiro: `linhas: 92.5` com 92,4996% (`LF: 1000000, LH: 924996`) dá `src/lib/motor.ts: linhas 92.4996% abaixo do piso 92.5%`.
-5. **AC5 (casos que não mudam, com literal à mão):** 92,9949% contra 93 (`LF: 10000000, LH: 9299490`) dá `... linhasEscopoInteiro 92.99% abaixo do piso 93%` (duas casas bastam); 70% contra 80 continua `... 70.00% abaixo do piso 80%`; `branches` sem denominador (`BRF: 0`) contra piso 50 dá `src/lib/**: branches n/a abaixo do piso 50%`. Os testes de `:110`, `:120-121`, `:139` e `:187` passam **sem edição**.
-6. **AC6 (o veredito não muda):** para cada medida da tabela da reprodução o `ok` é o mesmo de hoje: 92,996 / 92,9999996 / 92,995 / 92,9949 / 99,996 (piso 100) / 0 → `false`; 93,004 / 93 exato / 100 exato (piso 100) → `true` com `violations` `[]`. Prova de que a decisão continua sobre o número sem arredondar: 92,996 contra 93 continua falhando e 93,004 contra 93 continua passando (a mensagem nova não pode mudar nenhum dos dois).
-7. **AC7 (código de saída):** pelo CLI (`scripts/check-coverage-floor.mjs --lcov <lcov> --summary <md>`, forma do teste `:440-458`): o lcov de 92,996% contra um piso 93 num `--config` temporário sai com status **1** e o `stdout` contém `src/lib/**: linhasEscopoInteiro 92.996% abaixo do piso 93%`; o de 93,004% sai com **0**. O teste existente de `:440-471` passa sem edição.
-8. **AC8 (tabela e resumo intactos):** `formatCoverageReport` do caso do AC1 contém a linha `| \`src/lib/**\` | 1/1 | 93.00% | 93% | n/a | só relatório | n/a | só relatório |` e o item `- src/lib/**: linhasEscopoInteiro 92.996% abaixo do piso 93%`; no caso 99,996% contra piso 99 (passa) a tabela mostra `100.00%`.
+1. **AC1 (medida a menos de 0,005 abaixo do piso mostra valor menor que o piso, escopo):** `LF: 100000, LH: 92996` (92,996%), piso 93: `result.ok === false` e `violations` é `['src/lib/**: linhasEscopoInteiro 92.996% abaixo do piso 93%']`. **Falha antes** da correção (hoje `93.00%`).
+2. **AC2 (várias casas quando preciso; piso certo para cada métrica):** `record('src/lib/a.ts', { LF: 1000000000, LH: 929999996, BRF: 10, BRH: 4 })` (92,9999996% de linhas, 40% de branches) e `config({ linhasEscopoInteiro: 93, branches: 50, funcoes: null })`: `violations` é `['src/lib/**: linhasEscopoInteiro 92.9999996% abaixo do piso 93%', 'src/lib/**: branches 40.00% abaixo do piso 50%']` (hoje a primeira sai `93.00%`).
+3. **AC3 (piso 100):** `LF: 100000, LH: 99996` (99,996%), piso 100: `violations` é `['src/lib/**: linhasEscopoInteiro 99.996% abaixo do piso 100%']` (hoje `100.00%`).
+4. **AC4 (caso por arquivo, `:275`, e piso não inteiro):** árvore `{ 'src/lib/motor.ts': tenLines }`, registro de `src/lib/motor.ts`, `config({ linhasEscopoInteiro: 0, branches: null, funcoes: null }, { 'src/lib/motor.ts': { linhas: P, branches: null, funcoes: null } })` (o escopo fica sem violação para a lista conter só a do arquivo). (a) `LF: 1000000000, LH: 929999996`, `linhas: 93`: `violations` é `['src/lib/motor.ts: linhas 92.9999996% abaixo do piso 93%']` (hoje `93.00%`). (b) `LF: 1000000, LH: 924996` (92,4996%), `linhas: 92.5`: `violations` é `['src/lib/motor.ts: linhas 92.4996% abaixo do piso 92.5%']` (hoje `92.50% abaixo do piso 92.5%`). (c) `LF: 1000000000, LH: 924999996` (92,4999996%), `linhas: 92.5`: `violations` é `['src/lib/motor.ts: linhas 92.4999996% abaixo do piso 92.5%']` (hoje `92.50%`).
+5. **AC5 (casos que não mudam, com literal à mão):** (a) `LF: 10000000, LH: 9299490` (92,9949%), piso 93: `['src/lib/**: linhasEscopoInteiro 92.99% abaixo do piso 93%']` (duas casas bastam); (b) `LF: 10, LH: 7`, piso 80: `['src/lib/**: linhasEscopoInteiro 70.00% abaixo do piso 80%']`; (c) `LF: 100, LH: 0`, piso 93: `['src/lib/**: linhasEscopoInteiro 0.00% abaixo do piso 93%']`; (d) `LF: 10, LH: 10` sem `BRF` e `config({ linhasEscopoInteiro: 0, branches: 50, funcoes: null })`: `['src/lib/**: branches n/a abaixo do piso 50%']`. Os testes de `:110`, `:120-121`, `:139`, `:187` e `:455` passam **sem edição** (medido: os 19 testes atuais do arquivo passam com a regra da D2).
+6. **AC6 (o veredito não muda):** `ok` igual ao de hoje: 92,996 / 92,9999996 / 92,995 (`LF: 100000, LH: 92995`) / 92,9949 / 0 contra 93 e 99,996 contra 100 → `false`; `LF: 100000, LH: 93004` (93,004) contra 93, `LF: 100, LH: 93` contra 93 e `LF: 100, LH: 100` contra 100 → `true` com `violations` `[]`. Prova de que a decisão continua sobre o número sem arredondar: 92,996 contra 93 falha e 93,004 contra 93 passa.
+7. **AC7 (código de saída pelo CLI):** forma do teste `:440-471` (`spawnSync` de `scripts/check-coverage-floor.mjs` com `cwd: webRoot`, `--config`, `--lcov`, `--summary` num diretório temporário). O CLI usa a árvore **real** de `web/` (`check-coverage-floor.mjs:19`), então o escopo `src/lib/**` não serve (os arquivos não carregados derrubam a medida). Usar um escopo que é um arquivo real só: configuração `{ schema: 1, fase: 'provisorio', lcov: 'x', escopos: { 'src/lib/aki-grading.ts': { linhasEscopoInteiro: 93, branches: null, funcoes: null, excluir: [] } }, porArquivo: {}, historico: [{ data, story, por, fase: 'provisorio', motivo, valores: { 'src/lib/aki-grading.ts': { linhasEscopoInteiro: 93, branches: null, funcoes: null } } }] }` (o mesmo arquivo que o teste `:446` já usa) e lcov `record('src/lib/aki-grading.ts', { LF: 100000, LH: N })`. Com `N = 92996`: status **1** e `stdout` contém a linha `- src/lib/aki-grading.ts: linhasEscopoInteiro 92.996% abaixo do piso 93%` (hoje `93.00%`). Com `N = 93004`: status **0** e `stdout` contém `**Piso de cobertura: OK.**`. O teste existente de `:440-471` passa sem edição.
+8. **AC8 (tabela e resumo intactos):** `formatCoverageReport(result, config)` do caso do AC1 contém as linhas `` | `src/lib/**` | 1/1 | 93.00% | 93% | n/a | só relatório | n/a | só relatório | `` e `` | `src/**` (total, só relatório) | 1/1 | 93.00% | só relatório | | | | | `` e o item `- src/lib/**: linhasEscopoInteiro 92.996% abaixo do piso 93%`; o caso `LF: 100000, LH: 99996` contra piso 99 (passa) tem `` | `src/lib/**` | 1/1 | 100.00% | 99% | n/a | só relatório | n/a | só relatório | `` e `**Piso de cobertura: OK.**`.
 9. **AC9 (nada fora do script muda):** `git diff --name-only` do PR lista só os arquivos da File List. `web/tests/coverage-floor.json`, `.github/workflows/ci.yml`, `web/scripts/check-coverage-floor.mjs`, `web/scripts/run-unit-tests.mjs` e `web/src/**` **não aparecem**. Com `src/**` fora do diff, a cobertura de `src/**` e o piso não se alteram; o `coverage-summary.md` de um `npm test` verde antes e depois é **idêntico byte a byte** (comparar as duas execuções fora do repositório).
 10. **AC10 (gates):** da raiz, `npm run lint`, `npm run typecheck` e `npm test` verdes (`npm test` roda o próprio piso, `check:coverage`).
 11. **AC11 (rastreabilidade):** a linha B-48 do plano passa a "Concluída" e o achado `INFO-B45-06` fica registrado como fechado no gate da nova story (orquestrador/`@devops`; ver "Texto proposto para o plano").
+12. **AC12 (casas extras arredondadas ao mais próximo, não truncadas nem para cima; piso 93):** (a) `LF: 100000, LH: 92995` → `['src/lib/**: linhasEscopoInteiro 92.995% abaixo do piso 93%']`; (b) `LF: 10000000, LH: 9299640` (92,9964) → `['src/lib/**: linhasEscopoInteiro 92.996% abaixo do piso 93%']` (arredondar para cima daria `92.997%`); (c) `LF: 10000000, LH: 9299660` (92,9966) → `['src/lib/**: linhasEscopoInteiro 92.997% abaixo do piso 93%']` (truncar daria `92.996%`); (d) `LF: 10000000, LH: 9299960` (92,9996) → `['src/lib/**: linhasEscopoInteiro 92.9996% abaixo do piso 93%']` (com 3 casas o arredondado volta a empatar, `93.000`). Hoje os quatro saem `93.00%`.
+13. **AC13 (limite de 12 casas e saída exata depois dele):** (a) a 1e-12 do piso: `LF: 100000000000000, LH: 92999999999999`, piso 93 → `['src/lib/**: linhasEscopoInteiro 92.999999999999% abaixo do piso 93%']` (12 casas); (b) a 1e-13 do piso: `LF: 1000000000000000, LH: 929999999999999`, piso 93 → `['src/lib/**: linhasEscopoInteiro 92.9999999999999% abaixo do piso 93%']` (12 casas empatam, sai `String(value)`); (c) artefato de ponto flutuante numa medida exata: `LF: 50, LH: 29` (29/50 = 58% exatos, mas `(29/50)*100` é `57.99999999999999` no `double`), piso 58 → `['src/lib/**: linhasEscopoInteiro 57.99999999999999% abaixo do piso 58%']`. O `ok === false` de (c) é o comportamento de hoje (veredito fora de escopo; ver "Riscos julgados pelo @po"); o teste prende só que a mensagem é coerente com o veredito. Hoje os três saem `93.00%`/`58.00%`.
 
 ## Mutações que `@dev` e `@qa` devem matar
 
 | # | Mutação | Teste que deve cair |
 |---|---|---|
-| M1 | Voltar ao `toFixed(2)` nas mensagens (o defeito) | AC1, AC2, AC3, AC4 |
-| M2 | Usar a função nova também nas colunas da tabela (`:305`, `:309`, `:318`) | AC8 (a tabela do caso do AC1 deixa de ser `93.00%`) |
-| M3 | Truncar o **piso** em vez da medida, ou comparar o texto com o piso como texto | AC1 e AC4 (piso não inteiro 92,5) |
+| M1 | Voltar ao `toFixed(2)` nas mensagens (o defeito) | AC1, AC2, AC3, AC4, AC12, AC13 |
+| M2 | Usar a função nova também nas colunas da tabela (`:305`, `:309`, `:318`), por exemplo com o piso da coluna | AC8 (a linha do caso do AC1 deixa de ser `93.00%`) |
+| M3 | Truncar ou arredondar o **piso** na comparação da função (`Math.trunc(floor)`, `Math.round(floor)`) | AC4(c) (com piso 92 sairia `92.49999960000001%`); com `Math.round` (93), também AC4(b) |
 | M4 | Fazer o veredito usar o valor arredondado (`Number(value.toFixed(2)) < floor` em `:242`/`:275`) | AC6 (92,996 passaria como 93) e AC7 (status 0) |
-| M5 | Trocar `<` por `<=` em `:242` ou `:275` (ou `Number(text) <= floor` na função) | AC6 (93 exato e 100 exato falhariam); AC5/AC1 (mostraria `93.00%`) |
-| M6 | Parar de aumentar casas em 3 (limite menor que 7) | AC2 |
-| M7 | Truncar com `Math.floor(value * 100) / 100` sempre | AC1 (`92.99%` em vez de `92.996%`) |
+| M5 | Trocar `<` por `<=` em `:242` ou `:275` (ou `Number(text) <= floor` na função) | AC6 (93 exato e 100 exato falhariam); AC1 (mostraria `93.00%`) |
+| M6 | Limite de casas menor que 12 (6, 8 ou 11) | AC13(a) (`92.99999999999899%` em vez de `92.999999999999%`); com limite até 6, também AC2 |
+| M7 | Truncar com `Math.floor(value * 100) / 100` sempre (ou `Math.floor(value * 10 ** d) / 10 ** d` em cada passo) | AC1 e AC12(c) (medido: `Math.floor(92.996 * 1000)` erra para baixo no `double`) |
 | M8 | Aumentar casas sempre (3 casas fixas) | AC5 (`70.00%` vira `70.000%`) |
-| M9 | Perder o caso `null` (`n/a`) | AC5 (`branches n/a abaixo do piso 50%`) |
+| M9 | Perder o caso `null` (`n/a`) | AC5(d) (`branches n/a abaixo do piso 50%`) |
 | M10 | Aplicar a função só no escopo (`:243`) e esquecer o arquivo (`:275`) | AC4 |
 | M11 | Aplicar só no arquivo e esquecer o escopo | AC1, AC2, AC3 |
 | M12 | Deixar o `%` do valor de fora ou trocar o texto "abaixo do piso" | AC1 a AC5 (`deepEqual` literal), AC7 |
-| M13 | Passar o piso errado à função (a métrica ou o piso de outro escopo) | AC1 (piso 93), AC3 (piso 100), AC4 |
+| M13 | Passar à função o piso errado (de outra métrica, do escopo em vez do arquivo, ou fixo) | AC2 (linhas com o piso 50 de branches daria `92.99999960000001%`), AC4(a) (arquivo com o piso 0 do escopo daria `92.99999960000001%`) |
 | M14 | Mudar a ordem/quantidade de violações (acrescentar linha ou duplicar a mensagem) | AC1 a AC5 (`deepEqual` da lista inteira) |
 | M15 | Exportar a função e deixá-la sem uso, ou não usá-la nas mensagens | AC1 a AC4 |
 | M16 | Alterar `percent` (`:181-183`) ou a comparação de `percent` para passar a arredondar | AC6 |
+| M17 | Arredondar para cima nas casas extras (`Math.ceil`) | AC12(b) (`92.997%`) e AC2 |
+| M18 | Truncar nas casas extras (`Math.floor` por passo) | AC12(c) (`92.996%`) e AC1 |
+| M19 | Parar em 3 casas (uma casa a mais fixa quando empata) | AC12(d) (`93.000%`) e AC2 |
+| M20 | No fim do laço, escrever `toFixed(12)` (ou `toFixed(8)`) em vez de `String(value)` | AC13(b) (`93.000000000000%`) e AC13(c) (`58.000000000000%`): mostraria número igual ao piso |
+| M21 | Escrever o piso de outro jeito (`floor.toFixed(2)` → `93.00%`, ou `formatPercent(floor)`) | AC1 a AC4 (`abaixo do piso 93%` e `92.5%` literais) |
+| M22 | Escrever sempre com `String(value)` (sem `toFixed`) | AC5(b) (`70%` em vez de `70.00%`) e AC1 a AC3 |
+| M23 | Chamar a função nova também quando o valor passa (ou na linha do total `src/**`) | AC8 (a linha do total deixaria de ser `93.00%`) |
 
-Mutantes equivalentes, se houver, são declarados com o motivo.
+Mutantes equivalentes declarados pelo `@po`: **limite maior que 12 (13 a 20), com ou sem `String(value)` no fim.** Para toda medida a menos de 5e-13 do piso medida aqui (AC13), `toFixed(13..16)` e `String(value)` dão o mesmo texto; não há entrada conhecida que os separe. O `@dev` registra como equivalente (ou mata com uma entrada nova, se achar).
 
 ## Fora de escopo
 
@@ -174,10 +185,10 @@ Mutantes equivalentes, se houver, são declarados com o motivo.
 
 ## Tarefas
 
-- [ ] 1. `@po` valida a story e decide D1 a D5.
-- [ ] 2. `@dev`: escrever primeiro os testes dos AC1 a AC8 em `web/tests/unit/coverage-floor.test.ts` e mostrar que AC1 a AC4 e AC7 falham antes da correção (reprodução: valor `93.00%` na mensagem).
-- [ ] 3. `@dev`: acrescentar a função da opção decidida em `web/scripts/lib/coverage-floor.mjs` (junto de `formatPercent`, `:185`) e usá-la **só** em `:243` e `:275`; `formatPercent` e as 7 chamadas da tabela ficam intocadas.
-- [ ] 4. `@dev`: rodar as mutações M1 a M16 (temporárias, revertidas) e registrar quais caíram.
+- [x] 1. `@po` valida a story e decide D1 a D6 (GO 9/10, 2026-12-07).
+- [ ] 2. `@dev`: escrever primeiro os testes dos AC1 a AC8, AC12 e AC13 em `web/tests/unit/coverage-floor.test.ts` e mostrar que AC1 a AC4, AC7, AC12 e AC13 falham antes da correção (reprodução: `93.00%`, `100.00%`, `92.50%` ou `58.00%` na mensagem).
+- [ ] 3. `@dev`: acrescentar a função da D2 (`formatBelowFloor(value, floor)`, não exportada, D5) em `web/scripts/lib/coverage-floor.mjs` (junto de `formatPercent`, `:185`) e usá-la **só** em `:243` e `:275`; `formatPercent`, `formatFloor` e as 7 chamadas da tabela ficam intocadas.
+- [ ] 4. `@dev`: rodar as mutações M1 a M23 (temporárias, revertidas) e registrar quais caíram; o limite maior que 12 é equivalente declarado (ver tabela).
 - [ ] 5. `@dev`: da raiz, `npm run lint`, `npm run typecheck`, `npm test`; comparar o `coverage-summary.md` de antes e depois (AC9) e conferir `git diff --name-only`.
 - [ ] 6. `@qa`: gate; refazer a reprodução (92,996 contra 93) com o script do `@sm` ou equivalente e confirmar `92.996%`.
 - [ ] 7. Orquestrador/`@devops` depois do merge: linha B-48 do plano e registro do fechamento de `INFO-B45-06`.
@@ -187,7 +198,7 @@ Mutantes equivalentes, se houver, são declarados com o motivo.
 1. **Nenhum risco ao veredito**, por construção (a função só formata; a comparação fica em `:242` e `:275`). Os ACs 6 e 7 e as mutações M4 e M5 existem para provar isso.
 2. **Ponto flutuante:** `toFixed` e `Number(text) < floor` são determinísticos, mas o `@dev` não deve truncar com multiplicação (M7; `23/40*100 = 57.49999999999999`, medido).
 3. **Piso de cobertura:** o arquivo está em `web/scripts/`, fora de `src/**`, portanto não entra em `src/lib/**` nem `src/app/api/**`; a mudança não altera o que o gate mede. Conferido por leitura de `web/tests/coverage-floor.json` (escopos `src/lib/**` e `src/app/api/**`) e de `run-unit-tests.mjs:46` (`--test-coverage-include=src/**`).
-4. **Limite de casas:** se nenhuma das 7 precisões (2 a 8) mostrar valor menor que o piso (só com ruído de ponto flutuante abaixo de 1e-8 do piso), a função devolve 8 casas. Com `LF` na casa das dezenas de milhares (o `lcov` real) a diferença mínima entre a medida e o piso é `100/LF` pontos, ou seja, acima de 1e-3; o caso do limite é teórico (D2).
+4. **Limite de casas (corrigido pelo `@po`):** o rascunho dizia que o caso do limite era teórico. **Não é:** medidas exatas que o `double` representa um pouco abaixo chegam lá com `lcov` pequeno. `(29/50)*100` é `57.99999999999999` (58% exatos), fica abaixo do piso 58 e empata com ele em qualquer `toFixed` de 2 a 13 casas; o fim do laço precisa de `String(value)` (D2, AC13(c)). Com o `toFixed(8)` do rascunho a mensagem sairia `58.00000000% abaixo do piso 58%`, o mesmo defeito.
 
 ## Decisões abertas para o @po
 
@@ -197,6 +208,51 @@ Mutantes equivalentes, se houver, são declarados com o motivo.
 - **D4 — Casos que passam por pouco.** Recomendação: **fora do escopo** (93,004 mostra `93.00%` e passa; 99,996 mostra `100.00%` e passa; nenhum confunde o veredito). Alternativa: opção (c).
 - **D5 — Onde fica a função.** Recomendação: função nova, não exportada, ao lado de `formatPercent`, testada pelo caminho público (`evaluateCoverage`), como as outras do módulo. Alternativa: exportar e testar direto (mais fácil de testar, mas aumenta a superfície do módulo).
 - **D6 — Mensagem no resumo do CI.** Recomendação: nenhuma mudança no `ci.yml` (o passo só copia o arquivo; AC9). Pergunta: concorda em não registrar o formato como contrato em doc? (Hoje nenhum doc ativo o define.)
+
+## Validação do @po (Pax, 2026-12-07)
+
+**Veredito: GO, 9/10.** Status Draft → Ready. As decisões abertas acima estão fechadas em "Decisões do @po" (abaixo); ACs e mutações já trazem os literais finais, todos medidos.
+
+### Checklist de 10 pontos (`validate-next-story`)
+
+| # | Ponto | Nota | Observação |
+|---|---|---|---|
+| 1 | Título e objetivo claros | 1 | Um defeito de texto, um critério: número mostrado estritamente menor que o piso |
+| 2 | Descrição completa (problema, estado atual) | 1 | Definição, 9 chamadas, duas comparações e leitores da saída conferidos pelo `@po` (abaixo); dois números de linha ajustados (`run-unit-tests.mjs:55-59`, `ci.yml:71-72` e `:74-84`) |
+| 3 | Critérios de aceite testáveis | 0,5 | Entradas e saídas letra a letra, medidas. Meio ponto a menos: o AC7 do rascunho não era executável (o CLI usa a árvore real de `web/`, e `src/lib/**` ficaria muito abaixo de 93 pelos arquivos não carregados) e o AC4 não fixava o piso do escopo (sairia também `branches n/a abaixo do piso 50%`). Os dois foram reescritos e medidos |
+| 4 | Escopo dentro e fora definido | 1 | Só as duas mensagens; tabela, veredito, piso, CI fora (D4, D6) |
+| 5 | Dependências mapeadas | 1 | `REL-FIX-014` no `main`; nenhuma story em andamento toca `coverage-floor.mjs` |
+| 6 | Estimativa compatível | 1 | P, 0,1 d; os ACs novos (12 e 13) são casos do mesmo formato |
+| 7 | Valor claro | 1 | Quem lê o CI deixa de ver "93.00% abaixo do piso 93%" |
+| 8 | Riscos documentados | 0,5 | Ponto flutuante bem apontado, mas o limite de casas estava como "teórico" e o `toFixed(8)` final do rascunho reabriria o defeito (Riscos 4 corrigido; AC13, M20) |
+| 9 | Critério de pronto | 1 | AC10 (gates), AC9 (diff e resumo idênticos), mutações M1 a M23 |
+| 10 | Alinhamento com plano, achado e fatos do código | 1 | Critério do plano coberto por AC1 (falha antes) e AC5/AC6 (veredito e testes atuais inalterados) |
+
+Total 9.
+
+### Fatos conferidos no código pelo `@po` (worktree em `f60c047`, `web/` igual a `5dbc084`)
+
+- **`formatPercent`**: definição `web/scripts/lib/coverage-floor.mjs:185-187`; chamadas em `:243`, `:275`, `:305` (3), `:309` (1), `:318` (3) = 9. `formatFloor` (`:189-191`) escreve o piso da tabela como `${value}%`; as mensagens escrevem o piso com `${floor}%` (mesma forma: `93%`, `92.5%`). Nenhum outro `toFixed` em `web/scripts/lib/coverage-floor.mjs` nem em `web/scripts/check-coverage-floor.mjs`.
+- **Veredito**: `value === null || value < floor` (`:242`) e `value < floor` (`:275`, com `null` pulado em `:274`), sobre `percent` (`:181-183`) sem arredondar. `ok` é `violations.length === 0` (`:293`).
+- **Leitores**: `check-coverage-floor.mjs:61` (`console.log` do relatório), `:65` (grava o resumo), `:67` (sai por `result.ok`); `run-unit-tests.mjs:55-59` usa só o código de saída; `ci.yml:71-72` roda `npm test`, `:74-84` copia o resumo para `GITHUB_STEP_SUMMARY`, `:86-95` sobe o artefato. Nenhum `grep`/regex sobre o texto. O CLI fixa `webRoot` na pasta `web/` (`check-coverage-floor.mjs:19`): por isso o AC7 usa um escopo de um arquivo só.
+- **Testes atuais**: importam funções **exportadas** do módulo (`coverage-floor.test.ts:10-17`); `formatPercent` não é exportada e é testada só pelo caminho público. Literais de mensagem em `:110`, `:120-121`, `:139`, `:187`; regex em `:455`.
+- **Reexecução** (cópia descartável de `web/scripts`, `web/src`, `web/tests/coverage-floor.json` e do arquivo de teste em `/tmp/claude-0/s/414586641564/scratchpad/po-b48/`, fora do repositório, com a regra da D2 aplicada em `:243` e `:275`): os 19 testes atuais de `coverage-floor.test.ts` passam sem edição; todos os literais dos AC1 a AC8, AC12 e AC13 conferem depois e diferem antes (como citado em cada AC); AC7 pelo CLI real: status 1 com `92.996%` e status 0 com 93,004. Mutantes do formatador medidos em função isolada: limite 6, 8 e 11, truncar, arredondar para cima e `toFixed(12)` no fim caem com os casos dos ACs; limite 20 e "sem fallback até 20" sobrevivem (equivalentes declarados).
+- **Pisos versionados** (`web/tests/coverage-floor.json`): todos inteiros (84 a 100). Varredura do `@po` para todo piso inteiro de 0 a 100 e `LF` até 200000: o artefato "medida exata cai abaixo do piso" só acontece com pisos 29, 57 e 58, nenhum em uso.
+
+## Decisões do @po (2026-12-07)
+
+- **D1 — Opção (b).** Mais casas só quando as duas casas empatam com o piso, numa função nova usada só nas duas mensagens. Razão: é a menor mudança que cumpre o critério do plano; toda saída que hoje já é correta fica igual byte a byte (os 19 testes atuais passam sem edição, medido); não trunca `double` (truncar com multiplicação deu texto diferente do correto em 11 dos 13 casos medidos, inclusive o próprio 92,996). (a) deixaria `93.00%` na tabela e `92.99%` na mensagem para a mesma medida, um número que não é o arredondamento de nada; (c) mudaria a tabela inteira e quebraria a comparação com os números já registrados em stories e gates.
+- **D2 — Regra exata (contrato para o `@dev` e para quem lê o CI).** `formatBelowFloor(value, floor)`: se `value === null`, `n/a`. Senão, para `d` de 2 a 12, nessa ordem, `texto = value.toFixed(d)`; devolve `` `${texto}%` `` no **primeiro** `d` em que `Number(texto) < floor`. Se nenhum servir, devolve `` `${String(value)}%` ``. Explicação para quem lê o CI: "o número tem duas casas; quando duas casas arredondariam para o próprio piso, aparecem as casas necessárias para mostrar a diferença". Por que é seguro: `toFixed` arredonda ao mais próximo sobre o valor exato do `double` (sem multiplicar, sem erro de truncamento); `String(value)` é a escrita mais curta que volta ao mesmo `double`, então `Number(String(value)) === value < floor` e o número mostrado **nunca** é igual ou maior que o piso. Por que 12: com `LF` real (dezenas de milhares) duas a cinco casas bastam; 12 cobre uma medida a 1e-12 do piso com texto limpo (`92.999999999999%`); abaixo disso só resta ruído do `double`, que `String(value)` mostra como é (`92.9999999999999%`, `57.99999999999999%`). Rejeitados: `toFixed(8)` no fim (pode empatar, `58.00000000%`); texto fixo "menos de 93%" (muda a frase e exigiria outro formato só para um caso). Exemplos de saída (medidos): 92,996 / 93 → `92.996%`; 92,9999996 / 93 → `92.9999996%`; 99,996 / 100 → `99.996%`; 92,4996 / 92,5 → `92.4996%`; 92,9964 / 93 → `92.996%`; 92,9966 / 93 → `92.997%`; 92,9996 / 93 → `92.9996%`; a 1e-12 → `92.999999999999%`; a 1e-13 → `92.9999999999999%`; 29/50 contra 58 → `57.99999999999999%`; 92,9949 / 93 → `92.99%`; 70 / 80 → `70.00%`; 0 / 93 → `0.00%`. O piso é escrito como hoje (`${floor}%`, `93%`, `92.5%`), sem `toFixed`.
+- **Coerência tabela × mensagem: aceita, sem mudar a tabela.** Razão: a tabela mostra a medida arredondada a duas casas, e `93.00%` é o arredondamento correto de 92,996; a lista de violações é o veredito e mostra a mesma medida com a precisão que falta. Os dois números não se contradizem (um é o arredondamento do outro). Nota de rodapé na tabela ou marca na célula ficam fora (mudariam o resumo e o escopo, D4).
+- **D3 — Texto da frase: não muda.** Só o número. As chaves (`linhasEscopoInteiro`, `funcoes`, `linhas`) são as do JSON do piso, e "abaixo do piso" já está correto.
+- **D4 — Casos que passam por pouco: fora do escopo.** 93,004 contra 93 mostra `93.00% | 93%` e passa, o que é exatamente o que o piso diz ("exatamente no piso passa", `coverage-floor.test.ts:101`). AC8 prende que a tabela não muda.
+- **D5 — Função não exportada, testada pelo caminho público.** Razão: os testes atuais só importam o que é exportado e testam `formatPercent` por `evaluateCoverage`/`formatCoverageReport`; a regra é toda observável nas violações (AC1 a AC5, AC12, AC13 cobrem cada ramo: 2 casas, casas extras, limite, `String`, `null`). Exportar só para teste aumentaria a superfície do módulo sem ganho de prova. Nome sugerido `formatBelowFloor`; o `@dev` pode escolher outro, desde que não exportado.
+- **D6 — Sem mudança no `ci.yml` e sem doc de contrato.** O passo só copia o arquivo (AC9). O formato é texto para pessoas, sem leitor automático; o contrato fica nesta story e nos testes (AC1 a AC13), que é onde quem mudar o formato vai tropeçar. Nenhum doc ativo novo.
+
+### Riscos julgados pelo @po
+
+- **Veredito com artefato de ponto flutuante (fora de escopo, sem linha nova).** `percent` calcula `(hit / found) * 100`; para algumas frações exatas o resultado fica um `ulp` abaixo do inteiro (29/50 → `57.99999999999999`), e o gate **falharia** uma medida que está exatamente no piso. Fora de escopo (o plano manda manter o veredito). Varredura do `@po`: só pisos 29, 57 e 58 são afetados entre os inteiros de 0 a 100 (com `LF` até 200000); os pisos em uso (84 a 100) não, e a catraca só os sobe. Por isso **não** abro linha no plano; se um dia um piso fracionário ou um desses valores for usado, a correção é calcular a comparação em inteiros (`hit * 100 < floor * found`) numa story própria. Com esta story, se acontecer, a mensagem pelo menos fica coerente (`57.99999999999999% abaixo do piso 58%`, AC13(c)).
+- **Mensagem mais longa no limite.** Até 17 algarismos só no caso extremo; não quebra a tabela (a mensagem fica na lista abaixo dela).
 
 ## Dev Notes (conferido no código, 2026-12-07)
 
@@ -209,15 +265,16 @@ Mutantes equivalentes, se houver, são declarados com o motivo.
 ## Limites de verificação (declarados)
 
 - A reprodução usa lcov **sintético**; não foi rodado o `npm test` completo nem o CI para forçar uma falha real. O caso real (92,9996%) está documentado no gate da `REL-FIX-014`, não reproduzido aqui.
-- A função sugerida foi executada só no script descartável, não no módulo do repositório.
-- Não conferido: o texto de `docs/runbooks/iter-004-ativacao-ci-staging.md` e de `docs/stories/ITER-004...md:402-403` sobre o resumo (podem citar o formato como exemplo histórico; nenhuma outra busca `grep` por "abaixo do piso" os apontou como contrato).
+- A função sugerida foi executada só no script descartável, não no módulo do repositório. (`@po`: a regra da D2 foi executada numa **cópia** do módulo, fora do repositório; ver "Fatos conferidos".)
+- ~~Não conferido: runbook e `ITER-004...md:402-403`~~ Conferido pelo `@po`: o runbook não cita o formato; `ITER-004...md:403` é registro histórico de uma prova.
+- `@po`: não rodado o `npm test` completo nem o CI nesta validação (fica com o `@dev`, AC9 e AC10).
 - CodeRabbit só no WSL do dono: não executado.
 
 ## Texto proposto para o plano
 
 Linha B-48 em `docs/plano-conclusao-2026-12.md:108` (6 colunas). Os campos entre `<>` são do orquestrador/`@devops` depois do merge; o `@sm` não os inventa.
 
-**Estado "Concluída":** `| B-48 | **Concluída em <data>** (story REL-FIX-020 Done, GO <n>/10 do @po; gate do @qa <veredito>: <n> mutações mortas; mesclada pelo PR #<n>, <sha>; npm test <total>). A mensagem de violação do piso (web/scripts/lib/coverage-floor.mjs, :243 e :275) passa a mostrar a medida com as casas necessárias para ficar abaixo do piso (92,996% contra 93, e não 93.00%); a tabela do resumo, o veredito e web/tests/coverage-floor.json não mudaram. Fecha INFO-B45-06 do gate da REL-FIX-014. | @sm @po @dev @qa | B-45 | 0,1 d | <critério do plano atendido> |`
+**Estado "Concluída":** `| B-48 | **Concluída em <data>** (story REL-FIX-020 Done, GO 9/10 do @po; gate do @qa <veredito>: <n> mutações mortas; mesclada pelo PR #<n>, <sha>; npm test <total>). A mensagem de violação do piso (web/scripts/lib/coverage-floor.mjs, :243 e :275) passa a mostrar a medida com duas casas e, quando duas casas empatariam com o piso, com as casas necessárias (até 12; depois, o número exato) para ficar abaixo dele (92.996% contra 93, e não 93.00%); a tabela do resumo, o veredito e web/tests/coverage-floor.json não mudaram. Fecha INFO-B45-06 do gate da REL-FIX-014. | @sm @po @dev @qa | B-45 | 0,1 d | <critério do plano atendido> |`
 
 ## File List
 
@@ -225,7 +282,7 @@ Linha B-48 em `docs/plano-conclusao-2026-12.md:108` (6 colunas). Os campos entre
 |---|---|
 | `docs/stories/REL-FIX-020.mensagem-do-piso-de-cobertura-nao-mostra-o-piso-quando-a-medida-esta-abaixo.md` | esta story (`@sm`, `@po`; `@dev`: tarefas, File List, Dev Agent Record, Change Log, status) |
 | `web/scripts/lib/coverage-floor.mjs` | função nova ao lado de `formatPercent` (`:185`) e uso em `:243` e `:275` (`@dev`) |
-| `web/tests/unit/coverage-floor.test.ts` | testes novos de AC1 a AC8 (`@dev`) |
+| `web/tests/unit/coverage-floor.test.ts` | testes novos de AC1 a AC8, AC12 e AC13 (`@dev`) |
 | `docs/qa/gates/REL-FIX-020-*.yml` | gate (`@qa`) |
 | `docs/plano-conclusao-2026-12.md` | linha B-48 (orquestrador/`@devops`) |
 
@@ -245,3 +302,4 @@ Não tocados: `web/tests/coverage-floor.json`, `.github/`, `web/scripts/check-co
 | Data | Versão | Descrição | Autor |
 |---|---|---|---|
 | 2026-12-07 | 0.1 | Rascunho a partir do item B-48 do plano e do achado `INFO-B45-06`: usos de `formatPercent` com `arquivo:linha`, reprodução por execução (92,996 contra 93 e 8 casos mais), leitores da saída (nenhum automático), testes existentes, três opções comparadas com saídas, recomendação (b), ACs com literais, 16 mutações e D1 a D6. | `@sm` (River) |
+| 2026-12-07 | 0.2 | Validação do `@po`: GO 9/10, Draft → Ready. D1 a D6 decididas ((b); regra exata `toFixed(d)` de 2 a 12 casas, primeira estritamente menor que o piso, senão `String(value)`; tabela sem mudança; texto da frase igual; função não exportada; sem doc de contrato). AC4 e AC7 reescritos para serem executáveis (piso do escopo fixado; CLI com escopo de um arquivo real); AC12 (arredondamento das casas extras) e AC13 (limite e artefato de ponto flutuante) novos; M17 a M23 novas e M3, M6, M13 corrigidas; Riscos 4 corrigido (o limite não é teórico: 29/50 contra 58); linhas de `run-unit-tests.mjs` e `ci.yml` ajustadas; todos os literais medidos numa cópia descartável do módulo | Pax (@po) |

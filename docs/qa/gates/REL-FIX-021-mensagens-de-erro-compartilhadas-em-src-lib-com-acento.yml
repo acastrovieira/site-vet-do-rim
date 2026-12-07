@@ -373,3 +373,21 @@ post_merge:
     PR, então os hashes citados neste gate são os de antes do rebase; o conteúdo é o mesmo (gate local refeito
     depois do rebase: 1334/1334). O campo status das condições acima fica como o @qa escreveu; este bloco é o
     registro do cumprimento.
+
+closure_rel_fix_022:
+  data: '2026-12-07'
+  aplicado_por: 'orquestrador (@devops), depois do merge do PR #86 (81d5110), com o texto de closure_proposals do gate da REL-FIX-022 (escrito pelo @qa)'
+  item: 'TEST-RF21-01 (isenção do verbo referencia no guardrail) e INFO-RF21-01 (palavras fora da lista e homógrafos)'
+  how: >-
+    Tratados pela REL-FIX-022 (B-63), que estendeu o mesmo guardrail para 20 arquivos. TEST-RF21-01: o olhar
+    atrás (?<!n[aã]o ) saiu da lista, referencia reprova sempre e só a frase "não referencia" seguida de
+    " página" é removida antes do teste; o teste do detector reprova "Valor não referencia válida" e "não
+    referencia páginas" e aceita "Lançamento manual não referencia página de PDF". A regex sugerida neste gate,
+    (?<!n[aã]o )referencia(?! p[aá]gina), não fechava o furo (as duas condições funcionavam como "ou") e foi
+    trocada (D5 da REL-FIX-022). INFO-RF21-01: usuario(s), interpretacao, automatica, solicitacao,
+    formulario(s), lancar, lancados, extraidos e simbolo(s) entraram na lista; os 7 homógrafos verbais ficaram
+    sem isenção, falha fechada (D6). Gate docs/qa/gates/REL-FIX-022-mensagens-de-erro-das-rotas-em-src-app-com-acento.yml (PASS).
+  residual: >-
+    Concordância de gênero dos auxiliares de validação e rótulos (P-1, com o dono; inclui Espécie inválido, Raça
+    inválido, Endereço inválido das rotas e o resíduo D1, endereco inválido na PATCH de tutor); texto do WhatsApp
+    de LaudoUploader.tsx (B-64). Limites declarados do guardrail seguem (lista fechada, D4 do .select).

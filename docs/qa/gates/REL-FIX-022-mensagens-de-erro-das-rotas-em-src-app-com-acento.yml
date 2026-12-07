@@ -390,3 +390,26 @@ next_steps:
   - '@devops: mesclar a B-59 antes; rebasear a B-63 sobre o main (--onto origin/main 413b501 se a B-59 entrar por squash), refazer o gate local e abrir o PR só da B-63 (COND-RF22-02); conferir COND-RF22-01, inclusive os E2E.'
   - 'Orquestrador: linha B-63 com closure_proposals.b_63_implementada (e b_63_merged depois do merge); colar closure_rel_fix_022 no fim dos gates da REL-FIX-021 e da REL-FIX-019 depois do merge; Status da story → Done depois do merge.'
   - 'Sem bloquear: TEST-RF22-01 na próxima story que tocar pets/[id]; P-1 e resíduo D1 seguem com o dono.'
+
+post_merge:
+  data: '2026-12-07'
+  registrado_por: 'orquestrador (@devops), depois do merge'
+  pr: 86
+  merge: '81d5110'
+  ci_do_pr: >-
+    run `47828187495` (`pull_request`, cabeça `562d06e`, tentativa 1): 12 jobs success e 1 skipped; nenhuma repetição de teste; "Quality Gates" com 1410 testes, `src/lib/**` 94.35%, 94.00% e 94.32% contra o piso 93/92/92 e `src/app/api/**` 93.92%, 91.67% e 95.12% contra 91/84/94, "Piso de cobertura: OK."; "E2E Public" 188 passed e 4 skipped; "E2E Smoke" 3 passed nos três navegadores
+  ci_do_main: >-
+    CI do `main`, run `47829421514` (`push`, `81d5110`, tentativa 1): 12 jobs success e 1 skipped, sem repetição de teste, 1410 testes, "Piso de cobertura: OK."; Vercel no commit: *Deployment has completed*.
+  COND-RF22-01: >-
+    Cumprida: CI do PR #86 verde na tentativa 1, sem repetição de teste; "E2E Public" (grupo que inclui public-flows.spec.ts e api-security.spec.ts) com 188 passed, 4 skipped e nenhuma falha; o resumo do job não lista teste por teste, então as linhas dos specs não foram vistas no log.
+  COND-RF22-02: >-
+    Cumprida: a B-59 parte 1 (PR #84, adf4b02) e a B-60 (PR #85) foram mescladas antes; a branch foi
+    rebaseada com "git rebase --onto" a partir de 413b501 e o gate local foi refeito depois do rebase
+    (1410/1410, "Piso de cobertura: OK.", lint, typecheck e check:migrations verdes).
+  TEST-RF22-01: 'Segue aberto (low, não bloqueante), como recomendação para a próxima story que tocar pets/[id]; sem linha no plano.'
+  INFO-RF22-01_a_03: 'Sem mudança (limites declarados).'
+  closure: 'Blocos closure_rel_fix_022 colados nos gates da REL-FIX-021 e da REL-FIX-019.'
+  nota: >-
+    PR #86 mesclado no sha conferido (562d06e). Os hashes citados neste gate são os de antes do rebase; o
+    conteúdo é o mesmo. O campo status das condições acima fica como o @qa escreveu; este bloco é o registro
+    do cumprimento.

@@ -1,6 +1,6 @@
 # REL-FIX-029 — O guardrail do `dependabot.yml` recusa a forma não reconhecida: o arquivo inteiro só pode usar o YAML mais simples, e o corpo do grupo, poucas formas fechadas (B-53, TEST-RF17-01)
 
-**Status:** Ready, iteração 2 (2026-12-07; gate da iteração 1 do `@qa` CONCERNS em `5ab1c3f`; o `@po` decidiu o gate em "Decisão do `@po` sobre o gate (iteração 2)": ACs 16 a 22 para o `@dev`; antes: implementada pelo `@dev`, validada pelo `@po`, **GO 8/10**, decisões D1 a D10 em "Decisões do `@po`"; rascunho do `@sm` sobre `5d72932`)
+**Status:** Ready for Review, iteração 2 (2026-12-07; AC16 a AC22 implementados pelo `@dev`, aguardando o gate do `@qa` da iteração 2; gate da iteração 1 do `@qa` CONCERNS em `5ab1c3f`; o `@po` decidiu o gate em "Decisão do `@po` sobre o gate (iteração 2)": ACs 16 a 22 para o `@dev`; antes: implementada pelo `@dev`, validada pelo `@po`, **GO 8/10**, decisões D1 a D10 em "Decisões do `@po`"; rascunho do `@sm` sobre `5d72932`)
 **Tipo:** endurecimento de guardrail de CI (SDC), **só de teste** · **Data:** 2026-12-07
 **Origem:** item **B-53** de `docs/plano-conclusao-2026-12.md:113`, que nasce do achado **TEST-RF17-01** (low, não bloqueante) do gate da `REL-FIX-017` (`docs/qa/gates/REL-FIX-017-groups-of-recusa-forma-de-grupo-nao-reconhecida-no-dependabot.yml:207-227`; formas A1 a A4 em `:156-159`; recomendação em `:222-227`). Critério do plano: "A1 a A4 morrem no G1 com mensagem que diz a linha e o conserto e entram como amostras do G2; M1 a M12 e N1 a N10 continuam mortas; o `dependabot.yml` atual continua 2/2; lint, typecheck e test verdes".
 **Executor:** `@dev` (teste) e `@qa` (mutações e gate) · **Estimativa:** **0,5 dia** (D9 do `@po`; palpite, não medido; o plano dizia 0,25 d, mas o escopo cresceu para o arquivo inteiro: uma função de forma de linha e recuo, a regra do bloco `groups:`, uma tabela de 90 fontes, a mensagem e o comentário de limites). Sem banco, sem migration, sem E2E, sem tela, sem código de produção, **sem mudança em `.github/`**. Só `web/tests/unit/guardrails/dependabot.test.ts` muda (mais esta story e o gate do `@qa`).
@@ -346,7 +346,7 @@ Duas camadas, como nas stories vizinhas:
 - [x] 4. `@dev`: rodar os mutantes Y1 a Y30 na implementação; comandos do AC13; `git diff --name-only` (AC14); contagens de depois (AC9); File List e Dev Agent Record.
 - [x] 5. `@qa`: camada A (AC8, M1 a M10, V-N12), mutantes Y1 a Y30 e N1 a N10 (AC10); ataque próprio; gate em `docs/qa/gates/REL-FIX-029-*.yml` (iteração 1: CONCERNS, `5ab1c3f`).
 - [x] 5b. `@po`: decisão sobre o gate (iteração 2; seção "Decisão do `@po` sobre o gate (iteração 2)").
-- [ ] 5c. `@dev`: iteração 2, tarefas I2-1 a I2-5 daquela seção (AC16 a AC22).
+- [x] 5c. `@dev`: iteração 2, tarefas I2-1 a I2-5 daquela seção (AC16 a AC22).
 - [ ] 5d. `@qa`: gate da iteração 2 sobre o commit novo.
 - [ ] 6. Orquestrador: PR, CI, fecho no gate da `REL-FIX-017` e no plano (AC15), com o "Texto final para o plano (iteração 2)".
 
@@ -708,12 +708,115 @@ Resultado: `dependabot.test.ts` 9 de 9 e `guardrails-sem-import.test.ts` 3 de 3 
 - O CodeRabbit (o WSL do skill não existe neste ambiente).
 - O tempo gasto, que não foi medido (RISK-B53-09).
 
+### Iteração 2 (AC16 a AC22)
+
+Dex (`@dev`), 2026-12-07, na cabeça `7f08c96`. Evidências em `/tmp/claude-0/s/414586641564/scratchpad/dev-b53/it2/`: scripts `mutantes-it2.mjs`, `prova-copia-it2.mjs` e `limpo.py`; saídas `vermelho.txt`, `verde.txt`, `mutantes-saida.txt`, `prova-copia-saida.txt` e `gate-*.txt`. A cópia `dev-b53/tree` vem de `git archive HEAD`.
+
+**Commits**
+
+| Hash | Mensagem |
+|---|---|
+| `c128b93` | `test(ci): fontes da iteração 2 do guardrail do Dependabot, vermelho [B-53]` |
+| `ad1cede` | `test(ci): corpo de updates termina na coluna 0 e espaço no fim visível [B-53]` |
+| (este) | `docs(story): REL-FIX-029 iteração 2 implementada, aguardando gate do @qa [B-53]` |
+
+**Contagens (AC20)**
+
+| | Antes (`7f08c96`) | Depois (`ad1cede`) |
+|---|---|---|
+| Testes executados em `dependabot.test.ts` | 10 | 13 |
+| Chamadas `test(` no começo de linha | 10 | 13 |
+| Ocorrências de `assert.` | 15 | 18 |
+| `npm test` (total) | 1500 | 1503, todos verdes |
+
+**Vermelho (I2-2, `c128b93`).** Três testes novos no fim do arquivo, sem tocar no detector. Resultado: 13 testes, 10 verdes, 3 falhas (`vermelho.txt`).
+- O teste do AC16 falha só em T1 a T4: `webItems` dá 1, e o esperado é 0. T5 a T7 dão o esperado.
+- O teste do AC17 e do AC18 falha só em Q14 e Q15. B-QA10, B-QA24, Q8b, Q13 e K15 dão o esperado.
+- O teste da mensagem falha.
+- Os 10 testes da iteração 1 seguem verdes.
+
+As fontes foram escritas letra a letra da story. Q14 e Q15 usam o escape ` ` no código.
+
+**Verde (I2-3, `ad1cede`).** Resultado: 13 de 13, e `guardrails-sem-import.test.ts` 3 de 3 (`verde.txt`). O que mudou:
+- `updateItems` corta o corpo de `updates` em `/^\S/m`, depois de `withoutComments`.
+- `shown` apara o começo e, no fim, troca cada espaço por ` `.
+- A junção em `analyze` descarta a linha da regra do nome quando a lista já tem a mesma linha com os ` ` do fim.
+- A mensagem recebeu as três inserções do AC18, com o texto exato.
+- O cabeçalho ganhou as frases do AC19.
+
+Pelo `git diff 7f08c96`, só saem 6 linhas, todas dentro do que o AC20 permite: o corpo de `updateItems`, `shown`, a linha da junção e três linhas da mensagem, cujo texto antigo continua inteiro, só com inserções. O G1, o G2, `shapeSources`, `checkShapeSources`, os testes da iteração 1, `fileShapeProblems`, `groupsOf` e os imports não mudaram.
+
+**Mutantes (AC21).** Um por vez, no arquivo de teste da cópia, restaurado no `finally` (`mutantes-saida.txt`).
+
+| Id | Mutante | Resultado | Morto por |
+|---|---|---|---|
+| MR-a | `updateItems` sem corte | morto | AC16 |
+| MR-b | corte antes de `withoutComments` | morto | AC16 (T5) |
+| MR-c | linha em branco também corta | morto | G1 e AC16 |
+| MR-d | `registries:` não corta | morto | AC16 (T3) |
+| MR-e | chave de topo depois de `updates` recusada | morto | AC16 (T6) e AC17 (Q13) |
+| MR-f | `shown` apara o fim | morto | AC17 (Q14, Q15) |
+| MR-g | junção sem descontar os ` ` | morto | AC17 (Q15) |
+| MR-m | mensagem sem "abra uma story" | morto | teste da mensagem do AC18 |
+| QA10 | só as 40 primeiras linhas | morto | AC17 (B-QA10) |
+| QA23 | `directory` sem `unquote` | morto | AC17 (K15) |
+| QA24 | `- chave:` abre no recuo do traço | morto | AC17 (B-QA24) |
+| Y22q | `/web` só conta com `npm` na linha de cima | morto | AC17 (Q8b) |
+| MR-h | corte só em `/^[a-z]/m` | **vivo, equivalente declarado** | — |
+
+**Por que MR-h é equivalente.** Uma linha de coluna 0 que não começa por `[a-z]` sempre reprova no passo 3 de `fileShapeProblems`:
+- chave entre aspas fora de `groups`;
+- chave com maiúscula ou com dígito no começo (`PLAIN_KEY`);
+- `- ` na coluna 0, que é lista dentro do mapa da raiz (tipo errado);
+- `{`, `[`, `?`, `<<`, `---`, `&`, `!` e `*`, que não são `KEY_LINE` nem valor aceito.
+
+Então, quando os dois cortes diferem, `unrecognized` não fica vazio, e o G1 reprova do mesmo jeito: em (i) ou na asserção de recusadas, antes de qualquer leitura de grupo. Os comentários já saíram com `withoutComments`, e linha em branco não casa nenhum dos dois cortes.
+
+**Mutantes da iteração 1, rodados de novo na implementação.** Ajustei três trechos ao código novo, sem mudar o que cada um testa: D1 (sem aparar o começo), D4 (junção sem `shown`) e Y30a (a mensagem agora tem o parêntese antes dos dois-pontos). Resultado:
+- Y1 a Y29, Y30a a Y30e, Y30g e D1 a D17: todos mortos.
+- N1 e N2: vivos, como antes (equivalentes).
+- **Y30f: vivo.** Ele tirava `directory: /web` só da frase "Um só item com directory: /web", mas a inserção 3 do AC18 ("ou outro item com directory: /web") põe a peça de volta na mensagem. Então Y30f deixou de tirar a peça. Escrevi Y30f2, que tira as duas ocorrências: morre no G2 e no teste do AC7. A peça continua conferida.
+
+Total da rodada: 65 mortos e 4 vivos (MR-h, N1, N2 e Y30f, explicados acima).
+
+**Prova em cópia (AC22).** O script grava cada variante no `dependabot.yml` da cópia e restaura no `finally` (`prova-copia-saida.txt`). Resultado: 64 casos, 0 fora do esperado. O yml da cópia ficou igual ao do `HEAD`, e o `.github/dependabot.yml` da árvore não foi tocado.
+- K1, o arquivo real: 13 de 13.
+- As 27 da camada A da iteração 1 (A1 a A4, as 21 burlas do `@po` e o CRLF): reprovam no G1, na asserção de recusadas. Também cai o teste do arquivo real, como na iteração 1 (11 de 13).
+- QA-P1, QA-P1b e QA-P2: só o G1 cai, em (i), com "achados 0" (12 de 13).
+- As 17 edições que passavam (E01 a E06, E08, E11, E12, E14, E15, E20, E21, E23, E26 a E28) e E31 a E34: 13 de 13.
+- As 13 que reprovavam continuam reprovando: E25 em (i), E29 em (iii), as outras na recusa.
+
+As edições vêm da transcrição do `@po` (`po-b53-it2/bin/medir.mts`), copiadas como dado.
+
+**Gate de saída, da raiz, em `ad1cede`.** Todos com código de saída 0:
+
+| Comando | Resultado |
+|---|---|
+| `npm run lint` | 0 |
+| `npm run typecheck` | 0 |
+| `npm test` | 0, com 1503 testes, 1503 verdes, 0 pulados. Cobertura de `src/lib/**`: 94,35%, 94,00% e 94,32% (linhas, branches, funções). Cobertura de `src/app/api/**`: 93,92%, 91,67% e 95,12%. **Piso de cobertura: OK.** |
+| `npm run check:migrations` | 0, PASS (45 arquivos ativos) |
+
+`git diff --name-only f3546d8` lista só o teste, esta story e o gate. `limpo.py` (`python3 -I`) não acha caractere invisível nem de controle literal, CR, tabulação ou espaço no fim de linha no teste nem nesta story.
+
+**Divergências e não conferido**
+- Y30f virou equivalente pela inserção do AC18; a peça segue conferida por Y30f2, como explicado acima. O AC21 diz que Y1 a Y30 "continuam mortos": vale para Y30 no sentido da story ("mensagem sem uma das peças"), não para a escrita antiga do meu Y30f.
+- No marcador do plano, troquei só `<n testes>` (1503/1503, do meu gate). `<veredito>` e `<n mutantes>` ficam para o gate do `@qa`.
+- Não conferi:
+  - o Dependabot real;
+  - o CI do PR;
+  - a massa do `@qa`;
+  - os 26 mutantes do `@qa` e M1 a M12;
+  - o PyYAML 6.0.1 contra o 6.0.3;
+  - as edições E01 a E34 contra o `edicoes.txt` original do `@qa` (usei a transcrição do `@po`);
+  - o CodeRabbit, porque não há WSL aqui.
+
 ## File List
 
 | Arquivo | Ação |
 |---|---|
-| `web/tests/unit/guardrails/dependabot.test.ts` | alterado: `fileShapeProblems` (passos 1 a 3), lista única em `analyze`, parágrafo da mensagem, cabeçalho de limites, 90 fontes em 5 testes, teste do arquivo real, teste da mensagem, laço novo no G2, teste de reforço |
-| `docs/stories/REL-FIX-029.guardrail-do-dependabot-recusa-forma-nao-reconhecida-no-corpo-do-grupo.md` | alterado: Status, tarefas 2 a 4, Dev Agent Record, File List, Change Log |
+| `web/tests/unit/guardrails/dependabot.test.ts` | alterado: `fileShapeProblems` (passos 1 a 3), lista única em `analyze`, parágrafo da mensagem, cabeçalho de limites, 90 fontes em 5 testes, teste do arquivo real, teste da mensagem, laço novo no G2, teste de reforço; iteração 2: corte de `updates` em `updateItems`, `\u0020` em `shown`, junção, três inserções na mensagem, cabeçalho acrescido, três testes novos (AC16, AC17 e AC18, mensagem) |
+| `docs/stories/REL-FIX-029.guardrail-do-dependabot-recusa-forma-nao-reconhecida-no-corpo-do-grupo.md` | alterado: Status, tarefas 2 a 4, 5c e I2-1 a I2-5, Dev Agent Record (com a iteração 2), File List, Change Log, `<n testes>` no texto final para o plano |
 
 ## QA Results
 
@@ -919,11 +1022,11 @@ Constantes: as de "Reprodução" (`DT`, `EX`, `GOOD`, `sample`). "Hoje" é a cab
 
 ### Tarefas da iteração 2 (ordem TDD, `@dev`)
 
-- [ ] I2-1. Registrar as contagens de antes (AC20) na cabeça.
-- [ ] I2-2. **Vermelho:** escrever os três testes novos com as fontes do AC16 a AC18 e as peças novas da mensagem, sem tocar no detector; rodar e registrar. Têm de falhar: o teste do AC16 (T1 a T4), o do AC17 (Q14 e Q15) e o da mensagem; os 10 testes da iteração 1 seguem verdes. Commit `test(ci): …` separado.
-- [ ] I2-3. **Verde:** o corte em `updateItems` (AC16), `shown` e a junção (AC18), as três inserções da mensagem (AC18) e o comentário (AC19); 13/13. Commit separado.
-- [ ] I2-4. Mutantes do AC21 (e uma rodada dos da iteração 1 na implementação), prova em cópia do AC22, gate local; `git diff` das linhas que saem, conferido contra o AC20.
-- [ ] I2-5. Dev Agent Record (seção "Iteração 2"), File List e Change Log; Status Ready for Review.
+- [x] I2-1. Registrar as contagens de antes (AC20) na cabeça.
+- [x] I2-2. **Vermelho:** escrever os três testes novos com as fontes do AC16 a AC18 e as peças novas da mensagem, sem tocar no detector; rodar e registrar. Têm de falhar: o teste do AC16 (T1 a T4), o do AC17 (Q14 e Q15) e o da mensagem; os 10 testes da iteração 1 seguem verdes. Commit `test(ci): …` separado.
+- [x] I2-3. **Verde:** o corte em `updateItems` (AC16), `shown` e a junção (AC18), as três inserções da mensagem (AC18) e o comentário (AC19); 13/13. Commit separado.
+- [x] I2-4. Mutantes do AC21 (e uma rodada dos da iteração 1 na implementação), prova em cópia do AC22, gate local; `git diff` das linhas que saem, conferido contra o AC20.
+- [x] I2-5. Dev Agent Record (seção "Iteração 2"), File List e Change Log; Status Ready for Review.
 
 ### O que fica para a B-81 e o que muda no plano
 
@@ -937,7 +1040,7 @@ Para o orquestrador, depois do gate da iteração 2 e do merge. Troque `<veredit
 
 **`b_53_implementada` (substitui a do gate; 6 colunas):**
 
-| B-53 | **Implementada em 2026-12-07, aguardando CI do PR e merge** (story `REL-FIX-029`, GO 8/10 do `@po`; gate do `@qa` `docs/qa/gates/REL-FIX-029-guardrail-do-dependabot-recusa-forma-nao-reconhecida-no-corpo-do-grupo.yml`: iteração 1 CONCERNS, iteração 2 `<veredito>`; TEST-RF29-01, TEST-RF29-02 e DOC-RF29-01 (partes 2 a 4) fechados na iteração 2; número da linha e motivo por linha na B-81). Guardrail do `dependabot.yml` (`web/tests/unit/guardrails/dependabot.test.ts`), achado TEST-RF17-01 (low) do gate da `REL-FIX-017`: quatro formas de YAML no **corpo** do grupo (A1, A2 e A4 válidas para o PyYAML, o `yaml` 2.9.0 e o Psych 5.1.2; A3 só para o PyYAML e o Psych) passavam 2/2 com um grupo que captura `@playwright/test`. Por execução, na `REL-FIX-029`: mais 18 formas do mesmo tipo no corpo (`@sm`) e mais 21 fora do corpo (`@po`), entre elas `groups` ou `updates` repetidos em outra grafia, segundo item npm para `/web` que o teste não reconhecia, escalar aberto fora de `groups:`, `multi-ecosystem-group` com aspas e continuação de escalar; todas passavam 2/2, e ao menos um leitor de YAML via o grupo capturando. Agora o G1 recusa a forma não reconhecida no **arquivo inteiro**: só o YAML mais simples (uma chave por linha, valor de uma linha, recuo que só aumenta depois de `chave:`, sem chave repetida, sem caractere invisível, um só `directory: /web`, sem `directories`); no bloco `groups:` do `/web`, as formas fechadas do corpo (nome com 6 espaços, cinco chaves com 8, itens com 10, padrões entre aspas). Na iteração 2, o corpo de `updates` termina na próxima linha de coluna 0: o item `/web` posto sob outra chave de topo (`x:`, `registries:`), que os três leitores liam como `/web` sem atualização e o teste aprovava, passa a reprovar no G1, em (i); o espaço no fim aparece como `\u0020`, e a mensagem manda abrir story quando a forma legítima não tem reescrita. Medido pelo `@qa` em cópia: A1 a A4, as 21 burlas do `@po`, U2 a U4 e o arquivo em CRLF reprovam na asserção de recusadas do G1, com a linha; em `f3546d8` passavam 2/2; QA-P1, QA-P1b e QA-P2 reprovam em (i). As 90 fontes da story estão no teste letra a letra, mais as da iteração 2. Mutantes: `<n mutantes>` no gate da iteração 2. M1 a M12 e N3 a N10 mortos; M9 na recusa; N1 e N2 equivalentes. O `dependabot.yml` ficou sem diff e com 0 recusas, e o teste foi de 2 para 13 testes; `npm test` `<n testes>`, "Piso de cobertura: OK.". Custo declarado (grupo Q): comentário no fim da linha, espaço no fim, valor sem aspas fora de `[A-Za-z0-9_./-]` (inclui url e `${{ … }}`), âncora, CRLF, `directories`, `group-by` no corpo do grupo do `/web`; a mensagem diz a linha e o conserto. Sem efeito em produção. Só o arquivo de teste muda | `@sm` `@po` `@dev` `@qa` | B-35 | 0,75 d | A1 a A4 e as outras 39 burlas da `REL-FIX-029` morrem no G1 com mensagem que diz a linha e o conserto e entram como amostras do G2; o item `/web` fora de `updates` reprova em (i); M1 a M12 e N3 a N10 continuam mortas no mesmo lugar, M9 morre na recusa (antes de (v)), N1 e N2 viram equivalentes (a linha continua recusada); o `dependabot.yml` atual continua verde; lint, typecheck e test verdes |
+| B-53 | **Implementada em 2026-12-07, aguardando CI do PR e merge** (story `REL-FIX-029`, GO 8/10 do `@po`; gate do `@qa` `docs/qa/gates/REL-FIX-029-guardrail-do-dependabot-recusa-forma-nao-reconhecida-no-corpo-do-grupo.yml`: iteração 1 CONCERNS, iteração 2 `<veredito>`; TEST-RF29-01, TEST-RF29-02 e DOC-RF29-01 (partes 2 a 4) fechados na iteração 2; número da linha e motivo por linha na B-81). Guardrail do `dependabot.yml` (`web/tests/unit/guardrails/dependabot.test.ts`), achado TEST-RF17-01 (low) do gate da `REL-FIX-017`: quatro formas de YAML no **corpo** do grupo (A1, A2 e A4 válidas para o PyYAML, o `yaml` 2.9.0 e o Psych 5.1.2; A3 só para o PyYAML e o Psych) passavam 2/2 com um grupo que captura `@playwright/test`. Por execução, na `REL-FIX-029`: mais 18 formas do mesmo tipo no corpo (`@sm`) e mais 21 fora do corpo (`@po`), entre elas `groups` ou `updates` repetidos em outra grafia, segundo item npm para `/web` que o teste não reconhecia, escalar aberto fora de `groups:`, `multi-ecosystem-group` com aspas e continuação de escalar; todas passavam 2/2, e ao menos um leitor de YAML via o grupo capturando. Agora o G1 recusa a forma não reconhecida no **arquivo inteiro**: só o YAML mais simples (uma chave por linha, valor de uma linha, recuo que só aumenta depois de `chave:`, sem chave repetida, sem caractere invisível, um só `directory: /web`, sem `directories`); no bloco `groups:` do `/web`, as formas fechadas do corpo (nome com 6 espaços, cinco chaves com 8, itens com 10, padrões entre aspas). Na iteração 2, o corpo de `updates` termina na próxima linha de coluna 0: o item `/web` posto sob outra chave de topo (`x:`, `registries:`), que os três leitores liam como `/web` sem atualização e o teste aprovava, passa a reprovar no G1, em (i); o espaço no fim aparece como `\u0020`, e a mensagem manda abrir story quando a forma legítima não tem reescrita. Medido pelo `@qa` em cópia: A1 a A4, as 21 burlas do `@po`, U2 a U4 e o arquivo em CRLF reprovam na asserção de recusadas do G1, com a linha; em `f3546d8` passavam 2/2; QA-P1, QA-P1b e QA-P2 reprovam em (i). As 90 fontes da story estão no teste letra a letra, mais as da iteração 2. Mutantes: `<n mutantes>` no gate da iteração 2. M1 a M12 e N3 a N10 mortos; M9 na recusa; N1 e N2 equivalentes. O `dependabot.yml` ficou sem diff e com 0 recusas, e o teste foi de 2 para 13 testes; `npm test` 1503/1503, "Piso de cobertura: OK.". Custo declarado (grupo Q): comentário no fim da linha, espaço no fim, valor sem aspas fora de `[A-Za-z0-9_./-]` (inclui url e `${{ … }}`), âncora, CRLF, `directories`, `group-by` no corpo do grupo do `/web`; a mensagem diz a linha e o conserto. Sem efeito em produção. Só o arquivo de teste muda | `@sm` `@po` `@dev` `@qa` | B-35 | 0,75 d | A1 a A4 e as outras 39 burlas da `REL-FIX-029` morrem no G1 com mensagem que diz a linha e o conserto e entram como amostras do G2; o item `/web` fora de `updates` reprova em (i); M1 a M12 e N3 a N10 continuam mortas no mesmo lugar, M9 morre na recusa (antes de (v)), N1 e N2 viram equivalentes (a linha continua recusada); o `dependabot.yml` atual continua verde; lint, typecheck e test verdes |
 
 **Linha nova B-81 (6 colunas; substitui a `b_76` do gate):**
 
@@ -965,3 +1068,4 @@ Para o orquestrador, depois do gate da iteração 2 e do merge. Troque `<veredit
 | 2026-12-07 | 0.3 | Implementada (TDD): vermelho `422fbb1` (B, P, B2 e Q falham; K passa), verde `01f2e37` (90/90 fontes; yml real com 0 recusas), reforço `47bc33b`. Prova em cópia 27/27; mutantes: 53 mortos (Y1 a Y30 e D1 a D17), N1 e N2 equivalentes; gate local verde (1500 testes, Piso OK). Status: Ready → Ready for Review | Dex (`@dev`) |
 | 2026-12-07 | 0.4 | Gate do `@qa`: CONCERNS (TEST-RF29-01 medium, de antes da story: item `/web` fora de `updates` aprovado; TEST-RF29-02 e DOC-RF29-01 low). 90/90 fontes letra a letra; 27 burlas reprovam em cópia; massa de 345.666 casos sem burla de captura; 74 mutantes (65 mortos, 6 equivalentes, 3 lacunas low); `npm test` 1500/1500, piso OK. Status não alterado | Quinn (`@qa`) |
 | 2026-12-07 | 0.5 | Decisão do `@po` sobre o gate (iteração 2). COND-RF29-02 pela saída (a): TEST-RF29-01 corrigido nesta story (o corpo de `updates` termina na próxima linha de coluna 0; QA-P1, QA-P1b e QA-P2 reproduzidos 10/10 hoje e reprovando em (i) no protótipo; 0 recusas no arquivo real e nas 17 edições que passam, mais 4 posições legítimas de chave de topo; massa do `@qa` sem diferença). TEST-RF29-02 corrigido (4 fontes). DOC-RF29-01: espaço no fim como ` `, cabeçalho e frase "abra uma story" agora; número da linha e motivo por linha na B-81. INFO-RF29-01 a 03 aceitos e declarados. ACs 16 a 22, mutantes MR-a a MR-m, tarefas I2-1 a I2-5, texto final para o plano (B-53 ajustada, B-81 no lugar da B-76 proposta, `resta` do fecho). Status: Ready for Review → Ready (iteração 2) | Pax (`@po`) |
+| 2026-12-07 | 0.6 | Iteração 2 implementada (TDD): vermelho `c128b93` (T1 a T4, Q14, Q15 e a mensagem falham), verde `ad1cede` (13/13; corte de `updates` na coluna 0, `\u0020` no fim, junção, mensagem, cabeçalho). Mutantes do AC21 mortos, MR-h equivalente; iteração 1 de novo: Y30f equivalente pela inserção do AC18 (Y30f2 morto). Prova em cópia 64/64; gate 0/0/0/0, `npm test` 1503/1503, Piso OK. Status: Ready → Ready for Review | Dex (`@dev`) |

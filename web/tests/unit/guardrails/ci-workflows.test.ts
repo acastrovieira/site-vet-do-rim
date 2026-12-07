@@ -1113,6 +1113,11 @@ const USES_SOURCES: Array<[string, 'B' | 'FP' | 'C', 'passa' | 'morre', string[]
   ['N16', 'B', 'passa', [`      - uses: ${OK}\r          @v4`]],
   ['N17', 'B', 'passa', ['      - { name: "Extra', `          uses: ${OK} # ", uses: ${X}, env: { A: uses } }`]],
   ['N18', 'B', 'passa', ['      - { name: "Extra', `# ", uses: ${X} }`]],
+  // Reforço do @dev (REL-FIX-030, mutantes próprios vivos O1, O2 e O8): chave com hífen e chave na coluna 0
+  // depois de uma linha aprovada (controles); continuação que também é forma inválida (acusada uma vez só).
+  ['CC6', 'C', 'passa', ['      - name: X', `        uses: ${OK}`, '        timeout-minutes: 5']],
+  ['CC7', 'C', 'passa', [`      - uses: ${OK}`, 'env:', '  A: b']],
+  ['CT3', 'B', 'passa', [`      - uses: ${OK}`, `      - uses : ${X}`]],
 ]
 
 test('REL-FIX-025 (AC5): o ci.yml real, sem acréscimo, não tem problema de uses', () => {
@@ -1547,6 +1552,10 @@ const ESCAPE_SOURCES: Array<[string, 'B' | 'FP' | 'C', string[]]> = [
   ['PB8', 'B', [`      - {?"u${B}x73es": ${X}}`]],
   ['PB9', 'B', ['      - { name: "a', '          run: |", if: true }', `      - "u${B}x73es": ${X}`]],
   ['PB10', 'B', [`        !e!str "u${B}x73es": ${X}`]],
+  // Reforço do @dev (mutantes próprios vivos O11 e O4): tag literal com vírgula colada em `{` (só o ramo `!<…>`
+  // de `YAML_PROPS` a lê; o pacote yaml e o PyYAML leem `uses`) e linha acusada com mais de 120 caracteres.
+  ['PB11', 'B', [`      - {!<tag:yaml.org,2002:str> "u${B}x73es": ${X}}`]],
+  ['V-long', 'B', [`      - { name: Extra, "u${B}x73es": ${X}, if: "\${{ !cancelled() }}", with: { name: extra, path: web/test-results, retention-days: 7 } }`]],
 ]
 
 test('REL-FIX-030 (AC3): o ci.yml real, sem acréscimo, não tem aspa dupla de YAML com escape nem aberta', () => {
@@ -1574,7 +1583,8 @@ for (const [id, group, lines] of ESCAPE_SOURCES) {
 
 // AC7: a mensagem diz arquivo, linha (contada a partir de 1) e conserto, e só isso. E10b: a linha acusada é a
 // segunda da fonte (`? "u\`); a primeira, a terceira e a quarta não aparecem.
-for (const id of ['F16', 'E10b']) {
+// V-long (reforço do @dev): a linha acusada sai aparada a 120 caracteres.
+for (const id of ['F16', 'E10b', 'V-long']) {
   test(`REL-FIX-030 (AC7): a falha de ${id} diz arquivo, linha e conserto, sem despejar o workflow`, () => {
     const lines = ESCAPE_SOURCES.find((source) => source[0] === id)?.[2]
     assert.ok(lines, `${id} fora de ESCAPE_SOURCES`)
@@ -1591,6 +1601,10 @@ for (const id of ['F16', 'E10b']) {
             assert.ok(!message.includes(`.github/workflows/ci.yml:${CI_LINES + 1 + other}: `), `E10b: a linha ${other + 1} da fonte não é problema: ${message}`)
           }
         }
+        if (id === 'V-long') {
+          assert.ok(lines[0].trim().length > 120, 'V-long deveria ter mais de 120 caracteres sem os espaços das pontas')
+          assert.ok(!message.includes('retention-days: 7 } }'), `mensagem sem aparar a 120 caracteres: ${message}`)
+        }
         assert.ok(message.includes('Conserto: escreva'), `mensagem sem o conserto: ${message}`)
         assert.ok(message.includes('abra uma story que crie a exceção'), `mensagem sem a frase da exceção: ${message}`)
         assert.ok(!message.includes('actions/checkout@'), `mensagem com linha que não é problema: ${message}`)
@@ -1599,3 +1613,11 @@ for (const id of ['F16', 'E10b']) {
     )
   })
 }
+
+// Reforço do @dev (mutante próprio vivo O8): uma linha acusada duas vezes (continuação de uma linha aprovada e
+// forma inválida ao mesmo tempo) sai uma vez só (AC4).
+test('REL-FIX-030 (AC4): a linha acusada como continuação e como forma inválida (CT3) sai uma vez só', () => {
+  const lines = USES_SOURCES.find((source) => source[0] === 'CT3')?.[3]
+  assert.ok(lines, 'CT3 fora de USES_SOURCES')
+  assert.deepEqual(usesProblems('ci.yml', withUsesSource(lines)), [{ file: 'ci.yml', line: CI_LINES + 2, text: lines[1].trim() }])
+})

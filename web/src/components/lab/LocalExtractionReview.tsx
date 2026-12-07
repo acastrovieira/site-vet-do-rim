@@ -19,7 +19,10 @@ import { photoErrorMessage } from '@/lib/lab/local-extraction/photo-intake'
 import {
   buildLocalReviewBody,
   canSaveLocalReview,
+  LocalSaveResponseError,
   localReviewPresentation,
+  localSaveFailureMessage,
+  localSaveResponseMessage,
   selectedReviewItems,
 } from '@/lib/lab/local-extraction/local-review'
 import type {
@@ -158,13 +161,15 @@ export function LocalExtractionReview({ file, photoImage = null, laudoId, disabl
         return { response: sent, body: await sent.json().catch(() => null) as SaveBody }
       }, ({ response: sent, body: parsed }) => sent.ok && Boolean(parsed?.ok))
       if (!response.ok || !body?.ok || !body.data) {
-        throw new Error(body?.error ?? 'Não foi possível salvar os valores revisados.')
+        throw new LocalSaveResponseError(localSaveResponseMessage(body))
       }
       setPhase('saved')
       onSaved(body.data)
     } catch (reason) {
+      // REL-FIX-019 (B-40): só o erro controlado da resposta mostra o texto do
+      // servidor; queda de conexão e qualquer outro motivo mostram texto fixo.
       setPhase('review')
-      setError(reason instanceof Error ? reason.message : 'Não foi possível salvar os valores revisados.')
+      setError(localSaveFailureMessage(reason))
     }
   }
 

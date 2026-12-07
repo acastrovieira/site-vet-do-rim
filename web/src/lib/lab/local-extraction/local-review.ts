@@ -101,3 +101,38 @@ export function buildLocalReviewBody(
     ...(input === 'photo' ? { inputKind: 'photo' as const } : {}),
   }
 }
+
+/** Reserva quando a resposta do salvamento não traz `error` (sem JSON, `ok` falso sem texto, sem `data`). */
+export const LOCAL_SAVE_FALLBACK_MESSAGE = 'Não foi possível salvar os valores revisados.'
+
+/**
+ * REL-FIX-019 (D3): texto fixo quando o salvamento não foi confirmado por uma
+ * resposta do servidor (queda de conexão ou outro motivo inesperado). Não diz
+ * "nada foi salvo": a gravação pode ter ocorrido e a resposta ter se perdido;
+ * o reenvio usa a mesma chave de idempotência e não duplica.
+ */
+export const LOCAL_SAVE_UNCONFIRMED_MESSAGE = 'Não foi possível confirmar o salvamento. Os valores continuam na tela. Verifique a conexão e salve de novo: o mesmo envio não será duplicado.'
+
+/** Erro controlado: a resposta do servidor chegou e não confirmou o salvamento. */
+export class LocalSaveResponseError extends Error {
+  constructor(message: string) {
+    super(message)
+    this.name = 'LocalSaveResponseError'
+  }
+}
+
+/** Mensagem do erro controlado a partir do corpo da resposta (ou `null` sem JSON). */
+export function localSaveResponseMessage(body: { error?: string } | null) {
+  return body?.error ?? LOCAL_SAVE_FALLBACK_MESSAGE
+}
+
+/**
+ * Texto seguro para a tela, no padrão de `photoErrorMessage`: a distinção é só
+ * por `instanceof LocalSaveResponseError`. Qualquer outro motivo (inclusive o
+ * erro do navegador quando o envio não chega ao servidor) vira o texto fixo;
+ * o texto cru nunca é repassado.
+ */
+export function localSaveFailureMessage(reason: unknown) {
+  if (reason instanceof LocalSaveResponseError) return reason.message
+  return LOCAL_SAVE_UNCONFIRMED_MESSAGE
+}

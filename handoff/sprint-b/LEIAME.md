@@ -1,4 +1,4 @@
-# Handoff da Sprint B (provisório)
+# Handoff da Sprint B
 
 Material de trabalho para continuar a Sprint B em outra conversa. **Esta branch não é mesclada** e não vai para produção.
 
@@ -8,4 +8,4 @@ Material de trabalho para continuar a Sprint B em outra conversa. **Esta branch 
 
 Para aplicar um patch: `git worktree add -b local/b70 <dir> e30e002` e `git -C <dir> am <caminho>/patches/b70/*.patch`. Depois, `git -C <dir> rebase origin/main`.
 
-O `HANDOFF.md` completo (estado, fila e prompt para a nova conversa) entra nesta mesma branch quando os itens em andamento fecharem.
+Leia primeiro o [`HANDOFF.md`](HANDOFF.md): estado, fila, fluxo e regras. Exemplos de scripts de plano e de pós-merge em `tools/exemplos/`.

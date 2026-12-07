@@ -1063,3 +1063,175 @@ for (const id of ['P1', 'P2', 'P3', 'A1', 'F23', 'R1']) {
     )
   })
 }
+
+// REL-FIX-026 (B-52, TEST-RF16-01 do gate da REL-FIX-016, burla A9): os guardrails deste arquivo leem o
+// texto do workflow e não resolvem âncora (`&nome`), alias (`*nome`) nem chave de merge (`<<:`) de YAML;
+// um passo, um job ou um valor repetido por alias some da leitura deles. O detector abaixo reprova os três
+// onde um nó de YAML começa, em TODA linha (D1 a D6 do @po). Limites declarados no item (ix) acima.
+type YamlRefProblem = { file: string, line: number, text: string }
+
+function yamlRefProblems(file: string, source: string): YamlRefProblem[] {
+  void file
+  void source
+  return []
+}
+
+const YAML_REF_FIX = ''
+
+// A asserção única do AC3 (e do AC6): uma linha por problema e depois o conserto; nada do workflow além disso.
+function assertYamlRefs(sources: Array<[file: string, source: string]>) {
+  const problems = sources.flatMap(([file, source]) => yamlRefProblems(file, source))
+  assert.ok(
+    problems.length === 0,
+    `${problems.map((problem) => `.github/workflows/${problem.file}:${problem.line}: ${problem.text}`).join('\n')}\n${YAML_REF_FIX}`,
+  )
+}
+
+test('AC22 (REL-FIX-026): nenhum workflow usa âncora, alias nem chave de merge de YAML', () => {
+  assertYamlRefs(workflowFiles.map((file) => [file, read(`.github/workflows/${file}`)]))
+})
+
+// Autoteste em memória (AC4 a AC7): o ci.yml real com as linhas da fonte acrescentadas ao fim
+// (`withUsesSource` e `CI_LINES` da REL-FIX-025). Caracteres invisíveis vão como escape do TypeScript,
+// dentro de um único elemento: o `split('\n')` do detector não os separa, que é o ponto da burla.
+// [id, grupo (B burla: reprova; FP falso positivo fixado: reprova; C controle: passa), linhas]
+const YAML_REF_SOURCES: Array<[string, 'B' | 'FP' | 'C', string[]]> = [
+  ['A1', 'B', ['      - &extra', '        name: Extra']],
+  ['A2', 'B', ['      - *extra']],
+  ['A3', 'B', ['      - <<: *extra', '        name: Outro']],
+  ['A3b', 'B', ['        <<: { name: Outro }']],
+  ['A3c', 'B', ['      - { <<: *extra }']],
+  ['A3d', 'B', ['        <<  : *extra']],
+  ['A4', 'B', ['        run: &cmd echo ok']],
+  ['A5', 'B', ['        run: *cmd']],
+  ['A6', 'B', ['        run: &cmd |', '          echo ok']],
+  ['A7', 'B', ['      - !!map &extra', '        name: Extra']],
+  ['A8', 'B', ['      - &extra !!map', '        name: Extra']],
+  ['A9', 'B', ['    steps: &bsteps']],
+  ['A10', 'B', ['    steps: *bsteps']],
+  ['A11', 'B', ['  build: &bjob']],
+  ['A12', 'B', ['  clone: *bjob']],
+  ['A13', 'B', ['      - { name: A, run: &r "echo ok" }']],
+  ['A14', 'B', ['      - { name: B, run: *r }']],
+  ['A15', 'B', ['      - [ *a, *b ]']],
+  ['A15b', 'B', ['      - [*a,*b]']],
+  ['A16', 'B', ['      ? &k name', '      : x']],
+  ['A17', 'B', ['      - *k : x']],
+  ['A18', 'B', ['        *k : x']],
+  ['A19', 'B', ['      # nota\r      - *extra']],
+  ['A20', 'B', ['      # nota\u2028      - *extra']],
+  ['A21', 'B', ['      # nota\u0085      - *extra']],
+  ['A19b', 'B', ['      # nota\r        *k : x']],
+  ['A20b', 'B', ['      # nota\u2028        *k : x']],
+  ['A21b', 'B', ['      # nota\u0085        *k : x']],
+  ['A22', 'B', ['      - { name: "Extra', '          # ", <<: *extra }']],
+  ['A23', 'B', ["      - { name: 'Extra", "          # ', <<: *extra }"]],
+  ['A24', 'B', ['      - { name: "Extra', '          # ", env: &e { A: b } }']],
+  ['A25', 'B', ['      - { name: "x', '          run: |', '            ", a: &m { run: "true" }, <<: *m }']],
+  ['A26', 'B', ['      - {"c":*z}']],
+  ['A27', 'B', ['        key:\t*z']],
+  ['A28', 'B', ['      -\t*z']],
+  ['A29', 'B', ['--- &z']],
+  ['A30', 'B', ['      - *.x']],
+  ['A31', 'B', ['      - *) x']],
+  ['A32', 'B', ['        run: &&x echo']],
+  ['A34', 'B', ['      - ${{ a }}: *z ${{ b }}']],
+  ['A35', 'B', ['      - { a: "${{ x", b: *z, c: "y }}" }']],
+  ['A36', 'B', ['      - { name: "x # ", b: *z }']],
+  ['A37', 'B', ['      - &extra { name: Extra, if: "${{ !cancelled() }}", with: { name: extra, path: web/test-results, retention-days: 7, overwrite: true } }']],
+  ['A38', 'B', ['      - &) x']],
+  ['A33', 'B', ['      - &extra', '        name: ${{ github.ref }}']],
+  ['C1', 'C', ['        if: ${{ !cancelled() && (steps.a.outcome == \'failure\') }}']],
+  ['C2', 'C', ["          ALLOW: ${{ inputs.x && 'true' || 'false' }}"]],
+  ['C3', 'C', ["        if: steps.gate.outputs.enabled == 'true' && !cancelled()"]],
+  ['C4', 'C', ["    - cron: '*/5 * * * *'"]],
+  ['C5', 'C', ['            !web/test-results/**/trace.zip']],
+  ['C6', 'C', ['          echo "$((2 * 3))"']],
+  ['C7', 'C', ['          ls web/*.json']],
+  ['C8', 'C', ['          [ -f a ] && [ -f b ] || exit 1']],
+  ['C9', 'C', ['          cat <<EOF', '          texto', '          EOF']],
+  ['C10', 'C', ["          cat <<'EOF'"]],
+  ['C11', 'C', ['          cmd 2>&1 >&2']],
+  ['C12', 'C', ["          printf '**negrito**\\n'"]],
+  ['C13', 'C', ['          echo "${x##*/}"']],
+  ['C14', 'C', ['          ls supabase/functions/[!_]*/deno.json']],
+  ['C15', 'C', ['            http://127.0.0.1:*|http://localhost:*) ;;']],
+  ['C16', 'C', ['      # nota *importante* e a && b']],
+  ['C17', 'C', ["      - name: 'E & F * G'"]],
+  ['C18', 'C', ['        run: echo "a" && echo "b"']],
+  ['C20', 'C', ['          echo a- *b']],
+  ['C19', 'C', ['      - name: Passo << sem dois-pontos']],
+  // D2 (a), decidida pelo @po: o rótulo `*)` de `case` que abre a linha é controle (o nome "FP1" fica por histórico).
+  ['FP1', 'C', ['            *) echo ok ;;']],
+  // Fontes do @po (validação, D1 e D2): nome que começa por espaço Unicode (NBSP, U+3000, U+FEFF), `:` colado
+  // depois de `]` ou `}`, âncora de nome `)` depois de tag; "\u00a0", "\u3000" e "\ufeff" são um caractere cada.
+  ['A39', 'B', ['      - &\u00a0e', '        name: Extra']],
+  ['A40', 'B', ['      - *\u00a0e']],
+  ['A41', 'B', ['        *\u3000k : x']],
+  ['A42', 'B', ['      - [ *\ufeffa ]']],
+  ['A43', 'B', ['      - { [k]:*z }']],
+  ['A44', 'B', ['      - { {k: v}:*z }']],
+  ['A45', 'B', ['      - ! &)', '        name: Extra']],
+  ['A46', 'B', ['        env: !x &) { A: b }']],
+  ['A47', 'B', ['      - !e!t &) x']],
+  ['C22', 'C', ['      - \u00a0*b']],
+  ['C23', 'C', ['          echo "${arr[0]}:${b}"']],
+  ['FP7', 'FP', ['          echo "${dir}:*.log"']],
+  ['FP2', 'FP', ['            && echo ok']],
+  ['FP3', 'FP', ['            *.log']],
+  ['FP4', 'FP', ['          echo "status: *ok*"']],
+  ['FP5', 'FP', ['      # passo: &antigo']],
+  ['FP6', 'FP', ['          echo a, *b']],
+]
+
+test('REL-FIX-026 (AC5): o ci.yml real, sem acréscimo, não tem âncora, alias nem chave de merge', () => {
+  assert.deepEqual(yamlRefProblems('ci.yml', ci), [])
+})
+
+for (const [id, group, lines] of YAML_REF_SOURCES) {
+  const label = { B: 'burla', FP: 'falso positivo fixado', C: 'controle' }[group]
+  test(`REL-FIX-026 (${group === 'C' ? 'AC5' : group === 'FP' ? 'AC7' : 'AC4'}): ${id} (${label}) ${group === 'C' ? 'passa' : 'reprova'}`, () => {
+    const problems = yamlRefProblems('ci.yml', withUsesSource(lines))
+    if (group === 'C') {
+      assert.deepEqual(problems, [], `${id}: controle reprovado`)
+      return
+    }
+    assert.ok(problems.length > 0, `${id}: nenhuma linha acusada`)
+    for (const problem of problems) {
+      assert.ok(
+        problem.line > CI_LINES && problem.line <= CI_LINES + lines.length,
+        `${id}: linha ${problem.line} acusada fora da fonte (linhas ${CI_LINES + 1} a ${CI_LINES + lines.length}): ${problem.text}`,
+      )
+      assert.equal(problem.file, 'ci.yml')
+    }
+  })
+}
+
+// AC6: a mensagem da asserção única diz arquivo, linha (contada a partir de 1) e conserto, e só isso.
+// A22: a linha acusada é a segunda da fonte (a que parece comentário), não a primeira.
+for (const id of ['A1', 'A2', 'A3', 'A22', 'A37']) {
+  test(`REL-FIX-026 (AC6): a falha de ${id} diz arquivo, linha e conserto, sem despejar o workflow`, () => {
+    const lines = YAML_REF_SOURCES.find((source) => source[0] === id)?.[2]
+    assert.ok(lines, `${id} fora de YAML_REF_SOURCES`)
+    assert.throws(
+      () => assertYamlRefs([['ci.yml', withUsesSource(lines)]]),
+      (error: unknown) => {
+        assert.ok(error instanceof assert.AssertionError, `esperava AssertionError, veio ${String(error)}`)
+        const message = error.message
+        const at = id === 'A22' ? 1 : 0
+        assert.ok(message.includes(`.github/workflows/ci.yml:${CI_LINES + 1 + at}: `), `mensagem sem arquivo e linha ${CI_LINES + 1 + at}: ${message}`)
+        assert.ok(message.includes(`.github/workflows/ci.yml:${CI_LINES + 1 + at}: ${lines[at].trim().slice(0, 120)}\n`), `mensagem sem a linha aparada: ${message}`)
+        if (id === 'A22') assert.ok(!message.includes(`.github/workflows/ci.yml:${CI_LINES + 1}: `), `A22: a primeira linha da fonte não é problema: ${message}`)
+        assert.ok(message.includes('Conserto: escreva o trecho por extenso'), `mensagem sem o conserto: ${message}`)
+        assert.ok(message.includes('sem "<<:" (chave de merge)'), `mensagem sem a chave de merge: ${message}`)
+        assert.ok(message.includes('abra uma story que crie a exceção'), `mensagem sem a frase da exceção: ${message}`)
+        assert.ok(!message.includes('actions/checkout@'), `mensagem com linha que não é problema: ${message}`)
+        if (id === 'A37') {
+          assert.ok(lines[0].trim().length > 120, 'A37 deveria ter mais de 120 caracteres sem os espaços das pontas')
+          assert.ok(!message.includes('overwrite: true } }'), `mensagem sem aparar a 120 caracteres: ${message}`)
+        }
+        return true
+      },
+    )
+  })
+}

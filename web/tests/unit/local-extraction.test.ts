@@ -133,7 +133,7 @@ test('reviewed payload is strict and produces a neutral local result', () => {
       { key: 'creatinina', value: 2.1, valueText: '2,1', unit: 'mg/dL', referenceMin: 0.5, referenceMax: 1.8, referenceText: '99 - 100', page: 1 },
     ],
     laboratory: null, collectionDate: null, resultDate: null, source: 'pdf-text',
-  }), /Evidencia da referencia/i)
+  }), /^ApiValidationError: Evidência da referência 1 inválida$/)
 })
 
 test('local flow stays provider-free and server persistence is narrowly authorized [comportamento]', () => {
@@ -233,21 +233,21 @@ test('manual lab entry reuses the reviewed item validation and demands a collect
   assert.throws(() => parseManualLabEntryPayload({ items: [validItem] }), /Data de coleta/)
   assert.throws(
     () => parseManualLabEntryPayload({ items: [validItem], collectionDate: '2026-08-23', resultDate: '2026-08-22' }),
-    /anterior a data de coleta/,
+    /^ApiValidationError: Data do resultado anterior à data de coleta$/,
   )
   // Um lancamento manual nunca aponta para pagina de PDF.
   assert.throws(
     () => parseManualLabEntryPayload({ items: [{ ...validItem, page: 2 }], collectionDate: '2026-08-23' }),
-    /pagina de PDF/,
+    /^ApiValidationError: Lançamento manual não referencia página de PDF$/,
   )
   // As travas do fluxo de PDF valem igual: transcricao tem de bater com o numero.
   assert.throws(
     () => parseManualLabEntryPayload({ items: [{ ...validItem, valueText: '9,9' }], collectionDate: '2026-08-23' }),
-    /Evidencia do valor/,
+    /^ApiValidationError: Evidência do valor 1 inválida$/,
   )
   assert.throws(
     () => parseManualLabEntryPayload({ items: [{ ...validItem, key: 'sdma' }], collectionDate: '2026-08-23' }),
-    /Parametro/,
+    /^ApiValidationError: Parâmetro 1 inválido$/,
   )
   assert.throws(
     () => parseManualLabEntryPayload({
@@ -269,7 +269,7 @@ test('the PDF review flow never accepts a manual provenance, and manual results 
       }],
       source: 'manual',
     }),
-    /Origem da extracao invalida/,
+    /^ApiValidationError: Origem da extração inválida$/,
   )
 
   const result = buildReviewedLocalResult(

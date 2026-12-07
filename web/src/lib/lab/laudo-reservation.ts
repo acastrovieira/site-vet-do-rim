@@ -21,12 +21,12 @@ export function mapReserveLaudoUploadError(message: string | undefined | null): 
   const value = message ?? ''
 
   if (value.includes('pet_not_found')) {
-    return { status: 404, error: 'Paciente nao encontrado.', code: 'NOT_FOUND' }
+    return { status: 404, error: 'Paciente não encontrado.', code: 'NOT_FOUND' }
   }
   if (value.includes('tenant_not_ready')) {
     return {
       status: 409,
-      error: 'Esta clinica ainda nao esta pronta para reservar laudos.',
+      error: 'Esta clínica ainda não está pronta para reservar laudos.',
       code: 'TENANT_NOT_READY',
     }
   }
@@ -38,13 +38,13 @@ export function mapReserveLaudoUploadError(message: string | undefined | null): 
     }
   }
   if (value.includes('unauthenticated')) {
-    return { status: 401, error: 'Sessao expirada. Faca login novamente.', code: 'UNAUTHENTICATED' }
+    return { status: 401, error: 'Sessão expirada. Faça login novamente.', code: 'UNAUTHENTICATED' }
   }
   if (value.includes('invalid_request')) {
-    return { status: 400, error: 'Paciente invalido.', code: 'VALIDATION' }
+    return { status: 400, error: 'Paciente inválido.', code: 'VALIDATION' }
   }
 
-  return { status: 500, error: 'Nao foi possivel reservar o envio do laudo agora.', code: 'DATABASE' }
+  return { status: 500, error: 'Não foi possível reservar o envio do laudo agora.', code: 'DATABASE' }
 }
 
 /**
@@ -55,28 +55,28 @@ export function mapAbandonLaudoUploadError(message: string | undefined | null): 
   const value = message ?? ''
 
   if (value.includes('laudo_not_found')) {
-    return { status: 404, error: 'Laudo nao encontrado.', code: 'NOT_FOUND' }
+    return { status: 404, error: 'Laudo não encontrado.', code: 'NOT_FOUND' }
   }
   if (value.includes('tenant_not_ready')) {
     return {
       status: 409,
-      error: 'Esta clinica ainda nao esta pronta para esta operacao.',
+      error: 'Esta clínica ainda não está pronta para esta operação.',
       code: 'TENANT_NOT_READY',
     }
   }
   if (value.includes('invalid_laudo_state')) {
     return {
       status: 409,
-      error: 'Este laudo ja avancou de etapa e nao pode mais ser descartado por aqui.',
+      error: 'Este laudo já avançou de etapa e não pode mais ser descartado por aqui.',
       code: 'STATE_CONFLICT',
     }
   }
   if (value.includes('unauthenticated')) {
-    return { status: 401, error: 'Sessao expirada. Faca login novamente.', code: 'UNAUTHENTICATED' }
+    return { status: 401, error: 'Sessão expirada. Faça login novamente.', code: 'UNAUTHENTICATED' }
   }
   if (value.includes('invalid_request')) {
-    return { status: 400, error: 'Laudo invalido.', code: 'VALIDATION' }
+    return { status: 400, error: 'Laudo inválido.', code: 'VALIDATION' }
   }
 
-  return { status: 500, error: 'Nao foi possivel desistir do envio do laudo agora.', code: 'DATABASE' }
+  return { status: 500, error: 'Não foi possível desistir do envio do laudo agora.', code: 'DATABASE' }
 }

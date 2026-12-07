@@ -27,7 +27,7 @@ const MANUAL_PAGE = 0
 
 function requiredCivilDate(value: unknown, field: string) {
   if (typeof value !== 'string' || !isCivilDate(value)) {
-    throw new ApiValidationError(`${field} invalida`)
+    throw new ApiValidationError(`${field} inválida`)
   }
   return value
 }
@@ -35,7 +35,7 @@ function requiredCivilDate(value: unknown, field: string) {
 function optionalCivilDate(value: unknown, field: string) {
   if (value === null || value === undefined || value === '') return null
   if (typeof value !== 'string' || !isCivilDate(value)) {
-    throw new ApiValidationError(`${field} invalida`)
+    throw new ApiValidationError(`${field} inválida`)
   }
   return value
 }
@@ -52,16 +52,16 @@ export function parseManualLabEntryPayload(
   assertAllowedKeys(body, ['items', 'laboratory', 'collectionDate', 'resultDate'])
 
   if (!Array.isArray(body.items) || body.items.length === 0 || body.items.length > MAX_ITEMS) {
-    throw new ApiValidationError('Informe entre 1 e 25 parametros')
+    throw new ApiValidationError('Informe entre 1 e 25 parâmetros')
   }
 
   // Valor digitado: vírgula é decimal (decisão D3 da story ITER-001).
   const items = body.items.map((item, index) => parseItem(item, index, { decimalComma: true }))
   if (items.some((item) => item.page !== MANUAL_PAGE)) {
-    throw new ApiValidationError('Lancamento manual nao referencia pagina de PDF')
+    throw new ApiValidationError('Lançamento manual não referencia página de PDF')
   }
   if (new Set(items.map((item) => item.key)).size !== items.length) {
-    throw new ApiValidationError('Cada parametro pode ser lancado apenas uma vez')
+    throw new ApiValidationError('Cada parâmetro pode ser lançado apenas uma vez')
   }
 
   // A data de coleta é o eixo X da planilha evolutiva. No fluxo de PDF ela pode
@@ -70,7 +70,7 @@ export function parseManualLabEntryPayload(
   const collectionDate = requiredCivilDate(body.collectionDate, 'Data de coleta')
   const resultDate = optionalCivilDate(body.resultDate, 'Data do resultado')
   if (resultDate && resultDate < collectionDate) {
-    throw new ApiValidationError('Data do resultado anterior a data de coleta')
+    throw new ApiValidationError('Data do resultado anterior à data de coleta')
   }
   // Um exame não pode ter sido coletado nem liberado depois de hoje: ponto
   // futuro na planilha evolutiva distorce a tendência sem que ninguém perceba.
@@ -80,7 +80,7 @@ export function parseManualLabEntryPayload(
 
   return {
     items,
-    laboratory: optionalText(body.laboratory, 'Laboratorio', 120),
+    laboratory: optionalText(body.laboratory, 'Laboratório', 120),
     collectionDate,
     resultDate,
     source: 'manual',

@@ -23,7 +23,7 @@ const MAX_LAB_VALUE = 1_000_000_000
 function optionalBoundedNumber(value: unknown, field: string) {
   if (value === null || value === undefined) return null
   if (typeof value !== 'number' || !Number.isFinite(value) || value < 0 || value > MAX_LAB_VALUE) {
-    throw new ApiValidationError(`${field} invalido`)
+    throw new ApiValidationError(`${field} inválido`)
   }
   return value
 }
@@ -31,14 +31,14 @@ function optionalBoundedNumber(value: unknown, field: string) {
 function optionalCivilDate(value: unknown, field: string) {
   if (value === null || value === undefined || value === '') return null
   if (typeof value !== 'string' || !isCivilDate(value)) {
-    throw new ApiValidationError(`${field} invalida`)
+    throw new ApiValidationError(`${field} inválida`)
   }
   return value
 }
 
 function parseSource(value: unknown): LocalExtractionSource {
   if (value !== 'pdf-text' && value !== 'ocr') {
-    throw new ApiValidationError('Origem da extracao invalida')
+    throw new ApiValidationError('Origem da extração inválida')
   }
   return value
 }
@@ -51,7 +51,7 @@ function parseSource(value: unknown): LocalExtractionSource {
 function parseInputKind(value: unknown, source: LocalExtractionSource): LocalInputKind | undefined {
   if (value === undefined) return undefined
   if (value !== 'photo' || source !== 'ocr') {
-    throw new ApiValidationError('Meio de captura invalido')
+    throw new ApiValidationError('Meio de captura inválido')
   }
   return value
 }
@@ -73,7 +73,7 @@ export function parseItem(
   numberOptions: ParseLocalNumberOptions = {},
 ): ReviewedLocalItem {
   if (!value || typeof value !== 'object' || Array.isArray(value)) {
-    throw new ApiValidationError(`Item ${index + 1} invalido`)
+    throw new ApiValidationError(`Item ${index + 1} inválido`)
   }
   const item = value as Record<string, unknown>
   assertAllowedKeys(item, [
@@ -82,7 +82,7 @@ export function parseItem(
   ])
 
   if (typeof item.key !== 'string' || !LOCAL_PARAMETER_KEYS.has(item.key as ReviewedLocalItem['key'])) {
-    throw new ApiValidationError(`Parametro ${index + 1} invalido`)
+    throw new ApiValidationError(`Parâmetro ${index + 1} inválido`)
   }
   if (
     typeof item.value !== 'number'
@@ -90,22 +90,22 @@ export function parseItem(
     || item.value < 0
     || item.value > MAX_LAB_VALUE
   ) {
-    throw new ApiValidationError(`Valor ${index + 1} invalido`)
+    throw new ApiValidationError(`Valor ${index + 1} inválido`)
   }
   const valueText = optionalText(item.valueText, `Texto do valor ${index + 1}`, 24)
   const parsedValueText = valueText ? parseLocalNumber(valueText, numberOptions) : null
   if (!valueText || parsedValueText?.value !== item.value || parsedValueText.ambiguous || parsedValueText.qualifier) {
-    throw new ApiValidationError(`Evidencia do valor ${index + 1} invalida`)
+    throw new ApiValidationError(`Evidência do valor ${index + 1} inválida`)
   }
 
-  const referenceMin = optionalBoundedNumber(item.referenceMin, `Referencia minima ${index + 1}`)
-  const referenceMax = optionalBoundedNumber(item.referenceMax, `Referencia maxima ${index + 1}`)
+  const referenceMin = optionalBoundedNumber(item.referenceMin, `Referência mínima ${index + 1}`)
+  const referenceMax = optionalBoundedNumber(item.referenceMax, `Referência máxima ${index + 1}`)
   if (referenceMin !== null && referenceMax !== null && referenceMin > referenceMax) {
-    throw new ApiValidationError(`Faixa de referencia ${index + 1} invalida`)
+    throw new ApiValidationError(`Faixa de referência ${index + 1} inválida`)
   }
-  const referenceText = optionalText(item.referenceText, `Texto da referencia ${index + 1}`, 64)
+  const referenceText = optionalText(item.referenceText, `Texto da referência ${index + 1}`, 64)
   if ((referenceMin !== null || referenceMax !== null) && !referenceText) {
-    throw new ApiValidationError(`Evidencia da referencia ${index + 1} ausente`)
+    throw new ApiValidationError(`Evidência da referência ${index + 1} ausente`)
   }
   if (referenceText) {
     const parsedReference = findLocalNumberTokens(referenceText)
@@ -116,12 +116,12 @@ export function parseItem(
       || parsedReference[0].value !== referenceMin
       || parsedReference[1].value !== referenceMax
     ) {
-      throw new ApiValidationError(`Evidencia da referencia ${index + 1} invalida`)
+      throw new ApiValidationError(`Evidência da referência ${index + 1} inválida`)
     }
   }
   const page = item.page
   if (typeof page !== 'number' || !Number.isInteger(page) || page < 0 || page > 10_000) {
-    throw new ApiValidationError(`Pagina ${index + 1} invalida`)
+    throw new ApiValidationError(`Página ${index + 1} inválida`)
   }
 
   return {
@@ -141,12 +141,12 @@ export function parseReviewedLocalExtractionPayload(
 ): ReviewedLocalExtractionPayload {
   assertAllowedKeys(body, ['items', 'laboratory', 'collectionDate', 'resultDate', 'source', 'inputKind'])
   if (!Array.isArray(body.items) || body.items.length === 0 || body.items.length > MAX_ITEMS) {
-    throw new ApiValidationError('Selecione entre 1 e 25 parametros revisados')
+    throw new ApiValidationError('Selecione entre 1 e 25 parâmetros revisados')
   }
 
   const items = body.items.map((item, index) => parseItem(item, index))
   if (new Set(items.map((item) => item.key)).size !== items.length) {
-    throw new ApiValidationError('Cada parametro pode ser salvo apenas uma vez')
+    throw new ApiValidationError('Cada parâmetro pode ser salvo apenas uma vez')
   }
 
   const source = parseSource(body.source)
@@ -154,7 +154,7 @@ export function parseReviewedLocalExtractionPayload(
 
   return {
     items,
-    laboratory: optionalText(body.laboratory, 'Laboratorio', 120),
+    laboratory: optionalText(body.laboratory, 'Laboratório', 120),
     collectionDate: optionalCivilDate(body.collectionDate, 'Data de coleta'),
     resultDate: optionalCivilDate(body.resultDate, 'Data do resultado'),
     source,

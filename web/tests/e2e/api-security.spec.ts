@@ -29,7 +29,7 @@ test('clinical mutation and export APIs fail closed without an authenticated ses
     const body = await response.json()
     expect(body).toEqual({
       ok: false,
-      error: 'Nao autenticado',
+      error: 'Não autenticado',
       code: 'UNAUTHENTICATED',
     })
     expect(JSON.stringify(body)).not.toMatch(/supabase|postgres|sql|cookie|token|stack/i)

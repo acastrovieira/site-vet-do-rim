@@ -26,12 +26,12 @@ export function authorizationFailureJson(
     | Extract<ClinicalRouteAuthorizationResult, { ok: false }>,
 ) {
   const error = failure.code === 'UNAUTHENTICATED'
-    ? 'Nao autenticado'
+    ? 'Não autenticado'
     : failure.code === 'FORBIDDEN'
-      ? 'Acesso nao autorizado'
+      ? 'Acesso não autorizado'
       : failure.code === 'CLINIC_REQUIRED'
-        ? 'Clinica ativa nao confirmada'
-        : 'Nao foi possivel validar a autorizacao'
+        ? 'Clínica ativa não confirmada'
+        : 'Não foi possível validar a autorização'
 
   return privateApiJson(
     { ok: false, error, code: failure.code },

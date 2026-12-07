@@ -507,7 +507,7 @@ test('AC8: inputKind com pdf-text, com manual, com outro valor ou tipo errado é
     { ...base, source: 'ocr', inputKind: null },
     { ...base, source: 'ocr', inputKind: ['photo'] },
   ]) {
-    assert.throws(() => parseReviewedLocalExtractionPayload(invalid), /Meio de captura invalido|Origem da extracao invalida/)
+    assert.throws(() => parseReviewedLocalExtractionPayload(invalid), /^ApiValidationError: (?:Meio de captura inválido|Origem da extração inválida)$/)
   }
 })
 

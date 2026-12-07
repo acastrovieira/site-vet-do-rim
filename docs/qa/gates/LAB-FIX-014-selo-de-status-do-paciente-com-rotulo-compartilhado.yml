@@ -346,3 +346,26 @@ next_steps:
   - 'Dono: conferência na tela (COND-LF14-02) e as duas perguntas (cor do selo, "Alta").'
   - 'Orquestrador: linha B-46 com closure_proposals.b_46_implementada; decidir sobre o acréscimo à B-47 (closure_proposals.b_62) e sobre closure_lab_fix_014 no gate da LAB-FIX-009; Status da story → Done depois do merge.'
   - '@dev (sem bloquear): TEST-LF14-01 e TEST-LF14-02 na B-47; TEST-LF14-03 opcional.'
+
+post_merge:
+  data: '2026-12-07'
+  registrado_por: 'orquestrador (@devops), depois do merge'
+  pr: 83
+  merge: 'd43fe5d'
+  ci_do_pr: >-
+    run `47736292819` (`pull_request`, cabeça `adf9237`, tentativa 1): 12 jobs success e 1 skipped; nenhuma repetição de teste; "Quality Gates" com 1309 testes, `src/lib/**` 94.13%, 93.37% e 94.15% contra o piso 93/92/92 e `src/app/api/**` 92.10%, 86.83% e 95.12% contra 91/84/94, "Piso de cobertura: OK."; "E2E Public" 188 passed e 4 skipped; "E2E Smoke" 3 passed nos três navegadores; o status "Vercel" na cabeça ficou em *Deployment rate limited* (limite de publicações da conta, B-62), não é check de teste
+  ci_do_main: >-
+    CI do `main`, run `47820469780` (`push`, `d43fe5d`, tentativa 1): 12 jobs success e 1 skipped, sem repetição de teste, 1309 testes, "Piso de cobertura: OK."; Vercel no commit: *Deployment has completed* (12:29 UTC; a produção volta a coincidir com o `main`).
+  COND-LF14-01: >-
+    Cumprida: CI do PR #83 verde na tentativa 1, 12 jobs success e 1 skipped; nenhuma repetição de teste; "Piso de cobertura: OK." com src/lib/** 84/90, 94.13%, 93.37% e 94.15% e src/app/api/** 21/21, 92.10%, 86.83% e 95.12%. O merge foi segurado de 02:34 a 12:28 UTC pelo limite de publicações da Vercel (B-62) e feito no sha conferido quando a Vercel voltou a aceitar publicações.
+  COND-LF14-02: 'Pendente com o dono (A-09, T11): conferência na tela. Não bloqueia o merge (D6).'
+  TEST-LF14-01: 'Segue aberto (low, não bloqueante), anotado na linha B-47 do plano.'
+  TEST-LF14-02: 'Segue aberto (low, não bloqueante), anotado na linha B-47 do plano.'
+  TEST-LF14-03: 'Segue aberto (low, não bloqueante), registrado só neste gate.'
+  INFO-LF14-01: 'Perguntas levadas ao dono (cor do selo entre lista e fichas; texto "Alta"); sem linha nova no plano.'
+  closure: 'Bloco closure_lab_fix_014 colado no gate da LAB-FIX-009.'
+  nota: >-
+    PR #83 mesclado no sha conferido (adf9237). Os commits foram rebaseados sobre 1c67568 (merge da B-48) antes do
+    PR, então os hashes citados neste gate são os de antes do rebase; o conteúdo é o mesmo. O campo status das
+    condições acima fica como o @qa escreveu; este bloco é o registro do cumprimento.
+

@@ -128,7 +128,7 @@ test('AC11 (h): o detector reprova texto sem acento e deixa passar chave, token 
     "const d = 'Chave de envio inválida. Recarregue a pagina e tente novamente.'",
     "const e = 'Data do resultado anterior a data de coleta'",
     "const f = 'Sessao expirada. Faca login novamente.'",
-    `const g = 'Na${'̃'}o autenticado'`,
+    `const g = 'Na${'\u0303'}o autenticado'`,
     "const ok1 = 'Não autenticado'",
     "const ok2 = 'laboratorio'",
     "const ok3 = 'invalid_request'",
@@ -151,7 +151,7 @@ test('AC11 (h): o detector reprova texto sem acento e deixa passar chave, token 
     'amostra.ts:4: sem acento: "Chave de envio inválida. Recarregue a pagina e tente novamente."',
     'amostra.ts:5: sem acento: "Data do resultado anterior a data de coleta"',
     'amostra.ts:6: sem acento: "Sessao expirada. Faca login novamente."',
-    `amostra.ts:7: fora de NFC: ${JSON.stringify('Não autenticado')}`,
+    `amostra.ts:7: fora de NFC: ${JSON.stringify('Na\u0303o autenticado')}`,
     'amostra.ts:19: sem acento: "Faixa de referencia "',
     'amostra.ts:20: sem acento: "Selecione: nao referencia"',
   ])

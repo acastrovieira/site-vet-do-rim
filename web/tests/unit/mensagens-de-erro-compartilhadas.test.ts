@@ -130,6 +130,13 @@ test('AC2 (b): ApiCsrfError com texto padrão acentuado, parâmetro respeitado; 
   assert.ok(hasEvent('csrf_rejected', 'CSRF_REJECTED'))
 })
 
+test('AC3 (rota): POST /api/tutores sem o campo nome cai no tipo (Nome inválido), como hoje', async () => {
+  setupClinical()
+  const response = await tutoresRoute.POST(jsonRequest('/api/tutores', 'POST', { telefone: '11999990000' }))
+  assert.equal(response.status, 400)
+  assert.deepEqual((await readJson(response)).body, { ok: false, error: 'Nome inválido', code: 'VALIDATION' })
+})
+
 test('AC2 (c) e (d): Content-Type igual; JSON inválido, objeto e limite de corpo', async () => {
   const unsupported = new ApiUnsupportedMediaTypeError()
   assert.equal(unsupported.message, 'Content-Type deve ser application/json')
@@ -155,6 +162,9 @@ test('AC2 (e): assertAllowedKeys com chave extra', () => {
 
 test('AC3: requiredText, optionalText e optionalNumber com rótulo neutro', () => {
   recusa(() => requiredText(1, 'Campo X', 10), 'Campo X inválido')
+  // Ordem: tipo antes de "obrigatório"; campo ausente (undefined/null) cai no tipo, como hoje.
+  recusa(() => requiredText(undefined, 'Campo X', 10), 'Campo X inválido', 'ausente')
+  recusa(() => requiredText(null, 'Campo X', 10), 'Campo X inválido', 'null')
   recusa(() => requiredText('', 'Campo X', 10), 'Campo X é obrigatório')
   recusa(() => requiredText('​﻿', 'Campo X', 10), 'Campo X é obrigatório', 'só invisíveis')
   recusa(() => requiredText('a'.repeat(11), 'Campo X', 10), 'Campo X excede o limite permitido')
@@ -287,6 +297,21 @@ test('AC7: cada mensagem de ai-review.ts dispara sozinha com o texto inteiro', (
   const payload = parseAiReviewPayload(aiBody())
   recusa(() => applyAiReview(null, payload), 'Resultado da IA indisponível para revisão')
   recusa(() => applyAiReview('texto', payload), 'Resultado da IA indisponível para revisão', 'não objeto')
+})
+
+test('AC10 (d): as chaves do JSON gravado seguem sem acento; chave acentuada vinda do banco não entra', () => {
+  const payload = parseAiReviewPayload(aiBody({ laboratory: 'Lab Sintético' }))
+  const stored = {
+    laboratorio: 'antigo',
+    'laboratório': 'fora do contrato',
+    interpretacao_ia: { resumo: 'x' },
+    'interpretação_ia': { resumo: 'fora do contrato' },
+  }
+  const reviewed = applyAiReview(stored, payload)
+  assert.equal(reviewed.laboratorio, 'Lab Sintético')
+  assert.deepEqual(reviewed.interpretacao_ia, { resumo: 'x' })
+  assert.equal(Object.hasOwn(reviewed, 'laboratório'), false)
+  assert.equal(Object.hasOwn(reviewed, 'interpretação_ia'), false)
 })
 
 // ── AC8: laudo-reservation.ts ─────────────────────────────────────────────

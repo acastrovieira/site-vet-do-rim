@@ -820,9 +820,63 @@ As edições vêm da transcrição do `@po` (`po-b53-it2/bin/medir.mts`), copiad
 
 ## QA Results
 
+### Iteração 2 (veredito final: PASS)
+
+Quinn (`@qa`), 2026-12-07, na cabeça `75a5db9` (commits `7f08c96`, `c128b93`, `ad1cede`, `75a5db9`). Gate: o mesmo arquivo, com o bloco `iteracao_2` e o veredito no topo. **Veredito: PASS.** Fica um achado low, não bloqueante (TEST-RF29-03), e a condição de CI (COND-RF29-01). A COND-RF29-02 foi cumprida pela decisão do `@po` (saída (a)).
+
+Tudo em cópias (`git archive` de `75a5db9`, `c128b93` e `7f08c96`), com o detector tirado do arquivo de teste. Os analisadores ficaram só nos scripts: `yaml` 2.9.0, PyYAML 6.0.1 (`python3 -I`) e Psych 5.1.2. Nenhum deles é o Dependabot. Evidências em `/tmp/claude-0/s/414586641564/scratchpad/qa-b53/it2/`.
+
+**Vermelho e verde.** `7f08c96` dá 10/10. `c128b93` tem 13 testes e 3 falhas (AC16, AC17/AC18 e a mensagem). `75a5db9` dá 13/13, e `guardrails-sem-import` 3/3.
+
+**AC16.**
+- T1 a T7 batem com a tabela. T1 a T4 dão 0 itens `/web` no teste e nos três analisadores, e T5 a T7 dão 1, sem captura.
+- QA-P1, QA-P1b e QA-P2 reprovam em (i), 12/13 em cópia.
+- Fiz 16 variações novas. Todas as que tiram o `/web` de `updates` reprovam no G1: com comentário ou linha em branco depois de `x:`, comentário antes, `"x":`, `x: &a`, `---`, `...`, `x: 1`, `registries` como mapa, `multi-ecosystem-groups`, `updates: []` e lista na coluna 0. Quando o YAML fica inválido nos três, como com a chave de topo indentada por engano, a recusa pega.
+- Passam 13/13, com 1 item `/web` lido pelos três: `x:` depois do item `/web` e `version` no fim.
+- 54 grafias de chave de topo, na massa de equivalência: nenhuma é aceita.
+
+**AC17 e AC18.**
+- B-QA10, B-QA24, Q8b, K15, Q13, Q14 e Q15 batem com a story e dão o esperado.
+- A mensagem nova é a velha com exatamente as três inserções. O espaço no fim aparece como `\u0020`, e a junção não repete a linha.
+- Edições: as 17 que passavam continuam passando, as 13 que reprovavam continuam reprovando, e E31 a E34 (legítimas) passam.
+
+**AC19 e AC20.**
+- O cabeçalho só ganhou texto.
+- No diff `7f08c96..ad1cede` saem só as 6 linhas permitidas.
+- Conferi bloco a bloco, e ficam iguais: G1, G2, as 90 fontes (90/90; `analyze` 132/132), os testes da iteração 1 e as funções congeladas.
+- `test(` vai de 10 para 13, `assert.` de 15 para 18, e `skip`, `todo` e `only` ficam em 0.
+
+**AC21 (mutantes).** Rodaram 88 na cabeça nova: os 74 da iteração 1 e mais 14.
+- Morrem 79, entre eles MR-a a MR-g, MR-m, QA10, QA23, QA24, Y22, Y22q, Y30f2 e Y30d2.
+- São equivalentes, provados em 75.720 casos: MR-h, QA19, QA21, QA22, N1 e N2. QA12 é da classe da N11.
+- **TEST-RF29-03 (low, não bloqueante).** Y30d (meu) e Y30f (do `@dev`) voltaram vivos. A terceira inserção do AC18 repete "REL-FIX-029" e "directory: /web", e o teste da mensagem confere essas peças só por presença. A mensagem está certa; o que falta é o teste ver se a frase da regra some. Conserto: conferir "Regra do arquivo (story REL-FIX-029)" e "Um só item com directory: /web" com contexto, nesta story ou na B-81.
+
+**AC22.**
+- Camada A: as 27 burlas reprovam na recusa, 11/13; M1 a M10 e V-N12 morrem no mesmo lugar; K1 dá 13/13.
+- Massa de 195.666 casos, com 21.520 aceitos e 0 burlas.
+- O `dependabot.yml` real dá 13/13, com 0 recusas e sem diff contra `f3546d8` nem contra `origin/main` (`e30e002`).
+- No teste e na story, em `c128b93`, `ad1cede` e `75a5db9`: 0 caracteres invisíveis, CR ou tab, e 0 espaços no fim.
+
+**Gate local, na raiz do worktree, em `75a5db9`.**
+- `npm run lint` 0 e `npm run typecheck` 0.
+- `npm test` 0, com 1503/1503 e "Piso de cobertura: OK.":
+  - `src/lib/**`: 94,35% / 94,00% / 94,32%;
+  - `src/app/api/**`: 93,92% / 91,67% / 95,12%.
+- `npm run check:migrations` 0, com "Migration integrity PASS: 45 active file(s)".
+
+**Correção da iteração 1 (INFO-RF29-04).** O PyYAML com `python3 -I` é o 6.0.1, não o 6.0.3. As edições eram 17 que passam e 13 que reprovam, não 18 e 12. Nenhuma conclusão muda.
+
+**Não conferido.**
+- CI do PR e rebase sobre o `main`: o `main` mudou código em `web/src`, e o total do `npm test` vai mudar.
+- O Dependabot real.
+- D1 a D17, um por um.
+- CodeRabbit.
+
+### Iteração 1 (CONCERNS)
+
 Quinn (`@qa`), 2026-12-07, na cabeça `0ca2494` (base `f3546d8`). Gate: `docs/qa/gates/REL-FIX-029-guardrail-do-dependabot-recusa-forma-nao-reconhecida-no-corpo-do-grupo.yml`. **Veredito: CONCERNS.** O que a B-53 pede está cumprido; nada bloqueia. Fica um achado medium de antes da story, que o `@po` decide (COND-RF29-02).
 
-Tudo foi feito em cópias (`git archive`). O detector usado é o real, tirado do arquivo de teste, e os analisadores ficaram só nos scripts (`yaml` 2.9.0, PyYAML 6.0.3, Psych 5.1.2; nenhum é o Dependabot). Evidências em `/tmp/claude-0/s/414586641564/scratchpad/qa-b53/`.
+Tudo foi feito em cópias (`git archive`). O detector usado é o real, tirado do arquivo de teste, e os analisadores ficaram só nos scripts (`yaml` 2.9.0, PyYAML 6.0.1, que a iteração 1 dava como 6.0.3, INFO-RF29-04; Psych 5.1.2; nenhum é o Dependabot). Evidências em `/tmp/claude-0/s/414586641564/scratchpad/qa-b53/`.
 
 **Escopo e contagens (AC9, AC12, AC14).**
 - O diff tem só o teste e a story. No teste, saem 2 linhas, ambas autorizadas (AC2 e AC7).
@@ -1069,3 +1123,4 @@ Para o orquestrador, depois do gate da iteração 2 e do merge. Troque `<veredit
 | 2026-12-07 | 0.4 | Gate do `@qa`: CONCERNS (TEST-RF29-01 medium, de antes da story: item `/web` fora de `updates` aprovado; TEST-RF29-02 e DOC-RF29-01 low). 90/90 fontes letra a letra; 27 burlas reprovam em cópia; massa de 345.666 casos sem burla de captura; 74 mutantes (65 mortos, 6 equivalentes, 3 lacunas low); `npm test` 1500/1500, piso OK. Status não alterado | Quinn (`@qa`) |
 | 2026-12-07 | 0.5 | Decisão do `@po` sobre o gate (iteração 2). COND-RF29-02 pela saída (a): TEST-RF29-01 corrigido nesta story (o corpo de `updates` termina na próxima linha de coluna 0; QA-P1, QA-P1b e QA-P2 reproduzidos 10/10 hoje e reprovando em (i) no protótipo; 0 recusas no arquivo real e nas 17 edições que passam, mais 4 posições legítimas de chave de topo; massa do `@qa` sem diferença). TEST-RF29-02 corrigido (4 fontes). DOC-RF29-01: espaço no fim como ` `, cabeçalho e frase "abra uma story" agora; número da linha e motivo por linha na B-81. INFO-RF29-01 a 03 aceitos e declarados. ACs 16 a 22, mutantes MR-a a MR-m, tarefas I2-1 a I2-5, texto final para o plano (B-53 ajustada, B-81 no lugar da B-76 proposta, `resta` do fecho). Status: Ready for Review → Ready (iteração 2) | Pax (`@po`) |
 | 2026-12-07 | 0.6 | Iteração 2 implementada (TDD): vermelho `c128b93` (T1 a T4, Q14, Q15 e a mensagem falham), verde `ad1cede` (13/13; corte de `updates` na coluna 0, `\u0020` no fim, junção, mensagem, cabeçalho). Mutantes do AC21 mortos, MR-h equivalente; iteração 1 de novo: Y30f equivalente pela inserção do AC18 (Y30f2 morto). Prova em cópia 64/64; gate 0/0/0/0, `npm test` 1503/1503, Piso OK. Status: Ready → Ready for Review | Dex (`@dev`) |
+| 2026-12-07 | 0.7 | Gate do `@qa`, iteração 2: PASS. AC16 a AC22 conferidos com evidência própria; QA-P1, QA-P1b e QA-P2 e mais 16 variações novas reprovam no G1; 88 mutantes (79 mortos, 7 equivalentes, Y30d e Y30f voltaram: TEST-RF29-03, low, não bloqueante); massa de 195.666 casos sem burla; `npm test` 1503/1503, piso OK; yml sem diff contra `origin/main`. COND-RF29-02 cumprida; COND-RF29-01 (CI) aberta. Correção INFO-RF29-04. Status não alterado | Quinn (`@qa`) |

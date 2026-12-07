@@ -331,3 +331,25 @@ post_merge:
   closure: 'Bloco closure_rel_fix_017 colado no gate da REL-FIX-010 (TEST-RF10-01).'
   nota: 'PR #75 mesclado no sha conferido (a162d24).'
 
+closure_rel_fix_029:
+  data: '2026-12-07'
+  pr: '#93'
+  merge: 'e7370a4'
+  story: REL-FIX-029
+  item_do_plano: B-53
+  gate: 'docs/qa/gates/REL-FIX-029-guardrail-do-dependabot-recusa-forma-nao-reconhecida-no-corpo-do-grupo.yml (iteração 1 CONCERNS, iteração 2 PASS)'
+  fecha: >-
+    TEST-RF17-01. As formas A1 a A4 do corpo do grupo (comentário no fim de patterns e do item, escalar entre
+    aspas em várias linhas, corpo em fluxo de várias linhas) reprovam no G1, na asserção de recusadas, com a
+    linha e o conserto, e são fontes do teste. Também reprovam as outras 39 burlas da REL-FIX-029 (chave
+    repetida, quebras exóticas, groups e updates repetidos em outra grafia, segundo item /web, escalar aberto
+    fora de groups:, multi-ecosystem-group com aspas, continuação de escalar). O G1 agora só aceita o YAML mais
+    simples no arquivo inteiro, mais as formas fechadas do corpo do grupo do /web.
+  resta: >-
+    As formas A1 a A5 e A7 deste gate (adversarial.fora_do_escopo) estão fechadas; A5 e A7 reprovam pelo
+    caractere proibido e pela chave repetida. A13 (caixa do padrão) vai para a B-74. Na iteração 2 da
+    REL-FIX-029 fecharam também o item /web fora de updates (TEST-RF29-01), as lacunas de fonte (TEST-RF29-02)
+    e as partes 2 a 4 da DOC-RF29-01; o número da linha e o motivo por linha na mensagem vão para a B-81. O
+    resíduo da B-13 (PR individual do @playwright/test na próxima atualização real do Dependabot) segue na
+    B-13.
+  status_sugerido: 'TEST-RF17-01 closed'

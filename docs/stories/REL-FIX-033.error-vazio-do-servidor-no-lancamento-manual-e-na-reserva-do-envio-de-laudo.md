@@ -471,4 +471,34 @@ Total: 33 rodadas da lista da story (M1 a M25 com variantes) e 7 próprias. Vivo
 
 ## QA Results
 
-(vazio; preenchido pelo `@qa`)
+**Revisor:** Quinn (`@qa`), 2026-12-07, `local/b73` em `deeb1d5`, base `3293969`. Gate: `docs/qa/gates/REL-FIX-033-error-vazio-do-servidor-no-lancamento-manual-e-na-reserva-do-envio-de-laudo.yml`. Evidências fora da árvore, em `/tmp/claude-0/s/414586641564/scratchpad/qa-b73/` (cópias `git archive`, com `web/node_modules` por link; conferidas iguais à cabeça e à base no fim).
+
+**Veredito: CONCERNS, não bloqueante para o merge.** O comportamento está certo e provado; o que segura o PASS é uma lacuna da prova por fonte do AC6 (TEST-RF33-01, medium), sem nenhum caso no código de hoje.
+
+**O que o `@qa` fez, de forma independente:**
+
+- **Escopo:** 5 arquivos, igual à File List; nos componentes, só o `import` e a expressão (no manual, a mesma expressão em duas linhas: abre e fecha o parêntese); `result.error ?? 'Não foi possível salvar o lançamento manual.'` idêntica e com uma ocorrência; diff vazio em `client-mutation.ts`, `local-review.ts`, `ai-review-failure.ts`, `manual-entry-input.ts`, `TutorPetActions.tsx`, `web/src/app/api`, guardrails, `.github`, `supabase`; nenhum teste existente tocado; nenhum texto visível novo; nenhum caractere invisível ou de controle literal (por categoria Unicode e pela busca do AC12); os casos do teste, com os escapes resolvidos, são os do AC1, na mesma ordem.
+- **Comportamento no fonte real:** o trecho de cada componente foi extraído do fonte da base e da cabeça, sem tipos, e rodado com `fetch` falso e as funções reais (`requestJsonMutation`, `createIdempotentSubmitter`, `manualExamAmbiguousMessage`): 692 combinações (56 valores de `error`, HTTP 400, 404, 409, 422, 500 e 503, rede, corpo que não é JSON, 401, 200 com `ok: false`). 186 mudam, todas de alerta sumido (13) ou caixa em branco (173) para a reserva de cada envio; nenhuma piorou; nenhuma fica em branco depois, fora o L-B73-1 (invisíveis, iguais antes e depois); texto com conteúdo volta letra a letra, sem aparar; ramo ambíguo igual.
+- **Vermelho e verde:** `82f86d3` falha no `import` (módulo ausente); stub próprio do `@qa` sobre a base: 7 passam, 8 falham, todos por `''`; cabeça 15/15.
+- **Mutantes:** 60 (32 da story com variantes, 7 do `@dev`, 21 próprios): 49 mortos, 8 equivalentes provados (M17a, M17b, M18 e Q07 por varredura de todos os pontos de código, 1.315.038 entradas, 0 divergências; Q03, Q14, Q15, Q16 por leitura do fluxo), 3 vivos com achado.
+- **Ataque ao AC6:** 16 burlas; 9 acusadas (inclusive `submitter.submit` duas vezes, resultado cru noutra variável, chamada num ramo não usado, segundo `if` com `reserveBody?.error`); 3 cabem nos limites declarados (L-B73-2; L2 do guardrail); 4 passam sem declaração (TEST-RF33-01).
+- **AC10:** compara as três cópias por valor nas 41 entradas; M23a, M23b, M24a, M24b mortos.
+- **Gate local na raiz:** `npm run lint` 0, `npm run typecheck` 0, `npm test` 1680/1680 com "Piso de cobertura: OK." (`src/lib/**` 94,63/94,11/94,64; `src/app/api/**` 93,92/91,65/95,12), `server-error-text.ts` 100% de linhas, branches e funções; `npm run check:migrations` PASS (45 arquivos).
+
+**Desvios do `@dev`, julgados:** M14a morto só pelo AC6 é suficiente (o AC6 conta a constante e o texto exatamente uma vez); asserções a mais nos ACs 4, 6, 7 e 10 aceitas (a do AC7 prende os dois `console.error` antigos do `LaudoUploader`, falha fechada: INFO-RF33-01); M17a, M17b e M18 equivalentes, confirmados; M16 equivalente em comportamento e morto por texto, coerente com a D5.
+
+**Achados:**
+
+| Id | Severidade | Resumo |
+|---|---|---|
+| TEST-RF33-01 | medium | O AC6 não vê um segundo caminho cru até `LaudoUserError` escrito por desestruturação (`const { error } = reserveBody ?? {}`), `reserveBody!.error`, `reserveBody?.['error']` ou apelido do corpo; os quatro passam lint, typecheck e a suíte inteira, e com `error` `''` numa recusa 409 o alerta some. Nenhum caso hoje |
+| TEST-RF33-02 | low | O AC6 não prende a expressão ao `throw new LaudoUserError(`; trocar por `throw new Error(` passa e o texto do servidor vira a reserva (já era assim na base; risco 3 aceito) |
+| TEST-RF33-03 | low | Nenhuma entrada longa no AC1; cortar o texto em 300 caracteres passa (o maior texto de erro das rotas tem cerca de 150) |
+| INFO-RF33-01 | info | AC7 conta exatamente 2 `console.` no `LaudoUploader` |
+| INFO-RF33-02 | info | AC1 e AC10 usam 14 dos 25 brancos do `trim`; os que faltam são da mesma classe |
+
+**Condições:** COND-RF33-01 (CI do PR verde), COND-RF33-02 (rebase sobre o `main` atual, `dfdd7ca` ou posterior, e gate local refeito antes do PR), COND-RF33-03 (navegador com o dono, não bloqueante).
+
+**Não executado:** navegador e renderização dos componentes (o projeto não tem jsdom), CI, E2E, CodeRabbit (WSL), produção, `npm test` inteiro da base (só com o mutante Q12).
+
+**Textos para o plano:** no gate, em `closure_proposals` (`b_73_implementada`, `b_84`, `b_nn_prova_por_fonte`, `closure_rel_fix_033`). Status da story não alterado pelo `@qa`.

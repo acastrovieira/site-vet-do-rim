@@ -999,10 +999,14 @@ const USES_SOURCES: Array<[string, 'B' | 'FP' | 'C', 'passa' | 'morre', string[]
   // workflows reais. Conserto: apagar o passo comentado ou tirar a palavra do comentário.
   ['F23', 'FP', 'passa', [`      # - uses: ${X}`]],
   ['E9', 'FP', 'passa', [`      - uses: ${OK} # v4.3.0, uses ok`]],
+  // Reforço do @dev (iteração 2): a contagem não diferencia caixa (mutante vivo: contagem sem a flag i).
+  ['E9b', 'FP', 'passa', [`      - uses: ${OK} # v4.3.0, Uses ok`]],
   // Reforço do @dev: a palavra é inteira (`\buses\b`); `Reuses` não conta.
   ['W1', 'C', 'passa', ['      - name: Reuses the build cache', '        run: echo ok']],
   // Iteração 2: comentário de linha inteira sem a palavra continua aceito.
   ['C2', 'C', 'passa', ['      # comentário de linha inteira sem a palavra']],
+  // Reforço do @dev (iteração 2): a contagem é de palavra inteira; `reuses` no comentário de versão não conta.
+  ['C3', 'C', 'passa', [`      - uses: ${OK} # v4.3.0, reuses`]],
 ]
 
 test('REL-FIX-025 (AC5): o ci.yml real, sem acréscimo, não tem problema de uses', () => {

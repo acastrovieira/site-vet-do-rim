@@ -669,6 +669,12 @@ function evasions(): Array<[string, string, string]> {
     ['onStorageError por createElement', FREE_LAB_APP, mutate(app, 'onStorageError={handleStorageFailure}', "{...{}}\n          key={String(createElement('i', { onStorageError: (e: unknown) => setStorageError(String(e)) }))}")],
     ['onStorageError abreviado em objeto', FREE_LAB_APP, mutate(app, 'onStorageError={handleStorageFailure}', '{...{ onStorageError }}')],
     ['onStorageError como membro', 'src/components/ferramentas/lab-free/FreePatientList.tsx', mutate(list, 'onStorageError(error)', 'void ({} as { onStorageError?: unknown }).onStorageError')],
+    // Reforço contra mutantes vivos do @dev na iteração 2 (P2 a P6).
+    ['error.tsx com error?.digest (B1 só acesso direto)', NEXT_ERROR, mutate(err, 'Ref: {error.digest}', 'Ref: {error?.digest}')],
+    ['error.tsx com error.name em objeto fora de console', NEXT_ERROR, mutate(err, 'Ref: {error.digest}', 'Ref: {JSON.stringify({ t: error.name })}')],
+    ['error.tsx com [error] como 2º argumento de outra chamada', NEXT_ERROR, mutate(err, 'Ref: {error.digest}', 'Ref: {String(Array.of(0, [error]))}')],
+    ['getDerivedStateFromError como propriedade sem função literal', 'src/components/ui/Fronteira.tsx', boundary('  static getDerivedStateFromError = Fronteira.mapear\n  static mapear(error: unknown) { return { msg: String(error) } }')],
+    ["onStorageError como membro por chave literal", 'src/components/ferramentas/lab-free/FreePatientList.tsx', mutate(list, 'onStorageError(error)', "void ({} as Record<string, unknown>)['onStorageError']")],
   ]
 }
 

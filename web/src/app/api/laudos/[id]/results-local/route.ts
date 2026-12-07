@@ -145,7 +145,16 @@ export async function POST(request: Request, { params }: Params) {
     const { data: objects, error: storageError } = await service.storage
       .from('laudos')
       .list(folder, { limit: 2, search: 'original.pdf' })
-    if (storageError || !objects?.some((object) => object.name === 'original.pdf')) {
+    // REL-FIX-018 (B-39): falha da consulta ao storage é 503 antes de qualquer
+    // escrita, com log só do código; objeto ausente segue no 409 de sempre.
+    if (storageError) {
+      console.error('[POST /api/laudos/:id/results-local] storage check failed', { code: storageError.statusCode || 'UNKNOWN' })
+      return privateApiJson(
+        { ok: false, error: 'Não foi possível conferir o PDF do laudo agora. Nada foi salvo nesta tentativa: aguarde um instante e tente salvar de novo.', code: 'LOOKUP_FAILED' },
+        { status: 503 },
+      )
+    }
+    if (!objects?.some((object) => object.name === 'original.pdf')) {
       return privateApiJson(
         { ok: false, error: 'O PDF ainda nao foi confirmado no armazenamento', code: 'PDF_NOT_FOUND' },
         { status: 409 },

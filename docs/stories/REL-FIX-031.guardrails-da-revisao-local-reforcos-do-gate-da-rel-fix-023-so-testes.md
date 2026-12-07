@@ -1,6 +1,6 @@
 # REL-FIX-031 — Reforços do guardrail da revisão local, pendências low do gate da REL-FIX-023 (só testes)
 
-**Status:** Ready for Review (2026-12-07, implementada pelo `@dev`, aguardando o gate do `@qa`; GO 8/10 do `@po` e Draft do `@sm` no mesmo dia)
+**Status:** Ready (2026-12-07, iteração 2 decidida pelo `@po` depois do gate CONCERNS do `@qa`; antes: Ready for Review com a implementação do `@dev`, GO 8/10 do `@po` e Draft do `@sm` no mesmo dia)
 **Tipo:** só teste (SDC) · **Data:** 2026-12-07
 **Origem:** item **B-67** de `docs/plano-conclusao-2026-12.md:126`; achados `TEST-RF23-01` a `TEST-RF23-05` do gate `docs/qa/gates/REL-FIX-023-leitura-local-do-pdf-texto-fixo-para-erro-desconhecido-e-guardrail-reforcado.yml` (`issues:` em `:286-353`; mutantes vivos do `@qa` em `:202-217`; `closure_rel_fix_027` em `:479-495`), reduzidos pela `REL-FIX-027` (B-65; gate `docs/qa/gates/REL-FIX-027-revisao-da-leitura-por-ia-texto-fixo-para-queda-de-conexao-e-guardrail-dos-componentes.yml`).
 **Executor:** @dev · **Gate:** @qa · **Estimativa:** **0,2 d** (D6 do `@po`; o plano dizia 0,15 d). Baixa prioridade.
@@ -635,6 +635,7 @@ Todos derrubam o autoteste do AC correspondente (13/14 ou menos), menos um equiv
 | 2026-12-07 | 0.1 | Story criada (Draft) para a B-67, com a medição de 39 mutantes (13 do gate e 26 novos) em cópia de `246646c`, as cinco sobras em AC, amostras sintéticas, decisões D1 a D7 e texto proposto para o plano | `@sm` |
 | 2026-12-07 | 0.2 | Validada pelo `@po` (GO 8/10, Draft → Ready): tabela de mutantes conferida por execução (mais Q19b e o controle Q24lim); D1 a D10 decididas (D2 reduzida a `.catch(` em `extract()`, D3 não, D4 parcial, D8 caminho condicional com E9 e E10, E8 no Reforço 1); ACs 1, 2, 3, 8 e 11, mutantes, T2, T3, T7, tarefas, riscos 1, 3 e 8 e texto do plano reescritos; sem B-83 | `@po` |
 | 2026-12-07 | 0.3 | Implementada pelo `@dev` (Ready → Ready for Review): `bindingProblems`, `extractCatchProblems`, (k), (l) e (m) com o caminho da D8, `orderAndSizeProblems` e o teste de valor da D5; 29 mutantes do fonte mortos no teste sobre o fonte real, R11, R12 e R20 verdes na suíte inteira; amostras do `@dev` E11 a E15 e E6 contra mutantes vivos do verificador; gate de saída verde, `npm test` 1659/1659 | `@dev` |
+| 2026-12-07 | 0.4 | Decisão do `@po` sobre o gate CONCERNS: iteração 2 com AC14 a AC19 (TEST-RF31-01 a 04 e DOC-RF31-01; S02, S23, S24 e R13 conferidos em cópia; protótipo das checagens novas); B-86 não usada; colunas da B-67 conferidas; Status Ready | `@po` |
 
 ## QA Results
 
@@ -661,3 +662,132 @@ Todos derrubam o autoteste do AC correspondente (13/14 ou menos), menos um equiv
 **Mutantes do `@qa`:** fonte, 25 próprios: 13 mortos pela suíte, 3 só pelo `lint`/`typecheck`, 5 equivalentes, 4 vivos. Verificador: 22 do `@dev` refeitos (T1 a T7; 21 mortos, 2 deles por exceção, aceitável; 1 equivalente confirmado, `getFullStart()` no `(d)`), T6 confirmado (sem `'+++'` R24 vive, sem o travessão R25 vive, sem `'!!!'` nada volta), 18 próprios (7 mortos, 6 equivalentes ou redundantes, 5 vivos).
 
 **Condições:** COND-RF31-01 (CI do PR verde na cabeça mesclada) e COND-RF31-02 (rebase sobre o `main` `dfdd7ca` ou posterior e gate local refeito antes do PR). **Não executado:** CI, rebase, E2E e navegador, `check:predeploy`, build, 21 mutantes do verificador do `@dev`, Q17, Q18 e Q25, CodeRabbit (ver `not_executed` no gate).
+
+## Decisão do `@po` sobre o gate (iteração 2)
+
+**Decisão (2026-12-07, Pax): iteração 2 agora, só teste e story, antes do PR. A B-86 não é usada.** O gate (CONCERNS, iteração 1) confirma AC1 a AC13. Os seis achados acionáveis cabem numa iteração pequena: são checagens sobre nós que os verificadores já acham, mais amostras e um conserto no autoteste que esta própria story criou. Nada reabre o desenho das D1 a D10. Uma linha nova no plano, com story, validação e gate próprios, custaria mais que as cerca de 40 linhas de teste. Status volta para **Ready**.
+
+### Conferido por execução pelo `@po`
+
+Fiz uma cópia `git archive HEAD` de `cd6a0ad` fora da árvore, com `web/node_modules` por link, em Node 22.23.5. Evidências em `/tmp/claude-0/s/414586641564/scratchpad/po-b67-it2/` (`tools/muts.py`, `run3.out`, `run-full-s02.out`, `proto.ts`). Antes de cada mutação a cópia estava na base: `leitura-local-erros` 14/14 e `local-review-save-message` 7/7. O fonte foi restaurado depois de cada mutação e conferido por `diff -r` contra a árvore.
+
+- **S02** (sem o `setError(null)` do início de `extract()`): continua 14/14 na 023 e 16/16 na 027, e a suíte inteira dá **1659/1659**. Confirmado vivo.
+- **S23** (`aborted` com `&& controller.signal.aborted` a mais): a 023 fica 13/14 e cai só `REL-FIX-031 AC2`; a 027 fica 16/16. A saída TAP do arquivo tem **789 linhas**, contra 98 na base, por causa do despejo do `assert.equal`. Confirmado.
+- **S24** (`MAX_PDF_BYTES = 10 * 1024 * 1024 * 1`): a 023 fica 13/14 e cai só `REL-FIX-031 AC4`; a 027 fica 16/16. Confirmado.
+- **R13**: a 023 fica 13/14 (só o `AC2`, por "variante difere"), e a 027 fica 12/16, como a story espera.
+- **Protótipo das checagens novas** (um teste descartável acrescentado só à cópia e apagado depois; 15/15 no arquivo):
+  - No fonte real, `(p)`, `(q)`, o `onClick` do `(k)` e o `role` do `(l)` devolvem `[]`.
+  - Reprovam como esperado: S02 e S02b com `(p)`, S08 com `(k)`, S07 com `(l)` e S16 com `(q)`.
+  - A3c passa nas duas checagens novas.
+  - Com as amostras novas: E16 dá `(l)`, E17 dá `(k)`, OK3 dá `[]` e E9 do Reforço 1 dá `(n)`. Logo, os verificadores atuais já seguram essas formas; faltavam só as amostras.
+  - A comparação restrita ao nó deixa passar S24 com Q13 por cima e o `(e)` acusa o valor.
+
+### Decisão por achado
+
+| Achado | Decisão | Motivo |
+|---|---|---|
+| TEST-RF31-02 (medium, S02) | **Iteração 2 agora** (AC14) | É regressão que o usuário veria: o aviso de erro antigo fica acima de uma leitura bem-sucedida. Fechar custa uma checagem sobre o corpo de `extract()`, que o AC6 já localiza. A B-67 trata justamente da promessa da tela em erro, então o desenho fica igual. O código de hoje está certo e só falta o teste |
+| TEST-RF31-01 (low, `sameAsStory`) | **Iteração 2 agora** (AC16) | O defeito nasceu nesta story (desvio (a), `407dd70`). Mesclar como está deixaria um autoteste que reprova refatoração legítima (S23, S24) e despeja cerca de 790 linhas. Na prática isso recria a regra sobre o texto de `aborted` que a D2 tirou. O conserto é pequeno e local: comparar só quando o nó trocado é o próprio trecho da story, com mensagem curta. Não aceito como risco declarado |
+| TEST-RF31-03 (low: S08, S07, S16) | **Iteração 2 agora** (AC14 para o S16; AC15 para o S08 e o S07) | As três quebram partes da promessa da tela: "tente de novo" que não faz nada, alerta que o leitor de tela não anuncia, cancelamento sem aviso. Cada uma é uma checagem de uma ou duas condições sobre um nó já achado (o botão, o alerta, o ramo do PDF). Protótipo conferido |
+| TEST-RF31-04 (low: V02, V05, V06, V09) | **Iteração 2 agora** (AC17) | Só amostras, sem mudar verificador. Os verificadores de hoje já acusam as quatro formas (protótipo), mas nada prende isso. A V09 é falso positivo em espera: `(10 * 1024) * 1024`, que a story promete aceitar |
+| DOC-RF31-01 (low) | **Iteração 2 agora** (AC17) | Ajuste de uma mensagem criada nesta story. A refatoração S14 continua reprovada (risco 1), mas a mensagem passa a dizer o conserto em vez de se contradizer |
+| INFO-RF31-01 | **Nenhuma ação** | S14 e S19 estão dentro dos riscos 1 e 2 aceitos; os autotestes antigos por âncora não são editados (AC8) |
+| INFO-RF31-02 | **Nenhuma ação** | Já declarado na D9 |
+
+### Critérios de Aceitação da iteração 2
+
+Regras comuns:
+- Tudo é só teste e story; `web/src` fica sem diff.
+- `guardrails-sem-import.test.ts` e `erros-nos-componentes.test.ts` continuam verdes sem edição.
+- AC1 a AC13 continuam valendo, inclusive a lista do AC11.
+- Mensagens novas no formato do AC7, com no máximo 300 caracteres.
+- Nenhum teste anterior a `f93fd62` é editado.
+- Nas linhas criadas por esta story (`f93fd62..42973cd`), só mudam as que o AC16 e o AC17 citam; o resto é acréscimo.
+- Testes novos têm nome que começa por `REL-FIX-031 ACn`.
+
+14. **AC14 (TEST-RF31-02 e o S16 da TEST-RF31-03):** a função nova `extractStateProblems(source)` é chamada no fim de `extractProblems`, antes do `return problems`. Ela acha a única `extract()` por `functionsNamed`; se não achar, devolve `(0)`.
+    - **Tag `(p)`:** entre as instruções diretas do corpo de `extract()` antes do `TryStatement`, tem de haver **exatamente uma** `ExpressionStatement` cujo texto, por `flat`, é `setError(null)`. Se não houver `try` no corpo, é falha fechada `(p)`.
+    - **Tag `(q)`:** a chamada `setError(message)` em `extract()` é única, é instrução direta (`ExpressionStatement`) e está no bloco `else` do `if (photoImage)` do `catch`. Não pode estar sob `if`, ternário nem `&&`.
+    - **Amostras:** A5 é a A2 com a linha `  setError(null)\n` inserida logo depois de `async function extract() {\n`. Resultados:
+      - A5 devolve `[]`.
+      - E1 (a própria A2, sem a linha) devolve `(p)`.
+      - E2 (A5 com `      setError(message)\n` trocado por `      if (!cancelled) setError(message)\n`) devolve `(q)`.
+      - E3 (A5 com `async function extract() {` trocado por `async function extrair() {`) devolve `(0)`.
+      - OK1 (A5 com `      setPhase(cancelled ? 'idle' : 'error')\n      setError(message)\n` trocado por `      setError(message)\n      setPhase(cancelled ? 'idle' : 'error')\n`, a forma do S01) devolve `[]`.
+    - **Fonte real:** passa sem edição.
+    - **Fonte real alterado por `mutate()`:** S02 (`    setPhase('extracting')\n    setError(null)\n    setConfirmed(false)\n` vira `    setPhase('extracting')\n    setConfirmed(false)\n`) dá `(p)`, e S16 (`        setError(message)\n` vira `        if (!cancelled) setError(message)\n`) dá `(q)`.
+    - **Teste novo:** `REL-FIX-031 AC14 (TEST-RF31-02)`.
+15. **AC15 (S08 e S07 da TEST-RF31-03):** dois acréscimos em `promiseGuardProblems`.
+    - **No `(k)`:** o botão de extração tem exatamente um atributo `onClick`, e dentro dele há exatamente uma chamada ao identificador `extract`, como em `onClick={() => void extract()}`.
+    - **No `(l)`:** entre o `<p>{error}</p>` e a condição do alerta há um `JsxElement` com o atributo `role="alert"` (literal de texto).
+    - **Amostras sobre A3c:**
+      - E19: `onClick={() => void extract()}` vira `onClick={() => void cancelar()}` e dá `(k)`.
+      - E20: `<div role="alert">` vira `<div>` e dá `(l)`.
+      - OK4: `onClick={() => void extract()}` vira `onClick={() => { void extract() }}` e dá `[]`.
+    - **Fonte real alterado:**
+      - S08: `          onClick={() => void extract()}\n` vira `          onClick={cancelExtraction}\n` e dá `(k)`.
+      - S07: ` dark:text-amber-200" role="alert">` vira ` dark:text-amber-200">` e dá `(l)`.
+    - **Teste novo:** `REL-FIX-031 AC15 (TEST-RF31-03)`.
+    - **Limite:** a indireção (`onClick={tentarDeNovo}` com `tentarDeNovo` chamando `extract()`) reprova e fica no risco 1, com a mensagem dizendo o conserto. Já a indireção que esconde o botão segue no risco 8.
+16. **AC16 (TEST-RF31-01; muda linhas desta story, criadas em `407dd70`):**
+    - **(a) `sameAsStory`** passa a receber o nó trocado e o texto original dele. Só compara com o `mutate()` da story quando **o texto do nó (`getText()`) é exatamente o trecho original da story** e o trecho de contexto existe no fonte. Os três trechos originais são:
+      - `extractLocalDraftFromPdf(file, options)` em `withPdfCall`;
+      - `reason instanceof DOMException && reason.name === 'AbortError'` em `withAborted`;
+      - `10 * 1024 * 1024` em `withMaxPdfBytes`.
+      A comparação usa `assert.ok(variante === esperado, mensagem)`, com mensagem curta (rótulo, "variante difere do mutate() da story" e o trecho original). Não pode haver `assert.equal` entre fontes inteiras.
+    - **(b) `withPdfCall`:** depois de subir da chamada até o operando, afirma que o pai do operando é um `AwaitExpression`. A mensagem é curta: `<rótulo>: a chamada do PDF não está sob await em extract(); ajuste este autoteste`. Isso impede que ele troque o corpo de `extract()`.
+    - **Sobre o fonte real de hoje**, a conferência continua viva: o mutante de verificador V13 (`replaceNode` cortando a partir de `getFullStart()`) ainda derruba os autotestes AC2 e AC4.
+    - **Com S23, S24 ou R13 aplicados ao fonte**, os autotestes AC2 e AC4 passam: `leitura-local-erros` fica todo verde em S23 e S24, e R13 cai só na 027.
+    - **Com S03b** (`await` removido sem cast), o autoteste AC2 cai com a mensagem do (b) e a saída TAP do arquivo não passa de 200 linhas.
+17. **AC17 (TEST-RF31-04 e DOC-RF31-01):** amostras acrescentadas aos arrays dos testes `REL-FIX-031 AC1`, `AC3` e `AC4` (só acréscimo) ou a um teste novo.
+    - **E9 do Reforço 1:** A1 com `\n    const montar = function localSaveResponseMessage(corpo: unknown) { return String(corpo) }\n    void montar` inserido depois de `  async function salvar() {` dá `(n)` citando `localSaveResponseMessage`. Segura a V02.
+    - **E16 do Reforço 3:** em A3c, o bloco do alerta fica entre `      {phase === 'error' ? null : (<>\n` e `      </>)}\n` e dá `(l)`. Segura a V06.
+    - **E17 do Reforço 3:** em A3c, o bloco do botão fica entre `      {oculto || (<>\n` e `      </>)}\n` e dá `(k)`. Segura a V05.
+    - **OK3 do Reforço 4:** em A4, `10 * 1024 * 1024` vira `(10 * 1024) * 1024` e dá `[]`. Segura a V09.
+    - **E18 do Reforço 3 (DOC-RF31-01):** em A3c, `      {error && (` vira `      {error ? (` e o `      )}` que fecha o alerta vira `      ) : null}`. O resultado é `(l)` com uma mensagem que cita o operador achado (`?:`) e a forma esperada `error && (`, e que não contém `esperada error,` sem o `&& (`. Para isso muda a linha da mensagem do `(l)` em `promiseGuardProblems` ("condição do alerta é …, esperada error"): a mensagem passa a dizer o operador da condição achada (`&&`, `||`, `??` ou `?:`) e o esperado `error && (`.
+18. **AC18 (mutantes e refatorações, medidos em cópia `git archive HEAD`, um por vez):**
+    - **Têm de cair**, cada um com a tag afirmada no teste novo **e** com vermelho num teste sobre o fonte real:
+      - S02, S02b (o `setError(null)` movido para depois de `setDraft(extracted)`) e S16, no `REL-FIX-023 AC6`;
+      - S07 e S08, no `REL-FIX-023 AC6 (h)`.
+    - **Mutantes do verificador que têm de cair:** V02, V05, V06 e V09 (pelas amostras do AC17); V13 (AC16); e um mutante de verificador por checagem nova:
+      - `extractStateProblems` devolvendo sempre `[]`;
+      - `(p)` aceitando `setError(null)` depois do `try`;
+      - `(q)` sem exigir instrução direta;
+      - `(k)` sem a checagem do `onClick`;
+      - `(l)` sem a checagem do `role`.
+    - **Têm de passar** (suíte inteira verde): S01, S23, S24, R11, R12, R20 e OK4. R13 fica vermelho só em `erros-nos-componentes.test.ts`.
+    - **Os 29 do AC11 continuam mortos** como antes.
+    - **Registro:** o Dev Agent Record traz `pass/tests` e o nome do teste que falhou em cada um.
+19. **AC19 (gate de saída e contagens):**
+    - `leitura-local-erros.test.ts` vai de 14 para **pelo menos 16** testes; `local-review-save-message.test.ts` fica em 7.
+    - Suíte inteira: **+2** sobre a base em que a branch estiver (1659 em `cd6a0ad`; se houver rebase, a diferença vale).
+    - `git diff -U0 cd6a0ad..HEAD -- web/tests` mostra linhas `-` só nas linhas do AC16 e do AC17 (`sameAsStory`, `withPdfCall`, `withAborted`, `withMaxPdfBytes` e a mensagem do `(l)`), e o Dev Agent Record lista cada uma.
+    - `npm run lint`, `npm run typecheck` e `npm test` verdes da raiz, com "Piso de cobertura: OK.".
+    - Comando do AC10 sem achado; `git status --porcelain` limpo.
+
+### Tarefas da iteração 2
+
+- [ ] Cópia `git archive HEAD` fora da árvore; confirmar a base (14/14, 7/7, suíte 1659/1659) e S02, S23, S24 e R13 como no registro acima.
+- [ ] **Vermelho:** escrever os testes `REL-FIX-031 AC14` e `AC15`, mais as amostras do AC17, com `extractStateProblems` devolvendo `[]` e sem as checagens novas do `(k)` e do `(l)`; ver vermelho nas amostras erradas e nos mutantes S02, S16, S07 e S08.
+- [ ] Implementar `extractStateProblems` (ligada no fim de `extractProblems`) e os acréscimos do `(k)` e do `(l)`; ver verde no fonte real e nas amostras certas (A5, OK1, OK4, A3c).
+- [ ] AC16: restringir `sameAsStory` ao nó e afirmar o `await` em `withPdfCall`; medir S23, S24, R13, S03b e V13.
+- [ ] AC17: amostras E9, E16, E17, E18 e OK3 e a mensagem do `(l)`; medir V02, V05, V06 e V09.
+- [ ] AC18 inteiro em cópia (inclusive os 29 do AC11 e os mutantes de verificador das checagens novas); AC19 da raiz.
+- [ ] Atualizar o Dev Agent Record (desvios, se houver) e a File List; Status **Ready for Review**.
+
+### Estimativa
+
+**0,1 d** para a iteração 2. O total da B-67 fica 0,2 d mais 0,1 d.
+
+### B-86
+
+**Não é usada.** Todo achado acionável entra na iteração 2, e os dois `INFO` não pedem ação. A proposta `closure_proposals.b_nn` do gate fica superada. O `@qa` reescreve, no gate da iteração 2, o `closure_rel_fix_031` (o `residual` deixa de apontar para linha nova) e a `b_67_implementada`.
+
+### Colunas da linha B-67 (`closure_proposals.b_67_implementada`)
+
+Valem as colunas **do plano atual**, como nas linhas implementadas B-69 e B-72, que mantiveram responsáveis, dependência e critério do plano (conferido em `dfdd7ca`). A exceção é a estimativa, que mudou por decisão do `@po` (D6 e esta iteração), no mesmo formato da B-65:
+
+- **Responsáveis:** `` `@dev` `@qa` ``. O plano diz isso; o `` `@sm` `@po` `@dev` `@qa` `` da proposta da story não vale.
+- **Dependência:** `B-60; B-65`. É igual no plano e na proposta.
+- **Estimativa:** `0,2 d (mais 0,1 d da iteração 2)`. O 0,15 d do plano e o 0,2 d da proposta ficam superados.
+- **Critério de pronto:** vale o texto do plano (sexta coluna da linha B-67 em `docs/plano-conclusao-2026-12.md:126`), sem o "contagens só crescem" que a proposta da story acrescentou.

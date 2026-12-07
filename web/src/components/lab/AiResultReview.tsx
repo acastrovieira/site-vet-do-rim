@@ -11,6 +11,11 @@ import {
   buildAiReviewRequestBody,
   checkAiReviewDraft,
 } from '@/lib/lab/ai-review'
+import {
+  AiReviewResponseError,
+  aiReviewFailureMessage,
+  aiReviewResponseMessage,
+} from '@/lib/lab/ai-review-failure'
 import { ReviewItemCard, ReviewMetadataFields } from './ReviewFields'
 
 interface Props {
@@ -69,12 +74,12 @@ export function AiResultReview({ laudoId, result, disabled = false, onConfirmed,
       })
       const body = await response.json().catch(() => null) as ConfirmBody
       if (!response.ok || !body?.ok) {
-        throw new Error(body?.error ?? 'Não foi possível confirmar a revisão. Tente novamente.')
+        throw new AiReviewResponseError(aiReviewResponseMessage('confirm', body))
       }
       onConfirmed(body.data ?? null)
     } catch (reason) {
       setPhase('review')
-      setError(reason instanceof Error ? reason.message : 'Não foi possível confirmar a revisão. Tente novamente.')
+      setError(aiReviewFailureMessage('confirm', reason))
     } finally {
       inFlightRef.current = false
     }
@@ -98,12 +103,12 @@ export function AiResultReview({ laudoId, result, disabled = false, onConfirmed,
       })
       const body = await response.json().catch(() => null) as { ok?: boolean; error?: string } | null
       if (!response.ok || !body?.ok) {
-        throw new Error(body?.error ?? 'Não foi possível descartar a leitura. Tente novamente.')
+        throw new AiReviewResponseError(aiReviewResponseMessage('reject', body))
       }
       onRejected()
     } catch (reason) {
       setPhase('review')
-      setError(reason instanceof Error ? reason.message : 'Não foi possível descartar a leitura. Tente novamente.')
+      setError(aiReviewFailureMessage('reject', reason))
     } finally {
       inFlightRef.current = false
     }
@@ -128,9 +133,17 @@ export function AiResultReview({ laudoId, result, disabled = false, onConfirmed,
       </div>
 
       {items.length === 0 ? (
-        <p className="rounded-xl border border-amber-200 bg-white p-3 text-xs text-amber-900 dark:border-amber-500/20 dark:bg-white/5 dark:text-amber-200">
-          A IA não encontrou valores numéricos neste laudo. Use a extração gratuita ou o lançamento manual.
-        </p>
+        <>
+          <p className="rounded-xl border border-amber-200 bg-white p-3 text-xs text-amber-900 dark:border-amber-500/20 dark:bg-white/5 dark:text-amber-200">
+            A IA não encontrou valores numéricos neste laudo. Use a extração gratuita ou o lançamento manual.
+          </p>
+          {error && (
+            <div role="alert" className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-800 dark:border-red-500/20 dark:bg-red-500/10 dark:text-red-200">
+              <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+              <p>{error}</p>
+            </div>
+          )}
+        </>
       ) : (
         <>
           <ReviewMetadataFields

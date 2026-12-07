@@ -587,3 +587,65 @@ test('REL-FIX-029 reforço: cada faixa de caractere proibido, linha repetida, re
   ]
   checkShapeSources('reforço', sources)
 })
+
+// Iteração 2 da REL-FIX-029 (AC16 a AC18): fontes da story, texto exato; caracteres especiais só como escape.
+function shapeSourcesIteration2() {
+  const DT = '        dependency-type: development\n'
+  const EX = '        exclude-patterns:\n          - "@playwright/test"\n'
+  const GOOD = '      dev:\n' + DT + '        update-types:\n          - minor\n          - patch\n' + EX
+  const sample = (g: string) => ['version: 2', 'updates:', '  - package-ecosystem: npm', '    directory: /web', '    groups:', g].join('\n')
+  // AC16: [id, texto, webItems esperado, unrecognized esperado (lista exata)].
+  const outsideUpdates: [id: string, text: string, webItems: number, unrecognized: string[]][] = [
+    ['T1', 'version: 2\nupdates:\n  - package-ecosystem: docker\n    directory: /\nx:\n  - package-ecosystem: npm\n    directory: /web\n    groups:\n' + GOOD, 0, []],
+    ['T2', 'version: 2\nupdates:\nx:\n  - package-ecosystem: npm\n    directory: /web\n    groups:\n' + GOOD, 0, []],
+    ['T3', 'version: 2\nupdates:\n  - package-ecosystem: docker\n    directory: /\nregistries:\n  - package-ecosystem: npm\n    directory: /web\n    groups:\n' + GOOD, 0, []],
+    ['T4', 'version: 2\nupdates:\n  - package-ecosystem: npm\n    groups:\n' + GOOD + 'x:\n  r:\n    directory: /web\n', 0, []],
+    ['T5', 'version: 2\nupdates:\n  - package-ecosystem: docker\n    directory: /\n\n# c\n  - package-ecosystem: npm\n    directory: /web\n    groups:\n' + GOOD, 1, []],
+    ['T6', sample(GOOD) + 'registries:\n  npm-github:\n    type: npm-registry\n    url: "https://npm.pkg.github.com"\n', 1, []],
+    [
+      'T7',
+      'version: 2\nregistries:\n  npm-github:\n    type: npm-registry\n    url: "https://npm.pkg.github.com"\nupdates:\n  - package-ecosystem: npm\n    directory: /web\n    groups:\n' + GOOD,
+      1,
+      [],
+    ],
+  ]
+  // AC17 e AC18: fontes de forma (mesmo formato de checkShapeSources) e o controle K15.
+  const shapes: ShapeSource[] = [
+    ['B-QA10', sample(GOOD + '    labels:\n' + '      - "a"\n'.repeat(60) + '    open-pull-requests-limit: 5 # max\n'), ['open-pull-requests-limit: 5 # max']],
+    ['B-QA24', sample(GOOD + '  - groups:\n    groups:\n      all:\n        patterns: ["*"]\n    package-ecosystem: npm\n    directory: /z\n'), ['groups:']],
+    ['Q8b', 'version: 2\nupdates:\n  - package-ecosystem: docker\n    directory: /web\n  - package-ecosystem: npm\n    directory: /web\n    groups:\n' + GOOD, ['directory: /web']],
+    ['Q13', sample(GOOD) + 'registries:\n  npm-github:\n    type: npm-registry\n    url: https://npm.pkg.github.com\n', ['url: https://npm.pkg.github.com']],
+    ['Q14', sample(GOOD + '    open-pull-requests-limit: 5\u0020\n'), ['open-pull-requests-limit: 5\\u0020']],
+    ['Q15', sample(GOOD + '      dev all:\u0020\n'), ['dev all:\\u0020']],
+  ]
+  const controls: ControlSource[] = [['K15', 'version: 2\nupdates:\n  - package-ecosystem: npm\n    directory: "/web"\n    groups:\n' + GOOD, []]]
+  return { outsideUpdates, shapes, controls }
+}
+
+test('REL-FIX-029 AC16: o corpo de updates termina na próxima linha de coluna 0 (item /web fora de updates não conta)', () => {
+  const { outsideUpdates } = shapeSourcesIteration2()
+  const results = outsideUpdates.map(([id, text]) => {
+    const { webItems, unrecognized } = analyze(text)
+    return { id, webItems: webItems.length, unrecognized }
+  })
+  const expected = outsideUpdates.map(([id, , webItems, unrecognized]) => ({ id, webItems, unrecognized }))
+  assert.deepEqual(results, expected, 'AC16: webItems e linhas recusadas (fontes T1 a T7 da REL-FIX-029, iteração 2)')
+})
+
+test('REL-FIX-029 AC17, AC18: fontes de reforço, espaço no fim como \\u0020 e o controle K15', () => {
+  const { shapes, controls } = shapeSourcesIteration2()
+  checkShapeSources('iteração 2', shapes)
+  const results = controls.map(([id, text]) => {
+    const { capturing, unrecognized } = analyze(text)
+    return { id, unrecognized, capturing }
+  })
+  const expected = controls.map(([id, , capturing]) => ({ id, unrecognized: [] as string[], capturing }))
+  assert.deepEqual(results, expected, 'controle K15 da REL-FIX-029 (iteração 2)')
+})
+
+test('REL-FIX-029 AC18: a mensagem diz que vale para o arquivo inteiro, mostra o espaço no fim e manda abrir story', () => {
+  const message = unrecognizedShapeMessage(['x'])
+  const pieces = ['linha fora da forma simples do arquivo inteiro', '\\u0020 e reprova', 'abra uma story que amplie a gramática']
+  const missing = pieces.filter((piece) => !message.includes(piece))
+  assert.deepEqual(missing, [], `a mensagem da recusa tem de trazer cada peça (REL-FIX-029 AC18): ${message}`)
+})

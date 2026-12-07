@@ -312,3 +312,17 @@ post_merge:
     PR #70 mesclado no sha conferido (271a524). INFO-LF9-01 a INFO-LF9-04 ficam registrados como o @qa escreveu,
     sem ação. Selo de status e rótulo único de espécie viraram as linhas B-46 e B-47 do plano.
 
+closure_lab_fix_014:
+  data: '2026-12-07'
+  aplicado_por: 'orquestrador (@devops), depois do merge do PR #83 (d43fe5d), com o texto de closure_proposals do gate da LAB-FIX-014 (escrito pelo @qa)'
+  item: 'selo de status da lista de pacientes (post_merge.nota; linha B-46 do plano)'
+  how: >-
+    O selo da lista passou a mostrar o rótulo de um mapa único (web/src/lib/lab/status-paciente.ts), sem
+    capitalize: "Em tratamento" e "Óbito" no lugar de "Em_tratamento" e "Obito". As fichas do paciente e do tutor e
+    o formulário de cadastro usam o mesmo módulo; nenhuma cor mudou. Gate
+    docs/qa/gates/LAB-FIX-014-selo-de-status-do-paciente-com-rotulo-compartilhado.yml (PASS); PR #83, merge d43fe5d,
+    CI do PR run 47736292819.
+  residual: >-
+    Rótulo único de espécie (B-47, segue aberta); cor do selo diferente entre lista e fichas e o texto "Alta"
+    (perguntas ao dono); TEST-LF14-01 a TEST-LF14-03 (low). Tela não conferida em navegador (A-09).
+

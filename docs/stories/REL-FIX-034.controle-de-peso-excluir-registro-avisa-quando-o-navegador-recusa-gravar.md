@@ -1,6 +1,6 @@
 # REL-FIX-034 — Controle de peso: excluir um registro avisa quando o navegador recusa gravar (B-75)
 
-**Status:** Ready (2026-12-07; GO 9/10 do `@po`; era Draft)
+**Status:** Ready for Review (2026-12-07; implementada pelo `@dev`, aguardando gate do `@qa`; era Ready, GO 9/10 do `@po`)
 **Tipo:** correção de comportamento pequena na ferramenta pública `/ferramentas/controle-de-peso` (SDC); muda código de aplicação (um acréscimo em `web/src/lib/peso-controller.ts` e o `handleDeletar` do componente) · **Data:** 2026-12-07
 **Origem:** item **B-75** de `docs/plano-conclusao-2026-12.md:133`, achado do `@po` na validação da `REL-FIX-027` (`docs/stories/REL-FIX-027.revisao-da-leitura-por-ia-texto-fixo-para-queda-de-conexao-e-guardrail-dos-componentes.md`, linhas "B-75 (nova, achado do `@po`)" e "Linha nova B-75"; gate `docs/qa/gates/REL-FIX-027-revisao-da-leitura-por-ia-texto-fixo-para-queda-de-conexao-e-guardrail-dos-componentes.yml`).
 **Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** o plano diz 0,1 d; **0,15 d** (D5 do `@po`, que confirma a proposta do `@sm`: a função nova em `src/lib` e o teste estrutural do componente somam um arquivo de teste a mais do que o plano previa).
@@ -126,13 +126,13 @@ Recomendação: **fica aberta** (o `return` acontece antes de `setConfirmDeletar
 
 ## Tarefas
 
-1. [ ] `@dev`: ler `web/AGENTS.md` e confirmar que nada do Next muda aqui (só `'use client'` e `useState` já usados).
-2. [ ] Teste primeiro (vermelho): arquivo novo `web/tests/unit/peso-controller-exclusao.test.ts` com o dublê de `localStorage` (copiar o padrão de `peso-controller-erros.test.ts:19-52` para dentro do arquivo novo; não editar o existente): AC1 a AC4.
-3. [ ] Teste primeiro (vermelho): arquivo novo `web/tests/unit/controle-peso-exclusao-componente.test.ts` com a leitura por AST do `handleDeletar` (AC5, M9 a M13) e a varredura de invisíveis (AC10). Mostrar o vermelho contra `e7370a4` (AC11).
-4. [ ] Acrescentar `avisoDeFalhaDoHistorico` e `deletarPesoComAviso` ao fim da seção "API Pública" de `peso-controller.ts`, sem tocar linha existente.
-5. [ ] Trocar `deletarPeso` por `deletarPesoComAviso` no import e em `handleDeletar` (`ControlePesoTool.tsx:7`, `:266-270`); nada mais no componente.
-6. [ ] Rodar `erros-nos-componentes.test.ts` (AC6), `lint`, `typecheck`, `npm test` e conferir "Piso de cobertura: OK." e `git diff` restrito (AC7).
-7. [ ] Marcar os checkboxes e preencher a File List real. O `@qa` mata M1 a M18 em cópia fora da árvore e fecha o gate.
+1. [x] `@dev`: ler `web/AGENTS.md` e confirmar que nada do Next muda aqui (só `'use client'` e `useState` já usados).
+2. [x] Teste primeiro (vermelho): arquivo novo `web/tests/unit/peso-controller-exclusao.test.ts` com o dublê de `localStorage` (copiar o padrão de `peso-controller-erros.test.ts:19-52` para dentro do arquivo novo; não editar o existente): AC1 a AC4.
+3. [x] Teste primeiro (vermelho): arquivo novo `web/tests/unit/controle-peso-exclusao-componente.test.ts` com a leitura por AST do `handleDeletar` (AC5, M9 a M13) e a varredura de invisíveis (AC10). Mostrar o vermelho contra `e7370a4` (AC11).
+4. [x] Acrescentar `avisoDeFalhaDoHistorico` e `deletarPesoComAviso` ao fim da seção "API Pública" de `peso-controller.ts`, sem tocar linha existente.
+5. [x] Trocar `deletarPeso` por `deletarPesoComAviso` no import e em `handleDeletar` (`ControlePesoTool.tsx:7`, `:266-270`); nada mais no componente.
+6. [x] Rodar `erros-nos-componentes.test.ts` (AC6), `lint`, `typecheck`, `npm test` e conferir "Piso de cobertura: OK." e `git diff` restrito (AC7).
+7. [x] Marcar os checkboxes e preencher a File List real. O `@qa` mata M1 a M18 em cópia fora da árvore e fecha o gate.
 
 ## Riscos
 
@@ -240,9 +240,112 @@ Sem diff esperado: `web/tests/unit/guardrails/erros-nos-componentes.test.ts`, `w
 
 **Gate que recebe o bloco de fechamento:** `docs/qa/gates/REL-FIX-027-revisao-da-leitura-por-ia-texto-fixo-para-queda-de-conexao-e-guardrail-dos-componentes.yml` (o da `REL-FIX-027`, de onde o item nasceu); a `REL-FIX-034` tem gate próprio do `@qa` (`docs/qa/gates/REL-FIX-034-*.yml`) e o fechamento do B-75 é registrado nos dois.
 
+## Dev Agent Record (`@dev`, Dex, 2026-12-07, `local/b75`, base `e7370a4`)
+
+**Modo:** YOLO. Desenho D1 (A) e D2 do `@po`, sem desvio de escopo. `web/AGENTS.md` lido: nada do Next muda (o componente já é `'use client'` e só usa `useState`).
+
+### Commits
+
+| Hash | Mensagem |
+|---|---|
+| `75d8b1f` | `test(peso): exclusão de registro avisa quando a gravação falha [B-75]` (vermelho) |
+| `abbfadd` | `fix(peso): excluir registro avisa quando o navegador recusa gravar [B-75]` (verde) |
+| `4a3b0c7` | `test(peso): reforço contra mutante vivo P9, exclusão sem window [B-75]` |
+| (este) | `docs(story): REL-FIX-034 implementada, aguardando gate do @qa [B-75]` |
+
+### Contagens (executadas nesta árvore)
+
+| | Antes (`6b82d66`) | Depois (`4a3b0c7`) |
+|---|---|---|
+| `npm test`: arquivos | 110 | 112 |
+| `npm test`: testes | 1665/1665 | 1678/1678 (+13: 8 em `peso-controller-exclusao`, 5 em `controle-peso-exclusao-componente`) |
+| Cobertura `src/lib/**` (linhas / branches / funções) | 94.62% / 94.07% / 94.62% | 94.67% / 94.11% / 94.78% (pisos 93 / 92 / 92) |
+| Cobertura `src/app/api/**` | 93.92% / 91.65% / 95.12% | igual (pisos 91 / 84 / 94) |
+| "Piso de cobertura: OK." | sim | sim |
+| `peso-controller.ts` (linhas / branches / funções) | 89.88% / 85.00% / 77.78% | 92.93% / 90.20% / 85.71% |
+| Testes que leem o componente ou o módulo | 79/79 (`clinical-homologation-gates` 4, `production-safety` 26, `guardrails/erros-nos-componentes` 16, `guardrails/field-e-graficos` 8, `iter005-contraste-ferramentas` 8, `peso-controller-erros` 6, `iter005-contraste-texto` 11) | os mesmos 79/79, mais os 13 novos |
+
+As duas funções novas: 100% de linhas, branches e funções no `lcov` (`avisoDeFalhaDoHistorico` 10 chamadas, `deletarPesoComAviso` 8; os 5 `BRDA` das linhas 264-280 com contagem maior que zero). As linhas sem cobertura do módulo (`limparHistorico`, `downloadCSV`, `contarRegistros` e o `typeof window` de `lerStorage`) já estavam assim antes.
+
+### Vermelho e verde (AC11)
+
+- **Vermelho** (`75d8b1f`, código da base): 12 testes, **10 falham** (os 7 de AC1 a AC4, porque as funções não existem; os 2 de AC5 e o de AC6 estrutural) e **2 passam** (AC8 e AC10, caracterização do que já é verdade na base).
+- **Verde** (`abbfadd`): 12/12; com o reforço (`4a3b0c7`), 13/13.
+
+### Mutantes (um por vez, script fora da árvore; arquivo restaurado com `git checkout --` depois de cada um; árvore limpa no fim)
+
+Testes rodados para cada mutante: os 2 novos, `guardrails/erros-nos-componentes`, `peso-controller-erros` e `clinical-homologation-gates`.
+
+| # | Mutante aplicado | Resultado | Morto por |
+|---|---|---|---|
+| M1 | `deletarPesoComAviso` sem `try/catch` | morto | AC1/AC2, AC4 (falha seguida de sucesso), AC6 estrutural |
+| M2 | `error instanceof Error ? error.message` | morto | AC3 (reserva), AC6 estrutural |
+| M3 | reserva trocada por outro texto; e por `''` (dois mutantes) | mortos | AC3 |
+| M4 | `disponível` → `disponivel` no texto de gravação | morto | AC1/AC2, AC4; `peso-controller-erros` |
+| M5 | `removeItem` do histórico no `catch` | morto | AC1/AC2, AC4 |
+| M6 | `removido: true` no ramo de falha | morto | AC1/AC2, AC4 |
+| M7 | aviso não nulo no sucesso; e aviso com id inexistente (dois mutantes) | mortos | AC4 |
+| M8 | `aviso: obterErroStorage()` (devolve o texto de leitura como aviso) | morto | AC4 (`getItem` que lança) |
+| M9 | o ramo não chama `setErroStorage` | morto | AC5 |
+| M10 | `setConfirmDeletar(null)` antes do `return` | morto | AC5 |
+| M11 | `carregarRegistros()` no ramo de falha | morto | AC5 |
+| M12 | `try/catch` de volta no `handleDeletar` | morto | AC5; guardrail AC13 da `REL-FIX-027` |
+| M13 | import e chamada de `deletarPeso` direto | morto | AC5 (os dois testes) |
+| M14 | `console.error(error)` no `catch` | morto | AC8 |
+| M15 | linha acrescentada ao guardrail e a `peso-controller-erros.test.ts` | morto | conferência de diff (`git diff --quiet` sai 1); não é teste, é a verificação do AC6/AC7 |
+| M16 | `MAX_REGISTROS` 500 → 501; e `deletarPeso` engolindo a falha (`try { escreverStorage } catch { return false }`) | mortos | `peso-controller-erros` (limite); AC1/AC2 e AC4 (o segundo). Também a conferência `git diff -U0` sem linha `-` |
+| M17 | `new RegistroPesoError(...)` dentro de `deletarPesoComAviso` | morto | guardrail AC13 (sexta instância); AC6 estrutural |
+| M18 | condição `!resultado.removido` | morto | AC5 |
+| P1 | reconhecer por `name === 'RegistroPesoError'` em vez de `instanceof` | morto | AC3 (objeto com o mesmo `name`), AC6 estrutural |
+| P2 | ramo sem `return` (cai no fechar e recarregar) | morto | AC5 |
+| P3 | relançar erro que não seja `RegistroPesoError` | morto | AC6 estrutural (sem `throw`). Por comportamento seria inalcançável hoje: `deletarPeso` só lança `RegistroPesoError` |
+| P4 | condição `resultado.aviso !== null` | morto | AC5 (forma exata) |
+| P5 | aviso a partir de `obterErroStorage()` em vez do erro recebido | morto | AC3 (os dois), AC6 estrutural |
+| P6 | `removido: true` sempre que não lança | morto | AC4 (id inexistente, leitura bloqueada) |
+| P7 | `setErroStorage(obterErroStorage())` no ramo | morto | AC5 |
+| P8 | import de `deletarPeso` sobrando ao lado do novo | morto | AC5 (import); o `lint` também acusaria |
+| P9 | sem `window`, devolver `removido: true` | **vivo** no primeiro passe; reforço `4a3b0c7` (teste "sem window") o mata | AC4 (reforço) |
+
+Total: M1 a M18 (21 mutantes contando as variantes de M3, M7 e M16) e 9 próprios; **todos mortos** depois do reforço; nenhum equivalente aceito. Tarefa 7: a parte do `@dev` (checkboxes e File List) está feita; a rodada de mutantes do `@qa` e o gate ficam com o `@qa`.
+
+### Gate local (da raiz do worktree, depois de `4a3b0c7`)
+
+- `npm run lint`: verde. `npm run typecheck`: verde.
+- `npm test`: 1678/1678, 112 arquivos; "Piso de cobertura: OK." (números acima).
+- `npm run check:migrations`: "Migration integrity PASS: 45 active file(s)".
+- AC6/AC7: `git diff e7370a4` sem diff em `erros-nos-componentes.test.ts`, `peso-controller-erros.test.ts` e `docs/clinical/` (linha 16 segue "Liberada (armazenamento local do navegador)"); em `peso-controller.ts`, zero linhas removidas (só acréscimo, 26 linhas ao fim da "API Pública"); no componente, só o import (`:7`) e o `handleDeletar`. Sem diff em `supabase/`, `.github/`, `.aiox-core/`.
+- AC8: `console.` ausente nos dois arquivos de `src` (contagem 0, também presa por teste).
+- AC10: varredura com a expressão `INVISIBLE` do guardrail nos cinco arquivos da story (teste do AC10, que roda no `npm test`): nenhum.
+
+### Desvios e decisões do `@dev`
+
+- **Expectativa corrigida entre vermelho e verde:** o texto esperado do ramo do aviso no teste estrutural tinha `;` entre as instruções; o projeto escreve sem `;`, e a forma comparada é a mesma. Ajuste no commit verde (`abbfadd`, registrado na mensagem). Nenhum teste foi afrouxado.
+- **Escape da expressão `INVISIBLE`:** a ferramenta de edição gravou a expressão com caracteres literais (o arquivo nem compilava); a linha foi regravada por script, copiada da linha ASCII do guardrail, e conferida (o próprio teste do AC10 confere que a expressão reconhece U+200B e U+FEFF e não acusa acentuação comum).
+- **Testes além do mínimo dos ACs** (todos dentro de AC3, AC4, AC6 e AC8): `DOMException`, `null` e objeto com o mesmo `name` no AC3; o caso "sem `window`" no AC4 (reforço contra P9); teste estrutural do AC6 (funções novas exportadas, sem `new` nem `throw`, `instanceof RegistroPesoError` único); teste do AC8 (`console.` ausente).
+- `deletarPesoComAviso` chama `deletarPeso` dentro do `try` (reaproveita a regra existente; o teste do AC6 prende isso).
+
+### Não conferido
+
+- **Navegador:** nada foi visto em tela (confirmação que fica aberta, aviso aparecendo, leitura pelo leitor de tela do `role="alert"`, rolagem numa lista longa). A prova do componente é por fonte (L1 da `REL-FIX-027`).
+- Modo privado do Safari e navegadores que bloqueiam `localStorage`: qual operação lança em cada um.
+- CI do GitHub e E2E: não rodados (sem E2E novo, D4).
+- Outras branches que toquem os mesmos arquivos: não comparadas.
+- CodeRabbit: não rodado (o CLI do projeto roda em WSL, indisponível neste ambiente).
+
+## File List (real, `@dev`)
+
+| Arquivo | Mudança |
+|---|---|
+| `web/src/lib/peso-controller.ts` | acréscimo de `avisoDeFalhaDoHistorico` e `deletarPesoComAviso` ao fim da "API Pública"; nenhuma linha existente alterada |
+| `web/src/components/ferramentas/ControlePesoTool.tsx` | import (`deletarPeso` → `deletarPesoComAviso`) e `handleDeletar` |
+| `web/tests/unit/peso-controller-exclusao.test.ts` (novo) | AC1 a AC4 (8 testes) |
+| `web/tests/unit/controle-peso-exclusao-componente.test.ts` (novo) | AC5, AC6 estrutural, AC8, AC10 (5 testes) |
+| `docs/stories/REL-FIX-034.controle-de-peso-excluir-registro-avisa-quando-o-navegador-recusa-gravar.md` | Status, checkboxes, Dev Agent Record, File List, Change Log |
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |
 |---|---|---|---|
 | 2026-12-07 | 0.1 | Rascunho a partir do item B-75: problema em linguagem simples e no código (arquivo:linha de `e7370a4`), reprodução por execução das funções puras com `localStorage` falso e por leitura do componente, levantamento das chamadas que gravam (`handleLimpar` com a mesma falta de `try`), achado de que o `catch` literal do plano quebra o AC13 do guardrail (executado em cópia), desenho recomendado (função em `src/lib`), ACs, mutantes M1 a M16, tarefas, decisões D1 a D5. | `@sm` |
 | 2026-12-07 | 0.2 | Validação do `@po`: GO 9/10, Status Draft → Ready. Divergência do `catch` literal confirmada por execução (15/16 no guardrail; (A) e (F) 16/16); `deletarPeso` e `limparHistorico` conferidos com `localStorage` falso; texto conferido letra a letra. D1 (A), D2 confirmação aberta e visibilidade como residual, D3 fora, D4 sem Playwright, D5 0,15 d. AC5 e AC6 ajustados, mutantes M17 e M18, riscos 2 e 6, Fora de escopo, File List, linha B-75 com GO 9/10 e linha B-85 reescrita (limpar e visibilidade do aviso). | `@po` |
+| 2026-12-07 | 0.3 | Implementação (D1 A, D2): testes vermelhos (`75d8b1f`), funções em `peso-controller.ts` e `handleDeletar` (`abbfadd`), reforço contra o mutante P9 (`4a3b0c7`); M1 a M18 e 9 próprios mortos; `lint`, `typecheck`, `npm test` 1678/1678 com piso OK e `check:migrations` verdes; Dev Agent Record e File List real. Status Ready → Ready for Review. | `@dev` |

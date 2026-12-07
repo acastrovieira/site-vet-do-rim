@@ -1,6 +1,6 @@
 # LAB-FIX-015 — Texto pronto do WhatsApp do botão "Falar com suporte" do envio de laudo com acento ("Olá" e "Não", não "Ola" e "Nao")
 
-**Status:** Ready
+**Status:** Ready for Review
 **Tipo:** correção de texto (SDC), uma linha de código e um guardrail novo · **Data:** 2026-12-07 · **Validação:** GO 9/10 pelo `@po` (Pax), 2026-12-07
 **Origem:** item **B-64** de `docs/plano-conclusao-2026-12.md:124` ("Texto pronto do WhatsApp no botão 'Falar com suporte' do envio de laudo (`web/src/components/lab/LaudoUploader.tsx:40-42`, usado em `:887`, no alerta de falha do envio) sai sem acento ... Acentuar só 'Olá' e 'Não', sem mudar palavras, pontuação, o número nem o `encodeURIComponent` ... Baixa prioridade"), aberto na validação da `REL-FIX-021` pelo `@po` (`docs/stories/REL-FIX-021.mensagens-de-erro-compartilhadas-em-src-lib-com-acento.md`, "Fora de escopo" e pergunta 2 ao dono).
 **Dependência:** nenhuma (o plano marca "—"). Árvore do levantamento: `07fd286` (= `main`), worktree `wt-b64`, branch `local/b64`.
@@ -132,13 +132,13 @@ Cada um é aplicado só em `web/src/components/lab/LaudoUploader.tsx` (cópia de
 
 ## Tarefas (ordem TDD)
 
-- [ ] **T1.** Reler `LaudoUploader.tsx:36-44` e `:871-897` e confirmar que a árvore ainda é a do levantamento (`git diff 07fd286 -- web/src/components/lab/LaudoUploader.tsx` vazio ou sem tocar `:40-42`).
-- [ ] **T2 (vermelho).** Criar `web/tests/unit/guardrails/suporte-whatsapp-com-acento.test.ts` com AC1 a AC4, AC6 e AC7. Rodar contra a base e registrar que **AC1 falha** (e só ele, mais o AC4 que exige U+00E1/U+00E3) com o código de hoje. Se o teste passar na base, ele está errado.
-- [ ] **T3.** Conferir o autoteste do AC6 (amostra sem acento reprovada, com acento aprovada) e a regra de importação (`guardrails-sem-import.test.ts` verde com o arquivo novo).
-- [ ] **T4 (verde).** Editar **só** `LaudoUploader.tsx:41`: `Ola`→`Olá` e `Nao`→`Não`, caracteres compostos (U+00E1 e U+00E3). Rodar o teste novo: verde. Conferir `git diff --stat`: 1 arquivo de `src`, 1 inserção e 1 remoção (AC5).
-- [ ] **T5.** Aplicar os mutantes obrigatórios M1, M2, M3, M5, M8, M9 e M10 (um de cada vez, revertendo; D4 do `@po`), registrar no Dev Agent Record qual asserção falhou em cada um. Os demais são opcionais.
-- [ ] **T6.** Gate local: `npm run lint`, `npm run typecheck` e `npm test` na raiz (AC8); `npm run check:coverage` conforme o CI, sem violação (o guardrail não conta para a cobertura).
-- [ ] **T7.** Marcar os checkboxes, preencher a File List real, o Dev Agent Record e o Change Log. Não editar o plano (só o orquestrador). `git push` e PR são do `@devops`.
+- [x] **T1.** Reler `LaudoUploader.tsx:36-44` e `:871-897` e confirmar que a árvore ainda é a do levantamento (`git diff 07fd286 -- web/src/components/lab/LaudoUploader.tsx` vazio ou sem tocar `:40-42`).
+- [x] **T2 (vermelho).** Criar `web/tests/unit/guardrails/suporte-whatsapp-com-acento.test.ts` com AC1 a AC4, AC6 e AC7. Rodar contra a base e registrar que **AC1 falha** (e só ele, mais o AC4 que exige U+00E1/U+00E3) com o código de hoje. Se o teste passar na base, ele está errado.
+- [x] **T3.** Conferir o autoteste do AC6 (amostra sem acento reprovada, com acento aprovada) e a regra de importação (`guardrails-sem-import.test.ts` verde com o arquivo novo).
+- [x] **T4 (verde).** Editar **só** `LaudoUploader.tsx:41`: `Ola`→`Olá` e `Nao`→`Não`, caracteres compostos (U+00E1 e U+00E3). Rodar o teste novo: verde. Conferir `git diff --stat`: 1 arquivo de `src`, 1 inserção e 1 remoção (AC5).
+- [x] **T5.** Aplicar os mutantes obrigatórios M1, M2, M3, M5, M8, M9 e M10 (um de cada vez, revertendo; D4 do `@po`), registrar no Dev Agent Record qual asserção falhou em cada um. Os demais são opcionais.
+- [x] **T6.** Gate local: `npm run lint`, `npm run typecheck` e `npm test` na raiz (AC8); `npm run check:coverage` conforme o CI, sem violação (o guardrail não conta para a cobertura).
+- [x] **T7.** Marcar os checkboxes, preencher a File List real, o Dev Agent Record e o Change Log. Não editar o plano (só o orquestrador). `git push` e PR são do `@devops`.
 
 ## Riscos
 
@@ -252,9 +252,69 @@ O `@po` não edita o plano. Proposta ao orquestrador:
 - **Linha B-64:** o texto está correto. Ao concluir, trocar a primeira célula pelo padrão das outras linhas concluídas e citar a story: "**Concluída em AAAA-MM-DD** (story `LAB-FIX-015` Done, GO 9/10 do `@po`; guardrail `web/tests/unit/guardrails/suporte-whatsapp-com-acento.test.ts`)". Na coluna de critério, nenhuma frase precisa de correção; se quiser registrar o limite da D6: "número do link igual ao do botão flutuante (`WhatsAppFloat.tsx`)".
 - **Linha B-77:** **não proposta** (D5): os textos sem acento de `cron/keep-alive`, `supabase/service.ts` e `blog.ts` não chegam à tela do usuário; ficam em "Pendências registradas" desta story.
 
+## Dev Agent Record (`@dev` Dex, 2026-12-07, worktree `wt-b64`, branch `local/b64`)
+
+**Commits (sobre `4bee403`):**
+
+| Hash | Mensagem |
+|---|---|
+| `436faa5` | `test(lab): guardrail do texto do WhatsApp do suporte com acento [B-64]` |
+| `e60712d` | `fix(lab): texto do WhatsApp do suporte com acento [B-64]` |
+| (este) | `docs(story): LAB-FIX-015 implementada, aguardando gate do @qa [B-64]` |
+
+**Contagem do `npm test` (raiz do worktree):** antes (em `4bee403`) 1618 testes, 1618 passam, 0 falham; depois 1623 testes, 1623 passam, 0 falham (+5, os cinco casos do arquivo novo: AC1, AC2, AC3, AC4 e o autoteste AC6). Nenhum teste existente editado, pulado ou afrouxado.
+
+**Vermelho (T2), com `436faa5` e o componente de `07fd286`:** `node --experimental-strip-types --test tests/unit/guardrails/suporte-whatsapp-com-acento.test.ts`: 5 testes, 3 passam, 2 falham. Falham **AC1** (`actual` "Ola! ... Nao enviarei ...", `expected` "Olá! ... Não enviarei ...") e **AC4** (o literal não tem U+00E1/U+00E3). AC2, AC3 e AC6 passam na base, como previsto em T2. `guardrails-sem-import.test.ts` verde com o arquivo novo (3 de 3).
+
+**Verde (T4), com `e60712d`:** o mesmo comando: 5 de 5 passam. Linha `:41`: 121 caracteres de texto, 123 bytes de texto em UTF-8, NFC, só dois caracteres fora do ASCII (U+00E1 e U+00E3), mesma largura da linha antiga e só duas posições diferentes. `git diff --stat 07fd286 -- web/src`: 1 arquivo (`LaudoUploader.tsx`), 1 inserção e 1 remoção; `git diff 07fd286 -- supabase web/tests/e2e`: vazio (AC5).
+
+**Mutantes (T5),** cada um aplicado sozinho em cópia `git archive HEAD` (fora do repositório, componente restaurado e conferido por `cmp` depois); "falhas" são os casos do teste novo que reprovaram:
+
+| # | Mutante | Resultado | Casos que falharam |
+|---|---|---|---|
+| M1 | só "Olá" acentuado | morto | AC1, AC4 |
+| M2 | só "Não" acentuado | morto | AC1, AC4 |
+| M3 | "Olá" em NFD (a + U+0301) | morto | AC1, AC4 |
+| M5 | ponto final removido | morto | AC1, AC4 (o AC4 também exige lista de problemas vazia) |
+| M8 | último dígito do número trocado em `:40` | morto | AC3 |
+| M9 | domínio `api.whatsapp.com` | morto | AC1, AC2, AC3, AC4 |
+| M10 | `encodeURIComponent` removido (texto cru no trecho `${...}`) | morto | AC1, AC2, AC3, AC4 |
+| M4 (opcional) | "Não" em NFD (a + U+0303) | morto | AC1, AC4 |
+| M11 (opcional) | `text=` trocado por `message=` | morto | AC1, AC2, AC3, AC4 |
+| M12 (opcional) | `href={SUPPORT_HREF}` trocado por `href="#"` | morto | AC2, AC4 |
+| M13 (opcional) | segunda declaração `SUPPORT_HREF` (aninhada numa função) | morto | AC1, AC2, AC3, AC4 |
+
+Os sete obrigatórios (D4) e quatro opcionais morreram; nenhum reforço foi necessário. M6, M7 e M14 não foram rodados (opcionais). Nenhum log de teste ou mutante contém o número (conferido por `grep` nos logs da pasta de evidências).
+
+**Gate local (T6), da raiz do worktree, em `e60712d`:** `npm run lint` verde (sem aviso); `npm run typecheck` verde; `npm test` verde, 1623/1623, cobertura `src/lib/**` 94,35% linhas, 94,00% branches, 94,32% funções (pisos 93/92/92) e `src/app/api/**` 93,92% linhas, 91,67% branches, 95,12% funções (pisos 91/84/94), "**Piso de cobertura: OK.**" (o `npm test` chama `scripts/check-coverage-floor.mjs`, o mesmo de `npm run check:coverage`; números iguais aos de antes, o guardrail não conta para a cobertura); `npm run check:migrations`: "Migration integrity PASS: 45 active file(s)".
+
+**Decisões e desvios:**
+
+- O guardrail tem um detector único (`lerSuporte`) usado no arquivo real e nas amostras do autoteste AC6 (amostra sem acento reprovada por AC1 e AC4; amostra com "Olá" em NFD reprovada por AC1 e AC4; amostra com acento aprovada). As amostras usam o número fictício `0`, que não é telefone.
+- As asserções que envolvem o número (AC3 e o formato de `phone` em `WhatsAppFloat.tsx`) são booleanas de propósito: a falha não imprime o número no log (AC9). Por isso a mensagem de falha do AC3 diz o que fazer, mas não mostra os dois valores.
+- Desvio de processo, corrigido antes do vermelho registrado: a ferramenta de escrita de arquivos converteu os escapes `\u` do teste em caracteres literais (inclusive U+0301 e U+0303 soltos). Detectado pela varredura de caracteres invisíveis; os escapes foram regravados por script e o commit de teste foi refeito localmente (`--amend`, nunca enviado). O arquivo final é NFC, sem caractere de controle, invisível ou combinante literal; o texto esperado usa os escapes de U+00E1 e U+00E3, como pede o AC1.
+- Nenhum outro arquivo de `web/src` mudou; nenhum teste existente foi editado; `.github/`, migrations, plano, gates e `.aiox-core/` intocados.
+
+**Não conferido:**
+
+- Nada foi visto em navegador nem no WhatsApp (celular ou web): nem o alerta com o botão "Falar com suporte", nem "Olá" e "Não" na caixa de mensagem.
+- Os estados em que o alerta aparece (só lidos, `:871-897`).
+- Mutantes M6, M7 e M14 (opcionais pela D4).
+- CodeRabbit não rodou (a CLI do projeto roda em WSL, indisponível neste ambiente).
+- Se o número de hoje é o oficial do suporte (fora do escopo; só se mantém).
+
+## File List
+
+| Arquivo | Ação |
+|---|---|
+| `web/src/components/lab/LaudoUploader.tsx` | modificado: só a linha `:41`, `Ola`→`Olá` e `Nao`→`Não` (U+00E1 e U+00E3) |
+| `web/tests/unit/guardrails/suporte-whatsapp-com-acento.test.ts` | novo: guardrail por AST, AC1 a AC4, AC6 e AC7 |
+| `docs/stories/LAB-FIX-015.texto-do-whatsapp-do-suporte-do-envio-de-laudo-com-acento.md` | esta story: status, tarefas, Dev Agent Record, File List, Change Log |
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |
 |---|---|---|---|
 | 2026-12-07 | 0.1 | Rascunho: levantamento do texto e do link (`LaudoUploader.tsx:40-42`, uso em `:887`), comparação com o botão flutuante, varredura de textos sem acento em `web/src` (um achado de plano, proposta B-77), testes existentes (nenhum prende o texto), alternativas de teste (recomendada: guardrail por AST), 9 ACs, 14 mutantes, tarefas em ordem TDD e decisões D1 a D6 para o `@po` | `@sm` (River) |
 | 2026-12-07 | 0.2 | Validação do `@po`: GO 9/10, status Draft para Ready. Decisões D1 (guardrail por AST), D2 (só acento; pergunta ao dono sem bloquear), D3 (não ampliar o guardrail de mensagens), D4 (sete mutantes obrigatórios), D5 (sem linha B-77; pendência registrada, destino dos textos lido), D6 (número fora; AC3 compara só com `WhatsAppFloat.tsx`). Escapes `\u00e1`/`\u00e3` corrigidos no texto, "1 remoção" no AC5 e T4 | `@po` (Pax) |
+| 2026-12-07 | 0.3 | Implementação do `@dev`: guardrail `suporte-whatsapp-com-acento.test.ts` (vermelho na base: AC1 e AC4), linha `:41` acentuada (verde), 7 mutantes obrigatórios e 4 opcionais mortos, gate local verde (1623/1623, piso de cobertura OK, migrations PASS). Status Ready for Review | `@dev` (Dex) |

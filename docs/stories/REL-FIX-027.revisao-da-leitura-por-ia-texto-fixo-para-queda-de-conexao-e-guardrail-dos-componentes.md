@@ -1,6 +1,6 @@
 # REL-FIX-027 — Revisão da leitura por IA: texto fixo para queda de conexão ao confirmar ou descartar, `error` vazio, alinhamento do lançamento manual e guardrail por AST em `web/src/components/**` (B-65)
 
-**Status:** Ready (iteração 2, 2026-12-07: gate do `@qa` da iteração 1 CONCERNS, não bloqueante; decisão do `@po` na seção "Decisão do `@po` sobre o gate (iteração 2)": só teste, AC20 a AC25, sem mudança em `web/src/`. Iteração 1: implementada pelo `@dev` em `local/b65`, base `5d72932`; validação do `@po`: GO 9/10, decisões D1 a D11 na seção "Decisões do @po")
+**Status:** Ready for Review (iteração 2 implementada pelo `@dev` em 2026-12-07, commits `d4c2dfd`, `e5f9632` e `e17cda8`; ver "Dev Agent Record", subseção "Iteração 2"; aguardando o gate do `@qa`. Antes: Ready, iteração 2, 2026-12-07: gate do `@qa` da iteração 1 CONCERNS, não bloqueante; decisão do `@po` na seção "Decisão do `@po` sobre o gate (iteração 2)": só teste, AC20 a AC25, sem mudança em `web/src/`. Iteração 1: implementada pelo `@dev` em `local/b65`, base `5d72932`; validação do `@po`: GO 9/10, decisões D1 a D11 na seção "Decisões do @po")
 **Tipo:** correção de mensagem e de teste (SDC) · **Data:** 2026-12-07
 **Origem:** item **B-65** de `docs/plano-conclusao-2026-12.md:125`, que nasceu como achado fora de escopo da `REL-FIX-023` (B-60): "Achado fora de escopo do `@sm`" em `docs/stories/REL-FIX-023.leitura-local-do-pdf-texto-fixo-para-erro-desconhecido-e-guardrail-reforcado.md`; achados **TEST-RF23-02** e **INFO-RF23-01** do gate `docs/qa/gates/REL-FIX-023-leitura-local-do-pdf-texto-fixo-para-erro-desconhecido-e-guardrail-reforcado.yml`.
 **Executor:** @dev · **Gate:** @qa · **Estimativa:** o plano diz 0,25 d; **0,5 d** (proposta do `@sm`, registrada pelo `@po` na D8). Sem banco, sem migration, sem rota, sem E2E novo.
@@ -507,13 +507,13 @@ N13 a N17 não foram rodados pelo `@po` (dependem do código do `@dev`); o `@dev
 
 ### Tarefas do `@dev` (iteração 2, ordem TDD)
 
-- [ ] 1. Contagens de antes na cabeça `4dadaa4` (ou na que receber): testes executados, `test(` e `assert.` de `erros-nos-componentes.test.ts` e de `ai-review-failure.test.ts`; `npm test` total.
-- [ ] 2. **Vermelho:** escrever AC23 (entradas novas), AC20 (`scopeFiles`, `scanTree`, âncoras, plantio, `.jsx`) e AC24 (b), sem mudar o verificador; rodar o guardrail e registrar. Têm de falhar: o AC11 (burlas) pelas entradas que a cabeça não acusa (as 11 do gate que passam sem declaração e as novas de fronteira, `arguments`, desestruturação e `onStorageError`); o AC20 pela extensão `.jsx` (iv); o AC24 (b) em `ai-review-failure.test.ts` (linhas 100 a 102 e 142). Q-G02, Q-G07 e Q-G16 já são acusadas na cabeça (servem para matar mutante): registrar que passam.
-- [ ] 3. **Verde do verificador:** regras do AC21 e AC22, extensão do AC20 (c); rodar e registrar.
-- [ ] 4. **AC24 (a):** escapes nas quatro linhas de `ai-review-failure.test.ts`; prova de valores iguais; o AC24 (b) fica verde.
-- [ ] 5. Comentário de limites (AC25).
-- [ ] 6. Mutantes Q-G02, Q-G07, Q-G10, Q-G12, Q-G16 e N1 a N17, um por vez, restaurados; Q-G03 equivalente; registrar.
-- [ ] 7. Gate local da raiz: `npm run lint` (sem aviso novo), `npm run typecheck`, `npm test` (com "Piso de cobertura: OK."); contagens de depois; `git diff --name-only 4dadaa4..HEAD` só com os dois testes e a story; File List, Dev Agent Record ("Iteração 2"), Change Log; Status Ready for Review.
+- [x] 1. Contagens de antes na cabeça `4dadaa4` (ou na que receber): testes executados, `test(` e `assert.` de `erros-nos-componentes.test.ts` e de `ai-review-failure.test.ts`; `npm test` total.
+- [x] 2. **Vermelho:** escrever AC23 (entradas novas), AC20 (`scopeFiles`, `scanTree`, âncoras, plantio, `.jsx`) e AC24 (b), sem mudar o verificador; rodar o guardrail e registrar. Têm de falhar: o AC11 (burlas) pelas entradas que a cabeça não acusa (as 11 do gate que passam sem declaração e as novas de fronteira, `arguments`, desestruturação e `onStorageError`); o AC20 pela extensão `.jsx` (iv); o AC24 (b) em `ai-review-failure.test.ts` (linhas 100 a 102 e 142). Q-G02, Q-G07 e Q-G16 já são acusadas na cabeça (servem para matar mutante): registrar que passam.
+- [x] 3. **Verde do verificador:** regras do AC21 e AC22, extensão do AC20 (c); rodar e registrar.
+- [x] 4. **AC24 (a):** escapes nas quatro linhas de `ai-review-failure.test.ts`; prova de valores iguais; o AC24 (b) fica verde.
+- [x] 5. Comentário de limites (AC25).
+- [x] 6. Mutantes Q-G02, Q-G07, Q-G10, Q-G12, Q-G16 e N1 a N17, um por vez, restaurados; Q-G03 equivalente; registrar.
+- [x] 7. Gate local da raiz: `npm run lint` (sem aviso novo), `npm run typecheck`, `npm test` (com "Piso de cobertura: OK."); contagens de depois; `git diff --name-only 4dadaa4..HEAD` só com os dois testes e a story; File List, Dev Agent Record ("Iteração 2"), Change Log; Status Ready for Review.
 
 **Estimativa da iteração:** 0,15 d (palpite, não medido).
 
@@ -642,6 +642,46 @@ Todos os arquivos acima verdes depois de `89b81ea` e `efb5c92`, sem editar teste
 - Se `resetForm`, `router.refresh` ou `crypto.randomUUID` lançam na prática (o texto da D7 é verdadeiro nos dois casos).
 - Outras branches abertas que toquem os mesmos arquivos: não comparei.
 
+### Iteração 2 (Dex, `@dev`, 2026-12-07, `local/b65` sobre `5a4084b`)
+
+**Modo:** YOLO. **Commits:** `d4c2dfd` (vermelho), `e5f9632` (verde), `e17cda8` (reforço contra mutantes vivos do `@dev`) e o commit desta atualização da story. Evidências fora da árvore em `/tmp/claude-0/s/414586641564/scratchpad/dev-b65-it2/` (`contagens-antes.txt`, `contagens-depois.txt`, `test-antes.log`, `vermelho-guardrail.log`, `vermelho-burlas-por-entrada.txt`, `verde-guardrail.log`, `prova-ac24a.txt`, `mutantes.py`, `mutantes-run1.txt`, `mutantes-run2.txt`, `logs/`, `gate-*.log`). Nenhum arquivo de `web/src/` mudou: `git diff 056b42d..HEAD --stat -- web/src` vazio.
+
+**Contagens**
+
+| Medida | Antes (`5a4084b`) | Depois |
+|---|---:|---:|
+| `npm test` (total) | 1519 (1519 pass, 0 fail) | 1523 (1523 pass, 0 fail) |
+| `erros-nos-componentes.test.ts`: `test(` / `assert.` | 12 / 41 | 16 / 53 |
+| `ai-review-failure.test.ts`: `test(` / `assert.` | 7 / 34 | 7 / 34 (só as linhas 100, 101, 102 e 142) |
+| Reescritas em `evasions()` / formas legítimas | 74 / 8 | 106 / 12 (27 + 4 do AC23; 5 de reforço) |
+
+Testes novos no guardrail: AC20 (d) plantio, AC20 (d) (iv) `.jsx`, AC24 (b) varredura e AC24 (b) autoteste. Nenhum teste removido, pulado ou afrouxado; as linhas removidas do guardrail (8) são só as autorizadas: `componentFiles()` trocada por `scopeFiles()`, a varredura do AC8/AC10 por `scanTree(scopeFiles(), read)` (o mínimo de 40 em `src/components`, as três âncoras de hoje e o `deepEqual(problems, [])` ficam) e a assinatura e a chamada de `allowed` com o parâmetro de fronteira.
+
+**Vermelho** (`d4c2dfd`, verificador da iteração 1): 4 de 16 testes falham. AC11: 20 das 101 reescritas passam sem acusação (as 4 de classe, `react-error-boundary`, as 8 de `error.tsx`/`global-error.tsx`, `arguments[0]`, as 2 de desestruturação e as 4 de `onStorageError`); as outras 81 são acusadas, inclusive Q-G02, Q-G07, Q-G16, o hook em `src/hooks`, `x.digest`, `x.name` em `console` sem `instanceof` e `useEffect` com `[x]` fora de fronteira (lista por entrada em `vermelho-burlas-por-entrada.txt`). AC20 (d): falha o (iii) (`error.tsx` com `error.message` não acusado); (i) e (ii) passam. AC20 (d) (iv): nenhum problema para `.jsx`. AC24 (b): `ai-review-failure.test.ts:100` U+00A0, `:101` U+2003, `:102` U+FEFF e `:142` (sete pontos). Passam (esperado): AC8/AC10 com o alcance novo (zero acusações), as formas legítimas novas e o autoteste de `INVISIBLE`.
+
+**Verde** (`e5f9632`): 16/16 no guardrail. Verificador ampliado só por acréscimo: AC21 (a) métodos e propriedades `getDerivedStateFromError`/`componentDidCatch`, (b) fronteira do Next com B1 a B3 só no escopo do `{ error }` desestruturado da função exportada por padrão (falha fechado com a mensagem do AC21 b), (c) `import` de `react-error-boundary`; AC22 (a) a (d); AC20 (c) extensões `.js`, `.jsx`, `.mjs`, `.cjs`, `.mts`, `.cts` reprovam sem leitura. Zero acusações no alcance (`src/components` 62, `src/app` 52 e `src/hooks` 3 arquivos `.ts`/`.tsx`), sem lista de exceção nova. AC24 (a): escapes nas quatro linhas; prova em cópia (`prova-ac24a.txt`): os pontos de código das strings das linhas 100 a 102 e 142 são iguais antes e depois (`IGUAIS`). AC25: bloco de limites L1 a L7 logo depois das linhas 1 a 5 (sem edição; `guardrails-sem-import.test.ts` verde).
+
+**Mutantes** (`python3 -I mutantes.py`, um por vez sobre cópia `git archive HEAD`, restaurados no `finally`; morto = `node --test` do guardrail falha): 50 rodados.
+- Da decisão: Q-G02, Q-G07, Q-G10, Q-G12, Q-G16 e N1 a N17 (com N13 a N17), mais Q-G13: **todos mortos**. Q-G03: **vivo, equivalente** (comparação só produz booleano), como no gate.
+- Próprios no código novo (14): P1 regex do Next sem `global-`; P2 B1 aceita `?.`; P3 B2 sem exigir `console.*`; P4 B3 em qualquer chamada; P5 propriedade de fronteira sem função literal aceita; P6 `onStorageError` como membro só por ponto; P7 chave abreviada aceita; P8 `.jsx` fora da lista; P9 `componentDidCatch` fora; P10 parâmetro desestruturado aceito; P11 `then` fora de `PROMISE_MEMBERS`; P12 escopo do Next sem `boundary`; P13 mensagem do invisível sem linha; P14 só `.tsx` lido. Primeira rodada: P2 a P6 **vivos**; reforçados em `e17cda8` com cinco reescritas ao fim de `evasions()`; segunda rodada: os 14 mortos. (Na primeira rodada o texto do P4 quebrava a sintaxe; foi reescrito e rodado de novo na segunda.)
+- Amostra da iteração 1 no guardrail (12, textos do `@qa`): Q-G01, Q-G04, Q-G05, Q-G06, Q-G08, Q-G09, Q-G11, Q-G14, Q-G15, Q-G17, Q-G18, Q-G19: **todos mortos**.
+- Total da rodada final: 49 mortos, 1 equivalente (Q-G03), 0 vivos. Cópia restaurada e árvore limpa.
+
+**Gate local (da raiz do worktree, cabeça `e17cda8`):** `npm run lint` 0 erros, 0 avisos; `npm run typecheck` verde; `npm test` 1523/1523, `src/lib/**` 94.62/94.07/94.62 (pisos 93/92/92), `src/app/api/**` 93.92/91.65/95.12 (91/84/94), **"Piso de cobertura: OK."** (iguais aos de antes); `npm run check:migrations` PASS (45 arquivos ativos). `git diff --name-only 4dadaa4..HEAD`: os dois testes e esta story.
+
+**Desvios e observações**
+1. **Cinco reescritas além das 27 do AC23** (reforço de mutante vivo, regra da story; item (4) das edições autorizadas): a contagem passa de 74 para 106, não 101.
+2. **AC20 (d) em dois testes** (plantio (i) a (iii) e o (iv) da extensão), para o vermelho mostrar cada falha; asserções como na decisão.
+3. **Verificador um pouco mais estrito que o protótipo do `@po`, sem falso positivo hoje:** nome de membro/chave lido também como texto (`'onStorageError'`, `['onStorageError']`); chave `onStorageError` também em `get`/`set` de objeto literal; a fronteira do Next exige `export` **e** `default`.
+4. Nenhuma âncora de `mutate` do AC23 precisou de ajuste.
+5. Escapes escritos por script com o ponto de código montado por número; nenhum caractere invisível literal nos arquivos tocados (conferido pelo próprio AC24 b e por `invis.py`).
+
+**Não conferido**
+- Navegador, pgTAP, CI, E2E e CodeRabbit (o comando do skill aponta para WSL, que não existe aqui): não rodados.
+- Se outro guardrail cobre o padrão de erro de `web/src/app/api/**` (L7): não li.
+- Caracteres invisíveis literais em testes de outras stories (observação fora de escopo do `@po`): não tocados nem lidos.
+- O diagnóstico do SYNAPSE e o `checklist-runner` anexados ao pedido não foram rodados (fora da missão).
+
 ## File List (prevista, ajustada pelo `@po`)
 
 | Arquivo | Mudança |
@@ -665,6 +705,8 @@ Todos os arquivos acima verdes depois de `89b81ea` e `efb5c92`, sem editar teste
 **Iteração 2 (prevista pelo `@po`):** `web/tests/unit/guardrails/erros-nos-componentes.test.ts` (AC20 a AC25, com as edições autorizadas) e `web/tests/unit/ai-review-failure.test.ts` (só as linhas 100, 101, 102 e 142, AC24 (a)), além desta story. Nenhum arquivo de `web/src/`.
 
 **File List real (`@dev`, `git diff --name-only 5d72932..HEAD`):** exatamente os 14 arquivos da tabela acima, menos `docs/plano-conclusao-2026-12.md` (fica para o orquestrador/`@devops` depois do merge): a story; `web/src/lib/lab/ai-review-failure.ts` (novo); `web/src/components/lab/AiResultReview.tsx`; `web/src/components/lab/ManualExamForm.tsx`; `web/src/lib/lab/manual-entry-input.ts`; `web/src/lib/peso-controller.ts`; `web/src/components/ferramentas/ControlePesoTool.tsx`; `web/src/components/auth/LoginForm.tsx`; `web/tests/unit/ai-review-failure.test.ts` (novo); `web/tests/unit/guardrails/erros-nos-componentes.test.ts` (novo); `web/tests/unit/peso-controller-erros.test.ts` (novo); `web/tests/unit/manual-entry-input.test.ts` (só `test(` ao fim); `web/tests/unit/api-handlers-laudos.test.ts` (só `test(` ao fim); `web/tests/unit/lancamento-manual-mensagem-erro.test.ts` (só a âncora de `:272`).
+
+**File List real da iteração 2 (`@dev`, `git diff --name-only 5a4084b..HEAD`):** `web/tests/unit/guardrails/erros-nos-componentes.test.ts` (AC20 a AC25 e cinco reescritas de reforço, só com as edições autorizadas), `web/tests/unit/ai-review-failure.test.ts` (só as linhas 100, 101, 102 e 142) e esta story. Nenhum arquivo de `web/src/`.
 
 Não tocados: `rotas-e-autorizacao.test.ts` (o `A1` fica sem edição), `leitura-local-erros.test.ts`, `ui-e-textos.test.ts`, `clinical-homologation-gates.test.ts`, `production-safety.test.ts`, `tests/e2e/**`, `LaudoUploader.tsx`, `LocalExtractionReview.tsx`, `FreeLabApp.tsx` e os demais de `lab-free`, rotas de API, `ai-review.ts`, `local-review.ts`, `client-mutation.ts`, `lab-submission.ts`, `supabase/`, `package.json`, `web/tests/coverage-floor.json`.
 
@@ -696,6 +738,7 @@ Não tocados: `rotas-e-autorizacao.test.ts` (o `A1` fica sem edição), `leitura
 | 2026-12-07 | 0.2 | Validação do `@po`: GO 9/10, Status Ready. D1 a D10 decididas e D11 nova (alerta no laudo sem valores lidos). Textos fixos finais (D2, D7) com "saber se" e sem promessa no descarte; teste de handler do descarte repetido (AC18). Guardrail trocado para lista fechada de usos da variável de erro (D4), depois de ataque com protótipo: a regra de formas proibidas deixava passar ao menos 8 reescritas; a lista fechada derruba 46 de 46 e não acusa nada legítimo de hoje. D5 e D6 entram (`RegistroPesoError`, `LoginForm` só com o tipo). `catch` sem variável no `ManualExamForm` e âncora de uma linha autorizada (AC12). ACs AC2, AC4, AC6 (g), AC8 a AC16 reescritos; AC18 e AC19 novos; mutações M39 a M45; tarefas, File List, riscos, limites, pendências (B-73, B-75), pergunta ao dono e texto para o plano | Pax (@po) |
 | 2026-12-07 | 0.3 | Implementação do `@dev`: módulo puro `ai-review-failure.ts`, `AiResultReview.tsx` (dois `catch`, dois `throw`, alerta no ramo sem valores), `ManualExamForm.tsx` com texto fixo da D7, `RegistroPesoError` nos cinco pontos e no `ControlePesoTool`, `LoginForm` logando só o tipo; guardrail `erros-nos-componentes.test.ts` (lista fechada, 74 reescritas, 8 legítimas); vermelho e verde registrados; 93 mutantes mortos (4 vivos reforçados em commit próprio); gate local verde (1519 testes, piso OK). Status Ready for Review | Dex (@dev) |
 | 2026-12-07 | 0.4 | Decisão do `@po` sobre o gate CONCERNS da iteração 1 (iteração 2, só teste): TEST-RF27-01 fechado (alcance ampliado a `web/src/hooks/**` e `web/src/app/**` menos `api/`, fronteiras de erro de classe e do Next, `react-error-boundary` proibida), TEST-RF27-02 (cinco mutantes vivos com autoteste), TEST-RF27-03 (cinco burlas fechadas, duas declaradas), TEST-RF27-04 (escapes no teste e na linha do AC4, corrigida aqui, e teste contra caractere invisível literal); UX-RF27-01 mantido (D3); INFO-RF27-01 declarado. AC20 a AC25, mutantes Q-G02, Q-G07, Q-G10, Q-G12, Q-G16 e N1 a N17, edições autorizadas, tarefas, texto do plano (B-65 ajustada, B-76 deixa de existir). Protótipo medido em cópia: zero acusações no alcance novo, 27 burlas acusadas, 6 formas legítimas passando, N1 a N12 mortos. Status Ready | Pax (@po) |
+| 2026-12-07 | 0.5 | Iteração 2 implementada pelo `@dev` (só teste): alcance do guardrail em `src/components`, `src/hooks` e `src/app` menos `src/app/api`, extensões de código não vigiadas reprovam, fronteiras de erro de classe e do Next (B1 a B3), `react-error-boundary` proibida, burlas do TEST-RF27-03 fechadas, limites L1 a L7, escapes em `ai-review-failure.test.ts` e teste contra caractere invisível literal; vermelho e verde registrados; 50 mutantes (49 mortos, Q-G03 equivalente; P2 a P6 vivos na 1ª rodada reforçados em commit próprio); gate local verde (1523 testes, piso OK). Status Ready for Review | Dex (@dev) |
 
 ## QA Results
 

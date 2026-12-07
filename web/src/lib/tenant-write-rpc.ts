@@ -36,23 +36,23 @@ export type TenantWriteFailure = {
 
 const MESSAGES: Record<TenantWriteRpcName, { invalid: string; failed: string; conflict: string }> = {
   create_tutor: {
-    invalid: 'Dados invalidos para criar tutor.',
-    failed: 'Nao foi possivel criar o tutor.',
-    conflict: 'Tutor ja cadastrado com estes dados.',
+    invalid: 'Dados inválidos para criar tutor.',
+    failed: 'Não foi possível criar o tutor.',
+    conflict: 'Tutor já cadastrado com estes dados.',
   },
   update_tutor: {
-    invalid: 'Dados invalidos para atualizar tutor.',
-    failed: 'Nao foi possivel atualizar o tutor.',
+    invalid: 'Dados inválidos para atualizar tutor.',
+    failed: 'Não foi possível atualizar o tutor.',
     conflict: 'Dados em conflito com outro registro de tutor.',
   },
   create_pet: {
-    invalid: 'Dados invalidos para criar paciente.',
-    failed: 'Nao foi possivel criar o paciente.',
+    invalid: 'Dados inválidos para criar paciente.',
+    failed: 'Não foi possível criar o paciente.',
     conflict: 'Dados em conflito com outro registro de paciente.',
   },
   update_pet: {
-    invalid: 'Dados invalidos para atualizar paciente.',
-    failed: 'Nao foi possivel atualizar o paciente.',
+    invalid: 'Dados inválidos para atualizar paciente.',
+    failed: 'Não foi possível atualizar o paciente.',
     conflict: 'Dados em conflito com outro registro de paciente.',
   },
 }
@@ -80,22 +80,22 @@ export function mapTenantWriteRpcError(
     if (token === 'clinic_not_found') {
       // O helper já confirmou a clínica: aqui é corrida (membership revogada
       // entre a autorização e a escrita).
-      return { status: 403, code: 'CLINIC_REQUIRED', error: 'Clinica ativa nao confirmada' }
+      return { status: 403, code: 'CLINIC_REQUIRED', error: 'Clínica ativa não confirmada' }
     }
     if (token === 'tutor_not_found') {
-      return { status: 404, code: 'NOT_FOUND', error: 'Tutor nao encontrado.' }
+      return { status: 404, code: 'NOT_FOUND', error: 'Tutor não encontrado.' }
     }
     if (token === 'pet_not_found') {
-      return { status: 404, code: 'NOT_FOUND', error: 'Paciente nao encontrado.' }
+      return { status: 404, code: 'NOT_FOUND', error: 'Paciente não encontrado.' }
     }
-    return { status: 404, code: 'NOT_FOUND', error: 'Registro nao encontrado.' }
+    return { status: 404, code: 'NOT_FOUND', error: 'Registro não encontrado.' }
   }
 
   if (code === '22023' && token === 'death_workflow_required') {
     return {
       status: 409,
       code: 'DEATH_WORKFLOW_UNAVAILABLE',
-      error: 'O registro de obito exige fluxo clinico dedicado com confirmacao transacional.',
+      error: 'O registro de óbito exige fluxo clínico dedicado com confirmação transacional.',
     }
   }
 
@@ -103,14 +103,14 @@ export function mapTenantWriteRpcError(
     return {
       status: 409,
       code: 'STATE_CONFLICT',
-      error: 'O paciente foi alterado por outra operacao. Atualize a tela antes de tentar novamente.',
+      error: 'O paciente foi alterado por outra operação. Atualize a tela antes de tentar novamente.',
     }
   }
   if (code === 'P0001' && token === 'death_status_immutable') {
     return {
       status: 409,
       code: 'DEATH_STATUS_IMMUTABLE',
-      error: 'O status de obito exige um fluxo auditavel de correcao.',
+      error: 'O status de óbito exige um fluxo auditável de correção.',
     }
   }
 

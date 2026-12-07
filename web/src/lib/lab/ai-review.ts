@@ -210,7 +210,7 @@ export function buildAiReviewRequestBody(
 function optionalCivilDate(value: unknown, field: string) {
   if (value === null || value === undefined || value === '') return null
   if (typeof value !== 'string' || !isCivilDate(value)) {
-    throw new ApiValidationError(`${field} invalida`)
+    throw new ApiValidationError(`${field} inválida`)
   }
   return value
 }
@@ -222,8 +222,8 @@ function optionalCivilDate(value: unknown, field: string) {
  */
 export function parseAiReviewPayload(body: Record<string, unknown>): AiReviewPayload {
   assertAllowedKeys(body, ['values', 'units', 'laboratory', 'collectionDate', 'resultDate'])
-  if (!isRecord(body.values)) throw new ApiValidationError('Valores revisados invalidos')
-  if (!isRecord(body.units)) throw new ApiValidationError('Unidades invalidas')
+  if (!isRecord(body.values)) throw new ApiValidationError('Valores revisados inválidos')
+  if (!isRecord(body.units)) throw new ApiValidationError('Unidades inválidas')
 
   const values: AiReviewPayload['values'] = {}
   for (const [key, value] of Object.entries(body.values)) {
@@ -231,7 +231,7 @@ export function parseAiReviewPayload(body: Record<string, unknown>): AiReviewPay
     if (!analyte) throw new ApiValidationError('Analito desconhecido')
     if (value === null) continue
     if (typeof value !== 'number' || !Number.isFinite(value) || value < 0 || value > MAX_LAB_VALUE) {
-      throw new ApiValidationError(`Valor de ${analyte.label} invalido`)
+      throw new ApiValidationError(`Valor de ${analyte.label} inválido`)
     }
     values[analyte.key] = value
   }
@@ -240,10 +240,10 @@ export function parseAiReviewPayload(body: Record<string, unknown>): AiReviewPay
   for (const [key, value] of Object.entries(body.units)) {
     const analyte = ANALYTE_BY_KEY.get(key as HemogramaKey)
     if (!analyte) throw new ApiValidationError('Analito desconhecido')
-    if (typeof value !== 'string') throw new ApiValidationError(`Unidade de ${analyte.label} invalida`)
+    if (typeof value !== 'string') throw new ApiValidationError(`Unidade de ${analyte.label} inválida`)
     const unit = value.trim()
     if (unit.length > AI_REVIEW_UNIT_MAX_LENGTH || CONTROL_CHAR_RE.test(unit)) {
-      throw new ApiValidationError(`Unidade de ${analyte.label} invalida`)
+      throw new ApiValidationError(`Unidade de ${analyte.label} inválida`)
     }
     if (unit) units[analyte.key] = unit
   }
@@ -265,13 +265,13 @@ export function parseAiReviewPayload(body: Record<string, unknown>): AiReviewPay
   const collectionDate = optionalCivilDate(body.collectionDate, 'Data de coleta')
   const resultDate = optionalCivilDate(body.resultDate, 'Data do resultado')
   if (collectionDate && resultDate && resultDate < collectionDate) {
-    throw new ApiValidationError('Data do resultado anterior a data de coleta')
+    throw new ApiValidationError('Data do resultado anterior à data de coleta')
   }
 
   return {
     values,
     units,
-    laboratory: optionalText(body.laboratory, 'Laboratorio', 120),
+    laboratory: optionalText(body.laboratory, 'Laboratório', 120),
     collectionDate,
     resultDate,
   }
@@ -293,7 +293,7 @@ const REVIEWED_RESULT_KEYS = [
  * seguem; o bloco `unidades` sai (a RPC grava o mapa revisado).
  */
 export function applyAiReview(stored: unknown, payload: AiReviewPayload): Record<string, unknown> {
-  if (!isRecord(stored)) throw new ApiValidationError('Resultado da IA indisponivel para revisao')
+  if (!isRecord(stored)) throw new ApiValidationError('Resultado da IA indisponível para revisão')
   const copy: Record<string, unknown> = JSON.parse(JSON.stringify(stored))
   const reviewed: Record<string, unknown> = {}
   for (const key of REVIEWED_RESULT_KEYS) {

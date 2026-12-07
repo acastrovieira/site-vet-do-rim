@@ -23,7 +23,7 @@ export function takeIdempotencyKey(body: Record<string, unknown>): {
 } {
   const { [IDEMPOTENCY_KEY_FIELD]: key, ...rest } = body
   if (!isUuid(key)) {
-    throw new ApiValidationError('Chave de envio invalida. Recarregue a pagina e tente novamente.')
+    throw new ApiValidationError('Chave de envio inválida. Recarregue a página e tente novamente.')
   }
   return { idempotencyKey: key.toLowerCase(), rest }
 }

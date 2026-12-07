@@ -18,13 +18,13 @@ export class ApiUnsupportedMediaTypeError extends ApiValidationError {
 
 export class ApiPayloadTooLargeError extends ApiValidationError {
   constructor() {
-    super('Corpo da requisicao excede o limite permitido')
+    super('Corpo da requisição excede o limite permitido')
     this.name = 'ApiPayloadTooLargeError'
   }
 }
 
 export class ApiCsrfError extends ApiValidationError {
-  constructor(message = 'Origem da requisicao nao autorizada') {
+  constructor(message = 'Origem da requisição não autorizada') {
     super(message)
     this.name = 'ApiCsrfError'
   }
@@ -90,7 +90,7 @@ export function assertSameOriginMutation(request: Request) {
 
 async function readBoundedRequestText(request: Request, maxBytes: number) {
   if (!Number.isSafeInteger(maxBytes) || maxBytes <= 0) {
-    throw new ApiValidationError('Limite de corpo invalido')
+    throw new ApiValidationError('Limite de corpo inválido')
   }
   if (!request.body) return ''
 
@@ -147,7 +147,7 @@ export async function readJsonObject(
   try {
     value = JSON.parse(raw)
   } catch {
-    throw new ApiValidationError('JSON invalido')
+    throw new ApiValidationError('JSON inválido')
   }
 
   if (value === null || typeof value !== 'object' || Array.isArray(value)) {
@@ -163,7 +163,7 @@ export function assertAllowedKeys(
 ) {
   const allowed = new Set(allowedKeys)
   if (Object.keys(value).some((key) => !allowed.has(key))) {
-    throw new ApiValidationError('JSON contem campos nao permitidos')
+    throw new ApiValidationError('JSON contém campos não permitidos')
   }
 }
 
@@ -182,11 +182,11 @@ export function requiredText(
   field: string,
   maxLength: number,
 ) {
-  if (typeof value !== 'string') throw new ApiValidationError(`${field} invalido`)
+  if (typeof value !== 'string') throw new ApiValidationError(`${field} inválido`)
   const trimmed = value.trim()
   // Sem caractere visível o banco recusa com 22023 (400 genérico); a rota
   // devolve antes a mensagem específica do campo.
-  if (!trimmed || !VISIBLE_CHARACTER.test(trimmed)) throw new ApiValidationError(`${field} e obrigatorio`)
+  if (!trimmed || !VISIBLE_CHARACTER.test(trimmed)) throw new ApiValidationError(`${field} é obrigatório`)
   if (trimmed.length > maxLength) throw new ApiValidationError(`${field} excede o limite permitido`)
   return trimmed
 }
@@ -197,7 +197,7 @@ export function optionalText(
   maxLength: number,
 ) {
   if (value === null || value === undefined) return null
-  if (typeof value !== 'string') throw new ApiValidationError(`${field} invalido`)
+  if (typeof value !== 'string') throw new ApiValidationError(`${field} inválido`)
   const trimmed = value.trim()
   if (trimmed.length > maxLength) throw new ApiValidationError(`${field} excede o limite permitido`)
   return trimmed || null
@@ -218,13 +218,13 @@ export function optionalNumber(
     value > max ||
     (integer && !Number.isInteger(value))
   ) {
-    throw new ApiValidationError(`${field} invalido`)
+    throw new ApiValidationError(`${field} inválido`)
   }
   // LAB-FIX-011: casas decimais depois de tipo, faixa e inteiro (fora da faixa segue "invalido").
   // A rota só vê o número já lido pelo JSON.parse, então a regra é numérica: o valor tem no
   // máximo `decimals` casas se arredondá-lo a essa precisão não o altera. Sem ecoar o valor.
   if (decimals !== undefined && Number(value.toFixed(decimals)) !== value) {
-    throw new ApiValidationError(`${field} aceita no maximo ${decimals} casas decimais`)
+    throw new ApiValidationError(`${field} aceita no máximo ${decimals} casas decimais`)
   }
   return value
 }

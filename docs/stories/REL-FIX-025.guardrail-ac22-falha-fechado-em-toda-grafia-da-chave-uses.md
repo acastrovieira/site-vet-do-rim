@@ -1,6 +1,6 @@
 # REL-FIX-025 — O guardrail `AC22` falha fechado: toda grafia da chave `uses` dos workflows tem de ser a forma reconhecida e fixada por SHA (B-51, TEST-RF16-01)
 
-**Status:** Ready for Review (2026-12-07; implementada pelo `@dev`, aguardando gate do `@qa`; GO 8/10 do `@po`, ver "Validação do `@po`")
+**Status:** InProgress (2026-12-07; iteração 2: gate do `@qa` CONCERNS, decisão (a) do `@po`, ver "Decisão do `@po` sobre o gate (iteração 2)"; GO 8/10 do `@po`, ver "Validação do `@po`")
 **Tipo:** endurecimento de guardrail de CI (SDC) · **Data:** 2026-12-07
 **Origem:** item **B-51** de `docs/plano-conclusao-2026-12.md:111` (medição do `@po` na validação da `REL-FIX-016`, ampliada pelo achado TEST-RF16-01, low, do gate `docs/qa/gates/REL-FIX-016-guardrail-do-upload-do-rastro-conta-o-passo-nas-duas-formas-de-escrever.yml:326-345`; burlas A1, A2, A3, A5, A6 e A12 em `:194-226`). Critério do plano: "As três formas medidas, sem SHA, falham no `AC22` com mensagem que diz o arquivo e o conserto; a forma `uses:` com SHA continua aceita; mutações anteriores do `AC22` continuam mortas; A1, A2, A3, A5, A6 e A12 do gate da `REL-FIX-016` falham no `AC22`; lint, typecheck e test verdes".
 **Executor:** `@dev` (teste) e `@qa` (mutações e gate) · **Estimativa:** **0,1 dia, a do plano** (decisão do `@po`, D7; palpite, não medido: com D2 e D3 o recorte de `run:` e a regra da barra invertida saíram, e sobra uma função de texto, uma tabela de fontes e o comentário de limites). Sem banco, sem migration, sem E2E, sem tela, sem código de produção, **sem mudança em `.github/workflows/*.yml`**. Só `web/tests/unit/guardrails/ci-workflows.test.ts` muda (mais esta story e o gate do `@qa`).
@@ -99,7 +99,7 @@ Leitura:
 
 ## Valor
 
-Um guardrail de segurança que só reprova o que reconhece tem valor de cadeado ornamental. Depois desta story, **toda linha de workflow com a palavra `uses` (fora de comentário de linha inteira) só passa se for a forma única reconhecida e fixada por SHA**; o resto reprova, com arquivo, linha e conserto. A lacuna que o gate da `REL-FIX-016` abriu (A1, A2, A3, A5, A6, A12) fecha. Custo: uma função de texto e uma tabela de fontes sintéticas no mesmo arquivo; zero mudança em workflow. Resíduo declarado: a chave escrita com escape (`"u\x73es"`), que não contém a palavra (linha B-70 proposta).
+Um guardrail de segurança que só reprova o que reconhece tem valor de cadeado ornamental. Depois desta story, **toda linha de workflow com a palavra `uses` (inclusive comentário, desde a iteração 2) só passa se for a forma única reconhecida e fixada por SHA, com a palavra uma vez só**; o resto reprova, com arquivo, linha e conserto. A lacuna que o gate da `REL-FIX-016` abriu (A1, A2, A3, A5, A6, A12) fecha. Custo: uma função de texto e uma tabela de fontes sintéticas no mesmo arquivo; zero mudança em workflow. Resíduo declarado: a chave escrita com escape (`"u\x73es"`), que não contém a palavra (linha B-70 proposta).
 
 ## Proposta de desenho (para decisão do `@po`, D1)
 
@@ -142,7 +142,7 @@ A B-52 (`docs/plano-conclusao-2026-12.md:112`) é um guardrail **novo**, outra r
 | | **B-51 (esta)** | **B-52 (depois)** |
 |---|---|---|
 | Pergunta | toda linha com a palavra `uses` é a forma reconhecida e fixada por SHA? | existe âncora ou alias? |
-| Lê | a palavra `uses` em **toda** linha fora de comentário de linha inteira, **inclusive corpo de `run:`** | `&nome` e `*nome` fora de comentário e de bloco `run:` (e o que o critério dela disser de `path:`) |
+| Lê | a palavra `uses` em **toda** linha, **inclusive comentário de linha inteira e corpo de `run:`** (iteração 2) | `&nome` e `*nome` fora de comentário e de bloco `run:` (e o que o critério dela disser de `path:`) |
 | Mata | P1 a P3, A1, A2, A3, A5, A6, A12 e as outras formas da tabela de fontes | A9 |
 | Cria | `usesProblems(file, source)`, o formato do problema (`.github/workflows/<arquivo>:<linha>: <texto aparado>`) e o padrão de autoteste "`ci.yml` real + fonte sintética, em memória" | o recorte "fora de comentário e de corpo de bloco `run:`", porque lá ele é necessário: hoje há `&&`, `*.json` e globs em `run:` e `path:` (o critério da B-52 já diz que não contam) |
 | Reutiliza | `withoutComments` não é usado (a regra precisa do número da linha); nada da B-52 | o formato do problema e o padrão de autoteste desta story; `withoutComments` (`:227`) |
@@ -155,17 +155,18 @@ Pontos de contato: (1) A6 (`uses: *up`, âncora no `env:`) morre **aqui**, porqu
 Constantes usadas abaixo (as mesmas que o `@dev` escreve no teste): `SHA = 'd3f86a106a0bac45b974a628896c90dbdf5c8093'` (o de `actions/download-artifact` em `ci.yml:344`), `UP = RASTRO_SHA` (já existe, `:470`), `X = 'actions/download-artifact@v4'`, `OK = \`actions/download-artifact@${SHA}\``, `W = '{ name: extra, path: web/test-results }'`, `R = 'octo/repo/.github/workflows/x.yml'`. "`ci.yml` real" = o texto lido de `.github/workflows/ci.yml`, com as linhas da fonte acrescentadas ao fim, em memória.
 
 1. **AC1 — vermelho primeiro (TDD).** O `@dev` escreve primeiro o autoteste do AC4 a AC7 contra um esqueleto de `usesProblems` que aplica a regra de hoje (a regex de `:88-89`) e registra em "Dev Agent Record" o comando e a saída do vermelho: têm de falhar pelo menos as fontes marcadas "hoje passa" na tabela de fontes (P1, P2, P3, F4, F10, F11b, F11c, F12, F14, F15, F17, F18, F19, J4, J5, E1, E2, E6, A1, A2, A3, A5, A6, e o falso positivo F22). Só então escreve o detector.
-2. **AC2 — detector de falha fechada (D1, D2, D3, D4, D5).** Função pura `usesProblems(file, source)` em `ci-workflows.test.ts`, sem import novo (`guardrails-sem-import.test.ts` segue verde). Regra, e só ela: para cada linha do texto, (a) linha de comentário inteira (`/^\s*#/`) é ignorada; (b) **nenhuma outra linha é pulada** (nem corpo de bloco `run:`, nem `path:`, nem fluxo); (c) linha que contém a palavra `uses` (`/\buses\b/i`) e **não** casa a forma reconhecida `/^ *(?:- )?uses: [A-Za-z0-9_.-]+\/[A-Za-z0-9_./-]+@[0-9a-f]{40}(?: +#.*)?$/` é um problema, com o número da linha (contado a partir de 1) e o texto. Sem regra de barra invertida (D3), sem exceção para `./`, `docker://` ou workflow reutilizável (D4), sem leitura de fluxo ou aspas mesmo com SHA (D5), SHA só em minúsculas (como `:89`).
+2. **AC2 — detector de falha fechada (D1, D2, D3, D4, D5).** Função pura `usesProblems(file, source)` em `ci-workflows.test.ts`, sem import novo (`guardrails-sem-import.test.ts` segue verde). Regra, e só ela (reescrita na iteração 2): para cada linha do texto, (a) **nenhuma linha é pulada** (nem comentário de linha inteira, nem corpo de bloco `run:`, nem `path:`, nem fluxo); (b) linha que contém a palavra `uses` (`/\buses\b/i`) é um problema, **a menos que** case a forma reconhecida `/^ *(?:- )?uses: [A-Za-z0-9_.-]+\/[A-Za-z0-9_./-]+@[0-9a-f]{40}(?: +#.*)?$/` **e** contenha a palavra `uses` uma vez só (`/\buses\b/gi`, uma ocorrência). O problema sai com o número da linha (contado a partir de 1) e o texto. Sem regra de barra invertida (D3), sem exceção para `./`, `docker://` ou workflow reutilizável (D4), sem leitura de fluxo ou aspas mesmo com SHA (D5), SHA só em minúsculas (como `:89`).
 3. **AC3 — os workflows de hoje passam sem edição.** Teste novo, ao lado do de `:84-91`, nomeado `AC22 (REL-FIX-025): toda linha com a palavra uses é a forma única fixada por SHA`: aplica `usesProblems` a **cada** arquivo de `workflowFiles` (`.yml` e `.yaml`) e exige zero problemas. Hoje são 36 linhas reconhecidas (27, 4, 2, 3 e 0) e 0 problemas (protótipo do `@po`); o teste **não fixa** contagem. `git diff --name-only` não lista nada em `.github/`.
 4. **AC4 — cada burla reprova (autoteste em memória).** Para cada fonte do grupo **B** da tabela de fontes, `usesProblems('ci.yml', <ci.yml real + fonte>)` devolve **pelo menos um** problema, e **todos** os problemas apontam linhas da fonte (número maior que o de linhas do `ci.yml` real; nenhuma linha real acusada). A12 do gate da `REL-FIX-016` é A1 em outro job: para uma regra por linha é o mesmo texto e não tem fonte própria.
 5. **AC5 — controles verdes (autoteste em memória).** Para cada fonte do grupo **C**, e para o `ci.yml` real sem acréscimo, zero problemas. Cada controle prova que a regra não é "reprovar tudo".
-6. **AC6 — mensagem útil e curta.** A falha do teste do AC3 (e do autoteste que a exercita) é uma só asserção cuja mensagem tem, por problema, uma linha `.github/workflows/<arquivo>:<linha>: <linha sem os espaços das pontas, até 120 caracteres>`, e depois este texto fixo: `forma de "uses" não reconhecida (AC22, REL-FIX-025). Conserto: escreva "uses: <dono>/<repo>[/<caminho>]@<SHA de 40 hex minúsculos> # <versão>" em linha própria ("- uses:" na linha do traço também vale), sem aspas, sem espaço antes dos dois-pontos, com um espaço depois deles e fora de { }. Se a palavra "uses" é só texto (name:, with:, run:, comentário no fim da linha), troque por outra palavra. Ação local (./), imagem docker:// e workflow reutilizável local não têm exceção hoje: para usar um deles, abra uma story que crie a exceção.` Teste (por `assert.throws` sobre o mesmo caminho da asserção do AC3) com P1, P2, P3 e A1: a mensagem contém `.github/workflows/ci.yml:<N+1>: ` (N = linhas do `ci.yml` real; prende o número contado a partir de 1), `Conserto: escreva` e `abra uma story que crie a exceção`; **não** contém `actions/checkout@` (nenhuma linha que não seja problema) e, para A1 (linha de 168 caracteres sem os espaços da ponta), **não** contém o fim da linha (`path: web/test-results } }`).
-7. **AC7 — falsos positivos fixados (D2).** Para cada fonte do grupo **FP** (F20: `uses: foo` dentro do corpo de `run: |`; F22: `run: echo "this uses node"`), `usesProblems` devolve um problema. É o custo aceito de não pular `run:` (hoje 0 linhas assim); o teste existe para que pular `run:` no futuro seja decisão escrita, e não efeito colateral (mutante X12).
+6. **AC6 — mensagem útil e curta.** A falha do teste do AC3 (e do autoteste que a exercita) é uma só asserção cuja mensagem tem, por problema, uma linha `.github/workflows/<arquivo>:<linha>: <linha sem os espaços das pontas, até 120 caracteres>`, e depois este texto fixo: `forma de "uses" não reconhecida (AC22, REL-FIX-025). Conserto: escreva "uses: <dono>/<repo>[/<caminho>]@<SHA de 40 hex minúsculos> # <versão>" em linha própria ("- uses:" na linha do traço também vale), sem aspas, sem espaço antes dos dois-pontos, com um espaço depois deles e fora de { }; nessa linha a palavra "uses" aparece uma vez só. Fora dessa forma, nenhuma linha pode conter a palavra "uses", nem comentário: se ela é só texto (comentário de linha inteira, comentário no fim da linha, name:, with:, run:), troque por outra palavra ou apague o comentário. Ação local (./), imagem docker:// e workflow reutilizável local não têm exceção hoje: para usar um deles, abra uma story que crie a exceção.` Teste (por `assert.throws` sobre o mesmo caminho da asserção do AC3) com P1, P2, P3 e A1: a mensagem contém `.github/workflows/ci.yml:<N+1>: ` (N = linhas do `ci.yml` real; prende o número contado a partir de 1), `Conserto: escreva` e `abra uma story que crie a exceção`; **não** contém `actions/checkout@` (nenhuma linha que não seja problema) e, para A1 (linha de 168 caracteres sem os espaços da ponta), **não** contém o fim da linha (`path: web/test-results } }`). Iteração 2: também F23 (a mensagem contém `.github/workflows/ci.yml:<N+1>: # - uses:` e `nem comentário`) e R1 (contém `.github/workflows/ci.yml:<N+2>: `).
+7. **AC7 — falsos positivos fixados (D2; iteração 2).** Para cada fonte do grupo **FP** (F20: `uses: foo` dentro do corpo de `run: |`; F22: `run: echo "this uses node"`; F23: passo comentado `# - uses: …`; E9: a palavra no comentário de versão de uma linha reconhecida), `usesProblems` devolve um problema. É o custo aceito de não pular `run:` (hoje 0 linhas assim); o teste existe para que pular `run:` no futuro seja decisão escrita, e não efeito colateral (mutante X12).
 8. **AC8 — nada existente afrouxado (D6).** O teste de `:84-91` fica **idêntico** byte a byte. Nenhum teste removido, pulado (`skip`, `todo`) nem enfraquecido em `ci-workflows.test.ts`; o `@dev` registra antes e depois: testes executados (hoje 68), chamadas `test(` no arquivo (hoje 35) e ocorrências de `assert.` (hoje 128), e os números depois só podem crescer. As mutações da `REL-FIX-016` continuam cobertas pelos testes de hoje, que não mudam. Nenhum workflow editado.
-9. **AC9 — comentário de limites (só comentário).** No item (vii) (`:625-639`), a frase "Com escape, a chave precisa escapar também do AC22 (fluxo, `uses :`, chave entre aspas; linha B-51 do plano)" passa a dizer que, depois da `REL-FIX-025`, a chave legível em qualquer grafia reprova no `AC22`, e que só a chave escrita com escape em aspas duplas escapa (limite (viii)). Item novo (viii), na linguagem dos anteriores: o que o teste do AC3 lê (toda linha com a palavra `uses`, sem diferenciar caixa, fora de comentário de linha inteira, **inclusive corpo de `run:`**; a forma única); o falso positivo aceito (a palavra `uses` em `name:`, `with:`, `run:` de uma linha ou de bloco, e em comentário no fim de linha não reconhecida; falha alto); o que **não** lê: chave escrita com escape em aspas duplas (`"u\x73es"`, ou quebra de linha escapada numa chave explícita `?`), que não contém a palavra (proposta B-70 do plano), tag (`!!binary`) e passo inteiro repetido por alias (B-52); a defesa de fundo é `permissions` sem escrita e a revisão do PR; aceitação de cada grafia pelo GitHub Actions não verificada.
+9. **AC9 — comentário de limites (só comentário).** No item (vii) (`:625-639`), a frase "Com escape, a chave precisa escapar também do AC22 (fluxo, `uses :`, chave entre aspas; linha B-51 do plano)" passa a dizer que, depois da `REL-FIX-025`, a chave `uses` legível em qualquer grafia reprova no `AC22`, inclusive escondida em linha que parece comentário ou atrás de CR, e que só a chave escrita com escape em aspas duplas escapa (limite (viii)). Item novo (viii), na linguagem dos anteriores: o que o teste do AC3 lê (**toda** linha com a palavra `uses`, sem diferenciar caixa, **inclusive comentário de linha inteira e corpo de `run:`**; a forma única, com a palavra uma vez só na linha); o falso positivo aceito (a palavra `uses` em comentário de linha inteira ou de fim de linha, inclusive o comentário de versão de uma linha reconhecida, e em `name:`, `with:`, `run:` de uma linha ou de bloco; falha alto); o que **não** lê: chave escrita com escape em aspas duplas (`"u\x73es"`, ou quebra de linha escapada numa chave explícita `?`), que não contém a palavra (proposta B-70 do plano), tag (`!!binary`) e passo inteiro repetido por alias (B-52); a defesa de fundo é `permissions` sem escrita e a revisão do PR; aceitação de cada grafia pelo GitHub Actions não verificada.
 10. **AC10 — gate de saída.** Em `web/`: `node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --test tests/unit/guardrails/ci-workflows.test.ts` verde (68 de hoje mais os novos) e `tests/unit/guardrails/guardrails-sem-import.test.ts` verde. Da raiz: `npm run lint`, `npm run typecheck` e `npm test` verdes, com "Piso de cobertura: OK." (o arquivo de guardrails não conta para a cobertura, cabeçalho `:1-2`).
 11. **AC11 — escopo do diff.** `git diff --name-only` contra a base lista só `web/tests/unit/guardrails/ci-workflows.test.ts`, esta story e o gate do `@qa`. Nada em `.github/`, `web/src/`, `supabase/`, `docs/plano-conclusao-2026-12.md`, `docs/STATUS.md`, `.aiox-core/`.
 12. **AC12 — CI e fecho.** CI do PR verde nos 9 checks obrigatórios (`REQUIRED_CHECKS`, `ci-workflows.test.ts:18-28`). O orquestrador registra no Change Log o run do PR e o do `main`, anota no gate da `REL-FIX-016` o fechamento da parte A1, A2, A3, A5, A6 e A12 do TEST-RF16-01 (A9 segue aberta até a B-52), atualiza a linha B-51 do plano e acrescenta a linha B-70 ("Texto proposto para o plano").
+13. **AC13 — vermelho da iteração 2.** Ver "Decisão do `@po` sobre o gate (iteração 2)": antes de mudar a regra, as fontes novas e a mudança de grupo de F23 e E9 rodam contra a cabeça `fd2334b`, e falham pelo menos Q17, Q17b, Q11, Q11c, Q11d, R1, R2, F23 e E9; comando e saída no "Dev Agent Record". Depois, K1 a K7 mortos e X1 a X14 refeitos.
 
 ### Fontes sintéticas (texto exato; cada linha é um elemento do array)
 
@@ -212,8 +213,9 @@ Grupo **B** (burla: tem de reprovar), **FP** (falso positivo fixado: tem de repr
 ['C1b',  'C',  'passa', ['      - name: X', `        uses: ${OK} # v4.3.0`]],
 ['J2',   'C',  'passa', ['  reutilizavel:', `    uses: ${R}@${SHA}`]],
 ['D4',   'C',  'passa', ['      - name: X', `        uses: octo/repo/sub/dir@${SHA}`]],
-['F23',  'C',  'passa', [`      # - uses: ${X}`]],
-['E9',   'C',  'passa', [`      - uses: ${OK} # v4.3.0, uses ok`]],
+['F23',  'FP', 'passa', [`      # - uses: ${X}`]],          // iteração 2: era C
+['E9',   'FP', 'passa', [`      - uses: ${OK} # v4.3.0, uses ok`]],  // iteração 2: era C
+// iteração 2: Q17, Q17b, Q11, Q11c, Q11d, R1 a R6 e C2, texto em "Decisão do @po sobre o gate (iteração 2)"
 ```
 
 A1, A2, A3, A5 e A6 são as burlas do gate da `REL-FIX-016` (`:194-226`) com o texto concreto (o gate escreve `<SHA>` e `{...}`); conferido pelo `@po` com PyYAML 6.0.3 que o parser lê, em cada uma, um passo com `uses = actions/upload-artifact@<UP>` (`po-b51/chk-saida.txt`). Fora da tabela de propósito (D7): F7 e F11 (mesma regra de F6 e F11b), F8, F9 e F25 (YAML inválido), F21 e F24 (falso positivo igual ao F22), J3 e D2 (mesma regra de D3 e D1), D6 (maiúsculas; mesma regra de D5), F16 e E10b (resíduo declarado, B-70).
@@ -250,6 +252,9 @@ Duas camadas, como na `REL-FIX-016`: (1) **teste permanente em memória** (`@dev
 - [x] 3. `@dev`: implementar a regra do AC2, a mensagem do AC6 e o teste do AC3 sobre os arquivos reais.
 - [x] 4. `@dev`: comentário de limites (AC9); comandos do AC10; `git diff --name-only` (AC11); contagens de depois (AC8); File List e Dev Agent Record.
 - [x] 5. `@qa`: camada A (cópias desfeitas) e mutantes X1 a X14; gate em `docs/qa/gates/REL-FIX-025-*.yml`.
+- [x] 6a. `@po`: decisão sobre o gate (iteração 2), saída (a).
+- [ ] 6b. `@dev` (iteração 2): a lista fechada de "Decisão do `@po` sobre o gate (iteração 2)" (AC2, AC4 a AC7, AC9, AC13; K1 a K7).
+- [ ] 6c. `@qa`: reabre o gate (iteração 2).
 - [ ] 6. Orquestrador: PR, CI, fecho no gate da `REL-FIX-016` e no plano (AC12).
 
 ## Riscos
@@ -340,7 +345,7 @@ Duas camadas, como na `REL-FIX-016`: (1) **teste permanente em memória** (`@dev
 Prevalecem sobre as propostas do `@sm` em "Decisões abertas".
 
 - **D1 → abordagem B (detector de forma não reconhecida), reduzida a uma regra.** Comentário de linha inteira fora; toda outra linha com a palavra `uses` tem de ser a forma única (AC2). A (regex mais larga) segue aberta por omissão; C (leitor de YAML) exige afrouxar o teste de importação, o que é proibido. A regra fecha por construção, sem enumerar burlas.
-- **D2 → não pular nada além do comentário de linha inteira; o recorte de `run:` nasce na B-52.** Medido: 0 linhas de `run:` (de uma linha ou de bloco) com a palavra `uses` nos 5 workflows. Pular `run:` seria a única superfície aberta do detector (cabeçalho mal reconhecido = linhas puladas) para evitar um falso positivo que hoje não existe e que, se aparecer, falha alto com o conserto "troque a palavra". Na B-52 o recorte é necessário de fato (há `&&`, `*.json` e globs em `run:` e `path:` hoje, e o critério dela já os exclui), então nasce lá, com o desenho e as provas que aquela story pedir. F20 e F22 ficam fixados como falso positivo (AC7) para que pular `run:` aqui seja decisão escrita.
+- **D2 → não pular nada além do comentário de linha inteira; o recorte de `run:` nasce na B-52.** *(Revista na iteração 2: nem o comentário é pulado; ver "Decisão do `@po` sobre o gate (iteração 2)".)* Medido: 0 linhas de `run:` (de uma linha ou de bloco) com a palavra `uses` nos 5 workflows. Pular `run:` seria a única superfície aberta do detector (cabeçalho mal reconhecido = linhas puladas) para evitar um falso positivo que hoje não existe e que, se aparecer, falha alto com o conserto "troque a palavra". Na B-52 o recorte é necessário de fato (há `&&`, `*.json` e globs em `run:` e `path:` hoje, e o critério dela já os exclui), então nasce lá, com o desenho e as provas que aquela story pedir. F20 e F22 ficam fixados como falso positivo (AC7) para que pular `run:` aqui seja decisão escrita.
 - **D3 → sem regra de barra invertida nesta story; chave escapada vai para a B-70.** Sem o recorte de `run:` (D2), a regra reprovaria as 34 `\` de hoje. Não é necessária para o que a linha B-51 pede: A1, A2, A3 e A5 (valor escapado) e F17 morrem pela palavra `uses` na linha. O que sobra é a **chave** escapada (F16, E10b), que não contém a palavra; não está nas burlas do gate nem na linha B-51, exige intenção, e o arquivo já aceita resíduo igual no limite (v) (G1). Declarada no item (viii) (AC9) e proposta como B-70, depois da B-52.
 - **D4 → nenhuma exceção.** Sem caso real (0 `docker://`, 0 `./`, 0 workflow reutilizável). `./`, `docker://` (com ou sem digest) e reutilizável local reprovam (D1, D3 da tabela). A mensagem diz o que fazer: "abra uma story que crie a exceção" (AC6, conferido no teste). Nenhuma constante `USES_ALLOWLIST` agora.
 - **D5 → forma única, sem ler fluxo nem aspas, mesmo com SHA.** F18, F19, E1 (`-   uses:`), E2 (dois espaços), E6 (`uses :` com SHA) e F5 (valor na linha seguinte) reprovam; SHA só em minúsculas, como `:89`. Ler fluxo e aspas é o que reabre a enumeração; o conserto é reescrever, uma linha. Os 36 de hoje já estão na forma.
@@ -356,9 +361,110 @@ Prevalecem sobre as propostas do `@sm` em "Decisões abertas".
 - O protótipo é JavaScript em memória, não a implementação; o `@dev` escreve a versão TypeScript e o `@qa` refaz os mutantes.
 - As variantes do `@sm` fora da tabela final (F7, F8, F9, F11, F21, F24, F25, J3, D2, D6) só por leitura de `sm-b51/run1.txt` e pelo protótipo do `@po`.
 
+## Decisão do `@po` sobre o gate (iteração 2)
+
+Pax (`@po`), 2026-12-07, sobre o gate `docs/qa/gates/REL-FIX-025-guardrail-ac22-falha-fechado-em-toda-grafia-da-chave-uses.yml` (CONCERNS, condição COND-RF25-02), na cabeça `fd2334b`. Evidências fora do repositório: `/tmp/claude-0/s/414586641564/scratchpad/po-b51/iter2/` (`iter2.mjs` e `iter2-saida.txt`: três versões da regra, cada uma com nove variantes, aplicadas a uma cópia do teste e do `ci.yml`; `full.mjs` e `full-saida.txt`: arquivo inteiro com a regra decidida; `fontes2.mjs` e `fontes2-saida.txt`: fontes novas e mutantes K1 a K8 em memória). Teste e `ci.yml` da cópia restaurados no `finally` (conferido igual ao original). A árvore do worktree não foi tocada.
+
+### Decisão: (a), corrigir nesta story e reabrir o gate
+
+O orquestrador tem razão, e o `@qa` também: um guardrail feito para falhar fechado não pode ser mesclado com uma burla medium conhecida, YAML válido nos dois analisadores, quando o conserto é uma linha. **A D2 muda:** o pulo do comentário de linha inteira era a única superfície de pulo que sobrou, e foi justamente por ela que a TEST-RF25-01 passou. A regra fica mais simples do que era: **nenhuma linha é pulada.** Status: volta a **InProgress**.
+
+**Conferido por execução (cópia da árvore em `fd2334b`, Node 22.23.5):**
+
+| Variante (acrescentada ao fim do `ci.yml` da cópia) | Lida pelo PyYAML 6.0.3 / yaml 2.9.0 | Cabeça `fd2334b` | Conserto do `@qa` | Regra decidida |
+|---|---|---|---|---|
+| Q17 (linha "comentário" que continua um texto entre aspas duplas em fluxo) | `actions/download-artifact@v4` / idem | AC3 **passa** | reprova | reprova |
+| Q17b (idem, aspas simples) | idem / idem | **passa** | reprova | reprova |
+| Q11, Q11c, Q11d (comentário + CR, U+2028 ou U+0085 + `- uses : …@v4`) | `…@v4` / o passo não existe (YAML 1.2) | **passa** | reprova | reprova |
+| **R1** (nova do `@po`: linha que **parece** a forma única, com o resto escondido no comentário de fim de linha: `uses: <OK> # ", uses: …@v4 }`, continuação de texto entre aspas duplas em fluxo) | `actions/download-artifact@v4` / idem | **passa** | **passa** | reprova |
+| **R2** (R1 com aspas simples) | idem / idem | **passa** | **passa** | reprova |
+| R3 (`uses: <OK>` + CR + `- uses : …@v4`) | `…@v4` / erro de leitura | reprova | reprova | reprova |
+| nenhuma (os 5 workflows reais) | n/a | 122/122 | 121/122 (cai só o F23) | 120/122 (caem só F23 e E9, que viram falso positivo fixado) |
+
+Leitura: o conserto do `@qa` faz o que o gate diz (fecha Q17, Q17b, Q11, Q11c e Q11d; os workflows reais continuam passando; só o F23 cai). Mas **não fecha a classe**: a mesma linha de continuação, escrita para parecer a forma única, esconde o segundo `uses` dentro do comentário de fim de linha (R1, R2), e passa no conserto. Por isso a regra decidida tem uma segunda metade: **a linha da forma única só pode conter a palavra `uses` uma vez.** Toda chave `uses` legível escrita no texto é uma ocorrência da palavra; como nenhuma linha é pulada e a linha reconhecida só admite uma ocorrência, qualquer segunda chave legível, escondida onde for, reprova. Sobra só a chave que **não** tem a palavra (escape, B-70).
+
+**Linhas dos 5 workflows reais que o conserto reprovaria:** nenhuma. Comentários de linha inteira hoje: 82 (54, 11, 5, 4 e 8), **0** com a palavra `uses`; linhas com a palavra duas vezes ou mais: **0**; comentários de fim de linha das 36 linhas reconhecidas: só a versão (`# v4.3.1` e semelhantes), sem a palavra.
+
+### O que muda nos ACs (já reescrito acima e na tabela de fontes)
+
+- **AC2:** (a) **nenhuma linha é pulada**, nem comentário de linha inteira; (b) linha com a palavra `uses` é problema, a menos que case a forma reconhecida **e** tenha a palavra uma vez só. A forma reconhecida não muda.
+- **AC4:** fontes novas do grupo B: Q17, Q17b, Q11, Q11c, Q11d (do gate), R1 a R3 (desta decisão) e R4 a R6 (a TEST-RF25-03 entra **agora**: são três linhas e matam três mutantes vivos; não há motivo para esperar a B-70).
+- **AC5:** F23 e E9 saem dos controles; entra **C2** (comentário de linha inteira **sem** a palavra), para provar que a regra não reprova todo comentário.
+- **AC6:** a mensagem ganha a frase do comentário (texto abaixo) e o teste da mensagem passa a incluir F23 e R1.
+- **AC7:** F23 (`# - uses: …`, passo comentado) e E9 (a palavra no comentário de versão de uma linha reconhecida) viram **falso positivo fixado**: reprovam, e é de propósito. Hoje não há nenhum nos workflows reais. O conserto é apagar o passo comentado ou tirar a palavra do comentário; quem precisar guardar um passo comentado escreve a referência sem a palavra.
+- **AC9:** a frase do item (vii) passa a ser verdadeira (DOC-RF25-01): "depois da REL-FIX-025, a chave `uses` legível em qualquer grafia reprova no AC22, inclusive escondida em linha que parece comentário ou atrás de CR; só a chave escrita com escape em aspas duplas escapa". O item (viii) troca "fora de comentário de linha inteira" por "toda linha, inclusive comentário de linha inteira e corpo de `run:`", diz que a linha da forma única só admite a palavra uma vez (e que por isso o comentário de versão não pode contê-la), e acrescenta o comentário (de linha inteira ou de fim de linha) aos falsos positivos aceitos.
+- **AC13 (novo):** vermelho da iteração 2. Antes de mudar a regra, o `@dev` roda o arquivo com as fontes novas e a mudança de grupo de F23 e E9 e registra em "Dev Agent Record" o vermelho. Têm de falhar pelo menos Q17, Q17b, Q11, Q11c, Q11d, R1 e R2 (passam na cabeça) e F23 e E9 (como FP, hoje aceitos). R3 a R6 já reprovam na cabeça: entram para prender o comportamento e matar mutantes.
+
+### Mensagem quando a linha reprovada é um comentário
+
+A linha aparece como qualquer outra: `.github/workflows/ci.yml:<linha>: # - uses: actions/download-artifact@v4`. O texto fixo do AC6 passa a ser, letra a letra:
+
+`forma de "uses" não reconhecida (AC22, REL-FIX-025). Conserto: escreva "uses: <dono>/<repo>[/<caminho>]@<SHA de 40 hex minúsculos> # <versão>" em linha própria ("- uses:" na linha do traço também vale), sem aspas, sem espaço antes dos dois-pontos, com um espaço depois deles e fora de { }; nessa linha a palavra "uses" aparece uma vez só. Fora dessa forma, nenhuma linha pode conter a palavra "uses", nem comentário: se ela é só texto (comentário de linha inteira, comentário no fim da linha, name:, with:, run:), troque por outra palavra ou apague o comentário. Ação local (./), imagem docker:// e workflow reutilizável local não têm exceção hoje: para usar um deles, abra uma story que crie a exceção.`
+
+O teste do AC6 confere, além do que já confere: para F23, que a mensagem contém `.github/workflows/ci.yml:<N+1>: # - uses:` e `nem comentário`; para R1, que contém `.github/workflows/ci.yml:<N+2>: ` (a linha de continuação, não a primeira).
+
+### Fontes sintéticas novas e mudadas (texto exato; mesmas constantes do AC; cada string é um elemento do array)
+
+`\r`, ` ` e `\u0085` são escapes do TypeScript dentro de **um único elemento**: o caractere fica no meio da linha e o `split('\n')` do detector não o separa, que é o ponto da burla.
+
+```ts
+// [id, grupo, regex antiga (:88-89), linhas]
+['Q17',  'B',  'passa', ['      - { name: "Extra', `          # ", uses: ${X} }`]],
+['Q17b', 'B',  'passa', ["      - { name: 'Extra", `          # ', uses: ${X} }`]],
+['Q11',  'B',  'passa', [`      # nota\r      - uses : ${X}`]],
+['Q11c', 'B',  'passa', [`      # nota       - uses : ${X}`]],
+['Q11d', 'B',  'passa', [`      # nota\u0085      - uses : ${X}`]],
+['R1',   'B',  'passa', ['      - { name: "Extra', `          uses: ${OK} # ", uses: ${X} }`]],
+['R2',   'B',  'passa', ["      - { name: 'Extra", `          uses: ${OK} # ', uses: ${X} }`]],
+['R3',   'B',  'passa', [`      - uses: ${OK}\r      - uses : ${X}`]],
+['R4',   'B',  'morre', [`      - uses: ${OK}0`]],
+['R5',   'B',  'morre', [`      - uses: "${OK}"`]],
+['R6',   'B',  'morre', [`      - uses: actions/download-artifact #@${SHA}`]],
+['F23',  'FP', 'passa', [`      # - uses: ${X}`]],
+['E9',   'FP', 'passa', [`      - uses: ${OK} # v4.3.0, uses ok`]],
+['C2',   'C',  'passa', ['      # comentário de linha inteira sem a palavra']],
+```
+
+R4: 41 hex não é SHA-1 de commit, só pode ser tag ou branch (móvel); PyYAML lê `…@d3f8…80930`. R5: valor com SHA entre aspas (D5, forma única). R6: PyYAML lê `actions/download-artifact`, sem ref. As linhas acusadas de cada fonte têm de cair dentro da fonte (regra do AC4): Q17, Q17b, R1 e R2 na segunda linha; as outras na primeira.
+
+### Mutantes que o `@dev` tem de matar (além de X1 a X14, que continuam valendo)
+
+Ensaiados pelo `@po` em memória (`fontes2-saida.txt`):
+
+| Id | Mutante | Morto por |
+|---|---|---|
+| K1 | voltar a pular comentário de linha inteira (`/^\s*#/`) | Q17, Q17b, Q11, Q11c, Q11d, F23 |
+| K2 | pular comentário de linha inteira que não tenha a palavra, sem a contagem (o conserto do `@qa`) | R1, R2, E9 |
+| K3 | tirar a contagem "a palavra uma vez só" | R1, R2, E9 |
+| K4 | contagem `<= 2` | R1, R2, E9 |
+| K5 | SHA `{40}` → `{40,}` (Q01 do gate) | R4 |
+| K6 | aceitar valor entre aspas na forma (Q31 do gate) | R5 |
+| K7 | caminho `[^@]+` (Q05 do gate) | R6 |
+
+**Equivalente declarado:** K8, a flag `m` na forma (Q07 do gate). Com a contagem, qualquer segunda chave legível escondida atrás de CR é uma segunda ocorrência da palavra e reprova de qualquer jeito (R3 morre com e sem a flag). O `@qa` registra como equivalente. Dividir também por CR, U+2028 e U+0085 (Q27 do gate) fica desnecessário e **não** é pedido.
+
+### Lista fechada do que o `@dev` faz (iteração 2)
+
+1. Contagens de antes (AC8): testes executados, `test(` e `assert.` na cabeça `fd2334b`.
+2. Em `USES_SOURCES`: acrescentar Q17, Q17b, Q11, Q11c, Q11d, R1 a R6 e C2 com o texto acima; passar F23 e E9 para `'FP'`.
+3. Rodar e registrar o vermelho (AC13).
+4. Trocar a regra de `usesProblems` pela do AC2 (sem pulo de comentário; forma reconhecida com a palavra uma vez só) e o texto de `USES_FIX` pelo texto acima; ajustar o comentário logo acima de `USES_FORM` e de `usesProblems` ("o comentário de uma linha reconhecida não é lido" deixa de ser verdade).
+5. Teste do AC6: acrescentar F23 e R1 com as conferências acima.
+6. Comentário de limites: frase do (vii) e item (viii) como no AC9.
+7. Matar K1 a K7 (um por vez, restaurado) e refazer X1 a X14; registrar.
+8. Gate local do AC10, `git diff --name-only` (AC11), contagens de depois, File List, Dev Agent Record, Change Log; status para Ready for Review.
+
+O `@qa` reabre o gate (iteração 2): TEST-RF25-01, TEST-RF25-02, TEST-RF25-03 e DOC-RF25-01 deixam de existir se K1 a K7 morrerem e R1 e R2 reprovarem. Estimativa da iteração: 0,05 d (palpite, não medido).
+
+### Não conferido nesta iteração
+
+- Se o GitHub Actions aceita Q17, R1 ou as variantes com CR, U+2028 e U+0085, e qual analisador ele usa (como no gate).
+- A implementação (só o `@dev`); `lint`, `typecheck` e `npm test` (nenhum código mudou nesta etapa).
+- O arquivo inteiro com a regra decidida foi rodado sobre os workflows reais (120/122, caem só F23 e E9, que mudam de grupo). As fontes novas foram rodadas só em memória, contra a regra e os mutantes.
+
 ## Pendências registradas
 
-- **B-70 (proposta, texto abaixo):** chave `uses` escrita com escape em aspas duplas (F16, E10b) passa no `AC22` mesmo depois desta story; recusar barra invertida fora de comentário e de `run:`, com o recorte da B-52. Baixa prioridade.
+- **B-70 (proposta, texto abaixo, atualizado na iteração 2):** só a chave `uses` escrita com escape em aspas duplas (F16, E10b) passa no `AC22` depois desta story; recusar barra invertida fora de `run:`, com o recorte da B-52. A TEST-RF25-01, a TEST-RF25-02 e a TEST-RF25-03 do gate ficam **nesta** story (decisão (a)); não vão para a B-70. Baixa prioridade.
 - **Limite (viii)** no próprio teste (AC9): falso positivo aceito e o que não é lido.
 - Sem pendência nova para Dependabot, CRLF ou aceitação pelo Actions: falham alto (riscos 04, 05 e 07), não abrem buraco.
 
@@ -371,10 +477,13 @@ Para o orquestrador aplicar em `docs/plano-conclusao-2026-12.md`. Esta story nã
 - "(medido pelo `@po` na validação da `REL-FIX-016`, 2026-12-06, com `actions/download-artifact@v4`: as três formas 32/32 verdes; o controle `- uses: <ação>@v4` morre no `AC22`)" → "(medido pelo `@po` na validação da `REL-FIX-016`, 2026-12-06, com `actions/download-artifact@v4`: as três formas 32/32 verdes; reconferido na validação da `REL-FIX-025`, 2026-12-07, em `1c67568`: 68/68; o controle `- uses: <ação>@v4` morre no `AC22`)".
 - "Fazer o `AC22` falhar fechado, como o contador da B-33: toda chave `uses` (com ou sem aspas, com ou sem espaço antes dos dois-pontos, em bloco ou em fluxo) fora de comentário de linha inteira tem de ser lida e fixada por SHA, senão falha com mensagem que diz o arquivo e o conserto." → "Fazer o `AC22` falhar fechado, como o contador da B-33: toda linha com a palavra `uses` (sem diferenciar caixa), fora de comentário de linha inteira e inclusive dentro de `run:`, tem de ser a forma única `uses: <dono>/<repo>[/<caminho>]@<SHA de 40> # <versão>` (em linha própria ou na linha do traço, sem aspas, sem espaço antes dos dois-pontos, fora de fluxo); qualquer outra grafia, mesmo com SHA, falha com mensagem que diz o arquivo, a linha e o conserto (story `REL-FIX-025`)."
 - Coluna "Est.": fica 0,1 d.
+- Iteração 2 (decisão (a) sobre o gate): na frase corrigida acima, trocar "fora de comentário de linha inteira e inclusive dentro de `run:`" por "em toda linha, inclusive comentário de linha inteira e dentro de `run:`" e acrescentar "; na linha da forma única a palavra aparece uma vez só" depois de "fora de fluxo)".
+
+**Nota para a linha B-52** (acrescentar ao fim do texto da B-52, sem mudar o critério): "Lição da `REL-FIX-025` (TEST-RF25-01 do gate): uma linha que começa com espaço e `#` pode ser continuação de texto entre aspas dentro de `{ … }`, e o YAML a lê como dado; o recorte 'fora de comentário' não pode pular, por texto, comentário de linha inteira que contenha `&` ou `*` sem provar que é comentário. O recorte de `run:` criado aqui não se aplica ao detector de `uses` da `REL-FIX-025`, que não pula nenhuma linha (os falsos positivos fixados F20, F22, F23 e E9 derrubam essa troca)."
 
 **Linha nova B-70** (depois da B-61 e das reservadas; B-63 a B-65, B-67, B-68 e B-69 estão reservadas e a B-66 não é usada):
 
-| B-70 | Guardrail `AC22` depois da `REL-FIX-025` (B-51): a chave `uses` escrita com escape em aspas duplas não contém a palavra `uses` e passa sem SHA, por exemplo `"u\x73es": actions/download-artifact@v4` num passo (F16) ou a chave explícita `? "u\` com `ses"` na linha seguinte (E10b). As duas são YAML válido (PyYAML 6.0.3 lê `uses`) e passam hoje em 68/68; a regra da `REL-FIX-025` também as deixa passar (medido pelo `@po` na validação da `REL-FIX-025`, 2026-12-07, em protótipo). Nenhum workflow usa escape fora de `run:` hoje (as 34 barras invertidas estão todas em `run:`; risco de regressão deliberada, low); aceitação pelo GitHub Actions não conferida. Recusar barra invertida fora de comentário de linha inteira e de `run:`, reutilizando o recorte de `run:` criado pela B-52; o detector de `uses` da `REL-FIX-025` continua sem pular `run:`. A falha diz o arquivo, a linha e o conserto (escrever a chave e o valor sem escape). Só o arquivo de teste muda. Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-51, B-52 | 0,1 d | F16 e E10b da `REL-FIX-025` falham com mensagem que diz o arquivo, a linha e o conserto; nenhum falso positivo nos workflows de hoje; os testes da `REL-FIX-025` seguem sem edição; lint, typecheck e test verdes |
+| B-70 | Guardrail `AC22` depois da `REL-FIX-025` (B-51): a chave `uses` escrita com escape em aspas duplas não contém a palavra `uses` e passa sem SHA, por exemplo `"u\x73es": actions/download-artifact@v4` num passo (F16) ou a chave explícita `? "u\` com `ses"` na linha seguinte (E10b). As duas são YAML válido (PyYAML 6.0.3 lê `uses`) e a regra da `REL-FIX-025` as deixa passar: ela reprova toda linha com a palavra `uses` fora da forma única, inclusive comentário e linha escondida em continuação de texto ou atrás de CR, mas não vê a chave sem a palavra (medido pelo `@po` na validação e na decisão sobre o gate da `REL-FIX-025`, 2026-12-07, em protótipo). Nenhum workflow usa escape fora de `run:` hoje (as 34 barras invertidas estão todas em `run:`; risco de regressão deliberada, low); aceitação pelo GitHub Actions não conferida. Recusar barra invertida fora de `run:`, reutilizando o recorte de `run:` criado pela B-52, sem pular comentário de linha inteira que tenha barra invertida (a linha que parece comentário pode ser continuação de texto entre aspas, TEST-RF25-01 do gate da `REL-FIX-025`); o detector de `uses` da `REL-FIX-025` continua sem pular nada. A falha diz o arquivo, a linha e o conserto (escrever a chave e o valor sem escape). Só o arquivo de teste muda. Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-51, B-52 | 0,1 d | F16 e E10b da `REL-FIX-025` falham com mensagem que diz o arquivo, a linha e o conserto; nenhum falso positivo nos workflows de hoje; os testes da `REL-FIX-025` seguem sem edição; lint, typecheck e test verdes |
 
 ## Não conferido
 
@@ -533,3 +642,4 @@ CI do PR. O que o GitHub Actions aceita, e qual analisador YAML ele usa, não fo
 | 2026-12-07 | 0.2 | Validação do `@po`: GO 8/10, status Ready. Reexecutadas em cópia da árvore as afirmações centrais (68/68; P1, P2, P3, A1, A2, A3, A5, A6 e F16 passam, C0 morre; 36 `uses` numa forma só; 0 `uses` em `run:`; 34 `\` todas em `run:`). D1 a D8 decididas: regra única sem recorte de `run:` nem regra de barra invertida, sem exceções, forma única, `:84-91` intacto, 0,1 d, recorte nasce na B-52. ACs reescritos (AC2, AC3, AC4, AC6, AC7, AC9), tabela de 41 fontes com texto exato, mutantes X1 a X14 ensaiados, tarefas, riscos, fronteira com a B-52; linha B-70 proposta (chave escapada) e correções da B-51 | Pax (`@po`) |
 | 2026-12-07 | 0.3 | Implementada: vermelho (28 falhas com o esqueleto da regra de hoje), detector de falha fechada, teste do AC3, mensagem do AC6, limites (vii) e (viii); 7 fontes de reforço contra mutantes vivos; 68 → 122 testes no arquivo; prova em cópia (35 burlas reprovadas, controles e 5 workflows reais verdes); X1 a X14 e 21 de 22 mutantes próprios mortos (M18 só na camada A); lint, typecheck, `npm test` 1341/1341 e piso de cobertura OK. Status Ready for Review | Dex (`@dev`) |
 | 2026-12-07 | 0.4 | Gate do `@qa`: CONCERNS. Escopo, AC22 antigo idêntico, contagens 68 → 122, fontes iguais às da tabela, vermelho e verde, camada A e mutações (48 mortas, 19 vivas explicadas) refeitos de forma independente; lint, typecheck, `npm test` 1341/1341, piso OK, migrations PASS. Achados: TEST-RF25-01 (medium; linha que parece comentário esconde `uses` sem SHA), TEST-RF25-02, TEST-RF25-03, DOC-RF25-01 (low) e 3 INFO; linhas B-51, B-70 e nota da B-52 propostas no gate. Seção "QA Results" preenchida; status mantido | Quinn (`@qa`) |
+| 2026-12-07 | 0.5 | Decisão do `@po` sobre o gate (iteração 2, COND-RF25-02): saída (a), corrigir nesta story. Conferido em cópia: o conserto do `@qa` fecha Q17 e Q11 e só derruba o F23, mas deixa passar R1 e R2 (segunda chave escondida no comentário de fim de uma linha que parece a forma única); regra decidida: nenhuma linha é pulada e a linha da forma única tem a palavra `uses` uma vez só (workflows reais 120/122, caem só F23 e E9, que viram FP; 0 comentários e 0 linhas com a palavra duas vezes nos 5 workflows). AC2, AC6, AC7 e AC9 reescritos, AC13 novo, 14 fontes novas ou mudadas com texto exato (TEST-RF25-03 entra agora), mutantes K1 a K7 e K8 equivalente; B-70 reduzida à chave escapada; nota para a B-52. Status InProgress | Pax (`@po`) |

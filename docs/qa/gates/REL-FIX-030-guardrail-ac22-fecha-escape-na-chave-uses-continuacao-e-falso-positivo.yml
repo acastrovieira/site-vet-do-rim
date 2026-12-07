@@ -401,3 +401,23 @@ closure_proposals:
       (subpasta, .YML, ./…@<SHA>), sem mudança; a aceitação pelo GitHub Actions, não conferida; e as lacunas low do
       gate da REL-FIX-030 (TEST-RF30-01, TEST-RF30-02, DOC-RF30-02), propostas como B-88. Status sugerido:
       TEST-RF25-04, TEST-RF25-05 e TEST-RF25-06 resolved.
+
+post_merge:
+  data: '2026-12-07'
+  registrado_por: 'orquestrador (@devops), depois do merge'
+  pr: 98
+  merge: '377fb51'
+  ci_do_pr: >-
+    run `47937677178` (`pull_request`, cabeça `2233c8b`, tentativa 1): 11 jobs success e 1 skipped; nenhuma repetição de teste; "Quality Gates" com 1807 testes, `src/lib/**` 94.68%, 94.16% e 94.79% contra o piso 93/92/92 e `src/app/api/**` 93.92%, 91.65% e 95.12% contra 91/84/94, "Piso de cobertura: OK."; "E2E Public" 188 passed e 4 skipped; "E2E Smoke" 3 passed nos três navegadores
+  ci_do_main: >-
+    CI do `main`, run `47938845459` (`push`, `377fb51`, tentativa 1): 11 jobs success e 1 skipped, sem repetição de teste, 1807 testes, "Piso de cobertura: OK."; Vercel no commit: *Deployment has completed*.
+  COND-RF30-01: >-
+    Cumprida: CI do PR #98 verde na cabeça mesclada (2233c8b), run 47937677178, tentativa 1, sem repetição de teste, "Piso de cobertura: OK."; branch sobre o main 256e53e, sem rebase necessário; gate local refeito na branch do PR: lint 0, typecheck 0, npm test 1807/1807, check:migrations PASS.
+  achados: >-
+    TEST-RF30-01, TEST-RF30-02 e DOC-RF30-02 (low) abertos na B-88; DOC-RF30-01 (hashes de antes do rebase)
+    registrado com o de-para em QA Results; tag !!binary na B-79.
+  closure: 'Bloco closure_rel_fix_030 colado no gate da REL-FIX-025.'
+  nota: >-
+    PR #98 mesclado no sha conferido (2233c8b). Os hashes citados neste gate são os da branch local e mudaram
+    no transporte para a branch do PR, com o mesmo conteúdo. O campo status das condições acima fica como o @qa
+    escreveu; este bloco é o registro do cumprimento.

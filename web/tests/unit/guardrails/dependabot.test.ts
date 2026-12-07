@@ -11,6 +11,21 @@
 // casa (`*` é curinga) e se nenhum item de `exclude-patterns` casa. O que só a próxima execução
 // real do Dependabot prova (PR individual) é resíduo declarado na story (AC6).
 // Linha de grupo (6 espaços) em forma que o leitor não reconhece é recusada, com a linha e o conserto (REL-FIX-017).
+// Forma do arquivo (REL-FIX-029): o G1 recusa, no mesmo canal (`unrecognized`), toda linha fora do YAML
+// mais simples, em três passos sobre o texto cru: (1) caracteres: CR, tabulação, controles, NEL, LS, PS
+// e espaços fora do ASCII reprovam a linha; (2) bloco `groups:` do npm de /web: nome com 6 espaços, só as
+// cinco chaves do corpo com 8, itens com 10, padrões entre aspas; (3) arquivo inteiro: uma chave por linha,
+// valor de uma linha só, recuo que só cresce depois de `chave:`, sem chave repetida no mesmo mapa, um só
+// `directory: /web`, `directory` em `/pasta/sub`, sem `directories`. Assim a estrutura que um leitor de
+// YAML vê é a do recuo, a mesma que as funções abaixo leem; o G2 e os testes REL-FIX-029 a autotestam.
+// Recusadas de propósito, formas legítimas (custo aceito, grupo Q da story): comentário no fim da linha,
+// valor sem aspas fora de [A-Za-z0-9_./-] (`chore(deps)`, `09:15`), âncora, escape entre aspas duplas,
+// dois espaços depois dos dois-pontos, CRLF, `directories`, `directory: /web` em outro ecossistema,
+// padrão sem aspas no bloco do /web, NEL em comentário; e `group-by` no corpo do grupo.
+// O que NÃO lê: o significado das chaves fora do corpo do grupo (só a forma); `update-types` e
+// `applies-to` na regra de captura; a caixa do nome do pacote (B-74); como o Dependabot lê cada forma
+// (nenhum leitor local é o Dependabot); um item de outro diretório que alcance /web (por exemplo,
+// workspaces do npm na raiz, que hoje não existem).
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -86,10 +101,129 @@ function groupsOf(item: string): { groups: Group[]; unrecognized: string[] } {
   return { groups, unrecognized }
 }
 
-// Forma do arquivo inteiro (REL-FIX-029): linhas recusadas, aparadas, na ordem do arquivo.
+// Forma do arquivo inteiro (REL-FIX-029). Três passos, nesta ordem, sobre o texto cru (sem tirar
+// comentários antes); uma linha recusada num passo não é lida pelos seguintes nem muda o estado do passo 3.
+// Passo 1: caracteres proibidos (CR, tabulação, controles C0 e C1, DEL, NEL, espaços e quebras fora do ASCII).
+const hex4 = (code: number) => code.toString(16).padStart(4, '0')
+const FORBIDDEN_CLASS = `[${(
+  [[0x00, 0x09], [0x0b, 0x1f], [0x7f, 0xa0], [0x1680, 0x1680], [0x2000, 0x200f], [0x2028, 0x202f], [0x205f, 0x206f], [0x3000, 0x3000], [0xfeff, 0xfeff]] as const
+)
+  .map(([from, to]) => `\\u${hex4(from)}-\\u${hex4(to)}`)
+  .join('')}]`
+const FORBIDDEN_CHAR = new RegExp(FORBIDDEN_CLASS)
+const FORBIDDEN_CHARS = new RegExp(FORBIDDEN_CLASS, 'g')
+// Linha como aparece na lista: aparada, com cada caractere proibido trocado por `\uxxxx`.
+const shown = (line: string) => line.replace(FORBIDDEN_CHARS, (char) => `\\u${hex4(char.charCodeAt(0))}`).trim()
+
+// Passo 3: `chave` (nome de grupo pode vir entre aspas, num par igual) e os valores de uma linha só.
+const KEY_LINE = /^(?:(["'])([\w.|-]+)\1|([\w.|-]+)):(?: (.*))?$/
+const PLAIN_KEY = /^[a-z][a-z0-9-]*$/
+const PLAIN_VALUE = '[A-Za-z0-9_./][A-Za-z0-9_./-]*'
+const QUOTED_VALUE = `"[^"\\\\]*"|'[^']*'`
+const flowOf = (item: string) => `\\[ *(?:(?:${item})(?: *, *(?:${item}))*)? *\\]`
+const VALUE = new RegExp(`^(?:${PLAIN_VALUE}|${QUOTED_VALUE}|${flowOf(`${PLAIN_VALUE}|${QUOTED_VALUE}`)})$`)
+// `directory`: `/pasta/sub`, sem barra no fim, sem `.` nem `..` como pasta.
+const DIRECTORY = /^\/(?!\.\.?(?:\/|$))[A-Za-z0-9_.-]+(?:\/(?!\.\.?(?:\/|$))[A-Za-z0-9_.-]+)*$|^\/$/
+// Passo 2: corpo do grupo do /web: as cinco chaves; padrões entre aspas (no fluxo, também sem vírgula).
+const BODY_KEY = /^ {8}(dependency-type|applies-to|patterns|exclude-patterns|update-types):(.*)$/
+const PATTERN_KEYS = ['patterns', 'exclude-patterns']
+const QUOTED_PATTERN_ITEM = new RegExp(`^ {10}- (?:${QUOTED_VALUE})$`)
+const QUOTED_PATTERN_FLOW = new RegExp(`^${flowOf(`"[^"\\\\,]*"|'[^',]*'`)}$`)
+
+type Level = { indent: number; kind: 'map' | 'seq'; keys: Set<string>; parent: string | null }
+
 function fileShapeProblems(text: string): string[] {
-  void text
-  return []
+  const lines = text.split('\n')
+  const rejected = new Set<number>()
+  const skip = (index: number) => rejected.has(index) || /^ *$/.test(lines[index]) || /^ *#/.test(lines[index])
+
+  // Passo 1, no arquivo inteiro (inclusive comentários).
+  lines.forEach((line, index) => {
+    if (FORBIDDEN_CHAR.test(line)) rejected.add(index)
+  })
+
+  // Passo 2: bloco `groups:` de cada item npm de /web, na visão de updateItems (o `  - ` vira 4 espaços).
+  const starts = lines.flatMap((line, index) => (/^ {2}- /.test(line) ? [index] : []))
+  starts.forEach((start, k) => {
+    const indexes = lines.map((_, index) => index).slice(start, starts[k + 1] ?? lines.length).filter((index) => !skip(index))
+    const view = (index: number) => (index === start ? `    ${lines[index].slice(4)}` : lines[index])
+    const itemText = indexes.map(view).join('\n')
+    if (unquote(scalar(itemText, 'package-ecosystem', 4) ?? '') !== 'npm' || unquote(scalar(itemText, 'directory', 4) ?? '') !== '/web') return
+    const groupsAt = indexes.find((index) => /^ {4}groups:$/.test(view(index)))
+    if (groupsAt === undefined) return
+    let named = false
+    let listKey: string | null = null
+    for (const index of indexes.filter((index) => index > groupsAt)) {
+      const line = lines[index]
+      if (!/^ {5}/.test(line)) break
+      if (/^ {6}\S/.test(line)) {
+        listKey = null
+        if (/^ {6}(["']?)[\w.|-]+\1:$/.test(line)) named = true
+        else rejected.add(index)
+      } else if (!named) rejected.add(index)
+      else if (/^ {8}\S/.test(line)) {
+        const body = line.match(BODY_KEY)
+        listKey = body?.[1] ?? null
+        const inline = body?.[2].trim() ?? ''
+        if (!body || (PATTERN_KEYS.includes(body[1]) && inline.startsWith('[') && !QUOTED_PATTERN_FLOW.test(inline))) rejected.add(index)
+      } else if (/^ {10}- /.test(line)) {
+        if (PATTERN_KEYS.includes(listKey ?? '') && !QUOTED_PATTERN_ITEM.test(line)) rejected.add(index)
+      } else rejected.add(index)
+    }
+  })
+
+  // Passo 3: forma da linha e estrutura por recuo, no arquivo inteiro.
+  let stack: Level[] = []
+  let opened: { indent: number; key: string | null } | null = { indent: -1, key: null }
+  let webDirectories = 0
+  for (let index = 0; index < lines.length; index++) {
+    if (skip(index)) continue
+    const [, spaces = '', dash, rest = ''] = lines[index].match(/^( *)(- )?(.*)$/) ?? []
+    const indent = spaces.length
+    const keyLine = rest.match(KEY_LINE)
+    const key = keyLine ? (keyLine[2] ?? keyLine[3]) : null
+    const value = keyLine ? keyLine[4] : rest
+    if ((!keyLine && !dash) || (value !== undefined && !VALUE.test(value))) {
+      rejected.add(index)
+      continue
+    }
+    // Recuo maior só depois de `chave:` sem valor; ao voltar, o de um bloco aberto e do mesmo tipo.
+    const next = stack.slice()
+    if (opened && indent > opened.indent) next.push({ indent, kind: dash ? 'seq' : 'map', keys: new Set(), parent: opened.key })
+    else {
+      while (next.length > 0 && next[next.length - 1].indent > indent) next.pop()
+      const top = next.at(-1)
+      if (!top || top.indent !== indent || top.kind !== (dash ? 'seq' : 'map')) {
+        rejected.add(index)
+        continue
+      }
+    }
+    let level = next[next.length - 1]
+    if (dash && key !== null) {
+      level = { indent: indent + 2, kind: 'map', keys: new Set(), parent: level.parent }
+      next.push(level)
+    }
+    if (key !== null) {
+      const quotedKey = keyLine?.[1] !== undefined
+      const directory = key === 'directory' && value !== undefined ? unquote(value) : null
+      if (
+        ((quotedKey || !PLAIN_KEY.test(key)) && level.parent !== 'groups') ||
+        level.keys.has(key) ||
+        key === 'directories' ||
+        (directory !== null && (!DIRECTORY.test(directory) || (directory === '/web' && webDirectories > 0)))
+      ) {
+        rejected.add(index)
+        continue
+      }
+      if (directory === '/web') webDirectories++
+      level.keys.add(key)
+    }
+    stack = next
+    opened = key !== null && value === undefined ? { indent: indent + (dash ? 2 : 0), key } : null
+  }
+
+  const shownLines = [...rejected].sort((a, b) => a - b).map((index) => shown(lines[index]))
+  return shownLines.filter((line, position) => shownLines.indexOf(line) === position)
 }
 
 // Detector: analisa o texto do dependabot.yml e devolve o bloco npm de /web e o que ele captura.
@@ -100,7 +234,7 @@ function analyze(text: string) {
   const { groups, unrecognized: nameLines } = webItems.length === 1 ? groupsOf(webItems[0]) : { groups: [], unrecognized: [] }
   // Uma lista só: a forma do arquivo (REL-FIX-029) e, sem repetir linha, a regra do nome (REL-FIX-017).
   const unrecognized = fileShapeProblems(text)
-  for (const line of nameLines) if (!unrecognized.includes(line)) unrecognized.push(line)
+  for (const line of nameLines.map(shown)) if (!unrecognized.includes(line)) unrecognized.push(line)
   const capturing = groups
     .filter((group) => group.dependencyType !== 'production')
     // `patterns` ausente ou vazio: o grupo vale para tudo (leitura conservadora).
@@ -119,7 +253,17 @@ const unrecognizedShapeMessage = (lines: string[]) =>
   `${DEPENDABOT}: forma de grupo não reconhecida no bloco npm de /web: ${lines.map((line) => `"${line}"`).join(', ')}. ` +
   'Conserto: escreva o grupo em forma de bloco: o nome sozinho na linha, com 6 espaços, letras, dígitos, "_", "-", "." ou "|", ' +
   'com aspas opcionais (um par igual), sem comentário, âncora nem fluxo na mesma linha, e as chaves (dependency-type, patterns, ' +
-  'update-types, exclude-patterns) com 8 espaços; depois confira que o grupo não captura @playwright/test (story REL-FIX-010, AC2; story REL-FIX-017).'
+  'update-types, exclude-patterns) com 8 espaços; depois confira que o grupo não captura @playwright/test (story REL-FIX-010, AC2; story REL-FIX-017).' +
+  ' Regra do arquivo (story REL-FIX-029): o teste lê o arquivo inteiro como texto e só aceita o YAML mais simples. ' +
+  'Uma chave por linha, em minúsculas e sem aspas (o nome de grupo segue a regra acima); "chave: valor" com um espaço depois ' +
+  'dos dois-pontos, ou "chave:" sozinha com o conteúdo mais recuado nas linhas de baixo; item de lista com "- "; valor de uma ' +
+  'linha só: sem aspas só com letras, dígitos, "_", ".", "/" e "-", entre aspas duplas sem barra invertida, entre aspas simples, ' +
+  'ou lista [a, b] na mesma linha. Comentário só em linha própria: comentário no fim da linha reprova. Sem chave repetida no ' +
+  'mesmo mapa; sem escalar de várias linhas, "|", ">", "&", "*nome", "!", "<<", "?", "{ }" nem "---". Sem CR (grave com LF), ' +
+  'tabulação nem espaço ou quebra de linha fora do ASCII (na lista acima, cada um aparece como \\uxxxx). Um só item com ' +
+  'directory: /web, directory na forma /pasta/sub e sem directories. No bloco groups: do npm de /web: nome com 6 espaços; ' +
+  'com 8, só dependency-type, applies-to, patterns, exclude-patterns ou update-types; itens com 10; cada padrão de patterns ' +
+  'e exclude-patterns entre aspas. Reescreva a linha nessa forma e rode o teste de novo.'
 
 test('REL-FIX-010 AC3 G1: @playwright/test fica fora dos grupos do bloco npm de /web no dependabot.yml', () => {
   const { webItems, groups, capturing, unquoted, multiEcosystem, unrecognized } = analyze(readFileSync(resolve(repoRoot, DEPENDABOT), 'utf8'))

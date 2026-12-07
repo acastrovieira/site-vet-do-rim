@@ -15,12 +15,21 @@
 // da REL-FIX-027; decidido na D4 do @po da REL-FIX-033. Nenhum fica pior do
 // que antes.
 //
-// L-B73-2 (limite declarado): a prova de que os componentes usam a função
-// (AC6) é por fonte, com contagem exata de trechos; não distingue trecho em
-// comentário nem renderiza o componente (mesma família do L1 e do L4 de
-// tests/unit/guardrails/erros-nos-componentes.test.ts). A regra em si é
-// provada rodando as funções (AC1 a AC5) e o fluxo real de
-// `requestJsonMutation` (AC3, AC4).
+// L-B73-2 (limite declarado, reduzido na iteração 2): a prova de que os
+// componentes usam a função (AC6) é por fonte, com contagem exata de trechos,
+// sem renderizar o componente (mesma família do L1 e do L4 de
+// tests/unit/guardrails/erros-nos-componentes.test.ts). Na reserva do laudo,
+// todo uso de `reserveBody` é preso pelo AC13 (lista fechada; um segundo
+// caminho cru por desestruturação, `!`, colchete, `as`, espalhamento ou apelido
+// reprova) e a expressão é presa ao `throw new LaudoUserError(` pelo AC14.
+// Ficam declarados, por serem burla deliberada ou caminho que não passa por
+// `reserveBody`: no manual, o resultado cru guardado dentro do callback de
+// `submitter.submit` por `.then` e lido no alerta (B04); a leitura do `result`
+// já limpo por desestruturação e `String()` (B06, não é caminho cru);
+// `throw new LaudoUserError(await reserveRes.clone().text())` (B18, também L2
+// do guardrail erros-nos-componentes); trecho exigido só em comentário que
+// ainda mantenha todas as contagens. A regra em si é provada rodando as
+// funções (AC1 a AC5, AC15) e o fluxo real de `requestJsonMutation` (AC3, AC4).
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -414,4 +423,53 @@ test('REL-FIX-033 AC12: módulo, teste, componentes e story sem caractere invis�
     const found = lines.flatMap((line, index) => (invisible.test(line) ? [index + 1] : []))
     assert.deepStrictEqual(found, [], file)
   }
+})
+
+// ---------------------------------------------------------------------------
+// AC13 (iteração 2, TEST-RF33-01): lista fechada de usos de `reserveBody`
+// ---------------------------------------------------------------------------
+
+test('REL-FIX-033 AC13: LaudoUploader usa reserveBody só na declaração, na única leitura de error e em campos que não são error', () => {
+  const uploader = readFileSync(UPLOADER, 'utf8')
+  const declaracao = count(uploader, 'const reserveBody = ')
+  const leitura = count(uploader, 'usableServerErrorText(reserveBody?.error)')
+  const outrosCampos = [...uploader.matchAll(/\breserveBody(?:\?\.|\.)(?!error\b)[A-Za-z_$][\w$]*/g)].length
+  const usos = [...uploader.matchAll(/\breserveBody\b/g)].length
+  assert.strictEqual(declaracao, 1, 'uma única declaração de reserveBody')
+  assert.strictEqual(leitura, 1, 'uma única leitura de error, dentro de usableServerErrorText')
+  assert.ok(outrosCampos > 0, 'acessos a campos que não são error encontrados')
+  assert.strictEqual(
+    usos,
+    declaracao + leitura + outrosCampos,
+    'todo uso de reserveBody é a declaração, a leitura de error pela função ou um campo que não é error',
+  )
+})
+
+// ---------------------------------------------------------------------------
+// AC14 (iteração 2, TEST-RF33-02): a expressão é o argumento do LaudoUserError
+// ---------------------------------------------------------------------------
+
+test('REL-FIX-033 AC14: a expressão da reserva é o argumento de throw new LaudoUserError(', () => {
+  const uploader = readFileSync(UPLOADER, 'utf8')
+  const lancamento = /throw new LaudoUserError\(\s*usableServerErrorText\(reserveBody\?\.error\) \?\? GENERIC_UPLOAD_ERROR,?\s*\)/g
+  assert.strictEqual([...uploader.matchAll(lancamento)].length, 1)
+})
+
+// ---------------------------------------------------------------------------
+// AC15 (iteração 2, TEST-RF33-03): texto longo volta inteiro
+// ---------------------------------------------------------------------------
+
+test('REL-FIX-033 AC15: texto de 1000 caracteres volta idêntico na função, nos dois envios e nas duas cópias antigas', async () => {
+  const LONGO = 'Paciente não encontrado. '.repeat(40)
+  assert.strictEqual(LONGO.length, 1000)
+
+  assert.strictEqual(usableServerErrorText(LONGO), LONGO, 'função')
+
+  const reserveBody = JSON.parse(JSON.stringify({ ok: false, error: LONGO })) as { ok?: boolean; error?: string } | null
+  assert.strictEqual(usableServerErrorText(reserveBody?.error) ?? RESERVA_LAUDO, LONGO, 'reserva do laudo')
+
+  assert.strictEqual(await manualFor(409, 'VALIDATION', LONGO), LONGO, 'lançamento manual')
+
+  assert.strictEqual(localSaveResponseMessage({ ok: false, error: LONGO }), LONGO, 'local-review')
+  assert.strictEqual(aiReviewResponseMessage('confirm', { ok: false, error: LONGO }), LONGO, 'ai-review')
 })

@@ -635,3 +635,29 @@ Todos derrubam o autoteste do AC correspondente (13/14 ou menos), menos um equiv
 | 2026-12-07 | 0.1 | Story criada (Draft) para a B-67, com a medição de 39 mutantes (13 do gate e 26 novos) em cópia de `246646c`, as cinco sobras em AC, amostras sintéticas, decisões D1 a D7 e texto proposto para o plano | `@sm` |
 | 2026-12-07 | 0.2 | Validada pelo `@po` (GO 8/10, Draft → Ready): tabela de mutantes conferida por execução (mais Q19b e o controle Q24lim); D1 a D10 decididas (D2 reduzida a `.catch(` em `extract()`, D3 não, D4 parcial, D8 caminho condicional com E9 e E10, E8 no Reforço 1); ACs 1, 2, 3, 8 e 11, mutantes, T2, T3, T7, tarefas, riscos 1, 3 e 8 e texto do plano reescritos; sem B-83 | `@po` |
 | 2026-12-07 | 0.3 | Implementada pelo `@dev` (Ready → Ready for Review): `bindingProblems`, `extractCatchProblems`, (k), (l) e (m) com o caminho da D8, `orderAndSizeProblems` e o teste de valor da D5; 29 mutantes do fonte mortos no teste sobre o fonte real, R11, R12 e R20 verdes na suíte inteira; amostras do `@dev` E11 a E15 e E6 contra mutantes vivos do verificador; gate de saída verde, `npm test` 1659/1659 | `@dev` |
+
+## QA Results
+
+**Gate do `@qa` (Quinn, 2026-12-07): CONCERNS, não bloqueante para o merge.** Arquivo: `docs/qa/gates/REL-FIX-031-guardrails-da-revisao-local-reforcos-do-gate-da-rel-fix-023-so-testes.yml`. Base `e7a137c`, cabeça `2aa17b1`. Evidências fora da árvore em `/tmp/claude-0/s/414586641564/scratchpad/qa-b67/` (cópias `git archive`, `web/node_modules` por link; a árvore nunca foi mutada).
+
+**A story está cumprida (AC1 a AC13).**
+
+- **Escopo:** `git diff e7a137c..HEAD` só com os dois testes e a story; `web/src`, `.github/`, `supabase/`, `.aiox-core/`, `package.json` e `erros-nos-componentes.test.ts` sem diff. Testes só com linhas `+` (589 e 10); `test(` 10 → 14 e 6 → 7; `assert.` 12 → 32 e 31 → 34; nenhum `skip`, `todo` ou `only`. Zero invisível, controle, CR ou tab nos três arquivos (`python3 -I`).
+- **Vermelho e verde:** em `f93fd62`, 17/21 (os quatro autotestes novos falham); na cabeça, 14/14 e 7/7; `guardrails-sem-import` 3/3 e `erros-nos-componentes` 16/16 sem edição.
+- **Mutantes da story (36, um por vez, em cópia):** tabela do Dev Agent Record confirmada linha a linha. As 25 mortes do AC11 em `leitura-local-erros` caem num teste sobre o fonte real e as 4 do AC5 no teste de valor; Q22, R17 e R18 derrubam o `AC6 (h)` sobre o fonte real; R26 segue morto no teste antigo; R20, R11 e R12 ficam verdes na suíte inteira (1659/1659 cada); Q24, R09 e R13 caem na 027.
+- **Gate local (raiz):** `lint` 0, `typecheck` 0, `npm test` **1659/1659** (1654 + 5) com "Piso de cobertura: OK." (`src/lib/**` 94.62%, `src/app/api/**` 93.92% em linhas), `check:migrations` PASS.
+
+**Desvios do `@dev`:** (a) âncoras pela AST em R11, R12 e R20: aceito; sobre o fonte de hoje a variante é igual ao `mutate()` da story (a conferência roda e está viva), mas `sameAsStory` compara por substring e reprova refatoração legítima que contém o trecho (TEST-RF31-01). (b) E11 a E15 e E6: aceitas; só acréscimo, cada uma segura um mutante do verificador. (c) `1659/1659`: confirmado.
+
+**Achados (nenhum bloqueante):**
+
+- **TEST-RF31-02 (medium):** sem o `setError(null)` do início de `extract()`, uma nova leitura que dá certo deixa o aviso da falha anterior acima da revisão; suíte, `lint` e `typecheck` verdes. Fora do escopo decidido para a B-67; linha nova proposta.
+- **TEST-RF31-01 (low):** `sameAsStory` derruba os autotestes AC2 e AC4 em R13 e em refatorações legítimas (S23, S24) com "variante difere" e despeja o arquivo no relatório.
+- **TEST-RF31-03 (low):** vivos o botão de extração com `onClick` que não chama `extract()`, o alerta sem `role="alert"` e o cancelamento do PDF sem aviso.
+- **TEST-RF31-04 (low):** mutantes do verificador vivos sem amostra (ternário e OU lógico no caminho da D8, parênteses em `MAX_PDF_BYTES`, expressão de função nomeada).
+- **DOC-RF31-01 (low):** mensagem do `(l)` com ternário: "condição do alerta é error, esperada error".
+- INFO-RF31-01 e 02: formas equivalentes reprovadas dentro dos riscos 1 e 2; import padrão e de namespace sem amostra (D9).
+
+**Mutantes do `@qa`:** fonte, 25 próprios: 13 mortos pela suíte, 3 só pelo `lint`/`typecheck`, 5 equivalentes, 4 vivos. Verificador: 22 do `@dev` refeitos (T1 a T7; 21 mortos, 2 deles por exceção, aceitável; 1 equivalente confirmado, `getFullStart()` no `(d)`), T6 confirmado (sem `'+++'` R24 vive, sem o travessão R25 vive, sem `'!!!'` nada volta), 18 próprios (7 mortos, 6 equivalentes ou redundantes, 5 vivos).
+
+**Condições:** COND-RF31-01 (CI do PR verde na cabeça mesclada) e COND-RF31-02 (rebase sobre o `main` `dfdd7ca` ou posterior e gate local refeito antes do PR). **Não executado:** CI, rebase, E2E e navegador, `check:predeploy`, build, 21 mutantes do verificador do `@dev`, Q17, Q18 e Q25, CodeRabbit (ver `not_executed` no gate).

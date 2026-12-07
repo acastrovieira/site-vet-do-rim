@@ -122,7 +122,7 @@ export class LocalSaveResponseError extends Error {
 }
 
 /** Mensagem do erro controlado a partir do corpo da resposta (ou `null` sem JSON). */
-export function localSaveResponseMessage(body: { error?: string } | null) {
+export function localSaveResponseMessage(body: { ok?: boolean; error?: string } | null) {
   return body?.error ?? LOCAL_SAVE_FALLBACK_MESSAGE
 }
 

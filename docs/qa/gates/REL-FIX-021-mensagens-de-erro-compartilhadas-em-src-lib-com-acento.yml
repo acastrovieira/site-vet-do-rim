@@ -1,0 +1,353 @@
+schema: 1
+storyId: REL-FIX-021
+story: 'REL-FIX-021'
+title: 'Mensagens de erro compartilhadas (web/src/lib/**) com acento, parte 1 da B-59'
+verdict: PASS
+gate: PASS
+scope: technical
+iteration: 1
+status_reason: >-
+  PASS, com uma condição aberta (COND-RF21-01, CI do PR, inclusive o E2E api-security.spec.ts). Comparador próprio do
+  @qa: 76 linhas trocadas em 8 arquivos de web/src/lib, 76 literais, 117 palavras, cada linha nova sem diacríticos
+  idêntica à antiga, tudo em NFC, sem NBSP nem caractere combinante; nenhuma rota, supabase/, coverage-floor.json ou
+  package.json no diff. Lidas as 76 trocas: nenhum acento errado ou faltando. Vermelho refeito (testes de 2f58eea sobre
+  o src de 82c729c: 223 testes, 40 falhas, todas por texto; testes da cabeça: 225, 41 falhas) e verde 225/225.
+  Mutações do @qa: 124 aplicadas, 123 mortas, 1 viva equivalente (os 76 pontos morrem pelos testes sem o guardrail e
+  pelo guardrail sozinho). lint 0, typecheck 0, npm test 1301/1301 com "Piso de cobertura: OK.", check:migrations
+  PASS, build verde. Achados: 1 low (TEST-RF21-01, exceção do verbo "referencia" no guardrail) e 3 info.
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-07T03:08:27Z'
+base: 82c729c
+head: 167a204
+branch: 'local/b59 (worktree wt-b59, sem push, sem PR)'
+commits_reviewed: >-
+  edd6f32 (story Draft), d15b79c (validação do @po), 2f58eea (testes, vermelho), 8ee6983 (correção, só os 8 arquivos
+  de produção, +76/-76), ec637a1 (reforço por mutação: AC10 (d) e escape ̃ no teste do detector), 167a204 (story
+  do @dev). Nenhum commit de teste do @qa.
+story_status_transition: >-
+  [AUTO-DECISION] Status não alterado (Ready for Review): a missão limita o @qa ao gate e à seção QA Results e proíbe
+  marcar Done; a pré-condição da transição do qa-gate.md (Status InReview) também não se aplica. O orquestrador põe
+  Done depois do merge.
+
+environment:
+  node: 'v22.23.5; PyYAML 6.0.3 (validação do gate); web/node_modules do worktree, não alterado.'
+  comando: 'De web/: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --test <arquivos>'
+  conjunto_afetado: >-
+    12 arquivos: mensagens-de-erro-compartilhadas, guardrails/mensagens-de-erro-com-acento,
+    guardrails/guardrails-sem-import, api-validation-optional-number, frontend-safety, iter002-laudo-ia-flow,
+    iter003-tutores-pets-routes, lancamento-manual-mensagem-erro, laudo-reservation-contracts, local-extraction,
+    manual-entry-input, photo-intake (qa-b59/roda.sh).
+  harness: >-
+    Scripts próprios do @qa, fora do repositório (os do @dev não foram usados): comparador.mjs (diff só de acento),
+    varre-literais.mjs (todos os literais de mensagem dos 8 arquivos), ac-x-teste.mjs (texto dos AC1 a AC9 contra os
+    literais dos testes), probe-guardrail.ts e probe-palavra.ts (burlas e cobertura do detector, cópia das funções do
+    guardrail), mutacoes-qa.py (mutações geradas a partir do diff, não do acentua-producao.py; cada uma roda os testes
+    sem o guardrail (T) e o guardrail sozinho (G) e restaura o arquivo), lcovdiff.mjs.
+  evidencias: '/tmp/claude-0/s/414586641564/scratchpad/qa-b59/ (rascunho da sessão; não versionado): comparador.txt, literais-head.txt, ac-x-teste.txt, vermelho-2f58eea.txt, vermelho-head-tests.txt, verde.txt, burlas.txt, escapes-palavra.txt, mutacoes-qa.txt, mutacoes-qa.json, lint.txt, typecheck.txt, migrations.txt, npm-test.txt, npm-test-sem-arquivo-novo.txt, lcov-head.info, lcov-sem-novo.info, build.txt'
+
+diff_scope:
+  arquivos: >-
+    git diff 82c729c..HEAD --stat: 21 arquivos, exatamente a File List (a story, os 8 de produção, os 2 testes novos,
+    o E2E api-security.spec.ts e 9 testes existentes). Em web/src só os 8 arquivos de src/lib; nada em src/app/**
+    (parte 2, B-63), supabase/, web/tests/coverage-floor.json, package.json, .aiox-core/ ou no plano.
+  producao: >-
+    +76/-76, um hunk por linha. Comparador do @qa (qa-b59/comparador.txt): 76 pares de linha, 76 literais trocados,
+    117 palavras trocadas, 0 problemas; para cada par, NFD menos marcas combinantes da linha nova é igual à linha
+    antiga, a linha nova está em NFC, sem U+00A0 nem U+0300-036F. Por arquivo: server-api-response 4, api-validation
+    10, lab-submission 1, reviewed-result 18, manual-entry 7, ai-review 9, laudo-reservation 11, tenant-write-rpc 16.
+    Nenhuma linha de status, code, condição, ordem, console.*, import, chave ou token no diff.
+  leitura_de_revisor: >-
+    As 76 trocas lidas uma a uma (diff -U0 e literais-head.txt com todos os literais de mensagem dos 8 arquivos):
+    não (22), inválido/inválida/inválidos/inválidas (31), obrigatório, requisição, autorização, Clínica/clínica/clínico,
+    possível, parâmetro(s), Página/página, máximo/mínima/máxima, Sessão, Faça, extração, Referência/referência
+    (substantivo), Evidência, Lançamento, lançado, operação, confirmação, correção, óbito, auditável, indisponível,
+    revisão, Laboratório (3 rótulos), contém, avançou, já (2), "é obrigatório" (verbo), "está" só onde é verbo (L7.2,
+    L7.7), o pronome "Esta" e o "esta operação" sem acento, "referencia" verbo sem acento em "não referencia página de
+    PDF", crase só nos dois pontos da D5 (manual-entry.ts:73, ai-review.ts:268). Chaves 'laboratorio' e
+    'interpretacao_ia', tokens dos includes/===, enum 'obito' e todos os code intactos. Acentos errados ou faltando:
+    nenhum. Literais de mensagem dos 8 arquivos ainda sem acento: nenhum (o único texto sem acento é comentário de
+    código, por exemplo api-validation.ts:220, fora do escopo).
+  testes_existentes: >-
+    Cada edição é só a troca do texto (git diff dos 9 arquivos e do E2E): nenhuma asserção removida, pulada ou
+    afrouxada. Os match de fragmento viraram regex ancorada /^ApiValidationError: <texto>$/ (desvio 3 do @dev):
+    assert.throws com RegExp testa String(error) = "ApiValidationError: <message>"; sem a flag m, ^ e $ prendem o
+    texto inteiro, então a asserção passou a exigir também a classe e a frase completa. É estritamente mais forte que o
+    fragmento (todo valor que passa a nova passava a antiga). photo-intake.test.ts:510 manteve as duas alternativas,
+    agora ancoradas. Os títulos e o comentário de api-validation-optional-number.test.ts:49 só trocaram o texto.
+    Comentário local-extraction.test.ts:238 sem acento ficou (decisão do @po).
+  e2e_api_security: >-
+    web/tests/e2e/api-security.spec.ts:32 espera { ok: false, error: 'Não autenticado', code: 'UNAUTHENTICATED' } por
+    toEqual para 10 mutações anônimas (:3-14). As 10 rotas (tutores, tutores/[id], pets, pets/[id], pets/[id]/obito,
+    laudos/reserve, laudos/[id]/abandon, laudos/[id]/results-local, lab/active-clinic POST e DELETE) chamam
+    authorizationFailureJson (grep: 2 ou 3 ocorrências em cada route.ts); o texto "autenticado" de resposta só existe em
+    server-api-response.ts:29, agora 'Não autenticado', igual ao AC1 (a) e ao teste unitário AC1. Não rodado aqui
+    (COND-RF21-01).
+
+red_green:
+  vermelho_2f58eea: >-
+    git checkout 2f58eea -- web/tests e git checkout 82c729c -- web/src (qa-b59/vermelho-2f58eea.txt): 223 testes,
+    183 pass, 40 fail, todas ERR_ASSERTION com actual sem acento e expected acentuado (nenhum erro de carga, tipo ou
+    sintaxe). O guardrail acusa 81 trechos em 76 linhas (20, 18, 2, 22, 46, 14, 8, 32 linhas de saída por arquivo, cada
+    trecho impresso duas vezes), como o AC11 previa; a chave 'laboratorio' não aparece. Bate com dev-b59/vermelho.txt.
+  vermelho_cabeca: >-
+    Testes da cabeça (com ec637a1) sobre o src de 82c729c: 225, 184 pass, 41 fail; a única falha a mais é o teste novo
+    "AC3 (rota): POST /api/tutores sem o campo nome cai no tipo (Nome inválido)", também por texto. O teste do reforço
+    AC10 (d) passa nos dois momentos, como deve (prende contrato, não texto).
+  verde: 'Cabeça 167a204, mesmo conjunto (qa-b59/verde.txt): 225/225. git status vazio depois de cada passo.'
+  independencia: >-
+    Nenhum teste importa constante de mensagem nem lê arquivo de src/ como texto, fora o guardrail (por desenho); o
+    arquivo novo importa só as funções (mapReserveLaudoUploadError, mapTenantWriteRpcError, requiredText...) e escreve
+    todo esperado à mão (tenant-write-rpc.ts não exporta MESSAGES). Conferência teste contra AC (ac-x-teste.mjs, não
+    teste contra produção): os 67 textos acentuados escritos por extenso nos AC1 a AC9 aparecem, letra a letra, nos
+    testes; ausentes: 0. Todos os arquivos de teste tocados estão em NFC e sem caractere combinante (a forma decomposta
+    do detector está como escape ̃).
+
+mutations:
+  metodo: >-
+    Uma por vez, com troca exata de texto (falha se o trecho não existir), arquivo restaurado e git status vazio no fim
+    (qa-b59/mutacoes-qa.txt e .json). Cada mutação roda os testes sem o guardrail (T) e o guardrail sozinho (G).
+  total: '124 aplicadas; 123 mortas; 1 viva, equivalente.'
+  grupo_A_76_pontos: >-
+    76 mutações geradas do próprio diff (cada linha nova volta a ser a antiga, uma ocorrência por vez): 76/76 mortas
+    por T e 76/76 por G. Logo cada um dos 76 pontos tem teste próprio fora do guardrail (o relatório do @dev rodava o
+    guardrail junto e não separava).
+  amostra_do_dev: >-
+    18 reescritas pelo @qa a partir da tabela do @dev: M9 (4: 401→403 em L1.1, 404→400 em L7.1, 409→400 em L7.8,
+    413→400 na rota tutores), M10 (4: CLINIC_REQUIRED→FORBIDDEN, TENANT_NOT_READY→STATE_CONFLICT,
+    DEATH_WORKFLOW_UNAVAILABLE→CONFLICT, CSRF_REJECTED→VALIDATION), M13 (5), M14 (5: 'laboratorio' e 'interpretacao_ia'
+    acentuados em REVIEWED_RESULT_KEYS, pet_not_found acentuado na reserva e no tenant-write, enum 'obito' na rota
+    pets). 17 mortas por T (o guardrail não pega nenhuma, por desenho). Viva: M13 "23505 antes de 22023".
+  equivalente: >-
+    M13 "23505 antes de 22023" em mapTenantWriteRpcError: aceito como equivalente. code é uma única string; o bloco
+    de 23505 e o de 22023/23514/23503/22P02 têm condições disjuntas, nenhum tem efeito colateral e ambos retornam; a
+    inserção fica depois dos ramos P0002, death_workflow_required e P0001, cuja ordem não muda. Nenhuma entrada distingue
+    as duas ordens.
+  proprias_do_qa: >-
+    30 (Q1 a Q30), todas mortas por T, 4 também por G: é→ê em "é obrigatório"; ã→á em "Não autenticado"; crase→agudo
+    em manual-entry; crase espúria "validar à autorização"; tokens tenant_not_ready e clinic_not_found acentuados;
+    code trocado entre ramos da reserva; texto trocado entre ramos (Tutor/Paciente não encontrado; L1.2/L1.3; texto da
+    reserva no abandono; create_pet/update_pet); NFD em parte de template e em "Clínica" (G também); NBSP em "Faça
+    login"; ponto final acrescentado (JSON inválido., para revisão.) e retirado (Tutor não encontrado); maiúscula inicial
+    trocada (rótulo laboratório, "não foi possível criar"); status trocado entre ramos P0002 (403→404); "está operação"
+    no pronome; ê→é em Evidência; só "mínima" sem acento (G também); só o til de requisição; Faça→Faca na 1ª ocorrência
+    (G também); gênero trocado no ramo :243; espaço no fim; acento no code UNAUTHENTICATED; maiúscula no meio
+    ("Limite De corpo"); til→circunflexo em "operação".
+
+guardrail_ac11:
+  formato: >-
+    web/tests/unit/guardrails/mensagens-de-erro-com-acento.test.ts: linha 1 igual a guardrails-sem-import.test.ts:13,
+    frase "Não conta para a cobertura (ITER-004 AC3, AC6)." na linha 2, só importa node:* e typescript
+    (guardrails-sem-import verde no conjunto). Lista fechada dos 8 (assert de 8 e de existência), varredura por árvore
+    sintática com StringLiteral, NoSubstitutionTemplateLiteral e partes de template; ignora especificador de
+    import/export, nome de propriedade e argumento de colchetes; regra (d) com \s ou ^\p{Lu}; lista fechada do AC11 (e)
+    com \b e flag i; NFC; controle positivo por arquivo; teste do detector com fonte sintética.
+  burlas: >-
+    qa-b59/burlas.txt (40 entradas). Pega: template inteira sem acento, palavra sem acento escrita com escape
+    (a), MAIÚSCULAS, minúsculo com espaço, valor de objeto, chave computada ['...'], tagged template, NFD, "ja"
+    isolado, "nao referencia" (via "nao"), "Faixa de referencia". Passa, limite declarado na D8 ou no AC11: concatenação
+    em que cada pedaço é minúsculo sem espaço ('nao'), palavra fora da lista (usuario, codigo, periodo, permissao),
+    comentário, regex literal, nome de propriedade, argumento de colchetes, literal minúsculo sem espaço, arquivo novo.
+    Passa, fora do objetivo do guardrail (acento ausente), mas morto pelos testes por mensagem nos 76 pontos: acento
+    trocado (é→ê, ã→á, crase→agudo) e NBSP (Q1, Q2, Q3, Q11). Furo novo: noun "referencia" depois de "não " passa
+    (TEST-RF21-01). Falso positivo, falha fechada: "não" + quebra de linha ou dois espaços + "referencia" (verbo).
+  palavras_fora_da_lista: >-
+    qa-b59/escapes-palavra.txt: das 164 palavras acentuadas nas mensagens dos 8 arquivos, desacentuar uma só escapa ao
+    guardrail em 20 casos; nos 76 pontos só "é" (api-validation.ts:189) e "está" (laudo-reservation.ts:29, :63), ambos
+    mortos pelos testes (AC3, AC8; Q1, Q17); os demais são textos já corretos fora dos 76 (lab-submission.ts:52, :59,
+    reviewed-result.ts:222, :223, ai-review.ts:342, :353, :371, :373). INFO-RF21-01.
+
+deviations_of_dev:
+  ac11_referencia: >-
+    Aceito com TEST-RF21-01 (low). O AC6 exige "Lançamento manual não referencia página de PDF", em que "referencia"
+    é verbo e não leva acento; sem ajuste o guardrail reprovaria texto correto. O padrão (?<!n[aã]o )referencia, com a
+    flag i, isenta só a forma logo depois de "não"/"nao"/"Não" com um espaço; "nao referencia" continua reprovado por
+    "nao"; "Faixa de referencia" e "Selecione: nao referencia" reprovados (fixados no teste do detector). Furo: o
+    substantivo sem acento logo depois de "não " passa ("Valor não referencia válida"), construção rara em mensagem.
+    Outros homógrafos verbo/substantivo da lista (evidencia, sequencia, pagina, contem, clinica, invalida, invalido)
+    não têm isenção: reprovariam um verbo correto no futuro (falha fechada, risco 4 da story); nenhum aparece hoje.
+    Palavras do exemplo da missão fora da lista (inicio, numero, historico, valido, codigo, duvida, analise, pratica,
+    publica) não são vigiadas (limite declarado: lista fechada).
+  ac3_sem_nome: >-
+    Aceito, sem mudança de ordem. tutores/route.ts:100 chama requiredText(body.nome, 'Nome', 120); sem o campo,
+    typeof undefined !== 'string' dispara "Nome inválido" antes do "é obrigatório" (api-validation.ts:185 e :189), em
+    82c729c e na cabeça. "Nome é obrigatório" pela rota sai com nome vazio ou só de invisíveis, provado por
+    iter003-tutores-pets-routes.test.ts:206-221 (POST e PATCH de tutor e pet). O teste novo :133 fixa o caso sem campo
+    (falha no vermelho pelo texto); M13 "obrigatório antes do tipo" morre nele. O AC3 está redigido de forma imprecisa
+    ("sem nome"): nota do @po recomendada, sem reabrir a story (DOC-RF21-01, info).
+  quarto_commit_e_reescrita: >-
+    Sem problema de processo. ec637a1 só acrescenta teste (AC10 (d), mata M14 'laboratorio') e troca o caractere
+    combinante cru do teste do detector por escape; nada foi enviado. A reescrita local do commit vermelho (2f58eea já
+    traz a isenção do verbo, que o @dev descobriu ao ver o guardrail depois da correção) não muda o vermelho: refeito
+    pelo @qa, 40 falhas por texto, 81 trechos no guardrail. Registro: o Dev Agent Record não diz que o commit vermelho
+    foi reescrito (INFO-RF21-02).
+
+cobertura:
+  numeros: >-
+    npm test na cabeça: src/lib/** 94.29 / 93.94 / 94.13 (base 94.11 / 93.36 / 94.13; piso 93/92/92); src/app/api/**
+    92.45 / 87.22 / 95.12 (base 92.10 / 86.83 / 95.12; piso 91/84/94). Os 8 arquivos: server-api-response,
+    laudo-reservation, manual-entry e tenant-write-rpc 100/100/100; reviewed-result 100/98.95/100; lab-submission
+    100/100/88.89; ai-review 97.08/85.71/100; api-validation 94.89/91.84/94.12 (não cobertas :38-42, :60-61, :138-142,
+    fora da story).
+  por_que_app_api_mudou: >-
+    Confirmado que é só teste novo exercitando rota. Com a cabeça inteira menos tests/unit/mensagens-de-erro-
+    compartilhadas.test.ts (qa-b59/npm-test-sem-arquivo-novo.txt), src/app/api/** volta exatamente a 92.10 / 86.83 /
+    95.12 e src/lib/** a 94.11 / 93.36 / 94.13. Diferença por arquivo do lcov (lcovdiff.mjs): em src/app/api só
+    tutores/route.ts, +10 linhas e +7 ramos (413 PAYLOAD_TOO_LARGE e 403 CSRF_REJECTED do AC2 (a) e (b), e o 400 sem
+    nome do AC3). Nenhuma rota tem diff.
+
+ac_trace:
+  AC1: 'mensagens-de-erro-compartilhadas.test.ts:76 (deepEqual do JSON, status e 3 cabeçalhos privados nos 4 code). E2E api-security.spec.ts:32 lido (COND-RF21-01). Q2, Q4, Q22, Q25, M9 401→403 mortas.'
+  AC2: 'mensagens-de-erro-compartilhadas.test.ts:99 (a, 413 pela rota tutores), :117 (b, padrão, parâmetro x, 403 CSRF e evento), :140 (c, d com content-length nulo e maxBytes 0), :156 (e). M9 413, M10 CSRF, Q12, Q20, Q28 mortas.'
+  AC3: 'mensagens-de-erro-compartilhadas.test.ts:163 (Campo X, ordem tipo/obrigatório e faixa/casas), :133 (rota sem nome: Nome inválido); iter003-tutores-pets-routes.test.ts:206-221 (Nome é obrigatório pelas 4 rotas), :376-377 e :438-500 (peso); api-validation-optional-number.test.ts e frontend-safety.test.ts:437-451. M13 (2), Q1 mortas.'
+  AC4: 'mensagens-de-erro-compartilhadas.test.ts:184; iter002-laudo-ia-flow.test.ts:261-262 (ancoradas). M3 do diff morta.'
+  AC5: 'mensagens-de-erro-compartilhadas.test.ts:211 (controle) e :215 (19 casos, um por mensagem e rótulo); local-extraction.test.ts:136, :272; manual-entry-input.test.ts:122-124, :136; photo-intake.test.ts:510. 18 pontos do diff, Q14, Q18, Q19 mortas.'
+  AC6: 'mensagens-de-erro-compartilhadas.test.ts:252 (7 textos novos e os 2 de futuro sem mudança); local-extraction.test.ts:236, :241, :246, :250. 7 pontos do diff e Q3 mortos.'
+  AC7: 'mensagens-de-erro-compartilhadas.test.ts:278 (12 casos, os dois ramos de Unidade, :243 e :246, e applyAiReview com null e texto); iter002-laudo-ia-flow.test.ts:200-204. 9 pontos do diff, Q23, Q24 mortos.'
+  AC8: 'mensagens-de-erro-compartilhadas.test.ts:319 e :342 (deepEqual de { status, error, code } de cada ramo, nulo e undefined), :361 (ordem dos tokens); laudo-reservation-contracts.test.ts:19. 11 pontos do diff, M9, M10, M13, M14, Q5, Q7, Q9, Q11, Q17, Q21, Q27 mortos.'
+  AC9: 'mensagens-de-erro-compartilhadas.test.ts:374 (a, 4 RPC e 4 SQLSTATE), :392 (b, XX000, null, undefined), :410 (c, 23505), :426 (d a g, inclusive 42501, evento privileged_rpc_denied e tenantWriteLogFields). 16 pontos do diff, M10, M13 death_workflow, Q6, Q8, Q13, Q15, Q16, Q26, Q29, Q30 mortos.'
+  AC10: '(a) comparador do @qa (diff_scope.producao); (b) npm test 1301/1301 e testes existentes sem edição fora da tabela "Dependências"; (c) mensagens-de-erro-compartilhadas.test.ts:473 (SENTINELA, NaN, 1.23456); (d) :302 e iter002-laudo-ia-flow.test.ts:178. M14 e M15 (do @dev) mortas; M14 refeita pelo @qa.'
+  AC11: 'guardrails/mensagens-de-erro-com-acento.test.ts:106 (b), :111 (e, f), :116 (g), :123 (h). 76 pontos do diff mortos também só pelo guardrail; limites em guardrail_ac11; TEST-RF21-01.'
+  AC12: 'diff_scope.testes_existentes; red_green.independencia (67 textos dos AC, 0 ausentes; nenhum import ou leitura de literal de produção).'
+  AC13: 'red_green (refeito pelo @qa: 40 falhas pelo texto com os testes de 2f58eea, 41 com os da cabeça; verde 225/225).'
+  AC14: 'gates_run_by_qa.'
+  AC15: 'mutations (124 do @qa, 123 mortas, 1 equivalente justificada).'
+
+seguranca:
+  invariante_7: >-
+    Nenhuma mensagem passa a conter valor digitado, nome, e-mail, CPF, telefone, path ou conteúdo clínico: as partes
+    dinâmicas continuam ${field} (rótulo fixo), ${index + 1}, ${analyte.label} (catálogo) e ${decimals}; nenhum
+    console.* no diff; AC10 (c) com sentinela verde. Testes com dados sintéticos do harness.
+  autorizacao: >-
+    Nenhuma linha de autorização, tenancy, cliente de serviço ou RLS no diff; authorizationFailureJson só troca o
+    literal (status e code de failure intactos, M9 e M10 mortas). Nada em supabase/ nem em cron.
+  dependencia_por_texto: >-
+    Busca própria por comparação de texto (includes, startsWith, endsWith, match, test, ===, !==, case) sobre as
+    palavras das 76 mensagens em web/src, web/tests/e2e e supabase/functions: nenhuma compara o texto destas mensagens.
+    Os acertos são tokens ('obito', 'invalid_credentials', 'email_confirmado', tokens do banco), o texto da Edge Function
+    em laudo-reanalysis.ts:221 e :224 (outra origem, já acentuado), e parse-laudo/contracts.ts:499 (message.includes
+    ("limite") sobre erro do provedor de IA dentro da Edge Function, que não importa web/src). Os textos antigos só
+    sobrevivem em comentários, em SQL do banco e nas rotas da parte 2. Os clientes mostram o error e decidem pelo code
+    ou status (LaudoUploader.tsx:388, client-mutation.ts:66). Nenhum achado bloqueante.
+
+issues:
+  - id: TEST-RF21-01
+    severity: low
+    category: tests
+    blocking: false
+    finding: >-
+      A isenção do verbo no guardrail (mensagens-de-erro-com-acento.test.ts:40, (?<!n[aã]o )referencia) também deixa
+      passar o substantivo sem acento logo depois de "não " (sonda: "Valor não referencia válida" passa). É furo novo,
+      fora dos limites da D8, criado pelo desvio 1 do @dev; a construção é rara em mensagem e os 76 pontos atuais têm
+      teste por igualdade do texto inteiro.
+    recommendation: >-
+      Na B-63 (que estende o mesmo guardrail), restringir a isenção ao contexto do verbo, por exemplo
+      (?<!n[aã]o )referencia(?! p[aá]gina) ou isentar a frase inteira "não referencia página", e fixar no teste do
+      detector que "Valor não referencia válida" reprova.
+  - id: DOC-RF21-01
+    severity: info
+    category: docs
+    blocking: false
+    finding: >-
+      AC3 diz "POST /api/tutores sem nome → 400 ... 'Nome é obrigatório'"; o código (antes e depois) devolve "Nome
+      inválido" sem o campo e "Nome é obrigatório" com nome vazio ou só de invisíveis. Os testes cobrem os dois
+      comportamentos reais (desvio 2, aceito); só a redação do AC está imprecisa.
+    recommendation: 'Nota do @po no AC3 ("nome vazio ou só de invisíveis"), sem reabrir a story.'
+  - id: INFO-RF21-01
+    severity: info
+    category: tests
+    blocking: false
+    finding: >-
+      Limites medidos do guardrail (declarados na D8 e no AC11): palavras fora da lista fechada (20 de 164 palavras
+      acentuadas das mensagens dos 8 arquivos escapam se desacentuadas sozinhas: "é" e "está" nos 76 pontos, cobertos
+      pelos testes AC3 e AC8; usuário, interpretação, automática, extraídos, formulário, lançar, lançados, Solicitação,
+      Há, até, símbolos em textos já corretos fora dos 76); concatenação de pedaços minúsculos sem espaço; acento trocado
+      (é→ê, ã→á, crase→agudo) e NBSP não são objeto do guardrail e só morrem pelos testes por mensagem. Os homógrafos
+      verbais da lista (evidencia, sequencia, pagina, contem, clinica, invalida, invalido) reprovariam um verbo correto
+      no futuro (falha fechada).
+    recommendation: >-
+      Na B-63, ao estender a lista de arquivos: acrescentar à lista de palavras usuario, interpretacao, automatica,
+      solicitacao, formulario, lancar, lancados, extraidos, simbolos (sem homógrafo), e decidir os homógrafos caso a caso.
+  - id: INFO-RF21-02
+    severity: info
+    category: process
+    blocking: false
+    finding: >-
+      O commit vermelho 2f58eea foi reescrito localmente antes do fix (já traz a isenção do verbo do guardrail) e o
+      Dev Agent Record não registra a reescrita. Nada foi enviado e o vermelho refeito pelo @qa é o mesmo (40 falhas
+      pelo texto); sem efeito no veredito.
+    recommendation: 'Nas próximas stories, registrar no Dev Agent Record quando um commit local é reescrito.'
+
+conditions:
+  - id: COND-RF21-01
+    owner: 'orquestrador / @devops'
+    condition: >-
+      CI do PR verde na cabeça que for mesclada, sem teste instável, inclusive o E2E web/tests/e2e/api-security.spec.ts
+      (espera 'Não autenticado' nas 10 mutações anônimas; não roda no gate local).
+
+gates_run_by_qa:
+  lint: 'npm run lint (raiz do worktree, cabeça 167a204): exit 0, sem problemas (qa-b59/lint.txt).'
+  typecheck: 'npm run typecheck: exit 0 (qa-b59/typecheck.txt).'
+  test: >-
+    npm test: tests 1301, pass 1301, fail 0, cancelled 0, skipped 0, todo 0 (base 1276; +21 do arquivo novo, +4 do
+    guardrail). src/lib/** 94.29 / 93.94 / 94.13 (piso 93/92/92); src/app/api/** 92.45 / 87.22 / 95.12 (piso
+    91/84/94); "Piso de cobertura: OK." (qa-b59/npm-test.txt).
+  check_migrations: 'npm run check:migrations: exit 0, "Migration integrity PASS: 45 active file(s), SHA-256 raw bytes, 7 disclosed transition(s)." (qa-b59/migrations.txt).'
+  build: 'npm run build em web/: exit 0 (qa-b59/build.txt); árvore limpa depois.'
+  isolados: 'Conjunto dos 12 arquivos afetados: 225/225 (qa-b59/verde.txt).'
+  git_status_final: 'Vazio depois do vermelho, das 124 mutações, da rodada sem o arquivo novo e do build (antes do commit deste gate).'
+
+seven_checks:
+  1_requisitos: 'OK. AC1 a AC15 com teste e arquivo:linha (ac_trace); critério da B-59 cumprido para a parte 1 (literais escritos à mão, igualdade do texto inteiro, nenhum status ou code mudou, guardrail verde).'
+  2_padroes: 'OK. Só literais; testes no padrão do harness (register dos hooks, setupClinical, jsonRequest); guardrail no padrão de guardrails-sem-import (árvore sintática, cabeçalho exigido).'
+  3_testes: 'OK com TEST-RF21-01 (low). Vermelho e verde refeitos; 123 de 124 mutações mortas, 1 equivalente; cada um dos 76 pontos morre pelos testes sem o guardrail.'
+  4_regressoes: 'OK. npm test 1301/1301; testes existentes só com troca de texto, regex mais estrita; nenhum cliente decide pelo texto.'
+  5_desempenho: 'N/A. Só textos.'
+  6_seguranca: 'OK. Sem PII, sem log novo, sem mudança de autorização; tokens e chaves de contrato intactos (M14, Q5, Q6, Q27 mortas).'
+  7_documentacao: 'OK com DOC-RF21-01 e INFO-RF21-02 (info). File List e tarefas batem com o diff; desvios no Dev Agent Record; hashes existem; sem PII.'
+
+closure_proposals:
+  nota: >-
+    Textos para o orquestrador. O @qa NÃO editou o plano nem outros gates. Campos entre <> são do orquestrador depois
+    do PR ou do merge. Cada linha de plano tem 6 colunas (7 barras). Nenhum achado pede linha nova: TEST-RF21-01 e
+    INFO-RF21-01 entram na B-63, que estende o mesmo guardrail; DOC-RF21-01 é nota de story. A B-66 não é usada. No
+    plano em 82c729c a última linha é a B-60; a B-63 vai depois da B-62 se ela existir na cabeça do plano, senão logo
+    depois da última B-6x.
+  b_59_implementada: >-
+    | B-59 | **Implementada em 2026-12-07, aguardando CI do PR e merge** (story `REL-FIX-021`, GO 9/10 do `@po`; gate do `@qa` PASS: comparador próprio com 76 linhas só de acento, 124 mutações do `@qa`, 123 mortas e 1 equivalente; `npm test` 1301/1301, piso de cobertura OK; pendências: TEST-RF21-01, low, e três info, todas para a B-63). Mensagens sem acento fora da `results-local`, parte 1: módulos compartilhados de `web/src/lib/**` (origem: D6 da `REL-FIX-019`; a parte 2, as rotas de `web/src/app/**`, é a B-63). 76 pontos em 8 arquivos, conferidos em `82c729c`: `authorizationFailureJson` (`web/src/lib/server-api-response.ts:29-34`), as classes e auxiliares de `web/src/lib/api-validation.ts` (10 pontos), a chave de envio (`web/src/lib/lab/lab-submission.ts:26`), a validação do resultado local (`web/src/lib/lab/local-extraction/reviewed-result.ts`, 18), do lançamento manual (`web/src/lib/lab/manual-entry.ts`, 7) e da revisão da IA (`web/src/lib/lab/ai-review.ts`, 9), os erros da reserva e do abandono do laudo (`web/src/lib/lab/laudo-reservation.ts`, 11) e das escritas de tutor e paciente (`web/src/lib/tenant-write-rpc.ts`, 16). Acentuados texto por texto, sem mudar status, `code`, ordem, log, palavras nem pontuação; exceções só de grafia: crase em "anterior à data" e rótulos de campo acentuados (`Laboratório`, `Referência mínima`...); a concordância de gênero fica como hoje (pendência P-1). Guardrail novo de lista fechada com os 8 arquivos (`web/tests/unit/guardrails/mensagens-de-erro-com-acento.test.ts`). E2E `api-security.spec.ts:32` atualizado, provado só no CI do PR. Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-40 | 0,75 d | Testes com os literais novos escritos à mão, por igualdade do texto inteiro, um caso por mensagem, inclusive os que hoje fixam o texto sem acento (`laudo-reservation-contracts.test.ts:19`, `iter002-laudo-ia-flow.test.ts:200-204` e `:261-262`, `api-validation-optional-number.test.ts`, `local-extraction.test.ts`, `lancamento-manual-mensagem-erro.test.ts:107`, `:113`, `:199` e o E2E `api-security.spec.ts:32`); nenhuma mudança de status ou `code`; guardrail verde; `lint`, `typecheck` e `test` verdes com o piso de cobertura |
+  b_63: >-
+    | B-63 | Mensagens sem acento nas rotas (`web/src/app/**`), **parte 2 da B-59** (story `REL-FIX-022`; a parte 1, os módulos compartilhados de `web/src/lib/**`, é a `REL-FIX-021`). 42 pontos em 12 arquivos, levantados pelo `@sm` em `82c729c` (a conferir de novo pelo `@sm` da parte 2): `laudos/[id]/review` (`:49`, `:85`, `:88`, `:108`), `review/reject` (`:33`, `:65`, `:68`), `abandon` (`:34`), `status` (`:25`, `:41`, `:45`), `laudos/reserve` (`:59`), `lab/pacientes/[petId]/exames-manuais` (`:42`, `:78`, `:81` e o tutor sem "nesta tentativa" em `:96`), `lab/active-clinic` (`:36`, `:59`), `auth/redefinir-senha/concluir` (`:38`, `:46`, `:56`, `:64`, `:72`), `pets` (`:69`, `:70`, `:78`, `:79`, `:84`, `:90`), `pets/[id]` (`:41`, `:93`, `:99`, `:100`, `:104`, `:110`, `:116`), `tutores` (`:105`, `:109`, `:110`) e `tutores/[id]` (`:74`, `:138`, `:139`). Acentuar texto por texto, sem mudar status, `code`, ordem, log, palavras nem pontuação (`Laudo inválido` segue sem ponto nas rotas), e alinhar "nesta tentativa" no tutor do lançamento manual (e os literais sintéticos de `web/tests/unit/frontend-safety.test.ts:1146` e `:1164`). Decidir na story o rótulo que vem da chave em `tutores/[id]/route.ts:119-132` (`endereco invalido`; acentuar exige mapa de rótulos). O guardrail da `REL-FIX-021` (`web/tests/unit/guardrails/mensagens-de-erro-com-acento.test.ts`) passa a listar também os 12 arquivos (um só guardrail) e recebe os ajustes do gate da `REL-FIX-021`: isenção do verbo "referencia" restrita ao contexto do verbo (TEST-RF21-01) e palavras novas na lista sem homógrafo (`usuario`, `interpretacao`, `automatica`, `solicitacao`, `formulario`, `lancar`, `lancados`, `extraidos`, `simbolos`), com os homógrafos verbais (`evidencia`, `sequencia`, `pagina`, `contem`, `clinica`, `invalida`, `invalido`) decididos caso a caso (INFO-RF21-01). Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-59 (rebase depois do merge dela: `frontend-safety.test.ts` e `lancamento-manual-mensagem-erro.test.ts:113` são tocados pelas duas) | 0,5 d | Nenhum `status` ou `code` muda; texto de cada ponto fixado por igualdade do corpo inteiro, inclusive os que hoje fixam o texto (`api-handlers-lab.test.ts:933`, `lancamento-manual-mensagem-erro.test.ts:81`, `:86`, `:113`, `:144`, `:153`), teste de texto nas rotas que hoje só conferem status e `code` e teste de handler para `concluir` (hoje sem nenhum); guardrail com os 20 arquivos verde e teste do detector reprovando "Valor não referencia válida"; `lint`, `typecheck` e `test` verdes com o piso de cobertura |
+  b_64: >-
+    | B-64 | Texto pronto do WhatsApp no botão "Falar com suporte" do envio de laudo (`web/src/components/lab/LaudoUploader.tsx:40-42`, usado em `:887`, no alerta de falha do envio) sai sem acento: "Ola! Tive uma falha ao processar um laudo no Lab Evolution e preciso de suporte. Nao enviarei dados do paciente por aqui."; quem clica vê o texto na caixa do WhatsApp e o envia ao suporte. Acentuar só "Olá" e "Não", sem mudar palavras, pontuação, o número nem o `encodeURIComponent` (o botão flutuante do site já usa "Olá!", `web/src/components/marketing/WhatsAppFloat.tsx:22`) (origem: validação da `REL-FIX-021` pelo `@po`). Baixa prioridade | `@sm` `@po` `@dev` `@qa` | — | 0,1 d | Teste que falha antes e passa depois e compara por igualdade o texto decodificado do link ("Olá! Tive uma falha ao processar um laudo no Lab Evolution e preciso de suporte. Não enviarei dados do paciente por aqui."); domínio e número do link iguais aos de hoje; `lint`, `typecheck` e `test` verdes |
+  closure_rel_fix_021:
+    arquivo: 'docs/qa/gates/REL-FIX-019-results-local-textos-acentuados-e-texto-fixo-para-queda-de-conexao.yml (bloco novo no fim do arquivo, depois de next_steps)'
+    texto: |
+      closure_rel_fix_021:
+        data: '<data do merge>'
+        aplicado_por: 'orquestrador (@devops), depois do merge do PR #<pr> (<sha>), com o texto de closure_proposals do gate da REL-FIX-021 (escrito pelo @qa)'
+        item: 'D6 da REL-FIX-019 e INFO-RF19-01 (linha B-59: mensagens sem acento fora da results-local)'
+        how: >-
+          Parte 1 da B-59 fechada pela REL-FIX-021: os 76 pontos de mensagem sem acento dos 8 módulos compartilhados de
+          web/src/lib (authorizationFailureJson, api-validation.ts, lab-submission.ts, reviewed-result.ts, manual-entry.ts,
+          ai-review.ts, laudo-reservation.ts, tenant-write-rpc.ts) foram acentuados sem mudar status, code, ordem, log,
+          palavras nem pontuação, com teste por mensagem e guardrail de lista fechada. Gate
+          docs/qa/gates/REL-FIX-021-mensagens-de-erro-compartilhadas-em-src-lib-com-acento.yml (PASS).
+        residual: >-
+          INFO-RF19-01 continua aberto: o literal sintético de web/tests/unit/frontend-safety.test.ts:1164 e o tutor sem
+          "nesta tentativa" em exames-manuais/route.ts:96 ficam na B-63 (parte 2, rotas de web/src/app). Também restam o
+          texto do WhatsApp de LaudoUploader.tsx (B-64), a concordância de gênero dos auxiliares de validação (pendência
+          P-1 da REL-FIX-021, decisão do dono) e TEST-RF21-01 (low) e INFO-RF21-01, levados para a B-63. TEST-RF19-01 e
+          TEST-RF19-02 seguem na B-60 (D9 da REL-FIX-021).
+
+not_executed:
+  - 'E2E web/tests/e2e/api-security.spec.ts (Playwright com servidor): só lido; fica para o CI do PR (COND-RF21-01).'
+  - 'Navegador com sessão clínica: nenhuma tela (results-local, revisão da IA, upload, lançamento manual, toast de óbito) foi vista; fica com o dono no A-09.'
+  - 'CI do PR (COND-RF21-01).'
+  - 'CodeRabbit: depende de WSL, indisponível neste ambiente Linux.'
+  - 'Typecheck das mutações (rodadas só por node --test com strip-types).'
+  - 'Mutações M11, M12, M15, M16, M18 a M21 e P1 a P13 do @dev não foram reexecutadas uma a uma; as do @qa cobrem a mesma natureza (Q1 a Q30) e o grupo A refaz os 76 pontos de M1 a M7.'
+
+next_steps:
+  - '@devops: abrir o PR só da B-59 parte 1 (REL-FIX-021) e conferir COND-RF21-01, inclusive o E2E api-security.spec.ts.'
+  - 'Orquestrador: linha B-59 com closure_proposals.b_59_implementada; linhas novas B-63 e B-64 com closure_proposals.b_63 e b_64; colar closure_rel_fix_021 no fim do gate da REL-FIX-019 depois do merge; Status da story → Done depois do merge.'
+  - '@po (sem bloquear): nota no AC3 (DOC-RF21-01); pergunta 1 (P-1) e pergunta 2 (B-64) seguem com o dono.'
+  - '@sm da B-63: TEST-RF21-01 e INFO-RF21-01 (ajustes do guardrail) entram na story da parte 2.'

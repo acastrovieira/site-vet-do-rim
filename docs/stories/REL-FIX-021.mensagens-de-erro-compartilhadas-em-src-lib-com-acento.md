@@ -589,3 +589,28 @@ M17 (acento só no teste) é de processo: provada pelo vermelho; nenhum teste im
 | 2026-12-07 | 0.1 | Rascunho a partir da linha B-59 e da D6 da `REL-FIX-019`: levantamento de 118 pontos (76 em `src/lib/**`, 42 em `src/app/**`) conferido em `82c729c`, literal por literal, com status, `code` e tela; lista das dependências por texto exato (36 linhas em 10 arquivos de teste, nenhum cliente que decida por texto); proposta de duas stories com números e recomendação; esta é a parte 1 (compartilhadas) com ACs 1 a 15, mutações M1 a M21, guardrail de lista fechada, decisões D1 a D9 para o `@po`, e a parte 2 em "Fora de escopo" com linha de plano pronta | `@sm` (River) |
 | 2026-12-07 | 0.2 | Validated GO (9/10) — Status: Draft → Ready. Seções "Validação do @po" e "Decisões do @po" (D1 a D9, pendência P-1, perguntas ao dono, textos das linhas B-59 ajustada, B-63 e B-64). Ajustes: estimativa 0,5 d → 0,75 d (D7); AC2 (d) só sem `content-length`; AC11 (d) com maiúscula Unicode; AC12 e File List com o comentário `api-validation-optional-number.test.ts:49`; `local-extraction.test.ts:237` → `:236` (tabela e File List); a linha `B-59b` do `@sm` trocada por ponteiro para a B-63 | `@po` (Pax) |
 | 2026-12-07 | 0.3 | Implementada por TDD: 76 pontos acentuados nos 8 arquivos (diff só de acento, conferido por script), testes novos dos AC1 a AC10, guardrail AC11 de lista fechada com teste do detector, 10 testes consumidores atualizados; vermelho 40 falhas pelo texto, verde 1301/1301, piso OK; 132 mutações, 131 mortas e 1 equivalente declarada; desvios: `referencia` verbo no guardrail, leitura do AC3 "sem nome", quarto commit de reforço. Status: Ready → Ready for Review | `@dev` (Dex) |
+
+## QA Results
+
+### Review Date: 2026-12-07
+
+### Reviewed By: Quinn (@qa)
+
+**Veredito: PASS**, com a condição COND-RF21-01 (CI do PR verde na cabeça mesclada, inclusive o E2E `web/tests/e2e/api-security.spec.ts`). Cabeça revisada `167a204`, base `82c729c`. Evidências fora do repositório (scratchpad da sessão, `qa-b59/`); scripts do `@qa`, não os do `@dev`.
+
+- **Escopo:** o diff tem só os 21 arquivos da File List; em `web/src`, só os 8 de `src/lib` (+76/-76); nada em `src/app/**`, `supabase/`, `coverage-floor.json`, `package.json`.
+- **Só acento:** comparador próprio: 76 linhas, 76 literais, 117 palavras; cada linha nova sem diacríticos é idêntica à antiga; tudo em NFC, sem NBSP nem caractere combinante. Lidas as 76 trocas como revisor de português: **nenhum acento errado ou faltando**; "Esta" pronome e "esta operação" sem acento, "está" só onde é verbo, "referencia" verbo sem acento, crase só nos dois pontos da D5; chaves, tokens, enum e `code` intactos.
+- **TDD refeito:** testes de `2f58eea` sobre o `src` de `82c729c`: 223 testes, 40 falhas, todas por texto (o guardrail acusa 81 trechos em 76 linhas); testes da cabeça: 225, 41 falhas (a mais é o teste novo do AC3 pela rota, também por texto); verde 225/225. Os 67 textos acentuados dos AC1 a AC9 aparecem letra a letra nos testes (teste contra AC, não contra produção); nenhum teste importa ou lê mensagem de produção fora do guardrail.
+- **Testes existentes:** só troca de texto; as regex ancoradas `/^ApiValidationError: <texto>$/` são mais estritas que os fragmentos. O E2E `:32` bate com o que `authorizationFailureJson` devolve nas 10 rotas (não rodado).
+- **Mutações do `@qa`:** 124, 123 mortas, 1 equivalente (`23505` antes de `22023`: condições disjuntas, sem efeito colateral). Os 76 pontos morrem pelos testes sem o guardrail **e** pelo guardrail sozinho; 30 próprias (acento trocado, crase, NFD, NBSP, ponto, maiúscula, `code`/status/texto trocados entre ramos, tokens acentuados) mortas.
+- **Gate local:** `lint` 0, `typecheck` 0, `npm test` 1301/1301, `src/lib/**` 94,29/93,94/94,13, `src/app/api/**` 92,45/87,22/95,12, "Piso de cobertura: OK.", `check:migrations` PASS, `build` verde. A subida de `src/app/api/**` vem só do teste novo (sem ele volta a 92,10/86,83/95,12; delta só em `tutores/route.ts`: 413, CSRF e 400 sem nome).
+- **Dependência por texto:** nenhuma comparação com o texto destas mensagens em `web/src`, `web/tests/e2e` ou `supabase/functions`.
+- **Desvios do `@dev`:** (1) isenção do verbo "referencia" no guardrail aceita, com TEST-RF21-01 (low: o substantivo sem acento logo depois de "não " passa); (2) AC3 "sem nome" aceito: o código devolve "Nome inválido" sem o campo e "Nome é obrigatório" com nome vazio ou invisível, ambos testados, ordem intacta (DOC-RF21-01, info: redação do AC); (3) quarto commit e reescrita local do commit vermelho sem problema de processo (INFO-RF21-02).
+- **Achados:** TEST-RF21-01 (low), DOC-RF21-01, INFO-RF21-01 (limites medidos do guardrail e homógrafos), INFO-RF21-02 (info). Nenhum bloqueante; os ajustes do guardrail vão para a B-63.
+- **Não executado:** E2E e CI do PR; navegador com sessão (A-09); CodeRabbit (WSL); typecheck das mutações.
+
+[AUTO-DECISION] Status não alterado (Ready for Review) → a missão proíbe marcar Done e limita o `@qa` a esta seção (motivo: instrução explícita; o orquestrador põe Done depois do merge).
+
+### Gate Status
+
+Gate: PASS → docs/qa/gates/REL-FIX-021-mensagens-de-erro-compartilhadas-em-src-lib-com-acento.yml

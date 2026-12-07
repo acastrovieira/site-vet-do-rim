@@ -1,6 +1,6 @@
 # REL-FIX-033 — `error` vazio do servidor no lançamento manual e na reserva do envio de laudo: o alerta não some nem aparece em branco (B-73)
 
-**Status:** Ready
+**Status:** Ready for Review
 **Tipo:** correção de borda em tela (SDC), código de aplicação pequeno · **Data:** 2026-12-07
 **Origem:** item **B-73** de `docs/plano-conclusao-2026-12.md:131`, que nasceu da **D10** da `REL-FIX-027` (`docs/stories/REL-FIX-027.revisao-da-leitura-por-ia-texto-fixo-para-queda-de-conexao-e-guardrail-dos-componentes.md`, decisão "D10 — `error` vazio nos outros envios do lab: não entra; vira a linha B-73").
 **Executor:** @dev · **Gate:** @qa · **Estimativa:** **0,15 d** (a do plano; ver D8). Sem banco, sem migration, sem rota, sem E2E novo, sem texto novo para quem atende.
@@ -207,10 +207,10 @@ Todos os literais são escritos **à mão** nos testes, nunca importados do cód
 
 **Iteração 2 (decisão do `@po` sobre o gate; só teste e story):**
 
-- [ ] 8. Em `web/tests/unit/server-error-text.test.ts`, acrescentar os testes do AC13, do AC14 e do AC15, sem mudar nem remover asserção existente. Única linha existente que muda: o comentário do L-B73-2 no topo do arquivo, que passa a dizer que o segundo caminho cru na reserva é provado pelo AC13 e que ficam como limite só os casos da seção "Decisão do `@po` sobre o gate (iteração 2)" (motivo: o comentário de hoje não pode descrever um limite maior do que o real nem omitir o novo).
-- [ ] 9. Vermelho das regras novas: rodar cada burla e mutante listado nos AC13 a AC15 sozinho numa cópia (B13, B14, B15, B17, `as`, espalhamento, segunda `reserveBody?.error`, Q12, Q08a, Q08b), restaurando; e cada mudança legítima listada no AC13 passando. Registrar no Dev Agent Record (iteração 2).
-- [ ] 10. Gate local da raiz: `npm run lint`, `npm run typecheck`, `npm test` ("Piso de cobertura: OK."), `npm run check:migrations`; `git diff --stat` da iteração só com o teste e a story (nada em `web/src`, guardrails sem diff); busca do AC12 com `LC_ALL=C.UTF-8` com 0 linhas.
-- [ ] 11. File List, Change Log e Status Ready for Review.
+- [x] 8. Em `web/tests/unit/server-error-text.test.ts`, acrescentar os testes do AC13, do AC14 e do AC15, sem mudar nem remover asserção existente. Única linha existente que muda: o comentário do L-B73-2 no topo do arquivo, que passa a dizer que o segundo caminho cru na reserva é provado pelo AC13 e que ficam como limite só os casos da seção "Decisão do `@po` sobre o gate (iteração 2)" (motivo: o comentário de hoje não pode descrever um limite maior do que o real nem omitir o novo).
+- [x] 9. Vermelho das regras novas: rodar cada burla e mutante listado nos AC13 a AC15 sozinho numa cópia (B13, B14, B15, B17, `as`, espalhamento, segunda `reserveBody?.error`, Q12, Q08a, Q08b), restaurando; e cada mudança legítima listada no AC13 passando. Registrar no Dev Agent Record (iteração 2).
+- [x] 10. Gate local da raiz: `npm run lint`, `npm run typecheck`, `npm test` ("Piso de cobertura: OK."), `npm run check:migrations`; `git diff --stat` da iteração só com o teste e a story (nada em `web/src`, guardrails sem diff); busca do AC12 com `LC_ALL=C.UTF-8` com 0 linhas.
+- [x] 11. File List, Change Log e Status Ready for Review.
 
 ## Riscos
 
@@ -466,10 +466,53 @@ Total: 33 rodadas da lista da story (M1 a M25 com variantes) e 7 próprias. Vivo
 | Arquivo | Mudança |
 |---|---|
 | `web/src/lib/lab/server-error-text.ts` | **novo**: `usableServerErrorText` e `withUsableServerError` (puro, só `import type`) |
-| `web/tests/unit/server-error-text.test.ts` | **novo**: 15 testes (ACs 1 a 7, 10 e 12; limites L-B73-1 e L-B73-2 no topo) |
+| `web/tests/unit/server-error-text.test.ts` | **novo**: 15 testes na iteração 1 (ACs 1 a 7, 10 e 12; limites L-B73-1 e L-B73-2 no topo); iteração 2: mais 3 testes (AC13, AC14, AC15) e o comentário do L-B73-2 reescrito, total 18 |
 | `web/src/components/lab/ManualExamForm.tsx` | `import` e `withUsableServerError(` em `:188` (a expressão de `:200` não muda) |
 | `web/src/components/lab/LaudoUploader.tsx` | `import` e `:389` |
-| `docs/stories/REL-FIX-033.error-vazio-do-servidor-no-lancamento-manual-e-na-reserva-do-envio-de-laudo.md` | status, tarefas, Dev Agent Record, Change Log |
+| `docs/stories/REL-FIX-033.error-vazio-do-servidor-no-lancamento-manual-e-na-reserva-do-envio-de-laudo.md` | status, tarefas, Dev Agent Record (iterações 1 e 2), File List, Change Log |
+
+Iteração 2: nenhum arquivo em `web/src`; só o teste e esta story.
+
+### Iteração 2 (TEST-RF33-01 a 03; AC13, AC14, AC15)
+
+**Agente:** `@dev` (Dex), modo YOLO, 2026-12-07, sobre `ba5063f`. Evidências em `/tmp/claude-0/s/414586641564/scratchpad/dev-b73/` (`mutantes2.py`, `mutantes2.out`, `depois2-npm-test.out`).
+
+**Commits:** `2893faa` (`test(lab): iteração 2 da prova por fonte da reserva do laudo [B-73]`) e o desta atualização da story (`docs(story): REL-FIX-033 iteração 2 implementada, aguardando gate do @qa [B-73]`).
+
+**O que mudou no teste (tarefa 8):** três testes novos no fim de `server-error-text.test.ts`, sem mudar nem remover asserção existente; a única parte existente alterada é o comentário do L-B73-2 no topo, com o texto da decisão do `@po` (AC13 e AC14 prendem a reserva; ficam declarados B04, B06, B18 e trecho só em comentário que mantenha as contagens).
+
+- **AC13:** `const reserveBody = ` exatamente uma; `usableServerErrorText(reserveBody?.error)` exatamente uma; ocorrências de `reserveBody` (com limite de palavra) iguais a declaração + leitura + acessos a campo que não é `error`. Na cabeça: 8 = 1 + 1 + 6 (`?.ok`, `.laudoId`, `.storagePath`, `.laudoId`, `.storagePath`, `.bucket`), como a story mede. Acrescentei também que os acessos a outros campos são mais de zero, para a regex não passar por não achar nada.
+- **AC14:** a regex da story casa exatamente uma vez.
+- **AC15:** `'Paciente não encontrado. '.repeat(40)`, comprimento 1000 conferido, volta idêntico na função, no caminho do AC5, no fluxo do AC3 (`requestJsonMutation` real, HTTP 409) e nas duas cópias antigas; fora de `USAVEIS` (a contagem 41 do AC10 não muda).
+
+**Contagens:** teste novo 15 → 18; `npm test` da raiz 1680 → **1683/1683**, "**Piso de cobertura: OK.**"; cobertura sem mudança (`src/lib/**` 94,63% / 94,11% / 94,64%, 87/93; `src/app/api/**` 93,92% / 91,65% / 95,12%; `server-error-text.ts` 100/100/100).
+
+**Vermelho das regras novas (tarefa 9):** cada caso sozinho numa cópia `git archive HEAD` de `ba5063f` com o teste novo (e `web/node_modules` por link), restaurando depois; a cópia terminou idêntica (`diff -r`). Rodados o teste novo e os 13 ligados.
+
+| Caso | Resultado | Morto por |
+|---|---|---|
+| B13 desestruturação (`const { error: erroDaReserva } = reserveBody ?? {}`) | morto | AC13 |
+| B14 não nulo (`reserveBody!.error`) | morto | AC13 |
+| B15 colchete (`reserveBody?.['error']`) | morto | AC13 |
+| B17 apelido (`const corpo = reserveBody`, `corpo?.error`) | morto | AC13 |
+| `(reserveBody as { error?: string }).error` | morto | AC13 |
+| espalhamento (`const copia = { ...reserveBody }`, `copia.error`) | morto | AC13 |
+| segunda `reserveBody?.error` | morto | AC6 e AC13 |
+| Q12 (`throw new Error(` no lugar de `throw new LaudoUserError(`) | morto | AC14 |
+| Q08a (corte em 100) | morto | AC5 e AC15 |
+| Q08b (corte em 300) | morto | AC15 |
+
+Cada burla foi posta num `if (reserveRes.status === 409)` antes do `if` atual, como na sonda do `@po`.
+
+**Mudanças legítimas que passam (18/18 e os 13 ligados verdes):** ler um campo novo (`const codigoDaReserva = reserveBody?.code`); reler `bucket` (`reserveBody?.bucket ?? reserveBody.bucket ?? 'laudos'`); o `throw` da reserva em uma linha; `code?: string` no tipo do corpo.
+
+**Amostra dos mutantes da iteração 1 (continuam mortos):** M1, M2, M6, M9, M10, M11, M21, M23a, M25c e P5. M2 e M23a agora morrem também pelo AC15; M11, M21 e M25c também pelo AC13 (e M11 e M25c pelo AC14).
+
+**Gate local (tarefa 10, da raiz do worktree, com o teste novo):** `npm run lint` 0; `npm run typecheck` 0; `npm test` 1683/1683, 0 falha, "**Piso de cobertura: OK.**"; `npm run check:migrations` PASS (45 arquivos). `git diff --stat ba5063f` da iteração: só `web/tests/unit/server-error-text.test.ts` e esta story; nada em `web/src`, guardrails sem diff. Busca do AC12 com `LC_ALL=C.UTF-8`: 0 linhas.
+
+**Desvios:** (1) a asserção a mais no AC13 (acessos a outros campos mais de zero); (2) a mudança legítima "ler `reserveBody?.code`" foi medida só pelos testes: o tipo do corpo ainda não tem `code`, então ela sozinha não passaria no `tsc` sem o quarto caso (`code?: string`); `tsc` e `eslint` não foram rodados sobre as burlas nem sobre as mudanças legítimas.
+
+**Não conferido:** navegador, CI, CodeRabbit, pgTAP, E2E, produção; mutantes da iteração 1 fora da amostra acima não foram refeitos nesta iteração.
 
 ## Change Log
 
@@ -479,6 +522,7 @@ Total: 33 rodadas da lista da story (M1 a M25 com variantes) e 7 próprias. Vivo
 | 2026-12-07 | 0.2 | Validação do `@po` (Pax): GO 9/10, Status Ready. D1 a D9 decididas. Medido em cópia: `npm test` inteiro 1665/1665 com o rascunho do desenho (A), piso OK, `tsc` e `eslint` limpos; tabela de casos medida com 54 entradas (espaços Unicode e U+2028/U+2029 entram na reserva; invisíveis e controles ficam como limite L-B73-1). AC1, AC2, AC3, AC5, AC6 (contagens que matam M21 e M22), AC10 (por valor) e AC12 (com `LC_ALL=C.UTF-8`) reescritos; mutantes M17 a M25; tarefas 2 e 5; risco 4. Texto do óbito corrigido e linha B-84 pronta; texto da B-73 para o plano |
 | 2026-12-07 | 0.3 | Implementação do `@dev` (Dex): vermelho em `82f86d3` (com stub: 7 passam, 8 falham; `''` e espaços), verde em `87f53b2` (módulo `server-error-text.ts`, `import` e uma linha em cada componente). `npm test` 1665 → 1680, piso OK; `lint`, `typecheck` e `check:migrations` verdes. Mutantes: M1 a M25 com variantes e 7 próprios, todos mortos menos M17a, M17b e M18 (equivalentes, confirmados por varredura); M16 equivalente em comportamento e morto por texto no AC6. Status Ready for Review |
 | 2026-12-07 | 0.4 | Decisão do `@po` (Pax) sobre o gate CONCERNS: iteração 2 agora, só teste e story. AC13 (lista fechada de usos de `reserveBody`, TEST-RF33-01), AC14 (expressão presa ao `throw new LaudoUserError(`, TEST-RF33-02) e AC15 (texto de 1000 caracteres, TEST-RF33-03) novos; frase do AC6 ligada ao AC13; tarefas 8 a 11; INFO-RF33-01 e 02 aceitos sem ação; L-B73-2 reduzido. Conferido em cópia: B13 e B15 passam hoje (31/31, `eslint` e `tsc` limpos); protótipo das regras novas passa no código de hoje, reprova as quatro burlas, `as`, espalhamento, segunda leitura, Q12 e Q08b, e aceita quatro mudanças legítimas. `b_84` do gate vale; B-86 não usada. Status Ready |
+| 2026-12-07 | 0.5 | Iteração 2 do `@dev` (Dex): AC13, AC14 e AC15 em `server-error-text.test.ts` (`2893faa`), comentário do L-B73-2 reescrito, nada em `web/src`. B13, B14, B15, B17, `as`, espalhamento, segunda leitura, Q12, Q08a e Q08b mortos; as quatro mudanças legítimas passam; amostra de dez mutantes da iteração 1 segue morta. `npm test` 1680 → 1683, piso OK; `lint`, `typecheck` e `check:migrations` verdes. Status Ready for Review |
 
 ## QA Results
 

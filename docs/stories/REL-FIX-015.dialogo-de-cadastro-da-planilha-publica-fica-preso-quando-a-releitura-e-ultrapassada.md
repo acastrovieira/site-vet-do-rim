@@ -320,7 +320,25 @@ Mesmo ambiente, porta 3338, config e script de servidor em `/tmp/claude-0/s/4145
 
 ## QA Results
 
-**Gate: CONCERNS** (@qa Quinn, 2026-12-06, iteração 1) · arquivo: `docs/qa/gates/REL-FIX-015-dialogo-de-cadastro-da-planilha-publica-fica-preso-quando-a-releitura-e-ultrapassada.yml` · base `11df9b1`, cabeça revisada `3a59650`.
+**Gate: PASS** (@qa Quinn, 2026-12-07, iteração 2, reconferência) · mesmo arquivo de gate · base `33929ce`, cabeça revisada `da5faa1` (branch rebaseada; correspondência de hashes conferida por `git patch-id` no gate, `head_correspondencia`).
+
+Refeito pelo @qa por execução (build de produção por variante, `next start` na 3348, Chromium headless shell 1243, `--retries=0`; evidências fora do repositório em `/tmp/claude-0/s/414586641564/scratchpad/qa-b23/it2/`):
+
+| Verificação | Resultado |
+|---|---|
+| Escopo da iteração 2 (`git diff 183ced4 da5faa1`) | só `tools-functional.spec.ts` (+51/−0, só acréscimos; os 8 casos anteriores e os demais testes intactos) e a story; `web/src` sem diff; `git diff 33929ce -- web/src` só `FreeLabApp.tsx`, idêntico ao diff de produção da iteração 1 |
+| Casos novos (TEST-RF15-01) | exercitam o retorno de ultrapassada do `catch` (`FreeLabApp.tsx:102`): `failOldest(2)` rejeita as duas leituras da releitura do salvamento depois de o `focus` ultrapassá-la, e a mais nova aplica; asserções certas |
+| Vermelho contra a Q4 | os 2 casos novos falham 10/10 (1 worker) e 5/5 (2 workers) cada: exame no `toBeHidden` do diálogo, paciente no heading "Pet Sonda"; os 8 anteriores passam; `web/src` restaurado, `git status` limpo |
+| Verde em HEAD (10 casos, `--repeat-each=10`) | 100/100 com `--workers=1` e 100/100 com `--workers=2`, 0 instáveis |
+| Não regressão (uma vez) | `tools-functional.spec.ts` 33/33; smoke `chromium-tablet-smoke` 3/3 (inclui o das duas abas) |
+| Mutações (10 casos, 3 repetições) | M1, M2b, M3, M4, Q4 e Q8 (o `catch` devolve `true` sempre) mortas; **Q7** (o retorno de ultrapassada do `catch` devolve `true` na hora) sobrevive 30/30, não equivalente (sonda S4 do @qa a mata 3/3) |
+| Gate da raiz | `lint` 0, `typecheck` 0, `npm test` 1240/1240 com "Piso de cobertura: OK.", `check:migrations` PASS (45) |
+
+Achados: **TEST-RF15-01 resolvido**. **TEST-RF15-02** (baixo, não bloqueante, decisão do @po): a Q7 sobrevive; uma regressão desse tipo não prende diálogo nem perde ou duplica registro, só abre o dashboard em vez da lista quando a releitura do salvamento e a mais nova falham. INFO-RF15-04 (os casos novos não afirmam que a rejeição aconteceu) e DOC-RF15-01 (o Dev Agent Record cita hashes do rebase intermediário: `b01e8b0` = `44997b6`, `6464c58` = `183ced4`, base `c8ea1b5` → `33929ce`).
+
+Condições: **COND-RF15-02 cumprida**. **COND-RF15-01** reescrita e aberta até o CI do PR: o merge para e volta ao @qa com qualquer falha ou repetição em `tools-functional.spec.ts` ou no teste das duas abas no Chromium tablet e no WebKit, ou, no Firefox, com falha nas duas tentativas, falha de asserção, estouro parado em `cross-browser-smoke.spec.ts:105` (envio dos formulários) ou depois, ou parada não determinável; segue pela regra do dono, com registro na B-26, se no Firefox o teste das duas abas só repetir por estouro parado antes da linha 105 (como a quinta ocorrência, em `pageA.reload()` na linha 60). As linhas B-23 e B-50 propostas abaixo precisam de ajuste; o texto corrigido está no gate (`closure_proposals.plano`).
+
+**Iteração 1 — Gate: CONCERNS** (@qa Quinn, 2026-12-06, iteração 1) · arquivo: `docs/qa/gates/REL-FIX-015-dialogo-de-cadastro-da-planilha-publica-fica-preso-quando-a-releitura-e-ultrapassada.yml` · base `11df9b1`, cabeça revisada `3a59650`.
 
 Refeito pelo @qa por execução (build de produção com as variáveis fictícias do CI, `next start` na 3328, Chromium headless shell 1243, `--retries=0`, `--trace off`; evidências fora do repositório em `/tmp/claude-0/s/414586641564/scratchpad/qa-b23/gate/`):
 
@@ -376,3 +394,4 @@ Não previstos (conferir no AC11 e no AC12): `FreePatientForm.tsx`, `FreeExamFor
 | 2026-12-06 | 0.3 | Implementada com TDD — Status: Ready → InReview. Testes `7e99fb2` (8 casos REL-FIX-015; antes: gatilhos e AC16 falham 10/10 pela asserção certa, controles 10/10), correção `4b4ab6e` em `FreeLabApp.tsx` (depois: 80/80 com `--workers=1` e 80/80 com `--workers=2`); smoke das duas abas 5/5; não regressão 41/41; gate local verde (1158 testes, piso OK); mutação 4 de 5 mortas, 1 equivalente na prática. AC13 aberto até o CI do PR | @dev (Dex) |
 | 2026-12-06 | 0.4 | Gate do @qa: **CONCERNS**. Vermelho refeito (gatilhos e AC16 5/5, controles 5/5), verde 80/80 (1 worker) e 80/80 (2 workers), não regressão 205/205, smoke 5/5, gate da raiz verde (1174). Mutações: 8 de 9 mortas, M2a equivalente, Q4 sobrevive (TEST-RF15-01: ramo `catch` de ultrapassada sem teste). Condições COND-RF15-01 (CI do PR) e COND-RF15-02 (TEST-RF15-01). Status segue InReview | @qa (Quinn) |
 | 2026-12-07 | 0.5 | TEST-RF15-01 corrigido, só teste (`b01e8b0`): `failOldest(n)` no `RereadHold` e 2 casos (exame e paciente) com a releitura ultrapassada do salvamento falhando e a mais nova aplicando. Vermelho contra a Q4 10/10 em cada caso novo (diálogo de exame preso; dashboard do paciente não abre), `web/src` restaurado e igual ao da correção; verde 100/100 com 1 e com 2 workers; `tools-functional` 33/33; smoke 1/1; gate da raiz verde (1210). Hashes atualizados no Dev Agent Record depois do rebase sobre `c8ea1b5`. Status segue InReview, aguardando a reconferência do @qa | @dev (Dex) |
+| 2026-12-07 | 0.6 | Reconferência do @qa (iteração 2): **PASS**. TEST-RF15-01 resolvido (Q4 mata os 2 casos novos 10/10 e 5/5 cada; verde 100/100 com 1 e com 2 workers; `tools-functional` 33/33; smoke 3/3; gate da raiz verde, 1240). Novo: TEST-RF15-02 (baixo, Q7 sobrevive, decisão do @po), INFO-RF15-04, DOC-RF15-01. COND-RF15-02 cumprida; COND-RF15-01 reescrita com perfis objetivos para o Firefox (B-26) e aberta até o CI do PR. Textos de plano B-23 e B-50 corrigidos no gate. Status segue InReview | @qa (Quinn) |

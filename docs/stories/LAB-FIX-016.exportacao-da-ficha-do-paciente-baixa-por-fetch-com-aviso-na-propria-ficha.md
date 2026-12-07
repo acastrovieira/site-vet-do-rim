@@ -1,6 +1,6 @@
 # LAB-FIX-016 — Exportação na ficha do paciente: baixar por `fetch` e avisar na própria ficha quando falha
 
-**Status:** Ready (validada pelo `@po` em 2026-12-07: GO 9/10; decisões D1 a D7 na seção "Decisões do @po"; **pré-condição para o `@dev` começar:** `REL-FIX-027` (B-65) mesclada no `main` e `local/b41` refeita sobre esse `main`)
+**Status:** Ready for Review (implementada pelo `@dev` em 2026-12-07 sobre `main` `e30e002`; aguardando o gate do `@qa`. Validação anterior do `@po`: GO 9/10, decisões D1 a D7)
 **Tipo:** melhoria de experiência (SDC) · **Data:** 2026-12-07
 **Origem:** item **B-41** de `docs/plano-conclusao-2026-12.md:101` (origem: D6 da `REL-FIX-011`, `docs/stories/REL-FIX-011.*.md:172`). Dependências B-15 (`LAB-FIX-005`) e B-17 (`REL-FIX-011`): concluídas segundo o plano (`:75`, `:77`). **Dependência nova (`@po`):** B-65 (`REL-FIX-027`), que cria o guardrail `web/tests/unit/guardrails/erros-nos-componentes.test.ts` e precisa estar no `main` antes desta. Prioridade baixa; estimativa do plano 0,5 d (mantida).
 **Executor:** @dev · **Validação:** @po · **Gate:** @qa · **Sem banco, sem migration, sem mudança na rota `web/src/app/api/lab/export/route.ts`, sem mudança de autorização.**
@@ -166,16 +166,16 @@ Literais escritos à mão nos testes; dados sintéticos; sentinela `SENTINELA_IN
 
 ## Tarefas (ordem TDD)
 
-- [ ] 0. Confirmar que a `REL-FIX-027` está no `main` e refazer `local/b41` sobre ele; rodar `erros-nos-componentes.test.ts` antes de começar (verde).
-- [ ] 1. Testes vermelhos do módulo puro: AC1, AC2, AC3, AC4, AC8, AC9, AC10 (`web/tests/unit/lab-export-download.test.ts`).
-- [ ] 2. `web/src/lib/lab/export-download.ts` até verde (sem `import`, sem diretiva).
-- [ ] 3. Teste de render estático do componente e leitura de `page.tsx`: AC6, AC7, AC13 (`web/tests/unit/lab-export-download-links.test.ts`).
-- [ ] 4. Componente `web/src/components/lab/ExportDownloadLinks.tsx` e troca na ficha (`page.tsx:364-377`), mantendo classes, ícones e textos dos links.
-- [ ] 5. Guardrail de fonte AC11 (`web/tests/unit/guardrails/exportacao-download.test.ts`), com alterações em memória que reprovam.
-- [ ] 6. AC12: rodar `erros-nos-componentes.test.ts` sem editá-lo.
-- [ ] 7. AC15: casos Playwright em `local-extraction-auth.spec.ts`; rodar se houver stack local; registrar a execução ou "escrito, não executado".
-- [ ] 8. `lint`, `typecheck`, `test`; diff vazio da rota; piso inalterado.
-- [ ] 9. Atualizar File List (com o atraso escolhido para a revogação) e checkboxes.
+- [x] 0. Confirmar que a `REL-FIX-027` está no `main` e refazer `local/b41` sobre ele; rodar `erros-nos-componentes.test.ts` antes de começar (verde).
+- [x] 1. Testes vermelhos do módulo puro: AC1, AC2, AC3, AC4, AC8, AC9, AC10 (`web/tests/unit/lab-export-download.test.ts`).
+- [x] 2. `web/src/lib/lab/export-download.ts` até verde (sem `import`, sem diretiva).
+- [x] 3. Teste de render estático do componente e leitura de `page.tsx`: AC6, AC7, AC13 (`web/tests/unit/lab-export-download-links.test.ts`).
+- [x] 4. Componente `web/src/components/lab/ExportDownloadLinks.tsx` e troca na ficha (`page.tsx:364-377`), mantendo classes, ícones e textos dos links.
+- [x] 5. Guardrail de fonte AC11 (`web/tests/unit/guardrails/exportacao-download.test.ts`), com alterações em memória que reprovam.
+- [x] 6. AC12: rodar `erros-nos-componentes.test.ts` sem editá-lo.
+- [x] 7. AC15: casos Playwright em `local-extraction-auth.spec.ts`; rodar se houver stack local; registrar a execução ou "escrito, não executado".
+- [x] 8. `lint`, `typecheck`, `test`; diff vazio da rota; piso inalterado.
+- [x] 9. Atualizar File List (com o atraso escolhido para a revogação) e checkboxes.
 
 ## Riscos
 
@@ -307,9 +307,97 @@ Não tocar: a rota, `web/tests/e2e-groups.json`, `web/tests/coverage-floor.json`
 - A prova em navegador pedida pelo plano não é executável no CI atual (D5).
 - A linha não cita a dependência da B-65.
 
+## Dev Agent Record
+
+**Agente:** Dex (`@dev`), modo YOLO, 2026-12-07. Worktree `local/b41`, base `main` `e30e002` (traz a `REL-FIX-027`/B-65).
+
+### Commits
+
+| Hash | Mensagem |
+|---|---|
+| `dd565d0` | `test(lab): testes vermelhos da exportação da ficha por fetch (AC1 a AC4, AC6 a AC11, AC13) [B-41]` |
+| `a2e5b68` | `fix(lab): exportação da ficha baixa por fetch e avisa na própria ficha [B-41]` |
+| `24d0336` | `test(lab): casos Playwright do download e do aviso na ficha (AC15) [B-41]` |
+| `35585d7` | `test(lab): guardrail reforçado contra mutantes vivos (descarte após aborto, finally, aria-disabled nos dois links) [B-41]` |
+| (este) | `docs(story): LAB-FIX-016 implementada, aguardando gate do @qa [B-41]` |
+
+### Contagens (`npm test`, da raiz do worktree)
+
+| Momento | Testes | `src/lib/**` linhas / branches / funções (arquivos) | `src/app/api/**` linhas / branches / funções (rotas) | Piso |
+|---|---|---|---|---|
+| Antes (`a91e469`) | 1649 de 1649 | 94,62 / 94,07 / 94,62 (86/92) | 93,92 / 91,65 / 95,12 (21/21) | OK |
+| Depois (`35585d7`) | 1684 de 1684 | 94,71 / 94,17 / 94,72 (87/93) | 93,92 / 91,65 / 95,12 (21/21) | OK |
+
+`src/lib/lab/export-download.ts`: 100 / 100 / 100 (linhas, branches, funções). `web/tests/coverage-floor.json` inalterado. Mais 35 testes: 24 em `lab-export-download.test.ts`, 6 em `lab-export-download-links.test.ts` e 5 em `guardrails/exportacao-download.test.ts` (o reforço de `35585d7` entrou dentro de casos existentes do guardrail, sem caso novo).
+
+### Vermelho e verde
+
+- **Vermelho** (`dd565d0`, antes do código): `lab-export-download.test.ts` e `lab-export-download-links.test.ts` falharam no carregamento (`ERR_MODULE_NOT_FOUND` de `src/lib/lab/export-download.ts` e de `src/components/lab/ExportDownloadLinks.tsx`); no guardrail, 3 dos 5 casos falharam com `ENOENT` dos mesmos arquivos (os 2 que passaram leem só a ficha e a rota, que já existiam).
+- **Verde** (`a2e5b68`): os três arquivos novos, `erros-nos-componentes.test.ts` (sem edição, sem exceção nova: AC12) e `lab-laudo-ilegivel-aviso.test.ts` (64 de 64); depois `npm test` inteiro 1684 de 1684.
+
+### E2E (AC15)
+
+**Escrito, não executado.** Casos acrescentados em `web/tests/e2e/local-extraction-auth.spec.ts`, dentro do teste existente, depois da exportação por `fetch` e antes da checagem de layout: (a) CSV e (b) Excel com `page.waitForEvent('download')`, nome pela expressão da story, URL da página igual e texto `success` exato na região de status; (c) 404 e (d) 503 com `page.route` e corpo `{"error":"SENTINELA_INTERNA_export"}`, texto exato e `page.content()` sem a sentinela; (e) resposta presa por `page.route` até liberar, `dblclick()` no CSV, `aria-disabled="true"` nos dois links, terceiro clique simples no Excel com `force: true` (o Playwright trata `aria-disabled` como desabilitado e recusaria o clique sem `force`), URL igual e **uma** requisição contada; `page.unroute` ao fim de cada caso.
+
+- Tentativa: `npm run test:e2e:local-extraction` terminou com `Missing LOCAL_SUPABASE_URL. Set it in the shell or in web/.env.local.` (exit 1). O stack local do Supabase não pode subir neste ambiente: `docker info` responde `failed to connect to the docker API at unix:///var/run/docker.sock; check if the path is correct and if the daemon is running: dial unix /var/run/docker.sock: connect: no such file or directory`.
+- Provado só: `npx playwright test tests/e2e/local-extraction-auth.spec.ts --list` lista 4 testes em 1 arquivo (`chromium`, `chromium-mobile-auth`, `chromium-tablet-auth`, `webkit-auth`); `lint` e `typecheck` verdes com o spec.
+- Fica a **COND-LF16-01** com o dono (junto da A-09). Nada foi visto em navegador.
+
+### Mutantes (um por vez, numa cópia por `git archive HEAD`, arquivo restaurado depois de cada um)
+
+Testes usados: os três arquivos novos e `erros-nos-componentes.test.ts`. Script e saídas fora da árvore (`/tmp/claude-0/s/414586641564/scratchpad/dev-b41/mutantes.py`, `mutantes-1.txt`, `mutantes-2.txt`).
+
+- **Mutantes da story (1 a 21), 35 variantes:** todos mortos, exceto o 16, que não é de código testável: "qualquer edição na rota" é conferida por `git diff e30e002 -- web/src/app/api/lab/export/route.ts` vazio (conferido) e pelos testes da rota que seguem verdes. Variantes: 1 (`statusText` e corpo no aviso), 2 (mensagem da exceção), 3 (`rate` e `server` trocados), 4 (`status >= 500`), 5 (aceita qualquer tipo, aceita sem tipo, aceita o tipo do outro formato), 6 (ignora `filename*`, não corta `../`, aceita extensão errada, apaga `_parcial`, aceita ponto inicial), 7, 8 (formato fixo, sem `petId`), 9, 10 (sem abortar no desmonte, `message` no aborto), 11 (revoga antes do clique, nunca revoga), 12 (aceita `ctrlKey`, aceita botão do meio), 13 (`role="note"`, texto no primeiro render, `role` só depois do aviso), 14, 15 (`download`, `aria-disabled="false"` em repouso, `target`), 17, 18 (`catch (e)`, `.catch(`), 19, 20 (sem o `catch` externo; `fetcher` chamado fora do `try`), 21.
+- **Próprios do `@dev`, 22:** 502 como `server`; todo 5xx como `server`; tipo sem `toLowerCase`; tipo sem `trim`; sem limite de 200; sem exigir letra ou dígito antes da extensão; regex sem a flag `u`; sem conferir aborto depois do `fetch`; idem depois do `blob`; falha do `blob` como `unexpected`; clique sem `finally` para remover o link; `catch` sem revogar a URL criada; atraso de revogação 0; revogação silenciosa que lança; sem o ramo `filename="..."`; `finally` sem `busyRef.current = false`; `aria-disabled` só no CSV; sem descarte do resultado depois do aborto no componente; extensão aceita sem diferença de maiúsculas; `EXPORT_MESSAGES` sem `Object.freeze`; `filename*` só com `UTF-8` maiúsculo; sem `defaultPrevented`.
+- **1ª rodada:** 59 variantes, 56 mortas, 3 vivas (`finally` sem liberar a guarda, `aria-disabled` só num link, sem descarte depois do aborto no componente). Os três só seriam pegos pelo E2E, que não rodou.
+- **Reforço** em commit separado (`35585d7`): o guardrail AC11 (b) passou a exigir `if (x.signal.aborted) return`, `finally` com `xRef.current = false` e `setBusy(false)`, e `aria-disabled` nos dois `<a>` (exatamente dois), cada regra com alteração em memória que reprova.
+- **2ª rodada:** 59 de 59 mortas. Nenhum equivalente declarado.
+
+### Gate local (da raiz do worktree, em `35585d7`)
+
+- `npm run lint`: exit 0. `npm run typecheck`: exit 0. `npm test`: exit 0, 1684 de 1684, "**Piso de cobertura: OK.**" (números na tabela acima). `npm run check:migrations`: `Migration integrity PASS: 45 active file(s)`.
+- **Build:** `npm run build` no worktree falhou antes de compilar porque o Turbopack não aceita `web/node_modules` como link simbólico para fora da raiz (`Could not find the Next.js package (next/package.json)`; não é erro do código). Rodado então numa cópia por `git archive HEAD` (`35585d7`) com `node_modules` copiado por hard link: `✓ Compiled successfully`, exit 0, rota `/lab/pacientes/[petId]` dinâmica como antes. O `check:predeploy` inteiro (que inclui o grupo E2E `public`) **não** foi rodado; o grupo `public` não alcança a ficha.
+- Diff vazio contra `e30e002` em: `web/src/app/api/lab/export/route.ts`, `web/tests/coverage-floor.json`, `web/tests/e2e-groups.json`, `web/tests/unit/guardrails/erros-nos-componentes.test.ts`, `.github/`, `supabase/`.
+- Caracteres invisíveis: todos os arquivos tocados conferidos com `po-b41/invisiveis.py` (0 ocorrências, sem `CR`, sem BOM, terminam com quebra de linha). Caracteres de controle nos testes são montados por `String.fromCharCode`, sem escape `\u` no fonte.
+
+### Decisões e desvios em relação à story
+
+- `[AUTO-DECISION]` Atraso da revogação da URL do blob → `EXPORT_REVOKE_DELAY_MS = 60_000` (60 s) (motivo: dar tempo ao navegador para começar a salvar mesmo em máquina lenta; o blob tem no máximo cerca de 5000 linhas).
+- O componente mostra `EXPORT_MESSAGES[result.kind]` em vez de `result.message`: o AC11 (b) proíbe `.message` no componente; o valor é o mesmo (`message` é sempre `EXPORT_MESSAGES[kind]`, provado no AC1).
+- `triggerBlobDownload` é genérica no tipo do link (`<L extends DownloadLinkLike>`) e o componente a chama com `<HTMLAnchorElement>`, porque o `tsc` não infere o tipo a partir do `document.createElement` sobrecarregado.
+- Se o `click()` lança, o link temporário é removido (`finally`) e a URL **criada** é revogada na hora; se o agendamento lança, idem e o texto é `unexpected`. A story pedia só "não revogar URL não criada"; isso é mais estrito.
+- `runExportDownload` confere `signal.aborted` também depois do `fetch` resolver e depois do `blob()` (resultado chegado depois do aborto é descartado mesmo que o `fetcher` ignore o sinal) e tem um `catch` externo que devolve `unexpected` para falha fora do `fetch` e do `blob()` (por exemplo, leitura de cabeçalho que lança). Nenhum `catch` usa o objeto do erro.
+- Região de status: sem classe enquanto vazia (não ocupa espaço); com texto, neutro (`text-slate-600`/`dark:text-science-200`) para progresso e sucesso e âmbar do `LaudoIlegivelAviso.tsx` para aviso. O bloco do componente tem `sm:max-w-md` para o aviso longo não alargar a linha.
+- Guardrail AC11 (b) com regras a mais que a story (guarda de um download por vez, `event.preventDefault()`, `useRef`, `.then(`, mais o reforço acima) e um caso que lê a rota como texto (âncora `attachment; filename="`), sem editar a rota.
+- No E2E (e), os dois cliques rápidos são `dblclick()` e o terceiro usa `force: true` (motivo acima).
+- Fora do escopo do `@dev` nesta tarefa e não executados: diagnóstico SYNAPSE e revisão CodeRabbit (a CLI roda por WSL, indisponível aqui).
+
+### Não conferido
+
+- Qualquer navegador real: nada foi visto em navegador; o E2E do AC15 está escrito e não executado (COND-LF16-01).
+- Safari/iOS (`blob` + `download`, sobretudo `.xlsx`) e se o evento `download` do Playwright dispara para link de `blob` no `webkit-auth`.
+- Leitor de tela anunciando a região de status; contraste das cores do aviso.
+- Comportamento com React StrictMode em desenvolvimento (efeito montado duas vezes): por leitura, a limpeza aborta um controlador ainda nulo e nada muda.
+- Grupo E2E `public` do `check:predeploy`.
+- Tamanho real em bytes do maior arquivo possível.
+
+## File List
+
+| Arquivo | Mudança |
+|---|---|
+| `web/src/lib/lab/export-download.ts` | novo: textos fixos, mapa status para tipo, tipo de conteúdo, nome do arquivo, clique simples, `runExportDownload`, `triggerBlobDownload` (revogação agendada para **60 s** depois do clique, `EXPORT_REVOKE_DELAY_MS = 60_000`) |
+| `web/src/components/lab/ExportDownloadLinks.tsx` | novo: Client Component com os dois `<a href>` de sempre e a região `role="status"` |
+| `web/src/app/lab/pacientes/[petId]/page.tsx` | os dois links trocados por `<ExportDownloadLinks petId={petId} />`; import de `Download` removido |
+| `web/tests/unit/lab-export-download.test.ts` | novo: AC1 a AC4, AC6, AC8 a AC10 |
+| `web/tests/unit/lab-export-download-links.test.ts` | novo: AC6, AC7, AC13 |
+| `web/tests/unit/guardrails/exportacao-download.test.ts` | novo: AC11 (a), (b), (c), com reforço contra mutantes |
+| `web/tests/e2e/local-extraction-auth.spec.ts` | casos do AC15 (escritos, não executados) |
+| `docs/stories/LAB-FIX-016.exportacao-da-ficha-do-paciente-baixa-por-fetch-com-aviso-na-propria-ficha.md` | status, checkboxes, Dev Agent Record, File List, Change Log |
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |
 |---|---|---|---|
 | 2026-12-07 | 0.1 | Rascunho (Draft) da story para o B-41, sobre `07fd286` | `@sm` (River) |
 | 2026-12-07 | 0.2 | Validação do `@po`: GO 9/10, Status Ready. D1 a D7 decididas (tabela final de textos letra a letra; 404 fixo sem contagem; A+ com `aria-disabled` e `preventDefault` durante o download, sem `aria-busy` nos links; parcial fora, linha B-78; prova em navegador como COND-LF16-01; sucesso sem "começou"; 502/504 como 503). Dependência da B-65 (`REL-FIX-027`) e AC12 do guardrail dela, com prova em cópia (16 de 16 verde, 4 variantes acusadas); todo `catch` que olha erro no módulo puro. ACs reescritos (AC1 a AC15), regras exatas do nome do arquivo, mutantes 17 a 21, tarefas, File List, riscos, não conferido, perguntas ao dono e texto para o plano (correção da B-41, B-78 nova; B-78 do `@sm` descartada). Conferência de caracteres invisíveis por script | Pax (`@po`) |
+| 2026-12-07 | 0.3 | Implementação: módulo puro, componente cliente, troca na ficha, testes de unidade e guardrail (vermelho e verde), casos E2E escritos e não executados (COND-LF16-01), 59 mutantes mortos (3 vivos na 1ª rodada, guardrail reforçado), gate local verde, build numa cópia. Status Ready for Review | Dex (`@dev`) |

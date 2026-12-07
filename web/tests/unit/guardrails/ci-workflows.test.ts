@@ -603,7 +603,9 @@ for (const [id, build] of RASTRO_CONTROLS) {
 // (i) é leitura de TEXTO dos workflows, não prova de execução; nos dormentes (staging.yml,
 //     deploy-edge-function.yml, schema-drift.yml) só diz que o arquivo está escrito certo, não que
 //     o workflow roda nem que roda certo;
-// (ii) o regex não lê âncoras e aliases do YAML (`&x`, `*x`, `<<:`), escalares em bloco (`|`, `>-`)
+// (ii) depois da REL-FIX-026, o teste AC22 (REL-FIX-026) (`yamlRefProblems`) reprova âncora, alias e chave
+//     de merge do YAML (`&x`, `*x`, `<<:`) onde um nó de YAML começa, nas posições do item (ix); o que ele
+//     ainda não lê é o que o item (ix) diz. Os demais regexes não leem escalares em bloco (`|`, `>-`)
 //     nem documentos múltiplos. Nas exigências (G2 persist-credentials, G3 node-version, G4 matriz)
 //     uma forma não reconhecida FALHA alto (falso positivo, com mensagem); nas proibições (G1
 //     continue-on-error, G5 shell por passo) a busca não é ancorada e pega também a forma em fluxo
@@ -637,8 +639,8 @@ for (const [id, build] of RASTRO_CONTROLS) {
 //     âncora e alias (`- *nome`). Com escape, a chave precisa escapar também do AC22: depois da REL-FIX-025,
 //     a chave `uses` legível em qualquer grafia (fluxo, `uses :`, chave entre aspas, outra caixa) reprova no
 //     AC22, inclusive escondida em linha que parece comentário ou atrás de CR, e só a chave escrita com
-//     escape em aspas duplas escapa (limite (viii)); com alias do passo inteiro, nada mais é preciso. A
-//     defesa é a revisão do PR e o AC7 da REL-FIX-007;
+//     escape em aspas duplas escapa (limite (viii)); o alias do passo inteiro (`- *nome`) agora reprova
+//     no AC22 da REL-FIX-026 (item (ix)). A defesa é a revisão do PR e o AC7 da REL-FIX-007;
 // (viii) o AC22 da REL-FIX-025 (`usesProblems`) lê TODA linha com a palavra `uses` (sem diferenciar caixa,
 //     como palavra inteira), INCLUSIVE comentário de linha inteira e corpo de `run:` (nenhuma linha é
 //     pulada: uma linha que parece comentário pode continuar um texto entre aspas, e CR, U+2028 e U+0085
@@ -656,6 +658,37 @@ for (const [id, build] of RASTRO_CONTROLS) {
 //     plano); tag (`!!binary`); passo inteiro repetido por alias (B-52). A defesa de fundo é o
 //     `permissions` sem escrita e a revisão do PR. Se o GitHub Actions aceita cada grafia recusada NÃO foi
 //     verificado (a regra reprova todas, então não depende da resposta).
+// (ix) o AC22 da REL-FIX-026 (`yamlRefProblems`) reprova `&nome` (âncora), `*nome` (alias) e `<<` seguido de
+//     `:` (chave de merge, mesmo sem alias) onde um nó de YAML começa, em TODA linha, INCLUSIVE comentário de
+//     linha inteira e corpo de `run:`, de `path:` e de fluxo (nenhuma linha é pulada e não há recorte de
+//     `run:`: um cabeçalho `run: |` dentro de texto entre aspas esconderia as linhas seguintes, FH2). Um nó
+//     começa (iteração 2): (1) no começo da linha, depois do recuo (CR, U+0085, U+2028 e U+2029 no meio da
+//     linha contam como começo de linha), com um `?` opcional; (2) depois de `- ` ou `? ` (espaço ou
+//     tabulação), quando o `-` ou o `?` vem depois do começo da linha, de espaço, de U+0085 ou de `-`;
+//     (3) depois de `: `; (4) depois de `[`, `{` ou `,`, com um `?` opcional colado ou separado; (5) depois
+//     de `:` colado que siga aspas, `]`, `}` ou o começo da linha, com espaço ou tabulação opcional antes
+//     desse `:` (`{"a" :*x}`, `{[k] :*x}`, chave na linha de cima e `:*x` na de baixo); (6) depois de tag
+//     `!!nome` ou `!<…>` e espaço. Nome é qualquer caractere que não seja espaço, tabulação, CR, LF nem
+//     `,[]{}` (espaços Unicode como NBSP contam como caractere de nome). `&&`, `>&2`, `${x##*/}`,
+//     `**negrito**`, globs no meio da linha (`ls a?*.log`) e cron entre aspas não ficam em posição de nó e
+//     não contam. Exceção única: o rótulo `*)` de `case` do shell que abre a linha (`ci.yml`, passo do E2E
+//     autenticado local); é segura porque toda linha com `&)` em qualquer lugar reprova, então nenhuma
+//     âncora de nome `)` existe num arquivo aprovado e esse `*)`, se lido como alias, seria alias sem
+//     âncora. Falso positivo aceito (falha alto; FP2 a FP9 fixados no autoteste): texto em `run:`, `name:`,
+//     `with:` ou comentário que caia numa posição de nó (`echo "status: *ok*"`, `# passo: &x`, linha que
+//     abre com `&& cmd` ou com `*.log`, expansão de chaves do shell `ls {*.ts,*.js}` e `echo {a,*b}`, linha
+//     de C que abre com `*` num heredoc (`*p = 3;`), `echo "x - *y"`, rótulo `?*)` de `case` abrindo a linha,
+//     `echo "a" :*.log`); o conserto é reescrever a linha. NÃO é lido: âncora depois de tag local ou não
+//     específica (`!nome &a`, `! &a`, `!e!t &a`; D6), inerte sem alias, e todo alias reprova sozinho (o nome
+//     `)` é pego pela cláusula `&)`; o pacote `yaml` 2.9.0 lê até `if: !cancelled() && x` sem `${{ }}` como
+//     tag e âncora de nome `&`, também inerte); chave de merge escrita sem `<<` seguido de `:` em posição de
+//     nó (`? <<` na linha de cima, `!!merge x:`, `!<tag:yaml.org,2002:merge>`, `%TAG` com `!merge`; D5
+//     revista), inerte sem alias, porque só traz um mapa escrito na própria linha, e com alias o alias
+//     reprova; qualquer YAML fora de `.github/workflows/*.yml` e `.yaml` (`.github/actions/`, subpasta de
+//     workflows, `dependabot.yml`, ruleset). Se o GitHub Actions aceita cada forma (`<<`, tags, tabulação,
+//     nomes com espaço Unicode ou `)`, `?` colado, CR, U+0085, U+2028 ou U+2029 no meio da linha) NÃO foi
+//     verificado (a documentação lida só trata de âncora e alias; a regra não depende da resposta). A defesa
+//     de fundo é o `permissions` sem escrita e a revisão do PR.
 
 // Jobs de um workflow (chave com 2 espaços), sem comentários de linha inteira, com o id do job.
 function workflowJobs(source: string) {
@@ -1063,3 +1096,263 @@ for (const id of ['P1', 'P2', 'P3', 'A1', 'F23', 'R1']) {
     )
   })
 }
+
+// REL-FIX-026 (B-52, TEST-RF16-01 do gate da REL-FIX-016, burla A9): os guardrails deste arquivo leem o
+// texto do workflow e não resolvem âncora (`&nome`), alias (`*nome`) nem chave de merge (`<<:`) de YAML;
+// um passo, um job ou um valor repetido por alias some da leitura deles. O detector abaixo reprova os três
+// onde um nó de YAML começa, em TODA linha (D1 a D6 do @po). Limites declarados no item (ix) acima.
+type YamlRefProblem = { file: string, line: number, text: string }
+
+// Onde um nó de YAML começa (AC2; posições da iteração 2, decisão do @po sobre o gate):
+// (1) começo da linha, depois do recuo, inclusive depois de CR, U+0085, U+2028 ou U+2029 no meio dela (o split
+//     por \n não os separa), com um `?` opcional colado ou separado (PO-B4, A63);
+// (2) depois de `- ` ou `? ` (espaço ou tabulação), com o `-` ou `?` depois do começo da linha, de espaço, de
+//     U+0085 (TEST-RF26-02, A55) ou de `-` (`---` também);
+// (3) depois de `: ` (espaço ou tabulação);
+// (4) depois de `[`, `{` ou `,`, com um `?` opcional colado ou separado (A51, A52, A54, A62);
+// (5) depois de `:` colado (sem espaço depois) que siga aspas, `]`, `}` ou o começo da linha, com espaço ou
+//     tabulação opcional antes desse `:` (D1; QA-B1, QA-B2, PO-B3: A49, A50, A53, A61);
+// (6) depois de tag `!!nome` ou `!<…>` e espaço. Tag local (`!nome`) não conta (D6, X1).
+// Os caracteres invisíveis vão como escape dentro do String.raw: quem os lê é o RegExp.
+const YAML_WS = String.raw`[ \t]`
+const YAML_NODE_START = String.raw`(?:^|[\r\u0085\u2028\u2029])${YAML_WS}*(?:\?${YAML_WS}*)?`
+const YAML_AFTER_BLOCK = String.raw`(?:(?<=(?:^|[\s\u0085-])[-?])|(?<=:))${YAML_WS}+`
+const YAML_AFTER_FLOW = String.raw`[\[{,]${YAML_WS}*(?:\?${YAML_WS}*)?`
+const YAML_AFTER_KEY = String.raw`(?<=(?:^|[\r\u0085\u2028\u2029"'\]}])${YAML_WS}*):${YAML_WS}*`
+const YAML_AFTER_TAG = String.raw`(?<=^|${YAML_WS})!(?:![^\s,\[\]{}]*|<[^>\s]*>)${YAML_WS}+`
+const YAML_NODE = `(?:${YAML_NODE_START}|${YAML_AFTER_BLOCK}|${YAML_AFTER_FLOW}|${YAML_AFTER_KEY}|${YAML_AFTER_TAG})`
+// Nome de âncora ou alias: qualquer caractere que não seja espaço, tabulação, CR, LF nem `,[]{}`. NÃO o `\s`
+// do JS: NBSP, U+3000 e U+FEFF são caractere de nome para o YAML (D1, A39 a A42, X20).
+const YAML_NAME = String.raw`[^ \t\r\n,\[\]{}]`
+const YAML_REF = new RegExp(`${YAML_NODE}[&*]${YAML_NAME}`)
+const YAML_MERGE = new RegExp(`${YAML_NODE}<<${YAML_WS}*:`)
+// D2 (a): o rótulo `*)` de `case` do shell que abre a linha (seguido de espaço ou fim) sai antes do teste.
+// É seguro porque toda linha com `&)` reprova (D2): sem âncora de nome `)`, esse `*)` seria alias sem âncora.
+const exemptCaseLabel = (line: string) => line.replace(/^( *)\*\)(?: |$)/, '$1')
+
+// Regra única (D1 a D6 do @po): NENHUMA linha é pulada (nem comentário de linha inteira, nem corpo de `run:`,
+// nem `path:`, nem fluxo); a linha é problema se tiver `&nome`, `*nome` ou `<<:` onde um nó começa, ou `&)`
+// em qualquer lugar. Sem recorte de `run:` (FH2), sem tratamento de `${{ }}`, sem outra exceção.
+function yamlRefProblems(file: string, source: string): YamlRefProblem[] {
+  return source.split('\n').flatMap((text, index) => {
+    const line = exemptCaseLabel(text)
+    if (!YAML_REF.test(line) && !YAML_MERGE.test(line) && !text.includes('&)')) return []
+    return [{ file, line: index + 1, text: text.trim().slice(0, 120) }]
+  })
+}
+
+const YAML_REF_FIX = 'âncora, alias ou chave de merge de YAML não permitidos (AC22, REL-FIX-026). Os guardrails deste arquivo leem o texto '
+  + 'do workflow e não resolvem alias: um passo, um job ou um valor repetido por "*nome" ou por "<<: *nome" some da leitura deles. '
+  + 'Conserto: escreva o trecho por extenso, sem "&nome" (âncora), sem "*nome" (alias) e sem "<<:" (chave de merge). '
+  + 'Se a linha é só texto (comentário, name:, with:, run:), reescreva para que "&" ou "*" não venha logo depois de ": ", de "- ", '
+  + 'de "[", de "{", de "," nem no começo da linha, e sem "&)" em lugar nenhum. Este repositório não usa âncora nem alias nos '
+  + 'workflows, mesmo sendo recurso do GitHub: para usar, abra uma story que crie a exceção.'
+
+// A asserção única do AC3 (e do AC6): uma linha por problema e depois o conserto; nada do workflow além disso.
+function assertYamlRefs(sources: Array<[file: string, source: string]>) {
+  const problems = sources.flatMap(([file, source]) => yamlRefProblems(file, source))
+  assert.ok(
+    problems.length === 0,
+    `${problems.map((problem) => `.github/workflows/${problem.file}:${problem.line}: ${problem.text}`).join('\n')}\n${YAML_REF_FIX}`,
+  )
+}
+
+test('AC22 (REL-FIX-026): nenhum workflow usa âncora, alias nem chave de merge de YAML', () => {
+  assertYamlRefs(workflowFiles.map((file) => [file, read(`.github/workflows/${file}`)]))
+})
+
+// Autoteste em memória (AC4 a AC7): o ci.yml real com as linhas da fonte acrescentadas ao fim
+// (`withUsesSource` e `CI_LINES` da REL-FIX-025). Caracteres invisíveis vão como escape do TypeScript,
+// dentro de um único elemento: o `split('\n')` do detector não os separa, que é o ponto da burla.
+// [id, grupo (B burla: reprova; FP falso positivo fixado: reprova; C controle: passa), linhas]
+const YAML_REF_SOURCES: Array<[string, 'B' | 'FP' | 'C', string[]]> = [
+  ['A1', 'B', ['      - &extra', '        name: Extra']],
+  ['A2', 'B', ['      - *extra']],
+  ['A3', 'B', ['      - <<: *extra', '        name: Outro']],
+  ['A3b', 'B', ['        <<: { name: Outro }']],
+  ['A3c', 'B', ['      - { <<: *extra }']],
+  ['A3d', 'B', ['        <<  : *extra']],
+  ['A4', 'B', ['        run: &cmd echo ok']],
+  ['A5', 'B', ['        run: *cmd']],
+  ['A6', 'B', ['        run: &cmd |', '          echo ok']],
+  ['A7', 'B', ['      - !!map &extra', '        name: Extra']],
+  ['A8', 'B', ['      - &extra !!map', '        name: Extra']],
+  ['A9', 'B', ['    steps: &bsteps']],
+  ['A10', 'B', ['    steps: *bsteps']],
+  ['A11', 'B', ['  build: &bjob']],
+  ['A12', 'B', ['  clone: *bjob']],
+  ['A13', 'B', ['      - { name: A, run: &r "echo ok" }']],
+  ['A14', 'B', ['      - { name: B, run: *r }']],
+  ['A15', 'B', ['      - [ *a, *b ]']],
+  ['A15b', 'B', ['      - [*a,*b]']],
+  ['A16', 'B', ['      ? &k name', '      : x']],
+  ['A17', 'B', ['      - *k : x']],
+  ['A18', 'B', ['        *k : x']],
+  ['A19', 'B', ['      # nota\r      - *extra']],
+  ['A20', 'B', ['      # nota\u2028      - *extra']],
+  ['A21', 'B', ['      # nota\u0085      - *extra']],
+  ['A19b', 'B', ['      # nota\r        *k : x']],
+  ['A20b', 'B', ['      # nota\u2028        *k : x']],
+  ['A21b', 'B', ['      # nota\u0085        *k : x']],
+  ['A22', 'B', ['      - { name: "Extra', '          # ", <<: *extra }']],
+  ['A23', 'B', ["      - { name: 'Extra", "          # ', <<: *extra }"]],
+  ['A24', 'B', ['      - { name: "Extra', '          # ", env: &e { A: b } }']],
+  ['A25', 'B', ['      - { name: "x', '          run: |', '            ", a: &m { run: "true" }, <<: *m }']],
+  ['A26', 'B', ['      - {"c":*z}']],
+  ['A27', 'B', ['        key:\t*z']],
+  ['A28', 'B', ['      -\t*z']],
+  ['A29', 'B', ['--- &z']],
+  ['A30', 'B', ['      - *.x']],
+  ['A31', 'B', ['      - *) x']],
+  ['A32', 'B', ['        run: &&x echo']],
+  ['A34', 'B', ['      - ${{ a }}: *z ${{ b }}']],
+  ['A35', 'B', ['      - { a: "${{ x", b: *z, c: "y }}" }']],
+  ['A36', 'B', ['      - { name: "x # ", b: *z }']],
+  ['A37', 'B', ['      - &extra { name: Extra, if: "${{ !cancelled() }}", with: { name: extra, path: web/test-results, retention-days: 7, overwrite: true } }']],
+  ['A38', 'B', ['      - &) x']],
+  ['A33', 'B', ['      - &extra', '        name: ${{ github.ref }}']],
+  ['C1', 'C', ['        if: ${{ !cancelled() && (steps.a.outcome == \'failure\') }}']],
+  ['C2', 'C', ["          ALLOW: ${{ inputs.x && 'true' || 'false' }}"]],
+  ['C3', 'C', ["        if: steps.gate.outputs.enabled == 'true' && !cancelled()"]],
+  ['C4', 'C', ["    - cron: '*/5 * * * *'"]],
+  ['C5', 'C', ['            !web/test-results/**/trace.zip']],
+  ['C6', 'C', ['          echo "$((2 * 3))"']],
+  ['C7', 'C', ['          ls web/*.json']],
+  ['C8', 'C', ['          [ -f a ] && [ -f b ] || exit 1']],
+  ['C9', 'C', ['          cat <<EOF', '          texto', '          EOF']],
+  ['C10', 'C', ["          cat <<'EOF'"]],
+  ['C11', 'C', ['          cmd 2>&1 >&2']],
+  ['C12', 'C', ["          printf '**negrito**\\n'"]],
+  ['C13', 'C', ['          echo "${x##*/}"']],
+  ['C14', 'C', ['          ls supabase/functions/[!_]*/deno.json']],
+  ['C15', 'C', ['            http://127.0.0.1:*|http://localhost:*) ;;']],
+  ['C16', 'C', ['      # nota *importante* e a && b']],
+  ['C17', 'C', ["      - name: 'E & F * G'"]],
+  ['C18', 'C', ['        run: echo "a" && echo "b"']],
+  ['C20', 'C', ['          echo a- *b']],
+  ['C19', 'C', ['      - name: Passo << sem dois-pontos']],
+  // D2 (a), decidida pelo @po: o rótulo `*)` de `case` que abre a linha é controle (o nome "FP1" fica por histórico).
+  ['FP1', 'C', ['            *) echo ok ;;']],
+  // Fontes do @po (validação, D1 e D2): nome que começa por espaço Unicode (NBSP, U+3000, U+FEFF), `:` colado
+  // depois de `]` ou `}`, âncora de nome `)` depois de tag; "\u00a0", "\u3000" e "\ufeff" são um caractere cada.
+  ['A39', 'B', ['      - &\u00a0e', '        name: Extra']],
+  ['A40', 'B', ['      - *\u00a0e']],
+  ['A41', 'B', ['        *\u3000k : x']],
+  ['A42', 'B', ['      - [ *\ufeffa ]']],
+  ['A43', 'B', ['      - { [k]:*z }']],
+  ['A44', 'B', ['      - { {k: v}:*z }']],
+  ['A45', 'B', ['      - ! &)', '        name: Extra']],
+  ['A46', 'B', ['        env: !x &) { A: b }']],
+  ['A47', 'B', ['      - !e!t &) x']],
+  ['C22', 'C', ['      - \u00a0*b']],
+  ['C23', 'C', ['          echo "${arr[0]}:${b}"']],
+  ['FP7', 'FP', ['          echo "${dir}:*.log"']],
+  ['FP2', 'FP', ['            && echo ok']],
+  ['FP3', 'FP', ['            *.log']],
+  ['FP4', 'FP', ['          echo "status: *ok*"']],
+  ['FP5', 'FP', ['      # passo: &antigo']],
+  ['FP6', 'FP', ['          echo a, *b']],
+  // Reforço do @dev (mutantes vivos D4, D6, D14, D16 e D17): chave de merge com espaço antes do `:` e sem
+  // alias; `*)` sozinho no fim da linha continua isento (D2 (a): seguido de espaço ou fim); a exceção vale só
+  // com recuo de espaços; U+2029 no meio da linha conta como começo de linha; âncora depois de tag `!<…>`.
+  ['A3e', 'B', ['        <<  : { name: Outro }']],
+  ['FP1b', 'C', ['            *)']],
+  ['A48', 'B', ['\t*) x']],
+  ['A20c', 'B', ['      # nota\u2029        *k : x']],
+  ['A7b', 'B', ['      - !<tag:yaml.org,2002:map> &extra', '        name: Extra']],
+  // Iteração 2 (gate da REL-FIX-026, TEST-RF26-01, 02 e 04; decisão do @po): `:` colado depois de chave com
+  // espaço antes (QA-B1, QA-B2) ou no começo da linha (PO-B3), `?` colado em fluxo ou no começo da linha (PO-B4),
+  // U+0085 antes de `- `, e as fontes dos mutantes vivos Q05, Q08, Q17 e Q27 do @qa.
+  ['A49', 'B', ['      - {!!merge "m" :*extra}']],
+  ['A50', 'B', ['      - {"run" :*b}']],
+  ['A51', 'B', ['      - {? *k : x}']],
+  ['A52', 'B', ['      - [? *a]']],
+  ['A53', 'B', ['      - {"name": "Alias", "run"', '          :*b}']],
+  ['A54', 'B', ['      - {name: Alias, ?*k : npm run build}']],
+  ['A55', 'B', ['      # nota\u0085- *extra']],
+  ['A56', 'B', ['      - { *k : x }']],
+  ['A57', 'B', ["      - {'c':*z}"]],
+  ['A58', 'B', ['      - [ !x &), x ]']],
+  ['A59', 'B', ['        key:  *z']],
+  ['A60', 'B', ['      -  *z']],
+  ['A61', 'B', ['      - {[k] :*z}']],
+  ['A62', 'B', ['      - [a,?*z]']],
+  ['A63', 'B', ['        ?*k : x']],
+  ['C24', 'C', ['          ls a?*.log']],
+  ['C25', 'C', ['          [ "$a" ] && echo "b" : ok']],
+  ['FP8', 'FP', ['            ?*) echo ok ;;']],
+  ['FP9', 'FP', ['          echo "a" :*.log']],
+  // Reforço do @dev (iteração 2, mutantes vivos D5, E1 e E5): `? ` depois de `- ` (chave explícita num item de
+  // sequência), `:` colado depois de CR no meio da linha (a chave fica na linha de cima) e tab antes do `:` colado.
+  ['A64', 'B', ['      - ? *k', '        : x']],
+  ['A65', 'B', ['      - {"name": "Alias", "run"', '          # nota\r          :*b}']],
+  ['A66', 'B', ['      - {"run"\t:*b}']],
+]
+
+test('REL-FIX-026 (AC5): o ci.yml real, sem acréscimo, não tem âncora, alias nem chave de merge', () => {
+  assert.deepEqual(yamlRefProblems('ci.yml', ci), [])
+})
+
+for (const [id, group, lines] of YAML_REF_SOURCES) {
+  const label = { B: 'burla', FP: 'falso positivo fixado', C: 'controle' }[group]
+  test(`REL-FIX-026 (${group === 'C' ? 'AC5' : group === 'FP' ? 'AC7' : 'AC4'}): ${id} (${label}) ${group === 'C' ? 'passa' : 'reprova'}`, () => {
+    const problems = yamlRefProblems('ci.yml', withUsesSource(lines))
+    if (group === 'C') {
+      assert.deepEqual(problems, [], `${id}: controle reprovado`)
+      return
+    }
+    assert.ok(problems.length > 0, `${id}: nenhuma linha acusada`)
+    for (const problem of problems) {
+      assert.ok(
+        problem.line > CI_LINES && problem.line <= CI_LINES + lines.length,
+        `${id}: linha ${problem.line} acusada fora da fonte (linhas ${CI_LINES + 1} a ${CI_LINES + lines.length}): ${problem.text}`,
+      )
+      assert.equal(problem.file, 'ci.yml')
+    }
+  })
+}
+
+// AC6: a mensagem da asserção única diz arquivo, linha (contada a partir de 1) e conserto, e só isso.
+// A22: a linha acusada é a segunda da fonte (a que parece comentário), não a primeira.
+for (const id of ['A1', 'A2', 'A3', 'A22', 'A37']) {
+  test(`REL-FIX-026 (AC6): a falha de ${id} diz arquivo, linha e conserto, sem despejar o workflow`, () => {
+    const lines = YAML_REF_SOURCES.find((source) => source[0] === id)?.[2]
+    assert.ok(lines, `${id} fora de YAML_REF_SOURCES`)
+    assert.throws(
+      () => assertYamlRefs([['ci.yml', withUsesSource(lines)]]),
+      (error: unknown) => {
+        assert.ok(error instanceof assert.AssertionError, `esperava AssertionError, veio ${String(error)}`)
+        const message = error.message
+        const at = id === 'A22' ? 1 : 0
+        assert.ok(message.includes(`.github/workflows/ci.yml:${CI_LINES + 1 + at}: `), `mensagem sem arquivo e linha ${CI_LINES + 1 + at}: ${message}`)
+        assert.ok(message.includes(`.github/workflows/ci.yml:${CI_LINES + 1 + at}: ${lines[at].trim().slice(0, 120)}\n`), `mensagem sem a linha aparada: ${message}`)
+        if (id === 'A22') assert.ok(!message.includes(`.github/workflows/ci.yml:${CI_LINES + 1}: `), `A22: a primeira linha da fonte não é problema: ${message}`)
+        assert.ok(message.includes('Conserto: escreva o trecho por extenso'), `mensagem sem o conserto: ${message}`)
+        assert.ok(message.includes('sem "<<:" (chave de merge)'), `mensagem sem a chave de merge: ${message}`)
+        assert.ok(message.includes('abra uma story que crie a exceção'), `mensagem sem a frase da exceção: ${message}`)
+        assert.ok(!message.includes('actions/checkout@'), `mensagem com linha que não é problema: ${message}`)
+        if (id === 'A37') {
+          assert.ok(lines[0].trim().length > 120, 'A37 deveria ter mais de 120 caracteres sem os espaços das pontas')
+          assert.ok(!message.includes('overwrite: true } }'), `mensagem sem aparar a 120 caracteres: ${message}`)
+        }
+        return true
+      },
+    )
+  })
+}
+
+// Reforço do @dev (mutantes vivos D13 e D18): com mais de um problema, a mensagem tem uma linha por problema,
+// na ordem do arquivo, e depois o conserto.
+test('REL-FIX-026 (AC6): com duas linhas acusadas (A1 e A2), a mensagem tem uma linha por problema', () => {
+  const lines = ['A1', 'A2'].flatMap((id) => YAML_REF_SOURCES.find((source) => source[0] === id)?.[2] ?? [])
+  assert.equal(lines.length, 3, 'A1 (duas linhas) e A2 (uma linha) fora de YAML_REF_SOURCES')
+  assert.throws(
+    () => assertYamlRefs([['ci.yml', withUsesSource(lines)]]),
+    (error: unknown) => {
+      assert.ok(error instanceof assert.AssertionError, `esperava AssertionError, veio ${String(error)}`)
+      const expected = `.github/workflows/ci.yml:${CI_LINES + 1}: - &extra\n.github/workflows/ci.yml:${CI_LINES + 3}: - *extra\n${YAML_REF_FIX}`
+      assert.ok(error.message.includes(expected), `mensagem sem uma linha por problema: ${error.message}`)
+      return true
+    },
+  )
+})

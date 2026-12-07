@@ -547,3 +547,14 @@ post_merge:
     PR #76 mesclado no sha conferido (7fe24a2). O campo status das condições acima fica como o @qa escreveu; este
     bloco é o registro do cumprimento.
 
+closure_rel_fix_025: >-
+  parte A1, A2, A3, A5, A6 e A12 do TEST-RF16-01 fechada pela REL-FIX-025 (item B-51, PR #88, merge 5d72932,
+  CI do PR run 47834264317). Gate:
+  docs/qa/gates/REL-FIX-025-guardrail-ac22-falha-fechado-em-toda-grafia-da-chave-uses.yml, PASS na iteração 2.
+  O AC22 lê toda linha, inclusive comentário, e recusa a palavra uses fora da forma única fixada por SHA, ou
+  repetida na mesma linha. A1, A2, A3, A5 e A6 são fontes do autoteste e reprovam; A12 é A1 em outro job; A1
+  também reprova em cópia do ci.yml. A variante achada na iteração 1 (um segundo actions/upload-artifact numa
+  linha que parece comentário mas continua texto entre aspas no e2e-public, que passava o AC22 e o contador do
+  rastro) também reprova agora no AC22. Seguem abertos: A9 (âncora e alias do passo inteiro, B-52) e a chave
+  uses com escape em aspas duplas (F16, E10b, B-70). Status sugerido do TEST-RF16-01: open, restando A9 (B-52)
+  e o escape (B-70).

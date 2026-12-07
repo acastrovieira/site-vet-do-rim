@@ -1,6 +1,6 @@
 # REL-FIX-027 — Revisão da leitura por IA: texto fixo para queda de conexão ao confirmar ou descartar, `error` vazio, alinhamento do lançamento manual e guardrail por AST em `web/src/components/**` (B-65)
 
-**Status:** Ready (2026-12-07; validada pelo `@po`, GO 9/10, sobre a base `5d72932`; decisões D1 a D11 na seção "Decisões do @po")
+**Status:** Ready for Review (2026-12-07; implementada pelo `@dev` em `local/b65`, base `5d72932`; aguardando o gate do `@qa`. Validação do `@po`: GO 9/10, decisões D1 a D11 na seção "Decisões do @po")
 **Tipo:** correção de mensagem e de teste (SDC) · **Data:** 2026-12-07
 **Origem:** item **B-65** de `docs/plano-conclusao-2026-12.md:125`, que nasceu como achado fora de escopo da `REL-FIX-023` (B-60): "Achado fora de escopo do `@sm`" em `docs/stories/REL-FIX-023.leitura-local-do-pdf-texto-fixo-para-erro-desconhecido-e-guardrail-reforcado.md`; achados **TEST-RF23-02** e **INFO-RF23-01** do gate `docs/qa/gates/REL-FIX-023-leitura-local-do-pdf-texto-fixo-para-erro-desconhecido-e-guardrail-reforcado.yml`.
 **Executor:** @dev · **Gate:** @qa · **Estimativa:** o plano diz 0,25 d; **0,5 d** (proposta do `@sm`, registrada pelo `@po` na D8). Sem banco, sem migration, sem rota, sem E2E novo.
@@ -248,16 +248,16 @@ Todos os literais são escritos **à mão** nos testes, nunca importados do cód
 
 ## Tarefas
 
-- [ ] 1. Reproduzir o vermelho: escrever à mão os testes de AC1 a AC5 (função pura), AC6, AC7 e AC19 (componente e módulo por AST), AC8 a AC11 (guardrail geral e autotestes das burlas), AC12 e AC13; rodá-los contra a base e guardar a saída (AC15). O AC10 deve falhar na base com os cinco pontos.
-- [ ] 2. Criar `web/src/lib/lab/ai-review-failure.ts` (ações, reservas, textos fixos da D2, classe, `aiReviewResponseMessage`, `aiReviewFailureMessage`), sem `'use client'`, `import`, `fetch` nem `console.*` (AC1 a AC5, AC7).
-- [ ] 3. `AiResultReview.tsx`: os dois `throw new Error(...)` viram `throw new AiReviewResponseError(aiReviewResponseMessage(...))`; os dois `catch` usam `aiReviewFailureMessage`; o alerta também no ramo sem valores (AC19); nada mais muda (AC6, AC14).
-- [ ] 4. `ManualExamForm.tsx:205-206`: `} catch {` com a constante da D7 exportada de `manual-entry-input.ts` e testada em `manual-entry-input.test.ts`; a âncora de `lancamento-manual-mensagem-erro.test.ts:272` (única linha) (AC12).
-- [ ] 5. `peso-controller.ts` com `RegistroPesoError` nos cinco pontos e `ControlePesoTool.tsx:257-261`; teste novo `peso-controller-erros.test.ts`; `LoginForm.tsx:92` só com o tipo (AC13).
-- [ ] 6. Guardrail geral `erros-nos-componentes.test.ts` (AC8 a AC11) com o verificador da lista fechada, a varredura de `web/src/components/**`, as 40 ou mais reescritas em memória e os casos legítimos; conferir `guardrails-sem-import.test.ts` verde.
-- [ ] 7. `test(` novo ao fim de `api-handlers-laudos.test.ts` para o descarte repetido (AC18).
-- [ ] 8. Rodar, da raiz, `npm run lint`, `npm run typecheck`, `npm test`; registrar cobertura antes e depois (AC16).
-- [ ] 9. Preparar para o `@qa` as mutações M1 a M45 (comando e diff de cada uma), rodar e registrar (AC17).
-- [ ] 10. `git diff --name-only`, File List, Dev Agent Record, Change Log (AC14).
+- [x] 1. Reproduzir o vermelho: escrever à mão os testes de AC1 a AC5 (função pura), AC6, AC7 e AC19 (componente e módulo por AST), AC8 a AC11 (guardrail geral e autotestes das burlas), AC12 e AC13; rodá-los contra a base e guardar a saída (AC15). O AC10 deve falhar na base com os cinco pontos.
+- [x] 2. Criar `web/src/lib/lab/ai-review-failure.ts` (ações, reservas, textos fixos da D2, classe, `aiReviewResponseMessage`, `aiReviewFailureMessage`), sem `'use client'`, `import`, `fetch` nem `console.*` (AC1 a AC5, AC7).
+- [x] 3. `AiResultReview.tsx`: os dois `throw new Error(...)` viram `throw new AiReviewResponseError(aiReviewResponseMessage(...))`; os dois `catch` usam `aiReviewFailureMessage`; o alerta também no ramo sem valores (AC19); nada mais muda (AC6, AC14).
+- [x] 4. `ManualExamForm.tsx:205-206`: `} catch {` com a constante da D7 exportada de `manual-entry-input.ts` e testada em `manual-entry-input.test.ts`; a âncora de `lancamento-manual-mensagem-erro.test.ts:272` (única linha) (AC12).
+- [x] 5. `peso-controller.ts` com `RegistroPesoError` nos cinco pontos e `ControlePesoTool.tsx:257-261`; teste novo `peso-controller-erros.test.ts`; `LoginForm.tsx:92` só com o tipo (AC13).
+- [x] 6. Guardrail geral `erros-nos-componentes.test.ts` (AC8 a AC11) com o verificador da lista fechada, a varredura de `web/src/components/**`, as 40 ou mais reescritas em memória e os casos legítimos; conferir `guardrails-sem-import.test.ts` verde.
+- [x] 7. `test(` novo ao fim de `api-handlers-laudos.test.ts` para o descarte repetido (AC18).
+- [x] 8. Rodar, da raiz, `npm run lint`, `npm run typecheck`, `npm test`; registrar cobertura antes e depois (AC16).
+- [x] 9. Preparar para o `@qa` as mutações M1 a M45 (comando e diff de cada uma), rodar e registrar (AC17).
+- [x] 10. `git diff --name-only`, File List, Dev Agent Record, Change Log (AC14).
 
 ## Como testar sem navegador
 
@@ -398,6 +398,69 @@ Resultado do protótipo: **46 de 46** reescritas caem (as 11 acima e mais 35, in
 
 1. Sem PII em log, evento ou relatório: os textos fixos não interpolam nada (nem id de laudo, nem nome de arquivo, nem texto do erro); nenhum `console.*` novo; `LoginForm.tsx:92` deixa de logar o objeto do erro (D6). 2. Nenhuma mudança de autorização, tenancy, RLS ou cliente de serviço; nenhuma rota, `status` nem `code` tocados. 3. Migrations intocadas (a RPC só é lida). 4. Invariante 5: o controle de peso é ferramenta "Liberada" na homologação; só a classe do erro e o `catch` mudam, sem cálculo, validação nem texto (D5). 5. Nada em produção (invariante 6). 6. Nenhum teste existente removido, pulado ou afrouxado; uma âncora de uma linha autorizada (AC12).
 
+## Dev Agent Record (Dex, `@dev`, 2026-12-07, `local/b65` sobre `5d72932`)
+
+**Modo:** YOLO. **Commits:** `56d2817` e `a357d71` (testes, vermelho), `89b81ea` e `efb5c92` (correção, verde), `8096979` (reforço do guardrail contra mutantes vivos), e o commit desta atualização da story. Evidências fora da árvore em `/tmp/claude-0/s/414586641564/scratchpad/dev-b65/` (logs `test-antes.log`, `vermelho-*.log`, `verde-*.log`, `gate-*.log`, `mutantes.py`, `mutantes-run1.txt`, `mutantes-run2.txt`, `logs/`).
+
+### Contagens
+
+| Medida | Antes (`5d72932`) | Depois |
+|---|---:|---|
+| `npm test` (total) | 1492 (1492 pass, 0 fail) | 1519 (1519 pass, 0 fail) |
+| `manual-entry-input.test.ts` | 13 | 14 (+1 `test(` ao fim, AC12) |
+| `api-handlers-laudos.test.ts` | 50 | 51 (+1 `test(` ao fim, AC18) |
+| `lancamento-manual-mensagem-erro.test.ts` | 41 | 41 (só a âncora de `:272`, diff de uma linha) |
+| `rotas-e-autorizacao.test.ts` (A1 sem edição) | 30 | 30 |
+| `leitura-local-erros.test.ts` (sem edição) | 10 | 10 |
+| `guardrails-sem-import.test.ts` (sem edição) | 3 | 3 |
+| `clinical-homologation-gates.test.ts` / `production-safety.test.ts` (sem edição) | 4 / 26 | 4 / 26 |
+| Novos: `ai-review-failure.test.ts` / `peso-controller-erros.test.ts` / `guardrails/erros-nos-componentes.test.ts` | não existiam | 7 / 6 / 12 |
+
+### Vermelho (contra o código da base, AC15)
+
+- `erros-nos-componentes.test.ts`: 8 de 12 falham. O AC8/AC10 sobre os 62 arquivos de `web/src/components/**` acusa **exatamente** os cinco pontos e nada mais (`LaudoUploader.tsx:417` não aparece):
+  `LoginForm.tsx:92` (`console.error('Google OAuth error:', err)`), `ControlePesoTool.tsx:259` (`error.message`), `AiResultReview.tsx:77` e `:106` (`reason.message`), `ManualExamForm.tsx:206` (`error.message`). Falham também AC6/AC19, AC6/AC17, AC7, AC8 (U4: `RegistroPesoError` ausente), AC12 e as duas partes do AC13. Passam na base (esperado): as 4 de autoteste do verificador (burlas, legítimas, mensagem de falha, tratadores de `FreeLabApp`).
+- `ai-review-failure.test.ts`: o módulo não existia (`ERR_MODULE_NOT_FOUND`, 1 falha). Para mostrar o motivo pedido pelo AC15, rodei também contra um stub fora da árvore que copia a expressão de hoje (`stub-hoje-ai-review-failure.ts`: `reason instanceof Error ? reason.message : reserva` e `body?.error ?? reserva`): 4 de 7 falham; AC1 mostra `SENTINELA_INTERNA_rede` no lugar do texto fixo; AC4 devolve `''` (o alerta sumiria); AC2 e AC5 falham pelo mesmo motivo. AC3, invisíveis e "ações não se misturam" passam no stub (o texto do servidor já seguia letra a letra).
+- `peso-controller-erros.test.ts`: 5 de 6 falham com "RegistroPesoError não exportada"; a asserção do texto vem **antes** e passa na base, o que prova que os cinco textos não mudaram.
+- `manual-entry-input.test.ts`: o `test(` novo falha (constante ausente); os 13 de antes passam. `lancamento-manual-mensagem-erro.test.ts`: o teste da âncora falha na base (`} catch {` não existia), os outros 40 passam.
+- `api-handlers-laudos.test.ts`: o AC18 passa na base (caracterização da rota, como previsto pela story).
+
+### Verde
+
+Todos os arquivos acima verdes depois de `89b81ea` e `efb5c92`, sem editar teste. `ai-review-failure.ts` com 100% de linhas, branches e funções.
+
+### Mutantes (AC17), um por vez, com restauração (`python3 -I mutantes.py`)
+
+93 mutantes, **93 mortos** na rodada final, 0 vivos, 0 equivalentes; árvore limpa depois (`git status` vazio). Cobertura das M1 a M45 da story, cada uma com uma ou mais variantes no arquivo real: M1 (a, b), M2, M3, M4 (a a e), M5 (a a c), M6 (a, b), M7 a M15, M16 a M27 (M25 a/b, M26 a/b, M27 a/b), M28 a M30 (em `LocalExtractionReview.tsx`), M31, M32 (a `ControlePesoTool`, b `LoginForm`), M33 (a caminho errado, b 39 arquivos), M34 (a construtor global, b classe sem `extends Error`, c origem fora), M35 (a `.name` fora de `console`, b `console.*` aceito), M36 (a `'use client'`, b `console.log`, c `fetch`), M37, M38 (a isenção some, b isenção cobre `new LaudoUserError(x.message)`), M39, M40 (a outra origem, b alias, c sombra), M41 (a, b, c), M42 (a `.then` com 2 args, b `.catch(setError)`, c chave computada, d `allSettled`), M43 (a 409 antes da RPC, b `ok:false` em `already_rejected`, na rota real), M44, M45 (a a d). As variantes em memória do componente (25) e do módulo (7) também estão no próprio guardrail. **Próprios (18):** O1 `trim().length > 1`; O2 sem `name` na classe; O3 corpo texto devolvido; O4 alerta antes do aviso no ramo sem valores; O5 alertas com marcação diferente; O6 `.catch((e) => e)` no `response.json()`; O7 sem `name` em `RegistroPesoError`; O8 erro interno `:81` virando `RegistroPesoError`; O9 reserva do `ControlePesoTool` alterada; O10 guarda de produção do login removida; O11 texto do login alterado; O12 U2 aceita comparação com não literal; O13 propriedade abreviada `{ x }` tratada como nome; O14 `?.` aceito em U2; O15 texto da D7 alterado; O16 sem `body !== null`; O17 `x` à direita de `instanceof`; O18 U4 aceita qualquer classe.
+**Vivos na primeira rodada e reforçados em `8096979`:** M40b (nome da lista como alias de outra exportação do módulo certo), M40c (sombra declarada antes do import), O14 (`x?.name === 'AbortError'`) e O17 (`Object instanceof x`): quatro reescritas novas no autoteste do AC11; os quatro morrem.
+
+### Guardrail
+
+`web/tests/unit/guardrails/erros-nos-componentes.test.ts`: verificador da lista fechada U1 a U5 sobre os 62 arquivos (falha com menos de 40), 74 reescritas nomeadas em memória (todas acusadas; incluem as 46 pedidas no AC11), 8 formas legítimas (nenhuma acusada), mensagem com arquivo, linha e conserto, AC6 (a) a (i) e AC19 por AST com 25 mutações em memória, AC7, e as partes por AST de AC12 e AC13. Depois das mudanças: **zero ocorrências**, sem isenção fora da story. O cabeçalho é o de `guardrails-sem-import.test.ts`; só importa `node:*` e `typescript`.
+
+### Gate local (da raiz do worktree)
+
+- `npm run lint`: 0 erros, 0 avisos (nenhum aviso novo).
+- `npm run typecheck`: verde.
+- `npm test`: 1519/1519; `src/lib/**` linhas 94.62% (piso 93%), branches 94.07% (92%), funções 94.62% (92%); `src/app/api/**` 93.92% (91%), 91.65% (84%), 95.12% (94%); **"Piso de cobertura: OK."** (antes: `src/lib/**` 94.35/94.00/94.32; `src/app/api/**` 93.92/91.67/95.12).
+- `npm run check:migrations`: PASS (45 arquivos ativos).
+
+### Desvios e observações
+
+1. **Vermelho do AC1 a AC5 em dois passos** (módulo ausente e stub fora da árvore que copia a expressão de hoje), porque a função pura não existia na base; o stub nunca entrou na árvore.
+2. **Imports nos testes existentes:** para manter `manual-entry-input.test.ts` só com o `test(` acrescentado ao fim, a constante é importada por `import()` dentro do próprio teste (nenhuma linha antiga mudou). `peso-controller-erros.test.ts` usa `import * as peso` para que a ausência da classe falhe por teste, com o texto conferido antes.
+3. **Verificador mais estrito que o protótipo do `@po`, sem falso positivo hoje:** reprova também `.catch`/`.then` acessados sem chamada direta; `storageErrorCopy` só vale em `FreeLabApp.tsx`, `onStorageError` só em `ferramentas/lab-free/` e `LaudoUserError` só em `LaudoUploader.tsx` (falha fechado).
+4. **AC18:** "não loga nada" foi provado com `assertLogsClean()` (como pede o AC), que confere a sentinela; não exigi lista de logs vazia.
+5. **Cobertura de `src/app/api/**` (branches 91.67% → 91.65%):** vem de `review/reject/route.ts` (96.55% → 96.43%): o teste novo percorre um caminho a mais e o V8 passa a contar um branch a mais; linhas iguais, nenhum código da rota mudou. **Tabela do terminal:** `src/lib/lab-free/storage.ts` apareceu com 79.55% de linhas numa rodada e 64.71% em outras duas, com o mesmo código (arquivo não tocado); o piso, que lê `coverage/lcov.info`, deu o mesmo número nas três (94.62%). Parece variação da junção de cobertura do Node entre processos; não investigado além disso.
+6. Nenhuma mudança de AC, escopo ou título.
+
+### Não conferido
+
+- Navegador: queda de conexão real ao confirmar e ao descartar (com e sem valores lidos), texto novo na tela, valores e botões habilitados depois do aviso, repetição fechando a revisão; o texto exato de cada navegador. Nada disso foi visto.
+- pgTAP (`laudo_ia_flow_behavior_test.sql:371`, `:1053`), CI, E2E e CodeRabbit (o comando do skill aponta para WSL, que não existe neste ambiente): não rodados.
+- Se `resetForm`, `router.refresh` ou `crypto.randomUUID` lançam na prática (o texto da D7 é verdadeiro nos dois casos).
+- Outras branches abertas que toquem os mesmos arquivos: não comparei.
+
 ## File List (prevista, ajustada pelo `@po`)
 
 | Arquivo | Mudança |
@@ -417,6 +480,8 @@ Resultado do protótipo: **46 de 46** reescritas caem (as 11 acima e mais 35, in
 | `web/tests/unit/api-handlers-laudos.test.ts` | (`@dev`) `test(` novo ao fim (AC18) |
 | `web/tests/unit/lancamento-manual-mensagem-erro.test.ts` | (`@dev`) **só** a âncora de `:272` (AC12) |
 | `docs/plano-conclusao-2026-12.md` | (orquestrador/`@devops`, depois do merge) linha B-65, nota na B-67, linhas B-73 e B-75 (texto abaixo) |
+
+**File List real (`@dev`, `git diff --name-only 5d72932..HEAD`):** exatamente os 14 arquivos da tabela acima, menos `docs/plano-conclusao-2026-12.md` (fica para o orquestrador/`@devops` depois do merge): a story; `web/src/lib/lab/ai-review-failure.ts` (novo); `web/src/components/lab/AiResultReview.tsx`; `web/src/components/lab/ManualExamForm.tsx`; `web/src/lib/lab/manual-entry-input.ts`; `web/src/lib/peso-controller.ts`; `web/src/components/ferramentas/ControlePesoTool.tsx`; `web/src/components/auth/LoginForm.tsx`; `web/tests/unit/ai-review-failure.test.ts` (novo); `web/tests/unit/guardrails/erros-nos-componentes.test.ts` (novo); `web/tests/unit/peso-controller-erros.test.ts` (novo); `web/tests/unit/manual-entry-input.test.ts` (só `test(` ao fim); `web/tests/unit/api-handlers-laudos.test.ts` (só `test(` ao fim); `web/tests/unit/lancamento-manual-mensagem-erro.test.ts` (só a âncora de `:272`).
 
 Não tocados: `rotas-e-autorizacao.test.ts` (o `A1` fica sem edição), `leitura-local-erros.test.ts`, `ui-e-textos.test.ts`, `clinical-homologation-gates.test.ts`, `production-safety.test.ts`, `tests/e2e/**`, `LaudoUploader.tsx`, `LocalExtractionReview.tsx`, `FreeLabApp.tsx` e os demais de `lab-free`, rotas de API, `ai-review.ts`, `local-review.ts`, `client-mutation.ts`, `lab-submission.ts`, `supabase/`, `package.json`, `web/tests/coverage-floor.json`.
 
@@ -446,3 +511,4 @@ Não tocados: `rotas-e-autorizacao.test.ts` (o `A1` fica sem edição), `leitura
 |---|---|---|---|
 | 2026-12-07 | 0.1 | Rascunho a partir do item B-65 do plano: problema em linguagem simples e no código (caminhos de falha com o que a tela mostra hoje, conferidos por trecho avulso fora da árvore), levantamento por AST de `web/src/components/**` (5 leituras de `.message`, 4 `console.*` citando o motivo; 5 pontos reprovados e 1 isento), idempotência de `review` e `review/reject` lida nas rotas e nas RPCs, desenho com alternativas, textos letra a letra, ACs AC1 a AC17, mutações M1 a M38, decisões D1 a D10 para o `@po`. Divergências com a linha B-65 registradas (4ª ocorrência em `ControlePesoTool`, `console.error` em `LoginForm`, estimativa) | River (@sm) |
 | 2026-12-07 | 0.2 | Validação do `@po`: GO 9/10, Status Ready. D1 a D10 decididas e D11 nova (alerta no laudo sem valores lidos). Textos fixos finais (D2, D7) com "saber se" e sem promessa no descarte; teste de handler do descarte repetido (AC18). Guardrail trocado para lista fechada de usos da variável de erro (D4), depois de ataque com protótipo: a regra de formas proibidas deixava passar ao menos 8 reescritas; a lista fechada derruba 46 de 46 e não acusa nada legítimo de hoje. D5 e D6 entram (`RegistroPesoError`, `LoginForm` só com o tipo). `catch` sem variável no `ManualExamForm` e âncora de uma linha autorizada (AC12). ACs AC2, AC4, AC6 (g), AC8 a AC16 reescritos; AC18 e AC19 novos; mutações M39 a M45; tarefas, File List, riscos, limites, pendências (B-73, B-75), pergunta ao dono e texto para o plano | Pax (@po) |
+| 2026-12-07 | 0.3 | Implementação do `@dev`: módulo puro `ai-review-failure.ts`, `AiResultReview.tsx` (dois `catch`, dois `throw`, alerta no ramo sem valores), `ManualExamForm.tsx` com texto fixo da D7, `RegistroPesoError` nos cinco pontos e no `ControlePesoTool`, `LoginForm` logando só o tipo; guardrail `erros-nos-componentes.test.ts` (lista fechada, 74 reescritas, 8 legítimas); vermelho e verde registrados; 93 mutantes mortos (4 vivos reforçados em commit próprio); gate local verde (1519 testes, piso OK). Status Ready for Review | Dex (@dev) |

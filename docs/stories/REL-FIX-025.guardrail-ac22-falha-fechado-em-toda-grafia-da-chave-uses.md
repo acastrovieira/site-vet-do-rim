@@ -665,6 +665,48 @@ Evidências: `/tmp/claude-0/s/414586641564/scratchpad/dev-b51/iter2/` (`antes.tx
 
 ## QA Results
 
+### Iteração 2 (vale esta)
+
+Quinn (`@qa`), 2026-12-07, cabeça `7603cad` (base `1c67568`; iteração 1 em `9d055c9`, gate `fd2334b`), Node 22.23.5. Gate atualizado no mesmo arquivo, com a iteração 1 preservada no bloco `iteration_1`. Evidências e scripts próprios: `/tmp/claude-0/s/414586641564/scratchpad/qa-b51/iter2/`. Tudo foi feito numa cópia (`git archive HEAD`), conferida igual ao worktree no fim.
+
+**Veredito: PASS**, com uma condição aberta: COND-RF25-01, CI do PR verde. A COND-RF25-02 foi cumprida pela decisão (a) do `@po`.
+
+**Conferido:**
+
+- **Achados da iteração 1, todos fechados.**
+  - TEST-RF25-01: Q17, Q17b, Q17c e o segundo upload no `e2e-public` (Q32 e Q33) reprovam.
+  - TEST-RF25-02: Q11, Q11c e Q11d reprovam.
+  - TEST-RF25-03: R4, R5 e R6 matam K5, K6 e K7.
+  - DOC-RF25-01: o que os itens (vii) e (viii) dizem agora confere por execução.
+  - R1 e R2 do `@po` reprovam em cópia.
+- **Nada afrouxado.**
+  - O `AC22` antigo continua idêntico.
+  - O arquivo foi de 122 para 138 testes; `test(` ficou em 39 e `assert.` foi de 144 para 147 linhas.
+  - F23 e E9 mudaram de grupo como o `@po` mandou, cada um com a sua asserção.
+  - As 14 fontes novas batem letra a letra com a story.
+- **Vermelho do AC13.** `6e60692` dá 11 falhas, como o `@dev` gravou. Na cabeça, com a regra de `fd2334b`, são 12 (as 11 mais E9b). Verde: 138/138.
+- **Mutações.**
+  - K1 a K7 mortos; X1 a X14, com X14a a X14e, mortos.
+  - M18 morre só na camada A.
+  - M26 é equivalente: provado na camada A.
+  - K8 não é equivalente: aceita `uses: <OK>` seguido de CR e de uma continuação. O efeito cai na TEST-RF25-05.
+  - 16 mutantes próprios: 9 mortos, 4 vivos equivalentes e 3 vivos que viram a TEST-RF25-06.
+- **Falsos positivos.** Os 5 workflows passam sem edição. Os 82 comentários de linha inteira não têm a palavra. As 36 ocorrências da palavra estão nas 36 linhas reconhecidas, uma por linha. A mensagem acusa o comentário pela linha e diz "troque por outra palavra ou apague o comentário".
+- **Gate local.** `npm run lint` 0; `npm run typecheck` 0; `npm test` 1357/1357, "Piso de cobertura: OK." (`src/lib/**` 94,11/93,36/94,13; `src/app/api/**` 92,10/86,83/95,12); `npm run check:migrations` PASS (45).
+
+**Abertos (low, não bloqueiam; propostos para a B-70 no gate):**
+
+- **TEST-RF25-04:** uma ação legítima com `uses` como palavra no nome (`octo/uses-x@<SHA>`, `x.uses`, `repo/uses`) reprova. Esse falso positivo não está declarado.
+- **TEST-RF25-05:** a linha reconhecida seguida de continuação sem a palavra (o achado do `@dev`) faz os dois analisadores lerem `…@<SHA> @v4`. O limite não está declarado.
+- **TEST-RF25-06:** faltam fontes para matar I06 (comentário só na coluna 0), I15 (contagem `!== 2`) e K8, e o teste não confere a frase "uma vez só" da mensagem.
+- **INFO-RF25-04:** a story traz o U+2028 literal nas linhas 408 e 415. O teste está certo.
+
+Burlas que ainda passam: a chave com escape (limite declarado, B-70), a continuação do valor (TEST-RF25-05), alias ou `!!binary` (B-52 e limite declarado), e subpasta, `.YML` e `./…@<SHA>` (INFO-RF25-02).
+
+**Não executado:** CI do PR. O que o GitHub Actions aceita e qual analisador YAML ele usa não foi conferido. M1 a M17 e M19 a M25 do `@dev` não foram refeitos um a um. CodeRabbit não foi rodado (só existe no WSL do dono).
+
+### Iteração 1 (histórico)
+
 Quinn (`@qa`), 2026-12-07, worktree `local/b51` em `9d055c9` (base `1c67568`), Node 22.23.5. Gate: `docs/qa/gates/REL-FIX-025-guardrail-ac22-falha-fechado-em-toda-grafia-da-chave-uses.yml`. Evidências e scripts próprios fora do repositório: `/tmp/claude-0/s/414586641564/scratchpad/qa-b51/`. Toda injeção e toda mutação foram feitas numa cópia (`git archive HEAD`), conferida igual ao worktree no fim; o worktree não foi tocado.
 
 **Veredito: CONCERNS** (não bloqueia o merge; duas condições: COND-RF25-01, CI do PR verde; COND-RF25-02, decisão escrita do `@po` sobre a TEST-RF25-01 antes do merge).
@@ -709,3 +751,4 @@ CI do PR. O que o GitHub Actions aceita, e qual analisador YAML ele usa, não fo
 | 2026-12-07 | 0.4 | Gate do `@qa`: CONCERNS. Escopo, AC22 antigo idêntico, contagens 68 → 122, fontes iguais às da tabela, vermelho e verde, camada A e mutações (48 mortas, 19 vivas explicadas) refeitos de forma independente; lint, typecheck, `npm test` 1341/1341, piso OK, migrations PASS. Achados: TEST-RF25-01 (medium; linha que parece comentário esconde `uses` sem SHA), TEST-RF25-02, TEST-RF25-03, DOC-RF25-01 (low) e 3 INFO; linhas B-51, B-70 e nota da B-52 propostas no gate. Seção "QA Results" preenchida; status mantido | Quinn (`@qa`) |
 | 2026-12-07 | 0.5 | Decisão do `@po` sobre o gate (iteração 2, COND-RF25-02): saída (a), corrigir nesta story. Conferido em cópia: o conserto do `@qa` fecha Q17 e Q11 e só derruba o F23, mas deixa passar R1 e R2 (segunda chave escondida no comentário de fim de uma linha que parece a forma única); regra decidida: nenhuma linha é pulada e a linha da forma única tem a palavra `uses` uma vez só (workflows reais 120/122, caem só F23 e E9, que viram FP; 0 comentários e 0 linhas com a palavra duas vezes nos 5 workflows). AC2, AC6, AC7 e AC9 reescritos, AC13 novo, 14 fontes novas ou mudadas com texto exato (TEST-RF25-03 entra agora), mutantes K1 a K7 e K8 equivalente; B-70 reduzida à chave escapada; nota para a B-52. Status InProgress | Pax (`@po`) |
 | 2026-12-07 | 0.6 | Iteração 2 implementada: vermelho do AC13 (136 testes, 11 falhas: Q17, Q17b, Q11, Q11c, Q11d, R1, R2, F23, E9 e o AC6 de F23 e de R1); regra sem linha pulada e com a palavra uma vez só; `USES_FIX` e limites (vii) e (viii) corrigidos; reforço E9b e C3; 122 → 138 testes no arquivo; K1 a K7 e X1 a X14 mortos (K8 e M26 equivalentes, M18 só na camada A); prova em cópia sem inesperado; `npm test` 1357/1357 e piso de cobertura OK. Status Ready for Review | Dex (`@dev`) |
+| 2026-12-07 | 0.7 | Gate do `@qa`, iteração 2: PASS. TEST-RF25-01 a 03 e DOC-RF25-01 fechados (Q17, Q17b, Q17c, Q32, Q33, Q11, Q11c, Q11d, R1 e R2 reprovam em cópia; K1 a K7 mortos); AC22 antigo idêntico; 122 → 138 testes; vermelho do AC13 refeito; M26 equivalente provado, K8 não equivalente sem buraco novo; lint, typecheck, `npm test` 1357/1357, piso OK, migrations PASS. Abertos low para a B-70: TEST-RF25-04 (ação com `uses` no nome), TEST-RF25-05 (continuação do valor), TEST-RF25-06 (fontes de reforço); INFO-RF25-04. "QA Results" da iteração 2 preenchida; status mantido | Quinn (`@qa`) |

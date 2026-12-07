@@ -2,404 +2,785 @@ schema: 1
 storyId: REL-FIX-025
 story: 'REL-FIX-025'
 title: 'O guardrail AC22 falha fechado: toda linha com a palavra uses dos workflows tem de ser a forma única fixada por SHA (B-51, TEST-RF16-01)'
-verdict: CONCERNS
-gate: CONCERNS
+verdict: PASS
+gate: PASS
 scope: technical
-iteration: 1
+iteration: 2
 status_reason: >-
-  CONCERNS, sem bloqueio de merge, com duas condições (COND-RF25-01, CI do PR; COND-RF25-02, decisão escrita do @po
-  sobre a TEST-RF25-01 antes do merge). O que a story pede está cumprido e foi refeito pelo @qa: diff só com o
-  arquivo de teste e a story; AC22 antigo idêntico byte a byte; 68 testes antigos com o mesmo nome e verdes (68 → 122);
-  as 41 fontes da story estão no teste letra a letra e as 7 a mais só acrescentam asserções; vermelho refeito (29
-  falhas na cabeça com a regex antiga; 28 em ca12816, como o @dev registrou); camada A em cópia (P1, A1, C0 no ci.yml,
-  P2 no deploy-edge-function.yml reprovam com a mensagem do AC6; C1 passa); X1 a X14 mortas; 15 das M do @dev
-  refeitas e mortas, salvo M18, que só morre na camada A; 32 mutantes próprios (48 mortos e 19 vivos no total, todos
-  explicados). lint 0, typecheck 0, npm test 1341/1341 com "Piso de cobertura: OK.", check:migrations PASS.
-  Ressalva: o detector pula, por texto, toda linha que começa com espaço e "#". Uma linha assim pode ser continuação
-  de escalar entre aspas em fluxo (Q17: `- { name: "Extra` e na linha seguinte `# ", uses: actions/download-artifact@v4 }`).
-  O pacote yaml do projeto e o PyYAML leem nela `uses = actions/download-artifact@v4`, sem SHA e com a chave legível.
-  A cabeça dá 122/122. O mesmo truque põe um segundo upload no e2e-public sem que o contador da REL-FIX-016 veja
-  (Q32, 122/122). Isso desmente a frase nova do item (vii), "só a chave escrita com escape em aspas duplas escapa"
-  (TEST-RF25-01, medium; DOC-RF25-01). Não é regressão: o AC22 antigo também deixa passar. Exige intenção, e o
-  conserto medido em cópia tem uma linha: não pular comentário de linha inteira que contenha a palavra uses. Ele fecha
-  Q17 e o CR isolado (TEST-RF25-02) e só inverte o controle F23. Isso muda a D2 do @po, por isso fica com ele.
+  PASS na iteração 2, com uma condição aberta (COND-RF25-01, CI do PR). A decisão (a) do @po (COND-RF25-02) foi
+  cumprida: nenhuma linha é pulada, nem comentário, e a linha da forma única tem a palavra uses uma vez só. Refeito
+  pelo @qa em cópia (git archive HEAD), com scripts próprios:
+  - Os 4 achados da iteração 1 fecharam. Q17, Q17b, Q17c, Q32 e Q33 (TEST-RF25-01) e Q11, Q11c e Q11d (TEST-RF25-02)
+    reprovam no AC3 com a mensagem do AC6. R1 e R2 do @po reprovam em cópia. K5, K6 e K7 (os três mutantes da
+    TEST-RF25-03) morrem por R4, R5 e R6. A frase do item (vii) sobre a chave agora confere por execução
+    (DOC-RF25-01): nenhuma chave uses legível passou na bateria de 64 casos.
+  - Nada foi afrouxado. O AC22 antigo segue idêntico. As contagens só crescem: 122 → 138 testes; assert. 144 → 147
+    linhas; test( fica em 39. F23 e E9 mudaram de grupo como o @po mandou, e cada um continua com a sua asserção. As
+    14 fontes novas batem letra a letra com a story.
+  - O vermelho do AC13 foi refeito: 11 falhas em 6e60692, como o @dev gravou; 12 na cabeça com a regra de fd2334b.
+  - Mutações: K1 a K7 mortos. X1 a X14 e X14e mortos. M18 morre só na camada A. M26 é equivalente (provado). O K8,
+    que o @po declarou equivalente, não é: aceita "uses: <OK>" + CR + continuação, que a cabeça recusa; o efeito cai
+    na classe da TEST-RF25-05. Dos 16 mutantes novos do @qa, 9 morrem; dos 7 vivos, 4 são equivalentes e 3 viram a
+    TEST-RF25-06.
+  - Gate local: lint 0, typecheck 0, npm test 1357/1357 com "Piso de cobertura: OK.", check:migrations PASS.
+  Ficam três achados low, nenhum bloqueante, propostos para a B-70:
+  - TEST-RF25-04: uma ação legítima com uses como palavra no dono, no repositório ou no caminho (octo/uses-x@<SHA>)
+    reprova sem estar declarada, e a mensagem manda "trocar a palavra", o que não é possível num nome de terceiro.
+  - TEST-RF25-05: linha reconhecida seguida de continuação mais recuada sem a palavra (o achado do @dev) faz os dois
+    analisadores lerem "…@<SHA> @v4". O prefixo fixado continua no valor, mas o limite não está declarado.
+  - TEST-RF25-06: três fontes faltando, para os mutantes vivos I06, I15 e K8, e a frase "uma vez só" da mensagem não
+    é conferida pelo teste.
 reviewer: 'Quinn (@qa)'
-updated: '2026-12-07T10:34:51Z'
+updated: '2026-12-07T11:09:44Z'
 base: 1c67568
-head: 9d055c9
+head: 7603cad
 branch: 'local/b51 (worktree wt-b51, sem push, sem PR)'
 commits_reviewed: >-
-  cebe4bc (Draft), 2ee030c (validação do @po, GO 8/10), ca12816 (autoteste vermelho), 609ef1d (detector, AC3, AC6,
-  limites (vii) e (viii)), 7537673 (7 fontes de reforço), 9d055c9 (story do @dev). Nenhum commit de teste do @qa.
+  Iteração 2: f572c4b (decisão do @po), 6e60692 (fontes novas, vermelho do AC13), c0f8827 (regra nova), 818c71a
+  (reforço E9b e C3), 7603cad (story). Iteração 1: cebe4bc, 2ee030c, ca12816, 609ef1d, 7537673, 9d055c9 e o gate
+  fd2334b. Nenhum commit de teste do @qa.
 story_status_transition: >-
-  [AUTO-DECISION] Status não alterado (Ready for Review): a missão limita o @qa à seção "QA Results" (mais a linha do
-  Change Log e a caixa da tarefa 5) e proíbe marcar Done (motivo: instrução explícita). O orquestrador põe Done depois
-  do merge.
+  [AUTO-DECISION] Status não alterado (Ready for Review): o @qa só preenche "QA Results" (e acrescenta a linha do
+  Change Log) e não marca Done (motivo: instrução da missão). O orquestrador põe Done depois do merge.
 
 environment:
-  node: 'v22.23.5; pacote yaml 2.9.0 de web/node_modules (só nos scripts do @qa, nunca no guardrail); PyYAML 6.0.3 (python3 -I).'
+  node: 'v22.23.5; pacote yaml 2.9.0 de web/node_modules (só nos scripts); PyYAML 6.0.3 (python3 -I).'
   comando: 'De web/: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --test tests/unit/guardrails/ci-workflows.test.ts'
   harness: >-
-    Scripts próprios do @qa, fora do repositório; não reaproveitam os do @dev. scripts/burlas.mjs injeta cada burla
-    numa cópia da árvore (git archive HEAD em qa-b51/tree), roda o arquivo de guardrails inteiro (TAP), lê o
-    workflow alterado com o yaml 2.9.0 e o PyYAML e restaura no finally. scripts/mutantes.mjs aplica um mutante por
-    vez no arquivo de teste da cópia, com injeção opcional num workflow da cópia (camada A), e restaura no finally.
-    scripts/conserto.mjs prova o conserto proposto, também só na cópia. No fim de cada script, diff -r da cópia
-    contra o worktree: igual. O worktree não foi tocado: git status vazio antes do commit do gate.
-  evidencias: '/tmp/claude-0/s/414586641564/scratchpad/qa-b51/ (escopo.txt, contagem-testes.txt, nomes-*.txt, fontes-*.txt, vermelho*.txt, burlas.txt, burlas-q32-q33.txt, mutantes.txt, conserto.txt, b52/, docs-gh/, lint.log, tc.log, test.log, mig.log; não versionado)'
+    Scripts próprios do @qa em qa-b51/iter2/scripts, fora do repositório:
+    - burlas.mjs: a bateria da iteração 1 (Q01 a Q33) mais N01 a N18, com camada A; injeta na cópia, roda o arquivo
+      inteiro, lê com os dois analisadores e restaura no finally.
+    - mutantes.mjs: K, X, M e I, um por vez, com injeção opcional; restaura no finally.
+    - fontes.mjs: comparação das fontes com a story.
+    - sep.mjs: separadores Unicode nos workflows reais.
+    No fim de cada script, diff -r da cópia contra o worktree: igual. Worktree com git status vazio antes do commit do gate.
+  evidencias: '/tmp/claude-0/s/414586641564/scratchpad/qa-b51/iter2/ (escopo.txt, nomes-*.txt, fontes.txt, vermelho-6e60692.txt, vermelho-cabeca.txt, verde-raw.txt, burlas.txt, burlas-n16-n18.txt, mutantes.txt, mutantes-i15a.txt, reais.txt, lint.log, tc.log, test.log, mig.log; não versionado)'
 
 diff_scope:
   arquivos: >-
-    git diff 1c67568..HEAD --name-only: docs/stories/REL-FIX-025.guardrail-ac22-falha-fechado-em-toda-grafia-da-chave-uses.md
-    e web/tests/unit/guardrails/ci-workflows.test.ts (mais este gate, no commit do @qa). Nada em .github/, web/src/,
-    supabase/, package.json, web/package.json, .aiox-core/, plano nem STATUS (0 arquivos).
-  teste: >-
-    Diff do arquivo: um trecho no comentário de limites (3 linhas removidas, 18 acrescentadas) e um bloco novo no fim
-    (155 linhas). O teste "AC22: toda ação fixada por SHA de 40 caracteres" é idêntico byte a byte (sha256
-    f39fb31a… em 1c67568 e na cabeça). Imports iguais; guardrails-sem-import 3/3.
-  linhas_removidas: >-
-    As 3 linhas removidas são a frase do item (vii) "Com escape, a chave precisa escapar também do AC22 (fluxo, `uses :`,
-    chave entre aspas; linha B-51 do plano); com alias do passo inteiro, nada mais é preciso. A defesa é a revisão do
-    PR e o AC7 da REL-FIX-007." Foram reescritas com o mesmo começo e o mesmo fim. A reescrita é a que o AC9 manda
-    ("a frase … passa a dizer"), então estava autorizada. Só comentário, nenhuma asserção. O conteúdo novo tem uma
-    afirmação falsa (DOC-RF25-01).
+    git diff fd2334b..HEAD --name-only: a story e web/tests/unit/guardrails/ci-workflows.test.ts. Contra 1c67568: os
+    mesmos dois e este gate. Nada em .github/, web/src/, supabase/, package.json, .aiox-core/, plano nem STATUS.
+  ac22_antigo: 'sha256 f39fb31a… igual em 1c67568, fd2334b e 7603cad (byte a byte).'
   contagens: >-
-    Testes executados 68 → 122 (os 68 nomes de 1c67568 estão todos na cabeça e passam; 54 novos = AC3 + AC5 real + 48
-    fontes + 4 do AC6). Chamadas test( 35 → 39; linhas com assert. 128 → 144; ocorrências de assert. 130 → 147; skip,
-    todo e only: 0 e 0. Os números batem com os do @dev.
+    Testes executados: 68 (1c67568), 122 (fd2334b), 138 (7603cad), todos verdes. test( 35 → 39 → 39. Linhas com
+    assert. 128 → 144 → 147. Ocorrências de assert. 130 → 147 → 150. skip, todo e only: 0. Dos 122 nomes de fd2334b,
+    só dois deixaram de existir: "AC5: F23 (controle…) passa" e "AC5: E9 (controle…) passa". Eles voltam como
+    "AC7: F23/E9 (falso positivo fixado…) reprova", a mudança de grupo que o @po mandou. Cada fonte segue com uma
+    asserção sobre o mesmo texto, e F23 ganhou também um teste do AC6. São 18 nomes novos: Q11, Q11c, Q11d, Q17, Q17b,
+    R1 a R6, C2, C3, E9b, AC6 F23, AC6 R1, e F23 e E9 no grupo FP.
+  linhas_removidas: >-
+    No teste, só saíram: os comentários reescritos ((vii), (viii) e os comentários acima de USES_FORM e de
+    usesProblems), a linha do pulo de comentário (a regra trocada pela decisão), duas frases de USES_FIX (texto novo
+    do @po), as duas linhas de F23 e E9 no grupo C (mudança de grupo) e duas asserções do AC6. As do AC6 foram
+    generalizadas com "at" (0 para P1, P2, P3, A1 e F23; 1 para R1) e ficaram iguais para as fontes antigas.
+  fontes_x_story: >-
+    As 14 fontes da seção "Decisão do @po … (iteração 2)" estão no teste letra a letra (fontes.txt; o \u2028 do
+    teste corresponde ao U+2028 que a story traz literal, ver INFO-RF25-04). As 41 da tabela dos ACs também; F23 e E9
+    diferem só pelo comentário "// iteração 2: era C" da story. Total de fontes no teste: 62 (41 + 7 da iteração 1
+    + 14).
 
 red_green:
-  vermelho_cabeca: >-
-    Na cópia, usesProblems da cabeça trocada pelo esqueleto de ca12816 (a regex de :88-89 sobre o texto inteiro):
-    122 testes, 93 verdes, 29 falhas. Falham as 24 fontes da story marcadas "passa" (P1, P2, P3, F4, F10, F11b, F11c,
-    F12, F14, F15, F17, F18, F19, J4, J5, E1, E2, E6, A1, A2, A3, A5, A6 e o FP F22), a E7 do reforço (também
-    "passa") e os 4 do AC6. Todas as fontes "morre" e os controles ficam verdes, o que confere a coluna "hoje" (vermelho.txt).
-  vermelho_ca12816: 'git archive ca12816, arquivo inteiro: 115 testes, 87 verdes, 28 falhas, como o Dev Agent Record (vermelho-ca12816.txt).'
-  verde: 'Cabeça 9d055c9, na cópia e no worktree: 122/122; guardrails-sem-import 3/3 (contagem-testes.txt).'
-  fontes_x_story: >-
-    As 41 linhas da tabela da story (normalizado só o espaçamento depois da vírgula entre campos) estão no
-    USES_SOURCES letra a letra (grep -vxFf nos dois sentidos: nenhuma faltando). As 7 a mais (D6, D7, F13b, A6b, E7,
-    D8 no grupo B; W1 no C) são coerentes com as decisões. D6 (SHA em maiúsculas) a D7 do @po deixou fora só para
-    encurtar a tabela ("mesma regra de D5"). A D5 decide "SHA só em minúsculas", e o M3/M4 mostrou que nenhuma fonte
-    prendia isso. A inclusão reforça a decisão e não a contraria. E7 (versão sem #) e F13b prendem o comentário só
-    depois de " #" (D5); D7 e D8 prendem a classe do SHA e a barra dono/repo; A6b (alias cujo nome imita a ação)
-    morre pela forma; W1 prende a palavra inteira.
+  vermelho_6e60692: 'git archive 6e60692: 136 testes, 125 verdes, 11 falhas. Falham Q17, Q17b, Q11, Q11c, Q11d, R1, R2, F23 (FP), E9 (FP) e os AC6 de F23 e R1, como o Dev Agent Record registra (vermelho-6e60692.txt).'
+  vermelho_cabeca: 'Cabeça 7603cad com usesProblems trocada pela de fd2334b: 138 testes, 12 falhas (as 11 acima mais E9b). R3 a R6, C2 e C3 já passavam, como a decisão previu (vermelho-cabeca.txt).'
+  verde: 'Cabeça 7603cad, na cópia: 138/138; guardrails-sem-import 3/3.'
+
+achados_da_iteracao_1:
+  TEST-RF25-01: 'FECHADO. Q17, Q17b, Q17c, Q32 (segundo upload no e2e-public) e Q33 reprovam no AC3 (burlas.txt). Q17 e Q17b são fontes B. K1 e K2 mortos.'
+  TEST-RF25-02: 'FECHADO. Q11, Q11c e Q11d reprovam em cópia e são fontes B. M27 do @dev mata a divisão por quebra YAML 1.1. Q11b reprova nos dois AC22.'
+  TEST-RF25-03: 'FECHADO. K5 ({40,}) morre por R4, K6 (aspas) por R5, K7 ([^@]+) por R6.'
+  DOC-RF25-01: >-
+    FECHADO. Por execução, a frase do (vii) confere: a chave legível em qualquer grafia reprova, inclusive escondida
+    em linha que parece comentário ou atrás de CR. Só a chave escrita com escape passa (Q01 a Q04, N09). A lista do
+    (viii) do que não é lido (escape, tag, alias) confere. Não estão declarados dois limites que não são de chave:
+    TEST-RF25-04 e TEST-RF25-05.
+  R1_R2_do_po: 'Reprovam em cópia (A-R1 e A-R2: AC3 reprova na linha 701) e em memória.'
+  INFO-RF25-01: 'Continua (M18 só na camada A).'
+  INFO-RF25-02: 'Continua (subpasta, .YML, ./…@<SHA>: Q25, Q26 e Q27 ainda passam, sem mudança).'
+  INFO-RF25-03: 'Item (1) promovido a TEST-RF25-05 (low): é o único limite que muda o valor de uses com texto legível e não está declarado no (viii). Item (2) (ruído de ~64 falhas com a burla no ci.yml) continua informativo.'
 
 burlas:
   metodo: >-
-    Cópia da árvore; uma burla por vez no fim do ci.yml (salvo quando indicado), arquivo de guardrails inteiro,
-    restauro no finally (burlas.txt, burlas-q32-q33.txt). "Novo" = teste do AC3; "antigo" = AC22 de :85-92;
-    "yaml"/"PyYAML" = o que cada analisador lê como chave uses e valor fora da forma. Com a burla no ci.yml e o AC3
-    reprovando, outros 49 testes também falham, porque o autoteste em memória parte do ci.yml real. É o efeito
-    colateral que o @dev declarou: falha alto, com mais de uma mensagem.
-  camada_a_da_story:
-    - { id: P1, onde: 'ci.yml', novo: 'REPROVA ci.yml:700, mensagem do AC6', antigo: 'passa', analisadores: 'uses = actions/download-artifact@v4' }
-    - { id: A1, onde: 'ci.yml', novo: 'REPROVA ci.yml:700, mensagem do AC6', antigo: 'passa', analisadores: 'uses = actions/upload-artifact@<UP> (com SHA; a burla era do contador)' }
-    - { id: P2, onde: 'deploy-edge-function.yml', novo: 'REPROVA deploy-edge-function.yml:162, mensagem do AC6; 121/122 (só o AC3)', antigo: 'passa', analisadores: 'uses = actions/download-artifact@v4' }
-    - { id: C1, onde: 'ci.yml', novo: 'passa 122/122', antigo: 'passa' }
-    - { id: C0, onde: 'ci.yml', novo: 'REPROVA', antigo: 'reprova, como antes' }
-  reprovadas:
-    - { id: Q07b, variante: 'merge key << de mapa com uses literal', novo: 'REPROVA :702', analisadores: 'uses = …@v4' }
-    - { id: Q08, variante: 'segundo documento YAML (---) com P1', novo: 'REPROVA :705', analisadores: '2 documentos; uses = …@v4' }
-    - { id: Q09b, variante: 'BOM no começo de uma linha uses', novo: 'REPROVA', analisadores: 'sem uses novo' }
-    - { id: Q10, variante: 'CRLF no arquivo inteiro', novo: 'REPROVA as 27 linhas (RISK-B51-05, falha alto)', analisadores: '27 uses, todos fixados' }
-    - { id: Q12, variante: 'tabulação antes da chave', novo: 'REPROVA', analisadores: 'YAML inválido nos dois' }
-    - { id: Q13, variante: 'NBSP antes dos dois-pontos (e Q13b depois do traço, Q13c EM SPACE antes da chave, Q13d NBSP depois dos dois-pontos com SHA)', novo: 'REPROVA as quatro', analisadores: 'chave com NBSP ou YAML inválido; nenhum uses novo' }
-    - { id: Q18, variante: '" #" dentro de valor entre aspas', novo: 'REPROVA', analisadores: 'uses = "…@v4 # x"' }
-    - { id: Q19, variante: 'SHA seguido de texto colado', novo: 'REPROVA', analisadores: 'uses = …@<SHA>abc' }
-    - { id: Q20, variante: 'SHA abreviado (7)', novo: 'REPROVA', analisadores: 'uses = …@d3f86a1' }
-    - { id: Q22, variante: 'dois uses na mesma linha (fluxo)', novo: 'REPROVA', analisadores: 'yaml: DUPLICATE_KEY; PyYAML fica com …@v4' }
-    - { id: Q24, variante: 'arquivo .yaml novo com P1', novo: 'REPROVA extra.yaml:9 (e o AC12, que fixa a lista de 5 workflows)', analisadores: 'uses = …@v4' }
-    - { id: Q29, variante: 'chave por bloco literal (? |- / uses)', novo: 'REPROVA :701', analisadores: 'uses = …@v4' }
+    A mesma bateria da iteração 1 (Q01 a Q33 e a camada A), mais N01 a N18 contra a regra nova, na cópia da cabeça;
+    o arquivo inteiro roda a cada caso, com os dois analisadores (burlas.txt, burlas-n16-n18.txt). Base 138/138.
+    Restauro conferido.
+  camada_a: 'P1, A1, C0 e R1/R2 no ci.yml e P2 no deploy-edge-function.yml reprovam (P2 na linha 162, 137/138); C1 passa 138/138.'
+  reprovam_agora: >-
+    Todas as que reprovavam na iteração 1 continuam reprovando. Passaram a reprovar: Q11, Q11c, Q11d, Q17, Q17b,
+    Q17c, Q32 e Q33. Das novas, reprovam:
+    - N01 octo/uses-x@<SHA>, N02 octo/x.uses@<SHA> e N03 octo/repo/uses@<SHA>: falso positivo (TEST-RF25-04).
+    - N06 "# v4 USES" e N07 "# v4 uses-ok": a contagem não diferencia caixa e o hífen separa a palavra.
+    - N10 segunda chave "Uses" escondida.
+    - N14 CR depois da forma única.
+    - N16 forma única + CR + continuação.
+    - N17 R1 com três ocorrências.
+    - N18 Q17 em fluxo na coluna 0.
   passam:
-    - { id: Q17, variante: '- { name: "Extra  +  # ", uses: actions/download-artifact@v4 } (linha que parece comentário e é continuação de escalar entre aspas duplas em fluxo)', novo: 'passa 122/122', antigo: 'passa', yaml: 'uses = actions/download-artifact@v4', pyyaml: 'uses = actions/download-artifact@v4', classe: 'TEST-RF25-01 (achado novo; não declarado)' }
-    - { id: Q17b, variante: 'idem com aspas simples', novo: 'passa', antigo: 'passa', yaml: 'uses = …@v4', pyyaml: 'uses = …@v4', classe: 'TEST-RF25-01' }
-    - { id: Q17c, variante: 'idem, job novo com actions/upload-artifact@v4', novo: 'passa', antigo: 'passa', yaml: 'uses = actions/upload-artifact@v4', pyyaml: 'idem', classe: 'TEST-RF25-01' }
-    - { id: Q32, variante: 'Q17 dentro do e2e-public: segundo upload com SHA, if !cancelled()', novo: 'passa 122/122 (o contador da REL-FIX-016 também não vê)', antigo: 'passa', yaml: '28 uses (um a mais), todos fixados', pyyaml: 'idem', classe: 'TEST-RF25-01; resíduo novo do TEST-RF16-01' }
-    - { id: Q33, variante: 'idem, upload sem SHA', novo: 'passa 122/122', antigo: 'passa', yaml: 'uses = actions/upload-artifact@v4', pyyaml: 'idem', classe: 'TEST-RF25-01' }
-    - { id: Q11, variante: 'comentário de linha inteira + CR isolado + "- uses : …@v4" (uma linha só para o split por \n)', novo: 'passa 122/122', antigo: 'passa', yaml: 'nada (YAML 1.2: o CR fica no comentário)', pyyaml: 'uses = actions/download-artifact@v4 (CR é quebra de linha)', classe: 'TEST-RF25-02 (achado novo)' }
-    - { id: Q11b, variante: 'idem com "- uses: …@v4"', novo: 'passa', antigo: 'REPROVA (o ^ com flag m do JS casa depois de \r)', yaml: 'nada', pyyaml: 'uses = …@v4', classe: 'coberta pelo AC22 antigo' }
-    - { id: Q11c, variante: 'idem com U+2028', novo: 'passa', antigo: 'passa', yaml: 'nada', pyyaml: 'uses = …@v4', classe: 'TEST-RF25-02' }
-    - { id: Q11d, variante: 'idem com U+0085 (NEL)', novo: 'passa', antigo: 'passa', yaml: 'nada', pyyaml: 'uses = …@v4', classe: 'TEST-RF25-02' }
-    - { id: Q01, variante: '"uses": …@v4', novo: 'passa', antigo: 'passa', yaml: 'uses = …@v4', pyyaml: 'uses = …@v4', classe: 'limite (viii), resíduo F16, B-70' }
-    - { id: Q02, variante: '"\x75ses": …@v4', novo: 'passa', antigo: 'passa', yaml: 'uses = …@v4', pyyaml: 'uses = …@v4', classe: 'limite (viii), F16, B-70' }
-    - { id: Q03, variante: '"\U00000075ses": …@v4', novo: 'passa', antigo: 'passa', yaml: 'uses = …@v4', pyyaml: 'uses = …@v4', classe: 'limite (viii), F16, B-70' }
-    - { id: Q04, variante: 'fluxo de várias linhas com a chave "u\ / ses" (continuação escapada)', novo: 'passa', antigo: 'passa', yaml: 'uses = …@v4', pyyaml: 'ParserError', classe: 'limite (viii), E10b, B-70' }
-    - { id: Q06, variante: 'passo inteiro por alias (- *s) de mapa com chave escapada', novo: 'passa', antigo: 'passa', yaml: 'uses = …@v4 (duas vezes)', pyyaml: 'idem', classe: 'B-52 (alias) e B-70 (escape); só registrada' }
-    - { id: Q07, variante: 'merge key <<: *s de mapa com chave escapada', novo: 'passa', antigo: 'passa', yaml: 'uses = …@v4 (duas vezes)', pyyaml: 'idem', classe: 'B-52 e B-70' }
-    - { id: Q28, variante: '? !!binary dXNlcw== (base64 de uses)', novo: 'passa', antigo: 'passa', yaml: 'chave mostrada como "uses", valor …@v4', pyyaml: 'chave bytes, não texto', classe: 'limite (viii), tag' }
-    - { id: Q23, variante: 'achado do @dev: "uses: <OK>" + linha mais recuada "x"', novo: 'passa', antigo: 'passa', yaml: 'uses = "…@<SHA> x"', pyyaml: 'idem', classe: 'INFO-RF25-03' }
-    - { id: Q23b, variante: 'idem com a continuação "@v4"', novo: 'passa', antigo: 'passa', yaml: 'uses = "…@<SHA> @v4"', pyyaml: 'idem', classe: 'INFO-RF25-03' }
-    - { id: Q25, variante: 'workflow em subpasta (.github/workflows/sub/extra.yml) com P1', novo: 'passa (não lido)', antigo: 'passa', yaml: 'uses = …@v4', pyyaml: 'idem', classe: 'INFO-RF25-02; se o Actions lê subpasta: não conferido' }
-    - { id: Q26, variante: 'extra.YML (extensão em caixa alta) com P1', novo: 'passa (não lido; o AC12 também não vê)', antigo: 'passa', yaml: 'uses = …@v4', pyyaml: 'idem', classe: 'INFO-RF25-02; não conferido' }
-    - { id: Q27, variante: '"- uses: ./.github/actions/x@<SHA>" mais .github/actions/x@<SHA>/action.yml composta com uses …@v4', novo: 'passa (a forma aceita ./ porque "." está na classe do dono; action.yml não é lido)', antigo: 'passa', yaml: 'uses = ./.github/actions/x@<SHA> no workflow', pyyaml: 'idem', classe: 'INFO-RF25-02; o que o Actions faz com ./caminho@ref: não conferido' }
-    - { id: Q21, variante: 'ref de 40 hex que não é commit (tag ou branch com cara de SHA)', novo: 'passa', antigo: 'passa', yaml: 'uses = …@<40 hex>', pyyaml: 'idem', classe: 'fora do alcance de teste de texto (Fora de escopo da story)' }
-  passam_inofensivas:
-    - { id: Q05, variante: 'chave "u / ses" entre aspas sem escape', resultado: 'passa; os dois analisadores leem a chave "u ses" (yaml) ou dão ParserError (PyYAML); não é uses' }
-    - { id: Q09, variante: 'BOM no início do arquivo', resultado: '122/122; 27 uses fixados nos dois' }
-    - { id: Q14, variante: 'u + U+200B + ses', resultado: 'passa; chave distinta nos dois (não é uses); se o Actions recusa chave desconhecida: não conferido' }
-    - { id: Q15, variante: 'homoglifo cirílico (u + U+0455 + es)', resultado: 'passa; chave distinta "uѕes" nos dois' }
-    - { id: Q16, variante: 'linha reconhecida + linha "#@v4" mais recuada', resultado: 'passa; o # depois de espaço é comentário nos dois; uses fixado' }
+    - { id: 'Q01, Q02, Q03, Q04, N09', variante: 'chave com escape (u, \x75, \U00000075, continuação escapada; N09 = R1 com a segunda chave escapada)', yaml: 'uses = …@v4', pyyaml: 'uses = …@v4 (Q04: ParserError)', classe: 'limite (viii) declarado; B-70' }
+    - { id: 'Q06, Q07', variante: 'alias e merge << de mapa com chave escapada', yaml: 'uses = …@v4 (duas vezes)', pyyaml: 'idem', classe: 'B-52 e B-70; só registrada' }
+    - { id: Q28, variante: '? !!binary dXNlcw==', yaml: 'chave mostrada como uses', pyyaml: 'chave em bytes', classe: 'limite (viii) (tag)' }
+    - { id: 'Q23, Q23b, N11, N13', variante: 'linha reconhecida seguida de continuação sem a palavra (bloco: recuo maior; fluxo: mesma coluna, N11)', yaml: 'uses = "…@<SHA> x", "…@<SHA> @v4"', pyyaml: 'idem', classe: 'TEST-RF25-05 (low, não declarado)' }
+    - { id: 'Q25, Q26, Q27', variante: 'subpasta, .YML, ./.github/actions/x@<SHA> com action.yml composta', yaml: 'uses = …@v4 (Q27: o valor ./…@<SHA>)', pyyaml: 'idem', classe: 'INFO-RF25-02; não conferido no Actions' }
+    - { id: Q21, variante: 'ref de 40 hex que não é commit', yaml: 'uses = …@<40 hex>', pyyaml: 'idem', classe: 'fora do alcance de teste de texto' }
+  passam_inofensivas: >-
+    Q05 (a chave fica "u ses"), Q09 (BOM), Q14 (largura zero), Q15 (cirílico), N15 (U+017F: a chave fica "uſes"),
+    Q16 (# depois de espaço é comentário), N04 octo/uses_x e N05 octo/uses2 (a palavra colada por sublinhado ou
+    dígito não conta e não é chave), N08 "# v4 uses_ok" e N12 (segunda chave uses_, que não é uses). Nenhuma delas
+    produz chave uses diferente da forma.
+  continuacao_rejulgada: >-
+    A observação do @dev (Q23) foi julgada de novo, agora como low (TEST-RF25-05), mas para registro e não para
+    tratamento nesta story. Os dois analisadores leem o valor "<dono>/<repo>@<SHA> @v4" (N11 em fluxo, Q23b em bloco).
+    O SHA fixado continua logo depois do primeiro "@", e como o Actions separa ação e ref nesse valor não foi
+    conferido. O conserto não cabe numa linha: exige olhar a linha seguinte, com regra diferente para bloco (recuo
+    maior que a chave) e para fluxo (N11, mesma coluna). Não está declarado no (viii), e a lição da iteração 1 é
+    declarar todo limite. Vai para a B-70.
   falsos_positivos: >-
-    Os 5 workflows reais passam sem edição (122/122; 27, 4, 2, 3 e 0 linhas reconhecidas). Reprovam com a mensagem do
-    AC6 (arquivo, linha, conserto, "abra uma story que crie a exceção", sem despejar o workflow; A1 aparado a 120):
-    a palavra uses em run: de bloco (F20) ou de uma linha (F22), em with: (Q30), em name: (F24 da story) e em
-    comentário no fim de linha não reconhecida (Q31). O autor deixa de poder escrever a palavra "uses" em qualquer
-    texto do workflow fora de comentário de linha inteira (nome de passo, script, input, comentário de fim de linha),
-    salvo no comentário de uma linha reconhecida (E9). Também não pode usar CRLF (Q10, falha alto). "Reuses" e outras
-    palavras que contêm uses não contam (W1). Hoje são 0 ocorrências.
-  documentacao_github: >-
-    Lida em 2026-12-07 (docs.github.com, HTTP 200; qa-b51/docs-gh/). Lido de fato: "Workflow files use YAML syntax,
-    and must have either a .yml or .yaml file extension"; "You must store workflow files in the .github/workflows
-    directory of your repository"; "GitHub searches the .github/workflows directory in the root of your repository";
-    ./path/to/dir é "the path to the directory that contains the action in your workflow's repository"; para
-    reutilizável, "If a release tag and a branch have the same name, the release tag takes precedence". Não li nada
-    sobre subpastas de .github/workflows, caixa da extensão, ./caminho@ref, quebra de linha CR, U+2028 ou NEL, nem qual
-    analisador YAML o Actions usa. Por isso, se o Actions aceita Q11, Q17, Q25, Q26 e Q27 não foi conferido.
-    Q17 é YAML válido nos dois analisadores, um YAML 1.2 e outro YAML 1.1.
+    Os 5 workflows reais passam sem edição (138/138; reais.txt). São 82 comentários de linha inteira (54, 11, 5, 4 e 8)
+    e nenhum tem a palavra uses. As ocorrências da palavra são 36, todas nas 36 linhas reconhecidas, uma por linha.
+    Não há CR, U+2028, U+2029, U+0085 nem BOM. Reprovam de propósito, com a mensagem do AC6: F20 e F22 (run:), F23
+    (passo comentado), E9 e E9b (palavra no comentário de versão), Q30 (with:) e Q31 (comentário de fim de linha).
+    Também reprova, e não está declarado, a ação legítima com uses como palavra no nome (N01 a N03; TEST-RF25-04).
+    Quando a linha reprovada é um comentário, a mensagem traz a linha como está (".github/workflows/ci.yml:<N+1>: #
+    - uses: …"; AC6 F23) e o texto "nenhuma linha pode conter a palavra "uses", nem comentário: … troque por outra
+    palavra ou apague o comentário". Isso deixa claro o que fazer (X14e morto).
 
 mutations:
   resumo: >-
-    67 execuções (mutantes.txt): 48 mortas e 19 vivas. X1 a X14 (17 com X14a a X14d): 17/17 mortas, onde a story
-    indica (X8 por E6, X12 por F20 com um recorte de run: por recuo escrito pelo @qa, X13 por 34 testes). Das M do
-    @dev, 16 refeitas por script próprio (M3, M4, M5, M6, M7, M8, M9, M10, M11, M15, M17, M18, M19, M20, M21, M22): 15
-    mortas, e a M18 vive na suíte (ver m18). 32 próprias do @qa, mais Q29A na camada A: 18 mortas e 15 vivas,
-    explicadas abaixo. Restauro conferido por diff no fim (teste e .github iguais ao worktree).
-  m18: >-
-    M18 (o AC3 lê só o primeiro workflow, ci.yml) vive em memória (122/122). Na camada A, com P2 no
-    deploy-edge-function.yml, M18 dá 122/122: o teste não vê (M18A). Sem o mutante, P2 no mesmo arquivo reprova o AC3
-    na linha 162 (121/122). Q28 (AC3 sem arquivo nenhum) e Q29 (só .yml) são da mesma classe. Q29 com extra.yaml na
-    cópia só morre pelo AC12, que fixa a lista exata dos 5 workflows; sem o mutante, o AC3 acusa extra.yaml:9. Julgamento:
-    basta. O AC3 é a única asserção sobre os arquivos reais. Matar M18 em memória pediria refatorar o workflowFiles
-    (lido por todos os testes do arquivo) para receber um diretório, fora do pedido. A lista de arquivos já é fixada
-    pelo AC12. É a mesma classe da INFO-RF17-03 (INFO-RF25-01). Nenhum teste em memória faltando.
+    54 execuções (mutantes.txt e mutantes-i15a.txt), das quais 6 são provas sem mutante na camada A (A-R1, A-R2, K8B,
+    I06B, e P2 e Q24 vêm de burlas.txt). Resultado:
+    - K1 a K7: 7/7 mortos.
+    - X1 a X14 com X14a a X14e: 18/18 mortos.
+    - M18: viva em memória; morre só na camada A (M18A: com P2 no deploy-edge-function.yml o AC3 não vê; sem o
+      mutante, reprova na linha 162).
+    - M26: equivalente, provado.
+    - K8: o @po declarou equivalente; não é (ver k8).
+    - Próprios I01 a I16 (16, mais I06A e I15A na camada A): 9 mortos e 7 vivos; 4 equivalentes, 3 lacunas
+      (TEST-RF25-06).
+    Restauro conferido no fim (teste e .github iguais ao worktree).
+  k8: >-
+    Equivalência DERRUBADA, mas sem buraco novo. Com a flag m, o "$" casa antes de \r, e "uses: <OK>" + CR + "
+    @v4" vira linha aceita (K8A: AC3 passa). A cabeça recusa (K8B). O PyYAML lê "…@<SHA> @v4", o mesmo valor do Q23b,
+    que a cabeça já aceita com \n. O efeito do K8 fica dentro da TEST-RF25-05. Falta a fonte que o mata (TEST-RF25-06).
+    A segunda chave atrás de CR (R3) morre com e sem a flag, como o @po disse.
+  m26: >-
+    EQUIVALENTE, provado. Dividir por \r?\n só remove o CR imediatamente antes do LF, e o YAML trata CRLF como uma
+    quebra. M26A: com o ci.yml inteiro em CRLF, o AC3 passa (outros testes de regex falham), e os 27 uses lidos pelos
+    analisadores são os fixados. M26B: "uses: <OK>" CRLF "@v4" é aceito, o que equivale ao Q23b com LF, já aceito na
+    cabeça. O mutante só aceita a versão CRLF do que a cabeça aceita com LF.
   proprias:
-    - { id: Q01, mutacao: 'SHA {40} → {40,}', resultado: 'VIVA', julgamento: 'lacuna: nenhuma fonte com 41 hex ou mais. Ref de 41 hex não é SHA-1 de commit, só tag ou branch, ou seja, móvel (TEST-RF25-03)' }
-    - { id: Q02, mutacao: 'SHA {20,40}', resultado: 'MORTA (D5)' }
-    - { id: Q03, mutacao: 'depois do SHA, (?:\s.*)?', resultado: 'MORTA (E7)' }
-    - { id: Q04, mutacao: 'dono [^/]+', resultado: 'MORTA (E2, A6b)' }
-    - { id: Q05, mutacao: 'caminho [^@]+', resultado: 'VIVA', julgamento: 'lacuna menor: aceitaria "uses: actions/download-artifact #@<SHA>", que os analisadores leem como "actions/download-artifact" sem ref (TEST-RF25-03)' }
-    - { id: Q06, mutacao: 'caminho sem /', resultado: 'MORTA (J2, D4)' }
-    - { id: Q07, mutacao: 'flag m na forma', resultado: 'VIVA', julgamento: 'lacuna: com m, "$" casa antes de \r, e a linha "uses: <OK>\r- uses : …@v4" passaria. Nenhuma fonte com CR (TEST-RF25-02)' }
-    - { id: Q08, mutacao: 'flag iu na palavra', resultado: 'VIVA', julgamento: 'equivalente mais estrito (com u+i, s casa ſ); nada nos workflows' }
-    - { id: Q09, mutacao: 'includes("uses") com caixa', resultado: 'MORTA (F15, W1)' }
-    - { id: Q10, mutacao: 'includes em minúsculas', resultado: 'MORTA (W1)' }
-    - { id: Q11, mutacao: '\buses sem \b no fim', resultado: 'VIVA', julgamento: 'equivalente mais estrito (reprova "usesX"); 0 nos workflows' }
-    - { id: Q12, mutacao: 'uses\b sem \b no começo', resultado: 'MORTA (W1)' }
-    - { id: Q13, mutacao: 'comentário só com espaço ASCII (^ *#)', resultado: 'VIVA', julgamento: 'equivalente mais estrito (comentário depois de tab ou NBSP passa a ser lido)' }
-    - { id: Q14, mutacao: 'trimStart().startsWith("#")', resultado: 'VIVA', julgamento: 'equivalente exato: trim do JS e \s cobrem o mesmo conjunto' }
-    - { id: Q15, mutacao: 'trim antes da forma', resultado: 'VIVA', julgamento: 'equivalente em segurança: tolera espaço, CR ou NBSP nas pontas; o valor continua fixado' }
-    - { id: Q16, mutacao: '|| da forma vira &&', resultado: 'MORTA (49; o deepEqual do AC5 com ~670 problemas levou mais de 10 min e foi interrompido depois que o TAP já tinha registrado as falhas)' }
-    - { id: Q17, mutacao: 'forma negada', resultado: 'MORTA (54)' }
-    - { id: Q18, mutacao: 'só o primeiro problema por arquivo', resultado: 'VIVA', julgamento: 'equivalente no veredito (continua falhando); só encurta a mensagem' }
-    - { id: Q19, mutacao: 'reprova só se todas as linhas com a palavra forem ruins (some/every)', resultado: 'MORTA (AC6)' }
-    - { id: Q20, mutacao: 'piso de 1 linha reconhecida por arquivo', resultado: 'MORTA (AC3 real: supabase-keep-alive.yml tem 0)' }
-    - { id: Q21, mutacao: 'mensagem sem .github/workflows/', resultado: 'MORTA (AC6)' }
-    - { id: Q22, mutacao: 'mensagem sem o conserto', resultado: 'MORTA (AC6)' }
-    - { id: Q23, mutacao: '(?:- )? → (?:- )*', resultado: 'VIVA', julgamento: 'equivalente em segurança ("- - uses:" com SHA); a forma única da D5 não prende isso (INFO)' }
-    - { id: Q24, mutacao: '^ * → ^\s*', resultado: 'VIVA', julgamento: 'equivalente em segurança (tab dá YAML inválido; NBSP vira outra chave)' }
-    - { id: Q25, mutacao: 'uses:[ \t]', resultado: 'VIVA', julgamento: 'equivalente em segurança (tab depois dos dois-pontos: YAML inválido, F9)' }
-    - { id: Q26, mutacao: 'split por \r?\n', resultado: 'VIVA', julgamento: 'equivalente em segurança: aceita CRLF, com o valor fixado' }
-    - { id: Q27, mutacao: 'split por toda quebra YAML 1.1 (\r, U+0085, U+2028, U+2029)', resultado: 'VIVA', julgamento: 'mais estrito; é metade do conserto da TEST-RF25-02' }
-    - { id: Q28, mutacao: 'AC3 sem arquivo nenhum', resultado: 'VIVA', julgamento: 'classe M18 (INFO-RF25-01); a camada A mata' }
-    - { id: Q29, mutacao: 'AC3 só .yml', resultado: 'VIVA; Q29A (extra.yaml na cópia) MORTA só pelo AC12', julgamento: 'classe M18' }
-    - { id: Q30, mutacao: 'ignora a linha se tiver @ e 40 hex em qualquer posição', resultado: 'MORTA (17)' }
-    - { id: Q31, mutacao: 'aceita valor entre aspas na forma', resultado: 'VIVA', julgamento: 'lacuna da D5 (forma única): nenhuma fonte com "uses: \"<OK>\"" (o F6 usa @v4). O valor continua fixado (TEST-RF25-03)' }
-    - { id: Q32, mutacao: 'não pula comentário nenhum (endurecimento)', resultado: 'MORTA só pelo controle F23', julgamento: 'é o conserto da TEST-RF25-01 levado ao limite' }
-
-adversarial:
-  conserto_medido: >-
-    Na cópia (conserto.txt): pular o comentário de linha inteira só quando ele NÃO contém a palavra uses
-    (`(/^\s*#/.test(text) && !/\buses\b/i.test(text)) || …`). Q17 e Q11 passam a reprovar no AC3. Sem burla, o arquivo
-    dá 121/122 e só cai o controle F23 (comentário "# - uses: …@v4", hoje aceito pela D2). Os 5 workflows reais passam
-    (0 comentários com a palavra uses). Fecha também Q11c e Q11d (a linha inteira contém a palavra) e toda variante de
-    Q17 que esconde a chave uses numa linha que começa com "#".
-
-deviations_of_dev:
-  sete_fontes: 'Aceito (red_green.fontes_x_story). Só acrescentam asserções; nenhuma fonte da story foi mudada.'
-  esqueleto_texto_inteiro: 'Aceito. O esqueleto do vermelho aplica a regex ao texto inteiro, como o AC22 antigo, e F5 se comporta como hoje (confere com a coluna "hoje").'
-  ac5_teste_proprio: 'Aceito. O ci.yml real sem acréscimo tem teste próprio (deepEqual []), além do AC3.'
-  observacao_escalar: 'Refeita (Q23, Q23b). Ver INFO-RF25-03.'
+    - { id: I01, mutacao: 'contagem com regex sem g', resultado: 'MORTO (R1, R2, E9, E9b)' }
+    - { id: I02, mutacao: 'contagem só antes do primeiro #', resultado: 'MORTO (R1, R2, E9, E9b)' }
+    - { id: I03, mutacao: 'contagem só antes do primeiro @', resultado: 'MORTO (R1, R2, E9, E9b)' }
+    - { id: I04, mutacao: 'contagem em que o hífen não separa a palavra', resultado: 'VIVO', julgamento: 'equivalente em segurança: só muda o falso positivo de "uses-x" (N01, N07); "uses-…" nunca é a chave uses' }
+    - { id: I05, mutacao: 'contagem sem \b no começo', resultado: 'MORTO (C3)' }
+    - { id: I06, mutacao: 'pula comentário só na coluna 0', resultado: 'VIVO; I06A (Q17 em fluxo na coluna 0) passa com o mutante e reprova sem ele (I06B); os dois analisadores (PyYAML) leem uses = …@v4', julgamento: 'lacuna de fonte (TEST-RF25-06)' }
+    - { id: I07, mutacao: 'contagem <= 1', resultado: 'VIVO', julgamento: 'equivalente exato: depois da detecção a contagem é >= 1 (mesmo padrão)' }
+    - { id: I08, mutacao: 'só a contagem, sem a forma', resultado: 'MORTO (55)' }
+    - { id: I09, mutacao: 'detecção pela regex global (lastIndex preso)', resultado: 'VIVO', julgamento: 'equivalente no veredito: o lastIndex só fica preso depois de uma linha que já é problema (match() com g zera o lastIndex nas linhas reconhecidas); pode omitir linhas da mensagem, não muda passa ou reprova' }
+    - { id: I10, mutacao: 'contagem só reprova se o comentário tiver aspas', resultado: 'MORTO (41)' }
+    - { id: I11, mutacao: 'aceita a palavra no comentário de versão (# v<dígito>)', resultado: 'MORTO (E9, E9b)' }
+    - { id: I12, mutacao: 'trim antes da forma', resultado: 'VIVO', julgamento: 'equivalente em segurança: tolera espaço ou CR nas pontas; o CR no meio continua reprovando (R3, N14)' }
+    - { id: I13, mutacao: 'contagem por substring', resultado: 'MORTO (C3)' }
+    - { id: I14, mutacao: 'forma antes da detecção, sem contagem', resultado: 'MORTO (R1, R2, E9, E9b)' }
+    - { id: I15, mutacao: 'contagem === 1 vira !== 2', resultado: 'VIVO; I15A (R1 com três ocorrências: segunda chave uses mais "env: { A: uses }") passa com o mutante; sem ele, reprova (N17); os dois analisadores leem uses = …@v4', julgamento: 'lacuna de fonte (TEST-RF25-06)' }
+    - { id: I16, mutacao: 'mensagem sem "nessa linha a palavra uses aparece uma vez só"', resultado: 'VIVO', julgamento: 'lacuna menor: o AC6 confere "nem comentário" para F23, mas não a frase que explica R1 e E9 (TEST-RF25-06)' }
 
 gates_run_by_qa:
-  lint: 'npm run lint (raiz do worktree, 9d055c9): exit 0 (lint.log).'
-  typecheck: 'npm run typecheck: exit 0 (tc.log).'
+  lint: 'npm run lint (raiz do worktree, 7603cad): exit 0 (iter2/lint.log).'
+  typecheck: 'npm run typecheck: exit 0 (iter2/tc.log).'
   test: >-
-    npm test: exit 0; tests 1341, pass 1341, fail 0, skipped 0, todo 0. src/lib/** linhas 94.11% (piso 93), branches
-    93.36% (92), funções 94.13% (92); src/app/api/** linhas 92.10% (91), branches 86.83% (84), funções 95.12% (94);
-    "Piso de cobertura: OK." (test.log). O arquivo de guardrails não conta para a cobertura (cabeçalho :1-2).
-  check_migrations: 'npm run check:migrations: exit 0, "Migration integrity PASS: 45 active file(s)" (mig.log).'
-  git_status_final: 'Vazio antes do commit do gate; nenhum workflow nem teste do worktree alterado. Todas as mutações e injeções ficaram na cópia, conferida igual ao worktree no fim.'
+    npm test: exit 0; tests 1357, pass 1357, fail 0, skipped 0, todo 0 (1341 + 16). src/lib/** linhas 94.11% (piso
+    93), branches 93.36% (92), funções 94.13% (92); src/app/api/** linhas 92.10% (91), branches 86.83% (84), funções
+    95.12% (94); "Piso de cobertura: OK." (iter2/test.log).
+  check_migrations: 'npm run check:migrations: exit 0, "Migration integrity PASS: 45 active file(s)" (iter2/mig.log).'
+  git_status_final: 'Vazio antes do commit do gate; tudo em cópia, conferida igual ao worktree no fim.'
 
 ac_trace:
-  AC1: 'ATENDIDO. Vermelho de ca12816 refeito (115, 28 falhas) e vermelho da cabeça com o esqueleto (122, 29 falhas = 25 fontes "passa" e 4 do AC6). Falham todas as fontes listadas no AC1.'
-  AC2: 'ATENDIDO. usesProblems é função pura de texto, sem import novo (sem-import 3/3). A regra é exatamente a do AC2: /^\s*#/ fora, /\buses\b/i, a forma literal do AC2, linha contada a partir de 1. Sem barra invertida, exceção, fluxo nem aspas; SHA minúsculo. A regra decidida tem o buraco da TEST-RF25-01, que é do desenho (o pulo textual de comentário), não da implementação.'
-  AC3: 'ATENDIDO. Teste com o nome do AC3 sobre todo workflowFiles (.yml e .yaml); 5 workflows reais sem edição, 0 problemas; sem contagem fixa; camada A: P2 no deploy-edge-function.yml reprova na linha 162; extra.yaml reprova. git diff sem .github/.'
-  AC4: 'ATENDIDO. 33 fontes B da story mais 6 de reforço reprovam, só nas linhas da fonte (X13 morta por 34 testes). Camada A: P1 e A1 no ci.yml reprovam com a mensagem do AC6.'
-  AC5: 'ATENDIDO. 6 controles da story mais W1 passam; ci.yml real sem acréscimo com [] (Q16 e Q17 mortas).'
-  AC6: 'ATENDIDO. Uma asserção; a mensagem traz o arquivo, a linha N+1, a linha aparada, "Conserto: escreva" e "abra uma story que crie a exceção", sem actions/checkout@; A1 aparado (X14a a X14d, M15, M17, Q19, Q21, Q22 mortas). Conferido também na camada A (burlas.txt: "msg AC6 ok" em todas as reprovadas).'
-  AC7: 'ATENDIDO. F20 e F22 reprovam; X12 (recorte de run:) e M7 mortas.'
-  AC8: 'ATENDIDO. AC22 antigo idêntico byte a byte; 68 nomes antigos presentes e verdes; 68→122, 35→39, 128→144 (130→147), sem skip, todo nem only; nenhum workflow editado.'
-  AC9: 'ATENDIDO COM RESSALVA (DOC-RF25-01). (vii) reescrito e (viii) novo com o conteúdo pedido. A frase que o AC9 manda escrever ("só a chave escrita com escape em aspas duplas escapa") é falsa por execução: Q17 (linha que parece comentário) e Q11 (CR isolado) também escapam, e o (viii) não as declara.'
-  AC10: 'ATENDIDO. Arquivo 122/122, sem-import 3/3, lint 0, typecheck 0, npm test 1341/1341, "Piso de cobertura: OK.".'
-  AC11: 'ATENDIDO. Diff: teste e story, mais este gate.'
-  AC12: 'PENDENTE (orquestrador e @devops): CI do PR, fecho no gate da REL-FIX-016 e no plano (COND-RF25-01; textos em closure_proposals).'
+  AC1: 'ATENDIDO (iteração 1, refeito então: 115/28 em ca12816).'
+  AC2: 'ATENDIDO. Nenhuma linha pulada; a linha é problema se tiver a palavra e não casar a forma, ou se casar e tiver a palavra mais de uma vez. K1 a K4, I01 a I03, I08, I10, I11 e I14 mortos.'
+  AC3: 'ATENDIDO. 5 workflows reais sem edição, 0 problemas (82 comentários sem a palavra); camada A: P2 reprova na linha 162; extra.yaml reprova.'
+  AC4: 'ATENDIDO. 44 fontes B reprovam só nas linhas da fonte (X13 morto por 46), inclusive Q17, Q17b, Q11, Q11c, Q11d e R1 a R6; R1 e R2 também em cópia.'
+  AC5: 'ATENDIDO. C1, C1b, J2, D4, W1, C2 e C3 passam; ci.yml real sem acréscimo com [].'
+  AC6: 'ATENDIDO. Texto do USES_FIX igual ao da decisão do @po; testes com P1, P2, P3, A1, F23 (comentário acusado, "nem comentário") e R1 (segunda linha). X14a a X14e mortos; I16 vivo (TEST-RF25-06).'
+  AC7: 'ATENDIDO. F20, F22, F23, E9 e E9b reprovam (FP fixado); X12 e M7 mortos.'
+  AC8: 'ATENDIDO. AC22 antigo idêntico; contagens só crescem; mudança de grupo de F23 e E9 sem perder asserção; nenhum workflow editado.'
+  AC9: 'ATENDIDO. (vii) e (viii) conferem por execução no que dizem (DOC-RF25-01 fechado). Faltam dois limites que não são de chave (TEST-RF25-04 e TEST-RF25-05), propostos para a B-70.'
+  AC10: 'ATENDIDO. Arquivo 138/138, sem-import 3/3, lint, typecheck, npm test 1357/1357, piso OK.'
+  AC11: 'ATENDIDO. Diff: teste, story e este gate.'
+  AC12: 'PENDENTE (orquestrador e @devops): CI do PR e fecho (COND-RF25-01; closure_proposals).'
+  AC13: 'ATENDIDO. Vermelho refeito (6e60692: 11 falhas; cabeça com a regra antiga: 12); K1 a K7 mortos; X1 a X14 refeitos e mortos.'
 
 issues:
   - id: TEST-RF25-01
     severity: medium
     category: tests
-    owner: '@po (decisão D2), depois @dev'
+    owner: '@dev'
     blocking: false
-    status: open
-    description: >-
-      O detector pula, por texto, toda linha que começa com espaço e "#" (AC2 (a), /^\s*#/), mas para o YAML essa linha
-      pode ser continuação de escalar entre aspas em fluxo. Q17: `      - { name: "Extra` e, na linha seguinte,
-      `          # ", uses: actions/download-artifact@v4 }`. O yaml 2.9.0 e o PyYAML 6.0.3 leem um passo com
-      `uses = actions/download-artifact@v4`, sem SHA e com a chave escrita por extenso, sem escape. A cabeça dá 122/122;
-      também passam aspas simples (Q17b) e upload sem SHA num job novo (Q17c). No e2e-public, um segundo
-      actions/upload-artifact escondido assim passa o AC22 e o contador da REL-FIX-016 (Q32, Q33: 122/122), a mesma
-      consequência das burlas A1 a A12 do TEST-RF16-01. Para quem revisa o PR, a linha parece comentário. Não é
-      regressão: o AC22 antigo também deixa passar. Exige intenção. Se o GitHub Actions aceita: não conferido. É YAML
-      válido nos dois analisadores (1.1 e 1.2).
-    recommendation: >-
-      Conserto de uma linha, medido na cópia: o comentário de linha inteira só é pulado se não contiver a palavra uses.
-      Fecha Q17 e a TEST-RF25-02; os workflows reais passam (0 comentários com uses). O custo é passar F23 de controle
-      para falso positivo fixado, e isso muda a D2 do @po (COND-RF25-02). Duas saídas: (a) o @po decide e o @dev
-      aplica nesta story antes do merge (F23 vira FP; fontes Q17 e Q11 no grupo B; (vii) e (viii) corrigidos), cerca
-      de 0,05 d (palpite); (b) mesclar como está e levar para a B-70 ampliada (closure_proposals.b_70), sem depender da
-      B-52. O @qa prefere (a), porque o título da story promete falha fechada em toda grafia da chave legível.
+    status: resolved
+    resolucao: 'Iteração 2 (c0f8827): nenhuma linha pulada. Q17, Q17b, Q17c, Q32 e Q33 reprovam; Q17 e Q17b são fontes; K1 e K2 mortos.'
   - id: TEST-RF25-02
     severity: low
     category: tests
     owner: '@dev'
     blocking: false
+    status: resolved
+    resolucao: 'Q11, Q11c e Q11d reprovam (a linha inteira é lida e contém a palavra fora da forma); são fontes; R3 prende a segunda chave atrás de CR.'
+  - id: TEST-RF25-03
+    severity: low
+    category: tests
+    owner: '@dev'
+    blocking: false
+    status: resolved
+    resolucao: 'R4, R5 e R6 matam K5, K6 e K7.'
+  - id: DOC-RF25-01
+    severity: low
+    category: documentation
+    owner: '@dev'
+    blocking: false
+    status: resolved
+    resolucao: 'A frase do (vii) e a lista do (viii) conferem por execução; os limites que faltam estão em TEST-RF25-04 e TEST-RF25-05.'
+  - id: TEST-RF25-04
+    severity: low
+    category: tests
+    owner: 'orquestrador (plano, B-70)'
+    blocking: false
     status: open
     description: >-
-      usesProblems divide só por \n. Comentário de linha inteira seguido de CR isolado (Q11), U+2028 (Q11c) ou U+0085
-      (Q11d) e de `      - uses : actions/download-artifact@v4` é uma linha só para o detector, que a pula. O PyYAML
-      (YAML 1.1) lê o passo sem SHA. O yaml 2.9.0 (YAML 1.2) não lê. O AC22 antigo pega a forma simples depois de CR
-      (Q11b), mas não P1. Qual analisador o Actions usa e como ele trata CR, LS e NEL: não conferido. A M Q07 (flag m na
-      forma) também vive porque nenhuma fonte tem CR.
-    recommendation: 'Mesmo conserto da TEST-RF25-01, ou dividir por /\r\n|[\n\r\u0085  ]/ (Q27). Fonte nova no grupo B com CR depois de comentário.'
-  - id: TEST-RF25-03
+      Uma ação legítima e fixada por SHA cujo dono, repositório ou caminho tem uses como palavra separada por hífen,
+      ponto ou barra (N01 octo/uses-x@<SHA>, N02 octo/x.uses@<SHA>, N03 octo/repo/uses@<SHA>) reprova, porque a linha
+      fica com a palavra duas vezes. O falso positivo não está declarado no (viii). A mensagem manda "troque por outra
+      palavra", o que não serve para nome de terceiro, e a frase da exceção só cita ./, docker:// e reutilizável local.
+      Falha alto, e hoje não há nenhuma ação assim. Com sublinhado ou dígito colado (N04, N05) a palavra não conta,
+      e a ação passa.
+    recommendation: >-
+      Na B-70: contar a palavra só fora do valor (o valor da forma, [A-Za-z0-9_./-]+, não tem espaço, aspas nem
+      dois-pontos, então não esconde chave), ou declarar o falso positivo no (viii) e na mensagem ("ação cujo nome
+      contém uses: abra uma story que crie a exceção"). Acrescentar a fonte N01 no grupo que a decisão escolher.
+  - id: TEST-RF25-05
+    severity: low
+    category: tests
+    owner: 'orquestrador (plano, B-70)'
+    blocking: false
+    status: open
+    description: >-
+      Promovido da INFO-RF25-03 (1), que era a observação do @dev. Uma linha reconhecida seguida de continuação sem a
+      palavra passa, e os dois analisadores leem o valor de uses com o texto da continuação: Q23 "…@<SHA> x" e Q23b
+      "…@<SHA> @v4" em bloco (linha mais recuada), N11 "…@<SHA> @v4" em fluxo (mesma coluna), N13. O SHA fixado
+      continua logo depois do primeiro "@"; como o Actions separa ação e ref nesse valor não foi conferido. É o único
+      jeito que sobrou de mudar o valor de uses com texto legível, e não está declarado no (viii). O K8 cai nesta
+      classe.
+    recommendation: >-
+      Na B-70: reprovar a linha não vazia logo depois de uma linha reconhecida quando ela continuar o escalar. Em bloco,
+      recuo maior que a coluna da chave; em fluxo, qualquer linha antes de "," ou "}". Ou, no mínimo, declarar o limite
+      no (viii). Fontes Q23b e N11.
+  - id: TEST-RF25-06
     severity: low
     category: tests
     owner: '@dev'
     blocking: false
     status: open
     description: >-
-      Mutantes vivos que mostram decisões sem fonte que as prenda. Q01 ({40,}): nenhuma fonte com 41 hex ou mais, e um
-      ref assim só pode ser tag ou branch, ou seja, móvel. Q31 (valor entre aspas com SHA aceito): a D5 recusa, mas o F6
-      só testa @v4. Q05 (caminho [^@]+): aceitaria `uses: actions/download-artifact #@<SHA>`, lido como ação sem ref.
-      Hoje o detector recusa as três; a lacuna é a de um mutante futuro passar.
-    recommendation: 'Três fontes B: `uses: ${OK}0` (41 hex), `uses: "${OK}"` e `uses: actions/download-artifact #@${SHA}`. Cabe na B-70 ou na saída (a) da TEST-RF25-01.'
-  - id: DOC-RF25-01
-    severity: low
-    category: documentation
-    owner: '@dev'
-    blocking: false
-    status: open
-    description: >-
-      O item (vii) reescrito diz que "só a chave escrita com escape em aspas duplas escapa (limite (viii))", e o (viii)
-      lista como "NÃO é lido" só o escape, a tag e o alias. Por execução, isso é falso: Q17 (TEST-RF25-01) e Q11
-      (TEST-RF25-02) escapam com a chave legível. O texto vem do AC9, então o @dev cumpriu o pedido; a afirmação é que
-      não confere.
-    recommendation: 'Junto com a TEST-RF25-01: se a saída for (b), declarar Q17 e o CR no (viii) já na B-70; se for (a), o texto atual passa a valer.'
+      Mutantes vivos da regra nova que nenhuma fonte prende. Hoje a cabeça recusa os três casos (N16, N17, N18); a
+      lacuna é um mutante futuro passar.
+      - I06 (pular comentário só na coluna 0) aceita Q17 em fluxo na coluna 0, que o PyYAML lê como uses = …@v4 (N18).
+      - I15 (contagem !== 2) aceita R1 com três ocorrências da palavra, que os dois analisadores leem como uses = …@v4 (N17).
+      - K8 (flag m) aceita "uses: <OK>" + CR + continuação (N16).
+      - I16: o AC6 não confere a frase "nessa linha a palavra uses aparece uma vez só".
+    recommendation: 'Na B-70: fontes B N16, N17 e N18 e a frase no teste do AC6 de R1.'
   - id: INFO-RF25-01
     severity: info
     category: tests
     owner: '@qa'
     blocking: false
     status: accepted
-    description: 'M18, Q28 e Q29 (o AC3 lê menos arquivos) vivem em memória e morrem só na camada A (M18A com P2 no deploy-edge-function.yml: o teste não vê; sem o mutante, reprova na linha 162). A lista de workflows é fixada pelo AC12. Mesma classe da INFO-RF17-03.'
-    recommendation: 'Nenhuma ação (mutations.m18).'
+    description: 'M18 (e Q28/Q29 da iteração 1) morre só na camada A; a lista de workflows é fixada pelo AC12. Mesma classe da INFO-RF17-03.'
   - id: INFO-RF25-02
     severity: info
     category: tests
     owner: 'orquestrador (plano)'
     blocking: false
     status: accepted
-    description: >-
-      O laço lê .github/workflows/*.yml e *.yaml do primeiro nível, que é o que a documentação descreve. Não lê
-      subpasta (Q25), extensão em caixa alta (Q26) nem action.yml de ação local (Q27). A forma aceita
-      `./.github/actions/x@<SHA>` porque "." está na classe do dono, como o :89 de hoje, e a action.yml composta pode
-      chamar ação sem SHA. A documentação não diz se o Actions lê subpasta ou .YML nem o que faz com ./caminho@ref.
-      Hoje não existe .github/actions/, e o AC12 já recusa qualquer arquivo novo no primeiro nível.
-    recommendation: 'Nenhuma ação agora. Se um dia houver ação local, a story da exceção (D4) deve ler também .github/actions/**/action.y*ml e recusar ./…@ref.'
+    description: 'Sem mudança: subpasta (Q25), .YML (Q26) e ./.github/actions/x@<SHA> com action.yml composta (Q27) não são lidos; o que o Actions faz com eles não foi conferido; hoje não existem.'
   - id: INFO-RF25-03
     severity: info
     category: tests
-    owner: 'orquestrador (plano)'
+    owner: '@qa'
     blocking: false
     status: accepted
-    description: >-
-      (1) O achado do @dev, refeito: linha reconhecida seguida de linha mais recuada (Q23 "x", Q23b "@v4") passa, e os
-      dois analisadores leem `uses = "…@<SHA> x"` ou `"…@<SHA> @v4"`. O prefixo fixado continua no valor; como o Actions
-      separa ref e ação nesse caso não foi conferido. (2) Com uma burla no ci.yml, cerca de 50 testes falham (o AC3 e o
-      autoteste em memória, que parte do ci.yml real): falha alta, mas ruidosa, e o @dev a declarou.
-    recommendation: '(1) Candidata à B-70: reprovar linha não vazia, fora de comentário, mais recuada que a chave de uma linha uses reconhecida e logo depois dela. (2) Nenhuma ação.'
+    description: 'Item (1) virou TEST-RF25-05. Item (2): com uma burla no ci.yml cerca de 64 testes falham (AC3 e o autoteste em memória, que parte do ci.yml real); falha alta e ruidosa, declarada pelo @dev.'
+  - id: INFO-RF25-04
+    severity: info
+    category: documentation
+    owner: '@po'
+    blocking: false
+    status: open
+    description: 'Na story (linhas 408 e 415 em 7603cad), a frase sobre escapes e a fonte Q11c da seção "Decisão do @po … (iteração 2)" traz o U+2028 literal, embora o texto diga "escapes do TypeScript". Em vários visualizadores a linha aparece quebrada (`# nota` e o resto na linha de baixo). O teste usa o escape \u2028 e está certo.'
+    recommendation: 'Trocar o caractere literal pelo texto \u2028 na próxima edição da story; sem efeito no teste.'
 
 conditions:
   - id: COND-RF25-01
     texto: >-
       CI do PR verde na cabeça mesclada, na primeira tentativa, nos 9 checks obrigatórios (REQUIRED_CHECKS), com
-      "Piso de cobertura: OK." no Quality Gates e ci-workflows.test.ts verde dentro do npm test. A conferência é do
-      @devops. Se algum job falhar ou precisar de nova tentativa, o merge espera e o @qa reavalia.
+      "Piso de cobertura: OK." no Quality Gates e ci-workflows.test.ts verde (138 testes) dentro do npm test (1357).
+      A conferência é do @devops. Se algum job falhar ou precisar de nova tentativa, o merge espera e o @qa reavalia.
+    status: open
   - id: COND-RF25-02
-    texto: >-
-      Antes do merge, o @po registra na story a decisão sobre a TEST-RF25-01: saída (a), conserto nesta story, com
-      reabertura do gate pelo @qa (iteração 2); ou saída (b), mesclar como está, com a linha B-70 ampliada de
-      closure_proposals.b_70 no plano, no mesmo PR.
+    texto: 'Decisão escrita do @po sobre a TEST-RF25-01 antes do merge.'
+    status: met
+    cumprimento: 'f572c4b: saída (a); implementada em 6e60692, c0f8827, 818c71a e 7603cad e reconferida nesta iteração.'
 
 seven_checks:
-  1_requisitos: 'OK com ressalva. AC1 a AC11 com evidência própria (ac_trace); AC9 com a DOC-RF25-01; AC12 pendente (COND-RF25-01). Critério da B-51 cumprido por execução: P1, P2, P3 e A1, A2, A3, A5, A6 (A12 = A1) reprovam com arquivo, linha e conserto; forma com SHA aceita.'
-  2_padroes: 'OK. Função pura de texto, só node:*, sem-import 3/3; AC22 antigo intacto (D6); formato do problema e mensagem do AC6.'
-  3_testes: 'CONCERNS. Vermelho e verde refeitos; fontes iguais às da story; X1 a X14 e 15 M mortas; 19 vivas explicadas. Duas burlas novas da regra decidida (TEST-RF25-01 medium, TEST-RF25-02 low) e três fontes faltando (TEST-RF25-03).'
-  4_regressoes: 'OK. npm test 1341/1341; 68 testes antigos com o mesmo nome e verdes; workflows sem diff; nenhuma burla nova em relação a 1c67568 (tudo o que passa hoje também passava no AC22 antigo).'
-  5_desempenho: 'OK. Arquivo 122 testes em poucos segundos. Só um mutante patológico (Q16, ~670 problemas no deepEqual) ficou lento; não se aplica ao código real.'
-  6_seguranca: 'CONCERNS. É guardrail de cadeia de suprimentos num repositório público. Fecha as burlas pedidas, mas a falha fechada tem a porta da TEST-RF25-01: chave legível, sem SHA, numa linha que parece comentário. Mutações e injeções ficaram em cópia, restauradas; sem segredo nem PII nas evidências.'
-  7_documentacao: 'CONCERNS leve. Story com Dev Agent Record, File List e Change Log, com números que batem; o item (vii) e o (viii) afirmam um limite que não confere (DOC-RF25-01).'
+  1_requisitos: 'OK. AC1 a AC11 e AC13 com evidência própria; AC12 pendente (COND-RF25-01). Critério da B-51 cumprido por execução.'
+  2_padroes: 'OK. Função pura, só node:*, sem-import 3/3; AC22 antigo intacto; mensagem única.'
+  3_testes: 'OK. Vermelho e verde refeitos; K1 a K7 e X1 a X14 mortos; equivalências de M26 provada e de K8 derrubada sem buraco novo; lacunas de fonte low (TEST-RF25-06).'
+  4_regressoes: 'OK. npm test 1357/1357; os 5 workflows sem diff; F23 e E9 mudaram de grupo por decisão escrita.'
+  5_desempenho: 'OK. 138 testes em poucos segundos.'
+  6_seguranca: 'OK. Nenhuma chave uses legível passou na bateria. Restos: escape (declarado, B-70), continuação do valor (TEST-RF25-05, low). Tudo em cópia; sem segredo nem PII nas evidências.'
+  7_documentacao: 'OK com nota. (vii) e (viii) conferem no que dizem; dois limites a declarar (TEST-RF25-04 e TEST-RF25-05); INFO-RF25-04 na story.'
 
 closure_proposals:
   nota: >-
     Textos para o orquestrador. O @qa NÃO editou o plano nem o gate da REL-FIX-016. Linhas de plano com 6 colunas
-    (id, descrição, responsáveis, dependência, estimativa, critério). Trocar <pr>, <sha> e <run> depois do merge.
+    (id, descrição, responsáveis, dependência, estimativa, critério) e 7 barras. Trocar <pr>, <sha> e <run> depois do
+    merge.
   b_51_implementada: >-
-    | B-51 | **Implementada em 2026-12-07, aguardando CI do PR e merge** (story `REL-FIX-025`, GO 8/10 do `@po`; gate do `@qa` CONCERNS em `docs/qa/gates/REL-FIX-025-guardrail-ac22-falha-fechado-em-toda-grafia-da-chave-uses.yml`, com TEST-RF25-01 medium e decisão do `@po` antes do merge, COND-RF25-02). Guardrail `AC22` (todo `uses:` fixado por SHA de 40 caracteres, `web/tests/unit/guardrails/ci-workflows.test.ts:85-92`) só lia a chave escrita exatamente `uses:` (regex `/^\s*(?:-\s+)?uses:\s*(\S+)/gm`): um passo `- uses : <ação>@v4` (espaço antes dos dois-pontos), em fluxo `- { name: X, uses: <ação>@v4 }` ou com a chave entre aspas `- "uses": <ação>@v4` passava sem SHA (medido pelo `@po` na validação da `REL-FIX-016`, 2026-12-06, com `actions/download-artifact@v4`: as três formas 32/32 verdes; reconferido na validação da `REL-FIX-025`, 2026-12-07, em `1c67568`: 68/68; o controle `- uses: <ação>@v4` morre no `AC22`). Feito: o `AC22` falha fechado, como o contador da B-33: toda linha com a palavra `uses` (sem diferenciar caixa), fora de comentário de linha inteira e inclusive dentro de `run:`, tem de ser a forma única `uses: <dono>/<repo>[/<caminho>]@<SHA de 40> # <versão>` (em linha própria ou na linha do traço, sem aspas, sem espaço antes dos dois-pontos, fora de fluxo); qualquer outra grafia, mesmo com SHA, falha com mensagem que diz o arquivo, a linha e o conserto (`usesProblems`, teste novo ao lado do antigo, que ficou idêntico). Medido pelo `@qa` em cópia: P1, P2 (no `deploy-edge-function.yml`), P3, A1, A2, A3, A5 e A6 reprovam (A12 é A1 em outro job); os 5 workflows passam sem edição; X1 a X14 mortas; 68 → 122 testes no arquivo; `npm test` 1341/1341. Resíduos: chave com escape em aspas duplas (F16, E10b) e a linha que parece comentário mas continua escalar entre aspas em fluxo ou vem depois de CR isolado (TEST-RF25-01 e TEST-RF25-02 do gate), na B-70; âncora e alias na B-52. Aceitação das grafias pelo GitHub Actions não conferida. Só o arquivo de teste mudou | `@dev` `@qa` | B-33 (mesmo arquivo) | 0,1 d | As três formas medidas, sem SHA, falham no `AC22` com mensagem que diz o arquivo e o conserto; a forma `uses:` com SHA continua aceita; mutações anteriores do `AC22` continuam mortas; A1, A2, A3, A5, A6 e A12 do gate da `REL-FIX-016` falham no `AC22`; lint, typecheck e test verdes |
+    | B-51 | **Implementada em 2026-12-07, aguardando CI do PR e merge** (story `REL-FIX-025`, GO 8/10 do `@po`; gate do `@qa` CONCERNS na iteração 1 e PASS na iteração 2, `docs/qa/gates/REL-FIX-025-guardrail-ac22-falha-fechado-em-toda-grafia-da-chave-uses.yml`; decisão (a) do `@po` sobre o gate). Guardrail `AC22` (todo `uses:` fixado por SHA de 40 caracteres, `web/tests/unit/guardrails/ci-workflows.test.ts:85-92`) só lia a chave escrita exatamente `uses:` (regex `/^\s*(?:-\s+)?uses:\s*(\S+)/gm`): um passo `- uses : <ação>@v4` (espaço antes dos dois-pontos), em fluxo `- { name: X, uses: <ação>@v4 }` ou com a chave entre aspas `- "uses": <ação>@v4` passava sem SHA (medido pelo `@po` na validação da `REL-FIX-016`, 2026-12-06, com `actions/download-artifact@v4`: as três formas 32/32 verdes; reconferido na validação da `REL-FIX-025`, 2026-12-07, em `1c67568`: 68/68; o controle `- uses: <ação>@v4` morre no `AC22`). Feito: o `AC22` falha fechado, como o contador da B-33: toda linha com a palavra `uses` (sem diferenciar caixa), em toda linha, inclusive comentário de linha inteira e dentro de `run:`, tem de ser a forma única `uses: <dono>/<repo>[/<caminho>]@<SHA de 40> # <versão>` (em linha própria ou na linha do traço, sem aspas, sem espaço antes dos dois-pontos, fora de fluxo; na linha da forma única a palavra aparece uma vez só); qualquer outra grafia, mesmo com SHA, falha com mensagem que diz o arquivo, a linha e o conserto (`usesProblems`, teste novo ao lado do antigo, que ficou idêntico). Medido pelo `@qa` em cópia: P1, P2 (no `deploy-edge-function.yml`), P3, A1, A2, A3, A5 e A6 reprovam (A12 é A1 em outro job), e também a linha que parece comentário mas continua texto entre aspas (inclusive um segundo upload no `e2e-public`) e o passo escondido atrás de CR, U+2028 ou U+0085; os 5 workflows passam sem edição (82 comentários, nenhum com a palavra); K1 a K7 e X1 a X14 mortos; 68 → 138 testes no arquivo; `npm test` 1357/1357. Resíduos na B-70: chave com escape em aspas duplas (F16, E10b), continuação do valor depois de linha reconhecida, falso positivo de ação com `uses` no nome e três fontes de reforço (TEST-RF25-04 a 06); âncora e alias na B-52. Aceitação das grafias pelo GitHub Actions não conferida. Só o arquivo de teste mudou | `@dev` `@qa` | B-33 (mesmo arquivo) | 0,1 d | As três formas medidas, sem SHA, falham no `AC22` com mensagem que diz o arquivo e o conserto; a forma `uses:` com SHA continua aceita; mutações anteriores do `AC22` continuam mortas; A1, A2, A3, A5, A6 e A12 do gate da `REL-FIX-016` falham no `AC22`; lint, typecheck e test verdes |
   b_70: >-
-    | B-70 | Guardrail `AC22` depois da `REL-FIX-025` (B-51): três grafias ainda passam sem SHA. (1) A chave `uses` escrita com escape em aspas duplas não contém a palavra `uses`, por exemplo `"u\x73es": actions/download-artifact@v4` num passo (F16), `"uses"` ou `"\U00000075ses"`, ou a chave explícita `? "u\` com `ses"` na linha seguinte (E10b), também em fluxo de várias linhas ou repetida por alias ou merge key `<<`. (2) Linha que começa com `#` e que o detector pula como comentário, mas que para o YAML continua um escalar entre aspas em fluxo: `- { name: "Extra` e na linha seguinte `# ", uses: actions/download-artifact@v4 }`. O pacote `yaml` 2.9.0 e o PyYAML 6.0.3 leem `uses` sem SHA; no `e2e-public` esconde um segundo `actions/upload-artifact` também do contador da `REL-FIX-016` (TEST-RF25-01, medium, do gate da `REL-FIX-025`). (3) Comentário de linha inteira seguido de CR isolado, U+2028 ou U+0085 e de `- uses : <ação>@v4` (o detector divide só por `\n`; o PyYAML lê o passo, o `yaml` 2.9.0 não; TEST-RF25-02, low). Todas passam em 122/122 na cabeça da `REL-FIX-025` (medido pelo `@qa`, 2026-12-07, em cópia); nenhum workflow usa escape fora de `run:`, comentário com a palavra `uses` ou CR hoje (risco de regressão deliberada); aceitação pelo GitHub Actions não conferida. Conserto: (2) e (3) primeiro, sem depender da B-52: não pular comentário de linha inteira que contenha a palavra `uses` (o controle F23 passa a falso positivo fixado; medido: fecha (2) e (3), os workflows de hoje passam) e dividir as linhas também por `\r`, U+0085, U+2028 e U+2029; (1) depois da B-52: recusar barra invertida fora de comentário de linha inteira e de `run:`, reutilizando o recorte de `run:` criado pela B-52; o detector de `uses` continua sem pular `run:`. Fontes novas no autoteste: as de (1) a (3), mais SHA de 41 hex, valor entre aspas com SHA e `uses: <ação> #@<SHA>` (TEST-RF25-03); corrigir os itens (vii) e (viii) do comentário de limites (DOC-RF25-01). A falha diz o arquivo, a linha e o conserto. Só o arquivo de teste muda. Prioridade média para (2) e (3), baixa para (1) | `@sm` `@po` `@dev` `@qa` | B-51; B-52 só para a parte (1) | 0,15 d | F16, E10b, Q17 (e a variante no `e2e-public`) e o CR isolado depois de comentário falham com mensagem que diz o arquivo, a linha e o conserto; SHA de 41 hex, valor entre aspas e `#@<SHA>` reprovam; nenhum falso positivo nos workflows de hoje; os testes da `REL-FIX-025` seguem sem afrouxar (F23 muda de grupo por decisão escrita do `@po`); lint, typecheck e test verdes |
+    | B-70 | Guardrail `AC22` depois da `REL-FIX-025` (B-51), o que sobra. (1) A chave `uses` escrita com escape em aspas duplas não contém a palavra `uses` e passa sem SHA: `"u\x73es": actions/download-artifact@v4` num passo (F16), `"uses"`, `"\U00000075ses"`, a chave explícita `? "u\` com `ses"` na linha seguinte (E10b, também em fluxo), a segunda chave escapada escondida no comentário de uma linha que parece a forma única, ou repetida por alias ou merge `<<`; o pacote `yaml` 2.9.0 e o PyYAML 6.0.3 leem `uses` (medido pelo `@qa` no gate da `REL-FIX-025`, iteração 2, 138/138). (2) Linha reconhecida seguida de continuação sem a palavra (`uses: <ação>@<SHA>` e na linha seguinte, mais recuada ou em fluxo, `@v4`): os dois analisadores leem `<ação>@<SHA> @v4`; o SHA continua logo depois do primeiro `@`, mas o limite não está declarado (TEST-RF25-05, low). (3) Falso positivo não declarado: ação legítima com `uses` como palavra no nome (`octo/uses-x@<SHA>`, `x.uses`, `repo/uses`) reprova, e a mensagem manda trocar a palavra (TEST-RF25-04, low). (4) Três fontes que prendem mutantes vivos e a frase "uma vez só" no teste da mensagem (TEST-RF25-06, low). Nenhum workflow usa escape fora de `run:`, continuação depois de `uses:` nem ação com `uses` no nome hoje; aceitação pelo GitHub Actions não conferida. Conserto: (1) recusar barra invertida fora de `run:`, reutilizando o recorte de `run:` criado pela B-52, sem pular comentário de linha inteira que tenha barra invertida (TEST-RF25-01 da `REL-FIX-025`); (2) reprovar a linha que continua o escalar de uma linha reconhecida (bloco: recuo maior que a chave; fluxo: antes de `,` ou `}`), ou declarar no item (viii); (3) contar a palavra só fora do valor da forma, ou declarar o falso positivo no (viii) e na mensagem; (4) fontes N16, N17 e N18 do gate e a frase no AC6. O detector de `uses` continua sem pular nenhuma linha. A falha diz o arquivo, a linha e o conserto. Só o arquivo de teste muda. Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-51; B-52 só para a parte (1) | 0,15 d | F16, E10b e a continuação depois de linha reconhecida falham com mensagem que diz o arquivo, a linha e o conserto (ou o limite fica declarado no item (viii), por decisão escrita do `@po`); o falso positivo de ação com `uses` no nome é tratado ou declarado; N16, N17 e N18 reprovam; nenhum falso positivo nos workflows de hoje; os testes da `REL-FIX-025` seguem sem afrouxar; lint, typecheck e test verdes |
   nota_b_52: >-
-    Acrescentar à linha B-52: "Da `REL-FIX-025`: o recorte 'fora de comentário e de bloco `run:`' não pode ser
-    aplicado ao detector de `uses` (o F20 fixado no AC7 derruba essa troca). E o próprio recorte da B-52 não pode
-    pular linha que começa com `#` sem olhar o conteúdo: um alias `*extra` ou merge `<<: *extra` numa linha que parece
-    comentário mas continua escalar entre aspas em fluxo (`- { name: "Extra` / `# ", <<: *extra }`) é lido pelos dois
-    analisadores (medido pelo `@qa` em `qa-b51/b52/`); incluir essa fonte no autoteste da B-52."
+    Acrescentar ao fim da linha B-52 o texto que o @po deixou na story ("Lição da REL-FIX-025 …"), com este
+    complemento medido pelo @qa: "um alias ou merge numa linha que parece comentário mas continua texto entre aspas
+    em fluxo (`- { name: "Extra` / `# ", <<: *extra }`) é lido pelos dois analisadores (gate da REL-FIX-025,
+    iteração 1, qa-b51/b52/); a coluna 0 também vale num workflow escrito em fluxo (N18 da iteração 2); incluir
+    essas fontes no autoteste da B-52".
   closure_rel_fix_025:
     arquivo: 'docs/qa/gates/REL-FIX-016-guardrail-do-upload-do-rastro-conta-o-passo-nas-duas-formas-de-escrever.yml'
     item: 'issues[TEST-RF16-01] (colar no fim do gate, como bloco closure_rel_fix_025)'
     texto: >-
-      closure_rel_fix_025: Parte A1, A2, A3, A5, A6 e A12 do TEST-RF16-01 fechada pela REL-FIX-025 (item B-51, PR <pr>,
-      merge <sha>, CI do PR run <run>; gate docs/qa/gates/REL-FIX-025-guardrail-ac22-falha-fechado-em-toda-grafia-da-chave-uses.yml,
-      CONCERNS). O AC22 recusa toda linha com a palavra uses fora da forma única fixada por SHA. A1, A2, A3, A5 e A6
-      são fontes do autoteste e reprovam; A12 é A1 em outro job; A1 também reprova em cópia do ci.yml. Seguem abertos:
-      A9 (âncora e alias do passo inteiro, B-52); a chave uses com escape em aspas duplas (F16, E10b, B-70); e uma
-      variante nova achada no gate da REL-FIX-025 (TEST-RF25-01): um segundo actions/upload-artifact numa linha que
-      parece comentário mas continua escalar entre aspas em fluxo passa o AC22 e o contador do rastro no e2e-public
-      (122/122; B-70). Status sugerido do TEST-RF16-01: open, restando A9 (B-52) e as grafias da B-70.
+      closure_rel_fix_025: parte A1, A2, A3, A5, A6 e A12 do TEST-RF16-01 fechada pela REL-FIX-025 (item B-51, PR
+      <pr>, merge <sha>, CI do PR run <run>). Gate:
+      docs/qa/gates/REL-FIX-025-guardrail-ac22-falha-fechado-em-toda-grafia-da-chave-uses.yml, PASS na iteração 2.
+      O AC22 lê toda linha, inclusive comentário, e recusa a palavra uses fora da forma única fixada por SHA, ou
+      repetida na mesma linha. A1, A2, A3, A5 e A6 são fontes do autoteste e reprovam; A12 é A1 em outro job; A1
+      também reprova em cópia do ci.yml. A variante achada na iteração 1 (um segundo actions/upload-artifact numa
+      linha que parece comentário mas continua texto entre aspas no e2e-public, que passava o AC22 e o contador do
+      rastro) também reprova agora no AC22. Seguem abertos: A9 (âncora e alias do passo inteiro, B-52) e a chave uses
+      com escape em aspas duplas (F16, E10b, B-70). Status sugerido do TEST-RF16-01: open, restando A9 (B-52) e o
+      escape (B-70).
 
 not_executed:
   - 'CI do PR e do main (sem push nem PR; COND-RF25-01).'
-  - 'Se o GitHub Actions aceita cada grafia (Q11, Q17, F16, Uses:, fluxo, aspas), lê subpasta ou .YML, trata ./caminho@ref ou separa o ref de "…@<SHA> x": não conferido; nenhuma variante rodada no CI. A documentação lida não trata disso (burlas.documentacao_github).'
-  - 'Qual analisador YAML o Actions usa e se trata CR, U+2028 ou NEL como quebra de linha: não conferido. Por isso a severidade da TEST-RF25-02 é low.'
-  - 'Se o Dependabot grava sempre " # <versão>" depois do SHA (RISK-B51-04): não conferido.'
-  - 'M1, M2, M12, M13, M14 e M16 do @dev não foram refeitas (amostra de 16 das 22, mais as 32 próprias).'
-  - 'Q16: execução interrompida depois de mais de 10 min no deepEqual do AC5; registrada como morta pelas 49 falhas que o TAP já tinha emitido.'
+  - 'Se o GitHub Actions aceita cada grafia (Q17, R1, Q11, escape, continuação "…@<SHA> @v4"), lê subpasta ou .YML, ou trata ./caminho@ref: não conferido; a documentação lida na iteração 1 não trata disso.'
+  - 'Qual analisador YAML o Actions usa: não conferido.'
+  - 'M1 a M17 e M19 a M25 do @dev nesta iteração: não refeitos um a um pelo @qa (X1 a X14, K1 a K8, M18 e M26 refeitos; M23 a M25 cobertos por I01, I02, I05 e I13, de natureza próxima).'
   - 'Node diferente de 22.23.5.'
-  - 'CodeRabbit: CLI só no WSL do dono, indisponível neste ambiente Linux. Diagnóstico SYNAPSE e checklist-runner: fora da missão de gate; não executados.'
+  - 'CodeRabbit: CLI só no WSL do dono, indisponível aqui. Diagnóstico SYNAPSE e checklist-runner: fora da missão; não executados.'
 
 next_steps:
-  - '@po: decidir a TEST-RF25-01, saída (a) ou (b) (COND-RF25-02), e registrar na story.'
-  - '@dev, se (a): F23 → FP, conserto de uma linha, fontes Q17, Q11 e as da TEST-RF25-03, (vii) e (viii); @qa reabre o gate (iteração 2).'
   - '@devops: PR só da B-51; conferir COND-RF25-01.'
-  - 'Orquestrador: depois do merge, Status → Done, linha B-51 (b_51_implementada, trocando "aguardando" por "Concluída"), B-70 (b_70), nota da B-52 (nota_b_52) e bloco closure_rel_fix_025 no gate da REL-FIX-016.'
+  - 'Orquestrador: depois do merge, Status → Done; linha B-51 (b_51_implementada, trocando "aguardando" por "Concluída"), B-70 (b_70, substitui o texto da story), nota da B-52 (nota_b_52) e bloco closure_rel_fix_025 no gate da REL-FIX-016.'
+
+iteration_1:
+  nota: >-
+    Registro da iteração 1 (cabeça 9d055c9, gate fd2334b), mantido como estava. Os status dos achados que
+    valem são os de issues, no topo.
+  verdict: CONCERNS
+  gate: CONCERNS
+  scope: technical
+  iteration: 1
+  status_reason: >-
+    CONCERNS, sem bloqueio de merge, com duas condições (COND-RF25-01, CI do PR; COND-RF25-02, decisão escrita do @po
+    sobre a TEST-RF25-01 antes do merge). O que a story pede está cumprido e foi refeito pelo @qa: diff só com o
+    arquivo de teste e a story; AC22 antigo idêntico byte a byte; 68 testes antigos com o mesmo nome e verdes (68 → 122);
+    as 41 fontes da story estão no teste letra a letra e as 7 a mais só acrescentam asserções; vermelho refeito (29
+    falhas na cabeça com a regex antiga; 28 em ca12816, como o @dev registrou); camada A em cópia (P1, A1, C0 no ci.yml,
+    P2 no deploy-edge-function.yml reprovam com a mensagem do AC6; C1 passa); X1 a X14 mortas; 15 das M do @dev
+    refeitas e mortas, salvo M18, que só morre na camada A; 32 mutantes próprios (48 mortos e 19 vivos no total, todos
+    explicados). lint 0, typecheck 0, npm test 1341/1341 com "Piso de cobertura: OK.", check:migrations PASS.
+    Ressalva: o detector pula, por texto, toda linha que começa com espaço e "#". Uma linha assim pode ser continuação
+    de escalar entre aspas em fluxo (Q17: `- { name: "Extra` e na linha seguinte `# ", uses: actions/download-artifact@v4 }`).
+    O pacote yaml do projeto e o PyYAML leem nela `uses = actions/download-artifact@v4`, sem SHA e com a chave legível.
+    A cabeça dá 122/122. O mesmo truque põe um segundo upload no e2e-public sem que o contador da REL-FIX-016 veja
+    (Q32, 122/122). Isso desmente a frase nova do item (vii), "só a chave escrita com escape em aspas duplas escapa"
+    (TEST-RF25-01, medium; DOC-RF25-01). Não é regressão: o AC22 antigo também deixa passar. Exige intenção, e o
+    conserto medido em cópia tem uma linha: não pular comentário de linha inteira que contenha a palavra uses. Ele fecha
+    Q17 e o CR isolado (TEST-RF25-02) e só inverte o controle F23. Isso muda a D2 do @po, por isso fica com ele.
+  reviewer: 'Quinn (@qa)'
+  updated: '2026-12-07T10:34:51Z'
+  base: 1c67568
+  head: 9d055c9
+  branch: 'local/b51 (worktree wt-b51, sem push, sem PR)'
+  commits_reviewed: >-
+    cebe4bc (Draft), 2ee030c (validação do @po, GO 8/10), ca12816 (autoteste vermelho), 609ef1d (detector, AC3, AC6,
+    limites (vii) e (viii)), 7537673 (7 fontes de reforço), 9d055c9 (story do @dev). Nenhum commit de teste do @qa.
+  story_status_transition: >-
+    [AUTO-DECISION] Status não alterado (Ready for Review): a missão limita o @qa à seção "QA Results" (mais a linha do
+    Change Log e a caixa da tarefa 5) e proíbe marcar Done (motivo: instrução explícita). O orquestrador põe Done depois
+    do merge.
+
+  environment:
+    node: 'v22.23.5; pacote yaml 2.9.0 de web/node_modules (só nos scripts do @qa, nunca no guardrail); PyYAML 6.0.3 (python3 -I).'
+    comando: 'De web/: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --test tests/unit/guardrails/ci-workflows.test.ts'
+    harness: >-
+      Scripts próprios do @qa, fora do repositório; não reaproveitam os do @dev. scripts/burlas.mjs injeta cada burla
+      numa cópia da árvore (git archive HEAD em qa-b51/tree), roda o arquivo de guardrails inteiro (TAP), lê o
+      workflow alterado com o yaml 2.9.0 e o PyYAML e restaura no finally. scripts/mutantes.mjs aplica um mutante por
+      vez no arquivo de teste da cópia, com injeção opcional num workflow da cópia (camada A), e restaura no finally.
+      scripts/conserto.mjs prova o conserto proposto, também só na cópia. No fim de cada script, diff -r da cópia
+      contra o worktree: igual. O worktree não foi tocado: git status vazio antes do commit do gate.
+    evidencias: '/tmp/claude-0/s/414586641564/scratchpad/qa-b51/ (escopo.txt, contagem-testes.txt, nomes-*.txt, fontes-*.txt, vermelho*.txt, burlas.txt, burlas-q32-q33.txt, mutantes.txt, conserto.txt, b52/, docs-gh/, lint.log, tc.log, test.log, mig.log; não versionado)'
+
+  diff_scope:
+    arquivos: >-
+      git diff 1c67568..HEAD --name-only: docs/stories/REL-FIX-025.guardrail-ac22-falha-fechado-em-toda-grafia-da-chave-uses.md
+      e web/tests/unit/guardrails/ci-workflows.test.ts (mais este gate, no commit do @qa). Nada em .github/, web/src/,
+      supabase/, package.json, web/package.json, .aiox-core/, plano nem STATUS (0 arquivos).
+    teste: >-
+      Diff do arquivo: um trecho no comentário de limites (3 linhas removidas, 18 acrescentadas) e um bloco novo no fim
+      (155 linhas). O teste "AC22: toda ação fixada por SHA de 40 caracteres" é idêntico byte a byte (sha256
+      f39fb31a… em 1c67568 e na cabeça). Imports iguais; guardrails-sem-import 3/3.
+    linhas_removidas: >-
+      As 3 linhas removidas são a frase do item (vii) "Com escape, a chave precisa escapar também do AC22 (fluxo, `uses :`,
+      chave entre aspas; linha B-51 do plano); com alias do passo inteiro, nada mais é preciso. A defesa é a revisão do
+      PR e o AC7 da REL-FIX-007." Foram reescritas com o mesmo começo e o mesmo fim. A reescrita é a que o AC9 manda
+      ("a frase … passa a dizer"), então estava autorizada. Só comentário, nenhuma asserção. O conteúdo novo tem uma
+      afirmação falsa (DOC-RF25-01).
+    contagens: >-
+      Testes executados 68 → 122 (os 68 nomes de 1c67568 estão todos na cabeça e passam; 54 novos = AC3 + AC5 real + 48
+      fontes + 4 do AC6). Chamadas test( 35 → 39; linhas com assert. 128 → 144; ocorrências de assert. 130 → 147; skip,
+      todo e only: 0 e 0. Os números batem com os do @dev.
+
+  red_green:
+    vermelho_cabeca: >-
+      Na cópia, usesProblems da cabeça trocada pelo esqueleto de ca12816 (a regex de :88-89 sobre o texto inteiro):
+      122 testes, 93 verdes, 29 falhas. Falham as 24 fontes da story marcadas "passa" (P1, P2, P3, F4, F10, F11b, F11c,
+      F12, F14, F15, F17, F18, F19, J4, J5, E1, E2, E6, A1, A2, A3, A5, A6 e o FP F22), a E7 do reforço (também
+      "passa") e os 4 do AC6. Todas as fontes "morre" e os controles ficam verdes, o que confere a coluna "hoje" (vermelho.txt).
+    vermelho_ca12816: 'git archive ca12816, arquivo inteiro: 115 testes, 87 verdes, 28 falhas, como o Dev Agent Record (vermelho-ca12816.txt).'
+    verde: 'Cabeça 9d055c9, na cópia e no worktree: 122/122; guardrails-sem-import 3/3 (contagem-testes.txt).'
+    fontes_x_story: >-
+      As 41 linhas da tabela da story (normalizado só o espaçamento depois da vírgula entre campos) estão no
+      USES_SOURCES letra a letra (grep -vxFf nos dois sentidos: nenhuma faltando). As 7 a mais (D6, D7, F13b, A6b, E7,
+      D8 no grupo B; W1 no C) são coerentes com as decisões. D6 (SHA em maiúsculas) a D7 do @po deixou fora só para
+      encurtar a tabela ("mesma regra de D5"). A D5 decide "SHA só em minúsculas", e o M3/M4 mostrou que nenhuma fonte
+      prendia isso. A inclusão reforça a decisão e não a contraria. E7 (versão sem #) e F13b prendem o comentário só
+      depois de " #" (D5); D7 e D8 prendem a classe do SHA e a barra dono/repo; A6b (alias cujo nome imita a ação)
+      morre pela forma; W1 prende a palavra inteira.
+
+  burlas:
+    metodo: >-
+      Cópia da árvore; uma burla por vez no fim do ci.yml (salvo quando indicado), arquivo de guardrails inteiro,
+      restauro no finally (burlas.txt, burlas-q32-q33.txt). "Novo" = teste do AC3; "antigo" = AC22 de :85-92;
+      "yaml"/"PyYAML" = o que cada analisador lê como chave uses e valor fora da forma. Com a burla no ci.yml e o AC3
+      reprovando, outros 49 testes também falham, porque o autoteste em memória parte do ci.yml real. É o efeito
+      colateral que o @dev declarou: falha alto, com mais de uma mensagem.
+    camada_a_da_story:
+      - { id: P1, onde: 'ci.yml', novo: 'REPROVA ci.yml:700, mensagem do AC6', antigo: 'passa', analisadores: 'uses = actions/download-artifact@v4' }
+      - { id: A1, onde: 'ci.yml', novo: 'REPROVA ci.yml:700, mensagem do AC6', antigo: 'passa', analisadores: 'uses = actions/upload-artifact@<UP> (com SHA; a burla era do contador)' }
+      - { id: P2, onde: 'deploy-edge-function.yml', novo: 'REPROVA deploy-edge-function.yml:162, mensagem do AC6; 121/122 (só o AC3)', antigo: 'passa', analisadores: 'uses = actions/download-artifact@v4' }
+      - { id: C1, onde: 'ci.yml', novo: 'passa 122/122', antigo: 'passa' }
+      - { id: C0, onde: 'ci.yml', novo: 'REPROVA', antigo: 'reprova, como antes' }
+    reprovadas:
+      - { id: Q07b, variante: 'merge key << de mapa com uses literal', novo: 'REPROVA :702', analisadores: 'uses = …@v4' }
+      - { id: Q08, variante: 'segundo documento YAML (---) com P1', novo: 'REPROVA :705', analisadores: '2 documentos; uses = …@v4' }
+      - { id: Q09b, variante: 'BOM no começo de uma linha uses', novo: 'REPROVA', analisadores: 'sem uses novo' }
+      - { id: Q10, variante: 'CRLF no arquivo inteiro', novo: 'REPROVA as 27 linhas (RISK-B51-05, falha alto)', analisadores: '27 uses, todos fixados' }
+      - { id: Q12, variante: 'tabulação antes da chave', novo: 'REPROVA', analisadores: 'YAML inválido nos dois' }
+      - { id: Q13, variante: 'NBSP antes dos dois-pontos (e Q13b depois do traço, Q13c EM SPACE antes da chave, Q13d NBSP depois dos dois-pontos com SHA)', novo: 'REPROVA as quatro', analisadores: 'chave com NBSP ou YAML inválido; nenhum uses novo' }
+      - { id: Q18, variante: '" #" dentro de valor entre aspas', novo: 'REPROVA', analisadores: 'uses = "…@v4 # x"' }
+      - { id: Q19, variante: 'SHA seguido de texto colado', novo: 'REPROVA', analisadores: 'uses = …@<SHA>abc' }
+      - { id: Q20, variante: 'SHA abreviado (7)', novo: 'REPROVA', analisadores: 'uses = …@d3f86a1' }
+      - { id: Q22, variante: 'dois uses na mesma linha (fluxo)', novo: 'REPROVA', analisadores: 'yaml: DUPLICATE_KEY; PyYAML fica com …@v4' }
+      - { id: Q24, variante: 'arquivo .yaml novo com P1', novo: 'REPROVA extra.yaml:9 (e o AC12, que fixa a lista de 5 workflows)', analisadores: 'uses = …@v4' }
+      - { id: Q29, variante: 'chave por bloco literal (? |- / uses)', novo: 'REPROVA :701', analisadores: 'uses = …@v4' }
+    passam:
+      - { id: Q17, variante: '- { name: "Extra  +  # ", uses: actions/download-artifact@v4 } (linha que parece comentário e é continuação de escalar entre aspas duplas em fluxo)', novo: 'passa 122/122', antigo: 'passa', yaml: 'uses = actions/download-artifact@v4', pyyaml: 'uses = actions/download-artifact@v4', classe: 'TEST-RF25-01 (achado novo; não declarado)' }
+      - { id: Q17b, variante: 'idem com aspas simples', novo: 'passa', antigo: 'passa', yaml: 'uses = …@v4', pyyaml: 'uses = …@v4', classe: 'TEST-RF25-01' }
+      - { id: Q17c, variante: 'idem, job novo com actions/upload-artifact@v4', novo: 'passa', antigo: 'passa', yaml: 'uses = actions/upload-artifact@v4', pyyaml: 'idem', classe: 'TEST-RF25-01' }
+      - { id: Q32, variante: 'Q17 dentro do e2e-public: segundo upload com SHA, if !cancelled()', novo: 'passa 122/122 (o contador da REL-FIX-016 também não vê)', antigo: 'passa', yaml: '28 uses (um a mais), todos fixados', pyyaml: 'idem', classe: 'TEST-RF25-01; resíduo novo do TEST-RF16-01' }
+      - { id: Q33, variante: 'idem, upload sem SHA', novo: 'passa 122/122', antigo: 'passa', yaml: 'uses = actions/upload-artifact@v4', pyyaml: 'idem', classe: 'TEST-RF25-01' }
+      - { id: Q11, variante: 'comentário de linha inteira + CR isolado + "- uses : …@v4" (uma linha só para o split por \n)', novo: 'passa 122/122', antigo: 'passa', yaml: 'nada (YAML 1.2: o CR fica no comentário)', pyyaml: 'uses = actions/download-artifact@v4 (CR é quebra de linha)', classe: 'TEST-RF25-02 (achado novo)' }
+      - { id: Q11b, variante: 'idem com "- uses: …@v4"', novo: 'passa', antigo: 'REPROVA (o ^ com flag m do JS casa depois de \r)', yaml: 'nada', pyyaml: 'uses = …@v4', classe: 'coberta pelo AC22 antigo' }
+      - { id: Q11c, variante: 'idem com U+2028', novo: 'passa', antigo: 'passa', yaml: 'nada', pyyaml: 'uses = …@v4', classe: 'TEST-RF25-02' }
+      - { id: Q11d, variante: 'idem com U+0085 (NEL)', novo: 'passa', antigo: 'passa', yaml: 'nada', pyyaml: 'uses = …@v4', classe: 'TEST-RF25-02' }
+      - { id: Q01, variante: '"uses": …@v4', novo: 'passa', antigo: 'passa', yaml: 'uses = …@v4', pyyaml: 'uses = …@v4', classe: 'limite (viii), resíduo F16, B-70' }
+      - { id: Q02, variante: '"\x75ses": …@v4', novo: 'passa', antigo: 'passa', yaml: 'uses = …@v4', pyyaml: 'uses = …@v4', classe: 'limite (viii), F16, B-70' }
+      - { id: Q03, variante: '"\U00000075ses": …@v4', novo: 'passa', antigo: 'passa', yaml: 'uses = …@v4', pyyaml: 'uses = …@v4', classe: 'limite (viii), F16, B-70' }
+      - { id: Q04, variante: 'fluxo de várias linhas com a chave "u\ / ses" (continuação escapada)', novo: 'passa', antigo: 'passa', yaml: 'uses = …@v4', pyyaml: 'ParserError', classe: 'limite (viii), E10b, B-70' }
+      - { id: Q06, variante: 'passo inteiro por alias (- *s) de mapa com chave escapada', novo: 'passa', antigo: 'passa', yaml: 'uses = …@v4 (duas vezes)', pyyaml: 'idem', classe: 'B-52 (alias) e B-70 (escape); só registrada' }
+      - { id: Q07, variante: 'merge key <<: *s de mapa com chave escapada', novo: 'passa', antigo: 'passa', yaml: 'uses = …@v4 (duas vezes)', pyyaml: 'idem', classe: 'B-52 e B-70' }
+      - { id: Q28, variante: '? !!binary dXNlcw== (base64 de uses)', novo: 'passa', antigo: 'passa', yaml: 'chave mostrada como "uses", valor …@v4', pyyaml: 'chave bytes, não texto', classe: 'limite (viii), tag' }
+      - { id: Q23, variante: 'achado do @dev: "uses: <OK>" + linha mais recuada "x"', novo: 'passa', antigo: 'passa', yaml: 'uses = "…@<SHA> x"', pyyaml: 'idem', classe: 'INFO-RF25-03' }
+      - { id: Q23b, variante: 'idem com a continuação "@v4"', novo: 'passa', antigo: 'passa', yaml: 'uses = "…@<SHA> @v4"', pyyaml: 'idem', classe: 'INFO-RF25-03' }
+      - { id: Q25, variante: 'workflow em subpasta (.github/workflows/sub/extra.yml) com P1', novo: 'passa (não lido)', antigo: 'passa', yaml: 'uses = …@v4', pyyaml: 'idem', classe: 'INFO-RF25-02; se o Actions lê subpasta: não conferido' }
+      - { id: Q26, variante: 'extra.YML (extensão em caixa alta) com P1', novo: 'passa (não lido; o AC12 também não vê)', antigo: 'passa', yaml: 'uses = …@v4', pyyaml: 'idem', classe: 'INFO-RF25-02; não conferido' }
+      - { id: Q27, variante: '"- uses: ./.github/actions/x@<SHA>" mais .github/actions/x@<SHA>/action.yml composta com uses …@v4', novo: 'passa (a forma aceita ./ porque "." está na classe do dono; action.yml não é lido)', antigo: 'passa', yaml: 'uses = ./.github/actions/x@<SHA> no workflow', pyyaml: 'idem', classe: 'INFO-RF25-02; o que o Actions faz com ./caminho@ref: não conferido' }
+      - { id: Q21, variante: 'ref de 40 hex que não é commit (tag ou branch com cara de SHA)', novo: 'passa', antigo: 'passa', yaml: 'uses = …@<40 hex>', pyyaml: 'idem', classe: 'fora do alcance de teste de texto (Fora de escopo da story)' }
+    passam_inofensivas:
+      - { id: Q05, variante: 'chave "u / ses" entre aspas sem escape', resultado: 'passa; os dois analisadores leem a chave "u ses" (yaml) ou dão ParserError (PyYAML); não é uses' }
+      - { id: Q09, variante: 'BOM no início do arquivo', resultado: '122/122; 27 uses fixados nos dois' }
+      - { id: Q14, variante: 'u + U+200B + ses', resultado: 'passa; chave distinta nos dois (não é uses); se o Actions recusa chave desconhecida: não conferido' }
+      - { id: Q15, variante: 'homoglifo cirílico (u + U+0455 + es)', resultado: 'passa; chave distinta "uѕes" nos dois' }
+      - { id: Q16, variante: 'linha reconhecida + linha "#@v4" mais recuada', resultado: 'passa; o # depois de espaço é comentário nos dois; uses fixado' }
+    falsos_positivos: >-
+      Os 5 workflows reais passam sem edição (122/122; 27, 4, 2, 3 e 0 linhas reconhecidas). Reprovam com a mensagem do
+      AC6 (arquivo, linha, conserto, "abra uma story que crie a exceção", sem despejar o workflow; A1 aparado a 120):
+      a palavra uses em run: de bloco (F20) ou de uma linha (F22), em with: (Q30), em name: (F24 da story) e em
+      comentário no fim de linha não reconhecida (Q31). O autor deixa de poder escrever a palavra "uses" em qualquer
+      texto do workflow fora de comentário de linha inteira (nome de passo, script, input, comentário de fim de linha),
+      salvo no comentário de uma linha reconhecida (E9). Também não pode usar CRLF (Q10, falha alto). "Reuses" e outras
+      palavras que contêm uses não contam (W1). Hoje são 0 ocorrências.
+    documentacao_github: >-
+      Lida em 2026-12-07 (docs.github.com, HTTP 200; qa-b51/docs-gh/). Lido de fato: "Workflow files use YAML syntax,
+      and must have either a .yml or .yaml file extension"; "You must store workflow files in the .github/workflows
+      directory of your repository"; "GitHub searches the .github/workflows directory in the root of your repository";
+      ./path/to/dir é "the path to the directory that contains the action in your workflow's repository"; para
+      reutilizável, "If a release tag and a branch have the same name, the release tag takes precedence". Não li nada
+      sobre subpastas de .github/workflows, caixa da extensão, ./caminho@ref, quebra de linha CR, U+2028 ou NEL, nem qual
+      analisador YAML o Actions usa. Por isso, se o Actions aceita Q11, Q17, Q25, Q26 e Q27 não foi conferido.
+      Q17 é YAML válido nos dois analisadores, um YAML 1.2 e outro YAML 1.1.
+
+  mutations:
+    resumo: >-
+      67 execuções (mutantes.txt): 48 mortas e 19 vivas. X1 a X14 (17 com X14a a X14d): 17/17 mortas, onde a story
+      indica (X8 por E6, X12 por F20 com um recorte de run: por recuo escrito pelo @qa, X13 por 34 testes). Das M do
+      @dev, 16 refeitas por script próprio (M3, M4, M5, M6, M7, M8, M9, M10, M11, M15, M17, M18, M19, M20, M21, M22): 15
+      mortas, e a M18 vive na suíte (ver m18). 32 próprias do @qa, mais Q29A na camada A: 18 mortas e 15 vivas,
+      explicadas abaixo. Restauro conferido por diff no fim (teste e .github iguais ao worktree).
+    m18: >-
+      M18 (o AC3 lê só o primeiro workflow, ci.yml) vive em memória (122/122). Na camada A, com P2 no
+      deploy-edge-function.yml, M18 dá 122/122: o teste não vê (M18A). Sem o mutante, P2 no mesmo arquivo reprova o AC3
+      na linha 162 (121/122). Q28 (AC3 sem arquivo nenhum) e Q29 (só .yml) são da mesma classe. Q29 com extra.yaml na
+      cópia só morre pelo AC12, que fixa a lista exata dos 5 workflows; sem o mutante, o AC3 acusa extra.yaml:9. Julgamento:
+      basta. O AC3 é a única asserção sobre os arquivos reais. Matar M18 em memória pediria refatorar o workflowFiles
+      (lido por todos os testes do arquivo) para receber um diretório, fora do pedido. A lista de arquivos já é fixada
+      pelo AC12. É a mesma classe da INFO-RF17-03 (INFO-RF25-01). Nenhum teste em memória faltando.
+    proprias:
+      - { id: Q01, mutacao: 'SHA {40} → {40,}', resultado: 'VIVA', julgamento: 'lacuna: nenhuma fonte com 41 hex ou mais. Ref de 41 hex não é SHA-1 de commit, só tag ou branch, ou seja, móvel (TEST-RF25-03)' }
+      - { id: Q02, mutacao: 'SHA {20,40}', resultado: 'MORTA (D5)' }
+      - { id: Q03, mutacao: 'depois do SHA, (?:\s.*)?', resultado: 'MORTA (E7)' }
+      - { id: Q04, mutacao: 'dono [^/]+', resultado: 'MORTA (E2, A6b)' }
+      - { id: Q05, mutacao: 'caminho [^@]+', resultado: 'VIVA', julgamento: 'lacuna menor: aceitaria "uses: actions/download-artifact #@<SHA>", que os analisadores leem como "actions/download-artifact" sem ref (TEST-RF25-03)' }
+      - { id: Q06, mutacao: 'caminho sem /', resultado: 'MORTA (J2, D4)' }
+      - { id: Q07, mutacao: 'flag m na forma', resultado: 'VIVA', julgamento: 'lacuna: com m, "$" casa antes de \r, e a linha "uses: <OK>\r- uses : …@v4" passaria. Nenhuma fonte com CR (TEST-RF25-02)' }
+      - { id: Q08, mutacao: 'flag iu na palavra', resultado: 'VIVA', julgamento: 'equivalente mais estrito (com u+i, s casa ſ); nada nos workflows' }
+      - { id: Q09, mutacao: 'includes("uses") com caixa', resultado: 'MORTA (F15, W1)' }
+      - { id: Q10, mutacao: 'includes em minúsculas', resultado: 'MORTA (W1)' }
+      - { id: Q11, mutacao: '\buses sem \b no fim', resultado: 'VIVA', julgamento: 'equivalente mais estrito (reprova "usesX"); 0 nos workflows' }
+      - { id: Q12, mutacao: 'uses\b sem \b no começo', resultado: 'MORTA (W1)' }
+      - { id: Q13, mutacao: 'comentário só com espaço ASCII (^ *#)', resultado: 'VIVA', julgamento: 'equivalente mais estrito (comentário depois de tab ou NBSP passa a ser lido)' }
+      - { id: Q14, mutacao: 'trimStart().startsWith("#")', resultado: 'VIVA', julgamento: 'equivalente exato: trim do JS e \s cobrem o mesmo conjunto' }
+      - { id: Q15, mutacao: 'trim antes da forma', resultado: 'VIVA', julgamento: 'equivalente em segurança: tolera espaço, CR ou NBSP nas pontas; o valor continua fixado' }
+      - { id: Q16, mutacao: '|| da forma vira &&', resultado: 'MORTA (49; o deepEqual do AC5 com ~670 problemas levou mais de 10 min e foi interrompido depois que o TAP já tinha registrado as falhas)' }
+      - { id: Q17, mutacao: 'forma negada', resultado: 'MORTA (54)' }
+      - { id: Q18, mutacao: 'só o primeiro problema por arquivo', resultado: 'VIVA', julgamento: 'equivalente no veredito (continua falhando); só encurta a mensagem' }
+      - { id: Q19, mutacao: 'reprova só se todas as linhas com a palavra forem ruins (some/every)', resultado: 'MORTA (AC6)' }
+      - { id: Q20, mutacao: 'piso de 1 linha reconhecida por arquivo', resultado: 'MORTA (AC3 real: supabase-keep-alive.yml tem 0)' }
+      - { id: Q21, mutacao: 'mensagem sem .github/workflows/', resultado: 'MORTA (AC6)' }
+      - { id: Q22, mutacao: 'mensagem sem o conserto', resultado: 'MORTA (AC6)' }
+      - { id: Q23, mutacao: '(?:- )? → (?:- )*', resultado: 'VIVA', julgamento: 'equivalente em segurança ("- - uses:" com SHA); a forma única da D5 não prende isso (INFO)' }
+      - { id: Q24, mutacao: '^ * → ^\s*', resultado: 'VIVA', julgamento: 'equivalente em segurança (tab dá YAML inválido; NBSP vira outra chave)' }
+      - { id: Q25, mutacao: 'uses:[ \t]', resultado: 'VIVA', julgamento: 'equivalente em segurança (tab depois dos dois-pontos: YAML inválido, F9)' }
+      - { id: Q26, mutacao: 'split por \r?\n', resultado: 'VIVA', julgamento: 'equivalente em segurança: aceita CRLF, com o valor fixado' }
+      - { id: Q27, mutacao: 'split por toda quebra YAML 1.1 (\r, U+0085, U+2028, U+2029)', resultado: 'VIVA', julgamento: 'mais estrito; é metade do conserto da TEST-RF25-02' }
+      - { id: Q28, mutacao: 'AC3 sem arquivo nenhum', resultado: 'VIVA', julgamento: 'classe M18 (INFO-RF25-01); a camada A mata' }
+      - { id: Q29, mutacao: 'AC3 só .yml', resultado: 'VIVA; Q29A (extra.yaml na cópia) MORTA só pelo AC12', julgamento: 'classe M18' }
+      - { id: Q30, mutacao: 'ignora a linha se tiver @ e 40 hex em qualquer posição', resultado: 'MORTA (17)' }
+      - { id: Q31, mutacao: 'aceita valor entre aspas na forma', resultado: 'VIVA', julgamento: 'lacuna da D5 (forma única): nenhuma fonte com "uses: \"<OK>\"" (o F6 usa @v4). O valor continua fixado (TEST-RF25-03)' }
+      - { id: Q32, mutacao: 'não pula comentário nenhum (endurecimento)', resultado: 'MORTA só pelo controle F23', julgamento: 'é o conserto da TEST-RF25-01 levado ao limite' }
+
+  adversarial:
+    conserto_medido: >-
+      Na cópia (conserto.txt): pular o comentário de linha inteira só quando ele NÃO contém a palavra uses
+      (`(/^\s*#/.test(text) && !/\buses\b/i.test(text)) || …`). Q17 e Q11 passam a reprovar no AC3. Sem burla, o arquivo
+      dá 121/122 e só cai o controle F23 (comentário "# - uses: …@v4", hoje aceito pela D2). Os 5 workflows reais passam
+      (0 comentários com a palavra uses). Fecha também Q11c e Q11d (a linha inteira contém a palavra) e toda variante de
+      Q17 que esconde a chave uses numa linha que começa com "#".
+
+  deviations_of_dev:
+    sete_fontes: 'Aceito (red_green.fontes_x_story). Só acrescentam asserções; nenhuma fonte da story foi mudada.'
+    esqueleto_texto_inteiro: 'Aceito. O esqueleto do vermelho aplica a regex ao texto inteiro, como o AC22 antigo, e F5 se comporta como hoje (confere com a coluna "hoje").'
+    ac5_teste_proprio: 'Aceito. O ci.yml real sem acréscimo tem teste próprio (deepEqual []), além do AC3.'
+    observacao_escalar: 'Refeita (Q23, Q23b). Ver INFO-RF25-03.'
+
+  gates_run_by_qa:
+    lint: 'npm run lint (raiz do worktree, 9d055c9): exit 0 (lint.log).'
+    typecheck: 'npm run typecheck: exit 0 (tc.log).'
+    test: >-
+      npm test: exit 0; tests 1341, pass 1341, fail 0, skipped 0, todo 0. src/lib/** linhas 94.11% (piso 93), branches
+      93.36% (92), funções 94.13% (92); src/app/api/** linhas 92.10% (91), branches 86.83% (84), funções 95.12% (94);
+      "Piso de cobertura: OK." (test.log). O arquivo de guardrails não conta para a cobertura (cabeçalho :1-2).
+    check_migrations: 'npm run check:migrations: exit 0, "Migration integrity PASS: 45 active file(s)" (mig.log).'
+    git_status_final: 'Vazio antes do commit do gate; nenhum workflow nem teste do worktree alterado. Todas as mutações e injeções ficaram na cópia, conferida igual ao worktree no fim.'
+
+  ac_trace:
+    AC1: 'ATENDIDO. Vermelho de ca12816 refeito (115, 28 falhas) e vermelho da cabeça com o esqueleto (122, 29 falhas = 25 fontes "passa" e 4 do AC6). Falham todas as fontes listadas no AC1.'
+    AC2: 'ATENDIDO. usesProblems é função pura de texto, sem import novo (sem-import 3/3). A regra é exatamente a do AC2: /^\s*#/ fora, /\buses\b/i, a forma literal do AC2, linha contada a partir de 1. Sem barra invertida, exceção, fluxo nem aspas; SHA minúsculo. A regra decidida tem o buraco da TEST-RF25-01, que é do desenho (o pulo textual de comentário), não da implementação.'
+    AC3: 'ATENDIDO. Teste com o nome do AC3 sobre todo workflowFiles (.yml e .yaml); 5 workflows reais sem edição, 0 problemas; sem contagem fixa; camada A: P2 no deploy-edge-function.yml reprova na linha 162; extra.yaml reprova. git diff sem .github/.'
+    AC4: 'ATENDIDO. 33 fontes B da story mais 6 de reforço reprovam, só nas linhas da fonte (X13 morta por 34 testes). Camada A: P1 e A1 no ci.yml reprovam com a mensagem do AC6.'
+    AC5: 'ATENDIDO. 6 controles da story mais W1 passam; ci.yml real sem acréscimo com [] (Q16 e Q17 mortas).'
+    AC6: 'ATENDIDO. Uma asserção; a mensagem traz o arquivo, a linha N+1, a linha aparada, "Conserto: escreva" e "abra uma story que crie a exceção", sem actions/checkout@; A1 aparado (X14a a X14d, M15, M17, Q19, Q21, Q22 mortas). Conferido também na camada A (burlas.txt: "msg AC6 ok" em todas as reprovadas).'
+    AC7: 'ATENDIDO. F20 e F22 reprovam; X12 (recorte de run:) e M7 mortas.'
+    AC8: 'ATENDIDO. AC22 antigo idêntico byte a byte; 68 nomes antigos presentes e verdes; 68→122, 35→39, 128→144 (130→147), sem skip, todo nem only; nenhum workflow editado.'
+    AC9: 'ATENDIDO COM RESSALVA (DOC-RF25-01). (vii) reescrito e (viii) novo com o conteúdo pedido. A frase que o AC9 manda escrever ("só a chave escrita com escape em aspas duplas escapa") é falsa por execução: Q17 (linha que parece comentário) e Q11 (CR isolado) também escapam, e o (viii) não as declara.'
+    AC10: 'ATENDIDO. Arquivo 122/122, sem-import 3/3, lint 0, typecheck 0, npm test 1341/1341, "Piso de cobertura: OK.".'
+    AC11: 'ATENDIDO. Diff: teste e story, mais este gate.'
+    AC12: 'PENDENTE (orquestrador e @devops): CI do PR, fecho no gate da REL-FIX-016 e no plano (COND-RF25-01; textos em closure_proposals).'
+
+  issues:
+    - id: TEST-RF25-01
+      severity: medium
+      category: tests
+      owner: '@po (decisão D2), depois @dev'
+      blocking: false
+      status: open
+      description: >-
+        O detector pula, por texto, toda linha que começa com espaço e "#" (AC2 (a), /^\s*#/), mas para o YAML essa linha
+        pode ser continuação de escalar entre aspas em fluxo. Q17: `      - { name: "Extra` e, na linha seguinte,
+        `          # ", uses: actions/download-artifact@v4 }`. O yaml 2.9.0 e o PyYAML 6.0.3 leem um passo com
+        `uses = actions/download-artifact@v4`, sem SHA e com a chave escrita por extenso, sem escape. A cabeça dá 122/122;
+        também passam aspas simples (Q17b) e upload sem SHA num job novo (Q17c). No e2e-public, um segundo
+        actions/upload-artifact escondido assim passa o AC22 e o contador da REL-FIX-016 (Q32, Q33: 122/122), a mesma
+        consequência das burlas A1 a A12 do TEST-RF16-01. Para quem revisa o PR, a linha parece comentário. Não é
+        regressão: o AC22 antigo também deixa passar. Exige intenção. Se o GitHub Actions aceita: não conferido. É YAML
+        válido nos dois analisadores (1.1 e 1.2).
+      recommendation: >-
+        Conserto de uma linha, medido na cópia: o comentário de linha inteira só é pulado se não contiver a palavra uses.
+        Fecha Q17 e a TEST-RF25-02; os workflows reais passam (0 comentários com uses). O custo é passar F23 de controle
+        para falso positivo fixado, e isso muda a D2 do @po (COND-RF25-02). Duas saídas: (a) o @po decide e o @dev
+        aplica nesta story antes do merge (F23 vira FP; fontes Q17 e Q11 no grupo B; (vii) e (viii) corrigidos), cerca
+        de 0,05 d (palpite); (b) mesclar como está e levar para a B-70 ampliada (closure_proposals.b_70), sem depender da
+        B-52. O @qa prefere (a), porque o título da story promete falha fechada em toda grafia da chave legível.
+    - id: TEST-RF25-02
+      severity: low
+      category: tests
+      owner: '@dev'
+      blocking: false
+      status: open
+      description: >-
+        usesProblems divide só por \n. Comentário de linha inteira seguido de CR isolado (Q11), U+2028 (Q11c) ou U+0085
+        (Q11d) e de `      - uses : actions/download-artifact@v4` é uma linha só para o detector, que a pula. O PyYAML
+        (YAML 1.1) lê o passo sem SHA. O yaml 2.9.0 (YAML 1.2) não lê. O AC22 antigo pega a forma simples depois de CR
+        (Q11b), mas não P1. Qual analisador o Actions usa e como ele trata CR, LS e NEL: não conferido. A M Q07 (flag m na
+        forma) também vive porque nenhuma fonte tem CR.
+      recommendation: 'Mesmo conserto da TEST-RF25-01, ou dividir por /\r\n|[\n\r\u0085\u2028\u2029]/ (Q27). Fonte nova no grupo B com CR depois de comentário.'
+    - id: TEST-RF25-03
+      severity: low
+      category: tests
+      owner: '@dev'
+      blocking: false
+      status: open
+      description: >-
+        Mutantes vivos que mostram decisões sem fonte que as prenda. Q01 ({40,}): nenhuma fonte com 41 hex ou mais, e um
+        ref assim só pode ser tag ou branch, ou seja, móvel. Q31 (valor entre aspas com SHA aceito): a D5 recusa, mas o F6
+        só testa @v4. Q05 (caminho [^@]+): aceitaria `uses: actions/download-artifact #@<SHA>`, lido como ação sem ref.
+        Hoje o detector recusa as três; a lacuna é a de um mutante futuro passar.
+      recommendation: 'Três fontes B: `uses: ${OK}0` (41 hex), `uses: "${OK}"` e `uses: actions/download-artifact #@${SHA}`. Cabe na B-70 ou na saída (a) da TEST-RF25-01.'
+    - id: DOC-RF25-01
+      severity: low
+      category: documentation
+      owner: '@dev'
+      blocking: false
+      status: open
+      description: >-
+        O item (vii) reescrito diz que "só a chave escrita com escape em aspas duplas escapa (limite (viii))", e o (viii)
+        lista como "NÃO é lido" só o escape, a tag e o alias. Por execução, isso é falso: Q17 (TEST-RF25-01) e Q11
+        (TEST-RF25-02) escapam com a chave legível. O texto vem do AC9, então o @dev cumpriu o pedido; a afirmação é que
+        não confere.
+      recommendation: 'Junto com a TEST-RF25-01: se a saída for (b), declarar Q17 e o CR no (viii) já na B-70; se for (a), o texto atual passa a valer.'
+    - id: INFO-RF25-01
+      severity: info
+      category: tests
+      owner: '@qa'
+      blocking: false
+      status: accepted
+      description: 'M18, Q28 e Q29 (o AC3 lê menos arquivos) vivem em memória e morrem só na camada A (M18A com P2 no deploy-edge-function.yml: o teste não vê; sem o mutante, reprova na linha 162). A lista de workflows é fixada pelo AC12. Mesma classe da INFO-RF17-03.'
+      recommendation: 'Nenhuma ação (mutations.m18).'
+    - id: INFO-RF25-02
+      severity: info
+      category: tests
+      owner: 'orquestrador (plano)'
+      blocking: false
+      status: accepted
+      description: >-
+        O laço lê .github/workflows/*.yml e *.yaml do primeiro nível, que é o que a documentação descreve. Não lê
+        subpasta (Q25), extensão em caixa alta (Q26) nem action.yml de ação local (Q27). A forma aceita
+        `./.github/actions/x@<SHA>` porque "." está na classe do dono, como o :89 de hoje, e a action.yml composta pode
+        chamar ação sem SHA. A documentação não diz se o Actions lê subpasta ou .YML nem o que faz com ./caminho@ref.
+        Hoje não existe .github/actions/, e o AC12 já recusa qualquer arquivo novo no primeiro nível.
+      recommendation: 'Nenhuma ação agora. Se um dia houver ação local, a story da exceção (D4) deve ler também .github/actions/**/action.y*ml e recusar ./…@ref.'
+    - id: INFO-RF25-03
+      severity: info
+      category: tests
+      owner: 'orquestrador (plano)'
+      blocking: false
+      status: accepted
+      description: >-
+        (1) O achado do @dev, refeito: linha reconhecida seguida de linha mais recuada (Q23 "x", Q23b "@v4") passa, e os
+        dois analisadores leem `uses = "…@<SHA> x"` ou `"…@<SHA> @v4"`. O prefixo fixado continua no valor; como o Actions
+        separa ref e ação nesse caso não foi conferido. (2) Com uma burla no ci.yml, cerca de 50 testes falham (o AC3 e o
+        autoteste em memória, que parte do ci.yml real): falha alta, mas ruidosa, e o @dev a declarou.
+      recommendation: '(1) Candidata à B-70: reprovar linha não vazia, fora de comentário, mais recuada que a chave de uma linha uses reconhecida e logo depois dela. (2) Nenhuma ação.'
+
+  conditions:
+    - id: COND-RF25-01
+      texto: >-
+        CI do PR verde na cabeça mesclada, na primeira tentativa, nos 9 checks obrigatórios (REQUIRED_CHECKS), com
+        "Piso de cobertura: OK." no Quality Gates e ci-workflows.test.ts verde dentro do npm test. A conferência é do
+        @devops. Se algum job falhar ou precisar de nova tentativa, o merge espera e o @qa reavalia.
+    - id: COND-RF25-02
+      texto: >-
+        Antes do merge, o @po registra na story a decisão sobre a TEST-RF25-01: saída (a), conserto nesta story, com
+        reabertura do gate pelo @qa (iteração 2); ou saída (b), mesclar como está, com a linha B-70 ampliada de
+        closure_proposals.b_70 no plano, no mesmo PR.
+
+  seven_checks:
+    1_requisitos: 'OK com ressalva. AC1 a AC11 com evidência própria (ac_trace); AC9 com a DOC-RF25-01; AC12 pendente (COND-RF25-01). Critério da B-51 cumprido por execução: P1, P2, P3 e A1, A2, A3, A5, A6 (A12 = A1) reprovam com arquivo, linha e conserto; forma com SHA aceita.'
+    2_padroes: 'OK. Função pura de texto, só node:*, sem-import 3/3; AC22 antigo intacto (D6); formato do problema e mensagem do AC6.'
+    3_testes: 'CONCERNS. Vermelho e verde refeitos; fontes iguais às da story; X1 a X14 e 15 M mortas; 19 vivas explicadas. Duas burlas novas da regra decidida (TEST-RF25-01 medium, TEST-RF25-02 low) e três fontes faltando (TEST-RF25-03).'
+    4_regressoes: 'OK. npm test 1341/1341; 68 testes antigos com o mesmo nome e verdes; workflows sem diff; nenhuma burla nova em relação a 1c67568 (tudo o que passa hoje também passava no AC22 antigo).'
+    5_desempenho: 'OK. Arquivo 122 testes em poucos segundos. Só um mutante patológico (Q16, ~670 problemas no deepEqual) ficou lento; não se aplica ao código real.'
+    6_seguranca: 'CONCERNS. É guardrail de cadeia de suprimentos num repositório público. Fecha as burlas pedidas, mas a falha fechada tem a porta da TEST-RF25-01: chave legível, sem SHA, numa linha que parece comentário. Mutações e injeções ficaram em cópia, restauradas; sem segredo nem PII nas evidências.'
+    7_documentacao: 'CONCERNS leve. Story com Dev Agent Record, File List e Change Log, com números que batem; o item (vii) e o (viii) afirmam um limite que não confere (DOC-RF25-01).'
+
+  closure_proposals:
+    nota: >-
+      Textos para o orquestrador. O @qa NÃO editou o plano nem o gate da REL-FIX-016. Linhas de plano com 6 colunas
+      (id, descrição, responsáveis, dependência, estimativa, critério). Trocar <pr>, <sha> e <run> depois do merge.
+    b_51_implementada: >-
+      | B-51 | **Implementada em 2026-12-07, aguardando CI do PR e merge** (story `REL-FIX-025`, GO 8/10 do `@po`; gate do `@qa` CONCERNS em `docs/qa/gates/REL-FIX-025-guardrail-ac22-falha-fechado-em-toda-grafia-da-chave-uses.yml`, com TEST-RF25-01 medium e decisão do `@po` antes do merge, COND-RF25-02). Guardrail `AC22` (todo `uses:` fixado por SHA de 40 caracteres, `web/tests/unit/guardrails/ci-workflows.test.ts:85-92`) só lia a chave escrita exatamente `uses:` (regex `/^\s*(?:-\s+)?uses:\s*(\S+)/gm`): um passo `- uses : <ação>@v4` (espaço antes dos dois-pontos), em fluxo `- { name: X, uses: <ação>@v4 }` ou com a chave entre aspas `- "uses": <ação>@v4` passava sem SHA (medido pelo `@po` na validação da `REL-FIX-016`, 2026-12-06, com `actions/download-artifact@v4`: as três formas 32/32 verdes; reconferido na validação da `REL-FIX-025`, 2026-12-07, em `1c67568`: 68/68; o controle `- uses: <ação>@v4` morre no `AC22`). Feito: o `AC22` falha fechado, como o contador da B-33: toda linha com a palavra `uses` (sem diferenciar caixa), fora de comentário de linha inteira e inclusive dentro de `run:`, tem de ser a forma única `uses: <dono>/<repo>[/<caminho>]@<SHA de 40> # <versão>` (em linha própria ou na linha do traço, sem aspas, sem espaço antes dos dois-pontos, fora de fluxo); qualquer outra grafia, mesmo com SHA, falha com mensagem que diz o arquivo, a linha e o conserto (`usesProblems`, teste novo ao lado do antigo, que ficou idêntico). Medido pelo `@qa` em cópia: P1, P2 (no `deploy-edge-function.yml`), P3, A1, A2, A3, A5 e A6 reprovam (A12 é A1 em outro job); os 5 workflows passam sem edição; X1 a X14 mortas; 68 → 122 testes no arquivo; `npm test` 1341/1341. Resíduos: chave com escape em aspas duplas (F16, E10b) e a linha que parece comentário mas continua escalar entre aspas em fluxo ou vem depois de CR isolado (TEST-RF25-01 e TEST-RF25-02 do gate), na B-70; âncora e alias na B-52. Aceitação das grafias pelo GitHub Actions não conferida. Só o arquivo de teste mudou | `@dev` `@qa` | B-33 (mesmo arquivo) | 0,1 d | As três formas medidas, sem SHA, falham no `AC22` com mensagem que diz o arquivo e o conserto; a forma `uses:` com SHA continua aceita; mutações anteriores do `AC22` continuam mortas; A1, A2, A3, A5, A6 e A12 do gate da `REL-FIX-016` falham no `AC22`; lint, typecheck e test verdes |
+    b_70: >-
+      | B-70 | Guardrail `AC22` depois da `REL-FIX-025` (B-51): três grafias ainda passam sem SHA. (1) A chave `uses` escrita com escape em aspas duplas não contém a palavra `uses`, por exemplo `"u\x73es": actions/download-artifact@v4` num passo (F16), `"uses"` ou `"\U00000075ses"`, ou a chave explícita `? "u\` com `ses"` na linha seguinte (E10b), também em fluxo de várias linhas ou repetida por alias ou merge key `<<`. (2) Linha que começa com `#` e que o detector pula como comentário, mas que para o YAML continua um escalar entre aspas em fluxo: `- { name: "Extra` e na linha seguinte `# ", uses: actions/download-artifact@v4 }`. O pacote `yaml` 2.9.0 e o PyYAML 6.0.3 leem `uses` sem SHA; no `e2e-public` esconde um segundo `actions/upload-artifact` também do contador da `REL-FIX-016` (TEST-RF25-01, medium, do gate da `REL-FIX-025`). (3) Comentário de linha inteira seguido de CR isolado, U+2028 ou U+0085 e de `- uses : <ação>@v4` (o detector divide só por `\n`; o PyYAML lê o passo, o `yaml` 2.9.0 não; TEST-RF25-02, low). Todas passam em 122/122 na cabeça da `REL-FIX-025` (medido pelo `@qa`, 2026-12-07, em cópia); nenhum workflow usa escape fora de `run:`, comentário com a palavra `uses` ou CR hoje (risco de regressão deliberada); aceitação pelo GitHub Actions não conferida. Conserto: (2) e (3) primeiro, sem depender da B-52: não pular comentário de linha inteira que contenha a palavra `uses` (o controle F23 passa a falso positivo fixado; medido: fecha (2) e (3), os workflows de hoje passam) e dividir as linhas também por `\r`, U+0085, U+2028 e U+2029; (1) depois da B-52: recusar barra invertida fora de comentário de linha inteira e de `run:`, reutilizando o recorte de `run:` criado pela B-52; o detector de `uses` continua sem pular `run:`. Fontes novas no autoteste: as de (1) a (3), mais SHA de 41 hex, valor entre aspas com SHA e `uses: <ação> #@<SHA>` (TEST-RF25-03); corrigir os itens (vii) e (viii) do comentário de limites (DOC-RF25-01). A falha diz o arquivo, a linha e o conserto. Só o arquivo de teste muda. Prioridade média para (2) e (3), baixa para (1) | `@sm` `@po` `@dev` `@qa` | B-51; B-52 só para a parte (1) | 0,15 d | F16, E10b, Q17 (e a variante no `e2e-public`) e o CR isolado depois de comentário falham com mensagem que diz o arquivo, a linha e o conserto; SHA de 41 hex, valor entre aspas e `#@<SHA>` reprovam; nenhum falso positivo nos workflows de hoje; os testes da `REL-FIX-025` seguem sem afrouxar (F23 muda de grupo por decisão escrita do `@po`); lint, typecheck e test verdes |
+    nota_b_52: >-
+      Acrescentar à linha B-52: "Da `REL-FIX-025`: o recorte 'fora de comentário e de bloco `run:`' não pode ser
+      aplicado ao detector de `uses` (o F20 fixado no AC7 derruba essa troca). E o próprio recorte da B-52 não pode
+      pular linha que começa com `#` sem olhar o conteúdo: um alias `*extra` ou merge `<<: *extra` numa linha que parece
+      comentário mas continua escalar entre aspas em fluxo (`- { name: "Extra` / `# ", <<: *extra }`) é lido pelos dois
+      analisadores (medido pelo `@qa` em `qa-b51/b52/`); incluir essa fonte no autoteste da B-52."
+    closure_rel_fix_025:
+      arquivo: 'docs/qa/gates/REL-FIX-016-guardrail-do-upload-do-rastro-conta-o-passo-nas-duas-formas-de-escrever.yml'
+      item: 'issues[TEST-RF16-01] (colar no fim do gate, como bloco closure_rel_fix_025)'
+      texto: >-
+        closure_rel_fix_025: Parte A1, A2, A3, A5, A6 e A12 do TEST-RF16-01 fechada pela REL-FIX-025 (item B-51, PR <pr>,
+        merge <sha>, CI do PR run <run>; gate docs/qa/gates/REL-FIX-025-guardrail-ac22-falha-fechado-em-toda-grafia-da-chave-uses.yml,
+        CONCERNS). O AC22 recusa toda linha com a palavra uses fora da forma única fixada por SHA. A1, A2, A3, A5 e A6
+        são fontes do autoteste e reprovam; A12 é A1 em outro job; A1 também reprova em cópia do ci.yml. Seguem abertos:
+        A9 (âncora e alias do passo inteiro, B-52); a chave uses com escape em aspas duplas (F16, E10b, B-70); e uma
+        variante nova achada no gate da REL-FIX-025 (TEST-RF25-01): um segundo actions/upload-artifact numa linha que
+        parece comentário mas continua escalar entre aspas em fluxo passa o AC22 e o contador do rastro no e2e-public
+        (122/122; B-70). Status sugerido do TEST-RF16-01: open, restando A9 (B-52) e as grafias da B-70.
+
+  not_executed:
+    - 'CI do PR e do main (sem push nem PR; COND-RF25-01).'
+    - 'Se o GitHub Actions aceita cada grafia (Q11, Q17, F16, Uses:, fluxo, aspas), lê subpasta ou .YML, trata ./caminho@ref ou separa o ref de "…@<SHA> x": não conferido; nenhuma variante rodada no CI. A documentação lida não trata disso (burlas.documentacao_github).'
+    - 'Qual analisador YAML o Actions usa e se trata CR, U+2028 ou NEL como quebra de linha: não conferido. Por isso a severidade da TEST-RF25-02 é low.'
+    - 'Se o Dependabot grava sempre " # <versão>" depois do SHA (RISK-B51-04): não conferido.'
+    - 'M1, M2, M12, M13, M14 e M16 do @dev não foram refeitas (amostra de 16 das 22, mais as 32 próprias).'
+    - 'Q16: execução interrompida depois de mais de 10 min no deepEqual do AC5; registrada como morta pelas 49 falhas que o TAP já tinha emitido.'
+    - 'Node diferente de 22.23.5.'
+    - 'CodeRabbit: CLI só no WSL do dono, indisponível neste ambiente Linux. Diagnóstico SYNAPSE e checklist-runner: fora da missão de gate; não executados.'
+
+  next_steps:
+    - '@po: decidir a TEST-RF25-01, saída (a) ou (b) (COND-RF25-02), e registrar na story.'
+    - '@dev, se (a): F23 → FP, conserto de uma linha, fontes Q17, Q11 e as da TEST-RF25-03, (vii) e (viii); @qa reabre o gate (iteração 2).'
+    - '@devops: PR só da B-51; conferir COND-RF25-01.'
+    - 'Orquestrador: depois do merge, Status → Done, linha B-51 (b_51_implementada, trocando "aguardando" por "Concluída"), B-70 (b_70), nota da B-52 (nota_b_52) e bloco closure_rel_fix_025 no gate da REL-FIX-016.'

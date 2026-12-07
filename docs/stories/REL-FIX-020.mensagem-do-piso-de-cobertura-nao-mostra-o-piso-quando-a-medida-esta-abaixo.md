@@ -1,6 +1,6 @@
 # REL-FIX-020 — A mensagem de violação do piso de cobertura não pode mostrar o próprio piso quando a medida está abaixo dele
 
-**Status:** Ready
+**Status:** Ready for Review
 **Tipo:** correção de legibilidade do gate (SDC) · **Data:** 2026-12-07 · **Validação:** GO 9/10 (`@po`, 2026-12-07; ver "Validação do @po" e "Decisões do @po")
 **Origem:** item **B-48** de `docs/plano-conclusao-2026-12.md:108` ("Mensagem de violação do piso de cobertura arredonda o valor medido para duas casas (`web/scripts/lib/coverage-floor.mjs:243` e `:275`, `formatPercent`) ... Corrigir só a mensagem (arredondar para baixo, ou mais casas quando o valor arredondado for igual ao piso)"; critério do plano: "Teste unitário com medida a menos de 0,005 ponto abaixo do piso mostra na mensagem um valor menor que o piso; veredito inalterado nos testes existentes"). Achado `INFO-B45-06` do gate da `REL-FIX-014` (`docs/qa/gates/REL-FIX-014-piso-de-cobertura-sobe-para-o-medido-depois-da-juncao-dos-registros.yml:184`).
 **Executor:** @dev · **Gate:** @qa · **Estimativa:** P, 0,1 dia (a do plano). Sem banco, sem migration, sem E2E, sem tela, sem código do app (`web/src`).
@@ -186,10 +186,10 @@ Mutantes equivalentes declarados pelo `@po`: **limite maior que 12 (13 a 20), co
 ## Tarefas
 
 - [x] 1. `@po` valida a story e decide D1 a D6 (GO 9/10, 2026-12-07).
-- [ ] 2. `@dev`: escrever primeiro os testes dos AC1 a AC8, AC12 e AC13 em `web/tests/unit/coverage-floor.test.ts` e mostrar que AC1 a AC4, AC7, AC12 e AC13 falham antes da correção (reprodução: `93.00%`, `100.00%`, `92.50%` ou `58.00%` na mensagem).
-- [ ] 3. `@dev`: acrescentar a função da D2 (`formatBelowFloor(value, floor)`, não exportada, D5) em `web/scripts/lib/coverage-floor.mjs` (junto de `formatPercent`, `:185`) e usá-la **só** em `:243` e `:275`; `formatPercent`, `formatFloor` e as 7 chamadas da tabela ficam intocadas.
-- [ ] 4. `@dev`: rodar as mutações M1 a M23 (temporárias, revertidas) e registrar quais caíram; o limite maior que 12 é equivalente declarado (ver tabela).
-- [ ] 5. `@dev`: da raiz, `npm run lint`, `npm run typecheck`, `npm test`; comparar o `coverage-summary.md` de antes e depois (AC9) e conferir `git diff --name-only`.
+- [x] 2. `@dev`: escrever primeiro os testes dos AC1 a AC8, AC12 e AC13 em `web/tests/unit/coverage-floor.test.ts` e mostrar que AC1 a AC4, AC7, AC12 e AC13 falham antes da correção (reprodução: `93.00%`, `100.00%`, `92.50%` ou `58.00%` na mensagem).
+- [x] 3. `@dev`: acrescentar a função da D2 (`formatBelowFloor(value, floor)`, não exportada, D5) em `web/scripts/lib/coverage-floor.mjs` (junto de `formatPercent`, `:185`) e usá-la **só** em `:243` e `:275`; `formatPercent`, `formatFloor` e as 7 chamadas da tabela ficam intocadas.
+- [x] 4. `@dev`: rodar as mutações M1 a M23 (temporárias, revertidas) e registrar quais caíram; o limite maior que 12 é equivalente declarado (ver tabela).
+- [x] 5. `@dev`: da raiz, `npm run lint`, `npm run typecheck`, `npm test`; comparar o `coverage-summary.md` de antes e depois (AC9) e conferir `git diff --name-only`.
 - [ ] 6. `@qa`: gate; refazer a reprodução (92,996 contra 93) com o script do `@sm` ou equivalente e confirmar `92.996%`.
 - [ ] 7. Orquestrador/`@devops` depois do merge: linha B-48 do plano e registro do fechamento de `INFO-B45-06`.
 
@@ -281,8 +281,8 @@ Linha B-48 em `docs/plano-conclusao-2026-12.md:108` (6 colunas). Os campos entre
 | Arquivo | Mudança prevista |
 |---|---|
 | `docs/stories/REL-FIX-020.mensagem-do-piso-de-cobertura-nao-mostra-o-piso-quando-a-medida-esta-abaixo.md` | esta story (`@sm`, `@po`; `@dev`: tarefas, File List, Dev Agent Record, Change Log, status) |
-| `web/scripts/lib/coverage-floor.mjs` | função nova ao lado de `formatPercent` (`:185`) e uso em `:243` e `:275` (`@dev`) |
-| `web/tests/unit/coverage-floor.test.ts` | testes novos de AC1 a AC8, AC12 e AC13 (`@dev`) |
+| `web/scripts/lib/coverage-floor.mjs` | **feito** (`@dev`): `formatBelowFloor(value, floor)` não exportada em `:189-201`, logo depois de `formatPercent`; usada só nas mensagens de violação (`:257` escopo, `:289` arquivo; eram `:243` e `:275`). +16 −2 |
+| `web/tests/unit/coverage-floor.test.ts` | **feito** (`@dev`): 11 testes novos (AC1 a AC8, AC12, AC13 e um de AC13 para o limite de 12 casas), dois auxiliares (`evaluateScope`, `evaluateFile`); +214 −0, os 19 testes atuais sem edição |
 | `docs/qa/gates/REL-FIX-020-*.yml` | gate (`@qa`) |
 | `docs/plano-conclusao-2026-12.md` | linha B-48 (orquestrador/`@devops`) |
 
@@ -297,9 +297,51 @@ Não tocados: `web/tests/coverage-floor.json`, `.github/`, `web/scripts/check-co
 - Linhas do plano `:243` e `:275` conferidas: batem com o código em `5dbc084`; a definição é `:185-187` (o plano não a cita).
 - Reprodução em `/tmp/claude-0/s/414586641564/scratchpad/sm-b48/` (`probe.mjs`, `probe.out`); nenhum arquivo de `web/` tocado.
 
+## Dev Agent Record
+
+**Agente:** `@dev` (Dex), modo YOLO, 2026-12-07. Worktree `local/b48`, base `5dbc084`. Evidências fora do repositório em `/tmp/claude-0/s/414586641564/scratchpad/dev-b48/`.
+
+### Commits
+
+- `cc5ab38` `test(ci)`: testes de AC1 a AC8, AC12 e AC13 (vermelho).
+- `5efc471` `fix(ci)`: `formatBelowFloor` e uso nas duas mensagens (verde).
+- `67fda58` `test(ci)`: linha da tabela por arquivo no AC8 e teste que separa a regra da D2 dos limites de 13 a 20 casas (achados da rodada de mutações).
+- commit desta atualização da story (`docs(story)`).
+
+### TDD
+
+- Vermelho (`red.out`, módulo de `5dbc084`): 29 testes, 21 passam, 8 falham (AC1, AC2, AC3, AC4, AC7, AC8, AC12, AC13), cada um pela razão esperada (`93.00%`, `100.00%` na mensagem). AC5 e AC6 passam antes, como devem (casos que não mudam e veredito). Com os testes do terceiro commit (`red2.out`, mesmo módulo antigo): 30 testes, 9 falham (o novo também).
+- Verde (`green.out`): 30 testes, 30 passam. Os 19 testes atuais passam sem edição (`git diff 5dbc084 --numstat` do arquivo de teste: `214 0`).
+
+### Mutações (`mutations-summary.out`, `mutate.py`, saídas em `mut/`)
+
+45 mutantes, um por vez (aplica, roda o arquivo de teste, `git checkout --`, `git status --porcelain` vazio conferido a cada um): M1 a M23 (com variantes: M3a/b, M4a/b, M5a/b/c, M6a/b/c, M12a/b/c, M13a/b/c, M14a/b, M20a/b, M21a/b), seis do `@dev` (X1 laço começa em 1 casa; X2 laço de 12 para 2; X3 comparação como texto; X4 compara com a medida em vez do piso; X5 sem `%` no `String(value)`; X6 função nova nas colunas da tabela por arquivo) e os três equivalentes declarados (E1 limite 13; E2 limite 20; E3 limite 20 com `toFixed(20)` no fim). **Todos mortos.** Na primeira rodada, X6, E1, E2 e E3 ficaram vivos; os testes do terceiro commit os mataram.
+
+### Desvios em relação à story
+
+- **Equivalentes declarados não são equivalentes.** A story dizia que limites de 13 a 20 casas não tinham entrada que os separasse. Há: `LF: 2000000000000000, LH: 1859999999999997` contra piso 93 dá `92.99999999999984%` pela D2 (12 casas empatam, sai `String(value)`) e `92.9999999999998%` com limite 13 ou mais (achadas 69 entradas assim com `LF` de 2e15 a 8e15; sondagem `probe-equiv.mjs`). A story autorizava matá-los com entrada nova; o teste `REL-FIX-020 AC13: depois de 12 casas sai o número exato, não 13 casas` prende a D2. Nenhum AC alterado.
+- **AC8 reforçado:** o AC8 cobria só as linhas de escopo e do total; a linha da tabela de arquivo com piso próprio (`:318`, parte da M2) não tinha teste (X6 vivo). Acrescentei no mesmo teste a linha `` | `src/lib/motor.ts` | 93.00% | 93% | n/a | só relatório | n/a | só relatório | exigido | `` do caso AC4(a). Dentro do comportamento esperado 3 (tabela não muda); nenhum AC alterado.
+- Números de linha mudaram com a função nova: mensagens em `:257` e `:289` (eram `:243` e `:275`).
+
+### Gate local (raiz do worktree)
+
+- `npm run lint`: verde. `npm run typecheck`: verde. `npm run check:migrations`: PASS (45 arquivos ativos).
+- `npm test`: **1280** testes, 1280 passam (base 1269 + 11 novos). `src/lib/**` 94.10% / 93.34% / 94.11%; `src/app/api/**` 92.10% / 86.83% / 95.12% (iguais à base); "**Piso de cobertura: OK.**".
+- AC9: `coverage-summary.md` de `npm test` verde antes (árvore `44008b0`, `web/` igual a `5dbc084`) e depois (`67fda58`): **idênticos byte a byte** (`cmp` sem diferença; SHA-256 `819d2b52…69cd` nos dois; `summary-compare.out`). `git diff --name-only 5dbc084`: só a story, `web/scripts/lib/coverage-floor.mjs` e `web/tests/unit/coverage-floor.test.ts`.
+
+### Não conferido
+
+- CodeRabbit (só no WSL do dono). CI real (sem push). AC11 é do orquestrador/`@devops`.
+
+### Decisões
+
+- `[AUTO-DECISION]` Nome da função → `formatBelowFloor`, não exportada (reason: D2/D5).
+- `[AUTO-DECISION]` Matar os "equivalentes" com entrada nova em vez de registrá-los como equivalentes → a story autoriza e a entrada existe (reason: `probe-equiv.mjs`).
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |
 |---|---|---|---|
 | 2026-12-07 | 0.1 | Rascunho a partir do item B-48 do plano e do achado `INFO-B45-06`: usos de `formatPercent` com `arquivo:linha`, reprodução por execução (92,996 contra 93 e 8 casos mais), leitores da saída (nenhum automático), testes existentes, três opções comparadas com saídas, recomendação (b), ACs com literais, 16 mutações e D1 a D6. | `@sm` (River) |
 | 2026-12-07 | 0.2 | Validação do `@po`: GO 9/10, Draft → Ready. D1 a D6 decididas ((b); regra exata `toFixed(d)` de 2 a 12 casas, primeira estritamente menor que o piso, senão `String(value)`; tabela sem mudança; texto da frase igual; função não exportada; sem doc de contrato). AC4 e AC7 reescritos para serem executáveis (piso do escopo fixado; CLI com escopo de um arquivo real); AC12 (arredondamento das casas extras) e AC13 (limite e artefato de ponto flutuante) novos; M17 a M23 novas e M3, M6, M13 corrigidas; Riscos 4 corrigido (o limite não é teórico: 29/50 contra 58); linhas de `run-unit-tests.mjs` e `ci.yml` ajustadas; todos os literais medidos numa cópia descartável do módulo | Pax (@po) |
+| 2026-12-07 | 0.3 | Implementação por TDD: `formatBelowFloor` (D2) nas duas mensagens de violação; 11 testes novos; 45 mutantes mortos (M1 a M23 com variantes, 6 do `@dev` e os 3 "equivalentes", que uma entrada nova separa); gate local verde (1280 testes) e resumo de cobertura idêntico antes e depois. Ready → Ready for Review | Dex (@dev) |

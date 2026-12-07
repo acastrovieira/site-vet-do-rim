@@ -102,12 +102,12 @@ export async function POST(request: Request) {
     const email = optionalText(body.email, 'Email', 254)
     const cpf = validateOptionalCpf(optionalText(body.cpf, 'CPF', 32))
     const cep = optionalText(body.cep, 'CEP', 16)
-    const endereco = optionalText(body.endereco, 'Endereco', 255)
+    const endereco = optionalText(body.endereco, 'Endereço', 255)
     const cidade = optionalText(body.cidade, 'Cidade', 120)
     const estado = optionalText(body.estado, 'Estado', 2)?.toUpperCase() ?? null
 
-    if (email && !EMAIL_RE.test(email)) return badRequest('Email invalido')
-    if (estado && !UF_RE.test(estado)) return badRequest('Estado invalido')
+    if (email && !EMAIL_RE.test(email)) return badRequest('Email inválido')
+    if (estado && !UF_RE.test(estado)) return badRequest('Estado inválido')
 
     // ITER-003 (D1 = i): escrita pela RPC service role SÓ depois do helper de
     // clínica ativa e do rate limit do usuário. Clínica e ator vêm da sessão.

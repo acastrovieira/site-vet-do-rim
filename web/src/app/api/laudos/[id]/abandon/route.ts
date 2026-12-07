@@ -31,7 +31,7 @@ export async function POST(request: Request, { params }: Params) {
   try {
     const { id } = await params
     if (!isUuid(id)) {
-      return privateApiJson({ ok: false, error: 'Laudo invalido', code: 'VALIDATION' }, { status: 400 })
+      return privateApiJson({ ok: false, error: 'Laudo inválido', code: 'VALIDATION' }, { status: 400 })
     }
 
     const supabase = await createClient()

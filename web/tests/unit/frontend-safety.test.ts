@@ -1143,7 +1143,7 @@ test('LAB-FIX-003 AC11: 503 LOOKUP_FAILED é ambíguo (mensagem de reenvio segur
   const responses = [
     new Response(JSON.stringify({
       ok: false,
-      error: 'Não foi possível consultar o cadastro do tutor. Nada foi salvo: tente salvar de novo.',
+      error: 'Não foi possível consultar o cadastro do tutor. Nada foi salvo nesta tentativa: tente salvar de novo.',
       code: 'LOOKUP_FAILED',
     }), { status: 503, headers: { 'Content-Type': 'application/json' } }),
     new Response(JSON.stringify({ ok: true, id: '00000000-0000-4000-8000-0000000000d1', disposition: 'created' }), {
@@ -1161,7 +1161,7 @@ test('LAB-FIX-003 AC11: 503 LOOKUP_FAILED é ambíguo (mensagem de reenvio segur
   assert.deepEqual(failed, {
     ok: false,
     code: 'LOOKUP_FAILED',
-    error: 'Não foi possível consultar o cadastro do tutor. Nada foi salvo: tente salvar de novo.',
+    error: 'Não foi possível consultar o cadastro do tutor. Nada foi salvo nesta tentativa: tente salvar de novo.',
     status: 503,
   })
   assert.equal(isMutationOutcomeAmbiguous(failed), true, 'o formulário mostra a mensagem de reenvio seguro')

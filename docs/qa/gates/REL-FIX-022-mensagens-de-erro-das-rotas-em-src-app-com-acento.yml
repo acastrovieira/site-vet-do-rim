@@ -1,0 +1,392 @@
+schema: 1
+storyId: REL-FIX-022
+story: 'REL-FIX-022'
+title: 'Mensagens de erro das rotas (web/src/app/**) com acento, parte 2 da B-59'
+verdict: PASS
+gate: PASS
+scope: technical
+iteration: 1
+status_reason: >-
+  PASS, com duas condições abertas (COND-RF22-01, CI do PR com os E2E; COND-RF22-02, B-59 mesclada antes e rebase com
+  o gate local refeito). Comparador próprio do @qa (Node, lê os blobs por git show): 42 linhas trocadas em 12 arquivos
+  de web/src/app, cada linha nova sem diacríticos idêntica à antiga, exceto exames-manuais/route.ts:96, que só
+  acrescenta " nesta tentativa" e fica byte a byte igual ao texto irmão de results-local/route.ts:138; tudo em NFC,
+  sem NBSP nem caractere combinante; número de linhas de cada arquivo igual. Lidas as 42 trocas como revisor: nenhum
+  acento errado ou faltando, nenhum acento em code, enum, chave, coluna, cabeçalho ou cookie. Vermelho refeito (testes
+  da cabeça sobre o src de ec9ed9b: 293 testes no conjunto, 52 falhas, todas só na linha error) e verde. Mutações:
+  as 125 do @dev reexecutadas (125 mortas) e 80 do @qa (42 geradas do diff, uma por ponto, e 38 de outra natureza):
+  76 mortas, R8.4 morta só pelo guardrail (exceção D3), 1 equivalente por construção e 2 vivas que viram achados.
+  lint 0, typecheck 0, npm test 1358/1358 com "Piso de cobertura: OK.", check:migrations PASS, build verde. Achados:
+  1 low (TEST-RF22-01) e 3 info.
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-07T04:30:00Z'
+base: ec9ed9b
+head: 616750d
+branch: 'local/b63 (worktree wt-b63, sobre local/b59 em 413b501; sem push, sem PR)'
+commits_reviewed: >-
+  88c5f28 (testes, vermelho, inclui as 8 linhas e o título dos testes consumidores), 431f37c (correção, só as 12
+  rotas, +42/-42), eb660d9 (reforço por mutação: colunas do .select de exames-manuais), 616750d (story do @dev).
+  Nenhum commit de teste do @qa.
+story_status_transition: >-
+  [AUTO-DECISION] Status não alterado (Ready for Review): a missão limita o @qa ao gate e à seção QA Results e proíbe
+  marcar Done. O orquestrador põe Done depois do merge.
+
+environment:
+  node: 'v22.23.5; PyYAML 6.0.3 (validação do gate); web/node_modules do worktree, não alterado.'
+  comando: 'De web/: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --test <arquivos>'
+  conjunto_afetado: >-
+    10 arquivos: mensagens-de-erro-das-rotas, auth-redefinir-senha-concluir, guardrails/mensagens-de-erro-com-acento,
+    api-handlers-lab, lancamento-manual-mensagem-erro, frontend-safety, api-handlers-laudos,
+    iter003-tutores-pets-routes, api-handlers-pets-obito, mensagens-de-erro-compartilhadas.
+  harness: >-
+    Scripts próprios do @qa, fora do repositório: comparador_qa.mjs (diff só de acento, exceção R6.4 explícita),
+    literais.mjs (todo literal ASCII com espaço ou maiúscula das 12 rotas na cabeça), detector-burlas.ts (cópia literal
+    das funções do guardrail, linhas 46 a 129, com 37 sondas e a varredura dos 8 arquivos de src/lib), mutacoes_qa.py
+    (42 mutações geradas do git diff, uma linha por vez, mais Q01 a Q38; cada uma roda os testes de rota novos, os
+    testes legados e o guardrail separados, restaura com git checkout e exige git status vazio). O script do @dev
+    (mutacoes.py) foi só copiado com o caminho de saída trocado, para reexecutar as 125 dele sem sobrescrever as
+    evidências do @dev.
+  evidencias: >-
+    /tmp/claude-0/s/414586641564/scratchpad/qa-b63/ (rascunho da sessão; não versionado): comparador.txt,
+    literais-ascii-head.txt, ac-x-teste.txt, vermelho-tap.txt, gate-lint.txt, gate-typecheck.txt, gate-npm-test.txt,
+    gate-check-migrations.txt, gate-build.txt, base-npm-test.txt, cov-base-app.txt, cov-head-app.txt,
+    burlas/resultado.txt, mutacoes-qa.txt, mutacoes-qa.json, mutacoes-dev-rerun.txt, mutacoes-dev-rerun.json, scripts/.
+
+diff_scope:
+  arquivos: >-
+    git diff ec9ed9b..HEAD --stat: 19 arquivos, exatamente a File List (a story, as 12 rotas, os 2 testes novos, o
+    guardrail e os 3 testes consumidores). Em web/src só as 12 rotas, +42/-42; nada em web/src/lib/**, supabase/,
+    web/tests/coverage-floor.json, package.json, web/tests/e2e, .aiox-core/, plano ou outros gates.
+    lab/export/route.ts e laudos/[id]/results-local/route.ts intocados; tutores/[id]/route.ts só muda :74, :138 e
+    :139 (D1: :119-132 intocado).
+  producao: >-
+    Comparador do @qa (qa-b63/comparador.txt): 42 linhas trocadas, 0 problemas. Por arquivo: review 4, reject 3,
+    abandon 1, status 3, reserve 1, exames-manuais 4, active-clinic 2, concluir 5, pets 6, pets/[id] 7, tutores 3,
+    tutores/[id] 3. Para cada par, NFD menos marcas da linha nova é igual à antiga; R6.4 é igual à antiga com
+    "Nada foi salvo: " trocado por "Nada foi salvo nesta tentativa: " e o literal novo é byte a byte igual ao de
+    results-local/route.ts:138. Como status, code, nomes de cabeçalho, cookie e coluna são ASCII, a igualdade sem
+    diacríticos prova que nenhum mudou; o número de linhas de cada arquivo não mudou (nenhuma linha de lógica entrou ou
+    saiu).
+  leitura_de_revisor: >-
+    As 42 trocas lidas uma a uma: inválido/inválida (19), não (14), possível (6), Espécie (rótulo e "Espécie
+    inválida"), Raça, Endereço (rótulos), está (verbo; o pronome "Este" sem acento, certo), revisão, alterações,
+    clínica (2), sequência, Recuperação/recuperação (3), óbito (2), clínico, confirmação. Acento certo na palavra
+    certa em todas. Nenhum acento em code (VALIDATION, LOOKUP_FAILED, ...), enum ('suino', 'reptil', 'obito', o
+    === 'obito'), chave de assertAllowedKeys, coluna de .select ('especie', 'raca'), cabeçalho (Retry-After,
+    Referrer-Policy) ou cookie (vetdorim_recovery_verified). Varredura de todos os literais ASCII das 12 rotas na
+    cabeça (literais-ascii-head.txt): sobram só code, cabeçalho, rótulo de log, lista de colunas e textos já corretos
+    sem acento possível ("Acesso negado", "Erro interno inesperado", "Muitas tentativas de upload. Aguarde e tente
+    novamente.", "Nenhum campo para atualizar", rótulos Nome, Tutor, Status, Telefone, Email, CPF, CEP, Cidade,
+    Estado, Idade em anos, Peso atual). Acentos errados ou faltando: nenhum. Resíduo aceito D1 (endereco inválido na
+    PATCH de tutor, chave crua) fora do diff, como decidido.
+  concluir: >-
+    web/src/app/auth/redefinir-senha/concluir/route.ts lida inteira em ec9ed9b e na cabeça (76 linhas nas duas): só
+    os 5 literais de :38, :46, :56, :64 e :72 mudam. Ordem igual (marcador :35-41, origem :43-49,
+    authorizeServerRoles :52-59, destino :61-67, sucesso :69, catch :70-75); toda resposta continua por
+    completionJson (:16-28: Referrer-Policy no-referrer e cookie marcador expirado). :56 continua usando o mesmo
+    literal para os três code de authorizeServerRoles (401 UNAUTHENTICATED, 503 AUTHORIZATION_UNAVAILABLE, 403
+    FORBIDDEN) e :72 repete o mesmo texto; nenhuma mensagem distingue conta existente, inexistente ou papel; a rota não
+    recebe e-mail nem identificador. D3 conferida no código: parseAppRole (route-authorization.ts:89-91) só aceita
+    admin/vet/tutor, authorizeServerRoles (server-authorization.ts:85-97) só devolve ok com papel permitido, roleHome
+    (:83-87) dá /lab ou /portal para esses papéis e RECOVERY_DESTINATIONS (auth-recovery.ts:4) é ['/lab',
+    '/portal']; o ramo :62-67 é inalcançável sem mudar código. Julgamento: D3 aceita.
+  testes_existentes: >-
+    Cada edição é só a troca do texto (git diff): api-handlers-lab.test.ts:933 (tipo A, deepEqual do corpo da rota);
+    lancamento-manual-mensagem-erro.test.ts:81, :86, :113 (terceiro texto), :144, :153 e o título :142 (D2: entradas
+    fingidas; manualExamAmbiguousMessage em manual-entry-input.ts:169-180 decide só pelo code, então a prova "decide
+    só pelo code" segue igual); frontend-safety.test.ts:1146 e :1164. Nada removido, pulado ou afrouxado; :221
+    (Servico indisponivel) intocado. No guardrail, as linhas removidas são só o cabeçalho, a lista de 8, o olhar atrás
+    de referencia e os títulos/asserts de 8 (substituídos pelos de 20); nenhum caso do teste do detector da parte 1
+    saiu.
+  e2e: >-
+    grep dos 26 textos antigos em web/tests/e2e: só upload-ia.spec.ts:29 ("(Especie: canino) Tj", conteúdo de PDF
+    sintético, não resposta de rota). public-flows.spec.ts:79-92 confere status 403, Cache-Control com no-store,
+    Referrer-Policy, Set-Cookie (nome, Max-Age=0, Path) e toMatchObject { ok: false, code:
+    'RECOVERY_NOT_AUTHORIZED' }: nada disso mudou e o texto não é comparado. api-security.spec.ts:32 espera 'Não
+    autenticado' (texto de server-api-response.ts, parte 1, fora deste diff). Nenhum E2E quebra pela leitura; não
+    rodados aqui (COND-RF22-01).
+
+red_green:
+  vermelho: >-
+    Cópia exportada por git archive (cabeça com web/src de ec9ed9b; node_modules por link), fora do repositório,
+    conjunto de 10 arquivos (qa-b63/vermelho-tap.txt): 293 testes, 241 pass, 52 fail. As 52: 46 de
+    mensagens-de-erro-das-rotas, 3 de auth-redefinir-senha-concluir (passa o caminho feliz), 2 do guardrail (41
+    trechos em 12 arquivos, nenhum em src/lib, sem o falso positivo do .select de exames-manuais:71; controle
+    positivo cai em status/route.ts) e api-handlers-lab.test.ts:924 (tipo A). Todas as linhas +/- dos diffs de
+    deepEqual são a linha error (sem acento contra acentuado; R6.4 sem "nesta tentativa"); nenhuma linha de status
+    nem de code nos diffs. Bate com dev-b63/vermelho-*.
+  testes_88c5f28_e_eb660d9: >-
+    431f37c só toca web/src e eb660d9 só acrescenta 12 linhas (um teste) a mensagens-de-erro-das-rotas.test.ts; logo
+    os testes da cabeça são os de 88c5f28 mais o reforço. O reforço (AC7 (c), colunas do .select) passa nos dois
+    momentos, como deve (prende contrato, não texto); os 3 controles de mensagens-de-erro-das-rotas (contrato, D1 e
+    AC7 (d)) também.
+  verde: 'Cabeça 616750d: npm test 1358/1358 (gates_run_by_qa); conjunto dos 10 arquivos verde.'
+  consumidores_no_commit_vermelho: >-
+    Sem problema. São testes (expectativa do texto novo), não produção; no vermelho, o tipo A (api-handlers-lab:924)
+    cai pelo motivo certo e os tipo B (entradas fingidas) passam nos dois momentos porque não leem a rota. Pôr no
+    commit vermelho deixa o commit da correção só com web/src, o que facilita a leitura do diff.
+  independencia: >-
+    Nenhum teste importa constante de mensagem nem lê src/ como texto (fora o guardrail, por desenho): os dois
+    arquivos novos importam node:*, o harness e os handlers de rota; next/server só para NextRequest. Conferência
+    teste contra AC (qa-b63/ac-x-teste.txt): os 31 textos acentuados escritos por extenso nos AC1 a AC6 aparecem
+    letra a letra nos testes; ausentes 0 ("Destino de recuperação inválido" só no comentário do teste de concluir, D3).
+    R6.4 usa literal escrito à mão (TUTOR_NADA_SALVO) e, além dele, compara com o corpo real da results-local.
+    Arquivos tocados em NFC, sem caractere combinante, sem NBSP, sem CR.
+
+mutations:
+  metodo: >-
+    Uma por vez, troca exata de texto (não aplica se o trecho não existir uma única vez), testes de rota novos (R),
+    testes legados (L) e guardrail (G) rodados separados, arquivo restaurado e git status vazio depois de cada uma
+    (qa-b63/mutacoes-qa.txt e .json; qa-b63/mutacoes-dev-rerun.txt e .json).
+  do_dev_reexecutadas: >-
+    As 125 do @dev (M1 a M18 e D1 a D14), com o script dele copiado e só o destino do JSON trocado: 125/125 mortas,
+    inclusive os 5 code de M4, os 7 status de M3, os 4 de M10 em concluir (cookie, Referrer-Policy, texto por code),
+    D4 (coluna acentuada no .select), M11a (mensagem como 1º argumento do .select, morta só pelo teste de reforço),
+    D8 (Retry-After), D10 (petId no log de R6.4) e D11 (campo extra no corpo de R8.3).
+  m1_geradas_do_diff: >-
+    42 mutações geradas do próprio git diff ec9ed9b..HEAD (cada linha nova volta a ser a antiga, uma por vez),
+    independentes da lista do @dev. 41/41 mortas por teste de rota (R), cada uma pelo caso da sua rota e da sua
+    cópia; 40 também por G. R6.4 (exames-manuais:96) morre só por teste de rota (R e L; G não pega, pois o texto antigo
+    já tinha acento): confirmada a afirmação do @dev. R8.4 (concluir:64) morre só por G (exceção declarada D3).
+  proprias_do_qa: >-
+    38 (Q01 a Q38). Acento trocado por outro (à em inválido, î em possível, ê em Espécie, á em Estádo): mortas por R,
+    G não pega (fora do objetivo dele). Texto trocado entre ramos da mesma rota (review 503/404, concluir R8.1/R8.2,
+    tutores Email/Estado): mortas. code trocado entre ramos (status 503/404, exames-manuais PET_NOT_FOUND/LOOKUP_FAILED,
+    concluir R8.5 com AUTHORIZATION_UNAVAILABLE): mortas. Ordem em pets POST (isUuid do tutor e ESPECIES.has
+    invertidos): morta. Cookie de concluir não limpo só no 401; R8.2 fora de completionJson; Referrer-Policy só em
+    4xx: mortas. Sem Retry-After: morta. Ponto final acrescentado (Paciente inválido.) e retirado (R10.7): mortas.
+    Maiúscula/minúscula (laudo, email, NÃO): mortas. NFD em R8.2 e no rótulo Raça: mortas por R e G; NFD em R8.4: morta
+    por G. "nesta tentativa" em R6.2, só em R8.5, e duplicado em R6.4: mortas. Espaço de largura zero, espaço final e
+    NBSP: mortas. Log do erro inteiro e err.message no 500 de active-clinic: mortas. Guardrail: FRASE_VERBO sem o
+    lookahead de página, sem a flag i, regra do .select para qualquer argumento ou para função solta: mortas.
+  vivas: >-
+    Q05 (R8.4 com acento no lugar errado, "recuperacão"): viva; nem teste (D3) nem guardrail (a palavra não é da lista)
+    pegam; o texto atual foi conferido pelo comparador e pela leitura (INFO-RF22-01). Q13 (PATCH /api/pets/[id] com o
+    bloco da espécie antes do bloco do tutor): viva; nenhum caso de PATCH tem dois erros ao mesmo tempo
+    (TEST-RF22-01). Q38 (lista do guardrail com .replace('x','x')): equivalente por construção (o valor da string não
+    muda), controle de que mutação equivalente sobrevive.
+  total: >-
+    205 executadas (125 do @dev + 80 do @qa); 202 mortas (contando R8.4 por G como esperado pela D3); 2 vivas que viram
+    achado (Q05 info, Q13 low); 1 equivalente (Q38).
+
+guardrail_ac8:
+  formato: >-
+    web/tests/unit/guardrails/mensagens-de-erro-com-acento.test.ts: cabeçalho de duas linhas igual ao exigido por
+    guardrails-sem-import (verde), só node:* e typescript; lista fechada de 20 (assert de 20, de não repetição e de
+    existência); regra (d) com \s ou ^\p{Lu}; NFC; controle positivo nos 20; testes do detector da parte 1 intactos.
+    O guardrail da parte 1 continua verde nos 8 arquivos de src/lib (0 problemas pela cópia do detector e pelo teste
+    em npm test).
+  d4_select: >-
+    Regra em ignorado() (:90-98) exatamente como a D4: pai CallExpression, expression PropertyAccessExpression de nome
+    select, nó = arguments[0], StringLiteral ou NoSubstitutionTemplateLiteral. Sondas (qa-b63/burlas/resultado.txt):
+    reprovam select('Nao...') como função solta, obj['select']('Nao...'), template com substituição, segundo
+    argumento, entre parênteses, com "as string", concatenação, new X.select(...), tagged template e alias (const s =
+    x.select; s('Nao...')). Passam, todas dentro do limite declarado da D4 (primeiro argumento literal de um método
+    chamado select): método select de objeto que não é Supabase, .select?.(...), x?.select(...), template sem
+    substituição, x.select<T>(...), x.y.select(...). Nenhuma burla fora do limite declarado (INFO-RF22-02).
+  d5_referencia: >-
+    referencia sai da lista com olhar atrás e reprova sempre; FRASE_VERBO /\bnão referencia(?= página\b)/giu remove
+    só o verbo antes do teste. Sondas: reprovam "Valor não referencia válida", "não referencia páginas", "não" e
+    "referencia" separados por quebra de linha ou dois espaços, dois espaços antes de "página", NBSP antes de "página"
+    (falha fechada) e "Não referencia página de referencia" (o substantivo seguinte ainda é pego). Aceitam "Não
+    referencia página", "NÃO referencia página", "Não referencia Página", "...página." e, limite declarado, "Valor não
+    referencia página inválida" (o substantivo na frase exata). TEST-RF21-01 fechado; a regex sugerida no gate da
+    REL-FIX-021 foi trocada pela remoção da frase (D5, motivo: as duas condições funcionavam como "ou").
+  d6_palavras: >-
+    As 9 palavras novas estão na lista (:63-64) e o teste do detector reprova as 12 formas sem acento e aceita as
+    acentuadas. Os 7 homógrafos ficam sem isenção: sondas com verbo ("Isto invalida o laudo", "O valor evidencia a
+    falha") reprovam (falha fechada, como decidido). INFO-RF21-01 tratado.
+
+cobertura:
+  numeros: >-
+    npm test na cabeça: src/lib/** 94.31 / 93.95 / 94.27 (piso 93/92/92; base da B-59 94.29 / 93.94 / 94.13);
+    src/app/api/** 93.92 / 91.67 / 95.12 (piso 91/84/94; base 92.45 / 87.22 / 95.12). web/tests/coverage-floor.json e
+    scripts/check-coverage-floor.mjs fora do diff: nenhum número do piso foi editado.
+  por_que_app_api_subiu: >-
+    Só testes novos exercitando rotas: o diff de produção é de literais e não muda o número de linhas de nenhum
+    arquivo. Rodada da árvore ec9ed9b exportada (só web/, qa-b63/base-npm-test.txt) dá src/app/api/** 92.45 / 87.22 /
+    95.12, igual à base. Diferenças por arquivo (cov-base-app.txt contra cov-head-app.txt): active-clinic 95.65 para
+    98.91 de linhas (:56-61, ramo INTERNAL_ERROR, AC3); exames-manuais 97.26 para 100 (:137-141); review 95.68 /
+    93.18 para 100 / 100 (:153-161); pets/[id] 74.72 para 83.15 de linhas e 64.10 para 81.82 de ramos (:41-42,
+    :99-102, :113-121); pets/route ramos 71.43 para 83.87; tutores/[id] 66.15 para 71.35 de linhas e 57.14 para 83.33
+    de ramos (:74-75, :124-131); tutores/route ramos 65.22 para 75.56; review/reject ramos 96.30 para 96.55 e status
+    88.89 para 90.91. concluir (src/app/auth) aparece novo, 93.42 % de linhas (sem cobertura só :63-67, R8.4,
+    D3), fora dos escopos do piso. Ressalva: a rodada da base exportada teve 44 falhas de testes que leem docs/ e
+    supabase/ (não exportados); só o escopo src/app/api/** dela foi usado, e bate com o número da B-59.
+
+seguranca:
+  invariante_7: >-
+    Nenhuma mensagem passa a conter valor digitado, nome, e-mail, CPF, telefone, id ou path: as partes dinâmicas
+    continuam só rótulos fixos; nenhum console.* no diff (comparador). O log de R6.4 continua só com { code } (teste
+    novo fixa logs por deepEqual: '[POST ...] tutor lookup failed', { code: 'XX000' }); a mutação D10 do @dev (petId no
+    log) é só mutação e morre; o log real não ganhou nada. R7.2 loga só '[POST /api/lab/active-clinic]' e { name }
+    (Q31 e Q32 mortas). AC7 (d) com sentinela em email, estado, endereco, especie e status_paciente verde.
+  autorizacao: >-
+    Nenhuma linha de autorização, tenancy, cliente de serviço, RLS ou ordem no diff; concluir só troca 5 literais e
+    mantém o texto genérico igual para 401, 403 e 503 (M10, D11, Q07, Q11, Q26 mortas). Nada em supabase/ nem em cron.
+  dependencia_por_texto: >-
+    Busca própria em web/src e supabase/functions por comparação de texto (includes, startsWith, endsWith, match,
+    indexOf, ===, !==) e pelos 26 textos antigos e novos: nenhum código compara o texto destas mensagens. Os acertos são
+    LoginForm.tsx:135 e RecoverForm.tsx:66 (Supabase Auth), laudo-reanalysis.ts:221 (Edge Function), tenant-write-rpc.ts
+    :64/:77 (tokens do banco), parse-laudo/contracts.ts (tokens) e telas que só mostram o error
+    (LaudoUploader.tsx:388, client-mutation.ts:66); RecoverForm.tsx:67 tem texto próprio parecido, não lê a rota.
+    manualExamAmbiguousMessage decide só pelo code. Nenhum achado bloqueante.
+
+issues:
+  - id: TEST-RF22-01
+    severity: low
+    category: tests
+    blocking: false
+    finding: >-
+      A ordem entre os blocos de campo do PATCH /api/pets/[id] (tutor_id em :91-96 antes de especie em :98-102) não é
+      fixada por teste: trocar os dois blocos (mutação Q13) muda a resposta de um pedido com tutor_id e especie
+      inválidos ("Tutor inválido" vira "Espécie inválida") e nenhum teste cai. A story não mexeu nessa ordem (o
+      comparador prova que o diff só troca literais), e o POST já tem os dois casos de ordem; o furo é anterior e só
+      afeta pedido com dois erros.
+    recommendation: >-
+      Na próxima story que tocar pets/[id] (ou na P-1, que reescreve os rótulos), acrescentar ao CASOS_PATCH_PET um
+      caso com tutor_id e especie inválidos ao mesmo tempo esperando "Tutor inválido". Não pede linha própria.
+  - id: INFO-RF22-01
+    severity: info
+    category: tests
+    blocking: false
+    finding: >-
+      R8.4 (concluir/route.ts:64, "Destino de recuperação inválido") é protegido só pelo guardrail (D3 aceita): voltar
+      a forma sem acento é pego (M1, Q24 com NFD), mas acento trocado de lugar ("recuperacão", Q05) ou trocado por
+      outro passa, porque a palavra mutada não está na lista e o ramo não roda em teste. O texto atual foi conferido
+      pelo comparador e pela leitura.
+    recommendation: 'Nada agora; se roleHome ou RECOVERY_DESTINATIONS mudarem, testar o ramo por execução.'
+  - id: INFO-RF22-02
+    severity: info
+    category: tests
+    blocking: false
+    finding: >-
+      Burlas que passam no guardrail, todas dentro dos limites declarados: primeiro argumento literal de qualquer método
+      chamado select (objeto que não é Supabase, .select?.(), x?.select(), x.select<T>(), x.y.select(), template sem
+      substituição), D4; o substantivo na frase exata "não referencia página", D5; e os limites herdados da D8 da
+      REL-FIX-021 (lista fechada de arquivos e palavras, concatenação, comentário). Nenhuma burla fora do declarado.
+    recommendation: 'Nenhuma; manter os limites no comentário do guardrail (já estão, :8-13 e :46-54).'
+  - id: INFO-RF22-03
+    severity: info
+    category: process
+    blocking: false
+    finding: >-
+      A base desta branch é local/b59 (413b501), ainda não mesclada; frontend-safety.test.ts, lancamento-manual-
+      mensagem-erro.test.ts:113 e o guardrail são tocados pelas duas partes. Se a B-59 entrar por squash, o rebase é
+      git rebase --onto origin/main 413b501 (risco já descrito pelo @po). Por isso COND-RF22-02.
+    recommendation: '@devops: seguir a ordem B-59 antes da B-63 e refazer o gate local depois do rebase.'
+
+conditions:
+  - id: COND-RF22-01
+    owner: 'orquestrador / @devops'
+    condition: >-
+      CI do PR verde na cabeça que for mesclada, sem teste instável, inclusive os E2E (public-flows.spec.ts:79-92 para
+      concluir, por code, cabeçalhos e cookie; api-security.spec.ts), que não rodam no gate local.
+  - id: COND-RF22-02
+    owner: 'orquestrador / @devops'
+    condition: >-
+      A B-59 (REL-FIX-021) mesclada antes; a branch da B-63 rebaseada sobre o main depois disso (git rebase --onto
+      origin/main 413b501 se a B-59 entrar por squash) e o gate local refeito depois do rebase (lint, typecheck,
+      npm test com "Piso de cobertura: OK." e check:migrations), sem conflito resolvido à mão em teste sem nova
+      revisão do @qa.
+
+gates_run_by_qa:
+  lint: 'npm run lint (raiz do worktree, cabeça 616750d): exit 0 (qa-b63/gate-lint.txt).'
+  typecheck: 'npm run typecheck: exit 0 (qa-b63/gate-typecheck.txt).'
+  test: >-
+    npm test: tests 1358, pass 1358, fail 0, cancelled 0, skipped 0, todo 0 (base da B-59 1301; +50 de
+    mensagens-de-erro-das-rotas, +4 de auth-redefinir-senha-concluir, +3 do guardrail). src/lib/** 94.31 / 93.95 /
+    94.27; src/app/api/** 93.92 / 91.67 / 95.12; "Piso de cobertura: OK." (qa-b63/gate-npm-test.txt).
+  check_migrations: 'npm run check:migrations: exit 0, "Migration integrity PASS: 45 active file(s), SHA-256 raw bytes, 7 disclosed transition(s)." (qa-b63/gate-check-migrations.txt).'
+  build: 'npm run build em web/, cabeça 616750d: exit 0 (qa-b63/gate-build.txt); árvore limpa depois.'
+  git_status_final: 'Vazio depois do gate local, do build, das 125 mutações do @dev e das 80 do @qa (antes do commit deste gate).'
+
+ac_trace:
+  AC1: 'mensagens-de-erro-das-rotas.test.ts:96-174 (12 casos, R1.1 a R5.1, um por ponto e por rota, deepEqual de status e corpo). M1 dos 12 pontos, M3, M4, Q01, Q02, Q06, Q09, Q17, Q19 mortas.'
+  AC2: 'mensagens-de-erro-das-rotas.test.ts:212-272 (R6.1 a R6.4; R6.4 com literal à mão, igual ao corpo real da results-local, nada gravado, logs por deepEqual só com { code }); api-handlers-lab.test.ts:933. M1 R6.x, Q10, Q25, Q27, D9, D10 mortas.'
+  AC3: 'mensagens-de-erro-das-rotas.test.ts:292-313 (429 com Retry-After 17 e sem cookie; 500 INTERNAL_ERROR com um único console.error de rótulo e { name }). Q16, Q30, Q31, Q32, D8, M18 mortas.'
+  AC4: 'auth-redefinir-senha-concluir.test.ts:67-136 (R8.1 com 3 variantes e ordem marcador antes da origem; R8.2 sem ler a sessão; R8.3 nos 3 code e sem perfil, R8.5, cada um com e sem origin igual, texto idêntico por Set; caminho feliz vet, admin, tutor; Referrer-Policy, Cache-Control exato e Set-Cookie limpo em todos). R8.4 só pelo guardrail (D3, INFO-RF22-01). M10, Q07, Q11, Q14, Q15, Q21, Q22, Q26, Q33 mortas.'
+  AC5: 'mensagens-de-erro-das-rotas.test.ts:327-407 (POST 11 casos com 2 de ordem; PATCH 9 + R10.1; controles suino, reptil, em_tratamento aceitos). M7, M8, Q03, Q12, Q18, Q23, Q28 mortas; Q13 viva (TEST-RF22-01).'
+  AC6: 'mensagens-de-erro-das-rotas.test.ts:420-469 (POST 4, PATCH 2 + R12.1; contrato do resíduo D1 com endereco inválido e endereco excede o limite permitido). M17, D13, Q04, Q08, Q20, Q29 mortas.'
+  AC7: '(a) comparador do @qa (diff_scope.producao); (b) red_green.vermelho (só api-handlers-lab:924 dos testes existentes cai, tipo A) e npm test 1358/1358; (c) :274-284 (colunas do .select) e :389-407 (enums); (d) :475-496 (sentinela). M9, D4 mortas.'
+  AC8: 'guardrails/mensagens-de-erro-com-acento.test.ts:139 (a), :200 (b), :220 (c), :241 (d), :145 e :150 (e); guardrail_ac8. M11 a M15, Q34 a Q37 mortas.'
+  AC9: 'diff_scope.testes_existentes; red_green.independencia (31 textos dos AC, 0 ausentes; nenhum import de mensagem de produção).'
+  AC10: 'red_green (refeito pelo @qa: 52 falhas só na linha error; verde 1358/1358).'
+  AC11: 'gates_run_by_qa e cobertura.'
+  AC12: 'mutations (125 do @dev reexecutadas, todas mortas; 80 do @qa, 2 vivas viradas em achado, 1 equivalente justificada).'
+
+seven_checks:
+  1_requisitos: 'OK. AC1 a AC12 com teste e arquivo:linha (ac_trace); critério da linha B-63 cumprido (texto de cada ponto por igualdade do corpo inteiro, por rota e por cópia; handler de concluir; guardrail com 20 arquivos; gate local verde com o piso).'
+  2_padroes: 'OK. Só literais; testes no padrão do harness (register dos hooks, setupClinical, readJson, setCookies); guardrail no padrão de guardrails-sem-import.'
+  3_testes: 'OK com TEST-RF22-01 (low). Vermelho e verde refeitos; cada um dos 42 pontos morre por teste de rota, exceto R8.4 (D3), que morre pelo guardrail.'
+  4_regressoes: 'OK. npm test 1358/1358; testes existentes só com troca de texto; nenhum cliente nem Edge Function decide pelo texto; E2E lidos sem quebra (COND-RF22-01).'
+  5_desempenho: 'N/A. Só textos.'
+  6_seguranca: 'OK. Sem PII, sem log novo, sem mudança de autorização; concluir com o mesmo texto genérico nos três code e cabeçalhos e cookie em todos os ramos.'
+  7_documentacao: 'OK. File List e tarefas batem com o diff; Dev Agent Record com vermelho, verde, mutações e desvios conferidos; hashes existem; sem PII.'
+
+not_executed:
+  - 'E2E (public-flows.spec.ts:79-92, api-security.spec.ts) com Playwright e servidor: só lidos; ficam para o CI do PR (COND-RF22-01).'
+  - 'Navegador com sessão clínica: nenhuma tela (revisão da IA, envio do laudo, lançamento manual) foi vista; fica com o dono no A-09.'
+  - 'CI do PR (COND-RF22-01) e gate depois do rebase sobre o main (COND-RF22-02).'
+  - 'CodeRabbit: depende de WSL, indisponível neste ambiente Linux.'
+  - 'Typecheck das mutações (rodadas só por node --test com strip-types).'
+  - 'Rodada completa de npm test da base ec9ed9b: a cópia exportada só tinha web/, então 44 testes que leem docs/ e supabase/ falharam; usada só para o número de src/app/api/** (igual à base da B-59).'
+  - 'R8.4 por execução (D3): ramo inalcançável sem mudar código.'
+
+closure_proposals:
+  nota: >-
+    Textos para o orquestrador. O @qa NÃO editou o plano nem outros gates. Campos entre <> são do orquestrador depois
+    do PR ou do merge. Cada linha de plano tem 6 colunas (7 barras). Nenhum achado pede linha nova: TEST-RF22-01 é
+    low e anterior à story, vai como recomendação para a próxima story que tocar pets/[id]; os INFO são limites
+    declarados. Logo não há B-68.
+  b_63_implementada: >-
+    | B-63 | **Implementada em 2026-12-07, aguardando CI do PR e merge** (story `REL-FIX-022`, GO 9/10 do `@po`; gate do `@qa` PASS: comparador próprio com 42 linhas só de acento em 12 rotas, a única mudança de palavras é "nesta tentativa" em `exames-manuais/route.ts:96`, igual ao texto irmão de `results-local/route.ts:138`; 125 mutações do `@dev` reexecutadas e 80 do `@qa`, cada um dos 42 pontos derrubado por teste da sua rota, exceto `concluir:64`, só pelo guardrail; `npm test` 1358/1358, piso de cobertura OK; condições: CI do PR com os E2E e rebase depois da B-59 com o gate local refeito). Mensagens sem acento nas rotas (`web/src/app/**`), **parte 2 da B-59** (a parte 1 é a `REL-FIX-021`): `laudos/[id]/review`, `review/reject`, `abandon`, `status`, `laudos/reserve`, `lab/pacientes/[petId]/exames-manuais`, `lab/active-clinic`, `auth/redefinir-senha/concluir`, `pets`, `pets/[id]`, `tutores`, `tutores/[id]` acentuadas sem mudar status, `code`, ordem, log, cabeçalho, cookie, palavras nem pontuação; na rota de autenticação `concluir` o mesmo texto genérico para 401, 403 e 503. Guardrail com 20 arquivos: primeiro argumento literal de método `.select` ignorado por AST, TEST-RF21-01 fechado pela remoção da frase "não referencia página", 9 palavras novas, homógrafos sem isenção (INFO-RF21-01). Resíduos: `endereco inválido` na PATCH de tutor (D1, vai com a P-1); `Destino de recuperação inválido` sem teste de execução (D3); TEST-RF22-01 (low, ordem tutor/espécie no PATCH de pet sem caso de dois erros). Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-59 (mesclar antes; rebase com `--onto` se for squash) | 0,6 d | Nenhum `status` ou `code` muda; texto de cada ponto fixado por igualdade do corpo inteiro, em cada rota e em cada cópia; teste de handler de `concluir` com cabeçalhos e cookie em todos os ramos; guardrail com os 20 arquivos verde; `lint`, `typecheck` e `test` verdes com o piso de cobertura; CI do PR verde, inclusive E2E |
+  b_63_merged: >-
+    Depois do merge, trocar o início para "**Concluída em <data>** (PR #<pr>, <sha>; story `REL-FIX-022` Done; gate do
+    `@qa` PASS; CI do PR verde)" e manter o resto.
+  b_68: 'Não há (nenhum achado pede linha nova).'
+  closure_rel_fix_022:
+    no_gate_rel_fix_021:
+      arquivo: 'docs/qa/gates/REL-FIX-021-mensagens-de-erro-compartilhadas-em-src-lib-com-acento.yml (bloco novo no fim do arquivo, depois de next_steps)'
+      texto: |
+        closure_rel_fix_022:
+          data: '<data do merge>'
+          aplicado_por: 'orquestrador (@devops), depois do merge do PR #<pr> (<sha>), com o texto de closure_proposals do gate da REL-FIX-022 (escrito pelo @qa)'
+          item: 'TEST-RF21-01 (isenção do verbo referencia no guardrail) e INFO-RF21-01 (palavras fora da lista e homógrafos)'
+          how: >-
+            Tratados pela REL-FIX-022 (B-63), que estendeu o mesmo guardrail para 20 arquivos. TEST-RF21-01: o olhar
+            atrás (?<!n[aã]o ) saiu da lista, referencia reprova sempre e só a frase "não referencia" seguida de
+            " página" é removida antes do teste; o teste do detector reprova "Valor não referencia válida" e "não
+            referencia páginas" e aceita "Lançamento manual não referencia página de PDF". A regex sugerida neste gate,
+            (?<!n[aã]o )referencia(?! p[aá]gina), não fechava o furo (as duas condições funcionavam como "ou") e foi
+            trocada (D5 da REL-FIX-022). INFO-RF21-01: usuario(s), interpretacao, automatica, solicitacao,
+            formulario(s), lancar, lancados, extraidos e simbolo(s) entraram na lista; os 7 homógrafos verbais ficaram
+            sem isenção, falha fechada (D6). Gate docs/qa/gates/REL-FIX-022-mensagens-de-erro-das-rotas-em-src-app-com-acento.yml (PASS).
+          residual: >-
+            Concordância de gênero dos auxiliares de validação e rótulos (P-1, com o dono; inclui Espécie inválido, Raça
+            inválido, Endereço inválido das rotas e o resíduo D1, endereco inválido na PATCH de tutor); texto do WhatsApp
+            de LaudoUploader.tsx (B-64). Limites declarados do guardrail seguem (lista fechada, D4 do .select).
+    no_gate_rel_fix_019:
+      arquivo: 'docs/qa/gates/REL-FIX-019-results-local-textos-acentuados-e-texto-fixo-para-queda-de-conexao.yml (bloco novo no fim do arquivo, depois de closure_rel_fix_021 se ele já estiver lá)'
+      texto: |
+        closure_rel_fix_022:
+          data: '<data do merge>'
+          aplicado_por: 'orquestrador (@devops), depois do merge do PR #<pr> (<sha>), com o texto de closure_proposals do gate da REL-FIX-022 (escrito pelo @qa)'
+          item: 'INFO-RF19-01 (literal sintético do tutor em frontend-safety.test.ts) e o resto da D6 da REL-FIX-019 (B-59, parte 2)'
+          how: >-
+            Fechado pela REL-FIX-022 (B-63). exames-manuais/route.ts:96 passou a dizer "Não foi possível consultar o
+            cadastro do tutor. Nada foi salvo nesta tentativa: tente salvar de novo.", byte a byte igual ao texto irmão
+            de results-local/route.ts:138; os literais de web/tests/unit/frontend-safety.test.ts:1146 e :1164,
+            api-handlers-lab.test.ts:933 e lancamento-manual-mensagem-erro.test.ts:86, :113 e :153 foram alinhados. As
+            mensagens sem acento das 12 rotas de web/src/app (42 pontos) foram acentuadas com teste por rota e por cópia.
+            Com a REL-FIX-021 (parte 1), a B-59 fica completa. Gate
+            docs/qa/gates/REL-FIX-022-mensagens-de-erro-das-rotas-em-src-app-com-acento.yml (PASS).
+          residual: >-
+            B-64 (texto do WhatsApp de LaudoUploader.tsx); P-1 (concordância de gênero dos rótulos, com o dono) e o
+            resíduo D1 da REL-FIX-022 (endereco inválido na PATCH de tutor, sem cliente, vai com a P-1); TEST-RF19-01 e
+            TEST-RF19-02 seguem na B-60.
+
+next_steps:
+  - '@devops: mesclar a B-59 antes; rebasear a B-63 sobre o main (--onto origin/main 413b501 se a B-59 entrar por squash), refazer o gate local e abrir o PR só da B-63 (COND-RF22-02); conferir COND-RF22-01, inclusive os E2E.'
+  - 'Orquestrador: linha B-63 com closure_proposals.b_63_implementada (e b_63_merged depois do merge); colar closure_rel_fix_022 no fim dos gates da REL-FIX-021 e da REL-FIX-019 depois do merge; Status da story → Done depois do merge.'
+  - 'Sem bloquear: TEST-RF22-01 na próxima story que tocar pets/[id]; P-1 e resíduo D1 seguem com o dono.'

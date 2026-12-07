@@ -78,12 +78,12 @@ for (const { row, input, expected } of table) {
 test('LAB-FIX-006 AC1: decide só pelo código, não pelo texto do servidor', () => {
   // Texto do servidor do pet (sem "Nada foi salvo") continua com o texto novo.
   assert.strictEqual(
-    manualExamAmbiguousMessage({ ok: false, code: 'LOOKUP_FAILED', status: 503, error: 'Nao foi possivel verificar o paciente' }),
+    manualExamAmbiguousMessage({ ok: false, code: 'LOOKUP_FAILED', status: 503, error: 'Não foi possível verificar o paciente' }),
     NOVA,
   )
   // Outro código com texto do servidor dizendo "Nada foi salvo" continua com o texto atual.
   assert.strictEqual(
-    manualExamAmbiguousMessage({ ok: false, code: 'SAVE_FAILED', status: 503, error: 'Nada foi salvo: tente salvar de novo.' }),
+    manualExamAmbiguousMessage({ ok: false, code: 'SAVE_FAILED', status: 503, error: 'Nada foi salvo nesta tentativa: tente salvar de novo.' }),
     ATUAL,
   )
 })
@@ -110,7 +110,7 @@ test('LAB-FIX-013 AC2: decide só pelo código, não pelo status nem pelo texto 
   }
   // Outro código com texto do servidor que fala em autorização, limite ou "Nada foi salvo": texto de dúvida.
   for (const code of ['SAVE_FAILED', 'INTERNAL']) {
-    for (const error of ['Não foi possível validar a autorização', 'Não foi possível validar o limite de lançamento.', 'Nada foi salvo: tente salvar de novo.']) {
+    for (const error of ['Não foi possível validar a autorização', 'Não foi possível validar o limite de lançamento.', 'Nada foi salvo nesta tentativa: tente salvar de novo.']) {
       assert.strictEqual(manualExamAmbiguousMessage({ ok: false, code, status: code === 'INTERNAL' ? 500 : 503, error }), ATUAL, `${code} ${error}`)
     }
   }
@@ -139,9 +139,9 @@ function finalMessage(result: ClientMutationResult) {
   return isMutationOutcomeAmbiguous(result) ? manualExamAmbiguousMessage(result) : result.error
 }
 
-test('LAB-FIX-006 AC4: 503 LOOKUP_FAILED do paciente (texto do servidor sem acento) → texto novo', async () => {
+test('LAB-FIX-006 AC4: 503 LOOKUP_FAILED do paciente (texto do servidor) → texto novo', async () => {
   const result = await requestJsonMutation(URL_MANUAL, PAYLOAD, {
-    fetcher: fetcherReturning(jsonResponse({ ok: false, error: 'Nao foi possivel verificar o paciente', code: 'LOOKUP_FAILED' }, 503)),
+    fetcher: fetcherReturning(jsonResponse({ ok: false, error: 'Não foi possível verificar o paciente', code: 'LOOKUP_FAILED' }, 503)),
   })
   assert.strictEqual(finalMessage(result), NOVA)
 })
@@ -150,7 +150,7 @@ test('LAB-FIX-006 AC4: 503 LOOKUP_FAILED do tutor → texto novo', async () => {
   const result = await requestJsonMutation(URL_MANUAL, PAYLOAD, {
     fetcher: fetcherReturning(jsonResponse({
       ok: false,
-      error: 'Não foi possível consultar o cadastro do tutor. Nada foi salvo: tente salvar de novo.',
+      error: 'Não foi possível consultar o cadastro do tutor. Nada foi salvo nesta tentativa: tente salvar de novo.',
       code: 'LOOKUP_FAILED',
     }, 503)),
   })

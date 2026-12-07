@@ -66,8 +66,8 @@ export async function POST(request: Request) {
 
     const nome = requiredText(body.nome, 'Nome', 120)
     const tutorId = requiredText(body.tutor_id, 'Tutor', 36)
-    const especie = requiredText(body.especie, 'Especie', 32).toLowerCase()
-    const raca = optionalText(body.raca, 'Raca', 120)
+    const especie = requiredText(body.especie, 'Espécie', 32).toLowerCase()
+    const raca = optionalText(body.raca, 'Raça', 120)
     const idadeAnos = optionalNumber(body.idade_anos, 'Idade em anos', 0, 40, { integer: true })
     const idadeMeses = optionalNumber(body.idade_meses, 'Idade em meses', 0, 11, { integer: true })
     const pesoAtual = optionalNumber(body.peso_atual, 'Peso atual', PESO_PACIENTE.min, PESO_PACIENTE.max, { decimals: PESO_PACIENTE.casas })
@@ -75,19 +75,19 @@ export async function POST(request: Request) {
       ? 'ativo'
       : requiredText(body.status_paciente, 'Status', 32).toLowerCase()
 
-    if (!isUuid(tutorId)) return badRequest('Tutor invalido')
-    if (!ESPECIES.has(especie)) return badRequest('Especie invalida')
+    if (!isUuid(tutorId)) return badRequest('Tutor inválido')
+    if (!ESPECIES.has(especie)) return badRequest('Espécie inválida')
     if (statusPaciente === 'obito') {
       return privateApiJson(
         {
           ok: false,
-          error: 'O registro de obito exige fluxo clinico dedicado com confirmacao transacional.',
+          error: 'O registro de óbito exige fluxo clínico dedicado com confirmação transacional.',
           code: 'DEATH_WORKFLOW_UNAVAILABLE',
         },
         { status: 409 },
       )
     }
-    if (!STATUS.has(statusPaciente)) return badRequest('Status invalido')
+    if (!STATUS.has(statusPaciente)) return badRequest('Status inválido')
 
     // ITER-003 (D1 = i): RPC service role SÓ depois do helper e do rate limit.
     // A RPC confere que o tutor é da mesma clínica (tutor de outra clínica ou

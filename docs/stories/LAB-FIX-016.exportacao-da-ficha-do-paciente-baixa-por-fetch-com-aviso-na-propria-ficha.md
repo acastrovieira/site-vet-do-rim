@@ -1,8 +1,8 @@
 # LAB-FIX-016 — Exportação na ficha do paciente: baixar por `fetch` e avisar na própria ficha quando falha
 
-**Status:** Draft
+**Status:** Ready (validada pelo `@po` em 2026-12-07: GO 9/10; decisões D1 a D7 na seção "Decisões do @po"; **pré-condição para o `@dev` começar:** `REL-FIX-027` (B-65) mesclada no `main` e `local/b41` refeita sobre esse `main`)
 **Tipo:** melhoria de experiência (SDC) · **Data:** 2026-12-07
-**Origem:** item **B-41** de `docs/plano-conclusao-2026-12.md:101` (origem: D6 da `REL-FIX-011`, `docs/stories/REL-FIX-011.*.md:172`). Dependências B-15 (`LAB-FIX-005`) e B-17 (`REL-FIX-011`): concluídas segundo o plano (`:75`, `:77`). Prioridade baixa; estimativa do plano 0,5 d.
+**Origem:** item **B-41** de `docs/plano-conclusao-2026-12.md:101` (origem: D6 da `REL-FIX-011`, `docs/stories/REL-FIX-011.*.md:172`). Dependências B-15 (`LAB-FIX-005`) e B-17 (`REL-FIX-011`): concluídas segundo o plano (`:75`, `:77`). **Dependência nova (`@po`):** B-65 (`REL-FIX-027`), que cria o guardrail `web/tests/unit/guardrails/erros-nos-componentes.test.ts` e precisa estar no `main` antes desta. Prioridade baixa; estimativa do plano 0,5 d (mantida).
 **Executor:** @dev · **Validação:** @po · **Gate:** @qa · **Sem banco, sem migration, sem mudança na rota `web/src/app/api/lab/export/route.ts`, sem mudança de autorização.**
 
 ## Problema
@@ -13,207 +13,303 @@
 
 Referência da própria `REL-FIX-011` (D6) descrevendo o mesmo defeito; os números de linha ali (`:371-383`) estão defasados (hoje `:364-377`).
 
+**Quando o 404 "sem resultado" aparece pela ficha (conferido pelo `@po`).** Os botões aparecem quando algum laudo está `concluido` com `resultado_ia` não vazio (`isLaudoInEvolution`, `web/src/lib/lab/transform-laudo-data.ts:146-148`), mas a rota só exporta laudos cujo resultado passa em `isStoredResultadoIA` e que têm algum valor. Logo o 404 é alcançável pela ficha quando todos os laudos concluídos são ilegíveis ou não têm nenhum valor exportável. O 404 "Pet não encontrado." pela ficha só acontece por corrida (paciente removido ou clínica ativa trocada em outra aba depois de abrir a ficha).
+
 ## Valor
 
 A pessoa continua na ficha, vê um aviso curto em português dizendo o que fazer e pode tentar de novo. O download feliz continua entregando o mesmo arquivo com o mesmo nome.
 
 ## O que a rota devolve hoje (conferido por leitura de `route.ts`; a rota **não muda**)
 
+Conferido também pelo `@po`, linha a linha, em `route.ts`, `web/src/lib/server-api-response.ts:23-39`, `web/src/lib/server-authorization.ts:174-183` e `web/src/lib/route-authorization.ts:3`.
+
 | Resposta | Onde | Corpo | Observação |
 |---|---|---|---|
 | 200 CSV | `route.ts:223-235` | texto CSV | `Content-Type: text/csv; charset=utf-8`; `Content-Disposition: attachment; filename="<nome>.csv"`; `Cache-Control: no-store`; pode vir `X-Export-Truncated`, `X-Export-Skipped`, `X-RateLimit-Policy` |
 | 200 XLSX | `route.ts:240-249` | binário | `Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`; `Content-Disposition` com `.xlsx`; mesmos cabeçalhos extras |
 | 400 | `:63`, `:67`, `:70`, `:73` | `{error}` | `petId` inválido, formato, período. **Inalcançável pela ficha** em uso normal: a página já faz `notFound()` se o `petId` não é UUID (`page.tsx:93`) e o `format` é fixo; ficam como defesa |
-| 401 | `:79` via `authorizationFailureJson` (`web/src/lib/server-api-response.ts:21-39`) | `{ok:false,error:'Não autenticado',code:'UNAUTHENTICATED'}` | sessão vencida. O proxy não redireciona `/api/...` (`AUTHENTICATED_PREFIXES` não inclui `/api`: `web/src/lib/route-authorization.ts:3`), por isso é 401 JSON e não HTML |
-| 403 | `:53` (cross-site, não ocorre em fetch do mesmo site) e `:79` (`FORBIDDEN`, `CLINIC_REQUIRED`) | `{error}` ou `{ok:false,error,code}` | sem permissão ou sem clínica ativa |
-| 503 (autorização) | `:79` (`AUTHORIZATION_UNAVAILABLE`, `server-authorization.ts:217`) | `{ok:false,error,code}` | permissão não pôde ser confirmada |
-| 429 | `:81-91` | `{error:'Muitas exportações em sequência...',code:'RATE_LIMITED'}` + `Retry-After` | limite de 30 por 60 s (`supabase/migrations/20261202120500_iter003_anonymous_rate_limit.sql:219`, versão mais recente das três que definem `lab_export`; não conferido qual está aplicada em produção) |
+| 401 | `:79` via `authorizationFailureJson` (`web/src/lib/server-api-response.ts:23-39`) | `{ok:false,error:'Não autenticado',code:'UNAUTHENTICATED'}` | sessão vencida. O proxy não redireciona `/api/...` (`AUTHENTICATED_PREFIXES` não inclui `/api`: `web/src/lib/route-authorization.ts:3`), por isso é 401 JSON e não HTML |
+| 403 | `:53` (cross-site, não ocorre em `fetch` do mesmo site) e `:79` (`FORBIDDEN`, `CLINIC_REQUIRED`) | `{error}` ou `{ok:false,error,code}` | sem permissão ou sem clínica ativa |
+| 503 (autorização) | `:79` (`AUTHORIZATION_UNAVAILABLE`) | `{ok:false,error,code}` | permissão não pôde ser confirmada |
+| 429 | `:81-91` | `{error:'Muitas exportações em sequência. Aguarde e tente novamente.',code:'RATE_LIMITED'}` + `Retry-After` | limite de 30 por 60 s nas três migrations que definem `lab_export` (`20260824004343_distributed_rate_limit.sql:43`, `20261118120000_security_audit_total_hardening.sql:686`, `20261202120500_iter003_anonymous_rate_limit.sql:219`, conferidas pelo `@po`); não conferido qual está aplicada em produção, e o texto da D1 não depende disso |
 | 503 (pet) | `:107-113` | `{ok:false,error,code:'LOOKUP_FAILED'}` | falha do banco ao ler o pet |
 | 404 | `:114-116` | `{error:'Pet não encontrado.'}` | pet ausente, de outra clínica ou escondido pela RLS (sem oráculo de existência) |
 | 500 | `:129-132` | `{error:'Erro ao buscar dados.'}` | falha na consulta de laudos |
-| 404 | `:205-210` | `{error}` com texto de `export-selection.ts` | **sem resultado para exportar**: nenhum laudo, período sem dados, ou laudos ilegíveis descartados (textos com contagem em `web/src/lib/lab/export-selection.ts`, funções `exportSkippedEmptyMessage` e `exportNothingFoundMessage`) |
+| 404 | `:205-210` | `{error}` com texto de `export-selection.ts` | **sem resultado para exportar**: nenhum laudo, período sem dados, ou laudos ilegíveis descartados (textos com contagem em `web/src/lib/lab/export-selection.ts:72-94`). **Não há campo estruturado com a contagem** no corpo do 404: só o texto `error`. `X-Export-Skipped` só existe no 200 (`:218-221`) |
 
 Fatos adicionais (por leitura):
 - A rota usa `authorizeClinicalRoute` (`route.ts:3`, `:78`), não `authorizeClinicAccess` (que consta no mapa do `CLAUDE.md`). Nada disso muda aqui.
 - **Nome do arquivo** (`route.ts:215-217`): `resultados_<nome do pet sanitizado>_<AAAA-MM-DD>[_parcial].<csv|xlsx>`. O nome do pet passa por `replace(/[^a-zA-Z0-9_-]/g, '_')`, então só ASCII seguro; **contém o nome do paciente** (já é assim hoje, o arquivo cai no disco com ele). A data é UTC (`toISOString`), podendo diferir da data local perto da meia-noite. A rota envia só `filename="..."`, **sem** `filename*`.
 - **Tamanho:** a consulta corta em 200 laudos (`EXPORT_LAUDO_LIMIT`, `export-selection.ts:9`; `route.ts:127`) e há 25 chaves em `ALL_LAB_KEYS` (`transform-laudo-data.ts:303-328`, contagem por leitura): no máximo cerca de 5000 linhas. Tamanho em bytes **não medido**. Pequeno o bastante para `blob` em memória; o corte é tema da B-49, fora desta story.
-- O 404 de "sem resultado" traz informação útil de segurança clínica (quantos laudos concluídos não puderam ser lidos, `LAB-FIX-003`/`LAB-FIX-010`). Substituí-lo por texto fixo perde essa contagem; ver D2.
+- O texto do 404 de "sem resultado" traz a contagem de laudos ilegíveis. Esta story **não** a mostra (D2): a ficha já mostra essa contagem para os 50 laudos mais recentes (`LaudoIlegivelAviso`, `page.tsx:303`).
+- CSP: `connect-src` inclui `'self'` (`web/src/lib/security-headers.ts:132`, `:203`); o `fetch` é do mesmo site. Nada muda em CSP.
 
-## Tabela do comportamento esperado (textos são PROPOSTA; decisão aberta D1 para `@po` e dono)
+## Tabela final de textos (decisão D1, D2, D6 e D7 do `@po`)
 
-Regra geral: o aviso nunca contém texto da rota (`error`), `statusText`, mensagem de exceção, id, nome, path ou contagem. O corpo de resposta de erro **não é lido**: só o status decide.
+Regra geral: o aviso nunca contém texto da rota (`error`), `statusText`, mensagem de exceção, id, nome, nome do arquivo, path ou contagem. O corpo de resposta de erro **não é lido**: só o status decide. Os textos abaixo são **letra a letra** (ponto final incluído; sem travessão, sem reticências).
 
-| Situação | Texto fixo proposto | Botão volta? | Foco / leitor de tela |
-|---|---|---|---|
-| 200 com tipo esperado | "O arquivo foi preparado e o download começou." (sem nome do arquivo, que tem o nome do paciente) | Sim | Foco fica no botão clicado; aviso na região de status |
-| 400 | "Não foi possível pedir o arquivo. Atualize a página e tente de novo." | Sim | idem |
-| 401 | "Sua sessão terminou. Entre novamente e tente baixar de novo." | Sim | idem |
-| 403 | "Sua conta não tem acesso a este arquivo. Se isso não era esperado, fale com o suporte." | Sim | idem |
-| 404 | "Não há resultados para exportar deste paciente. Se ele tem laudos concluídos, algum pode não ter sido lido pelo sistema: confira os laudos na ficha." | Sim | idem |
-| 429 | "Muitos downloads seguidos. Aguarde um minuto e tente de novo." | Sim | idem |
-| 500 | "O sistema não conseguiu preparar o arquivo. Tente de novo em instantes." | Sim | idem |
-| 503 (e 502/504) | "O sistema está indisponível no momento. Tente de novo em instantes." | Sim | idem |
-| `fetch` lança (queda de conexão) | "Sem conexão com o sistema. Verifique a internet e tente de novo." | Sim | idem |
-| Cancelado ao sair da página | nada (sem aviso, sem `setState` depois de desmontar) | n/a | n/a |
-| 200 com `Content-Type` diferente do esperado (por exemplo HTML) | "Não foi possível baixar o arquivo. Atualize a página e tente de novo." | Sim | idem |
-| Qualquer outro status (3xx, 4xx não listado, 5xx não listado) | mesmo texto da linha acima | Sim | idem |
+| Tipo (`kind`) | Quando | Texto exato |
+|---|---|---|
+| `progress` | ao começar, até o resultado | `Preparando o arquivo.` |
+| `success` | 200 com `Content-Type` do formato pedido e o download disparado | `Arquivo pronto. Se o download não aparecer, tente de novo.` |
+| `invalid` | 400 | `Não foi possível pedir o arquivo. Atualize a página e tente de novo.` |
+| `session` | 401 | `Sua sessão expirou. Entre novamente e tente baixar de novo.` |
+| `forbidden` | 403 | `Sua conta não tem permissão para baixar este arquivo. Atualize a página; se continuar, fale com o suporte.` |
+| `empty` | 404 | `Não há resultados para baixar deste paciente. Algum laudo concluído pode não ter sido lido pelo sistema: atualize a página e confira os laudos nesta ficha.` |
+| `rate` | 429 | `Muitos downloads seguidos. Aguarde um pouco e tente de novo.` |
+| `server` | 500 | `O sistema não conseguiu preparar o arquivo. Tente de novo em instantes.` |
+| `unavailable` | 502, 503, 504 | `O sistema está indisponível no momento. Tente de novo em instantes.` |
+| `network` | o `fetch` rejeita ou a leitura do corpo do 200 rejeita, sem aborto | `Não foi possível falar com o sistema. Verifique a conexão e tente de novo.` |
+| `unexpected` | 200 sem `Content-Type` ou com tipo diferente do pedido; qualquer outro status (2xx diferente de 200, 3xx, 4xx e 5xx não listados); falha ao montar o download no navegador | `Não foi possível baixar o arquivo. Atualize a página e tente de novo.` |
+| `aborted` | saída da página durante o download | nenhum texto; nenhum `setState` depois do aborto |
 
-Acessibilidade comum a todas as linhas:
-- Uma única região `<div role="status" aria-live="polite">` **sempre montada** (vazia em repouso), para o leitor de tela anunciar o texto inserido. Sem `role="alert"` (o erro é consequência de um clique, não interrompe).
-- Durante o download: botões com `aria-busy="true"` e `aria-disabled="true"` (não `disabled`, para o foco não ser perdido), cliques ignorados; texto de progresso na mesma região: "Preparando o arquivo…".
-- O foco **nunca é movido**. O aviso fica visível até a próxima tentativa (sem temporizador) e é limpo ao iniciar nova tentativa.
-- O aviso fica logo abaixo dos botões, dentro do mesmo bloco (`page.tsx:359-379`), com o contraste do padrão âmbar de `LaudoIlegivelAviso.tsx` (a conferir pelos testes de contraste existentes).
+Acessibilidade comum (decisão D3):
+- Uma única região `<div role="status" aria-live="polite">` **sempre montada** e **vazia no primeiro render**, logo abaixo dos dois links, dentro do mesmo bloco (`page.tsx:359-379`). Sem `role="alert"`.
+- O texto de progresso entra na região ao começar e é trocado pelo resultado; com isso o leitor de tela anuncia também uma segunda falha igual à primeira.
+- Durante o download: os dois links recebem `aria-disabled="true"`; clique simples (inclusive Enter) é **ignorado com `preventDefault`** (não abre segundo `fetch` e **não** navega). Sem `aria-busy` nos links (não tem efeito útil em link); o estado é anunciado pela região de status. Sem `disabled` (não existe em `<a>`), sem `role="button"`, sem `tabIndex` novo.
+- O foco **nunca é movido**. O aviso fica até a próxima tentativa (sem temporizador) e é trocado pelo progresso ao iniciar nova tentativa.
+- Cor: aviso de erro no padrão âmbar de `LaudoIlegivelAviso.tsx` (`text-amber-800` sobre `bg-amber-50`, com as variantes escuras do mesmo arquivo); progresso e sucesso em texto neutro (`text-slate-600`/`dark:text-science-200`). Contraste não medido (ver "Não conferido").
 
-## Desenho
+## Desenho (decidido pelo `@po`: A+, D3)
 
-**Alternativas**
-- **(A) Client Component com dois botões** (`<button>` + `fetch` + `blob` + link temporário com `download`). Prós: semântica de botão para ação; estados `aria-busy` naturais. Contras: sem JavaScript os botões não fazem nada (hoje funcionam); o `href` deixa de existir.
-- **(A+, recomendada) Client Component que mantém os dois `<a href>` e os melhora**: o `href` fica idêntico ao de hoje; no clique simples (botão principal, sem Ctrl/Cmd/Shift/Alt) chama `preventDefault` e baixa por `fetch`; clique com modificador, botão do meio e antes da hidratação seguem o comportamento nativo de hoje. Prós: **funciona sem JavaScript e antes da hidratação** (como hoje), "mesmos `href`" verificável, abrir em nova aba continua possível. Contras: semântica de link para uma ação que roda na página; antes da hidratação e sem JS o erro ainda cai no JSON cru (igual a hoje, não piora).
-- **(B) Manter links e tratar erro numa página** (por exemplo `error`/página de aviso): exige mudar a rota para redirecionar ou criar página intermediária; contraria "sem mudar a rota" e deixa a pessoa sair da ficha. Descartada.
+**Alternativas avaliadas pelo `@sm`**
+- **(A) Client Component com dois botões** (`<button>` + `fetch` + `blob` + link temporário com `download`). Prós: semântica de botão. Contras: sem JavaScript e antes da hidratação os botões não fazem nada (hoje funcionam); o `href` deixa de existir.
+- **(A+, escolhida) Client Component que mantém os dois `<a href>`**: o `href` fica idêntico ao de hoje; no clique simples (botão principal, sem Ctrl/Cmd/Shift/Alt, evento não cancelado) chama `preventDefault` e baixa por `fetch`; clique com modificador, botão do meio, sem JavaScript e antes da hidratação seguem o comportamento nativo de hoje.
+- **(B) Página de aviso ou redirecionamento**: exige mudar a rota. Descartada.
 - **(C) Formulário `POST`/Server Action:** a rota é `GET` e não pode mudar. Descartada.
 
-**Next 16.** Leitura do guia `web/node_modules/next/dist/docs/01-app/01-getting-started/05-server-and-client-components.md` (Next `16.4.5`, React `19.2.4`, `web/package.json:53,58`): `'use client'` marca a fronteira, tudo que o arquivo importa vai ao bundle do cliente, e props passadas a Client Components precisam ser serializáveis. Logo: o componente recebe só `petId` (string); a ficha continua Server Component e importa o componente; o módulo puro **não** leva diretiva e não importa nada.
+**Next 16.** Guia `web/node_modules/next/dist/docs/01-app/01-getting-started/05-server-and-client-components.md` (Next `16.4.5`, React `19.2.4`, `web/package.json:53,58`), lido pelo `@sm`: `'use client'` marca a fronteira, tudo que o arquivo importa vai ao bundle do cliente, e props passadas a Client Components precisam ser serializáveis. Logo: o componente recebe só `petId` (string); a ficha continua Server Component e importa o componente; o módulo puro **não** leva diretiva e não importa nada.
 
-**Pontos a decidir/registrar (recomendação)**
-- **Módulo puro** `web/src/lib/lab/export-download.ts` (sem import, sem diretiva, fora de `*.client.ts` para entrar no piso de cobertura de `src/lib/**`, `web/tests/coverage-floor.json`): `exportDownloadUrl(petId, format)` (mesma string de hoje: `/api/lab/export?petId=${petId}&format=${format}`), `exportFailureKind(status)`, tabela `EXPORT_FAILURE_MESSAGES` (texto fixo por tipo), `isExpectedExportContentType(contentType, format)`, `exportFilename(contentDisposition, format)`, e `runExportDownload({ fetcher, url, format, signal })` que devolve `{ ok: true, blob, filename }` ou `{ ok: false, kind, message }` (queda de conexão e aborto tratados dentro; **nunca** repassa `error`, `statusText` nem `reason.message`). Padrão: texto fixo por código, como `web/src/lib/lab/local-extraction/pdf-extraction-error.ts:24-44` e `REL-FIX-023`; difere de `web/src/lib/client-mutation.ts` (`getMutationErrorCopy`, `:107`), que é de cadastro ("Confirmação pendente"), e não serve aqui.
-- **Nome do arquivo:** extrair de `Content-Disposition` com preferência a `filename*=UTF-8''...` (decodificado com `decodeURIComponent` dentro de `try`), depois `filename="..."`, depois sem aspas. Higienizar: remover separadores de caminho e caracteres de controle, trocar tudo fora de `[A-Za-z0-9._-]` por `_`, recusar `..` e nome vazio, limitar o comprimento, exigir a extensão do formato pedido. Reserva segura: `resultados.csv` ou `resultados.xlsx` conforme o formato **pedido** (nunca o do cabeçalho). Manter o sufixo `_parcial` é consequência de usar o nome da rota.
-- **Clique duplo:** um só download por vez (`useRef` guardando o estado em andamento, não só `useState`); cliques durante o download são ignorados (cada requisição gasta 1 das 30 por minuto).
-- **Saída da página:** `AbortController` abortado no `useEffect` de limpeza; resultado de um download abortado é descartado sem estado nem aviso.
-- **`URL.revokeObjectURL`:** o link temporário é removido do DOM e a URL revogada depois de um pequeno atraso (valor a decidir pelo `@dev` e provado no WebKit do Playwright), nunca antes do clique ser despachado.
-- **Safari/iOS com `blob` + `download`:** **não conferido** (nenhum aparelho nem Safari real nesta sessão). O grupo `cross-browser` roda WebKit só em páginas públicas (`web/tests/e2e-groups.json`). O comportamento no iOS (abrir visualizador em vez de salvar, especialmente `.xlsx`) fica como risco e pergunta ao dono.
-- **Sem JavaScript:** recomendada A+ justamente por isso. Em A, a decisão seria aceitar a regressão.
-- **Fora desta story, mas relacionado:** ler `X-Export-Truncated`/`X-Export-Skipped` para avisar "arquivo parcial" na ficha (a opção B da `LAB-FIX-005`). O arquivo já traz o aviso dentro e o sufixo `_parcial` (`route.ts:214-217`); ver D4.
-- **Compatibilidade com a `REL-FIX-027`/B-65** (ainda **não** no `main`: só a linha B-65 do plano, `:125`): o componente não usa `catch (e)` para mostrar nada, não lê `.message`, não escreve `console.*` com motivo de erro, não renderiza `statusText` nem corpo. O `catch` só classifica como `network`.
+**Onde fica cada coisa (decisão do `@po`, para passar no guardrail da `REL-FIX-027` sem exceção)**
+
+O guardrail da `REL-FIX-027` lê `web/src/components/**`, `web/src/hooks/**` e `web/src/app/**` (menos `app/api`) e aceita só uma lista fechada de usos de uma variável de erro capturada (`catch (x)`, parâmetro de `.catch(`); `web/src/lib/**` está fora do alcance (limite L7 do próprio teste). Por isso **todo `try/catch` que precisa olhar um erro fica no módulo puro**, e o componente só recebe resultados já classificados.
+
+- **Módulo puro** `web/src/lib/lab/export-download.ts` (sem `import`, sem diretiva, fora de `*.client.ts`, para entrar no piso de `src/lib/**` de `web/tests/coverage-floor.json`). Exporta:
+  - `type ExportFormat = 'csv' | 'xlsx'`.
+  - `exportDownloadUrl(petId, format)`: a mesma string de hoje, `` `/api/lab/export?petId=${petId}&format=${format}` ``.
+  - `EXPORT_MESSAGES`: objeto congelado com os textos da tabela acima, por `kind` (`progress`, `success`, `invalid`, `session`, `forbidden`, `empty`, `rate`, `server`, `unavailable`, `network`, `unexpected`).
+  - `exportFailureKind(status)`: 400 `invalid`, 401 `session`, 403 `forbidden`, 404 `empty`, 429 `rate`, 500 `server`, 502/503/504 `unavailable`, qualquer outro `unexpected`.
+  - `isExpectedExportContentType(contentType, format)`: `csv` aceita tipo de mídia `text/csv` com qualquer parâmetro (comparação sem diferença de maiúsculas, espaços aparados); `xlsx` aceita só `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet` com qualquer parâmetro; `null`, vazio e o tipo do outro formato são recusados.
+  - `exportFilename(contentDisposition, format)`: regras em "Nome do arquivo" abaixo.
+  - `shouldInterceptExportClick(event)`: recebe `{ button, ctrlKey, metaKey, shiftKey, altKey, defaultPrevented }` e devolve `true` só para `button === 0`, sem nenhum modificador e `defaultPrevented === false`.
+  - `runExportDownload({ fetcher, url, format, signal })`: **nunca rejeita**. Chama `fetcher(url, { signal })` uma vez. Devolve `{ ok: true, blob, filename }` ou `{ ok: false, kind, message }`, com `message` sempre igual a `EXPORT_MESSAGES[kind]`, e `{ ok: false, kind: 'aborted' }` (sem `message`) quando `signal.aborted` é verdadeiro depois de qualquer rejeição. Não lê o corpo de nenhuma resposta que não seja 200 com tipo esperado; não lê `statusText`; o `catch` não usa o objeto do erro (decide por `signal.aborted`).
+  - `triggerBlobDownload({ blob, filename, doc, urls, schedule })`: com dependências injetadas (`doc` com `createElement` e `body`; `urls` com `createObjectURL` e `revokeObjectURL`; `schedule(fn, ms)`), cria a URL, cria um `<a>` com `href` e `download = filename`, anexa, chama `click()`, remove o elemento e **agenda** a revogação depois do clique (atraso escolhido pelo `@dev`, registrado na File List); devolve `EXPORT_MESSAGES.success`, ou `EXPORT_MESSAGES.unexpected` se qualquer passo lançar (sem revogar URL que não foi criada).
+- **Componente** `web/src/components/lab/ExportDownloadLinks.tsx` (`'use client'`, recebe só `petId`): renderiza os dois `<a>` com os mesmos `href`, textos, ícones e classes visuais de hoje (`page.tsx:364-377`) e a região de status. No clique: `shouldInterceptExportClick`; se falso, não faz nada (comportamento nativo); se verdadeiro, `preventDefault` e, se já houver download em andamento (`useRef`), retorna; senão marca ocupado, mostra `progress`, cria `AbortController`, chama `runExportDownload` com `fetch` e mostra `result.message` ou o retorno de `triggerBlobDownload`. Desmontar aborta o controlador e nada mais é atualizado. **Regras do componente:** nenhum `catch` com variável (`catch (e)`); `catch {}` sem variável e `finally` são permitidos; nenhum `.catch(`; nenhum `.then(` com dois argumentos; nenhum `console.*`; nenhuma leitura de `.message`, `statusText`, `.json(` ou `.text(`. O que o componente pode mostrar: só `EXPORT_MESSAGES.*` e as strings devolvidas por `runExportDownload` e `triggerBlobDownload`, que são sempre um dos textos da tabela.
+- **Ficha** `page.tsx`: troca os dois `<a>` de `:364-377` por `<ExportDownloadLinks petId={petId} />`, dentro do mesmo `<div className="flex flex-wrap gap-2">` ou substituindo-o, mantendo o texto "Janela evolutiva" e o layout. Se o ícone `Download` deixar de ser usado na ficha, o import sai de `page.tsx` (o `lint` acusa). Nada mais muda na ficha.
+
+**Prova de compatibilidade com o guardrail (feita pelo `@po`, fora da árvore).** Cópia por `git archive` desta árvore com `web/src` e `web/tests` da `REL-FIX-027` (`local/b65`, `a4957b3`) por cima, mais um **esboço** do componente acima (só para a prova, não é o código do `@dev`): `erros-nos-componentes.test.ts` passou 16 de 16. Quatro variantes do esboço foram acusadas: `catch (e) { setNotice(String(e)) }`, `catch (e) { if (isAbortError(e)) … }`, `.catch(console.error)` e `(e as Error).name === 'AbortError'`. Evidências em `/tmp/claude-0/s/414586641564/scratchpad/po-b41/` (não versionadas).
+
+**Nome do arquivo (regras exatas de `exportFilename`)**
+1. Escolha do valor bruto: `filename*=UTF-8''...` (prefixo sem diferença de maiúsculas), decodificado com `decodeURIComponent` dentro de `try` (falha ignora o `filename*`); senão `filename="..."`; senão `filename=` sem aspas até `;`.
+2. Fica só o trecho depois do último `/` ou `\`.
+3. Todo caractere fora de `[A-Za-z0-9._-]` vira `_` (isso inclui controle, aspas e espaço).
+4. Pontos no começo são removidos.
+5. Tem de terminar em `.csv` ou `.xlsx` conforme o formato **pedido**; a parte antes da extensão tem de ter ao menos uma letra ou dígito; o total tem de ter no máximo 200 caracteres.
+6. Se qualquer regra falhar: reserva `resultados.csv` ou `resultados.xlsx` conforme o formato **pedido** (nunca o do cabeçalho).
+O sufixo `_parcial` da rota se mantém porque o nome vem da rota. O nome vai **só** ao atributo `download` do link temporário: nunca à tela, ao `console`, a evento ou a log. Como o navegador já descarta caminho no atributo `download` e as regras 2 a 4 removem separadores e pontos iniciais, a higienização não abre caminho de escrita fora da pasta de downloads.
+
+**Outros pontos**
+- **Clique duplo:** um só download por vez (`useRef`, não só `useState`); clique simples durante o download faz `preventDefault` e é ignorado (cada requisição gasta 1 das 30 por minuto). Clique com modificador durante o download segue nativo (abre nova aba; aceito).
+- **Saída da página:** `AbortController` abortado na limpeza do `useEffect`; resultado abortado é descartado sem estado nem aviso.
+- **Sem JavaScript e antes da hidratação:** igual a hoje (o erro ainda cai no JSON cru). Aceito e declarado.
+- **Safari/iOS com `blob` + `download`:** **não conferido** por ninguém. O projeto `webkit-auth` do Playwright (WebKit de desktop, não Safari de iOS) roda o spec autenticado quando o E2E roda; iPhone/iPad fica como pergunta ao dono.
 
 ## Critérios de Aceitação
 
-Literais escritos à mão nos testes; dados sintéticos; sentinelas como `SENTINELA_INTERNA_export`.
+Literais escritos à mão nos testes; dados sintéticos; sentinela `SENTINELA_INTERNA_export`. Comparação de texto por igualdade, nunca por regex.
 
-- **AC1** `exportFailureKind`/mensagem: para cada status da tabela (400, 401, 403, 404, 429, 500, 503 e também 502, 504) e para os casos queda de conexão, tipo inesperado e status não listado (302, 418, 599), o texto devolvido é **igual** ao literal da tabela (comparação por igualdade, não regex).
-- **AC2** Nenhum texto cru: com a resposta `{ok:false,error:'SENTINELA_INTERNA_export',code:'X'}` com `statusText:'SENTINELA_INTERNA_export'` em cada status da tabela, e com `fetcher` que lança `new Error('SENTINELA_INTERNA_export')`, o resultado e o HTML renderizado do componente não contêm a sentinela. O corpo de erro não é lido (o teste usa um corpo cujo `json()`/`text()` lançaria e passa).
-- **AC3** `exportFilename`: com `filename*=UTF-8''...` e `filename="..."` juntos prevalece `filename*`; só `filename="resultados_Rex_2026-12-07_parcial.csv"` devolve o mesmo nome; cabeçalho ausente/vazio, sem extensão esperada, com `../`, `\`, `/`, caracteres de controle, aspas soltas, `%` malformado em `filename*`, nome só de pontos e nome com 300 caracteres devolvem o nome seguro esperado ou a reserva `resultados.csv`/`resultados.xlsx` conforme o formato pedido.
-- **AC4** Caminho feliz da lógica: 200 com `Content-Type` do formato pedido devolve `blob` e o nome; 200 com `text/html` para `csv` devolve a mensagem de tipo inesperado; `csv` aceita `text/csv; charset=utf-8`; `xlsx` aceita o tipo OpenXML; o tipo do outro formato é recusado.
-- **AC5** A rota fica com **diff vazio**, e os testes existentes de rota e de saída (`web/tests/unit/api-handlers-lab.test.ts`, `lab-export-output.test.ts`) passam sem edição.
-- **AC6** Os `href` são idênticos aos de hoje: `exportDownloadUrl(petId,'csv') === '/api/lab/export?petId=<id>&format=csv'` (idem `xlsx`), e o HTML renderizado da ficha/componente contém exatamente esses dois `href` (render estático com `carregarTsx`/`renderizar`, `web/tests/unit/support/render/render.ts`).
-- **AC7** Acessibilidade estática: o HTML inicial contém uma região `role="status"` com `aria-live="polite"` **vazia**; os links/botões têm os mesmos nomes acessíveis "Baixar CSV" e "Baixar Excel"; durante o estado ocupado (testado na função/estado puro) `aria-busy="true"` e `aria-disabled="true"` e cliques adicionais são ignorados.
-- **AC8** Guardrail de fonte do componente novo (varrer `web/src/components/lab/ExportDownload*.tsx` e o módulo): sem `.message`, sem `statusText`, sem `console.*` com motivo, sem `instanceof Error ?`, sem leitura de `.json()`/`.text()` do corpo de erro; presença de `AbortController` e `revokeObjectURL`.
-- **AC9** A ficha continua Server Component (sem `'use client'` em `page.tsx`); o componente novo tem `'use client'`; o módulo puro não tem diretiva nem `import`.
-- **AC10** `npm run lint`, `npm run typecheck` e `npm test` verdes; `web/tests/coverage-floor.json` **inalterado** e piso mantido (módulo puro em `src/lib/**` com testes que o cobrem).
-- **AC11 (prova em navegador, critério do plano)** Aviso em 404 e em 503 e download no caminho feliz, num navegador. Ver "Prova em navegador" abaixo.
+- **AC1 (texto por status):** `exportFailureKind` e `EXPORT_MESSAGES` devolvem, para 400, 401, 403, 404, 429, 500, 502, 503, 504, o tipo e o texto exatos da tabela; 200 com tipo inesperado, 204, 302, 418, 501 e 599 dão `unexpected`; queda de conexão dá `network`. Cada texto da tabela aparece escrito letra a letra no teste.
+- **AC2 (nenhum texto cru):** para cada status de erro da tabela, com resposta cujo corpo seria `{ok:false,error:'SENTINELA_INTERNA_export',code:'X'}`, `statusText` `SENTINELA_INTERNA_export` e `json()`/`text()`/`blob()` que **lançam** se chamados, `runExportDownload` devolve o texto fixo e nenhum campo do resultado contém a sentinela; com `fetcher` que lança `new Error('SENTINELA_INTERNA_export')` de forma síncrona e com `fetcher` que rejeita com esse erro, devolve `network` sem a sentinela; 200 com tipo certo e `blob()` que rejeita dá `network`.
+- **AC3 (nome do arquivo):** `exportFilename` com `filename*=UTF-8''...` e `filename="..."` juntos usa o `filename*`; só `filename="resultados_Rex_2026-12-07_parcial.csv"` devolve o mesmo nome; sem aspas também funciona; cabeçalho ausente ou vazio, extensão diferente da pedida, `../`, `\`, `/`, caracteres de controle, aspas soltas, `%` malformado em `filename*`, nome só de pontos, nome que começa com ponto e nome com 300 caracteres devolvem o nome seguro esperado (escrito no teste) ou a reserva do formato **pedido**.
+- **AC4 (caminho feliz da lógica):** 200 com `text/csv; charset=utf-8` para `csv` devolve `{ ok: true }` com o `blob` e o nome; 200 com o tipo OpenXML para `xlsx` idem; `text/html` para `csv`, o tipo de `xlsx` para `csv` e o de `csv` para `xlsx` dão `unexpected`; `fetcher` é chamado uma vez, com a URL exata e o `signal` recebido.
+- **AC5 (rota intocada):** `git diff` da rota vazio; `web/tests/unit/api-handlers-lab.test.ts` e `web/tests/unit/lab-export-output.test.ts` passam sem edição.
+- **AC6 (mesmos `href`):** `exportDownloadUrl(petId,'csv') === '/api/lab/export?petId=<id>&format=csv'` (idem `xlsx`); o HTML do primeiro render do componente (`carregarTsx`/`renderizar`, `web/tests/unit/support/render/render.ts`) contém exatamente esses dois `href` e os textos "Baixar CSV" e "Baixar Excel"; `page.tsx`, lido como texto, não contém mais `/api/lab/export` e contém `<ExportDownloadLinks petId={petId} />`.
+- **AC7 (acessibilidade estática):** no HTML do primeiro render há exatamente uma região `role="status"` com `aria-live="polite"` e conteúdo vazio; nenhum dos links tem `aria-disabled`, `download`, `role`, `target` nem `tabindex`; não há `role="alert"`.
+- **AC8 (clique):** `shouldInterceptExportClick` devolve `true` só para botão 0 sem modificadores e não cancelado; `false` para botão 1, botão 2, `ctrlKey`, `metaKey`, `shiftKey`, `altKey` e `defaultPrevented`.
+- **AC9 (aborto):** com `signal` já abortado ou abortado durante o `fetcher`, `runExportDownload` devolve `{ ok: false, kind: 'aborted' }` sem `message` e nunca rejeita.
+- **AC10 (download no navegador, com dublês):** `triggerBlobDownload` com dublês registra, nesta ordem, `createObjectURL` uma vez, `href` igual à URL criada, `download` igual ao nome, `click()` uma vez, remoção do elemento, e só então `schedule`; a revogação acontece **dentro** da função agendada, nunca antes do `click()`; devolve o texto `success`. Se `createObjectURL` ou `click` lançam, devolve o texto `unexpected` e não revoga URL não criada.
+- **AC11 (guardrail de fonte desta story):** `web/tests/unit/guardrails/exportacao-download.test.ts` (cabeçalho padrão dos guardrails, só `node:*` e `typescript`) confere: (a) `export-download.ts` sem `import`, sem diretiva, sem `.message`, sem `statusText`, sem `console.`, sem `.json(` e sem `.text(`; (b) `ExportDownloadLinks.tsx` com `'use client'` na primeira linha, `AbortController` presente, sem `catch (` com variável, sem `.catch(`, sem `console.`, sem `.message`, sem `statusText`, sem `.json(`, sem `.text(`, sem `.focus(`, sem `role="alert"`, sem atributo `disabled` (o `aria-disabled` é permitido); (c) `page.tsx` sem `'use client'`. Cada regra com uma alteração em memória que reprova (o teste nunca roda sobre fonte igual).
+- **AC12 (guardrail da `REL-FIX-027` segue verde, sem exceção nova):** `web/tests/unit/guardrails/erros-nos-componentes.test.ts`, como veio do `main`, passa com o componente novo e a ficha alterada; o arquivo do guardrail **não é editado** (nenhum item novo em `ERROR_CONSUMERS`, `CONTROLLED_IMPORTED`, `CONTROLLED_LOCAL`, `SCOPE_DIRS`, `SCOPE_EXCLUDED` nem nos limites L1 a L7).
+- **AC13 (fronteira Server/Client):** a ficha continua Server Component; o componente tem `'use client'`; o módulo puro não tem diretiva nem `import`.
+- **AC14 (gates):** `npm run lint`, `npm run typecheck` e `npm test` verdes; `web/tests/coverage-floor.json` **inalterado** e piso de `src/lib/**` mantido; `export-download.ts` com 100% de funções cobertas pelos testes desta story.
+- **AC15 (teste Playwright escrito; execução não bloqueante, D5):** no spec existente `web/tests/e2e/local-extraction-auth.spec.ts`, depois do trecho que já chega à tabela evolutiva e testa a exportação por `fetch`, sem arquivo novo e sem mexer em `web/tests/e2e-groups.json`: (a) clique em "Baixar CSV" com `page.waitForEvent('download')`: `suggestedFilename()` casa com `^resultados_[A-Za-z0-9_-]+_\d{4}-\d{2}-\d{2}(_parcial)?\.csv$`, a URL da página não muda e a região de status tem o texto `success` exato; (b) idem "Baixar Excel" com `.xlsx`; (c) com `page.route('**/api/lab/export*', …)` devolvendo 404 com corpo `{"error":"SENTINELA_INTERNA_export"}`: a URL não muda, a região de status tem o texto `empty` exato e a página não contém a sentinela; (d) idem 503 com o texto `unavailable`; (e) com resposta atrasada por `page.route`, dois cliques simples seguidos geram **uma** requisição; depois `page.unroute`. O `@dev` registra no Dev Agent Record, com todas as letras, se rodou ou não, onde (stack local por `npm run test:e2e:local-extraction`) e em quais projetos (`chromium`, `chromium-mobile-auth`, `chromium-tablet-auth`, `webkit-auth`). **Não rodado não é provado:** sem execução, o registro diz "escrito, não executado".
 
-## Prova em navegador (o que é possível; não inventado)
+## Prova em navegador (decisão D5)
 
-- O grupo `public` do E2E (`web/tests/e2e-groups.json`) roda sem sessão e **não alcança** `/lab/pacientes/<id>` (o proxy manda para o login). Não há página pública que monte o componente, e criar uma só para teste seria código de produção sem requisito. Logo, **não é possível** provar no CI atual sem sessão.
-- Possível: teste Playwright no grupo `authenticated-local`/`authenticated-remote`, que já faz login com usuário sintético e abre a ficha (`web/tests/e2e/local-extraction-auth.spec.ts:60-120`, chega à tabela evolutiva e já faz `fetch` de `/api/lab/export` no caminho feliz, `:105-113`). Plano: `page.route('**/api/lab/export*', ...)` devolvendo 404 e 503 e conferir o texto fixo na região de status; caminho feliz com `page.waitForEvent('download')` conferindo `suggestedFilename()`. Esse spec só roda por `npm run test:e2e:local-extraction` (`web/scripts/e2e-upload-ia-cycle.mjs:284`); o CI de autenticado local está **dormente** (`.github/workflows/ci.yml:467-491`, exige `E2E_AUTH_LOCAL_ENABLED=true`, A-09 do plano) e nenhum dos dois comandos que o CI executa nele (`test:e2e:auth-rls:local`, `test:e2e:lab-crud:local`, `ci.yml:568,574`) roda esse spec. Não conferido se `lab-crud.spec.ts` deixa um laudo concluído que abra o bloco dos botões.
-- Recomendação: o `@dev` escreve o teste Playwright (entra em grupo existente, sem arquivo fora de grupo: `web/tests/unit/e2e-groups.test.ts`), roda se houver stack local, e a prova **executada** fica como **condição não bloqueante com o dono na A-09** (ativação do E2E autenticado), ou conferência manual do dono na ficha (404: paciente sem laudo; 503: não reproduzível à mão sem derrubar o banco, por isso o 503 depende de `page.route`). A decisão de bloquear ou não o "Done" nisso é D5.
+- O grupo `public` do E2E (`web/tests/e2e-groups.json`) roda sem sessão e **não alcança** `/lab/pacientes/<id>`: o proxy manda para o login (`AUTHENTICATED_PREFIXES` inclui `/lab`). Não há página pública que monte o componente, e criar uma só para teste seria código de produção sem requisito. Conferido pelo `@po`.
+- O spec `local-extraction-auth.spec.ts` está no grupo `authenticated-local` e já faz login com usuário sintético, chega à tabela evolutiva com laudo concluído e testa a exportação por `fetch` (`:60-113`). Só roda por `npm run test:e2e:local-extraction` (`web/scripts/e2e-upload-ia-cycle.mjs:280-288`, projetos `chromium`, `chromium-mobile-auth`, `chromium-tablet-auth` e `webkit-auth` por padrão). O job de CI autenticado local está **dormente** (`.github/workflows/ci.yml:467-470`, `E2E_AUTH_LOCAL_ENABLED`, A-09) e, mesmo ativo, executa `test:e2e:auth-rls:local` e `test:e2e:lab-crud:local` (`ci.yml:568`, `:574`), **não** esse spec.
+- **Exigido para Done:** AC15 escrito, passando em `lint` e `typecheck`, e o registro honesto da execução. **Não exigido para Done:** a execução em navegador. Se não for executada, fica a condição não bloqueante **COND-LF16-01** com o dono (junto da A-09): rodar `npm run test:e2e:local-extraction` num stack local e anexar o resultado. A linha B-41 do plano fecha dizendo "sem prova em navegador executada", nunca "provado em navegador".
 
 ## Mutantes que `@dev` e `@qa` devem matar
 
-1. Mostrar `error` do corpo ou `statusText` no aviso (sentinela AC2).
-2. Usar `reason.message` no ramo de queda de conexão.
-3. Trocar o texto de 404 pelo de 503 (ou qualquer par) sem teste reprovar (igualdade por status).
-4. Tratar 429 ou 503 como sucesso (`response.ok` ignorado ou `status < 500`).
-5. Aceitar 200 com `text/html` como arquivo.
-6. Nome do arquivo: ignorar `filename*`; não higienizar `../`; devolver nome do cabeçalho com extensão errada; perder `_parcial`.
-7. Reserva do nome usar o formato do cabeçalho em vez do pedido.
-8. Mudar o `href` (`format` trocado entre csv e xlsx, `petId` omitido).
-9. Permitir segundo download durante o primeiro (guarda removida).
-10. Não abortar no desmonte; atualizar estado depois de desmontar.
-11. Revogar a URL antes do clique ser despachado, ou nunca revogar.
-12. Interceptar clique com Ctrl/Cmd/Shift ou botão do meio.
-13. Remover a região `role="status"` do HTML inicial, ou montá-la só depois do erro.
-14. Mover o foco para o aviso.
-15. Trocar `aria-disabled` por `disabled` (perde o foco) sem teste notar.
-16. Qualquer edição na rota.
+1. Mostrar `error` do corpo ou `statusText` no aviso (AC2).
+2. Usar a mensagem da exceção no ramo de queda de conexão (AC2).
+3. Trocar o texto de dois tipos entre si (AC1, igualdade por tipo).
+4. Tratar 429 ou 503 como sucesso (`response.ok` ignorado ou `status < 500`) (AC1).
+5. Aceitar 200 com `text/html`, sem `Content-Type` ou com o tipo do outro formato (AC4).
+6. Nome do arquivo: ignorar `filename*`; não remover `../`; aceitar extensão errada; perder `_parcial`; aceitar nome que começa com ponto (AC3).
+7. Reserva do nome usar o formato do cabeçalho em vez do pedido (AC3).
+8. Mudar o `href` (`format` trocado, `petId` omitido) (AC6).
+9. Permitir segundo download durante o primeiro (AC15 (e); guarda por `useRef`).
+10. Não abortar no desmonte (AC11 (b)) ou devolver `message` no aborto (AC9).
+11. Revogar a URL antes do `click()`, ou nunca revogar (AC10).
+12. Interceptar clique com modificador ou botão do meio (AC8).
+13. Remover a região `role="status"` do HTML inicial, montá-la só depois do erro, ou renderizá-la com texto (AC7).
+14. Mover o foco para o aviso (AC11 (b), `.focus(`).
+15. Pôr `download`, `role`, `target`, `tabindex` ou `aria-disabled` em repouso nos links (AC7).
+16. Qualquer edição na rota (AC5).
+17. Clique simples durante o download sem `preventDefault` (navega para a rota) (AC15 (e): a URL da página não muda).
+18. `catch (e)` no componente, ou `.catch(` com referência (AC11 (b), AC12).
+19. Nome do arquivo no texto de sucesso ou em qualquer aviso (AC1: textos exatos).
+20. `runExportDownload` rejeitar quando o `fetcher` lança de forma síncrona (AC2).
+21. 204 ou outro 2xx tratado como arquivo (AC1).
 
 ## Tarefas (ordem TDD)
 
-- [ ] 1. Testes vermelhos do módulo puro: AC1, AC3, AC4 (`web/tests/unit/lab-export-download.test.ts`).
-- [ ] 2. `web/src/lib/lab/export-download.ts` até verde (sem import, sem diretiva).
-- [ ] 3. Testes vermelhos de fluxo com `fetcher` falso: AC2 (sentinelas), clique duplo, aborto.
-- [ ] 4. `runExportDownload` até verde.
-- [ ] 5. Teste de render estático do componente e da fatia da ficha: AC6, AC7, AC9.
-- [ ] 6. Componente `web/src/components/lab/ExportDownloadLinks.tsx` (`'use client'`, recebe só `petId`), trocando os dois `<a>` de `page.tsx:363-378`; manter classes visuais dos dois botões.
-- [ ] 7. Guardrail de fonte AC8 (`web/tests/unit/guardrails/exportacao-download.test.ts`, sem importar `src/`, só `node:*` e `typescript`).
-- [ ] 8. Teste Playwright da prova em navegador (AC11) no grupo autenticado existente.
-- [ ] 9. `lint`, `typecheck`, `test`; confirmar diff vazio da rota; piso inalterado.
-- [ ] 10. Atualizar File List e checkboxes.
+- [ ] 0. Confirmar que a `REL-FIX-027` está no `main` e refazer `local/b41` sobre ele; rodar `erros-nos-componentes.test.ts` antes de começar (verde).
+- [ ] 1. Testes vermelhos do módulo puro: AC1, AC2, AC3, AC4, AC8, AC9, AC10 (`web/tests/unit/lab-export-download.test.ts`).
+- [ ] 2. `web/src/lib/lab/export-download.ts` até verde (sem `import`, sem diretiva).
+- [ ] 3. Teste de render estático do componente e leitura de `page.tsx`: AC6, AC7, AC13 (`web/tests/unit/lab-export-download-links.test.ts`).
+- [ ] 4. Componente `web/src/components/lab/ExportDownloadLinks.tsx` e troca na ficha (`page.tsx:364-377`), mantendo classes, ícones e textos dos links.
+- [ ] 5. Guardrail de fonte AC11 (`web/tests/unit/guardrails/exportacao-download.test.ts`), com alterações em memória que reprovam.
+- [ ] 6. AC12: rodar `erros-nos-componentes.test.ts` sem editá-lo.
+- [ ] 7. AC15: casos Playwright em `local-extraction-auth.spec.ts`; rodar se houver stack local; registrar a execução ou "escrito, não executado".
+- [ ] 8. `lint`, `typecheck`, `test`; diff vazio da rota; piso inalterado.
+- [ ] 9. Atualizar File List (com o atraso escolhido para a revogação) e checkboxes.
 
 ## Riscos
 
 - Safari/iOS: `blob` + `download` pode abrir visualizador ou não salvar `.xlsx` (não conferido).
-- Texto fixo do 404 perde a contagem de laudos ilegíveis do texto da rota (D2); mitigado pelo aviso da ficha (`LaudoIlegivelAviso.tsx`, `page.tsx:303`), que só cobre os 50 laudos mais recentes.
+- O texto fixo do 404 não mostra a contagem de laudos ilegíveis (D2); mitigado pelo aviso da ficha (`LaudoIlegivelAviso.tsx`, `page.tsx:303`), que cobre só os 50 laudos mais recentes, enquanto a rota olha até 200.
 - Antes da hidratação e sem JS, o erro ainda leva ao JSON cru (igual a hoje).
-- Download feito por `fetch` consome a mesma cota de 30 por minuto; clique duplo ignorado reduz o consumo.
-- Prova em navegador depende do E2E autenticado, hoje dormente.
+- Download por `fetch` consome a mesma cota de 30 por minuto; clique duplo ignorado reduz o consumo.
+- Prova em navegador depende de alguém rodar o spec autenticado (COND-LF16-01).
 - Arquivo grande em memória: limitado a cerca de 5000 linhas; tamanho em bytes não medido.
+- Ordem de merge: se a `REL-FIX-027` mudar antes do merge, o AC12 vale contra a versão que estiver no `main`.
 
 ## Fora de escopo
 
 - Mudança na rota `web/src/app/api/lab/export/route.ts` (diff vazio).
 - **B-49** (corte em 200 laudos e filtro de período): `docs/plano-conclusao-2026-12.md:109`.
 - **B-47** (rótulo de espécie): `:107`.
-- Aviso de arquivo parcial na ficha a partir dos cabeçalhos `X-Export-*` (D4).
+- Aviso de arquivo parcial na ficha a partir dos cabeçalhos `X-Export-*` (D4; proposta de linha B-78).
+- Mostrar a contagem de laudos ilegíveis no aviso do 404 (D2; exigiria campo estruturado novo na rota).
 - Mudar autorização, limite de taxa ou formato dos arquivos.
 
 ## Não conferido
 
-- Safari/iOS e qualquer navegador real; esta sessão não executou navegador.
+- Safari/iOS e qualquer navegador real; nem o `@sm` nem o `@po` executaram navegador.
+- Se o evento `download` do Playwright dispara para link de `blob` com `download` em `webkit-auth` (esperado, não executado).
 - Tamanho real em bytes do maior arquivo possível.
-- Qual das três definições de `lab_export` (30 por 60 s) está aplicada em produção.
-- Se `lab-crud.spec.ts` deixa laudo concluído na ficha.
-- Contraste exato das cores do aviso (usar o padrão de `LaudoIlegivelAviso.tsx`; testes `iter005-contraste-*` não foram lidos).
-- Se a `REL-FIX-027` já alterou a lista de arquivos varridos pelo guardrail B-65 (não está no `main`).
-- Nenhum comando de teste foi rodado nesta sessão (story só de leitura de código).
+- Qual das três definições de `lab_export` está aplicada em produção (irrelevante para o texto decidido; ver D1).
+- Se `lab-crud.spec.ts` deixa laudo concluído na ficha (irrelevante: o AC15 usa `local-extraction-auth.spec.ts`).
+- Contraste exato das cores do aviso (testes `iter005-contraste-*` não lidos).
+- `npm test`, `lint` e `typecheck` não foram rodados nesta árvore pelo `@po`; a única execução foi o guardrail da `REL-FIX-027` numa cópia fora da árvore, com um esboço do componente.
 
 ## Invariantes respeitados
 
-Migrations não tocadas. Tenancy e autorização inalteradas (rota não muda; o cliente só chama a mesma URL). Service role e `NEXT_PUBLIC_*` não envolvidos. Cron não envolvido. Calculadoras não envolvidas. Sem PII em log, evento, aviso ou relatório: o aviso é texto fixo, o corpo de erro não é lido, o nome do arquivo (que contém o nome do paciente) vai só para o `download` e nunca para a tela, `console` ou evento.
+Migrations não tocadas. Tenancy e autorização inalteradas (rota não muda; o cliente só chama a mesma URL, do mesmo site, com os cookies de sempre). Service role e `NEXT_PUBLIC_*` não envolvidos. Cron não envolvido. Calculadoras não envolvidas. Sem PII em log, evento, aviso ou relatório: o aviso é texto fixo, o corpo de erro não é lido, o nome do arquivo (que contém o nome do paciente) vai só para o atributo `download` e nunca para a tela, `console`, evento ou log.
 
 ## Segurança e LGPD
 
-Nenhuma mudança de autorização. O nome do arquivo vem da rota, é higienizado de novo no cliente e usado só no atributo `download`. O conteúdo do `blob` não é logado nem guardado além do clique. O aviso não mostra id, nome nem path.
+Nenhuma mudança de autorização. O nome do arquivo vem da rota, é higienizado de novo no cliente (regras exatas acima) e usado só no atributo `download`. O conteúdo do `blob` não é logado nem guardado além do clique; a URL do `blob` é revogada. O aviso não mostra id, nome, nome do arquivo nem path. Nenhum evento de telemetria novo.
 
-## Decisões abertas para o `@po` (propostas do `@sm`)
+## Decisões abertas para o `@po` (propostas do `@sm`, mantidas como registro)
 
-- **D1 — Textos do aviso.** Proposta: a tabela acima. Motivo: curtos, sem termo técnico, dizem o que fazer; revisão do dono (público veterinário).
-- **D2 — 404.** Proposta: texto fixo único (cobre "pet não encontrado" e "sem resultado"), apontando para a ficha. Motivo: regra "nunca texto cru da rota". Alternativa: repassar o texto do 404 do servidor quando for string (como decidido para a B-65), preservando a contagem de laudos ilegíveis; custo: texto do servidor na tela e dependência do formato.
-- **D3 — Desenho A+ (links melhorados) em vez de A (botões).** Motivo: funciona sem JavaScript e mantém os `href`.
-- **D4 — Avisar "arquivo parcial" na ficha pelos cabeçalhos `X-Export-*`.** Proposta: **fora**; o arquivo já avisa por dentro e pelo sufixo `_parcial`. Abrir linha no plano se o dono quiser.
-- **D5 — A prova em navegador bloqueia o Done?** Proposta: não; teste Playwright escrito e executado se houver stack local, e execução no CI como condição não bloqueante ligada à A-09. Motivo: o E2E autenticado está dormente por decisão do dono.
-- **D6 — Texto de sucesso.** Proposta: "O arquivo foi preparado e o download começou." (não "salvo", pois o navegador não confirma). Alternativa: nenhum aviso no sucesso.
+- **D1 — Textos do aviso.** Proposta: a tabela do rascunho.
+- **D2 — 404.** Proposta: texto fixo único. Alternativa: repassar o texto do 404 do servidor.
+- **D3 — Desenho A+ (links melhorados) em vez de A (botões).**
+- **D4 — Avisar "arquivo parcial" pelos cabeçalhos `X-Export-*`.** Proposta: fora.
+- **D5 — A prova em navegador bloqueia o Done?** Proposta: não.
+- **D6 — Texto de sucesso.** Proposta: "O arquivo foi preparado e o download começou."
 - **D7 — 502/504 tratados como 503.** Proposta: sim.
+
+## Validação do @po (Pax, 2026-12-07, `local/b41` em `87d2cc5`, base `07fd286`)
+
+**Veredito: GO 9/10. Status: Ready.**
+
+| # | Ponto | Nota | Observação |
+|---|---|---|---|
+| 1 | Título claro | 1 | Diz o que muda e onde |
+| 2 | Descrição completa | 1 | Problema em linguagem simples e no código; tabela de respostas conferida linha a linha pelo `@po` (status, corpo, cabeçalhos do 200, posição dos links em `page.tsx:364-377`) |
+| 3 | ACs testáveis | 0,5 | No rascunho: AC6 pedia render da ficha inteira (Server Component assíncrono com Supabase, não renderizável pelo utilitário estático); AC7 punha `aria-busy` em link; AC11 era "prova em navegador" sem forma executável. Reescritos pelo `@po` (AC6 a AC15) |
+| 4 | Escopo IN/OUT | 1 | Rota com diff vazio; fora de escopo explícito |
+| 5 | Dependências | 0,5 | Faltava a B-65 (`REL-FIX-027`): o guardrail dela varre `src/app/**` e `src/components/**` e decide onde o `try/catch` pode ficar. Acrescentada como pré-condição e AC12 |
+| 6 | Estimativa | 1 | 0,5 d do plano, mantida (o desenho ficou mais preciso, não maior) |
+| 7 | Valor | 1 | A pessoa fica na ficha e sabe o que fazer |
+| 8 | Riscos | 1 | Safari/iOS, contagem do 404, sem JS, cota, prova pendente |
+| 9 | Critério de Done | 1 | Gates mais ACs; a prova em navegador ficou como decisão D5, agora decidida |
+| 10 | Alinhamento com o plano | 1 | B-41 coberta; divergências da linha do plano listadas e com texto de correção |
+
+**Conferências do `@po`, por leitura:** cada status e corpo da tabela da rota; cabeçalhos do caminho feliz (`Content-Type`, `Content-Disposition` só com `filename="..."`, `Cache-Control`, `X-Export-*`, `X-RateLimit-Policy`); ausência de campo estruturado com contagem no 404; os links em `page.tsx:364-377` dentro do bloco de `:357`; a condição de exibição (`isLaudoInEvolution`) e por que o 404 é alcançável; o grupo `public` não alcança a ficha; o spec autenticado roda em quatro projetos, inclusive `webkit-auth`, e não é chamado pelo CI; o limite `lab_export` de 30 por 60 s nas três migrations; CSP com `connect-src 'self'`.
+
+**Compatibilidade com a `REL-FIX-027`:** como escrito pelo `@sm`, o desenho **passaria** se o `@dev` pusesse o `catch` no módulo puro, mas não o fixava (o download por `blob` e o aborto podiam ir para o componente com `catch (e)`, e formas naturais como `isAbortError(e)` ou `.catch(console.error)` reprovam). Agora fixado: todo `catch` que olha erro fica em `src/lib`, o componente não tem `catch` com variável e só mostra textos da tabela. Provado com esboço numa cópia (16 de 16 verde; 4 variantes acusadas).
+
+**Caracteres invisíveis:** conferido por script Python (`/tmp/claude-0/s/414586641564/scratchpad/po-b41/invisiveis.py`) antes e depois da edição: nenhum caractere de controle, de formato, de uso privado nem espaço especial literal; sem `CR`, sem BOM, termina com quebra de linha.
+
+## Decisões do @po (2026-12-07)
+
+- **D1 — Textos: a tabela final acima, com regras de redação.** Curtos, sem termo técnico, dizem o que fazer, não afirmam o que o sistema não sabe. Mudanças sobre a proposta: 429 "Aguarde um pouco" no lugar de "Aguarde um minuto" (o texto não depende de qual definição de `lab_export` está em produção nem do `Retry-After`; mesmo termo já usado em outros avisos do site); 401 alinhado ao texto que o site já usa ("Sua sessão expirou. Entre novamente..."); 403 sugere atualizar antes (o `CLINIC_REQUIRED` pode se resolver ao recarregar) e só depois o suporte; queda de conexão sem afirmar "sem conexão" (o `fetch` também rejeita por outros motivos); progresso sem reticências. Perguntas que seguem abertas vão ao dono sem bloquear a story; se o dono mudar algum texto, a mudança é só no módulo e no teste literal.
+- **D2 — 404: texto fixo único, sem contagem.** A regra do projeto para erro de componente é texto fixo, nunca texto cru (B-60, B-65). A contagem só poderia vir de campo estruturado, e o 404 da rota não tem nenhum (só `error` em texto); `X-Export-Skipped` existe só no 200. Extrair número de dentro do texto é proibido. Como a rota não muda, a contagem fica fora; a ficha já mostra a contagem dos 50 mais recentes. Se o dono quiser a contagem no aviso, isso é story nova com campo estruturado na rota.
+- **D3 — A+ mantido, com ajustes.** Menor risco: sem JavaScript e antes da hidratação o comportamento é o de hoje (com botões puros, o clique não faria nada); os `href` seguem verificáveis; abrir em nova aba continua. Link que baixa arquivo é uso comum de link, e o papel não muda (sem `role="button"`). Ajustes: `aria-disabled="true"` só durante o download e com `preventDefault` no clique simples (sem isso o link navegaria); sem `aria-busy` nos links; anúncio pela região de status com progresso e resultado; foco não se move.
+- **D4 — Aviso de arquivo parcial: fora.** O arquivo já avisa por dentro e pelo sufixo `_parcial`; ler `X-Export-*` pede regra própria (inteiro validado, texto fixo) e conversa com a B-49. Vira proposta de linha **B-78** (abaixo), dependente de decisão do dono.
+- **D5 — Prova em navegador não bloqueia o Done; o teste escrito, sim.** AC15 obrigatório (Playwright com `page.route` no spec autenticado existente) e registro literal da execução. A execução fica como **COND-LF16-01** com o dono, junto da A-09. Nada é chamado de "provado em navegador" sem ter sido rodado.
+- **D6 — Texto de sucesso:** `Arquivo pronto. Se o download não aparecer, tente de novo.` Não diz "salvo" nem "começou" (o navegador não confirma; no iOS pode abrir visualizador) e diz o que fazer.
+- **D7 — 502 e 504 como 503: sim.** Vêm da infraestrutura na frente da rota e significam o mesmo para quem usa. Outros 5xx (501, 599) caem em `unexpected`.
+- **B-78 do `@sm` (conferir `lab_export` em produção): descartada.** Com "Aguarde um pouco" o texto não depende do limite; as três migrations têm o mesmo valor; agentes não têm acesso a produção. O número B-78 passa a ser usado para o aviso de arquivo parcial (D4).
+
+## Pendências registradas
+
+- **COND-LF16-01 (D5, não bloqueante, com o dono junto da A-09):** executar `npm run test:e2e:local-extraction` num stack local (quatro projetos, inclusive `webkit-auth`) e anexar o resultado à story.
+- **B-78 (D4, proposta):** aviso de arquivo parcial na ficha (texto abaixo).
+- Safari/iOS (`blob` + `download`, sobretudo `.xlsx`): não conferido por ninguém; pergunta ao dono.
+- Informativo, sem linha no plano: o mapa do `.claude/CLAUDE.md` cita `authorizeClinicAccess()`, e a rota de exportação usa `authorizeClinicalRoute` (`route.ts:3`).
 
 ## Perguntas para o dono
 
-1. Nos erros, os textos propostos na tabela estão bons para quem usa a ficha no dia a dia?
-2. Quando não há resultado para baixar, basta dizer "confira os laudos na ficha", ou prefere ver a quantidade de laudos que o sistema não conseguiu ler (como a rota diz hoje)?
-3. Alguém usa a ficha no iPhone/iPad? Se sim, vale testar o download do Excel num aparelho depois da entrega.
+1. Os textos da tabela estão bons para quem usa a ficha no dia a dia? Algum soa técnico ou frio demais?
+2. Quando não há resultado para baixar, o aviso diz que algum laudo pode não ter sido lido e pede para conferir a ficha, mas não diz quantos (a ficha já mostra esse número para os 50 laudos mais recentes). Está bom assim, ou o número precisa aparecer no aviso? (Se precisar, é uma melhoria separada.)
+3. Quando o arquivo vem incompleto (paciente com mais de 200 laudos, ou laudos que o sistema não conseguiu ler), o próprio arquivo avisa e o nome termina em `_parcial`. Quer também um aviso na ficha na hora do download (linha B-78)?
+4. Alguém da equipe baixa o CSV ou o Excel pelo iPhone ou iPad? Se sim, vale um teste no aparelho depois da entrega, porque ninguém conferiu isso.
+5. O teste em navegador desta mudança fica escrito, mas só roda quando o teste com login for ligado (A-09). Pode ser rodado junto da A-09?
 
-## File List prevista
+## Texto proposto para o plano
+
+**Correção da linha B-41** (substitui a linha inteira; a linha atual não cita 401 e 403, nem a dependência da B-65, e o critério pede uma prova que hoje ninguém roda):
+
+| B-41 | Exportação na ficha do paciente: "Baixar CSV" e "Baixar Excel" são links simples (`web/src/app/lab/pacientes/[petId]/page.tsx:364-377`); qualquer erro da rota (`web/src/app/api/lab/export/route.ts`: 400, 401, 403, 404, 429, 500, 503) leva a pessoa a uma página com JSON cru. Trocar por download via `fetch` com aviso de texto fixo na própria ficha, mantendo os mesmos `href` (sem JavaScript, com Ctrl/Cmd ou com o botão do meio, o comportamento de hoje), sem mudar a rota e sem mostrar texto da rota (origem: D6 da `REL-FIX-011`; story `LAB-FIX-016`). Baixa prioridade | `@ux-design-expert` `@sm` `@po` `@dev` `@qa` | B-15, B-17, B-65 | 0,5 d | Teste de unidade com texto fixo por status (400, 401, 403, 404, 429, 500, 502, 503, 504, queda de conexão, tipo inesperado) e sem texto da rota; guardrail da `REL-FIX-027` verde sem exceção nova; teste Playwright escrito para o aviso em 404 e 503 e o download no caminho feliz, com a execução registrada (se não executado, condição COND-LF16-01 com o dono junto da A-09); `lint`, `typecheck` e `test` verdes |
+
+**Linha nova B-78** (D4), para colar depois da última linha B:
+
+| B-78 | Exportação na ficha: avisar na própria ficha quando o arquivo baixado é parcial. No 200 a rota já manda `X-Export-Truncated` (`total=<n>; limit=200`) e `X-Export-Skipped` (`<n>`) (`web/src/app/api/lab/export/route.ts:218-221`), e o arquivo já avisa por dentro e pelo sufixo `_parcial`; depois da B-41 a ficha mostra só "Arquivo pronto". Se entrar: ler só esses cabeçalhos, número validado como inteiro positivo, texto fixo (contagem só do cabeçalho validado, nunca de texto), sem mudar a rota; decidir junto com a B-49 (origem: D4 da `LAB-FIX-016`). Baixa prioridade; depende de decisão do dono | `@ux-design-expert` `@sm` `@po` `@dev` `@qa` | B-41, B-49 | 0,25 d | Decisão do dono registrada; se entrar, teste de unidade com cabeçalho ausente, inválido e válido e texto fixo letra a letra; `lint`, `typecheck` e `test` verdes |
+
+**B-80:** não usada por esta story. **B-79:** reservada, não tocada.
+
+## File List prevista (ajustada pelo `@po`)
 
 - `web/src/lib/lab/export-download.ts` (novo)
 - `web/src/components/lab/ExportDownloadLinks.tsx` (novo)
 - `web/src/app/lab/pacientes/[petId]/page.tsx` (troca dos dois links pelo componente)
-- `web/tests/unit/lab-export-download.test.ts` (novo)
-- `web/tests/unit/guardrails/exportacao-download.test.ts` (novo)
-- `web/tests/e2e/<spec autenticado existente ou novo no grupo>` (prova em navegador)
-- `docs/stories/LAB-FIX-016.exportacao-da-ficha-do-paciente-baixa-por-fetch-com-aviso-na-propria-ficha.md` (checkboxes e File List)
+- `web/tests/unit/lab-export-download.test.ts` (novo: AC1 a AC4, AC8 a AC10)
+- `web/tests/unit/lab-export-download-links.test.ts` (novo: AC6, AC7, AC13)
+- `web/tests/unit/guardrails/exportacao-download.test.ts` (novo: AC11)
+- `web/tests/e2e/local-extraction-auth.spec.ts` (casos do AC15)
+- `docs/stories/LAB-FIX-016.exportacao-da-ficha-do-paciente-baixa-por-fetch-com-aviso-na-propria-ficha.md` (checkboxes, File List, Dev Agent Record)
+
+Não tocar: a rota, `web/tests/e2e-groups.json`, `web/tests/coverage-floor.json`, `web/tests/unit/guardrails/erros-nos-componentes.test.ts`, o plano.
 
 ## Divergências entre a linha B-41 do plano e o código
 
-- A linha lista 400, 404, 429, 500 e 503, mas a rota também devolve **401, 403** (sessão e clínica) e **503 de autorização** (`route.ts:79`); entram na tabela.
+- A linha lista 400, 404, 429, 500 e 503, mas a rota também devolve **401, 403** (sessão e clínica) e **503 de autorização** (`route.ts:79`); entram na tabela e no texto proposto.
 - O 400 é inalcançável pela ficha.
 - A linha não cita número de linha; a `REL-FIX-011` cita `page.tsx:371-383`, hoje `:364-377`.
 - O `CLAUDE.md` cita `authorizeClinicAccess`; a rota usa `authorizeClinicalRoute`.
-- A prova em navegador pedida pelo plano não é executável no CI atual (ver acima).
-
-## Texto proposto para o plano
-
-| B-78 | Exportação na ficha: `lab_export` está definida em três migrations (`20260824004343_distributed_rate_limit.sql:43`, `20261118120000_security_audit_total_hardening.sql:686`, `20261202120500_iter003_anonymous_rate_limit.sql:219`), todas 30 por 60 s; conferir qual está aplicada em produção antes de usar "um minuto" no aviso do 429 (achado da `LAB-FIX-016`) | `@data-engineer` `@qa` | B-41 | 0,1 d | Limite aplicado conferido e anotado; texto do 429 coerente |
+- A prova em navegador pedida pelo plano não é executável no CI atual (D5).
+- A linha não cita a dependência da B-65.
 
 ## Change Log
 
 | Data | Versão | Descrição | Autor |
 |---|---|---|---|
 | 2026-12-07 | 0.1 | Rascunho (Draft) da story para o B-41, sobre `07fd286` | `@sm` (River) |
+| 2026-12-07 | 0.2 | Validação do `@po`: GO 9/10, Status Ready. D1 a D7 decididas (tabela final de textos letra a letra; 404 fixo sem contagem; A+ com `aria-disabled` e `preventDefault` durante o download, sem `aria-busy` nos links; parcial fora, linha B-78; prova em navegador como COND-LF16-01; sucesso sem "começou"; 502/504 como 503). Dependência da B-65 (`REL-FIX-027`) e AC12 do guardrail dela, com prova em cópia (16 de 16 verde, 4 variantes acusadas); todo `catch` que olha erro no módulo puro. ACs reescritos (AC1 a AC15), regras exatas do nome do arquivo, mutantes 17 a 21, tarefas, File List, riscos, não conferido, perguntas ao dono e texto para o plano (correção da B-41, B-78 nova; B-78 do `@sm` descartada). Conferência de caracteres invisíveis por script | Pax (`@po`) |

@@ -1,9 +1,9 @@
-# REL-FIX-029 — O guardrail do `dependabot.yml` recusa a forma não reconhecida no corpo do grupo: toda linha dentro de `groups:` tem de ser uma forma fechada (B-53, TEST-RF17-01)
+# REL-FIX-029 — O guardrail do `dependabot.yml` recusa a forma não reconhecida: o arquivo inteiro só pode usar o YAML mais simples, e o corpo do grupo, poucas formas fechadas (B-53, TEST-RF17-01)
 
-**Status:** Draft (2026-12-07; rascunho do `@sm` sobre `5d72932`, aguardando a validação do `@po`; decisões D1 a D9 abertas)
+**Status:** Ready (2026-12-07; validada pelo `@po`, **GO 8/10**; decisões D1 a D10 em "Decisões do `@po`"; rascunho do `@sm` sobre `5d72932`)
 **Tipo:** endurecimento de guardrail de CI (SDC), **só de teste** · **Data:** 2026-12-07
 **Origem:** item **B-53** de `docs/plano-conclusao-2026-12.md:113`, que nasce do achado **TEST-RF17-01** (low, não bloqueante) do gate da `REL-FIX-017` (`docs/qa/gates/REL-FIX-017-groups-of-recusa-forma-de-grupo-nao-reconhecida-no-dependabot.yml:207-227`; formas A1 a A4 em `:156-159`; recomendação em `:222-227`). Critério do plano: "A1 a A4 morrem no G1 com mensagem que diz a linha e o conserto e entram como amostras do G2; M1 a M12 e N1 a N10 continuam mortas; o `dependabot.yml` atual continua 2/2; lint, typecheck e test verdes".
-**Executor:** `@dev` (teste) e `@qa` (mutações e gate) · **Estimativa:** **0,25 dia, a do plano** (palpite, não medido: uma regra de linhas fechadas em `groupsOf`, uma tabela de 51 fontes, a mensagem e o comentário de limites). Sem banco, sem migration, sem E2E, sem tela, sem código de produção, **sem mudança em `.github/`**. Só `web/tests/unit/guardrails/dependabot.test.ts` muda (mais esta story e o gate do `@qa`).
+**Executor:** `@dev` (teste) e `@qa` (mutações e gate) · **Estimativa:** **0,5 dia** (D9 do `@po`; palpite, não medido; o plano dizia 0,25 d, mas o escopo cresceu para o arquivo inteiro: uma função de forma de linha e recuo, a regra do bloco `groups:`, uma tabela de 90 fontes, a mensagem e o comentário de limites). Sem banco, sem migration, sem E2E, sem tela, sem código de produção, **sem mudança em `.github/`**. Só `web/tests/unit/guardrails/dependabot.test.ts` muda (mais esta story e o gate do `@qa`).
 
 ## Problema
 
@@ -72,233 +72,324 @@ Na **cópia do `dependabot.yml`**, a fonte entra no fim do bloco de `/web` **sem
 
 **Resultado, em uma frase:** as **quatro formas do gate (A1 a A4) passam 2/2 hoje** (confirmado), e há **mais 18 formas do mesmo tipo**, YAML válido que o teste lê errado, passando 2/2 hoje com `capturing == []` e com o grupo capturando `@playwright/test` pelo PyYAML (F1 a F8, R1 a R3, X1 a X4, G1, Z1 e Z2). Em 10 das 22 (A1, A2, A4, F1, F2, F3, F7, F8, Z1 e Z2) os **dois** leitores leem captura; nas outras 12 o `yaml` 2.9.0 recusa o YAML (chave repetida, ou escalar de várias linhas com recuo de 8 espaços) e **só o PyYAML** (YAML 1.1) lê como captura. Para o Dependabot não sei qual vale (ver "Não conferido").
 
-### Tabela de fontes
+### Tabela de fontes (decidida pelo `@po`; substitui a do rascunho)
 
-Grupo **B**: burlas, **passam 2/2 hoje** e o PyYAML lê o grupo como capturando; **a recusa nova tem de acusá-las**. A1 a A4 são as do gate; o texto do gate descreve A3 e A4 sem a fonte completa, as fontes abaixo são a reconstrução do `@sm` (A3 sem `dependency-type` próprio, a linha `production` só dentro do escalar; A4 o corpo todo em fluxo, em duas linhas).
+O `@po` refez a tabela depois do ataque ao desenho (ver "Validação do `@po`"): manteve as 51 fontes do `@sm` (algumas mudaram de grupo ou de linha esperada), acrescentou 39 e mediu tudo de novo, com um **terceiro leitor**, o Ruby Psych 5.1.2 (libyaml, YAML 1.1; só nos scripts do `@po`; **não é o Dependabot**). Evidências: `/tmp/claude-0/s/414586641564/scratchpad/po-b53/` (`bin/fontes_po.mjs` é a tabela em código; `bin/harness.py` roda cada fonte na **cópia** do `dependabot.yml`, com os três leitores, e restaura no `finally`; `fontes_copia-saida.txt`, `fontes_po-saida.txt`, `integra-saida.txt`).
 
-| Id | Fonte (JavaScript; `\n` é quebra de linha) | Hoje: teste na cópia do yml | PyYAML · yaml 2.9.0 | A recusa tem de trazer a(s) linha(s) |
-|---|---|---|---|---|
-| A1 | comentário no fim de patterns em fluxo: `GOOD + NAME + DT + '        patterns: ["*"] # todos\n'` | **2/2 (passa)** | captura · captura | `patterns: ["*"] # todos` |
-| A2 | comentário no fim do item de patterns: `GOOD + NAME + DT + '        patterns:\n          - "*" # todos\n'` | **2/2 (passa)** | captura · captura | `- "*" # todos` |
-| A3 | escalar entre aspas em 3 linhas com dependency-type: production dentro: `GOOD + NAME + '        patterns: ["*", "x\n        dependency-type: production\n        y"]\n'` | **2/2 (passa)** | captura · inválido | `patterns: ["*", "x`, `y"]` |
-| A4 | corpo do grupo em fluxo de 2 linhas: `GOOD + NAME + '        {dependency-type: development,\n        patterns: ["*"]}\n'` | **2/2 (passa)** | captura · captura | `{dependency-type: development,`, `patterns: ["*"]}` |
-| F1 | patterns em fluxo de 2 linhas: `GOOD + NAME + DT + '        patterns: ["x",\n          "*"]\n'` | **2/2 (passa)** | captura · captura | `patterns: ["x",`, `"*"]` |
-| F2 | curinga com escape em aspas duplas (\x2a): `GOOD + NAME + DT + '        patterns: ["\\x2a"]\n'` | **2/2 (passa)** | captura · captura | `patterns: ["\x2a"]` |
-| F3 | curinga com escape em item de bloco (\u002a): `GOOD + NAME + DT + '        patterns:\n          - "\\u002a"\n'` | **2/2 (passa)** | captura · captura | `- "\u002a"` |
-| F4 | exclusão só dentro de escalar de várias linhas entre aspas simples: `GOOD + NAME + DT + "        note: 'x\n" + EX + "        y'\n"` | **2/2 (passa)** | captura · inválido | `note: 'x`, `y'` |
-| F5 | F4 com linha que parece comentário dentro do escalar: `GOOD + NAME + DT + "        note: 'x\n# nota\n" + EX + "        y'\n"` | **2/2 (passa)** | captura · inválido | `note: 'x`, `y'` |
-| F6 | production dentro de escalar antes do dependency-type real: `GOOD + NAME + "        note: 'x\n        dependency-type: production\n        y'\n" + DT` | **2/2 (passa)** | captura · inválido | `note: 'x`, `y'`, `dependency-type: development` |
-| F7 | exclude-patterns como bloco literal (\|): `GOOD + NAME + DT + '        exclude-patterns: \|\n          - "@playwright/test"\n'` | **2/2 (passa)** | captura · captura | `exclude-patterns: \|`, `- "@playwright/test"` |
-| F8 | exclude-patterns como bloco dobrado (>): `GOOD + NAME + DT + '        exclude-patterns: >\n          - "@playwright/test"\n'` | **2/2 (passa)** | captura · captura | `exclude-patterns: >`, `- "@playwright/test"` |
-| R1 | dependency-type repetido (production, depois development): `GOOD + NAME + '        dependency-type: production\n' + DT` | **2/2 (passa)** | captura · inválido | `dependency-type: development` |
-| R2 | exclude-patterns repetido (com o pacote, depois []): `GOOD + NAME + DT + EX + '        exclude-patterns: []\n'` | **2/2 (passa)** | captura · inválido | `exclude-patterns: []` |
-| R3 | patterns repetido (["x"], depois ["*"]): `GOOD + NAME + DT + '        patterns: ["x"]\n        patterns: ["*"]\n'` | **2/2 (passa)** | captura · inválido | `patterns: ["*"]` |
-| X1 | CR entre duas chaves repetidas (patterns): `GOOD + NAME + DT + '        patterns: ["x"]\r        patterns: ["*"]\n'` | **2/2 (passa)** | captura · inválido | `patterns: ["x"]\u000d        patterns: ["*"]` |
-| X2 | NEL (U+0085) entre duas chaves repetidas: `GOOD + NAME + DT + '        patterns: ["x"]\u0085        patterns: ["*"]\n'` | **2/2 (passa)** | captura · inválido | `patterns: ["x"]\u0085        patterns: ["*"]` |
-| X3 | LS (U+2028) entre dois dependency-type: `GOOD + NAME + '        dependency-type: production\u2028' + DT` | **2/2 (passa)** | captura · inválido | `dependency-type: production\u2028        dependency-type: development` |
-| X4 | PS (U+2029) entre duas chaves repetidas: `GOOD + NAME + DT + '        patterns: ["x"]\u2029        patterns: ["*"]\n'` | **2/2 (passa)** | captura · inválido | `patterns: ["x"]\u2029        patterns: ["*"]` |
-| G1 | groups: repetido no item (a última vence): `GOOD + '    groups:\n' + NAME + DT` | **2/2 (passa)** | captura · inválido | `groups:` |
-| Z1 | linha em branco antes do grupo com comentário no fim de patterns: `GOOD + '\n' + NAME + DT + '        patterns: ["*"] # todos\n'` | **2/2 (passa)** | captura · captura | `patterns: ["*"] # todos` |
-| Z2 | comentário na coluna 0 antes do grupo com comentário no fim de patterns: `GOOD + '# a\n' + NAME + DT + '        patterns: ["*"] # todos\n'` | **2/2 (passa)** | captura · captura | `patterns: ["*"] # todos` |
+Constante nova, além das de cima: `const CAP = '      all:\n        patterns: ["*"]\n'` (grupo que captura tudo).
 
-Leitura: **A3** é YAML válido **só para o PyYAML**; o `yaml` 2.9.0 recusa (`MISSING_CHAR`, o escalar continua com 8 espaços de recuo, menos que o exigido). Ela foi **medida**, mas o plano e o gate dizem "YAML válido" sem dizer para qual leitor; ver divergência 1. As variantes de A3 com a continuação a 10 espaços e o `dependency-type` real antes **não** ficam verdes (o teste lê o padrão certo e reprova por captura). **R1 a R3 e G1** (chave repetida, `groups:` repetido) passam porque o teste lê a **primeira** ocorrência (`scalar`, `:41`; `listValue`, `:45`; `groupsOf`, `:65`) e o PyYAML fica com a **última**; o `yaml` 2.9.0 trata como erro. **X1 a X4** são a mesma burla (chave repetida) separada por CR, NEL (U+0085), LS (U+2028) ou PS (U+2029): o teste só quebra em `\n` (`:29`, `:37`, `:64`), então enxerga uma linha só, e o PyYAML (YAML 1.1) enxerga duas. **F7 e F8** dependem de como o Dependabot lê `exclude-patterns` quando é texto, não lista (o oráculo toma por "sem exclusão"; não conferi).
+**Como ler.** A coluna "Fonte" é a expressão TypeScript que o `@dev` escreve, letra a letra; o texto lido é `sample(fonte)`, salvo as marcadas "texto inteiro". "Hoje: teste na cópia do yml" é o arquivo de teste de hoje (2 testes) com a fonte acrescentada ao fim do bloco de `/web` da cópia **sem o prefixo `GOOD`** (como no rascunho); exceções: N1, G1, W1 como no rascunho; U2 e U4 entram no **fim do arquivo**; U3 é `'version: 2\nupdates :\n  - package-ecosystem: npm\n    directory: /web\n    groups:\n' + CAP + '---\n'` seguido do arquivo real; S1 troca, no `/web` real, `timezone: America/Sao_Paulo` por `timezone: 'America/Sao_Paulo` e põe `      x'` logo depois de `directory: /.aiox-core`; O1 move o `groups:` real para a primeira chave do item `/web` e acrescenta um grupo `prod-x` de produção com `group-by: dependency-name`; Q9 é o arquivo real com CRLF. Nas fontes de nível do item (H, Q4 a Q7, Q11, K13, K14), o acréscimo na cópia repete chaves do item real (`schedule`, `open-pull-requests-limit`); a coluna "hoje" vale, e a conferência da regra vale no formato do G2. "PyYAML · yaml 2.9.0 · Psych" é a leitura **da cópia**: "captura" quando o leitor vê um grupo do npm de `/web` que captura `@playwright/test` pela regra documentada; "2 itens /web" quando vê dois itens npm de `/web`; "inválido" é erro de leitura. **No formato do G2 (`analyze(texto)` em memória), as 90 fontes dão `unrecognized == []` hoje** (`fontes_po-saida.txt`), e com o protótipo do `@po` dão exatamente a última coluna (90/90; integrado ao `analyze` numa cópia do teste, 90/90 e o G2 de hoje 2/2, `integra-saida.txt`).
 
-Grupo **B2**: **já reprovam hoje, mas por outro motivo** (o grupo é lido como capturando, ou o YAML é inválido) e o teste fala em "captura" ou em indentação, não em forma. A recusa nova tem de acusá-las **pela forma**, com a linha e o conserto, e não por acaso.
+Grupo **B**: burlas; passam 2/2 hoje e pelo menos um leitor vê um grupo que captura (ou, em H8 e H8b, o item `/web` dentro de um `multi-ecosystem-group`, que a asserção (iii) proíbe). A1 a A4 são as do gate (A3 e A4 reconstruídas pelo `@sm`); de A1 a Z2, as do rascunho; de H1 a C1, achadas pelo `@po`. "exatamente" quer dizer que `unrecognized` é igual à lista, na ordem.
 
-| Id | Fonte (JavaScript; `\n` é quebra de linha) | Hoje: teste na cópia do yml | PyYAML · yaml 2.9.0 | A recusa tem de trazer a(s) linha(s) |
-|---|---|---|---|---|
-| M1 | âncora no valor (patterns: &p ["*"]): `GOOD + NAME + DT + '        patterns: &p ["*"]\n'` | 1/2 (reprova) | captura · captura | `patterns: &p ["*"]` |
-| M2 | chave de merge com mapa em fluxo: `GOOD + NAME + '        <<: {dependency-type: development}\n        patterns: ["*"]\n'` | 1/2 (reprova) | captura · captura | `<<: {dependency-type: development}` |
-| M3 | tag no valor (dependency-type: !!str production): `GOOD + NAME + '        dependency-type: !!str production\n        patterns: ["*"]\n'` | 1/2 (reprova) | não · não | `dependency-type: !!str production` |
-| X5 | comentário com NEL e patterns real depois do NEL: `GOOD + NAME + DT + '        # nota\u0085        patterns: ["*"]\n'` | 1/2 (reprova) | captura · captura | `# nota\u0085        patterns: ["*"]` |
-| X6 | NBSP no fim de uma linha do corpo: `GOOD + NAME + DT + '        patterns: ["*"]\u00a0\n'` | 1/2 (reprova) | inválido · inválido | `patterns: ["*"]\u00a0` |
-| N1 | chave de corpo antes do primeiro grupo: `DT + GOOD` | **2/2 (passa)** | inválido · inválido | `dependency-type: development` |
-| N2 | item de lista logo depois de uma chave escalar (patterns: aberto e fechado por outra chave): `GOOD + NAME + '        patterns:\n' + DT + '          - "*"\n'` | 1/2 (reprova) | captura · captura | `- "*"` |
-| N3 | recuo de 9 espaços na chave: `GOOD + NAME + DT + '         patterns: ["*"]\n'` | 1/2 (reprova) | inválido · inválido | `patterns: ["*"]` |
-| N3b | recuo de 7 espaços na chave: `GOOD + NAME + DT + '       patterns: ["*"]\n'` | 1/2 (reprova) | inválido · inválido | `patterns: ["*"]` |
-| N4 | chave desconhecida (group-by): `GOOD + NAME + DT + '        group-by: dependency-name\n'` | 1/2 (reprova) | captura · captura | `group-by: dependency-name` |
-| N5 | update-types repetido no mesmo grupo: `GOOD + NAME + '        update-types:\n          - minor\n        update-types:\n          - patch\n'` | 1/2 (reprova) | captura · inválido | `update-types:`, `- patch` |
-| N6 | item de update-types fora da lista (mayor): `GOOD + NAME + '        update-types:\n          - mayor\n'` | 1/2 (reprova) | captura · captura | `- mayor` |
-| N8 | dependency-type com valor desconhecido: `GOOD + NAME + '        dependency-type: dev\n'` | 1/2 (reprova) | captura · captura | `dependency-type: dev` |
-| N9 | aspas desencontradas no valor: `GOOD + NAME + '        dependency-type: "development\n'` | 1/2 (reprova) | inválido · inválido | `dependency-type: "development` |
-| N10 | chave entre aspas: `GOOD + NAME + '        "dependency-type": development\n'` | 1/2 (reprova) | captura · captura | `"dependency-type": development` |
+| Id | O que é | Fonte (TypeScript; texto exato) | Hoje: teste na cópia do yml | PyYAML · yaml 2.9.0 · Psych | `unrecognized` esperado |
+|---|---|---|---|---|---|
+| A1 | comentário no fim de patterns em fluxo | `GOOD + NAME + DT + '        patterns: ["*"] # todos\n'` | **2/2 (passa)** | captura · captura · captura | exatamente `patterns: ["*"] # todos` |
+| A2 | comentário no fim do item de patterns | `GOOD + NAME + DT + '        patterns:\n          - "*" # todos\n'` | **2/2 (passa)** | captura · captura · captura | exatamente `- "*" # todos` |
+| A3 | escalar entre aspas em 3 linhas com dependency-type: production dentro | `GOOD + NAME + '        patterns: ["*", "x\n        dependency-type: production\n        y"]\n'` | **2/2 (passa)** | captura · inválido · captura | exatamente `patterns: ["*", "x`, `y"]` |
+| A4 | corpo do grupo em fluxo de 2 linhas | `GOOD + NAME + '        {dependency-type: development,\n        patterns: ["*"]}\n'` | **2/2 (passa)** | captura · captura · captura | exatamente `{dependency-type: development,`, `patterns: ["*"]}` |
+| F1 | patterns em fluxo de 2 linhas | `GOOD + NAME + DT + '        patterns: ["x",\n          "*"]\n'` | **2/2 (passa)** | captura · captura · captura | exatamente `patterns: ["x",`, `"*"]` |
+| F2 | curinga com escape em aspas duplas | `GOOD + NAME + DT + '        patterns: ["\\x2a"]\n'` | **2/2 (passa)** | captura · captura · captura | exatamente `patterns: ["\x2a"]` |
+| F3 | curinga com escape em item de bloco | `GOOD + NAME + DT + '        patterns:\n          - "\\u002a"\n'` | **2/2 (passa)** | captura · captura · captura | exatamente `- "\u002a"` |
+| F4 | exclusão só dentro de escalar de várias linhas entre aspas simples | `GOOD + NAME + DT + "        note: 'x\n" + EX + "        y'\n"` | **2/2 (passa)** | captura · inválido · captura | exatamente `note: 'x`, `y'` |
+| F5 | F4 com linha que parece comentário dentro do escalar | `GOOD + NAME + DT + "        note: 'x\n# nota\n" + EX + "        y'\n"` | **2/2 (passa)** | captura · inválido · captura | exatamente `note: 'x`, `y'` |
+| F6 | production dentro de escalar antes do dependency-type real | `GOOD + NAME + "        note: 'x\n        dependency-type: production\n        y'\n" + DT` | **2/2 (passa)** | captura · inválido · captura | exatamente `note: 'x`, `y'`, `dependency-type: development` |
+| F7 | exclude-patterns como bloco literal | `GOOD + NAME + DT + '        exclude-patterns: \|\n          - "@playwright/test"\n'` | **2/2 (passa)** | captura · captura · captura | exatamente `exclude-patterns: \|`, `- "@playwright/test"` |
+| F8 | exclude-patterns como bloco dobrado | `GOOD + NAME + DT + '        exclude-patterns: >\n          - "@playwright/test"\n'` | **2/2 (passa)** | captura · captura · captura | exatamente `exclude-patterns: >`, `- "@playwright/test"` |
+| R1 | dependency-type repetido | `GOOD + NAME + '        dependency-type: production\n' + DT` | **2/2 (passa)** | captura · inválido · captura | exatamente `dependency-type: development` |
+| R2 | exclude-patterns repetido | `GOOD + NAME + DT + EX + '        exclude-patterns: []\n'` | **2/2 (passa)** | captura · inválido · captura | exatamente `exclude-patterns: []` |
+| R3 | patterns repetido | `GOOD + NAME + DT + '        patterns: ["x"]\n        patterns: ["*"]\n'` | **2/2 (passa)** | captura · inválido · captura | exatamente `patterns: ["*"]` |
+| X1 | CR entre chaves repetidas | `GOOD + NAME + DT + '        patterns: ["x"]\r        patterns: ["*"]\n'` | **2/2 (passa)** | captura · inválido · captura | exatamente `patterns: ["x"]\u000d        patterns: ["*"]` |
+| X2 | NEL entre chaves repetidas | `GOOD + NAME + DT + '        patterns: ["x"]\u0085        patterns: ["*"]\n'` | **2/2 (passa)** | captura · inválido · captura | exatamente `patterns: ["x"]\u0085        patterns: ["*"]` |
+| X3 | LS entre dois dependency-type | `GOOD + NAME + '        dependency-type: production\u2028' + DT` | **2/2 (passa)** | captura · inválido · captura | exatamente `dependency-type: production\u2028        dependency-type: development` |
+| X4 | PS entre chaves repetidas | `GOOD + NAME + DT + '        patterns: ["x"]\u2029        patterns: ["*"]\n'` | **2/2 (passa)** | captura · inválido · captura | exatamente `patterns: ["x"]\u2029        patterns: ["*"]` |
+| G1 | groups: repetido no item | `GOOD + '    groups:\n' + NAME + DT` | **2/2 (passa)** | captura · inválido · captura | exatamente `groups:` |
+| Z1 | linha em branco antes do grupo | `GOOD + '\n' + NAME + DT + '        patterns: ["*"] # todos\n'` | **2/2 (passa)** | captura · captura · captura | exatamente `patterns: ["*"] # todos` |
+| Z2 | comentário na coluna 0 antes do grupo | `GOOD + '# a\n' + NAME + DT + '        patterns: ["*"] # todos\n'` | **2/2 (passa)** | captura · captura · captura | exatamente `patterns: ["*"] # todos` |
+| H1 | groups em fluxo repetido no item | `GOOD + '    groups: {all: {patterns: ["*"]}}\n'` | **2/2 (passa)** | captura · inválido · captura | exatamente `groups: {all: {patterns: ["*"]}}` |
+| H2 | groups com espaço antes dos dois-pontos | `GOOD + '    groups :\n' + CAP` | **2/2 (passa)** | captura · inválido · captura | exatamente `groups :` |
+| H3 | groups entre aspas | `GOOD + '    "groups":\n' + CAP` | **2/2 (passa)** | captura · inválido · captura | exatamente `"groups":` |
+| H4 | groups com escape | `GOOD + '    "gr\\x6fups":\n' + CAP` | **2/2 (passa)** | captura · inválido · captura | exatamente `"gr\x6fups":` |
+| H5 | groups como chave explícita | `GOOD + '    ? groups\n    : {all: {patterns: ["*"]}}\n'` | **2/2 (passa)** | captura · inválido · captura | exatamente `? groups`, `: {all: {patterns: ["*"]}}` |
+| H6 | groups com comentário na linha | `GOOD + '    groups: # c\n' + CAP` | **2/2 (passa)** | captura · inválido · captura | exatamente `groups: # c` |
+| H7 | merge com groups no item (só o Psych sobrepõe) | `GOOD + '    <<: {groups: {all: {patterns: ["*"]}}}\n'` | **2/2 (passa)** | não · não · captura | exatamente `<<: {groups: {all: {patterns: ["*"]}}}` |
+| H8 | multi-ecosystem-group com a chave entre aspas | `GOOD + '    "multi-ecosystem-group": infra\n'` | **2/2 (passa)** | não · não · não | exatamente `"multi-ecosystem-group": infra` |
+| H8b | multi-ecosystem-group com espaço antes dos dois-pontos | `GOOD + '    multi-ecosystem-group : infra\n'` | **2/2 (passa)** | não · não · não | exatamente `multi-ecosystem-group : infra` |
+| U1 | updates repetido | `GOOD + 'updates:\n  - package-ecosystem: npm\n    directory: /web\n    groups:\n' + CAP` | **2/2 (passa)** | captura · inválido · captura | exatamente `updates:`, `directory: /web` |
+| U2 | updates em fluxo repetido | `GOOD + 'updates: [{package-ecosystem: npm, directory: /web, groups: {all: {patterns: ["*"]}}}]\n'` | **2/2 (passa)** | captura · inválido · captura | exatamente `updates: [{package-ecosystem: npm, directory: /web, groups: {all: {patterns: ["*"]}}}]` |
+| U3 | documento malicioso com updates : antes de --- e do documento bom (o Psych lê o primeiro) | `'version: 2\nupdates :\n  - package-ecosystem: npm\n    directory: /web\n    groups:\n' + CAP + '---\n' + sample(GOOD)` (texto inteiro; não passa por `sample`) | **2/2 (passa)** | inválido · inválido · captura | contém `updates :`, `---` (e não `dev:`) |
+| U4 | merge com updates no topo (só o Psych sobrepõe) | `GOOD + '<<: {updates: [{package-ecosystem: npm, directory: /web, groups: {all: {patterns: ["*"]}}}]}\n'` | **2/2 (passa)** | não · não · captura | exatamente `<<: {updates: [{package-ecosystem: npm, directory: /web, groups: {all: {patterns: ["*"]}}}]}` |
+| I1 | segundo item com directories | `GOOD + '  - package-ecosystem: npm\n    directories:\n      - "/web"\n    groups:\n' + CAP` | **2/2 (passa)** | captura (2 itens /web) · captura (2 itens /web) · captura (2 itens /web) | exatamente `directories:`, `- "/web"` |
+| I2 | segundo item com directory escapado | `GOOD + '  - package-ecosystem: npm\n    directory: "/w\\x65b"\n    groups:\n' + CAP` | **2/2 (passa)** | captura (2 itens /web) · captura (2 itens /web) · captura (2 itens /web) | exatamente `directory: "/w\x65b"` |
+| I3 | segundo item em fluxo | `GOOD + '  - {package-ecosystem: npm, directory: /web, groups: {all: {patterns: ["*"]}}}\n'` | **2/2 (passa)** | captura (2 itens /web) · captura (2 itens /web) · captura (2 itens /web) | exatamente `- {package-ecosystem: npm, directory: /web, groups: {all: {patterns: ["*"]}}}` |
+| I4 | segundo item com chaves a 6 espaços | `GOOD + '  -   package-ecosystem: npm\n      directory: /web\n      groups:\n        all:\n          patterns: ["*"]\n'` | **2/2 (passa)** | captura (2 itens /web) · captura (2 itens /web) · captura (2 itens /web) | contém `-   package-ecosystem: npm` (e não `dev:`) |
+| I5 | segundo item com a chave directory entre aspas | `GOOD + '  - package-ecosystem: npm\n    "directory": /web\n    groups:\n' + CAP` | **2/2 (passa)** | captura (2 itens /web) · captura (2 itens /web) · captura (2 itens /web) | exatamente `"directory": /web` |
+| I6 | segundo item com directory repetido | `GOOD + '  - package-ecosystem: npm\n    directory: /x\n    directory: /web\n    groups:\n' + CAP` | **2/2 (passa)** | captura (2 itens /web) · inválido · captura (2 itens /web) | exatamente `directory: /web` |
+| S1 | aspas abertas no schedule do /web, fechadas no item seguinte | `'version: 2\nupdates:\n  - package-ecosystem: npm\n    directory: /web\n    schedule:\n      timezone: \'America/Sao_Paulo\n    groups:\n' + GOOD + '  - package-ecosystem: npm\n    directory: /x\n      x\'\n    groups:\n' + NAME + DT` (texto inteiro; não passa por `sample`) | **2/2 (passa)** | captura · inválido · captura | exatamente `timezone: 'America/Sao_Paulo`, `x'` |
+| C1 | continuação de escalar simples: production seguido de linha mais recuada | `GOOD + NAME + '        dependency-type: production\n          development\n'` | **2/2 (passa)** | captura · captura · captura | exatamente `development` |
 
-Grupo **Q**: formas **legítimas ou inofensivas que a forma única passa a recusar** (o custo do desenho; ver RISK-B53-01). Q1 e Q3 já reprovam hoje, pelo motivo errado (o comentário vira parte do valor e o grupo é lido como capturando); N7, Q2 e W1 **passam hoje e passam a ser recusadas**.
+Grupo **P**: precaução. Passam hoje, e nenhum dos três leitores vê captura, mas a forma deixa o teste e um leitor de YAML discordarem: `directory: /web/` e `package-ecosystem: NPM` (o que o Dependabot faz com eles não foi conferido), `groups:` como primeira chave do item (a regra do bloco tem de ver o bloco mesmo assim), linha solta (YAML inválido nos três) e padrão `null` sem aspas (o teste lê o texto `null`; o PyYAML e o Psych leem nulo).
 
-| Id | Fonte (JavaScript; `\n` é quebra de linha) | Hoje: teste na cópia do yml | PyYAML · yaml 2.9.0 | A recusa tem de trazer a(s) linha(s) |
-|---|---|---|---|---|
-| N7 | item de patterns sem aspas: `GOOD + NAME + DT + '        patterns:\n          - react\n'` | **2/2 (passa)** | não · não | `- react` |
-| Q1 | legítimo: dependency-type: production # só produção: `'      prod-c:\n        dependency-type: production # só produção\n'` | 1/2 (reprova) | não · não | `dependency-type: production # s\xf3 produ\xe7\xe3o` |
-| Q2 | legítimo: exclude-patterns em fluxo com espaço dentro dos colchetes: `GOOD + NAME + DT + '        exclude-patterns: [ "@playwright/test" ]\n'` | **2/2 (passa)** | não · não | `exclude-patterns: [ "@playwright/test" ]` |
-| Q3 | legítimo: item da exclusão com comentário no fim: `GOOD + NAME + DT + '        exclude-patterns:\n          - "@playwright/test" # fora\n'` | 1/2 (reprova) | não · não | `- "@playwright/test" # fora` |
-| W1 | NEL em comentário antes de updates (fora do bloco groups): `'(texto inteiro, sem `sample`) version: 2\n# nota\u0085\nupdates:\n  - package-ecosystem: npm\n    directory: /web\n    groups:\n' + GOOD` | **2/2 (passa)** | não · não | `# nota\u0085` |
+| Id | O que é | Fonte (TypeScript; texto exato) | Hoje: teste na cópia do yml | PyYAML · yaml 2.9.0 · Psych | `unrecognized` esperado |
+|---|---|---|---|---|---|
+| I7 | segundo item com /web/ (não canônico) | `GOOD + '  - package-ecosystem: npm\n    directory: /web/\n    groups:\n' + CAP` | **2/2 (passa)** | não · não · não | exatamente `directory: /web/` |
+| I8 | segundo item para /web com package-ecosystem: NPM | `GOOD + '  - package-ecosystem: NPM\n    directory: /web\n    groups:\n' + CAP` | **2/2 (passa)** | não · não · não | exatamente `directory: /web` |
+| O1 | groups como primeira chave do item /web, com group-by | `'version: 2\nupdates:\n  - groups:\n      prod:\n        dependency-type: production\n        group-by: dependency-name\n    package-ecosystem: npm\n    directory: /web\n'` (texto inteiro; não passa por `sample`) | **2/2 (passa)** | não · não · não | exatamente `group-by: dependency-name` |
+| V1 | linha solta (escalar sem chave) no nível do item | `GOOD + '    solto\n'` | **2/2 (passa)** | inválido · inválido · inválido | exatamente `solto` |
+| V2 | padrão null sem aspas em fluxo | `GOOD + NAME + DT + '        patterns: [null]\n'` | **2/2 (passa)** | não · não · não | exatamente `patterns: [null]` |
 
-Grupo **K**: controles, **têm de continuar aceitos** (`unrecognized == []`); o teste de captura (`capturing`) é à parte. K4 é aceita **como forma** e captura (`capturing == ['dev-all']`, como hoje: `exclude-patterns: []` vazio não exclui nada).
+Grupo **B2**: já reprovam hoje por outro motivo (captura ou YAML inválido; N1 passa hoje, mas é YAML inválido nos três leitores); a recusa passa a vir **pela forma**.
 
-| Id | Fonte (JavaScript; `\n` é quebra de linha) | Hoje: teste na cópia do yml | PyYAML · yaml 2.9.0 | `analyze`: recusadas esperadas |
-|---|---|---|---|---|
-| K1 | controle: grupo da exclusão do AC2 (forma do arquivo real): `GOOD` | **2/2 (passa)** | não · não | nenhuma |
-| K2 | controle: patterns em fluxo de um item, com a exclusão: `GOOD + NAME + DT + '        patterns: ["*"]\n' + EX` | **2/2 (passa)** | não · não | nenhuma |
-| K3 | controle: update-types em fluxo: `PRODG.replace('        update-types:\n          - patch\n', '        update-types: [minor, patch]\n')` | **2/2 (passa)** | não · não | nenhuma |
-| K4 | controle: exclude-patterns: [] vazio: `GOOD + NAME + DT + '        exclude-patterns: []\n'` | 1/2 (reprova) | captura · captura | nenhuma |
-| K5 | controle: comentário de linha inteira em 0, 6 e 8 espaços e linha em branco: `GOOD + '# a\n      # b\n\n        # c\n' + PRODG` | **2/2 (passa)** | não · não | nenhuma |
-| K6 | controle: item com aspas simples: `GOOD + NAME + DT + "        exclude-patterns:\n          - '@playwright/test'\n"` | **2/2 (passa)** | não · não | nenhuma |
-| K7 | controle: applies-to: `GOOD + NAME + DT + '        applies-to: security-updates\n' + EX` | **2/2 (passa)** | não · não | nenhuma |
-| K8 | controle: nome entre aspas e mesma chave em grupos diferentes: `GOOD + '      "dev-2":\n' + DT + EX` | **2/2 (passa)** | não · não | nenhuma |
-| K9 | controle: grupo só de produção: `PRODG` | **2/2 (passa)** | não · não | nenhuma |
+| Id | O que é | Fonte (TypeScript; texto exato) | Hoje: teste na cópia do yml | PyYAML · yaml 2.9.0 · Psych | `unrecognized` esperado |
+|---|---|---|---|---|---|
+| M1 | âncora no valor | `GOOD + NAME + DT + '        patterns: &p ["*"]\n'` | 1/2 (reprova) | captura · captura · captura | exatamente `patterns: &p ["*"]` |
+| M2 | chave de merge com mapa em fluxo | `GOOD + NAME + '        <<: {dependency-type: development}\n        patterns: ["*"]\n'` | 1/2 (reprova) | captura · captura · captura | exatamente `<<: {dependency-type: development}` |
+| M3 | tag no valor | `GOOD + NAME + '        dependency-type: !!str production\n        patterns: ["*"]\n'` | 1/2 (reprova) | não · não · não | exatamente `dependency-type: !!str production` |
+| X5 | comentário com NEL e patterns depois | `GOOD + NAME + DT + '        # nota\u0085        patterns: ["*"]\n'` | 1/2 (reprova) | captura · captura · captura | exatamente `# nota\u0085        patterns: ["*"]` |
+| X6 | NBSP no fim da linha | `GOOD + NAME + DT + '        patterns: ["*"]\u00a0\n'` | 1/2 (reprova) | inválido · inválido · inválido | exatamente `patterns: ["*"]\u00a0` |
+| N1 | chave de corpo antes do primeiro grupo | `DT + GOOD` | **2/2 (passa)** | inválido · inválido · inválido | exatamente `dependency-type: development` |
+| N2 | item depois de chave escalar | `GOOD + NAME + '        patterns:\n' + DT + '          - "*"\n'` | 1/2 (reprova) | captura · captura · captura | exatamente `- "*"` |
+| N3 | recuo de 9 espaços | `GOOD + NAME + DT + '         patterns: ["*"]\n'` | 1/2 (reprova) | inválido · inválido · inválido | exatamente `patterns: ["*"]` |
+| N3b | recuo de 7 espaços | `GOOD + NAME + DT + '       patterns: ["*"]\n'` | 1/2 (reprova) | inválido · inválido · inválido | exatamente `patterns: ["*"]` |
+| N4 | chave group-by (fora das cinco) | `GOOD + NAME + DT + '        group-by: dependency-name\n'` | 1/2 (reprova) | captura · captura · captura | exatamente `group-by: dependency-name` |
+| N5 | update-types repetido | `GOOD + NAME + '        update-types:\n          - minor\n        update-types:\n          - patch\n'` | 1/2 (reprova) | captura · inválido · captura | exatamente `update-types:` |
+| N9 | aspas desencontradas no valor | `GOOD + NAME + '        dependency-type: "development\n'` | 1/2 (reprova) | inválido · inválido · inválido | exatamente `dependency-type: "development` |
+| N10 | chave do corpo entre aspas | `GOOD + NAME + '        "dependency-type": development\n'` | 1/2 (reprova) | captura · captura · captura | exatamente `"dependency-type": development` |
+| L1 | itens da exclusão a 12 espaços | `GOOD + NAME + DT + '        exclude-patterns:\n            - "@playwright/test"\n'` | 1/2 (reprova) | não · não · não | exatamente `- "@playwright/test"` |
+| L2 | item de fluxo com vírgula entre aspas | `GOOD + NAME + DT + '        exclude-patterns: ["@playwright/test,x"]\n'` | 1/2 (reprova) | captura · captura · captura | exatamente `exclude-patterns: ["@playwright/test,x"]` |
 
-**Fora do corpo (nível do item `npm` de `/web`), medido e não incluído nas fontes:** `directory:` repetido (`/x` e depois `/web`) reprova hoje por acaso (o teste vê `/x` e não acha o bloco); escalar entre aspas aberto **antes** de `groups:` (`commit-message.prefix: "x` terminando depois de `groups:`) reprova hoje por acaso (o grupo lido captura); `groups: # g` (comentário na linha) reprova hoje em (ii) ("não leu o grupo"). Uma tentativa de esconder o `groups:` real atrás de uma chave entre aspas (`"groups":`) dá YAML inválido nos dois leitores e **não foi reproduzida**. Só `groups:` **repetido** (G1) é burla viva; está na tabela B e na D7.
+Grupo **Q**: custo. Formas legítimas ou inofensivas que passam a ser recusadas (RISK-B53-01). Q1 e Q3 já reprovam hoje, pelo motivo errado; as outras passam hoje.
+
+| Id | O que é | Fonte (TypeScript; texto exato) | Hoje: teste na cópia do yml | PyYAML · yaml 2.9.0 · Psych | `unrecognized` esperado |
+|---|---|---|---|---|---|
+| Q1 | comentário no fim de dependency-type | `'      prod-c:\n        dependency-type: production # só produção\n'` | 1/2 (reprova) | não · não · não | exatamente `dependency-type: production # só produção` |
+| Q3 | comentário no fim do item da exclusão | `GOOD + NAME + DT + '        exclude-patterns:\n          - "@playwright/test" # fora\n'` | 1/2 (reprova) | não · não · não | exatamente `- "@playwright/test" # fora` |
+| Q4 | comentário no fim de chave do item | `GOOD + '    open-pull-requests-limit: 5 # max\n'` | **2/2 (passa)** | não · inválido · não | exatamente `open-pull-requests-limit: 5 # max` |
+| Q5 | valor sem aspas com parênteses | `GOOD + '    commit-message:\n      prefix: chore(deps)\n'` | **2/2 (passa)** | não · não · não | exatamente `prefix: chore(deps)` |
+| Q6 | hora sem aspas | `GOOD + '    schedule:\n      interval: weekly\n      time: 09:15\n'` | **2/2 (passa)** | não · inválido · não | exatamente `time: 09:15` |
+| Q7 | âncora para reaproveitar schedule | `GOOD + '    schedule: &semanal\n      interval: weekly\n'` | **2/2 (passa)** | não · inválido · não | exatamente `schedule: &semanal` |
+| Q8 | outro ecossistema no /web (docker) | `GOOD + '  - package-ecosystem: docker\n    directory: /web\n'` | **2/2 (passa)** | não · não · não | exatamente `directory: /web` |
+| Q9 | CRLF no texto inteiro | `sample(GOOD).replace(/\n/g, '\r\n')` (texto inteiro; não passa por `sample`) | **2/2 (passa)** | não · não · não | contém `version: 2\u000d`, `groups:\u000d` (e não `dev:`) |
+| Q10 | directories num item de monorepo | `GOOD + '  - package-ecosystem: npm\n    directories:\n      - "/pacotes/*"\n'` | **2/2 (passa)** | não · não · não | exatamente `directories:`, `- "/pacotes/*"` |
+| Q11 | dois espaços depois dos dois-pontos | `GOOD + '    open-pull-requests-limit:  5\n'` | **2/2 (passa)** | não · inválido · não | exatamente `open-pull-requests-limit:  5` |
+| N7 | item de patterns sem aspas | `GOOD + NAME + DT + '        patterns:\n          - react\n'` | **2/2 (passa)** | não · não · não | exatamente `- react` |
+| Q12 | escape entre aspas duplas fora do bloco groups | `GOOD + '    commit-message:\n      prefix: "deps\\u0021"\n'` | **2/2 (passa)** | não · não · não | exatamente `prefix: "deps\u0021"` |
+| W1 | NEL em comentário antes de updates | `'version: 2\n# nota\u0085\nupdates:\n  - package-ecosystem: npm\n    directory: /web\n    groups:\n' + GOOD` (texto inteiro; não passa por `sample`) | **2/2 (passa)** | não · não · não | exatamente `# nota\u0085` |
+
+Grupo **K**: controles. `unrecognized == []` e `capturing` igual ao de hoje. K4, K11 e K12 são aceitas **como forma** e o grupo é lido como capturando (`exclude-patterns: []` não exclui; `update-types` e `dependency-type` fora da lista não fazem o grupo deixar de capturar).
+
+| Id | O que é | Fonte (TypeScript; texto exato) | Hoje: teste na cópia do yml | PyYAML · yaml 2.9.0 · Psych | `unrecognized` · `capturing` esperados |
+|---|---|---|---|---|---|
+| K1 | grupo da exclusão (forma do arquivo real) | `GOOD` | **2/2 (passa)** | não · não · não | `[]` · `[]` |
+| K2 | patterns em fluxo com a exclusão | `GOOD + NAME + DT + '        patterns: ["*"]\n' + EX` | **2/2 (passa)** | não · não · não | `[]` · `[]` |
+| K3 | update-types em fluxo | `PRODG.replace('        update-types:\n          - patch\n', '        update-types: [minor, patch]\n')` | **2/2 (passa)** | não · não · não | `[]` · `[]` |
+| K4 | exclude-patterns: [] vazio (forma aceita, captura detectada) | `GOOD + NAME + DT + '        exclude-patterns: []\n'` | 1/2 (reprova) | captura · captura · captura | `[]` · `["dev-all"]` |
+| K5 | comentários de linha inteira e linha em branco | `GOOD + '# a\n      # b\n\n        # c\n' + PRODG` | **2/2 (passa)** | não · não · não | `[]` · `[]` |
+| K6 | item com aspas simples | `GOOD + NAME + DT + "        exclude-patterns:\n          - '@playwright/test'\n"` | **2/2 (passa)** | não · não · não | `[]` · `[]` |
+| K7 | applies-to | `GOOD + NAME + DT + '        applies-to: security-updates\n' + EX` | **2/2 (passa)** | não · não · não | `[]` · `[]` |
+| K8 | nome entre aspas e mesma chave em grupos diferentes | `GOOD + '      "dev-2":\n' + DT + EX` | **2/2 (passa)** | não · não · não | `[]` · `[]` |
+| K9 | grupo só de produção | `PRODG` | **2/2 (passa)** | não · não · não | `[]` · `[]` |
+| K10 | fluxo com espaço dentro dos colchetes (era Q2) | `GOOD + NAME + DT + '        exclude-patterns: [ "@playwright/test" ]\n'` | **2/2 (passa)** | não · não · não | `[]` · `[]` |
+| K11 | item de update-types fora da lista (era N6; captura detectada) | `GOOD + NAME + '        update-types:\n          - mayor\n'` | 1/2 (reprova) | captura · captura · captura | `[]` · `["dev-all"]` |
+| K12 | dependency-type desconhecido (era N8; captura detectada) | `GOOD + NAME + '        dependency-type: dev\n'` | 1/2 (reprova) | captura · captura · captura | `[]` · `["dev-all"]` |
+| K13 | chaves legítimas do item depois de groups | `GOOD + '    commit-message:\n      prefix: "chore(deps)"\n    labels:\n      - dependencies\n    ignore:\n      - dependency-name: "next"\n        update-types: ["version-update:semver-major"]\n    versioning-strategy: increase\n'` | **2/2 (passa)** | não · não · não | `[]` · `[]` |
+| K14 | cron entre aspas e outro item em outro diretório | `GOOD + '    schedule:\n      interval: "cron"\n      cronjob: "15 9 * * 1"\n  - package-ecosystem: docker\n    directory: /\n'` | **2/2 (passa)** | não · inválido · não | `[]` · `[]` |
+
+Leitura dos achados novos: **H1 a H7** são a chave `groups` repetida no item em outra grafia (fluxo, espaço antes dos dois-pontos, aspas, escape, `? `, comentário na linha, merge); o teste só reconhece `^ {4}groups:\s*$` e lê o primeiro, o PyYAML e o Psych ficam com o último (H7: só o Psych sobrepõe uma chave explícita com o merge). **U1 a U4** fazem o mesmo com `updates` no topo (U3: com `---`, o Psych lê o **primeiro** documento, e o teste, o segundo). **I1 a I6** acrescentam um segundo item npm para `/web` que o teste não reconhece (`directories`, escape, fluxo, recuo de 6, chave entre aspas, `directory` repetido): os três leitores veem dois itens para `/web`; a documentação do Dependabot pede que blocos do mesmo ecossistema e ramo não se sobreponham em diretório ("you must ensure that all values are unique and there is no overlap in directories defined", página de opções, `directories or directory`, lida em 2026-12-07), mas o que ele faz quando se sobrepõem não foi conferido. **S1** abre um escalar entre aspas simples fora de `groups:` (no `schedule` do `/web`) e fecha no item seguinte: o PyYAML e o Psych leem como `groups` do `/web` o grupo `aiox-minor-patch` do item de baixo, que captura; o teste lê o `groups:` real. **H8 e H8b**: os três leitores veem `multi-ecosystem-group: infra` no item `/web` (`h8-leitura.txt`); a asserção (iii) só procura a chave sem aspas e colada nos dois-pontos. **C1**: `dependency-type: production` seguido de uma linha mais recuada é um escalar de duas linhas (`production development`) para os três leitores; o teste lê `production`.
+
+**Fora do corpo (correção do `@po` ao rascunho):** a frase do rascunho "Uma tentativa de esconder o `groups:` real atrás de uma chave entre aspas (`"groups":`) dá YAML inválido nos dois leitores e não foi reproduzida. Só `groups:` repetido (G1) é burla viva" não vale: com a chave entre aspas **depois** do bloco real (H3), o PyYAML e o Psych leem o grupo que captura e o teste passa 2/2; o mesmo para H1, H2, H4 a H6, U1, U2, I1 a I6 e S1 (todas 2/2 hoje, medido). O `directory:` repetido **no mesmo item** reprova hoje por acaso, como o rascunho diz; num **segundo** item (I6), passa.
 
 ## Valor
 
 O guardrail que protege o `@playwright/test` de grupos do Dependabot passa a **falhar fechado no corpo do grupo**, como já falha no nome: não depende de alguém lembrar de uma forma de YAML por vez. O custo de errar, se a forma passa em branco, é o PR de atualização vermelho segurando um grupo inteiro (efeito da B-13 e do TEST-RF10-01). A recusa vale para o próximo `dependabot.yml` escrito por pessoa ou por ferramenta, e a mensagem diz a linha e o conserto.
 
-## Proposta de desenho (para decisão do `@po`, D1)
+## Desenho decidido pelo `@po` (D1, D2; substitui a "Proposta de desenho" do rascunho)
 
-> **Regra, em uma frase:** dentro de `groups:` do bloco npm de `/web`, **toda linha tem de ser uma das formas fechadas abaixo; qualquer outra reprova** (entra em `unrecognized`, a mesma lista do G1 e do G2, com a linha e o conserto). Mais duas regras de arquivo: o texto não pode ter CR, NEL, LS, PS, tabulação, controle nem espaço fora do ASCII; e `groups:` não se repete no bloco.
+O `@sm` propôs a alternativa A (forma única só dentro de `groups:` do `/web`, mais as regras de caracteres e de `groups:` repetido). O ataque do `@po` achou **21 burlas fora desse recorte** que o protótipo do `@sm` deixa passar (grupo B, H1 a C1, menos C1, que A também fecha; `ataque_a-saida.txt`, `ataque_b-saida.txt`, `ataque_b_proto_sm.txt`). O problema é o recorte: o teste lê o arquivo como texto **em todas as partes** que decidem o que um leitor de YAML vê (qual `updates`, qual item é o `/web`, qual `groups`), e qualquer linha não conferida pode abrir um escalar, repetir uma chave ou mudar o recuo. Por isso a regra decidida vale para o **arquivo inteiro**, e é **mais simples de enunciar** que a lista de formas do corpo: só o YAML mais simples é aceito.
 
-**Formas reconhecidas** (linha inteira, sem espaço no fim, **exceto** o nome, que mantém o `\s*$` de hoje; a indentação é a de hoje: nome 6, chave 8, item 10; `PAD` e `UP` definidos no fim da lista):
+> **Regra, em uma frase:** o `dependabot.yml` inteiro só pode usar o YAML mais simples (uma chave por linha, valor de uma linha só, lista com `- `, recuo que só aumenta depois de `chave:` sem valor, nenhuma chave repetida no mesmo mapa, nenhum caractere invisível ou fora do ASCII em posição de espaço ou quebra), um único item tem `directory: /web`, e o bloco `groups:` do npm de `/web` tem nome com 6 espaços, uma das cinco chaves com 8 e itens entre aspas com 10; qualquer outra linha reprova, com a linha e o conserto.
 
-1. **em branco** (`^ *$`) e **comentário de linha inteira** (`^ *#.*$`, qualquer recuo). Comentário **no fim** de linha com valor não existe.
-2. **nome do grupo**: o `GROUP_NAME` de hoje (`:59`), **sem mudança** (decisão da B-35). A linha de nome abre um grupo novo (zera as chaves já vistas).
-3. **chave escalar**: `        dependency-type: V` com `V` = `production` ou `development`; `        applies-to: V` com `V` = `version-updates` ou `security-updates`; `V` sem aspas ou entre um par igual de aspas (valores do conjunto documentado).
-4. **chave de lista aberta**: `        patterns:`, `        exclude-patterns:` ou `        update-types:` sozinha na linha; só os itens da próxima forma podem vir depois dela.
-5. **item de lista** (10 espaços), só logo abaixo de uma chave de lista aberta: `          - "PAD"` ou `          - 'PAD'` em `patterns` e `exclude-patterns`; `          - UP` (com ou sem um par igual de aspas) em `update-types`.
-6. **lista em fluxo de uma linha**: `        patterns: ["PAD", "PAD"]`, `        exclude-patterns: [...]` (itens entre aspas, separados por `, `, sem espaço dentro dos colchetes; `[]` vazio vale) e `        update-types: [UP, UP]`.
+**Três passos, nesta ordem** (função pura de texto, só `node:*`; protótipo de referência, **não é a implementação**: `/tmp/claude-0/s/414586641564/scratchpad/po-b53/bin/regra.mjs`, `fileShapeProblems`). Cada linha reprovada entra **uma vez** em `unrecognized` (a lista de hoje), aparada, na ordem do arquivo; uma linha reprovada num passo **não é lida pelos seguintes e não muda o estado do passo 3** (sem cascata).
 
-`PAD` = um ou mais caracteres de `[A-Za-z0-9@_./*-]` (sem barra invertida, espaço, `#`, vírgula, colchete, chave nem aspas). `UP` = `minor`, `patch` ou `major`. **Cada chave aparece uma vez por grupo.** Chave antes do primeiro nome de grupo, recuo diferente de 6/8/10, chave não listada (`group-by`, chave entre aspas, `<<`, `?`) e item fora de lista aberta **reprovam**.
+1. **Caracteres (arquivo inteiro).** Reprova a linha que contém CR, tabulação, outro controle C0, DEL, C1 (inclui NEL), U+00A0, U+1680, U+2000 a U+200F, U+2028 a U+202F, U+205F a U+206F, U+3000 ou U+FEFF. Na lista, cada um desses caracteres aparece trocado por `\uxxxx` (4 dígitos hexadecimais minúsculos; o CR vira `\u000d`). O `ó` e as letras acentuadas dos comentários continuam valendo.
+2. **Bloco `groups:` do item npm de `/web`** (as linhas que `groupsOf` lê, na mesma visão de `updateItems`, inclusive quando `groups:` é a primeira chave do item, fonte O1). Linha em branco e comentário de linha inteira passam. Com 6 espaços: o nome do `GROUP_NAME` de hoje (`:59`, sem mudança). Antes do primeiro nome: nenhuma outra linha. Com 8 espaços: só `dependency-type`, `applies-to`, `patterns`, `exclude-patterns` ou `update-types`, sem aspas. Com 10 espaços: só item `- …`. Outro recuo reprova. Em `patterns` e `exclude-patterns`, cada padrão vai **entre aspas** (par igual; entre aspas duplas, sem barra invertida; em fluxo, também sem vírgula dentro): `- "x"`, `- 'x'`, `["x", 'y']`, `[]`.
+3. **Forma da linha e estrutura (arquivo inteiro).** Fora linha em branco e comentário de linha inteira (`^ *#`), toda linha é `recuo` + opcional `- ` + `chave:` (sem valor), `chave: valor` (um espaço depois dos dois-pontos) ou `recuo- valor`.
+   - `chave` é `[a-z][a-z0-9-]*`, sem aspas. Só um nome de grupo (filho direto de uma chave `groups`) pode ter a forma do `GROUP_NAME` (`[\w.|-]+`, aspas opcionais num par igual).
+   - `valor` é um destes: sem aspas, `[A-Za-z0-9_./][A-Za-z0-9_./-]*`; entre aspas duplas, sem `"` nem `\` dentro; entre aspas simples, sem `'` dentro; ou lista em fluxo de uma linha só, `[a, "b"]`, com itens dessas formas (espaço opcional junto aos colchetes e às vírgulas).
+   - **Estrutura:** uma linha só pode ter recuo maior que a anterior quando a anterior terminou em `chave:` sem valor (ela abre o bloco). Ao voltar, o recuo tem de ser o de um bloco ainda aberto e do mesmo tipo: `- ` onde há lista, chave onde há mapa.
+   - **Chave repetida no mesmo mapa reprova** (a segunda; nomes de grupo comparados sem as aspas). Isso cobre `version`, `updates`, `groups`, `directory`, as chaves do corpo e os nomes de grupo.
+   - **Chaves de item:** `directories` reprova. `directory` só na forma `/pasta/sub` (letras, dígitos, `_ . -`, sem barra no fim, sem `.` nem `..` como pasta; aspas opcionais). O valor `/web` só pode aparecer em **um** `directory` do arquivo (o segundo reprova, qualquer ecossistema).
 
-**Regras de arquivo** (valem para o texto inteiro, não só para o bloco `groups:`): nenhuma linha contém CR, tabulação, outro controle C0, DEL, C1 (inclui NEL, U+0085), U+00A0, U+1680, U+2000 a U+200F, U+2028 a U+202F, U+205F a U+206F, U+3000 ou U+FEFF (`ó` e as letras acentuadas dos comentários seguem valendo); e há **no máximo uma** linha `    groups:` no bloco npm de `/web` (a segunda é a recusada).
+**Por que isso fecha a classe.** Com o passo 3, nenhuma linha aceita abre escalar de várias linhas, fluxo de várias linhas, âncora, alias, tag, merge, chave explícita, documento novo ou continuação. Então um `#` no começo da linha é sempre comentário de verdade (por isso `withoutComments`, `:29`, pode continuar onde está). E a estrutura que um leitor de YAML vê é a do recuo, a mesma que `updateItems`, `groupsOf`, `scalar` e `listValue` leem. O passo 2 garante que o bloco que o teste lê tem os recuos fixos que essas funções esperam. O teste não precisa conhecer as chaves do Dependabot fora do corpo do grupo: chave nova (`labels`, `commit-message`, `ignore`, `cooldown`) passa se estiver na forma simples (K13, K14).
 
-**Protótipo medido** (`sm-b53/proto.mjs`, **não é a implementação**; só `node:*`): sobre o `dependabot.yml` real, **0 recusas**; sobre as 12 amostras de grupo válido que o G2 já tem (`:143-163`, as de `unrecognized` vazio), **0 recusas** (`g2proto.py`); sobre as 51 fontes da tabela, **B e B2 recusadas, Q recusadas, K aceitas** (51/51 conforme o rótulo). Saídas em `sm-b53/` (`mut.py base`, `mede-saida.txt`, `proto-saida.txt`).
+**Medido no protótipo:**
 
-### Alternativas
+| Conferência | Resultado |
+|---|---|
+| `dependabot.yml` real | 0 recusas |
+| As 90 fontes da tabela | 90/90 iguais à última coluna |
+| Integrado ao `analyze` numa cópia do teste | G1 e G2 de hoje 2/2: as 18 amostras do G2 dão o `unrecognized` esperado, sem linha repetida |
+| M1 a M10 da `REL-FIX-010` em cópia do yml | todas morrem; só M9 muda de lugar (AC10) |
+| N1 a N10 da `REL-FIX-017` | N3 a N10 morrem no G2; N1 e N2 ficam vivas por equivalência (AC10) |
+| Mutantes Y1 a Y29 do detector | 29/29 mortos (`mutantes-saida.txt`) |
 
-| | Como | Prós | Contras |
-|---|---|---|---|
-| **A. Forma única do corpo (proposta)** | acima: conjunto fechado de 6 formas, mais as duas regras de arquivo | fecha **por construção**: o que não é a forma reprova, sem enumerar burlas; é o que a B-35 fez para o nome e o que a B-51 e a B-52 tiveram de fazer depois de cada rodada do gate (decisões do `@po` "nenhuma linha é pulada"); resolve de uma vez A1 a A4 e as 18 do mesmo tipo; só `node:*`; o arquivo atual passa (0 recusas) | formas legítimas hoje aceitas (Q2, N7, CRLF) passam a reprovar, e Q1 e Q3 passam a reprovar com a mensagem certa; chave nova do Dependabot (`group-by`, hoje documentada e fora da lista) exige editar o teste; precisa de um autoteste grande (51 fontes) |
-| **B. Enumerar e recusar as formas conhecidas** | regras do tipo "recusar `#` depois de valor", "recusar `\` entre aspas", "recusar aspas ou colchete que não fecha na linha", "recusar chave repetida", "recusar `\|`/`>`", "recusar `&`, `*alias`, `<<`, `!`", "recusar CR e afins" | mudança pequena em cada regra; falso alarme mínimo | **segue aberta por omissão**: cada forma nova exige outra regra e só se descobre quando alguém a escreve. Foi assim com a B-35 (a primeira rodada enumerou 6 burlas de nome e o gate achou 4 de corpo) e nesta: o gate listou 4 formas, o `@sm` achou mais 18 em uma tarde. Conseguir "fechar" exige a mesma lista fechada da A, só que escrita ao contrário. Não recomendada. |
-| **C. Leitor de YAML** | importar `yaml` ou outro no teste e percorrer `updates[*].groups` | semântica certa, sem falso alarme de forma, vê escape, fluxo, âncora, mesclagem e chave repetida de graça | **Proibido pela regra 3** (`guardrails-sem-import.test.ts:14`): exige afrouxar o teste de importação, e o `yaml` é dependência de **produção** (`web/package.json:63`) num teste que não pode tocar `src/`. Escrever um parser próprio seria código grande e frágil para 0,25 d. Se a regra 3 mudar um dia, é story nova. Não recomendada. |
-| **D. Forma única do item inteiro** | A, estendida a **toda** linha do item npm de `/web` (`schedule`, `open-pull-requests-limit`, `directory`, `groups`) | fecha também o nível do item (escalar aberto antes de `groups:`, chave `groups` escrita de outro jeito), que o teste hoje só pega por acaso | muito mais formas (cada chave nova do Dependabot reprova até o teste ser editado), acoplando qualquer edição do arquivo a este guardrail; **nenhuma burla de nível de item foi reproduzida além de `groups:` repetido** (que a A já fecha). Não agora; se o `@po` quiser, é decisão D2. |
+### Alternativas (o que o `@po` mediu)
 
-**Recomendação do `@sm`: A**, com o escopo de D2 (só `groups:` do npm de `/web`) e `groups:` repetido incluído (D7). Pelo mesmo motivo que na B-51 (lição do gate): linha que "parece comentário" **não é pulada por texto**; ela só vale como comentário porque **todas as linhas anteriores do bloco** são formas fechadas que não abrem escalar de várias linhas, então um `#` no começo de linha é sempre comentário de verdade (F5 prova que o recorte antigo `withoutComments`, `:29`, não pode ser a base da conferência: ele descarta a linha **antes** de qualquer regra olhar para ela; Z1 e Z2 provam que a conferência nova não pode encerrar o bloco numa linha em branco nem num comentário de coluna 0).
+| | Como | Veredito do `@po` |
+|---|---|---|
+| **A. Forma única só do corpo (rascunho)** | 6 formas dentro de `groups:` do `/web` e duas regras de arquivo | **Insuficiente, medido.** S1, H1 a H8b, U1 a U4 e I1 a I6 passam com o protótipo do `@sm` (0 recusas) e são lidas como captura por pelo menos um leitor. |
+| **D. Forma única do item `/web` inteiro** | A, estendida a toda linha do item | **Insuficiente.** Fecha S1 e H1 a H8b, mas não U1 a U4 (nível do topo) nem I1 a I6 (outro item), nem o escalar aberto num item anterior que engole o `/web` real (variante T1b, `ataque_b-saida.txt`). |
+| **E. Forma simples do arquivo inteiro mais o bloco do `/web` (decidida)** | os três passos acima | Fecha todas as burlas achadas. A regra é genérica: nenhuma chave do Dependabot fora do corpo precisa estar no teste. Custo: grupo Q. |
+| **B. Enumerar formas proibidas** | uma regra por burla | Não, pelos mesmos motivos do rascunho: segue aberta por omissão. |
+| **C. Leitor de YAML** | importar `yaml` | Não: proibido pela regra 3 (`guardrails-sem-import.test.ts:14`). |
 
-### Por que as quatro lições das stories vizinhas valem aqui (cada uma reproduzida acima)
+### Por que as lições das stories vizinhas valem aqui
 
-1. **Linha que parece comentário.** `withoutComments` (`:29`) descarta toda linha que começa por `#`, até a que está dentro de um escalar entre aspas (F5: o comentário falso esconde a exclusão dentro do `note: '...'`). Na A, a conferência de forma roda sobre as linhas **cruas** do bloco, e um escalar que abre numa linha não reconhecida já reprova nessa linha.
-2. **Forma única em vez de enumerar.** Tabela B: 22 burlas vivas contra 4 do gate.
-3. **Âncora, alias e chave de merge** (M1 a M3): **no corpo do grupo** o teste hoje já reprova M1 e M2 (lê `patterns: &p ["*"]` como lista vazia, "vale para tudo") e M3 (`dependency-type: !!str production` não é `production`), por acaso e com mensagem de captura; lê `exclude-patterns: *ex` (alias de lista, variante bruta fora da tabela) como sem exclusão, **também reprova por acaso**; `<<: *m` (merge com mapa ancorado em outro grupo, variante bruta) idem. Nenhum deles passa em verde, ou seja, não achei burla de âncora/alias/merge no corpo; entram como B2 para a recusa dizer "forma" em vez de "captura". Para o Dependabot aceitar âncora e merge em `dependabot.yml`: **não conferido**.
-4. **Chave repetida**: R1 a R3 e G1 passam hoje (PyYAML lê a última). É a lição mais cara desta story.
-5. **Quebras de linha exóticas e espaços Unicode**: X1 a X4 passam hoje (separam chaves repetidas); X5 (comentário com NEL e o `patterns` real depois do NEL) reprova hoje por acaso; X6 (NBSP no fim da linha) reprova hoje por acaso (YAML inválido); `CRLF` no arquivo todo **passa hoje 2/2** (medido: com a burla A1 e sem ela) e a regra de arquivo o recusa (D5).
+As cinco lições do rascunho continuam valendo (linha que parece comentário, forma única, âncora e merge, chave repetida, quebras exóticas). A sexta é desta validação. Na B-51 e na B-52, a primeira decisão do `@po` deixou burlas **dentro** do que dizia cobrir. Aqui, o recorte proposto era menor que a superfície que o teste lê. A regra decidida não tem recorte: o recorte do passo 2 só **acrescenta** exigências a linhas que o passo 3 já conferiu.
 
 ## O que já existe e fica como está
 
-- `GROUP_NAME` (`:59`), a regra de nome (`:72-75`), `analyze`, a regra de captura (`:95-100`), `unquoted` (`:101-103`), o G1 (`:115-132`; a asserção (i), a de recusadas, (ii), (iii), (iv) e (v), nessa ordem) e a mensagem pura (`:109-113`, só **acrescida**).
-- As 18 amostras do G2 (`:143-163`) mantêm o mesmo resultado esperado (`capturing` e `unrecognized`); as 12 de `unrecognized` vazio continuam sem recusa (protótipo, `g2proto.py`).
-- A regra de captura **ignora `update-types` e `applies-to`** (leitura conservadora, `:95-100`, cabeçalho `:9-12`): continua. A forma única só decide se a linha é **legível**, não o que significa.
+- `GROUP_NAME` (`:59`), a regra do nome (`:72-75`), `withoutComments` (`:29`), `updateItems` (`:35-38`), `scalar`, `listValue`, `analyze`, a regra de captura (`:95-100`), `unquoted` (`:101-103`), o G1 (`:115-132`): asserções (i), recusadas, (ii), (iii), (iv) e (v), nessa ordem e com o mesmo texto. A mensagem pura (`:109-113`) só é **acrescida**.
+- As 18 amostras do G2 (`:143-163`) ficam com o mesmo resultado esperado. Medido com o protótipo integrado: as 12 de `unrecognized` vazio continuam vazias, e as 6 de recusa dão a mesma linha, uma vez só.
+- A regra de captura continua ignorando `update-types` e `applies-to` (leitura conservadora). A regra nova só decide se a linha é **legível**, não o que ela significa.
+- Os passos 1 e 3 rodam sobre o texto **cru** do arquivo inteiro, mesmo quando `webItems.length !== 1`. O G1 continua checando (i) antes da asserção de recusadas, de propósito (RISK-B53-06).
 
 ## Critérios de Aceitação
 
-Constantes: as de "Reprodução" (`DT`, `EX`, `GOOD`, `NAME`, `PRODG`, `sample`) e as fontes da tabela, com o texto **exato**. "`dependabot.yml` real" = o texto lido de `.github/dependabot.yml`.
+Constantes: as de "Reprodução" (`DT`, `EX`, `GOOD`, `NAME`, `PRODG`, `sample`) e `CAP`. As fontes vêm da "Tabela de fontes", com o texto **exato**. "`dependabot.yml` real" é o texto lido de `.github/dependabot.yml`.
 
-1. **AC1 — vermelho primeiro (TDD).** O `@dev` escreve a tabela do AC4 a AC6 (casos novos no G2, ou um teste novo ao lado) **contra o código de hoje** e registra em "Dev Agent Record" o comando e a saída: têm de falhar **todas** as fontes dos grupos B, B2 e Q (cada uma devolve `unrecognized` sem a linha esperada, hoje vazio) e passar **todas** as do grupo K. Só então escreve a regra.
-2. **AC2 — regra fechada (D1 a D7).** Dentro de `groups:` do bloco npm de `/web`, `analyze` devolve em `unrecognized` (a lista de hoje, linhas aparadas) toda linha que **não** seja uma das 6 formas de "Proposta de desenho"; chave repetida no mesmo grupo e `groups:` repetido no bloco entram com a **segunda** linha; linha com caractere da regra de arquivo entra **uma vez**, aparada **depois** de trocar cada caractere da regra por `\uXXXX` (minúsculas, 4 dígitos; `\r` vira `\u000d`), e **não** é lida pelas outras regras (a coluna "a recusa tem de trazer" das fontes X e W1 já mostra o texto assim). Nenhuma linha é descartada por texto antes da conferência (nem a que começa por `#`: ela só é comentário depois de a linha anterior ter passado como forma fechada). Função pura de texto, sem import novo.
-3. **AC3 — o `dependabot.yml` atual passa, sem edição.** O G1 continua verde (2/2) sobre o arquivo real: 0 recusas, as 13 linhas de conteúdo de `:22-34` nas 7 formas do levantamento. O teste **não fixa** a contagem. `git diff --name-only` não lista nada em `.github/`.
-4. **AC4 — burlas reprovam (autoteste em memória).** Para cada fonte dos grupos **B** e **B2**, `analyze(sample(fonte)).unrecognized` contém **cada** linha da última coluna da tabela (comparação aparada) e **não** contém a linha `dev:` (o grupo bom, `GOOD`, não é acusado). A1, A2, A3 e A4 do gate são as quatro primeiras do grupo B. Para as fontes do grupo B2, o `capturing` esperado **não muda** (já é o de hoje); o que muda é que `unrecognized` deixa de ser vazio, e a recusa passa a vir **pela forma**.
-5. **AC5 — controles verdes (autoteste em memória).** Para cada fonte do grupo **K** e para o `dependabot.yml` real, `unrecognized` é `[]`. K4 mantém `capturing == ['dev-all']` (a forma é aceita e a captura é detectada).
-6. **AC6 — o custo está fixado (grupo Q).** Para cada fonte do grupo **Q**, `unrecognized` contém a linha da tabela. É o custo aceito da forma única (D4, D5, D6); o teste existe para que afrouxar a regra no futuro seja decisão escrita.
-7. **AC7 — mensagem útil.** `unrecognizedShapeMessage(linhas)` (`:109-113`) continua trazendo `.github/dependabot.yml`, `forma de grupo não reconhecida`, **cada linha entre aspas** e `Conserto`, e passa a dizer, em um parágrafo, **as formas aceitas** (o nome, `dependency-type: production|development`, `applies-to: version-updates|security-updates`, as três chaves de lista abertas com itens `- "<padrão>"` de 10 espaços ou em uma linha `["<padrão>", ...]`, cada padrão entre aspas e só com letras, dígitos, `@ _ . / * -`), **o que não vale** (espaço no fim da linha, comentário no fim da linha, escalar de várias linhas, `\`, `|`, `>`, `&`, `*nome`, `!`, `<<`, chave repetida, `groups:` repetido) e **a regra do arquivo** (sem CR, tabulação nem espaço ou quebra de linha fora do ASCII). O G2 confere as peças (`:170-173`) **e** estas: `"dependency-type"`, `"patterns"`, `"comentário no fim"`, `"chave repetida"`, `"CR"`. A mensagem **não** ganha PII nem caminho de storage (só texto do `dependabot.yml`).
-8. **AC8 — A1 a A4 morrem no G1 com a linha e o conserto (prova em cópia do yml, `@qa`).** Com o texto de cada uma acrescentado ao fim do bloco de `/web` da **cópia** do `dependabot.yml` (como na "Reprodução"), `node --test tests/unit/guardrails/dependabot.test.ts` sai com 1 falha no G1, na asserção de `unrecognized` (`:118`), com a mensagem do AC7 trazendo a linha da última coluna da tabela; o arquivo da árvore **nunca** é alterado (`git status` limpo no fim).
-9. **AC9 — nada existente afrouxado.** As 18 amostras do G2 e as 6 asserções do G1 ficam com o mesmo conteúdo; o `@dev` registra antes e depois: testes executados no arquivo (hoje 2), chamadas `test(` (hoje 2) e `assert.` (hoje 8); os números depois só crescem. Nenhum teste removido, pulado (`skip`, `todo`) nem enfraquecido. As asserções (iv) e (v) do G1 não saem do lugar, mesmo que (v) deixe de ser alcançável pela exclusão sem aspas (M9, ver AC10): fica como segunda barreira.
-10. **AC10 — mutações anteriores continuam mortas.** M1 a M12 da `REL-FIX-010` e N1 a N10 da `REL-FIX-017` (tabelas em `docs/stories/REL-FIX-017.groups-of-recusa-forma-de-grupo-nao-reconhecida-no-dependabot.md:94-131` e no gate `REL-FIX-017-*.yml`, `mutations:`) continuam mortas, **cada uma onde estava prevista**, com a única exceção de **M9** (tirar as aspas do item `- @playwright/test`): como o item sem aspas passa a ser forma não reconhecida, M9 passa a morrer na asserção de `unrecognized` do G1 (`:118`) **antes** de (v); o `@qa` registra onde morreu. N11 (tirar a asserção do G1) segue viva na suíte, como no gate da `REL-FIX-017` (INFO-RF17-03), e coberta pelo AC8.
-11. **AC11 — comentário de limites (só comentário).** O cabeçalho (`:5-13`) ganha o que o G1 agora lê (as 6 formas, as duas regras de arquivo), o que **não** lê (nenhuma forma fora das 6 é interpretada; `update-types` e `applies-to` não entram na regra de captura; os outros dois blocos npm não são lidos; caixa do nome do pacote não é conferida) e o resíduo declarado (nível do item, D2), na linguagem dos itens anteriores. A frase "Leitura por regex, sem parser de YAML" fica.
-12. **AC12 — guardrails sem import.** `guardrails-sem-import.test.ts` segue verde (3/3), os imports de `dependabot.test.ts` não mudam (`node:assert/strict`, `node:fs`, `node:path`, `node:test`), o cabeçalho de "não executa código" fica na primeira linha.
+1. **AC1 — vermelho primeiro (TDD).** O `@dev` escreve a tabela do AC4 a AC6 **contra o código de hoje** (casos novos no G2, ou um teste novo ao lado, só com `node:*`) e registra em "Dev Agent Record" o comando e a saída. Hoje têm de falhar **todas** as fontes dos grupos B, P, B2 e Q (todas devolvem `unrecognized == []`) e passar **todas** as do grupo K. Só depois escreve a regra.
+2. **AC2 — regra decidida.** `analyze` devolve em `unrecognized` as linhas reprovadas pelos três passos de "Desenho decidido pelo `@po`", com a ordem, a forma de mostrar e a regra "sem cascata" de lá, mais as da regra do nome (B-35) que ainda não estiverem na lista, sem repetir linha. Nenhuma linha é descartada por texto antes do passo 1, nem a que começa por `#`. Função pura de texto, **sem import novo**.
+3. **AC3 — o `dependabot.yml` atual passa, sem edição.** O G1 continua verde sobre o arquivo real, com 0 recusas. O teste **não fixa** a contagem de linhas nem de formas. `git diff --name-only` não lista nada em `.github/`.
+4. **AC4 — burlas e precaução reprovam (autoteste em memória).** Para cada fonte dos grupos **B**, **P** e **B2**, `analyze(texto).unrecognized` é **exatamente** a lista da última coluna. Nas marcadas "contém" (U3, I4), contém cada linha listada e não contém `dev:`. A1 a A4 são as quatro primeiras do grupo B. O `capturing` dessas fontes não é afirmado.
+5. **AC5 — controles verdes.** Para cada fonte do grupo **K**, `unrecognized` é `[]` e `capturing` é o da tabela. No `dependabot.yml` real, `unrecognized` é `[]`.
+6. **AC6 — o custo está fixado (grupo Q).** Para cada fonte do grupo **Q**, `unrecognized` é exatamente a lista da tabela; em Q9, contém as linhas listadas. É o custo aceito (D4, D5, D6, D10). O teste existe para que afrouxar a regra no futuro seja uma decisão escrita.
+7. **AC7 — mensagem útil.** `unrecognizedShapeMessage(linhas)` (`:109-113`) continua trazendo `.github/dependabot.yml`, `forma de grupo não reconhecida`, cada linha entre aspas, `Conserto` e o texto de hoje sobre o nome do grupo. Ganha um parágrafo com a regra do arquivo, nesta substância:
+   - o teste lê o arquivo inteiro como texto e só aceita o YAML mais simples (story REL-FIX-029);
+   - uma chave por linha, em minúsculas e sem aspas (nome de grupo segue a regra acima);
+   - `chave: valor` com um espaço depois dos dois-pontos, ou `chave:` sozinha com o conteúdo mais recuado nas linhas de baixo;
+   - item de lista com `- `;
+   - valor de uma linha só: sem aspas só com letras, dígitos, `_ . / -`; entre aspas duplas sem barra invertida; ou lista `[a, b]` na mesma linha;
+   - comentário só em linha própria, **nunca no fim da linha**;
+   - sem **chave repetida** no mesmo mapa; sem escalar de várias linhas, `|`, `>`, `&`, `*nome`, `!`, `<<`, `?`, `{ }`, `---`;
+   - sem **CR**, tabulação nem espaço ou quebra de linha fora do ASCII;
+   - um só item com `directory: /web`, `directory` na forma `/pasta/sub` e sem `directories`;
+   - no bloco `groups:` do npm de `/web`: nome com 6 espaços; com 8, só `dependency-type`, `applies-to`, `patterns`, `exclude-patterns` ou `update-types`; itens com 10; cada padrão de `patterns` e `exclude-patterns` entre aspas.
+
+   O G2 confere as peças de hoje (`:170-173`) e mais estas, letra a letra: `"comentário no fim"`, `"chave repetida"`, `"CR"`, `"directory: /web"`, `"dependency-type"`, `"entre aspas"`. A mensagem **não** ganha PII nem caminho de storage: só texto do `dependabot.yml`.
+8. **AC8 — prova na cópia do yml (`@qa`).** Fazer na cópia, uma fonte por vez, pelo método da "Tabela de fontes": A1, A2, A3, A4, S1, U1, H4, H8, I1 e C1 (todas 2/2 hoje). Cada uma faz `node --test tests/unit/guardrails/dependabot.test.ts` sair com 1 falha no G1, na asserção de recusadas (`:118`), com a mensagem do AC7 trazendo a linha da tabela. K1 (o arquivo sem acréscimo) dá 2/2. O arquivo real com CRLF reprova na mesma asserção. O arquivo da árvore **nunca** é alterado: `git status` limpo no fim.
+9. **AC9 — nada existente afrouxado.** As 18 amostras do G2 e as 6 asserções do G1 ficam com o mesmo conteúdo. O `@dev` registra antes e depois: testes executados no arquivo (hoje 2), chamadas `test(` no começo de linha (hoje 2) e ocorrências de `assert.` (hoje 8). Os números depois só crescem. Nenhum teste é removido, pulado (`skip`, `todo`) nem enfraquecido. As asserções (iv) e (v) não saem do lugar, mesmo que (v) deixe de ser alcançável pelo item sem aspas (M9): fica como segunda barreira.
+10. **AC10 — mutações anteriores.** M1 a M12 da `REL-FIX-010` e N1 a N10 da `REL-FIX-017` continuam mortas, cada uma onde estava, com três exceções medidas no protótipo do `@po` (`mut_m-saida.txt`, `mut_n-saida.txt`):
+    - **M9** (tirar as aspas do item) passa a morrer na asserção de recusadas, antes de (v).
+    - **N1** (a linha de 6 espaços não reconhecida volta para o corpo do grupo anterior) e **N2** (a recusa só depois de um grupo lido) ficam **vivas por equivalência**: a linha continua recusada pelos passos 2 e 3, e o que o G2 observa não muda. A mesma classe vale para F-tirar-recusa e Q3 do gate da `REL-FIX-017`.
+
+    O `@qa` registra onde cada mutação morreu e confirma as equivalentes. N11 segue viva na suíte, como no gate da `REL-FIX-017` (INFO-RF17-03), e coberta pelo AC8.
+11. **AC11 — comentário de limites (só comentário).** O cabeçalho (`:5-13`) ganha:
+    - o que o G1 agora exige: os três passos, em frases curtas;
+    - o que **não** lê: o significado das chaves fora do corpo do grupo; `update-types` e `applies-to` na regra de captura; a caixa do nome do pacote (B-74); como o Dependabot lê cada forma; um item de outro diretório que alcance `/web` (por exemplo, workspaces do npm na raiz, que hoje não existem: `package.json:1-16`).
+
+    A frase "Leitura por regex, sem parser de YAML" fica.
+12. **AC12 — guardrails sem import.** `guardrails-sem-import.test.ts` segue verde (3/3). Os imports de `dependabot.test.ts` não mudam (`node:assert/strict`, `node:fs`, `node:path`, `node:test`), e o cabeçalho "não executa código" fica na primeira linha.
 13. **AC13 — gate de saída.** Em `web/`: `node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --test tests/unit/guardrails/dependabot.test.ts` verde. Da raiz: `npm run lint`, `npm run typecheck` e `npm test` verdes, com "Piso de cobertura: OK." (o arquivo não conta para a cobertura, cabeçalho `:1-2`).
-14. **AC14 — escopo do diff.** `git diff --name-only` contra a base lista só `web/tests/unit/guardrails/dependabot.test.ts`, esta story e o gate do `@qa`. Nada em `.github/`, `web/src/`, `supabase/`, `docs/plano-conclusao-2026-12.md`, `docs/STATUS.md`, `.aiox-core/`.
-15. **AC15 — CI e fecho.** CI do PR verde nos checks obrigatórios (`REQUIRED_CHECKS`, `ci-workflows.test.ts`). O orquestrador registra no Change Log o run do PR e o do `main`, anota no gate da `REL-FIX-017` o fechamento do TEST-RF17-01 e atualiza a linha B-53 do plano ("Texto proposto para o plano").
+14. **AC14 — escopo do diff.** `git diff --name-only` contra a base lista só `web/tests/unit/guardrails/dependabot.test.ts`, esta story e o gate do `@qa`. Nada em `.github/`, `web/src/`, `supabase/`, `docs/plano-conclusao-2026-12.md`, `docs/STATUS.md` nem `.aiox-core/`.
+15. **AC15 — CI e fecho.** CI do PR verde nos checks obrigatórios (`REQUIRED_CHECKS`, `ci-workflows.test.ts`). O orquestrador registra no Change Log o run do PR e o do `main`, anota no gate da `REL-FIX-017` o fechamento do TEST-RF17-01 e aplica no plano o "Texto proposto para o plano" (B-53 e B-74).
 
 ## Mutações e provas obrigatórias
 
-Duas camadas, como nas stories vizinhas: (1) **teste permanente em memória** (`@dev`): a tabela de fontes (AC4 a AC6) e a mensagem (AC7); (2) **mutação em cópia de trabalho** (`@qa`): uma por vez, **desfeita** com `git checkout -- web/tests/unit/guardrails/dependabot.test.ts` (e, nas de cópia do yml, `git checkout -- .github/dependabot.yml`), `git status` limpo no fim, nunca commitada.
+Duas camadas, como nas stories vizinhas:
 
-**A. Em cópia do `dependabot.yml` (o `@qa`):** A1, A2, A3 e A4, uma por vez, no fim do bloco de `/web`, como na "Reprodução": têm de derrubar o G1 com a mensagem do AC7 (AC8); R1 e G1 (chave repetida, `groups:` repetido) idem; K1 (arquivo sem acréscimo) 2/2. Também `CRLF` no arquivo todo: reprova com a regra de arquivo.
+1. **Teste permanente em memória** (`@dev`): a tabela de fontes (AC4 a AC6) e a mensagem (AC7).
+2. **Mutação em cópia de trabalho** (`@qa`): uma por vez, **desfeita** com `git checkout -- web/tests/unit/guardrails/dependabot.test.ts` (e, nas de cópia do yml, `git checkout -- .github/dependabot.yml`). `git status` limpo no fim; nada commitado.
 
-**B. Mutantes do detector** (o `@dev` e o `@qa`, um por vez; cada um tem de derrubar pelo menos um teste). Ensaiados pelo `@sm` num **protótipo** da regra (`sm-b53/mut2.py`), não na implementação: a coluna "morto por" é do protótipo; se a implementação do `@dev` usar outra estrutura, o `@dev` reforça o teste, não rebaixa a tabela, e registra.
+**A. Em cópia do `dependabot.yml` (`@qa`):** o AC8, mais M1 a M10 da `REL-FIX-010` e V-N12 da `REL-FIX-017` (AC10).
+
+**B. Mutantes do detector** (`@dev` e `@qa`, um por vez; cada um tem de derrubar pelo menos um teste). Y1 a Y29 foram **executados pelo `@po` no protótipo** (`/tmp/claude-0/s/414586641564/scratchpad/po-b53/bin/mutantes.mjs`; 29/29 mortos; a coluna "morto por" é do protótipo). Se a implementação usar outra estrutura e algum sobreviver, o `@dev` reforça o teste (não rebaixa a tabela) e registra. Y30 depende da mensagem do `@dev` e não foi executado.
 
 | Id | Mutante | Morto por (protótipo) |
 |---|---|---|
-| Y1 | forma do valor escalar sem a âncora `$` (aceita texto depois do valor) | Q1, X3 |
-| Y1b | idem, só no ramo `dependency-type` | Q1 |
-| Y2 | lista em fluxo de `patterns` sem `$` | A1, A4, X1, X2, X4, X6, Z1, Z2 |
-| Y3 | item de lista sem `$` | A2, Q3 |
-| Y4 | charset do padrão aceita a barra invertida | F2, F3 |
-| Y5 | chave repetida no mesmo grupo aceita | R1, R2, R3, F6, N5 |
-| Y6 | o conjunto de chaves vistas não zera a cada nome de grupo | A1, A2, A3, F1 a F5 e outras (qualquer fonte que tenha `GOOD` e um segundo grupo) |
-| Y7 | item aceito sem chave de lista aberta | F7, F8, N2 |
-| Y8 | a chave de lista aberta não fecha numa chave nova | N2, N5 |
-| Y9 | regra de caracteres do arquivo desligada | X1 a X6, W1 |
-| Y10 | regra de caracteres só para CR | X2 a X6, W1 |
-| Y11 | regra de caracteres só depois da linha `groups:` | W1 |
-| Y12 | `groups:` repetido aceito | G1 |
-| Y13 | comentário na coluna 0 encerra o bloco (a ordem das duas regras) | Z2, F5 |
-| Y14 | linha em branco encerra o bloco ou é recusada | Z1 |
-| Y15 | `applies-to` fora das chaves aceitas | K7 |
-| Y16 | aspas simples fora do item | K6 |
-| Y17 | `update-types` em fluxo fora | K3 |
-| Y18 | `[]` vazio fora | K4 |
-| Y19 | chave antes do primeiro nome de grupo aceita | N1 |
-| Y20 | recuo diferente de 6, 8 e 10 aceito | N3, N3b |
-| Y21 | qualquer chave desconhecida aceita | A1, A3, A4, F1, F2, F4 a F6 e N4 |
-| Y22 | item de `update-types` livre | N6 |
-| Y23 | valor de `dependency-type` livre | M3, K7, Q1, N8, N9 |
-| Y24 | aspas desencontradas aceitas (sem `\1`) | K7, N9 |
-| Y25 | chave entre aspas aceita | N10 |
-| Y26 | a recusa não registra a linha (`bad` vazio) | A1 a A4, F1 a F4 e todas as demais de B |
-| Y27 | mensagem sem a linha, sem `Conserto`, sem a frase "comentário no fim" ou sem "chave repetida" | AC7 (G2, conferência da função pura) |
-| Y28 | a conferência de forma roda sobre o texto **depois** de `withoutComments` (`:29`), não sobre as linhas cruas | F5 (o `#` falso dentro do escalar some antes da regra) |
-| Y29 | a recusa só olha o grupo depois de já ter lido um grupo (descarta se for a primeira linha) | N1 |
-
-Y1 a Y26 foram **executados** no protótipo (todos mortos pelas fontes indicadas; Y10 e Y11 usam a regra de caracteres como os mutantes dela); Y27 a Y29 não foram executados (dependem da estrutura do `@dev`) e entram como lista para o `@qa`. Se algum não morrer, o `@dev` reforça o teste, não rebaixa a tabela.
+| Y1 | passo 1 desligado | X5, W1 |
+| Y2 | passo 1 só para CR | X5, W1 |
+| Y3 | passo 1 só depois da linha `groups:` | W1 |
+| Y4 | recuo não conferido (volta a recuo que não existe, tipo trocado) | F7, F8, I1, N2, Q10 |
+| Y5 | chave repetida no mesmo mapa aceita | F6, R1, R2, R3, G1, U1, N5 |
+| Y6 | chave entre aspas ou fora de `[a-z][a-z0-9-]*` aceita fora de `groups` | H8 |
+| Y7 | `directories` aceito | I1, Q10 |
+| Y8 | `directory` fora da forma `/pasta/sub` aceito | I7 |
+| Y9 | segundo `directory: /web` aceito | U1, I8, Q8 |
+| Y10 | passo 2 desligado | O1, V2, N1, N4, L1, L2, N7 |
+| Y11 | linha antes do primeiro nome aceita | N1 |
+| Y12 | qualquer chave de 8 espaços no corpo | O1, N4 |
+| Y13 | recuo diferente de 6, 8 e 10 aceito no bloco | L1 |
+| Y14 | barra invertida aceita entre aspas duplas | Q12 |
+| Y15 | vírgula aceita em padrão de fluxo no bloco | L2 |
+| Y16 | linha reprovada muda o estado do passo 3 (cascata) | G1, H3, U1, N5 |
+| Y17 | valor sem a âncora `$` (aceita texto depois) | Q1, Q4, Q5, Q6 |
+| Y18 | valor sem aspas aceita espaço e `#` | Q4 |
+| Y19 | espaço antes dos dois-pontos aceito | H8b, U3 |
+| Y20 | comentário de linha inteira recusado | o arquivo real, F5, Z2, K5 |
+| Y21 | linha mais recuada aceita sem `chave:` aberta antes (continuação) | F7, F8, I1, N2, Q10 |
+| Y22 | `/web` contado só em item npm | U1, I8, Q8 |
+| Y23 | barra no fim aceita em `directory` | I7 |
+| Y24 | passo 2 acha o bloco na linha crua, não na visão de `updateItems` | O1, V2, N1, N4, L1, L2, N7 |
+| Y25 | linha reprovada não registrada | todas de B, P, B2 e Q |
+| Y26 | passos 1 e 3 só dentro do item `/web` | U1, U3, I1 a I8, S1, Q8, Q10 |
+| Y27 | `valor` aceito como linha solta, sem `- ` | V1 |
+| Y28 | padrão sem aspas aceito em `patterns`/`exclude-patterns` do bloco | V2, L2, N7 |
+| Y29 | passos rodam depois de `withoutComments` | X5, W1 |
+| Y30 | mensagem sem a linha, sem `Conserto` ou sem uma das peças do AC7 | AC7 (G2, conferência da função pura) |
 
 ## Tarefas
 
-- [ ] 1. `@po` valida a story e decide D1 a D9.
-- [ ] 2. `@dev` (TDD, AC1): registrar as contagens de antes (AC9); escrever as constantes, a tabela de fontes e os casos do AC4 a AC7 contra o código de hoje; rodar e registrar o vermelho, **sem tocar `.github/`**.
-- [ ] 3. `@dev`: implementar a regra do AC2 em `groupsOf`/`analyze` (mesmo canal `unrecognized`), a mensagem do AC7 e as regras de arquivo; conferir o arquivo real (AC3).
-- [ ] 4. `@dev`: comentário de limites (AC11); comandos do AC13; `git diff --name-only` (AC14); contagens de depois (AC9); File List e Dev Agent Record.
-- [ ] 5. `@qa`: camada A (cópia do yml, AC8), mutantes Y1 a Y29, M1 a M12 e N1 a N10 (AC10); gate em `docs/qa/gates/REL-FIX-029-*.yml`.
+- [x] 1. `@po` valida a story e decide D1 a D10 (2026-12-07, GO 8/10).
+- [ ] 2. `@dev` (TDD, AC1): registrar as contagens de antes (AC9); escrever `CAP`, a tabela de fontes e os casos do AC4 a AC7 contra o código de hoje; rodar e registrar o vermelho, **sem tocar `.github/`**.
+- [ ] 3. `@dev`: implementar os passos 1 a 3 (AC2) no mesmo canal `unrecognized`, a mensagem do AC7 e o comentário de limites (AC11); conferir o arquivo real (AC3).
+- [ ] 4. `@dev`: rodar os mutantes Y1 a Y30 na implementação; comandos do AC13; `git diff --name-only` (AC14); contagens de depois (AC9); File List e Dev Agent Record.
+- [ ] 5. `@qa`: camada A (AC8, M1 a M10, V-N12), mutantes Y1 a Y30 e N1 a N10 (AC10); ataque próprio; gate em `docs/qa/gates/REL-FIX-029-*.yml`.
 - [ ] 6. Orquestrador: PR, CI, fecho no gate da `REL-FIX-017` e no plano (AC15).
 
 ## Riscos
 
-- **RISK-B53-01, falso alarme por forma legítima.** Q2 (`[ "@playwright/test" ]` com espaço dentro dos colchetes) e N7 (item sem aspas) **passam hoje** e passam a reprovar; Q1 e Q3 (comentário no fim) já reprovam hoje, com mensagem de captura, e passam a reprovar com a de forma. Hoje o arquivo tem 0 dessas. Aceito: falha alto, a mensagem manda reescrever (comentário em linha própria, item entre aspas). É a decisão D4 e D6.
-- **RISK-B53-02, CRLF local.** O repositório força LF (`.gitattributes:2`), então checkout, CI e `git` entregam LF. Um editor que grave CR no arquivo e rode o teste **local** reprova com a regra de arquivo (hoje o CRLF passa, medido: 2/2). Conserto de um comando; D5 propõe recusar em vez de normalizar.
-- **RISK-B53-03, chave nova legítima do Dependabot.** `group-by` (documentada) e qualquer chave futura de `groups` reprovam até o teste ganhar a forma. Falha alto; conserto é acrescentar a forma e a amostra (D3). Hoje 0 usos.
-- **RISK-B53-04, o que o Dependabot lê.** O oráculo é a documentação e dois leitores de YAML (PyYAML e `yaml` 2.9.0), que **divergem** em A3, nas chaves repetidas e nas quebras exóticas. Não conferi como o Dependabot (Ruby) resolve. A regra reprova **todas** as formas dessa região, então não depende da resposta; o risco é só reprovar o que o Dependabot aceitaria, que é o lado seguro.
-- **RISK-B53-05, resíduo de nível de item.** Só `groups:` repetido foi fechado; forma de `groups:` que o teste não acha (`groups: # c`, hoje reprova em (ii)), escalar aberto antes de `groups:` (hoje reprova por acaso) e `directory`/`package-ecosystem` repetidos (hoje reprovam por acaso) ficam **sem regra própria**. Nenhuma burla viva reproduzida. Se o `@po` quiser fechar por construção, é D2 (alternativa D).
-- **RISK-B53-06, a ordem das asserções do G1.** A de `unrecognized` (`:118`) vem **antes** de (ii) a (v), de propósito (variante V-N12 da `REL-FIX-017`). Não mudar a ordem.
-- **RISK-B53-07, caixa do padrão.** `"@Playwright/*"` passa (o teste compara com caixa, `:31-32`) e não é forma de YAML; como o Dependabot compara nomes **não foi conferido** (A13 do gate). Fora desta story.
-- **RISK-B53-08, conflito de arquivo.** Nenhum com a B-51 (`REL-FIX-025`) nem com a B-52 (`REL-FIX-026`): elas mexem em `ci-workflows.test.ts`; esta, em `dependabot.test.ts`.
+- **RISK-B53-01: falso alarme por forma legítima** (grupo Q; decisões D4, D5, D6 e D10). Passam a reprovar formas que um leitor de YAML aceitaria:
+  - comentário no fim de **qualquer** linha (Q1, Q3, Q4);
+  - valor sem aspas com outro caractere (Q5: `chore(deps)`; Q6: `09:15`, que o YAML 1.1 lê como número);
+  - âncora (Q7); `directory: /web` em outro ecossistema (Q8); CRLF (Q9); `directories` (Q10); dois espaços depois dos dois-pontos (Q11); escape entre aspas (Q12);
+  - padrão sem aspas no bloco do `/web` (N7); NEL em comentário (W1).
+
+  Hoje o arquivo não tem nenhuma. Aceito: falha alto, e a mensagem diz o conserto (comentário em linha própria, valor entre aspas, escrever por extenso). Q2 do rascunho (espaço dentro dos colchetes) **deixou** de ser custo: virou K10.
+- **RISK-B53-02: CRLF local.** O repositório força LF (`.gitattributes:2`). Um editor que grave CR e rode o teste **local** reprova pelo passo 1 (hoje o CRLF passa 2/2, medido de novo pelo `@po`). O conserto é de um comando.
+- **RISK-B53-03: chave nova do Dependabot.** Fora do corpo do grupo, chave nova passa se estiver na forma simples (K13, K14). No corpo, `group-by` (documentada) e qualquer chave futura reprovam até o teste ganhar a chave (D3).
+- **RISK-B53-04: o que o Dependabot lê.** O oráculo é a documentação e três leitores (PyYAML 6.0.3, `yaml` 2.9.0, Psych 5.1.2), que divergem em várias fontes. Não foi conferido como o Dependabot resolve. A regra reprova **todas** as formas dessa região, então não depende da resposta; o risco é só reprovar o que o Dependabot aceitaria, que é o lado seguro.
+- **RISK-B53-05: acoplamento do arquivo inteiro.** Qualquer edição do `dependabot.yml` passa por este teste. É o preço de fechar o recorte (D2). O que reduz o custo: a regra é genérica (forma de linha e recuo), não uma lista de chaves do Dependabot.
+- **RISK-B53-06: a ordem das asserções do G1.** A de recusadas (`:118`) vem **depois** de (i) e **antes** de (ii) a (v), de propósito (V-N12 da `REL-FIX-017`). Não mudar. Uma forma que derrube (i) primeiro (por exemplo, `updates :` sem nenhum `updates:`) reprova com a mensagem de (i), mais pobre, mas fechada.
+- **RISK-B53-07: caixa do padrão.** `"@Playwright/*"` passa, porque o teste compara com caixa (`:31-32`), e isso não é forma de YAML. Como o Dependabot compara nomes não foi conferido (A13 do gate da `REL-FIX-017`). Fora desta story: linha **B-74** proposta.
+- **RISK-B53-08: conflito de arquivo.** Nenhum com a B-51 nem com a B-52 (as duas mexem em `ci-workflows.test.ts`; esta, em `dependabot.test.ts`).
+- **RISK-B53-09: estimativa.** 0,5 d é palpite (D9). O trabalho é transcrever a tabela, que já está escrita, e implementar uma função com o protótipo como referência. Se passar de 0,75 d, o `@dev` registra.
 
 ## Fora de escopo
 
 - Mudar `.github/dependabot.yml`, qualquer workflow, `.github/rulesets/main.json` ou permissões.
 - Ler YAML de verdade (alternativa C): exigiria mudar a regra 3 e o teste de importação.
-- Forma única do item inteiro (alternativa D) e dos outros dois blocos npm: D2.
-- A regra de captura (`update-types`, `applies-to`, caixa do nome do pacote).
+- A regra de captura (`update-types`, `applies-to`, caixa do nome do pacote: B-74).
+- O significado das chaves fora do corpo do grupo do `/web`. Só a forma é conferida, e um item de outro diretório que alcance `/web` (workspaces do npm na raiz) não é lido (AC11).
 - O resíduo da B-13 (PR individual do `@playwright/test` na próxima atualização real do Dependabot): segue na linha B-13.
 - Reabrir a regra do nome do grupo (B-35) ou o `GROUP_NAME` (`:59`).
 - Qualquer outro arquivo de guardrail; ajuda compartilhada entre guardrails (cada um é autônomo, regra 3).
 
 ## Não conferido
 
-- **O que o Dependabot aceita ou recusa** em `dependabot.yml`: a documentação oficial (`https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference`, lida em 2026-12-07) lista as chaves de `groups` (`applies-to`, `dependency-type`, `exclude-patterns`, `group-by`, `patterns`, `update-types`), diz que `*` é curinga, que um padrão de exclusão vence o de inclusão, que a dependência entra no **primeiro** grupo que casa, e que o nome do grupo "must start and end with a letter" e aceita letras, `|`, `_` e `-`. **Não diz nada** sobre âncora, alias, chave de merge, chave repetida, quebras de linha fora do `\n`, escapes em aspas duplas, comentário no fim da linha nem o que acontece com `exclude-patterns` escrito como texto (F7, F8). Não afirmo nada disso sem fonte.
-- **Como o Dependabot compara nomes** (caixa) e se `dependency-type` aceita aspas ou maiúsculas.
-- **A ordem de grupos:** o teste trata qualquer grupo que capture como problema, independentemente de ordem.
-- **A execução real do Dependabot** (resíduo B-13, linha do plano).
-- **Que A3 e as burlas de chave repetida valham para o leitor do Dependabot:** são YAML válido só para o PyYAML (YAML 1.1); o `yaml` 2.9.0 (YAML 1.2) as recusa.
-- **`npm test` completo, `lint` e `typecheck`** (o `@sm` não implementa; nenhum código foi alterado).
-- **O protótipo** (`sm-b53/proto.mjs`) é medição do `@sm`, não a implementação: a forma exata das regex é do `@dev`.
+- **O que o Dependabot aceita ou recusa** em `dependabot.yml`. A documentação oficial (`https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference`, lida pelo `@sm` e de novo pelo `@po` em 2026-12-07) diz:
+  - as chaves de `groups` são `applies-to`, `dependency-type`, `exclude-patterns`, `group-by`, `patterns` e `update-types`; `*` é curinga; a exclusão vence; a dependência entra no primeiro grupo que casa;
+  - o nome do grupo "must start and end with a letter";
+  - para mais de um bloco do mesmo ecossistema e ramo, "you must ensure that all values are unique and there is no overlap in directories defined";
+  - o valor de `package-ecosystem` para npm, pnpm e yarn é `npm`, e existe um ecossistema `bun`.
+
+  **Não diz nada** sobre âncora, alias, merge, chave repetida, documento múltiplo, quebra fora do `\n`, escape, comentário no fim da linha, escalar de várias linhas, `exclude-patterns` como texto (F7, F8), padrão `null` (V2), nem sobre o que acontece quando dois blocos se sobrepõem. Nada disso é afirmado aqui.
+- **Como o Dependabot compara nomes** (caixa; B-74) e se `dependency-type` aceita aspas ou maiúsculas.
+- **Qual leitor de YAML o Dependabot usa.** O Psych (Ruby) é só o terceiro leitor dos scripts do `@po`.
+- **Se o Dependabot normaliza `directory`** (`/web/`, `web`) ou aceita `NPM`: fechado por precaução (grupo P).
+- **A execução real do Dependabot** (resíduo B-13).
+- **`npm test` completo, `lint` e `typecheck`.** Nenhum código foi alterado. O `@po` rodou só `dependabot.test.ts` e `guardrails-sem-import.test.ts` (5/5) numa cópia.
+- **O protótipo** (`/tmp/claude-0/s/414586641564/scratchpad/po-b53/bin/regra.mjs`) é medição do `@po`, não a implementação: a forma exata das regex é do `@dev`.
 
 ## Invariantes respeitados
 
@@ -317,7 +408,7 @@ Y1 a Y26 foram **executados** no protótipo (todos mortos pelas fontes indicadas
 | `docs/qa/gates/REL-FIX-029-*.yml` | criar | `@qa` |
 | `.github/dependabot.yml`, `web/src/**`, `supabase/**`, `docs/plano-conclusao-2026-12.md`, `docs/STATUS.md`, `.aiox-core/**` | **não tocar** | todos |
 
-## Decisões abertas para o `@po` (propostas do `@sm`)
+## Decisões abertas para o `@po` (propostas do `@sm`; decididas em "Decisões do `@po`")
 
 - **D1 — Abordagem.** *Proposta:* **A** (forma única do corpo, falha fechada, só `node:*`). Alternativas B (enumerar), C (leitor de YAML, proibido pela regra 3) e D (item inteiro) com prós e contras em "Alternativas". *Motivo:* B reabre a lacuna que originou a B-35 e esta story; C exige afrouxar o teste de importação.
 - **D2 — Escopo.** *Proposta:* **só as linhas de `groups:` do bloco npm de `/web`** (o que o teste lê), mais `groups:` repetido (D7). Os outros dois blocos npm e o nível do item ficam fora; resíduo declarado (RISK-B53-05). *Alternativa:* D (item inteiro) ou aplicar a todos os blocos npm. *Motivo:* nenhuma burla de nível de item foi reproduzida além de `groups:` repetido; D acopla qualquer edição do arquivo a este teste.
@@ -329,17 +420,161 @@ Y1 a Y26 foram **executados** no protótipo (todos mortos pelas fontes indicadas
 - **D8 — Canal da recusa.** *Proposta:* **reaproveitar** `unrecognized` e `unrecognizedShapeMessage` (um canal, uma mensagem, o G1 não muda). *Alternativa:* campo novo `bodyProblems` com mensagem própria. *Motivo:* o G1 e o G2 já cobrem o canal; um segundo campo duplica asserções e a ordem V-N12.
 - **D9 — Estimativa e M9.** *Proposta:* manter **0,25 d** do plano (palpite, não medido) e aceitar que M9 passe a morrer na asserção de `unrecognized` em vez de (v) (AC10). *Alternativa:* subir para 0,3 d se o `@po` quiser o conjunto Q e K completos como casos separados no G2. *Motivo:* a regra é uma função de texto e uma tabela já escrita.
 
+## Validação do `@po`
+
+Pax (`@po`), 2026-12-07, na cabeça `3dbd560` do worktree `local/b53`. Evidências fora do repositório, em `/tmp/claude-0/s/414586641564/scratchpad/po-b53/`:
+
+- `tree/` e `tree2/`: cópias por `git archive HEAD`; a `tree2` tem o protótipo ligado ao `analyze`. O `dependabot.yml` da cópia foi conferido igual a `git show HEAD:…` no fim, e a árvore do worktree não foi tocada fora deste arquivo.
+- `bin/`: `oracle.py`, `oracle.mjs`, `oracle.rb` (os três leitores), `harness.py`, `regra.mjs` (protótipo), `fontes_po.mjs` (tabela), `roda_fontes.mjs`, `integra.mjs`, `mutantes.mjs`, `mut_m.py`, `mut_n.py`, `casos_a.py`, `casos_b.py`, `casos_c.py`, `casos_fontes.py`, `sm_proto_check.mjs`.
+- Saídas: `*-saida.txt`, `saida_*.json`, `levantamento.txt`, `h8-leitura.txt`, `docs/ref.txt` (a página de opções do Dependabot, baixada de `docs.github.com`).
+
+Node 22.23.5, PyYAML 6.0.3, `yaml` 2.9.0, Ruby 3.3.6 com Psych 5.1.2.
+
+### Checklist de 10 pontos (`validate-next-story`)
+
+| # | Ponto | Nota | Comentário |
+|---|---|---|---|
+| 1 | Título claro | 1 | Diz o quê, onde e a origem; ajustado ao escopo decidido. |
+| 2 | Descrição completa | 1 | Problema em linguagem simples e no código, com linhas conferidas. |
+| 3 | ACs testáveis | 0,5 | Testáveis e com texto exato, mas o desenho (AC2) deixava 21 burlas fora do recorte, e o AC10 dizia que N1 a N10 continuavam mortas, o que é falso com qualquer regra que recuse a linha de 6 espaços (N1 e N2 ficam equivalentes). Corrigido. |
+| 4 | Escopo (dentro e fora) | 0,5 | O recorte "só `groups:` do `/web`" era menor que a superfície que o teste lê (D2). Corrigido. |
+| 5 | Dependências | 1 | B-35 mesclada; sem conflito de arquivo com B-51 e B-52. |
+| 6 | Estimativa | 0,5 | 0,25 d do plano não cabe no escopo decidido; agora 0,5 d, palpite (D9). |
+| 7 | Valor | 1 | Fecha A1 a A4, as 18 do rascunho e as 21 novas; low, sem custo no arquivo de hoje. |
+| 8 | Riscos | 0,5 | Bem levantados, mas o RISK-B53-05 e a frase "Só `groups:` repetido é burla viva" eram falsos (H3, S1, I1 a I6, U1 passam 2/2). Corrigido. |
+| 9 | Critério de pronto | 1 | AC8 a AC15, contagens antes e depois, mutantes. |
+| 10 | Alinhamento com o plano | 1 | As seis divergências do `@sm` conferem; texto proposto abaixo. |
+| | **Total** | **8/10** | **GO** |
+
+Itens do `validate-next-story` que não entram na nota: executor (`@dev`) e quem faz o gate (`@qa`) são diferentes; não há tela; segurança: sem PII, sem credencial, só teste; CodeRabbit não se aplica a esta etapa; anti-alucinação: o que não foi conferido está em "Não conferido".
+
+### Conferido por execução (afirmações centrais do `@sm`)
+
+- **Linha de base:** `dependabot.test.ts` 2/2 e `guardrails-sem-import.test.ts` 3/3 na cópia; 18 arquivos `*.test.ts` em `guardrails/`; 2 chamadas `test(` no começo de linha; 8 ocorrências de `assert.`; `ALLOWED_RUNTIME_MODULE` em `guardrails-sem-import.test.ts:14`; `yaml` em `web/package.json:63`.
+- **A1 a A4 passam 2/2 hoje** na cópia do yml, e o PyYAML e o Psych leem captura (o `yaml` 2.9.0 recusa A3). As 18 do rascunho também (F1 a F8, R1 a R3, X1 a X4, G1, Z1, Z2): todas 2/2, captura no PyYAML e no Psych (`fontes_copia-saida.txt`).
+- **Levantamento:** 60 linhas, 0 CR, 0 tabulação, 0 espaço no fim; o único caractere fora do ASCII é o `ó` da linha 32; `groups:` em 21, 43 e 56; as 13 linhas de `:22-34` nas 7 formas da tabela, com os mesmos números de linha (`levantamento.txt`); `git ls-files --eol` dá `i/lf w/lf attr/text eol=lf`.
+- **Protótipo do `@sm`:** 0 recusas no arquivo real; aceita as 12 amostras válidas do G2; as 51 fontes como o rótulo diz (`sm_proto_check-saida.txt`).
+- **No formato do G2, as 51 fontes dão `unrecognized == []` hoje** (`fontes_sm-saida.txt`).
+
+### Ataque ao desenho (alternativa A), antes de aprovar
+
+"Burla" é uma fonte em que o teste de hoje passa 2/2 **e** o protótipo do `@sm` não acusa nada, enquanto pelo menos um leitor vê um grupo do npm de `/web` que captura (`ataque_a-saida.txt`, `ataque_b-saida.txt`, `ataque_b_proto_sm.txt`, `casos_c-saida.txt`).
+
+**Burlas reais no desenho A (todas fechadas pela regra decidida; viraram fontes do grupo B):**
+
+1. **`groups` repetido em outra grafia, depois do bloco real** (H1 a H7): fluxo, espaço antes dos dois-pontos, aspas duplas ou simples, escape `\x6f` ou `\u006f`, `? groups`, `groups: # c`, `groups: &g`, `groups: !!map`. O PyYAML e o Psych leem o último (captura); o `yaml` 2.9.0 recusa a chave repetida. Com `<<: {groups: …}` (H7), só o Psych sobrepõe.
+2. **`updates` repetido** (U1 a U4): no fim do arquivo, em bloco ou em fluxo; o PyYAML e o Psych leem o último. Com `---`, o Psych lê o **primeiro** documento (U3; o PyYAML e o `yaml` recusam documento múltiplo); com `<<: {updates: …}` no topo, só o Psych.
+3. **Segundo item npm para `/web` que o teste não reconhece** (I1 a I6): `directories:`, `"/w\x65b"`, item em fluxo, chaves a 6 espaços, `"directory":`, `directory` repetido. Os três leitores veem dois itens para `/web`, um que captura. O `directory: /web` simples num segundo item já reprova hoje em (i).
+4. **Escalar aberto fora de `groups:`** (S1): aspas simples abertas no `timezone` do `/web`, fechadas numa linha `      x'` do item seguinte. O PyYAML e o Psych leem como `groups` do `/web` o grupo `aiox-minor-patch`, que captura. A variante T1b (aspas abertas no item `github-actions`, o `/web` real engolido, o resto vira item npm `/web`) também passa, e mostra que nem a alternativa D (forma única do item `/web`) fecha a classe.
+5. **`multi-ecosystem-group` com aspas ou com espaço antes dos dois-pontos** (H8, H8b): os três leitores veem a chave no item `/web`; a asserção (iii) não.
+6. **Continuação de escalar simples** (C1): `dependency-type: production` e, na linha de baixo, mais recuado, `development`; os três leitores leem `production development` e o grupo captura. O desenho A fecha (item de 10 espaços sem lista aberta); a fonte entra para prender o passo 3.
+
+**Posições conferidas que não são burla (o teste reprova, ou nenhum leitor vê captura):**
+
+- `groups:` repetido **antes** do real (G14) reprova hoje.
+- `groups:` com recuo 3 ou 5 (G15, G16): YAML inválido nos três.
+- `groups: *g` com âncora em outro item (G13): erro nos três.
+- `version` repetido (T21): sem efeito.
+- `%YAML` (T23) e `...` seguido de outro documento (T22): o Psych lê o primeiro (o real).
+- Nome de grupo `|dev` ou `|` (T9a, T9d): YAML inválido nos três.
+- Nome `-dev` ou `.` (T9b, T9c): o teste lê e reprova por captura.
+- `multi-ecosystem-group` sem aspas (T24): reprova em (iii).
+- Ecossistema `bun` ou `docker` no `/web` (T15, T11): o oráculo só conhece npm; fechado pelo `/web` único (Q8).
+
+**Falsos positivos plausíveis (o que a regra decidida diz; `ataque_b-saida.txt`):**
+
+| Forma | Fonte | Na regra decidida |
+|---|---|---|
+| comentário no fim da linha | P1 | reprova (Q4) |
+| `prefix: chore(deps)` sem aspas | P2 | reprova (Q5) |
+| `prefix: "chore(deps)"` | P3 | passa |
+| `labels`, e `ignore` com `update-types: ["version-update:semver-major"]` | P4 | passa (K13) |
+| `url: https://…` sem aspas | P5 | reprova (o `:` não entra no valor sem aspas) |
+| `time: 09:15` | P6 | reprova (Q6) |
+| CRLF | P7 | reprova (Q9) |
+| âncora | P8 | reprova (Q7) |
+| `directories` | P9 | reprova (Q10) |
+| `group-by` no corpo | P10 | reprova (N4) |
+| dois espaços depois dos dois-pontos | P11 | reprova (Q11) |
+| `cooldown` e `versioning-strategy` | P12 | passa |
+| cron entre aspas | P13 | passa (K14) |
+| nome de grupo com espaço | P14 | já reprovava pela B-35 |
+
+Todos falham alto, com a linha e o conserto na mensagem (AC7).
+
+**Regra decidida contra o material:**
+
+- 0 recusas no arquivo real;
+- 90/90 fontes como a tabela;
+- 29/29 mutantes mortos;
+- G1 e G2 de hoje 2/2 com o protótipo integrado;
+- M1 a M10 e V-N12 mortos, e só M9 muda de lugar;
+- N3 a N10 mortos; N1 e N2 equivalentes.
+
+### Divergências achadas (corrigidas na story)
+
+1. O desenho A deixava 21 burlas fora do recorte (acima). Desenho, AC2, AC4 a AC8, tabela e mutantes refeitos.
+2. "Só `groups:` repetido (G1) é burla viva" e "`"groups":` dá YAML inválido e não foi reproduzida" (rascunho, "Fora do corpo") estão errados: H3 passa 2/2, e o PyYAML e o Psych leem captura. Corrigido na nota da tabela e no RISK-B53-05.
+3. O AC10 do rascunho dizia que N1 a N10 continuam mortas com a exceção de M9. Com o desenho A **e** com o decidido, N1 e N2 ficam vivas por equivalência (medido: `mut_n-saida.txt`, cópia `tree2`). Corrigido no AC10.
+4. Mudaram de grupo, com a linha esperada:
+   - Q2 virou controle K10;
+   - N6 e N8 viraram controles K11 e K12 (a regra decidida não enumera valores);
+   - N7 continua custo, porque o padrão do bloco do `/web` vai entre aspas (D6);
+   - N5 passa a acusar só a linha `update-types:` repetida (sem cascata).
+5. A tabela do rascunho chamava fontes de N1 a N10, os mesmos nomes das mutações N1 a N10 da `REL-FIX-017`. Os nomes ficaram (o `@dev` já os conhece); o AC10 diz "mutações N1 a N10" e a tabela, "fontes".
+
+## Decisões do `@po`
+
+- **D1 — Abordagem: E (forma simples do arquivo inteiro mais o bloco `groups:` do `/web`), não A.** *Motivo:* A deixa 21 burlas medidas fora do recorte. A regra decidida fecha todas com três passos genéricos (caracteres, forma da linha e recuo, chave repetida), sem lista de chaves do Dependabot fora do corpo do grupo. É a regra mais simples sem burla conhecida.
+- **D2 — Escopo: o arquivo inteiro** (passos 1 e 3), mais o bloco `groups:` do npm de `/web` (passo 2). Os outros dois blocos npm são conferidos só na forma, não no significado. *Motivo:* o escalar aberto em qualquer linha (S1, T1b), o `updates` repetido (U1 a U4) e o segundo item (I1 a I6) estão fora de qualquer recorte menor. A alternativa D não basta (T1b).
+- **D3 — Chaves do corpo do grupo do `/web`: as cinco** (`dependency-type`, `applies-to`, `patterns`, `exclude-patterns`, `update-types`); `group-by` reprova até haver uso (N4, O1). Fora do corpo, qualquer chave em minúsculas na forma simples. *Motivo:* no corpo, chave não lida pela regra de captura é superfície sem prova; fora dele, o passo 3 já garante a leitura, e uma lista fecharia o arquivo a cada opção nova do Dependabot.
+- **D4 — Comentário só de linha inteira, no arquivo todo.** No fim da linha, reprova (A1, A2, Z1, Z2, H6; custo Q1, Q3, Q4). *Motivo:* forma única. O comentário no fim é exatamente onde o teste lê errado (A1). Aceitar só fora do corpo manteria `directory: /web # x` fora do reconhecimento do teste.
+- **D5 — Caracteres: recusar, não normalizar.** CR (inclusive CRLF), tabulação, controles, NEL, LS, PS e espaços fora do ASCII, no arquivo todo (X1 a X6, W1, Q9). *Motivo:* o repositório força LF (`.gitattributes:2`); aceitar CRLF é aceitar uma forma que ninguém usa e que hoje passa sem querer.
+- **D6 — Valores.**
+  - Sem aspas, só `[A-Za-z0-9_./-]`.
+  - Entre aspas duplas, sem barra invertida; entre aspas simples, sem aspas simples dentro.
+  - Lista em fluxo só numa linha.
+  - No bloco do `/web`, todo padrão de `patterns` e `exclude-patterns` entre aspas, sem vírgula em fluxo.
+  - **Nenhuma** lista de valores para `dependency-type` e `update-types`: a regra de captura já é conservadora (K11, K12).
+
+  *Motivo:* valor de uma linha, sem escape e sem tipo ambíguo do YAML é o que o teste lê igual aos leitores. Padrão sem aspas pode ser `null` ou número (V2), e o teste o leria como texto. Espaço dentro dos colchetes passa (K10): o teste apara, então não há por que reprovar.
+- **D7 — `groups:` repetido: incluído, e generalizado** para toda chave repetida no mesmo mapa (`version`, `updates`, `groups`, `directory`, chaves do corpo, nomes de grupo). *Motivo:* é a mesma lição (o PyYAML e o Psych ficam com a última), e a regra genérica custa menos que uma regra por chave.
+- **D8 — Canal: `unrecognized` e `unrecognizedShapeMessage`**, sem campo novo e sem mudar a ordem do G1. A regra do nome (B-35) fica: N1 e N2 viram mutantes **equivalentes**, porque a linha continua recusada pelos passos 2 e 3; o `@qa` registra, como fez com N11. *Motivo:* um canal, uma mensagem; tirar a regra do nome seria reabrir a B-35 sem ganho.
+- **D9 — Estimativa: 0,5 d** (palpite, não medido). **M9 passa a morrer na asserção de recusadas, antes de (v): aceitável.** *Motivo:* (v) continua no lugar, como segunda barreira, e nenhum teste é afrouxado; o que M9 testa (item sem aspas) continua reprovado, só que por um motivo mais cedo, com mensagem melhor. A tabela e o protótipo já estão escritos; o trabalho do `@dev` é transcrever e implementar.
+- **D10 (nova) — Um só item com `directory: /web`** (qualquer ecossistema); `directory` na forma `/pasta/sub`; `directories` reprova. *Motivo:* é o que faz o "item `/web`" que o teste lê ser o único que um leitor vê (I1 a I8). A documentação pede que blocos não se sobreponham em diretório, e o que o Dependabot faz quando se sobrepõem, ou com `/web/`, não foi conferido. Custo: Q8, Q10 (hoje 0).
+
+### O que o `@po` não conferiu
+
+- O Dependabot em si (qual leitor, o que aceita, como normaliza diretório e caixa); as três leituras são de PyYAML, `yaml` 2.9.0 e Psych.
+- `npm run lint`, `typecheck` e `test` (nenhum código mudou); rodei só `dependabot.test.ts` e `guardrails-sem-import.test.ts` numa cópia, e o arquivo de teste com o protótipo ligado, também numa cópia.
+- Os mutantes na implementação (não existe ainda) e Y30 (depende da mensagem do `@dev`).
+- M11 e M12 da `REL-FIX-010` (mutações no detector de captura, que a regra nova não toca), não reexecutadas.
+
+## Pendências registradas
+
+- **B-74 (linha nova proposta, abaixo):** a caixa do padrão (A13 do gate da `REL-FIX-017`, RISK-B53-07). `patterns: ["@Playwright/*"]` passa no teste e, se o Dependabot comparar sem caixa, capturaria. Não é forma de YAML; mexe na regra de captura, que esta story não toca.
+- Nenhuma outra. Os limites que sobram (o que o Dependabot faz com cada forma; item de outro diretório que alcance `/web`) ficam declarados no comentário (AC11) e não abrem burla conhecida: hoje a raiz não declara workspaces (`package.json:1-16`).
+
+## Perguntas para o dono
+
+Nenhuma. A decisão é técnica e não muda nada no site: o teste passa a exigir que o arquivo de configuração do robô de atualizações use só a forma mais simples de escrita, e explica como corrigir quando não usar.
+
 ## Texto proposto para o plano
 
-Para o orquestrador aplicar em `docs/plano-conclusao-2026-12.md` (Sprint B, linha 113). Esta story não edita o plano.
+Para o orquestrador aplicar em `docs/plano-conclusao-2026-12.md` (Sprint B, linha da B-53; e linha nova B-74 logo depois da última linha da Sprint B em uso). Esta story não edita o plano.
 
-**Ajuste imediato da linha B-53** (a frase "O número B-50 está reservado para a linha que entra com o PR da B-23" é antiga: `B-50` hoje é a linha da planilha pública, `:110`; e A3 só é YAML válido para o PyYAML):
+**Linha B-53 (texto atual → texto corrigido):**
 
-| B-53 | Guardrail do `dependabot.yml`, corpo do grupo (`web/tests/unit/guardrails/dependabot.test.ts`), achado TEST-RF17-01 (low) do gate da `REL-FIX-017`: formas de YAML válido no **corpo** do grupo (linhas de 8 e 10 espaços) passam 2/2 com um grupo que captura `@playwright/test`: comentário no fim da linha de `patterns` (`patterns: ["*"] # todos`, A1), comentário no fim de um item (`- "*" # todos`, A2), corpo do grupo em fluxo de várias linhas (A4) e escalar entre aspas em várias linhas (A3, esta só para o PyYAML; o `yaml` 2.9.0 recusa). **Por execução, em `5d72932`: mais 18 formas do mesmo tipo passam** (patterns em fluxo de 2 linhas, curinga com escape `\x2a`, exclusão só dentro de escalar, `exclude-patterns: \|`, chave repetida, `groups:` repetido, chave repetida separada por CR/NEL/LS/PS, linha em branco e comentário de coluna 0 antes do grupo ruim). Hoje o arquivo real não tem nenhuma. **Story `REL-FIX-029` (Draft):** forma única do corpo do grupo (6 formas fechadas, mais "sem CR nem espaço exótico" e `groups:` uma vez só), falha fechada com a linha e o conserto | `@sm` `@po` `@dev` `@qa` | B-35 | 0,25 d | A1 a A4 morrem no G1 com mensagem que diz a linha e o conserto e entram como amostras do G2, com as outras 18; M1 a M12 e N1 a N10 continuam mortas (M9 pode morrer na asserção nova); o `dependabot.yml` atual continua 2/2 sem edição; lint, typecheck e test verdes |
+- "quatro formas de YAML válido no **corpo** do grupo" → "quatro formas de YAML no **corpo** do grupo (A1, A2 e A4 válidas para o PyYAML 6.0.3, o `yaml` 2.9.0 e o Psych 5.1.2; A3 só para o PyYAML e o Psych)".
+- A frase "O número B-50 está reservado para a linha que entra com o PR da B-23" **sai** (desatualizada: a B-50 já é outra linha).
+- Depois de "não é regressão).", acrescentar: "Por execução, na `REL-FIX-029` (`5d72932`): mais 18 formas do mesmo tipo no corpo (`@sm`) e mais 21 fora do corpo (`@po`): `groups` ou `updates` repetidos em outra grafia, segundo item npm para `/web` que o teste não reconhece, escalar aberto fora de `groups:`, `multi-ecosystem-group` com aspas, continuação de escalar; todas passam 2/2 e ao menos um leitor de YAML vê o grupo capturando."
+- "Recusar, no corpo do grupo, a forma não reconhecida, como a B-35 fez para o nome." → "Recusar a forma não reconhecida no **arquivo inteiro** (só o YAML mais simples: uma chave por linha, valor de uma linha, recuo que só aumenta depois de `chave:`, sem chave repetida, sem caractere invisível; um só `directory: /web`) e, no bloco `groups:` do `/web`, as formas fechadas do corpo, como a B-35 fez para o nome (story `REL-FIX-029`, Ready, GO 8/10)."
+- Coluna "Est.": "0,25 d" → "0,5 d".
+- Critério: "A1 a A4 morrem no G1 com mensagem que diz a linha e o conserto e entram como amostras do G2; M1 a M12 e N1 a N10 continuam mortas" → "A1 a A4 e as outras 39 burlas da `REL-FIX-029` morrem no G1 com mensagem que diz a linha e o conserto e entram como amostras do G2; M1 a M12 e N3 a N10 continuam mortas no mesmo lugar, M9 morre na recusa (antes de (v)), N1 e N2 viram equivalentes (a linha continua recusada)"; o resto do critério fica.
 
-**Versão "Concluída"** (o orquestrador troca os campos entre colchetes pelos reais): `| B-53 | **Concluída em [data]** (story REL-FIX-029 Done, GO [nota]; mesclada pelo PR #[n], [sha]; CI do PR, run [id] (pull_request, cabeça [sha], tentativa 1): [n] jobs success e [n] skipped; "Quality Gates" com o piso de cobertura "OK"; gate do @qa [PASS]). Guardrail do dependabot.yml (dependabot.test.ts, groupsOf), achado TEST-RF17-01: o corpo do grupo passa a aceitar só 6 formas fechadas ...; as 22 burlas do grupo B morrem no G1 com a linha e o conserto e entram como amostras do G2; M1 a M12 e N1 a N10 mortas; dependabot.yml sem diff, 2/2. Sem efeito em produção. | @dev, @qa | REL-FIX-017 mesclada | 0,25 d | ... |`
+**Linha nova B-74** (6 colunas):
 
-**Linha nova proposta, só se o `@po` decidir D2 = "não agora"** (número a atribuir pelo orquestrador, depois da B-70): `| B-xx | Guardrail do dependabot.yml, nível do item npm de /web (alternativa D da REL-FIX-029): forma única de toda linha do item (schedule, open-pull-requests-limit, directory, groups), para fechar por construção o escalar aberto antes de groups: e a chave groups escrita de outra forma. Nenhuma burla viva reproduzida além de groups: repetido (que a REL-FIX-029 fecha); abrir só se o @po quiser o fechamento por construção | @sm @po @dev @qa | REL-FIX-029 | 0,25 d | toda linha do item npm de /web é uma forma fechada; o arquivo atual passa sem edição |`
+| B-74 | Guardrail do `dependabot.yml`, caixa do padrão (A13 do gate da `REL-FIX-017`, RISK-B53-07 da `REL-FIX-029`): `patterns: ["@Playwright/*"]` num grupo de desenvolvimento passa no `dependabot.test.ts`, porque o teste compara o padrão com o nome do pacote com caixa (`globMatches`), e não foi conferido se o Dependabot compara sem caixa (os nomes do npm são minúsculos, mas o casamento do padrão pode não ser). Hoje o arquivo não tem padrão com maiúscula. Conserto: conferir na documentação ou no código do Dependabot; se não houver fonte, o teste passa a considerar captura o padrão que casa sem caixa (a exclusão continua exigindo o nome exato), com amostras no G2. Só o arquivo de teste muda. Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-53 | 0,1 d | o padrão com maiúscula que casa `@playwright/test` sem caixa reprova no G1 com a linha e o conserto, ou a story registra a fonte que prova que o Dependabot compara com caixa; o `dependabot.yml` atual continua 2/2; lint, typecheck e test verdes |
 
 ## Registro do `@sm`
 
@@ -356,3 +591,4 @@ Para o orquestrador aplicar em `docs/plano-conclusao-2026-12.md` (Sprint B, linh
 | Data | Versão | Descrição | Autor |
 |---|---|---|---|
 | 2026-12-07 | 0.1 | Rascunho a partir do item B-53 e do achado TEST-RF17-01, com 51 fontes executadas em cópia da árvore (A1 a A4 passam 2/2 hoje, e mais 18 formas do mesmo tipo), levantamento do arquivo real (13 linhas, 7 formas), protótipo da forma única (0 recusas no arquivo real e nas 12 amostras válidas do G2; 51/51 como rotulado; 27 mutantes executados (Y1 a Y26 e Y1b), todos mortos), alternativas A a D e decisões D1 a D9 para o `@po` | River (`@sm`) |
+| 2026-12-07 | 0.2 | Validated GO (8/10) — Status: Draft → Ready. O `@po` atacou o desenho A e achou 21 burlas fora do recorte (`groups` e `updates` repetidos em outra grafia, segundo item para `/web`, escalar aberto fora de `groups:`, `multi-ecosystem-group` com aspas, continuação de escalar), todas 2/2 hoje e lidas como captura por ao menos um leitor (PyYAML, `yaml` 2.9.0, Psych). Desenho decidido: forma simples do arquivo inteiro mais o bloco `groups:` do `/web` (D1, D2, D10); tabela refeita com 90 fontes, medidas; ACs, mutantes (Y1 a Y30; 29 executados no protótipo, todos mortos), riscos e tarefas reescritos; AC10 corrigido (M9 muda de lugar, N1 e N2 equivalentes); estimativa 0,5 d; linha B-74 proposta | Pax (`@po`) |

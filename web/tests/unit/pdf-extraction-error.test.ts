@@ -101,6 +101,10 @@ test('REL-FIX-023 AC3: cancelamento é só DOMException com nome AbortError (D3)
     ['Error comum com nome AbortError', Object.assign(new Error('SENTINELA_INTERNA_pdf'), { name: 'AbortError' })],
     ['AbortException do pdf.js', abortException],
     ['DOMException de outro tipo', new DOMException('SENTINELA_INTERNA_pdf', 'NotReadableError')],
+    // Mutação própria do @dev: só o nome AbortError conta, não "qualquer DOMException menos X".
+    ['DOMException TimeoutError', new DOMException('SENTINELA_INTERNA_pdf', 'TimeoutError')],
+    ['DOMException NetworkError', new DOMException('SENTINELA_INTERNA_pdf', 'NetworkError')],
+    ['DOMException sem nome', new DOMException('SENTINELA_INTERNA_pdf')],
   ]
   for (const [label, reason] of notCancellation) assertUnknown(label, reason)
 })

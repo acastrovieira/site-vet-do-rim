@@ -99,6 +99,8 @@ test('REL-FIX-023 AC7 (D4): error vazio, só espaços ou não string usa a reser
     }
   }
   assert.equal(localSaveResponseMessage({ ok: false, error: 'Laudo não encontrado' }), 'Laudo não encontrado')
+  // Um único caractere visível já é texto com conteúdo (D4).
+  assert.equal(localSaveResponseMessage({ ok: false, error: 'x' }), 'x')
   // Texto com conteúdo é devolvido como veio, sem aparar.
   assert.equal(localSaveResponseMessage({ ok: false, error: '  Laudo não encontrado\n' }), '  Laudo não encontrado\n')
   const shown = localSaveFailureMessage(new LocalSaveResponseError(localSaveResponseMessage({ ok: false, error: '' })))

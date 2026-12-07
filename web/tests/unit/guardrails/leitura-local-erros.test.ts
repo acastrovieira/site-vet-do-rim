@@ -471,7 +471,12 @@ test('REL-FIX-023 AC10: o módulo de erros do PDF não é de cliente e não impo
   assert.doesNotMatch(source, /^\s*['"]use client['"]/)
   assert.deepEqual(sf.statements.filter(ts.isImportDeclaration).map(flat), [])
   // Nem import dinâmico (pdfjs-dist, tesseract.js): o módulo carrega em node:test.
-  assert.deepEqual(descendants(sf).filter((node) => ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword).map(flat), [])
+  const nodes = descendants(sf)
+  assert.deepEqual(nodes.filter((node) => ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword).map(flat), [])
+  // Sem log nem rede, conferido aqui também (não só pela lista de ui-e-textos.test.ts, M24).
+  const forbidden = nodes.filter((node) => ts.isIdentifier(node)
+    && ['console', 'fetch', 'XMLHttpRequest', 'sendBeacon', 'WebSocket'].includes(node.text))
+  assert.deepEqual(forbidden.map((node) => node.parent.getText()), [])
 })
 
 // ---------------------------------------------------------------------------

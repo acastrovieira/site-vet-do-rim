@@ -806,3 +806,17 @@ post_merge:
     PR #88 mesclado no sha conferido (a371150). Os hashes citados neste gate são os de antes do rebase; o
     conteúdo é o mesmo (gate local refeito depois do rebase: 1492/1492). O campo status das condições acima
     fica como o @qa escreveu; este bloco é o registro do cumprimento.
+
+closure_rel_fix_030: |-
+  a REL-FIX-030 (item B-70, PR #98, merge 377fb51, CI do PR run 47937677178) fechou os três achados low que este gate deixou abertos. Gate: docs/qa/gates/REL-FIX-030-guardrail-ac22-fecha-escape-na-chave-uses-continuacao-e-falso-positivo.yml, PASS na iteração 1. - TEST-RF25-04 (falso positivo de ação com uses no nome): fechado. A palavra é contada fora do valor da forma
+    (prefixo + sufixo, === 1 mantido). N01 a N03, U1 e U2 passam; G1 a G5, E9, E9b, R1, R2 e N17 seguem
+    reprovando. USES_FIX ganhou "o nome da ação não conta para a palavra uses", depois do texto de antes, sem mudar
+    letra.
+  - TEST-RF25-05 (continuação depois de linha reconhecida): fechado. A linha seguinte não vazia tem de ser chave ou
+    item; a acusada é a da continuação. Q23b, Q23, V-cont-dash, N11c, V-blank, CT1 e CT2 reprovam; comentário logo
+    depois de uses: e fluxo que fecha } na linha de baixo reprovam (falso positivo aceito, FP-cmt e FP-fl).
+  - TEST-RF25-06 (mutantes vivos): fechado. N16, N17 e N18 no grupo B e a frase "uma vez só" no AC6 de R1 e E9;
+    K8, I15, I06 e I16 (M17 a M20 da REL-FIX-030) morrem.
+  - O resíduo do item (viii), a chave escrita com escape (F16, E10b, N09), também fechou: reprova no detector novo
+    escapeKeyProblems, em toda linha, sem recorte de run:.
+  Resta: a chave fabricada por tag (!!binary e variantes), declarada no (viii) e proposta como B-79; INFO-RF25-02 (subpasta, .YML, ./…@<SHA>), sem mudança; a aceitação pelo GitHub Actions, não conferida; e as lacunas low do gate da REL-FIX-030 (TEST-RF30-01, TEST-RF30-02, DOC-RF30-02), propostas como B-88. Status sugerido: TEST-RF25-04, TEST-RF25-05 e TEST-RF25-06 resolved.

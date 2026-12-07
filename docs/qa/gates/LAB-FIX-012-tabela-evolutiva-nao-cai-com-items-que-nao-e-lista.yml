@@ -321,3 +321,25 @@ next_steps:
   - '@devops: push, PR e CI (COND-LF12-01).'
   - 'Orquestrador: B-37 e B-54 no plano (COND-LF12-02); depois do merge, anotação de closure_proposals.gate_LAB-FIX-005; Status → Done.'
   - '@dev (lote de testes, sem pressa): TEST-LF12-01.'
+
+post_merge:
+  data: '2026-12-07'
+  registrado_por: 'orquestrador (@devops), depois do merge'
+  pr: 77
+  merge: '33929ce'
+  ci_do_pr: >-
+    run `47723023287` (`pull_request`, cabeça `36a71e2`, tentativa 1): 12 jobs success e 1 skipped, sem repetição de teste; "Quality Gates" com 1240 testes, `src/lib/**` 94.09%, 93.31% e 94.11% contra o piso 93/92/92 e `src/app/api/**` 91.86%, 86.40% e 95.12% contra 91/84/94, "Piso de cobertura: OK."; "E2E Public" 178 passed e 4 skipped; "E2E Smoke" 3 passed em cada um dos três navegadores; nenhum artefato `playwright-*`
+  ci_do_main: >-
+    CI do `main`, run `47723807213` (`push`, `33929ce`, tentativa 1): 12 jobs success e 1 skipped, sem repetição de teste, 1240 testes, "Piso de cobertura: OK."; Vercel no commit: *Deployment has completed*.
+  COND-LF12-01: >-
+    Cumprida: CI do PR (run 47723023287) verde na primeira tentativa, 12 jobs success e 1 skipped, 1240 testes e piso de cobertura OK, sem falha nem repetição em lab-evolucao-items-nao-lista.test.ts ou api-handlers-lab.test.ts. Run do main depois do merge (47723807213) também verde na primeira tentativa.
+  COND-LF12-02: >-
+    Cumprida no mesmo PR: a B-37 foi trocada pelo texto da story, a B-54 (pergunta ao dono) entrou no plano e o
+    TEST-LF12-01 foi para a linha nova B-56.
+  TEST-LF12-01: 'Segue aberto (low, não bloqueante), na linha B-56 do plano.'
+  DOC-LF12-01: 'Atendido pelo orquestrador: o plano e o PR usam os números deste gate (1240 testes, base c8ea1b5).'
+  closure: 'Bloco closure_lab_fix_012 colado no gate da LAB-FIX-005.'
+  nota: >-
+    PR #77 mesclado no sha conferido (36a71e2). O campo status das condições acima fica como o @qa escreveu; este
+    bloco é o registro do cumprimento.
+

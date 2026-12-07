@@ -297,3 +297,12 @@ post_merge:
     PR #63 mesclado no sha conferido (6d240c8). Anotações de closures_for_origin_gates coladas nos gates da
     LAB-FIX-003 (REQ-001-UI, mantido accepted até o AC10, como sugere o @qa) e da ITER-004 (REQ-001). EVID-LF5-01
     continua aberto com o dono: a ficha real com sessão e banco não foi vista por ninguém.
+
+closure_lab_fix_012:
+  data: '2026-12-07'
+  aplicado_por: 'orquestrador (@devops), depois do merge do PR #77 (33929ce), com o texto de closure_proposals do gate da LAB-FIX-012 (escrito pelo @qa)'
+  anotacao: >-
+    B-37 (items:'x' lança na tabela, citado em ac5_control_real_on_base) fechada pela LAB-FIX-012 (PR #77, merge
+    33929ce, CI do PR run 47723023287; gate PASS): extractLocalEvidence só chama .find em lista, como a exportação. O
+    controle AC5(c) desta story (items [null] e observation {} lançam) continua verde e sem edição.
+

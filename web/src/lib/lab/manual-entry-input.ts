@@ -158,15 +158,23 @@ export function validateManualDates(
  * Mensagem do lançamento manual quando o resultado do envio é ambíguo
  * (`isMutationOutcomeAmbiguous` já foi conferido pelo chamador).
  *
- * LAB-FIX-006: só `LOOKUP_FAILED` diz que nada foi salvo, porque a rota
- * responde esse código antes de qualquer gravação. A escolha é pelo código,
- * nunca pelo status (503 também é `SAVE_FAILED`, incerto) nem pelo texto do
+ * Só três códigos dizem que nada foi salvo, porque a rota os responde antes de
+ * qualquer gravação: `LOOKUP_FAILED` (LAB-FIX-006), `AUTHORIZATION_UNAVAILABLE`
+ * e `RATE_LIMIT_UNAVAILABLE` (LAB-FIX-013), cada um com o seu texto. A escolha
+ * é pela igualdade exata do código, nunca pelo status (503 também é
+ * `SAVE_FAILED`, incerto, e um 5xx de proxy sem código) nem pelo texto do
  * servidor. "Nesta tentativa" é obrigatório: uma tentativa anterior com a mesma
  * chave pode ter gravado; o reenvio não duplica.
  */
 export function manualExamAmbiguousMessage(result: ClientMutationResult): string {
   if (result.code === 'LOOKUP_FAILED') {
     return 'Nada foi salvo nesta tentativa: o sistema não conseguiu consultar o cadastro agora. Os valores continuam no formulário. Envie de novo: o mesmo lançamento não será duplicado.'
+  }
+  if (result.code === 'AUTHORIZATION_UNAVAILABLE') {
+    return 'Nada foi salvo nesta tentativa: o sistema não conseguiu confirmar sua permissão agora. Os valores continuam no formulário. Aguarde um pouco e envie de novo: o mesmo lançamento não será duplicado.'
+  }
+  if (result.code === 'RATE_LIMIT_UNAVAILABLE') {
+    return 'Nada foi salvo nesta tentativa: o sistema não conseguiu verificar o limite de lançamentos agora. Os valores continuam no formulário. Aguarde um pouco e envie de novo: o mesmo lançamento não será duplicado.'
   }
   return 'Não foi possível confirmar o salvamento. Envie de novo: o mesmo lançamento não será duplicado.'
 }

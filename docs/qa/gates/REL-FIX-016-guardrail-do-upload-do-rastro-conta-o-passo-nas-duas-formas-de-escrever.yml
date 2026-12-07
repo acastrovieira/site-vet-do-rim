@@ -558,3 +558,16 @@ closure_rel_fix_025: >-
   rastro) também reprova agora no AC22. Seguem abertos: A9 (âncora e alias do passo inteiro, B-52) e a chave
   uses com escape em aspas duplas (F16, E10b, B-70). Status sugerido do TEST-RF16-01: open, restando A9 (B-52)
   e o escape (B-70).
+
+closure_rel_fix_026: >-
+  a REL-FIX-026 (item B-52, PR #89, merge 460f52c, CI do PR run 47836990253) fechou a parte A9 do
+  TEST-RF16-01, a âncora e o alias do passo inteiro. Gate:
+  docs/qa/gates/REL-FIX-026-guardrail-proibe-ancora-alias-e-merge-de-yaml-nos-workflows.yml, CONCERNS na
+  iteração 1 e PASS na iteração 2. O AC22 da REL-FIX-026 lê toda linha, inclusive comentário e corpo de run:.
+  Ele reprova &nome, *nome e <<: onde um nó de YAML começa, e toda linha com &). A9 (passo ancorado no build e
+  "- *extra" no fim do e2e-public) reprova em cópia do ci.yml, nas linhas 152 e 383, com a mensagem nova.
+  Também reprovam, no ci.yml e no staging.yml: - a A9 com merge, com nome NBSP e com âncora ")" depois de tag;
+  - as quatro variantes achadas no gate (QA-B1 "- {!!merge "m" :*extra}", QA-B2, PO-B3 e PO-B4). Em cerca de
+  178 mil casos gerados, nenhum alias lido pelo yaml 2.9.0 ou pelo PyYAML 6.0.3 escapa. Resta a chave uses
+  escrita com escape (F16, E10b; B-70). Status sugerido do TEST-RF16-01: open, restando só o escape (B-70); ou
+  closed, se a B-70 tiver item próprio no plano.

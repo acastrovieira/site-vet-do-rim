@@ -888,3 +888,26 @@ iteration_1:
     - '@dev (se iteração 2): conserto de duas classes, fontes de TEST-RF26-01 a 04 (com QA-B1 e QA-B2 também em cópia), (ix) e (ii) conferidos; @qa refaz o gate.'
     - '@devops: depois do merge da B-51, rebase e gate local refeito (COND-RF26-02); PR só da B-52; COND-RF26-01.'
     - 'Orquestrador: depois do merge, Status → Done; linha B-52 (b_52_implementada, trocando "aguardando" por "Concluída"), B-70 (b_70_ajuste), B-71 se aplicável e bloco closure_rel_fix_026 no gate da REL-FIX-016.'
+
+post_merge:
+  data: '2026-12-07'
+  registrado_por: 'orquestrador (@devops), depois do merge'
+  pr: 89
+  merge: '460f52c'
+  ci_do_pr: >-
+    run `47836990253` (`pull_request`, cabeça `5c0fd9c`, tentativa 1): 11 jobs success e 1 skipped; nenhuma repetição de teste; "Quality Gates" com 1610 testes, `src/lib/**` 94.35%, 94.00% e 94.32% contra o piso 93/92/92 e `src/app/api/**` 93.92%, 91.67% e 95.12% contra 91/84/94, "Piso de cobertura: OK."; "E2E Public" 188 passed e 4 skipped; "E2E Smoke" 3 passed nos três navegadores
+  ci_do_main: >-
+    CI do `main`, run `47838298716` (`push`, `460f52c`, tentativa 1): 11 jobs success e 1 skipped, sem repetição de teste, 1610 testes, "Piso de cobertura: OK."; Vercel no commit: *Deployment has completed*.
+  COND-RF26-01: >-
+    Cumprida: CI do PR #89 verde na tentativa 1, sem repetição de teste; "Quality Gates" com 1610 testes e "Piso de cobertura: OK.".
+  COND-RF26-02: >-
+    Cumprida: a B-51 (PR #88) foi mesclada antes; a branch foi rebaseada com "git rebase --onto" a partir
+    de dd963c1 e o gate local foi refeito depois do rebase (1610/1610, "Piso de cobertura: OK.", lint,
+    typecheck e check:migrations verdes).
+  TEST-RF26-05_e_06: 'Seguem abertos (low, não bloqueantes), na linha B-71 do plano.'
+  D3: 'Pergunta ao dono segue aberta (proibir âncora e alias, recurso suportado pelo GitHub); padrão até resposta: proibir.'
+  closure: 'Bloco closure_rel_fix_026 colado no gate da REL-FIX-016. Status do TEST-RF16-01: open, restando só o escape (B-70).'
+  nota: >-
+    PR #89 mesclado no sha conferido (5c0fd9c). Os hashes citados neste gate são os de antes do rebase; o
+    conteúdo é o mesmo. O campo status das condições acima fica como o @qa escreveu; este bloco é o registro
+    do cumprimento.

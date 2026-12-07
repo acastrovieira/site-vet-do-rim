@@ -434,7 +434,20 @@ Sem `console.*` novo; o texto fixo não interpola nada; nenhuma rota, autorizaç
 
 ## QA Results
 
-(a preencher pelo `@qa`)
+**Quinn (`@qa`), 2026-12-07. Veredito: PASS** (cabeça `8136eae`, base `1c67568`). Gate: `docs/qa/gates/REL-FIX-023-leitura-local-do-pdf-texto-fixo-para-erro-desconhecido-e-guardrail-reforcado.yml`. Status da story não alterado pelo `@qa` (o orquestrador põe Done depois do merge).
+
+- **Escopo:** `git diff 1c67568..HEAD` igual à File List; `rotas-e-autorizacao.test.ts`, `AiResultReview.tsx`, `ManualExamForm.tsx`, `supabase/`, `package.json` e `coverage-floor.json` sem diff.
+- **Seis mensagens e cancelamento, prova independente:** o extrator real da base e o da cabeça, rodados em Node com `pdfjs-dist` e `tesseract.js` trocados por stubs, mostram o mesmo texto e a mesma fase nos seis casos (com 20 e 10) e no cancelamento; seis falhas de terceiros que na base vazavam ("No password given", "Invalid PDF structure.", texto do worker, sentinelas) mostram na cabeça o texto da D2. Por AST, os seis `throw` estão na mesma ordem, condição e aninhamento.
+- **Função pura:** 43 motivos sondados (subclasse no molde do pdf.js, string do tesseract, `DOMException` de outros nomes, objeto com `name: 'AbortError'`, códigos `toString`/`__proto__`/`constructor`/`valueOf`, `message` e `code` alterados depois, `cause`, `Object.create` do protótipo, getters que lançam, `Proxy`): nenhum vazamento; texto fixo igual ao da D2, byte a byte.
+- **D4:** vazio, espaços (inclusive NBSP, U+2003, U+3000, BOM) e não string usam a reserva; texto com conteúdo volta sem aparar. Caracteres de largura zero (U+200B etc.) não são espaço para `trim()` e voltam como vieram: é a regra da D4 (INFO-RF23-01).
+- **TDD:** vermelho refeito com os testes de `8ec360e` e de `570f51a` sobre o `web/src` da base (8 falhas cada, pelos motivos certos; AC8 e AC9 passam na base, como devem); verde 119/119 nos arquivos tocados e vizinhos.
+- **Guardrail:** cabeçalho e imports dentro da regra; B6, B7 e B8 caem no novo e passam no AC9 antigo (os dois lados provados). De 40 burlas novas, 32 caem e 8 passam (sombra ou alias das funções de `local-review`, `Promise.allSettled` com chave computada, auxiliar fora da função, `.catch` na chamada do extrator, `setError` por referência e `console.error(reason)` no ramo da foto, canal lateral).
+- **Mutações:** 38 do `@dev` refeitas, 38 mortas. 31 próprias do `@qa` contra a suíte inteira: 11 mortas, 5 equivalentes, 15 vivas registradas.
+- **Gate local:** `lint` 0, `typecheck` 0, `npm test` 1306/1306 com "Piso de cobertura: OK." (`src/lib/**` 94,14/93,39/94,17; `src/app/api/**` 92,10/86,83/95,12; `pdf-extraction-error.ts` 100/100/100), `check:migrations` PASS, `npm run build` verde na cabeça.
+- **Desvios do `@dev`:** todos aceitos (só a função importada no componente; nomes dos códigos; guardrail do AC8 mais amplo; quarto commit de reforço).
+- **Achados (nenhum bloqueante):** TEST-RF23-01 a 05 (low, só teste: burlas residuais do AC8, `.catch` e ramo da foto no AC6, promessa do AC6 (h), posição e `MAX_PDF_BYTES` no AC5, D4 sem caso visível sem letra), INFO-RF23-01 a 05. Proposta de linha nova B-67 no gate.
+- **Condições:** COND-RF23-01 (CI do PR verde na cabeça mesclada); COND-RF23-02 (prova em navegador com o dono, junto da A-09, não bloqueante).
+- **Não executado:** navegador, E2E, CI do PR, CodeRabbit (sem WSL), 27 mutações do `@dev` não refeitas.
 
 ## Change Log
 

@@ -1,6 +1,6 @@
 # REL-FIX-018 — Falha do storage no `results-local` vira 503 (e não "PDF não confirmado", 409 `PDF_NOT_FOUND`)
 
-**Status:** Ready
+**Status:** Ready for Review
 **Tipo:** correção de confiabilidade (SDC) · **Data:** 2026-12-07 · **Validação:** GO 9/10 (`@po`, 2026-12-07; ver "Validação do @po" e "Decisões do @po")
 **Origem:** item **B-39** de `docs/plano-conclusao-2026-12.md:99` ("`results-local`: falha do storage vira 409 `PDF_NOT_FOUND` ... sem log (`web/src/app/api/laudos/[id]/results-local/route.ts`, condição `storageError || !objects…`). Separar a falha do storage (503 com log só do código, nada gravado) do objeto ausente (409 inalterado), mesmo padrão da `REL-FIX-011`"; critério do plano: "Teste que falha antes e passa depois com erro do storage; objeto ausente segue 409 com o mesmo corpo; `lint`, `typecheck` e `test` verdes"). Nasceu da decisão **D3** da `REL-FIX-011` (`docs/stories/REL-FIX-011.falha-do-banco-ao-ler-o-pet-vira-503-na-exportacao-e-no-results-local.md:169` e `:248`), que deixou a linha 4 da tabela de leituras (`:54`) fora para não crescer.
 **Executor:** @dev · **Gate:** @qa · **Estimativa:** P, 0,25 dia (a do plano). Sem banco, sem migration, sem E2E, sem mudança de tela.
@@ -187,12 +187,12 @@ Mutantes equivalentes, se houver, são declarados com o motivo.
 
 ## Tarefas
 
-- [ ] 1. Estender o duble de erro (campo opcional `statusCode`/`status` em `FakeError`, `web/tests/unit/support/fake-supabase.ts:12`), sem mudar o comportamento dos testes existentes.
-- [ ] 2. Reescrever o teste de `api-handlers-laudos.test.ts:699-714` só para o objeto ausente (AC5, AC8) e acrescentar, vermelhos, os testes de AC1 a AC4 e AC6, modelados nos de tutor e pet (`:746-814`), mais o teste de caracterização do AC15 (verde antes e depois). Rodar contra a árvore atual e guardar a saída (AC12).
-- [ ] 3. `web/src/app/api/laudos/[id]/results-local/route.ts` (`:148`): separar `if (storageError)` (log só do código por D3 + 503 por D1/D2, sem função nova) do `if (!objects?.some(...))` (409 inalterado, linha de código intocada) (AC1 a AC6, AC10, AC11).
-- [ ] 4. Rodar `api-handlers-laudos.test.ts` e, da raiz, `npm run lint`, `npm run typecheck`, `npm test`, `npm run check:migrations`; registrar a cobertura antes e depois (AC7, AC13).
-- [ ] 5. Preparar para o `@qa` as mutações M1 a M23 (comando e diff de cada uma), rodar e registrar (AC14).
-- [ ] 6. `git diff --name-only`, File List, Dev Agent Record, Change Log (AC9, AC11).
+- [x] 1. Estender o duble de erro (campo opcional `statusCode`/`status` em `FakeError`, `web/tests/unit/support/fake-supabase.ts:12`), sem mudar o comportamento dos testes existentes.
+- [x] 2. Reescrever o teste de `api-handlers-laudos.test.ts:699-714` só para o objeto ausente (AC5, AC8) e acrescentar, vermelhos, os testes de AC1 a AC4 e AC6, modelados nos de tutor e pet (`:746-814`), mais o teste de caracterização do AC15 (verde antes e depois). Rodar contra a árvore atual e guardar a saída (AC12).
+- [x] 3. `web/src/app/api/laudos/[id]/results-local/route.ts` (`:148`): separar `if (storageError)` (log só do código por D3 + 503 por D1/D2, sem função nova) do `if (!objects?.some(...))` (409 inalterado, linha de código intocada) (AC1 a AC6, AC10, AC11).
+- [x] 4. Rodar `api-handlers-laudos.test.ts` e, da raiz, `npm run lint`, `npm run typecheck`, `npm test`, `npm run check:migrations`; registrar a cobertura antes e depois (AC7, AC13).
+- [x] 5. Preparar para o `@qa` as mutações M1 a M23 (comando e diff de cada uma), rodar e registrar (AC14).
+- [x] 6. `git diff --name-only`, File List, Dev Agent Record, Change Log (AC9, AC11).
 
 ## Riscos
 
@@ -307,9 +307,9 @@ Linha B-39 em `docs/plano-conclusao-2026-12.md:99`, nos dois estados, em 6 colun
 | Arquivo | Mudança prevista |
 |---|---|
 | `docs/stories/REL-FIX-018.falha-do-storage-no-results-local-vira-503-e-nao-pdf-nao-confirmado.md` | esta story (`@sm`, `@po`; `@dev`: tarefas, File List, Dev Agent Record, Change Log, status) |
-| `web/src/app/api/laudos/[id]/results-local/route.ts` | `:148`: `if (storageError)` 503 + log só do código; `if (!objects?.some(...))` 409 inalterado. Sem função nova (`@dev`) |
-| `web/tests/unit/api-handlers-laudos.test.ts` | teste de `:699-714` reescrito só para objeto ausente (corpo literal, sem log); testes novos de AC1 a AC4 e AC6 (`@dev`) |
-| `web/tests/unit/support/fake-supabase.ts` | tipo `FakeError` (`:12`) com `status`/`statusCode` opcionais, para simular o erro real do storage (`@dev`; se preferir asserção de tipo no teste, este arquivo sai da lista) |
+| `web/src/app/api/laudos/[id]/results-local/route.ts` | `:148`: `if (storageError)` 503 + log só do código; `if (!objects?.some(...))` 409 inalterado. Sem função nova (`@dev`). **Feito** (`44f0cc3`): +10/−1, só esse trecho |
+| `web/tests/unit/api-handlers-laudos.test.ts` | teste de `:699-714` reescrito só para objeto ausente (corpo literal, sem log); testes novos de AC1 a AC4 e AC6 (`@dev`). **Feito** (`fb25d09`): mais o teste do AC15 e o de vazamento no `console.error` |
+| `web/tests/unit/support/fake-supabase.ts` | tipo `FakeError` (`:12`) com `status`/`statusCode` opcionais, para simular o erro real do storage (`@dev`; se preferir asserção de tipo no teste, este arquivo sai da lista). **Feito** (`fb25d09`): só o tipo, sem mudança de comportamento |
 | `docs/qa/gates/REL-FIX-018-*.yml` | gate (`@qa`) |
 | `docs/plano-conclusao-2026-12.md` | linha B-39 nos dois estados e linha nova B-57 (orquestrador/`@devops`) |
 
@@ -326,9 +326,86 @@ Não tocados: `web/src/components/lab/`, `web/src/lib/lab/lab-submission.ts`, `w
 - Números de linha do plano defasados: `route.ts:142-150` (plano e `REL-FIX-011`) é hoje `:145-153`; a `REL-FIX-011` cita a tela em `:152-167` e `:160-167`, hoje `:151-167`.
 - Medição por execução com teste descartável fora do repositório (`/tmp/claude-0/s/414586641564/scratchpad/sm-b39/`); nenhum arquivo de `web/` tocado, `git status` limpo antes do commit.
 
+## Dev Agent Record (Dex, @dev, 2026-12-07)
+
+Worktree `local/b39` sobre `33929ce`. Commits: `fb25d09` (teste), `44f0cc3` (correção), mais este (story). Evidências fora do repositório em `/tmp/claude-0/s/414586641564/scratchpad/dev-b39/` (`red.out`, `green.out`, `mutations.out`, `mutations-summary.out`, `mutate.py`, `baseline-npm-test.out`, `gate-*.out`, `diff-checks.out`).
+
+### Implementação
+
+- `route.ts:148-162`: dois `if`, sem função nova. `if (storageError)` loga `console.error('[POST /api/laudos/:id/results-local] storage check failed', { code: storageError.statusCode || 'UNKNOWN' })` e responde 503 com o corpo literal da D2 e `code: 'LOOKUP_FAILED'` (D1), via `privateApiJson`, sem `Retry-After`. `if (!objects?.some(...))`: linha do 409 e corpo intocados (só a condição perdeu `storageError ||`). Ordem da rota e `createServiceClient()` inalterados (AC11).
+- `fake-supabase.ts:12`: `FakeError` com `status?` e `statusCode?` opcionais; nenhum teste existente mudou de comportamento.
+- `api-handlers-laudos.test.ts`: o teste de `:699` foi reescrito para só o objeto ausente (AC5, AC8: lista vazia, `outro.pdf`, `{ data: null, error: null }`; corpo `deepEqual` ao literal de hoje, `logs` vazio, zero RPC, uma chamada `list`). Novos: 4 casos de erro do storage (AC1 a AC4, AC10: (a) `StorageApiError` 500, (b) `StorageUnknownError` sem `statusCode`, (c) só `message`, e `statusCode: ''`), AC6 (erro vence `original.pdf`), invariante 7 (uma `message` com path e nome de arquivo fictícios; os argumentos capturados do `console.error` são exatamente `[[mensagem fixa, { code: '404' }]]` e nada do path, do arquivo nem da `message` aparece) e AC15 (`list` que lança segue 500 `INTERNAL`, log só com `name`).
+
+### Falha antes, passa depois (AC12)
+
+Comando, de `web/`: `node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --test --test-reporter=spec tests/unit/api-handlers-laudos.test.ts`.
+
+- Contra `fb25d09` com a rota de `33929ce`: 49 testes, 43 passam, 6 falham, todos com `409 !== 503` (os 4 do AC1 a AC4, o AC6 e o de vazamento). Verdes já nesse momento: AC5 (409 com o corpo de hoje), AC15 (500), caminho feliz e recusas (AC7).
+- Contra `44f0cc3`: 49 de 49.
+
+### Mutações (AC14)
+
+Uma por vez em `route.ts`, rodando o arquivo de teste acima, restaurando com `git checkout --` e conferindo `git status --porcelain` vazio após cada uma (`mutate.py`). **36 de 36 mortas**, nenhuma equivalente.
+
+| # | Mutação | Testes que caíram |
+|---|---|---|
+| M1 | condição única original (409 para erro e ausência) | AC1 a AC4 (4 casos), AC6, vazamento |
+| M2 | 503 também para objeto ausente | AC5 |
+| M3 | 409 para o erro, com log | AC1 a AC4, AC6, vazamento |
+| M4 | ausência checada antes do erro | AC1 a AC4 (`data: null` + erro cai no 409), vazamento. **O AC6 não a derruba** (com `original.pdf` na lista a checagem de ausência não dispara); a tabela da story citava o AC6 |
+| M5 | `if (!objects && storageError)` | AC6 |
+| M6, M6b | logar `storageError.message` / `String(message)` | AC1 a AC4, AC6, vazamento |
+| M7 | logar `folder` | AC1 a AC4, AC6, vazamento |
+| M8a a M8d | logar id do laudo, `clinicId`, `userId`, `'original.pdf'` | AC1 a AC4, AC6, vazamento |
+| M9a, M9b | logar `name` e `code`; logar o erro inteiro | AC3 (a, b, `''`), AC6, vazamento; o erro inteiro derruba os 4 |
+| M10 | sem `\|\| 'UNKNOWN'` | AC3 (b), (c) e `statusCode: ''` |
+| M11 | `??` em vez de `\|\|` | AC3 `statusCode: ''` |
+| M12 | log no 409 do objeto ausente | AC5 |
+| M13 | RPC antes do `if` do storage | AC1 a AC6, vazamento, caminho feliz, `clinic_admin`, LAB-FIX-008 (12 testes) |
+| M14 | 503 depois da RPC | AC1 a AC4, AC6, vazamento |
+| M15a, M15b | acento no 409; `code` do 409 | AC5 |
+| M16a, M16b | 503 sem acento; sem "nesta tentativa" | AC1 a AC4 e AC10, AC6 |
+| M17 | `Retry-After` no 503 | AC1 (4 casos) |
+| M18 | `Response.json` no 503 | AC1 (4 casos, `cache-control`) |
+| M19 | storage antes do pet | testes do pet e do tutor (`REL-FIX-011`, `LAB-FIX-003`), AC7 |
+| M20a a M20c | `limit`, `search`, pasta do `list` | caminho feliz, AC2, AC5, AC6, AC15 (8 testes) |
+| M21 | engolir o erro e seguir para a RPC | AC1 a AC4, AC6, vazamento |
+| M22a, M22b | `try/catch` no `list` convertendo exceção em 409 / no 503 novo | AC15 |
+| M23 | `code: 'STORAGE_UNAVAILABLE'` | AC1 a AC4, AC6 |
+| X1 (extra) | logar `status` (número) em vez de `statusCode` | AC3 (a), `''`, AC6, vazamento |
+| X2 (extra) | `console.warn` em vez de `console.error` | AC1 a AC4, AC6, vazamento |
+| X3 (extra) | `message` do erro no corpo do 503 | AC1 a AC4 (AC4), AC6 |
+
+### Gate e cobertura (AC13)
+
+Da raiz do worktree, com `44f0cc3`: `npm run lint` verde; `npm run typecheck` verde; `npm test` 1247 de 1247 (base 1240: −1 teste fundido, +1 reescrito, +7 novos); `npm run check:migrations` "Migration integrity PASS: 45 active file(s)". "Piso de cobertura: OK." nos dois momentos.
+
+| Escopo | Antes (`279e535`) linhas/ramos/funções | Depois (`44f0cc3`) | Piso |
+|---|---|---|---|
+| `src/lib/**` | 94.09 / 93.31 / 94.11 | 94.09 / 93.31 / 94.11 | 93 / 92 / 92 |
+| `src/app/api/**` | 91.86 / 86.40 / 95.12 | 91.99 / 86.66 / 95.12 | 91 / 84 / 94 |
+| `results-local/route.ts` | 96.39 / 91.07 / 100 | 98.03 / 93.44 / 100 | (sem piso próprio) |
+
+Folga de funções da API: 1,12 ponto, igual à de antes (nenhuma função nova).
+
+### Escopo (AC9, AC11)
+
+- `git diff --name-only 33929ce`: esta story, `route.ts`, `api-handlers-laudos.test.ts`, `fake-supabase.ts`. `git diff 33929ce -- web/src/components web/src/lib supabase web/tests/coverage-floor.json` vazio; `package.json` intocado. A linha do 409 (`route.ts:149-152` de antes) não aparece no diff.
+- Tela, por leitura em `44f0cc3` (sem mudança de código): o `error` do servidor vira `Error` em `LocalExtractionReview.tsx:160-162` e vai para o alerta (`:165-167`, `:231-236`); o `catch` não zera rascunho, seleção nem confirmação; o botão "Salvar valores conferidos e gerar tabela" (`:308-312`) volta a depender de `canSave`; a chave de idempotência é mantida depois de falha (`lab-submission.ts:73-81`). `frontend-safety.test.ts:1137` ("LAB-FIX-003 AC11") passou sem edição na suíte. Sem teste de navegador (limite declarado).
+
+### Registro
+
+- `[AUTO-DECISION]` `FakeError` estendido em vez de asserção de tipo no teste → mudança de uma linha de tipo, reaproveitável e sem efeito em execução (reason: Tarefa 1 e File List).
+- `[AUTO-DECISION]` AC3 com `statusCode: ''` como quarto caso parametrizado (mesmo corpo, mesmas asserções) → mata a M11 sem teste à parte (reason: AC3, última frase).
+- `[AUTO-DECISION]` Teste de vazamento captura os argumentos crus do `console.error` (envolvendo o duble do harness e restaurando no `finally`), além do `logs` serializado → prova direta pedida pelo orquestrador.
+- Correção no próprio teste antes do commit final de teste: a primeira versão do teste de vazamento procurava `'laudos/'`, que aparece na mensagem fixa (`/api/laudos/:id`); trocado por trechos só do path fictício (`'laudos/clinics'`, `'66666666-7777'`). O vermelho foi registrado de novo depois disso.
+- IDS: REUSE do harness (`setupClinical`, `logs`, `assertLogsClean`, `assertNoInternalDetail`, `SENTINEL`) e do formato dos testes do pet e do tutor; ADAPT de `FakeError`; nenhum arquivo novo no repositório.
+- Não conferido: CodeRabbit (só no WSL do dono); storage real, valor real de `statusCode` em produção, navegador; E2E não rodado (fora do gate desta story).
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |
 |---|---|---|---|
 | 2026-12-07 | 0.1 | Rascunho a partir do item B-39 do plano e da D3 da `REL-FIX-011`: reprodução por execução (erro do storage, objeto ausente e controle), ordem da rota com `arquivo:linha`, o que a tela faz com 409 e 503, o que o harness permite simular, levantamento de outras rotas, ACs 1 a 14, mutações M1 a M21, decisões D1 a D7 e texto do plano em 6 colunas | River (@sm) |
 | 2026-12-07 | 0.2 | Validação do `@po`: GO 9/10, Draft → Ready. D1 a D7 decididas (`LOOKUP_FAILED`; texto do 503; log `{ code: statusCode \|\| 'UNKNOWN' }`; tela sem mudança; `data` nulo sem erro segue 409; linha B-57 nova; B-39 antes da B-40). Literais nos ACs e no texto do plano; AC15 e M22/M23 novos (exceção do `list` segue 500; `code` preso); riscos da cota e da exceção julgados com `arquivo:linha` e reexecução | Pax (@po) |
+| 2026-12-07 | 0.3 | Implementada: teste (`fb25d09`, 6 vermelhos por `409 !== 503`), correção (`44f0cc3`, dois `if` na rota, sem função nova), 36 mutações mortas (M1 a M23 com variantes e 3 extras), `npm test` 1247/1247, piso de cobertura OK. Status Ready for Review, aguardando gate do `@qa` | Dex (@dev) |

@@ -580,3 +580,34 @@ Sem mudança (diff vazio, conferido): `web/scripts/lib/coverage-floor.mjs`, `web
 | 2026-12-07 | 0.1 | Rascunho a partir do item B-69 do plano e dos achados TEST-RF24-01 a 03 (e Q14 da `REL-FIX-020`): reprodução por execução das mutações vivas M1 a M7 (suíte atual 42/42), nove casos com conta exata e confirmados no módulo real, esboço de 6 testes verificado em cópia (48/48 no arquivo; 1498/1498 no `npm test` da cópia, "Piso de cobertura: OK."), matriz caso contra mutação, divergências com o plano e decisões D1 a D7 para o `@po` | @sm |
 | 2026-12-07 | 0.2 | Validated GO (8/10) — Status: Draft → Ready. Ataque do `@po` com 42 mutações vizinhas (A01 a A57) em cópia: seis vivas depois dos 6 testes do `@sm` (M10, A01, A21, A50, A52, A53) passam a morrer com os casos novos C10 a C13 (AC4 ampliado, AC7 novo; 7 testes, 49/49 no arquivo, 1499/1499 no `npm test` da cópia); regra comum dos ACs (afirmar `ok` e `violations` sem capturar exceção); ACs renumerados (AC8 a AC13 de processo); D1 a D7 decididas; residuais declarados (M11, A10, A02, A06, A07, A12, A13, A20); texto proposto para o plano | @po |
 | 2026-12-07 | 0.3 | Implementada (Ready → Ready for Review): 7 testes da story e 1 reforço por mutação no fim de `coverage-floor.test.ts` (42 → 50); todas as mutações da matriz mortas pelo teste indicado, residuais confirmados vivos, 27 mutações próprias (22 mortas pela suíte com os 7, 3 equivalentes, 2 vivas com os 7 e mortas pelo reforço); `npm test` 1500/1500 com "Piso de cobertura: OK." | @dev |
+
+## QA Results
+
+**Gate:** **PASS** (Quinn, `@qa`, 2026-12-07; iteração 1), com uma condição aberta (`COND-RF28-01`: CI do PR verde na cabeça mesclada, com "Piso de cobertura: OK."). Arquivo: `docs/qa/gates/REL-FIX-028-testes-do-piso-de-cobertura-que-faltam-depois-da-rel-fix-024.yml`. Base `ca66f92`, cabeça `ea7760b`. Evidências do `@qa` (rascunho, não versionado): `/tmp/claude-0/s/414586641564/scratchpad/qa-b69/`.
+
+**Escopo (refeito):** `git diff ca66f92..HEAD` só com esta story e `web/tests/unit/coverage-floor.test.ts` (+109/-0, um bloco único depois da linha 1012; as 1012 linhas de antes idênticas, `cmp`). `coverage-floor.mjs`, `check-coverage-floor.mjs` e `coverage-floor.json` sem diff. `test(` 42 → 50, `assert.` 154 → 182, arquivo isolado 42/42 → 49/49 (`7b7b9e7`) → 50/50. Nos testes novos: nenhum `try`, `assert.throws`, `assert.doesNotThrow`, `skip`, `todo` nem ajudante no nível do arquivo.
+
+**Contas (refeitas com `fractions.Fraction`, independentes do módulo):** C1 a C13 e o reforço dão os mesmos vereditos e as mesmas mensagens literais que o teste afirma e que o módulo real devolve (21 vereditos, 13 mensagens; `0.00%`, `45.00%`, `99.996%`, `49.996%`, `92.996%`, `59.996%`). As asserções `ok false` a mais do `@dev` (AC2 a AC6, reforço) estão certas e não mudam nenhum caso.
+
+**Mutações (66, em cópia, contra a suíte de antes, a da story e a final):**
+
+| Grupo | Rodadas | Mortas | Vivas |
+|---|---|---|---|
+| Matriz da story (M1 a M12, A01 a A53 citadas) | 32 | 24 (todas vivas antes, salvo M12; cada uma no teste indicado; M2, M4, A08, A09, A21 por recusa D4, M3 por `RangeError`) | 8 residuais declarados: M11, A10 (equivalentes), A12 (equivalente no domínio), A02, A06, A07, A13, A20 |
+| Amostra do `@dev` | 7 | 4 (X24 e X26 só pelo reforço; X33 só pelo AC4; X10) | 3 equivalentes provados (X02, X03, X23) |
+| Próprias do `@qa` (Q28-01 a Q28-27) | 27 | 24 (4 delas vivas antes e mortas só pelos testes novos) | 1 controle equivalente; 2 por lacuna (Q28-09, Q28-11) |
+
+**Achados:**
+
+- `TEST-RF28-01` (low, não bloqueante; proposta linha B-72): a contagem das linhas não carregadas só é testada com um arquivo não carregado e 5 pontos abaixo do piso. Sobrevivem "uma linha a menos por arquivo não carregado só no veredito" e "só o primeiro arquivo não carregado conta"; as duas aprovam em silêncio a.ts 10/10 com b.ts não carregado contra 51, e a.ts 10/10 com b.ts e c.ts não carregados contra 34, que o código reprova.
+- `DOC-RF28-01` (low): AC11 (49), AC12 (1499) e o texto proposto para o plano (42 → 49) ficaram desatualizados pelo reforço; entregue 50/50 e 1500/1500. ACs não editados.
+- `INFO-RF28-01` (aceito): A02, A06 e A07 têm par seguro que separa, medido pelo `@qa`, mas só com piso de 16 ou 17 algarismos e LF perto de 2^53.
+- `INFO-RF28-02` (aceito): A13 separa com LF 8,5·10^15 e só recusa a mais; A20 confirmada como o `@po` mediu; A12, M11 e A10 equivalentes.
+
+**Desvio do `@dev` (50 testes em vez de 49):** aceito. O reforço está em commit separado, é acréscimo puro, segue a regra comum dos ACs, não cria ajudante (D4) e é o único que mata X24 e X26. O AC11 está cumprido no espírito: a contagem só cresce, e os 49 da story continuam presentes e idênticos.
+
+**Gate local (raiz do worktree, cabeça `ea7760b`):** `npm run lint` 0; `npm run typecheck` 0; `npm test` 1500/1500 (fail 0, skipped 0), `src/lib/**` 94.35% / 94.00% / 94.32% (piso 93/92/92), `src/app/api/**` 93.92% / 91.67% / 95.12% (piso 91/84/94), "Piso de cobertura: OK."; `npm run check:migrations` PASS (45 arquivos). `git status --porcelain` vazio.
+
+**Não executado:** CI do PR (COND-RF28-01); `npm test` da base na raiz (1492 é do `@dev` e do `@po`); `check:predeploy`, build e E2E; as outras 20 mutações do `@dev`; Node diferente de 22.23.5; CodeRabbit (só no WSL do dono).
+
+**Status da story:** não alterado pelo `@qa` (segue Ready for Review); o orquestrador põe Done depois do merge.

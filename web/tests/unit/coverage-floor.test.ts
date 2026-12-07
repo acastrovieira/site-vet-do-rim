@@ -867,10 +867,10 @@ test('REL-FIX-024 AC7: contagem fora do inteiro seguro é recusada com erro de t
       ),
     refusedWith(scopeRefusal),
   )
-  // (e) piso próprio do arquivo.
+  // (e) piso próprio do arquivo, escopo sem piso numérico.
   assert.throws(
     () =>
-      evaluateLcovText(rawRecord('src/lib/motor.ts', { LF: '9007199254740993', LH: '1' }), ['src/lib/motor.ts'], {}, {
+      evaluateLcovText(rawRecord('src/lib/motor.ts', { LF: '9007199254740993', LH: '1' }), ['src/lib/motor.ts'], { linhasEscopoInteiro: null }, {
         'src/lib/motor.ts': { ...noFileFloor, linhas: 93 },
       }),
     refusedWith(fileRefusal),

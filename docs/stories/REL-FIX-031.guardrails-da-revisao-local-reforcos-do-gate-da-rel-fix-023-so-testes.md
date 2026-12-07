@@ -1,6 +1,6 @@
 # REL-FIX-031 — Reforços do guardrail da revisão local, pendências low do gate da REL-FIX-023 (só testes)
 
-**Status:** Ready (2026-12-07, iteração 2 decidida pelo `@po` depois do gate CONCERNS do `@qa`; antes: Ready for Review com a implementação do `@dev`, GO 8/10 do `@po` e Draft do `@sm` no mesmo dia)
+**Status:** Ready for Review (2026-12-07, iteração 2 implementada pelo `@dev`, aguardando o gate do `@qa`; antes: Ready, iteração 2 decidida pelo `@po` depois do gate CONCERNS do `@qa`; antes: Ready for Review com a implementação do `@dev`, GO 8/10 do `@po` e Draft do `@sm` no mesmo dia)
 **Tipo:** só teste (SDC) · **Data:** 2026-12-07
 **Origem:** item **B-67** de `docs/plano-conclusao-2026-12.md:126`; achados `TEST-RF23-01` a `TEST-RF23-05` do gate `docs/qa/gates/REL-FIX-023-leitura-local-do-pdf-texto-fixo-para-erro-desconhecido-e-guardrail-reforcado.yml` (`issues:` em `:286-353`; mutantes vivos do `@qa` em `:202-217`; `closure_rel_fix_027` em `:479-495`), reduzidos pela `REL-FIX-027` (B-65; gate `docs/qa/gates/REL-FIX-027-revisao-da-leitura-por-ia-texto-fixo-para-queda-de-conexao-e-guardrail-dos-componentes.yml`).
 **Executor:** @dev · **Gate:** @qa · **Estimativa:** **0,2 d** (D6 do `@po`; o plano dizia 0,15 d). Baixa prioridade.
@@ -535,6 +535,8 @@ Do `@dev` (diff de `e7a137c` até a cabeça de `local/b67`; `web/src`, `supabase
 - `web/tests/unit/local-review-save-message.test.ts` (modificado: um teste novo no fim; só linhas `+`)
 - `docs/stories/REL-FIX-031.guardrails-da-revisao-local-reforcos-do-gate-da-rel-fix-023-so-testes.md` (esta story: Status, caixas, File List, Dev Agent Record, Change Log e o `N/N` do texto do plano)
 
+Iteração 2 (`cd6a0ad..HEAD`): só `web/tests/unit/guardrails/leitura-local-erros.test.ts` (modificado: `extractStateProblems`, acréscimos do `(k)` e do `(l)`, `withRetryClick`, testes `REL-FIX-031 AC14` e `AC15`, amostras do AC17; linhas `-` só nas do AC16 e do AC17) e esta story. `local-review-save-message.test.ts`, `web/src` e `erros-nos-componentes.test.ts` sem diff.
+
 ## Dev Agent Record
 
 **Agente:** `@dev` (Dex), modo YOLO. **Data:** 2026-12-07. Node 22.23.5, TypeScript 5.9.3. Branch local `local/b67` sobre `e7a137c` (`main` em `246646c`), sem push.
@@ -628,6 +630,66 @@ Todos derrubam o autoteste do AC correspondente (13/14 ou menos), menos um equiv
 - CodeRabbit: não rodado (sem CLI neste ambiente).
 - Os autotestes por âncora literal existentes (M23, M30) continuam caindo por âncora em R08, Q22, R17 e R18, como antes; não mexidos (nenhum teste existente editado).
 
+### Iteração 2 (`@dev`, 2026-12-07)
+
+**Commits:** `75c59bb` `test(guardrails): iteração 2, autotestes AC14, AC15 e amostras do AC17, vermelho do TDD [B-67]` (13/16: AC3 pela E18, AC14 e AC15 vermelhos com `extractStateProblems` vazia e sem as checagens novas); `ae484c8` `test(guardrails): iteração 2 dos reforços da revisão local [B-67]` (verde, com o conserto do AC16); e o commit desta story.
+
+**O que entrou:** `extractStateProblems` (`(0)`, `(p)`, `(q)`), ligada no fim de `extractProblems`; no `(k)`, um só `onClick` com uma só chamada a `extract`; no `(l)`, `role="alert"` literal entre o `<p>{error}</p>` e a condição, e a mensagem com o operador achado (`conditionOperator`) e o esperado `error && (`; `sameAsStory` recebe o nó e o texto original, só compara quando os dois batem e usa `assert.ok` com mensagem curta; `withPdfCall` afirma o `await`. Testes novos `REL-FIX-031 AC14 (TEST-RF31-02)` e `REL-FIX-031 AC15 (TEST-RF31-03)`; E9 (AC1), E16, E17, E18 (AC3) e OK3 (AC4) acrescentadas.
+
+**Linhas `-` em `git diff -U0 cd6a0ad..HEAD -- web/tests` (todas do AC16 e do AC17):** a mensagem do `(l)` ("condição do alerta é …, esperada error"); a assinatura e o corpo de `sameAsStory` (duas linhas); a chamada a `sameAsStory` em `withPdfCall`, em `withAborted` e em `withMaxPdfBytes`.
+
+**Decisões e desvios:**
+- [AUTO-DECISION] S08 aplicado pela AST (`withRetryClick`, no mesmo molde do AC16, com conferência igual ao `mutate()` da story sobre o fonte de hoje) → (reason: com a âncora literal, OK4 aplicado ao fonte derrubava o autoteste AC15 por âncora, e o AC18 pede OK4 verde na suíte inteira).
+- [AUTO-DECISION] Amostras do `@dev` E4 e E5 (AC14) e E21 (AC15) → (reason: sem elas sobreviviam os mutantes do verificador "(q) aceita mais de um `setError(message)`", "(p) sem `try` passa" e "role com qualquer valor").
+- **AC18 não cumprido como escrito no S01.** O S01 (troca de ordem no ramo do PDF) passa em todos os verificadores (o teste `REL-FIX-023 AC6` sobre o fonte real e o AC14 ficam verdes; a OK1 do AC14 é essa forma), mas a suíte inteira fica **1660/1661**: cai o autoteste antigo `REL-FIX-023 AC6: reescritas do ramo do PDF em extract() caem (M11, M12, M25 e variantes)`, só por âncora (`PDF_BRANCH` contém a ordem de hoje). É anterior a `f93fd62` e a regra da iteração proíbe editá-lo; o gate da iteração 1 já registrava o mesmo (S01 equivalente, "só o autoteste por âncora PDF_BRANCH cai"). Não adaptado; fica para decisão do `@po`.
+
+**Contagens:** `leitura-local-erros.test.ts` `^test(` 14 → 16, `assert.` 32 → 41; `local-review-save-message.test.ts` 7, sem diff. AC10: 0 invisível, CR, tabulação ou espaço no fim de linha (`python3 -I`).
+
+**Gate de saída (raiz):** `lint` 0, `typecheck` 0, `npm test` 0 (**1661/1661**, +2 sobre 1659, "Piso de cobertura: OK.", `src/lib/**` 94.62% e `src/app/api/**` 93.92% em linhas), `check:migrations` 0; `git status --porcelain` limpo.
+
+**AC18 em cópia `git archive` (um mutante por vez, fonte restaurado e conferido por `diff -r`).** Base: 16/16, 16/16, 7/7; suíte 1661/1661.
+
+| Mutante | 023 | 027 | Teste sobre o fonte real que falha (e autoteste) |
+|---|---|---|---|
+| S02 | 13/16 | 16/16 | `REL-FIX-023 AC6: extract() usa pdfExtractionFailure…` (`(p)`; AC14; AC2 pelas aceitações de R11/R12) |
+| S02b | 13/16 | 15/16 | `REL-FIX-023 AC6: extract()…` (`(p)`; AC14; AC2) |
+| S16 | 12/16 | 16/16 | `REL-FIX-023 AC6: extract()…` (`(q)`; AC14; AC2; e o antigo por âncora `PDF_BRANCH`) |
+| S07 | 14/16 | 16/16 | `REL-FIX-023 AC6 (h)…` (`(l)`; AC15) |
+| S08 | 15/16 | 16/16 | `REL-FIX-023 AC6 (h)…` (`(k)`; o AC15 afirma a tag sobre a variante e fica verde) |
+| S03b | 15/16 | 16/16 | só o AC2, com "a chamada do PDF não está sob await em extract(); ajuste este autoteste" |
+| S23, S24, R11, R12, R20, OK4 | 16/16 | 16/16 | nenhum; suíte inteira 1661/1661 cada |
+| S01 | 15/16 | 16/16 | nenhum sobre o fonte real; suíte 1660/1661 (âncora do teste antigo, ver desvio) |
+| R13 | 16/16 | 12/16 | só a 027 |
+
+Os 29 do AC11 seguem mortos com o mesmo teste sobre o fonte real da tabela da iteração 1 (023 a 13/16 ou 14/16; Q28 e R23 a R25 em `local-review-save-message` 6/7); R26 segue morto no teste antigo; Q24 e R09 só na 027.
+
+**Saída TAP de `leitura-local-erros` (linhas):** antes (`cd6a0ad`): base 94, S23 **785**, S03b 111; depois: base 106, S23 106 (verde), S03b 123.
+
+**Mutantes do verificador (iteração 2), todos mortos salvo os marcados:**
+
+| Mutante | Resultado |
+|---|---|
+| V02 do `@qa` (sem expressão de função nomeada) | AC1 cai (E9) |
+| V05 do `@qa` (sem `\|\|` no caminho) | AC3 cai (E17) |
+| V06 do `@qa` (sem `?:` no caminho) | AC3 cai (E16) |
+| V09 do `@qa` (sem parênteses no `(e)`) | AC4 cai (OK3) |
+| V13 do `@qa` (`replaceNode` com `getFullStart()`) | AC2, AC4 e AC15 caem ("variante difere do mutate() da story") |
+| `extractStateProblems` sempre `[]` | AC14 cai (E1) |
+| `extract()` não achada passa no `(p)`/`(q)` | AC14 cai (E3) |
+| `(p)` aceita `setError(null)` em qualquer lugar de `extract()` | AC14 cai (S02b) |
+| `(p)` sem `try` passa | AC14 cai (E5 do `@dev`) |
+| `(q)` sem exigir instrução direta | AC14 cai (E2) |
+| `(q)` aceita mais de um `setError(message)` | AC14 cai (E4 do `@dev`) |
+| `(k)` sem a checagem do `onClick` / `onClick` sem exigir `extract` | AC15 cai (E19) |
+| `(l)` sem a checagem do `role` / `role` com qualquer valor | AC15 cai (E20 / E21 do `@dev`) |
+| mensagem do `(l)` de volta a "esperada error" | AC3 cai (E18) |
+| `sameAsStory` sem comparar | **vivo, equivalente**: a comparação só confere o próprio autoteste; o V13 prova que ela está ativa |
+| `withPdfCall` sem a asserção do `await` | **vivo sobre o fonte de hoje**; com S03b o AC2 cai do mesmo jeito (123 linhas), só que com mensagem menos clara: a asserção é de diagnóstico |
+
+Os 43 mutantes do verificador da iteração 1 foram refeitos: mesmos resultados (o único vivo segue `getFullStart()` no `(d)`, equivalente).
+
+**Não conferido:** `lint`/`typecheck` por mutante; `check:predeploy`; CI, rebase sobre o `main` (COND-RF31-02), navegador; CodeRabbit.
+
 ## Change Log
 
 | Data | Versão | Mudança | Autor |
@@ -636,6 +698,7 @@ Todos derrubam o autoteste do AC correspondente (13/14 ou menos), menos um equiv
 | 2026-12-07 | 0.2 | Validada pelo `@po` (GO 8/10, Draft → Ready): tabela de mutantes conferida por execução (mais Q19b e o controle Q24lim); D1 a D10 decididas (D2 reduzida a `.catch(` em `extract()`, D3 não, D4 parcial, D8 caminho condicional com E9 e E10, E8 no Reforço 1); ACs 1, 2, 3, 8 e 11, mutantes, T2, T3, T7, tarefas, riscos 1, 3 e 8 e texto do plano reescritos; sem B-83 | `@po` |
 | 2026-12-07 | 0.3 | Implementada pelo `@dev` (Ready → Ready for Review): `bindingProblems`, `extractCatchProblems`, (k), (l) e (m) com o caminho da D8, `orderAndSizeProblems` e o teste de valor da D5; 29 mutantes do fonte mortos no teste sobre o fonte real, R11, R12 e R20 verdes na suíte inteira; amostras do `@dev` E11 a E15 e E6 contra mutantes vivos do verificador; gate de saída verde, `npm test` 1659/1659 | `@dev` |
 | 2026-12-07 | 0.4 | Decisão do `@po` sobre o gate CONCERNS: iteração 2 com AC14 a AC19 (TEST-RF31-01 a 04 e DOC-RF31-01; S02, S23, S24 e R13 conferidos em cópia; protótipo das checagens novas); B-86 não usada; colunas da B-67 conferidas; Status Ready | `@po` |
+| 2026-12-07 | 0.5 | Iteração 2 implementada pelo `@dev` (Ready → Ready for Review): AC14 a AC17 (`extractStateProblems`, `onClick` e `role` no `(k)` e no `(l)`, mensagem do `(l)`, `sameAsStory` restrita ao nó, `await` em `withPdfCall`, amostras E9, E16, E17, E18 e OK3 mais E4, E5 e E21 do `@dev`); `npm test` 1661/1661; S01 registrado como não cumprido no AC18 (âncora de teste antigo) | `@dev` |
 
 ## QA Results
 
@@ -767,13 +830,13 @@ Regras comuns:
 
 ### Tarefas da iteração 2
 
-- [ ] Cópia `git archive HEAD` fora da árvore; confirmar a base (14/14, 7/7, suíte 1659/1659) e S02, S23, S24 e R13 como no registro acima.
-- [ ] **Vermelho:** escrever os testes `REL-FIX-031 AC14` e `AC15`, mais as amostras do AC17, com `extractStateProblems` devolvendo `[]` e sem as checagens novas do `(k)` e do `(l)`; ver vermelho nas amostras erradas e nos mutantes S02, S16, S07 e S08.
-- [ ] Implementar `extractStateProblems` (ligada no fim de `extractProblems`) e os acréscimos do `(k)` e do `(l)`; ver verde no fonte real e nas amostras certas (A5, OK1, OK4, A3c).
-- [ ] AC16: restringir `sameAsStory` ao nó e afirmar o `await` em `withPdfCall`; medir S23, S24, R13, S03b e V13.
-- [ ] AC17: amostras E9, E16, E17, E18 e OK3 e a mensagem do `(l)`; medir V02, V05, V06 e V09.
-- [ ] AC18 inteiro em cópia (inclusive os 29 do AC11 e os mutantes de verificador das checagens novas); AC19 da raiz.
-- [ ] Atualizar o Dev Agent Record (desvios, se houver) e a File List; Status **Ready for Review**.
+- [x] Cópia `git archive HEAD` fora da árvore; confirmar a base (14/14, 7/7, suíte 1659/1659) e S02, S23, S24 e R13 como no registro acima.
+- [x] **Vermelho:** escrever os testes `REL-FIX-031 AC14` e `AC15`, mais as amostras do AC17, com `extractStateProblems` devolvendo `[]` e sem as checagens novas do `(k)` e do `(l)`; ver vermelho nas amostras erradas e nos mutantes S02, S16, S07 e S08.
+- [x] Implementar `extractStateProblems` (ligada no fim de `extractProblems`) e os acréscimos do `(k)` e do `(l)`; ver verde no fonte real e nas amostras certas (A5, OK1, OK4, A3c).
+- [x] AC16: restringir `sameAsStory` ao nó e afirmar o `await` em `withPdfCall`; medir S23, S24, R13, S03b e V13.
+- [x] AC17: amostras E9, E16, E17, E18 e OK3 e a mensagem do `(l)`; medir V02, V05, V06 e V09.
+- [x] AC18 inteiro em cópia (inclusive os 29 do AC11 e os mutantes de verificador das checagens novas); AC19 da raiz.
+- [x] Atualizar o Dev Agent Record (desvios, se houver) e a File List; Status **Ready for Review**.
 
 ### Estimativa
 

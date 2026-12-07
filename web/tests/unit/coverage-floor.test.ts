@@ -1102,3 +1102,20 @@ test('REL-FIX-028 AC7 (TEST-RF24-01): piso de 13 algarismos lido inteiro; no pis
   assert.equal(doubleWouldFail.ok, true, doubleWouldFail.violations.join('; '))
   assert.deepEqual(doubleWouldFail.violations, [])
 })
+
+// Reforço por mutação (@dev, REL-FIX-028): com o piso de funções abaixo do de branches,
+// cada medida do arquivo ainda se formata com o piso da própria métrica (não com o menor
+// dos pisos nem com 100).
+test('REL-FIX-028 reforço: arquivo com piso de funções menor que o de branches formata cada medida com o próprio piso', () => {
+  const { result } = evaluateCounts(
+    'src/lib/a.ts',
+    { LF: 10, LH: 10, BRF: 300000, BRH: 179989, FNF: 300000, FNH: 149989 },
+    {},
+    { 'src/lib/a.ts': { linhas: null, branches: 60, funcoes: 50 } },
+  )
+  assert.equal(result.ok, false)
+  assert.deepEqual(result.violations, [
+    'src/lib/a.ts: branches 59.996% abaixo do piso 60%',
+    'src/lib/a.ts: funcoes 49.996% abaixo do piso 50%',
+  ])
+})

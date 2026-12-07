@@ -709,6 +709,11 @@ function orderAndSizeProblems(file: string, source: string): string[] {
   return problems
 }
 
+/** AC14 (TEST-RF31-02 e S16): (p) o aviso anterior é limpo antes do try; (q) o ramo do PDF sempre mostra a mensagem. */
+function extractStateProblems(source: string): string[] {
+  return source.length < 0 ? ['?'] : []
+}
+
 /** Altera uma cópia da fonte e falha se o trecho não existir (o teste nunca roda sobre fonte igual). */
 function mutate(source: string, from: string, to: string) {
   assert.ok(source.includes(from), `trecho não encontrado para a alteração: ${from}`)
@@ -970,6 +975,10 @@ test('REL-FIX-031 AC1 (TEST-RF23-01): os três nomes do salvamento têm uma só 
     ['R08', mutate(source, '  async function saveReviewedResults() {', '  async function saveReviewedResults(localSaveResponseMessage: (b: unknown) => string = (b) => String(b)) {'), 'localSaveResponseMessage'],
     ['Q23', mutate(source, '    type SaveBody =', '    const localSaveFailureMessage = (r: unknown) => String(r)\n    type SaveBody ='), 'localSaveFailureMessage'],
   ]
+  // AC17 (TEST-RF31-04): E9 do Reforço 1, expressão de função nomeada (segura a V02).
+  const e9 = mutate(A1, A1_SAVE, `${A1_SAVE}\n    const montar = function localSaveResponseMessage(corpo: unknown) { return String(corpo) }\n    void montar`)
+  assertCaughtName(bindingProblems(COMPONENT, e9, SAVE_BINDINGS), '(n)', 'localSaveResponseMessage', 'E9')
+  assertFindingShape(bindingProblems(COMPONENT, e9, SAVE_BINDINGS), ['(n)'], [COMPONENT], [e9], 'E9')
   for (const [label, altered, name] of mutants) {
     const problems = saveProblems(altered)
     assertCaughtName(problems, '(n)', name, label)
@@ -1084,6 +1093,10 @@ test('REL-FIX-031 AC3 (TEST-RF23-03): botão sem phase nem error nos atributos, 
     ['E13 (dev)', A3C, mutate(A3P, '  return (\n', '  return pet && (\n'), '(m)'],
     ['E14 (dev)', A3C, mutate(A3P, MANUAL_TAG, '      {mostrarSe(pet, <ManualExamForm petId={petId} petSpecies={pet.especie} />)}'), '(m)'],
     ['E15 (dev)', A3C, mutate(A3P, `${MANUAL_TAG}\n`, ''), '(m)'],
+    // AC17 (TEST-RF31-04 e DOC-RF31-01): ?: e || no caminho da D8 (seguram V06 e V05) e alerta sob ternário.
+    ['E16', mutate(A3C, A3C_ALERT, `      {phase === 'error' ? null : (<>\n${A3C_ALERT}${OTHER_BLOCK_CLOSE}`), A3P, '(l)'],
+    ['E17', mutate(A3C, A3C_BUTTON, `      {oculto || (<>\n${A3C_BUTTON}${OTHER_BLOCK_CLOSE}`), A3P, '(k)'],
+    ['E18', mutate(mutate(A3C, '      {error && (', '      {error ? ('), '        </div>\n      )}\n', '        </div>\n      ) : null}\n'), A3P, '(l)'],
   ]
   for (const [label, componentSource, pageSource, tag] of samples) {
     const problems = promiseProblems(componentSource, pageSource)
@@ -1092,6 +1105,10 @@ test('REL-FIX-031 AC3 (TEST-RF23-03): botão sem phase nem error nos atributos, 
   }
   // E10: o (h) de hoje segue aprovando; quem acusa é a contagem de condições do (k).
   assert.ok(!promiseProblems(samples[9][1], A3P).some((problem) => problem.startsWith('(h)')), 'E10 não cai no (h)')
+  // E18 (DOC-RF31-01): a mensagem do (l) diz o operador achado e o esperado, sem se contradizer.
+  const e18 = promiseProblems(samples[17][1], A3P).filter((problem) => problem.startsWith('(l)'))
+  assert.ok(e18.some((problem) => problem.includes('?:') && problem.includes('error && (')), `E18: mensagem sem o operador ?: e sem error && (: ${e18.join(' ; ')}`)
+  assert.ok(e18.every((problem) => !problem.includes('esperada error,')), `E18: mensagem contraditória: ${e18.join(' ; ')}`)
 
   // Fonte real alterado: `promiseProblems` (o mesmo do teste sobre o fonte real) acusa a tag de cada mutante.
   const component = read(COMPONENT)
@@ -1137,6 +1154,8 @@ const A4_OCR = '  const ocr = await openLocalOcrSession(file, pdf.numPages)\n'
 test('REL-FIX-031 AC4 (TEST-RF23-04): throw do OCR entre return digitalDraft e openLocalOcrSession(, MAX_PDF_BYTES de 10 MB pela AST', () => {
   assert.deepEqual(orderAndSizeProblems(EXTRACTOR, A4), [], 'A4')
   assert.deepEqual(orderAndSizeProblems(EXTRACTOR, mutate(A4, '10 * 1024 * 1024', '10_485_760')), [], 'OK2')
+  // AC17 (TEST-RF31-04): parênteses no cálculo seguem aceitos (segura a V09).
+  assert.deepEqual(orderAndSizeProblems(EXTRACTOR, mutate(A4, '10 * 1024 * 1024', '(10 * 1024) * 1024')), [], 'OK3')
   assert.deepEqual(orderAndSizeProblems(EXTRACTOR, read(EXTRACTOR)), [], 'fonte real')
   const samples: Array<[string, string, string]> = [
     ['E1', mutate(mutate(A4, A4_OCR_BLOCK, ''), A4_DIGITAL, `${A4_OCR_BLOCK}${A4_DIGITAL}`), '(d)'],
@@ -1171,4 +1190,63 @@ test('REL-FIX-031 AC4 (TEST-RF23-04): throw do OCR entre return digitalDraft e o
     assertFindingShape(problems, ['(d)', '(e)'], [EXTRACTOR], [altered], label)
   }
   assert.deepEqual(extractorProblems(withMaxPdfBytes(source, '10_485_760', 'R20')), [], 'R20 (equivalente)')
+})
+
+const A5 = A2.replace('async function extract() {\n', 'async function extract() {\n  setError(null)\n')
+
+test('REL-FIX-031 AC14 (TEST-RF31-02): extract() limpa o aviso anterior antes do try e o ramo do PDF sempre mostra a mensagem', () => {
+  assert.notEqual(A5, A2)
+  assert.deepEqual(extractStateProblems(A5), [], 'A5')
+  assert.deepEqual(extractStateProblems(mutate(A5, "      setPhase(cancelled ? 'idle' : 'error')\n      setError(message)\n", "      setError(message)\n      setPhase(cancelled ? 'idle' : 'error')\n")), [], 'OK1 (forma do S01)')
+  assert.deepEqual(extractStateProblems(read(COMPONENT)), [], 'fonte real')
+  const samples: Array<[string, string, string]> = [
+    ['E1', A2, '(p)'],
+    ['E2', mutate(A5, '      setError(message)\n', '      if (!cancelled) setError(message)\n'), '(q)'],
+    ['E3', mutate(A5, 'async function extract() {', 'async function extrair() {'), '(0)'],
+  ]
+  for (const [label, altered, tag] of samples) {
+    const problems = extractStateProblems(altered)
+    assertCaught(problems, tag, label)
+    assertFindingShape(problems, ['(p)', '(q)', '(0)'], [COMPONENT], [altered], label)
+  }
+
+  // Fonte real alterado: o verificador do AC6 (`extractProblems`, o mesmo do teste sobre o fonte real) acusa.
+  const source = read(COMPONENT)
+  const reset = "    setPhase('extracting')\n    setError(null)\n    setConfirmed(false)\n"
+  const mutants: Array<[string, string, string]> = [
+    ['S02', mutate(source, reset, "    setPhase('extracting')\n    setConfirmed(false)\n"), '(p)'],
+    ['S02b', mutate(mutate(source, reset, "    setPhase('extracting')\n    setConfirmed(false)\n"), '      setDraft(extracted)\n', '      setDraft(extracted)\n      setError(null)\n'), '(p)'],
+    ['S16', mutate(source, '        setError(message)\n', '        if (!cancelled) setError(message)\n'), '(q)'],
+  ]
+  for (const [label, altered, tag] of mutants) {
+    const problems = extractProblems(altered)
+    assertCaught(problems, tag, label)
+    assertFindingShape(problems, ['(p)', '(q)'], [COMPONENT], [altered], label)
+  }
+})
+
+test('REL-FIX-031 AC15 (TEST-RF31-03): o botão de extração chama extract() e o alerta tem role="alert"', () => {
+  assert.deepEqual(promiseProblems(mutate(A3C, 'onClick={() => void extract()}', 'onClick={() => { void extract() }}'), A3P), [], 'OK4')
+  const samples: Array<[string, string, string]> = [
+    ['E19', mutate(A3C, 'onClick={() => void extract()}', 'onClick={() => void cancelar()}'), '(k)'],
+    ['E20', mutate(A3C, '<div role="alert">', '<div>'), '(l)'],
+  ]
+  for (const [label, altered, tag] of samples) {
+    const problems = promiseProblems(altered, A3P)
+    assertCaught(problems, tag, label)
+    assertFindingShape(problems, ['(k)', '(l)'], [COMPONENT], [altered], label)
+  }
+
+  // Fonte real alterado: `promiseProblems` (o mesmo do teste sobre o fonte real) acusa.
+  const component = read(COMPONENT)
+  const page = read(LAUDOS_PAGE)
+  const mutants: Array<[string, string, string]> = [
+    ['S08', mutate(component, '          onClick={() => void extract()}\n', '          onClick={cancelExtraction}\n'), '(k)'],
+    ['S07', mutate(component, ' dark:text-amber-200" role="alert">', ' dark:text-amber-200">'), '(l)'],
+  ]
+  for (const [label, altered, tag] of mutants) {
+    const problems = promiseProblems(altered, page)
+    assertCaught(problems, tag, label)
+    assertFindingShape(problems, ['(k)', '(l)'], [COMPONENT], [altered, page], label)
+  }
 })

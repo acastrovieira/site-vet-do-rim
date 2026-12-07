@@ -423,3 +423,24 @@ post_merge:
     de cobertura da base antiga (5dbc084); a base do PR passou a ser 82c729c, e a comparação foi feita com as linhas
     dela. O campo status das condições acima fica como o @qa escreveu; este bloco é o registro do cumprimento.
 
+closure_rel_fix_024:
+  data: '2026-12-07'
+  aplicado_por: 'orquestrador (@devops), depois do merge do PR #87 (53aeab0), com o texto de closure_proposals do gate da REL-FIX-024 (escrito pelo @qa)'
+  fechados:
+    - id: INFO-RF20-05
+      status: closed
+      how: >-
+        Veredito exato pela REL-FIX-024 (B-61; gate docs/qa/gates/REL-FIX-024-veredito-do-piso-de-cobertura-reprova-medida-exatamente-no-piso-por-erro-de-ponto-flutuante.yml,
+        PASS): hit*100 < piso*found em BigInt, piso lido por String(floor). O ulp de (29/50)*100 =
+        57.99999999999999 não reprova mais: 29/50 contra 58 e 57/100 contra 57 passam (CLI real, código 0);
+        referência independente sem divergência em 14.329.087 casos (pisos inteiros, decimais e contagens até 2^53-1).
+    - id: INFO-RF20-02
+      status: closed
+      how: 'Contagem fora do inteiro seguro (inclusive LF e LH acima de 1e308, que davam NaN e aprovavam) é recusada com erro de texto fixo; CLI sai com código 1 e não grava resumo.'
+    - id: TEST-RF20-02
+      status: closed
+      how: 'AC11 da REL-FIX-024 (pisos 92.9961 e 92.996); Q09 e Q17 refeitas pelo @qa: mortas.'
+    - id: TEST-RF20-01
+      status: partial
+      how: 'AC10 da REL-FIX-024 (branches e funções perto do piso, escopo e arquivo, com as linhas da tabela); Q03, Q04, Q07, Q08 e Q13 mortas. Q14 segue viva: virou TEST-RF24-03 (linha B-69).'
+  resta: 'TEST-RF24-03 (resto do TEST-RF20-01) na B-69. INFO-RF20-01, 03, 04 e 06 seguem accepted, sem mudança.'

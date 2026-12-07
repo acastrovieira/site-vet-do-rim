@@ -409,3 +409,23 @@ next_steps:
   - '@devops: abrir o PR só da B-61 e conferir COND-RF24-01.'
   - 'Orquestrador: linha B-61 com closure_proposals.b_61_implementada (e, depois do merge, b_61_concluida); linha nova B-69 com closure_proposals.b_69; colar closure_rel_fix_024 no fim do gate da REL-FIX-020 depois do merge.'
   - '@dev (sem bloquear): TEST-RF24-01 a 03 na B-69.'
+
+post_merge:
+  data: '2026-12-07'
+  registrado_por: 'orquestrador (@devops), depois do merge'
+  pr: 87
+  merge: '53aeab0'
+  ci_do_pr: >-
+    run `47831021418` (`pull_request`, cabeça `deb35f9`, tentativa 1): 11 jobs success e 1 skipped; nenhuma repetição de teste; "Quality Gates" com 1422 testes, `src/lib/**` 94.35%, 94.00% e 94.32% contra o piso 93/92/92 e `src/app/api/**` 93.92%, 91.67% e 95.12% contra 91/84/94, "Piso de cobertura: OK."; "E2E Public" 188 passed e 4 skipped; "E2E Smoke" 3 passed nos três navegadores
+  ci_do_main: >-
+    CI do `main`, run `47832426383` (`push`, `53aeab0`, tentativa 1): 11 jobs success e 1 skipped, sem repetição de teste, 1422 testes, "Piso de cobertura: OK."; Vercel no commit: *Deployment has completed*.
+  COND-RF24-01: >-
+    Cumprida: CI do PR #87 verde na tentativa 1, sem repetição de teste; "Quality Gates" com 1422 testes e "Piso de cobertura: OK." (calculado já pelo script novo).
+  TEST-RF24-01_a_03: 'Seguem abertos (low, não bloqueantes), na linha B-69 do plano.'
+  DOC-RF24-01: 'Nota de story; sem linha no plano.'
+  INFO-RF24-01_a_04: 'Sem mudança.'
+  closure: 'Bloco closure_rel_fix_024 colado no gate da REL-FIX-020.'
+  nota: >-
+    PR #87 mesclado no sha conferido (deb35f9). Os hashes citados neste gate são os de antes do rebase; o
+    conteúdo é o mesmo (gate local refeito depois do rebase: 1422/1422). O campo status das condições acima
+    fica como o @qa escreveu; este bloco é o registro do cumprimento.

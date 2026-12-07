@@ -149,3 +149,114 @@ test('REL-FIX-034 AC10: nenhum caractere invisível literal nos arquivos da stor
   assert.equal(INVISIBLE.test(String.fromCharCode(0xfeff)), true)
   assert.equal(INVISIBLE.test('acentuação comum: ã é ç'), false)
 })
+
+// ---------------------------------------------------------------------------
+// Iteração 2 (TEST-RF34-01): travas do JSX. O corpo do handleDeletar já está preso
+// acima; aqui, o caminho do clique até a tela: o botão Confirmar chama só o tratador
+// (AC12) e o aviso é desenhado sem depender da confirmação (AC13). Prova por fonte.
+// ---------------------------------------------------------------------------
+
+/** Elemento raiz do JSX devolvido por ControlePesoTool (o `return (` do corpo). */
+function jsxDevolvido(sf: ts.SourceFile): ts.JsxElement {
+  const fn = functionNamed(sf, 'ControlePesoTool')
+  const returns = (fn.body as ts.Block).statements.filter(ts.isReturnStatement)
+  assert.equal(returns.length, 1, 'ControlePesoTool tem um só return no corpo')
+  let expr = returns[0].expression
+  while (expr && ts.isParenthesizedExpression(expr)) expr = expr.expression
+  assert.ok(expr && ts.isJsxElement(expr), 'o return devolve um elemento JSX')
+  return expr
+}
+
+const semParenteses = (node: ts.Node): ts.Node => {
+  let atual = node.parent
+  while (ts.isParenthesizedExpression(atual)) atual = atual.parent
+  return atual
+}
+
+const tagName = (el: ts.JsxElement | ts.JsxSelfClosingElement) =>
+  (ts.isJsxElement(el) ? el.openingElement : el).tagName.getText()
+
+const atributos = (el: ts.JsxElement | ts.JsxSelfClosingElement) =>
+  (ts.isJsxElement(el) ? el.openingElement : el).attributes.properties
+
+const textoDireto = (el: ts.JsxElement) =>
+  el.children.filter(ts.isJsxText).map((t) => t.text.trim()).filter(Boolean).join(' ')
+
+function atributo(el: ts.JsxElement | ts.JsxSelfClosingElement, nome: string): ts.JsxAttribute | undefined {
+  return atributos(el).find((a): a is ts.JsxAttribute => ts.isJsxAttribute(a) && a.name.getText() === nome)
+}
+
+test('REL-FIX-034 AC12: o botão Confirmar da exclusão chama handleDeletar(r.id) e nada mais', () => {
+  const sf = parse(PESO_TOOL, read(PESO_TOOL))
+  const raiz = jsxDevolvido(sf)
+
+  // (a) uma condicional confirmDeletar===r.id, com um só <button> "Confirmar" no ramo verdadeiro.
+  const condicionais = descendants(raiz).filter(
+    (n): n is ts.ConditionalExpression => ts.isConditionalExpression(n) && flat(n.condition) === 'confirmDeletar===r.id',
+  )
+  assert.equal(condicionais.length, 1, 'uma condicional confirmDeletar===r.id')
+  const confirmar = descendants(condicionais[0].whenTrue).filter(
+    (n): n is ts.JsxElement => ts.isJsxElement(n) && tagName(n) === 'button' && textoDireto(n) === 'Confirmar',
+  )
+  assert.equal(confirmar.length, 1, 'um botão Confirmar')
+  const botao = confirmar[0]
+
+  // (b) atributos, na ordem: onClick e className (sem disabled nem outro).
+  assert.deepEqual(atributos(botao).map((a) => (ts.isJsxAttribute(a) ? a.name.getText() : flat(a))), ['onClick', 'className'])
+
+  // (c) o onClick é exatamente a seta com corpo de expressão.
+  const onClick = atributo(botao, 'onClick')
+  assert.ok(onClick?.initializer && ts.isJsxExpression(onClick.initializer) && onClick.initializer.expression)
+  assert.equal(flat(onClick.initializer.expression), '()=>handleDeletar(r.id)')
+
+  // (d) handleDeletar aparece duas vezes no arquivo: a declaração e essa chamada.
+  const usos = descendants(sf).filter((n): n is ts.Identifier => ts.isIdentifier(n) && n.text === 'handleDeletar')
+  assert.equal(usos.length, 2, 'declaração e a chamada do botão Confirmar')
+  assert.ok(usos.some((u) => ts.isFunctionDeclaration(u.parent) && u.parent.name === u), 'uma é a declaração')
+  assert.ok(usos.some((u) => onClick.initializer !== undefined && u.pos >= onClick.initializer.pos && u.end <= onClick.initializer.end), 'a outra está no onClick do Confirmar')
+
+  // (e) nenhuma chamada a carregarRegistros dentro do JSX devolvido.
+  assert.equal(callsTo(raiz, 'carregarRegistros').length, 0, 'o JSX não recarrega no clique')
+})
+
+test('REL-FIX-034 AC13: o aviso role="alert" é desenhado só por erroStorage, fora da confirmação', () => {
+  const sf = parse(PESO_TOOL, read(PESO_TOOL))
+  const raiz = jsxDevolvido(sf)
+  assert.equal(tagName(raiz), 'div')
+  assert.equal(flat(atributo(raiz, 'className') as ts.JsxAttribute), 'className="space-y-6"')
+
+  // (a) um só elemento com role="alert".
+  const alertas = descendants(raiz).filter(
+    (n): n is ts.JsxElement | ts.JsxSelfClosingElement =>
+      (ts.isJsxElement(n) || ts.isJsxSelfClosingElement(n)) &&
+      (() => {
+        const role = atributo(n, 'role')
+        return Boolean(role?.initializer && ts.isStringLiteral(role.initializer) && role.initializer.text === 'alert')
+      })(),
+  )
+  assert.equal(alertas.length, 1, 'um elemento role="alert"')
+  const alerta = alertas[0]
+
+  // (b) operando direito de um && cujo operando esquerdo é exatamente erroStorage.
+  const binario = semParenteses(alerta)
+  assert.ok(
+    ts.isBinaryExpression(binario) && binario.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken,
+    'o aviso é o lado direito de um &&',
+  )
+  let direito: ts.Node = binario.right
+  while (ts.isParenthesizedExpression(direito)) direito = direito.expression
+  assert.equal(direito, alerta, 'o aviso é o operando direito')
+  assert.equal(flat(binario.left), 'erroStorage', 'a condição é só erroStorage')
+
+  // (c) a expressão JSX com esse && é filha direta da raiz, sem outra condição acima.
+  const expressao = semParenteses(binario)
+  assert.ok(ts.isJsxExpression(expressao), 'o && está numa expressão JSX')
+  assert.equal(expressao.parent, raiz, 'filha direta do <div className="space-y-6">')
+  assert.ok(raiz.children.includes(expressao))
+
+  // (d) o texto do aviso aparece: uma expressão JSX que é exatamente erroStorage.
+  const textos = descendants(alerta).filter(
+    (n): n is ts.JsxExpression => ts.isJsxExpression(n) && n.expression !== undefined && flat(n.expression) === 'erroStorage',
+  )
+  assert.equal(textos.length, 1, 'o bloco mostra {erroStorage}')
+})

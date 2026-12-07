@@ -834,6 +834,52 @@ O texto injetado é o de `po-b52/iter2/camada.py`. Os `var-*.yml` gerados têm a
 
 ## QA Results
 
+### Iteração 2 (cabeça `7b286fc`)
+
+Quinn (`@qa`), 2026-12-07, cabeça `7b286fc` (iteração 1 em `d35fc69`), Node 22.23.5, `yaml` 2.9.0 e PyYAML 6.0.3. Gate: `docs/qa/gates/REL-FIX-026-guardrail-proibe-ancora-alias-e-merge-de-yaml-nos-workflows.yml`, com a iteração 1 preservada em `iteration_1`. Evidências fora do repositório, em `/tmp/claude-0/s/414586641564/scratchpad/qa-b52/iter2/`. Tudo foi feito em cópia (`git archive HEAD`), com scripts próprios e o `yamlRefProblems` real; no fim, a cópia foi conferida igual ao worktree.
+
+**Veredito: PASS.** Ficam abertas COND-RF26-01 (CI do PR) e COND-RF26-02 (B-51 mesclada antes, rebase e gate local refeito). A COND-RF26-03 foi cumprida em `0c3aaaa`.
+
+- **Achados fechados:**
+  - TEST-RF26-01: QA-B1, QA-B2, PO-B3 e PO-B4 reprovam com a mensagem do AC6 na linha do alias. No `ci.yml` dão 144/256; no fim do `staging.yml`, 255/256. A camada A da iteração 1 refeita na cabeça também reprova.
+  - TEST-RF26-02: A55; X29 morto.
+  - TEST-RF26-04: X30 a X33 mortos.
+  - DOC-RF26-01: os itens (ii) e (ix) conferem por execução.
+  - TEST-RF26-03: aceito como limite declarado (D5 revista). O "todo alias é acusado" confere; a nuance do valor sombreado ficou na TEST-RF26-05.
+- **Comparação em massa:** o critério é zero alias lido e não acusado.
+  - Gerador do `@po` contra a cabeça: 43.240 casos × 3 formas de âncora, 129.720 no total. Dão 186 divergências por forma: 176 âncoras depois de tag local ou não específica (D6) e 10 `*)` com o `&)` acusado no mesmo arquivo. Alias lido e não acusado: 0.
+  - Ampliação do `@qa` (`massa3`): 49.368 casos com dois separadores livres em cada posição nova, duas propriedades de nó, cabeçalho `|` e `>` e continuação de escalar. Dão 75 divergências: 48 `*)` com o `&)` acusado e 27 âncoras depois de `!&p` (D6). Alias lido e não acusado: 0.
+- **Nada afrouxado:**
+  - O `AC22` antigo, o detector da B-51 e o (viii) ficam idênticos.
+  - O arquivo vai de 234 para 256 testes, com os 237 nomes anteriores presentes. `test(` 44 e `assert.` 174 não mudam, e nenhuma linha com `assert` foi removida.
+  - As 19 fontes novas e as quatro constantes batem letra a letra com a story.
+  - Nenhum caractere invisível literal no teste, na story nem no gate.
+- **Vermelho e mutantes:**
+  - `1782418` dá 12 falhas, exatamente as do AC14. A cabeça com o detector vazio dá 90.
+  - X1 a X34 morrem, salvo o X19, que só morre na camada A. O X25 morre por A49, A50, A53, A61, FP9, A65 e A66.
+  - O E9 é equivalente: 0 divergências em 138.510 linhas geradas, mais o argumento analítico.
+  - Dos 20 mutantes próprios sobre as quatro constantes, 13 morrem. Seis vivos são equivalentes:
+    - N02 e N17: 0 divergências;
+    - N11 a N13: as linhas perdidas não são lidas como alias por nenhum analisador;
+    - N20: só acusa mais.
+  - O sétimo vivo, N04, é lacuna de fonte (TEST-RF26-06).
+- **Falsos positivos:**
+  - Os 5 workflows dão 0 problemas, em LF e CRLF.
+  - A bateria de 66 linhas não muda: reprovam as mesmas 10.
+  - Das 16 linhas dirigidas às posições novas, reprovam 4, todas nas classes declaradas (FP8, FP9, posição (5)). Na iteração 1, nenhuma reprovava.
+- **Achados novos (low, não bloqueantes, propostos para a B-71):**
+  - TEST-RF26-05: uma chave repetida no mesmo mapa, com ou sem merge escrito, faz o PyYAML ler `persist-credentials: true` num checkout. O G2 vê `false` e o arquivo passa 256/256. O problema é de antes da story e fica fora do escopo de âncora, alias e merge.
+  - TEST-RF26-06: falta fonte com `- *z` e `- &z` na coluna 0, e o mutante N04 fica vivo. A cabeça acusa esse alias.
+- **Gate local:** `lint` 0, `typecheck` 0, `npm test` 1475/1475. Cobertura: linhas `src/lib/**` 94,11% e `src/app/api/**` 92,10%, com "Piso de cobertura: OK.". `check:migrations` PASS (45 arquivos).
+- **Não executado:**
+  - CI;
+  - o que o GitHub Actions aceita, incluindo chave repetida;
+  - outros analisadores;
+  - os mutantes D e E do `@dev`, um a um, além do E9;
+  - CodeRabbit.
+
+### Iteração 1 (cabeça `5966686`)
+
 Quinn (`@qa`), 2026-12-07, cabeça `5966686` (base `56662de`), Node 22.23.5. Gate: `docs/qa/gates/REL-FIX-026-guardrail-proibe-ancora-alias-e-merge-de-yaml-nos-workflows.yml`. Evidências fora do repositório, em `/tmp/claude-0/s/414586641564/scratchpad/qa-b52/` (scripts próprios; tudo em cópia `git archive HEAD`, restaurada e conferida igual ao worktree no fim).
 
 **Veredito: CONCERNS** (sem bloqueio de qualidade no que a story pede; uma burla medium fora da tabela, com conserto medido; decisão do `@po` antes do merge).
@@ -867,3 +913,4 @@ Quinn (`@qa`), 2026-12-07, cabeça `5966686` (base `56662de`), Node 22.23.5. Gat
 | 2026-12-07 | 0.4.0 | Gate do `@qa`: CONCERNS. Escopo, fontes, vermelho e verde, camada A e X1 a X24 refeitos; burla medium fora da tabela (TEST-RF26-01: `"chave" :*nome` e `{? *nome}`, lida pelos três analisadores, com conserto medido em cópia); três low e um DOC; condições COND-RF26-01 a 03. Status não alterado. | `@qa` |
 | 2026-12-07 | 0.5.0 | Decisão do `@po` sobre o gate (iteração 2): (a), corrigir nesta story; Status Ready for Review → InProgress. Conserto do `@qa` conferido em cópia (QA-B1 e QA-B2 passam 234/234 e reprovam com ele; 190 divergências conferidas por amostra) e atacado: mais duas burlas (PO-B3, `:` colado no começo da linha com a chave na linha anterior, lida pelo `yaml`; PO-B4, `?` colado em fluxo, lida pelo PyYAML), ambas 234/234 hoje. Regra decidida: quatro constantes; massa de 43.240 casos × 3 sem nenhum alias lido e não acusado. TEST-RF26-02 e 04 e DOC-RF26-01 entram; TEST-RF26-03 declarada (D5 revista). 19 fontes novas, mutantes X25 a X34, AC14. Sem B-71. | `@po` |
 | 2026-12-07 | 0.6.0 | Iteração 2 implementada pelo `@dev`. AC14: vermelho 241/253 (12 vermelhos: A49 a A55, A61 a A63, FP8, FP9). Verde 253/253 com as quatro constantes decididas e os itens (ii) e (ix); reforço A64 a A66, 256/256. Mutantes: X25 a X34 e X1 a X24 mortos (X19 só na camada A); D1 a D18 e E1 a E10 mortos, menos o E9, equivalente (0 divergências em 32.130 linhas). Camada A: QA-B1, QA-B2, PO-B3 e PO-B4 reprovam na linha do alias no `ci.yml` e no `staging.yml`. Gate local verde (1475/1475, piso OK). Status: InProgress → Ready for Review. | `@dev` |
+| 2026-12-07 | 0.7.0 | Gate do `@qa`, iteração 2: PASS. TEST-RF26-01, 02 e 04 e DOC-RF26-01 fechados; TEST-RF26-03 aceito por declaração (D5 revista); QA-B1, QA-B2, PO-B3 e PO-B4 reprovam em cópia; massa de 129.720 + 49.368 casos sem nenhum alias lido e não acusado; vermelho do AC14 refeito; X1 a X34 mortos (X19 na camada A), E9 equivalente, 20 mutantes próprios (13 mortos, 6 equivalentes, 1 lacuna); dois low novos (TEST-RF26-05 e 06, B-71 proposta); COND-RF26-03 cumprida, 01 e 02 abertas. Status não alterado. | `@qa` |

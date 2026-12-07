@@ -1,7 +1,7 @@
 # LAB-FIX-015 — Texto pronto do WhatsApp do botão "Falar com suporte" do envio de laudo com acento ("Olá" e "Não", não "Ola" e "Nao")
 
-**Status:** Draft
-**Tipo:** correção de texto (SDC), uma linha de código e um guardrail novo · **Data:** 2026-12-07 · **Validação:** pendente (`@po`)
+**Status:** Ready
+**Tipo:** correção de texto (SDC), uma linha de código e um guardrail novo · **Data:** 2026-12-07 · **Validação:** GO 9/10 pelo `@po` (Pax), 2026-12-07
 **Origem:** item **B-64** de `docs/plano-conclusao-2026-12.md:124` ("Texto pronto do WhatsApp no botão 'Falar com suporte' do envio de laudo (`web/src/components/lab/LaudoUploader.tsx:40-42`, usado em `:887`, no alerta de falha do envio) sai sem acento ... Acentuar só 'Olá' e 'Não', sem mudar palavras, pontuação, o número nem o `encodeURIComponent` ... Baixa prioridade"), aberto na validação da `REL-FIX-021` pelo `@po` (`docs/stories/REL-FIX-021.mensagens-de-erro-compartilhadas-em-src-lib-com-acento.md`, "Fora de escopo" e pergunta 2 ao dono).
 **Dependência:** nenhuma (o plano marca "—"). Árvore do levantamento: `07fd286` (= `main`), worktree `wt-b64`, branch `local/b64`.
 **Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** P, 0,1 dia (a do plano). Sem banco, sem migration, sem rota, sem E2E novo.
@@ -55,7 +55,7 @@ Os dois últimos grupos já constavam como fora de escopo na `REL-FIX-021`; `blo
 
 Acertos que **não são texto** (chaves, valores de enumeração, nomes de coluna), descartados: `'endereco'` em `app/api/tutores/route.ts:88`, `app/api/tutores/[id]/route.ts:30`, `:104`, `:119`, `:123`, `app/lab/tutores/novo/TutorForm.tsx:72`, `:213-218`, `app/lab/tutores/[id]/page.tsx:59`; `'nao'` e `'nao-avaliado'`/`'nao-proteinurico'` como valor interno em `lib/tfg-calculator.ts`, `lib/iris-staging.ts:124`, `lib/reposicao-eletrolitica-calculator.ts:112`, `:272` e `components/ferramentas/ReposicaoEletroliticaCalculator.tsx:312` (o rótulo exibido vem de `T[...]`); os rótulos de `IRISStagingModel.tsx:56-67` já têm acento ("Não proteinúrico", "Não avaliado"). Os `<h1>` "Nova senha" e "Recuperar senha" são palavras que não levam acento.
 
-**Destino do que ficou fora.** Um único achado de plano, **linha nova B-77** (nota de divergência: o plano termina em B-72 nesta árvore; o número B-77 foi o pedido pelo orquestrador e fica a cargo dele conferir contra as outras linhas em andamento). Texto proposto, **só para o `@po` e o dono decidirem se vale**:
+**Destino do que ficou fora.** Um único achado de plano, **linha nova B-77** (nota de divergência: o plano termina em B-72 nesta árvore; o número B-77 foi o pedido pelo orquestrador e fica a cargo dele conferir contra as outras linhas em andamento). Texto proposto, **só para o `@po` e o dono decidirem se vale** (**superado pela D5 do `@po`: não vira linha**; a lista de `keep-alive` abaixo também estava incompleta, ver "Pendências registradas"):
 
 > | B-77 | Textos sem acento fora da interface (resíduo da varredura da `LAB-FIX-015`): `web/src/app/api/cron/keep-alive/route.ts:55`, `:138`, `:184` (corpo e `message` do cron), `web/src/lib/supabase/service.ts:21` e `web/src/lib/blog.ts:35`, `:58`, `:80`, `:85`, `:88` (exceções do servidor). Acentuar só o texto, sem mudar chave, código de erro, status HTTP nem o nome da variável de ambiente; antes, ler o que `app/blog/[slug]/page.tsx:24` e `:50` fazem com a exceção, para saber se o texto chega à tela. Baixa prioridade; nenhum desses textos é lido pelo usuário final (a confirmar nos de blog) | `@sm` `@po` `@dev` `@qa` | — | 0,25 d | Teste de igualdade por texto; `lint`, `typecheck` e `test` verdes |
 
@@ -67,13 +67,13 @@ Acertos que **não são texto** (chaves, valores de enumeração, nomes de colun
 
 ## Critérios de Aceitação
 
-Teste novo: `web/tests/unit/guardrails/suporte-whatsapp-com-acento.test.ts` (guardrail de fonte; ver "Como o teste alcança o texto"). O texto esperado e as letras acentuadas são escritos **à mão no teste, com escapes** (`á` e `ã`), para que nenhum editor ou normalizador troque a forma sem o teste ver.
+Teste novo: `web/tests/unit/guardrails/suporte-whatsapp-com-acento.test.ts` (guardrail de fonte; ver "Como o teste alcança o texto"). O texto esperado e as letras acentuadas são escritos **à mão no teste, com escapes** (`\u00e1` e `\u00e3`), para que nenhum editor ou normalizador troque a forma sem o teste ver.
 
-1. **AC1 (texto decodificado, por igualdade).** O teste lê `web/src/components/lab/LaudoUploader.tsx`, monta o link de `SUPPORT_HREF` e exige, por `assert.equal`, que `new URL(href).searchParams.get('text')` seja exatamente `Olá! Tive uma falha ao processar um laudo no Lab Evolution e preciso de suporte. Não enviarei dados do paciente por aqui.` (escrito no teste com `'Olá! ... Não enviarei ...'`). Falha na base `07fd286` (devolve "Ola!" e "Nao") e passa depois.
+1. **AC1 (texto decodificado, por igualdade).** O teste lê `web/src/components/lab/LaudoUploader.tsx`, monta o link de `SUPPORT_HREF` e exige, por `assert.equal`, que `new URL(href).searchParams.get('text')` seja exatamente `Olá! Tive uma falha ao processar um laudo no Lab Evolution e preciso de suporte. Não enviarei dados do paciente por aqui.` (escrito no teste com `'Ol\u00e1! ... N\u00e3o enviarei ...'`). Falha na base `07fd286` (devolve "Ola!" e "Nao") e passa depois.
 2. **AC2 (estrutura preservada: `encodeURIComponent` e uso do botão).** O teste exige, por AST: (a) existe **uma** declaração `SUPPORT_HREF` no arquivo, de nível superior; (b) o inicializador é um *template literal* com **um** trecho `${...}` e cauda vazia; (c) a expressão do trecho é uma chamada a `encodeURIComponent` com **um** argumento que é literal de texto; (d) o início do *template* casa `^https://wa\.me/\d+\?text=$`; (e) há **um** `href={SUPPORT_HREF}` no arquivo. Falha se o `encodeURIComponent` for removido, se o parâmetro deixar de ser `text`, se a constante for duplicada ou deixar de ser usada.
-3. **AC3 (domínio e número iguais aos de hoje, sem escrever o número no teste).** Protocolo `https:` e `host` `wa.me`; o número do link (grupo de dígitos do AC2 (d)) é **igual**, por `assert.equal`, ao número lido de `WhatsAppFloat.tsx` (`const phone = '...'`), ao de `Footer.tsx` (`wa.me/<dígitos>`) e ao de `HeroSection.tsx` (`wa.me/<dígitos>`). Nenhum dígito de telefone aparece no teste, na story, em log ou em relatório. Limite declarado: trocar o número **nos quatro lugares ao mesmo tempo** passa neste teste; contra isso vale a conferência do `@dev` e do `@qa`: `git diff 07fd286 -- web/src/components/lab/LaudoUploader.tsx` não pode tocar `:40` nem `:42`, e `:41` só difere nas duas letras (AC5).
+3. **AC3 (domínio e número iguais aos de hoje, sem escrever o número no teste).** Protocolo `https:` e `host` `wa.me`; o número do link (grupo de dígitos do AC2 (d)) é **igual**, por `assert.equal`, ao número lido de `WhatsAppFloat.tsx` (`const phone = '...'`), o outro link `wa.me` com texto pronto (D6 do `@po`: `Footer.tsx` e `HeroSection.tsx` não entram no teste). Nenhum dígito de telefone aparece no teste, na story, em log ou em relatório. Limite declarado: trocar o número **nos dois arquivos ao mesmo tempo** passa neste teste; contra isso vale a conferência do `@dev` e do `@qa`: `git diff 07fd286 -- web/src/components/lab/LaudoUploader.tsx` não pode tocar `:40` nem `:42`, e `:41` só difere nas duas letras (AC5).
 4. **AC4 (NFC).** O literal de `:41` é igual a `literal.normalize('NFC')` e **não** contém U+0301 nem U+0303; contém U+00E1 (á) e U+00E3 (ã) como caracteres compostos, nas duas palavras. O trecho codificado do link contém `%C3%A1` e `%C3%A3` e não contém `%CC%81` nem `%CC%83`.
-5. **AC5 (diff mínimo).** `git diff --stat 07fd286 -- web/src` do `@dev` mostra **um** arquivo, `LaudoUploader.tsx`, com **1 inserção e 1 deletado** (a linha `:41`); `:40` e `:42` ficam byte a byte iguais; a diferença de `:41` é só `Ola`→`Olá` e `Nao`→`Não`. Nenhum outro arquivo de `web/src`, `supabase/`, `web/src/app/api/` ou `web/tests/e2e/` muda.
+5. **AC5 (diff mínimo).** `git diff --stat 07fd286 -- web/src` do `@dev` mostra **um** arquivo, `LaudoUploader.tsx`, com **1 inserção e 1 remoção** (a linha `:41`); `:40` e `:42` ficam byte a byte iguais; a diferença de `:41` é só `Ola`→`Olá` e `Nao`→`Não`. Nenhum outro arquivo de `web/src`, `supabase/`, `web/src/app/api/` ou `web/tests/e2e/` muda.
 6. **AC6 (o detector se prova).** O teste tem um caso de autoteste com duas amostras de código-fonte em texto: a amostra **sem acento** (a de hoje) é reprovada pelo mesmo detector e a **com acento** é aprovada (como o AC11 (h) da `REL-FIX-021`). Além disso, o `@dev` registra no Dev Agent Record a saída vermelha do teste contra `07fd286` e a verde depois (passo T2 e T4).
 7. **AC7 (guardrail dentro das regras do diretório).** O arquivo novo começa com o cabeçalho de quatro linhas dos guardrails e importa em tempo de execução só `node:*` e `typescript` (`guardrails-sem-import.test.ts` continua verde); é descoberto pelo glob `tests/unit/**/*.test.ts` do `npm test`.
 8. **AC8 (gate).** `npm run lint`, `npm run typecheck` e `npm test` verdes na raiz, sem teste existente editado (ver "Testes existentes").
@@ -109,7 +109,7 @@ Conferido por `grep -rn` em `web/tests` e por execução:
 
 ## Mutantes que `@dev` e `@qa` devem matar
 
-Cada um é aplicado só em `web/src/components/lab/LaudoUploader.tsx` (cópia de trabalho, revertida depois); o teste novo deve falhar.
+Cada um é aplicado só em `web/src/components/lab/LaudoUploader.tsx` (cópia de trabalho, revertida depois); o teste novo deve falhar. **Obrigatórios (D4 do `@po`): M1, M2, M3, M5, M8, M9 e M10** (texto, NFC, número, domínio e codificação). M4, M6, M7, M11, M12, M13 e M14 ficam **opcionais**: repetem o que M1 a M3 e M5 já provam ou prendem a forma pelo AC2, que já é exigido por asserção direta.
 
 | # | Mutante em `:40-42` | Falha esperada |
 |---|---|---|
@@ -128,15 +128,15 @@ Cada um é aplicado só em `web/src/components/lab/LaudoUploader.tsx` (cópia de
 | M13 | segunda declaração `SUPPORT_HREF` com o texto antigo | AC2 (a) |
 | M14 | acento no literal certo, mas o `href` do `<a>` apontando para literal sem acento | AC2 (e) |
 
-**Não morre por desenho (declarado):** trocar o número **igualmente** em `LaudoUploader.tsx`, `WhatsAppFloat.tsx`, `Footer.tsx` e `HeroSection.tsx` (é mudança legítima de número); coberto pela conferência manual do AC3.
+**Não morre por desenho (declarado):** trocar o número **igualmente** em `LaudoUploader.tsx` e `WhatsAppFloat.tsx` (é mudança legítima de número); coberto pela conferência manual do AC3.
 
 ## Tarefas (ordem TDD)
 
 - [ ] **T1.** Reler `LaudoUploader.tsx:36-44` e `:871-897` e confirmar que a árvore ainda é a do levantamento (`git diff 07fd286 -- web/src/components/lab/LaudoUploader.tsx` vazio ou sem tocar `:40-42`).
 - [ ] **T2 (vermelho).** Criar `web/tests/unit/guardrails/suporte-whatsapp-com-acento.test.ts` com AC1 a AC4, AC6 e AC7. Rodar contra a base e registrar que **AC1 falha** (e só ele, mais o AC4 que exige U+00E1/U+00E3) com o código de hoje. Se o teste passar na base, ele está errado.
 - [ ] **T3.** Conferir o autoteste do AC6 (amostra sem acento reprovada, com acento aprovada) e a regra de importação (`guardrails-sem-import.test.ts` verde com o arquivo novo).
-- [ ] **T4 (verde).** Editar **só** `LaudoUploader.tsx:41`: `Ola`→`Olá` e `Nao`→`Não`, caracteres compostos (U+00E1 e U+00E3). Rodar o teste novo: verde. Conferir `git diff --stat`: 1 arquivo de `src`, 1 inserção e 1 deletado (AC5).
-- [ ] **T5.** Aplicar M1 a M14 (um de cada vez, revertendo), registrar no Dev Agent Record qual asserção falhou em cada um.
+- [ ] **T4 (verde).** Editar **só** `LaudoUploader.tsx:41`: `Ola`→`Olá` e `Nao`→`Não`, caracteres compostos (U+00E1 e U+00E3). Rodar o teste novo: verde. Conferir `git diff --stat`: 1 arquivo de `src`, 1 inserção e 1 remoção (AC5).
+- [ ] **T5.** Aplicar os mutantes obrigatórios M1, M2, M3, M5, M8, M9 e M10 (um de cada vez, revertendo; D4 do `@po`), registrar no Dev Agent Record qual asserção falhou em cada um. Os demais são opcionais.
 - [ ] **T6.** Gate local: `npm run lint`, `npm run typecheck` e `npm test` na raiz (AC8); `npm run check:coverage` conforme o CI, sem violação (o guardrail não conta para a cobertura).
 - [ ] **T7.** Marcar os checkboxes, preencher a File List real, o Dev Agent Record e o Change Log. Não editar o plano (só o orquestrador). `git push` e PR são do `@devops`.
 
@@ -145,8 +145,8 @@ Cada um é aplicado só em `web/src/components/lab/LaudoUploader.tsx` (cópia de
 | Risco | Efeito | Mitigação |
 |---|---|---|
 | O teste prende a **forma** de `SUPPORT_HREF` (template + `encodeURIComponent`) | Refatorar o componente (por exemplo a linha D-04, "Quebrar `LaudoUploader.tsx`") ou extrair a constante quebra o guardrail | Mensagem de falha do teste diz onde a constante estava e o que atualizar; ao extrair, o `@dev` da refatoração migra o teste para a alternativa B |
-| Editor ou formatador normaliza o "á" para NFD ao salvar | Texto vira letra + acento combinante, invisível na tela | AC4; o texto esperado no teste usa escapes `á` e `ã` |
-| O número está escrito em quatro arquivos | Mudar o número em um só lugar reprova o AC3 | É o efeito desejado; o aviso do teste diz para atualizar os quatro |
+| Editor ou formatador normaliza o "á" para NFD ao salvar | Texto vira letra + acento combinante, invisível na tela | AC4; o texto esperado no teste usa escapes `\u00e1` e `\u00e3` |
+| O número está escrito em quatro arquivos (D6) | Mudar o número só em `LaudoUploader.tsx` ou só em `WhatsAppFloat.tsx` reprova o AC3 | É o efeito desejado; o aviso do teste diz para atualizar os dois (e conferir `Footer.tsx` e `HeroSection.tsx` à mão) |
 | Conflito de *merge* com outra story que mexa em `LaudoUploader.tsx` (992 linhas) | Rebase | O diff é de uma linha; nenhuma outra linha do plano atual toca o arquivo além de D-04 (`docs/plano-conclusao-2026-12.md:151`, `@architect`) |
 | O WhatsApp tratar o texto acentuado de forma diferente | Mensagem com caractere trocado na caixa | Não conferido (ver abaixo); `encodeURIComponent` produz UTF-8 padrão, o mesmo que o botão flutuante já envia com "Olá" e "serviços" |
 
@@ -154,7 +154,7 @@ Cada um é aplicado só em `web/src/components/lab/LaudoUploader.tsx` (cópia de
 
 - Mudar a redação, a pontuação, o nome do produto ("Lab Evolution") ou o número; unificar o número em uma constante única (hoje em quatro arquivos).
 - Texto do botão flutuante, do rodapé e da página inicial (já corretos ou sem texto).
-- Acentuar `cron/keep-alive`, `service.ts` e `blog.ts` (proposta de linha B-77 no "Levantamento").
+- Acentuar `cron/keep-alive`, `service.ts` e `blog.ts` (D5 do `@po`: não vira linha do plano; ver "Pendências registradas").
 - Estender `mensagens-de-erro-com-acento.test.ts` ou criar varredura geral de texto sem acento em `web/src`.
 - Alterar o aviso do alerta ("Evite enviar dados sensíveis pelo WhatsApp") ou o fluxo de erro do envio.
 - Refatorar ou dividir `LaudoUploader.tsx` (D-04), E2E novo, migration, rota, autorização, calculadoras.
@@ -163,7 +163,7 @@ Cada um é aplicado só em `web/src/components/lab/LaudoUploader.tsx` (cópia de
 
 - **Nada foi visto em navegador nem no WhatsApp.** O texto que o aplicativo mostra ao abrir o link e a conferência de que "Olá" e "Não" aparecem certos na caixa de mensagem do WhatsApp (celular e web) ficam para a conferência do dono ou do `@qa` com navegador; vale tanto para a tela do envio quanto para o WhatsApp.
 - Que o alerta com o botão apareça nos estados que o código prevê (só lido, `:871-897`; o botão só aparece com `errorMsg`).
-- O que `app/blog/[slug]/page.tsx:24` e `:50` fazem com a exceção `'Post nao encontrado.'` (não lido; define se o texto chega à tela, para a proposta B-77).
+- ~~O que `app/blog/[slug]/page.tsx:24` e `:50` fazem com a exceção~~: **conferido pelo `@po`** (ver D5): as duas chamadas descartam a mensagem (`catch {}`).
 - Cobertura dos mutantes M1 a M14: prevista por leitura, **ainda não executada** (a story está em rascunho; nenhum código nem teste do repositório mudou). O protótipo do detector rodou fora do repositório (cópia do componente) e cobre só a base e a versão corrigida.
 - `npm run lint`, `typecheck` e `test` completos **não foram executados** nesta etapa; só o subconjunto de cinco guardrails citado em "Testes existentes" (72 passam).
 - Se o número de hoje é o oficial do suporte (não é pergunta desta story; só se mantém).
@@ -179,9 +179,9 @@ Cada um é aplicado só em `web/src/components/lab/LaudoUploader.tsx` (cópia de
 | `web/src/components/lab/LaudoUploader.tsx` | só a linha `:41`: `Ola`→`Olá`, `Nao`→`Não` |
 | `web/tests/unit/guardrails/suporte-whatsapp-com-acento.test.ts` | novo; AC1 a AC4, AC6 e AC7 |
 | `docs/stories/LAB-FIX-015.texto-do-whatsapp-do-suporte-do-envio-de-laudo-com-acento.md` | esta story |
-| `docs/plano-conclusao-2026-12.md` | só o orquestrador, ao concluir (e, se aceitar, a linha B-77) |
+| `docs/plano-conclusao-2026-12.md` | só o orquestrador, ao concluir (sem linha B-77: D5 do `@po`) |
 
-## Decisões abertas para o `@po`
+## Decisões abertas para o `@po` (propostas do `@sm`; decididas em "Decisões do @po")
 
 | # | Pergunta | Proposta do `@sm` | Motivo |
 |---|---|---|---|
@@ -192,8 +192,69 @@ Cada um é aplicado só em `web/src/components/lab/LaudoUploader.tsx` (cópia de
 | D5 | Registrar a linha **B-77** (`cron/keep-alive`, `service.ts`, `blog.ts`) no plano? | **Sim, baixa prioridade, só depois de ler o que o blog faz com a exceção**; o texto proposto está no "Levantamento" | Achado real, fora do escopo; sem linha ele se perde. Divergência de numeração: o plano termina em B-72 aqui |
 | D6 | O número, hoje repetido em quatro arquivos, vira constante única? | **Não nesta story** (fora de escopo); o AC3 só obriga os quatro a concordarem | Tirar da B-64 uma refatoração; se o `@po` quiser, é linha própria |
 
+## Validação do @po (Pax, 2026-12-07, worktree `wt-b64` em `f230391`, árvore `web/` igual a `07fd286`)
+
+**Veredito: GO, 9/10.** Item pequeno (0,1 d); validação proporcional.
+
+**Conferido por leitura e por execução (cópia por `git archive HEAD` na pasta de evidências do `@po`, fora do repositório):**
+
+- `LaudoUploader.tsx:40-42`: `SUPPORT_HREF` é *template literal* `https://wa.me/<número>?text=${encodeURIComponent('...')}` com cauda vazia; `:41` é um literal de aspas simples só ASCII. **Único uso:** `:887` (`href={SUPPORT_HREF}`); `grep -rn SUPPORT_HREF web/src web/tests` acha só `:40` e `:887`. Rótulo "Falar com suporte" em `:893`.
+- Texto de hoje, byte a byte: `Ola! Tive uma falha ao processar um laudo no Lab Evolution e preciso de suporte. Nao enviarei dados do paciente por aqui.`: 121 caracteres, 121 bytes, só ASCII. Corrigido (com `á` e `ã`): 121 caracteres, 123 bytes, NFC; codificado começa por `Ol%C3%A1!%20` e contém `N%C3%A3o`. Bate com a story.
+- Nenhum teste prende o texto: `grep -rn "SUPPORT_HREF\|Tive uma falha\|Falar com suporte\|Nao enviarei\|Ola!" web/src web/tests` só acha o próprio componente.
+- Botão flutuante: `WhatsAppFloat.tsx:22` usa `'Olá! Vim pelo site do Vet do Rim e gostaria de saber mais sobre os serviços.'`, com `const phone` em `:20` igual ao número de `LaudoUploader.tsx:40` (comparado por execução, sem escrever o número aqui).
+- `guardrails-sem-import.test.ts`: só `node:*` e `typescript` em tempo de execução, e cabeçalho de quatro linhas obrigatório; verde hoje.
+- Protótipo da alternativa A (AST com `typescript`, `proto.mjs` na pasta de evidências): reprova a base, aprova a versão corrigida e reprova os mutantes M1, M2, M3, M5, M8, M9 e M10.
+- Story sem caractere invisível nem de controle (script em Python: nenhum `Cf`, `Zl`, `Zp`, `Zs` fora do espaço comum nem `Cc` fora de `\n`; texto em NFC; sem U+0301/U+0303), antes e depois desta edição. Nenhum número de telefone na story.
+
+**Checklist de 10 pontos (`validate-next-story`):**
+
+| # | Ponto | Resultado |
+|---|---|---|
+| 1 | Template completo (status, problema, ACs, tarefas, File List, Change Log) | OK |
+| 2 | Arquivos e caminhos existem e estão certos | OK (conferidos os quatro arquivos de `web/src` e os guardrails citados) |
+| 3 | UI/frontend | OK: só o texto do link muda; sem layout. Conferência no navegador e no WhatsApp fica como "Não conferido" |
+| 4 | ACs testáveis e ligados à B-64 | OK: AC1 é a igualdade do texto decodificado que o plano pede; AC3 prende o número sem escrevê-lo |
+| 5 | Testes e instruções de verificação | OK: TDD (vermelho na base), autoteste AC6, mutantes enxutos (D4) |
+| 6 | Segurança e LGPD | OK: sem PII, sem número na story nem no teste, sem rota, autorização ou migration; o texto segue dizendo que não envia dado do paciente |
+| 7 | Sequência das tarefas | OK: T1 a T7 em ordem TDD |
+| 8 | CodeRabbit | N/A nesta etapa (sem código); conta como OK |
+| 9 | Anti-alucinação | **Parcial (-1):** (a) a story dizia "escapes (`á` e `ã`)" e "`'Olá! ... Não ...'`" com a letra pronta, não com o escape; corrigido pelo `@po` para `á` e `ã`; (b) a lista de textos sem acento de `cron/keep-alive/route.ts` estava incompleta (cita `:55`, `:138`, `:184`; há também `:122`, `:131`, `:143`, `:171`, `:179`, `:189`, `:210`, `:218`, `:223`, `:238`, `:254`, `:262`, `:271`). Nada disso afeta a correção da B-64 |
+| 10 | Pronta para o `@dev` | OK, depois dos ajustes do `@po` |
+
+**Ajustes feitos pelo `@po` nesta validação:** escapes do AC1, do cabeçalho dos ACs e da tabela de riscos; AC3 compara o número só com `WhatsAppFloat.tsx` (D6); "1 deletado" virou "1 remoção" (AC5, T4); mutantes obrigatórios reduzidos a sete (D4, T5); proposta B-77 marcada como superada (D5); item do blog em "Não conferido" resolvido.
+
+## Decisões do @po (2026-12-07)
+
+| # | Decisão | Motivo |
+|---|---|---|
+| D1 | **A: guardrail de fonte por AST com `typescript`**; diff de uma linha no componente | É a regra mais simples que prova por igualdade o texto decodificado: lê a cabeça, o literal e a cauda reais do *template* e monta o link com o mesmo `encodeURIComponent`; o AC2 reprova qualquer forma que fuja disso (sem `encodeURIComponent`, sem `text=`, constante duplicada ou sem uso), então o teste não passa com texto errado (protótipo reprova a base e sete mutantes). Respeita `guardrails-sem-import.test.ts` (não importa `src/`). A alternativa B cria arquivo em `src/lib`, mexe no import do componente e foge de "acentuar só" |
+| D2 | **Só acento** ("Olá" e "Não"), sem mudar palavra. A pergunta de redação segue com o dono (ver "Perguntas para o dono") e **não bloqueia** a story | É o que a B-64 manda; mudar redação é decisão de produto. Se o dono pedir outro texto, vira linha nova e o AC1 troca o texto esperado |
+| D3 | **Não** ampliar `mensagens-de-erro-com-acento.test.ts` | Concordo com o `@sm`: aquele guardrail tem contrato próprio (lista fechada de 20 arquivos, palavras proibidas); este texto tem teste de igualdade próprio |
+| D4 | **Obrigatórios: M1, M2, M3, M5, M8, M9 e M10.** Opcionais: M4, M6, M7, M11, M12, M13 e M14 | Os sete provam o texto (M1, M2, M5), o NFC (M3), o número (M8), o domínio (M9) e a codificação (M10). M4 repete M3 na outra palavra; M6 e M7 repetem a igualdade que M5 já prova; M11 a M14 testam a forma que o AC2 já exige por asserção direta. Catorze mutantes é desproporcional para 0,1 d |
+| D5 | **Não vira linha do plano** (sem B-77). Registrado em "Pendências registradas" | Lido pelo `@po`: (1) `app/blog/[slug]/page.tsx:22-42` e `:46-52` chamam `getPostBySlug` dentro de `try { } catch { }` sem ler a mensagem: a tela mostra o título "Artigo não encontrado" ou a página 404 (`notFound()`); o "Post nao encontrado." nunca aparece. `blog.ts:35` e `:58` saem de `getAllPosts` (usado em `generateStaticParams`, `app/blog/page.tsx:32` e `app/sitemap.ts:25`); por leitura, só aparecem em erro de build ou do servidor (não executado). (2) `cron/keep-alive/route.ts`: os textos vão no JSON de resposta da rota, que exige `CRON_SECRET`; o chamador do GitHub (`.github/workflows/supabase-keep-alive.yml`) grava a resposta em arquivo temporário e o apaga sem imprimir, olhando só o código HTTP; o chamador da Vercel (`web/vercel.json`) não foi conferido além do caminho. (3) `lib/supabase/service.ts:21`: `throw new Error` no servidor; nos chamadores, `grep` por `.message` não achou repasse dessa mensagem para resposta (as respostas com `err.message` são só de `ApiCsrfError` e `ApiValidationError`), e `safeErrorSummary` registra só o `name`; não li cada `catch` inteiro. Nenhum desses textos chega à tela de usuário; uma linha de plano só para acentuar texto que ninguém lê não paga o custo |
+| D6 | **Confirmado: fora desta story.** A constante única do número não entra; o AC3 compara o número do link só com o de `WhatsAppFloat.tsx` | Comparar também com `Footer.tsx` e `HeroSection.tsx` acoplaria este teste a componentes de marketing que não têm texto pronto; o diff do `@dev` (AC5) e o `@qa` conferem que `:40` não muda. Se o dono quiser um só lugar para o número, é linha própria |
+
+## Pendências registradas
+
+- **Textos sem acento fora da interface (D5, sem linha de plano):** `web/src/app/api/cron/keep-alive/route.ts` (`:55`, `:122`, `:131`, `:138`, `:143`, `:171`, `:179`, `:184`, `:189`, `:210`, `:218`, `:223`, `:238`, `:254`, `:262`, `:271`: "indisponivel", "configuracao", "invalida", "nao", "impossivel", "servicos"), `web/src/lib/supabase/service.ts:21` e `web/src/lib/blog.ts:35`, `:58`, `:80`, `:85`, `:88`. Nenhum chega à tela do usuário (ver D5). Se algum dia a resposta do cron passar a ser exibida a uma pessoa, ou se uma story futura já for mexer nesses arquivos, acentuar junto.
+- **Número em quatro arquivos (D6):** `LaudoUploader.tsx`, `WhatsAppFloat.tsx`, `Footer.tsx`, `HeroSection.tsx`. Sem linha agora; depende do dono (pergunta 2).
+- **Conferência no WhatsApp:** abrir o link do botão no celular e no WhatsApp Web e ver "Olá" e "Não" certos na caixa de mensagem; fica para o `@qa` com navegador ou para o dono.
+
+## Perguntas para o dono
+
+1. **O texto pronto do suporte.** Quando o envio de um laudo falha, o botão "Falar com suporte" abre o WhatsApp com esta mensagem já escrita: "Olá! Tive uma falha ao processar um laudo no Lab Evolution e preciso de suporte. Não enviarei dados do paciente por aqui." Nesta correção vamos só colocar os acentos que faltavam ("Olá" e "Não"). Você quer mudar alguma palavra? Por exemplo, o nome "Lab Evolution" ainda é o nome que você usa para essa parte da plataforma? Se quiser outro texto, basta escrevê-lo como deve aparecer; entra numa próxima correção. Enquanto não houver resposta, fica o texto de hoje, só com os acentos.
+2. **O número do WhatsApp.** O mesmo número aparece escrito em quatro lugares do site (botão flutuante, rodapé, página inicial e aviso de falha do envio de laudo). Ele continua sendo o número do suporte? Se um dia mudar, você prefere que a gente deixe o número num lugar só, para trocar de uma vez? (Não bloqueia esta correção.)
+
+## Texto proposto para o plano
+
+O `@po` não edita o plano. Proposta ao orquestrador:
+
+- **Linha B-64:** o texto está correto. Ao concluir, trocar a primeira célula pelo padrão das outras linhas concluídas e citar a story: "**Concluída em AAAA-MM-DD** (story `LAB-FIX-015` Done, GO 9/10 do `@po`; guardrail `web/tests/unit/guardrails/suporte-whatsapp-com-acento.test.ts`)". Na coluna de critério, nenhuma frase precisa de correção; se quiser registrar o limite da D6: "número do link igual ao do botão flutuante (`WhatsAppFloat.tsx`)".
+- **Linha B-77:** **não proposta** (D5): os textos sem acento de `cron/keep-alive`, `supabase/service.ts` e `blog.ts` não chegam à tela do usuário; ficam em "Pendências registradas" desta story.
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |
 |---|---|---|---|
 | 2026-12-07 | 0.1 | Rascunho: levantamento do texto e do link (`LaudoUploader.tsx:40-42`, uso em `:887`), comparação com o botão flutuante, varredura de textos sem acento em `web/src` (um achado de plano, proposta B-77), testes existentes (nenhum prende o texto), alternativas de teste (recomendada: guardrail por AST), 9 ACs, 14 mutantes, tarefas em ordem TDD e decisões D1 a D6 para o `@po` | `@sm` (River) |
+| 2026-12-07 | 0.2 | Validação do `@po`: GO 9/10, status Draft para Ready. Decisões D1 (guardrail por AST), D2 (só acento; pergunta ao dono sem bloquear), D3 (não ampliar o guardrail de mensagens), D4 (sete mutantes obrigatórios), D5 (sem linha B-77; pendência registrada, destino dos textos lido), D6 (número fora; AC3 compara só com `WhatsAppFloat.tsx`). Escapes `\u00e1`/`\u00e3` corrigidos no texto, "1 remoção" no AC5 e T4 | `@po` (Pax) |

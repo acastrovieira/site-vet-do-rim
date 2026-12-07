@@ -1,6 +1,6 @@
 # REL-FIX-028 — Testes do piso de cobertura que faltam depois da REL-FIX-024 (só testes)
 
-**Status:** Ready (2026-12-07; GO 8/10 do `@po`, ver "Validação do `@po`" e "Decisões do `@po`"; tabela de casos, ACs, mutantes e tarefas ajustados pelo `@po`: 7 testes novos, C10 a C12 acrescentados)
+**Status:** Ready for Review (2026-12-07; implementada pelo `@dev`, aguardando o gate do `@qa`; GO 8/10 do `@po`, ver "Validação do `@po`" e "Decisões do `@po`")
 **Tipo:** só teste (SDC) · **Data:** 2026-12-07
 **Origem:** item **B-69** de `docs/plano-conclusao-2026-12.md:127`; achados `TEST-RF24-01`, `TEST-RF24-02` e `TEST-RF24-03` do gate `docs/qa/gates/REL-FIX-024-veredito-do-piso-de-cobertura-reprova-medida-exatamente-no-piso-por-erro-de-ponto-flutuante.yml` (`issues:` em `:201-239`; mutações em `:143-182`; `closure_proposals.b_69` em `:361-371`) e `TEST-RF20-01` (mutação Q14) do gate `docs/qa/gates/REL-FIX-020-mensagem-do-piso-de-cobertura-nao-mostra-o-piso-quando-a-medida-esta-abaixo.yml` (`:176` e `:211-224`).
 **Executor:** @dev · **Gate:** @qa · **Estimativa:** **0,1 dia** (a do plano; ver D6). Baixa prioridade.
@@ -241,19 +241,19 @@ M1 a M10 da tabela de reprodução e A01, A08, A09, A21, A33, A43, A47, A50, A52
 
 ## Tarefas
 
-- [ ] Ler `.claude/CLAUDE.md`, `web/AGENTS.md`, esta story inteira (inclusive "Validação do `@po`" e "Decisões do `@po`") e o gate da `REL-FIX-024` (`:143-239`).
-- [ ] Criar cópia `git archive HEAD` fora da árvore e confirmar a base: `tests 42 / pass 42` no arquivo.
-- [ ] Escrever AC1 (C1, C2), verde; aplicar M1, vermelho; restaurar.
-- [ ] Escrever AC2 (C3, C4), verde; aplicar M2 (vermelho **só em C3**, por exceção; anotar), A08, A09 e M1; restaurar.
-- [ ] Escrever AC3 (C6, C7), verde; aplicar M4 (vermelho por exceção em C6) e A33 (vermelho em C7); restaurar.
-- [ ] Escrever AC4 (C8, C13), verde; aplicar M5, A50, A52, A53, vermelho; restaurar.
-- [ ] Escrever AC5 (C5), verde; aplicar M3, M8, M9, A03, A04, A11, vermelho; restaurar.
-- [ ] Escrever AC6 (C9), verde; aplicar M6, M7, A43, A47, vermelho; restaurar.
-- [ ] Escrever AC7 (C10, C11, C12), verde; aplicar M10, A01, M9 e A21, vermelho; restaurar.
-- [ ] Conferir que M11, A02, A06, A07, A12, A13 e A20 seguem vivas (só anotar no Dev Agent Record; não é defeito).
-- [ ] Conferir AC9 e AC10 por `git diff -U0` e `git diff --stat`; contar os testes (AC11: 49).
-- [ ] Rodar da raiz `npm run lint`, `npm run typecheck`, `npm test` (procurar "Piso de cobertura: OK.").
-- [ ] Marcar as caixas, preencher a File List e o Dev Agent Record (mutações com a saída `pass/tests` e o teste que falhou).
+- [x] Ler `.claude/CLAUDE.md`, `web/AGENTS.md`, esta story inteira (inclusive "Validação do `@po`" e "Decisões do `@po`") e o gate da `REL-FIX-024` (`:143-239`).
+- [x] Criar cópia `git archive HEAD` fora da árvore e confirmar a base: `tests 42 / pass 42` no arquivo.
+- [x] Escrever AC1 (C1, C2), verde; aplicar M1, vermelho; restaurar.
+- [x] Escrever AC2 (C3, C4), verde; aplicar M2 (vermelho **só em C3**, por exceção; anotar), A08, A09 e M1; restaurar.
+- [x] Escrever AC3 (C6, C7), verde; aplicar M4 (vermelho por exceção em C6) e A33 (vermelho em C7); restaurar.
+- [x] Escrever AC4 (C8, C13), verde; aplicar M5, A50, A52, A53, vermelho; restaurar.
+- [x] Escrever AC5 (C5), verde; aplicar M3, M8, M9, A03, A04, A11, vermelho; restaurar.
+- [x] Escrever AC6 (C9), verde; aplicar M6, M7, A43, A47, vermelho; restaurar.
+- [x] Escrever AC7 (C10, C11, C12), verde; aplicar M10, A01, M9 e A21, vermelho; restaurar.
+- [x] Conferir que M11, A02, A06, A07, A12, A13 e A20 seguem vivas (só anotar no Dev Agent Record; não é defeito).
+- [x] Conferir AC9 e AC10 por `git diff -U0` e `git diff --stat`; contar os testes (AC11: 49).
+- [x] Rodar da raiz `npm run lint`, `npm run typecheck`, `npm test` (procurar "Piso de cobertura: OK.").
+- [x] Marcar as caixas, preencher a File List e o Dev Agent Record (mutações com a saída `pass/tests` e o teste que falhou).
 
 ## Riscos
 
@@ -455,14 +455,123 @@ Nenhuma linha B-72 é necessária (nenhuma decisão gerou pendência com linha p
 - Cada afirmação sobre o código cita arquivo:linha desta árvore; o que não foi conferido está em "Não conferido".
 - Contas feitas à mão e confirmadas contra o módulo real: C1 a C9. (C10 a C13: `@po`, mesma regra, confirmadas no módulo real.)
 
+## Dev Agent Record
+
+**Agente:** `@dev` (Dex), modo YOLO, 2026-12-07. Worktree `local/b69` sobre `ca66f92` (story validada), Node 22.23.5. Evidências e scripts em `/tmp/claude-0/s/414586641564/scratchpad/dev-b69/` (`harness.mjs`, `mutations.mjs`, `run-final.out`/`.json`, `run-49.out`/`.json`, `run-msg.json`, `npmtest-base.out`, `npmtest-final.out`, `lint.out`, `tc.out`, `mig.out`).
+
+### Commits
+
+- `7b7b9e7` `test(ci): testes do piso de cobertura que faltavam [B-69]`: os 7 testes da story (`REL-FIX-028 AC1` a `AC7`), no fim do arquivo.
+- `65c2e9d` `test(ci): reforço por mutação na mensagem do piso por arquivo [B-69]`: 1 teste de reforço (`REL-FIX-028 reforço`), pedido do orquestrador para mutação própria viva (ver "Desvios").
+- Este commit de story: `docs(story): REL-FIX-028 implementada, aguardando gate do @qa [B-69]`.
+
+### Contagens
+
+| | Antes (`ca66f92`) | Depois dos 7 (`7b7b9e7`) | Final (`65c2e9d`) |
+|---|---|---|---|
+| `node --test` do arquivo | 42/42 | 49/49 | 50/50 |
+| `grep -c '^test('` | 42 | 49 | 50 |
+| `assert.` no arquivo | 154 | 180 | 182 |
+| Linhas do arquivo | 1012 | 1104 | 1121 |
+| `npm test` da raiz | 1492/1492 | (não rodado nesse ponto) | 1500/1500, "Piso de cobertura: OK." |
+
+Diff do arquivo de teste (`git diff -U0 ca66f92..HEAD`): um só bloco `@@ -1012,0 +1013,109 @@`, nenhuma linha `-` (AC9). `git diff --stat ca66f92..HEAD` antes deste commit de story: só `web/tests/unit/coverage-floor.test.ts` (109 inserções); `web/scripts/` e `web/tests/coverage-floor.json` com diff vazio (AC10). Nos testes novos: nenhum `try`, `assert.throws`, `assert.doesNotThrow`, `skip` ou `todo`; nenhum ajudante, tipo ou `import` novo no nível do arquivo (só constantes locais).
+
+### Mutações (AC8)
+
+Método: cópia `git archive HEAD` fora da árvore (`dev-b69/copy`, `web/node_modules` por link), cada mutação aplicada por troca de trecho único no módulo (o harness recusa trecho que apareça 0 ou 2+ vezes), suíte de antes (42, arquivo de `ca66f92`) e suíte de depois rodadas, módulo e teste restaurados a cada uma; `cmp` do módulo da cópia com o original ao fim. O worktree nunca recebeu mutação. Colunas: antes = suíte de 42; depois = suíte final de 50.
+
+| Mutação | Antes | Depois | Teste novo que mata | Como falha (mensagem da falha) |
+|---|---|---|---|---|
+| M1 `toFixed(6)` | 42/42 | 46/50 | AC1, AC2, AC5, AC7 | veredito: `6/10000000000 true !== false` (AC1); `true !== false` nos outros |
+| M2 escala sem as casas | 42/42 | 49/50 | só AC2 (C3) | exceção: `piso de cobertura: contagem do lcov grande demais para comparar com exatidão (src/lib/**: linhasEscopoInteiro)` |
+| M3 denominador em `Number` | 42/42 | 49/50 | só AC5 | exceção: `The number Infinity cannot be converted to a BigInt because it is not an integer` |
+| M4 não carregadas em dobro | 42/42 | 49/50 | só AC3 (C6) | exceção: recusa D4 (mesmo texto da M2) |
+| M5 (Q14) | 42/42 | 48/50 | AC4, reforço | mensagem: `funcoes 99.99633333333333%` no lugar de `99.996%` (AC4) |
+| M6 | 42/42 | 49/50 | só AC6 | mensagem: `src/lib/**: funcoes 99.99633333333333%` |
+| M7 | 42/42 | 49/50 | só AC6 | mensagem: `src/lib/**: branches 50.00%` |
+| M8 `toFixed(12)` | 42/42 | 49/50 | só AC5 | veredito: `true !== false` |
+| M9 `Math.round(·1e9)/1e9` | 42/42 | 48/50 | AC5, AC7 | AC5 veredito; AC7 exceção (recusa D4) |
+| M10 `toPrecision(6)` | 42/42 | 49/50 | só AC7 (C11) | veredito: `true !== false` |
+| M12 | 41/42 | 47/50 | AC4, reforço (e `REL-FIX-024 AC10`) | mensagem: `branches 50.00%` (AC4) |
+| A01 `toPrecision(7)` | 42/42 | 49/50 | só AC7 (C11) | veredito: `true !== false` |
+| A03, A04 `toFixed(8)`, `toFixed(10)` | 42/42 | 48/50 | AC5, AC7 | AC5 veredito; AC7 exceção (recusa D4) |
+| A08, A09 (grafias da M2) | 42/42 | 49/50 | só AC2 | exceção (recusa D4) |
+| A11 `Math.pow` | 42/42 | 49/50 | só AC5 | exceção: `The number Infinity cannot be converted to a BigInt...` |
+| A21 exato ou double | 42/42 | 49/50 | só AC7 (C12) | exceção (recusa D4) |
+| A33 metade das não carregadas | 42/42 | 49/50 | só AC3 (C7) | veredito: `true !== false` |
+| A43 | 42/42 | 49/50 | só AC6 | mensagem: `src/lib/**: funcoes 99.99633333333333%` |
+| A47 | 42/42 | 49/50 | só AC6 | mensagem: `src/lib/**: branches 50.00%` |
+| A50 | 42/42 | 49/50 | só AC4 (C13) | mensagem: `branches 50.00%` e `funcoes 99.99633333333333%` |
+| A52 | 42/42 | 49/50 | só AC4 (C13) | mensagem: `funcoes 99.99633333333333%` |
+| A53 | 42/42 | 49/50 | só AC4 (C13) | mensagem: `branches 50.00%` |
+
+Todas as da matriz estavam vivas antes (42/42, exceto a M12, já morta antes como a story diz) e morrem depois; nos 49 da story (`run-49.out`) o resultado é o mesmo da matriz do `@po`, sem o reforço.
+
+**Residuais declarados, confirmados vivos** (42/42 antes, 50/50 depois): M11, A02, A06, A07, A10, A12, A13, A20.
+
+**Mutações próprias do `@dev`** (27, em `floorAsFraction`, `isBelowFloor` e nas mensagens de escopo e de arquivo; diffs em `dev-b69/mutations.mjs`):
+
+| Id | O que muda | Antes | Depois | Resultado |
+|---|---|---|---|---|
+| X01 | regex sem sinal no expoente | 41/42 | 46/50 | morta (`REL-FIX-024 AC5`, AC1, AC2, AC5) |
+| X02 | `scale >= 0` por `scale > 0` | 42/42 | 50/50 | **equivalente** (com `scale` 0 o outro ramo dá `[digits, 10n ** 0n]` = `[digits, 1n]`; é a S-D3 do gate da `024`) |
+| X03 | ramo de `scale > 0` sem multiplicar | 42/42 | 50/50 | **equivalente no domínio** (`isThreshold` limita o piso a 100 e `String` só usa expoente positivo a partir de 1e21; é a Q09 do gate da `024`) |
+| X04 | dígitos sem as casas | 38/42 | 44/50 | morta |
+| X05 | expoente padrão `'1'` | 21/42 | 26/50 | morta |
+| X06 | denominador uma potência a menos | 41/42 | 47/50 | morta (AC2, AC7) |
+| X07 | escala soma as casas | 41/42 | 47/50 | morta (AC2, AC7) |
+| X10 | `<` por `<=` no veredito | 29/42 | 34/50 | morta |
+| X11 | sem `den` | 41/42 | 47/50 | morta (AC2, AC7) |
+| X12 | sem a recusa D4 | 40/42 | 48/50 | morta (testes da `024`) |
+| X13 | D4 devolve `false` | 40/42 | 48/50 | morta (testes da `024`) |
+| X14 | sem a recusa D3 | 41/42 | 49/50 | morta (`REL-FIX-024 AC7`) |
+| X15 | veredito exato **e** double | 40/42 | 48/50 | morta (testes da `024`) |
+| X20 | escopo: piso de linhas na medida de branches | 41/42 | 49/50 | morta (`REL-FIX-024 AC10`) |
+| X21 | escopo: menor entre o piso e o de funções | 40/42 | 48/50 | morta (`AC3`) |
+| X22 | escopo: nome da métrica fixo | 38/42 | 45/50 | morta (AC6 e outros) |
+| X23 | escopo: texto do piso por `formatFloor(floor)` | 42/42 | 50/50 | **equivalente** (`floor` nunca é `null` ali, por causa do `continue`; `formatFloor` devolve o mesmo `${floor}%`) |
+| X24 | arquivo: menor entre o piso e o de funções | 42/42 | 49/50 | **viva com os 7**; morta pelo reforço (`branches 59.99633333333333%` no lugar de `59.996%`) |
+| X25 | arquivo: nome da métrica fixo | 39/42 | 45/50 | morta (AC4, reforço e outros) |
+| X26 | arquivo: medida de funções formatada contra 100 | 42/42 | 49/50 | **viva com os 7**; morta pelo reforço (`funcoes 50.00%` no lugar de `49.996%`) |
+| X27 | arquivo: maior entre branches e funções na medida de branches | 41/42 | 48/50 | morta (AC4) |
+| X28 | escopo: funções contra 100 | 41/42 | 49/50 | morta (`REL-FIX-024 AC10`) |
+| X29 | escopo: branches contra 100 | 41/42 | 48/50 | morta (AC6) |
+| X30 | arquivo: branches contra 100 | 41/42 | 47/50 | morta (AC4, reforço) |
+| X31 | arquivo: linhas contra 100 | 40/42 | 48/50 | morta (testes da `020`) |
+| X32 | escopo: menor entre o piso e o de branches | 39/42 | 46/50 | morta (AC6 e outros) |
+| X33 | arquivo: menor entre o piso e o de branches | 42/42 | 49/50 | morta só pelo AC4 |
+
+Resumo: 27 mutações próprias; 22 mortas pela suíte com os 7 testes da story, 3 equivalentes (X02, X03, X23) e 2 vivas com os 7 (X24, X26), mortas só pelo teste de reforço.
+
+### Gate local (da raiz do worktree, depois de `65c2e9d`)
+
+- `npm run lint`: código 0.
+- `npm run typecheck`: código 0.
+- `npm test`: código 0, `tests 1500 / pass 1500 / fail 0 / skipped 0 / todo 0` (base: 1492/1492); cobertura `src/lib/**` linhas 94,35% (piso 93), branches 94,00% (92), funções 94,32% (92); `src/app/api/**` linhas 93,92% (91), branches 91,67% (84), funções 95,12% (94); **"Piso de cobertura: OK."** (iguais à base).
+- `npm run check:migrations`: código 0, `Migration integrity PASS: 45 active file(s)`.
+- `git status --porcelain` vazio antes do commit da story.
+
+### Desvios em relação à story
+
+1. **Um teste a mais (reforço), 50 em vez de 49 (AC11 previa 49).** Entre as mutações próprias, X24 e X26 (mensagem do arquivo: medida formatada contra o menor dos pisos, ou contra 100 em funções) ficavam vivas com os 7 testes da story (49/49). O orquestrador mandou fechar mutação própria viva com reforço em commit separado; entrou `REL-FIX-028 reforço` (`65c2e9d`), arquivo com branches 60 e funções 50, contagens BRH 179989/BRF 300000 e FNH 149989/FNF 300000, esperando `['src/lib/a.ts: branches 59.996% abaixo do piso 60%', 'src/lib/a.ts: funcoes 49.996% abaixo do piso 50%']` (conferido contra o módulo real). Só acréscimo no fim, mesma regra comum (sem capturar exceção, mensagens literais, `ok false`). Os ACs não foram editados; o `@qa` decide se aceita 50.
+2. Nos testes da story, acrescentei `ok false` também nos casos "abaixo reprova" de AC2, AC3, AC4, AC5 e AC6 (a story exige no AC1 e no C11); é asserção a mais, não muda o caso.
+3. Nenhum caso da story deu resultado diferente do escrito contra o módulo real.
+
+### Não conferido
+
+- CI do GitHub e `npm run check:predeploy` (recomendado pelo AC12; não rodado).
+- CodeRabbit (o comando do projeto pede WSL, indisponível neste ambiente).
+- A varredura de 14.329.087 casos do `@qa` (é do gate; não refeita).
+- Comportamento de `String(5e-324)`, `toFixed` e `toPrecision` em Node diferente de 22.23.5.
+- Se A02, A06, A07 e A13 têm par de contagens seguras que as separa (não procurado; residuais do `@po`).
+
 ## File List
 
-Prevista (a confirmar pelo `@dev`):
+- `web/tests/unit/coverage-floor.test.ts` (só acréscimo no fim, depois da linha 1012: 7 testes `REL-FIX-028 AC1` a `AC7` e 1 `REL-FIX-028 reforço`)
+- `docs/stories/REL-FIX-028.testes-do-piso-de-cobertura-que-faltam-depois-da-rel-fix-024.md` (Status, checkboxes, Dev Agent Record, File List, Change Log)
 
-- `web/tests/unit/coverage-floor.test.ts` (só acréscimo no fim: 7 testes novos, `REL-FIX-028 AC1` a `AC7`)
-- `docs/stories/REL-FIX-028.testes-do-piso-de-cobertura-que-faltam-depois-da-rel-fix-024.md` (checkboxes, File List, Dev Agent Record)
-
-Sem mudança: `web/scripts/lib/coverage-floor.mjs`, `web/scripts/check-coverage-floor.mjs`, `web/tests/coverage-floor.json`.
+Sem mudança (diff vazio, conferido): `web/scripts/lib/coverage-floor.mjs`, `web/scripts/check-coverage-floor.mjs`, `web/tests/coverage-floor.json`.
 
 ## Change Log
 
@@ -470,3 +579,4 @@ Sem mudança: `web/scripts/lib/coverage-floor.mjs`, `web/scripts/check-coverage-
 |---|---|---|---|
 | 2026-12-07 | 0.1 | Rascunho a partir do item B-69 do plano e dos achados TEST-RF24-01 a 03 (e Q14 da `REL-FIX-020`): reprodução por execução das mutações vivas M1 a M7 (suíte atual 42/42), nove casos com conta exata e confirmados no módulo real, esboço de 6 testes verificado em cópia (48/48 no arquivo; 1498/1498 no `npm test` da cópia, "Piso de cobertura: OK."), matriz caso contra mutação, divergências com o plano e decisões D1 a D7 para o `@po` | @sm |
 | 2026-12-07 | 0.2 | Validated GO (8/10) — Status: Draft → Ready. Ataque do `@po` com 42 mutações vizinhas (A01 a A57) em cópia: seis vivas depois dos 6 testes do `@sm` (M10, A01, A21, A50, A52, A53) passam a morrer com os casos novos C10 a C13 (AC4 ampliado, AC7 novo; 7 testes, 49/49 no arquivo, 1499/1499 no `npm test` da cópia); regra comum dos ACs (afirmar `ok` e `violations` sem capturar exceção); ACs renumerados (AC8 a AC13 de processo); D1 a D7 decididas; residuais declarados (M11, A10, A02, A06, A07, A12, A13, A20); texto proposto para o plano | @po |
+| 2026-12-07 | 0.3 | Implementada (Ready → Ready for Review): 7 testes da story e 1 reforço por mutação no fim de `coverage-floor.test.ts` (42 → 50); todas as mutações da matriz mortas pelo teste indicado, residuais confirmados vivos, 27 mutações próprias (22 mortas pela suíte com os 7, 3 equivalentes, 2 vivas com os 7 e mortas pelo reforço); `npm test` 1500/1500 com "Piso de cobertura: OK." | @dev |

@@ -391,6 +391,22 @@ Nenhuma sobrevivente; nenhuma equivalente declarada. Script e saídas: `dev-b38/
 - Prova em navegador: não feita (AC11).
 - `@po`, não conferido: a configuração da hospedagem fora do repositório (se reexecuta um POST por conta própria ou se devolve corpo JSON com esses códigos); a suíte completa, `lint`, `typecheck` e cobertura (a story não tem código; os testes descartáveis do `@po` rodaram fora do repositório e não entram no diff); se as rotas de tutor e paciente têm idempotência (só relevante para a B-55).
 
+## QA Results
+
+**Gate: CONCERNS** (`@qa`, Quinn, 2026-12-07; cabeça `bf833c6` sobre `c8ea1b5`). Arquivo: `docs/qa/gates/LAB-FIX-013-lancamento-manual-mensagem-propria-para-autorizacao-e-cota-indisponiveis.yml`. Nenhum achado bloqueia.
+
+- **Escopo:** o diff é só a story, `manual-entry-input.ts` (dois ramos por igualdade exata e o comentário) e os dois testes; formulário, `client-mutation.ts`, rotas, `supabase/` e `coverage-floor.json` sem diff. Nos testes, só as linhas 8 e 9 da tabela mudam o esperado; nenhuma asserção antiga removida ou afrouxada.
+- **Literais:** iguais ao AC1 caractere por caractere (script com code points; sem travessão, espaço duplo nem caractere invisível); textos da B-16 e de dúvida idênticos aos de `c8ea1b5`.
+- **"Nada foi salvo nesta tentativa" é verdade?** Sim, para esta requisição: os emissores de `AUTHORIZATION_UNAVAILABLE` (leituras de `profiles`, `clinic_memberships` e `clinics`) e de `RATE_LIMIT_UNAVAILABLE` (contador) saem antes de `createServiceClient()` e da RPC de gravação; depois dela, só `mapLabSubmissionError` e o `catch`, que não emitem esses códigos. Outros emissores em `web/src` não chegam ao formulário (ele só chama `exames-manuais`); o proxy não consulta sessão nesse caminho (executado). Os valores continuam no formulário (`resetForm()` só no sucesso) e a chave de idempotência é mantida no reenvio (submitter; RPC com lock e `already_applied`, lida no SQL, não executada em banco).
+- **TDD:** em `ab68560`, 6 vermelhos pelo texto de dúvida (35: 29/6; `npm test` 1224: 1218/6); AC5 e controles verdes; em `cecc72f`, tudo verde. Base `c8ea1b5`: 1210.
+- **Mutações:** 46 por script próprio (27 da story e do `@dev`, 19 do `@qa`): 41 mortas, 1 viva equivalente (ordem dos ramos), 4 vivas que são lacunas de regressão em código fora do diff: **TEST-LF13-01** (medium: o `catch` da rota pode passar a responder `AUTHORIZATION_UNAVAILABLE` sem nenhum teste cair, e aí o formulário diria "Nada foi salvo" num caso incerto), **TEST-LF13-02** (low: o formulário poderia trocar a chave de idempotência no erro), **TEST-LF13-03** (low: espaço em volta do código). Recomendado fechar TEST-LF13-01 antes do PR, só com teste.
+- **AC5:** as três origens com todas as asserções; controles (erro só em `tutores` ou só em `pets`) falham como devem.
+- **B-55:** reproduzida por execução (503 real cai em "Confirmação pendente"; só sem status sai o texto próprio). Linhas B-38 e B-55 fiéis ao código; B-38 com 1210 antes e 1224 depois.
+- **Gate local:** `lint`, `typecheck` e `check:migrations` verdes; `npm test` 1224/1224; `src/lib/**` 94.06/93.34/93.97 (piso 93/92/92), `src/app/api/**` 91.86/86.40/95.12 (piso 91/84/94); "Piso de cobertura: OK.".
+- **Condições:** COND-LF13-01 (CI do PR verde na primeira tentativa); COND-LF13-02 (TEST-LF13-01 fechado com teste e reconferido, ou linha própria no plano).
+- **Pendente do dono:** AC11 (navegador, A-09) e as perguntas de redação de INFO-LF13-04. A story não traz perguntas explícitas ao dono além da D3 e do AC11.
+- **Não conferido:** banco real, hospedagem fora do repositório, build, E2E e CI do PR, CodeRabbit.
+
 ## Change Log
 
 | Data | Autor | Mudança |
@@ -398,3 +414,4 @@ Nenhuma sobrevivente; nenhuma equivalente declarada. Script e saídas: `dev-b38/
 | 2026-12-06 | `@sm` (River) | Rascunho (Draft) a partir da linha B-38 do plano e da D2 da `LAB-FIX-006`. Levantamento por leitura de código em `cf57a70`; estado atual reproduzido por execução isolada. Aguarda `@po`. |
 | 2026-12-06 | `@po` (Pax) | Validada: GO 9/10, Status Draft → Ready. D1 a D6 decididas (Alternativa A com ajuste; dois textos; "Aguarde" só nos novos; contador de cota não muda o texto; D5 confirmada com 502 sem código no AC4; AC5 dentro, com as três origens). AC1 com os literais finais; AC2 com seis linhas de igualdade exata; AC5 com harness conferido por teste descartável; M3 sem condição e M15 a M17 novas. Terceira origem de `AUTHORIZATION_UNAVAILABLE` (`clinics`) acrescentada. Risco de outra camada julgado (proxy não emite os códigos). Texto do plano (B-38 "Implementada" e "Concluída") e linha nova B-55. |
 | 2026-12-06 | `@dev` (Dex) | Implementada: testes primeiro (`ab68560`, 6 vermelhos pelo texto de dúvida), correção mínima em `manualExamAmbiguousMessage` (`cecc72f`), M1 a M17 e duas extras mortas, gate local verde (1224 testes, piso de cobertura OK). Status Ready → Ready for Review. |
+| 2026-12-07 | `@qa` (Quinn) | Gate CONCERNS, sem bloqueio: TDD e 46 mutações refeitos (41 mortas, 1 equivalente, 4 lacunas de regressão fora do diff, TEST-LF13-01 a 03); traço "nada foi salvo" verdadeiro; gate local verde (1224/1224, piso OK). Seção "QA Results" e gate `docs/qa/gates/LAB-FIX-013-*.yml`. |

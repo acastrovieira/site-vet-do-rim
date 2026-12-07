@@ -418,7 +418,23 @@ Não conferido nesta iteração: CI do PR, CodeRabbit, suíte inteira com cada m
 
 ## QA Results
 
-**Gate: CONCERNS** (`@qa`, Quinn, 2026-12-07; cabeça `bf833c6` sobre `c8ea1b5`). Arquivo: `docs/qa/gates/LAB-FIX-013-lancamento-manual-mensagem-propria-para-autorizacao-e-cota-indisponiveis.yml`. Nenhum achado bloqueia.
+### Reconferência (iteração 2): **Gate: PASS** (`@qa`, Quinn, 2026-12-07; cabeça `fd42f97` sobre `33929ce`, depois do rebase)
+
+Arquivo: `docs/qa/gates/LAB-FIX-013-lancamento-manual-mensagem-propria-para-autorizacao-e-cota-indisponiveis.yml` (`iteration: 2`; correspondência de hashes do rebase no bloco `rebase`).
+
+- **Escopo:** `git diff e79192e fd42f97` só toca a story e os dois arquivos de teste; `web/src` sem diff novo; `git diff 33929ce -- web/src` continua só `manual-entry-input.ts` (+11/-3). Nos testes, só acréscimos (as 2 linhas removidas são comentário). `api-handlers-lab.test.ts` íntegro depois do rebase: nenhum teste do `main` sumiu, os da `LAB-FIX-012` (B-37) presentes e verdes (48/48).
+- **TEST-LF13-01, fechada:** o `catch` da rota está travado em 500 `INTERNAL` com o corpo exato (exceção na RPC e na leitura da resposta dela), e nenhum erro da RPC emite os dois códigos. Q18 e a variante com `RATE_LIMIT_UNAVAILABLE` morrem pelo teste novo; Q18 morre também na suíte inteira (1262: 1261/1). Mutações novas do `@qa` (catch → `SAVE_FAILED`, `mapLabSubmissionError` devolvendo os códigos de "nada salvo", resposta sem linha → `AUTHORIZATION_UNAVAILABLE`): mortas. Viva só um ramo escrito de propósito para `TypeError` (INFO-LF13-07).
+- **TEST-LF13-03, fechada:** Q10, Q11, `trimStart` nos dois ramos e `toUpperCase` em cada ramo: mortas.
+- **TEST-LF13-02, fechada:** o guardrail de fonte mata `submitter.reset()` no erro, `submitter?.reset()`, reset no `finally` e no `catch`. Passam formas ofuscadas (`submitter['reset']()`, reset desestruturado, função auxiliar fora de `handleSubmit`), INFO-LF13-08. Falso positivo só ruidoso (renomear `handleSubmit` para arrow ou trocar `!result.ok`), igual aos guardrails que já existem.
+- **Mutações da reconferência:** 23 por script próprio (5 refeitas, 15 novas, 3 sondas de falso positivo): 16 mortas, 4 vivas (INFO).
+- **Gate local:** `lint`, `typecheck` e `check:migrations` (45) verdes; `npm test` 1262/1262 (base `33929ce` medida: 1240; +22); `src/lib/**` 94.10/93.34/94.11 (piso 93/92/92), `src/app/api/**` 91.97/86.58/95.12 (piso 91/84/94); "Piso de cobertura: OK.".
+- **Condições:** COND-LF13-02 cumprida; COND-LF13-01 (CI do PR verde na primeira tentativa) aberta para o `@devops`.
+- **Documentação:** esta story ainda cita hashes e números de antes do rebase no Dev Agent Record e no Change Log do `@dev` (INFO-LF13-09). O campo "[testes: n antes, n depois]" da linha B-38 fica "1240 antes, 1262 depois" (texto em `closure_proposals.plano` do gate); a B-55 não muda.
+- **Pendente do dono:** AC11 (navegador, A-09) e INFO-LF13-04. **Não conferido:** banco real, hospedagem, build, E2E, CI do PR, CodeRabbit, mutações vivas na suíte inteira.
+
+### Primeira rodada (iteração 1)
+
+**Gate: CONCERNS** (`@qa`, Quinn, 2026-12-07; cabeça `bf833c6` sobre `c8ea1b5`, hashes de antes do rebase). Arquivo: `docs/qa/gates/LAB-FIX-013-lancamento-manual-mensagem-propria-para-autorizacao-e-cota-indisponiveis.yml`. Nenhum achado bloqueia.
 
 - **Escopo:** o diff é só a story, `manual-entry-input.ts` (dois ramos por igualdade exata e o comentário) e os dois testes; formulário, `client-mutation.ts`, rotas, `supabase/` e `coverage-floor.json` sem diff. Nos testes, só as linhas 8 e 9 da tabela mudam o esperado; nenhuma asserção antiga removida ou afrouxada.
 - **Literais:** iguais ao AC1 caractere por caractere (script com code points; sem travessão, espaço duplo nem caractere invisível); textos da B-16 e de dúvida idênticos aos de `c8ea1b5`.
@@ -441,3 +457,4 @@ Não conferido nesta iteração: CI do PR, CodeRabbit, suíte inteira com cada m
 | 2026-12-06 | `@dev` (Dex) | Implementada: testes primeiro (`ab68560`, 6 vermelhos pelo texto de dúvida), correção mínima em `manualExamAmbiguousMessage` (`cecc72f`), M1 a M17 e duas extras mortas, gate local verde (1224 testes, piso de cobertura OK). Status Ready → Ready for Review. |
 | 2026-12-07 | `@qa` (Quinn) | Gate CONCERNS, sem bloqueio: TDD e 46 mutações refeitos (41 mortas, 1 equivalente, 4 lacunas de regressão fora do diff, TEST-LF13-01 a 03); traço "nada foi salvo" verdadeiro; gate local verde (1224/1224, piso OK). Seção "QA Results" e gate `docs/qa/gates/LAB-FIX-013-*.yml`. |
 | 2026-12-07 | `@dev` (Dex) | Achados do gate corrigidos só com testes (`1c64b12`): TEST-LF13-01 (catch da rota travado em 500 `INTERNAL`; nenhum erro da RPC emite os códigos de "nada salvo"), TEST-LF13-03 (código com espaço cai na dúvida) e TEST-LF13-02 (guardrail de fonte do `submitter.reset()`). Q18, Q10, Q11 e Q15 agora mortas; gate local verde (1232/1232, piso OK). Aguarda reconferência do `@qa`. |
+| 2026-12-07 | `@qa` (Quinn) | Reconferência do gate (iteração 2), PASS: TEST-LF13-01 a 03 fechadas por execução (Q18, Q10, Q11 e Q15 mortas; Q18 também na suíte inteira); 23 mutações da reconferência (16 mortas, 4 vivas ofuscadas em INFO, 3 sondas); gate local verde (1262/1262, base `33929ce` 1240, piso OK). COND-LF13-02 cumprida; COND-LF13-01 (CI do PR) aberta. Só "QA Results" e esta linha. |

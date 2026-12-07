@@ -2,32 +2,67 @@ schema: 1
 storyId: LAB-FIX-013
 story: 'LAB-FIX-013'
 title: 'Lançamento manual: mensagem própria quando a autorização ou a cota estão indisponíveis (nada foi salvo) (B-38)'
-verdict: CONCERNS
-gate: CONCERNS
+verdict: PASS
+gate: PASS
 scope: technical
-iteration: 1
+iteration: 2
 status_reason: >-
-  CONCERNS, sem achado bloqueante. A mudança de produto é a prometida: manualExamAmbiguousMessage ganha dois ramos por
-  igualdade exata de código (AUTHORIZATION_UNAVAILABLE e RATE_LIMIT_UNAVAILABLE), depois de LOOKUP_FAILED, e o
-  comentário; nada mais em web/src. Os dois literais batem caractere por caractere com o AC1 (script com code points:
-  195 e 205, NFC, só á/ã/ç fora do ASCII, sem travessão, espaço duplo nem caractere invisível); o texto da B-16 e o de
-  dúvida são idênticos aos de c8ea1b5. A afirmação "Nada foi salvo nesta tentativa" é verdadeira hoje: todo emissor dos
-  dois códigos que chega ao ManualExamForm sai antes de createServiceClient() e da RPC create_manual_lab_exam (traço
-  abaixo), e o teste novo da rota prova isso nas três origens de AUTHORIZATION_UNAVAILABLE. TDD refeito (6 vermelhos
-  pelo texto de dúvida em ab68560, verdes em cecc72f); 46 mutações por script próprio, 41 mortas, 1 viva equivalente e
-  4 vivas que são lacunas de teste de regressão em código fora do diff. A mais séria (TEST-LF13-01, medium) é a do
-  catch da rota: se um dia uma exceção inesperada (que pode vir depois da gravação) passar a responder
-  AUTHORIZATION_UNAVAILABLE, o formulário diria "Nada foi salvo" num caso incerto e nenhum dos 1224 testes cai. Hoje o
-  código está certo (lido), então não bloqueia; recomenda-se fechar antes do merge com um teste pequeno. Gate local
-  verde: lint, typecheck, 1224/1224, check:migrations, piso de cobertura OK.
+  PASS na reconferência (iteração 2). COND-LF13-02 cumprida: o @dev fechou TEST-LF13-01, 02 e 03 só com testes
+  (039e526, +59 linhas em api-handlers-lab.test.ts e +27/-2 em lancamento-manual-mensagem-erro.test.ts, as 2 linhas
+  removidas são comentário), sem tocar web/src (git diff e79192e fd42f97 -- web/src vazio; git diff 33929ce -- web/src
+  é só manual-entry-input.ts +11/-3, o mesmo diff de produção da iteração 1). Refeito por script próprio
+  (qa-b38/40-mut.py, 23 mutações): Q18, Q10, Q11 e Q15 agora morrem, e também Q18b, Q20 a Q22, Q24 a Q26b e as
+  variantes Q15b, Q15f e Q15g. Q18 morre na suíte inteira (npm test 1262: 1261/1, só o teste novo de TEST-LF13-01).
+  Sobrevivem só formas deliberadamente ofuscadas, registradas como INFO (INFO-LF13-07 e INFO-LF13-08). Gate local
+  verde: lint, typecheck, npm test 1262/1262 (base 33929ce medida: 1240; +22 = 14 da iteração 1 e 8 da iteração 2),
+  check:migrations (45), piso de cobertura OK. Resta só COND-LF13-01 (CI do PR, @devops) e o AC11 do dono.
+historico_iteracao_1:
+  gate: CONCERNS
+  head: 'bf833c6 (antes do rebase; corresponde a 1d6f8fa)'
+  base: c8ea1b5
+  status_reason: >-
+    CONCERNS, sem achado bloqueante. A mudança de produto é a prometida: manualExamAmbiguousMessage ganha dois ramos por
+    igualdade exata de código (AUTHORIZATION_UNAVAILABLE e RATE_LIMIT_UNAVAILABLE), depois de LOOKUP_FAILED, e o
+    comentário; nada mais em web/src. Os dois literais batem caractere por caractere com o AC1 (script com code points:
+    195 e 205, NFC, só á/ã/ç fora do ASCII, sem travessão, espaço duplo nem caractere invisível); o texto da B-16 e o de
+    dúvida são idênticos aos de c8ea1b5. A afirmação "Nada foi salvo nesta tentativa" é verdadeira hoje: todo emissor dos
+    dois códigos que chega ao ManualExamForm sai antes de createServiceClient() e da RPC create_manual_lab_exam (traço
+    abaixo), e o teste novo da rota prova isso nas três origens de AUTHORIZATION_UNAVAILABLE. TDD refeito (6 vermelhos
+    pelo texto de dúvida em ab68560, verdes em cecc72f); 46 mutações por script próprio, 41 mortas, 1 viva equivalente e
+    4 vivas que são lacunas de teste de regressão em código fora do diff. A mais séria (TEST-LF13-01, medium) é a do
+    catch da rota: se um dia uma exceção inesperada (que pode vir depois da gravação) passar a responder
+    AUTHORIZATION_UNAVAILABLE, o formulário diria "Nada foi salvo" num caso incerto e nenhum dos 1224 testes cai. Hoje o
+    código está certo (lido), então não bloqueia; recomenda-se fechar antes do merge com um teste pequeno. Gate local
+    verde: lint, typecheck, 1224/1224, check:migrations, piso de cobertura OK.
 reviewer: 'Quinn (@qa)'
-updated: '2026-12-07T12:00:00Z'
-base: c8ea1b5
-head: bf833c6
+updated: '2026-12-07T18:00:00Z'
+base: '33929ce (origin/main, merge do PR #77, B-37; o ramo foi rebaseado sobre ele depois da iteração 1)'
+head: 'fd42f97 (reconferido; o commit deste gate vem em cima)'
 branch: 'local/b38 (worktree wt-b38, sem push, sem PR)'
+rebase:
+  nota: >-
+    Na iteração 1 a base era c8ea1b5 e a cabeça bf833c6. O ramo foi rebaseado sobre 33929ce, que traz a LAB-FIX-012
+    (B-37). Os hashes citados no historico_iteracao_1 e nas seções da iteração 1 abaixo são os de antes do rebase; a
+    correspondência é a da lista seguinte. Na story, o Dev Agent Record e o Change Log do @dev ainda citam hashes de
+    antes do rebase (INFO-LF13-09).
+  correspondencia:
+    - '28ee0da → 1d79705 (story em Draft)'
+    - 'c0c6647 → 6243f65 (validação do @po)'
+    - 'ab68560 → 7125d74 (testes, vermelho)'
+    - 'cecc72f → 6aed4bf (correção)'
+    - 'bf833c6 → 1d6f8fa (docs da story)'
+    - 'gate da iteração 1 → e79192e'
+    - '1c64b12 (citado na story) → 039e526 (testes novos do @dev, iteração 2)'
+    - 'b5022f8 (citado na story) → fd42f97 (docs da story, iteração 2)'
+  efeito_no_web_src: >-
+    EXECUTADO: git diff c8ea1b5 33929ce -- web/src só toca web/src/lib/lab/transform-laudo-data.ts (B-37);
+    client-mutation.ts, server-api-response.ts, pets/route.ts, tutores/route.ts, exames-manuais/route.ts,
+    ManualExamForm.tsx, lab-submission.ts, server-authorization.ts e server-rate-limit.ts sem diff. Os números de linha
+    citados nas linhas B-38 e B-55 (route.ts:45-46 e :57-61, client-mutation.ts) continuam válidos (route.ts:45-46 e
+    :57-61 relidos na cabeça).
 commits_reviewed: >-
-  28ee0da (story em Draft), c0c6647 (validação do @po, GO 9/10), ab68560 (testes, vermelho), cecc72f (correção:
-  manual-entry-input.ts +11/-3), bf833c6 (docs da story). Nenhum commit de teste do @qa.
+  Iteração 1 (hashes de depois do rebase): 1d79705, 6243f65, 7125d74, 6aed4bf, 1d6f8fa, e79192e. Iteração 2: 039e526
+  (testes, TEST-LF13-01 a 03) e fd42f97 (docs da story). Nenhum commit de teste do @qa.
 story_status_transition: >-
   [AUTO-DECISION] Status (Ready for Review), ACs, título e tarefas não alterados: a missão limita o @qa à seção
   "QA Results" e a uma linha no Change Log (motivo: instrução explícita). O orquestrador põe Done depois do merge.
@@ -237,7 +272,18 @@ issues:
     category: tests
     owner: '@dev'
     blocking: false
-    status: open
+    status: fechada
+    status_reconferencia: >-
+      FECHADA (iteração 2, 039e526). Dois testes novos em api-handlers-lab.test.ts. (1) A RPC create_manual_lab_exam
+      lança, e a RPC responde mas a leitura de rows[0] lança (getter que lança: exceção depois da gravação, dentro do
+      try): 500, deepEqual do corpo exato { ok: false, error: 'Erro interno inesperado', code: 'INTERNAL' }, doesNotMatch
+      dos dois códigos, sem detalhe interno, uma RPC chamada, log só com { name: 'Error' }. (2) Oito mensagens conhecidas
+      de mapLabSubmissionError, mensagem com espaço, vazia, igual a um dos dois códigos, erro genérico, data [] e data
+      null: nenhuma resposta traz os dois códigos. EXECUTADO: Q18 e Q18b mortas só pelo teste (1); Q20 (catch → 503
+      SAVE_FAILED) morta pelo deepEqual; Q21, Q21b e Q22 mortas pelo teste (2) e pelo teste antigo de mapeamento. Q18 na
+      suíte inteira: 1262, 1261 pass, 1 fail (só esse teste). Sobra Q23 (ramo só para TypeError), INFO-LF13-07. Não há
+      teste de exceção antes da RPC (por exemplo createServiceClient lançando); não é preciso para esta premissa,
+      porque o mesmo catch responde e o deepEqual já trava o corpo.
     finding: >-
       Nenhum teste trava o catch da rota exames-manuais (route.ts:132-144) em 500 INTERNAL. A mutação Q18 (o catch
       responde { code: 'AUTHORIZATION_UNAVAILABLE' } com 503) passa nos 1224 testes. Uma exceção nesse catch pode vir
@@ -254,7 +300,16 @@ issues:
     category: tests
     owner: '@dev'
     blocking: false
-    status: open
+    status: fechada
+    status_reconferencia: >-
+      FECHADA (iteração 2, 039e526). Guardrail de fonte em lancamento-manual-mensagem-erro.test.ts: recorta handleSubmit
+      e proíbe /\bsubmitter\.reset\(|\.reset\(\)/ antes do resetForm() do sucesso e do catch em diante. EXECUTADO: Q15
+      morta só por ele; Q15b (submitter?.reset()), Q15f (no finally) e Q15g (no catch) mortas. Vivas: Q15c
+      (submitter['reset']()), Q15d (reset dentro de função auxiliar fora de handleSubmit, chamada no erro) e Q15e
+      (const { reset } = submitter; reset()), INFO-LF13-08. Falso positivo: FP1 (handleSubmit como const arrow) e FP2
+      (if (result.ok === false)) fazem o guardrail falhar, mas de forma ruidosa e junto com os guardrails já existentes
+      LAB-FIX-003 AC11 (os dois) e LAB-FIX-006 AC3 (FP1), que usam o mesmo recorte; FP3 (.reset() de outro objeto depois
+      do sucesso) passa, como deve. Fragilidade aceitável: falha alta, nunca silenciosa, e mensagem que diz o que achar.
     finding: >-
       A promessa "o mesmo lançamento não será duplicado" (nos textos novos, no da B-16 e no de dúvida) depende de o
       ManualExamForm não trocar a chave de idempotência depois de falha. O submitter está travado (Q16 morto), mas o
@@ -268,7 +323,12 @@ issues:
     category: tests
     owner: '@dev'
     blocking: false
-    status: open
+    status: fechada
+    status_reconferencia: >-
+      FECHADA (iteração 2, 039e526). Linhas 20 a 24 da tabela (espaço antes ou depois dos dois códigos e em volta de
+      LOOKUP_FAILED, esperando o texto de dúvida). EXECUTADO: Q10 morta (linha 21), Q11 morta (linhas 22 e 23), Q24
+      trimStart na autorização morta (linha 20), Q25 trimStart na cota morta (linha 23), Q26 toUpperCase só na cota
+      morta (linha 15), Q26b toUpperCase só na autorização morta (linha 14).
     finding: >-
       A igualdade exata não está travada para espaço em volta do código: Q10 (trimEnd no ramo da autorização) e Q11
       (trim no ramo da cota) passam. Nenhum emissor do repositório produz código com espaço, então nenhum caso incerto
@@ -304,6 +364,50 @@ issues:
     status: accepted
     finding: 'Q5 (ordem dos ramos trocada) viva e equivalente: três comparações de igualdade exata com códigos distintos são disjuntas.'
     suggested_action: 'Nenhuma.'
+  - id: INFO-LF13-07
+    severity: info
+    category: tests
+    owner: '@qa'
+    blocking: false
+    status: accepted
+    finding: >-
+      Q23 viva: um ramo novo no catch da rota que responde 503 AUTHORIZATION_UNAVAILABLE só para TypeError passa,
+      porque os dois casos do teste de TEST-LF13-01 lançam Error. É a classe de exceção mais provável depois da
+      gravação (leitura de propriedade de valor inesperado), mas a mutação exige escrever de propósito um ramo por
+      classe de erro com um código de "nada salvo", o que a revisão de código pega. Julgamento: não bloqueia.
+    suggested_action: >-
+      Opcional, numa story futura que mexa nessa rota: um terceiro caso com TypeError (ou um teste que percorra Error,
+      TypeError e RangeError) no mesmo teste.
+  - id: INFO-LF13-08
+    severity: info
+    category: tests
+    owner: '@qa'
+    blocking: false
+    status: accepted
+    finding: >-
+      O guardrail de fonte de TEST-LF13-02 não pega submitter['reset'](), reset desestruturado nem reset dentro de função
+      auxiliar declarada fora de handleSubmit e chamada no ramo de erro (Q15c, Q15e, Q15d vivas). As duas primeiras são
+      ofuscação deliberada; a terceira é uma refatoração plausível, mas troca a chave de forma visível no diff. Limite
+      conhecido de guardrail textual (o mesmo do LAB-FIX-003 AC11); a trava comportamental do submitter (Q16 morto)
+      continua. Julgamento: não bloqueia.
+    suggested_action: >-
+      Opcional: quando houver teste de renderização do ManualExamForm, trocar o guardrail por um teste de comportamento
+      (falha, reenvio, mesma idempotencyKey nos dois POST).
+  - id: INFO-LF13-09
+    severity: info
+    category: documentation
+    owner: '@dev'
+    blocking: false
+    status: open
+    finding: >-
+      Depois do rebase, a story ainda cita hashes antigos: no Dev Agent Record da iteração 2 (1c64b12, b5022f8, e
+      "git diff c8ea1b5 -- web/src idêntico ao de b5022f8"), nas seções da iteração 1 (ab68560, cecc72f, base c8ea1b5)
+      e no Change Log do @dev (1c64b12, 1232/1232). Os números de testes da iteração 2 da story (1232, rota 46/46,
+      src/lib/** funções 93.97%) são de antes do rebase; na cabeça são 1262, rota 48/48 (com os 2 testes da B-37) e
+      94.11%. Correspondência de hashes no bloco rebase deste gate. Não muda nenhum fato técnico.
+    suggested_action: >-
+      Orquestrador usa os hashes e números deste gate no plano e no STATUS.md; opcional o @dev anotar a
+      correspondência na story antes do PR (o @qa não edita fora de QA Results).
 
 conditions:
   - id: COND-LF13-01
@@ -312,12 +416,19 @@ conditions:
       src/lib/** 93/92/92 e src/app/api/** 91/84/94) passando; falha ou repetição em
       lancamento-manual-mensagem-erro.test.ts ou api-handlers-lab.test.ts bloqueia o merge.
     status: aberta (@devops)
+    status_reconferencia: >-
+      Continua aberta: sem push e sem PR. Na reconferência, os dois arquivos citados rodaram verdes isolados (41/41 e
+      48/48) e na suíte (1262/1262).
   - id: COND-LF13-02
     texto: >-
       Se o @dev fechar TEST-LF13-01 (e, se quiser, 02 e 03) antes do PR: só arquivos de teste, um commit; o @qa
       reconfere Q18 (e Q15, Q10, Q11) e anota no gate. Se não fechar, o orquestrador abre linha própria no plano com o
       texto de suggested_action antes de fechar a B-38.
-    status: aberta (@dev ou orquestrador)
+    status: cumprida
+    status_reconferencia: >-
+      CUMPRIDA. O @dev fechou TEST-LF13-01, 02 e 03 num commit só de testes (039e526; o commit fd42f97 é só a story).
+      O @qa reconferiu Q18, Q15, Q10 e Q11 (todas mortas) e acrescentou 15 mutações novas e 3 sondas de falso positivo (bloco
+      reconferencia_2026_12_07). Nenhuma linha própria no plano é necessária.
 
 closure_proposals:
   nota: >-
@@ -328,7 +439,7 @@ closure_proposals:
     onde: 'Novo bloco de anotação no fim do arquivo (a D2 da story LAB-FIX-006 não tem issue aberta no gate; a menção está em post_merge.nota, "AUTHORIZATION_UNAVAILABLE e RATE_LIMIT_UNAVAILABLE ficaram na linha B-38 do plano").'
     anotacao: >-
       D2 (AUTHORIZATION_UNAVAILABLE e RATE_LIMIT_UNAVAILABLE no texto de dúvida): tratada pela LAB-FIX-013 (B-38, PR
-      #<n>, merge <sha>, gate CONCERNS). manualExamAmbiguousMessage escolhe pela igualdade exata do código:
+      #<n>, merge <sha>, gate PASS na reconferência). manualExamAmbiguousMessage escolhe pela igualdade exata do código:
       AUTHORIZATION_UNAVAILABLE mostra "Nada foi salvo nesta tentativa: o sistema não conseguiu confirmar sua
       permissão agora. Os valores continuam no formulário. Aguarde um pouco e envie de novo: o mesmo lançamento não
       será duplicado."; RATE_LIMIT_UNAVAILABLE mostra "Nada foi salvo nesta tentativa: o sistema não conseguiu
@@ -344,24 +455,95 @@ closure_proposals:
       de dúvida; cada um tem texto próprio que começa com "Nada foi salvo nesta tentativa" e pede para aguardar e
       enviar de novo. Rede, tempo esgotado, resposta inválida, SAVE_FAILED, INTERNAL e 5xx sem código continuam com
       "Não foi possível confirmar o salvamento. Envie de novo: o mesmo lançamento não será duplicado."
+  plano:
+    linha_b38: >-
+      Precisa de ajuste só no campo entre colchetes da versão "Implementada" e no gate da versão "Concluída". Trocar
+      "[testes: n antes, n depois; M1 a M17 mortas]" por: "Testes: 1240 antes, 1262 depois (base 33929ce, depois do
+      rebase sobre a B-37; +14 da implementação e +8 do gate). M1 a M17 mortas; no gate do @qa, 46 mutações na
+      primeira rodada e 23 na reconferência; o catch da rota, a igualdade exata com espaço e a chave de idempotência do
+      formulário ficaram travados por teste." Na versão "Concluída", "gate do @qa [PASS/CONCERNS]" vira "gate do @qa PASS
+      (reconferência; CONCERNS na primeira rodada)". O resto da linha (route.ts:45-46 e :57-61, literais, origens do
+      AC5) continua fiel: route.ts, client-mutation.ts e o formulário não mudaram com o rebase.
+    linha_b55: >-
+      Sem ajuste: não traz números de testes nem de mutações, e client-mutation.ts, server-api-response.ts,
+      pets/route.ts e tutores/route.ts não mudaram entre c8ea1b5 e 33929ce (git diff vazio).
 
 gates_rerun_by_qa:
-  lint: 'npm run lint (raiz do worktree): exit 0.'
-  typecheck: 'npm run typecheck (raiz): exit 0.'
+  iteracao: 2
+  head: fd42f97
+  lint: 'npm run lint (raiz do worktree): exit 0 (40-lint.log).'
+  typecheck: 'npm run typecheck (raiz): exit 0 (40-tc.log).'
   test: >-
-    npm test (raiz) em bf833c6: exit 0, tests 1224, pass 1224, fail 0, cancelled 0, skipped 0 (base c8ea1b5: 1210/1210).
-    Cobertura: src/lib/** linhas 94.06% (piso 93), branches 93.34% (92), funções 93.97% (92), 83/89 carregados;
-    src/app/api/** 91.86% (91), 86.40% (84), 95.12% (94), 21/21. "Piso de cobertura: OK."
-  check_migrations: 'npm run check:migrations: exit 0, "Migration integrity PASS: 45 active file(s), SHA-256 raw bytes, 7 disclosed transition(s)."'
+    npm test (raiz) em fd42f97: exit 0, tests 1262, pass 1262, fail 0, cancelled 0, skipped 0, todo 0 (40-test.log).
+    Base 33929ce medida (os três arquivos de web/ do diff em 33929ce, git checkout, execução, restauração, git status
+    vazio): 1240/1240 (40-test-base.log). +22 = 14 da iteração 1 (13 no arquivo de mensagem, 1 na rota) e 8 da
+    iteração 2 (6 no arquivo de mensagem: 5 linhas da tabela e o guardrail; 2 na rota). Isolados:
+    lancamento-manual-mensagem-erro.test.ts 41/41, api-handlers-lab.test.ts 48/48.
+  cobertura: >-
+    src/lib/** 83/89 carregados, linhas 94.10% (piso 93), branches 93.34% (92), funções 94.11% (92);
+    src/app/api/** 21/21, linhas 91.97% (91), branches 86.58% (84), funções 95.12% (94). "Piso de cobertura: OK."
+  check_migrations: 'npm run check:migrations: exit 0, "Migration integrity PASS: 45 active file(s), SHA-256 raw bytes, 7 disclosed transition(s)." (40-mig.log)'
+  iteracao_1: >-
+    Em bf833c6 (pré-rebase): lint e typecheck exit 0; npm test 1224/1224 (base c8ea1b5 1210); src/lib/** 94.06/93.34/93.97,
+    src/app/api/** 91.86/86.40/95.12; piso OK; check:migrations 45.
+
+reconferencia_2026_12_07:
+  escopo:
+    stat: >-
+      EXECUTADO: git diff e79192e fd42f97 --numstat dá só a story (+28/-2), web/tests/unit/api-handlers-lab.test.ts
+      (+59/-0) e web/tests/unit/lancamento-manual-mensagem-erro.test.ts (+27/-2). git diff e79192e fd42f97 -- web/src:
+      vazio. git diff 33929ce --stat -- web/src: só web/src/lib/lab/manual-entry-input.ts +11/-3 (o mesmo diff de
+      produção da iteração 1, relido).
+    testes_linha_a_linha: >-
+      EXECUTADO: as únicas linhas removidas em web/tests são as 2 do comentário do cabeçalho da tabela (agora conta as
+      5 linhas do gate). Acréscimos: import de SENTINEL, constante NADA_SALVO_CODES e 2 testes de rota; linhas 20 a 24 da
+      tabela e o guardrail TEST-LF13-02. Nenhuma asserção antiga removida ou afrouxada; nenhum skip, only, todo,
+      timeout ou retries.
+    integridade_pos_rebase: >-
+      EXECUTADO: git diff 33929ce -- web/tests/unit/api-handlers-lab.test.ts só com acréscimos (3 hunks, 0 linhas
+      removidas). Títulos de test( de 33929ce comparados com os da cabeça (40-titulos-main.txt e 40-titulos-head.txt):
+      nenhum título do main sumiu; entram só os 3 da B-38 (AC5 e os 2 de TEST-LF13-01). Os testes da LAB-FIX-012 AC5
+      (B-37) estão presentes e verdes no arquivo isolado (48/48).
+  metodo: >-
+    Script próprio qa-b38/40-mut.py (python3 -I): troca textual exata com alvo único (assert de 1 ocorrência), roda 9
+    arquivos de teste ligados ao formulário, à mensagem, à rota e aos guardrails (controle verde, 254 testes),
+    restaura com git checkout HEAD -- e confere git status vazio depois de cada uma. Logs por mutação em qa-b38/40-mut/
+    e resumo em 40-mut-resumo.txt. Evidências do @dev (dev-b38/it2/) não usadas como prova.
+  mutacoes:
+    total: '23: 5 refeitas (Q18, Q18b, Q10, Q11, Q15), 15 novas e 3 sondas de falso positivo. 16 mortas, 4 vivas (Q23, Q15c, Q15d, Q15e; INFO), sondas como descrito.'
+    refeitas:
+      - 'Q18 catch → 503 AUTHORIZATION_UNAVAILABLE: MORTA pelo teste TEST-LF13-01 (exceção na RPC ou depois dela). Na suíte inteira: 1262, 1261/1, o mesmo teste (40-full-q18.log).'
+      - 'Q18b catch → 503 RATE_LIMIT_UNAVAILABLE: MORTA pelo mesmo teste.'
+      - 'Q10 trimEnd na autorização: MORTA (linha 21). Q11 trim na cota: MORTA (linhas 22 e 23).'
+      - 'Q15 submitter.reset() no ramo de erro: MORTA só pelo guardrail TEST-LF13-02.'
+    novas:
+      - 'Q20 catch → 503 SAVE_FAILED: MORTA (deepEqual do corpo, teste TEST-LF13-01).'
+      - 'Q21 default de mapLabSubmissionError → AUTHORIZATION_UNAVAILABLE: MORTA (teste novo de mapeamento e teste antigo "falhas do banco → 503 LOOKUP_FAILED / mapeamento da RPC").'
+      - 'Q21b mensagem vazia → RATE_LIMIT_UNAVAILABLE: MORTA (os mesmos dois).'
+      - 'Q22 RPC sem erro e sem linha → 503 AUTHORIZATION_UNAVAILABLE: MORTA (os mesmos dois; já seria morta pelo teste antigo).'
+      - 'Q23 catch: só TypeError → 503 AUTHORIZATION_UNAVAILABLE: VIVA (INFO-LF13-07).'
+      - 'Q24 trimStart na autorização: MORTA (linha 20). Q25 trimStart na cota: MORTA (linha 23).'
+      - 'Q26 toUpperCase só na cota: MORTA (linha 15). Q26b toUpperCase só na autorização: MORTA (linha 14).'
+      - 'Q15b submitter?.reset() no erro: MORTA. Q15f reset no finally: MORTA. Q15g reset no catch do envio: MORTA (todas pelo guardrail TEST-LF13-02).'
+      - "Q15c submitter['reset']() no erro: VIVA. Q15d reset em função auxiliar fora de handleSubmit chamada no erro: VIVA. Q15e const { reset } = submitter; reset(): VIVA (INFO-LF13-08)."
+    sondas_falso_positivo:
+      - 'FP1 handleSubmit como const arrow: guardrail falha (e também LAB-FIX-003 AC11 e LAB-FIX-006 AC3, mesmo recorte). Falso positivo ruidoso, padrão já existente.'
+      - 'FP2 if (result.ok === false): guardrail falha (e também LAB-FIX-003 AC11). Falso positivo ruidoso.'
+      - 'FP3 .reset() de outro objeto depois do sucesso: guardrail passa (correto).'
+  julgamento: >-
+    A premissa do texto "Nada foi salvo nesta tentativa" agora tem trava de regressão nos dois lados: nenhum caminho
+    depois da gravação (catch, mapeamento da RPC, resposta sem linha) pode emitir os dois códigos sem teste cair, e a
+    igualdade exata está travada também contra espaço e caixa. O que sobrevive exige código escrito de propósito para
+    contornar o teste e aparece na revisão. Nada novo bloqueia.
 
 seven_checks:
   1_requisitos: 'OK. AC1 a AC10 provados por execução; AC11 pendente do dono (EVID-LF13-05).'
-  2_padroes: 'OK. Mesmo padrão do ramo LOOKUP_FAILED; oráculo escrito à mão no teste.'
-  3_testes: 'CONCERNS. TDD refeito; 41 de 46 mutações mortas, 1 equivalente; 4 vivas em código fora do diff (TEST-LF13-01 a 03).'
-  4_regressoes: 'OK. Texto da B-16 e de dúvida idênticos; 1224/1224; testes antigos sem afrouxar.'
+  2_padroes: 'OK. Mesmo padrão do ramo LOOKUP_FAILED; oráculo escrito à mão no teste; guardrail no padrão do LAB-FIX-003 AC11.'
+  3_testes: 'OK (era CONCERNS). TEST-LF13-01 a 03 fechados; 16 de 20 mutações da reconferência mortas (fora as 3 sondas); vivas só ofuscadas (INFO-LF13-07 e 08).'
+  4_regressoes: 'OK. Texto da B-16 e de dúvida idênticos; 1262/1262; testes antigos e os da B-37 intactos e verdes.'
   5_desempenho: 'OK. Duas comparações de string.'
-  6_seguranca: 'OK. Nenhuma mudança de autorização, rota, service role ou RPC; nenhum log novo; sem PII; texto verdadeiro pelo traço.'
-  7_documentacao: 'OK. File List e Dev Agent Record batem com o diff e com os números refeitos; linhas B-38 e B-55 fiéis.'
+  6_seguranca: 'OK. Nenhuma mudança de autorização, rota, service role ou RPC; log do teste novo só com { name }; sem PII (só SENTINEL, UUIDs de teste e nomes sintéticos).'
+  7_documentacao: 'OK com ressalva INFO-LF13-09 (hashes e números de antes do rebase na story). Linhas B-38 e B-55 fiéis; ajuste de números em closure_proposals.plano.'
 
 not_executed:
   - 'AC11: navegador com sessão real (dono, A-09).'
@@ -369,11 +551,12 @@ not_executed:
   - 'Hospedagem fora do repositório (reexecução de POST, corpo JSON com esses códigos): não conferida.'
   - 'npm run build, E2E e check:predeploy: não executados (mudança só em função pura e testes unitários).'
   - 'CI do PR: não existe (sem push; COND-LF13-01).'
-  - 'Script de mutação e logs do @dev: não usados como evidência (refeito por script próprio).'
+  - 'Mutações da reconferência na suíte inteira: só Q18 (as demais nos 9 arquivos ligados, que bastam para matar; as vivas não foram rodadas na suíte inteira).'
+  - 'Script de mutação e logs do @dev (dev-b38/it2/): não usados como evidência.'
   - 'CodeRabbit (CLI só no WSL do dono), diagnóstico SYNAPSE e checklist-runner anexados ao pedido: fora da missão do gate, não executados.'
 
 next_steps:
-  - 'Recomendado antes do PR: @dev fecha TEST-LF13-01 (e, opcional, 02 e 03) só com teste; @qa reconfere Q18, Q15, Q10, Q11 (COND-LF13-02).'
   - '@devops: push, PR e CI (COND-LF13-01).'
-  - 'Depois do merge: orquestrador aplica closure_proposals nos gates da LAB-FIX-006 e da LAB-FIX-003, troca a B-38 no plano (1210 antes, 1224 depois, ou o número final) e acrescenta a B-55, atualiza o STATUS.md e põe a story em Done.'
+  - 'Opcional antes do PR: @dev anota na story a correspondência de hashes do rebase (INFO-LF13-09).'
+  - 'Depois do merge: orquestrador aplica closure_proposals nos gates da LAB-FIX-006 e da LAB-FIX-003, troca a B-38 no plano com o texto de closure_proposals.plano (1240 antes, 1262 depois, gate PASS) e acrescenta a B-55, atualiza o STATUS.md e põe a story em Done.'
   - 'Dono: AC11 na A-09 (EVID-LF13-05) e as perguntas de INFO-LF13-04.'

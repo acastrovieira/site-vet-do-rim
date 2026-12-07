@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/server'
 import { TutorPetActions } from '@/app/lab/tutores/[id]/TutorPetActions'
 import { LabEvolutionTable } from '@/components/lab/LabEvolutionTable'
 import { LaudoIlegivelAviso } from '@/components/lab/LaudoIlegivelAviso'
+import { ExportDownloadLinks } from '@/components/lab/ExportDownloadLinks'
 import { ManualExamForm } from '@/components/lab/ManualExamForm'
 import { excludeUnreadableLaudos, isLaudoInEvolution, type ResultadoIA } from '@/lib/lab/transform-laudo-data'
 import { PATIENT_LAUDO_WINDOW } from '@/lib/lab/export-selection'
@@ -26,7 +27,6 @@ import {
   FlaskConical,
   Plus,
   FileText,
-  Download,
 } from 'lucide-react'
 
 interface Props {
@@ -360,22 +360,7 @@ export default async function PacienteDetailPage({ params }: Props) {
             <p className="text-xs text-slate-500 dark:text-science-200">
               Janela evolutiva: até os 50 laudos mais recentes.
             </p>
-            <div className="flex flex-wrap gap-2">
-              <a
-                href={`/api/lab/export?petId=${petId}&format=csv`}
-                className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-white/10 dark:bg-white/5 dark:text-science-100"
-              >
-                <Download className="h-4 w-4" aria-hidden />
-                Baixar CSV
-              </a>
-              <a
-                href={`/api/lab/export?petId=${petId}&format=xlsx`}
-                className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-emerald-700 px-3 text-xs font-semibold text-white hover:bg-emerald-800"
-              >
-                <Download className="h-4 w-4" aria-hidden />
-                Baixar Excel
-              </a>
-            </div>
+            <ExportDownloadLinks petId={petId} />
           </div>
           <LabEvolutionTable
             laudos={excludeUnreadableLaudos(laudos).map((l) => ({

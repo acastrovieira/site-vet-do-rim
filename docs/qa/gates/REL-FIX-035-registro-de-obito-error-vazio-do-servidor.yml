@@ -336,3 +336,27 @@ closure_proposals:
           presos no fonte) na linha B-89; L-B84-1 e L-B73-1 (limites declarados); pergunta ao dono sobre o texto
           "cadastro" no óbito (D7 da REL-FIX-035, sem linha); prova em navegador com o dono (COND-RF35-03, junto da
           COND-RF33-03 e da A-09).
+
+post_merge:
+  data: '2026-12-07'
+  registrado_por: 'orquestrador (@devops), depois do merge'
+  pr: 99
+  merge: '78ca212'
+  ci_do_pr: >-
+    run `47941085583` (`pull_request`, cabeça `2f5b73f`, tentativa 1): 11 jobs success e 1 skipped; nenhuma repetição de teste; "Quality Gates" com 1823 testes, `src/lib/**` 94.80%, 94.24% e 94.79% contra o piso 93/92/92 e `src/app/api/**` 93.92%, 91.65% e 95.12% contra 91/84/94, "Piso de cobertura: OK."; "E2E Public" 188 passed e 4 skipped; "E2E Smoke" 3 passed nos três navegadores
+  ci_do_main: >-
+    CI do `main`, run `47942211810` (`push`, `78ca212`, tentativa 1): 11 jobs success e 1 skipped, sem repetição de teste, 1823 testes, "Piso de cobertura: OK."; Vercel no commit: *Deployment has completed*.
+  COND-RF35-01: >-
+    Cumprida: CI do PR #99 verde na cabeça mesclada (2f5b73f), run 47941085583, tentativa 1, sem repetição de teste, "Piso de cobertura: OK.".
+  COND-RF35-02: >-
+    Cumprida: branch rebaseada sobre 377fb51 antes do PR; gate local refeito na branch do PR: lint 0, typecheck 0,
+    npm test 1823/1823, "Piso de cobertura: OK.", check:migrations PASS.
+  COND-RF35-03: 'Aberta, com o dono (conferência em navegador; não bloqueante). Não conferido em navegador.'
+  achados: >-
+    TEST-RF35-01 a 03 (low) abertos na B-89. DOC-RF35-01 (low, contagens do Dev Agent Record) registrado aqui,
+    sem correção da story.
+  closure: 'Bloco closure_rel_fix_035 colado no gate da REL-FIX-033.'
+  nota: >-
+    PR #99 mesclado no sha conferido (2f5b73f). Os hashes citados neste gate são os da branch local e mudaram
+    no rebase e no transporte para a branch do PR, com o mesmo conteúdo. O campo status das condições acima fica
+    como o @qa escreveu; este bloco é o registro do cumprimento.

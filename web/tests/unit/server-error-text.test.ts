@@ -15,26 +15,38 @@
 // da REL-FIX-027; decidido na D4 do @po da REL-FIX-033. Nenhum fica pior do
 // que antes.
 //
-// L-B73-2 (limite declarado, reduzido na iteração 2): a prova de que os
-// componentes usam a função (AC6) é por fonte, com contagem exata de trechos,
-// sem renderizar o componente (mesma família do L1 e do L4 de
-// tests/unit/guardrails/erros-nos-componentes.test.ts). Na reserva do laudo,
-// todo uso de `reserveBody` é preso pelo AC13 (lista fechada; um segundo
-// caminho cru por desestruturação, `!`, colchete, `as`, espalhamento ou apelido
-// reprova) e a expressão é presa ao `throw new LaudoUserError(` pelo AC14.
-// Ficam declarados, por serem burla deliberada ou caminho que não passa por
-// `reserveBody`: no manual, o resultado cru guardado dentro do callback de
-// `submitter.submit` por `.then` e lido no alerta (B04); a leitura do `result`
-// já limpo por desestruturação e `String()` (B06, não é caminho cru);
-// `throw new LaudoUserError(await reserveRes.clone().text())` (B18, também L2
-// do guardrail erros-nos-componentes); trecho exigido só em comentário que
-// ainda mantenha todas as contagens. A regra em si é provada rodando as
-// funções (AC1 a AC5, AC15) e o fluxo real de `requestJsonMutation` (AC3, AC4).
+// L-B73-2 (limite declarado, reduzido na iteração 2 e de novo na REL-FIX-036):
+// a prova de que os componentes usam a função (AC6) é por fonte, sem
+// renderizar o componente (mesma família do L1 e do L4 de
+// tests/unit/guardrails/erros-nos-componentes.test.ts). No manual, por
+// contagem exata de trechos. Na reserva do laudo, além do AC6, do AC13 e do
+// AC14 (regex, sem mudança), a REL-FIX-036 (B-87) prova por AST
+// (`avaliarReserva`, no fim deste arquivo), com lista fechada: os usos de
+// `reserveRes` (só `.status`, `.ok` e uma única `.json()`, no inicializador de
+// `reserveBody`), os de `reserveBody` (campos do tipo literal da declaração,
+// lidos, sem chamada; `error` só como argumento de `usableServerErrorText(`),
+// todo `new LaudoUserError(` (argumento numa lista fechada, operando direto de
+// `throw`; a classe só em `class`, `new` e `instanceof`) e os nomes que esse
+// sumidouro aceita (sem sombra; `fetch` nunca declarado no arquivo). Com isso
+// caem também a segunda leitura do corpo por `clone()` ou `text()` (B18), o
+// corpo guardado em outro nome antes de virar `reserveBody` e `valueOf()`.
+// Ficam declarados: L-B87-1, qualquer texto que chegue a `setErrorMsg` sem
+// passar por `LaudoUserError` (por exemplo o corpo de uma segunda requisição,
+// ou uma troca do `fetch` global por atribuição, como `window.fetch = ...`) e
+// código em outro arquivo que faça a própria requisição; no manual, o
+// resultado cru guardado dentro do callback de `submitter.submit` por `.then`
+// e lido no alerta (B04) e a leitura do `result` já limpo por desestruturação
+// e `String()` (B06, não é caminho cru); a burla deliberada (reescrever o
+// componente para escapar da AST); e trecho exigido só em comentário que
+// ainda mantenha as contagens da regex (a AST ignora comentários). A regra em
+// si é provada rodando as funções (AC1 a AC5, AC15) e o fluxo real de
+// `requestJsonMutation` (AC3, AC4).
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import ts from 'typescript'
 
 import {
   isMutationOutcomeAmbiguous,
@@ -473,3 +485,451 @@ test('REL-FIX-033 AC15: texto de 1000 caracteres volta idêntico na função, no
   assert.strictEqual(localSaveResponseMessage({ ok: false, error: LONGO }), LONGO, 'local-review')
   assert.strictEqual(aiReviewResponseMessage('confirm', { ok: false, error: LONGO }), LONGO, 'ai-review')
 })
+
+// ---------------------------------------------------------------------------
+// REL-FIX-036 (B-87): prova por fonte, por AST, da reserva do envio de laudo
+// ---------------------------------------------------------------------------
+//
+// `avaliarReserva` recebe o texto de LaudoUploader.tsx e devolve a lista de
+// violações (vazia = ok). Tudo é lista fechada: o que não está previsto
+// reprova (falha fechada). Cada violação começa pelo AC da REL-FIX-036 que a
+// acusa. Para atualizar depois de uma refatoração legítima (renomear
+// `reserveRes` ou `reserveBody`, ler o corpo de outro jeito, novo
+// `throw new LaudoUserError(` com outro texto fixo), ajuste a regra abaixo e a
+// tabela de mutações do AC6, e confira que todas as mutações continuam caindo.
+
+interface ContagensDaReserva {
+  declaracoesReserveRes: number
+  chamadasJson: number
+  declaracoesReserveBody: number
+  camposLidos: Record<string, number>
+  leiturasDeError: number
+  novosLaudoUserError: number
+  novosComoOperandoDeThrow: number
+  instanceofLaudoUserError: number
+  declaracoesProtegidas: Record<string, number>
+}
+
+const NOMES_PROTEGIDOS = ['usableServerErrorText', 'photoErrorMessage', 'GENERIC_UPLOAD_ERROR', 'LaudoUserError', 'fetch'] as const
+
+function nosDe(raiz: ts.Node): ts.Node[] {
+  const nos: ts.Node[] = []
+  const visitar = (no: ts.Node) => {
+    nos.push(no)
+    ts.forEachChild(no, visitar)
+  }
+  ts.forEachChild(raiz, visitar)
+  return nos
+}
+
+function ehConst(declaracao: ts.VariableDeclaration): boolean {
+  return ts.isVariableDeclarationList(declaracao.parent) && (declaracao.parent.flags & ts.NodeFlags.Const) !== 0
+}
+
+function ehNivelDeModulo(declaracao: ts.VariableDeclaration): boolean {
+  const lista = declaracao.parent
+  return ts.isVariableDeclarationList(lista) && ts.isVariableStatement(lista.parent) && ts.isSourceFile(lista.parent.parent)
+}
+
+/** `x.y` como alvo de escrita (`=`, `+=`, `++`, `delete`): não é leitura. */
+function ehEscrita(acesso: ts.Node): boolean {
+  const pai = acesso.parent
+  if (ts.isBinaryExpression(pai) && pai.left === acesso
+    && pai.operatorToken.kind >= ts.SyntaxKind.FirstAssignment && pai.operatorToken.kind <= ts.SyntaxKind.LastAssignment) return true
+  if (ts.isPrefixUnaryExpression(pai)
+    && (pai.operator === ts.SyntaxKind.PlusPlusToken || pai.operator === ts.SyntaxKind.MinusMinusToken)) return true
+  return ts.isPostfixUnaryExpression(pai) || ts.isDeleteExpression(pai)
+}
+
+function ehChamado(acesso: ts.Node): boolean {
+  return ts.isCallExpression(acesso.parent) && acesso.parent.expression === acesso
+}
+
+/** O identificador é o nome declarado (variável, função, classe, parâmetro, desestruturação, import...). */
+function ehNomeDeclarado(id: ts.Identifier): boolean {
+  const pai = id.parent
+  if (ts.isVariableDeclaration(pai) || ts.isFunctionDeclaration(pai) || ts.isFunctionExpression(pai)
+    || ts.isClassDeclaration(pai) || ts.isClassExpression(pai) || ts.isParameter(pai) || ts.isBindingElement(pai)
+    || ts.isImportSpecifier(pai) || ts.isImportClause(pai) || ts.isNamespaceImport(pai) || ts.isImportEqualsDeclaration(pai)
+    || ts.isEnumDeclaration(pai) || ts.isModuleDeclaration(pai) || ts.isInterfaceDeclaration(pai)
+    || ts.isTypeAliasDeclaration(pai) || ts.isTypeParameterDeclaration(pai)) {
+    return pai.name === id
+  }
+  return false
+}
+
+function importSemApelido(id: ts.Identifier, modulo: string): boolean {
+  const especificador = id.parent
+  if (!ts.isImportSpecifier(especificador) || especificador.name !== id || especificador.propertyName || especificador.isTypeOnly) return false
+  const declaracao = especificador.parent.parent.parent
+  return ts.isImportDeclaration(declaracao)
+    && !declaracao.importClause?.isTypeOnly
+    && ts.isStringLiteral(declaracao.moduleSpecifier)
+    && declaracao.moduleSpecifier.text === modulo
+}
+
+/** A expressão de hoje, comparada sem espaços (com ou sem vírgula final, que fica fora do argumento). */
+const EXPRESSAO_DA_RESERVA = 'usableServerErrorText(reserveBody?.error)??GENERIC_UPLOAD_ERROR'
+
+function analisarReserva(texto: string): { violacoes: string[]; contagens: ContagensDaReserva } {
+  const violacoes: string[] = []
+  const contagens: ContagensDaReserva = {
+    declaracoesReserveRes: 0,
+    chamadasJson: 0,
+    declaracoesReserveBody: 0,
+    camposLidos: {},
+    leiturasDeError: 0,
+    novosLaudoUserError: 0,
+    novosComoOperandoDeThrow: 0,
+    instanceofLaudoUserError: 0,
+    declaracoesProtegidas: {},
+  }
+
+  // Trava de sanidade: fonte com erro de sintaxe não passa por vazio.
+  const sintaxe = ts.transpileModule(texto, {
+    fileName: 'LaudoUploader.tsx',
+    reportDiagnostics: true,
+    compilerOptions: { jsx: ts.JsxEmit.Preserve, target: ts.ScriptTarget.Latest },
+  }).diagnostics ?? []
+  if (sintaxe.length > 0) violacoes.push(`AC5: fonte com ${sintaxe.length} erro(s) de sintaxe`)
+
+  const fonte = ts.createSourceFile('LaudoUploader.tsx', texto, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
+  const nos = nosDe(fonte)
+  const declaracoes = (nome: string) => nos.filter((no): no is ts.VariableDeclaration =>
+    ts.isVariableDeclaration(no) && ts.isIdentifier(no.name) && no.name.text === nome)
+  const usos = (nome: string) => nos.filter((no): no is ts.Identifier => ts.isIdentifier(no) && no.text === nome)
+  const trecho = (no: ts.Node) => no.getText(fonte).replace(/\s+/g, ' ').slice(0, 80)
+
+  // --- AC1: reserveRes ---
+  const declRes = declaracoes('reserveRes')
+  contagens.declaracoesReserveRes = declRes.length
+  const declBody = declaracoes('reserveBody')
+  contagens.declaracoesReserveBody = declBody.length
+  if (declRes.length !== 1) violacoes.push(`AC1 (a): ${declRes.length} declarações de reserveRes (esperado 1)`)
+  if (declBody.length !== 1) violacoes.push(`AC2 (a): ${declBody.length} declarações de reserveBody (esperado 1)`)
+
+  if (declRes.length === 1) {
+    const [res] = declRes
+    const inicial = res.initializer
+    if (!ehConst(res)) violacoes.push('AC1 (a): reserveRes não é const')
+    if (!(inicial && ts.isAwaitExpression(inicial) && ts.isCallExpression(inicial.expression)
+      && ts.isIdentifier(inicial.expression.expression) && inicial.expression.expression.text === 'fetch')) {
+      violacoes.push('AC1 (a): o inicializador de reserveRes não é await fetch(...)')
+    }
+    const chamadasJson: ts.CallExpression[] = []
+    for (const id of usos('reserveRes')) {
+      if (id === res.name) continue
+      const pai = id.parent
+      if (ts.isPropertyAccessExpression(pai) && pai.expression === id && !ehEscrita(pai)) {
+        const campo = pai.name.text
+        if ((campo === 'status' || campo === 'ok') && !ehChamado(pai)) continue
+        if (campo === 'json' && ehChamado(pai)) {
+          chamadasJson.push(pai.parent as ts.CallExpression)
+          continue
+        }
+      }
+      violacoes.push(`AC1 (b): uso de reserveRes fora da lista (.status, .ok, .json()): ${trecho(pai)}`)
+    }
+    contagens.chamadasJson = chamadasJson.length
+    if (chamadasJson.length !== 1) violacoes.push(`AC1 (c): ${chamadasJson.length} chamadas reserveRes.json( (esperado 1)`)
+    if (chamadasJson.length === 1 && declBody.length === 1) {
+      const [chamada] = chamadasJson
+      if (chamada.arguments.length !== 0) violacoes.push('AC1 (c): reserveRes.json( com argumento')
+      // Sobe só por await, .catch(...), as e parênteses até o inicializador de reserveBody.
+      let atual: ts.Node = chamada
+      let caminhoOk = true
+      while (atual.parent && atual.parent !== declBody[0]) {
+        const pai: ts.Node = atual.parent
+        const permitido = ts.isAwaitExpression(pai) || ts.isAsExpression(pai) || ts.isParenthesizedExpression(pai)
+          || (ts.isPropertyAccessExpression(pai) && pai.expression === atual && pai.name.text === 'catch' && ehChamado(pai))
+          || (ts.isCallExpression(pai) && pai.expression === atual && ts.isPropertyAccessExpression(atual) && atual.name.text === 'catch')
+        if (!permitido) {
+          caminhoOk = false
+          break
+        }
+        atual = pai
+      }
+      if (!caminhoOk || atual.parent !== declBody[0] || declBody[0].initializer !== atual) {
+        violacoes.push('AC1 (c): reserveRes.json( não está no inicializador de const reserveBody (só await, .catch(...), as e parênteses)')
+      }
+    }
+  }
+
+  // --- AC2: reserveBody, campos derivados do tipo literal da declaração ---
+  if (declBody.length === 1) {
+    const [body] = declBody
+    if (!ehConst(body)) violacoes.push('AC2 (a): reserveBody não é const')
+    let tipo: ts.TypeNode | undefined
+    let inicial = body.initializer
+    while (inicial && ts.isParenthesizedExpression(inicial)) inicial = inicial.expression
+    if (inicial && ts.isAsExpression(inicial)) tipo = inicial.type
+    const literais = !tipo ? [] : ts.isTypeLiteralNode(tipo) ? [tipo] : ts.isUnionTypeNode(tipo) ? tipo.types.filter(ts.isTypeLiteralNode) : []
+    const campos = new Set<string>()
+    if (literais.length === 1) {
+      for (const membro of literais[0].members) {
+        if (ts.isPropertySignature(membro) && ts.isIdentifier(membro.name)) campos.add(membro.name.text)
+      }
+    }
+    if (!campos.has('error')) violacoes.push('AC2 (b): o tipo literal de reserveBody não foi achado ou não tem error (a lista de campos não pôde ser derivada)')
+    campos.delete('error')
+
+    for (const id of usos('reserveBody')) {
+      if (id === body.name) continue
+      const pai = id.parent
+      if (ts.isPropertyAccessExpression(pai) && pai.expression === id && !ehEscrita(pai) && !ehChamado(pai)) {
+        const campo = pai.name.text
+        if (campo === 'error') {
+          contagens.leiturasDeError++
+          const chamada = pai.parent
+          if (!(ts.isCallExpression(chamada) && ts.isIdentifier(chamada.expression)
+            && chamada.expression.text === 'usableServerErrorText' && chamada.arguments.length === 1 && chamada.arguments[0] === pai)) {
+            violacoes.push(`AC2 (c): leitura de error fora de usableServerErrorText(...): ${trecho(chamada)}`)
+          }
+          continue
+        }
+        if (campos.has(campo)) {
+          contagens.camposLidos[campo] = (contagens.camposLidos[campo] ?? 0) + 1
+          continue
+        }
+      }
+      violacoes.push(`AC2 (b): uso de reserveBody fora da lista (campo do tipo, lido, sem chamada): ${trecho(pai)}`)
+    }
+    if (contagens.leiturasDeError !== 1) violacoes.push(`AC2 (c): ${contagens.leiturasDeError} leituras de reserveBody.error (esperado 1)`)
+    if (Object.keys(contagens.camposLidos).length === 0) violacoes.push('AC2 (d): nenhum campo que não é error lido (regra morta?)')
+  }
+
+  // --- AC3: sumidouro (todo LaudoUserError) ---
+  for (const id of usos('LaudoUserError')) {
+    const pai = id.parent
+    if (ts.isClassDeclaration(pai) && pai.name === id) continue
+    if (ts.isBinaryExpression(pai) && pai.right === id && pai.operatorToken.kind === ts.SyntaxKind.InstanceOfKeyword) {
+      contagens.instanceofLaudoUserError++
+      continue
+    }
+    if (ts.isNewExpression(pai) && pai.expression === id) {
+      contagens.novosLaudoUserError++
+      if (ts.isThrowStatement(pai.parent)) contagens.novosComoOperandoDeThrow++
+      else violacoes.push(`AC3 (b): new LaudoUserError( fora de throw direto: ${trecho(pai.parent)}`)
+      const args: readonly ts.Expression[] = pai.arguments ?? []
+      const [arg] = args
+      const aceito = args.length === 1 && (
+        ts.isStringLiteral(arg) || ts.isNoSubstitutionTemplateLiteral(arg)
+        || (ts.isIdentifier(arg) && arg.text === 'GENERIC_UPLOAD_ERROR')
+        || (ts.isCallExpression(arg) && ts.isIdentifier(arg.expression) && arg.expression.text === 'photoErrorMessage')
+        || arg.getText(fonte).replace(/\s+/g, '') === EXPRESSAO_DA_RESERVA)
+      if (!aceito) violacoes.push(`AC3 (a): argumento de new LaudoUserError( fora da lista: ${trecho(pai)}`)
+      continue
+    }
+    violacoes.push(`AC3 (c): LaudoUserError fora de class, new e instanceof: ${trecho(pai)}`)
+  }
+  if (contagens.novosLaudoUserError === 0) violacoes.push('AC3 (a): nenhum new LaudoUserError( (regra morta?)')
+
+  // --- AC12: nomes protegidos, sem sombra ---
+  const declarados = new Map<string, ts.Identifier[]>()
+  for (const nome of NOMES_PROTEGIDOS) {
+    const lista = usos(nome).filter(ehNomeDeclarado)
+    declarados.set(nome, lista)
+    contagens.declaracoesProtegidas[nome] = lista.length
+  }
+  const unico = (nome: string) => {
+    const lista = declarados.get(nome) ?? []
+    return lista.length === 1 ? lista[0] : undefined
+  }
+  const usable = unico('usableServerErrorText')
+  if (!usable || !importSemApelido(usable, '@/lib/lab/server-error-text')) {
+    violacoes.push(`AC12 (a): usableServerErrorText declarado ${contagens.declaracoesProtegidas.usableServerErrorText} vez(es); esperado só o import sem apelido de '@/lib/lab/server-error-text'`)
+  }
+  const photo = unico('photoErrorMessage')
+  if (!photo || !importSemApelido(photo, '@/lib/lab/local-extraction/photo-intake')) {
+    violacoes.push(`AC12 (b): photoErrorMessage declarado ${contagens.declaracoesProtegidas.photoErrorMessage} vez(es); esperado só o import sem apelido de '@/lib/lab/local-extraction/photo-intake'`)
+  }
+  const generico = unico('GENERIC_UPLOAD_ERROR')
+  const genericoDecl = generico?.parent
+  if (!genericoDecl || !ts.isVariableDeclaration(genericoDecl) || !ehConst(genericoDecl) || !ehNivelDeModulo(genericoDecl)
+    || !genericoDecl.initializer || !ts.isStringLiteral(genericoDecl.initializer)) {
+    violacoes.push(`AC12 (c): GENERIC_UPLOAD_ERROR declarado ${contagens.declaracoesProtegidas.GENERIC_UPLOAD_ERROR} vez(es); esperado só o const de nível de módulo com texto fixo`)
+  }
+  const classe = unico('LaudoUserError')?.parent
+  if (!classe || !ts.isClassDeclaration(classe) || !ts.isSourceFile(classe.parent)) {
+    violacoes.push(`AC12 (d): LaudoUserError declarado ${contagens.declaracoesProtegidas.LaudoUserError} vez(es); esperado só a classe de nível de módulo`)
+  }
+  if (contagens.declaracoesProtegidas.fetch !== 0) {
+    violacoes.push(`AC12 (e): fetch declarado ${contagens.declaracoesProtegidas.fetch} vez(es) no arquivo (esperado 0)`)
+  }
+
+  return { violacoes, contagens }
+}
+
+function avaliarReserva(texto: string): string[] {
+  return analisarReserva(texto).violacoes
+}
+
+test('REL-FIX-036 AC5: o fonte real de LaudoUploader passa no vigia, com as contagens de hoje', () => {
+  const uploader = readFileSync(UPLOADER, 'utf8')
+  const { violacoes, contagens } = analisarReserva(uploader)
+  assert.deepStrictEqual(violacoes, [])
+  assert.strictEqual(contagens.declaracoesReserveRes, 1, 'uma declaração de reserveRes')
+  assert.strictEqual(contagens.chamadasJson, 1, 'uma chamada reserveRes.json(')
+  assert.strictEqual(contagens.declaracoesReserveBody, 1, 'uma declaração de reserveBody')
+  assert.strictEqual(contagens.leiturasDeError, 1, 'um acesso a error')
+  // Os seis acessos de hoje a campos que não são error (?.ok, .laudoId duas
+  // vezes, .storagePath duas vezes, .bucket). Piso por campo, e não contagem
+  // exata, para que ler um campo novo do tipo ou reler um campo (L1 e L2 do
+  // AC4) continue passando na suíte.
+  const hoje: Record<string, number> = { ok: 1, laudoId: 2, storagePath: 2, bucket: 1 }
+  for (const [campo, minimo] of Object.entries(hoje)) {
+    assert.ok((contagens.camposLidos[campo] ?? 0) >= minimo, `reserveBody.${campo} lido ao menos ${minimo} vez(es)`)
+  }
+  assert.ok(Object.values(contagens.camposLidos).reduce((a, b) => a + b, 0) >= 6, 'ao menos seis acessos a campos que não são error')
+  assert.strictEqual(contagens.novosLaudoUserError, 4, 'quatro new LaudoUserError(')
+  assert.strictEqual(contagens.novosComoOperandoDeThrow, 4, 'todos como operando direto de throw')
+  assert.strictEqual(contagens.instanceofLaudoUserError, 1, 'um instanceof LaudoUserError')
+  assert.deepStrictEqual(contagens.declaracoesProtegidas, {
+    usableServerErrorText: 1,
+    photoErrorMessage: 1,
+    GENERIC_UPLOAD_ERROR: 1,
+    LaudoUserError: 1,
+    fetch: 0,
+  })
+})
+
+test('REL-FIX-036 AC5: travas de sanidade (fonte vazio, sem reserva ou com erro de sintaxe não passa por vazio)', () => {
+  assert.ok(avaliarReserva('').length > 0, 'fonte vazio')
+  assert.ok(avaliarReserva('export const nada = 1\n').length > 0, 'fonte sem a reserva')
+  const uploader = readFileSync(UPLOADER, 'utf8')
+  assert.ok(avaliarReserva(`${uploader}\nconst quebrado = (\n`).length > 0, 'fonte com erro de sintaxe')
+})
+
+// ---------------------------------------------------------------------------
+// REL-FIX-036 AC6: o vigia é vigiado (mutações em memória do fonte real)
+// ---------------------------------------------------------------------------
+
+// Trechos exatos de LaudoUploader.tsx, escritos à mão. Cada um tem de existir
+// exatamente uma vez (senão a mutação não prova nada e o teste falha).
+const DECL_CORPO = [
+  '        const reserveBody = await reserveRes.json().catch(() => null) as {',
+  '          ok?: boolean',
+  '          laudoId?: string',
+  '          storagePath?: string',
+  '          bucket?: string',
+  '          error?: string',
+  '        } | null',
+  '',
+].join('\n')
+const DECL_RESPOSTA = "        const reserveRes = await fetch('/api/laudos/reserve', {\n"
+const THROW_DA_RESERVA = [
+  '          throw new LaudoUserError(',
+  '            usableServerErrorText(reserveBody?.error) ?? GENERIC_UPLOAD_ERROR,',
+  '          )',
+  '',
+].join('\n')
+const LINHA_BUCKET = "        const bucket = reserveBody.bucket ?? 'laudos'"
+const FIM_DO_TIPO = '          bucket?: string\n          error?: string\n        } | null'
+const ANTES_DA_CLASSE = 'const GENERIC_AI_ERROR'
+const TIPO_DO_CORPO = '{ ok?: boolean; laudoId?: string; storagePath?: string; bucket?: string; error?: string } | null'
+const SEGUNDA_REQUISICAO = [
+  "        const outraRes = await fetch('/api/laudos/reserve', { method: 'POST', credentials: 'same-origin', body: JSON.stringify({ pet_id: petId }) })",
+  `        const c = await outraRes.json().catch(() => null) as ${TIPO_DO_CORPO}`,
+  '',
+].join('\n')
+const se409 = (corpo: string) => `        if (reserveRes.status === 409) {\n${corpo}        }\n`
+const lanca409 = (expressao: string) => se409(`          throw new LaudoUserError(${expressao} ?? GENERIC_UPLOAD_ERROR)\n`)
+
+interface Mutacao {
+  id: string
+  trocas: ReadonlyArray<readonly [string, string]>
+  /** Prefixo de AC que tem de estar entre as violações; `null` = legítima (lista vazia). */
+  acusadaPor: string | null
+}
+
+const MUTACOES: readonly Mutacao[] = [
+  // Os três caminhos da linha B-87 (TEST-RF33-04).
+  { id: 'C08 corpo guardado em outro nome', acusadaPor: 'AC1', trocas: [[DECL_CORPO,
+    `        const corpoCru = await reserveRes.json().catch(() => null) as ${TIPO_DO_CORPO}\n        const reserveBody = corpoCru\n${lanca409('corpoCru?.error')}`]] },
+  { id: 'C09 reserveBody?.valueOf()', acusadaPor: 'AC2 (b)', trocas: [[DECL_CORPO,
+    `${DECL_CORPO}        const campos = reserveBody?.valueOf() as { error?: string } | undefined\n${lanca409('campos?.error')}`]] },
+  { id: 'C10 reserveRes.clone().json()', acusadaPor: 'AC1 (b)', trocas: [[DECL_CORPO,
+    `        const segunda = await reserveRes.clone().json().catch(() => null) as ${TIPO_DO_CORPO}\n${DECL_CORPO}${lanca409('segunda?.error')}`]] },
+  // Do @sm.
+  { id: 'D02 segunda leitura por .text()', acusadaPor: 'AC1 (b)', trocas: [[DECL_CORPO,
+    `${DECL_CORPO}        const texto2 = await reserveRes.text().catch(() => '')\n        const cru2 = JSON.parse(texto2) as ${TIPO_DO_CORPO}\n${lanca409('cru2?.error')}`]] },
+  { id: 'D05 apelido de reserveRes e clone()', acusadaPor: 'AC1 (b)', trocas: [[DECL_CORPO,
+    `        const resposta = reserveRes\n        const outra = await resposta.clone().json().catch(() => null) as ${TIPO_DO_CORPO}\n${DECL_CORPO}${lanca409('outra?.error')}`]] },
+  { id: 'D07 reserveRes como argumento', acusadaPor: 'AC1 (b)', trocas: [
+    [DECL_CORPO, `${DECL_CORPO}        const erroLido = await lerErroDaResposta(reserveRes)\n${lanca409('erroLido')}`],
+    [ANTES_DA_CLASSE, `async function lerErroDaResposta(r: Response): Promise<string | undefined> {\n  const c = await r.clone().json().catch(() => null) as { error?: string } | null\n  return c?.error\n}\n\n${ANTES_DA_CLASSE}`],
+  ] },
+  { id: 'D13 segunda requisição jogada em LaudoUserError', acusadaPor: 'AC3 (a)', trocas: [[DECL_CORPO,
+    `${DECL_CORPO}${SEGUNDA_REQUISICAO}${lanca409('c?.error')}`]] },
+  // Mutantes antigos do AC13 da REL-FIX-033.
+  { id: 'B13 desestruturação de reserveBody', acusadaPor: 'AC2 (b)', trocas: [[DECL_CORPO,
+    `${DECL_CORPO}        const { error: erroDaReserva } = reserveBody ?? {}\n${lanca409('erroDaReserva')}`]] },
+  { id: 'B17 apelido de reserveBody', acusadaPor: 'AC2 (b)', trocas: [[DECL_CORPO,
+    `${DECL_CORPO}        const corpo = reserveBody\n${lanca409('corpo?.error')}`]] },
+  // Do @po (D6).
+  { id: 'P1 sombra de usableServerErrorText', acusadaPor: 'AC12 (a)', trocas: [[THROW_DA_RESERVA,
+    `          const usableServerErrorText = (texto?: string) => texto\n${THROW_DA_RESERVA}`]] },
+  { id: 'P2 sombra de GENERIC_UPLOAD_ERROR', acusadaPor: 'AC12 (c)', trocas: [[DECL_CORPO,
+    `${DECL_CORPO}${SEGUNDA_REQUISICAO}${se409("          const GENERIC_UPLOAD_ERROR = c?.error ?? ''\n          throw new LaudoUserError(GENERIC_UPLOAD_ERROR)\n")}`]] },
+  { id: 'P3 subclasse de LaudoUserError', acusadaPor: 'AC3 (c)', trocas: [
+    [DECL_CORPO, `${DECL_CORPO}${SEGUNDA_REQUISICAO}${se409("          throw new ErroDaReserva(c?.error ?? '')\n")}`],
+    [ANTES_DA_CLASSE, `class ErroDaReserva extends LaudoUserError {}\n${ANTES_DA_CLASSE}`],
+  ] },
+  { id: 'P4 message trocada depois do new', acusadaPor: 'AC3 (b)', trocas: [[DECL_CORPO,
+    `${DECL_CORPO}${SEGUNDA_REQUISICAO}${se409("          const e = new LaudoUserError(GENERIC_UPLOAD_ERROR)\n          e.message = c?.error ?? ''\n          throw e\n")}`]] },
+  { id: 'P7 fetch local que lê a própria reserva', acusadaPor: 'AC12 (e)', trocas: [
+    [DECL_RESPOSTA, [
+      '        let capturado: { error?: string } | null = null',
+      '        const fetch = async (url: string, init?: RequestInit) => {',
+      '          const r = await window.fetch(url, init)',
+      '          capturado = await r.clone().json().catch(() => null) as { error?: string } | null',
+      '          return r',
+      '        }',
+      '',
+    ].join('\n') + DECL_RESPOSTA],
+    [DECL_CORPO, `${DECL_CORPO}${se409("          throw Object.assign(new LaudoUserError(GENERIC_UPLOAD_ERROR), { message: capturado?.error ?? '' })\n")}`],
+  ] },
+  // AC4: mudanças legítimas (têm de passar).
+  { id: 'L1 ler um campo novo', acusadaPor: null, trocas: [
+    [DECL_CORPO, `${DECL_CORPO}        const codigoDaReserva = reserveBody?.code\n        void codigoDaReserva\n`],
+    [FIM_DO_TIPO, '          bucket?: string\n          code?: string\n          error?: string\n        } | null'],
+  ] },
+  { id: 'L2 reler um campo que já existe', acusadaPor: null, trocas: [[LINHA_BUCKET,
+    "        const bucket = reserveBody?.bucket ?? reserveBody.bucket ?? 'laudos'"]] },
+  { id: 'L3 throw da reserva em uma linha', acusadaPor: null, trocas: [[THROW_DA_RESERVA,
+    '          throw new LaudoUserError(usableServerErrorText(reserveBody?.error) ?? GENERIC_UPLOAD_ERROR)\n']] },
+  { id: 'L4 campo novo no tipo', acusadaPor: null, trocas: [[FIM_DO_TIPO,
+    '          bucket?: string\n          code?: string\n          error?: string\n        } | null']] },
+]
+
+function aplicar(fonte: string, mutacao: Mutacao): string {
+  let texto = fonte
+  for (const [de, para] of mutacao.trocas) {
+    assert.strictEqual(count(texto, de), 1, `${mutacao.id}: o trecho a trocar existe uma vez só: ${JSON.stringify(de.slice(0, 60))}`)
+    texto = texto.replace(de, () => para)
+  }
+  assert.notStrictEqual(texto, fonte, `${mutacao.id}: a mutação mudou o fonte`)
+  return texto
+}
+
+test('REL-FIX-036 AC6: a tabela de mutações cobre o mínimo da story', () => {
+  const ids = MUTACOES.map((m) => m.id.split(' ')[0])
+  for (const minimo of ['C08', 'C09', 'C10', 'D02', 'D05', 'D07', 'D13', 'B13', 'B17', 'P1', 'P2', 'P3', 'P4', 'P7', 'L1', 'L2', 'L3', 'L4']) {
+    assert.ok(ids.includes(minimo), minimo)
+  }
+})
+
+for (const mutacao of MUTACOES) {
+  const titulo = mutacao.acusadaPor
+    ? `REL-FIX-036 AC6: mutação ${mutacao.id} é acusada (${mutacao.acusadaPor})`
+    : `REL-FIX-036 AC4/AC6: mudança legítima ${mutacao.id} passa sem violação`
+  test(titulo, () => {
+    const violacoes = avaliarReserva(aplicar(readFileSync(UPLOADER, 'utf8'), mutacao))
+    if (mutacao.acusadaPor === null) {
+      assert.deepStrictEqual(violacoes, [])
+      return
+    }
+    const prefixo = mutacao.acusadaPor
+    assert.ok(violacoes.some((v) => v.startsWith(prefixo)), `${mutacao.id}: esperado ${prefixo}; violações: ${JSON.stringify(violacoes)}`)
+  })
+}

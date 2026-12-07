@@ -178,3 +178,13 @@ export function manualExamAmbiguousMessage(result: ClientMutationResult): string
   }
   return 'Não foi possível confirmar o salvamento. Envie de novo: o mesmo lançamento não será duplicado.'
 }
+
+/**
+ * REL-FIX-027 (B-65, D7): texto fixo do `catch` do envio do lançamento manual.
+ * As falhas de rede já voltam como resultado (`requestJsonMutation` não rejeita);
+ * o que ainda pode cair no `catch` é exceção inesperada, inclusive depois do
+ * sucesso (`resetForm`, `router.refresh`), quando a chave de envio já foi
+ * renovada. Por isso o texto não diz que nada foi salvo nem promete que o
+ * reenvio não duplica.
+ */
+export const MANUAL_EXAM_UNKNOWN_OUTCOME_MESSAGE = 'Não foi possível saber se o lançamento foi salvo. Confira a planilha evolutiva antes de lançar de novo.'

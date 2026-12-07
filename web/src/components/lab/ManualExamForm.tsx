@@ -6,7 +6,12 @@ import { isMutationOutcomeAmbiguous, requestJsonMutation } from '@/lib/client-mu
 import { createIdempotentSubmitter } from '@/lib/lab/lab-submission'
 import type { HemogramaKey } from '@/lib/lab/reference-values'
 import { todayInSaoPaulo } from '@/lib/civil-date'
-import { buildManualItems, manualExamAmbiguousMessage, validateManualDates } from '@/lib/lab/manual-entry-input'
+import {
+  buildManualItems,
+  MANUAL_EXAM_UNKNOWN_OUTCOME_MESSAGE,
+  manualExamAmbiguousMessage,
+  validateManualDates,
+} from '@/lib/lab/manual-entry-input'
 
 export interface ManualExamFormProps {
   petId: string
@@ -202,8 +207,8 @@ export function ManualExamForm({ petId, petSpecies }: ManualExamFormProps) {
       )
       setIsOpen(false)
       router.refresh()
-    } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : 'Não foi possível salvar o lançamento manual.')
+    } catch {
+      setErrorMessage(MANUAL_EXAM_UNKNOWN_OUTCOME_MESSAGE)
     } finally {
       setSubmitting(false)
     }

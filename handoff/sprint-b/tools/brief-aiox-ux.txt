@@ -1,0 +1,22 @@
+@ux parecer B-21
+----
+Você é a @ux-design-expert do projeto Vet do Rim. Dê um parecer curto de UX para a story **LAB-FIX-009** (item B-21 do plano), em português com acentuação correta. Não é um redesenho: é uma correção pequena de marcação.
+
+**Onde trabalhar:** só no worktree `/tmp/claude-0/s/414586641564/scratchpad/wt-b21` (branch `local/b21`). Story (Draft, do @sm): `docs/stories/LAB-FIX-009.linha-de-resumo-do-pet-capitalize-so-na-especie.md`. Leia-a inteira e leia o código citado nela (`web/src/app/lab/tutores/[id]/page.tsx` por volta de `:185-205`, `web/src/app/lab/pacientes/[petId]/page.tsx` por volta de `:225-240` e `:405-415`, `web/src/app/lab/pacientes/page.tsx` por volta de `:180-192`, `web/src/lib/forms/paciente-form.ts` nas funções `formatResumoPet` e `formatIdadePaciente`, `web/src/components/lab/PacienteForm.tsx` na lista de espécies). Se existir especificação de UX do `/lab` em `docs/ux/`, consulte o que tocar nessa linha de resumo. Não faça `git push`, não rode `npm install`, não escreva código de produção nem de teste, não edite o plano, `docs/STATUS.md` nem os ACs da story.
+
+**Contexto:** hoje o `<p>` inteiro da linha de resumo do pet tem a classe `capitalize`, então o navegador desenha "3 Anos E 5 Meses", a raça com todas as iniciais maiúsculas e possivelmente "Kg". A proposta é aplicar `capitalize` só à espécie (enum minúsculo: `canino`, `felino`…).
+
+**Responda, com razão curta e citando `arquivo:linha` quando se apoiar no código:**
+1. Q2 da story: a raça é texto livre digitado pela pessoa. Sem `capitalize` ela aparece como foi digitada ("srd", "golden retriever", "Poodle Toy"). É o comportamento certo para esta tela? Considere a consistência com o bloco "Dados clínicos", que já mostra a raça como gravada, e o risco de `capitalize` estragar siglas ("SRD" digitado em maiúsculas não muda, mas "srd" vira "Srd").
+2. Espécie: manter "Canino" via `capitalize` em CSS, ou recomendar rótulo próprio ("Cão", como no formulário "Canino (Cão)")? Diga o que cabe nesta story (mínimo) e o que seria outra story.
+3. Q3: o peso do cabeçalho passar a sair "4,2 kg" (sem `capitalize`). Confirme que "kg" minúsculo é o correto.
+4. Marcação: `<span className="capitalize">` só na espécie dentro do mesmo `<p>`. Algum efeito em leitor de tela, quebra de linha, truncamento ou espaçamento que o @dev precise cuidar? (O `text-transform` é só visual; confirme lendo o código se há `truncate`, `flex` ou separadores que mudem com um `span` filho.)
+5. Q4: o selo de status em `pacientes/page.tsx` com `capitalize` (possível "Em_tratamento"). Confira no código quais valores o status pode ter e diga se é defeito real; se for, proponha a linha para o plano (não corrija aqui).
+6. Q6: `aria-label={pet.especie}` do emoji lendo "canino". Registro ou defeito?
+7. Evidência visual (Q5): as páginas ficam atrás de login e não há como abri-las neste ambiente. A alternativa é uma página descartável fora do repositório com o mesmo `<p>`, os mesmos tokens de CSS e valores fictícios, no claro e no escuro. Diga o que essa evidência precisa mostrar para valer (casos: idade em anos e meses, só meses, sem idade; raça minúscula, com sigla, ausente; peso; as nove espécies ou uma amostra) e o que fica obrigatoriamente para a conferência do dono na página real.
+
+**Entrega:** acrescente à story uma seção `## Parecer de UX (@ux-design-expert)` logo antes de "Perguntas abertas para o @po" (ou no fim, se for mais simples), com as sete respostas numeradas, e uma linha no Change Log. Faça um commit no worktree (`docs(story): LAB-FIX-009 parecer de UX [B-21]`).
+
+**Regras:** não invente dados; o que não conferiu, diga. Sem PII (exemplos fictícios neutros). Nada de identificador de modelo de IA em arquivos.
+
+**Relatório final (bem curto):** as sete respostas em uma linha cada e o hash do commit.

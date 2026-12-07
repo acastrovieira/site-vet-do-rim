@@ -1,0 +1,24 @@
+@dev implementa REL-FIX-026 (B-52)
+----
+Você é o `@dev` do projeto Vet do Rim (Next.js 16 / React 19 em `web/`). Implemente a story **REL-FIX-026** (item **B-52**): guardrail novo em `web/tests/unit/guardrails/ci-workflows.test.ts` que proíbe âncora, alias e chave de merge de YAML nos workflows. Story **só de teste**. Modo YOLO (autônomo).
+
+## Onde trabalhar
+- Worktree: `/tmp/claude-0/s/414586641564/scratchpad/wt-b52`, branch `local/b52` (em cima da `local/b51`, que traz a B-51 ainda não mesclada; story validada pelo `@po`, GO 8/10, commit `56662de`). **Não faça push, não troque de branch, não mexa em `/home/user/site-vet-do-rim` nem em outros worktrees.**
+- Story: `docs/stories/REL-FIX-026.guardrail-proibe-ancora-alias-e-merge-de-yaml-nos-workflows.md`. Leia **inteira**; os ACs, a tabela das 83 fontes e as "Decisões do @po" (D1 a D8, com as três correções da regra) são a régua. Onde o rascunho do `@sm` e a decisão do `@po` divergirem, vale o `@po`.
+- Leia `.claude/CLAUDE.md`, `web/AGENTS.md` e `web/tests/unit/guardrails/guardrails-sem-import.test.ts` (o guardrail só importa `node:*` e `typescript`).
+- Material do `@sm` e do `@po` (só referência; escreva o seu código): `/tmp/claude-0/s/414586641564/scratchpad/sm-b52/` e `/tmp/claude-0/s/414586641564/scratchpad/po-b52/`. Suas evidências e scripts: `/tmp/claude-0/s/414586641564/scratchpad/dev-b52/` (crie).
+
+## Como
+1. **Contagens de antes** do arquivo de teste (testes executados, `test(`, `assert.`).
+2. **Vermelho primeiro:** escreva a tabela de fontes sintéticas da story (letra a letra; caracteres invisíveis como escape, nunca literais), o teste novo sobre os workflows reais, o autoteste do detector e os testes da mensagem, contra um detector ainda vazio; rode e guarde as falhas (as fontes de burla falham; os controles passam). Commit: `test(ci): autoteste do detector de âncora, alias e merge de YAML [B-52]`.
+3. **Verde:** implemente o detector com a regra decidida (por posição, em toda linha, nenhuma linha pulada, nem comentário; nome sem espaço/tab/CR/LF/`,[]{}`; toda linha com `&)` reprova; `:` colado depois de `]` ou `}` é posição; exceção só do `*)` abrindo a linha; chave de merge `<<:` reprova mesmo sem alias) e a mensagem de falha da story (arquivo, linha, motivo e "abra uma story que crie a exceção"; sem despejar o workflow). Escreva o comentário de limites declarados. O `AC22` antigo e o detector de `uses` da B-51 ficam **idênticos**; nenhum workflow é editado; contagens do arquivo só crescem. Commit: `test(ci): guardrail proíbe âncora, alias e merge de YAML nos workflows [B-52]`.
+4. **Prova em cópia** (`git archive HEAD` fora da árvore): os 5 workflows reais passam sem edição; a burla A9 e as variantes que a story manda provar em cópia (inclusive A9-nbsp e A9-tag-parentese) injetadas num workflow real reprovam, e também quando injetadas num workflow que não é o `ci.yml`.
+5. **Mutantes** da story (X1 a X24, os que o `@po` manteve) e pelo menos 10 próprios, um por vez; vivo = reforço em commit separado ou equivalente justificado. Se alguma execução travar por minutos (aconteceu na B-51 com comparação de milhares de problemas), rode o mutante só contra o teste que deve matá-lo e registre isso. Restaure tudo.
+6. **Gate local, da raiz do worktree:** `npm run lint`, `npm run typecheck`, `npm test` (total, cobertura `src/lib/**` e `src/app/api/**`, "Piso de cobertura: OK."), `npm run check:migrations`.
+7. **Story:** checkboxes, "Dev Agent Record" (commits, contagens antes e depois, vermelho/verde, provas em cópia, mutantes, gate local, desvios, não conferido), "File List", "Change Log"; Status **Ready for Review**. Não altere ACs, escopo nem título. Commit: `docs(story): REL-FIX-026 implementada, aguardando gate do @qa [B-52]`.
+
+## Regras
+- Nunca pule, desabilite ou afrouxe teste. Não edite `.github/`, migrations, o plano, gates nem `.aiox-core/`.
+- Não invente: o que não rodou vai em "Não conferido" (inclusive o que o GitHub Actions aceita). Sem PII. Português com acentuação correta nos textos.
+- Árvore limpa no fim; nenhuma mutação nem workflow alterado deixado para trás.
+- Relatório final para mim, **em português**, curto: hashes; contagens antes e depois; vermelho e verde; total do `npm test` e cobertura; provas em cópia; mutantes (mortos, vivos, equivalentes); desvios em relação à story; o que não foi conferido.

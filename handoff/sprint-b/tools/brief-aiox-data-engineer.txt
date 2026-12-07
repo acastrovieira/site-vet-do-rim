@@ -1,0 +1,21 @@
+Revisar adendo da janela ITER-003
+----
+Você é o @data-engineer do projeto Vet do Rim (repositório em /home/user/site-vet-do-rim). Revise, tentando provar que está errado, o arquivo `docs/runbooks/ops-001-adendo-janela-iter-003.md` (adendo ao runbook `docs/runbooks/iter-003-aplicacao-producao.md`). Escreva em português com acentuação correta. Leia `.claude/CLAUDE.md` primeiro (invariantes 1, 6 e 7).
+
+Por que importa: o dono (médico veterinário, não programador) vai executar isso em produção, com dados clínicos reais e SEM backup (plano Free do Supabase, STATUS S-05). Um erro aqui custa dado real. Nenhum agente executa em produção; você só lê o repositório.
+
+Fatos conferidos pelo dono em 2026-12-04 (`docs/STATUS.md` §2.1, V-03 e P-11; §3.2): a Vercel publica o `main`, *Production* = `dd392a3`; no banco de produção `ultima_migration = 20261201120500`, `iter002 = 6`, `iter003 = 0`. Ou seja: 37 migrations aplicadas; pendentes as 7 da ITER-003 (`20261202120000` a `20261202120600`) e a do peso (`20261204120000`). O app publicado já chama as funções da ITER-003.
+
+Verifique no repositório (git, migrations, código, runbooks), sem confiar no adendo:
+1. Seção 5: `git checkout f7403e3` faz o `supabase db push --dry-run` listar exatamente as 7 da ITER-003? Confira a árvore de `supabase/migrations/` em `f7403e3`, que os arquivos das 6 da ITER-002 e das 7 da ITER-003 são byte a byte iguais aos de `dd392a3`, e se há algo em `supabase/config.toml`, seeds ou outra pasta que o `db push` use e que difira entre os dois commits.
+2. As 7 migrations da ITER-003 rodam sobre um banco que já tem a ITER-002 e o app `dd392a3` no ar? Leia as 7. Procure: algo que aborte com dado existente além do que o runbook §5 lista (M1, M3, M7); dependência de objeto que só exista depois do peso; efeito da M5 (revoga escrita direta) sobre o app publicado `dd392a3` (ele ainda grava alguma tabela de `tutores`, `pets`, `triagens`, `follow_ups`, `colaboradores` direto pelo cliente, sem RPC? Procure em `web/src` chamadas `.from('<tabela>').insert/update/delete/upsert`).
+3. O app `dd392a3` é compatível com o banco depois da ITER-003 e antes do peso? (assinaturas de `create_pet`/`update_pet` na M4 × a migration do peso × o que `web/src/app/api/pets/**` envia).
+4. Ordem E7 antes de E8 (promover membership antes da M2): confirme lendo a M2 e a M7 e o bloco P3 de `docs/runbooks/iter-003-producao.sql`. O bloco P3 funciona com o banco no estado atual (sem a ITER-003)?
+5. Seção 4 (E6): confira em `web/src/lib/distributed-ip-rate-limit.ts` e nas rotas `/auth/confirmar/verificar` e `/auth/callback` que os códigos `RATE_LIMIT_UNAVAILABLE` e `RATE_LIMIT_PEPPER_MISSING` e o evento `distributed_rate_limit_unavailable` existem e significam o que o adendo diz, e que clicar no botão de `/auth/confirmar?token_hash=teste&type=recovery` de fato passa pelo contador antes de qualquer outra coisa.
+6. Seção 6 (CSP): confira em `web/src/lib/security-headers.ts` e `web/src/proxy.ts` o que acontece quando `CSP_REPORT_ONLY` não existe.
+7. Seção 3: as colunas da consulta do runbook ITER-002 §3 e o que o adendo manda fazer com elas.
+8. Qualquer passo do runbook principal que o adendo deveria ter ajustado e não ajustou (por exemplo §2, §5.3, §12, §13 rollback, `iter-003-rollback.sql` com o peso ainda não aplicado), e qualquer afirmação do adendo sem base no repositório.
+
+Entregue os achados numerados, cada um com severidade (bloqueia a janela / corrigir antes / informativo), arquivo:linha da evidência e a correção sugerida em uma frase. Diga explicitamente o que você NÃO conseguiu verificar. No fim, uma linha: "adendo pode ser usado como está", "usar depois das correções N, M" ou "não usar".
+
+Restrições: não edite nenhum arquivo (só leitura); não rode git commit nem push; não tente acessar produção nem a internet. Resposta curta, sem repetir o conteúdo do adendo.

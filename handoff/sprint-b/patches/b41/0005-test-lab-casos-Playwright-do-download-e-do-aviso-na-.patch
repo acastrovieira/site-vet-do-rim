@@ -1,0 +1,77 @@
+From 24d0336773a19eb92349cd8b49f69f9a56676efd Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 7 Dec 2026 16:28:04 +0000
+Subject: [PATCH 5/7] test(lab): casos Playwright do download e do aviso na
+ ficha (AC15) [B-41]
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01PWbS3nirDhHk4LnJT2TDx7
+---
+ web/tests/e2e/local-extraction-auth.spec.ts | 51 +++++++++++++++++++++
+ 1 file changed, 51 insertions(+)
+
+diff --git a/web/tests/e2e/local-extraction-auth.spec.ts b/web/tests/e2e/local-extraction-auth.spec.ts
+index 0c587bd..01a75ac 100644
+--- a/web/tests/e2e/local-extraction-auth.spec.ts
++++ b/web/tests/e2e/local-extraction-auth.spec.ts
+@@ -118,6 +118,57 @@ test.describe('Extração local autenticada sem API paga', () => {
+       expect(response.contentType).toContain(format === 'csv' ? 'text/csv' : 'spreadsheetml')
+     }
+ 
++    // LAB-FIX-016 (B-41, AC15): os links da ficha baixam por fetch e avisam na própria ficha.
++    const fichaUrl = page.url()
++    const exportStatus = page.locator('#evolucao-laboratorial').getByRole('status')
++    const csvLink = page.getByRole('link', { name: 'Baixar CSV' })
++    const excelLink = page.getByRole('link', { name: 'Baixar Excel' })
++    await expect(exportStatus).toHaveText('')
++
++    for (const [link, extension] of [[csvLink, 'csv'], [excelLink, 'xlsx']] as const) {
++      const downloadPromise = page.waitForEvent('download')
++      await link.click()
++      const download = await downloadPromise
++      expect(download.suggestedFilename()).toMatch(new RegExp(`^resultados_[A-Za-z0-9_-]+_\\d{4}-\\d{2}-\\d{2}(_parcial)?\\.${extension}$`))
++      expect(page.url()).toBe(fichaUrl)
++      await expect(exportStatus).toHaveText('Arquivo pronto. Se o download não aparecer, tente de novo.')
++    }
++
++    const sentinelBody = JSON.stringify({ error: 'SENTINELA_INTERNA_export' })
++    for (const [status, text] of [
++      [404, 'Não há resultados para baixar deste paciente. Algum laudo concluído pode não ter sido lido pelo sistema: atualize a página e confira os laudos nesta ficha.'],
++      [503, 'O sistema está indisponível no momento. Tente de novo em instantes.'],
++    ] as const) {
++      await page.route('**/api/lab/export*', (route) => route.fulfill({ status, contentType: 'application/json', body: sentinelBody }))
++      await csvLink.click()
++      await expect(exportStatus).toHaveText(text)
++      expect(page.url()).toBe(fichaUrl)
++      expect(await page.content()).not.toContain('SENTINELA_INTERNA_export')
++      await page.unroute('**/api/lab/export*')
++    }
++
++    let exportRequests = 0
++    let releaseExport: () => void = () => undefined
++    const exportGate = new Promise<void>((resolve) => { releaseExport = resolve })
++    await page.route('**/api/lab/export*', async (route) => {
++      exportRequests += 1
++      await exportGate
++      await route.fulfill({ status: 404, contentType: 'application/json', body: sentinelBody })
++    })
++    await csvLink.dblclick()
++    await expect(exportStatus).toHaveText('Preparando o arquivo.')
++    await expect(csvLink).toHaveAttribute('aria-disabled', 'true')
++    await expect(excelLink).toHaveAttribute('aria-disabled', 'true')
++    // Clique simples durante o download: ignorado e sem navegar (force porque o link está aria-disabled).
++    await excelLink.click({ force: true })
++    expect(page.url()).toBe(fichaUrl)
++    releaseExport()
++    await expect(exportStatus).toHaveText('Não há resultados para baixar deste paciente. Algum laudo concluído pode não ter sido lido pelo sistema: atualize a página e confira os laudos nesta ficha.')
++    await expect(csvLink).not.toHaveAttribute('aria-disabled', 'true')
++    expect(exportRequests).toBe(1)
++    expect(page.url()).toBe(fichaUrl)
++    await page.unroute('**/api/lab/export*')
++
+     const layout = await page.evaluate(() => ({
+       // Chromium desktop emulando um telefone mantém a barra vertical fora de
+       // clientWidth (14 px), embora a área horizontal real seja window.innerWidth.
+-- 
+2.43.0
+

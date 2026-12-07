@@ -1,0 +1,167 @@
+From 20905204e7e8fa6a718bb579d4e4bba1fb74bdb6 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 7 Dec 2026 16:27:57 +0000
+Subject: [PATCH 4/7] =?UTF-8?q?test(ci):=20guardrail=20AC22=20fecha=20esca?=
+ =?UTF-8?q?pe=20na=20chave=20uses,=20continua=C3=A7=C3=A3o=20e=20falso=20p?=
+ =?UTF-8?q?ositivo=20[B-70]?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+REL-FIX-030 (verde): escapeKeyProblems (regra A4p, YAML_PROPS e
+YAML_QUOTED_ESCAPE, em toda linha, sem recorte de run:) com ESCAPE_FIX;
+usesProblems acusa a linha seguinte não vazia que não é chave nem item depois
+de uma linha aprovada e conta a palavra uses só em prefixo + sufixo da forma
+(USES_FORM com dois grupos de captura, mesmo casamento); USES_FIX ganha duas
+frases no fim; itens (vii) e (viii) dos limites atualizados (!!binary segue
+declarado, B-79). Os 5 workflows passam sem edição; 347/347.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01PWbS3nirDhHk4LnJT2TDx7
+---
+ .../unit/guardrails/ci-workflows.test.ts      | 90 ++++++++++++++-----
+ 1 file changed, 70 insertions(+), 20 deletions(-)
+
+diff --git a/web/tests/unit/guardrails/ci-workflows.test.ts b/web/tests/unit/guardrails/ci-workflows.test.ts
+index daa4c9f..388e66d 100644
+--- a/web/tests/unit/guardrails/ci-workflows.test.ts
++++ b/web/tests/unit/guardrails/ci-workflows.test.ts
+@@ -638,26 +638,43 @@ for (const [id, build] of RASTRO_CONTROLS) {
+ //     REL-FIX-016): escape em aspas duplas (`\x2d`, `\u002d`, quebra de linha escapada) e passo repetido por
+ //     âncora e alias (`- *nome`). Com escape, a chave precisa escapar também do AC22: depois da REL-FIX-025,
+ //     a chave `uses` legível em qualquer grafia (fluxo, `uses :`, chave entre aspas, outra caixa) reprova no
+-//     AC22, inclusive escondida em linha que parece comentário ou atrás de CR, e só a chave escrita com
+-//     escape em aspas duplas escapa (limite (viii)); o alias do passo inteiro (`- *nome`) agora reprova
+-//     no AC22 da REL-FIX-026 (item (ix)). A defesa é a revisão do PR e o AC7 da REL-FIX-007;
++//     AC22, inclusive escondida em linha que parece comentário ou atrás de CR; depois da REL-FIX-030, a chave
++//     escrita com escape em aspas duplas também reprova, no detector de escape (`escapeKeyProblems`), e só a
++//     chave fabricada por tag (`!!binary`) não é lida (limite (viii)); o alias do passo inteiro (`- *nome`)
++//     agora reprova no AC22 da REL-FIX-026 (item (ix)). A defesa é a revisão do PR e o AC7 da REL-FIX-007;
+ // (viii) o AC22 da REL-FIX-025 (`usesProblems`) lê TODA linha com a palavra `uses` (sem diferenciar caixa,
+ //     como palavra inteira), INCLUSIVE comentário de linha inteira e corpo de `run:` (nenhuma linha é
+ //     pulada: uma linha que parece comentário pode continuar um texto entre aspas, e CR, U+2028 e U+0085
+ //     no meio da linha não a dividem), e exige a forma única: `uses: <dono>/<repo>[/<caminho>]@<SHA de 40
+ //     hex minúsculos>` em linha própria ou na linha do traço (`- uses:`), sem aspas, sem espaço antes dos
+ //     dois-pontos, com um espaço depois deles, fora de fluxo, com comentário só depois de espaço + `#` e
+-//     com a palavra `uses` uma vez só na linha (por isso o comentário de versão não pode contê-la; uma
++//     com a palavra `uses` uma vez só na linha, contada fora do valor da ação (REL-FIX-030: o nome
++//     `octo/uses-x` não conta, N01 a N03, U1, U2; o comentário de versão não pode contê-la; uma
+ //     segunda chave escondida no comentário ou atrás de CR reprova). Qualquer outra grafia, mesmo fixada
+ //     por SHA, FALHA alto; ação local (`./`), `docker://` e workflow reutilizável local também (sem exceção
+-//     hoje). Falso positivo aceito (falha alto; F20, F22, F23 e E9 fixados no autoteste): a palavra `uses`
++//     hoje). Continuação (REL-FIX-030, tratada): depois de uma linha aprovada, a próxima linha que não seja
++//     em branco tem de ser chave ou item (`nome:` ou `- nome:`), senão ela reprova (`<SHA>` com `@v4` na
++//     linha de baixo, Q23b, V-blank, N11c); comentário logo depois de `uses:` e fluxo de várias linhas que
++//     fecha `}` na linha seguinte reprovam (falso positivo aceito, FP-cmt e FP-fl). Falso positivo aceito
++//     (falha alto; F20, F22, F23 e E9 fixados no autoteste): a palavra `uses`
+ //     em comentário de linha inteira ou de fim de linha (inclusive o comentário de versão de uma linha
+ //     reconhecida) e em `name:`, `with:`, `run:` de uma linha ou de bloco; o conserto é trocar a palavra
+-//     ou apagar o comentário. NÃO é lido: a chave escrita com escape em aspas duplas (`"u\x73es"`, ou a quebra de linha
+-//     escapada numa chave explícita `?`), que não contém a palavra (resíduo declarado, proposta B-70 do
+-//     plano); tag (`!!binary`); passo inteiro repetido por alias (B-52). A defesa de fundo é o
+-//     `permissions` sem escrita e a revisão do PR. Se o GitHub Actions aceita cada grafia recusada NÃO foi
+-//     verificado (a regra reprova todas, então não depende da resposta).
++//     ou apagar o comentário. A chave escrita com escape em aspas duplas (`"u\x73es"`, ou a quebra de linha
++//     escapada numa chave explícita `?`), que não contém a palavra, reprova no AC22 da REL-FIX-030
++//     (`escapeKeyProblems`, regra A4p): aspa dupla de abertura onde um nó de YAML começa (`YAML_NODE`, item
++//     (ix)), depois de zero ou mais tags e âncoras, com `\` antes do fecho ou sem fechar na linha, reprova
++//     em TODA linha, inclusive comentário e `run:` (sem recorte); falsos positivos aceitos (falha alto,
++//     FP1 a FP11 fixados, hoje 0): aspas duplas de YAML com escape de propósito (`run: "echo a\nb"`,
++//     `path: "C:\tmp"`, `name: "a \"b\""`), JSON ou `[ "a\n" = x ]` em `run:` depois de `{`, `[`, `,` ou
++//     `:` colado, rótulo de `case` que abre a linha com `"` e barra, linha que abre com `"` sem fechar
++//     (heredoc, valor entre aspas que continua na linha de baixo) e `${{ !cancelled() && "a\b" }}` (`&&`
++//     lido como âncora); o conserto é aspas simples ou texto sem barra. NÃO é lido: a tag que produz a
++//     chave sem a palavra e sem barra, `!!binary` (`!!binary dXNlcw==`), também `!<tag:yaml.org,2002:binary>`,
++//     `!!%62inary` e `%TAG` que redefine `!` (o pacote `yaml` 2.9.0 dá a chave `uses` no objeto, o PyYAML
++//     a chave em bytes; pendência B-79 do plano); as posições de nó que o item (ix) não lê. A defesa de
++//     fundo é o `permissions` sem escrita e a revisão do PR. Se o GitHub Actions aceita cada grafia recusada
++//     (chave com escape, `<SHA> @v4`, chave em bytes) NÃO foi verificado (a regra reprova todas, menos a
++//     tag, então não depende da resposta).
+ // (ix) o AC22 da REL-FIX-026 (`yamlRefProblems`) reprova `&nome` (âncora), `*nome` (alias) e `<<` seguido de
+ //     `:` (chave de merge, mesmo sem alias) onde um nó de YAML começa, em TODA linha, INCLUSIVE comentário de
+ //     linha inteira e corpo de `run:`, de `path:` e de fluxo (nenhuma linha é pulada e não há recorte de
+@@ -915,21 +932,42 @@ type UsesProblem = { file: string, line: number, text: string }
+ // dos dois-pontos, valor `<dono>/<repo>[/<caminho>]@<SHA de 40 hex minúsculos>` sem aspas e, se houver,
+ // comentário só depois de espaço + `#`. Iteração 2: nessa linha a palavra `uses` aparece uma vez só, então
+ // o comentário de fim de linha não pode contê-la (uma segunda chave escondida nele reprova; R1, R2, E9).
++// REL-FIX-030 (AC5, D3 do @po): a forma captura o prefixo (`uses: ` com recuo e traço opcional) e o sufixo
++// (`@<SHA>` e o comentário), sem mudar o que casa; a palavra é contada em prefixo + sufixo, então o nome da
++// ação (`octo/uses-x`) não conta. O valor só tem letras, dígitos, `_`, `.`, `-` e `/`: não esconde chave.
+ const USES_WORD = /\buses\b/i
+ const USES_WORD_ALL = /\buses\b/gi
+-const USES_FORM = /^ *(?:- )?uses: [A-Za-z0-9_.-]+\/[A-Za-z0-9_./-]+@[0-9a-f]{40}(?: +#.*)?$/
++const USES_FORM = /^( *(?:- )?uses: )[A-Za-z0-9_.-]+\/[A-Za-z0-9_./-]+(@[0-9a-f]{40}(?: +#.*)?)$/
++// REL-FIX-030 (AC4, D2 do @po): depois de uma linha aprovada, a próxima linha que não seja vazia nem só de
++// espaço e tabulação tem de ser chave de mapa ou item de lista; texto ali junta-se ao valor (`<SHA> @v4`).
++const USES_BLANK = /^[ \t]*$/
++const USES_NEXT = /^ *(?:- )*[A-Za-z0-9_-]+:(?: |$)/
+ 
+ // Regra única (D1 a D5 do @po; D2 revista na iteração 2): NENHUMA linha é pulada (nem comentário de linha
+ // inteira, nem corpo de `run:`, nem `path:`, nem fluxo); linha com a palavra `uses` é problema, a menos que
+-// case a forma única E tenha a palavra uma vez só. Uma linha que parece comentário pode ser continuação de
+-// texto entre aspas (Q17), e o split por \n não separa CR, U+2028 nem U+0085 (Q11): por isso nada é pulado.
+-// Sem regra de barra invertida, sem exceção para `./`, `docker://` ou workflow reutilizável.
++// case a forma única E tenha a palavra uma vez só fora do valor da ação. Uma linha que parece comentário pode
++// ser continuação de texto entre aspas (Q17), e o split por \n não separa CR, U+2028 nem U+0085 (Q11): por
++// isso nada é pulado. Sem regra de barra invertida (a chave escrita com escape é do `escapeKeyProblems`, da
++// REL-FIX-030), sem exceção para `./`, `docker://` ou workflow reutilizável.
++// REL-FIX-030 (AC4): depois de uma linha aprovada, a primeira linha seguinte que não seja em branco é
++// problema se não for chave nem item (a linha da continuação é a acusada, não a do `uses:`); linha em
++// branco é pulada, comentário NÃO (o `#` encerra o escalar; pular comentário por texto abriria burla); fim de
++// arquivo depois da linha aprovada é aceito. Uma linha acusada duas vezes sai uma vez só, na ordem das linhas.
+ function usesProblems(file: string, source: string): UsesProblem[] {
+-  return source.split('\n').flatMap((text, index) => {
+-    if (!USES_WORD.test(text)) return []
+-    if (USES_FORM.test(text) && (text.match(USES_WORD_ALL) ?? []).length === 1) return []
+-    return [{ file, line: index + 1, text: text.trim().slice(0, 120) }]
++  const lines = source.split('\n')
++  const flagged = new Set<number>()
++  lines.forEach((text, index) => {
++    if (!USES_WORD.test(text)) return
++    const form = USES_FORM.exec(text)
++    if (form && (`${form[1]}${form[2]}`.match(USES_WORD_ALL) ?? []).length === 1) {
++      let next = index + 1
++      while (next < lines.length && USES_BLANK.test(lines[next])) next += 1
++      if (next < lines.length && !USES_NEXT.test(lines[next])) flagged.add(next)
++      return
++    }
++    flagged.add(index)
+   })
++  return [...flagged].sort((a, b) => a - b).map((index) => ({ file, line: index + 1, text: lines[index].trim().slice(0, 120) }))
+ }
+ 
+ const USES_FIX = 'forma de "uses" não reconhecida (AC22, REL-FIX-025). Conserto: escreva "uses: <dono>/<repo>[/<caminho>]@<SHA de 40 hex minúsculos> # <versão>" '
+@@ -937,6 +975,8 @@ const USES_FIX = 'forma de "uses" não reconhecida (AC22, REL-FIX-025). Conserto
+   + 'nessa linha a palavra "uses" aparece uma vez só. Fora dessa forma, nenhuma linha pode conter a palavra "uses", nem comentário: '
+   + 'se ela é só texto (comentário de linha inteira, comentário no fim da linha, name:, with:, run:), troque por outra palavra ou apague o comentário. '
+   + 'Ação local (./), imagem docker:// e workflow reutilizável local não têm exceção hoje: para usar um deles, abra uma story que crie a exceção.'
++  + ' Depois de uma linha "uses:" aprovada, a próxima linha que não seja em branco tem de ser outra chave ("nome:") ou outro item ("- nome:"); '
++  + 'texto na linha seguinte, inclusive comentário, junta-se ao valor e reprova. Na linha aprovada, o nome da ação não conta para a palavra "uses".'
+ 
+ // A asserção única do AC3 (e do AC6): uma linha por problema e depois o conserto; nada do workflow além disso.
+ function assertUsesForm(sources: Array<[file: string, source: string]>) {
+@@ -1407,9 +1447,19 @@ test('REL-FIX-026 (AC6): com duas linhas acusadas (A1 e A2), a mensagem tem uma
+ // `YAML_NODE` e `YAML_NAME` são `const` de módulo declaradas lá. Limites declarados no item (viii) acima.
+ type EscapeKeyProblem = { file: string, line: number, text: string }
+ 
+-// Esqueleto do vermelho (AC1): não acusa nada.
++// Propriedades de nó (tag `!…`, `!<…>` ou âncora `&…`), cada uma seguida de espaço ou tabulação, zero ou mais
++// vezes (PB1 a PB5, PB10). Nome de propriedade = `YAML_NAME` da REL-FIX-026. Nenhum caractere invisível literal:
++// os de `YAML_NODE` já estão como escape.
++const YAML_PROPS = String.raw`(?:(?:!<[^>\s]*>|[!&]${YAML_NAME}*)${YAML_WS}+)*`
++const YAML_QUOTED_ESCAPE = new RegExp(`${YAML_NODE}${YAML_PROPS}"(?:[^"\\n]*\\\\|[^"\\n]*$)`)
++
++// Regra única (AC2): NENHUMA linha é pulada (nem comentário, nem corpo de `run:`, nem fluxo) e não há recorte
++// de `run:` (FH2); a linha é problema se casar `YAML_QUOTED_ESCAPE`.
+ function escapeKeyProblems(file: string, source: string): EscapeKeyProblem[] {
+-  return source.split('\n').flatMap(() => (file === '' ? [] : []))
++  return source.split('\n').flatMap((text, index) => {
++    if (!YAML_QUOTED_ESCAPE.test(text)) return []
++    return [{ file, line: index + 1, text: text.trim().slice(0, 120) }]
++  })
+ }
+ 
+ const ESCAPE_FIX = 'aspa dupla de YAML com barra invertida ou aberta sem fechar na linha (AC22, REL-FIX-030). Uma chave escrita assim pode '
+-- 
+2.43.0
+

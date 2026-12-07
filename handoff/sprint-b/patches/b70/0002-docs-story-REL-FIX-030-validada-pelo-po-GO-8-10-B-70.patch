@@ -1,0 +1,412 @@
+From 7a63cbc09f5241cfabeeed724b8f2e080fcd0db7 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 7 Dec 2026 16:23:05 +0000
+Subject: [PATCH 2/7] docs(story): REL-FIX-030 validada pelo @po (GO 8/10)
+ [B-70]
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01PWbS3nirDhHk4LnJT2TDx7
+---
+ ...chave-uses-continuacao-e-falso-positivo.md | 292 ++++++++++++++----
+ 1 file changed, 224 insertions(+), 68 deletions(-)
+
+diff --git a/docs/stories/REL-FIX-030.guardrail-ac22-fecha-escape-na-chave-uses-continuacao-e-falso-positivo.md b/docs/stories/REL-FIX-030.guardrail-ac22-fecha-escape-na-chave-uses-continuacao-e-falso-positivo.md
+index b2bdc57..16813c4 100644
+--- a/docs/stories/REL-FIX-030.guardrail-ac22-fecha-escape-na-chave-uses-continuacao-e-falso-positivo.md
++++ b/docs/stories/REL-FIX-030.guardrail-ac22-fecha-escape-na-chave-uses-continuacao-e-falso-positivo.md
+@@ -1,6 +1,6 @@
+ # REL-FIX-030 — Guardrail `AC22` (detector de `uses`): fechar a chave escrita com escape, a continuação do valor e o falso positivo de ação com `uses` no nome (B-70, TEST-RF25-04 a 06)
+ 
+-**Status:** Draft (2026-12-07; escrita pelo `@sm`, aguardando a validação do `@po`)
++**Status:** Ready (2026-12-07; escrita pelo `@sm`, validada pelo `@po`: GO 8/10; ver "Validação do `@po`" e "Decisões do `@po`", que prevalecem sobre as propostas do `@sm`)
+ **Tipo:** endurecimento de guardrail de CI (SDC) · **Data:** 2026-12-07
+ **Origem:** item **B-70** de `docs/plano-conclusao-2026-12.md:128` (resíduos do gate da `REL-FIX-025`: `docs/qa/gates/REL-FIX-025-guardrail-ac22-falha-fechado-em-toda-grafia-da-chave-uses.yml`, achados TEST-RF25-04, 05 e 06 em `:241-288`, `burlas` em `:100-135`, `closure_proposals.b_70` em `:347`; ajuste do `@qa` da `REL-FIX-026` em `docs/qa/gates/REL-FIX-026-guardrail-proibe-ancora-alias-e-merge-de-yaml-nos-workflows.yml:375` e `:852`). Critério do plano: "F16, E10b e a continuação depois de linha reconhecida falham com mensagem que diz o arquivo, a linha e o conserto (ou o limite fica declarado no item (viii), por decisão escrita do `@po`); o falso positivo de ação com `uses` no nome é tratado ou declarado; N16, N17 e N18 reprovam; nenhum falso positivo nos workflows de hoje; os testes da `REL-FIX-025` seguem sem afrouxar; lint, typecheck e test verdes".
+ **Dependência:** nenhuma pendente. A B-51 (`REL-FIX-025`) e a B-52 (`REL-FIX-026`) estão no `main` (`460f52c`, PR #89; B-51 pelo PR #88). Esta story reaproveita o que elas deixaram em `web/tests/unit/guardrails/ci-workflows.test.ts`: `usesProblems` (`:927-933`), `USES_FIX` (`:935-939`), `USES_SOURCES` (`:965-1043`, 62 fontes: 50 B, 5 FP, 7 C), `withUsesSource` e `CI_LINES` (`:961-962`) e as constantes de "onde um nó de YAML começa" da `REL-FIX-026` (`:1117-1128`), **só para leitura**.
+@@ -163,17 +163,19 @@ Medido: `s30/rules.mjs` (contagens nos workflows reais), `s30/evalrules.mjs`, `s
+ 
+ **Regra A4 em uma frase:** em toda linha, uma `"` que **abre** uma string de YAML (logo depois de `YAML_NODE` ou de tag local `!nome` + espaço) é problema se, antes da próxima `"` ou do fim da linha, vem `\`, ou se **não há** outra `"` na linha.
+ 
++> **Corrigido pelo `@po` (D1):** o protótipo abaixo deixa burla: uma âncora entre a tag e a aspa (`- ! &a "u\x73es": <X>`, lida pelos dois analisadores; a `REL-FIX-026` não lê âncora depois de tag local ou não específica, D6 dela) e o atalho de tag com nome (`!e!str "u\x73es"`, com `%TAG` no começo do arquivo). Vale a regra **A4p** do AC2 (posição de nó, depois zero ou mais propriedades, depois a aspa), que substitui `YAML_AFTER_LOCAL_TAG`.
++
+ ```ts
+ // Protótipo medido (s30/a4.mjs; não é a implementação). YAML_NODE é o da REL-FIX-026, só lido; a tag local é nova.
+ const YAML_AFTER_LOCAL_TAG = String.raw`(?<=^|${YAML_WS})!(?:![^\s,\[\]{}]*|<[^>\s]*>|[^\s,\[\]{}!]*)${YAML_WS}+`
+ const QUOTED_KEY = new RegExp(`(?:${YAML_NODE}|${YAML_AFTER_LOCAL_TAG})"(?:[^"\\n]*\\\\|[^"\\n]*$)`)
+ ```
+ 
+-Cuidados do protótipo: (a) **não** reescrever `YAML_AFTER_TAG` (`:1122`, da `REL-FIX-026`; D6 dela deixa de fora a tag local de propósito, por causa de `${{ !cancelled() && … }}`): a tag local entra só **neste** detector e só quando o que vem depois do espaço é `"`, então `!cancelled() && "x"` não casa; (b) o detector fica **depois** do bloco da `REL-FIX-026` (depois de `:1358`), porque `YAML_NODE` é `const` definida em `:1123` e um uso em nível de módulo acima dela daria `ReferenceError`; (c) função separada (`escapeKeyProblems(file, source)`), tabela própria e mensagem própria; o `usesProblems` fica para as partes (2) e (3).
++Cuidados do protótipo (valem para a A4p do AC2, com `YAML_PROPS` no lugar de `YAML_AFTER_LOCAL_TAG`): (a) **não** reescrever `YAML_AFTER_TAG` (`:1122`, da `REL-FIX-026`; D6 dela deixa de fora a tag local de propósito, por causa de `${{ !cancelled() && … }}`): a tag local entra só **neste** detector e só antes de uma aspa dupla, então `${{ !cancelled() && "x" }}` sem barra passa (C12); com a A4p, `${{ !cancelled() && "a\b" == x }}` reprova (`&&` lido como âncora; FP11, falso positivo aceito, hoje 0); (b) o detector fica **depois** do bloco da `REL-FIX-026` (depois de `:1358`), porque `YAML_NODE` é `const` definida em `:1123` e um uso em nível de módulo acima dela daria `ReferenceError`; (c) função separada (`escapeKeyProblems(file, source)`), tabela própria e mensagem própria; o `usesProblems` fica para as partes (2) e (3).
+ 
+ **Falsos positivos aceitos (falha alto; fixar no autoteste), hoje 0:** aspa dupla de YAML com escape de propósito (`run: "echo a\nb"`, `path: "C:\tmp"`: aqui o YAML lê `\t` como tabulação, então a mensagem ajuda), JSON com `\n` dentro de `run:` depois de `{`, `,` ou `:` colado (`{"a":"b\n"}`), rótulo de `case` que abre a linha com barra (`"a\b") ;;`), `[ "a\n" = x ]` e linha de `run:` que abre com `"` sem fechar (heredoc). O conserto é reescrever a linha. Medidos em `s30/risk.mjs`: `echo "a\nb"`, `echo "a\"b"`, `grep -E "^\s+x"`, `sed -E 's/\s+$//'`, `echo "C:\\tmp"`, `if [ "$x" = "a\\b" ]`, `printf "%s\n" "$a"`, `jq -r ".k"` e a continuação `--mount "…" \` **passam** (a aspa não abre em posição de nó).
+ 
+-**O que continua não lido (declarar no (viii)):** `!!binary` e outra tag que produza a palavra sem barra (Q28; D5); chave escrita com escape em arquivo fora de `.github/workflows/*.yml` e `.yaml`; posições de nó que a `REL-FIX-026` já declara não ler (item (ix)); como o GitHub Actions trata uma chave escrita com escape (**não conferido**: a página de referência lida, `docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax`, só mostra `uses: {owner}/{repo}@{ref}` e não trata de escape de YAML; a regra reprova todas, então não depende da resposta).
++**O que continua não lido (declarar no (viii)):** `!!binary` e outra tag que produza a palavra sem barra (Q28; D5 do `@po`: também `!<tag:yaml.org,2002:binary>`, `!!%62inary` e `%TAG` que redefine `!` para `tag:yaml.org,2002:`, com `!binary dXNlcw==`; pendência B-79); chave escrita com escape em arquivo fora de `.github/workflows/*.yml` e `.yaml`; posições de nó que a `REL-FIX-026` já declara não ler (item (ix)); como o GitHub Actions trata uma chave escrita com escape (**não conferido**: a página de referência lida, `docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax`, só mostra `uses: {owner}/{repo}@{ref}` e não trata de escape de YAML; a regra reprova todas, então não depende da resposta).
+ 
+ ### Parte (2): continuação depois da linha reconhecida
+ 
+@@ -220,17 +222,24 @@ A B-71 (`docs/plano-conclusao-2026-12.md:129`) é **outra story**: chave repetid
+ 
+ ## Critérios de Aceitação
+ 
+-1. **AC1 (vermelho primeiro, TDD).** O `@dev` escreve as tabelas e os testes do AC3 a AC9 contra um esqueleto que **não acusa nada** e registra o vermelho **sem tocar workflow**. Ficam vermelhos: as fontes B e FP de escape (`ESCAPE_SOURCES`), as B e FP de continuação (Q23b, Q23, V-cont-dash, N11c, V-blank, FP-cmt), as de G2 (G1, G3 e G4 já reprovam hoje) e os controles que hoje reprovam e têm de passar (N01, N02, N03, U1, se o `@po` decidir tratar a parte 3). Já passam (verdes) no esqueleto de hoje: N16, N17, N18 (reprovam hoje) e os controles C. Registra também as contagens de antes do AC10.
+-2. **AC2 (escape, regra A4).** `escapeKeyProblems(file, source)`: função pura de texto (só `node:*`), uma linha por problema `{ file, line, text }` com `text` aparado a 120 caracteres, **nenhuma linha pulada** (nem comentário, nem corpo de `run:`, nem fluxo), sem recorte de `run:`, regra única da seção "Parte (1)", sem `YAML_AFTER_TAG` editado. Fica **depois** de `:1358`.
++1. **AC1 (vermelho primeiro, TDD).** O `@dev` escreve as tabelas e os testes do AC3 a AC9 contra um esqueleto de `escapeKeyProblems` que **não acusa nada** e com o `usesProblems` de hoje, e registra o vermelho **sem tocar workflow**. Ficam vermelhos (medido pelo `@po` com o detector real de `460f52c`): todas as fontes B e FP de `ESCAPE_SOURCES` (31 B e 11 FP); as B e FP de continuação de `USES_SOURCES` (Q23b, Q23, V-cont-dash, N11c, V-blank, CT1, CT2, FP-cmt, FP-fl), que hoje passam; os controles que hoje reprovam e têm de passar (N01, N02, N03, U1, U2); e os testes novos do AC6 com Q23b e V-blank. Já ficam verdes: os controles C de `ESCAPE_SOURCES` e CC1 a CC5, N04, N05 (passam hoje); G1 a G5, N16, N17 e N18 (reprovam hoje: entram para prender mutantes, não para mudar comportamento; **G2 também reprova hoje**, ao contrário do que o rascunho dizia). Registra também as contagens de antes do AC10.
++2. **AC2 (escape, regra A4p, D1 do `@po`).** `escapeKeyProblems(file, source)`: função pura de texto (só `node:*`), uma linha por problema `{ file, line, text }` com `text` aparado a 120 caracteres, **nenhuma linha pulada** (nem comentário, nem corpo de `run:`, nem fluxo), sem recorte de `run:`, sem `YAML_NODE`, `YAML_AFTER_TAG` nem `YAML_NAME` editados (só lidos). Regra única: a linha é problema se, onde um nó de YAML começa (`YAML_NODE`), depois de **zero ou mais propriedades** (tag `!…`, `!<…>` ou âncora `&…`, cada uma seguida de espaço ou tabulação), vem uma `"` e, depois dela, uma `\` antes da próxima `"` ou do fim da linha, **ou** nenhuma outra `"` na linha. Letra a letra (as constantes ficam **depois** de `:1358`, porque `YAML_NODE` e `YAML_NAME` são declaradas em `:1123` e `:1126`):
++
++   ```ts
++   const YAML_PROPS = String.raw`(?:(?:!<[^>\s]*>|[!&]${YAML_NAME}*)${YAML_WS}+)*`
++   const YAML_QUOTED_ESCAPE = new RegExp(`${YAML_NODE}${YAML_PROPS}"(?:[^"\\n]*\\\\|[^"\\n]*$)`)
++   ```
++
++   (Nenhum caractere invisível literal: os de `YAML_NODE` já estão como escape.) `YAML_AFTER_LOCAL_TAG` do protótipo do `@sm` **não** entra.
+ 3. **AC3 (workflows reais, sem edição).** Teste novo `AC22 (REL-FIX-030): nenhuma aspa dupla de YAML com escape nem aberta` aplica `escapeKeyProblems` aos 5 workflows de `.github/workflows` (`workflowFiles`) e `usesProblems` já continua no teste `:950-952` e em `:1045-1047`; os **5 passam sem editar nenhum workflow** (0 problema).
+-4. **AC4 (continuação, parte 2, se o `@po` decidir tratar, D2).** `usesProblems` acusa a **linha seguinte** (a primeira que não seja só espaço ou tabulação) a uma linha aprovada, quando ela **não** casa `/^ *(?:- )*[A-Za-z0-9_-]+:(?: |$)/`; comentário não é pulado; fim de arquivo é aceito. Se o `@po` decidir declarar, o AC4 vira só o texto do (viii) (AC8) e as fontes `Q23b`, `N11c` e `V-blank` **não** entram.
+-5. **AC5 (falso positivo, parte 3, se o `@po` decidir tratar, D3).** `usesProblems` conta a palavra `uses` na linha **sem o valor** `<dono>/<repo>[/<caminho>]` da forma aprovada; N01, N02, N03 e `V-uses-dono` passam; um comentário com a palavra continua reprovando (G1). Se o `@po` decidir declarar, vira texto do (viii) e da mensagem, e N01 entra como falso positivo fixado.
+-6. **AC6 (fontes de reforço).** `N16`, `N17` e `N18` (texto da seção "Parte (4)") entram no grupo B de `USES_SOURCES`; o teste do AC6 (`:1070-1098`) passa a incluir `R1` com a asserção `message.includes('nessa linha a palavra "uses" aparece uma vez só')` (e a mesma frase para `E9`, a outra fonte da regra da contagem), sem alterar as asserções de hoje.
+-7. **AC7 (mensagem).** Para o escape e para a continuação, a falha diz **arquivo, linha (a partir de 1) e conserto**, uma linha por problema e depois o conserto, e **nada do workflow além disso** (mesmo molde de `assertUsesForm`, `:942-948`; texto novo do conserto abaixo). O conserto do escape começa por `Conserto: escreva` e termina com `abra uma story que crie a exceção`.
+-8. **AC8 (comentário de limites).** Item (viii) (`:644-660`): trocar a frase "NÃO é lido: a chave escrita com escape em aspas duplas (…), que não contém a palavra (resíduo declarado, proposta B-70 do plano)" pela regra nova (A4: aspa dupla de abertura em posição de nó, com `\` antes do fecho ou sem fechar na linha, reprova em toda linha, inclusive comentário e `run:`; falso positivo aceito: os da lista acima), manter `tag (!!binary)` como **não lido** e acrescentar o limite de `!!binary` com a frase "produz a chave sem barra" (D5); declarar a continuação (tratada, ou limite decidido pelo `@po`) e a ação com `uses` no nome (tratada, ou falso positivo declarado). Item (vii) (`:639-643`): a frase "só a chave escrita com escape em aspas duplas escapa (limite (viii))" passa a dizer que a chave escrita com escape **reprova** no detector de escape. Cabeçalho `Limites declarados` (`:602`) sem mudança.
++4. **AC4 (continuação, parte 2; D2 do `@po`: tratar).** `usesProblems` acusa a **linha seguinte** a uma linha aprovada (a primeira, depois dela, que não seja vazia nem feita só de espaço e tabulação: `/^[ \t]*$/`) quando essa linha **não** casa `/^ *(?:- )*[A-Za-z0-9_-]+:(?: |$)/`; o problema é a linha da continuação (não a do `uses:`); comentário **não** é pulado; fim de arquivo depois da linha aprovada (só linhas em branco até o fim) é aceito. Uma linha acusada duas vezes (continuação que também tem a palavra) sai uma vez só, na ordem das linhas.
++5. **AC5 (falso positivo, parte 3; D3 do `@po`: tratar).** `USES_FORM` passa a capturar o prefixo e o sufixo, sem mudar o que casa: `/^( *(?:- )?uses: )[A-Za-z0-9_.-]+\/[A-Za-z0-9_./-]+(@[0-9a-f]{40}(?: +#.*)?)$/`; a palavra `uses` é contada em `prefixo + sufixo` e a contagem continua `=== 1`. N01, N02, N03, U1 e U2 passam; o comentário com a palavra continua reprovando (G1, E9, E9b); um valor com espaço continua reprovando (G5, E2, E7).
++6. **AC6 (fontes de reforço e mensagem).** `N16`, `N17` e `N18` (texto da tabela de fontes) entram no grupo B de `USES_SOURCES`. No laço do teste do AC6 (`:1070-1098`): (a) `R1` ganha a asserção `message.includes('nessa linha a palavra "uses" aparece uma vez só')`; (b) `E9` entra no laço, com a mesma asserção, a de `Conserto: escreva` e a de `abra uma story que crie a exceção`; (c) `Q23b` e `V-blank` entram no laço com a linha acusada exata (`CI_LINES + 3` e `CI_LINES + 4`: a da continuação), conferindo que a linha do `uses:` (`CI_LINES + 2`) **não** aparece na mensagem (mata M13). As asserções de hoje não mudam; o `at` de `R1` continua 1.
++7. **AC7 (mensagem).** Para o escape e para a continuação, a falha diz **arquivo, linha (a partir de 1) e conserto**, uma linha por problema e depois o conserto, e **nada do workflow além disso** (mesmo molde de `assertUsesForm`, `:942-948`; texto novo do conserto abaixo). O conserto do escape começa por `Conserto: escreva` e termina com `abra uma story que crie a exceção`. Dois testes novos da mensagem do escape (`assertEscapeKeys`, no molde do AC6 da `REL-FIX-025`): `F16` (linha acusada `CI_LINES + 1`) e `E10b` (linha acusada `CI_LINES + 2`, a do `? "u\`; as linhas 1, 3 e 4 da fonte **não** aparecem), cada um conferindo arquivo e linha, a linha aparada, `Conserto: escreva`, `abra uma story que crie a exceção` e a ausência de `actions/checkout@`.
++8. **AC8 (comentário de limites).** Item (viii) (`:644-660`): trocar a frase "NÃO é lido: a chave escrita com escape em aspas duplas (…), que não contém a palavra (resíduo declarado, proposta B-70 do plano)" pela regra nova (A4p: aspa dupla de abertura em posição de nó, depois de zero ou mais tags e âncoras, com `\` antes do fecho ou sem fechar na linha, reprova em toda linha, inclusive comentário e `run:`; falsos positivos aceitos: FP1 a FP11); declarar a continuação (tratada: a linha seguinte não vazia tem de ser chave ou item; comentário logo depois de `uses:` e fluxo de várias linhas que fecha `}` na linha seguinte reprovam, FP-cmt e FP-fl) e a ação com `uses` no nome (tratada: a palavra é contada sem o valor). Manter como **NÃO lido**, com a frase "produz a chave sem a palavra e sem barra": tag `!!binary` (`!!binary dXNlcw==`), também `!<tag:yaml.org,2002:binary>`, `!!%62inary` e `%TAG` que redefine `!` (D5; o pacote `yaml` 2.9.0 dá a chave `uses` no objeto; o PyYAML, a chave em bytes; o GitHub Actions não conferido; pendência B-79 do plano). Item (vii) (`:639-643`): a frase "só a chave escrita com escape em aspas duplas escapa (limite (viii))" passa a dizer que a chave escrita com escape **reprova** no detector de escape (REL-FIX-030) e que só a chave fabricada por tag (`!!binary`) não é lida. Cabeçalho `Limites declarados` (`:602`) sem mudança.
+ 9. **AC9 (autoteste do detector).** Tabela `ESCAPE_SOURCES` (grupos B, FP, C) e as fontes novas de `USES_SOURCES`, texto exato abaixo, no molde do `withUsesSource` (o `ci.yml` real **mais** as linhas da fonte no fim, em memória; `ci.yml` nunca é editado). Em cada B e FP: ao menos uma linha acusada e **todas** as acusadas dentro do intervalo da fonte; em cada C: nenhuma acusada. Cada fonte tem a coluna "hoje" medida (abaixo).
+-10. **AC10 (contagens só crescem).** Antes (medido): `ci-workflows.test.ts` **256 testes**; `USES_SOURCES` **62 fontes** (50 B, 5 FP, 7 C); `YAML_REF_SOURCES` **110**; `npm test` **1610**. Depois: cada contagem **>=** a de antes e a de testes do arquivo cresce (as fontes novas viram um teste cada). Nenhum teste, fonte ou asserção existente é apagado.
+-11. **AC11 (testes da `REL-FIX-025` e da `REL-FIX-026` sem afrouxar).** Pode: **acrescentar** linhas ao fim de `USES_SOURCES`; mudar `usesProblems` e `USES_FORM` **só** como o AC4 e o AC5 dizem; acrescentar frase **depois** da frase de hoje em `USES_FIX`; acrescentar `R1`/`E9` ao laço do AC6 com a asserção nova. **Não pode:** apagar ou editar uma fonte existente (id, grupo, coluna "regex de hoje", linhas); trocar `reprova` por `passa`; tirar uma asserção do AC6; tocar `:85-92`; tocar qualquer constante, função, tabela ou teste da `REL-FIX-026` (`:1100-1358`); tirar a contagem `=== 1` (só muda **onde** conta).
++10. **AC10 (contagens só crescem).** Antes (medido pelo `@sm` e pelo `@po`): `ci-workflows.test.ts` **256 testes**; `USES_SOURCES` **62 fontes** (50 B, 5 FP, 7 C); `YAML_REF_SOURCES` **110**; `npm test` **1610**. Depois, se feito como está aqui: `USES_SOURCES` **91** (62 + 29), `ESCAPE_SOURCES` **55**, `YAML_REF_SOURCES` **110**, e o arquivo com **346** testes (256 + 29 + 55 fontes + 1 do AC3 + 2 do AC7 de escape + 3 do laço do AC6); se o `@dev` agrupar diferente, registra o número e o motivo, e cada contagem continua **>=** a de antes. Nenhum teste, fonte ou asserção existente é apagado.
++11. **AC11 (testes da `REL-FIX-025` e da `REL-FIX-026` sem afrouxar).** Pode, e só isto: **acrescentar** linhas ao fim de `USES_SOURCES`; mudar `USES_FORM` (só os dois grupos de captura do AC5, sem mudar o que casa) e `usesProblems` (só a contagem em `prefixo + sufixo` do AC5 e a olhada na linha seguinte do AC4); acrescentar frases **depois** do texto de hoje em `USES_FIX`, sem mudar nenhuma letra do texto de hoje; no laço do AC6, acrescentar `E9`, `Q23b` e `V-blank` à lista, a asserção da frase "uma vez só" (R1 e E9) e o cálculo da linha esperada de `Q23b` e `V-blank` (o `at` de R1 fica 1, o dos outros fica 0); atualizar os comentários logo acima de `USES_FORM` e de `usesProblems` e os itens (vii) e (viii). **Não pode:** apagar ou editar uma fonte existente (id, grupo, coluna "regex de hoje", linhas); trocar `reprova` por `passa`; tirar ou mudar uma asserção do AC6; tocar `:85-92`; tocar qualquer constante, função, tabela, teste ou comentário da `REL-FIX-026` (`:1100-1358` e o item (ix)); tirar a contagem `=== 1` (só muda **onde** conta).
+ 12. **AC12 (`guardrails-sem-import`).** Nenhum import novo; `guardrails-sem-import.test.ts` verde; nada de `yaml` nem de PyYAML no teste.
+ 13. **AC13 (gate de saída).** Da raiz: `npm run lint`, `npm run typecheck` e `npm test` verdes.
+ 14. **AC14 (escopo).** `git diff --name-only` contra o `main`: só `web/tests/unit/guardrails/ci-workflows.test.ts` e os `docs/` desta story e do gate. **Nada em `.github/`**, `web/src/`, `supabase/`, nem `docs/plano-conclusao-2026-12.md` e `docs/STATUS.md` (o orquestrador atualiza o plano e o gate da `REL-FIX-016` no fecho).
+@@ -238,8 +247,8 @@ A B-71 (`docs/plano-conclusao-2026-12.md:129`) é **outra story**: chave repetid
+ 
+ ### Textos propostos das mensagens (o `@dev` ajusta a redação, mantendo os trechos entre aspas)
+ 
+-- Escape: `aspa dupla de YAML com barra invertida ou aberta sem fechar na linha (AC22, REL-FIX-030). Uma chave escrita assim pode virar "uses" sem conter a palavra (por exemplo "u\x73es", ou ? "u\ com ses" na linha seguinte), e o detector de uses não a vê. Conserto: escreva o trecho sem aspas duplas e sem barra invertida, como o resto do arquivo; se a linha é só texto (run:, name:, comentário), reescreva para que a aspa dupla não venha logo depois de ": ", "- ", "? ", "[", "{", "," nem no começo da linha, ou use aspas simples. Nenhuma linha é pulada, nem comentário. Para usar aspas duplas com escape de propósito, abra uma story que crie a exceção.`
+-- Continuação (acrescentar ao fim de `USES_FIX`, depois das frases de hoje): `Depois de uma linha "uses:" aprovada, a próxima linha que não seja em branco tem de ser outra chave ("nome:") ou outro item ("- nome:"); texto na linha seguinte, inclusive comentário, junta-se ao valor e reprova. Na linha aprovada, o nome da ação não conta para a palavra "uses".`
++- Escape: `aspa dupla de YAML com barra invertida ou aberta sem fechar na linha (AC22, REL-FIX-030). Uma chave escrita assim pode virar "uses" sem conter a palavra (por exemplo "u\x73es", ou ? "u\ com ses" na linha seguinte), e o detector de uses não a vê. Conserto: escreva o trecho sem aspas duplas e sem barra invertida, como o resto do arquivo; se a linha é só texto (run:, name:, comentário), reescreva para que a aspa dupla não venha logo depois de ": ", "- ", "? ", "[", "{", ",", de tag ("!x ") ou de âncora ("&a ") nem no começo da linha, ou use aspas simples. Nenhuma linha é pulada, nem comentário. Para usar aspas duplas com escape de propósito, abra uma story que crie a exceção.`
++- Continuação (acrescentar ao fim de `USES_FIX`, depois das frases de hoje): `Depois de uma linha "uses:" aprovada, a próxima linha que não seja em branco tem de ser outra chave ("nome:") ou outro item ("- nome:"); texto na linha seguinte, inclusive comentário, junta-se ao valor e reprova. Na linha aprovada, o nome da ação não conta para a palavra "uses".` (O texto de hoje de `USES_FIX` não muda em nenhuma letra; as duas frases entram depois de "abra uma story que crie a exceção.".)
+ 
+ ### Fontes sintéticas (texto exato; cada string é um elemento do array; `\r` e `\u2028` são escapes do TypeScript; `<X>` e `<OK>` como acima; "hoje" = coluna medida)
+ 
+@@ -273,6 +282,11 @@ A B-71 (`docs/plano-conclusao-2026-12.md:129`) é **outra story**: chave repetid
+ | FP4 | FP | `            "a\b") ;;` | passa |
+ | FP5 | FP | `          [ "a\n" = x ]` | passa |
+ | FP6 | FP | `          "abc` (heredoc: aspa que abre e não fecha) | passa |
++| FP7 | FP | `        run: "echo \"x\""` (uma linha, aspas duplas de YAML com `\"`) | passa |
++| FP8 | FP | `        if: "contains(x, '\\')"` | passa |
++| FP9 | FP | `      - name: "a \"b\""` | passa |
++| FP10 | FP | `      - name: "a` / `          b"` (valor entre aspas que continua na linha seguinte, sem barra: a 1ª linha reprova) | passa |
++| FP11 | FP | `        if: ${{ !cancelled() && "a\b" == x }}` (`&&` lido como âncora antes da aspa; novo com a A4p) | passa |
+ | C1 | C | `      - 'u''ses': <X>` | passa |
+ | C2 | C | `        run: \|` / `          echo "a\nb"` | passa |
+ | C3 | C | `          printf "%s\n" "$a"` | passa |
+@@ -283,75 +297,98 @@ A B-71 (`docs/plano-conclusao-2026-12.md:129`) é **outra story**: chave repetid
+ | C8 | C | `          "$SITE_URL/api/x" \` | passa |
+ | C9 | C | `          echo '{"k":"v"}' \| jq -r ".k"` (o `\|` é só da tabela; no arquivo é `|`) | passa |
+ | C10 | C | `      - name: Eco` / `        run: echo "ok"` | passa |
++| C11 | C | `      - name: "Build"` / `        run: echo ok` (aspas duplas que fecham, sem barra) | passa |
++| C12 | C | `        if: ${{ !cancelled() && "x" == y }}` (sem barra) | passa |
++| C13 | C | `        run: echo "a\nb"` (a aspa não abre em posição de nó) | passa |
+ | B-run | B | `        run: \|` / `          x` / `          "u\x73es": <X>` | passa |
++| PB1 | B | `      - ! &a "u\x73es": <X>` (tag não específica e âncora antes da aspa; a `REL-FIX-026` não lê essa âncora, D6 dela) | passa |
++| PB2 | B | `      - !x &a "u\x73es": <X>` (tag local e âncora) | passa |
++| PB3 | B | `      - { name: X, ! &a "u\x73es": <X> }` (PB1 em fluxo) | passa |
++| PB4 | B | `      - ! "u\x73es": <X>` (tag não específica) | passa |
++| PB5 | B | `      - !<tag:yaml.org,2002:str> "u\x73es": <X>` (tag literal) | passa |
++| PB6 | B | `      # nota\u0085      - "u\x73es": <X>` (um elemento; U+0085 como escape) | passa |
++| PB7 | B | `      # nota\u2029      - "u\x73es": <X>` (um elemento; U+2029 como escape) | passa |
++| PB8 | B | `      - {?"u\x73es": <X>}` (`?` colado em fluxo) | passa |
++| PB9 | B | `      - { name: "a` / `          run: \|", if: true }` / `      - "u\x73es": <X>` (cabeçalho `run: \|` falso dentro de aspas, FH2) | passa |
++| PB10 | B | `        !e!str "u\x73es": <X>` (atalho de tag com nome; vale com `%TAG !e! tag:yaml.org,2002:` no começo do arquivo, medido em documento próprio) | passa |
+ 
+ C8 mata o mutante "barra em qualquer lugar depois da aspa" (A3: `[^\n]*` no lugar de `[^"\n]*`), que reprova C8 e passa nos 5 workflows de hoje; C7 e C5 matam variantes que contam a aspa de fechamento.
+ 
+-**Fontes novas de `USES_SOURCES`** (no fim da tabela; a coluna "regex de hoje" do tipo existente é a do `AC22` antigo `:85-92`, medida: **passa** para todas as de continuação e para as de falso positivo):
++**Fontes novas de `USES_SOURCES`** (no fim da tabela, nesta ordem; a 3ª posição da tupla, "regex de hoje", é a do `AC22` antigo `:85-92`, medida pelo `@po` e copiada na coluna "Regex antiga"; a coluna "Hoje" é o `usesProblems` de `460f52c`, medida com o detector real):
+ 
+-| Id | Grupo | Linhas | Hoje | Parte |
+-|---|---|---|---|---|
+-| Q23b | B | `      - name: X` / `        uses: <OK>` / `          @v4` | passa | (2) |
+-| Q23 | B | `      - name: X` / `        uses: <OK>` / `          x` | passa | (2) |
+-| V-cont-dash | B | `      - uses: <OK>` / `          @v4` | passa | (2) |
+-| N11c | B | `      - { name: X,` / `          uses: <OK>` / `          @v4 }` | passa | (2) |
+-| V-blank | B | `      - name: X` / `        uses: <OK>` / `` (vazia) / `          @v4` | passa | (2) |
+-| FP-cmt | FP | `      - name: X` / `        uses: <OK>` / `        # nota` / `        with:` | passa | (2) |
+-| CC1 | C | `      - name: X` / `        uses: <OK>` / `        with:` | passa | (2) |
+-| CC2 | C | `      - name: X` / `        uses: <OK>` / `` (vazia) / `        with:` | passa | (2) |
+-| CC3 | C | `      - uses: <OK>` / `      - name: Y` | passa | (2) |
+-| CC4 | C | `      - uses: <OK> # v4.3.0` (última linha do arquivo) | passa | (2) |
+-| N01 | C (se tratar, D3; senão FP) | `      - name: X` / `        uses: octo/uses-x@<SHA>` | reprova | (3) |
+-| N02 | C | `      - name: X` / `        uses: octo/x.uses@<SHA>` | reprova | (3) |
+-| N03 | C | `      - name: X` / `        uses: octo/repo/uses@<SHA>` | reprova | (3) |
+-| U1 | C | `      - name: X` / `        uses: uses/repo@<SHA>` | reprova | (3) |
+-| N04 | C | `      - name: X` / `        uses: octo/uses_x@<SHA>` | passa | (3) |
+-| N05 | C | `      - name: X` / `        uses: octo/uses2@<SHA>` | passa | (3) |
+-| G1 | B | `      - name: X` / `        uses: octo/uses-x@<SHA> # uses` | reprova | (3) |
+-| G2 | B | `      - { name: X, uses: octo/uses-x@<SHA> }` | passa | (3) |
+-| G3 | B | `      - name: X` / `        uses: octo/uses-x@v4` | reprova | (3) |
+-| G4 | B | `      - name: X` / `        uses: "octo/uses-x@<SHA>"` | reprova | (3) |
+-| N16 | B | `      - uses: <OK>\r          @v4` (um elemento) | reprova | (4) |
+-| N17 | B | `      - { name: "Extra` / `          uses: <OK> # ", uses: <X>, env: { A: uses } }` | reprova | (4) |
+-| N18 | B | `      - { name: "Extra` / `# ", uses: <X> }` | reprova | (4) |
+-
+-(`<SHA>` = a constante `SHA` do teste, `:955`. As linhas CC1 a CC4 e FP-cmt moram no fim do `ci.yml` em memória: a "próxima linha" de CC4 é o fim do arquivo.)
+-
+-## Mutantes que o `@dev` e o `@qa` devem matar (um por vez, em cópia; lista fechada)
+-
+-| Id | Mutação | Fonte que a mata |
++| Id | Grupo | Linhas | Regex antiga | Hoje (`usesProblems`) | Parte |
++|---|---|---|---|---|---|
++| Q23b | B | `      - name: X` / `        uses: <OK>` / `          @v4` | passa | passa | (2) |
++| Q23 | B | `      - name: X` / `        uses: <OK>` / `          x` | passa | passa | (2) |
++| V-cont-dash | B | `      - uses: <OK>` / `          @v4` | passa | passa | (2) |
++| N11c | B | `      - { name: X,` / `          uses: <OK>` / `          @v4 }` | passa | passa | (2) |
++| V-blank | B | `      - name: X` / `        uses: <OK>` / `` (vazia) / `          @v4` | passa | passa | (2) |
++| CT1 | B | `      - name: X` / `        uses: <OK>` / `          - v4` (continuação que começa por `- `) | passa | passa | (2) |
++| CT2 | B | `      - name: X` / `        uses: <OK>` / `          a:b` (parece chave, sem espaço depois dos dois-pontos) | passa | passa | (2) |
++| FP-cmt | FP | `      - name: X` / `        uses: <OK>` / `        # nota` / `        with:` | passa | passa | (2) |
++| FP-fl | FP | `      - { name: X,` / `          uses: <OK>` / `        }` (fluxo de várias linhas que fecha na linha seguinte) | passa | passa | (2) |
++| CC1 | C | `      - name: X` / `        uses: <OK>` / `        with:` | passa | passa | (2) |
++| CC2 | C | `      - name: X` / `        uses: <OK>` / `` (vazia) / `        with:` | passa | passa | (2) |
++| CC3 | C | `      - uses: <OK>` / `      - name: Y` | passa | passa | (2) |
++| CC4 | C | `      - uses: <OK> # v4.3.0` (última linha do arquivo) | passa | passa | (2) |
++| CC5 | C | `      - name: X` / `        uses: <OK>` / `\t` (só uma tabulação) / `        with:` | passa | passa | (2) |
++| N01 | C | `      - name: X` / `        uses: octo/uses-x@<SHA>` | passa | **reprova** | (3) |
++| N02 | C | `      - name: X` / `        uses: octo/x.uses@<SHA>` | passa | **reprova** | (3) |
++| N03 | C | `      - name: X` / `        uses: octo/repo/uses@<SHA>` | passa | **reprova** | (3) |
++| U1 | C | `      - name: X` / `        uses: uses/repo@<SHA>` (o `V-uses-dono` do levantamento) | passa | **reprova** | (3) |
++| U2 | C | `      - name: X` / `        uses: uses/uses@<SHA>` | passa | **reprova** | (3) |
++| N04 | C | `      - name: X` / `        uses: octo/uses_x@<SHA>` | passa | passa | (3) |
++| N05 | C | `      - name: X` / `        uses: octo/uses2@<SHA>` | passa | passa | (3) |
++| G1 | B | `      - name: X` / `        uses: octo/uses-x@<SHA> # uses` | passa | reprova | (3) |
++| G2 | B | `      - { name: X, uses: octo/uses-x@<SHA> }` | passa | reprova (o rascunho dizia "passa") | (3) |
++| G3 | B | `      - name: X` / `        uses: octo/uses-x@v4` | morre | reprova | (3) |
++| G4 | B | `      - name: X` / `        uses: "octo/uses-x@<SHA>"` | morre | reprova | (3) |
++| G5 | B | `      - name: X` / `        uses: octo/x uses/y@<SHA>` (valor com espaço) | morre | reprova | (3) |
++| N16 | B | `      - uses: <OK>\r          @v4` (um elemento; `\r` como escape) | passa | reprova | (4) |
++| N17 | B | `      - { name: "Extra` / `          uses: <OK> # ", uses: <X>, env: { A: uses } }` | passa | reprova | (4) |
++| N18 | B | `      - { name: "Extra` / `# ", uses: <X> }` | passa | reprova | (4) |
++
++(`<SHA>` = a constante `SHA` do teste, `:955`. As linhas CC1 a CC5, FP-cmt e FP-fl moram no fim do `ci.yml` em memória: a "próxima linha" de CC4 é o fim do arquivo. `\t` e `\r` são escapes do TypeScript, nunca o caractere.)
++
++## Mutantes que o `@dev` e o `@qa` devem matar (um por vez, em cópia; lista fechada, refeita pelo `@po`)
++
++Ensaiados pelo `@po` em memória sobre as regras decididas (A4p, continuação e contagem sem o valor), com as fontes da tabela acima e as 62 de hoje; os 5 workflows reais dão 0 problema em todos os mutantes (`po-b70/mutantes-saida.txt`).
++
++| Id | Mutação | Fonte que a mata (medida) |
+ |---|---|---|
+-| M1 | sem a tag local (`YAML_AFTER_LOCAL_TAG`) | V-ltag |
+-| M2 | só `\x`, `\u`, `\U` (alternativa D) | E10b, E10b-fl, V-q2 |
+-| M3 | só barra no fim da linha | F16, Q02, V-fl1 |
+-| M4 | sem o ramo "aspa aberta no fim da linha" (A2) | V-lead |
+-| M5 | `[^"\n]*` vira `[^\n]*` (barra em qualquer lugar depois da aspa) | C8 (e C7) |
+-| M6 | só `: ` como posição (sem `- `, `? `, `[`, `{`, `,`, começo da linha) | F16 (`- `), V-fl1 (`{`), V-colon (`,`), V-mix (começo da linha) |
+-| M7 | `YAML_NODE` sem U+2028 ou sem CR | V-2028, V-cr |
+-| M8 | detector pula linha de comentário | N09, V-cr, V-2028 (e F16 depois de `#` em uma só linha) |
+-| M9 | detector pula o corpo de `run:` | `B-run` (chave escapada dentro do corpo de `run:`) |
+-| M10 | continuação: não pula linha em branco | V-blank |
++| M1 | sem `YAML_PROPS` (aspa só logo depois de `YAML_NODE`) | V-ltag, PB1, PB2, PB3, PB4, PB10 |
++| M1b | propriedades só de tag (sem `&`) | PB1, PB2, PB3 |
++| M1c | uma propriedade no máximo (`?` no lugar de `*`) | PB1, PB2, PB3 |
++| M2 | só `\x`, `\u`, `\U` (alternativa D) | E10b, E10b-fl, V-q2 (e os FP) |
++| M3 | só barra no fim da linha | F16, Q02, V-fl1 (e outras) |
++| M4 | sem o ramo "aspa aberta no fim da linha" (A2) | V-lead, FP6, FP10 |
++| M5 | `[^"\n]*` vira `[^\n]*` (barra em qualquer lugar depois da aspa) | C6, C8 |
++| M6 | só `: ` como posição | F16 (`- `), V-fl1 (`{`), V-colon (`,`), V-mix (começo da linha) |
++| M8 | o detector de escape pula linha de comentário | V-cr, V-2028, PB6, PB7 |
++| M9 | o detector de escape pula o corpo de `run: \|` (recorte por recuo) | B-run, FP2 a FP6 |
++| M10 | continuação: não pula linha em branco | CC2, CC5 (e outros C) |
+ | M11 | continuação: pula também linha de comentário | FP-cmt |
+-| M12 | continuação: só recuo maior que a chave (alternativa c) | N11c |
+-| M13 | continuação: acusa a linha do `uses:` em vez da seguinte (linha errada) | teste do AC6 com Q23b (linha acusada dentro da fonte, `problem.line` exato) |
+-| M14 | continuação: quebra no fim do arquivo (índice fora) | CC4 |
+-| M15 | contagem sem o valor: conta só depois do `#` (deixa a palavra na chave passar) | G2 e E9 |
+-| M16 | contagem sem o valor: valor aceita espaço ou `"` | G4, E3, E7 |
+-| M17 | K8 (flag `m` em `USES_FORM`) | N16 |
++| M12 | continuação: só recuo maior que a chave (alternativa c) | N11c, FP-cmt, FP-fl |
++| M13 | continuação: acusa a linha do `uses:` em vez da seguinte | teste do AC6 com Q23b e V-blank (linha exata); as tabelas sozinhas **não** o matam |
++| M14 | continuação: lê além do fim do arquivo (índice fora) | CC4 (e os C de uma linha no fim) |
++| M16 | valor aceita espaço | G5, E2 |
++| M17 | K8 (flag `m` em `USES_FORM`) | N16, R3 |
+ | M18 | I15 (`=== 1` vira `!== 2`) | N17 |
+ | M19 | I06 (pular comentário só na coluna 0) | N18 |
+ | M20 | I16 (mensagem sem "uma vez só") | asserção nova do AC6 em R1 e E9 |
++| M21 | continuação: chave sem exigir espaço ou fim depois dos dois-pontos | CT2 |
++| M22 | continuação: linha em branco só com espaço (sem tabulação) | CC5 |
+ 
+-A fonte `B-run` entra na `ESCAPE_SOURCES` (grupo B): `        run: |` / `          x` / `          "u\x73es": <X>` (medida: reprova com a regra recomendada, sem recorte de `run:`).
++**Equivalente declarado (o `@qa` registra, não precisa matar):** M15, "contar só no sufixo e exigir zero". O prefixo da forma (`uses: ` com recuo e traço opcional) tem a palavra exatamente uma vez, então "prefixo + sufixo `=== 1`" e "sufixo `=== 0`" são a mesma condição. **Fora da lista:** M7 do rascunho (`YAML_NODE` sem U+2028 ou sem CR) muda uma constante da `REL-FIX-026`, que esta story não edita; com U+2028 fora, `V-2028` ainda reprova, porque o `\s` da posição depois de `- ` já cobre U+2028.
+ 
+ ## Tarefas
+ 
+-- [ ] 1. `@po` valida a story e decide D1 a D7.
++- [x] 1. `@po` valida a story e decide D1 a D7 (2026-12-07; GO 8/10).
+ - [ ] 2. `@dev` (TDD, AC1): registrar as contagens de antes (AC10); escrever `ESCAPE_SOURCES`, as fontes novas de `USES_SOURCES` e os testes do AC3, AC6 e AC9 contra o esqueleto que não acusa nada; rodar e registrar o vermelho **sem tocar workflow**.
+ - [ ] 3. `@dev`: implementar `escapeKeyProblems` e a mensagem (AC2, AC7), depois do bloco da `REL-FIX-026`; teste sobre os workflows reais (AC3).
+ - [ ] 4. `@dev`: mudar `usesProblems` (AC4, AC5) e `USES_FIX` (AC7) conforme D2 e D3.
+ - [ ] 5. `@dev`: comentário de limites (AC8); lint, typecheck e test (AC13); `git diff --name-only` (AC14); contagens de depois (AC10).
+-- [ ] 6. `@qa`: camada A (as 52 variantes em cópia dos 5 workflows, com os dois analisadores), mutantes M1 a M20, gate em `docs/qa/gates/REL-FIX-030-*.yml`.
++- [ ] 6. `@qa`: camada A (as 52 variantes do `@sm` e os casos do ataque do `@po`, `po-b70/bin/attack.ts` e `attack2.ts`, em cópia dos 5 workflows, com os dois analisadores), mutantes da lista fechada (M1 a M22, M15 equivalente), gate em `docs/qa/gates/REL-FIX-030-*.yml`.
+ - [ ] 7. Orquestrador: PR, CI, fecho no plano e no gate da `REL-FIX-016` (AC15).
+ 
+ ## Riscos
+@@ -361,12 +398,14 @@ A fonte `B-run` entra na `ESCAPE_SOURCES` (grupo B): `        run: |` / `
+ - **RISK-B70-03, dependência de `YAML_NODE`.** A regra herda as posições da `REL-FIX-026` e os limites do item (ix) dela. Se a B-71 mudar `YAML_NODE`, `ESCAPE_SOURCES` roda de novo como regressão; o `@dev` não copia `YAML_NODE`.
+ - **RISK-B70-04, ordem das constantes.** O detector fica depois de `:1358`. Um `RegExp` montado em nível de módulo acima de `:1123` lê `YAML_NODE` ainda não inicializada (`ReferenceError`). Os testes só chamam o detector depois do módulo carregado, mas a montagem do `RegExp` é de módulo.
+ - **RISK-B70-05, falso positivo da continuação em comentário.** Um comentário logo depois de um `uses:` reprova (FP-cmt). Hoje 0 (36 de 36 seguidas por `with:`). A alternativa de pular comentário é a burla da lição 1.
++- **RISK-B70-07, falso positivo novo da A4p (D1).** As propriedades antes da aspa fazem `&&` contar como âncora: `if: ${{ !cancelled() && "a\b" == x }}` reprova (FP11). Hoje 0 (nenhum `"` com barra nas expressões dos workflows). O conserto é tirar a barra ou usar aspas simples na expressão.
++- **RISK-B70-08, continuação em fluxo de várias linhas.** `uses: <OK>` numa linha própria dentro de `{ … }` seguido de `}` sozinho reprova (FP-fl). Hoje 0 (nenhum passo em fluxo).
+ - **RISK-B70-06, o GitHub pode aceitar ou recusar formas que a regra recusa.** A regra reprova todas; o risco é só de recusar o que seria legítimo (hoje, nada).
+ 
+ ## Fora de escopo
+ 
+ - **B-71:** chave repetida no mesmo mapa e as fontes `- *z` / `- &z` (`docs/plano-conclusao-2026-12.md:129`). Não tocar `yamlRefProblems` nem `YAML_NODE`.
+-- `!!binary` e outras tags que fabricam a chave sem barra (D5 propõe declarar).
++- `!!binary` e outras tags que fabricam a chave sem barra (D5 do `@po`: declarado no (viii); pendência B-79).
+ - Subpasta, `.YML` e `./…@<SHA>` (INFO-RF25-02).
+ - YAML fora de `.github/workflows/*.yml` e `.yaml`.
+ - Qualquer mudança em `.github/`, no plano, no gate da `REL-FIX-016` ou em outra story.
+@@ -400,7 +439,7 @@ A fonte `B-run` entra na `ESCAPE_SOURCES` (grupo B): `        run: |` / `
+ 
+ Nada em `.github/`, `web/src/`, `supabase/`, `docs/plano-conclusao-2026-12.md` nem `docs/STATUS.md`.
+ 
+-## Decisões abertas para o `@po` (propostas do `@sm`)
++## Decisões abertas para o `@po` (propostas do `@sm`; decididas em "Decisões do `@po`", que prevalecem)
+ 
+ - **D1 — Regra do escape.** *Proposta:* **A4** (aspa dupla de abertura em posição de nó, com `\` antes do fecho ou aberta no fim da linha). *Alternativa:* A2 (sem o ramo "aberta"; deixa só V-lead, que é inofensiva, e fica um ramo mais simples). *Motivo:* A4 acusa também uma string de várias linhas, que não existe nos workflows (0 escalar entre aspas duplas), custa uma alternativa na expressão e fecha V-lead e a família Q17. B, B', C, D e E ficam descartadas por reprovar linha de hoje (B: 19; C: 34) ou deixar burla (B', D, E).
+ - **D2 — Continuação (parte 2).** *Proposta:* **tratar** com a regra (b) (a linha seguinte tem de ser chave ou item). *Alternativa:* só declarar no (viii) (0 código; por decisão escrita do `@po`, como o plano permite). *Motivo:* o risco depende de como o Actions lê `<SHA> @v4`, o que **não foi conferido**; a regra custa cerca de 5 linhas, 0 falso positivo hoje e fecha o único jeito que sobrou de mudar o valor de `uses` com texto legível.
+@@ -410,12 +449,129 @@ Nada em `.github/`, `web/src/`, `supabase/`, `docs/plano-conclusao-2026-12.md` n
+ - **D6 — Onde mora o detector de escape.** *Proposta:* função separada `escapeKeyProblems`, tabela e mensagem próprias, depois do bloco da `REL-FIX-026`. *Alternativa:* dentro de `usesProblems` (uma tabela só). *Motivo:* `YAML_NODE` é declarada em `:1123`, depois de `usesProblems` (`:927`); misturar obrigaria montar o `RegExp` por demanda ou mover código da `REL-FIX-026`, que não pode ser editado (AC11).
+ - **D7 — Estimativa.** *Proposta:* manter **0,15 d** (palpite), registrar o real no Dev Agent Record e, se passar de 0,2 d, avisar. Se D2 e D3 forem "declarar", cai para cerca de 0,1 d.
+ 
+-## Texto proposto para o plano (linha B-70, o que a execução corrige; o resto do texto do plano fica)
++## Rascunho do `@sm` para o plano (substituído por "Texto proposto para o plano", do `@po`, mais abaixo)
+ 
+ Trocar a primeira frase de (1) por: "A chave `uses` escrita com escape em aspas duplas não contém a palavra `uses` e passa sem SHA: `"u\x73es": actions/download-artifact@v4` num passo (F16), `"\x75ses"`, `"\U00000075ses"`, a chave explícita `? "u\` com `ses"` na linha seguinte (E10b, também em fluxo) e a segunda chave escapada escondida no comentário de uma linha que parece a forma única (N09); `"uses"` sem escape já reprova (é o P3 da B-51); o pacote `yaml` 2.9.0 e o PyYAML 6.0.3 leem `uses` na maioria (E10b em fluxo só o `yaml` lê; CR e U+2028 só o PyYAML; `!!binary dXNlcw==` produz a chave sem barra e fica declarada)". Em (2) acrescentar: "a continuação também vale depois de linha em branco (V-blank) e, em fluxo, só dentro de fluxo de várias linhas (N11c); o comentário encerra o escalar". Em (3) acrescentar: "N04 (`uses_x`) e N05 (`uses2`) passam". Em (4) acrescentar: "N16, N17 e N18 já reprovam hoje; as fontes prendem K8, I15 e I06". Depois de "Nenhum workflow usa escape fora de `run:`", acrescentar: "34 linhas com `\` (26 de continuação de shell, 7 `printf`, 1 `sed`), todas em 11 blocos `run: |`; 0 escalar entre aspas duplas; 36 linhas `uses:`, todas seguidas de `with:`". Conserto (1): "aspa dupla de abertura em posição de nó de YAML (a `YAML_NODE` da B-52) com `\` antes do fecho ou aberta no fim da linha reprova em toda linha, sem recorte de `run:` (0 das 34 linhas de hoje; B reprovaria 19, C reprovaria 34)". Conserto (2) e (3): "tratar (decisão D2 e D3 do `@po`): a linha seguinte a `uses:` tem de ser chave ou item; a palavra é contada sem o valor da ação".
+ 
++## Validação do `@po`
++
++Pax (`@po`), 2026-12-07, na cabeça `65d7a2a` do worktree `local/b70` (o `main` atual, `07fd286`, não muda `web/tests/unit/guardrails/ci-workflows.test.ts` nem `.github/`: conferido com `git diff --name-only 460f52c 07fd286`, e a linha B-70 do plano é a mesma). Evidências fora do repositório, em `/tmp/claude-0/s/414586641564/scratchpad/po-b70/`: cópia `tree/` (`git archive HEAD`; no fim, `diff -r` de `.github/` contra o worktree: igual); `bin/extract.mjs` (copia do arquivo de teste **real** `usesProblems`, `USES_FORM`, `yamlRefProblems` e as constantes `YAML_*` para `bin/det.ts`, sem reescrever); `bin/proposed.ts` (A4 do `@sm` letra a letra, A4p decidida, continuação e contagem sem o valor); `bin/run.ts`, `bin/pyread.py` (o que o `yaml` 2.9.0 e o PyYAML 6.0.3 leem; só nos meus scripts); `bin/attack.ts` e `bin/attack2.ts` com as saídas `attack-saida.jsonl` e `attack2-saida.jsonl`; `bin/story-fontes.ts`, `bin/fontes.ts` e `fontes-saida.txt` (as fontes desta story e as 62 de hoje); `bin/mutantes.ts` e `mutantes-saida.txt`; `bin/real-run.ts` e `real-run-saida.txt` (o arquivo de guardrails inteiro com a fonte no fim do `ci.yml` da cópia, restaurado no `finally`); `bin/runblk.mjs`, `bin/bin5.mjs`, `bin/bin6.mjs`, `bin/antiga.ts`. Node 22.23.5. A árvore do worktree não foi tocada fora deste arquivo.
++
++### Checklist de 10 pontos (`validate-next-story`)
++
++| # | Ponto | Nota | Comentário |
++|---|---|---|---|
++| 1 | Título claro | 1 | Diz o quê (escape, continuação, falso positivo), onde (`AC22`) e a origem (B-70, TEST-RF25-04 a 06). |
++| 2 | Descrição completa | 1 | Problema em linguagem simples e no código, com linhas conferidas; levantamento e reprodução por execução. |
++| 3 | ACs testáveis | 0,5 | Testáveis e com texto exato, mas o desenho central (A4) deixava uma burla lida pelos dois analisadores (âncora entre a tag e a aspa) e o AC4 e o AC5 eram condicionais; corrigido (D1 a D3, AC2, AC4, AC5). |
++| 4 | Escopo (dentro e fora) | 1 | Só o arquivo de teste; B-71 fora; `!!binary` fora com decisão. |
++| 5 | Dependências | 1 | B-51 e B-52 no `main`; constantes da B-52 só lidas; ordem das constantes (RISK-B70-04). |
++| 6 | Estimativa | 1 | 0,15 d, a do plano, declarada como palpite. |
++| 7 | Valor | 1 | Fecha a última grafia legível da chave e o falso positivo, baixo custo, 0 falso positivo hoje. |
++| 8 | Riscos | 0,5 | Bem levantados, mas sem o risco de burla por propriedade antes da aspa nem o falso positivo de fluxo da continuação; acrescentados (RISK-B70-07 e 08). |
++| 9 | Critério de pronto | 0,5 | Contagens e mutantes presentes, mas a lista de mutantes tinha matadores errados (M8 por N09, M10 por V-blank, M15 por G2: nenhum deles mata), M13 sem matador real e a coluna "hoje" de G2 errada; refeitos por execução. |
++| 10 | Alinhamento com o plano | 1 | Divergências 1 a 7 conferidas e corretas; texto do plano ajustado abaixo. |
++| | **Total** | **8/10** | **GO** |
++
++### Conferido por execução (afirmações centrais do `@sm`)
++
++- **34 linhas com `\`:** `ci.yml` 17 (`:270`, `:279-282`, `:285-288`, `:291-295`, `:491`, `:544`, `:615`), `deploy-edge-function.yml` 11 (`:61`, `:91-94`, `:96-100`, `:161`), `schema-drift.yml` 1 (`:56`), `staging.yml` 1 (`:48`), `supabase-keep-alive.yml` 4 (`:41-42`, `:70-71`); 26 com `\` no fim da linha. O `yaml` 2.9.0 põe as 34 dentro de 11 escalares `BLOCK_LITERAL` de chave `run`; 0 escalar `QUOTE_DOUBLE` nos 5 arquivos (`runblk.mjs`). Não conferi letra a letra a divisão 7 `printf` + 1 `sed` das 8 do meio.
++- **36 linhas `uses:`**, `grep -ciw uses` = 36 (27, 4, 2, 3, 0); a linha seguinte de todas é `with:` (36 de 36).
++- **Linha de base:** arquivo de guardrails **256/256** na cópia.
++- **F16, E10b e N09 passam hoje:** com a fonte no fim do `ci.yml` da cópia, o arquivo inteiro dá 256/256 nas três; os dois analisadores leem `uses = actions/download-artifact@v4` (`real-run-saida.txt`, `attack-saida.jsonl`). Também passam hoje: Q23b, V-blank, N11c (continuação), PB1 e PB3 (burlas novas, abaixo).
++- **N01, N02, N03 e U1 reprovam hoje** (falso positivo: os dois analisadores leem uma ação normal fixada por SHA); **N16, N17 e N18 já reprovam** (192/256 com a fonte no fim do `ci.yml`, porque todas as fontes do autoteste herdam a linha). **G2 também reprova hoje** (a forma em fluxo não é a forma única); a story dizia "passa".
++- **Protótipo A4 do `@sm`:** 0 problema nos 5 workflows; decide as 21 fontes B do rascunho, FP1 a FP6 e C1 a C10 como a tabela dizia. A regra decidida (A4p) também dá 0 nos 5 workflows e decide as **55** fontes de `ESCAPE_SOURCES` como a tabela diz. A continuação e a contagem sem o valor: 0 nos 5 workflows; as **62** fontes de hoje ficam no mesmo grupo (50 B e 5 FP reprovam, 7 C passam, todas as linhas acusadas dentro da fonte) e as **29** fontes novas, também (`fontes-saida.txt`).
++
++### Ataque ao desenho, antes de aprovar
++
++Cada caso foi acrescentado ao fim do `ci.yml` da cópia, em memória, e lido pelo `yaml` 2.9.0 (`parseDocument`) e pelo PyYAML 6.0.3 (`safe_load`). "Burla" = um analisador lê uma chave `uses` com valor que não é `<dono>/<repo>@<40 hex>`, e nem as regras de hoje (`usesProblems`, `yamlRefProblems`) nem a regra proposta acusam.
++
++**Burlas reais na A4 do `@sm` (fechadas pela A4p, D1):**
++
++1. **Propriedade entre a tag e a aspa.** `      - ! &a "u\x73es": <X>` (PB1): os dois analisadores leem `uses = <X>`; passa hoje (a `REL-FIX-026` não lê âncora depois de tag local ou não específica, D6 dela) e passa na A4 (a aspa vem depois de `&a `, que não é posição de nó nem tag). Variantes: `!x &a` (PB2, só o `yaml` lê; o PyYAML recusa a tag local), em fluxo (PB3, os dois leem), em bloco sem traço e como chave explícita `? ! &a "…"` (os dois leem). `&a !!str "…"`, `!!str &a "…"` e `&a "…"` sozinho já reprovam na `REL-FIX-026` (a âncora fica em posição de nó).
++2. **Atalho de tag com nome.** Com `%TAG !e! tag:yaml.org,2002:` no começo do documento, `!e!str "u\x73es": <X>` é lido como `uses` pelos dois analisadores (documento próprio, `bin5.mjs`); a tag local da A4 exclui `!` do nome e não casa (PB10).
++
++**Fecho (A4p):** depois da posição de nó, aceitar zero ou mais propriedades (`!…`, `!<…>` ou `&…`, cada uma seguida de espaço ou tabulação), com o mesmo nome de caractere da `REL-FIX-026` (`YAML_NAME`). É uma classe a mais no lugar da `YAML_AFTER_LOCAL_TAG`, sem lista de exceções. Custo novo: `${{ !cancelled() && "a\b" == x }}` reprova (FP11; hoje 0).
++
++**Casos que conferi e que a A4p cobre, ou que não fabricam `uses`:**
++
++| Grupo | Casos | Resultado |
++|---|---|---|
++| Aspas simples | `'u''ses'` (chave `u'ses`), `'u` / `ses'` em duas linhas (chave `u ses`) | não fabricam `uses`; passam (C1) |
++| Chave explícita em várias linhas | `? u` / `ses` (plano: `u ses`); `? "u\` / `ses"` (E10b); `? "` / `\x75ses"` (chave ` uses`, V-lead) | plano é inofensivo; os de aspas reprovam |
++| Escalar em bloco como chave | `? \|-` / `uses` | já reprova pela palavra; `? >-` / `u` / `ses` dá `u ses` |
++| Tags | `!!str`, `!<tag:yaml.org,2002:str>`, `!x`, `!` (não específica) antes de `"u\x73es"` | reprovam (V-tag, PB5, V-ltag, PB4); `!"u\x73es"` colado é erro nos dois |
++| Âncora antes da chave | `&a "u\x73es"` | já reprova na `REL-FIX-026`; reprova também na A4p |
++| Aspa depois de `- `, `- - `, `{`, `,`, `[`, `{?` colado | V-fl1, V-fl2, V-colon, PB8, `- - "…"`, `[ "…": x ]` | reprovam |
++| Barra de continuação dentro da aspa | `"u\` / `\ses"` (erro nos dois), `"u\` / `ses"` (E10b) | reprovam |
++| `\N`, `\_`, `\L`, `\P` | `"u\_ses"`, `"us\Les"` (não dão `uses`) | reprovam (barra depois da aspa) |
++| Brancos | NBSP e U+200B entre `- ` e a aspa, BOM no começo ou depois de `- ` | os dois leem texto (`\u00a0"u\x73es"` vira parte de uma chave plana), sem `uses`; a regra passa: inofensivo |
++| Separadores de linha | CR, U+0085, U+2028, U+2029 no meio da linha (V-cr, PB6, V-2028, PB7) | só o PyYAML lê `uses`; reprovam. Form feed e VT: o PyYAML recusa o arquivo, o `yaml` lê texto; reprovam (barra) |
++| Chave escapada dentro de valor de várias linhas | `{ name: "Extra` / `x", "u\x73es": … }`, idem com aspas simples, em três linhas, em bloco (`name: "Extra` / `x"` / `"u\x73es": …`), valor plano em fluxo | todas reprovam: a 1ª linha (aspa aberta) e a da chave (aspa depois de `, ` ou no começo) |
++| FH2 | cabeçalho `run: \|` falso dentro de aspas e a chave escapada depois (PB9) | reprova (nenhuma linha é pulada) |
++| Job reutilizável | `"u\x73es": octo/repo/.github/workflows/x.yml@v1` em bloco e em fluxo | reprovam |
++| Tag que fabrica a chave sem barra | `? !!binary dXNlcw==`, `!!binary dXNlcw==: <X>`, em fluxo, `!<tag:yaml.org,2002:binary>`, `!!%62inary`, `%TAG ! tag:yaml.org,2002:` + `!binary` | **passam** (D5: declarado; B-79). O `yaml` 2.9.0 dá a chave `uses` no objeto (`toJS()`); o PyYAML dá a chave em bytes (`b'uses'`), que não é igual a `'uses'`; o `yaml` não decodifica `%62` dentro de `!<…>` |
++
++**Continuação (regra do AC4):** tentei linha seguinte mais recuada que parece chave (`v4: x`, `v4:`, `- v4: x`, `-v4: x`, `"v4": x`), em fluxo (`v4: y }`, `-v4: y }`), com tabulação, NBSP, linha só com tabulação ou só com CR antes, U+0085 ou U+2028 depois do SHA ou depois do comentário, comentário de fim de linha seguido de `@v4`. Nenhuma burla: ou os dois analisadores dão erro (as que parecem chave), ou o detector acusa (`- v4`, `a:b`, NBSP, CR), ou já reprovava hoje (U+0085 e U+2028 logo depois do SHA, U+2028 depois do comentário); comentário seguido de U+0085 e `@v4` passa, e o `yaml` lê só o comentário enquanto o PyYAML recusa o arquivo (inofensivo). `uses: <OK> # c` + U+0085 + `with: { a: b }` passa e os dois leem um `uses` fixado (inofensivo).
++
++**Contagem sem o valor (AC5):** o valor da forma só tem letras, dígitos, `_`, `.`, `-` e `/`: nenhum indicador de YAML, então não esconde chave. `uses/uses@<SHA>`, `uses.uses/uses@<SHA>` e `./uses@<SHA>` passam e os dois leem um valor fixado (o `./…@<SHA>` já passa hoje, limite da B-51). Valor com espaço (G5), aspas (G4) e comentário com a palavra (G1) continuam reprovando.
++
++**Falsos positivos plausíveis da A4p:** `run: "echo \"x\""` (FP7), `if: "contains(x, '\\')"` (FP8), `path: "C:\\tmp"` (FP2), `name: "a \"b\""` (FP9) e valor entre aspas duplas que continua na linha seguinte (FP10, a 1ª linha reprova) **reprovam**: são aspas duplas de YAML de verdade, e o conserto é aspas simples ou texto sem barra. Passam: `name: "Build"` (C11), `run: echo "a\nb"` (C13), `${{ !cancelled() && "x" == y }}` (C12) e os C1 a C10 do `@sm`. Hoje: 0 nos 5 workflows.
++
++### Divergências achadas (corrigidas na story)
++
++1. A4 deixava burla (propriedade antes da aspa; atalho de tag com nome): AC2, tabela (PB1 a PB10, FP7 a FP11, C11 a C13), mutantes M1b e M1c.
++2. G2 reprova hoje (a tabela dizia "passa"); AC1 corrigido.
++3. Mutantes: M8 não morre por N09 (a 1ª linha de N09 já reprova pela aspa aberta), M10 não morre por V-blank (a linha em branco acusada fica dentro da fonte), M15 é equivalente (o prefixo tem a palavra uma vez), M13 só morre com a linha exata no teste da mensagem; M7 mexe em constante da `REL-FIX-026`. Lista refeita por execução.
++4. AC4 e AC5 eram condicionais; ficam decididos. AC6 ganha E9, Q23b e V-blank; AC11 diz letra a letra o que pode mudar nos testes da `REL-FIX-025`.
++5. A coluna "regex de hoje" das fontes novas de `USES_SOURCES` (3ª posição da tupla) não estava dada para G3, G4 e G5 (`morre`); medida e escrita.
++
++## Decisões do `@po`
++
++Prevalecem sobre as propostas do `@sm` em "Decisões abertas".
++
++- **D1 — Regra do escape: A4p** (A4 com zero ou mais propriedades entre a posição de nó e a aspa, no lugar de `YAML_AFTER_LOCAL_TAG`; AC2). *Motivo:* a A4 deixava duas burlas lidas pelos analisadores (PB1 a PB3 pelos dois, PB10 com `%TAG`); a A4p as fecha trocando uma alternativa por outra do mesmo tamanho, sem lista de exceções e sem editar a `REL-FIX-026`. A2 fica descartada: o ramo "aspa aberta" também prende a primeira linha de uma chave escapada escondida em valor de várias linhas (N09) e custa uma alternativa. Custo novo aceito: FP11 (hoje 0).
++- **D2 — Continuação: tratar** (AC4). *Motivo:* falha fechado; 0 falso positivo hoje (36 de 36 seguidas por `with:`); o ataque não achou burla; a leitura do GitHub de `<SHA> @v4` não foi conferida, então declarar deixaria o risco sem medida. Pular linha em branco sim (V-blank); comentário não (FP-cmt, lição da B-51); o fluxo de várias linhas que fecha `}` na linha seguinte reprova (FP-fl), porque a forma única já é fora de fluxo. Não muda o grupo de nenhuma das 62 fontes de hoje (medido).
++- **D3 — Ação com `uses` no nome: tratar** (AC5). *Motivo:* a mensagem de hoje manda "trocar a palavra", o que não se faz com o nome de um terceiro; o valor da forma não tem indicador de YAML, então tirar o valor da contagem não abre burla (medido: G1 a G5, E9, E9b, R1, R2 e N17 continuam reprovando). Muda em `usesProblems` só **onde** se conta (prefixo + sufixo, `=== 1` mantido) e em `USES_FORM` só os grupos de captura; as 62 fontes de hoje ficam no mesmo grupo (medido).
++- **D4 — Fontes e frase: entram.** N16, N17, N18 (B), a frase "uma vez só" no AC6 para R1 e E9. *Motivo:* matam K8, I15, I06 e I16 sem mudar comportamento.
++- **D5 — `!!binary`: declarar no item (viii), com pendência B-79 no plano.** *Motivo:* coerência com a B-52, que não criou regra de tag e declarou como limite o que a tag faz; a linha B-70 trata de escape, e fechar a tag pede outra regra (`%` no começo da linha, `!!` e `!<`), que é outra superfície e outro conjunto de falsos positivos. **Diferença em relação à B-52, por isso a linha B-79:** lá o limite era inerte; aqui não é: o `yaml` 2.9.0 entrega a chave `uses` no objeto, e o efeito no GitHub Actions não foi conferido. A regra candidata mede 0 linha nos 5 workflows de hoje (`bin6.mjs`).
++- **D6 — Detector separado** (`escapeKeyProblems`, `ESCAPE_SOURCES`, mensagem própria), depois de `:1358`. *Motivo:* o do `@sm`: `YAML_NODE` e `YAML_NAME` vêm depois de `usesProblems`, e a `REL-FIX-026` não pode ser editada.
++- **D7 — Estimativa: 0,15 d, a do plano** (palpite, não medido). *Motivo:* as fontes, o protótipo e os mutantes já estão escritos e medidos; o `@dev` transcreve. Se passar de 0,2 d, o `@dev` registra no Dev Agent Record.
++
++**O que o `@dev` pode editar nos testes da `REL-FIX-025` e da `REL-FIX-026`:** só o que o AC11 lista (fim de `USES_SOURCES`, `USES_FORM` com grupos de captura, `usesProblems` no AC4 e no AC5, frases depois do texto de hoje de `USES_FIX`, o laço do AC6 com E9, Q23b e V-blank e a asserção da frase, os comentários acima de `USES_FORM` e de `usesProblems`, os itens (vii) e (viii)). Nada da `REL-FIX-026`, nem o item (ix).
++
++### O que o `@po` não conferiu
++
++- O que o GitHub Actions aceita e qual analisador usa: chave escrita com escape, com tag ou âncora antes, `<SHA> @v4`, chave em bytes. Não li de novo a página de sintaxe (o `@sm` leu); nenhuma variante foi rodada no CI. As regras reprovam todas, menos `!!binary` (D5).
++- `npm run lint`, `typecheck` e `npm test` (nenhum código mudou nesta etapa). O arquivo de guardrails só rodou na cópia, com a fonte no fim do `ci.yml`; as regras propostas rodaram em memória, nos meus scripts, com o detector real de hoje extraído do arquivo.
++- As 52 variantes do `@sm` fora das que refiz (fiz F16, E10b, N09, Q23b, V-blank, N11c, N01 a N03, U1, G2, N16 a N18 no arquivo inteiro e cerca de 110 casos em memória).
++- Analisadores YAML além do `yaml` 2.9.0 e do PyYAML 6.0.3; arquivo em CRLF.
++
++## Pendências registradas
++
++- **B-79 (linha nova, baixa prioridade, texto abaixo):** chave `uses` fabricada por tag (`!!binary` e variantes), D5.
++- **B-70:** texto do plano corrigido (abaixo).
++- Nenhuma pergunta para o dono: as decisões são técnicas e não mudam o que o site faz.
++
++## Texto proposto para o plano
++
++Para o orquestrador aplicar em `docs/plano-conclusao-2026-12.md` (linha B-70 de `460f52c`, igual à de `07fd286`). Esta story não edita o plano.
++
++**Linha B-70 (divergências 1 a 5 do `@sm`, conferidas):**
++
++1. Em (1), "`"u\x73es": actions/download-artifact@v4` num passo (F16), `"uses"`, `"\U00000075ses"`" → "`"u\x73es": actions/download-artifact@v4` num passo (F16), `"\x75ses"`, `"\U00000075ses"`" e, depois de "linha que parece a forma única", acrescentar "(N09); `"uses"` sem escape já reprova (P3 da B-51)".
++2. Em (1), "o pacote `yaml` 2.9.0 e o PyYAML 6.0.3 leem `uses`" → "o pacote `yaml` 2.9.0 e o PyYAML 6.0.3 leem `uses` em F16, `\x75ses`, `\U00000075ses`, E10b em bloco e N09 (E10b em fluxo e a tag local só o `yaml`; CR e U+2028 no meio da linha só o PyYAML)".
++3. Em (2), "na linha seguinte, mais recuada ou em fluxo, `@v4`" → "na linha seguinte não vazia, mais recuada, depois de linha em branco ou dentro de um fluxo de várias linhas, `@v4`"; no conserto (2), "(bloco: recuo maior que a chave; fluxo: antes de `,` ou `}`), ou declarar no item (viii)" → "(a linha seguinte não vazia a uma linha aprovada tem de ser chave ou item, `nome:` ou `- nome:`; comentário não é pulado; decisão D2 do `@po`: tratar)".
++4. Em (4), "Três fontes que prendem mutantes vivos" → "Três fontes que prendem mutantes vivos (N16, N17 e N18 já reprovam hoje; prendem K8, I15 e I06)".
++5. No conserto (1), "sem falso positivo nas 34 linhas com `\` dos workflows de hoje" → "sem falso positivo nas 34 linhas com `\` dos workflows de hoje (26 de continuação de shell e 8 no meio da linha, todas em 11 blocos `run: |`; nenhum escalar entre aspas duplas de YAML): aspa dupla de YAML que abre onde um nó começa, depois de zero ou mais tags e âncoras, com `\` antes do fecho ou sem fechar na linha, reprova (D1 do `@po`)"; no conserto (3), "contar a palavra só fora do valor da forma, ou declarar o falso positivo no (viii) e na mensagem" → "contar a palavra só fora do valor da forma (D3 do `@po`: tratar)". Depois do conserto (4), acrescentar: "`!!binary` (e `!<tag:yaml.org,2002:binary>`, `!!%62inary`, `%TAG`) fabrica a chave sem a palavra e sem barra e fica declarado no item (viii) (D5 do `@po`); vai para a B-79".
++
++**Linha nova B-79** (6 colunas, depois da B-78, ou da última linha usada):
++
++| B-79 | Guardrail `AC22`: a chave `uses` fabricada por tag de YAML (achado do `@po` na validação da `REL-FIX-030`, B-70, D5). `? !!binary dXNlcw==` com `: actions/download-artifact@v4` na linha seguinte (também `!!binary dXNlcw==: …` em bloco e em fluxo, `!<tag:yaml.org,2002:binary>`, `!!%62inary` e `%TAG ! tag:yaml.org,2002:` com `!binary`) não tem a palavra `uses` nem barra invertida e passa em todos os detectores de texto depois da B-70; o pacote `yaml` 2.9.0 entrega a chave `uses` no objeto e o PyYAML 6.0.3 a chave em bytes; como o GitHub Actions trata a chave em bytes não foi conferido. Hoje nenhum workflow usa tag nem diretiva (0 linha com `!!`, `!<` ou `%` no começo). Conserto candidato, medido com 0 falso positivo nos workflows de hoje: reprovar, em toda linha, `%` no começo da linha (diretiva; também depois de CR, U+0085, U+2028 e U+2029) e `!!` ou `!<` em qualquer lugar; a story decide se lê também a tag local depois de `%TAG`. Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-70 | 0,1 d | `!!binary dXNlcw==` como chave (bloco, fluxo e `? `), `!<tag:yaml.org,2002:binary>`, `!!%62inary` e `%TAG` reprovam com mensagem que diz o arquivo, a linha e o conserto (ou o limite segue declarado no item (viii), por decisão escrita do `@po`); nenhum falso positivo nos workflows de hoje; os testes da `REL-FIX-025`, da `REL-FIX-026` e da `REL-FIX-030` seguem sem afrouxar; lint, typecheck e test verdes |
++
+ ## Change Log
+ 
+ | Data | Versão | Descrição | Autor |
+ |---|---|---|---|
+ | 2026-12-07 | 0.1 | Story criada a partir do item B-70 do plano e dos achados TEST-RF25-04 a 06, em cima do `main` `460f52c` (B-51 e B-52 mescladas). Medidos em cópia `git archive HEAD`: 34 linhas com `\` (26 + 7 + 1, todas em `run: \|`), 36 linhas `uses:` (todas seguidas de `with:`), 0 escalar entre aspas duplas, baseline 256 testes no arquivo e 1610 no `npm test`; 52 variantes contra o teste de hoje e contra o `yaml` 2.9.0 e o PyYAML 6.0.3; regras A2, A4, B, B', C, D e E medidas contra os workflows e as variantes; protótipo das três regras (A4, continuação, contagem sem o valor) coerente com as 62 fontes de hoje e com as fontes novas (FP1 a FP6, C1 a C10, B-run, CC1 a CC4, FP-cmt, N01, U1, N04, G1 a G4: 30 de 30 no grupo esperado). Divergências: `"uses"` já reprova; N16 a N18 já reprovam; V-blank e `!!binary` fora do plano. Status Draft. | `@sm` |
++| 2026-12-07 | 0.2 | Validada pelo `@po` (Pax): **GO 8/10**, Status Ready. Conferidos por execução em cópia (`po-b70/`): 34 linhas com `\` em 11 blocos `run: \|`, 36 `uses:` seguidas de `with:`, 256/256; F16, E10b e N09 passam hoje e os dois analisadores leem `uses`; N01 a N03 e U1 reprovam hoje; N16 a N18 já reprovam; G2 também (corrigido). Ataque ao desenho: a A4 deixava burla (âncora entre a tag e a aspa, PB1 a PB3; atalho `!e!` com `%TAG`, PB10); decidida a A4p (D1). D2 e D3: tratar (62 fontes de hoje no mesmo grupo, 0 nos workflows). D5: `!!binary` declarado, pendência B-79. Fontes novas: PB1 a PB10, FP7 a FP11, C11 a C13, CT1, CT2, FP-fl, CC5, U2, G5; lista de mutantes refeita (M13 pelo teste da mensagem, M15 equivalente). Seções novas: Validação, Decisões, Pendências, Texto proposto para o plano. | `@po` |
+-- 
+2.43.0
+

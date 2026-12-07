@@ -1,0 +1,33 @@
+@devops implementa a REL-FIX-010
+----
+Você é o @devops (Gage) do projeto Vet do Rim. Tarefa: implementar a story **REL-FIX-010** (item B-13), já validada pelo @po (Ready, GO 9/10). Trabalhe SOMENTE no worktree `/tmp/claude-0/s/414586641564/scratchpad/wt-b13` (branch `local/b13`, cabeça `a656653`). Não use `/home/user/site-vet-do-rim` nem outros worktrees.
+
+## Leia primeiro (a story é a lei)
+`docs/stories/REL-FIX-010.imagem-do-playwright-no-ci-acompanha-o-pacote.md` inteira: ACs 1 a 7, decisões D1 a D6 do @po, mutações M1 a M12 do AC4, critérios de parada, tarefas, File List. Leia também `web/tests/unit/guardrails/guardrails-sem-import.test.ts` (cabeçalho obrigatório de todo guardrail novo), um guardrail existente como modelo (`web/tests/unit/guardrails/ci-workflows.test.ts`), `.github/dependabot.yml`, `.github/workflows/ci.yml` (blocos `container:` e o `curl` do digest) e `docs/README.md` (tabela de runbooks).
+
+## Resumo (confira na story; em caso de divergência vale a story)
+- Opção A: `exclude-patterns: ["@playwright/test"]` (nome exato, **entre aspas**) no grupo `development-minor-patch` de `.github/dependabot.yml`, com comentário apontando o runbook: 3 linhas adicionadas e nenhuma removida.
+- Guardrail novo `web/tests/unit/guardrails/dependabot.test.ts` com exatamente 2 testes (G1 sobre o arquivo real, G2 sobre o próprio detector com amostras de texto), só `node:*` e `typescript`, leitura por regex.
+- Runbook `docs/runbooks/atualizacao-playwright-ci.md` com o procedimento manual (pacote, tag, digest, tabela do guardrail), e uma linha na tabela de runbooks de `docs/README.md`.
+- Só 5 arquivos permitidos (os 4 acima + a story). `ci.yml`, `ci-workflows.test.ts`, `web/src`, `supabase/` e `package*.json` não mudam.
+
+## Ordem (TDD)
+1. T2: escreva o guardrail e veja-o **falhar** em G1 contra o `dependabot.yml` de hoje (registre a mensagem); só então edite o YAML e veja passar.
+2. Mutações M1 a M12, uma por vez, por script fora do repositório (em `/tmp/claude-0/s/414586641564/scratchpad/dev-b13/`), restaurando o arquivo ao fim de cada uma; tabela com id, teste que matou e primeira linha da mensagem em "Medições". Mutação que sobreviver: pare e trate como a story manda (não afrouxe o critério).
+3. Runbook e linha no `docs/README.md`; confira o AC5 pelos greps que a story define. No runbook, nada de segredo; o procedimento é manual e feito por PR normal, sem credencial de produção.
+4. AC7: da raiz do worktree, `npm run lint`, `npm run typecheck`, `npm test` (se faltar `node_modules` no worktree, rode `npm ci` em `web/` antes; registre). Esperado `ℹ tests 1035`, 0 falha, 0 pulado. `git diff --numstat a656653..HEAD` só com os 5 arquivos.
+5. Marque os checkboxes cumpridos com evidência, preencha "Medições", o registro do agente, File List e Change Log (autor @devops). Status: InReview se tudo passou.
+
+## Regras
+- Não invente: o que não rodou, escreva "não executado". Capacidade do Dependabot só a que a story já cita com URL.
+- Outro agente está usando esta máquina para medições de E2E em outro worktree: **não** rode build do Next, servidor nem Playwright; só lint, typecheck e testes de unidade.
+- Português com acentuação correta. Sem nome de pessoa, e-mail, segredo ou identificador de modelo em arquivo.
+- Commits em `local/b13` (por exemplo `test(guardrails): … [Story REL-FIX-010]`, `ci(dependabot): … [Story REL-FIX-010]`, `docs(runbooks): … [Story REL-FIX-010]`); não commite teste vermelho sozinho (teste e correção do YAML no mesmo commit, registrando o vermelho medido antes). Cada mensagem termina com estas duas linhas exatas:
+```
+Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01PWbS3nirDhHk4LnJT2TDx7
+```
+- **Proibido nesta missão:** `git push`, abrir PR, disparar workflow, editar plano ou STATUS (o orquestrador faz o envio e o PR depois do gate do @qa); reescrever ACs (isso é do @po).
+
+## Entrega (relatório final, curto)
+Hashes (base → cabeça), `--numstat` por arquivo, mensagem do vermelho inicial, tabela das 12 mutações, greps do AC5, resultado de `lint`/`typecheck`/`npm test` (contagem), o que não foi executado e por quê, e se parou em algum critério.

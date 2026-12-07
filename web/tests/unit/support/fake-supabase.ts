@@ -13,7 +13,10 @@
  */
 
 type Row = Record<string, unknown>
-type FakeError = { code?: string; message?: string; details?: string; hint?: string; name?: string }
+// `status`/`statusCode`: campos do `StorageError` do storage-js (REL-FIX-018).
+type FakeError = {
+  code?: string; message?: string; details?: string; hint?: string; name?: string; status?: number; statusCode?: string
+}
 type RpcResult = { data: unknown; error: FakeError | null }
 export type StorageResult = { data: unknown; error: FakeError | null }
 export type StorageMethod = 'list' | 'remove'

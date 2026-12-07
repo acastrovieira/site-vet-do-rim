@@ -1282,6 +1282,11 @@ const YAML_REF_SOURCES: Array<[string, 'B' | 'FP' | 'C', string[]]> = [
   ['C25', 'C', ['          [ "$a" ] && echo "b" : ok']],
   ['FP8', 'FP', ['            ?*) echo ok ;;']],
   ['FP9', 'FP', ['          echo "a" :*.log']],
+  // Reforço do @dev (iteração 2, mutantes vivos D5, E1 e E5): `? ` depois de `- ` (chave explícita num item de
+  // sequência), `:` colado depois de CR no meio da linha (a chave fica na linha de cima) e tab antes do `:` colado.
+  ['A64', 'B', ['      - ? *k', '        : x']],
+  ['A65', 'B', ['      - {"name": "Alias", "run"', '          # nota\r          :*b}']],
+  ['A66', 'B', ['      - {"run"\t:*b}']],
 ]
 
 test('REL-FIX-026 (AC5): o ci.yml real, sem acréscimo, não tem âncora, alias nem chave de merge', () => {

@@ -671,7 +671,8 @@ for (const [id, build] of RASTRO_CONTROLS) {
 //     lido como âncora); o conserto é aspas simples ou texto sem barra. NÃO é lido: a tag que produz a
 //     chave sem a palavra e sem barra, `!!binary` (`!!binary dXNlcw==`), também `!<tag:yaml.org,2002:binary>`,
 //     `!!%62inary` e `%TAG` que redefine `!` (o pacote `yaml` 2.9.0 dá a chave `uses` no objeto, o PyYAML
-//     a chave em bytes; pendência B-79 do plano); as posições de nó que o item (ix) não lê. A defesa de
+//     a chave em bytes; pendência B-79 do plano); as posições de nó que o item (ix) não lê (o passo inteiro
+//     repetido por alias reprova no AC22 da REL-FIX-026, item (ix)). A defesa de
 //     fundo é o `permissions` sem escrita e a revisão do PR. Se o GitHub Actions aceita cada grafia recusada
 //     (chave com escape, `<SHA> @v4`, chave em bytes) NÃO foi verificado (a regra reprova todas, menos a
 //     tag, então não depende da resposta).

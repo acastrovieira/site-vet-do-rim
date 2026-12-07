@@ -666,11 +666,11 @@ test('REL-FIX-020 AC13: limite de 12 casas e número exato depois dele', () => {
     evaluateScope({ LF: 1000000000000000, LH: 929999999999999 }, { linhasEscopoInteiro: 93 }).result.violations,
     ['src/lib/**: linhasEscopoInteiro 92.9999999999999% abaixo do piso 93%'],
   )
-  // 29/50 é 58% exatos, mas (29/50)*100 é 57.99999999999999 no double: o veredito
-  // (fora de escopo) falha; a mensagem tem de ser coerente com ele.
+  // 29/50 é 58% exatos; (29/50)*100 é 57.99999999999999 no double, mas o veredito
+  // é exato desde a REL-FIX-024 (B-61): medida exatamente no piso passa.
   const artefact = evaluateScope({ LF: 50, LH: 29 }, { linhasEscopoInteiro: 58 }).result
-  assert.equal(artefact.ok, false)
-  assert.deepEqual(artefact.violations, ['src/lib/**: linhasEscopoInteiro 57.99999999999999% abaixo do piso 58%'])
+  assert.equal(artefact.ok, true)
+  assert.deepEqual(artefact.violations, [])
 })
 
 // Achado do @dev na rodada de mutações: os limites de 13 a 20 casas, declarados

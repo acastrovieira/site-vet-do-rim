@@ -1,6 +1,6 @@
 # REL-FIX-030 — Guardrail `AC22` (detector de `uses`): fechar a chave escrita com escape, a continuação do valor e o falso positivo de ação com `uses` no nome (B-70, TEST-RF25-04 a 06)
 
-**Status:** Ready (2026-12-07; escrita pelo `@sm`, validada pelo `@po`: GO 8/10; ver "Validação do `@po`" e "Decisões do `@po`", que prevalecem sobre as propostas do `@sm`)
+**Status:** Ready for Review (2026-12-07; escrita pelo `@sm`, validada pelo `@po`: GO 8/10, implementada pelo `@dev`, aguardando o gate do `@qa`; ver "Validação do `@po`" e "Decisões do `@po`", que prevalecem sobre as propostas do `@sm`, e "Dev Agent Record")
 **Tipo:** endurecimento de guardrail de CI (SDC) · **Data:** 2026-12-07
 **Origem:** item **B-70** de `docs/plano-conclusao-2026-12.md:128` (resíduos do gate da `REL-FIX-025`: `docs/qa/gates/REL-FIX-025-guardrail-ac22-falha-fechado-em-toda-grafia-da-chave-uses.yml`, achados TEST-RF25-04, 05 e 06 em `:241-288`, `burlas` em `:100-135`, `closure_proposals.b_70` em `:347`; ajuste do `@qa` da `REL-FIX-026` em `docs/qa/gates/REL-FIX-026-guardrail-proibe-ancora-alias-e-merge-de-yaml-nos-workflows.yml:375` e `:852`). Critério do plano: "F16, E10b e a continuação depois de linha reconhecida falham com mensagem que diz o arquivo, a linha e o conserto (ou o limite fica declarado no item (viii), por decisão escrita do `@po`); o falso positivo de ação com `uses` no nome é tratado ou declarado; N16, N17 e N18 reprovam; nenhum falso positivo nos workflows de hoje; os testes da `REL-FIX-025` seguem sem afrouxar; lint, typecheck e test verdes".
 **Dependência:** nenhuma pendente. A B-51 (`REL-FIX-025`) e a B-52 (`REL-FIX-026`) estão no `main` (`460f52c`, PR #89; B-51 pelo PR #88). Esta story reaproveita o que elas deixaram em `web/tests/unit/guardrails/ci-workflows.test.ts`: `usesProblems` (`:927-933`), `USES_FIX` (`:935-939`), `USES_SOURCES` (`:965-1043`, 62 fontes: 50 B, 5 FP, 7 C), `withUsesSource` e `CI_LINES` (`:961-962`) e as constantes de "onde um nó de YAML começa" da `REL-FIX-026` (`:1117-1128`), **só para leitura**.
@@ -384,10 +384,10 @@ Ensaiados pelo `@po` em memória sobre as regras decididas (A4p, continuação e
 ## Tarefas
 
 - [x] 1. `@po` valida a story e decide D1 a D7 (2026-12-07; GO 8/10).
-- [ ] 2. `@dev` (TDD, AC1): registrar as contagens de antes (AC10); escrever `ESCAPE_SOURCES`, as fontes novas de `USES_SOURCES` e os testes do AC3, AC6 e AC9 contra o esqueleto que não acusa nada; rodar e registrar o vermelho **sem tocar workflow**.
-- [ ] 3. `@dev`: implementar `escapeKeyProblems` e a mensagem (AC2, AC7), depois do bloco da `REL-FIX-026`; teste sobre os workflows reais (AC3).
-- [ ] 4. `@dev`: mudar `usesProblems` (AC4, AC5) e `USES_FIX` (AC7) conforme D2 e D3.
-- [ ] 5. `@dev`: comentário de limites (AC8); lint, typecheck e test (AC13); `git diff --name-only` (AC14); contagens de depois (AC10).
+- [x] 2. `@dev` (TDD, AC1): registrar as contagens de antes (AC10); escrever `ESCAPE_SOURCES`, as fontes novas de `USES_SOURCES` e os testes do AC3, AC6 e AC9 contra o esqueleto que não acusa nada; rodar e registrar o vermelho **sem tocar workflow**.
+- [x] 3. `@dev`: implementar `escapeKeyProblems` e a mensagem (AC2, AC7), depois do bloco da `REL-FIX-026`; teste sobre os workflows reais (AC3).
+- [x] 4. `@dev`: mudar `usesProblems` (AC4, AC5) e `USES_FIX` (AC7) conforme D2 e D3.
+- [x] 5. `@dev`: comentário de limites (AC8); lint, typecheck e test (AC13); `git diff --name-only` (AC14); contagens de depois (AC10).
 - [ ] 6. `@qa`: camada A (as 52 variantes do `@sm` e os casos do ataque do `@po`, `po-b70/bin/attack.ts` e `attack2.ts`, em cópia dos 5 workflows, com os dois analisadores), mutantes da lista fechada (M1 a M22, M15 equivalente), gate em `docs/qa/gates/REL-FIX-030-*.yml`.
 - [ ] 7. Orquestrador: PR, CI, fecho no plano e no gate da `REL-FIX-016` (AC15).
 
@@ -569,9 +569,105 @@ Para o orquestrador aplicar em `docs/plano-conclusao-2026-12.md` (linha B-70 de 
 
 | B-79 | Guardrail `AC22`: a chave `uses` fabricada por tag de YAML (achado do `@po` na validação da `REL-FIX-030`, B-70, D5). `? !!binary dXNlcw==` com `: actions/download-artifact@v4` na linha seguinte (também `!!binary dXNlcw==: …` em bloco e em fluxo, `!<tag:yaml.org,2002:binary>`, `!!%62inary` e `%TAG ! tag:yaml.org,2002:` com `!binary`) não tem a palavra `uses` nem barra invertida e passa em todos os detectores de texto depois da B-70; o pacote `yaml` 2.9.0 entrega a chave `uses` no objeto e o PyYAML 6.0.3 a chave em bytes; como o GitHub Actions trata a chave em bytes não foi conferido. Hoje nenhum workflow usa tag nem diretiva (0 linha com `!!`, `!<` ou `%` no começo). Conserto candidato, medido com 0 falso positivo nos workflows de hoje: reprovar, em toda linha, `%` no começo da linha (diretiva; também depois de CR, U+0085, U+2028 e U+2029) e `!!` ou `!<` em qualquer lugar; a story decide se lê também a tag local depois de `%TAG`. Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-70 | 0,1 d | `!!binary dXNlcw==` como chave (bloco, fluxo e `? `), `!<tag:yaml.org,2002:binary>`, `!!%62inary` e `%TAG` reprovam com mensagem que diz o arquivo, a linha e o conserto (ou o limite segue declarado no item (viii), por decisão escrita do `@po`); nenhum falso positivo nos workflows de hoje; os testes da `REL-FIX-025`, da `REL-FIX-026` e da `REL-FIX-030` seguem sem afrouxar; lint, typecheck e test verdes |
 
+## Dev Agent Record
+
+Dex (`@dev`), 2026-12-07, modo YOLO, worktree `local/b70` sobre o `main` `e30e002`. Node 22.23.5. Evidências e scripts fora do repositório, em `/tmp/claude-0/s/414586641564/scratchpad/dev-b70/` (`antes-*.txt`, `vermelho.tap`, `verde*.tap`, `prova-*.jsonl`, `mutantes.json`, `mutantes-saida*.jsonl`, `gate-*.txt`, `bin/`). Nenhum workflow da árvore foi alterado; toda prova com workflow alterado foi feita em cópia `git archive HEAD`, apagada no fim.
+
+### Commits
+
+| Hash | Mensagem |
+|---|---|
+| `7efbf0e` | `test(ci): autoteste do escape na chave uses, da continuação e do nome da ação [B-70]` (vermelho) |
+| `2090520` | `test(ci): guardrail AC22 fecha escape na chave uses, continuação e falso positivo [B-70]` (verde) |
+| `33138f2` | `test(ci): reforço do autoteste da REL-FIX-030 contra mutantes vivos [B-70]` |
+| `10bd88c` | `test(ci): item (viii) volta a citar o passo repetido por alias [B-70]` (só comentário) |
+| (este) | `docs(story): REL-FIX-030 implementada, aguardando gate do @qa [B-70]` |
+
+### Contagens (AC10)
+
+| Medida | Antes (`e30e002`) | Depois |
+|---|---|---|
+| Testes executados em `ci-workflows.test.ts` | 256 | **354** |
+| Chamadas `test(` no arquivo | 44 | 49 |
+| Ocorrências de `assert.` no arquivo | 174 | 196 |
+| `USES_SOURCES` | 62 (50 B, 5 FP, 7 C) | **94** (62 + 29 da story + 3 de reforço) |
+| `ESCAPE_SOURCES` | não existia | **57** (55 da story + 2 de reforço) |
+| `YAML_REF_SOURCES` | 110 | 110 |
+| `npm test` (total) | **1649** (o `main` andou desde `460f52c`; a story mediu 1610 lá) | **1747** (1649 + 98) |
+
+354 = 256 + 32 fontes de `USES_SOURCES` + 57 de `ESCAPE_SOURCES` + 1 (AC3, 5 workflows) + 1 (`ci.yml` real sem acréscimo, no molde do AC5 da `REL-FIX-025` e da `REL-FIX-026`) + 3 (AC7: F16, E10b, V-long) + 3 (laço do AC6: E9, Q23b, V-blank) + 1 (CT3 sai uma vez só). Nenhum teste, fonte nem asserção existente foi apagado, pulado ou afrouxado.
+
+### Vermelho e verde (AC1)
+
+- **Vermelho** (`7efbf0e`; `escapeKeyProblems` que não acusa nada, `usesProblems` de hoje): 347 testes, **287 passam, 60 falham**, exatamente as previstas no AC1: Q23b, Q23, V-cont-dash, N11c, V-blank, CT1, CT2, FP-cmt, FP-fl (9); os controles N01, N02, N03, U1, U2 (5); o AC6 de Q23b e V-blank (2); as 31 B e 11 FP de `ESCAPE_SOURCES` (42); o AC7 de F16 e E10b (2). Verdes já no vermelho: os 13 C de `ESCAPE_SOURCES`, CC1 a CC5, N04, N05, G1 a G5, N16, N17, N18 e o AC6 de E9 (G2 reprova hoje, como o `@po` corrigiu). Nenhum workflow tocado.
+- **Verde** (`2090520`): 347/347. Depois do reforço (`33138f2`, `10bd88c`): 354/354.
+
+### Implementação
+
+- `escapeKeyProblems(file, source)` depois do bloco da `REL-FIX-026`, com `YAML_PROPS` e `YAML_QUOTED_ESCAPE` letra a letra do AC2 (lê `YAML_NODE`, `YAML_WS` e `YAML_NAME`, sem editá-los), `ESCAPE_FIX` (texto da story), `assertEscapeKeys`. Nenhuma linha pulada, sem recorte de `run:`.
+- `USES_FORM` com os dois grupos de captura do AC5 (mesmo casamento); `usesProblems` conta a palavra em prefixo + sufixo (`=== 1` mantido) e olha a linha seguinte (AC4) com `USES_BLANK = /^[ \t]*$/` e `USES_NEXT = /^ *(?:- )*[A-Za-z0-9_-]+:(?: |$)/`; linhas acusadas num `Set`, em ordem.
+- `USES_FIX`: as duas frases da story acrescentadas depois de "abra uma story que crie a exceção.", sem mudar o texto de hoje.
+- Itens (vii) e (viii) reescritos conforme o AC8 (A4p, FP1 a FP11, continuação com FP-cmt e FP-fl, nome da ação, `!!binary` e variantes como NÃO lido com pendência B-79). Item (ix) e todo o bloco da `REL-FIX-026` intocados; `:85-92` intocado.
+- Nenhum import novo (`guardrails-sem-import.test.ts` 3/3). Nenhum caractere invisível ou de controle literal no arquivo (varredura por script depois de cada edição: as ferramentas de edição converteram `\u2028` e `\u2029` em literais duas vezes; corrigido por script antes de cada commit).
+
+### Prova em cópia (`git archive HEAD` em `2090520` e de novo em `33138f2`; o `10bd88c` só muda comentário; `bin/prova.mjs`)
+
+Cada fonte inserida como passo novo antes do último `      - name:`/`      - uses:` do `ci.yml` (linha 695) e do `staging.yml` (linha 133) da cópia; arquivo de guardrails inteiro rodado na cópia.
+
+| Caso | `ci.yml` | `staging.yml` | Teste que reprova e mensagem |
+|---|---|---|---|
+| nenhum | 354/354 | 354/354 | — |
+| F16 | reprova | reprova | `AC22 (REL-FIX-030)`: `.github/workflows/<arquivo>:<linha>: - "u\x73es": actions/download-artifact@v4` + `ESCAPE_FIX` |
+| E10b | reprova | reprova | `AC22 (REL-FIX-030)`: só a linha `? "u\` |
+| N09 | reprova | reprova | `AC22 (REL-FIX-030)`: as duas linhas da fonte |
+| PB1 (`- ! &a "u\x73es": …`) | reprova | reprova | `AC22 (REL-FIX-030)` |
+| Q23b | reprova | reprova | `AC22 (REL-FIX-025)`: só a linha `@v4` + `USES_FIX` |
+| N11c | reprova | reprova | `AC22 (REL-FIX-025)`: só a linha `@v4 }` |
+| `octo/uses-x@<SHA>` num passo (com `with:`) | 354/354 | 354/354 | — |
+
+No `ci.yml` alterado também reprovam os autotestes (que leem o `ci.yml` real); no `staging.yml`, só o teste principal (353/354).
+
+### Mutantes (um por vez, em cópia; `bin/mutantes.mjs`, `mutantes.json`)
+
+- **Lista da story (M1 a M22, sem M7):** todos **mortos**, cada um pela fonte que a story indica (M13 pelo AC6 de Q23b e V-blank e pelo teste de CT3; M20 pelo AC6 de R1 e E9). **M15 vivo: equivalente declarado** pelo `@po`.
+- **Próprios do `@dev` (14):** O1 (`USES_NEXT` sem `-` na chave), O2 (`USES_NEXT` exige recuo), O3 (aspa aberta exige um caractere), O4 (sem aparar a 120 no escape), O5 (linha a partir de 0), O6 (sem `trim`), O7 (sem ordenar), O8 (sem deduplicar), O9 (conta só no prefixo), O10 (linha vazia não conta como branca), O11 (sem `!<…>` em `YAML_PROPS`), O12 (barra exige caractere antes), O13 (sem aparar a 120 em `usesProblems`), O14 (pula linha com `run: `). Primeira rodada: vivos O1, O2, O4, O7, O8 e O11. Reforço (`33138f2`): CC6 (`timeout-minutes:` depois do `uses:`), CC7 (`env:` na coluna 0), CT3 (continuação que também é forma inválida) e o teste de que ela sai uma vez só, PB11 (`- {!<tag:yaml.org,2002:str> "u\x73es": <X>}`: o pacote `yaml` 2.9.0 e o PyYAML 6.0.3 leem `uses = …@v4`, conferido no meu script) e V-long (linha acusada com mais de 120 caracteres, no AC7). Segunda rodada: **todos mortos, menos O7, equivalente**: os índices entram no `Set` em ordem crescente (a continuação `next` é maior que o índice da linha aprovada e as linhas entre elas são brancas, nunca acusadas), então ordenar não muda nada.
+- Nenhuma execução travou (cada mutante levou menos de 1,1 s). Cópia restaurada e apagada no fim.
+
+### Gate local (da raiz do worktree, `10bd88c` + story)
+
+- `npm run lint`: saída 0. `npm run typecheck`: saída 0.
+- `npm test`: **1747 testes, 1747 passam**, saída 0; cobertura igual à de antes: `src/lib/**` 94,62% linhas, 94,07% branches, 94,62% funções; `src/app/api/**` 93,92%, 91,65%, 95,12%; "**Piso de cobertura: OK.**"
+- `npm run check:migrations`: PASS (45 arquivos).
+- `git diff --name-only e30e002..HEAD`: só `web/tests/unit/guardrails/ci-workflows.test.ts` e esta story (AC14).
+
+### Desvios em relação à story
+
+1. **347 testes no verde, não 346:** um teste a mais, `REL-FIX-030 (AC3): o ci.yml real, sem acréscimo, …`, no molde dos testes "AC5" da `REL-FIX-025` e da `REL-FIX-026`. Depois do reforço, 354.
+2. **Reforços próprios** (fora da lista da story, por mutantes vivos): CC6, CC7, CT3 em `USES_SOURCES`; PB11 e V-long em `ESCAPE_SOURCES`; V-long no laço do AC7; um teste de deduplicação (AC4). Todos acrescentados; nada existente mudou.
+3. **Duas constantes novas** (`USES_BLANK`, `USES_NEXT`) junto de `USES_FORM`, com as regex do AC4 letra a letra, e `usesProblems` reescrito de `flatMap` para laço com `Set` (necessário para olhar a linha seguinte e acusar a linha uma vez só). O AC11 permite mudar `usesProblems` para o AC4 e o AC5; as constantes são só a forma de escrever isso.
+4. **Linha de base do `npm test`:** 1649 no `main` `e30e002` (a story mediu 1610 em `460f52c`).
+5. Um commit a mais (`10bd88c`, só comentário): a primeira versão do item (viii) deixava de citar o passo repetido por alias; voltou, como reprovado no item (ix).
+
+### Não conferido
+
+- Se o GitHub Actions aceita a chave escrita com escape, com tag ou âncora antes, o valor `<SHA> @v4`, a chave em bytes (`!!binary`) ou a tag literal em fluxo (PB11): nada rodou no CI. As regras reprovam todas, menos a tag que fabrica a chave sem barra (declarada, B-79).
+- CI do PR (AC15): fica com o orquestrador.
+- As 52 variantes do `@sm` e os casos do ataque do `@po` fora das que refiz no arquivo inteiro (F16, E10b, N09, PB1, Q23b, N11c, `octo/uses-x@<SHA>`): camada A do `@qa` (tarefa 6). O pacote `yaml` e o PyYAML só rodaram nos meus scripts, para PB11, CT3, CC6 e CC7.
+- Arquivo em CRLF; analisadores YAML além do `yaml` 2.9.0 e do PyYAML 6.0.3.
+- CodeRabbit: não rodado (o ambiente não tem o WSL nem o CLI descritos na skill).
+- Tempo real gasto (D7): não medido.
+
+### File List
+
+| Arquivo | Mudança |
+|---|---|
+| `web/tests/unit/guardrails/ci-workflows.test.ts` | `escapeKeyProblems`, `YAML_PROPS`, `YAML_QUOTED_ESCAPE`, `ESCAPE_FIX`, `assertEscapeKeys`, `ESCAPE_SOURCES` (57) e testes do AC3, AC7 e AC9 (depois do bloco da `REL-FIX-026`); `USES_FORM` com grupos de captura, `USES_BLANK`, `USES_NEXT`, `usesProblems` (AC4, AC5), duas frases no fim de `USES_FIX`; 32 fontes no fim de `USES_SOURCES`; E9, Q23b e V-blank no laço do AC6 com a frase "uma vez só"; teste de CT3; itens (vii) e (viii) do comentário |
+| `docs/stories/REL-FIX-030.guardrail-ac22-fecha-escape-na-chave-uses-continuacao-e-falso-positivo.md` | status, tarefas, Dev Agent Record, Change Log |
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |
 |---|---|---|---|
 | 2026-12-07 | 0.1 | Story criada a partir do item B-70 do plano e dos achados TEST-RF25-04 a 06, em cima do `main` `460f52c` (B-51 e B-52 mescladas). Medidos em cópia `git archive HEAD`: 34 linhas com `\` (26 + 7 + 1, todas em `run: \|`), 36 linhas `uses:` (todas seguidas de `with:`), 0 escalar entre aspas duplas, baseline 256 testes no arquivo e 1610 no `npm test`; 52 variantes contra o teste de hoje e contra o `yaml` 2.9.0 e o PyYAML 6.0.3; regras A2, A4, B, B', C, D e E medidas contra os workflows e as variantes; protótipo das três regras (A4, continuação, contagem sem o valor) coerente com as 62 fontes de hoje e com as fontes novas (FP1 a FP6, C1 a C10, B-run, CC1 a CC4, FP-cmt, N01, U1, N04, G1 a G4: 30 de 30 no grupo esperado). Divergências: `"uses"` já reprova; N16 a N18 já reprovam; V-blank e `!!binary` fora do plano. Status Draft. | `@sm` |
 | 2026-12-07 | 0.2 | Validada pelo `@po` (Pax): **GO 8/10**, Status Ready. Conferidos por execução em cópia (`po-b70/`): 34 linhas com `\` em 11 blocos `run: \|`, 36 `uses:` seguidas de `with:`, 256/256; F16, E10b e N09 passam hoje e os dois analisadores leem `uses`; N01 a N03 e U1 reprovam hoje; N16 a N18 já reprovam; G2 também (corrigido). Ataque ao desenho: a A4 deixava burla (âncora entre a tag e a aspa, PB1 a PB3; atalho `!e!` com `%TAG`, PB10); decidida a A4p (D1). D2 e D3: tratar (62 fontes de hoje no mesmo grupo, 0 nos workflows). D5: `!!binary` declarado, pendência B-79. Fontes novas: PB1 a PB10, FP7 a FP11, C11 a C13, CT1, CT2, FP-fl, CC5, U2, G5; lista de mutantes refeita (M13 pelo teste da mensagem, M15 equivalente). Seções novas: Validação, Decisões, Pendências, Texto proposto para o plano. | `@po` |
+| 2026-12-07 | 0.3 | Implementada pelo `@dev` (Dex), Status Ready for Review. Vermelho `7efbf0e` (347 testes, 60 falhas, as do AC1), verde `2090520` (347/347), reforço `33138f2` e comentário `10bd88c` (354/354). `escapeKeyProblems` (A4p), continuação e contagem sem o valor; 5 workflows sem edição; F16, E10b, N09, PB1, Q23b e N11c reprovam em cópia no `ci.yml` e no `staging.yml`; mutantes M1 a M22 mortos (M15 equivalente) e 14 próprios (O7 equivalente). Gate local: lint, typecheck, `npm test` 1747/1747 com "Piso de cobertura: OK.", `check:migrations` PASS. | `@dev` |

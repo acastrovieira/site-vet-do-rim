@@ -1077,6 +1077,13 @@ test('REL-FIX-031 AC3 (TEST-RF23-03): botão sem phase nem error nos atributos, 
     ['E8', A3C, mutate(A3P, MANUAL_TAG, '      {pet.especie ? <ManualExamForm petId={petId} petSpecies={pet.especie} /> : null}'), '(m)'],
     ['E9', mutate(A3C, A3C_ALERT, `${OTHER_BLOCK_OPEN}${A3C_ALERT}${OTHER_BLOCK_CLOSE}`), A3P, '(l)'],
     ['E10', mutate(A3C, A3C_BUTTON, `${OTHER_BLOCK_OPEN}${A3C_BUTTON}${OTHER_BLOCK_CLOSE}`), A3P, '(k)'],
+    // Amostras do @dev (mutantes do verificador): falha fechada sem <button> e sem a tag na página, e
+    // condição fora de chaves no JSX (só ?: ou só &&) ou chaves sem condição em volta da tag.
+    ['E11 (dev)', mutate(mutate(A3C, '<button type="button"', '<span role="button"'), '</button>', '</span>'), A3P, '(k)'],
+    ['E12 (dev)', A3C, mutate(mutate(A3P, '  return (\n', '  return pet ? (\n'), '\n  )\n}', '\n  ) : null\n}'), '(m)'],
+    ['E13 (dev)', A3C, mutate(A3P, '  return (\n', '  return pet && (\n'), '(m)'],
+    ['E14 (dev)', A3C, mutate(A3P, MANUAL_TAG, '      {mostrarSe(pet, <ManualExamForm petId={petId} petSpecies={pet.especie} />)}'), '(m)'],
+    ['E15 (dev)', A3C, mutate(A3P, `${MANUAL_TAG}\n`, ''), '(m)'],
   ]
   for (const [label, componentSource, pageSource, tag] of samples) {
     const problems = promiseProblems(componentSource, pageSource)
@@ -1137,6 +1144,8 @@ test('REL-FIX-031 AC4 (TEST-RF23-04): throw do OCR entre return digitalDraft e o
     ['E3', mutate(A4, '10 * 1024 * 1024', '20 * 1024 * 1024'), '(e)'],
     ['E4', mutate(A4, 'const MAX_PDF_BYTES = 10 * 1024 * 1024', 'const LIMITE = 10 * 1024 * 1024\nconst MAX_PDF_BYTES = LIMITE'), '(e)'],
     ['E5', mutate(A4, 'const MAX_PDF_BYTES = 10 * 1024 * 1024\n', ''), '(e)'],
+    // Amostra do @dev (mutante do verificador): sem o `return digitalDraft`, falha fechada.
+    ['E6 (dev)', mutate(A4, '    return digitalDraft\n', '    return { ...digitalDraft }\n'), '(d)'],
   ]
   for (const [label, altered, tag] of samples) {
     const problems = orderAndSizeProblems(EXTRACTOR, altered)

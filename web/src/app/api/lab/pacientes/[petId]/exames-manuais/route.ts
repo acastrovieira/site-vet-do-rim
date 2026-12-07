@@ -39,7 +39,7 @@ function validationError(message: string, status = 400) {
 export async function POST(request: Request, { params }: Params) {
   try {
     const { petId } = await params
-    if (!isUuid(petId)) return validationError('Paciente invalido')
+    if (!isUuid(petId)) return validationError('Paciente inválido')
 
     const supabase = await createClient()
     const authorization = await authorizeClinicalRoute(supabase, { mutation: true })
@@ -75,10 +75,10 @@ export async function POST(request: Request, { params }: Params) {
 
     if (petError) {
       console.error('[POST /api/lab/pacientes/:petId/exames-manuais] pet lookup failed', { code: petError.code })
-      return privateApiJson({ ok: false, error: 'Nao foi possivel verificar o paciente', code: 'LOOKUP_FAILED' }, { status: 503 })
+      return privateApiJson({ ok: false, error: 'Não foi possível verificar o paciente', code: 'LOOKUP_FAILED' }, { status: 503 })
     }
     if (!pet) {
-      return privateApiJson({ ok: false, error: 'Paciente nao encontrado', code: 'PET_NOT_FOUND' }, { status: 404 })
+      return privateApiJson({ ok: false, error: 'Paciente não encontrado', code: 'PET_NOT_FOUND' }, { status: 404 })
     }
 
     const { data: tutor, error: tutorError } = await supabase
@@ -93,7 +93,7 @@ export async function POST(request: Request, { params }: Params) {
     if (tutorError) {
       console.error('[POST /api/lab/pacientes/:petId/exames-manuais] tutor lookup failed', { code: tutorError.code })
       return privateApiJson(
-        { ok: false, error: 'Não foi possível consultar o cadastro do tutor. Nada foi salvo: tente salvar de novo.', code: 'LOOKUP_FAILED' },
+        { ok: false, error: 'Não foi possível consultar o cadastro do tutor. Nada foi salvo nesta tentativa: tente salvar de novo.', code: 'LOOKUP_FAILED' },
         { status: 503 },
       )
     }

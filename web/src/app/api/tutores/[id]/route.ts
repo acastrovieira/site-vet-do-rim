@@ -71,7 +71,7 @@ export async function PATCH(request: Request, { params }: Params) {
   try {
     const { id } = await params
     if (!isUuid(id)) {
-      return badRequest('ID de tutor invalido')
+      return badRequest('ID de tutor inválido')
     }
 
     const supabase = await createClient()
@@ -135,8 +135,8 @@ export async function PATCH(request: Request, { params }: Params) {
           : field === 'cpf'
             ? validateOptionalCpf(parsedValue)
             : parsedValue
-        if (field === 'email' && value && !EMAIL_RE.test(value)) return badRequest('Email invalido')
-        if (field === 'estado' && value && !UF_RE.test(value)) return badRequest('Estado invalido')
+        if (field === 'email' && value && !EMAIL_RE.test(value)) return badRequest('Email inválido')
+        if (field === 'estado' && value && !UF_RE.test(value)) return badRequest('Estado inválido')
         updates[field] = value
       }
     }

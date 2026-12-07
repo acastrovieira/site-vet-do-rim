@@ -56,7 +56,7 @@ export async function POST(request: Request) {
     const body = await readJsonObject(request)
     assertAllowedKeys(body, ['pet_id'])
     const petId = requiredText(body.pet_id, 'Paciente', 36)
-    if (!isUuid(petId)) return badRequest('Paciente invalido')
+    if (!isUuid(petId)) return badRequest('Paciente inválido')
 
     const { data, error } = await supabase.rpc('reserve_laudo_upload', { p_pet_id: petId })
     const reservation = data?.[0]

@@ -38,7 +38,7 @@ export async function PATCH(request: Request, { params }: Params) {
   try {
     const { id } = await params
     if (!isUuid(id)) {
-      return badRequest('ID de paciente invalido')
+      return badRequest('ID de paciente inválido')
     }
 
     const supabase = await createClient()
@@ -90,30 +90,30 @@ export async function PATCH(request: Request, { params }: Params) {
 
     if (body.tutor_id !== undefined) {
       const tutorId = requiredText(body.tutor_id, 'Tutor', 36)
-      if (!isUuid(tutorId)) return badRequest('Tutor invalido')
+      if (!isUuid(tutorId)) return badRequest('Tutor inválido')
       // A RPC confere que o novo tutor é da mesma clínica (senão 404).
       updates.tutor_id = tutorId
     }
 
     if (body.especie !== undefined) {
-      const especie = requiredText(body.especie, 'Especie', 32).toLowerCase()
-      if (!ESPECIES.has(especie)) return badRequest('Especie invalida')
+      const especie = requiredText(body.especie, 'Espécie', 32).toLowerCase()
+      if (!ESPECIES.has(especie)) return badRequest('Espécie inválida')
       updates.especie = especie
     }
 
-    if (body.raca !== undefined) updates.raca = optionalText(body.raca, 'Raca', 120)
+    if (body.raca !== undefined) updates.raca = optionalText(body.raca, 'Raça', 120)
     if (body.idade_anos !== undefined) updates.idade_anos = optionalNumber(body.idade_anos, 'Idade em anos', 0, 40, { integer: true })
     if (body.idade_meses !== undefined) updates.idade_meses = optionalNumber(body.idade_meses, 'Idade em meses', 0, 11, { integer: true })
     if (body.peso_atual !== undefined) updates.peso_atual = optionalNumber(body.peso_atual, 'Peso atual', PESO_PACIENTE.min, PESO_PACIENTE.max, { decimals: PESO_PACIENTE.casas })
     if (body.status_paciente !== undefined) {
       const status = requiredText(body.status_paciente, 'Status', 32).toLowerCase()
-      if (!STATUS.has(status)) return badRequest('Status invalido')
+      if (!STATUS.has(status)) return badRequest('Status inválido')
 
       if (status === 'obito') {
         return privateApiJson(
           {
             ok: false,
-            error: 'O registro de obito exige o fluxo transacional dedicado.',
+            error: 'O registro de óbito exige o fluxo transacional dedicado.',
             code: 'DEATH_WORKFLOW_UNAVAILABLE',
           },
           { status: 409 },

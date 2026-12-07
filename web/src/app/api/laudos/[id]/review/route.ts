@@ -46,7 +46,7 @@ function validationError(message: string, status = 400) {
 export async function POST(request: Request, { params }: Params) {
   try {
     const { id } = await params
-    if (!isUuid(id)) return validationError('Laudo invalido')
+    if (!isUuid(id)) return validationError('Laudo inválido')
 
     const supabase = await createClient()
     const authorization = await authorizeClinicalRoute(supabase, { mutation: true })
@@ -82,10 +82,10 @@ export async function POST(request: Request, { params }: Params) {
 
     if (laudoError) {
       console.error('[POST /api/laudos/:id/review] laudo lookup failed', { code: laudoError.code })
-      return privateApiJson({ ok: false, error: 'Nao foi possivel verificar o laudo', code: 'LOOKUP_FAILED' }, { status: 503 })
+      return privateApiJson({ ok: false, error: 'Não foi possível verificar o laudo', code: 'LOOKUP_FAILED' }, { status: 503 })
     }
     if (!laudo) {
-      return privateApiJson({ ok: false, error: 'Laudo nao encontrado', code: 'NOT_FOUND' }, { status: 404 })
+      return privateApiJson({ ok: false, error: 'Laudo não encontrado', code: 'NOT_FOUND' }, { status: 404 })
     }
     if (
       authorization.membershipRole !== 'clinic_admin'
@@ -105,7 +105,7 @@ export async function POST(request: Request, { params }: Params) {
     // `already_confirmed` (idempotência); se é legado sem revisão (D7), recusa.
     if (laudo.status !== 'aguardando_revisao' && laudo.status !== 'concluido') {
       return privateApiJson(
-        { ok: false, error: 'Este laudo nao esta aguardando revisao', code: 'STATE_CONFLICT' },
+        { ok: false, error: 'Este laudo não está aguardando revisão', code: 'STATE_CONFLICT' },
         { status: 409 },
       )
     }

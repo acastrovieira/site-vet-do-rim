@@ -35,7 +35,7 @@ export async function POST(request: NextRequest) {
   const marker = request.cookies.get(RECOVERY_COOKIE_NAME)?.value
   if (marker !== RECOVERY_COOKIE_VALUE) {
     return completionJson(
-      { ok: false, error: 'Recuperacao nao autorizada', code: 'RECOVERY_NOT_AUTHORIZED' },
+      { ok: false, error: 'Recuperação não autorizada', code: 'RECOVERY_NOT_AUTHORIZED' },
       403,
     )
   }
@@ -43,7 +43,7 @@ export async function POST(request: NextRequest) {
   const origin = request.headers.get('origin')
   if (origin && origin !== request.nextUrl.origin) {
     return completionJson(
-      { ok: false, error: 'Origem nao autorizada', code: 'ORIGIN_NOT_ALLOWED' },
+      { ok: false, error: 'Origem não autorizada', code: 'ORIGIN_NOT_ALLOWED' },
       403,
     )
   }
@@ -53,7 +53,7 @@ export async function POST(request: NextRequest) {
     const authorization = await authorizeServerRoles(supabase, ['admin', 'vet', 'tutor'])
     if (!authorization.ok) {
       return completionJson(
-        { ok: false, error: 'Nao foi possivel concluir a recuperacao', code: authorization.code },
+        { ok: false, error: 'Não foi possível concluir a recuperação', code: authorization.code },
         authorization.status,
       )
     }
@@ -61,7 +61,7 @@ export async function POST(request: NextRequest) {
     const redirectTo = roleHome(authorization.role)
     if (!isRecoveryDestination(redirectTo)) {
       return completionJson(
-        { ok: false, error: 'Destino de recuperacao invalido', code: 'INVALID_RECOVERY_DESTINATION' },
+        { ok: false, error: 'Destino de recuperação inválido', code: 'INVALID_RECOVERY_DESTINATION' },
         500,
       )
     }
@@ -69,7 +69,7 @@ export async function POST(request: NextRequest) {
     return completionJson({ ok: true, redirectTo }, 200)
   } catch {
     return completionJson(
-      { ok: false, error: 'Nao foi possivel concluir a recuperacao', code: 'RECOVERY_COMPLETION_UNAVAILABLE' },
+      { ok: false, error: 'Não foi possível concluir a recuperação', code: 'RECOVERY_COMPLETION_UNAVAILABLE' },
       503,
     )
   }

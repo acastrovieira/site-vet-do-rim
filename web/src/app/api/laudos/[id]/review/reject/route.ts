@@ -30,7 +30,7 @@ export async function POST(request: Request, { params }: Params) {
   try {
     const { id } = await params
     if (!isUuid(id)) {
-      return privateApiJson({ ok: false, error: 'Laudo invalido', code: 'VALIDATION' }, { status: 400 })
+      return privateApiJson({ ok: false, error: 'Laudo inválido', code: 'VALIDATION' }, { status: 400 })
     }
 
     const supabase = await createClient()
@@ -62,10 +62,10 @@ export async function POST(request: Request, { params }: Params) {
 
     if (laudoError) {
       console.error('[POST /api/laudos/:id/review/reject] laudo lookup failed', { code: laudoError.code })
-      return privateApiJson({ ok: false, error: 'Nao foi possivel verificar o laudo', code: 'LOOKUP_FAILED' }, { status: 503 })
+      return privateApiJson({ ok: false, error: 'Não foi possível verificar o laudo', code: 'LOOKUP_FAILED' }, { status: 503 })
     }
     if (!laudo) {
-      return privateApiJson({ ok: false, error: 'Laudo nao encontrado', code: 'NOT_FOUND' }, { status: 404 })
+      return privateApiJson({ ok: false, error: 'Laudo não encontrado', code: 'NOT_FOUND' }, { status: 404 })
     }
     if (
       authorization.membershipRole !== 'clinic_admin'

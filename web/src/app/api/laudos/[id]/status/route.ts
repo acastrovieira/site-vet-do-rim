@@ -22,7 +22,7 @@ export async function GET(_request: Request, { params }: Params) {
   try {
     const { id } = await params
     if (!isUuid(id)) {
-      return privateApiJson({ ok: false, error: 'Laudo invalido', code: 'VALIDATION' }, { status: 400 })
+      return privateApiJson({ ok: false, error: 'Laudo inválido', code: 'VALIDATION' }, { status: 400 })
     }
 
     const supabase = await createClient()
@@ -38,11 +38,11 @@ export async function GET(_request: Request, { params }: Params) {
 
     if (error) {
       console.error('[GET /api/laudos/:id/status] lookup failed', { code: error.code })
-      return privateApiJson({ ok: false, error: 'Nao foi possivel verificar o laudo', code: 'LOOKUP_FAILED' }, { status: 503 })
+      return privateApiJson({ ok: false, error: 'Não foi possível verificar o laudo', code: 'LOOKUP_FAILED' }, { status: 503 })
     }
     const laudo = toLaudoStatusSnapshot(data)
     if (!laudo) {
-      return privateApiJson({ ok: false, error: 'Laudo nao encontrado', code: 'NOT_FOUND' }, { status: 404 })
+      return privateApiJson({ ok: false, error: 'Laudo não encontrado', code: 'NOT_FOUND' }, { status: 404 })
     }
     return privateApiJson({ ok: true, laudo })
   } catch (error) {

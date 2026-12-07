@@ -33,7 +33,7 @@ function rateLimitedResponse(retryAfterSeconds: number) {
   return privateApiJson(
     {
       ok: false,
-      error: 'Muitas alteracoes de clinica em sequencia. Aguarde e tente novamente.',
+      error: 'Muitas alterações de clínica em sequência. Aguarde e tente novamente.',
       code: 'RATE_LIMITED',
     },
     { status: 429, headers: { 'Retry-After': String(retryAfterSeconds) } },
@@ -56,7 +56,7 @@ function handleMutationException(routeLabel: string, err: unknown) {
 
   console.error(`[${routeLabel}]`, safeErrorSummary(err))
   return privateApiJson(
-    { ok: false, error: 'Erro interno ao processar a clinica ativa', code: 'INTERNAL_ERROR' },
+    { ok: false, error: 'Erro interno ao processar a clínica ativa', code: 'INTERNAL_ERROR' },
     { status: 500 },
   )
 }

@@ -330,6 +330,8 @@ function extractProblems(source: string): string[] {
 
   // REL-FIX-031 AC2 (TEST-RF23-02, D2): nenhuma .catch( em extract().
   problems.push(...extractCatchProblems(source))
+  // REL-FIX-031 AC14 (TEST-RF31-02): setError(null) antes do try e setError(message) direto no else.
+  problems.push(...extractStateProblems(source))
 
   return problems
 }
@@ -567,6 +569,12 @@ const conditionText = (node: ts.Node) => {
   return ts.isBinaryExpression(node) ? flat(node.left) : flat(node)
 }
 
+/** DOC-RF31-01: o operador da condição achada, para a mensagem do (l). */
+const conditionOperator = (node: ts.Node) => {
+  if (ts.isConditionalExpression(node)) return '?:'
+  return ts.isBinaryExpression(node) ? node.operatorToken.getText() : node.getText().slice(0, 10)
+}
+
 function nearestAnd(node: ts.Node) {
   for (let current = node.parent; current; current = current.parent) {
     if (ts.isBinaryExpression(current) && current.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken) return current
@@ -597,6 +605,14 @@ function promiseGuardProblems(componentSource: string, pageSource: string): stri
           'o botão fica ativo e visível em idle e em erro; não use phase nem error nos atributos dele'))
       }
     }
+    // AC15 (S08): um só onClick, com uma só chamada a extract() (o "tente de novo" da mensagem de erro).
+    const clicks = button.openingElement.attributes.properties
+      .filter((attribute) => ts.isJsxAttribute(attribute) && attribute.name.getText() === 'onClick')
+    const retries = clicks.length === 1 ? callsTo([clicks[0], ...descendants(clicks[0])], 'extract') : []
+    if (clicks.length !== 1 || retries.length !== 1) {
+      problems.push(finding('k', COMPONENT, clicks[0] ?? button, `onClick do botão de extração não chama extract() uma vez: ${clicks[0] ? excerpt(clicks[0]) : 'sem onClick'}`,
+        'o botão é o "tente de novo": onClick={() => void extract()}, chamando extract() direto'))
+    }
     const conditions = conditionsUpToReturn(labels[0])
     const fix = `deixe o botão só sob ${BUTTON_CONDITION} && (`
     if (conditions === null || conditions.length !== 1) {
@@ -622,7 +638,18 @@ function promiseGuardProblems(componentSource: string, pageSource: string): stri
       const seen = conditions === null ? 'sem return' : conditions.map(conditionText).join(' e ').slice(0, 90)
       problems.push(finding('l', COMPONENT, shown[0], `${conditions?.length ?? 0} condições acima do alerta até o return, esperada 1: ${seen}`, fix))
     } else if (!guard || guard !== conditions[0] || flat(guard.left) !== 'error') {
-      problems.push(finding('l', COMPONENT, shown[0], `condição do alerta é ${conditionText(conditions[0]).slice(0, 90)}, esperada error`, fix))
+      problems.push(finding('l', COMPONENT, shown[0], `condição do alerta usa ${conditionOperator(conditions[0])} sobre ${conditionText(conditions[0]).slice(0, 80)}; esperada error && (`, fix))
+    }
+    // AC15 (S07): entre o <p>{error}</p> e a condição, um elemento com role="alert" (texto literal).
+    let announced = false
+    for (let current: ts.Node = shown[0].parent; current && !isConditional(current) && !ts.isReturnStatement(current); current = current.parent) {
+      if (ts.isJsxElement(current) && current.openingElement.attributes.properties.some((attribute) => ts.isJsxAttribute(attribute)
+        && attribute.name.getText() === 'role' && attribute.initializer !== undefined && ts.isStringLiteral(attribute.initializer)
+        && attribute.initializer.text === 'alert')) announced = true
+    }
+    if (!announced) {
+      problems.push(finding('l', COMPONENT, shown[0], 'alerta sem role="alert" entre o <p>{error}</p> e a condição',
+        'mantenha role="alert" no elemento do alerta, para o leitor de tela anunciar o erro'))
     }
   }
 
@@ -711,7 +738,42 @@ function orderAndSizeProblems(file: string, source: string): string[] {
 
 /** AC14 (TEST-RF31-02 e S16): (p) o aviso anterior é limpo antes do try; (q) o ramo do PDF sempre mostra a mensagem. */
 function extractStateProblems(source: string): string[] {
-  return source.length < 0 ? ['?'] : []
+  const sf = parse(COMPONENT, source)
+  const functions = functionsNamed(sf, 'extract')
+  if (functions.length !== 1 || !functions[0].body) {
+    return [finding('0', COMPONENT, null, `${functions.length} funções extract() com corpo, esperado 1`, 'mantenha uma só extract() ou ajuste este guardrail na mesma mudança')]
+  }
+  const body = functions[0].body
+  const problems: string[] = []
+
+  // (p) exatamente um `setError(null)` como instrução direta de extract(), antes do try.
+  const tryIndex = body.statements.findIndex(ts.isTryStatement)
+  const resetFix = 'limpe o aviso anterior com setError(null) no início de extract(), antes do try'
+  if (tryIndex < 0) {
+    problems.push(finding('p', COMPONENT, functions[0], 'extract() sem try no corpo', resetFix))
+  } else {
+    const resets = body.statements.slice(0, tryIndex)
+      .filter((statement) => ts.isExpressionStatement(statement) && flat(statement.expression) === 'setError(null)')
+    if (resets.length !== 1) {
+      problems.push(finding('p', COMPONENT, body.statements[tryIndex], `${resets.length} setError(null) antes do try de extract(), esperado 1`, resetFix))
+    }
+  }
+
+  // (q) um só `setError(message)`, instrução direta do else de `if (photoImage)` no catch.
+  const shows = callsTo(descendants(body), 'setError').filter((call) => call.arguments.length === 1 && flat(call.arguments[0]) === 'message')
+  const showFix = 'no ramo do PDF, setError(message) como instrução direta do else, sem if, ternário nem &&'
+  if (shows.length !== 1) {
+    problems.push(finding('q', COMPONENT, shows[1] ?? null, `${shows.length} setError(message) em extract(), esperado 1`, showFix))
+  } else {
+    const statement = shows[0].parent
+    const block = statement.parent
+    const branch = block?.parent
+    const direct = ts.isExpressionStatement(statement) && statement.expression === shows[0] && ts.isBlock(block)
+      && branch !== undefined && ts.isIfStatement(branch) && branch.elseStatement === block && flat(branch.expression) === 'photoImage'
+      && ts.isBlock(branch.parent) && ts.isCatchClause(branch.parent.parent)
+    if (!direct) problems.push(finding('q', COMPONENT, shows[0], `setError(message) fora do lugar: ${excerpt(statement)}`, showFix))
+  }
+  return problems
 }
 
 /** Altera uma cópia da fonte e falha se o trecho não existir (o teste nunca roda sobre fonte igual). */
@@ -899,8 +961,15 @@ function replaceNode(source: string, node: ts.Node | undefined, text: string, la
   return source.slice(0, node.getStart()) + text + source.slice(node.getEnd())
 }
 
-function sameAsStory(source: string, variant: string, from: string, to: string, label: string) {
-  if (source.includes(from)) assert.equal(variant, mutate(source, from, to), `${label}: variante difere do mutate() da story`)
+/**
+ * AC16 (TEST-RF31-01): só compara com o `mutate()` da story quando o nó trocado tem exatamente o
+ * texto original da story (refatoração legítima em volta dele não derruba o autoteste) e o trecho de
+ * contexto existe; mensagem curta, sem despejar o arquivo.
+ */
+function sameAsStory(source: string, variant: string, node: ts.Node | undefined, original: string, from: string, to: string, label: string) {
+  if (node?.getText() === original && source.includes(from)) {
+    assert.ok(variant === mutate(source, from, to), `${label}: variante difere do mutate() da story (${original})`)
+  }
   return variant
 }
 
@@ -910,8 +979,9 @@ function withPdfCall(source: string, tail: string, label: string) {
   const call = extract ? callsTo(descendants(extract), 'extractLocalDraftFromPdf')[0] : undefined
   let operand: ts.Node | undefined = call
   while (operand && !ts.isAwaitExpression(operand.parent) && !ts.isFunctionLike(operand.parent)) operand = operand.parent
+  assert.ok(operand && ts.isAwaitExpression(operand.parent), `${label}: a chamada do PDF não está sob await em extract(); ajuste este autoteste`)
   const variant = replaceNode(source, operand, `${call?.getText() ?? ''}${tail}`, label)
-  return sameAsStory(source, variant, ': await extractLocalDraftFromPdf(file, options)\n', `: await extractLocalDraftFromPdf(file, options)${tail}\n`, label)
+  return sameAsStory(source, variant, operand, 'extractLocalDraftFromPdf(file, options)', ': await extractLocalDraftFromPdf(file, options)\n', `: await extractLocalDraftFromPdf(file, options)${tail}\n`, label)
 }
 
 /** O inicializador de `aborted` no ramo da foto de `extract()`. */
@@ -920,7 +990,8 @@ function withAborted(source: string, text: string, label: string) {
   const declaration = extract ? descendants(extract).find((node): node is ts.VariableDeclaration =>
     ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.name.text === 'aborted') : undefined
   const variant = replaceNode(source, declaration?.initializer, text, label)
-  return sameAsStory(source, variant, "reason instanceof DOMException && reason.name === 'AbortError'", text, label)
+  const original = "reason instanceof DOMException && reason.name === 'AbortError'"
+  return sameAsStory(source, variant, declaration?.initializer, original, original, text, label)
 }
 
 /** O inicializador de `MAX_PDF_BYTES` no extrator. */
@@ -928,7 +999,7 @@ function withMaxPdfBytes(source: string, text: string, label: string) {
   const declaration = descendants(parse(EXTRACTOR, source)).find((node): node is ts.VariableDeclaration =>
     ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.name.text === 'MAX_PDF_BYTES')
   const variant = replaceNode(source, declaration?.initializer, text, label)
-  return sameAsStory(source, variant, 'const MAX_PDF_BYTES = 10 * 1024 * 1024', `const MAX_PDF_BYTES = ${text}`, label)
+  return sameAsStory(source, variant, declaration?.initializer, '10 * 1024 * 1024', 'const MAX_PDF_BYTES = 10 * 1024 * 1024', `const MAX_PDF_BYTES = ${text}`, label)
 }
 
 const A1 = `import { localSaveFailureMessage, localSaveResponseMessage, LocalSaveResponseError } from '@/lib/lab/local-extraction/local-review'
@@ -1203,6 +1274,9 @@ test('REL-FIX-031 AC14 (TEST-RF31-02): extract() limpa o aviso anterior antes do
     ['E1', A2, '(p)'],
     ['E2', mutate(A5, '      setError(message)\n', '      if (!cancelled) setError(message)\n'), '(q)'],
     ['E3', mutate(A5, 'async function extract() {', 'async function extrair() {'), '(0)'],
+    // Amostras do @dev (mutantes do verificador): segundo setError(message) e extract() sem try.
+    ['E4 (dev)', mutate(A5, '      setError(message)\n', '      setError(message)\n      setError(message)\n'), '(q)'],
+    ['E5 (dev)', 'async function extract() {\n  setError(null)\n  setDraft(await extractLocalDraftFromPdf(file, options))\n}\n', '(p)'],
   ]
   for (const [label, altered, tag] of samples) {
     const problems = extractStateProblems(altered)
@@ -1225,11 +1299,27 @@ test('REL-FIX-031 AC14 (TEST-RF31-02): extract() limpa o aviso anterior antes do
   }
 })
 
+/**
+ * O atributo `onClick` do botão de extração, achado pela AST: a refatoração equivalente OK4
+ * (`onClick={() => { void extract() }}`) aplicada ao fonte não derruba este autoteste por âncora.
+ */
+function withRetryClick(source: string, text: string, label: string) {
+  const label0 = descendants(parse(COMPONENT, source)).find((node) => ts.isJsxText(node) && node.text.includes('Extrair parâmetros gratuitamente'))
+  const button = label0?.parent
+  const click = button && ts.isJsxElement(button)
+    ? button.openingElement.attributes.properties.find((attribute) => ts.isJsxAttribute(attribute) && attribute.name.getText() === 'onClick')
+    : undefined
+  const variant = replaceNode(source, click, text, label)
+  return sameAsStory(source, variant, click, 'onClick={() => void extract()}', '          onClick={() => void extract()}\n', `          ${text}\n`, label)
+}
+
 test('REL-FIX-031 AC15 (TEST-RF31-03): o botão de extração chama extract() e o alerta tem role="alert"', () => {
   assert.deepEqual(promiseProblems(mutate(A3C, 'onClick={() => void extract()}', 'onClick={() => { void extract() }}'), A3P), [], 'OK4')
   const samples: Array<[string, string, string]> = [
     ['E19', mutate(A3C, 'onClick={() => void extract()}', 'onClick={() => void cancelar()}'), '(k)'],
     ['E20', mutate(A3C, '<div role="alert">', '<div>'), '(l)'],
+    // Amostra do @dev (mutante do verificador): role com outro valor não anuncia o erro.
+    ['E21 (dev)', mutate(A3C, '<div role="alert">', '<div role="status">'), '(l)'],
   ]
   for (const [label, altered, tag] of samples) {
     const problems = promiseProblems(altered, A3P)
@@ -1241,7 +1331,7 @@ test('REL-FIX-031 AC15 (TEST-RF31-03): o botão de extração chama extract() e 
   const component = read(COMPONENT)
   const page = read(LAUDOS_PAGE)
   const mutants: Array<[string, string, string]> = [
-    ['S08', mutate(component, '          onClick={() => void extract()}\n', '          onClick={cancelExtraction}\n'), '(k)'],
+    ['S08', withRetryClick(component, 'onClick={cancelExtraction}', 'S08'), '(k)'],
     ['S07', mutate(component, ' dark:text-amber-200" role="alert">', ' dark:text-amber-200">'), '(l)'],
   ]
   for (const [label, altered, tag] of mutants) {

@@ -1,6 +1,6 @@
 # REL-FIX-033 — `error` vazio do servidor no lançamento manual e na reserva do envio de laudo: o alerta não some nem aparece em branco (B-73)
 
-**Status:** Ready
+**Status:** Ready for Review
 **Tipo:** correção de borda em tela (SDC), código de aplicação pequeno · **Data:** 2026-12-07
 **Origem:** item **B-73** de `docs/plano-conclusao-2026-12.md:131`, que nasceu da **D10** da `REL-FIX-027` (`docs/stories/REL-FIX-027.revisao-da-leitura-por-ia-texto-fixo-para-queda-de-conexao-e-guardrail-dos-componentes.md`, decisão "D10 — `error` vazio nos outros envios do lab: não entra; vira a linha B-73").
 **Executor:** @dev · **Gate:** @qa · **Estimativa:** **0,15 d** (a do plano; ver D8). Sem banco, sem migration, sem rota, sem E2E novo, sem texto novo para quem atende.
@@ -194,13 +194,13 @@ Todos os literais são escritos **à mão** nos testes, nunca importados do cód
 
 ## Tarefas
 
-- [ ] 1. Confirmar de novo os números de linha e que `main` não mudou os arquivos tocados.
-- [ ] 2. **Vermelho primeiro:** `web/tests/unit/server-error-text.test.ts` (ACs 1, 2, 3, 4, 5, 6, 7, 10, 12), com os comentários dos limites L-B73-1 (invisíveis e controles voltam como vieram) e L-B73-2 (prova por fonte) no topo do arquivo. Rodar contra a base com um **stub próprio** (`usableServerErrorText` devolve o valor se for string; `withUsableServerError` devolve o resultado) e registrar o que falha (esperado: `''` e espaços; os casos de não string e o ramo ambíguo passam antes).
-- [ ] 3. Criar `web/src/lib/lab/server-error-text.ts` (puro, comentário curto com a origem: REL-FIX-033, B-73, regra da D4 da REL-FIX-023).
-- [ ] 4. `ManualExamForm.tsx:187` e `LaudoUploader.tsx:388` (import + uma linha cada). Nenhuma outra edição.
-- [ ] 5. Verde; rodar os mutantes M1 a M15 e M19 a M25 um por vez, restaurando (M23 e M24 mexem por um instante em `local-review.ts` ou `ai-review-failure.ts` e voltam com diff vazio); declarar M16 a M18 como equivalentes; registrar no Dev Agent Record.
-- [ ] 6. Gate local da raiz: `npm run lint`, `npm run typecheck`, `npm test` (conferir "Piso de cobertura: OK."), `npm run check:migrations`; `git diff --stat` sem `web/src/app/api`, `client-mutation.ts`, `manual-entry-input.ts`, `supabase`, nem teste existente (ACs 8 e 9).
-- [ ] 7. File List e Change Log.
+- [x] 1. Confirmar de novo os números de linha e que `main` não mudou os arquivos tocados.
+- [x] 2. **Vermelho primeiro:** `web/tests/unit/server-error-text.test.ts` (ACs 1, 2, 3, 4, 5, 6, 7, 10, 12), com os comentários dos limites L-B73-1 (invisíveis e controles voltam como vieram) e L-B73-2 (prova por fonte) no topo do arquivo. Rodar contra a base com um **stub próprio** (`usableServerErrorText` devolve o valor se for string; `withUsableServerError` devolve o resultado) e registrar o que falha (esperado: `''` e espaços; os casos de não string e o ramo ambíguo passam antes).
+- [x] 3. Criar `web/src/lib/lab/server-error-text.ts` (puro, comentário curto com a origem: REL-FIX-033, B-73, regra da D4 da REL-FIX-023).
+- [x] 4. `ManualExamForm.tsx:187` e `LaudoUploader.tsx:388` (import + uma linha cada). Nenhuma outra edição.
+- [x] 5. Verde; rodar os mutantes M1 a M15 e M19 a M25 um por vez, restaurando (M23 e M24 mexem por um instante em `local-review.ts` ou `ai-review-failure.ts` e voltam com diff vazio); declarar M16 a M18 como equivalentes; registrar no Dev Agent Record.
+- [x] 6. Gate local da raiz: `npm run lint`, `npm run typecheck`, `npm test` (conferir "Piso de cobertura: OK."), `npm run check:migrations`; `git diff --stat` sem `web/src/app/api`, `client-mutation.ts`, `manual-entry-input.ts`, `supabase`, nem teste existente (ACs 8 e 9).
+- [x] 7. File List e Change Log.
 
 ## Riscos
 
@@ -339,12 +339,135 @@ Versão do `@po` (substitui a do `@sm`). O orquestrador preenche os campos entre
 
 **Gate que recebe o bloco de fechamento:** `docs/qa/gates/REL-FIX-027-revisao-da-leitura-por-ia-texto-fixo-para-queda-de-conexao-e-guardrail-dos-componentes.yml` (a D10 que originou a B-73 é dele; o `closure_proposals.b_73` dele fica **substituído** pela linha acima). O `@qa` escreve, no gate da `REL-FIX-033`, `closure_proposals.closure_rel_fix_033`, e o orquestrador (`@devops`), depois do merge, cola o bloco `closure_rel_fix_033` (`data`, `aplicado_por`, `itens: 'D10 da REL-FIX-027 (B-73)'`, `how`, `status`, `residual`) no **fim** do gate da `REL-FIX-027` (depois de `post_merge`), no mesmo formato do `closure_rel_fix_027` que a `REL-FIX-027` colou no fim do gate da `REL-FIX-023`; `residual`: "B-84", "L-B73-1 e L-B73-2 (limites declarados)" e "prova em navegador com o dono".
 
+## Dev Agent Record
+
+**Agente:** `@dev` (Dex), modo YOLO, 2026-12-07, worktree em `local/b73` (base `3293969`, que é `e7370a4` mais os dois commits da story). Evidências e scripts fora da árvore, em `/tmp/claude-0/s/414586641564/scratchpad/dev-b73/`.
+
+### Commits
+
+| Hash | Mensagem |
+|---|---|
+| `82f86d3` | `test(lab): error vazio do servidor usa o texto reserva [B-73]` (vermelho) |
+| `87f53b2` | `fix(lab): error vazio do servidor usa o texto reserva no lançamento manual e na reserva do laudo [B-73]` (verde) |
+| (este) | `docs(story): REL-FIX-033 implementada, aguardando gate do @qa [B-73]` |
+
+Nenhum mutante sobrevivente exigiu reforço: não houve commit de reforço.
+
+### Tarefa 1 (linhas)
+
+Antes da edição, conferido em `3293969`: `ManualExamForm.tsx:187` (`submitter.submit(`), `:199` (`result.error ?? ...`), `:255` (alerta); `LaudoUploader.tsx:388` (`typeof`), `:44` (`GENERIC_UPLOAD_ERROR`). `main` não mudou esses arquivos desde `e7370a4`. Depois do `import` novo, cada linha desce uma: `ManualExamForm.tsx:188` (`withUsableServerError(await submitter.submit(`) e `:200` (expressão da reserva, idêntica); `LaudoUploader.tsx:389`.
+
+### Contagens antes e depois
+
+| Medida | Antes (`3293969`) | Depois (`87f53b2`) |
+|---|---|---|
+| `npm test` da raiz | 1665/1665, "Piso de cobertura: OK." | **1680/1680**, "**Piso de cobertura: OK.**" (+15, todos de `server-error-text.test.ts`) |
+| Cobertura `src/lib/**` (linhas / branches / funções; piso 93/92/92) | 94,62% / 94,07% / 94,62%, 86/92 carregados | 94,63% / 94,11% / 94,64%, 87/93 carregados; `server-error-text.ts` 100/100/100 |
+| Cobertura `src/app/api/**` (piso 91/84/94) | 93,92% / 91,65% / 95,12% | igual |
+| 13 arquivos de teste ligados ao assunto (os 7 do `@sm`, mais `sql-e-migrations`, `laudo-reservation-contracts`, `suporte-whatsapp-com-acento`, `local-review-save-message`, `ai-review-failure`, `manual-entry-input`) | 227/227 | 227/227 sem edição, mais 15/15 do teste novo (242/242) |
+
+### Vermelho e verde
+
+- **Vermelho na árvore** (`82f86d3`, sem o módulo): o arquivo novo falha inteiro no `import` (`ERR_MODULE_NOT_FOUND` de `src/lib/lab/server-error-text.ts`).
+- **Vermelho com stub próprio** (cópia `git archive`, stub com o comportamento de hoje: `usableServerErrorText` devolve o valor se for string, `withUsableServerError` devolve o resultado): **7 passam, 8 falham**. Falham AC1 (vazias: `''` devolvido), AC2 campo a campo (`''`), AC3 com 409 e com 404 (mensagem `''` no lugar da reserva), AC5 (`''`), AC6 nos dois componentes (contagem 0), AC10 (`''` contra a reserva da REL-FIX-023). Passam AC1 dos textos com conteúdo, AC2 com texto e com objeto congelado, AC4 (ramo ambíguo), AC7 e AC12.
+- **Caracterização** (script `caracterizacao.mts`, cópia da base): ausente, `null`, `123`, `0`, `false`, `{}` e `['x','y']` já davam a reserva nos dois envios; `''` dava `''` e `'   '` dava `'   '` nos dois.
+- **Verde** (`87f53b2`): 15/15 no teste novo; 242/242 nos ligados.
+
+### Mutantes
+
+Rodados um por vez numa cópia `git archive HEAD` de `87f53b2` (com `web/node_modules` por link), restaurando o arquivo depois de cada um; a cópia terminou idêntica a `HEAD` (`diff -r`). Comando de cada rodada: o teste novo mais os 13 ligados. Script `mutantes.py`, saída `mutantes.out`.
+
+| # | Resultado | Morto por |
+|---|---|---|
+| M1 | morto | AC1, AC2, AC3 (409 e 404), AC5, AC10 |
+| M2 | morto | AC1, AC5, AC10 |
+| M3 | morto | AC1, AC5, AC10 |
+| M4 (U+200B e U+2060 no `trim`) | morto | AC1, AC3, AC5, AC10 |
+| M5 | morto | AC1, AC3, AC5, AC10 |
+| M6 | morto | AC2, AC3 |
+| M7 | morto | AC2, AC3 |
+| M8 | morto | AC2, AC4 |
+| M9 | morto | AC2 (campo a campo e objeto congelado) |
+| M10 | morto | AC6 |
+| M11 | morto | AC6 |
+| M12a (`GENERIC_AI_ERROR`) e M12b (reserva do manual) | mortos | AC6 |
+| M13 | morto | AC2, AC3 |
+| M14a (`GENERIC_UPLOAD_ERROR` com uma letra trocada) | morto | AC6 (ver desvio 3) |
+| M14b (reserva do manual com uma letra trocada) | morto | AC6, guardrail REL-FIX-027 AC12, LAB-FIX-006 AC3 |
+| M15 | morto | AC6 (`result.error` passa a 2), AC7 (`console.` no componente) |
+| M16 (`??` por `\|\|` em `:389`) | **equivalente em comportamento, confirmado**; morre por texto no AC6 | a função nunca devolve `''` (AC1, e o mutante próprio P4 morre); a troca só muda o trecho que o AC6 conta |
+| M17a (`trimStart`) e M17b (`trimEnd`) | **vivos, equivalentes** | varredura de todos os pontos de código: 0 divergências (`equivalentes.mjs`) |
+| M18 (`!/^\s*$/.test`) | **vivo, equivalente** | mesma varredura: 0 divergências |
+| M19 | morto | AC1, AC2, AC3, AC5, AC10 |
+| M20 | morto | AC2, AC3 |
+| M21 | morto | AC6 (`reserveBody?.error` passa a 3) |
+| M22 | morto | AC6 (`withUsableServerError(await submitter.submit(` passa a 0), LAB-FIX-006 AC3 |
+| M23a (`local-review.ts` apara) | morto | AC10, REL-FIX-023 AC7 |
+| M23b (`aiReviewResponseMessage` apara) | morto | AC10, REL-FIX-027 AC3 |
+| M24a (`local-review.ts` trata U+200B como vazio) | morto | AC10 (só ele) |
+| M24b (`ai-review-failure.ts` trata U+200B como vazio) | morto | AC10, REL-FIX-027 AC4 |
+| M25a (manual: trecho só em comentário, código de hoje) | morto | AC6 (`submitter.submit(` passa a 2) |
+| M25b (laudo: trecho em comentário e o `typeof` de hoje) | morto | AC6 |
+| M25c (laudo: trecho em comentário e `reserveBody?.error ?? GENERIC_UPLOAD_ERROR`) | morto | AC6 |
+
+Mutantes próprios do `@dev`:
+
+| # | Mutação | Resultado |
+|---|---|---|
+| P1 | `withUsableServerError` devolve uma cópia (`{ ...result }`) sem tratar `error` | morto (AC2, AC3) |
+| P2 | o objeto devolvido perde `id` | morto (AC2 campo a campo) |
+| P3 | condição de `withUsableServerError` invertida | morto (AC2, AC3) |
+| P4 | `usableServerErrorText` devolve `''` em vez de `undefined` | morto (AC1, AC2, AC3, AC5, AC10) |
+| P5 | sem o atalho `result.error === undefined` (o sucesso ganha a chave `error: undefined`) | morto (AC2, `ok: true` com valor igual) |
+| P6 | o objeto devolvido perde `status` | morto (AC2, AC4) |
+| P7 | manual troca `??` por `\|\|` na expressão da reserva | morto (AC6, guardrail REL-FIX-027 AC12, LAB-FIX-006 AC3) |
+
+Total: 33 rodadas da lista da story (M1 a M25 com variantes) e 7 próprias. Vivos só M17a, M17b e M18, os três declarados equivalentes na story e confirmados por varredura. Nenhum vivo não equivalente.
+
+### Gate local (da raiz do worktree, em `87f53b2`)
+
+- `npm run lint`: sem erro e sem aviso.
+- `npm run typecheck`: sem erro.
+- `npm test`: 1680/1680, 0 falha, 0 pulado; "**Piso de cobertura: OK.**"; cobertura acima.
+- `npm run check:migrations`: "Migration integrity PASS: 45 active file(s)".
+- AC8 e AC9: `git diff --stat 3293969 HEAD -- web/src/app/api web/src/lib/client-mutation.ts web/src/lib/lab/manual-entry-input.ts web/src/lib/lab/local-extraction/local-review.ts web/src/lib/lab/ai-review-failure.ts supabase web/tests/unit/guardrails .github` vazio; nenhum teste existente com diff.
+- AC7: nenhuma linha `console.` acrescentada em `web/src` (as duas linhas do diff que citam `console.` são asserções do teste novo).
+- AC12: a busca do AC12 com `LC_ALL=C.UTF-8` sobre o módulo, o teste, os dois componentes e esta story: 0 linhas.
+
+### Desvios em relação à story
+
+1. **Variantes de mutantes:** M12, M14, M17, M23, M24 e M25 foram rodados em duas ou três variantes (a, b, c) para cobrir cada arquivo ou cada forma descrita.
+2. **M16:** a story o declara equivalente. Em comportamento ele é equivalente (confirmado), mas o teste o mata por texto, porque o AC6 conta o trecho exato `usableServerErrorText(reserveBody?.error) ?? GENERIC_UPLOAD_ERROR`. Não é reforço novo: é efeito do AC6 como a story o escreveu.
+3. **M14a** morre só pelo AC6 (contagem do literal no fonte), não pelo AC3 nem pelo AC5, porque esses dois usam a reserva escrita à mão no teste e não a constante do componente (o componente não é renderizado; L-B73-2).
+4. **Asserções a mais, dentro dos ACs:** AC6 também conta a declaração `const GENERIC_UPLOAD_ERROR = '...'` (exatamente uma); AC7 também conta `console.` nos dois componentes (0 no manual, 2 no `LaudoUploader`, os dois anteriores a esta story); AC4 também passa pelo fluxo real de `requestJsonMutation` para `NETWORK` e `INVALID_RESPONSE` e confere que a mensagem com e sem `withUsableServerError` é a mesma; AC10 confere que são 41 entradas.
+5. **AC12 no teste** cobre módulo, teste, os dois componentes e esta story; o arquivo de gate do `@qa` ainda não existe e fica para a busca do próprio `@qa`.
+6. **Escapes:** a ferramenta de escrita converteu parte dos escapes em caracteres literais no primeiro rascunho do teste; o arquivo foi normalizado por script (`escapar.py`, só caracteres invisíveis e de controle viram escape) antes do commit, e a busca do AC12 dá 0.
+
+### Não conferido
+
+- Navegador: nada foi visto na tela (alerta que some, caixa em branco, reserva depois da correção). Prova por função pura, pelo fluxo real de `requestJsonMutation` e por fonte (L-B73-2).
+- CI do PR, CodeRabbit, pgTAP e E2E: não rodados.
+- Produção: não consultada (se alguma resposta real traz `error` vazio).
+- Outras branches abertas que toquem `ManualExamForm.tsx` ou `LaudoUploader.tsx`: não comparadas.
+- `npm run check:predeploy`: não rodado (só os quatro comandos do gate acima).
+
+### File List
+
+| Arquivo | Mudança |
+|---|---|
+| `web/src/lib/lab/server-error-text.ts` | **novo**: `usableServerErrorText` e `withUsableServerError` (puro, só `import type`) |
+| `web/tests/unit/server-error-text.test.ts` | **novo**: 15 testes (ACs 1 a 7, 10 e 12; limites L-B73-1 e L-B73-2 no topo) |
+| `web/src/components/lab/ManualExamForm.tsx` | `import` e `withUsableServerError(` em `:188` (a expressão de `:200` não muda) |
+| `web/src/components/lab/LaudoUploader.tsx` | `import` e `:389` |
+| `docs/stories/REL-FIX-033.error-vazio-do-servidor-no-lancamento-manual-e-na-reserva-do-envio-de-laudo.md` | status, tarefas, Dev Agent Record, Change Log |
+
 ## Change Log
 
 | Data | Versão | Mudança |
 |---|---|---|
 | 2026-12-07 | 0.1 | Rascunho do `@sm` (River) sobre `main` em `e7370a4`: problema conferido por leitura e por chamada das funções reais; desenho (A) medido num rascunho em cópia (166/166 nos 7 testes ligados, sem editar nenhum); alternativas B, C e D descartadas com motivo; divergência da linha B-73 registrada (guardrail `:1093` e "não string" já correto); decisões D1 a D9 para o `@po`. Status: Draft |
 | 2026-12-07 | 0.2 | Validação do `@po` (Pax): GO 9/10, Status Ready. D1 a D9 decididas. Medido em cópia: `npm test` inteiro 1665/1665 com o rascunho do desenho (A), piso OK, `tsc` e `eslint` limpos; tabela de casos medida com 54 entradas (espaços Unicode e U+2028/U+2029 entram na reserva; invisíveis e controles ficam como limite L-B73-1). AC1, AC2, AC3, AC5, AC6 (contagens que matam M21 e M22), AC10 (por valor) e AC12 (com `LC_ALL=C.UTF-8`) reescritos; mutantes M17 a M25; tarefas 2 e 5; risco 4. Texto do óbito corrigido e linha B-84 pronta; texto da B-73 para o plano |
+| 2026-12-07 | 0.3 | Implementação do `@dev` (Dex): vermelho em `82f86d3` (com stub: 7 passam, 8 falham; `''` e espaços), verde em `87f53b2` (módulo `server-error-text.ts`, `import` e uma linha em cada componente). `npm test` 1665 → 1680, piso OK; `lint`, `typecheck` e `check:migrations` verdes. Mutantes: M1 a M25 com variantes e 7 próprios, todos mortos menos M17a, M17b e M18 (equivalentes, confirmados por varredura); M16 equivalente em comportamento e morto por texto no AC6. Status Ready for Review |
 
 ## QA Results
 

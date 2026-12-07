@@ -494,3 +494,37 @@ closure_rel_fix_027:
     Na B-67: TEST-RF23-01 para localSaveResponseMessage e LocalSaveResponseError; a forma estrita opcional do
     TEST-RF23-02; TEST-RF23-03 a 05 sem mudança. TEST-RF27-01 a 04 fechados ou declarados na iteração 2 da REL-FIX-027 (sem linha nova no plano); pendências low novas da iteração 2 (TEST-RF27-05 e 06) na B-76. COND-RF23-02 e
     COND-RF27-02 seguem com o dono (prova em navegador).
+
+closure_rel_fix_031:
+  data: '2026-12-07'
+  aplicado_por: 'orquestrador (@devops), depois do merge do PR #96 (76cab24), com o texto de closure_proposals do gate da REL-FIX-031 (escrito pelo @qa)'
+  itens: 'TEST-RF23-01 (resto), TEST-RF23-02 (forma estrita, reduzida pela D2 da REL-FIX-031), TEST-RF23-03, TEST-RF23-04, TEST-RF23-05; vivas Q12, Q13, Q20, Q21, Q22 e Q28 de mutations.qa_proprias.vivas; residual de closure_rel_fix_027'
+  how: >-
+    Só teste, web/src sem diff, em duas iterações.
+    web/tests/unit/guardrails/leitura-local-erros.test.ts:
+    - TEST-RF23-01: os três nomes do salvamento (localSaveFailureMessage, LocalSaveResponseError,
+      localSaveResponseMessage) com uma só ligação no componente, inclusive parâmetro, importada sem alias de
+      local-review.
+    - TEST-RF23-02: nenhuma .catch( em extract().
+    - TEST-RF23-03: botão de extração sem phase nem error nos atributos e com onClick chamando extract(); alerta
+      sob error && ( com role="alert"; cada um sob uma só condição até o return; LaudoUploader e ManualExamForm
+      fora de condição em laudos/page.tsx.
+    - TEST-RF23-04: o throw de PDF_SCANNED_TOO_MANY_PAGES entre return digitalDraft e openLocalOcrSession(, e
+      MAX_PDF_BYTES calculado igual a 10 MB.
+    - Iteração 2: extract() limpa o aviso anterior antes do try, e o ramo do PDF sempre mostra a mensagem.
+    web/tests/unit/local-review-save-message.test.ts:
+    - TEST-RF23-05: error visível sem letra ('409', '!!!', '+++', travessão) volta igual.
+    Q12, Q13, Q20, Q21, Q22, Q28 e as sobras do TEST-RF23-01 caem no teste sobre o fonte real ou no teste de
+    valor, refeito pelo @qa nas duas iterações.
+    Gate:
+    docs/qa/gates/REL-FIX-031-guardrails-da-revisao-local-reforcos-do-gate-da-rel-fix-023-so-testes.yml
+    (CONCERNS nas duas iterações, não bloqueante).
+  status: 'TEST-RF23-01 a 05 fechados; as vivas Q12, Q13, Q20, Q21, Q22 e Q28 fechadas; Q24 (auxiliar fora da função) fica com a 027 e como limite declarado.'
+  residual: >-
+    R12 (regra de cancelamento da foto, LAB-ING-002): residual declarado, sem linha no plano.
+    S01 (troca de ordem equivalente no ramo do PDF): o autoteste REL-FIX-023 AC6 "reescritas do ramo do PDF…"
+    o reprova só pela âncora PDF_BRANCH. É limite pré-existente, declarado em DOC-RF31-02 do gate da
+    REL-FIX-031.
+    Aviso apagado no finally ou escondido no alerta (TEST-RF31-05, medium) e as bordas das checagens novas
+    (TEST-RF31-06, low): na B-86 do plano (decisão do @po).
+    Não fecha COND-RF23-02 (prova em navegador, com o dono, junto da A-09) nem INFO-RF23-02 e INFO-RF23-03.

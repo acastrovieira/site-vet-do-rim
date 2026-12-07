@@ -318,3 +318,20 @@ Os sete obrigatórios (D4) e quatro opcionais morreram; nenhum reforço foi nece
 | 2026-12-07 | 0.1 | Rascunho: levantamento do texto e do link (`LaudoUploader.tsx:40-42`, uso em `:887`), comparação com o botão flutuante, varredura de textos sem acento em `web/src` (um achado de plano, proposta B-77), testes existentes (nenhum prende o texto), alternativas de teste (recomendada: guardrail por AST), 9 ACs, 14 mutantes, tarefas em ordem TDD e decisões D1 a D6 para o `@po` | `@sm` (River) |
 | 2026-12-07 | 0.2 | Validação do `@po`: GO 9/10, status Draft para Ready. Decisões D1 (guardrail por AST), D2 (só acento; pergunta ao dono sem bloquear), D3 (não ampliar o guardrail de mensagens), D4 (sete mutantes obrigatórios), D5 (sem linha B-77; pendência registrada, destino dos textos lido), D6 (número fora; AC3 compara só com `WhatsAppFloat.tsx`). Escapes `\u00e1`/`\u00e3` corrigidos no texto, "1 remoção" no AC5 e T4 | `@po` (Pax) |
 | 2026-12-07 | 0.3 | Implementação do `@dev`: guardrail `suporte-whatsapp-com-acento.test.ts` (vermelho na base: AC1 e AC4), linha `:41` acentuada (verde), 7 mutantes obrigatórios e 4 opcionais mortos, gate local verde (1623/1623, piso de cobertura OK, migrations PASS). Status Ready for Review | `@dev` (Dex) |
+
+## QA Results
+
+**Gate do `@qa` (Quinn), 2026-12-07: PASS.** Arquivo: `docs/qa/gates/LAB-FIX-015-texto-do-whatsapp-do-suporte-do-envio-de-laudo-com-acento.yml`. Base `4bee403`, cabeça revisada `9b452a4`, worktree `wt-b64`, branch `local/b64`. Tudo refeito em cópia `git archive HEAD` fora do repositório, com scripts próprios; o worktree nunca recebeu mutação.
+
+- **Escopo:** `git diff 4bee403..HEAD` só com a story, `LaudoUploader.tsx` e o guardrail novo; em `web/src`, um hunk `@@ -41 +41 @@`, 1 remoção e 1 inserção, mesma largura, só duas posições diferentes: `a` por U+00E1 e `a` por U+00E3, compostos, linha em NFC. Nenhum teste existente editado; `guardrails-sem-import` 3/3.
+- **Link, por execução (AST próprio do `@qa`):** texto decodificado igual, por igualdade, a "Olá! Tive uma falha ao processar um laudo no Lab Evolution e preciso de suporte. Não enviarei dados do paciente por aqui."; `https:`, `wa.me`, número igual ao da base e ao de `WhatsAppFloat.tsx`; único parâmetro `text`; `%C3%A1` e `%C3%A3` presentes, `a%CC%81` e `a%CC%83` ausentes.
+- **PII:** o número lido do código não aparece no teste, nesta story, nos commits, nas saídas nem no gate; provocando a falha do AC3 em cópia, a mensagem não imprime o número (asserções booleanas).
+- **Vermelho/verde:** com o componente de `07fd286`, AC1 e AC4 falham (3 de 5 casos passam); na cabeça, 5 de 5.
+- **Mutantes:** 26 em cópia. Os 7 obrigatórios (M1, M2, M3, M5, M8, M9, M10) morrem. Dos 19 próprios, 13 morrem (combinante nas duas palavras e só no "Não", "olá" minúsculo, espaço duplo, ponto trocado por exclamação, `encodeURI`, segunda constante sombreando, `href` com outro valor, teste lendo outro arquivo ou arquivo inexistente, U+00A0, U+200B, cauda não vazia); vivos: número trocado nos dois arquivos (limite declarado no AC3 e na D6), 2 controles equivalentes e 3 por lacuna (`let` reatribuída, sombra por desestruturação no corpo e por parâmetro do componente): **TEST-LF15-01 (low)**, proposta de linha B-77.
+- **Caracteres:** componente, teste e story sem caractere invisível, de controle ou combinante literal; NFC, sem BOM nem CR.
+- **Gate local (raiz do worktree):** `npm run lint` 0 sem aviso; `npm run typecheck` 0; `npm test` 1623/1623, `src/lib/**` 94,35% linhas e `src/app/api/**` 93,92% linhas, "Piso de cobertura: OK."; `npm run check:migrations` PASS (45 arquivos).
+- **Condições:** COND-LF15-01 (CI do PR verde na cabeça mesclada, bloqueante); COND-LF15-02 (conferência em navegador e no WhatsApp com o dono, não bloqueante).
+- **Não executado:** nada visto em navegador nem no WhatsApp; CI do PR; `npm test` na base; `check:predeploy`; CodeRabbit (WSL indisponível).
+- **Pergunta ao dono que segue aberta:** só acento (padrão vigente) ou revisar a redação.
+
+[AUTO-DECISION] Status mantido em Ready for Review (o `@qa` só edita esta seção; o Done é do orquestrador depois do merge).

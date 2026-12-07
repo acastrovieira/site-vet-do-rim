@@ -1,6 +1,6 @@
 # REL-FIX-034 — Controle de peso: excluir um registro avisa quando o navegador recusa gravar (B-75)
 
-**Status:** Ready (2026-12-07; iteração 2 decidida pelo `@po` sobre o gate CONCERNS do `@qa`, só teste e story; era Ready for Review)
+**Status:** Ready for Review (2026-12-07; iteração 2 implementada pelo `@dev`, só teste e story, aguardando gate do `@qa`; era Ready)
 **Tipo:** correção de comportamento pequena na ferramenta pública `/ferramentas/controle-de-peso` (SDC); muda código de aplicação (um acréscimo em `web/src/lib/peso-controller.ts` e o `handleDeletar` do componente) · **Data:** 2026-12-07
 **Origem:** item **B-75** de `docs/plano-conclusao-2026-12.md:133`, achado do `@po` na validação da `REL-FIX-027` (`docs/stories/REL-FIX-027.revisao-da-leitura-por-ia-texto-fixo-para-queda-de-conexao-e-guardrail-dos-componentes.md`, linhas "B-75 (nova, achado do `@po`)" e "Linha nova B-75"; gate `docs/qa/gates/REL-FIX-027-revisao-da-leitura-por-ia-texto-fixo-para-queda-de-conexao-e-guardrail-dos-componentes.yml`).
 **Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** o plano diz 0,1 d; **0,15 d mais 0,05 d da iteração 2** (D5 do `@po`, que confirma a proposta do `@sm`: a função nova em `src/lib` e o teste estrutural do componente somam um arquivo de teste a mais do que o plano previa).
@@ -146,9 +146,9 @@ Recomendação: **fica aberta** (o `return` acontece antes de `setConfirmDeletar
 5. [x] Trocar `deletarPeso` por `deletarPesoComAviso` no import e em `handleDeletar` (`ControlePesoTool.tsx:7`, `:266-270`); nada mais no componente.
 6. [x] Rodar `erros-nos-componentes.test.ts` (AC6), `lint`, `typecheck`, `npm test` e conferir "Piso de cobertura: OK." e `git diff` restrito (AC7).
 7. [x] Marcar os checkboxes e preencher a File List real. O `@qa` mata M1 a M18 em cópia fora da árvore e fecha o gate.
-8. [ ] Iteração 2 (`@dev`): acrescentar a `web/tests/unit/controle-peso-exclusao-componente.test.ts` os testes do AC12 e do AC13, sem alterar nem remover os testes que já existem nesse arquivo; nada em `web/src`.
-9. [ ] Iteração 2: aplicar Q09, Q10, Q17, Q19, Q19b, Q21, Q22, Q23, Q25 e Q26 um por vez numa cópia fora da árvore e registrar o vermelho de cada um e o verde do original (AC14).
-10. [ ] Iteração 2: rodar `lint`, `typecheck`, `npm test` (com "Piso de cobertura: OK.") e conferir `git diff` vazio em `web/src` e em `erros-nos-componentes.test.ts`; atualizar Dev Agent Record, File List e Change Log; Status para Ready for Review.
+8. [x] Iteração 2 (`@dev`): acrescentar a `web/tests/unit/controle-peso-exclusao-componente.test.ts` os testes do AC12 e do AC13, sem alterar nem remover os testes que já existem nesse arquivo; nada em `web/src`.
+9. [x] Iteração 2: aplicar Q09, Q10, Q17, Q19, Q19b, Q21, Q22, Q23, Q25 e Q26 um por vez numa cópia fora da árvore e registrar o vermelho de cada um e o verde do original (AC14).
+10. [x] Iteração 2: rodar `lint`, `typecheck`, `npm test` (com "Piso de cobertura: OK.") e conferir `git diff` vazio em `web/src` e em `erros-nos-componentes.test.ts`; atualizar Dev Agent Record, File List e Change Log; Status para Ready for Review.
 11. [ ] Iteração 2 (`@qa`): refazer os mutantes da tabela marcados "(iteração 2)" e atualizar o gate.
 
 ## Riscos
@@ -351,6 +351,94 @@ Total: M1 a M18 (21 mutantes contando as variantes de M3, M7 e M16) e 9 próprio
 - Outras branches que toquem os mesmos arquivos: não comparadas.
 - CodeRabbit: não rodado (o CLI do projeto roda em WSL, indisponível neste ambiente).
 
+## Dev Agent Record, iteração 2 (`@dev`, Dex, 2026-12-07, `local/b75`, cabeça de partida `9e06b70`)
+
+Escopo: TEST-RF34-01 (AC12 a AC14, tarefas 8 a 10). Só testes acrescentados em `web/tests/unit/controle-peso-exclusao-componente.test.ts`; `git diff 9e06b70` vazio em `web/src`, `web/tests/unit/guardrails/`, `supabase/`, `.github/`, `.aiox-core/` e `docs/clinical/`; `git diff -U0 9e06b70` do arquivo de teste sem nenhuma linha `-` (os testes anteriores à iteração 2 ficaram intactos).
+
+### Commits
+
+| Hash | Mensagem |
+|---|---|
+| `9c37405` | `test(peso): travas do JSX da exclusão de registro (iteração 2) [B-75]` (AC12 e AC13) |
+| `747b76c` | `test(peso): reforço das travas do JSX contra mutantes vivos D5 e D6 (iteração 2) [B-75]` |
+| (este) | `docs(story): REL-FIX-034 iteração 2 implementada, aguardando gate do @qa [B-75]` |
+
+### Contagens
+
+| | Antes (`9e06b70`) | Depois (`747b76c`) |
+|---|---|---|
+| `npm test` | 1678/1678, 112 arquivos | 1681/1681, 112 arquivos (+3) |
+| `controle-peso-exclusao-componente.test.ts` | 5 | 8 (AC12, AC13 e o reforço do AC13) |
+| Cobertura `src/lib/**` (linhas / branches / funções) | 94.67% / 94.11% / 94.78% | igual |
+| Cobertura `src/app/api/**` | 93.92% / 91.65% / 95.12% | igual |
+| "Piso de cobertura: OK." | sim | sim |
+
+### Testes novos
+
+- **AC12** (`REL-FIX-034 AC12: o botão Confirmar da exclusão chama handleDeletar(r.id) e nada mais`): (a) uma condicional `confirmDeletar===r.id` com um só `<button>` de texto `Confirmar` no ramo verdadeiro; (b) atributos, na ordem, `onClick` e `className`; (c) `onClick` exatamente `()=>handleDeletar(r.id)`; (d) `handleDeletar` duas vezes no arquivo (declaração e essa chamada); (e) nenhuma chamada a `carregarRegistros` no JSX devolvido.
+- **AC13** (`REL-FIX-034 AC13: o aviso role="alert" é desenhado só por erroStorage, fora da confirmação`): (a) um só elemento `role="alert"`; (b) operando direito de um `&&` cujo esquerdo é exatamente `erroStorage`; (c) a expressão JSX é filha direta do `<div className="space-y-6">` devolvido; (d) uma expressão JSX exatamente `erroStorage` dentro do bloco.
+- **Reforço do AC13** (`REL-FIX-034 AC13 (reforço): o bloco do aviso não tem atributo que o esconda`): sem atributo espalhado, sem `hidden`, `style`, `aria-hidden` nem `inert`; `className` em texto fixo, sem `hidden`, `invisible`, `sr-only` nem `opacity-0`. Atributos que não escondem (`ref`, `tabIndex`, `id`, que a B-85 pode precisar) continuam livres.
+
+### Vermelho por mutante (AC14)
+
+Cópia por `git archive HEAD` fora da árvore (`dev-b75/it2-copia/` na pasta temporária da sessão), `web/node_modules` por link para o do repositório principal; um mutante por vez no `ControlePesoTool.tsx` da cópia, original restaurado depois de cada um (conferido igual no fim). Para cada mutante rodaram 9 arquivos: os 2 da story, `guardrails/erros-nos-componentes`, `peso-controller-erros`, `clinical-homologation-gates`, `production-safety`, `guardrails/field-e-graficos`, `iter005-contraste-ferramentas` e `iter005-contraste-texto`. **Original: os 9 verdes.**
+
+| # | Mutante | Resultado | Morto por |
+|---|---|---|---|
+| Q09 | Confirmar: `setConfirmDeletar(null)` antes de `handleDeletar(r.id)` | morto | AC12 (c) |
+| Q10 | Confirmar: `onClick={() => setConfirmDeletar(null)}` | morto | AC12 (c) |
+| Q17 | Confirmar: `carregarRegistros()` depois de `handleDeletar(r.id)` | morto | AC12 (c) |
+| Q19 | `{erroStorage && !confirmDeletar && (` | morto | AC13 (b) |
+| Q19b | `{!confirmDeletar && erroStorage && (` | morto | AC13 (b) |
+| Q21 | Cancelar chama `handleDeletar(r.id)` | morto | AC12 (d) |
+| Q22 | `{registros.length > 0 && erroStorage && (` | morto | AC13 (b) |
+| Q23 | `{erroStorage}` trocado por texto fixo | morto | AC13 (d) |
+| Q25 | Confirmar com `disabled={Boolean(erroStorage)}` | morto | AC12 (b) |
+| Q26 | `role="status"` no lugar de `role="alert"` | morto | AC13 (a) e o reforço |
+| D1 | o aviso embrulhado em `{confirmDeletar === null && <div>…</div>}` (aninhamento) | morto | AC13 (c) |
+| D2 | rótulos Confirmar e Cancelar trocados entre os botões | morto | AC12 (c) |
+| D3 | atributo espalhado `{...{ disabled: … }}` no Confirmar | morto | AC12 (b) |
+| D4 | condição da linha `confirmDeletar === r.id && !erroStorage` | morto | AC12 (a) |
+| D5 | `hidden={Boolean(confirmDeletar)}` no bloco do aviso | **vivo** no primeiro passe; morto pelo reforço `747b76c` | reforço do AC13 |
+| D6 | `className` condicional à confirmação (`'hidden'`) no bloco do aviso | **vivo** no primeiro passe; morto pelo reforço | reforço do AC13 |
+| D7 | `{confirmDeletar ? null : erroStorage}` no texto do aviso | morto | AC13 (d) |
+| D8 | `handleDeletar(confirmDeletar ?? r.id)` | morto | AC12 (c) |
+| D9 | classe `hidden` fixa no bloco do aviso | morto | reforço do AC13 |
+| D10 | `aria-hidden={Boolean(confirmDeletar)}` no bloco do aviso | morto | reforço do AC13 |
+| D11 | `style={{ display: confirmDeletar ? 'none' : undefined }}` no bloco do aviso | morto | reforço do AC13 |
+
+Total: 10 da story e 11 próprios, todos mortos depois do reforço; nenhum equivalente aceito.
+
+### Mudanças legítimas (os testes novos não deveriam reprovar sem necessidade)
+
+| # | Mudança | Resultado |
+|---|---|---|
+| L1 | outro título do aviso e outras classes do botão Confirmar | passa |
+| L2 | elemento novo acima do aviso | passa |
+| L5 | reformatação do `onClick` (espaços e quebras) | passa |
+| L6 | `tabIndex={-1}` no bloco do aviso (foco, B-85) | passa |
+| L3 | `type="button"` no Confirmar | **reprova (limite)**: o AC12 (b) exige exatamente `onClick` e `className`; quem acrescentar `type` ajusta o teste junto |
+| L4 | `role={'alert'}` em expressão em vez de texto | **reprova (limite)**: o teste lê o literal `role="alert"` |
+
+Limites também por desenho: extrair o botão ou o aviso para outro componente reprova (a leitura é do JSX devolvido por `ControlePesoTool`); a prova segue por fonte, não por tela (L1 da `REL-FIX-027`).
+
+### Gate local (da raiz do worktree, em `747b76c`)
+
+`npm run lint` 0; `npm run typecheck` 0; `npm test` 1681/1681 (112 arquivos), "Piso de cobertura: OK.", `src/lib/**` 94.67/94.11/94.78 e `src/app/api/**` 93.92/91.65/95.12; `npm run check:migrations` "Migration integrity PASS: 45 active file(s)". AC10: o teste de invisíveis (no mesmo arquivo) passa com a story e o arquivo de teste desta iteração.
+
+### Desvios
+
+- **Três commits em vez de dois:** o reforço contra D5 e D6 (mutantes próprios vivos) entrou em commit separado, `747b76c`.
+- **Duas linhas do próprio teste da iteração 2 trocadas no reforço:** `assert.equal(direito, alerta, …)` e `assert.equal(expressao.parent, raiz, …)` viraram `assert.ok(<a> === <b>, …)`. Motivo: no mutante D1, o `AssertionError` tentava montar o diff de dois nós do TypeScript e o processo morria por falta de memória (sem mensagem). A comparação é a mesma (identidade); nenhum teste anterior à iteração 2 mudou (`git diff -U0 9e06b70` sem linha `-`).
+- O reforço do AC13 vai além do texto do AC13 (proíbe atributos e classes que escondem o bloco); fica dentro do objetivo do AC13 ("o aviso é desenhado sem depender da confirmação").
+
+### Não conferido
+
+- Navegador e leitor de tela: nada visto em tela; os testes provam a forma do JSX, não o que aparece.
+- CI do PR (COND-RF34-01) e o rebase sobre `dfdd7ca` (COND-RF34-02): não feitos nesta iteração (fora da missão do `@dev`).
+- `tsc` e `eslint` sobre cada mutante: não rodados (só os testes); o gate de `lint` e `typecheck` foi rodado no código real.
+- CodeRabbit: não rodado (WSL indisponível).
+
 ## File List (real, `@dev`)
 
 | Arquivo | Mudança |
@@ -358,7 +446,7 @@ Total: M1 a M18 (21 mutantes contando as variantes de M3, M7 e M16) e 9 próprio
 | `web/src/lib/peso-controller.ts` | acréscimo de `avisoDeFalhaDoHistorico` e `deletarPesoComAviso` ao fim da "API Pública"; nenhuma linha existente alterada |
 | `web/src/components/ferramentas/ControlePesoTool.tsx` | import (`deletarPeso` → `deletarPesoComAviso`) e `handleDeletar` |
 | `web/tests/unit/peso-controller-exclusao.test.ts` (novo) | AC1 a AC4 (8 testes) |
-| `web/tests/unit/controle-peso-exclusao-componente.test.ts` (novo) | AC5, AC6 estrutural, AC8, AC10 (5 testes) |
+| `web/tests/unit/controle-peso-exclusao-componente.test.ts` (novo) | AC5, AC6 estrutural, AC8, AC10 (5 testes); iteração 2, só acréscimo: AC12, AC13 e o reforço do AC13 (8 testes no total) |
 | `docs/stories/REL-FIX-034.controle-de-peso-excluir-registro-avisa-quando-o-navegador-recusa-gravar.md` | Status, checkboxes, Dev Agent Record, File List, Change Log |
 
 ## Change Log
@@ -369,6 +457,7 @@ Total: M1 a M18 (21 mutantes contando as variantes de M3, M7 e M16) e 9 próprio
 | 2026-12-07 | 0.2 | Validação do `@po`: GO 9/10, Status Draft → Ready. Divergência do `catch` literal confirmada por execução (15/16 no guardrail; (A) e (F) 16/16); `deletarPeso` e `limparHistorico` conferidos com `localStorage` falso; texto conferido letra a letra. D1 (A), D2 confirmação aberta e visibilidade como residual, D3 fora, D4 sem Playwright, D5 0,15 d. AC5 e AC6 ajustados, mutantes M17 e M18, riscos 2 e 6, Fora de escopo, File List, linha B-75 com GO 9/10 e linha B-85 reescrita (limpar e visibilidade do aviso). | `@po` |
 | 2026-12-07 | 0.3 | Implementação (D1 A, D2): testes vermelhos (`75d8b1f`), funções em `peso-controller.ts` e `handleDeletar` (`abbfadd`), reforço contra o mutante P9 (`4a3b0c7`); M1 a M18 e 9 próprios mortos; `lint`, `typecheck`, `npm test` 1678/1678 com piso OK e `check:migrations` verdes; Dev Agent Record e File List real. Status Ready → Ready for Review. | `@dev` |
 | 2026-12-07 | 0.4 | Decisão do `@po` sobre o gate CONCERNS (iteração 2): Q09, Q10, Q17 e Q19 reproduzidos vivos em cópia; TEST-RF34-01 entra agora (AC12 a AC14, mutantes Q09, Q10, Q17, Q19, Q19b, Q21, Q22, Q23, Q25 e Q26, tarefas 8 a 11, só teste); TEST-RF34-02 para a B-85; DOC-RF34-01 corrigido no AC5 e no M13; INFO-RF34-01 e 02 sem ação; linha B-75 com 0,2 d, B-85 com o texto do gate, sem B-NN; pergunta ao dono reescrita. Status Ready for Review → Ready. | `@po` |
+| 2026-12-07 | 0.5 | Iteração 2 (`@dev`): testes do AC12 e do AC13 (`9c37405`) e reforço contra os mutantes próprios D5 e D6 (`747b76c`), só acréscimo em `controle-peso-exclusao-componente.test.ts`, nada em `web/src`; Q09, Q10, Q17, Q19, Q19b, Q21, Q22, Q23, Q25, Q26 e 11 mutantes próprios mortos numa cópia; `lint`, `typecheck`, `npm test` 1681/1681 com piso OK e `check:migrations` verdes; Dev Agent Record da iteração 2 e File List. Status Ready → Ready for Review. | `@dev` |
 
 ## QA Results
 

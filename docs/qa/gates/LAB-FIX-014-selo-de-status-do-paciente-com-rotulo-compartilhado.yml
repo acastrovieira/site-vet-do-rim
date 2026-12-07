@@ -1,0 +1,348 @@
+schema: 1
+storyId: LAB-FIX-014
+story: 'LAB-FIX-014'
+title: 'Selo de status do paciente: rótulo único e compartilhado ("Em tratamento" e "Óbito", não "Em_tratamento" e "Obito") (item B-46)'
+verdict: PASS
+gate: PASS
+scope: technical
+iteration: 1
+status_reason: >-
+  PASS, com duas condições abertas: COND-LF14-01 (CI do PR, do orquestrador/@devops) e COND-LF14-02 (conferência na
+  tela pelo dono, A-09, T11). O diff contra 82c729c tem só a story, o módulo novo src/lib/lab/status-paciente.ts, as
+  quatro telas da File List e os dois testes novos; nada em supabase/, src/app/api/, proxy.ts, lib/server-*,
+  lib/supabase/, tests/e2e/, coverage-floor.json nem package.json. Nenhuma classe de cor mudou em tela nenhuma, valor
+  por valor (inclusive desconhecido, vazio, null e undefined), conferido por script contra os mapas de 82c729c. O único
+  texto visível que muda com dado válido é o da lista: "Em_tratamento" vira "Em tratamento" e "Obito" vira "Óbito"; os
+  demais casos de borda mudam como o AC14 e o AC3 preveem. Vermelho refeito pelo @qa (19 testes, 13 falham pelo motivo
+  certo), verde 50/50. Mutações: as 47 do @dev rodadas de novo (47 mortas) e 32 próprias do @qa (25 mortas, 3
+  equivalentes, 4 vivas nos testes da story que viram TEST-LF14-01 a TEST-LF14-03, todos low). lint 0, typecheck 0,
+  npm test 1298/1298 com "Piso de cobertura: OK.", check:migrations PASS, build verde, classe só usada pelo módulo
+  (bg-blue-100) presente no CSS gerado.
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-07T02:17:26Z'
+base: 82c729c
+head: b240afe
+branch: 'local/b46 (worktree wt-b46, sem push, sem PR)'
+commits_reviewed: >-
+  358b303 (story Draft), be86d0e (validação do @po), 503c016 (testes, vermelho), 362af65 (correção), b240afe (story do
+  @dev). Nenhum commit de teste do @qa.
+story_status_transition: >-
+  [AUTO-DECISION] Status não alterado (Ready for Review): a missão limita o @qa ao gate, à seção QA Results e a uma
+  linha de Change Log (motivo: instrução explícita). O orquestrador põe Done depois do merge.
+
+environment:
+  node: 'v22.23.5; web/node_modules do worktree, não alterado.'
+  comando: 'De web/: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --test tests/unit/<arquivo>'
+  harness: >-
+    Script próprio do @qa (qa-b46/scripts/mutate_qa.py, fora do repositório) com 32 mutações próprias Q1 a Q32; cada
+    uma é troca de texto exata (falha se o trecho não existe) ou arquivo novo, roda os dois arquivos de teste da story
+    (ou npm test inteiro com --full), restaura com git checkout -- <arquivo> ou removendo o arquivo criado e exige git
+    status --porcelain vazio (assert). O mutate.py do @dev foi rodado de novo, sem edição, para as 47 dele.
+    Comparação antes/depois por qa-b46/scripts/antes-depois.mts, que lê os mapas de 82c729c com git show e importa o
+    módulo da cabeça.
+  evidencias: '/tmp/claude-0/s/414586641564/scratchpad/qa-b46/ (rascunho da sessão; não versionado): red.out, green.out, antes-depois.out, dev-mutations-rerun.out, qa-mutations.out, qa-mutations-full.out, lint.out, typecheck.out, npm-test.out, migrations.out, build.out, scripts/'
+
+diff_scope:
+  arquivos: >-
+    git diff --name-only 82c729c..HEAD: a story, web/src/lib/lab/status-paciente.ts (novo),
+    web/src/app/lab/pacientes/page.tsx, web/src/app/lab/pacientes/[petId]/page.tsx,
+    web/src/app/lab/pacientes/novo/PacienteForm.tsx, web/src/app/lab/tutores/[id]/TutorPetActions.tsx,
+    web/tests/unit/status-paciente.test.ts (novo), web/tests/unit/guardrails/status-paciente.test.ts (novo). Bate com a
+    File List real. Nenhum caminho proibido pelo AC9 (grep sobre a lista: vazio).
+  telas: >-
+    Lista (+3/-2): import de statusLabel; conteúdo do selo {statusLabel(pet.status_paciente)}; capitalize tirado só da
+    classe do selo; statusColors e a indexação statusColors[pet.status_paciente] sem diff; espécie segue com
+    capitalize. Ficha do paciente e TutorPetActions: import, remoção das cinco linhas do mapa local e statusInfo =
+    statusPaciente(pet.status_paciente); JSX dos três selos sem diff; isObito e demais usos do valor cru sem diff.
+    Formulário: import e os quatro rótulos por statusLabel('<valor>'); valores, ordem, defaultValue="ativo", id/name e o
+    envio (fd.get('status_paciente') || 'ativo', PacienteForm.tsx:120) sem diff.
+  cores: >-
+    git diff -U0 82c729c..HEAD -- web/src/app filtrado por bg-/text-/border-: só as linhas removidas dos dois mapas
+    locais (iguais letra a letra às do módulo), as duas atribuições antigas de statusInfo e a linha do selo da lista,
+    cuja única diferença é a palavra capitalize. Nenhuma string de classe nova ou alterada nas telas.
+  modulo: >-
+    36 linhas, sem import, sem require, sem diretiva, sem enum/namespace; rótulos e classes iguais aos dos mapas de
+    82c729c (conferido por script, JSON idêntico); consulta por Object.hasOwn; devolve sempre objeto novo { label,
+    color }.
+
+red_green:
+  vermelho: >-
+    git checkout 503c016 -- web/src e remoção do módulo (o web/src de 503c016 é idêntico ao de 82c729c: git diff
+    82c729c 503c016 só tem a story e os testes), testes da cabeça (que também não mudaram desde 503c016). Resultado em
+    qa-b46/red.out: 19 testes de topo, 6 pass, 13 fail. Motivos conferidos um a um: status-paciente.test.ts não carrega
+    (ERR_MODULE_NOT_FOUND do módulo); AC4 a acusa as duas cópias de STATUS_LABELS (ficha do paciente e TutorPetActions);
+    AC5/AC6 com actual '{pet.status_paciente}'; AC5 e AC8 com a classe do selo contendo capitalize; AC7 b com a
+    atribuição antiga STATUS_LABELS[pet.status_paciente] ?? {...} nas duas fichas; AC13 com "{ value: 'ativo', label:
+    'Ativo' }" fora do formato; AC4 import sem o import. AC4 (varredura), AC4 b, AC4 c e AC10 falham por ENOENT do
+    módulo ausente (motivo esperado, mas não exercitam o resto da asserção na base). Passam de propósito: AC2 a/b
+    (CHECK de hoje), AC8 statusColors (cores de hoje) e os três de guardrails-sem-import. Bate com o Dev Agent Record.
+    Árvore restaurada com git checkout HEAD -- web/src; porcelain vazio.
+  desvio_t1: >-
+    O @dev rodou o vermelho sobre be86d0e, não sobre 9567778. Aceito: o @qa refez sobre 82c729c (= origin/main) e o
+    web/src é o mesmo.
+  verde: >-
+    Cabeça b240afe (qa-b46/green.out): status-paciente, guardrails/status-paciente, guardrails-sem-import e
+    ui-e-textos: 50 testes, 50 pass.
+
+rotulos_antes_depois:
+  fonte: 'qa-b46/antes-depois.out (mapas de 82c729c lidos por git show; capitalize do CSS simulado como inicial de cada palavra, o sublinhado conta como letra de palavra).'
+  check_status_paciente: >-
+    supabase/migrations/20260531000000_full_schema_setup.sql:97: CHECK (status_paciente IN
+    ('ativo','em_tratamento','alta','inativo','obito')), NOT NULL DEFAULT 'ativo'. Nenhuma outra migration cria ou
+    troca CHECK/CONSTRAINT sobre a coluna (guardrail AC2 verde; conferido sem editar nada em supabase/).
+  lista:
+    ativo: 'antes "Ativo" (DOM "ativo" + capitalize); depois "Ativo". Cor igual (emerald-50).'
+    em_tratamento: 'antes "Em_tratamento" (DOM "em_tratamento"); depois "Em tratamento". Cor igual (blue-50). MUDA (objetivo da story).'
+    alta: 'antes "Alta"; depois "Alta". Cor igual (emerald-50).'
+    inativo: 'antes "Inativo"; depois "Inativo". Cor igual (slate-50).'
+    obito: 'antes "Obito" (DOM "obito"); depois "Óbito". Cor igual (red-50). MUDA (objetivo da story).'
+    desconhecido: 'ex. "arquivado": antes "Arquivado" (capitalize); depois "arquivado". "em tratamento": antes "Em Tratamento"; depois "em tratamento". Cor igual (reserva slate-50). AC14 (a).'
+    vazio_ou_espacos: 'antes selo sem texto; depois "—". Cor igual. AC14 (b).'
+    null_undefined: 'antes selo sem texto; depois "—". Cor igual. AC14 (b).'
+  fichas_paciente_e_tutor:
+    cinco_valores: '"Ativo", "Em tratamento", "Alta", "Inativo", "Óbito" antes e depois; as cinco cores iguais (mapas antigos das duas fichas idênticos entre si e ao módulo).'
+    desconhecido: 'valor cru, em cinza slate-100/slate-500, antes e depois (sem mudança).'
+    vazio_ou_espacos: 'antes "" ou "  " (selo sem texto visível); depois "—". Cor igual. AC14 (b).'
+    null_undefined: 'antes selo sem texto; depois "—". Cor igual. AC14 (b).'
+    chave_de_prototipo: 'constructor/toString/__proto__: antes label e color undefined (selo vazio e sem cor); depois o próprio texto em cinza. Mudança exigida pelo AC3, não listada no AC14 (INFO-LF14-02).'
+  formulario: '"Ativo", "Em tratamento", "Alta", "Inativo", mesmos value, mesma ordem, sem obito, antes e depois.'
+  conclusao: >-
+    Com dado válido (CHECK + NOT NULL), o único texto visível que muda é o da lista para em_tratamento e obito, como a
+    story prevê. Os demais casos só ocorrem com dado fora do CHECK ou fora do tipo e seguem AC3/AC14. Nenhuma classe de
+    cor mudou em nenhuma tela para nenhum dos valores testados.
+
+modulo_puro_e_build:
+  diretivas_imports: 'Sem import/require/diretiva/server-only (guardrail AC10 verde; lido pelo @qa).'
+  build: >-
+    rm -rf web/.next; npm run build em web/: exit 0 (qa-b46/build.out). Pacientes e ficha (Server Components) e
+    TutorPetActions/PacienteForm ('use client') importam o módulo sem erro de grafo servidor/cliente.
+  tailwind: >-
+    Tailwind v4 (@import "tailwindcss" em src/app/globals.css, sem @source nem config). bg-blue-100 só aparece em
+    web/src no módulo (grep: 0 outros arquivos; antes vivia nas duas fichas), e .bg-blue-100{background-color:var(--color-blue-100)}
+    está no CSS gerado em .next/static: a detecção automática alcança src/lib. As demais classes do módulo também são
+    usadas em outros arquivos de src (bg-green-100, bg-slate-200 etc., presentes no CSS).
+
+mutations:
+  metodo: 'Uma por vez; restauração e porcelain vazio exigido entre elas (qa-b46/dev-mutations-rerun.out, qa-mutations.out, qa-mutations-full.out).'
+  total: '79 aplicadas (47 do @dev rodadas de novo + 32 próprias); 72 mortas nos testes da story; 3 equivalentes; 4 vivas nos testes da story, das quais 2 morrem no npm test inteiro só pelo manifesto de migrations.'
+  dev_rerun: 'mutate.py do @dev sem edição, as 47 (M1 a M24 com variantes e X1 a X8): 47 mortas, incluindo M1, M2, M3a/b/c, M15 e M17 pedidas pela T10.'
+  proprias_mortas: >-
+    Q1 troca de rótulos em_tratamento/inativo; Q2 "Óbito" em NFD; Q3 espaço não separável em "Em tratamento"; Q4
+    "óbito" minúsculo; Q6 uppercase no selo; Q7 hífen no lugar do travessão; Q8 reserva B (desconhecido vira —); Q9 in
+    no lugar de hasOwn com comentário que cita Object.hasOwn (burla do AC10, morta pelo AC3); Q10 mapa[valor] com o
+    mesmo comentário (morta pelo AC3); Q14 cópia local na ficha com outro nome e literais; Q16 STATUS_LABELS em
+    tutores/[id]/page.tsx; Q17 obito no formulário com aspas duplas; Q18 quinta opção; Q19 opção alta removida; Q20
+    rótulo transformado no formulário; Q21 tom de cor do módulo; Q22 variante dark da lista; Q23 cor de obito da lista
+    unificada com a da ficha; Q24 cor de reserva do módulo; Q25 selo com statusLabel(pet.especie); Q26 selo com
+    statusPaciente(...).label (forma que o AC6 aceita; o guardrail é mais estrito, INFO-LF14-04); Q27 "use server" com
+    aspas duplas; Q28 rótulo literal 'Óbito' usado em lógica na ficha; Q31 chave com grafia errada; Q32 trim no valor
+    conhecido.
+  equivalentes:
+    - { id: Q11, mutacao: 'Object.prototype.hasOwnProperty.call(mapa, valor) no lugar de Object.hasOwn (com comentário para passar no AC10)', razao: 'mesma semântica de chave própria; sem o comentário o AC10 mata' }
+    - { id: Q12, mutacao: 'typeof valor === string removido do ramo do mapa', razao: 'Object.hasOwn(mapa, null|undefined) converte para "null"/"undefined", que não são chaves; o ramo de reserva mantém o typeof' }
+    - { id: Q13, mutacao: 'devolve a entrada do mapa por referência em vez de cópia', razao: 'mesmo valor e mesmo protótipo; nenhum consumidor altera o objeto devolvido (leitura de label/color no JSX)' }
+  vivas:
+    - { id: Q5, mutacao: 'capitalize na classe do <td> pai do selo da lista (text-transform herda: "Em tratamento" vira "Em Tratamento")', npm_test: 'VIVA também no npm test inteiro', achado: TEST-LF14-01 }
+    - { id: Q15, mutacao: 'cópia do mapa em TutorPetActions com outro nome (ROTULOS_PET) e rótulos em escape unicode (Em tratamento, Óbito)', npm_test: 'VIVA também no npm test inteiro', achado: TEST-LF14-02 }
+    - { id: Q29, mutacao: 'migration nova: CREATE DOMAIN ... CHECK (VALUE IN (...)) e ALTER COLUMN status_paciente TYPE domínio', npm_test: 'morta só pelo teste do manifesto de integridade (some quando o manifesto é atualizado, como numa migration legítima)', achado: TEST-LF14-03 }
+    - { id: Q30, mutacao: 'migration nova: CREATE TYPE ... AS ENUM e ALTER COLUMN status_paciente TYPE enum', npm_test: 'idem Q29', achado: TEST-LF14-03 }
+
+guardrails:
+  sem_import: >-
+    guardrails/status-paciente.test.ts importa só node:assert/strict, node:fs, node:path e node:test, abre com o
+    cabeçalho de "não executa código" e passa em guardrails-sem-import.test.ts (3/3 no verde e no vermelho). A ligação
+    CHECK → mapa é transitiva, como o AC2 descreve (o guardrail não pode importar o módulo).
+  burlaveis: >-
+    Resistem às reescritas diretas (valor cru com espaços, capitalize em qualquer posição do className do selo,
+    uppercase, cópia com nome STATUS_LABELS em qualquer arquivo de src, literal com aspas/crase, NFD, troca de
+    hasOwn com comentário, obito com aspas duplas, ordem do formulário). Burláveis por reescrita intencional: capitalize
+    num ancestral do selo (Q5), cópia com outro nome e escapes unicode (Q15), troca de valores por DOMAIN/ENUM sem a
+    palavra CHECK/CONSTRAINT na instrução que cita a coluna (Q29/Q30). Prova por fonte é limite declarado da story.
+
+ac_trace:
+  AC1: 'status-paciente.test.ts:27 (chaves exatas) e :34 (rótulos, literais à mão). M4, M5, M6, Q1 a Q4, Q31 mortas.'
+  AC2: 'guardrails/status-paciente.test.ts:59 (a) e :72 (b). M23a/b mortas; limites em TEST-LF14-03.'
+  AC3: 'status-paciente.test.ts:50 (desconhecido cru), :57 (null/undefined/vazio/espaços → —), :64 (protótipo), :75 (objeto simples). M7, M8, M19, M20, Q7 a Q10, Q24, Q32 mortas.'
+  AC4: 'guardrails/status-paciente.test.ts:88 (varredura), :95 (a), :104 (b), :111 (c), :118 (imports absolutos). M3, M9, M16, M18b, X4, X8, Q14, Q16, Q28 mortas; limite em TEST-LF14-02.'
+  AC5: 'guardrails/status-paciente.test.ts:140 e :146 (sem capitalize no span, espécie mantém). M1, M2, M13, M14, M24 mortas; limite em TEST-LF14-01.'
+  AC6: 'guardrails/status-paciente.test.ts:140 (conteúdo exato do selo). Q25 e Q26 mortas. O texto na tela não foi conferido (COND-LF14-02).'
+  AC7: '(a) status-paciente.test.ts:43 e :57 (cores e reserva à mão); (b) guardrails/status-paciente.test.ts:186 (statusInfo e JSX dos selos). M10, M22, X1, X2, Q21 mortas. e2e lab-crud.spec.ts sem diff (git diff 82c729c HEAD -- web/tests/e2e vazio).'
+  AC8: 'guardrails/status-paciente.test.ts:154 (classe do selo literal) e :162 (statusColors literal). M11, M15, Q6, Q22, Q23 mortas; diff de cor conferido pelo @qa (diff_scope.cores; rotulos_antes_depois).'
+  AC9: 'diff_scope.arquivos.'
+  AC10: 'guardrails/status-paciente.test.ts:201; build verde (modulo_puro_e_build); status-paciente.ts 100/100/100 de cobertura. M12, M21, X7, Q27 mortas.'
+  AC11: 'gates_run_by_qa.'
+  AC12: 'seguranca.'
+  AC13: 'guardrails/status-paciente.test.ts:221. M17, M18a, X3, X6, Q17 a Q20 mortas.'
+  AC14: 'status-paciente.test.ts:50 e :57; rotulos_antes_depois mostra que as mudanças de texto são só as previstas (mais INFO-LF14-02).'
+  T11_dono: 'Pendente com o dono (A-09, COND-LF14-02): nenhum AC foi provado em navegador.'
+
+seguranca:
+  invariante_7: 'Nenhum console.*/log novo no diff; testes e evidências usam só valores de status, rótulos e classes; sem nome, e-mail ou ID.'
+  autorizacao: 'Nenhuma linha de autorização, tenancy, service role, rota de API, RLS ou proxy no diff.'
+  migrations: 'Nenhuma migration tocada; check:migrations PASS (45 arquivos). Mutações Q29/Q30 e M23 criaram arquivos descartáveis, removidos (porcelain vazio).'
+  e2e: >-
+    lab-crud.spec.ts sem diff. grep em web/tests/e2e por em_tratamento, Em tratamento, obito/Óbito, Ativo, Alta,
+    Inativo, status_paciente e capitalize: a única asserção de texto de status é lab-crud.spec.ts:133
+    (getByText('Em tratamento', { exact: true }).first(), na ficha do paciente), que continua válida (ficha sem mudança
+    de texto). As visitas a /lab/pacientes (:107, :188, :211) só procuram a tabela e o nome do paciente; nenhuma
+    depende de "ativo" minúsculo nem do capitalize do selo. E2E não executado aqui (sem stack autenticada).
+
+issues:
+  - id: TEST-LF14-01
+    severity: low
+    category: tests
+    blocking: false
+    finding: >-
+      O guardrail do AC5 (guardrails/status-paciente.test.ts:146) só olha a classe do <span> do selo. capitalize no
+      <td className="px-5 py-4"> pai (ou no <tr>) volta a transformar o texto por herança ("Em Tratamento") e passa
+      nos 22 testes da story e no npm test inteiro. Reprodução: python3 -I qa-b46/scripts/mutate_qa.py --full Q5 →
+      VIVA. Exige reescrita intencional.
+    recommendation: >-
+      Estender o guardrail ao <td> que contém o selo (e à linha): sem capitalize/uppercase/lowercase entre o <tr> e o
+      </span> do selo. Cabe na B-47, que mexe no capitalize da mesma página.
+  - id: TEST-LF14-02
+    severity: low
+    category: tests
+    blocking: false
+    finding: >-
+      O AC4 casa nomes (STATUS_LABELS, STATUS_PACIENTE_LABELS) e literais simples ('Em tratamento', 'Óbito'). Uma cópia
+      do mapa com outro nome e rótulos em escape unicode ('Em tratamento', 'Óbito') em TutorPetActions passa
+      em todos os testes (Q15, VIVA no npm test inteiro). O critério do plano ("segunda definição de STATUS_LABELS") é
+      cumprido ao pé da letra; a cópia só faria efeito se fosse usada no JSX, o que o AC7 b pega nas fichas.
+    recommendation: >-
+      Opcional: normalizar escapes \uXXXX antes do teste do AC4 c, ou proibir também os literais 'Ativo'/'Alta'/'Inativo'
+      ao lado de chaves em_tratamento/obito fora do módulo. Baixa prioridade; pode ir junto da B-47.
+  - id: TEST-LF14-03
+    severity: low
+    category: tests
+    blocking: false
+    finding: >-
+      O AC2 b detecta instrução com status_paciente e CHECK/CONSTRAINT. Trocar os valores aceitos por DOMAIN (CHECK na
+      instrução do domínio, sem citar a coluna) ou por ENUM (ALTER COLUMN status_paciente TYPE ...) não é pego (Q29,
+      Q30); no npm test só o teste do manifesto falha, e ele passa quando a migration é registrada como numa entrega
+      normal. Está dentro da letra do AC2 e do limite declarado na story ("detecta CHECK/CONSTRAINT"); o efeito seria
+      a reserva silenciosa já descrita em Riscos.
+    recommendation: >-
+      Opcional: no AC2 b, falhar também com ALTER COLUMN status_paciente TYPE e com CREATE DOMAIN/CREATE TYPE citados
+      na mesma migration que a coluna. Qualquer migration nova passa por @data-engineer; baixa prioridade.
+  - id: INFO-LF14-01
+    severity: info
+    category: ux
+    blocking: false
+    finding: >-
+      Divergência de cor preexistente (já em 82c729c, não é regressão; D2 mantém): "Óbito" é vermelho na lista
+      (bg-red-50 text-red-700) e cinza nas fichas (bg-slate-200 text-slate-500); "Ativo" e "Alta" têm a mesma cor na
+      lista (emerald-50) e cores diferentes nas fichas (green-100, emerald-100); tons -50 na lista contra -100/-200 nas
+      fichas. Agora o texto é igual nas três telas e a cor continua diferente.
+    recommendation: 'Pergunta em aberto para o dono (pergunta 2 do @po); vira linha própria com parecer de UX só se ele pedir.'
+  - id: INFO-LF14-02
+    severity: info
+    category: behavior
+    blocking: false
+    finding: >-
+      Mudança de borda não listada no AC14, mas exigida pelo AC3: nas fichas, valor igual a chave de protótipo
+      (constructor, toString, __proto__) antes dava label e color undefined (selo vazio e sem cor); agora mostra o
+      próprio texto em cinza. Na lista, a cor desse caso continua vindo de statusColors[valor] (objeto literal comum),
+      que devolve membro herdado (ex.: o texto de uma função como "classe"); preexistente e mantido pela D2. Só ocorre
+      com dado fora do CHECK.
+    recommendation: 'Nenhuma ação nesta story. Se a cor da lista for unificada (INFO-LF14-01), usar statusPaciente(...).color e o problema some.'
+  - id: INFO-LF14-03
+    severity: info
+    category: process
+    blocking: false
+    finding: >-
+      T1 pede o vermelho sobre 9567778; o @dev rodou sobre be86d0e e o @qa sobre 82c729c. O web/src é o mesmo nas
+      três árvores para os arquivos da story (git diff 82c729c 503c016 só tem a story e os testes). Desvio aceito.
+    recommendation: 'Nenhuma.'
+  - id: INFO-LF14-04
+    severity: info
+    category: tests
+    blocking: false
+    finding: >-
+      O AC6 aceita "statusLabel(pet.status_paciente) (ou o campo label do mapa)", mas o guardrail :140 exige o texto
+      exato {statusLabel(pet.status_paciente)} (Q26 morta). Mais estrito que o AC, sem prejuízo: só obriga a forma
+      escolhida.
+    recommendation: 'Nenhuma.'
+
+conditions:
+  - id: COND-LF14-01
+    owner: 'orquestrador / @devops'
+    condition: 'CI do PR verde na cabeça que for mesclada, inclusive os jobs de E2E (lab-crud.spec.ts:133 sem edição), sem teste instável nem repetido.'
+  - id: COND-LF14-02
+    owner: 'dono (A-09, T11)'
+    condition: >-
+      Conferir na tela, com pacientes sintéticos em em_tratamento e obito: /lab/pacientes mostra "Em tratamento" e
+      "Óbito" (sem sublinhado, com acento); fichas do paciente e do tutor iguais a antes; cadastro com as quatro opções
+      de sempre; tema claro e escuro. Não bloqueia o merge (D6).
+
+deviations_of_dev:
+  t1_arvore: 'Aceito (INFO-LF14-03).'
+  css_nao_inspecionado: 'Fechado pelo @qa (modulo_puro_e_build.tailwind).'
+  m6_transitiva: 'Aceito: o guardrail não pode importar o módulo; o teste do mapa mata a M6.'
+
+gates_run_by_qa:
+  lint: 'npm run lint (raiz do worktree, cabeça b240afe): exit 0 (qa-b46/lint.out).'
+  typecheck: 'npm run typecheck: exit 0 (qa-b46/typecheck.out).'
+  test: >-
+    npm test: tests 1298, pass 1298, fail 0. src/lib/** 94.13% linhas, 93.37% ramos, 94.15% funções (piso 93/92/92);
+    src/app/api/** 92.10% / 86.83% / 95.12% (piso 91/84/94); "Piso de cobertura: OK."; status-paciente.ts 100/100/100
+    (qa-b46/npm-test.out).
+  check_migrations: 'npm run check:migrations: exit 0, "Migration integrity PASS: 45 active file(s), SHA-256 raw bytes, 7 disclosed transition(s)." (qa-b46/migrations.out).'
+  build: 'npm run build em web/ (com .next apagado antes): exit 0 (qa-b46/build.out).'
+  isolados: 'status-paciente, guardrails/status-paciente, guardrails-sem-import, ui-e-textos: 50/50 (qa-b46/green.out).'
+  git_status_final: 'Vazio depois do vermelho, das 79 mutações (mais 4 refeitas com npm test inteiro), do build e do gate local (antes do commit deste gate).'
+
+seven_checks:
+  1_requisitos: 'OK. AC1 a AC14 com teste e arquivo:linha (ac_trace); critério da B-46 cumprido (teste do mapa com os cinco valores à mão; guardrail contra valor cru e segunda definição de STATUS_LABELS; gate verde).'
+  2_padroes: 'OK. Módulo puro em src/lib/lab ao lado de pet-death.ts; import absoluto @/lib (Artigo VI); guardrail sem número de linha, como na LAB-FIX-009.'
+  3_testes: 'OK com TEST-LF14-01 a TEST-LF14-03 (low). Vermelho e verde refeitos; 72 de 79 mutações mortas, 3 equivalentes justificadas, 4 vivas registradas.'
+  4_regressoes: 'OK. npm test 1298/1298; nenhuma cor mudou; textos só mudam nos casos previstos (rotulos_antes_depois); e2e sem dependência do texto antigo do selo (seguranca.e2e).'
+  5_desempenho: 'N/A. Uma consulta a objeto por selo.'
+  6_seguranca: 'OK. Sem log, sem autorização, sem migration, sem rota; módulo sem import não arrasta código de servidor para o cliente.'
+  7_documentacao: 'OK. File List e checkboxes batem com o diff; desvios no Dev Agent Record; hashes existem; sem PII.'
+
+closure_proposals:
+  nota: >-
+    Textos para o orquestrador. O @qa NÃO editou o plano nem o gate de origem. Campos entre <> são do orquestrador
+    depois do PR ou do merge.
+  b_46_implementada: >-
+    | B-46 | **Implementada em 2026-12-07, aguardando CI do PR e merge** (story `LAB-FIX-014`, GO 9/10 do `@po`; gate do `@qa` PASS: 47 mutações do `@dev` refeitas, todas mortas, e 32 próprias do `@qa`, 25 mortas, 3 equivalentes e 4 vivas registradas como TEST-LF14-01 a TEST-LF14-03, low; `npm test` 1298/1298, piso de cobertura OK; build verde). Rótulo e cor do status do paciente num módulo puro, `web/src/lib/lab/status-paciente.ts` (`STATUS_PACIENTE_LABELS`, `statusPaciente`, `statusLabel`; sem import nem diretiva), usado pela lista (`web/src/app/lab/pacientes/page.tsx`: selo com `statusLabel(pet.status_paciente)` e sem `capitalize`, que agora mostra "Em tratamento" e "Óbito"), pelas fichas do paciente e do tutor (cópias locais de `STATUS_LABELS` removidas) e pelo formulário de cadastro (mesmas quatro opções, sem `obito`). Nenhuma classe de cor mudou; `statusColors` da lista fica como estava (D2). Valor fora do `CHECK` sai como veio e vazio/`null` sai "—" (AC14). Sem prova em navegador: conferência na tela com o dono (A-09). Perguntas ao dono, sem linha nova: unificar a cor do selo entre lista e fichas ("Óbito" vermelho na lista e cinza nas fichas) e o texto "Alta" | `@sm` `@po` `@ux-design-expert` `@dev` `@qa` | — | 0,25 d | Teste do mapa com os cinco valores do `CHECK` e esperado escrito à mão; guardrail de fonte que proíbe `{pet.status_paciente}` cru no selo e uma segunda definição de `STATUS_LABELS`; `lint`, `typecheck` e `test` verdes |
+  b_62: >-
+    Não proposta. Os três achados são low e cabem em linha existente: TEST-LF14-01 e TEST-LF14-02 na B-47 (mesma
+    página, mesmo assunto de capitalize e mapa único); TEST-LF14-03 é opcional e sem dono natural. As perguntas ao dono
+    (cor e "Alta") só viram linha se ele pedir (D2, D7). Se o orquestrador preferir registrar, sugestão de acréscimo
+    ao fim da descrição da B-47: "Junto, reforçar o guardrail do selo de status da LAB-FIX-014: sem capitalize no <td>
+    e na linha do selo (TEST-LF14-01) e escapes unicode no AC4 c (TEST-LF14-02)."
+  closure_lab_fix_014:
+    situacao: >-
+      A B-46 nasceu do parecer de UX (item 5) e da D4 da LAB-FIX-009; o gate de origem registra em post_merge.nota que
+      "Selo de status e rótulo único de espécie viraram as linhas B-46 e B-47 do plano". Bloco opcional, para registrar
+      que a parte do selo foi resolvida.
+    arquivo: 'docs/qa/gates/LAB-FIX-009-linha-de-resumo-do-pet-capitalize-so-na-especie.yml (bloco novo no fim do arquivo, depois de post_merge)'
+    texto: |
+      closure_lab_fix_014:
+        data: '<data do merge>'
+        aplicado_por: 'orquestrador (@devops), depois do merge do PR #<pr> (<sha>), com o texto de closure_proposals do gate da LAB-FIX-014 (escrito pelo @qa)'
+        item: 'selo de status da lista de pacientes (post_merge.nota; linha B-46 do plano)'
+        how: >-
+          O selo da lista passou a mostrar o rótulo de um mapa único (web/src/lib/lab/status-paciente.ts), sem
+          capitalize: "Em tratamento" e "Óbito" no lugar de "Em_tratamento" e "Obito". As fichas do paciente e do tutor e
+          o formulário de cadastro usam o mesmo módulo; nenhuma cor mudou. Gate
+          docs/qa/gates/LAB-FIX-014-selo-de-status-do-paciente-com-rotulo-compartilhado.yml (PASS).
+        residual: >-
+          Rótulo único de espécie (B-47, segue aberta); cor do selo diferente entre lista e fichas e o texto "Alta"
+          (perguntas ao dono); TEST-LF14-01 a TEST-LF14-03 (low). Tela não conferida em navegador (A-09).
+
+not_executed:
+  - 'Navegador com o app autenticado: nenhum disponível aqui. O texto desenhado (antes e depois) é deduzido da fonte e da regra de text-transform; conferência com o dono (COND-LF14-02, A-09).'
+  - 'E2E (lab-crud.spec.ts e demais): exigem stack e credenciais; analisados só por grep (seguranca.e2e). Ficam para o CI (COND-LF14-01).'
+  - 'CI do PR (sem push).'
+  - 'Typecheck e lint das mutações (rodadas só por node --test com strip-types; Q15 e Q12 não foram passadas pelo tsc nem pelo ESLint).'
+  - 'npm run check:predeploy e check:coverage isolado (o resumo de cobertura do npm test deu "Piso de cobertura: OK.").'
+  - 'CodeRabbit (CLI só no WSL do dono), diagnóstico SYNAPSE e checklist-runner anexados ao pedido: fora da missão do gate, não executados.'
+
+next_steps:
+  - '@devops: abrir o PR só da B-46 e conferir COND-LF14-01.'
+  - 'Dono: conferência na tela (COND-LF14-02) e as duas perguntas (cor do selo, "Alta").'
+  - 'Orquestrador: linha B-46 com closure_proposals.b_46_implementada; decidir sobre o acréscimo à B-47 (closure_proposals.b_62) e sobre closure_lab_fix_014 no gate da LAB-FIX-009; Status da story → Done depois do merge.'
+  - '@dev (sem bloquear): TEST-LF14-01 e TEST-LF14-02 na B-47; TEST-LF14-03 opcional.'

@@ -8,6 +8,7 @@ import { LaudoIlegivelAviso } from '@/components/lab/LaudoIlegivelAviso'
 import { ManualExamForm } from '@/components/lab/ManualExamForm'
 import { excludeUnreadableLaudos, isLaudoInEvolution, type ResultadoIA } from '@/lib/lab/transform-laudo-data'
 import { PATIENT_LAUDO_WINDOW } from '@/lib/lab/export-selection'
+import { statusPaciente } from '@/lib/lab/status-paciente'
 import { formatIdadePaciente, formatPesoKg } from '@/lib/forms/paciente-form'
 import { isUuid } from '@/lib/identifiers'
 import {
@@ -66,14 +67,6 @@ const ESPECIE_EMOJI: Record<string, string> = {
   canino: '🐶', felino: '🐱', equino: '🐴',
   bovino: '🐮', suino: '🐷', ave: '🐦',
   roedor: '🐭', reptil: '🦎', outro: '🐾',
-}
-
-const STATUS_LABELS: Record<string, { label: string; color: string }> = {
-  ativo: { label: 'Ativo', color: 'bg-green-100 text-green-700 dark:bg-green-500/10 dark:text-green-300' },
-  em_tratamento: { label: 'Em tratamento', color: 'bg-blue-100 text-blue-700 dark:bg-blue-500/10 dark:text-blue-300' },
-  alta: { label: 'Alta', color: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300' },
-  obito: { label: 'Óbito', color: 'bg-slate-200 text-slate-500 dark:bg-white/10 dark:text-science-200' },
-  inativo: { label: 'Inativo', color: 'bg-slate-100 text-slate-400 dark:bg-white/10 dark:text-science-400' },
 }
 
 const LAUDO_STATUS_INFO: Record<string, { label: string; color: string }> = {
@@ -198,7 +191,7 @@ export default async function PacienteDetailPage({ params }: Props) {
     ? formatCivilDate(formattedDeathDateRaw, { day: '2-digit', month: '2-digit', year: 'numeric' })
     : null
 
-  const statusInfo = STATUS_LABELS[pet.status_paciente] ?? { label: pet.status_paciente, color: 'bg-slate-100 text-slate-500 dark:bg-white/10 dark:text-science-200' }
+  const statusInfo = statusPaciente(pet.status_paciente)
 
   const idadeStr = formatIdadePaciente(pet.idade_anos, pet.idade_meses)
 

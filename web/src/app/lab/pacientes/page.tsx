@@ -4,6 +4,7 @@ import { FlaskConical, Plus, Search, AlertTriangle, RefreshCw } from 'lucide-rea
 import { redirect } from 'next/navigation'
 import { ListPagination } from '@/components/lab/ListPagination'
 import { listPageRange, parseListPage } from '@/lib/list-pagination'
+import { statusLabel } from '@/lib/lab/status-paciente'
 import { requireLabClinicContext } from '@/lib/server-lab-context'
 
 export const metadata: Metadata = {
@@ -187,8 +188,8 @@ export default async function PacientesPage({ searchParams }: PacientesPageProps
                       {pet.tutores?.nome ?? '—'}
                     </td>
                     <td className="px-5 py-4">
-                      <span className={`inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold capitalize ${statusColors[pet.status_paciente] ?? 'bg-slate-50 text-slate-500 dark:bg-white/10 dark:text-science-300'}`}>
-                        {pet.status_paciente}
+                      <span className={`inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold ${statusColors[pet.status_paciente] ?? 'bg-slate-50 text-slate-500 dark:bg-white/10 dark:text-science-300'}`}>
+                        {statusLabel(pet.status_paciente)}
                       </span>
                     </td>
                     <td className="px-5 py-4 text-right">

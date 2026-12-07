@@ -401,3 +401,25 @@ next_steps:
   - '@devops: abrir o PR só da B-48 e conferir COND-RF20-01.'
   - 'Orquestrador: linha B-48 com closure_proposals.b_48_implementada (e, depois do merge, a versão "Concluída" do "Texto proposto para o plano" da story); linha nova B-61 com closure_proposals.b_61; colar closure_rel_fix_020 no fim do gate da REL-FIX-014 depois do merge.'
   - '@dev (sem bloquear): TEST-RF20-01 e TEST-RF20-02, junto da B-61 ou numa story curta.'
+
+post_merge:
+  data: '2026-12-07'
+  registrado_por: 'orquestrador (@devops), depois do merge'
+  pr: 82
+  merge: '1c67568'
+  ci_do_pr: >-
+    run `47733982755` (`pull_request`, cabeça `287b17b`, tentativa 1): 12 jobs success e 1 skipped; 1 repetição em teste que o PR não tocou (Firefox, teste das duas abas, estouro de 60 s na primeira tentativa e aprovado na segunda; sétima ocorrência, linha B-26 do plano) e nenhuma em teste tocado; "Quality Gates" com 1287 testes, `src/lib/**` 94.11%, 93.36% e 94.13% contra o piso 93/92/92 e `src/app/api/**` 92.10%, 86.83% e 95.12% contra 91/84/94, "Piso de cobertura: OK."; "E2E Public" 188 passed e 4 skipped; "E2E Smoke" 3 passed no Chromium tablet e no WebKit, 2 passed e 1 flaky no Firefox
+  ci_do_main: >-
+    CI do `main`, run `47734800305` (`push`, `1c67568`, tentativa 1): 12 jobs success e 1 skipped, sem repetição de teste, 1287 testes, "Piso de cobertura: OK."; Vercel no commit: *Deployment rate limited — retry in 24 hours* (não publicado; produção segue em `82c729c`, e a diferença não toca o app).
+  COND-RF20-01: >-
+    Cumprida: CI do PR #82 verde na tentativa 1, 12 jobs success e 1 skipped; nenhuma repetição em teste tocado; "Piso de cobertura: OK." com src/lib/** 83/89, 94.11%, 93.36% e 94.13% e src/app/api/** 21/21, 92.10%, 86.83% e 95.12%, iguais às do main em 82c729c (a base depois do rebase); 11 testes [REL-FIX-020] ok no log do "Quality Gates". Houve uma repetição em teste não tocado (Firefox, duas abas; linha B-26 do plano): mesclado pela regra do dono de 2026-12-06, no sha conferido.
+  TEST-RF20-01: 'Segue aberto (low, não bloqueante), na linha B-61 do plano.'
+  TEST-RF20-02: 'Segue aberto (low, não bloqueante), na linha B-61 do plano.'
+  INFO-RF20-05: 'Virou a linha B-61 do plano (veredito com a medida exatamente no piso 29, 57 ou 58).'
+  closure: 'Bloco closure_rel_fix_020 colado no gate da REL-FIX-014 (INFO-B45-06).'
+  nota: >-
+    PR #82 mesclado no sha conferido (287b17b). Os commits foram rebaseados sobre 82c729c (merge da B-40) antes do
+    PR, então os hashes citados neste gate são os de antes do rebase; o conteúdo é o mesmo. A condição cita as linhas
+    de cobertura da base antiga (5dbc084); a base do PR passou a ser 82c729c, e a comparação foi feita com as linhas
+    dela. O campo status das condições acima fica como o @qa escreveu; este bloco é o registro do cumprimento.
+

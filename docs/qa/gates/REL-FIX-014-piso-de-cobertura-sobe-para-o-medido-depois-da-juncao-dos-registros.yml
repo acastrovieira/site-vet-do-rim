@@ -268,3 +268,18 @@ post_merge:
   nota: >-
     PR #71 mesclado no sha conferido (1519370). INFO-B45-06 virou a linha B-48 do plano.
 
+closure_rel_fix_020:
+  data: '2026-12-07'
+  aplicado_por: 'orquestrador (@devops), depois do merge do PR #82 (1c67568), com o texto de closure_proposals do gate da REL-FIX-020 (escrito pelo @qa)'
+  item: 'INFO-B45-06 (issues): mensagem de violação "93.00% abaixo do piso 93%" com medida 92,9996%'
+  status: closed
+  how: >-
+    Resolvido pela REL-FIX-020 (B-48; gate docs/qa/gates/REL-FIX-020-mensagem-do-piso-de-cobertura-nao-mostra-o-piso-quando-a-medida-esta-abaixo.yml,
+    PASS; PR #82, merge 1c67568, CI do PR run 47733982755). As duas mensagens de violação de web/scripts/lib/coverage-floor.mjs
+    usam formatBelowFloor: duas casas e, quando duas casas empatariam com o piso, as casas necessárias até 12 e, depois
+    disso, o número exato, sempre abaixo do piso. O caso da prova m1 (12646/13598 contra 93; 92,99897%, e não 92,9996% como
+    está em INFO-B45-06) passa a sair "92.999% abaixo do piso 93%" (CLI real, código de saída 1 como antes).
+    Tabela, veredito e coverage-floor.json sem mudança. Resíduos: TEST-RF20-01 e TEST-RF20-02 (low)
+    no gate da REL-FIX-020; defeito do veredito com medida exatamente no piso 29, 57 ou 58 virou a B-61.
+  nota: 'O campo status do achado INFO-B45-06 acima fica como o @qa escreveu; este bloco é o registro do fechamento.'
+

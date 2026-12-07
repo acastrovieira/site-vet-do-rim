@@ -411,7 +411,23 @@ Não tocados: `web/scripts/check-coverage-floor.mjs`, `web/tests/coverage-floor.
 
 ## QA Results
 
-(a preencher pelo `@qa`)
+**Gate: PASS** (Quinn, `@qa`, 2026-12-07; cabeça `e90e1af`, base `1c67568`). Arquivo: `docs/qa/gates/REL-FIX-024-veredito-do-piso-de-cobertura-reprova-medida-exatamente-no-piso-por-erro-de-ponto-flutuante.yml`. Condição aberta: **COND-RF24-01** (CI do PR verde na cabeça mesclada, com "Piso de cobertura: OK." no job de testes). Evidências fora do repositório em `/tmp/claude-0/s/414586641564/scratchpad/qa-b61/` (só dados sintéticos).
+
+- **Escopo:** o diff contra `1c67568` tem só esta story, `coverage-floor.mjs` (+28 −2) e `coverage-floor.test.ts` (+332 −4). `check-coverage-floor.mjs`, `web/tests/coverage-floor.json`, `package.json`, `run-unit-tests.mjs`, workflows, `web/src`, `supabase` e `.aiox-core` não mudaram. O corpo de `percent`, `formatPercent`, `formatBelowFloor`, `parseLcov` e `formatCoverageReport` é byte a byte igual ao da base.
+- **Referência independente** (Python com `fractions.Fraction`; piso lido por `repr` do `double`): o resultado bate com `isBelowFloor` da cabeça em **14.329.087 casos**. São pisos inteiros de 0 a 100 com `found` até 5.000, pisos de 1 e 2 casas, 300.015 sorteios com `found` até 2^53−1 (mais contagens fora do inteiro seguro) e 76.675 casos com piso em notação científica. Resultado: **0 divergências, 0 aprovações indevidas**, nenhum par exatamente no piso reprovado. A base erra 200, 360, 36 e 1.030 vereditos nesses mesmos conjuntos. Pisos mal formados (`NaN`, `Infinity`, negativos, acima de 100, string, `true`, ausentes) são barrados pela validação antes do veredito; nenhum aprova em silêncio.
+- **CLI real**, em 11 casos, na cabeça e na base. Na cabeça: 29/50 contra 58, 57/100 contra 57 e 23/40 contra 57,5 saem com código 0 e OK; um acerto abaixo e 92996/100000 contra 93 saem com código 1 e a mensagem de hoje. As 4 recusas (D3 e D4) saem com código 1, sem resumo gravado, sem "OK" e sem número do lcov no `stderr`; a pilha é a PEND-RF24-01. Na base, os casos D4 e o de 400 noves aprovavam (código 0).
+- **Veredito inalterado no uso real:** `coverage-summary.md` do `npm test` na cabeça (1299/1299) e na base (1287/1287) são idênticos (`sha256` `5306bdf7…b08f`). Com o mesmo lcov real, os módulos da base e da cabeça dão o mesmo relatório.
+- **TDD:** refeito o vermelho, com os testes da cabeça sobre o módulo da base: 9 falhas, todas as esperadas (as 8 do vermelho 2 do `@dev` e o reforço). Verde: 42/42. O AC12 é idêntico ao texto da story; só `:669-670` e `:672-673` mudam. `test(` passa de 30 para 42 e `assert.` de 104 para 154; nenhum `skip`, `todo` ou `only`. O commit `54d302a` foi aceito (aproxima o AC7(e) da story, antes do fix). O desvio 1 do `@dev` foi confirmado: **DOC-RF24-01**.
+- **Mutações (56):** foram 20 da story e do `@dev`, 28 próprias e 8 da `REL-FIX-020`. Resultado: 46 mortas e 10 vivas. Destas, **5 são equivalentes**: D3, M16c (equivalente só no domínio de contagens seguras), Q09, Q10 e Q13. **As outras 5 vivas apontam lacunas low:**
+  - **TEST-RF24-01:** piso em notação científica e piso com casas e expoente não têm caso de reprovação. `toFixed(6)` aprovaria em silêncio 6/10000000000 contra 7e-8.
+  - **TEST-RF24-02:** falta um teste com escopo no piso e arquivo não carregado no denominador.
+  - **TEST-RF24-03:** a Q14 da `REL-FIX-020` segue viva, então o TEST-RF20-01 só fecha em parte.
+
+  O código está certo nos cinco casos, o que a referência independente confirma. Proposta: linha **B-69**.
+- **Gate local:** `lint` 0, `typecheck` 0, `npm test` **1299/1299** com "Piso de cobertura: OK." Medidas: `src/lib/**` 83/89, 94.11/93.36/94.13; `src/app/api/**` 21/21, 92.10/86.83/95.12. `check:migrations` PASS. Nenhum número do piso foi editado.
+- **Segurança:** a recusa usa texto fixo, sem número do lcov e sem PII. Não há dependência nova, rede, segredo nem variável de ambiente.
+- **Não executado:** CI do PR, varredura até `found` 200.000, as outras 22 mutações do `@dev` (só lidas), outras versões do Node e CodeRabbit (WSL do dono).
+- Os textos para o plano (B-61 implementada e B-69 nova) e o bloco `closure_rel_fix_024` para o gate da `REL-FIX-020` estão em `closure_proposals` do gate. Status da story não alterado.
 
 ## Change Log
 

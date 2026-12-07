@@ -1,0 +1,411 @@
+schema: 1
+storyId: REL-FIX-024
+story: 'REL-FIX-024'
+title: 'O veredito do piso de cobertura não pode reprovar uma medida que está exatamente no piso por erro de ponto flutuante (item B-61)'
+verdict: PASS
+gate: PASS
+scope: technical
+iteration: 1
+status_reason: >-
+  PASS, com uma condição aberta (COND-RF24-01, CI do PR). O diff contra 1c67568 tem só a story, coverage-floor.mjs
+  (+28/-2: floorAsFraction e isBelowFloor, não exportadas, usadas nas duas comparações) e o teste (+332/-4, as 4
+  linhas do AC12 trocadas pelo texto exato da story). Referência independente em Python (fractions.Fraction, piso
+  lido por repr do double) concorda com o módulo em 14.329.087 casos (pisos inteiros 0 a 100 com found até 5.000,
+  pisos de 1 e 2 casas, 300.015 sorteios com found até 2^53-1 e contagens fora do inteiro seguro, 76.675 com piso em
+  notação científica): 0 divergências e 0 aprovações indevidas. CLI real em 11 casos (cabeça e base). Resumo de
+  cobertura do lcov real idêntico byte a byte ao da base. Vermelho refeito (9 falhas esperadas) e verde 42/42. 56
+  mutações: 46 mortas, 5 vivas equivalentes e 5 vivas registradas como TEST-RF24-01 a 03 (low; o código está certo).
+  lint 0, typecheck 0, npm test 1299/1299 com "Piso de cobertura: OK.", check:migrations PASS.
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-07T10:22:47Z'
+base: 1c67568
+head: e90e1af
+branch: 'local/b61 (worktree wt-b61, sem push, sem PR)'
+commits_reviewed: >-
+  21dcbd9 (story Draft), 8c51dd7 (validação do @po, GO 8/10; web/ igual a 1c67568, git diff --quiet), 969f497 (testes
+  AC1 a AC11, vermelho), 3ba3073 (AC12 em commit à parte), 54d302a (AC7(e) corrigido antes do fix), 83817cf (fix),
+  b08f5b0 (reforço por mutação), e90e1af (story do @dev). Nenhum commit de teste do @qa.
+story_status_transition: >-
+  [AUTO-DECISION] Status não alterado (Ready for Review): a missão limita o @qa, na story, à seção QA Results (mesmo
+  procedimento da REL-FIX-020). O checkbox da tarefa 7 (do @qa) também não foi marcado; o conteúdo dela está
+  cumprido (vermelho refeito, mutações próprias, CLI real nos casos do AC9). O orquestrador põe Done depois do merge.
+
+environment:
+  node: 'v22.23.5 local; Python 3 (fractions, sem dependência externa); PyYAML 6.0.3 (validação do gate); web/node_modules do worktree, não alterado.'
+  comando_isolado: 'De web/: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --test tests/unit/coverage-floor.test.ts'
+  harness: >-
+    Scripts próprios do @qa, escritos do zero (o mutate.py e o probe.mjs do @dev só foram consultados no resumo).
+    Referência: qa-b61/ref.py e ref_exp.py (Python) contra qa-b61/verdict.mjs, que importa
+    qa-b61/mod/head-copy.mjs = coverage-floor.mjs da cabeça byte a byte (cmp do prefixo) mais uma linha de export de
+    isBelowFloor. Mutações: qa-b61/qa_mutate.py (trecho exato, ocorrência única por assert, teste isolado, git
+    checkout --, git status --porcelain vazio por assert antes da próxima). Vivas separadas em cópias fora do
+    repositório (qa-b61/live.mjs, mod/live-*.mjs).
+  evidencias: >-
+    /tmp/claude-0/s/414586641564/scratchpad/qa-b61/ (rascunho da sessão; não versionado): scope.out, ref-int.out,
+    ref-dec.out, ref-rand.out, ref-exp.out, edge.out, cli.sh, cli-head.out, cli-base.out, same-lcov.out,
+    summary-head.md, summary-base.md, base-npm-test.out, red.out, green.out, ac8b.out, mutations-summary.out,
+    mutations.json, mut/, live.out, q14.out, rf20mut/, gate-*.out. Só dados sintéticos; sem PII.
+
+diff_scope:
+  arquivos: >-
+    git diff --name-only 1c67568..e90e1af: a story, web/scripts/lib/coverage-floor.mjs e
+    web/tests/unit/coverage-floor.test.ts (mais este gate, no commit do @qa). git diff --stat 1c67568 --
+    web/scripts/check-coverage-floor.mjs web/tests/coverage-floor.json package.json web/package.json .github
+    web/scripts/run-unit-tests.mjs web/src supabase .aiox-core: vazio.
+  producao: >-
+    coverage-floor.mjs +28/-2 (numstat). floorAsFraction(floor) em :203-209 lê String(floor) com
+    /^(\d+)(?:\.(\d+))?(?:e([+-]?\d+))?$/ e devolve [num, den] em BigInt; isBelowFloor(hit, found, floor, value,
+    label) em :211-223: Number.isSafeInteger dos dois (D3), fração do piso (D2), BigInt(hit) * 100n * den < num *
+    BigInt(found) (D1), recusa se exato abaixo e !(value < floor) (D4); erro com texto fixo e o rótulo. Usada em :278-279
+    (escopo, depois de floor === null e value === null) e :312-313 (arquivo, depois do continue de null), com as
+    contagens da própria métrica. Byte a byte iguais à base (sha256 do corpo extraído): percent, formatPercent,
+    formatBelowFloor, parseLcov e formatCoverageReport (qa-b61/scope.out).
+  teste: >-
+    coverage-floor.test.ts +332/-4. git diff -U0 mostra só dois hunks de 2 linhas em :669-670 e :672-673 (a :671
+    igual) e um acréscimo depois da :684. As linhas novas :669-673 são idênticas ao bloco do AC12 da story (diff
+    vazio, qa-b61/ac12-*.txt). test( 30 → 42; assert. 104 → 154 (2 asserts trocados por 2); skip/todo/only 0 antes e
+    depois. Auxiliares existentes sem edição; novos: rawRecord, evaluateLcovText, evaluateCounts.
+
+referencia_independente:
+  regra: >-
+    Para hit, found e piso: recusa se hit ou found não é inteiro seguro (D3); exato = Fraction(hit*100) <
+    piso_exato*found, com piso_exato = Fraction(repr(piso)) (o decimal mais curto do double, sem usar a regex do
+    módulo) ou, nos laços de pisos decimais, a fração k/10^d do texto pretendido (com assert de que repr bate); recusa
+    se exato abaixo e (hit/found)*100 não fica abaixo do double do piso (D4); senão reprova se exato abaixo. "Aprovação
+    indevida" = exato abaixo e o módulo aprova.
+  pisos_inteiros: 'Pisos 0 a 100, found 1 a 5.000, hit de q-1 a q+2 em volta do piso: 2.014.527 casos, 0 divergências, 0 aprovações indevidas; 31.000 pares exatamente no piso, 0 reprovados. Na base, 200 desses pares no piso reprovavam (pisos 29, 57, 58).'
+  pisos_1_casa: 'Pisos 0,0 a 100,0, found 1 a 1.000: 3.995.947 casos, 0 divergências, 0 aprovações indevidas; 9.500 no piso, 0 reprovados (base: 360).'
+  pisos_2_casas: 'Pisos 0,00 a 100,00, found 1 a 200: 7.941.923 casos, 0 divergências, 0 aprovações indevidas; 1.760 no piso, 0 reprovados (base: 36).'
+  sorteio: >-
+    300.015 casos (semente 20261207): found até 1e3, 1e6, 1e9, 1e12, 1e13, 1e14, 1e15 e 2^53-1; pisos inteiros,
+    decimais de 1 a 6 casas e especiais (0, 100, 57.5, 0.1, 33.3, 99.9, 92.9961, 92.996, 7e-8, 1e-7, 1e-4, 5e-324,
+    1e-300, 99.99999999999999, 100/3, 2/3, 1e-15, 12.345678901234567); mais 15 com contagem fora do inteiro seguro
+    (2^53, 2^53+1, 1e16, 1e20, 1e400 como Number do texto). 0 divergências, 0 aprovações indevidas, 960 recusas (todas
+    previstas pela regra), 5.017 no piso, 0 reprovados. Na base, 1.030 vereditos errados, dos quais 945 aprovações
+    abaixo do piso (contagens grandes) e 55 reprovações no piso.
+  expoente_e_casas: '76.675 casos com pisos 1.5e-7, 2.5e-8, 1.2345678901234567e-7, 9.999999999999999e-7, 5e-324, 1.7976931348623157e-300, 3.14e-10, 4.9e-7, 1e-6 e 1.000001 (inclui pares exatamente no piso): 0 divergências, 0 aprovações indevidas.'
+  pisos_mal_formados: >-
+    Pelo evaluateCoverage real (edge.out): NaN, Infinity, -Infinity, -1, 100.0000001, 1e21, "58", true e piso
+    ausente lançam "configuração de piso inválida: escopo src/lib/**: linhasEscopoInteiro deve ser número entre 0 e
+    100 ou null" (validateCoverageFloorConfig, antes do veredito); null pula a métrica; -0, 0, 100, 1e-7, 7e-8 e
+    5e-324 são aceitos e dão o veredito exato (0/50 contra 7e-8 reprova com "0.00% abaixo do piso 7e-8%"). Nenhum
+    piso mal formado aprova em silêncio. Chamada direta da função interna com piso inválido (inalcançável pelo
+    módulo) lança TypeError sem número do lcov; nunca devolve aprovação.
+  contagens_mal_formadas: >-
+    Pelo lcov real: LF 2^53, LF 2^53+1 e LH com 400 noves → recusa com o texto fixo; LF = LH = 2^53-1 → ok. Fração
+    (LF:50.5), negativo (LH:-1) e texto (LH:abc) não passam na regex \d+ de parseLcov (pré-existente, fora do escopo)
+    e o campo fica 0: veredito n/a ou 0.00%, sem aprovação. Na função interna: 1.5, NaN, "5", 2^53 e Infinity →
+    recusa; negativo seguro (-1) é aceito por Number.isSafeInteger e reprova (INFO-RF24-01).
+
+cli_real:
+  forma: 'scripts/check-coverage-floor.mjs com --config, --lcov e --summary numa pasta temporária, escopo src/lib/aki-grading.ts, na cabeça (wt-b61/web) e na base (git archive 1c67568 de web/scripts, web/src e o JSON). qa-b61/cli.sh, cli-head.out, cli-base.out.'
+  casos: >-
+    Cabeça → base (código de saída; linha): 29/50 contra 58: 0 OK → 1 "57.99999999999999% abaixo do piso 58%";
+    28/50 contra 58: 1 "56.00%" → 1 igual; 57/100 contra 57: 0 OK → 1 "56.99999999999999%"; 56/100 contra 57: 1
+    "56.00%" → igual; 92996/100000 contra 93: 1 "- src/lib/aki-grading.ts: linhasEscopoInteiro 92.996% abaixo do piso
+    93%" → igual; 23/40 contra 57.5: 0 OK → 1 "57.49999999999999%"; LF = LH = 2^53-1: 0 → 0; LF 2^53+1 e LH 1
+    (D3): 1, resumo não gravado → 1 "0.00% abaixo do piso 93%"; LH 400 noves (D3): 1, resumo não gravado → 0 OK (o
+    INFO-RF20-02); 8376695306909121/9007199254740991 e 2520244162473556/2709939959648985 (D4): 1, resumo não gravado
+    → 0 OK (aprovação abaixo do piso na base).
+  recusa_no_stderr: >-
+    Nos 4 casos de recusa: stdout vazio (nenhum "OK" nem "FALHOU"), resumo não gravado, stderr com a linha do throw
+    do módulo, "Error: piso de cobertura: contagem do lcov grande demais para comparar com exatidão
+    (src/lib/aki-grading.ts: linhasEscopoInteiro)", 7 linhas de pilha com o caminho dos scripts e a versão do Node.
+    Nenhum número do lcov no stderr (conferido por grep). Pilha em vez de "Piso de cobertura: <texto>": é a
+    PEND-RF24-01 aceita pelo @po (D3). run-unit-tests.mjs apaga coverage/ antes de rodar, então não sobra resumo
+    velho dizendo OK.
+
+veredito_inalterado:
+  lcov_real: >-
+    npm test na cabeça (1299/1299) gerou coverage-summary.md com sha256 5306bdf7...b08f; npm test na base (os dois
+    arquivos de 1c67568 postos no worktree e restaurados; git status vazio depois) 1287/1287 com o mesmo sha256, cmp
+    idêntico; é também o sha256 do @sm. Com o mesmo lcov real da cabeça e o mesmo JSON, o módulo da base e o da
+    cabeça dão ok true, 0 violações e o mesmo relatório (same-lcov.out).
+
+red_green:
+  vermelho: >-
+    Testes da cabeça sobre o coverage-floor.mjs de 1c67568 (restaurado depois): 42 testes, 33 passam, 9 falham:
+    REL-FIX-020 AC13 (o trecho do AC12) e REL-FIX-024 AC1, AC2, AC4, AC5, AC7, AC8, AC9 e o reforço, cada um pela
+    razão esperada (57.99999999999999%, branches 57.99999999999999%, 28.999999999999996% no AC4, 57.49999999999999%
+    no AC5, "Missing expected exception" no AC7, AC8 e reforço, status 1 no AC9). Passam antes AC3, AC6, AC10, AC11 e
+    os 29 antigos. qa-b61/red.out. Bate com o vermelho 2 do @dev mais o reforço (b08f5b0, acrescentado depois).
+  verde: 'Cabeça: 42/42 (qa-b61/green.out).'
+  literais: >-
+    Conferidos contra os ACs da story, não contra a produção: AC1 a AC11 com os literais e contagens da story (2480 e
+    2080 no AC4; as três linhas da tabela do AC10 aparecem uma vez na story e uma vez no teste, grep -F). O texto da
+    recusa está escrito à mão no teste.
+  commit_54d302a: >-
+    Aceito. No 969f497 o AC7(e) montava o escopo com linhasEscopoInteiro 0 (padrão do auxiliar); a story pede as três
+    métricas do escopo null, senão a recusa sairia do escopo e não do arquivo. A troca (2 linhas) aproxima o teste da
+    story, foi feita antes do fix (83817cf) e o caso segue vermelho na base. Não afrouxa nada.
+  desvio_1_do_dev: >-
+    Confirmado por execução (ac8b.out): na base, LF 1000000000000000 e LH 930000000000000 contra 93 dão ok true, []
+    ((930000000000000/1000000000000000)*100 = 93). O "antes" do AC8(b) na story está errado; o teste está certo e
+    passa antes e depois. Registrado como DOC-RF24-01.
+
+mutations:
+  resumo: >-
+    56 mutações rodadas pelo @qa: 20 da story e do @dev (refeitas), 28 próprias e 8 da REL-FIX-020 (as que o TEST-RF20-01
+    e o TEST-RF20-02 deviam matar). 46 mortas; 10 vivas: 5 equivalentes (S-M16c, S-D3, Q09, Q10, Q13) e 5 por lacuna de
+    teste low (Q05, Q07, Q23 → TEST-RF24-01; Q25 → TEST-RF24-02; Q14 da REL-FIX-020 → TEST-RF24-03).
+  da_story_e_do_dev: >-
+    Mortas (18): M1 (13 testes), M2 (30), M3 (21), M4a (8), M4b (3), M5 (16), M6 (4), M7a (3), M8, M9, M10 (AC5), M11
+    (AC8 e reforço), M12a, M12b, M13 (AC7), M14 (AC8 e reforço), M15 (3), M17d (reforço). Vivas: M16c e D3 (abaixo).
+  equivalentes:
+    S-D3: 'scale >= 0 por scale > 0: com scale = 0 o outro ramo devolve [digits, 10n ** 0n] = [digits, 1n], o mesmo par. Equivalência provada.'
+    S-M16c: >-
+      Sem o continue de value === null no arquivo: com found = 0 e hit seguro, hit*100*den < num*0 é falso e a D4 não
+      é alcançada; mesmo resultado. A equivalência cai só fora do domínio: arquivo com BRF 0 e BRH de 400 noves passa
+      no original (pulado) e lança a recusa no mutante (live.out). É lcov lixo, sem veredito errado nos dois lados;
+      aceito como equivalente no domínio de contagens seguras (INFO-RF24-04).
+    Q09: 'Expoente positivo ignorado: a validação limita o piso a 100 e String(x) só usa expoente positivo a partir de 1e21. Inalcançável.'
+    Q10: 'Escopo exige exato E double (isBelowFloor(...) && value < floor): isBelowFloor só devolve true quando value < floor (senão lança pela D4). Equivalente.'
+    Q13: 'Seguro por x > MAX_SAFE_INTEGER: parseLcov só produz inteiros não negativos ou Infinity, e somas deles; nesse domínio x > MAX_SAFE_INTEGER equivale a !isSafeInteger(x). Equivalente no domínio alcançável.'
+  proprias_mortas: >-
+    Q01 recusa D4 com <=; Q02 recusa D4 invertida; Q03 hit e found trocados; Q04 num e den trocados; Q06 piso
+    arredondado a 2 casas; Q08 regex sem sinal no expoente; Q11 arquivo exato OU double; Q12 escopo funções com found
+    no lugar de hit; Q14 e Q15 try/catch que engole a recusa no escopo e no arquivo; Q16 D3 devolve false; Q17 D4
+    devolve true ("93% abaixo do piso 93%"); Q18 D4 devolve false; Q19 arquivo branches com FNH/FNF; Q20 escopo
+    branches com LH/LF; Q21 100n do lado errado; Q22 den uma potência a menos; Q24 sem den; Q26 texto da recusa com
+    maiúscula; Q27 rótulo sem o onde; Q28 checagem de inteiro seguro depois da conta.
+  proprias_vivas_por_lacuna: >-
+    Q07 (piso lido com toFixed(6)): aprova em silêncio 6/10000000000 contra 7e-8, 0/100 contra 7e-8 e 14/10000000000
+    contra 1.5e-7, que o código reprova. Q23 (escala ignora as casas quando há expoente): 15/10000000000 contra 1.5e-7
+    (no piso) vira recusa. Q05 (fração do piso em Number): piso 5e-324 vira RangeError. Q25 (não carregados contados em
+    dobro só no veredito): a.ts 10/10 com b.ts de 10 linhas não carregado, piso 50 (no piso) vira recusa. live.out.
+  rel_fix_020: >-
+    Q03, Q04, Q07, Q08, Q13 (TEST-RF20-01) e Q09, Q17 (TEST-RF20-02) do gate da REL-FIX-020, refeitas com o script
+    daquele gate apontado para este worktree: 7 mortas pelo AC10 e pelo AC11. Q14 (piso de branches do arquivo na
+    mensagem de funções) segue viva: no AC10(c) funções 99,996% contra 100 dá "99.996%" tanto com o piso 100 quanto
+    com 50 (cai em String(value), que é curto). Com FNH 299989 / FNF 300000 o mutante escreve "99.99633333333333%" e
+    o código "99.996%" (q14.out).
+  higiene: 'git status --porcelain vazio (assert) depois de cada uma das 56 mutações, do vermelho e da base.'
+
+ac_trace:
+  AC1: 'ATENDIDO. Teste REL-FIX-024 AC1 (coverage-floor.test.ts :716-728): 29/50, 57/100, 58/100, 58/200 no piso passam. Vermelho na base pela razão da story.'
+  AC2: 'ATENDIDO. AC2 (:730-749): branches e funções do escopo e as três métricas do arquivo. M4b, M17d (pelo reforço), Q11 morrem aqui ou no reforço.'
+  AC3: 'ATENDIDO. AC3 (:751-767): os cinco literais da story, passam antes e depois.'
+  AC4: 'ATENDIDO. AC4 (:769-800): 2480 no piso, 2080 um abaixo, número mostrado < piso. Referência independente estende a found 5.000 (0 divergências).'
+  AC5: 'ATENDIDO. AC5 (:802-819): seis pisos decimais passam e 0/1000000 contra 0,0001 reprova. Reprovação com piso em notação científica não testada: TEST-RF24-01.'
+  AC6: 'ATENDIDO. AC6 (:821-831): n/a no escopo com piso 50 e 0; arquivo com BRF 0 pulado.'
+  AC7: 'ATENDIDO. AC7 (:833-878): (a) a (e) com a mensagem inteira; CLI real recusa com código 1 e sem resumo.'
+  AC8: 'ATENDIDO. (a) teste existente sem edição; (b), (c), (d) em :880-898. "Antes" do (b) na story errado: DOC-RF24-01.'
+  AC9: 'ATENDIDO. AC9 (:900-954): 29/50 e 57/100 status 0 e OK; 92996/100000 status 1 com a linha. Refeito pelo @qa no CLI real (cli_real).'
+  AC10: 'ATENDIDO. AC10 (:956-985): violações e as três linhas da tabela, literais da story. Mata Q03, Q04, Q07, Q08, Q13 da REL-FIX-020; Q14 viva (TEST-RF24-03).'
+  AC11: 'ATENDIDO. AC11 (:987-994): 92.9961 e 92.996. Mata Q09 e Q17 da REL-FIX-020.'
+  AC12: 'ATENDIDO. Só :669-670 e :672-673 trocadas, texto idêntico ao da story; :671 e :661-668, :679-684 intactos; 30 → 42 testes, nenhum removido nem pulado.'
+  AC13: 'ATENDIDO. gates_run_by_qa; resumo idêntico byte a byte ao da base, rodado nos dois lados pelo @qa.'
+  AC14: 'ATENDIDO. diff_scope.'
+  AC15: 'PENDENTE do orquestrador/@devops (por desenho): textos prontos em closure_proposals.'
+
+issues:
+  - id: TEST-RF24-01
+    severity: low
+    category: tests
+    owner: '@dev'
+    blocking: false
+    status: open
+    description: >-
+      A leitura do piso "como escrito" (D2) só é testada no sentido de passar para pisos em notação científica (AC5,
+      7/10000000000 contra 7e-8) e nenhum piso de teste tem casas e expoente ao mesmo tempo nem mais de 4 casas.
+      Sobrevivem Q07 (piso por toFixed(6): aprova em silêncio 6/10000000000 contra 7e-8 e 0/100 contra 7e-8), Q23
+      (escala sem as casas quando há expoente: 15/10000000000 contra 1.5e-7, no piso, vira recusa) e Q05 (fração em
+      Number: piso 5e-324 vira RangeError). O código atual está certo (referência independente, 76.675 casos com esses
+      pisos, 0 divergências). Pisos em uso: inteiros de 84 a 100.
+    recommendation: 'Casos de reprovação com piso em notação científica (6/10000000000 e 0/100 contra 7e-8) e com casas e expoente (15/10000000000 passa e 14/10000000000 reprova contra 1.5e-7). Linha B-69.'
+  - id: TEST-RF24-02
+    severity: low
+    category: tests
+    owner: '@dev'
+    blocking: false
+    status: open
+    description: >-
+      Nenhum teste aprova um escopo no piso (ou perto dele) com arquivo não carregado no denominador. Sobrevive Q25
+      (linhas não carregadas contadas em dobro só no veredito exato): a.ts 10/10 e b.ts de 10 linhas não carregado
+      contra piso 50 passa no código e vira recusa no mutante. A D4 impede que esse tipo de erro aprove abaixo do piso
+      (só reprova ou recusa a mais), e a D9 do @dev (sem as linhas não carregadas) morre.
+    recommendation: 'Caso com arquivo não carregado e medida exatamente no piso (10/10 + 10 linhas não carregadas contra 50 passa). Linha B-69.'
+  - id: TEST-RF24-03
+    severity: low
+    category: tests
+    owner: '@dev'
+    blocking: false
+    status: open
+    description: >-
+      Resto do TEST-RF20-01: a mutação Q14 da REL-FIX-020 (piso de branches do arquivo passado a formatBelowFloor
+      na mensagem de funções) sobrevive ao AC10(c), porque 99,996% contra 100 e contra 50 escrevem o mesmo "99.996%".
+      A D5 da story contava Q14 como morta. Com FNH 299989 / FNF 300000, piso de funções 100 e de branches 50, o
+      código escreve "99.996% abaixo do piso 100%" e o mutante "99.99633333333333%".
+    recommendation: 'Esse caso no teste do piso por arquivo. Linha B-69.'
+  - id: DOC-RF24-01
+    severity: low
+    category: docs
+    owner: '@po'
+    blocking: false
+    status: open
+    description: >-
+      AC8(b) da story diz que LF 1000000000000000, LH 930000000000000 contra 93 reprovava antes com
+      "92.999999999999% abaixo do piso 93%". Não reprova: (930000000000000/1000000000000000)*100 = 93 e a base dá ok
+      true, [] (ac8b.out; também po-b61/today.out). Desvio 1 do @dev confirmado. O teste está certo (passa antes e
+      depois); o vermelho do teste do AC8 vem do (c).
+    recommendation: 'Nenhuma edição de AC pelo @qa; o orquestrador pode anotar no Change Log da story ao fechar (o literal só descreve o "antes").'
+  - id: INFO-RF24-01
+    severity: info
+    category: code
+    owner: '@po'
+    blocking: false
+    status: accepted
+    description: >-
+      Number.isSafeInteger aceita inteiros negativos: chamada direta com hit -1 reprova e com hit -5, found -10 passa
+      (50% exatos). Inalcançável pelo módulo: parseLcov só lê \d+ e as somas são de não negativos. A D3 fala em
+      "inteiro seguro", e é o que o código faz.
+    recommendation: 'Nenhuma ação.'
+  - id: INFO-RF24-02
+    severity: info
+    category: security
+    owner: '@po'
+    blocking: false
+    status: accepted
+    description: >-
+      Na recusa (D3/D4) o CLI sai por exceção não tratada: stderr com a linha do throw, a mensagem de texto fixo e 7
+      linhas de pilha com o caminho absoluto dos scripts do repositório e a versão do Node. Sem número do lcov, sem
+      PII, sem conteúdo clínico; caminho de código do runner, igual ao de qualquer erro de script no CI. É a
+      PEND-RF24-01 que o @po aceitou.
+    recommendation: 'Nenhuma ação agora; se a recusa um dia aparecer, try/catch de 4 linhas no CLI (PEND-RF24-01).'
+  - id: INFO-RF24-03
+    severity: info
+    category: code
+    owner: '@po'
+    blocking: false
+    status: accepted
+    description: >-
+      floorAsFraction depende de a validação barrar pisos fora de "número finito de 0 a 100": chamada direta com NaN,
+      -1 ou Infinity lança TypeError ("object null is not iterable"), nunca aprova. Pelo evaluateCoverage e pelo CLI
+      esses pisos são recusados antes, por validateCoverageFloorConfig, com a mensagem de configuração inválida.
+    recommendation: 'Nenhuma ação.'
+  - id: INFO-RF24-04
+    severity: info
+    category: tests
+    owner: '@qa'
+    blocking: false
+    status: accepted
+    description: >-
+      A equivalência da M16c declarada pelo @dev vale para contagens seguras; com BRF 0 e BRH fora do inteiro seguro
+      (lcov lixo) o original pula a métrica e o mutante recusa. Nenhum dos dois dá veredito errado.
+    recommendation: 'Nenhuma ação.'
+
+conditions:
+  - id: COND-RF24-01
+    texto: >-
+      CI do PR verde na cabeça mesclada, tentativa 1, sem repetição em teste tocado, com o job de testes ("Unit tests
+      with coverage floor") mostrando "Piso de cobertura: OK." e as linhas src/lib/** (83/89, 94.11%, 93.36%, 94.13%) e
+      src/app/api/** (21/21, 92.10%, 86.83%, 95.12%) iguais às da base, e os 12 testes REL-FIX-024 de
+      coverage-floor.test.ts ok (o CI usa Node 22.18.0; aqui 22.23.5). A conferência é do orquestrador/@devops ao abrir
+      o PR. Se algum job falhar ou um teste tocado precisar de nova tentativa, o merge espera e o @qa reavalia.
+
+deviations_of_dev:
+  desvio_1_ac8b: 'Confirmado; DOC-RF24-01.'
+  desvio_2_54d302a: 'Aceito (red_green.commit_54d302a).'
+  desvio_3_reforco: 'Aceito. O reforço (b08f5b0) é o único caso que mata M17d e a recusa D4 só no arquivo (Q17/Q18 do @qa também morrem nele).'
+  desvio_4_commit_ac12: 'Aceito; a tarefa 2 da story manda o AC12 em commit à parte.'
+  equivalentes_do_dev: 'D3 equivalente (provado). M16c equivalente só no domínio de contagens seguras (INFO-RF24-04).'
+  contagem_do_dev: 'O Dev Agent Record diz 40 de 42 mutações mortas; o @qa refez 20 delas com o mesmo resultado.'
+
+gates_run_by_qa:
+  lint: 'npm run lint (raiz do worktree, cabeça e90e1af): exit 0 (qa-b61/gate-lint.out).'
+  typecheck: 'npm run typecheck: exit 0 (qa-b61/gate-typecheck.out).'
+  test: >-
+    npm test: exit 0, tests 1299, pass 1299, fail 0, cancelled 0, skipped 0, todo 0. src/lib/** 83/89, linhas 94.11%
+    (piso 93), ramos 93.36% (92), funções 94.13% (92); src/app/api/** 21/21, linhas 92.10% (91), ramos 86.83% (84),
+    funções 95.12% (94). "Piso de cobertura: OK." (qa-b61/gate-npm-test.out). Base: 1287/1287, resumo idêntico
+    (base-npm-test.out). Batem com o Dev Agent Record.
+  check_migrations: 'npm run check:migrations: exit 0, "Migration integrity PASS: 45 active file(s), SHA-256 raw bytes, 7 disclosed transition(s)." (qa-b61/gate-migrations.out).'
+  isolado: 'coverage-floor.test.ts: 42/42 (qa-b61/green.out).'
+  pisos: 'web/tests/coverage-floor.json sem diff contra 1c67568; nenhum número do piso editado.'
+  git_status_final: 'Vazio depois do vermelho, da execução da base, das 56 mutações e do gate local (antes do commit deste gate).'
+
+seven_checks:
+  1_requisitos: 'OK. AC1 a AC14 com teste ou execução (ac_trace); AC15 é do orquestrador. Critério da B-61 cumprido por execução: 29/50 contra 58 e 57/100 contra 57 passam pelo veredito e pelo CLI (código 0), 92996/100000 contra 93 segue reprovando.'
+  2_padroes: 'OK. Duas funções pequenas não exportadas ao lado de formatBelowFloor, chamadas pelo caminho público; comentários em português; sem dependência nova.'
+  3_testes: 'OK com TEST-RF24-01 a 03 (low). 42/42; 9 vermelhos pela razão certa; 46 de 56 mutações mortas, 5 equivalentes; referência independente sem divergência em 14.329.087 casos.'
+  4_regressoes: 'OK. 29 testes antigos sem edição e 1 com a troca autorizada; npm test 1299/1299; resumo de cobertura idêntico ao da base; mensagens de violação byte a byte as de hoje (formatBelowFloor intocada).'
+  5_desempenho: 'OK. BigInt só nas métricas com piso (3 a 36 comparações por execução); AC4 roda em menos de 1 s no arquivo isolado.'
+  6_seguranca: 'OK. Só script de CI; sem rede, sem segredo, sem variável de ambiente; texto de recusa fixo sem número do lcov (invariante 7); pilha do CLI só com caminho de código (INFO-RF24-02).'
+  7_documentacao: 'OK com DOC-RF24-01. File List, checkboxes e commits do @dev batem com o diff; desvios no Dev Agent Record; hashes existem.'
+
+closure_proposals:
+  nota: >-
+    Textos para o orquestrador. O @qa NÃO editou o plano nem o gate da REL-FIX-020. Campos entre <> são do
+    orquestrador depois do PR ou do merge. Cada linha de plano tem 6 colunas (7 barras).
+  b_61_implementada: >-
+    | B-61 | **Implementada em 2026-12-07, aguardando CI do PR e merge** (story `REL-FIX-024`, GO 8/10 do `@po`; gate do
+    `@qa` PASS: referência independente em Python com `Fraction` igual ao módulo em 14.329.087 casos, sem divergência e
+    sem aprovação indevida; 56 mutações do `@qa`, 46 mortas, 5 vivas equivalentes e 5 vivas registradas como
+    TEST-RF24-01 a 03 (low, linha B-69); `npm test` 1299/1299, piso de cobertura OK, resumo idêntico byte a byte ao
+    da base). O veredito do piso de cobertura (`web/scripts/lib/coverage-floor.mjs`, escopo e arquivo; funções
+    `floorAsFraction` e `isBelowFloor`, não exportadas) passa a ser exato: `hit*100 < piso*found` em BigInt, com o
+    piso lido como escrito (`String(floor)`, inclusive 57.5 e 7e-8); medida exatamente no piso passa (29/50 contra 58
+    e 57/100 contra 57, também pelo CLI com código 0). Contagem fora do inteiro seguro, ou tão grande que o double
+    não acompanha o exato, é recusada com erro de texto fixo (código 1, sem resumo). Mensagens, tabela,
+    `check-coverage-floor.mjs` e `web/tests/coverage-floor.json` não mudaram; uma edição de 4 linhas no teste
+    `REL-FIX-020 AC13`, que prendia o defeito. Fecha INFO-RF20-05, INFO-RF20-02 e TEST-RF20-02 do gate da
+    `REL-FIX-020`; TEST-RF20-01 fecha em parte (o resto é o TEST-RF24-03) | `@sm` `@po` `@dev` `@qa` | B-48 | 0,25
+    d | Teste que falha antes e passa depois: 29/50 contra piso 58 e 57/100 contra 57 passam pelo veredito e pelo CLI
+    (código 0); 92996/100000 contra 93 segue reprovando; testes atuais de coverage-floor.test.ts sem edição, exceto o
+    trecho do 29/50 contra 58 em "REL-FIX-020 AC13" (:669-673), que prendia o defeito e passa a afirmar ok true e
+    nenhuma violação; contagem fora do inteiro seguro recusada com erro; lint, typecheck e test verdes |
+  b_61_concluida: >-
+    Depois do merge, usar o "Estado Concluída" do "Texto proposto para o plano" da story, com: gate do @qa PASS; 56
+    mutações do @qa, 46 mortas; npm test <total do CI>; e, no fim da descrição, "TEST-RF20-01 fecha em parte; o
+    resto, com TEST-RF24-01 e 02, é a B-69".
+  b_69: >-
+    | B-69 | Testes do piso de cobertura que faltam depois da `REL-FIX-024` (gate do `@qa`; só testes, sem mudar
+    código): TEST-RF24-01, a leitura do piso como escrito só é testada no sentido de passar com piso em notação
+    científica e nenhum piso de teste tem casas e expoente ao mesmo tempo (sobrevivem as mutações "piso lido com
+    toFixed(6)", que aprova em silêncio 6/10000000000 contra 7e-8, e "escala sem as casas quando há expoente");
+    TEST-RF24-02, nenhum teste aprova escopo no piso com arquivo não carregado no denominador (sobrevive a mutação que
+    conta as linhas não carregadas em dobro só no veredito); TEST-RF24-03, resto do TEST-RF20-01 (sobrevive a Q14 da
+    `REL-FIX-020`, piso de branches do arquivo na mensagem de funções). Código atual certo (referência independente,
+    0 divergências). Origem: gate da `REL-FIX-024`. Baixa prioridade | `@dev` `@qa` | B-61 | 0,1 d | Casos novos em
+    coverage-floor.test.ts: 6/10000000000 e 0/100 contra 7e-8 reprovam; 15/10000000000 contra 1.5e-7 passa e
+    14/10000000000 reprova; 10/10 com 10 linhas não carregadas contra 50 passa; arquivo com funções 299989/300000
+    contra 100 e branches 50 diz "99.996% abaixo do piso 100%"; cada caso mata a mutação citada; nenhum teste
+    existente editado; lint, typecheck e test verdes |
+  closure_rel_fix_024:
+    arquivo: 'docs/qa/gates/REL-FIX-020-mensagem-do-piso-de-cobertura-nao-mostra-o-piso-quando-a-medida-esta-abaixo.yml (bloco novo no fim, depois de next_steps)'
+    texto: |
+      closure_rel_fix_024:
+        data: '<data do merge>'
+        aplicado_por: 'orquestrador (@devops), depois do merge do PR #<pr> (<sha>), com o texto de closure_proposals do gate da REL-FIX-024 (escrito pelo @qa)'
+        fechados:
+          - id: INFO-RF20-05
+            status: closed
+            how: >-
+              Veredito exato pela REL-FIX-024 (B-61; gate docs/qa/gates/REL-FIX-024-veredito-do-piso-de-cobertura-reprova-medida-exatamente-no-piso-por-erro-de-ponto-flutuante.yml,
+              PASS): hit*100 < piso*found em BigInt, piso lido por String(floor). O ulp de (29/50)*100 =
+              57.99999999999999 não reprova mais: 29/50 contra 58 e 57/100 contra 57 passam (CLI real, código 0);
+              referência independente sem divergência em 14.329.087 casos (pisos inteiros, decimais e contagens até 2^53-1).
+          - id: INFO-RF20-02
+            status: closed
+            how: 'Contagem fora do inteiro seguro (inclusive LF e LH acima de 1e308, que davam NaN e aprovavam) é recusada com erro de texto fixo; CLI sai com código 1 e não grava resumo.'
+          - id: TEST-RF20-02
+            status: closed
+            how: 'AC11 da REL-FIX-024 (pisos 92.9961 e 92.996); Q09 e Q17 refeitas pelo @qa: mortas.'
+          - id: TEST-RF20-01
+            status: partial
+            how: 'AC10 da REL-FIX-024 (branches e funções perto do piso, escopo e arquivo, com as linhas da tabela); Q03, Q04, Q07, Q08 e Q13 mortas. Q14 segue viva: virou TEST-RF24-03 (linha B-69).'
+        resta: 'TEST-RF24-03 (resto do TEST-RF20-01) na B-69. INFO-RF20-01, 03, 04 e 06 seguem accepted, sem mudança.'
+
+not_executed:
+  - 'CI do PR (Node 22.18.0): sem push nem PR (COND-RF24-01).'
+  - 'Varredura de pisos inteiros com found até 200.000 (1.240.000 pares; opcional na tarefa 7): feita até 5.000 (2.014.527 casos); pisos de 2 casas só até found 200 e de 1 casa até 1.000, por tempo. O sorteio cobre found até 2^53-1, não é prova de inexistência.'
+  - 'As 42 mutações do @dev inteiras: refeitas 20 (inclui as duas equivalentes); as outras 22 só lidas em dev-b61/mutations.out.'
+  - 'Mutações contra a suíte inteira: só contra coverage-floor.test.ts (os outros testes não exercitam o veredito).'
+  - 'Outras versões do Node além de 22.23.5.'
+  - 'npm run check:predeploy, build e E2E: não exigidos (só script de CI e teste unitário).'
+  - 'CodeRabbit: CLI só no WSL do dono, indisponível neste ambiente Linux. Diagnóstico SYNAPSE e checklist-runner: fora da missão de gate; não executados.'
+
+next_steps:
+  - '@devops: abrir o PR só da B-61 e conferir COND-RF24-01.'
+  - 'Orquestrador: linha B-61 com closure_proposals.b_61_implementada (e, depois do merge, b_61_concluida); linha nova B-69 com closure_proposals.b_69; colar closure_rel_fix_024 no fim do gate da REL-FIX-020 depois do merge.'
+  - '@dev (sem bloquear): TEST-RF24-01 a 03 na B-69.'

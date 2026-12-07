@@ -1237,6 +1237,14 @@ const YAML_REF_SOURCES: Array<[string, 'B' | 'FP' | 'C', string[]]> = [
   ['FP4', 'FP', ['          echo "status: *ok*"']],
   ['FP5', 'FP', ['      # passo: &antigo']],
   ['FP6', 'FP', ['          echo a, *b']],
+  // Reforço do @dev (mutantes vivos D4, D6, D14, D16 e D17): chave de merge com espaço antes do `:` e sem
+  // alias; `*)` sozinho no fim da linha continua isento (D2 (a): seguido de espaço ou fim); a exceção vale só
+  // com recuo de espaços; U+2029 no meio da linha conta como começo de linha; âncora depois de tag `!<…>`.
+  ['A3e', 'B', ['        <<  : { name: Outro }']],
+  ['FP1b', 'C', ['            *)']],
+  ['A48', 'B', ['\t*) x']],
+  ['A20c', 'B', ['      # nota\u2029        *k : x']],
+  ['A7b', 'B', ['      - !<tag:yaml.org,2002:map> &extra', '        name: Extra']],
 ]
 
 test('REL-FIX-026 (AC5): o ci.yml real, sem acréscimo, não tem âncora, alias nem chave de merge', () => {
@@ -1290,3 +1298,19 @@ for (const id of ['A1', 'A2', 'A3', 'A22', 'A37']) {
     )
   })
 }
+
+// Reforço do @dev (mutantes vivos D13 e D18): com mais de um problema, a mensagem tem uma linha por problema,
+// na ordem do arquivo, e depois o conserto.
+test('REL-FIX-026 (AC6): com duas linhas acusadas (A1 e A2), a mensagem tem uma linha por problema', () => {
+  const lines = ['A1', 'A2'].flatMap((id) => YAML_REF_SOURCES.find((source) => source[0] === id)?.[2] ?? [])
+  assert.equal(lines.length, 3, 'A1 (duas linhas) e A2 (uma linha) fora de YAML_REF_SOURCES')
+  assert.throws(
+    () => assertYamlRefs([['ci.yml', withUsesSource(lines)]]),
+    (error: unknown) => {
+      assert.ok(error instanceof assert.AssertionError, `esperava AssertionError, veio ${String(error)}`)
+      const expected = `.github/workflows/ci.yml:${CI_LINES + 1}: - &extra\n.github/workflows/ci.yml:${CI_LINES + 3}: - *extra\n${YAML_REF_FIX}`
+      assert.ok(error.message.includes(expected), `mensagem sem uma linha por problema: ${error.message}`)
+      return true
+    },
+  )
+})

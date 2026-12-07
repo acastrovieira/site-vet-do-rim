@@ -311,3 +311,14 @@ post_merge:
     o pet num banco real com a consulta falhando: a conferência em produção fica com o dono (A-09). Falha do
     storage (B-39), textos sem acento (B-40) e JSON cru nos links de exportação (B-41) ficaram no plano.
 
+closure_rel_fix_018:
+  data: '2026-12-07'
+  aplicado_por: 'orquestrador (@devops), depois do merge do PR #79 (5dbc084), com o texto de closure_proposals do gate da REL-FIX-018 (escrito pelo @qa)'
+  item: 'resíduo "falha do storage em results-local vira 409 (B-39)" (D3 desta story; residual do REL-002)'
+  how: >-
+    Resolvido pela REL-FIX-018 (B-39; gate docs/qa/gates/REL-FIX-018-falha-do-storage-no-results-local-vira-503-e-nao-pdf-nao-confirmado.yml,
+    PASS; PR #79, merge 5dbc084, CI do PR run 47728689774). Erro devolvido pelo list do storage vira 503 LOOKUP_FAILED
+    com log só do código (statusCode ou UNKNOWN), antes de qualquer escrita; objeto ausente segue 409 PDF_NOT_FOUND
+    com o mesmo corpo; exceção do list segue 500 INTERNAL. Resíduos: SEC-RF18-01 e TEST-RF18-01 (low) no gate da
+    REL-FIX-018, linha B-58 do plano. Prova com storage real fica com o dono (A-09).
+

@@ -284,3 +284,24 @@ closure_proposals:
     declaração todo `BindingElement` ou parâmetro chamado `SUPPORT_HREF` e reprova atribuição a ele (ou resolve o
     símbolo do `href` pelo `TypeChecker`); três amostras novas no autoteste (AC6) reprovadas; cada mutante citado
     morre; nenhum teste existente editado; `lint`, `typecheck` e `test` verdes |
+
+post_merge:
+  data: '2026-12-07'
+  registrado_por: 'orquestrador (@devops), depois do merge'
+  pr: 92
+  merge: '246646c'
+  ci_do_pr: >-
+    run `47867330712` (`pull_request`, cabeça `916abce`, tentativa 1): 11 jobs success e 1 skipped; nenhuma repetição de teste; "Quality Gates" com 1654 testes, `src/lib/**` 94.62%, 94.07% e 94.62% contra o piso 93/92/92 e `src/app/api/**` 93.92%, 91.65% e 95.12% contra 91/84/94, "Piso de cobertura: OK."; "E2E Public" 188 passed e 4 skipped; "E2E Smoke" 3 passed nos três navegadores
+  ci_do_main: >-
+    CI do `main`, run `47868861889` (`push`, `246646c`, tentativa 1): 11 jobs success e 1 skipped, 1 repetição em teste que o PR não tocou (Firefox, teste das duas abas, estouro de 60 s na primeira tentativa e aprovado na segunda; oitava ocorrência, linha B-26 do plano) e nenhuma em teste tocado, 1654 testes, "Piso de cobertura: OK."; Vercel no commit: *Deployment has completed*.
+  COND-LF15-01: >-
+    Cumprida: CI do PR #92 verde na tentativa 1 (run 47867330712, cabeça 916abce), 11 jobs success e 1 skipped, nenhuma repetição de teste; "Quality Gates" com os 5 casos de suporte-whatsapp-com-acento.test.ts ok, 1654 testes, "Piso de cobertura: OK." e as linhas de cobertura iguais às da base do PR (e30e002).
+  COND-LF15-02: 'Aberta, não bloqueante: conferência em navegador e no WhatsApp com o dono, junto da A-09. Nada foi visto em navegador nem no WhatsApp.'
+  TEST-LF15-01: 'Segue aberto (low, não bloqueante), na linha B-77 do plano.'
+  pergunta_ao_dono: 'Segue aberta e não bloqueia: só acento (padrão vigente) ou revisar a redação do texto.'
+  nota: >-
+    PR #92 mesclado no sha conferido (916abce). Os hashes citados neste gate são os de antes do rebase; o
+    conteúdo é o mesmo (gate local refeito depois do rebase: 1654/1654; o gate mediu 1623/1623 sobre a
+    base anterior). As linhas de cobertura que a COND-LF15-01 cita são as da base do gate; a comparação foi
+    feita com a base atual do PR. O campo status das condições acima fica como o @qa escreveu; este bloco é o
+    registro do cumprimento.

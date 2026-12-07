@@ -11,6 +11,28 @@
 // casa (`*` é curinga) e se nenhum item de `exclude-patterns` casa. O que só a próxima execução
 // real do Dependabot prova (PR individual) é resíduo declarado na story (AC6).
 // Linha de grupo (6 espaços) em forma que o leitor não reconhece é recusada, com a linha e o conserto (REL-FIX-017).
+// Forma do arquivo (REL-FIX-029): o G1 recusa, no mesmo canal (`unrecognized`), toda linha fora do YAML
+// mais simples, em três passos sobre o texto cru: (1) caracteres: CR, tabulação, controles, NEL, LS, PS
+// e espaços fora do ASCII reprovam a linha; (2) bloco `groups:` do npm de /web: nome com 6 espaços, só as
+// cinco chaves do corpo com 8, itens com 10, padrões entre aspas; (3) arquivo inteiro: uma chave por linha,
+// valor de uma linha só, recuo que só cresce depois de `chave:`, sem chave repetida no mesmo mapa, um só
+// `directory: /web`, `directory` em `/pasta/sub`, sem `directories`. Assim a estrutura que um leitor de
+// YAML vê é a do recuo, a mesma que as funções abaixo leem; o G2 e os testes REL-FIX-029 a autotestam.
+// Recusadas de propósito, formas legítimas (custo aceito, grupo Q da story): comentário no fim da linha,
+// valor sem aspas fora de [A-Za-z0-9_./-] (`chore(deps)`, `09:15`), âncora, escape entre aspas duplas,
+// dois espaços depois dos dois-pontos, CRLF, `directories`, `directory: /web` em outro ecossistema,
+// padrão sem aspas no bloco do /web, NEL em comentário; e `group-by` no corpo do grupo.
+// O que NÃO lê: o significado das chaves fora do corpo do grupo (só a forma); `update-types` e
+// `applies-to` na regra de captura; a caixa do nome do pacote (B-74); como o Dependabot lê cada forma
+// (nenhum leitor local é o Dependabot); um item de outro diretório que alcance /web (por exemplo,
+// workspaces do npm na raiz, que hoje não existem).
+// Iteração 2 (REL-FIX-029): o corpo de `updates` termina na próxima linha de coluna 0; item fora de
+// `updates` (sob `x:`, `registries:`…) não conta, e o G1 reprova em (i) ("achados 0"). Os itens de
+// `updates` têm 2 espaços (`  - `); com recuo de 4, o G1 também reprova em (i). Também recusadas de
+// propósito: espaço no fim da linha (mostrado como `\u0020`); url e `${{ … }}` sem aspas (o exemplo de
+// `registries` da documentação: pôr aspas). Aceito sem ser YAML válido: nome de grupo com `|` e caractere
+// não imprimível entre aspas. Nome de grupo tipado (`null`, `yes`, `01`) é lido como texto. O curinga é
+// só o `*` (o `?` não foi conferido; a caixa, na B-74).
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -32,8 +54,9 @@ const globMatches = (pattern: string, name: string) =>
   new RegExp(`^${unquote(pattern).split('*').map((part) => part.replace(/[.+?^${}()|[\]\\/]/g, '\\$&')).join('.*')}$`).test(name)
 
 // Itens de `updates` (chave `  - ` com 2 espaços), com o `- ` trocado por espaços: chaves ficam com 4.
+// O corpo de `updates` termina na próxima linha de coluna 0, depois de tirar os comentários (REL-FIX-029 AC16).
 function updateItems(text: string) {
-  const body = withoutComments(text).split(/^updates:\s*$/m)[1] ?? ''
+  const body = (withoutComments(text).split(/^updates:\s*$/m)[1] ?? '').split(/^\S/m)[0]
   return body.split(/^ {2}- /m).slice(1).map((item) => `    ${item}`)
 }
 
@@ -86,12 +109,142 @@ function groupsOf(item: string): { groups: Group[]; unrecognized: string[] } {
   return { groups, unrecognized }
 }
 
+// Forma do arquivo inteiro (REL-FIX-029). Três passos, nesta ordem, sobre o texto cru (sem tirar
+// comentários antes); uma linha recusada num passo não é lida pelos seguintes nem muda o estado do passo 3.
+// Passo 1: caracteres proibidos (CR, tabulação, controles C0 e C1, DEL, NEL, espaços e quebras fora do ASCII).
+const hex4 = (code: number) => code.toString(16).padStart(4, '0')
+const FORBIDDEN_CLASS = `[${(
+  [[0x00, 0x09], [0x0b, 0x1f], [0x7f, 0xa0], [0x1680, 0x1680], [0x2000, 0x200f], [0x2028, 0x202f], [0x205f, 0x206f], [0x3000, 0x3000], [0xfeff, 0xfeff]] as const
+)
+  .map(([from, to]) => `\\u${hex4(from)}-\\u${hex4(to)}`)
+  .join('')}]`
+const FORBIDDEN_CHAR = new RegExp(FORBIDDEN_CLASS)
+const FORBIDDEN_CHARS = new RegExp(FORBIDDEN_CLASS, 'g')
+// Linha como aparece na lista: aparada, com cada caractere proibido trocado por `\uxxxx`.
+// O começo é aparado; no fim, cada espaço vira `\u0020`, para a recusa ficar visível (REL-FIX-029 AC18).
+const shown = (line: string) =>
+  line.replace(FORBIDDEN_CHARS, (char) => `\\u${hex4(char.charCodeAt(0))}`).trimStart().replace(/ +$/, (spaces) => '\\u0020'.repeat(spaces.length))
+
+// Passo 3: `chave` (nome de grupo pode vir entre aspas, num par igual) e os valores de uma linha só.
+const KEY_LINE = /^(?:(["'])([\w.|-]+)\1|([\w.|-]+)):(?: (.*))?$/
+const PLAIN_KEY = /^[a-z][a-z0-9-]*$/
+const PLAIN_VALUE = '[A-Za-z0-9_./][A-Za-z0-9_./-]*'
+const QUOTED_VALUE = `"[^"\\\\]*"|'[^']*'`
+const flowOf = (item: string) => `\\[ *(?:(?:${item})(?: *, *(?:${item}))*)? *\\]`
+const VALUE = new RegExp(`^(?:${PLAIN_VALUE}|${QUOTED_VALUE}|${flowOf(`${PLAIN_VALUE}|${QUOTED_VALUE}`)})$`)
+// `directory`: `/pasta/sub`, sem barra no fim, sem `.` nem `..` como pasta.
+const DIRECTORY = /^\/(?!\.\.?(?:\/|$))[A-Za-z0-9_.-]+(?:\/(?!\.\.?(?:\/|$))[A-Za-z0-9_.-]+)*$|^\/$/
+// Passo 2: corpo do grupo do /web: as cinco chaves; padrões entre aspas (no fluxo, também sem vírgula).
+const BODY_KEY = /^ {8}(dependency-type|applies-to|patterns|exclude-patterns|update-types):(.*)$/
+const PATTERN_KEYS = ['patterns', 'exclude-patterns']
+const QUOTED_PATTERN_ITEM = new RegExp(`^ {10}- (?:${QUOTED_VALUE})$`)
+const QUOTED_PATTERN_FLOW = new RegExp(`^${flowOf(`"[^"\\\\,]*"|'[^',]*'`)}$`)
+
+type Level = { indent: number; kind: 'map' | 'seq'; keys: Set<string>; parent: string | null }
+
+function fileShapeProblems(text: string): string[] {
+  const lines = text.split('\n')
+  const rejected = new Set<number>()
+  const skip = (index: number) => rejected.has(index) || /^ *$/.test(lines[index]) || /^ *#/.test(lines[index])
+
+  // Passo 1, no arquivo inteiro (inclusive comentários).
+  lines.forEach((line, index) => {
+    if (FORBIDDEN_CHAR.test(line)) rejected.add(index)
+  })
+
+  // Passo 2: bloco `groups:` de cada item npm de /web, na visão de updateItems (o `  - ` vira 4 espaços).
+  const starts = lines.flatMap((line, index) => (/^ {2}- /.test(line) ? [index] : []))
+  starts.forEach((start, k) => {
+    const indexes = lines.map((_, index) => index).slice(start, starts[k + 1] ?? lines.length).filter((index) => !skip(index))
+    const view = (index: number) => (index === start ? `    ${lines[index].slice(4)}` : lines[index])
+    const itemText = indexes.map(view).join('\n')
+    if (unquote(scalar(itemText, 'package-ecosystem', 4) ?? '') !== 'npm' || unquote(scalar(itemText, 'directory', 4) ?? '') !== '/web') return
+    const groupsAt = indexes.find((index) => /^ {4}groups:$/.test(view(index)))
+    if (groupsAt === undefined) return
+    let named = false
+    let listKey: string | null = null
+    for (const index of indexes.filter((index) => index > groupsAt)) {
+      const line = lines[index]
+      if (!/^ {5}/.test(line)) break
+      if (/^ {6}\S/.test(line)) {
+        listKey = null
+        if (/^ {6}(["']?)[\w.|-]+\1:$/.test(line)) named = true
+        else rejected.add(index)
+      } else if (!named) rejected.add(index)
+      else if (/^ {8}\S/.test(line)) {
+        const body = line.match(BODY_KEY)
+        listKey = body?.[1] ?? null
+        const inline = body?.[2].trim() ?? ''
+        if (!body || (PATTERN_KEYS.includes(body[1]) && inline.startsWith('[') && !QUOTED_PATTERN_FLOW.test(inline))) rejected.add(index)
+      } else if (/^ {10}- /.test(line)) {
+        if (PATTERN_KEYS.includes(listKey ?? '') && !QUOTED_PATTERN_ITEM.test(line)) rejected.add(index)
+      } else rejected.add(index)
+    }
+  })
+
+  // Passo 3: forma da linha e estrutura por recuo, no arquivo inteiro.
+  let stack: Level[] = []
+  let opened: { indent: number; key: string | null } | null = { indent: -1, key: null }
+  let webDirectories = 0
+  for (let index = 0; index < lines.length; index++) {
+    if (skip(index)) continue
+    const [, spaces = '', dash, rest = ''] = lines[index].match(/^( *)(- )?(.*)$/) ?? []
+    const indent = spaces.length
+    const keyLine = rest.match(KEY_LINE)
+    const key = keyLine ? (keyLine[2] ?? keyLine[3]) : null
+    const value = keyLine ? keyLine[4] : rest
+    if ((!keyLine && !dash) || (value !== undefined && !VALUE.test(value))) {
+      rejected.add(index)
+      continue
+    }
+    // Recuo maior só depois de `chave:` sem valor; ao voltar, o de um bloco aberto e do mesmo tipo.
+    const next = stack.slice()
+    if (opened && indent > opened.indent) next.push({ indent, kind: dash ? 'seq' : 'map', keys: new Set(), parent: opened.key })
+    else {
+      while (next.length > 0 && next[next.length - 1].indent > indent) next.pop()
+      const top = next.at(-1)
+      if (!top || top.indent !== indent || top.kind !== (dash ? 'seq' : 'map')) {
+        rejected.add(index)
+        continue
+      }
+    }
+    let level = next[next.length - 1]
+    if (dash && key !== null) {
+      level = { indent: indent + 2, kind: 'map', keys: new Set(), parent: level.parent }
+      next.push(level)
+    }
+    if (key !== null) {
+      const quotedKey = keyLine?.[1] !== undefined
+      const directory = key === 'directory' && value !== undefined ? unquote(value) : null
+      if (
+        ((quotedKey || !PLAIN_KEY.test(key)) && level.parent !== 'groups') ||
+        level.keys.has(key) ||
+        key === 'directories' ||
+        (directory !== null && (!DIRECTORY.test(directory) || (directory === '/web' && webDirectories > 0)))
+      ) {
+        rejected.add(index)
+        continue
+      }
+      if (directory === '/web') webDirectories++
+      level.keys.add(key)
+    }
+    stack = next
+    opened = key !== null && value === undefined ? { indent: indent + (dash ? 2 : 0), key } : null
+  }
+
+  const shownLines = [...rejected].sort((a, b) => a - b).map((index) => shown(lines[index]))
+  return shownLines.filter((line, position) => shownLines.indexOf(line) === position)
+}
+
 // Detector: analisa o texto do dependabot.yml e devolve o bloco npm de /web e o que ele captura.
 function analyze(text: string) {
   const webItems = updateItems(text).filter(
     (item) => unquote(scalar(item, 'package-ecosystem', 4) ?? '') === 'npm' && unquote(scalar(item, 'directory', 4) ?? '') === '/web',
   )
-  const { groups, unrecognized } = webItems.length === 1 ? groupsOf(webItems[0]) : { groups: [], unrecognized: [] }
+  const { groups, unrecognized: nameLines } = webItems.length === 1 ? groupsOf(webItems[0]) : { groups: [], unrecognized: [] }
+  // Uma lista só: a forma do arquivo (REL-FIX-029) e, sem repetir linha, a regra do nome (REL-FIX-017).
+  const unrecognized = fileShapeProblems(text)
+  for (const line of nameLines.map(shown)) if (!unrecognized.some((seen) => seen.replace(/(?:\\u0020)+$/, '') === line)) unrecognized.push(line)
   const capturing = groups
     .filter((group) => group.dependencyType !== 'production')
     // `patterns` ausente ou vazio: o grupo vale para tudo (leitura conservadora).
@@ -107,10 +260,22 @@ function analyze(text: string) {
 
 // Mensagem da recusa (REL-FIX-017 AC3), função pura usada pelo G1 e conferida pelo G2.
 const unrecognizedShapeMessage = (lines: string[]) =>
-  `${DEPENDABOT}: forma de grupo não reconhecida no bloco npm de /web: ${lines.map((line) => `"${line}"`).join(', ')}. ` +
+  `${DEPENDABOT}: forma de grupo não reconhecida no bloco npm de /web (ou linha fora da forma simples do arquivo inteiro): ${lines.map((line) => `"${line}"`).join(', ')}. ` +
   'Conserto: escreva o grupo em forma de bloco: o nome sozinho na linha, com 6 espaços, letras, dígitos, "_", "-", "." ou "|", ' +
   'com aspas opcionais (um par igual), sem comentário, âncora nem fluxo na mesma linha, e as chaves (dependency-type, patterns, ' +
-  'update-types, exclude-patterns) com 8 espaços; depois confira que o grupo não captura @playwright/test (story REL-FIX-010, AC2; story REL-FIX-017).'
+  'update-types, exclude-patterns) com 8 espaços; depois confira que o grupo não captura @playwright/test (story REL-FIX-010, AC2; story REL-FIX-017).' +
+  ' Regra do arquivo (story REL-FIX-029): o teste lê o arquivo inteiro como texto e só aceita o YAML mais simples. ' +
+  'Uma chave por linha, em minúsculas e sem aspas (o nome de grupo segue a regra acima); "chave: valor" com um espaço depois ' +
+  'dos dois-pontos, ou "chave:" sozinha com o conteúdo mais recuado nas linhas de baixo; item de lista com "- "; valor de uma ' +
+  'linha só: sem aspas só com letras, dígitos, "_", ".", "/" e "-", entre aspas duplas sem barra invertida, entre aspas simples, ' +
+  'ou lista [a, b] na mesma linha. Comentário só em linha própria: comentário no fim da linha reprova. Sem chave repetida no ' +
+  'mesmo mapa; sem escalar de várias linhas, "|", ">", "&", "*nome", "!", "<<", "?", "{ }" nem "---". Sem CR (grave com LF), ' +
+  'tabulação nem espaço ou quebra de linha fora do ASCII (na lista acima, cada um aparece como \\uxxxx; espaço no fim da linha aparece como \\u0020 e reprova). Um só item com ' +
+  'directory: /web, directory na forma /pasta/sub e sem directories. No bloco groups: do npm de /web: nome com 6 espaços; ' +
+  'com 8, só dependency-type, applies-to, patterns, exclude-patterns ou update-types; itens com 10; cada padrão de patterns ' +
+  'e exclude-patterns entre aspas. Reescreva a linha nessa forma e rode o teste de novo.' +
+  ' Se a forma é legítima e não tem reescrita nesta regra (por exemplo group-by, directories ou outro item com directory: /web), ' +
+  'não afrouxe o teste: abra uma story que amplie a gramática (grupo Q da story REL-FIX-029).'
 
 test('REL-FIX-010 AC3 G1: @playwright/test fica fora dos grupos do bloco npm de /web no dependabot.yml', () => {
   const { webItems, groups, capturing, unquoted, multiEcosystem, unrecognized } = analyze(readFileSync(resolve(repoRoot, DEPENDABOT), 'utf8'))
@@ -171,4 +336,328 @@ test('REL-FIX-010 AC3 G2: o detector acusa grupo que captura o pacote e poupa ex
   for (const piece of [DEPENDABOT, 'forma de grupo não reconhecida', flow, 'Conserto']) {
     assert.ok(message.includes(piece), `a mensagem da recusa tem de trazer "${piece}": ${message}`)
   }
+  // REL-FIX-029 AC7: a regra do arquivo inteiro também está na mensagem.
+  for (const piece of ['comentário no fim', 'chave repetida', 'CR', 'directory: /web', 'dependency-type', 'entre aspas']) {
+    assert.ok(message.includes(piece), `a mensagem da recusa tem de trazer "${piece}" (REL-FIX-029 AC7): ${message}`)
+  }
+})
+
+// Fontes da REL-FIX-029 (tabela da story, texto exato). O texto lido é sample(fonte), salvo as de texto inteiro.
+// Caracteres invisíveis só como escape. Esperado: a lista exata de linhas recusadas, ou { contains } (contém
+// cada linha e não contém `dev:`). Nos controles (K), a lista é vazia e vale o `capturing` indicado.
+type ShapeSource = [id: string, text: string, expected: string[] | { contains: string[] }]
+type ControlSource = [id: string, text: string, capturing: string[]]
+
+function shapeSources() {
+  const DT = '        dependency-type: development\n'
+  const EX = '        exclude-patterns:\n          - "@playwright/test"\n'
+  const GOOD = '      dev:\n' + DT + '        update-types:\n          - minor\n          - patch\n' + EX
+  const NAME = '      dev-all:\n'
+  const PRODG = '      prod:\n        dependency-type: production\n        update-types:\n          - patch\n'
+  const CAP = '      all:\n        patterns: ["*"]\n'
+  const sample = (g: string) => ['version: 2', 'updates:', '  - package-ecosystem: npm', '    directory: /web', '    groups:', g].join('\n')
+  // Grupo B: burlas (passam 2/2 sem a regra; ao menos um leitor de YAML vê um grupo que captura).
+  const burlas: ShapeSource[] = [
+    ['A1', sample(GOOD + NAME + DT + '        patterns: ["*"] # todos\n'), ['patterns: ["*"] # todos']],
+    ['A2', sample(GOOD + NAME + DT + '        patterns:\n          - "*" # todos\n'), ['- "*" # todos']],
+    ['A3', sample(GOOD + NAME + '        patterns: ["*", "x\n        dependency-type: production\n        y"]\n'), ['patterns: ["*", "x', 'y"]']],
+    ['A4', sample(GOOD + NAME + '        {dependency-type: development,\n        patterns: ["*"]}\n'), ['{dependency-type: development,', 'patterns: ["*"]}']],
+    ['F1', sample(GOOD + NAME + DT + '        patterns: ["x",\n          "*"]\n'), ['patterns: ["x",', '"*"]']],
+    ['F2', sample(GOOD + NAME + DT + '        patterns: ["\\x2a"]\n'), ['patterns: ["\\x2a"]']],
+    ['F3', sample(GOOD + NAME + DT + '        patterns:\n          - "\\u002a"\n'), ['- "\\u002a"']],
+    ['F4', sample(GOOD + NAME + DT + "        note: 'x\n" + EX + "        y'\n"), ["note: 'x", "y'"]],
+    ['F5', sample(GOOD + NAME + DT + "        note: 'x\n# nota\n" + EX + "        y'\n"), ["note: 'x", "y'"]],
+    ['F6', sample(GOOD + NAME + "        note: 'x\n        dependency-type: production\n        y'\n" + DT), ["note: 'x", "y'", 'dependency-type: development']],
+    ['F7', sample(GOOD + NAME + DT + '        exclude-patterns: |\n          - "@playwright/test"\n'), ['exclude-patterns: |', '- "@playwright/test"']],
+    ['F8', sample(GOOD + NAME + DT + '        exclude-patterns: >\n          - "@playwright/test"\n'), ['exclude-patterns: >', '- "@playwright/test"']],
+    ['R1', sample(GOOD + NAME + '        dependency-type: production\n' + DT), ['dependency-type: development']],
+    ['R2', sample(GOOD + NAME + DT + EX + '        exclude-patterns: []\n'), ['exclude-patterns: []']],
+    ['R3', sample(GOOD + NAME + DT + '        patterns: ["x"]\n        patterns: ["*"]\n'), ['patterns: ["*"]']],
+    ['X1', sample(GOOD + NAME + DT + '        patterns: ["x"]\r        patterns: ["*"]\n'), ['patterns: ["x"]\\u000d        patterns: ["*"]']],
+    ['X2', sample(GOOD + NAME + DT + '        patterns: ["x"]\u0085        patterns: ["*"]\n'), ['patterns: ["x"]\\u0085        patterns: ["*"]']],
+    ['X3', sample(GOOD + NAME + '        dependency-type: production\u2028' + DT), ['dependency-type: production\\u2028        dependency-type: development']],
+    ['X4', sample(GOOD + NAME + DT + '        patterns: ["x"]\u2029        patterns: ["*"]\n'), ['patterns: ["x"]\\u2029        patterns: ["*"]']],
+    ['G1', sample(GOOD + '    groups:\n' + NAME + DT), ['groups:']],
+    ['Z1', sample(GOOD + '\n' + NAME + DT + '        patterns: ["*"] # todos\n'), ['patterns: ["*"] # todos']],
+    ['Z2', sample(GOOD + '# a\n' + NAME + DT + '        patterns: ["*"] # todos\n'), ['patterns: ["*"] # todos']],
+    ['H1', sample(GOOD + '    groups: {all: {patterns: ["*"]}}\n'), ['groups: {all: {patterns: ["*"]}}']],
+    ['H2', sample(GOOD + '    groups :\n' + CAP), ['groups :']],
+    ['H3', sample(GOOD + '    "groups":\n' + CAP), ['"groups":']],
+    ['H4', sample(GOOD + '    "gr\\x6fups":\n' + CAP), ['"gr\\x6fups":']],
+    ['H5', sample(GOOD + '    ? groups\n    : {all: {patterns: ["*"]}}\n'), ['? groups', ': {all: {patterns: ["*"]}}']],
+    ['H6', sample(GOOD + '    groups: # c\n' + CAP), ['groups: # c']],
+    ['H7', sample(GOOD + '    <<: {groups: {all: {patterns: ["*"]}}}\n'), ['<<: {groups: {all: {patterns: ["*"]}}}']],
+    ['H8', sample(GOOD + '    "multi-ecosystem-group": infra\n'), ['"multi-ecosystem-group": infra']],
+    ['H8b', sample(GOOD + '    multi-ecosystem-group : infra\n'), ['multi-ecosystem-group : infra']],
+    ['U1', sample(GOOD + 'updates:\n  - package-ecosystem: npm\n    directory: /web\n    groups:\n' + CAP), ['updates:', 'directory: /web']],
+    [
+      'U2',
+      sample(GOOD + 'updates: [{package-ecosystem: npm, directory: /web, groups: {all: {patterns: ["*"]}}}]\n'),
+      ['updates: [{package-ecosystem: npm, directory: /web, groups: {all: {patterns: ["*"]}}}]'],
+    ],
+    [
+      'U3',
+      'version: 2\nupdates :\n  - package-ecosystem: npm\n    directory: /web\n    groups:\n' + CAP + '---\n' + sample(GOOD),
+      { contains: ['updates :', '---'] },
+    ],
+    [
+      'U4',
+      sample(GOOD + '<<: {updates: [{package-ecosystem: npm, directory: /web, groups: {all: {patterns: ["*"]}}}]}\n'),
+      ['<<: {updates: [{package-ecosystem: npm, directory: /web, groups: {all: {patterns: ["*"]}}}]}'],
+    ],
+    ['I1', sample(GOOD + '  - package-ecosystem: npm\n    directories:\n      - "/web"\n    groups:\n' + CAP), ['directories:', '- "/web"']],
+    ['I2', sample(GOOD + '  - package-ecosystem: npm\n    directory: "/w\\x65b"\n    groups:\n' + CAP), ['directory: "/w\\x65b"']],
+    [
+      'I3',
+      sample(GOOD + '  - {package-ecosystem: npm, directory: /web, groups: {all: {patterns: ["*"]}}}\n'),
+      ['- {package-ecosystem: npm, directory: /web, groups: {all: {patterns: ["*"]}}}'],
+    ],
+    [
+      'I4',
+      sample(GOOD + '  -   package-ecosystem: npm\n      directory: /web\n      groups:\n        all:\n          patterns: ["*"]\n'),
+      { contains: ['-   package-ecosystem: npm'] },
+    ],
+    ['I5', sample(GOOD + '  - package-ecosystem: npm\n    "directory": /web\n    groups:\n' + CAP), ['"directory": /web']],
+    ['I6', sample(GOOD + '  - package-ecosystem: npm\n    directory: /x\n    directory: /web\n    groups:\n' + CAP), ['directory: /web']],
+    [
+      'S1',
+      'version: 2\nupdates:\n  - package-ecosystem: npm\n    directory: /web\n    schedule:\n      timezone: \'America/Sao_Paulo\n    groups:\n' +
+        GOOD +
+        '  - package-ecosystem: npm\n    directory: /x\n      x\'\n    groups:\n' +
+        NAME +
+        DT,
+      ["timezone: 'America/Sao_Paulo", "x'"],
+    ],
+    ['C1', sample(GOOD + NAME + '        dependency-type: production\n          development\n'), ['development']],
+  ]
+  // Grupo P: precaução (nenhum leitor vê captura, mas o teste e um leitor de YAML discordam).
+  const precaucao: ShapeSource[] = [
+    ['I7', sample(GOOD + '  - package-ecosystem: npm\n    directory: /web/\n    groups:\n' + CAP), ['directory: /web/']],
+    ['I8', sample(GOOD + '  - package-ecosystem: NPM\n    directory: /web\n    groups:\n' + CAP), ['directory: /web']],
+    [
+      'O1',
+      'version: 2\nupdates:\n  - groups:\n      prod:\n        dependency-type: production\n        group-by: dependency-name\n    package-ecosystem: npm\n    directory: /web\n',
+      ['group-by: dependency-name'],
+    ],
+    ['V1', sample(GOOD + '    solto\n'), ['solto']],
+    ['V2', sample(GOOD + NAME + DT + '        patterns: [null]\n'), ['patterns: [null]']],
+  ]
+  // Grupo B2: já reprovavam por outro motivo; a recusa passa a vir pela forma.
+  const jaReprovadas: ShapeSource[] = [
+    ['M1', sample(GOOD + NAME + DT + '        patterns: &p ["*"]\n'), ['patterns: &p ["*"]']],
+    ['M2', sample(GOOD + NAME + '        <<: {dependency-type: development}\n        patterns: ["*"]\n'), ['<<: {dependency-type: development}']],
+    ['M3', sample(GOOD + NAME + '        dependency-type: !!str production\n        patterns: ["*"]\n'), ['dependency-type: !!str production']],
+    ['X5', sample(GOOD + NAME + DT + '        # nota\u0085        patterns: ["*"]\n'), ['# nota\\u0085        patterns: ["*"]']],
+    ['X6', sample(GOOD + NAME + DT + '        patterns: ["*"]\u00a0\n'), ['patterns: ["*"]\\u00a0']],
+    ['N1', sample(DT + GOOD), ['dependency-type: development']],
+    ['N2', sample(GOOD + NAME + '        patterns:\n' + DT + '          - "*"\n'), ['- "*"']],
+    ['N3', sample(GOOD + NAME + DT + '         patterns: ["*"]\n'), ['patterns: ["*"]']],
+    ['N3b', sample(GOOD + NAME + DT + '       patterns: ["*"]\n'), ['patterns: ["*"]']],
+    ['N4', sample(GOOD + NAME + DT + '        group-by: dependency-name\n'), ['group-by: dependency-name']],
+    ['N5', sample(GOOD + NAME + '        update-types:\n          - minor\n        update-types:\n          - patch\n'), ['update-types:']],
+    ['N9', sample(GOOD + NAME + '        dependency-type: "development\n'), ['dependency-type: "development']],
+    ['N10', sample(GOOD + NAME + '        "dependency-type": development\n'), ['"dependency-type": development']],
+    ['L1', sample(GOOD + NAME + DT + '        exclude-patterns:\n            - "@playwright/test"\n'), ['- "@playwright/test"']],
+    ['L2', sample(GOOD + NAME + DT + '        exclude-patterns: ["@playwright/test,x"]\n'), ['exclude-patterns: ["@playwright/test,x"]']],
+  ]
+  // Grupo Q: custo aceito (RISK-B53-01; D4, D5, D6, D10). Afrouxar exige mudar esta tabela, por escrito.
+  const custo: ShapeSource[] = [
+    ['Q1', sample('      prod-c:\n        dependency-type: production # só produção\n'), ['dependency-type: production # só produção']],
+    ['Q3', sample(GOOD + NAME + DT + '        exclude-patterns:\n          - "@playwright/test" # fora\n'), ['- "@playwright/test" # fora']],
+    ['Q4', sample(GOOD + '    open-pull-requests-limit: 5 # max\n'), ['open-pull-requests-limit: 5 # max']],
+    ['Q5', sample(GOOD + '    commit-message:\n      prefix: chore(deps)\n'), ['prefix: chore(deps)']],
+    ['Q6', sample(GOOD + '    schedule:\n      interval: weekly\n      time: 09:15\n'), ['time: 09:15']],
+    ['Q7', sample(GOOD + '    schedule: &semanal\n      interval: weekly\n'), ['schedule: &semanal']],
+    ['Q8', sample(GOOD + '  - package-ecosystem: docker\n    directory: /web\n'), ['directory: /web']],
+    ['Q9', sample(GOOD).replace(/\n/g, '\r\n'), { contains: ['version: 2\\u000d', 'groups:\\u000d'] }],
+    ['Q10', sample(GOOD + '  - package-ecosystem: npm\n    directories:\n      - "/pacotes/*"\n'), ['directories:', '- "/pacotes/*"']],
+    ['Q11', sample(GOOD + '    open-pull-requests-limit:  5\n'), ['open-pull-requests-limit:  5']],
+    ['N7', sample(GOOD + NAME + DT + '        patterns:\n          - react\n'), ['- react']],
+    ['Q12', sample(GOOD + '    commit-message:\n      prefix: "deps\\u0021"\n'), ['prefix: "deps\\u0021"']],
+    ['W1', 'version: 2\n# nota\u0085\nupdates:\n  - package-ecosystem: npm\n    directory: /web\n    groups:\n' + GOOD, ['# nota\\u0085']],
+  ]
+  // Grupo K: controles (nenhuma linha recusada; `capturing` como o de hoje).
+  const controles: ControlSource[] = [
+    ['K1', sample(GOOD), []],
+    ['K2', sample(GOOD + NAME + DT + '        patterns: ["*"]\n' + EX), []],
+    ['K3', sample(PRODG.replace('        update-types:\n          - patch\n', '        update-types: [minor, patch]\n')), []],
+    ['K4', sample(GOOD + NAME + DT + '        exclude-patterns: []\n'), ['dev-all']],
+    ['K5', sample(GOOD + '# a\n      # b\n\n        # c\n' + PRODG), []],
+    ['K6', sample(GOOD + NAME + DT + "        exclude-patterns:\n          - '@playwright/test'\n"), []],
+    ['K7', sample(GOOD + NAME + DT + '        applies-to: security-updates\n' + EX), []],
+    ['K8', sample(GOOD + '      "dev-2":\n' + DT + EX), []],
+    ['K9', sample(PRODG), []],
+    ['K10', sample(GOOD + NAME + DT + '        exclude-patterns: [ "@playwright/test" ]\n'), []],
+    ['K11', sample(GOOD + NAME + '        update-types:\n          - mayor\n'), ['dev-all']],
+    ['K12', sample(GOOD + NAME + '        dependency-type: dev\n'), ['dev-all']],
+    [
+      'K13',
+      sample(
+        GOOD +
+          '    commit-message:\n      prefix: "chore(deps)"\n    labels:\n      - dependencies\n    ignore:\n      - dependency-name: "next"\n        update-types: ["version-update:semver-major"]\n    versioning-strategy: increase\n',
+      ),
+      [],
+    ],
+    ['K14', sample(GOOD + '    schedule:\n      interval: "cron"\n      cronjob: "15 9 * * 1"\n  - package-ecosystem: docker\n    directory: /\n'), []],
+  ]
+  return { burlas, precaucao, jaReprovadas, custo, controles }
+}
+// fim das fontes
+
+// Compara cada fonte com o esperado; a mensagem lista as que divergem (id, linhas lidas).
+function checkShapeSources(label: string, sources: ShapeSource[]) {
+  const results = sources.map(([id, text, expected]) => {
+    const { unrecognized } = analyze(text)
+    if (Array.isArray(expected)) return { id, unrecognized }
+    const ok = expected.contains.every((line) => unrecognized.includes(line)) && !unrecognized.includes('dev:')
+    return { id, unrecognized: ok ? expected : unrecognized }
+  })
+  const expectedResults = sources.map(([id, , expected]) => ({ id, unrecognized: expected }))
+  const divergent = results.filter((result, index) => JSON.stringify(result) !== JSON.stringify(expectedResults[index])).map(({ id }) => id)
+  assert.deepEqual(results, expectedResults, `${label}: fontes que divergem da tabela da REL-FIX-029: [${divergent.join(', ')}]`)
+}
+
+test('REL-FIX-029 AC4: burlas (grupo B) são recusadas com a linha exata', () => {
+  checkShapeSources('grupo B', shapeSources().burlas)
+})
+
+test('REL-FIX-029 AC4: formas de precaução (grupo P) são recusadas com a linha exata', () => {
+  checkShapeSources('grupo P', shapeSources().precaucao)
+})
+
+test('REL-FIX-029 AC4: formas que já reprovavam por outro motivo (grupo B2) passam a ser recusadas pela forma', () => {
+  checkShapeSources('grupo B2', shapeSources().jaReprovadas)
+})
+
+test('REL-FIX-029 AC6: o custo fica fixado (grupo Q): formas legítimas recusadas de propósito', () => {
+  checkShapeSources('grupo Q', shapeSources().custo)
+})
+
+test('REL-FIX-029 AC5: controles (grupo K) não têm linha recusada e o capturing é o de hoje', () => {
+  const { controles } = shapeSources()
+  const results = controles.map(([id, text]) => {
+    const { capturing, unrecognized } = analyze(text)
+    return { id, unrecognized, capturing }
+  })
+  const expected = controles.map(([id, , capturing]) => ({ id, unrecognized: [] as string[], capturing }))
+  assert.deepEqual(results, expected, 'grupo K: controles da REL-FIX-029')
+})
+
+test('REL-FIX-029 AC3, AC5: o dependabot.yml real não tem linha recusada pela forma do arquivo', () => {
+  const text = readFileSync(resolve(repoRoot, DEPENDABOT), 'utf8')
+  assert.deepEqual(fileShapeProblems(text), [], unrecognizedShapeMessage(fileShapeProblems(text)))
+  assert.deepEqual(analyze(text).unrecognized, [], unrecognizedShapeMessage(analyze(text).unrecognized))
+})
+
+test('REL-FIX-029 AC7: a mensagem da recusa traz a linha, a regra do arquivo e o conserto', () => {
+  const lines = ['patterns: ["*"] # todos', 'patterns: ["x"]\\u000d        patterns: ["*"]']
+  const message = unrecognizedShapeMessage(lines)
+  const pieces = [
+    DEPENDABOT,
+    'forma de grupo não reconhecida',
+    'Conserto',
+    ...lines.map((line) => `"${line}"`),
+    'o nome sozinho na linha, com 6 espaços',
+    'REL-FIX-029',
+    'comentário no fim',
+    'chave repetida',
+    'CR',
+    'directory: /web',
+    'dependency-type',
+    'entre aspas',
+  ]
+  const missing = pieces.filter((piece) => !message.includes(piece))
+  assert.deepEqual(missing, [], `a mensagem da recusa tem de trazer cada peça: ${message}`)
+  assert.ok(!/[\u0000-\u0009\u000b-\u001f\u007f-\u009f]/.test(message), 'a mensagem não pode trazer caractere de controle literal')
+})
+
+// Reforço do @dev (mutantes próprios D3, D4, D7 a D12 e D14 da REL-FIX-029): pontas da regra que a tabela
+// da story não fixava. Mesmo formato das fontes; caracteres proibidos montados pelo código, nunca literais.
+test('REL-FIX-029 reforço: cada faixa de caractere proibido, linha repetida, regra do nome, chave, directory e tipo do recuo', () => {
+  const DT = '        dependency-type: development\n'
+  const GOOD = '      dev:\n' + DT + '        update-types:\n          - minor\n          - patch\n        exclude-patterns:\n          - "@playwright/test"\n'
+  const sample = (g: string) => ['version: 2', 'updates:', '  - package-ecosystem: npm', '    directory: /web', '    groups:', g].join('\n')
+  const charOf = (hex: string) => String.fromCharCode(parseInt(hex, 16))
+  // Pontas de cada faixa do passo 1, num comentário (que o passo 3 aceitaria): a linha é recusada, com \uxxxx.
+  const forbidden = ['0000', '0008', '0009', '000b', '000d', '001f', '007f', '0085', '009f', '00a0', '1680', '2000', '200b', '200f', '2028', '2029', '202f', '205f', '2060', '206f', '3000', 'feff']
+  // Vizinhos fora das faixas: o comentário passa.
+  const allowed = ['00a1', '00e9', '167f', '1681', '1fff', '2010', '2027', '2030', '205e', '2070', '2fff', '3001', 'fefe', 'ff01']
+  const sources: ShapeSource[] = [
+    ...forbidden.map((hex): ShapeSource => [`passo 1 U+${hex}`, sample(GOOD + `        # a${charOf(hex)}b\n`), [`# a\\u${hex}b`]]),
+    ...allowed.map((hex): ShapeSource => [`passo 1 U+${hex} aceito`, sample(GOOD + `        # a${charOf(hex)}b\n`), []]),
+    // D3: a mesma linha recusada em dois lugares entra uma vez (sem repetir linha, AC2).
+    ['linha repetida', sample(GOOD + '      dev-a:\n' + DT + '        patterns: ["*"] # todos\n      dev-b:\n' + DT + '        patterns: ["*"] # todos\n'), ['patterns: ["*"] # todos']],
+    // D4: linha de 6 espaços recusada pelo passo 1 e pela regra do nome aparece uma vez, com \uxxxx.
+    ['regra do nome com caractere proibido', sample(GOOD + `      a${charOf('00a0')}b:\n`), ['a\\u00a0b:']],
+    // D11: chave fora de [a-z][a-z0-9-]*.
+    ['chave com maiúscula', sample(GOOD + '    Versioning-strategy: increase\n'), ['Versioning-strategy: increase']],
+    // D12: `.` e `..` como pasta.
+    ['directory com ..', sample(GOOD + '  - package-ecosystem: docker\n    directory: /web/..\n'), ['directory: /web/..']],
+    ['directory com .', sample(GOOD + '  - package-ecosystem: docker\n    directory: /./web\n'), ['directory: /./web']],
+    // D14: lista no mesmo recuo da chave (forma compacta) não é o bloco aberto do mesmo tipo.
+    ['lista compacta', sample(GOOD + '    labels:\n    - dependencies\n'), ['- dependencies']],
+  ]
+  checkShapeSources('reforço', sources)
+})
+
+// Iteração 2 da REL-FIX-029 (AC16 a AC18): fontes da story, texto exato; caracteres especiais só como escape.
+function shapeSourcesIteration2() {
+  const DT = '        dependency-type: development\n'
+  const EX = '        exclude-patterns:\n          - "@playwright/test"\n'
+  const GOOD = '      dev:\n' + DT + '        update-types:\n          - minor\n          - patch\n' + EX
+  const sample = (g: string) => ['version: 2', 'updates:', '  - package-ecosystem: npm', '    directory: /web', '    groups:', g].join('\n')
+  // AC16: [id, texto, webItems esperado, unrecognized esperado (lista exata)].
+  const outsideUpdates: [id: string, text: string, webItems: number, unrecognized: string[]][] = [
+    ['T1', 'version: 2\nupdates:\n  - package-ecosystem: docker\n    directory: /\nx:\n  - package-ecosystem: npm\n    directory: /web\n    groups:\n' + GOOD, 0, []],
+    ['T2', 'version: 2\nupdates:\nx:\n  - package-ecosystem: npm\n    directory: /web\n    groups:\n' + GOOD, 0, []],
+    ['T3', 'version: 2\nupdates:\n  - package-ecosystem: docker\n    directory: /\nregistries:\n  - package-ecosystem: npm\n    directory: /web\n    groups:\n' + GOOD, 0, []],
+    ['T4', 'version: 2\nupdates:\n  - package-ecosystem: npm\n    groups:\n' + GOOD + 'x:\n  r:\n    directory: /web\n', 0, []],
+    ['T5', 'version: 2\nupdates:\n  - package-ecosystem: docker\n    directory: /\n\n# c\n  - package-ecosystem: npm\n    directory: /web\n    groups:\n' + GOOD, 1, []],
+    ['T6', sample(GOOD) + 'registries:\n  npm-github:\n    type: npm-registry\n    url: "https://npm.pkg.github.com"\n', 1, []],
+    [
+      'T7',
+      'version: 2\nregistries:\n  npm-github:\n    type: npm-registry\n    url: "https://npm.pkg.github.com"\nupdates:\n  - package-ecosystem: npm\n    directory: /web\n    groups:\n' + GOOD,
+      1,
+      [],
+    ],
+  ]
+  // AC17 e AC18: fontes de forma (mesmo formato de checkShapeSources) e o controle K15.
+  const shapes: ShapeSource[] = [
+    ['B-QA10', sample(GOOD + '    labels:\n' + '      - "a"\n'.repeat(60) + '    open-pull-requests-limit: 5 # max\n'), ['open-pull-requests-limit: 5 # max']],
+    ['B-QA24', sample(GOOD + '  - groups:\n    groups:\n      all:\n        patterns: ["*"]\n    package-ecosystem: npm\n    directory: /z\n'), ['groups:']],
+    ['Q8b', 'version: 2\nupdates:\n  - package-ecosystem: docker\n    directory: /web\n  - package-ecosystem: npm\n    directory: /web\n    groups:\n' + GOOD, ['directory: /web']],
+    ['Q13', sample(GOOD) + 'registries:\n  npm-github:\n    type: npm-registry\n    url: https://npm.pkg.github.com\n', ['url: https://npm.pkg.github.com']],
+    ['Q14', sample(GOOD + '    open-pull-requests-limit: 5\u0020\n'), ['open-pull-requests-limit: 5\\u0020']],
+    ['Q15', sample(GOOD + '      dev all:\u0020\n'), ['dev all:\\u0020']],
+  ]
+  const controls: ControlSource[] = [['K15', 'version: 2\nupdates:\n  - package-ecosystem: npm\n    directory: "/web"\n    groups:\n' + GOOD, []]]
+  return { outsideUpdates, shapes, controls }
+}
+
+test('REL-FIX-029 AC16: o corpo de updates termina na próxima linha de coluna 0 (item /web fora de updates não conta)', () => {
+  const { outsideUpdates } = shapeSourcesIteration2()
+  const results = outsideUpdates.map(([id, text]) => {
+    const { webItems, unrecognized } = analyze(text)
+    return { id, webItems: webItems.length, unrecognized }
+  })
+  const expected = outsideUpdates.map(([id, , webItems, unrecognized]) => ({ id, webItems, unrecognized }))
+  assert.deepEqual(results, expected, 'AC16: webItems e linhas recusadas (fontes T1 a T7 da REL-FIX-029, iteração 2)')
+})
+
+test('REL-FIX-029 AC17, AC18: fontes de reforço, espaço no fim como \\u0020 e o controle K15', () => {
+  const { shapes, controls } = shapeSourcesIteration2()
+  checkShapeSources('iteração 2', shapes)
+  const results = controls.map(([id, text]) => {
+    const { capturing, unrecognized } = analyze(text)
+    return { id, unrecognized, capturing }
+  })
+  const expected = controls.map(([id, , capturing]) => ({ id, unrecognized: [] as string[], capturing }))
+  assert.deepEqual(results, expected, 'controle K15 da REL-FIX-029 (iteração 2)')
+})
+
+test('REL-FIX-029 AC18: a mensagem diz que vale para o arquivo inteiro, mostra o espaço no fim e manda abrir story', () => {
+  const message = unrecognizedShapeMessage(['x'])
+  const pieces = ['linha fora da forma simples do arquivo inteiro', '\\u0020 e reprova', 'abra uma story que amplie a gramática']
+  const missing = pieces.filter((piece) => !message.includes(piece))
+  assert.deepEqual(missing, [], `a mensagem da recusa tem de trazer cada peça (REL-FIX-029 AC18): ${message}`)
 })

@@ -484,3 +484,27 @@ closure_proposals:
           B-84 (óbito do paciente com error vazio); TEST-RF33-04 (low, três caminhos crus que o AC13 não vê), na linha
           nova do plano proposta no gate da REL-FIX-033; L-B73-1 e L-B73-2 (limites declarados; o L-B73-2 reduzido na
           iteração 2); prova em navegador com o dono (COND-RF33-03, junto da COND-RF27-02 e da A-09).
+
+post_merge:
+  data: '2026-12-07'
+  registrado_por: 'orquestrador (@devops), depois do merge'
+  pr: 97
+  merge: '256e53e'
+  ci_do_pr: >-
+    run `47924382281` (`pull_request`, cabeça `e1b934a`, tentativa 1): 11 jobs success e 1 skipped; nenhuma repetição de teste; "Quality Gates" com 1709 testes, `src/lib/**` 94.68%, 94.16% e 94.79% contra o piso 93/92/92 e `src/app/api/**` 93.92%, 91.65% e 95.12% contra 91/84/94, "Piso de cobertura: OK."; "E2E Public" 188 passed e 4 skipped; "E2E Smoke" 3 passed nos três navegadores
+  ci_do_main: >-
+    CI do `main`, run `47925969426` (`push`, `256e53e`, tentativa 1): 11 jobs success e 1 skipped, sem repetição de teste, 1709 testes, "Piso de cobertura: OK."; Vercel no commit: *Deployment has completed*.
+  COND-RF33-01: >-
+    Cumprida: CI do PR #97 verde na tentativa 1 (run 47924382281, cabeça e1b934a), 11 jobs success e 1 skipped, nenhuma repetição de teste, 1709 testes, "Piso de cobertura: OK.".
+  COND-RF33-02: >-
+    Cumprida: branch rebaseada sobre 76cab24 antes do PR; gate local refeito na branch do PR: lint 0, typecheck 0,
+    npm test 1709/1709, "Piso de cobertura: OK.", check:migrations PASS.
+  COND-RF33-03: 'Aberta, com o dono (conferência em navegador; não bloqueante). Não conferido em navegador.'
+  achados: >-
+    TEST-RF33-01 a 03 fechados na iteração 2. TEST-RF33-04 (low) aberto: decisão do orquestrador, com gate PASS,
+    de levá-lo para a B-87 (linha nova do plano, texto do @qa) sem nova rodada do @po. Óbito na B-84.
+  closure: 'Bloco closure_rel_fix_033 colado no gate da REL-FIX-027, com o residual apontando para a B-87.'
+  nota: >-
+    PR #97 mesclado no sha conferido (e1b934a). Os hashes citados neste gate são os da branch local e mudaram
+    no rebase e no transporte para a branch do PR, com o mesmo conteúdo. O campo status das condições acima fica
+    como o @qa escreveu; este bloco é o registro do cumprimento.

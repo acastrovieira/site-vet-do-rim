@@ -1,6 +1,6 @@
 # REL-FIX-029 — O guardrail do `dependabot.yml` recusa a forma não reconhecida: o arquivo inteiro só pode usar o YAML mais simples, e o corpo do grupo, poucas formas fechadas (B-53, TEST-RF17-01)
 
-**Status:** Ready for Review (2026-12-07; implementada pelo `@dev`, aguardando o gate do `@qa`; validada pelo `@po`, **GO 8/10**; decisões D1 a D10 em "Decisões do `@po`"; rascunho do `@sm` sobre `5d72932`)
+**Status:** Ready, iteração 2 (2026-12-07; gate da iteração 1 do `@qa` CONCERNS em `5ab1c3f`; o `@po` decidiu o gate em "Decisão do `@po` sobre o gate (iteração 2)": ACs 16 a 22 para o `@dev`; antes: implementada pelo `@dev`, validada pelo `@po`, **GO 8/10**, decisões D1 a D10 em "Decisões do `@po`"; rascunho do `@sm` sobre `5d72932`)
 **Tipo:** endurecimento de guardrail de CI (SDC), **só de teste** · **Data:** 2026-12-07
 **Origem:** item **B-53** de `docs/plano-conclusao-2026-12.md:113`, que nasce do achado **TEST-RF17-01** (low, não bloqueante) do gate da `REL-FIX-017` (`docs/qa/gates/REL-FIX-017-groups-of-recusa-forma-de-grupo-nao-reconhecida-no-dependabot.yml:207-227`; formas A1 a A4 em `:156-159`; recomendação em `:222-227`). Critério do plano: "A1 a A4 morrem no G1 com mensagem que diz a linha e o conserto e entram como amostras do G2; M1 a M12 e N1 a N10 continuam mortas; o `dependabot.yml` atual continua 2/2; lint, typecheck e test verdes".
 **Executor:** `@dev` (teste) e `@qa` (mutações e gate) · **Estimativa:** **0,5 dia** (D9 do `@po`; palpite, não medido; o plano dizia 0,25 d, mas o escopo cresceu para o arquivo inteiro: uma função de forma de linha e recuo, a regra do bloco `groups:`, uma tabela de 90 fontes, a mensagem e o comentário de limites). Sem banco, sem migration, sem E2E, sem tela, sem código de produção, **sem mudança em `.github/`**. Só `web/tests/unit/guardrails/dependabot.test.ts` muda (mais esta story e o gate do `@qa`).
@@ -344,8 +344,11 @@ Duas camadas, como nas stories vizinhas:
 - [x] 2. `@dev` (TDD, AC1): registrar as contagens de antes (AC9); escrever `CAP`, a tabela de fontes e os casos do AC4 a AC7 contra o código de hoje; rodar e registrar o vermelho, **sem tocar `.github/`**.
 - [x] 3. `@dev`: implementar os passos 1 a 3 (AC2) no mesmo canal `unrecognized`, a mensagem do AC7 e o comentário de limites (AC11); conferir o arquivo real (AC3).
 - [x] 4. `@dev`: rodar os mutantes Y1 a Y30 na implementação; comandos do AC13; `git diff --name-only` (AC14); contagens de depois (AC9); File List e Dev Agent Record.
-- [ ] 5. `@qa`: camada A (AC8, M1 a M10, V-N12), mutantes Y1 a Y30 e N1 a N10 (AC10); ataque próprio; gate em `docs/qa/gates/REL-FIX-029-*.yml`.
-- [ ] 6. Orquestrador: PR, CI, fecho no gate da `REL-FIX-017` e no plano (AC15).
+- [x] 5. `@qa`: camada A (AC8, M1 a M10, V-N12), mutantes Y1 a Y30 e N1 a N10 (AC10); ataque próprio; gate em `docs/qa/gates/REL-FIX-029-*.yml` (iteração 1: CONCERNS, `5ab1c3f`).
+- [x] 5b. `@po`: decisão sobre o gate (iteração 2; seção "Decisão do `@po` sobre o gate (iteração 2)").
+- [ ] 5c. `@dev`: iteração 2, tarefas I2-1 a I2-5 daquela seção (AC16 a AC22).
+- [ ] 5d. `@qa`: gate da iteração 2 sobre o commit novo.
+- [ ] 6. Orquestrador: PR, CI, fecho no gate da `REL-FIX-017` e no plano (AC15), com o "Texto final para o plano (iteração 2)".
 
 ## Riscos
 
@@ -771,6 +774,188 @@ O detector aceita 21.520, e **nenhum** é lido com captura, com outro número de
 - COND-RF29-01: CI do PR verde depois do rebase.
 - COND-RF29-02: decisão do `@po` sobre a TEST-RF29-01.
 
+## Decisão do `@po` sobre o gate (iteração 2)
+
+Pax (`@po`), 2026-12-07, na cabeça `5ab1c3f` do worktree `local/b53`. Li o gate inteiro (`issues`, `conditions`, `closure_proposals`), o QA Results, o Dev Agent Record e as evidências do `@qa`. Reproduzi por execução, em cópia (`git archive HEAD` em `/tmp/claude-0/s/414586641564/scratchpad/po-b53-it2/tree`; o `dependabot.yml` e o arquivo de teste da cópia restaurados no `finally` e conferidos com `cmp`; a árvore do worktree só mudou nesta story). Node 22.23.5; analisadores só nos scripts, pelos lotes do `@qa` (`qa-b53/scripts/oracles.mjs`): `yaml` 2.9.0, PyYAML (o `python3 -I` deste ambiente dá 6.0.1; o gate cita 6.0.3, diferença não conferida) e Psych 5.1.2. **Nenhum deles é o Dependabot.**
+
+Evidências em `/tmp/claude-0/s/414586641564/scratchpad/po-b53-it2/`:
+
+- `bin/mkproto.mjs` e `bin/mkproto2.mjs` geram, a partir do teste da cabeça, os protótipos `r1` (só o corte de `updates`) e `r2` (`r1` mais o espaço no fim visível, a junção sem repetir e as frases da mensagem); `bin/novos-testes.ts.txt` é o protótipo dos testes novos; `r2full.test.ts` é `r2` com eles. **Protótipo, não implementação.**
+- Saídas: `copia-saida.txt` (QA-P1, QA-P1b e QA-P2 na cópia do yml), `medir-saida.txt` (arquivo real e 34 edições), `fontes-it2-saida.txt` (fontes novas: hoje, `r1`, `r2` e analisadores), `mutantes-it2-saida.txt`, `massa-r1-saida.txt` e `massa-r2-saida.txt`.
+
+### Decisão por achado
+
+| Achado | Decisão | Motivo |
+|---|---|---|
+| **TEST-RF29-01** (medium; COND-RF29-02) | **(a) corrigir nesta story** (AC16). | A story promete recusar toda forma não reconhecida e diz que "a estrutura que um leitor de YAML vê é a do recuo, a mesma que as funções abaixo leem". QA-P1, QA-P1b e QA-P2 desmentem essa frase: o bloco exigido some para os três analisadores e o guardrail aprova (reproduzido abaixo). É a classe que a story fecha, e o conserto é de 3 linhas, só no teste. |
+| **TEST-RF29-02** (low) | **Corrigir nesta story** (AC17): as quatro fontes entram. | Regra das stories anteriores: mutante vivo vira fonte. Cada fonte custa uma linha e mata um mutante medido (QA10, QA23, QA24, Y22 na escrita do `@qa`). |
+| **DOC-RF29-01** (low) | **Partes (2), (3) e (4) agora** (AC18); **parte (1), número da linha e motivo por linha, vai para a B-81**. | O AC7 da iteração 1 pedia arquivo, cada linha entre aspas, `Conserto` e o parágrafo da regra; não pedia número nem motivo por linha, então a mensagem cumpre o AC7. A regra do projeto (arquivo, linha, motivo, o que fazer) pede mais. As partes (2) a (4) cabem sem mudar o canal `unrecognized` nem o G1. A parte (1) exige mudar o tipo do que `fileShapeProblems` devolve ou o argumento de mensagem do G1, que a iteração 1 congelou (AC9). Hoje a linha mostrada é única e fácil de achar num arquivo de 60 linhas. |
+| **INFO-RF29-01** (nome de grupo `\|x`; U+FFFE entre aspas) | **Aceitar e declarar** no comentário de limites (AC19). | Não há captura nem grupo trocado: os analisadores dão erro de leitura. O `\|` vem do `GROUP_NAME` da B-35, que esta story não reabre (Fora de escopo). O que o Dependabot faz com YAML inválido não foi conferido. |
+| **INFO-RF29-02** (equivalentes) | **Aceitar.** | Y22, QA12, QA19, QA21, QA22, N1 e N2 equivalentes provados pelo `@qa`; Y22 deixa de ser lacuna com a fonte Q8b (AC17). |
+| **INFO-RF29-03** (nomes tipados; padrão com `?`) | **Aceitar e declarar** (AC19). | Nome tipado (`null`, `yes`, `01`) só tira grupos da visão do analisador; o detector confere todos (8.160 casos sem captura). O `?`: a página de opções só documenta o `*`; como o Dependabot trata `?` não foi conferido. Mesma classe da B-74 (comparação de padrão), que continua como está. |
+| **12 edições plausíveis que reprovam** | **Aceitar todas as recusas** (fail-closed); declarar as que faltam (AC19); fixar `registries` sem aspas e o espaço no fim como custo (Q13, Q14). | Conferido um por um abaixo. |
+
+**Contagem das edições do `@qa`.** O `edicoes.txt` tem **17** "passa" e **13** "REPROVA" (o gate diz 18 e 12, mas lista 13 recusas). Medi de novo: os mesmos 17 e 13 (`medir-saida.txt`).
+
+### TEST-RF29-01: reprodução e regra decidida
+
+**Reprodução (cópia do yml, arquivo de teste da cabeça):** QA-P1 (item npm de `/web` tirado do lugar e posto sob `x:` no fim), QA-P1b (`x:` inserido antes do item `/web`) e QA-P2 (o item sob `registries:` no fim) dão **10/10**, e os três analisadores leem **0 itens `/web`** em `updates` (`copia-saida.txt`, `medir-saida.txt`). Confere com o gate.
+
+**Alternativas medidas** (o que a missão listou):
+
+| Regra | Fecha QA-P1, QA-P1b, QA-P2? | Custo |
+|---|---|---|
+| (1) o corpo de `updates` termina na próxima linha de coluna 0 | sim, as três (em (i)) | nenhum medido |
+| (2) chave de topo fora de uma lista fechada reprova | não fecha QA-P2: `registries` é chave de topo documentada | fecha o arquivo a cada chave de topo nova do Dependabot |
+| (3) `updates` tem de ser a última chave de topo | sim | reprova `registries` entre aspas depois de `updates` (E14, que passa hoje) e `multi-ecosystem-groups` no fim (QA-P14, E32) |
+
+**Regra decidida: (1).** Em `updateItems`, depois de `withoutComments`, o corpo de `updates` vai do fim da linha `updates:` até a **primeira linha seguinte que começa na coluna 0 com caractere que não é espaço em branco** (`/^\S/m`); sem essa linha, até o fim do texto. Comentários não cortam (já saíram com `withoutComments`), linhas em branco não cortam. Onde `registries` (ou qualquer chave de topo legítima) pode ficar: **antes ou depois de `updates`**, à vontade (T6, T7, E14, E31). O passo 2 de `fileShapeProblems` **não muda**: ele já confere o bloco `groups:` de todo item npm de `/web` do arquivo, inclusive fora de `updates` (mais estrito), e o laço do bloco já para na coluna 0; medi a variante com o passo 2 restrito a `updates` (`r1b`) e ela dá o mesmo resultado em tudo o que foi medido. O G1 **não muda**: a forma reprova na asserção (i) ("esperado exatamente um item npm com directory /web, achados 0"), que vem antes da asserção de recusadas (RISK-B53-06: fechada, com a mensagem de (i)).
+
+**Prova do protótipo `r1` (e de `r2`, que tem o mesmo corte):**
+
+| Conferência | Hoje (`5ab1c3f`) | Com a regra |
+|---|---|---|
+| `dependabot.yml` real | 10/10, 0 recusas | 10/10 (`r2full`: 13/13), 0 recusas em `fileShapeProblems` e em `analyze` |
+| QA-P1, QA-P1b, QA-P2 na cópia do yml | 10/10 cada (passam) | **reprovam** no G1, em (i), "achados 0": 9/10 com `r1`, 12/13 com `r2full`; o teste do arquivo real (AC3/AC5) passa, porque não há linha recusada |
+| As 17 edições plausíveis que passam hoje (E01 a E06, E08, E11, E12, E14, E15, E20, E21, E23, E26 a E28) | passam | **passam todas**, 0 recusas |
+| Mais 4 posições legítimas do `@po`: `registries` entre aspas antes de `updates` (E31), `multi-ecosystem-groups` no fim (E32), comentário de coluna 0 entre itens de `updates` (E33), `enable-beta-ecosystems: true` no fim (E34) | passam | **passam** |
+| As 13 edições que reprovam hoje | reprovam | reprovam do mesmo jeito (E19 passa a mostrar `\u0020`, AC18) |
+| As 90 fontes, as 42 de reforço, as 18 amostras do G2 | 10/10 | `r2full` 13/13: todas com o mesmo esperado |
+| Massa do `@qa` (`cases` de `massa.mts`: 155.666 casos nesta execução) | aceita 19.433 | aceita os mesmos 19.433; 0 casos com `unrecognized` diferente; 0 com aprovação diferente (`massa-r1-saida.txt`, `massa-r2-saida.txt`). O gerador não mexe na fronteira de topo (limite já declarado pelo `@qa`), então isso só prova que nada mais mudou. |
+
+### Edições plausíveis que reprovam (as 13 medidas)
+
+Todas decididas antes (D4, D5, D6, D10, RISK-B53-06) ou agora. Nenhuma mexe na gramática.
+
+| Edição | Onde reprova | Decidida e declarada? |
+|---|---|---|
+| E07 label com espaço sem aspas | recusa | D6, "valor sem aspas fora de [A-Za-z0-9_./-]" no comentário; a mensagem diz o conserto |
+| E09 `prefix: chore(deps)` | recusa | Q5 |
+| E10 `time: 09:15` sem aspas | recusa | Q6. **Aceitar a recusa**: o arquivo real já usa `time: "09:15"`, o YAML 1.1 lê `09:15` sem aspas como número, e a pessoa só põe aspas |
+| E13 `registries` copiado do exemplo da documentação (url e `${{secrets…}}` sem aspas, comentário no fim) | recusa | **Aceitar a recusa** (fail-closed; aspas resolvem; com aspas passa, E14). Agora fixada como custo (Q13) e declarada no comentário (AC19) |
+| E16 `group-by` no segundo grupo do `/web` | recusa | D3, N4; a mensagem passa a dizer "abra uma story" (AC18) |
+| E17 `exclude-patterns` sem aspas | recusa | D6, N7 |
+| E18 comentário no fim | recusa | D4, Q1, Q3, Q4 |
+| E19 espaço no fim | recusa | Era a lacuna da DOC-RF29-01 (2): agora a linha aparece com `\u0020` (AC18), fixada como Q14 e declarada (AC19) |
+| E22 `directories` | recusa | D10, Q10; "abra uma story" (AC18) |
+| E24 CRLF | recusa | D5, Q9 |
+| E25 lista `updates` com recuo de 4 | (i), "achados 0" | RISK-B53-06; declarar no comentário (AC19); a mensagem de (i) com o conserto vai para a B-81 |
+| E29 `multi-ecosystem-group` no `/web` | (iii) | REL-FIX-010 (fora do escopo) |
+| E30 docker em `/web` | recusa | D10, Q8; "abra uma story" (AC18) |
+
+### Critérios de Aceitação da iteração 2
+
+Constantes: as de "Reprodução" (`DT`, `EX`, `GOOD`, `sample`). "Hoje" é a cabeça `5ab1c3f`, medida em memória (`analyze`) no protótipo (`fontes-it2-saida.txt`). Caracteres invisíveis só como escape. As fontes vão em **testes novos**, no fim do arquivo; as listas da iteração 1 não mudam.
+
+16. **AC16 — o corpo de `updates` termina na coluna 0 (TEST-RF29-01).** `updateItems` aplica a regra decidida acima: depois de `withoutComments`, corta o texto que segue `updates:` na primeira linha que casa `/^\S/m`. O passo 2 e o G1 não mudam. Um teste novo confere, para cada fonte, `analyze(texto).webItems.length` e `analyze(texto).unrecognized` (lista exata):
+
+    | Id | O que é | Fonte (TypeScript; texto exato) | Hoje: `webItems` · `unrecognized` | PyYAML · yaml 2.9.0 · Psych | Esperado: `webItems` · `unrecognized` |
+    |---|---|---|---|---|---|
+    | T1 | item `/web` sob chave de topo nova depois de `updates` (QA-P1) | `'version: 2\nupdates:\n  - package-ecosystem: docker\n    directory: /\nx:\n  - package-ecosystem: npm\n    directory: /web\n    groups:\n' + GOOD` | 1 · `[]` | 0 itens /web · 0 · 0 | **0** · `[]` |
+    | T2 | `updates` vazio e o item sob `x:` (QA-P1b) | `'version: 2\nupdates:\nx:\n  - package-ecosystem: npm\n    directory: /web\n    groups:\n' + GOOD` | 1 · `[]` | 0 · 0 · 0 | **0** · `[]` |
+    | T3 | item `/web` sob `registries:` (QA-P2) | `'version: 2\nupdates:\n  - package-ecosystem: docker\n    directory: /\nregistries:\n  - package-ecosystem: npm\n    directory: /web\n    groups:\n' + GOOD` | 1 · `[]` | 0 · 0 · 0 | **0** · `[]` |
+    | T4 | item sem `directory`, e `directory: /web` sob chave de topo depois (achado do `@po`, mesma classe) | `'version: 2\nupdates:\n  - package-ecosystem: npm\n    groups:\n' + GOOD + 'x:\n  r:\n    directory: /web\n'` | 1 · `[]` | 0 · 0 · 0 | **0** · `[]` |
+    | T5 | controle: linha em branco e comentário de coluna 0 entre itens de `updates` | `'version: 2\nupdates:\n  - package-ecosystem: docker\n    directory: /\n\n# c\n  - package-ecosystem: npm\n    directory: /web\n    groups:\n' + GOOD` | 1 · `[]` | não · não · não | 1 · `[]` |
+    | T6 | controle: `registries` entre aspas depois de `updates` | `sample(GOOD) + 'registries:\n  npm-github:\n    type: npm-registry\n    url: "https://npm.pkg.github.com"\n'` | 1 · `[]` | não · não · não | 1 · `[]` |
+    | T7 | controle: `registries` entre aspas antes de `updates` | `'version: 2\nregistries:\n  npm-github:\n    type: npm-registry\n    url: "https://npm.pkg.github.com"\nupdates:\n  - package-ecosystem: npm\n    directory: /web\n    groups:\n' + GOOD` | 1 · `[]` | não · não · não | 1 · `[]` |
+
+    Hoje falham T1 a T4 (vermelho); T5 a T7 passam hoje e prendem o corte (comentário e linha em branco não cortam; `registries` pode ficar antes ou depois).
+17. **AC17 — fontes de reforço (TEST-RF29-02).** Um teste novo roda `checkShapeSources` (a função de hoje, sem mudança) sobre estas fontes e confere o controle K15 como o teste do grupo K faz (`unrecognized` `[]` e o `capturing` indicado). Todas dão o esperado **hoje**; existem para matar mutantes:
+
+    | Id | Mutante que mata | Fonte (TypeScript; texto exato) | Hoje | PyYAML · yaml 2.9.0 · Psych | Esperado |
+    |---|---|---|---|---|---|
+    | B-QA10 | QA10 (lê só as primeiras linhas) | `sample(GOOD + '    labels:\n' + '      - "a"\n'.repeat(60) + '    open-pull-requests-limit: 5 # max\n')` | igual ao esperado | não · não · não | exatamente `open-pull-requests-limit: 5 # max` (linha 74 do texto) |
+    | B-QA24 | QA24 (`- chave:` sem valor abre o bloco no recuo do traço) | `sample(GOOD + '  - groups:\n    groups:\n      all:\n        patterns: ["*"]\n    package-ecosystem: npm\n    directory: /z\n')` | igual | não · inválido · não | exatamente `groups:` |
+    | Q8b | Y22 na escrita do `@qa` (o `/web` só conta com `npm` na linha de cima) | `'version: 2\nupdates:\n  - package-ecosystem: docker\n    directory: /web\n  - package-ecosystem: npm\n    directory: /web\n    groups:\n' + GOOD` | igual | não · não · não | exatamente `directory: /web` |
+    | K15 | QA23 (`directory` sem `unquote`) | `'version: 2\nupdates:\n  - package-ecosystem: npm\n    directory: "/web"\n    groups:\n' + GOOD` | igual | não · não · não | `unrecognized` `[]` · `capturing` `[]` |
+18. **AC18 — mensagem e espaço no fim (DOC-RF29-01, partes 2 a 4).**
+    - **`shown`**: continua escapando os caracteres do passo 1 como `\uxxxx` e aparando o começo; **no fim**, cada espaço ASCII vira `\u0020` (em vez de sumir). Nenhuma das 132 fontes nem das 18 amostras do G2 muda de esperado (medido em `r2full`: 13/13).
+    - **Junção em `analyze`**: a linha da regra do nome (que `groupsOf` já entrega aparada) não entra se a lista já tem a mesma linha com os `\u0020` do fim; nenhuma linha aparece duas vezes.
+    - **`unrecognizedShapeMessage`**: só **três inserções**, texto exato (o texto de antes continua inteiro, nos mesmos pedaços):
+      1. depois de `forma de grupo não reconhecida no bloco npm de /web`, inserir ` (ou linha fora da forma simples do arquivo inteiro)`;
+      2. dentro do parêntese `(na lista acima, cada um aparece como \uxxxx)`, antes do `)`, inserir `; espaço no fim da linha aparece como \u0020 e reprova`;
+      3. depois de `Reescreva a linha nessa forma e rode o teste de novo.`, acrescentar ` Se a forma é legítima e não tem reescrita nesta regra (por exemplo group-by, directories ou outro item com directory: /web), não afrouxe o teste: abra uma story que amplie a gramática (grupo Q da story REL-FIX-029).`
+
+      (No código TypeScript, a barra de `\uxxxx` e de `\u0020` vai dobrada, como já está hoje.)
+    - **Fontes** (no teste do AC17, mesmo formato):
+
+      | Id | O que é | Fonte (TypeScript; texto exato) | Hoje | PyYAML · yaml 2.9.0 · Psych | Esperado |
+      |---|---|---|---|---|---|
+      | Q13 | `registries` do exemplo da documentação, url sem aspas (custo) | `sample(GOOD) + 'registries:\n  npm-github:\n    type: npm-registry\n    url: https://npm.pkg.github.com\n'` | igual ao esperado | não · não · não | exatamente `url: https://npm.pkg.github.com` |
+      | Q14 | espaço no fim da linha (custo; E19) | `sample(GOOD + '    open-pull-requests-limit: 5\u0020\n')` | `open-pull-requests-limit: 5` | não · não · não | exatamente `open-pull-requests-limit: 5\u0020` (a linha mostrada, com a barra; no TypeScript, `'open-pull-requests-limit: 5\\u0020'`) |
+      | Q15 | nome de grupo com espaço e espaço no fim (regra do nome e passo 3 na mesma linha) | `sample(GOOD + '      dev all:\u0020\n')` | `dev all:` | captura · captura · captura | exatamente `dev all:\u0020` (a linha mostrada; uma vez só) |
+
+    - **Teste novo da mensagem**: `unrecognizedShapeMessage(['x'])` traz `linha fora da forma simples do arquivo inteiro`, `\u0020 e reprova` e `abra uma story que amplie a gramática`, além do que o G2 e o teste do AC7 já conferem (que ficam como estão).
+19. **AC19 — comentário de limites (só comentário, só acréscimo).** O cabeçalho ganha, em frases curtas:
+    - o corpo de `updates` termina na próxima linha de coluna 0; item fora de `updates` (sob `x:`, `registries:`…) não conta, e o G1 reprova em (i) ("achados 0");
+    - itens de `updates` com 2 espaços (`  - `); com recuo de 4, o G1 reprova em (i);
+    - nas formas legítimas recusadas: espaço no fim da linha (mostrado como `\u0020`); url e `${{ … }}` sem aspas (o exemplo de `registries` da documentação: pôr aspas);
+    - o que aceita sem ser YAML válido (INFO-RF29-01): nome de grupo com `|` e caractere não imprimível entre aspas; nome de grupo tipado (`null`, `yes`, `01`) é lido como texto; o curinga é só o `*` (`?` não conferido; caixa na B-74).
+
+    Fica: "Leitura por regex, sem parser de YAML" e a frase "Assim a estrutura que um leitor de YAML vê é a do recuo…", que agora vale também para o fim de `updates`.
+20. **AC20 — o que pode e o que não pode mudar no arquivo da iteração 1.**
+    - **Pode mudar, só isto:** o corpo de `updateItems` (AC16) e o comentário dela (acréscimo); a linha de `shown` e o comentário dela (AC18); a linha da junção em `analyze` (AC18); `unrecognizedShapeMessage`, só pelas três inserções do AC18; o cabeçalho, só por acréscimo (AC19).
+    - **Não muda nenhum caractere:** o G1 (as 6 asserções e as mensagens, inclusive a de (i)), o G2 (18 amostras e os dois laços de peças), `shapeSources` (90 fontes), `checkShapeSources`, os 5 testes de grupo, o teste do arquivo real, o teste do AC7 (lista de peças inclusive: "só acrescida" continua valendo, e o acréscimo vai num teste novo), o teste de reforço, `fileShapeProblems` (passos 1 a 3), `groupsOf`, `GROUP_NAME`, `listValue`, `scalar`, `unquote`, `withoutComments`, os imports e a primeira linha.
+    - **Contagens:** antes 10 testes, 10 `test(` no começo de linha, 15 `assert.`; depois **13** testes (três novos: AC16, AC17 com as fontes do AC18, mensagem), 13 `test(`, `assert.` pelo menos 18. Nada pulado.
+21. **AC21 — mutantes da iteração 2 (`@dev` e `@qa`, um por vez, em cópia).** Têm de morrer (morto por, no protótipo `r2full`, `mutantes-it2-saida.txt`):
+
+    | Id | Mutante | Morto por (protótipo) |
+    |---|---|---|
+    | MR-a | `updateItems` sem corte (o de hoje) | AC16 (T1 a T4) |
+    | MR-b | corte feito antes de `withoutComments` (comentário de coluna 0 corta) | AC16 (T5) |
+    | MR-c | linha em branco também corta | G1, G2, grupo K, AC16 |
+    | MR-d | `registries:` não corta | AC16 (T3) |
+    | MR-e | `updates` tem de ser a última chave de topo (recusa a chave de topo depois) | AC16 (T6), AC17 (Q13) |
+    | MR-f | `shown` apara o fim (como hoje) | AC17 (Q14, Q15) |
+    | MR-g | junção sem descontar os `\u0020` do fim | AC17 (Q15) |
+    | MR-m | mensagem sem "abra uma story" | teste da mensagem |
+    | QA10 | lê só as 40 primeiras linhas | AC17 (B-QA10) |
+    | QA23 | `directory` sem `unquote` | AC17 (K15) |
+    | QA24 | `- chave:` sem valor abre no recuo do traço | AC17 (B-QA24) |
+    | Y22q | o `/web` só conta com `npm` na linha de cima (escrita do `@qa`) | AC17 (Q8b) |
+
+    **Equivalente declarado:** MR-h (o corte só em `/^[a-z]/m`, não em `/^\S/m`) fica vivo no protótipo: toda outra linha de coluna 0 (aspas, maiúscula, `- `, `{`, `?`) já reprova no passo 3. O `@qa` confirma ou mata. Os mutantes da iteração 1 (Y1 a Y30, D1 a D17, os 26 do `@qa`, M1 a M12, N3 a N10) continuam mortos; N1, N2 e os 6 equivalentes, como estão.
+22. **AC22 — prova em cópia e gate de saída.** Em cópia do yml (`@qa`): QA-P1, QA-P1b e QA-P2 reprovam no G1, em (i), com "achados 0" (no protótipo, 12/13: só o G1 cai); as 27 da camada A da iteração 1 continuam reprovando na recusa; K1 e o arquivo real dão 13/13; as 17 edições que passam hoje, e E31 a E34, continuam passando. `.github/dependabot.yml` sem diff. Da raiz: `npm run lint`, `npm run typecheck` e `npm test` verdes, com "Piso de cobertura: OK."; `git diff --name-only` contra `f3546d8` lista só o teste, esta story e o gate. Nenhum caractere invisível literal no teste nem na story.
+
+### Tarefas da iteração 2 (ordem TDD, `@dev`)
+
+- [ ] I2-1. Registrar as contagens de antes (AC20) na cabeça.
+- [ ] I2-2. **Vermelho:** escrever os três testes novos com as fontes do AC16 a AC18 e as peças novas da mensagem, sem tocar no detector; rodar e registrar. Têm de falhar: o teste do AC16 (T1 a T4), o do AC17 (Q14 e Q15) e o da mensagem; os 10 testes da iteração 1 seguem verdes. Commit `test(ci): …` separado.
+- [ ] I2-3. **Verde:** o corte em `updateItems` (AC16), `shown` e a junção (AC18), as três inserções da mensagem (AC18) e o comentário (AC19); 13/13. Commit separado.
+- [ ] I2-4. Mutantes do AC21 (e uma rodada dos da iteração 1 na implementação), prova em cópia do AC22, gate local; `git diff` das linhas que saem, conferido contra o AC20.
+- [ ] I2-5. Dev Agent Record (seção "Iteração 2"), File List e Change Log; Status Ready for Review.
+
+### O que fica para a B-81 e o que muda no plano
+
+- **B-81** fica só com a parte (1) da DOC-RF29-01 e com a mensagem da asserção (i): as duas mexem no G1 ou no tipo do canal, que esta story congelou. A **B-76 proposta pelo `@qa` deixa de existir** como estava (o número já é de outra linha), e TEST-RF29-01, TEST-RF29-02 e as partes (2) a (4) da DOC-RF29-01 saem dela, porque fecham aqui.
+- **B-74** continua como está (`closure_proposals.b_74` do gate).
+- Estimativa da iteração 2: **0,25 d** (palpite, não medido); a linha B-53 passa de 0,5 d para 0,75 d.
+
+### Texto final para o plano (iteração 2)
+
+Para o orquestrador, depois do gate da iteração 2 e do merge. Troque `<veredito>`, `<n mutantes>` e os outros marcadores pelos números do gate da iteração 2; não os invente. Esta story não edita o plano.
+
+**`b_53_implementada` (substitui a do gate; 6 colunas):**
+
+| B-53 | **Implementada em 2026-12-07, aguardando CI do PR e merge** (story `REL-FIX-029`, GO 8/10 do `@po`; gate do `@qa` `docs/qa/gates/REL-FIX-029-guardrail-do-dependabot-recusa-forma-nao-reconhecida-no-corpo-do-grupo.yml`: iteração 1 CONCERNS, iteração 2 `<veredito>`; TEST-RF29-01, TEST-RF29-02 e DOC-RF29-01 (partes 2 a 4) fechados na iteração 2; número da linha e motivo por linha na B-81). Guardrail do `dependabot.yml` (`web/tests/unit/guardrails/dependabot.test.ts`), achado TEST-RF17-01 (low) do gate da `REL-FIX-017`: quatro formas de YAML no **corpo** do grupo (A1, A2 e A4 válidas para o PyYAML, o `yaml` 2.9.0 e o Psych 5.1.2; A3 só para o PyYAML e o Psych) passavam 2/2 com um grupo que captura `@playwright/test`. Por execução, na `REL-FIX-029`: mais 18 formas do mesmo tipo no corpo (`@sm`) e mais 21 fora do corpo (`@po`), entre elas `groups` ou `updates` repetidos em outra grafia, segundo item npm para `/web` que o teste não reconhecia, escalar aberto fora de `groups:`, `multi-ecosystem-group` com aspas e continuação de escalar; todas passavam 2/2, e ao menos um leitor de YAML via o grupo capturando. Agora o G1 recusa a forma não reconhecida no **arquivo inteiro**: só o YAML mais simples (uma chave por linha, valor de uma linha, recuo que só aumenta depois de `chave:`, sem chave repetida, sem caractere invisível, um só `directory: /web`, sem `directories`); no bloco `groups:` do `/web`, as formas fechadas do corpo (nome com 6 espaços, cinco chaves com 8, itens com 10, padrões entre aspas). Na iteração 2, o corpo de `updates` termina na próxima linha de coluna 0: o item `/web` posto sob outra chave de topo (`x:`, `registries:`), que os três leitores liam como `/web` sem atualização e o teste aprovava, passa a reprovar no G1, em (i); o espaço no fim aparece como `\u0020`, e a mensagem manda abrir story quando a forma legítima não tem reescrita. Medido pelo `@qa` em cópia: A1 a A4, as 21 burlas do `@po`, U2 a U4 e o arquivo em CRLF reprovam na asserção de recusadas do G1, com a linha; em `f3546d8` passavam 2/2; QA-P1, QA-P1b e QA-P2 reprovam em (i). As 90 fontes da story estão no teste letra a letra, mais as da iteração 2. Mutantes: `<n mutantes>` no gate da iteração 2. M1 a M12 e N3 a N10 mortos; M9 na recusa; N1 e N2 equivalentes. O `dependabot.yml` ficou sem diff e com 0 recusas, e o teste foi de 2 para 13 testes; `npm test` `<n testes>`, "Piso de cobertura: OK.". Custo declarado (grupo Q): comentário no fim da linha, espaço no fim, valor sem aspas fora de `[A-Za-z0-9_./-]` (inclui url e `${{ … }}`), âncora, CRLF, `directories`, `group-by` no corpo do grupo do `/web`; a mensagem diz a linha e o conserto. Sem efeito em produção. Só o arquivo de teste muda | `@sm` `@po` `@dev` `@qa` | B-35 | 0,75 d | A1 a A4 e as outras 39 burlas da `REL-FIX-029` morrem no G1 com mensagem que diz a linha e o conserto e entram como amostras do G2; o item `/web` fora de `updates` reprova em (i); M1 a M12 e N3 a N10 continuam mortas no mesmo lugar, M9 morre na recusa (antes de (v)), N1 e N2 viram equivalentes (a linha continua recusada); o `dependabot.yml` atual continua verde; lint, typecheck e test verdes |
+
+**Linha nova B-81 (6 colunas; substitui a `b_76` do gate):**
+
+| B-81 | Guardrail do `dependabot.yml` depois da `REL-FIX-029` (B-53), mensagem da falha (parte 1 da DOC-RF29-01 do gate `docs/qa/gates/REL-FIX-029-guardrail-do-dependabot-recusa-forma-nao-reconhecida-no-corpo-do-grupo.yml`): a lista de linhas recusadas não traz o número da linha (contado a partir de 1) nem o motivo de cada linha, e a falha da asserção (i) do G1 ("esperado exatamente um item npm com directory /web, achados 0"), onde caem o item `/web` fora da lista `updates` e a lista `updates` com recuo de 4, não diz o que fazer. As duas mudanças mexem no argumento de mensagem do G1 ou no tipo do que `fileShapeProblems` devolve, que a `REL-FIX-029` manteve iguais de propósito. Hoje a linha mostrada é única no arquivo, que tem 60 linhas. Conserto: a recusa passa a levar o número e um motivo curto por linha, e a mensagem de (i) ganha, só por acréscimo, que o item tem de ser um item da lista `updates:` com 2 espaços; as fontes da `REL-FIX-029` seguem com o mesmo `unrecognized`. Só o arquivo de teste muda. Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-53 | 0,25 d | cada linha recusada aparece na mensagem com o número e o motivo; a falha de (i) diz o conserto; as fontes da `REL-FIX-029` (iterações 1 e 2) seguem com o mesmo `unrecognized`; o `dependabot.yml` atual continua verde; lint, typecheck e test verdes |
+
+**`closure_rel_fix_029`** (bloco do gate, para o gate da `REL-FIX-017`): fica como o `@qa` escreveu, com o campo `resta` trocado por:
+
+> As formas A1 a A5 e A7 deste gate (adversarial.fora_do_escopo) estão fechadas; A5 e A7 reprovam pelo caractere proibido e pela chave repetida. A13 (caixa do padrão) vai para a B-74. Na iteração 2 da REL-FIX-029 fecharam também o item /web fora de updates (TEST-RF29-01), as lacunas de fonte (TEST-RF29-02) e as partes 2 a 4 da DOC-RF29-01; o número da linha e o motivo por linha na mensagem vão para a B-81. O resíduo da B-13 (PR individual do @playwright/test na próxima atualização real do Dependabot) segue na B-13.
+
+**No gate da `REL-FIX-029`** (do `@qa`, na iteração 2): COND-RF29-02 resolvida pela saída (a); `closure_proposals.b_76` sai, e entram a `b_53_implementada` e a B-81 acima.
+
+### O que o `@po` não conferiu
+
+- O Dependabot em si: o que faz com o item `/web` fora de `updates`, com YAML inválido, com o `?`, com espaço no fim.
+- `npm run lint`, `typecheck` e `test` (nenhum código mudou no worktree); rodei o arquivo de teste e os protótipos só na cópia.
+- A implementação do `@dev` (não existe); os mutantes do AC21 rodaram no protótipo `r2full`.
+- A diferença entre o PyYAML 6.0.1 deste ambiente e o 6.0.3 citado no gate.
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |
@@ -779,3 +964,4 @@ O detector aceita 21.520, e **nenhum** é lido com captura, com outro número de
 | 2026-12-07 | 0.2 | Validated GO (8/10) — Status: Draft → Ready. O `@po` atacou o desenho A e achou 21 burlas fora do recorte (`groups` e `updates` repetidos em outra grafia, segundo item para `/web`, escalar aberto fora de `groups:`, `multi-ecosystem-group` com aspas, continuação de escalar), todas 2/2 hoje e lidas como captura por ao menos um leitor (PyYAML, `yaml` 2.9.0, Psych). Desenho decidido: forma simples do arquivo inteiro mais o bloco `groups:` do `/web` (D1, D2, D10); tabela refeita com 90 fontes, medidas; ACs, mutantes (Y1 a Y30; 29 executados no protótipo, todos mortos), riscos e tarefas reescritos; AC10 corrigido (M9 muda de lugar, N1 e N2 equivalentes); estimativa 0,5 d; linha B-74 proposta | Pax (`@po`) |
 | 2026-12-07 | 0.3 | Implementada (TDD): vermelho `422fbb1` (B, P, B2 e Q falham; K passa), verde `01f2e37` (90/90 fontes; yml real com 0 recusas), reforço `47bc33b`. Prova em cópia 27/27; mutantes: 53 mortos (Y1 a Y30 e D1 a D17), N1 e N2 equivalentes; gate local verde (1500 testes, Piso OK). Status: Ready → Ready for Review | Dex (`@dev`) |
 | 2026-12-07 | 0.4 | Gate do `@qa`: CONCERNS (TEST-RF29-01 medium, de antes da story: item `/web` fora de `updates` aprovado; TEST-RF29-02 e DOC-RF29-01 low). 90/90 fontes letra a letra; 27 burlas reprovam em cópia; massa de 345.666 casos sem burla de captura; 74 mutantes (65 mortos, 6 equivalentes, 3 lacunas low); `npm test` 1500/1500, piso OK. Status não alterado | Quinn (`@qa`) |
+| 2026-12-07 | 0.5 | Decisão do `@po` sobre o gate (iteração 2). COND-RF29-02 pela saída (a): TEST-RF29-01 corrigido nesta story (o corpo de `updates` termina na próxima linha de coluna 0; QA-P1, QA-P1b e QA-P2 reproduzidos 10/10 hoje e reprovando em (i) no protótipo; 0 recusas no arquivo real e nas 17 edições que passam, mais 4 posições legítimas de chave de topo; massa do `@qa` sem diferença). TEST-RF29-02 corrigido (4 fontes). DOC-RF29-01: espaço no fim como ` `, cabeçalho e frase "abra uma story" agora; número da linha e motivo por linha na B-81. INFO-RF29-01 a 03 aceitos e declarados. ACs 16 a 22, mutantes MR-a a MR-m, tarefas I2-1 a I2-5, texto final para o plano (B-53 ajustada, B-81 no lugar da B-76 proposta, `resta` do fecho). Status: Ready for Review → Ready (iteração 2) | Pax (`@po`) |

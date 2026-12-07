@@ -497,7 +497,7 @@ function evaluateFile(counts: LineCounts, linhas: number) {
     result = evaluateCoverage({ config: floorConfig, lcovRecords: parseLcov(record('src/lib/motor.ts', counts), root), webRoot: root })
   })
   assert.ok(result)
-  return result
+  return { result, report: formatCoverageReport(result, floorConfig) }
 }
 
 test('REL-FIX-020 AC1: medida a menos de 0,005 abaixo do piso mostra valor menor que o piso (escopo)', () => {
@@ -524,13 +524,13 @@ test('REL-FIX-020 AC3: piso 100', () => {
 })
 
 test('REL-FIX-020 AC4: piso por arquivo, inclusive piso não inteiro', () => {
-  assert.deepEqual(evaluateFile({ LF: 1000000000, LH: 929999996 }, 93).violations, [
+  assert.deepEqual(evaluateFile({ LF: 1000000000, LH: 929999996 }, 93).result.violations, [
     'src/lib/motor.ts: linhas 92.9999996% abaixo do piso 93%',
   ])
-  assert.deepEqual(evaluateFile({ LF: 1000000, LH: 924996 }, 92.5).violations, [
+  assert.deepEqual(evaluateFile({ LF: 1000000, LH: 924996 }, 92.5).result.violations, [
     'src/lib/motor.ts: linhas 92.4996% abaixo do piso 92.5%',
   ])
-  assert.deepEqual(evaluateFile({ LF: 1000000000, LH: 924999996 }, 92.5).violations, [
+  assert.deepEqual(evaluateFile({ LF: 1000000000, LH: 924999996 }, 92.5).result.violations, [
     'src/lib/motor.ts: linhas 92.4999996% abaixo do piso 92.5%',
   ])
 })
@@ -636,6 +636,11 @@ test('REL-FIX-020 AC8: a tabela do resumo continua com duas casas', () => {
   const passing = evaluateScope({ LF: 100000, LH: 99996 }, { linhasEscopoInteiro: 99 }).report.split('\n')
   assert.ok(passing.includes('| `src/lib/**` | 1/1 | 100.00% | 99% | n/a | só relatório | n/a | só relatório |'), passing.join('\n'))
   assert.ok(passing.includes('**Piso de cobertura: OK.**'), passing.join('\n'))
+
+  // Tabela dos arquivos com piso próprio (mutação achada pelo @dev: função nova na coluna do arquivo).
+  const file = evaluateFile({ LF: 1000000000, LH: 929999996 }, 93).report.split('\n')
+  assert.ok(file.includes('| `src/lib/motor.ts` | 93.00% | 93% | n/a | só relatório | n/a | só relatório | exigido |'), file.join('\n'))
+  assert.ok(file.includes('- src/lib/motor.ts: linhas 92.9999996% abaixo do piso 93%'), file.join('\n'))
 })
 
 test('REL-FIX-020 AC12: casas extras arredondadas ao mais próximo, nem truncadas nem para cima', () => {
@@ -666,4 +671,14 @@ test('REL-FIX-020 AC13: limite de 12 casas e número exato depois dele', () => {
   const artefact = evaluateScope({ LF: 50, LH: 29 }, { linhasEscopoInteiro: 58 }).result
   assert.equal(artefact.ok, false)
   assert.deepEqual(artefact.violations, ['src/lib/**: linhasEscopoInteiro 57.99999999999999% abaixo do piso 58%'])
+})
+
+// Achado do @dev na rodada de mutações: os limites de 13 a 20 casas, declarados
+// equivalentes na story, mudam a saída quando a medida tem 14 casas significativas
+// depois de 12 casas empatarem com o piso. A D2 manda o número exato (String).
+test('REL-FIX-020 AC13: depois de 12 casas sai o número exato, não 13 casas', () => {
+  assert.deepEqual(
+    evaluateScope({ LF: 2000000000000000, LH: 1859999999999997 }, { linhasEscopoInteiro: 93 }).result.violations,
+    ['src/lib/**: linhasEscopoInteiro 92.99999999999984% abaixo do piso 93%'],
+  )
 })

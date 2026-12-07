@@ -634,9 +634,24 @@ for (const [id, build] of RASTRO_CONTROLS) {
 //     artefato `playwright-*`) e o `permissions` sem escrita do AC22.
 //     Também NÃO é lido o nome da ação montado pelo parser de YAML (burla deliberada, TEST-RF16-01 do gate da
 //     REL-FIX-016): escape em aspas duplas (`\x2d`, `\u002d`, quebra de linha escapada) e passo repetido por
-//     âncora e alias (`- *nome`). Com escape, a chave precisa escapar também do AC22 (fluxo, `uses :`, chave
-//     entre aspas; linha B-51 do plano); com alias do passo inteiro, nada mais é preciso. A defesa é a revisão
-//     do PR e o AC7 da REL-FIX-007.
+//     âncora e alias (`- *nome`). Com escape, a chave precisa escapar também do AC22: depois da REL-FIX-025,
+//     a chave `uses` legível em qualquer grafia (fluxo, `uses :`, chave entre aspas, outra caixa) reprova no
+//     AC22, e só a chave escrita com escape em aspas duplas escapa (limite (viii)); com alias do passo
+//     inteiro, nada mais é preciso. A defesa é a revisão do PR e o AC7 da REL-FIX-007;
+// (viii) o AC22 da REL-FIX-025 (`usesProblems`) lê TODA linha com a palavra `uses` (sem diferenciar caixa,
+//     como palavra inteira), fora de comentário de linha inteira e INCLUSIVE no corpo de `run:` (nada mais
+//     é pulado), e exige a forma única: `uses: <dono>/<repo>[/<caminho>]@<SHA de 40 hex minúsculos>` em
+//     linha própria ou na linha do traço (`- uses:`), sem aspas, sem espaço antes dos dois-pontos, com um
+//     espaço depois deles, fora de fluxo e com comentário só depois de espaço + `#` (o comentário de uma
+//     linha reconhecida não é lido). Qualquer outra grafia, mesmo fixada por SHA, FALHA alto; ação local
+//     (`./`), `docker://` e workflow reutilizável local também (sem exceção hoje). Falso positivo aceito
+//     (falha alto; F20 e F22 fixados no autoteste): a palavra `uses` em `name:`, `with:`, `run:` de uma
+//     linha ou de bloco, e em comentário de fim de uma linha não reconhecida; o conserto é trocar a
+//     palavra. NÃO é lido: a chave escrita com escape em aspas duplas (`"u\x73es"`, ou a quebra de linha
+//     escapada numa chave explícita `?`), que não contém a palavra (resíduo declarado, proposta B-70 do
+//     plano); tag (`!!binary`); passo inteiro repetido por alias (B-52). A defesa de fundo é o
+//     `permissions` sem escrita e a revisão do PR. Se o GitHub Actions aceita cada grafia recusada NÃO foi
+//     verificado (a regra reprova todas, então não depende da resposta).
 
 // Jobs de um workflow (chave com 2 espaços), sem comentários de linha inteira, com o id do job.
 function workflowJobs(source: string) {
@@ -859,16 +874,20 @@ test('REL-FIX-007 (AC4): nenhum id de job entre aspas em .github/workflows', () 
 // O AC22 de cima fica como está (D6 do @po). Limites declarados no item (viii) acima.
 type UsesProblem = { file: string, line: number, text: string }
 
-// ESQUELETO (vermelho do AC1): aplica a regra de hoje (a regex do AC22 de cima, sobre o texto inteiro).
+// A forma única (AC2): `uses:` em linha própria ou na linha do traço (`- `, um espaço), um espaço depois
+// dos dois-pontos, valor `<dono>/<repo>[/<caminho>]@<SHA de 40 hex minúsculos>` sem aspas e, se houver,
+// comentário só depois de espaço + `#` (o comentário de uma linha reconhecida não é lido).
+const USES_WORD = /\buses\b/i
+const USES_FORM = /^ *(?:- )?uses: [A-Za-z0-9_.-]+\/[A-Za-z0-9_./-]+@[0-9a-f]{40}(?: +#.*)?$/
+
+// Regra única (D1, D2, D3, D4, D5 do @po): comentário de linha inteira fora; NENHUMA outra linha é pulada
+// (nem corpo de `run:`, nem `path:`, nem fluxo); linha com a palavra `uses` fora da forma única é problema.
+// Sem regra de barra invertida, sem exceção para `./`, `docker://` ou workflow reutilizável.
 function usesProblems(file: string, source: string): UsesProblem[] {
-  const problems: UsesProblem[] = []
-  for (const match of source.matchAll(/^\s*(?:-\s+)?uses:\s*(\S+)/gm)) {
-    if (/^[\w.-]+\/[\w./-]+@[0-9a-f]{40}$/.test(match[1])) continue
-    const at = (match.index ?? 0) + match[0].search(/uses:/)
-    const line = source.slice(0, at).split('\n').length
-    problems.push({ file, line, text: source.split('\n')[line - 1].trim().slice(0, 120) })
-  }
-  return problems
+  return source.split('\n').flatMap((text, index) => {
+    if (/^\s*#/.test(text) || !USES_WORD.test(text) || USES_FORM.test(text)) return []
+    return [{ file, line: index + 1, text: text.trim().slice(0, 120) }]
+  })
 }
 
 const USES_FIX = 'forma de "uses" não reconhecida (AC22, REL-FIX-025). Conserto: escreva "uses: <dono>/<repo>[/<caminho>]@<SHA de 40 hex minúsculos> # <versão>" '

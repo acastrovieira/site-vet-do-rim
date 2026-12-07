@@ -1,6 +1,6 @@
 # REL-FIX-031 — Reforços do guardrail da revisão local, pendências low do gate da REL-FIX-023 (só testes)
 
-**Status:** Ready (2026-12-07, GO 8/10 do `@po`; Draft do `@sm` no mesmo dia)
+**Status:** Ready for Review (2026-12-07, implementada pelo `@dev`, aguardando o gate do `@qa`; GO 8/10 do `@po` e Draft do `@sm` no mesmo dia)
 **Tipo:** só teste (SDC) · **Data:** 2026-12-07
 **Origem:** item **B-67** de `docs/plano-conclusao-2026-12.md:126`; achados `TEST-RF23-01` a `TEST-RF23-05` do gate `docs/qa/gates/REL-FIX-023-leitura-local-do-pdf-texto-fixo-para-erro-desconhecido-e-guardrail-reforcado.yml` (`issues:` em `:286-353`; mutantes vivos do `@qa` em `:202-217`; `closure_rel_fix_027` em `:479-495`), reduzidos pela `REL-FIX-027` (B-65; gate `docs/qa/gates/REL-FIX-027-revisao-da-leitura-por-ia-texto-fixo-para-queda-de-conexao-e-guardrail-dos-componentes.yml`).
 **Executor:** @dev · **Gate:** @qa · **Estimativa:** **0,2 d** (D6 do `@po`; o plano dizia 0,15 d). Baixa prioridade.
@@ -381,16 +381,16 @@ Cada diff é **texto exato** do fonte desta árvore (`246646c`); `F` = `LocalExt
 
 ## Tarefas
 
-- [ ] Ler `.claude/CLAUDE.md`, `web/AGENTS.md`, esta story inteira, o gate da `REL-FIX-023` (`:186-217`, `:286-353`, `:479-495`) e os dois arquivos de teste.
-- [ ] Cópia `git archive HEAD` fora da árvore, `web/node_modules` por link; confirmar a base: três arquivos 32/32 e suíte inteira 1654/1654.
-- [ ] **Vermelho (reforço 1):** escrever o teste `REL-FIX-031 AC1` com A1 e E1 a E8 e `bindingProblems` ainda devolvendo `[]`; ver vermelho em todas as erradas. Implementar `bindingProblems`; ver verde; ligar ao fim de `saveProblems`; fonte real verde; aplicar R01 a R04, R06, R08 (e R05, R07, e Q23); ver vermelho no teste do fonte real.
-- [ ] **Vermelho (reforço 3):** o mesmo para AC3 (A3c, A3p, E1 a E10), verificador ligado no fim de `promiseProblems`; aplicar Q20, Q21, Q22, R14 a R18.
-- [ ] **Vermelho (reforço 4):** o mesmo para AC4 (A4, E1 a E5, OK2); aplicar Q12, Q13, R19 a R22 (R20 verde).
-- [ ] **Vermelho (reforço 2), conforme D2:** o mesmo para AC2 (A2, E1 a E3, OK1), `extractCatchProblems` ligado no fim de `extractProblems`; aplicar R10, Q19 e Q19b (vermelho) e R11 e R12 (verdes).
-- [ ] **Reforço 5:** escrever o teste novo, ver verde; aplicar Q28, R23, R24, R25 a `local-review.ts` em cópia e ver vermelho; R26 já vermelho no teste antigo.
-- [ ] Conferir AC6 a AC10 (`git diff --stat`, `git diff -U0` sem linhas `-`, contagens, `rg` dos invisíveis).
-- [ ] Rodar da raiz `npm run lint`, `npm run typecheck`, `npm test` (procurar "Piso de cobertura: OK.").
-- [ ] Marcar as caixas, preencher a File List e o Dev Agent Record (mutantes com `pass/tests` e o teste que falhou).
+- [x] Ler `.claude/CLAUDE.md`, `web/AGENTS.md`, esta story inteira, o gate da `REL-FIX-023` (`:186-217`, `:286-353`, `:479-495`) e os dois arquivos de teste.
+- [x] Cópia `git archive HEAD` fora da árvore, `web/node_modules` por link; confirmar a base: três arquivos 32/32 e suíte inteira 1654/1654.
+- [x] **Vermelho (reforço 1):** escrever o teste `REL-FIX-031 AC1` com A1 e E1 a E8 e `bindingProblems` ainda devolvendo `[]`; ver vermelho em todas as erradas. Implementar `bindingProblems`; ver verde; ligar ao fim de `saveProblems`; fonte real verde; aplicar R01 a R04, R06, R08 (e R05, R07, e Q23); ver vermelho no teste do fonte real.
+- [x] **Vermelho (reforço 3):** o mesmo para AC3 (A3c, A3p, E1 a E10), verificador ligado no fim de `promiseProblems`; aplicar Q20, Q21, Q22, R14 a R18.
+- [x] **Vermelho (reforço 4):** o mesmo para AC4 (A4, E1 a E5, OK2); aplicar Q12, Q13, R19 a R22 (R20 verde).
+- [x] **Vermelho (reforço 2), conforme D2:** o mesmo para AC2 (A2, E1 a E3, OK1), `extractCatchProblems` ligado no fim de `extractProblems`; aplicar R10, Q19 e Q19b (vermelho) e R11 e R12 (verdes).
+- [x] **Reforço 5:** escrever o teste novo, ver verde; aplicar Q28, R23, R24, R25 a `local-review.ts` em cópia e ver vermelho; R26 já vermelho no teste antigo.
+- [x] Conferir AC6 a AC10 (`git diff --stat`, `git diff -U0` sem linhas `-`, contagens, `rg` dos invisíveis).
+- [x] Rodar da raiz `npm run lint`, `npm run typecheck`, `npm test` (procurar "Piso de cobertura: OK.").
+- [x] Marcar as caixas, preencher a File List e o Dev Agent Record (mutantes com `pass/tests` e o teste que falhou).
 
 ## Riscos
 
@@ -446,7 +446,7 @@ Conferidos contra `.claude/CLAUDE.md`: (1) **migrations append-only**: nenhuma m
 **Quando implementada** (a linha B-67, `docs/plano-conclusao-2026-12.md:126`; 6 colunas e 7 barras, nenhuma barra dentro de célula; o `@qa` preenche `<veredito>` e o `N/N` do `npm test`):
 
 ```
-| B-67 | **Implementada em 2026-12-07, aguardando CI do PR e merge** (story `REL-FIX-031`, GO 8/10 do `@po`; gate do `@qa` <veredito>). Guardrails da revisão local (`web/tests/unit/guardrails/leitura-local-erros.test.ts`) e o teste de valor `web/tests/unit/local-review-save-message.test.ts`, só teste, `web/src` sem diff: fechadas as pendências low TEST-RF23-01 a 05 do gate da `REL-FIX-023`, que a `REL-FIX-027` (B-65) já havia reduzido. Medido em cópia de `246646c`: Q19, Q23 e Q24 já morriam pela 027; vivos de verdade eram Q12, Q13, Q20, Q21, Q22 e Q28. Reforços por AST: (1) `localSaveFailureMessage`, `LocalSaveResponseError` e `localSaveResponseMessage` com uma só ligação no componente (inclusive parâmetro), importada sem alias de `local-review`; (2) nenhuma `.catch(` em `extract()` (`.catch(() => null)` engolia a falha do PDF e deixava a tela sem saída); (3) botão de extração sem `phase` nem `error` nos atributos e alerta `{error && (…)}`, cada um sob uma só condição, e as duas tags de `laudos/page.tsx` fora de condição; (4) `throw` de `PDF_SCANNED_TOO_MANY_PAGES` depois de `return digitalDraft` e antes de `openLocalOcrSession(`, e `MAX_PDF_BYTES` calculado igual a 10 MB; (5) `error` visível sem letra volta igual (`'409'`, `'!!!'`, `'+++'`, travessão). Cada reforço com autoteste sobre amostra sintética e sobre o fonte real alterado; 29 mutantes mortos no teste sobre o fonte real (Q12, Q13, Q19, Q19b, Q20 a Q23, Q28, R01 a R08, R10, R14 a R19, R21 a R25), R20 (equivalente) aceito; Q24, R09 e R13 ficam com o guardrail da 027; R11 equivalente; R12 (regra de cancelamento da foto, LAB-ING-002) residual declarado na story; testes 1654 → `npm test` N/N, piso de cobertura OK. Fechamento anotado no gate da `REL-FIX-023` | `@sm` `@po` `@dev` `@qa` | B-60; B-65 | 0,2 d | Cada mutação viva listada no gate da `REL-FIX-023` e não morta pelo guardrail da `REL-FIX-027` cai no teste sobre o fonte real; nenhum teste existente afrouxado; contagens só crescem; `lint`, `typecheck` e `test` verdes |
+| B-67 | **Implementada em 2026-12-07, aguardando CI do PR e merge** (story `REL-FIX-031`, GO 8/10 do `@po`; gate do `@qa` <veredito>). Guardrails da revisão local (`web/tests/unit/guardrails/leitura-local-erros.test.ts`) e o teste de valor `web/tests/unit/local-review-save-message.test.ts`, só teste, `web/src` sem diff: fechadas as pendências low TEST-RF23-01 a 05 do gate da `REL-FIX-023`, que a `REL-FIX-027` (B-65) já havia reduzido. Medido em cópia de `246646c`: Q19, Q23 e Q24 já morriam pela 027; vivos de verdade eram Q12, Q13, Q20, Q21, Q22 e Q28. Reforços por AST: (1) `localSaveFailureMessage`, `LocalSaveResponseError` e `localSaveResponseMessage` com uma só ligação no componente (inclusive parâmetro), importada sem alias de `local-review`; (2) nenhuma `.catch(` em `extract()` (`.catch(() => null)` engolia a falha do PDF e deixava a tela sem saída); (3) botão de extração sem `phase` nem `error` nos atributos e alerta `{error && (…)}`, cada um sob uma só condição, e as duas tags de `laudos/page.tsx` fora de condição; (4) `throw` de `PDF_SCANNED_TOO_MANY_PAGES` depois de `return digitalDraft` e antes de `openLocalOcrSession(`, e `MAX_PDF_BYTES` calculado igual a 10 MB; (5) `error` visível sem letra volta igual (`'409'`, `'!!!'`, `'+++'`, travessão). Cada reforço com autoteste sobre amostra sintética e sobre o fonte real alterado; 29 mutantes mortos no teste sobre o fonte real (Q12, Q13, Q19, Q19b, Q20 a Q23, Q28, R01 a R08, R10, R14 a R19, R21 a R25), R20 (equivalente) aceito; Q24, R09 e R13 ficam com o guardrail da 027; R11 equivalente; R12 (regra de cancelamento da foto, LAB-ING-002) residual declarado na story; testes 1654 → `npm test` 1659/1659, piso de cobertura OK. Fechamento anotado no gate da `REL-FIX-023` | `@sm` `@po` `@dev` `@qa` | B-60; B-65 | 0,2 d | Cada mutação viva listada no gate da `REL-FIX-023` e não morta pelo guardrail da `REL-FIX-027` cai no teste sobre o fonte real; nenhum teste existente afrouxado; contagens só crescem; `lint`, `typecheck` e `test` verdes |
 ```
 
 **Linha nova: nenhuma.** Não sobra item para a B-83 (que fica livre): a Q24 na forma sem `try/catch` é refatoração legítima, não defeito (D3); a R11 é equivalente; a R12 (regra de cancelamento da foto) é residual de baixo risco, fora do escopo da B-60, e o conserto certo seria mudar código (levar a regra para uma função pura testada por valor), não pinar texto em guardrail (D2). Se o dono quiser a R12 presa, abre-se linha própria depois, por decisão dele.
@@ -527,9 +527,111 @@ Cópia `git archive HEAD` de `b9acb3d` (`local/b67`; `web/src` igual a `246646c`
 - `web/tests/unit/local-review-save-message.test.ts` (um teste novo no fim; só linhas `+`)
 - No fim do ciclo, pelo `@qa` e pelo orquestrador (não pelo `@dev`): `docs/qa/gates/REL-FIX-031-*.yml`, anotação de fechamento no gate da `REL-FIX-023` e `docs/plano-conclusao-2026-12.md`.
 
+## File List
+
+Do `@dev` (diff de `e7a137c` até a cabeça de `local/b67`; `web/src`, `supabase/`, `.aiox-core/` e `erros-nos-componentes.test.ts` sem diff):
+
+- `web/tests/unit/guardrails/leitura-local-erros.test.ts` (modificado: verificadores novos, quatro linhas de ligação nos verificadores existentes e quatro testes novos; só linhas `+`)
+- `web/tests/unit/local-review-save-message.test.ts` (modificado: um teste novo no fim; só linhas `+`)
+- `docs/stories/REL-FIX-031.guardrails-da-revisao-local-reforcos-do-gate-da-rel-fix-023-so-testes.md` (esta story: Status, caixas, File List, Dev Agent Record, Change Log e o `N/N` do texto do plano)
+
+## Dev Agent Record
+
+**Agente:** `@dev` (Dex), modo YOLO. **Data:** 2026-12-07. Node 22.23.5, TypeScript 5.9.3. Branch local `local/b67` sobre `e7a137c` (`main` em `246646c`), sem push.
+
+### Commits
+
+| Hash | Título |
+|---|---|
+| `f93fd62` | `test(guardrails): autotestes dos reforços da revisão local, vermelho do TDD [B-67]` (verificadores vazios: os quatro autotestes novos vermelhos, 17/21 nos dois arquivos) |
+| `f88a2f6` | `test(guardrails): verificadores por AST dos reforços da revisão local [B-67]` (verde) |
+| `407dd70` | `test(guardrails): âncoras pela AST onde R11, R12 e R20 mudam o fonte [B-67]` |
+| `42973cd` | `test(guardrails): amostras do @dev contra mutantes vivos do verificador [B-67]` |
+| este | `docs(story): REL-FIX-031 implementada, aguardando gate do @qa [B-67]` |
+
+### O que entrou
+
+- `bindingProblems(file, source, expected)` (tag `(n)`) com `SAVE_BINDINGS` (exatamente os três pares da D4), chamada no fim de `saveProblems`. Varre import nomeado (nome local), import padrão, de namespace, função, classe (declaração e expressão), variável (inclusive desestruturada e a do `catch`) e parâmetro.
+- `extractCatchProblems(source)` (tag `(i)`; `(0)` se não há uma só `extract()`), chamada no fim de `extractProblems`. Só `.catch(` (D2): nenhuma regra sobre `.then(`, `reason` da foto ou `aborted`.
+- `promiseGuardProblems(component, page)` (tags `(k)`, `(l)`, `(m)`), chamada no fim de `promiseProblems`, com `conditionsUpToReturn` (D8: `&&`, `||`, `??` e `?:` ancestrais até o `return`, exatamente uma).
+- `orderAndSizeProblems(file, source)` (tags `(d)`, `(e)`), chamada no fim de `extractorProblems`; `bytesValue` calcula `MAX_PDF_BYTES` pela AST (literal numérico, parênteses e `*`, sem `eval`).
+- Teste de valor `REL-FIX-031 AC5 (TEST-RF23-05)` em `local-review-save-message.test.ts`, com os quatro textos da D5; o travessão entra por escape (`\u2014`), gravado por script.
+- Mensagens: `(tag) arquivo:linha: achado; conserto: ...`, trecho do código com no máximo 90 caracteres; cada autoteste confere a forma, o caminho (`COMPONENT`, `EXTRACTOR` ou `LAUDOS_PAGE`), no máximo 300 caracteres e nenhuma linha de 120 ou mais caracteres do fonte dentro da mensagem (AC7).
+
+### Decisões do `@dev`
+
+- [AUTO-DECISION] Âncoras do `mutate()` que R11, R12 e R20 destroem → nesses três pontos a variante troca o texto do nó achado pela AST (operando do `await` do extrator do PDF, inicializador de `aborted`, inicializador de `MAX_PDF_BYTES`), e o teste confere que, sobre o fonte de hoje, o resultado é igual ao `mutate()` com o trecho da story (reason: com a âncora literal, R11, R12 e R20 aplicadas ao fonte derrubavam o autoteste novo por âncora, e o AC11 pede R20 verde e R11 e R12 verdes na suíte inteira; medido antes e depois). Commit próprio (`407dd70`).
+- [AUTO-DECISION] Mutantes do verificador vivos → amostras do `@dev` acrescentadas, sem mudar as da story: E11 a E15 no AC3 e E6 no AC4 (reason: sem elas sobreviviam a falha fechada sem `<button>`, sem a tag na página e sem `return digitalDraft`, e a remoção, uma por vez, de cada um dos três tipos de nó do `(m)`). Commit próprio (`42973cd`).
+- [AUTO-DECISION] Problema sem nó (nada achado) → linha `1` na mensagem (reason: o formato pede `arquivo:linha`; não há nó para apontar).
+- [AUTO-DECISION] `N/N` do texto proposto para o plano preenchido com `1659/1659` (reason: instrução do orquestrador; o `<veredito>` fica com o `@qa`).
+- Os autotestes do AC2 e do AC4 também afirmam que o verificador aceita R11, R12 e R20 sobre o fonte real (prova, dentro da suíte, de que as regras não amarram além da D2 e do AC4).
+
+### Contagens (AC8)
+
+- `leitura-local-erros.test.ts`: `^test(` 10 → 14; `assert.` 12 → 32.
+- `local-review-save-message.test.ts`: `^test(` 6 → 7; `assert.` 31 → 34.
+- `git diff -U0 e7a137c HEAD -- web/tests`: 0 linhas `-`; nenhum `skip`, `todo` nem `only`.
+- AC10: nos três arquivos, 0 caractere invisível da lista, 0 CR, 0 tabulação, 0 espaço no fim de linha (conferido por `python3 -I`); nenhum travessão literal acrescentado (os que existem já estavam na base).
+
+### Gate de saída (raiz do worktree, código de saída)
+
+`npm run lint` 0; `npm run typecheck` 0; `npm test` 0 (**1659/1659**, 0 falhas, 0 puladas, "Piso de cobertura: OK."; `guardrails-sem-import` e `erros-nos-componentes` verdes sem edição); `npm run check:migrations` 0 (45 arquivos ativos). `git status --porcelain` limpo. `npm run check:predeploy`: não rodado.
+
+### AC11: mutantes do fonte
+
+Cópia `git archive HEAD` fora da árvore (`web/node_modules` por link), troca exata de trecho único (o texto da tabela "Mutantes"), um por vez, fonte restaurado e conferido por `diff -r` contra a árvore ao fim. Base antes (`e7a137c`): 023 10/10, 027 16/16, `local-review-save-message` 6/6, suíte inteira 1654/1654. Base depois (cabeça): 14/14, 16/16, 7/7, suíte inteira 1659/1659.
+
+| Mutante | 023 | 027 | msg | Teste sobre o fonte real que falha |
+|---|---|---|---|---|
+| Q12, Q13, R19, R21, R22 | 12/14 | 16/16 | 7/7 | `REL-FIX-023 AC5: o extrator lança só PdfExtractionError…` (e o autoteste AC4) |
+| Q19, Q19b | 12/14 | 12/16 | 7/7 | `REL-FIX-023 AC6: extract() usa pdfExtractionFailure…` (e AC2; a 027 também) |
+| R10 | 12/14 | 16/16 | 7/7 | `REL-FIX-023 AC6: extract() usa pdfExtractionFailure…` (e AC2) |
+| Q20, Q21, R14, R15, R16 | 12/14 | 16/16 | 7/7 | `REL-FIX-023 AC6 (h): o botão de tentar de novo aparece em erro…` (e AC3) |
+| Q22, R17, R18 | 11/14 | 16/16 | 7/7 | `REL-FIX-023 AC6 (h): o botão de tentar de novo aparece em erro…` (e AC3 e o autoteste M30 por âncora) |
+| R01, R02, R03, R04, R06 | 12/14 | 16/16 | 7/7 | `REL-FIX-023 AC8: salvar valores conferidos…` (e AC1) |
+| Q23, R05, R07 | 12/14 | 12/16 | 7/7 | `REL-FIX-023 AC8: salvar valores conferidos…` (e AC1; a 027 também) |
+| R08 | 11/14 | 16/16 | 7/7 | `REL-FIX-023 AC8: salvar valores conferidos…` (e AC1 e o autoteste M23 por âncora) |
+| Q28, R23, R24, R25 | 14/14 | 16/16 | 6/7 | `REL-FIX-031 AC5 (TEST-RF23-05)…` |
+| R26 | 14/14 | 16/16 | 6/7 | `REL-FIX-023 AC7 (D4)…` (o teste antigo de espaços) |
+| R20 | 14/14 | 16/16 | 7/7 | nenhum (verde; suíte inteira 1659/1659) |
+| R11, R12 | 14/14 | 16/16 | 7/7 | nenhum (verdes; suíte inteira 1659/1659 cada) |
+| Q24, R09 | 14/14 | 12/16 | 7/7 | só a 027 (D3, D4) |
+| R13 | 13/14 | 12/16 | 7/7 | só a 027; na 023 cai só o autoteste AC2, pela conferência "igual ao `mutate()` da story" do R12 (o trecho de `aborted` existe dentro da forma da R13), não o teste sobre o fonte real |
+
+Resultado: as 25 mortes previstas em `leitura-local-erros` e as 4 em `local-review-save-message` confirmadas, cada uma num teste sobre o fonte real (AC1 a AC4) ou no teste de valor (AC5).
+
+### Mutantes do verificador (cada regra nova removida ou afrouxada, uma por vez, na cópia)
+
+Todos derrubam o autoteste do AC correspondente (13/14 ou menos), menos um equivalente:
+
+| Grupo | Mutantes | Amostra que segura |
+|---|---|---|
+| `bindingProblems` | sempre `[]` (T1); sem `Parameter` (T2); sem `import type` (T2); sem `imported === local` (T2); sem módulo; aceita mais de uma ligação; sem variável; sem classe; sem função; zero ligações passa (T3); só dois pares | E1; E4; E6; E8; E1; E2; E2; E3; E5; E7; E4 |
+| `extractCatchProblems` | sempre `[]` (T1); `extract()` não achada passa (T3); proíbe também `.then(` | E1; E3; OK1 |
+| `(k)` | sem olhar atributos; só `phase`; condição mais próxima em vez da contagem (T7); botão não achado passa (T3) | E1; E2; E10; E11 (dev) |
+| `(l)` | zero lugares passa (T3); condição mais próxima (T7); sem conferir `error` à esquerda | E5 (cai por exceção, `shown[0]` indefinido); E9; E4 |
+| `(m)` | sem `JsxExpression`; sem `?:`; sem `&&`/binária; sem nada; tag ausente passa (T3) | E14 (dev); E12 (dev); E13 (dev); E6; E15 (dev) |
+| `(d)` | comparação invertida (T4); sem a ordem; só "return antes do throw"; só "throw antes do OCR"; âncora ausente passa (T3) | A4 e o fonte real; E1; E2; E1; E6 (dev) |
+| `(e)` | aceita identificador (T5); sem comparar o valor; declaração ausente passa (T3); `getText()` no lugar de `text` (o `_` deixa de ser aceito); `+` no lugar de `*` | E4; E3; E5 (cai por exceção); OK2; A4 e o fonte real |
+| ligações | cada uma das quatro chamadas novas removida | R01; R10; E1; Q12 |
+| mensagens | trecho sem limite de 90; sem `arquivo:linha` | Q19 (320 caracteres); todas |
+
+**Equivalente:** `getStart()` trocado por `getFullStart()` no `(d)` (T4) segue verde: os três nós estão em instruções ou expressões distintas, sem sobreposição, e o início com a trivia de um vem depois do fim do anterior, então a ordem não muda. Sem reforço.
+
+**T6 (Reforço 5), medido:** sem `'+++'`, R24 volta a viver; sem o travessão, R25 volta a viver; sem `'!!!'`, nada volta (R23 segue morta pelo `'+++'` e pelo travessão); sem o `'409'` da lista, Q28 segue morta pelas duas asserções seguintes, que também usam `'409'`. O `'!!!'` é redundante para estes mutantes, mas é da D5 e fica.
+
+### Não conferido
+
+- `npm run lint` e `npm run typecheck` com cada mutante aplicado (só os testes); `npm run check:predeploy`.
+- CI do PR, navegador, outras plataformas além de Linux e Node 22.23.5.
+- Q17, Q18 e Q25 (fora do AC11; não refeitas).
+- CodeRabbit: não rodado (sem CLI neste ambiente).
+- Os autotestes por âncora literal existentes (M23, M30) continuam caindo por âncora em R08, Q22, R17 e R18, como antes; não mexidos (nenhum teste existente editado).
+
 ## Change Log
 
 | Data | Versão | Mudança | Autor |
 |---|---|---|---|
 | 2026-12-07 | 0.1 | Story criada (Draft) para a B-67, com a medição de 39 mutantes (13 do gate e 26 novos) em cópia de `246646c`, as cinco sobras em AC, amostras sintéticas, decisões D1 a D7 e texto proposto para o plano | `@sm` |
 | 2026-12-07 | 0.2 | Validada pelo `@po` (GO 8/10, Draft → Ready): tabela de mutantes conferida por execução (mais Q19b e o controle Q24lim); D1 a D10 decididas (D2 reduzida a `.catch(` em `extract()`, D3 não, D4 parcial, D8 caminho condicional com E9 e E10, E8 no Reforço 1); ACs 1, 2, 3, 8 e 11, mutantes, T2, T3, T7, tarefas, riscos 1, 3 e 8 e texto do plano reescritos; sem B-83 | `@po` |
+| 2026-12-07 | 0.3 | Implementada pelo `@dev` (Ready → Ready for Review): `bindingProblems`, `extractCatchProblems`, (k), (l) e (m) com o caminho da D8, `orderAndSizeProblems` e o teste de valor da D5; 29 mutantes do fonte mortos no teste sobre o fonte real, R11, R12 e R20 verdes na suíte inteira; amostras do `@dev` E11 a E15 e E6 contra mutantes vivos do verificador; gate de saída verde, `npm test` 1659/1659 | `@dev` |

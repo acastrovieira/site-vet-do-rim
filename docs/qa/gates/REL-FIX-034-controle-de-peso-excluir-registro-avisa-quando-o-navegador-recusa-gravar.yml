@@ -1,0 +1,338 @@
+schema: 1
+storyId: REL-FIX-034
+story: 'REL-FIX-034'
+title: 'Controle de peso: excluir um registro avisa quando o navegador recusa gravar (item B-75)'
+verdict: CONCERNS
+gate: CONCERNS
+scope: technical
+iteration: 1
+status_reason: >-
+  CONCERNS, não bloqueante para o PR: o comportamento pedido está certo e provado por execução das funções reais (com
+  setItem que lança, de qualquer forma, a exclusão não lança, devolve o texto de gravação letra a letra e o histórico
+  gravado não muda; sucesso, id inexistente, leitura bloqueada, sem window e histórico corrompido sem aviso falso) e o
+  handleDeletar tem exatamente a forma decidida (D1 e D2 do @po). A pendência é de teste: o teste estrutural prende só o
+  corpo do handleDeletar, e três mutantes próprios fora dele, no JSX que liga o botão Confirmar e desenha o aviso,
+  sobrevivem deixando o usuário sem aviso (TEST-RF34-01, medium). Escopo, guardrail 16/16 sem diff, invariante 5, sem
+  PII, vermelho e verde, lint, typecheck, npm test 1678/1678 com "Piso de cobertura: OK." e check:migrations conferidos.
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-07T18:30:00Z'
+base: 6b82d66
+head: 8fe1175
+branch: 'local/b75 (worktree wt-b75, sobre o main e7370a4; sem push, sem PR, sem rebase)'
+commits_reviewed: >-
+  75d8b1f (testes, vermelho), abbfadd (correção), 4a3b0c7 (reforço contra o mutante P9), 8fe1175 (story do @dev).
+  Nenhum commit de teste do @qa.
+story_status_transition: >-
+  [AUTO-DECISION] Status não alterado (segue Ready for Review): a missão limita o @qa ao gate e à seção QA Results e
+  proíbe marcar Done (motivo: instrução explícita). O orquestrador põe Done depois do merge.
+
+environment:
+  node: 'v22.23.5; PyYAML 6.0.1 (validação do gate).'
+  comando: 'De web/: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --test <arquivos>'
+  harness: >-
+    Tudo fora do repositório. copia/ (git archive 8fe1175, web/node_modules por link para o checkout principal),
+    usada para a sonda e para os mutantes (cada mutante sozinho, arquivo restaurado no finally; no fim, sha256 de
+    web/src, web/tests e docs/stories da cópia igual ao do worktree); base/ (git archive 75d8b1f) para o vermelho;
+    scripts/sonda.ts (localStorage falso sobre o peso-controller.ts real); scripts/mutantes_qa.py (58 mutantes, 9
+    arquivos de teste por mutante: os 2 novos, guardrails/erros-nos-componentes, peso-controller-erros,
+    clinical-homologation-gates, production-safety, guardrails/field-e-graficos, iter005-contraste-ferramentas e
+    iter005-contraste-texto; eslint e tsc da cópia para cada sobrevivente); scripts/invis.py (varredura de invisíveis e
+    de controle, python3 -I). O gate local (lint, typecheck, npm test, check:migrations) rodou na raiz do worktree.
+  evidencias: >-
+    /tmp/claude-0/s/414586641564/scratchpad/qa-b75/ (rascunho da sessão; não versionado): gate-lint.log, gate-tc.log,
+    gate-test.log, gate-mig.log, gate-status.txt, lcov.info, sonda-out.txt, vermelho-75d8b1f.log,
+    vermelho-base-com-testes-da-cabeca.log, mutantes-qa-out.txt, invisiveis.txt, scripts/.
+
+diff_scope:
+  arquivos: >-
+    git diff 6b82d66..HEAD --name-only: exatamente os cinco esperados (web/src/lib/peso-controller.ts,
+    web/src/components/ferramentas/ControlePesoTool.tsx, web/tests/unit/peso-controller-exclusao.test.ts,
+    web/tests/unit/controle-peso-exclusao-componente.test.ts e a story). Numstat: 26+/0- no módulo, 6+/2- no
+    componente, 150+/0- e 151+/0- nos testes novos, 111+/8- na story.
+  modulo: 'peso-controller.ts: git diff -U0 sem nenhuma linha removida; só as duas funções novas no fim da "API Pública".'
+  componente: >-
+    ControlePesoTool.tsx: só o nome no import (deletarPeso trocado por deletarPesoComAviso) e o corpo do handleDeletar.
+    handleSalvar, handleLimpar, validar, JSX e textos sem diff.
+  sem_diff: >-
+    git diff --quiet 6b82d66..HEAD sai 0 para web/tests/unit/guardrails, web/tests/unit/peso-controller-erros.test.ts,
+    docs/clinical, supabase, .github, .aiox-core, docs/plano-conclusao-2026-12.md e docs/qa.
+  story: >-
+    As 8 linhas removidas da story são o Status e os 7 checkboxes de Tarefas marcados; ACs, escopo, título, mutantes e
+    decisões do @po sem mudança.
+  testes_existentes: 'Nenhum teste existente removido, pulado nem afrouxado: só arquivos novos; npm test com skipped 0 e todo 0.'
+  invisiveis: >-
+    python3 -I scripts/invis.py nos cinco arquivos: zero caracteres da classe INVISIBLE do guardrail e zero de
+    categoria Cc/Cf/Co/Cs (fora \n e \t), zero CR. A linha INVISIBLE regravada pelo @dev
+    (controle-peso-exclusao-componente.test.ts:132) é só ASCII e idêntica byte a byte à de
+    erros-nos-componentes.test.ts:1131. Funciona: plantar U+200B no componente (Q20a) e na story (Q20b), U+FEFF no
+    módulo (Q20c) e U+00A0 no teste novo (Q20d) faz o teste do AC10 falhar nos quatro casos.
+
+invariante_5:
+  resultado: >-
+    Nada de cálculo, faixa, unidade, validação, texto clínico, ClinicalReviewNotice, noindex ou homologação mudou: o
+    diff de web/src é só o descrito acima, docs/clinical sem diff (a linha 16 do checklist de homologação segue
+    "Liberada (armazenamento local do navegador)"); clinical-homologation-gates.test.ts e peso-controller-erros.test.ts
+    verdes sem edição dentro do npm test.
+
+comportamento:
+  metodo: >-
+    scripts/sonda.ts chama deletarPesoComAviso e avisoDeFalhaDoHistorico reais da cópia, com histórico sintético de 1
+    ou 2 registros, e compara o aviso com os textos escritos à mão (letra a letra).
+  resultados:
+    - 'Armazenamento normal, id existente: { removido: true, aviso: null }; gravado perde só o id; obterErroStorage() null.'
+    - 'Excluir o último registro: { removido: true, aviso: null }; gravado vira [].'
+    - 'Id inexistente, com setItem normal ou que lança: { removido: false, aviso: null }; nada regravado.'
+    - 'setItem lança DOMException QuotaExceededError, DOMException SecurityError, Error comum, null, undefined, string e objeto com name igual a RegistroPesoError: sempre { removido: false, aviso: texto de gravação letra a letra }, sem lançar; gravado idêntico ao inicial (também com um só registro). Motivo: escreverStorage converte qualquer coisa lançada em RegistroPesoError.'
+    - 'getItem lança, getItem e setItem lançam, window sem localStorage, acesso a localStorage que lança, histórico com JSON inválido ou que não é lista: { removido: false, aviso: null }, sem lançar, gravado intacto, obterErroStorage() com o texto de leitura (o componente fecha a confirmação e carregarRegistros mostra o aviso de leitura, como hoje).'
+    - 'Sem window: { removido: false, aviso: null }, como deletarPeso.'
+    - 'avisoDeFalhaDoHistorico: RegistroPesoError devolve a própria mensagem; Error, DOMException, null, undefined, string e objeto com name igual devolvem a reserva "Não foi possível salvar o histórico neste navegador." letra a letra; RegistroPesoError com mensagem vazia devolve vazio (INFO-RF34-01, inalcançável hoje).'
+  falha_sem_aviso: 'Nenhum caso alcançável em que a exclusão falha e aviso vem vazio ou nulo. O único caso teórico é INFO-RF34-01.'
+  sucesso_com_aviso: 'Nenhum caso em que a exclusão dá certo e vem aviso.'
+
+componente:
+  leitura: >-
+    handleDeletar (ControlePesoTool.tsx:266-274): const resultado = deletarPesoComAviso(id); if (resultado.aviso) {
+    setErroStorage(resultado.aviso); return }; setConfirmDeletar(null); carregarRegistros(). A condição é exatamente
+    resultado.aviso; o ramo retorna antes de fechar a confirmação e de recarregar; a lista só é recarregada no sucesso.
+    No sucesso o aviso antigo é limpo por carregarRegistros (setErroStorage(obterErroStorage()), que fica null depois de
+    gravar e ler com sucesso), comportamento que a story aceita no risco 5 e que o AC4 prende do lado do módulo.
+  teste_estrutural: >-
+    O teste do AC5 prende o essencial do tratador: os quatro comandos na ordem (deepEqual da forma), a condição exata,
+    o return sem valor, nenhum try/catch, o import sem deletarPeso e uma só chamada deletarPesoComAviso(id). Limite:
+    nenhum teste monta o componente (o harness é renderToStaticMarkup, sem clique); o teste não olha o JSX, por isso
+    os mutantes Q09, Q10, Q17 e Q19 sobrevivem (TEST-RF34-01).
+  residuais_do_po: >-
+    Julgados aceitáveis e descritos no texto da B-85: (1) com a confirmação aberta numa lista longa o aviso pode ficar
+    fora da vista de quem enxerga (role="alert" na linha 501 anuncia ao leitor de tela, por leitura); (2) uma segunda
+    falha com o mesmo texto não muda o estado e não é anunciada de novo (por leitura). Nenhum dos dois perde dado: o
+    registro continua e repetir é seguro.
+
+desvios_do_dev:
+  a_ajuste_do_teste: >-
+    Conferido: git diff 75d8b1f..abbfadd -- web/tests muda só a linha esperada do ramo (tira o ';' entre
+    setErroStorage(resultado.aviso) e return). Não ficou mais frouxo: a comparação continua exata, e a forma com ';'
+    dentro do bloco passa a falhar fechado (INFO-RF34-02). Aceito.
+  b_linha_invisible: 'Conferido e provado por plantio (Q20a a Q20d). Aceito.'
+  c_testes_alem_do_minimo: 'Todos dentro de AC3, AC4, AC6 e AC8; reforçam (P1, P3, P5, P9, M14 morrem por eles). Aceito.'
+  d_deletarPeso_dentro_do_try: 'Correto: reaproveita a regra existente e o try cobre exatamente a gravação. Aceito.'
+  p3: >-
+    Confirmado que relançar o que não é RegistroPesoError é inalcançável por comportamento: deletarPeso só lança por
+    escreverStorage, que converte qualquer coisa lançada por setItem em RegistroPesoError (a sonda prova com null,
+    string, Error e objeto), e lerStorage engole tudo. Morre só pelo teste estrutural (sem throw nas funções novas),
+    que é a prova adequada para código inalcançável. Não merece achado.
+
+red_green:
+  vermelho: >-
+    Base 75d8b1f (testes do @dev sobre o código da base): 12 testes, 10 falham (AC1 a AC4, os dois do AC5 e o AC6
+    estrutural) e 2 passam (AC8 e AC10, caracterização), como o @dev declarou. Os 13 testes da cabeça sobre o código da
+    base: 11 falham, 2 passam.
+  verde: 'Cabeça 8fe1175: 13/13 dos testes novos dentro do npm test.'
+
+mutations:
+  total: 58
+  mortos: 50
+  equivalentes: 2
+  vivos_com_achado: 6
+  story_m1_a_m18: >-
+    25 mutantes com variantes (M1; M2 e M2b; M3a e M3b; M4; M5a e M5b; M6; M7a e M7b; M8 e M8b; M9 a M13; M14 e M14b
+    console.warn no componente; M16a limite, M16b deletarPeso engolindo, M16c texto de leitura; M17; M18): todos
+    mortos. M15 (editar o guardrail ou peso-controller-erros.test.ts) é verificação por diff, não teste: git diff
+    --quiet desses arquivos sai 0.
+  dev_p1_a_p9: '9 refeitos pelo @qa: todos mortos (P3 só pelo teste estrutural, ver desvios_do_dev.p3).'
+  proprios_qa:
+    mortos: >-
+      Q01 condição resultado.aviso && !resultado.removido; Q02 setConfirmDeletar(null) antes do if; Q03 reserva sem
+      acento em uma letra; Q04 catch que engole com aviso null; Q05 instanceof trocado por instanceof Error && name;
+      Q06 função nova exportada criando RegistroPesoError (guardrail conta seis); Q08 setErroStorage(''); Q11 aviso
+      por obterErroStorage() no catch; Q14 nova tentativa de gravar dentro do catch; Q15 avisoDeFalhaDoHistorico sem
+      export; Q16 sucesso sem carregarRegistros; Q18 handleSalvar passando a usar avisoDeFalhaDoHistorico (o AC13 da
+      REL-FIX-027 deixa de ver a chamada condicional); Q20a a Q20d plantio de invisível.
+    equivalentes:
+      - 'Q12 error.message || reserva: só difere para RegistroPesoError com mensagem vazia; as cinco instâncias do módulo usam texto fixo não vazio, e deletarPeso só lança pela linha 112. Equivalente por alcance (ver INFO-RF34-01).'
+      - 'Q13 finally com void obterErroStorage(): leitura pura de variável do módulo, sem efeito. Equivalente provado.'
+    vivos:
+      - 'Q09 (TEST-RF34-01, low): botão Confirmar chamando setConfirmDeletar(null) antes de handleDeletar(r.id); fecha a confirmação na falha (contra a D2), o aviso aparece.'
+      - 'Q10 (TEST-RF34-01, medium): botão Confirmar deixa de chamar handleDeletar; nada acontece e nenhum aviso. lint só avisa (no-unused-vars é warn), sai 0.'
+      - 'Q17 (TEST-RF34-01, medium): botão Confirmar chamando carregarRegistros() depois de handleDeletar; na falha, a releitura bem-sucedida zera o aviso no mesmo clique.'
+      - 'Q19 (TEST-RF34-01, medium): aviso desenhado só com a confirmação fechada (erroStorage && !confirmDeletar); na falha a confirmação fica aberta e o aviso não aparece.'
+      - 'Q07a e Q07b (TEST-RF34-02, low): handleLimpar sem setConfirmLimpar(false), ou com a ordem invertida; nenhum teste vê. Fora do escopo desta story (AC7 é prova por diff, e o diff está limpo).'
+
+coverage:
+  npm_test: '1678/1678 (pass 1678, fail 0, skipped 0, todo 0), 112 arquivos.'
+  src_lib: '94.67% linhas, 94.11% branches, 94.78% funções (piso 93/92/92).'
+  src_app_api: '93.92% linhas, 91.65% branches, 95.12% funções (piso 91/84/94).'
+  piso: '"Piso de cobertura: OK."'
+  peso_controller: '92.93% linhas, 90.20% branches, 85.71% funções (as linhas sem cobertura são limparHistorico, downloadCSV, contarRegistros e o typeof window de lerStorage, como antes).'
+  funcoes_novas: >-
+    lcov: FNDA 10 avisoDeFalhaDoHistorico e 8 deletarPesoComAviso; DA das linhas 264 a 283 todas maiores que zero;
+    BRDA 264, 266, 267, 277 e 280 todas maiores que zero. 100% de linhas, branches e funções.
+
+ac_trace:
+  AC1: 'OK. Teste AC1/AC2 com texto à mão e sentinelas; sonda com sete formas de erro de setItem. M1, M4, M6, Q04, Q14.'
+  AC2: 'OK. Gravado idêntico ao inicial (teste e sonda). M5a, M5b.'
+  AC3: 'OK. Reserva para Error, DOMException, string, undefined, null e objeto com name igual; X para RegistroPesoError. M2, M2b, M3a, M3b, Q03, P1, P5.'
+  AC4: 'OK. Sucesso, id inexistente (com e sem falha de gravação), falha seguida de sucesso, getItem que lança, sem window. M7a, M7b, M8, M8b, P6, P9.'
+  AC5: 'OK quanto ao handleDeletar (M9 a M13, M18, P2, P4, P7, P8, Q01, Q02, Q08, Q16). Limite: JSX não preso (TEST-RF34-01). O trecho "o lint falha se sobrar" é impreciso: lint só avisa (DOC-RF34-01); o teste do AC5 é quem prende.'
+  AC6: 'OK. Guardrail 16/16 sem diff; cinco new RegistroPesoError e um new Error no módulo (M17, Q06, Q18 morrem pelo AC13).'
+  AC7: 'OK. Diff restrito conferido; homologação e textos intactos; peso-controller-erros e clinical-homologation-gates verdes sem edição.'
+  AC8: 'OK. Nenhum console. nos dois arquivos de src (teste e grep); funções novas não interpolam id, nome nem texto do erro. M14, M14b.'
+  AC9: 'OK. lint 0, typecheck 0, npm test 1678/1678, piso OK, funções novas 100/100/100.'
+  AC10: 'OK. Varredura python3 -I limpa; teste do AC10 provado por plantio nos quatro tipos de arquivo.'
+  AC11: 'OK. Vermelho 10 de 12 refeito em 75d8b1f; verde 13/13.'
+
+seguranca:
+  pii: >-
+    As funções novas não chamam console. nem registram o histórico; o aviso é sempre texto fixo do módulo (nunca a
+    mensagem do navegador: sentinelas ausentes). Dados dos testes e da sonda são sintéticos. Nada de rota, banco,
+    service role, cron ou produção.
+
+gates_run_by_qa:
+  lint: 'npm run lint: exit 0, 0 problemas.'
+  typecheck: 'npm run typecheck: exit 0.'
+  test: 'npm test: 1678/1678, 112 arquivos; "Piso de cobertura: OK."; números em coverage.'
+  check_migrations: 'npm run check:migrations: "Migration integrity PASS: 45 active file(s)", exit 0.'
+  arvore: 'git status --short vazio depois do gate local e antes do commit do gate.'
+
+issues:
+  - id: TEST-RF34-01
+    severity: medium
+    category: tests
+    blocking: false
+    status: open
+    finding: >-
+      O teste estrutural do AC5 prende só o corpo do handleDeletar. A ligação do botão Confirmar
+      (ControlePesoTool.tsx:619, onClick={() => handleDeletar(r.id)}) e a condição de desenho do aviso (:500,
+      {erroStorage && (...)}) não são presas por nenhum teste, e não há teste que monte o componente. Sobrevivem à suíte,
+      ao lint (exit 0) e ao typecheck: Q10 (Confirmar não chama handleDeletar: nada acontece, nenhum aviso), Q17
+      (Confirmar recarrega depois do handleDeletar: a releitura zera o aviso no mesmo clique), Q19 (aviso só com a
+      confirmação fechada: na falha o aviso não aparece) e Q09 (Confirmar fecha a confirmação antes, contra a D2). Nos
+      três primeiros o usuário volta a ficar sem aviso, que é o defeito que a story corrige. O código de hoje está certo
+      nesses pontos (por leitura); falta a trava.
+    recommendation: >-
+      No teste estrutural novo (sem tocar o guardrail): no ramo confirmDeletar === r.id, o onClick do botão Confirmar é
+      exatamente () => handleDeletar(r.id) e é o único uso de handleDeletar; o bloco role="alert" é desenhado pela
+      condição exata erroStorage && (...), sem depender de confirmDeletar; nenhuma chamada a carregarRegistros ou
+      setConfirmDeletar no mesmo onClick. Cerca de 0,05 d. Pode entrar antes do PR (decisão do @po) ou na linha B-NN
+      proposta em closure_proposals.
+  - id: TEST-RF34-02
+    severity: low
+    category: tests
+    blocking: false
+    status: open
+    finding: >-
+      handleLimpar não tem teste: Q07a (sem setConfirmLimpar(false)) e Q07b (ordem invertida) sobrevivem. Não é
+      regressão desta story (o AC7 exige handleLimpar sem diff, e o diff está limpo); é a mesma lacuna da B-85.
+    recommendation: 'Na B-85, junto do aviso do Limpar tudo: teste estrutural do handleLimpar no mesmo padrão do AC5.'
+  - id: DOC-RF34-01
+    severity: low
+    category: docs
+    blocking: false
+    status: open
+    finding: >-
+      O AC5 diz que o lint falha se sobrar o import de deletarPeso, e o Dev Agent Record diz que o lint "também
+      acusaria" o P8. Na verdade @typescript-eslint/no-unused-vars está como warn em eslint-config-next e npm run lint
+      não usa --max-warnings 0: sai 0 com o aviso (conferido no Q10, handleDeletar sem uso). Quem prende o import é o
+      teste do AC5, que mata M13 e P8.
+    recommendation: 'Nenhuma mudança de código; ao registrar a B-75 no plano, não dizer que o lint reprova import sobrando.'
+  - id: INFO-RF34-01
+    severity: info
+    category: code
+    blocking: false
+    status: info
+    finding: >-
+      avisoDeFalhaDoHistorico(new RegistroPesoError('')) devolve '' e o componente trataria como sucesso (fecha a
+      confirmação, recarrega, sem aviso). Inalcançável hoje: as cinco instâncias do módulo usam texto fixo não vazio e
+      deletarPeso só lança pela linha 112, com o texto de gravação.
+    recommendation: 'Nenhuma ação agora. Se um dia RegistroPesoError aceitar texto vindo de fora, usar a reserva para mensagem vazia (Q12).'
+  - id: INFO-RF34-02
+    severity: info
+    category: tests
+    blocking: false
+    status: info
+    finding: >-
+      O deepEqual da forma do handleDeletar compara o bloco do if achatado; um ';' entre setErroStorage(resultado.aviso)
+      e return (forma equivalente) faria o teste falhar. Falha fechado, não abre burla.
+    recommendation: 'Nenhuma.'
+
+seven_checks:
+  1_code_review: 'OK. Duas funções pequenas e puras em src/lib; componente mínimo; sem caractere invisível.'
+  2_unit_tests: 'OK com TEST-RF34-01 (medium) e TEST-RF34-02 (low). 13 testes novos, funções novas 100/100/100.'
+  3_acceptance_criteria: 'OK. AC1 a AC11 cumpridos; AC5 com o limite do JSX e a imprecisão do lint (DOC-RF34-01).'
+  4_no_regressions: 'OK. npm test 1678/1678; nenhuma linha existente do módulo mudou; guardrail e testes existentes sem diff.'
+  5_performance: 'N/A. Uma chamada a mais de função por exclusão.'
+  6_security: 'OK. Sem console., sem texto do navegador na tela, sem PII; nada de servidor.'
+  7_documentation: 'OK com DOC-RF34-01. Story com Dev Agent Record e File List coerentes com o diff.'
+
+conditions:
+  - id: COND-RF34-01
+    owner: 'orquestrador / @devops'
+    blocking: true
+    status: open
+    condition: 'CI do PR verde na cabeça que for mesclada, sem teste instável, com os 13 testes REL-FIX-034 ok no log do "Quality Gates" e "Piso de cobertura: OK.".'
+  - id: COND-RF34-02
+    owner: '@dev / @devops'
+    blocking: true
+    status: open
+    condition: >-
+      Branch rebaseada sobre o main atual (dfdd7ca ou posterior) e gate local refeito antes do PR (lint, typecheck, npm
+      test com "Piso de cobertura: OK.", check:migrations). Conferido aqui por leitura: e7370a4 é ancestral de dfdd7ca,
+      e entre os dois nada muda em peso-controller.ts, ControlePesoTool.tsx, no guardrail nem em docs/clinical (só
+      web/tests/unit/coverage-floor.test.ts ganha 24 linhas), então o total de testes deve subir depois do rebase.
+  - id: COND-RF34-03
+    owner: 'dono'
+    blocking: false
+    status: open
+    condition: >-
+      Conferência em navegador com o dono: com o armazenamento cheio ou bloqueado para gravar, clicar na lixeira e em
+      Confirmar mostra o bloco "O histórico local precisa de atenção" com o texto de gravação, o registro continua na
+      lista e a confirmação continua aberta; com o armazenamento normal, excluir funciona como antes.
+
+not_executed:
+  - 'Navegador real: nada visto na tela (confirmação aberta, aviso aparecendo, rolagem numa lista longa); clique no Confirmar não é executável no harness (renderToStaticMarkup).'
+  - 'Leitor de tela: anúncio do role="alert" na primeira falha e ausência de reanúncio na segunda (só por leitura).'
+  - 'Safari em modo privado e navegadores que bloqueiam localStorage: qual operação lança em cada um.'
+  - 'CI do PR (COND-RF34-01) e E2E (sem E2E novo, D4 do @po).'
+  - 'Rebase sobre dfdd7ca e gate local depois dele (COND-RF34-02).'
+  - 'CodeRabbit: depende de WSL, indisponível neste ambiente Linux.'
+  - 'npm test em mais de uma rodada (uma só; os números batem com os do @dev).'
+
+next_steps:
+  - '@po: decidir se TEST-RF34-01 entra antes do PR (cerca de 0,05 d, só teste) ou vai para a linha B-NN.'
+  - '@devops: rebase sobre o main atual (COND-RF34-02), abrir o PR só da B-75 e conferir COND-RF34-01.'
+  - 'Orquestrador: linha B-75 com closure_proposals.b_75_implementada; linha nova B-85 com closure_proposals.b_85; linha b_nn_trava_do_jsx numerada (ou dobrada na B-85, se o @po preferir); colar closure_proposals.closure_rel_fix_034.texto no fim do gate da REL-FIX-027; Status da story para Done depois do merge.'
+
+closure_proposals:
+  nota: >-
+    Textos para o orquestrador. O @qa NÃO editou o plano nem gates de origem. Cada linha tem 6 colunas e 7 barras. Na
+    linha B-75, "B-NN" é a linha nova de TEST-RF34-01; se ela for dobrada na B-85, troque por B-85.
+  b_75_implementada: >-
+    | B-75 | **Implementada em 2026-12-07, aguardando CI do PR e merge** (story `REL-FIX-034`, GO 9/10 do `@po`; gate do `@qa` CONCERNS, não bloqueante: comportamento provado por execução das funções reais, 50 de 58 mutantes mortos e 2 equivalentes; pendência medium TEST-RF34-01, o JSX que liga o botão Confirmar e desenha o aviso não é preso por teste, na linha B-NN; `npm test` 1678/1678, piso de cobertura OK, as duas funções novas com 100% de linhas, branches e funções). Controle de peso (`web/src/components/ferramentas/ControlePesoTool.tsx`, `handleDeletar`): excluir um registro com o navegador recusando gravar agora mostra, no mesmo aviso de armazenamento que o salvar já usa, "O navegador não permitiu salvar o histórico. Verifique o espaço disponível e as configurações de armazenamento antes de tentar novamente.", a confirmação da linha continua aberta para tentar de novo e o histórico gravado não muda; o tratamento mora em `deletarPesoComAviso` e `avisoDeFalhaDoHistorico` (`web/src/lib/peso-controller.ts`), porque o `catch` literal no componente quebraria o AC13 do guardrail `erros-nos-componentes.test.ts`, que passou sem edição; cálculo, validação, textos e homologação "Liberada" intactos. Não visto em navegador (modo privado do Safari e afins ficam para o dono); `handleLimpar`, a visibilidade do aviso e a falha repetida ficam na B-85. Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-65 | 0,15 d | Teste que falha antes e passa depois: com `localStorage.setItem` que lança, excluir mostra o texto acima e o histórico gravado não muda; guardrail `erros-nos-componentes.test.ts` verde sem edição; `lint`, `typecheck` e `test` verdes |
+  b_85: >-
+    | B-85 | Controle de peso, seguimento do aviso de armazenamento (origem: levantamento, validação e gate da `REL-FIX-034`). (1) `web/src/components/ferramentas/ControlePesoTool.tsx:276-280`, `handleLimpar`: `limparHistorico` (`web/src/lib/peso-controller.ts:194-198`) chama `localStorage.removeItem` sem `try`; se o navegador recusar a remoção, lança `DOMException` crua e "Limpar tudo" falha sem aviso (executado só na parte pura; não visto em navegador nem confirmado que `removeItem` falhe com a lista visível); tratar com texto próprio para apagar (decisão do `@po` daquela story), numa forma que mantenha o AC13 do guardrail `erros-nos-componentes.test.ts` (que conta exatamente cinco `new RegistroPesoError` no módulo) ou que justifique ajustá-lo; o `handleLimpar` hoje não tem teste nenhum (TEST-RF34-02: tirar `setConfirmLimpar(false)` ou inverter a ordem passa na suíte). (2) O aviso (`role="alert"`, acima do gráfico e da tabela) pode ficar fora da vista de quem enxerga quando excluir ou limpar falham numa lista longa, e uma segunda falha com o mesmo texto não redesenha nem reanuncia o aviso (por leitura). Sem mudar cálculo, validação nem a homologação "Liberada". Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-75 | 0,15 d | Teste que falha antes e passa depois: com `removeItem` que lança, "Limpar tudo" mostra o aviso e o histórico gravado não muda; forma do `handleLimpar` presa por teste; o aviso fica à vista quando excluir ou limpar falham longe do topo, conferido em navegador; guardrail `erros-nos-componentes.test.ts` verde; `lint`, `typecheck` e `test` verdes |
+  b_nn_trava_do_jsx: >-
+    | B-NN | Controle de peso, trava por teste do caminho do clique até o aviso (origem: TEST-RF34-01, medium, gate do `@qa` da `REL-FIX-034`). O teste estrutural `web/tests/unit/controle-peso-exclusao-componente.test.ts` prende só o corpo do `handleDeletar`; no JSX de `web/src/components/ferramentas/ControlePesoTool.tsx`, a ligação do botão Confirmar (`onClick={() => handleDeletar(r.id)}`) e a condição de desenho do aviso (`erroStorage && (...)`, bloco `role="alert"`) não são presas: o botão deixar de chamar o tratador, recarregar a lista no mesmo clique ou esconder o aviso enquanto a confirmação está aberta passam na suíte, no `lint` e no `typecheck`, e o usuário voltaria a ficar sem aviso. O código de hoje está certo nesses pontos; só teste, sem mudar `web/src`. Pode ser dobrada na B-85. Baixa prioridade | `@dev` `@qa` | B-75 | 0,05 d | Os mutantes Q09, Q10, Q17 e Q19 do gate da `REL-FIX-034` caem no teste; nenhum teste existente afrouxado; guardrail `erros-nos-componentes.test.ts` sem edição; `lint`, `typecheck` e `test` verdes |
+  closure_rel_fix_034:
+    arquivo: 'docs/qa/gates/REL-FIX-027-revisao-da-leitura-por-ia-texto-fixo-para-queda-de-conexao-e-guardrail-dos-componentes.yml (bloco novo no fim do arquivo, depois de post_merge)'
+    texto: |
+      closure_rel_fix_034:
+        data: '<data do merge>'
+        aplicado_por: 'orquestrador (@devops), depois do merge do PR #<pr> (<sha>), com o texto de closure_proposals do gate da REL-FIX-034 (escrito pelo @qa)'
+        itens: 'B-75 (achado do @po na validação da REL-FIX-027: excluir registro no controle de peso falhava sem aviso quando o navegador recusava gravar)'
+        how: >-
+          ControlePesoTool.tsx, handleDeletar, passa a usar deletarPesoComAviso de web/src/lib/peso-controller.ts:
+          com o navegador recusando gravar, mostra o aviso de armazenamento com o texto de gravação, a confirmação fica
+          aberta e o histórico gravado não muda. O catch fica no módulo, e o AC13 deste gate (uma só chamada
+          condicional de setErroStorage no componente, cinco new RegistroPesoError no módulo) passou sem edição, 16/16.
+          Gate docs/qa/gates/REL-FIX-034-controle-de-peso-excluir-registro-avisa-quando-o-navegador-recusa-gravar.yml
+          (CONCERNS, não bloqueante).
+        status: 'B-75 fechado.'
+        residual: >-
+          Na B-85: handleLimpar sem aviso nem teste, visibilidade do aviso numa lista longa e falha repetida sem
+          reanúncio. TEST-RF34-01 (JSX do botão Confirmar e do aviso sem trava por teste) na linha nova do plano ou na
+          B-85. COND-RF27-02 e COND-RF34-03 seguem com o dono (prova em navegador).
+  perguntas_ao_dono:
+    - >-
+      Quando a exclusão de um peso falha porque o navegador não deixa gravar, o aviso amarelo "O histórico local
+      precisa de atenção" aparece no alto da ferramenta, acima do gráfico, e o botão "Confirmar" continua na linha do
+      registro para tentar de novo. Numa lista grande, a pessoa pode não ver o aviso sem rolar a tela para cima. Isso é
+      aceitável por enquanto (fica para a B-85), ou você prefere que o aviso apareça perto do registro já agora?

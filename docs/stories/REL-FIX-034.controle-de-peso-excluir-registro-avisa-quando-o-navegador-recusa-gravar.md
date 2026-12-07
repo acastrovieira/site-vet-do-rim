@@ -349,3 +349,21 @@ Total: M1 a M18 (21 mutantes contando as variantes de M3, M7 e M16) e 9 próprio
 | 2026-12-07 | 0.1 | Rascunho a partir do item B-75: problema em linguagem simples e no código (arquivo:linha de `e7370a4`), reprodução por execução das funções puras com `localStorage` falso e por leitura do componente, levantamento das chamadas que gravam (`handleLimpar` com a mesma falta de `try`), achado de que o `catch` literal do plano quebra o AC13 do guardrail (executado em cópia), desenho recomendado (função em `src/lib`), ACs, mutantes M1 a M16, tarefas, decisões D1 a D5. | `@sm` |
 | 2026-12-07 | 0.2 | Validação do `@po`: GO 9/10, Status Draft → Ready. Divergência do `catch` literal confirmada por execução (15/16 no guardrail; (A) e (F) 16/16); `deletarPeso` e `limparHistorico` conferidos com `localStorage` falso; texto conferido letra a letra. D1 (A), D2 confirmação aberta e visibilidade como residual, D3 fora, D4 sem Playwright, D5 0,15 d. AC5 e AC6 ajustados, mutantes M17 e M18, riscos 2 e 6, Fora de escopo, File List, linha B-75 com GO 9/10 e linha B-85 reescrita (limpar e visibilidade do aviso). | `@po` |
 | 2026-12-07 | 0.3 | Implementação (D1 A, D2): testes vermelhos (`75d8b1f`), funções em `peso-controller.ts` e `handleDeletar` (`abbfadd`), reforço contra o mutante P9 (`4a3b0c7`); M1 a M18 e 9 próprios mortos; `lint`, `typecheck`, `npm test` 1678/1678 com piso OK e `check:migrations` verdes; Dev Agent Record e File List real. Status Ready → Ready for Review. | `@dev` |
+
+## QA Results
+
+### Revisão: 2026-12-07 · Quinn (`@qa`) · `local/b75`, base `6b82d66`, cabeça `8fe1175`
+
+**Gate: CONCERNS → `docs/qa/gates/REL-FIX-034-controle-de-peso-excluir-registro-avisa-quando-o-navegador-recusa-gravar.yml`** (não bloqueante para o PR).
+
+- **Escopo:** `git diff 6b82d66..HEAD` só com os cinco arquivos da File List; `peso-controller.ts` sem nenhuma linha removida; no componente, só o import e o `handleDeletar`; guardrail `erros-nos-componentes.test.ts`, `peso-controller-erros.test.ts`, `docs/clinical/`, `supabase/`, `.github/` e `.aiox-core/` sem diff. Nenhum caractere invisível ou de controle (varredura com `python3 -I`); o teste do AC10 falha quando se planta U+200B, U+FEFF ou U+00A0 numa cópia (quatro arquivos).
+- **Invariante 5:** cálculo, validação, textos clínicos e homologação "Liberada" intactos; `clinical-homologation-gates` verde sem edição.
+- **Comportamento (execução das funções reais, `localStorage` falso):** `setItem` que lança `QuotaExceededError`, `SecurityError`, `Error`, `null`, `undefined`, texto ou objeto com o mesmo `name` devolve sempre `{ removido: false, aviso: <texto de gravação letra a letra> }`, sem lançar e com o gravado idêntico; sucesso, último registro, id inexistente, `getItem` que lança, sem `localStorage`, sem `window` e histórico corrompido sem aviso falso. Nenhum caso alcançável de falha sem aviso nem de sucesso com aviso.
+- **Vermelho/verde refeitos:** `75d8b1f` 10 de 12 falham (AC8 e AC10 passam, caracterização); cabeça 13/13.
+- **Mutantes:** 58 (25 de M1 a M18 com variantes, 9 do `@dev`, 24 próprios): 50 mortos, 2 equivalentes (Q12, Q13), 6 vivos com achado.
+- **Gate local:** `lint` 0, `typecheck` 0, `npm test` 1678/1678 (112 arquivos), `src/lib/**` 94.67/94.11/94.78, `src/app/api/**` 93.92/91.65/95.12, "Piso de cobertura: OK."; as duas funções novas 100% de linhas, branches e funções; `check:migrations` PASS (45).
+- **Achados:** TEST-RF34-01 (medium): o teste estrutural prende só o corpo do `handleDeletar`; o botão Confirmar deixar de chamar o tratador, recarregar no mesmo clique ou o aviso ser escondido com a confirmação aberta passam na suíte, e o usuário ficaria sem aviso (o código de hoje está certo). TEST-RF34-02 (low): `handleLimpar` sem teste (B-85). DOC-RF34-01 (low): o lint só avisa sobre import sobrando, não falha. INFO-RF34-01 e 02.
+- **Desvios do `@dev`:** os quatro aceitos; P3 inalcançável por comportamento, confirmado, sem achado.
+- **Condições:** COND-RF34-01 (CI do PR verde), COND-RF34-02 (rebase sobre `dfdd7ca` ou posterior e gate local refeito), COND-RF34-03 (navegador com o dono, não bloqueante).
+- **Não executado:** navegador, leitor de tela, Safari privado, CI, E2E, CodeRabbit (WSL).
+- [AUTO-DECISION] Status mantido em Ready for Review (a missão proíbe marcar Done; o orquestrador faz isso depois do merge).

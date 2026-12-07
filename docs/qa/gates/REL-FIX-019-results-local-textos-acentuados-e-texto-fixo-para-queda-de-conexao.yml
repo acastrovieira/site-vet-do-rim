@@ -326,3 +326,22 @@ closure_rel_fix_021:
     texto do WhatsApp de LaudoUploader.tsx (B-64), a concordância de gênero dos auxiliares de validação (pendência
     P-1 da REL-FIX-021, decisão do dono) e TEST-RF21-01 (low) e INFO-RF21-01, levados para a B-63. TEST-RF19-01 e
     TEST-RF19-02 seguem na B-60 (D9 da REL-FIX-021).
+
+closure_rel_fix_023:
+  data: '2026-12-07'
+  aplicado_por: 'orquestrador (@devops), depois do merge do PR #85 (0cea978), com o texto de closure_proposals do gate da REL-FIX-023 (escrito pelo @qa)'
+  itens: 'TEST-RF19-01, TEST-RF19-02 e o resíduo da D6 "texto cru da leitura local do PDF (B-60)" (closure_rel_fix_019.residual)'
+  how: >-
+    TEST-RF19-01: guardrail por AST novo (web/tests/unit/guardrails/leitura-local-erros.test.ts, AC8 e AC9) sobre
+    saveReviewedResults; B6, B7 e B8 caem nele e seguem passando no AC9 antigo (rotas-e-autorizacao.test.ts:648,
+    mantido sem edição), provado pelo @qa nos dois lados. TEST-RF19-02: localSaveResponseMessage usa a reserva
+    para error vazio, só espaços ou não string (D4 da REL-FIX-023), texto com conteúdo segue como veio.
+    Resíduo da D6: a leitura local do PDF mostra o texto fixo "Não foi possível ler este PDF neste aparelho.
+    Tente de novo ou lance o exame manualmente, mais abaixo nesta página." para erro de terceiro; as seis
+    mensagens próprias do extrator e o cancelamento seguem iguais. Gate
+    docs/qa/gates/REL-FIX-023-leitura-local-do-pdf-texto-fixo-para-erro-desconhecido-e-guardrail-reforcado.yml (PASS).
+  status: 'TEST-RF19-01 fechado (burlas conhecidas); TEST-RF19-02 fechado; resíduo da D6 fechado.'
+  residual: >-
+    Burlas intencionais novas do guardrail (sombra ou alias das funções de local-review, Promise.allSettled com
+    chave computada, auxiliar fora da função): TEST-RF23-01, low, na B-67. Mesmo padrão de texto cru na revisão
+    por IA (AiResultReview.tsx): B-65. Sem prova em navegador (COND-RF23-02, com o dono).

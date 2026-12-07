@@ -328,3 +328,24 @@ next_steps:
   - '@devops: abrir o PR só da B-39 e conferir COND-RF18-01.'
   - 'Orquestrador: linha B-39 com closure_proposals.b_39_implementada (e, depois do merge, a versão "Concluída" da story); linha nova B-57 com closure_proposals.b_57; decidir se cola closure_rel_fix_018 no gate da REL-FIX-011; Status da story → Done depois do merge.'
   - '@dev (sem bloquear): SEC-RF18-01 e TEST-RF18-01, numa story curta ou junto da B-40/B-57.'
+
+post_merge:
+  data: '2026-12-07'
+  registrado_por: 'orquestrador (@devops), depois do merge'
+  pr: 79
+  merge: '5dbc084'
+  ci_do_pr: >-
+    run `47728689774` (`pull_request`, cabeça `fd6e4d3`, tentativa 1): 12 jobs success e 1 skipped, sem repetição de teste; "Quality Gates" com 1269 testes, `src/lib/**` 94.10%, 93.34% e 94.11% contra o piso 93/92/92 e `src/app/api/**` 92.10%, 86.83% e 95.12% contra 91/84/94, "Piso de cobertura: OK."; "E2E Public" 178 passed e 4 skipped; "E2E Smoke" 3 passed em cada um dos três navegadores
+  ci_do_main: >-
+    CI do `main`, run `47729509364` (`push`, `5dbc084`, tentativa 1): 12 jobs success e 1 skipped, sem repetição de teste, 1269 testes, "Piso de cobertura: OK."; Vercel no commit: *Deployment has completed*.
+  COND-RF18-01: >-
+    Cumprida: CI do PR #79 verde na tentativa 1, 12 jobs success e 1 skipped, nenhuma repetição de teste (tocado ou não), 1269 testes, "Piso de cobertura: OK." e os testes [REL-FIX-018] de api-handlers-laudos.test.ts ok no log do "Quality Gates"; mesclado no sha conferido.
+  SEC-RF18-01: 'Segue aberto (low, não bloqueante), na linha B-58 do plano; a B-57 também pede a forma do código validada.'
+  TEST-RF18-01: 'Segue aberto (low, não bloqueante), na linha B-58 do plano.'
+  INFO-RF18-02: 'A linha B-57 entrou no plano já com as linhas corrigidas (:54-62 e :92).'
+  closure: 'Bloco closure_rel_fix_018 colado no gate da REL-FIX-011.'
+  nota: >-
+    PR #79 mesclado no sha conferido (fd6e4d3). Os commits foram rebaseados sobre b5579ad antes do PR, então os
+    hashes citados neste gate (fb25d09, 44f0cc3, 8bc7c15) são os de antes do rebase; o conteúdo é o mesmo. O campo
+    status das condições acima fica como o @qa escreveu; este bloco é o registro do cumprimento.
+

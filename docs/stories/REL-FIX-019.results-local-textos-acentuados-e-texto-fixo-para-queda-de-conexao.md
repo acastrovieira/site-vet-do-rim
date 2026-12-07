@@ -1,6 +1,6 @@
 # REL-FIX-019 — `results-local`: textos acentuados, "nesta tentativa" alinhado e texto fixo para a queda de conexão
 
-**Status:** Ready
+**Status:** Ready for Review
 **Tipo:** correção de mensagem (SDC) · **Data:** 2026-12-07 · **Validação:** `@po` (Pax), GO 9/10 em 2026-12-07 (ver "Validação do @po" e "Decisões do @po")
 **Origem:** item **B-40** de `docs/plano-conclusao-2026-12.md:100` ("Textos que a tela de `results-local` mostra: `LocalExtractionReview.tsx` exibe o `error` do servidor, e várias mensagens da rota estão sem acento ... a mensagem do tutor no `LOOKUP_FAILED` diz 'Nada foi salvo' sem 'nesta tentativa' (a da `REL-FIX-011` já diz); queda de conexão mostra o texto em inglês do navegador. Acentuar, alinhar 'nesta tentativa' e dar texto fixo à falha de rede, atualizando os literais dos testes"; critério do plano: "Testes com os literais novos; nenhuma mudança de status ou `code`; `lint`, `typecheck` e `test` verdes"). Nasceu da decisão **D5** da `REL-FIX-011`.
 **Executor:** @dev · **Gate:** @qa · **Estimativa:** P, 0,25 dia (a do plano). Sem banco, sem migration, sem E2E.
@@ -160,15 +160,15 @@ Mutantes equivalentes, se houver, são declarados com o motivo.
 
 ## Tarefas
 
-- [ ] 1. Reproduzir o vermelho: nos testes de `api-handlers-laudos.test.ts`, escrever à mão os literais novos (AC1 a AC3, AC5 e AC6), incluindo asserções de texto para os casos que hoje só conferem status e `code` (`:674-693`, `:842-870`); rodar contra a árvore atual e guardar a saída (AC12).
-- [ ] 2. Escrever os testes da função de mensagem de rede (AC7, AC8, AC10) em arquivo `node:test` novo ou existente da área `local-extraction` (a escolher pelo `@dev`), vermelhos antes da correção.
-- [ ] 3. `web/src/app/api/laudos/[id]/results-local/route.ts`: trocar **só** os literais dos oito textos (`:44`, `:78`, `:81`, `:90`, `:104`, `:123`, `:138`, `:159`) (AC1 a AC4).
-- [ ] 4. `web/src/lib/lab/local-extraction/local-review.ts`: classe do erro controlado, constante do texto fixo (D3) e função pura `localSaveFailureMessage` (D4); `web/src/components/lab/LocalExtractionReview.tsx` (`:160-167`): lançar a classe controlada em `:161` e usar a função no `catch`, sem mudar fase, rascunho, seleção, confirmação nem chave de idempotência (AC7 a AC10). Sem `fetch(` nem `console.*` em `local-review.ts` (guardrail `ui-e-textos.test.ts:613-626`).
-- [ ] 5. Atualizar `LOCAL_PDF_NOT_FOUND` e o comentário de `api-handlers-laudos.test.ts:700-707`, e o literal de `:936` (AC5).
-- [ ] 6. Guardrail por fonte do componente (AC9).
-- [ ] 7. Rodar, da raiz, `npm run lint`, `npm run typecheck`, `npm test`, `npm run check:migrations`; registrar cobertura antes e depois (AC13).
-- [ ] 8. Preparar para o `@qa` as mutações M1 a M25 (comando e diff de cada uma), rodar e registrar (AC14).
-- [ ] 9. `git diff --name-only`, File List, Dev Agent Record, Change Log (AC11).
+- [x] 1. Reproduzir o vermelho: nos testes de `api-handlers-laudos.test.ts`, escrever à mão os literais novos (AC1 a AC3, AC5 e AC6), incluindo asserções de texto para os casos que hoje só conferem status e `code` (`:674-693`, `:842-870`); rodar contra a árvore atual e guardar a saída (AC12).
+- [x] 2. Escrever os testes da função de mensagem de rede (AC7, AC8, AC10) em arquivo `node:test` novo ou existente da área `local-extraction` (a escolher pelo `@dev`), vermelhos antes da correção.
+- [x] 3. `web/src/app/api/laudos/[id]/results-local/route.ts`: trocar **só** os literais dos oito textos (`:44`, `:78`, `:81`, `:90`, `:104`, `:123`, `:138`, `:159`) (AC1 a AC4).
+- [x] 4. `web/src/lib/lab/local-extraction/local-review.ts`: classe do erro controlado, constante do texto fixo (D3) e função pura `localSaveFailureMessage` (D4); `web/src/components/lab/LocalExtractionReview.tsx` (`:160-167`): lançar a classe controlada em `:161` e usar a função no `catch`, sem mudar fase, rascunho, seleção, confirmação nem chave de idempotência (AC7 a AC10). Sem `fetch(` nem `console.*` em `local-review.ts` (guardrail `ui-e-textos.test.ts:613-626`).
+- [x] 5. Atualizar `LOCAL_PDF_NOT_FOUND` e o comentário de `api-handlers-laudos.test.ts:700-707`, e o literal de `:936` (AC5).
+- [x] 6. Guardrail por fonte do componente (AC9).
+- [x] 7. Rodar, da raiz, `npm run lint`, `npm run typecheck`, `npm test`, `npm run check:migrations`; registrar cobertura antes e depois (AC13).
+- [x] 8. Preparar para o `@qa` as mutações M1 a M25 (comando e diff de cada uma), rodar e registrar (AC14).
+- [x] 9. `git diff --name-only`, File List, Dev Agent Record, Change Log (AC11).
 
 ## Riscos
 
@@ -283,9 +283,79 @@ Candidatos a linha nova do plano, para o `@po` decidir (nenhum entra nesta story
 
 Não tocados: `lab-submission.ts`, `client-mutation.ts`, `api-validation.ts`, `server-api-response.ts`, `reviewed-result.ts`, outras rotas, `supabase/`, `web/tests/coverage-floor.json`.
 
+## Dev Agent Record (Dex, @dev, 2026-12-07)
+
+**Modo:** YOLO, TDD. Worktree `local/b40`, base `5dbc084`. Evidências locais (fora do repositório): `red.out`, `green.out`, `mutations-summary.out`, `mutate.py`, `npm-test.out`, `lint.out`, `typecheck.out`, `migrations.out`.
+
+### Commits
+
+| Hash | Título |
+|---|---|
+| `875974e` | test(laudos): textos acentuados da results-local e mensagem segura da falha de salvamento (vermelho) [B-40] |
+| `40e9198` | fix(laudos): acentua textos da results-local e mostra texto fixo quando o salvamento não é confirmado [B-40] |
+| `d9d096f` | test(laudos): loop 404/403/409 da results-local exige zero log (mata M9) [B-40] |
+| `c0f7199` | fix(laudos): tipo do corpo aceito por localSaveResponseMessage inclui ok [B-40] |
+
+### Implementação
+
+- `route.ts`: só os oito literais (`:44`, `:78`, `:81`, `:90`, `:104`, `:123`, `:138`, `:159`); o diff não tem linha de lógica (AC4).
+- `local-review.ts`: `LOCAL_SAVE_FALLBACK_MESSAGE` (`Não foi possível salvar os valores revisados.`), `LOCAL_SAVE_UNCONFIRMED_MESSAGE` (texto da D3), `class LocalSaveResponseError extends Error`, `localSaveResponseMessage(body)` (`body?.error ?? LOCAL_SAVE_FALLBACK_MESSAGE`) e `localSaveFailureMessage(reason)` (só `instanceof LocalSaveResponseError`; o resto vira o texto fixo). Sem `fetch(` nem `console.*`.
+- `LocalExtractionReview.tsx`: `throw new LocalSaveResponseError(localSaveResponseMessage(body))` em `:164`; o `catch` faz só `setPhase('review')` e `setError(localSaveFailureMessage(reason))`. `:93-95` (B-60) intocado.
+- [AUTO-DECISION] Montagem da mensagem controlada extraída para `localSaveResponseMessage` (AC8 permite "função ou trecho exportado"), testada por unitário; o guardrail do AC9 (c) confere `throw new LocalSaveResponseError(localSaveResponseMessage(body))`.
+- [AUTO-DECISION] Testes da função em arquivo novo `web/tests/unit/local-review-save-message.test.ts` (Tarefa 2 deixa a escolha ao `@dev`).
+- IDS: REUSE do padrão `photoErrorMessage` (classe + `instanceof` + texto fixo); ADAPT de `local-review.ts` e dos testes existentes; CREATE só o arquivo de teste novo.
+
+### Testes (AC12)
+
+Vermelho (testes do commit `875974e` contra a rota e o componente sem mudança), arquivo por arquivo:
+- `api-handlers-laudos.test.ts`: 50 testes, 44 passam, **6 falham**: entrada inválida (`Laudo invalido` ≠ `Laudo inválido`, AC3), loop 404/403/409 (`Laudo nao encontrado`, AC1 a; o loop para no primeiro caso, e os casos `:90` e `:104` foram provados um a um pelas mutações M1), PDF ausente (`ainda nao foi`, AC1 e / AC5), leitura do laudo (`Nao foi possivel verificar`, AC3), tutor (sem "nesta tentativa", AC2), pet ausente (`Paciente nao encontrado`, AC1 d).
+- `local-review-save-message.test.ts`: falha ao carregar (`does not provide an export named 'LOCAL_SAVE_FALLBACK_MESSAGE'`): AC7, AC8, AC10 vermelhos.
+- `guardrails/rotas-e-autorizacao.test.ts`: 30 testes, **1 falha** (AC9).
+- Verdes já no vermelho, como deve ser (AC4 a AC6): o teste novo de cota (429/503, corpo inteiro), os testes do storage da `REL-FIX-018`, do pet e do 500.
+
+Verde (depois de `40e9198`): `api-handlers-laudos` 50/50, `local-review-save-message` 5/5, `rotas-e-autorizacao` 30/30, `ui-e-textos` 25/25, `photo-intake` 25/25, `csp-e-headers` 12/12.
+
+Desvio de leitura do AC12: o corpo do 403 (`Acesso negado`, AC6) **não pode** falhar antes, porque o texto não muda; a asserção nova está no mesmo loop do AC1 e passa nos dois momentos (a M5 `Acesso negado.` prova que ela pega a regressão).
+
+Literais de teste atualizados (pedidos pela story): `LOCAL_PDF_NOT_FOUND` e o comentário acima dela; tutor (`Nada foi salvo nesta tentativa`); pet ausente (`Paciente não encontrado`). Asserções acrescentadas (nenhuma removida ou afrouxada): corpo do 400 não UUID; corpo e `logs` vazios no loop 404/403/409; corpo e linha de log exata do 503 da leitura do laudo; teste novo do corpo da cota 429/503 (AC6, sem mexer no helper compartilhado `assertRateLimitDenials`).
+
+### Mutações (AC14)
+
+57 mutações aplicadas uma a uma (M1 a M25 exceto M22, que é de processo, várias com mais de uma variante, mais X1 a X4 minhas), cada uma restaurada com `git checkout --` e `git status --porcelain` conferido. Todas mortas, exceto:
+- **M9** (log novo no ramo 404): viva na primeira rodada; teste reforçado (`logs` vazio no loop 404/403/409, commit `d9d096f`); morta na segunda.
+- **X2** (`||` no lugar de `??` em `localSaveResponseMessage`): viva, **equivalente na prática**: só difere com `error: ''`, que nenhuma resposta da rota emite; a story fixa a semântica `??`.
+- **M22** é de processo: provada pelo vermelho; `grep` confirma que nenhum teste importa literal de `route.ts` nem do componente (o único import da rota é o handler).
+
+### Gate local (AC13), da raiz do worktree
+
+- `npm run lint`: verde. `npm run typecheck`: verde. `npm run check:migrations`: PASS (45 arquivos).
+- `npm test`: **1276 testes, 1276 passam** (base 1269; +7: 5 do arquivo novo, 1 guardrail AC9, 1 corpo da cota). `src/lib/**` 94,11 / 93,36 / 94,13 (piso 93/92/92); `src/app/api/**` 92,10 / 86,83 / 95,12 (piso 91/84/94). **Piso de cobertura: OK.** `local-review.ts` 100 / 96,30 / 100 (o único ramo não coberto é `?? []` de `selectedReviewItems`, `:72`, preexistente; os ramos novos estão 100% cobertos).
+
+### AC11 (escopo)
+
+`git diff --name-only 5dbc084` mostra só a story, `route.ts`, `local-review.ts`, `LocalExtractionReview.tsx`, `api-handlers-laudos.test.ts`, `guardrails/rotas-e-autorizacao.test.ts` e o teste novo. Nenhum `console.*` novo, nenhuma mudança em `lab-submission.ts`, `client-mutation.ts`, `api-validation.ts`, `server-api-response.ts`, `supabase/`, `package.json`, `coverage-floor.json`.
+
+### Não conferido
+
+- Tela em navegador real com a conexão derrubada (D5; prova por fonte e por função pura).
+- CodeRabbit: o skill depende de WSL, indisponível neste ambiente Linux; não rodado.
+
+## File List
+
+| Arquivo | Mudança |
+|---|---|
+| `docs/stories/REL-FIX-019.results-local-textos-acentuados-e-texto-fixo-para-queda-de-conexao.md` | Status, tarefas, Dev Agent Record, File List, Change Log |
+| `web/src/app/api/laudos/[id]/results-local/route.ts` | Oito literais de `error` acentuados/alinhados |
+| `web/src/lib/lab/local-extraction/local-review.ts` | Constantes, classe `LocalSaveResponseError`, `localSaveResponseMessage`, `localSaveFailureMessage` |
+| `web/src/components/lab/LocalExtractionReview.tsx` | Lança a classe controlada; `catch` usa `localSaveFailureMessage(reason)` |
+| `web/tests/unit/api-handlers-laudos.test.ts` | Literais novos e asserções de corpo/log (AC1 a AC6) |
+| `web/tests/unit/local-review-save-message.test.ts` | Novo: AC7, AC8, AC10 |
+| `web/tests/unit/guardrails/rotas-e-autorizacao.test.ts` | Guardrail por fonte do componente (AC9) |
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |
 |---|---|---|---|
 | 2026-12-07 | 0.1 | Rascunho a partir do item B-40 do plano e da D5 da `REL-FIX-011`: inventário das respostas `error` da rota com `arquivo:linha`, o que a tela mostra em cada caso (inclusive a queda de conexão), literais em testes, ACs com os textos letra a letra, mutações M1 a M17, decisões D1 a D6 e itens fora de escopo para o `@po` | `@sm` (River) |
 | 2026-12-07 | 0.2 | Validação do `@po`: GO 9/10, Draft → Ready. D1 a D7 decididas (só acentuar; `:44` e `:78` entram; texto fixo `Não foi possível confirmar o salvamento. Os valores continuam na tela. Verifique a conexão e salve de novo: o mesmo envio não será duplicado.` para todo motivo não controlado; classe controlada + constante + função pura em `local-review.ts`, distinção só por `instanceof`; unitário + guardrail por fonte reforçado; linhas B-59 e B-60 prontas; B-40 antes da B-58). Promessa de não duplicar comprovada no código (chave mantida, RPC idempotente, laudo concluído recusa chave nova). Correções: contagem de literais (14); AC3, AC6 a AC10 e AC12 reescritos; M18 a M25 novas; risco 6 novo; restrição do guardrail `ui-e-textos.test.ts:613-626` registrada | Pax (@po) |
+| 2026-12-07 | 0.3 | Implementada por TDD: 8 literais da rota, classe controlada + texto fixo + função pura em `local-review.ts`, `catch` do componente usando a função; vermelho e verde registrados; 57 mutações (M9 viva na 1ª rodada, teste reforçado; X2 equivalente); gate local verde (1276 testes, piso OK). Status Ready → Ready for Review | Dex (@dev) |

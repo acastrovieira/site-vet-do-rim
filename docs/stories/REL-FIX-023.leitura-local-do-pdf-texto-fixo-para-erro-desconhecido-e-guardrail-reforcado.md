@@ -1,6 +1,6 @@
 # REL-FIX-023 — Leitura local do PDF: texto fixo para erro desconhecido, guardrail do AC9 reforçado e resposta com `error` vazio
 
-**Status:** Ready (validada pelo `@po` em 2026-12-07; ver "Validação do @po" e "Decisões do @po")
+**Status:** Ready for Review (implementada pelo `@dev` em 2026-12-07; ver "Dev Agent Record". Validada pelo `@po` em 2026-12-07; ver "Validação do @po" e "Decisões do @po")
 **Tipo:** correção de mensagem e de teste (SDC) · **Data:** 2026-12-07
 **Origem:** item **B-60** de `docs/plano-conclusao-2026-12.md:120`; D6 da `REL-FIX-019` (`docs/stories/REL-FIX-019.results-local-textos-acentuados-e-texto-fixo-para-queda-de-conexao.md`); achados **TEST-RF19-01** e **TEST-RF19-02** do gate `docs/qa/gates/REL-FIX-019-results-local-textos-acentuados-e-texto-fixo-para-queda-de-conexao.yml` (as burlas B6, B7 e B8 estão em `mutations`, `:116-118`).
 **Executor:** @dev · **Gate:** @qa · **Estimativa:** P, **0,5 d** (decidido pelo `@po`, D6; o plano dizia 0,25 d: ver "Texto proposto para o plano"). Sem banco, sem migration, sem E2E novo.
@@ -161,15 +161,15 @@ Todos os literais são escritos **à mão** nos testes, nunca importados do cód
 
 ## Tarefas
 
-- [ ] 1. Reproduzir o vermelho: escrever à mão os testes de AC1 a AC4 e AC7 e rodá-los contra a base (a função ainda não existe; a prova do vermelho de AC1 é o `:98` atual, que repassa `reason.message`); guardar a saída (AC12).
-- [ ] 2. Criar `web/src/lib/lab/local-extraction/pdf-extraction-error.ts` (classe, tabela, constantes, texto fixo, `pdfExtractionFailure`), sem `fetch`, `console.*` nem `'use client'` (AC1 a AC4, AC10).
-- [ ] 3. `pdf-extractor.client.ts`: trocar só as seis construções `new Error(...)` por `new PdfExtractionError('CODIGO')` e usar as constantes compartilhadas, sem mudar condição nem ordem (AC5).
-- [ ] 4. `LocalExtractionReview.tsx`: o ramo de PDF do `catch` de `extract()` usa `pdfExtractionFailure`; fase `idle` se `cancelled`, `error` se não (AC6). Nenhuma outra linha muda.
-- [ ] 5. `local-review.ts`: `localSaveResponseMessage` trata vazio e só espaços como ausente (AC7, conforme D4).
-- [ ] 6. Guardrails por AST (AC5, AC6, AC8, AC9) num arquivo de guardrail novo, com o cabeçalho obrigatório, e atualização da lista de `ui-e-textos.test.ts` (AC10); incluir o teste do verificador contra as fontes alteradas B6, B7 e B8.
-- [ ] 7. Rodar, da raiz, `npm run lint`, `npm run typecheck`, `npm test`; registrar cobertura antes e depois (AC13).
-- [ ] 8. Preparar para o `@qa` as mutações M1 a M30 (comando e diff de cada uma), rodar e registrar (AC14).
-- [ ] 9. `git diff --name-only`, File List, Dev Agent Record, Change Log (AC11).
+- [x] 1. Reproduzir o vermelho: escrever à mão os testes de AC1 a AC4 e AC7 e rodá-los contra a base (a função ainda não existe; a prova do vermelho de AC1 é o `:98` atual, que repassa `reason.message`); guardar a saída (AC12).
+- [x] 2. Criar `web/src/lib/lab/local-extraction/pdf-extraction-error.ts` (classe, tabela, constantes, texto fixo, `pdfExtractionFailure`), sem `fetch`, `console.*` nem `'use client'` (AC1 a AC4, AC10).
+- [x] 3. `pdf-extractor.client.ts`: trocar só as seis construções `new Error(...)` por `new PdfExtractionError('CODIGO')` e usar as constantes compartilhadas, sem mudar condição nem ordem (AC5).
+- [x] 4. `LocalExtractionReview.tsx`: o ramo de PDF do `catch` de `extract()` usa `pdfExtractionFailure`; fase `idle` se `cancelled`, `error` se não (AC6). Nenhuma outra linha muda.
+- [x] 5. `local-review.ts`: `localSaveResponseMessage` trata vazio e só espaços como ausente (AC7, conforme D4).
+- [x] 6. Guardrails por AST (AC5, AC6, AC8, AC9) num arquivo de guardrail novo, com o cabeçalho obrigatório, e atualização da lista de `ui-e-textos.test.ts` (AC10); incluir o teste do verificador contra as fontes alteradas B6, B7 e B8.
+- [x] 7. Rodar, da raiz, `npm run lint`, `npm run typecheck`, `npm test`; registrar cobertura antes e depois (AC13).
+- [x] 8. Preparar para o `@qa` as mutações M1 a M30 (comando e diff de cada uma), rodar e registrar (AC14).
+- [x] 9. `git diff --name-only`, File List, Dev Agent Record, Change Log (AC11).
 
 ## Como testar sem navegador
 
@@ -295,6 +295,22 @@ Sem banco, migration, rota de API, autorização, tenancy ou cliente de serviço
 
 1. Sem PII em log, evento ou relatório: nenhum log novo; o texto é fixo e não carrega nome de arquivo nem conteúdo do laudo. 2. Nenhuma mudança de autorização ou tenancy; nenhuma rota tocada. 3. Migrations intocadas. 4. Calculadoras fora de escopo (invariante 5). 5. Nada em produção (invariante 6). 6. Sem `console.*` novo (guardrail `ui-e-textos.test.ts:613`).
 
+## File List (real, `git diff --name-only 1c67568`)
+
+| Arquivo | Mudança |
+|---|---|
+| `docs/stories/REL-FIX-023.leitura-local-do-pdf-texto-fixo-para-erro-desconhecido-e-guardrail-reforcado.md` | Esta story (tarefas, Dev Agent Record, File List, Change Log, Status) |
+| `web/src/lib/lab/local-extraction/pdf-extraction-error.ts` | Novo: `PdfExtractionErrorCode`, `PDF_EXTRACTION_ERROR_MESSAGES`, `PdfExtractionError`, `PDF_MAX_PAGES`, `PDF_MAX_OCR_PAGES`, `PDF_EXTRACTION_UNKNOWN_MESSAGE`, `PDF_EXTRACTION_CANCELLED_MESSAGE`, `pdfExtractionFailure` |
+| `web/src/lib/lab/local-extraction/pdf-extractor.client.ts` | Seis `new Error(...)` viram `new PdfExtractionError('CODIGO')`; `MAX_PAGES` e `MAX_OCR_PAGES` locais saem; condições iguais com as constantes importadas |
+| `web/src/components/lab/LocalExtractionReview.tsx` | Import de `pdfExtractionFailure` e ramo do PDF do `catch` de `extract()` |
+| `web/src/lib/lab/local-extraction/local-review.ts` | `localSaveResponseMessage` (D4) |
+| `web/tests/unit/pdf-extraction-error.test.ts` | Novo: AC1 a AC4 |
+| `web/tests/unit/local-review-save-message.test.ts` | Teste novo do AC7 (os testes da `REL-FIX-019` sem edição) |
+| `web/tests/unit/guardrails/leitura-local-erros.test.ts` | Novo: AC5, AC6 (a a h), AC8, AC9, AC10 (módulo sem `'use client'`, import, log nem rede) e autotestes do verificador com fontes alteradas |
+| `web/tests/unit/guardrails/ui-e-textos.test.ts` | AC10: uma linha na lista do `AC12/AC4` |
+
+Nenhum outro arquivo mudou (`rotas-e-autorizacao.test.ts`, `laudos/page.tsx`, `LaudoUploader.tsx`, `AiResultReview.tsx`, `ManualExamForm.tsx`, `photo-intake.ts`, `supabase/`, `package.json` e `web/tests/coverage-floor.json` intocados). A linha do plano (B-60 ajustada e B-65 nova) segue para o orquestrador.
+
 ## File List (prevista)
 
 | Arquivo | Mudança |
@@ -323,7 +339,98 @@ Linha B-60 ajustada (estimativa 0,5 d e escopo decidido; 6 colunas, 7 barras), p
 
 ## Dev Agent Record
 
-(a preencher pelo `@dev`)
+**Agente:** Dex (`@dev`), 2026-12-07, modo YOLO. Worktree `wt-b60`, branch `local/b60`, base `1c67568`, Node 22.23.5. Sem push.
+
+### Commits
+
+| Hash | Mensagem |
+|---|---|
+| `8ec360e` | `test(lab): leitura local do PDF com texto fixo para erro desconhecido, vermelho [B-60]` |
+| `71de108` | `fix(lab): leitura local do PDF mostra texto fixo para erro desconhecido [B-60]` |
+| `570f51a` | `test(lab): reforço dos testes da leitura local do PDF pelas mutações [B-60]` |
+| (este) | `docs(story): REL-FIX-023 implementada, aguardando gate do @qa [B-60]` |
+
+### Decisões de implementação (dentro da D1, sem mudar AC)
+
+- **Códigos:** `PDF_NOT_PDF`, `PDF_TOO_LARGE`, `PDF_INVALID_SIGNATURE`, `PDF_PAGE_COUNT`, `PDF_SCANNED_TOO_MANY_PAGES`, `PDF_OCR_CANVAS_UNAVAILABLE`, na ordem do extrator.
+- **Código fora da tabela:** a busca usa `Object.hasOwn`, então `toString`, `constructor`, `__proto__` e `hasOwnProperty` (por cast) recebem o texto fixo, nunca um valor do protótipo (mutação D1).
+- **Componente:** `const { cancelled, message } = pdfExtractionFailure(reason)`, `setPhase(cancelled ? 'idle' : 'error')`, `setError(message)`. Por desestruturação não há nenhum `.message` em `extract()` (AC6 (c) literal); o guardrail aceita só essa forma.
+- **AC6 (a):** o componente importa só `pdfExtractionFailure`; a classe não é usada nele (importá-la sem uso quebraria o lint). O guardrail confere que nem a função nem a classe são declaradas no componente ou importadas de outro módulo; a origem da classe no extrator é conferida no AC5.
+- **D4:** `typeof error === 'string' && error.trim() !== ''`; o texto com conteúdo volta como veio, sem aparar. A assinatura de `localSaveResponseMessage` não mudou.
+- **Guardrail AC8:** além do pedido, conta como acesso a `message` também `x['message']` e `{ message } = …`, e como conversão em texto `.toLocaleString(` e template com tag. O verificador falha (não passa vazio) se não achar a função, o `catch` ou o parâmetro `reason`.
+
+### AC12: vermelho antes, verde depois
+
+**Vermelho** (`8ec360e`, código da base; evidência `dev-b60/01-vermelho.txt`): 75 testes nos arquivos tocados, 67 passam, 8 falham, cada um pelo motivo esperado:
+
+- `pdf-extraction-error.test.ts` (AC1 a AC4): `ERR_MODULE_NOT_FOUND`, o módulo ainda não existe. Como a função não existe, a prova de que o AC1 falhava pelo `:98` é dupla: (i) o guardrail AC6 acusa no fonte da base `(c) acesso a message em extract(): reason.message` e `(d) reason instanceof Error em extract()`; (ii) a expressão do `:93-98` da base aplicada aos motivos do AC1 mostra na tela `Invalid PDF structure.`, `No password given`, `Setting up fake worker failed: "SENTINELA_INTERNA_pdf".`, `Failed to fetch dynamically imported module: SENTINELA_INTERNA_pdf`, `Array buffer allocation failed` e `SENTINELA_INTERNA_pdf` (`dev-b60/01b-ac1-comportamento-base.txt`).
+- AC7: `error vazio`: veio `''`, esperado `Não foi possível salvar os valores revisados.`
+- AC5: os seis `new Error(`, constantes não importadas, `MAX_PAGES`/`MAX_OCR_PAGES` locais com 20 e 10.
+- AC6: função não importada, textos antigos no componente, `reason.message`, `instanceof Error`, ramo do PDF com segunda regra de cancelamento.
+- AC10 (lista de `ui-e-textos.test.ts` e conferência do módulo): `ENOENT` do módulo novo.
+- Autotestes do verificador do extrator e de `extract()`: trecho da forma nova ainda inexistente.
+- **AC8 e AC9 passam contra a base**, como esperado: o código do salvamento já está certo; o que a story pede é que o guardrail pegue as burlas. Prova: a lógica do teste `REL-FIX-019 AC9` antigo, copiada sem editar o original, **passa** nas fontes alteradas B6, B7 e B8 (`dev-b60/01c-ac9-antigo-contra-burlas.txt`), e o verificador novo acusa as três (teste `AC9` e mutações M19 a M21).
+
+**Verde** (`71de108`): 94/94 nos arquivos tocados mais `csp-e-headers.test.ts` (`dev-b60/02-verde-arquivos.txt`). Dois ajustes no próprio guardrail entre o vermelho e o verde, registrados no commit: a conferência "módulo sem pdfjs/tesseract" era por regex e acusava um comentário (passou a ser por AST: nenhum import nem `import()`); a âncora de uma fonte alterada não considerava o comentário do ramo do PDF.
+
+### As seis mensagens próprias seguem iguais
+
+Conferidas byte a byte (`dev-b60/06-seis-mensagens.txt`): script lê os seis `throw new Error(...)` de `git show 1c67568:web/src/lib/lab/local-extraction/pdf-extractor.client.ts`, resolve os templates com `MAX_PAGES = 20` e `MAX_OCR_PAGES = 10` lidos do mesmo fonte e compara com `PDF_EXTRACTION_ERROR_MESSAGES` do módulo novo: 6/6 iguais, mesma ordem, constantes 20 e 10. No teste, os seis textos e os números estão escritos à mão (AC2).
+
+### AC14: mutações
+
+Script `dev-b60/mutacoes/run-mutations.py` (cada mutação sozinha, roda os arquivos de teste tocados mais `photo-intake.test.ts`, restaura com `git checkout` e exige `git status --porcelain` vazio). 65 mutações: M1 a M30 (algumas em variantes a/b/c/d, 53 no total) e 12 do `@dev` (D1 a D12).
+
+- Primeira rodada (`71de108`): 62 mortas, 3 vivas: **M24** (o módulo saindo da lista só é pego pela própria lista; com o módulo fora dela, o `console.log` passava), **D4** (`error` de um caractere virando reserva), **D8** (qualquer `DOMException` exceto `NotReadableError` contando como cancelamento).
+- Reforço (`570f51a`): o teste AC10 do guardrail novo confere por AST que o módulo não usa `console`, `fetch`, `XMLHttpRequest`, `sendBeacon` nem `WebSocket`; AC7 ganha `error: 'x'`; AC3 ganha `DOMException` `TimeoutError`, `NetworkError` e sem nome.
+- Segunda rodada: **65/65 mortas**, nenhuma morta só por âncora de autoteste (cada uma derruba ao menos um teste sobre o fonte real ou um teste de unidade). Tabela completa em `dev-b60/mutacoes/resumo.txt`. B6, B7 e B8 (M19 a M21) caem só pelo AC8 novo; o AC9 antigo não as pega.
+
+### AC13: gate local (raiz do worktree, depois de `570f51a`)
+
+| Comando | Resultado |
+|---|---|
+| `npm run lint` | verde |
+| `npm run typecheck` | verde |
+| `npm test` | 1306/1306 (base: 1287/1287); `Piso de cobertura: OK.` |
+| `src/lib/**` | linhas 94,14% (base 94,11%), branches 93,39% (93,36%), funções 94,17% (94,13%); 84/90 arquivos carregados |
+| `src/app/api/**` | 92,10% / 86,83% / 95,12% (igual à base), 21/21 |
+| `pdf-extraction-error.ts` | 100% linhas, 100% branches, 100% funções |
+| `local-review.ts` | 100% / 96,55% / 100% (base 100% / 96,30% / 100%) |
+| `npm run check:migrations` | PASS (45 arquivos), nada tocado em `supabase/` |
+| `npm run build` (em `web/`, em `71de108`; `web/src` igual depois) | verde |
+
+### AC11 e invariantes
+
+Sem `console.*` novo; o texto fixo não interpola nada; nenhuma rota, autorização, tenancy, RLS, migration, `package.json` ou `coverage-floor.json`. Fluxo de foto sem mudança (ramo `if (photoImage)` igual; mutação D3 prova que o guardrail o prende). `git diff --name-only 1c67568` mostra só a File List.
+
+### Não conferido
+
+- Nada em navegador (sem navegador aqui): PDF com senha, corrompido, com mais de 20 páginas, escaneado com mais de 10, cancelamento durante a leitura e durante o OCR, o texto no alerta e os botões visíveis. Fica para o dono (A-09).
+- E2E não rodado. CodeRabbit não rodado (CLI ausente neste ambiente).
+- Fora de escopo, só relato (B-65): `AiResultReview.tsx` e `ManualExamForm.tsx` não foram tocados nem relidos além do que a story já descreve.
+
+### AC por AC
+
+| AC | Situação | Prova |
+|---|---|---|
+| AC1 | cumprido | `pdf-extraction-error.test.ts` (AC1, AC1/D2); M1 a M4 |
+| AC2 | cumprido | AC2 (quatro testes); M5, M6a a M6f, M15a a M15c, D2, D11, D12 |
+| AC3 | cumprido | AC3; M9, M10, M26, D8 |
+| AC4 | cumprido | AC4; M7, M8, D1 |
+| AC5 | cumprido | guardrail AC5 e autotestes; M13, M14, M27, D5, D10 |
+| AC6 | cumprido (a: ver decisão acima) | guardrail AC6 e AC6 (h) e autotestes; M11, M12, M25, M30, D3, D6, D7 |
+| AC7 | cumprido | `local-review-save-message.test.ts` (AC7); M16 a M18, M28, D4 |
+| AC8 | cumprido | guardrail AC8; `rotas-e-autorizacao.test.ts` sem edição |
+| AC9 | cumprido | guardrail AC9 (B6, B7, B8) e AC8 (variantes); M19 a M23, M29, D9 |
+| AC10 | cumprido | linha em `ui-e-textos.test.ts`; AC10 do guardrail novo; M24 |
+| AC11 | cumprido | File List real |
+| AC12 | cumprido | seção acima |
+| AC13 | cumprido | tabela acima |
+| AC14 | cumprido | 65/65 mortas |
+
+### Evidências
+
+`/tmp/claude-0/s/414586641564/scratchpad/dev-b60/` (fora do repositório): `00-baseline-npm-test.txt`, `01-vermelho.txt`, `01b-ac1-comportamento-base.{mjs,txt}`, `01c-ac9-antigo-contra-burlas.{mjs,txt}`, `02-verde-arquivos.txt`, `03-lint.txt`, `04-typecheck.txt`, `05-npm-test.txt`, `06-seis-mensagens.{mts,txt}`, `07-build.txt`, `08-check-migrations.txt`, `mutacoes/` (`run-mutations.py`, `resultado.json`, `resumo.txt`, `primeira-rodada.txt`, saídas `.tap`).
 
 ## QA Results
 
@@ -335,3 +442,4 @@ Linha B-60 ajustada (estimativa 0,5 d e escopo decidido; 6 colunas, 7 barras), p
 |---|---|---|---|
 | 2026-12-07 | 0.1 | Rascunho a partir do item B-60 do plano e dos achados TEST-RF19-01, TEST-RF19-02 e DOC-RF19-01 da `REL-FIX-019`: levantamento com `arquivo:linha` do `catch` da extração, das seis mensagens do extrator, do padrão de foto e dos caminhos de erro de terceiros (provados e não provados), opções D1 a D6, ACs, mutações M1 a M25 | River (@sm) |
 | 2026-12-07 | 0.2 | Validação do `@po`: GO 9/10, Status Ready. Integridade do arquivo conferida contra `HEAD`. D1 (A), D2 (texto do `@sm`), D3 (regra de hoje, `instanceof DOMException` + `AbortError`), D4 (vazio, só espaços e não string usam a reserva), D5 (AST, arquivo de guardrail novo), D6 (0,5 d). ACs ajustados: AC2 confere os valores das constantes; AC3 com os casos que não são cancelamento; AC5 exige constantes importadas; AC6 ganha (g) fase por `cancelled` e (h) promessa do texto presa (ordem em `laudos/page.tsx` e botão em fase `error`); AC7 com `error` não string; AC8 (c) corrigido (o código atual tem `sent.json().catch(() => null)` em `:161`, que a versão 0.1 proibiria) e AC8 em arquivo novo com cabeçalho. Mutações M26 a M30. `:53`, `:54`, `:66` resolvidos como inalcançáveis pela tela. Achado fora de escopo destinado à B-65 (texto pronto). Linha B-60 ajustada em "Texto proposto para o plano". Observação lateral: cancelamento durante o OCR | Pax (@po) |
+| 2026-12-07 | 0.3 | Implementação por TDD (vermelho `8ec360e`, verde `71de108`, reforço por mutação `570f51a`): módulo `pdf-extraction-error.ts`, extrator por código, ramo do PDF de `extract()`, D4 em `localSaveResponseMessage`, guardrail por AST novo. Gate local verde, 65/65 mutações mortas. Status Ready for Review | Dex (@dev) |

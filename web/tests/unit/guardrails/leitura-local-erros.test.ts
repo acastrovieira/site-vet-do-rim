@@ -883,6 +883,49 @@ function assertCaughtName(problems: string[], tag: string, name: string, label: 
   assert.ok(problems.some((problem) => problem.startsWith(tag) && problem.includes(name)), `${label}: ${tag} sem citar ${name}: ${problems.join(' ; ')}`)
 }
 
+/**
+ * Variante do fonte real trocando o texto de um nó achado pela AST, não por trecho fixo. Só nos
+ * três pontos que as equivalentes R11, R12 e R20 mudam: aplicadas ao fonte, elas não derrubam este
+ * autoteste por âncora (AC11). Sobre o fonte de hoje, o resultado é o mesmo texto do `mutate()` da
+ * story (conferido abaixo sempre que o trecho da story existe no fonte).
+ */
+function replaceNode(source: string, node: ts.Node | undefined, text: string, label: string) {
+  assert.ok(node, `${label}: nó não encontrado para a alteração`)
+  return source.slice(0, node.getStart()) + text + source.slice(node.getEnd())
+}
+
+function sameAsStory(source: string, variant: string, from: string, to: string, label: string) {
+  if (source.includes(from)) assert.equal(variant, mutate(source, from, to), `${label}: variante difere do mutate() da story`)
+  return variant
+}
+
+/** O operando do `await` da chamada do extrator do PDF em `extract()` (hoje `extractLocalDraftFromPdf(file, options)`). */
+function withPdfCall(source: string, tail: string, label: string) {
+  const extract = functionsNamed(parse(COMPONENT, source), 'extract')[0]
+  const call = extract ? callsTo(descendants(extract), 'extractLocalDraftFromPdf')[0] : undefined
+  let operand: ts.Node | undefined = call
+  while (operand && !ts.isAwaitExpression(operand.parent) && !ts.isFunctionLike(operand.parent)) operand = operand.parent
+  const variant = replaceNode(source, operand, `${call?.getText() ?? ''}${tail}`, label)
+  return sameAsStory(source, variant, ': await extractLocalDraftFromPdf(file, options)\n', `: await extractLocalDraftFromPdf(file, options)${tail}\n`, label)
+}
+
+/** O inicializador de `aborted` no ramo da foto de `extract()`. */
+function withAborted(source: string, text: string, label: string) {
+  const extract = functionsNamed(parse(COMPONENT, source), 'extract')[0]
+  const declaration = extract ? descendants(extract).find((node): node is ts.VariableDeclaration =>
+    ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.name.text === 'aborted') : undefined
+  const variant = replaceNode(source, declaration?.initializer, text, label)
+  return sameAsStory(source, variant, "reason instanceof DOMException && reason.name === 'AbortError'", text, label)
+}
+
+/** O inicializador de `MAX_PDF_BYTES` no extrator. */
+function withMaxPdfBytes(source: string, text: string, label: string) {
+  const declaration = descendants(parse(EXTRACTOR, source)).find((node): node is ts.VariableDeclaration =>
+    ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.name.text === 'MAX_PDF_BYTES')
+  const variant = replaceNode(source, declaration?.initializer, text, label)
+  return sameAsStory(source, variant, 'const MAX_PDF_BYTES = 10 * 1024 * 1024', `const MAX_PDF_BYTES = ${text}`, label)
+}
+
 const A1 = `import { localSaveFailureMessage, localSaveResponseMessage, LocalSaveResponseError } from '@/lib/lab/local-extraction/local-review'
 export function Tela() {
   async function salvar() {
@@ -972,19 +1015,18 @@ test('REL-FIX-031 AC2 (TEST-RF23-02): nenhuma .catch( em extract(); .then( de um
 
   // Fonte real alterado: o verificador do AC6 (`extractProblems`) acusa (i); R11 e R12 seguem aceitos.
   const source = read(COMPONENT)
-  const call = ': await extractLocalDraftFromPdf(file, options)\n'
   const mutants: Array<[string, string]> = [
-    ['R10', mutate(source, call, ': await extractLocalDraftFromPdf(file, options).catch(() => null) as LocalExtractionDraft\n')],
-    ['Q19', mutate(source, call, ': await extractLocalDraftFromPdf(file, options).catch((cause: unknown) => { setError(String(cause)); return null as unknown as LocalExtractionDraft })\n')],
-    ['Q19b', mutate(source, call, ': await extractLocalDraftFromPdf(file, options).catch((cause: unknown) => { setError(String(cause)); return null as never })\n')],
+    ['R10', withPdfCall(source, '.catch(() => null) as LocalExtractionDraft', 'R10')],
+    ['Q19', withPdfCall(source, '.catch((cause: unknown) => { setError(String(cause)); return null as unknown as LocalExtractionDraft })', 'Q19')],
+    ['Q19b', withPdfCall(source, '.catch((cause: unknown) => { setError(String(cause)); return null as never })', 'Q19b')],
   ]
   for (const [label, altered] of mutants) {
     const problems = extractProblems(altered)
     assertCaught(problems, '(i)', label)
     assertFindingShape(problems, ['(i)'], [COMPONENT], [altered], label)
   }
-  assert.deepEqual(extractProblems(mutate(source, call, ': await extractLocalDraftFromPdf(file, options).then((valor) => valor)\n')), [], 'R11 (equivalente)')
-  assert.deepEqual(extractProblems(mutate(source, "reason instanceof DOMException && reason.name === 'AbortError'", "reason instanceof DOMException && reason.name === 'TimeoutError'")), [], 'R12 (residual declarado, D2)')
+  assert.deepEqual(extractProblems(withPdfCall(source, '.then((valor) => valor)', 'R11')), [], 'R11 (equivalente)')
+  assert.deepEqual(extractProblems(withAborted(source, "reason instanceof DOMException && reason.name === 'TimeoutError'", 'R12')), [], 'R12 (residual declarado, D2)')
 })
 
 const A3C = `export function Tela() {
@@ -1107,18 +1149,17 @@ test('REL-FIX-031 AC4 (TEST-RF23-04): throw do OCR entre return digitalDraft e o
   const ocrBlock = "    if (pdf.numPages > PDF_MAX_OCR_PAGES) {\n      throw new PdfExtractionError('PDF_SCANNED_TOO_MANY_PAGES')\n    }\n\n"
   const digital = "    const digitalDraft = parseLocalLabText(digitalPages, 'pdf-text')\n"
   const ocr = '    const ocr = await openLocalOcrSession(options, pdf.numPages)\n'
-  const size = 'const MAX_PDF_BYTES = 10 * 1024 * 1024'
   const mutants: Array<[string, string, string]> = [
     ['Q12', mutate(mutate(source, ocrBlock, ''), digital, `${ocrBlock}${digital}`), '(d)'],
     ['R21', mutate(source, `${ocrBlock}${ocr}`, `${ocr}${ocrBlock}`), '(d)'],
-    ['Q13', mutate(source, size, 'const MAX_PDF_BYTES = 20 * 1024 * 1024'), '(e)'],
-    ['R19', mutate(source, size, 'const MAX_PDF_BYTES = 10 * 1024 * 1000'), '(e)'],
-    ['R22', mutate(source, size, 'const MAX_PDF_BYTES = 5 * 1024 * 1024'), '(e)'],
+    ['Q13', withMaxPdfBytes(source, '20 * 1024 * 1024', 'Q13'), '(e)'],
+    ['R19', withMaxPdfBytes(source, '10 * 1024 * 1000', 'R19'), '(e)'],
+    ['R22', withMaxPdfBytes(source, '5 * 1024 * 1024', 'R22'), '(e)'],
   ]
   for (const [label, altered, tag] of mutants) {
     const problems = extractorProblems(altered)
     assertCaught(problems, tag, label)
     assertFindingShape(problems, ['(d)', '(e)'], [EXTRACTOR], [altered], label)
   }
-  assert.deepEqual(extractorProblems(mutate(source, size, 'const MAX_PDF_BYTES = 10_485_760')), [], 'R20 (equivalente)')
+  assert.deepEqual(extractorProblems(withMaxPdfBytes(source, '10_485_760', 'R20')), [], 'R20 (equivalente)')
 })

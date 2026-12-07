@@ -1,6 +1,6 @@
 # REL-FIX-032 — Testes da contagem das linhas de arquivo não carregado no piso de cobertura (só testes)
 
-**Status:** Draft (2026-12-07)
+**Status:** Ready (2026-12-07; validada pelo `@po`, GO 9/10)
 **Tipo:** só teste (SDC) · **Data:** 2026-12-07
 **Origem:** item **B-72** de `docs/plano-conclusao-2026-12.md:130`; achado **TEST-RF28-01** (low, não bloqueante) do gate `docs/qa/gates/REL-FIX-028-testes-do-piso-de-cobertura-que-faltam-depois-da-rel-fix-024.yml` (`issues:` em `:203-217`; mutações vivas em `:149-156`; `closure_proposals.b_72` em `:305-316`; `post_merge` em `:368-387`).
 **Executor:** `@dev` (teste) e `@qa` (mutações e gate) · **Estimativa:** **0,05 dia** (a do plano; palpite, não medido). Baixa prioridade.
@@ -105,7 +105,7 @@ Notação: veredito exato `hit * 100 < piso * found` (`:220`); `found = LF + lin
 |---|---|---|---|---|
 | C1 | `src/lib/a.ts` no lcov LF 10, LH 10; `b.ts` (10 linhas) existe e não está no lcov; piso `linhasEscopoInteiro` 51 | `found = 20`; `10·100 = 1000 < 51·20 = 1020` → abaixo; `value` 50 < 51 (sem recusa D4) | `ok false`; `violations` = `['src/lib/**: linhasEscopoInteiro 50.00% abaixo do piso 51%']` | M-A, V4 |
 | C2 | idem, mas `b.ts` e `c.ts` (10 linhas cada) não carregados; piso 34 | `found = 30`; `1000 < 34·30 = 1020` → abaixo; `value` 33.33 < 34 | `ok false`; `['src/lib/**: linhasEscopoInteiro 33.33% abaixo do piso 34%']` | M-A, M-B, V1, V3, V4, N6 |
-| C3 (proposto, D1) | `a.ts` no lcov LF 20, LH 20; `b.ts` e `c.ts` não carregados; piso 50 | `found = 20 + 20 = 40`; `20·100 = 2000 = 50·40` → **no piso, passa** | `ok true`; `violations = []` | V7, V8 (por exceção, recusa D4) |
+| C3 (D1 do `@po`) | `a.ts` no lcov LF 20, LH 20; `b.ts` e `c.ts` não carregados; piso 50 | `found = 20 + 20 = 40`; `20·100 = 2000 = 50·40` → **no piso, passa** | `ok true`; `violations = []` | V7, V8 (por exceção, recusa D4) |
 
 ## Esboço verificado (cópia fora da árvore; não é a implementação, o `@dev` escreve a sua)
 
@@ -142,21 +142,21 @@ Regra comum: cada caso chama `evaluateLcovText` **direto**, sem `try/catch`, `as
 
 1. **AC1 (TEST-RF28-01, um arquivo não carregado a 1 ponto do piso; C1):** árvore com `src/lib/a.ts` e `src/lib/b.ts` (10 linhas físicas cada, `tenLines`), lcov só com `a.ts` (LF 10, LH 10), piso de escopo `linhasEscopoInteiro` 51: `ok false` e `violations` igual a `['src/lib/**: linhasEscopoInteiro 50.00% abaixo do piso 51%']`.
 2. **AC2 (TEST-RF28-01, dois arquivos não carregados; C2):** a mesma árvore com `src/lib/c.ts` a mais, lcov só com `a.ts` (LF 10, LH 10), piso 34: `ok false` e `violations` igual a `['src/lib/**: linhasEscopoInteiro 33.33% abaixo do piso 34%']`.
-3. **AC3 (proposto, depende de D1; C3):** árvore com `a.ts`, `b.ts` e `c.ts`, lcov só com `a.ts` (LF 20, LH 20), piso 50: `ok true` e `violations` igual a `[]`.
+3. **AC3 (TEST-RF28-01, dois arquivos não carregados com a medida exatamente no piso; C3; D1 do `@po`):** árvore com `a.ts`, `b.ts` e `c.ts`, lcov só com `a.ts` (LF 20, LH 20), piso 50: `ok true` e `violations` igual a `[]`.
 4. **AC4 (cada mutação morre):** aplicadas **em cópia `git archive HEAD` fora da árvore**, uma por vez e com o módulo restaurado a cada uma, com o arquivo de teste ficando **vermelho** e **verde** com o módulo original; antes dos testes novos as mesmas mutações dão verde (50/50):
    - M-A (diff acima): falha o AC1 e o AC2 (51 e 52 do esboço);
    - M-B (diff acima): falha **só** o AC2 (o AC1 passa, por construção: com um arquivo não carregado "só o primeiro" é o certo);
-   - V7 e V8 (se o AC3 entrar): falha o AC3 por exceção (recusa D4).
+   - V7 e V8: falha **só** o AC3, por exceção (recusa D4).
    Registrar no Dev Agent Record a saída `pass/tests` de cada mutação e o teste que falhou.
 5. **AC5 (nenhum teste existente editado):** `git diff -U0 -- web/tests/unit/coverage-floor.test.ts` mostra só linhas `+` (nenhuma `-`), todas depois da linha 1121; os 50 testes atuais seguem passando sem edição, nenhum pulado (`skip`/`todo`) nem afrouxado.
 6. **AC6 (arquivos intocados):** `git diff --stat` do trabalho mostra só `web/tests/unit/coverage-floor.test.ts` e esta story; `web/scripts/lib/coverage-floor.mjs`, `web/scripts/check-coverage-floor.mjs` e `web/tests/coverage-floor.json` com diff vazio. Nenhum ajudante, tipo ou `import` novo no arquivo de teste.
-7. **AC7 (a contagem só cresce):** `grep -c '^test(' web/tests/unit/coverage-floor.test.ts` passa de 50 para **52** (**53** com o AC3) e `node --experimental-strip-types --test tests/unit/coverage-floor.test.ts` (dentro de `web/`) reporta `fail 0` e esse total; `grep -c 'assert\.'` passa de 182 para um número maior (188 no esboço).
-8. **AC8 (gate de saída):** da raiz, `npm run lint`, `npm run typecheck` e `npm test` verdes, e a saída do `npm test` traz **"Piso de cobertura: OK."** (hoje 1665 testes; esperado 1667, ou 1668 com o AC3, por conta); `npm run check:predeploy` recomendado antes de entregar (`.claude/CLAUDE.md`).
+7. **AC7 (a contagem só cresce):** `grep -c '^test(' web/tests/unit/coverage-floor.test.ts` passa de 50 para **53** e `node --experimental-strip-types --test tests/unit/coverage-floor.test.ts` (dentro de `web/`) reporta `fail 0` e esse total; `grep -c 'assert\.'` passa de 182 para um número maior (188 no esboço).
+8. **AC8 (gate de saída):** da raiz, `npm run lint`, `npm run typecheck` e `npm test` verdes, e a saída do `npm test` traz **"Piso de cobertura: OK."** (hoje 1665 testes; esperado **1668**, medido pelo `@po` em cópia com o esboço); `npm run check:predeploy` recomendado antes de entregar (`.claude/CLAUDE.md`).
 9. **AC9 (sem PII e sem caractere invisível):** os testes usam só caminhos sintéticos `src/lib/*.ts` e números; nenhum caractere invisível literal nos arquivos tocados: `LC_ALL=C.UTF-8 grep -nP '[\x{200B}-\x{200F}\x{202A}-\x{202E}\x{2060}-\x{2064}\x{FEFF}\x{00AD}]' web/tests/unit/coverage-floor.test.ts docs/stories/REL-FIX-032.*.md` sem saída; `git status --porcelain` limpo depois de cada mutação e ao fim.
 
 ## Mutantes que `@dev` e `@qa` devem matar
 
-M-A e M-B (obrigatórias, as do plano); V7 e V8 (se o AC3 entrar). Variantes para o `@qa` tentar além delas: V1, V3, V4 e N6 (já mortas pelo AC2 no esboço); qualquer troca de `notLoaded.reduce` por filtro, `slice` ou `find`; subtrair ou somar um valor fixo à contagem só no veredito. Vivas e aceitas: N3, N4 (só relatório) e N5 (equivalente no veredito); N1 conforme D2.
+M-A e M-B (obrigatórias, as do plano); V7 e V8 (AC3, D1). Variantes para o `@qa` tentar além delas: V1, V3, V4 e N6 (já mortas pelo AC2 no esboço; a N6 morre por recusa D4, não por veredito); as do `@po` P1, P2 e P3 (diffs em "Validação do `@po`"; mortas pelo AC2, AC3 e AC2); qualquer troca de `notLoaded.reduce` por filtro, `slice` ou `find`; subtrair ou somar um valor fixo à contagem só no veredito. Vivas e aceitas: N3, N4 (só relatório), N5 (equivalente no veredito) e N1 (residual declarado, D2 do `@po`).
 
 ## Tarefas
 
@@ -165,7 +165,7 @@ M-A e M-B (obrigatórias, as do plano); V7 e V8 (se o AC3 entrar). Variantes par
 - [ ] Aplicar M-A e M-B na cópia, rodar o arquivo e confirmar **verde (50/50)**: as duas vivas, o "vermelho" de partida.
 - [ ] Escrever o AC1 no fim do arquivo de teste, verde contra o módulo real; aplicar M-A, confirmar vermelho; restaurar.
 - [ ] Escrever o AC2, verde; aplicar M-A e M-B, confirmar vermelho (M-B só no AC2); restaurar.
-- [ ] Se D1 for aprovada, escrever o AC3, verde; aplicar V7 e V8, confirmar vermelho por exceção D4; restaurar.
+- [ ] Escrever o AC3 (D1), verde; aplicar V7 e V8, confirmar vermelho por exceção D4; restaurar.
 - [ ] Conferir AC5, AC6 e AC7 por `git diff -U0`, `git diff --stat` e contagem de `test(`.
 - [ ] Rodar da raiz `npm run lint`, `npm run typecheck`, `npm test` (procurar "Piso de cobertura: OK.").
 - [ ] Marcar as caixas, preencher a File List e o Dev Agent Record (mutações com `pass/tests` e o teste que falhou).
@@ -189,7 +189,7 @@ M-A e M-B (obrigatórias, as do plano); V7 e V8 (se o AC3 entrar). Variantes par
 ## Não conferido
 
 - **CI do GitHub e `npm run check:predeploy`:** não rodados; sem push nem PR.
-- **`npm test` da raiz com os casos novos:** só medi o arquivo isolado com o esboço (53/53); o total esperado (1667 ou 1668) é por conta sobre os 1665 medidos.
+- **`npm test` da raiz com os casos novos:** o `@sm` só mediu o arquivo isolado (53/53); o `@po` mediu na cópia com o esboço: **1668/1668**, "Piso de cobertura: OK." (ver "Validação do `@po`").
 - **Node diferente de 22.23.5:** não conferido (`toFixed` e `String` de número são do ECMAScript).
 - **Se existe, hoje, algum arquivo `.ts` ou `.tsx` vazio em outro lugar de `web/`:** só procurei em `web/src`.
 - **Varredura exaustiva de mutações da conta:** só as listadas (V1 a V8, N1 a N6, M-A, M-B); não refiz a referência independente do `@qa` da `REL-FIX-024`.
@@ -206,7 +206,7 @@ Conferidos contra `.claude/CLAUDE.md`: (1) migrations append-only: nenhuma tocad
 3. **O plano não cita** as variantes V7 e V8 (contagem a mais com 2 ou mais não carregados, só no veredito); os dois casos do plano reprovam e não as pegam. Proposta: AC3 (D1).
 4. **"Só é testada com um arquivo não carregado e com folga de 5 pontos":** confirmado (`:1038-1046`, 45.00 contra 50; e `:130-141`, 50 contra 80, folga de 30).
 
-## Decisões abertas para o `@po`
+## Decisões abertas para o `@po` (propostas do `@sm`; decididas em "Decisões do `@po`")
 
 | # | Decisão | Proposta do `@sm` | Motivo |
 |---|---|---|---|
@@ -215,24 +215,84 @@ Conferidos contra `.claude/CLAUDE.md`: (1) migrations append-only: nenhuma tocad
 | D3 | Abrir linha nova no plano para N3 e N4 (só relatório)? | **Não abrir.** | Não afetam veredito, mensagem nem CI; só a tabela "total, só relatório". Se o `@po` preferir registrar, texto na seção "Texto proposto para o plano" (B-84). |
 | D4 | Um teste por AC, com o nome `REL-FIX-032 ACn (TEST-RF28-01): ...`? | **Sim**, como a `REL-FIX-028`. | Mutação que falha aponta o AC; consistência com o arquivo. |
 
+## Validação do `@po`
+
+**Veredito: GO, 9/10** (2026-12-07, Pax). Story só de teste, pequena e bem levantada: todas as afirmações centrais do `@sm` conferem por execução. A única correção foi fechar o que estava "proposto" (AC3, contagens, mutantes, tarefas e texto do plano) depois das decisões D1 a D4.
+
+### Checklist de 10 pontos (`validate-next-story`, `.claude/rules/story-lifecycle.md`)
+
+| # | Ponto | Resultado | Nota |
+|---|---|---|---|
+| 1 | Título claro e objetivo | PASS | Diz o que é (testes) e o que testa (linhas de arquivo não carregado no piso) |
+| 2 | Descrição completa | PASS | Problema em linguagem simples e no código; linhas `:246`, `:252`, `:254`, `:278`, `:216-223` conferidas no módulo |
+| 3 | ACs testáveis | PASS | Entradas, mensagens letra a letra, `ok` e lista inteira; regra comum sem `try/catch` |
+| 4 | Escopo (dentro e fora) | PASS | Módulo, CLI e `coverage-floor.json` intocados (AC6); fora de escopo listado |
+| 5 | Dependências | PASS | `REL-FIX-028` Done no `main` (linha B-69 do plano, `:127`) |
+| 6 | Estimativa | PASS | 0,05 d, mantida: 3 testes curtos sem ajudante novo |
+| 7 | Valor | PASS | Vermelho imediato se alguém "simplificar" a conta das linhas não carregadas |
+| 8 | Riscos | PASS | Risco 1 (morte por exceção) e risco 2 (AC1 não mata M-B) corretos e medidos |
+| 9 | Critério de pronto | PASS | Gate de saída, contagem 50 → 53 e 1665 → 1668, mutações registradas no Dev Agent Record |
+| 10 | Alinhamento com o plano | PARCIAL (corrigido pelo `@po`) | Divergência 2 bem achada ("cada caso mata a mutação citada" não vale para o caso 1 e a M-B); o AC3 e o texto do plano ficaram "propostos"; fechados nesta validação |
+
+Executor `@dev`, gate `@qa`. Sem UI, sem segurança nova, sem banco. CodeRabbit: não se aplica a story só de teste (não rodado).
+
+### Conferido por execução
+
+Cópia `git archive HEAD` de `40e12c1` (`local/b72`) fora da árvore, `web/node_modules` por link, Node 22.23.5; esboço da story extraído do próprio arquivo da story (bloco `ts`) e anexado ao fim do arquivo de teste **da cópia**; módulo restaurado depois de cada mutação (`cmp` com o original); `git status --porcelain` do worktree vazio ao fim.
+
+1. **Base:** arquivo `tests 50 / pass 50`; `grep -c '^test('` = 50; `grep -c 'assert\.'` = 182; 1121 linhas.
+2. **Esboço contra o módulo real:** `53/53`; `grep -c '^test('` = 53; `grep -c 'assert\.'` = 188; `eslint` do arquivo 0; `npm run typecheck` da cópia 0; `npm test` da cópia **1668/1668** (fail 0, skipped 0, todo 0), "Piso de cobertura: OK.", cobertura igual à da base (`src/lib/**` 94.62/94.07/94.62, `src/app/api/**` 93.92/91.65/95.12).
+3. **Mutações** (suíte de 50 → suíte de 53, testes que falham):
+
+| Mutação | 50 | 53 | Falha |
+|---|---|---|---|
+| M-A | 50/50 | 51/53 | AC1, AC2 |
+| M-B | 50/50 | 52/53 | só AC2 |
+| V1, V3 | 50/50 | 52/53 | só AC2 |
+| V4 | 50/50 | 51/53 | AC1, AC2 |
+| N6 | 50/50 | 52/53 | só AC2, **por recusa D4** (o exato reprova e a medida errada não fica abaixo do piso) |
+| V7, V8 | 50/50 | 52/53 | só AC3, por recusa D4 |
+| N1 | 50/50 | 53/53 | viva (residual, D2) |
+| P1 (`@po`): uma linha a menos no veredito só com 2 ou mais não carregados (`... + notLoadedLines - (notLoaded.length > 1 ? 1 : 0)`) | 50/50 | 52/53 | só AC2 |
+| P2 (`@po`): uma linha a mais no veredito só com 2 ou mais não carregados (`... + (notLoaded.length > 1 ? 1 : 0)`) | 50/50 | 52/53 | só AC3, por recusa D4 |
+| P3 (`@po`): teto de 10 linhas não carregadas no veredito (`sum.LF + Math.min(notLoadedLines, 10)`) | 50/50 | 52/53 | só AC2 |
+
+   Confirma o `@sm`: o caso 1 mata só "uma linha a menos" (M-A), o caso 2 mata as duas, e as variantes "conta em dobro a partir do segundo arquivo não carregado" (V7, V8) vivem com os casos 1 e 2 e só o AC3 as mata. Detalhe que a story não dizia: a N6 morre no AC2 por recusa, não por mensagem diferente.
+4. **Fronteira do AC3:** a.ts 20/20 com b.ts e c.ts (10 linhas cada) não carregados contra 50: `found = 40`, `2000 * 1 < 50 * 40` é falso, logo não reprova (`isBelowFloor`, `:220`, é `<` estrito); a medida é exatamente `50` e `50 < 50` é falso, então não há recusa D4. O módulo real dá `ok true` e `[]` (53/53). É o que o AC afirma: medida igual ao piso passa. Com V7 (`found = 60`) o exato reprova (`2000 < 3000`) e a medida 50 não fica abaixo de 50: recusa D4, e o teste cai porque chama o módulo sem capturar exceção.
+5. **Referências:** linha B-72 em `docs/plano-conclusao-2026-12.md:130`; gate da `REL-FIX-028` com `proprias_vivas` em `:149-156`, `issues` (TEST-RF28-01) em `:203-217`, `b_72` em `:305-316`, `post_merge` em `:368-387`; testes citados em `:130` e `:1038` do arquivo de teste. Todos conferem.
+
+### Não conferido pelo `@po`
+
+- `npm run lint` da raiz inteira (só `eslint` do arquivo de teste) e `npm run check:predeploy`; CI do GitHub.
+- A contagem base 1665 do `npm test` não foi rodada de novo pelo `@po` (1668 medido com os 3 testes; 1668 - 3 = 1665, coerente com o `@sm`).
+- Varredura exaustiva de mutações: só as da tabela acima.
+
+## Decisões do `@po`
+
+| # | Decisão | Motivo |
+|---|---|---|
+| D1 | **Sim, o AC3 entra** (3 testes, 50 → 53; 0,05 d mantida) | V7, V8 e P2 estão vivas com os casos 1 e 2 e só o AC3 as mata, com 5 linhas e o mesmo ajudante. Os casos 1 e 2 só cercam a contagem por baixo (reprovam); o AC3 cerca por cima (no piso passa), que é a metade que faltava para a contagem de dois arquivos |
+| D2 | **Não, o caso do arquivo vazio fica fora; N1 é residual declarado** | A N1 só aumenta o denominador: erra para o lado de reprovar a mais (vermelho barulhento), nunca aprova em silêncio, que é o risco do TEST-RF28-01. Pede `withTree` e `evaluateCoverage` direto (fora do ajudante dos outros casos); `physicalLineCount('')` já é afirmado igual a 0 no arquivo de teste (`:98`); não há `.ts` ou `.tsx` vazio em `web/src` (conferido pelo `@sm`). Sem linha própria no plano |
+| D3 | **Não abrir linha B-84** | N3 e N4 não afetam veredito, mensagem nem CI; N1 tem o motivo da D2. Nenhuma pendência com linha própria: o texto de B-84 do `@sm` foi retirado |
+| D4 | **Sim, um teste por AC**, nomeado `REL-FIX-032 ACn (TEST-RF28-01): ...` | A falha aponta o AC; mesmo padrão da `REL-FIX-028` no mesmo arquivo |
+
 ## Texto proposto para o plano
 
-**Linha B-72 quando implementada** (6 colunas, 7 barras; `<...>` é do orquestrador depois do PR e do merge; ajustar "2 testes novos (50 → 52)" para "3 (50 → 53)" se D1 entrar):
+(O `@po` não edita o plano; o orquestrador aplica. Substitui o texto do `@sm`. `` `npm test` N/N, piso de cobertura OK `` e o veredito do gate são marcadores para o `@qa` e o orquestrador preencherem.)
+
+**Linha B-72 quando implementada** (6 colunas, 7 barras):
 
 ```
-| B-72 | **Implementada em 2026-12-07, aguardando CI do PR e merge** (story `REL-FIX-032`, GO <n>/10 do `@po`; gate do `@qa` <veredito>). Só testes: <2 ou 3> testes novos no fim de `coverage-floor.test.ts` (50 → <52 ou 53>, nenhuma linha existente editada); `coverage-floor.mjs`, `check-coverage-floor.mjs` e `coverage-floor.json` intocados. Mortas agora, vivas antes (50/50): uma linha a menos por arquivo não carregado só no veredito (o caso de 50.00% contra 51 e o de 33.33% contra 34 as derrubam) e só o primeiro arquivo não carregado contando (só o de 33.33% contra 34 a derruba); <se D1: e as variantes "a partir de 2 arquivos conta em dobro", mortas por recusa pelo caso de dois não carregados no piso>. Fecha `TEST-RF28-01`. Origem: gate da `REL-FIX-028`. Baixa prioridade | `@dev` `@qa` | B-69 | 0,05 d | Casos novos no fim de coverage-floor.test.ts: a.ts 10/10 com b.ts de 10 linhas não carregado contra 51 reprova com "src/lib/**: linhasEscopoInteiro 50.00% abaixo do piso 51%"; a.ts 10/10 com b.ts e c.ts não carregados contra 34 reprova com "src/lib/**: linhasEscopoInteiro 33.33% abaixo do piso 34%"; <se D1: a.ts 20/20 com b.ts e c.ts não carregados contra 50 passa>; cada caso mata a mutação citada (o primeiro só a de uma linha a menos; o segundo as duas); nenhum teste existente editado; lint, typecheck e test verdes |
+| B-72 | **Implementada em 2026-12-07, aguardando CI do PR e merge** (story `REL-FIX-032`, GO 9/10 do `@po`; gate do `@qa` <veredito>; `npm test` N/N, piso de cobertura OK). Só testes: 3 testes novos no fim de `coverage-floor.test.ts` (50 → 53, nenhuma linha existente editada); `coverage-floor.mjs`, `check-coverage-floor.mjs` e `coverage-floor.json` intocados. Mortas agora, vivas antes (50/50): uma linha a menos por arquivo não carregado só no veredito (o caso de 50.00% contra 51 e o de 33.33% contra 34 a derrubam), só o primeiro arquivo não carregado contando (só o de 33.33% contra 34 a derruba) e as variantes "a partir do segundo arquivo não carregado conta em dobro" só no veredito (mortas por recusa pelo caso a.ts 20/20 com dois não carregados, medida exatamente no piso 50, que passa). Residual declarado na story: arquivo vazio não carregado contado como 1 linha (só reprovaria a mais; não há `.ts` vazio em `web/src`). Fecha `TEST-RF28-01`. Origem: gate da `REL-FIX-028`. Baixa prioridade | `@dev` `@qa` | B-69 | 0,05 d | Casos novos no fim de coverage-floor.test.ts: a.ts 10/10 com b.ts de 10 linhas não carregado contra 51 reprova com "src/lib/**: linhasEscopoInteiro 50.00% abaixo do piso 51%"; a.ts 10/10 com b.ts e c.ts não carregados contra 34 reprova com "src/lib/**: linhasEscopoInteiro 33.33% abaixo do piso 34%"; a.ts 20/20 com b.ts e c.ts não carregados contra 50 passa, sem capturar exceção; o primeiro caso mata a de uma linha a menos, o segundo também a de só o primeiro arquivo, o terceiro a contagem em dobro a partir do segundo arquivo; nenhum teste existente editado; lint, typecheck e test verdes |
 ```
 
-**Linha nova só se o `@po` quiser (D2 e D3 em aberto; números livres a partir de B-84):**
+Nenhuma linha nova (B-84 não aberta: D2 e D3).
 
-```
-| B-84 | Resíduos de teste da contagem das linhas não carregadas no piso de cobertura, depois da `REL-FIX-032` (só testes, sem mudar código): arquivo vazio não carregado contado como 1 linha (hoje sobrevive; não há arquivo `.ts` vazio em `web/src`), linha "total, só relatório" e `counts.notLoadedLines` sem teste (não afetam veredito). Código atual certo. Origem: story `REL-FIX-032`. Baixíssima prioridade | `@dev` `@qa` | B-72 | 0,05 d | Caso novo no fim de coverage-floor.test.ts: a.ts 10/10 com b.ts vazio não carregado contra 100 passa; teste da linha total do relatório; nenhum teste existente editado; lint, typecheck e test verdes |
-```
-
-**Gate que recebe o bloco de fechamento:** `docs/qa/gates/REL-FIX-028-testes-do-piso-de-cobertura-que-faltam-depois-da-rel-fix-024.yml`, em bloco novo no fim, depois de `post_merge` (`:368-387`), marcando `TEST-RF28-01` como `closed` com o PR, o merge e as mutações M-A e M-B mortas (vivas com 50/50; mortas pelos casos novos), como a `REL-FIX-028` fez no gate da `REL-FIX-024`.
+**Gate que recebe o bloco de fechamento:** `docs/qa/gates/REL-FIX-028-testes-do-piso-de-cobertura-que-faltam-depois-da-rel-fix-024.yml`, em bloco novo no fim, depois de `post_merge` (`:368-387`), marcando `TEST-RF28-01` como `closed` com o PR, o merge e as mutações mortas (M-A e M-B do plano, mais V7 e V8 pelo AC3; vivas com 50/50), e N1 como residual declarado, como a `REL-FIX-028` fez no gate da `REL-FIX-024`.
 
 ## Change Log
 
 | Data | Versão | Descrição | Autor |
 |---|---|---|---|
 | 2026-12-07 | 0.1 | Rascunho a partir do item B-72 do plano e do achado TEST-RF28-01: M-A e M-B vivas com a suíte de 50 testes e mortas pelos dois casos do plano (esboço 53/53 no módulo real); as mutações vizinhas V1 a V8 e N1 a N6 medidas; V7 e V8 (contagem a mais com 2 ou mais não carregados) vivas com os dois casos do plano, proposta de AC3; decisões D1 a D4 para o `@po`. Status Draft. | `@sm` (River) |
+| 2026-12-07 | 0.2 | Validação do `@po`: GO 9/10. Conferido por execução em cópia (M-A, M-B, V1, V3, V4, N6, V7, V8, N1 e as P1 a P3 do `@po`; fronteira do AC3; `npm test` 1668/1668 com o esboço). D1 AC3 entra; D2 N1 residual; D3 sem B-84; D4 um teste por AC. AC3, AC4, AC7, AC8, mutantes, tarefas, "Não conferido" e texto do plano fechados (3 testes, 50 → 53). Status Draft → Ready. | `@po` (Pax) |

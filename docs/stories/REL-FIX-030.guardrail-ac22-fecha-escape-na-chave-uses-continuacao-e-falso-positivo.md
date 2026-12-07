@@ -664,6 +664,32 @@ No `ci.yml` alterado também reprovam os autotestes (que leem o `ci.yml` real); 
 | `web/tests/unit/guardrails/ci-workflows.test.ts` | `escapeKeyProblems`, `YAML_PROPS`, `YAML_QUOTED_ESCAPE`, `ESCAPE_FIX`, `assertEscapeKeys`, `ESCAPE_SOURCES` (57) e testes do AC3, AC7 e AC9 (depois do bloco da `REL-FIX-026`); `USES_FORM` com grupos de captura, `USES_BLANK`, `USES_NEXT`, `usesProblems` (AC4, AC5), duas frases no fim de `USES_FIX`; 32 fontes no fim de `USES_SOURCES`; E9, Q23b e V-blank no laço do AC6 com a frase "uma vez só"; teste de CT3; itens (vii) e (viii) do comentário |
 | `docs/stories/REL-FIX-030.guardrail-ac22-fecha-escape-na-chave-uses-continuacao-e-falso-positivo.md` | status, tarefas, Dev Agent Record, Change Log |
 
+## QA Results
+
+Quinn (`@qa`), 2026-12-07, gate da iteração 1, refeito do zero (o gate anterior se perdeu e não foi consultado). Cabeça `3d6a5a4` da `local/b70`, rebaseada sobre o `main` `256e53e`; base `68bd7f8`. Gate: `docs/qa/gates/REL-FIX-030-guardrail-ac22-fecha-escape-na-chave-uses-continuacao-e-falso-positivo.yml`. Tudo em cópia `git archive`, com os detectores reais extraídos do arquivo de teste; o pacote `yaml` 2.9.0 e o PyYAML 6.0.1 só nos scripts do `@qa`. Evidências fora do repositório, em `/tmp/claude-0/s/933048846366/scratchpad/qa-b70/`.
+
+**Veredito: PASS**, com a condição COND-RF30-01 (CI do PR verde na cabeça mesclada) e quatro achados low não bloqueantes.
+
+- **Escopo:** o diff contra `68bd7f8` tem só o arquivo de teste e esta story; nada em `.github/`, `web/src/`, `package.json` nem `supabase/`. As 62 fontes antigas de `USES_SOURCES`, o texto antigo de `USES_FIX`, o `AC22` antigo, o item (ix) e o bloco inteiro da `REL-FIX-026` ficam byte a byte iguais (fronteira B-71). 256 → 354 testes no arquivo; `test(` 44 → 49; `assert.` 174 → 196; nenhum teste pulado ou afrouxado. Nenhum caractere invisível ou de controle literal no teste nem na story.
+- **Vermelho e verde:** `6c3d295` dá 347 testes e 60 falhas, exatamente as do AC1; `e08e45d` 347/347; `55a7b3e` e a cabeça 354/354. A cabeça com o detector antigo dá 63 falhas (as 60 mais PB11 e V-long). As 84 fontes da story estão no teste letra a letra, e as regex e mensagens do AC2, AC4, AC5 e AC7 também.
+- **Ataque em massa:** 3355 variantes (escapes `\x`, `\u`, `\U`, `\N`, `\_`, `\L`, `\P`, quebra com `\`, `? `, fluxo, tags, âncoras, CR, U+0085, U+2028, U+2029, BOM, NBSP, CRLF, recuos, documento novo, continuação e nome da ação), no fim do `ci.yml` e como passo do `staging.yml`: 6710 casos, 2822 lidos por algum analisador como `uses` sem SHA. A cabeça acusa todos, menos os 10 da família `!!binary` (limite declarado no (viii), D5; linha B-79 confirmada). O detector de `68bd7f8` deixava passar 2246; a story fecha 2236.
+- **Camada A:** F16, E10b, N09, PB1, PB11, V-lead, Q23b, V-blank e N11c reprovam como passo novo em cada um dos 5 workflows reais, na linha certa e com o conserto; N01 com `with:` passa nos 5.
+- **Falsos positivos:** os 5 workflows passam sem edição (34 linhas com `\`, 36 `uses:` seguidas de `with:`, conferido). De 61 linhas legítimas plausíveis, 16 reprovam, todas na regra declarada; a classe `": "` com aspa e barra em `run:` (`curl -d '{"text": "linha\n"}'`, `jq`, `printf`) não está citada no (viii) (DOC-RF30-02).
+- **Mutantes:** a lista fechada (M1 a M22, sem M7) morre inteira; M15 é equivalente (provado: o prefixo tem a palavra uma vez). Dos 20 próprios, 13 morrem; Q01, Q14 e Q15 vivem e viram TEST-RF30-01 e TEST-RF30-02; Q02, Q07, Q08 e Q16 vivem sem burla lida (INFO-RF30-01).
+- **Gate local (raiz do worktree):** `npm run lint` 0, `npm run typecheck` 0, `npm test` 1807/1807 (`src/lib/**` 94.68% de linhas, `src/app/api/**` 93.92%), "Piso de cobertura: OK.", `npm run check:migrations` PASS (45 arquivos).
+
+**Achados (todos low ou info, nenhum bloqueante):**
+
+- **TEST-RF30-01 (low):** mutantes vivos que aceitariam burla lida: `USES_NEXT` sem `^` aceita `          x # a: b` depois de `uses: <OK>` (os dois analisadores leem `<OK> x`); `YAML_PROPS` com só espaço aceita `- !x`, tabulação e a chave `"u\x73es"` (o `yaml` lê `uses = …@v4`). A cabeça acusa os dois. Fontes CT4 e PB12 propostas (B-88).
+- **TEST-RF30-02 (low):** nenhum teste da mensagem do escape com duas linhas acusadas; o mutante que devolve só a primeira vive. Teste com N09 proposto (B-88).
+- **DOC-RF30-01 (low):** o Dev Agent Record e o Change Log 0.3 citam hashes de antes do rebase, que não existem no repositório. Correspondência (mesmas mensagens, mesma ordem): `7efbf0e` → `6c3d295`, `2090520` → `e08e45d`, `33138f2` → `55a7b3e`, `10bd88c` → `b75b287`; base `e30e002` → `256e53e`; a cabeça `65d7a2a` da Validação do `@po` também não existe (a story validada é `68bd7f8`). Na base nova, `npm test` dá 1807 (+98 do arquivo, como antes).
+- **DOC-RF30-02 (low):** classe `": "` fora da lista de falsos positivos do (viii) (B-88).
+- **INFO-RF30-01 a 03:** mutantes vivos sem burla; `!!binary` como única burla da massa (B-79); CRLF reprova o arquivo inteiro no detector da `REL-FIX-025` (de antes, falha fechado) e o PyYAML do ambiente é 6.0.1.
+
+**Não executado:** CI do PR e do `main`; o que o GitHub Actions aceita; analisadores além do `yaml` 2.9.0 e do PyYAML 6.0.1; os scripts e saídas do `@sm`, do `@po` e do `@dev` (não existem mais: refeitos a partir das tabelas e ampliados pelo gerador); mutantes O1 a O14 do `@dev` um a um; CodeRabbit (CLI só no WSL do dono).
+
+**Fecho (propostas no gate, `closure_proposals`):** linha B-70 inteira (`b_70_implementada`), linha B-79 (`b_79`, confirmada), linha nova B-88 (`b_88`, achados TEST-RF30-01, TEST-RF30-02 e DOC-RF30-02) e o bloco `closure_rel_fix_030` para o fim do gate da `REL-FIX-025` (fecha TEST-RF25-04 a 06; restam `!!binary`, INFO-RF25-02 e a aceitação pelo Actions). [AUTO-DECISION] Status não alterado (Ready for Review) → o `@qa` só preenche esta seção (motivo: restrição do agente; o orquestrador põe Done depois do merge).
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |

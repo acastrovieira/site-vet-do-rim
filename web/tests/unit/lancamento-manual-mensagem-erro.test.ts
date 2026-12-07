@@ -269,7 +269,7 @@ test('LAB-FIX-013 (gate TEST-LF13-02): o formulário não troca a chave de idemp
   const errorBranch = handler.indexOf('if (!result.ok) {')
   const errorReturn = handler.indexOf('return\n', errorBranch)
   const success = handler.indexOf('resetForm()', errorReturn)
-  const catchStart = handler.indexOf('} catch (error) {')
+  const catchStart = handler.indexOf('} catch {')
   assert.ok(errorBranch > 0 && errorReturn > errorBranch, 'ramo de erro com return')
   assert.ok(success > errorReturn, 'caminho de sucesso depois do ramo de erro')
   assert.ok(catchStart > success, 'catch do envio encontrado')

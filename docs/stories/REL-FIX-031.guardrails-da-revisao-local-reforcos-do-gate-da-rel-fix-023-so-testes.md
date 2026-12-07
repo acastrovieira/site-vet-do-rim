@@ -1,6 +1,6 @@
 # REL-FIX-031 — Reforços do guardrail da revisão local, pendências low do gate da REL-FIX-023 (só testes)
 
-**Status:** Ready for Review (2026-12-07, iteração 2 implementada pelo `@dev`, aguardando o gate do `@qa`; antes: Ready, iteração 2 decidida pelo `@po` depois do gate CONCERNS do `@qa`; antes: Ready for Review com a implementação do `@dev`, GO 8/10 do `@po` e Draft do `@sm` no mesmo dia)
+**Status:** Ready for Review (2026-12-07, iteração 2 implementada e com gate CONCERNS não bloqueante do `@qa`; TEST-RF31-05 e 06 adiados pelo `@po` para a B-86; antes: GO 8/10 do `@po` e Draft do `@sm` no mesmo dia)
 **Tipo:** só teste (SDC) · **Data:** 2026-12-07
 **Origem:** item **B-67** de `docs/plano-conclusao-2026-12.md:126`; achados `TEST-RF23-01` a `TEST-RF23-05` do gate `docs/qa/gates/REL-FIX-023-leitura-local-do-pdf-texto-fixo-para-erro-desconhecido-e-guardrail-reforcado.yml` (`issues:` em `:286-353`; mutantes vivos do `@qa` em `:202-217`; `closure_rel_fix_027` em `:479-495`), reduzidos pela `REL-FIX-027` (B-65; gate `docs/qa/gates/REL-FIX-027-revisao-da-leitura-por-ia-texto-fixo-para-queda-de-conexao-e-guardrail-dos-componentes.yml`).
 **Executor:** @dev · **Gate:** @qa · **Estimativa:** **0,2 d** (D6 do `@po`; o plano dizia 0,15 d). Baixa prioridade.
@@ -699,6 +699,7 @@ Os 43 mutantes do verificador da iteração 1 foram refeitos: mesmos resultados 
 | 2026-12-07 | 0.3 | Implementada pelo `@dev` (Ready → Ready for Review): `bindingProblems`, `extractCatchProblems`, (k), (l) e (m) com o caminho da D8, `orderAndSizeProblems` e o teste de valor da D5; 29 mutantes do fonte mortos no teste sobre o fonte real, R11, R12 e R20 verdes na suíte inteira; amostras do `@dev` E11 a E15 e E6 contra mutantes vivos do verificador; gate de saída verde, `npm test` 1659/1659 | `@dev` |
 | 2026-12-07 | 0.4 | Decisão do `@po` sobre o gate CONCERNS: iteração 2 com AC14 a AC19 (TEST-RF31-01 a 04 e DOC-RF31-01; S02, S23, S24 e R13 conferidos em cópia; protótipo das checagens novas); B-86 não usada; colunas da B-67 conferidas; Status Ready | `@po` |
 | 2026-12-07 | 0.5 | Iteração 2 implementada pelo `@dev` (Ready → Ready for Review): AC14 a AC17 (`extractStateProblems`, `onClick` e `role` no `(k)` e no `(l)`, mensagem do `(l)`, `sameAsStory` restrita ao nó, `await` em `withPdfCall`, amostras E9, E16, E17, E18 e OK3 mais E4, E5 e E21 do `@dev`); `npm test` 1661/1661; S01 registrado como não cumprido no AC18 (âncora de teste antigo) | `@dev` |
+| 2026-12-07 | 0.6 | Decisão do `@po` sobre a reabertura do gate: TEST-RF31-05 e 06 adiados para a B-86 (texto final da linha); nota do `@qa` ao AC18 sobre o S01 aceita; `b_67_implementada` e `residual` do `closure_rel_fix_031` ajustados para apontar para a B-86; Status Ready for Review | `@po` |
 
 ## QA Results
 
@@ -911,3 +912,38 @@ Valem as colunas **do plano atual**, como nas linhas implementadas B-69 e B-72, 
 - **Dependência:** `B-60; B-65`. É igual no plano e na proposta.
 - **Estimativa:** `0,2 d (mais 0,1 d da iteração 2)`. O 0,15 d do plano e o 0,2 d da proposta ficam superados.
 - **Critério de pronto:** vale o texto do plano (sexta coluna da linha B-67 em `docs/plano-conclusao-2026-12.md:126`), sem o "contagens só crescem" que a proposta da story acrescentou.
+
+## Decisão do `@po` sobre o gate (iteração 2, reabertura)
+
+**Decisão (2026-12-07, Pax): adiar TEST-RF31-05 (medium) e TEST-RF31-06 (low) para a linha nova B-86. A story vai a PR; o Status é Ready for Review.** Esta decisão substitui o "B-86 não é usada" da seção da iteração 2.
+
+**Motivo.** As duas iterações fecharam o que o gate da `REL-FIX-023` pedia (TEST-RF23-01 a 05) e os seis achados da iteração 1. O que sobra são regressões futuras hipotéticas, que exigem alguém escrever código errado de propósito: N06 e N12 apagam o aviso no `finally`; N02 e N02b escondem o alerta. O código de hoje está certo. Os outros vivos são bordas das checagens novas ou mutantes do verificador. Uma iteração 3 seguiria a mesma curva: cada regra de forma nova abre bordas novas. O item é de baixa prioridade, só de teste, e já cumpre o que se propôs. Por isso o resto vai para linha própria, com a sua validação. INFO-RF31-03 não pede ação: a N05 está no risco 1 e a N04 é do ramo da foto, fora pela D2.
+
+**S01 e o AC18 (DOC-RF31-02): aceito o texto do `@qa`, sem mudança.** Ele vale como nota ao AC18; o AC18 e o teste antigo não são editados:
+
+> **Nota ao AC18 (S01), registrada depois do gate da iteração 2.** O S01 troca a ordem entre `setPhase(cancelled ? 'idle' : 'error')` e `setError(message)` no ramo do PDF. É refatoração equivalente e todos os verificadores a aceitam sobre o fonte real: o `REL-FIX-023 AC6` e o `REL-FIX-031 AC14`, cuja OK1 é essa forma. A suíte inteira fica 1660/1661 só porque o autoteste antigo `REL-FIX-023 AC6: reescritas do ramo do PDF em extract() caem (M11, M12, M25 e variantes)`, anterior a `f93fd62`, usa o trecho fixo `PDF_BRANCH` com a ordem de hoje e cai por "trecho não encontrado para a alteração". É o mesmo limite pré-existente dos autotestes por âncora M23 e M30 (INFO-RF31-01). Pela regra da iteração 2, esse teste não é editado. No S01, o AC18 vale como "aceito por todos os verificadores sobre o fonte real", não como "suíte inteira verde". Quem fizer essa refatoração ajusta o `PDF_BRANCH` na mesma mudança.
+
+**Linha B-86 do plano (texto final).** É a `closure_proposals.b_nn` do gate, só com o número. São 6 colunas e 7 barras, sem barra dentro de célula:
+
+```
+| B-86 | Revisão local do laudo (`web/src/components/lab/LocalExtractionReview.tsx`), o que sobra do gate da `REL-FIX-031` (B-67, iteração 2), só teste: (1) TEST-RF31-05 (medium): nada impede que o aviso de erro seja apagado depois do `catch` ou escondido; com `setError(null)` no `finally` de `extract()` (mutante N06) toda falha volta à tela sem aviso, e com `hidden={phase === 'error'}` no elemento do alerta (N02b) o aviso some em erro, com suíte inteira, `lint` e `typecheck` verdes; no guardrail `web/tests/unit/guardrails/leitura-local-erros.test.ts`, o `(p)` passa a exigir que nenhum `setError(null)` venha depois do `try` e o `(l)` que nenhum elemento entre o parágrafo do erro e a condição tenha `hidden`, `aria-hidden` ou atributo com `phase`; (2) TEST-RF31-06 (low): `if (cancelled) return` antes do `setError(message)` (N10), botão com `disabled` literal (N01) e alerta com `aria-hidden` (N08) passam; amostras para os mutantes vivos do verificador W02, W03, W08 e W10; esconder por classe CSS (N03, N11) fica como limite declarado. Baixa prioridade | `@dev` `@qa` | B-67 | 0,1 d | Teste que falha com `setError(null)` no `finally` de `extract()` e com `hidden` no alerta e passa no fonte de hoje; cada mutante vivo listado no gate da `REL-FIX-031` (iteração 2) cai no teste sobre o fonte real ou fica declarado; nenhum teste existente afrouxado; `lint`, `typecheck` e `test` verdes |
+```
+
+**`closure_proposals.b_67_implementada`: vale com um ajuste.** As colunas estão certas e são as que decidi na iteração 2: `` `@dev` `@qa` ``, `B-60; B-65`, `0,2 d (mais 0,1 d da iteração 2)` e o critério do plano. O único ajuste é que "propostos para linha nova)" vira "adiados pelo `@po` para a B-86)". Texto final:
+
+```
+| B-67 | **Implementada em 2026-12-07, aguardando CI do PR e merge** (story `REL-FIX-031`, GO 8/10 do `@po`, com iteração 2 decidida pelo `@po` depois do gate; gate do `@qa` CONCERNS nas duas iterações, não bloqueante: na iteração 2 os seis achados da iteração 1 fecharam e sobraram TEST-RF31-05, medium, e TEST-RF31-06, low, adiados pelo `@po` para a B-86). Guardrails da revisão local (`web/tests/unit/guardrails/leitura-local-erros.test.ts`) e o teste de valor `web/tests/unit/local-review-save-message.test.ts`, só teste, `web/src` sem diff: fechadas as pendências low TEST-RF23-01 a 05 do gate da `REL-FIX-023`, que a `REL-FIX-027` (B-65) já havia reduzido. Reforços por AST: (1) `localSaveFailureMessage`, `LocalSaveResponseError` e `localSaveResponseMessage` com uma só ligação no componente (inclusive parâmetro), importada sem alias de `local-review`; (2) nenhuma `.catch(` em `extract()`; (3) botão de extração sem `phase` nem `error` nos atributos e com `onClick` chamando `extract()`, alerta `{error && (…)}` com `role="alert"`, cada um sob uma só condição, e as duas tags de `laudos/page.tsx` fora de condição; (4) `throw` de `PDF_SCANNED_TOO_MANY_PAGES` depois de `return digitalDraft` e antes de `openLocalOcrSession(`, e `MAX_PDF_BYTES` calculado igual a 10 MB; (5) `error` visível sem letra volta igual (`'409'`, `'!!!'`, `'+++'`, travessão); (6) na iteração 2, `extract()` limpa o aviso anterior com `setError(null)` antes do `try` e o ramo do PDF sempre mostra a mensagem. Medido pelo `@qa` em cópia: 29 mutantes da story mortos no teste sobre o fonte real ou de valor (Q12, Q13, Q19, Q19b, Q20 a Q23, Q28, R01 a R08, R10, R14 a R19, R21 a R25) e mais 5 da iteração 2 (S02, S02b, S16, S07, S08); R11, R12, R20 e as refatorações S23, S24 e OK4 verdes na suíte inteira; Q24, R09 e R13 ficam com o guardrail da 027; R12 residual declarado; S01 (troca de ordem equivalente) aceito por todos os verificadores, com o autoteste antigo da `REL-FIX-023` caindo só por âncora (limite pré-existente, DOC-RF31-02); testes 1654 → `npm test` 1661/1661, piso de cobertura OK (`src/lib/**` 94.62%, `src/app/api/**` 93.92% em linhas). Fechamento anotado no gate da `REL-FIX-023` | `@dev` `@qa` | B-60; B-65 | 0,2 d (mais 0,1 d da iteração 2) | Cada mutação viva listada no gate da `REL-FIX-023` e ainda não morta pelo guardrail da `REL-FIX-027` cai no teste sobre o fonte real; nenhum teste existente afrouxado; `lint`, `typecheck` e `test` verdes |
+```
+
+**`closure_proposals.closure_rel_fix_031`: vale com um ajuste no `residual`.** Ele passa a apontar para a B-86; `data`, `aplicado_por`, `itens`, `how` e `status` ficam como o `@qa` escreveu. Texto final do `residual`, com a indentação do bloco `texto`:
+
+```
+  residual: >-
+    R12 (regra de cancelamento da foto, LAB-ING-002): residual declarado, sem linha no plano.
+    S01 (troca de ordem equivalente no ramo do PDF): o autoteste REL-FIX-023 AC6 "reescritas do ramo do PDF…"
+    o reprova só pela âncora PDF_BRANCH. É limite pré-existente, declarado em DOC-RF31-02 do gate da
+    REL-FIX-031.
+    Aviso apagado no finally ou escondido no alerta (TEST-RF31-05, medium) e as bordas das checagens novas
+    (TEST-RF31-06, low): na B-86 do plano (decisão do @po).
+    Não fecha COND-RF23-02 (prova em navegador, com o dono, junto da A-09) nem INFO-RF23-02 e INFO-RF23-03.
+```

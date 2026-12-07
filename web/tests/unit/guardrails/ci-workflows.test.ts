@@ -603,7 +603,9 @@ for (const [id, build] of RASTRO_CONTROLS) {
 // (i) é leitura de TEXTO dos workflows, não prova de execução; nos dormentes (staging.yml,
 //     deploy-edge-function.yml, schema-drift.yml) só diz que o arquivo está escrito certo, não que
 //     o workflow roda nem que roda certo;
-// (ii) o regex não lê âncoras e aliases do YAML (`&x`, `*x`, `<<:`), escalares em bloco (`|`, `>-`)
+// (ii) depois da REL-FIX-026, o teste AC22 (REL-FIX-026) (`yamlRefProblems`) reprova âncora, alias e chave
+//     de merge do YAML (`&x`, `*x`, `<<:`) em qualquer lugar dos workflows; o que ele ainda não lê é o que o
+//     item (ix) diz. Os demais regexes não leem escalares em bloco (`|`, `>-`)
 //     nem documentos múltiplos. Nas exigências (G2 persist-credentials, G3 node-version, G4 matriz)
 //     uma forma não reconhecida FALHA alto (falso positivo, com mensagem); nas proibições (G1
 //     continue-on-error, G5 shell por passo) a busca não é ancorada e pega também a forma em fluxo
@@ -637,8 +639,8 @@ for (const [id, build] of RASTRO_CONTROLS) {
 //     âncora e alias (`- *nome`). Com escape, a chave precisa escapar também do AC22: depois da REL-FIX-025,
 //     a chave `uses` legível em qualquer grafia (fluxo, `uses :`, chave entre aspas, outra caixa) reprova no
 //     AC22, inclusive escondida em linha que parece comentário ou atrás de CR, e só a chave escrita com
-//     escape em aspas duplas escapa (limite (viii)); com alias do passo inteiro, nada mais é preciso. A
-//     defesa é a revisão do PR e o AC7 da REL-FIX-007;
+//     escape em aspas duplas escapa (limite (viii)); o alias do passo inteiro (`- *nome`) agora reprova
+//     no AC22 da REL-FIX-026 (item (ix)). A defesa é a revisão do PR e o AC7 da REL-FIX-007;
 // (viii) o AC22 da REL-FIX-025 (`usesProblems`) lê TODA linha com a palavra `uses` (sem diferenciar caixa,
 //     como palavra inteira), INCLUSIVE comentário de linha inteira e corpo de `run:` (nenhuma linha é
 //     pulada: uma linha que parece comentário pode continuar um texto entre aspas, e CR, U+2028 e U+0085
@@ -656,6 +658,28 @@ for (const [id, build] of RASTRO_CONTROLS) {
 //     plano); tag (`!!binary`); passo inteiro repetido por alias (B-52). A defesa de fundo é o
 //     `permissions` sem escrita e a revisão do PR. Se o GitHub Actions aceita cada grafia recusada NÃO foi
 //     verificado (a regra reprova todas, então não depende da resposta).
+// (ix) o AC22 da REL-FIX-026 (`yamlRefProblems`) reprova `&nome` (âncora), `*nome` (alias) e `<<:` (chave
+//     de merge, mesmo sem alias) onde um nó de YAML começa, em TODA linha, INCLUSIVE comentário de linha
+//     inteira e corpo de `run:`, de `path:` e de fluxo (nenhuma linha é pulada e não há recorte de `run:`:
+//     um cabeçalho `run: |` dentro de texto entre aspas esconderia as linhas seguintes, FH2). Nó começa:
+//     no começo da linha, depois do recuo (CR, U+0085, U+2028 e U+2029 no meio da linha contam como começo
+//     de linha); depois de `- `, `? ` ou `: ` (espaço ou tabulação); depois de `[`, `{` ou `,`; depois de
+//     `:` colado em aspas, `]` ou `}`; depois de tag `!!nome` ou `!<…>` e espaço. Nome é qualquer caractere
+//     que não seja espaço, tabulação, CR, LF nem `,[]{}` (espaços Unicode como NBSP contam como caractere de
+//     nome). `&&`, `>&2`, `${x##*/}`, `**negrito**`, globs no meio da linha e cron entre aspas não ficam em
+//     posição de nó e não contam. Exceção única: o rótulo `*)` de `case` do shell que abre a linha
+//     (`ci.yml`, passo do E2E autenticado local); é segura porque toda linha com `&)` em qualquer lugar
+//     reprova, então nenhuma âncora de nome `)` existe num arquivo aprovado e esse `*)`, se lido como
+//     alias, seria alias sem âncora. Falso positivo aceito (falha alto; FP2 a FP7 fixados no autoteste):
+//     texto em `run:`, `name:`, `with:` ou comentário que caia numa posição de nó (`echo "status: *ok*"`,
+//     `# passo: &x`, linha que abre com `&& cmd` ou com `*.log`); o conserto é reescrever a linha. NÃO é
+//     lido: âncora depois de tag local ou não específica (`!nome &a`, `! &a`, `!e!t &a`), inerte sem alias,
+//     e todo alias reprova sozinho (o nome `)` é pego pela cláusula `&)`; o pacote `yaml` 2.9.0 lê até
+//     `if: !cancelled() && x` sem `${{ }}` como tag e âncora de nome `&`, também inerte); qualquer YAML fora
+//     de `.github/workflows/*.yml` e `.yaml` (`.github/actions/`, subpasta de workflows, `dependabot.yml`,
+//     ruleset). Se o GitHub Actions aceita `<<` NÃO foi verificado (a documentação lida só trata de âncora
+//     e alias; a regra reprova as duas leituras). A defesa de fundo é o `permissions` sem escrita e a
+//     revisão do PR.
 
 // Jobs de um workflow (chave com 2 espaços), sem comentários de linha inteira, com o id do job.
 function workflowJobs(source: string) {
@@ -1070,13 +1094,44 @@ for (const id of ['P1', 'P2', 'P3', 'A1', 'F23', 'R1']) {
 // onde um nó de YAML começa, em TODA linha (D1 a D6 do @po). Limites declarados no item (ix) acima.
 type YamlRefProblem = { file: string, line: number, text: string }
 
+// Onde um nó de YAML começa (AC2): (1) começo da linha, depois do recuo, inclusive depois de CR, U+0085,
+// U+2028 ou U+2029 no meio dela (o split por \n não os separa); (2) depois de `- `, `? ` ou `: ` (espaço ou
+// tabulação; `---` também); (3) depois de `[`, `{` ou `,`; (4) depois de `:` colado em aspas, `]` ou `}`
+// (D1); (5) depois de tag `!!nome` ou `!<…>` e espaço. Tag local (`!nome`) não conta (D6, X1).
+// Os caracteres invisíveis vão como escape dentro do String.raw: quem os lê é o RegExp.
+const YAML_WS = String.raw`[ \t]`
+const YAML_NODE_START = String.raw`(?:^|[\r\u0085\u2028\u2029])${YAML_WS}*`
+const YAML_AFTER_BLOCK = String.raw`(?:(?<=(?:^|[\s-])[-?])|(?<=:))${YAML_WS}+`
+const YAML_AFTER_FLOW = String.raw`[\[{,]${YAML_WS}*`
+const YAML_AFTER_KEY = String.raw`(?<=["'\]}]):${YAML_WS}*`
+const YAML_AFTER_TAG = String.raw`(?<=^|${YAML_WS})!(?:![^\s,\[\]{}]*|<[^>\s]*>)${YAML_WS}+`
+const YAML_NODE = `(?:${YAML_NODE_START}|${YAML_AFTER_BLOCK}|${YAML_AFTER_FLOW}|${YAML_AFTER_KEY}|${YAML_AFTER_TAG})`
+// Nome de âncora ou alias: qualquer caractere que não seja espaço, tabulação, CR, LF nem `,[]{}`. NÃO o `\s`
+// do JS: NBSP, U+3000 e U+FEFF são caractere de nome para o YAML (D1, A39 a A42, X20).
+const YAML_NAME = String.raw`[^ \t\r\n,\[\]{}]`
+const YAML_REF = new RegExp(`${YAML_NODE}[&*]${YAML_NAME}`)
+const YAML_MERGE = new RegExp(`${YAML_NODE}<<${YAML_WS}*:`)
+// D2 (a): o rótulo `*)` de `case` do shell que abre a linha (seguido de espaço ou fim) sai antes do teste.
+// É seguro porque toda linha com `&)` reprova (D2): sem âncora de nome `)`, esse `*)` seria alias sem âncora.
+const exemptCaseLabel = (line: string) => line.replace(/^( *)\*\)(?: |$)/, '$1')
+
+// Regra única (D1 a D6 do @po): NENHUMA linha é pulada (nem comentário de linha inteira, nem corpo de `run:`,
+// nem `path:`, nem fluxo); a linha é problema se tiver `&nome`, `*nome` ou `<<:` onde um nó começa, ou `&)`
+// em qualquer lugar. Sem recorte de `run:` (FH2), sem tratamento de `${{ }}`, sem outra exceção.
 function yamlRefProblems(file: string, source: string): YamlRefProblem[] {
-  void file
-  void source
-  return []
+  return source.split('\n').flatMap((text, index) => {
+    const line = exemptCaseLabel(text)
+    if (!YAML_REF.test(line) && !YAML_MERGE.test(line) && !text.includes('&)')) return []
+    return [{ file, line: index + 1, text: text.trim().slice(0, 120) }]
+  })
 }
 
-const YAML_REF_FIX = ''
+const YAML_REF_FIX = 'âncora, alias ou chave de merge de YAML não permitidos (AC22, REL-FIX-026). Os guardrails deste arquivo leem o texto '
+  + 'do workflow e não resolvem alias: um passo, um job ou um valor repetido por "*nome" ou por "<<: *nome" some da leitura deles. '
+  + 'Conserto: escreva o trecho por extenso, sem "&nome" (âncora), sem "*nome" (alias) e sem "<<:" (chave de merge). '
+  + 'Se a linha é só texto (comentário, name:, with:, run:), reescreva para que "&" ou "*" não venha logo depois de ": ", de "- ", '
+  + 'de "[", de "{", de "," nem no começo da linha, e sem "&)" em lugar nenhum. Este repositório não usa âncora nem alias nos '
+  + 'workflows, mesmo sendo recurso do GitHub: para usar, abra uma story que crie a exceção.'
 
 // A asserção única do AC3 (e do AC6): uma linha por problema e depois o conserto; nada do workflow além disso.
 function assertYamlRefs(sources: Array<[file: string, source: string]>) {

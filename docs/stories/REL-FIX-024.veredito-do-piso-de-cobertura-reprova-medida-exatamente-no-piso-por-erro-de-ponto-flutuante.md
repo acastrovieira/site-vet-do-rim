@@ -1,6 +1,6 @@
 # REL-FIX-024 — O veredito do piso de cobertura não pode reprovar uma medida que está exatamente no piso por erro de ponto flutuante
 
-**Status:** Ready
+**Status:** Ready for Review
 **Tipo:** correção de correção do gate (SDC) · **Data:** 2026-12-07 · **Validação:** GO 8/10 (`@po`, 2026-12-07; ver "Validação do @po" e "Decisões do @po")
 **Origem:** item **B-61** de `docs/plano-conclusao-2026-12.md:121` ("Veredito do piso de cobertura reprova medida exatamente no piso para alguns pisos ... `percent` em `:181-183` e as comparações `value < floor` em `:256` e `:289` ... Corrigir a comparação em inteiros (`hit * 100 < floor * found`, com piso convertido para fração exata se não for inteiro, ou BigInt), sem mudar a tabela nem a mensagem; recusar contagens fora do inteiro seguro (INFO-RF20-02). Junto, só com testes, as pendências low do gate da `REL-FIX-020`: TEST-RF20-01 ... e TEST-RF20-02 ..."). Achados `INFO-RF20-05`, `INFO-RF20-02`, `TEST-RF20-01` e `TEST-RF20-02` do gate `docs/qa/gates/REL-FIX-020-mensagem-do-piso-de-cobertura-nao-mostra-o-piso-quando-a-medida-esta-abaixo.yml` (`INFO-RF20-05` em `:293-305`; `INFO-RF20-02` em `:248-258`; `TEST-RF20-01` em `:211`; `TEST-RF20-02` em `:226`) e "Riscos julgados pelo @po" da `REL-FIX-020` (`docs/stories/REL-FIX-020...md:252-254`).
 **Executor:** @dev · **Gate:** @qa · **Estimativa:** **0,25 dia** (a do plano; decisão D7 do `@po`, depois dos cortes). Baixa prioridade. (O `@sm` sugeria 0,4 a 0,5 dia com o escopo do rascunho.)
@@ -185,11 +185,11 @@ Equivalentes aceitos de antemão: `100n` por `BigInt(100)`; `String(floor)` por 
 ## Tarefas
 
 - [x] 1. `@po` valida a story e decide D1 a D7 (2026-12-07; GO 8/10).
-- [ ] 2. `@dev`: **TDD, teste vermelho primeiro.** Escrever os testes novos (AC1 a AC11) e a edição do AC12 em `web/tests/unit/coverage-floor.test.ts`; rodar e registrar o vermelho esperado: falham AC1, AC2, AC4, AC5 (três casos), AC7 (b a e), AC8 (b a d), AC9 (dois casos) e o teste editado do AC12; passam AC3, AC6, AC10 e AC11. A edição do AC12 vai num commit à parte, com mensagem que diz que o trecho prendia o defeito.
-- [ ] 3. `@dev`: em `web/scripts/lib/coverage-floor.mjs`, uma função **não exportada** que recebe `hit`, `found`, o piso, a medida `double` e o rótulo (`<onde>: <métrica>`) e devolve se reprova, aplicando nesta ordem: inteiro seguro (D3), leitura do piso por `String(floor)` (D2), comparação em `BigInt` (D1), recusa da D4. Usar nas duas comparações (`:256`, depois do teste de `null`; `:289`, depois do `continue` de `null`). Não mexer em `percent`, `formatPercent`, `formatBelowFloor`, `measured`, tabela, `parseLcov` nem `validateCoverageFloorConfig`. Rodar os testes até o verde.
-- [ ] 4. `@dev`: rodar as mutações M1 a M18 (temporárias, revertidas, `git status --porcelain` limpo depois de cada uma) e registrar quais caíram e em qual teste.
-- [ ] 5. `@dev`: da raiz, `npm run lint`, `npm run typecheck`, `npm test`; comparar o `coverage-summary.md` com o da base (AC13); conferir `git diff --name-only` (AC14).
-- [ ] 6. `@dev`: Dev Agent Record, File List e Change Log da story.
+- [x] 2. `@dev`: **TDD, teste vermelho primeiro.** Escrever os testes novos (AC1 a AC11) e a edição do AC12 em `web/tests/unit/coverage-floor.test.ts`; rodar e registrar o vermelho esperado: falham AC1, AC2, AC4, AC5 (três casos), AC7 (b a e), AC8 (b a d), AC9 (dois casos) e o teste editado do AC12; passam AC3, AC6, AC10 e AC11. A edição do AC12 vai num commit à parte, com mensagem que diz que o trecho prendia o defeito.
+- [x] 3. `@dev`: em `web/scripts/lib/coverage-floor.mjs`, uma função **não exportada** que recebe `hit`, `found`, o piso, a medida `double` e o rótulo (`<onde>: <métrica>`) e devolve se reprova, aplicando nesta ordem: inteiro seguro (D3), leitura do piso por `String(floor)` (D2), comparação em `BigInt` (D1), recusa da D4. Usar nas duas comparações (`:256`, depois do teste de `null`; `:289`, depois do `continue` de `null`). Não mexer em `percent`, `formatPercent`, `formatBelowFloor`, `measured`, tabela, `parseLcov` nem `validateCoverageFloorConfig`. Rodar os testes até o verde.
+- [x] 4. `@dev`: rodar as mutações M1 a M18 (temporárias, revertidas, `git status --porcelain` limpo depois de cada uma) e registrar quais caíram e em qual teste.
+- [x] 5. `@dev`: da raiz, `npm run lint`, `npm run typecheck`, `npm test`; comparar o `coverage-summary.md` com o da base (AC13); conferir `git diff --name-only` (AC14).
+- [x] 6. `@dev`: Dev Agent Record, File List e Change Log da story.
 - [ ] 7. `@qa`: gate; refazer o vermelho; mutações próprias; CLI real nos casos do AC9. A varredura de 1.240.000 pares (pisos inteiros, `found` até 200.000) é opcional do `@qa`, não critério.
 - [ ] 8. Orquestrador/`@devops`: depois do merge, linha B-61 do plano e fechamento dos achados no gate (AC15).
 
@@ -344,8 +344,8 @@ Critério do dono para o tamanho: item de baixa prioridade, 0,25 dia. Fica tudo 
 | Arquivo | Mudança prevista |
 |---|---|
 | `docs/stories/REL-FIX-024.veredito-do-piso-de-cobertura-reprova-medida-exatamente-no-piso-por-erro-de-ponto-flutuante.md` | esta story (`@sm`, `@po`; `@dev`: tarefas, File List, Dev Agent Record, Change Log, status) |
-| `web/scripts/lib/coverage-floor.mjs` | `@dev`: função não exportada do veredito exato (D1 a D4), usada em `:256` e `:289`. Protótipo do `@po`: +25 −2 |
-| `web/tests/unit/coverage-floor.test.ts` | `@dev`: testes novos (AC1 a AC11) e a troca de 4 linhas em `:669-673` (AC12) |
+| `web/scripts/lib/coverage-floor.mjs` | `@dev` (feito): funções não exportadas `floorAsFraction` e `isBelowFloor` (D1 a D4), usadas no veredito do escopo e do arquivo; +28 −2 |
+| `web/tests/unit/coverage-floor.test.ts` | `@dev` (feito): 12 testes novos (AC1 a AC11 e um reforço por mutação) e a troca de 4 linhas em `:669-673` (AC12); +332 −4 |
 | `docs/qa/gates/REL-FIX-024-*.yml` | gate (`@qa`) |
 | `docs/plano-conclusao-2026-12.md` | linha B-61 (orquestrador/`@devops`, depois do merge; não é do `@dev`) |
 
@@ -353,7 +353,61 @@ Não tocados: `web/scripts/check-coverage-floor.mjs`, `web/tests/coverage-floor.
 
 ## Dev Agent Record
 
-(a preencher pelo `@dev`)
+**Agente:** Dex (`@dev`), 2026-12-07, modo YOLO, worktree `local/b61` (base `1c67568`), Node 22.23.5. Evidências e scripts fora do repositório em `/tmp/claude-0/s/414586641564/scratchpad/dev-b61/` (`probe.mjs`, `before.out`, `after.out`, `red1.out`, `red2.out`, `green.out`, `mutate.py`, `mutations.out`, `npmtest.out`, `lint-typecheck.out`, `base-coverage-floor.mjs` = o módulo de `1c67568`).
+
+### Commits
+
+| Hash | Mensagem |
+|---|---|
+| `969f497` | `test(ci): veredito do piso de cobertura exato no limite [B-61]` (AC1 a AC11, vermelho) |
+| `3ba3073` | `test(ci): REL-FIX-020 AC13 prendia o defeito do piso; 29/50 contra 58 passa [B-61]` (AC12, em commit à parte, como manda a tarefa 2) |
+| `54d302a` | `test(ci): AC7(e) com escopo sem piso numérico, como na story [B-61]` (correção do meu próprio teste; ver Desvios) |
+| `83817cf` | `fix(ci): veredito do piso de cobertura com comparação exata [B-61]` (verde) |
+| `b08f5b0` | `test(ci): reforço por mutação no piso por arquivo (recusa D4 e funções) [B-61]` |
+| (este) | `docs(story): REL-FIX-024 implementada, aguardando gate do @qa [B-61]` |
+
+### O que mudou
+
+- `web/scripts/lib/coverage-floor.mjs` (+28 −2): `floorAsFraction(floor)` lê `String(floor)` com `/^(\d+)(?:\.(\d+))?(?:e([+-]?\d+))?$/` e devolve `[num, den]` em `BigInt` (D2, aceita `57.5` e `7e-8`); `isBelowFloor(hit, found, floor, value, label)`, nesta ordem: `Number.isSafeInteger` de `hit` e `found` (D3), fração do piso (D2), `BigInt(hit) * 100n * den < num * BigInt(found)` (D1), e recusa quando o exato reprova e `!(value < floor)` (D4). O erro é `piso de cobertura: contagem do lcov grande demais para comparar com exatidão (<onde>: <métrica>)`, sem número do lcov. Usada no veredito do escopo (depois do `floor === null` e do `value === null`) e do arquivo (depois do `continue` de `null`), com as contagens da própria métrica (`linhasEscopoInteiro` = `sum.LH` / `sum.LF + notLoadedLines`). Intocados: `percent`, `formatPercent`, `formatBelowFloor`, `measured`, tabela, `parseLcov`, `validateCoverageFloorConfig`, `check-coverage-floor.mjs`, `tests/coverage-floor.json`.
+- `web/tests/unit/coverage-floor.test.ts` (+332 −4): auxiliares novos `rawRecord`, `evaluateLcovText`, `evaluateCounts` (auxiliares existentes sem edição); 11 testes `REL-FIX-024 AC1` a `AC11`, 1 de reforço; troca das 4 linhas do AC12 com o texto exato da story (`git diff 1c67568` mostra só essas 4 linhas removidas).
+
+### Vermelho e verde
+
+- **Vermelho 1** (`969f497`, só os testes novos): 41 testes, **34 passam, 7 falham**: AC1, AC2, AC4, AC5, AC7, AC8, AC9; passam AC3, AC6, AC10, AC11 e os 30 antigos. Primeira falha de cada um pelo motivo certo (ex.: AC1 `29/50 contra 58: ... 57.99999999999999% abaixo do piso 58%`; AC5 `23/40 contra 57.5: ... 57.49999999999999%`; AC7 `Missing expected exception`; AC8 `Missing expected exception: 8376695306909121/9007199254740991`; AC9 status 1 em vez de 0).
+- **Vermelho 2** (`3ba3073`, com o AC12): 41 testes, **33 passam, 8 falham** (os 7 acima e `REL-FIX-020 AC13: limite de 12 casas...`).
+- **Caso a caso no módulo da base** (`probe.mjs` sobre `1c67568`, `before.out`): os literais "antes" da story conferem para AC1, AC2 (5 casos), AC5, AC7 (a a e) e AC4 (**16** de 2480 pares no piso reprovados; 0 de 2080 um abaixo aprovados), **exceto AC8(b)** (ver Desvios). Depois (`after.out`): todos os casos com o resultado dos ACs; AC4 0 e 0.
+- **Verde** (`83817cf`): 41/41; com o reforço (`b08f5b0`), **42/42** em `coverage-floor.test.ts` (~1 s).
+
+### Mutações (`mutate.py`, `mutations.out`; cada uma aplicada ao módulo, `coverage-floor.test.ts` rodado, módulo restaurado por `git checkout`, `git status --porcelain` limpo depois de cada uma)
+
+- **Da story (M1 a M18, 27 variantes):** 26 mortas. M1 (13 testes), M2 (30), M3 (21), M4a (8), M4b (3), M5 (16), M6 (4), M7a (3), M7b (AC5), M8 (AC5), M9a/M9b (AC5), M10 (AC5), M11 (AC8 e reforço), M12a/M12b/M13 (AC7), M14 (AC8 e reforço), M15 (3), M16a (4), M16b (2), M17a (8), M17b (3), M17c (AC10), **M17d** (arquivo `funcoes` com `BRF`: viva na primeira rodada porque no AC10(c) `FNF = BRF`; morta pelo reforço), M18 (24).
+  - **M16c viva, equivalente:** tirar o `continue` de `value === null` no arquivo leva `found = 0` para `isBelowFloor`, onde `hit * 100 * den < num * 0` é `0 < 0`, falso: nenhuma violação nem recusa, igual ao `continue`.
+- **Próprias (15):** D1 parte decimal ignorada, D2 sinal da escala trocado, D4 expoente em módulo, D5 parte inteira ignorada, D6 recusa D4 com `<=`, D7 recusa D4 sem `below`, D8 recusa D4 invertida, D9 escopo sem `notLoadedLines`, D10 `LH`/`LF` trocados no arquivo, D11 e D12 rótulo sem métrica, D13 texto da recusa, **D14** recusa D4 só no escopo (viva na primeira rodada; morta pelo reforço), D15 `hit`/`found` trocados: 14 mortas.
+  - **D3 viva, equivalente:** `scale >= 0` por `scale > 0`; com `scale = 0` o outro ramo dá `[digits, 10n ** 0n]` = `[digits, 1n]`, o mesmo resultado.
+- Reforço: commit `b08f5b0` (teste `REL-FIX-024 reforço: piso por arquivo recusa pela D4 e mede funções com as contagens de funções`).
+
+### Gate local (da raiz do worktree)
+
+- `npm run lint`: verde. `npm run typecheck`: verde.
+- `npm test`: **1299 testes, 1299 passam** (base do `@sm`: 1287; +12 novos), 0 falha, 0 `skip`/`todo`; **"Piso de cobertura: OK."**; `src/lib/**` 94.11% / 93.36% / 94.13% (pisos 93/92/92), 83/89 carregados; `src/app/api/**` 92.10% / 86.83% / 95.12% (pisos 91/84/94), 21/21.
+- AC13: `sha256` de `web/coverage/coverage-summary.md` = `5306bdf719aa498177c862e8cd32b84d576670023fe0a44c524bfa684fa5b08f`, **igual** ao da base medida pelo `@sm`.
+- `npm run check:migrations`: PASS (45 arquivos ativos).
+- AC14: `git diff --name-only 1c67568...` = esta story, `web/scripts/lib/coverage-floor.mjs`, `web/tests/unit/coverage-floor.test.ts`. Nada mais.
+
+### Desvios
+
+1. **AC8(b), "antes":** a story diz que `LF 1000000000000000`, `LH 930000000000000` contra 93 reprovava antes com `92.999999999999%`. Não reprova: `(930000000000000 / 1000000000000000) * 100` é `93` e o módulo da base dá `ok true` (medido em `before.out`; o próprio `po-b61/today.out:24` mostra `{"ok":true,"v":[]}`). O teste do AC8(b) fica como a story pede (passa antes e depois); só o "antes" escrito na story está errado. O vermelho do teste do AC8 vem do (c).
+2. **AC7(e):** no primeiro commit o meu teste montava o escopo com `linhasEscopoInteiro: 0` (padrão do auxiliar), e a recusa sairia do escopo, não do arquivo; a story pede as três métricas do escopo `null`. Corrigido em `54d302a`, antes do código; o caso segue vermelho na base (reprova com `0.00%`).
+3. **Um teste além dos ACs** (reforço por mutação, `b08f5b0`), pedido pela regra de mutações: a recusa da D4 e as funções no piso por arquivo não tinham caso que as separasse.
+4. Commits de teste: além do commit único pedido pelo orquestrador, a edição do AC12 foi num commit à parte, como manda a tarefa 2 da story.
+
+### Não conferido
+
+- `sha256` do resumo na base: não refeito por mim; comparado com o valor medido pelo `@sm` em `1c67568`.
+- CI real do PR; CodeRabbit (só no WSL do dono).
+- Saída do CLI no caso de recusa (exceção não tratada, PEND-RF24-01): não rodada por mim; o AC9 cobre só os três casos sem recusa.
+- Mutações contra outros arquivos de teste (rodei só `coverage-floor.test.ts`; a suíte inteira só no gate final, sem mutação).
+- Varreduras grandes (1.240.000 pares; decimais; `found` de 1e9 a 9e15): não refeitas.
 
 ## QA Results
 
@@ -365,3 +419,4 @@ Não tocados: `web/scripts/check-coverage-floor.mjs`, `web/tests/coverage-floor.
 |---|---|---|---|
 | 2026-12-07 | 0.1 | Rascunho a partir do item B-61 do plano e do gate da `REL-FIX-020` (`INFO-RF20-05`, `INFO-RF20-02`, `TEST-RF20-01`, `TEST-RF20-02`): reprodução por execução (29/50 e 4 pares inteiros, pisos decimais, CLI real, varredura de 1.240.000 pares com 8.000 reprovados em 29/57/58, lado contrário com contagem ≥ ~1e13), protótipo fora do repositório (29 de 30 testes passam; 1 prende o defeito), opções A a E, 17 ACs, 27 mutações, 7 decisões abertas para o `@po` e 6 divergências com a linha B-61 | River (@sm) |
 | 2026-12-07 | 0.2 | Validação do `@po`: GO 8/10, status Ready. D1 a D7 decididas (BigInt; piso por `String(floor)`; recusa de contagem fora do inteiro seguro **e** do caso em que o `double` não acompanha o exato, com o mesmo erro de texto fixo; sem mudança de mensagem nem do CLI; TEST-RF20-01/02 só com testes; edição de 4 linhas do teste `:669-673`; 0,25 dia). ACs reescritos (15, todos os literais medidos), mutações reduzidas a M1–M18, tarefas e File List ajustadas; corrigidos `check-coverage-floor.mjs:55-59`/`:70`; apontada a falha do AC8/AC9 do rascunho (`Number("92.9999999999999981") === 93`) | Pax (@po) |
+| 2026-12-07 | 0.3 | Implementação (TDD): testes AC1 a AC11 e edição do AC12 (vermelho 34/41 e 33/41), veredito exato em `coverage-floor.mjs` (+28 −2; verde 42/42 com o reforço), 40 de 42 mutações mortas (26 de 27 da story e 14 de 15 próprias; as 2 vivas equivalentes), gate local verde (1299/1299, piso OK, resumo idêntico); status Ready for Review | Dex (@dev) |

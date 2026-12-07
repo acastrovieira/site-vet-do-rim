@@ -1,6 +1,6 @@
 # LAB-FIX-014 — Selo de status do paciente: rótulo único e compartilhado ("Em tratamento" e "Óbito", não "Em_tratamento" e "Obito")
 
-**Status:** Ready (2026-12-07; validada pelo `@po`, Pax; rascunho do `@sm`, River)
+**Status:** Ready for Review (2026-12-07; implementada pelo `@dev`, Dex; validada pelo `@po`, Pax; rascunho do `@sm`, River)
 **Tipo:** correção de defeito de exibição (SDC) · **Data:** 2026-12-07 · **Validação:** GO 9/10 (`@po`, 2026-12-07; ver "Validação do @po" e "Decisões do @po")
 **Origem:** item **B-46** de `docs/plano-conclusao-2026-12.md:106` ("Selo de status da lista de pacientes (`web/src/app/lab/pacientes/page.tsx:190-191`) mostra o valor do `CHECK` com `capitalize`: 'Em_tratamento' e 'Obito' (sem acento; `CHECK` em `supabase/migrations/20260531000000_full_schema_setup.sql:97`). Usar o rótulo de `STATUS_LABELS`, hoje copiado em `web/src/app/lab/pacientes/[petId]/page.tsx:71-77` e `web/src/app/lab/tutores/[id]/TutorPetActions.tsx:31`, movido para um módulo compartilhado e usado nos três lugares; tirar o `capitalize` do selo (origem: parecer de UX e D4 da `LAB-FIX-009`; não conferido na tela)"). Critério do plano: "Teste do mapa com os cinco valores do `CHECK` e esperado escrito à mão; guardrail de fonte que proíbe `{pet.status_paciente}` cru no selo e uma segunda definição de `STATUS_LABELS`; `lint`, `typecheck` e `test` verdes".
 **Origem do achado:** `LAB-FIX-009`, "Parecer de UX" item 5 e decisão D4 do `@po` (`docs/stories/LAB-FIX-009.linha-de-resumo-do-pet-capitalize-so-na-especie.md`).
@@ -116,15 +116,15 @@ Assinatura **decidida pelo `@po`** (D1, D4; substitui a proposta do `@sm`):
 
 ## Tarefas
 
-- [ ] T1 (`@dev`). Reproduzir o estado atual antes de mexer: rodar o teste novo (T3) contra a árvore de `9567778` e registrar a falha esperada (módulo ausente) e, com a função de reserva escrita, mostrar no Dev Agent Record o texto cru `em_tratamento`/`obito` que a lista desenha hoje (leitura de `pacientes/page.tsx:190-191`).
-- [ ] T2 (`@dev`). Criar `web/src/lib/lab/status-paciente.ts` com `StatusPaciente`, `STATUS_PACIENTE_LABELS` (conteúdo idêntico ao da seção 2, copiado, sem retocar rótulo ou classe), `statusPaciente` e `statusLabel`, com a reserva da D1. Sem `import` e sem diretiva (AC10).
-- [ ] T3 (`@dev`). Teste `web/tests/unit/status-paciente.test.ts`: tabela escrita à mão dos cinco valores e rótulos (AC1); conjunto de chaves exato (AC1); desconhecido, maiúscula, espaço no lugar de `_`, vazio, só espaços, `null`, `undefined`, `'__proto__'`, `'constructor'`, `'toString'`, `'hasOwnProperty'` (AC3); cinco cores e cor de reserva iguais aos literais escritos à mão (AC7 a); cobre todos os ramos (AC10).
-- [ ] T4 (`@dev`). Guardrails de fonte em `web/tests/unit/guardrails/status-paciente.test.ts` (AC2, AC4, AC5, AC6, AC7 b, AC8, AC10, AC13): (a) `CHECK` único nas migrations, com os cinco valores, e nenhuma outra migration com `CHECK`/`CONSTRAINT` sobre `status_paciente`; (b) varredura de **todo** `web/src` por declaração de `STATUS_LABELS` (exceção nomeada `web/src/lib/lab/export-format.ts`), de `STATUS_PACIENTE_LABELS` fora do módulo e dos literais `'Em tratamento'`/`'Óbito'` fora do módulo; os quatro arquivos de tela importam `'@/lib/lab/status-paciente'`; (c) selo da lista sem `{pet.status_paciente}` cru, sem `capitalize` no `<span>` do selo, com `statusLabel(pet.status_paciente)` dentro dele; coluna da espécie ainda com `capitalize`; (d) `statusColors` da lista com as classes literais de hoje e indexação `statusColors[pet.status_paciente]`; (e) fichas com `statusPaciente(pet.status_paciente)`; (f) módulo sem `import`/`require`/diretiva; (g) formulário com os quatro valores na ordem, sem `'obito'`, com `statusLabel(`. Guardrails **sem número de linha** (casam por texto, como na `LAB-FIX-009`).
-- [ ] T5 (`@dev`). Trocar o selo da lista: `statusLabel(pet.status_paciente)` como conteúdo; remover `capitalize` do `className` do selo (`pacientes/page.tsx:190`); manter `statusColors` e o resto da coluna; importar com `@/lib/lab/status-paciente`.
-- [ ] T6 (`@dev`). Trocar as duas fichas: remover a cópia local do mapa em `pacientes/[petId]/page.tsx:71-77` e em `TutorPetActions.tsx:31-37`; `statusInfo = statusPaciente(pet.status_paciente)`. Sem alterar o JSX dos selos (`:229-231`, `:431-436`, `:217-219`).
-- [ ] T7 (`@dev`, D3 = incluir). `PacienteForm.tsx:33-38`: derivar os rótulos de `statusLabel(value)`, mantendo local a lista de **quatro valores** na ordem de hoje (`ativo`, `em_tratamento`, `alta`, `inativo`; sem `obito`), AC13. Nada mais muda no formulário.
-- [ ] T8 (`@dev`). Mutações (tabela abaixo): aplicar cada uma sozinha, rodar o arquivo de teste, ver falhar, desfazer (`git checkout --`), conferir `git status --short`; registrar no Dev Agent Record.
-- [ ] T9 (`@dev`). Gate local: `npm run lint`, `npm run typecheck`, `npm test` na raiz; `git diff --stat` para o AC9; atualizar File List e checkboxes.
+- [x] T1 (`@dev`). Reproduzir o estado atual antes de mexer: rodar o teste novo (T3) contra a árvore de `9567778` e registrar a falha esperada (módulo ausente) e, com a função de reserva escrita, mostrar no Dev Agent Record o texto cru `em_tratamento`/`obito` que a lista desenha hoje (leitura de `pacientes/page.tsx:190-191`).
+- [x] T2 (`@dev`). Criar `web/src/lib/lab/status-paciente.ts` com `StatusPaciente`, `STATUS_PACIENTE_LABELS` (conteúdo idêntico ao da seção 2, copiado, sem retocar rótulo ou classe), `statusPaciente` e `statusLabel`, com a reserva da D1. Sem `import` e sem diretiva (AC10).
+- [x] T3 (`@dev`). Teste `web/tests/unit/status-paciente.test.ts`: tabela escrita à mão dos cinco valores e rótulos (AC1); conjunto de chaves exato (AC1); desconhecido, maiúscula, espaço no lugar de `_`, vazio, só espaços, `null`, `undefined`, `'__proto__'`, `'constructor'`, `'toString'`, `'hasOwnProperty'` (AC3); cinco cores e cor de reserva iguais aos literais escritos à mão (AC7 a); cobre todos os ramos (AC10).
+- [x] T4 (`@dev`). Guardrails de fonte em `web/tests/unit/guardrails/status-paciente.test.ts` (AC2, AC4, AC5, AC6, AC7 b, AC8, AC10, AC13): (a) `CHECK` único nas migrations, com os cinco valores, e nenhuma outra migration com `CHECK`/`CONSTRAINT` sobre `status_paciente`; (b) varredura de **todo** `web/src` por declaração de `STATUS_LABELS` (exceção nomeada `web/src/lib/lab/export-format.ts`), de `STATUS_PACIENTE_LABELS` fora do módulo e dos literais `'Em tratamento'`/`'Óbito'` fora do módulo; os quatro arquivos de tela importam `'@/lib/lab/status-paciente'`; (c) selo da lista sem `{pet.status_paciente}` cru, sem `capitalize` no `<span>` do selo, com `statusLabel(pet.status_paciente)` dentro dele; coluna da espécie ainda com `capitalize`; (d) `statusColors` da lista com as classes literais de hoje e indexação `statusColors[pet.status_paciente]`; (e) fichas com `statusPaciente(pet.status_paciente)`; (f) módulo sem `import`/`require`/diretiva; (g) formulário com os quatro valores na ordem, sem `'obito'`, com `statusLabel(`. Guardrails **sem número de linha** (casam por texto, como na `LAB-FIX-009`).
+- [x] T5 (`@dev`). Trocar o selo da lista: `statusLabel(pet.status_paciente)` como conteúdo; remover `capitalize` do `className` do selo (`pacientes/page.tsx:190`); manter `statusColors` e o resto da coluna; importar com `@/lib/lab/status-paciente`.
+- [x] T6 (`@dev`). Trocar as duas fichas: remover a cópia local do mapa em `pacientes/[petId]/page.tsx:71-77` e em `TutorPetActions.tsx:31-37`; `statusInfo = statusPaciente(pet.status_paciente)`. Sem alterar o JSX dos selos (`:229-231`, `:431-436`, `:217-219`).
+- [x] T7 (`@dev`, D3 = incluir). `PacienteForm.tsx:33-38`: derivar os rótulos de `statusLabel(value)`, mantendo local a lista de **quatro valores** na ordem de hoje (`ativo`, `em_tratamento`, `alta`, `inativo`; sem `obito`), AC13. Nada mais muda no formulário.
+- [x] T8 (`@dev`). Mutações (tabela abaixo): aplicar cada uma sozinha, rodar o arquivo de teste, ver falhar, desfazer (`git checkout --`), conferir `git status --short`; registrar no Dev Agent Record.
+- [x] T9 (`@dev`). Gate local: `npm run lint`, `npm run typecheck`, `npm test` na raiz; `git diff --stat` para o AC9; atualizar File List e checkboxes.
 - [ ] T10 (`@qa`). Gate: conferir AC1 a AC14, repetir pelo menos M1, M2, M3, M15 e M17; confirmar que o e2e `lab-crud.spec.ts:133` não foi editado.
 - [ ] T11 (dono, A-09). Conferir na tela a lista e as duas fichas (ver "Limites de verificação").
 
@@ -275,6 +275,92 @@ Referências (árvore `9567778`, conferidas por leitura; guardrails não podem d
 - `web/AGENTS.md`: APIs do Next 16 diferem; esta story não toca em API do Next.
 - Contexto cruzado: `docs/stories/LAB-FIX-009...` (origem), `LAB-FIX-013...` (molde de story e de guardrail). Não consultei `accumulated-context.md` (não existe no repositório; não conferido).
 
+## Dev Agent Record (`@dev`, Dex, 2026-12-07)
+
+**Modo:** YOLO, TDD. Worktree sobre `be86d0e` (base `82c729c` = `origin/main`). Evidências fora do repositório (scratchpad da sessão): `red.out`, `green.out`, `mutations-summary.out`, `npm-test.out`, `gate.out`, `build.out` e o script `mutate.py`.
+
+### Commits
+
+- `503c016` `test(lab): selo de status do paciente com rótulo compartilhado, vermelho [B-46]`
+- `362af65` `fix(lab): selo de status do paciente com rótulo único em lib/lab/status-paciente [B-46]`
+- este commit de story (`docs(story): ...`)
+
+### T1, vermelho (testes novos contra o código de `be86d0e`, sem o módulo)
+
+Comando: os dois arquivos novos e `guardrails-sem-import.test.ts`. Resultado: 19 testes de topo, 6 passam, 13 falham. O arquivo do mapa falha inteiro com `ERR_MODULE_NOT_FOUND` (`src/lib/lab/status-paciente.ts` ausente). Passam de propósito, porque guardam o que já está certo e não pode mudar: AC2 a/b (o `CHECK` único com os cinco valores; nenhuma outra migration com `CHECK`/`CONSTRAINT` sobre `status_paciente`), AC8 `statusColors` com as cinco classes de hoje, e os três de `guardrails-sem-import`. Texto cru que a lista desenha hoje, mostrado pela falha do AC5/AC6: `expected: '{statusLabel(pet.status_paciente)}'`, `actual: '{pet.status_paciente}'`; classe do selo hoje com `capitalize` (`actual: "inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold capitalize ${statusColors[pet.status_paciente] ?? '...'}"`). Ou seja, o DOM da lista recebe `em_tratamento`/`obito` e o CSS desenha "Em_tratamento"/"Obito" (dedução pela regra CSS, não conferida na tela). AC4 a acusou as duas cópias de `STATUS_LABELS` (`pacientes/[petId]/page.tsx` e `TutorPetActions.tsx`); AC7 b acusou a consulta `STATUS_LABELS[pet.status_paciente] ?? {...}` nas duas fichas.
+
+### Verde
+
+Mesmos arquivos mais `ui-e-textos.test.ts`: 50 testes, 50 passam. Os dois arquivos novos somam 22 testes (7 do mapa, 15 de guardrail).
+
+### Implementação
+
+- `web/src/lib/lab/status-paciente.ts`: `StatusPaciente`, `STATUS_PACIENTE_LABELS` (rótulos e classes copiados da seção 2 sem retoque), `statusPaciente(valor)` e `statusLabel(valor)`. Consulta por `Object.hasOwn`; devolve sempre um objeto novo `{ label, color }`; reserva da D1: texto não vazio fora dos cinco sai como veio, `null`/`undefined`/vazio/só espaços sai `—`, cor cinza das fichas. Sem import, sem diretiva, sem `enum`/`namespace`.
+- Lista: import de `statusLabel`; selo com `{statusLabel(pet.status_paciente)}`; `capitalize` removido só do selo; `statusColors` e a indexação por `pet.status_paciente` intactos; espécie com `capitalize` (B-47).
+- Fichas: cópia local do mapa removida; `const statusInfo = statusPaciente(pet.status_paciente)`; JSX dos três selos sem mudança.
+- Formulário: mesma lista local de quatro valores, na mesma ordem, sem `obito`; cada rótulo por `statusLabel('<valor>')`; `defaultValue`, `id`/`name` e envio sem mudança.
+- `git diff -w 82c729c -- web/src/app`: só o import, a troca do conteúdo do selo da lista, a remoção de `capitalize` do selo, as linhas dos mapas removidas, as duas atribuições de `statusInfo` e os quatro rótulos do formulário. Nenhuma string de classe `bg-*`/`text-*` alterada.
+
+### Decisões de implementação
+
+- [AUTO-DECISION] Formato das opções do formulário → objeto `{ value: 'x', label: statusLabel('x') }` por linha (reason: diff de quatro linhas, mesmo formato da M17 da story; o guardrail exige que o argumento de `statusLabel` seja o próprio `value`, o que mata a troca de rótulo entre opções).
+- [AUTO-DECISION] Guardrail do selo da lista compara a classe inteira com um literal escrito à mão (reason: prende de uma vez `capitalize`, a indexação `statusColors[pet.status_paciente]` e a reserva da lista, AC5 e AC8).
+- [AUTO-DECISION] Guardrail AC4 c casa também crase além de aspas simples e duplas (reason: um template literal `` `Óbito` `` também seria cópia do rótulo; sem falso positivo na árvore atual).
+- IDS: REUSE do padrão de módulo puro de `src/lib/lab/` e do molde de guardrail de `ui-e-textos.test.ts`; CREATE do módulo (exigido pela D4) e dos dois arquivos de teste (exigidos pela story).
+
+### T8, mutações (47 aplicadas, 0 vivas)
+
+Cada uma sozinha, com os dois arquivos de teste novos, restauração por `git checkout --` (ou remoção do arquivo criado) e `git status --porcelain` vazio conferido depois de cada uma.
+
+| # | Quem matou |
+|---|---|
+| M1, M14 (`{ pet.status_paciente }` com espaços) | AC5/AC6 (selo) |
+| M2, M13 (`capitalize` no fim da classe) | AC5 (capitalize) e AC8 (classe literal) |
+| M3 (lista, ficha do paciente, `TutorPetActions`) | AC4 a |
+| M4 (`Em Tratamento`; `Obito`) | AC1 rótulos e AC7 a |
+| M5 | AC1 chaves exatas, AC1 rótulos, AC7 a |
+| M6 | AC1 chaves exatas e AC3 (o valor novo deixa de cair na reserva). O guardrail AC2 **não** mata a M6 sozinho: ele não pode importar o módulo (regra de `guardrails-sem-import`); a ligação é transitiva, como a story prevê |
+| M7 (valor cru; `undefined`) | AC1/AC3 |
+| M8 (`valor in mapa`; `mapa[valor]`) | AC3 protótipo e AC10 (`Object.hasOwn`) |
+| M9 | AC4 c, AC4 import, AC5/AC6 |
+| M10 | AC7 a |
+| M11 | AC8 `statusColors` |
+| M12 (`next/headers`; `@/lib/supabase/server`) | AC10 (e o arquivo do mapa deixa de carregar) |
+| M15 | AC8 classe literal |
+| M16 (`STATUS_LABELS` em `src/lib/lab/`; `STATUS_PACIENTE_LABELS` em `src/lib/forms/`) | AC4 a; AC4 b |
+| M17, M18 (ordem trocada) | AC13 |
+| M18 (rótulo literal no formulário) | AC4 c e AC13 |
+| M19 (`''`; valor cru no vazio; `trim`; `capitalize`; só espaços como texto) | AC3 |
+| M20 | AC3 (cor de reserva) |
+| M21 (`'use client'`; `server-only`) | AC10 |
+| M22 (ficha do paciente; `TutorPetActions`) | AC7 b |
+| M23 (`ADD CONSTRAINT ... CHECK (status_paciente IN ...)`; `DROP CONSTRAINT` sobre o `CHECK`) | AC2 a e b; AC2 b |
+| M24 | AC5 (espécie) |
+| X1 rótulo da ficha em caixa alta; X2 classe do selo do `TutorPetActions` | AC7 b |
+| X3 `defaultValue` do formulário; X6 opção com rótulo de outro valor | AC13 |
+| X4 literal `"Óbito"` em outra tela | AC4 c |
+| X5 rótulos de `ativo` e `alta` trocados | AC1 e AC7 a |
+| X7 `enum` no módulo | AC10 (e o arquivo do mapa deixa de carregar) |
+| X8 import relativo na ficha do tutor | AC4 import |
+
+### T9, gate local (raiz do worktree)
+
+- `npm run lint`: verde. `npm run typecheck`: verde. `npm run check:migrations`: PASS (45 arquivos, manifesto inalterado).
+- `npm test`: 1298 testes, 1298 passam (base 1276 + 22 novos). Cobertura `src/lib/**`: 94,13% linhas / 93,37% ramos / 94,15% funções (piso 93/92/92; base 94,11/93,36/94,13). `src/app/api/**`: 92,10 / 86,83 / 95,12 (piso 91/84/94; igual à base). `status-paciente.ts`: 100/100/100. "Piso de cobertura: OK." `npm --prefix web run check:coverage`: OK.
+- `npm run build` em `web/`: verde ("Compiled successfully"), sem erro de import entre servidor e cliente.
+- AC9: `git diff --name-only 82c729c..HEAD` lista só o módulo, os quatro arquivos de tela, os dois testes e esta story. Nada em `supabase/`, `web/src/app/api/`, `proxy.ts`, `lib/server-*`, `lib/supabase/`, `web/tests/e2e/` (o `lab-crud.spec.ts` não foi tocado), `coverage-floor.json` ou `package.json`.
+
+### Self-critique e DoD
+
+- Sem PII: os testes usam só valores de status, rótulos e classes; nenhuma pessoa, clínica ou dado clínico.
+- Sem número de linha nos guardrails; todos os esperados escritos à mão.
+- Nenhum teste existente foi pulado, desabilitado ou enfraquecido.
+
+### Desvios e limites
+
+- T1 pede o vermelho "contra a árvore de `9567778`"; rodei contra `be86d0e` (base `82c729c` mais os commits da story), que é a árvore entregue a este `@dev`. O código das telas é o descrito no levantamento (conferido pelo vermelho).
+- **Não conferido:** a tela (sem navegador; vai para T11, dono, A-09); o e2e `lab-crud.spec.ts` (não executado, sem Playwright instalado; não editado); o CSS gerado pelo Tailwind para as classes movidas para `src/lib` (o build passou, mas não inspecionei o CSS de saída).
+
 ## File List (prevista)
 
 | Arquivo | Ação |
@@ -289,9 +375,23 @@ Referências (árvore `9567778`, conferidas por leitura; guardrails não podem d
 | `docs/stories/LAB-FIX-014.selo-de-status-do-paciente-com-rotulo-compartilhado.md` | esta story |
 | `docs/plano-conclusao-2026-12.md` | só o orquestrador, ao concluir |
 
+## File List (real, `@dev`)
+
+| Arquivo | Ação |
+|---|---|
+| `web/src/lib/lab/status-paciente.ts` | novo |
+| `web/src/app/lab/pacientes/page.tsx` | selo: `statusLabel`, sem `capitalize` |
+| `web/src/app/lab/pacientes/[petId]/page.tsx` | remove cópia local; `statusPaciente` |
+| `web/src/app/lab/tutores/[id]/TutorPetActions.tsx` | remove cópia local; `statusPaciente` |
+| `web/src/app/lab/pacientes/novo/PacienteForm.tsx` | rótulos por `statusLabel` |
+| `web/tests/unit/status-paciente.test.ts` | novo (7 testes) |
+| `web/tests/unit/guardrails/status-paciente.test.ts` | novo (15 testes) |
+| `docs/stories/LAB-FIX-014.selo-de-status-do-paciente-com-rotulo-compartilhado.md` | esta story |
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |
 |---|---|---|---|
 | 2026-12-07 | 0.1 | Rascunho: levantamento do `CHECK` (cinco valores, nenhuma migration posterior), das duas cópias idênticas de `STATUS_LABELS`, dos três lugares que desenham o selo, das cores divergentes, módulo proposto, 12 ACs, 12 mutações e decisões D1 a D7 para o `@po` | `@sm` (River) |
 | 2026-12-07 | 0.2 | Validação: GO 9/10, Draft → Ready. Integridade do arquivo conferida (nada suspeito). Levantamento corrigido (`TutorPetActions` também na ficha do paciente; e2e `:133` com `.first()`; conjuntos de valores das rotas). D1 a D7 decididas: reserva A fechada (AC3, AC14 novo); cores intactas (AC8 com literais); formulário incluído (AC13 novo); mapa `STATUS_PACIENTE_LABELS` em `web/src/lib/lab/status-paciente.ts`; guardrail do `CHECK` em todas as migrations (AC2); sem e2e novo; rótulos mantidos. AC4 varre todo `web/src`; AC10 exige módulo sem import nem diretiva. Mutações M13 a M24 acrescentadas. Duas perguntas ao dono | `@po` (Pax) |
+| 2026-12-07 | 0.3 | Implementação por TDD: módulo `status-paciente.ts`, selo da lista com rótulo e sem `capitalize`, fichas e formulário no módulo; 22 testes novos; 47 mutações mortas (M1 a M24 e X1 a X8); `lint`, `typecheck`, `test` (1298), `check:migrations` e `build` verdes. Ready → Ready for Review | `@dev` (Dex) |

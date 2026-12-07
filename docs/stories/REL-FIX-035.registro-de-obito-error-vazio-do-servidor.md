@@ -1,0 +1,272 @@
+# REL-FIX-035 — Registro de óbito do paciente: `error` vazio ou em branco do servidor não vira aviso mudo nem caixa em branco (B-84)
+
+**Status:** Draft
+**Tipo:** correção de borda em tela (SDC), uma linha de código de aplicação mais um teste novo · **Data:** 2026-12-07
+**Origem:** item **B-84** de `docs/plano-conclusao-2026-12.md:137`, que nasceu da **D7** da `REL-FIX-033` (`docs/stories/REL-FIX-033.error-vazio-do-servidor-no-lancamento-manual-e-na-reserva-do-envio-de-laudo.md`, Done) e do `closure_proposals.b_84` do gate `docs/qa/gates/REL-FIX-033-error-vazio-do-servidor-no-lancamento-manual-e-na-reserva-do-envio-de-laudo.yml`.
+**Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** o plano diz **0,1 d**; proponho **0,15 d** se o `@po` aceitar a prova por AST (D3). Sem banco, sem migration, sem rota, sem E2E novo, **sem texto novo para quem atende**.
+**Dependência:** B-73 (`REL-FIX-033`, Done, mesclada; o módulo `web/src/lib/lab/server-error-text.ts` já está em `main`). Árvore do levantamento: `main` em `256e53e`, worktree `local/b84`.
+**Como foi conferido:** tudo abaixo por **leitura** nesta árvore, mais **execução** de scripts avulsos fora da árvore (`/tmp/claude-0/s/933048846366/scratchpad/sm-b84/`: `hoje.mts`, `ac.mts`, `mutantes.py`; saídas `hoje.out` e `mutantes.out`) que chamam as funções reais `requestJsonMutation`, `withUsableServerError` e `getMutationErrorCopy` sem editá-las, e um **rascunho** do desenho numa **cópia** da árvore (`.../sm-b84/arvore`, descartável, não é o do `@dev`). **Não foram rodados:** `npm test` inteiro, `npm run lint` inteiro, navegador, pgTAP, CI.
+
+## Problema
+
+### Em linguagem simples
+
+Na ficha do tutor, cada paciente tem o botão "Registrar óbito". A pessoa preenche o modal e confirma; o sistema pergunta ao servidor e mostra o resultado num aviso (um "toast") no canto da tela, com um título e, embaixo, uma frase de explicação. Quando o servidor recusa, ele devolve um texto de explicação, e a tela o usa. Se o servidor recusar **sem texto** (o campo vem vazio) ou com um texto **só de espaços**, a tela se comporta mal de três jeitos:
+
+- **Conflito** (o paciente foi alterado por outra operação; o servidor responde "conflito de estado"): o aviso aparece com o título "Situação do paciente alterada" e **sem frase nenhuma** (texto vazio) ou com uma **linha em branco** (só espaços). O certo é a frase "Outra operação modificou este paciente. Atualize a tela antes de agir novamente.", que o código já tem para o caso de o servidor não mandar texto.
+- **Recusa comum** com só espaços: o aviso aparece com o título "Não foi possível registrar o óbito" e uma **linha em branco** embaixo. O certo é cair nos avisos gerais que a tela já usa quando não há texto do servidor.
+- **Recusa comum** com texto vazio (`''`): já funciona (cai nos avisos gerais). Não é defeito.
+
+**Nenhuma rota emite isso hoje** (conferido abaixo): o efeito prático hoje é nenhum. Esta story fecha uma borda, para que uma rota futura, um proxy ou uma regressão não deixem o aviso mudo ou em branco numa ação sobre registro clínico. Nenhum texto que a pessoa lê hoje muda.
+
+### No código (conferido por leitura em `256e53e`)
+
+`web/src/app/lab/tutores/[id]/TutorPetActions.tsx`, função `handleRegistrarObito` (`:95-154`):
+
+```
+:103  const result = await requestJsonMutation(`/api/pets/${pet.id}/obito`, {...}, { method: 'POST' })
+:114  if (!result.ok || !result.id) {
+:115    if (isMutationOutcomeAmbiguous(result) || result.code === 'STATE_CONFLICT') { ... setRequiresVerification(true); router.refresh() }
+:120    const copy = result.code === 'STATE_CONFLICT'
+:121      ? { title: 'Situação do paciente alterada',
+:123          message: result.error ?? 'Outra operação modificou este paciente. Atualize a tela antes de agir novamente.' }
+:125      : result.error
+:126        ? { title: 'Não foi possível registrar o óbito',
+:128            message: result.error }
+:130        : getMutationErrorCopy(result, 'paciente')
+:131    toast({ type: 'error', ...copy })
+```
+
+- `result.error` vem de `web/src/lib/client-mutation.ts:66`: `error: typeof data.error === 'string' ? data.error : undefined`. O `typeof` manda `null`, número, objeto e lista para `undefined`, mas **aceita `''` e só espaços**.
+- **Conflito, `''`:** `'' ?? reserva` é `''` (o `??` só troca `null` e `undefined`), então `message: ''`. O `Toast` só desenha a linha de mensagem se `toast.message` for verdadeiro (`web/src/components/ui/Toast.tsx:134`: `{toast.message && (`); `''` é falso, logo o aviso sai **só com o título**. Com espaços, a linha é desenhada **em branco**.
+- **Recusa comum, `''`:** `result.error ?` (`:125`) é falso, vai para `getMutationErrorCopy` (`client-mutation.ts:109-153`). **Já correto.**
+- **Recusa comum, só espaços:** `result.error ?` é verdadeiro (texto não vazio), vira `message: '   '`. **Defeito.**
+- O ramo de efeito colateral (`:115-119`, `setRequiresVerification(true)` e `router.refresh()`) lê só `code` e `status` (via `isMutationOutcomeAmbiguous`, `client-mutation.ts:100-107`); **não depende de `error` e não muda**.
+
+**Nenhuma rota emite `error` vazio hoje** (por leitura; produção não consultada): `web/src/app/api/pets/[id]/obito/route.ts` usa literais com texto em `:26` (`badRequest`), `:52`, `:58`, `:91`, `:100`, `:107` (o conflito "O óbito deste paciente já foi registrado anteriormente."), `:167`; `:142` usa `mapRecordPetDeathError` (`web/src/lib/lab/pet-death.ts:76-140`, só literais com texto, conferi os ramos `actor_not_authorized`, `pet_not_found`, `pet_already_deceased` (409, `STATE_CONFLICT`), `invalid_death_date`, `invalid_death_reason`, `invalid_death_notes`, `invalid_request` e o ramo final `DATABASE`); `:157-163` usam `err.message` das classes `ApiCsrfError`, `ApiPayloadTooLargeError` e `ApiUnsupportedMediaTypeError`; a autorização vem de `authorizationFailureJson` (`web/src/lib/server-api-response.ts:23-38`, quatro textos fixos); `parsePetDeathPayload` (`pet-death.ts:45-55`) lança `ApiValidationError` com literais. **Consequência extra:** o conflito de hoje já vem **com texto** do servidor; a frase de reserva "Outra operação modificou este paciente…" (`:123`) só aparece se o servidor deixar de mandar `error`.
+
+**Quem chama `requestJsonMutation`** (`grep` em `web/src`, seis chamadas em cinco arquivos): `ManualExamForm.tsx:189` (já tratado pela `REL-FIX-033`), `TutorPetActions.tsx:103` (óbito, esta story) e `:163` (inativar), `TutorForm.tsx:80`, `PacienteForm.tsx:126`, `ClinicSwitcher.tsx:66`. Só o óbito e o lançamento manual leem `error` do resultado.
+
+### Reprodução por execução (o que o aviso do óbito mostra **hoje**)
+
+Script `hoje.mts` (fora da árvore): chama a `requestJsonMutation` **real** com um `fetch` falso (corpo `{ ok: false, code, error }`), aplica a escolha de `TutorPetActions.tsx:120-130` (**cópia literal da lógica**; o componente não foi renderizado: o harness `web/tests/unit/support/render/render.ts` só faz o primeiro render do servidor com `renderToStaticMarkup`, não clica nem dispara o `toast`) e, para comparar, repete a escolha depois de `withUsableServerError(result)` (a função real da `REL-FIX-033`). Entradas sintéticas; saída completa em `hoje.out`.
+
+| Situação | `error` do servidor | **Hoje**: título / mensagem | **Com `withUsableServerError`** |
+|---|---|---|---|
+| Conflito (HTTP 409, `STATE_CONFLICT`) | `''` | `Situação do paciente alterada` / `''` (**aviso só com título**, `Toast.tsx:134`) | mesmo título / `Outra operação modificou este paciente. Atualize a tela antes de agir novamente.` |
+| Conflito | `'   '`, `'\n\t'`, `'\u00A0'` | mesmo título / o próprio espaço (**linha em branco**) | mesmo título / a frase de reserva acima |
+| Conflito | ausente, `null`, `123` | mesmo título / a frase de reserva (já correto) | igual |
+| Conflito | `'Outra operação já registrou o óbito.'` | mesmo título / o próprio texto | igual |
+| Conflito | `'\u200B'` (invisível) | mesmo título / `'\u200B'` | **igual a hoje** (limite L-B73-1 da `REL-FIX-033`) |
+| Conflito com HTTP 503 (código vence o status em `:120`) | `''`, `'   '` | como acima (título de conflito e mensagem vazia ou em branco) | frase de reserva |
+| Recusa comum (HTTP 404, `NOT_FOUND`) | `''` | `Erro ao salvar paciente` / `Não foi possível concluir o cadastro com segurança. Tente novamente em instantes.` (**já correto**) | igual |
+| Recusa comum (404) | `'   '`, `'\n\t'`, `'\u00A0'` | `Não foi possível registrar o óbito` / o próprio espaço (**linha em branco**) | `Erro ao salvar paciente` / `Não foi possível concluir o cadastro com segurança. Tente novamente em instantes.` |
+| Recusa comum (404) | ausente, `null`, `123` | `Erro ao salvar paciente` / texto acima (já correto) | igual |
+| Recusa comum (404) | `'Paciente não encontrada.'` | `Não foi possível registrar o óbito` / o próprio texto | igual |
+| Recusa comum (404) | `'\u200B'` | `Não foi possível registrar o óbito` / `'\u200B'` | **igual a hoje** (L-B73-1) |
+| 5xx (HTTP 500, `INTERNAL`) com texto | `'Erro interno inesperado'` | `Não foi possível registrar o óbito` / o próprio texto | igual (é o caminho da recusa comum, como a linha B-84 diz) |
+| 5xx (500) | `''` | `Confirmação pendente` / `Não foi possível confirmar se o cadastro foi concluído. Confira a lista de pacientes antes de iniciar outra tentativa.` (já correto) | igual |
+| 5xx (500) | `'   '` | `Não foi possível registrar o óbito` / o próprio espaço (**linha em branco**) | `Confirmação pendente` / texto acima |
+
+Medido com `ac.mts` (depois de `withUsableServerError`, `error: '   '`): `VALIDATION` (400) dá `Revise os dados informados` / `Um ou mais dados do paciente não foram aceitos. Corrija os campos e tente novamente.`; `FORBIDDEN` (403) dá `Acesso não autorizado` / `Sua conta não tem permissão para cadastrar este paciente. Se o problema persistir, contate o suporte.`; `UNAUTHENTICATED` (401) dá `Sessão expirada` / `Entre novamente e repita o cadastro. Os dados preenchidos continuam no formulário.`; 404 e 500 como na tabela. O que é defeito hoje: só `''` e "só espaços, quebras de linha e espaços Unicode" (o que o `trim` do JS remove) no conflito, e só "só espaços" na recusa comum.
+
+### Levantamento: todas as leituras de `error` do resultado de mutação em `TutorPetActions.tsx` (inclusive por desestruturação)
+
+`grep` e leitura de `result` e `error` no arquivo inteiro (494 linhas):
+
+| Onde | Leitura | Entra? |
+|---|---|---|
+| `:123` | `result.error ?? 'Outra operação…'` (conflito do óbito) | **sim** (B-84) |
+| `:125` | `result.error ? {…} : …` (teste de existência da recusa comum do óbito) | **sim** (B-84) |
+| `:128` | `message: result.error` (recusa comum do óbito) | **sim** (B-84) |
+| `:163-185` | inativar (`handleExcluirPet`): lê `result.ok`, `result.id`, `result.code`, `isMutationOutcomeAmbiguous(result)` e `getMutationErrorCopy(result, 'paciente')`; **nenhuma** leitura de `error`; a mensagem do conflito é literal (`:178`) | **não** (sem o padrão; não muda) |
+| Desestruturação `{ error }`/`{ error: x }` de `result`, `result['error']`, espalhamento de `result` | nenhuma no arquivo | n/a |
+
+Três leituras no óbito, todas dentro de `handleRegistrarObito`; nenhuma desestruturação hoje. **Nenhum outro ponto do arquivo tem o mesmo padrão**, então **não proponho linha B-88 por causa deste levantamento**. Os demais chamadores (`TutorForm.tsx`, `PacienteForm.tsx`, `ClinicSwitcher.tsx`) não leem `error` (conferido por `grep`: nenhuma ocorrência).
+
+### Divergência entre a linha B-84 e o código
+
+1. **Sem divergência de fato** nos números de linha (`:114-130`, `result.error` em `:123`, `:125`, `:128`) nem nas descrições do conflito e da recusa comum: tudo confere, também por execução. As três afirmações da linha ("`''` ou espaços no conflito mostra o aviso com mensagem vazia ou em branco"; "na recusa comum só espaços mostra o título com mensagem em branco"; "`''` já cai em `getMutationErrorCopy`") foram reproduzidas.
+2. **Precisão que a linha não dá:** com `error: ''` no conflito o aviso **não** mostra uma mensagem "vazia": a linha de mensagem **nem é desenhada** (`Toast.tsx:134`), então a pessoa vê só o título. Só com espaços há uma linha em branco. Compatível com "vazia ou em branco".
+3. **Precisão:** "conflito" vale também para respostas 5xx com `code: 'STATE_CONFLICT'` (`:120` testa o código antes de qualquer status); "5xx com texto segue o recusa comum" vale para 5xx com outro código (medido com 500 e `INTERNAL`). Nenhuma das duas muda a story.
+4. **Texto de reserva da recusa comum fala em "cadastro"** (`client-mutation.ts:117,131,138,151`: "cadastro", "repita o cadastro") numa ação que é **registro de óbito**. É o texto que o `''` já mostra hoje; a linha manda não mudar textos. Fica como risco 5 (não é decisão desta story).
+5. **O número do plano** (`0,1 d`) vale para o desenho mínimo (uma linha); a prova de uso por fonte exigida pela linha ("toda leitura de `error` do resultado, também por desestruturação") custa um teste por AST, ver D3.
+
+## Valor
+
+Quem registra um óbito nunca vê um aviso sem explicação ou com uma linha em branco quando o servidor recusa sem texto. É uma ação sobre registro clínico, com consequências (encerra triagens e follow-ups, `record_pet_death`), e a pessoa precisa entender se a operação foi recusada e o que fazer. Sem mudar nenhum texto que se lê hoje.
+
+## Comportamento esperado
+
+Regra única da `REL-FIX-033` (`web/src/lib/lab/server-error-text.ts`, igual à D4 da `REL-FIX-023` e à D3 da `REL-FIX-027`): o `error` do servidor só é usado se for `typeof error === 'string' && error.trim() !== ''`, **com o texto original, sem aparar**; qualquer outro caso é tratado como "sem texto do servidor". Caracteres invisíveis e de controle (`\u200B`, `\u2060`, `\u00AD`, `\u3164`, `\u2800`, `\u0000`, `\u0085`, `\u202E`) **voltam como vieram** (L-B73-1).
+
+| Situação | Aviso (título / mensagem), letra a letra, **nenhum texto muda** |
+|---|---|
+| Conflito (`STATE_CONFLICT`) sem texto utilizável | `Situação do paciente alterada` / `Outra operação modificou este paciente. Atualize a tela antes de agir novamente.` |
+| Recusa comum sem texto utilizável | o de `getMutationErrorCopy(result, 'paciente')`, por código (tabela da reprodução) |
+| Conflito ou recusa comum com texto utilizável | o texto do servidor, sem aparar; títulos `Situação do paciente alterada` e `Não foi possível registrar o óbito` |
+
+## Desenho proposto (e alternativas)
+
+**Recomendada (A): religar `result` com `withUsableServerError` em `TutorPetActions.tsx:103`, sem tocar `:120-130`.**
+
+```ts
+import { withUsableServerError } from '@/lib/lab/server-error-text'
+...
+const result = withUsableServerError(await requestJsonMutation(
+  `/api/pets/${pet.id}/obito`, { ... }, { method: 'POST' },
+))
+```
+
+- Uma linha de código mais o `import`. As leituras de `:123`, `:125` e `:128` **não mudam**; passam a ver `error: undefined` quando o servidor mandou vazio ou em branco. `code`, `status`, `ok` e `id` seguem iguais (`withUsableServerError` copia o resultado e só troca `error`; `server-error-text.ts:20-23`), então o ramo de `:115-119` não muda.
+- `client-mutation.ts`, `server-error-text.ts`, rotas, textos e a inativação ficam com diff vazio.
+- **Medido no rascunho** (cópia da árvore, descartável; uma linha mais o `import`): `eslint` do arquivo e `tsc --noEmit` sem saída de erro; os 8 arquivos de teste ligados ao assunto (`guardrails/erros-nos-componentes`, `guardrails/ui-e-textos`, `guardrails/status-paciente`, `frontend-safety`, `guardrails/guardrails-sem-import`, `server-error-text`, `api-handlers-pets-obito`, `pet-death-workflow`) dão **131/131 sem editar nenhum**, os mesmos 131/131 da base. O guardrail `erros-nos-componentes.test.ts` varre `src/app` (inclui este arquivo) e não reclama: a chamada não usa variável de `catch` nem `.catch(`.
+
+**Alternativas:**
+
+| | Onde mora a regra | Alcance | Por que não |
+|---|---|---|---|
+| B | dentro de `requestJsonMutation` (`client-mutation.ts:66`) | todos os chamadores | o plano veda mudar `client-mutation.ts`; já era a alternativa B da `REL-FIX-033` |
+| C | trocar as três leituras (`:123`, `:125`, `:128`) por `usableServerErrorText(result.error)` | só o óbito | três pontos de edição no lugar de um, e a prova por fonte tem de cobrir as três; deixa o `result` cru ao alcance de uma quarta leitura futura. A (um ponto só) fecha a fonte |
+| D | envolver também a inativação em `withUsableServerError` | óbito e inativar | a inativação não lê `error` (nenhum defeito) e a linha manda não mudá-la |
+
+**A prova de uso por fonte (a linha exige "toda leitura de `error` do resultado, também por desestruturação", lição do TEST-RF33-01).** Com o desenho A, o resultado cru de `requestJsonMutation` **nunca ganha nome**: só existe como argumento de `withUsableServerError(await requestJsonMutation(...))`. Logo, qualquer leitura de `error` (por ponto, `?.`, `!`, colchete, desestruturação, apelido, espalhamento) acontece sobre o resultado **já limpo**. O que a prova precisa impedir é uma **segunda fonte crua** ou o `result` sair da lista de usos conhecidos (que é como uma leitura crua entraria). Duas formas:
+
+| | Prova | Custo | Observação |
+|---|---|---|---|
+| **P1 (recomendada)** | **AST** com o `typescript` do projeto (precedente: `web/tests/unit/controle-peso-exclusao-componente.test.ts` e `guardrails/erros-nos-componentes.test.ts`, que já importam `typescript` e leem o fonte como texto): em `handleRegistrarObito`, exatamente uma chamada de `requestJsonMutation`, na forma `const result = withUsableServerError(await requestJsonMutation(...))`; **lista fechada** de usos do identificador `result` (só `.ok`, `.id`, `.code`, `.error` e primeiro argumento de `isMutationOutcomeAmbiguous` e `getMutationErrorCopy`); import único | cerca de 0,05 d a mais | desestruturação, colchete, apelido, espalhamento, `as`, segunda chamada e `.then` reprovam; relido de `result.error`, `result.code` ou `result.ok` passa; `result.status` reprova (falha fechada, declarado) |
+| P2 | contagens por regex, como o AC6 e o AC13 da `REL-FIX-033` | 0,05 d a menos | a `REL-FIX-033` precisou de uma 2ª iteração (AC13) para fechar a desestruturação e o colchete por regex; com AST isso nasce pronto |
+
+Medido no rascunho do teste por AST (`rascunho-obito.test.ts`, 3 testes, na cópia): **vermelho na base** (2 de 3 falham: wrapper e import; "inativar intacto" passa por ser caracterização) e **verde com o desenho A** (3/3). **13 mutações** na cópia (`mutantes.py`, cada uma sozinha): mortas as 10 burlas (Q01 desestruturação `const { error: erroCru } = result`, Q02 `result['error']`, Q03 apelido `const apelido = result`, Q04 espalhamento `{ ...result }.error`, Q05 sem o wrapper, Q06 segunda chamada crua de `requestJsonMutation`, Q07 `.then(withUsableServerError)` no lugar do wrapper, Q08 wrapper só na inativação, Q09 import de outro módulo, Q10 wrapper só em comentário) e a mudança fora da lista (L3 `void result.status`); **passam**, como têm de passar, L1 (reler `result.error`) e L2 (reler `result.code`). O `@dev` escreve o seu; este é só medida.
+
+## Critérios de Aceitação
+
+Todos os literais são escritos **à mão** nos testes, nunca importados do código de produção; invisíveis **só por escape** (`\u200B` etc.). Dados sintéticos. O teste novo fica em `web/tests/unit/obito-error-vazio.test.ts` (nome proposto); **nenhum teste existente é editado**.
+
+1. **AC1 (conflito, fluxo real das funções puras):** com a `requestJsonMutation` real e `fetch` falso (HTTP 409 e, repetido, HTTP 503; `code: 'STATE_CONFLICT'`), a escolha de `TutorPetActions.tsx:120-130` copiada no teste, aplicada a `withUsableServerError(resultado)`, dá, letra a letra:
+
+   | `error` do servidor | Título | Mensagem |
+   |---|---|---|
+   | `''`, `'   '`, `'\n\t'`, `'\u00A0'`, `'\u2003'`, `'\u2028'`, `'\u3000'`, `'\uFEFF'` | `Situação do paciente alterada` | `Outra operação modificou este paciente. Atualize a tela antes de agir novamente.` |
+   | ausente, `null`, `123`, `0`, `false`, `{}`, `['x','y']` | `Situação do paciente alterada` | `Outra operação modificou este paciente. Atualize a tela antes de agir novamente.` (caracterização: já é assim hoje) |
+   | `'409'` | `Situação do paciente alterada` | `409` |
+   | `'  texto com espaços nas pontas  '` | `Situação do paciente alterada` | `  texto com espaços nas pontas  ` |
+   | `'Outra operação já registrou o óbito.'` | `Situação do paciente alterada` | `Outra operação já registrou o óbito.` |
+   | `'\u200B'`, `'\u0085'` | `Situação do paciente alterada` | o próprio valor (como veio; L-B73-1) |
+
+2. **AC2 (recusa comum, fluxo real):** com `fetch` falso e `error` `'   '`, `'\n\t'`, `'\u00A0'`, `'\u3000'` **e** `''` (caracterização), o título e a mensagem são, por código e status, iguais aos literais (escritos à mão no teste):
+
+   | HTTP / `code` | Título | Mensagem |
+   |---|---|---|
+   | 404 `NOT_FOUND` (e 400 `REQUEST_FAILED`, sem `code` no corpo) | `Erro ao salvar paciente` | `Não foi possível concluir o cadastro com segurança. Tente novamente em instantes.` |
+   | 400 `VALIDATION` | `Revise os dados informados` | `Um ou mais dados do paciente não foram aceitos. Corrija os campos e tente novamente.` |
+   | 403 `FORBIDDEN` | `Acesso não autorizado` | `Sua conta não tem permissão para cadastrar este paciente. Se o problema persistir, contate o suporte.` |
+   | 401 `UNAUTHENTICATED` | `Sessão expirada` | `Entre novamente e repita o cadastro. Os dados preenchidos continuam no formulário.` |
+   | 500 `DATABASE`, 503 `RATE_LIMIT_UNAVAILABLE` (5xx, ambíguo) | `Confirmação pendente` | `Não foi possível confirmar se o cadastro foi concluído. Confira a lista de pacientes antes de iniciar outra tentativa.` |
+
+   Com texto utilizável (`'Paciente não encontrada.'`, `'409'`, `'  texto  '`, `'Erro interno inesperado'` com HTTP 500, e `'\u200B'` por L-B73-1), título `Não foi possível registrar o óbito` e mensagem igual ao texto, **sem aparar**. Esses literais de `getMutationErrorCopy` ficam escritos à mão no teste (se um deles mudar em `client-mutation.ts`, o teste desta story **deve** ser atualizado junto: é o que prende "sem mudar os textos").
+
+3. **AC3 (efeito colateral intacto):** para todas as entradas dos AC1 e AC2, `isMutationOutcomeAmbiguous(withUsableServerError(r)) === isMutationOutcomeAmbiguous(r)`; `ok`, `code`, `status` e `id` do resultado limpo são **iguais** aos do cru (campo a campo; não prender se a chave `error` fica ausente ou `undefined`). Isso prova que o ramo de `:115-119` (`setRequiresVerification(true)` e `router.refresh()`) decide como hoje. O sucesso (`ok: true`, `id` UUID) passa pelo `withUsableServerError` com valor igual e o aviso de sucesso `Óbito registrado em auditoria` segue **exatamente uma vez** no fonte.
+4. **AC4 (o óbito usa a função; prova por AST com lista fechada; ver D3):** em `TutorPetActions.tsx`, dentro de `handleRegistrarObito`: (a) **exatamente uma** chamada de `requestJsonMutation`; (b) **exatamente uma** declaração `const result` e o inicializador é `withUsableServerError(<um argumento>)` com o argumento sendo `await requestJsonMutation(...)`; (c) **todo** outro uso do identificador `result` na função é `result.ok`, `result.id`, `result.code`, `result.error`, ou o primeiro argumento de `isMutationOutcomeAmbiguous(` ou de `getMutationErrorCopy(`; qualquer outro (desestruturação `const { error } = result`, `result['error']`, apelido `const r = result`, espalhamento, `as`, `result.status`, argumento de outra função) **reprova** (falha fechada, declarado); (d) **exatamente um** `import { withUsableServerError } from '@/lib/lab/server-error-text'` no arquivo. **Têm de cair** (cada um sozinho, numa cópia): Q01 a Q10 da tabela de mutantes. **Têm de passar** (medido no rascunho): reler `result.error` e reler `result.code`. O teste falha se não achar a função (`handleRegistrarObito` exatamente uma) e se a lista de usos ficar vazia. Limite declarado **L-B84-1**, em comentário no teste: a prova é por fonte, não renderiza o componente nem dispara o `toast` (mesma família do L1 de `guardrails/erros-nos-componentes.test.ts` e do L-B73-2); a regra em si é provada rodando as funções (AC1 a AC3); trecho só em comentário é barrado pela AST (não conta); caminho que não passa por `result` nem por `requestJsonMutation(` (por exemplo `fetch` direto no handler) fica fora.
+5. **AC5 (a inativação não muda):** em `handleExcluirPet`, **exatamente uma** chamada de `requestJsonMutation`, **nenhuma** de `withUsableServerError`, **nenhuma** leitura de `result.error` nem de `error` do resultado, e o literal `Outra operação modificou este paciente. Atualize a tela e confirme o estado antes de agir novamente.` **exatamente uma vez** no arquivo.
+6. **AC6 (textos intactos, letra a letra):** no fonte de `TutorPetActions.tsx`, `Situação do paciente alterada` **exatamente duas vezes** (óbito e inativar), `Outra operação modificou este paciente. Atualize a tela antes de agir novamente.` **exatamente uma**, `Não foi possível registrar o óbito` **exatamente uma**, `Óbito registrado em auditoria` **exatamente uma**, `Paciente inativado` **exatamente uma** (literais escritos à mão no teste).
+7. **AC7 (sem log novo, invariante 7):** o diff não acrescenta linha com `console.`; `TutorPetActions.tsx` segue com **zero** `console.` (hoje 0); nenhum texto de `error` do servidor vai para log, evento ou relatório.
+8. **AC8 (nada fora do escopo muda):** `git diff --stat` vazio em `web/src/lib/client-mutation.ts`, `web/src/lib/lab/server-error-text.ts`, `web/src/lib/lab/pet-death.ts`, `web/src/app/api`, `web/src/components`, `web/tests/unit/guardrails`, `web/tests/unit/server-error-text.test.ts`, `web/tests/coverage-floor.json`, `supabase`, `.github`; nenhum arquivo de teste existente com diff; nenhum teste existente removido, pulado ou afrouxado; nenhuma exceção nova nos guardrails.
+9. **AC9 (sem caractere invisível literal):** com `LC_ALL=C.UTF-8` (sem ele o `grep -P` deste ambiente recusa `\x{}` acima de 255), `grep -nP '[\x{0001}-\x{0008}\x{000B}\x{000C}\x{000E}-\x{001F}\x{007F}-\x{00A0}\x{00AD}\x{034F}\x{115F}\x{1160}\x{1680}\x{180E}\x{2000}-\x{200F}\x{2028}-\x{202F}\x{205F}-\x{206F}\x{2800}\x{3000}\x{3164}\x{FE00}-\x{FE0F}\x{FEFF}\x{FFA0}\x{E0000}-\x{E007F}]'` sobre o teste novo, `TutorPetActions.tsx`, esta story e o gate do `@qa` não acha nada (os invisíveis do teste estão escritos por escape `\uXXXX`).
+10. **AC10 (gate):** `npm run lint`, `npm run typecheck` e `npm test` verdes, com a linha "Piso de cobertura: OK." (nenhum arquivo novo em `src/lib/**` nem `src/app/api/**`: o piso de `web/tests/coverage-floor.json` não se mexe; a contagem total de testes sobe só pelos do arquivo novo). `npm run check:migrations` sem mudança.
+
+## Mutantes que `@dev` e `@qa` devem matar
+
+| # | Mutação (cada uma sozinha) | Morta por |
+|---|---|---|
+| Q01 | `const { error: erroCru } = result` e a mensagem do conflito lê `erroCru` | AC4 (c) |
+| Q02 | `result['error']` no lugar de `result.error` | AC4 (c) |
+| Q03 | `const apelido = result` e usos do `apelido` | AC4 (c) |
+| Q04 | `{ ...result }.error` | AC4 (c) |
+| Q05 | tirar o `withUsableServerError(` de `:103` (volta ao código de hoje) | AC1, AC2, AC4 (b) |
+| Q06 | segunda chamada crua de `requestJsonMutation` no handler, lida no ramo de erro | AC4 (a) |
+| Q07 | `await requestJsonMutation(...).then(withUsableServerError)` no lugar do wrapper | AC4 (b) |
+| Q08 | wrapper só na inativação, óbito cru | AC4 (b), AC5 |
+| Q09 | `import` de `withUsableServerError` de outro módulo | AC4 (d) |
+| Q10 | trecho do wrapper só em comentário, código de hoje de volta | AC4 (b), AC1 (AST não conta comentário) |
+| Q11 | `withUsableServerError` troca `error` por `''` em vez de `undefined`, ou perde `code`/`status` | AC1, AC3 (e os AC2 e AC4 da `REL-FIX-033`, que ficam verdes; esta mutação é no módulo e vale só como sonda) |
+| Q12 | texto de `:123` ou `:122` alterado em uma letra | AC1, AC6 |
+| Q13 | título de `:127` alterado ou invertido | AC2, AC6 |
+| Q14 | `console.error(result.error)` acrescentado | AC7 |
+| Q15 | inativação embrulhada em `withUsableServerError` | AC5 |
+| Eq1 | `??` de `:123` trocado por `\|\|` | **equivalente** depois do wrapper (a mensagem nunca é `''`): declarar |
+
+(Q01 a Q10 foram **medidas** na cópia contra o rascunho do teste: todas mortas; as mudanças legítimas L1 (reler `result.error`) e L2 (reler `result.code`) passam; L3 (`result.status`) reprova por falha fechada. Q11 a Q15 e Eq1 são previsão por leitura, **não medidas**; o `@dev` roda.)
+
+## Tarefas
+
+- [ ] 1. Confirmar de novo os números de linha de `TutorPetActions.tsx` (`:103`, `:114-130`, `:163-185`) e que `main` não mudou o arquivo, `client-mutation.ts` nem `server-error-text.ts` desde `256e53e`.
+- [ ] 2. **Vermelho primeiro:** `web/tests/unit/obito-error-vazio.test.ts` (ACs 1 a 6 e 9), com o comentário do L-B84-1 e do L-B73-1 no topo. Rodar contra a base e registrar o que falha (esperado: AC1 com `''` e espaços no conflito, AC2 com espaços na recusa comum, AC4 (b) e (d); passam antes: os casos de não string, o texto com conteúdo, AC3, AC5, AC6).
+- [ ] 3. `TutorPetActions.tsx:103`: `import` e `withUsableServerError(await requestJsonMutation(...))`. **Nenhuma outra edição.**
+- [ ] 4. Verde; rodar os mutantes Q01 a Q15 um por vez numa cópia, restaurando; declarar Eq1 equivalente; registrar no Dev Agent Record.
+- [ ] 5. Gate local da raiz: `npm run lint`, `npm run typecheck`, `npm test` (conferir "Piso de cobertura: OK."), `npm run check:migrations`; `git diff --stat` sem nada de AC8; busca do AC9 com 0 linhas.
+- [ ] 6. File List e Change Log.
+
+## Riscos
+
+1. **Mudar texto visto por quem atende.** Só muda quando o servidor manda `error` vazio ou em branco (hoje: nunca). Os textos de reserva já existem e **não** são editados (AC1, AC2, AC6, Q12, Q13). Com texto de verdade, nada muda.
+2. **Alcançar outros chamadores sem querer.** A recomendação (A) não toca `client-mutation.ts`; `TutorForm`, `PacienteForm`, `ClinicSwitcher` e a inativação ficam como estão (AC5, AC8).
+3. **Teste que espelha o componente.** AC1 e AC2 montam a escolha de `:120-130` fora do componente; só o AC4 (fonte) liga uma coisa à outra. Se alguém reescrever o trecho mantendo a forma do AC4 mas mudando o resto, os AC1 e AC2 não veem (L-B84-1). Aceito: o projeto não clica em componente (`render.ts` só faz o primeiro render).
+4. **Falso positivo do AC4 (c).** Uma leitura legítima futura de `result.status` ou uma extração do `result` para um auxiliar reprova o teste e exige atualizar a lista. Falha fechada, escolhida de propósito (a lição da `REL-FIX-033`: a lista aberta deixou passar a desestruturação).
+5. **Texto de reserva da recusa comum fala em "cadastro"** numa ação que é registro de óbito (`Erro ao salvar paciente`, `repita o cadastro`, `Confira a lista de pacientes`): é o texto que `''` já mostra hoje, e o plano proíbe mudá-lo. Não é decisão desta story; só passa a aparecer também para "só espaços". Se o dono quiser texto próprio do óbito, é linha nova.
+6. **Regra com três cópias já existentes** (`local-review.ts`, `ai-review-failure.ts`, `server-error-text.ts`): esta story **reusa** a da `REL-FIX-033`, não cria uma quarta; a equivalência entre elas é do AC10 da `REL-FIX-033` (já verde).
+
+## Fora de escopo
+
+- `client-mutation.ts` (`requestJsonMutation`, `getMutationErrorCopy`), `server-error-text.ts`, rotas, `pet-death.ts`, `Toast.tsx` (por exemplo, não desenhar linha em branco quando a mensagem só tem espaços: mudaria todos os avisos do site).
+- Textos de reserva (`Erro ao salvar paciente`, "cadastro", `Situação do paciente alterada`), a inativação (`:156-204`), o modal, o fluxo de verificação (`requiresVerification`), `statusPaciente`.
+- Caracteres invisíveis como vazio (L-B73-1, decidido na `REL-FIX-023`, `REL-FIX-027` e `REL-FIX-033`).
+- **B-87** (pendências low de prova por fonte da reserva do laudo, TEST-RF33-04): é da `LaudoUploader`, não do óbito. **B-88** não é necessária por este levantamento.
+- Autorização, tenancy, RLS, migrations, cron, CI, E2E, `web/tests/coverage-floor.json`; auditar produção (invariante 6).
+
+## Não conferido
+
+- **Navegador:** nada foi visto na tela (toast sem mensagem, linha em branco, aviso depois do conserto). Tudo por leitura e por chamada das funções puras; a escolha de `:120-130` é **cópia** da lógica, o componente não foi renderizado.
+- `npm test` inteiro, `npm run lint` inteiro, `check:migrations`, CI e CodeRabbit: **não rodados**. Só rodei os 8 arquivos de teste ligados ao assunto (131/131, base e rascunho), `eslint` do arquivo e `tsc --noEmit` no rascunho.
+- Se alguma resposta real traz `error` vazio, em branco ou invisível: pelas rotas lidas, não; **produção não consultada**. Li os ramos de `mapRecordPetDeathError` e as mensagens de `parsePetDeathPayload` (`pet-death.ts:45-55`); **não** li uma por uma as mensagens das classes de `web/src/lib/api-validation.ts` (a `REL-FIX-033` as conferiu por busca) nem refiz essa busca.
+- Os E2E que citam o óbito (`web/tests/e2e/lab-crud.spec.ts`, `web/tests/e2e/api-security.spec.ts`): não li nem rodei; a story não os muda.
+- Se outra branch aberta toca `TutorPetActions.tsx` (não comparei branches).
+- Os números de linha valem para `256e53e`; o `@dev` confere de novo antes de editar.
+- O texto do guardrail `ui-e-textos.test.ts:348-354` lê `TutorPetActions.tsx` por regex (`requestJsonMutation\(`, `isMutationOutcomeAmbiguous\(result\)` etc.): o rascunho passou, mas o `@dev` confirma depois de editar.
+- Quais respostas não JSON ou com `error` de tipo estranho um proxy real devolveria (a story fecha a borda pela regra, não por caso observado).
+
+## Invariantes respeitados
+
+1. Sem PII em log, evento ou relatório: nenhuma linha com `console.` (AC7); o texto do servidor só vai ao aviso na tela, como hoje. 2. Nenhuma mudança de autorização, tenancy, RLS nem cliente de serviço; nenhuma rota, `status` ou `code` tocados (AC8). 3. Migrations intocadas. 4. Invariante 5: nenhuma calculadora tocada. 5. Nada em produção (invariante 6). 6. Nenhum teste existente removido, pulado, afrouxado ou editado (AC8); nenhum caractere invisível literal (AC9).
+
+## Decisões abertas para o @po (propostas do @sm)
+
+- **D1 — Onde mora a regra.** Proposta: **(A)** religar `result` com `withUsableServerError` em `:103`, sem tocar `:120-130`. Motivo: um ponto só, o resultado cru nunca ganha nome (a prova por fonte fica curta e fecha a fonte), módulo e textos da `REL-FIX-033` intactos. Alternativas B, C e D na seção "Desenho".
+- **D2 — Inativação.** Proposta: **não** embrulhar (AC5). Motivo: não lê `error`; a linha manda não mudá-la.
+- **D3 — Prova de uso por fonte: AST (P1) ou regex (P2).** Proposta: **P1, AST com lista fechada** (AC4), estimativa **0,15 d** (mais 0,05 d que o plano). Motivo: a linha pede "toda leitura de `error`, também por desestruturação"; a `REL-FIX-033` fechou isso por regex só na 2ª iteração e deixou três caminhos como TEST-RF33-04 (B-87); o AST é precedente do projeto (`controle-peso-exclusao-componente.test.ts`) e foi medido no rascunho (10 burlas mortas, 2 mudanças legítimas passam). Se o `@po` preferir manter 0,1 d, P2 é aceitável, com a pendência declarada.
+- **D4 — Lista fechada com `result.status`.** Proposta: `result.status` **fora** da lista (falha fechada; o óbito não o lê hoje). Motivo: lista mínima; quem precisar de `status` atualiza o teste de propósito.
+- **D5 — Escolha de `:120-130` copiada no teste (AC1 e AC2) em vez de extrair função.** Proposta: **copiar**, como o `@po` fez na `REL-FIX-033`. Motivo: extrair uma função nova seria código novo e mexeria na forma de `:120-130`; fora do 0,1 d.
+- **D6 — Invisíveis.** Proposta: voltam como vieram (L-B73-1), preso por AC1 e AC2. Motivo: mesma regra das três cópias; uma regra só no site.
+- **D7 — Texto "cadastro" na recusa comum do óbito** (risco 5). Proposta: **não decidir aqui**; registrar para o dono, sem linha nova agora. Motivo: o plano proíbe mudar textos e o texto é o de hoje; se o dono quiser, vira linha própria (próximo número livre: **B-88**).
+- **D8 — Pergunta ao dono.** Nenhuma: nenhum texto visto por quem atende muda; a frase de reserva e os avisos gerais já existem.
+
+## Texto proposto para o plano
+
+Sem mudança na linha B-84 além do fechamento ao implementar. Se o `@po` aceitar a D3, a estimativa da linha passa de `0,1 d` para `0,15 d`.
+
+## File List (prevista)
+
+| Arquivo | Mudança |
+|---|---|
+| `web/src/app/lab/tutores/[id]/TutorPetActions.tsx` | `import` e `withUsableServerError(` em `:103` (e o parêntese de fechamento); nada mais |
+| `web/tests/unit/obito-error-vazio.test.ts` | **novo** (ACs 1 a 6 e 9) |
+| `docs/stories/REL-FIX-035.registro-de-obito-error-vazio-do-servidor.md` | esta story (checkboxes, File List, Dev Agent Record) |
+| `docs/qa/gates/REL-FIX-035-*.yml` | gate do `@qa` |
+
+**Não tocar:** `web/src/lib/client-mutation.ts`, `web/src/lib/lab/server-error-text.ts`, `web/src/lib/lab/pet-death.ts`, `web/src/app/api/**`, `web/src/components/**`, `web/tests/unit/guardrails/**` e qualquer teste existente (inclusive `server-error-text.test.ts`), `web/tests/coverage-floor.json`, `supabase/`, `docs/plano-conclusao-2026-12.md` (o orquestrador aplica o fechamento), `.aiox-core/`.
+
+## Change Log
+
+| Data | Agente | Mudança |
+|---|---|---|
+| 2026-12-07 | `@sm` (River) | Story criada em **Draft** a partir da B-84: levantamento de `TutorPetActions.tsx`, reprodução por execução (`requestJsonMutation` real, escolha de `:120-130` copiada), desenho A com alternativas, rascunho do teste por AST medido numa cópia (13 mutações), ACs 1 a 10, mutantes, riscos e decisões D1 a D8 para o `@po`. Sem código de produção alterado. |

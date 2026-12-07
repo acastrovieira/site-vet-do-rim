@@ -271,6 +271,18 @@ test('AC2 R6.4: exames-manuais com erro ao ler tutores → 503 com "nesta tentat
   assert.deepEqual((await readJson(sibling)).body, JSON.parse(text), 'corpo igual ao da results-local')
 })
 
+test('AC7 (c): exames-manuais lê pets e tutores pelos nomes de coluna do banco, sem acento (reforço da mutação D4)', async () => {
+  // O dublê do Supabase não projeta colunas: sem esta asserção, acentuar `especie`/`raca`
+  // no `.select` passaria no gate local e só quebraria contra o banco real.
+  const ctx = setupManual()
+  const response = await postManual()
+  assert.equal(response.status, 201)
+  assert.deepEqual(ctx.user.fromCalls('pets')[0].modifiers, [
+    ['select', 'id, tutor_id, nome, especie, raca, idade_anos, idade_meses, peso_atual, clinic_id', undefined],
+  ])
+  assert.deepEqual(ctx.user.fromCalls('tutores')[0].modifiers, [['select', 'nome', undefined]])
+})
+
 // ===========================================================================
 // AC3 — active-clinic (R7)
 // ===========================================================================

@@ -1,6 +1,6 @@
 # REL-FIX-032 — Testes da contagem das linhas de arquivo não carregado no piso de cobertura (só testes)
 
-**Status:** Ready (2026-12-07; validada pelo `@po`, GO 9/10)
+**Status:** Ready for Review (2026-12-07; implementada pelo `@dev`, aguardando gate do `@qa`; validada pelo `@po`, GO 9/10)
 **Tipo:** só teste (SDC) · **Data:** 2026-12-07
 **Origem:** item **B-72** de `docs/plano-conclusao-2026-12.md:130`; achado **TEST-RF28-01** (low, não bloqueante) do gate `docs/qa/gates/REL-FIX-028-testes-do-piso-de-cobertura-que-faltam-depois-da-rel-fix-024.yml` (`issues:` em `:203-217`; mutações vivas em `:149-156`; `closure_proposals.b_72` em `:305-316`; `post_merge` em `:368-387`).
 **Executor:** `@dev` (teste) e `@qa` (mutações e gate) · **Estimativa:** **0,05 dia** (a do plano; palpite, não medido). Baixa prioridade.
@@ -160,15 +160,15 @@ M-A e M-B (obrigatórias, as do plano); V7 e V8 (AC3, D1). Variantes para o `@qa
 
 ## Tarefas
 
-- [ ] Ler `.claude/CLAUDE.md`, `web/AGENTS.md`, esta story e o gate da `REL-FIX-028` (`:149-156`, `:203-217`).
-- [ ] Criar cópia `git archive HEAD` fora da árvore e confirmar a base: `tests 50 / pass 50` no arquivo.
-- [ ] Aplicar M-A e M-B na cópia, rodar o arquivo e confirmar **verde (50/50)**: as duas vivas, o "vermelho" de partida.
-- [ ] Escrever o AC1 no fim do arquivo de teste, verde contra o módulo real; aplicar M-A, confirmar vermelho; restaurar.
-- [ ] Escrever o AC2, verde; aplicar M-A e M-B, confirmar vermelho (M-B só no AC2); restaurar.
-- [ ] Escrever o AC3 (D1), verde; aplicar V7 e V8, confirmar vermelho por exceção D4; restaurar.
-- [ ] Conferir AC5, AC6 e AC7 por `git diff -U0`, `git diff --stat` e contagem de `test(`.
-- [ ] Rodar da raiz `npm run lint`, `npm run typecheck`, `npm test` (procurar "Piso de cobertura: OK.").
-- [ ] Marcar as caixas, preencher a File List e o Dev Agent Record (mutações com `pass/tests` e o teste que falhou).
+- [x] Ler `.claude/CLAUDE.md`, `web/AGENTS.md`, esta story e o gate da `REL-FIX-028` (`:149-156`, `:203-217`).
+- [x] Criar cópia `git archive HEAD` fora da árvore e confirmar a base: `tests 50 / pass 50` no arquivo.
+- [x] Aplicar M-A e M-B na cópia, rodar o arquivo e confirmar **verde (50/50)**: as duas vivas, o "vermelho" de partida.
+- [x] Escrever o AC1 no fim do arquivo de teste, verde contra o módulo real; aplicar M-A, confirmar vermelho; restaurar.
+- [x] Escrever o AC2, verde; aplicar M-A e M-B, confirmar vermelho (M-B só no AC2); restaurar.
+- [x] Escrever o AC3 (D1), verde; aplicar V7 e V8, confirmar vermelho por exceção D4; restaurar.
+- [x] Conferir AC5, AC6 e AC7 por `git diff -U0`, `git diff --stat` e contagem de `test(`.
+- [x] Rodar da raiz `npm run lint`, `npm run typecheck`, `npm test` (procurar "Piso de cobertura: OK.").
+- [x] Marcar as caixas, preencher a File List e o Dev Agent Record (mutações com `pass/tests` e o teste que falhou).
 
 ## Riscos
 
@@ -290,9 +290,71 @@ Nenhuma linha nova (B-84 não aberta: D2 e D3).
 
 **Gate que recebe o bloco de fechamento:** `docs/qa/gates/REL-FIX-028-testes-do-piso-de-cobertura-que-faltam-depois-da-rel-fix-024.yml`, em bloco novo no fim, depois de `post_merge` (`:368-387`), marcando `TEST-RF28-01` como `closed` com o PR, o merge e as mutações mortas (M-A e M-B do plano, mais V7 e V8 pelo AC3; vivas com 50/50), e N1 como residual declarado, como a `REL-FIX-028` fez no gate da `REL-FIX-024`.
 
+## Dev Agent Record
+
+**Agente:** `@dev` (Dex), 2026-12-07, modo YOLO. Worktree `local/b72` sobre `e7370a4` (cabeça de partida `bfcc1eb`), Node 22.23.5.
+
+### Implementação
+
+- Três testes no fim de `web/tests/unit/coverage-floor.test.ts` (linhas 1122 a 1145), um por AC, nomeados como a D4 manda: `REL-FIX-032 AC1 (TEST-RF28-01): ...`, `AC2` e `AC3`. Entradas e mensagens letra a letra dos AC1 a AC3; só ajudantes existentes (`evaluateLcovText`, `record`); nenhum `try/catch`, `assert.throws` nem `assert.doesNotThrow`; mensagens por `assert.deepEqual`.
+- IDS: REUSE dos ajudantes do arquivo; nenhum ajudante, tipo ou `import` novo; nenhum arquivo criado.
+- Commit do teste: `f1fdee8` (`test(ci): contagem das linhas de arquivo não carregado no veredito do piso de cobertura [B-72]`).
+
+### Contagens
+
+- Arquivo, antes: `tests 50 / pass 50`; `grep -c '^test('` 50; `grep -c 'assert\.'` 182; 1121 linhas.
+- Arquivo, depois (`node --experimental-strip-types --test tests/unit/coverage-floor.test.ts` em `web/`): `tests 53 / pass 53 / fail 0`; `grep -c '^test('` 53; `grep -c 'assert\.'` 188; 1145 linhas.
+- AC5: `git diff -U0` do arquivo tem um só bloco, `@@ -1121,0 +1122,24 @@`, sem nenhuma linha `-`.
+- AC6: `git diff --stat` do trabalho mostra só o arquivo de teste (24 inserções) e esta story; `coverage-floor.mjs`, `check-coverage-floor.mjs` e `coverage-floor.json` sem diff.
+
+### Mutações (AC4)
+
+Cópia `git archive HEAD` de `bfcc1eb` fora da árvore (`web/node_modules` por link); cada mutação aplicada por substituição exata (uma ocorrência) a partir do módulo original e o módulo restaurado e conferido por `cmp` depois de cada uma; primeiro com o arquivo de teste de 50 testes, depois com o de 53. `git status --porcelain` do worktree só com o arquivo de teste (nunca o módulo).
+
+| Mutação | 50 testes | 53 testes | Teste que falhou |
+|---|---|---|---|
+| Original | 50/50 | 53/53 | nenhum |
+| M-A | 50/50 (viva) | 51/53 | AC1, AC2 |
+| M-B | 50/50 (viva) | 52/53 | só AC2 |
+| V1 | 50/50 (viva) | 52/53 | só AC2 |
+| V3 | 50/50 (viva) | 52/53 | só AC2 |
+| V4 (`- (notLoaded.length > 0 ? 1 : 0)` no veredito) | 50/50 (viva) | 51/53 | AC1, AC2 |
+| V7 | 50/50 (viva) | 52/53 | só AC3, por exceção (recusa D4: `piso de cobertura: contagem do lcov grande demais para comparar com exatidão (src/lib/**: linhasEscopoInteiro)`) |
+| V8 | 50/50 (viva) | 52/53 | só AC3, por exceção (mesma recusa D4) |
+| N6 | 50/50 (viva) | 52/53 | só AC2, por exceção (mesma recusa D4) |
+| P1 | 50/50 (viva) | 52/53 | só AC2 |
+| P2 | 50/50 (viva) | 52/53 | só AC3, por exceção (mesma recusa D4) |
+| P3 | 50/50 (viva) | 52/53 | só AC2 |
+| N1 | 50/50 (viva) | 53/53 (viva) | nenhum: residual declarado (D2) |
+
+N3, N4 e N5 não rodadas: fora de escopo ou equivalentes no veredito (D3, "Mutações vizinhas").
+
+### Gate de saída (raiz do worktree, com os 3 testes)
+
+- `npm run lint`: código 0.
+- `npm run typecheck`: código 0.
+- `npm test`: código 0; `tests 1668 / pass 1668 / fail 0 / skipped 0 / todo 0`; "Piso de cobertura: OK."; `src/lib/**` 94.62% (piso 93), 94.07% (92), 94.62% (92); `src/app/api/**` 93.92% (91), 91.65% (84), 95.12% (94).
+- `npm run check:migrations`: código 0 (`Migration integrity PASS: 45 active file(s)`).
+- AC9: nenhum caractere invisível, CR, tabulação nem espaço no fim de linha nas linhas novas do teste nem nesta story (conferido com `python3 -I`).
+
+### Não conferido pelo `@dev`
+
+- `npm run check:predeploy` (recomendado no AC8), CI do GitHub e CodeRabbit (CLI só no WSL do dono): não rodados.
+- Varredura de mutações além da tabela acima.
+
+### Desvios
+
+Nenhum. O comentário de abertura do bloco de testes ganhou a menção "(a recusa D4 derruba o teste)" em relação ao esboço; o nome do AC3 traz "(50.00% contra 50)" a mais, no padrão do AC1 e do AC2.
+
+## File List
+
+- `web/tests/unit/coverage-floor.test.ts` (3 testes novos no fim; nenhuma linha existente editada)
+- `docs/stories/REL-FIX-032.contagem-das-linhas-de-arquivo-nao-carregado-no-piso-de-cobertura.md` (Status, checkboxes, Dev Agent Record, File List, Change Log)
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |
 |---|---|---|---|
 | 2026-12-07 | 0.1 | Rascunho a partir do item B-72 do plano e do achado TEST-RF28-01: M-A e M-B vivas com a suíte de 50 testes e mortas pelos dois casos do plano (esboço 53/53 no módulo real); as mutações vizinhas V1 a V8 e N1 a N6 medidas; V7 e V8 (contagem a mais com 2 ou mais não carregados) vivas com os dois casos do plano, proposta de AC3; decisões D1 a D4 para o `@po`. Status Draft. | `@sm` (River) |
 | 2026-12-07 | 0.2 | Validação do `@po`: GO 9/10. Conferido por execução em cópia (M-A, M-B, V1, V3, V4, N6, V7, V8, N1 e as P1 a P3 do `@po`; fronteira do AC3; `npm test` 1668/1668 com o esboço). D1 AC3 entra; D2 N1 residual; D3 sem B-84; D4 um teste por AC. AC3, AC4, AC7, AC8, mutantes, tarefas, "Não conferido" e texto do plano fechados (3 testes, 50 → 53). Status Draft → Ready. | `@po` (Pax) |
+| 2026-12-07 | 0.3 | Implementação: 3 testes no fim de `coverage-floor.test.ts` (50 → 53, commit `f1fdee8`); M-A, M-B, V1, V3, V4, V7, V8, N6 e P1 a P3 mortas, N1 viva (residual D2); lint, typecheck, `npm test` 1668/1668 com "Piso de cobertura: OK." e `check:migrations` com código 0. Status Ready → Ready for Review. | `@dev` (Dex) |

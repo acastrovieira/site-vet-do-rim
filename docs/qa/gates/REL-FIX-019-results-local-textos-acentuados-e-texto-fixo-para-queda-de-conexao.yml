@@ -1,0 +1,289 @@
+schema: 1
+storyId: REL-FIX-019
+story: 'REL-FIX-019'
+title: 'results-local: textos acentuados, "nesta tentativa" alinhado e texto fixo para a queda de conexão (item B-40)'
+verdict: PASS
+gate: PASS
+scope: technical
+iteration: 1
+status_reason: >-
+  PASS, com uma condição aberta (COND-RF19-01, CI do PR, do orquestrador). O diff contra 5dbc084 tem só a story, a rota,
+  local-review.ts, LocalExtractionReview.tsx e três arquivos de teste; nada em outras rotas, supabase/,
+  web/tests/coverage-floor.json, package.json nem .github. No diff da rota, as 8 linhas trocadas são só literais de
+  error (status, code, condições, ordem e console.* idênticos). Refeito pelo @qa: com o código de produção de 5dbc084 e
+  os testes da cabeça, api-handlers-laudos 50 testes, 44 pass e 6 fail; local-review-save-message falha ao carregar
+  (export ausente); rotas-e-autorizacao 30, 29 pass e 1 fail (AC9). Os vermelhos de :90 e :104 foram provados um a um
+  por correção parcial. Na cabeça, 50/50, 5/5, 30/30. Mutações escritas do zero pelo @qa: 84 (M1 a M25 com variantes e
+  próprias), 80 mortas e 4 vivas: X2 (|| no lugar de ??), não equivalente mas sem regressão (o comportamento de antes é
+  o mesmo da cabeça; TEST-RF19-02, low), e três reescritas que burlam o guardrail do AC9 (TEST-RF19-01, low). lint 0,
+  typecheck 0, npm test 1276/1276 com "Piso de cobertura: OK.", check:migrations PASS.
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-07T01:46:03Z'
+base: 5dbc084
+head: b395344
+branch: 'local/b40 (worktree wt-b40, sem push, sem PR)'
+commits_reviewed: >-
+  23b054a (story Draft), 8c72073 (validação do @po), 875974e (testes, vermelho), 40e9198 (correção), d9d096f (teste a
+  mais, mata M9), c0f7199 (tipo do corpo), b395344 (story do @dev). Nenhum commit de teste do @qa.
+story_status_transition: >-
+  [AUTO-DECISION] Status não alterado (Ready for Review): a missão limita o @qa ao gate, à seção QA Results e a uma
+  linha de Change Log (motivo: instrução explícita). O orquestrador põe Done depois do merge.
+
+environment:
+  node: 'v22.23.5; PyYAML 6.0.3 (validação do gate); web/node_modules do worktree, não alterado.'
+  comando: 'De web/: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --test tests/unit/<arquivo>'
+  harness: >-
+    Script próprio do @qa (qa-b40/qa_mutate.py, fora do repositório; o mutate.py do @dev não foi usado). Cada mutação
+    é uma troca de texto exata (falha se o trecho não ocorre uma única vez) ou uma reordenação (M8), roda os 4 arquivos
+    api-handlers-laudos, local-review-save-message, guardrails/rotas-e-autorizacao e guardrails/ui-e-textos (110
+    testes, 110/110 sem mutação), restaura com git checkout -- web/src e exige git status --porcelain vazio (assert).
+  evidencias: '/tmp/claude-0/s/414586641564/scratchpad/qa-b40/ (rascunho da sessão; não versionado): red-full.out, red-90-104.out, green.out, mutations.out, x2-probe.mts/.out, lint.out, typecheck.out, migrations.out, npm-test.out, qa_mutate.py'
+
+diff_scope:
+  arquivos: >-
+    git diff --name-only 5dbc084: a story, web/src/app/api/laudos/[id]/results-local/route.ts,
+    web/src/components/lab/LocalExtractionReview.tsx, web/src/lib/lab/local-extraction/local-review.ts,
+    web/tests/unit/api-handlers-laudos.test.ts, web/tests/unit/guardrails/rotas-e-autorizacao.test.ts e
+    web/tests/unit/local-review-save-message.test.ts (novo). Nada de supabase/, coverage-floor.json, package.json,
+    .github, lab-submission.ts, client-mutation.ts, api-validation.ts, server-api-response.ts ou reviewed-result.ts (AC11).
+  rota: >-
+    +8/-8 (numstat), conferido linha a linha: :44 'Laudo inválido', :78 'Não foi possível verificar o laudo', :81 'Laudo
+    não encontrado', :90 'Este laudo não está mais pendente', :104 'Caminho do laudo inválido', :123 'Paciente não
+    encontrado', :138 tutor com "Nada foi salvo nesta tentativa", :159 'O PDF ainda não foi confirmado no
+    armazenamento'. Em cada linha só o literal muda; status, code, condição, ordem, privateApiJson e console.* aparecem
+    só como contexto. Pontuação intacta (D1).
+  lib: >-
+    +35/-0 em local-review.ts: LOCAL_SAVE_FALLBACK_MESSAGE, LOCAL_SAVE_UNCONFIRMED_MESSAGE (texto da D3 letra a letra),
+    class LocalSaveResponseError extends Error (name fixo), localSaveResponseMessage(body) (body?.error ??
+    reserva) e localSaveFailureMessage(reason) (só instanceof LocalSaveResponseError). Sem fetch(, XMLHttpRequest nem
+    console.* (guardrail ui-e-textos.test.ts:613 verde).
+  componente: >-
+    +7/-2: import das três peças; :164 throw new LocalSaveResponseError(localSaveResponseMessage(body)); catch
+    :168-173 só com setPhase('review') e setError(localSaveFailureMessage(reason)). :87-99 (leitura local do PDF, B-60)
+    sem diff.
+  testes: >-
+    api-handlers-laudos +38/-13: as 13 linhas removidas são literais trocados (tutor, pet, LOCAL_PDF_NOT_FOUND e o
+    comentário) e a reescrita do loop 404/403/409, que manteve status, code, vazamento de clinicB, assertNothingWritten
+    e o evento PATH_MISMATCH e ganhou deepEqual do corpo e logs []. Nenhuma asserção removida ou afrouxada.
+    LOCAL_STORAGE_LOOKUP_FAILED e os testes [REL-FIX-018] (:731-846) sem diff. Teste novo do corpo da cota (:957).
+    M22: o único import de route.ts nos testes é o handler (api-handlers-laudos.test.ts:36); os literais da rota estão
+    escritos à mão. O teste novo importa as constantes de local-review.ts, mas compara cada uma com o literal escrito à
+    mão (UNCONFIRMED, FALLBACK).
+
+red_green:
+  vermelho: >-
+    git checkout 5dbc084 -- route.ts local-review.ts LocalExtractionReview.tsx, testes da cabeça (qa-b40/red-full.out):
+    api-handlers-laudos 50, 44 pass, 6 fail (not ok 30 entrada inválida, 32 loop 404/403/409, 33 PDF ausente, 41
+    leitura do laudo, 42 tutor, 45 pet ausente), todos por texto sem acento ou sem "nesta tentativa";
+    local-review-save-message falha ao carregar ("does not provide an export named 'LOCAL_SAVE_FALLBACK_MESSAGE'");
+    rotas-e-autorizacao 30, 29 pass, 1 fail (AC9). Bate com dev-b40/red.out.
+  desvio_2_loop: >-
+    Provado pelo @qa por correção parcial da rota de 5dbc084, só o teste do loop (qa-b40/red-90-104.out): com só :81
+    acentuado, falha em 'Este laudo nao esta mais pendente' (:90); com :81 e :90, falha no caso do path (:104); com os
+    três, 3/3 pass. Logo cada um dos três literais do loop tem vermelho próprio. Desvio aceito.
+  desvio_1_403: >-
+    Aceito: 'Acesso negado' não muda, então a asserção do corpo do 403 não pode falhar antes; ela pega regressão (M5
+    'Acesso negado.' e Q-403status mortas).
+  desvio_3_arquivo_novo: 'Aceito: a Tarefa 2 deixa a escolha ao @dev.'
+  verde: >-
+    Cabeça b395344 (qa-b40/green.out): api-handlers-laudos 50/50, local-review-save-message 5/5, rotas-e-autorizacao
+    30/30, ui-e-textos 25/25, frontend-safety 41/41. git status vazio depois.
+
+mutations:
+  metodo: 'Uma por vez; restauração com git checkout -- web/src e porcelain vazio exigido entre elas (qa-b40/mutations.out).'
+  total: '84 aplicadas; 80 mortas; 4 vivas; nenhuma deixou de ser aplicada.'
+  rota: >-
+    Mortas (45): M1 nos 7 literais (:44, :78, :81, :90, :104, :123, :159); um acento por vez nos de dois acentos (:78
+    a/b, :90 a/b, :138 a/b); M2; M3 (404→403, 409 do PDF→503); M4 (PDF_NOT_FOUND→LOOKUP_FAILED, NOT_FOUND→PET_NOT_FOUND,
+    PATH_MISMATCH↔STATE_CONFLICT); M7; M21 (:44 400→422, :78 503→500 e code→NOT_FOUND, :138 code→SAVE_FAILED, :123
+    404→400, :104 409→403); M5 ('Acesso negado.', 'Erro interno inesperado.', cota sem acento, limite sem ponto); M6
+    (storage e pet sem "nesta tentativa"); vizinhos (403→404, INTERNAL→UNEXPECTED); ponto final em :81, :159 e :44 (D1);
+    M8 (tutor movido para depois do storage); M9 (log novo no 404, log removido do :77, log novo no 409 do PDF); M25
+    (texto da linha de log e campo message a mais).
+  funcao: >-
+    Mortas (21): M10; M11 (só 'Load failed', todo TypeError); M12; M13; M14; M15 (inglês, sem acento); travessão no
+    texto fixo; M17 ('' e reserva trocada); M20 (por name, por !TypeError, por regex na message); instanceof Error;
+    classe sem extends Error (falha ao carregar); this.name trocado; body.message no lugar de body.error; texto fixo
+    também para o controlado; M24 (fetch( em comentário, console.warn).
+  componente: >-
+    Mortas (14): M16; M18 (localSaveFailureMessage(undefined)); M19 (throw new Error); M23 (setDraft, setConfirmed,
+    submitter.reset no catch); setPhase('error') no catch; burlas B1 (reason as Error).message, B2 String(reason), B3
+    ternário com reason.message, B4 template string, B5 template com a função, B9 variável intermediária, B10
+    reembrulhar o motivo na classe controlada no setError; B11 submitter recriado a cada render (cai no guardrail
+    existente AC12/D4 de rotas-e-autorizacao.test.ts:620).
+  vivas:
+    - { id: X2, mutacao: 'body?.error || LOCAL_SAVE_FALLBACK_MESSAGE', classe: 'não equivalente; sem regressão', achado: TEST-RF19-02 }
+    - { id: B6, mutacao: 'fetch(...).catch((cause: Error) => { throw new LocalSaveResponseError(cause.message) }) dentro do envio', classe: 'burla do guardrail AC9', achado: TEST-RF19-01 }
+    - { id: B7, mutacao: 'fetch(...).catch((cause: unknown) => { throw new LocalSaveResponseError(String(cause)) }) dentro do envio', classe: 'burla do guardrail AC9', achado: TEST-RF19-01 }
+    - { id: B8, mutacao: 'no catch, depois do setError correto: if (reason instanceof TypeError) setError(<quebra de linha> String(reason))', classe: 'burla do guardrail AC9', achado: TEST-RF19-01 }
+  x2_analise: >-
+    Em 5dbc084 o componente fazia throw new Error(body?.error ?? 'Não foi possível salvar os valores revisados.'), ou
+    seja, ??; a cabeça mantém ??. Sonda do @qa (qa-b40/x2-probe.out), cabeça contra a lógica de 5dbc084, mesmo texto em
+    todos: error '' → '' (o alerta {error && ...} de :236 não aparece: falha silenciosa, já era assim); 123 → '123';
+    objeto → '[object Object]'; null → reserva; ['x','y'] → 'x,y'; false → 'false'. Logo a story não mudou o
+    comportamento de borda (não é regressão). X2 não é equivalente (com '' mostraria a reserva), mas a story fixa ??
+    ("a mesma mensagem de hoje"). Nenhum caminho da rota emite error vazio ou não-string (literais próprios,
+    mapLabSubmissionError e message das classes de validação), então a borda é teórica. O "equivalente na prática" do
+    Dev Agent Record é impreciso; registrado em TEST-RF19-02.
+  guardrail_ac9: >-
+    Pega as reescritas diretas no catch (B1 a B5, B9, B10, M16, M18) porque exige que a única chamada setError(...) de
+    uma linha no catch seja setError(localSaveFailureMessage(reason)) e proíbe reason.message e .message dentro de
+    setError. Não pega: (i) embrulhar o erro do fetch na classe controlada dentro do envio (B6, B7: o texto do
+    navegador volta à tela como "erro controlado"; o guardrail só procura reason.message e confere uma ocorrência do
+    throw esperado, não a ausência de outras); (ii) um setError com quebra de linha depois do correto (B8: o regex
+    setError\([^\n]*\) não casa). Nenhuma é reescrita acidental; todas exigem intenção. Severidade low (TEST-RF19-01).
+
+ac_trace:
+  AC1: 'api-handlers-laudos.test.ts:677 (a, b, c: deepEqual do corpo, status, code, logs []), :943 (d), :709 + :731 (e). M1, M3, M4 mortas.'
+  AC2: 'api-handlers-laudos.test.ts:883 (deepEqual do corpo, :892). M2, Q-138a/b, M21-138code mortas.'
+  AC3: 'api-handlers-laudos.test.ts:622 (400, corpo, zero chamadas), :848 (503, corpo e linha de log exata com XX000, :854-858). M1-44, M1-78, M21, M25 mortas.'
+  AC4: 'Diff da rota só com literais (diff_scope.rota); testes de status, code, logs, assertNothingWritten, rpcCalls e storageCalls sem edição além dos literais. M8, M9 mortas.'
+  AC5: 'api-handlers-laudos.test.ts:709-718 (só o literal de LOCAL_PDF_NOT_FOUND mudou; LOCAL_STORAGE_LOOKUP_FAILED igual), :731-846 sem diff e verdes. M6-storage, M7, M3-pdf, M4-pdfcode mortas.'
+  AC6: 'api-handlers-laudos.test.ts:677 (403 Acesso negado, corpo), :957 (429 e 503 da cota), :909 (pet 503), :714 (storage 503), :833 (500 Erro interno inesperado). M5, M6 mortas.'
+  AC7: 'local-review-save-message.test.ts:19 (10 motivos, literal à mão, sem fetch/Failed/NetworkError/Load failed/TypeError/SENTINELA), :41 (impostor por name e objeto). M10, M11, M13, M20 mortas.'
+  AC8: 'local-review-save-message.test.ts:49 (a, b, c, instanceof Error, name), :59 (null, ok falso sem error, ok sem data). local-review.ts 100% linhas e funções; 96,30% ramos, o ramo não coberto é ?? [] preexistente de selectedReviewItems. M12, M17 mortas.'
+  AC9: 'guardrails/rotas-e-autorizacao.test.ts:648 (a a e). M16, M18, M19, M23 mortas; o guardrail existente :620 verde sem edição. Limites: TEST-RF19-01.'
+  AC10: 'local-review-save-message.test.ts:68. M14, M15, travessão mortas.'
+  AC11: 'diff_scope.arquivos; seguranca abaixo.'
+  AC12: 'red_green (refeito pelo @qa; desvios 1 a 3 aceitos).'
+  AC13: 'gates_run_by_qa.'
+  AC14: 'mutations (84, 4 vivas registradas).'
+
+seguranca:
+  invariante_7: 'Nenhum console.* novo no diff (rota, lib, componente). O texto fixo não carrega dado do erro. Testes usam só os dados sintéticos do harness.'
+  autorizacao: 'Nenhuma linha de autorização, tenancy, cliente de serviço ou RLS no diff; createServiceClient continua depois de authorizeClinicalRoute.'
+  local_review: 'Sem fetch(, XMLHttpRequest nem console.* (guardrail ui-e-textos.test.ts:613 verde; M24 morta).'
+  promessa_d3: >-
+    Conferida por amostragem. "Os valores continuam na tela": o catch (LocalExtractionReview.tsx:168-173) não chama
+    setDraft, setConfirmed nem submitter.reset, e com phase 'review' o bloco de :243 volta a renderizar o rascunho.
+    "O mesmo envio não será duplicado": submitter criado uma vez (LocalExtractionReview.tsx:58, useState); a chave só é
+    trocada em sucesso (lab-submission.ts:109, dentro de try/finally :107-113), provado por
+    frontend-safety.test.ts:1168-1173 ('falha mantém a chave'); a rota repassa a chave (route.ts:67 e :177); a RPC
+    serializa por pg_advisory_xact_lock (migration 20261201120300...:272-278), devolve already_applied para a mesma
+    chave e o mesmo hash (:280-296), idempotency_conflict para conteúdo diferente (:288-292) e recusa laudo que não está
+    pendente (:316-318). Não conferido: o hash determinístico do resultado montado (lido só na afirmação do @po).
+
+issues:
+  - id: TEST-RF19-01
+    severity: low
+    category: tests
+    blocking: false
+    finding: >-
+      O guardrail do AC9 (guardrails/rotas-e-autorizacao.test.ts:648) não pega três reescritas que voltam a mostrar o
+      texto do navegador: B6 e B7, que embrulham a rejeição do fetch na classe controlada dentro do envio
+      (.catch((cause) => { throw new LocalSaveResponseError(cause.message | String(cause)) })), e B8, um segundo
+      setError com quebra de linha no catch. Reprodução: python3 qa-b40/qa_mutate.py B6-wrap-no-fetch-message
+      B7-wrap-no-fetch-String B8-setError-multilinha → VIVA nas três. Prova por fonte é limite declarado (D5); as
+      reescritas exigem intenção.
+    recommendation: >-
+      Reforçar o guardrail: (1) exatamente uma ocorrência de "new LocalSaveResponseError(" em saveReviewedResults;
+      (2) doesNotMatch(body, /\.message\b/) e doesNotMatch(body, /String\(\s*(reason|cause|e|err)/) no trecho inteiro;
+      (3) contar "setError(" no catch (deve ser 1) em vez de casar só chamadas de uma linha. Pode ir na B-60, que mexe
+      no mesmo componente.
+  - id: TEST-RF19-02
+    severity: low
+    category: tests
+    blocking: false
+    finding: >-
+      X2 (|| no lugar de ?? em localSaveResponseMessage, local-review.ts) sobrevive. Não é equivalente: com corpo
+      { ok: false, error: '' } a cabeça mostra '' e o alerta some (falha silenciosa), com || mostraria a reserva. Não é
+      regressão: 5dbc084 já usava ?? e a sonda mostra o mesmo texto para '', número, objeto, null, array e false. A rota
+      não emite error vazio. O Dev Agent Record chama a X2 de "equivalente na prática", o que é impreciso.
+    recommendation: >-
+      Fixar a escolha num teste: ou assert.equal(localSaveResponseMessage({ ok: false, error: '' }), '') para prender
+      a semântica atual, ou (decisão do @po, melhor para quem usa) trocar para || com teste que exija a reserva. Junto
+      da B-59 ou da B-60.
+  - id: DOC-RF19-01
+    severity: info
+    category: docs
+    blocking: false
+    finding: >-
+      A linha B-60 pronta na story (Decisões do @po) cita LocalExtractionReview.tsx:93-95; na cabeça o bloco é :93-99 e
+      o reason.message cru está em :98 (3 linhas de import a mais). As referências de pdf-extractor.client.ts (:53, :54,
+      :66, :86, :109, :132) e de photo-intake.ts estão corretas. A linha corrigida está em closure_proposals.b_60.
+    recommendation: 'Orquestrador: colar closure_proposals.b_60 (já ajustada), não a da story.'
+  - id: INFO-RF19-01
+    severity: info
+    category: tests
+    blocking: false
+    finding: >-
+      frontend-safety.test.ts:1164 usa como resultado falso do envio o texto antigo do tutor ("Nada foi salvo: tente
+      salvar de novo."). É dado sintético do teste do submissor (não lê a rota) e continua verde; fica desalinhado do
+      texto novo. A mesma frase segue em exames-manuais/route.ts:96, já listada na B-59.
+    recommendation: 'Alinhar o literal do teste na B-59, junto do tutor do lançamento manual.'
+
+conditions:
+  - id: COND-RF19-01
+    owner: 'orquestrador / @devops'
+    condition: 'CI do PR verde na cabeça que for mesclada (rebase sobre a B-58 se ela entrar antes, D7), sem teste instável.'
+
+deviations_of_dev:
+  ac12_403: 'Aceito (red_green.desvio_1_403).'
+  ac12_loop: 'Aceito; refeito por correção parcial (red_green.desvio_2_loop).'
+  arquivo_novo: 'Aceito (red_green.desvio_3_arquivo_novo).'
+  x2: 'Não aceito como "equivalente"; aceito como sobrevivente sem regressão, registrado em TEST-RF19-02 (low).'
+
+gates_run_by_qa:
+  lint: 'npm run lint (raiz do worktree, cabeça b395344): exit 0 (qa-b40/lint.out).'
+  typecheck: 'npm run typecheck: exit 0 (qa-b40/typecheck.out).'
+  test: >-
+    npm test: tests 1276, pass 1276, fail 0, skipped 0. src/lib/** 94.11% linhas, 93.36% ramos, 94.13% funções (piso
+    93/92/92); src/app/api/** 92.10% / 86.83% / 95.12% (piso 91/84/94); "Piso de cobertura: OK." local-review.ts
+    100 / 96.30 / 100 (qa-b40/npm-test.out).
+  check_migrations: 'npm run check:migrations: exit 0, "Migration integrity PASS: 45 active file(s), SHA-256 raw bytes, 7 disclosed transition(s)." (qa-b40/migrations.out).'
+  isolados: 'api-handlers-laudos 50/50, local-review-save-message 5/5, rotas-e-autorizacao 30/30, ui-e-textos 25/25, frontend-safety 41/41 (qa-b40/green.out).'
+  git_status_final: 'Vazio depois do vermelho, das 84 mutações e do gate local (antes do commit deste gate).'
+
+seven_checks:
+  1_requisitos: 'OK. AC1 a AC14 com teste e arquivo:linha (ac_trace); critério da B-40 cumprido (literais novos, nenhum status ou code mudou).'
+  2_padroes: 'OK. Mesmo padrão de photoErrorMessage (classe + instanceof + texto fixo); textos curtos só acentuados (D1).'
+  3_testes: 'OK com TEST-RF19-01 e TEST-RF19-02 (low). Vermelho e verde refeitos; 80 de 84 mutações mortas.'
+  4_regressoes: 'OK. npm test 1276/1276; testes [REL-FIX-018] sem diff e verdes; comportamento de borda da tela igual ao de 5dbc084 (sonda X2).'
+  5_desempenho: 'N/A. Só textos e uma função pura de duas linhas.'
+  6_seguranca: 'OK. Sem log novo, sem mudança de autorização; o texto cru do navegador deixa de chegar à tela.'
+  7_documentacao: 'OK com DOC-RF19-01 (info). File List e checkboxes batem com o diff; desvios no Dev Agent Record; hashes existem; sem PII.'
+
+closure_proposals:
+  nota: >-
+    Textos para o orquestrador. O @qa NÃO editou o plano nem gates de origem. Campos entre <> são do orquestrador
+    depois do PR ou do merge.
+  b_40_implementada: >-
+    | B-40 | **Implementada em 2026-12-07, aguardando CI do PR e merge** (story `REL-FIX-019`, GO 9/10 do `@po`; gate do `@qa` PASS: 84 mutações do `@qa`, 80 mortas, 4 vivas registradas como TEST-RF19-01 e TEST-RF19-02, low; `npm test` 1276/1276, piso de cobertura OK). Textos que a tela de `results-local` mostra: os oito literais de `error` sem acento ou sem "nesta tentativa" da rota (`web/src/app/api/laudos/[id]/results-local/route.ts`, `:44`, `:78`, `:81`, `:90`, `:104`, `:123`, `:138`, `:159`) foram acentuados e o do tutor no `LOOKUP_FAILED` passou a dizer "Nada foi salvo nesta tentativa"; nenhum status, `code`, ordem de checagem ou log mudou. Na tela (`web/src/components/lab/LocalExtractionReview.tsx:163-173`), só a resposta do servidor mostra o `error` dele (classe `LocalSaveResponseError`); queda de conexão e qualquer outro motivo mostram o texto fixo "Não foi possível confirmar o salvamento. Os valores continuam na tela. Verifique a conexão e salve de novo: o mesmo envio não será duplicado." (`localSaveFailureMessage`, `web/src/lib/lab/local-extraction/local-review.ts`), nunca o texto do navegador. Sem prova em navegador (D5). Pendências low do gate: TEST-RF19-01 (guardrail do AC9 burlável por reescritas intencionais) e TEST-RF19-02 (`error` vazio deixa o alerta vazio, como antes, sem teste) | `@sm` `@po` `@dev` `@qa` | B-17 | 0,25 d | Testes com os literais novos; nenhuma mudança de status ou `code`; `lint`, `typecheck` e `test` verdes |
+  b_59: >-
+    | B-59 | Mensagens sem acento fora da `results-local` (origem: D6 da `REL-FIX-019`). (1) Compartilhadas, que chegam a várias telas: `authorizationFailureJson` (`web/src/lib/server-api-response.ts:28-36`: "Nao autenticado", "Acesso nao autorizado", "Clinica ativa nao confirmada", "Nao foi possivel validar a autorizacao"), as classes de `web/src/lib/api-validation.ts` ("Origem da requisicao nao autorizada", "Corpo da requisicao excede o limite permitido", "JSON invalido", "JSON contem campos nao permitidos", "... e obrigatorio", "... casas decimais"), a chave de envio (`web/src/lib/lab/lab-submission.ts:26`) e a validação do resultado local (`web/src/lib/lab/local-extraction/reviewed-result.ts`, "... invalido/invalida", "parametros"); (2) os mesmos textos nas rotas vizinhas: `web/src/app/api/laudos/[id]/review`, `review/reject`, `abandon` e `status`, `web/src/app/api/lab/pacientes/[petId]/exames-manuais/route.ts` (inclusive o tutor sem "nesta tentativa" em `:96`) e `web/src/lib/lab/laudo-reservation.ts`; e, só por `grep`, `tutores`, `pets` e `auth/redefinir-senha/concluir`. Acentuar texto por texto, sem mudar status, `code`, palavras nem pontuação, e alinhar "nesta tentativa" no tutor do lançamento manual (e o literal sintético de `web/tests/unit/frontend-safety.test.ts:1164`). Pode virar duas stories (compartilhadas; rotas). Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-40 | 0,5 d | Testes com os literais novos escritos à mão, inclusive os que hoje fixam o texto sem acento (`lancamento-manual-mensagem-erro.test.ts`, `laudo-reservation-contracts.test.ts:19`, `iter002-laudo-ia-flow.test.ts:261-262`); nenhuma mudança de status ou `code`; `lint`, `typecheck` e `test` verdes |
+  b_60: >-
+    | B-60 | Leitura local do PDF (`web/src/components/lab/LocalExtractionReview.tsx:93-99`, o texto cru em `:98`): quando a extração falha por motivo que não é cancelamento, a tela mostra `reason.message` cru. As mensagens próprias de `web/src/lib/lab/local-extraction/pdf-extractor.client.ts` (`:53`, `:54`, `:66`, `:86`, `:109`, `:132`, em português) são intencionais, mas um erro da biblioteca de PDF ou do OCR chega à tela como vier (em inglês, podendo trazer detalhe interno). Dar ao fluxo de PDF o padrão do fluxo de foto (`photoErrorMessage`, `web/src/lib/lab/local-extraction/photo-intake.ts:93-97`) e da `REL-FIX-019`: classe própria para as mensagens intencionais, definida fora de `*.client.ts` (para ficar sob o piso de cobertura), e texto fixo em português para o resto (origem: D6 da `REL-FIX-019`). Junto, reforçar o guardrail do AC9 da `REL-FIX-019` (TEST-RF19-01: uma só `new LocalSaveResponseError(` no envio, nenhum `.message` no trecho, um só `setError(` no `catch`). Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-40 | 0,25 d | Teste que falha antes e passa depois: erro desconhecido da extração mostra o texto fixo e nunca `reason.message`; as mensagens próprias do extrator seguem iguais; cancelamento segue "Extração cancelada. O PDF não foi alterado."; guardrail do AC9 mata as burlas B6, B7 e B8 do gate da `REL-FIX-019`; `lint`, `typecheck` e `test` verdes |
+  closure_rel_fix_019:
+    situacao: >-
+      Nenhum gate antigo tem achado aberto que esta story feche. "B-40" aparece como resíduo "fora deste achado" em
+      docs/qa/gates/REL-FIX-011-falha-do-banco-ao-ler-o-pet-vira-503-na-exportacao-e-no-results-local.yml (post_merge.nota
+      e residual do REL-002) e em docs/qa/gates/ITER-004-testes-e-ci-de-verdade.yml (residual do REL-002, já closed);
+      LAB-FIX-010 e LAB-FIX-011 só citam a B-40 como fora de escopo. A REL-FIX-018 pede SEC-RF18-01 e TEST-RF18-01
+      "junto da B-40/B-57": esta story não os fecha (ficaram na B-58). Anotação opcional, para registrar que o resíduo
+      foi resolvido.
+    arquivo: 'docs/qa/gates/REL-FIX-011-falha-do-banco-ao-ler-o-pet-vira-503-na-exportacao-e-no-results-local.yml (bloco novo no fim do arquivo, depois de post_merge e de closure_rel_fix_018, se este já estiver colado)'
+    texto: |
+      closure_rel_fix_019:
+        data: '<data do merge>'
+        aplicado_por: 'orquestrador (@devops), depois do merge do PR #<pr> (<sha>), com o texto de closure_proposals do gate da REL-FIX-019 (escrito pelo @qa)'
+        item: 'resíduo "textos sem acento (B-40)" e "falha de rede em inglês na tela" (post_merge.nota; residual do REL-002)'
+        how: >-
+          Os oito literais de error sem acento ou sem "nesta tentativa" da results-local foram acentuados (tutor com
+          "Nada foi salvo nesta tentativa"), sem mudar status, code, ordem ou log. Na tela, queda de conexão e qualquer
+          motivo que não seja a resposta do servidor mostram texto fixo em português; o texto cru do navegador não
+          chega mais ao alerta. Gate docs/qa/gates/REL-FIX-019-results-local-textos-acentuados-e-texto-fixo-para-queda-de-conexao.yml (PASS).
+        residual: >-
+          Mensagens sem acento compartilhadas e de rotas vizinhas (B-59); texto cru da leitura local do PDF (B-60);
+          TEST-RF19-01 e TEST-RF19-02 (low). Tela com a conexão derrubada não provada em navegador (D5).
+
+not_executed:
+  - 'Navegador real com a conexão derrubada (D5); textos de erro de Firefox e Safari só por conhecimento geral.'
+  - 'CI do PR (COND-RF19-01).'
+  - 'CodeRabbit: depende de WSL, indisponível neste ambiente Linux.'
+  - 'Determinismo do resultado montado pela rota (hash igual entre tentativas), lido só na afirmação do @po.'
+  - 'Typecheck das mutações (rodadas só por node --test com strip-types; B6, B7 e B8 não foram passadas pelo tsc).'
+
+next_steps:
+  - '@devops: abrir o PR só da B-40 (rebase sobre a B-58 se ela entrar antes, D7) e conferir COND-RF19-01.'
+  - 'Orquestrador: linha B-40 com closure_proposals.b_40_implementada; linhas novas B-59 e B-60 com closure_proposals.b_59 e b_60 (a B-60 da story tem :93-95 deslocado; usar a deste gate); decidir se cola closure_rel_fix_019 no gate da REL-FIX-011; Status da story → Done depois do merge.'
+  - '@dev (sem bloquear): TEST-RF19-01 e TEST-RF19-02, na B-60 ou na B-59.'

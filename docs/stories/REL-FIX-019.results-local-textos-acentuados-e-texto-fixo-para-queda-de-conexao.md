@@ -352,6 +352,17 @@ Literais de teste atualizados (pedidos pela story): `LOCAL_PDF_NOT_FOUND` e o co
 | `web/tests/unit/local-review-save-message.test.ts` | Novo: AC7, AC8, AC10 |
 | `web/tests/unit/guardrails/rotas-e-autorizacao.test.ts` | Guardrail por fonte do componente (AC9) |
 
+## QA Results
+
+**Gate: PASS** (Quinn, `@qa`, 2026-12-07; cabeça revisada `b395344`, base `5dbc084`). Arquivo: `docs/qa/gates/REL-FIX-019-results-local-textos-acentuados-e-texto-fixo-para-queda-de-conexao.yml`.
+
+- Escopo: só os arquivos da File List; no diff da rota, as 8 linhas trocadas são só literais de `error` (status, `code`, condições, ordem e `console.*` iguais). Testes da `REL-FIX-018` sem diff; nenhuma asserção removida ou afrouxada.
+- Vermelho refeito (produção de `5dbc084`, testes da cabeça): `api-handlers-laudos` 44/50 (6 falhas pelos textos), arquivo novo falha ao carregar, `rotas-e-autorizacao` 29/30 (AC9). Os vermelhos de `:90` e `:104` provados um a um por correção parcial. Verde: 50/50, 5/5, 30/30. Desvios 1 a 3 do Dev Agent Record aceitos.
+- Mutações do `@qa`: 84, 80 mortas, 4 vivas: X2 (`||`), não equivalente mas sem regressão (o comportamento de `5dbc084` é o mesmo), TEST-RF19-02, low; B6, B7 e B8 burlam o guardrail do AC9 com reescritas intencionais, TEST-RF19-01, low.
+- Promessa da D3 conferida no código (catch não zera nada; chave mantida em falha; RPC idempotente).
+- Gate local: `lint` 0, `typecheck` 0, `npm test` 1276/1276, `src/lib/**` 94,11/93,36/94,13, `src/app/api/**` 92,10/86,83/95,12, "Piso de cobertura: OK.", `check:migrations` PASS.
+- Condição: COND-RF19-01 (CI do PR, do orquestrador). A linha B-60 desta story cita `LocalExtractionReview.tsx:93-95`; na cabeça é `:93-99` (DOC-RF19-01, info): usar a versão do gate.
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |
@@ -359,3 +370,4 @@ Literais de teste atualizados (pedidos pela story): `LOCAL_PDF_NOT_FOUND` e o co
 | 2026-12-07 | 0.1 | Rascunho a partir do item B-40 do plano e da D5 da `REL-FIX-011`: inventário das respostas `error` da rota com `arquivo:linha`, o que a tela mostra em cada caso (inclusive a queda de conexão), literais em testes, ACs com os textos letra a letra, mutações M1 a M17, decisões D1 a D6 e itens fora de escopo para o `@po` | `@sm` (River) |
 | 2026-12-07 | 0.2 | Validação do `@po`: GO 9/10, Draft → Ready. D1 a D7 decididas (só acentuar; `:44` e `:78` entram; texto fixo `Não foi possível confirmar o salvamento. Os valores continuam na tela. Verifique a conexão e salve de novo: o mesmo envio não será duplicado.` para todo motivo não controlado; classe controlada + constante + função pura em `local-review.ts`, distinção só por `instanceof`; unitário + guardrail por fonte reforçado; linhas B-59 e B-60 prontas; B-40 antes da B-58). Promessa de não duplicar comprovada no código (chave mantida, RPC idempotente, laudo concluído recusa chave nova). Correções: contagem de literais (14); AC3, AC6 a AC10 e AC12 reescritos; M18 a M25 novas; risco 6 novo; restrição do guardrail `ui-e-textos.test.ts:613-626` registrada | Pax (@po) |
 | 2026-12-07 | 0.3 | Implementada por TDD: 8 literais da rota, classe controlada + texto fixo + função pura em `local-review.ts`, `catch` do componente usando a função; vermelho e verde registrados; 57 mutações (M9 viva na 1ª rodada, teste reforçado; X2 equivalente); gate local verde (1276 testes, piso OK). Status Ready → Ready for Review | Dex (@dev) |
+| 2026-12-07 | 0.4 | Gate do `@qa`: PASS (84 mutações, 4 vivas registradas como TEST-RF19-01 e TEST-RF19-02, low; COND-RF19-01, CI do PR) | Quinn (@qa) |

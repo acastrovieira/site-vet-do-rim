@@ -26,6 +26,13 @@
 // `applies-to` na regra de captura; a caixa do nome do pacote (B-74); como o Dependabot lê cada forma
 // (nenhum leitor local é o Dependabot); um item de outro diretório que alcance /web (por exemplo,
 // workspaces do npm na raiz, que hoje não existem).
+// Iteração 2 (REL-FIX-029): o corpo de `updates` termina na próxima linha de coluna 0; item fora de
+// `updates` (sob `x:`, `registries:`…) não conta, e o G1 reprova em (i) ("achados 0"). Os itens de
+// `updates` têm 2 espaços (`  - `); com recuo de 4, o G1 também reprova em (i). Também recusadas de
+// propósito: espaço no fim da linha (mostrado como `\u0020`); url e `${{ … }}` sem aspas (o exemplo de
+// `registries` da documentação: pôr aspas). Aceito sem ser YAML válido: nome de grupo com `|` e caractere
+// não imprimível entre aspas. Nome de grupo tipado (`null`, `yes`, `01`) é lido como texto. O curinga é
+// só o `*` (o `?` não foi conferido; a caixa, na B-74).
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -47,8 +54,9 @@ const globMatches = (pattern: string, name: string) =>
   new RegExp(`^${unquote(pattern).split('*').map((part) => part.replace(/[.+?^${}()|[\]\\/]/g, '\\$&')).join('.*')}$`).test(name)
 
 // Itens de `updates` (chave `  - ` com 2 espaços), com o `- ` trocado por espaços: chaves ficam com 4.
+// O corpo de `updates` termina na próxima linha de coluna 0, depois de tirar os comentários (REL-FIX-029 AC16).
 function updateItems(text: string) {
-  const body = withoutComments(text).split(/^updates:\s*$/m)[1] ?? ''
+  const body = (withoutComments(text).split(/^updates:\s*$/m)[1] ?? '').split(/^\S/m)[0]
   return body.split(/^ {2}- /m).slice(1).map((item) => `    ${item}`)
 }
 
@@ -113,7 +121,9 @@ const FORBIDDEN_CLASS = `[${(
 const FORBIDDEN_CHAR = new RegExp(FORBIDDEN_CLASS)
 const FORBIDDEN_CHARS = new RegExp(FORBIDDEN_CLASS, 'g')
 // Linha como aparece na lista: aparada, com cada caractere proibido trocado por `\uxxxx`.
-const shown = (line: string) => line.replace(FORBIDDEN_CHARS, (char) => `\\u${hex4(char.charCodeAt(0))}`).trim()
+// O começo é aparado; no fim, cada espaço vira `\u0020`, para a recusa ficar visível (REL-FIX-029 AC18).
+const shown = (line: string) =>
+  line.replace(FORBIDDEN_CHARS, (char) => `\\u${hex4(char.charCodeAt(0))}`).trimStart().replace(/ +$/, (spaces) => '\\u0020'.repeat(spaces.length))
 
 // Passo 3: `chave` (nome de grupo pode vir entre aspas, num par igual) e os valores de uma linha só.
 const KEY_LINE = /^(?:(["'])([\w.|-]+)\1|([\w.|-]+)):(?: (.*))?$/
@@ -234,7 +244,7 @@ function analyze(text: string) {
   const { groups, unrecognized: nameLines } = webItems.length === 1 ? groupsOf(webItems[0]) : { groups: [], unrecognized: [] }
   // Uma lista só: a forma do arquivo (REL-FIX-029) e, sem repetir linha, a regra do nome (REL-FIX-017).
   const unrecognized = fileShapeProblems(text)
-  for (const line of nameLines.map(shown)) if (!unrecognized.includes(line)) unrecognized.push(line)
+  for (const line of nameLines.map(shown)) if (!unrecognized.some((seen) => seen.replace(/(?:\\u0020)+$/, '') === line)) unrecognized.push(line)
   const capturing = groups
     .filter((group) => group.dependencyType !== 'production')
     // `patterns` ausente ou vazio: o grupo vale para tudo (leitura conservadora).
@@ -250,7 +260,7 @@ function analyze(text: string) {
 
 // Mensagem da recusa (REL-FIX-017 AC3), função pura usada pelo G1 e conferida pelo G2.
 const unrecognizedShapeMessage = (lines: string[]) =>
-  `${DEPENDABOT}: forma de grupo não reconhecida no bloco npm de /web: ${lines.map((line) => `"${line}"`).join(', ')}. ` +
+  `${DEPENDABOT}: forma de grupo não reconhecida no bloco npm de /web (ou linha fora da forma simples do arquivo inteiro): ${lines.map((line) => `"${line}"`).join(', ')}. ` +
   'Conserto: escreva o grupo em forma de bloco: o nome sozinho na linha, com 6 espaços, letras, dígitos, "_", "-", "." ou "|", ' +
   'com aspas opcionais (um par igual), sem comentário, âncora nem fluxo na mesma linha, e as chaves (dependency-type, patterns, ' +
   'update-types, exclude-patterns) com 8 espaços; depois confira que o grupo não captura @playwright/test (story REL-FIX-010, AC2; story REL-FIX-017).' +
@@ -260,10 +270,12 @@ const unrecognizedShapeMessage = (lines: string[]) =>
   'linha só: sem aspas só com letras, dígitos, "_", ".", "/" e "-", entre aspas duplas sem barra invertida, entre aspas simples, ' +
   'ou lista [a, b] na mesma linha. Comentário só em linha própria: comentário no fim da linha reprova. Sem chave repetida no ' +
   'mesmo mapa; sem escalar de várias linhas, "|", ">", "&", "*nome", "!", "<<", "?", "{ }" nem "---". Sem CR (grave com LF), ' +
-  'tabulação nem espaço ou quebra de linha fora do ASCII (na lista acima, cada um aparece como \\uxxxx). Um só item com ' +
+  'tabulação nem espaço ou quebra de linha fora do ASCII (na lista acima, cada um aparece como \\uxxxx; espaço no fim da linha aparece como \\u0020 e reprova). Um só item com ' +
   'directory: /web, directory na forma /pasta/sub e sem directories. No bloco groups: do npm de /web: nome com 6 espaços; ' +
   'com 8, só dependency-type, applies-to, patterns, exclude-patterns ou update-types; itens com 10; cada padrão de patterns ' +
-  'e exclude-patterns entre aspas. Reescreva a linha nessa forma e rode o teste de novo.'
+  'e exclude-patterns entre aspas. Reescreva a linha nessa forma e rode o teste de novo.' +
+  ' Se a forma é legítima e não tem reescrita nesta regra (por exemplo group-by, directories ou outro item com directory: /web), ' +
+  'não afrouxe o teste: abra uma story que amplie a gramática (grupo Q da story REL-FIX-029).'
 
 test('REL-FIX-010 AC3 G1: @playwright/test fica fora dos grupos do bloco npm de /web no dependabot.yml', () => {
   const { webItems, groups, capturing, unquoted, multiEcosystem, unrecognized } = analyze(readFileSync(resolve(repoRoot, DEPENDABOT), 'utf8'))

@@ -1,0 +1,914 @@
+// Guardrails textuais: este arquivo lê código, SQL, YAML ou JSON como texto e NÃO executa
+// código de `src/`. Não conta para a cobertura (ITER-004 AC3, AC6).
+// Não importa nada de `src/`, `scripts/` nem `supabase/functions/` em tempo de execução
+// (só `node:*` e `typescript` para AST); conferido por guardrails-sem-import.test.ts.
+// Tema: o motivo de um erro nunca chega à tela nem ao log nos componentes, por AST (REL-FIX-027).
+import assert from 'node:assert/strict'
+import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { relative, resolve } from 'node:path'
+import test from 'node:test'
+import ts from 'typescript'
+
+const webRoot = resolve(import.meta.dirname, '../../..')
+const read = (path: string) => readFileSync(resolve(webRoot, path), 'utf8')
+
+const COMPONENTS_DIR = 'src/components'
+const MIN_COMPONENT_FILES = 40
+const AI_REVIEW = 'src/components/lab/AiResultReview.tsx'
+const AI_REVIEW_MODULE = 'src/lib/lab/ai-review-failure.ts'
+const AI_REVIEW_SPEC = '@/lib/lab/ai-review-failure'
+const LOCAL_REVIEW = 'src/components/lab/LocalExtractionReview.tsx'
+const LAUDO_UPLOADER = 'src/components/lab/LaudoUploader.tsx'
+const MANUAL_FORM = 'src/components/lab/ManualExamForm.tsx'
+const PESO_TOOL = 'src/components/ferramentas/ControlePesoTool.tsx'
+const PESO_CONTROLLER = 'src/lib/peso-controller.ts'
+const LOGIN_FORM = 'src/components/auth/LoginForm.tsx'
+const FREE_LAB_APP = 'src/components/ferramentas/lab-free/FreeLabApp.tsx'
+const LAB_FREE_DIR = 'src/components/ferramentas/lab-free/'
+
+const FIX_HINT = 'conserto: use uma função da lista, que tem teste de unidade com texto fixo, ou inclua a função na lista com esse teste'
+
+// ---------------------------------------------------------------------------
+// Utilitários de AST
+// ---------------------------------------------------------------------------
+
+function parse(file: string, source: string) {
+  const kind = file.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS
+  return ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true, kind)
+}
+
+function descendants(root: ts.Node): ts.Node[] {
+  const out: ts.Node[] = []
+  const visit = (node: ts.Node) => {
+    out.push(node)
+    ts.forEachChild(node, visit)
+  }
+  ts.forEachChild(root, visit)
+  return out
+}
+
+/** Texto do nó sem espaços nem quebras de linha (quebra de linha não burla a comparação). */
+const flat = (node: ts.Node) => node.getText().replace(/\s+/g, '')
+
+function lineOf(node: ts.Node) {
+  const sf = node.getSourceFile()
+  return sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1
+}
+
+function bindingIdentifiers(name: ts.BindingName): ts.Identifier[] {
+  if (ts.isIdentifier(name)) return [name]
+  return name.elements.flatMap((element) => (ts.isBindingElement(element) ? bindingIdentifiers(element.name) : []))
+}
+
+/** Nome do membro chamado/acessado (`x.nome`, `x['nome']`); `null` para chave não literal. */
+function accessedName(node: ts.PropertyAccessExpression | ts.ElementAccessExpression) {
+  if (ts.isPropertyAccessExpression(node)) return node.name.text
+  return ts.isStringLiteralLike(node.argumentExpression) ? node.argumentExpression.text : null
+}
+
+function isFunctionLiteral(node: ts.Node): node is ts.ArrowFunction | ts.FunctionExpression {
+  return ts.isArrowFunction(node) || ts.isFunctionExpression(node)
+}
+
+// ---------------------------------------------------------------------------
+// Verificador geral (AC8 a AC11): lista FECHADA de usos da variável de erro.
+// Recebe o caminho relativo a `web/` e o texto da fonte, para ser exercitado contra
+// o fonte real e contra fontes alteradas em memória.
+// ---------------------------------------------------------------------------
+
+/** U5: funções que recebem o erro e devolvem texto fixo (testadas em unidade), com a origem exata. */
+const ERROR_CONSUMERS: Readonly<Record<string, string>> = {
+  photoErrorMessage: '@/lib/lab/local-extraction/photo-intake',
+  pdfExtractionFailure: '@/lib/lab/local-extraction/pdf-extraction-error',
+  localSaveFailureMessage: '@/lib/lab/local-extraction/local-review',
+  aiReviewFailureMessage: AI_REVIEW_SPEC,
+  isBlockingFreeLabStorageError: '@/lib/lab-free/storage',
+  getFreeLabMutationErrorCopy: '@/lib/lab-free/storage',
+}
+/** U5: função declarada em FreeLabApp.tsx (o 1º parâmetro também é vigiado). */
+const LOCAL_CONSUMER = 'storageErrorCopy'
+/** U5: propriedade recebida pelos filhos de lab-free (o tratador é vigiado em FreeLabApp.tsx). */
+const PROP_CONSUMER = 'onStorageError'
+/** U4: classes controladas, com a origem exigida. */
+const CONTROLLED_IMPORTED: Readonly<Record<string, string>> = { RegistroPesoError: '@/lib/peso-controller' }
+const CONTROLLED_LOCAL: Readonly<Record<string, string>> = { LaudoUserError: LAUDO_UPLOADER }
+const GLOBAL_ERROR_CONSTRUCTORS = new Set([
+  'Error', 'TypeError', 'RangeError', 'SyntaxError', 'EvalError', 'ReferenceError', 'URIError', 'AggregateError', 'DOMException',
+])
+const COMPARISON = new Set([ts.SyntaxKind.EqualsEqualsEqualsToken, ts.SyntaxKind.ExclamationEqualsEqualsToken])
+
+type Binding =
+  | { kind: 'import'; spec: string; imported: string }
+  | { kind: 'prop' }
+  | { kind: 'function' }
+  | { kind: 'class'; extendsError: boolean }
+  | { kind: 'other' }
+
+/** Toda ligação de nome do arquivo (import, função, classe, variável, parâmetro). */
+function collectBindings(sf: ts.SourceFile) {
+  const bindings = new Map<string, Binding[]>()
+  const add = (name: string, binding: Binding) => bindings.set(name, [...(bindings.get(name) ?? []), binding])
+  for (const node of descendants(sf)) {
+    if (ts.isImportDeclaration(node) && ts.isStringLiteral(node.moduleSpecifier)) {
+      const clause = node.importClause
+      if (clause?.name) add(clause.name.text, { kind: 'other' })
+      const named = clause?.namedBindings
+      if (named && ts.isNamespaceImport(named)) add(named.name.text, { kind: 'other' })
+      if (named && ts.isNamedImports(named)) {
+        for (const element of named.elements) {
+          add(element.name.text, { kind: 'import', spec: node.moduleSpecifier.text, imported: (element.propertyName ?? element.name).text })
+        }
+      }
+    } else if (ts.isImportEqualsDeclaration(node)) {
+      add(node.name.text, { kind: 'other' })
+    } else if ((ts.isFunctionDeclaration(node) || ts.isFunctionExpression(node)) && node.name) {
+      add(node.name.text, ts.isFunctionDeclaration(node) ? { kind: 'function' } : { kind: 'other' })
+    } else if ((ts.isClassDeclaration(node) || ts.isClassExpression(node)) && node.name) {
+      const extendsError = (node.heritageClauses ?? []).some((clause) =>
+        clause.token === ts.SyntaxKind.ExtendsKeyword
+        && clause.types.length === 1
+        && ts.isIdentifier(clause.types[0].expression)
+        && clause.types[0].expression.text === 'Error')
+      add(node.name.text, ts.isClassDeclaration(node) ? { kind: 'class', extendsError } : { kind: 'other' })
+    } else if (ts.isVariableDeclaration(node)) {
+      for (const id of bindingIdentifiers(node.name)) add(id.text, { kind: 'other' })
+    } else if (ts.isParameter(node)) {
+      const destructured = !ts.isIdentifier(node.name)
+      for (const id of bindingIdentifiers(node.name)) add(id.text, destructured ? { kind: 'prop' } : { kind: 'other' })
+    }
+  }
+  return bindings
+}
+
+interface ErrorScope {
+  name: string
+  declaration: ts.Identifier
+  body: ts.Node
+}
+
+function errorUseProblems(file: string, source: string): string[] {
+  const sf = parse(file, source)
+  const problems: string[] = []
+  const bad = (node: ts.Node, why: string) => problems.push(`${file}:${lineOf(node)}: ${why}; ${FIX_HINT}`)
+  const bindings = collectBindings(sf)
+  const only = (name: string) => {
+    const list = bindings.get(name) ?? []
+    return list.length === 1 ? list[0] : null
+  }
+
+  const consumerAllowed = (name: string) => {
+    if (Object.hasOwn(ERROR_CONSUMERS, name)) {
+      const binding = only(name)
+      return binding?.kind === 'import' && binding.spec === ERROR_CONSUMERS[name] && binding.imported === name
+    }
+    if (name === LOCAL_CONSUMER) return file === FREE_LAB_APP && only(name)?.kind === 'function'
+    if (name === PROP_CONSUMER) {
+      const list = bindings.get(name) ?? []
+      return file.startsWith(LAB_FREE_DIR) && list.length > 0 && list.every((binding) => binding.kind === 'prop')
+    }
+    return false
+  }
+
+  const controlledClass = (name: string) => {
+    if (GLOBAL_ERROR_CONSTRUCTORS.has(name)) return false
+    if (Object.hasOwn(CONTROLLED_IMPORTED, name)) {
+      const binding = only(name)
+      return binding?.kind === 'import' && binding.spec === CONTROLLED_IMPORTED[name] && binding.imported === name
+    }
+    if (Object.hasOwn(CONTROLLED_LOCAL, name)) {
+      const binding = only(name)
+      return file === CONTROLLED_LOCAL[name] && binding?.kind === 'class' && binding.extendsError
+    }
+    return false
+  }
+
+  // 1. Onde nascem as variáveis de erro, e as formas que reprovam sem depender de nome.
+  const scopes: ErrorScope[] = []
+  const trackedFound = new Set<string>()
+  for (const node of descendants(sf)) {
+    if (ts.isCatchClause(node) && node.variableDeclaration) {
+      const name = node.variableDeclaration.name
+      if (ts.isIdentifier(name)) scopes.push({ name: name.text, declaration: name, body: node.block })
+      else bad(node, 'catch com desestruturação')
+    }
+    if (ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)) {
+      const member = accessedName(node)
+      const called = ts.isCallExpression(node.parent) && node.parent.expression === node
+      if (member === 'allSettled') bad(node, 'Promise.allSettled')
+      if ((member === 'catch' || member === 'then') && !called) bad(node, `.${member} sem chamada direta`)
+      if (ts.isElementAccessExpression(node) && called && (member === null || ['catch', 'then', 'allSettled'].includes(member))) {
+        bad(node, 'chamada por chave computada')
+      }
+    }
+    if (ts.isCallExpression(node) && (ts.isPropertyAccessExpression(node.expression) || ts.isElementAccessExpression(node.expression))) {
+      const member = accessedName(node.expression)
+      if (member === 'then' && (node.arguments.length !== 1 || node.arguments.some(ts.isSpreadElement))) {
+        bad(node, '.then( com tratador de rejeição (número de argumentos diferente de 1 ou espalhamento)')
+      }
+      if (member === 'catch') {
+        const [handler] = node.arguments
+        if (node.arguments.length !== 1 || !handler || !isFunctionLiteral(handler)) {
+          bad(node, '.catch( com tratador que não é função literal')
+        } else if (handler.parameters.length > 1) {
+          bad(node, '.catch( com mais de um parâmetro')
+        } else if (handler.parameters.length === 1) {
+          const [parameter] = handler.parameters
+          if (!ts.isIdentifier(parameter.name) || parameter.dotDotDotToken) bad(node, '.catch( com parâmetro desestruturado')
+          else scopes.push({ name: parameter.name.text, declaration: parameter.name, body: handler.body })
+        }
+      }
+    }
+    if (file === FREE_LAB_APP && ts.isFunctionDeclaration(node) && node.name?.text === LOCAL_CONSUMER && node.body) {
+      const [parameter] = node.parameters
+      if (parameter && ts.isIdentifier(parameter.name)) {
+        scopes.push({ name: parameter.name.text, declaration: parameter.name, body: node.body })
+        trackedFound.add(LOCAL_CONSUMER)
+      }
+    }
+    if (file === FREE_LAB_APP && ts.isVariableDeclaration(node) && ts.isIdentifier(node.name)
+      && node.name.text === 'handleStorageFailure' && node.initializer && ts.isCallExpression(node.initializer)
+      && ts.isIdentifier(node.initializer.expression) && node.initializer.expression.text === 'useCallback') {
+      const [callback] = node.initializer.arguments
+      const parameter = callback && isFunctionLiteral(callback) ? callback.parameters[0] : undefined
+      if (callback && isFunctionLiteral(callback) && parameter && ts.isIdentifier(parameter.name)) {
+        scopes.push({ name: parameter.name.text, declaration: parameter.name, body: callback.body })
+        trackedFound.add('handleStorageFailure')
+      }
+    }
+    if (ts.isJsxAttribute(node) && ts.isIdentifier(node.name) && node.name.text === PROP_CONSUMER) {
+      const expected = file === FREE_LAB_APP ? 'handleStorageFailure' : file.startsWith(LAB_FREE_DIR) ? PROP_CONSUMER : null
+      const value = node.initializer && ts.isJsxExpression(node.initializer) ? node.initializer.expression : undefined
+      if (!expected || !value || !ts.isIdentifier(value) || value.text !== expected) {
+        bad(node, `atributo onStorageError com valor fora do permitido (${expected ?? 'nenhum fora de lab-free'})`)
+      }
+    }
+  }
+  if (file === FREE_LAB_APP) {
+    for (const name of [LOCAL_CONSUMER, 'handleStorageFailure']) {
+      if (!trackedFound.has(name)) problems.push(`${file}: tratador de erro ${name} não encontrado (o verificador não pode passar vazio)`)
+    }
+  }
+
+  // 2. Cada referência a uma variável de erro tem de ser um dos usos U1 a U5.
+  const declarations = new Set<ts.Node>(scopes.map((scope) => scope.declaration))
+  const isNamePosition = (id: ts.Identifier) => {
+    const parent = id.parent
+    return (ts.isPropertyAccessExpression(parent) && parent.name === id)
+      || (ts.isPropertyAssignment(parent) && parent.name === id)
+      || (ts.isJsxAttribute(parent) && parent.name === id)
+      || (ts.isBindingElement(parent) && parent.propertyName === id)
+      || (ts.isQualifiedName(parent) && parent.right === id)
+      || ((ts.isMethodDeclaration(parent) || ts.isPropertyDeclaration(parent) || ts.isPropertySignature(parent)) && parent.name === id)
+  }
+  const isInstanceofOf = (node: ts.Expression, name: string): node is ts.BinaryExpression =>
+    ts.isBinaryExpression(node)
+    && node.operatorToken.kind === ts.SyntaxKind.InstanceOfKeyword
+    && ts.isIdentifier(node.left)
+    && node.left.text === name
+  const isConsoleCall = (node: ts.Node): node is ts.CallExpression =>
+    ts.isCallExpression(node)
+    && ts.isPropertyAccessExpression(node.expression)
+    && ts.isIdentifier(node.expression.expression)
+    && node.expression.expression.text === 'console'
+
+  const allowed = (id: ts.Identifier, name: string) => {
+    const parent = id.parent
+    // U1: x instanceof C
+    if (ts.isBinaryExpression(parent) && parent.left === id && parent.operatorToken.kind === ts.SyntaxKind.InstanceOfKeyword) return true
+    // U5: argumento direto de função da lista
+    if (ts.isCallExpression(parent) && parent.arguments.some((argument) => argument === id)) {
+      return ts.isIdentifier(parent.expression) && consumerAllowed(parent.expression.text)
+    }
+    if (!ts.isPropertyAccessExpression(parent) || parent.expression !== id || parent.questionDotToken) return false
+    const member = parent.name.text
+    const outer = parent.parent
+    // U2: x.name / x.code comparado com literal de texto
+    if ((member === 'name' || member === 'code') && ts.isBinaryExpression(outer) && COMPARISON.has(outer.operatorToken.kind)) {
+      const other = outer.left === parent ? outer.right : outer.right === parent ? outer.left : null
+      return other !== null && ts.isStringLiteralLike(other)
+    }
+    if (!ts.isConditionalExpression(outer) || outer.whenTrue !== parent || !isInstanceofOf(outer.condition, name)) return false
+    const className = outer.condition.right
+    // U3: x instanceof C ? x.name : … como valor de propriedade de objeto literal passado direto a console.*
+    if (member === 'name') {
+      const property = outer.parent
+      const object = property.parent
+      return ts.isPropertyAssignment(property) && property.initializer === outer
+        && ts.isObjectLiteralExpression(object) && isConsoleCall(object.parent)
+        && object.parent.arguments.some((argument) => argument === object)
+    }
+    // U4: x instanceof C ? x.message : …, com C controlada
+    if (member === 'message') return ts.isIdentifier(className) && controlledClass(className.text)
+    return false
+  }
+
+  for (const scope of scopes) {
+    const visit = (node: ts.Node) => {
+      if (ts.isIdentifier(node) && node.text === scope.name && !declarations.has(node) && !isNamePosition(node)) {
+        if (!allowed(node, scope.name)) {
+          bad(node, `uso não permitido de ${scope.name}: ${node.parent.getText().replace(/\s+/g, ' ').slice(0, 90)}`)
+        }
+      }
+      ts.forEachChild(node, visit)
+    }
+    visit(scope.body)
+  }
+  return problems
+}
+
+function componentFiles() {
+  const walk = (dir: string): string[] =>
+    readdirSync(dir).flatMap((name) => {
+      const path = resolve(dir, name)
+      return statSync(path).isDirectory() ? walk(path) : [path]
+    })
+  return walk(resolve(webRoot, COMPONENTS_DIR))
+    .filter((path) => /\.tsx?$/.test(path))
+    .map((path) => relative(webRoot, path).split('\\').join('/'))
+    .sort()
+}
+
+/** Altera uma cópia da fonte e falha se o trecho não existir (o teste nunca roda sobre fonte igual). */
+function mutate(source: string, from: string, to: string) {
+  assert.ok(source.includes(from), `trecho não encontrado para a alteração: ${from}`)
+  const changed = source.replace(from, to)
+  assert.notEqual(changed, source)
+  return changed
+}
+
+// ---------------------------------------------------------------------------
+// AC8, AC10: varredura dos componentes reais
+// ---------------------------------------------------------------------------
+
+test('REL-FIX-027 AC8/AC10: nenhum componente mostra ou loga o motivo do erro (lista fechada de usos)', () => {
+  const files = componentFiles()
+  assert.ok(files.length >= MIN_COMPONENT_FILES, `varredura achou só ${files.length} arquivos em ${COMPONENTS_DIR} (mínimo ${MIN_COMPONENT_FILES})`)
+  assert.ok(files.includes(AI_REVIEW) && files.includes(FREE_LAB_APP) && files.includes(LAUDO_UPLOADER), 'arquivos-âncora fora da varredura')
+  const problems = files.flatMap((file) => errorUseProblems(file, read(file)))
+  assert.deepEqual(problems, [], `motivo do erro exposto:\n${problems.join('\n')}`)
+})
+
+test('REL-FIX-027 AC8 (U4): RegistroPesoError é classe exportada de peso-controller.ts que estende Error', () => {
+  const sf = parse(PESO_CONTROLLER, read(PESO_CONTROLLER))
+  const declaration = sf.statements.find(
+    (statement): statement is ts.ClassDeclaration => ts.isClassDeclaration(statement) && statement.name?.text === 'RegistroPesoError',
+  )
+  assert.ok(declaration, 'class RegistroPesoError não encontrada em peso-controller.ts')
+  assert.ok(declaration.modifiers?.some((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword), 'RegistroPesoError não é exportada')
+  assert.equal(declaration.heritageClauses?.map(flat).join(','), 'extendsError')
+})
+
+// ---------------------------------------------------------------------------
+// AC11: burlas aplicadas em memória sobre o fonte real caem; formas legítimas passam
+// ---------------------------------------------------------------------------
+
+const PHOTO_ANCHOR = 'setError(photoErrorMessage(reason))'
+const PHOTO_IMPORT = "import { photoErrorMessage } from '@/lib/lab/local-extraction/photo-intake'"
+const EXTRACT_ANCHOR = "      setDraft(extracted)\n      setPhase('review')"
+const UPLOADER_ANCHOR = 'setErrorMsg(err instanceof LaudoUserError ? err.message : GENERIC_UPLOAD_ERROR)'
+
+function evasions(): Array<[string, string, string]> {
+  const ler = read(LOCAL_REVIEW)
+  const lu = read(LAUDO_UPLOADER)
+  const app = read(FREE_LAB_APP)
+  const list = read('src/components/ferramentas/lab-free/FreePatientList.tsx')
+  const photo = (to: string) => mutate(ler, PHOTO_ANCHOR, to)
+  const withImport = (source: string, line: string) => mutate(source, PHOTO_IMPORT, `${line}\n${PHOTO_IMPORT}`)
+  const inExtract = (code: string) => mutate(ler, EXTRACT_ANCHOR, `${EXTRACT_ANCHOR}\n      ${code}`)
+  return [
+    ['String(x)', LOCAL_REVIEW, photo('setError(String(reason))')],
+    ['template com ${x}', LOCAL_REVIEW, photo('setError(`${reason}`)')],
+    ["'' + x", LOCAL_REVIEW, photo("setError('' + reason)")],
+    ['x.toString()', LOCAL_REVIEW, photo('setError(String(reason.toString()))')],
+    ['(x as Error).message', LOCAL_REVIEW, photo('setError((reason as Error).message)')],
+    ['(x as unknown as Error).message', LOCAL_REVIEW, photo('setError((reason as unknown as Error).message)')],
+    ['(x as Error)!.message', LOCAL_REVIEW, photo('setError((reason as Error)!.message)')],
+    ['const { message: m } = x as Error', LOCAL_REVIEW, photo('const { message: m } = reason as Error; setError(m)')],
+    ['(x as Error)?.message', LOCAL_REVIEW, photo("setError((reason as Error)?.message ?? '')")],
+    ['x.cause', LOCAL_REVIEW, photo('setError(String((reason as Error).cause))')],
+    ['x.stack', LOCAL_REVIEW, photo("setError((reason as Error).stack ?? '')")],
+    ["x['message']", LOCAL_REVIEW, photo("setError((reason as Record<string, string>)['message'])")],
+    ["x['mes' + 'sage']", LOCAL_REVIEW, photo("setError((reason as Record<string, string>)['mes' + 'sage'])")],
+    ['JSON.stringify(x)', LOCAL_REVIEW, photo('setError(JSON.stringify(reason))')],
+    ["[x].join('')", LOCAL_REVIEW, photo("setError([reason].join(''))")],
+    ["Reflect.get(x, 'message')", LOCAL_REVIEW, photo("setError(String(Reflect.get(reason as object, 'message')))")],
+    ['const y = x; String(y)', LOCAL_REVIEW, photo('const y = reason; setError(String(y))')],
+    ['const [y] = [x]', LOCAL_REVIEW, photo('const [y] = [reason]; setError(String(y))')],
+    ['const h = { x }; String(h.x)', LOCAL_REVIEW, photo('const h = { reason }; setError(String(h.reason))')],
+    ['auxiliar local describe(x)', LOCAL_REVIEW, photo('const describe = (e: unknown) => (e as Error).message; setError(describe(reason))')],
+    ['auxiliar importado de @/lib com nome fora da lista', LOCAL_REVIEW,
+      withImport(photo('setError(describeError(reason))'), "import { describeError } from '@/lib/errors'")],
+    ['sombra local de photoErrorMessage', LOCAL_REVIEW, photo('const photoErrorMessage = (r: unknown) => String(r); setError(photoErrorMessage(reason))')],
+    ['photoErrorMessage de outro módulo, original renomeado', LOCAL_REVIEW,
+      mutate(ler, PHOTO_IMPORT, "import { photoErrorMessage as originalPhoto } from '@/lib/lab/local-extraction/photo-intake'\nimport { photoErrorMessage } from '@/lib/lab/outro'")],
+    ['photoErrorMessage importado com alias', LOCAL_REVIEW,
+      mutate(photo('setError(foto(reason))'), PHOTO_IMPORT, "import { photoErrorMessage as foto } from '@/lib/lab/local-extraction/photo-intake'")],
+    ['localSaveFailureMessage de outro módulo de @/lib', LOCAL_REVIEW,
+      mutate(ler, "} from '@/lib/lab/local-extraction/local-review'", "} from '@/lib/lab/local-extraction/local-review-copia'")],
+    ['RegistroPesoError importada de outro módulo de @/lib', LOCAL_REVIEW,
+      withImport(photo("setError(reason instanceof RegistroPesoError ? reason.message : 'x')"), "import { RegistroPesoError } from '@/lib/peso-outro'")],
+    ['RegistroPesoError com alias no import', LOCAL_REVIEW,
+      withImport(photo("setError(reason instanceof RegistroPesoError ? reason.message : 'x')"), "import { OutraClasse as RegistroPesoError } from '@/lib/peso-controller'")],
+    ['RegistroPesoError com declaração local homônima', LOCAL_REVIEW,
+      withImport(photo("class RegistroPesoError extends Error {}; setError(reason instanceof RegistroPesoError ? reason.message : 'x')"), "import { RegistroPesoError } from '@/lib/peso-controller'")],
+    ['console.error(x)', LOCAL_REVIEW, photo('console.error(reason); setError(photoErrorMessage(reason))')],
+    ["console.error('t', x)", LOCAL_REVIEW, photo("console.error('t', reason); setError(photoErrorMessage(reason))")],
+    ['console.error({ erro: x })', LOCAL_REVIEW, photo('console.error({ erro: reason }); setError(photoErrorMessage(reason))')],
+    ['console.error((x as Error).name)', LOCAL_REVIEW, photo('console.error((reason as Error).name); setError(photoErrorMessage(reason))')],
+    ['console.error(x instanceof Error ? x.name : "") fora de objeto', LOCAL_REVIEW,
+      photo("console.error(reason instanceof Error ? reason.name : ''); setError(photoErrorMessage(reason))")],
+    ['console.error com alias de x', LOCAL_REVIEW, photo("const cópia = reason; console.error('t', { type: cópia }); setError(photoErrorMessage(reason))")],
+    ["setError(x instanceof Error ? x.name : '')", LOCAL_REVIEW, photo("setError(reason instanceof Error ? reason.name : '')")],
+    ['const show = setError; show(String(x)) (Q17)', LOCAL_REVIEW, photo('const show = setError; show(String(reason))')],
+    ['setError(x as string)', LOCAL_REVIEW, photo('setError(reason as string)')],
+    ['throw new Error(String(x))', LOCAL_REVIEW, photo('throw new Error(String(reason))')],
+    ["x instanceof TypeError ? x.message : '…'", LOCAL_REVIEW, photo("setError(reason instanceof TypeError ? reason.message : 'x')")],
+    ["x instanceof DOMException ? x.message : '…'", LOCAL_REVIEW, photo("setError(reason instanceof DOMException ? reason.message : 'x')")],
+    ["x instanceof Error ? x.message : '…'", LOCAL_REVIEW, photo("setError(reason instanceof Error ? reason.message : 'x')")],
+    ['Shadow não declarado', LOCAL_REVIEW, photo("setError(reason instanceof Shadow ? reason.message : 'x')")],
+    ['Shadow importado de ./shadow', LOCAL_REVIEW,
+      withImport(photo("setError(reason instanceof Shadow ? reason.message : 'x')"), "import { Shadow } from './shadow'")],
+    ['(x instanceof C ? x.message : …) com parênteses em x', LOCAL_REVIEW,
+      withImport(photo("setError(reason instanceof RegistroPesoError ? (reason).message : 'x')"), "import { RegistroPesoError } from '@/lib/peso-controller'")],
+    ['photoErrorMessage((x))', LOCAL_REVIEW, photo('setError(photoErrorMessage((reason)))')],
+    ['catch ({ message })', LOCAL_REVIEW, mutate(ler, '} catch (reason) {\n      if (photoImage)', '} catch ({ message }) {\n      const reason = message\n      if (photoImage)')],
+    ['.catch((cause) => setError(String(cause))) (B6/Q19b)', LOCAL_REVIEW,
+      inExtract('void Promise.resolve().catch((cause) => setError(String(cause)))')],
+    ['.catch((cause: unknown) => { throw new Error(String(cause)) }) (B7)', LOCAL_REVIEW,
+      inExtract('void Promise.resolve().catch((cause: unknown) => { throw new Error(String(cause)) })')],
+    ['.catch(({ message }) => …)', LOCAL_REVIEW, inExtract('void Promise.resolve().catch(({ message }) => setError(message))')],
+    ['.catch((a, b) => …)', LOCAL_REVIEW, inExtract('void Promise.resolve().catch((a: unknown, b: unknown) => setError(String(b ?? a)))')],
+    ['.then(undefined, (r) => setError(String(r)))', LOCAL_REVIEW, inExtract('void Promise.resolve().then(undefined, (r) => setError(String(r)))')],
+    ['.then(...args)', LOCAL_REVIEW, inExtract('void Promise.resolve().then(...handlers)')],
+    ['.catch(setError)', LOCAL_REVIEW, inExtract('void Promise.resolve().catch(setError)')],
+    ['.catch(String).then(setError)', LOCAL_REVIEW, inExtract("void Promise.reject(new Error('x')).catch(String).then(setError)")],
+    ["['catch']((c) => …)", LOCAL_REVIEW, inExtract("void Promise.resolve()['catch']((c: unknown) => setError(String(c)))")],
+    ["['then'](…)", LOCAL_REVIEW, inExtract("void Promise.resolve()['then']((v) => v)")],
+    ['chave não literal', LOCAL_REVIEW, inExtract('void (Promise.resolve() as unknown as Record<string, (f: unknown) => void>)[metodo]((c: unknown) => setError(String(c)))')],
+    ['.catch sem chamada direta', LOCAL_REVIEW, inExtract('const pegar = Promise.resolve().catch; void pegar')],
+    ['Promise.allSettled(…).then((r) => … .reason …) (Q25)', LOCAL_REVIEW,
+      inExtract('void Promise.allSettled([Promise.resolve()]).then((r) => setError(String((r[0] as PromiseRejectedResult).reason)))')],
+    ['new LaudoUserError((err as Error).message)', LAUDO_UPLOADER,
+      mutate(lu, UPLOADER_ANCHOR, 'setErrorMsg(new LaudoUserError((err as Error).message).message)')],
+    ['new LaudoUserError(err.message) com instanceof', LAUDO_UPLOADER,
+      mutate(lu, UPLOADER_ANCHOR, "setErrorMsg(err instanceof Error ? new LaudoUserError(err.message).message : '')")],
+    ['LaudoUserError deixa de estender Error', LAUDO_UPLOADER,
+      mutate(lu, 'class LaudoUserError extends Error {', 'class LaudoUserError extends Object {\n  message = \'\'')],
+    ['LaudoUserError em outro arquivo', LOCAL_REVIEW,
+      photo("class LaudoUserError extends Error {}; setError(reason instanceof LaudoUserError ? reason.message : 'x')")],
+    ['console.error do upload com err inteiro', LAUDO_UPLOADER,
+      mutate(lu, "type: err instanceof Error ? err.name : 'UnknownError',", "type: err instanceof Error ? err.name : 'UnknownError', err,")],
+    ['storageErrorCopy devolve String(error)', FREE_LAB_APP,
+      mutate(app, "  return 'O armazenamento local não está disponível.", "  if (error) return String(error)\n  return 'O armazenamento local não está disponível.")],
+    ['handleStorageFailure renomeado (tratador some da vigilância)', FREE_LAB_APP,
+      mutate(mutate(app, 'const handleStorageFailure = useCallback(', 'const handleStorageFailureX = useCallback('), 'onStorageError={handleStorageFailure}', 'onStorageError={handleStorageFailureX}')],
+    ['onStorageError com tratador inline', FREE_LAB_APP,
+      mutate(app, 'onStorageError={handleStorageFailure}', 'onStorageError={(e) => setStorageError(String(e))}')],
+    ['onStorageError repassado a outra coisa em lab-free', 'src/components/ferramentas/lab-free/FreeDashboard.tsx',
+      mutate(read('src/components/ferramentas/lab-free/FreeDashboard.tsx'), 'onStorageError={onStorageError}', 'onStorageError={(e: unknown) => console.error(e)}')],
+    ['onStorageError declarado fora de lab-free', 'src/components/lab/Outro.tsx', list],
+    ['error.code comparado com variável', 'src/components/ferramentas/lab-free/FreePatientList.tsx',
+      mutate(list, 'onStorageError(error)', "const codigo = 'X'; if (error.code === codigo) onStorageError(error)")],
+  ]
+}
+
+test('REL-FIX-027 AC11: cada burla aplicada em memória sobre o fonte real é acusada (40 ou mais)', () => {
+  const cases = evasions()
+  assert.ok(cases.length >= 40, `só ${cases.length} reescritas`)
+  assert.equal(new Set(cases.map(([label]) => label)).size, cases.length, 'nomes repetidos')
+  for (const [label, file, source] of cases) {
+    const problems = errorUseProblems(file, source)
+    assert.ok(problems.length > 0, `${label}: o verificador não acusou nada`)
+  }
+})
+
+test('REL-FIX-027 AC11: o verificador não reprova o legítimo', () => {
+  const ler = read(LOCAL_REVIEW)
+  const photo = (to: string) => mutate(ler, PHOTO_ANCHOR, to)
+  const withImport = (source: string, line: string) => mutate(source, PHOTO_IMPORT, `${line}\n${PHOTO_IMPORT}`)
+  const legit: Array<[string, string, string]> = [
+    ['fonte real de LocalExtractionReview.tsx', LOCAL_REVIEW, ler],
+    ['fonte real de LaudoUploader.tsx', LAUDO_UPLOADER, read(LAUDO_UPLOADER)],
+    ['fonte real de FreeLabApp.tsx', FREE_LAB_APP, read(FREE_LAB_APP)],
+    ["x instanceof DOMException && x.name === 'AbortError'", LOCAL_REVIEW,
+      photo("setError(reason instanceof DOMException && reason.name === 'AbortError' ? 'a' : photoErrorMessage(reason))")],
+    ["'AbortError' === x.name (literal à esquerda)", LOCAL_REVIEW,
+      photo("setError('AbortError' === reason.name ? 'a' : photoErrorMessage(reason))")],
+    ["console.error('t', { type: x instanceof Error ? x.name : 'UnknownError' })", LOCAL_REVIEW,
+      photo("console.error('t', { type: reason instanceof Error ? reason.name : 'UnknownError' }); setError(photoErrorMessage(reason))")],
+    ["setError(aiReviewFailureMessage('confirm', x)) com o import certo", LOCAL_REVIEW,
+      withImport(photo("setError(aiReviewFailureMessage('confirm', reason))"), "import { aiReviewFailureMessage } from '@/lib/lab/ai-review-failure'")],
+    ["x instanceof RegistroPesoError ? x.message : '…' com o import de @/lib/peso-controller", LOCAL_REVIEW,
+      withImport(photo("setError(reason instanceof RegistroPesoError ? reason.message : 'x')"), "import { RegistroPesoError } from '@/lib/peso-controller'")],
+  ]
+  for (const [label, file, source] of legit) {
+    assert.deepEqual(errorUseProblems(file, source), [], label)
+  }
+})
+
+test('REL-FIX-027 AC8: a mensagem de falha diz o arquivo, a linha e o conserto', () => {
+  const source = mutate(read(LOCAL_REVIEW), PHOTO_ANCHOR, 'setError(String(reason))')
+  const line = source.split('\n').findIndex((text) => text.includes('setError(String(reason))')) + 1
+  const problems = errorUseProblems(LOCAL_REVIEW, source)
+  assert.equal(problems.length, 1, problems.join('\n'))
+  assert.ok(problems[0].startsWith(`${LOCAL_REVIEW}:${line}: uso não permitido de reason`), problems[0])
+  assert.ok(problems[0].includes(FIX_HINT), problems[0])
+})
+
+test('REL-FIX-027 AC8 (iii): sem os tratadores de FreeLabApp.tsx o verificador falha (não passa vazio)', () => {
+  const app = read(FREE_LAB_APP)
+  const withoutCopy = mutate(app, 'function storageErrorCopy(error: unknown) {', 'function storageErrorCopyX(error: unknown) {')
+  assert.ok(errorUseProblems(FREE_LAB_APP, withoutCopy).some((problem) => problem.includes('storageErrorCopy não encontrado')))
+  const withoutHandler = mutate(app, 'const handleStorageFailure = useCallback(', 'const handleStorageFailureX = useCallback(')
+  assert.ok(errorUseProblems(FREE_LAB_APP, withoutHandler).some((problem) => problem.includes('handleStorageFailure não encontrado')))
+})
+
+// ---------------------------------------------------------------------------
+// AC6, AC19: AiResultReview.tsx usa as funções do módulo testado
+// ---------------------------------------------------------------------------
+
+const ACTION_OF: Readonly<Record<string, 'confirm' | 'reject'>> = { confirmReview: 'confirm', rejectReading: 'reject' }
+const AI_REVIEW_NAMES = ['aiReviewFailureMessage', 'aiReviewResponseMessage', 'AiReviewResponseError']
+const OLD_FALLBACKS = ['Não foi possível confirmar a revisão. Tente novamente.', 'Não foi possível descartar a leitura. Tente novamente.']
+
+function insideOf(node: ts.Node, ancestor: ts.Node) {
+  for (let current: ts.Node | undefined = node.parent; current; current = current.parent) {
+    if (current === ancestor) return true
+  }
+  return false
+}
+
+function callsNamed(root: ts.Node, name: string) {
+  return descendants(root).filter(
+    (node): node is ts.CallExpression => ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === name,
+  )
+}
+
+function isErrorAlert(node: ts.Node): node is ts.JsxExpression {
+  return ts.isJsxExpression(node) && !!node.expression && ts.isBinaryExpression(node.expression)
+    && node.expression.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken
+    && ts.isIdentifier(node.expression.left) && node.expression.left.text === 'error'
+}
+
+function jsxOpening(node: ts.Node) {
+  if (ts.isJsxElement(node)) return node.openingElement
+  if (ts.isJsxSelfClosingElement(node)) return node
+  return null
+}
+
+function jsxAttribute(node: ts.JsxOpeningElement | ts.JsxSelfClosingElement, name: string) {
+  return node.attributes.properties.find(
+    (property): property is ts.JsxAttribute => ts.isJsxAttribute(property) && ts.isIdentifier(property.name) && property.name.text === name,
+  )
+}
+
+function buttonsWithText(root: ts.Node, text: string) {
+  return descendants(root).filter(
+    (node): node is ts.JsxElement => ts.isJsxElement(node) && node.openingElement.tagName.getText() === 'button' && node.getText().includes(text),
+  )
+}
+
+function aiReviewProblems(source: string): string[] {
+  const sf = parse(AI_REVIEW, source)
+  const nodes = descendants(sf)
+  const problems: string[] = []
+  const fail = (why: string) => problems.push(`${AI_REVIEW}: ${why}`)
+
+  const functions = new Map<string, ts.FunctionDeclaration>()
+  for (const node of nodes) {
+    if (ts.isFunctionDeclaration(node) && node.name && Object.hasOwn(ACTION_OF, node.name.text)) {
+      if (functions.has(node.name.text)) fail(`${node.name.text} declarada duas vezes`)
+      functions.set(node.name.text, node)
+    }
+  }
+  for (const name of Object.keys(ACTION_OF)) if (!functions.has(name)) fail(`${name} não encontrada`)
+
+  // (a) exatamente duas chamadas a fetch, uma em cada função; nenhuma outra referência a fetch.
+  const fetchRefs = nodes.filter((node) => ts.isIdentifier(node) && node.text === 'fetch'
+    && !(ts.isPropertyAccessExpression(node.parent) && node.parent.name === node))
+  const fetchCalls = nodes.filter((node): node is ts.CallExpression => ts.isCallExpression(node)
+    && ((ts.isIdentifier(node.expression) && node.expression.text === 'fetch')
+      || (ts.isPropertyAccessExpression(node.expression) && node.expression.name.text === 'fetch')))
+  if (fetchRefs.length !== 2 || fetchCalls.length !== 2) fail(`(a) esperadas 2 chamadas a fetch, achadas ${fetchCalls.length} (${fetchRefs.length} referências)`)
+
+  for (const [name, fn] of functions) {
+    const action = ACTION_OF[name]
+    const inside = descendants(fn)
+    if (fetchCalls.filter((call) => insideOf(call, fn)).length !== 1) fail(`(a) ${name} sem exatamente uma chamada a fetch`)
+
+    // (b) uma new AiReviewResponseError(aiReviewResponseMessage(ação, body)) por função.
+    const news = inside.filter((node): node is ts.NewExpression =>
+      ts.isNewExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === 'AiReviewResponseError')
+    if (news.length !== 1) fail(`(b) ${name}: esperada 1 new AiReviewResponseError(, achadas ${news.length}`)
+    else if ((news[0].arguments ?? []).map(flat).join(',') !== `aiReviewResponseMessage('${action}',body)`) {
+      fail(`(b) ${name}: argumento de new AiReviewResponseError( diferente de aiReviewResponseMessage('${action}', body)`)
+    }
+
+    const tries = inside.filter((node): node is ts.TryStatement => ts.isTryStatement(node))
+    if (tries.length !== 1) {
+      fail(`${name}: esperado 1 try, achados ${tries.length}`)
+      continue
+    }
+    const [attempt] = tries
+    const handler = attempt.catchClause
+    if (!handler || !attempt.finallyBlock) {
+      fail(`${name}: catch ou finally não encontrado`)
+      continue
+    }
+    // D9: o callback de sucesso fica dentro do try.
+    const callback = name === 'confirmReview' ? 'onConfirmed' : 'onRejected'
+    const callbackCalls = callsNamed(fn, callback)
+    if (callbackCalls.length !== 1 || !insideOf(callbackCalls[0], attempt.tryBlock)) fail(`(b) ${name}: ${callback}( fora do try ou repetido`)
+
+    // (c) um só setError( no catch, com o argumento exato; reason só aparece ali.
+    const declaration = handler.variableDeclaration
+    if (!declaration || !ts.isIdentifier(declaration.name) || declaration.name.text !== 'reason') {
+      fail(`(c) ${name}: catch sem a variável reason`)
+    } else {
+      const setErrors = callsNamed(handler.block, 'setError')
+      if (setErrors.length !== 1) fail(`(c) ${name}: esperado 1 setError( no catch, achados ${setErrors.length}`)
+      else if (setErrors[0].arguments.map(flat).join(',') !== `aiReviewFailureMessage('${action}',reason)`) {
+        fail(`(c) ${name}: setError( do catch sem aiReviewFailureMessage('${action}', reason)`)
+      }
+      const reasonRefs = descendants(handler.block).filter((node) => ts.isIdentifier(node) && node.text === 'reason')
+      const onlyInCall = reasonRefs.length === 1 && setErrors.length === 1 && reasonRefs[0].parent === setErrors[0].arguments[0]
+        && ts.isCallExpression(reasonRefs[0].parent) && flat(reasonRefs[0].parent.expression) === 'aiReviewFailureMessage'
+      if (!onlyInCall) fail(`(c) ${name}: reason usado fora de aiReviewFailureMessage (${reasonRefs.length} referências)`)
+    }
+
+    // (f) o catch volta a fase e não zera valores; o finally libera o envio.
+    const handlerCalls = descendants(handler.block).filter((node): node is ts.CallExpression => ts.isCallExpression(node))
+    if (!handlerCalls.some((call) => flat(call) === "setPhase('review')")) fail(`(f) ${name}: catch sem setPhase('review')`)
+    for (const forbidden of ['setConfirmed', 'setItems', 'setMetadata', 'setAttempted']) {
+      if (callsNamed(handler.block, forbidden).length > 0) fail(`(f) ${name}: catch chama ${forbidden}`)
+    }
+    if (!descendants(attempt.finallyBlock).some((node) => ts.isBinaryExpression(node) && flat(node) === 'inFlightRef.current=false')) {
+      fail(`(f) ${name}: finally sem inFlightRef.current = false`)
+    }
+  }
+
+  // (a) nenhuma outra função chama fetch: conferido pela contagem total = 2 e uma em cada.
+  // (b) nenhuma new de construtor global de erro.
+  for (const node of nodes) {
+    if (ts.isNewExpression(node) && ts.isIdentifier(node.expression) && GLOBAL_ERROR_CONSTRUCTORS.has(node.expression.text)) {
+      fail(`(b) new ${node.expression.text}( no componente`)
+    }
+  }
+  const responseErrors = nodes.filter((node) => ts.isNewExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === 'AiReviewResponseError')
+  if (responseErrors.length !== 2) fail(`(b) esperadas 2 new AiReviewResponseError( no arquivo, achadas ${responseErrors.length}`)
+
+  // (d) nenhum acesso a message no arquivo.
+  for (const node of nodes) {
+    const readsMessage = ((ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)) && accessedName(node) === 'message')
+      || (ts.isBindingElement(node) && (() => {
+        const key = node.propertyName ?? node.name
+        return (ts.isIdentifier(key) || ts.isStringLiteralLike(key)) && key.text === 'message'
+      })())
+    if (readsMessage) fail(`(d) acesso a message na linha ${lineOf(node)}`)
+  }
+
+  // (e) imports exatos, sem alias, sem sombra e sem outra origem.
+  const bindings = collectBindings(sf)
+  for (const name of AI_REVIEW_NAMES) {
+    const list = bindings.get(name) ?? []
+    const ok = list.length === 1 && list[0].kind === 'import' && list[0].spec === AI_REVIEW_SPEC && list[0].imported === name
+    if (!ok) fail(`(e) ${name} não importado só de ${AI_REVIEW_SPEC} com o mesmo nome`)
+  }
+  for (const node of nodes) {
+    if (ts.isImportSpecifier(node) && AI_REVIEW_NAMES.includes((node.propertyName ?? node.name).text)) {
+      const declarationNode = node.parent.parent.parent
+      if (!ts.isStringLiteral(declarationNode.moduleSpecifier) || declarationNode.moduleSpecifier.text !== AI_REVIEW_SPEC || node.propertyName) {
+        fail(`(e) ${(node.propertyName ?? node.name).text} importado com alias ou de outro módulo`)
+      }
+    }
+  }
+
+  // (g) e AC19: dois alertas, um em cada ramo de items.length === 0 ? … : …
+  const alerts = nodes.filter(isErrorAlert)
+  if (alerts.length !== 2) fail(`(g) esperados 2 alertas {error && (, achados ${alerts.length}`)
+  for (const alert of alerts) {
+    const text = alert.getText()
+    if (descendants(alert).some((node) => ts.isIdentifier(node) && node.text === 'phase')) fail(`(g) alerta da linha ${lineOf(alert)} depende de phase`)
+    if (!text.includes('role="alert"') || !descendants(alert).some((node) => ts.isJsxExpression(node) && node !== alert && flat(node) === '{error}')) {
+      fail(`(g) alerta da linha ${lineOf(alert)} sem role="alert" ou sem {error}`)
+    }
+  }
+  if (alerts.length === 2 && flat(alerts[0]) !== flat(alerts[1])) fail('(g) os dois alertas têm marcação diferente')
+  const branches = nodes.filter((node): node is ts.ConditionalExpression =>
+    ts.isConditionalExpression(node) && flat(node.condition) === 'items.length===0')
+  if (branches.length !== 1) fail(`(g) condicional items.length === 0 não encontrado (${branches.length})`)
+  else {
+    const [branch] = branches
+    const empty = alerts.filter((alert) => insideOf(alert, branch.whenTrue))
+    const filled = alerts.filter((alert) => insideOf(alert, branch.whenFalse))
+    if (empty.length !== 1 || filled.length !== 1) fail('(g) AC19: falta um alerta em um dos ramos de items.length === 0')
+    const emptyText = branch.whenTrue.getText()
+    const notice = emptyText.indexOf('A IA não encontrou valores numéricos neste laudo.')
+    if (empty.length === 1 && (notice < 0 || empty[0].getStart() - branch.whenTrue.getStart() < notice)) {
+      fail('(g) AC19: o alerta do ramo sem valores não vem depois do aviso "A IA não encontrou valores"')
+    }
+    const filledText = branch.whenFalse.getText()
+    const checkbox = filledText.indexOf('Conferi os valores e as unidades')
+    const confirmButton = filledText.indexOf('Confirmar revisão e incluir na evolução')
+    const alertAt = filled.length === 1 ? filled[0].getStart() - branch.whenFalse.getStart() : -1
+    if (!(checkbox >= 0 && alertAt > checkbox && confirmButton > alertAt)) fail('(g) o alerta do ramo com valores saiu de entre a caixa de conferência e o botão de confirmar')
+  }
+  for (const label of ['Confirmar revisão e incluir na evolução', 'Rejeitar leitura da IA']) {
+    const buttons = buttonsWithText(sf, label)
+    if (buttons.length !== 1) {
+      fail(`(g) botão "${label}" não encontrado`)
+      continue
+    }
+    const opening = jsxOpening(buttons[0])
+    const disabled = opening ? jsxAttribute(opening, 'disabled') : undefined
+    if (!disabled) fail(`(g) botão "${label}" sem disabled`)
+    else if (descendants(disabled).some((node) => ts.isIdentifier(node) && node.text === 'error')) fail(`(g) disabled do botão "${label}" depende de error`)
+  }
+
+  // (h) sem allSettled, sem .then(, e só as duas .catch(() => null) de response.json().
+  const catches: ts.CallExpression[] = []
+  for (const node of nodes) {
+    if ((ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node))) {
+      const member = accessedName(node)
+      if (member === 'allSettled') fail('(h) Promise.allSettled')
+      if (member === 'then') fail('(h) .then(')
+      if (member === null && ts.isElementAccessExpression(node)) fail(`(h) chave computada na linha ${lineOf(node)}`)
+      if (member === 'catch') {
+        if (ts.isCallExpression(node.parent) && node.parent.expression === node) catches.push(node.parent)
+        else fail('(h) .catch sem chamada direta')
+      }
+    }
+  }
+  const legitCatch = (call: ts.CallExpression) => {
+    const receiver = (call.expression as ts.PropertyAccessExpression).expression
+    const [handler] = call.arguments
+    return ts.isPropertyAccessExpression(call.expression) && flat(receiver) === 'response.json()'
+      && call.arguments.length === 1 && ts.isArrowFunction(handler) && handler.parameters.length === 0
+      && handler.body.kind === ts.SyntaxKind.NullKeyword
+  }
+  if (catches.length !== 2 || !catches.every(legitCatch)) fail('(h) as únicas .catch( devem ser response.json().catch(() => null), duas')
+
+  // (i) os textos de reserva antigos saíram do componente.
+  for (const fallback of OLD_FALLBACKS) if (source.includes(fallback)) fail(`(i) texto de reserva ainda no componente: ${fallback}`)
+
+  return problems
+}
+
+test('REL-FIX-027 AC6/AC19: AiResultReview.tsx usa as funções do módulo testado e mostra o alerta nos dois ramos', () => {
+  const source = read(AI_REVIEW)
+  assert.deepEqual(aiReviewProblems(source), [])
+  // A regra geral também vale para o componente.
+  assert.deepEqual(errorUseProblems(AI_REVIEW, source), [])
+})
+
+test('REL-FIX-027 AC6/AC17: mutações do componente derrubam o verificador', () => {
+  const source = read(AI_REVIEW)
+  const confirmCatch = "setError(aiReviewFailureMessage('confirm', reason))"
+  const rejectCatch = "setError(aiReviewFailureMessage('reject', reason))"
+  const confirmThrow = "throw new AiReviewResponseError(aiReviewResponseMessage('confirm', body))"
+  const REJECT_FETCH_END = "headers: { Accept: 'application/json' },\n      })"
+  const emptyAlertStart = 'Use a extração gratuita ou o lançamento manual.\n          </p>\n          {error && ('
+  const mutations: Array<[string, string, boolean]> = [
+    ['M1 confirmar volta a reason.message', mutate(source, confirmCatch,
+      "setError(reason instanceof Error ? reason.message : 'Não foi possível confirmar a revisão. Tente novamente.')"), true],
+    ['M1 descartar volta a reason.message', mutate(source, rejectCatch,
+      "setError(reason instanceof Error ? reason.message : 'Não foi possível descartar a leitura. Tente novamente.')"), true],
+    ['M6 ação trocada no catch', mutate(source, confirmCatch, "setError(aiReviewFailureMessage('reject', reason))"), false],
+    ['M6 ação trocada no throw', mutate(source, confirmThrow, "throw new AiReviewResponseError(aiReviewResponseMessage('reject', body))"), false],
+    ['volta a new Error(', mutate(source, confirmThrow, "throw new Error(aiReviewResponseMessage('confirm', body))"), false],
+    ['M16 segunda setError( com quebra', mutate(source, confirmCatch, `${confirmCatch}\n      setError(\n        String(reason),\n      )`), true],
+    ['M17 .catch com cause.message', mutate(source, REJECT_FETCH_END,
+      `${REJECT_FETCH_END}.catch((cause) => { throw new AiReviewResponseError(cause.message) })`), true],
+    ['M18 .catch com String(cause)', mutate(source, REJECT_FETCH_END,
+      `${REJECT_FETCH_END}.catch((cause: unknown) => { throw new AiReviewResponseError(String(cause)) })`), true],
+    ['M19 alias de reason', mutate(source, confirmCatch, "const m = reason\n      setError(aiReviewFailureMessage('confirm', String(m)))"), true],
+    ['M19 (reason as Error).message', mutate(source, confirmCatch, "setError(aiReviewFailureMessage('confirm', (reason as Error).message))"), true],
+    ['M20 reason[mes+sage]', mutate(source, confirmCatch, "setError(aiReviewFailureMessage('confirm', (reason as Record<string, string>)['mes' + 'sage']))"), true],
+    ['M21 sombra local', mutate(source, 'const busy = ', 'const aiReviewFailureMessage = (action: string, r: unknown) => String(r)\n  const busy = '), false],
+    ['M22 alias no import', mutate(source, '  aiReviewFailureMessage,\n', '  aiReviewFailureMessage as _x,\n')
+      .replace("} from '@/lib/lab/ai-review-failure'", "} from '@/lib/lab/ai-review-failure'\nimport { aiReviewFailureMessage } from '@/lib/lab/outro'"), true],
+    ['M23 Promise.allSettled', mutate(source, confirmCatch, "void Promise.allSettled([]).then((s) => s)\n      " + confirmCatch), true],
+    ['M24 terceira fetch(', mutate(source, 'const busy = ', "const ping = () => fetch('/api/health')\n  const busy = "), false],
+    ['M25 setConfirmed(false) no catch', mutate(source, confirmCatch, `setConfirmed(false)\n      ${confirmCatch}`), false],
+    ['M25 setItems no catch', mutate(source, rejectCatch, `setItems([])\n      ${rejectCatch}`), false],
+    ['M26 sem setPhase(review)', mutate(source, `setPhase('review')\n      ${confirmCatch}`, confirmCatch), false],
+    ['M26 sem inFlightRef no finally', source.replace('} finally {\n      inFlightRef.current = false\n    }', '} finally {\n    }'), false],
+    ['M27 alerta com phase', mutate(source, emptyAlertStart, emptyAlertStart.replace('{error && (', "{error && phase !== 'saving' && (")), false],
+    ['M27 botão disabled com error', mutate(source, 'disabled={disabled || busy}\n        className="flex min-h-11',
+      'disabled={disabled || busy || Boolean(error)}\n        className="flex min-h-11'), false],
+    ['M37 onConfirmed fora do try', mutate(mutate(source, '      onConfirmed(body.data ?? null)\n', ''),
+      '  async function rejectReading() {', '  function afterConfirm(body: { data?: ResultadoIA | null }) { onConfirmed(body.data ?? null) }\n\n  async function rejectReading() {'), false],
+    ['M44 sem alerta no ramo sem valores', source.replace(/\n {10}\{error && \([\s\S]*?\n {10}\)\}\n(?= {8}<\/>\n {6}\) : \()/, '\n'), false],
+    ['(i) reserva antiga de volta no componente', mutate(source, 'const busy = ', "const antiga = 'Não foi possível confirmar a revisão. Tente novamente.'\n  void antiga\n  const busy = "), false],
+    ['(h) .then( no componente', mutate(source, confirmCatch, `void Promise.resolve().then(() => null)\n      ${confirmCatch}`), false],
+  ]
+  for (const [label, changed, alsoGeneral] of mutations) {
+    assert.notEqual(changed, source, `${label}: mutação não aplicada`)
+    const problems = aiReviewProblems(changed)
+    assert.ok(problems.length > 0, `${label}: o verificador do componente não acusou nada`)
+    if (alsoGeneral) assert.ok(errorUseProblems(AI_REVIEW, changed).length > 0, `${label}: o verificador geral não acusou nada`)
+  }
+})
+
+// ---------------------------------------------------------------------------
+// AC7: o módulo novo é puro
+// ---------------------------------------------------------------------------
+
+const IMPURE_NAMES = new Set(['console', 'fetch', 'XMLHttpRequest', 'sendBeacon', 'WebSocket', 'require'])
+
+function pureModuleProblems(file: string, source: string): string[] {
+  const sf = parse(file, source)
+  const problems: string[] = []
+  if (file.endsWith('.client.ts')) problems.push(`${file}: módulo termina em .client.ts`)
+  for (const statement of sf.statements) {
+    if (ts.isExpressionStatement(statement) && ts.isStringLiteral(statement.expression) && statement.expression.text === 'use client') {
+      problems.push(`${file}: 'use client'`)
+    }
+  }
+  for (const node of descendants(sf)) {
+    if (ts.isImportDeclaration(node) || ts.isImportEqualsDeclaration(node) || (ts.isExportDeclaration(node) && node.moduleSpecifier)) {
+      problems.push(`${file}:${lineOf(node)}: import de módulo`)
+    }
+    if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword) problems.push(`${file}:${lineOf(node)}: import()`)
+    if (ts.isIdentifier(node) && IMPURE_NAMES.has(node.text)) problems.push(`${file}:${lineOf(node)}: ${node.text}`)
+  }
+  return problems
+}
+
+test('REL-FIX-027 AC7: ai-review-failure.ts é puro (sem use client, import, console, fetch nem rede)', () => {
+  const source = read(AI_REVIEW_MODULE)
+  assert.deepEqual(pureModuleProblems(AI_REVIEW_MODULE, source), [])
+  const exported = parse(AI_REVIEW_MODULE, source).statements
+    .filter((statement) => (ts.canHaveModifiers(statement) ? ts.getModifiers(statement) ?? [] : []).some((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword))
+    .map((statement) => (ts.isVariableStatement(statement) ? statement.declarationList.declarations.map((d) => d.name.getText()).join(',') : (statement as ts.DeclarationStatement).name?.getText()))
+  for (const name of ['AiReviewResponseError', 'aiReviewResponseMessage', 'aiReviewFailureMessage']) {
+    assert.ok(exported.includes(name), `${name} não exportado`)
+  }
+  const mutations: Array<[string, string, string]> = [
+    ['M36 use client', AI_REVIEW_MODULE, `'use client'\n${source}`],
+    ['M36 console.log', AI_REVIEW_MODULE, `${source}\nconsole.log('x')\n`],
+    ['M36 fetch', AI_REVIEW_MODULE, `${source}\nvoid fetch('/x')\n`],
+    ['M36 import', AI_REVIEW_MODULE, `import { x } from '@/lib/x'\n${source}`],
+    ['M36 import()', AI_REVIEW_MODULE, `${source}\nvoid import('@/lib/x')\n`],
+    ['M36 sendBeacon', AI_REVIEW_MODULE, `${source}\nnavigator.sendBeacon('/x')\n`],
+    ['M36 renomeado para .client.ts', 'src/lib/lab/ai-review-failure.client.ts', source],
+  ]
+  for (const [label, file, changed] of mutations) {
+    assert.ok(pureModuleProblems(file, changed).length > 0, `${label}: não acusado`)
+  }
+})
+
+// ---------------------------------------------------------------------------
+// AC12, AC13: lançamento manual, controle de peso e login (partes por AST)
+// ---------------------------------------------------------------------------
+
+function namedImportFrom(sf: ts.SourceFile, name: string) {
+  const list = collectBindings(sf).get(name) ?? []
+  return list.length === 1 && list[0].kind === 'import' && list[0].imported === name ? list[0].spec : null
+}
+
+test('REL-FIX-027 AC12: o catch do lançamento manual não tem variável e mostra a constante do texto fixo', () => {
+  const source = read(MANUAL_FORM)
+  const sf = parse(MANUAL_FORM, source)
+  const handler = descendants(sf).find((node): node is ts.FunctionDeclaration => ts.isFunctionDeclaration(node) && node.name?.text === 'handleSubmit')
+  assert.ok(handler, 'handleSubmit não encontrado')
+  const clauses = descendants(handler).filter((node): node is ts.CatchClause => ts.isCatchClause(node))
+  assert.equal(clauses.length, 1, 'esperado um catch em handleSubmit')
+  assert.ok(!clauses[0].variableDeclaration, 'catch com variável')
+  const calls = callsNamed(clauses[0].block, 'setErrorMessage')
+  assert.deepEqual(calls.map(flat), ['setErrorMessage(MANUAL_EXAM_UNKNOWN_OUTCOME_MESSAGE)'])
+  assert.equal(namedImportFrom(sf, 'MANUAL_EXAM_UNKNOWN_OUTCOME_MESSAGE'), '@/lib/lab/manual-entry-input')
+  // As demais saídas do formulário ficam intactas.
+  assert.equal(source.split("result.error ?? 'Não foi possível salvar o lançamento manual.'").length, 2)
+  assert.equal([...source.matchAll(/manualExamAmbiguousMessage\(/g)].length, 1)
+})
+
+test('REL-FIX-027 AC13: ControlePesoTool reconhece RegistroPesoError; peso-controller lança a classe nos cinco pontos', () => {
+  const tool = parse(PESO_TOOL, read(PESO_TOOL))
+  assert.equal(namedImportFrom(tool, 'RegistroPesoError'), '@/lib/peso-controller')
+  const storageCalls = callsNamed(tool, 'setErroStorage').filter((call) => call.arguments.length === 1 && ts.isConditionalExpression(call.arguments[0]))
+  assert.deepEqual(storageCalls.map((call) => flat(call.arguments[0])), [
+    "errorinstanceofRegistroPesoError?error.message:'Nãofoipossívelsalvarohistóriconestenavegador.'",
+  ])
+
+  const controller = parse(PESO_CONTROLLER, read(PESO_CONTROLLER))
+  const news = descendants(controller).filter((node): node is ts.NewExpression => ts.isNewExpression(node) && ts.isIdentifier(node.expression))
+  assert.equal(news.filter((node) => (node.expression as ts.Identifier).text === 'RegistroPesoError').length, 5, 'RegistroPesoError nos cinco pontos')
+  const plain = news.filter((node) => (node.expression as ts.Identifier).text === 'Error')
+  assert.deepEqual(plain.map(flat), ["newError('Formatodehistóricoinválido')"], 'só o erro interno de leitura fica como Error')
+})
+
+test('REL-FIX-027 AC13 (D6): LoginForm loga só o tipo do erro do Google, fora de produção', () => {
+  const sf = parse(LOGIN_FORM, read(LOGIN_FORM))
+  const logs = descendants(sf).filter((node): node is ts.CallExpression => ts.isCallExpression(node)
+    && ts.isPropertyAccessExpression(node.expression) && flat(node.expression) === 'console.error'
+    && ts.isStringLiteral(node.arguments[0]) && node.arguments[0].text === 'Google OAuth error:')
+  assert.equal(logs.length, 1)
+  assert.equal(logs[0].arguments.map(flat).join(','), "'GoogleOAutherror:',{type:errinstanceofError?err.name:'UnknownError'}")
+  let guard: ts.Node | undefined = logs[0].parent
+  while (guard && !ts.isIfStatement(guard)) guard = guard.parent
+  assert.ok(guard && ts.isIfStatement(guard) && flat(guard.expression) === "process.env.NODE_ENV!=='production'", 'guarda de produção')
+  const handler = descendants(sf).find((node): node is ts.CatchClause => ts.isCatchClause(node) && insideOf(logs[0], node))
+  assert.ok(handler, 'catch do login com Google')
+  assert.deepEqual(callsNamed(handler.block, 'setError').map(flat), ["setError('ErroaoiniciarlogincomGoogle.Verifiquesuaconexão.')"])
+})

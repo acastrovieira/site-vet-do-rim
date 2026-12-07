@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { isMutationOutcomeAmbiguous, requestJsonMutation } from '@/lib/client-mutation'
 import { createIdempotentSubmitter } from '@/lib/lab/lab-submission'
+import { withUsableServerError } from '@/lib/lab/server-error-text'
 import type { HemogramaKey } from '@/lib/lab/reference-values'
 import { todayInSaoPaulo } from '@/lib/civil-date'
 import {
@@ -184,13 +185,13 @@ export function ManualExamForm({ petId, petSpecies }: ManualExamFormProps) {
     }
 
     try {
-      const result = await submitter.submit(
+      const result = withUsableServerError(await submitter.submit(
         (idempotencyKey) => requestJsonMutation(
           `/api/lab/pacientes/${petId}/exames-manuais`,
           { ...payload, idempotencyKey },
         ),
         (outcome) => outcome.ok,
-      )
+      ))
 
       if (!result.ok) {
         setErrorMessage(

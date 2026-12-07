@@ -15,6 +15,7 @@ import {
 import { invokeParseLaudo } from '@/lib/lab/parse-laudo-client'
 import { assertPhotoPdfSafe, photoErrorMessage } from '@/lib/lab/local-extraction/photo-intake'
 import { localReviewPresentation, PHOTO_AI_UNAVAILABLE_TEXT } from '@/lib/lab/local-extraction/local-review'
+import { usableServerErrorText } from '@/lib/lab/server-error-text'
 import type { ResultadoIA } from '@/lib/lab/transform-laudo-data'
 import type { HemogramaKey } from '@/lib/lab/reference-values'
 import { LocalExtractionReview } from './LocalExtractionReview'
@@ -385,7 +386,7 @@ export function LaudoUploader({ petId }: { petId: string }) {
         }
         if (!reserveRes.ok || !reserveBody?.ok || !reserveBody.laudoId || !reserveBody.storagePath) {
           throw new LaudoUserError(
-            typeof reserveBody?.error === 'string' ? reserveBody.error : GENERIC_UPLOAD_ERROR,
+            usableServerErrorText(reserveBody?.error) ?? GENERIC_UPLOAD_ERROR,
           )
         }
 

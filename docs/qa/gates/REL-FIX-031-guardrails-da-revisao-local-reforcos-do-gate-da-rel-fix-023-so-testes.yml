@@ -695,3 +695,26 @@ closure_proposals:
           Aviso apagado no finally ou escondido no alerta (TEST-RF31-05, medium) e as bordas das checagens novas
           (TEST-RF31-06, low): na linha nova do plano aberta a partir do gate da REL-FIX-031.
           Não fecha COND-RF23-02 (prova em navegador, com o dono, junto da A-09) nem INFO-RF23-02 e INFO-RF23-03.
+
+post_merge:
+  data: '2026-12-07'
+  registrado_por: 'orquestrador (@devops), depois do merge'
+  pr: 96
+  merge: '76cab24'
+  ci_do_pr: >-
+    run `47921456977` (`pull_request`, cabeça `02a7259`, tentativa 1): 11 jobs success e 1 skipped; nenhuma repetição de teste; "Quality Gates" com 1691 testes, `src/lib/**` 94.67%, 94.11% e 94.78% contra o piso 93/92/92 e `src/app/api/**` 93.92%, 91.65% e 95.12% contra 91/84/94, "Piso de cobertura: OK."; "E2E Public" 188 passed e 4 skipped; "E2E Smoke" 3 passed nos três navegadores
+  ci_do_main: >-
+    CI do `main`, run `47922931229` (`push`, `76cab24`, tentativa 1): 11 jobs success e 1 skipped, sem repetição de teste, 1691 testes, "Piso de cobertura: OK."; Vercel no commit: *Deployment has completed*.
+  COND-RF31-01: >-
+    Cumprida: CI do PR #96 verde na tentativa 1 (run 47921456977, cabeça 02a7259), 11 jobs success e 1 skipped, nenhuma repetição de teste, 1691 testes, "Piso de cobertura: OK.".
+  COND-RF31-02: >-
+    Cumprida: branch rebaseada sobre 7734062 antes do PR; gate local refeito na branch do PR: lint 0, typecheck 0,
+    npm test 1691/1691, "Piso de cobertura: OK.", check:migrations PASS.
+  achados: >-
+    TEST-RF31-01 a 04 e DOC-RF31-01 fechados na iteração 2. TEST-RF31-05 e TEST-RF31-06 na B-86 (linha nova do
+    plano, decisão do @po na reabertura). DOC-RF31-02 (S01 e o AC18) registrado como nota ao AC18 na story.
+  closure: 'Bloco closure_rel_fix_031 colado no gate da REL-FIX-023, com o residual apontando para a B-86 (texto do @po).'
+  nota: >-
+    PR #96 mesclado no sha conferido (02a7259). Os hashes citados neste gate são os da branch local e mudaram
+    no rebase e no transporte para a branch do PR, com o mesmo conteúdo. O campo status das condições acima fica
+    como o @qa escreveu; este bloco é o registro do cumprimento.

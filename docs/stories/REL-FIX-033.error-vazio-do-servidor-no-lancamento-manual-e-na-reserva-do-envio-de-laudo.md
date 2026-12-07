@@ -526,6 +526,8 @@ Cada burla foi posta num `if (reserveRes.status === 409)` antes do `if` atual, c
 
 ## QA Results
 
+### Iteração 1
+
 **Revisor:** Quinn (`@qa`), 2026-12-07, `local/b73` em `deeb1d5`, base `3293969`. Gate: `docs/qa/gates/REL-FIX-033-error-vazio-do-servidor-no-lancamento-manual-e-na-reserva-do-envio-de-laudo.yml`. Evidências fora da árvore, em `/tmp/claude-0/s/414586641564/scratchpad/qa-b73/` (cópias `git archive`, com `web/node_modules` por link; conferidas iguais à cabeça e à base no fim).
 
 **Veredito: CONCERNS, não bloqueante para o merge.** O comportamento está certo e provado; o que segura o PASS é uma lacuna da prova por fonte do AC6 (TEST-RF33-01, medium), sem nenhum caso no código de hoje.
@@ -557,6 +559,30 @@ Cada burla foi posta num `if (reserveRes.status === 409)` antes do `if` atual, c
 **Não executado:** navegador e renderização dos componentes (o projeto não tem jsdom), CI, E2E, CodeRabbit (WSL), produção, `npm test` inteiro da base (só com o mutante Q12).
 
 **Textos para o plano:** no gate, em `closure_proposals` (`b_73_implementada`, `b_84`, `b_nn_prova_por_fonte`, `closure_rel_fix_033`). Status da story não alterado pelo `@qa`.
+
+### Iteração 2
+
+**Revisor:** Quinn (`@qa`), 2026-12-07, `local/b73` em `5d6ec34`, base da iteração `54d5759`. Evidências em `/tmp/claude-0/s/414586641564/scratchpad/qa-b73/it2/` (cópia `git archive` da cabeça com `web/node_modules` por link, conferida igual à cabeça no fim).
+
+**Veredito: PASS.** Os três achados da iteração 1 estão fechados com prova; uma pendência nova low (TEST-RF33-04), não bloqueante.
+
+- **Escopo:** `git diff 54d5759..HEAD` só com o teste e a story; nada em `web/src`; guardrails sem diff; no teste, a única parte antiga alterada é o comentário do L-B73-2; `test(` 15 para 18, `assert.` 59 para 70, nenhuma asserção removida ou afrouxada; a contagem 41 do AC10 não muda (AC15 fora de `USAVEIS`); zero invisíveis literais no teste, na story e no gate.
+- **Achados da iteração 1, refeitos em cópia:** as quatro burlas do TEST-RF33-01 (desestruturação, `!`, colchete, apelido), `as` e espalhamento caem só no AC13, a segunda `reserveBody?.error` no AC6 e no AC13 (todas com `eslint` e `tsc` limpos, então só o teste as segura); Q12 cai só no AC14; Q08b só no AC15; Q08a no AC5 e no AC15. Os 60 mutantes da iteração 1 na cabeça: 52 mortos, os mesmos 8 equivalentes, 0 vivos.
+- **Mudanças legítimas com `tsc` e `eslint`:** `code?: string` no tipo; ler `reserveBody?.code` com esse tipo; reler `bucket`; `throw` em uma linha: todas passam nos testes, no `tsc` e no `eslint`. Ler `code` sem mudar o tipo passa nos testes mas o `tsc` recusa (confirma o desvio 2 do `@dev`).
+- **Ataque ao AC13:** 16 burlas próprias. 13 acusadas (`Object.values`, `JSON.stringify`, colchete por concatenação, função auxiliar, `Reflect.get`, `for…in`, espaço antes do `?.`, template, `Object.assign`, desestruturação em parâmetro, renomear o corpo, e dois falsos positivos que falham fechado: o nome num comentário novo e `typeof reserveBody`). 3 passam, com o alerta em branco numa recusa 409 com `error: ''` (TEST-RF33-04, low): o JSON guardado noutro nome antes de virar `reserveBody`; `reserveBody?.valueOf()`; segunda leitura do corpo por `reserveRes.clone()`.
+- **Desvio 1 do `@dev`** (acessos a outros campos mais de zero): aceito, falha fechada.
+- **Gate local na raiz:** `npm run lint` 0, `npm run typecheck` 0, `npm test` 1683/1683 com "Piso de cobertura: OK." (`src/lib/**` 94,63/94,11/94,64; `src/app/api/**` 93,92/91,65/95,12), `server-error-text.ts` 100%; `npm run check:migrations` PASS (45).
+
+| Id | Severidade | Estado |
+|---|---|---|
+| TEST-RF33-01 | medium | fechado (AC13) |
+| TEST-RF33-02 | low | fechado (AC14) |
+| TEST-RF33-03 | low | fechado (AC15) |
+| INFO-RF33-01 e 02 | info | aceitos pelo `@po` |
+| TEST-RF33-04 | low | aberto, linha nova proposta no gate |
+| INFO-RF33-03 | info | aceito (falsos positivos que falham fechado) |
+
+**Condições:** COND-RF33-01 (CI do PR), COND-RF33-02 (rebase sobre `dfdd7ca` ou posterior e gate refeito), COND-RF33-03 (navegador com o dono, não bloqueante). **Não executado:** navegador, CI, E2E, CodeRabbit, produção. Textos finais do plano em `closure_proposals` do gate. Status da story não alterado pelo `@qa`.
 
 ## Decisão do @po sobre o gate (iteração 2)
 

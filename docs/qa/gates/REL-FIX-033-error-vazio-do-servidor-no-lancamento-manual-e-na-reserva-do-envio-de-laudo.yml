@@ -2,11 +2,23 @@ schema: 1
 storyId: REL-FIX-033
 story: 'REL-FIX-033'
 title: 'error vazio do servidor no lançamento manual e na reserva do envio de laudo: o alerta não some nem aparece em branco (item B-73)'
-verdict: CONCERNS
-gate: CONCERNS
+verdict: PASS
+gate: PASS
+verdict_iteracao_1: CONCERNS
 scope: technical
-iteration: 1
+iteration: 2
 status_reason: >-
+  Iteração 2: PASS. Os três achados de teste da iteração 1 estão fechados com prova (TEST-RF33-01 pelo AC13,
+  TEST-RF33-02 pelo AC14, TEST-RF33-03 pelo AC15); INFO-RF33-01 e 02 aceitos pelo @po. git diff 54d5759..HEAD só com o
+  teste e a story; web/src e guardrails sem diff; no teste, a única parte antiga alterada é o comentário do L-B73-2;
+  nenhuma asserção removida (assert. 59 para 70; test( 15 para 18). Refeitos em cópia: as quatro burlas do TEST-RF33-01,
+  as três do @po, Q12, Q08a e Q08b caem, cada uma pelo teste novo correspondente; as mudanças legítimas passam também no
+  tsc e no eslint (ler code exige code?: string no tipo, como o @dev registrou). Os 60 mutantes da iteração 1 refeitos na
+  cabeça: 52 mortos, os mesmos 8 equivalentes, 0 vivos. Ataque ao AC13 com 16 burlas próprias: 13 acusadas (2 delas
+  falsos positivos que falham fechado), 3 passam com o alerta em branco (TEST-RF33-04, low: todas exigem um segundo nome
+  para o corpo cru da resposta ou um método chamado no corpo, nenhuma é a forma usual). lint 0, typecheck 0, npm test
+  1683/1683 com "Piso de cobertura: OK.", server-error-text.ts 100/100/100, check:migrations PASS.
+status_reason_iteracao_1: >-
   CONCERNS, não bloqueante para o merge. O comportamento do app está certo e provado: rodando o trecho real dos dois
   componentes (extraído do fonte da base 3293969 e da cabeça, com fetch falso e as funções reais), 692 combinações de
   error, HTTP e corpo; 186 mudam e todas eram alerta sumido ('') ou caixa em branco, que passam a mostrar a reserva de
@@ -19,13 +31,14 @@ status_reason: >-
   typecheck e na suíte inteira e, com error '' numa recusa 409, o alerta some (TEST-RF33-01, medium; nenhum caso existe
   hoje). Dois vivos low (TEST-RF33-02 e 03).
 reviewer: 'Quinn (@qa)'
-updated: '2026-12-07T18:31:18Z'
+updated: '2026-12-07T21:18:39Z'
 base: 3293969
-head: deeb1d5
+head: 5d6ec34
+head_iteracao_1: deeb1d5
 branch: 'local/b73 (worktree wt-b73, sobre o main e7370a4, sem push, sem PR)'
 commits_reviewed: >-
-  82f86d3 (teste, vermelho), 87f53b2 (correção), deeb1d5 (story do @dev, Ready for Review). Nenhum commit de teste do
-  @qa.
+  Iteração 1: 82f86d3 (teste, vermelho), 87f53b2 (correção), deeb1d5 (story do @dev). Iteração 2: ba5063f (decisão do
+  @po sobre o gate), 2893faa (testes AC13 a AC15), 5d6ec34 (story, Ready for Review). Nenhum commit de teste do @qa.
 story_status_transition: >-
   [AUTO-DECISION] Status não alterado (Ready for Review): a missão limita o @qa ao gate e à seção QA Results (motivo:
   instrução explícita). O orquestrador põe Done depois do merge.
@@ -209,7 +222,7 @@ gates_run_by_qa:
   check_migrations: 'npm run check:migrations: "Migration integrity PASS: 45 active file(s)".'
   arvore: 'git status --short vazio antes do commit do gate; coverage/ e tsconfig.tsbuildinfo ignorados pelo git.'
 
-seven_checks:
+seven_checks_iteracao_1:
   1_requisitos: 'OK. AC1 a AC12 com teste e prova (ac_trace); critério da B-73 cumprido.'
   2_padroes: 'OK. Mesma regra da D4 da REL-FIX-023 e da D3 da REL-FIX-027; módulo puro fora de *.client.ts; import absoluto nos componentes.'
   3_testes: 'CONCERNS. Vermelho e verde refeitos; 49 de 60 mutantes mortos, 8 equivalentes; prova por fonte do AC6 com segundo caminho cru não visto (TEST-RF33-01, medium) e dois vivos low (TEST-RF33-02 e 03).'
@@ -218,12 +231,99 @@ seven_checks:
   6_seguranca: 'OK. Sem log novo, sem PII, sem mudança de autorização.'
   7_documentacao: 'OK. Story com status, tarefas, File List e Dev Agent Record coerentes com o diff e com os números medidos pelo @qa; sem caractere invisível.'
 
+iteracao_2:
+  data: '2026-12-07'
+  base: 54d5759
+  head: 5d6ec34
+  commits_reviewed: 'ba5063f (decisão do @po: AC13, AC14, AC15, L-B73-2 reescrito, sem B-86, b_84 aceita), 2893faa (testes), 5d6ec34 (story).'
+  evidencias: >-
+    /tmp/claude-0/s/414586641564/scratchpad/qa-b73/it2/ (não versionado): gate-lint.log, gate-tc.log, gate-test.log,
+    gate-mig.log, iter2-out.txt (achados, burlas do @po, mudanças legítimas, burlas próprias, com eslint e tsc),
+    mutantes-it1-na-cabeca2.txt, burlas-it1-na-cabeca2.txt; scripts/iter2-qa.py, mutantes-qa-it2.py, burlas-qa-it2.py.
+    Cópia head2/ (git archive 5d6ec34, node_modules por link) conferida igual ao git archive da cabeça depois de todas
+    as rodadas (diff -rq sem diferença).
+  escopo: >-
+    git diff --name-status 54d5759..HEAD: M a story; M web/tests/unit/server-error-text.test.ts. git diff --stat
+    54d5759..HEAD -- web/src web/tests/unit/guardrails .github supabase: vazio. No teste, as únicas linhas removidas são
+    as seis do comentário antigo do L-B73-2 (trocado pelo texto da decisão do @po); o resto é acréscimo ao fim (três
+    test( novos). test( 15 para 18, assert. 59 para 70, nenhum skip, only nem todo. A linha
+    assert.strictEqual(entradas.length, 41) do AC10 sem mudança (o texto longo do AC15 ficou fora de USAVEIS). AC12:
+    zero invisíveis literais no teste, na story e neste gate (python3 -I por categoria Unicode e busca do AC12 com
+    LC_ALL=C.UTF-8).
+  achados_da_iteracao_1:
+    TEST-RF33-01: >-
+      Fechado. Cada burla sozinha na cópia, num if (reserveRes.status === 409) antes do atual: B13 desestruturação,
+      B14 reserveBody!.error, B15 reserveBody?.['error'], B17 apelido do corpo, (reserveBody as { error?: string
+      }).error e espalhamento { ...reserveBody } caem só no AC13; a segunda reserveBody?.error cai no AC6 e no AC13. Todas
+      com eslint e tsc limpos, ou seja, só o teste as segura. O mutante Q20 (desestruturação) também cai no AC13.
+    TEST-RF33-02: 'Fechado. Q12 (throw new Error( na reserva) cai só no AC14; eslint e tsc limpos.'
+    TEST-RF33-03: 'Fechado. Q08b (corte em 300) cai só no AC15; Q08a (corte em 100) no AC5 e no AC15.'
+    INFO-RF33-01: 'Aceito pelo @po, sem ação.'
+    INFO-RF33-02: 'Aceito pelo @po, sem ação.'
+  mudancas_legitimas: >-
+    Na cópia, cada uma sozinha, com o teste novo, os 18 ligados, a suíte inteira (1683/1683), eslint do arquivo e tsc
+    --noEmit: code?: string no tipo do corpo (passa tudo); ler reserveBody?.code com code?: string no tipo, usado num if
+    (passa tudo); reler bucket (reserveBody?.bucket ?? reserveBody.bucket ?? 'laudos', passa tudo); throw da reserva em
+    uma linha (passa tudo, AC14 aceita). Ler reserveBody?.code sem mudar o tipo passa nos testes, mas o tsc recusa
+    (TS2339: code não existe no tipo): confirma o desvio 2 do @dev; a mudança legítima é a com o tipo.
+  desvios_do_dev: >-
+    (1) Asserção a mais no AC13 (acessos a campos que não são error mais de zero): aceita. Impede que a regex dos campos
+    deixe de casar sem ninguém ver; só reprovaria um código sem nenhum acesso a campo do corpo, o que hoje não existe
+    (8 = 1 + 1 + 6). Falha fechada. (2) Mudança legítima de code medida só por teste: conferida acima pelo @qa com tsc e
+    eslint. AC15 fora de USAVEIS: conferido, a contagem 41 do AC10 não muda e o AC15 cobre a função, os dois envios e
+    as duas cópias antigas.
+  ataque_ac13:
+    metodo: 'iter2-qa.py: 16 burlas próprias, cada uma sozinha na cópia; acusada pelo teste novo e os 18 ligados, ou rodada contra a suíte inteira; eslint e tsc nas que passam e nas plausíveis; efeito medido com comportamento.mts sobre a cópia alterada.'
+    acusadas: >-
+      13. Pelo AC13: Object.values(reserveBody ?? {}); JSON.parse(JSON.stringify(reserveBody)).error;
+      reserveBody?.[('er' + 'ror') as 'error'] (eslint e tsc limpos); função auxiliar erroDoCorpo(reserveBody) declarada
+      no arquivo (eslint e tsc limpos); Reflect.get(reserveBody ?? {}, 'error'); for (const chave in reserveBody);
+      espaço antes do ?. (reserveBody ?.error); Object.assign({}, reserveBody); desestruturação em parâmetro de função
+      literal aplicada a reserveBody. Pelo AC6 e pelo AC13: template literal com reserveBody?.error. Pelo AC6, AC13 e
+      AC14: renomear o corpo inteiro (corpoDaReserva). Falsos positivos que falham fechado (INFO-RF33-03): reserveBody
+      citado num comentário novo; type X = typeof reserveBody.
+    passam: >-
+      3, todas com eslint e tsc limpos e a suíte inteira 1683/1683; com error '' numa recusa 409 o alerta some e com
+      só espaços fica em branco (medido): C08, o JSON cru guardado noutro nome antes de virar reserveBody (const
+      corpoCru = await reserveRes.json()...; const reserveBody = corpoCru as {...}) e lido em corpoCru?.error; C09,
+      reserveBody?.valueOf() (a regex conta valueOf como campo que não é error) guardado e lido em .error; C10, segunda
+      leitura do corpo por reserveRes.clone() e .json(). C10 é da família da B18 (clone e .text(), declarada) e C09 é
+      burla deliberada; o L-B73-2 nomeia esses dois motivos, mas a lista do comentário é fechada e não os cita. C08 é o
+      mais próximo de código usual. TEST-RF33-04, low.
+  mutations: >-
+    Os 60 mutantes da iteração 1 (mutantes-qa-it2.py, mesmas mutações, na cópia da cabeça): 52 mortos (os 49 de antes
+    mais Q20 pelo AC13, Q12 pelo AC14, Q08b pelo AC15), 8 equivalentes iguais aos da iteração 1 (M17a, M17b, M18, Q03,
+    Q07, Q14, Q15, Q16), 0 vivos. As 16 burlas da iteração 1: 13 acusadas; passam só B04, B06 e B18, as três declaradas
+    no L-B73-2 reescrito.
+  gates_run_by_qa:
+    lint: 'npm run lint: exit 0, sem aviso.'
+    typecheck: 'npm run typecheck: exit 0.'
+    test: 'npm test: 1683/1683 (pass 1683, fail 0, cancelled 0, skipped 0, todo 0); src/lib/** 94.63/94.11/94.64 (piso 93/92/92), 87/93; src/app/api/** 93.92/91.65/95.12 (piso 91/84/94); "Piso de cobertura: OK."; server-error-text.ts LF 23/23, BRF 9/9, FNF 2/2.'
+    check_migrations: 'npm run check:migrations: PASS, 45 arquivos ativos.'
+    arvore: 'git status --short vazio antes do commit do gate.'
+  ac_trace_novos:
+    AC13: 'Teste novo; 8 = 1 + 1 + 6 na cabeça; B13, B14, B15, B17, as, espalhamento, segunda leitura, Q20 e 9 burlas próprias acusadas; mudanças legítimas passam. OK com TEST-RF33-04.'
+    AC14: 'Teste novo; Q12 acusado; throw em uma linha aceito. OK.'
+    AC15: 'Teste novo, comprimento 1000 conferido, função, AC5, AC3 e as duas cópias antigas; Q08a e Q08b acusados. OK.'
+    AC6: 'Frase "nenhum outro caminho" agora ligada ao AC13 na story; contagens antigas intactas. OK.'
+    AC12: 'Teste, story e este gate sem invisível literal. OK.'
+
+seven_checks:
+  1_requisitos: 'OK. AC1 a AC12 (iteração 1) e AC13 a AC15 (iteração 2) com teste e prova.'
+  2_padroes: 'OK. Prova por contagem e regex, sem AST, como a D5; nenhum código de app tocado na iteração 2.'
+  3_testes: 'OK com TEST-RF33-04 (low). Achados da iteração 1 fechados; 52 de 60 mutantes mortos e 8 equivalentes; 13 de 16 burlas novas acusadas.'
+  4_regressoes: 'OK. npm test 1683/1683; web/src sem diff; nenhuma asserção removida ou afrouxada.'
+  5_desempenho: 'N/A.'
+  6_seguranca: 'OK. Nada de app mudou; sem log novo; sem PII nas evidências.'
+  7_documentacao: 'OK. Story com decisão do @po, ACs novos, Dev Agent Record da iteração 2 e File List coerentes com o diff; números do @dev conferidos; comentário do L-B73-2 igual à decisão; sem caractere invisível.'
+
 issues:
   - id: TEST-RF33-01
     severity: medium
     category: tests
     blocking: false
-    status: open
+    status: closed  # iteração 2 (AC13)
+    iteracao: 1
     finding: >-
       O AC6 diz que nenhum outro caminho leva o error cru a LaudoUserError e prova isso contando reserveBody?.error
       (exatamente uma) e reserveBody.error (nenhuma). Um segundo caminho escrito de outro jeito passa: const { error:
@@ -241,7 +341,8 @@ issues:
     severity: low
     category: tests
     blocking: false
-    status: open
+    status: closed  # iteração 2 (AC14)
+    iteracao: 1
     finding: >-
       O AC6 prende o texto da expressão, mas não que ela é o argumento de throw new LaudoUserError(. O mutante Q12
       (throw new Error( no lugar, no ramo da reserva) passa na suíte inteira: o catch mostra GENERIC_UPLOAD_ERROR no
@@ -254,7 +355,8 @@ issues:
     severity: low
     category: tests
     blocking: false
-    status: open
+    status: closed  # iteração 2 (AC15)
+    iteracao: 1
     finding: >-
       Nenhuma entrada longa no AC1 ou no AC5: o mutante Q08b (usableServerErrorText corta o texto em 300 caracteres)
       passa na suíte inteira. Só teórico hoje: o maior texto literal de erro nas rotas e mapas lidos tem cerca de 150
@@ -264,18 +366,49 @@ issues:
     severity: info
     category: tests
     blocking: false
-    status: accepted
+    status: accepted  # aceito pelo @po na iteração 2, sem ação
+    iteracao: 1
     finding: 'O AC7 conta console. em LaudoUploader.tsx (exatamente 2, ambos anteriores à story): tirar um log amanhã reprova o teste. Falha fechada, sem risco.'
     recommendation: 'Nenhuma ação agora; se incomodar, trocar por "no máximo 2".'
   - id: INFO-RF33-02
     severity: info
     category: tests
     blocking: false
-    status: accepted
+    status: accepted  # aceito pelo @po na iteração 2, sem ação
+    iteracao: 1
     finding: >-
       Das 25 entradas que o trim do JS remove, as do AC1 e do AC10 usam 14; faltam U+2000 a U+2002, U+2004 a U+200A e
       U+205F, todos espaços Zs como U+2003, que está presente. A varredura do @qa mostra que as três cópias e o \s
       coincidem em todos os pontos de código; só uma cópia que listasse espaços um a um escaparia.
+    recommendation: 'Nenhuma ação agora.'
+  - id: TEST-RF33-04
+    severity: low
+    category: tests
+    blocking: false
+    status: open
+    iteracao: 2
+    finding: >-
+      O AC13 prende todo uso do nome reserveBody, mas três caminhos crus que não passam por esse nome, ou que passam por
+      um método, seguem sem acusação (iter2-out.txt): C08, o JSON da resposta guardado noutro nome antes de virar
+      reserveBody (const corpoCru = await reserveRes.json()...; const reserveBody = corpoCru as {...}) e lido em
+      corpoCru?.error; C09, reserveBody?.valueOf() (a regex de campos conta valueOf como campo que não é error) guardado
+      e lido em .error; C10, segunda leitura do corpo por reserveRes.clone() e .json(). Os três passam no eslint, no tsc
+      e na suíte inteira (1683/1683); com error '' numa recusa 409 o alerta some, com só espaços fica em branco (medido).
+      Low e não medium: todos exigem um segundo nome para o corpo cru da resposta ou um método chamado no corpo para
+      chegar ao error, nenhum é a forma usual de ler um campo (as formas usuais, B13 a B17, caem); C10 é da família da
+      B18 e C09 é burla deliberada, os dois motivos que o L-B73-2 já nomeia, mas a lista do comentário é fechada e não os
+      cita. Nenhum caso existe hoje.
+    recommendation: >-
+      Duas contagens no AC13: const reserveBody = await reserveRes.json() exatamente uma vez e reserveRes.json( e
+      reserveRes.clone( somando exatamente uma (mata C08, C10 e também a B18); na regex de campos, não contar nome
+      seguido de ( (mata C09). Ou acrescentar C08 a C10 à lista do L-B73-2, com decisão escrita do @po.
+  - id: INFO-RF33-03
+    severity: info
+    category: tests
+    blocking: false
+    status: accepted
+    iteracao: 2
+    finding: 'Falsos positivos do AC13 que falham fechado, nenhum hoje: o nome reserveBody citado num comentário novo e type X = typeof reserveBody reprovam (não são campo nem a leitura de error). Coerente com o L-B73-2 (a prova por fonte não distingue comentário).'
     recommendation: 'Nenhuma ação agora.'
 
 conditions:
@@ -283,16 +416,15 @@ conditions:
     owner: 'orquestrador / @devops'
     blocking: true
     status: open
-    condition: 'CI do PR verde na cabeça que for mesclada, sem teste instável, com os 15 testes REL-FIX-033 ok no log do "Quality Gates" e "Piso de cobertura: OK.".'
+    condition: 'CI do PR verde na cabeça que for mesclada, sem teste instável, com os 18 testes REL-FIX-033 ok no log do "Quality Gates" (inclusive AC13, AC14 e AC15) e "Piso de cobertura: OK.".'
   - id: COND-RF33-02
     owner: '@devops'
     blocking: true
     status: open
     condition: >-
       Branch rebaseada sobre o main atual (dfdd7ca ou posterior) e gate local refeito antes do PR (lint, typecheck, npm
-      test com "Piso de cobertura: OK.", check:migrations). Conferido por leitura: e7370a4..dfdd7ca não toca os
-      arquivos desta story (só docs e web/tests/unit/coverage-floor.test.ts, da REL-FIX-032); o número de arquivos
-      carregados em src/lib/** passa de 86/92 a 87/93 com o módulo novo.
+      test com "Piso de cobertura: OK.", check:migrations). Conferido por leitura na iteração 1: e7370a4..dfdd7ca não toca
+      os arquivos desta story (só docs e web/tests/unit/coverage-floor.test.ts, da REL-FIX-032).
   - id: COND-RF33-03
     owner: 'dono (junto da COND-RF27-02 e da A-09)'
     blocking: false
@@ -303,28 +435,33 @@ conditions:
       a caixa mostra o texto.
 
 not_executed:
-  - 'Navegador real e renderização dos componentes: nada foi visto na tela (o projeto não tem jsdom; a prova roda o trecho do fonte real sem React). COND-RF33-03.'
+  - 'Navegador real e renderização dos componentes: nada foi visto na tela (o projeto não tem jsdom; a prova roda o trecho do fonte real sem React). COND-RF33-03. Iterações 1 e 2.'
   - 'CI do PR (COND-RF33-01), E2E (nenhum novo), pgTAP (sem banco na story).'
   - 'CodeRabbit: depende de WSL, indisponível neste ambiente Linux.'
-  - 'npm test inteiro na base 3293969 (só a suíte com o mutante Q12, 1665/1665); lint e typecheck dos mutantes (só das burlas e mutantes vivos plausíveis: B04, B13, B14, B15, B17, Q12, Q20).'
+  - 'Iteração 1: npm test inteiro na base 3293969 (só a suíte com o mutante Q12, 1665/1665); lint e typecheck dos mutantes (só das burlas e mutantes vivos plausíveis).'
+  - 'Iteração 2: vermelho do @dev (2893faa sobre ba5063f) não refeito como commit; refeito por caso (cada burla e mutante na cabeça cai só pelo teste novo correspondente). lint e typecheck só nas burlas e mudanças legítimas marcadas em iter2-out.txt. npm test rodado uma vez.'
   - 'Rebase sobre dfdd7ca e gate local depois do rebase (COND-RF33-02).'
   - 'Produção: não consultada (se alguma resposta real traz error vazio).'
 
 next_steps:
-  - '@po: decidir TEST-RF33-01 antes do PR (reforço só de teste, mesma story, ou declaração no L-B73-2) ou aceitar a linha nova b_nn_prova_por_fonte; TEST-RF33-02 e 03 podem ir juntos.'
   - '@devops: rebase sobre o main atual, gate local, PR só da B-73, COND-RF33-01 e COND-RF33-02.'
-  - 'Orquestrador: linha B-73 com closure_proposals.b_73_implementada; linha nova B-84 com closure_proposals.b_84; linha b_nn_prova_por_fonte se o @po não fechar antes do PR; depois do merge, colar closure_proposals.closure_rel_fix_033.texto no fim do gate da REL-FIX-027; Status da story para Done.'
+  - 'Orquestrador: linha B-73 com closure_proposals.b_73_implementada; linha nova B-84 com closure_proposals.b_84; linha nova com closure_proposals.b_nn_prova_por_fonte_iteracao_2 (TEST-RF33-04), se o @po não preferir declarar C08 a C10 no L-B73-2; depois do merge, colar closure_proposals.closure_rel_fix_033.texto no fim do gate da REL-FIX-027; Status da story para Done.'
+  - '@sm/@po/@dev (sem bloquear): TEST-RF33-04.'
 
 closure_proposals:
   nota: >-
-    Textos para o orquestrador. O @qa NÃO editou o plano nem gates de origem. Cada linha tem 6 colunas e 7 barras. Os
-    únicos marcadores são os do bloco de fechamento (data do merge, número do PR e sha), e B-NN na linha nova sem número.
+    Textos finais para o orquestrador (iteração 2). O @qa NÃO editou o plano nem gates de origem. Cada linha tem 6
+    colunas e 7 barras. Os únicos marcadores são os do bloco de fechamento (data do merge, número do PR e sha) e B-NN na
+    linha nova sem número. b_73_implementada parte do "Texto proposto para o plano" da story (versão do @po depois do
+    gate), com os números medidos pelo @qa; b_84 igual à da iteração 1 (aceita pelo @po); b_nn_prova_por_fonte da
+    iteração 1 superada.
   b_73_implementada: >-
-    | B-73 | **Implementada em 2026-12-07, aguardando CI do PR e merge** (story `REL-FIX-033`, GO 9/10 do `@po`; gate do `@qa` CONCERNS, não bloqueante: comportamento provado rodando o trecho real dos dois componentes em 692 combinações, nenhuma pior, nenhuma em branco fora do limite declarado; a prova por fonte não vê um segundo caminho cru escrito por desestruturação, afirmação de não nulo, colchete ou apelido do corpo da reserva (TEST-RF33-01, medium), mais dois mutantes vivos low (TEST-RF33-02 e 03), na linha B-NN; `npm test` 1680/1680, piso de cobertura OK, `server-error-text.ts` 100%). `error` vazio do servidor nos dois envios do lab: no lançamento manual (`web/src/components/lab/ManualExamForm.tsx`, o resultado de `requestJsonMutation` passa por `withUsableServerError` e a expressão `result.error ?? 'Não foi possível salvar o lançamento manual.'` fica como estava) e na reserva do envio de laudo (`web/src/components/lab/LaudoUploader.tsx`, `usableServerErrorText(reserveBody?.error) ?? GENERIC_UPLOAD_ERROR`); `''`, só espaços (inclusive os espaços Unicode e as quebras de linha que o `trim` remove) e não texto usam a reserva de cada envio, sem texto novo; texto com conteúdo (inclusive `'409'` e com espaços nas pontas) volta letra a letra; invisíveis e caracteres de controle voltam como vieram (L-B73-1, mesma regra da INFO-RF23-01); ramo ambíguo do lançamento manual, `MANUAL_EXAM_UNKNOWN_OUTCOME_MESSAGE`, textos de reserva, `client-mutation.ts` e rotas sem diff. Regra em `web/src/lib/lab/server-error-text.ts`, igual à da D4 da `REL-FIX-023` e da D3 da `REL-FIX-027`, com teste que compara as três cópias por valor. Óbito do paciente na B-84. Sem prova em navegador (COND-RF33-03, com o dono, junto da A-09) | `@sm` `@po` `@dev` `@qa` | B-65 | 0,15 d | Teste que falha antes e passa depois: `error` `''` e só espaços usam a reserva de cada envio (não string já usava, caracterização); texto com conteúdo, inclusive `'409'`, volta letra a letra; ramo ambíguo intacto; as três cópias da regra dão o mesmo valor; guardrail `erros-nos-componentes.test.ts` verde sem edição; `lint`, `typecheck` e `test` verdes |
+    | B-73 | **Implementada em 2026-12-07, aguardando CI do PR e merge** (story `REL-FIX-033`, GO 9/10 do `@po`; gate do `@qa` CONCERNS na iteração 1, com o comportamento provado rodando o trecho real dos dois componentes em 692 combinações, nenhuma pior e nenhuma em branco fora do limite declarado, e os três achados de teste fechados na iteração 2, antes do PR: lista fechada de usos do corpo da reserva, que pega segundo caminho cru por desestruturação, afirmação de não nulo, colchete ou apelido (TEST-RF33-01), a expressão presa ao `throw new LaudoUserError(` (TEST-RF33-02) e texto de 1000 caracteres (TEST-RF33-03); gate da iteração 2 PASS, com uma pendência low de teste em linha nova (TEST-RF33-04); `npm test` 1683/1683, piso de cobertura OK, `server-error-text.ts` 100%). `error` vazio do servidor nos dois envios do lab: no lançamento manual (`web/src/components/lab/ManualExamForm.tsx`, o resultado de `requestJsonMutation` passa por `withUsableServerError` e a expressão `result.error ?? 'Não foi possível salvar o lançamento manual.'` fica como estava) e na reserva do envio de laudo (`web/src/components/lab/LaudoUploader.tsx`, `usableServerErrorText(reserveBody?.error) ?? GENERIC_UPLOAD_ERROR`); `''`, só espaços (inclusive os espaços Unicode e as quebras de linha que o `trim` remove) e não texto usam a reserva de cada envio, sem texto novo; texto com conteúdo (inclusive `'409'` e com espaços nas pontas) volta letra a letra; invisíveis e caracteres de controle voltam como vieram (L-B73-1, mesma regra da INFO-RF23-01); ramo ambíguo do lançamento manual, `MANUAL_EXAM_UNKNOWN_OUTCOME_MESSAGE`, textos de reserva, `client-mutation.ts` e rotas sem diff. Regra em `web/src/lib/lab/server-error-text.ts`, igual à da D4 da `REL-FIX-023` e da D3 da `REL-FIX-027`, com teste que compara as três cópias por valor. Óbito do paciente na B-84. Sem prova em navegador (COND-RF33-03, com o dono, junto da A-09) | `@sm` `@po` `@dev` `@qa` | B-65 | 0,15 d (mais 0,05 d da iteração 2) | Teste que falha antes e passa depois: `error` `''` e só espaços usam a reserva de cada envio (não string já usava, caracterização); texto com conteúdo, inclusive `'409'` e com 1000 caracteres, volta letra a letra; ramo ambíguo intacto; as três cópias da regra dão o mesmo valor; nenhum caminho cru do corpo da reserva até o alerta; guardrail `erros-nos-componentes.test.ts` verde sem edição; `lint`, `typecheck` e `test` verdes |
   b_84: >-
     | B-84 | `error` vazio do servidor no registro de óbito do paciente (`web/src/app/lab/tutores/[id]/TutorPetActions.tsx:114-130`, `result.error` vindo de `requestJsonMutation`): no conflito de estado (`STATE_CONFLICT`), `error` `''` ou só de espaços mostra o aviso "Situação do paciente alterada" com a mensagem vazia ou em branco, no lugar de "Outra operação modificou este paciente. Atualize a tela antes de agir novamente."; na recusa comum (inclusive resposta 5xx com texto, que segue o mesmo caminho; lido no código), só espaços mostra "Não foi possível registrar o óbito" com a mensagem em branco (`''` já cai em `getMutationErrorCopy`). Medido pelo `@po` com a `requestJsonMutation` real e cópia da escolha, sem renderizar; linhas conferidas pelo `@qa` na cabeça da `REL-FIX-033`. Nenhuma rota emite isso hoje (efeito prático nenhum; fechar a borda). Passar o resultado do óbito por `withUsableServerError` de `web/src/lib/lab/server-error-text.ts` (`REL-FIX-033`), sem mudar `client-mutation.ts`, os textos nem a inativação; a prova de uso por fonte deve contar toda leitura de `error` do resultado, também por desestruturação (lição do TEST-RF33-01) (origem: D7 da `REL-FIX-033`). Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-73 | 0,1 d | Teste que falha antes e passa depois: no conflito, `error` `''` e só espaços mostram "Outra operação modificou este paciente. Atualize a tela antes de agir novamente."; na recusa comum, só espaços usa `getMutationErrorCopy`; texto com conteúdo volta letra a letra; nenhum teste existente afrouxado; `lint`, `typecheck` e `test` verdes |
-  b_nn_prova_por_fonte: >-
-    | B-NN | Prova por fonte da `REL-FIX-033` (B-73) em `web/tests/unit/server-error-text.test.ts`, só teste, pendências do gate do `@qa`: (1) TEST-RF33-01 (medium): o AC6 conta `reserveBody?.error` e `reserveBody.error`, mas não vê um segundo caminho que leve o `error` cru a `LaudoUserError` por desestruturação (`const { error } = reserveBody ?? {}`), `reserveBody!.error`, `reserveBody?.['error']` ou apelido do corpo (`const corpo = reserveBody`); os quatro passam lint, typecheck e a suíte inteira, e com `error` `''` numa recusa 409 o alerta some; (2) TEST-RF33-02: o AC6 não prende que a expressão é o argumento de `throw new LaudoUserError(` (trocar por `throw new Error(` passa e o texto do servidor vira a reserva; já era assim antes da story); (3) TEST-RF33-03: nenhuma entrada longa no AC1 (cortar o texto em 300 caracteres passa). Conserto: contagem por regex de toda leitura de `error` a partir de `reserveBody` e de todo apelido ou desestruturação do corpo, a expressão presa ao `throw new LaudoUserError(` e uma entrada de 1000 caracteres; ou limite declarado no L-B73-2 com decisão escrita do `@po`. Nenhum caso existe hoje. Baixa prioridade | `@po` `@dev` `@qa` | B-73 | 0,1 d | Cada burla e cada mutante vivo listados no gate da `REL-FIX-033` caem no teste (ou ficam declarados por decisão escrita do `@po`); código de hoje verde sem exceção nova; nenhum teste existente afrouxado; `lint`, `typecheck` e `test` verdes |
+  b_nn_prova_por_fonte: 'Superada na iteração 2: TEST-RF33-01 a 03 fechados pelo AC13, pelo AC14 e pelo AC15 antes do PR. Não colar.'
+  b_nn_prova_por_fonte_iteracao_2: >-
+    | B-NN | Prova por fonte da reserva do laudo depois da iteração 2 da `REL-FIX-033` (B-73), em `web/tests/unit/server-error-text.test.ts`, só teste, pendência low do gate do `@qa` (TEST-RF33-04): o AC13 prende todo uso do nome `reserveBody` em `web/src/components/lab/LaudoUploader.tsx`, mas três caminhos crus até `LaudoUserError` seguem sem acusação: o JSON da resposta guardado noutro nome antes de virar `reserveBody` e lido nesse nome, `reserveBody?.valueOf()` (a regex conta método como campo que não é `error`) e uma segunda leitura do corpo por `reserveRes.clone()`; os três passam lint, typecheck e a suíte inteira, e com `error` `''` numa recusa 409 o alerta some. Conserto: `const reserveBody = await reserveRes.json()` exatamente uma vez, `reserveRes.json(` e `reserveRes.clone(` somando exatamente uma, e a regex de campos sem nome seguido de parêntese; ou os três na lista do L-B73-2, com decisão escrita do `@po`. Nenhum caso existe hoje. Baixa prioridade | `@po` `@dev` `@qa` | B-73 | 0,05 d | Os três caminhos listados no gate da iteração 2 da `REL-FIX-033` caem no teste (ou ficam declarados por decisão escrita do `@po`); as mudanças legítimas do AC13 seguem passando, inclusive no `tsc` e no `eslint`; nenhum teste existente afrouxado; `lint`, `typecheck` e `test` verdes |
   closure_rel_fix_033:
     arquivo: 'docs/qa/gates/REL-FIX-027-revisao-da-leitura-por-ia-texto-fixo-para-queda-de-conexao-e-guardrail-dos-componentes.yml (bloco novo no fim do arquivo, depois de post_merge)'
     texto: |
@@ -338,11 +475,12 @@ closure_proposals:
           (web/src/lib/lab/server-error-text.ts, com usableServerErrorText em LaudoUploader.tsx e withUsableServerError
           em ManualExamForm.tsx; a expressão result.error ?? 'Não foi possível salvar o lançamento manual.' presa pelo
           guardrail erros-nos-componentes ficou igual). Teste web/tests/unit/server-error-text.test.ts compara as três
-          cópias da regra por valor. Gate
+          cópias da regra por valor, prende todo uso do corpo da reserva (AC13), a expressão ao throw new
+          LaudoUserError( (AC14) e um texto de 1000 caracteres (AC15). Gate
           docs/qa/gates/REL-FIX-033-error-vazio-do-servidor-no-lancamento-manual-e-na-reserva-do-envio-de-laudo.yml
-          (CONCERNS, não bloqueante).
+          (CONCERNS na iteração 1, PASS na iteração 2).
         status: 'D10 da REL-FIX-027 fechada; closure_proposals.b_73 deste gate substituído pela linha B-73 implementada.'
         residual: >-
-          B-84 (óbito do paciente com error vazio); TEST-RF33-01 a 03 (prova por fonte da REL-FIX-033), na linha nova
-          do plano proposta no gate da REL-FIX-033, se não fechados antes do PR; L-B73-1 e L-B73-2 (limites
-          declarados); prova em navegador com o dono (COND-RF33-03, junto da COND-RF27-02 e da A-09).
+          B-84 (óbito do paciente com error vazio); TEST-RF33-04 (low, três caminhos crus que o AC13 não vê), na linha
+          nova do plano proposta no gate da REL-FIX-033; L-B73-1 e L-B73-2 (limites declarados; o L-B73-2 reduzido na
+          iteração 2); prova em navegador com o dono (COND-RF33-03, junto da COND-RF27-02 e da A-09).

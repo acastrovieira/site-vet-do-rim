@@ -691,6 +691,7 @@ test('POST /api/laudos/[id]/results-local: laudo de outra clínica → 404; não
     const text = await response.text()
     assert.equal(JSON.parse(text).code, code, label)
     assert.deepEqual(JSON.parse(text), { ok: false, error, code }, label)
+    assert.deepEqual(logs, [], `${label}: desfecho esperado, sem log`)
     assert.ok(!text.includes(IDS.clinicB), `${label}: vazou a outra clínica`)
     assertNothingWritten(ctx, label)
     if (code === 'PATH_MISMATCH') assert.ok(hasEvent('extraction_storage_mismatch', 'PATH_MISMATCH'))

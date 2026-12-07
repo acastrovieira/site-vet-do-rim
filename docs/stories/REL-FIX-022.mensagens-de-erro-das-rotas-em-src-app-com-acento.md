@@ -1,6 +1,6 @@
 # REL-FIX-022 — Mensagens de erro das rotas (`web/src/app/**`) com acento (parte 2 da B-59)
 
-**Status:** Ready
+**Status:** Ready for Review
 **Tipo:** correção de mensagem (SDC) · **Data:** 2026-12-07 · **Validação:** GO 9/10 do `@po` (Pax, 2026-12-07; ver "Validação do @po" e "Decisões do @po")
 **Origem:** item **B-63** do plano (linha em `closure_proposals.b_63` do gate `docs/qa/gates/REL-FIX-021-mensagens-de-erro-compartilhadas-em-src-lib-com-acento.yml`; o plano em si ainda não tem a linha: o orquestrador a cola), parte 2 da **B-59** (D1 da `REL-FIX-021`: duas stories, a das rotas vem depois da dos módulos compartilhados). Nasceu da decisão D6 da `REL-FIX-019` (`INFO-RF19-01`). Critério da linha: texto de cada ponto fixado por igualdade do corpo inteiro, teste de texto nas rotas que hoje só conferem status e `code`, teste de handler para `concluir`, guardrail com os 20 arquivos, `lint`, `typecheck` e `test` verdes com o piso de cobertura.
 **Executor:** @dev · **Gate:** @qa · **Estimativa:** P, **0,6 dia** (aceita pelo `@po`, D7; o plano diz 0,5 d; o levantamento acrescentou: teste de handler novo para `concluir`, três ajustes do guardrail que a linha não previa, entre eles um falso positivo achado aqui, e testes de texto em 11 rotas; ver D7). Sem banco, sem migration, sem E2E novo.
@@ -309,16 +309,16 @@ Mutantes equivalentes, se houver, são declarados com o motivo.
 
 ## Tarefas
 
-- [ ] 1. Reproduzir o vermelho: escrever à mão os testes dos AC1 a AC6, AC8 e AC9 com os textos novos (arquivo novo `web/tests/unit/mensagens-de-erro-das-rotas.test.ts` para AC1 a AC3, AC5, AC6; `auth-redefinir-senha-concluir.test.ts` para AC4); rodar contra `413b501` e guardar a saída (AC10).
-- [ ] 2. Rotas de laudo: `review`, `review/reject`, `abandon`, `status`, `reserve`: trocar só os literais de R1 a R5 (AC1).
-- [ ] 3. `exames-manuais` e `active-clinic`: R6 (com "nesta tentativa") e R7 (AC2, AC3).
-- [ ] 4. `auth/redefinir-senha/concluir`: R8 (AC4).
-- [ ] 5. `pets`, `pets/[id]`, `tutores`, `tutores/[id]`: R9 a R12 e o rótulo de D1 (AC5, AC6).
-- [ ] 6. Atualizar os testes consumidores (AC9): `api-handlers-lab.test.ts:933`, `lancamento-manual-mensagem-erro.test.ts:81`, `:86`, `:113`, `:144`, `:153` e título `:142`, `frontend-safety.test.ts:1146`, `:1164`.
-- [ ] 7. Guardrail: lista de 20, regra do `.select`, isenção do verbo por frase, palavras novas e testes do detector (AC8); conferir que passa só depois das tarefas 2 a 5.
-- [ ] 8. Rodar, da raiz, `npm run lint`, `npm run typecheck`, `npm test`, `npm run check:migrations`; registrar contagem de testes e cobertura antes e depois (AC11).
-- [ ] 9. Preparar para o `@qa` as mutações M1 a M18 (comando e diff de cada uma), rodar e registrar (AC12).
-- [ ] 10. `git diff --name-only`, File List, Dev Agent Record, Change Log (AC7).
+- [x] 1. Reproduzir o vermelho: escrever à mão os testes dos AC1 a AC6, AC8 e AC9 com os textos novos (arquivo novo `web/tests/unit/mensagens-de-erro-das-rotas.test.ts` para AC1 a AC3, AC5, AC6; `auth-redefinir-senha-concluir.test.ts` para AC4); rodar contra `413b501` e guardar a saída (AC10).
+- [x] 2. Rotas de laudo: `review`, `review/reject`, `abandon`, `status`, `reserve`: trocar só os literais de R1 a R5 (AC1).
+- [x] 3. `exames-manuais` e `active-clinic`: R6 (com "nesta tentativa") e R7 (AC2, AC3).
+- [x] 4. `auth/redefinir-senha/concluir`: R8 (AC4).
+- [x] 5. `pets`, `pets/[id]`, `tutores`, `tutores/[id]`: R9 a R12 e o rótulo de D1 (AC5, AC6).
+- [x] 6. Atualizar os testes consumidores (AC9): `api-handlers-lab.test.ts:933`, `lancamento-manual-mensagem-erro.test.ts:81`, `:86`, `:113`, `:144`, `:153` e título `:142`, `frontend-safety.test.ts:1146`, `:1164`.
+- [x] 7. Guardrail: lista de 20, regra do `.select`, isenção do verbo por frase, palavras novas e testes do detector (AC8); conferir que passa só depois das tarefas 2 a 5.
+- [x] 8. Rodar, da raiz, `npm run lint`, `npm run typecheck`, `npm test`, `npm run check:migrations`; registrar contagem de testes e cobertura antes e depois (AC11).
+- [x] 9. Preparar para o `@qa` as mutações M1 a M18 (comando e diff de cada uma), rodar e registrar (AC12).
+- [x] 10. `git diff --name-only`, File List, Dev Agent Record, Change Log (AC7).
 
 ## Riscos
 
@@ -507,9 +507,116 @@ Não tocados: `results-local/route.ts` e `local-review.ts` (B-58, B-60), os 8 m�
 
 **Prontidão: READY para o `@po`** (clareza 8/10: o que mais pode causar dúvida é D1, D3 e D5, que dependem de decisão; os 42 pontos estão completos e conferidos). **Perguntas que o `@dev` poderia ter:** como disparar cada texto (Dev Notes 3), como testar `concluir` e `INTERNAL_ERROR` sem mock novo (Dev Notes 5 e 6, e o probe descrito), por que o guardrail não pode usar a regex do gate (D5).
 
+## Dev Agent Record (Dex, @dev, 2026-12-07)
+
+**Modo:** YOLO, TDD. Worktree `wt-b63`, branch `local/b63`, cabeça inicial `ec9ed9b` (sobre `local/b59` em `413b501`). Evidências locais, fora do repositório (scratchpad da sessão, `dev-b63/`): `vermelho-rotas-tap.txt`, `vermelho-guardrail-tap.txt`, `vermelho-npm-test.txt`, `vermelho-lint.txt`, `vermelho-typecheck.txt`, `verde-npm-test.txt`, `verde-lint.txt`, `verde-typecheck.txt`, `verde-check-migrations.txt`, `verde-build.txt`, `final-npm-test.txt`, `final-lint.txt`, `final-typecheck.txt`, `final-check-migrations.txt`, `mutacoes-saida.txt`, `mutacoes-resultado.json`, `scripts/mutacoes.py`, `scripts/comparador-nfd.py`.
+
+### Commits
+
+| Hash | Título |
+|---|---|
+| `88c5f28` | test(api): mensagens das rotas com acento, vermelho [B-63] |
+| `431f37c` | fix(api): mensagens de erro das rotas com acento [B-63] |
+| `eb660d9` | test(api): reforço por mutação das colunas do select de exames-manuais [B-63] |
+| (este) | docs(story): REL-FIX-022 implementada, aguardando gate do @qa [B-63] |
+
+### Implementação
+
+- **42 pontos em 12 arquivos**, rota por rota, conferidos contra as tabelas R1 a R12 (4 + 3 + 1 + 3 + 1 + 4 + 2 + 5 + 6 + 7 + 3 + 3). `git diff ec9ed9b --stat -- web/src`: 12 arquivos, 42 inserções, 42 remoções. Em `concluir` só os 5 literais mudaram. `tutores/[id]/route.ts:119-132` intocado (D1 = A). `lab/export/route.ts` e `results-local/route.ts` intocados.
+- **AC7 (a), conferido por script** (`comparador-nfd.py ec9ed9b`): 42 linhas trocadas; cada linha nova, sem diacríticos (NFD menos marcas combinantes), é **idêntica** à antiga, exceto a de R6.4, que só acrescenta ` nesta tentativa`; todas em NFC. Como `status`, `code`, nomes de cabeçalho, de cookie e de coluna são ASCII, a igualdade sem diacríticos prova que nenhum deles mudou; a contagem dos `code`/`status` que aparecem nas linhas trocadas é a mesma dos dois lados.
+- **AC7 (b):** no vermelho, os únicos testes existentes que falharam foram os da tabela "Dependências" (só `api-handlers-lab.test.ts:924`, tipo A); todos os outros testes existentes que conferem status, `code` e logs passaram sem edição nos dois momentos.
+- **R8 (`concluir`):** `await import('next/server')` depois do `register` do harness carrega `NextRequest` (o hook troca por `next/server.js`): o "não conferido" do `@sm`/`@po` ficou conferido por execução. `Set-Cookie` exato: `vetdorim_recovery_verified=; Path=/auth/redefinir-senha; Max-Age=0; HttpOnly; SameSite=strict`; `Cache-Control` exato: `private, no-store, no-cache, max-age=0, must-revalidate`. Cobertura da rota: 93,42 % de linhas; as linhas sem cobertura são `:63-67`, o ramo R8.4 (D3).
+- IDS: REUSE do harness (`route-module-hooks.mjs`, `setupClinical`, `jsonRequest`, `getRequest`, `readJson`, `setCookies`, `assertNothingWritten`, `assertNoInternalDetail`, `assertLogsClean`, `logs`) e do detector do guardrail da parte 1; ADAPT do guardrail (lista de 20, regra do `.select`, isenção por frase, 9 palavras) e dos 3 testes consumidores; CREATE só dos dois arquivos previstos na File List. As linhas de tabela (`reviewLaudo`, `manualPet`...) foram copiadas para o arquivo novo, como as Dev Notes 2 permitem (não são exportadas).
+- [AUTO-DECISION] Testes que fixavam o texto antigo (tarefa 6, AC9) entraram no commit **vermelho**, junto dos testes novos, e não depois da correção → assim o commit da correção só toca `web/src` e o vermelho mostra também a linha tipo A (`api-handlers-lab.test.ts:924`) caindo pelo motivo certo.
+- [AUTO-DECISION] AC2, "igual ao corpo de `results-local`": o teste de R6.4 roda também o handler real de `results-local` com a mesma falha de `tutores` e compara os dois corpos por `deepEqual`, além do literal escrito à mão.
+
+### Critérios de aceitação
+
+| AC | Situação | Onde |
+|---|---|---|
+| AC1 | Cumprido: 12 casos, um por ponto e por rota (R1.1 a R5.1) | `mensagens-de-erro-das-rotas.test.ts` |
+| AC2 | Cumprido: R6.1 a R6.4; R6.4 igual ao corpo de `results-local`, nada gravado, log só com `{ code }` | idem |
+| AC3 | Cumprido: 429 com `Retry-After: 17`; 500 `INTERNAL_ERROR` com um único `console.error('[POST /api/lab/active-clinic]', { name: 'Error' })` | idem |
+| AC4 | Cumprido: R8.1, R8.2, R8.3 (401, 503, 403, e 403 sem perfil), R8.5, os textos de R8.3/R8.5 idênticos, cabeçalhos e cookie em todos os ramos, caminho feliz `vet`/`admin` → `/lab`, `tutor` → `/portal`; R8.4 só guardrail (D3) | `auth-redefinir-senha-concluir.test.ts` |
+| AC5 | Cumprido: `pets` (11 casos, incluindo 2 de ordem) e `pets/[id]` (10 casos), controles `suino`/`reptil`/`em_tratamento` aceitos | `mensagens-de-erro-das-rotas.test.ts` |
+| AC6 | Cumprido: `tutores` (4), `tutores/[id]` (3) e o contrato do resíduo D1 (`endereco inválido`, `endereco excede o limite permitido`) | idem |
+| AC7 | Cumprido: (a) comparador; (b) acima; (c) controles de contrato e, depois do reforço, os nomes de coluna do `.select` de `exames-manuais`; (d) valor sentinela em `email`, `estado`, `endereco`, `especie`, `status_paciente` não aparece no corpo | idem e script |
+| AC8 | Cumprido: (a) 20 arquivos, sem repetição; (b) regra D4 e o teste do detector (os 5 casos que reprovam, a lista de colunas e um template sem substituição que passam); (c) D5 com 6 reprovados e 3 aceitos, comentário trocado; (d) as 9 palavras, cada uma com par sem/com acento; (e) regra (d), cabeçalho, só `node:*` e `typescript`, NFC e controle positivo nos 20 | guardrail |
+| AC9 | Cumprido: 8 linhas e 1 título, escritos à mão; `:221` intocado; nenhum teste importa texto de produção | 3 arquivos |
+| AC10 | Cumprido: vermelho e verde abaixo | evidências |
+| AC11 | Cumprido: gate abaixo | evidências |
+| AC12 | Cumprido: 125 mutações, todas mortas depois do reforço | abaixo |
+
+### Testes (AC10)
+
+- **Vermelho** (testes de `88c5f28` contra o código de `ec9ed9b`, rotas iguais às de `82c729c`): `npm test` com **1357 testes, 1305 passam, 52 falham**: 46 dos 49 testes de `mensagens-de-erro-das-rotas.test.ts` (os 3 que passam são os controles de contrato, o contrato D1 e o AC7 (d), que devem passar nos dois momentos), 3 dos 4 de `auth-redefinir-senha-concluir.test.ts` (passa o caminho feliz, sem mudança), 2 do guardrail e `api-handlers-lab.test.ts:924` (tipo A). **Todas pelo texto:** em cada falha o `diff` do `deepEqual` mostra só a linha `error` (texto sem acento contra o acentuado; R6.4 sem "nesta tentativa"); nenhuma diferença de `status` nem de `code` (conferido por `grep` na saída TAP). O guardrail acusa **41 trechos em 12 arquivos** (4, 3, 1, 3, 1, 3, 2, 5, 6, 7, 3, 3), **0** nos 8 de `src/lib/**`, e o falso positivo do `.select` de `exames-manuais:71` não aparece; o controle positivo cai em `status/route.ts` (nenhuma mensagem acentuada antes da correção). `lint` e `typecheck` verdes no vermelho.
+- **Testes do detector (AC8 (b) a (d))** passam nos dois momentos (testam o detector, que é o próprio guardrail); a prova de que eles caem com o detector antigo está nas mutações M11, M12 (inclusive a regra de olhar atrás da parte 1, M12a) e M14.
+- **Verde** (`431f37c`): 1357/1357. Depois do reforço (`eb660d9`): **1358/1358**.
+
+### Mutações (AC12)
+
+`scripts/mutacoes.py`: cada mutação aplicada sozinha, testes de rota (9 arquivos) e guardrail rodados separadamente, arquivo restaurado por `git checkout`, `git status --porcelain` vazio conferido depois de cada uma. Para M1 só conta como morta se um **teste de rota** cair (o guardrail é registrado à parte); para M11 a M14 só conta o guardrail.
+
+| Grupo | Mortas/total | Observação |
+|---|---|---|
+| M1 (desacentuar cada um dos 42 pontos, cópia por cópia) | 42/42 | 40 por teste de rota **e** guardrail; R6.4 só por teste de rota (já tinha acento); R8.4 só pelo guardrail (D3) |
+| M2 (acento parcial, 4) | 4/4 | `não esta aguardando` morre só por teste de rota (`esta` é palavra válida, limite declarado do guardrail) |
+| M3 (status, 7), M4 (`code`, 5), M5 (palavra, 5), M6 (pontuação, 3) | 20/20 | |
+| M7 (ordem, 6) | 6/6 | origem antes do marcador, autorização antes da origem, óbito antes da espécie, `STATUS.has` antes do óbito, `ESPECIES.has` antes de `requiredText`, tutor lido antes do paciente |
+| M8 (contrato acentuado, 6) | 6/6 | `suíno`, `réptil`, `óbito` no `STATUS` e na comparação, `code` acentuado, chave `'endereço'` |
+| M9 (eco, 2), M10 (`concluir`, 4), M15 (NFD), M17 (D1, 2), M18 (2) | 11/11 | |
+| M11 (`.select`, 5) | 5/5 | M11a (mensagem sem acento como 1º argumento de `.select`) **não é pega pelo guardrail** (limite declarado D4); morre só pelo teste de reforço, e só porque o `.select` mutado é o de `exames-manuais` |
+| M12 (isenção do verbo, 4), M13 (lista, 4), M14 (palavras e regra (d), 9) | 17/17 | |
+| D1 a D14 (próprias) | 14/14 | `code` de R12.1, status de R10.7, R5.1 e R4.3, coluna acentuada no `.select` (D4), rótulo `endereço` na D1, `Referrer-Policy` e `Cache-Control` de `concluir`, `Retry-After`, R6.4 sem "nesta tentativa", `petId` no log de R6.4, campo extra no corpo de R8.3, `Email` minúsculo na PATCH, caso do detector removido |
+
+**Primeira rodada: 125 mutações, 123 mortas, 2 vivas.** Vivas: D4 (acentuar `especie`/`raca` no `.select` de `exames-manuais`: o dublê do Supabase não projeta colunas) e M11a (limite declarado). **Reforço** em `eb660d9` (teste dos nomes de coluna pedidos a `pets` e `tutores`); na segunda rodada D4 e M11a morreram. **Resultado final: 125/125 mortas; nenhuma equivalente.** M16 (acento só no teste) é de processo: provada pelo vermelho; `grep` dos testes novos: só importam handlers de rota e o harness, nenhum literal de mensagem de `src/`.
+
+### Gate local (AC11), da raiz do worktree, em `eb660d9`
+
+- `npm run lint`: verde. `npm run typecheck`: verde. `npm run check:migrations`: PASS (45 arquivos). `npm run build` em `web/`: verde (rodado em `431f37c`; o commit seguinte só toca teste).
+- `npm test`: **1358 testes, 1358 passam** (base da B-59: 1301; +57: 50 de `mensagens-de-erro-das-rotas.test.ts`, 4 de `auth-redefinir-senha-concluir.test.ts`, 3 do guardrail). `src/lib/**` **94,31 / 93,95 / 94,27** (piso 93/92/92; base 94,29/93,94/94,13); `src/app/api/**` **93,92 / 91,67 / 95,12** (piso 91/84/94; base 92,45/87,22/95,12). **Piso de cobertura: OK.** `web/tests/coverage-floor.json` não foi editado.
+
+### Desvios em relação à story
+
+1. **Quarto commit** (`eb660d9`, reforço por mutação), como na `REL-FIX-021`.
+2. **Casos a mais do que os ACs pedem** (nenhum afrouxa o pedido): em `concluir`, marcador com outro valor, `profileRole: null` (403 `FORBIDDEN`), cada falha repetida com `origin` igual ao da rota, `admin` no caminho feliz; em `pets`, dois casos de ordem com dois erros ao mesmo tempo (M7); o reforço dos nomes de coluna (AC7 (c)); conferência de NFC no corpo de cada resposta.
+3. **`Cache-Control` do AC4** fixado pelo valor exato, não só por `no-store` (mais estrito).
+
+### Não conferido
+
+- **E2E:** nenhum E2E foi rodado (sem navegador aqui; só no CI). `grep` dos 26 textos antigos em `web/tests/e2e/`: nenhum; o único acerto, `Especie` em `upload-ia.spec.ts:29`, é conteúdo de PDF sintético (`(Especie: canino) Tj`), não texto de rota. `public-flows.spec.ts:79-92` confere só status, `code`, cabeçalhos e cookie de `concluir`, que não mudaram; deve seguir verde no CI do PR.
+- Nenhuma tela vista em navegador (A-09).
+- CodeRabbit: depende de WSL, indisponível neste ambiente Linux; não rodado.
+- Literal sem acento fora da lista: varredura por `git show HEAD:` das 12 rotas achou só chaves, enums, a comparação `=== 'obito'` e a lista de colunas do `.select` (contrato, fora de escopo); nenhum texto de mensagem novo.
+
+## File List
+
+| Arquivo | Mudança |
+|---|---|
+| `docs/stories/REL-FIX-022.mensagens-de-erro-das-rotas-em-src-app-com-acento.md` | Status, tarefas, Dev Agent Record, File List, Change Log |
+| `web/src/app/api/laudos/[id]/review/route.ts` | 4 pontos (R1) |
+| `web/src/app/api/laudos/[id]/review/reject/route.ts` | 3 pontos (R2) |
+| `web/src/app/api/laudos/[id]/abandon/route.ts` | 1 ponto (R3) |
+| `web/src/app/api/laudos/[id]/status/route.ts` | 3 pontos (R4) |
+| `web/src/app/api/laudos/reserve/route.ts` | 1 ponto (R5) |
+| `web/src/app/api/lab/pacientes/[petId]/exames-manuais/route.ts` | 4 pontos (R6, com "nesta tentativa") |
+| `web/src/app/api/lab/active-clinic/route.ts` | 2 pontos (R7) |
+| `web/src/app/auth/redefinir-senha/concluir/route.ts` | 5 pontos (R8) |
+| `web/src/app/api/pets/route.ts` | 6 pontos (R9) |
+| `web/src/app/api/pets/[id]/route.ts` | 7 pontos (R10) |
+| `web/src/app/api/tutores/route.ts` | 3 pontos (R11) |
+| `web/src/app/api/tutores/[id]/route.ts` | 3 pontos (R12); `:119-132` sem mudança (D1 = A) |
+| `web/tests/unit/mensagens-de-erro-das-rotas.test.ts` | Novo: AC1 a AC3, AC5 a AC7 e o reforço |
+| `web/tests/unit/auth-redefinir-senha-concluir.test.ts` | Novo: AC4 |
+| `web/tests/unit/guardrails/mensagens-de-erro-com-acento.test.ts` | Lista de 20, regra do `.select`, isenção por frase, 9 palavras, comentário, testes do detector (AC8) |
+| `web/tests/unit/api-handlers-lab.test.ts` | `:933` |
+| `web/tests/unit/lancamento-manual-mensagem-erro.test.ts` | `:81`, `:86`, `:113`, `:144`, `:153`, título `:142` |
+| `web/tests/unit/frontend-safety.test.ts` | `:1146`, `:1164` |
+
 ## Change Log
 
 | Data | Autor | Mudança |
 |---|---|---|
 | 2026-12-07 | River (@sm) | Draft inicial: 42 pontos reconferidos em `413b501`, varredura própria de `web/src/app/**`, D1 a D8 para o `@po` |
 | 2026-12-07 | Pax (@po) | Validação: GO 9/10, Status Draft → Ready. D1 a D8 decididas (D1 = A, resíduo fixado por teste de contrato; D2 atualizar; D3 aceitar; D4 regra estreita por AST; D5 remoção da frase; D6 sem isenção; D7 0,6 d; D8 nada além dos 42, sem B-68). Ajustes: AC3 (dois argumentos do `console.error`), AC6 (contrato dos dois textos de D1), AC8 (b) (forma da regra e cinco casos do detector), AC8 (c) (`páginas` reprova, caixa aceita, comentário do guardrail), correção factual no ajuste 3 do guardrail, "Fora de escopo" e File List com D1 = A, título de "Decisões abertas". Seções novas: "Validação do @po" e "Decisões do @po" (pendências, perguntas, texto da linha B-63, riscos julgados) |
+| 2026-12-07 | Dex (@dev) | Implementada por TDD: 42 pontos acentuados nas 12 rotas (diff só de acento e "nesta tentativa" em R6.4, conferido por script), testes novos por rota e por cópia, teste de handler de `concluir`, contrato do resíduo D1, guardrail com 20 arquivos (D4, D5, D6), 8 linhas e 1 título atualizados; vermelho 52 falhas só pelo texto, verde 1358/1358, piso OK; 125 mutações, 125 mortas depois de um reforço (colunas do `.select`). Status: Ready → Ready for Review |

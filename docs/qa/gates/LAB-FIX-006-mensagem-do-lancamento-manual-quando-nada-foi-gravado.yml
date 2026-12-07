@@ -269,3 +269,18 @@ post_merge:
     PR #64 mesclado no sha conferido (3d7c712). Anotação da D4 colada no gate da LAB-FIX-003
     (anotacoes_posteriores). EVID-LF6-02 continua aberto com o dono: o texto novo não foi visto no navegador.
     AUTHORIZATION_UNAVAILABLE e RATE_LIMIT_UNAVAILABLE ficaram na linha B-38 do plano.
+
+closure_lab_fix_013:
+  data: '2026-12-07'
+  aplicado_por: 'orquestrador (@devops), depois do merge do PR #78 (b5579ad), com o texto de closure_proposals do gate da LAB-FIX-013 (escrito pelo @qa)'
+  anotacao: >-
+    D2 (AUTHORIZATION_UNAVAILABLE e RATE_LIMIT_UNAVAILABLE no texto de dúvida): tratada pela LAB-FIX-013 (B-38, PR
+    #78, merge b5579ad, CI do PR run 47726927285, gate PASS na reconferência). manualExamAmbiguousMessage escolhe pela
+    igualdade exata do código: AUTHORIZATION_UNAVAILABLE mostra "Nada foi salvo nesta tentativa: o sistema não
+    conseguiu confirmar sua permissão agora. Os valores continuam no formulário. Aguarde um pouco e envie de novo: o
+    mesmo lançamento não será duplicado."; RATE_LIMIT_UNAVAILABLE mostra "Nada foi salvo nesta tentativa: o sistema
+    não conseguiu verificar o limite de lançamentos agora. Os valores continuam no formulário. Aguarde um pouco e
+    envie de novo: o mesmo lançamento não será duplicado."; o texto da B-16 e o de dúvida não mudaram. Teste de rota
+    prova que AUTHORIZATION_UNAVAILABLE (profiles, clinic_memberships, clinics) não chama a cota, não lê o paciente e
+    não grava. Prova em navegador pendente na A-09.
+

@@ -560,3 +560,22 @@ next_steps:
   - 'Opcional antes do PR: @dev anota na story a correspondência de hashes do rebase (INFO-LF13-09).'
   - 'Depois do merge: orquestrador aplica closure_proposals nos gates da LAB-FIX-006 e da LAB-FIX-003, troca a B-38 no plano com o texto de closure_proposals.plano (1240 antes, 1262 depois, gate PASS) e acrescenta a B-55, atualiza o STATUS.md e põe a story em Done.'
   - 'Dono: AC11 na A-09 (EVID-LF13-05) e as perguntas de INFO-LF13-04.'
+
+post_merge:
+  data: '2026-12-07'
+  registrado_por: 'orquestrador (@devops), depois do merge'
+  pr: 78
+  merge: 'b5579ad'
+  ci_do_pr: >-
+    run `47726927285` (`pull_request`, cabeça `a430b68`, tentativa 1): 12 jobs success e 1 skipped, sem repetição de teste; "Quality Gates" com 1262 testes, `src/lib/**` 94.10%, 93.34% e 94.11% contra o piso 93/92/92 e `src/app/api/**` 91.97%, 86.58% e 95.12% contra 91/84/94, "Piso de cobertura: OK."; "E2E Public" 178 passed e 4 skipped; "E2E Smoke" 3 passed em cada um dos três navegadores
+  ci_do_main: >-
+    CI do `main`, run `47727646644` (`push`, `b5579ad`, tentativa 1): 12 jobs success e 1 skipped, sem repetição de teste, 1262 testes, "Piso de cobertura: OK."; Vercel no commit: *Deployment has completed*.
+  COND-LF13-01: >-
+    Cumprida: CI do PR #78 verde na tentativa 1, 12 jobs success e 1 skipped, nenhuma repetição de teste (tocado ou não), 1262 testes e "Piso de cobertura: OK."; mesclado no sha conferido.
+  INFO-LF13-09: 'Anotado no Change Log da story: os hashes anteriores ao rebase ficam como histórico; valem os deste gate e do PR.'
+  pendente_com_o_dono: 'AC11 (EVID-LF13-05): ver o texto novo no navegador, junto da A-09; INFO-LF13-04 (redação).'
+  closure: 'Blocos closure_lab_fix_013 colados nos gates da LAB-FIX-006 e da LAB-FIX-003.'
+  nota: >-
+    PR #78 mesclado no sha conferido (a430b68). O campo status das condições acima fica como o @qa escreveu; este
+    bloco é o registro do cumprimento.
+

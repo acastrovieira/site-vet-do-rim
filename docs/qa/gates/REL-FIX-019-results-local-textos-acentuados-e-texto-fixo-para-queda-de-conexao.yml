@@ -345,3 +345,21 @@ closure_rel_fix_023:
     Burlas intencionais novas do guardrail (sombra ou alias das funções de local-review, Promise.allSettled com
     chave computada, auxiliar fora da função): TEST-RF23-01, low, na B-67. Mesmo padrão de texto cru na revisão
     por IA (AiResultReview.tsx): B-65. Sem prova em navegador (COND-RF23-02, com o dono).
+
+closure_rel_fix_022:
+  data: '2026-12-07'
+  aplicado_por: 'orquestrador (@devops), depois do merge do PR #86 (81d5110), com o texto de closure_proposals do gate da REL-FIX-022 (escrito pelo @qa)'
+  item: 'INFO-RF19-01 (literal sintético do tutor em frontend-safety.test.ts) e o resto da D6 da REL-FIX-019 (B-59, parte 2)'
+  how: >-
+    Fechado pela REL-FIX-022 (B-63). exames-manuais/route.ts:96 passou a dizer "Não foi possível consultar o
+    cadastro do tutor. Nada foi salvo nesta tentativa: tente salvar de novo.", byte a byte igual ao texto irmão
+    de results-local/route.ts:138; os literais de web/tests/unit/frontend-safety.test.ts:1146 e :1164,
+    api-handlers-lab.test.ts:933 e lancamento-manual-mensagem-erro.test.ts:86, :113 e :153 foram alinhados. As
+    mensagens sem acento das 12 rotas de web/src/app (42 pontos) foram acentuadas com teste por rota e por cópia.
+    Com a REL-FIX-021 (parte 1), a B-59 fica completa. Gate
+    docs/qa/gates/REL-FIX-022-mensagens-de-erro-das-rotas-em-src-app-com-acento.yml (PASS).
+  residual: >-
+    B-64 (texto do WhatsApp de LaudoUploader.tsx); P-1 (concordância de gênero dos rótulos, com o dono) e o
+    resíduo D1 da REL-FIX-022 (endereco inválido na PATCH de tutor, sem cliente, vai com a P-1); TEST-RF19-01 e
+    TEST-RF19-02 foram fechados pela B-60 (closure_rel_fix_023 acima), mesclada antes desta; o texto do @qa dizia
+    "seguem na B-60" e foi ajustado pelo orquestrador só neste ponto.

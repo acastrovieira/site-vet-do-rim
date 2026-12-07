@@ -347,6 +347,7 @@ type RereadHold = {
   release: () => number
   releaseN: (n: number) => number
   failNewest: (n: number) => number
+  failOldest: (n: number) => number
 }
 
 type HoldWindow = Window & { __relFix015Hold: RereadHold }
@@ -380,6 +381,13 @@ async function installRereadHold(page: import('@playwright/test').Page) {
         hold.armed = false
         const calls = hold.held.splice(0)
         calls.forEach((call, index) => (index >= calls.length - n ? call.fail() : call.go()))
+        return calls.length
+      },
+      // Desarma, rejeita as `n` mais antigas e libera as demais (TEST-RF15-01).
+      failOldest: (n: number) => {
+        hold.armed = false
+        const calls = hold.held.splice(0)
+        calls.forEach((call, index) => (index < n ? call.fail() : call.go()))
         return calls.length
       },
     }
@@ -668,6 +676,49 @@ test.describe('REL-FIX-015 diálogo de cadastro com a releitura ultrapassada', (
     await expect(page.getByRole('button', { name: 'Abrir paciente Pet Sonda', exact: true })).toBeVisible()
     await expect(dialog, 'o diálogo "Novo Paciente" não reaparece depois de recarregar os dados').toHaveCount(0)
 
+    await expectSingleRecordAfterReload(page, 'Pet Sonda', 0)
+    expect(errors).toEqual([])
+  })
+
+  // TEST-RF15-01: a releitura do salvamento, já ultrapassada, falha (ramo catch) e a mais nova
+  // aplica; o salvamento precisa esperar a mais nova em vez de devolver falso.
+  test('TEST-RF15-01: exame fecha quando a releitura ultrapassada do salvamento falha e a mais nova aplica', async ({ page }) => {
+    const errors = collectPageErrors(page)
+    await installRereadHold(page)
+    await openFreeLab(page)
+    await createFreePatient(page)
+    const dialog = await fillUreiaExam(page)
+
+    await armOnCommit(page)
+    await dialog.getByRole('button', { name: /Salvar Exame/i }).click()
+    await expectHeld(page, 2, 'releitura do salvamento retida (2 digest)')
+    await fireTrigger(page, 'focus')
+    await expectHeld(page, 4, 'releitura nova começou (ultrapassagem)')
+    await page.evaluate(() => (window as unknown as HoldWindow).__relFix015Hold.failOldest(2))
+
+    await expect(dialog, 'o diálogo "Adicionar Exame Laboratorial" fecha depois da releitura mais nova').toBeHidden()
+    await expect(page.getByRole('rowheader', { name: /Ureia/ })).toBeVisible()
+    await expect(page.getByRole('alert').filter({ hasText: 'Dados locais protegidos' })).toHaveCount(0)
+    await expectSingleRecordAfterReload(page, 'Rex E2E', 1)
+    expect(errors).toEqual([])
+  })
+
+  test('TEST-RF15-01: paciente fecha quando a releitura ultrapassada do salvamento falha e a mais nova aplica', async ({ page }) => {
+    const errors = collectPageErrors(page)
+    await installRereadHold(page)
+    await openFreeLab(page)
+    const dialog = await fillSondaPatient(page)
+
+    await armOnCommit(page)
+    await dialog.getByRole('button', { name: 'Salvar Paciente' }).click()
+    await expectHeld(page, 2, 'releitura do salvamento retida (2 digest)')
+    await fireTrigger(page, 'focus')
+    await expectHeld(page, 4, 'releitura nova começou (ultrapassagem)')
+    await page.evaluate(() => (window as unknown as HoldWindow).__relFix015Hold.failOldest(2))
+
+    await expect(dialog, 'o diálogo "Novo Paciente" fecha depois da gravação').toBeHidden()
+    await expect(page.getByRole('alert').filter({ hasText: 'Dados locais protegidos' })).toHaveCount(0)
+    await expectPatientDashboardWithoutStaleState(page)
     await expectSingleRecordAfterReload(page, 'Pet Sonda', 0)
     expect(errors).toEqual([])
   })

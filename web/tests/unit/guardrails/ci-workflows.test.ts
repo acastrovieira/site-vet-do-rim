@@ -1245,6 +1245,28 @@ const YAML_REF_SOURCES: Array<[string, 'B' | 'FP' | 'C', string[]]> = [
   ['A48', 'B', ['\t*) x']],
   ['A20c', 'B', ['      # nota\u2029        *k : x']],
   ['A7b', 'B', ['      - !<tag:yaml.org,2002:map> &extra', '        name: Extra']],
+  // Iteração 2 (gate da REL-FIX-026, TEST-RF26-01, 02 e 04; decisão do @po): `:` colado depois de chave com
+  // espaço antes (QA-B1, QA-B2) ou no começo da linha (PO-B3), `?` colado em fluxo ou no começo da linha (PO-B4),
+  // U+0085 antes de `- `, e as fontes dos mutantes vivos Q05, Q08, Q17 e Q27 do @qa.
+  ['A49', 'B', ['      - {!!merge "m" :*extra}']],
+  ['A50', 'B', ['      - {"run" :*b}']],
+  ['A51', 'B', ['      - {? *k : x}']],
+  ['A52', 'B', ['      - [? *a]']],
+  ['A53', 'B', ['      - {"name": "Alias", "run"', '          :*b}']],
+  ['A54', 'B', ['      - {name: Alias, ?*k : npm run build}']],
+  ['A55', 'B', ['      # nota\u0085- *extra']],
+  ['A56', 'B', ['      - { *k : x }']],
+  ['A57', 'B', ["      - {'c':*z}"]],
+  ['A58', 'B', ['      - [ !x &), x ]']],
+  ['A59', 'B', ['        key:  *z']],
+  ['A60', 'B', ['      -  *z']],
+  ['A61', 'B', ['      - {[k] :*z}']],
+  ['A62', 'B', ['      - [a,?*z]']],
+  ['A63', 'B', ['        ?*k : x']],
+  ['C24', 'C', ['          ls a?*.log']],
+  ['C25', 'C', ['          [ "$a" ] && echo "b" : ok']],
+  ['FP8', 'FP', ['            ?*) echo ok ;;']],
+  ['FP9', 'FP', ['          echo "a" :*.log']],
 ]
 
 test('REL-FIX-026 (AC5): o ci.yml real, sem acréscimo, não tem âncora, alias nem chave de merge', () => {

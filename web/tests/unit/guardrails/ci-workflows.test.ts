@@ -636,18 +636,22 @@ for (const [id, build] of RASTRO_CONTROLS) {
 //     REL-FIX-016): escape em aspas duplas (`\x2d`, `\u002d`, quebra de linha escapada) e passo repetido por
 //     âncora e alias (`- *nome`). Com escape, a chave precisa escapar também do AC22: depois da REL-FIX-025,
 //     a chave `uses` legível em qualquer grafia (fluxo, `uses :`, chave entre aspas, outra caixa) reprova no
-//     AC22, e só a chave escrita com escape em aspas duplas escapa (limite (viii)); com alias do passo
-//     inteiro, nada mais é preciso. A defesa é a revisão do PR e o AC7 da REL-FIX-007;
+//     AC22, inclusive escondida em linha que parece comentário ou atrás de CR, e só a chave escrita com
+//     escape em aspas duplas escapa (limite (viii)); com alias do passo inteiro, nada mais é preciso. A
+//     defesa é a revisão do PR e o AC7 da REL-FIX-007;
 // (viii) o AC22 da REL-FIX-025 (`usesProblems`) lê TODA linha com a palavra `uses` (sem diferenciar caixa,
-//     como palavra inteira), fora de comentário de linha inteira e INCLUSIVE no corpo de `run:` (nada mais
-//     é pulado), e exige a forma única: `uses: <dono>/<repo>[/<caminho>]@<SHA de 40 hex minúsculos>` em
-//     linha própria ou na linha do traço (`- uses:`), sem aspas, sem espaço antes dos dois-pontos, com um
-//     espaço depois deles, fora de fluxo e com comentário só depois de espaço + `#` (o comentário de uma
-//     linha reconhecida não é lido). Qualquer outra grafia, mesmo fixada por SHA, FALHA alto; ação local
-//     (`./`), `docker://` e workflow reutilizável local também (sem exceção hoje). Falso positivo aceito
-//     (falha alto; F20 e F22 fixados no autoteste): a palavra `uses` em `name:`, `with:`, `run:` de uma
-//     linha ou de bloco, e em comentário de fim de uma linha não reconhecida; o conserto é trocar a
-//     palavra. NÃO é lido: a chave escrita com escape em aspas duplas (`"u\x73es"`, ou a quebra de linha
+//     como palavra inteira), INCLUSIVE comentário de linha inteira e corpo de `run:` (nenhuma linha é
+//     pulada: uma linha que parece comentário pode continuar um texto entre aspas, e CR, U+2028 e U+0085
+//     no meio da linha não a dividem), e exige a forma única: `uses: <dono>/<repo>[/<caminho>]@<SHA de 40
+//     hex minúsculos>` em linha própria ou na linha do traço (`- uses:`), sem aspas, sem espaço antes dos
+//     dois-pontos, com um espaço depois deles, fora de fluxo, com comentário só depois de espaço + `#` e
+//     com a palavra `uses` uma vez só na linha (por isso o comentário de versão não pode contê-la; uma
+//     segunda chave escondida no comentário ou atrás de CR reprova). Qualquer outra grafia, mesmo fixada
+//     por SHA, FALHA alto; ação local (`./`), `docker://` e workflow reutilizável local também (sem exceção
+//     hoje). Falso positivo aceito (falha alto; F20, F22, F23 e E9 fixados no autoteste): a palavra `uses`
+//     em comentário de linha inteira ou de fim de linha (inclusive o comentário de versão de uma linha
+//     reconhecida) e em `name:`, `with:`, `run:` de uma linha ou de bloco; o conserto é trocar a palavra
+//     ou apagar o comentário. NÃO é lido: a chave escrita com escape em aspas duplas (`"u\x73es"`, ou a quebra de linha
 //     escapada numa chave explícita `?`), que não contém a palavra (resíduo declarado, proposta B-70 do
 //     plano); tag (`!!binary`); passo inteiro repetido por alias (B-52). A defesa de fundo é o
 //     `permissions` sem escrita e a revisão do PR. Se o GitHub Actions aceita cada grafia recusada NÃO foi
@@ -869,30 +873,36 @@ test('REL-FIX-007 (AC4): nenhum id de job entre aspas em .github/workflows', () 
 
 // REL-FIX-025 (B-51, TEST-RF16-01 do gate da REL-FIX-016): o AC22 de cima só confere a linha escrita
 // exatamente `uses: <valor>` e deixa passar, sem conferir, qualquer outra grafia da chave (`uses :`,
-// chave entre aspas, fluxo `{ ... }`, `? uses`, outra caixa). O detector abaixo falha fechado: fora de
-// comentário de linha inteira, toda linha com a palavra `uses` tem de ser a forma única fixada por SHA.
+// chave entre aspas, fluxo `{ ... }`, `? uses`, outra caixa). O detector abaixo falha fechado: toda linha
+// com a palavra `uses`, inclusive comentário, tem de ser a forma única fixada por SHA, com a palavra uma vez só.
 // O AC22 de cima fica como está (D6 do @po). Limites declarados no item (viii) acima.
 type UsesProblem = { file: string, line: number, text: string }
 
 // A forma única (AC2): `uses:` em linha própria ou na linha do traço (`- `, um espaço), um espaço depois
 // dos dois-pontos, valor `<dono>/<repo>[/<caminho>]@<SHA de 40 hex minúsculos>` sem aspas e, se houver,
-// comentário só depois de espaço + `#` (o comentário de uma linha reconhecida não é lido).
+// comentário só depois de espaço + `#`. Iteração 2: nessa linha a palavra `uses` aparece uma vez só, então
+// o comentário de fim de linha não pode contê-la (uma segunda chave escondida nele reprova; R1, R2, E9).
 const USES_WORD = /\buses\b/i
+const USES_WORD_ALL = /\buses\b/gi
 const USES_FORM = /^ *(?:- )?uses: [A-Za-z0-9_.-]+\/[A-Za-z0-9_./-]+@[0-9a-f]{40}(?: +#.*)?$/
 
-// Regra única (D1, D2, D3, D4, D5 do @po): comentário de linha inteira fora; NENHUMA outra linha é pulada
-// (nem corpo de `run:`, nem `path:`, nem fluxo); linha com a palavra `uses` fora da forma única é problema.
+// Regra única (D1 a D5 do @po; D2 revista na iteração 2): NENHUMA linha é pulada (nem comentário de linha
+// inteira, nem corpo de `run:`, nem `path:`, nem fluxo); linha com a palavra `uses` é problema, a menos que
+// case a forma única E tenha a palavra uma vez só. Uma linha que parece comentário pode ser continuação de
+// texto entre aspas (Q17), e o split por \n não separa CR, U+2028 nem U+0085 (Q11): por isso nada é pulado.
 // Sem regra de barra invertida, sem exceção para `./`, `docker://` ou workflow reutilizável.
 function usesProblems(file: string, source: string): UsesProblem[] {
   return source.split('\n').flatMap((text, index) => {
-    if (/^\s*#/.test(text) || !USES_WORD.test(text) || USES_FORM.test(text)) return []
+    if (!USES_WORD.test(text)) return []
+    if (USES_FORM.test(text) && (text.match(USES_WORD_ALL) ?? []).length === 1) return []
     return [{ file, line: index + 1, text: text.trim().slice(0, 120) }]
   })
 }
 
 const USES_FIX = 'forma de "uses" não reconhecida (AC22, REL-FIX-025). Conserto: escreva "uses: <dono>/<repo>[/<caminho>]@<SHA de 40 hex minúsculos> # <versão>" '
-  + 'em linha própria ("- uses:" na linha do traço também vale), sem aspas, sem espaço antes dos dois-pontos, com um espaço depois deles e fora de { }. '
-  + 'Se a palavra "uses" é só texto (name:, with:, run:, comentário no fim da linha), troque por outra palavra. '
+  + 'em linha própria ("- uses:" na linha do traço também vale), sem aspas, sem espaço antes dos dois-pontos, com um espaço depois deles e fora de { }; '
+  + 'nessa linha a palavra "uses" aparece uma vez só. Fora dessa forma, nenhuma linha pode conter a palavra "uses", nem comentário: '
+  + 'se ela é só texto (comentário de linha inteira, comentário no fim da linha, name:, with:, run:), troque por outra palavra ou apague o comentário. '
   + 'Ação local (./), imagem docker:// e workflow reutilizável local não têm exceção hoje: para usar um deles, abra uma story que crie a exceção.'
 
 // A asserção única do AC3 (e do AC6): uma linha por problema e depois o conserto; nada do workflow além disso.

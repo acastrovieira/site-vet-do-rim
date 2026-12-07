@@ -385,3 +385,25 @@ post_merge:
     conteúdo é o mesmo (gate local refeito depois do rebase: 1618/1618; o gate mediu 1500/1500 sobre a
     base anterior). O campo status das condições acima fica como o @qa escreveu; este bloco é o registro do
     cumprimento.
+
+closure_rel_fix_032:
+  data: '2026-12-07'
+  aplicado_por: 'orquestrador (@devops), depois do merge do PR #94 (dfdd7ca), com o texto de closure_proposals do gate da REL-FIX-032 (escrito pelo @qa)'
+  gate: 'docs/qa/gates/REL-FIX-032-contagem-das-linhas-de-arquivo-nao-carregado-no-piso-de-cobertura.yml (PASS)'
+  fechados:
+    - id: TEST-RF28-01
+      status: closed
+      how: >-
+        REL-FIX-032 AC1, AC2 e AC3 (B-72): a.ts 10/10 com b.ts de 10 linhas não carregado contra 51 reprova com
+        "src/lib/**: linhasEscopoInteiro 50.00% abaixo do piso 51%"; a.ts 10/10 com b.ts e c.ts não carregados
+        contra 34 reprova com "33.33% abaixo do piso 34%"; a.ts 20/20 com b.ts e c.ts não carregados contra 50
+        passa (ok true, nenhuma violação), sem capturar exceção. Q28-09 (M-A, uma linha a menos por arquivo não
+        carregado só no veredito) morre no AC1 e no AC2; Q28-11 (M-B, só o primeiro arquivo não carregado conta)
+        morre no AC2; as vizinhas V1, V3, V4, N6, P1 e P3 morrem no AC2 (V4 também no AC1) e V7, V8 e P2
+        ("conta a mais com dois ou mais não carregados" só no veredito) morrem no AC3 por recusa; todas 50/50
+        antes, vermelho depois (refeito pelo @qa).
+  resta: >-
+    N1 (arquivo vazio não carregado contado como 1 linha) segue vivo como residual declarado (D2 da REL-FIX-032):
+    só reprovaria a mais, nunca aprova em silêncio; não há .ts ou .tsx vazio em web/src. N3 e N4 (linha "total,
+    só relatório" e counts.notLoadedLines) vivos e fora de veredito (D3). TEST-RF32-01 (info, aceito) no gate da
+    REL-FIX-032. INFO-RF28-01 e 02 e DOC-RF28-01 sem mudança.

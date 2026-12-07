@@ -851,3 +851,143 @@ test('REL-FIX-007 (AC4): nenhum id de job entre aspas em .github/workflows', () 
     )
   }
 })
+
+// REL-FIX-025 (B-51, TEST-RF16-01 do gate da REL-FIX-016): o AC22 de cima só confere a linha escrita
+// exatamente `uses: <valor>` e deixa passar, sem conferir, qualquer outra grafia da chave (`uses :`,
+// chave entre aspas, fluxo `{ ... }`, `? uses`, outra caixa). O detector abaixo falha fechado: fora de
+// comentário de linha inteira, toda linha com a palavra `uses` tem de ser a forma única fixada por SHA.
+// O AC22 de cima fica como está (D6 do @po). Limites declarados no item (viii) acima.
+type UsesProblem = { file: string, line: number, text: string }
+
+// ESQUELETO (vermelho do AC1): aplica a regra de hoje (a regex do AC22 de cima, sobre o texto inteiro).
+function usesProblems(file: string, source: string): UsesProblem[] {
+  const problems: UsesProblem[] = []
+  for (const match of source.matchAll(/^\s*(?:-\s+)?uses:\s*(\S+)/gm)) {
+    if (/^[\w.-]+\/[\w./-]+@[0-9a-f]{40}$/.test(match[1])) continue
+    const at = (match.index ?? 0) + match[0].search(/uses:/)
+    const line = source.slice(0, at).split('\n').length
+    problems.push({ file, line, text: source.split('\n')[line - 1].trim().slice(0, 120) })
+  }
+  return problems
+}
+
+const USES_FIX = 'forma de "uses" não reconhecida (AC22, REL-FIX-025). Conserto: escreva "uses: <dono>/<repo>[/<caminho>]@<SHA de 40 hex minúsculos> # <versão>" '
+  + 'em linha própria ("- uses:" na linha do traço também vale), sem aspas, sem espaço antes dos dois-pontos, com um espaço depois deles e fora de { }. '
+  + 'Se a palavra "uses" é só texto (name:, with:, run:, comentário no fim da linha), troque por outra palavra. '
+  + 'Ação local (./), imagem docker:// e workflow reutilizável local não têm exceção hoje: para usar um deles, abra uma story que crie a exceção.'
+
+// A asserção única do AC3 (e do AC6): uma linha por problema e depois o conserto; nada do workflow além disso.
+function assertUsesForm(sources: Array<[file: string, source: string]>) {
+  const problems = sources.flatMap(([file, source]) => usesProblems(file, source))
+  assert.ok(
+    problems.length === 0,
+    `${problems.map((problem) => `.github/workflows/${problem.file}:${problem.line}: ${problem.text}`).join('\n')}\n${USES_FIX}`,
+  )
+}
+
+test('AC22 (REL-FIX-025): toda linha com a palavra uses é a forma única fixada por SHA', () => {
+  assertUsesForm(workflowFiles.map((file) => [file, read(`.github/workflows/${file}`)]))
+})
+
+// Autoteste em memória (AC4 a AC7): o ci.yml real com as linhas da fonte acrescentadas ao fim.
+const SHA = 'd3f86a106a0bac45b974a628896c90dbdf5c8093'
+const UP = RASTRO_SHA
+const X = 'actions/download-artifact@v4'
+const OK = `actions/download-artifact@${SHA}`
+const W = '{ name: extra, path: web/test-results }'
+const R = 'octo/repo/.github/workflows/x.yml'
+const CI_LINES = ci.split('\n').length - (ci.endsWith('\n') ? 1 : 0)
+const withUsesSource = (lines: string[]) => `${ci}${ci.endsWith('\n') ? '' : '\n'}${lines.join('\n')}\n`
+
+// [id, grupo (B burla: reprova; FP falso positivo fixado: reprova; C controle: passa), regex de hoje, linhas]
+const USES_SOURCES: Array<[string, 'B' | 'FP' | 'C', 'passa' | 'morre', string[]]> = [
+  ['P1', 'B', 'passa', [`      - uses : ${X}`]],
+  ['P2', 'B', 'passa', [`      - { name: X, uses: ${X} }`]],
+  ['P3', 'B', 'passa', [`      - "uses": ${X}`]],
+  ['F4', 'B', 'passa', [`      - 'uses': ${X}`]],
+  ['F5', 'B', 'morre', ['      - name: X', '        uses:', `          ${X}`]],
+  ['F6', 'B', 'morre', ['      - name: X', `        uses: "${X}"`]],
+  ['F10', 'B', 'passa', ['      - name: X', '        ? uses', `        : ${X}`]],
+  ['F11b', 'B', 'passa', ['      - {', '          name: X,', `          uses : ${X}`, '        }']],
+  ['F11c', 'B', 'passa', [`      - { name: X, uses: ${X},`, '          if: true }']],
+  ['F12', 'B', 'passa', [`      - {uses: ${X}}`]],
+  ['F13', 'B', 'morre', [`      - uses: ${X} # ${SHA}`]],
+  ['F14', 'B', 'passa', [`      -   uses : ${X}`]],
+  ['F15', 'B', 'passa', ['      - name: X', `        Uses: ${X}`]],
+  ['F17', 'B', 'passa', [`      - { name: X, uses: "actions/download\\x2dartifact@${SHA}" }`]],
+  ['F18', 'B', 'passa', [`      - { name: X, uses: ${OK} }`]],
+  ['F19', 'B', 'passa', [`      - "uses": ${OK}`]],
+  ['J1', 'B', 'morre', ['  reutilizavel:', `    uses: ${R}@v1`]],
+  ['J4', 'B', 'passa', [`  reutilizavel: { uses: ${R}@v1 }`]],
+  ['J5', 'B', 'passa', ['  reutilizavel:', `    "uses": ${R}@v1`]],
+  ['D1', 'B', 'morre', ['      - uses: docker://alpine:3.19']],
+  ['D3', 'B', 'morre', ['      - uses: ./.github/actions/x']],
+  ['D5', 'B', 'morre', [`      - uses: actions/download-artifact@${SHA.slice(0, 39)}`]],
+  ['E1', 'B', 'passa', [`      -   uses: ${OK}`]],
+  ['E2', 'B', 'passa', [`      - uses:  ${OK}`]],
+  ['E3', 'B', 'morre', [`      - uses: ${OK}"x`]],
+  ['E4', 'B', 'morre', [`      - uses: ${OK},`]],
+  ['E5', 'B', 'morre', [`      - uses: ${OK}#v4.3.0`]],
+  ['E6', 'B', 'passa', [`      - uses : ${OK}`]],
+  ['A1', 'B', 'passa', [`      - { name: Extra, uses: "actions/upload\\x2dartifact@${UP}", if: "\${{ !cancelled() }}", with: ${W} }`]],
+  ['A2', 'B', 'passa', [`      - uses : "actions/upload\\x2dartifact@${UP}"`]],
+  ['A3', 'B', 'passa', [`      - "uses": "actions/upload\\u002dartifact@${UP}"`]],
+  ['A5', 'B', 'passa', ['      - { name: Extra, uses: "actions/upload-\\', `          artifact@${UP}", if: "\${{ !cancelled() }}", with: ${W} }`]],
+  ['A6', 'B', 'passa', ['  extra:', '    runs-on: ubuntu-latest', '    env:', `      UP: &up actions/upload-artifact@${UP}`, '    steps:', `      - { name: Extra, uses: *up, with: ${W} }`]],
+  ['F20', 'FP', 'morre', ['      - name: X', '        run: |', '          echo ok', '          uses: foo']],
+  ['F22', 'FP', 'passa', ['      - name: X', '        run: echo "this uses node"']],
+  ['C1', 'C', 'passa', [`      - uses: ${OK} # v4.3.0`]],
+  ['C1b', 'C', 'passa', ['      - name: X', `        uses: ${OK} # v4.3.0`]],
+  ['J2', 'C', 'passa', ['  reutilizavel:', `    uses: ${R}@${SHA}`]],
+  ['D4', 'C', 'passa', ['      - name: X', `        uses: octo/repo/sub/dir@${SHA}`]],
+  ['F23', 'C', 'passa', [`      # - uses: ${X}`]],
+  ['E9', 'C', 'passa', [`      - uses: ${OK} # v4.3.0, uses ok`]],
+]
+
+test('REL-FIX-025 (AC5): o ci.yml real, sem acréscimo, não tem problema de uses', () => {
+  assert.deepEqual(usesProblems('ci.yml', ci), [])
+})
+
+for (const [id, group, today, lines] of USES_SOURCES) {
+  const label = { B: 'burla', FP: 'falso positivo fixado', C: 'controle' }[group]
+  test(`REL-FIX-025 (${group === 'C' ? 'AC5' : group === 'FP' ? 'AC7' : 'AC4'}): ${id} (${label}; regex antiga: ${today}) ${group === 'C' ? 'passa' : 'reprova'}`, () => {
+    const problems = usesProblems('ci.yml', withUsesSource(lines))
+    if (group === 'C') {
+      assert.deepEqual(problems, [], `${id}: controle reprovado`)
+      return
+    }
+    assert.ok(problems.length > 0, `${id}: nenhuma linha acusada`)
+    for (const problem of problems) {
+      assert.ok(
+        problem.line > CI_LINES && problem.line <= CI_LINES + lines.length,
+        `${id}: linha ${problem.line} acusada fora da fonte (linhas ${CI_LINES + 1} a ${CI_LINES + lines.length}): ${problem.text}`,
+      )
+      assert.equal(problem.file, 'ci.yml')
+    }
+  })
+}
+
+// AC6: a mensagem da asserção única diz arquivo, linha (contada a partir de 1) e conserto, e só isso.
+for (const id of ['P1', 'P2', 'P3', 'A1']) {
+  test(`REL-FIX-025 (AC6): a falha de ${id} diz arquivo, linha e conserto, sem despejar o workflow`, () => {
+    const lines = USES_SOURCES.find((source) => source[0] === id)?.[3]
+    assert.ok(lines, `${id} fora de USES_SOURCES`)
+    assert.throws(
+      () => assertUsesForm([['ci.yml', withUsesSource(lines)]]),
+      (error: unknown) => {
+        assert.ok(error instanceof assert.AssertionError, `esperava AssertionError, veio ${String(error)}`)
+        const message = error.message
+        assert.ok(message.includes(`.github/workflows/ci.yml:${CI_LINES + 1}: `), `mensagem sem arquivo e linha ${CI_LINES + 1}: ${message}`)
+        assert.ok(message.includes(`.github/workflows/ci.yml:${CI_LINES + 1}: ${lines[0].trim().slice(0, 120)}\n`), `mensagem sem a linha aparada: ${message}`)
+        assert.ok(message.includes('Conserto: escreva'), `mensagem sem o conserto: ${message}`)
+        assert.ok(message.includes('abra uma story que crie a exceção'), `mensagem sem a frase da exceção: ${message}`)
+        assert.ok(!message.includes('actions/checkout@'), `mensagem com linha que não é problema: ${message}`)
+        if (id === 'A1') {
+          assert.ok(lines[0].trim().length > 120, 'A1 deveria ter mais de 120 caracteres sem os espaços das pontas')
+          assert.ok(!message.includes('path: web/test-results } }'), `mensagem sem aparar a 120 caracteres: ${message}`)
+        }
+        return true
+      },
+    )
+  })
+}

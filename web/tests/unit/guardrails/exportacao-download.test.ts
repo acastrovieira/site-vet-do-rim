@@ -76,6 +76,10 @@ function componentProblems(source: string): string[] {
   let abortOnUnmount = false
   let busyGuard = false
   let preventDefault = false
+  let discardAfterAbort = false
+  let releasedInFinally = false
+  let anchors = 0
+  let anchorsWithAriaDisabled = 0
   for (const node of descendants(sf)) {
     if (ts.isCatchClause(node) && node.variableDeclaration) problems.push('catch com variável')
     if ((ts.isPropertyAccessExpression(node) && node.name.text === 'catch')
@@ -100,7 +104,25 @@ function componentProblems(source: string): string[] {
       busyGuard = true
     }
     if (ts.isCallExpression(node) && node.expression.getText() === 'event.preventDefault') preventDefault = true
+    // Resultado que chega depois do aborto é descartado antes de qualquer estado.
+    if (ts.isIfStatement(node) && /^\w+\.signal\.aborted$/.test(node.expression.getText()) && ts.isReturnStatement(node.thenStatement)) {
+      discardAfterAbort = true
+    }
+    // O finally libera a guarda e o estado de ocupado (senão a ficha nunca mais baixa).
+    if (ts.isTryStatement(node) && node.finallyBlock) {
+      const released = node.finallyBlock.getText().replace(/\s+/g, '')
+      if (/\w+Ref\.current=false/.test(released) && released.includes('setBusy(false)')) releasedInFinally = true
+    }
+    if (ts.isJsxOpeningElement(node) && node.tagName.getText() === 'a') {
+      anchors += 1
+      if (node.attributes.properties.some((attribute) => ts.isJsxAttribute(attribute) && attribute.name.getText() === 'aria-disabled')) {
+        anchorsWithAriaDisabled += 1
+      }
+    }
   }
+  if (!discardAfterAbort) problems.push('sem descarte do resultado depois do aborto (if (x.signal.aborted) return)')
+  if (!releasedInFinally) problems.push('finally não libera a guarda (xRef.current = false) e setBusy(false)')
+  if (anchors !== 2 || anchorsWithAriaDisabled !== 2) problems.push(`links com aria-disabled: ${anchorsWithAriaDisabled} de ${anchors} (esperado 2 de 2)`)
   if (!abortOnUnmount) problems.push('desmontar não aborta (useEffect sem limpeza com .abort())')
   if (!busyGuard) problems.push('sem guarda de um download por vez (if (xRef.current) return)')
   if (!preventDefault) problems.push('sem event.preventDefault()')
@@ -172,6 +194,11 @@ test('LAB-FIX-016 AC11 (b): cada alteração do componente é acusada', () => {
     ['sem preventDefault', source.replace(anchor, 'void event')],
     ['sem guarda de um download por vez', source.replace(/if \(\w+Ref\.current\) return\n/, '')],
     ['desmontar não aborta', source.replace(/\.abort\(\)/g, '.signal')],
+    ['sem descarte depois do aborto', mutate(source, '      if (controller.signal.aborted) return\n', '')],
+    ['finally sem liberar a guarda', mutate(source, '        busyRef.current = false\n', '')],
+    ['finally sem setBusy(false)', mutate(source, '        setBusy(false)\n', '')],
+    ['um link sem aria-disabled', mutate(source, "          href={exportDownloadUrl(petId, 'xlsx')}\n          aria-disabled={busy ? 'true' : undefined}\n", "          href={exportDownloadUrl(petId, 'xlsx')}\n")],
+    ['terceiro link', mutate(source, '      </div>\n      <div\n', '        <a href="#">x</a>\n      </div>\n      <div\n')],
   ]
   for (const [label, changed] of cases) {
     assert.notEqual(changed, source, `${label}: alteração não aplicada`)

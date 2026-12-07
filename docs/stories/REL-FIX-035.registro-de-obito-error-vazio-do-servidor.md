@@ -1,6 +1,6 @@
 # REL-FIX-035 — Registro de óbito do paciente: `error` vazio ou em branco do servidor não vira aviso mudo nem caixa em branco (B-84)
 
-**Status:** Ready (GO 9/10 do `@po`, 2026-12-07)
+**Status:** Ready for Review (implementada pelo `@dev` em 2026-12-07; GO 9/10 do `@po`)
 **Tipo:** correção de borda em tela (SDC), uma linha de código de aplicação mais um teste novo · **Data:** 2026-12-07
 **Origem:** item **B-84** de `docs/plano-conclusao-2026-12.md:137`, que nasceu da **D7** da `REL-FIX-033` (`docs/stories/REL-FIX-033.error-vazio-do-servidor-no-lancamento-manual-e-na-reserva-do-envio-de-laudo.md`, Done) e do `closure_proposals.b_84` do gate `docs/qa/gates/REL-FIX-033-error-vazio-do-servidor-no-lancamento-manual-e-na-reserva-do-envio-de-laudo.yml`.
 **Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** **0,15 d** (D3 do `@po`: prova por AST; o plano dizia 0,1 d). Sem banco, sem migration, sem rota, sem E2E novo, **sem texto novo para quem atende**.
@@ -209,12 +209,12 @@ Todos os literais são escritos **à mão** nos testes, nunca importados do cód
 
 ## Tarefas
 
-- [ ] 1. Confirmar de novo os números de linha de `TutorPetActions.tsx` (`:103`, `:114-130`, `:163-185`) e que `main` não mudou o arquivo, `client-mutation.ts` nem `server-error-text.ts` desde `256e53e`.
-- [ ] 2. **Vermelho primeiro:** `web/tests/unit/obito-error-vazio.test.ts` (ACs 1 a 6 e 9), com o comentário do L-B84-1 e do L-B73-1 no topo. Rodar contra a base e registrar o que falha (esperado: AC1 com `''` e espaços no conflito, AC2 com espaços na recusa comum, AC4 (b) e (d); passam antes: os casos de não string, o texto com conteúdo, AC3, AC5, AC6).
-- [ ] 3. `TutorPetActions.tsx:103`: `import` e `withUsableServerError(await requestJsonMutation(...))`. **Nenhuma outra edição.**
-- [ ] 4. Verde; rodar os mutantes Q01 a Q24 e Eq1 um por vez numa cópia, restaurando (Q11 é sonda no módulo, fora do diff); registrar no Dev Agent Record qual AC matou cada um.
-- [ ] 5. Gate local da raiz: `npm run lint`, `npm run typecheck`, `npm test` (conferir "Piso de cobertura: OK."), `npm run check:migrations`; `git diff --stat` sem nada de AC8; busca do AC9 com 0 linhas.
-- [ ] 6. File List e Change Log.
+- [x] 1. Confirmar de novo os números de linha de `TutorPetActions.tsx` (`:103`, `:114-130`, `:163-185`) e que `main` não mudou o arquivo, `client-mutation.ts` nem `server-error-text.ts` desde `256e53e`.
+- [x] 2. **Vermelho primeiro:** `web/tests/unit/obito-error-vazio.test.ts` (ACs 1 a 6 e 9), com o comentário do L-B84-1 e do L-B73-1 no topo. Rodar contra a base e registrar o que falha (esperado: AC1 com `''` e espaços no conflito, AC2 com espaços na recusa comum, AC4 (b) e (d); passam antes: os casos de não string, o texto com conteúdo, AC3, AC5, AC6).
+- [x] 3. `TutorPetActions.tsx:103`: `import` e `withUsableServerError(await requestJsonMutation(...))`. **Nenhuma outra edição.**
+- [x] 4. Verde; rodar os mutantes Q01 a Q24 e Eq1 um por vez numa cópia, restaurando (Q11 é sonda no módulo, fora do diff); registrar no Dev Agent Record qual AC matou cada um.
+- [x] 5. Gate local da raiz: `npm run lint`, `npm run typecheck`, `npm test` (conferir "Piso de cobertura: OK."), `npm run check:migrations`; `git diff --stat` sem nada de AC8; busca do AC9 com 0 linhas.
+- [x] 6. File List e Change Log.
 
 ## Riscos
 
@@ -349,9 +349,89 @@ Versão do `@po` (substitui a frase do `@sm`). Seis colunas, sete barras. O orqu
 
 **Não tocar:** `web/src/lib/client-mutation.ts`, `web/src/lib/lab/server-error-text.ts`, `web/src/lib/lab/pet-death.ts`, `web/src/app/api/**`, `web/src/components/**`, `web/tests/unit/guardrails/**` e qualquer teste existente (inclusive `server-error-text.test.ts`), `web/tests/coverage-floor.json`, `supabase/`, `docs/plano-conclusao-2026-12.md` (o orquestrador aplica o fechamento), `.aiox-core/`.
 
+## Dev Agent Record
+
+**Agente:** `@dev` (Dex), 2026-12-07, modo YOLO com TDD. Worktree `local/b84`, base `3ec824a`. Evidências fora da árvore: `/tmp/claude-0/s/933048846366/scratchpad/dev-b84/` (`vermelho.out`, `verde.out`, `mutantes.py`, `mutantes.out`, `lint.out`, `typecheck.out`, `npm-test.out`, `migrations.out`).
+
+**Tarefa 1 (linhas):** `git diff --stat 256e53e 3ec824a -- web/src` vazio; o último commit em `TutorPetActions.tsx`, `client-mutation.ts` e `server-error-text.ts` segue `7ada6ef` (B-73). Linhas conferidas antes de editar: `:103` (`const result = await requestJsonMutation(`), `:114`, `:120`, `:123`, `:125`, `:128`, `:163`, `:175`.
+
+**Commits:**
+
+| Commit | O quê |
+|---|---|
+| `9e3086e` | `test(lab)`: `web/tests/unit/obito-error-vazio.test.ts`, 16 testes (vermelho) |
+| `f4b1545` | `fix(lab)`: desenho (A) em `TutorPetActions.tsx` (`import` e `withUsableServerError(` em `:104`, mais o parêntese de fechamento; 3 linhas mudadas, 1 acrescentada) |
+
+**Prova vermelho/verde** (`node --experimental-strip-types --test tests/unit/obito-error-vazio.test.ts`):
+
+- **Vermelho na base** (`vermelho.out`): 16 testes, **7 falham**, 9 passam. Falham: AC1 com HTTP 409 e com 503 (primeira diferença: `error: ''` dá `message: ''` no lugar da frase de reserva), AC2 sem texto (primeira diferença: 404 `NOT_FOUND` com `'   '` dá `message: '   '`), AC4 (a) e (b) (inicializador não é `withUsableServerError`), AC4 (d) (sem o `import`), AC4 (e) (`withUsableServerError` zero vezes fora do `import`) e AC4 (f) (`@/lib/lab/server-error-text` não importado). Passam antes, como previsto: AC2 com texto utilizável, AC3, AC4 (c), (g) e (h), AC5, AC6, AC7 e AC9.
+- **Verde com (A)** (`verde.out`): 16/16.
+
+**Mutantes** (`mutantes.py`, cada um sozinho sobre o verde, no próprio arquivo do worktree e restaurado em seguida; Q11 no módulo `server-error-text.ts`, também restaurado; árvore limpa no fim). **33 mutantes mortos, 0 vivos**; as 3 mudanças legítimas passam:
+
+| # | Resultado | Morto por |
+|---|---|---|
+| Q01 desestruturação | morto | AC4 (c), (h) |
+| Q02 colchete | morto | AC4 (c), (h) |
+| Q03 apelido | morto | AC4 (c) |
+| Q04 espalhamento | morto | AC4 (c), (h) |
+| Q05 sem o wrapper | morto | AC1 (409 e 503), AC2, AC4 (a)/(b), (e) |
+| Q06 segunda chamada crua | morto | AC4 (a)/(b), (e), (h) |
+| Q07 `.then(withUsableServerError)` | morto | AC1 (409 e 503), AC2, AC4 (a)/(b), (e) |
+| Q08 wrapper só na inativação | morto | AC1, AC2, AC4 (a)/(b), (e), AC5 |
+| Q09 `import` de outro módulo | morto | AC4 (d), (f) |
+| Q10 wrapper só em comentário | morto | AC1, AC2, AC4 (a)/(b), (e) |
+| Q11a módulo troca `error` por `''` (sonda) | morto | AC1 (409 e 503) |
+| Q11b módulo perde `code` e `status` (sonda) | morto | AC1, AC2, AC3 |
+| Q12a reserva do conflito com uma letra trocada | morto | AC4 (h), AC6 |
+| Q12b título do conflito do óbito com uma letra trocada | morto | AC4 (h), AC6 |
+| Q13a título da recusa com uma letra trocada | morto | AC4 (h), AC6 |
+| Q13b títulos do conflito e da recusa invertidos | morto | AC4 (h) |
+| Q14 `console.error(result.error)` | morto | AC7 |
+| Q15 inativação embrulhada | morto | AC4 (e), AC5 |
+| Q16 apelido no `import` | morto | AC4 (f), (h) |
+| Q17 auxiliar fora do handler | morto | AC4 (e), (h) |
+| Q18 sombra no componente | morto | AC4 (e), (g) |
+| Q19 sombra no handler | morto | AC4 (e), (g) |
+| Q20 `import * as` | morto | AC4 (e), (f), (h) |
+| Q21 `.call` | morto | AC4 (e), (h) |
+| Q22 variável com a função | morto | AC4 (e), (h) |
+| Q23 `import()` dinâmico | morto | AC4 (e), (f), (h) |
+| Q24 sombra por desestruturação | morto | AC4 (e), (g) |
+| Eq1 `??` por `\|\|` | morto (por forma) | AC4 (h) |
+| L3 `result.status` (falha fechada, D4) | morto | AC4 (c) |
+| L4b `result?.error` **dentro** da escolha | morto (por forma) | AC4 (h) |
+| L1 reler `result.error` (fora da escolha) | passa | (legítima) |
+| L2 reler `result.code` (fora da escolha) | passa | (legítima) |
+| L4 `result?.error` (fora da escolha) | passa | (legítima) |
+
+**Gate local (raiz do worktree, depois do verde):** `npm run lint` saída 0, sem aviso; `npm run typecheck` saída 0; `npm test`: 114 arquivos, **1725/1725** (base do `@po`: 1709; +16 do arquivo novo), 0 falhas, 0 pulados, "**Piso de cobertura: OK.**"; `npm run check:migrations`: PASS, 45 arquivos ativos, sem mudança. AC8: `git diff --stat 256e53e HEAD` nos caminhos do AC8 (e em `.aiox-core`) vazio; nenhum teste existente com diff. AC7: nenhuma chamada `console.` acrescentada (as três linhas do diff com o texto `console.` são o nome e a asserção do teste do AC7); `TutorPetActions.tsx` com zero. AC9: o `grep -nP` da story, com `LC_ALL=C.UTF-8`, sobre o teste novo, `TutorPetActions.tsx` e esta story: 0 linhas (gate do `@qa` ainda não existe; o teste do AC9 o inclui quando existir).
+
+**Desvios e precisões em relação à story** (nenhum AC, escopo ou título alterado):
+
+1. **AC1 e AC2 presos ao fonte para ficarem vermelhos na base.** Aplicar `withUsableServerError` incondicionalmente na escolha copiada deixaria os AC1 e AC2 verdes na base (o teste faria o conserto sozinho). O teste aplica o wrapper só se o inicializador de `const result` em `handleRegistrarObito` for `withUsableServerError(...)` (lido por AST); com (A), é exatamente o que a story descreve. Por isso Q05, Q07, Q08 e Q10 morrem também pelos AC1 e AC2, como a tabela de mutantes previa.
+2. **AC4 (h) com uma fonte só para a cópia.** A escolha está escrita à mão uma vez, como função (`escolha`), e o (h) compara o corpo dela (`toString()`, sem espaços e sem vírgula antes de `}`) com o inicializador de `copy`; não há uma segunda cópia em texto que pudesse divergir da usada nos AC1 e AC2. Depende de o runner usar `--experimental-strip-types` (troca anotações por espaços sem mexer no corpo), que é o do projeto.
+3. **`result?.error` dentro da escolha morre** pelo AC4 (h) (L4b), embora a story liste `result?.error` entre o que tem de passar; fora da escolha passa (L4). É a falha fechada do (h) aceita na D5 e no risco 4 (mesma razão do Eq1).
+4. **Q12 e Q13 morrem pelo AC6 e pelo AC4 (h)**, não pelos AC1 e AC2 (a escolha dos AC1 e AC2 é a cópia do teste, que não muda com o mutante; é o (h) que prende a cópia ao fonte). Q13b (títulos invertidos) só pelo (h), porque as contagens do AC6 não mudam. Q11a morre só pelo AC1 (o AC3 compara `ok`, `id`, `code` e `status`, que não mudam).
+5. **O teste cobre também o AC7** (zero `console.` no componente), além dos ACs 1 a 6 e 9 previstos, para matar Q14 no próprio teste.
+6. **Fechamentos a mais no AC4, todos falha fechada:** (c) também reprova escrita em `result.ok`, `result.id`, `result.code` ou `result.error` (atribuição); (g) também olha expressões de função e de classe, `enum`, `namespace` e `import x =`; (e) também exige que o único `withUsableServerError` seja chamada direta dentro de `handleRegistrarObito`; (f) também recusa `import type` nos dois módulos. O AC9 do teste inclui `docs/qa/gates/REL-FIX-035-*` quando existir.
+7. **Incidente de ferramenta, corrigido antes do commit:** a ferramenta de escrita de arquivo converteu os escapes `\uXXXX` do teste em caracteres literais; foram trocados de volta por escape com um script e o AC9 (teste e `grep -nP`) dá 0 linhas.
+8. **Mutantes no próprio worktree, não numa cópia** (tarefa 4): cada mutante foi escrito sobre o arquivo do worktree e restaurado pelo script logo depois (com `finally`), conforme o briefing do orquestrador; `git status` limpo ao fim.
+
+**Não conferido pelo `@dev`:** navegador (L-B84-1), CI, CodeRabbit, E2E do óbito, produção.
+
+## File List
+
+| Arquivo | Mudança |
+|---|---|
+| `web/src/app/lab/tutores/[id]/TutorPetActions.tsx` | `import { withUsableServerError } from '@/lib/lab/server-error-text'` e `withUsableServerError(await requestJsonMutation(...))` no óbito; nada mais |
+| `web/tests/unit/obito-error-vazio.test.ts` | **novo**, 16 testes (ACs 1 a 7 e 9) |
+| `docs/stories/REL-FIX-035.registro-de-obito-error-vazio-do-servidor.md` | status, tarefas, Dev Agent Record, File List e Change Log |
+
 ## Change Log
 
 | Data | Agente | Mudança |
 |---|---|---|
 | 2026-12-07 | `@sm` (River) | Story criada em **Draft** a partir da B-84: levantamento de `TutorPetActions.tsx`, reprodução por execução (`requestJsonMutation` real, escolha de `:120-130` copiada), desenho A com alternativas, rascunho do teste por AST medido numa cópia (13 mutações), ACs 1 a 10, mutantes, riscos e decisões D1 a D8 para o `@po`. Sem código de produção alterado. |
 | 2026-12-07 | `@po` (Pax) | Validada: **GO 9/10**, Draft → Ready. D1 a D8 fechadas em "Decisões do @po"; AC4 ganhou (e) a (h) depois de nove burlas próprias que passavam no rascunho do `@sm` (Q16 a Q24); mutantes, tarefa 4, riscos 3 e 4, estimativa (0,15 d) e texto da B-84 ajustados; pergunta não bloqueante ao dono sobre o texto "cadastro" (D7). Sem código de produção alterado. |
+| 2026-12-07 | `@dev` (Dex) | Implementada em TDD: teste novo vermelho (`9e3086e`, 7 de 16 falham na base) e desenho (A) em `TutorPetActions.tsx` (`f4b1545`, 16/16). 33 mutantes mortos, 3 mudanças legítimas passam. Gate local: lint e typecheck limpos, `npm test` 1725/1725 com piso OK, `check:migrations` PASS. Status Ready → Ready for Review. |

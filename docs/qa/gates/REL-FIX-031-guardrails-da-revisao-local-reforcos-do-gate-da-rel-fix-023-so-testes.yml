@@ -4,37 +4,214 @@ story: 'REL-FIX-031'
 title: 'Reforços do guardrail da revisão local, pendências low do gate da REL-FIX-023 (só testes) (item B-67)'
 verdict: CONCERNS
 gate: CONCERNS
+verdict_iteracao_1: CONCERNS
 scope: technical
-iteration: 1
+iteration: 2
 status_reason: >-
-  CONCERNS, não bloqueante para o merge. A story está cumprida: AC1 a AC13 com prova refeita pelo @qa, só os dois
-  arquivos de teste e a story no diff (589 e 10 linhas acrescentadas, nenhuma removida), web/src, .github/, supabase/,
-  package.json e erros-nos-componentes.test.ts sem diff. Vermelho refeito em f93fd62 (os quatro autotestes novos
-  falham, 17/21 nos dois arquivos) e verde na cabeça (14/14 e 7/7). Os 36 mutantes do fonte da story refeitos um a um
-  em cópia: os 29 do AC11 morrem num teste sobre o fonte real ou no teste de valor, R26 segue morto no teste antigo,
-  R20, R11 e R12 ficam verdes na suíte inteira (1659/1659 cada), Q24, R09 e R13 caem só na 027, como a story espera
-  (R13 também derruba o autoteste AC2 da 023, por um motivo que não é o verificador: TEST-RF31-01). Q22, R17 e R18
-  derrubam o teste AC6 (h) sobre o fonte real, não só o autoteste por âncora. Dos 25 mutantes próprios do fonte, 13
-  morrem na suíte, 3 só no lint ou no typecheck, 5 são equivalentes (4 deles reprovados: falso positivo) e 4 vivem; um
-  deles é regressão que o usuário veria (TEST-RF31-02, medium: sem o setError(null) do início de extract(), uma nova
-  leitura que dá certo deixa na tela o aviso da falha anterior), fora do escopo decidido para a B-67, mas sem nenhum
-  teste que o pegue. Verificador: 22 mutantes da amostra do @dev refeitos (T1 a T7, inclusive os dois que caem por
-  exceção), 21 mortos e 1 equivalente (getFullStart no (d), confirmado); T6 confirmado (16 combinações); 18 próprios, 7
-  mortos, 6 equivalentes ou redundantes, 5 vivos sem amostra (TEST-RF31-04, low). Os três desvios do @dev aceitos, com
-  o achado TEST-RF31-01 no (a). lint 0, typecheck 0, npm test 1659/1659 com "Piso de cobertura: OK.", check:migrations
-  PASS.
+  Iteração 2: CONCERNS, não bloqueante para o merge. Os seis achados acionáveis da iteração 1 estão fechados com
+  prova refeita pelo @qa em cópia: TEST-RF31-01 a 04 e DOC-RF31-01. S02, S02b, S16, S07 e S08 caem num teste sobre o
+  fonte real. S23, S24, R11, R12, R20 e OK4 ficam verdes na suíte inteira (1661/1661 cada). R13 cai só na 027. Com S23,
+  a saída do arquivo tem 111 linhas, contra 785 a 789 antes. V02, V05, V06 e V09 morrem. A mensagem do (l) diz o
+  operador.
+  Escopo: git diff cd6a0ad..HEAD tem só leitura-local-erros.test.ts e a story. As 6 linhas removidas são exatamente
+  as que o AC16 e o AC17 autorizam. web/src, local-review-save-message, erros-nos-componentes e
+  guardrails-sem-import estão sem diff.
+  Gate local: lint 0, typecheck 0, npm test 1661/1661 com "Piso de cobertura: OK.", check:migrations PASS.
+  O AC18 não se cumpre como escrito no S01 (DOC-RF31-02, low). O S01 é refatoração equivalente e todos os
+  verificadores sobre o fonte real o aceitam. A suíte inteira fica 1660/1661 só pelo trecho fixo de um autoteste da
+  REL-FIX-023, que a própria iteração proíbe editar. É limite pré-existente e o AC18 errou ao listá-lo; não impede o
+  PR.
+  O CONCERNS vem dos ataques novos do @qa às checagens novas. TEST-RF31-05 é medium: o aviso pode ser apagado depois
+  do catch (setError(null) no finally, N06) ou escondido no alerta (hidden={phase === 'error'}, N02b). Nos dois casos
+  o usuário fica sem aviso, e suíte, typecheck e lint seguem verdes. TEST-RF31-06 é low (mais quatro mutantes do
+  fonte e cinco do verificador vivos). Os dois estão fora do que o @po decidiu para a iteração 2 e vão numa linha
+  nova proposta.
+status_reason_iteracao_1: >-
+  CONCERNS, não bloqueante para o merge. A story está cumprida: AC1 a AC13 com prova refeita pelo @qa. O diff tem só
+  os dois arquivos de teste e a story; web/src não muda.
+  Vermelho refeito em f93fd62: 17/21. Verde na cabeça.
+  Os 36 mutantes do fonte da story estão confirmados. Dos 25 mutantes próprios do fonte: 13 morrem na suíte, 3 só no
+  lint ou no typecheck, 5 são equivalentes e 4 vivem, entre eles TEST-RF31-02 (medium, S02).
+  Verificador: 22 mutantes da amostra do @dev refeitos (21 mortos, 1 equivalente); 18 próprios (7 mortos, 6
+  equivalentes, 5 vivos, TEST-RF31-04).
+  Desvios do @dev aceitos, com TEST-RF31-01 no (a). lint 0, typecheck 0, npm test 1659/1659, check:migrations PASS.
 reviewer: 'Quinn (@qa)'
-updated: '2026-12-07T23:30:00Z'
+updated: '2026-12-08T03:00:00Z'
 base: e7a137c
-head: 2aa17b1
+base_iteracao_2: cd6a0ad
+head: 2715af9
+head_iteracao_1: 2aa17b1
 branch: 'local/b67 (worktree wt-b67, sobre o main 246646c, sem push, sem PR)'
 commits_reviewed: >-
-  f93fd62 (autotestes, vermelho), f88a2f6 (verificadores por AST), 407dd70 (âncoras pela AST em R11, R12 e R20),
-  42973cd (amostras do @dev contra mutantes vivos do verificador), 2aa17b1 (story do @dev). Nenhum commit de teste do
+  Iteração 1: f93fd62, f88a2f6, 407dd70, 42973cd e 2aa17b1. Iteração 2: 259e11b (decisão do @po, AC14 a AC19),
+  75c59bb (vermelho), ae484c8 (verde, com o conserto do AC16) e 2715af9 (story do @dev). Nenhum commit de teste do
   @qa.
 story_status_transition: >-
   [AUTO-DECISION] Status não alterado (Ready for Review): a missão limita o @qa ao gate e à seção QA Results (motivo:
   instrução explícita). O orquestrador põe Done depois do merge.
+
+iteracao_2:
+  environment: >-
+    Node v22.23.5. Tudo fora do repositório, em /tmp/claude-0/s/414586641564/scratchpad/qa-b67/it2/, que é rascunho
+    não versionado:
+    - cópias git archive cp-cd6a0ad, cp-75c59bb, cp-HEAD (intocada) e cp-mut (mutações), com web/node_modules por
+      link;
+    - os mesmos runners da iteração 1 (mutants.py com S02b, OK4src e N01 a N12; vrun.py com V12b, W00 a W14 e D07b);
+    - saídas gate-*.out, base-*.out, src-story.out, src-qa.out, src-qa2.out, s01.out, s01-023.out, tap-*.out,
+      vmut.out, w00.out, tsc.out e eslint.out.
+    Ao fim, diff -r de cp-mut contra cp-HEAD veio vazio.
+  diff_scope: >-
+    git diff --name-only cd6a0ad..HEAD: a story e web/tests/unit/guardrails/leitura-local-erros.test.ts (174
+    acrescentadas, 6 removidas).
+    As 6 removidas são:
+    - a mensagem do (l) ("condição do alerta é …, esperada error"), pelo AC17;
+    - a assinatura e o corpo de sameAsStory (2 linhas), pelo AC16 (a);
+    - as chamadas a sameAsStory em withPdfCall, withAborted e withMaxPdfBytes (3 linhas), pelo AC16.
+    Não há outra linha removida. web/src, local-review-save-message.test.ts, erros-nos-componentes.test.ts e
+    guardrails-sem-import.test.ts estão sem diff; os dois guardrails seguem verdes (16/16 e 3/3).
+    Contagens: test( 14 para 16; assert. 32 para 41; nenhum skip, todo ou only.
+    Zero invisível, controle, CR, tab ou espaço no fim de linha nos três arquivos (python3 -I).
+    Story: só a linha de Status trocada, o resto acrescentado.
+  red_green: >-
+    cp-75c59bb: leitura-local-erros 13/16, com exatamente AC3 (pela E18), AC14 e AC15 vermelhos. Cabeça: 16/16, 16/16,
+    7/7 e 3/3; suíte inteira 1661/1661 (1659 + 2).
+  achados_da_iteracao_1:
+    TEST-RF31-02: >-
+      Fechado. S02 dá 023 13/16: caem o REL-FIX-023 AC6 sobre o fonte real com "(p) …:80: 0 setError(null) antes do
+      try de extract(), esperado 1", o AC14 e o AC2 (pelas aceitações de R11 e R12, que agora veem o (p)). S02b
+      (setError(null) depois de setDraft) dá o mesmo, mais o autoteste da 027 por âncora.
+    TEST-RF31-03: >-
+      Fechado. S16 cai no AC6 sobre o fonte real ((q)), no AC14, no AC2 e no antigo por âncora. S07 cai no AC6 (h)
+      sobre o fonte real e no AC15. S08 cai no AC6 (h) sobre o fonte real ((k)); o AC15 fica verde, porque aplica o
+      S08 pela AST e afirma a tag.
+    TEST-RF31-04: >-
+      Fechado. V02 morre em E9, V05 em E17, V06 em E16 e V09 em OK3.
+    DOC-RF31-01: >-
+      Fechado. A mensagem do (l) com ternário diz "condição do alerta usa ?: sobre error; esperada error && (" (E18).
+      W11 (o operador sempre "&&") morre.
+    TEST-RF31-01: >-
+      Fechado. sameAsStory só compara quando o texto do nó é o trecho original e usa assert.ok com mensagem curta.
+      Com S23 e S24: 023 16/16 e suíte inteira 1661/1661. Com R13: 023 16/16 e 027 12/16. R11, R12, R20 e OK4 dão
+      suíte inteira 1661/1661.
+      Saída TAP do arquivo: base 110 linhas, S23 111 (verde), S03b 128, com "R10: a chamada do PDF não está sob await
+      em extract(); ajuste este autoteste". Antes eram 785 a 789 linhas com S23.
+      A conferência segue viva: V13 (replaceNode por getFullStart) derruba AC2, AC4 e AC15.
+  fonte_da_story: >-
+    Os 36 refeitos um por vez. Os 25 do AC11 em leitura-local-erros caem num teste sobre o fonte real (AC5, AC6,
+    AC6 (h), AC8 da 023), conferido por nome do teste. Q28, R23, R24 e R25 caem no teste de valor (msg 6/7). R26 cai
+    no teste antigo. R11, R12 e R20 dão suíte inteira 1661/1661. Q24, R09 e R13 caem só na 027.
+  desvio_3_S01:
+    medido: >-
+      Com S01, a 023 fica 15/16 e a suíte inteira 1660/1661. Cai só "REL-FIX-023 AC6: reescritas do ramo do PDF em
+      extract() caem (M11, M12, M25 e variantes)", com "trecho não encontrado para a alteração" sobre o PDF_BRANCH.
+      O REL-FIX-023 AC6 sobre o fonte real e o AC14 seguem verdes; a OK1 do AC14 é essa forma.
+    julgamento: >-
+      O S01 é refatoração legítima e equivalente: as atualizações de estado no mesmo tratador são agrupadas pelo
+      React. Todos os verificadores a aceitam sobre o fonte real; o teste antigo reprova só por âncora.
+      É o mesmo limite pré-existente dos autotestes por âncora M23 e M30 (INFO-RF31-01), já registrado na iteração 1.
+      O AC18 errou ao pôr o S01 entre os que "têm de passar (suíte inteira verde)": com a regra da mesma iteração
+      ("nenhum teste anterior a f93fd62 é editado"), as duas coisas não podem valer juntas.
+      Não afrouxar nada; registrar como limite (DOC-RF31-02). Não impede o PR.
+    texto_para_a_story: >-
+      **Nota ao AC18 (S01), registrada depois do gate da iteração 2.** O S01 troca a ordem entre
+      `setPhase(cancelled ? 'idle' : 'error')` e `setError(message)` no ramo do PDF. É refatoração equivalente e
+      todos os verificadores a aceitam sobre o fonte real: o `REL-FIX-023 AC6` e o `REL-FIX-031 AC14`, cuja OK1 é essa
+      forma. A suíte inteira fica 1660/1661 só porque o autoteste antigo `REL-FIX-023 AC6: reescritas do ramo do PDF
+      em extract() caem (M11, M12, M25 e variantes)`, anterior a `f93fd62`, usa o trecho fixo `PDF_BRANCH` com a ordem
+      de hoje e cai por "trecho não encontrado para a alteração". É o mesmo limite pré-existente dos autotestes por
+      âncora M23 e M30 (INFO-RF31-01). Pela regra da iteração 2, esse teste não é editado. No S01, o AC18 vale como
+      "aceito por todos os verificadores sobre o fonte real", não como "suíte inteira verde". Quem fizer essa
+      refatoração ajusta o `PDF_BRANCH` na mesma mudança.
+    texto_para_o_gate: 'Registrado em DOC-RF31-02 (abaixo) e neste bloco.'
+  desvios_1_e_2:
+    withRetryClick: >-
+      Aceito. Segue o molde do AC16: só compara quando o nó é exatamente onClick={() => void extract()}.
+      Com OK4 no fonte, a suíte inteira dá 1661/1661. Com S08 no fonte, o AC6 (h) sobre o fonte real cai e o AC15
+      segue verde, afirmando (k) sobre a variante.
+      W13 (withRetryClick sem conferência) vive: é equivalente, como o V12b.
+    amostras_E4_E5_E21: >-
+      Aceitas. São só acréscimo; nenhuma amostra da story mudou.
+      - E4 (dois setError(message)) segura "(q) aceita mais de um".
+      - E5 (extract() sem try) segura W14, "(p) sem try passa", refeito: morto.
+      - E21 (role="status") segura "role com qualquer valor".
+      Coerentes com a falha fechada da story.
+    mutantes_de_apoio_vivos: >-
+      Os dois mutantes vivos que o @dev declarou estão confirmados e são aceitáveis.
+      (1) sameAsStory sem comparar (V12b, 16/16) é equivalente para o verificador: só confere a fidelidade do
+      autoteste, e o V13 prova que a comparação está ativa.
+      (2) withPdfCall sem a asserção do await (W00, 16/16) é só diagnóstico. Com S03b por cima, o AC2 cai do mesmo
+      jeito, mas com a mensagem antiga e enganosa "R10: esperado (i), veio (0) 0 blocos catch em extract()". A
+      asserção existe para a mensagem, não para a morte.
+  fonte_proprios_do_qa:
+    metodo: >-
+      12 mutantes novos (N01 a N08, N10 a N12, N02b) contra as checagens novas (p), (q), (k) e (l). Cada um sozinho,
+      nos três arquivos e, quando nada caiu sobre o fonte real, na suíte inteira; tsc e eslint nos vivos.
+    mortos: >-
+      Nenhum por regressão. N05 (setError(null) movido para a primeira instrução do try) é reprovado pelo (p), mas é
+      equivalente: falso positivo, dentro do risco 1 (INFO-RF31-03).
+    vivos:
+      - { id: N06, mutacao: 'setError(null) a mais no finally de extract()', achado: TEST-RF31-05, nota: 'suíte inteira 1661/1661, tsc e eslint verdes; toda falha volta à tela sem aviso' }
+      - { id: N12, mutacao: "if (phase === 'error') setError(null) no finally", achado: TEST-RF31-05, nota: 'suíte inteira 1661/1661' }
+      - { id: N02b, mutacao: "alerta com hidden={phase === 'error'}", achado: TEST-RF31-05, nota: 'só o autoteste AC15 cai, pela âncora literal do S07; os testes sobre o fonte real passam; tsc e eslint verdes; em erro, o aviso some' }
+      - { id: N02, mutacao: 'alerta com hidden (sempre)', achado: TEST-RF31-05, nota: 'idem N02b' }
+      - { id: N10, mutacao: 'if (cancelled) return antes de setError(message)', achado: TEST-RF31-06, nota: 'cai só o autoteste antigo por âncora PDF_BRANCH; (q) aceita, porque setError(message) segue instrução direta; cancelar o PDF fica sem aviso, a mesma regressão do S16 por outra forma' }
+      - { id: N01, mutacao: 'botão de extração com disabled literal (sempre desabilitado)', achado: TEST-RF31-06, nota: 'cai só o autoteste AC3 por âncora; (k) olha phase e error, não o valor literal' }
+      - { id: N08, mutacao: 'alerta com aria-hidden="true"', achado: TEST-RF31-06, nota: 'cai só o autoteste AC15 por âncora; leitor de tela não anuncia' }
+      - { id: N07, mutacao: 'onClick={() => { void extract(); controllerRef.current?.abort() }}', achado: TEST-RF31-06, nota: 'suíte inteira 1661/1661; teórico' }
+      - { id: N03, mutacao: 'classe hidden no elemento do alerta', achado: TEST-RF31-06, nota: 'cai só o autoteste AC3 por âncora; esconder por classe CSS é limite de guardrail de forma' }
+      - { id: N11, mutacao: 'parágrafo do erro com classe sr-only', achado: TEST-RF31-06, nota: 'suíte inteira 1661/1661; idem N03' }
+      - { id: N04, mutacao: 'foto: if (!aborted) setError(photoErrorMessage(reason))', achado: INFO-RF31-03, nota: 'suíte inteira 1661/1661; ramo da foto fora pela D2 (LAB-ING-002)' }
+    s_refeitos: >-
+      S02, S02b, S16, S07 e S08 mortos, como em achados_da_iteracao_1. S03b cai só no AC2, com a mensagem do AC16 (b);
+      o tsc também barra (TS2345). S23, S24 e OK4 dão suíte inteira 1661/1661.
+  verificador:
+    refeitos: >-
+      Os 22 da amostra do @dev da iteração 1 e os 18 próprios, sobre a cabeça nova. Mesmo resultado da iteração 1,
+      com estas diferenças:
+      - V02, V05, V06 e V09 agora morrem;
+      - D07 não aplica mais, porque o trecho ficou duplicado com extractStateProblems; refeito como D07b, morto;
+      - V12 foi trocado por V12b, porque sameAsStory mudou.
+      Segue vivo D13 (getFullStart no (d)), equivalente. Seguem equivalentes ou redundantes V07, V08, V14, V15 e V17.
+      V01 segue vivo (D9).
+    novos_do_qa: >-
+      16 contra as checagens novas e os autotestes: V12b, W00 a W14 e D07b.
+      Mortos (5): W09 (role="alert" em qualquer lugar do componente: o S07 passaria por causa do outro role="alert"
+      da linha 292), W11, W12 (ligação de extractStateProblems removida), W14 e D07b.
+      Equivalentes ou de diagnóstico (7):
+      - V12b e W13, conferências de fidelidade;
+      - W00, a asserção do await;
+      - W01, dois setError(null) antes do try;
+      - W04, W05 e W06, porque o message só existe no ramo do PDF e o tsc barra as outras posições.
+      Vivos sem amostra (4): W02 (o (p) aceita setError(null) em qualquer instrução direta, inclusive depois do try),
+      W03 (o (p) aceita qualquer setError( antes do try), W08 (o (k) por texto "extract" em vez de chamada) e W10 (o
+      role procurado acima da condição). São o TEST-RF31-06.
+      W07 (o (k) aceita duas chamadas a extract) também vive, mas é teórico.
+  gates_run_by_qa:
+    lint: 'npm run lint (raiz do worktree, cabeça 2715af9): exit 0, sem aviso.'
+    typecheck: 'npm run typecheck: exit 0.'
+    test: >-
+      npm test: tests 1661, pass 1661, fail 0, cancelled 0, skipped 0, todo 0. src/lib/** 86/92 arquivos, 94.62%
+      linhas, 94.07% ramos, 94.62% funções (piso 93/92/92); src/app/api/** 21/21, 93.92% / 91.65% / 95.12% (piso
+      91/84/94); "Piso de cobertura: OK.".
+    check_migrations: 'npm run check:migrations: exit 0, "Migration integrity PASS: 45 active file(s), SHA-256 raw bytes, 7 disclosed transition(s)."'
+    git_status_final: 'Vazio antes do commit deste gate (só os ignorados web/coverage/, web/node_modules e web/tsconfig.tsbuildinfo).'
+  ac_trace:
+    AC14: 'OK. extractStateProblems com (0), (p) e (q) no fim de extractProblems; A5, OK1 e fonte real []; E1 (p), E2 (q), E3 (0), E4 e E5; S02 (p) e S16 (q) sobre o fonte real.'
+    AC15: 'OK. (k) com um só onClick e uma só chamada a extract; (l) com role="alert" literal; E19, E20, E21, OK4; S08 e S07 sobre o fonte real.'
+    AC16: 'OK. sameAsStory restrita ao nó com assert.ok curto; withPdfCall afirma o await; S23, S24 verdes; R13 só na 027; S03b com 128 linhas no TAP (limite 200); V13 vivo na conferência.'
+    AC17: 'OK. E9, E16, E17, E18 e OK3; V02, V05, V06 e V09 mortos; mensagem do (l) com o operador.'
+    AC18: 'OK, salvo o S01 (DOC-RF31-02): S02, S02b, S16, S07 e S08 mortos sobre o fonte real; mutantes de verificador das checagens novas mortos; S23, S24, R11, R12, R20 e OK4 verdes na suíte inteira; R13 só na 027; os 29 do AC11 seguem mortos.'
+    AC19: 'OK. 14 para 16 testes; 7 sem diff; suíte 1659 para 1661 (+2); linhas - só as do AC16 e do AC17; lint, typecheck e test verdes; AC10 sem achado; árvore limpa.'
+  seven_checks:
+    1_requisitos: 'OK, com DOC-RF31-02 (AC18 lista o S01 de forma impossível de cumprir sob a regra da iteração).'
+    2_padroes: 'OK. Mesmo molde das checagens da iteração 1; falha fechada; mensagens no formato do AC7.'
+    3_testes: 'CONCERNS. Os seis achados da iteração 1 fechados; ataques novos deixam TEST-RF31-05 (medium) e TEST-RF31-06 (low).'
+    4_regressoes: 'OK. Nada removido além do autorizado; 1659 para 1661; web/src sem diff.'
+    5_desempenho: 'OK. leitura-local-erros em menos de 1 s.'
+    6_seguranca: 'OK. Sem PII; só teste.'
+    7_documentacao: 'OK. Dev Agent Record lista as linhas removidas, os desvios e as medições; bate com o que o @qa mediu.'
+
+nota_iteracao_1: 'As seções environment, diff_scope, red_green, deviations_of_dev, mutations, ac_trace, seguranca, gates_run_by_qa e seven_checks abaixo são da iteração 1 (cabeça 2aa17b1) e ficam como histórico.'
 
 environment:
   node: 'v22.23.5; TypeScript do web/node_modules; PyYAML (validação do gate) com python3 -I.'
@@ -253,11 +430,14 @@ seven_checks:
   6_seguranca: 'OK. Sem PII; só teste; reforça a invariante 7.'
   7_documentacao: 'OK. File List, caixas e Dev Agent Record batem com o diff; hashes existem; desvios registrados. DOC-RF31-01 é de mensagem do teste, não da story.'
 
+
 issues:
   - id: TEST-RF31-01
     severity: low
     category: tests
     blocking: false
+    status: closed
+    status_iteracao_2: 'Fechado pelo AC16 (ver iteracao_2.achados_da_iteracao_1.TEST-RF31-01).'
     finding: >-
       sameAsStory (leitura-local-erros.test.ts:897-900) só confere a variante da AST contra o mutate() da story quando
       o trecho da story aparece como substring do fonte, não quando ele é o nó inteiro. Se o inicializador de aborted
@@ -278,6 +458,8 @@ issues:
     severity: medium
     category: tests
     blocking: false
+    status: closed
+    status_iteracao_2: 'Fechado pelo AC14: S02 e S02b caem no REL-FIX-023 AC6 sobre o fonte real com (p).'
     finding: >-
       Nada prende que extract() limpe o erro anterior. Sem o setError(null) do início de extract()
       (LocalExtractionReview.tsx:78; mutante S02), uma nova leitura que dá certo vai para a revisão com o aviso da
@@ -292,6 +474,8 @@ issues:
     severity: low
     category: tests
     blocking: false
+    status: closed
+    status_iteracao_2: 'Fechado pelo AC14 (S16, (q)) e pelo AC15 (S07, (l); S08, (k)), cada um no teste sobre o fonte real.'
     finding: >-
       Três regressões de comportamento vivas na suíte inteira, no typecheck e no lint (S08 só com aviso do eslint):
       S08, o botão "Extrair parâmetros gratuitamente" com onClick={cancelExtraction} ("tente de novo" não faz nada; o
@@ -305,6 +489,8 @@ issues:
     severity: low
     category: tests
     blocking: false
+    status: closed
+    status_iteracao_2: 'Fechado pelo AC17: V02, V05, V06 e V09 morrem (E9, E17, E16, OK3).'
     finding: >-
       Mutantes do verificador vivos, sem amostra que os segure, contra o que a Forma da story promete: V05 e V06 (tirar
       o OU lógico ou o ternário das condicionais contadas pela D8: um alerta ou botão dentro de um segundo bloco com
@@ -316,6 +502,8 @@ issues:
     severity: low
     category: tests
     blocking: false
+    status: closed
+    status_iteracao_2: 'Fechado pelo AC17: a mensagem do (l) diz o operador achado e o esperado error && ( (E18).'
     finding: >-
       Com o alerta em ternário ({error ? (…) : null}, S14, equivalente), o (l) reprova com "condição do alerta é error,
       esperada error", mensagem que se contradiz: o problema é o operador (?: em vez de &&), não a condição. Reprovar a
@@ -325,6 +513,8 @@ issues:
     severity: info
     category: tests
     blocking: false
+    status: open
+    status_iteracao_2: 'Sem mudança; o S01 (DOC-RF31-02) é da mesma classe.'
     finding: >-
       Formas equivalentes reprovadas, dentro dos riscos 1 e 2 aceitos pelo @po: S14 (ternário no alerta) e S19
       (return { ...digitalDraft }, que a amostra E6 do @dev fixa como esperado). Os autotestes antigos por âncora (M23,
@@ -334,24 +524,115 @@ issues:
     severity: info
     category: tests
     blocking: false
+    status: open
+    status_iteracao_2: 'Sem mudança (D9).'
     finding: 'Import padrão e de namespace estão na varredura sem amostra (V01 vive), como a D9 do @po declarou: o alias sozinho já dá zero ligações e a duplicata no topo é erro do tsc.'
     recommendation: 'Nenhuma.'
+
+  - id: TEST-RF31-05
+    severity: medium
+    category: tests
+    blocking: false
+    status: open
+    iteracao: 2
+    finding: >-
+      As checagens novas prendem que extract() limpa o aviso antes do try ((p)) e que o alerta existe sob error && (
+      com role="alert" ((l)). Não prendem que o aviso deixe de ser apagado depois nem que deixe de ser escondido. Dois
+      casos medidos:
+      - N06: setError(null) a mais no finally de extract(). Suíte inteira 1661/1661, tsc e eslint verdes. Toda falha
+        da leitura volta à tela em erro, com o botão de tentar de novo e sem nenhum aviso. N12 é a mesma coisa sob
+        if (phase === 'error').
+      - N02b: hidden={phase === 'error'} no elemento do alerta. Cai só o autoteste AC15, pela âncora literal do S07; os
+        testes sobre o fonte real passam, e tsc e eslint seguem verdes. É o equivalente, para o alerta, do R15 que a
+        story fechou para o botão. N02 é o mesmo com hidden fixo.
+      O usuário ficaria sem aviso. Não é regressão desta story e o código de hoje está certo.
+    recommendation: >-
+      Na linha nova (closure_proposals.b_nn): no (p), nenhum setError(null) depois do try (no catch, no finally nem
+      depois deles); no (l), nenhum elemento entre o parágrafo do erro e a condição com hidden, aria-hidden ou
+      atributo que use phase. Cada regra com uma amostra errada e o mutante aplicado ao fonte real, pela AST, como o
+      AC16.
+  - id: TEST-RF31-06
+    severity: low
+    category: tests
+    blocking: false
+    status: open
+    iteracao: 2
+    finding: >-
+      Mutantes vivos nas bordas das checagens novas. No fonte:
+      - N10: if (cancelled) return antes de setError(message). Cancelar o PDF fica sem aviso, a mesma regressão do
+        S16 por outra forma; o (q) aceita porque setError(message) segue instrução direta. Cai só o autoteste antigo
+        por âncora.
+      - N01: disabled literal no botão. O botão fica sempre desabilitado; cai só o autoteste AC3 por âncora.
+      - N08: aria-hidden="true" no alerta. Cai só o autoteste AC15 por âncora.
+      - N07: abort logo depois de extract() no onClick. Teórico.
+      - N03 e N11: esconder por classe CSS (hidden, sr-only). Limite de guardrail de forma; o @qa propõe declarar.
+      No verificador, sem amostra:
+      - W02: o (p) aceita setError(null) em qualquer instrução direta, inclusive depois do try;
+      - W03: o (p) aceita qualquer setError( antes do try;
+      - W08: o (k) por texto "extract" em vez de chamada;
+      - W10: o role procurado também acima da condição.
+      Todos os mutantes do fonte acima passam no tsc e no eslint.
+    recommendation: >-
+      Na mesma linha nova:
+      - o (q) exige que nenhuma instrução antes de setError(message) no else saia da função (return ou throw);
+      - o (k) reprova disabled literal verdadeiro ou sem valor;
+      - o (l) reprova aria-hidden no caminho;
+      - amostras que segurem W02, W03, W08 e W10;
+      - N03 e N11 declarados no risco 1.
+  - id: DOC-RF31-02
+    severity: low
+    category: docs
+    blocking: false
+    status: open
+    iteracao: 2
+    finding: >-
+      O AC18 põe o S01 entre os que "têm de passar (suíte inteira verde)". A suíte fica 1660/1661: cai só o autoteste
+      REL-FIX-023 AC6 "reescritas do ramo do PDF…", por âncora (PDF_BRANCH), e a mesma iteração proíbe editar esse
+      teste. Todos os verificadores sobre o fonte real aceitam o S01 (é a OK1 do AC14). O AC errou ao listá-lo; o
+      limite é pré-existente, da classe INFO-RF31-01.
+    recommendation: >-
+      O @po registra na story a nota em iteracao_2.desvio_3_S01.texto_para_a_story, sem editar o teste antigo nem o
+      AC. Não impede o PR.
+  - id: INFO-RF31-03
+    severity: info
+    category: tests
+    blocking: false
+    status: open
+    iteracao: 2
+    finding: >-
+      N05 é reprovado pelo (p): setError(null) movido para a primeira instrução do try é equivalente (falso positivo,
+      risco 1; a mensagem diz o conserto). N04 vive: no ramo da foto, if (!aborted) antes do setError, e o
+      cancelamento da foto fica sem "Leitura cancelada". O ramo da foto está fora pela D2 (LAB-ING-002).
+    recommendation: 'Nenhuma agora.'
 
 conditions:
   - id: COND-RF31-01
     owner: 'orquestrador / @devops'
     blocking: true
-    condition: 'CI do PR verde na cabeça que for mesclada, sem teste instável, com os testes REL-FIX-031 ok no log do "Quality Gates" e "Piso de cobertura: OK.".'
+    status: open
+    condition: 'CI do PR verde na cabeça que for mesclada, sem teste instável, com os testes REL-FIX-031 (inclusive AC14 e AC15) ok no log do "Quality Gates" e "Piso de cobertura: OK.".'
   - id: COND-RF31-02
     owner: 'orquestrador / @devops'
     blocking: true
+    status: open
     condition: >-
-      Branch local/b67 rebaseada sobre o main atual (dfdd7ca ou posterior) e gate local refeito antes do PR (lint,
-      typecheck, npm test com "Piso de cobertura: OK.", check:migrations). Entre 246646c e dfdd7ca nenhum dos arquivos
-      lidos pelos verificadores nem os dois testes mudaram (git diff --stat vazio nesses caminhos), então o conflito é
-      improvável; o total de testes muda com as stories que entraram.
+      Branch local/b67 rebaseada sobre o main atual (dfdd7ca ou posterior) e gate local refeito antes do PR: lint,
+      typecheck, npm test com "Piso de cobertura: OK." e +7 sobre a base do main, e check:migrations.
+      Entre 246646c e dfdd7ca nenhum arquivo lido pelos verificadores nem os dois testes mudaram (git diff --stat vazio
+      nesses caminhos).
 
 not_executed:
+  - 'CI do PR: sem push nem PR (COND-RF31-01).'
+  - 'Rebase sobre dfdd7ca e gate local depois dele (COND-RF31-02): o @qa trabalhou sobre a cabeça 2715af9, base 246646c.'
+  - 'Iteração 2: lint e typecheck só nos mutantes próprios vivos (N01, N02b, N06, N08, N10); N02, N03, N07, N11 e N12 sem tsc e eslint.'
+  - 'Iteração 2: suíte inteira só para os mutantes que não derrubaram nenhum dos três arquivos (S23, S24, OK4, R11, R12, R20, N04, N06, N07, N11, N12) e para o S01; N01, N02, N02b, N03, N08 e N10 derrubam só um autoteste por âncora e foram julgados pelos testes sobre o fonte real.'
+  - 'Os 21 mutantes do verificador do @dev da iteração 1 não refeitos (refeitos 22 e o T6, nas duas iterações); os da iteração 2 do @dev refeitos em parte (V02, V05, V06, V09, V13, (p) sem try, o operador do (l), a ligação da extractStateProblems), o resto só lido.'
+  - 'Q17, Q18 e Q25: fora do AC11; não refeitos.'
+  - 'E2E (inclusive test:e2e:local-extraction), navegador, check:predeploy e build: não rodados; os vivos foram julgados por leitura do componente.'
+  - 'Outras plataformas e versões do Node além de Linux e 22.23.5.'
+  - 'CodeRabbit: CLI só no WSL do dono, indisponível neste ambiente Linux. Diagnóstico SYNAPSE e checklist-runner: fora da missão de gate; não executados.'
+
+not_executed_iteracao_1:
   - 'CI do PR: sem push nem PR (COND-RF31-01).'
   - 'Rebase sobre dfdd7ca e gate local depois dele (COND-RF31-02): o @qa trabalhou sobre a cabeça 2aa17b1, base 246646c.'
   - 'Os 21 mutantes do verificador do @dev não refeitos (dos 43, refeitos 22 e o T6): lidos no Dev Agent Record.'
@@ -362,18 +643,22 @@ not_executed:
   - 'CodeRabbit: CLI só no WSL do dono, indisponível neste ambiente Linux. Diagnóstico SYNAPSE e checklist-runner: fora da missão de gate; não executados.'
 
 next_steps:
+  - '@po (sem bloquear): registrar na story a nota do S01 (DOC-RF31-02) e decidir a linha nova (TEST-RF31-05 medium e TEST-RF31-06).'
   - '@devops: rebasear local/b67 sobre o main (COND-RF31-02), refazer o gate local, abrir o PR só da B-67 e conferir COND-RF31-01.'
-  - 'Orquestrador: linha B-67 com closure_proposals.b_67_implementada; numerar e incluir closure_proposals.b_nn (linha nova para TEST-RF31-02, medium, e os low); depois do merge, colar closure_proposals.closure_rel_fix_031.texto no fim do gate da REL-FIX-023.'
-  - '@dev (sem bloquear o merge): TEST-RF31-01 a 04 e DOC-RF31-01 na linha nova.'
+  - 'Orquestrador: linha B-67 com closure_proposals.b_67_implementada; numerar e incluir closure_proposals.b_nn, se o @po aceitar; depois do merge, colar closure_proposals.closure_rel_fix_031.texto no fim do gate da REL-FIX-023.'
 
 closure_proposals:
   nota: >-
-    Textos para o orquestrador. O @qa NÃO editou o plano nem gates de origem. Cada linha tem 6 colunas e 7 barras,
-    sem barra dentro de célula (conferido por script). No bloco de fechamento, os únicos marcadores são os do merge.
+    Textos finais da iteração 2, para o orquestrador. O @qa NÃO editou o plano nem gates de origem.
+    - Cada linha tem 6 colunas e 7 barras, sem barra dentro de célula (conferido por script).
+    - b_67_implementada não tem nenhum marcador; no bloco de fechamento, os únicos marcadores são os do merge.
+    - A b_nn da iteração 1 ficou superada: os seis achados dela entraram na iteração 2. A b_nn abaixo é nova, da
+      iteração 2.
   b_67_implementada: >-
-    | B-67 | **Implementada em 2026-12-07, aguardando CI do PR e merge** (story `REL-FIX-031`, GO 8/10 do `@po`; gate do `@qa` CONCERNS, não bloqueante: os 36 mutantes do fonte da story refeitos um a um e a tabela confirmada; 25 mutantes próprios do fonte, 13 mortos pela suíte, 3 só pelo `lint` ou `typecheck`, 5 equivalentes e 4 vivos, um deles medium, TEST-RF31-02, na linha nova; verificador com 22 mutantes do `@dev` refeitos, 21 mortos e 1 equivalente, e 18 próprios, 7 mortos, 6 equivalentes e 5 vivos, TEST-RF31-04, low). Guardrails da revisão local (`web/tests/unit/guardrails/leitura-local-erros.test.ts`) e o teste de valor `web/tests/unit/local-review-save-message.test.ts`, só teste, `web/src` sem diff: fechadas as pendências low TEST-RF23-01 a 05 do gate da `REL-FIX-023`, que a `REL-FIX-027` (B-65) já havia reduzido. Medido em cópia de `246646c`: Q19, Q23 e Q24 já morriam pela 027; vivos de verdade eram Q12, Q13, Q20, Q21, Q22 e Q28. Reforços por AST: (1) `localSaveFailureMessage`, `LocalSaveResponseError` e `localSaveResponseMessage` com uma só ligação no componente (inclusive parâmetro), importada sem alias de `local-review`; (2) nenhuma `.catch(` em `extract()` (`.catch(() => null)` engolia a falha do PDF e deixava a tela sem saída); (3) botão de extração sem `phase` nem `error` nos atributos e alerta `{error && (…)}`, cada um sob uma só condição, e as duas tags de `laudos/page.tsx` fora de condição; (4) `throw` de `PDF_SCANNED_TOO_MANY_PAGES` depois de `return digitalDraft` e antes de `openLocalOcrSession(`, e `MAX_PDF_BYTES` calculado igual a 10 MB; (5) `error` visível sem letra volta igual (`'409'`, `'!!!'`, `'+++'`, travessão). Cada reforço com autoteste sobre amostra sintética e sobre o fonte real alterado; 29 mutantes mortos no teste sobre o fonte real (Q12, Q13, Q19, Q19b, Q20 a Q23, Q28, R01 a R08, R10, R14 a R19, R21 a R25), R20 (equivalente) aceito; Q24, R09 e R13 ficam com o guardrail da 027; R11 equivalente; R12 (regra de cancelamento da foto, LAB-ING-002) residual declarado na story; testes 1654 → `npm test` 1659/1659, piso de cobertura OK (`src/lib/**` 94.62%, `src/app/api/**` 93.92% em linhas). Fechamento anotado no gate da `REL-FIX-023` | `@sm` `@po` `@dev` `@qa` | B-60; B-65 | 0,2 d | Cada mutação viva listada no gate da `REL-FIX-023` e não morta pelo guardrail da `REL-FIX-027` cai no teste sobre o fonte real; nenhum teste existente afrouxado; contagens só crescem; `lint`, `typecheck` e `test` verdes |
+    | B-67 | **Implementada em 2026-12-07, aguardando CI do PR e merge** (story `REL-FIX-031`, GO 8/10 do `@po`, com iteração 2 decidida pelo `@po` depois do gate; gate do `@qa` CONCERNS nas duas iterações, não bloqueante: na iteração 2 os seis achados da iteração 1 fecharam e sobraram TEST-RF31-05, medium, e TEST-RF31-06, low, propostos para linha nova). Guardrails da revisão local (`web/tests/unit/guardrails/leitura-local-erros.test.ts`) e o teste de valor `web/tests/unit/local-review-save-message.test.ts`, só teste, `web/src` sem diff: fechadas as pendências low TEST-RF23-01 a 05 do gate da `REL-FIX-023`, que a `REL-FIX-027` (B-65) já havia reduzido. Reforços por AST: (1) `localSaveFailureMessage`, `LocalSaveResponseError` e `localSaveResponseMessage` com uma só ligação no componente (inclusive parâmetro), importada sem alias de `local-review`; (2) nenhuma `.catch(` em `extract()`; (3) botão de extração sem `phase` nem `error` nos atributos e com `onClick` chamando `extract()`, alerta `{error && (…)}` com `role="alert"`, cada um sob uma só condição, e as duas tags de `laudos/page.tsx` fora de condição; (4) `throw` de `PDF_SCANNED_TOO_MANY_PAGES` depois de `return digitalDraft` e antes de `openLocalOcrSession(`, e `MAX_PDF_BYTES` calculado igual a 10 MB; (5) `error` visível sem letra volta igual (`'409'`, `'!!!'`, `'+++'`, travessão); (6) na iteração 2, `extract()` limpa o aviso anterior com `setError(null)` antes do `try` e o ramo do PDF sempre mostra a mensagem. Medido pelo `@qa` em cópia: 29 mutantes da story mortos no teste sobre o fonte real ou de valor (Q12, Q13, Q19, Q19b, Q20 a Q23, Q28, R01 a R08, R10, R14 a R19, R21 a R25) e mais 5 da iteração 2 (S02, S02b, S16, S07, S08); R11, R12, R20 e as refatorações S23, S24 e OK4 verdes na suíte inteira; Q24, R09 e R13 ficam com o guardrail da 027; R12 residual declarado; S01 (troca de ordem equivalente) aceito por todos os verificadores, com o autoteste antigo da `REL-FIX-023` caindo só por âncora (limite pré-existente, DOC-RF31-02); testes 1654 → `npm test` 1661/1661, piso de cobertura OK (`src/lib/**` 94.62%, `src/app/api/**` 93.92% em linhas). Fechamento anotado no gate da `REL-FIX-023` | `@dev` `@qa` | B-60; B-65 | 0,2 d (mais 0,1 d da iteração 2) | Cada mutação viva listada no gate da `REL-FIX-023` e ainda não morta pelo guardrail da `REL-FIX-027` cai no teste sobre o fonte real; nenhum teste existente afrouxado; `lint`, `typecheck` e `test` verdes |
+  b_nn_iteracao_1: 'Superada: TEST-RF31-01 a 04 e DOC-RF31-01 entraram na iteração 2 (decisão do @po, sem B-86).'
   b_nn: >-
-    | B-NN | Revisão local do laudo (`web/src/components/lab/LocalExtractionReview.tsx`), o que sobra do gate da `REL-FIX-031` (B-67), só teste: (1) TEST-RF31-02 (medium): nada prende que `extract()` limpe o erro anterior; sem o `setError(null)` do início dela (mutante S02), uma nova leitura que dá certo vai para a revisão com o aviso da falha anterior ainda na tela, com suíte inteira, `lint` e `typecheck` verdes; conferir no guardrail `web/tests/unit/guardrails/leitura-local-erros.test.ts` que `extract()` chama `setError(null)` antes do `try`, ou um teste de componente que falhe, tente de novo com sucesso e confira que o alerta sumiu; (2) TEST-RF31-03 (low): o botão "Extrair parâmetros gratuitamente" com `onClick` que não chama `extract()`, o alerta sem `role="alert"` e o cancelamento do PDF sem "Extração cancelada. O PDF não foi alterado." passam; (3) TEST-RF31-01 (low): a conferência "igual ao `mutate()` da story" dos autotestes AC2 e AC4 reprova refatoração legítima que contém o trecho da story (S23, S24) e despeja o arquivo inteiro no relatório; (4) TEST-RF31-04 (low): amostras para o ternário e o OU lógico no caminho da D8, para `MAX_PDF_BYTES` entre parênteses e para expressão de função nomeada homônima; (5) DOC-RF31-01 (low): a mensagem do `(l)` com ternário diz "condição do alerta é error, esperada error". Baixa prioridade | `@dev` `@qa` | B-67 | 0,15 d | Teste que falha com o `setError(null)` removido de `extract()` e passa no fonte de hoje; cada mutante vivo listado no gate da `REL-FIX-031` cai no teste sobre o fonte real ou fica declarado; nenhum teste existente afrouxado; `lint`, `typecheck` e `test` verdes |
+    | B-NN | Revisão local do laudo (`web/src/components/lab/LocalExtractionReview.tsx`), o que sobra do gate da `REL-FIX-031` (B-67, iteração 2), só teste: (1) TEST-RF31-05 (medium): nada impede que o aviso de erro seja apagado depois do `catch` ou escondido; com `setError(null)` no `finally` de `extract()` (mutante N06) toda falha volta à tela sem aviso, e com `hidden={phase === 'error'}` no elemento do alerta (N02b) o aviso some em erro, com suíte inteira, `lint` e `typecheck` verdes; no guardrail `web/tests/unit/guardrails/leitura-local-erros.test.ts`, o `(p)` passa a exigir que nenhum `setError(null)` venha depois do `try` e o `(l)` que nenhum elemento entre o parágrafo do erro e a condição tenha `hidden`, `aria-hidden` ou atributo com `phase`; (2) TEST-RF31-06 (low): `if (cancelled) return` antes do `setError(message)` (N10), botão com `disabled` literal (N01) e alerta com `aria-hidden` (N08) passam; amostras para os mutantes vivos do verificador W02, W03, W08 e W10; esconder por classe CSS (N03, N11) fica como limite declarado. Baixa prioridade | `@dev` `@qa` | B-67 | 0,1 d | Teste que falha com `setError(null)` no `finally` de `extract()` e com `hidden` no alerta e passa no fonte de hoje; cada mutante vivo listado no gate da `REL-FIX-031` (iteração 2) cai no teste sobre o fonte real ou fica declarado; nenhum teste existente afrouxado; `lint`, `typecheck` e `test` verdes |
   closure_rel_fix_031:
     arquivo: 'docs/qa/gates/REL-FIX-023-leitura-local-do-pdf-texto-fixo-para-erro-desconhecido-e-guardrail-reforcado.yml (bloco novo no fim do arquivo, depois de closure_rel_fix_027)'
     texto: |
@@ -382,22 +667,31 @@ closure_proposals:
         aplicado_por: 'orquestrador (@devops), depois do merge do PR #<pr> (<sha>), com o texto de closure_proposals do gate da REL-FIX-031 (escrito pelo @qa)'
         itens: 'TEST-RF23-01 (resto), TEST-RF23-02 (forma estrita, reduzida pela D2 da REL-FIX-031), TEST-RF23-03, TEST-RF23-04, TEST-RF23-05; vivas Q12, Q13, Q20, Q21, Q22 e Q28 de mutations.qa_proprias.vivas; residual de closure_rel_fix_027'
         how: >-
-          Só teste, web/src sem diff. web/tests/unit/guardrails/leitura-local-erros.test.ts: TEST-RF23-01, os três
-          nomes do salvamento (localSaveFailureMessage, LocalSaveResponseError, localSaveResponseMessage) com uma só
-          ligação no componente, inclusive parâmetro, importada sem alias de local-review; TEST-RF23-02, nenhuma
-          .catch( em extract() (o .catch(() => null) que engolia a falha do PDF); TEST-RF23-03, botão de extração sem
-          phase nem error nos atributos, alerta sob error && ( e cada um sob uma só condição até o return, e
-          LaudoUploader e ManualExamForm fora de condição em laudos/page.tsx; TEST-RF23-04, o throw de
-          PDF_SCANNED_TOO_MANY_PAGES entre return digitalDraft e openLocalOcrSession( e MAX_PDF_BYTES calculado igual a
-          10 MB. web/tests/unit/local-review-save-message.test.ts: TEST-RF23-05, error visível sem letra ('409', '!!!',
-          '+++', travessão) volta igual. Q12, Q13, Q20, Q21, Q22, Q28 e as sobras do TEST-RF23-01 (sombra, classe
-          local, alias com import de outro módulo, função homônima, parâmetro homônimo) caem no teste sobre o fonte
-          real ou no teste de valor, refeito pelo @qa. Gate
+          Só teste, web/src sem diff, em duas iterações.
+          web/tests/unit/guardrails/leitura-local-erros.test.ts:
+          - TEST-RF23-01: os três nomes do salvamento (localSaveFailureMessage, LocalSaveResponseError,
+            localSaveResponseMessage) com uma só ligação no componente, inclusive parâmetro, importada sem alias de
+            local-review.
+          - TEST-RF23-02: nenhuma .catch( em extract().
+          - TEST-RF23-03: botão de extração sem phase nem error nos atributos e com onClick chamando extract(); alerta
+            sob error && ( com role="alert"; cada um sob uma só condição até o return; LaudoUploader e ManualExamForm
+            fora de condição em laudos/page.tsx.
+          - TEST-RF23-04: o throw de PDF_SCANNED_TOO_MANY_PAGES entre return digitalDraft e openLocalOcrSession(, e
+            MAX_PDF_BYTES calculado igual a 10 MB.
+          - Iteração 2: extract() limpa o aviso anterior antes do try, e o ramo do PDF sempre mostra a mensagem.
+          web/tests/unit/local-review-save-message.test.ts:
+          - TEST-RF23-05: error visível sem letra ('409', '!!!', '+++', travessão) volta igual.
+          Q12, Q13, Q20, Q21, Q22, Q28 e as sobras do TEST-RF23-01 caem no teste sobre o fonte real ou no teste de
+          valor, refeito pelo @qa nas duas iterações.
+          Gate:
           docs/qa/gates/REL-FIX-031-guardrails-da-revisao-local-reforcos-do-gate-da-rel-fix-023-so-testes.yml
-          (CONCERNS, não bloqueante).
+          (CONCERNS nas duas iterações, não bloqueante).
         status: 'TEST-RF23-01 a 05 fechados; as vivas Q12, Q13, Q20, Q21, Q22 e Q28 fechadas; Q24 (auxiliar fora da função) fica com a 027 e como limite declarado.'
         residual: >-
-          R12 (regra de cancelamento da foto, LAB-ING-002) residual declarado, sem linha no plano. Pendências do gate
-          da REL-FIX-031 (TEST-RF31-01 a 04 e DOC-RF31-01; a medium é o erro anterior que extract() deixa de limpar)
-          na linha nova do plano. Não fecha COND-RF23-02 (prova em navegador, com o dono, junto da A-09) nem
-          INFO-RF23-02 e INFO-RF23-03.
+          R12 (regra de cancelamento da foto, LAB-ING-002): residual declarado, sem linha no plano.
+          S01 (troca de ordem equivalente no ramo do PDF): o autoteste REL-FIX-023 AC6 "reescritas do ramo do PDF…"
+          o reprova só pela âncora PDF_BRANCH. É limite pré-existente, declarado em DOC-RF31-02 do gate da
+          REL-FIX-031.
+          Aviso apagado no finally ou escondido no alerta (TEST-RF31-05, medium) e as bordas das checagens novas
+          (TEST-RF31-06, low): na linha nova do plano aberta a partir do gate da REL-FIX-031.
+          Não fecha COND-RF23-02 (prova em navegador, com o dono, junto da A-09) nem INFO-RF23-02 e INFO-RF23-03.

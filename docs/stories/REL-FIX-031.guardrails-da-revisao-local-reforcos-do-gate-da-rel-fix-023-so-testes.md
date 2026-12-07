@@ -726,6 +726,63 @@ Os 43 mutantes do verificador da iteração 1 foram refeitos: mesmos resultados 
 
 **Condições:** COND-RF31-01 (CI do PR verde na cabeça mesclada) e COND-RF31-02 (rebase sobre o `main` `dfdd7ca` ou posterior e gate local refeito antes do PR). **Não executado:** CI, rebase, E2E e navegador, `check:predeploy`, build, 21 mutantes do verificador do `@dev`, Q17, Q18 e Q25, CodeRabbit (ver `not_executed` no gate).
 
+### Iteração 2 (`@qa`, Quinn, 2026-12-07)
+
+**Gate: CONCERNS, não bloqueante para o merge.** O arquivo é o mesmo, `docs/qa/gates/REL-FIX-031-guardrails-da-revisao-local-reforcos-do-gate-da-rel-fix-023-so-testes.yml`, com a iteração 1 preservada e o bloco `iteracao_2` acrescentado. Cabeça `2715af9`, base da iteração `cd6a0ad`. Evidências em `/tmp/claude-0/s/414586641564/scratchpad/qa-b67/it2/`, cópias `git archive`; a árvore nunca foi mutada.
+
+**Escopo.** `git diff cd6a0ad..HEAD` tem só `leitura-local-erros.test.ts` e esta story. As 6 linhas removidas são exatamente as do AC16 e do AC17: a mensagem do `(l)`, as duas linhas de `sameAsStory` e as três chamadas dela. `web/src` e os outros testes estão sem diff, e `guardrails-sem-import` e `erros-nos-componentes` seguem verdes. `test(` passa de 14 para 16 e `assert.` de 32 para 41. Nenhum caractere invisível.
+
+**Vermelho e verde.** Em `75c59bb`, 13/16, com AC3 (E18), AC14 e AC15 falhando. Na cabeça, 16/16 e suíte inteira 1661/1661.
+
+**Achados da iteração 1, todos fechados com prova em cópia:**
+
+| Achado | Prova |
+|---|---|
+| TEST-RF31-02 | S02 e S02b caem no `REL-FIX-023 AC6` sobre o fonte real, com `(p)` |
+| TEST-RF31-03 | S16 cai pelo `(q)` no `AC6` sobre o fonte real; S07 e S08 caem no `AC6 (h)` sobre o fonte real |
+| TEST-RF31-04 | V02, V05, V06 e V09 morrem |
+| DOC-RF31-01 | A mensagem passa a dizer o operador e o esperado `error && (` |
+| TEST-RF31-01 | Com S23 e S24, a 023 fica 16/16. S23, S24, R11, R12, R20 e OK4 dão suíte inteira 1661/1661. R13 cai só na 027. Com S23, a saída TAP tem 111 linhas (antes, 785); com S03b, 128 linhas e a mensagem curta. O V13 mostra que a conferência segue viva. |
+
+Os 29 do AC11 seguem mortos num teste sobre o fonte real ou no teste de valor.
+
+**Desvios do `@dev`:**
+- **(1) e (2) aceitos.** `withRetryClick` segue o molde do AC16, e E4, E5 e E21 são só acréscimo e seguram mutantes do verificador.
+- **Mutantes de apoio vivos confirmados e aceitáveis.** `sameAsStory` sem comparar é equivalente. A asserção do `await` é só de diagnóstico: com S03b o AC2 cai mesmo sem ela, só que com mensagem enganosa.
+- **(3) S01.** A suíte fica 1660/1661 e cai só o autoteste antigo `REL-FIX-023 AC6: reescritas do ramo do PDF…`, por "trecho não encontrado" no `PDF_BRANCH`. O S01 é refatoração equivalente, aceita por todos os verificadores sobre o fonte real; é a OK1 do AC14. É limite pré-existente, da classe dos autotestes por âncora M23 e M30, e o AC18 errou ao listá-lo como "suíte inteira verde": sob a regra "nenhum teste anterior a `f93fd62` é editado", isso não pode valer. Registrado como **DOC-RF31-02 (low)**, com texto proposto ao `@po` em `iteracao_2.desvio_3_S01.texto_para_a_story` do gate. **Não impede o PR.**
+
+**Achados novos (ataques do `@qa` às checagens novas):**
+- **TEST-RF31-05 (medium).** O aviso pode ser apagado ou escondido sem que nenhum teste reprove.
+  - N06: `setError(null)` no `finally` de `extract()`. Suíte inteira verde, e `tsc` e `eslint` também. Toda falha volta à tela sem aviso.
+  - N02b: `hidden={phase === 'error'}` no alerta. Cai só um autoteste por âncora; os testes sobre o fonte real passam.
+- **TEST-RF31-06 (low).**
+  - Mutantes do fonte vivos: N10 (`if (cancelled) return` antes do `setError(message)`), N01 (`disabled` literal), N08 (`aria-hidden`) e N07 (teórico). N03 e N11, que escondem por classe CSS, ficam como limite.
+  - Mutantes do verificador vivos sem amostra: W02, W03, W08 e W10.
+- **INFO-RF31-03.** N05 é falso positivo equivalente. N04 é do ramo da foto, fora pela D2.
+
+Os dois achados novos vão numa linha nova proposta (`closure_proposals.b_nn`, sem número).
+
+**Mutantes da iteração 2:**
+- **Fonte, 36 da story refeitos:** iguais ao esperado.
+- **Fonte, próprios:** 12 novos. Nenhum morto por regressão; 1 equivalente reprovado (N05). Vivem N06, N12, N02, N02b, N10, N01, N08, N07, N03 e N11, mais N04, fora pela D2.
+- **Verificador, conjunto da iteração 1 refeito:** mesmos resultados, agora com V02, V05, V06 e V09 mortos.
+- **Verificador, 16 novos do `@qa`:** 5 mortos, 7 equivalentes ou de diagnóstico, 4 vivos sem amostra, mais o W07, teórico.
+
+**Gate local na raiz:**
+
+| Comando | Resultado |
+|---|---|
+| `lint` | 0 |
+| `typecheck` | 0 |
+| `npm test` | **1661/1661**, "Piso de cobertura: OK." |
+| Cobertura `src/lib/**` | 94.62% linhas, 94.07% ramos, 94.62% funções |
+| Cobertura `src/app/api/**` | 93.92% linhas, 91.65% ramos, 95.12% funções |
+| `check:migrations` | PASS (45) |
+
+**Condições:** COND-RF31-01 (CI do PR verde) e COND-RF31-02 (rebase sobre `dfdd7ca` ou posterior e gate local refeito).
+
+**Não executado:** CI, rebase, E2E e navegador, `check:predeploy`, build, `tsc` e `eslint` em parte dos vivos, parte dos mutantes do verificador do `@dev`, Q17, Q18 e Q25, CodeRabbit.
+
 ## Decisão do `@po` sobre o gate (iteração 2)
 
 **Decisão (2026-12-07, Pax): iteração 2 agora, só teste e story, antes do PR. A B-86 não é usada.** O gate (CONCERNS, iteração 1) confirma AC1 a AC13. Os seis achados acionáveis cabem numa iteração pequena: são checagens sobre nós que os verificadores já acham, mais amostras e um conserto no autoteste que esta própria story criou. Nada reabre o desenho das D1 a D10. Uma linha nova no plano, com story, validação e gate próprios, custaria mais que as cerca de 40 linhas de teste. Status volta para **Ready**.

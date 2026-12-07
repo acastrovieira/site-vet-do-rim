@@ -78,7 +78,7 @@ test('REL-FIX-034 AC5: handleDeletar chama deletarPesoComAviso, sem try, e o ram
   // A forma inteira, na ordem: chamar, tratar a falha e retornar, fechar, recarregar.
   assert.deepEqual(body.statements.map(flat), [
     'constresultado=deletarPesoComAviso(id)',
-    'if(resultado.aviso){setErroStorage(resultado.aviso);return}',
+    'if(resultado.aviso){setErroStorage(resultado.aviso)return}',
     'setConfirmDeletar(null)',
     'carregarRegistros()',
   ])

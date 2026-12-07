@@ -255,3 +255,29 @@ export function downloadCSV(
 export function contarRegistros(): number {
   return lerStorage().length
 }
+
+/**
+ * REL-FIX-034 (B-75): texto seguro para uma falha do histórico local. Só a mensagem
+ * de `RegistroPesoError` (texto deste módulo) chega à tela; qualquer outro erro vira
+ * o texto fixo de reserva, sem repassar o erro cru do navegador.
+ */
+export function avisoDeFalhaDoHistorico(error: unknown): string {
+  return error instanceof RegistroPesoError
+    ? error.message
+    : 'Não foi possível salvar o histórico neste navegador.'
+}
+
+/**
+ * REL-FIX-034 (B-75): exclui um registro sem lançar. Se o navegador recusar gravar,
+ * devolve o aviso para a tela e o histórico gravado fica como estava.
+ *
+ * @param id - Identificador do registro
+ * @returns `removido` como em `deletarPeso`; `aviso` nulo, ou o texto da falha
+ */
+export function deletarPesoComAviso(id: string): { removido: boolean; aviso: string | null } {
+  try {
+    return { removido: deletarPeso(id), aviso: null }
+  } catch (error) {
+    return { removido: false, aviso: avisoDeFalhaDoHistorico(error) }
+  }
+}

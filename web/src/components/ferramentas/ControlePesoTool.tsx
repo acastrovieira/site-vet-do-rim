@@ -4,7 +4,7 @@ import { useState, useCallback, useEffect, useRef } from 'react'
 import {
   salvarPeso,
   listarPesos,
-  deletarPeso,
+  deletarPesoComAviso,
   downloadCSV,
   limparHistorico,
   obterErroStorage,
@@ -264,7 +264,11 @@ export function ControlePesoTool() {
   }
 
   function handleDeletar(id: string) {
-    deletarPeso(id)
+    const resultado = deletarPesoComAviso(id)
+    if (resultado.aviso) {
+      setErroStorage(resultado.aviso)
+      return
+    }
     setConfirmDeletar(null)
     carregarRegistros()
   }

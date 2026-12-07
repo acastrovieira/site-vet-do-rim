@@ -278,6 +278,10 @@ test('LAB-FIX-016 AC3: no máximo 200 caracteres', () => {
   assert.equal(exportFilename(`attachment; filename="${nome300}"`, 'csv'), 'resultados.csv')
 })
 
+test('LAB-FIX-016 AC17: nome só com dígitos antes da extensão é aceito', () => {
+  assert.equal(exportFilename('attachment; filename="2026.csv"', 'csv'), '2026.csv')
+})
+
 // ---------------------------------------------------------------------------
 // AC4: caminho feliz e tipo do conteúdo
 // ---------------------------------------------------------------------------

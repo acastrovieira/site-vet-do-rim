@@ -1,0 +1,366 @@
+schema: 1
+storyId: REL-FIX-028
+story: 'REL-FIX-028'
+title: 'Testes do piso de cobertura que faltam depois da REL-FIX-024, só testes (item B-69)'
+verdict: PASS
+gate: PASS
+scope: technical
+iteration: 1
+status_reason: >-
+  PASS, com uma condição aberta (COND-RF28-01, CI do PR). O diff contra ca66f92 tem só a story e
+  web/tests/unit/coverage-floor.test.ts (+109/-0, um bloco único depois da linha 1012; as 1012 linhas de antes são
+  idênticas byte a byte). coverage-floor.mjs, check-coverage-floor.mjs e coverage-floor.json sem diff. test( 42 → 50,
+  assert. 154 → 182, testes executados no arquivo 42 → 50, nenhum removido, pulado ou afrouxado; nos testes novos
+  nenhum try, assert.throws, assert.doesNotThrow, skip, todo nem ajudante no nível do arquivo. Contas C1 a C13 e do
+  reforço refeitas pelo @qa com fractions.Fraction (toFixed reimplementado pela regra do ECMAScript): vereditos e
+  mensagens iguais aos literais do teste e ao que o módulo real devolve. 66 mutações rodadas em cópia contra a suíte
+  de antes (42), a da story (49) e a final (50): as 24 da matriz que a story manda matar estavam vivas antes (a M12
+  já morria) e morrem no teste indicado, M2, M4 e A21 por recusa D4 e M3 por RangeError, como a story previa; os 8
+  residuais declarados seguem vivos e as justificativas conferem (A02, A06, A07 e A13 têm par seguro que separa, mas
+  só com piso de 16 ou 17 algarismos ou contagens perto de 2^53; INFO-RF28-01 e 02). Das 27 mutações próprias do
+  @qa, 24 morrem, 1 é controle equivalente e 2 ficam vivas e aprovam em silêncio com contagens pequenas (linhas não
+  carregadas: TEST-RF28-01, low, proposta B-72). O teste de reforço (50 em vez de 49) é o único que mata X24 e X26
+  do @dev: desvio aceito. lint 0, typecheck 0, npm test 1500/1500 com "Piso de cobertura: OK." e cobertura igual à da
+  base, check:migrations PASS.
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-07T14:42:51Z'
+base: ca66f92
+head: ea7760b
+branch: 'local/b69 (worktree wt-b69, sobre o main 5d72932; sem push, sem PR)'
+commits_reviewed: >-
+  a020008 (story Draft), ca66f92 (validação do @po, GO 8/10; só a story), 7b7b9e7 (os 7 testes da story, só o arquivo
+  de teste), 65c2e9d (1 teste de reforço, só o arquivo de teste), ea7760b (story do @dev, só a story). Nenhum commit
+  de teste do @qa.
+story_status_transition: >-
+  [AUTO-DECISION] Status não alterado (Ready for Review): a missão limita o @qa, na story, à seção QA Results. Nenhum
+  AC, escopo, título ou checkbox editado. O orquestrador põe Done depois do merge.
+
+environment:
+  node: 'v22.23.5 local; Python 3 (fractions, decimal; sem dependência externa); PyYAML 6.0.3 (validação deste gate); web/node_modules do worktree por link simbólico, não alterado.'
+  comando_isolado: 'De web/ da cópia: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --test --test-reporter=tap tests/unit/coverage-floor.test.ts'
+  harness: >-
+    Scripts próprios do @qa, escritos do zero (o harness.mjs e o mutations.mjs do @dev e do @po só foram consultados
+    para ler os diffs das X do @dev). Cópia git archive HEAD em qa-b69/copy (fora do repositório). qa-b69/harness.mjs
+    troca um trecho que tem de aparecer uma vez só no módulo, roda as três suítes (test.before.ts = arquivo de
+    ca66f92, test.49.ts = arquivo de 7b7b9e7, test.after.ts = arquivo da cabeça), restaura módulo e teste depois de
+    cada mutação e no fim (cmp com o original conferido). Mutantes usados em sondas ficam em qa-b69/mut/ (cópias fora
+    do repositório). O worktree nunca recebeu mutação.
+  evidencias: >-
+    /tmp/claude-0/s/414586641564/scratchpad/qa-b69/ (rascunho da sessão; não versionado): exact.py e exact.out
+    (contas), matrix.mjs, matrix.out e matrix.json (matriz da story), own.mjs, own.out e own.json (amostra do @dev e
+    mutações próprias), summary.out, search_a02.py e search_a02.out, probe.mjs e probe.out (casos separadores),
+    control.json, gate-lint.out, gate-typecheck.out, gate-npm-test.out, gate-migrations.out, gate-status.out. Só
+    dados sintéticos (caminhos src/lib/*.ts e números); sem PII.
+
+diff_scope:
+  arquivos: >-
+    git diff --name-only ca66f92..HEAD: a story e web/tests/unit/coverage-floor.test.ts (mais este gate, no commit do
+    @qa). Também contra 5d72932 (o main): os mesmos dois arquivos. git diff --stat ca66f92..HEAD -- web/scripts
+    web/tests/coverage-floor.json: vazio. Cada commit do @dev toca um arquivo só (git show --name-only).
+  teste: >-
+    numstat +109/-0. git diff -U0 mostra um hunk só, @@ -1012,0 +1013,109 @@; head -1012 da cabeça é idêntico (cmp)
+    ao arquivo de ca66f92, e as 1104 primeiras linhas da cabeça são o arquivo de 7b7b9e7 (o reforço é acréscimo
+    puro). Contagens antes → story → final: linhas 1012 → 1104 → 1121; test( 42 → 49 → 50; assert. 154 → 180 → 182;
+    node --test do arquivo 42/42 → 49/49 → 50/50. No bloco novo (linhas 1013 a 1121), grep de try, throws,
+    doesNotThrow, skip, todo e de function, const, let, type ou import na coluna 0: nada. Só os ajudantes existentes
+    (evaluateScope, evaluateLcovText, evaluateCounts, record) e constantes locais dentro dos testes.
+  story: >-
+    numstat +129/-19. As 19 linhas removidas são o Status, as 12 caixas da lista de tarefas (marcadas) e a File List
+    prevista (substituída pela real). ACs, escopo e título intactos.
+
+contas_exatas:
+  regra: >-
+    Independente do módulo (qa-b69/exact.py): piso exato = Fraction(Decimal(texto do piso como escrito no teste));
+    abaixo = Fraction(hit*100) < piso_exato*found; value = (hit/found)*100 em double; recusa D4 se abaixo e value não
+    fica abaixo do double do piso; mensagem = toFixed de 2 a 12 casas (reimplementado sobre o valor binário exato,
+    empate para cima, como no ECMAScript), a primeira com Number(texto) < piso, senão repr(value).
+  resultados: >-
+    C1 6/10000000000 contra 7e-8: 600 < 700, abaixo, "0.00% abaixo do piso 7e-8%". C2 0/100: 0 < 7/1000000, abaixo,
+    mesma mensagem. C3 15/10000000000 contra 1.5e-7: 1500 = 1500, passa. C4 14/10000000000: 1400 < 1500, abaixo,
+    "0.00% abaixo do piso 1.5e-7%". C5 0/1 contra 5e-324: abaixo, "0.00% abaixo do piso 5e-324%"; 1/1 passa. C6
+    10/20 contra 50: 1000 = 1000, passa. C7 9/20: 900 < 1000, "45.00% abaixo do piso 50%". C8 funções 299989/300000
+    contra 100: 29998900 < 30000000, value 99.99633333333333, "99.996%"; branches 10/10 contra 50 passa; linhas null.
+    C9 branches 49996/100000 contra 50: "49.996%"; funções como C8; linhas 10/10 contra 0 passa. C10
+    9299612345678/10^13 contra 92.99612345678: 929961234567800 = 929961234567800, passa. C11 9299612345677/10^13:
+    abaixo, value 92.99612345677 < piso (sem recusa), "92.996% abaixo do piso 92.99612345678%". C12 40959/41000
+    contra 99.9: 4095900 = 4095900, passa (em double 99.9*41000 = 4095900.0000000005, o double diria abaixo). C13
+    linhas 10/10 contra 93 passa; branches e funções como C9 ("src/lib/a.ts: branches 49.996%", "funcoes 99.996%").
+    Reforço: branches 179989/300000 contra 60: 17998900 < 18000000, value 59.99633333333333, "59.996% abaixo do piso
+    60%"; funções 149989/300000 contra 50: 14998900 < 15000000, value 49.99633333333333, "49.996% abaixo do piso 50%".
+  comparacao: >-
+    Os 21 vereditos e as 13 mensagens batem com os literais do teste (ok e violations) e com o módulo real (o teste
+    passa na cabeça, 50/50). Nenhuma recusa D4 nos casos (value fica abaixo do double do piso sempre que o exato diz
+    abaixo). Os pisos 7e-8, 1.5e-7, 5e-324, 92.99612345678 e 99.9 não são o decimal exato do double: o módulo usa o
+    decimal de String(floor) (D2 da REL-FIX-024), e a referência também.
+  ok_false_a_mais: >-
+    O @dev afirma ok false também nos casos "abaixo" de AC2 a AC6 e no reforço. Por conta, todos têm exatamente uma
+    fonte de violação (o escopo do evaluateCounts do AC4 tem linhasEscopoInteiro 0 e as outras métricas null), então
+    ok false é o valor certo e só reforça o caso; nenhum caso muda.
+
+mutations:
+  resumo: >-
+    66 mutações rodadas pelo @qa contra as três suítes (42, 49 e 50): 32 da matriz da story, 7 do @dev (amostra) e 27
+    próprias. 52 mortas na suíte final. 14 vivas: 7 equivalentes ou controle (M11, A10, A12 no domínio, X02, X03, X23,
+    Q28-25), 5 residuais declarados pelo @po com par separador só fora de qualquer lcov ou piso real (A02, A06, A07,
+    A13, A20) e 2 por lacuna de teste (Q28-09, Q28-11 → TEST-RF28-01).
+  matriz_da_story: >-
+    Todas as do AC8 vivas antes (42/42) e mortas depois, no teste que a story indica: M1 (46/50; AC1, AC2, AC5,
+    AC7), M2 (49/50; só AC2, recusa D4), M3 (49/50; só AC5, "The number Infinity cannot be converted to a BigInt"),
+    M4 (49/50; só AC3, recusa D4), M5 (48/50; AC4 e reforço), M6 e M7 (49/50; só AC6), M8 (49/50; só AC5), M9
+    (48/50; AC5 e AC7), M10 (49/50; só AC7), A01 (só AC7), A03 e A04 (AC5 e AC7), A08 e A09 (só AC2, recusa D4), A11
+    (só AC5), A21 (só AC7, recusa D4), A33 (só AC3), A43 e A47 (só AC6), A50, A52 e A53 (só AC4). M12 já morria
+    antes (41/42, REL-FIX-024 AC10) e morre também no AC4 e no reforço. Na suíte de 49 os números batem com a matriz
+    do @po linha a linha (matrix.out).
+  residuais_declarados: >-
+    Vivos nas três suítes: M11, A02, A06, A07, A10, A12, A13, A20. Julgamento em equivalentes e INFO-RF28-01 e 02.
+  equivalentes:
+    M11: 'rule.linhas ?? floor só na métrica linhas do arquivo: ali floor = rule[metric] = rule.linhas, e floor não é null (continue antes). Equivalência provada.'
+    A10: 'Subtrai (Number(exponent) < 0 ? 0 : 0), que é sempre 0. Controle do @po; equivalência trivial.'
+    A12: >-
+      Denominador limitado a 10^300: só muda pisos com scale < -300 (piso abaixo de 10^-283 %). Com hit >= 1 e found
+      seguro, hit*100*10^300 é sempre maior que num*found (num < 10^17, found < 2^53): passa nos dois. Com hit = 0,
+      0 < num*found reprova nos dois. Equivalente no domínio (conta do @po conferida).
+    X02: 'scale >= 0 por scale > 0: com scale = 0 o outro ramo devolve [digits, 10n ** 0n] = [digits, 1n]. Equivalência provada.'
+    X03: >-
+      Ramo scale > 0 sem multiplicar: scale > 0 exige expoente positivo maior que as casas, e String(x) só usa
+      expoente positivo a partir de 1e21; validateCoverageFloorConfig (isThreshold) limita todo piso a [0, 100] antes
+      do veredito. Inalcançável; equivalente no domínio.
+    X23: 'Texto do piso por formatFloor(floor): floor nunca é null nem undefined ali (continue antes; a validação exige a chave), e formatFloor devolve o mesmo `${floor}%`. Equivalente no domínio.'
+    Q28-25: 'Controle do @qa: (notLoaded.length > 1 ? notLoadedLines : notLoadedLines), mesmo valor nos dois ramos. Vivo como esperado; confirma que o harness não marca morte falsa.'
+  amostra_do_dev: >-
+    7 refeitas com diff próprio: X02, X03 e X23 vivas e equivalentes (acima, confirma o @dev); X24 (menor entre o
+    piso e o de funções na mensagem do arquivo) e X26 (funções do arquivo formatadas contra 100) vivas com a suíte de
+    49 (49/49) e mortas só pelo reforço (49/50), como o @dev disse; X33 morta só pelo AC4; X10 (<= no veredito)
+    morta em 16 testes. As outras 20 do @dev só lidas no Dev Agent Record.
+  proprias_mortas: >-
+    24 de 27. floorAsFraction: Q28-01 sinal do expoente trocado (AC2, AC5 e REL-FIX-024 AC5); Q28-02 fração pelo
+    double arredondado a 6 casas (viva antes, 42/42; morre em AC1, AC2, AC5, AC7); Q28-03 regex com um algarismo só no
+    expoente (viva antes; só AC5); Q28-26 casas truncadas a 10 algarismos (viva antes; só AC7). isBelowFloor: Q28-04
+    hit e found trocados; Q28-05 100n por 10n; Q28-06 den do lado errado; Q28-07 veredito pelo double arredondado a 2
+    casas; Q28-08 D4 só com value > floor (só testes da REL-FIX-024). Linhas não carregadas: Q28-10 uma linha a menos
+    por arquivo na medida e no veredito (AC3 novo e antigo). Piso de uma métrica usado em outra: Q28-12 veredito de
+    funções do escopo com o piso de branches (vivo antes; só AC6); Q28-13 veredito de branches do arquivo com o piso
+    de funções (reforço e um teste antigo). Métrica de um arquivo usada em outro: Q28-19 medida de branches na
+    mensagem de funções do arquivo (AC4, reforço); Q28-20 piso por arquivo lê o registro do primeiro arquivo do lcov;
+    Q28-21 soma do escopo só com o último arquivo. Ordem das violações: Q28-14 métricas do arquivo invertidas (AC4,
+    reforço); Q28-15 métricas do escopo invertidas (AC6); Q28-24 violações ordenadas no retorno (teste da REL-FIX-020).
+    Mensagens: Q28-16 <= em formatBelowFloor; Q28-17 começa em 3 casas; Q28-18 no máximo 3 casas; Q28-22 e Q28-23
+    medida arredondada a 3 casas antes de formatar (arquivo, escopo); Q28-27 piso arredondado a 2 casas no texto.
+  proprias_vivas: >-
+    Q28-09: linhasEscopoInteiro: [sum.LH, sum.LF + notLoadedLines - notLoaded.length] (uma linha a menos por arquivo
+    não carregado, só no veredito). Q28-11: notLoaded.slice(0, 1).reduce(...) (só o primeiro arquivo não carregado
+    conta, medida e veredito). 42/42, 49/49 e 50/50. Sondas contra o módulo real e o mutante (probe.out): a.ts 10/10
+    com b.ts de 10 linhas não carregado contra 51, o código dá ok false e "src/lib/**: linhasEscopoInteiro 50.00%
+    abaixo do piso 51%", Q28-09 dá ok true e []; a.ts 10/10 com b.ts e c.ts não carregados contra 34, o código dá
+    "33.33% abaixo do piso 34%", Q28-11 dá ok true e []. As duas aprovam em silêncio com contagens pequenas:
+    TEST-RF28-01.
+  higiene: 'Módulo e teste da cópia restaurados depois de cada mutação e no fim (cmp com module.orig.mjs e test.after.ts). git status --porcelain do worktree vazio antes e depois do gate local.'
+
+desvio_do_dev:
+  testes_50: >-
+    Aceito. O reforço (65c2e9d) foi para commit separado, é acréscimo puro depois do bloco da story, segue a regra
+    comum dos ACs (chama o módulo direto, afirma ok e a lista inteira de violations, sem capturar exceção) e usa só
+    evaluateCounts. É o único teste que mata X24 e X26 (medido: 49/49 com a suíte da story, 49/50 com o reforço); mata
+    também M5, M12, Q28-13, Q28-14 e Q28-19. Não contraria nenhuma decisão do @po: D3 pede testes separados com o
+    nome da story (o reforço segue o padrão do "REL-FIX-024 reforço"), D4 proíbe ajudante novo (nenhum). O AC11 pede
+    a contagem 42 → 49; o espírito ("a contagem só cresce", nenhum teste removido) está cumprido com 50, e os 49 da
+    story continuam lá, idênticos (o arquivo de 7b7b9e7 é prefixo do final). O número literal 49 do AC11, o 1499 do
+    AC12 e o 42 → 49 do texto proposto para o plano ficam desatualizados: DOC-RF28-01.
+  ok_false_a_mais: 'Aceito (contas_exatas.ok_false_a_mais): asserção certa a mais, nenhum caso muda.'
+  equivalentes_do_dev: 'X02, X03 e X23 conferidos e provados (mutations.equivalentes).'
+  contagem_do_dev: 'O Dev Agent Record diz 27 mutações próprias, 22 mortas com os 7, 3 equivalentes e 2 mortas só pelo reforço. O @qa refez 7 com o mesmo resultado.'
+
+gates_run_by_qa:
+  lint: 'npm run lint (raiz do worktree, cabeça ea7760b): exit 0 (qa-b69/gate-lint.out).'
+  typecheck: 'npm run typecheck: exit 0 (qa-b69/gate-typecheck.out).'
+  test: >-
+    npm test: exit 0, tests 1500, pass 1500, fail 0, cancelled 0, skipped 0, todo 0; os 8 testes REL-FIX-028 ok.
+    src/lib/** 85/91, linhas 94.35% (piso 93), branches 94.00% (92), funções 94.32% (92); src/app/api/** 21/21,
+    linhas 93.92% (91), branches 91.67% (84), funções 95.12% (94). "Piso de cobertura: OK." (qa-b69/gate-npm-test.out).
+    Percentuais iguais aos do CI do main depois da REL-FIX-024 (post_merge do gate da REL-FIX-024) e aos do Dev Agent
+    Record; 1500 = 1492 da base do @dev e do @po + 8 (o arquivo isolado passa de 42 para 50).
+  check_migrations: 'npm run check:migrations: exit 0, "Migration integrity PASS: 45 active file(s), SHA-256 raw bytes, 7 disclosed transition(s)." (qa-b69/gate-migrations.out).'
+  isolado: 'coverage-floor.test.ts na cópia: 42/42 (ca66f92), 49/49 (7b7b9e7), 50/50 (cabeça) (qa-b69/control.json).'
+  pisos: 'web/tests/coverage-floor.json sem diff contra ca66f92; nenhum número do piso editado.'
+  git_status_final: 'Vazio depois do gate local (qa-b69/gate-status.out) e antes do commit deste gate.'
+
+ac_trace:
+  AC1: 'ATENDIDO. REL-FIX-028 AC1 (coverage-floor.test.ts :1017-1027): C1 e C2, ok false e a lista inteira. Mata M1, Q28-02, Q28-17, Q28-27.'
+  AC2: 'ATENDIDO. AC2 (:1029-1036): C3 ok true e [] (M2, A08 e A09 morrem por recusa D4), C4 ok false e a lista. Mata M1, M2, A08, A09.'
+  AC3: 'ATENDIDO. AC3 (:1038-1046): C6 ok true e [] (M4 morre por recusa D4), C7 com "45.00%". Mata M4 e A33. Lacuna vizinha: TEST-RF28-01.'
+  AC4: 'ATENDIDO. AC4 (:1048-1068): (a) C8 e (b) C13 com as listas inteiras. Mata M5, A50, A52, A53 (só b), X33.'
+  AC5: 'ATENDIDO. AC5 (:1070-1077): 0/1 reprova com a lista e 1/1 dá ok true e []. Mata M3 (RangeError), M8, M9, A03, A04, A11, Q28-03.'
+  AC6: 'ATENDIDO. AC6 (:1079-1090): C9, a lista inteira na ordem de SCOPE_METRICS. Mata M6, M7, A43, A47, Q28-12.'
+  AC7: 'ATENDIDO. AC7 (:1092-1104): C10 ok true e [], C11 ok false e a lista, C12 ok true e []. Mata M10, A01 (C11), M9, A03, A04 (C10), A21 (C12, recusa D4), Q28-26.'
+  AC8: 'ATENDIDO. Refeito pelo @qa (mutations.matriz_da_story): 24 de 24 vivas antes (a M12 já morta) e mortas depois no teste indicado; o Dev Agent Record traz pass/tests e o teste por mutação, e bate com a execução do @qa.'
+  AC9: 'ATENDIDO. diff -U0 só com linhas +, todas depois da 1012; os 42 testes de antes passam sem edição; nenhum skip ou todo.'
+  AC10: 'ATENDIDO. diff_scope: só o teste e a story; módulo, CLI e coverage-floor.json com diff vazio; nenhum ajudante, tipo ou import novo.'
+  AC11: 'ATENDIDO NO ESPÍRITO. test( e node --test 42 → 50 (não 49), fail 0; os 49 da story presentes e idênticos; o 50o é o reforço (desvio_do_dev.testes_50, DOC-RF28-01).'
+  AC12: 'ATENDIDO. lint 0, typecheck 0, npm test 1500/1500 com "Piso de cobertura: OK." (não 1499, pelo reforço). check:predeploy não rodado (recomendado, não exigido; not_executed).'
+  AC13: 'ATENDIDO. Só caminhos src/lib/*.ts e números; git status --porcelain vazio depois das mutações (feitas em cópia) e do gate local.'
+
+issues:
+  - id: TEST-RF28-01
+    severity: low
+    category: tests
+    owner: '@dev'
+    blocking: false
+    status: open
+    description: >-
+      A contagem das linhas de arquivo não carregado no veredito de linhasEscopoInteiro só é testada com um arquivo
+      não carregado e com folga de 5 pontos abaixo do piso (C7, 9/20 contra 50). Duas mutações próprias do @qa
+      sobrevivem às três suítes: Q28-09, uma linha a menos por arquivo não carregado só no veredito, e Q28-11, só o
+      primeiro arquivo não carregado conta. As duas aprovam em silêncio com contagens pequenas: a.ts 10/10 com b.ts de
+      10 linhas não carregado contra 51 (o código reprova com "50.00% abaixo do piso 51%") e a.ts 10/10 com b.ts e
+      c.ts não carregados contra 34 (o código reprova com "33.33% abaixo do piso 34%"). O código está certo; é risco
+      de manutenção na mesma família do TEST-RF24-02, fora da matriz que a story mandava matar.
+    recommendation: 'Dois casos no fim de coverage-floor.test.ts, com evaluateLcovText e a lista inteira de violations: 10/10 + b.ts não carregado contra 51 reprova; 10/10 + b.ts e c.ts não carregados contra 34 reprova. Linha B-72.'
+  - id: DOC-RF28-01
+    severity: low
+    category: docs
+    owner: '@po'
+    blocking: false
+    status: open
+    description: >-
+      Os números da story ficaram desatualizados pelo reforço aceito: AC11 diz 42 → 49 e tests 49; AC12 cita 1499 no
+      npm test; o "Texto proposto para o plano" diz 7 testes novos, 42 → 49, 49/49 e 1499/1499. O entregue é 8 testes,
+      50/50 e 1500/1500. O Dev Agent Record registra o desvio; os ACs não foram editados (nem pelo @dev nem pelo @qa).
+    recommendation: 'Sem edição de AC. O orquestrador usa os números deste gate no plano (closure_proposals.b_69_implementada já está com 50 e 1500) e pode anotar o desvio no Change Log da story ao fechar.'
+  - id: INFO-RF28-01
+    severity: info
+    category: tests
+    owner: '@po'
+    blocking: false
+    status: accepted
+    description: >-
+      A02 (toPrecision(15)), A06 (String(Number(toPrecision(15)))) e A07 (dígitos do piso via Number) são residuais
+      que o @po deixou como "não medido". O @qa mediu (search_a02.out, probe.out): existe par de contagens seguras que
+      separa, mas só com piso de 16 ou 17 algarismos significativos e LF perto de 2^53. Exemplo executado: piso
+      55.64785850880815, LH 5012313496884685, LF 9007199254740991; o código reprova com "55.6478585% abaixo do piso
+      55.64785850880815%" e A02 e A06 aprovam em silêncio. A07: piso 99.23700015913019, LH 8938474338760491, LF
+      9007199254740991, o código passa e o mutante recusa pela D4. Pisos reais: inteiros de 84 a 100; nenhum lcov real
+      chega perto de 10^15 linhas.
+    recommendation: 'Nenhuma ação; residual aceito com o motivo medido. Se um piso de 16 ou mais algarismos entrar no coverage-floor.json, reabrir.'
+  - id: INFO-RF28-02
+    severity: info
+    category: tests
+    owner: '@po'
+    blocking: false
+    status: accepted
+    description: >-
+      A13 (denominador limitado a 10^30) também tem par seguro que separa: piso 1.2345678901234567e-15, LH 1, LF
+      8500000000000000; o código passa e o mutante recusa pela D4 (lê o piso 10 vezes maior, nunca aprova a mais, como
+      o @po disse). A20 (hit*100 em Number) confirmado: piso 93, LH 8376695306909116, LF 9007199254740985, o código
+      recusa e o mutante aprova; só com mais de 9·10^13 linhas e na faixa que o código já recusa. A12, M11 e A10
+      equivalentes (mutations.equivalentes).
+    recommendation: 'Nenhuma ação. Matar a A20 exige um teste com assert.throws e contagens perto de 2^53, no estilo do reforço da REL-FIX-024; baixa prioridade, sem linha no plano (decisão do @po mantida).'
+
+conditions:
+  - id: COND-RF28-01
+    status: open
+    texto: >-
+      CI do PR verde na cabeça mesclada, tentativa 1, sem repetição em teste tocado, com o job de testes ("Quality
+      Gates") mostrando "Piso de cobertura: OK.", as linhas src/lib/** (94.35%, 94.00%, 94.32%) e src/app/api/**
+      (93.92%, 91.67%, 95.12%) iguais às da base e os 8 testes REL-FIX-028 de coverage-floor.test.ts ok (o CI usa a
+      versão do Node de .github/workflows/ci.yml; aqui 22.23.5). A conferência é do orquestrador ou do @devops ao
+      abrir o PR. Se algum job falhar ou um teste tocado precisar de nova tentativa, o merge espera e o @qa reavalia.
+
+seven_checks:
+  1_requisitos: 'OK. AC1 a AC13 com teste ou execução (ac_trace); AC11 cumprido no espírito (50 em vez de 49). Os casos do critério da B-69 e os do @po (C5, C9 a C13) conferidos por conta exata e pelo módulo.'
+  2_padroes: 'OK. Testes com o nome da story e do achado, comentários em português, só os ajudantes existentes, regra comum dos ACs seguida (módulo chamado direto, ok e violations afirmados).'
+  3_testes: 'OK com TEST-RF28-01 (low). 50/50 no arquivo; 24 de 24 mutações da matriz mortas pelo teste indicado; 52 de 66 mortas no total, 7 equivalentes ou controle, 5 residuais com motivo medido, 2 vivas registradas.'
+  4_regressoes: 'OK. Nenhuma linha existente editada; 42 testes antigos passam sem edição; npm test 1500/1500; cobertura igual à da base; código de produção sem diff.'
+  5_desempenho: 'OK. Os 8 testes novos montam árvore temporária de 1 a 2 arquivos; o arquivo isolado roda em cerca de 1 s.'
+  6_seguranca: 'OK. Só teste unitário; sem rede, segredo, variável de ambiente, banco ou rota; dados sintéticos sem PII (invariante 7).'
+  7_documentacao: 'OK com DOC-RF28-01. File List, checkboxes, commits e Dev Agent Record batem com o diff; desvios registrados pelo @dev; hashes existem.'
+
+closure_proposals:
+  nota: >-
+    Textos para o orquestrador. O @qa NÃO editou o plano nem outros gates. Campos entre <> são do orquestrador depois
+    do PR ou do merge. Cada linha de plano tem 6 colunas (7 barras, nenhuma escapada).
+  b_69_implementada: >-
+    | B-69 | **Implementada em 2026-12-07, aguardando CI do PR e merge** (story `REL-FIX-028`, GO 8/10 do `@po`; gate do
+    `@qa` PASS: contas dos 13 casos e do reforço refeitas com `Fraction`, iguais às do teste e às do módulo; 66
+    mutações do `@qa` em cópia contra a suíte de antes, a da story e a final, 52 mortas, 7 equivalentes ou controle, 5
+    residuais declarados que só separam com piso de 16 ou mais algarismos ou contagens perto de 2^53, e 2 vivas
+    registradas como TEST-RF28-01 (low, linha B-72); `npm test` 1500/1500, piso de cobertura OK, cobertura igual à da
+    base). Só testes: 7 testes da story (`REL-FIX-028 AC1` a `AC7`) e 1 reforço por mutação no fim de
+    `coverage-floor.test.ts` (42 → 50, nenhuma linha existente editada); `coverage-floor.mjs`,
+    `check-coverage-floor.mjs` e `coverage-floor.json` intocados. Mortas agora, vivas antes (42/42): as cinco do gate
+    da `REL-FIX-024` (Q07, Q23, Q25, Q05 e a Q14 da `REL-FIX-020`), as vizinhas do `@sm` (espelho no escopo,
+    `toFixed(12)`, arredondamento a 9 casas, `toPrecision(6)`) e as do ataque do `@po` (`toPrecision(7)`, veredito
+    exato ou double, piso de linhas na mensagem do arquivo em três formas); Q23, Q25 e o veredito exato ou double
+    morrem por recusa, a Q05 por `RangeError`, porque os casos no piso afirmam ok e nenhuma violação sem capturar
+    exceção. A story ampliou o critério com piso 5e-324 (0/1 reprova, 1/1 passa), o espelho no escopo, linhas 93 no
+    arquivo, piso de 13 algarismos e 99.9 no piso com 40959/41000. Fecha `TEST-RF24-01`, `TEST-RF24-02` e
+    `TEST-RF24-03` e, com isso, o resto do `TEST-RF20-01` da `REL-FIX-020`. Origem: gate da `REL-FIX-024`. Baixa
+    prioridade | `@dev` `@qa` | B-61 | 0,1 d | Casos novos em coverage-floor.test.ts: 6/10000000000 e 0/100 contra
+    7e-8 reprovam; 15/10000000000 contra 1.5e-7 passa e 14/10000000000 reprova; 10/10 com 10 linhas não carregadas
+    contra 50 passa; arquivo com funções 299989/300000 contra 100 e branches 50 diz "99.996% abaixo do piso 100%";
+    cada caso mata a mutação citada; nenhum teste existente editado; lint, typecheck e test verdes |
+  b_69_concluida: >-
+    Depois do merge, usar o "Estado Concluída" do "Texto proposto para o plano" da story, com: gate do @qa PASS;
+    "8 testes novos em coverage-floor.test.ts (42 → 50)" no lugar de "7 testes novos (42 → 49)"; npm test <total do
+    CI>; e, no fim da descrição, "TEST-RF28-01 (low) segue na B-72".
+  b_72: >-
+    | B-72 | Teste da contagem das linhas não carregadas no piso de cobertura, o que sobra depois da `REL-FIX-028`
+    (gate do `@qa`; só testes, sem mudar código): TEST-RF28-01, a contagem das linhas de arquivo não carregado no
+    veredito de `linhasEscopoInteiro` só é testada com um arquivo não carregado e com folga de 5 pontos abaixo do piso
+    (9/20 contra 50); sobrevivem, com a suíte de 50 testes verde, as mutações "uma linha a menos por arquivo não
+    carregado só no veredito" e "só o primeiro arquivo não carregado conta", e as duas aprovam em silêncio medidas
+    abaixo do piso com contagens pequenas (a.ts 10/10 com b.ts de 10 linhas não carregado contra 51; a.ts 10/10 com
+    b.ts e c.ts não carregados contra 34). Código atual certo. Origem: gate da `REL-FIX-028`. Baixa prioridade |
+    `@dev` `@qa` | B-69 | 0,05 d | Casos novos no fim de coverage-floor.test.ts: a.ts 10/10 com b.ts de 10 linhas não
+    carregado contra 51 reprova com "src/lib/**: linhasEscopoInteiro 50.00% abaixo do piso 51%"; a.ts 10/10 com b.ts
+    e c.ts não carregados contra 34 reprova com "src/lib/**: linhasEscopoInteiro 33.33% abaixo do piso 34%"; cada caso
+    mata a mutação citada; nenhum teste existente editado; lint, typecheck e test verdes |
+  closure_rel_fix_028:
+    arquivo: 'docs/qa/gates/REL-FIX-024-veredito-do-piso-de-cobertura-reprova-medida-exatamente-no-piso-por-erro-de-ponto-flutuante.yml (bloco novo no fim, depois de post_merge)'
+    texto: |
+      closure_rel_fix_028:
+        data: '<data do merge>'
+        aplicado_por: 'orquestrador (@devops), depois do merge do PR #<pr> (<sha>), com o texto de closure_proposals do gate da REL-FIX-028 (escrito pelo @qa)'
+        gate: 'docs/qa/gates/REL-FIX-028-testes-do-piso-de-cobertura-que-faltam-depois-da-rel-fix-024.yml (PASS)'
+        fechados:
+          - id: TEST-RF24-01
+            status: closed
+            how: >-
+              REL-FIX-028 AC1, AC2, AC5 e AC7 (B-69): 6/10000000000 e 0/100 contra 7e-8 reprovam; 15/10000000000 contra
+              1.5e-7 passa e 14/10000000000 reprova; piso 5e-324 reprova 0/1 e passa 1/1; piso de 13 algarismos e 99.9
+              no piso com 40959/41000. Q07 (toFixed(6)), Q23 (escala sem as casas, por recusa) e Q05 (fração em
+              Number, por RangeError) mortas, e também toFixed(8), toFixed(10), toFixed(12), toPrecision(6) e (7),
+              arredondamento a 9 casas e veredito exato ou double; 42/42 antes, vermelho depois (refeito pelo @qa).
+          - id: TEST-RF24-02
+            status: closed
+            how: >-
+              REL-FIX-028 AC3: a.ts 10/10 com b.ts de 10 linhas não carregado contra 50 passa (ok true, nenhuma
+              violação) e 9/10 reprova com "45.00% abaixo do piso 50%". Q25 (não carregadas em dobro só no veredito)
+              morre por recusa; metade das não carregadas também morre.
+          - id: TEST-RF24-03
+            status: closed
+            how: >-
+              REL-FIX-028 AC4, AC6 e reforço: funções 299989/300000 contra 100 com branches 50 diz "99.996% abaixo do
+              piso 100%" no arquivo e no escopo, também com piso de linhas 93 no arquivo e com o piso de funções menor
+              que o de branches. Q14 da REL-FIX-020, o espelho no escopo e o piso de linhas na mensagem do arquivo
+              mortos. Com isso o resto do TEST-RF20-01 da REL-FIX-020 também fecha (anotar no gate da REL-FIX-020).
+        resta: >-
+          TEST-RF28-01 (low) na linha B-72: uma linha a menos por arquivo não carregado só no veredito, e só o primeiro
+          arquivo não carregado contando, seguem vivos. Residuais aceitos no gate da REL-FIX-028 (INFO-RF28-01 e 02):
+          A02, A06, A07, A13 e A20, só com piso de 16 ou mais algarismos ou contagens perto de 2^53. DOC-RF24-01 e
+          INFO-RF24-01 a 04 sem mudança.
+
+not_executed:
+  - 'CI do PR: sem push nem PR (COND-RF28-01).'
+  - 'npm test da base (ca66f92) na raiz: não rodado pelo @qa; 1492 é do @dev e do @po, coerente com 1500 - 8 e com o arquivo isolado 42 → 50, que o @qa rodou.'
+  - 'npm run check:predeploy, build e E2E: não rodados (story só de teste unitário; AC12 só recomenda o predeploy).'
+  - 'As 27 mutações do @dev inteiras: refeitas 7 (X02, X03, X10, X23, X24, X26, X33, inclusive as três equivalentes e as duas que motivaram o reforço); as outras 20 só lidas no Dev Agent Record.'
+  - 'As mutações A05, A22 a A24, A30 a A32, A34 a A37, A40 a A42, A44 a A46, A51 e A54 a A57 do ataque do @po (já mortas antes ou fora do AC8): só lidas na story.'
+  - 'Mutações contra a suíte inteira: só contra coverage-floor.test.ts (os outros testes não importam o módulo).'
+  - 'Busca exaustiva de pares separadores para A02, A06, A07 e A13: só sorteio (31 pisos, semente 28) e um caso construído; basta para provar que o par existe, não para medir a faixa.'
+  - 'Outras versões do Node além de 22.23.5 (String(5e-324), toFixed e toPrecision são do ECMAScript).'
+  - 'CodeRabbit: CLI só no WSL do dono, indisponível neste ambiente Linux. Diagnóstico SYNAPSE e checklist-runner: fora da missão de gate; não executados.'
+
+next_steps:
+  - '@devops: abrir o PR só da B-69 e conferir COND-RF28-01.'
+  - 'Orquestrador: linha B-69 com closure_proposals.b_69_implementada (e, depois do merge, b_69_concluida); linha nova B-72 com closure_proposals.b_72; colar closure_rel_fix_028.texto no fim do gate da REL-FIX-024 depois do merge e anotar o fechamento do resto do TEST-RF20-01 no gate da REL-FIX-020.'
+  - '@dev (sem bloquear): TEST-RF28-01 na B-72.'

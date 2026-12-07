@@ -1010,3 +1010,112 @@ test('REL-FIX-024 reforço: piso por arquivo recusa pela D4 e mede funções com
   })
   assert.deepEqual(functions.result.violations, ['src/lib/motor.ts: funcoes 90.00% abaixo do piso 100%'])
 })
+
+// REL-FIX-028 (B-69): casos que faltavam depois da REL-FIX-024 (TEST-RF24-01 a 03).
+// Cada caso chama o módulo direto, sem capturar exceção: a mutação que muda o
+// veredito e a que faz o módulo lançar (recusa D4, RangeError) derrubam o teste.
+test('REL-FIX-028 AC1 (TEST-RF24-01): piso em notação científica (7e-8) reprova abaixo do piso', () => {
+  const expected = ['src/lib/**: linhasEscopoInteiro 0.00% abaixo do piso 7e-8%']
+  for (const [LH, LF] of [
+    [6, 10000000000],
+    [0, 100],
+  ]) {
+    const { result } = evaluateScope({ LF, LH }, { linhasEscopoInteiro: 7e-8 })
+    assert.equal(result.ok, false, `${LH}/${LF}`)
+    assert.deepEqual(result.violations, expected)
+  }
+})
+
+test('REL-FIX-028 AC2 (TEST-RF24-01): piso com casas e expoente (1.5e-7) passa no piso e reprova um acerto abaixo', () => {
+  const atFloor = evaluateScope({ LF: 10000000000, LH: 15 }, { linhasEscopoInteiro: 1.5e-7 }).result
+  assert.equal(atFloor.ok, true, atFloor.violations.join('; '))
+  assert.deepEqual(atFloor.violations, [])
+  const below = evaluateScope({ LF: 10000000000, LH: 14 }, { linhasEscopoInteiro: 1.5e-7 }).result
+  assert.equal(below.ok, false)
+  assert.deepEqual(below.violations, ['src/lib/**: linhasEscopoInteiro 0.00% abaixo do piso 1.5e-7%'])
+})
+
+test('REL-FIX-028 AC3 (TEST-RF24-02): arquivo não carregado entra uma vez no denominador; exatamente no piso passa', () => {
+  const files = ['src/lib/a.ts', 'src/lib/b.ts']
+  const atFloor = evaluateLcovText(record('src/lib/a.ts', { LF: 10, LH: 10 }), files, { linhasEscopoInteiro: 50 }).result
+  assert.equal(atFloor.ok, true, atFloor.violations.join('; '))
+  assert.deepEqual(atFloor.violations, [])
+  const below = evaluateLcovText(record('src/lib/a.ts', { LF: 10, LH: 9 }), files, { linhasEscopoInteiro: 50 }).result
+  assert.equal(below.ok, false)
+  assert.deepEqual(below.violations, ['src/lib/**: linhasEscopoInteiro 45.00% abaixo do piso 50%'])
+})
+
+test('REL-FIX-028 AC4 (TEST-RF24-03): mensagem do arquivo formata a medida com o piso da própria métrica', () => {
+  const functionsOnly = evaluateCounts(
+    'src/lib/a.ts',
+    { LF: 10, LH: 10, BRF: 10, BRH: 10, FNF: 300000, FNH: 299989 },
+    {},
+    { 'src/lib/a.ts': { linhas: null, branches: 50, funcoes: 100 } },
+  ).result
+  assert.equal(functionsOnly.ok, false)
+  assert.deepEqual(functionsOnly.violations, ['src/lib/a.ts: funcoes 99.996% abaixo do piso 100%'])
+  const withLinesFloor = evaluateCounts(
+    'src/lib/a.ts',
+    { LF: 10, LH: 10, BRF: 100000, BRH: 49996, FNF: 300000, FNH: 299989 },
+    {},
+    { 'src/lib/a.ts': { linhas: 93, branches: 50, funcoes: 100 } },
+  ).result
+  assert.equal(withLinesFloor.ok, false)
+  assert.deepEqual(withLinesFloor.violations, [
+    'src/lib/a.ts: branches 49.996% abaixo do piso 50%',
+    'src/lib/a.ts: funcoes 99.996% abaixo do piso 100%',
+  ])
+})
+
+test('REL-FIX-028 AC5 (TEST-RF24-01, Q05): piso mínimo representável (5e-324) lido inteiro', () => {
+  const none = evaluateScope({ LF: 1, LH: 0 }, { linhasEscopoInteiro: 5e-324 }).result
+  assert.equal(none.ok, false)
+  assert.deepEqual(none.violations, ['src/lib/**: linhasEscopoInteiro 0.00% abaixo do piso 5e-324%'])
+  const all = evaluateScope({ LF: 1, LH: 1 }, { linhasEscopoInteiro: 5e-324 }).result
+  assert.equal(all.ok, true, all.violations.join('; '))
+  assert.deepEqual(all.violations, [])
+})
+
+test('REL-FIX-028 AC6 (TEST-RF24-03): mensagem do escopo formata a medida com o piso da própria métrica (branches e funções)', () => {
+  const { result } = evaluateCounts(
+    'src/lib/a.ts',
+    { LF: 10, LH: 10, BRF: 100000, BRH: 49996, FNF: 300000, FNH: 299989 },
+    { branches: 50, funcoes: 100 },
+  )
+  assert.equal(result.ok, false)
+  assert.deepEqual(result.violations, [
+    'src/lib/**: branches 49.996% abaixo do piso 50%',
+    'src/lib/**: funcoes 99.996% abaixo do piso 100%',
+  ])
+})
+
+test('REL-FIX-028 AC7 (TEST-RF24-01): piso de 13 algarismos lido inteiro; no piso decide só a conta exata', () => {
+  const floor = 92.99612345678
+  const atFloor = evaluateScope({ LF: 10000000000000, LH: 9299612345678 }, { linhasEscopoInteiro: floor }).result
+  assert.equal(atFloor.ok, true, atFloor.violations.join('; '))
+  assert.deepEqual(atFloor.violations, [])
+  const oneBelow = evaluateScope({ LF: 10000000000000, LH: 9299612345677 }, { linhasEscopoInteiro: floor }).result
+  assert.equal(oneBelow.ok, false)
+  assert.deepEqual(oneBelow.violations, ['src/lib/**: linhasEscopoInteiro 92.996% abaixo do piso 92.99612345678%'])
+  // Em double, 99.9 * 41000 dá 4095900.0000000005 > 40959 * 100; a conta exata empata.
+  const doubleWouldFail = evaluateScope({ LF: 41000, LH: 40959 }, { linhasEscopoInteiro: 99.9 }).result
+  assert.equal(doubleWouldFail.ok, true, doubleWouldFail.violations.join('; '))
+  assert.deepEqual(doubleWouldFail.violations, [])
+})
+
+// Reforço por mutação (@dev, REL-FIX-028): com o piso de funções abaixo do de branches,
+// cada medida do arquivo ainda se formata com o piso da própria métrica (não com o menor
+// dos pisos nem com 100).
+test('REL-FIX-028 reforço: arquivo com piso de funções menor que o de branches formata cada medida com o próprio piso', () => {
+  const { result } = evaluateCounts(
+    'src/lib/a.ts',
+    { LF: 10, LH: 10, BRF: 300000, BRH: 179989, FNF: 300000, FNH: 149989 },
+    {},
+    { 'src/lib/a.ts': { linhas: null, branches: 60, funcoes: 50 } },
+  )
+  assert.equal(result.ok, false)
+  assert.deepEqual(result.violations, [
+    'src/lib/a.ts: branches 59.996% abaixo do piso 60%',
+    'src/lib/a.ts: funcoes 49.996% abaixo do piso 50%',
+  ])
+})

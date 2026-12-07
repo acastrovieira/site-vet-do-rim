@@ -200,6 +200,28 @@ function formatBelowFloor(value, floor) {
   return `${String(value)}%`
 }
 
+/** Piso como fração exata [num, den] do decimal de String(floor), inclusive `7e-8` (REL-FIX-024, D2). */
+function floorAsFraction(floor) {
+  const [, integer, fraction = '', exponent = '0'] = /^(\d+)(?:\.(\d+))?(?:e([+-]?\d+))?$/.exec(String(floor))
+  const scale = Number(exponent) - fraction.length
+  const digits = BigInt(integer + fraction)
+  return scale >= 0 ? [digits * 10n ** BigInt(scale), 1n] : [digits, 10n ** BigInt(-scale)]
+}
+
+/**
+ * Veredito exato (REL-FIX-024): reprova se e só se hit * 100 < piso * found, em BigInt.
+ * Recusa (Error de texto fixo, sem número do lcov) contagem fora do inteiro seguro (D3)
+ * e o caso em que o exato reprova mas o double `value` não fica abaixo do piso (D4).
+ */
+function isBelowFloor(hit, found, floor, value, label) {
+  const refusal = `piso de cobertura: contagem do lcov grande demais para comparar com exatidão (${label})`
+  if (!Number.isSafeInteger(hit) || !Number.isSafeInteger(found)) throw new Error(refusal)
+  const [num, den] = floorAsFraction(floor)
+  const below = BigInt(hit) * 100n * den < num * BigInt(found)
+  if (below && !(value < floor)) throw new Error(refusal)
+  return below
+}
+
 function formatFloor(value) {
   return value === null || value === undefined ? 'só relatório' : `${value}%`
 }
@@ -253,7 +275,8 @@ export function evaluateCoverage({ config, lcovRecords, webRoot }) {
       const floor = rule[metric]
       if (floor === null) continue
       const value = measured[metric]
-      if (value === null || value < floor) {
+      const [hit, found] = { linhasEscopoInteiro: [sum.LH, sum.LF + notLoadedLines], branches: [sum.BRH, sum.BRF], funcoes: [sum.FNH, sum.FNF] }[metric]
+      if (value === null || isBelowFloor(hit, found, floor, value, `${scope}: ${metric}`)) {
         violations.push(`${scope}: ${metric} ${formatBelowFloor(value, floor)} abaixo do piso ${floor}%`)
       }
     }
@@ -286,7 +309,10 @@ export function evaluateCoverage({ config, lcovRecords, webRoot }) {
       const value = measured[metric]
       // Sem branches/funções no arquivo não há o que exigir (denominador zero).
       if (value === null) continue
-      if (value < floor) violations.push(`${file}: ${metric} ${formatBelowFloor(value, floor)} abaixo do piso ${floor}%`)
+      const [hit, found] = { linhas: [record.LH, record.LF], branches: [record.BRH, record.BRF], funcoes: [record.FNH, record.FNF] }[metric]
+      if (isBelowFloor(hit, found, floor, value, `${file}: ${metric}`)) {
+        violations.push(`${file}: ${metric} ${formatBelowFloor(value, floor)} abaixo do piso ${floor}%`)
+      }
     }
   }
 

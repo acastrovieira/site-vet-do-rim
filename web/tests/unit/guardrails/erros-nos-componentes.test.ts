@@ -3,6 +3,15 @@
 // Não importa nada de `src/`, `scripts/` nem `supabase/functions/` em tempo de execução
 // (só `node:*` e `typescript` para AST); conferido por guardrails-sem-import.test.ts.
 // Tema: o motivo de um erro nunca chega à tela nem ao log nos componentes, por AST (REL-FIX-027).
+//
+// Limites declarados (REL-FIX-027, decisão do @po, iteração 2):
+// L1. A prova é por fonte, não por tela: nada aqui renderiza componente nem abre navegador.
+// L2. O corpo das funções da lista (U5) e das classes controladas (U4) não é lido: LaudoUserError carrega o que LaudoUploader.tsx puser nela (hoje texto fixo, photoErrorMessage(...) ou o error do servidor; corpo de resposta do servidor é a B-73).
+// L3. Só exceções são vigiadas: objeto de erro devolvido como dado ({ error } do Supabase, useQuery), eventos error/unhandledrejection, window.onerror e onError de componente de terceiro ficam fora.
+// L4. Fora também: ofuscação intencional (globalThis['con' + 'sole'], eval), atribuição de onStorageError por caminho que não seja objeto literal nem membro, e AbortSignal.reason (controller.signal.reason num catch sem parâmetro).
+// L5. Falsos positivos aceitos (falham fechado): sombra de nome, throw e, auxiliar fora da lista (isAbortError(e)), .catch(noop), .then(ok, falha), Promise.allSettled só contando, typeof v.then === 'function' (INFO-RF27-01), e a dica "use uma função da lista" também nos motivos estruturais.
+// L6. Fronteiras de erro: só as do AC21 (classe com getDerivedStateFromError/componentDidCatch, error.tsx/global-error.tsx do Next, react-error-boundary proibida); outra biblioteca de fronteira cai no L3.
+// L7. Fora do alcance: src/app/api/**, src/lib/**, src/proxy.ts, src/types/**, src/content/**.
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { relative, resolve } from 'node:path'
@@ -50,6 +59,8 @@ const SCOPE_ANCHORS = [
 ]
 /** AC20 (c): extensões lidas pelo verificador. */
 const READ_EXTENSIONS = /\.tsx?$/
+/** AC20 (c): outras extensões de código no alcance reprovam sem leitura. */
+const UNWATCHED_CODE = /\.(?:js|jsx|mjs|cjs|mts|cts)$/
 
 // ---------------------------------------------------------------------------
 // Utilitários de AST
@@ -119,6 +130,27 @@ const GLOBAL_ERROR_CONSTRUCTORS = new Set([
   'Error', 'TypeError', 'RangeError', 'SyntaxError', 'EvalError', 'ReferenceError', 'URIError', 'AggregateError', 'DOMException',
 ])
 const COMPARISON = new Set([ts.SyntaxKind.EqualsEqualsEqualsToken, ts.SyntaxKind.ExclamationEqualsEqualsToken])
+/** AC21 (a): métodos de fronteira de erro de classe. */
+const BOUNDARY_METHODS = new Set(['getDerivedStateFromError', 'componentDidCatch'])
+/** AC21 (b): fronteira de erro do Next (`error.tsx` e `global-error.tsx` em qualquer segmento de `src/app`). */
+const NEXT_BOUNDARY = /^src\/app\/(?:.*\/)?(?:global-)?error\.tsx$/
+const NEXT_BOUNDARY_PROBLEM = 'fronteira de erro do Next sem { error } desestruturado na função exportada por padrão'
+/** AC21 (c): biblioteca de fronteira proibida (adotá-la exige story com regra própria). */
+const FORBIDDEN_BOUNDARY_MODULE = 'react-error-boundary'
+/** AC22 (b): membros de Promise que não podem ser desestruturados. */
+const PROMISE_MEMBERS = new Set(['catch', 'then', 'allSettled'])
+
+/** Nome estático de propriedade ou de elemento (`a`, `'a'`, `['a']`); `null` se não for estático. */
+function staticName(name: ts.Node | undefined) {
+  if (!name) return null
+  if (ts.isIdentifier(name) || ts.isStringLiteralLike(name) || ts.isNumericLiteral(name)) return name.text
+  if (ts.isComputedPropertyName(name) && ts.isStringLiteralLike(name.expression)) return name.expression.text
+  return null
+}
+
+function hasModifier(node: ts.Node, kind: ts.SyntaxKind) {
+  return (ts.canHaveModifiers(node) ? ts.getModifiers(node) ?? [] : []).some((modifier) => modifier.kind === kind)
+}
 
 type Binding =
   | { kind: 'import'; spec: string; imported: string }
@@ -167,6 +199,8 @@ interface ErrorScope {
   name: string
   declaration: ts.Identifier
   body: ts.Node
+  /** AC21 (b): escopo da fronteira do Next, onde valem também B1 a B3. */
+  boundary?: boolean
 }
 
 function errorUseProblems(file: string, source: string): string[] {
@@ -265,6 +299,46 @@ function errorUseProblems(file: string, source: string): string[] {
         bad(node, `atributo onStorageError com valor fora do permitido (${expected ?? 'nenhum fora de lab-free'})`)
       }
     }
+    // AC21 (a): getDerivedStateFromError / componentDidCatch (método ou propriedade com função literal).
+    if ((ts.isMethodDeclaration(node) || ts.isPropertyDeclaration(node)) && BOUNDARY_METHODS.has(staticName(node.name) ?? '')) {
+      const method = staticName(node.name)
+      const fn = ts.isMethodDeclaration(node) ? node : node.initializer && isFunctionLiteral(node.initializer) ? node.initializer : null
+      const [parameter] = fn?.parameters ?? []
+      if (!fn) bad(node, `${method} sem função literal`)
+      else if (parameter && (!ts.isIdentifier(parameter.name) || parameter.dotDotDotToken)) bad(node, `${method} com parâmetro desestruturado ou com ...`)
+      else if (parameter && ts.isIdentifier(parameter.name) && fn.body) scopes.push({ name: parameter.name.text, declaration: parameter.name, body: fn.body })
+    }
+    // AC21 (c): react-error-boundary.
+    if (ts.isImportDeclaration(node) && ts.isStringLiteral(node.moduleSpecifier) && node.moduleSpecifier.text === FORBIDDEN_BOUNDARY_MODULE) {
+      bad(node, `import de ${FORBIDDEN_BOUNDARY_MODULE}`)
+    }
+    // AC22 (b): desestruturação de catch, then ou allSettled.
+    if (ts.isBindingElement(node) && PROMISE_MEMBERS.has(staticName(node.propertyName ?? node.name) ?? '')) {
+      bad(node, `desestruturação de ${staticName(node.propertyName ?? node.name)}`)
+    }
+    // AC22 (c): onStorageError como chave de objeto literal (com valor, abreviada ou método).
+    if ((ts.isPropertyAssignment(node) || ts.isShorthandPropertyAssignment(node) || ts.isMethodDeclaration(node)
+      || ts.isGetAccessorDeclaration(node) || ts.isSetAccessorDeclaration(node))
+      && ts.isObjectLiteralExpression(node.parent) && staticName(node.name) === PROP_CONSUMER) {
+      bad(node, `${PROP_CONSUMER} como chave de objeto literal`)
+    }
+    // AC22 (d): onStorageError como membro.
+    if ((ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)) && accessedName(node) === PROP_CONSUMER) {
+      bad(node, `${PROP_CONSUMER} como membro`)
+    }
+  }
+  // AC21 (b): error.tsx / global-error.tsx do Next; sem a forma esperada, falha fechado.
+  if (NEXT_BOUNDARY.test(file)) {
+    const fn = sf.statements.find((statement): statement is ts.FunctionDeclaration => ts.isFunctionDeclaration(statement)
+      && hasModifier(statement, ts.SyntaxKind.ExportKeyword) && hasModifier(statement, ts.SyntaxKind.DefaultKeyword))
+    const [parameter] = fn?.parameters ?? []
+    const pattern = parameter && ts.isObjectBindingPattern(parameter.name) ? parameter.name : undefined
+    const element = pattern?.elements.find((candidate) => staticName(candidate.propertyName ?? candidate.name) === 'error')
+    if (!fn?.body || !pattern || !element || !ts.isIdentifier(element.name) || pattern.elements.some((candidate) => candidate.dotDotDotToken)) {
+      problems.push(`${file}: ${NEXT_BOUNDARY_PROBLEM}`)
+    } else {
+      scopes.push({ name: element.name.text, declaration: element.name, body: fn.body, boundary: true })
+    }
   }
   if (file === FREE_LAB_APP) {
     for (const name of [LOCAL_CONSUMER, 'handleStorageFailure']) {
@@ -294,8 +368,27 @@ function errorUseProblems(file: string, source: string): string[] {
     && ts.isIdentifier(node.expression.expression)
     && node.expression.expression.text === 'console'
 
-  const allowed = (id: ts.Identifier, name: string) => {
+  // AC22 (a): o identificador arguments, fora de posição de nome de propriedade.
+  for (const node of descendants(sf)) {
+    if (ts.isIdentifier(node) && node.text === 'arguments' && !isNamePosition(node)) bad(node, 'arguments')
+  }
+
+  const allowed = (id: ts.Identifier, name: string, boundary = false) => {
     const parent = id.parent
+    if (boundary) {
+      const direct = ts.isPropertyAccessExpression(parent) && parent.expression === id && !parent.questionDotToken
+      // B1: error.digest (acesso direto)
+      if (direct && parent.name.text === 'digest') return true
+      // B2: error.name como valor de propriedade de objeto literal passado direto a console.*
+      if (direct && parent.name.text === 'name') {
+        const property = parent.parent
+        if (ts.isPropertyAssignment(property) && property.initializer === parent && ts.isObjectLiteralExpression(property.parent)
+          && isConsoleCall(property.parent.parent) && property.parent.parent.arguments.some((argument) => argument === property.parent)) return true
+      }
+      // B3: error como elemento do array literal que é o 2º argumento de useEffect(
+      if (ts.isArrayLiteralExpression(parent) && ts.isCallExpression(parent.parent) && ts.isIdentifier(parent.parent.expression)
+        && parent.parent.expression.text === 'useEffect' && parent.parent.arguments[1] === parent) return true
+    }
     // U1: x instanceof C
     if (ts.isBinaryExpression(parent) && parent.left === id && parent.operatorToken.kind === ts.SyntaxKind.InstanceOfKeyword) return true
     // U5: argumento direto de função da lista
@@ -328,7 +421,7 @@ function errorUseProblems(file: string, source: string): string[] {
   for (const scope of scopes) {
     const visit = (node: ts.Node) => {
       if (ts.isIdentifier(node) && node.text === scope.name && !declarations.has(node) && !isNamePosition(node)) {
-        if (!allowed(node, scope.name)) {
+        if (!allowed(node, scope.name, scope.boundary)) {
           bad(node, `uso não permitido de ${scope.name}: ${node.parent.getText().replace(/\s+/g, ' ').slice(0, 90)}`)
         }
       }
@@ -354,7 +447,11 @@ function scopeFiles() {
 
 /** AC20 (c): problemas de todos os arquivos; `.ts`/`.tsx` passam pelo verificador. */
 function scanTree(files: string[], readSource: (file: string) => string): string[] {
-  return files.flatMap((file) => (READ_EXTENSIONS.test(file) ? errorUseProblems(file, readSource(file)) : []))
+  return files.flatMap((file) => {
+    const unwatched = UNWATCHED_CODE.exec(file)
+    if (unwatched) return [`${file}: extensão de código não vigiada (${unwatched[0]}); conserto: renomeie para .ts ou .tsx`]
+    return READ_EXTENSIONS.test(file) ? errorUseProblems(file, readSource(file)) : []
+  })
 }
 
 /** Altera uma cópia da fonte e falha se o trecho não existir (o teste nunca roda sobre fonte igual). */

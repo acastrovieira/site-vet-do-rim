@@ -97,9 +97,9 @@ test('REL-FIX-027 AC4: error vazio, só espaços, ausente ou não string usa a r
     ['vazio', ''],
     ['três espaços', '   '],
     ['quebra e tab', '\n\t'],
-    ['NBSP', ' '],
-    ['EM SPACE', ' '],
-    ['BOM', '﻿'],
+    ['NBSP', '\u00A0'],
+    ['EM SPACE', '\u2003'],
+    ['BOM', '\uFEFF'],
     ['null', null],
     ['123', 123],
     ['0', 0],
@@ -139,7 +139,7 @@ test('REL-FIX-027 AC4: error vazio, só espaços, ausente ou não string usa a r
 test('REL-FIX-027 AC4: caracteres invisíveis voltam como vieram', () => {
   // INFO-RF23-01: decisão da D3 da REL-FIX-027 (mesma regra da D4 da REL-FIX-023:
   // typeof string e trim() !== ''; invisíveis não são tratados como vazio).
-  const invisibles = ['​', '‌', '‍', '⁠', '­', 'ㅤ', '⠀']
+  const invisibles = ['\u200B', '\u200C', '\u200D', '\u2060', '\u00AD', '\u3164', '\u2800']
   for (const action of ACTIONS) {
     for (const error of invisibles) {
       const label = `${action} / U+${error.codePointAt(0)?.toString(16).toUpperCase()}`

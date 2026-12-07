@@ -953,6 +953,15 @@ const USES_SOURCES: Array<[string, 'B' | 'FP' | 'C', 'passa' | 'morre', string[]
   ['A3', 'B', 'passa', [`      - "uses": "actions/upload\\u002dartifact@${UP}"`]],
   ['A5', 'B', 'passa', ['      - { name: Extra, uses: "actions/upload-\\', `          artifact@${UP}", if: "\${{ !cancelled() }}", with: ${W} }`]],
   ['A6', 'B', 'passa', ['  extra:', '    runs-on: ubuntu-latest', '    env:', `      UP: &up actions/upload-artifact@${UP}`, '    steps:', `      - { name: Extra, uses: *up, with: ${W} }`]],
+  // Reforço do @dev (mutantes vivos na primeira rodada): SHA em maiúsculas (D6 do @sm) e com letra que
+  // não é hex, SHA de enfeite depois de `@` no comentário, alias cujo nome imita a ação (o pacote yaml,
+  // YAML 1.2, lê `uses = actions/download-artifact@v4`), versão sem `#` e valor sem dono.
+  ['D6', 'B', 'morre', [`      - uses: actions/download-artifact@${SHA.toUpperCase()}`]],
+  ['D7', 'B', 'morre', [`      - uses: actions/download-artifact@${SHA.slice(0, 39)}g`]],
+  ['F13b', 'B', 'morre', [`      - uses: ${X} # pin @${SHA}`]],
+  ['A6b', 'B', 'morre', ['  extra:', '    runs-on: ubuntu-latest', '    env:', `      UP: &up/x@${SHA} ${X}`, '    steps:', `      - uses: *up/x@${SHA}`]],
+  ['E7', 'B', 'passa', [`      - uses: ${OK} v4.3.0`]],
+  ['D8', 'B', 'morre', [`      - uses: download-artifact@${SHA}`]],
   ['F20', 'FP', 'morre', ['      - name: X', '        run: |', '          echo ok', '          uses: foo']],
   ['F22', 'FP', 'passa', ['      - name: X', '        run: echo "this uses node"']],
   ['C1', 'C', 'passa', [`      - uses: ${OK} # v4.3.0`]],
@@ -961,6 +970,8 @@ const USES_SOURCES: Array<[string, 'B' | 'FP' | 'C', 'passa' | 'morre', string[]
   ['D4', 'C', 'passa', ['      - name: X', `        uses: octo/repo/sub/dir@${SHA}`]],
   ['F23', 'C', 'passa', [`      # - uses: ${X}`]],
   ['E9', 'C', 'passa', [`      - uses: ${OK} # v4.3.0, uses ok`]],
+  // Reforço do @dev: a palavra é inteira (`\buses\b`); `Reuses` não conta.
+  ['W1', 'C', 'passa', ['      - name: Reuses the build cache', '        run: echo ok']],
 ]
 
 test('REL-FIX-025 (AC5): o ci.yml real, sem acréscimo, não tem problema de uses', () => {

@@ -992,3 +992,21 @@ test('REL-FIX-024 AC11 (TEST-RF20-02): piso com três ou mais casas', () => {
     'src/lib/**: linhasEscopoInteiro 92.9955% abaixo do piso 92.996%',
   ])
 })
+
+// Reforço por mutação (@dev): a recusa da D4 também vale no piso por arquivo, e
+// funções do arquivo usam FNH/FNF (no AC10(c) FNF e BRF são iguais).
+test('REL-FIX-024 reforço: piso por arquivo recusa pela D4 e mede funções com as contagens de funções', () => {
+  assert.throws(
+    () =>
+      evaluateCounts('src/lib/motor.ts', { LF: 9007199254740991, LH: 8376695306909121 }, { linhasEscopoInteiro: null }, {
+        'src/lib/motor.ts': { ...noFileFloor, linhas: 93 },
+      }),
+    (error: unknown) =>
+      error instanceof Error &&
+      error.message === 'piso de cobertura: contagem do lcov grande demais para comparar com exatidão (src/lib/motor.ts: linhas)',
+  )
+  const functions = evaluateCounts('src/lib/motor.ts', { LF: 10, LH: 10, BRF: 9, BRH: 9, FNF: 10, FNH: 9 }, {}, {
+    'src/lib/motor.ts': { ...noFileFloor, funcoes: 100 },
+  })
+  assert.deepEqual(functions.result.violations, ['src/lib/motor.ts: funcoes 90.00% abaixo do piso 100%'])
+})

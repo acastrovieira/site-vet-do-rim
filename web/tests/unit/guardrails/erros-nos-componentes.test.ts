@@ -28,6 +28,29 @@ const LAB_FREE_DIR = 'src/components/ferramentas/lab-free/'
 
 const FIX_HINT = 'conserto: use uma função da lista, que tem teste de unidade com texto fixo, ou inclua a função na lista com esse teste'
 
+/** AC20: alcance da varredura (pastas sob `web/`), pasta excluída e mínimos de `.ts`/`.tsx` por pasta. */
+const SCOPE_DIRS = ['src/components', 'src/hooks', 'src/app'] as const
+const SCOPE_EXCLUDED = 'src/app/api/'
+const MIN_SCOPE_FILES: Readonly<Record<(typeof SCOPE_DIRS)[number], number>> = {
+  'src/components': MIN_COMPONENT_FILES,
+  'src/hooks': 3,
+  'src/app': 40,
+}
+const NEXT_ERROR = 'src/app/error.tsx'
+const NEXT_GLOBAL_ERROR = 'src/app/global-error.tsx'
+const SCOPE_ANCHORS = [
+  AI_REVIEW,
+  LOCAL_REVIEW,
+  LAUDO_UPLOADER,
+  FREE_LAB_APP,
+  'src/components/marketing/home/home-data.ts',
+  'src/hooks/useFormErrorFeedback.ts',
+  NEXT_ERROR,
+  NEXT_GLOBAL_ERROR,
+]
+/** AC20 (c): extensões lidas pelo verificador. */
+const READ_EXTENSIONS = /\.tsx?$/
+
 // ---------------------------------------------------------------------------
 // Utilitários de AST
 // ---------------------------------------------------------------------------
@@ -316,16 +339,22 @@ function errorUseProblems(file: string, source: string): string[] {
   return problems
 }
 
-function componentFiles() {
+/** AC20 (a): todo arquivo do alcance, relativo a `web/`, ordenado (qualquer extensão; `scanTree` decide). */
+function scopeFiles() {
   const walk = (dir: string): string[] =>
     readdirSync(dir).flatMap((name) => {
       const path = resolve(dir, name)
       return statSync(path).isDirectory() ? walk(path) : [path]
     })
-  return walk(resolve(webRoot, COMPONENTS_DIR))
-    .filter((path) => /\.tsx?$/.test(path))
+  return SCOPE_DIRS.flatMap((dir) => walk(resolve(webRoot, dir)))
     .map((path) => relative(webRoot, path).split('\\').join('/'))
+    .filter((path) => !path.startsWith(SCOPE_EXCLUDED))
     .sort()
+}
+
+/** AC20 (c): problemas de todos os arquivos; `.ts`/`.tsx` passam pelo verificador. */
+function scanTree(files: string[], readSource: (file: string) => string): string[] {
+  return files.flatMap((file) => (READ_EXTENSIONS.test(file) ? errorUseProblems(file, readSource(file)) : []))
 }
 
 /** Altera uma cópia da fonte e falha se o trecho não existir (o teste nunca roda sobre fonte igual). */
@@ -341,11 +370,49 @@ function mutate(source: string, from: string, to: string) {
 // ---------------------------------------------------------------------------
 
 test('REL-FIX-027 AC8/AC10: nenhum componente mostra ou loga o motivo do erro (lista fechada de usos)', () => {
-  const files = componentFiles()
-  assert.ok(files.length >= MIN_COMPONENT_FILES, `varredura achou só ${files.length} arquivos em ${COMPONENTS_DIR} (mínimo ${MIN_COMPONENT_FILES})`)
+  const files = scopeFiles()
+  const components = files.filter((file) => file.startsWith(`${COMPONENTS_DIR}/`) && READ_EXTENSIONS.test(file))
+  assert.ok(components.length >= MIN_COMPONENT_FILES, `varredura achou só ${components.length} arquivos em ${COMPONENTS_DIR} (mínimo ${MIN_COMPONENT_FILES})`)
   assert.ok(files.includes(AI_REVIEW) && files.includes(FREE_LAB_APP) && files.includes(LAUDO_UPLOADER), 'arquivos-âncora fora da varredura')
-  const problems = files.flatMap((file) => errorUseProblems(file, read(file)))
+  // AC20 (a), (b): mínimo por pasta, âncoras e nada de src/app/api/.
+  for (const dir of SCOPE_DIRS) {
+    const found = files.filter((file) => file.startsWith(`${dir}/`) && READ_EXTENSIONS.test(file)).length
+    assert.ok(found >= MIN_SCOPE_FILES[dir], `varredura achou só ${found} arquivos .ts/.tsx em ${dir} (mínimo ${MIN_SCOPE_FILES[dir]})`)
+  }
+  assert.deepEqual(SCOPE_ANCHORS.filter((anchor) => !files.includes(anchor)), [], 'arquivos-âncora do AC20 fora da varredura')
+  assert.deepEqual(files.filter((file) => file.startsWith(SCOPE_EXCLUDED)), [], `${SCOPE_EXCLUDED} dentro da varredura`)
+  assert.deepEqual(files, [...files].sort(), 'lista fora de ordem')
+  const problems = scanTree(files, read)
   assert.deepEqual(problems, [], `motivo do erro exposto:\n${problems.join('\n')}`)
+})
+
+// ---------------------------------------------------------------------------
+// AC20 (d): plantio (a varredura lê cada arquivo, inclusive o último, hooks e app)
+// ---------------------------------------------------------------------------
+
+const HOOK_SOURCE = "'use client'\nimport { useState } from 'react'\nexport function useX() {\n  const [m, setM] = useState('')\n  async function run(f: () => Promise<void>) {\n    try { await f() } catch (e) { setM(e instanceof Error ? e.message : 'x') }\n  }\n  return { m, run }\n}\n"
+const boundary = (body: string) => `'use client'\nimport { Component, type ReactNode } from 'react'\nexport class Fronteira extends Component<{ children: ReactNode }, { msg: string }> {\n  state = { msg: '' }\n${body}\n  render() { return this.state.msg ? <p>{this.state.msg}</p> : this.props.children }\n}\n`
+
+test('REL-FIX-027 AC20 (d): código plantado no último arquivo, em src/hooks e em src/app é acusado', () => {
+  const files = scopeFiles()
+  const last = files[files.length - 1]
+  const cases: Array<[string, string, string]> = [
+    ['(i) último arquivo da lista', last, HOOK_SOURCE],
+    ['(ii) hook em src/hooks', 'src/hooks/useFormErrorFeedback.ts', HOOK_SOURCE],
+    ['(iii) error.tsx do Next', NEXT_ERROR, mutate(read(NEXT_ERROR), 'Ref: {error.digest}', 'Ref: {error.message}')],
+  ]
+  for (const [label, target, planted] of cases) {
+    assert.ok(files.includes(target), `${label}: ${target} fora da varredura`)
+    const problems = scanTree(files, (file) => (file === target ? planted : read(file)))
+    assert.ok(problems.some((problem) => problem.startsWith(`${target}:`)), `${label}: plantio em ${target} não acusado`)
+  }
+})
+
+test('REL-FIX-027 AC20 (d) (iv): arquivo .jsx no alcance reprova sem ser lido', () => {
+  const fake = 'src/components/x/Falso.jsx'
+  const problems = scanTree([...scopeFiles(), fake], read)
+  assert.equal(problems.length, 1, problems.join('\n'))
+  assert.ok(problems[0].startsWith(`${fake}: extensão de código não vigiada`), problems[0])
 })
 
 test('REL-FIX-027 AC8 (U4): RegistroPesoError é classe exportada de peso-controller.ts que estende Error', () => {
@@ -375,6 +442,8 @@ function evasions(): Array<[string, string, string]> {
   const photo = (to: string) => mutate(ler, PHOTO_ANCHOR, to)
   const withImport = (source: string, line: string) => mutate(source, PHOTO_IMPORT, `${line}\n${PHOTO_IMPORT}`)
   const inExtract = (code: string) => mutate(ler, EXTRACT_ANCHOR, `${EXTRACT_ANCHOR}\n      ${code}`)
+  const err = read(NEXT_ERROR)
+  const gerr = read(NEXT_GLOBAL_ERROR)
   return [
     ['String(x)', LOCAL_REVIEW, photo('setError(String(reason))')],
     ['template com ${x}', LOCAL_REVIEW, photo('setError(`${reason}`)')],
@@ -475,6 +544,34 @@ function evasions(): Array<[string, string, string]> {
     ['onStorageError declarado fora de lab-free', 'src/components/lab/Outro.tsx', list],
     ['error.code comparado com variável', 'src/components/ferramentas/lab-free/FreePatientList.tsx',
       mutate(list, 'onStorageError(error)', "const codigo = 'X'; if (error.code === codigo) onStorageError(error)")],
+    // Iteração 2 (AC23), letra a letra da decisão do @po.
+    ['hook em src/hooks com e.message (TEST-RF27-01)', 'src/hooks/useErroX.ts', HOOK_SOURCE],
+    ['getDerivedStateFromError com error.message', 'src/components/ui/Fronteira.tsx', boundary('  static getDerivedStateFromError(error: unknown) { return { msg: (error as Error).message } }')],
+    ['componentDidCatch com console.error(error)', 'src/components/ui/Fronteira.tsx', boundary('  componentDidCatch(error: unknown) { console.error(error) }')],
+    ['getDerivedStateFromError como propriedade', 'src/components/ui/Fronteira.tsx', boundary('  static getDerivedStateFromError = (error: unknown) => ({ msg: String(error) })')],
+    ['getDerivedStateFromError desestruturado', 'src/components/ui/Fronteira.tsx', boundary('  static getDerivedStateFromError({ message }: Error) { return { msg: message } }')],
+    ['FallbackComponent de react-error-boundary', 'src/components/ui/Queda.tsx', "import { ErrorBoundary } from 'react-error-boundary'\nexport function Q({ children }: { children: React.ReactNode }) { return <ErrorBoundary FallbackComponent={({ error }) => <p>{error.message}</p>}>{children}</ErrorBoundary> }\n"],
+    ['error.tsx mostra error.message', NEXT_ERROR, mutate(err, 'Ref: {error.digest}', 'Ref: {error.message}')],
+    ['error.tsx loga o objeto do erro', NEXT_ERROR, mutate(err, 'type: error.name,', 'type: error.name, error,')],
+    ['global-error.tsx com String(error)', NEXT_GLOBAL_ERROR, mutate(gerr, 'Ref: {error.digest}', 'Ref: {String(error)}')],
+    ['error.tsx sem desestruturar (props.error)', NEXT_ERROR, mutate(mutate(err, 'export default function GlobalError({\n  error,\n  reset,\n}: {', 'export default function GlobalError(props: {'), '}) {\n  useEffect', '}) {\n  const { error, reset } = props\n  useEffect')],
+    ['error.tsx com ...resto', NEXT_ERROR, mutate(err, '  error,\n  reset,\n}: {', '  error,\n  ...resto\n}: {')],
+    ['error.tsx com error.name fora de console', NEXT_ERROR, mutate(err, 'Ref: {error.digest}', 'Ref: {error.name}')],
+    ["error.tsx com [error].join('')", NEXT_ERROR, mutate(err, 'Ref: {error.digest}', "Ref: {[error].join('')}")],
+    ['error.tsx com useEffect e [String(error)]', NEXT_ERROR, mutate(err, '}, [error])', '}, [String(error)])')],
+    ['x.digest fora de fronteira do Next', LOCAL_REVIEW, photo('setError(String(reason.digest))')],
+    ['x.name em console sem instanceof fora de fronteira', LOCAL_REVIEW, photo("console.error('t', { type: reason.name }); setError(photoErrorMessage(reason))")],
+    ['useEffect com [x] fora de fronteira', LOCAL_REVIEW, photo('useEffect(() => undefined, [reason]); setError(photoErrorMessage(reason))')],
+    ["setError(x.name + ' ') (Q-G02)", LOCAL_REVIEW, photo("setError(reason.name + ' ')")],
+    ['storageErrorCopy declarada em outro arquivo (Q-G07)', LOCAL_REVIEW, photo('function storageErrorCopy(e: unknown) { return String(e) }\n        setError(storageErrorCopy(reason))')],
+    ['closure dentro do catch (Q-G16)', LOCAL_REVIEW, photo('setTimeout(() => setError(String(reason)))')],
+    ['arguments[0] em .catch(function () {})', LOCAL_REVIEW, inExtract('void Promise.resolve().catch(function () { setError(String(arguments[0])) })')],
+    ['const { catch: pegar } = p', LOCAL_REVIEW, inExtract('const p = Promise.resolve(); const { catch: pegar } = p; void pegar.call(p, (e: unknown) => setError(String(e)))')],
+    ['const { then } = p', LOCAL_REVIEW, inExtract('const p = Promise.resolve(); const { then } = p; void then')],
+    ['onStorageError por espalhamento de props', FREE_LAB_APP, mutate(app, 'onStorageError={handleStorageFailure}', '{...{ onStorageError: (e: unknown) => setStorageError(String(e)) }}')],
+    ['onStorageError por createElement', FREE_LAB_APP, mutate(app, 'onStorageError={handleStorageFailure}', "{...{}}\n          key={String(createElement('i', { onStorageError: (e: unknown) => setStorageError(String(e)) }))}")],
+    ['onStorageError abreviado em objeto', FREE_LAB_APP, mutate(app, 'onStorageError={handleStorageFailure}', '{...{ onStorageError }}')],
+    ['onStorageError como membro', 'src/components/ferramentas/lab-free/FreePatientList.tsx', mutate(list, 'onStorageError(error)', 'void ({} as { onStorageError?: unknown }).onStorageError')],
   ]
 }
 
@@ -506,6 +603,11 @@ test('REL-FIX-027 AC11: o verificador não reprova o legítimo', () => {
       withImport(photo("setError(aiReviewFailureMessage('confirm', reason))"), "import { aiReviewFailureMessage } from '@/lib/lab/ai-review-failure'")],
     ["x instanceof RegistroPesoError ? x.message : '…' com o import de @/lib/peso-controller", LOCAL_REVIEW,
       withImport(photo("setError(reason instanceof RegistroPesoError ? reason.message : 'x')"), "import { RegistroPesoError } from '@/lib/peso-controller'")],
+    // Iteração 2 (AC23), letra a letra da decisão do @po.
+    ['fonte real de error.tsx', 'src/app/error.tsx', read('src/app/error.tsx')],
+    ['fonte real de global-error.tsx', 'src/app/global-error.tsx', read('src/app/global-error.tsx')],
+    ['getDerivedStateFromError sem usar o erro', 'src/components/ui/Fronteira.tsx', boundary('  static getDerivedStateFromError() { return { msg: "Algo deu errado." } }')],
+    ['componentDidCatch logando só o tipo', 'src/components/ui/Fronteira.tsx', boundary("  componentDidCatch(error: unknown) { console.error('t', { type: error instanceof Error ? error.name : 'UnknownError' }) }")],
   ]
   for (const [label, file, source] of legit) {
     assert.deepEqual(errorUseProblems(file, source), [], label)
@@ -917,4 +1019,40 @@ test('REL-FIX-027 AC13 (D6): LoginForm loga só o tipo do erro do Google, fora d
   const handler = descendants(sf).find((node): node is ts.CatchClause => ts.isCatchClause(node) && insideOf(logs[0], node))
   assert.ok(handler, 'catch do login com Google')
   assert.deepEqual(callsNamed(handler.block, 'setError').map(flat), ["setError('ErroaoiniciarlogincomGoogle.Verifiquesuaconexão.')"])
+})
+
+// ---------------------------------------------------------------------------
+// AC24 (b): nenhum caractere invisível literal nos arquivos desta story (TEST-RF27-04)
+// ---------------------------------------------------------------------------
+
+const INVISIBLE = /[\u00A0\u00AD\u034F\u061C\u115F\u1160\u17B4\u17B5\u180E\u2000-\u200F\u2028-\u202F\u205F-\u206F\u2800\u3000\u3164\uFEFF\uFFA0]/u
+const STORY_FILES = [
+  'tests/unit/ai-review-failure.test.ts',
+  'tests/unit/peso-controller-erros.test.ts',
+  'tests/unit/guardrails/erros-nos-componentes.test.ts',
+  '../docs/stories/REL-FIX-027.revisao-da-leitura-por-ia-texto-fixo-para-queda-de-conexao-e-guardrail-dos-componentes.md',
+  '../docs/qa/gates/REL-FIX-027-revisao-da-leitura-por-ia-texto-fixo-para-queda-de-conexao-e-guardrail-dos-componentes.yml',
+]
+
+function invisibleProblems(file: string, source: string): string[] {
+  return source.split('\n').flatMap((text, index) => {
+    const found = INVISIBLE.exec(text)
+    if (!found) return []
+    const point = found[0].codePointAt(0)?.toString(16).toUpperCase().padStart(4, '0')
+    return [`${file}:${index + 1}: caractere invisível literal U+${point}; conserto: escreva o escape (barra invertida, u e quatro dígitos)`]
+  })
+}
+
+test('REL-FIX-027 AC24 (b): nenhum caractere invisível literal nos testes, na story e no gate da REL-FIX-027', () => {
+  const problems = STORY_FILES.flatMap((file) => invisibleProblems(file, read(file)))
+  assert.deepEqual(problems, [], problems.join('\n'))
+})
+
+test('REL-FIX-027 AC24 (b): INVISIBLE casa com os dez pontos e não com texto comum', () => {
+  for (const point of [0x200b, 0x200c, 0x200d, 0x2060, 0x00ad, 0x3164, 0x2800, 0x00a0, 0x2003, 0xfeff]) {
+    assert.ok(INVISIBLE.test(String.fromCodePoint(point)), `U+${point.toString(16).toUpperCase().padStart(4, '0')} não casou`)
+  }
+  assert.ok(!INVISIBLE.test('Não foi possível saber se a revisão foi registrada.'))
+  const sample = `a\nb${String.fromCodePoint(0xfeff)}c`
+  assert.deepEqual(invisibleProblems('x.ts', sample).map((problem) => problem.split(';')[0]), ['x.ts:2: caractere invisível literal U+FEFF'])
 })

@@ -605,3 +605,21 @@ post_merge:
     conteúdo é o mesmo (gate local refeito depois do rebase: 1649/1649; o gate mediu 1523/1523 sobre a
     base anterior). O campo status das condições acima fica como o @qa escreveu; este bloco é o registro do
     cumprimento.
+
+closure_rel_fix_034:
+  data: '2026-12-07'
+  aplicado_por: 'orquestrador (@devops), depois do merge do PR #95 (7734062), com o texto de closure_proposals do gate da REL-FIX-034 (escrito pelo @qa)'
+  itens: 'B-75 (achado do @po na validação da REL-FIX-027: excluir registro no controle de peso falhava sem aviso quando o navegador recusava gravar)'
+  how: >-
+    ControlePesoTool.tsx, handleDeletar, passa a usar deletarPesoComAviso de web/src/lib/peso-controller.ts:
+    com o navegador recusando gravar, mostra o aviso de armazenamento com o texto de gravação, a confirmação fica
+    aberta e o histórico gravado não muda. O catch fica no módulo, e o AC13 deste gate (uma só chamada
+    condicional de setErroStorage no componente, cinco new RegistroPesoError no módulo) passou sem edição, 16/16.
+    Testes por AST prendem também o botão Confirmar e o bloco role="alert". Gate
+    docs/qa/gates/REL-FIX-034-controle-de-peso-excluir-registro-avisa-quando-o-navegador-recusa-gravar.yml
+    (CONCERNS nas iterações 1 e 2, não bloqueante).
+  status: 'B-75 fechado.'
+  residual: >-
+    Na B-85: handleLimpar sem aviso nem teste (TEST-RF34-02), visibilidade do aviso numa lista longa, falha
+    repetida sem reanúncio e as pendências de teste TEST-RF34-03 (medium) e TEST-RF34-04 (low), a fechar por um
+    spec de navegador. COND-RF27-02 e COND-RF34-03 seguem com o dono (prova em navegador).

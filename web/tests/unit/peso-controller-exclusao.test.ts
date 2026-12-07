@@ -130,6 +130,12 @@ test('REL-FIX-034 AC4: depois de uma falha, uma exclusão bem-sucedida volta obt
   }, opcoes)
 })
 
+test('REL-FIX-034 AC4: sem window (render no servidor), excluir devolve removido falso e aviso nulo, como deletarPeso', () => {
+  assert.equal(typeof (globalThis as { window?: unknown }).window, 'undefined')
+  assert.equal(peso.deletarPeso('r-1'), false)
+  assert.deepEqual(peso.deletarPesoComAviso('r-1'), { removido: false, aviso: null })
+})
+
 test('REL-FIX-034 AC4: getItem que lança; devolve removido falso e aviso nulo, sem lançar, com o texto de leitura', () => {
   comLocalStorage({ [STORAGE_KEY]: HISTORICO_INICIAL }, (backing, gravacoes) => {
     let resultado: unknown

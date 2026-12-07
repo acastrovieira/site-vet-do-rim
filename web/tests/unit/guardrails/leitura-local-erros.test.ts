@@ -470,7 +470,8 @@ test('REL-FIX-023 AC10: o módulo de erros do PDF não é de cliente e não impo
   const sf = parse('pdf-extraction-error.ts', source)
   assert.doesNotMatch(source, /^\s*['"]use client['"]/)
   assert.deepEqual(sf.statements.filter(ts.isImportDeclaration).map(flat), [])
-  assert.doesNotMatch(source, /pdfjs-dist|tesseract/)
+  // Nem import dinâmico (pdfjs-dist, tesseract.js): o módulo carrega em node:test.
+  assert.deepEqual(descendants(sf).filter((node) => ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword).map(flat), [])
 })
 
 // ---------------------------------------------------------------------------
@@ -533,7 +534,7 @@ test('REL-FIX-023 AC6: reescritas do ramo do PDF em extract() caem (M11, M12, M2
     ['M12 segundo setError com quebra', mutate(source, PDF_BRANCH, `${PDF_BRANCH}        setError(\n          String(reason))\n`), '(b)'],
     ['M25 cancelamento em error', mutate(source, "setPhase(cancelled ? 'idle' : 'error')", "setPhase(cancelled ? 'error' : 'idle')"), '(g)'],
     ['M25 fase fixa', mutate(source, "setPhase(cancelled ? 'idle' : 'error')", "setPhase('error')"), '(g)'],
-    ['segunda regra de cancelamento', mutate(source, '      } else {\n        const { cancelled', "      } else if (reason instanceof DOMException && reason.name === 'AbortError') {\n        setPhase('idle')\n        setError('Extração cancelada. O PDF não foi alterado.')\n      } else {\n        const { cancelled"), '(g)'],
+    ['segunda regra de cancelamento', mutate(source, '      } else {\n        // REL-FIX-023', "      } else if (reason instanceof DOMException && reason.name === 'AbortError') {\n        setPhase('idle')\n        setError('Extração cancelada. O PDF não foi alterado.')\n      } else {\n        // REL-FIX-023"), '(g)'],
     ['message da classe lido direto', mutate(source, 'setError(message)', 'setError(pdfExtractionFailure(reason).message)'), '(c)'],
     ['função importada de outro módulo', mutate(source, "from '@/lib/lab/local-extraction/pdf-extraction-error'", "from '@/lib/lab/local-extraction/photo-intake'"), '(a)'],
     ['função local com o mesmo nome', `${source}\nfunction pdfExtractionFailure(reason: unknown) { return { cancelled: false, message: String(reason) } }\n`, '(a)'],

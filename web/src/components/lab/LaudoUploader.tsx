@@ -38,7 +38,7 @@ interface PhotoEvidence {
 }
 
 const SUPPORT_HREF = `https://wa.me/5527997987058?text=${encodeURIComponent(
-  'Ola! Tive uma falha ao processar um laudo no Lab Evolution e preciso de suporte. Nao enviarei dados do paciente por aqui.',
+  'Olá! Tive uma falha ao processar um laudo no Lab Evolution e preciso de suporte. Não enviarei dados do paciente por aqui.',
 )}`
 
 const GENERIC_UPLOAD_ERROR = 'Não foi possível enviar o PDF. Verifique sua conexão e tente novamente.'

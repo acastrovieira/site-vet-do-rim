@@ -310,3 +310,19 @@ post_merge:
     (merge da B-23) antes do PR, então os hashes citados neste gate são os de antes do rebase; o conteúdo é o mesmo.
     O campo status das condições acima fica como o @qa escreveu; este bloco é o registro do cumprimento.
 
+closure_rel_fix_021:
+  data: '2026-12-07'
+  aplicado_por: 'orquestrador (@devops), depois do merge do PR #84 (adf4b02), com o texto de closure_proposals do gate da REL-FIX-021 (escrito pelo @qa)'
+  item: 'D6 da REL-FIX-019 e INFO-RF19-01 (linha B-59: mensagens sem acento fora da results-local)'
+  how: >-
+    Parte 1 da B-59 fechada pela REL-FIX-021: os 76 pontos de mensagem sem acento dos 8 módulos compartilhados de
+    web/src/lib (authorizationFailureJson, api-validation.ts, lab-submission.ts, reviewed-result.ts, manual-entry.ts,
+    ai-review.ts, laudo-reservation.ts, tenant-write-rpc.ts) foram acentuados sem mudar status, code, ordem, log,
+    palavras nem pontuação, com teste por mensagem e guardrail de lista fechada. Gate
+    docs/qa/gates/REL-FIX-021-mensagens-de-erro-compartilhadas-em-src-lib-com-acento.yml (PASS).
+  residual: >-
+    INFO-RF19-01 continua aberto: o literal sintético de web/tests/unit/frontend-safety.test.ts:1164 e o tutor sem
+    "nesta tentativa" em exames-manuais/route.ts:96 ficam na B-63 (parte 2, rotas de web/src/app). Também restam o
+    texto do WhatsApp de LaudoUploader.tsx (B-64), a concordância de gênero dos auxiliares de validação (pendência
+    P-1 da REL-FIX-021, decisão do dono) e TEST-RF21-01 (low) e INFO-RF21-01, levados para a B-63. TEST-RF19-01 e
+    TEST-RF19-02 seguem na B-60 (D9 da REL-FIX-021).

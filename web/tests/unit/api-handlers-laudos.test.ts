@@ -621,7 +621,10 @@ test('POST /api/laudos/[id]/results-local: sessão, clínica, cookie de outra cl
 
 test('POST /api/laudos/[id]/results-local: entrada inválida → 400 sem leitura do laudo nem escrita', async () => {
   const notUuid = setupClinical(localInput())
-  assert.equal((await saveLocal(localBody, {}, 'nao-uuid')).status, 400)
+  const notUuidResponse = await saveLocal(localBody, {}, 'nao-uuid')
+  assert.equal(notUuidResponse.status, 400)
+  // REL-FIX-019 AC3 (B-40): corpo literal, com acento.
+  assert.deepEqual((await readJson(notUuidResponse)).body, { ok: false, error: 'Laudo inválido', code: 'VALIDATION' })
   assert.equal(notUuid.user.calls.length, 0)
 
   const cases: Array<[string, unknown]> = [
@@ -672,20 +675,22 @@ test('POST /api/laudos/[id]/results-local: caminho feliz confere objeto no stora
 })
 
 test('POST /api/laudos/[id]/results-local: laudo de outra clínica → 404; não autor → 403; estado → 409; path → 409; sem escrita', async () => {
-  const cases: Array<[string, ClinicalSetupInput, number, string]> = [
-    ['laudo da clínica B', localInput(localLaudo({ clinicId: IDS.clinicB })), 404, 'NOT_FOUND'],
-    ['laudo inexistente', { ...localInput(), tables: { ...localTables(), laudos_pdf: [] } }, 404, 'NOT_FOUND'],
-    ['vet não autor', localInput(localLaudo({ vetId: IDS.userB })), 403, 'FORBIDDEN'],
-    ['estado erro', localInput(localLaudo({ status: 'erro' })), 409, 'STATE_CONFLICT'],
-    ['path de outra clínica', localInput(localLaudo({ storagePath: canonicalPath(IDS.clinicB) })), 409, 'PATH_MISMATCH'],
+  // REL-FIX-019 AC1 e AC6 (B-40): corpo inteiro literal, escrito à mão, com acento.
+  const cases: Array<[string, ClinicalSetupInput, number, string, string]> = [
+    ['laudo da clínica B', localInput(localLaudo({ clinicId: IDS.clinicB })), 404, 'NOT_FOUND', 'Laudo não encontrado'],
+    ['laudo inexistente', { ...localInput(), tables: { ...localTables(), laudos_pdf: [] } }, 404, 'NOT_FOUND', 'Laudo não encontrado'],
+    ['vet não autor', localInput(localLaudo({ vetId: IDS.userB })), 403, 'FORBIDDEN', 'Acesso negado'],
+    ['estado erro', localInput(localLaudo({ status: 'erro' })), 409, 'STATE_CONFLICT', 'Este laudo não está mais pendente'],
+    ['path de outra clínica', localInput(localLaudo({ storagePath: canonicalPath(IDS.clinicB) })), 409, 'PATH_MISMATCH', 'Caminho do laudo inválido'],
   ]
-  for (const [label, input, status, code] of cases) {
+  for (const [label, input, status, code, error] of cases) {
     resetRouteTestState()
     const ctx = setupClinical(input)
     const response = await saveLocal()
     assert.equal(response.status, status, label)
     const text = await response.text()
     assert.equal(JSON.parse(text).code, code, label)
+    assert.deepEqual(JSON.parse(text), { ok: false, error, code }, label)
     assert.ok(!text.includes(IDS.clinicB), `${label}: vazou a outra clínica`)
     assertNothingWritten(ctx, label)
     if (code === 'PATH_MISMATCH') assert.ok(hasEvent('extraction_storage_mismatch', 'PATH_MISMATCH'))
@@ -698,11 +703,11 @@ test('POST /api/laudos/[id]/results-local: laudo de outra clínica → 404; não
 })
 
 // REL-FIX-018 (B-39): a conferência do PDF no storage tem dois desfechos de
-// falha distintos. Objeto ausente segue no 409 de sempre (corpo literal de
-// hoje, sem acento; a acentuação é da B-40); erro devolvido pelo `list` vira 503.
+// falha distintos. Objeto ausente segue no 409 de sempre (texto acentuado
+// pela REL-FIX-019, B-40; status e code iguais); erro devolvido pelo `list` vira 503.
 const LOCAL_PDF_NOT_FOUND = {
   ok: false,
-  error: 'O PDF ainda nao foi confirmado no armazenamento',
+  error: 'O PDF ainda não foi confirmado no armazenamento',
   code: 'PDF_NOT_FOUND',
 }
 const LOCAL_STORAGE_LOOKUP_FAILED = {
@@ -845,6 +850,11 @@ test('POST /api/laudos/[id]/results-local: falha de leitura do laudo → 503; er
   assert.equal(lookupFailure.status, 503)
   const lookupText = await lookupFailure.text()
   assert.equal(JSON.parse(lookupText).code, 'LOOKUP_FAILED')
+  // REL-FIX-019 AC3 (B-40): corpo literal com acento e a linha de log de hoje.
+  assert.deepEqual(JSON.parse(lookupText), { ok: false, error: 'Não foi possível verificar o laudo', code: 'LOOKUP_FAILED' })
+  assert.deepEqual(logs, [
+    `error ${JSON.stringify(['[POST /api/laudos/:id/results-local] laudo lookup failed', { code: 'XX000' }])}`,
+  ], 'exatamente uma linha de log, só com o código')
   assertNoInternalDetail(lookupText)
   assertNothingWritten(lookup)
 
@@ -878,7 +888,7 @@ test('POST /api/laudos/[id]/results-local [LAB-FIX-003 AC8b]: falha ao ler o tut
   const text = await response.text()
   assert.deepEqual(JSON.parse(text), {
     ok: false,
-    error: 'Não foi possível consultar o cadastro do tutor. Nada foi salvo: tente salvar de novo.',
+    error: 'Não foi possível consultar o cadastro do tutor. Nada foi salvo nesta tentativa: tente salvar de novo.',
     code: 'LOOKUP_FAILED',
   })
   assertNoInternalDetail(text)
@@ -933,7 +943,7 @@ test('POST /api/laudos/[id]/results-local [REL-FIX-011 AC8]: pet ausente (sem er
   const ctx = setupClinical({ ...localInput(), tables: { ...localTables(), pets: [] } })
   const response = await saveLocal()
   assert.equal(response.status, 404)
-  assert.deepEqual((await readJson(response)).body, { ok: false, error: 'Paciente nao encontrado', code: 'PET_NOT_FOUND' })
+  assert.deepEqual((await readJson(response)).body, { ok: false, error: 'Paciente não encontrado', code: 'PET_NOT_FOUND' })
   assert.equal(ctx.user.fromCalls('tutores').length, 0)
   assertNothingWritten(ctx)
   assert.equal(logs.length, 0)
@@ -941,6 +951,20 @@ test('POST /api/laudos/[id]/results-local [REL-FIX-011 AC8]: pet ausente (sem er
 
 test('POST /api/laudos/[id]/results-local: cota negada → 429; contador indisponível → 503; laudo não lido', async () => {
   await assertRateLimitDenials(() => saveLocal(), localInput(), 'laudo_local_extraction', 'laudos_pdf')
+})
+
+test('POST /api/laudos/[id]/results-local [REL-FIX-019 AC6]: textos da cota seguem idênticos (corpo inteiro)', async () => {
+  const cases = [
+    ['limited', 429, { ok: false, error: 'Muitas extrações em sequência. Aguarde e tente novamente.', code: 'RATE_LIMITED' }],
+    ['unavailable', 503, { ok: false, error: 'Não foi possível validar o limite de extração.', code: 'RATE_LIMIT_UNAVAILABLE' }],
+  ] as const
+  for (const [state, status, body] of cases) {
+    resetRouteTestState()
+    setupClinical({ ...localInput(), rateLimit: state })
+    const response = await saveLocal()
+    assert.equal(response.status, status, state)
+    assert.deepEqual((await readJson(response)).body, body, state)
+  }
 })
 
 // LAB-FIX-008, AC4: texto de idade gravado em `p_result.paciente`, com a regra da tela

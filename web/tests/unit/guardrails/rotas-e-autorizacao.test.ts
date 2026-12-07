@@ -645,6 +645,35 @@ test('AC12/D4: results-local e exames-manuais gravam só pela RPC transacional',
   }
 })
 
+test('REL-FIX-019 AC9: salvar valores conferidos usa a mensagem segura e não mostra o texto cru do erro', () => {
+  const source = read('src/components/lab/LocalExtractionReview.tsx')
+  const start = source.indexOf('async function saveReviewedResults')
+  const end = source.indexOf("if (phase === 'saved')", start)
+  assert.ok(start >= 0 && end > start, 'saveReviewedResults não encontrado')
+  const body = source.slice(start, end)
+  const catchStart = body.indexOf('} catch (reason) {')
+  assert.ok(catchStart >= 0, 'catch (reason) não encontrado')
+  const catchBlock = body.slice(catchStart)
+
+  // (a) função, classe e montagem vêm do módulo puro testado.
+  const importMatch = source.match(/import\s*\{([^}]*)\}\s*from '@\/lib\/lab\/local-extraction\/local-review'/)
+  assert.ok(importMatch, 'import de local-review ausente')
+  for (const name of ['localSaveFailureMessage', 'LocalSaveResponseError', 'localSaveResponseMessage']) {
+    assert.match(importMatch[1], new RegExp(`\\b${name}\\b`), `${name} não importado de local-review`)
+  }
+  // (b) o motivo é passado à função; nenhum outro setError no catch.
+  assert.deepEqual(catchBlock.match(/setError\([^\n]*\)/g), ['setError(localSaveFailureMessage(reason))'])
+  // (c) resposta não ok lança a classe controlada com a mensagem montada pela função testada.
+  assert.match(body, /throw new LocalSaveResponseError\(localSaveResponseMessage\(body\)\)/)
+  assert.doesNotMatch(body, /throw new Error\(/)
+  // (d) nada de texto cru do erro na tela.
+  assert.doesNotMatch(body, /reason\.message/)
+  assert.doesNotMatch(body, /setError\([^\n]*\.message/)
+  // (e) os valores continuam na tela e a chave de idempotência é mantida.
+  assert.match(catchBlock, /setPhase\('review'\)/)
+  assert.doesNotMatch(catchBlock, /setDraft|setConfirmed|submitter\.reset/)
+})
+
 test('A1: tela avisa o custo da rejeição e a lista rotula review_rejected', () => {
   const review = read('src/components/lab/AiResultReview.tsx')
   assert.match(review, /review\/reject/)

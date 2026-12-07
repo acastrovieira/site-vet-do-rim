@@ -245,13 +245,14 @@ test('REL-FIX-034 AC13: o aviso role="alert" é desenhado só por erroStorage, f
   )
   let direito: ts.Node = binario.right
   while (ts.isParenthesizedExpression(direito)) direito = direito.expression
-  assert.equal(direito, alerta, 'o aviso é o operando direito')
+  // Compara por identidade num booleano: um AssertionError com nós do TypeScript no diff estoura a memória.
+  assert.ok(direito === alerta, 'o aviso é o operando direito')
   assert.equal(flat(binario.left), 'erroStorage', 'a condição é só erroStorage')
 
   // (c) a expressão JSX com esse && é filha direta da raiz, sem outra condição acima.
   const expressao = semParenteses(binario)
   assert.ok(ts.isJsxExpression(expressao), 'o && está numa expressão JSX')
-  assert.equal(expressao.parent, raiz, 'filha direta do <div className="space-y-6">')
+  assert.ok(expressao.parent === raiz, 'filha direta do <div className="space-y-6">')
   assert.ok(raiz.children.includes(expressao))
 
   // (d) o texto do aviso aparece: uma expressão JSX que é exatamente erroStorage.
@@ -259,4 +260,25 @@ test('REL-FIX-034 AC13: o aviso role="alert" é desenhado só por erroStorage, f
     (n): n is ts.JsxExpression => ts.isJsxExpression(n) && n.expression !== undefined && flat(n.expression) === 'erroStorage',
   )
   assert.equal(textos.length, 1, 'o bloco mostra {erroStorage}')
+})
+
+test('REL-FIX-034 AC13 (reforço): o bloco do aviso não tem atributo que o esconda', () => {
+  // Mortos por este teste: hidden={...} ou className condicional à confirmação no bloco
+  // role="alert" (o aviso ficaria no DOM, mas invisível com a confirmação aberta).
+  // Atributos novos que não escondem (ref, tabIndex, id, para a B-85) continuam livres.
+  const sf = parse(PESO_TOOL, read(PESO_TOOL))
+  const raiz = jsxDevolvido(sf)
+  const alertas = descendants(raiz).filter(
+    (n): n is ts.JsxElement => ts.isJsxElement(n) && atributo(n, 'role') !== undefined && flat(atributo(n, 'role') as ts.JsxAttribute) === 'role="alert"',
+  )
+  assert.equal(alertas.length, 1, 'um elemento role="alert"')
+  const props = atributos(alertas[0])
+  assert.equal(props.some(ts.isJsxSpreadAttribute), false, 'sem atributo espalhado')
+  const nomes = props.map((a) => (ts.isJsxAttribute(a) ? a.name.getText() : ''))
+  for (const proibido of ['hidden', 'style', 'aria-hidden', 'inert']) {
+    assert.equal(nomes.includes(proibido), false, `sem ${proibido} no bloco do aviso`)
+  }
+  const classe = atributo(alertas[0], 'className')
+  assert.ok(classe?.initializer && ts.isStringLiteral(classe.initializer), 'className é texto fixo')
+  assert.equal(/(^|\s)(hidden|invisible|sr-only|opacity-0)(\s|$)/.test(classe.initializer.text), false, 'sem classe que esconda')
 })

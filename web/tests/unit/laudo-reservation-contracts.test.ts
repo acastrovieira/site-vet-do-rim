@@ -16,7 +16,7 @@ import {
 test('mapReserveLaudoUploadError maps every controlled message to a stable public response', () => {
   assert.deepEqual(mapReserveLaudoUploadError('pet_not_found'), {
     status: 404,
-    error: 'Paciente nao encontrado.',
+    error: 'Paciente não encontrado.',
     code: 'NOT_FOUND',
   })
   assert.equal(mapReserveLaudoUploadError('tenant_not_ready').status, 409)

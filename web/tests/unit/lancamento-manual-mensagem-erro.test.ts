@@ -104,13 +104,13 @@ test('LAB-FIX-013 AC2: decide só pelo código, não pelo status nem pelo texto 
     assert.strictEqual(manualExamAmbiguousMessage({ ok: false, code, status: 500 }), expected, `${code} 500`)
     assert.strictEqual(manualExamAmbiguousMessage({ ok: false, code }), expected, `${code} sem status`)
     // Mesmo código com outro texto do servidor: mesmo texto.
-    for (const error of ['Nao foi possivel validar a autorizacao', 'Não foi possível validar o limite de lançamento.']) {
+    for (const error of ['Não foi possível validar a autorização', 'Não foi possível validar o limite de lançamento.']) {
       assert.strictEqual(manualExamAmbiguousMessage({ ok: false, code, status: 503, error }), expected, `${code} ${error}`)
     }
   }
   // Outro código com texto do servidor que fala em autorização, limite ou "Nada foi salvo": texto de dúvida.
   for (const code of ['SAVE_FAILED', 'INTERNAL']) {
-    for (const error of ['Nao foi possivel validar a autorizacao', 'Não foi possível validar o limite de lançamento.', 'Nada foi salvo: tente salvar de novo.']) {
+    for (const error of ['Não foi possível validar a autorização', 'Não foi possível validar o limite de lançamento.', 'Nada foi salvo: tente salvar de novo.']) {
       assert.strictEqual(manualExamAmbiguousMessage({ ok: false, code, status: code === 'INTERNAL' ? 500 : 503, error }), ATUAL, `${code} ${error}`)
     }
   }
@@ -194,9 +194,9 @@ test('LAB-FIX-006 AC4: 503 com corpo não JSON (INVALID_RESPONSE) → texto atua
   assert.strictEqual(finalMessage(result), ATUAL)
 })
 
-test('LAB-FIX-013 AC4: 503 AUTHORIZATION_UNAVAILABLE (texto do servidor sem acento) → texto da autorização indisponível', async () => {
+test('LAB-FIX-013 AC4: 503 AUTHORIZATION_UNAVAILABLE (texto do servidor com acento) → texto da autorização indisponível', async () => {
   const result = await requestJsonMutation(URL_MANUAL, PAYLOAD, {
-    fetcher: fetcherReturning(jsonResponse({ ok: false, error: 'Nao foi possivel validar a autorizacao', code: 'AUTHORIZATION_UNAVAILABLE' }, 503)),
+    fetcher: fetcherReturning(jsonResponse({ ok: false, error: 'Não foi possível validar a autorização', code: 'AUTHORIZATION_UNAVAILABLE' }, 503)),
   })
   assert.strictEqual(finalMessage(result), AUTORIZACAO)
 })

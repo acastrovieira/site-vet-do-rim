@@ -217,7 +217,7 @@ test('rotas de tutores/pets (QA REQ-002): nome só com invisíveis → 400 com a
     const response = await call()
     const { body } = await readJson(response)
     assert.equal(response.status, 400)
-    assert.deepEqual(body, { ok: false, error: 'Nome e obrigatorio', code: 'VALIDATION' })
+    assert.deepEqual(body, { ok: false, error: 'Nome é obrigatório', code: 'VALIDATION' })
     assert.equal(ctx.service.rpcCalls().length, 0)
   }
 })
@@ -373,8 +373,8 @@ test('PATCH /api/pets/[id] chama update_pet sem leitura prévia (a RPC trava a l
 // sumiriam num `JSON.stringify` e o caso não testaria nada.
 // ---------------------------------------------------------------------------
 
-const PESO_CASAS = { ok: false, error: 'Peso atual aceita no maximo 3 casas decimais', code: 'VALIDATION' }
-const PESO_INVALIDO = { ok: false, error: 'Peso atual invalido', code: 'VALIDATION' }
+const PESO_CASAS = { ok: false, error: 'Peso atual aceita no máximo 3 casas decimais', code: 'VALIDATION' }
+const PESO_INVALIDO = { ok: false, error: 'Peso atual inválido', code: 'VALIDATION' }
 
 function rawJsonRequest(path: string, method: 'POST' | 'PATCH', text: string) {
   return new Request(`${ORIGIN}${path}`, {
@@ -435,7 +435,7 @@ async function assertPesoRecusado(pesoRaw: string, expected: typeof PESO_CASAS |
   }
 }
 
-test('POST /api/pets com peso_atual 4.1255 → 400 "aceita no maximo 3 casas decimais" e create_pet não é chamada (LAB-FIX-011 AC1)', async () => {
+test('POST /api/pets com peso_atual 4.1255 → 400 "aceita no máximo 3 casas decimais" e create_pet não é chamada (LAB-FIX-011 AC1)', async () => {
   captureTelemetry()
   const ctx = setup({})
   const response = await PESO_ROUTES.POST.call('4.1255')
@@ -445,7 +445,7 @@ test('POST /api/pets com peso_atual 4.1255 → 400 "aceita no maximo 3 casas dec
   assert.equal(ctx.serviceClientsCreated(), 0)
 })
 
-test('PATCH /api/pets/[id] com peso_atual 4.1255 → 400 "aceita no maximo 3 casas decimais" e update_pet não é chamada (LAB-FIX-011 AC2)', async () => {
+test('PATCH /api/pets/[id] com peso_atual 4.1255 → 400 "aceita no máximo 3 casas decimais" e update_pet não é chamada (LAB-FIX-011 AC2)', async () => {
   captureTelemetry()
   const ctx = setup({})
   const response = await PESO_ROUTES.PATCH.call('4.1255')
@@ -484,7 +484,7 @@ test('peso de até 3 casas com representação binária inexata é aceito (regra
   }
 })
 
-test('peso como texto segue "Peso atual invalido"; fora da faixa, com ou sem casas demais, também; null segue válido (LAB-FIX-011 AC6, AC7)', async () => {
+test('peso como texto segue "Peso atual inválido"; fora da faixa, com ou sem casas demais, também; null segue válido (LAB-FIX-011 AC6, AC7)', async () => {
   await assertPesoRecusado('"4.5"', PESO_INVALIDO)
   for (const raw of ['0', '-1', '0.001', '1e21', '0.0049', '250.0001', '250.0004', '1e-7']) {
     await assertPesoRecusado(raw, PESO_INVALIDO)

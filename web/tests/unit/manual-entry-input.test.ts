@@ -119,9 +119,9 @@ test('ITER-001 P0-2: the server refuses a manual value whose text and number dis
     { items: [item(value, valueText)], collectionDate: '2026-11-30' },
     { today: '2026-12-01' },
   )
-  assert.throws(send(12.5, '12.500'), /Evidencia do valor 1 invalida/)
-  assert.throws(send(12500, '12.500'), /Evidencia do valor 1 invalida/)
-  assert.throws(send(12500, '12,500'), /Evidencia do valor 1 invalida/)
+  assert.throws(send(12.5, '12.500'), /^ApiValidationError: Evidência do valor 1 inválida$/)
+  assert.throws(send(12500, '12.500'), /^ApiValidationError: Evidência do valor 1 inválida$/)
+  assert.throws(send(12500, '12,500'), /^ApiValidationError: Evidência do valor 1 inválida$/)
   assert.doesNotThrow(send(12.5, '12,500'))
   assert.doesNotThrow(send(12500, '12500'))
 })
@@ -133,7 +133,7 @@ test('ITER-001 D3: comma-as-decimal applies only to typed entry; text read from 
       key: 'hemacias', value: 6.123, valueText: '6,123', unit: '×10⁶/µL',
       referenceMin: null, referenceMax: null, referenceText: null, page: 1,
     }],
-  }), /Evidencia do valor 1 invalida/)
+  }), /^ApiValidationError: Evidência do valor 1 inválida$/)
 })
 
 // ── AC3a: data futura ──────────────────────────────────────────────────────

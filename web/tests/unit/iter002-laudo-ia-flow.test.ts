@@ -197,11 +197,11 @@ test('AC11: analito sem unidade é recusado com mensagem', () => {
     /Informe a unidade de Creatinina/,
   )
   assert.throws(() => parseAiReviewPayload({ values: {}, units: {} }), /ao menos um analito/)
-  assert.throws(() => parseAiReviewPayload({ values: { creatinina: 1 }, units: { creatinina: 'x'.repeat(33) } }), /invalida/)
-  assert.throws(() => parseAiReviewPayload({ values: { creatinina: 1 }, units: { creatinina: 'mg\u0000dL' } }), /invalida/)
+  assert.throws(() => parseAiReviewPayload({ values: { creatinina: 1 }, units: { creatinina: 'x'.repeat(33) } }), /^ApiValidationError: Unidade de Creatinina inválida$/)
+  assert.throws(() => parseAiReviewPayload({ values: { creatinina: 1 }, units: { creatinina: 'mg\u0000dL' } }), /^ApiValidationError: Unidade de Creatinina inválida$/)
   assert.throws(() => parseAiReviewPayload({ values: { desconhecido: 1 }, units: {} }), /desconhecido/)
-  assert.throws(() => parseAiReviewPayload({ values: { creatinina: -1 }, units: { creatinina: 'mg/dL' } }), /invalido/)
-  assert.throws(() => parseAiReviewPayload({ values: { creatinina: 1 }, units: { creatinina: 'mg/dL' }, status: 'concluido' }), /nao permitidos/)
+  assert.throws(() => parseAiReviewPayload({ values: { creatinina: -1 }, units: { creatinina: 'mg/dL' } }), /^ApiValidationError: Valor de Creatinina inválido$/)
+  assert.throws(() => parseAiReviewPayload({ values: { creatinina: 1 }, units: { creatinina: 'mg/dL' }, status: 'concluido' }), /^ApiValidationError: JSON contém campos não permitidos$/)
 
   const mapped = mapConfirmReviewError('missing_unit', 'plaquetas_contagem')
   assert.equal(mapped.status, 400)
@@ -258,8 +258,8 @@ test('AC12: duplo clique envia uma vez; reenvio após falha reusa a chave; suces
 test('AC12: rotas exigem a chave do cliente e mapeiam conflito para 409', () => {
   const key = '11111111-1111-4111-8111-111111111111'
   assert.deepEqual(takeIdempotencyKey({ idempotencyKey: key, items: [] }), { idempotencyKey: key, rest: { items: [] } })
-  assert.throws(() => takeIdempotencyKey({ items: [] }), /Chave de envio invalida/)
-  assert.throws(() => takeIdempotencyKey({ idempotencyKey: 'nao-uuid', items: [] }), /Chave de envio invalida/)
+  assert.throws(() => takeIdempotencyKey({ items: [] }), /^ApiValidationError: Chave de envio inválida\. Recarregue a página e tente novamente\.$/)
+  assert.throws(() => takeIdempotencyKey({ idempotencyKey: 'nao-uuid', items: [] }), /^ApiValidationError: Chave de envio inválida\. Recarregue a página e tente novamente\.$/)
 
   assert.equal(mapLabSubmissionError('idempotency_conflict').status, 409)
   assert.equal(mapLabSubmissionError('idempotency_conflict').code, 'IDEMPOTENCY_CONFLICT')

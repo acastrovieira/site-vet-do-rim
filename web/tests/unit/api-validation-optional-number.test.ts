@@ -10,8 +10,8 @@ import test from 'node:test'
 import { ApiValidationError, optionalNumber } from '../../src/lib/api-validation.ts'
 import { PESO_PACIENTE } from '../../src/lib/forms/paciente-form.ts'
 
-const INVALIDO = 'Peso atual invalido'
-const CASAS = 'Peso atual aceita no maximo 3 casas decimais'
+const INVALIDO = 'Peso atual inválido'
+const CASAS = 'Peso atual aceita no máximo 3 casas decimais'
 
 function peso(value: unknown) {
   return optionalNumber(value, 'Peso atual', 0.01, 250, { decimals: 3 })
@@ -44,12 +44,12 @@ test('optionalNumber sem decimals: comportamento de antes (qualquer número de c
 
 test('optionalNumber com integer segue igual, com ou sem decimals (idades) (AC8)', () => {
   assert.equal(optionalNumber(7, 'Idade em anos', 0, 40, { integer: true }), 7)
-  recusa(() => optionalNumber(7.5, 'Idade em anos', 0, 40, { integer: true }), 'Idade em anos invalido', 'integer 7.5')
-  recusa(() => optionalNumber(41, 'Idade em anos', 0, 40, { integer: true }), 'Idade em anos invalido', 'integer 41')
-  // Inteiro vem antes das casas: 7.5 com decimals 0 é "invalido", não a mensagem de casas.
+  recusa(() => optionalNumber(7.5, 'Idade em anos', 0, 40, { integer: true }), 'Idade em anos inválido', 'integer 7.5')
+  recusa(() => optionalNumber(41, 'Idade em anos', 0, 40, { integer: true }), 'Idade em anos inválido', 'integer 41')
+  // Inteiro vem antes das casas: 7.5 com decimals 0 é "inválido", não a mensagem de casas.
   recusa(
     () => optionalNumber(7.5, 'Idade em anos', 0, 40, { integer: true, decimals: 0 }),
-    'Idade em anos invalido',
+    'Idade em anos inválido',
     'integer antes de casas',
   )
 })
@@ -72,11 +72,11 @@ test('decimals: 3 recusa a quarta casa com a mensagem de casas, sem ecoar o valo
 })
 
 test('a mensagem de casas é gerada com o campo e o número de casas pedidos', () => {
-  recusa(() => optionalNumber(1.25, 'Campo X', 0, 10, { decimals: 1 }), 'Campo X aceita no maximo 1 casas decimais', 'decimals 1')
-  recusa(() => optionalNumber(1.5, 'Campo X', 0, 10, { decimals: 0 }), 'Campo X aceita no maximo 0 casas decimais', 'decimals 0')
+  recusa(() => optionalNumber(1.25, 'Campo X', 0, 10, { decimals: 1 }), 'Campo X aceita no máximo 1 casas decimais', 'decimals 1')
+  recusa(() => optionalNumber(1.5, 'Campo X', 0, 10, { decimals: 0 }), 'Campo X aceita no máximo 0 casas decimais', 'decimals 0')
   assert.equal(optionalNumber(1.2, 'Campo X', 0, 10, { decimals: 1 }), 1.2)
   assert.equal(optionalNumber(1.2345, 'Campo X', 0, 10, { decimals: 4 }), 1.2345)
-  recusa(() => optionalNumber(1.23456, 'Campo X', 0, 10, { decimals: 4 }), 'Campo X aceita no maximo 4 casas decimais', 'decimals 4')
+  recusa(() => optionalNumber(1.23456, 'Campo X', 0, 10, { decimals: 4 }), 'Campo X aceita no máximo 4 casas decimais', 'decimals 4')
 })
 
 test('ponto flutuante: valores de até 3 casas com representação binária inexata passam (AC5)', () => {
@@ -119,7 +119,7 @@ test('quarta casa diferente de zero é recusada em toda a faixa baixa e alta (va
   assert.equal(aceitos, 0)
 })
 
-test('ordem: tipo e finitude, faixa, inteiro, casas; fora da faixa com casas demais segue "invalido" (AC6, AC7)', () => {
+test('ordem: tipo e finitude, faixa, inteiro, casas; fora da faixa com casas demais segue "inválido" (AC6, AC7)', () => {
   for (const value of ['4.5', Number.NaN, Number.POSITIVE_INFINITY, 0, -0, -1, 0.001, 1e21, 0.0049, 250.0001, 250.0004, 1e-7]) {
     recusa(() => peso(value), INVALIDO, String(value))
   }

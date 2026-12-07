@@ -434,7 +434,7 @@ test('requiredText (QA REQ-002): valor sem caractere visível é obrigatório va
   for (const value of invisibleOnly) {
     assert.throws(
       () => requiredText(value, 'Nome', 120),
-      (error: unknown) => error instanceof ApiValidationError && error.message === 'Nome e obrigatorio',
+      (error: unknown) => error instanceof ApiValidationError && error.message === 'Nome é obrigatório',
       `sem caractere visível: ${JSON.stringify(value)}`,
     )
   }
@@ -447,8 +447,8 @@ test('requiredText (QA REQ-002): valor sem caractere visível é obrigatório va
   assert.equal(requiredText('2026-12-02', 'Data do óbito', 10), '2026-12-02')
   assert.equal(requiredText('\u732B', 'Nome', 120), '\u732B')
   assert.equal(requiredText('\u{1F436}', 'Nome', 120), '\u{1F436}')
-  assert.throws(() => requiredText('', 'Nome', 120), /Nome e obrigatorio/)
-  assert.throws(() => requiredText('   ', 'Nome', 120), /Nome e obrigatorio/)
+  assert.throws(() => requiredText('', 'Nome', 120), /^ApiValidationError: Nome é obrigatório$/)
+  assert.throws(() => requiredText('   ', 'Nome', 120), /^ApiValidationError: Nome é obrigatório$/)
 })
 
 test('API JSON validation cancels an oversized streamed body before buffering it all', async () => {

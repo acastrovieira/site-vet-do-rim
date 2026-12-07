@@ -15,6 +15,7 @@ import {
   readJson,
   resetRouteTestState,
   restoreRouteTestState,
+  SENTINEL,
   sentinelError,
   setCookies,
   setupClinical,
@@ -859,6 +860,64 @@ test('POST exames-manuais: falhas do banco → 503 LOOKUP_FAILED / mapeamento da
     assert.equal(JSON.parse(text).code, item.code, label)
     assertNoInternalDetail(text, label)
     assertLogsClean(['Pet Sintetico', 'Tutor Sintetico'])
+  }
+})
+
+// LAB-FIX-013 (B-38), gate TEST-LF13-01: AUTHORIZATION_UNAVAILABLE e
+// RATE_LIMIT_UNAVAILABLE fazem o formulário dizer "Nada foi salvo nesta
+// tentativa". Uma exceção dentro do `try` pode vir durante ou depois da RPC de
+// gravação (o exame pode ter sido gravado), então o `catch` tem de responder
+// 500 INTERNAL, que o formulário trata como dúvida, e nunca um dos dois códigos.
+const NADA_SALVO_CODES = /AUTHORIZATION_UNAVAILABLE|RATE_LIMIT_UNAVAILABLE/
+
+test('POST exames-manuais [LAB-FIX-013, TEST-LF13-01]: exceção na RPC de gravação ou depois dela → 500 INTERNAL, nunca código de "nada salvo"', async () => {
+  const cases: Array<[string, () => { data: unknown; error: null }]> = [
+    ['RPC lança', () => { throw new Error(`${SENTINEL} rpc boom`) }],
+    // A RPC respondeu (o exame pode estar gravado) e a leitura da linha lança.
+    ['leitura da resposta da RPC lança', () => ({
+      data: { get 0() { throw new Error(`${SENTINEL} rows boom`) } },
+      error: null,
+    })],
+  ]
+  for (const [label, serviceRpc] of cases) {
+    resetRouteTestState()
+    const ctx = setupManual({ serviceRpc })
+    const response = await postManual()
+    assert.equal(response.status, 500, label)
+    const text = await response.text()
+    assert.deepEqual(JSON.parse(text), { ok: false, error: 'Erro interno inesperado', code: 'INTERNAL' }, label)
+    assert.doesNotMatch(text, NADA_SALVO_CODES, `${label}: código de "nada salvo" depois da gravação`)
+    assertNoInternalDetail(text, label)
+    assert.equal(ctx.service.rpcCalls().length, 1, `${label}: a exceção veio da gravação`)
+    assertLogsClean(['Pet Sintetico', 'Tutor Sintetico'])
+    assert.deepEqual(logs, [
+      `error ${JSON.stringify(['[POST /api/lab/pacientes/:petId/exames-manuais] unexpected', { name: 'Error' }])}`,
+    ], `${label}: log só com o nome do erro`)
+  }
+})
+
+test('POST exames-manuais [LAB-FIX-013, TEST-LF13-01]: nenhum erro da RPC de gravação (mapLabSubmissionError) responde código de "nada salvo"', async () => {
+  const messages = [
+    'idempotency_conflict', 'laudo_not_found', 'pet_not_found', 'invalid_laudo_state', 'path_mismatch',
+    'result_too_large', 'invalid_result', 'invalid_request', ' idempotency_conflict ', '',
+    // Mensagem do banco igual a um dos códigos: não pode ser repassada como código.
+    'AUTHORIZATION_UNAVAILABLE', 'RATE_LIMIT_UNAVAILABLE', `${SENTINEL} relation "public.laudos_pdf" violates`,
+  ]
+  const outcomes: Array<[string, () => { data: unknown; error: ReturnType<typeof sentinelError> | null }]> = [
+    ...messages.map((message): [string, () => { data: unknown; error: ReturnType<typeof sentinelError> }] =>
+      [`mensagem ${JSON.stringify(message)}`, () => ({ data: null, error: { ...sentinelError('P0001'), message } })]),
+    ['sem erro e sem linha', () => ({ data: [], error: null })],
+    ['sem erro e data nulo', () => ({ data: null, error: null })],
+  ]
+  for (const [label, serviceRpc] of outcomes) {
+    resetRouteTestState()
+    const ctx = setupManual({ serviceRpc })
+    const response = await postManual()
+    const text = await response.text()
+    assert.equal(JSON.parse(text).ok, false, label)
+    assert.doesNotMatch(text, NADA_SALVO_CODES, `${label}: código de "nada salvo" depois da gravação`)
+    assertNoInternalDetail(text, label)
+    assert.equal(ctx.service.rpcCalls().length, 1, `${label}: a resposta veio depois da gravação`)
   }
 })
 

@@ -35,8 +35,8 @@ const testsUnitDir = dirname(fileURLToPath(import.meta.url))
 
 // ---------------------------------------------------------------------------
 // AC2: tabela código → mensagem (10 linhas da story LAB-FIX-006, 3 do gate
-// TEST-LF6-01 e 6 da LAB-FIX-013; as linhas 8 e 9 passaram a esperar o texto
-// próprio na LAB-FIX-013, AC3)
+// TEST-LF6-01, 6 da LAB-FIX-013 e 5 do gate TEST-LF13-03; as linhas 8 e 9
+// passaram a esperar o texto próprio na LAB-FIX-013, AC3)
 // ---------------------------------------------------------------------------
 
 const table: Array<{ row: number; input: ClientMutationResult; expected: string }> = [
@@ -61,6 +61,12 @@ const table: Array<{ row: number; input: ClientMutationResult; expected: string 
   { row: 17, input: { ok: false, code: 'RATE_LIMIT_UNAVAILABLE_X', status: 503 }, expected: ATUAL },
   { row: 18, input: { ok: false, code: 'AUTHORIZATION', status: 503 }, expected: ATUAL },
   { row: 19, input: { ok: false, code: 'RATE_LIMIT', status: 503 }, expected: ATUAL },
+  // Gate da LAB-FIX-013, TEST-LF13-03: espaço em volta do código não é o código.
+  { row: 20, input: { ok: false, code: ' AUTHORIZATION_UNAVAILABLE', status: 503 }, expected: ATUAL },
+  { row: 21, input: { ok: false, code: 'AUTHORIZATION_UNAVAILABLE ', status: 503 }, expected: ATUAL },
+  { row: 22, input: { ok: false, code: 'RATE_LIMIT_UNAVAILABLE ', status: 503 }, expected: ATUAL },
+  { row: 23, input: { ok: false, code: ' RATE_LIMIT_UNAVAILABLE', status: 503 }, expected: ATUAL },
+  { row: 24, input: { ok: false, code: ' LOOKUP_FAILED ', status: 503 }, expected: ATUAL },
 ]
 
 for (const { row, input, expected } of table) {
@@ -251,4 +257,23 @@ test('LAB-FIX-006 AC3: o formulário usa manualExamAmbiguousMessage só no ramo 
   assert.equal([...handler.matchAll(/manualExamAmbiguousMessage\(/g)].length, 1, 'a função é chamada uma única vez')
   assert.doesNotMatch(form, /confirmar o salvamento/)
   assert.doesNotMatch(form, /Nada foi salvo/)
+})
+
+test('LAB-FIX-013 (gate TEST-LF13-02): o formulário não troca a chave de idempotência depois de falha', () => {
+  // Os textos "o mesmo lançamento não será duplicado" dependem de o reenvio usar a
+  // mesma chave: nem o ramo de erro nem o catch do envio podem chamar submitter.reset().
+  const form = readFileSync(resolve(testsUnitDir, '../../src/components/lab/ManualExamForm.tsx'), 'utf8')
+  const start = form.indexOf('async function handleSubmit(')
+  assert.ok(start > 0, 'handleSubmit encontrado')
+  const handler = form.slice(start, form.indexOf('\n  return (', start))
+  const errorBranch = handler.indexOf('if (!result.ok) {')
+  const errorReturn = handler.indexOf('return\n', errorBranch)
+  const success = handler.indexOf('resetForm()', errorReturn)
+  const catchStart = handler.indexOf('} catch (error) {')
+  assert.ok(errorBranch > 0 && errorReturn > errorBranch, 'ramo de erro com return')
+  assert.ok(success > errorReturn, 'caminho de sucesso depois do ramo de erro')
+  assert.ok(catchStart > success, 'catch do envio encontrado')
+  const reset = /\bsubmitter\.reset\(|\.reset\(\)/
+  assert.doesNotMatch(handler.slice(0, success), reset, 'nova chave antes do sucesso confirmado')
+  assert.doesNotMatch(handler.slice(catchStart), reset, 'nova chave no catch do envio')
 })

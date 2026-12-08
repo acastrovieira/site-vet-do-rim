@@ -996,9 +996,17 @@ test('REL-FIX-044 AC1, AC2: fileShapeDetails dá o número de cada linha recusad
     ],
     'J2 em analyze().details',
   )
+  // J3 (reforço do @dev): a mesma linha só da junção em dois lugares dá duas entradas, cada uma com o seu número.
+  const J3 = J1.replace('      - x\n', '      - x\n      - x\n')
+  assert.deepEqual(analyze(J3).unrecognized, ['directory: /web\\u00a0', 'dev:', 'patterns: ["*"]', '- x'], 'J3 em analyze().unrecognized')
+  assert.deepEqual(
+    analyze(J3).details.map(({ number, line }) => [number, line]),
+    [[4, 'directory: /web\\u00a0'], [6, '- x'], [7, '- x'], [8, 'dev:'], [9, 'patterns: ["*"]']],
+    'J3 em analyze().details',
+  )
   // Em toda fonte existente, cada entrada aponta a linha do texto cru que ela mostra (a junção, a linha aparada).
   const { burlas, precaucao, jaReprovadas, custo } = shapeSources()
-  const everySource = [...burlas, ...precaucao, ...jaReprovadas, ...custo, ...shapeSourcesIteration2().shapes, ['J1', J1], ['J2', J2]] as [string, string][]
+  const everySource = [...burlas, ...precaucao, ...jaReprovadas, ...custo, ...shapeSourcesIteration2().shapes, ['J1', J1], ['J2', J2], ['J3', J3]] as [string, string][]
   const misplaced = everySource.flatMap(([id, text]) => {
     const raw = text.split('\n')
     return analyze(text)

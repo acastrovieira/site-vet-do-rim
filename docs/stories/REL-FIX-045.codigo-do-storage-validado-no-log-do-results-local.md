@@ -1,6 +1,6 @@
 # REL-FIX-045 — `results-local`: o código do erro do storage só vai para o log se tiver forma de código, e o teste passa a pegar erro com `message` vazia
 
-**Status:** Draft
+**Status:** Ready (GO 9/10 do `@po`, 2026-12-08; ver "Validação do `@po`" e "Decisões do `@po`", que prevalecem sobre as propostas do `@sm`)
 **Tipo:** correção pequena de rota (log) + teste (SDC) · **Data:** 2026-12-08
 **Origem:** item **B-58** de `docs/plano-conclusao-2026-12.md:118`; achados **SEC-RF18-01** (low, segurança) e **TEST-RF18-01** (low, testes) do gate `docs/qa/gates/REL-FIX-018-falha-do-storage-no-results-local-vira-503-e-nao-pdf-nao-confirmado.yml` (`issues`, linhas `:183` e `:201`; `post_merge` os mantém abertos).
 **Executor:** `@dev` (rota, função pura e testes) e `@qa` (mutações e gate) · **Estimativa:** **0,25 d** (a da linha B-58; palpite, não medido: uma função de 3 linhas, uma troca de linha na rota, uma tabela de amostras e dois casos novos no laço que já existe).
@@ -79,7 +79,7 @@ A folga mais apertada é a de **funções em `src/app/api/**`** (95,12 contra 94
 ### 4. Outros pontos que logam o mesmo valor (sem inflar o escopo)
 
 - **O `statusCode` do storage**: só `results-local/route.ts:151`. Nenhuma rota irmã o lê (`abandon/route.ts:96` registra `removeError.name`, que o storage-js fixa na própria classe, `'StorageApiError'` etc., não vem da resposta). Esta story mexe **só nessa linha**.
-- **Outros códigos da mesma rota** (`:77` `laudoError.code`, `:116` `petError.code || 'UNKNOWN'`, `:136` `tutorError.code`, `:183` `saveError?.code ?? 'UNKNOWN'`) e em rotas irmãs (`grep` por `.code` com log: `review`, `review/reject`, `abandon`, `reserve`, `status`, `obito`, `exames-manuais`, `export`, crons): vêm de erro do banco (PostgREST/Postgres, código de cinco caracteres ou `PGRST…`), **outra origem**, sem o caminho de gateway que o gate descreveu. Há um padrão validado só em `web/src/lib/tenant-write-rpc.ts:67` (`/^[0-9A-Z]{5}$/`). Estender a regra a esses ~20 pontos é **fora de escopo** (Decisão D3).
+- *(Corrigido pelo `@po` na D3: o banco tem o mesmo caminho de gateway.)* **Outros códigos da mesma rota** (`:77` `laudoError.code`, `:116` `petError.code || 'UNKNOWN'`, `:136` `tutorError.code`, `:183` `saveError?.code ?? 'UNKNOWN'`) e em rotas irmãs (`grep` por `.code` com log: `review`, `review/reject`, `abandon`, `reserve`, `status`, `obito`, `exames-manuais`, `export`, crons): vêm de erro do banco (PostgREST/Postgres, código de cinco caracteres ou `PGRST…`), **outra origem**, sem o caminho de gateway que o gate descreveu. Há um padrão validado só em `web/src/lib/tenant-write-rpc.ts:67` (`/^[0-9A-Z]{5}$/`). Estender a regra a esses ~20 pontos é **fora de escopo** (Decisão D3).
 - **B-57** (`docs/plano-conclusao-2026-12.md:117`, ainda aberta) vai logar o código do `createSignedUrl` da página de revisão e já pede "forma do código validada (SEC-RF18-01)". Por isso a função fica em `src/lib`, para ela reaproveitar (Desenho).
 
 ## Valor
@@ -130,13 +130,13 @@ Por que A:
 ## Critérios de Aceitação
 
 1. **AC1 (a função aceita código curto):** `safeLogCode('500')`, `'404'`, `'NoSuchBucket'`, `'Not_Found'`, `'a.b-c'`, `'x'` (1 caractere) e uma string de exatamente 32 caracteres no alfabeto devolvem o próprio valor. Teste novo `web/tests/unit/safe-log-code.test.ts`, literais escritos à mão (não derivados da regex do código de produção).
-2. **AC2 (a função rejeita forma ruim e nunca lança):** devolvem `'UNKNOWN'`: `''`, 33 caracteres, 300 caracteres, `' 500'`, `'500 '`, `'500\n'`, `'500\nerror [POST /api/x] linha forjada'`, `'500\u001b[31m\u0000\u0007'` (escapes `\u`, nunca o caractere literal), path sintético `'clinics/aaaa/laudos/bbbb/original.pdf'`, `'Object not found'`, e-mail sintético `'a@b.c'`, UUID sintético de 36 caracteres, `'café'`, dígitos de largura total `'５００'`, `undefined`, `null`, `500`, `true`, `['500']`, `{}`, `{ toString() { return '500' } }`, `Symbol('x')` e `{ toString() { throw new Error('x') } }` (não lança; `UNKNOWN`). Cada amostra com rótulo próprio na falha.
+2. **AC2 (a função rejeita forma ruim e nunca lança):** devolvem `'UNKNOWN'`: `''`, 33 caracteres, 300 caracteres, `' 500'`, `'500 '`, `'500\n'`, `'500\nerror [POST /api/x] linha forjada'`, `'500\u001b[31m\u0000\u0007'` (escapes `\u`, nunca o caractere literal), path sintético `'clinics/aaaa/laudos/bbbb/original.pdf'`, `'Object not found'`, os quatro ASCII que ficam entre `Z` e `a` `'a[0]'`, `'x^y'`, `` 'a`b' `` e `'a\\b'` (barra invertida; matam o M13, `A-z`), e-mail sintético `'a@b.c'`, UUID sintético de 36 caracteres, `'café'`, dígitos de largura total `'５００'`, `undefined`, `null`, `500`, `true`, `['500']`, `{}`, `{ toString() { return '500' } }`, `Symbol('x')` e `{ toString() { throw new Error('x') } }` (não lança; `UNKNOWN`). Cada amostra com rótulo próprio na falha.
 3. **AC3 (a rota loga só código com forma de código):** novos casos no laço de erro do storage em `api-handlers-laudos.test.ts` (ou laço irmão com a mesma asserção): para `statusCode` = 300 caracteres, path sintético, texto com espaço, `'500\nlinha'`, objeto, lista, número `500` e `{ toString() { throw … } }`: **503** com o corpo `LOCAL_STORAGE_LOOKUP_FAILED` (`deepEqual`), `cache-control` literal, sem `Retry-After`, zero RPC, uma chamada `list` (`LOCAL_STORAGE_LIST_CALL`), e os **argumentos crus** do `console.error` iguais a `['[POST /api/laudos/:id/results-local] storage check failed', { code: 'UNKNOWN' }]` (captura crua, como o teste de `invariante 7`, `:800`; a asserção sobre `logs` serializado sozinha não distingue `'UNKNOWN'` de `{…}` convertido). O valor bruto não aparece em nenhum argumento nem em `logs`.
 4. **AC4 (continua logando o código bom):** os quatro casos de hoje (`'500'` e `'404'` preservados; `UNKNOWN` para ausente, ausente e `''`) seguem verdes, e um caso novo com `statusCode: 'NoSuchBucket'` loga `NoSuchBucket` (prova que a validação não virou "sempre `UNKNOWN`").
 5. **AC5 (TEST-RF18-01, `message` vazia):** dois casos novos em `LOCAL_STORAGE_ERRORS`: `{ name: 'StorageApiError', status: 500, statusCode: '500', message: '' }` e `{ name: 'StorageUnknownError', message: '' }`: ambos **503** `LOOKUP_FAILED` com as mesmas asserções do laço, log `'500'` no primeiro e `'UNKNOWN'` no segundo. **Estes dois passam já no código de hoje** (medido: 503 com `message: ''`); o valor deles é falhar sob a reescrita Q20 (e variantes), AC7/M-R2.
 6. **AC6 (rota: a menor mudança):** `git diff -U0 f1d4375 -- 'web/src/app/api/laudos/[id]/results-local/route.ts'` mostra **uma linha removida** (`:151`, o `console.error` do storage) e **uma linha adicionada no lugar** mais **uma linha de `import`**; nenhuma outra. Os outros quatro `console.error` e o `if (storageError) {` intactos.
-7. **AC7 (nada afrouxado, só acréscimo):** `git diff -U0 f1d4375 -- web/tests/unit/api-handlers-laudos.test.ts` só tem `+`, exceto, se a D5 mandar, a linha do tipo `StorageErrorDouble` (`:752`) e a do array (para aceitar o valor estranho). Nenhum `skip`, `todo` ou `only`; contagem de testes sobe **pelo menos** pelo teste da função mais os casos novos da rota.
-8. **AC8 (reprodução fecha, por execução):** em cópia `git archive HEAD` fora da árvore: com os testes novos e a rota **de hoje**, ficam vermelhos o teste da função (AC1 e AC2, que ainda não existe) e os 8 valores estranhos do AC3, mais o caso `NoSuchBucket` do AC4 (hoje o valor sai cru, então fica verde: serve de controle); AC5 e os casos antigos ficam verdes. Com a função e a rota corrigidas, **todos verdes**. Anotar `pass/tests` e o nome de cada teste vermelho.
+7. **AC7 (nada afrouxado, só acréscimo):** `git diff -U0 f1d4375 -- web/tests/unit/api-handlers-laudos.test.ts` só tem `+` (D5 do `@po`: valor não string entra por cast local `as never`; o tipo `StorageErrorDouble` da `:752` e o `FakeError` de `support/fake-supabase.ts` **não** mudam). Nenhum `skip`, `todo` ou `only`; contagem de testes sobe **pelo menos** pelo teste da função mais os casos novos da rota.
+8. **AC8 (reprodução fecha, por execução):** em cópia `git archive HEAD` fora da árvore: com os testes novos e a rota **de hoje**, ficam vermelhos o teste da função (AC1 e AC2: o módulo ainda não existe) e os 8 valores estranhos do AC3; ficam **verdes** o caso `NoSuchBucket` do AC4 (hoje o valor sai cru e já é código bom: é o controle), os dois casos do AC5 e os casos antigos (medido pelo `@po` com a função presente e a rota de hoje: 8 vermelhos em 64, exatamente os 8 do AC3). Com a função e a rota corrigidas, **todos verdes**. Anotar `pass/tests` e o nome de cada teste vermelho.
 9. **AC9 (mutantes):** cada mutante da tabela abaixo, **um por vez**, em cópia `git archive HEAD` fora da árvore, deixa vermelho ao menos um teste novo (ou existente), exceto os marcados equivalentes. O `@dev` e o `@qa` registram o `pass/tests` e o teste que falhou; `git status --porcelain` limpo depois de cada um.
 10. **AC10 (gate de saída):** da raiz, `npm run lint`, `npm run typecheck` e `npm test` verdes, com "Piso de cobertura: OK."; `tests/coverage-floor.json` **não** muda; `src/lib/safe-log-code.ts` com 100% de linhas, branches e funções no relatório; `check:predeploy` recomendado. `git diff --stat` mostra só os arquivos da File List.
 11. **AC11 (sem invisível, sem PII):** nenhum arquivo tocado tem caractere invisível ou de controle literal (conferir com o `rg -nP` da `REL-FIX-031`, AC10); os controles nas amostras entram só por escape `\u`; as amostras são sintéticas (nenhum id, nome ou path real); nenhum `console.*` novo em código de produção.
@@ -151,7 +151,7 @@ Da função (testes de AC1 e AC2), um por vez:
 | M2 | tirar `^` ou `$` da regex | path sintético, `'Object not found'` (têm trecho válido) |
 | M3 | `{1,32}` → `{1,33}` e `{1,31}` | a amostra de exatamente 32 (aceita) e a de 33 (recusada) |
 | M4 | `{1,32}` → `{0,32}` ou `*` | `''` |
-| M5 | alargar o alfabeto: `\s`, `/`, `:`, `@` ou `\w` com `.`/`-` no lugar errado | espaço, path, e-mail, `'500 '` |
+| M5 | alargar o alfabeto: `\s`, `/`, `:` ou `@`; ou `\w` **sozinho** no lugar da classe (`/^\w{1,32}$/`, perde `.` e `-`) | espaço, path, e-mail, `'500 '`; o `\w` sozinho morre por `'a.b-c'` (AC1). **`[\w.-]` é equivalente** (sem a flag `u`, `\w` é `[A-Za-z0-9_]`; medido: 64/64 verdes): não conta |
 | M6 | tirar `_`, `.` ou `-` do alfabeto | `'Not_Found'`, `'a.b-c'` (viram `UNKNOWN`) |
 | M7 | acrescentar a flag `m` (ou `s`) à regex | `'500\nerror [POST /api/x] linha forjada'` (passaria) |
 | M8 | `.trim()` antes do `test` | `' 500'`, `'500 '`, `'500\n'` |
@@ -159,6 +159,9 @@ Da função (testes de AC1 e AC2), um por vez:
 | M10 | fallback `'UNKNOWN'` → `''`, `'unknown'` ou `undefined` | `''`, não string, `toString` que lança |
 | M11 | letras só maiúsculas (`[A-Z0-9_.-]`, como o `SAFE_CODE_RE` da telemetria) | `'NoSuchBucket'` |
 | M12 | `toLowerCase()` no retorno | `'NoSuchBucket'` |
+| M13 | `A-z` no lugar de `A-Za-z` (passa a aceitar `[`, `\`, `]`, `^` e crase) | `'a[0]'`, `'x^y'`, `` 'a`b' ``, `'a\\b'` (AC2; sem essas amostras o mutante **sobrevive**, medido pelo `@po`) |
+| M14 | `String(value)` antes do `typeof` (o `typeof` passa a ser sempre verdadeiro) | `500`, `['500']` e `toString` que lança (AC2); na rota, lista, número e `toString` que lança (AC3) e os casos antigos (b) e (c), que passam a logar `'undefined'` |
+| M15 | inteiro aceito (`Number.isInteger(value)` devolve `String(value)`) | `500` numérico (AC2 e AC3); contraria a D2 do `@po` |
 
 Da rota (testes de AC3, AC4 e AC5), um por vez:
 
@@ -173,7 +176,7 @@ Da rota (testes de AC3, AC4 e AC5), um por vez:
 | M-R7 | valor estranho passa a devolver 500 ou 409 em vez de 503 | status do AC3 |
 | M-R8 | o log do 503 volta a ser sem log (remover o `console.error`) | `captured` e `logs` do laço |
 
-Equivalentes esperados: nenhum até aqui; se aparecer, o `@dev` justifica por escrito.
+Equivalentes: só `[\w.-]` (M5, acima). Qualquer outro que aparecer, o `@dev` justifica por escrito. M-R4 só morre pelo caso 2 do AC5 (`StorageUnknownError` com `message: ''` e sem `statusCode`), medido pelo `@po`: esse caso é obrigatório.
 
 ## Tarefas (TDD)
 
@@ -182,7 +185,7 @@ Equivalentes esperados: nenhum até aqui; se aparecer, o `@dev` justifica por es
 - [ ] **Vermelho (função):** criar `web/tests/unit/safe-log-code.test.ts` (AC1 e AC2) com a função ainda inexistente ou devolvendo `''`; ver vermelho pelo motivo certo.
 - [ ] **Vermelho (rota):** acrescentar ao `api-handlers-laudos.test.ts` os casos de AC3, AC4 e AC5; com a rota de hoje, ver vermelhos só os valores estranhos de AC3 e verdes AC4 e AC5 (que caracterizam o comportamento de hoje).
 - [ ] **Verde:** criar `web/src/lib/safe-log-code.ts`; trocar só a linha `:151` e acrescentar o `import`; ver tudo verde.
-- [ ] Aplicar M1 a M12 e M-R1 a M-R8 em cópia, um por vez, restaurando e conferindo com `cmp`; registrar `pass/tests` e o teste vermelho.
+- [ ] Aplicar M1 a M15 e M-R1 a M-R8 em cópia, um por vez, restaurando e conferindo com `cmp`; registrar `pass/tests` e o teste vermelho.
 - [ ] Conferir AC6, AC7 e AC11 (`git diff -U0`, contagens, `rg` dos invisíveis).
 - [ ] Da raiz: `npm run lint`, `npm run typecheck`, `npm test` ("Piso de cobertura: OK."); conferir 100% de `safe-log-code.ts` e `coverage-floor.json` sem diff.
 - [ ] Marcar as caixas, preencher a File List e o Dev Agent Record.
@@ -232,7 +235,7 @@ Conferidos contra `.claude/CLAUDE.md`: (1) **migrations append-only**: nenhuma t
 - `web/tests/unit/safe-log-code.test.ts` (novo: AC1 e AC2)
 - `web/tests/unit/api-handlers-laudos.test.ts` (casos de AC3, AC4 e AC5; tipo do duplo se a D5 mandar)
 - `docs/stories/REL-FIX-045.codigo-do-storage-validado-no-log-do-results-local.md` (esta story: caixas, File List, Dev Agent Record, Change Log, Status)
-- no fim, pelo orquestrador e pelo `@qa`: `docs/qa/gates/REL-FIX-045-...yml` e `docs/plano-conclusao-2026-12.md` (B-58 Concluída; B-100 se a D3 mandar)
+- no fim, pelo orquestrador e pelo `@qa`: `docs/qa/gates/REL-FIX-045-...yml` e `docs/plano-conclusao-2026-12.md` (B-58 com o texto proposto abaixo; linha **B-100** nova, D3 do `@po`)
 
 Nenhum arquivo de `supabase/`, `.github/`, `.aiox-core/` nem `web/tests/coverage-floor.json` muda. Nenhum de `web/tests/unit/support/` muda, se a D5 for o cast local.
 
@@ -256,6 +259,88 @@ Nenhum arquivo de `supabase/`, `.github/`, `.aiox-core/` nem `web/tests/coverage
 - **D6 (piso de cobertura):** `coverage-floor.json` sem mudança e sem entrada em `porArquivo` (recomendado; 100% do arquivo novo vem do próprio teste) ou entrada nova em 95/90/100?
 - **D7 (estimativa):** manter 0,25 d.
 
+## Validação do `@po` (Pax, 2026-12-08)
+
+**Veredito: GO, 9/10.** Status Draft → Ready. As decisões abertas acima estão fechadas em "Decisões do `@po`" (abaixo), que prevalecem; ACs, mutantes, tarefas e File List já foram ajustados nesta validação.
+
+### Checklist de 10 pontos (`validate-next-story`)
+
+| # | Ponto | Nota | Observação |
+|---|---|---|---|
+| 1 | Título e objetivo claros | 1 | Dois achados low do mesmo gate, uma linha de rota, uma função |
+| 2 | Descrição completa (problema, estado atual) | 1 | Reprodução por execução refeita pelo `@po` (abaixo): os 8 valores estranhos chegam crus ao log; Q20 invisível para a suíte |
+| 3 | Critérios de aceite testáveis | 0,5 | Literais, argumentos crus do `console.error`, `deepEqual` do corpo. Três ajustes nesta validação: AC2 ganha as amostras que matam o M13 (`A-z` sobrevivia, medido); AC8 tinha frase contraditória sobre o `NoSuchBucket` (dizia vermelho e verde); AC7 sem a exceção do tipo (D5) |
+| 4 | Escopo dentro e fora definido | 1 | Só `:151` e o `import`; o `if (storageError) {` fica; os outros 19 pontos vão para a B-100 |
+| 5 | Dependências mapeadas | 1 | B-39 no `main`; ordem com a B-57 decidida (D3) |
+| 6 | Estimativa compatível | 1 | 0,25 d: função de 3 linhas, uma linha de rota, dois arquivos de teste (o `@po` escreveu a versão descartável em menos que isso) |
+| 7 | Valor claro | 1 | Fecha SEC-RF18-01 e TEST-RF18-01; nada muda para o usuário |
+| 8 | Riscos documentados | 1 | Falso `UNKNOWN`, teste pela razão errada, harness tipado, conflito com a B-57, contagem |
+| 9 | Critério de pronto | 1 | AC8 (falha antes, passa depois), AC9 (mutantes), AC10 (gate e cobertura), AC11 (invisíveis) |
+| 10 | Alinhamento com plano, achado e fatos do código | 0,5 | Meio ponto a menos: "Outros pontos" afirmava que os códigos do banco vêm de "outra origem, sem o caminho de gateway"; por leitura do `postgrest-js` instalado isso não vale (D3). Plano e gate batem com o resto |
+
+Total 9.
+
+### Fatos conferidos pelo `@po` por execução (cópia `git archive HEAD` de `0f6f3f7` fora da árvore, `web/node_modules` por link, Node 22.23.5)
+
+Saídas em `/tmp/claude-0/s/933048846366/scratchpad/po-b58/` (`q20-test.out`, `q20-lint.out`, `q20-tc.out`, `repro-before.out`, `mutants.out`, `fixed-test.out`, `fixed-lint.out`, `fixed-tc.out`; teste descartável `safe-log-code.test.ts` e os casos de rota acrescentados só na cópia).
+
+- **Log de hoje grava o `statusCode` como veio:** com a rota de `f1d4375`, os argumentos crus do `console.error` trazem `code: 'XXXX…'` (300 caracteres), `code: 'clinics/aaaa/laudos/bbbb/original.pdf'`, `code: 'Object not found'`, `code: '500\nlinha'`, `code: { … }`, `code: [ … ]` e `code: 500` (número). Confirmado.
+- **Q20 (`if (storageError && storageError.message) {` na `:150`):** `npm test` **1962/1962**, "Piso de cobertura: OK."; `lint` saída 0; `typecheck` saída 0. Restaurada, `cmp` igual. Confirmado.
+- **`RegExp.test` converte o argumento:** `re.test(['500'])` `true`, `re.test(500)` `true`, `re.test({ toString() { return '500' } })` `true`, `re.test('500\n')` `false`; `toString` que lança e `Symbol` fazem o `test` lançar (`TypeError` no símbolo). Confirmado.
+- **`statusCode` só é logado em `:151`:** `grep -rn statusCode web/src` fora de teste devolve só essa linha. Confirmado.
+- **Desenho A aplicado na cópia** (função, `import` e `:151`): `git diff -U0` da rota mostra exatamente 1 `import` e 1 linha trocada (AC6). Com a rota de hoje e a função presente, **8 vermelhos em 64**, exatamente os 8 do AC3; AC4 e AC5 verdes (AC8). Com a rota corrigida, 64/64. Suíte inteira **1975/1975**, "Piso de cobertura: OK.", `safe-log-code.ts` 100,00 / 100,00 / 100,00; `lint` e `typecheck` saída 0, **com o cast `as never` nos testes** (D5).
+- **Mutantes do `@po`, um por vez** (só os dois arquivos de teste, 64 testes; restaurado e `cmp` igual depois de cada um):
+
+| Mutante | Resultado | Quem matou |
+|---|---|---|
+| regex sem `^` nem `$` (e só sem `^`, e só sem `$`) | morto (5 vermelhos cada) | AC2 e AC3 (300, espaço, path, quebra) |
+| `{0,32}` | morto (2) | AC2 (`''`) e o caso antigo `(AC3) statusCode vazio` |
+| `\w` sozinho no lugar da classe | morto (1) | AC1 (`'a.b-c'`) |
+| `[\w.-]` no lugar da classe | **vivo, equivalente** (64/64) | sem `u`, `\w` é `[A-Za-z0-9_]` |
+| `String(value)` antes do `typeof` | morto (7) | AC2, AC3 (lista, número, `toString` que lança), AC5 caso 2 e os antigos (b) e (c) |
+| truncar em 32 em vez de `UNKNOWN` | morto (2) | AC2 (33 e 300) e AC3 (300) |
+| `Number.isInteger` aceito | morto (2) | AC2 e AC3 (`500` numérico) |
+| `A-z` no lugar de `A-Za-z` | **vivo** com as amostras do rascunho; **morto** com `'a[0]'`, `'x^y'`, `` 'a`b' ``, `'a\\b'` | AC2 ajustado |
+| `{1,33}` / `{1,31}` | mortos (1 cada) | AC2 (33) / AC1 (32) |
+| flag `m` | morto (2) | AC2 e AC3 (quebra de linha) |
+| Q20 (`storageError && storageError.message`) | morto (2) | AC5, os dois casos |
+| `if (storageError && (storageError.message \|\| storageError.statusCode))` | morto (1) | só AC5 caso 2 |
+| rota volta ao `\|\| 'UNKNOWN'` | morto (8) | AC3, os 8 |
+
+### Divergências do `@sm` conferidas
+
+1. "Falha antes" não vale para `message` vazia: **confirmada** (AC5 verde com a rota de hoje; vermelho só sob Q20).
+2. A linha B-58 não diz onde fica a validação: **confirmada**; fechada pela D1.
+3. A linha só pensa em string: **confirmada** (`handleError`, `storage-js` 2.105.4 `dist/index.mjs:308-320`, lê `err?.statusCode` do JSON; número, lista e objeto chegam ao log, medido).
+4. Números de linha do gate defasados: **confirmada** (tipo do duplo em `:752`, array em `:753-758`; o gate cita `:747-752`).
+5. "Pode ir junto da B-40": **confirmada**, B-40 Concluída (`REL-FIX-019` Done, plano `:100`).
+6. Total de testes: **confirmada** (gate `post_merge` 1269; base medida 1962).
+7. `|| 'UNKNOWN'` só trata falso: **confirmada** por leitura e pela medição acima.
+
+## Decisões do `@po` (2026-12-08; prevalecem)
+
+- **D1 — Desenho A**, `web/src/lib/safe-log-code.ts` com `safeLogCode`, exatamente o código da seção "Desenho". Razão: testável sem a rota, reaproveitado pela B-57 e pela B-100, não mexe no piso de funções de `src/app/api/**` (folga 1,12 ponto).
+- **D2 — Não string vira `UNKNOWN`, inclusive inteiro.** Razão: o `storage-js` entrega texto quando o serviço não manda código (`status + ""`); uma regra só, reaproveitada sem variante; o status HTTP numérico continua no próprio erro e não é objetivo desta story logá-lo. M15 prende a decisão.
+- **D3 — (a) Ordem: B-58 antes da B-57.** A B-57 só importa `safeLogCode`; se a B-57 for rascunhada antes do merge desta, ela declara dependência da B-58 e não cria outra regra. **(b) Abrir a B-100, baixa prioridade, dependente da B-58.** Razão: o argumento do rascunho para deixar o banco de fora ("outra origem, sem o caminho de gateway") **não se sustenta**: no `@supabase/postgrest-js` 2.105.4 instalado, `processResponse` faz `error = JSON.parse(body)` para qualquer resposta não ok (`dist/index.mjs:373`) e entrega esse objeto como `error`, sem conferir `code`. Um proxy ou gateway que responda JSON com `code` em texto livre ou objeto leva isso ao log pelos mesmos 20 pontos, a mesma classe do SEC-RF18-01. Conferidos um a um pelo `@po` em `f1d4375` (todos dentro de `console.error`): `results-local` `:77`, `:116`, `:136`, `:183`; `review` `:84`, `:126`; `review/reject` `:64`, `:94`; `abandon` `:62`; `reserve` `:65`; `status` `:40`; `pets/[id]/obito` `:86`, `:129`; `lab/pacientes/[petId]/exames-manuais` `:77`, `:94`, `:122`; `lab/export` `:108`, `:130`; `cron/purge-claim-events` `:56`; `cron/recover-laudo-claims` `:75`. Vinte pontos em onze arquivos. Fica **fora** desta story (os quatro de `results-local` inclusive), para manter o AC6 em uma linha.
+- **D4 — Nome:** `safe-log-code.ts` e `safeLogCode`, como proposto.
+- **D5 — Cast local `as never`** no `error` devolvido pelo duplo, nos casos novos. `fake-supabase.ts` e o tipo `StorageErrorDouble` não mudam (AC7 só com `+`). Conferido: `typecheck` e `lint` saída 0 com o cast.
+- **D6 — `tests/coverage-floor.json` não muda**, sem entrada em `porArquivo`. Medido: o arquivo novo sai com 100% pelo próprio teste e o piso dos dois escopos segue OK.
+- **D7 — Estimativa: 0,25 d**, mantida.
+
+Ajustes feitos nesta validação: AC2 (quatro amostras novas), AC7 (sem exceção), AC8 (frase do controle), tabela de mutantes (M5 esclarecido com o equivalente, M13 a M15 novos, nota do M-R4), tarefa dos mutantes (M1 a M15), File List (B-100 definida), nota de correção em "Outros pontos". Fora disso, o rascunho fica como o `@sm` escreveu.
+
+## Texto proposto para o plano
+
+Linhas em `docs/plano-conclusao-2026-12.md`, 6 colunas. O `@po` não edita o plano; o orquestrador aplica. **B-58** (`:118`) corrigida no critério (divergência 1: o caso de `message` vazia não falha antes) e no texto (onde fica a regra, valor não string):
+
+| B-58 | `results-local` (`web/src/app/api/laudos/[id]/results-local/route.ts`), pendências low do gate da `REL-FIX-018` (story `REL-FIX-045`, GO 9/10 do `@po`): (1) SEC-RF18-01: o log do 503 leva o `statusCode` do storage sem conferir a forma do valor (a biblioteca o lê do JSON de erro do serviço, sem tipo nem tamanho garantidos; texto longo, path, objeto, lista e número chegam ao log, medido); aceitar só string curta (letras, dígitos, `_`, `.`, `-`, até 32 caracteres) e usar `UNKNOWN` no resto, inclusive em qualquer valor não string, por uma função em `web/src/lib/safe-log-code.ts` que a B-57 e a B-100 reaproveitam; (2) TEST-RF18-01: falta o caso de erro do storage com `message` vazia (a reescrita `storageError && storageError.message` passa com a suíte verde e devolveria o erro ao 409). Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-39 | 0,25 d | Teste que falha antes e passa depois: `statusCode` fora do padrão (texto longo, path, objeto, lista, número) vira `UNKNOWN` no log; teste novo de erro com `message` vazia responde 503 (já passa hoje e falha sob a reescrita `storageError && storageError.message`); `lint`, `typecheck` e `test` verdes |
+
+Linha nova **B-100** (D3), depois da última linha da tabela:
+
+| B-100 | Rotas (`web/src/app/api/**`), código do erro do banco no log sem conferir a forma (origem: D3 do `@po` na `REL-FIX-045`, mesma classe do SEC-RF18-01): o `@supabase/postgrest-js` 2.105.4 entrega como `error` o JSON da resposta de erro sem conferir (`dist/index.mjs:373`), então um proxy ou gateway que responda JSON com `code` em texto livre ou objeto leva isso ao log. Vinte pontos em onze arquivos (linhas em `f1d4375`): `laudos/[id]/results-local` `:77`, `:116`, `:136`, `:183`; `laudos/[id]/review` `:84`, `:126`; `laudos/[id]/review/reject` `:64`, `:94`; `laudos/[id]/abandon` `:62`; `laudos/reserve` `:65`; `laudos/[id]/status` `:40`; `pets/[id]/obito` `:86`, `:129`; `lab/pacientes/[petId]/exames-manuais` `:77`, `:94`, `:122`; `lab/export` `:108`, `:130`; `cron/purge-claim-events` `:56`; `cron/recover-laudo-claims` `:75`. Usar a `safeLogCode` da `REL-FIX-045` em cada ponto. Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-58 | 0,5 d | Teste que falha antes e passa depois em cada rota: `code` fora do padrão (texto longo, path, objeto) vira `UNKNOWN` no log; código do Postgres ou do PostgREST (`23505`, `PGRST116`) continua no log; `lint`, `typecheck` e `test` verdes |
+
+Nota ao orquestrador (sem texto de linha, fora do pedido): ao abrir a B-57, a coluna de dependência dela passa de `—` para `B-58` (D3a).
+
 ## Registro do `@sm`
 
 Lista de conferência `story-draft-checklist` (seções 1 a 5; a 6, CodeRabbit, é condicional e as stories deste projeto não a usam): (1) objetivo, origem e dependências: sim; (2) arquivos, interfaces e exceções ao padrão: sim (arquivo novo em `src/lib` e por quê); (3) ACs testáveis e rastreáveis ao gate: sim (AC3 ao SEC-RF18-01, AC5 ao TEST-RF18-01), com a divergência "falha antes" explicada; (4) tarefas em ordem TDD: sim; (5) riscos, fora de escopo e não conferido: sim. Não existe `accumulated-context.md` neste repositório; a coerência com as vizinhas vem da `REL-FIX-018`, da `REL-FIX-040` (formato) e do gate. Reprodução por execução em cópia `git archive HEAD` fora da árvore; a árvore do worktree não foi editada além desta story. `[AUTO-DECISION]` desenho A em `src/lib` (reason: reuso pela B-57 e folga de funções do piso de `src/app/api/**`); `[AUTO-DECISION]` não editar o plano nem criar B-100 agora, só propor o texto (reason: o `@po` decide na D3).
@@ -265,3 +350,4 @@ Lista de conferência `story-draft-checklist` (seções 1 a 5; a 6, CodeRabbit, 
 | Data | Versão | Descrição | Autor |
 |---|---|---|---|
 | 2026-12-08 | 0.1 | Rascunho (Draft) a partir do item B-58: reprodução por execução (log aceita texto longo, path, objeto, lista e número; a reescrita Q20 deixa 1962/1962, lint e typecheck verdes e devolve 409), desenho A recomendado, 11 ACs, 12 mutantes da função e 8 da rota, 7 decisões para o `@po` | River (`@sm`) |
+| 2026-12-08 | 0.2 | Validação do `@po`: GO 9/10, Draft → Ready. Reprodução, Q20 (1962/1962, `lint` e `typecheck` 0), `RegExp.test` e o `grep` refeitos por execução; desenho A aplicado em cópia (1975/1975, 100% do arquivo novo); 16 mutantes próprios, `[\w.-]` equivalente e `A-z` vivo até as amostras novas do AC2; D1 a D7 fechadas, D3 abre a B-100 (o `postgrest-js` também entrega o JSON de erro sem conferir); AC2, AC7, AC8, mutantes (M13 a M15), tarefa e File List ajustados; texto do plano para B-58 e B-100 | Pax (`@po`) |

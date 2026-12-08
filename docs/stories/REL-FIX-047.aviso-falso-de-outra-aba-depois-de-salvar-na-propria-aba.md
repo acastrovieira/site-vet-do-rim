@@ -1,6 +1,6 @@
 # REL-FIX-047 — Planilha pública: salvar na própria aba não pode mostrar "Dados atualizados em outra aba"
 
-**Status:** Ready (GO 9/10 do `@po`, 2026-12-08)
+**Status:** Ready for Review (implementada pelo `@dev`, 2026-12-08; aguardando gate do `@qa`)
 **Tipo:** correção de comportamento visível (SDC) · **Data:** 2026-12-08
 **Origem:** item **B-50** de `docs/plano-conclusao-2026-12.md:110` (achado do `@qa` na B-23, relatório da B-23, seção 4; o relatório não está em `docs/` e não foi lido: a base da story é a linha B-50, o gate `docs/qa/gates/REL-FIX-015-dialogo-de-cadastro-da-planilha-publica-fica-preso-quando-a-releitura-e-ultrapassada.yml` e a execução desta story). Opcional, decisão do `@po` (D3): o resíduo **TEST-RF15-02** do mesmo gate (`:379-398`).
 **Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** o plano diz 0,25 d; o `@sm` propôs 0,5 d (0,6 d com o TEST-RF15-02); **decidido 0,6 d** (D3 "sim"; ver "Decisões do `@po`").
@@ -169,14 +169,14 @@ Equivalentes declarados: trocar o `Set` por lista ou `Map` com a mesma ordem de 
 
 TDD, nesta ordem:
 
-- [ ] 1. Escrever o gancho de `setItem` e os casos AC1 a AC3 em `tools-functional.spec.ts` (bloco `REL-FIX-047`); rodar contra `HEAD` e **guardar o vermelho** (contagem do aviso 1, não 0), com o controle sem gatilho verde.
-- [ ] 2. Escrever o AC4 (duas abas, aviso verdadeiro) e rodar contra `HEAD`: **verde** (é a rede que o desenho precisa não romper).
-- [ ] 3. Testes unitários AC5 a AC7 no **fim** de `web/tests/unit/lab-free-cache-entre-abas.test.ts` (bloco `REL-FIX-047`, sem editar teste nem auxiliar existente; decisão do `@po`, AC9); vermelhos porque a função ainda não existe.
-- [ ] 4. Implementar `storage.ts` (registro depois da conferência, antes do primeiro `await`; consulta exportada) e `FreeLabApp.tsx` (condição de `:70-71` e `import`). Nada nos formulários.
-- [ ] 5. Verde: AC1 a AC7 e AC9; `--repeat-each=20 --retries=0` com 1 e com 2 workers (AC11).
-- [ ] 6. Mutantes M1 a M9, M5b, Mc1, Mc2, Md e Me1 a Me4 em cópia, um por vez; registrar quem mata cada um; qualquer sobrevivente vira teste ou fica declarado.
-- [ ] 7. AC10 e a mutação Q7 (D3 "sim").
-- [ ] 8. Gate da raiz (AC12), caracteres invisíveis (AC13), File List e Change Log.
+- [x] 1. Escrever o gancho de `setItem` e os casos AC1 a AC3 em `tools-functional.spec.ts` (bloco `REL-FIX-047`); rodar contra `HEAD` e **guardar o vermelho** (contagem do aviso 1, não 0), com o controle sem gatilho verde.
+- [x] 2. Escrever o AC4 (duas abas, aviso verdadeiro) e rodar contra `HEAD`: **verde** (é a rede que o desenho precisa não romper).
+- [x] 3. Testes unitários AC5 a AC7 no **fim** de `web/tests/unit/lab-free-cache-entre-abas.test.ts` (bloco `REL-FIX-047`, sem editar teste nem auxiliar existente; decisão do `@po`, AC9); vermelhos porque a função ainda não existe.
+- [x] 4. Implementar `storage.ts` (registro depois da conferência, antes do primeiro `await`; consulta exportada) e `FreeLabApp.tsx` (condição de `:70-71` e `import`). Nada nos formulários.
+- [x] 5. Verde: AC1 a AC7 e AC9; `--repeat-each=20 --retries=0` com 1 e com 2 workers (AC11).
+- [x] 6. Mutantes M1 a M9, M5b, Mc1, Mc2, Md e Me1 a Me4 em cópia, um por vez; registrar quem mata cada um; qualquer sobrevivente vira teste ou fica declarado.
+- [x] 7. AC10 e a mutação Q7 (D3 "sim").
+- [x] 8. Gate da raiz (AC12), caracteres invisíveis (AC13), File List e Change Log.
 
 ## Riscos
 
@@ -329,9 +329,86 @@ O texto que o `@sm` propôs para a B-102 **não foi aceito** (D5 do `@po`) e sai
 
 Resultado: **GO para o `@po`**, com D1 a D6 abertas. Olhar primeiro a divergência 2 (a direção da linha, medida, não fecha o defeito) e a D3.
 
+## Dev Agent Record
+
+**Agente:** `@dev` (Dex), modo YOLO com TDD, 2026-12-08. Branch `local/b50` sobre `main` `1b88d06` (o `origin/main` andou para `cea530f` durante o trabalho; nenhum arquivo desta story mudou lá, sem rebase pelo `@dev`). E2E local em cópias `git archive HEAD` fora da árvore (`web/node_modules` por hardlink), servidor de desenvolvimento em porta própria, Chromium `/opt/pw-browsers/chromium-1243` apontado só na `playwright.config.ts` das cópias (a do repositório não mudou), `--retries=0`. Evidências no rascunho `dev-b50/` da sessão, não versionado.
+
+### Commits
+
+| Commit | Conteúdo |
+|---|---|
+| `9aaa0a7` | `test(lab-free)`: bloco `REL-FIX-047` em `tools-functional.spec.ts` (AC1 a AC4 e AC10) e acréscimo no fim de `lab-free-cache-entre-abas.test.ts` (AC5, AC6 (i) a (iv), AC7). Vermelho registrado antes da correção |
+| `a9b3d4e` | `fix(lab-free)`: `storage.ts` (conjunto por aba de 64 tokens, registro em `commitState` depois da conferência e antes de `await publishCommitMarker`, `isOwnFreeLabWriteToken` exportada) e `FreeLabApp.tsx` (`import` e `&& !isOwnFreeLabWriteToken(snapshot.storageToken)` no `changedSinceLastRead`) |
+| este | `docs(story)`: tarefas, Dev Agent Record, File List, status |
+
+### Vermelho antes, verde depois (AC11)
+
+| Conjunto | `web/src` do `main` (`1b88d06`) | Com a correção |
+|---|---|---|
+| E2E bloco `REL-FIX-047`, `--repeat-each=10`, 1 worker | **110 falhas / 150**: os 11 casos AC1 (4 gatilhos), AC2 (4) e AC3 (3) caem 10/10 cada, todos em `toHaveCount(0)` do aviso com `Received: 1`; controle sem gatilho, AC4 (a), AC4 (b) e AC10 verdes 10/10 | `--repeat-each=20`: **300/300** com 1 worker e **300/300** com 2 workers |
+| Unitários `lab-free-cache-entre-abas.test.ts` | 24/30: os 6 novos caem (`isOwnFreeLabWriteToken is not a function`) | 30/30 |
+| `tools-functional.spec.ts` inteiro (chromium) e `cross-browser-smoke.spec.ts` (chromium-tablet-smoke), 1x | não rodado | **51/51**, incluindo os 10 casos da `REL-FIX-015` e o teste das duas abas (AC9) |
+
+Antes de gravar o aviso, cada caso do AC1 e do AC3 afirma que o gatilho disparou uma vez depois da gravação armada (zero no controle), para o verde não vir de um gatilho que não disparou.
+
+### Mutantes (um por vez, em cópia, restaurando)
+
+Unitários: `lab-free-cache-entre-abas.test.ts` (30 testes) com cada mutante em `storage.ts`. E2E: bloco `REL-FIX-047` (filtro indicado), 1 worker.
+
+| Id | Mutação | Unitários (falhas/30) | E2E (falhas/executados) | Morto por |
+|---|---|---|---|---|
+| M1 | sem `&& !isOwnFreeLabWriteToken(...)` | n/a (app) | 11/12 (AC1 a AC3; o controle passa) | AC1, AC2, AC3 |
+| M2 | registro depois de `await publishCommitMarker` | 1/30 | 4/5 (AC1, os 4 gatilhos; o controle passa) | AC7, AC1 |
+| M3 | consulta sempre `true` | 5/30 | 2/2 (AC4) | AC5, AC6 (i) a (iv), AC4 |
+| M4 | `changedSinceLastRead` sempre `false`; e, à parte, `setSyncNotice` removido | n/a (app) | 2/2 e 2/2 (AC4) | AC4 (a) e (b) |
+| M5 | registro antes do `setItem` | 1/30 | não rodado | AC6 (iii) |
+| M5b | registro entre o `setItem` e a conferência | 1/30 | não rodado | AC6 (iii) |
+| M6 | registro também em `snapshotFromState` (exclusão sem gravação) | 3/30 | não rodado | AC6 (i), AC6 (ii), AC5 |
+| M7 | `revision + 1` / `revision - 1` | 5/30 / 4/30 | `+1`: 7/12 (AC1 e AC2 do paciente) | AC6 (i), AC5, AC7, AC6 (iv), AC1, AC2 |
+| M8 | registro só em `savePatient` | 1/30 | 3/3 (AC3) | AC6 (i), AC3 |
+| M9 | conjunto compartilhado entre instâncias (`globalThis`) | 2/30 | n/a (no navegador cada aba tem o seu módulo) | AC6 (ii), AC5 |
+| Mc1 | consulta aceita qualquer revisão do mesmo documento | 4/30 | 1/2 (AC4 (b) cai, (a) passa, como medido pelo `@po`) | AC6 (i), AC6 (iii), AC5, AC6 (iv), AC4 (b) |
+| Mc2 | registra o token de toda leitura | 2/30 | 2/2 (AC4) | AC6 (i), AC5, AC4 (a) e (b) |
+| Md | consulta um conjunto sempre vazio | 4/30 | 11/12 (AC1 a AC3) | AC6 (i), AC5, AC7, AC6 (iv), AC1 a AC3 |
+| Me1 | no limite, descarta o recém-registrado | 1/30 | não rodado | AC6 (iv) |
+| Me2 | no limite, esvazia o conjunto | 1/30 | não rodado | AC6 (iv) |
+| Me3 | sem limite | 1/30 | não rodado | AC6 (iv) |
+| Me4 | limite com `>=` (guarda 63) | 1/30 | não rodado | AC6 (iv) |
+| (extra) | limite 32 / limite 128 | 1/30 / 1/30 | não rodado | AC6 (iv) |
+| Q7 | `return` de ultrapassada do `catch` de `readAndApplySnapshot` devolve `true` | n/a (app) | 1/1 (AC10, em "Abrir paciente Pet Sonda" visível) | AC10 |
+
+**Nenhum sobrevivente.** Observação do M7 (`+1`) no E2E: AC3 e AC2 do exame passam com ele, porque a gravação anterior da mesma aba (cadastro do paciente, revisão 1) registra por engano o token da revisão 2, que é justamente o da gravação seguinte; o AC1, o AC2 do paciente e os unitários o matam.
+
+### Gate local (raiz do worktree)
+
+- `npm run lint`: limpo. `npm run typecheck`: limpo (na cabeça; no commit `9aaa0a7`, só de testes, o `tsc` acusa `isOwnFreeLabWriteToken` inexistente, que é o vermelho do TDD).
+- `npm test`: base `1b88d06` **2047/2047**; com a story **2053/2053** (+6, os unitários novos), "Piso de cobertura: OK.". `src/lib/**` linhas 94,95% (base 94,93%), branches 94,34% (base 94,37%), funções 94,95% (base 95,03%); `src/app/api/**` 93,92% / 91,64% / 95,12% (igual à base). As linhas novas de `storage.ts` (conjunto, registro, os dois lados do limite, consulta e o registro em `commitState`) aparecem executadas no `lcov`. `web/tests/coverage-floor.json` não mudou.
+- `npm run check:migrations`: PASS (45 arquivos). `git diff 1b88d06 -- web/src` só toca `storage.ts` e `FreeLabApp.tsx`; `.github` e `supabase` vazios; `git diff -U0` dos dois arquivos de teste sem linha removida.
+- Caracteres invisíveis (faixa do AC13) nos cinco arquivos tocados: 0. Nenhum `console.*`, log nem texto visível novo; nomes fictícios ("Pet Sonda", "Rex E2E", "Paciente Aba A/B").
+
+### Decisões e desvios
+
+- `[AUTO-DECISION]` Nome da consulta: `isOwnFreeLabWriteToken(token: string): boolean`, o sugerido pela story. O registro reaproveita o token já calculado para o retorno de `commitState` (uma variável `storageToken`), em vez de montar a string duas vezes.
+- `[AUTO-DECISION]` Saída do mais antigo por desestruturação do `Set` (`const [oldest] = ownWriteTokens`), sem ramo `undefined` inalcançável (o conjunto tem 65 itens nesse ponto).
+- AC1 e AC3 usam um gancho próprio do bloco (`installCommitTrigger`, armado por `armCommitTrigger`, com contador de disparos), porque `installRereadHold` arma a retenção e não o gatilho; os auxiliares existentes (`installRereadHold`, `fireTrigger`, `armOnCommit`, `expectHeld`, `releaseAll`, `fillSondaPatient`, `fillUreiaExam`, `createFreePatient`, `collectPageErrors`, `expectSingleRecordAfterReload`) são só chamados, nenhum editado.
+- AC7: a primeira versão esperava a gravação com até 50 voltas de `setImmediate` e falhou sob `npm test` (cobertura deixa o `digest` mais lento; a promessa pendente vazou para o teste seguinte e deu `CONFLICT` no do limite). Trocada antes do commit por um sinal no `setItem` da chave v2 do próprio teste (sem relógio, sem voltas); depois disso, 2053/2053.
+- AC4 usa os nomes "Rex E2E" (A, caso (b), via `createFreePatient`) e "Pet Sonda" (B); o aviso de A é casado pela expressão completa do AC4 e B tem contagem 0.
+- Não rodados localmente: `npm run check:predeploy` (recomendado no AC12, fica para o `@qa`), Firefox e WebKit (o bloco `tools-functional` só roda em Chromium), servidor de produção.
+
+### File List
+
+| Arquivo | Ação |
+|---|---|
+| `web/src/lib/lab-free/storage.ts` | Modificado: conjunto de tokens próprios (64), `registerOwnWriteToken` em `commitState`, `isOwnFreeLabWriteToken` exportada |
+| `web/src/components/ferramentas/lab-free/FreeLabApp.tsx` | Modificado: `import` e condição do `changedSinceLastRead` |
+| `web/tests/e2e/tools-functional.spec.ts` | Modificado: só acréscimo, bloco `REL-FIX-047` (AC1 a AC4 e AC10) |
+| `web/tests/unit/lab-free-cache-entre-abas.test.ts` | Modificado: só acréscimo no fim, bloco `REL-FIX-047` (AC5, AC6, AC7) |
+| `docs/stories/REL-FIX-047.aviso-falso-de-outra-aba-depois-de-salvar-na-propria-aba.md` | Esta story (status, tarefas, Dev Agent Record) |
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |
 |---|---|---|---|
 | 2026-12-08 | 0.1 | Story criada em Draft a partir da linha B-50, com o aviso falso reproduzido por execução (20/20 em quatro gatilhos, também em salvar exame e nas duas exclusões), o aviso real entre abas confirmado, dois desenhos prototipados e medidos em cópias | `@sm` (River) |
 | 2026-12-08 | 0.2 | Validada: GO 9/10, status Ready. Reconferido por execução (janela 1 nas quatro gravações, janela 2, aviso real entre abas, direção A, TEST-RF15-02 e Q7); desenho B prototipado e atacado com 15 mutantes (unidade e E2E), nenhum sobrevivente com os ACs ajustados; D1 a D6 decididas (quatro gravações, limite 64 afirmado, TEST-RF15-02 incluído, texto mantido, sem B-102, desenho B); AC4 (b), AC5, AC6, AC7, AC9 e AC10 ajustados; mutantes M5b, Mc1, Mc2, Md e Me1 a Me4 novos; limite da revisão restaurada declarado; estimativa 0,6 d; texto da linha B-50 corrigida | `@po` (Pax) |
+| 2026-12-08 | 0.3 | Implementada (TDD): testes vermelhos em `9aaa0a7` (E2E 110/150 na árvore do `main`, unitários 6 novos), correção em `a9b3d4e` (desenho B); verde 300/300 com 1 e com 2 workers; os 17 mutantes da story (M4 e M7 em duas variantes) e dois extras mortos, nenhum sobrevivente; `npm test` 2053/2053 com piso OK; status Ready for Review | `@dev` (Dex) |

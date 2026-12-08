@@ -549,3 +549,22 @@ closure_proposals:
           seletor de atributo (INFO-RF60-01 a 03). Do gate da REL-FIX-060 ficam abertos, como limite pela D9 e sem
           linha nova: escape hexadecimal no seletor (INFO-RF60-04) e autoteste de [text-transform:var(...)]
           (INFO-RF60-05). COND-RF50-02 e COND-RF54-02 (navegador e leitor de tela com o dono) seguem pendentes.
+
+post_merge:
+  data: '2026-12-08'
+  registrado_por: 'orquestrador (@devops), depois do merge'
+  pr: 125
+  merge: 'd8e3bbf'
+  ci_do_pr: >-
+    run `48168817199` (`pull_request`, cabeça `69f3ecc`, tentativa 1): 11 jobs success e 1 skipped; nenhuma repetição de teste; "Quality Gates" com 2211 testes, `src/lib/**` 95.05%, 94.40% e 94.87% contra o piso 93/92/92 e `src/app/api/**` 93.95%, 91.94% e 95.12% contra 91/84/94, "Piso de cobertura: OK."; "E2E Public" 221 passed e 4 skipped; "E2E Smoke" 3 passed nos três navegadores
+  ci_do_main: >-
+    CI do `main`, run `48170541181` (`push`, `d8e3bbf`, tentativa 1): 11 jobs success e 1 skipped, sem repetição de teste, 2211 testes, "Piso de cobertura: OK."; Vercel no commit: *Deployment has completed* em Production (deployment `8392538153`, 2026-12-08 21:55 UTC) e em Preview.
+  COND-RF60-01: >-
+    Cumprida: CI do PR verde na cabeça mesclada (69f3ecc), sem repetição de teste; "Quality Gates" com 2211 testes (base 2210 + 1) e "Piso de cobertura: OK.", cobertura igual à base.
+  achados: >-
+    Iteração 1 FAIL (TEST-RF60-01 medium: o leitor novo deixou de reconhecer @apply [text-transform:...]; TEST-RF60-02 low: classe com escape; DOC-RF60-01), corrigida pelo @dev; re-gate PASS. Limites escritos pela D9: INFO-RF60-01 a 04 (seletor de atributo, CSS de fora de src, função homônima no arquivo listado, escape hexadecimal) e INFO-RF60-05 (falta autoteste de var() dentro de [text-transform:...]; a regra está certa). Sem linha nova.
+  closure: 'Bloco closure_rel_fix_060 colado no gate da REL-FIX-058.'
+  nota: >-
+    PR #125 mesclado no sha conferido (69f3ecc). Os hashes citados neste gate são os da branch local e mudaram
+    no rebase e no transporte para a branch do PR, com o mesmo conteúdo. O campo status das condições acima fica
+    como o @qa escreveu; este bloco é o registro do cumprimento.

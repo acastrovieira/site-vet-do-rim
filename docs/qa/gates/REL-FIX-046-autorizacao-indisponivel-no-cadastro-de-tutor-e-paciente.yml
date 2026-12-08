@@ -305,3 +305,24 @@ next_steps:
   - '@devops: push, PR e CI (COND-RF46-01).'
   - 'Depois do merge: orquestrador troca a B-55 pelo texto de closure_proposals.b_55_implementada (e, na versão "Concluída", troca o cabeçalho), acrescenta a B-101 e cola closure_rel_fix_046 no gate da LAB-FIX-013.'
   - 'Dono: AC12 na A-09 (COND-RF46-02) e a leitura de INFO-RF46-04.'
+
+post_merge:
+  data: '2026-12-08'
+  registrado_por: 'orquestrador (@devops), depois do merge'
+  pr: 111
+  merge: '47b1831'
+  ci_do_pr: >-
+    run `47985543487` (`pull_request`, cabeça `c34ff22`, tentativa 1): 11 jobs success e 1 skipped; nenhuma repetição de teste; "Quality Gates" com 2038 testes, `src/lib/**` 94.93%, 94.37% e 95.03% contra o piso 93/92/92 e `src/app/api/**` 93.92%, 91.64% e 95.12% contra 91/84/94, "Piso de cobertura: OK."; "E2E Public" 193 passed e 4 skipped; "E2E Smoke" 3 passed nos três navegadores
+  ci_do_main: >-
+    CI do `main`, run `47986351312` (`push`, `47b1831`, tentativa 1): 11 jobs success e 1 skipped, sem repetição de teste, 2038 testes, "Piso de cobertura: OK."; Vercel no commit: *Deployment rate limited — retry in 24 hours* (04:24 UTC), sem publicação; **produção segue em `6e867d3`, sem esta mudança de texto e de trava do cadastro nem a mudança de log do PR #109**; o preview do PR #111 publicou às 04:18.
+  COND-RF46-01: >-
+    Cumprida: CI do PR verde na cabeça mesclada (c34ff22), sem repetição de teste; "Quality Gates" com 2038 testes (base 2030 + 8) e "Piso de cobertura: OK.".
+  COND-RF46-02: >-
+    Aberta: conferência no navegador com o dono (AC12, junto da A-09); não bloqueia o merge.
+  achados: >-
+    TEST-RF46-01 e TEST-RF46-02 (low), INFO-RF46-03, INFO-RF46-04 (redação, para o dono) e DOC-RF46-01 ficam como o @qa registrou; TEST-RF46-02 sugerido para a B-101.
+  closure: 'Bloco closure_rel_fix_046 colado no gate da LAB-FIX-013.'
+  nota: >-
+    PR #111 mesclado no sha conferido (c34ff22). Os hashes citados neste gate são os da branch local e mudaram
+    no rebase e no transporte para a branch do PR, com o mesmo conteúdo. O campo status das condições acima fica
+    como o @qa escreveu; este bloco é o registro do cumprimento.

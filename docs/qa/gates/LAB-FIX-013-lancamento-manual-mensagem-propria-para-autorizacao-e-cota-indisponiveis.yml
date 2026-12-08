@@ -579,3 +579,18 @@ post_merge:
     PR #78 mesclado no sha conferido (a430b68). O campo status das condições acima fica como o @qa escreveu; este
     bloco é o registro do cumprimento.
 
+closure_rel_fix_046:
+  data: '2026-12-08'
+  pr: '#111'
+  merge: '47b1831'
+  fecha: >-
+    plano_e_story.linha_b55 (B-55): getMutationErrorCopy testa primeiro isMutationRefusedBeforeWrite (igualdade
+    exata com AUTHORIZATION_UNAVAILABLE e ok falso) e mostra "Nada foi salvo nesta tentativa: sua permissão não
+    pôde ser confirmada agora. Os dados preenchidos continuam na tela. Aguarde um pouco e tente de novo."; o
+    ramo antigo saiu; TutorForm, PacienteForm e o inativar de TutorPetActions não travam para esse código. As
+    três rotas recusam antes de gravar (sonda 9 de 9). Sem o fecho "não será duplicado": as rotas não têm
+    idempotência. Gate REL-FIX-046 PASS.
+  resta: >-
+    RATE_LIMIT_UNAVAILABLE no cadastro e no inativar (B-101); AC12 no navegador com o dono (COND-RF46-02, junto
+    da A-09); TEST-RF46-01, TEST-RF46-02 (low) e INFO-RF46-04 do gate da REL-FIX-046; idempotência de
+    create_tutor e create_pet fora do escopo. O óbito segue sem texto próprio (decisão do dono).

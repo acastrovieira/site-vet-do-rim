@@ -1,6 +1,6 @@
 # REL-FIX-039 — Guardrail de CI: chave repetida no mesmo mapa e fontes `- *z` / `- &z` na coluna 0 (só teste)
 
-**Status:** Ready (validada pelo `@po` em 2026-12-08: GO 8/10; ver "Validação do `@po`" e "Decisões do `@po`", que prevalecem sobre o texto do `@sm`)
+**Status:** Ready for Review (implementada pelo `@dev` em 2026-12-08, aguardando o gate do `@qa`; validada pelo `@po` em 2026-12-08: GO 8/10; ver "Validação do `@po`" e "Decisões do `@po`", que prevalecem sobre o texto do `@sm`)
 **Tipo:** endurecimento de guardrail de CI, só teste (SDC) · **Data:** 2026-12-08
 **Origem:** item **B-71** de `docs/plano-conclusao-2026-12.md:129`; achados `TEST-RF26-05` e `TEST-RF26-06` do gate `docs/qa/gates/REL-FIX-026-guardrail-proibe-ancora-alias-e-merge-de-yaml-nos-workflows.yml` (`issues:` em `:290-320`; mutante N04 em `:208`; DUP e MS1 em `:296-307`).
 **Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** **0,2 d** (D4 do `@po`; a linha do plano dizia 0,1 d e o `@sm` propôs 0,15 d). Baixa prioridade.
@@ -137,16 +137,16 @@ Regra comum: tudo **por acréscimo** (nenhuma linha existente de `ci-workflows.t
 
 ## Tarefas (ordem TDD)
 
-- [ ] Ler `.claude/CLAUDE.md`, `web/AGENTS.md`, esta story, o gate da `REL-FIX-026` (`:208`, `:290-320`) e `ci-workflows.test.ts` (`:599-693`, `:712-857`, `:1002-1003`, `:1205-1262`, `:1379-1431`).
-- [ ] Cópia `git archive HEAD` fora da árvore (`web/node_modules` por link); confirmar a base: arquivo **354/354** e suíte **1871/1871**.
-- [ ] **Vermelho (AC5):** acrescentar A67, A68, A69 a `YAML_REF_SOURCES`; ver verdes no código atual; aplicar N04 em cópia e ver **vermelho**.
-- [ ] **Vermelho (AC1 a AC4):** escrever o teste de fontes com `dupKeyProblems` ainda devolvendo `[]`: todas as `B` vermelhas, controles verdes. Implementar o detector (pilha por recuo, item abre mapa e fecha só os de recuo maior que a coluna do `-`, escalar em bloco ignorado, comentário ignorado, `? k` lido como chave, tag antes da chave descartada, divisão por CR/U+0085/U+2028/U+2029 com linha física por `\n`; D1 do `@po`); ver verde; ligar o teste de varredura de `workflowFiles` e conferir **0** problema nos cinco workflows.
-- [ ] Mensagem do AC2 e o teste dela.
-- [ ] Declarar os limites (item (x)) no comentário do arquivo, por acréscimo.
-- [ ] Aplicar os mutantes N04, D1 a D13 e W7 a W9 em cópia, **um por vez**, e anotar o teste que falhou.
-- [ ] Conferir AC6 a AC9 (`git diff -U0` só `+`, imports, escapes, `rg` dos invisíveis).
-- [ ] Rodar da raiz `npm run lint`, `npm run typecheck` e `npm test` (procurar "Piso de cobertura: OK.").
-- [ ] Marcar as caixas, preencher a File List e o Dev Agent Record.
+- [x] Ler `.claude/CLAUDE.md`, `web/AGENTS.md`, esta story, o gate da `REL-FIX-026` (`:208`, `:290-320`) e `ci-workflows.test.ts` (`:599-693`, `:712-857`, `:1002-1003`, `:1205-1262`, `:1379-1431`).
+- [x] Cópia `git archive HEAD` fora da árvore (`web/node_modules` por link); confirmar a base: arquivo **354/354** e suíte **1871/1871**.
+- [x] **Vermelho (AC5):** acrescentar A67, A68, A69 a `YAML_REF_SOURCES`; ver verdes no código atual; aplicar N04 em cópia e ver **vermelho**.
+- [x] **Vermelho (AC1 a AC4):** escrever o teste de fontes com `dupKeyProblems` ainda devolvendo `[]`: todas as `B` vermelhas, controles verdes. Implementar o detector (pilha por recuo, item abre mapa e fecha só os de recuo maior que a coluna do `-`, escalar em bloco ignorado, comentário ignorado, `? k` lido como chave, tag antes da chave descartada, divisão por CR/U+0085/U+2028/U+2029 com linha física por `\n`; D1 do `@po`); ver verde; ligar o teste de varredura de `workflowFiles` e conferir **0** problema nos cinco workflows.
+- [x] Mensagem do AC2 e o teste dela.
+- [x] Declarar os limites (item (x)) no comentário do arquivo, por acréscimo.
+- [x] Aplicar os mutantes N04, D1 a D13 e W7 a W9 em cópia, **um por vez**, e anotar o teste que falhou.
+- [x] Conferir AC6 a AC9 (`git diff -U0` só `+`, imports, escapes, `rg` dos invisíveis).
+- [x] Rodar da raiz `npm run lint`, `npm run typecheck` e `npm test` (procurar "Piso de cobertura: OK.").
+- [x] Marcar as caixas, preencher a File List e o Dev Agent Record.
 
 ## Riscos
 
@@ -272,9 +272,74 @@ Linha nova:
 
 | B-95 | Guardrails de valor exigido (G2 e G3 da `REL-FIX-004`) enganados por linha que parece chave dentro de outro nó (achado do `@po` na validação da `REL-FIX-039`, B-71; não é chave repetida, fica fora da B-71). Medido em cópia de `54158ba`, no primeiro checkout e no primeiro setup-node do `ci.yml`: (1) aspas simples abertas numa linha e fechadas duas linhas abaixo (`sparse-checkout: 'web` / `persist-credentials: false` / `'`): o arquivo inteiro passa (354/354) e o PyYAML 6.0.3 lê `sparse-checkout` com o texto `web persist-credentials: false`, sem `persist-credentials` no `with` (o padrão do `actions/checkout` grava o token); a mesma forma com aspas duplas já reprova no AC22 da `REL-FIX-030`; (2) coleção em fluxo aberta no fim da linha (`x: {` / `persist-credentials: false` / `}`, e o mesmo com `node-version`): passa 354/354 e o PyYAML lê `x: {persist-credentials: false}` (e `x: {node-version: …}`), sem a chave no `with`. O `yaml` 2.9.0 recusa as duas formas. Hoje, fora de corpo de escalar em bloco e de comentário, nenhum workflow tem linha com número ímpar de aspas simples nem `{` ou `[` aberto no fim da linha. Como o GitHub Actions lê as duas formas não foi conferido. Conserto candidato: reprovar, em toda linha de workflow fora de corpo de escalar em bloco, aspa simples aberta sem fechamento na mesma linha e `{` ou `[` sem fechamento na mesma linha. Só o arquivo de teste muda. Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-71 | 0,1 d | as duas formas, com `persist-credentials` e com `node-version`, reprovam com mensagem que diz o arquivo, a linha e o conserto; nenhum falso positivo nos workflows de hoje; os testes da `REL-FIX-004`, da `REL-FIX-026`, da `REL-FIX-030` e da `REL-FIX-039` seguem sem afrouxar; lint, typecheck e test verdes |
 
-## File List (prevista)
+## Dev Agent Record
 
-- `web/tests/unit/guardrails/ci-workflows.test.ts` (acréscimo: `dupKeyProblems`, mensagem, fontes `B` e `C`, A67 a A69, limites)
+**Agente:** `@dev` (Dex) · **Data:** 2026-12-08 · **Modo:** YOLO, TDD · **Worktree:** `local/b71`, rebaseado em `origin/main` `3eb34fb` antes de começar. Evidências: `/tmp/claude-0/s/933048846366/scratchpad/dev-b71/` (`red-stub.txt`, `n04-red.txt`, `green.txt`, `muts-r1.txt`, `muts-r2-pre.txt`, `muts-r2-p3b.txt`, `muts-final.txt`, `gate-*.txt`, `bin/mut.py`, `bin/muts.py`).
+
+### Base
+
+Depois do rebase em `3eb34fb`: `npm test` **1877/1877** (não 1871: o `main` cresceu depois do levantamento do `@sm`), "Piso de cobertura: OK."; `ci-workflows.test.ts` **354/354**.
+
+### Vermelho
+
+- **Detector com `dupKeyProblems` devolvendo `[]`** (`red-stub.txt`): arquivo 395 testes, **25 vermelhos**: as 24 burlas da primeira rodada (DUP, MS1, W3, W4, W5, W6, W6b, W6c, W7, W7b, MEIO, BRANCO, COMENT, BLOCO, ITEM3, RAIZ, W9, Q4, Q5, Q5b, SEQ, W8 em `staging.yml`, SD-W3 em `schema-drift.yml`, DE-W9 em `deploy-edge-function.yml`) e o teste do AC2; os 11 controles e o AC1 verdes; A67 a A70 verdes no código atual.
+- **N04** (cópia, `^|` apagado de `YAML_AFTER_BLOCK`; `n04-red.txt`): **A67, A68 e A69 vermelhos**; A70 (`? *z`) verde, equivalente como medido pelo `@po` (D6).
+
+### Verde
+
+Detector implementado (pilha por recuo; item fecha só recuo maior que a coluna do `-`; corpo de escalar em bloco e comentário pulados; CR, U+0085, U+2028 e U+2029 dividem a linha física, contada por LF; `? k` lido como chave; tag antes da chave descartada; aspas sem escape normalizadas): arquivo **395/395**, AC1 com **0** problema nos cinco workflows.
+
+### Mutantes (um por vez, cópia `git archive HEAD` fora da árvore, `web/node_modules` por link; rodada final na cabeça `aef22bc`, `muts-final.txt`)
+
+| Mutante | Resultado | O que matou |
+|---|---|---|
+| N04 (sem `^\|` em `YAML_AFTER_BLOCK`) | morto | A67, A68, A69 |
+| D1 (só a chave adjacente) | morto | MEIO, RAIZ, SEQ |
+| D2 (conjunto global por arquivo) | morto | AC1 (workflows reais) e as burlas/controles |
+| D3 (item não abre mapa) | morto | AC1 (workflows reais) |
+| D4 (corpo de bloco lido) | morto | C-RUN, C-BLOCOS, C-BRANCO, C-BRANCO2 |
+| D5 (só LF) | morto | W5, W6, W6b, W6c |
+| D5b (só CR, próprio) | morto | W6, W6b, W6c |
+| D6 (aspas não normalizadas) | morto | W7, W7b |
+| D7 (comentário de linha inteira não pulado) | **vivo, equivalente** | ver abaixo |
+| D7b (comentário de fim de linha não tirado do valor, próprio) | morto | C-BLOCOS (`\| # comentário`) |
+| D8 (só `ci.yml`) | morto | W8, SD-W3, DE-W9 |
+| D9 (sempre `[]`) | morto | todas as burlas |
+| D10a a D10d (mensagem sem linha, sem chave, sem conserto, sem a primeira) | mortos | AC2 |
+| D11 (item fecha recuo `>=`) | morto | SEQ |
+| D12 (`? k` não lido) | morto | Q4 |
+| D13 (tag mantida) | morto | Q5, Q5b |
+| P1 (linha em branco não pulada, próprio) | morto (reforço) | C-BRANCO2 |
+| P2 (fim do bloco com recuo igual, próprio) | morto | BLOCO |
+| P3 (item só com espaço, próprio) | morto (reforço) | C-TRACO, ITEM-TAB |
+| P3b (item sem tabulação, próprio) | morto (reforço) | ITEM-TAB |
+| P4 (coluna do item fixa em 2, próprio) | morto | ITEM3 |
+| P5 (sem espaço antes dos dois-pontos, próprio) | morto (reforço) | ESPACO |
+| P6 (linha da primeira errada, próprio) | morto | AC2 e "primeira na fonte" |
+| W: DUP, MS1, W3, W4, W5, W6, W6b (`ci.yml`), W7 (chave entre aspas), W8 (`staging.yml`), W9 (`timeout-minutes` no job) | mortos | AC1 (W6b também no G2 da REL-FIX-004) |
+
+**D7 equivalente (prova por leitura):** sem o `if (rest.startsWith('#')) continue`, a linha de comentário segue para o item (`^-`), a chave explícita (`^\?`) e a chave implícita (que começa por tag `!`, aspas ou `[A-Za-z0-9_.-]`); nenhum aceita `#` no primeiro caractere, então a linha não é chave e nada muda. O teste do bloco (`block`) vem antes e não depende dessa linha. A linha fica pela leitura.
+
+**Reforço (commit separado `aef22bc`)** para os vivos da primeira rodada (P1, P3, P3b, P5): controles C-BRANCO2 e C-TRACO, burlas ITEM-TAB e ESPACO, e um teste que exige a primeira ocorrência dentro da fonte em toda burla, menos RAIZ. Motivo deste último: P3b passava ITEM-TAB por motivo errado (a repetida achava o `name:` do último passo real do `ci.yml`); ITEM-TAB passou a usar a chave `id`, e a nova asserção mata a versão antiga (medido).
+
+### Gate local (raiz do worktree, cabeça `aef22bc`)
+
+- `npm run lint`: 0. `npm run typecheck`: 0. `npm run check:migrations`: PASS (45 arquivos).
+- `npm test`: **1923/1923** (1877 + 46 novos), 0 skip, 0 todo; `src/lib/**` 94,89% linhas, 94,34% branches, 94,88% funções; `src/app/api/**` 93,92%, 91,65%, 95,12%; **"Piso de cobertura: OK."**
+- `ci-workflows.test.ts`: 354 → **400** (A67 a A70; AC1; 26 burlas e 13 controles; AC2; primeira na fonte).
+- `git diff 3eb34fb HEAD -- web/src .github`: vazio. `git diff -U0` do arquivo de teste: só linhas `+`. Imports: os mesmos quatro `node:*`. Nenhum `console.*`, `skip`, `only`, `todo`. Caracteres invisíveis literais: nenhum (conferido por script; CR, U+0085, U+2028, U+2029 e TAB só como escape).
+
+### Desvios e decisões
+
+- `[AUTO-DECISION]` Formato das fontes: `[id, grupo, arquivo, chave acusada, linhas]` em vez de `[id, grupo, linhas]` (motivo: o AC3 pede fontes em quatro arquivos, e a chave esperada prende a acusação ao defeito certo). A varredura (`workflowDupKeyProblems`) é a mesma no AC1 e no autoteste; só a leitura do arquivo da fonte troca, o que mata o D8.
+- Fontes além do mínimo dos AC3 e AC4: W6c (U+2029), W7b (aspas simples), BRANCO, COMENT, BLOCO, ITEM3, RAIZ (lista do `@qa` em "Do teste") e as do reforço.
+- Mutantes próprios P1 a P6, D5b e D7b, além dos da story.
+- A primeira escrita do bloco deixou U+2028 e U+2029 literais no arquivo (o arquivo nem carregava); trocados por escape antes do primeiro commit e conferidos por script.
+- O `origin/main` andou para `417ed2b` durante o trabalho (PR #102: docs, gates e `server-error-text.test.ts`); nenhum arquivo em comum com esta story; **não** rebaseei de novo (o briefing fixou `3eb34fb`).
+
+## File List
+
+- `web/tests/unit/guardrails/ci-workflows.test.ts` (só acréscimo: item (x) dos limites; A67 a A70 em `YAML_REF_SOURCES`; `dupKeyProblems`, `DUP_KEY_FIX`, `workflowDupKeyProblems`, `assertNoDupKeys`, `DUP_KEY_SOURCES` com 26 burlas e 13 controles, testes AC1, AC2, AC3, AC4 e "primeira na fonte")
 - `docs/stories/REL-FIX-039.guardrail-chave-repetida-no-mesmo-mapa-e-fonte-com-alias-na-coluna-0.md` (esta story)
 - no fim, pelo `@qa` e pelo orquestrador: `docs/qa/gates/REL-FIX-039-*.yml` e as linhas B-71 e B-95 de `docs/plano-conclusao-2026-12.md` (texto em "Texto proposto para o plano")
 
@@ -284,3 +349,4 @@ Linha nova:
 |---|---|---|---|
 | 2026-12-08 | 0.1 | Story criada em Draft a partir da linha B-71; reprodução por execução de DUP, MS1, W3 a W6 e N04 em cópia de `54158ba`; opções A, B e C medidas; documentação do Actions: não conferida. | `@sm` |
 | 2026-12-08 | 0.2 | Validada pelo `@po`: GO 8/10, status Ready. Reprodução refeita (DUP, MS1, W3 a W6, N04 com A67 a A70); 9 burlas próprias e 11 controles; D1 a D6 decididos; AC3, AC4, AC5, mutantes D11 a D13, estimativa 0,2 d; B-95 do `@sm` trocada por B-95 nova (Q2 e Q7). | `@po` |
+| 2026-12-08 | 0.3 | Implementada pelo `@dev` (TDD): detector `dupKeyProblems`, 26 burlas e 13 controles em quatro workflows, AC2, A67 a A70; N04, D1 a D13 e W mortos (D7 equivalente, provado); reforço para P1, P3, P3b e P5; gate local verde (1923/1923, piso OK). Status Ready for Review. | `@dev` |

@@ -127,7 +127,7 @@ function decodificar(texto: string): string {
 
 const LITERAL_STATUS = /(['"`])(?:Em tratamento|\u00d3bito)\1/
 
-test('AC4 c: a decodificação acha o rótulo de status em escape, entidade ou forma decomposta', () => {
+test('AC4 c: a decodifica\u00e7\u00e3o acha o r\u00f3tulo de status em escape, entidade ou forma decomposta', () => {
   for (const variante of ["'\\u00d3bito'", "'\\u{D3}bito'", "'\\xd3bito'", "'O\\u0301bito'", "'&Oacute;bito'", "'&#211;bito'", "'&#xD3;bito'", "'O\u0301bito'"]) {
     assert.match(decodificar(variante), LITERAL_STATUS, variante)
   }
@@ -169,14 +169,14 @@ test('AC5/AC6: o selo da lista desenha statusLabel(pet.status_paciente), nunca o
 
 // REL-FIX-050 (B-47, TEST-LF14-01): a coluna Espécie deixa o capitalize e passa a desenhar o rótulo
 // do módulo; nenhum capitalize sobra na lista (nem no <td>, <tr> ou <table> em volta do selo).
-test('AC5: o selo da lista não tem capitalize; a coluna Espécie sem capitalize, com {especieLabel(pet.especie)}', () => {
+test('AC5: o selo da lista n\u00e3o tem capitalize; a coluna Esp\u00e9cie sem capitalize, com {especieLabel(pet.especie)}', () => {
   const { className } = seloDaLista()
   assert.doesNotMatch(className, /capitalize/i)
   const colunas = [...read(LISTA).matchAll(/<td className="([^"]*)">\{especieLabel\(pet\.especie\)\}<\/td>/g)]
-  assert.equal(colunas.length, 1, 'coluna Espécie não encontrada (ou duplicada)')
+  assert.equal(colunas.length, 1, 'coluna Esp\u00e9cie n\u00e3o encontrada (ou duplicada)')
   assert.equal(colunas[0][1], 'px-5 py-4 text-slate-600 dark:text-science-200 hidden sm:table-cell')
   assert.doesNotMatch(read(LISTA), /capitalize/i, 'capitalize na lista de pacientes')
-  assert.doesNotMatch(read(LISTA), /\{\s*pet\.especie\s*\}/, 'valor cru da espécie como texto na lista')
+  assert.doesNotMatch(read(LISTA), /\{\s*pet\.especie\s*\}/, 'valor cru da esp\u00e9cie como texto na lista')
 })
 
 test('AC8: classe do selo da lista indexada pelo valor do banco, com a reserva de hoje', () => {

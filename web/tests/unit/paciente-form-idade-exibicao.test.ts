@@ -193,11 +193,11 @@ const LINHA_DO_CARTAO = trechoJsx(
   '</p>',
 )
 
-test('guardrail: a linha do cartão da ficha do tutor é {especieLabel(pet.especie)} e formatResumoPetDetalhes, sem condição sobre a idade', () => {
+test('guardrail: a linha do cart\u00e3o da ficha do tutor \u00e9 {especieLabel(pet.especie)} e formatResumoPetDetalhes, sem condi\u00e7\u00e3o sobre a idade', () => {
   const source = tutorPage()
   assert.ok(/import \{[^}]*\bformatResumoPetDetalhes\b[^}]*\} from '@\/lib\/forms\/paciente-form'/.test(source), 'import de formatResumoPetDetalhes')
   assert.ok(IMPORT_ROTULO.test(source), 'import de especieLabel de @/lib/lab/especie-paciente')
-  assert.ok(LINHA_DO_CARTAO.test(source), 'linha do cartão: <p className="text-xs text-slate-400 dark:text-science-400">{especieLabel(pet.especie)}{formatResumoPetDetalhes({ raca: pet.raca, idade: formatIdadePaciente(pet.idade_anos, pet.idade_meses) })}</p>')
+  assert.ok(LINHA_DO_CARTAO.test(source), 'linha do cart\u00e3o: <p className="text-xs text-slate-400 dark:text-science-400">{especieLabel(pet.especie)}{formatResumoPetDetalhes({ raca: pet.raca, idade: formatIdadePaciente(pet.idade_anos, pet.idade_meses) })}</p>')
   assert.strictEqual(source.split('especieLabel(').length - 1, 1, 'uma chamada de especieLabel')
   assert.strictEqual(source.split('formatResumoPet(').length - 1, 0, 'nenhuma chamada de formatResumoPet')
   assert.strictEqual(source.split('formatResumoPetDetalhes(').length - 1, 1, 'uma chamada de formatResumoPetDetalhes')
@@ -237,10 +237,10 @@ const LINHA_DO_CABECALHO = trechoJsx(
   '</p>',
 )
 
-test('guardrail: a linha do cabeçalho do paciente é {especieLabel(pet.especie)} e a cauda de hoje, sem capitalize', () => {
+test('guardrail: a linha do cabe\u00e7alho do paciente \u00e9 {especieLabel(pet.especie)} e a cauda de hoje, sem capitalize', () => {
   const source = pacientePage()
   assert.ok(IMPORT_ROTULO.test(source), 'import de especieLabel de @/lib/lab/especie-paciente')
-  assert.ok(LINHA_DO_CABECALHO.test(source), 'linha do cabeçalho: <p className="text-sm text-slate-500 dark:text-science-200 mt-0.5">{especieLabel(pet.especie)}{pet.raca ? ...}{idadeStr ? ...}{pet.peso_atual ? ...}</p>')
+  assert.ok(LINHA_DO_CABECALHO.test(source), 'linha do cabe\u00e7alho: <p className="text-sm text-slate-500 dark:text-science-200 mt-0.5">{especieLabel(pet.especie)}{pet.raca ? ...}{idadeStr ? ...}{pet.peso_atual ? ...}</p>')
 })
 
 // Regra geral (AC6 c da LAB-FIX-009, reescrita pela REL-FIX-050): nenhum `capitalize` nas duas

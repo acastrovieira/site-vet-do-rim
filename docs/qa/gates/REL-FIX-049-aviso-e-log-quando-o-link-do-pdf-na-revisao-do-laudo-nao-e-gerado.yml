@@ -386,3 +386,28 @@ post_merge:
     PR #113 mesclado no sha conferido (d643dbc). Os hashes citados neste gate são os da branch local e mudaram
     no rebase e no transporte para a branch do PR, com o mesmo conteúdo. O campo status das condições acima fica
     como o @qa escreveu; este bloco é o registro do cumprimento.
+
+closure_rel_fix_055:
+  data: '2026-12-08'
+  aplicado_por: 'orquestrador (@devops), depois do merge do PR #118 (1d95821), com o texto de closure_proposals do gate da REL-FIX-055 (escrito pelo @qa)'
+  itens: 'TEST-RF49-01 (posição do aviso não conferida no teste) e TEST-RF49-02 (canais de log fora da captura do teste), low; linha B-104'
+  how: >-
+    B-104, story REL-FIX-055, só teste (web/tests/unit/lab-revisao-link-do-pdf.test.ts; nenhum arquivo de web/src
+    muda). assertAvisoSemBotao confere, nos 14 casos de falha da página, o título, o aviso e o AiReviewStandalone
+    uma vez cada e nessa ordem, e o HTML inteiro igual a GOLDEN_ERRO (GOLDEN_SUCESSO com o botão trocado pelo
+    aviso, limites conferidos). capturandoConsole passa a trocar também process.stdout.write e
+    process.stderr.write durante fn, com restauração no finally; dois testes do próprio capturador (cinco canais
+    e rejeição). Gate:
+    docs/qa/gates/REL-FIX-055-teste-da-revisao-do-laudo-fixa-a-posicao-do-aviso-e-fecha-os-canais-de-log.yml (PASS).
+  status: >-
+    TEST-RF49-01 fechado: aviso abaixo de AiReviewStandalone, acima do título ou do link de volta, no cabeçalho,
+    embrulhado (div hidden, order-last) ou com irmão extra fica vermelho (14 casos). TEST-RF49-02 fechado: o
+    caminho do arquivo enviado por console.dir, process.stderr.write ou process.stdout.write, também por alias,
+    import de node:process, node:console, globalThis, queueMicrotask, Console novo ou Buffer, fica vermelho (22
+    casos).
+  residual: >-
+    Limites declarados no teste (AC9), não fechados: escrita direta no descritor (fs.writeSync,
+    process._rawDebug), log adiado para depois da função (setImmediate, process.nextTick, setTimeout),
+    process.emitWarning, logger com destino próprio e processo filho. O comentário nomeia só parte deles
+    (TEST-RF55-01, low, no gate da REL-FIX-055, sem linha nova). Fica com o dono: COND-RF49-02 (navegador) e A-09
+    (storage real).

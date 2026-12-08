@@ -364,3 +364,27 @@ post_merge:
     PR #122 mesclado no sha conferido (754316a). Os hashes citados neste gate são os da branch local e mudaram
     no rebase e no transporte para a branch do PR, com o mesmo conteúdo. O campo status das condições acima fica
     como o @qa escreveu; este bloco é o registro do cumprimento.
+
+closure_rel_fix_059:
+  data: '2026-12-08'
+  aplicado_por: 'orquestrador (@devops), depois do merge do PR #124 (d7c7290), com o texto de closure_proposals do gate da REL-FIX-059 (escrito pelo @qa)'
+  story: REL-FIX-059
+  item_do_plano: B-111
+  gate: 'docs/qa/gates/REL-FIX-059-aviso-verdadeiro-de-outra-aba-e-segundo-retorno-a-aba.yml (PASS)'
+  fecha: >-
+    TEST-RF57-01: o caso REL-FIX-059 AC1 (A grava as revisões 1 a 9 pela tela, B grava a 10, aviso visível em
+    A) derruba a comparação por ordem de texto (localeCompare, Q1b deste gate) 3 de 3, e também o startsWith em
+    storage.ts e a limpeza do token depois de gravar exame. TEST-RF57-02: o AC2 (A cadastra e fica no
+    dashboard, B cadastra) derruba a limpeza do token ao cadastrar (Q5 deste gate) 3 de 3. TEST-RF57-03: o AC3
+    (três disparos de focus e de visibilitychange depois de recarregar, com a pré-condição de releitura em
+    cada um) derruba o contador >= 2 e >= 3 (Q3L deste gate e variantes) 3 de 3. M18: o AC4 (eventos storage
+    de A engolidos, aviso verdadeiro só pelo focus ou só pelo visibilitychange) derruba o focus e o
+    visibilitychange que releem como local 3 de 3. Código de hoje verde (60/60 com 1 e com 2 workers);
+    npm test base + 0.
+  resta: >-
+    M17 (aviso atrasado por relógio, D3 da REL-FIX-057) e o contador >= 4 continuam aceitos. Achados novos do
+    gate da REL-FIX-059 (TEST-RF59-01 a 03: aviso verdadeiro escondido quando a outra aba grava sem novo
+    paciente ou depois de excluir paciente na lista, e aviso apagado ao trocar de tela) seguem na linha B-113,
+    se aberta. O aviso continua sem fechar até recarregar (D5 da REL-FIX-047). Firefox e WebKit não rodam os
+    blocos.
+  status_sugerido: 'B-111 concluída; TEST-RF57-01 a 03 e M18 fechados; M17 aceito; achados novos na B-113'

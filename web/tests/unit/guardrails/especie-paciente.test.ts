@@ -9,8 +9,12 @@
 // `/lab` nem na planilha pública (D11); a lista da planilha pública fica com cor e patinha (D12).
 // REL-FIX-058 (B-106): onde o texto falha (comentário, ancestral, especificador), lê a árvore do
 // `typescript`: classe de caixa em ancestral da espécie e do selo, CSS do `/lab`, valor cru de
-// `especie` por qualquer caminho, trechos só fora de comentário, importadores e localidade da
-// maiúscula. Cada detetor tem autoteste com fonte de exemplo (sintética).
+// `especie` pelos caminhos que a árvore vê (limites no comentário do AC7), trechos só fora de
+// comentário, importadores e localidade da maiúscula. Cada detetor tem autoteste com fonte de
+// exemplo (sintética).
+// REL-FIX-060 (B-112): desestruturação em parâmetro só no componente listado; regras de caixa
+// lidas por blocos (`@utility`, `var()`, aninhamento) de todo CSS de `src/` e do que os layouts
+// acima do `/lab` importam.
 import assert from 'node:assert/strict'
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
@@ -417,12 +421,35 @@ test('AC5/AC10: s\u00f3 o formul\u00e1rio e as cinco telas importam o m\u00f3dul
 // valor cru de `especie` pela árvore, de qualquer objeto. Todo acesso `.especie` (inclusive `?.`),
 // `['especie']` e desestruturação de variável com `especie` só vale como argumento de
 // especieLabel(...) (atravessando parênteses, `!`, `as` e `satisfies`) ou como valor de um destes
-// pares elemento.atributo. Desestruturação em parâmetro (nome de prop, como em LabEvolutionTable)
-// não conta. Um componente novo que receba a espécie crua entra aqui, com justificativa (R2).
+// pares elemento.atributo. Desestruturação em parâmetro também conta (REL-FIX-060): só vale no
+// par arquivo#nome de COMPONENTES_COM_ESPECIE_NO_PARAMETRO, abaixo. Um componente novo que
+// receba a espécie crua entra aqui e, se a desestruturar no parâmetro, lá, com justificativa (R2).
 const PROPS_COM_ESPECIE_CRUA = [
   'ManualExamForm.petSpecies', // o componente aplica especieLabel(petSpecies) no aviso (AC6)
   'LabEvolutionTable.especie', // repassa o valor gravado a transformLaudosToEvolution; não desenha
 ]
+// REL-FIX-060 (TEST-RF58-01): desestruturar `especie` no parâmetro de função só vale no componente
+// listado (arquivo#nome), que recebe a prop acima e não desenha; em qualquer outra função
+// (callback de `.map`, função declarada, expressão, homônimo noutro arquivo) reprova.
+const COMPONENTES_COM_ESPECIE_NO_PARAMETRO = [
+  // recebe a prop `especie` e a repassa a transformLaudosToEvolution; não desenha
+  'src/components/lab/LabEvolutionTable.tsx#LabEvolutionTable',
+]
+
+function nomeDaFuncao(fn: ts.Node): string | null {
+  if ((ts.isFunctionDeclaration(fn) || ts.isFunctionExpression(fn)) && fn.name) return fn.name.text
+  if (!ts.isArrowFunction(fn) && !ts.isFunctionExpression(fn)) return null
+  let topo: ts.Node = fn
+  while (topo.parent && (ts.isParenthesizedExpression(topo.parent) || ts.isCallExpression(topo.parent))) {
+    topo = topo.parent
+  }
+  return ts.isVariableDeclaration(topo.parent) && ts.isIdentifier(topo.parent.name) ? topo.parent.name.text : null
+}
+
+function nomeDaPropriedade(nome: ts.PropertyName | ts.BindingName): string {
+  if (ts.isComputedPropertyName(nome)) return ts.isStringLiteralLike(nome.expression) ? nome.expression.text : ''
+  return ts.isIdentifier(nome) || ts.isStringLiteralLike(nome) ? nome.text : ''
+}
 
 function atravessa(n: ts.Node): ts.Node {
   let topo = n
@@ -445,7 +472,7 @@ function usosDeEspecie(rel: string, sf: ts.SourceFile): { crus: string[]; permit
     const acesso =
       (ts.isPropertyAccessExpression(n) && n.name.text === 'especie') ||
       (ts.isElementAccessExpression(n) && ts.isStringLiteralLike(n.argumentExpression) && n.argumentExpression.text === 'especie') ||
-      (ts.isBindingElement(n) && (n.propertyName ?? n.name).getText(sf) === 'especie' && !ts.isParameter(n.parent.parent))
+      (ts.isBindingElement(n) && nomeDaPropriedade(n.propertyName ?? n.name) === 'especie')
     if (!acesso) continue
     const topo = atravessa(n)
     const pai = topo.parent
@@ -455,7 +482,11 @@ function usosDeEspecie(rel: string, sf: ts.SourceFile): { crus: string[]; permit
     const comoProp =
       atributo !== null &&
       PROPS_COM_ESPECIE_CRUA.includes(`${atributo.parent.parent.tagName.getText(sf)}.${atributo.name.getText(sf)}`)
-    if (comoArgumento || comoProp) permitidos++
+    const comoParametroListado =
+      ts.isBindingElement(n) &&
+      ts.isParameter(n.parent.parent) &&
+      COMPONENTES_COM_ESPECIE_NO_PARAMETRO.includes(`${rel}#${nomeDaFuncao(n.parent.parent.parent)}`)
+    if (comoArgumento || comoProp || comoParametroListado) permitidos++
     else crus.push(`${rel}: ${n.getText(sf)}`)
   }
   return { crus, permitidos }
@@ -475,6 +506,16 @@ test('REL-FIX-058 AC4: autoteste do detetor de valor cru de especie (fonte de ex
     ['const a = <Cru especie={pet.especie} />', 'x.tsx: pet.especie'],
     ['const a = <ManualExamForm especie={pet.especie} />', 'x.tsx: pet.especie'],
     ['const a = <p>{especieLabel(x, pet.especie)}</p>', 'x.tsx: pet.especie'],
+    ["const a = lista.map(({ especie }) => especie)", 'x.tsx: especie'],
+    ["const a = lista.map(({ especie: e }) => e)", 'x.tsx: especie: e'],
+    ["const a = lista.map(({ especie = 'x' }) => especie)", "x.tsx: especie = 'x'"],
+    ["const a = lista.map(({ pet: { especie } }) => especie)", 'x.tsx: especie'],
+    ["const a = lista.map(function ({ especie }) { return especie })", 'x.tsx: especie'],
+    ["function mostra({ especie }: P) { return especie }", 'x.tsx: especie'],
+    ["const mostra = ({ especie }: P) => especie", 'x.tsx: especie'],
+    ["const { 'especie': e } = pet", "x.tsx: 'especie': e"],
+    ["const { ['especie']: e } = pet", "x.tsx: ['especie']: e"],
+    ["function LabEvolutionTable({ laudos, especie }: Props) { return especie }", 'x.tsx: especie'],
   ]
   for (const [fonte, achado] of reprovam) assert.deepEqual(crus(fonte), [achado], fonte)
   const passam = [
@@ -483,15 +524,26 @@ test('REL-FIX-058 AC4: autoteste do detetor de valor cru de especie (fonte de ex
     'const a = <p>{especieLabel((pet as P).especie!)}</p>',
     'const a = <ManualExamForm petId={id} petSpecies={pet.especie} />',
     'const a = <LabEvolutionTable laudos={l} especie={pet.especie} />',
-    'function T({ laudos, especie }: Props) { return laudos ?? especie }',
+    'function T({ laudos, nome }: Props) { return laudos ?? nome }',
     'const a = <p>{/* {pet?.especie} */}</p>\n// pet.especie',
   ]
   for (const fonte of passam) assert.deepEqual(crus(fonte), [], fonte)
+  // REL-FIX-060: o parâmetro só vale no par arquivo#nome listado (homônimo noutro arquivo reprova).
+  const doComponente = 'src/components/lab/LabEvolutionTable.tsx'
+  const parametros = [
+    'export function LabEvolutionTable({ laudos, especie }: Props) { return laudos }',
+    'export const LabEvolutionTable = ({ laudos, especie }: Props) => laudos',
+    'export const LabEvolutionTable = memo(({ laudos, especie }: Props) => laudos)',
+  ]
+  for (const fonte of parametros) {
+    assert.deepEqual(usosDeEspecie(doComponente, arvore(doComponente, fonte)).crus, [], fonte)
+    assert.deepEqual(usosDeEspecie('src/app/lab/x.tsx', arvore('src/app/lab/x.tsx', fonte)).crus.length, 1, fonte)
+  }
 })
 
 test('AC5: no /lab, o valor cru de especie s\u00f3 aparece como argumento de especieLabel ou nas props listadas (REL-FIX-058, AC4)', () => {
   const usos = labFiles.map((rel) => usosDeEspecie(rel, arvoreDe(rel)))
-  assert.ok(usos.reduce((total, uso) => total + uso.permitidos, 0) >= 8, 'varredura do valor de especie vazia ou quebrada')
+  assert.ok(usos.reduce((total, uso) => total + uso.permitidos, 0) >= 9, 'varredura do valor de especie vazia ou quebrada')
   assert.deepEqual(
     usos.flatMap((uso) => uso.crus),
     [],
@@ -556,7 +608,8 @@ test('AC7: nenhum text-transform por style no /lab', () => {
 // pelos pais até a raiz do arquivo e lê o className de cada elemento JSX do caminho: literal, modelo
 // de string, literais dentro de expressão e os literais da `const` do mesmo arquivo citada ali.
 // Reprova token cuja última parte (depois dos `:`, sem `[...]` e sem `!`) seja uppercase, lowercase
-// ou capitalize, ou seja classe citada no seletor de uma regra de caixa de src/app/globals.css.
+// ou capitalize, ou seja classe de caixa de um CSS global (CSS_GLOBAIS, REL-FIX-060); o token
+// inteiro também é comparado, para a classe com escape no seletor (`.dark\:x` lida como `dark:x`).
 // normal-case fica livre (desfaz a transformação), e também <th> e <h2> em maiúsculas que não
 // envolvem a chamada.
 //
@@ -570,24 +623,97 @@ test('AC7: nenhum text-transform por style no /lab', () => {
 // - espalhamento `{...pet}` para um componente que desenha a espécie;
 // - chave calculada (`a[CAMPO]`, com CAMPO = 'especie');
 // - `import()` com o nome montado em partes (`./especie-${resto}`);
-// - regra de CSS global só por seletor de elemento (`dd { ... }`, sem classe): só o navegador vê;
-//   `normal-case`, `font-variant-caps` e `::first-letter` por CSS ficam fora.
+// - regra de CSS global só por seletor de elemento (`dd { ... }`, sem classe) ou de atributo
+//   (`[class~="divide-y"] td`, REL-FIX-060, INFO-RF60-01): só o navegador vê;
+//   `normal-case`, `font-variant-caps` e `::first-letter` por CSS ficam fora;
+// - (REL-FIX-060, INFO-RF58-01) função declarada ou chamada que devolve a classe de caixa
+//   (`className={`px-5 ${caixa()}`}`), componente de fora do `/lab` que recebe o objeto `pet`
+//   inteiro e desenha `pet.especie`, e `Reflect.get(pet, 'especie')`;
+// - (REL-FIX-060, D8) cadeia de `@apply` (`.selo { @apply caixa-alta }`), no mesmo arquivo ou
+//   entre arquivos CSS; `@utility` funcional (`@utility caixa-*` com `--value(...)`); `<style>` em
+//   JSX fora do `/lab`; CSS fora de `web/src` que nenhum layout acima do `/lab` importa direto
+//   (`public/`, pacote em `node_modules`, nem o que chega por `@import` de outro CSS ou por
+//   `template.tsx`: INFO-RF60-02) e `<link>`; o arquivo listado em
+//   COMPONENTES_COM_ESPECIE_NO_PARAMETRO é confiado: o componente desenhando o próprio parâmetro
+//   ou uma função de mesmo nome nele (`const X = function LabEvolutionTable(...)`, INFO-RF60-03);
+//   a justificativa na lista é o controle.
 const CAIXA = /^(?:uppercase|lowercase|capitalize)$/
-const REGRA_DE_CAIXA = /text-transform\s*:\s*(?:uppercase|lowercase|capitalize)\b|@apply[^;}]*\b(?:uppercase|lowercase|capitalize)\b/i
 const CSS_QUE_TRANSFORMA = /text-transform|@apply[^;}]*\b(?:uppercase|lowercase|capitalize)\b/i
 const EXTENSAO_CSS = /\.(?:css|scss|sass|less)$/
 
-// Classes citadas no seletor de uma regra que transforma a caixa (lidas como texto).
+function walkCss(dir: string): string[] {
+  return readdirSync(dir).flatMap((name) => {
+    const full = join(dir, name)
+    if (statSync(full).isDirectory()) return walkCss(full)
+    return EXTENSAO_CSS.test(name) ? [relative(webRoot, full).split('\\').join('/')] : []
+  })
+}
+
+// REL-FIX-060 (TEST-RF58-02): o CSS é lido por blocos, com a pilha de seletores (aninhamento CSS,
+// `@layer` e `@media` entram), e uma declaração vale como caixa quando é `text-transform` com valor
+// diferente de `none` (inclui `var(...)`, `inherit` e `!important`) ou `@apply` de uppercase,
+// lowercase ou capitalize (com variante e `!`) ou de `[text-transform:...]` diferente de `none`
+// (TEST-RF60-01); `@apply` de outra classe não: limite acima. Classe com escape (`.dark\:x`) é
+// lida sem a barra (TEST-RF60-02).
+// Classe de caixa: toda `.classe` de qualquer seletor da pilha e o nome de `@utility nome`.
+// Não entende `{`, `}` ou `;` dentro de string ou de `url(...)` (não há hoje; R3 da story).
+function declaracoesDeCss(css: string): Array<{ pilha: string[]; texto: string }> {
+  const out: Array<{ pilha: string[]; texto: string }> = []
+  const pilha: string[] = []
+  let atual = ''
+  const fecha = () => {
+    if (atual.trim() !== '') out.push({ pilha: [...pilha], texto: atual.trim() })
+    atual = ''
+  }
+  for (const c of css.replace(/\/\*[\s\S]*?\*\//g, ' ')) {
+    if (c === '{') {
+      pilha.push(atual.trim())
+      atual = ''
+    } else if (c === ';') fecha()
+    else if (c === '}') {
+      fecha()
+      pilha.pop()
+    } else atual += c
+  }
+  fecha()
+  return out
+}
+
+function declaracaoDeCaixa(texto: string): boolean {
+  const transform = texto.match(/^text-transform\s*:\s*([\s\S]*)$/i)
+  if (transform) return transform[1].replace(/!\s*important/i, '').trim().toLowerCase() !== 'none'
+  const aplica = texto.match(/^@apply\s+([\s\S]*)$/i)
+  if (aplica === null) return false
+  return tokensDeCaixa(aplica[1], []).length > 0 || /\[text-transform:(?!none\])/i.test(aplica[1])
+}
+
+// Classes citadas nos seletores de uma regra que transforma a caixa.
 function classesDeCaixa(css: string): string[] {
   const classes = new Set<string>()
-  for (const regra of css.replace(/\/\*[\s\S]*?\*\//g, ' ').matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
-    if (!REGRA_DE_CAIXA.test(regra[2])) continue
-    for (const classe of regra[1].matchAll(/\.(-?[A-Za-z_][\w-]*)/g)) classes.add(classe[1])
+  for (const { pilha, texto } of declaracoesDeCss(css)) {
+    if (!declaracaoDeCaixa(texto)) continue
+    for (const seletor of pilha) {
+      const utilidade = seletor.match(/^@utility\s+([A-Za-z_][\w-]*)/)
+      if (utilidade) classes.add(utilidade[1])
+      for (const m of seletor.matchAll(/\.(-?(?:[A-Za-z_]|\\.)(?:[\w-]|\\.)*)/g)) {
+        classes.add(m[1].replace(/\\(.)/g, '$1'))
+      }
+    }
   }
   return [...classes].sort()
 }
 
-const CLASSES_GLOBAIS_DE_CAIXA = classesDeCaixa(readFileSync(resolve(srcDir, 'app/globals.css'), 'utf8'))
+// REL-FIX-060 (TEST-RF58-03, D1): CSS global = todo `.css`, `.scss`, `.sass` e `.less` de web/src,
+// módulos inclusive (vale em toda tela se vier de layout, de componente ou de `@import` de outro CSS;
+// `:global(...)` de módulo também), mais o que os layouts acima do /lab importam, mesmo de fora de
+// src. As classes de caixa de todos entram na lista (superconjunto aceito, D7).
+const LAYOUTS_ACIMA_DO_LAB = ['src/app/layout.tsx', 'src/app/lab/layout.tsx']
+const CSS_GLOBAIS = [
+  ...new Set([...walkCss(srcDir), ...LAYOUTS_ACIMA_DO_LAB.flatMap((rel) => cssImportado(rel, arvoreDe(rel)))]),
+].sort()
+const CLASSES_GLOBAIS_DE_CAIXA = [
+  ...new Set(CSS_GLOBAIS.flatMap((rel) => classesDeCaixa(readFileSync(resolve(webRoot, rel), 'utf8')))),
+].sort()
 
 function ultimaParte(token: string): string {
   const partes = token.replace(/\[[^\]]*\]/g, '[]').split(':')
@@ -597,7 +723,7 @@ function ultimaParte(token: string): string {
 function tokensDeCaixa(classes: string, globais: ReadonlyArray<string>): string[] {
   return classes.split(/\s+/).filter((token) => {
     const parte = ultimaParte(token)
-    return token !== '' && (CAIXA.test(parte) || globais.includes(parte))
+    return token !== '' && (CAIXA.test(parte) || globais.includes(parte) || globais.includes(token.replace(/^!|!$/g, '')))
   })
 }
 
@@ -679,14 +805,6 @@ function cssVigiado(arquivos: ReadonlyArray<readonly [string, ts.SourceFile]>, d
   return [...new Set([...dasPastas, ...arquivos.flatMap(([rel, sf]) => cssImportado(rel, sf))])].sort()
 }
 
-function walkCss(dir: string): string[] {
-  return readdirSync(dir).flatMap((name) => {
-    const full = join(dir, name)
-    if (statSync(full).isDirectory()) return walkCss(full)
-    return EXTENSAO_CSS.test(name) ? [relative(webRoot, full).split('\\').join('/')] : []
-  })
-}
-
 test('REL-FIX-058 AC2: autoteste do detetor de classes de caixa (tokens, ancestrais, const, {children}, CSS global)', () => {
   const acha = [
     'uppercase',
@@ -725,6 +843,31 @@ test('REL-FIX-058 AC2: autoteste do detetor de classes de caixa (tokens, ancestr
   const globais = classesDeCaixa(css)
   assert.deepEqual(globais, ['caixa-x', 'grid'])
   assert.deepEqual(classesDeCaixa('@layer c { /* .nao */ .com-apply { @apply px-2 sm:capitalize; } }'), ['com-apply'])
+  // REL-FIX-060 (TEST-RF58-02): @utility, var(), inherit, !important, aninhamento, @layer, @media e o
+  // que não é caixa (none, @utility sem caixa, normal-case, cadeia de @apply: limite).
+  assert.deepEqual(classesDeCaixa('@utility caixa-alta {\n  text-transform: uppercase;\n}'), ['caixa-alta'])
+  assert.deepEqual(classesDeCaixa('@utility caixa-alta {\n  @apply md:uppercase;\n}'), ['caixa-alta'])
+  assert.deepEqual(classesDeCaixa('@utility caixa-alta {\n  @apply !lowercase;\n}'), ['caixa-alta'])
+  assert.deepEqual(classesDeCaixa('@utility caixa-alta {\n  text-transform: var(--c, uppercase);\n}'), ['caixa-alta'])
+  assert.deepEqual(classesDeCaixa(':root { --caixa: uppercase }\n.divide-y td { text-transform: var(--caixa) }'), ['divide-y'])
+  assert.deepEqual(classesDeCaixa('.a { text-transform: inherit }\n.b { text-transform: uppercase !important }'), ['a', 'b'])
+  assert.deepEqual(classesDeCaixa('.divide-y {\n  & td {\n    text-transform: uppercase;\n  }\n}'), ['divide-y'])
+  assert.deepEqual(classesDeCaixa('@layer utilities { @media (min-width: 40rem) { .l { text-transform: lowercase } } }'), ['l'])
+  assert.deepEqual(classesDeCaixa('.l { text-transform: uppercase }'), ['l'])
+  assert.deepEqual(classesDeCaixa('.n { text-transform: none }\n.m { text-transform: none !important }\n.t { tab-size: 4 }'), [])
+  assert.deepEqual(classesDeCaixa('@utility tabulado { tab-size: 4 }\n.x { @apply px-2 normal-case; }'), [])
+  assert.deepEqual(classesDeCaixa('.a { text-transform: uppercase }\n.selo { @apply a; }'), ['a'])
+  // REL-FIX-060 (TEST-RF60-01): `@apply` de propriedade arbitrária, solto e em `@utility` (Q14, Q14b).
+  assert.deepEqual(classesDeCaixa('.divide-y td { @apply [text-transform:uppercase]; }'), ['divide-y'])
+  assert.deepEqual(classesDeCaixa('@utility caixa-alta {\n  @apply px-2 md:[text-transform:lowercase];\n}'), ['caixa-alta'])
+  assert.deepEqual(classesDeCaixa('.n { @apply [text-transform:none]; }'), [])
+  // REL-FIX-060 (TEST-RF60-02): classe com escape no seletor (Q9), como `.dark\:text-gradient-gold`.
+  const comEscape = classesDeCaixa('.dark .dark\\:caixa-x { text-transform: uppercase }\n.dark\\:sem { color: red }')
+  assert.deepEqual(comEscape, ['dark', 'dark:caixa-x'])
+  assert.deepEqual(tokensDeCaixa('px-5 dark:caixa-x !dark:caixa-x dark:sem', ['dark:caixa-x']), ['dark:caixa-x', '!dark:caixa-x'])
+  assert.deepEqual(achados('const a = <td className="px-5 dark:caixa-x">{statusLabel(s)}</td>', comEscape), [
+    'x.tsx: dark:caixa-x em <td> (em volta de statusLabel(s))',
+  ])
   assert.deepEqual(achados('const a = <dl className="grid gap-4"><dd>{especieLabel(p.especie)}</dd></dl>', globais), [
     'x.tsx: grid em <dl> (em volta de especieLabel(p.especie))',
   ])
@@ -742,6 +885,13 @@ test('AC7: nenhum ancestral da esp\u00e9cie, do selo nem de {children} do /lab t
   assert.ok(chamadas >= 11 && arquivosComChamada >= 6, `varredura de especieLabel/statusLabel vazia ou quebrada (${chamadas} em ${arquivosComChamada})`)
   assert.ok(filhos >= 2, `varredura de {children} do /lab vazia ou quebrada (${filhos})`)
   assert.deepEqual(porArquivo.flatMap((arquivo) => arquivo.achados), [], 'classe de caixa em volta da esp\u00e9cie ou do selo')
+})
+
+test('REL-FIX-060 AC3: o CSS global lido tem globals.css e tudo que o layout raiz e o do /lab importam', () => {
+  assert.ok(CSS_GLOBAIS.includes('src/app/globals.css'), 'globals.css fora da lista de CSS globais')
+  const doLayoutRaiz = cssImportado('src/app/layout.tsx', arvoreDe('src/app/layout.tsx'))
+  assert.ok(doLayoutRaiz.includes('src/app/globals.css'), 'layout raiz deixou de importar globals.css')
+  for (const rel of CSS_GLOBAIS) assert.ok(existsSync(resolve(webRoot, rel)), `${rel}: CSS global n\u00e3o encontrado`)
 })
 
 test('AC7: nenhum CSS do /lab, nem importado por ele, transforma a caixa (REL-FIX-058, AC3)', () => {

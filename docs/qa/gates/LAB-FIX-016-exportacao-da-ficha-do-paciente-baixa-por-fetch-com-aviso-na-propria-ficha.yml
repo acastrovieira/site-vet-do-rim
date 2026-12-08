@@ -513,3 +513,23 @@ closure_proposals:
   b_90: >-
     | B-90 | Exportação na ficha do paciente, só teste, pendências low do gate da iteração 2 do `@qa` da `LAB-FIX-016` (B-41, TEST-LF16-03 e TEST-LF16-04), em `web/tests/unit/`: o React simulado de `web/tests/unit/support/componente/stubs/react.mjs` renderiza dentro de cada `setState`, sem o lote do React, e não tem autoteste; por isso um `useEffect` de `web/src/components/lab/ExportDownloadLinks.tsx` com a lista `[busy]` no lugar de `[]` passa no `lint` e na suíte inteira, e no React real aborta todo download e deixa os links presos em `aria-disabled`; e o stub sem a limpeza anterior antes de reexecutar um efeito passa sozinho e faz o efeito sem lista voltar a passar. O comportamento do componente na queda de conexão (aviso de rede) e numa segunda tentativa depois de um download terminado também não tem caso. Conserto: renders agrupados por microtarefa no stub, autoteste curto do stub e três casos no teste de comportamento (`fetch` que rejeita; segundo clique depois de sucesso e depois de falha); sem mudar `web/src`. Nenhum defeito existe hoje. Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-41 | 0,1 d | Os mutantes N02, S06 e N07 listados no gate da iteração 2 da `LAB-FIX-016` caem na suíte, e Q23 segue morto com e sem o caso (f); a cabeça segue verde com o stub novo; nenhum teste existente afrouxado; `support/characterization/` e `support/render/` sem diff; `lint`, `typecheck` e `test` verdes |
   b_91: 'Não usada.'
+
+post_merge:
+  data: '2026-12-07'
+  registrado_por: 'orquestrador (@devops), depois do merge'
+  pr: 100
+  merge: '54158ba'
+  ci_do_pr: >-
+    run `47943858398` (`pull_request`, cabeça `cfacb7d`, tentativa 1): 11 jobs success e 1 skipped; nenhuma repetição de teste; "Quality Gates" com 1871 testes, `src/lib/**` 94.89%, 94.34% e 94.88% contra o piso 93/92/92 e `src/app/api/**` 93.92%, 91.65% e 95.12% contra 91/84/94, "Piso de cobertura: OK."; "E2E Public" 188 passed e 4 skipped; "E2E Smoke" 3 passed nos três navegadores
+  ci_do_main: >-
+    CI do `main`, run `47944913568` (`push`, `54158ba`, tentativa 1): 11 jobs success e 1 skipped, sem repetição de teste (a Vercel também publicou um status 'Deployment rate limited — retry in 24 hours' no commit, antes do status final; o deployment de produção 8363658871 terminou com sucesso), 1871 testes, "Piso de cobertura: OK."; Vercel no commit: *Deployment has completed*.
+  COND-LF16-01: 'Aberta, com o dono (prova em navegador e E2E do AC15, junto da A-09; não bloqueante). Não conferido em navegador.'
+  COND-LF16-02: >-
+    Cumprida: CI do PR #100 verde na cabeça mesclada (cfacb7d), run 47943858398, tentativa 1, sem repetição de teste, "Piso de cobertura: OK."; os 48 testes da LAB-FIX-016 rodaram dentro do npm test.
+  achados: >-
+    TEST-LF16-01, TEST-LF16-02 e DOC-LF16-01 fechados na iteração 2. TEST-LF16-03 e TEST-LF16-04 (low) abertos na
+    B-90. UX-LF16-01 virou pergunta 6 ao dono. Aviso de arquivo parcial na B-78 (depende de decisão do dono).
+  nota: >-
+    PR #100 mesclado no sha conferido (cfacb7d). Os hashes citados neste gate são os da branch local e mudaram
+    no rebase e no transporte para a branch do PR, com o mesmo conteúdo. O campo status das condições acima fica
+    como o @qa escreveu; este bloco é o registro do cumprimento.

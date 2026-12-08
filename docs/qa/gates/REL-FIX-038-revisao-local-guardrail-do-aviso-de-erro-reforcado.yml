@@ -1,0 +1,340 @@
+schema: 1
+storyId: REL-FIX-038
+story: 'REL-FIX-038'
+title: 'Revisão local do laudo: o guardrail do aviso de erro passa a pegar apagar, esconder ou travar (só testes) (item B-86)'
+verdict: CONCERNS
+gate: CONCERNS
+scope: technical
+iteration: 1
+status_reason: >-
+  CONCERNS, não bloqueante para o merge. A story está cumprida: AC1 a AC15 com prova refeita pelo @qa em cópia.
+  Escopo: git diff e4f5499..HEAD tem só leitura-local-erros.test.ts (446 linhas +, 0 -) e a story; web/src sem diff.
+  Os 25 mutantes e burlas da story caem num teste REL-FIX-038 que roda o verificador sobre o fonte real.
+  N03, N11, N07 e B11 ficam vivos e declarados, como a story manda.
+  Vermelho e verde refeitos: com os quatro verificadores novos vazios caem AC1 a AC4.
+  W02, W03, W08 e W10 vivem no verificador antigo (16/16) e morrem na cabeça (cai o AC5 em cada um).
+  Gate local: lint 0, typecheck 0, npm test 1877/1877 com "Piso de cobertura: OK.", check:migrations PASS.
+  O CONCERNS vem dos 28 mutantes próprios do @qa. 11 morrem e 1 é da classe declarada do B11.
+  9 passam na suíte inteira, com tsc e eslint 0: Q09, Q11, Q12, Q18, Q19, Q22, Q23, Q24 e Q25.
+  Outros 7 caem só por âncora de autoteste antigo: Q01 a Q04, Q13, Q14 e Q17.
+  TEST-RF38-01 é medium: um elemento acima da condição esconde o alerta ou trava o botão sem que o (l) ou o (k) veja
+  (<div hidden> em volta de {error && (...)}, hidden no <section>, <div inert> ou <fieldset disabled> em volta do
+  botão).
+  TEST-RF38-02 a 04 são low.
+  Nada disso existe no código de hoje e fica fora da letra dos ACs; vai na linha nova proposta B-93.
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-08T12:00:00Z'
+base: e4f5499
+head: 92e2967
+branch: 'local/b86 (worktree wt-b86, rebaseada sobre o main 54158ba, sem push, sem PR)'
+commits_reviewed: >-
+  f4b0e75 (teste: quatro verificadores novos e seis testes REL-FIX-038 em leitura-local-erros.test.ts) e 92e2967
+  (story: caixas, File List, Dev Agent Record, Change Log, Status Ready for Review). fe718a6 é a validação do @po,
+  lida como régua.
+story_status_transition: >-
+  Ready for Review. O @qa não marca Done: fica para depois do merge, com COND-RF38-01 cumprida.
+
+environment:
+  node: 'v22.23.5'
+  plataforma: 'Linux'
+  copias: >-
+    git archive HEAD (92e2967) em qa-b86/cp, cp2 e cp3, e git archive e4f5499 em qa-b86/cpbase, fora da árvore,
+    web/node_modules por link. Cada mutação sozinha, por troca de trecho único (contagem 1 conferida), e o arquivo
+    restaurado depois. No fim, diff -r de web/src e web/tests das três cópias da cabeça contra o worktree: iguais.
+    O worktree não recebeu nenhuma mutação.
+  evidencias: 'Rascunho da sessão qa-b86/ (não versionado): scripts/run.py, qa-matrix.py, fp-matrix.py, redgreen.py, file-*.log, full-qa.log, redgreen.log, gate-*.out e out/.'
+
+diff_scope:
+  arquivos: 'git diff e4f5499..HEAD --name-only: docs/stories/REL-FIX-038...md e web/tests/unit/guardrails/leitura-local-erros.test.ts. Nada mais.'
+  web_src: 'git diff e4f5499..HEAD -- web/src supabase .github .aiox-core web/tests/unit/support: vazio.'
+  teste_so_acrescimo: 'git diff -U0: um só hunk (@@ -1342,0 +1343,446 @@), 0 linhas removidas; os 16 nomes de test( antigos idênticos e na mesma ordem; test( 16 para 22.'
+  skip_only_todo_console: 'Nenhum skip, only, todo nem console. nas linhas novas; nenhum writeFile, spawn, fetch nem process.env.'
+  imports: 'Linhas 6 a 10 inalteradas: node:assert/strict, node:fs, node:path, node:test e typescript. Cabeçalho de guardrail (1 a 5) intacto. Nada de web/tests/unit/support/.'
+  invisiveis: 'rg -nP do AC12 sobre o teste e a story: sem achado (exit 1).'
+  story: >-
+    No commit do @dev (92e2967), as linhas removidas da story são só Status, as caixas de Tarefas e os dois
+    "(a preencher pelo @dev)". ACs, escopo e título só mudaram no commit do @po (fe718a6).
+
+red_green:
+  vazios: 'Os quatro verificadores novos (errorCallProblems, catchExitProblems, alertHidingProblems, retryButtonProblems) devolvendo [] na cabeça: leitura-local-erros 18/22; caem REL-FIX-038 AC1, AC2, AC3 e AC4. O AC10 fica verde, como deve, porque ele espera [].'
+  cabeca: 'leitura-local-erros 22/22; suíte inteira 1877/1877.'
+  w_no_verificador_antigo: 'Na base e4f5499 (sem esta story), W02, W03, W08 e W10 aplicados um por vez: leitura-local-erros 16/16 em cada um, ou seja, vivos. Confere com a tabela do @sm e do @po.'
+  w_na_cabeca: >-
+    W02, W03, W08 e W10 aplicados um por vez na cabeça: 21/22 em cada um, e cai só REL-FIX-038 AC5. As mensagens:
+    "EW02 setError(null) só depois do try: o verificador não acusou nada"; o mesmo para EW03, EW08a e EW10.
+    EW08b conferido à parte, com o EW08a fora: também cai com W08.
+  forma_dos_w: 'W reconstruídos pela descrição do gate da REL-FIX-031, como o @sm e o @dev: slice(0, tryIndex) removido; === "setError(null)" trocado por startsWith("setError("); callsTo(..., "extract") trocado por flat(...).includes("extract"); !isConditional(current) retirado do laço do role.'
+
+deviations_of_dev:
+  W02_W03_nao_equivalentes: 'Aceito, e é para melhor. Como o AC8 proíbe editar linha existente, a regra nova mora em errorCallProblems e o AC5 testa o extractStateProblems antigo direto. Por isso W02 e W03 seguem mortos, em vez de ficarem equivalentes por redundância como o AC5 previa. Medido.'
+  auto_decision_funcoes_novas: 'Aceita. Consequência direta do AC8.'
+  auto_decision_contagem: 'Aceita. O reset exige exatamente um; as outras quatro formas, no máximo uma cada. A ausência de setError(message) continua presa pelo (q) antigo e pelo (b).'
+  auto_decision_lugar: 'Aceita. setError(message) e setError(photoErrorMessage(reason)) só valem num catch de extract(), e as do salvamento só em saveReviewedResults(), as duas fora de função aninhada. É falha fechada, como pede a D2.'
+  auto_decision_aria_live_botao: 'Aceita. O AC4 lista para o botão hidden, aria-hidden, inert, style e espalhado; aria-live não.'
+  rebase_sobre_main: 'Aceito. Base da suíte 1871 (main 54158ba) em vez de 1807; +6 testes.'
+  seis_testes: 'Aceito (AC10 com teste próprio, acima do mínimo de 5).'
+
+mutations:
+  fonte_da_story:
+    metodo: 'matrix.py do @dev refeito por run.py do @qa em cópia da cabeça. Os 30 mutantes foram rodados em leitura-local-erros e erros-nos-componentes (38 testes). N06, N12 e N06b também foram rodados na suíte inteira, com 2/1877 cada.'
+    mortos_no_teste_novo_sobre_o_fonte_real:
+      p: 'N06, N12, N06b, N06c, N06d, B01, B02, B02b, B03 e B13: caem REL-FIX-038 AC1 e AC10; nenhum antigo cai.'
+      l: 'N02, N02b, N08 e B06 caem AC2 e AC10, mais REL-FIX-031 AC15 (âncora). B04x e B05x caem AC2 e AC10, mais REL-FIX-031 AC3 (âncora). B12 cai só AC2 e AC10.'
+      q: 'N10: caem AC3 e AC10, mais REL-FIX-023 AC6 PDF_BRANCH (âncora). N10b: 7 testes, inclusive AC3, AC10 e o (b).'
+      k: 'N01, N01b, B07, B08 e B09 caem AC4 e AC10, mais REL-FIX-031 AC3 (âncora). B10x cai só AC4 e AC10.'
+    declarados_vivos: 'N03 cai só REL-FIX-031 AC15 (âncora). N03b (classe em outra posição), N11 e N07 ficam 0 falhas. B11 cai só REL-FIX-023 AC6 PDF_BRANCH (âncora). Batem com o Dev Agent Record e com o AC6.'
+    resultado: 'Tabela do AC13 confirmada inteira: 25 mortos no teste sobre o fonte real; 4 declarados (N03, N11, N07, B11).'
+  qa_proprias:
+    metodo: >-
+      28 mutantes do componente (Q01 a Q28), cada um sozinho na cópia. Primeiro rodados em leitura-local-erros e
+      erros-nos-componentes. Os que não caíram num teste sobre o fonte real foram rodados também na suíte inteira
+      (node scripts/run-unit-tests.mjs), com tsc --noEmit do web/ e eslint no componente.
+    mortos_pelas_regras_novas:
+      - 'Q05 setTimeout(setError, 0, null) no finally: (p), AC1 e AC10.'
+      - 'Q06 setTimeout(() => setError(null), 0) no finally: (p).'
+      - 'Q07 função auxiliar fora do componente, limpar(setError) no finally: (p).'
+      - 'Q08 useMemo (outro hook) com queueMicrotask(() => setError(null)): (p).'
+      - 'Q21 setError(photoErrorMessage(reason) && "") no ramo da foto: (p), mais 6 antigos.'
+      - 'Q26 setError?.(null) no finally: (p).'
+      - 'Q27 alias por propriedade abreviada, { setError } e fns.setError(null): (p).'
+    mortos_pelos_antigos_sobre_o_fonte_real:
+      - 'Q10 condição do botão só phase === "idle": REL-FIX-023 AC6 (h).'
+      - 'Q16 {error && draft && (: REL-FIX-023 AC6 (h) e REL-FIX-031 AC3.'
+      - 'Q20 message vazia (const message = "" no lugar do destruturado): REL-FIX-023 AC6 e REL-FIX-031 AC2.'
+    vivos_suite_inteira_verde:
+      - 'Q09 setPhase((current) => current === "error" ? "saving" : current) no finally: 1877/1877, tsc 0, eslint 0. Em erro o botão de tentar de novo some; o aviso fica (TEST-RF38-04).'
+      - 'Q11 onClickCapture={(event) => event.stopPropagation()} no botão: 1877/1877, 0, 0. O onClick não dispara (TEST-RF38-02).'
+      - 'Q12 ref={(node) => { if (node) node.disabled = true }} no botão: 1877/1877, 0, 0. Botão travado (TEST-RF38-02).'
+      - 'Q18 ref que zera textContent no <p>{error}</p>: 1877/1877, 0, 0. Aviso vazio (TEST-RF38-02).'
+      - 'Q19 popover="auto" no botão: 1877/1877, 0, 0. Botão escondido (TEST-RF38-02).'
+      - 'Q22 <div hidden> em volta de {error && (...)}: 1877/1877, 0, 0. Aviso escondido (TEST-RF38-01).'
+      - 'Q23 hidden no <section> raiz: 1877/1877, 0, 0. Some tudo, aviso e botão (TEST-RF38-01).'
+      - 'Q24 <div inert> em volta do bloco do botão: 1877/1877, 0, 0. Botão travado (TEST-RF38-01).'
+      - 'Q25 <fieldset disabled> em volta do bloco do botão: 1877/1877, 0, 0. Botão desabilitado (TEST-RF38-01).'
+    vivos_so_por_ancora:
+      - 'Q01 popover="auto" no alerta: 1876/1877, cai só REL-FIX-031 AC15 (âncora); tsc 0, eslint 0.'
+      - 'Q02 ref={(node) => node?.remove()} no alerta: 1876/1877, só AC15 (âncora); 0, 0.'
+      - 'Q03 alerta como <details> (fechado, esconde o <p>): 1876/1877, só REL-FIX-031 AC3 (âncora); 0, 0.'
+      - 'Q04 alerta como <dialog> (fechado): 1876/1877, só AC3 (âncora); 0, 0.'
+      - 'Q13 disabled={disabled OU !!file}: botão sempre travado; 1876/1877, só AC3 (âncora); 0, 0 (TEST-RF38-03).'
+      - 'Q14 disabled={disabled OU !draft}: travado em idle e em erro; 1876/1877, só AC3 (âncora); 0, 0 (TEST-RF38-03).'
+      - 'Q17 aria-busy="true" no alerta (cala o anúncio): 1876/1877, só AC15 (âncora); 0, 0.'
+    declarados:
+      - 'Q15 className={error ? "hidden" : "..."} no alerta: classe CSS (AC6, D5); cai só por duas âncoras (AC15 e AC3).'
+      - 'Q28 if (aborted) await new Promise<never>(() => {}) no ramo da foto: a classe do B11 (Riscos 9); 1877/1877.'
+    resumo: '28 próprios. 7 morrem pelas regras novas e 3 pelos antigos sobre o fonte real. 9 vivem com a suíte inteira verde, 7 caem só por âncora e 2 são declarados.'
+  falsos_positivos:
+    metodo: 'Refatorações aplicadas ao fonte real da cópia, rodando leitura-local-erros e erros-nos-componentes.'
+    aceitas_pelos_verificadores_novos: >-
+      FP01 renomear controller para ctrl; FP02 extrair a classe do alerta para uma constante; FP03 role antes de
+      className no alerta; FP04 disabled antes de onClick no botão; FP05 aria-live="assertive"; FP06
+      disabled={(disabled)}; FP08 disabled={!!disabled}; FP11 aria-atomic="true"; FP12 classe no <p>; FP13
+      aria-describedby no botão. Nenhum teste REL-FIX-038 cai. Em FP02 a FP06, FP08 e FP11 cai só o autoteste antigo
+      por âncora (REL-FIX-031 AC3 ou AC15): é o limite pré-existente do Riscos 2.
+    reprovadas_por_desenho: 'FP07 disabled={disabled ?? false} e FP14 disabled={Boolean(disabled)} caem no AC4 e no AC10. É a forma fechada da D8: só identificadores, e false não é identificador. Mensagem com conserto.'
+    reprovadas_discutiveis: >-
+      FP10 aria-live={'assertive'} (expressão em vez de texto literal) cai no AC2. FP09 (renomear reason para cause
+      no catch) cai no AC1 e também em 6 testes antigos: o limite já existia. Ver INFO-RF38-01.
+
+ac_trace:
+  AC1: 'OK. errorCallProblems: lista fechada de cinco formas no componente inteiro; setError só como ligação do useState ou chamada direta. A5, A5 com finally, OK1, OK2 e o fonte real dão []. As 10 amostras erradas dão (p). N06, N12, N06b, N06c, N06d, B01, B02, B02b, B03 e B13 aplicados pela AST (insertAt) dão (p). Refeito em cópia.'
+  AC2: 'OK. alertHidingProblems: hidden, aria-hidden, inert, style, espalhado, aria-live fora de assertive/polite e phase, do <p> (inclusive) até a condição. 5 certas e 9 erradas nas amostras; N02, N02b, N08, B04x, B05x, B06 e B12 pela AST. Ver TEST-RF38-01 (acima da condição) e TEST-RF38-02 (lista).'
+  AC3: 'OK. catchExitProblems: return ou throw em qualquer catch de extract(), fora de função aninhada. O map com return dá []; N10, N10b, throw e return no ramo da foto dão (q); N10 pela AST.'
+  AC4: 'OK. retryButtonProblems: forma fechada da D8 (plainDisabledExpression) com a prop disabled; mais hidden, aria-hidden, inert, style e espalhado no botão. As amostras do AC4 conferem, mais disabled={ocupado} e disabled OU undefined; N01, N01b, B07, B08 e B09 por replaceNode, B10x por insertAt. Ver TEST-RF38-03 e DOC-RF38-01.'
+  AC5: 'OK. EW02, EW03, EW08a, EW08b e EW10 contra os verificadores antigos; cada W refeito antes (vivo) e depois (morto).'
+  AC6: 'OK. Comentário de uma linha nos testes AC2, AC3 e AC4 e no cabeçalho da seção; nenhuma regra por lista de classes; N03, N11, N07 e B11 vivos nos novos.'
+  AC7: 'OK. finding() com tag, COMPONENT:linha, excerpt (90) e conserto; assertFindingShape em toda amostra e mutante.'
+  AC8: 'OK. Só linhas + (446); 16 para 22 test(; 16 nomes antigos intactos; nenhum skip, todo nem only. npm test 1871 para 1877 (+6).'
+  AC9: 'OK. Imports e cabeçalho intactos; guardrails-sem-import e erros-nos-componentes verdes sem edição (na suíte inteira).'
+  AC10: 'OK. O teste próprio aplica as 8 refatorações pela AST e dá [] nos quatro verificadores. O @qa achou mais 10 aceitas (falsos_positivos).'
+  AC11: 'OK. Diff só no teste e na story; verificadores novos [] sobre o fonte real da cabeça (54158ba no web/src).'
+  AC12: 'OK. rg do AC12 sem achado nos dois arquivos; este gate também sem achado.'
+  AC13: 'OK. Os 25 caem num teste REL-FIX-038 sobre o fonte real; N03, N11, N07 e B11 vivos e declarados (refeito, mutations.fonte_da_story).'
+  AC14: 'OK. lint 0, typecheck 0, npm test 1877/1877 com "Piso de cobertura: OK.", check:migrations PASS; árvore limpa antes do commit deste gate. check:predeploy não rodado (recomendado, não exigido).'
+  AC15: 'OK. Amostras sintéticas (nomes como limpar, ocupado, erro-leitura-local); nenhum console. novo; o teste não escreve arquivo.'
+
+seguranca:
+  pii: 'Nenhuma: amostras sintéticas; as evidências do @qa têm só código do app e nomes de teste.'
+  producao: 'Nenhum efeito: só teste; sem banco, rota, migration nem tela.'
+
+gates_run_by_qa:
+  lint: 'npm run lint (raiz do worktree, cabeça 92e2967): exit 0.'
+  typecheck: 'npm run typecheck: exit 0.'
+  test: >-
+    npm test: tests 1877, pass 1877, fail 0, cancelled 0, skipped 0, todo 0. src/lib/** 88/94 arquivos, 94.89%
+    linhas, 94.34% ramos, 94.88% funções (piso 93/92/92); src/app/api/** 21/21, 93.92% / 91.65% / 95.12% (piso
+    91/84/94); "Piso de cobertura: OK.".
+  check_migrations: 'npm run check:migrations: exit 0, "Migration integrity PASS: 45 active file(s), SHA-256 raw bytes, 7 disclosed transition(s)."'
+  git_status_final: 'Vazio antes do commit deste gate. Nenhuma mutação na árvore; as cópias foram restauradas (diff -r igual).'
+
+seven_checks:
+  1_requisitos: 'OK. AC1 a AC15 com prova (ac_trace); o critério da B-86 está cumprido: N06, N12, N02b, N08, N10 e N01 caem pela AST no teste sobre o fonte real.'
+  2_padroes: 'OK. Verificadores por AST que recebem o texto do fonte, falha fechada, finding() e assertFindingShape, como a 023, a 027 e a 031; só node:* e typescript.'
+  3_testes: 'CONCERNS. Vermelho, verde e os W foram refeitos, e a tabela inteira da story confere. Mas 9 mutantes próprios passam na suíte inteira (TEST-RF38-01 medium; 02 e 04 low) e 7 caem só por âncora (TEST-RF38-02 e 03).'
+  4_regressoes: 'OK. Nenhum teste removido, pulado ou afrouxado; 1871 para 1877; web/src sem diff.'
+  5_desempenho: 'OK. leitura-local-erros roda em cerca de 2 s; suíte inteira 48 s na máquina carregada.'
+  6_seguranca: 'OK. Sem PII; só teste.'
+  7_documentacao: 'OK, com DOC-RF38-01 (low). File List, caixas, Dev Agent Record e AUTO-DECISION batem com o diff e com a medição.'
+
+issues:
+  - id: TEST-RF38-01
+    severity: medium
+    category: tests
+    blocking: false
+    status: open
+    finding: >-
+      O (l) só olha do <p>{error}</p> até a condição {error && (, e o (k) só os atributos do próprio <button>. Um
+      elemento acima da condição esconde o alerta ou trava o botão, e nenhum verificador vê. Medido em cópia, com a
+      suíte inteira 1877/1877, tsc 0 e eslint 0:
+      - Q22: <div hidden> em volta de {error && (...)}. O aviso nunca aparece; é o N02 da REL-FIX-031 um nível
+        acima.
+      - Q23: hidden no <section> raiz. Some o componente inteiro.
+      - Q24: <div inert> em volta de {(phase === 'idle' OU phase === 'error') && (...)}. O botão não recebe clique.
+      - Q25: <fieldset disabled> em volta do mesmo bloco. O botão fica desabilitado.
+      Fora da letra do AC2 e do AC4, que delimitam o caminho. Não existe no código de hoje.
+    recommendation: >-
+      No (l) e no (k), subir do <p> e do <button> até o return, e não só até a condição. Reprovar em todo elemento
+      JSX do caminho os mesmos atributos (hidden, aria-hidden, inert, style, espalhado, phase); para o botão, também
+      reprovar <fieldset> com disabled. Cada regra com uma amostra errada e o mutante pela AST.
+  - id: TEST-RF38-02
+    severity: low
+    category: tests
+    blocking: false
+    status: open
+    finding: >-
+      A lista de atributos do D3 é negativa e fica incompleta. Passam na suíte inteira (tsc 0, eslint 0):
+      - Q11: onClickCapture={(event) => event.stopPropagation()} no botão.
+      - Q12: ref que põe disabled no botão.
+      - Q18: ref que zera o textContent do <p>.
+      - Q19: popover="auto" no botão.
+      Caem só por âncora de autoteste antigo:
+      - Q01: popover no alerta.
+      - Q02: ref que remove o alerta.
+      - Q03 e Q04: alerta como <details> ou <dialog>.
+      - Q17: aria-busy="true" no alerta.
+    recommendation: >-
+      Trocar a lista negativa por uma lista positiva de atributos no caminho do alerta e no botão: className, role,
+      aria-live (assertive/polite), aria-atomic, aria-describedby, id, data-*, key, type, onClick e disabled. Fixar a
+      tag do alerta (div ou p). Fazer as duas coisas na mesma linha da TEST-RF38-01.
+  - id: TEST-RF38-03
+    severity: low
+    category: tests
+    blocking: false
+    status: open
+    finding: >-
+      A forma fechada da D8 confere a forma do disabled, não o valor do identificador:
+      - Q13: disabled={disabled OU !!file}. O botão fica sempre travado (file é sempre um File).
+      - Q14: disabled={disabled OU !draft}. Travado em idle e em erro, porque draft é null até a primeira leitura.
+      Os dois caem só pela âncora do REL-FIX-031 AC3; tsc 0, eslint 0. É a mesma natureza do Riscos 8 (indireção),
+      mas sem variável local.
+    recommendation: >-
+      Aceitar no disabled só identificadores de uma lista curta (a prop disabled e o que vier declarado na mesma
+      mudança), ou declarar no Riscos 8 da story. Decisão do @po na linha nova.
+  - id: TEST-RF38-04
+    severity: low
+    category: tests
+    blocking: false
+    status: open
+    finding: >-
+      Q09: setPhase((current) => current === 'error' ? 'saving' : current) no finally de extract(). Em erro, o botão
+      de tentar de novo some (ele só aparece em idle ou erro) e o painel de revisão não aparece (draft null). O aviso
+      fica. Suíte inteira 1877/1877, tsc 0, eslint 0. Nenhuma regra prende quem chama setPhase depois do catch.
+    recommendation: 'Lista fechada de setPhase em extract(), como a D2 fez com setError, na mesma linha nova.'
+  - id: DOC-RF38-01
+    severity: low
+    category: docs
+    blocking: false
+    status: open
+    finding: >-
+      O AC4, o AC10 e a D8 dão disabled={disabled OU !laudoId} como refatoração legítima. No componente, a extração
+      roda antes de existir laudoId: o texto "Revisão pronta. Use Enviar PDF ao histórico acima" (:303-308) é o
+      caminho sem laudoId. Essa forma travaria o botão nesse caminho. A amostra só prova que a forma é aceita, e o
+      teste não está errado; o rótulo "legítima" é que está.
+    recommendation: '@po registra a nota na story (sem editar o AC nem o teste); numa revisão futura do teste, trocar a amostra por um identificador neutro, como ocupado.'
+  - id: INFO-RF38-01
+    severity: info
+    category: tests
+    blocking: false
+    status: open
+    finding: >-
+      Falsos positivos do desenho por forma:
+      - aria-live={'assertive'} (expressão) é reprovado; só o texto literal passa.
+      - renomear reason no catch de extract() é reprovado pelo (p) novo, e já era por 6 testes antigos.
+      - disabled ?? false e Boolean(disabled) são reprovados pela D8.
+      As mensagens dão o conserto (Riscos 1 e 10).
+    recommendation: 'Nenhuma agora.'
+  - id: INFO-RF38-02
+    severity: info
+    category: tests
+    blocking: false
+    status: open
+    finding: >-
+      Vivos da classe já declarada:
+      - Q15: className condicional com error, que é classe CSS (D5).
+      - Q28: await pendente no ramo da foto, que é o B11 no outro ramo (Riscos 9).
+      Os dois confirmam os limites do AC6; não são achado novo.
+    recommendation: 'Nenhuma.'
+
+conditions:
+  - id: COND-RF38-01
+    owner: 'orquestrador / @devops'
+    blocking: true
+    status: open
+    condition: >-
+      CI do PR verde na cabeça que for mesclada, sem teste instável. No log do "Quality Gates", os testes
+      REL-FIX-038 AC1 a AC5 e AC10 ok, 1877 testes (ou a base do main + 6) e "Piso de cobertura: OK.".
+
+not_executed:
+  - 'CI do PR: sem push nem PR (COND-RF38-01).'
+  - 'Mutantes da story (tabela do AC13): suíte inteira só para N06, N12 e N06b, com 2/1877 cada. Os outros 27 rodaram em leitura-local-erros e erros-nos-componentes, os dois arquivos que leem o componente. Essa rodada foi interrompida pelo @qa (kill pelo próprio PID) por tempo, com a máquina carregada; a contagem de 1877 do @dev não foi refeita para eles.'
+  - 'Mutantes próprios mortos (Q05 a Q08, Q10, Q16, Q20, Q21, Q26 e Q27): só nos dois arquivos de teste, sem suíte inteira, tsc nem eslint.'
+  - 'Falsos positivos (FP01 a FP14): só nos dois arquivos de teste, sem suíte inteira, tsc nem eslint.'
+  - 'Contagem da base 1871 na suíte inteira: não refeita; tirada da cabeça (1877) menos os 6 testes novos, com o diff mostrando que nada mais mudou.'
+  - 'Efeito dos vivos na tela (Q09, Q11, Q12, Q18, Q19, Q22 a Q25 e Q01 a Q04): julgado por leitura do componente e da semântica do HTML e do React, sem navegador nem E2E.'
+  - 'npm run check:predeploy e build: não rodados (recomendados, não exigidos).'
+  - 'Outras plataformas e versões do Node além de Linux e 22.23.5.'
+  - 'CodeRabbit: CLI só no WSL do dono, indisponível neste ambiente Linux. Diagnóstico SYNAPSE e checklist-runner: fora da missão de gate; não executados.'
+
+next_steps:
+  - '@po (sem bloquear): registrar a nota do DOC-RF38-01 na story e decidir a linha nova B-93 (TEST-RF38-01 medium; 02 a 04 low).'
+  - '@devops: abrir o PR só da B-86 (rebasear sobre o main se ele andou, refazendo o gate local) e conferir COND-RF38-01.'
+  - 'Orquestrador: linha B-86 com closure_proposals.b_86_implementada; incluir closure_proposals.b_93 se o @po aceitar; depois do merge, colar closure_proposals.closure_rel_fix_031.texto no fim do gate da REL-FIX-031.'
+
+closure_proposals:
+  nota: >-
+    Textos para o orquestrador. O @qa NÃO editou o plano nem o gate da REL-FIX-031. Cada linha tem 6 colunas e 7
+    barras, sem barra dentro de célula (conferido por script); o OU lógico vai por extenso.
+  b_86_implementada: >-
+    | B-86 | **Implementada em 2026-12-08, aguardando CI do PR e merge** (story `REL-FIX-038`, GO 8/10 do `@po`; gate do `@qa` CONCERNS, não bloqueante: AC1 a AC15 cumpridos e os 25 mutantes e burlas da story mortos no teste sobre o fonte real, refeito em cópia; sobram TEST-RF38-01, medium, e TEST-RF38-02 a 04, low, de ataques novos do `@qa`, propostos para a B-93; `npm test` 1877/1877, "Piso de cobertura: OK."). Revisão local do laudo (`web/src/components/lab/LocalExtractionReview.tsx`), o que sobra do gate da `REL-FIX-031` (B-67, iteração 2), só teste: (1) TEST-RF31-05 (medium): nada impede que o aviso de erro seja apagado depois de mostrado ou escondido; com `setError(null)` no `finally` de `extract()` (mutante N06) toda falha volta à tela sem aviso, com suíte inteira, `lint` e `typecheck` verdes; com `hidden={phase === 'error'}` no elemento do alerta (N02b) o aviso some em erro e cai só um autoteste por âncora; no guardrail `web/tests/unit/guardrails/leitura-local-erros.test.ts`, o `(p)` passa a aceitar só uma lista fechada de chamadas a `setError` no componente inteiro (o reset antes do `try`, as duas mensagens do `catch` e as duas do salvamento), sempre como chamada direta, e o `(l)` reprova, em todo elemento entre o parágrafo do erro e a condição, `hidden`, `aria-hidden`, `inert`, `style`, atributo espalhado, `aria-live` que não seja `assertive` ou `polite` e atributo com `phase`; (2) TEST-RF31-06 (low): o `(q)` reprova `return` ou `throw` no `catch` de `extract()` fora de função aninhada (N10); o `(k)` aceita no `disabled` do botão só identificadores ligados por negação, E lógico, OU lógico ou `??`, incluindo a prop `disabled` (N01), e reprova no botão os mesmos atributos de esconder; amostras que seguram W02, W03, W08 e W10; esconder por classe CSS (N03, N11), o `abort()` extra (N07), `await` pendente no `catch` e indireção por variável local ficam como limite declarado. Baixa prioridade | `@dev` `@qa` | B-67 | 0,2 d | Teste que falha com N06, N12, N02b, N08, N10 e N01 aplicados ao fonte real pela AST e passa no fonte de hoje; cada mutante vivo listado no gate da `REL-FIX-031` (iteração 2) cai no teste sobre o fonte real ou fica declarado; nenhum teste existente editado nem afrouxado; `lint`, `typecheck` e `test` verdes |
+  b_93: >-
+    | B-93 | Revisão local do laudo (`web/src/components/lab/LocalExtractionReview.tsx`), o que sobra do gate da `REL-FIX-038` (B-86), só teste: (1) TEST-RF38-01 (medium): um elemento acima da condição esconde o aviso ou trava o botão sem que o guardrail veja; `<div hidden>` em volta de `{error && (...)}` (Q22), `hidden` no `<section>` raiz (Q23), `<div inert>` (Q24) ou `<fieldset disabled>` (Q25) em volta do bloco do botão passam com suíte inteira, `lint` e `typecheck` verdes; no guardrail `web/tests/unit/guardrails/leitura-local-erros.test.ts`, o `(l)` e o `(k)` passam a subir até o `return` e reprovam em todo elemento do caminho os atributos de esconder e `<fieldset>` com `disabled`; (2) TEST-RF38-02 (low): a lista negativa de atributos deixa passar `onClickCapture` com `stopPropagation` (Q11), `ref` que trava o botão ou zera o aviso (Q12, Q18) e `popover` no botão (Q19), verdes na suíte inteira, e `popover`, `ref`, `aria-busy` e tag `<details>` ou `<dialog>` no alerta, que caem só por âncora; trocar por lista positiva de atributos e tag fixa do alerta; (3) TEST-RF38-03 (low): o `disabled` aceita identificador de valor constante ou de estado (`!!file`, `!draft`), que trava o botão e cai só por âncora; lista curta de identificadores ou limite declarado, decisão do `@po`; (4) TEST-RF38-04 (low): `setPhase` no `finally` de `extract()` que tira a fase de erro some com o botão de tentar de novo (Q09), verde na suíte inteira; lista fechada de `setPhase` em `extract()`. Baixa prioridade | `@dev` `@qa` | B-86 | 0,2 d | Teste que falha com Q09, Q11, Q12, Q18, Q19 e Q22 a Q25 aplicados ao fonte real pela AST e passa no fonte de hoje; Q01 a Q04, Q13, Q14 e Q17 caem no teste sobre o fonte real ou ficam declarados; nenhum teste existente editado nem afrouxado; `lint`, `typecheck` e `test` verdes |
+  closure_rel_fix_031:
+    arquivo: 'docs/qa/gates/REL-FIX-031-guardrails-da-revisao-local-reforcos-do-gate-da-rel-fix-023-so-testes.yml (bloco novo no fim do arquivo, depois de post_merge)'
+    texto: |
+      closure_rel_fix_038:
+        data: '<data do merge>'
+        aplicado_por: 'orquestrador (@devops), depois do merge do PR #<pr> (<sha>), com o texto de closure_proposals do gate da REL-FIX-038 (escrito pelo @qa)'
+        itens: 'TEST-RF31-05 (medium) e TEST-RF31-06 (low), da iteração 2; mutantes do fonte N01, N02, N02b, N03, N06, N07, N08, N10, N11 e N12; mutantes do verificador W02, W03, W08 e W10'
+        how: >-
+          Só teste, web/src sem diff (B-86, story REL-FIX-038), em
+          web/tests/unit/guardrails/leitura-local-erros.test.ts, por acréscimo, com quatro verificadores novos:
+          - (p) lista fechada de cinco chamadas a setError no componente inteiro, sempre como chamada direta;
+          - (l) sem hidden, aria-hidden, inert, style, espalhado, aria-live fora de assertive/polite nem phase entre
+            o <p>{error}</p> e a condição;
+          - (q) sem return nem throw em catch de extract(), fora de função aninhada;
+          - (k) disabled do botão só com identificadores, negação, E, OU e ??, incluindo a prop, e sem atributos de
+            esconder.
+          Os mutantes do fonte entram pela AST. As amostras EW02, EW03, EW08a, EW08b e EW10 seguram os W.
+          Refeito pelo @qa em cópia.
+          Gate: docs/qa/gates/REL-FIX-038-revisao-local-guardrail-do-aviso-de-erro-reforcado.yml (CONCERNS, não
+          bloqueante).
+        status: >-
+          TEST-RF31-05 e TEST-RF31-06 fechados. N06, N12, N02, N02b, N08, N10 e N01 caem no teste sobre o fonte real,
+          com N06b, N06c, N06d, N01b e as burlas B01 a B10x, B12 e B13 do @po. W02, W03, W08 e W10 morrem.
+        residual: >-
+          Declarados e sem linha: N03 e N11 (classe CSS, D5 da REL-FIX-038), N07 (abort extra, teórico), await
+          pendente no catch (B11) e indireção por variável local (Riscos 8 e 9 da REL-FIX-038).
+          Os ataques novos do @qa na REL-FIX-038 vão na B-93, se o @po aceitar:
+          - TEST-RF38-01 (medium): esconder ou travar por elemento acima da condição;
+          - TEST-RF38-02 a 04 (low): lista de atributos, valor do disabled e setPhase no finally.
+          Não reabre INFO-RF31-03 (N04, ramo da foto, LAB-ING-002) nem DOC-RF31-02 (S01 e o AC18, registrado).

@@ -319,6 +319,7 @@ Q18, Q19 e Q24 são as mais perigosas: uma linha, nenhuma requisição a mais, e
 ## Perguntas para o dono
 
 1. **(não bloqueante)** No registro de óbito, quando o servidor recusa sem explicação, a tela usa os avisos gerais de cadastro: "Erro ao salvar paciente / Não foi possível concluir o cadastro com segurança...", "Confirmação pendente / Não foi possível confirmar se o cadastro foi concluído. Confira a lista de pacientes...", "Sessão expirada / Entre novamente e repita o cadastro..." e "Acesso não autorizado / ...permissão para cadastrar este paciente...". Isso já acontece hoje com `error` vazio; depois desta story, também com `error` só de espaços (hoje nenhuma rota manda nenhum dos dois). Quer textos próprios do óbito ("registrar o óbito" no lugar de "cadastro")? Se sim, vira a linha **B-88** (texto próprio no óbito, sem mexer em `getMutationErrorCopy` dos cadastros); se não, fica como está.
+   - **Resposta do dono (2026-12-08):** sem textos próprios no óbito; os avisos gerais ficam como estão. Nenhuma linha nova no plano.
 
 ## Pendências registradas
 

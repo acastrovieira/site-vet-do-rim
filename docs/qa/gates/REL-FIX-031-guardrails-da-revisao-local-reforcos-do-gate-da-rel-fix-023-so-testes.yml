@@ -718,3 +718,31 @@ post_merge:
     PR #96 mesclado no sha conferido (02a7259). Os hashes citados neste gate são os da branch local e mudaram
     no rebase e no transporte para a branch do PR, com o mesmo conteúdo. O campo status das condições acima fica
     como o @qa escreveu; este bloco é o registro do cumprimento.
+
+closure_rel_fix_038:
+  data: '2026-12-08'
+  aplicado_por: 'orquestrador (@devops), depois do merge do PR #101 (3eb34fb), com o texto de closure_proposals do gate da REL-FIX-038 (escrito pelo @qa)'
+  itens: 'TEST-RF31-05 (medium) e TEST-RF31-06 (low), da iteração 2; mutantes do fonte N01, N02, N02b, N03, N06, N07, N08, N10, N11 e N12; mutantes do verificador W02, W03, W08 e W10'
+  how: >-
+    Só teste, web/src sem diff (B-86, story REL-FIX-038), em
+    web/tests/unit/guardrails/leitura-local-erros.test.ts, por acréscimo, com quatro verificadores novos:
+    - (p) lista fechada de cinco chamadas a setError no componente inteiro, sempre como chamada direta;
+    - (l) sem hidden, aria-hidden, inert, style, espalhado, aria-live fora de assertive/polite nem phase entre
+      o <p>{error}</p> e a condição;
+    - (q) sem return nem throw em catch de extract(), fora de função aninhada;
+    - (k) disabled do botão só com identificadores, negação, E, OU e ??, incluindo a prop, e sem atributos de
+      esconder.
+    Os mutantes do fonte entram pela AST. As amostras EW02, EW03, EW08a, EW08b e EW10 seguram os W.
+    Refeito pelo @qa em cópia.
+    Gate: docs/qa/gates/REL-FIX-038-revisao-local-guardrail-do-aviso-de-erro-reforcado.yml (CONCERNS, não
+    bloqueante).
+  status: >-
+    TEST-RF31-05 e TEST-RF31-06 fechados. N06, N12, N02, N02b, N08, N10 e N01 caem no teste sobre o fonte real,
+    com N06b, N06c, N06d, N01b e as burlas B01 a B10x, B12 e B13 do @po. W02, W03, W08 e W10 morrem.
+  residual: >-
+    Declarados e sem linha: N03 e N11 (classe CSS, D5 da REL-FIX-038), N07 (abort extra, teórico), await
+    pendente no catch (B11) e indireção por variável local (Riscos 8 e 9 da REL-FIX-038).
+    Os ataques novos do @qa na REL-FIX-038 vão na B-93, se o @po aceitar:
+    - TEST-RF38-01 (medium): esconder ou travar por elemento acima da condição;
+    - TEST-RF38-02 a 04 (low): lista de atributos, valor do disabled e setPhase no finally.
+    Não reabre INFO-RF31-03 (N04, ramo da foto, LAB-ING-002) nem DOC-RF31-02 (S01 e o AC18, registrado).

@@ -1,6 +1,6 @@
 # REL-FIX-038 — Revisão local do laudo: o guardrail do aviso de erro passa a pegar apagar, esconder ou travar (só testes)
 
-**Status:** Ready for Review
+**Status:** Done (2026-12-08; mesclada pelo PR #101, merge `3eb34fb`; gate do `@qa` CONCERNS, não bloqueante, com adiamento para a B-93 por decisão do `@po`; CI do PR: run `47959941476` (`pull_request`, cabeça `f5843a4`, tentativa 1): 11 jobs success e 1 skipped; nenhuma repetição de teste; "Quality Gates" com 1877 testes, `src/lib/**` 94.89%, 94.34% e 94.88% contra o piso 93/92/92 e `src/app/api/**` 93.92%, 91.65% e 95.12% contra 91/84/94, "Piso de cobertura: OK."; "E2E Public" 188 passed e 4 skipped; "E2E Smoke" 3 passed nos três navegadores.)
 **Tipo:** só teste (SDC) · **Data:** 2026-12-07
 **Origem:** item **B-86** de `docs/plano-conclusao-2026-12.md:140` (o que sobra do gate da `REL-FIX-031`, iteração 2): achados `TEST-RF31-05` (medium) e `TEST-RF31-06` (low) do gate `docs/qa/gates/REL-FIX-031-guardrails-da-revisao-local-reforcos-do-gate-da-rel-fix-023-so-testes.yml` (`issues:` em `:532-586`; mutantes em `iteracao_2.fonte_proprios_do_qa` `:145-163` e `iteracao_2.verificador` `:167-188`).
 **Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** o plano diz 0,1 d; o `@sm` propôs 0,15 d; **decidido 0,2 d** (D6 do `@po`). Baixa prioridade.
@@ -413,6 +413,7 @@ Resultado: **GO para o `@po`**, com as decisões D1 a D7 abertas. Pontos que o `
 | 2026-12-08 | 0.2.0 | Validated GO (8/10) — Status: Draft → Ready. Decisões D1 a D8 do `@po`; AC1 a AC4, AC10 e AC13 ampliados; burlas B01 a B13 medidas; N10b corrigido (já cai hoje); estimativa 0,2 d; linha B-86 corrigida e sem B-93 | `@po` (Pax) |
 | 2026-12-08 | 0.3.0 | Implementada (só teste): quatro verificadores novos e seis testes em `leitura-local-erros.test.ts`; 25 mutantes e burlas mortos, N03, N11, N07 e B11 declarados; W02, W03, W08 e W10 mortos; gate local verde (1877/1877). Status: Ready → Ready for Review | `@dev` (Dex) |
 | 2026-12-08 | 0.3.1 | Decisão do `@po` sobre o gate CONCERNS (iteração 1): adiamento dos achados TEST-RF38-01 a 04 e DOC-RF38-01 para a linha nova B-93 (texto corrigido), merge da B-86 segue; nota do DOC-RF38-01 no AC4, AC10 e D8. Status não alterado | `@po` (Pax) |
+| 2026-12-08 | 1.0 | PR #101 mesclado (`3eb34fb`); CI do PR: run `47959941476` (`pull_request`, cabeça `f5843a4`, tentativa 1): 11 jobs success e 1 skipped; nenhuma repetição de teste; "Quality Gates" com 1877 testes, `src/lib/**` 94.89%, 94.34% e 94.88% contra o piso 93/92/92 e `src/app/api/**` 93.92%, 91.65% e 95.12% contra 91/84/94, "Piso de cobertura: OK."; "E2E Public" 188 passed e 4 skipped; "E2E Smoke" 3 passed nos três navegadores. CI do `main`, run `47960918048` (`push`, `3eb34fb`, tentativa 1): 11 jobs success e 1 skipped, sem repetição de teste, 1877 testes, "Piso de cobertura: OK."; Vercel no commit: *Deployment has completed*. Plano atualizado (B-86 Concluída; linha nova B-93); anotação de fechamento no gate da REL-FIX-031. Status: Done | orquestrador (@devops) |
 
 ## QA Results
 

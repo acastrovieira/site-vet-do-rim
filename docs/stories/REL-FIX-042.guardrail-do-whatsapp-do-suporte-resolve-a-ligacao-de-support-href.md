@@ -396,3 +396,27 @@ Resultado: **GO para o `@po`**, com D1 a D6 abertas. Olhar primeiro a divergênc
 | 2026-12-08 | 0.1 | Story criada em Draft a partir da linha B-77 e do gate da `LAB-FIX-015`, com 10 mutantes e 1 limite reproduzidos, dois desenhos prototipados e o escolhido aplicado ao teste de uma cópia | `@sm` (River) |
 | 2026-12-08 | 0.2 | Validada pelo `@po`: GO 8/10, Ready. Decisões D1 a D6; acréscimos ao desenho B (contagem no topo, `encodeURIComponent` sem declaração); burlas P01 a P11 medidas; S08 corrigido (cai no `typecheck`); AC1 a AC4, AC6, AC7, AC11 e AC12, mutantes, tarefas, riscos, estimativa (0,15 d) e texto do plano ajustados; sem B-97 | `@po` (Pax) |
 | 2026-12-08 | 0.3 | Implementada: detector com `TypeChecker` em memória, testes novos `REL-FIX-042 AC4`, `AC4b` e `AC9`; mutantes e afrouxamentos medidos; gate local verde (1962/1962); Ready for Review | `@dev` (Dex) |
+
+## QA Results
+
+**Gate:** CONCERNS, não bloqueante (2026-12-08, Quinn). Arquivo: `docs/qa/gates/REL-FIX-042-guardrail-do-whatsapp-do-suporte-resolve-a-ligacao-de-support-href.yml`. Cabeça revisada: `3f79943` (base `84b219d`). Status da story não alterado: Done só depois do merge, com a `COND-RF42-01` (CI do PR verde na cabeça mesclada) cumprida.
+
+**Refeito pelo `@qa`**, em cópia `git archive` fora da árvore, com o worktree sem nenhuma mutação:
+
+- **Escopo:** o diff tem só o teste e esta story; `web/src`, `.github`, `supabase` e `.aiox-core` sem diff. As 13 linhas removidas do teste são do corpo de `lerSuporte`; nenhum `test(` antigo editado (5 para 8). Imports só `node:*` e `typescript`. Com `fs` e `ts.sys` instrumentados, o programa do compilador fez 0 chamadas ao disco. Nenhum caractere invisível literal; o número de telefone não aparece.
+- **Vermelho e verde:** o detector de `84b219d` com os testes novos dá 5/8 (17 de 21 amostras erradas sem problema; o bloco interno reprovado); a cabeça dá 8/8.
+- **Mutantes da story:** Q15, Q16, Q17, S01 a S07, P01, P03, P04, P06 e P07a a P07c (verdes na base) caem com o prefixo certo; P02, P05, P08 a P11 e os controles seguem caindo; os 10 equivalentes verdes; S08 (`TS2783`), S08b e S09 como declarados.
+- **Verificador:** V1a a V1c, V2 a V5 e Vx mortos; V1d vivo, como declarado (só `await using`, que a cabeça reprova e o `tsc` recusa com `TS2851`). Desvios do `@dev` aceitos (vermelho não commitado sozinho, AC9 a mais, V1d).
+- **Gate local:** `lint` 0 sem aviso, `typecheck` 0, `npm test` 1962/1962 com "Piso de cobertura: OK." (`src/lib/**` 94,92%, `src/app/api/**` 93,92% em linhas), `check:migrations` PASS. Arquivo isolado: cerca de 0,7 s para 0,9 s.
+
+**Achados** (36 ataques próprios; 13 formas passam o arquivo inteiro com o botão abrindo outro texto, todas por mudança deliberada):
+
+- **TEST-RF42-01 (low):** `encodeURIComponent` global reatribuído antes da constante (`globalThis`, `Object.assign`, `Object.defineProperty`, `eval`, módulo importado, atribuição com `@ts-expect-error`): passa com `lint` exit 0 e `tsc` 0. Já vivo na base.
+- **TEST-RF42-02 (low):** S08 literal com `// @ts-expect-error` na linha do `href` passa no guardrail, no `eslint` e no `tsc`.
+- **TEST-RF42-03 (low):** afrouxamentos próprios vivos (dois usos, qualquer atributo, ramos da contagem no topo além de variável); as formas que eles soltariam caem no `tsc`.
+- **DOC-RF42-01 (low):** os limites declarados citam só S08b e S09.
+- **INFO-RF42-01 e 02:** `href={SUPPORT_HREF}` fora do `<a>` do botão (componente falso ou que ninguém usa); `var` em bloco no topo (cai no `eslint` e no `tsc`).
+
+Proposta: declarar na linha B-77 (`closure_proposals.b_77_implementada`), sem linha nova (sem B-97, como na D6), e o fechamento do TEST-LF15-01 para o gate da `LAB-FIX-015` (`closure_lab_fix_015`).
+
+**Não executado:** CI do PR; rebase sobre `f1d4375`; suíte inteira para cada ataque e mutante (só o arquivo isolado, o `eslint` do componente e o `tsc` do `web`); navegador e WhatsApp; `check:predeploy`; CodeRabbit, que não existe neste ambiente.

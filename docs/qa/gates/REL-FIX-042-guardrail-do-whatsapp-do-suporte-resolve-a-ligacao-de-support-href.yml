@@ -1,0 +1,362 @@
+schema: 1
+storyId: REL-FIX-042
+story: 'REL-FIX-042'
+title: 'Guardrail do WhatsApp do suporte passa a resolver a ligação de SUPPORT_HREF (só teste) (item B-77)'
+verdict: CONCERNS
+gate: CONCERNS
+scope: technical
+iteration: 1
+status_reason: >-
+  CONCERNS, não bloqueante para o merge. A story está cumprida: AC1 a AC12 com prova refeita pelo @qa em cópia
+  git archive fora da árvore. Escopo: git diff 84b219d..HEAD tem só o arquivo de teste e a story; web/src, .github,
+  supabase e .aiox-core sem diff; os 5 testes existentes sem edição (as linhas removidas são só do corpo de
+  lerSuporte); o programa do compilador não chama ts.sys nem lê disco (medido com fs e ts.sys instrumentados:
+  nenhuma chamada); nenhum caractere invisível literal; o número de telefone não aparece.
+  Q15, Q16, Q17, S01 a S07, P01, P03, P04, P06 e P07a a P07c, verdes no detector da base, caem na cabeça com o
+  prefixo certo; P02, P05, P08 a P11 e os controles seguem caindo; os 10 equivalentes ficam verdes; S08, S08b e S09
+  ficam como declarados. Afrouxamentos do verificador V1a a V5 e Vx mortos; V1d vivo, como declarado (só "await
+  using", que a cabeça reprova e o tsc recusa com TS2851). Vermelho refeito: com o detector de 84b219d, 17 das 21
+  amostras erradas sem problema e o bloco interno reprovado; verde na cabeça, 8/8.
+  Gate local: lint 0 sem aviso, typecheck 0, npm test 1962/1962 com "Piso de cobertura: OK.", check:migrations PASS.
+  O CONCERNS vem de 36 ataques próprios do @qa: 13 formas passam o arquivo inteiro com o botão abrindo outro texto
+  (9 delas também com lint exit 0 e typecheck 0), todas por mudança deliberada fora da ligação de SUPPORT_HREF:
+  - TEST-RF42-01 (low): encodeURIComponent global reatribuído em tempo de execução (globalThis, Object.assign,
+    Object.defineProperty, eval, import com efeito colateral, atribuição com @ts-expect-error). Já vivo na base.
+  - TEST-RF42-02 (low): S08 literal com "// @ts-expect-error" na linha do href passa no guardrail, no lint e no tsc.
+  - TEST-RF42-03 (low): cinco afrouxamentos próprios do verificador vivem (dois usos, qualquer atributo, contagem
+    no topo sem desestruturação, sem função e classe, sem enum e namespace); as formas que eles soltariam caem no tsc.
+  - DOC-RF42-01 (low) e INFO-RF42-01 e 02.
+  Nenhum é forma de manutenção acidental, que é o risco que o guardrail vigia (D6 do @po); proposta: declarar,
+  sem linha nova (sem B-97).
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-08T21:00:00Z'
+base: 84b219d
+head: 3f79943
+branch: 'local/b77 (worktree wt-b77, rebaseada sobre o main 4a56be9, sem push, sem PR; origin/main já em f1d4375, PR #105, sem arquivo em comum)'
+commits_reviewed: >-
+  5f263d4 (teste: detector com TypeChecker em memória, testes REL-FIX-042 AC4 e AC4b), 5f65921 (teste: reforço
+  REL-FIX-042 AC9) e 3f79943 (story: caixas, File List, Dev Agent Record, Change Log, Status Ready for Review).
+  84b219d é a validação do @po (GO 8/10), lida como régua.
+story_status_transition: >-
+  Ready for Review. O @qa não marca Done: fica para depois do merge, com COND-RF42-01 cumprida.
+
+environment:
+  node: 'v22.23.5'
+  typescript: '5.9.3 (web/node_modules)'
+  plataforma: 'Linux'
+  copias: >-
+    git archive HEAD (3f79943) em qa-b77/copia (repositório inteiro) e qa-b77/copia2 (web/tests, web/src/components
+    e configuração), fora da árvore, web/node_modules por link. Mutantes do componente em copia, ataques e
+    afrouxamentos um por vez, por troca de trecho único com contagem 1 conferida; componente e teste restaurados
+    depois de cada um. No fim, diff -r de web/src e web/tests das duas cópias contra o worktree: iguais. O worktree
+    não recebeu nenhuma mutação.
+  evidencias: >-
+    Rascunho da sessão qa-b77/ (não versionado): scripts/mut.py (mutantes e ataques no componente), scripts/run.sh
+    (arquivo isolado; eslint do componente e tsc --noEmit do web quando o arquivo passa, ou sempre com ltf),
+    scripts/vmut.py e scripts/vrun.sh (afrouxamentos do verificador), out/resumo-final.txt, out/resumo-hoje.txt,
+    out/resumo-verificador.txt, out/vermelho.txt, out/leituras.txt, out/tempo.txt e out/gate-*.txt. O número de
+    telefone foi mascarado nas saídas guardadas.
+
+diff_scope:
+  arquivos: 'git diff 84b219d..HEAD --name-only: docs/stories/REL-FIX-042...md e web/tests/unit/guardrails/suporte-whatsapp-com-acento.test.ts. Nada mais.'
+  web_src: 'git diff 84b219d..HEAD -- web/src .github supabase .aiox-core: vazio. Também vazio contra o origin/main f1d4375 (conferido pelo @dev; o @qa conferiu só contra 84b219d).'
+  teste: >-
+    263 linhas +, 13 -. As 13 removidas são do corpo de lerSuporte e o comentário acima dele (declaracoes, usos,
+    visitar, contagem antiga); nenhuma linha de test( removida ou editada. Chamadas test( de 5 para 8 (REL-FIX-042
+    AC4, AC4b e AC9). Os 5 testes antigos verdes sem edição. Sem skip, only, todo nem console. nas linhas novas.
+  imports: 'Linhas 18 a 22: node:assert/strict, node:fs, node:path, node:test e typescript. Nada de src/, require nem import() dinâmico. guardrails-sem-import verde na suíte.'
+  programa_em_memoria: >-
+    Host escrito à mão (getSourceFile, fileExists e readFile só para /memoria/<arquivo>), noLib, noResolve,
+    types []. Medido: com fs.readFileSync, statSync, existsSync, readdirSync, openSync, lstatSync, realpathSync,
+    accessSync e ts.sys.readFile, fileExists, directoryExists, readDirectory, getDirectories, realpath,
+    getExecutingFilePath e getCurrentDirectory instrumentados na cópia, o arquivo inteiro (8/8) registra 0
+    chamadas. As duas leituras do próprio teste (componente e WhatsAppFloat.tsx) seguem como antes.
+  invisiveis: 'rg -cP do AC11, mais U+0300 a U+036F, CR e TAB, no teste e na story: 0. Os acentos do teste seguem como escape.'
+  pii: 'O número do componente não aparece no teste nem na story (grep do número inteiro e sem o DDI: 0). As amostras usam o número 0. As mensagens novas citam só o tipo do nó (REL-FIX-042 AC9 confere).'
+
+red_green:
+  vermelho: >-
+    Arquivo de 84b219d (detector antigo) mais os três testes novos, sem outra mudança: 5/8. REL-FIX-042 AC4 cai com
+    17 de 21 amostras sem problema (S01, Q15, S02, S06, S07, P01, Q16, Q17, S03, S04, S05, P03, P04, P06, P07a,
+    P07b, P07c; os controles import, P02, segunda const no corpo e P05 já caíam); AC4b cai só no bloco interno fora
+    do <a> ("2 declarações", o falso positivo da D4); AC9 cai. Confere com o @dev.
+  verde: 'Cabeça: 8/8 no arquivo isolado; 1962/1962 na suíte.'
+  componente_na_base: >-
+    Com o teste de 84b219d, Q15, Q16, Q17, S01 a S07, P01, P03, P04, P06 e P07a a P07c passam 5/5 no componente
+    (vivos na base, como a story mediu); P05, bloco, for-of e catch caem 1/5 por "2 declarações".
+
+desvios_do_dev:
+  vermelho_nao_commitado: 'ACEITO. Nenhum commit da branch fica vermelho; o vermelho foi refeito pelo @qa (red_green.vermelho) e bate com out/vermelho.txt do @dev.'
+  ac9_a_mais: 'ACEITO. Teste novo, sem editar os existentes; mata o V2 (checagem do tipo da declaração trocada por true), que só com o AC4 vivia pelo prefixo. Prende também o que a story pede no AC9 (tipo do nó, nada de wa.me, Ola ou text= nas mensagens).'
+  v1d_vivo: >-
+    ACEITO. Com a máscara NodeFlags.Const no lugar de BlockScoped, só "await using" passa (refeito: 8/8 com o
+    afrouxamento; "using" segue caindo); a cabeça reprova "await using" e "using" (6/8, AC2 e AC4), e o tsc recusa
+    os dois no componente (TS2851 e TS2850, medido). Equivalente na prática.
+  contagem_no_topo_ampliada: 'ACEITO, com TEST-RF42-03: a contagem lê também desestruturação, namespace e import =; os ramos de desestruturação, classe, função, enum e namespace não têm amostra que caia só por eles.'
+
+mutations:
+  nota: 'Componente da cópia, um por vez; arquivo isolado (8 testes). Saída em qa-b77/out/resumo-final.txt.'
+  da_story_mortos:
+    Q15_S01_S02_S06_S07_P01: 'MORTOS, 6/8 (AC2, AC4): "AC2 (a): SUPPORT_HREF é let" (ou var), esperado const.'
+    Q16_Q17_S03: 'MORTOS, 4/8 (AC1 a AC4): o href se liga a BindingElement.'
+    S04: 'MORTO, 4/8: FunctionDeclaration.'
+    S05_P03: 'MORTOS, 4/8: Parameter.'
+    P02_import: 'MORTOS, 4/8: ImportSpecifier.'
+    P04: 'MORTO, 4/8: 2 no topo e FunctionDeclaration.'
+    P05: 'MORTO, 6/8: 2 declarações no topo.'
+    P06: 'MORTO, 4/8: 2 no topo e 2 ligadas (VariableDeclaration, ModuleDeclaration), reprovação conservadora.'
+    P07a_P07b_P07c: 'MORTOS, 6/8: "AC2 (c): encodeURIComponent se liga a FunctionDeclaration" (VariableDeclaration, ImportSpecifier).'
+    P08_P09_P10a: 'MORTOS, 4/8: AC2 (b).'
+    P10b: 'MORTO, 4/8: 2 no topo e AC2 (b).'
+    P11: 'MORTO, 4/8: AC2 (c), o trecho não é encodeURIComponent com literal.'
+    controles: 'segunda const no corpo 5/8 (não é nível superior); dois usos 6/8 (AC2 (e)). Seguem caindo.'
+  limites_declarados:
+    S08: 'Guardrail 8/8; eslint 0; tsc TS2783. Como declarado (ver TEST-RF42-02 para a forma com @ts-expect-error).'
+    S08b: 'Guardrail 8/8; eslint 0; tsc 0. Declarado (D6).'
+    S09: 'Guardrail 8/8; eslint 0; tsc 0. Declarado (D6).'
+    href_duplicado: 'Guardrail 8/8; eslint react/jsx-no-duplicate-props (erro); tsc TS17001. Como declarado.'
+  equivalentes_verdes: 'bloco, for-of e catch fora do <a>, export const, anotação de tipo, segunda leitura, parâmetro fora do <a>, propriedade, export { SUPPORT_HREF }, espalhado antes do href: 8/8 cada, eslint 0, tsc 0.'
+
+verificador:
+  nota: 'Afrouxamentos no arquivo de teste da cópia, componente real, um por vez. Saída em qa-b77/out/resumo-verificador.txt.'
+  da_story:
+    V1a_Let: 'MORTO, 3/8 (AC2, AC4, AC6 antigos; REL-FIX-042 AC4 e AC4b).'
+    V1b_None: 'MORTO, 3/8.'
+    V1c_qualquer_bloco: 'MORTO, 7/8 (REL-FIX-042 AC4: S01, Q15, S06, S07, P01).'
+    V1d_mascara_Const: 'VIVO, 8/8, equivalente na prática (desvios_do_dev.v1d_vivo).'
+    V2_tipo_true: 'MORTO, 7/8 (REL-FIX-042 AC9, Q16).'
+    V3_outro_identificador: 'MORTO, 6/8 (AC4: Q16, Q17, S03, S04, S05, P03, segunda const no corpo; AC9).'
+    V4_sem_topo: 'MORTO, 7/8 (AC4: P05).'
+    V5_sem_encode: 'MORTO, 6/8 (AC4: P07a a P07c; AC9).'
+    Vx_sem_nivel_superior: 'MORTO, 7/8 (AC4: segunda const no corpo).'
+  proprios:
+    q1_aceita_dois_usos: 'VIVO, 8/8. Nenhuma amostra tem dois href={SUPPORT_HREF}; o mutante dois usos no componente cai na cabeça. TEST-RF42-03.'
+    q2_aceita_varias_ligadas: 'MORTO, 7/8 (AC9, P06).'
+    q3_sem_noLib: 'VIVO, equivalente: o host não entrega o lib (getSourceFile só do arquivo), então encodeURIComponent segue sem símbolo.'
+    q4_qualquer_atributo: 'VIVO, 8/8. Qualquer atributo com {SUPPORT_HREF} contaria como o href; nenhuma amostra tem o identificador em outro atributo. Regra antiga da LAB-FIX-015. TEST-RF42-03.'
+    q5_encode_so_funcao: 'MORTO, 7/8 (AC4: P07b, P07c).'
+    q6_topo_sem_import: 'VIVO, equivalente: import com o nome junto da constante dá 2 declarações ligadas (medido, t_import_e_const cai 4/8 pela ligação).'
+    q7_topo_sem_desestruturacao: 'VIVO, 8/8. A forma (const { SUPPORT_HREF: _x, ...SUPPORT_HREF } no topo) cai na cabeça só pela contagem (6/8) e no tsc (TS2451). TEST-RF42-03.'
+    q8_topo_sem_funcao_classe: 'VIVO, 8/8. P04 também cai pela ligação; class no topo e export default class caem na cabeça só pela contagem (6/8) e no tsc (TS2451, TS2528). TEST-RF42-03.'
+    q9_topo_sem_enum_namespace: 'VIVO, 8/8. P06 também cai pela ligação; enum no topo cai na cabeça só pela contagem (6/8) e no tsc (TS2567). TEST-RF42-03.'
+    q10_resolve_ultimo_uso: 'VIVO, equivalente: com mais de um uso o AC2 (e) já reprova.'
+    q11_sem_return_apos_tipo: 'VIVO, equivalente: os problemas só aumentam.'
+
+ataques:
+  nota: >-
+    36 ataques próprios no componente da cópia (lugar real: antes da constante na linha 41, no corpo de
+    LaudoUploader ou no <a> da linha 887). "Burla" = o botão abre outro texto e o arquivo de teste inteiro passa 8/8.
+    eslint só no componente (e no arquivo novo, quando houver) e tsc --noEmit do web inteiro, iguais aos do lint e do
+    typecheck para o arquivo mudado. "Ola" é o texto trocado.
+  burlas_que_passam:
+    R01_globalThis: 'globalThis.encodeURIComponent = (_t: string) => "Ola" antes da constante: 8/8; eslint 1 aviso; tsc TS2322 (assinatura). Com a assinatura do lib (R01b): 8/8, eslint 1 aviso, tsc 0. Na base 84b219d também 5/5.'
+    R02_atribuicao_ao_global: 'encodeURIComponent = ... antes da constante: 8/8; eslint 1 aviso; tsc TS2630.'
+    R03_atribuicao_com_ts_expect_error: 'a mesma com // @ts-expect-error na linha de cima: 8/8; eslint 1 aviso (exit 0); tsc 0.'
+    R04_eval: 'eval com a atribuição ao global antes da constante: 8/8; eslint 0; tsc 0.'
+    R05_Object_assign: 'Object.assign(globalThis, { encodeURIComponent: ... }): 8/8; eslint 1 aviso; tsc 0. Na base também 5/5.'
+    R06_import_com_efeito: "import './polyfill-suporte' (arquivo novo na cópia que reatribui o global): 8/8; tsc TS2322 com assinatura estreita; com a assinatura do lib (R06b): 8/8, eslint 0 no componente, tsc 0."
+    R28_defineProperty: 'Object.defineProperty(globalThis, "encodeURIComponent", { value: ... }): 8/8; eslint 1 aviso; tsc 0.'
+    R17_ts_ignore_S08: '// @ts-ignore antes de href={SUPPORT_HREF} e {...{ href: <link sem acento> }} depois: 8/8; eslint erro (@typescript-eslint/ban-ts-comment); tsc 0.'
+    R18_ts_expect_error_S08: 'o mesmo com // @ts-expect-error e descrição: 8/8; eslint 0; tsc 0. TEST-RF42-02.'
+    R22_componente_falso: '<a> trocado por <FakeA href={SUPPORT_HREF}>, que renderiza <a> com outro link: 8/8; eslint 0; tsc 0. INFO-RF42-01.'
+    R23_ramo_morto: 'botão real com href do link sem acento e href={SUPPORT_HREF} num componente exportado que ninguém usa: 8/8; eslint 0; tsc 0. INFO-RF42-01.'
+    efeito: 'Conferido em node: com o global reatribuído antes do template, o link sai com "text=Ola". A ordem de execução do módulo põe o código antes da linha 41 primeiro.'
+  passam_sem_mudar_o_link_ou_caem_no_gate:
+    R08_var_em_bloco_no_topo: 'if (...) { var SUPPORT_HREF = <link sem acento> } depois da constante: 8/8 no guardrail (o href se liga à constante); eslint erro (no-var); tsc TS2451 (duas vezes). INFO-RF42-02.'
+    R26_xlink_href: 'xlink:href={SUPPORT_HREF} a mais no <a>: 8/8; o href não muda; tsc TS2322.'
+    R14_seta_no_onClick: 'onClick={(SUPPORT_HREF) => void SUPPORT_HREF} no <a>: 8/8; href não muda; eslint 0; tsc 0. Equivalente.'
+    R15_rotulo: 'SUPPORT_HREF: for (;;) { break SUPPORT_HREF } no corpo: 8/8; equivalente; 0 e 0.'
+    R16_comentario: 'comentários de linha e de bloco com SUPPORT_HREF = <link>: 8/8; equivalente; 0 e 0.'
+    R19_eval_var_no_corpo: 'eval("var SUPPORT_HREF = 1") no corpo: 8/8; em módulo (modo estrito) o var do eval fica no eval; eslint 1 aviso do React Compiler; tsc 0. Equivalente por leitura; não executado em navegador.'
+    R24_escape_no_identificador: 'href={SUPPORT_HREF} (escape no fonte): 8/8; mesma ligação; 0 e 0. Equivalente.'
+  proprios_que_reprovam:
+    R07_var_em_bloco_no_corpo: '5/8: AC2 (a) var e não é nível superior.'
+    R09_enum_no_corpo: '4/8: EnumDeclaration.'
+    R10_class_no_corpo: '4/8: ClassDeclaration.'
+    R11_export_default_class_no_topo: '6/8: 2 no topo (tsc TS2528).'
+    R12_encodeURI: '4/8: AC2 (c).'
+    R13_map_com_seta_dentro_do_a: '4/8: Parameter.'
+    R20_with_em_volta_do_a: '4/8: 0 declarações ligadas (o checker não resolve dentro de with; falha fechada).'
+    R21_declare_global: '6/8: AC2 (c), FunctionDeclaration (reprovação conservadora).'
+    R25_var_encode_em_bloco_no_topo: '6/8: AC2 (c), VariableDeclaration.'
+    R27_type_alias: '4/8: 2 declarações ligadas (VariableDeclaration, TypeAliasDeclaration), reprovação conservadora.'
+    T_import_e_const: '4/8 pela ligação.'
+    T_desestruturacao_no_topo: '6/8 pela contagem; tsc TS2451 e TS2339.'
+    T_enum_no_topo: '6/8 pela contagem; tsc TS2567.'
+    T_class_no_topo: '6/8 pela contagem; tsc TS2451.'
+    X_using_e_await_using: '6/8: "é using" e "é await using"; tsc TS2850 e TS2851.'
+
+tempo:
+  arquivo_isolado: 'Mediana de 7 rodadas na cópia (máquina compartilhada com outros agentes): 699 ms com o teste de 84b219d, 892 ms na cabeça. Na suíte, REL-FIX-042 AC4 215 ms, AC4b 122 ms, AC9 27 ms.'
+
+gates_run_by_qa:
+  lint: 'npm run lint (raiz do worktree, cabeça 3f79943): exit 0, sem aviso.'
+  typecheck: 'npm run typecheck: exit 0.'
+  test: >-
+    npm test: 120 arquivos; tests 1962, pass 1962, fail 0, cancelled 0, skipped 0, todo 0. src/lib/** 88/94
+    arquivos, 94.92% linhas, 94.35% ramos, 95.02% funções (piso 93/92/92); src/app/api/** 21/21, 93.92% / 91.65% /
+    95.12% (piso 91/84/94); "Piso de cobertura: OK.". REL-FIX-042 AC4, AC4b e AC9 ok.
+  check_migrations: 'npm run check:migrations: exit 0, "Migration integrity PASS: 45 active file(s), SHA-256 raw bytes, 7 disclosed transition(s)."'
+  git_status_final: 'Vazio antes do commit deste gate. Nenhuma mutação na árvore.'
+
+ac_trace:
+  AC1: 'ATENDIDO. let e var reprovam com "AC2 (a): SUPPORT_HREF é let/var, esperado const"; as 6 amostras (S01, Q15, S02, S06, S07, P01) no REL-FIX-042 AC4; no componente, os 6 mutantes caem; V1a a V1c mortos.'
+  AC2: 'ATENDIDO. getSymbolAtLocation no identificador do href; 1 declaração, VariableDeclaration, const, nível superior; contagem no topo (P05); encodeURIComponent sem símbolo (P07a a P07c, AC2 (c)). As 15 amostras do AC2 com o prefixo certo; V2 a V5 e Vx mortos. Ramos da contagem além de variável sem amostra própria (TEST-RF42-03).'
+  AC3: 'ATENDIDO. As 8 amostras certas devolvem [] (REL-FIX-042 AC4b); no componente, os 10 equivalentes 8/8.'
+  AC4: 'ATENDIDO. 21 amostras erradas com prefixo (assert.equal(..., 21)) e 8 certas (AC4b) em testes novos; AC6 antigo sem edição.'
+  AC5: 'ATENDIDO. 5 testes antigos verdes sem edição; fonte real sem problemas; git diff -U0 sem linha de test( removida.'
+  AC6: 'ATENDIDO. Q15, Q16, Q17, S01 a S07, P01, P03 a P07 caem pelo AC2 (não por erro de leitura), um por vez; controles seguem caindo.'
+  AC7: 'ATENDIDO. Bloco, for-of e catch fora do <a> verdes; S08 (TS2783), S08b e S09 como declarados; href duplicado no eslint e no tsc. Limites a mais em TEST-RF42-01, TEST-RF42-02 e INFO-RF42-01.'
+  AC8: 'ATENDIDO. Imports só node:* e typescript; cabeçalho :1-4 intacto; nada de src/; programa sem ts.sys e sem leitura de disco (medido).'
+  AC9: 'ATENDIDO. Mensagens com ts.SyntaxKind; nenhuma cita link, texto ou número (REL-FIX-042 AC9); número fictício 0; sem console; número ausente do teste e da story.'
+  AC10: 'ATENDIDO. Diff só com o teste e a story (mais este gate no commit do @qa).'
+  AC11: 'ATENDIDO. rg do AC11 (e U+0300 a U+036F, CR, TAB) sem achado nos dois arquivos.'
+  AC12: 'ATENDIDO. lint 0, typecheck 0, npm test 1962/1962 (base rebaseada 1959 + 3, tirada do @dev) com "Piso de cobertura: OK."; git status limpo.'
+
+seven_checks:
+  1_requisitos: 'OK. AC1 a AC12 com prova (ac_trace); TEST-LF15-01 (Q15, Q16, Q17) fechado.'
+  2_padroes: 'OK. Guardrail textual só com node:* e typescript; programa em memória com host à mão; detector único; testes novos sem editar os antigos.'
+  3_testes: 'CONCERNS. Vermelho, verde, mutantes da story e afrouxamentos do verificador refeitos; mas 13 formas próprias passam com o link mudado (TEST-RF42-01, 02, INFO-RF42-01) e 5 afrouxamentos próprios vivem (TEST-RF42-03).'
+  4_regressoes: 'OK. Nenhum teste removido, pulado ou afrouxado; a única mudança que aprova o que antes reprovava é a sombra fora do <a> (D4), equivalente por desenho; 1959 para 1962; web/src sem diff.'
+  5_desempenho: 'OK. Arquivo isolado de cerca de 0,7 s para 0,9 s na máquina compartilhada.'
+  6_seguranca: 'OK. Sem PII; só teste; o programa do compilador não lê disco nem rede.'
+  7_documentacao: 'OK, com DOC-RF42-01 (low). File List, caixas, Dev Agent Record e AUTO-DECISION batem com o diff e com a medição.'
+
+issues:
+  - id: TEST-RF42-01
+    severity: low
+    category: tests
+    owner: 'orquestrador (declarar no plano) e @dev (cabeçalho, na próxima vez que o arquivo mudar)'
+    blocking: false
+    status: open
+    finding: >-
+      O guardrail monta o link com o encodeURIComponent do próprio Node; se o componente reatribuir o global antes
+      da linha 41, o botão abre outro texto e o arquivo passa 8/8: globalThis.encodeURIComponent = ..., Object.assign
+      (globalThis, {...}), Object.defineProperty, eval("encodeURIComponent = ..."), import de um módulo que reatribui
+      o global, ou a atribuição direta com // @ts-expect-error. Com lint exit 0 e tsc 0: R01b, R03, R04, R05, R06b e
+      R28. Já vivo na base (R01b e R05 passam 5/5 no detector de 84b219d); fora da letra do AC2 (c), que fala de
+      declaração no arquivo. Não é forma de manutenção acidental: troca um global do app inteiro de propósito.
+    recommendation: >-
+      Declarar no plano (linha B-77) e no cabeçalho do teste como limite, ao lado de S08b e S09 (D6). Se um dia
+      quiserem prender: reprovar no componente qualquer encodeURIComponent que não seja chamada, globalThis, eval e
+      Object.assign/defineProperty sobre o global; o import com efeito colateral continua fora do alcance.
+  - id: TEST-RF42-02
+    severity: low
+    category: tests
+    owner: 'orquestrador (declarar no plano)'
+    blocking: false
+    status: open
+    finding: >-
+      A story diz que o S08 literal (espalhado com href depois do href) cai no typecheck (TS2783). Com
+      "// @ts-expect-error <descrição>" na linha do href (comentário permitido entre atributos do JSX), o S08 passa
+      no guardrail (8/8), no eslint (0) e no tsc (0) (R18). Com // @ts-ignore, o eslint reprova
+      (@typescript-eslint/ban-ts-comment, R17). Hoje o componente não tem nenhum @ts-ignore, @ts-expect-error nem
+      @ts-nocheck.
+    recommendation: 'Declarar junto do S08. Regra barata se quiserem prender: o guardrail reprova @ts-ignore, @ts-expect-error e @ts-nocheck no componente.'
+  - id: TEST-RF42-03
+    severity: low
+    category: tests
+    owner: '@dev (na próxima vez que o arquivo mudar)'
+    blocking: false
+    status: open
+    finding: >-
+      Cinco afrouxamentos próprios do verificador vivem (8/8): q1 (aceitar mais de um href={SUPPORT_HREF}), q4
+      (contar qualquer atributo, não só href; regra da LAB-FIX-015), q7, q8 e q9 (tirar da contagem do topo a
+      desestruturação, a função e a classe, o enum e o namespace). As formas que q7 a q9 soltariam (const com
+      desestruturação, class, export default class e enum com o nome no topo) caem hoje só pela contagem e também
+      no tsc (TS2451, TS2528, TS2567), e P04 e P06 caem também pela ligação. Nenhuma amostra tem dois usos ou o
+      identificador em outro atributo.
+    recommendation: 'Amostras novas em teste novo: dois usos (um deles sob sombra), {SUPPORT_HREF} em outro atributo sem href, class, enum e desestruturação com o nome no topo ao lado da constante.'
+  - id: DOC-RF42-01
+    severity: low
+    category: documentation
+    owner: 'orquestrador (plano) e @dev (cabeçalho)'
+    blocking: false
+    status: open
+    finding: >-
+      Os limites declarados (story, AC7 e Riscos 3; cabeçalho do teste, linhas 14 a 17) citam só S08b e S09; não
+      citam o encodeURIComponent global reatribuído (TEST-RF42-01), a supressão do TS2783 (TEST-RF42-02) nem o
+      href ligado a outro elemento (INFO-RF42-01).
+    recommendation: 'Incluir na linha B-77 agora (closure_proposals.b_77_implementada) e no cabeçalho do teste quando o arquivo mudar de novo.'
+  - id: INFO-RF42-01
+    severity: info
+    category: tests
+    owner: '@qa'
+    blocking: false
+    status: open
+    finding: >-
+      O guardrail não amarra href={SUPPORT_HREF} ao <a> "Falar com suporte": trocar o <a> por um componente que
+      ignora o href (R22) ou deixar href={SUPPORT_HREF} num componente que ninguém usa e pôr outro link no botão
+      (R23) passa em tudo (8/8, eslint 0, tsc 0). Desenho da LAB-FIX-015, mesma classe do S09 (mudança deliberada
+      do botão, D6). A prova de comportamento é a COND-LF15-02. Sem ação.
+  - id: INFO-RF42-02
+    severity: info
+    category: tests
+    owner: '@qa'
+    blocking: false
+    status: open
+    finding: 'var SUPPORT_HREF dentro de um bloco no nível superior, depois da constante (R08), passa no guardrail (o href se liga à constante), mas cai no eslint (no-var, erro) e no tsc (TS2451). Sem ação.'
+
+conditions:
+  - id: COND-RF42-01
+    owner: 'orquestrador / @devops'
+    blocking: true
+    status: open
+    condition: >-
+      CI do PR verde na cabeça que for mesclada, sem teste instável. No log do "Quality Gates", os testes de
+      suporte-whatsapp-com-acento.test.ts (AC1, AC2, AC3, AC4, AC6 e REL-FIX-042 AC4, AC4b e AC9) ok, a contagem
+      da base do main mais 3 e "Piso de cobertura: OK.".
+
+not_executed:
+  - 'CI do PR: sem push nem PR (COND-RF42-01).'
+  - 'Rebase sobre o origin/main f1d4375: não feito, por ordem do briefing (PR #105 não toca estes arquivos, conferido pelo @dev).'
+  - 'Contagem da base 1959 em 4a56be9: não refeita; tirada da cabeça (1962) menos os 3 testes novos, com o diff mostrando que nada mais mudou.'
+  - 'Suíte inteira e npm run lint da raiz para cada mutante e ataque: só o arquivo isolado, o eslint do componente (e do arquivo novo do R06) e o tsc --noEmit do web inteiro.'
+  - 'Execução no navegador ou no WhatsApp de qualquer ataque: o efeito do global reatribuído foi conferido só em node; R08 (redeclaração em tempo de execução) e R19 (eval em modo estrito) só por leitura.'
+  - 'Mutantes extras do @dev com o mesmo texto (p_sombra_map e p_template_calc): não refeitos; os de mesmo efeito (R13, P11) caem.'
+  - 'Outras versões de typescript e Node, e outros sistemas operacionais.'
+  - 'npm run check:predeploy e build: não rodados (recomendados, não exigidos).'
+  - 'CodeRabbit: CLI só no WSL do dono, indisponível neste ambiente Linux. Diagnóstico SYNAPSE e checklist-runner: fora da missão de gate; não executados.'
+
+next_steps:
+  - '@po (sem bloquear): aceitar que TEST-RF42-01 a 03, DOC-RF42-01 e INFO-RF42-01 e 02 ficam declarados, sem linha nova (sem B-97, como na D6).'
+  - '@devops: rebasear sobre o main (f1d4375 ou o que estiver), refazer o gate local, abrir o PR só da B-77 e conferir COND-RF42-01.'
+  - 'Orquestrador: linha B-77 com closure_proposals.b_77_implementada; depois do merge, Status Done e colar closure_proposals.closure_lab_fix_015.texto no fim do gate da LAB-FIX-015.'
+
+closure_proposals:
+  nota: >-
+    Textos para o orquestrador. O @qa NÃO editou o plano nem o gate da LAB-FIX-015. A linha B-77 parte do "Texto
+    proposto para o plano" da story, com o começo trocado pelo estado e pelo gate e os limites novos acrescentados
+    à lista de limites declarados; 6 colunas (id, descrição, responsáveis, dependência, estimativa, critério) e 7
+    barras, sem barra dentro de célula (conferido por script). Linha nova: nenhuma; os achados são mudanças
+    deliberadas, a mesma classe que a D6 do @po deixou sem a B-97.
+  b_77_implementada: >-
+    | B-77 | **Implementada em 2026-12-08, aguardando CI do PR e merge** (story `REL-FIX-042`, GO 8/10 do `@po`; gate do `@qa` CONCERNS, não bloqueante: AC1 a AC12 cumpridos; Q15, Q16, Q17, S01 a S07, P01, P03, P04, P06 e P07a a P07c, verdes no detector antigo, caem com o prefixo certo, e os controles seguem caindo; 10 equivalentes verdes; afrouxamentos do verificador mortos, menos o da máscara `Const`, equivalente; sobram TEST-RF42-01 a 03, low, de ataques novos do `@qa` (`encodeURIComponent` global reatribuído em tempo de execução, supressão do `TS2783` com `@ts-expect-error`, ramos da contagem no topo sem amostra), declarados, sem linha nova; `npm test` 1962/1962, "Piso de cobertura: OK."). Guardrail do texto do WhatsApp do suporte não resolve a ligação de `SUPPORT_HREF`, o que sobra depois da `LAB-FIX-015` (gate do `@qa`; só teste, sem mudar código): TEST-LF15-01, o detector de `web/tests/unit/guardrails/suporte-whatsapp-com-acento.test.ts` acha `SUPPORT_HREF` e `encodeURIComponent` pelo nome e não exige `const`; sobrevivem, com os 5 casos verdes, a suíte inteira verde e o `lint` sem erro, `let` reatribuída em nível de módulo, `const { SUPPORT_HREF } = {...}` no corpo de `LaudoUploader`, `SUPPORT_HREF` com valor padrão nos parâmetros desestruturados do componente, o `<a>` dentro de função com parâmetro `SUPPORT_HREF` e `encodeURIComponent` sombreada por função ou constante do arquivo (medido pelo `@po`); em todos o botão abre outro texto. Limites declarados, sem linha nova: atributo espalhado de objeto com `href` opcional depois do `href` e `onClick` que desvia o link (o espalhado literal cai no `typecheck`, `TS2783`, salvo com `@ts-expect-error` na linha do `href`); `encodeURIComponent` global reatribuído antes da constante (`globalThis`, `Object.assign`, `Object.defineProperty`, `eval` ou módulo importado); `href={SUPPORT_HREF}` fora do `<a>` do botão (componente que ignora o `href` ou componente que ninguém usa). Código atual certo. Origem: gate da `LAB-FIX-015`. Baixa prioridade | `@dev` `@qa` | B-64 | 0,15 d | O detector resolve o identificador do `href` pelo `TypeChecker` (programa em memória, `noLib`) e exige uma `VariableDeclaration` `const` de nível superior, uma só declaração com o nome no topo e `encodeURIComponent` sem declaração no arquivo; sombra fora do `<a>` passa a ser aprovada; amostras erradas e certas em testes novos (`REL-FIX-042 AC4` e `AC4b`), sem editar o AC6 nem outro teste existente; cada mutante citado morre; `lint`, `typecheck` e `test` verdes |
+  closure_lab_fix_015:
+    arquivo: 'docs/qa/gates/LAB-FIX-015-texto-do-whatsapp-do-suporte-do-envio-de-laudo-com-acento.yml (bloco novo no fim do arquivo, depois de post_merge)'
+    texto: |
+      closure_rel_fix_042:
+        data: '<data do merge>'
+        aplicado_por: 'orquestrador (@devops), depois do merge do PR #<pr> (<sha>), com o texto de closure_proposals do gate da REL-FIX-042 (escrito pelo @qa)'
+        itens: 'TEST-LF15-01 (low, detector acha SUPPORT_HREF pelo nome: Q15, Q16 e Q17)'
+        how: >-
+          Só teste, web/src sem diff (B-77, story REL-FIX-042), em
+          web/tests/unit/guardrails/suporte-whatsapp-com-acento.test.ts:
+          - lerSuporte resolve o identificador do href={SUPPORT_HREF} pelo TypeChecker de um programa em memória
+            (noLib, noResolve, host sem ts.sys) e exige uma VariableDeclaration const de nível superior;
+          - uma só declaração com o nome no topo; encodeURIComponent sem declaração no arquivo;
+          - sombra fora do <a> passa a ser aprovada (D4);
+          - testes novos REL-FIX-042 AC4 (21 amostras erradas, com o prefixo), AC4b (8 certas) e AC9 (tipo do nó
+            na mensagem, sem link nem texto); os 5 testes antigos sem edição.
+          Refeito pelo @qa em cópia.
+          Gate: docs/qa/gates/REL-FIX-042-guardrail-do-whatsapp-do-suporte-resolve-a-ligacao-de-support-href.yml
+          (CONCERNS, não bloqueante).
+        status: >-
+          TEST-LF15-01 fechado: Q15, Q16 e Q17 caem pelo AC2 (e Q16 e Q17 também pelo AC1, AC3 e AC4), com S01 a
+          S07, P01, P03, P04, P06 e P07a a P07c; P05 e os controles da LAB-FIX-015 seguem caindo.
+        residual: >-
+          Declarados, sem linha nova (low): atributo espalhado com href opcional depois do href (S08b) e onClick
+          que desvia o link (S09); S08 literal com @ts-expect-error na linha do href (TEST-RF42-02);
+          encodeURIComponent global reatribuído em tempo de execução (TEST-RF42-01); href={SUPPORT_HREF} fora do
+          <a> do botão (INFO-RF42-01). Seguem abertos daqui: COND-LF15-02 (navegador e WhatsApp com o dono),
+          INFO-LF15-01 (número trocado nos dois arquivos) e a pergunta ao dono.

@@ -1,11 +1,11 @@
 # REL-FIX-038 — Revisão local do laudo: o guardrail do aviso de erro passa a pegar apagar, esconder ou travar (só testes)
 
-**Status:** Draft
+**Status:** Ready
 **Tipo:** só teste (SDC) · **Data:** 2026-12-07
 **Origem:** item **B-86** de `docs/plano-conclusao-2026-12.md:140` (o que sobra do gate da `REL-FIX-031`, iteração 2): achados `TEST-RF31-05` (medium) e `TEST-RF31-06` (low) do gate `docs/qa/gates/REL-FIX-031-guardrails-da-revisao-local-reforcos-do-gate-da-rel-fix-023-so-testes.yml` (`issues:` em `:532-586`; mutantes em `iteracao_2.fonte_proprios_do_qa` `:145-163` e `iteracao_2.verificador` `:167-188`).
-**Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** o plano diz 0,1 d; **proposta 0,15 d** (D6). Baixa prioridade.
-**Dependência:** `REL-FIX-031` (B-67, Done, no `main`). Árvore do levantamento: `main` em `377fb51`. Não depende da `LAB-FIX-016` (B-41); ver "Desenho" e D1.
-**Numeração:** `REL-FIX-038` indicada pelo orquestrador. Linha nova no plano: só a **B-93**, e só se o `@po` aceitar a D7.
+**Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** o plano diz 0,1 d; o `@sm` propôs 0,15 d; **decidido 0,2 d** (D6 do `@po`). Baixa prioridade.
+**Dependência:** `REL-FIX-031` (B-67, Done, no `main`). Árvore do levantamento: `main` em `377fb51`. Não depende da `LAB-FIX-016` (B-41); ver "Desenho" e D1. **Atualização do `@po`:** a `LAB-FIX-016` foi mesclada no `main` (`54158ba`, PR #100, com `42b5367` por cima, só docs); o componente, o guardrail e a página de laudos são idênticos entre `377fb51` e `42b5367` (`git diff --stat` vazio nesses arquivos). O desenho A não usa nada do `main` novo: **sem rebase obrigatório** (D1 do `@po`); a linha B-86 está em `docs/plano-conclusao-2026-12.md:141` no `main` (era `:140`).
+**Numeração:** `REL-FIX-038` indicada pelo orquestrador. Linha nova no plano: **nenhuma** (D7 do `@po`: a B-93 não é aberta).
 **Sem banco, sem migration, sem E2E, sem tela, sem código do app (`web/src`).** O componente `LocalExtractionReview.tsx` está certo e NÃO muda. Só cresce um arquivo de teste: `web/tests/unit/guardrails/leitura-local-erros.test.ts`.
 **Como foi conferido:** leitura mais **execução** em cópias `git archive HEAD` de `377fb51` fora da árvore (`web/node_modules` por link; Node v22.23.5; evidências no rascunho `sm-b86/` da sessão, não versionado): 14 mutantes (11 da linha mais N12, N02 e N07) rodados um por vez na suíte inteira, com `lint` e `typecheck`; o desenho experimentado em outra cópia (protótipo descartável, não é a implementação); e uma sonda do teste de comportamento com o suporte da `LAB-FIX-016` (branch `local/b41`, só leitura).
 
@@ -87,6 +87,7 @@ Nada muda na tela. No guardrail:
 - (k) reprova `disabled` constante no botão de extração (sem valor, `{true}`, texto).
 - Amostras erradas seguram W02, W03, W08 e W10.
 - Esconder por classe CSS (N03, N11) e o `abort()` extra (N07) ficam como **limite declarado**.
+- **Do `@po`:** a lista fechada do (p) vale para o componente inteiro e `setError` só aparece como chamada direta (D2); `inert`, `style` e `aria-live` fora de `assertive`/`polite` entram no (l) e os atributos de esconder também no botão (D3); o `disabled` do botão tem forma fechada (D8); `await` pendente no `catch` (B11) fica declarado (Riscos 9).
 
 ## Desenho
 
@@ -109,18 +110,20 @@ Medi três caminhos. Resumo e recomendação; as decisões estão em D1, D5 e D7
 Regra comum: tudo entra **por acréscimo** em `leitura-local-erros.test.ts` (nenhuma linha existente editada ou removida); cada AC tem um teste novo cujo nome começa por `REL-FIX-038 ACn (TEST-RF31-0x)`. Os mutantes sobre o **fonte real** entram por **AST** (um auxiliar novo que insere ou troca o nó achado, como `replaceNode`, `:959`), **não** por âncora de texto como `mutate()`, para o teste não cair pela razão errada nem quebrar com refatoração legítima.
 
 1. **AC1 (TEST-RF31-05, N06, N12):** (p) acusa `(p)` para todo `setError(...)` de `extract()` que não seja (i) `setError(null)` como instrução direta antes do `try` (exatamente um), (ii) `setError(message)` ou (iii) `setError(photoErrorMessage(reason))`. Amostras erradas (sobre A5, `:1266`): `setError(null)` no `finally` (N06), `if (phase === 'error') setError(null)` no `finally` (N12), `setError('')` no `finally`, `setError(() => null)` no `finally`, `setError(null)` depois do `try`, `setError(null)` dentro do `catch` depois do `setError(message)`: cada uma devolve `(p)`. A5, OK1 (forma do S01) e o fonte real devolvem `[]`. Mutantes sobre o fonte real: N06, N12 reprovados.
+   **Ampliação do `@po` (D2):** a lista fechada vale para **todo o componente**, não só para `extract()`: fora de `extract()`, só `setError(null)` e `setError(localSaveFailureMessage(reason))` dentro de `saveReviewedResults()` (as duas de hoje, `:151` e `:173`); qualquer outra chamada (num `useEffect`, em `cancelExtraction()`, em `updateItem()`) devolve `(p)`. E o identificador `setError` só pode aparecer como a ligação do `useState` (`:53`) ou como **chamada direta** (`setError(...)`); qualquer outra referência (alias `const limpar = setError`, passar como argumento ou propriedade) devolve `(p)`. Chamadas dentro de função aninhada contam (o `queueMicrotask(() => setError(null))` no `finally` é acusado). Amostras erradas a mais: alias no `finally` (B01), `useEffect` que limpa o aviso em erro com `queueMicrotask` (B02b), `setError(null)` em `cancelExtraction()` (B13). Mutantes sobre o fonte real a mais: B01, B02, B02b, B03, B13 reprovados.
 2. **AC2 (TEST-RF31-05, N02, N02b, N08):** (l) acusa `(l)` quando um elemento entre `<p>{error}</p>` (inclusive) e a condição tem atributo `hidden`, `aria-hidden`, atributo espalhado ou atributo cujo valor usa `phase`. Amostras erradas sobre A3C (`:1112`): `hidden`, `hidden={phase === 'error'}`, `aria-hidden="true"`, `{...props}` no `<div role="alert">`; `hidden` no `<p>`. Amostras certas (devolvem `[]`): `aria-live="assertive"` e `className` sem `hidden` no alerta. Mutantes sobre o fonte real: N02, N02b, N08 reprovados.
-3. **AC3 (TEST-RF31-06, N10):** (q) acusa `(q)` para `return` ou `throw` dentro de qualquer `catch` de `extract()`. Amostras erradas sobre A5: `if (cancelled) return` antes do `setError(message)`; `return` no início do `catch`, antes do `if (photoImage)`; `throw` no `catch`. Mutantes sobre o fonte real: N10 reprovado.
-4. **AC4 (TEST-RF31-06, N01):** (k) acusa `(k)` quando `disabled` do botão de extração não depende de nenhum identificador (sem valor, `{true}`, `{1}`, texto). Amostras erradas sobre A3C: `disabled`, `disabled={true}`, `disabled="true"`. Amostra certa: `disabled={disabled || ocupado}` devolve `[]`. Mutante sobre o fonte real: N01 reprovado.
+   **Ampliação do `@po` (D3):** a lista de atributos que reprovam no caminho passa a ser `hidden`, `aria-hidden`, `inert`, `style`, atributo espalhado, `aria-live` com valor que não seja o texto literal `"assertive"` ou `"polite"`, e qualquer atributo cujo valor use `phase`. Amostras erradas a mais sobre A3C: `style={{ display: 'none' }}`, `inert` e `aria-live="off"` no `<div role="alert">`. Amostras certas a mais: `id="..."` e `data-testid="..."` no alerta. Mutantes sobre o fonte real a mais: B04x, B05x, B06, B12 reprovados.
+3. **AC3 (TEST-RF31-06, N10):** (q) acusa `(q)` para `return` ou `throw` dentro de qualquer `catch` de `extract()`, nos dois ramos (foto e PDF), **fora de função aninhada** (um `return` dentro de uma arrow no `catch` não conta; amostra certa: `[1].map((x) => { return x })` no `catch` devolve `[]`). Amostras erradas sobre A5: `if (cancelled) return` antes do `setError(message)`; `return` no início do `catch`, antes do `if (photoImage)`; `throw` no `catch`. Mutantes sobre o fonte real: N10 reprovado. (N10b já cai hoje pelo `(b)` sobre o fonte real, medido pelo `@po`: fica como amostra do (q), não como mutante novo.)
+4. **AC4 (TEST-RF31-06, N01; reescrito pelo `@po`, D8):** (k) acusa `(k)` quando o `disabled` do botão de extração **não** é uma expressão feita só de identificadores (fora `undefined`, `NaN` e `Infinity`), `!`, `&&`, `||`, `??` e parênteses, **com** o identificador `disabled` (a prop) entre eles. Sem `disabled` no botão não acusa (fora do escopo). E (k) acusa no botão os mesmos atributos de esconder do AC2: `hidden`, `aria-hidden`, `inert`, `style` e atributo espalhado (o de `phase` e `error` já existe). Amostras erradas sobre A3C: `disabled`, `disabled={true}`, `disabled="true"`, `disabled={disabled || true}`, `disabled={Boolean(1)}`, `{...{ disabled: true }}` e `hidden` no botão. Amostras certas: `disabled={disabled || ocupado}` e `disabled={disabled || !laudoId}` devolvem `[]`. Mutantes sobre o fonte real: N01, N01b, B07, B08, B09, B10x reprovados. (A regra do `@sm`, "não depende de nenhum identificador", deixava passar `disabled || true` e `Boolean(1)`, medido.)
 5. **AC5 (TEST-RF31-06, W02, W03, W08, W10):** amostras que **seguram** cada mutante do verificador (cada uma só passa com o verificador sem o afrouxamento): **EW02** (`setError(null)` só depois do `try`, nenhum antes) devolve `(p)`; **EW03** (`setError('aviso')` antes do `try`, no lugar do `null`) devolve `(p)`; **EW08a** (`onClick={() => void extractAll()}`) e **EW08b** (`onClick={() => void cancelar('extract')}`) devolvem `(k)`; **EW10** (`role="alert"` num elemento **acima** da condição, e nenhum entre o `<p>` e ela) devolve `(l)`. Medição obrigatória do `@dev`: aplicar W02, W03, W08 e W10 ao verificador, **antes** das regras novas do AC1 e do AC2, e ver as amostras caírem. Com a regra nova do AC1 (superconjunto), W02 e W03 viram **equivalentes por redundância**: a amostra continua sendo acusada pela regra nova. Declarar isso na seção "Dev Agent Record" (não é falha).
 6. **AC6 (limite declarado):** N03, N11 (classe CSS) e N07 (`abort()` extra no `onClick`) **não** são reprovados e **não** ganham teste que finja prendê-los. Um comentário curto no teste de cada AC diz isso (uma linha), e a seção "Riscos" abaixo vale como registro. Nenhuma regra por lista de classes (D5).
 7. **AC7 (mensagens):** cada problema novo segue `(tag) arquivo:linha: o que foi achado; conserto: ...`, com `COMPONENT` e a linha do nó, no máximo 90 caracteres do código achado e 300 na mensagem; os testes usam `assertFindingShape` (`:937`) como os demais. Nenhuma mensagem despeja o arquivo.
 8. **AC8 (nada removido, pulado nem afrouxado):** `git diff -U0` de `leitura-local-erros.test.ts` mostra **só linhas `+`**; nenhum `skip`, `todo` ou `only`; os 16 testes de hoje seguem e passam sem edição, inclusive os de âncora (`REL-FIX-023 AC6 ... PDF_BRANCH`, `REL-FIX-031 AC3`, `AC15`). Contagem: `grep -c '^test('` de 16 para **pelo menos 21** (um por AC1 a AC5); `npm test` de 1807 para **pelo menos 1812** ("pelo menos" e diferença, porque a base muda sozinha se outra story entrar antes).
 9. **AC9 (regra da casa):** `guardrails-sem-import.test.ts` e `erros-nos-componentes.test.ts` verdes **sem edição**; `leitura-local-erros.test.ts` continua importando só `node:assert/strict`, `node:fs`, `node:path`, `node:test` e `typescript` (`:6-10`) e mantém o cabeçalho de guardrail (`:1-5`). **Não** importa nada de `web/tests/unit/support/`.
-10. **AC10 (refatoração legítima não reprova):** o fonte real com cada uma destas mudanças, aplicada por AST, devolve `[]` nos verificadores novos: classe `sm:hidden` no ícone do alerta (irmão do `<p>`, fora do caminho); `aria-live="assertive"` no alerta; `disabled={disabled || ocupado}`; `setError(null)` movido para depois de `setConfirmed(false)` (ainda antes do `try`). (O autoteste antigo por âncora pode cair nas duas últimas; ver Riscos 3.)
+10. **AC10 (refatoração legítima não reprova):** o fonte real com cada uma destas mudanças, aplicada por AST, devolve `[]` nos verificadores novos: classe `sm:hidden` no ícone do alerta (irmão do `<p>`, fora do caminho); `aria-live="assertive"` no alerta; `disabled={disabled || ocupado}`; `setError(null)` movido para depois de `setConfirmed(false)` (ainda antes do `try`); e, do `@po`: `onClick={() => { void extract() }}` (OK4), `id` e `data-testid` no alerta, `disabled={disabled || !laudoId}`. (O autoteste antigo por âncora cai com algumas delas, por exemplo `aria-live` e a ordem do reset; ver Riscos 2.)
 11. **AC11 (nada em `web/src`; fonte real sem edição):** `git diff --stat` do trabalho mostra só `web/tests/unit/guardrails/leitura-local-erros.test.ts`, esta story e, no fim, o gate do `@qa` e o plano (do orquestrador). Nenhum arquivo de `web/src`, `supabase/`, `.aiox-core/`, `web/tests/unit/support/` nem outro teste muda. Os verificadores novos devolvem `[]` sobre o fonte real de `377fb51` (ou da cabeça do `main`).
 12. **AC12 (sem caractere invisível literal):** nenhum dos arquivos tocados (o teste e esta story) tem caractere invisível literal. Verificação: `rg -nP '[\x{00A0}\x{00AD}\x{034F}\x{061C}\x{115F}\x{1160}\x{17B4}\x{17B5}\x{180E}\x{2000}-\x{200F}\x{2028}-\x{202F}\x{205F}-\x{206F}\x{2800}\x{3000}\x{3164}\x{FEFF}\x{FFA0}]'` sobre os dois arquivos sem achado. Caractere especial em amostra entra por escape.
-13. **AC13 (cada mutante morre, medido):** aplicados **um por vez**, em cópia `git archive HEAD` fora da árvore: N06, N06b (`setError('')`), N06c (`setError(() => null)`), N06d (depois do `try`), N12, N02, N02b, N08, N10, N10b, N01 e N01b deixam vermelho, em `leitura-local-erros.test.ts`, um teste **que roda o verificador sobre o fonte real** (não só autoteste por âncora); o `@dev` registra, por mutante, `falhou/total` e o nome do teste que caiu. N03, N11 e N07 ficam verdes e declarados (AC6).
+13. **AC13 (cada mutante morre, medido):** aplicados **um por vez**, em cópia `git archive HEAD` fora da árvore: N06, N06b (`setError('')`), N06c (`setError(() => null)`), N06d (depois do `try`), N12, N02, N02b, N08, N10, N01 e N01b, e as burlas do `@po` B01, B02, B02b, B03, B04x, B05x, B06, B07, B08, B09, B10x, B12 e B13 deixam vermelho, em `leitura-local-erros.test.ts`, um teste **que roda o verificador sobre o fonte real** (não só autoteste por âncora); o `@dev` registra, por mutante, `falhou/total` e o nome do teste que caiu. N03, N11, N07 e B11 ficam verdes nos verificadores novos e declarados (AC6, Riscos 9). N10b já cai hoje (não é mutante novo).
 14. **AC14 (gate de saída):** da raiz, `npm run lint`, `npm run typecheck` e `npm test` verdes, com "Piso de cobertura: OK." na saída do `npm test`. `npm run check:predeploy` recomendado antes de entregar. `git status --porcelain` limpo ao fim.
 15. **AC15 (sem PII, sem efeito colateral):** as amostras são código sintético (nenhum nome, e-mail, CPF, telefone nem texto clínico); nenhum `console.*` novo; nenhum arquivo escrito fora de `web/tests/unit/guardrails/`.
 
@@ -134,20 +137,41 @@ Regra comum: tudo entra **por acréscimo** em `leitura-local-erros.test.ts` (nen
 |---|---|---|---|---|---|
 | N06 | F | `      if (controllerRef.current === controller) controllerRef.current = null\n` (`:102`) | o mesmo mais `      setError(null)\n` | verde | (p) |
 | N12 | F | idem | o mesmo mais `      if (phase === 'error') setError(null)\n` | verde | (p) |
-| N06b | F | idem | o mesmo mais `      setError('')\n` | (não medido na suíte; ver "Não conferido") | (p) |
-| N06c | F | idem | o mesmo mais `      setError(() => null)\n` | (não medido) | (p) |
-| N06d | F | `    } finally {\n      if (controllerRef.current === controller) controllerRef.current = null\n    }\n` | o mesmo mais `    setError(null)\n` depois do `finally` | (não medido) | (p) |
+| N06b | F | idem | o mesmo mais `      setError('')\n` | verde (1807/1807, `tsc` e `eslint` 0; medido pelo `@po`) | (p) |
+| N06c | F | idem | o mesmo mais `      setError(() => null)\n` | verde (1807/1807, 0, 0; `@po`) | (p) |
+| N06d | F | `    } finally {\n      if (controllerRef.current === controller) controllerRef.current = null\n    }\n` | o mesmo mais `    setError(null)\n` depois do `finally` | verde (1807/1807, 0, 0; `@po`) | (p) |
 | N02b | F | `role="alert">` (`:238`) | `role="alert" hidden={phase === 'error'}>` | 1806/1807 | (l) |
 | N02 | F | idem | `role="alert" hidden>` | 1806/1807 | (l) |
 | N08 | F | idem | `role="alert" aria-hidden="true">` | 1806/1807 | (l) |
 | N10 | F | `        setPhase(cancelled ? 'idle' : 'error')\n        setError(message)` (`:98-99`) | `...\n        if (cancelled) return\n        setError(message)` | 1806/1807 | (q) |
-| N10b | F | `      if (photoImage) {` (`:89`) | `      if (error) return\n      if (photoImage) {` | (não medido) | (q) |
+| N10b | F | `      if (photoImage) {` (`:89`) | `      if (error) return\n      if (photoImage) {` | **já cai** (1802/1807; `(b)` sobre o fonte real; `@po`) | (b) hoje; (q) também |
 | N01 | F | `          disabled={disabled}\n` (`:209`) | `          disabled\n` | 1806/1807 | (k) |
-| N01b | F | idem | `          disabled={true}\n` | (não medido) | (k) |
+| N01b | F | idem | `          disabled={true}\n` | 1806/1807, só `REL-FIX-031 AC3` por âncora (`@po`) | (k) |
+
+**Burlas do `@po` (texto exato de `377fb51`; medidas na suíte inteira, com `tsc` e `eslint` no componente; "regra do `@sm`" e "regra do `@po`" são os dois protótipos descartáveis do `@po`, ver "Validação do `@po`"):**
+
+| Id | Mutação | Hoje (suíte; `eslint`, `tsc`) | Regra do `@sm` | Regra do `@po` |
+|---|---|---|---|---|
+| B01 | `const limpar = setError` e `limpar(null)` no `finally` | 1807/1807; 0, 0 | passa | `(p)` |
+| B02 | `useEffect(() => { if (phase === 'error') setError(null) }, [phase])` | 1807/1807; `eslint` 1 (set-state-in-effect), `tsc` 0 | passa | `(p)` |
+| B02b | o mesmo com `queueMicrotask(() => setError(null))` | 1807/1807; 0, 0 | passa | `(p)` |
+| B03 | `queueMicrotask(() => setError(null))` no `finally` | 1807/1807; 0, 0 | `(p)` | `(p)` |
+| B04x | `style={{ display: 'none' }}` como primeiro atributo do alerta | 1806/1807, só `REL-FIX-031 AC3` por âncora; 0, 0 | passa | `(l)` |
+| B05x | `inert` como primeiro atributo do alerta | 1806/1807, idem; 0, 0 | passa | `(l)` |
+| B06 | `aria-live="off"` no alerta | 1806/1807, só `AC15` por âncora; 0, 0 | passa | `(l)` |
+| B07 | `disabled={disabled \|\| true}` | 1806/1807, só `AC3` por âncora; 0, 0 | passa | `(k)` |
+| B08 | `disabled={Boolean(1)}` | 1806/1807, idem; 0, 0 | passa | `(k)` |
+| B09 | `{...{ disabled: true }}` no lugar de `disabled={disabled}` | 1806/1807, idem; 0, 0 | passa | `(k)` |
+| B10x | `hidden` no botão, entre `type` e `onClick` | **1807/1807**; 0, 0 | passa | `(k)` |
+| B11 | `if (cancelled) await new Promise(() => {})` antes de `setError(message)` | 1806/1807, só `REL-FIX-023 AC6` por âncora `PDF_BRANCH`; 0, 0 | passa | passa (**declarado**, Riscos 9) |
+| B12 | `<p hidden>{error}</p>` | 1807/1807; 0, 0 | `(l)` | `(l)` |
+| B13 | `setError(null)` em `cancelExtraction()` | 1807/1807; 0, 0 | passa | `(p)` |
+
+(Na tabela, `\|\|` é o `||` do código, escapado para não quebrar a coluna.)
 
 **Do verificador (as amostras do AC5 devem cair):** W02, W03, W08 e W10, como na tabela da seção "Estado de hoje" (hoje todos verdes). O `@dev` mede cada um **antes** das regras novas.
 
-**Equivalentes ou declarados (têm de ficar verdes):** N03, N11 (classe CSS), N07 (teórico), e os do AC10 (refatorações legítimas).
+**Equivalentes ou declarados (têm de ficar verdes):** N03, N11 (classe CSS), N07 (teórico), B11 (`await` pendente), e os do AC10 (refatorações legítimas).
 
 ## Tarefas
 
@@ -155,12 +179,12 @@ Regra comum: tudo entra **por acréscimo** em `leitura-local-erros.test.ts` (nen
 - [ ] Cópia `git archive HEAD` fora da árvore (`web/node_modules` por link); confirmar a base: `leitura-local-erros` 16/16 e suíte inteira 1807/1807 (ou o número da cabeça).
 - [ ] **Medir os quatro W antes** (AC5): afrouxar o verificador de hoje e confirmar a suíte verde; guardar.
 - [ ] **Vermelho (AC5):** escrever as amostras EW02, EW03, EW08a, EW08b e EW10 e ver cada uma cair com o respectivo W aplicado; depois ver verde sem o W.
-- [ ] **Vermelho (AC1):** auxiliar de mutante por AST; amostras do AC1 (erradas e certas) ainda sem a regra; ver vermelho nas erradas. Implementar a regra no (p); ver verde; fonte real `[]`; N06, N12, N06b, N06c, N06d reprovados.
-- [ ] **Vermelho (AC2):** o mesmo para o (l) (amostras do AC2); N02, N02b, N08.
-- [ ] **Vermelho (AC3):** o mesmo para o (q); N10, N10b.
-- [ ] **Vermelho (AC4):** o mesmo para o (k); N01, N01b.
+- [ ] **Vermelho (AC1):** auxiliar de mutante por AST; amostras do AC1 (erradas e certas) ainda sem a regra; ver vermelho nas erradas. Implementar a regra no (p); ver verde; fonte real `[]`; N06, N12, N06b, N06c, N06d reprovados. Depois a ampliação da D2 do `@po` (lista fechada no componente inteiro, `setError` só como chamada direta): amostras B01, B02b, B13 vermelhas antes, verdes depois; B01, B02, B02b, B03, B13 reprovados sobre o fonte real.
+- [ ] **Vermelho (AC2):** o mesmo para o (l) (amostras do AC2, com `inert`, `style` e `aria-live` da D3 do `@po`); N02, N02b, N08, B04x, B05x, B06, B12.
+- [ ] **Vermelho (AC3):** o mesmo para o (q), fora de função aninhada; N10 (N10b só como amostra: já cai pelo `(b)`).
+- [ ] **Vermelho (AC4):** o mesmo para o (k), com a forma do `disabled` da D8 do `@po` e os atributos de esconder no botão; N01, N01b, B07, B08, B09, B10x.
 - [ ] Conferir AC10: as quatro refatorações legítimas por AST devolvem `[]`.
-- [ ] Conferir AC6: N03, N11 e N07 verdes e comentados no teste.
+- [ ] Conferir AC6: N03, N11, N07 e B11 verdes e comentados no teste.
 - [ ] Conferir AC8, AC9, AC11 e AC12 (`git diff -U0` só `+`, contagens, `rg` dos invisíveis, nenhum arquivo fora do previsto).
 - [ ] Rodar da raiz `npm run lint`, `npm run typecheck`, `npm test` (procurar "Piso de cobertura: OK.").
 - [ ] Marcar as caixas, preencher a File List e o Dev Agent Record (cada mutante com `falhou/total` e o teste que caiu; W02 e W03 antes e depois).
@@ -174,14 +198,16 @@ Regra comum: tudo entra **por acréscimo** em `leitura-local-erros.test.ts` (nen
 5. **Teste que passa pela razão errada.** Os mutantes sobre o fonte real entram por AST, e o teste afirma o **problema do verificador** (a tag), não só "ficou vermelho". Senão a falha seria o `mutate()` lançando "trecho não encontrado", como hoje.
 6. **Redundância W02 e W03.** A regra nova do AC1 é superconjunto da antiga; depois dela, W02 e W03 não podem ser mortos por teste. A medição "antes" do AC5 é a prova; depois ficam declarados equivalentes por redundância.
 7. **Caractere invisível.** Edição futura (as ferramentas convertem `\u` em literal). O AC12 pede conferência por comando.
-8. **Indireção por variável local.** `const bloqueado = disabled || phase === 'error'` seguido de `disabled={bloqueado}` não é visto pelo (k) (o identificador é `bloqueado`), nem uma condição do alerta calculada antes do `return`. Limite declarado, o mesmo do risco 8 da `REL-FIX-031`.
+8. **Indireção por variável local.** `const bloqueado = disabled || phase === 'error'` seguido de `disabled={bloqueado}` não é visto pelo (k) (o identificador é `bloqueado`), nem uma condição do alerta calculada antes do `return`. Limite declarado, o mesmo do risco 8 da `REL-FIX-031`. (O alias de `setError` não entra neste limite: a D2 do `@po` o reprova.)
+9. **Saída do `catch` sem `return` nem `throw` (`@po`).** `if (cancelled) await new Promise(() => {})` antes do `setError(message)` (B11) prende a função para sempre e o aviso nunca aparece; um laço infinito ou uma chamada que lança fazem o mesmo. O (q) não vê. Hoje cai só o autoteste por âncora `PDF_BRANCH`. Limite declarado: prender `await` ou chamadas no `catch` reprovaria código legítimo; só um teste de comportamento pegaria (ver D7 do `@po`).
+10. **Regras novas mais estritas que as da linha (`@po`).** A lista fechada de `setError` no componente inteiro (D2), `style` e `inert` no caminho do alerta e no botão (D3) e a forma do `disabled` (D8) reprovam mudanças futuras que hoje não existem (por exemplo, um `setError(null)` em `cancelExtraction()` ou um `style` de animação no alerta). Quem precisar ajusta a lista na mesma mudança; a mensagem diz arquivo, linha e conserto.
 
 ## Fora de escopo
 
 - Qualquer mudança em `web/src` (o componente, o extrator, a página, `local-review.ts`).
 - Editar o plano, os gates ou `.aiox-core/` (o plano é do orquestrador; o gate é do `@qa`).
 - Esconder por classe CSS (N03, N11) e N07: declarados, não presos (D5).
-- O teste de comportamento do componente e qualquer ampliação de `web/tests/unit/support/componente/` (B-93, D7; a `LAB-FIX-016` ainda não foi mesclada).
+- O teste de comportamento do componente e qualquer ampliação de `web/tests/unit/support/componente/` (D7 do `@po`: sem linha B-93; a `LAB-FIX-016` já está no `main`, mas o suporte é fechado de propósito e a B-90, aberta, mexe no mesmo `stubs/react.mjs`).
 - Os autotestes antigos por âncora (`REL-FIX-023 AC6 ... PDF_BRANCH`, `REL-FIX-031 AC3`, `AC14`, `AC15`): não se editam (limite pré-existente, Riscos 2).
 - N04 (foto: `if (!aborted) setError(...)`, INFO-RF31-03), fora pela D2 da `REL-FIX-031` (LAB-ING-002).
 - `erros-nos-componentes.test.ts` e `guardrails-sem-import.test.ts` (sem edição).
@@ -203,7 +229,7 @@ Regra comum: tudo entra **por acréscimo** em `leitura-local-erros.test.ts` (nen
 
 Conferidos contra `.claude/CLAUDE.md`: (1) **migrations append-only**: nenhuma tocada; (2) **tenancy por `clinic_id`**: sem dado clínico, rota ou banco; (3) **service role**: não usada; (4) **cron**: não tocado; (5) **calculadoras não homologadas**: não tocadas; (6) **produção**: sem runbook nem produção; nenhum push (a branch é local); (7) **sem PII**: as amostras são código sintético, os testes não registram texto de usuário. Constituição: Art. III (story antes do código), Art. IV (cada regra rastreia a um achado do gate: TEST-RF31-05 e 06), Art. V (gate de saída do AC14).
 
-## Decisões abertas para o `@po` (propostas do `@sm`)
+## Decisões abertas para o `@po` (propostas do `@sm`; decididas em "Decisões do `@po`", que prevalece)
 
 | # | Decisão | Proposta do `@sm` | Motivo |
 |---|---|---|---|
@@ -215,15 +241,76 @@ Conferidos contra `.claude/CLAUDE.md`: (1) **migrations append-only**: nenhuma t
 | D6 | Estimativa: 0,1 d (linha) ou 0,15 d | **0,15 d** | Quatro regras novas, ~20 amostras, o auxiliar por AST e a medição de 12 mutantes de fonte e 4 de verificador (duas medições dos W). Com D2, D3 e D4 reduzidos à forma da linha, 0,1 d basta |
 | D7 | Abrir a linha **B-93** (teste de comportamento da revisão local, só depois do merge da `LAB-FIX-016`) | **Abrir, baixa prioridade**, ou não abrir e declarar N03/N11/N07 só | Complementa o A (prova o resultado, não a forma); custo e dependência no "Desenho". Texto proposto abaixo |
 
+## Validação do `@po`
+
+**Veredito: GO, 8/10** (2026-12-08, Pax). Story só de teste, bem levantada: o estado medido do `@sm` confere por execução (base, os mutantes de fonte, os quatro W e as amostras do AC5). O `@po` achou burlas que as regras propostas deixavam passar (alias e `useEffect` no `(p)`; `style`, `inert` e `aria-live="off"` no `(l)`; `disabled={disabled || true}`, `Boolean(1)`, atributo espalhado e `hidden` no botão no `(k)`), ampliou os ACs para elas, corrigiu o N10b (já cai hoje) e decidiu não abrir a B-93.
+
+### Checklist de 10 pontos (`validate-next-story`)
+
+| # | Ponto | Resultado | Nota |
+|---|---|---|---|
+| 1 | Título claro e objetivo | PASS | Diz o que muda (o guardrail do aviso de erro) e que é só teste |
+| 2 | Descrição completa | PASS | Problema em linguagem simples e no código, com linhas conferidas nesta árvore (`extract()` `:73-104`, botão `:206-214`, alerta `:237-242`; verificadores `:593-660` e `:749-775`; 1342 linhas e 16 testes) |
+| 3 | ACs testáveis | PARCIAL (corrigido pelo `@po`) | Testáveis como escritos, mas o AC4 ("não depende de nenhum identificador") aprovava `disabled={disabled \|\| true}` e `Boolean(1)`, e o AC1 aprovava alias e `setError` fora de `extract()`; o AC10 citava "Riscos 3" e "as duas últimas" (é o Riscos 2, e as que caem por âncora são a segunda e a quarta). Corrigidos (AC1, AC2, AC3, AC4, AC10, AC13; D2, D3, D8) |
+| 4 | Escopo (dentro e fora) | PASS | Um arquivo de teste por acréscimo; `web/src`, suporte de componente, autotestes antigos e N04 fora |
+| 5 | Dependências | PASS | B-67 Done; a `LAB-FIX-016` mesclada não muda nada no desenho A (componente, guardrail e página iguais entre `377fb51` e `42b5367`) |
+| 6 | Estimativa | PASS (ajustada) | 0,2 d (D6) |
+| 7 | Valor | PASS | Fecha o único aviso que o veterinário recebe quando a leitura local falha contra apagar, esconder, travar ou sair antes de mostrar |
+| 8 | Riscos | PASS | Riscos 1 a 8 certos; o `@po` acrescentou o 9 (`await` pendente, B11) e o 10 (regras mais estritas que a linha) |
+| 9 | Critério de pronto | PASS | `lint`, `typecheck`, `test` com "Piso de cobertura: OK.", contagens 16 → pelo menos 21 e 1807 → pelo menos 1812, `falhou/total` por mutante, só linhas `+` |
+| 10 | Alinhamento com o plano | PARCIAL (corrigido) | Divergências 1 a 6 do `@sm` confirmadas; a linha B-86 precisa de texto novo (regras, N02b, estimativa): ver "Texto proposto para o plano" |
+
+Executor `@dev`, gate `@qa`. Sem UI, sem segurança nova, sem banco, sem PII. CodeRabbit: não se aplica.
+
+### Conferido por execução
+
+Cópias `git archive HEAD` de `272c92b` (`local/b86`, base `377fb51`) fora da árvore, `web/node_modules` por link, Node 22.23.5; scripts e saídas no rascunho `po-b86/` da sessão (não versionado): `scripts/run-mutants.py`, `scripts/run-w.py`, `scripts/proto-append.ts`, `matrix.json`, `mutants-run.log`, `base-test.out`. Cada mutação por troca de trecho único, fonte restaurado depois de cada uma e conferido por `diff -r` contra a árvore; a árvore ficou limpa.
+
+1. **Base:** `npm test` (`web/`) 1807/1807, "Piso de cobertura: OK.", 18 s; `tsc --noEmit` 0. Confere com o `@sm`.
+2. **Mutantes de fonte na suíte inteira**, com `eslint` no componente e `tsc` (todos 0, salvo onde dito): N06, N12, N11, N07 verdes (1807/1807), como o `@sm`; **N06b, N06c, N06d** (não medidos pelo `@sm`) verdes, 0 e 0; N02b, N08 1806/1807 (só `REL-FIX-031 AC15`); N10 1806/1807 (só `REL-FIX-023 AC6 ... PDF_BRANCH`); N01 e **N01b** 1806/1807 (só `REL-FIX-031 AC3`). **Divergências:** (a) **N10b já cai hoje**, 1802/1807, inclusive `REL-FIX-023 AC6: extract() usa pdfExtractionFailure...`, que roda sobre o fonte real: o `(b)` exige o `catch` só com `if (photoImage) {...} else {...}`; (b) o N03 depende de onde a classe entra: com `hidden` antes do `" role="alert">` cai `AC15` por âncora (1806/1807); o `@sm` mediu 1807/1807 com outra posição; o gate fala em `AC3`. Nenhuma das duas muda o desenho.
+3. **Mutantes do verificador** (a forma reconstruída pelo `@sm`): W02, W03, W08, W10 deixam a suíte 1807/1807. Com cada W aplicado, a amostra correspondente do AC5 passa a `[]` e as outras seguem acusadas: EW02 com W02, EW03 com W03, EW08a e EW08b com W08, EW10 com W10. Sem W, as cinco acusam a tag certa. Confere com o AC5.
+4. **Protótipo do desenho** (teste descartável na cópia, apagado depois), em duas versões: as regras como o `@sm` escreveu e as regras com as decisões do `@po`. Fonte real `[]` nas duas e nos verificadores atuais. As duas matam N06, N06b, N06c, N06d, N12, N02, N02b, N08, N10, N10b, N01, N01b, B03 e B12; nenhuma mata N03, N11, N07 e B11 (declarados). **Só a do `@po` mata** B01, B02, B02b, B04x, B05x, B06, B07, B08, B09, B10x e B13 (tabela "Burlas do `@po`"). Refatorações legítimas com `[]` nas duas: `sm:hidden` no ícone, `aria-live="assertive"`, `disabled={disabled || ocupado}`, reset depois de `setConfirmed(false)`, `onClick={() => { void extract() }}`, `id` e `data-testid` no alerta, `disabled={disabled || !laudoId}`.
+5. **Burlas do `@po` na suíte inteira:** B10x (`hidden` no botão), B12 (`<p hidden>`), B13, B01, B02b e B03 ficam **1807/1807** com `tsc` e `eslint` 0; B02 só o `eslint` barra (`react-hooks/set-state-in-effect`), e a variante B02b com `queueMicrotask` passa nele; B04x, B05x, B06, B07, B08, B09 e B11 caem só por âncora de autoteste.
+6. **`LAB-FIX-016` no `main`:** suporte lido em `54158ba` (`web/tests/unit/support/componente/`). O stub do `react` tem só `useState`, `useRef` e `useEffect`; o do `lucide-react` tem só `Download` (lista fechada de propósito); os hooks resolvem só `@/` e os quatro módulos trocados. As três ampliações da sonda do `@sm` seguem necessárias. A B-90 (aberta) mexe no mesmo `stubs/react.mjs`.
+
+### Não conferido pelo `@po`
+
+- A implementação: só o protótipo descartável; mensagens, auxiliar de mutante por AST e ordem das regras são do `@dev`.
+- O teste de comportamento (B): não refeito; a avaliação vem da leitura do suporte no `main`.
+- `npm run lint` da raiz por mutante (só `eslint` no componente); `npm run typecheck` da raiz (só `tsc --noEmit -p tsconfig.json` em `web/`).
+- N02 e N03 na posição do `@sm` (refeitos N02b e N03 em outra posição); W na forma exata do `vrun.py` do `@qa` (não existe mais).
+- CI, navegador, outras plataformas além de Linux e Node 22.23.5.
+
+## Decisões do `@po`
+
+Prevalecem sobre as propostas do `@sm` e sobre o texto antigo da story onde houver conflito.
+
+| # | Decisão | Motivo |
+|---|---|---|
+| D1 | **A (AST no guardrail existente), sobre a base atual; sem rebase obrigatório.** | Reavaliado com a `LAB-FIX-016` no `main`: o B agora não conflita com a B-41, mas continua exigindo as três ampliações (`useMemo`, os 7 ícones na lista fechada do `lucide-react`, import relativo sem extensão), esbarra na B-90 aberta (mesmo `stubs/react.mjs`) e não pode ser importado pelo guardrail (AC9). A fecha tudo que a linha pede sem nada do `main` novo: componente, guardrail e página de laudos são idênticos entre `377fb51` e `42b5367`. Se o `@devops` rebasear sobre `origin/main` antes do PR, não há conflito esperado (só a story e o teste mudam) |
+| D2 | **Toda chamada, e no componente inteiro**: lista fechada de cinco `setError(...)` (reset antes do `try`, as duas do `catch`, as duas de `saveReviewedResults()`); `setError` só como ligação do `useState` ou chamada direta | A proposta do `@sm` (só dentro de `extract()`) deixa vivos B01 (alias), B02b (`useEffect` com `queueMicrotask`, passa no `eslint`) e B13 (`cancelExtraction()`), todos 1807/1807; é o mesmo "apagado depois do `catch`" do TEST-RF31-05. Custo: ~10 linhas |
+| D3 | **Sim ao atributo espalhado, e mais `inert`, `style` e `aria-live` fora de `assertive`/`polite`**, no caminho do alerta e também no botão | B04x, B05x e B06 escondem ou calam o alerta e caem hoje só por âncora; B10x (`hidden` no botão) fica 1807/1807. Proibir o atributo inteiro (`style`, `inert`) é completo, ao contrário da lista de classes (D5) |
+| D4 | **Todo o `catch` de `extract()`, fora de função aninhada** | N10b já morre hoje pelo `(b)` (medido); a regra ampla custa o mesmo e pega `return`/`throw` nos dois ramos. O `await` pendente (B11) fica declarado (Riscos 9). N04 segue fora (D2 da `REL-FIX-031`) |
+| D5 | **Declarar** N03 e N11 | Lista de classes é incompleta por natureza; concordo com o `@sm` |
+| D6 | **0,2 d** | As ampliações das D2, D3 e D8 somam umas 30 linhas e uns 12 mutantes a medir sobre os 12 de fonte e 4 de verificador do `@sm` |
+| D7 | **Não abrir a B-93** | Não é necessária para o critério da B-86 (cada vivo cai ou fica declarado); o que só o B pegaria (N07, B11, indireção) é teórico ou de baixo risco; o suporte é fechado de propósito e a B-90 está aberta no mesmo arquivo. Se um gate futuro pedir, a linha nasce de lá |
+| D8 (`@po`) | **Forma fechada do `disabled` do botão**: só identificadores (fora `undefined`, `NaN`, `Infinity`) com `!`, `&&`, `\|\|`, `??` e parênteses, incluindo a prop `disabled` | A regra do `@sm` aprovava `disabled={disabled \|\| true}` (B07) e `disabled={Boolean(1)}` (B08), medido no protótipo; a forma fechada mata as duas e aceita `disabled \|\| ocupado` e `disabled \|\| !laudoId` |
+
+**Arquivo que o `@dev` toca:** `web/tests/unit/guardrails/leitura-local-erros.test.ts` (16 → pelo menos 21 testes, só linhas `+`), mais esta story (caixas, File List, Dev Agent Record). Suíte inteira 1807 → pelo menos 1812 (ou a base da cabeça + 5).
+
 ## Texto proposto para o plano
 
-**Linha nova B-93** (só se o `@po` aceitar a D7; 6 colunas e 7 barras, nenhuma barra dentro de célula):
+**Decisão do `@po`:** a linha B-86 precisa de correção (o N02b não deixa a suíte verde, cai um autoteste por âncora; as regras do `(p)`, `(l)`, `(k)` e `(q)` mudam pelas D2, D3, D4 e D8; a estimativa vai a 0,2 d). **Nenhuma linha nova** (D7: sem B-93).
+
+**Linha B-86 corrigida** (substitui a de `docs/plano-conclusao-2026-12.md:141` no `main`; 6 colunas e 7 barras, nenhuma barra dentro de célula):
 
 ```
-| B-93 | Revisão local do laudo (`web/src/components/lab/LocalExtractionReview.tsx`): teste de comportamento do aviso de erro com o suporte de componente (`web/tests/unit/support/componente/`) que a `LAB-FIX-016` (B-41) traz, depois do guardrail por AST da `REL-FIX-038` (B-86). Monta o componente com React simulado, falha a leitura e confere, pelo resultado e não pela forma do JSX: aviso presente e com o texto da tabela, botão de tentar de novo ativo, aviso mantido no cancelamento e na segunda tentativa. Exige ampliar o suporte: `useMemo`, os ícones do componente e import relativo sem extensão. Só teste mais o suporte, `web/src` sem diff. Baixa prioridade | `@dev` `@qa` | B-41; B-86 | 0,15 d | Teste que falha com N06, N12, N02, N02b, N08, N10 e N01 aplicados ao fonte real e passa no de hoje; o suporte ampliado sem quebrar o teste da `LAB-FIX-016`; `lint`, `typecheck` e `test` verdes |
+| B-86 | Revisão local do laudo (`web/src/components/lab/LocalExtractionReview.tsx`), o que sobra do gate da `REL-FIX-031` (B-67, iteração 2), só teste (story `REL-FIX-038`, GO 8/10 do `@po`): (1) TEST-RF31-05 (medium): nada impede que o aviso de erro seja apagado depois de mostrado ou escondido; com `setError(null)` no `finally` de `extract()` (mutante N06) toda falha volta à tela sem aviso, com suíte inteira, `lint` e `typecheck` verdes; com `hidden={phase === 'error'}` no elemento do alerta (N02b) o aviso some em erro e cai só um autoteste por âncora; no guardrail `web/tests/unit/guardrails/leitura-local-erros.test.ts`, o `(p)` passa a aceitar só uma lista fechada de chamadas a `setError` no componente inteiro (o reset antes do `try`, as duas mensagens do `catch` e as duas do salvamento), sempre como chamada direta, e o `(l)` reprova, em todo elemento entre o parágrafo do erro e a condição, `hidden`, `aria-hidden`, `inert`, `style`, atributo espalhado, `aria-live` que não seja `assertive` ou `polite` e atributo com `phase`; (2) TEST-RF31-06 (low): o `(q)` reprova `return` ou `throw` no `catch` de `extract()` fora de função aninhada (N10); o `(k)` aceita no `disabled` do botão só identificadores ligados por negação, E lógico, OU lógico ou `??`, incluindo a prop `disabled` (N01), e reprova no botão os mesmos atributos de esconder; amostras que seguram W02, W03, W08 e W10; esconder por classe CSS (N03, N11), o `abort()` extra (N07), `await` pendente no `catch` e indireção por variável local ficam como limite declarado. Baixa prioridade | `@dev` `@qa` | B-67 | 0,2 d | Teste que falha com N06, N12, N02b, N08, N10 e N01 aplicados ao fonte real pela AST e passa no fonte de hoje; cada mutante vivo listado no gate da `REL-FIX-031` (iteração 2) cai no teste sobre o fonte real ou fica declarado; nenhum teste existente editado nem afrouxado; `lint`, `typecheck` e `test` verdes |
 ```
 
-**Quando implementada** (a linha B-86, `docs/plano-conclusao-2026-12.md:140`): o `@qa` preenche o veredito e o `N/N` do `npm test`; as colunas ficam as do plano (responsáveis `@dev` `@qa`, dependência B-67), com a estimativa da decisão D6 e o critério do plano.
+**Quando implementada:** o `@qa` preenche o veredito e o `N/N` do `npm test` no início da primeira célula, como nas demais linhas; as outras colunas ficam como acima.
+
+O texto que o `@sm` propôs para a B-93 **não foi aceito** (D7 do `@po`) e saiu desta seção; está na versão 0.1 da story (commit `272c92b`), só como histórico.
 
 ## File List (prevista)
 
@@ -259,6 +346,7 @@ Resultado: **GO para o `@po`**, com as decisões D1 a D7 abertas. Pontos que o `
 | Data | Versão | Descrição | Autor |
 |---|---|---|---|
 | 2026-12-07 | 0.1 | Story criada em Draft a partir da linha B-86 e do gate da `REL-FIX-031` (iteração 2), com 14 mutantes reproduzidos, protótipo do desenho e sonda do teste de comportamento | `@sm` (River) |
+| 2026-12-08 | 0.2.0 | Validated GO (8/10) — Status: Draft → Ready. Decisões D1 a D8 do `@po`; AC1 a AC4, AC10 e AC13 ampliados; burlas B01 a B13 medidas; N10b corrigido (já cai hoje); estimativa 0,2 d; linha B-86 corrigida e sem B-93 | `@po` (Pax) |
 
 ## QA Results
 

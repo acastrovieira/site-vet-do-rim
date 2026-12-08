@@ -1,0 +1,332 @@
+schema: 1
+storyId: REL-FIX-060
+story: 'REL-FIX-060'
+title: 'Guardrail de espécie do /lab: fechar as quatro burlas do gate da REL-FIX-058 (desestruturação em parâmetro, @utility e var(), CSS global novo) (item B-112)'
+verdict: FAIL
+gate: FAIL
+scope: technical
+iteration: 1
+status_reason: >-
+  FAIL (NEEDS_WORK), por um afrouxamento de regra antiga, contra o AC7 ("superconjunto: tudo o que reprovava
+  reprova"): o leitor de CSS por blocos que substitui REGRA_DE_CAIXA deixou de ver `@apply [text-transform:uppercase]`
+  (propriedade arbitrária do Tailwind 4; o 4.3.0 da árvore gera text-transform: uppercase, conferido pela API
+  compile). Q14 (.divide-y td { @apply [text-transform:uppercase]; } em globals.css) morria com o guardrail de
+  859734e (1 vermelho, AC7 ancestral) e agora passa npm test 2211/2211, piso OK, typecheck 0 (TEST-RF60-01). Fora
+  isso, a entrega cumpre o que promete: só o guardrail e a story no diff (web/src, .github, supabase, .aiox-core,
+  coverage-floor.json e o plano intactos); A2, A8, A9, A10, P2 e 7 variantes S refeitos pelo @qa com npm test
+  completo morrem (1 vermelho cada); os 7 limites da D8 seguem vivos; F1 a F5 e 3 refatorações próprias passam;
+  8 de 8 reduções exigidas do teste caem (mais 6 próprias, das quais 5 caem e a sexta vive por natureza); gate
+  local verde (lint, typecheck, 2211/2211, piso OK, check:migrations PASS). Dos 15 mutantes próprios do @qa, 8
+  morrem, 2 são o afrouxamento (Q14, Q14b) e 5 passam: um com a forma já presente em web/src (seletor com escape,
+  TEST-RF60-02, exceção da D9) e 4 que viram limite escrito (INFO-RF60-01 a 03). A correção cabe nesta story (3
+  linhas mais autotestes; protótipo do @qa medido mata Q14, Q14b e Q9 sem falso positivo).
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-08T20:10:00Z'
+base: 859734e
+head: b706699
+main: 47905b7
+branch: 'local/b112 (worktree wt-b112, sobre o main 47905b7, sem push, sem PR; rebase a cargo do orquestrador)'
+commits_reviewed: >-
+  4e7e536 (teste: guardrail de espécie) e b706699 (story do @dev). Nenhum commit de teste do @qa.
+story_status_transition: >-
+  [AUTO-DECISION] Status não alterado (Ready for Review): a missão limita o @qa ao gate e à seção QA Results e
+  proíbe marcar Done (motivo: instrução explícita). Com FAIL, a story volta ao @dev pelo QA Loop (iteração 2).
+
+environment:
+  node: 'v22.23.5; typescript 5.9.3 e tailwindcss 4.3.0 de web/node_modules'
+  maquina: '4 núcleos, carga média entre 8 e 24 durante as rodadas (outros agentes); npm test de 97 a 342 s por cópia com 3 em paralelo'
+  copias: >-
+    Uma cópia git archive HEAD (b706699) por laço em /tmp/claude-0/s/933048846366/scratchpad/qa-b112/c/<id>,
+    web/node_modules por ligação simbólica; mutante aplicado por mut.py (patches do @sm e do @po da story, do @qa da
+    REL-FIX-058 para A5b, A11 e A12, e os próprios Q e G do @qa) ou umut.py (reduções do teste); "hoje" = mesma cópia
+    com o guardrail de 859734e; "fix" = cópia com o protótipo de correção do @qa (fix.test.ts, fora do repositório).
+    O worktree não recebeu mutação; nele só rodaram o gate local e as medidas de tempo. Cópias apagadas no fim.
+  evidencias: >-
+    qa-b112/: batch1.log (próprios e reduções, só o arquivo), batch2.log (Q14), batch34.log (npm test completo),
+    batch5.log (protótipo de correção), res/<id>.summary|test.log|lint.log|tsc.log|patch.log, gate-lint.log,
+    gate-tc.log, gate-test.log, gate-mig.log, tempo-*.log, tw/tw.mjs (API compile do Tailwind), mut.py, umut.py,
+    run.sh, batch.sh, fix.test.ts (fora do repositório, não versionado).
+
+diff_scope:
+  comando: 'git diff 859734e..HEAD --name-only'
+  arquivos:
+    - 'web/tests/unit/guardrails/especie-paciente.test.ts (+154, -24; 987 para 1117 linhas)'
+    - 'docs/stories/REL-FIX-060.guardrail-de-especie-fecha-as-burlas-do-gate-da-rel-fix-058.md (+65, -11)'
+  protegidos: >-
+    git diff --stat 859734e..HEAD -- web/src .github supabase .aiox-core web/tests/coverage-floor.json
+    docs/plano-conclusao-2026-12.md: vazio; idem contra o main 47905b7.
+  linhas_removidas:
+    - 'Cabeçalho, "valor cru de `especie` por qualquer caminho" (2 linhas): reescrito para "pelos caminhos que a árvore vê (limites no comentário do AC7)" (AC4, DOC-RF58-01). Só comentário.'
+    - 'Comentário de PROPS_COM_ESPECIE_CRUA, "Desestruturação em parâmetro (...) não conta" (2 linhas): reescrito para a regra nova (AC4, D10). Só comentário.'
+    - 'usosDeEspecie, condição `(n.propertyName ?? n.name).getText(sf) === ''especie'' && !ts.isParameter(...)`: trocada por nomeDaPropriedade(...) === ''especie'' sem livrar parâmetro; o parâmetro só conta como permitido no par arquivo#nome listado (AC7 i). Mais estrito: chave entre aspas, `[''especie'']`, chave em modelo (Q2) e identificador com escape \u (Q4) agora reprovam; antes passavam.'
+    - '`if (comoArgumento || comoProp) permitidos++`: ganhou o terceiro termo comoParametroListado. Não afrouxa: o parâmetro listado antes nem era visto.'
+    - 'Autoteste: `function T({ laudos, especie })` sai de "passam" e entra como `function LabEvolutionTable(...)` em x.tsx em "reprovam"; "passam" ganha `function T({ laudos, nome })` (D6, AC7 i).'
+    - 'Guarda de varredura `>= 8` → `>= 9` (AC7 iv). Mais estrita.'
+    - 'Comentário do AC7, "classe citada no seletor de uma regra de caixa de src/app/globals.css" → "classe de caixa de um CSS global (CSS_GLOBAIS)". Só comentário.'
+    - 'Comentário dos limites, última linha: só a pontuação (ponto → ponto e vírgula) para acrescentar os itens novos.'
+    - 'REGRA_DE_CAIXA e o classesDeCaixa por regex de bloco mais interno → declaracoesDeCss, declaracaoDeCaixa e classesDeCaixa por blocos (AC7 ii). Superconjunto em quase tudo (@utility, var(), inherit, !important, aninhamento, maiúsculas), MAS a regex antiga casava `uppercase` em qualquer palavra do @apply e o leitor por token não: além de `uppercase-x` (que a story declara e que não é classe do Tailwind), perdeu `@apply [text-transform:uppercase]` (classe real do Tailwind 4). Afrouxamento não declarado: TEST-RF60-01.'
+    - 'CLASSES_GLOBAIS_DE_CAIXA de só globals.css → de CSS_GLOBAIS (AC7 iii). Superconjunto; globals.css afirmado na lista pelo teste novo e .badge-clinical pelo assert de antes.'
+    - 'walkCss: só movida para antes de CSS_GLOBAIS, corpo idêntico (AC7 v).'
+  higiene: >-
+    Varredura por ponto de código no teste e na story: 0 caracteres das categorias Mn, Me, Cf, Co, Cs, So, Zl, Zp,
+    separadores fora do espaço, controles fora de \n e \t, U+200B a U+200D, U+2060, U+FE00 a U+FE0F, U+FEFF e
+    astrais; os dois em NFC. Nas linhas novas do teste, não ASCII só em comentário (strings com escape \u).
+    Nenhum only, skip, todo, console. nem export no arquivo. Linhas novas de comentário com até 103 colunas (D10).
+
+mutations:
+  story:
+    fonte: 'batch34.log; npm test completo (web/), um por cópia, com o guardrail de b706699'
+    deve_morrer: >-
+      12 de 12 da amostra mortos, 2210 pass e 1 fail cada, piso OK: A2, S1, S3, S6 e S18 no AC5 (valor cru); A8, A9,
+      A10, P2, S11, S12 e S14 no AC7 (ancestral). Iguais ao Dev Agent Record.
+    limites_d8_vivos: 'A5b, A11, A12, S15, P1, P3 e P4: 2211/2211, piso OK (vivos e escritos no comentário do teste, como a D8 pede).'
+    falso_positivo: 'F1, F2, F3, F4 e F5: 2211/2211, piso OK (passam).'
+    base: 'Sem mutante, só o arquivo: 44/44; CSS_GLOBAIS = [src/app/globals.css], classes de caixa = [badge-clinical], 9 usos permitidos de especie (sonda numa cópia).'
+  teste:
+    fonte: 'batch1.log; umut.py; só o arquivo do guardrail (44 testes), um por cópia'
+    exigidas_pela_d5: >-
+      U1 (parâmetro livre para qualquer função), U3 (só o valor literal uppercase/lowercase/capitalize), U5 (par
+      só pelo nome) e U10 (ignora chave entre aspas) e U11 (ignora seta): 1 vermelho no autoteste do AC4 da
+      REL-FIX-058; U2 (ignora @utility), U6 (só o seletor mais interno) e U8 (não tira !important): 1 vermelho no
+      autoteste do AC2. 8 de 8 mortas.
+    vivas_por_natureza: >-
+      U4 (sem a varredura de src) e U12 (sem os CSS dos layouts): cada caminho cobre o outro hoje; U9 (guarda a 0):
+      só pega detetor quebrado; U13 (sem a afirmação de globals.css na lista): o AC3 fica com as outras duas
+      afirmações. Como a story previu.
+    proprias: >-
+      U15 (`['especie']` ignorado), U16 (nomeDaFuncao não atravessa memo), U17 (@apply nunca é caixa), U18 (CSS sem
+      tirar comentário), U20 (@utility não vira classe) e U21 (só o primeiro seletor da pilha): 1 vermelho cada
+      (autotestes do AC4 e do AC2). U19 (LAYOUTS_ACIMA_DO_LAB só com o layout raiz): vivo por natureza (o CSS do
+      layout do /lab já é vigiado pelo AC3 da REL-FIX-058).
+  proprias:
+    fonte: 'batch1.log, batch2.log (só o arquivo, guardrail novo e de 859734e) e batch34.log (npm test completo, eslint dos .ts/.tsx tocados e tsc --noEmit, para os que passam o arquivo)'
+    tabela:
+      - {id: Q1, alteracao: "método abreviado `const fmt = { mostra({ especie }) {...} }` e `petsVivos.map(fmt.mostra)` na ficha do tutor", resultado: 'morto, 1 (AC5); vivo com o guardrail de 859734e'}
+      - {id: Q2, alteracao: "`.map(({ [`especie`]: e }) => e)` (chave calculada em modelo)", resultado: 'morto, 1 (AC5); vivo antes'}
+      - {id: Q3, alteracao: '`for (const { especie } of petsVivos)` numa IIFE no JSX', resultado: 'morto, 1 (AC5); já morria antes'}
+      - {id: Q4, alteracao: '`.map(({ especie }) => especie)` (escape no identificador)', resultado: 'morto, 1 (AC5); vivo antes (getText)'}
+      - {id: Q5, alteracao: '`.divide-y td { TEXT-TRANSFORM: UPPERCASE }` em globals.css', resultado: 'morto, 1 (AC7); já morria antes'}
+      - {id: Q6, alteracao: '`@supports (display: grid) { .divide-y td { text-transform: uppercase } }`', resultado: 'morto, 1 (AC7); já morria antes'}
+      - {id: Q7, alteracao: '`@utility caixa-alta { @apply uppercase!; }` e `caixa-alta!` no selo', resultado: 'morto, 1 (AC7); vivo antes'}
+      - {id: Q8, alteracao: '`[class~="divide-y"] td { text-transform: uppercase }` em globals.css', resultado: 'VIVO: 2211/2211, piso OK, tsc 0 (só CSS). Forma ausente do código de web/src (só citada num comentário de globals.css:702): limite, INFO-RF60-01'}
+      - {id: Q9, alteracao: '`.dark .dark\:caixa-alta { text-transform: uppercase }` em globals.css e `dark:caixa-alta` no <td> do selo', resultado: 'VIVO: 2211/2211, piso OK, lint 0, tsc 0; vivo também antes. A forma (classe com escape, variante escrita à mão) já existe em globals.css:179 (`.dark .dark\:text-gradient-gold`, usada no blog e em /ferramentas): exceção da D9, TEST-RF60-02'}
+      - {id: Q10, alteracao: '`styles/caixa.css` (fora de src) com `.divide-y td { text-transform: uppercase }`, por `@import "../../styles/caixa.css"` dentro de globals.css', resultado: 'VIVO: 2211/2211, piso OK, tsc 0. Família do limite "CSS fora de web/src que nenhum layout importa": INFO-RF60-02'}
+      - {id: Q11, alteracao: '`src/app/template.tsx` novo importa `../../styles/caixa.css` (fora de src)', resultado: 'guardrail 44/44 (não vê); a suíte cai por acaso em assinatura-anderflow.test.ts (AC15: template.tsx sem registro de exceção), 2210/1, lint 0, tsc 0. Família do mesmo limite: INFO-RF60-02'}
+      - {id: Q12, alteracao: '`export const LinhaEspecie = function LabEvolutionTable({ especie }) { return <p>{especie}</p> }` dentro de LabEvolutionTable.tsx', resultado: 'VIVO: 2211/2211, piso OK, lint 0, tsc 0. Família do P1 (o arquivo listado é confiado): INFO-RF60-03'}
+      - {id: Q13, alteracao: '`.x-nada, :where(.divide-y) td { text-transform: capitalize }`', resultado: 'morto, 1 (AC7); já morria antes'}
+      - {id: Q14, alteracao: '`.divide-y td { @apply [text-transform:uppercase]; }` em globals.css', resultado: 'VIVO: 2211/2211, piso OK, tsc 0; MORTO com o guardrail de 859734e (1, AC7). Afrouxamento: TEST-RF60-01'}
+      - {id: Q14b, alteracao: '`@utility caixa-alta { @apply [text-transform:uppercase]; }` e `caixa-alta` no selo', resultado: 'VIVO: 2211/2211, piso OK, lint 0, tsc 0 (vivo antes também, por @utility). Mesma causa: TEST-RF60-01'}
+    placar: '15 próprios: 8 mortos (Q1, Q2, Q4 e Q7 vivos antes; Q3, Q5, Q6 e Q13 já morriam), 7 passam o guardrail (Q14 e Q14b: afrouxamento; Q9: exceção da D9; Q8, Q10, Q11 e Q12: limites).'
+  falso_positivo_proprio:
+    fonte: 'batch34.log; npm test completo, eslint e tsc'
+    resultado: >-
+      Sem falso positivo: G1 (LabEvolutionTable reescrita como `export const LabEvolutionTable = ({ laudos, especie }:
+      Props) => {...}`), G2 (globals.css com regra aninhada sem caixa, `@utility tabulado` com `&:focus` e `@media
+      print { .divide-y td { text-transform: none !important } }`, `tabulado` no selo) e G3 (callback `({ id }) =>
+      id` na ficha do tutor): 2211/2211, piso OK, lint 0, tsc 0.
+  prototipo_de_correcao:
+    fonte: 'batch5.log; fix.test.ts (3 linhas sobre b706699, sem autoteste novo; fora do repositório); só o arquivo'
+    resultado: >-
+      (1) declaracaoDeCaixa: @apply também é caixa com `/\[text-transform:(?!none\])/i`; (2) classesDeCaixa: classe
+      com escape (`\.(-?(?:[A-Za-z_]|\\.)(?:[\w-]|\\.)*)`, depois tirando as barras); (3) tokensDeCaixa: compara
+      também o token inteiro (sem `!`) com a lista. Base 44/44; Q14, Q14b, Q9 e A8 com 1 vermelho; F1, F2, G2 e S15
+      (limite) sem mudança. Sugestão, não entrega; o @dev escreve os autotestes.
+
+burlas:
+  definicao: 'Forma de mostrar a espécie crua ou em caixa alta (ou baixa) no /lab que passa npm test, lint e typecheck.'
+  antes: 'A2, A8, A9, A10, P2 e as variantes S passavam com o guardrail de 859734e (medido pelo @sm, @po e @dev; refeito pelo @qa só para os próprios).'
+  agora: >-
+    Nenhuma das 4 da linha nem dos "deve morrer" da story passa. Passam: Q14 e Q14b (afrouxamento, TEST-RF60-01),
+    Q9 (TEST-RF60-02), Q8, Q10, Q12 (limites novos, INFO) e Q11 só no guardrail; e os limites da D8.
+
+custo:
+  tempo: >-
+    Arquivo do guardrail no worktree, 3 medidas depois do gate (carga 8 a 9): 2627, 2684 e 2830 ms (44/44). Alternado
+    com o de 859734e numa cópia (carga 7 a 8): antigo 2821, 2927 e 2166 ms; novo 2580, 2076 e 2086 ms. Diferença
+    dentro do ruído, como a story e o @dev mediram.
+  legibilidade: >-
+    +154 e -24 linhas (1117 no total). Funções pequenas sem export (nomeDaFuncao, nomeDaPropriedade,
+    declaracoesDeCss, declaracaoDeCaixa), cada uma coberta por autoteste (as reduções U1 a U21 caem, salvo as vivas
+    por natureza); a lista nova COMPONENTES_COM_ESPECIE_NO_PARAMETRO tem 1 entrada com justificativa. Comentário dos
+    limites cresceu para 21 itens: está no limite do legível; a D9 manda o próximo achado low ir para lá.
+
+desvios_do_dev:
+  - item: '(a) Autotestes extras do AC2: @apply !lowercase em @utility, var(--c, uppercase) em @utility, cadeia de @apply no mesmo arquivo'
+    avaliacao: 'Aceito: são casos do próprio AC2; U2, U6, U8 e U17 caem neles.'
+  - item: '(b) Linhas novas de comentário com até 104 colunas ("cerca de 100", D10)'
+    avaliacao: 'Aceito: medidas 103 no máximo; as vizinhas vão a 109.'
+  - item: '(c) lint e typecheck dos mutantes só na medição "hoje"'
+    avaliacao: 'Aceito: o teste não muda o que eles leem; o @qa fez lint e tsc dos próprios que passam e dos G.'
+  - item: '(d) "Desvios: nenhum de escopo" e AC7 ii "superconjunto"'
+    avaliacao: 'Não confere para `@apply [text-transform:...]` (TEST-RF60-01, DOC-RF60-01).'
+
+ac_trace:
+  AC1: 'PASS. Autoteste com os 10 casos que reprovam (inclusive o homônimo em x.tsx) e os que passam (par listado como function, const com seta e memo; parâmetro sem especie); guarda 9. A2, S1, S3, S6, S18, Q1, Q2 e Q4 morrem; U1, U5, U10, U11, U15 e U16 caem. Q12 (expressão nomeada homônima no arquivo listado) vive: INFO-RF60-03.'
+  AC2: 'FAIL parcial. Todas as formas do texto do AC2 lidas e com autoteste (A8, A9, S12, S14, Q7 morrem; U2, U3, U6, U8, U17, U18, U20, U21 caem; lista de hoje = badge-clinical). Mas o leitor novo perdeu `@apply [text-transform:...]`, que a regex antiga via: TEST-RF60-01.'
+  AC3: 'PASS. CSS_GLOBAIS = walkCss(src) com módulos mais os imports dos dois layouts; teste novo com as três afirmações; sem semModulos. A10, P2 e S11 morrem (S10 e S17 medidos pelo @dev). Q10 e Q11 (fora de src por @import ou template.tsx) ficam na família do limite: INFO-RF60-02.'
+  AC4: 'PASS. Cabeçalho sem "por qualquer caminho" e sem [text-transform:...]; comentário de PROPS_COM_ESPECIE_CRUA reescrito; limites A5b, A11, A12, cadeia de @apply, @utility funcional, <style>, CSS fora de src, <link>, P1 escritos.'
+  AC5: 'PASS. Sem mutante: npm test 2211/2211 (2210 + 1: REL-FIX-060 AC3), "Piso de cobertura: OK.", lint 0, typecheck 0; web/src sem diferença.'
+  AC6: 'PASS na amostra. 12 "deve morrer" com npm test completo, 1 vermelho cada; limites da D8 vivos; F1 a F5 passam.'
+  AC7: 'FAIL. Higiene, escopo, sem skip/only/todo/export, protegidos com 0 bytes: OK. Mas "sem afrouxar" não se cumpre: Q14 morria antes e passa agora (TEST-RF60-01).'
+
+seven_checks:
+  '1_requisitos': 'CONCERNS. AC1, AC3 a AC6 cumpridos; AC2 e AC7 quebrados pelo afrouxamento de @apply com propriedade arbitrária.'
+  '2_padroes_de_codigo': 'PASS. Estilo do arquivo (escapes \u, mensagens com arquivo e classe), funções sem export, só node:* e typescript.'
+  '3_testes': 'FAIL. Amostra da story toda morta e reduções caem, mas uma regra antiga afrouxou (Q14, TEST-RF60-01) e a forma com escape que já existe em web/src passa (Q9, TEST-RF60-02).'
+  '4_seguranca': 'PASS. Só teste; nada executa código de src/; sem rota, dado, service role nem PII.'
+  '5_desempenho': 'PASS. Arquivo em 2,1 a 2,8 s, igual ao de antes dentro do ruído.'
+  '6_documentacao': 'CONCERNS. Dev Agent Record e File List conferem com a execução, salvo a afirmação de superconjunto (DOC-RF60-01).'
+  '7_regressao': 'FAIL. Suíte inteira verde, mas o guardrail regrediu numa forma que pegava (Q14).'
+
+conferencia_no_navegador: >-
+  Nada a conferir, confirmado: só o arquivo de teste e a story mudam; nenhuma tela, rota, CSS ou texto de produção.
+  Navegador não aberto. COND-RF50-02 e COND-RF54-02 (com o dono) seguem sem mudança.
+
+issues:
+  - id: TEST-RF60-01
+    severity: medium
+    category: tests
+    owner: '@dev'
+    blocking: true
+    status: open
+    description: >-
+      Afrouxamento de regra antiga (AC7 ii, "tudo o que reprovava reprova"). REGRA_DE_CAIXA casava `uppercase` em
+      qualquer palavra do @apply; declaracaoDeCaixa usa tokensDeCaixa, e ultimaParte troca `[...]` por `[]`, então
+      `@apply [text-transform:uppercase]` deixa de ser caixa. Q14 (`.divide-y td { @apply [text-transform:uppercase];
+      }` em globals.css) morria com o guardrail de 859734e (AC7 ancestral) e passa agora npm test 2211/2211, piso OK,
+      typecheck 0; Q14b (o mesmo dentro de `@utility caixa-alta`, com a classe no selo) passa com lint 0 e tsc 0. O
+      Tailwind 4.3.0 gera `text-transform: uppercase` para os dois (tw/tw.mjs). Não é burla nova: é perda de cobertura
+      que a story garantiu não haver, por isso fica nesta story e não vira limite (D9 não se aplica a regressão).
+    recommendation: >-
+      Em declaracaoDeCaixa, tratar como caixa o @apply com propriedade arbitrária `[text-transform:<valor diferente de
+      none>]` (por exemplo `/\[text-transform:(?!none\])/i`), com autoteste para Q14 e Q14b e para
+      `[text-transform:none]` passando; corrigir o AC7 ii do Dev Agent Record. Protótipo do @qa medido (batch5.log).
+  - id: TEST-RF60-02
+    severity: low
+    category: tests
+    owner: '@dev'
+    blocking: false
+    status: open
+    description: >-
+      Classe com escape no seletor: Q9, `.dark .dark\:caixa-alta { text-transform: uppercase }` em globals.css e
+      `dark:caixa-alta` no <td> do selo, passa npm test 2211/2211, piso OK, lint 0 e tsc 0 (e passava antes). A
+      regex de classe pára na barra (lê `dark`) e tokensDeCaixa só compara a última parte do token (`caixa-alta`).
+      A forma já existe no código de web/src (globals.css:179, `.dark .dark\:text-gradient-gold`, usada em
+      blog/page.tsx e ferramentas/page.tsx): é a exceção da D9, não um limite.
+    recommendation: >-
+      [AUTO-DECISION] Corrigir na mesma volta do @dev, junto da TEST-RF60-01, e não abrir B-113 (motivo: a story já
+      volta; o protótipo cabe em duas linhas: classe com escape e comparação do token inteiro, e mata Q9 sem falso
+      positivo). Autoteste com `.dark .dark\:x` devolvendo `dark:x` e o token `dark:x` achado. Se o @po preferir não
+      ampliar o escopo, vira a linha B-113 com este texto.
+  - id: DOC-RF60-01
+    severity: low
+    category: documentation
+    owner: '@dev'
+    blocking: false
+    status: open
+    description: >-
+      O AC7 ii (texto do @po) e o Dev Agent Record afirmam que o leitor por blocos é superconjunto salvo
+      `uppercase-x`; não é para `@apply [text-transform:...]` (TEST-RF60-01).
+    recommendation: 'Corrigir o Dev Agent Record na volta (o @dev não altera AC; a nota do AC fica com o @po, se quiser).'
+  - id: INFO-RF60-01
+    severity: info
+    category: tests
+    owner: '@qa'
+    blocking: false
+    status: open
+    description: >-
+      Q8: seletor de atributo no lugar de classe (`[class~="divide-y"] td { text-transform: uppercase }`) passa npm
+      test, piso OK e tsc. Família do limite "regra só por seletor de elemento"; a forma não aparece no código de
+      web/src (só num comentário de globals.css:702).
+    recommendation: 'Limite escrito (D9): acrescentar "seletor de atributo" ao comentário dos limites na mesma volta do @dev; sem regra.'
+  - id: INFO-RF60-02
+    severity: info
+    category: tests
+    owner: '@qa'
+    blocking: false
+    status: open
+    description: >-
+      CSS de fora de web/src que chega ao /lab sem ser importado direto por um layout: Q10 (`@import
+      "../../styles/caixa.css"` dentro de globals.css) passa npm test, piso OK e tsc; Q11 (template.tsx raiz
+      importando o mesmo arquivo) não é visto pelo guardrail e só cai por acaso no assinatura-anderflow.test.ts (AC15).
+      Família do limite "CSS fora de web/src que nenhum layout acima do /lab importa".
+    recommendation: 'Limite escrito (D9): completar o texto do limite com "nem por @import de outro CSS nem por template.tsx"; sem regra.'
+  - id: INFO-RF60-03
+    severity: info
+    category: tests
+    owner: '@qa'
+    blocking: false
+    status: open
+    description: >-
+      Q12: dentro de LabEvolutionTable.tsx, uma expressão de função nomeada LabEvolutionTable (`export const
+      LinhaEspecie = function LabEvolutionTable({ especie }) {...}`) desenha o parâmetro e passa tudo (lint 0, tsc
+      0): nomeDaFuncao usa o nome da expressão. Família do P1 (o arquivo listado é confiado).
+    recommendation: 'Limite escrito (D9): o limite do P1 passa a dizer "o arquivo listado"; sem regra.'
+
+conditions:
+  - id: COND-RF60-01
+    status: pending
+    owner: '@devops'
+    description: >-
+      CI do PR verde na cabeça mesclada (depois do rebase sobre o main atual): todos os jobs success (ou skipped
+      previsto), sem repetição de teste, "Quality Gates" com a contagem do main de então mais os testes novos da story
+      e "Piso de cobertura: OK.". Só depois do re-gate PASS da iteração 2.
+
+not_executed:
+  - 'CI do PR: sem push nem PR (COND-RF60-01). Node 22.18.0 do CI não conferido.'
+  - 'Amostra: S2, S5, S9, S10, S13, S17 e S19 não refeitos pelo @qa (medidos pelo @dev com npm test completo); a amostra do @qa foi A2, A8, A9, A10, P2, S1, S3, S6, S11, S12, S14 e S18.'
+  - 'Suíte inteira com o guardrail de 859734e: não refeita para a amostra da story (vivos medidos pelo @sm, @po e @dev); para os próprios, o "antes" é só o arquivo do guardrail.'
+  - 'lint dos mutantes só de CSS (Q8, Q10, Q14): não se aplica; lint e tsc da amostra da story e dos limites: não refeitos (só npm test).'
+  - 'Protótipo de correção: só o arquivo do guardrail, sem npm test completo, lint nem typecheck; não é entrega.'
+  - 'Q9, Q14 e Q14b na tela: não vistos em navegador nem em next build; Q14 e Q14b conferidos pela API compile do Tailwind 4.3.0; Q9 por comportamento padrão de CSS (classe literal dark:caixa-alta sob .dark).'
+  - 'npm run build, check:predeploy e E2E: não exigidos; não executados.'
+  - 'Navegador: nada a conferir; não aberto.'
+  - 'CodeRabbit (CLI só no WSL do dono), diagnóstico SYNAPSE e checklist-runner anexados ao pedido: fora da missão de gate, não executados.'
+
+producao:
+  visivel_ao_usuario: 'Não. Só o arquivo de teste e a story mudam.'
+  conferencia: 'Gate normal depois do merge (CI do PR e do main, "Piso de cobertura: OK."). Sem runbook novo, sem migration, sem passo manual.'
+
+next_steps:
+  - '@dev (iteração 2 do QA Loop): TEST-RF60-01 (bloqueia), TEST-RF60-02 e DOC-RF60-01; acrescentar INFO-RF60-01 a 03 ao comentário dos limites; npm test, lint e typecheck.'
+  - '@qa: re-gate (Q14, Q14b e Q9 devem morrer; amostra curta da story, limites e falso positivo de novo).'
+  - 'Depois do PASS e do merge: @devops confere COND-RF60-01; o orquestrador troca a linha B-112 por closure_proposals.b_112_implementada (com o veredito do re-gate e os números finais) e cola closure_proposals.closure_rel_fix_058.bloco no fim do gate da REL-FIX-058.'
+
+closure_proposals:
+  nota: >-
+    Textos para o orquestrador, a usar SÓ depois do re-gate PASS e do merge; os trechos entre < > são do re-gate e do
+    merge. O @qa NÃO editou o plano nem o gate da REL-FIX-058. A linha tem 6 colunas (id, descrição, responsáveis,
+    dependência, estimativa, critério) e 7 barras, sem barra dentro de célula (conferido por script); as quatro
+    últimas colunas são as da linha atual do plano. Sem linha nova: TEST-RF60-02 entra na volta do @dev (exceção da
+    D9 tratada na própria story); se o @po separar, o número é B-113.
+  b_112_implementada: |-
+    | B-112 | **Implementada em 2026-12-08, aguardando CI do PR e merge** (story `REL-FIX-060`, GO 9/10 do `@po`; gate do `@qa` FAIL na iteração 1 por um afrouxamento, TEST-RF60-01: o leitor de CSS por blocos deixou de ver `@apply [text-transform:uppercase]`, que a regra antiga via; junto, TEST-RF60-02: classe com escape no seletor, forma já presente em `globals.css`; corrigidos pelo `@dev` em `<sha da correção>` e gate `<veredito do re-gate>` na iteração 2; na iteração 1, só o guardrail e a story no diff, `web/src` intacto; `npm test` 2211 de 2211 (base 2210 + 1), "Piso de cobertura: OK.", `lint` e `typecheck` verdes, `check:migrations` PASS; refeitos pelo `@qa` em cópia com `npm test` completo: A2, A8, A9, A10, P2 e S1, S3, S6, S11, S12, S14 e S18 morrem (1 teste vermelho cada); os limites da D8 (A5b, A11, A12, S15, P1, P3, P4) seguem vivos e escritos; F1 a F5 e três refatorações próprias passam; 8 de 8 reduções do teste exigidas caem; dos 15 mutantes próprios do `@qa`, 8 morrem e os limites novos (seletor de atributo, CSS de fora de `src` por `@import` ou `template.tsx`, expressão de função homônima no arquivo listado) ficam escritos no teste pela D9; nada a conferir em navegador). Guardrail de espécie do `/lab` (`web/tests/unit/guardrails/especie-paciente.test.ts`), pendências low do gate da `REL-FIX-058` (origem: B-106): antes da story as quatro burlas do gate passavam `npm test` 2210/2210 (`main` `47905b7`), "Piso de cobertura: OK.", `lint` 0 e `typecheck` 0 (refeitas pelo `@sm`, pelo `@po` e pelo `@dev` em cópia): A2 (`.map(({ especie }) => especie)` na ficha do tutor), A8 (`@utility caixa-alta` em `globals.css`), A9 (`text-transform: var(--caixa)`) e A10 (CSS global novo importado por `layout.tsx`). Entregue, só teste: (1) TEST-RF58-01: desestruturação de `especie` em parâmetro só no par `arquivo#nome` listado (`LabEvolutionTable.tsx#LabEvolutionTable`), com chave entre aspas e `['especie']` lidas; (2) TEST-RF58-02: CSS lido por blocos com pilha de seletores (`@utility nome`, `text-transform` diferente de `none` inclusive `var()`, `inherit` e `!important`, aninhamento, `@layer`, `@media`), sem ponto fixo do `@apply`; (3) TEST-RF58-03: classes de caixa de todo CSS de `web/src`, módulos inclusive, e do que os layouts acima do `/lab` importam; (4) DOC-RF58-01 e INFO-RF58-01: cabeçalho sem "por qualquer caminho", comentário velho do parâmetro reescrito e limites escritos (função que devolve a classe, componente de fora do `/lab` que recebe o `pet` inteiro, `Reflect.get`, cadeia de `@apply`, `@utility` funcional, `<style>` em JSX, CSS fora de `src`). Critério de parada: burla low nova neste guardrail vira limite escrito, não linha nova. Nenhum arquivo de `web/src` muda; o código de hoje não tem nenhum dos defeitos. Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-106 | 0,25 d | Os quatro mutantes da `REL-FIX-058` (A2, A8, A9 e A10 do gate) falham e o código de hoje passa; sem falso positivo na `LabEvolutionTable`; `lint`, `typecheck` e `test` verdes |
+  closure_rel_fix_058:
+    arquivo: 'docs/qa/gates/REL-FIX-058-guardrail-de-especie-fecha-as-folgas-do-gate-da-rel-fix-050.yml (bloco novo no fim do arquivo, depois de closure_proposals)'
+    item: 'TEST-RF58-01, TEST-RF58-02, TEST-RF58-03 e DOC-RF58-01 (low) e INFO-RF58-01, abertos na linha B-112'
+    bloco: |
+      closure_rel_fix_060:
+        data: '<data do merge>'
+        aplicado_por: 'orquestrador (@devops), depois do merge do PR #<pr> (<sha>), com o texto de closure_proposals do gate da REL-FIX-060 (escrito pelo @qa)'
+        itens: 'TEST-RF58-01 a TEST-RF58-03 e DOC-RF58-01 (low), INFO-RF58-01; mutantes A2, A8, A9 e A10 deste gate'
+        how: >-
+          B-112, story REL-FIX-060, só teste (web/tests/unit/guardrails/especie-paciente.test.ts; nenhum arquivo de
+          web/src muda). Desestruturação de especie em parâmetro só vale no par arquivo#nome listado
+          (LabEvolutionTable.tsx#LabEvolutionTable), com chave entre aspas, ['especie'] e escape lidos (TEST-RF58-01);
+          CSS lido por blocos com pilha de seletores: @utility nome, text-transform diferente de none (var(), inherit,
+          !important), aninhamento, @layer e @media (TEST-RF58-02); classes de caixa de todo CSS de web/src, módulos
+          inclusive, e do que os layouts acima do /lab importam (TEST-RF58-03); cabeçalho sem "por qualquer caminho"
+          e limites escritos no comentário (DOC-RF58-01, INFO-RF58-01). Gate:
+          docs/qa/gates/REL-FIX-060-guardrail-de-especie-fecha-as-burlas-do-gate-da-rel-fix-058.yml (<veredito do
+          re-gate>; FAIL na iteração 1 por TEST-RF60-01, corrigido antes do merge).
+        status: >-
+          TEST-RF58-01 a TEST-RF58-03 e DOC-RF58-01 fechados: A2, A8, A9 e A10 falham com npm test completo (medido pelo
+          @dev e de novo pelo @qa, um por cópia), assim como P2 e as variantes S da story. INFO-RF58-01 fechado: A5b,
+          A11 e A12 escritos no comentário dos limites.
+        residual: >-
+          Limites aceitos (D8 da REL-FIX-060), vivos e escritos no teste: cadeia de @apply (S15), @utility funcional
+          (P3), <style> em JSX (P4), o componente listado desenhando o próprio parâmetro (P1), A5b, A11, A12, CSS fora
+          de web/src que nenhum layout importa e <link>; mais os do gate da REL-FIX-060 (INFO-RF60-01 a 03: seletor de
+          atributo, CSS de fora de src por @import ou template.tsx, expressão de função homônima no arquivo listado).
+          Pela D9, burla low nova neste guardrail vira limite escrito, não linha nova. COND-RF50-02 e COND-RF54-02
+          (navegador e leitor de tela com o dono) seguem pendentes.

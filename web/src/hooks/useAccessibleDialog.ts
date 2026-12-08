@@ -47,6 +47,9 @@ export function useAccessibleDialog({
     document.body.style.overflow = 'hidden'
 
     const focusTimer = window.setTimeout(() => {
+      // Não tira a pessoa do campo que ela já escolheu; a raiz focada não conta (B-27).
+      const active = document.activeElement
+      if (active && active !== dialogRef.current && dialogRef.current?.contains(active)) return
       const target = initialFocusRef?.current
         ?? dialogRef.current?.querySelector<HTMLElement>(FOCUSABLE_SELECTOR)
       target?.focus()

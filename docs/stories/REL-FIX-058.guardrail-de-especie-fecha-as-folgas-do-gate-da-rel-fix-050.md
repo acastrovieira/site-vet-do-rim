@@ -1,6 +1,6 @@
 # REL-FIX-058 — Guardrail de espécie do `/lab`: fechar as folgas low do gate da `REL-FIX-050` (transformação de texto, valor cru, importadores, localidade)
 
-**Status:** Ready (validada pelo `@po` em 2026-12-08, GO 9/10; escrita pelo `@sm`, emendada pelo `@po`). A seção "Decisões do `@po`" prevalece sobre as propostas do `@sm` (D1 a D8 do `@sm`) e sobre o texto anterior dos ACs, das tarefas e das tabelas onde conflitarem.
+**Status:** Ready for Review (implementada pelo `@dev` em 2026-12-08; ver "Dev Agent Record"). Antes: Ready (validada pelo `@po` em 2026-12-08, GO 9/10; escrita pelo `@sm`, emendada pelo `@po`). A seção "Decisões do `@po`" prevalece sobre as propostas do `@sm` (D1 a D8 do `@sm`) e sobre o texto anterior dos ACs, das tarefas e das tabelas onde conflitarem.
 **Tipo:** só teste (SDC); **nenhum arquivo de `web/src` muda** · **Data:** 2026-12-08
 **Base da validação:** `main` em `aa03d5a` (Node 22.23.5, o da CI): `npm test` **2197/2197**, `npm run lint` 0, `npm run typecheck` 0, "Piso de cobertura: OK." (cópia de `git archive HEAD`, fora da árvore).
 **Origem:** item **B-106** de `docs/plano-conclusao-2026-12.md:158` (origem: B-47; achados low TEST-RF50-01 a TEST-RF50-04 e DOC-RF50-01 do gate `docs/qa/gates/REL-FIX-050-rotulo-unico-de-especie-no-lab.yml`, mutantes Q1, Q2, Q4, Q9, Q12, Q15, Q16b, Q17, Q18, Q21 e LF14-Q5u, linhas 152 a 162, e `issues` das linhas 235 a 300).
@@ -241,17 +241,17 @@ Lição da `REL-FIX-055` (o capturador sem teste deixa o mutante voltar): cada d
 
 Aqui o vermelho é contra mutantes (o código de hoje está certo).
 
-- [ ] **T0 Base.** Na árvore de trabalho: `git status --short` vazio; `npm test` 2197/2197 (`aa03d5a`), "Piso de cobertura: OK." como linha de base. Conferir que a story `REL-FIX-050` não tem marca combinante literal (ver "Divergências"). Registrar `main` e contagem.
-- [ ] **T1 Vermelho (prova de que o buraco existe).** Em cópia fora da árvore, aplicar os 11 mutantes da linha B-106 (e os próprios que quiser) **sem** os testes novos e registrar `npm test`, `lint` e `typecheck` verdes. O `@dev` repete, não confia.
-- [ ] **T2 Detetores com autoteste (AC2, AC5, AC6).** Escrever as funções (token de caixa, classes do elemento, ancestrais, `semComentarios`, especificadores e resolução) e seus autotestes de fonte de exemplo; **ainda sem varrer `web/src`**. Autotestes verdes.
-- [ ] **T3 Ancestral e CSS (AC1, AC3).** Varrer `labFiles` e todo `{children}` do `/lab` (D1); lista de classes de caixa de `globals.css` (D2); varrer os `.css` do `/lab` e os importados. Verdes com o código de hoje (11 chamadas, 6 arquivos, 2 `{children}`).
-- [ ] **T4 Valor cru e comentário (AC4, AC5).** Trocar a regra do AC5 de `pet.especie` pelo AST, com os pares elemento e atributo da D9; trocar `read` por `semComentarios` em `PONTOS`, `USOS` e AC6. Conferir que `LabEvolutionTable.tsx` não vira falso positivo.
-- [ ] **T5 Importadores (AC6).** Trocar a regex do teste de importadores pelo detetor; lista esperada igual. Acrescentar o AC6 b (literal `especie-paciente` só em especificador, D10).
-- [ ] **T6 Localidade (AC7).** Caso `iguana` no módulo e a regra de texto do AC1 do módulo.
-- [ ] **T7 Verde.** `npm test` sem mutante (2197 + casos novos), piso OK; `lint` e `typecheck` verdes; `git diff --stat` só nos arquivos da File List.
-- [ ] **T8 Vermelho contra mutantes (AC9).** Todos os da tabela (inclusive os do `@po`; e T1 a T8 do teste), um por vez em cópia; os limites declarados (D8) ficam vivos e escritos num comentário do teste; registrar quantos casos falham em cada; restaurar e conferir com `cmp`.
-- [ ] **T9 Higiene (AC10 e AC11).** Nenhum não ASCII literal fora de comentário nos testes; nenhum `export` novo; `guardrails-sem-import.test.ts` verde; o AC9 da `REL-FIX-054` verde.
-- [ ] **T10** `@dev` preenche o "Dev Agent Record" e a "File List (implementada)"; o `@qa` roda o gate e refaz os mutantes por conta própria.
+- [x] **T0 Base.** Na árvore de trabalho: `git status --short` vazio; `npm test` 2197/2197 (`aa03d5a`), "Piso de cobertura: OK." como linha de base. Conferir que a story `REL-FIX-050` não tem marca combinante literal (ver "Divergências"). Registrar `main` e contagem.
+- [x] **T1 Vermelho (prova de que o buraco existe).** Em cópia fora da árvore, aplicar os 11 mutantes da linha B-106 (e os próprios que quiser) **sem** os testes novos e registrar `npm test`, `lint` e `typecheck` verdes. O `@dev` repete, não confia.
+- [x] **T2 Detetores com autoteste (AC2, AC5, AC6).** Escrever as funções (token de caixa, classes do elemento, ancestrais, `semComentarios`, especificadores e resolução) e seus autotestes de fonte de exemplo; **ainda sem varrer `web/src`**. Autotestes verdes.
+- [x] **T3 Ancestral e CSS (AC1, AC3).** Varrer `labFiles` e todo `{children}` do `/lab` (D1); lista de classes de caixa de `globals.css` (D2); varrer os `.css` do `/lab` e os importados. Verdes com o código de hoje (11 chamadas, 6 arquivos, 2 `{children}`).
+- [x] **T4 Valor cru e comentário (AC4, AC5).** Trocar a regra do AC5 de `pet.especie` pelo AST, com os pares elemento e atributo da D9; trocar `read` por `semComentarios` em `PONTOS`, `USOS` e AC6. Conferir que `LabEvolutionTable.tsx` não vira falso positivo.
+- [x] **T5 Importadores (AC6).** Trocar a regex do teste de importadores pelo detetor; lista esperada igual. Acrescentar o AC6 b (literal `especie-paciente` só em especificador, D10).
+- [x] **T6 Localidade (AC7).** Caso `iguana` no módulo e a regra de texto do AC1 do módulo.
+- [x] **T7 Verde.** `npm test` sem mutante (2197 + casos novos), piso OK; `lint` e `typecheck` verdes; `git diff --stat` só nos arquivos da File List.
+- [x] **T8 Vermelho contra mutantes (AC9).** Todos os da tabela (inclusive os do `@po`; e T1 a T8 do teste), um por vez em cópia; os limites declarados (D8) ficam vivos e escritos num comentário do teste; registrar quantos casos falham em cada; restaurar e conferir com `cmp`.
+- [x] **T9 Higiene (AC10 e AC11).** Nenhum não ASCII literal fora de comentário nos testes; nenhum `export` novo; `guardrails-sem-import.test.ts` verde; o AC9 da `REL-FIX-054` verde.
+- [x] **T10** (parte do `@dev`; o gate é do `@qa`) `@dev` preenche o "Dev Agent Record" e a "File List (implementada)"; o `@qa` roda o gate e refaz os mutantes por conta própria.
 
 ## Riscos
 
@@ -444,7 +444,40 @@ Só a linha B-106 muda; nenhuma linha nova. Seis colunas, sete barras, nenhuma b
 
 ## Dev Agent Record
 
-(a preencher pelo `@dev`)
+Dex (`@dev`), 2026-12-08, modo YOLO, worktree `local/b106` rebaseada sobre o `main` `490e3af` (já com a `REL-FIX-054`), Node 22.23.5, `typescript` do projeto. Evidências em `/tmp/claude-0/s/933048846366/scratchpad/dev-b106/` (`base-test.log`, `run.sh`, `trun.sh`, `mut.py` (cópia do `@po`, sem mudança), `tmut.py`, `batch.log`, `res/`, `gate-*.log`). Mutação só em cópias `git archive HEAD` fora da árvore (`web/node_modules` por ligação simbólica), **uma cópia por laço**, apagada ao fim de cada laço; a árvore de trabalho não foi mutada.
+
+**Premissas reconferidas em `490e3af` (depois da `REL-FIX-054`):** 11 chamadas `especieLabel(`/`statusLabel(` em 6 arquivos do `/lab` (4 em array fora de JSX no `PacienteForm.tsx`); os três usos de prop (`pacientes/[petId]/page.tsx` `especie=` e `petSpecies=`, `laudos/page.tsx` `petSpecies=`); seis importadores do módulo e um comentário em `src/lib/lab-free/species-label.ts:4`; `globals.css` com uma regra de caixa (`.badge-clinical`); nenhum `.css` no `/lab`. Há **3** `{children}` no `/lab` (o terceiro em `components/lab/LaudoUploader.tsx`, sem classe de caixa em volta; a afirmação é "ao menos 2"). Nenhuma premissa caiu; todos os patches do `mut.py` do `@po` aplicaram sem ajuste.
+
+| Tarefa | Resultado medido |
+|---|---|
+| T0 Base (`490e3af` + commits da story, árvore limpa) | `npm test` **2199/2199**, "Piso de cobertura: OK." (29 s) |
+| T1 Vermelho (os 42 mutantes da tabela, **com os testes de hoje**, `npm test` completo, um por cópia) | Os 33 de "deve morrer" (os 11 da linha, Qw, Q5v, Qc, Q4b, Q4c, Qel, Qtpl, Qd2, Q16c, Q9b, Q9d, Q9f, Q9g, Q18b, Q18c, P1, P3, P5, P6, Q3, P8, P13): **todos vivos**, 2199/2199, piso OK. Os limites P2, P4, P5c, P7, P10: vivos. Já mortos hoje, como a story diz: Q5f (2), Qs (1, `status-paciente.test.ts`), P11 (1, AC7 de hoje), P9 (1, `status-paciente.test.ts`). `lint`/`typecheck` dos mutantes não refeitos (medidos pelo `@sm` e pelo `@po`) |
+| T2 a T6 Testes | `guardrails/especie-paciente.test.ts`: 34 → 43 testes (9 novos; 2 reescritos). `especie-paciente.test.ts`: 19 → 20 (caso `iguana`). Detetores por AST (`typescript`), sem `export`, árvore em cache por arquivo |
+| T7 Verde (árvore) | `npm test` **2209/2209** (2199 + 10), "Piso de cobertura: OK." (34 s); `npm run lint` exit 0; `npm run typecheck` exit 0; `npm run check:migrations` PASS (45 arquivos). Arquivo do guardrail: 2,6 s (três medidas: 2658, 2658, 2605 ms; inclui subir o Node e o `typescript`) |
+| T8 Vermelho (os 42, **com os testes novos**, `npm test` completo, um por cópia) | **33 de 33 mortos.** Q1, Q2, LF14-Q5u, Q21, Qw, Q5v, Qc, P1, P3, P6, Q3, P8: 1 (ancestral, AC1). Q4, Q4b, Q4c: 1 (CSS, AC3). Q12, Q15, Q17, Qel, Qtpl, Qd2, P13: 1 (valor cru, AC4). Q16b e Q16c: 4 (trecho `PONTOS` sem comentário, `USOS`, valor cru e contagem de chamadas). Q9, Q9b, Q9d, Q9f, Q9g: 2 (importadores e AC6 b). P5: 1 (AC6 b). Q18: 2 (`iguana` e regra de texto). Q18b, Q18c: 1 (regra de texto). Continuam morrendo: Q5f (3), Qs (2), P11 (1), P9 (1, só pelo `status-paciente.test.ts`). **Limites vivos (D8)**: P2, P4, P5c, P7, P10 (2209/2209); escritos no comentário do teste. Sem mutante: 2209/2209 (sem falso positivo no `/lab` de hoje, inclusive `LabEvolutionTable.tsx:57`) |
+| Mutantes do próprio teste (base, só o arquivo do guardrail, um por cópia) | T1, T2 (`!` e variante), T3, T4 (`export ... from` e `import()`), T5 (`@/`, extensão, e extensão com o nome final juntos), T6 (`{/* */}` mantido, comentário por regex, sem efeito), T8 (menos arquivos, só `especieLabel`, sem `{children}`): cada um **1 ou 2 vermelhos** (autoteste correspondente). T7 (parâmetro como uso cru): 2 (autoteste e base em `LabEvolutionTable`). Também: classes de `globals.css` ignoradas (1), AC6 b sem efeito (1), props só pelo nome do atributo (1), CSS importado não lido (1), regra de localidade reduzida (1). **Vivo:** apagar a linha que aplica a regra de localidade ao módulo (só um mutante de `web/src`, Q18b ou Q18c, a nota) |
+| T9 Higiene | Nenhum caractere das categorias `Mn`, `Me`, `Cf`, `Co`, `Cs`, nem astral, nem U+200B a U+200F, U+2060, U+FE00 a U+FE0F, U+FEFF nos dois testes e na story (NFC); não ASCII só em comentários (acentos); escapes `\u` nas strings; nenhum `export`, `console.`, `skip`, `only` nem `todo` novo; `guardrails-sem-import.test.ts` e o AC9 da `REL-FIX-054` verdes (na suíte) |
+| Escopo | `git diff origin/main -- web/src .github supabase .aiox-core web/tests/coverage-floor.json` vazio |
+
+**Reescritos sem perder força (AC10):** (1) o teste "AC5: no /lab, pet.especie só aparece..." e o `PET_ESPECIE_PERMITIDO` viram o detetor `usosDeEspecie` com `PROPS_COM_ESPECIE_CRUA` (pares `ManualExamForm.petSpecies` e `LabEvolutionTable.especie`); o autoteste mantém `{pet.especie}`, `${pet.especie}`, `pet['especie']` e `p.especie` reprovando. (2) A regex de importadores do teste "AC5/AC10: só o formulário e as cinco telas..." vira `importaOModulo` (lista esperada igual; a parte `usamFuncao` não mudou). (3) `PONTOS`, `USOS` e as leituras do AC6 (aviso e `petSpecies=`) leem `semComentarios(rel)`. Nada mais do arquivo foi editado (o AC7 de `capitalize` e `text-transform` fica como estava).
+
+**Desvios do desenho (registrados):** (a) a regra da localidade (AC7 b) virou a função `problemasDeLocalidade` com autoteste (`'tr-TR'`, sem localidade, `toUpperCase()`), para que reduzir a regra não passe em silêncio; ela lê o módulo sem comentários. (b) O conjunto de CSS do AC3 virou a função `cssVigiado` com autoteste, pelo mesmo motivo (sem ela, "não ler o CSS importado" ficava vivo na base). (c) A guarda de varredura do AC4 é "ao menos 8 usos permitidos" (hoje são exatamente 8: 5 argumentos de `especieLabel` e 3 props); Q16b e Q16c também a derrubam. (d) A primeira rodada do lote foi interrompida por mim (só pelos PIDs que iniciei) para acrescentar (a) e (b) e refeita inteira; os números acima são da segunda.
+
+**Não conferido pelo `@dev`:** `lint` e `typecheck` de cada mutante (só `npm test`); Node 22.18.0 da CI; CodeRabbit (só no WSL do dono), diagnóstico SYNAPSE e checklist-runner anexados ao pedido (fora da missão da story; não executados).
+
+`[AUTO-DECISION]` Novo caso `iguana` como teste próprio no bloco do AC2 do módulo, não dentro de um teste existente → AC10 (motivo: não editar assert de hoje).
+`[AUTO-DECISION]` Regra de localidade e conjunto de CSS como funções com autoteste → os mutantes do teste T12/T13 ficavam vivos na base (motivo: lição da `REL-FIX-055`, detetor sem autoteste).
+`[AUTO-DECISION]` T10 marcado só na parte do `@dev` → o gate é do `@qa` (motivo: autoridade de agente).
+
+### File List (implementada)
+
+| Arquivo | Mudança |
+|---|---|
+| `web/tests/unit/guardrails/especie-paciente.test.ts` | detetores por AST com autoteste (caixa em ancestral e `{children}`, classes de `globals.css`, CSS do `/lab` e importado, valor cru por par elemento.atributo, `semComentarios`, importadores, texto `especie-paciente`, localidade); três testes reescritos (AC10); limites da D8 em comentário |
+| `web/tests/unit/especie-paciente.test.ts` | +1 teste: `iguana`, `ibis`, `i`, `\u0131guana` |
+| `docs/stories/REL-FIX-058.guardrail-de-especie-fecha-as-folgas-do-gate-da-rel-fix-050.md` | status, caixas, Dev Agent Record, File List, Change Log |
+
+Nenhum arquivo em `web/src`, `supabase/`, `.github/`, `.aiox-core/` nem `web/tests/coverage-floor.json`. O plano (linha B-106) fica com o orquestrador.
 
 ## QA Results
 
@@ -456,3 +489,4 @@ Só a linha B-106 muda; nenhuma linha nova. Seis colunas, sete barras, nenhuma b
 |---|---|---|---|
 | 2026-12-08 | 0.1 | Rascunho (Draft): 11 mutantes da linha B-106 reproduzidos vivos com `npm test` 2197/2197, `lint` e `typecheck` verdes (nenhum morreu por causa da `REL-FIX-054`); 15 mutantes próprios; protótipo AST medido (todos mortos, base verde); DOC-RF50-01 já corrigido (`eb23645`); ACs, tarefas TDD, riscos, decisões D1 a D8, texto da linha B-106 | `@sm` (River) |
 | 2026-12-08 | 0.2.0 | Validated GO (9/10) — Status: Draft → Ready. Os 11 mutantes da linha refeitos vivos (`npm test` 2197/2197, piso OK, `lint` 0, `tsc` 0) e mortos pelo protótipo (Q18b e Q18c só pela regra de texto, que faltava no protótipo); 16 mutantes próprios do `@po` e 5 do próprio teste; D1 a D10 (casco em todo `{children}`, classes de caixa de `globals.css`, props por par elemento e atributo, literal `especie-paciente`, limites declarados); ACs 1, 2, 4, 6, 8 e 9, tarefas, riscos, File List e estimativa (0,5 d) ajustados; texto da linha B-106 | `@po` (Pax) |
+| 2026-12-08 | 0.3.0 | Implementada: guardrail por AST; `npm test` 2199 → 2209, piso OK, `lint` e `typecheck` 0; 33 de 33 mutantes "deve morrer" vivos com os testes de hoje e mortos com os novos; limites da D8 vivos e escritos no teste; Status: Ready → Ready for Review | `@dev` (Dex) |

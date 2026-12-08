@@ -136,9 +136,10 @@ test('cartão do pet: a idade entra como texto, sem filtro próprio', () => {
   assert.strictEqual(formatResumoPet({ especie: 'cão', raca: null, idade: null }), 'cão')
 })
 
-// LAB-FIX-009 (B-21): o cartão escreve `<span className="capitalize">{pet.especie}</span>` seguido de
-// `formatResumoPetDetalhes(...)`. O texto do DOM tem de ser o de hoje, caractere a caractere: mesmos
-// esperados literais de `LINHAS_DO_CARTAO`, agora montados como espécie + cauda (AC4 b).
+// LAB-FIX-009 (B-21): o cartão escreve a espécie seguida de `formatResumoPetDetalhes(...)` (desde a
+// REL-FIX-050, a espécie sai por `especieLabel(pet.especie)`, sem `capitalize`). A cauda tem de dar o
+// texto de hoje, caractere a caractere: mesmos esperados literais de `LINHAS_DO_CARTAO`, agora
+// montados como espécie + cauda (AC4 b).
 for (const [nome, especie, raca, anos, meses, esperado] of LINHAS_DO_CARTAO) {
   test(`cartão do pet: espécie + formatResumoPetDetalhes, ${nome} → ${JSON.stringify(esperado)}`, () => {
     assert.strictEqual(
@@ -177,22 +178,27 @@ test('guardrail: a ficha do tutor importa e usa formatIdadePaciente com anos e m
 const ENTRE_ELEMENTOS = '(?:\\n\\s*)?'
 const escapeRegExp = (texto: string) => texto.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 const trechoJsx = (...partes: string[]) => new RegExp(partes.map(escapeRegExp).join(ENTRE_ELEMENTOS))
-const ESPECIE_CAPITALIZADA = '<span className="capitalize">{pet.especie}</span>'
+// REL-FIX-050 (B-47): a espécie sai pelo rótulo do módulo, sem o `<span className="capitalize">` que
+// só existia para conter o `capitalize` ("Suíno" e "Réptil" com acento; D2 do `@po`).
+const ESPECIE_ROTULO = '{especieLabel(pet.especie)}'
+const IMPORT_ROTULO = /^import \{ especieLabel \} from '@\/lib\/lab\/especie-paciente'$/m
 
-// O `<p>` do resumo do cartão, sem `capitalize`: a espécie num `<span>` próprio e a cauda numa chamada
-// só, sem condição em volta (QA-8: `!!pet.idade_anos &&` traria de volta o filhote sumido) e sem
+// O `<p>` do resumo do cartão, sem `capitalize`: a espécie pelo rótulo e a cauda numa chamada só,
+// sem condição em volta (QA-8: `!!pet.idade_anos &&` traria de volta o filhote sumido) e sem
 // montagem local da idade (QA-6: `idadeTexto`).
 const LINHA_DO_CARTAO = trechoJsx(
   '<p className="text-xs text-slate-400 dark:text-science-400">',
-  ESPECIE_CAPITALIZADA,
+  ESPECIE_ROTULO,
   '{formatResumoPetDetalhes({ raca: pet.raca, idade: formatIdadePaciente(pet.idade_anos, pet.idade_meses) })}',
   '</p>',
 )
 
-test('guardrail: a linha do cartão da ficha do tutor é a espécie num <span> e formatResumoPetDetalhes, sem condição sobre a idade', () => {
+test('guardrail: a linha do cartão da ficha do tutor é {especieLabel(pet.especie)} e formatResumoPetDetalhes, sem condição sobre a idade', () => {
   const source = tutorPage()
   assert.ok(/import \{[^}]*\bformatResumoPetDetalhes\b[^}]*\} from '@\/lib\/forms\/paciente-form'/.test(source), 'import de formatResumoPetDetalhes')
-  assert.ok(LINHA_DO_CARTAO.test(source), 'linha do cartão: <p className="text-xs text-slate-400 dark:text-science-400"><span className="capitalize">{pet.especie}</span>{formatResumoPetDetalhes({ raca: pet.raca, idade: formatIdadePaciente(pet.idade_anos, pet.idade_meses) })}</p>')
+  assert.ok(IMPORT_ROTULO.test(source), 'import de especieLabel de @/lib/lab/especie-paciente')
+  assert.ok(LINHA_DO_CARTAO.test(source), 'linha do cartão: <p className="text-xs text-slate-400 dark:text-science-400">{especieLabel(pet.especie)}{formatResumoPetDetalhes({ raca: pet.raca, idade: formatIdadePaciente(pet.idade_anos, pet.idade_meses) })}</p>')
+  assert.strictEqual(source.split('especieLabel(').length - 1, 1, 'uma chamada de especieLabel')
   assert.strictEqual(source.split('formatResumoPet(').length - 1, 0, 'nenhuma chamada de formatResumoPet')
   assert.strictEqual(source.split('formatResumoPetDetalhes(').length - 1, 1, 'uma chamada de formatResumoPetDetalhes')
   assert.strictEqual(source.split('formatIdadePaciente(').length - 1, 1, 'uma chamada de formatIdadePaciente')
@@ -219,36 +225,38 @@ test('guardrail: a página do paciente usa o formatador, sem o cálculo inline',
   assert.ok(!source.includes('mês${'))
 })
 
-// LAB-FIX-009 (B-21): no cabeçalho do paciente, só a espécie tem `capitalize`; raça, idade e peso
-// ("kg") saem como estão. As três expressões são as de antes, byte a byte.
+// LAB-FIX-009 (B-21): no cabeçalho do paciente, raça, idade e peso ("kg") saem como estão; as três
+// expressões são as de antes, byte a byte. REL-FIX-050 (B-47): a espécie sai pelo rótulo do módulo,
+// sem `capitalize` e sem o `<span>`.
 const LINHA_DO_CABECALHO = trechoJsx(
   '<p className="text-sm text-slate-500 dark:text-science-200 mt-0.5">',
-  ESPECIE_CAPITALIZADA,
+  ESPECIE_ROTULO,
   "{pet.raca ? ` · ${pet.raca}` : ''}",
   "{idadeStr ? ` · ${idadeStr}` : ''}",
   "{pet.peso_atual ? ` · ${formatPesoKg(pet.peso_atual)} kg` : ''}",
   '</p>',
 )
 
-test('guardrail: a linha do cabeçalho do paciente tem capitalize só na espécie', () => {
-  assert.ok(LINHA_DO_CABECALHO.test(pacientePage()), 'linha do cabeçalho: <p className="text-sm text-slate-500 dark:text-science-200 mt-0.5"><span className="capitalize">{pet.especie}</span>{pet.raca ? ...}{idadeStr ? ...}{pet.peso_atual ? ...}</p>')
+test('guardrail: a linha do cabeçalho do paciente é {especieLabel(pet.especie)} e a cauda de hoje, sem capitalize', () => {
+  const source = pacientePage()
+  assert.ok(IMPORT_ROTULO.test(source), 'import de especieLabel de @/lib/lab/especie-paciente')
+  assert.ok(LINHA_DO_CABECALHO.test(source), 'linha do cabeçalho: <p className="text-sm text-slate-500 dark:text-science-200 mt-0.5">{especieLabel(pet.especie)}{pet.raca ? ...}{idadeStr ? ...}{pet.peso_atual ? ...}</p>')
 })
 
-// Regra geral (AC6 c): todo `capitalize` das duas páginas está num `className="..."` literal de um
-// elemento cujo conteúdo é exatamente `{pet.especie}`. Proíbe `capitalize` no `<p>`, em volta da raça,
-// da idade ou do peso e em `className={...}` de modelo. Contagem: 1 no cartão; 2 na página do paciente
-// (linha de resumo e o `<dd>` "Espécie" de "Dados clínicos").
-const CAPITALIZE_SO_NA_ESPECIE = /<(\w+) className="[^"]*\bcapitalize\b[^"]*">\{pet\.especie\}<\/\1>/g
-
+// Regra geral (AC6 c da LAB-FIX-009, reescrita pela REL-FIX-050): nenhum `capitalize` nas duas
+// páginas, em qualquer forma (classe, `className={...}` de modelo ou `style`), e a espécie sai como
+// `{especieLabel(pet.especie)}` exatamente tantas vezes quanto antes saía `{pet.especie}` com
+// `capitalize`: 1 no cartão; 2 na página do paciente (linha de resumo e o `<dd>` "Espécie" de
+// "Dados clínicos"). Nenhum `{pet.especie}` cru como texto.
 for (const [pagina, ler, esperadas] of [
   ['ficha do tutor', tutorPage, 1],
   ['página do paciente', pacientePage, 2],
 ] as const) {
-  test(`guardrail: na ${pagina}, capitalize só em elemento com {pet.especie} (${esperadas})`, () => {
+  test(`guardrail: na ${pagina}, nenhum capitalize e {especieLabel(pet.especie)} ${esperadas} vez(es)`, () => {
     const source = ler()
-    const ocorrencias = source.match(/\bcapitalize\b/g)?.length ?? 0
-    const naEspecie = source.match(CAPITALIZE_SO_NA_ESPECIE)?.length ?? 0
-    assert.strictEqual(ocorrencias, naEspecie, 'todo capitalize está num elemento cujo conteúdo é só {pet.especie}')
-    assert.strictEqual(naEspecie, esperadas, `elementos com capitalize na espécie: ${esperadas}`)
+    assert.strictEqual(source.match(/capitalize/gi)?.length ?? 0, 0, 'nenhum capitalize')
+    assert.strictEqual(source.split(ESPECIE_ROTULO).length - 1, esperadas, `{especieLabel(pet.especie)}: ${esperadas}`)
+    assert.strictEqual(source.split('especieLabel(').length - 1, esperadas, `especieLabel(: ${esperadas}`)
+    assert.doesNotMatch(source, /(?<!=)\{\s*pet\.especie\s*\}/, '{pet.especie} cru como texto')
   })
 }

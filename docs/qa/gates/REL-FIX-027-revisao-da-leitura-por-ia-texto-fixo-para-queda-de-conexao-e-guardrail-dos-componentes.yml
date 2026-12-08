@@ -643,3 +643,31 @@ closure_rel_fix_033:
     B-84 (óbito do paciente com error vazio); TEST-RF33-04 (low, três caminhos crus que o AC13 não vê), na B-87
     do plano; L-B73-1 e L-B73-2 (limites declarados; o L-B73-2 reduzido na
     iteração 2); prova em navegador com o dono (COND-RF33-03, junto da COND-RF27-02 e da A-09).
+
+closure_rel_fix_041:
+  data: '2026-12-08'
+  aplicado_por: 'orquestrador (@devops), depois do merge do PR #106 (136d8b7), com o texto de closure_proposals do gate da REL-FIX-041 (escrito pelo @qa)'
+  itens: 'TEST-RF27-05 (low, burlas do verificador ampliado) e TEST-RF27-06 (low, onze mutantes vivos)'
+  how: >-
+    Só teste, web/src sem diff (B-76, story REL-FIX-041), em
+    web/tests/unit/guardrails/erros-nos-componentes.test.ts, por acréscimo (a única linha editada é NEXT_BOUNDARY):
+    - NEXT_BOUNDARY casa error.ts e global-error.ts (raiz e aninhados);
+    - nome de fronteira (getDerivedStateFromError, componentDidCatch) só como chave de método ou propriedade de
+      classe, também como texto literal (atribuição, colchetes, Object.assign, defineProperty, Reflect.set,
+      chave por const, acessor, método ou chave de objeto, desestruturação);
+    - 2º parâmetro de componentDidCatch como variável de erro (D1);
+    - react-error-boundary e subcaminhos por reexport, export *, import(), require e import = require;
+    - autotestes contra A01 a A08 e A14 a A16 (piso, não igualdade, para STORY_FILES e os mínimos, D4);
+    - linha L8 no comentário de limites.
+    Refeito pelo @qa em cópia. Gate:
+    docs/qa/gates/REL-FIX-041-guardrail-dos-componentes-fecha-fronteiras-e-mutantes-vivos-so-testes.yml
+    (CONCERNS, não bloqueante).
+  status: >-
+    TEST-RF27-05 fechado: as burlas 1 a 6 e as extras (Object.assign com propriedade, colchetes, static get,
+    require, export *, global-error.ts na raiz, componentDidCatch com setState) reprovam.
+    TEST-RF27-06 fechado: A01 a A08 e A14 a A16 morrem, cada um pelo autoteste previsto.
+  residual: >-
+    Na B-96 (low): react-error-boundary por literal embrulhado ou module.require (TEST-RF41-01), parâmetro this
+    nas fronteiras de classe (TEST-RF41-02), inicializador de parâmetro (TEST-RF41-03), error repetido no
+    padrão da fronteira do Next (TEST-RF41-04) e DOC-RF41-01. Declarado na L8: nome ou pacote montados em tempo
+    de execução. Seguem com o dono COND-RF27-02 (prova em navegador, junto da A-09).

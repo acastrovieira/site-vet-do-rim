@@ -456,7 +456,7 @@ Um por vez, em cópia `git archive HEAD` (`72a49fb`) fora da árvore, com `git i
 | M20b | `results-local` grava o rótulo | 7/2085 | AC10, AC5 (importadores) e 4 testes da rota |
 | M21 | `capitalize` solto no `<p>` do cartão | 4/2085 | AC7 (arquivo inteiro), AC5 e 2 reescritos |
 | M22 | `Su&iacute;no` em JSX (componente novo) | 1/2085 | AC8 (entidade) |
-| M23 | `Suíno` (decomposto, escape) | 1/2085 | AC8 (NFC) |
+| M23 | `Sui\u0301no` (decomposto, escape) | 1/2085 | AC8 (NFC) |
 | M24 | `petSpecies={especieLabel(...)}` só na ficha | 3/2085 | AC5 (contagem), AC6 e reescrito (contagem); nenhum guardrail antigo |
 | M25 | `style={{ textTransform: 'capitalize' }}` | 4/2085 | AC7 (duas regras), AC5 e AC5 de status |
 | M26 | `'use client'` no módulo | 1/2085 | AC1 (fonte) |
@@ -464,7 +464,7 @@ Um por vez, em cópia `git archive HEAD` (`72a49fb`) fora da árvore, com `git i
 | M28 | "Dados clínicos" com `ESPECIE_PACIENTE_ROTULOS[...].completo` | 6/2085 | AC5 (trecho, atalho, usos, contagem) e 2 reescritos |
 | M29 | maiúscula em cada palavra | 2/2085 | AC2 |
 | S1 | `'Óbito'` fora do módulo de status | 1/2085 | `AC4 c` reforçado |
-| S2 | `'Óbito'` fora do módulo | 1/2085 | `AC4 c` reforçado (NFC) |
+| S2 | `'O\u0301bito'` fora do módulo | 1/2085 | `AC4 c` reforçado (NFC) |
 | S3 | `"&Oacute;bito"` em atributo JSX | 1/2085 | `AC4 c` reforçado (entidade) |
 
 ### Gate local (T7, raiz do worktree, `f64ecff`)

@@ -1,6 +1,6 @@
 # REL-FIX-039 — Guardrail de CI: chave repetida no mesmo mapa e fontes `- *z` / `- &z` na coluna 0 (só teste)
 
-**Status:** Ready for Review (implementada pelo `@dev` em 2026-12-08, aguardando o gate do `@qa`; validada pelo `@po` em 2026-12-08: GO 8/10; ver "Validação do `@po`" e "Decisões do `@po`", que prevalecem sobre o texto do `@sm`)
+**Status:** Ready for Review (implementada pelo `@dev` em 2026-12-08; gate do `@qa` CONCERNS, não bloqueante; decisão do `@po` sobre o gate: adiamento dos achados para a B-95, merge segue; Done só depois do merge, com a `COND-RF39-01` cumprida; validada pelo `@po` em 2026-12-08: GO 8/10; ver "Validação do `@po`" e "Decisões do `@po`", que prevalecem sobre o texto do `@sm`)
 **Tipo:** endurecimento de guardrail de CI, só teste (SDC) · **Data:** 2026-12-08
 **Origem:** item **B-71** de `docs/plano-conclusao-2026-12.md:129`; achados `TEST-RF26-05` e `TEST-RF26-06` do gate `docs/qa/gates/REL-FIX-026-guardrail-proibe-ancora-alias-e-merge-de-yaml-nos-workflows.yml` (`issues:` em `:290-320`; mutante N04 em `:208`; DUP e MS1 em `:296-307`).
 **Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** **0,2 d** (D4 do `@po`; a linha do plano dizia 0,1 d e o `@sm` propôs 0,15 d). Baixa prioridade.
@@ -89,7 +89,9 @@ Fecha a classe da **chave repetida** entre as formas de "o texto mostra um valor
 - chave repetida **em fluxo** (`{ a: 1, a: 2 }` numa linha) não é lida; o G2 e o G3 já reprovam a forma em fluxo por não reconhecê-la;
 - chave com espaço, `${{ }}`, chave complexa (mapa ou sequência como chave) e chave entre aspas com escape não são lidas (a aspa dupla com escape já reprova no AC22 da `REL-FIX-030`); aspas simples ou duplas **sem** escape são normalizadas (`"k":` e `k:` são a mesma chave); a chave explícita de uma linha (`? k`) **é** lida como `k`, e a propriedade antes da chave (tag `!!str`, `!<…>` ou `!x`) é descartada antes de comparar (decisão do `@po`, Q4 e Q5);
 - ~~sequência no mesmo recuo da chave do pai não é modelada~~ (riscado pelo `@po`: é modelada; o item `- ` só fecha os mapas de recuo **maior** que a coluna do `-`, não os de recuo igual; ver D1);
-- linha que parece chave dentro de aspas simples ou de coleção em fluxo abertas e fechadas em outra linha não é chave e não é lida (fica para a B-95);
+- ~~linha que parece chave dentro de aspas simples ou de coleção em fluxo abertas e fechadas em outra linha não é chave e não é lida (fica para a B-95);~~ (corrigido pelo `@po` depois do gate, DOC-RF39-01: a linha de dentro **é** lida como chave; escrita num recuo menor que o do mapa, fecha o mapa do detector e esconde uma repetida escrita depois, QA12 e QA13; fica para a B-95, item (3));
+- (`@po`, DOC-RF39-01) chave explícita em várias linhas, com a chave fora da linha do `?` (`?` sozinho, `?` com escalar em bloco, `?` só com tag, chave entre aspas na linha de baixo), não é lida: uma repetida assim escrita passa (QA01, QA02, QA28 a QA30; B-95, item (4));
+- (`@po`, DOC-RF39-01) U+FEFF no início do arquivo esconde a chave da linha 1, e a mesma chave repetida no fim passa (QA09; B-95, item (5)); U+FEFF no começo de outra linha faz os dois leitores lerem outra chave (QA08, sem risco);
 - o MS1 é pego **pelo formato** (duas linhas de chave no mesmo recuo), não por entender `!!merge`; outras grafias do MS (MS2 a MS4 do gate) já reprovam no G2;
 - escalar de várias linhas entre aspas, cuja continuação pareça `k: v`, pode dar falso positivo (falha alto; conserto: reescrever);
 - não diz como o GitHub Actions trata chave repetida (não conferido); a regra reprova por segurança, sem depender da resposta.
@@ -350,6 +352,7 @@ Detector implementado (pilha por recuo; item fecha só recuo maior que a coluna 
 | 2026-12-08 | 0.1 | Story criada em Draft a partir da linha B-71; reprodução por execução de DUP, MS1, W3 a W6 e N04 em cópia de `54158ba`; opções A, B e C medidas; documentação do Actions: não conferida. | `@sm` |
 | 2026-12-08 | 0.2 | Validada pelo `@po`: GO 8/10, status Ready. Reprodução refeita (DUP, MS1, W3 a W6, N04 com A67 a A70); 9 burlas próprias e 11 controles; D1 a D6 decididos; AC3, AC4, AC5, mutantes D11 a D13, estimativa 0,2 d; B-95 do `@sm` trocada por B-95 nova (Q2 e Q7). | `@po` |
 | 2026-12-08 | 0.3 | Implementada pelo `@dev` (TDD): detector `dupKeyProblems`, 26 burlas e 13 controles em quatro workflows, AC2, A67 a A70; N04, D1 a D13 e W mortos (D7 equivalente, provado); reforço para P1, P3, P3b e P5; gate local verde (1923/1923, piso OK). Status Ready for Review. | `@dev` |
+| 2026-12-08 | 0.4 | Decisão do `@po` sobre o gate CONCERNS (iteração 1): adiamento de TEST-RF39-01 a 03 para a B-95, sem iteração 2; QA01, QA28, QA12, QA09, Q7 e Q2 refeitos na cabeça; limites corrigidos (DOC-RF39-01); linha B-95 final. | `@po` |
 
 ## QA Results
 
@@ -375,3 +378,44 @@ Detector implementado (pilha por recuo; item fecha só recuo maior que a coluna 
 Nada disso existe nos workflows de hoje e tudo fica fora da letra dos ACs. Proposta: **B-95 revisada** no gate (`closure_proposals.b_95`), além da linha B-71 (`b_71_implementada`) e do fechamento para o gate da `REL-FIX-026` (`closure_rel_fix_026`).
 
 **Não executado:** CI do PR; comportamento do GitHub Actions; suíte inteira para cada ataque e mutante (só o arquivo inteiro); P1 a P6, D5b e D7b do `@dev` com o mesmo texto; `check:predeploy`; CodeRabbit, que não existe neste ambiente.
+
+## Decisão do `@po` sobre o gate (iteração 1)
+
+**Data:** 2026-12-08 · **Gate lido:** `docs/qa/gates/REL-FIX-039-guardrail-chave-repetida-no-mesmo-mapa-e-fonte-com-alias-na-coluna-0.yml` (CONCERNS, commit `8272c07`, cabeça revisada `db78f72`). Evidências próprias, fora da árvore: `/tmp/claude-0/s/933048846366/scratchpad/po2-b71/` (`bin/atk.py`, `atk.txt`, `atk2.txt`, `b95-final.txt`), cópia `git archive HEAD` de `8272c07`, `web/node_modules` por link, worktree sem mutação.
+
+**Decisão: adiamento, sem iteração 2.** TEST-RF39-01, TEST-RF39-02 e TEST-RF39-03 vão para a B-95 (texto final abaixo); DOC-RF39-01 é corrigido nesta story (limites declarados em "Proposta de desenho") e o item (x) do arquivo de teste vai na B-95. O merge segue agora, com a `COND-RF39-01` do gate.
+
+### Conferência (refeita pelo `@po` na cabeça, um ataque por vez, `ci-workflows.test.ts` inteiro)
+
+| Id | Forma (checkout ou setup-node do job `quality` do `ci.yml`) | Arquivo | PyYAML 6.0.3 |
+|---|---|---|---|
+| QA01 | `?` sozinho / `persist-credentials` na linha de baixo / `: true`, depois do `false` | 400/400 passa | `persist-credentials: true` |
+| QA28 | `?` sozinho na coluna 8 / `with` / `:` / `ref: main` | 400/400 passa | `with: {ref: main}`, sem `persist-credentials` |
+| QA12 | `sparse-checkout: 'web` / `x: y'` na coluna 8 / `persist-credentials: true` | 400/400 passa | `persist-credentials: true` |
+| QA09 | U+FEFF no início do arquivo e `name: outro nome` no fim | 400/400 passa | `name: outro nome` |
+| Q7 (B-95, item (1)) | `sparse-checkout: 'web` / `persist-credentials: false` / `'` | 400/400 passa | sem `persist-credentials` no `with` |
+| Q2 (B-95, item (2)) | `x: {` / `persist-credentials: false` / `}`, e o mesmo com `node-version` | 400/400 passa (as duas) | `x: {persist-credentials: false}` e `x: {node-version: '22.18.0'}` |
+| controle | DUP (`persist-credentials: true` abaixo do `false`) | 358/400, 42 falhas | `true` |
+
+Os achados do `@qa` conferem. Nos cinco workflows de hoje: 0 linha de chave explícita (`?`), 0 U+FEFF, e a linha 1 de todos é `name:`. As formas da B-95 do `@po` (Q2 e Q7) seguem passando na cabeça (400/400), o que atualiza a medição de `54158ba`.
+
+### Motivo
+
+1. **Nenhuma forma existe hoje** (conferido acima) e o `yaml` 2.9.0 recusa todas; o risco é uma edição futura estranha passar com o CI verde, o mesmo nível low das formas que já estão na B-95.
+2. **Fora da letra dos ACs.** AC1 a AC12 estão atendidos com prova refeita pelo `@qa`; o AC3 pediu a chave explícita **de uma linha** (Q4), que reprova. Pôr as formas novas aqui mudaria o escopo da B-71 para "forma que o texto mostra de um jeito e o YAML lê de outro", o mesmo critério da D5 que criou a B-95.
+3. **Custo e falso positivo.** Fechar TEST-RF39-02 dentro do detector por recuo pediria modelar aspas simples e coleção em fluxo em várias linhas (um leitor parcial de YAML), com risco de falso positivo e de mutantes novos. A regra candidata da B-95 (reprovar a abertura sem fechamento na mesma linha) fecha QA12 e QA13 junto com Q2 e Q7, sem tocar no detector. As regras de TEST-RF39-01 (`?` sem a chave inteira na mesma linha) e TEST-RF39-03 (U+FEFF em qualquer lugar) são da mesma família, reprovar a forma, e ficam baratas no mesmo ciclo; separadas, repetiriam um ciclo SDC inteiro no mesmo arquivo.
+4. **A B-71 entrega valor agora.** DUP, MS1, W3, W4, CR, U+0085, U+2028, U+2029, aspas, explícita de uma linha, tag e SEQ reprovam; N04 morre. Segurar o merge por formas que não existem e que já têm linha não reduz risco hoje.
+
+- [AUTO-DECISION] Iteração 2 ou adiamento? → adiamento para a B-95 (reason: itens 1 a 4 acima; todos low, não bloqueantes, fora dos ACs, nenhum presente hoje).
+- [AUTO-DECISION] DOC-RF39-01 corrigido onde? → nos limites desta story (só texto do `@po`); o item (x) do comentário em `ci-workflows.test.ts` é arquivo de teste e fica na B-95, que passa a citá-lo no conserto e no critério (reason: o `@po` não edita teste; o gate já pôs o dono "`@dev` (na B-95)").
+- [AUTO-DECISION] QM4 vivo? → vai junto na B-95 (fonte `? k # comentário`), como o gate propôs (reason: a cabeça já acusa a forma, QA04; falta só a fonte que mata o mutante).
+
+### Linha B-71
+
+`closure_proposals.b_71_implementada` do gate aceito como está (6 colunas, 7 barras, conferido por script); "propostos para a B-95" fica certo com esta decisão.
+
+### Linha B-95 final (prevalece sobre "Texto proposto para o plano" e sobre `closure_proposals.b_95` do gate)
+
+Parte do texto do `@qa` (`closure_proposals.b_95`), com três correções do `@po`: (a) a medição de (1) e (2) também em `db78f72` (refeita acima); (b) os ids TEST-RF39-01 a 03 ao lado dos ataques; (c) DOC-RF39-01 no conserto e no critério (o item (x) de `ci-workflows.test.ts`). Estimativa 0,15 d mantida. Conferida por script: 6 colunas, 7 barras, nenhuma barra dentro de célula, nenhum caractere invisível. O id B-95 segue livre no plano desta árvore e no `origin/main` (`417ed2b`).
+
+| B-95 | Guardrails de texto dos workflows (G2 e G3 da `REL-FIX-004` e o detector de chave repetida da `REL-FIX-039`) enganados por formas que o texto mostra de um jeito e o YAML lê de outro (achado do `@po` na validação da `REL-FIX-039`, B-71, e do `@qa` no gate dela, `docs/qa/gates/REL-FIX-039-guardrail-chave-repetida-no-mesmo-mapa-e-fonte-com-alias-na-coluna-0.yml`; não é chave repetida escrita em linhas de chave, fica fora da B-71). Medido em cópia (`@po` em `54158ba`, e (1) e (2) de novo em `db78f72`; `@qa` em `db78f72`), no primeiro checkout e no primeiro setup-node do `ci.yml`, com o arquivo `ci-workflows.test.ts` inteiro verde (354/354 e 400/400): (1) aspas simples abertas numa linha e fechadas mais abaixo (`sparse-checkout: 'web` / `persist-credentials: false` / `'`): o PyYAML 6.0.3 lê `sparse-checkout` com o texto `web persist-credentials: false`, sem `persist-credentials` no `with` (o padrão do `actions/checkout` grava o token); a mesma forma com aspas duplas já reprova no AC22 da `REL-FIX-030`; (2) coleção em fluxo aberta no fim da linha (`x: {` / `persist-credentials: false` / `}`, e o mesmo com `node-version`): o PyYAML lê `x: {persist-credentials: false}`, sem a chave no `with`; (3) as mesmas duas formas, com a linha de dentro escrita num recuo menor que o do `with` (`sparse-checkout: 'web` / `x: y'` na coluna 8, ou `x: [` / `y: 1 ]`), fazem o detector da `REL-FIX-039` fechar o mapa e não ver um `persist-credentials: true` escrito depois do `false` (QA12, QA13 do gate da `REL-FIX-039`, TEST-RF39-02; o PyYAML lê `true`); (4) chave explícita em várias linhas, com a chave na linha de baixo do `?` (`?` sozinho, `?` com escalar em bloco, `?` só com tag): `persist-credentials: true` assim escrita depois do `false` passa e o PyYAML lê `true`; um segundo `with` assim escrito (com `ref: main` no valor) apaga o `persist-credentials` (QA01, QA02, QA28 a QA30, TEST-RF39-01); o autoteste também não tem fonte de `? k` com comentário no fim (mutante QM4 vivo); (5) U+FEFF no início do arquivo esconde do detector a chave da linha 1, e a mesma chave repetida no fim passa (QA09, TEST-RF39-03; hoje a linha 1 de todo workflow é `name:`). O `yaml` 2.9.0 recusa todas as formas (erro de recuo, de chave em várias linhas ou `DUPLICATE_KEY`). Hoje, fora de corpo de escalar em bloco e de comentário, nenhum workflow tem linha com número ímpar de aspas simples, `{` ou `[` aberto no fim da linha, chave explícita nem U+FEFF. Como o GitHub Actions lê essas formas não foi conferido. Conserto candidato: reprovar, em toda linha de workflow fora de corpo de escalar em bloco, aspa simples aberta sem fechamento na mesma linha, `{` ou `[` sem fechamento na mesma linha, `?` cuja chave não esteja inteira na mesma linha, e U+FEFF em qualquer lugar do arquivo; fonte de `? k # comentário` no autoteste da `REL-FIX-039`; o item (x) dos limites de `ci-workflows.test.ts` acertado por acréscimo: declara (3) a (5) e corrige a frase de que a linha de dentro de aspas simples ou de coleção em fluxo "não é lida" (DOC-RF39-01). Só o arquivo de teste muda. Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-71 | 0,15 d | as formas (1) a (5), com `persist-credentials` e, onde couber, com `node-version`, reprovam com mensagem que diz o arquivo, a linha e o conserto; QM4 morre; o item (x) dos limites diz o que a regra nova cobre (DOC-RF39-01); nenhum falso positivo nos workflows de hoje; os testes da `REL-FIX-004`, da `REL-FIX-026`, da `REL-FIX-030` e da `REL-FIX-039` seguem sem afrouxar; lint, typecheck e test verdes |

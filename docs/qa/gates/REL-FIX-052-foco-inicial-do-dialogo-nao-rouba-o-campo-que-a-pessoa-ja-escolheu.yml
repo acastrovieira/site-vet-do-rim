@@ -1,0 +1,292 @@
+schema: 1
+storyId: REL-FIX-052
+story: 'REL-FIX-052'
+title: 'Planilha pública: o foco inicial do diálogo não pode roubar o campo que a pessoa já escolheu (item B-27)'
+verdict: PASS
+gate: PASS
+scope: technical
+iteration: 1
+status_reason: >-
+  PASS. AC1 a AC12 cumpridos (AC9 com a parte do CI em COND-RF52-01), com prova refeita pelo @qa em cópias git
+  archive fora da árvore. Escopo: git diff 5d80f2c..HEAD só com os quatro arquivos da File List real; em web/src só
+  useAccessibleDialog.ts, 3 linhas + (a condição de 2 linhas e 1 comentário) e nenhuma -; .github, supabase e
+  coverage-floor.json sem diff; nos testes nenhuma linha removida; 0 caractere invisível nas 433 linhas acrescentadas.
+  Resolução do conflito do rebase em tools-functional.spec.ts conferida: a cabeça é o arquivo de adfaf79 sem nenhuma
+  linha removida mais exatamente as 86 linhas que fec012a acrescentava (bloco da B-50 e bloco da B-27 inteiros, cada
+  um no seu describe). Vermelho refeito (hook de 5d80f2c com os testes novos): unidade 7/9, só (b) e (b2) falham;
+  E2E AC8 (1), (2) e (3) falham 5 de 5, "sem toque" e "raiz" passam 5 de 5. Verde: unidade 9/9; E2E da story 25/25
+  e 50/50 (--repeat-each=10). M1 a M13 da story refeitos: 13 mortos. 18 mutantes próprios: 17 mortos e 1 vivo (Q15,
+  atraso do timer de 0 para 300 ms) com npm test 2178/2178, lint e typecheck verdes (TEST-RF52-01, low; o código
+  entregue mantém 0 ms e nenhum AC fixa o atraso). Regressão: tools-functional.spec.ts inteiro 53/53,
+  accessibility-keyboard 9/9, planilha-pdf-download 1/1, accessibility-axe 62/62, smoke das duas abas 9/9
+  (chromium-tablet-smoke, --repeat-each=3), tudo com --retries=0. Gate local: lint 0, typecheck 0, npm test
+  2178/2178 (base 2169 + 9), cobertura igual à base, "Piso de cobertura: OK.", check:migrations PASS. Muda um
+  comportamento invisível de foco; a conferência do dono em navegador fica pendente (lista abaixo).
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-08T12:13:00Z'
+base: 5d80f2c
+head: c92f7d2
+branch: 'local/b27 (worktree wt-b27, rebaseada pelo orquestrador sobre o main adfaf79; sem push, sem PR)'
+commits_reviewed: >-
+  fef5904 (vermelho: unidade (a) a (h) e (b2), E2E do AC8, "sem toque" e "raiz"), 2b9949b (a condição no corpo do
+  timer), 84429d7 (contains no document falso, para M11 cair pelo comportamento) e c92f7d2 (story: tarefas, File
+  List, Dev Agent Record, Change Log, Status Ready for Review). 5d80f2c é a validação do @po (GO 9/10), lida como
+  régua: ACs, Decisões do @po (D1 a D6) e a tabela de mutantes M1 a M13. Antes do rebase os mesmos commits eram
+  fec012a, 1c77b32, f28badf e db1db69: as linhas +/- de cada par são idênticas (conferido por diff).
+story_status_transition: >-
+  Ready for Review. O @qa não marca Done: fica para depois do merge, com COND-RF52-01 cumprida.
+
+environment:
+  node: 'v22.23.5'
+  navegador: >-
+    Chromium 1243 do Playwright (/opt/pw-browsers/chromium-1243/chrome-linux64/chrome), passado por variável de
+    ambiente (QA_CHROME) a um launchOptions.executablePath acrescentado só no playwright.config.ts da cópia; nada
+    commitado. next dev em 127.0.0.1:3527 (porta conferida livre antes), servidor iniciado em sessão própria e
+    encerrado pelo próprio grupo de processos ao fim de cada rodada; nenhum servidor do @qa ficou rodando.
+  copias: >-
+    git archive HEAD em qa-b27/head (web/node_modules copiado; mutantes, vermelho e E2E) e em qa-b27/surv
+    (web/node_modules por link; suíte inteira do sobrevivente e contagem da base). Cada mutante sozinho, gerado da
+    correção por troca de trecho único (contagem 1 conferida); ao fim de cada rodada o hook da cópia voltou à correção
+    e foi conferido com cmp contra o worktree. O worktree não recebeu nenhuma mutação.
+  incidente: >-
+    Durante a primeira rodada de mutantes o disco da máquina compartilhada encheu por alguns minutos (ENOSPC no
+    servidor de desenvolvimento). Só o E2E do Q01 foi afetado (a página não carregou: 15 falhas em openFreeLab, não no
+    foco). Por segurança, o Q01 e todos os mutantes cujo E2E passou inteiro (M9, M10, Q04, Q06, Q08, Q12, Q14 a Q17)
+    foram refeitos com servidor novo e cache .next limpo por mutante: mesmos resultados, servidor sem erro. As
+    suítes de regressão rodaram depois, também com servidor novo.
+  evidencias: >-
+    Rascunho da sessão qa-b27/ (não versionado): gate-lint.log, gate-typecheck.log, gate-test.log,
+    gate-migrations.log, base-npm-test.log, mut/resumo.txt e mut/resumo2.txt (unit-*.log, e2e-*.log, e2e2-*.log),
+    e2e-tools-functional.log, e2e-existentes.log, e2e-smoke.log, e2e-rf52-10x.log, surv-Q15-lint.log,
+    surv-Q15-tc.log, surv-Q15-test.log, linha-b27.txt; scripts mutants.py, run-mut.sh, run-e2e-fresh.sh,
+    run-suites.sh e scripts/linha.py (escritos pelo @qa; os scripts do @sm, do @po e do @dev não foram usados como
+    evidência).
+
+diff_scope:
+  arquivos: >-
+    git diff 5d80f2c..HEAD --name-only: a story, web/src/hooks/useAccessibleDialog.ts,
+    web/tests/e2e/tools-functional.spec.ts e web/tests/unit/use-accessible-dialog-foco-inicial.test.ts (novo). É a
+    File List real do @dev. docs/plano-conclusao-2026-12.md sem diff (fica com o orquestrador).
+  intocados: 'git diff 5d80f2c..HEAD -- .github supabase web/tests/coverage-floor.json .aiox-core: vazio.'
+  src: >-
+    git diff --numstat 5d80f2c..HEAD -- web/src: 3 + e 0 -, só no hook: comentário, const active =
+    document.activeElement e if (active && active !== dialogRef.current && dialogRef.current?.contains(active)) return,
+    no início do corpo do timer. Escape, Tab preso, closeDisabled, overflow do body, restauração do foco, limpeza do
+    timer e a lista de dependências sem diff. Nenhum formulário, rota, texto ou CSS (AC10).
+  conflito_do_rebase: >-
+    tools-functional.spec.ts: git diff adfaf79 HEAD tem 0 linhas removidas, e as linhas acrescentadas são idênticas,
+    na mesma ordem, às de git diff fec012a^ fec012a (86 linhas; 0 removidas também no original). Testes no arquivo:
+    adfaf79 29, cabeça 34 (+5). Na execução, os 15 testes do bloco REL-FIX-047 (B-50) e os 5 do bloco REL-FIX-052
+    passaram juntos no arquivo inteiro (53/53). Nada perdido de nenhum dos lados.
+  testes: >-
+    Nenhuma linha removida em web/tests; nenhum only, skip, fixme, timeout, retries nem console. novo; a espera do
+    foco inicial da B-22/B-32 (a11y-scenarios.ts, cross-browser-smoke.spec.ts:75-76) sem diff. Contagem 2169 ->
+    2178 (+9: (a) a (h) e (b2)).
+  invisiveis: 'Script Python (categorias Cc, Cf, Zs diferente de espaço, Zl, Zp) nas 433 linhas acrescentadas: 0.'
+  pii: 'Dados sintéticos: "Tutor Teste", "Ureia", "1503", nomes de elementos falsos. Nenhum dado real.'
+
+red_green:
+  vermelho_unidade: 'Hook de 5d80f2c com o teste novo: 7/9; falham só (b) e (b2) (o foco vai para alvoInicial), como o AC7 prevê; (c) passa hoje.'
+  vermelho_e2e: >-
+    Hook de 5d80f2c, os 5 testes do bloco REL-FIX-052 com --repeat-each=5 --retries=0: AC8 (1), (2) e (3) falham 5 de
+    5; AC3 "sem toque" e AC4 "raiz" passam 5 de 5 (15 falhas, 10 passes).
+  verde: >-
+    Cabeça: unidade 9/9; bloco REL-FIX-052 25/25 (--repeat-each=5) e 50/50 (--repeat-each=10), --retries=0.
+
+mutations:
+  metodo: >-
+    mutants.py gera cada mutante a partir da correção; run-mut.sh roda a unidade (9 casos) e o bloco REL-FIX-052 do
+    E2E (5 testes, --repeat-each=3, --retries=0). O mutante que passa nos dois roda a suíte inteira (npm test) com
+    lint e typecheck. Ao lado do resultado, se a unidade caiu por comportamento ou por erro do dublê (TypeError ou
+    ReferenceError).
+  da_story:
+    - 'M1 (sem a condição, = hook de hoje): morto. Unidade (b), (b2); E2E AC8 (1), (2), (3).'
+    - 'M2 (condição invertida): morto. Unidade 8/9 (todos menos (e)); E2E 5 de 5 testes.'
+    - 'M3 (activeElement lido na montagem): morto. Unidade (b), (h); E2E AC8 (1), (2), (3).'
+    - 'M4 (active !== document.body): morto. Unidade (a), (c), (d), (h); E2E sem toque, raiz, AC8 (2), (3).'
+    - 'M5 (raiz conta como dentro): morto. Unidade (c); E2E raiz.'
+    - 'M6 (só compara com initialFocusRef): morto. Unidade (b), (b2); E2E AC8 (1), (2), (3).'
+    - 'M7 (qualquer HTMLElement focado pula): morto. Unidade (a), (c), (d), (f), (h); E2E sem toque, raiz, AC8 (2), (3).'
+    - 'M8 (decide na montagem e não agenda o timer): morto. Unidade (b), (h); E2E AC8 (1), (2), (3).'
+    - 'M9 (sem o fallback querySelector): morto só pela unidade (d); E2E 15/15 (os dois formulários têm initialFocusRef).'
+    - 'M10 (não limpa o timer no desmonte): morto só pela unidade (e); E2E 15/15.'
+    - 'M11 (document.contains): morto. Unidade (a), (d), (f), (h), sem TypeError (o contains do document falso de 84429d7 funciona); E2E sem toque, AC8 (2), (3).'
+    - 'M12 (foco síncrono, sem timer): morto. Unidade (a), (b), (e), (h); E2E raiz. Igual ao registro do @dev ((e) a mais que a tabela do @po).'
+    - 'M13 (return no timer, foco inicial nunca acontece): morto. Unidade (a), (c), (d), (f), (g), (h); E2E sem toque, raiz, AC8 (2), (3).'
+  proprios:
+    - 'Q01 (activeElement lido no agendamento, scheduledActive ?? document.activeElement no disparo): morto. Unidade (b), (h); E2E AC8 (1), (2), (3) (refeito com servidor novo; ver environment.incidente).'
+    - 'Q02 (raiz conta: exclui só o body, active !== document.body && contains): morto. Unidade (c); E2E raiz.'
+    - 'Q03 (document.body.contains no lugar do diálogo): morto. Unidade (a), (d), (f), (h); E2E sem toque, AC8 (2), (3).'
+    - 'Q04 (timer removido, queueMicrotask no lugar): morto pela unidade (7/9; (a) por timersPendentes 0, pelo comportamento; os outros também por ReferenceError do microtask depois do fim do caso); E2E 15/15.'
+    - 'Q05 (foco nunca inicial se houver qualquer activeElement): morto. Unidade (a), (c), (d), (f), (h); E2E sem toque, raiz, AC8 (2), (3).'
+    - 'Q06 (requestAnimationFrame no lugar do timer, cancelAnimationFrame na limpeza): morto pela unidade 9/9, só por TypeError (o window falso não tem requestAnimationFrame); E2E 15/15. Troca de técnica, fora de escopo pela story; o teste a impede, ainda que pelo dublê.'
+    - 'Q07 (só a raiz bloqueia, active === dialogRef.current): morto. Unidade (b), (b2), (c); E2E raiz, AC8 (1), (2), (3).'
+    - 'Q08 (diálogo aninhado: qualquer [role=dialog] via closest conta como dentro): morto pela unidade (b), (b2), porque o elemento falso não tem closest e a condição nunca pula; E2E 15/15 (só um diálogo aberto por vez). INFO-RF52-01.'
+    - 'Q09 (pula só se o foco já está no alvo inicial): morto. Unidade (b), (b2); E2E AC8 (1), (2), (3).'
+    - 'Q10 (pula se o foco mudou desde a montagem, active !== previouslyFocused): morto. Unidade (b2), (c), (f), (h); E2E raiz.'
+    - 'Q11 (só filho direto, parentElement === raiz): morto. Unidade (b), (b2); E2E AC8 (1), (2), (3) (os campos reais não são filhos diretos).'
+    - 'Q12 (pula se qualquer input da página estiver focado, sem contains): morto pela unidade (b), (b2) (o dublê não tem HTMLInputElement e a condição nunca pula); E2E 15/15. INFO-RF52-01.'
+    - 'Q13 (pula se tagName !== BODY): morto. Unidade (a), (c), (d), (f), (h); E2E sem toque, raiz, AC8 (2), (3).'
+    - 'Q14 (body focado também bloqueia o foco inicial): morto só pela unidade (f); E2E 15/15.'
+    - 'Q15 (atraso do timer de 0 para 300 ms): VIVO. Unidade 9/9 (o setTimeout falso ignora o atraso), E2E 15/15 e 15/15 com servidor novo, npm test 2178/2178 com "Piso de cobertura: OK.", lint 0 e typecheck 0. TEST-RF52-01.'
+    - 'Q16 (move o foco inicial e devolve ao campo da pessoa): morto pela unidade (b), (b2) (focos = [alvoInicial, segundo]); E2E 15/15 (o vaivém é invisível ao valor digitado).'
+    - 'Q17 (activeElement nulo bloqueia o foco inicial): morto só pela unidade (g); E2E 15/15.'
+    - 'Q18 (tira o foco do campo com blur no lugar de deixá-lo): morto só pelo E2E AC8 (1), (2), (3); unidade 9/9 (o elemento falso não tem blur; a chamada opcional vira nada).'
+  leitura: >-
+    13/13 da story e 17/18 próprios mortos. A unidade e o E2E se completam: M9, M10, Q04, Q06, Q08, Q12, Q14, Q16 e
+    Q17 só a unidade pega; Q18 só o E2E pega. Q06, Q08 e Q12 caem na unidade porque o dublê não tem a API usada
+    (requestAnimationFrame, closest, HTMLInputElement), não por uma asserção sobre ela (INFO-RF52-01).
+
+burlas:
+  - id: Q15
+    o_que: "window.setTimeout(() => { ... }, 300) no lugar de 0 no hook, com a condição da correção intacta."
+    resultado: >-
+      Unidade 9/9, bloco REL-FIX-052 15/15 (duas rodadas), npm test 2178/2178, "Piso de cobertura: OK.", lint 0,
+      typecheck 0. Os E2E esperam o foco inicial com toBeFocused (até 10 s) e letInitialFocusTimerRun só espera dois
+      quadros e um setTimeout(0), então um foco inicial 300 ms mais tarde passa em tudo. Nenhum AC fixa o atraso e a
+      story põe "reduzir o atraso do timer" fora de escopo; o código entregue mantém 0 ms (leitura do diff). Suíte
+      E2E inteira não rodada com o Q15 (só o bloco da story). TEST-RF52-01.
+
+gates_run_by_qa:
+  lint: 'npm run lint na raiz do worktree: saída 0, 0 problemas.'
+  typecheck: 'npm run typecheck: saída 0.'
+  test: >-
+    npm test: 126 arquivos, 2178/2178, 0 skipped, 0 todo, saída 0, "Piso de cobertura: OK.". src/lib/** 91/97, 94,99 /
+    94,39 / 94,98 (piso 93/92/92); src/app/api/** 21/21, 93,95 / 91,94 / 95,12 (piso 91/84/94). Base (cópia com o
+    hook de 5d80f2c e sem o teste novo): 2169/2169, mesmas porcentagens (o hook não está nos escopos medidos).
+  check_migrations: 'npm run check:migrations: "Migration integrity PASS: 45 active file(s)", saída 0.'
+  e2e: >-
+    Cópia com a correção, servidor novo, --retries=0, Chromium 1243: tools-functional.spec.ts inteiro 53/53 (inclui os
+    15 da REL-FIX-047 e os 5 da REL-FIX-052); accessibility-keyboard 9/9, planilha-pdf-download 1/1,
+    accessibility-axe 62/62; cross-browser-smoke.spec.ts no chromium-tablet-smoke com --repeat-each=3 9/9 (inclui
+    "free lab prevents silent loss when two tabs save the same revision" 3/3, com a espera da B-22/B-32 intacta);
+    bloco REL-FIX-052 50/50 (--repeat-each=10).
+
+outros_usos_do_hook: >-
+  FreePatientList e FreeEvolutionTable (exclusão na planilha) e os formulários rodam nos E2E acima sem regressão.
+  TutorPetActions (/lab: óbito e inativação, foco inicial no Cancelar) não tem E2E no grupo public (exige login e
+  banco); fica coberto pela unidade do hook real, que é o mesmo código sem nada próprio de foco nesses diálogos (D6).
+  grep: nenhum autoFocus em web/src (Risco 1 da story continua sem caso hoje).
+
+ac_trace:
+  AC1: 'PASS. Seção "Reprodução por execução" presente com contagens, modos, limites e veredito. A sonda manual do @sm não foi refeita (o AC diz "pode"); o mesmo mecanismo está nos E2E do AC8, refeitos vermelho e verde.'
+  AC2: 'PASS. Foco num descendente no disparo: nenhum .focus() (unidade (b), (b2)); no navegador o texto fica no campo (AC8). M1, M6, Q07, Q09, Q11, Q16, Q18 mortos.'
+  AC3: 'PASS. Abridor, body ou nada focado: foco no initialFocusRef ou no primeiro focável (unidade (a), (d), (f), (g); E2E "sem toque"). M4, M7, M9, M11, M13, Q03, Q05, Q13, Q14, Q17 mortos.'
+  AC4: 'PASS. Raiz focada: o foco inicial ainda acontece (unidade (c), E2E "raiz"). M5, Q02, Q07, Q10 mortos.'
+  AC5: 'PASS. Decisão no disparo: (b) move o foco depois da montagem e (h) o tira antes do disparo. M3, M8, Q01 mortos.'
+  AC6: 'PASS. Diff do hook só no corpo do timer; desmonte antes do disparo cancela o timer e só a restauração ao abridor acontece (unidade (e)); Escape, Tab, closeDisabled e overflow sem diff e exercidos por accessibility-keyboard e tools-functional. M10, M12, Q04 mortos.'
+  AC7: 'PASS. Nove casos (a) a (h) e (b2), hook real, harness sem DOM, sem dependência nova, dados sintéticos; (b) com foco movido entre montagem e disparo; (a) afirma nenhum .focus() antes do disparo; contra o hook de hoje só (b) e (b2) falham (refeito).'
+  AC8: 'PASS. Três testes (paciente, exame com letras, exame com dígitos e data intacta) falham 5 de 5 no hook de hoje e passam 25/25 e 50/50 com a correção, mais "sem toque" e "raiz".'
+  AC9: 'PASS local (9/9 com --repeat-each=3, espera toBeFocused da B-22/B-32 sem diff). A parte "no CI" depende do PR: COND-RF52-01.'
+  AC10: 'PASS. Só o hook, o teste novo, tools-functional.spec.ts e a story.'
+  AC11: 'PASS. lint, typecheck e test verdes (2169 + 9 = 2178); check:migrations PASS e sem diff em supabase.'
+  AC12: 'PASS. Sem only, skip, fixme, timeout, retries ou console. novos; 0 caractere invisível; sem PII.'
+
+seven_checks:
+  '1_requisitos': 'PASS. AC1 a AC12 rastreados; D1 (contains com exclusão da raiz, no disparo), D2 (raiz não conta), D3 (unidade principal, E2E secundário, casos a mais), D4 (tools-functional.spec.ts, grupo public), D5 (corrigir) e D6 (/lab sem E2E próprio) seguidas.'
+  '2_padroes_de_codigo': 'PASS. Duas linhas e um comentário no lugar certo; sem dependência nova; E2E com auxiliares locais documentados e sem espera fixa.'
+  '3_testes': 'PASS com ressalva low. Vermelho pelo motivo certo, 13/13 da story e 17/18 próprios mortos; Q15 (atraso do timer) vivo (TEST-RF52-01).'
+  '4_seguranca': 'PASS. Só foco no cliente; nada de rota, banco, service role, CRON_SECRET, tenancy, log ou PII.'
+  '5_desempenho': 'PASS. Uma leitura de activeElement e um contains por abertura de diálogo.'
+  '6_documentacao': 'PASS com ressalva low. File List e Dev Agent Record conferem com a execução, mas citam os hashes de antes do rebase (fec012a, 1c77b32, f28badf) e a base 0e81668 (DOC-RF52-01).'
+  '7_regressao': 'PASS. Nenhum teste existente editado; tools-functional inteiro, accessibility-keyboard, planilha-pdf-download, accessibility-axe e smoke verdes; npm test igual à base + 9.'
+
+conferencia_no_navegador: >-
+  Pendente, do dono (nada de texto ou visual muda). Na planilha pública, em computador e no celular: (1) abrir "Novo
+  Paciente" e "Adicionar Exame" sem tocar em nada e ver o cursor no primeiro campo (Nome do Pet; Data do Exame); (2)
+  abrir "Novo Paciente", tocar logo em "Nome do Tutor" e digitar o nome inteiro: fica no tutor, com o pet vazio; (3)
+  em "Adicionar Exame", tocar logo no valor de um parâmetro e digitar números: a data do exame não muda; (4) Escape
+  fecha e devolve o cursor ao botão de origem. Opcional: ditado por voz ou gerenciador de senhas; em /lab, abrir o
+  diálogo de óbito, tocar logo no campo de motivo e digitar com espaço: o diálogo não fecha. O @qa não abriu
+  navegador fora do Playwright.
+
+issues:
+  - id: TEST-RF52-01
+    severity: low
+    category: tests
+    owner: '@dev'
+    blocking: false
+    status: open
+    description: >-
+      O atraso do timer do foco inicial não é fixado por teste: com 300 ms no lugar de 0 (Q15) a unidade (o
+      setTimeout falso ignora o segundo argumento), os 5 E2E da story (toBeFocused espera até 10 s;
+      letInitialFocusTimerRun só espera dois quadros e um setTimeout(0)), npm test 2178/2178, lint e typecheck passam.
+      Sem caminho no código entregue (0 ms, leitura do diff) e nenhum AC fixa o atraso.
+    recommendation: >-
+      Na próxima story que tocar useAccessibleDialog.ts ou o teste, o setTimeout falso guardar o atraso e o caso (a)
+      afirmar 0. Sem linha nova no plano (B-111 não usada): dano nulo no código entregue.
+  - id: DOC-RF52-01
+    severity: low
+    category: docs
+    owner: 'orquestrador'
+    blocking: false
+    status: open
+    description: >-
+      O Dev Agent Record e o Change Log 0.3 citam os commits fec012a, 1c77b32 e f28badf e a base main 0e81668; depois
+      do rebase do orquestrador, os mesmos commits são fef5904, 2b9949b e 84429d7 sobre adfaf79 (conteúdo idêntico,
+      conferido). As contagens do @dev (2150 testes, tools-functional 38/38) são da base antiga; na cabeça rebaseada
+      são 2178 e 53/53.
+    recommendation: 'No pós-merge, registrar os hashes finais (como nos gates anteriores); o @qa não edita o Dev Agent Record.'
+  - id: INFO-RF52-01
+    severity: info
+    category: tests
+    owner: '@qa'
+    blocking: false
+    status: closed
+    description: >-
+      Q06 (requestAnimationFrame), Q08 (closest de qualquer diálogo) e Q12 (instanceof HTMLInputElement sem contains)
+      morrem na unidade porque o dublê não tem essas APIs, e passam nos 5 E2E. Q08 só difere da correção com dois
+      diálogos abertos ao mesmo tempo, o que a aplicação não faz hoje; Q12 deixaria um campo fora do diálogo barrar o
+      foco inicial e um botão dentro dele ser tirado do foco, e cai porque (b) exige que um elemento genérico dentro
+      do diálogo não seja movido. Registrado para não ser reinvestigado; sem ação.
+  - id: INFO-RF52-02
+    severity: info
+    category: process
+    owner: '@qa'
+    blocking: false
+    status: closed
+    description: >-
+      Disco cheio por alguns minutos na máquina compartilhada durante a primeira rodada de mutantes (ENOSPC no next
+      dev da cópia). Só o E2E do Q01 foi afetado; Q01 e os mutantes de E2E todo verde foram refeitos com servidor novo,
+      com os mesmos resultados. Nenhum efeito no worktree.
+
+conditions:
+  - id: COND-RF52-01
+    status: pending
+    owner: '@devops'
+    description: >-
+      CI do PR verde na cabeça mesclada: todos os jobs success (ou skipped previsto), sem repetição de teste; "Quality
+      Gates" com "Piso de cobertura: OK." e os 9 testes de use-accessible-dialog-foco-inicial ok; "E2E Public" com os 5
+      testes REL-FIX-052 e os 15 REL-FIX-047 passando na primeira tentativa; os três "E2E Smoke" verdes (AC9 no CI).
+
+not_executed:
+  - 'CI do PR: sem push nem PR (COND-RF52-01).'
+  - 'Firefox e WebKit (não há local); smoke só no chromium-tablet-smoke.'
+  - 'Build de produção (npm run build, check:predeploy): não refeitos; E2E só contra next dev.'
+  - 'Toque humano real, aparelho lento, ditado por voz, leitor de tela e extensão reais: não executados; o mecanismo é provado pela sonda sintética dos E2E.'
+  - 'Diálogos de óbito e inativação em /lab no navegador: exigem login e banco; cobertos só pela unidade do hook.'
+  - 'Sonda manual obs e desaceleração de CPU do @sm: não refeitas (AC1 "pode"; os E2E do AC8 usam o mesmo mecanismo).'
+  - 'Suíte E2E além de tools-functional, accessibility-keyboard, planilha-pdf-download, accessibility-axe e o smoke: não rodada (o resto do grupo public não usa o hook).'
+  - 'E2E inteiro (fora do bloco da story) com o sobrevivente Q15: não rodado.'
+  - 'Conferência do dono em navegador: pendente (conferencia_no_navegador).'
+  - 'CodeRabbit (CLI só no WSL do dono), diagnóstico SYNAPSE e checklist-runner anexados ao pedido: fora da missão de gate, não executados.'
+
+producao:
+  visivel_ao_usuario: >-
+    Sim, só no comportamento do foco: quem já pôs o cursor num campo do diálogo antes do foco inicial continua nele.
+    Sem texto, visual, rota, banco ou migration novos.
+  conferencia: 'Gate normal depois do merge (CI do PR e do main, Vercel "Deployment has completed") e a conferência do dono acima. Sem runbook novo, sem passo manual.'
+
+next_steps:
+  - '@devops: push, PR e CI (COND-RF52-01).'
+  - 'Depois do merge: orquestrador muda o Status da story, troca a linha B-27 do plano por closure_proposals.b_27_implementada (ajustando o estado), registra os hashes finais (DOC-RF52-01) e atualiza o STATUS.md.'
+
+closure_proposals:
+  nota: >-
+    Texto para o orquestrador. O @qa NÃO editou o plano. A linha tem 6 colunas (id, descrição, responsáveis,
+    dependência, estimativa, critério) e 7 barras, sem barra dentro de célula (conferido por script). Parte do "Texto
+    proposto para o plano" da story (versão do @po), com o começo trocado pelo estado e pelo gate e sem o trecho
+    "story REL-FIX-052, Ready, GO 9/10;" dentro da reprodução (já dito no começo). Sem linha nova (B-111 não usada:
+    TEST-RF52-01 é low, sem dano no código entregue).
+  b_27_implementada: |-
+    | B-27 | **Implementada em 2026-12-08, aguardando CI do PR e merge** (story `REL-FIX-052`, GO 9/10 do `@po`; gate do `@qa` PASS: AC1 a AC12 cumpridos; vermelho refeito (hook da base `5d80f2c` com os testes novos: unidade 7 de 9, só (b) e (b2) falham; E2E do AC8 (1), (2) e (3) falham 5 de 5, "sem toque" e "raiz" passam); verde: unidade 9 de 9, os 5 E2E da story 25 de 25 e depois 50 de 50; mutantes M1 a M13 da story mortos e 18 próprios do `@qa` refeitos (17 mortos; 1 vivo, atraso do timer de 0 para 300 ms com `npm test`, `lint` e `typecheck` verdes: TEST-RF52-01, low, sem linha nova; o código entregue mantém `setTimeout(..., 0)`); `tools-functional.spec.ts` inteiro 53 de 53 (blocos da B-50 e da B-27 juntos), `accessibility-keyboard`, `planilha-pdf-download` e `accessibility-axe` 72 de 72, smoke das duas abas 9 de 9 (Chromium local, `--retries=0`); `npm test` 2178 de 2178 (base 2169 + 9), `src/lib/**` 94,99 / 94,39 / 94,98 e `src/app/api/**` 93,95 / 91,94 / 95,12, iguais à base, "Piso de cobertura: OK."; `check:migrations` PASS; falta a conferência do dono em navegador). Planilha pública, foco inicial dos diálogos (`web/src/hooks/useAccessibleDialog.ts:49-53`; formulários `FreePatientForm.tsx` e `FreeExamForm.tsx`, mais quatro diálogos de confirmação que usam o mesmo hook, dois deles em `/lab`): o foco inicial vem num `setTimeout(0)` agendado na montagem e dispara **sem olhar onde o foco está**; se a pessoa (ou ditado, leitor de tela, extensão que preenche formulário) já focou outro campo, o foco volta ao primeiro campo e o resto do texto vai para o campo errado, sem aviso. **Reprodução em 2026-12-08** (Chromium 1243, `next dev`, `main` em `cea530f`, desaceleração de 4× e 6× pelo CDP, 40 ms por tecla): entrada pelo CDP **0 de 480** (`@sm`) e 0 de 30 (`@po`); entrada sintética (foco no campo no instante da inserção) **160 de 160** (`@sm`) e 20 de 20 (`@po`) com o texto no campo errado. No paciente o texto inteiro vai para o pet e a validação barra (nomes trocados não observados); no exame o primeiro campo é a data: letras somem e **dígitos mudam a data, e o exame é gravado com a data errada sem aviso** (`@po`, 3 de 3). Com a correção (não mover o foco quando ele já estiver num descendente do diálogo, lido no disparo; raiz focada não conta), tudo passa e o foco inicial sem toque continua no primeiro campo; `tools-functional`, `accessibility-keyboard` e `planilha-pdf-download` 43 de 43 e smoke das duas abas 9 de 9 (`@po`, cópia local). A espera do foco inicial nos testes (B-22 e B-32) **permanece**. Diálogos de `/lab` cobertos pela unidade do hook, sem E2E próprio (exige login). Limites: sem toque humano real, sem Firefox e WebKit, sem produção | `@sm` `@po` `@dev` `@qa` | — (independente; a B-22 continua válida) | 0,4 d | Teste de unidade do hook real que falha antes e passa depois (foco num descendente no disparo não é movido; fora, `body`, nada ou raiz → foco inicial; decisão no disparo, não na montagem; nenhum foco antes do disparo); três E2E (paciente, exame com letras, exame com dígitos e data intacta) que falham antes e passam depois; smoke das duas abas verde com a espera da B-22/B-32 mantida; mutantes M1 a M13 mortos; `lint`, `typecheck` e `test` verdes |

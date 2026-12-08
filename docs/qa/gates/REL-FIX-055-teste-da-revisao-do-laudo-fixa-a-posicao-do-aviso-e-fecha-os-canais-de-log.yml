@@ -308,3 +308,22 @@ closure_proposals:
           process.emitWarning, logger com destino próprio e processo filho. O comentário nomeia só parte deles
           (TEST-RF55-01, low, no gate da REL-FIX-055, sem linha nova). Fica com o dono: COND-RF49-02 (navegador) e A-09
           (storage real).
+
+post_merge:
+  data: '2026-12-08'
+  registrado_por: 'orquestrador (@devops), depois do merge'
+  pr: 118
+  merge: '1d95821'
+  ci_do_pr: >-
+    run `48052925046` (`pull_request`, cabeça `987cac3`, tentativa 1): 11 jobs success e 1 skipped; nenhuma repetição de teste; "Quality Gates" com 2171 testes, `src/lib/**` 94.99%, 94.39% e 94.98% contra o piso 93/92/92 e `src/app/api/**` 93.95%, 91.94% e 95.12% contra 91/84/94, "Piso de cobertura: OK."; "E2E Public" 208 passed e 4 skipped; "E2E Smoke" 3 passed nos três navegadores
+  ci_do_main: >-
+    CI do `main`, run `48054361388` (`push`, `1d95821`, tentativa 1): 11 jobs success e 1 skipped, sem repetição de teste, 2171 testes, "Piso de cobertura: OK."; Vercel no commit: *Deployment has completed* em Production (deployment `8377456084`, 2026-12-08 11:55 UTC) e em Preview.
+  COND-RF55-01: >-
+    Cumprida: CI do PR verde na cabeça mesclada (987cac3), sem repetição de teste; "Quality Gates" com 2171 testes (base 2169 + 2) e "Piso de cobertura: OK.", cobertura igual à base.
+  achados: >-
+    TEST-RF55-01 (low) sem linha nova, como decidiu o @qa (nomear process.nextTick, setTimeout e process._rawDebug no comentário do AC9 na próxima story que tocar o arquivo); INFO-RF55-01 e 02 informativos.
+  closure: 'Bloco closure_rel_fix_055 colado no gate da REL-FIX-049.'
+  nota: >-
+    PR #118 mesclado no sha conferido (987cac3). Os hashes citados neste gate são os da branch local e mudaram
+    no rebase e no transporte para a branch do PR, com o mesmo conteúdo. O campo status das condições acima fica
+    como o @qa escreveu; este bloco é o registro do cumprimento.

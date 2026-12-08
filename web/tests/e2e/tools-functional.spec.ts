@@ -974,3 +974,89 @@ test.describe('REL-FIX-047 aviso de outra aba depois de gravar na própria aba',
     expect(errors).toEqual([])
   })
 })
+
+// REL-FIX-052 (B-27), AC8: o foco inicial do diálogo (timer de `useAccessibleDialog`) não pode
+// tirar a pessoa do campo que ela já escolheu. Sonda sintética: um MutationObserver da página
+// foca o campo no instante em que ele entra no DOM, antes do timer, como fazem ditado, leitor
+// de tela e extensão que preenche formulário. Não é toque humano; cobre o mecanismo.
+async function focusOnInsertion(page: import('@playwright/test').Page, selector: string) {
+  await page.evaluate((sel) => {
+    const observer = new MutationObserver(() => {
+      const element = document.querySelector<HTMLElement>(sel)
+      if (!element) return
+      element.focus()
+      observer.disconnect()
+    })
+    observer.observe(document.body, { childList: true, subtree: true })
+  }, selector)
+}
+
+/** Deixa o timer do foco inicial (agendado na montagem do diálogo) disparar antes de digitar. */
+async function letInitialFocusTimerRun(page: import('@playwright/test').Page) {
+  await page.evaluate(() => new Promise<void>((done) => {
+    requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done, 0)))
+  }))
+}
+
+test.describe('REL-FIX-052 foco inicial do diálogo não rouba o campo escolhido', () => {
+  test('AC8 (1): paciente com Nome do Tutor focado antes do foco inicial fica com o texto inteiro', async ({ page }) => {
+    await openFreeLab(page)
+    await focusOnInsertion(page, '#free-tutor-name')
+    await page.getByRole('button', { name: /Cadastrar Primeiro Paciente|Novo Paciente/i }).first().click()
+    await expect(page.getByRole('dialog', { name: 'Novo Paciente' })).toBeVisible()
+    await letInitialFocusTimerRun(page)
+
+    await page.keyboard.type('Tutor Teste', { delay: 40 })
+    await expect(page.getByLabel('Nome do Tutor (obrigatório)', { exact: true })).toHaveValue('Tutor Teste')
+    await expect(page.getByLabel('Nome do Pet (obrigatório)', { exact: true })).toHaveValue('')
+  })
+
+  test('AC8 (2): exame com Parâmetro 1 focado antes do foco inicial fica com as letras e a data intacta', async ({ page }) => {
+    await openFreeLab(page)
+    await createFreePatient(page)
+    await focusOnInsertion(page, 'input[aria-label="Parâmetro 1"]')
+    await page.getByRole('button', { name: /Adicionar Exame/i }).click()
+    await expect(page.getByRole('dialog', { name: 'Adicionar Exame Laboratorial' })).toBeVisible()
+    const examDate = await page.locator('#free-exam-date').inputValue()
+    await letInitialFocusTimerRun(page)
+
+    await page.keyboard.type('Ureia', { delay: 40 })
+    await expect(page.getByLabel('Parâmetro 1', { exact: true })).toHaveValue('Ureia')
+    await expect(page.locator('#free-exam-date')).toHaveValue(examDate)
+  })
+
+  test('AC8 (3): exame com Valor do parâmetro focado antes do foco inicial fica com os dígitos e a data intacta', async ({ page }) => {
+    await openFreeLab(page)
+    await createFreePatient(page)
+    await focusOnInsertion(page, 'input[aria-label^="Valor do parâmetro"]')
+    await page.getByRole('button', { name: /Adicionar Exame/i }).click()
+    await expect(page.getByRole('dialog', { name: 'Adicionar Exame Laboratorial' })).toBeVisible()
+    const examDate = await page.locator('#free-exam-date').inputValue()
+    await letInitialFocusTimerRun(page)
+
+    await page.keyboard.type('1503', { delay: 40 })
+    await expect(page.getByLabel(/^Valor do parâmetro/).first()).toHaveValue('1503')
+    await expect(page.locator('#free-exam-date')).toHaveValue(examDate)
+  })
+
+  test('AC3: sem toque, o foco inicial vai ao primeiro campo dos dois diálogos', async ({ page }) => {
+    await openFreeLab(page)
+    const newPatientButton = page.getByRole('button', { name: /Cadastrar Primeiro Paciente|Novo Paciente/i }).first()
+    await newPatientButton.click()
+    await expect(page.getByLabel('Nome do Pet (obrigatório)', { exact: true })).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog', { name: 'Novo Paciente' })).toBeHidden()
+
+    await createFreePatient(page)
+    await page.getByRole('button', { name: /Adicionar Exame/i }).click()
+    await expect(page.locator('#free-exam-date')).toBeFocused()
+  })
+
+  test('AC4: raiz do diálogo focada antes do foco inicial não conta, o foco vai ao primeiro campo', async ({ page }) => {
+    await openFreeLab(page)
+    await focusOnInsertion(page, '[role="dialog"]')
+    await page.getByRole('button', { name: /Cadastrar Primeiro Paciente|Novo Paciente/i }).first().click()
+    await expect(page.getByRole('dialog', { name: 'Novo Paciente' })).toBeVisible()
+    await expect(page.getByLabel('Nome do Pet (obrigatório)', { exact: true })).toBeFocused()
+  })
+})

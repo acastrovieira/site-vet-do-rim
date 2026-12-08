@@ -385,3 +385,27 @@ Divergências que a linha antiga carregava e esta story corrige: as burlas 1 (fo
 | 2026-12-08 | `@dev` (Dex) | Implementada (só teste): três regras e `NEXT_BOUNDARY` com `.ts` no verificador, L8, sete testes `REL-FIX-041`; burlas acusadas, onze mutantes do gate e M1 a M3 mortos; gate local verde (1966/1966). Status Ready for Review. |
 | 2026-12-08 | `@po` (Pax) | Validada: GO 9/10, Status Ready. Decisões D1 a D8; AC2 e AC4 ampliados (cinco burlas próprias, três delas passando em tudo); AC5 com asserção do motivo no A04; AC7 por piso em vez de `deepEqual`; AC11 com a linha L8; AC13 com M1 a M3; tarefas, riscos, File List, estimativa (0,15 d) e linha B-76 corrigida. Conferência por execução em cópias de `417ed2b` e `ea9bc4c`. |
 | 2026-12-08 | `@sm` (River) | Story criada em Draft a partir da linha B-76 e do gate da `REL-FIX-027` (iteração 2), com reprodução por execução em cópia de `417ed2b`, protótipo descartável do desenho e decisões D1 a D8 para o `@po`. |
+
+## QA Results
+
+**Gate:** `docs/qa/gates/REL-FIX-041-guardrail-dos-componentes-fecha-fronteiras-e-mutantes-vivos-so-testes.yml` · **Veredito: CONCERNS, não bloqueante** · `@qa` (Quinn), 2026-12-08, iteração 1, cabeça `facc1b0` contra a base `29bb0a7`.
+
+**Cumprido (AC1 a AC15, refeito em cópias `git archive` fora da árvore):**
+
+- **Escopo:** o diff tem só o arquivo de teste e esta story; `web/src`, `.github`, `supabase`, `.aiox-core` e `web/package.json` sem diff; a única linha `-` do teste é `NEXT_BOUNDARY`; imports, cabeçalho e L1 a L7 iguais; L8 letra a letra; `test(` de 16 para 23; nenhum caractere invisível (AC12).
+- **Vermelho e verde:** o arquivo de `6d430a4` sobre o verificador de `29bb0a7` fica 22/26 (caem AC1 a AC4); a cabeça fica 26/26.
+- **Mutantes:** os onze do gate da `REL-FIX-027` e M1 a M3 morrem, cada um pelo autoteste previsto. Dos 19 mutantes próprios do `@qa`, 15 morrem e 4 vivem, todos equivalentes no "acusa ou não" (entre eles o D-M8).
+- **Burlas e falsos positivos:** burlas 1 a 6, as extras e B-PO1 a B-PO5 acusadas (23 de 23); 0 falso positivo nos 118 arquivos e em 14 legítimos próprios.
+- **Gate local:** `lint` 0, `typecheck` 0, `npm test` 1966/1966 (base 1959 + 7), "Piso de cobertura: OK.", `check:migrations` PASS.
+- **Desvios do `@dev`:** os quatro foram aceitos. A frase sobre o `global-error.tsx` lido como `.ts` é mais forte do que o medido (DOC-RF41-01).
+
+**Achados (low, nenhum existe hoje; pela D8 vão para a B-96 proposta):**
+
+- **TEST-RF41-01:** `react-error-boundary` por `import(('…'))`, `as string`, `satisfies string` e `module.require('…')` passa em tudo. O `require(('…'))` só o `lint` barra.
+- **TEST-RF41-02:** o parâmetro `this` desloca a leitura das fronteiras de classe.
+- **TEST-RF41-03:** o inicializador de parâmetro fica fora da leitura (`info`, `getDerivedStateFromError` e `{ error, m = error.message }` na fronteira do Next).
+- **TEST-RF41-04:** `{ error, error: e }` na fronteira do Next.
+
+Cada forma foi plantada como arquivo real: guardrail 26/26, `typecheck` 0, `lint` 0 (exceto o `require` entre parênteses) e `npm test` 1966/1966.
+
+**Condição:** COND-RF41-01, CI do PR verde na cabeça mesclada. **Status:** segue Ready for Review; o Done fica para depois do merge.

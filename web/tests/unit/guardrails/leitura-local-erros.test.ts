@@ -1340,3 +1340,449 @@ test('REL-FIX-031 AC15 (TEST-RF31-03): o botão de extração chama extract() e 
     assertFindingShape(problems, ['(k)', '(l)'], [COMPONENT], [altered, page], label)
   }
 })
+
+// ---------------------------------------------------------------------------
+// REL-FIX-038 (B-86): o aviso de erro da leitura local não pode ser apagado,
+// escondido nem travado (TEST-RF31-05 e 06 do gate da REL-FIX-031). Regras novas,
+// por acréscimo, com as tags (p), (q), (l) e (k) e a forma de `finding()`.
+// Limite declarado (AC6): esconder por classe CSS (N03, N11), o abort() extra no
+// onClick (N07), await pendente no catch (B11) e indireção por variável local.
+// ---------------------------------------------------------------------------
+
+/** Verdadeiro se há uma função entre o nó e `root` (sem contar `root`). */
+function insideNestedFunction(node: ts.Node, root: ts.Node) {
+  for (let current = node.parent; current && current !== root; current = current.parent) {
+    if (ts.isFunctionLike(current)) return true
+  }
+  return false
+}
+
+function isWithin(node: ts.Node, root: ts.Node | undefined) {
+  for (let current: ts.Node | undefined = node; current; current = current.parent) if (current === root) return true
+  return false
+}
+
+/** Nome da função declarada mais próxima, para a mensagem. */
+function ownerName(node: ts.Node) {
+  for (let current = node.parent; current; current = current.parent) {
+    if (ts.isFunctionDeclaration(current) && current.name) return `${current.name.text}()`
+  }
+  return 'o componente'
+}
+
+const ERROR_CALL_FIX = 'use só setError(null) antes do try de extract(), as duas mensagens do catch e as duas do salvamento'
+
+/** AC1 (TEST-RF31-05, D2 do @po), tag (p): lista fechada de chamadas a `setError` no componente inteiro. */
+function errorCallProblems(source: string): string[] {
+  const sf = parse(COMPONENT, source)
+  const functions = functionsNamed(sf, 'extract')
+  if (functions.length !== 1 || !functions[0].body) {
+    return [finding('p', COMPONENT, null, `${functions.length} funções extract() com corpo, esperado 1`, 'mantenha uma só extract() ou ajuste este guardrail na mesma mudança')]
+  }
+  const extract = functions[0]
+  const body = functions[0].body
+  const tryIndex = body.statements.findIndex(ts.isTryStatement)
+  const extractCatches = descendants(body).filter((node): node is ts.CatchClause => ts.isCatchClause(node) && !insideNestedFunction(node, body))
+  const saves = functionsNamed(sf, 'saveReviewedResults')
+  const saveBody = saves.length === 1 ? saves[0].body : undefined
+  const problems: string[] = []
+  const seen = new Map<string, number>()
+
+  for (const node of descendants(sf)) {
+    if (!ts.isIdentifier(node) || node.text !== 'setError') continue
+    const parent = node.parent
+    // A ligação do useState: `const [error, setError] = useState(...)`.
+    const declaration = parent.parent?.parent
+    if (ts.isBindingElement(parent) && parent.name === node && ts.isArrayBindingPattern(parent.parent)
+      && declaration && ts.isVariableDeclaration(declaration) && declaration.initializer !== undefined
+      && ts.isCallExpression(declaration.initializer) && flat(declaration.initializer.expression) === 'useState') continue
+    if (!ts.isCallExpression(parent) || parent.expression !== node) {
+      problems.push(finding('p', COMPONENT, node, `setError usado fora de chamada direta em ${ownerName(node)}: ${excerpt(parent)}`,
+        'chame setError(...) direto; sem alias, argumento, propriedade nem retorno'))
+      continue
+    }
+    const text = flat(parent)
+    let place: string | null = null
+    if (isWithin(parent, extract) && !insideNestedFunction(parent, body)) {
+      const statement = parent.parent
+      if (text === 'setError(null)' && ts.isExpressionStatement(statement) && statement.parent === body
+        && tryIndex >= 0 && body.statements.indexOf(statement) < tryIndex) place = 'reset'
+      else if (['setError(message)', 'setError(photoErrorMessage(reason))'].includes(text)
+        && extractCatches.some((clause) => isWithin(parent, clause))) place = text
+    } else if (saveBody && isWithin(parent, saveBody) && !insideNestedFunction(parent, saveBody)
+      && ['setError(null)', 'setError(localSaveFailureMessage(reason))'].includes(text)) {
+      place = `save ${text}`
+    }
+    if (place === null) {
+      problems.push(finding('p', COMPONENT, parent, `${excerpt(parent)} em ${ownerName(parent)}, fora da lista fechada`, ERROR_CALL_FIX))
+      continue
+    }
+    const count = (seen.get(place) ?? 0) + 1
+    seen.set(place, count)
+    if (count > 1) problems.push(finding('p', COMPONENT, parent, `${excerpt(parent)} repetido em ${ownerName(parent)}`, ERROR_CALL_FIX))
+  }
+  const resets = seen.get('reset') ?? 0
+  if (resets !== 1) {
+    problems.push(finding('p', COMPONENT, tryIndex >= 0 ? body.statements[tryIndex] : extract, `${resets} setError(null) direto antes do try de extract(), esperado 1`, ERROR_CALL_FIX))
+  }
+  return problems
+}
+
+/** AC3 (TEST-RF31-06, D4 do @po), tag (q): nenhum `return` nem `throw` em catch de extract(), fora de função aninhada. */
+function catchExitProblems(source: string): string[] {
+  const sf = parse(COMPONENT, source)
+  const functions = functionsNamed(sf, 'extract')
+  if (functions.length !== 1 || !functions[0].body) {
+    return [finding('q', COMPONENT, null, `${functions.length} funções extract() com corpo, esperado 1`, 'mantenha uma só extract() ou ajuste este guardrail na mesma mudança')]
+  }
+  const body = functions[0].body
+  const problems: string[] = []
+  for (const clause of descendants(body).filter(ts.isCatchClause)) {
+    if (insideNestedFunction(clause, body)) continue
+    for (const node of descendants(clause.block)) {
+      if ((ts.isReturnStatement(node) || ts.isThrowStatement(node)) && !insideNestedFunction(node, clause.block)) {
+        problems.push(finding('q', COMPONENT, node, `saída antes do aviso no catch de extract(): ${excerpt(node)}`,
+          'sem return nem throw no catch de extract(); toda falha chega a setError(...) e ao botão'))
+      }
+    }
+  }
+  return problems
+}
+
+const HIDING_ATTRIBUTES: ReadonlyArray<string> = ['hidden', 'aria-hidden', 'inert', 'style']
+const LIVE_VALUES: ReadonlyArray<string> = ['assertive', 'polite']
+
+/** D3 do @po: atributos que escondem, calam ou travam um elemento; `names` são identificadores proibidos no valor. */
+function hidingAttributeProblems(tag: string, element: ts.JsxOpeningLikeElement, where: string, names: ReadonlyArray<string>, live: boolean, fix: string) {
+  const problems: string[] = []
+  for (const attribute of element.attributes.properties) {
+    if (ts.isJsxSpreadAttribute(attribute)) {
+      problems.push(finding(tag, COMPONENT, attribute, `atributo espalhado em ${where}: ${excerpt(attribute)}`, fix))
+      continue
+    }
+    const name = attribute.name.getText()
+    const value = attribute.initializer
+    const usesName = [attribute, ...descendants(attribute)].find((node) => ts.isIdentifier(node) && names.includes(node.text))
+    if (HIDING_ATTRIBUTES.includes(name)) {
+      problems.push(finding(tag, COMPONENT, attribute, `atributo ${name} em ${where}: ${excerpt(attribute)}`, fix))
+    } else if (live && name === 'aria-live' && !(value !== undefined && ts.isStringLiteral(value) && LIVE_VALUES.includes(value.text))) {
+      problems.push(finding(tag, COMPONENT, attribute, `aria-live fora de "assertive" ou "polite" em ${where}: ${excerpt(attribute)}`, fix))
+    } else if (usesName) {
+      problems.push(finding(tag, COMPONENT, attribute, `atributo de ${where} usa ${(usesName as ts.Identifier).text}: ${excerpt(attribute)}`, fix))
+    }
+  }
+  return problems
+}
+
+/** AC2 (TEST-RF31-05, D3 do @po), tag (l): nada esconde nem cala o alerta entre o <p>{error}</p> (inclusive) e a condição. */
+function alertHidingProblems(source: string): string[] {
+  const sf = parse(COMPONENT, source)
+  const shown = descendants(sf).filter((node) => ts.isJsxExpression(node) && node.expression !== undefined
+    && ts.isIdentifier(node.expression) && node.expression.text === 'error' && ts.isJsxElement(node.parent))
+  if (shown.length !== 1) {
+    return [finding('l', COMPONENT, shown[1] ?? null, `${shown.length} lugares que mostram {error}, esperado 1 (o <p>{error}</p> do alerta)`,
+      'mostre o erro num só <p>{error}</p> dentro do alerta')]
+  }
+  const fix = 'o alerta fica visível e anunciado em erro: sem hidden, aria-hidden, inert, style, espalhado nem phase'
+  const problems: string[] = []
+  for (let current: ts.Node = shown[0].parent; current && !isConditional(current) && !ts.isReturnStatement(current); current = current.parent) {
+    if (ts.isJsxElement(current)) {
+      const where = `<${current.openingElement.tagName.getText()}> do alerta`
+      problems.push(...hidingAttributeProblems('l', current.openingElement, where, ['phase'], true, fix))
+    }
+  }
+  return problems
+}
+
+/** D8 do @po: só identificadores (fora undefined, NaN e Infinity), `!`, `&&`, `||`, `??` e parênteses. */
+function plainDisabledExpression(expression: ts.Expression): boolean {
+  if (ts.isIdentifier(expression)) return !['undefined', 'NaN', 'Infinity'].includes(expression.text)
+  if (ts.isParenthesizedExpression(expression)) return plainDisabledExpression(expression.expression)
+  if (ts.isPrefixUnaryExpression(expression) && expression.operator === ts.SyntaxKind.ExclamationToken) return plainDisabledExpression(expression.operand)
+  if (ts.isBinaryExpression(expression) && CONDITIONAL_OPERATORS.has(expression.operatorToken.kind)) {
+    return plainDisabledExpression(expression.left) && plainDisabledExpression(expression.right)
+  }
+  return false
+}
+
+/** AC4 (TEST-RF31-06, D3 e D8 do @po), tag (k): o botão de extração não fica travado nem escondido. */
+function retryButtonProblems(source: string): string[] {
+  const sf = parse(COMPONENT, source)
+  const labels = descendants(sf).filter((node) => ts.isJsxText(node) && node.text.includes('Extrair parâmetros gratuitamente'))
+  let button: ts.Node | undefined = labels.length === 1 ? labels[0].parent : undefined
+  while (button && !(ts.isJsxElement(button) && button.openingElement.tagName.getText() === 'button')) button = button.parent
+  if (labels.length !== 1 || !button || !ts.isJsxElement(button)) {
+    return [finding('k', COMPONENT, labels[0] ?? null, `${labels.length} textos "Extrair parâmetros gratuitamente" dentro de <button>, esperado 1`,
+      'mantenha um só <button> com esse texto ou ajuste este guardrail na mesma mudança')]
+  }
+  const problems: string[] = []
+  const opening = button.openingElement
+  for (const attribute of opening.attributes.properties) {
+    if (!ts.isJsxAttribute(attribute) || attribute.name.getText() !== 'disabled') continue
+    const value = attribute.initializer
+    const expression = value !== undefined && ts.isJsxExpression(value) ? value.expression : undefined
+    const usesProp = expression !== undefined && [expression, ...descendants(expression)].some((node) => ts.isIdentifier(node) && node.text === 'disabled')
+    if (!expression || !plainDisabledExpression(expression) || !usesProp) {
+      problems.push(finding('k', COMPONENT, attribute, `disabled do botão de extração fora da forma: ${excerpt(attribute)}`,
+        'disabled só com identificadores, !, &&, || e ??, incluindo a prop disabled, como disabled={disabled}'))
+    }
+  }
+  problems.push(...hidingAttributeProblems('k', opening, '<button> de extração', [], false,
+    'o botão fica visível e ativo em idle e em erro: sem hidden, aria-hidden, inert, style nem atributo espalhado'))
+  return problems
+}
+
+/** REL-FIX-038: insere `text` numa posição achada pela AST (os mutantes do fonte real não usam trecho de texto). */
+function insertAt(source: string, position: number | undefined, text: string, label: string) {
+  assert.ok(position !== undefined && position >= 0, `${label}: ponto de inserção não encontrado pela AST`)
+  return source.slice(0, position) + text + source.slice(position)
+}
+
+/** Pontos do fonte real usados pelos mutantes e pelas refatorações da REL-FIX-038, achados pela AST. */
+function rf38Points(source: string) {
+  const sf = parse(COMPONENT, source)
+  const nodes = descendants(sf)
+  const extract = functionsNamed(sf, 'extract')[0]
+  const statements = extract?.body?.statements ?? ts.factory.createNodeArray<ts.Statement>()
+  const tryStatement = statements.find(ts.isTryStatement)
+  const finallyStatements = tryStatement?.finallyBlock?.statements
+  const direct = (text: string) => statements.find((statement) => ts.isExpressionStatement(statement) && flat(statement.expression) === text)
+  const showMessage = extract ? callsTo(descendants(extract), 'setError').find((call) => flat(call) === 'setError(message)') : undefined
+  const cancelStatements = functionsNamed(sf, 'cancelExtraction')[0]?.body?.statements
+  const effect = nodes.find((node): node is ts.ExpressionStatement => ts.isExpressionStatement(node)
+    && ts.isCallExpression(node.expression) && flat(node.expression.expression) === 'useEffect')
+  const shown = nodes.find((node) => ts.isJsxExpression(node) && node.expression !== undefined
+    && ts.isIdentifier(node.expression) && node.expression.text === 'error' && ts.isJsxElement(node.parent))
+  const paragraph = shown && ts.isJsxElement(shown.parent) ? shown.parent : undefined
+  const attributeOf = (element: ts.JsxOpeningLikeElement | undefined, name: string) => element?.attributes.properties
+    .find((attribute): attribute is ts.JsxAttribute => ts.isJsxAttribute(attribute) && attribute.name.getText() === name)
+  let alert: ts.Node | undefined = paragraph
+  while (alert && !(ts.isJsxElement(alert) && attributeOf(alert.openingElement, 'role')?.getText() === 'role="alert"')) alert = alert.parent
+  const alertElement = alert && ts.isJsxElement(alert) ? alert : undefined
+  const icon = alertElement?.children.find((child): child is ts.JsxSelfClosingElement => ts.isJsxSelfClosingElement(child))
+  const label = nodes.find((node) => ts.isJsxText(node) && node.text.includes('Extrair parâmetros gratuitamente'))
+  let button: ts.Node | undefined = label?.parent
+  while (button && !(ts.isJsxElement(button) && button.openingElement.tagName.getText() === 'button')) button = button.parent
+  const buttonOpening = button && ts.isJsxElement(button) ? button.openingElement : undefined
+  return {
+    finallyEnd: finallyStatements?.[finallyStatements.length - 1]?.getEnd(),
+    afterTry: tryStatement?.getEnd(),
+    beforeShow: showMessage && ts.isExpressionStatement(showMessage.parent) ? showMessage.parent.getStart() : undefined,
+    afterCancel: cancelStatements?.[cancelStatements.length - 1]?.getEnd(),
+    afterEffect: effect?.getEnd(),
+    reset: direct('setError(null)'),
+    afterConfirm: direct('setConfirmed(false)')?.getEnd(),
+    paragraphTag: paragraph?.openingElement.tagName.getEnd(),
+    alertFirst: alertElement?.openingElement.attributes.properties[0]?.getStart(),
+    afterRole: attributeOf(alertElement?.openingElement, 'role')?.getEnd(),
+    iconClass: attributeOf(icon, 'className'),
+    disabled: attributeOf(buttonOpening, 'disabled'),
+    afterType: attributeOf(buttonOpening, 'type')?.getEnd(),
+  }
+}
+
+const A5_END = '    }\n  }\n}\n'
+const A5_FINALLY = mutate(A5, A5_END, '    }\n  } finally {\n    liberar()\n  }\n}\n')
+const A5_RELEASE = '    liberar()\n'
+const A5_CATCH = '  } catch (reason) {\n'
+
+test('REL-FIX-038 AC1 (TEST-RF31-05): setError só nas cinco chamadas conhecidas, sempre como chamada direta (N06, N12, B01 a B03, B13)', () => {
+  assert.deepEqual(errorCallProblems(read(COMPONENT)), [], 'fonte real')
+  assert.deepEqual(errorCallProblems(A5), [], 'A5')
+  assert.deepEqual(errorCallProblems(A5_FINALLY), [], 'A5 com finally')
+  assert.deepEqual(errorCallProblems(mutate(A5, "      setPhase(cancelled ? 'idle' : 'error')\n      setError(message)\n", "      setError(message)\n      setPhase(cancelled ? 'idle' : 'error')\n")), [], 'OK1 (forma do S01)')
+  const save = 'function saveReviewedResults() {\n  setError(null)\n  try {\n    enviar()\n  } catch (reason) {\n    setError(localSaveFailureMessage(reason))\n  }\n}\n'
+  assert.deepEqual(errorCallProblems(`const [error, setError] = useState(null)\n${A5}${save}`), [], 'OK2 (useState e salvamento)')
+  const samples: Array<[string, string]> = [
+    ['N06 finally', mutate(A5_FINALLY, A5_RELEASE, `${A5_RELEASE}    setError(null)\n`)],
+    ['N12 finally', mutate(A5_FINALLY, A5_RELEASE, `${A5_RELEASE}    if (phase === 'error') setError(null)\n`)],
+    ["setError('') no finally", mutate(A5_FINALLY, A5_RELEASE, `${A5_RELEASE}    setError('')\n`)],
+    ['setError(() => null) no finally', mutate(A5_FINALLY, A5_RELEASE, `${A5_RELEASE}    setError(() => null)\n`)],
+    ['setError(null) depois do try', mutate(A5, A5_END, '    }\n  }\n  setError(null)\n}\n')],
+    ['setError(null) no catch', mutate(A5, '      setError(message)\n', '      setError(message)\n      setError(null)\n')],
+    ['B01 alias no finally', mutate(A5_FINALLY, A5_RELEASE, `${A5_RELEASE}    const limpar = setError\n    limpar(null)\n`)],
+    ['B02b useEffect', `${A5}useEffect(() => { if (phase === 'error') queueMicrotask(() => setError(null)) }, [phase])\n`],
+    ['B03 queueMicrotask no finally', mutate(A5_FINALLY, A5_RELEASE, `${A5_RELEASE}    queueMicrotask(() => setError(null))\n`)],
+    ['B13 cancelExtraction', `${A5}function cancelExtraction() {\n  controllerRef.current?.abort()\n  setError(null)\n}\n`],
+  ]
+  for (const [label, altered] of samples) {
+    const problems = errorCallProblems(altered)
+    assertCaught(problems, '(p)', label)
+    assertFindingShape(problems, ['(p)'], [COMPONENT], [altered], label)
+  }
+
+  // Fonte real alterado pela AST: o verificador do teste sobre o fonte real acusa (p).
+  const source = read(COMPONENT)
+  const at = rf38Points(source)
+  const mutants: Array<[string, string]> = [
+    ['N06', insertAt(source, at.finallyEnd, '\n      setError(null)', 'N06')],
+    ['N12', insertAt(source, at.finallyEnd, "\n      if (phase === 'error') setError(null)", 'N12')],
+    ['N06b', insertAt(source, at.finallyEnd, "\n      setError('')", 'N06b')],
+    ['N06c', insertAt(source, at.finallyEnd, '\n      setError(() => null)', 'N06c')],
+    ['N06d', insertAt(source, at.afterTry, '\n    setError(null)', 'N06d')],
+    ['B01', insertAt(source, at.finallyEnd, '\n      const limpar = setError\n      limpar(null)', 'B01')],
+    ['B02', insertAt(source, at.afterEffect, "\n  useEffect(() => { if (phase === 'error') setError(null) }, [phase])", 'B02')],
+    ['B02b', insertAt(source, at.afterEffect, "\n  useEffect(() => { if (phase === 'error') queueMicrotask(() => setError(null)) }, [phase])", 'B02b')],
+    ['B03', insertAt(source, at.finallyEnd, '\n      queueMicrotask(() => setError(null))', 'B03')],
+    ['B13', insertAt(source, at.afterCancel, '\n    setError(null)', 'B13')],
+  ]
+  for (const [label, altered] of mutants) {
+    const problems = errorCallProblems(altered)
+    assertCaught(problems, '(p)', label)
+    assertFindingShape(problems, ['(p)'], [COMPONENT], [altered], label)
+  }
+})
+
+test('REL-FIX-038 AC2 (TEST-RF31-05): nada esconde nem cala o alerta entre o <p>{error}</p> e a condição (N02, N02b, N08, B04x a B06, B12)', () => {
+  // AC6: esconder por classe CSS (N03, N11) não é visto aqui; limite declarado (Riscos 3, D5).
+  assert.deepEqual(alertHidingProblems(read(COMPONENT)), [], 'fonte real')
+  assert.deepEqual(alertHidingProblems(A3C), [], 'A3C')
+  const alert = '<div role="alert">'
+  const good: Array<[string, string]> = [
+    ['aria-live="assertive"', '<div role="alert" aria-live="assertive">'],
+    ['aria-live="polite"', '<div role="alert" aria-live="polite">'],
+    ['className sem hidden', '<div className="rounded-xl border" role="alert">'],
+    ['id', '<div role="alert" id="erro-leitura-local">'],
+    ['data-testid', '<div role="alert" data-testid="erro-leitura">'],
+  ]
+  for (const [label, text] of good) assert.deepEqual(alertHidingProblems(mutate(A3C, alert, text)), [], label)
+  const samples: Array<[string, string]> = [
+    ['hidden', mutate(A3C, alert, '<div role="alert" hidden>')],
+    ["hidden={phase === 'error'}", mutate(A3C, alert, "<div role=\"alert\" hidden={phase === 'error'}>")],
+    ['aria-hidden="true"', mutate(A3C, alert, '<div role="alert" aria-hidden="true">')],
+    ['{...props}', mutate(A3C, alert, '<div role="alert" {...props}>')],
+    ['hidden no <p>', mutate(A3C, '<p>{error}</p>', '<p hidden>{error}</p>')],
+    ['style', mutate(A3C, alert, "<div role=\"alert\" style={{ display: 'none' }}>")],
+    ['inert', mutate(A3C, alert, '<div role="alert" inert>')],
+    ['aria-live="off"', mutate(A3C, alert, '<div role="alert" aria-live="off">')],
+    ['className com phase', mutate(A3C, alert, "<div role=\"alert\" className={phase === 'error' ? 'x' : 'y'}>")],
+  ]
+  for (const [label, altered] of samples) {
+    const problems = alertHidingProblems(altered)
+    assertCaught(problems, '(l)', label)
+    assertFindingShape(problems, ['(l)'], [COMPONENT], [altered], label)
+  }
+
+  const source = read(COMPONENT)
+  const at = rf38Points(source)
+  const mutants: Array<[string, string]> = [
+    ['N02', insertAt(source, at.afterRole, ' hidden', 'N02')],
+    ['N02b', insertAt(source, at.afterRole, " hidden={phase === 'error'}", 'N02b')],
+    ['N08', insertAt(source, at.afterRole, ' aria-hidden="true"', 'N08')],
+    ['B04x', insertAt(source, at.alertFirst, "style={{ display: 'none' }} ", 'B04x')],
+    ['B05x', insertAt(source, at.alertFirst, 'inert ', 'B05x')],
+    ['B06', insertAt(source, at.afterRole, ' aria-live="off"', 'B06')],
+    ['B12', insertAt(source, at.paragraphTag, ' hidden', 'B12')],
+  ]
+  for (const [label, altered] of mutants) {
+    const problems = alertHidingProblems(altered)
+    assertCaught(problems, '(l)', label)
+    assertFindingShape(problems, ['(l)'], [COMPONENT], [altered], label)
+  }
+})
+
+test('REL-FIX-038 AC3 (TEST-RF31-06): nenhum return nem throw no catch de extract(), fora de função aninhada (N10)', () => {
+  // AC6: um await pendente no catch (B11) não é visto aqui; limite declarado (Riscos 9).
+  assert.deepEqual(catchExitProblems(read(COMPONENT)), [], 'fonte real')
+  assert.deepEqual(catchExitProblems(A5), [], 'A5')
+  assert.deepEqual(catchExitProblems(mutate(A5, A5_CATCH, `${A5_CATCH}    void [1].map((x) => { return x })\n`)), [], 'return em função aninhada')
+  const samples: Array<[string, string]> = [
+    ['N10 if (cancelled) return', mutate(A5, '      setError(message)\n', '      if (cancelled) return\n      setError(message)\n')],
+    ['N10b return antes do if (photoImage)', mutate(A5, A5_CATCH, `${A5_CATCH}    if (error) return\n`)],
+    ['throw no catch', mutate(A5, A5_CATCH, `${A5_CATCH}    throw reason\n`)],
+    ['return no ramo da foto', mutate(A5, '      setError(photoErrorMessage(reason))\n', '      return\n')],
+  ]
+  for (const [label, altered] of samples) {
+    const problems = catchExitProblems(altered)
+    assertCaught(problems, '(q)', label)
+    assertFindingShape(problems, ['(q)'], [COMPONENT], [altered], label)
+  }
+
+  const source = read(COMPONENT)
+  const n10 = insertAt(source, rf38Points(source).beforeShow, 'if (cancelled) return\n        ', 'N10')
+  assertCaught(catchExitProblems(n10), '(q)', 'N10')
+  assertFindingShape(catchExitProblems(n10), ['(q)'], [COMPONENT], [n10], 'N10')
+})
+
+test('REL-FIX-038 AC4 (TEST-RF31-06): o botão de extração não fica travado nem escondido (N01, N01b, B07 a B09, B10x)', () => {
+  // AC6: um abort() extra no onClick (N07) não é visto aqui; limite declarado (Riscos 3).
+  assert.deepEqual(retryButtonProblems(read(COMPONENT)), [], 'fonte real')
+  assert.deepEqual(retryButtonProblems(A3C), [], 'A3C')
+  const disabled = 'disabled={disabled}'
+  assert.deepEqual(retryButtonProblems(mutate(A3C, disabled, 'disabled={disabled || ocupado}')), [], 'disabled || ocupado')
+  assert.deepEqual(retryButtonProblems(mutate(A3C, disabled, 'disabled={disabled || !laudoId}')), [], 'disabled || !laudoId')
+  assert.deepEqual(retryButtonProblems(mutate(A3C, ` ${disabled}`, '')), [], 'sem disabled (fora do escopo)')
+  const samples: Array<[string, string]> = [
+    ['disabled', mutate(A3C, disabled, 'disabled')],
+    ['disabled={true}', mutate(A3C, disabled, 'disabled={true}')],
+    ['disabled="true"', mutate(A3C, disabled, 'disabled="true"')],
+    ['disabled={disabled || true}', mutate(A3C, disabled, 'disabled={disabled || true}')],
+    ['disabled={Boolean(1)}', mutate(A3C, disabled, 'disabled={Boolean(1)}')],
+    ['disabled={ocupado}', mutate(A3C, disabled, 'disabled={ocupado}')],
+    ['disabled={disabled || undefined}', mutate(A3C, disabled, 'disabled={disabled || undefined}')],
+    ['{...{ disabled: true }}', mutate(A3C, disabled, '{...{ disabled: true }}')],
+    ['hidden no botão', mutate(A3C, disabled, `${disabled} hidden`)],
+    ['inert no botão', mutate(A3C, disabled, `${disabled} inert`)],
+    ['style no botão', mutate(A3C, disabled, `${disabled} style={{ display: 'none' }}`)],
+    ['aria-hidden no botão', mutate(A3C, disabled, `${disabled} aria-hidden="true"`)],
+  ]
+  for (const [label, altered] of samples) {
+    const problems = retryButtonProblems(altered)
+    assertCaught(problems, '(k)', label)
+    assertFindingShape(problems, ['(k)'], [COMPONENT], [altered], label)
+  }
+
+  const source = read(COMPONENT)
+  const at = rf38Points(source)
+  const mutants: Array<[string, string]> = [
+    ['N01', replaceNode(source, at.disabled, 'disabled', 'N01')],
+    ['N01b', replaceNode(source, at.disabled, 'disabled={true}', 'N01b')],
+    ['B07', replaceNode(source, at.disabled, 'disabled={disabled || true}', 'B07')],
+    ['B08', replaceNode(source, at.disabled, 'disabled={Boolean(1)}', 'B08')],
+    ['B09', replaceNode(source, at.disabled, '{...{ disabled: true }}', 'B09')],
+    ['B10x', insertAt(source, at.afterType, '\n          hidden', 'B10x')],
+  ]
+  for (const [label, altered] of mutants) {
+    const problems = retryButtonProblems(altered)
+    assertCaught(problems, '(k)', label)
+    assertFindingShape(problems, ['(k)'], [COMPONENT], [altered], label)
+  }
+})
+
+test('REL-FIX-038 AC5 (TEST-RF31-06): amostras que seguram os mutantes W02, W03, W08 e W10 dos verificadores antigos', () => {
+  const samples: Array<[string, string, string, (source: string) => string[]]> = [
+    ['EW02 setError(null) só depois do try', mutate(A2, A5_END, '    }\n  }\n  setError(null)\n}\n'), '(p)', extractStateProblems],
+    ['EW03 setError com texto antes do try', mutate(A2, 'async function extract() {\n', "async function extract() {\n  setError('aviso')\n"), '(p)', extractStateProblems],
+    ['EW08a extractAll()', mutate(A3C, 'onClick={() => void extract()}', 'onClick={() => void extractAll()}'), '(k)', (source) => promiseProblems(source, A3P)],
+    ["EW08b cancelar('extract')", mutate(A3C, 'onClick={() => void extract()}', "onClick={() => void cancelar('extract')}"), '(k)', (source) => promiseProblems(source, A3P)],
+    ['EW10 role="alert" acima da condição', mutate(mutate(A3C, '<section>', '<section role="alert">'), '<div role="alert">', '<div>'), '(l)', (source) => promiseProblems(source, A3P)],
+  ]
+  for (const [label, altered, tag, check] of samples) {
+    const problems = check(altered)
+    assertCaught(problems, tag, label)
+    assertFindingShape(problems, [tag], [COMPONENT], [altered], label)
+  }
+})
+
+test('REL-FIX-038 AC10 (TEST-RF31-05 e 06): refatorações legítimas do fonte real, pela AST, não reprovam nos verificadores novos', () => {
+  const rf38Problems = (source: string) => [...errorCallProblems(source), ...catchExitProblems(source), ...alertHidingProblems(source), ...retryButtonProblems(source)]
+  const source = read(COMPONENT)
+  assert.deepEqual(rf38Problems(source), [], 'fonte real')
+  const at = rf38Points(source)
+  assert.ok(at.iconClass && at.reset, 'ícone do alerta ou reset de extract() não achados pela AST; ajuste este autoteste')
+  const moved = insertAt(source, at.afterConfirm, '\n    setError(null)', 'reset depois de setConfirmed(false)')
+  const variants: Array<[string, string]> = [
+    ['sm:hidden no ícone do alerta', replaceNode(source, at.iconClass, at.iconClass.getText().replace(/"$/, ' sm:hidden"'), 'ícone')],
+    ['aria-live="assertive" no alerta', insertAt(source, at.afterRole, ' aria-live="assertive"', 'aria-live')],
+    ['disabled || ocupado', replaceNode(source, at.disabled, 'disabled={disabled || ocupado}', 'ocupado')],
+    ['disabled || !laudoId', replaceNode(source, at.disabled, 'disabled={disabled || !laudoId}', 'laudoId')],
+    ['reset depois de setConfirmed(false)', replaceNode(moved, at.reset, '', 'reset')],
+    ['OK4 onClick em bloco', withRetryClick(source, 'onClick={() => { void extract() }}', 'OK4')],
+    ['id no alerta', insertAt(source, at.afterRole, ' id="erro-leitura-local"', 'id')],
+    ['data-testid no alerta', insertAt(source, at.afterRole, ' data-testid="erro-leitura"', 'data-testid')],
+  ]
+  for (const [label, altered] of variants) {
+    assert.notEqual(altered, source, label)
+    assert.deepEqual(rf38Problems(altered), [], label)
+  }
+})

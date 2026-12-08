@@ -1,0 +1,335 @@
+schema: 1
+storyId: REL-FIX-044
+story: 'REL-FIX-044'
+title: 'Guardrail do dependabot.yml: a falha diz a linha, o motivo e o conserto (só teste) (item B-81)'
+verdict: CONCERNS
+gate: CONCERNS
+scope: technical
+iteration: 1
+status_reason: >-
+  CONCERNS, não bloqueante para o merge. AC1 a AC13 cumpridos, com prova refeita pelo @qa em cópias git archive
+  fora da árvore; os mutantes da story morrem (MB7 equivalente, provado pela sonda), Y30d e Y30f morrem, e
+  unrecognized e fileShapeProblems ficam iguais aos da base em 209 textos. O CONCERNS vem de ataques próprios:
+  a lista da mensagem pode perder linhas com o arquivo de teste verde (TEST-RF44-01) e o número da junção da
+  regra do nome sai errado num caso fora do limite declarado (TEST-RF44-02), ambos low, para a B-99.
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-08T23:30:00Z'
+base: 4ff003d
+head: 15dda55
+branch: 'local/b81 (worktree wt-b81, rebaseada sobre o main 6e867d3, sem push, sem PR)'
+commits_reviewed: >-
+  6a3fe5c (vermelho: seis testes novos e as sete peças do AC8), e1a7377 (verde: fileShapeDetails, analyze().details,
+  mensagem numerada, g1, conserto e lista em (i)), 3b9dcae (reforço J2), 2b6260a (reforço J3) e 15dda55 (story:
+  caixas, Dev Agent Record, Change Log, Status Ready for Review). 4ff003d é a validação do @po (GO 8/10), lida como
+  régua junto com as Decisões do @po (D1 a D8).
+story_status_transition: >-
+  Ready for Review. O @qa não marca Done (ordem do briefing): fica para depois do merge, com COND-RF44-01 cumprida.
+
+environment:
+  node: 'v22.23.5'
+  plataforma: 'Linux'
+  copias: >-
+    git archive de 15dda55 em qa-b81/head e de 4ff003d em qa-b81/base (repositório inteiro), fora da árvore,
+    web/node_modules por link. Toda mutação (no teste ou no .yml) foi feita nas cópias, uma por vez, por troca de
+    trecho conferida, com o arquivo restaurado e conferido por cmp contra o git depois de cada lote. O worktree não
+    recebeu nenhuma mutação.
+  evidencias: >-
+    Rascunho da sessão qa-b81/ (não versionado): h/mut.py e mut.out, mut2.out (mutantes), h/probe.py,
+    h/probe-tail.ts e probe-out.json (entradas próprias), h/battery.py e battery.out (R1 a R13 pelo teste G1
+    real), h/ac2.py e ac2.out (comparação base x cabeça), red6a.out e redB.out (vermelho), gate-*.out e
+    base-npm-test.out.
+
+diff_scope:
+  arquivos: 'git diff 4ff003d..HEAD --name-only: docs/stories/REL-FIX-044...md e web/tests/unit/guardrails/dependabot.test.ts. Nada mais.'
+  web_src: 'git diff 4ff003d..HEAD e origin/main..HEAD -- web/src .github supabase .aiox-core: vazios.'
+  linhas_removidas: >-
+    git diff -U0 do teste: "-" só em :152, :154, :159, :179-180, :185, :187-188, :203-204, :214, :226-232, :242,
+    :254, :265, :269-270 e :319-322, todas liberadas pelo AC9; cabeçalho e pieces só com "+". Lidas uma a uma:
+    os dois if separados (:185 e :203) e o ternário de :226-231 mantêm as mesmas condições, na mesma ordem, cada
+    uma com o seu motivo.
+  g1_reorganizado: >-
+    As seis asserções do G1 de 4ff003d estão em g1 com a mesma condição e na mesma ordem (webItems.length 1,
+    unrecognized vazio, development-minor-patch lido, multiEcosystem false, capturing vazio, unquoted vazio). As
+    quatro últimas com o texto idêntico; (i) mantém o prefixo e ganha WEB_ITEM_FIX e a lista; a de recusadas passa
+    details. O teste G1 só chama g1 com o arquivo real.
+  unrecognized_intacto: >-
+    Instrumentados analyze e fileShapeProblems da base e da cabeça, o arquivo inteiro de cada um leu 194 e 209
+    textos (todas as fontes da REL-FIX-029, as 18 amostras do G2, P1 a P21 da REL-FIX-040, K1 a K15, J1 a J3, R1
+    a R12). Na união (209), fileShapeProblems, unrecognized, webItems, capturing, unquoted, groups e
+    multiEcosystem da cabeça são iguais aos da base em tipo e conteúdo: 0 diferenças.
+  contagens: 'test( 16 para 22; assert. 37 para 80; 819 para 1174 linhas. Nenhum skip, only, todo nem console. nas linhas novas.'
+  imports: 'Só node:assert/strict, node:fs, node:path e node:test (:43-46); o import(node:fs) dinâmico não existe no arquivo (só nas sondas do @qa, na cópia). guardrails-sem-import verde na suíte. Cabeçalho :1-4 igual ao da base.'
+  invisiveis: 'rg -cP das faixas do passo 1 (C0, C1, DEL, NBSP, U+00AD, U+1680, U+2000 a U+200F, U+2028 a U+202F, U+205F a U+206F, U+3000, U+FEFF, CR, TAB) no teste e na story: 0; conferido também por script Python. U+00A0, U+0085, U+2028 e TAB só como escape.'
+
+red_green:
+  vermelho: >-
+    Arquivo de 6a3fe5c sobre a árvore de 4ff003d: 16/22, os 16 de hoje verdes e os 6 novos vermelhos pelo motivo
+    certo (fileShapeDetails is not defined; details indefinido; a mensagem com details igual à de hoje; g1 is not
+    defined, duas vezes; o corpo antigo do G1 na ligação). Refeito também com o teste da base mais o bloco novo da
+    cabeça e as peças do AC8 colados: o mesmo 16/22, com os mesmos erros.
+  verde: 'Cabeça: 22/22 no arquivo isolado; 1978/1978 na suíte.'
+  y30_na_base: 'Com as peças, Y30d, Y30f, Y30f* e as cinco irmãs morrem na cabeça (20/22); vivos 16/16 na base, como medido pelo @sm, @po e @dev.'
+
+desvios_do_dev:
+  erro_j2: >-
+    ACEITO. A primeira busca do número da junção pulava as linhas já recusadas e dava 0 para "- x" com TAB no fim;
+    o @dev achou, escreveu J2 vermelho e consertou (a junção pula só as linhas que ela mesma usou). Refeito: J2 e
+    J3 pinam número, linha e motivo; MB18d (sem o conjunto das linhas usadas) morre 21/22; minha entrada O13 (CR
+    no lugar do TAB) dá as duas entradas certas na linha 6.
+  mb7_equivalente: 'ACEITO. Sem a guarda, 22/22; a sonda (recusa dupla lança erro) também 22/22: nenhuma linha é recusada duas vezes em nenhuma das fontes que o arquivo lê. A guarda fica como documentação da regra.'
+  m12b_vivo: 'ACEITO como anterior. Sem a primeira das duas ocorrências de "sem caixa" em caseNote: 22/22 na cabeça e 16/16 na base (refeito). Fora de escopo ("exceto não quebrá-los"); registrado em INFO-RF44-02 e na B-99.'
+  limite_da_juncao: >-
+    ACEITO COM RESSALVA (TEST-RF44-02). O limite declarado (comentário em analyze e Dev Agent Record) fala de "mesmo
+    texto em outro item"; medido pelo @qa, vale também para outra chave do mesmo item antes de groups: (O12), e o
+    filtro de 6 espaços da busca não tem teste.
+  regressao_reconstruida: >-
+    ACEITO. Y30a a Y30c, MR-m, N10, M12, M13 e M18 refeitos pelo @qa pela descrição (troca da palavra-chave de cada
+    peça na função da mensagem): todos morrem. Os textos exatos dos gates antigos não existem; os mutantes medem a
+    mesma coisa (a peça some da mensagem).
+  segundo_rebase: 'ACEITO. Diff de 4ff003d..HEAD só com os dois arquivos; a base de contagem 1972 refeita pelo @qa no 4ff003d.'
+
+mutations:
+  nota: 'Cópia da cabeça, um por vez, arquivo isolado (22 testes). Saída em qa-b81/mut.out e mut2.out.'
+  da_story_mortos:
+    MB1_sem_mais_1: 'MORTO 17/22 (AC1, AC3, AC4, AC5, AC6/AC7).'
+    MB2_so_linhas_uteis: 'MORTO 18/22.'
+    MB3_details_sem_repetidas: 'MORTO 19/22 (AC1, AC4, AC5).'
+    MB4_ordem_por_texto: 'MORTO 19/22; MB4b (sort sem comparador) 20/22; MB4c (analyze ordena por texto) 18/22; MB4d (analyze sem ordenar) 21/22.'
+    MB5_motivo_fixo: 'MORTO 19/22.'
+    MB6_motivos_trocados: 'MORTO 20/22 (repetida x directories); MB6b (valor vira recuo) 18/22; MB6c (chave do corpo vira fluxo) 21/22.'
+    MB8_sem_numero_sem_motivo: 'MORTOS 19/22 e 19/22.'
+    MB9_numero_deslocado: 'MORTO 19/22.'
+    MB10_sem_details_muda: 'MORTO 21/22 (AC4, igualdade).'
+    MB11_problems_com_numero: 'MORTO 14/22 (G2, grupos B, P, B2, Q, reforço, AC17/18, AC1).'
+    MB12_g1_sem_details: 'MORTO 21/22 (AC5).'
+    MB13_encontrados: 'MORTO 20/22 (AC6/AC7, ligação); MB13b (sem a asserção (i)) 21/22.'
+    MB14_conserto_sem_peca: 'MORTOS 21/22 cada (sem updates:, sem 2 espaços, sem 4 espaços, sem comentário, sem um só).'
+    MB15_sem_lista_em_i: 'MORTO 21/22.'
+    MB16_lista_vazia_em_i: 'MORTO 21/22.'
+    MB17_ordem_trocada: 'MORTO 21/22.'
+    MB18_juncao: 'MB18 (sem entrada) 20/22; MB18b (junção removida) 20/22; MB18d (sem o conjunto usado) 21/22.'
+    MB19_ligacao: 'G1 chama g1 com outro texto 21/22; G1 com o corpo antigo 21/22 (ligação).'
+    MB20_sem_capturingMessage: 'MORTO 21/22 (AC5, P21).'
+  equivalente:
+    MB7: 'VIVO 22/22, equivalente: sonda 22/22.'
+  y30:
+    Y30d_Y30f_Y30fstar: 'MORTOS 20/22 (REL-FIX-029 AC7, REL-FIX-044 AC4).'
+    irmas_Y30g1_g2_h1_h2_h3: 'MORTAS 20/22 cada.'
+    Y30d2_Y30f2: 'MORTOS 20/22 e 19/22 (Y30f2 também no G2).'
+  regressao:
+    Y30a_Y30b_Y30c: 'MORTOS 19/22 cada (G2, AC7, AC4).'
+    MR_m: 'MORTO 20/22 (AC18, AC4).'
+    N10: 'MORTO 19/22.'
+    M12a_M12b: 'MORTOS 19/22 (REL-FIX-040 AC4, P21, REL-FIX-044 AC5).'
+    M12b_uma_ocorrencia: 'VIVO 22/22 (16/16 na base). INFO-RF44-02.'
+    M13_M18: 'MORTOS 21/22 cada.'
+  proprios_mortos:
+    motivo_trocado_por_ponto: 'char vira valor 20/22; segundo /web vira directory 20/22; antes do nome vira nome 21/22; item vira fluxo 21/22; recuo do corpo vira recuo 21/22; nem chave vira valor 21/22; chave fora da forma vira repetida 21/22; junção vira nome 20/22.'
+    numero_da_juncao_mais_1: '20/22.'
+    g1_tira_repetidas_da_recusa: '21/22 (AC5, R3).'
+    teto_de_2_na_lista: '20/22 (AC4, AC5).'
+    lista_antes_do_conserto_em_i: '21/22.'
+    sameLine_sem_u0020: '21/22 (REL-FIX-029 AC17/AC18).'
+  proprios_vivos:
+    lista_de_i_so_a_primeira: 'VIVO 22/22: em R4 somem sete das oito linhas. TEST-RF44-01.'
+    lista_de_i_duas_primeiras: 'VIVO 22/22. TEST-RF44-01.'
+    lista_de_i_sem_a_ultima: 'VIVO 22/22: em R12 some a linha 15. TEST-RF44-01.'
+    teto_de_3_na_lista_numerada: 'VIVO 22/22: contra a D4 (sem teto); no CRLF somem 57 das 60. TEST-RF44-01.'
+    teto_de_8_na_lista_numerada: 'VIVO 22/22. TEST-RF44-01.'
+    juncao_sem_filtro_de_6_espacos: 'VIVO 22/22. TEST-RF44-02.'
+    g1_sem_asercao_3_4_ou_6: 'VIVOS 22/22 (development-minor-patch, multi-ecosystem-group, unquoted). Anteriores: na base essas asserções só viam o arquivo real. INFO-RF44-01.'
+    g1_volta_cedo_com_o_arquivo_real: 'VIVO 22/22 (if (text === readFileSync(...)) return no começo de g1). Sabotagem deliberada da função; INFO-RF44-01.'
+    opcao_skip_ou_todo_no_test_do_G1: 'VIVOS: 21/22 com 1 skipped (ou 1 todo); exit 0. A ligação lê o corpo, não a linha do test(. INFO-RF44-01.'
+
+ataques:
+  nota: >-
+    Entradas próprias pelo analyze e pelo g1 da cópia (sonda acrescentada só à cópia) e bateria R1 a R13 no .yml da
+    cópia pelo teste "REL-FIX-010 AC3 G1" real. "Certo" = número conferido contra a linha do texto cru (contada por
+    \n) e motivo do ponto que de fato recusa.
+  proprios:
+    O1_CRLF: '60 entradas, linhas 1 a 60, todas "caractere proibido"; G1 reprova na recusa. Certo.'
+    O2_CR_sozinho: 'linha 20 "open-pull-requests-limit: 5\u000d    groups:" (caractere proibido). Certo pela contagem \n (limite declarado: o editor que quebra em CR mostra 20 e 21).'
+    O3_U2028_no_meio: 'linha 17 "day: mon\u2028day" (caractere proibido). Certo.'
+    O3b_U2028_como_quebra: 'linha 20 com a 21 colada pelo \u2028 (caractere proibido). Certo pela contagem \n.'
+    O4_tabulacao: 'linha 16 "interval:\u0009weekly" (caractere proibido). Certo.'
+    O5_linha_vazia_antes: 'branca depois da linha 1 e R1: linha 21 (era 20), valor fora da forma. Certo.'
+    O5b_linha_so_com_espacos: 'linha 12 com três espaços e R1: linha 20, nada na 12 (branca é pulada). Certo.'
+    O6_comentario_no_fim: 'linha 8 "day: monday # seg" (valor fora da forma simples). Certo.'
+    O7_iguais_em_itens_diferentes: 'linhas 39 e 52 "interval: monthly # m", duas entradas; unrecognized com uma. Certo.'
+    O8_web_duplicado_antes: 'segundo item /web inserido antes do real: (i) "achados 2" com conserto e "linha 19: directory: /web (segundo directory: /web)" (o do item real, segundo na ordem). Certo pela regra.'
+    O9_recuo_misto: '5 espaços na linha 17: recuo inesperado; 9 espaços numa chave do corpo (28): recuo fora do corpo do grupo; TAB mais espaços (17): caractere proibido, mostrado "\u0009  day: monday". Certos.'
+    O10_BOM: 'linha 1 "\ufeffversion: 2" (caractere proibido); com R1, linhas 1 e 20. Certo.'
+    O11_NEL_em_comentario: 'linha 32 (caractere proibido). Certo.'
+    O13_juncao_com_CR: 'linha 6 duas vezes: "- x\u000d" (caractere proibido) e "- x" (regra do nome). Certo, como J2.'
+    O14_chave_repetida_igual: 'linha 21 (chave repetida no mesmo mapa). Certo.'
+    O16_espaco_no_fim: 'linha 19 "...  " (valor fora da forma simples). Certo.'
+    O12_juncao_com_mesmo_texto_no_mesmo_item: >-
+      ERRADO. J1 com "    ignore:" e "      - x" antes de "    groups:": a mensagem diz "linha 6: - x (regra do nome)",
+      e a linha 6 é o item de ignore:, aceito; a linha 8, a recusada de fato, fica sem número. O arquivo de teste
+      passa 22/22. Fora do limite declarado. TEST-RF44-02.
+    O12b_juncao_com_mesmo_texto_em_outro_item: 'linha 6 (do item /a) em vez da 10. Errado, mas dentro do limite declarado.'
+  bateria_R:
+    real: 'verde.'
+    R1: 'recusa, linha 20, valor fora da forma simples; 2.092 caracteres.'
+    R2: 'linhas 18 e 20, nessa ordem.'
+    R3: 'linhas 11, 42 e 55, cada uma com o motivo.'
+    R4: '(i) achados 0, conserto, lista com 8 entradas a partir de "linha 13: - package-ecosystem: npm (recuo inesperado ...)".'
+    R5_R10_R11: '(i) achados 0, conserto, sem lista; 533 caracteres.'
+    R7: '(i) achados 2, "linha 63: directory: /web (segundo directory: /web)".'
+    R8_R9: '(i) achados 0, linha 14 com "valor fora da forma simples" e "directory fora da forma /pasta/sub".'
+    R12: '(i) achados 0, linhas 14 (directories não é lido) e 15 (recuo inesperado).'
+    R13: 'recusa, 60 entradas, 8.440 caracteres (sem teto, D4).'
+    burlas_que_passaram: 'Nenhuma entrada dá número ou motivo errado com o código da cabeça, salvo O12 (e O12b, declarado). As burlas medidas são de mutantes do teste (proprios_vivos).'
+
+gates_run_by_qa:
+  lint: 'npm run lint (raiz do worktree, 15dda55): exit 0, sem aviso.'
+  typecheck: 'npm run typecheck: exit 0.'
+  test: >-
+    npm test: tests 1978, pass 1978, fail 0, cancelled 0, skipped 0, todo 0. src/lib/** 88/94 arquivos, 94.92%
+    linhas, 94.35% ramos, 95.02% funções (piso 93/92/92); src/app/api/** 21/21, 93.92% / 91.65% / 95.12% (piso
+    91/84/94); "Piso de cobertura: OK.". Base 4ff003d refeita pelo @qa: 1972/1972, piso OK; +6.
+  check_migrations: 'npm run check:migrations: exit 0, "Migration integrity PASS: 45 active file(s), SHA-256 raw bytes, 7 disclosed transition(s)."'
+  git_status_final: 'Vazio antes do commit deste gate. Nenhuma mutação na árvore.'
+
+ac_trace:
+  AC1: 'ATENDIDO. fileShapeDetails em ordem numérica, number = índice por \n + 1, line = shown; R1 (20), R2 (18, 20), R3 (11, 42, 55), 9/10/11 em fileShapeDetails e em analyze, branca e comentário antes (7), J1 (6). MB1 a MB4d mortos.'
+  AC2: 'ATENDIDO. string[] e iguais aos da base em 209 textos (diff_scope.unrecognized_intacto); arquivo real com details vazio; nenhuma tabela editada.'
+  AC3: 'ATENDIDO. 16 amostras com número, linha e motivo literais, 16 textos distintos; sonda do MB7 22/22; J1 com "- x" na 6. Cada ponto trocado por outro motivo morre (proprios_mortos).'
+  AC4: 'ATENDIDO. linha N: "texto" (motivo) em ordem e com as repetidas; sem details, igual ao texto de f1d4375 copiado no teste (["x"] e a lista do AC7); sem controle literal. "Sem teto" só preso até 2 entradas (TEST-RF44-01).'
+  AC5: 'ATENDIDO. g1 com as seis asserções na ordem; R1 a R3 e P21 via g1; ligação lendo o próprio arquivo (MB19 e corpo antigo mortos). Linha do test( fora da ligação (INFO-RF44-01).'
+  AC6: 'ATENDIDO. Prefixo de hoje mais ". Conserto: " e nove peças com contexto nas oito formas; a falha é a de (i) em todas.'
+  AC7: 'ATENDIDO. Lista em (i) quando há recusadas (R4 linha 13 primeiro; R7, R8, R9, R12), nada em R5, R10, R11. O teste prende só a primeira entrada (TEST-RF44-01).'
+  AC8: 'ATENDIDO. Sete peças com contexto em pieces; Y30d, Y30f, Y30f* e irmãs morrem; Y30d2 e Y30f2 seguem mortos; G2, AC7 e AC18 antigos sem outra edição.'
+  AC9: 'ATENDIDO. "-" só nas linhas liberadas; test( 16 para 22; assert. 37 para 80; sem skip, todo, only.'
+  AC10: 'ATENDIDO. Só os quatro node:*; :1-4 iguais; duas frases novas no cabeçalho (:21-22).'
+  AC11: 'ATENDIDO. Todos os mutantes da tabela refeitos pelo @qa: mortos, MB7 equivalente.'
+  AC12: 'ATENDIDO. lint 0, typecheck 0, npm test 1978/1978 (+6 sobre 1972), "Piso de cobertura: OK."; bateria R1 a R13 conferida pelo AssertionError; .yml real verde e sem diff; git status limpo.'
+  AC13: 'ATENDIDO. Sem invisível literal, amostras sintéticas, sem console. novo, nada escrito fora de web/tests/unit/ (e da story).'
+
+seven_checks:
+  1_requisitos: 'OK. AC1 a AC13 com prova (ac_trace); DOC-RF29-01 parte 1 e TEST-RF29-03 fechados; Q-M3 do INFO-RF40-01 também.'
+  2_padroes: 'OK. Detalhes em paralelo (D1), g1 no lugar (D2), motivos como constantes pinadas no teste; só node:*.'
+  3_testes: 'CONCERNS. Vermelho e verde refeitos; mutantes da story mortos; mas cinco mutantes próprios que tiram linhas da mensagem vivem (TEST-RF44-01) e a busca da junção tem caso errado sem teste (TEST-RF44-02).'
+  4_regressoes: 'OK. Nenhum teste removido, pulado ou afrouxado; as seis asserções do G1 com a mesma condição e ordem; unrecognized igual em 209 textos; 1972 para 1978.'
+  5_desempenho: 'OK. Arquivo isolado em cerca de 0,35 s.'
+  6_seguranca: 'OK. Só teste; sem PII; lê só o dependabot.yml e o próprio arquivo.'
+  7_documentacao: 'OK, com ressalva em TEST-RF44-02 (o limite da junção declarado é mais estreito que o medido). Dev Agent Record, File List e AUTO-DECISION batem com o diff e com a medição.'
+
+issues:
+  - id: TEST-RF44-01
+    severity: low
+    category: tests
+    owner: '@dev (B-99)'
+    blocking: false
+    status: open
+    finding: >-
+      A completude da lista na mensagem não está presa. Na falha de (i), o teste confere só que a lista começa pela
+      entrada esperada (includes de listHead mais a primeira entrada); na recusa, o maior caso é R3 (três entradas).
+      Medido na cópia, cada um 22/22: lista de (i) só com a primeira entrada (em R4 somem as linhas 14 a 20), só
+      com as duas primeiras, sem a última (em R12 some a 15); teto de 3 ou de 8 entradas em detailList (no CRLF
+      somem 57 das 60 ou 52 das 60). É o que o briefing chama de burla (linha recusada que some da mensagem com o
+      arquivo de teste verde) e vai contra a D4 (sem teto) e o critério da linha B-81 ("cada linha recusada
+      aparece na mensagem"). O código da cabeça está certo (bateria R4: 8 entradas; R13: 60).
+    recommendation: 'No teste do AC6/AC7, conferir a lista inteira (para R4, as oito entradas na ordem; ou igualdade com detailList(analyze(R).details) e a contagem de "linha "); na recusa, um texto com mais de oito linhas (o CRLF, 60 entradas). Teste novo, sem editar tabela.'
+  - id: TEST-RF44-02
+    severity: low
+    category: tests
+    owner: '@dev (B-99)'
+    blocking: false
+    status: open
+    finding: >-
+      A junção da regra do nome procura o número na primeira linha de 6 espaços com o mesmo texto aparado em todo o
+      arquivo. Com "- x" sob "    ignore:" do mesmo item, antes de "    groups:" (O12, o J1 com duas linhas a mais),
+      a mensagem diz "linha 6" (o item de ignore:, aceito) e a linha 8, a recusada, fica sem número; 22/22. O
+      limite declarado (comentário em analyze, Dev Agent Record) fala só de outro item. Tirar o filtro /^ {6}\S/ da
+      busca também vive 22/22. Só acontece quando a junção age (o passo 2 não vê o item como /web, por exemplo
+      directory com U+00A0); raro.
+    recommendation: 'Procurar só nas linhas do bloco groups: do item /web (depois de "    groups:" e antes do próximo item), com amostra O12; ou declarar o limite com a forma medida.'
+  - id: INFO-RF44-01
+    severity: low
+    category: tests
+    owner: '@dev (B-99)'
+    blocking: false
+    status: open
+    finding: >-
+      Com o G1 extraído, as asserções 3 (development-minor-patch lido), 4 (multi-ecosystem-group) e 6 (exclusão sem
+      aspas) seguem sem teste com texto ruim: tirar qualquer uma de g1 vive 22/22. Anterior à story (na base elas só
+      viam o arquivo real; D2 só reorganiza). Também vivem: g1 que volta cedo quando o texto é o do arquivo real
+      (sabotagem deliberada) e a opção { skip: true } ou { todo: true } na linha do test( do G1 (a ligação lê o
+      corpo, não a linha do test(); o relatório mostra 1 pulado e o exit é 0).
+    recommendation: 'Na B-99: g1 com três textos ruins (sem o grupo, com multi-ecosystem-group, exclusão sem aspas) conferindo a mensagem de cada asserção; a ligação conferir a linha inteira do test( do G1.'
+  - id: INFO-RF44-02
+    severity: info
+    category: tests
+    owner: '@qa'
+    blocking: false
+    status: open
+    finding: 'M12b de uma ocorrência (caseNote sem a primeira das duas "sem caixa") vive 22/22 na cabeça e 16/16 na base: mesma lacuna do TEST-RF29-03, na mensagem da REL-FIX-040, fora do escopo desta story.'
+    recommendation: 'Peça com contexto no teste da REL-FIX-040 AC4, na B-99.'
+
+conditions:
+  - id: COND-RF44-01
+    owner: 'orquestrador / @devops'
+    blocking: true
+    status: open
+    condition: >-
+      CI do PR verde na cabeça que for mesclada, sem teste instável. No log do "Quality Gates", os 22 testes de
+      dependabot.test.ts ok (os seis REL-FIX-044 incluídos), a contagem da base do main mais 6 e "Piso de
+      cobertura: OK.".
+
+not_executed:
+  - 'CI do PR: sem push nem PR (COND-RF44-01).'
+  - 'Suíte inteira e lint da raiz para cada mutante: só o arquivo isolado (22 testes).'
+  - 'Dependabot real com R1 a R13 e com as entradas próprias: a mensagem diz só o que o teste exige.'
+  - 'Como cada editor numera linhas com CR sozinho, NEL, LS e PS: não medido (limite declarado).'
+  - 'Mutantes MB18c, MB6d, MB6e, MB14f, MB14g, M12c, M19a, M19b e N9 do @dev: não refeitos com o mesmo texto; os de mesmo efeito (motivos trocados, peças do conserto, capturing) morrem.'
+  - 'Outras versões do Node e outros sistemas operacionais.'
+  - 'npm run check:predeploy e build: não rodados (recomendados, não exigidos).'
+  - 'CodeRabbit: CLI só no WSL do dono, indisponível neste ambiente Linux. Diagnóstico SYNAPSE e checklist-runner: fora da missão de gate; não executados.'
+
+next_steps:
+  - '@po (sem bloquear): aceitar a B-99 (TEST-RF44-01, TEST-RF44-02, INFO-RF44-01 e INFO-RF44-02), baixa prioridade.'
+  - '@devops: abrir o PR só da B-81 e conferir COND-RF44-01.'
+  - 'Orquestrador: linha B-81 com closure_proposals.b_81_implementada e linha nova B-99; depois do merge, Status Done e colar closure_proposals.closure_rel_fix_029.texto no fim do gate da REL-FIX-029.'
+
+closure_proposals:
+  nota: >-
+    Textos para o orquestrador. O @qa NÃO editou o plano nem o gate da REL-FIX-029. A linha B-81 parte do "Texto
+    proposto para o plano" da story, com o começo trocado pelo estado e pelo gate e os limites declarados
+    acrescentados; B-99 é linha nova. 6 colunas e 7 barras cada, sem barra dentro de célula (conferido por script).
+  b_81_implementada: '| B-81 | **Implementada em 2026-12-08, aguardando CI do PR e merge** (story `REL-FIX-044`, GO 8/10 do `@po`; gate do `@qa` CONCERNS, não bloqueante: AC1 a AC13 cumpridos; vermelho refeito, 16 de hoje verdes e 6 novos vermelhos pelo motivo certo; MB1 a MB20 e variantes, Y30d, Y30f, Y30f\*, as cinco peças irmãs e os de regressão mortos, salvo MB7, equivalente provado pela sonda; `unrecognized`, `fileShapeProblems`, `webItems` e `capturing` idênticos aos da base em 209 textos; sobram TEST-RF44-01 (a lista da mensagem pode perder linhas além da primeira da falha de (i) ou além da terceira da recusa com o arquivo de teste verde) e TEST-RF44-02 (número da junção fora do limite declarado), low, para a B-99; `npm test` 1978/1978, "Piso de cobertura: OK."). Guardrail do `dependabot.yml` depois da `REL-FIX-029` (B-53) e da `REL-FIX-040` (B-74), mensagem da falha (parte 1 da DOC-RF29-01 e TEST-RF29-03 do gate `docs/qa/gates/REL-FIX-029-guardrail-do-dependabot-recusa-forma-nao-reconhecida-no-corpo-do-grupo.yml`; Q-M3 do INFO-RF40-01 do gate da `REL-FIX-040`): a lista de linhas recusadas não traz o número da linha (contado a partir de 1) nem o motivo de cada linha, e funde linhas iguais (as três `open-pull-requests-limit: 3 # max` aparecem como uma); a falha da asserção (i) do G1 ("esperado exatamente um item npm com directory /web, achados 0") não diz o que fazer em oito formas (item fora de `updates`, `updates` com recuo de 4, dois itens, comentário no fim de `directory`, `/web/`, `NPM`, sem `directory`, `directories`) e esconde as linhas recusadas que já calculou; nenhum teste vê a mensagem de (i) nem a ligação do G1 às mensagens, porque o G1 só lê o arquivo real, verde. Y30d e Y30f (e as peças `dependency-type` e `entre aspas`, repetidas na mensagem) vivem com 16/16. Conserto: o teste guarda número e motivo por linha (15 pontos de recusa e a junção da regra do nome, que não é rede morta) ao lado do `unrecognized`, que não muda de tipo nem de conteúdo; a recusa passa a mostrar `linha N: "texto" (motivo)`, inclusive as repetidas; a mensagem de (i) ganha, só por acréscimo, o conserto (item da lista `updates:`, `  - package-ecosystem: npm`, `    directory: /web`, um só, sem comentário no fim) e a lista das recusadas; o G1 vira a função `g1`, chamada pelo teste do arquivo real (ligação conferida lendo o próprio arquivo) e pelos testes com texto ruim; o teste da mensagem confere `Regra do arquivo (story REL-FIX-029)`, `Um só item com directory: /web` e as cinco peças irmãs com contexto. Só o arquivo de teste muda. Limites declarados, sem afrouxar: o número conta as quebras `\n` do texto cru (um editor que também quebra em CR, NEL, LS ou PS mostra outro); o motivo é o do primeiro ponto que recusou a linha, e as seguintes podem ser consequência (a mensagem de (i) diz isso); o número da linha que só a junção da regra do nome recusa é o da primeira linha de 6 espaços com o mesmo texto ainda não usada, que pode ser de outro item ou de outra chave do mesmo item (TEST-RF44-02, B-99). Reforços do teste na B-99. Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-53 | 0,4 d | cada linha recusada aparece na mensagem com o número e o motivo (a repetida, em cada lugar); a falha de (i) diz o conserto nas oito formas; o teste do G1 do arquivo real só chama `g1`; as fontes da `REL-FIX-029` e as amostras da `REL-FIX-040` seguem com o mesmo `unrecognized`; o `dependabot.yml` atual continua verde; os mutantes Y30d e Y30f morrem; lint, typecheck e test verdes |'
+  b_99_nova: '| B-99 | Guardrail do `dependabot.yml` depois da `REL-FIX-044` (B-81), reforços do gate do `@qa` (TEST-RF44-01, TEST-RF44-02, INFO-RF44-01 e INFO-RF44-02 do gate `docs/qa/gates/REL-FIX-044-guardrail-dependabot-mensagem-numero-e-motivo.yml`): (1) o teste da falha de (i) confere só a primeira entrada da lista de recusadas (`includes` do começo), e o da recusa usa no máximo três linhas (R3); medido pelo `@qa`: cortar a lista de (i) na primeira ou nas duas primeiras entradas, tirar a última, ou pôr teto de 3 ou 8 entradas na lista numerada deixa o arquivo de teste 22/22, e em R4 somem sete das oito linhas recusadas; (2) a junção da regra do nome procura o número na primeira linha de 6 espaços com o mesmo texto em qualquer lugar do arquivo: com `- x` sob `ignore:` do mesmo item, antes de `groups:`, a mensagem diz a linha de `ignore:` e a linha certa fica sem número (o limite declarado fala só de grupo de outro item), e tirar o filtro de 6 espaços da busca vive 22/22; (3) as asserções 3, 4 e 6 do G1 (grupo `development-minor-patch` lido, `multi-ecosystem-group`, exclusão sem aspas) seguem sem teste com texto ruim via `g1` (anterior à `REL-FIX-044`, que só reorganizou), e a ligação não olha a linha do `test(` do G1 (opção `skip` ou `todo` ali passa, com 1 pulado no relatório); (4) `caseNote` diz `sem caixa` duas vezes e o teste confere só por presença (M12b de uma ocorrência vivo, já na base). Código atual certo. Origem: gate da `REL-FIX-044`. Baixa prioridade | `@dev` `@qa` | B-81 | 0,15 d | o teste da falha de (i) confere a lista inteira (R4 com as oito entradas, na ordem) e um texto com mais de oito recusadas confere todas as entradas na mensagem da recusa (por exemplo o CRLF, 60); a junção procura o número só nas linhas do bloco `groups:` do item `/web`, com amostra de `- x` sob `ignore:` antes de `groups:`; `g1` com texto ruim reprova nas asserções 3, 4 e 6 com a mensagem de cada uma; a ligação confere a linha inteira do `test(` do G1; peça de `caseNote` com contexto; cada mutante citado morre; nenhuma tabela existente editada; lint, typecheck e test verdes |'
+  closure_rel_fix_029:
+    arquivo: 'docs/qa/gates/REL-FIX-029-guardrail-do-dependabot-recusa-forma-nao-reconhecida-no-corpo-do-grupo.yml (bloco novo no fim do arquivo, depois de closure_rel_fix_040)'
+    texto: |
+      closure_rel_fix_044:
+        data: '<data do merge>'
+        pr: '#<pr>'
+        merge: '<sha>'
+        story: REL-FIX-044
+        item_do_plano: B-81
+        gate: 'docs/qa/gates/REL-FIX-044-guardrail-dependabot-mensagem-numero-e-motivo.yml (CONCERNS, não bloqueante)'
+        aplicado_por: 'orquestrador (@devops), depois do merge do PR #<pr> (<sha>), com o texto de closure_proposals do gate da REL-FIX-044 (escrito pelo @qa)'
+        fecha: >-
+          DOC-RF29-01, parte 1 (as partes 2 a 4 já estavam resolvidas; o item passa a resolved): cada linha recusada
+          aparece na mensagem do G1 como linha N: "texto" (motivo), em ordem e com as repetidas (as três
+          open-pull-requests-limit: 3 # max saem como 11, 42 e 55), com 16 motivos pinados por texto literal (15
+          pontos de recusa e a junção da regra do nome); a falha da asserção (i) mantém o prefixo de hoje e ganha o
+          conserto (item da lista updates:, 2 espaços, 4 espaços, sem comentário no fim, um só) e a lista das
+          recusadas que o teste já calculava, nas oito formas medidas (R4, R5, R7 a R12). O G1 virou a função g1,
+          chamada pelo teste do arquivo real (ligação conferida lendo o próprio arquivo) e pelos testes com texto
+          ruim; isso fecha também o Q-M3 do INFO-RF40-01 do gate da REL-FIX-040 (o P21 via g1 reprova com "sem
+          caixa" e "@Playwright/*"). TEST-RF29-03 (resolved): o teste do AC7 confere "Regra do arquivo (story
+          REL-FIX-029)", "Um só item com directory: /web" e as cinco peças irmãs com contexto; Y30d, Y30f, Y30f*,
+          Y30g1, Y30g2, Y30h1, Y30h2 e Y30h3 morrem (20/22), refeito pelo @qa em cópia. unrecognized e
+          fileShapeProblems seguem string[] e iguais aos da base em todos os 209 textos que o arquivo de teste lê.
+        resta: >-
+          Na B-99, low: a lista da mensagem pode perder linhas além da primeira da falha de (i) ou além da
+          terceira da recusa com o arquivo de teste verde (TEST-RF44-01); o número da linha que só a junção da regra do
+          nome recusa pode apontar outra linha de 6 espaços com o mesmo texto, inclusive de outra chave do mesmo item
+          (TEST-RF44-02); asserções 3, 4 e 6 do G1 sem teste com texto ruim e a linha do test( do G1 fora da ligação
+          (INFO-RF44-01); M12b de uma ocorrência (INFO-RF44-02, REL-FIX-040). Limites declarados: o número conta as
+          quebras \n do texto cru (CR, NEL, LS e PS sozinhos dão outra contagem no editor); o motivo é o do primeiro
+          ponto que recusou a linha. Número da linha na mensagem do capturing: fora (D8 da REL-FIX-044, sem linha).
+          Prova com o Dependabot de verdade e o PR individual do @playwright/test: B-13.
+        status_sugerido: 'DOC-RF29-01 resolved; TEST-RF29-03 resolved'

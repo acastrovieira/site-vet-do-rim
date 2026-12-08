@@ -18,6 +18,8 @@
 // valor de uma linha só, recuo que só cresce depois de `chave:`, sem chave repetida no mesmo mapa, um só
 // `directory: /web`, `directory` em `/pasta/sub`, sem `directories`. Assim a estrutura que um leitor de
 // YAML vê é a do recuo, a mesma que as funções abaixo leem; o G2 e os testes REL-FIX-029 a autotestam.
+// Número e motivo (REL-FIX-044): o número da linha recusada conta as quebras `\n` do texto cru, a partir de 1 (um editor
+// que também quebra em CR, NEL, LS ou PS mostra outro). Cada linha é recusada uma vez, pelo primeiro ponto que a recusa.
 // Recusadas de propósito, formas legítimas (custo aceito, grupo Q da story): comentário no fim da linha,
 // valor sem aspas fora de [A-Za-z0-9_./-] (`chore(deps)`, `09:15`), âncora, escape entre aspas duplas,
 // dois espaços depois dos dois-pontos, CRLF, `directories`, `directory: /web` em outro ecossistema,
@@ -149,14 +151,41 @@ const QUOTED_PATTERN_FLOW = new RegExp(`^${flowOf(`"[^"\\\\,]*"|'[^',]*'`)}$`)
 
 type Level = { indent: number; kind: 'map' | 'seq'; keys: Set<string>; parent: string | null }
 
-function fileShapeProblems(text: string): string[] {
+// Motivo de cada ponto de recusa (REL-FIX-044 AC3); o texto é o que quem edita lê, pinado no teste do AC3.
+const REASON = {
+  char: 'caractere proibido (CR, tabulação, controle ou espaço fora do ASCII)',
+  name: 'nome de grupo fora da forma (6 espaços, nome sozinho antes dos dois-pontos)',
+  beforeName: 'linha dentro de groups: antes de um nome de grupo',
+  bodyKey: 'chave fora das cinco do corpo do grupo',
+  flow: 'lista em fluxo com padrão sem aspas',
+  item: 'item de patterns ou exclude-patterns sem aspas',
+  bodyIndent: 'recuo fora do corpo do grupo (8 espaços para chave, 10 para item)',
+  notKey: 'nem chave: valor nem item de lista',
+  value: 'valor fora da forma simples (comentário, âncora, fluxo, aspas ou várias linhas)',
+  indent: 'recuo inesperado (só cresce depois de chave:)',
+  keyForm: 'chave com aspas ou fora de [a-z][a-z0-9-]*',
+  repeated: 'chave repetida no mesmo mapa',
+  directories: 'directories não é lido',
+  directory: 'directory fora da forma /pasta/sub',
+  secondWeb: 'segundo directory: /web',
+  nameRule: 'nome de grupo fora da forma (regra do nome, REL-FIX-017)',
+}
+
+// Linha recusada: número (a partir de 1, contado por `\n` no texto cru), a linha como na lista e o motivo.
+type Detail = { number: number; line: string; reason: string }
+
+function fileShapeDetails(text: string): Detail[] {
   const lines = text.split('\n')
-  const rejected = new Set<number>()
+  const rejected = new Map<number, string>()
+  // Vale o motivo do primeiro ponto que recusou a linha; `skip` faz os passos seguintes pularem a linha.
+  const reject = (index: number, reason: string) => {
+    if (!rejected.has(index)) rejected.set(index, reason)
+  }
   const skip = (index: number) => rejected.has(index) || /^ *$/.test(lines[index]) || /^ *#/.test(lines[index])
 
   // Passo 1, no arquivo inteiro (inclusive comentários).
   lines.forEach((line, index) => {
-    if (FORBIDDEN_CHAR.test(line)) rejected.add(index)
+    if (FORBIDDEN_CHAR.test(line)) reject(index, REASON.char)
   })
 
   // Passo 2: bloco `groups:` de cada item npm de /web, na visão de updateItems (o `  - ` vira 4 espaços).
@@ -176,16 +205,17 @@ function fileShapeProblems(text: string): string[] {
       if (/^ {6}\S/.test(line)) {
         listKey = null
         if (/^ {6}(["']?)[\w.|-]+\1:$/.test(line)) named = true
-        else rejected.add(index)
-      } else if (!named) rejected.add(index)
+        else reject(index, REASON.name)
+      } else if (!named) reject(index, REASON.beforeName)
       else if (/^ {8}\S/.test(line)) {
         const body = line.match(BODY_KEY)
         listKey = body?.[1] ?? null
         const inline = body?.[2].trim() ?? ''
-        if (!body || (PATTERN_KEYS.includes(body[1]) && inline.startsWith('[') && !QUOTED_PATTERN_FLOW.test(inline))) rejected.add(index)
+        if (!body) reject(index, REASON.bodyKey)
+        else if (PATTERN_KEYS.includes(body[1]) && inline.startsWith('[') && !QUOTED_PATTERN_FLOW.test(inline)) reject(index, REASON.flow)
       } else if (/^ {10}- /.test(line)) {
-        if (PATTERN_KEYS.includes(listKey ?? '') && !QUOTED_PATTERN_ITEM.test(line)) rejected.add(index)
-      } else rejected.add(index)
+        if (PATTERN_KEYS.includes(listKey ?? '') && !QUOTED_PATTERN_ITEM.test(line)) reject(index, REASON.item)
+      } else reject(index, REASON.bodyIndent)
     }
   })
 
@@ -200,8 +230,12 @@ function fileShapeProblems(text: string): string[] {
     const keyLine = rest.match(KEY_LINE)
     const key = keyLine ? (keyLine[2] ?? keyLine[3]) : null
     const value = keyLine ? keyLine[4] : rest
-    if ((!keyLine && !dash) || (value !== undefined && !VALUE.test(value))) {
-      rejected.add(index)
+    if (!keyLine && !dash) {
+      reject(index, REASON.notKey)
+      continue
+    }
+    if (value !== undefined && !VALUE.test(value)) {
+      reject(index, REASON.value)
       continue
     }
     // Recuo maior só depois de `chave:` sem valor; ao voltar, o de um bloco aberto e do mesmo tipo.
@@ -211,7 +245,7 @@ function fileShapeProblems(text: string): string[] {
       while (next.length > 0 && next[next.length - 1].indent > indent) next.pop()
       const top = next.at(-1)
       if (!top || top.indent !== indent || top.kind !== (dash ? 'seq' : 'map')) {
-        rejected.add(index)
+        reject(index, REASON.indent)
         continue
       }
     }
@@ -223,13 +257,21 @@ function fileShapeProblems(text: string): string[] {
     if (key !== null) {
       const quotedKey = keyLine?.[1] !== undefined
       const directory = key === 'directory' && value !== undefined ? unquote(value) : null
-      if (
-        ((quotedKey || !PLAIN_KEY.test(key)) && level.parent !== 'groups') ||
-        level.keys.has(key) ||
-        key === 'directories' ||
-        (directory !== null && (!DIRECTORY.test(directory) || (directory === '/web' && webDirectories > 0)))
-      ) {
-        rejected.add(index)
+      // Mesmas condições de antes, na mesma ordem, cada uma com o seu motivo.
+      const reason =
+        (quotedKey || !PLAIN_KEY.test(key)) && level.parent !== 'groups'
+          ? REASON.keyForm
+          : level.keys.has(key)
+            ? REASON.repeated
+            : key === 'directories'
+              ? REASON.directories
+              : directory !== null && !DIRECTORY.test(directory)
+                ? REASON.directory
+                : directory === '/web' && webDirectories > 0
+                  ? REASON.secondWeb
+                  : null
+      if (reason !== null) {
+        reject(index, reason)
         continue
       }
       if (directory === '/web') webDirectories++
@@ -239,7 +281,12 @@ function fileShapeProblems(text: string): string[] {
     opened = key !== null && value === undefined ? { indent: indent + (dash ? 2 : 0), key } : null
   }
 
-  const shownLines = [...rejected].sort((a, b) => a - b).map((index) => shown(lines[index]))
+  return [...rejected.keys()].sort((a, b) => a - b).map((index) => ({ number: index + 1, line: shown(lines[index]), reason: rejected.get(index) ?? '' }))
+}
+
+// A lista de hoje (REL-FIX-029): o texto de cada linha recusada, em ordem, sem repetir linha.
+function fileShapeProblems(text: string): string[] {
+  const shownLines = fileShapeDetails(text).map(({ line }) => line)
   return shownLines.filter((line, position) => shownLines.indexOf(line) === position)
 }
 
@@ -251,7 +298,22 @@ function analyze(text: string) {
   const { groups, unrecognized: nameLines } = webItems.length === 1 ? groupsOf(webItems[0]) : { groups: [], unrecognized: [] }
   // Uma lista só: a forma do arquivo (REL-FIX-029) e, sem repetir linha, a regra do nome (REL-FIX-017).
   const unrecognized = fileShapeProblems(text)
-  for (const line of nameLines.map(shown)) if (!unrecognized.some((seen) => seen.replace(/(?:\\u0020)+$/, '') === line)) unrecognized.push(line)
+  // Detalhes (REL-FIX-044): os da forma do arquivo e, com número e motivo, cada linha que só a regra do nome recusa
+  // (J1, J2). O leitor do nome perde o índice: o número é o da próxima linha de 6 espaços com o mesmo texto aparado
+  // que a junção ainda não usou (com o mesmo texto em outro item, pode ser a de lá).
+  const details = fileShapeDetails(text)
+  const sameLine = (seen: string, line: string) => seen.replace(/(?:\\u0020)+$/, '') === line
+  const shapeAt = new Map(details.map(({ number, line }) => [number - 1, line]))
+  const rawLines = text.split('\n')
+  const used = new Set<number>()
+  for (const line of nameLines.map(shown)) {
+    if (!unrecognized.some((seen) => sameLine(seen, line))) unrecognized.push(line)
+    const index = rawLines.findIndex((raw, at) => !used.has(at) && /^ {6}\S/.test(raw) && shown(raw.trim()) === line)
+    used.add(index)
+    const fromShape = shapeAt.get(index)
+    if (fromShape === undefined || !sameLine(fromShape, line)) details.push({ number: index + 1, line, reason: REASON.nameRule })
+  }
+  details.sort((a, b) => a.number - b.number)
   const capturing = groups
     .filter((group) => group.dependencyType !== 'production')
     // `patterns` ausente ou vazio: o grupo vale para tudo (leitura conservadora).
@@ -262,12 +324,16 @@ function analyze(text: string) {
     .filter((group) => group.excludes.some((item) => unquote(item) === PACKAGE && !/^(["']).*\1$/.test(item)))
     .map((group) => group.name)
   const multiEcosystem = webItems.some((item) => /^\s+multi-ecosystem-group:/m.test(item))
-  return { webItems, groups, capturing, unquoted, multiEcosystem, unrecognized }
+  return { webItems, groups, capturing, unquoted, multiEcosystem, unrecognized, details }
 }
 
+// Linhas recusadas com número e motivo (REL-FIX-044 AC4), em ordem e com as repetidas.
+const detailList = (details: Detail[]) => details.map(({ number, line, reason }) => `linha ${number}: "${line}" (${reason})`).join(', ')
+
 // Mensagem da recusa (REL-FIX-017 AC3), função pura usada pelo G1 e conferida pelo G2.
-const unrecognizedShapeMessage = (lines: string[]) =>
-  `${DEPENDABOT}: forma de grupo não reconhecida no bloco npm de /web (ou linha fora da forma simples do arquivo inteiro): ${lines.map((line) => `"${line}"`).join(', ')}. ` +
+// Com `details`, a lista é numerada e com motivo (REL-FIX-044); sem, é a de hoje.
+const unrecognizedShapeMessage = (lines: string[], details?: Detail[]) =>
+  `${DEPENDABOT}: forma de grupo não reconhecida no bloco npm de /web (ou linha fora da forma simples do arquivo inteiro): ${details ? detailList(details) : lines.map((line) => `"${line}"`).join(', ')}. ` +
   'Conserto: escreva o grupo em forma de bloco: o nome sozinho na linha, com 6 espaços, letras, dígitos, "_", "-", "." ou "|", ' +
   'com aspas opcionais (um par igual), sem comentário, âncora nem fluxo na mesma linha, e as chaves (dependency-type, patterns, ' +
   'update-types, exclude-patterns) com 8 espaços; depois confira que o grupo não captura @playwright/test (story REL-FIX-010, AC2; story REL-FIX-017).' +
@@ -316,10 +382,24 @@ const capturingMessage = (capturing: string[], groups: Group[]) =>
     .map(caseNote)
     .join('')
 
-test('REL-FIX-010 AC3 G1: @playwright/test fica fora dos grupos do bloco npm de /web no dependabot.yml', () => {
-  const { webItems, groups, capturing, unquoted, multiEcosystem, unrecognized } = analyze(readFileSync(resolve(repoRoot, DEPENDABOT), 'utf8'))
-  assert.equal(webItems.length, 1, `${DEPENDABOT}: esperado exatamente um item npm com directory /web, achados ${webItems.length}`)
-  assert.deepEqual(unrecognized, [], unrecognizedShapeMessage(unrecognized))
+// Conserto da falha de (i) (REL-FIX-044 AC6) e, quando houver, as linhas recusadas que o teste já calculou (AC7).
+const WEB_ITEM_FIX =
+  '. Conserto: o bloco do site tem de ser um item da lista updates: (a chave updates: na coluna 0, sem outra chave de topo ' +
+  'entre ela e o item), escrito "  - package-ecosystem: npm" (2 espaços, traço, espaço; npm em minúsculas) e, na linha de baixo, ' +
+  '"    directory: /web" (4 espaços, sem barra no fim e sem comentário no fim da linha); e um só item assim (com 2 ou mais, ' +
+  'apague o que sobra). Item recuado a 4 espaços ou posto sob outra chave não conta.'
+const webItemLines = (unrecognized: string[], details: Detail[]) =>
+  unrecognized.length > 0 ? ` Linhas fora da forma (a primeira é a causa provável; as seguintes podem ser consequência): ${detailList(details)}.` : ''
+
+// G1 como função (REL-FIX-044 AC5): as seis asserções de antes, na mesma ordem; o teste G1 a chama com o arquivo real.
+function g1(text: string) {
+  const { webItems, groups, capturing, unquoted, multiEcosystem, unrecognized, details } = analyze(text)
+  assert.equal(
+    webItems.length,
+    1,
+    `${DEPENDABOT}: esperado exatamente um item npm com directory /web, achados ${webItems.length}` + WEB_ITEM_FIX + webItemLines(unrecognized, details),
+  )
+  assert.deepEqual(unrecognized, [], unrecognizedShapeMessage(unrecognized, details))
   assert.ok(
     groups.some((group) => group.name === 'development-minor-patch'),
     `${DEPENDABOT}: o analisador não leu o grupo development-minor-patch do bloco npm de /web ` +
@@ -332,6 +412,10 @@ test('REL-FIX-010 AC3 G1: @playwright/test fica fora dos grupos do bloco npm de 
     capturingMessage(capturing, groups),
   )
   assert.deepEqual(unquoted, [], `${DEPENDABOT}: no grupo [${unquoted.join(', ')}], o item ${PACKAGE} de exclude-patterns tem de estar entre aspas (o @ é reservado no YAML). ${FIX}`)
+}
+
+test('REL-FIX-010 AC3 G1: @playwright/test fica fora dos grupos do bloco npm de /web no dependabot.yml', () => {
+  g1(readFileSync(resolve(repoRoot, DEPENDABOT), 'utf8'))
 })
 
 test('REL-FIX-010 AC3 G2: o detector acusa grupo que captura o pacote e poupa exclusão e grupo de produção', () => {
@@ -603,6 +687,14 @@ test('REL-FIX-029 AC7: a mensagem da recusa traz a linha, a regra do arquivo e o
     'directory: /web',
     'dependency-type',
     'entre aspas',
+    // REL-FIX-044 AC8 (TEST-RF29-03): peças com contexto, porque o texto curto se repete na mensagem.
+    'Regra do arquivo (story REL-FIX-029)',
+    'Um só item com directory: /web',
+    '(dependency-type, patterns, update-types, exclude-patterns)',
+    'com 8, só dependency-type, applies-to',
+    'entre aspas duplas sem barra invertida',
+    'entre aspas simples, ou lista',
+    'exclude-patterns entre aspas.',
   ]
   const missing = pieces.filter((piece) => !message.includes(piece))
   assert.deepEqual(missing, [], `a mensagem da recusa tem de trazer cada peça: ${message}`)
@@ -816,4 +908,267 @@ test('REL-FIX-040 AC5 (P21): o dependabot.yml real com patterns "@Playwright/*" 
   const message = capturingMessage(capturing, groups)
   const missing = ['[development-minor-patch]', 'sem caixa', '"@Playwright/*"', 'Conserto'].filter((piece) => !message.includes(piece))
   assert.deepEqual(missing, [], `a mensagem do G1 traz o padrão e o conserto (REL-FIX-040 AC4): ${message}`)
+})
+
+// REL-FIX-044 (B-81): número e motivo de cada linha recusada, conserto na falha de (i) e G1 como função `g1`.
+// Casos R1 a R12 da story, feitos do dependabot.yml real por troca de texto (cada troca conferida).
+function realVariants() {
+  const real = readFileSync(resolve(repoRoot, DEPENDABOT), 'utf8')
+  const swap = (text: string, from: string, to: string, all = false) => {
+    const out = all ? text.split(from).join(to) : text.replace(from, to)
+    assert.notEqual(out, text, `a troca de ${JSON.stringify(from)} aconteceu`)
+    return out
+  }
+  const webHead = '  - package-ecosystem: npm\n    directory: /web\n'
+  const [head, rest] = real.split(webHead)
+  const nextItem = rest.indexOf('  - package-ecosystem: npm\n    directory: /.aiox-core\n')
+  assert.ok(head && nextItem > 0, 'o item /web e o item seguinte existem no arquivo real')
+  const r1 = swap(real, '    open-pull-requests-limit: 5\n', '    open-pull-requests-limit: 5 # max\n')
+  return {
+    real,
+    R1: r1,
+    R2: swap(r1, '      time: "09:15"\n', '      time: 09:15\n'),
+    R3: swap(real, '    open-pull-requests-limit: 3\n', '    open-pull-requests-limit: 3 # max\n', true),
+    R4: swap(real, webHead, '    - package-ecosystem: npm\n      directory: /web\n'),
+    R5: head + rest.slice(nextItem) + 'x:\n' + webHead + rest.slice(0, nextItem),
+    R7: real + '\n' + webHead + '    schedule:\n      interval: weekly\n',
+    R8: swap(real, '    directory: /web\n', '    directory: /web # principal\n'),
+    R9: swap(real, '    directory: /web\n', '    directory: /web/\n'),
+    R10: swap(real, webHead, '  - package-ecosystem: NPM\n    directory: /web\n'),
+    R11: swap(real, webHead, '  - package-ecosystem: npm\n'),
+    R12: swap(real, '    directory: /web\n', '    directories:\n      - "/web"\n'),
+    P21: swap(real, '        exclude-patterns:\n          - "@playwright/test"\n', '        patterns:\n          - "@Playwright/*"\n'),
+  }
+}
+
+// J1 (validação do @po): só a regra do nome (REL-FIX-017) recusa `- x`; U+00A0 só por escape.
+const J1 = 'version: 2\nupdates:\n  - package-ecosystem: npm\n    directory: /web\u00a0\n    groups:\n      - x\n      dev:\n        patterns: ["*"]\n'
+
+// Mensagem do G1 quando `g1` reprova (o AssertionError do próprio G1); cadeia vazia quando passa.
+function g1Failure(text: string) {
+  try {
+    g1(text)
+  } catch (error) {
+    assert.ok(error instanceof assert.AssertionError, `g1 reprova por asserção, não por erro de código: ${String(error)}`)
+    return error.message
+  }
+  return ''
+}
+
+test('REL-FIX-044 AC1, AC2: fileShapeDetails dá o número de cada linha recusada, em ordem, sem tirar as repetidas', () => {
+  const variants = realVariants()
+  const numbered = (text: string) => fileShapeDetails(text).map(({ number, line }) => [number, line])
+  assert.deepEqual(numbered(variants.R1), [[20, 'open-pull-requests-limit: 5 # max']], 'R1')
+  assert.deepEqual(numbered(variants.R2), [[18, 'time: 09:15'], [20, 'open-pull-requests-limit: 5 # max']], 'R2')
+  assert.deepEqual(
+    numbered(variants.R3),
+    [[11, 'open-pull-requests-limit: 3 # max'], [42, 'open-pull-requests-limit: 3 # max'], [55, 'open-pull-requests-limit: 3 # max']],
+    'R3: a mesma linha em três lugares dá três entradas',
+  )
+  // AC2: a lista de hoje segue sem repetir linha.
+  assert.deepEqual(fileShapeProblems(variants.R3), ['open-pull-requests-limit: 3 # max'], 'R3 em fileShapeProblems')
+  assert.deepEqual(analyze(variants.R3).unrecognized, ['open-pull-requests-limit: 3 # max'], 'R3 em analyze().unrecognized')
+  // Linhas 9, 10 e 11 com textos fora de ordem: nem o texto, nem o número, nem o índice como texto dão 9, 10, 11.
+  const nine = 'version: 2\nupdates:\n  - package-ecosystem: npm\n    directory: /web\n    groups:\n      dev:\n        patterns:\n          - "a"\n    zz: a # b\n    aa: a # b\n    mm: a # b\n'
+  const nineExpected = [[9, 'zz: a # b'], [10, 'aa: a # b'], [11, 'mm: a # b']]
+  assert.deepEqual(numbered(nine), nineExpected, 'linhas 9, 10 e 11 em fileShapeDetails')
+  assert.deepEqual(analyze(nine).details.map(({ number, line }) => [number, line]), nineExpected, 'linhas 9, 10 e 11 em analyze().details')
+  // Linha em branco e comentário antes: o número conta todas as linhas do texto cru.
+  const blank = 'version: 2\n\n# c\nupdates:\n  - package-ecosystem: npm\n    directory: /web\n    labels: a # b\n'
+  assert.deepEqual(numbered(blank), [[7, 'labels: a # b']], 'branca e comentário antes')
+  // J1: a junção da regra do nome também ganha número.
+  assert.deepEqual(fileShapeProblems(J1), ['directory: /web\\u00a0', 'dev:', 'patterns: ["*"]'], 'J1 em fileShapeProblems')
+  assert.deepEqual(analyze(J1).unrecognized, ['directory: /web\\u00a0', 'dev:', 'patterns: ["*"]', '- x'], 'J1 em analyze().unrecognized')
+  assert.deepEqual(
+    analyze(J1).details.map(({ number, line }) => [number, line]),
+    [[4, 'directory: /web\\u00a0'], [6, '- x'], [7, 'dev:'], [8, 'patterns: ["*"]']],
+    'J1 em analyze().details',
+  )
+  // J2 (reforço do @dev): a linha de nome com tabulação no fim é recusada pelo passo 1 e, sem ela, pela regra do nome;
+  // as duas entradas apontam a mesma linha 6, cada uma com o seu motivo.
+  const J2 = 'version: 2\nupdates:\n  - package-ecosystem: npm\n    directory: /web\n    groups:\n      - x\u0009\n      dev:\n        patterns: ["*"]\n'
+  assert.deepEqual(analyze(J2).unrecognized, ['- x\\u0009', '- x'], 'J2 em analyze().unrecognized')
+  assert.deepEqual(
+    analyze(J2).details.map(({ number, line, reason }) => [number, line, reason]),
+    [
+      [6, '- x\\u0009', 'caractere proibido (CR, tabulação, controle ou espaço fora do ASCII)'],
+      [6, '- x', 'nome de grupo fora da forma (regra do nome, REL-FIX-017)'],
+    ],
+    'J2 em analyze().details',
+  )
+  // J3 (reforço do @dev): a mesma linha só da junção em dois lugares dá duas entradas, cada uma com o seu número.
+  const J3 = J1.replace('      - x\n', '      - x\n      - x\n')
+  assert.deepEqual(analyze(J3).unrecognized, ['directory: /web\\u00a0', 'dev:', 'patterns: ["*"]', '- x'], 'J3 em analyze().unrecognized')
+  assert.deepEqual(
+    analyze(J3).details.map(({ number, line }) => [number, line]),
+    [[4, 'directory: /web\\u00a0'], [6, '- x'], [7, '- x'], [8, 'dev:'], [9, 'patterns: ["*"]']],
+    'J3 em analyze().details',
+  )
+  // Em toda fonte existente, cada entrada aponta a linha do texto cru que ela mostra (a junção, a linha aparada).
+  const { burlas, precaucao, jaReprovadas, custo } = shapeSources()
+  const everySource = [...burlas, ...precaucao, ...jaReprovadas, ...custo, ...shapeSourcesIteration2().shapes, ['J1', J1], ['J2', J2], ['J3', J3]] as [string, string][]
+  const misplaced = everySource.flatMap(([id, text]) => {
+    const raw = text.split('\n')
+    return analyze(text)
+      .details.filter(({ number, line }) => !(number >= 1 && number <= raw.length && [shown(raw[number - 1]), shown(raw[number - 1].trim())].includes(line)))
+      .map(({ number, line }) => `${id}: linha ${number} "${line}"`)
+  })
+  assert.deepEqual(misplaced, [], 'cada número aponta a linha mostrada')
+  const unlisted = everySource
+    .filter(([, text]) => {
+      const { unrecognized, details } = analyze(text)
+      return JSON.stringify([...new Set(details.map(({ line }) => line))].sort()) !== JSON.stringify([...unrecognized].sort())
+    })
+    .map(([id]) => id)
+  assert.deepEqual(unlisted, [], 'em cada fonte, os textos de details (sem repetir) são os de unrecognized')
+  // O arquivo real não tem linha recusada.
+  assert.deepEqual(fileShapeDetails(variants.real), [], 'arquivo real em fileShapeDetails')
+  assert.deepEqual(analyze(variants.real).details, [], 'arquivo real em analyze().details')
+})
+
+test('REL-FIX-044 AC3: cada um dos 15 pontos de recusa e a junção da regra do nome dão o seu motivo (texto literal)', () => {
+  const sources = new Map<string, string>()
+  const { burlas, precaucao, jaReprovadas, custo } = shapeSources()
+  for (const [id, text] of [...burlas, ...precaucao, ...jaReprovadas, ...custo, ...shapeSourcesIteration2().shapes]) sources.set(id, text)
+  // Do reforço da REL-FIX-029 (mesmo texto da fonte de lá).
+  const GOOD = '      dev:\n        dependency-type: development\n        update-types:\n          - minor\n          - patch\n        exclude-patterns:\n          - "@playwright/test"\n'
+  const sample = (g: string) => ['version: 2', 'updates:', '  - package-ecosystem: npm', '    directory: /web', '    groups:', g].join('\n')
+  sources.set('chave com maiúscula', sample(GOOD + '    Versioning-strategy: increase\n'))
+  sources.set('directory com ..', sample(GOOD + '  - package-ecosystem: docker\n    directory: /web/..\n'))
+  sources.set('J1', J1)
+  // [fonte, número da linha, linha mostrada, motivo]
+  const table: [string, number, string, string][] = [
+    ['X1', 15, 'patterns: ["x"]\\u000d        patterns: ["*"]', 'caractere proibido (CR, tabulação, controle ou espaço fora do ASCII)'],
+    ['Q15', 13, 'dev all:\\u0020', 'nome de grupo fora da forma (6 espaços, nome sozinho antes dos dois-pontos)'],
+    ['N1', 6, 'dependency-type: development', 'linha dentro de groups: antes de um nome de grupo'],
+    ['F4', 15, "note: 'x", 'chave fora das cinco do corpo do grupo'],
+    ['A1', 15, 'patterns: ["*"] # todos', 'lista em fluxo com padrão sem aspas'],
+    ['A2', 16, '- "*" # todos', 'item de patterns ou exclude-patterns sem aspas'],
+    ['C1', 15, 'development', 'recuo fora do corpo do grupo (8 espaços para chave, 10 para item)'],
+    ['H2', 13, 'groups :', 'nem chave: valor nem item de lista'],
+    ['F7', 15, 'exclude-patterns: |', 'valor fora da forma simples (comentário, âncora, fluxo, aspas ou várias linhas)'],
+    ['F7', 16, '- "@playwright/test"', 'recuo inesperado (só cresce depois de chave:)'],
+    ['chave com maiúscula', 13, 'Versioning-strategy: increase', 'chave com aspas ou fora de [a-z][a-z0-9-]*'],
+    ['R1', 15, 'dependency-type: development', 'chave repetida no mesmo mapa'],
+    ['I1', 14, 'directories:', 'directories não é lido'],
+    ['directory com ..', 14, 'directory: /web/..', 'directory fora da forma /pasta/sub'],
+    ['Q8b', 6, 'directory: /web', 'segundo directory: /web'],
+    ['J1', 6, '- x', 'nome de grupo fora da forma (regra do nome, REL-FIX-017)'],
+  ]
+  const results = table.map(([id, number]) => {
+    const text = sources.get(id)
+    assert.ok(text !== undefined, `fonte ${id} existe`)
+    const detail = analyze(text).details.find((entry) => entry.number === number)
+    return [id, number, detail?.line, detail?.reason]
+  })
+  assert.deepEqual(results, table, 'número, linha e motivo de cada ponto de recusa')
+  assert.equal(new Set(table.map(([, , , reason]) => reason)).size, 16, 'dezesseis motivos, todos com texto diferente')
+})
+
+test('REL-FIX-044 AC4: a mensagem numera cada linha com o motivo, na ordem e com as repetidas; sem details é a de hoje', () => {
+  // Texto de hoje (f1d4375), palavra por palavra, com a lista no meio.
+  const today = (list: string) =>
+    `${DEPENDABOT}: forma de grupo não reconhecida no bloco npm de /web (ou linha fora da forma simples do arquivo inteiro): ${list}. ` +
+    'Conserto: escreva o grupo em forma de bloco: o nome sozinho na linha, com 6 espaços, letras, dígitos, "_", "-", "." ou "|", ' +
+    'com aspas opcionais (um par igual), sem comentário, âncora nem fluxo na mesma linha, e as chaves (dependency-type, patterns, ' +
+    'update-types, exclude-patterns) com 8 espaços; depois confira que o grupo não captura @playwright/test (story REL-FIX-010, AC2; story REL-FIX-017).' +
+    ' Regra do arquivo (story REL-FIX-029): o teste lê o arquivo inteiro como texto e só aceita o YAML mais simples. ' +
+    'Uma chave por linha, em minúsculas e sem aspas (o nome de grupo segue a regra acima); "chave: valor" com um espaço depois ' +
+    'dos dois-pontos, ou "chave:" sozinha com o conteúdo mais recuado nas linhas de baixo; item de lista com "- "; valor de uma ' +
+    'linha só: sem aspas só com letras, dígitos, "_", ".", "/" e "-", entre aspas duplas sem barra invertida, entre aspas simples, ' +
+    'ou lista [a, b] na mesma linha. Comentário só em linha própria: comentário no fim da linha reprova. Sem chave repetida no ' +
+    'mesmo mapa; sem escalar de várias linhas, "|", ">", "&", "*nome", "!", "<<", "?", "{ }" nem "---". Sem CR (grave com LF), ' +
+    'tabulação nem espaço ou quebra de linha fora do ASCII (na lista acima, cada um aparece como \\uxxxx; espaço no fim da linha aparece como \\u0020 e reprova). Um só item com ' +
+    'directory: /web, directory na forma /pasta/sub e sem directories. No bloco groups: do npm de /web: nome com 6 espaços; ' +
+    'com 8, só dependency-type, applies-to, patterns, exclude-patterns ou update-types; itens com 10; cada padrão de patterns ' +
+    'e exclude-patterns entre aspas. Reescreva a linha nessa forma e rode o teste de novo.' +
+    ' Se a forma é legítima e não tem reescrita nesta regra (por exemplo group-by, directories ou outro item com directory: /web), ' +
+    'não afrouxe o teste: abra uma story que amplie a gramática (grupo Q da story REL-FIX-029).'
+  assert.equal(unrecognizedShapeMessage(['x']), today('"x"'), 'sem details, a mensagem de hoje para ["x"]')
+  const lines = ['patterns: ["*"] # todos', 'patterns: ["x"]\\u000d        patterns: ["*"]']
+  assert.equal(unrecognizedShapeMessage(lines), today(lines.map((line) => `"${line}"`).join(', ')), 'sem details, a mensagem de hoje para a lista do AC7')
+  const { R2, R3 } = realVariants()
+  const value = 'valor fora da forma simples (comentário, âncora, fluxo, aspas ou várias linhas)'
+  const r2 = analyze(R2)
+  assert.equal(
+    unrecognizedShapeMessage(r2.unrecognized, r2.details),
+    today(`linha 18: "time: 09:15" (${value}), linha 20: "open-pull-requests-limit: 5 # max" (${value})`),
+    'R2: cada número com a sua linha, na ordem',
+  )
+  const r3 = analyze(R3)
+  const r3Message = unrecognizedShapeMessage(r3.unrecognized, r3.details)
+  assert.equal(
+    r3Message,
+    today([11, 42, 55].map((number) => `linha ${number}: "open-pull-requests-limit: 3 # max" (${value})`).join(', ')),
+    'R3: a linha repetida aparece em cada lugar',
+  )
+  assert.ok(!/[\u0000-\u0009\u000b-\u001f\u007f-\u009f]/.test(r3Message), 'a mensagem numerada não traz caractere de controle literal')
+})
+
+test('REL-FIX-044 AC5: o G1 é a função g1; com R1 a R3 reprova com número, linha e motivo, e com o P21 pelo capturing', () => {
+  const variants = realVariants()
+  assert.equal(g1Failure(variants.real), '', 'o arquivo real passa no g1')
+  const value = 'valor fora da forma simples (comentário, âncora, fluxo, aspas ou várias linhas)'
+  const expected: [string, string[]][] = [
+    ['R1', [`linha 20: "open-pull-requests-limit: 5 # max" (${value})`]],
+    ['R2', [`linha 18: "time: 09:15" (${value}), linha 20: "open-pull-requests-limit: 5 # max" (${value})`]],
+    ['R3', [11, 42, 55].map((number) => `linha ${number}: "open-pull-requests-limit: 3 # max" (${value})`)],
+  ]
+  for (const [id, pieces] of expected) {
+    const message = g1Failure(variants[id as 'R1' | 'R2' | 'R3'])
+    assert.ok(message.startsWith(`${DEPENDABOT}: forma de grupo não reconhecida`), `${id}: a falha é a das linhas recusadas: ${message}`)
+    assert.deepEqual(pieces.filter((piece) => !message.includes(piece)), [], `${id}: número, linha e motivo na mensagem do G1: ${message}`)
+  }
+  // Q-M3 da REL-FIX-040: o G1 usa a mensagem do capturing com o acréscimo de caixa.
+  const p21 = g1Failure(variants.P21)
+  const missing = [`${DEPENDABOT}: o grupo [development-minor-patch]`, 'sem caixa', '"@Playwright/*"', FIX].filter((piece) => !p21.includes(piece))
+  assert.deepEqual(missing, [], `P21: a mensagem do G1 traz o padrão e o conserto: ${p21}`)
+})
+
+test('REL-FIX-044 AC6, AC7: a falha de (i) diz o conserto nas oito formas e lista as linhas recusadas que já calculou', () => {
+  const variants = realVariants()
+  const fix = [
+    'um item da lista updates:',
+    'a chave updates: na coluna 0',
+    '"  - package-ecosystem: npm" (2 espaços',
+    'npm em minúsculas',
+    '"    directory: /web" (4 espaços',
+    'sem barra no fim',
+    'sem comentário no fim da linha',
+    'um só item assim',
+    'recuado a 4 espaços ou posto sob outra chave não conta',
+  ]
+  const listHead = ' Linhas fora da forma (a primeira é a causa provável; as seguintes podem ser consequência): '
+  const cases: [id: keyof ReturnType<typeof realVariants>, found: number, list: string | null][] = [
+    ['R4', 0, 'linha 13: "- package-ecosystem: npm" (recuo inesperado (só cresce depois de chave:))'],
+    ['R5', 0, null],
+    ['R7', 2, 'linha 63: "directory: /web" (segundo directory: /web)'],
+    ['R8', 0, 'linha 14: "directory: /web # principal" (valor fora da forma simples (comentário, âncora, fluxo, aspas ou várias linhas))'],
+    ['R9', 0, 'linha 14: "directory: /web/" (directory fora da forma /pasta/sub)'],
+    ['R10', 0, null],
+    ['R11', 0, null],
+    ['R12', 0, 'linha 14: "directories:" (directories não é lido)'],
+  ]
+  for (const [id, found, list] of cases) {
+    const message = g1Failure(variants[id])
+    assert.ok(
+      message.startsWith(`${DEPENDABOT}: esperado exatamente um item npm com directory /web, achados ${found}. Conserto: `),
+      `${id}: a falha é a de (i), com o prefixo de hoje e o conserto: ${message}`,
+    )
+    assert.deepEqual(fix.filter((piece) => !message.includes(piece)), [], `${id}: o conserto de (i) tem cada peça: ${message}`)
+    if (list === null) assert.ok(!message.includes(listHead), `${id}: sem linha recusada, sem lista: ${message}`)
+    else assert.ok(message.includes(`${listHead}${list}`), `${id}: a lista das linhas recusadas começa pela causa: ${message}`)
+  }
+})
+
+test('REL-FIX-044 AC5 (ligação): o teste G1 do arquivo real só chama g1, e a mensagem de (i) existe só em g1', () => {
+  const source = readFileSync(import.meta.filename, 'utf8')
+  const parts = source.split("\ntest('REL-FIX-010 AC3 G1: ")
+  assert.equal(parts.length, 2, 'um só teste REL-FIX-010 AC3 G1')
+  const body = parts[1].split('\n})\n')[0].split('\n').slice(1)
+  assert.deepEqual(body, ["  g1(readFileSync(resolve(repoRoot, DEPENDABOT), 'utf8'))"], 'o corpo do teste G1 é só a chamada de g1 com o arquivo real')
+  const prefix = 'esperado exatamente um item npm com directory /web, achados $' + '{webItems.length}'
+  assert.equal(source.split(prefix).length - 1, 1, 'a mensagem de (i) aparece uma vez só no arquivo')
+  const g1Source = source.split('\nfunction g1(text: string) {\n')[1]?.split('\n}\n')[0] ?? ''
+  assert.ok(g1Source.includes(prefix), 'a mensagem de (i) está em g1')
 })

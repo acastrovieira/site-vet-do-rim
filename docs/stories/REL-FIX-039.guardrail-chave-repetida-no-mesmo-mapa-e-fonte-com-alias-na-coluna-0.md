@@ -350,3 +350,28 @@ Detector implementado (pilha por recuo; item fecha só recuo maior que a coluna 
 | 2026-12-08 | 0.1 | Story criada em Draft a partir da linha B-71; reprodução por execução de DUP, MS1, W3 a W6 e N04 em cópia de `54158ba`; opções A, B e C medidas; documentação do Actions: não conferida. | `@sm` |
 | 2026-12-08 | 0.2 | Validada pelo `@po`: GO 8/10, status Ready. Reprodução refeita (DUP, MS1, W3 a W6, N04 com A67 a A70); 9 burlas próprias e 11 controles; D1 a D6 decididos; AC3, AC4, AC5, mutantes D11 a D13, estimativa 0,2 d; B-95 do `@sm` trocada por B-95 nova (Q2 e Q7). | `@po` |
 | 2026-12-08 | 0.3 | Implementada pelo `@dev` (TDD): detector `dupKeyProblems`, 26 burlas e 13 controles em quatro workflows, AC2, A67 a A70; N04, D1 a D13 e W mortos (D7 equivalente, provado); reforço para P1, P3, P3b e P5; gate local verde (1923/1923, piso OK). Status Ready for Review. | `@dev` |
+
+## QA Results
+
+**Gate:** CONCERNS, não bloqueante (2026-12-08, Quinn). Arquivo: `docs/qa/gates/REL-FIX-039-guardrail-chave-repetida-no-mesmo-mapa-e-fonte-com-alias-na-coluna-0.yml`. Cabeça revisada: `db78f72` (base `5c5f4b2`). Status da story não alterado: Done só depois do merge, com a `COND-RF39-01` (CI do PR verde na cabeça mesclada) cumprida.
+
+**Refeito pelo `@qa`**, em cópia `git archive` fora da árvore, com o worktree sem nenhuma mutação:
+
+- **Escopo:** o diff tem só o teste e esta story. O teste tem 224 linhas `+` e 0 `-`; 354 testes antigos intactos, agora 400. Imports só os quatro `node:*`. Nenhum caractere invisível literal. `web/src` e `.github` sem diff.
+- **Vermelho e verde:** com o detector sem ler nenhuma linha, caem as 26 burlas e o AC2 (373/400); na cabeça, 400/400. N04 derruba só A67, A68 e A69; A70 fica verde (equivalente, D6).
+- **Mutantes:** N04 e D1 a D13 mortos um por um, menos D7, equivalente (aceito). Dos 14 próprios, 10 morrem; QM7 e QM14 são equivalentes para YAML válido; QM13 é mutante do próprio teste; **QM4 vive** (chave explícita com comentário, sem fonte).
+- **Burlas no lugar real:** DUP, MS1, W3, W4, W5, W6, W6b, W6c, W7, W7b, Q4, Q5, Q5b (checkout e setup-node do `ci.yml`) e W8 (`staging.yml`) reprovam pelo AC1 com a mensagem certa. O desvio do formato das fontes (arquivo e chave na tupla) foi aceito.
+- **Falsos positivos:** 0 nos cinco workflows, nos 13 controles da story e em 12 controles próprios (CRLF, mapas irmãos, `env` de job e passo, cinco tipos de escalar em bloco, comentários, itens no recuo de `steps`, matriz, valores entre aspas, chaves explícitas diferentes, jobs diferentes, U+FEFF sem repetida).
+- **Gate local:** `lint` 0, `typecheck` 0, `npm test` 1923/1923 com "Piso de cobertura: OK." (`src/lib/**` 94,89%, `src/app/api/**` 93,92% em linhas), `check:migrations` PASS.
+
+**Achados** (30 ataques próprios; 8 passam o arquivo inteiro com o PyYAML lendo outro valor; o `yaml` 2.9.0 recusa todos):
+
+- **TEST-RF39-01 (low):** chave explícita em várias linhas (`?` sozinho com a chave na linha de baixo, com escalar em bloco, com aspas ou só com tag): QA01, QA02, QA29 e QA30 deixam `persist-credentials: true`; QA28 troca o `with` inteiro por `{ref: main}`. Mais o QM4 vivo.
+- **TEST-RF39-02 (low):** aspas simples ou coleção em fluxo em várias linhas, com a linha de dentro num recuo menor (QA12, QA13), fecham o mapa do detector e escondem a repetida. É a classe da B-95, com efeito novo.
+- **TEST-RF39-03 (low):** U+FEFF no início do arquivo esconde a chave da linha 1 (QA09, `name:`).
+- **DOC-RF39-01 (low):** o item (x) não declara esses limites.
+- **INFO-RF39-01 e 02:** chave só com outra caixa (o runner não foi conferido) e o ruído de 42 falhas quando há repetida real.
+
+Nada disso existe nos workflows de hoje e tudo fica fora da letra dos ACs. Proposta: **B-95 revisada** no gate (`closure_proposals.b_95`), além da linha B-71 (`b_71_implementada`) e do fechamento para o gate da `REL-FIX-026` (`closure_rel_fix_026`).
+
+**Não executado:** CI do PR; comportamento do GitHub Actions; suíte inteira para cada ataque e mutante (só o arquivo inteiro); P1 a P6, D5b e D7b do `@dev` com o mesmo texto; `check:predeploy`; CodeRabbit, que não existe neste ambiente.

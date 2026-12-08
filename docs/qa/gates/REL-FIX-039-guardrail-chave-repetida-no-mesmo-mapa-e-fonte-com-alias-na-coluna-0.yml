@@ -1,0 +1,332 @@
+schema: 1
+storyId: REL-FIX-039
+story: 'REL-FIX-039'
+title: 'Guardrail de CI: chave repetida no mesmo mapa e fontes - *z / - &z na coluna 0 (só teste) (item B-71)'
+verdict: CONCERNS
+gate: CONCERNS
+scope: technical
+iteration: 1
+status_reason: >-
+  CONCERNS, não bloqueante para o merge. A story está cumprida: AC1 a AC12 com prova refeita pelo @qa em cópia
+  git archive fora da árvore. Escopo: git diff 5c5f4b2..HEAD tem só ci-workflows.test.ts (224 linhas +, 0 -) e a
+  story; web/src e .github sem diff; imports só node:*; nenhum caractere invisível literal.
+  O detector reprova as 26 burlas do autoteste e, refeitas no lugar real dos workflows, DUP, MS1, W3, W4, W5, W6,
+  W6b, W6c, W7, W7b, Q4, Q5, Q5b e W8. N04 morre por A67, A68 e A69; A70 confirma a equivalência do "?".
+  D1 a D13 mortos um por um, menos D7, equivalente (conferido por leitura e por execução). 0 falso positivo nos
+  cinco workflows reais, nos 13 controles da story e em 12 controles próprios (incluindo CRLF e U+FEFF sem repetida).
+  Gate local: lint 0, typecheck 0, npm test 1923/1923 com "Piso de cobertura: OK.", check:migrations PASS.
+  O CONCERNS vem de 30 ataques próprios do @qa: 8 passam o arquivo inteiro com o PyYAML lendo outro valor.
+  - TEST-RF39-01 (low): chave explícita em várias linhas (QA01, QA02, QA28, QA29, QA30).
+  - TEST-RF39-02 (low): aspas simples ou coleção em fluxo em várias linhas que fecham o mapa do detector (QA12,
+    QA13), classe da B-95 com efeito novo.
+  - TEST-RF39-03 (low): U+FEFF no início do arquivo esconde a chave da linha 1 (QA09).
+  Mais o mutante QM4 vivo (explícita com comentário, TEST-RF39-01). Nada disso existe nos workflows de hoje e tudo
+  fica fora da letra dos ACs; vai na B-95 revisada (closure_proposals.b_95).
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-08T18:00:00Z'
+base: 5c5f4b2
+head: db78f72
+branch: 'local/b71 (worktree wt-b71, rebaseada sobre o main 3eb34fb, sem push, sem PR; origin/main já em 417ed2b, sem arquivo em comum)'
+commits_reviewed: >-
+  75e65b6 (teste: detector, fontes, A67 a A70, item (x) dos limites), aef22bc (teste: reforço C-BRANCO2, C-TRACO,
+  ITEM-TAB, ESPACO e o teste "primeira na fonte") e db78f72 (story: caixas, File List, Dev Agent Record, Change Log,
+  Status Ready for Review). 5c5f4b2 é a validação do @po, lida como régua.
+story_status_transition: >-
+  Ready for Review. O @qa não marca Done: fica para depois do merge, com COND-RF39-01 cumprida.
+
+environment:
+  node: 'v22.23.5'
+  plataforma: 'Linux'
+  leitores: 'PyYAML 6.0.3 (safe_load) e yaml 2.9.0 de web/node_modules (parseDocument, padrão e uniqueKeys: false).'
+  copias: >-
+    git archive HEAD (db78f72) em qa-b71/base, fora da árvore, web/node_modules por link. Cada ataque e cada mutante
+    sozinho, por troca de trecho único (contagem 1 conferida), com os workflows e o arquivo de teste restaurados
+    depois de cada um. No fim, diff -r de .github e diff do arquivo de teste da cópia contra o worktree: iguais.
+    O worktree não recebeu nenhuma mutação.
+  evidencias: 'Rascunho da sessão qa-b71/ (não versionado): bin/atk.py, bin/fp.py, bin/muts.py, bin/pyread.py, bin/readers.mjs, atk.txt, fp.txt, fp2.txt, muts.txt e gate-*.txt.'
+
+diff_scope:
+  arquivos: 'git diff 5c5f4b2..HEAD --name-only: docs/stories/REL-FIX-039...md e web/tests/unit/guardrails/ci-workflows.test.ts. Nada mais.'
+  web_src: 'git diff 5c5f4b2..HEAD -- web/src .github supabase .aiox-core: vazio.'
+  teste_so_acrescimo: 'git diff -U0 do teste: 224 linhas +, 0 linhas -. Chamadas test( de 69 para 74 no texto; testes rodados de 354 para 400 (A67 a A70, AC1, 26 burlas, 13 controles, AC2 e "primeira na fonte").'
+  skip_only_todo_console: 'Nenhum skip, only, todo nem console. nas linhas novas; nada escrito em disco (autoteste em memória).'
+  imports: 'Linhas 6 a 9 inalteradas: node:assert/strict, node:fs, node:path e node:test. Nada de typescript, yaml, src/, require nem import() dinâmico.'
+  invisiveis: 'rg -cP de CR, U+0085, U+2028, U+2029, U+00A0, U+FEFF, TAB, U+200B a U+200F, U+202A a U+202E e U+2060 a U+2064 no teste e na story: 0. Os caracteres das fontes entram só como escape.'
+  story: >-
+    No commit do @dev (db78f72), as linhas removidas da story são só Status, as caixas de Tarefas e o título "File
+    List (prevista)". ACs, escopo e título não mudaram depois do 5c5f4b2.
+
+red_green:
+  vazio: 'dupKeyProblems sem ler nenhuma linha, na cabeça: 373/400; caem as 26 burlas e o AC2 (27). AC1, os 13 controles e "primeira na fonte" ficam verdes, como devem.'
+  cabeca: 'ci-workflows.test.ts 400/400; suíte inteira 1923/1923.'
+  n04: 'Sem o ^| do lookbehind de YAML_AFTER_BLOCK (:1223): caem só A67, A68 e A69 (397/400). A70 (? *z) fica verde: equivalente, como medido pelo @po (D6).'
+
+desvios_do_dev:
+  formato_das_fontes: 'ACEITO. [id, grupo, arquivo, chave, linhas] em vez de [id, grupo, linhas]: prende cada burla ao arquivo e à chave certa e mata o D8 pelas fontes de staging.yml, schema-drift.yml e deploy-edge-function.yml. A varredura é a mesma do AC1.'
+  fontes_e_mutantes_extras: 'ACEITO. W6c, W7b, MEIO, BRANCO, COMENT, BLOCO, ITEM3, RAIZ, ITEM-TAB, ESPACO, C-BRANCO2 e C-TRACO; P1 a P6, D5b e D7b. Refiz os de mesmo efeito (QM1, QM2, QM3, QM6, QM8, QM12): todos mortos.'
+  d7_equivalente: >-
+    ACEITO. Sem o if (rest.startsWith('#')) continue, a linha de comentário não casa com o item (^-), com a chave
+    explícita (^\?) nem com a implícita (tag !, aspa ou [A-Za-z0-9_.-] no começo), e o teste do bloco vem antes.
+    Executado: 400/400 com o mutante (vivo, equivalente).
+  teste_primeira_na_fonte: 'ACEITO. Exclui só RAIZ, de propósito; mata a versão antiga de ITEM-TAB.'
+
+mutations:
+  nota: 'Um por vez, no arquivo de teste da cópia, rodando ci-workflows.test.ts inteiro (400 testes). Saída em qa-b71/muts.txt.'
+  story:
+    VAZIO_D9: 'MORTO (27: as 26 burlas e o AC2).'
+    N04: 'MORTO (A67, A68, A69).'
+    D1: 'MORTO (MEIO, RAIZ, SEQ).'
+    D2: 'MORTO (AC1 e 41 do autoteste).'
+    D3: 'MORTO (AC1 e 41 do autoteste).'
+    D4: 'MORTO (C-RUN, C-BLOCOS, C-BRANCO, C-BRANCO2).'
+    D5: 'MORTO (W5, W6, W6b, W6c).'
+    D5c_sem_U0085: 'MORTO (W6b). Próprio.'
+    D6: 'MORTO (W7, W7b).'
+    D7: 'VIVO, equivalente (ver desvios_do_dev.d7_equivalente).'
+    D8: 'MORTO (W8, SD-W3, DE-W9 e AC2).'
+    D10a_a_d: 'MORTOS (AC2), cada um: sem linha, sem chave, sem conserto, sem a primeira.'
+    D11: 'MORTO (SEQ).'
+    D12: 'MORTO (Q4).'
+    D13: 'MORTO (Q5, Q5b).'
+  proprios:
+    QM1_linha_em_branco_nao_pulada: 'MORTO (C-BRANCO2).'
+    QM2_bloco_fecha_em_recuo_igual: 'MORTO (BLOCO).'
+    QM3_comentario_do_valor_nao_tirado: 'MORTO (C-BLOCOS).'
+    QM4_explicita_sem_comentario: 'VIVO. Nenhuma fonte tem "? k # comentário"; o PyYAML lê "? persist-credentials # c" / ": true" como true (QA04 mostra que a cabeça acusa). TEST-RF39-01.'
+    QM5_cabecalho_de_bloco_sem_indicador: 'MORTO (C-BLOCOS).'
+    QM6_item_sem_traco_sozinho: 'MORTO (C-TRACO).'
+    QM7_recuo_conta_tabulacao: 'VIVO, equivalente para YAML válido: tabulação no recuo é erro no PyYAML e no yaml 2.9.0 (QA06).'
+    QM8_sem_espaco_antes_dos_dois_pontos: 'MORTO (ESPACO).'
+    QM9_aspas_simples_nao_lidas: 'MORTO (W7b).'
+    QM10_chave_sem_ponto_nem_sublinhado: 'MORTO (AC1 e 41 do autoteste).'
+    QM11_chave_nao_fecha_mapa_mais_fundo: 'MORTO (AC1 e 41 do autoteste).'
+    QM12_primeira_igual_a_repetida: 'MORTO (AC2).'
+    QM13_autoteste_sem_conferir_a_chave: 'VIVO. Mutante do próprio teste (troca a asserção da chave esperada por uma tautologia); a chave certa continua presa pelo AC2 só em DUP e W8. INFO-RF39-02.'
+    QM14_explicita_so_com_espaco: 'VIVO, equivalente para o PyYAML: "?" seguido de tabulação é erro de leitura no PyYAML 6.0.3 (QA03); o yaml 2.9.0 lê e recusa a repetida (DUPLICATE_KEY).'
+
+ataques:
+  nota: >-
+    Cada um no lugar real (depois de "persist-credentials: false" na linha 42 do checkout do job quality, ou de
+    "node-version" na linha 47), salvo indicação; arquivo = ci-workflows.test.ts inteiro. "Burla" = o arquivo passa
+    e o PyYAML 6.0.3 lê um valor diferente do que o texto mostra. Saída em qa-b71/atk.txt e fp.txt.
+  refeitos_da_story:
+    DUP: 'reprova (AC1, linha 43, primeira 42). PyYAML: persist-credentials true. yaml: DUPLICATE_KEY; sem uniqueKeys, true.'
+    MS1: 'reprova. PyYAML: true. yaml: BAD_INDENT, DUPLICATE_KEY e outros.'
+    W3: 'reprova (with, primeira 40). PyYAML: with = {fetch-depth: 1}. yaml: DUPLICATE_KEY.'
+    W4: "reprova (node-version, primeira 47). PyYAML: '18.0.0'. yaml: DUPLICATE_KEY."
+    W5_W6_W6b_W6c: 'reprovam (CR, U+2028, U+0085, U+2029). PyYAML: true. yaml: BLOCK_AS_IMPLICIT_KEY. W6b também cai no G2.'
+    W7_W7b: 'reprovam (aspas duplas e simples). PyYAML: true. yaml: DUPLICATE_KEY.'
+    Q4_Q5_Q5b: 'reprovam. PyYAML: true. yaml: DUPLICATE_KEY.'
+    W8: 'reprova no checkout do staging.yml (primeira 64). yaml: DUPLICATE_KEY.'
+  proprios_que_reprovam:
+    QA03: '"?\t" + chave: reprova; PyYAML: erro de leitura; yaml: DUPLICATE_KEY.'
+    QA04: '"? !!str \"persist-credentials\" # c" / ":   true": reprova; PyYAML: true.'
+    QA05: "!!str 'persist-credentials' : true # c: reprova; PyYAML: true."
+    QA10: 'CRLF no arquivo inteiro com DUP: o detector acusa (outros 162 testes antigos também caem por CRLF).'
+    QA11: '--- e segundo documento: reprova (jobs repetido); PyYAML e yaml: erro de documento múltiplo.'
+    QA14: 'escalar em bloco com tag (x: !!str |) antes da repetida: reprova; PyYAML: true.'
+    QA16: 'valor na linha de baixo (persist-credentials: / true): reprova; PyYAML: true.'
+    QA17: 'persist-credentials: true # false: reprova; PyYAML: true.'
+    QA19: 'U+2028 seguido de tag: reprova; PyYAML: true; yaml: BLOCK_AS_IMPLICIT_KEY.'
+    QA20: 'item com "-  \t " e run repetido no item: reprova; PyYAML: erro de leitura.'
+    QA22: 'merge invertido (true antes, !!merge m: { / false / } depois): reprova; PyYAML: true (a explícita vence o merge).'
+    QA24: '! persist-credentials: true (tag não específica): reprova; PyYAML: true.'
+    QA25: 'timeout-minutes repetido no job do supabase-keep-alive.yml (arquivo sem fonte no autoteste): reprova pelo AC1.'
+    QA26: 'U+2028 dentro de linha de comentário seguido da repetida: reprova; PyYAML: true; yaml 2.9.0: false (no YAML 1.2 o U+2028 não quebra a linha).'
+    QA27: '... (fim de documento) e name repetido: reprova; PyYAML e yaml: erro.'
+  proprios_sem_risco:
+    QA06: 'tabulação no recuo: passa; PyYAML: erro de leitura; yaml: TAB_AS_INDENT.'
+    QA07: 'Persist-Credentials: true (só a caixa muda): passa; PyYAML e yaml leem as duas chaves, persist-credentials segue false. Se o runner trata nomes de input sem caixa: não conferido (INFO-RF39-01).'
+    QA08: 'U+FEFF no começo da linha da repetida: passa; PyYAML e yaml leem outra chave (com U+FEFF); persist-credentials segue false.'
+    QA15: '"persist-credentials":true (sem espaço): passa; PyYAML: erro de leitura; yaml: MISSING_CHAR.'
+    QA21: 'U+00A0 antes dos dois-pontos: passa; PyYAML e yaml leem outra chave; persist-credentials segue false.'
+    QA23: '"? > # c" com a chave na linha de baixo: passa; PyYAML e yaml leem a chave "persist-credentials\n" (com quebra); persist-credentials segue false.'
+  burlas_que_passam:
+    QA01: '"?" sozinho / "persist-credentials" na linha de baixo / ": true": 400/400. PyYAML: true. yaml: DUPLICATE_KEY; sem uniqueKeys, true.'
+    QA02: '"?" com escalar em bloco e indicador de corte / chave / ": true": 400/400. PyYAML: true. yaml: DUPLICATE_KEY; sem uniqueKeys, true.'
+    QA28: '"?" sozinho na coluna 8 / "with" / ":" / "ref: main": 400/400. PyYAML: with = {ref: main}, sem persist-credentials (o token fica gravado). yaml: DUPLICATE_KEY; sem uniqueKeys, with = {ref: main}.'
+    QA29: '"?" sozinho / "\"persist-credentials\"" / ": true": 400/400. PyYAML: true. yaml: DUPLICATE_KEY.'
+    QA30: '"? !!str" / chave / ": true": 400/400. PyYAML: true. yaml: DUPLICATE_KEY.'
+    QA12: "sparse-checkout: 'web / \"x: y'\" na coluna 8 / persist-credentials: true: 400/400. PyYAML: true (sparse-checkout = 'web x: y'). yaml: MISSING_CHAR, BLOCK_AS_IMPLICIT_KEY, MULTILINE_IMPLICIT_KEY."
+    QA13: 'x: [ / "y: 1 ]" na coluna 8 / persist-credentials: true: 400/400. PyYAML: true (x = [{y: 1}]). yaml: BAD_INDENT, BLOCK_AS_IMPLICIT_KEY, MULTILINE_IMPLICIT_KEY.'
+    QA09: 'U+FEFF no início do ci.yml e "name: outro nome" no fim: 400/400. PyYAML: name = "outro nome". yaml: DUPLICATE_KEY. Só a chave da linha 1 se esconde (U+FEFF no meio vira outra chave, QA08).'
+
+falsos_positivos:
+  workflows_reais: 'AC1 verde: 0 problema nos cinco workflows (ci.yml, deploy-edge-function.yml, schema-drift.yml, staging.yml, supabase-keep-alive.yml).'
+  controles_da_story: 'Os 13 controles C passam na cabeça.'
+  controles_do_qa: >-
+    C01 a C12, cada um no ci.yml (job novo, salvo C01 e C11) e lido sem erro pelo PyYAML e pelo yaml 2.9.0: 0
+    problema e nenhum teste REL-FIX-039 vermelho; o arquivo fica 400/400, menos em C01 (CRLF), que derruba 162 testes
+    antigos que não leem CR e nenhum da REL-FIX-039. Formas: CRLF no arquivo inteiro;
+    mapas irmãos (dois checkouts com with); env do job e do passo; escalares em bloco com |, >-, |+, |2, | # c,
+    linha em branco e corpo com "k: 1", "- k: 1" e "? k"; comentários com a chave (# k:, #k:, fim de linha); itens
+    no recuo de steps com "-   name:" e "-" sozinho e chave do job depois; matriz include; valores entre aspas que
+    parecem chave ou comentário; chaves explícitas diferentes no mesmo mapa; mesma chave em jobs diferentes; U+FEFF
+    no início sem repetida; bloco keep seguido de linhas em branco.
+
+gates_run_by_qa:
+  lint: 'npm run lint (raiz do worktree, cabeça db78f72): exit 0.'
+  typecheck: 'npm run typecheck: exit 0.'
+  test: >-
+    npm test: tests 1923, pass 1923, fail 0, cancelled 0, skipped 0, todo 0. src/lib/** 88/94 arquivos, 94.89%
+    linhas, 94.34% ramos, 94.88% funções (piso 93/92/92); src/app/api/** 21/21, 93.92% / 91.65% / 95.12% (piso
+    91/84/94); "Piso de cobertura: OK.".
+  check_migrations: 'npm run check:migrations: exit 0, "Migration integrity PASS: 45 active file(s), SHA-256 raw bytes, 7 disclosed transition(s)."'
+  git_status_final: 'Vazio antes do commit deste gate. Nenhuma mutação na árvore.'
+
+ac_trace:
+  AC1: 'ATENDIDO. dupKeyProblems devolve {file, line, key, first}[]; o teste AC1 varre todo workflowFiles e dá []. Mortos D2, D3, D8, D9; QA25 (keep-alive) reprova.'
+  AC2: 'ATENDIDO. Mensagem conferida letra a letra pelo teste (DUP e W8, dois arquivos), uma linha por problema e o conserto uma vez; D10a a D10d e QM12 mortos.'
+  AC3: 'ATENDIDO. As fontes pedidas (DUP, MS1, W3, W4, W5, W6, W6b, aspas, chave no meio, timeout-minutes, Q4, Q5, SEQ e as três de outros arquivos) reprovam com a linha dentro da fonte; formato com arquivo e chave aceito.'
+  AC4: 'ATENDIDO. Os controles pedidos passam (passos diferentes, mapas irmãos, env do job e do passo, run: |, comentário, recuos diferentes, >-, |2+, | # comentário, linha em branco, valor que parece chave, itens no recuo de steps, -   name:); mais 12 do @qa.'
+  AC5: 'ATENDIDO. A67, A68 e A69 (-\t como escape) e A70; cada uma com uma linha acusada; N04 morre só por A67 a A69.'
+  AC6: 'ATENDIDO. git diff -U0 só com +; 354 testes antigos verdes sem edição; sem skip, todo nem only; 354 para 400.'
+  AC7: 'ATENDIDO. Os quatro imports node:* de sempre; guardrails-sem-import verde na suíte.'
+  AC8: 'ATENDIDO. Diff só com o teste e a story (mais este gate no commit do @qa).'
+  AC9: 'ATENDIDO. rg dos invisíveis: 0 no teste e na story.'
+  AC10: 'ATENDIDO. N04 e D1 a D13 refeitos um por vez: mortos, menos D7 (equivalente). W7 a W9 refeitos (W7, W7b, W8 no lugar; W9 por fonte e QA25 no keep-alive).'
+  AC11: 'ATENDIDO. lint 0, typecheck 0, npm test 1923/1923 (1877 + 46), "Piso de cobertura: OK.".'
+  AC12: 'ATENDIDO. Fontes sintéticas, sem PII, sem console, nada escrito fora de web/tests/unit (nada em disco).'
+
+seven_checks:
+  1_requisitos: 'OK. AC1 a AC12 com prova (ac_trace); os itens (1) e (2) da B-71 estão cumpridos.'
+  2_padroes: 'OK. Autoteste em memória no estilo da REL-FIX-026, leitura por texto, só node:*, limites declarados no item (x) por acréscimo.'
+  3_testes: 'CONCERNS. Vermelho, verde, N04, D1 a D13 e os W refeitos; mas 8 ataques próprios passam com o PyYAML lendo outro valor (TEST-RF39-01 a 03) e QM4 vive.'
+  4_regressoes: 'OK. Nenhum teste removido, pulado ou afrouxado; 1877 para 1923; web/src e .github sem diff.'
+  5_desempenho: 'OK. ci-workflows.test.ts roda em cerca de 0,6 s.'
+  6_seguranca: 'OK. Sem PII; só teste. O detector reduz o risco de o token do checkout ficar gravado com CI verde.'
+  7_documentacao: 'OK, com DOC-RF39-01 (low). File List, caixas, Dev Agent Record e AUTO-DECISION batem com o diff e com a medição.'
+
+issues:
+  - id: TEST-RF39-01
+    severity: low
+    category: security
+    owner: 'orquestrador (plano, B-95)'
+    blocking: false
+    status: open
+    finding: >-
+      O detector só lê a chave explícita de uma linha ("? k"). Com a chave na linha de baixo do "?", a repetida não é
+      vista, o arquivo passa 400/400 e o PyYAML lê o último valor:
+      - QA01 ("?" sozinho, chave, ": true"), QA02 ("?" com escalar em bloco), QA29 (chave entre aspas), QA30 ("? !!str"
+        sozinho): persist-credentials true;
+      - QA28: um segundo with assim escrito, com "ref: main", deixa o checkout sem persist-credentials.
+      Também: nenhuma fonte tem "? k # comentário", e o mutante QM4 (sem o comentário no DUP_KEY_EXPLICIT) vive.
+      O yaml 2.9.0 recusa todos (DUPLICATE_KEY). Fora da letra do AC3 (Q4 pede a explícita de uma linha) e não
+      declarado no item (x). Hoje nenhum workflow tem chave explícita.
+    recommendation: >-
+      B-95: reprovar "?" cuja chave não esteja inteira na mesma linha (fora de corpo de escalar em bloco e de
+      comentário); fonte "? persist-credentials # c" / ": true" no autoteste da REL-FIX-039.
+  - id: TEST-RF39-02
+    severity: low
+    category: security
+    owner: 'orquestrador (plano, B-95)'
+    blocking: false
+    status: open
+    finding: >-
+      A classe da B-95 (aspas simples ou coleção em fluxo em várias linhas) também cega o detector: a linha de dentro,
+      escrita num recuo menor que o do with ("x: y'" ou "y: 1 ]" na coluna 8), é lida como chave e fecha o mapa, e um
+      persist-credentials: true escrito depois do false passa 400/400 com o PyYAML lendo true (QA12, QA13). O item (x)
+      declara que essa linha "não é lida", mas ela é lida e muda a pilha.
+    recommendation: 'B-95: o conserto candidato dela (aspa simples e { ou [ sem fechamento na mesma linha) fecha também QA12 e QA13; incluir as duas como fontes.'
+  - id: TEST-RF39-03
+    severity: low
+    category: tests
+    owner: 'orquestrador (plano, B-95)'
+    blocking: false
+    status: open
+    finding: >-
+      U+FEFF no início do arquivo: o detector não lê a chave da linha 1 (o texto começa por U+FEFF), e a mesma chave
+      repetida no fim passa 400/400; o PyYAML descarta o U+FEFF e lê o último valor (QA09, name). Hoje a linha 1 de
+      todo workflow é name:, de efeito pequeno; nenhum guardrail reprova U+FEFF em workflow (C11 passa).
+    recommendation: 'B-95: reprovar U+FEFF em qualquer lugar de workflow.'
+  - id: DOC-RF39-01
+    severity: low
+    category: documentation
+    owner: '@dev (na B-95)'
+    blocking: false
+    status: open
+    finding: 'O item (x) não declara a chave explícita em várias linhas nem o U+FEFF no início, e diz que a linha de dentro de aspas simples ou fluxo "não é lida", quando ela é lida e fecha o mapa (TEST-RF39-01 a 03).'
+    recommendation: 'Acertar o item (x) por acréscimo junto com a B-95.'
+  - id: INFO-RF39-01
+    severity: info
+    category: security
+    owner: '@qa'
+    blocking: false
+    status: open
+    finding: 'Persist-Credentials: true depois de persist-credentials: false (QA07) passa: o PyYAML e o yaml leem duas chaves diferentes. Se o runner do Actions trata nome de input sem caixa, o valor efetivo pode mudar. Não conferido (sem execução no Actions). Fica registrado, sem linha.'
+  - id: INFO-RF39-02
+    severity: info
+    category: tests
+    owner: '@qa'
+    blocking: false
+    status: open
+    finding: >-
+      Com uma chave repetida real num workflow, caem o AC1 (com a mensagem certa) e também os 41 testes do autoteste,
+      que leem o workflow real (42 falhas no total, medido em DUP). O primeiro vermelho é o AC1, então o conserto fica
+      claro; é só ruído. QM13 (autoteste sem conferir a chave esperada) vive porque é mutante do próprio teste.
+      Sem ação.
+
+conditions:
+  - id: COND-RF39-01
+    owner: 'orquestrador / @devops'
+    blocking: true
+    status: open
+    condition: >-
+      CI do PR verde na cabeça que for mesclada, sem teste instável. No log do "Quality Gates", os testes REL-FIX-039
+      (AC1 a AC4), A67 a A70 ok, 1923 testes (ou a base do main + 46) e "Piso de cobertura: OK.".
+
+not_executed:
+  - 'CI do PR: sem push nem PR (COND-RF39-01).'
+  - 'Como o GitHub Actions trata chave repetida, chave explícita, U+FEFF e caixa diferente em nome de input: nenhuma execução no Actions; documentação não relida pelo @qa (o @sm leu github/docs e não achou o assunto).'
+  - 'Suíte inteira, tsc e eslint para cada ataque e cada mutante: só ci-workflows.test.ts inteiro (lint e typecheck não leem workflows).'
+  - 'Mutantes P1 a P6, D5b e D7b do @dev: não refeitos com o mesmo texto; os de mesmo efeito (QM1, QM2, QM3, QM6, QM8, QM12) morreram.'
+  - 'Contagem da base 1877 na suíte inteira: não refeita; tirada da cabeça (1923) menos os 46 testes novos, com o diff mostrando que nada mais mudou.'
+  - 'Leitores de YAML além do PyYAML 6.0.3 e do yaml 2.9.0.'
+  - 'npm run check:predeploy e build: não rodados (recomendados, não exigidos).'
+  - 'Rebase sobre o origin/main 417ed2b: não feito, por ordem do briefing (sem arquivo em comum).'
+  - 'CodeRabbit: CLI só no WSL do dono, indisponível neste ambiente Linux. Diagnóstico SYNAPSE e checklist-runner: fora da missão de gate; não executados.'
+
+next_steps:
+  - '@po (sem bloquear): aceitar a B-95 revisada (closure_proposals.b_95), com TEST-RF39-01 a 03 e DOC-RF39-01.'
+  - '@devops: rebasear sobre o main (417ed2b ou o que estiver), refazer o gate local, abrir o PR só da B-71 e conferir COND-RF39-01.'
+  - 'Orquestrador: linha B-71 com closure_proposals.b_71_implementada; linha nova B-95 com closure_proposals.b_95; depois do merge, Status Done e colar closure_proposals.closure_rel_fix_026.texto no fim do gate da REL-FIX-026.'
+
+closure_proposals:
+  nota: >-
+    Textos para o orquestrador. O @qa NÃO editou o plano nem o gate da REL-FIX-026. Cada linha tem 6 colunas
+    (id, descrição, responsáveis, dependência, estimativa, critério) e 7 barras, sem barra dentro de célula
+    (conferido por script). A B-71 parte do "Texto proposto para o plano" da story, com o começo trocado pelo estado
+    e pelo gate. A B-95 é a do @po revisada: itens (3) a (5) novos (TEST-RF39-01 a 03), conserto ampliado,
+    estimativa de 0,1 d para 0,15 d.
+  b_71_implementada: >-
+    | B-71 | **Implementada em 2026-12-08, aguardando CI do PR e merge** (story `REL-FIX-039`, GO 8/10 do `@po`; gate do `@qa` CONCERNS, não bloqueante: AC1 a AC12 cumpridos; as 26 burlas do autoteste reprovam, e 14 delas também no lugar real (checkout e setup-node do `ci.yml`, checkout do `staging.yml`); N04 e D1 a D13 mortos, menos D7, equivalente; 0 falso positivo nos cinco workflows e em 12 controles próprios do `@qa`; sobram TEST-RF39-01 a 03, low, de ataques novos do `@qa` (chave explícita em várias linhas, aspas simples ou coleção em fluxo em várias linhas que escondem a repetida, U+FEFF no início do arquivo), propostos para a B-95; `npm test` 1923/1923, "Piso de cobertura: OK."). Guardrails de texto de `ci-workflows.test.ts` e chave repetida no mesmo mapa (achados do gate da `REL-FIX-026`, iteração 2, `docs/qa/gates/REL-FIX-026-guardrail-proibe-ancora-alias-e-merge-de-yaml-nos-workflows.yml`); (1) Uma chave repetida no mesmo mapa faz o texto mostrar um valor que não vale: no checkout do `ci.yml`, `persist-credentials: false` seguido de `persist-credentials: true` com o mesmo recuo passa o G2 da `REL-FIX-004` e o arquivo inteiro (354/354 em `54158ba`), e o PyYAML 6.0.3 lê `persist-credentials: true` (a última vence; o token ficaria no `.git/config`); o `yaml` 2.9.0 recusa a chave repetida; o mesmo vale com merge escrito sem alias (`!!merge m: {` com a chave na linha de baixo), com um segundo `with:` no passo (some o `persist-credentials`), com `node-version` repetido, com a segunda chave depois de CR ou U+2028 na mesma linha física (com U+0085 o G2 já reprova), com chave explícita (`? persist-credentials` / `: true`) e com tag antes da chave (`!!str persist-credentials: true`) (TEST-RF26-05, low). Não é âncora, alias nem merge: é de antes da B-52. A documentação do Actions (`github/docs`, `content/actions`) não diz se chave repetida é erro; a regra reprova nos dois casos. (2) Falta fonte com `- *z` e `- &z` na coluna 0: o mutante sem `^` no lookbehind de `-` sobrevive, e os três analisadores leem esse alias; a cabeça acusa (TEST-RF26-06, low); para o `?` o mutante é equivalente. Hoje nenhum workflow tem chave repetida. Conserto: (1) detector de chave repetida no mesmo mapa, por recuo, em todo workflow, com as divisões de linha do YAML (CR, U+0085, U+2028, U+2029), `? k` lido como chave, a tag descartada e itens `- ` no mesmo recuo da chave do pai modelados; (2) as fontes `- *z`, `- &z` e `-` com tabulação na coluna 0. A falha diz o arquivo, a linha, a chave, a linha da primeira e o conserto. Só o arquivo de teste muda. Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-52 | 0,2 d | DUP, MS1, o `with:` e o `node-version` repetidos, CR, U+0085, U+2028, chave explícita, tag antes da chave e sequência no mesmo recuo reprovam com mensagem que diz o arquivo, a linha e o conserto; o mutante N04 morre; nenhum falso positivo nos workflows de hoje; os testes da `REL-FIX-026` seguem sem afrouxar; lint, typecheck e test verdes |
+  b_95: >-
+    | B-95 | Guardrails de texto dos workflows (G2 e G3 da `REL-FIX-004` e o detector de chave repetida da `REL-FIX-039`) enganados por formas que o texto mostra de um jeito e o YAML lê de outro (achado do `@po` na validação da `REL-FIX-039`, B-71, e do `@qa` no gate dela, `docs/qa/gates/REL-FIX-039-guardrail-chave-repetida-no-mesmo-mapa-e-fonte-com-alias-na-coluna-0.yml`; não é chave repetida escrita em linhas de chave, fica fora da B-71). Medido em cópia (`@po` em `54158ba`, `@qa` em `db78f72`), no primeiro checkout e no primeiro setup-node do `ci.yml`, com o arquivo `ci-workflows.test.ts` inteiro verde (354/354 e 400/400): (1) aspas simples abertas numa linha e fechadas mais abaixo (`sparse-checkout: 'web` / `persist-credentials: false` / `'`): o PyYAML 6.0.3 lê `sparse-checkout` com o texto `web persist-credentials: false`, sem `persist-credentials` no `with` (o padrão do `actions/checkout` grava o token); a mesma forma com aspas duplas já reprova no AC22 da `REL-FIX-030`; (2) coleção em fluxo aberta no fim da linha (`x: {` / `persist-credentials: false` / `}`, e o mesmo com `node-version`): o PyYAML lê `x: {persist-credentials: false}`, sem a chave no `with`; (3) as mesmas duas formas, com a linha de dentro escrita num recuo menor que o do `with` (`sparse-checkout: 'web` / `x: y'` na coluna 8, ou `x: [` / `y: 1 ]`), fazem o detector da `REL-FIX-039` fechar o mapa e não ver um `persist-credentials: true` escrito depois do `false` (QA12, QA13 do gate da `REL-FIX-039`; o PyYAML lê `true`); (4) chave explícita em várias linhas, com a chave na linha de baixo do `?` (`?` sozinho, `?` com escalar em bloco, `?` só com tag): `persist-credentials: true` assim escrita depois do `false` passa e o PyYAML lê `true`; um segundo `with` assim escrito (com `ref: main` no valor) apaga o `persist-credentials` (QA01, QA02, QA28 a QA30); o autoteste também não tem fonte de `? k` com comentário no fim (mutante QM4 vivo); (5) U+FEFF no início do arquivo esconde do detector a chave da linha 1, e a mesma chave repetida no fim passa (QA09; hoje a linha 1 de todo workflow é `name:`). O `yaml` 2.9.0 recusa todas as formas (erro de recuo, de chave em várias linhas ou `DUPLICATE_KEY`). Hoje, fora de corpo de escalar em bloco e de comentário, nenhum workflow tem linha com número ímpar de aspas simples, `{` ou `[` aberto no fim da linha, chave explícita nem U+FEFF. Como o GitHub Actions lê essas formas não foi conferido. Conserto candidato: reprovar, em toda linha de workflow fora de corpo de escalar em bloco, aspa simples aberta sem fechamento na mesma linha, `{` ou `[` sem fechamento na mesma linha, `?` cuja chave não esteja inteira na mesma linha, e U+FEFF em qualquer lugar do arquivo; fonte de `? k # comentário` no autoteste da `REL-FIX-039`. Só o arquivo de teste muda. Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-71 | 0,15 d | as formas (1) a (5), com `persist-credentials` e, onde couber, com `node-version`, reprovam com mensagem que diz o arquivo, a linha e o conserto; QM4 morre; nenhum falso positivo nos workflows de hoje; os testes da `REL-FIX-004`, da `REL-FIX-026`, da `REL-FIX-030` e da `REL-FIX-039` seguem sem afrouxar; lint, typecheck e test verdes |
+  closure_rel_fix_026:
+    arquivo: 'docs/qa/gates/REL-FIX-026-guardrail-proibe-ancora-alias-e-merge-de-yaml-nos-workflows.yml (bloco novo no fim do arquivo, depois de post_merge)'
+    texto: |
+      closure_rel_fix_039:
+        data: '<data do merge>'
+        aplicado_por: 'orquestrador (@devops), depois do merge do PR #<pr> (<sha>), com o texto de closure_proposals do gate da REL-FIX-039 (escrito pelo @qa)'
+        itens: 'TEST-RF26-05 (low, chave repetida no mesmo mapa: DUP e MS1) e TEST-RF26-06 (low, mutante N04)'
+        how: >-
+          Só teste, web/src e .github sem diff (B-71, story REL-FIX-039), em
+          web/tests/unit/guardrails/ci-workflows.test.ts, por acréscimo:
+          - dupKeyProblems: chave repetida no mesmo mapa de bloco, por recuo, em todo workflow; CR, U+0085, U+2028 e
+            U+2029 dividem a linha; "? k" lido como k; tag antes da chave descartada; aspas sem escape normalizadas;
+            item "- " fecha só os mapas de recuo maior; corpo de escalar em bloco e comentário pulados;
+          - mensagem com arquivo, linha, chave, linha da primeira e conserto;
+          - 26 burlas e 13 controles em quatro workflows; fontes A67 (- *z), A68 (- &z), A69 (- com tabulação) e
+            A70 (? *z, equivalente) em YAML_REF_SOURCES.
+          Refeito pelo @qa em cópia.
+          Gate: docs/qa/gates/REL-FIX-039-guardrail-chave-repetida-no-mesmo-mapa-e-fonte-com-alias-na-coluna-0.yml
+          (CONCERNS, não bloqueante).
+        status: >-
+          TEST-RF26-05 fechado: DUP e MS1 reprovam, e também W3 (with repetido), W4 (node-version), CR, U+0085,
+          U+2028, U+2029, aspas, chave explícita de uma linha, tag antes da chave e sequência no recuo do pai.
+          TEST-RF26-06 fechado: N04 morre por A67, A68 e A69; para o "?" o N04 é equivalente (A70).
+        residual: >-
+          Na B-95 (low): chave explícita em várias linhas (TEST-RF39-01), aspas simples ou coleção em fluxo em
+          várias linhas, que enganam o G2 e o G3 e também fecham o mapa do detector (TEST-RF39-02), e U+FEFF no
+          início do arquivo (TEST-RF39-03). Sem linha: como o GitHub Actions trata chave repetida (não conferido;
+          a regra reprova nos dois casos) e nome de input com outra caixa (INFO-RF39-01).

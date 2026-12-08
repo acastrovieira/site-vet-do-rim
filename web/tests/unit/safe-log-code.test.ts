@@ -46,6 +46,10 @@ const RECUSADOS: Array<[string, unknown]> = [
   ['ESC, NUL e BEL', '500\u001b[31m\u0000\u0007'],
   ['path sintético', 'clinics/aaaa/laudos/bbbb/original.pdf'],
   ['frase com espaço', 'Object not found'],
+  // Curtos de propósito: o path acima passa de 32 e seria recusado só pelo
+  // tamanho; estes prendem a barra e os dois-pontos fora do alfabeto (M5).
+  ['barra curta', 'a/b'],
+  ['dois-pontos curto', 'a:b'],
   ['colchetes (entre Z e a)', 'a[0]'],
   ['circunflexo (entre Z e a)', 'x^y'],
   ['crase (entre Z e a)', 'a`b'],

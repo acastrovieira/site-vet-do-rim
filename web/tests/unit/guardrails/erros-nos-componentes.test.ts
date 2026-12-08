@@ -12,6 +12,7 @@
 // L5. Falsos positivos aceitos (falham fechado): sombra de nome, throw e, auxiliar fora da lista (isAbortError(e)), .catch(noop), .then(ok, falha), Promise.allSettled só contando, typeof v.then === 'function' (INFO-RF27-01), e a dica "use uma função da lista" também nos motivos estruturais.
 // L6. Fronteiras de erro: só as do AC21 (classe com getDerivedStateFromError/componentDidCatch, error.tsx/global-error.tsx do Next, react-error-boundary proibida); outra biblioteca de fronteira cai no L3.
 // L7. Fora do alcance: src/app/api/**, src/lib/**, src/proxy.ts, src/types/**, src/content/**.
+// L8. Nome de fronteira (getDerivedStateFromError, componentDidCatch) ou o pacote react-error-boundary montados em tempo de execução (concatenação, variável não literal) ficam fora, como no L4; ler ou chamar esses nomes fora de chave de classe reprova também em uso legítimo (super.componentDidCatch), falha fechado (REL-FIX-041, decisão do @po).
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { relative, resolve } from 'node:path'
@@ -133,12 +134,14 @@ const COMPARISON = new Set([ts.SyntaxKind.EqualsEqualsEqualsToken, ts.SyntaxKind
 /** AC21 (a): métodos de fronteira de erro de classe. */
 const BOUNDARY_METHODS = new Set(['getDerivedStateFromError', 'componentDidCatch'])
 /** AC21 (b): fronteira de erro do Next (`error.tsx` e `global-error.tsx` em qualquer segmento de `src/app`). */
-const NEXT_BOUNDARY = /^src\/app\/(?:.*\/)?(?:global-)?error\.tsx$/
+const NEXT_BOUNDARY = /^src\/app\/(?:.*\/)?(?:global-)?error\.tsx?$/
 const NEXT_BOUNDARY_PROBLEM = 'fronteira de erro do Next sem { error } desestruturado na função exportada por padrão'
 /** AC21 (c): biblioteca de fronteira proibida (adotá-la exige story com regra própria). */
 const FORBIDDEN_BOUNDARY_MODULE = 'react-error-boundary'
 /** REL-FIX-041 AC2 (D2): motivo do nome de fronteira fora de chave de método ou propriedade de classe. */
 const BOUNDARY_NAME_PROBLEM = 'nome de fronteira (getDerivedStateFromError, componentDidCatch) fora de chave de método ou propriedade de classe'
+/** REL-FIX-041 AC4 (D3): o pacote proibido ou qualquer subcaminho dele. */
+const isForbiddenBoundaryModule = (spec: string) => spec === FORBIDDEN_BOUNDARY_MODULE || spec.startsWith(`${FORBIDDEN_BOUNDARY_MODULE}/`)
 /** AC22 (b): membros de Promise que não podem ser desestruturados. */
 const PROMISE_MEMBERS = new Set(['catch', 'then', 'allSettled'])
 
@@ -309,10 +312,36 @@ function errorUseProblems(file: string, source: string): string[] {
       if (!fn) bad(node, `${method} sem função literal`)
       else if (parameter && (!ts.isIdentifier(parameter.name) || parameter.dotDotDotToken)) bad(node, `${method} com parâmetro desestruturado ou com ...`)
       else if (parameter && ts.isIdentifier(parameter.name) && fn.body) scopes.push({ name: parameter.name.text, declaration: parameter.name, body: fn.body })
+      // REL-FIX-041 AC3 (D1): o 2º parâmetro de componentDidCatch (info, com a pilha de componentes) também é variável de erro.
+      const info = method === 'componentDidCatch' ? fn?.parameters[1] : undefined
+      if (info && (!ts.isIdentifier(info.name) || info.dotDotDotToken)) bad(node, `${method} com 2º parâmetro desestruturado ou com ...`)
+      else if (info && ts.isIdentifier(info.name) && fn?.body) scopes.push({ name: info.name.text, declaration: info.name, body: fn.body })
     }
     // AC21 (c): react-error-boundary.
     if (ts.isImportDeclaration(node) && ts.isStringLiteral(node.moduleSpecifier) && node.moduleSpecifier.text === FORBIDDEN_BOUNDARY_MODULE) {
       bad(node, `import de ${FORBIDDEN_BOUNDARY_MODULE}`)
+    }
+    // REL-FIX-041 AC4 (D3): o pacote (ou subcaminho) por import de subcaminho, reexport, export *, import(), require e import = require.
+    const moduleSpec = (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) && node.moduleSpecifier && ts.isStringLiteral(node.moduleSpecifier)
+      ? node.moduleSpecifier.text
+      : ts.isImportEqualsDeclaration(node) && ts.isExternalModuleReference(node.moduleReference) && ts.isStringLiteralLike(node.moduleReference.expression)
+        ? node.moduleReference.expression.text
+        : ts.isCallExpression(node) && (node.expression.kind === ts.SyntaxKind.ImportKeyword || (ts.isIdentifier(node.expression) && node.expression.text === 'require'))
+          && node.arguments[0] && ts.isStringLiteralLike(node.arguments[0])
+          ? node.arguments[0].text
+          : null
+    if (moduleSpec !== null && isForbiddenBoundaryModule(moduleSpec) && !(ts.isImportDeclaration(node) && moduleSpec === FORBIDDEN_BOUNDARY_MODULE)) {
+      bad(node, `${FORBIDDEN_BOUNDARY_MODULE} por import de subcaminho, reexport, import() ou require`)
+    }
+    // REL-FIX-041 AC2 (D2): nome de fronteira só como chave de método ou propriedade de classe (identificador ou texto literal).
+    const classKey = (key: ts.Node) => (ts.isMethodDeclaration(key.parent) || ts.isPropertyDeclaration(key.parent))
+      && key.parent.name === key && ts.isClassLike(key.parent.parent)
+    if (((ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)) && BOUNDARY_METHODS.has(accessedName(node) ?? ''))
+      || ((ts.isGetAccessorDeclaration(node) || ts.isSetAccessorDeclaration(node) || ts.isPropertyAssignment(node) || ts.isShorthandPropertyAssignment(node)
+        || (ts.isMethodDeclaration(node) && !ts.isClassLike(node.parent))) && BOUNDARY_METHODS.has(staticName(node.name) ?? ''))
+      || (ts.isBindingElement(node) && BOUNDARY_METHODS.has(staticName(node.propertyName ?? node.name) ?? ''))
+      || (ts.isStringLiteralLike(node) && BOUNDARY_METHODS.has(node.text) && !classKey(ts.isComputedPropertyName(node.parent) ? node.parent : node))) {
+      bad(node, BOUNDARY_NAME_PROBLEM)
     }
     // AC22 (b): desestruturação de catch, then ou allSettled.
     if (ts.isBindingElement(node) && PROMISE_MEMBERS.has(staticName(node.propertyName ?? node.name) ?? '')) {
@@ -1185,16 +1214,11 @@ function assertClean(cases: Array<[string, string, string]>) {
 test('REL-FIX-041 AC1: error.ts e global-error.ts (sem JSX) são fronteira do Next, na raiz e aninhados', () => {
   const err = read(NEXT_ERROR)
   const gerr = read(NEXT_GLOBAL_ERROR)
-  const real: Array<[string, string]> = [
-    ['src/app/error.ts', err],
-    ['src/app/x/error.ts', err],
-    ['src/app/(g)/sub/error.ts', err],
-    ['src/app/global-error.ts', gerr],
-    ['src/app/x/global-error.ts', gerr],
-  ]
-  for (const [file, source] of real) {
-    assert.deepEqual(errorUseProblems(file, source), [], `${file}: fonte real sem edição`)
-    const problems = errorUseProblems(file, mutate(source, 'Ref: {error.digest}', 'Ref: {error.message}'))
+  // O fonte de error.tsx (JSX simples) ainda dá AST útil lido como .ts; o de global-error.tsx (<html>) não, e fica só como controle.
+  for (const file of ['src/app/error.ts', 'src/app/x/error.ts', 'src/app/(g)/sub/error.ts', 'src/app/global-error.ts', 'src/app/x/global-error.ts']) {
+    assert.deepEqual(errorUseProblems(file, err), [], `${file}: fonte real de error.tsx sem edição`)
+    assert.deepEqual(errorUseProblems(file, gerr), [], `${file}: fonte real de global-error.tsx sem edição`)
+    const problems = errorUseProblems(file, mutate(err, 'Ref: {error.digest}', 'Ref: {error.message}'))
     assert.ok(problems.some((problem) => problem.includes('uso não permitido de error')), `${file}: error.message não acusado\n${problems.join('\n')}`)
   }
   assertAccused([
@@ -1230,7 +1254,7 @@ test('REL-FIX-041 AC2: nome de fronteira só como chave de método ou propriedad
     ['chave por const (B-PO3)', RF41_CLASS,
       `const K = 'getDerivedStateFromError'\n${boundary('  static [K](error: unknown) { return { msg: String(error) } }')}`],
     ['chave por const em template (B-PO3)', RF41_CLASS,
-      `const K = \`componentDidCatch\`\n${boundary('  [K](error: unknown) { console.error(error) }')}`],
+      `const K = \`componentDidCatch\`\n${boundary('  public [K](error: unknown) { console.error(error) }')}`],
     ['const { componentDidCatch } = …', RF41_MODULE, 'export function f(o: { componentDidCatch: unknown }) { const { componentDidCatch } = o; return componentDidCatch }\n'],
     ['super.componentDidCatch (falso positivo aceito, L8)', RF41_CLASS,
       boundary("  componentDidCatch() { super.componentDidCatch?.(new Error('x'), { componentStack: '' }) }")],

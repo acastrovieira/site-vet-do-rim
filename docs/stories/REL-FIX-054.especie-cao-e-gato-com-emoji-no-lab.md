@@ -478,6 +478,22 @@ Todos os mutantes de código (M1 a M33 e M36, 57 variantes) morreram; M15 morre 
 
 Igual à File List prevista; nada fora dela.
 
+## QA Results
+
+Quinn (`@qa`), 2026-12-08. **Gate: PASS.** Arquivo: `docs/qa/gates/REL-FIX-054-especie-cao-e-gato-com-emoji-no-lab.yml`. Revisado `51b2718..b7424a5` (branch rebaseada sobre o `main` `1d95821`) em cópias `git archive` fora da árvore (rascunho `qa-b110/`, não versionado); o worktree não recebeu mutação.
+
+- **Escopo:** `git diff 51b2718..HEAD` só nos 12 arquivos da File List; 0 byte em `.github`, `supabase`, `.aiox-core`, `coverage-floor.json`, `tests/e2e`, `ProductDemo.tsx`, `app/api`, `lib/lab-free/storage.ts` e `types.ts`, lista e laudos do `/lab`, `pacientes/novo` e `components/lab`. Nenhum `skip`, `only` nem `todo`; os três títulos removidos são os previstos (AC5 mais estrito, os dois AC9 do avatar trocados pelos do AC4). 0 caractere invisível ou emoji literal nas 473 linhas novas.
+- **AC8 refeito:** as versões de `adfaf79` dos dois testes editados, sobre o código novo, suíte inteira: 2181 testes, falham exatamente os 7 previstos.
+- **Dados:** nada grava "Cão"/"Gato"; `freeSpeciesLabel` só em exibição; `<option value={s}>`; paciente salvo como `Canino`/`Felino` aparece como "Cão"/"Gato" com a cor de antes; valor desconhecido volta igual.
+- **Mutantes da story:** 57 variantes de M1 a M33 e M36, todas mortas; M15 pelo diff (0 byte); M34 pela prova do AC8 e pela comparação asserção a asserção; M35 vive (limite declarado, medido como Q10).
+- **Mutantes próprios:** 20, 10 mortos e 10 vivos com a suíte 2188/2188, `lint` 0 e `typecheck` 0 (Q08a e Q04 também pelo runner, piso OK): emoji por `String.fromCodePoint` (ficha do tutor, painel do Lab Free, PDF, lista do `/lab`), emoji importado de `src/lib/` ou por `content` de CSS, "Canino"/"Felino" por concatenação em `title`/`aria-label`, rótulo gravado por alias da função (Q08a) e guardrail estreitado (Q10). Nenhum está no código entregue: TEST-RF54-01 e TEST-RF54-02 (low), INFO-RF54-01; sem linha nova.
+- **Gate local:** `lint` 0, `typecheck` 0, `npm test` 2188/2188 (2186 desta story + 2 da REL-FIX-055 vindos do `main`), "Piso de cobertura: OK.", `src/lib/**` 95,05 / 94,40 / 94,87, `src/app/api/**` 93,95 / 91,94 / 95,12, os dois módulos 100/100/100; `check:migrations` PASS.
+- **Navegador (Lab Free, dados fictícios, Chromium):** cadastro com `value` Canino/Felino e texto Cão/Gato; lista com "Cão"/"Gato", quadro laranja e roxo com a mesma patinha, tema claro e escuro; painel sem o quadro de emoji; aba Paciente "Espécie Cão"; `localStorage` só com `Canino`/`Felino`; sem erro no console. `/lab` (login) fica com o dono.
+- **Desvios do `@dev`:** aceitos (prefixo `REL-FIX-054 ACn`; autotestes mais largos; ordem dos imports; comentário de `species-label.ts` fora da varredura do AC3). Hashes e total do Dev Agent Record são de antes do rebase (DOC-RF54-01, low).
+- **Condições:** COND-RF54-01 (CI do PR verde na cabeça mesclada) e COND-RF54-02 (conferência do dono no navegador, roteiro no gate; fecha também a COND-RF50-02). Texto da B-110 e bloco de fechamento da D1 para o gate da `REL-FIX-050` em `closure_proposals`.
+
+Gate: PASS → docs/qa/gates/REL-FIX-054-especie-cao-e-gato-com-emoji-no-lab.yml
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |

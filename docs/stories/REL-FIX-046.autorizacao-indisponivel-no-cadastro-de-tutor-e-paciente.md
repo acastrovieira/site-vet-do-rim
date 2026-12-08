@@ -460,3 +460,24 @@ Suíte por mutante: o arquivo novo, `frontend-safety`, `obito-error-vazio`, `lan
 | 2026-12-08 | `@sm` (River) | Rascunho (Draft) a partir da linha B-55 do plano e do achado do `@po` na `LAB-FIX-013`. Reprodução por execução da cadeia real, prova por leitura e execução de que as rotas autorizam antes de gravar e não têm idempotência, protótipo do desenho em cópia fora da árvore. Aguarda `@po`. |
 | 2026-12-08 | `@po` (Pax) | Validada: GO 9/10, Status Ready. Conferência por execução (texto de hoje, 3 rotas incluindo o `PATCH` do inativar sem gravação num 503 de autorização ou de cota, falta de idempotência, protótipo da Opção A com os três componentes). 20 mutantes próprios; AC2, AC4, AC5 e AC6 endurecidos (forma exata da trava, literal único, óbito preso); M17 a M20. D1 a D6 decididas (A com o texto do `@sm`; B-101 aberta). Texto do plano: B-55 corrigida e B-101 nova. |
 | 2026-12-08 | `@dev` (Dex) | Implementada (Opção A, D1 a D6). TDD: 5 vermelhos na base (AC1, AC2 x2, AC4, AC5), verdes depois; 36 mutantes (M1 a M20 com variantes) mortos; gate local: lint, typecheck, `npm test` 1984/1984, piso de cobertura OK, migrations PASS. Status Ready for Review; AC12 com o dono. |
+
+## QA Results
+
+### Review Date: 2026-12-08
+
+### Reviewed By: Quinn (`@qa`)
+
+Gate independente na cabeça `74bfbc1` contra a base `7992d4f` (story validada). Tudo em cópia fora da árvore, em `/tmp/claude-0/s/933048846366/scratchpad/qa-b55/` (roteiros, sonda e saídas próprios). A árvore do worktree não foi mutada.
+
+- **Escopo:** em `web/src` só os 4 arquivos da File List; rotas, `ManualExamForm`, `manual-entry-input.ts`, `server-authorization.ts`, `server-api-response.ts`, `.github/`, `supabase/`, E2E e `coverage-floor.json` intocados; em `web/tests` só o arquivo novo (nenhum teste removido ou mudado). O óbito ficou idêntico e sem texto próprio (decisão do dono). Nenhum caractere invisível literal nem PII.
+- **As rotas não gravam:** sonda própria com os handlers reais: erro em `profiles`, `clinic_memberships` e `clinics` nas três rotas (`POST /api/tutores`, `POST /api/pets`, `PATCH /api/pets/[id]`) dá 9 de 9 respostas 503 `AUTHORIZATION_UNAVAILABLE` sem cliente service role nem gravação; a resposta real, pela cadeia `requestJsonMutation`, dá o texto novo e não trava. "Nada foi salvo nesta tentativa" é verdadeiro. Cota indisponível continua em "Confirmação pendente" (B-101).
+- **Vermelho e verde:** com o código da base, 5 falhas em 1984 (AC1, AC2 x2, AC4, AC5), controles AC3 e AC6 verdes; na cabeça, 1984/1984.
+- **Ataque:** os 34 mutantes da story (M1 a M20 com variantes) morrem. 21 próprios: 14 mortos; 7 passam a suíte inteira, `lint` e `typecheck`, todos com código acrescentado de propósito: 5 só com escrita ofuscada (`!true`, `!false`, sombra local, apelido no import; as formas simples morrem), Q15 (inativar fecha o modal na recusa, TEST-RF46-02) e Q19 (lançamento manual, protegido pelo diff, INFO-RF46-03).
+- **Gate local (raiz do worktree):** `lint` 0, `typecheck` 0, `npm test` 1984/1984 (`src/lib/**` 94.93/94.36/95.03; `src/app/api/**` 93.92/91.65/95.12; `client-mutation.ts` 96.36/95.83/100; "Piso de cobertura: OK."), `check:migrations` PASS.
+- **Desvios do `@dev`:** aceitos (literal dentro do predicado, `setRequiresVerification(true)` e `router.refresh()` presos no AC5 e no AC6, três casos a mais no AC3, predicado lido pelo namespace).
+- **Achados:** TEST-RF46-01 e TEST-RF46-02 (low), INFO-RF46-03, INFO-RF46-04 (redação, para o dono), DOC-RF46-01. Condições: COND-RF46-01 (CI do PR verde na cabeça mesclada) e COND-RF46-02 (AC12 no navegador com o dono, junto da A-09; não bloqueia o merge).
+- `[AUTO-DECISION]` Status não alterado (Ready for Review) → a missão proíbe marcar Done (motivo: instrução explícita); o orquestrador põe Done depois do merge.
+
+### Gate Status
+
+Gate: PASS → docs/qa/gates/REL-FIX-046-autorizacao-indisponivel-no-cadastro-de-tutor-e-paciente.yml

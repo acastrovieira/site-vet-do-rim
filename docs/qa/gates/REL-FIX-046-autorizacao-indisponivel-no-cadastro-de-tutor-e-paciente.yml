@@ -1,0 +1,307 @@
+schema: 1
+storyId: REL-FIX-046
+story: 'REL-FIX-046'
+title: 'Cadastro de tutor e de paciente: quando a autorização está indisponível, a tela diz que nada foi salvo e deixa tentar de novo (item B-55)'
+verdict: PASS
+gate: PASS
+scope: technical
+iteration: 1
+status_reason: >-
+  PASS. AC1 a AC11 cumpridos e refeitos pelo @qa; AC12 (navegador) fica com o dono, como a story prevê. As três rotas
+  (POST /api/tutores, POST /api/pets, PATCH /api/pets/[id]) respondem 503 AUTHORIZATION_UNAVAILABLE sem criar cliente
+  service role e sem chamar a RPC de gravação nas três origens (profiles, clinic_memberships, clinics), 9 de 9, e a
+  resposta real do handler, passada por requestJsonMutation, dá o texto novo e não trava; então "Nada foi salvo nesta
+  tentativa" é verdadeiro. Vermelho refeito: 5 falhas em 1984 com o código da base (AC1, AC2 x2, AC4, AC5), controles
+  AC3 e AC6 verdes. Os 34 mutantes da story (M1 a M20 com variantes) morrem. Dos 21 mutantes próprios, 14 morrem e 7
+  passam a suíte inteira, lint e typecheck: 5 só com escrita ofuscada (!true, !false, sombra local, apelido no import;
+  as formas simples morrem), 1 plausível no inativar (fechar o modal na recusa, TEST-RF46-02) e 1 no lançamento manual
+  protegido só pelo diff (INFO-RF46-03). Nenhum bloqueia: todos exigem acrescentar código de propósito e aparecem no
+  diff. Gate local: lint 0, typecheck 0, npm test 1984/1984 com "Piso de cobertura: OK.", check:migrations PASS.
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-08T12:00:00Z'
+base: 7992d4f
+head: 74bfbc1
+branch: 'local/b55 (worktree wt-b55, rebaseada sobre o main fea3791; sem push, sem PR)'
+commits_reviewed: >-
+  62bedad (testes, vermelho), 71ae535 (correção), 74bfbc1 (story do @dev). Nenhum commit de teste ou de código do @qa;
+  o commit deste gate só acrescenta este arquivo e a seção QA Results da story.
+story_status_transition: >-
+  [AUTO-DECISION] Status não alterado (Ready for Review): a missão limita o @qa ao gate e à seção QA Results e proíbe
+  marcar Done (motivo: instrução explícita). O orquestrador põe Done depois do merge.
+
+environment:
+  node: 'v22.23.5; python3 para os roteiros de mutação e a conferência de caracteres.'
+  harness: >-
+    Tudo fora da árvore, em /tmp/claude-0/s/933048846366/scratchpad/qa-b55/ (rascunho não versionado): copy/ e copy3/
+    (git archive da cabeça 74bfbc1, com git próprio para restaurar e conferir git status depois de cada mutante),
+    red/ (git archive de 7992d4f com o arquivo de teste novo da cabeça), web/node_modules por link simbólico;
+    bin/base_mut.py (texto dos 34 mutantes da story reaproveitado do roteiro do @dev, com 21 mutantes próprios Q01 a
+    Q21; cada troca exige efeito), bin/full_survivors.py (suíte inteira, lint e typecheck por sobrevivente),
+    bin/mut3.py (formas simples dos sobreviventes); sonda própria copy/web/tests/unit/qa-probe-b55.test.ts. Saídas:
+    gate-lint.txt, gate-tc.txt, gate-test.txt, gate-mig.txt, sonda-rotas.txt, vermelho-arquivo.txt,
+    vermelho-npm-test.txt, saida-mutantes.txt, saida-mutantes-variantes.txt, saida-sobreviventes-suite-inteira.txt,
+    invisiveis.txt.
+  arvore: 'Worktree nunca mutado: toda mutação em cópia; git status do worktree vazio antes deste commit.'
+
+diff_scope: >-
+  git diff 7992d4f..HEAD --name-only: a story, web/src/lib/client-mutation.ts, TutorForm.tsx, PacienteForm.tsx,
+  TutorPetActions.tsx e o teste novo web/tests/unit/cadastro-autorizacao-indisponivel.test.ts. Em web/src, só os 4
+  arquivos da File List. Vazio para web/src/app/api, ManualExamForm.tsx, lib/lab/manual-entry-input.ts,
+  server-authorization.ts, server-api-response.ts, .github, supabase, web/tests/e2e e web/tests/coverage-floor.json.
+  Em web/tests só um arquivo novo (--diff-filter=DM vazio: nenhum teste existente removido ou mudado); o arquivo de
+  teste é idêntico entre 62bedad e a cabeça. TutorPetActions.tsx: só o import e a condição do handleExcluirPet; o
+  handleRegistrarObito (óbito) idêntico, sem texto próprio (decisão do dono, D4). isMutationOutcomeAmbiguous sem
+  mudança de código (uma linha de comentário). Caracteres: nenhum invisível literal nos 6 arquivos do diff
+  (categorias Cf, Cc fora de quebra de linha e tabulação, Zs diferente do espaço, Zl, Zp, Co, Cs). PII: nenhum
+  e-mail, CPF, nome real ou log novo; dados de teste sintéticos.
+
+route_probe:
+  metodo: >-
+    Sonda própria (qa-probe-b55.test.ts, fora da árvore), com o harness de iter003-tutores-pets-routes.test.ts:
+    handlers reais, erro injetado em uma tabela por vez, contagem de clientes service role e registro de toda RPC
+    que não seja a da cota. A Response real do handler entra em requestJsonMutation (fetcher que devolve essa
+    Response) e o resultado vai a isMutationRefusedBeforeWrite, à condição de trava e a getMutationErrorCopy.
+  resultado: >-
+    15/15. Erro em profiles, clinic_memberships e clinics x POST /api/tutores, POST /api/pets e PATCH
+    /api/pets/[id]: 9 de 9 com 503 AUTHORIZATION_UNAVAILABLE, error não vazio, zero cliente service role, zero
+    gravação; pela cadeia cliente, status 503, predicado verdadeiro, trava falsa, mensagem que começa com "Nada foi
+    salvo nesta tentativa:". Cota indisponível: 3 de 3 com 503 RATE_LIMIT_UNAVAILABLE sem gravar e, pela cadeia,
+    trava verdadeira e "Confirmação pendente" (fora do escopo, B-101). Controles: 201, 201 e 200 com uma gravação.
+  mutantes_de_rota: 'M16a, M16b e M16c (RPC de gravação antes da autorização) derrubam a sonda e iter003 (13, 16 e 15 falhas).'
+
+red_green: >-
+  Vermelho (cópia de 7992d4f com o teste novo da cabeça): arquivo novo 3/8 (falham AC1, AC2 comportamento, AC2
+  literal único, AC4 e AC5; passam AC3 x2 e AC6, os controles); motivo de AC1: título "Confirmação pendente" no lugar
+  de "Autorização temporariamente indisponível". npm test da cópia: 1984 testes, 1979 aprovados, 5 falhas, os mesmos
+  cinco. Verde (cabeça 74bfbc1, raiz do worktree): 1984/1984. Igual ao registro do @dev.
+
+mutations:
+  regra: 'Burla = texto errado ou formulário travado ou liberado indevidamente, com a suíte inteira, lint e typecheck verdes.'
+  suite_por_mutante: >-
+    O arquivo novo, frontend-safety, obito-error-vazio, lancamento-manual-mensagem-erro, server-error-text,
+    mensagens-de-erro-compartilhadas, guardrails/ui-e-textos, iter003-tutores-pets-routes e a sonda do @qa (228
+    testes). Sobreviventes rodados também na suíte inteira (npm test da cópia, 1999 testes = 1984 + 15 da sonda),
+    lint e typecheck.
+  story: >-
+    34 de 34 mortos: M1 (12 falhas), M2 (11), M3 e M4 (8), M5 includes, startsWith e sem caixa (3 cada), M6 (7), M7
+    (3), M8 (4), M9 sem "nesta tentativa" (11), sem "Os dados preenchidos continuam na tela", sem "Aguarde um pouco" e
+    com "não será duplicado" (2 cada), M10 tutor, paciente e inativar (1 cada), M11 (2, 2, 1), M12 (1), M13 (9), M14
+    (1, só o guardrail do literal único), M15 UNAUTHENTICATED e FORBIDDEN (14 cada), M16 (13, 16, 15), M17 tutor,
+    paciente e inativar (1 cada, só a forma exata), M18 (2), M19 (1, LAB-FIX-006 AC3), M20 (2, AC6 e REL-FIX-035 AC4 (c)).
+  proprias:
+    - {id: Q01, mutacao: "predicado por endsWith('AUTHORIZATION_UNAVAILABLE')", resultado: 'morto (2), AC2 (X_AUTHORIZATION_UNAVAILABLE) e literal'}
+    - {id: Q02, mutacao: "predicado por startsWith('AUTHORIZATION_UNAVAILABLE')", resultado: 'morto (3), AC2 e AC3 (_X)'}
+    - {id: Q03, mutacao: "predicado por toLowerCase().includes('authorization_unavailable')", resultado: 'morto (3), AC2 e AC3 (minúsculas)'}
+    - {id: Q04, mutacao: "predicado aceita qualquer código terminado em _UNAVAILABLE (pega a cota)", resultado: 'morto (7), AC2, AC3, obito-error-vazio e a sonda (cota)'}
+    - {id: Q05, mutacao: 'predicado exige status 503 (contra a D6)', resultado: 'morto (3), AC2 (500 e 502) e literal'}
+    - {id: Q06, mutacao: 'predicado exige status definido', resultado: 'morto (3), AC2 (sem status) e frontend-safety'}
+    - {id: Q07, mutacao: 'ramo novo só para tutor', resultado: 'morto (12), AC1, AC2 e a sonda (paciente)'}
+    - {id: Q08, mutacao: '"continuam no formulário" no lugar de "na tela"', resultado: 'morto (2), AC1 e AC2'}
+    - {id: Q09, mutacao: 'título trocado', resultado: 'morto (2), AC1 e AC2'}
+    - {id: Q10, mutacao: "TutorForm: if separado trava VALIDATION com releaseSubmission = !true", resultado: 'VIVO: suíte inteira 1999/1999 (1984 + 15 da sonda), piso OK, lint 0, typecheck 0'}
+    - {id: Q11, mutacao: "PacienteForm: if separado trava FORBIDDEN com releaseSubmission = !true", resultado: 'VIVO: suíte inteira 1999/1999 (1984 + 15 da sonda), piso OK, lint 0, typecheck 0'}
+    - {id: Q12, mutacao: 'TutorForm: let releaseSubmission = !true (trava todo erro)', resultado: 'VIVO: suíte inteira 1999/1999 (1984 + 15 da sonda), piso OK, lint 0, typecheck 0'}
+    - {id: Q13, mutacao: 'PacienteForm: finally com if (!releaseSubmission)', resultado: 'morto (1), guardrails/ui-e-textos'}
+    - {id: Q14, mutacao: 'TutorForm: na recusa, setRequiresVerification(!false) fora da trava (faixa com botão livre)', resultado: 'VIVO: suíte inteira 1999/1999 (1984 + 15 da sonda), piso OK, lint 0, typecheck 0'}
+    - {id: Q15, mutacao: 'inativar: na recusa, setDeleteModal(false) antes da trava (modal fecha)', resultado: 'VIVO: suíte inteira 1999/1999 (1984 + 15 da sonda), piso OK, lint 0, typecheck 0'}
+    - {id: Q16, mutacao: 'inativar: router.refresh() removido da trava', resultado: 'morto (1), AC5'}
+    - {id: Q17, mutacao: 'TutorForm: isMutationRefusedBeforeWrite sombreado por função local que devolve falso (trava volta)', resultado: 'VIVO: suíte inteira 1999/1999 (1984 + 15 da sonda), piso OK, lint 0, typecheck 0'}
+    - {id: Q18, mutacao: 'óbito usa o predicado na escolha do texto', resultado: 'morto (3), AC6 e obito-error-vazio (REL-FIX-035 AC4 (c) e (h))'}
+    - {id: Q19, mutacao: 'ManualExamForm: apelido no import, isMutationOutcomeAmbiguous local exclui o predicado', resultado: 'VIVO: suíte inteira 1999/1999 (1984 + 15 da sonda), piso OK, lint 0, typecheck 0'}
+    - {id: Q20, mutacao: 'ramo novo não vale para status 500', resultado: 'morto (1), AC2'}
+    - {id: Q21, mutacao: 'inativar trava também FORBIDDEN', resultado: 'morto (1), AC5'}
+  formas_simples: >-
+    As mesmas ideias sem ofuscação morrem no AC4: Q10 com releaseSubmission = false (conta 3, 1 falha), Q12 com let
+    releaseSubmission = false (1) e Q14 com setRequiresVerification(true) (conta 2, 1). Uma variante de Q15 foi
+    descartada como inválida (a troca textual casou primeiro no óbito); Q15 cobre o caso.
+  placar: >-
+    55 mutantes: os 34 da story mortos; dos 21 próprios, 14 mortos e 7 vivos (Q10, Q11, Q12, Q14, Q15, Q17, Q19), todos
+    confirmados na suíte inteira, lint e typecheck. Burla no sentido da missão (formulário travado ou liberado
+    indevidamente com tudo verde): as 7, mas todas exigem acrescentar código de propósito; 5 só com escrita ofuscada
+    (TEST-RF46-01), Q15 plausível no inativar (TEST-RF46-02), Q19 no lançamento manual guardado pelo diff
+    (INFO-RF46-03). Nenhuma burla de texto: toda troca de texto, de predicado ou de ordem dos ramos morre.
+
+deviations_of_dev:
+  literal_dentro_do_predicado: >-
+    Aceito. O AC2 diz que o literal aparece uma vez "no predicado"; na base o literal já aparecia uma vez (no ramo
+    antigo), então só a contagem passaria na base. Exigir a forma do corpo é mais forte que o AC e não contraria
+    nenhuma decisão (Q01 a Q06 morrem também por ele).
+  ac5_ac6_com_setRequiresVerification_e_refresh: >-
+    Aceito. É o corpo da trava que o AC5 descreve ("não travar o modal nem chamar router.refresh()"); Q16 prova o
+    ganho. No óbito, prende o que já existia (D4).
+  ac3_com_tres_casos_a_mais: 'Aceito. São os itens do ponto 3 da Opção A (minúsculas, _X, AUTHORIZATION) pela cadeia real.'
+  predicado_pelo_namespace: >-
+    Aceito. Permite o arquivo carregar na base para os controles (AC3, AC6) rodarem no vermelho, como o AC9 pede; os
+    testes que usam o predicado falham com mensagem clara quando ele falta. O teste não reimplementa a função e os
+    literais continuam escritos à mão.
+  mutantes_36: 'O @dev conta 36 (com variantes); o roteiro do @qa conta 34 linhas para o mesmo conjunto M1 a M20 (M5, M9, M10, M11, M15, M16 e M17 desdobrados). Nenhum sobrevive.'
+
+texto_para_o_usuario: >-
+  "Autorização temporariamente indisponível / Nada foi salvo nesta tentativa: sua permissão não pôde ser confirmada
+  agora. Os dados preenchidos continuam na tela. Aguarde um pouco e tente de novo." Português simples, sem código
+  técnico, sem travessão, sem inglês. Cada frase é garantida pelo código medido: nada gravado nesta requisição (sonda
+  9/9), os campos não são limpos e o formulário libera (trava na forma exata, AC4 e AC5), "agora" e "aguarde" sem
+  prometer prazo, e sem "não será duplicado" (as rotas não têm idempotência). Dúvidas de redação em INFO-RF46-04.
+
+ac_trace:
+  AC1: 'PASS. 503 pela cadeia real, tutor e paciente, strictEqual com literais à mão; doesNotMatch duplicad, Confira a lista, cadastro.'
+  AC2: 'PASS. 503, 500, 502 e sem status, com error vazio, ausente ou qualquer; falso para os 10 códigos vizinhos e para ok: true; literal único dentro do predicado (M14 só morre por ele).'
+  AC3: 'PASS. 11 casos ambíguos com "Confirmação pendente" para tutor e paciente; isMutationOutcomeAmbiguous igual, verdadeiro para AUTHORIZATION_UNAVAILABLE 503. Verde na base (controle).'
+  AC4: 'PASS. Forma exata nos dois formulários, releaseSubmission = false duas vezes, setRequiresVerification(true) uma vez; M10, M11, M17 mortos.'
+  AC5: 'PASS. Forma exata com parênteses só no corpo de handleExcluirPet, seguida de releaseMutation = false, setRequiresVerification(true) e router.refresh(); M10c, M11c, M17c, Q16, Q21 mortos. Modal aberto na recusa não é preso (TEST-RF46-02).'
+  AC6: 'PASS. Diff vazio nos caminhos proibidos; obito-error-vazio, lancamento-manual-mensagem-erro e server-error-text sem edição e verdes; óbito com a condição de hoje e sem o predicado (M12, M20, Q18 mortos).'
+  AC7: 'PASS. frontend-safety.test.ts sem edição e verde (a regex casa com o texto novo).'
+  AC8: 'PASS. 34 de 34 mutantes da story mortos, refeitos pelo @qa.'
+  AC9: 'PASS. 5 vermelhos na base (1984/1979/5), verdes na cabeça; AC3 e AC6 verdes antes e depois.'
+  AC10: 'PASS. lint 0, typecheck 0, npm test 1984/1984, "Piso de cobertura: OK.".'
+  AC11: 'PASS. Dados sintéticos; o texto não ecoa nome, e-mail, CPF nem identificador; nenhum log novo.'
+  AC12: 'PENDENTE COM O DONO (não é falha da story): texto na tela, faixa ausente e botão de volta não vistos em navegador pelo @dev nem pelo @qa (COND-RF46-02).'
+
+gates_run_by_qa:
+  lint: 'npm run lint (raiz do worktree): exit 0.'
+  typecheck: 'npm run typecheck: exit 0.'
+  test: >-
+    npm test: 1984 testes, 1984 aprovados, 0 falhas, 0 pulados (base 1976 + 8 do arquivo novo). src/lib/** 88/94
+    carregados, linhas 94.93% (piso 93), branches 94.36% (92), funções 95.03% (92); src/app/api/** 21/21, 93.92%,
+    91.65%, 95.12% (91/84/94); client-mutation.ts 96.36% linhas, 95.83% branches, 100% funções (linhas não cobertas
+    55-60, as mesmas da base); "Piso de cobertura: OK.".
+  check_migrations: 'npm run check:migrations: PASS, 45 arquivos ativos, 7 transições declaradas.'
+
+seven_checks:
+  code_review: 'OK. Predicado pequeno por igualdade exata, ramo na frente, ramo antigo removido, três condições na forma decidida; óbito, rotas e lançamento manual intocados.'
+  unit_tests: 'OK. 8 testes novos, com cadeia real, guardrails de forma exata e controles; 34 mutantes da story e 14 de 21 próprios mortos.'
+  acceptance_criteria: 'OK. AC1 a AC11 PASS; AC12 com o dono (ac_trace).'
+  no_regressions: 'OK. 1984/1984; nenhum teste existente editado; cobertura igual ou maior que a da base.'
+  performance: 'OK. Uma comparação de texto a mais por erro; testes de milissegundos.'
+  security: 'OK. Nenhuma regra de autorização muda (a recusa continua sendo do servidor); sem service role novo, sem PII, sem log, sem invisível; a sonda prova que o 503 de autorização não grava.'
+  documentation: 'OK com ressalva DOC-RF46-01 (trechos do rascunho do @sm na story ficaram com o estado de antes da implementação).'
+
+issues:
+  - id: TEST-RF46-01
+    severity: low
+    category: tests
+    owner: '@dev'
+    blocking: false
+    status: open
+    finding: >-
+      A trava dos formulários só é provada por guardrail de fonte (não há teste de DOM). Escrita ofuscada passa a
+      suíte inteira, lint e typecheck: Q10 e Q11 (if separado que trava VALIDATION ou FORBIDDEN com
+      releaseSubmission = !true), Q12 (let releaseSubmission = !true, trava todo erro), Q14 (faixa com
+      setRequiresVerification(!false) na recusa) e Q17 (predicado sombreado por função local). As formas simples
+      morrem pelo AC4. É o limite já conhecido do guardrail textual (INFO-LF13-08) e as linhas de Q10 a Q12 são de
+      antes desta story; todas exigem código novo e visível no diff.
+    suggested_action: 'Opcional: quando houver teste de renderização dos formulários, provar a trava por comportamento (falha, botão, faixa, reenvio).'
+  - id: TEST-RF46-02
+    severity: low
+    category: tests
+    owner: '@dev'
+    blocking: false
+    status: open
+    finding: >-
+      No inativar, nada prende que o modal continue aberto na recusa antes de gravar: Q15 (if
+      (isMutationRefusedBeforeWrite(result)) setDeleteModal(false) antes da trava) passa a suíte inteira, lint e
+      typecheck. A frase "Os dados preenchidos continuam na tela" depende disso. Hoje o código só fecha o modal no
+      sucesso (lido).
+    suggested_action: >-
+      Na B-101 (mesmo predicado, mesmo handler): guardrail no corpo de handleExcluirPet com setDeleteModal(false)
+      exatamente uma vez e depois do toast de sucesso.
+  - id: INFO-RF46-03
+    severity: info
+    category: tests
+    owner: '@qa'
+    blocking: false
+    status: accepted
+    finding: >-
+      Q19 vivo: no ManualExamForm, importar isMutationOutcomeAmbiguous com apelido e definir uma função local de mesmo
+      nome que exclui o predicado novo passa a suíte (o guardrail LAB-FIX-006 AC3 lê o texto da chamada). Nesta
+      story, o que protege o lançamento manual é o AC6 (diff vazio, conferido). Ofuscação deliberada.
+    suggested_action: 'Nenhuma agora; quando o ManualExamForm tiver teste de renderização, trocar o guardrail por comportamento.'
+  - id: INFO-RF46-04
+    severity: info
+    category: requirements
+    owner: 'dono'
+    blocking: false
+    status: open
+    finding: >-
+      Redação, para a leitura do dono no AC12: (1) no inativar, "Nada foi salvo" quer dizer "nada foi alterado" (o
+      paciente continua ativo); é verdadeiro, mas a palavra é de cadastro; (2) "sua permissão não pôde ser
+      confirmada" pode soar como permissão retirada (mesma dúvida do INFO-LF13-04). Nenhuma pede mudança agora.
+    suggested_action: 'Dono lê o texto no AC12; se quiser outra redação, story nova pequena (o literal é único e os testes são à mão).'
+  - id: DOC-RF46-01
+    severity: info
+    category: documentation
+    owner: '@sm'
+    blocking: false
+    status: open
+    finding: >-
+      Trechos do rascunho do @sm ficaram com o estado de antes da implementação: "Efeito no piso de cobertura" ("Não
+      medi a cobertura atual") e "Não conferido" ("npm test da suíte inteira, lint e typecheck: não rodados nesta
+      árvore"; "Cobertura atual de client-mutation.ts: não medida"). A medição está no Dev Agent Record e neste gate.
+      Não muda nenhum fato técnico.
+    suggested_action: 'Nenhuma; o orquestrador usa os números deste gate no plano e no STATUS.md.'
+
+conditions:
+  - id: COND-RF46-01
+    texto: >-
+      CI do PR verde na cabeça mesclada, na primeira tentativa, sem teste instável nem repetido, com npm test (piso de
+      cobertura incluído: src/lib/** 93/92/92 e src/app/api/** 91/84/94); falha ou repetição em
+      cadastro-autorizacao-indisponivel.test.ts, frontend-safety.test.ts, obito-error-vazio.test.ts,
+      lancamento-manual-mensagem-erro.test.ts ou guardrails/ui-e-textos.test.ts bloqueia o merge.
+    status: aberta (@devops)
+  - id: COND-RF46-02
+    texto: >-
+      AC12 com o dono, junto da A-09: ver o texto novo no navegador, a ausência da faixa "O resultado deste envio não
+      pôde ser confirmado" e o botão de volta a "Salvar tutor"/"Salvar paciente" (e o modal de inativar aberto), em
+      ambiente de teste ou por leitura do código. Não bloqueia o merge; é pendência para a versão "Concluída" da B-55.
+    status: aberta (dono)
+
+not_executed:
+  - 'AC12: navegador e componente React (não há teste de DOM); forçar AUTHORIZATION_UNAVAILABLE em produção exigiria derrubar a leitura do banco.'
+  - 'Hospedagem (Vercel) reexecutar sozinha um POST que já gravou: fora do repositório (Risco 1 da story).'
+  - 'Produção, staging, npm run build, E2E e check:predeploy: não executados (mudança em função pura, três condições de componente e teste unitário).'
+  - 'CI do PR: não existe (sem push; COND-RF46-01).'
+  - 'Mutantes mortos rodados só nos 9 arquivos ligados (228 testes), não na suíte inteira; os 7 vivos rodaram na suíte inteira, lint e typecheck.'
+  - 'Evidências do @sm, do @po e do @dev (sm-b55/, po-b55/, dev-b55/): lidas como referência, não usadas como prova; o texto dos mutantes da story veio do roteiro do @dev, com harness, sonda e mutantes próprios do @qa.'
+  - 'CodeRabbit (CLI só no WSL do dono), diagnóstico SYNAPSE e checklist-runner anexados ao pedido: fora da missão do gate, não executados.'
+
+closure_proposals:
+  nota: >-
+    Texto para o orquestrador aplicar, trocando os marcadores pelos valores reais. O @qa NÃO editou o plano nem gates
+    de origem. As duas linhas do plano têm 6 colunas e 7 barras, sem barra vertical no texto.
+  b_55_implementada: >-
+    | B-55 | **Implementada em 2026-12-08, aguardando CI do PR e merge** (story `REL-FIX-046`, GO 9/10 do `@po`; gate do `@qa` PASS: AC1 a AC11 cumpridos, AC12 (navegador) com o dono; sonda das rotas refeita: 9 de 9 respostas 503 `AUTHORIZATION_UNAVAILABLE` sem cliente service role nem gravação em `POST /api/tutores`, `POST /api/pets` e `PATCH /api/pets/[id]`; vermelho refeito (5 falhas em 1984 com o código da base); os 34 mutantes da story morrem; 14 de 21 mutantes próprios do `@qa` mortos e 7 vivos só com código acrescentado de propósito (TEST-RF46-01 e TEST-RF46-02, low; INFO-RF46-03); `npm test` 1984/1984, "Piso de cobertura: OK."), cadastro de tutor e de paciente (e inativar paciente), `AUTHORIZATION_UNAVAILABLE` (503) cai em "Confirmação pendente" e trava o formulário, embora as rotas recusem antes de gravar: o ramo próprio de `getMutationErrorCopy` (`web/src/lib/client-mutation.ts:135-140`) fica atrás do ramo ambíguo (`:113-119`), e a trava (`TutorForm.tsx:83`, `PacienteForm.tsx:129`, inativar em `TutorPetActions.tsx:171`) segue o mesmo ramo. Story `REL-FIX-046` (GO 9/10 do `@po`): predicado `isMutationRefusedBeforeWrite` por código exato, ramo na frente com o texto "Nada foi salvo nesta tentativa: …", trava liberada só para esse código; `isMutationOutcomeAmbiguous`, rotas, óbito e lançamento manual intocados. As rotas não têm idempotência (dois POST, dois registros; executado), então sem o fecho "não será duplicado". Achado do `@po` na validação da `LAB-FIX-013` | `@sm` `@po` `@dev` `@qa` | B-38 | 0,4 d | Teste com `status: 503` real pela cadeia `requestJsonMutation` para tutor e paciente com o texto novo exato; os outros casos ambíguos mantêm "Confirmação pendente"; guardrail de fonte da trava na forma exata nos três pontos e do óbito intocado; `lint`, `typecheck` e `test` verdes |
+  b_101: >-
+    | B-101 | Cadastro de tutor e de paciente e inativar paciente, `RATE_LIMIT_UNAVAILABLE` (503) também cai em "Confirmação pendente" e trava o formulário, embora as três rotas respondam antes de gravar (`pets/route.ts:48-53`, `tutores/route.ts:74-79` e `PATCH /api/pets/[id]`; executado na validação da `REL-FIX-046`). Estender `isMutationRefusedBeforeWrite` e dar texto próprio de cota (sugestão: "o sistema não conseguiu verificar o limite de operações agora"), sem o fecho "não será duplicado" (as rotas não têm idempotência). Origem: `REL-FIX-046` (D2) | `@sm` `@po` `@dev` `@qa` | B-55 | 0,15 d | Teste com `status: 503` real pela cadeia `requestJsonMutation` para tutor e paciente; os outros ambíguos mantêm "Confirmação pendente"; trava liberada só para os dois códigos; `lint`, `typecheck` e `test` verdes |
+  b_101_conferencia: >-
+    Conferida contra a cabeça 74bfbc1: pets/route.ts:48-53 e tutores/route.ts:74-79 são exatamente os blocos if
+    (rateLimit.state === 'unavailable') com 503 RATE_LIMIT_UNAVAILABLE; no PATCH /api/pets/[id] o bloco está em
+    :57-62, depois da autorização (:45-46); a sonda do @qa repetiu os 3 de 3 sem gravar. B-101 está livre no main
+    ccb425d (a última linha é a B-100). Sugestão opcional: acrescentar ao "pronto quando" o guardrail de
+    TEST-RF46-02 (modal do inativar aberto na recusa).
+  gate_de_origem:
+    arquivo: 'docs/qa/gates/LAB-FIX-013-lancamento-manual-mensagem-propria-para-autorizacao-e-cota-indisponiveis.yml'
+    achado: >-
+      plano_e_story.linha_b55 (achado do @po na validação da LAB-FIX-013, "Achado fora do escopo" da story; o gate
+      não tem issue com id para ele, só a reprodução e a linha proposta).
+    onde: 'Novo bloco no fim do arquivo, depois de post_merge.'
+    bloco: |
+      closure_rel_fix_046:
+        data: '<data do merge>'
+        pr: '#<pr>'
+        merge: '<sha>'
+        fecha: >-
+          plano_e_story.linha_b55 (B-55): getMutationErrorCopy testa primeiro isMutationRefusedBeforeWrite (igualdade
+          exata com AUTHORIZATION_UNAVAILABLE e ok falso) e mostra "Nada foi salvo nesta tentativa: sua permissão não
+          pôde ser confirmada agora. Os dados preenchidos continuam na tela. Aguarde um pouco e tente de novo."; o
+          ramo antigo saiu; TutorForm, PacienteForm e o inativar de TutorPetActions não travam para esse código. As
+          três rotas recusam antes de gravar (sonda 9 de 9). Sem o fecho "não será duplicado": as rotas não têm
+          idempotência. Gate REL-FIX-046 PASS.
+        resta: >-
+          RATE_LIMIT_UNAVAILABLE no cadastro e no inativar (B-101); AC12 no navegador com o dono (COND-RF46-02, junto
+          da A-09); TEST-RF46-01, TEST-RF46-02 (low) e INFO-RF46-04 do gate da REL-FIX-046; idempotência de
+          create_tutor e create_pet fora do escopo. O óbito segue sem texto próprio (decisão do dono).
+
+next_steps:
+  - '@devops: push, PR e CI (COND-RF46-01).'
+  - 'Depois do merge: orquestrador troca a B-55 pelo texto de closure_proposals.b_55_implementada (e, na versão "Concluída", troca o cabeçalho), acrescenta a B-101 e cola closure_rel_fix_046 no gate da LAB-FIX-013.'
+  - 'Dono: AC12 na A-09 (COND-RF46-02) e a leitura de INFO-RF46-04.'

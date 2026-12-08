@@ -369,3 +369,22 @@ post_merge:
     PR, então os hashes citados neste gate são os de antes do rebase; o conteúdo é o mesmo. O campo status das
     condições acima fica como o @qa escreveu; este bloco é o registro do cumprimento.
 
+closure_rel_fix_050:
+  data: '2026-12-08'
+  aplicado_por: 'orquestrador (@devops), depois do merge do PR #115 (0e81668), com o texto de closure_proposals do gate da REL-FIX-050 (escrito pelo @qa)'
+  itens: 'TEST-LF14-01 e TEST-LF14-02 (low), anotadas na linha B-47 do plano; D8 do @po na REL-FIX-050'
+  how: >-
+    B-47, story REL-FIX-050. TEST-LF14-01: o guardrail novo (web/tests/unit/guardrails/especie-paciente.test.ts,
+    AC7) reprova capitalize, em qualquer caixa e também por text-transform em style, em qualquer arquivo de
+    src/app/lab e src/components/lab, o que cobre o <td>, o <tr> e a <table> do selo; o AC5 de
+    guardrails/status-paciente.test.ts foi reescrito (selo e lista inteira sem capitalize). O Q5 deste gate
+    (capitalize no <td> pai do selo) morre (LF14-Q5 no gate da REL-FIX-050). TEST-LF14-02: o AC4 c decodifica
+    escapes (\uXXXX, \u{...}, \xHH), entidades HTML e normaliza para NFC antes de procurar o literal entre aspas;
+    o Q15 deste gate (ROTULOS_PET com escapes em TutorPetActions) morre (LF14-Q15). Gate:
+    docs/qa/gates/REL-FIX-050-rotulo-unico-de-especie-no-lab.yml (PASS).
+  status: >-
+    TEST-LF14-01 fechada para capitalize; TEST-LF14-02 fechada. TEST-LF14-03 segue registrada só neste gate.
+  residual: >-
+    uppercase ou lowercase no <td> do selo ainda passa (LF14-Q5u), parte da recomendação original da
+    TEST-LF14-01; fica na TEST-RF50-01 do gate da REL-FIX-050 (B-106, se aberta). Cor do selo e texto "Alta"
+    seguem como perguntas ao dono (B-46).

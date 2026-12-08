@@ -20,6 +20,7 @@ import {
 import { toRpcJson } from '@/lib/json'
 import { CLINICAL_RATE_LIMIT_SCOPES, consumeClinicalRateLimit } from '@/lib/server-rate-limit'
 import { recordSecurityEvent } from '@/lib/security-telemetry'
+import { safeLogCode } from '@/lib/safe-log-code'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -81,7 +82,7 @@ export async function POST(request: Request, { params }: Params) {
       .maybeSingle()
 
     if (laudoError) {
-      console.error('[POST /api/laudos/:id/review] laudo lookup failed', { code: laudoError.code })
+      console.error('[POST /api/laudos/:id/review] laudo lookup failed', { code: safeLogCode(laudoError.code) })
       return privateApiJson({ ok: false, error: 'Não foi possível verificar o laudo', code: 'LOOKUP_FAILED' }, { status: 503 })
     }
     if (!laudo) {
@@ -123,7 +124,7 @@ export async function POST(request: Request, { params }: Params) {
 
     const outcome = rows?.[0]
     if (rpcError || !outcome) {
-      console.error('[POST /api/laudos/:id/review] RPC failed', { code: rpcError?.code ?? 'UNKNOWN' })
+      console.error('[POST /api/laudos/:id/review] RPC failed', { code: safeLogCode(rpcError?.code) })
       const mapped = mapConfirmReviewError(rpcError?.message, rpcError?.details)
       if (mapped.code === 'NOT_FOUND') {
         recordSecurityEvent({

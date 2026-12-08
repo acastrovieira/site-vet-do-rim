@@ -56,8 +56,8 @@ const RECUSADOS: Array<[string, unknown]> = [
   ['barra invertida (entre Z e a)', 'a\\b'],
   ['e-mail sintético', 'a@b.c'],
   ['UUID sintético (36 caracteres)', '11111111-2222-4333-8444-555555555555'],
-  ['não ASCII', 'café'],
-  ['dígitos de largura total', '５００'],
+  ['não ASCII', 'caf\u00e9'],
+  ['dígitos de largura total', '\uFF15\uFF10\uFF10'],
   ['undefined', undefined],
   ['null', null],
   ['número 500', 500],
@@ -67,6 +67,11 @@ const RECUSADOS: Array<[string, unknown]> = [
   ['objeto com toString "500"', { toString() { return '500' } }],
   ['símbolo', Symbol('x')],
   ['objeto cujo toString lança', { toString() { throw new Error('x') } }],
+  // REL-FIX-053 (TEST-RF45-01): objeto `String` não é string; o primeiro
+  // prende o `typeof` (mutante que aceita `instanceof String`), o segundo é o
+  // controle simétrico com valor fora do alfabeto.
+  ['objeto String("500")', new String('500')],
+  ['objeto String("a/b")', new String('a/b')],
 ]
 
 for (const [label, value] of RECUSADOS) {

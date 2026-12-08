@@ -4,6 +4,7 @@ import { authorizationFailureJson, privateApiJson } from '@/lib/server-api-respo
 import { isUuid } from '@/lib/identifiers'
 import { safeErrorSummary } from '@/lib/api-validation'
 import { toLaudoStatusSnapshot } from '@/lib/lab/laudo-reanalysis'
+import { safeLogCode } from '@/lib/safe-log-code'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -37,7 +38,7 @@ export async function GET(_request: Request, { params }: Params) {
       .maybeSingle()
 
     if (error) {
-      console.error('[GET /api/laudos/:id/status] lookup failed', { code: error.code })
+      console.error('[GET /api/laudos/:id/status] lookup failed', { code: safeLogCode(error.code) })
       return privateApiJson({ ok: false, error: 'Não foi possível verificar o laudo', code: 'LOOKUP_FAILED' }, { status: 503 })
     }
     const laudo = toLaudoStatusSnapshot(data)

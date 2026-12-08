@@ -15,6 +15,7 @@ import { isUuid } from '@/lib/identifiers'
 import { mapRecordPetDeathError, parsePetDeathPayload } from '@/lib/lab/pet-death'
 import { CLINICAL_RATE_LIMIT_SCOPES, consumeClinicalRateLimit } from '@/lib/server-rate-limit'
 import { recordSecurityEvent } from '@/lib/security-telemetry'
+import { safeLogCode } from '@/lib/safe-log-code'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -83,7 +84,7 @@ export async function POST(request: Request, { params }: Params) {
         })
       }
       console.error('[POST /api/pets/:id/obito] Pet lookup failed', {
-        code: petLookupError.code ?? 'UNKNOWN',
+        code: safeLogCode(petLookupError.code),
       })
       return privateApiJson(
         {
@@ -126,7 +127,7 @@ export async function POST(request: Request, { params }: Params) {
     const outcome = rpcRows?.[0]
     if (rpcError || !outcome) {
       console.error('[POST /api/pets/:id/obito] RPC failed', {
-        code: rpcError?.code ?? 'UNKNOWN',
+        code: safeLogCode(rpcError?.code),
       })
       const mapped = mapRecordPetDeathError(rpcError?.message)
       if (rpcError?.code === '42501' || mapped.code === 'FORBIDDEN') {

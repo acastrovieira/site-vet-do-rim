@@ -15,6 +15,7 @@ import { isUuid } from '@/lib/identifiers'
 import { mapAbandonLaudoUploadError } from '@/lib/lab/laudo-reservation'
 import { CLINICAL_RATE_LIMIT_SCOPES, consumeClinicalRateLimit } from '@/lib/server-rate-limit'
 import { recordSecurityEvent } from '@/lib/security-telemetry'
+import { safeLogCode } from '@/lib/safe-log-code'
 
 interface Params {
   params: Promise<{ id: string }>
@@ -59,7 +60,7 @@ export async function POST(request: Request, { params }: Params) {
     const outcome = data?.[0]
 
     if (error || !outcome) {
-      console.error('[POST /api/laudos/:id/abandon]', { code: error?.code ?? 'UNKNOWN' })
+      console.error('[POST /api/laudos/:id/abandon]', { code: safeLogCode(error?.code) })
       const mapped = mapAbandonLaudoUploadError(error?.message)
       return privateApiJson(
         { ok: false, error: mapped.error, code: mapped.code },

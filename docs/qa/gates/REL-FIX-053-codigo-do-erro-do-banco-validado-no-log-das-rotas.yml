@@ -1,0 +1,317 @@
+schema: 1
+storyId: REL-FIX-053
+story: 'REL-FIX-053'
+title: 'Rotas: o código do erro do banco só vai para o log se tiver forma de código (20 pontos em 11 rotas), e as duas pendências low do gate da REL-FIX-045 (item B-100)'
+verdict: PASS
+gate: PASS
+scope: technical
+iteration: 1
+status_reason: >-
+  PASS. AC1 a AC13 cumpridos, com prova refeita pelo @qa em cópias git archive fora da árvore. Escopo: em web/src só
+  as 11 rotas da File List, 30 linhas + e 20 - (20 pontos e 10 import; results-local sem import novo); web/src/lib,
+  .github, supabase, coverage-floor.json, E2E, harness e fake-supabase.ts sem diff; nos testes só acréscimo, salvo
+  as duas amostras do AC8 (únicas linhas removidas). Crons só com o import e a linha code:; autorização por
+  CRON_SECRET idêntica; nenhum createServiceClient no diff. Nos 20 pontos o log leva só { code:
+  safeLogCode(<erro>.code) }: nenhum message, details, hint, path, id ou erro inteiro. grep refeito: não há 21º
+  ponto. 0 caractere invisível nas 419 linhas acrescentadas. Vermelho refeito (testes da cabeça sobre as rotas de
+  9a6e9de): 188/208, exatamente os 20 testes de ponto, todos na asserção dos argumentos crus. Mutantes da story
+  refeitos: todos mortos (cada mutante de ponto só no teste do ponto), salvo o equivalente declarado M-A8. Dos 20
+  mutantes próprios sobre o código, 19 morrem e 1 vive com npm test 2163/2163, lint 0 erros e typecheck 0: um
+  validador escrito à mão num ponto, no lugar da safeLogCode, deixa passar texto em forma de e-mail (TEST-RF53-01,
+  low; o AC1 o barra por leitura do diff, que mostra safeLogCode literal nos 20 pontos). Gate local: lint 0,
+  typecheck 0, npm test 2163/2163 com "Piso de cobertura: OK.", src/app/api/** 93,95 / 91,94 / 95,12 (base 93,92 /
+  91,64 / 95,12), src/lib/** 94,96 / 94,41 / 95,06 (igual à base), check:migrations PASS. Só muda o valor de uma
+  linha de log em caso anormal; nada a conferir em navegador.
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-08T09:50:32Z'
+base: 9a6e9de
+head: 7452711
+branch: 'local/b100 (worktree wt-b100, sobre o main 0e81668, sem push, sem PR; rebase a cargo do orquestrador)'
+commits_reviewed: >-
+  454c88e (vermelho: 20 testes de ponto, support/db-error-code-log.ts e as duas amostras new String(...) do AC7),
+  db7b3a3 (safeLogCode nos 20 pontos, 10 import, as duas amostras do AC8 por escape) e 7452711 (story: caixas, Dev
+  Agent Record, File List, Change Log, Status Ready for Review). 9a6e9de é a validação do @po (GO 9/10), lida como
+  régua: ACs, Decisões do @po (D1 a D8) e a tabela de mutantes (M-P01 a M-P20, M-A1 a M-A8, M-F1, M-F2, M-PO1 a
+  M-PO7).
+story_status_transition: >-
+  Ready for Review. O @qa não marca Done: fica para depois do merge, com COND-RF53-01 cumprida.
+
+environment:
+  node: 'v22.23.5'
+  plataforma: 'Linux'
+  copias: >-
+    git archive HEAD (7452711) em qa-b100/mut (mutantes) e git archive 9a6e9de em qa-b100/base (vermelho, com
+    web/tests da cabeça), fora da árvore, web/node_modules por link. Cada mutante sozinho, por troca de trecho único
+    (contagem 1 conferida), src e tests restaurados de referências intocadas e conferidos com diff -r antes e depois
+    de cada um; no fim, diff -r de web/src da cópia contra o worktree vazio. O worktree não recebeu nenhuma mutação.
+  evidencias: >-
+    Rascunho da sessão qa-b100/ (não versionado): red.tap, qamut.out, qamut2.out, qamut-result-*.json, q12-test.out,
+    q12-lint.out, q12-tc.out, gate-lint.out, gate-typecheck.out, gate-test.out, gate-migrations.out,
+    proposed-line.txt; script scripts/qamut.py (escrito pelo @qa; os scripts do @sm, do @po e do @dev não foram usados
+    como evidência).
+
+diff_scope:
+  arquivos: >-
+    git diff 9a6e9de..HEAD --name-only: a story, as 11 rotas da File List (cron/purge-claim-events,
+    cron/recover-laudo-claims, lab/export, lab/pacientes/[petId]/exames-manuais, laudos/[id]/abandon,
+    laudos/[id]/results-local, laudos/[id]/review/reject, laudos/[id]/review, laudos/[id]/status, laudos/reserve,
+    pets/[id]/obito), os quatro arquivos de teste de rota, safe-log-code.test.ts e o novo support/db-error-code-log.ts.
+    Nada mais. git diff 0e81668..9a6e9de: só a story.
+  intocados: >-
+    git diff 9a6e9de..HEAD -- web/src/lib .github supabase web/tests/coverage-floor.json web/tests/e2e .aiox-core
+    web/tests/unit/support/route-test-harness.ts web/tests/unit/support/fake-supabase.ts: vazio. safe-log-code.ts sem
+    diff.
+  src: >-
+    git diff --numstat 9a6e9de..HEAD -- web/src: 30 + e 20 -. Por ponto, uma linha removida e uma acrescentada, só no
+    valor de code (família A X.code, B X?.code ?? 'UNKNOWN', C X.code || 'UNKNOWN', todas para safeLogCode(X.code) ou
+    safeLogCode(X?.code)); 10 import { safeLogCode } from '@/lib/safe-log-code' depois do último import; etiqueta,
+    outros campos, condições, status e corpo sem diff.
+  crons: >-
+    purge-claim-events e recover-laudo-claims: diff só no import e na linha code:. Leitura de CRON_SECRET,
+    hasValidBearerSecret/authorizeCronRequest, ramo 401 CRON_UNAUTHORIZED e 503 de segredo ausente intocados;
+    git diff -U0 9a6e9de..HEAD -- web/src | grep createServiceClient: 0.
+  testes: >-
+    Linhas removidas em web/tests: exatamente duas, as amostras 'café' e os dígitos de largura total (U+FF15 U+FF10 U+FF10) de safe-log-code.test.ts (AC8),
+    substituídas por 'caf\u00e9' e '\uFF15\uFF10\uFF10' (mesmo valor). Nenhum skip, only ou todo nas linhas novas.
+    Contagem 2141 -> 2163 (+22: 20 testes de ponto e 2 amostras).
+  pii_no_log: >-
+    Lido ponto a ponto: os 20 console.error passam [etiqueta, { code: safeLogCode(...) }] e mais nada. Nenhum message,
+    details, hint, path, id, nome nem o objeto de erro. As comparações === '42501' da obito ficaram como estavam.
+  vigesimo_primeiro_ponto: >-
+    grep refeito em web/src (console.* com .code, .message, .details, .hint, .statusCode; code: não literal): os 20
+    pontos e, fora deles, só results-local:152 (safeLogCode(storageError.statusCode), REL-FIX-045), tenantWriteLogFields
+    (tutores e pets, regra própria, D6), literais (INVALID_RESPONSE, RESULT_MALFORMED, CRON_SECRET_INVALID),
+    safeErrorSummary, keep-alive (status numérico e error.name) e code: mapped.code / failure.code no corpo da resposta
+    (não log). safeLogCode( aparece 21 vezes em src/app/api: os 20 pontos e o :152. Não há 21º ponto.
+  invisiveis: >-
+    Script Python (categorias Cc, Cf, Zl, Zp e Zs diferente de espaço, seletores de variação) nas 419 linhas
+    acrescentadas: 0. Nos arquivos tocados, só o BOM preexistente de api-handlers-lab.test.ts:665 (:660 no main,
+    commit 948f3c3, B-37), fora do diff (INFO-RF53-02). support/db-error-code-log.ts: todo literal de string em ASCII;
+    não ASCII só em comentários (desvio declarado, aceito). rg do AC8 em safe-log-code.test.ts: nada.
+
+red_green:
+  vermelho: >-
+    Rotas de 9a6e9de com web/tests da cabeça, nos cinco arquivos (cron, laudos, lab, pets-obito, safe-log-code):
+    188/208. Vermelhos exatamente os 20 testes REL-FIX-053 P01 a P20, todos na asserção "argumentos crus do
+    console.error"; primeiro caso vermelho: ausente em 8 (família A), vazio em 10 (família B), 300 caracteres em 2
+    (família C). Status, corpo e os casos legítimos (23505, PGRST116) verdes antes da troca: os literais de AC5
+    caracterizam o comportamento de hoje. As duas amostras novas de safe-log-code verdes com a função de hoje.
+  verde: 'Cabeça, seis arquivos (os cinco e mensagens-de-erro-das-rotas): 258/258. Suíte inteira 2163/2163.'
+
+desvios_do_dev:
+  - desvio: 'Não ASCII só nos comentários do auxiliar novo; literais de string em ASCII.'
+    parecer: 'Aceito. AC13 exige escape só para amostras; conferido que nenhum literal de string do arquivo novo tem não ASCII.'
+  - desvio: 'Títulos de teste e corpos literais com acento nos quatro arquivos de rota existentes.'
+    parecer: 'Aceito. Os corpos são o texto que a rota devolve (caracterização, AC5), não amostra; os títulos seguem os testes vizinhos; 0 invisível.'
+  - desvio: 'Asserção crua centralizada em assertDbErrorCodePoint.'
+    parecer: >-
+      Aceito, com registro (INFO-RF53-01). A forma é a do AC2 (console.error trocado no teste, deepEqual da lista
+      inteira de chamadas cruas, mais status, corpo e logs vazio), node:assert/strict (prototype conferido: M-PO6
+      morre). Por ser um ponto só, enfraquecer o auxiliar revive os mutantes dos 20 pontos (Q04, Q05, Q06b vivos);
+      isso exige editar o teste e o AC6 o proíbe.
+
+mutations:
+  metodo: >-
+    scripts/qamut.py, um por vez, seis arquivos (cron, laudos, lab, pets-obito, safe-log-code,
+    mensagens-de-erro-das-rotas; 258 testes). Sobrevivente de código rodado depois na suíte inteira, com lint e
+    typecheck.
+  da_story:
+    - 'M-P01 a M-P20 (ponto revertido à expressão de hoje): 20 mortos, 257/258 cada, só o teste REL-FIX-053 do próprio ponto.'
+    - 'M-A1 (regex 5 caracteres): morto 226/258, os 20 de ponto (PGRST116) e existentes.'
+    - 'M-A2 (sempre UNKNOWN): morto 220/258.'
+    - 'M-A3 = M-PO7 (P05 safeLogCode(message)): morto 257/258, só P05.'
+    - 'M-A4 (P11 raw): morto 257/258, só P11.'
+    - 'M-A5 (P10 segundo console.error): morto 257/258, só P10.'
+    - 'M-A6 (P14 etiqueta): morto 257/258, só P14.'
+    - 'M-A7 (só família A / B / C): mortos 246 / 248 / 240 de 258, exatamente 12 / 10 / 18 pontos das outras famílias.'
+    - 'M-A8 (P04 ?? UNKNOWN por fora): vivo 258/258, equivalente (a função devolve sempre string).'
+    - 'M-F1 (Q05, instanceof String): morto 257/258, só REL-FIX-045 AC2 objeto String("500"); vivo nas rotas, como previsto.'
+    - 'M-F2 (café de volta ao literal): o rg do AC8 acha safe-log-code.test.ts:59 (morto; não é teste de unidade).'
+    - 'M-PO1 (String(code) nos 20): morto 236/258.'
+    - 'M-PO2 (safeLogCode(erro inteiro) nos 20): morto 232/258.'
+    - 'M-PO3 (esquece P07): morto 257/258, só P07 (P17 e P20 cobertos por M-P17 e M-P20).'
+    - 'M-PO4 (typeof e não vazio, sem regex): morto 215/258.'
+    - 'M-PO5 (regex {1,}): morto 234/258.'
+    - 'M-PO6 (P11 Object(safeLogCode(...))): morto 257/258, só P11.'
+  proprios_codigo:
+    - 'Q01 misto (P05 String(code), os outros 19 com safeLogCode): morto, só P05.'
+    - 'Q02 regex {1,4} (código legítimo truncado): morto 227/258.'
+    - 'Q02b P18 trunca o código legítimo (slice 0,4): morto, só P18.'
+    - 'Q03 P20 UNKNOWN literal sempre: morto, só P20 (23505).'
+    - 'Q07 P01 erro inteiro como terceiro argumento: morto, P01 e um teste existente de results-local.'
+    - 'Q07b P12 muta o erro antes do log (code = message): morto, só P12.'
+    - 'Q08 P06 hint junto no objeto: morto, P06 e um existente de review.'
+    - 'Q08b P16 details num console.warn extra: morto, P16 (logs vazio) e um existente de exames-manuais.'
+    - 'Q09 cron purge loga authorization (com safeLogCode) antes do segredo: morto, P19.'
+    - 'Q09b cron recover chama a RPC antes do segredo: morto, três testes existentes (503 sem segredo, 401, 429).'
+    - 'Q09c cron purge loga authorization cru antes do segredo: morto, P19 e um existente.'
+    - 'Q10 regex sem âncoras: morto 216/258.'
+    - 'Q10b regex sem $: morto 217/258.'
+    - 'Q10c regex com flag m: morto 255/258 (só pelos testes da REL-FIX-045: quebra de linha e linha forjada; os casos de rota não têm quebra de linha).'
+    - 'Q11 alfabeto aceita / : @ e espaço: morto 231/258.'
+    - 'Q12 P11 validador escrito à mão (string não vazia, até 32, sem espaço nem barra): VIVO. Suíte inteira 2163/2163, "Piso de cobertura: OK.", lint 0 erros (1 aviso de import sem uso, que some se o import sair), typecheck 0. TEST-RF53-01.'
+    - 'Q13 P17 toString antes da safeLogCode: morto, só P17 (number 500).'
+    - 'Q14 P13 lista vira o primeiro item: morto, só P13.'
+    - 'Q15 P09 String() só de número: morto, só P09.'
+    - 'Q16 P15 message quando o code é ausente ou nulo: morto, só P15.'
+  proprios_auxiliar_de_teste:
+    - 'Q04 auxiliar compara só a primeira chamada + M-A5: VIVO (258/258).'
+    - 'Q04b o mesmo auxiliar com as rotas da cabeça: vivo (controle; nada a matar).'
+    - 'Q05 auxiliar compara só o primeiro argumento + M-P11 (bruto no log): VIVO (258/258).'
+    - 'Q06 auxiliar por includes + M-A4: morto (o JSON com raw não contém o objeto esperado fechado).'
+    - 'Q06b auxiliar por includes + M-PO6: VIVO (258/258).'
+  leitura: >-
+    20 mutantes próprios de código: 19 mortos, 1 vivo (Q12). 5 de auxiliar: confirmam que a asserção crua do
+    assertDbErrorCodePoint é a única barreira dos 20 pontos (os testes existentes não pegam segunda chamada nem valor
+    bruto no log); enfraquecê-la é editar teste, o que o AC6 proíbe (INFO-RF53-01).
+
+burlas:
+  - id: Q12
+    o_que: >-
+      Em P11, { code: (typeof error.code === 'string' && error.code !== '' && error.code.length <= 32 &&
+      !/[\s/]/.test(error.code) ? error.code : 'UNKNOWN') } no lugar de safeLogCode(error.code).
+    resultado: >-
+      npm test 2163/2163, "Piso de cobertura: OK.", lint 0 erros (aviso de import sem uso), typecheck 0. Um code em
+      forma de e-mail sintético (a@b.c) ou com dois-pontos iria ao log; os 11 casos de rota não têm amostra assim (o
+      teste da função tem, mas o ponto não chama a função). Sem caminho no código entregue: leitura do diff, os 20
+      pontos chamam safeLogCode (AC1). TEST-RF53-01.
+
+gates_run_by_qa:
+  lint: 'npm run lint na raiz do worktree: saída 0, 0 problemas.'
+  typecheck: 'npm run typecheck: saída 0.'
+  test: >-
+    npm test: 2163/2163, 0 skipped, 0 todo, saída 0, "Piso de cobertura: OK.". src/lib/** 91/97, 94,96 / 94,41 / 95,06
+    (piso 93/92/92; igual à base); src/app/api/** 21/21, 93,95 / 91,94 / 95,12 (piso 91/84/94; base 93,92 / 91,64 /
+    95,12: linhas +0,03, branches +0,30, funções iguais).
+  check_migrations: 'npm run check:migrations: "Migration integrity PASS: 45 active file(s)", saída 0.'
+  vermelho_base: '188/208 nos cinco arquivos (rotas de 9a6e9de, testes da cabeça).'
+
+ac_trace:
+  AC1: 'PASS. diff de web/src: 11 rotas, 30 + e 20 -, uma linha por ponto e 10 import; results-local sem import novo; safe-log-code.ts sem diff. M-P01 a M-P20 mortos.'
+  AC2: 'PASS. 300 caracteres, path sintético, texto livre, objeto, lista e 500 viram UNKNOWN nos 20 pontos, uma só chamada, deepEqual cru da lista inteira; logs vazio. M-A4, M-A5, M-PO6, M-PO1, M-PO4, M-PO5, Q01, Q07, Q08, Q13 a Q15 mortos.'
+  AC3: 'PASS. 23505 e PGRST116 saem iguais nos 20 pontos. M-A1, M-A2, M-A3, M-PO2, Q02, Q02b, Q03 mortos.'
+  AC4: 'PASS. ausente, null e vazio viram UNKNOWN nos 20; vermelho em 18 pontos por ausente ou vazio (P02 e P17 já davam UNKNOWN); testes existentes verdes sem edição. Q16 morto.'
+  AC5: 'PASS. Status e corpo literais por ponto, verdes nas rotas de 9a6e9de (caracterização) e na cabeça, nos 11 casos.'
+  AC6: 'PASS. Só + nos testes, salvo as duas amostras do AC8; support/ só ganha o arquivo novo; nenhum skip, only, todo; +22 testes.'
+  AC7: 'PASS. new String("500") e new String("a/b") em RECUSADOS com rótulo próprio, verdes com a função de hoje; M-F1 (Q05) morto só por String("500").'
+  AC8: 'PASS. caf\u00e9 e \uFF15\uFF10\uFF10 por escape; rótulos e comentário sem diff; rg do AC8 vazio; M-F2 morto pelo rg. Dev Agent Record da REL-FIX-045 sem diff.'
+  AC9: 'PASS. Refeito: 188/208, exatamente os 20 de ponto vermelhos; os dois novos de safe-log-code verdes com a função de hoje e vermelho (String("500")) só sob o Q05; com a troca, tudo verde.'
+  AC10: 'PASS. Todos os mutantes da tabela refeitos um por vez em cópia, com restauração conferida; vivo só M-A8, equivalente declarado.'
+  AC11: 'PASS. lint, typecheck e test verdes; piso OK; coverage-floor.json sem diff; os dois escopos iguais ou acima das medidas esperadas; diff só com os arquivos da File List. check:predeploy não refeito pelo @qa (recomendado, não exigido; o @dev registra saída 0).'
+  AC12: 'PASS. Crons só com import e linha code:; ramo 401, 503 e leitura de CRON_SECRET intocados; testes existentes do cron sem edição e verdes; nenhum createServiceClient novo ou movido. Q09, Q09b, Q09c mortos.'
+  AC13: 'PASS. 0 invisível ou controle literal nas linhas acrescentadas; amostras não ASCII só por escape; amostras sintéticas; nenhum console.* novo em produção. Ressalva sem ação: BOM preexistente em api-handlers-lab.test.ts:665, fora do diff (INFO-RF53-02).'
+
+seven_checks:
+  '1_requisitos': 'PASS. AC1 a AC13 rastreados; D1 (safeLogCode), D2 (uma regra só, ausente/null/vazio/0 viram UNKNOWN), D3 (sem B-109), D4 (quatro arquivos + auxiliar), D5 (11 casos, um teste por ponto, asserção crua), D6 (tenantWriteLogFields intocado), D7 (escapes, comentário igual) e D8 (piso sem diff) seguidas.'
+  '2_padroes_de_codigo': 'PASS. Troca mecânica, import absoluto @/ (Artigo VI), mesmo lugar em todos os arquivos; auxiliar de teste pequeno e documentado.'
+  '3_testes': 'PASS com ressalva low. 22 testes novos, vermelho pelo motivo certo, todos os mutantes não equivalentes da story mortos, 19/20 próprios de código mortos; Q12 vivo (TEST-RF53-01).'
+  '4_seguranca': 'PASS. É a story de segurança de log (invariante 7): os 20 pontos só levam código curto; nenhum dado novo no log; autorização, tenancy, service role e CRON_SECRET intocados.'
+  '5_desempenho': 'PASS. Uma chamada de função com regex de até 32 caracteres por linha de log em caso de erro; nada no caminho feliz.'
+  '6_documentacao': 'PASS. Story, File List, Dev Agent Record e Change Log conferidos contra a execução (2163 testes, 188/208, piso, mutantes). A linha do BOM no Dev Agent Record é :660 no main e :665 na cabeça (deslocada pelos testes novos).'
+  '7_regressao': 'PASS. Nenhum teste existente editado salvo as duas amostras de mesmo valor; status, corpo e cabeçalhos iguais (AC5); suíte inteira verde com piso OK.'
+
+conferencia_no_navegador: >-
+  Nada a conferir, confirmado: só muda o valor de code numa linha de console.error do servidor em caso de erro do
+  banco; nenhuma tela, status, corpo ou cabeçalho muda (AC5 por teste). Navegador não aberto.
+
+issues:
+  - id: TEST-RF53-01
+    severity: low
+    category: tests
+    owner: '@dev'
+    blocking: false
+    status: open
+    description: >-
+      Os 11 casos de rota (DB_ERROR_CODE_CASES) não têm amostra com forma de e-mail, com dois-pontos nem com 33
+      caracteres do alfabeto. Um validador escrito à mão num ponto, no lugar da safeLogCode (Q12: string não vazia,
+      até 32, sem espaço nem barra), passa em npm test 2163/2163, lint 0 erros e typecheck 0 e deixaria um code como
+      a@b.c ir ao log. Sem caminho no código entregue: os 20 pontos chamam safeLogCode (AC1, leitura do diff) e a
+      função tem as amostras no seu próprio teste.
+    recommendation: >-
+      Na próxima story que tocar support/db-error-code-log.ts, acrescentar a DB_ERROR_CODE_CASES 'e-mail sintético'
+      ('a@b.c'), '33 caracteres' ('X'.repeat(33)) e 'dois-pontos' ('a:b'), todos UNKNOWN. Sem linha nova no plano:
+      dano nulo no código entregue e o AC1 barra por leitura; fica registrado aqui e no residual do closure.
+  - id: INFO-RF53-01
+    severity: info
+    category: tests
+    owner: '@qa'
+    blocking: false
+    status: closed
+    description: >-
+      A asserção crua dos 20 pontos está num só lugar (assertDbErrorCodePoint). Enfraquecê-la (só a primeira chamada,
+      só o primeiro argumento, includes) revive M-A5, M-P11 e M-PO6 com a suíte verde (Q04, Q05, Q06b): os testes
+      existentes não pegam segunda chamada nem valor bruto no log. É o desenho que a D4 pediu; enfraquecer o auxiliar
+      é editar teste, o que o AC6 proíbe e a revisão pega. Sem ação.
+  - id: INFO-RF53-02
+    severity: info
+    category: code
+    owner: '@qa'
+    blocking: false
+    status: closed
+    description: >-
+      Vivos e observações registrados para não serem reinvestigados: M-A8 equivalente (a função sempre devolve
+      string); M-F1 vivo nos testes de rota e morto só em safe-log-code.test.ts (previsto); Q10c (flag m) morre só
+      pelos testes da REL-FIX-045, porque os casos de rota não têm quebra de linha; BOM (U+FEFF) literal preexistente
+      em api-handlers-lab.test.ts:665 (commit 948f3c3, B-37), fora do diff e também presente em outros cinco arquivos
+      do main, não introduzido aqui (o AC6 impede editá-lo nesta story).
+
+conditions:
+  - id: COND-RF53-01
+    status: pending
+    owner: '@devops'
+    description: >-
+      CI do PR verde na cabeça mesclada (depois do rebase sobre o main atual): todos os jobs success (ou skipped
+      previsto), sem repetição de teste, "Piso de cobertura: OK." no "Quality Gates" e os 20 testes REL-FIX-053 P01 a
+      P20 e as duas amostras objeto String ok no log.
+
+not_executed:
+  - 'CI do PR: sem push nem PR (COND-RF53-01).'
+  - 'npm run build, check:predeploy e E2E: não refeitos pelo @qa (não exigidos no AC11; o @dev registra check:predeploy saída 0).'
+  - 'Gateway, proxy ou banco reais e o transporte de log da Vercel: sem credencial (invariante 6); prova só no harness e no util.inspect do Node.'
+  - 'Painel ou alerta da Vercel que filtre por code vazio ou ausente (D2): não consultado.'
+  - 'Navegador: nada a conferir; não aberto.'
+  - 'Suíte da cabeça rebaseada sobre um main mais novo que 0e81668: não rodada (o rebase é do orquestrador).'
+  - 'Suíte inteira da base 9a6e9de: não refeita (2141 pela contagem 2163 - 22 e pelos registros do @sm e do @dev).'
+  - 'CodeRabbit (CLI só no WSL do dono), diagnóstico SYNAPSE e checklist-runner anexados ao pedido: fora da missão de gate, não executados.'
+
+producao:
+  visivel_ao_usuario: 'Não. Muda só o valor de code numa linha de log do servidor em caso de erro do banco (código estranho, ausente, nulo ou vazio vira UNKNOWN).'
+  conferencia: 'Gate normal depois do merge (CI do PR e do main, "Piso de cobertura: OK.", Vercel "Deployment has completed"). Sem runbook novo, sem migration, sem passo manual.'
+
+next_steps:
+  - '@devops: push, PR e CI (COND-RF53-01).'
+  - 'Depois do merge: orquestrador muda o Status da story, troca a linha B-100 do plano por closure_proposals.b_100_implementada, atualiza o STATUS.md e acrescenta closure_proposals.closure_rel_fix_045.texto ao fim do gate da REL-FIX-045.'
+
+closure_proposals:
+  nota: >-
+    Textos para o orquestrador. O @qa NÃO editou o plano nem o gate da REL-FIX-045. A linha tem 6 colunas (id,
+    descrição, responsáveis, dependência, estimativa, critério) e 7 barras, sem barra dentro de célula (conferido por
+    script). A B-100 parte do "Texto proposto para o plano" da story (versão do @po), com o começo trocado pelo estado
+    e pelo gate. Sem linha nova (D3 do @po; TEST-RF53-01 é low, sem dano no código entregue).
+  b_100_implementada: |-
+    | B-100 | **Implementada em 2026-12-08, aguardando CI do PR e merge** (story `REL-FIX-053`, GO 9/10 do `@po`; gate do `@qa` PASS: AC1 a AC13 cumpridos; vermelho refeito (testes da cabeça sobre as rotas da base `9a6e9de`: 188 de 208, vermelhos exatamente os 20 testes de ponto, todos na asserção dos argumentos crus do `console.error`); os mutantes da story morrem, cada mutante de ponto só no teste do próprio ponto, salvo o equivalente declarado (`safeLogCode(...) ?? 'UNKNOWN'`); dos 20 mutantes próprios do `@qa` sobre o código, 19 morrem e 1 vive com `npm test` 2163 de 2163, `lint` e `typecheck` sem erro: um validador escrito à mão num ponto, no lugar da `safeLogCode`, que deixa passar texto em forma de e-mail (TEST-RF53-01, low, sem linha nova; o código entregue chama a `safeLogCode` nos 20 pontos); `npm test` 2163 de 2163 (+22), `src/app/api/**` 93,95 / 91,94 / 95,12 (base 93,92 / 91,64 / 95,12), `src/lib/**` 94,96 / 94,41 / 95,06 igual à base, "Piso de cobertura: OK."; `check:migrations` PASS; nada a conferir em navegador). Rotas (`web/src/app/api/**`), código do erro do banco no log sem conferir a forma (origem: D3 do `@po` na `REL-FIX-045`, mesma classe do SEC-RF18-01): o `@supabase/postgrest-js` 2.105.4 entrega como `error` o JSON da resposta de erro sem conferir (`dist/index.mjs:373`), então um proxy ou gateway que responda JSON com `code` em texto livre, lista, número ou objeto leva isso ao log (medido nos 20 pontos: texto de 300 caracteres, path, objeto, lista e número saem inteiros; 126 de 140 combinações cruas). Vinte pontos em onze arquivos (linhas em `0e81668`): `laudos/[id]/results-local` `:78`, `:117`, `:137`, `:184`; `laudos/[id]/review` `:84`, `:126`; `laudos/[id]/review/reject` `:64`, `:94`; `laudos/[id]/abandon` `:62`; `laudos/reserve` `:65`; `laudos/[id]/status` `:40`; `pets/[id]/obito` `:86`, `:129`; `lab/pacientes/[petId]/exames-manuais` `:77`, `:94`, `:122`; `lab/export` `:109`, `:131`; `cron/purge-claim-events` `:56`; `cron/recover-laudo-claims` `:75`. Trocar a expressão de cada um por `safeLogCode(<erro>.code)` (função da `REL-FIX-045` em `web/src/lib/safe-log-code.ts`; 10 `import` novos, `results-local` já importa); status, corpo e etiqueta do log não mudam; `code` ausente, `null`, `''` e `0` passam a `UNKNOWN` (8, 8, 18 e 18 pontos; nenhum teste existente os fixa); status, corpo, cabeçalhos, etiqueta e número de linhas de log iguais nos 336 casos medidos pelo `@po`, inclusive o 401 e o 503 de `CRON_SECRET` dos crons. Só 5 dos 20 pontos têm teste do conteúdo do log hoje. Junto, pendências low do gate da `REL-FIX-045`: TEST-RF45-01 (amostras `new String('500')` e `new String('a/b')` no `safe-log-code.test.ts`; só a primeira mata o mutante que aceita objeto `String`, hoje 37/37 verde) e DOC-RF45-01 (`'café'` e `'<U+FF15 U+FF10 U+FF10>'` literais em `:59` e `:60` do teste, contra o comentário "não ASCII só por escape"; trocar por `\u`). Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-58 | 0,5 d | Teste que falha antes e passa depois em cada um dos 20 pontos: `code` fora do padrão (texto longo, path, objeto, lista, número) vira `UNKNOWN` no log, com o mesmo status e corpo de hoje; código do Postgres ou do PostgREST (`23505`, `PGRST116`) continua no log; ausente, `null` e vazio viram `UNKNOWN`; asserção sobre os argumentos crus do `console.error` (não `includes`, não só o log serializado); reverter qualquer ponto deixa vermelho o teste dele; o mutante que aceita objeto `String` na `safeLogCode` fica vermelho; `lint`, `typecheck` e `test` verdes, `coverage-floor.json` sem mudança |
+  closure_rel_fix_045:
+    arquivo: 'docs/qa/gates/REL-FIX-045-codigo-do-storage-validado-no-log-do-results-local.yml (bloco novo no fim do arquivo, depois de post_merge)'
+    texto: |
+      closure_rel_fix_053:
+        data: '<data do merge>'
+        aplicado_por: 'orquestrador (@devops), depois do merge do PR #<pr> (<sha>), com o texto de closure_proposals do gate da REL-FIX-053 (escrito pelo @qa)'
+        itens: 'D3 do @po da REL-FIX-045 (os outros vinte pontos de log de código do banco nas rotas, que viraram a linha B-100), TEST-RF45-01 (low) e DOC-RF45-01 (low)'
+        how: >-
+          B-100, story REL-FIX-053. Nos 20 pontos de console.error das 11 rotas de web/src/app/api/** (laudos
+          results-local, review, review/reject, abandon, reserve, status; pets obito; lab exames-manuais e export; crons
+          purge-claim-events e recover-laudo-claims) o valor de code passa a ser safeLogCode(<erro>.code); 10 import
+          novos; status, corpo, cabeçalhos, etiqueta e autorização (inclusive CRON_SECRET) sem mudança. Um teste por
+          ponto com 11 casos e asserção sobre os argumentos crus do console.error. safe-log-code.test.ts ganha
+          new String('500') e new String('a/b') e troca 'café' e os dígitos de largura total por escape \u. Gate:
+          docs/qa/gates/REL-FIX-053-codigo-do-erro-do-banco-validado-no-log-das-rotas.yml (PASS).
+        status: >-
+          D3 fechada: texto longo, path, texto livre, objeto, lista, número, ausente, null e vazio viram UNKNOWN no log
+          dos 20 pontos; 23505 e PGRST116 seguem iguais. TEST-RF45-01 fechado: o mutante Q05 (aceitar objeto String)
+          fica vermelho pela amostra new String('500'). DOC-RF45-01 fechado: as duas amostras não ASCII estão por
+          escape e o comentário "não ASCII só por escape" passa a ser verdadeiro (rg sem achado).
+        residual: >-
+          Fica no gate da REL-FIX-053: TEST-RF53-01 (low, os casos de rota não têm amostra em forma de e-mail, com
+          dois-pontos nem de 33 caracteres; sem caminho no código entregue). Seguem fora: tenantWriteLogFields nas
+          rotas de tutores e pets (regra própria de 5 caracteres, D6 da REL-FIX-053), a prova com gateway, banco e
+          storage reais (A-09, do dono) e o transporte de log da Vercel.

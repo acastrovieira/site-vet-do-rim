@@ -26,6 +26,7 @@ import { buildCsv } from '@/lib/lab/export-csv'
 import { buildXlsx } from '@/lib/lab/export-xlsx'
 import { CLINICAL_RATE_LIMIT_SCOPES, consumeClinicalRateLimit } from '@/lib/server-rate-limit'
 import { recordSecurityEvent } from '@/lib/security-telemetry'
+import { safeLogCode } from '@/lib/safe-log-code'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -106,7 +107,7 @@ export async function GET(request: Request) {
   // REL-FIX-011 (REL-002): só a falha da consulta vira 503; pet ausente ou
   // escondido pela RLS continua no mesmo 404 abaixo (sem oráculo de existência).
   if (petError) {
-    console.error('[Export] pet_lookup_failed', { code: petError.code || 'UNKNOWN' })
+    console.error('[Export] pet_lookup_failed', { code: safeLogCode(petError.code) })
     return privateApiJson(
       { ok: false, error: 'Não foi possível consultar o paciente. Tente novamente em instantes.', code: 'LOOKUP_FAILED' },
       { status: 503 },
@@ -128,7 +129,7 @@ export async function GET(request: Request) {
     .limit(EXPORT_LAUDO_LIMIT)
 
   if (queryError) {
-    console.error('[Export] query_error', { code: queryError.code })
+    console.error('[Export] query_error', { code: safeLogCode(queryError.code) })
     return privateApiJson({ error: 'Erro ao buscar dados.' }, { status: 500 })
   }
 

@@ -18,6 +18,8 @@
 // valor de uma linha só, recuo que só cresce depois de `chave:`, sem chave repetida no mesmo mapa, um só
 // `directory: /web`, `directory` em `/pasta/sub`, sem `directories`. Assim a estrutura que um leitor de
 // YAML vê é a do recuo, a mesma que as funções abaixo leem; o G2 e os testes REL-FIX-029 a autotestam.
+// Número e motivo (REL-FIX-044): o número da linha recusada conta as quebras `\n` do texto cru, a partir de 1 (um editor
+// que também quebra em CR, NEL, LS ou PS mostra outro). Cada linha é recusada uma vez, pelo primeiro ponto que a recusa.
 // Recusadas de propósito, formas legítimas (custo aceito, grupo Q da story): comentário no fim da linha,
 // valor sem aspas fora de [A-Za-z0-9_./-] (`chore(deps)`, `09:15`), âncora, escape entre aspas duplas,
 // dois espaços depois dos dois-pontos, CRLF, `directories`, `directory: /web` em outro ecossistema,
@@ -149,14 +151,41 @@ const QUOTED_PATTERN_FLOW = new RegExp(`^${flowOf(`"[^"\\\\,]*"|'[^',]*'`)}$`)
 
 type Level = { indent: number; kind: 'map' | 'seq'; keys: Set<string>; parent: string | null }
 
-function fileShapeProblems(text: string): string[] {
+// Motivo de cada ponto de recusa (REL-FIX-044 AC3); o texto é o que quem edita lê, pinado no teste do AC3.
+const REASON = {
+  char: 'caractere proibido (CR, tabulação, controle ou espaço fora do ASCII)',
+  name: 'nome de grupo fora da forma (6 espaços, nome sozinho antes dos dois-pontos)',
+  beforeName: 'linha dentro de groups: antes de um nome de grupo',
+  bodyKey: 'chave fora das cinco do corpo do grupo',
+  flow: 'lista em fluxo com padrão sem aspas',
+  item: 'item de patterns ou exclude-patterns sem aspas',
+  bodyIndent: 'recuo fora do corpo do grupo (8 espaços para chave, 10 para item)',
+  notKey: 'nem chave: valor nem item de lista',
+  value: 'valor fora da forma simples (comentário, âncora, fluxo, aspas ou várias linhas)',
+  indent: 'recuo inesperado (só cresce depois de chave:)',
+  keyForm: 'chave com aspas ou fora de [a-z][a-z0-9-]*',
+  repeated: 'chave repetida no mesmo mapa',
+  directories: 'directories não é lido',
+  directory: 'directory fora da forma /pasta/sub',
+  secondWeb: 'segundo directory: /web',
+  nameRule: 'nome de grupo fora da forma (regra do nome, REL-FIX-017)',
+}
+
+// Linha recusada: número (a partir de 1, contado por `\n` no texto cru), a linha como na lista e o motivo.
+type Detail = { number: number; line: string; reason: string }
+
+function fileShapeDetails(text: string): Detail[] {
   const lines = text.split('\n')
-  const rejected = new Set<number>()
+  const rejected = new Map<number, string>()
+  // Vale o motivo do primeiro ponto que recusou a linha; `skip` faz os passos seguintes pularem a linha.
+  const reject = (index: number, reason: string) => {
+    if (!rejected.has(index)) rejected.set(index, reason)
+  }
   const skip = (index: number) => rejected.has(index) || /^ *$/.test(lines[index]) || /^ *#/.test(lines[index])
 
   // Passo 1, no arquivo inteiro (inclusive comentários).
   lines.forEach((line, index) => {
-    if (FORBIDDEN_CHAR.test(line)) rejected.add(index)
+    if (FORBIDDEN_CHAR.test(line)) reject(index, REASON.char)
   })
 
   // Passo 2: bloco `groups:` de cada item npm de /web, na visão de updateItems (o `  - ` vira 4 espaços).
@@ -176,16 +205,17 @@ function fileShapeProblems(text: string): string[] {
       if (/^ {6}\S/.test(line)) {
         listKey = null
         if (/^ {6}(["']?)[\w.|-]+\1:$/.test(line)) named = true
-        else rejected.add(index)
-      } else if (!named) rejected.add(index)
+        else reject(index, REASON.name)
+      } else if (!named) reject(index, REASON.beforeName)
       else if (/^ {8}\S/.test(line)) {
         const body = line.match(BODY_KEY)
         listKey = body?.[1] ?? null
         const inline = body?.[2].trim() ?? ''
-        if (!body || (PATTERN_KEYS.includes(body[1]) && inline.startsWith('[') && !QUOTED_PATTERN_FLOW.test(inline))) rejected.add(index)
+        if (!body) reject(index, REASON.bodyKey)
+        else if (PATTERN_KEYS.includes(body[1]) && inline.startsWith('[') && !QUOTED_PATTERN_FLOW.test(inline)) reject(index, REASON.flow)
       } else if (/^ {10}- /.test(line)) {
-        if (PATTERN_KEYS.includes(listKey ?? '') && !QUOTED_PATTERN_ITEM.test(line)) rejected.add(index)
-      } else rejected.add(index)
+        if (PATTERN_KEYS.includes(listKey ?? '') && !QUOTED_PATTERN_ITEM.test(line)) reject(index, REASON.item)
+      } else reject(index, REASON.bodyIndent)
     }
   })
 
@@ -200,8 +230,12 @@ function fileShapeProblems(text: string): string[] {
     const keyLine = rest.match(KEY_LINE)
     const key = keyLine ? (keyLine[2] ?? keyLine[3]) : null
     const value = keyLine ? keyLine[4] : rest
-    if ((!keyLine && !dash) || (value !== undefined && !VALUE.test(value))) {
-      rejected.add(index)
+    if (!keyLine && !dash) {
+      reject(index, REASON.notKey)
+      continue
+    }
+    if (value !== undefined && !VALUE.test(value)) {
+      reject(index, REASON.value)
       continue
     }
     // Recuo maior só depois de `chave:` sem valor; ao voltar, o de um bloco aberto e do mesmo tipo.
@@ -211,7 +245,7 @@ function fileShapeProblems(text: string): string[] {
       while (next.length > 0 && next[next.length - 1].indent > indent) next.pop()
       const top = next.at(-1)
       if (!top || top.indent !== indent || top.kind !== (dash ? 'seq' : 'map')) {
-        rejected.add(index)
+        reject(index, REASON.indent)
         continue
       }
     }
@@ -223,13 +257,21 @@ function fileShapeProblems(text: string): string[] {
     if (key !== null) {
       const quotedKey = keyLine?.[1] !== undefined
       const directory = key === 'directory' && value !== undefined ? unquote(value) : null
-      if (
-        ((quotedKey || !PLAIN_KEY.test(key)) && level.parent !== 'groups') ||
-        level.keys.has(key) ||
-        key === 'directories' ||
-        (directory !== null && (!DIRECTORY.test(directory) || (directory === '/web' && webDirectories > 0)))
-      ) {
-        rejected.add(index)
+      // Mesmas condições de antes, na mesma ordem, cada uma com o seu motivo.
+      const reason =
+        (quotedKey || !PLAIN_KEY.test(key)) && level.parent !== 'groups'
+          ? REASON.keyForm
+          : level.keys.has(key)
+            ? REASON.repeated
+            : key === 'directories'
+              ? REASON.directories
+              : directory !== null && !DIRECTORY.test(directory)
+                ? REASON.directory
+                : directory === '/web' && webDirectories > 0
+                  ? REASON.secondWeb
+                  : null
+      if (reason !== null) {
+        reject(index, reason)
         continue
       }
       if (directory === '/web') webDirectories++
@@ -239,7 +281,12 @@ function fileShapeProblems(text: string): string[] {
     opened = key !== null && value === undefined ? { indent: indent + (dash ? 2 : 0), key } : null
   }
 
-  const shownLines = [...rejected].sort((a, b) => a - b).map((index) => shown(lines[index]))
+  return [...rejected.keys()].sort((a, b) => a - b).map((index) => ({ number: index + 1, line: shown(lines[index]), reason: rejected.get(index) ?? '' }))
+}
+
+// A lista de hoje (REL-FIX-029): o texto de cada linha recusada, em ordem, sem repetir linha.
+function fileShapeProblems(text: string): string[] {
+  const shownLines = fileShapeDetails(text).map(({ line }) => line)
   return shownLines.filter((line, position) => shownLines.indexOf(line) === position)
 }
 
@@ -251,7 +298,21 @@ function analyze(text: string) {
   const { groups, unrecognized: nameLines } = webItems.length === 1 ? groupsOf(webItems[0]) : { groups: [], unrecognized: [] }
   // Uma lista só: a forma do arquivo (REL-FIX-029) e, sem repetir linha, a regra do nome (REL-FIX-017).
   const unrecognized = fileShapeProblems(text)
-  for (const line of nameLines.map(shown)) if (!unrecognized.some((seen) => seen.replace(/(?:\\u0020)+$/, '') === line)) unrecognized.push(line)
+  // Detalhes (REL-FIX-044): os da forma do arquivo e, com número e motivo, cada linha que só a regra do nome recusa
+  // (J1). O número é o da próxima linha de 6 espaços ainda não recusada com o mesmo texto (o leitor do nome perde o índice).
+  const details = fileShapeDetails(text)
+  const sameLine = (seen: string, line: string) => seen.replace(/(?:\\u0020)+$/, '') === line
+  const fromShape = [...unrecognized]
+  const rawLines = text.split('\n')
+  const taken = new Set(details.map(({ number }) => number - 1))
+  for (const line of nameLines.map(shown)) {
+    if (!unrecognized.some((seen) => sameLine(seen, line))) unrecognized.push(line)
+    if (fromShape.some((seen) => sameLine(seen, line))) continue
+    const index = rawLines.findIndex((raw, at) => !taken.has(at) && /^ {6}\S/.test(raw) && shown(raw.trim()) === line)
+    taken.add(index)
+    details.push({ number: index + 1, line, reason: REASON.nameRule })
+  }
+  details.sort((a, b) => a.number - b.number)
   const capturing = groups
     .filter((group) => group.dependencyType !== 'production')
     // `patterns` ausente ou vazio: o grupo vale para tudo (leitura conservadora).
@@ -262,12 +323,16 @@ function analyze(text: string) {
     .filter((group) => group.excludes.some((item) => unquote(item) === PACKAGE && !/^(["']).*\1$/.test(item)))
     .map((group) => group.name)
   const multiEcosystem = webItems.some((item) => /^\s+multi-ecosystem-group:/m.test(item))
-  return { webItems, groups, capturing, unquoted, multiEcosystem, unrecognized }
+  return { webItems, groups, capturing, unquoted, multiEcosystem, unrecognized, details }
 }
 
+// Linhas recusadas com número e motivo (REL-FIX-044 AC4), em ordem e com as repetidas.
+const detailList = (details: Detail[]) => details.map(({ number, line, reason }) => `linha ${number}: "${line}" (${reason})`).join(', ')
+
 // Mensagem da recusa (REL-FIX-017 AC3), função pura usada pelo G1 e conferida pelo G2.
-const unrecognizedShapeMessage = (lines: string[]) =>
-  `${DEPENDABOT}: forma de grupo não reconhecida no bloco npm de /web (ou linha fora da forma simples do arquivo inteiro): ${lines.map((line) => `"${line}"`).join(', ')}. ` +
+// Com `details`, a lista é numerada e com motivo (REL-FIX-044); sem, é a de hoje.
+const unrecognizedShapeMessage = (lines: string[], details?: Detail[]) =>
+  `${DEPENDABOT}: forma de grupo não reconhecida no bloco npm de /web (ou linha fora da forma simples do arquivo inteiro): ${details ? detailList(details) : lines.map((line) => `"${line}"`).join(', ')}. ` +
   'Conserto: escreva o grupo em forma de bloco: o nome sozinho na linha, com 6 espaços, letras, dígitos, "_", "-", "." ou "|", ' +
   'com aspas opcionais (um par igual), sem comentário, âncora nem fluxo na mesma linha, e as chaves (dependency-type, patterns, ' +
   'update-types, exclude-patterns) com 8 espaços; depois confira que o grupo não captura @playwright/test (story REL-FIX-010, AC2; story REL-FIX-017).' +
@@ -316,10 +381,24 @@ const capturingMessage = (capturing: string[], groups: Group[]) =>
     .map(caseNote)
     .join('')
 
-test('REL-FIX-010 AC3 G1: @playwright/test fica fora dos grupos do bloco npm de /web no dependabot.yml', () => {
-  const { webItems, groups, capturing, unquoted, multiEcosystem, unrecognized } = analyze(readFileSync(resolve(repoRoot, DEPENDABOT), 'utf8'))
-  assert.equal(webItems.length, 1, `${DEPENDABOT}: esperado exatamente um item npm com directory /web, achados ${webItems.length}`)
-  assert.deepEqual(unrecognized, [], unrecognizedShapeMessage(unrecognized))
+// Conserto da falha de (i) (REL-FIX-044 AC6) e, quando houver, as linhas recusadas que o teste já calculou (AC7).
+const WEB_ITEM_FIX =
+  '. Conserto: o bloco do site tem de ser um item da lista updates: (a chave updates: na coluna 0, sem outra chave de topo ' +
+  'entre ela e o item), escrito "  - package-ecosystem: npm" (2 espaços, traço, espaço; npm em minúsculas) e, na linha de baixo, ' +
+  '"    directory: /web" (4 espaços, sem barra no fim e sem comentário no fim da linha); e um só item assim (com 2 ou mais, ' +
+  'apague o que sobra). Item recuado a 4 espaços ou posto sob outra chave não conta.'
+const webItemLines = (unrecognized: string[], details: Detail[]) =>
+  unrecognized.length > 0 ? ` Linhas fora da forma (a primeira é a causa provável; as seguintes podem ser consequência): ${detailList(details)}.` : ''
+
+// G1 como função (REL-FIX-044 AC5): as seis asserções de antes, na mesma ordem; o teste G1 a chama com o arquivo real.
+function g1(text: string) {
+  const { webItems, groups, capturing, unquoted, multiEcosystem, unrecognized, details } = analyze(text)
+  assert.equal(
+    webItems.length,
+    1,
+    `${DEPENDABOT}: esperado exatamente um item npm com directory /web, achados ${webItems.length}` + WEB_ITEM_FIX + webItemLines(unrecognized, details),
+  )
+  assert.deepEqual(unrecognized, [], unrecognizedShapeMessage(unrecognized, details))
   assert.ok(
     groups.some((group) => group.name === 'development-minor-patch'),
     `${DEPENDABOT}: o analisador não leu o grupo development-minor-patch do bloco npm de /web ` +
@@ -332,6 +411,10 @@ test('REL-FIX-010 AC3 G1: @playwright/test fica fora dos grupos do bloco npm de 
     capturingMessage(capturing, groups),
   )
   assert.deepEqual(unquoted, [], `${DEPENDABOT}: no grupo [${unquoted.join(', ')}], o item ${PACKAGE} de exclude-patterns tem de estar entre aspas (o @ é reservado no YAML). ${FIX}`)
+}
+
+test('REL-FIX-010 AC3 G1: @playwright/test fica fora dos grupos do bloco npm de /web no dependabot.yml', () => {
+  g1(readFileSync(resolve(repoRoot, DEPENDABOT), 'utf8'))
 })
 
 test('REL-FIX-010 AC3 G2: o detector acusa grupo que captura o pacote e poupa exclusão e grupo de produção', () => {
@@ -923,12 +1006,12 @@ test('REL-FIX-044 AC3: cada um dos 15 pontos de recusa e a junção da regra do 
     ['F4', 15, "note: 'x", 'chave fora das cinco do corpo do grupo'],
     ['A1', 15, 'patterns: ["*"] # todos', 'lista em fluxo com padrão sem aspas'],
     ['A2', 16, '- "*" # todos', 'item de patterns ou exclude-patterns sem aspas'],
-    ['C1', 16, 'development', 'recuo fora do corpo do grupo (8 espaços para chave, 10 para item)'],
+    ['C1', 15, 'development', 'recuo fora do corpo do grupo (8 espaços para chave, 10 para item)'],
     ['H2', 13, 'groups :', 'nem chave: valor nem item de lista'],
     ['F7', 15, 'exclude-patterns: |', 'valor fora da forma simples (comentário, âncora, fluxo, aspas ou várias linhas)'],
     ['F7', 16, '- "@playwright/test"', 'recuo inesperado (só cresce depois de chave:)'],
     ['chave com maiúscula', 13, 'Versioning-strategy: increase', 'chave com aspas ou fora de [a-z][a-z0-9-]*'],
-    ['R1', 16, 'dependency-type: development', 'chave repetida no mesmo mapa'],
+    ['R1', 15, 'dependency-type: development', 'chave repetida no mesmo mapa'],
     ['I1', 14, 'directories:', 'directories não é lido'],
     ['directory com ..', 14, 'directory: /web/..', 'directory fora da forma /pasta/sub'],
     ['Q8b', 6, 'directory: /web', 'segundo directory: /web'],

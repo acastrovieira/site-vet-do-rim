@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react'
 import type { FreePatient } from '@/lib/lab-free/types'
+import { freeSpeciesLabel } from '@/lib/lab-free/species-label'
 import {
   FreeLabStorageError,
   getFreeLabMutationErrorCopy,
@@ -171,7 +172,7 @@ export function FreePatientForm({ revision, onSave, onCancel, onRefresh, onStora
               {(control) => (
                 <select {...control} value={form.species} onChange={e => set('species', e.target.value)}>
                   {['Canino', 'Felino', 'Equino', 'Bovino', 'Ovino', 'Caprino', 'Ave', 'Réptil', 'Outro'].map(s => (
-                    <option key={s}>{s}</option>
+                    <option key={s} value={s}>{freeSpeciesLabel(s)}</option>
                   ))}
                 </select>
               )}

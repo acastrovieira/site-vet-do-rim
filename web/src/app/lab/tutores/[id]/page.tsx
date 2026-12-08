@@ -27,12 +27,6 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 }
 
-const ESPECIE_EMOJI: Record<string, string> = {
-  canino: '🐶', felino: '🐱', equino: '🐴',
-  bovino: '🐮', suino: '🐷', ave: '🐦',
-  roedor: '🐭', reptil: '🦎', outro: '🐾',
-}
-
 const PAGE_SIZE = 24
 
 export default async function TutorDetailPage({
@@ -187,9 +181,6 @@ export default async function TutorDetailPage({
                 }`}
               >
                 <div className="flex items-start gap-3 mb-4">
-                  <span className="text-2xl" aria-hidden="true">
-                    {ESPECIE_EMOJI[pet.especie] ?? '🐾'}
-                  </span>
                   <div className="flex-1 min-w-0">
                     <Link
                       href={`/lab/pacientes/${pet.id}`}

@@ -1,0 +1,372 @@
+schema: 1
+storyId: REL-FIX-054
+story: 'REL-FIX-054'
+title: '/lab e planilha pública: espécie como "Cão" e "Gato", sem emoji de espécie (item B-110)'
+verdict: PASS
+gate: PASS
+scope: technical
+iteration: 1
+status_reason: >-
+  PASS. AC1 a AC11 cumpridos, com prova refeita pelo @qa em cópias git archive fora da árvore: escopo só na File
+  List, versões de adfaf79 dos dois testes editados falhando exatamente nos 7 previstos sobre o código novo, 57
+  variantes dos mutantes da story mortas, gate local verde (2188/2188, "Piso de cobertura: OK.") e Lab Free conferido
+  no Chromium com dados fictícios (cor e patinha na lista, "Cão"/"Gato" na tela, Canino/Felino no localStorage). Dos
+  20 mutantes próprios, 10 morrem e 10 vivem com npm test, lint e typecheck verdes; nenhum está no código entregue:
+  são escritas que o guardrail de fonte não lê (emoji montado em execução, por CSS ou importado de fora do escopo;
+  "Canino" por concatenação; rótulo gravado por alias), registradas como TEST-RF54-01 e TEST-RF54-02 (low), sem
+  linha nova.
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-08T12:40:00Z'
+base: 51b2718
+head: b7424a5
+branch: 'local/b110 (worktree wt-b110, rebaseada pelo orquestrador sobre o main 1d95821; sem push, sem PR)'
+commits_reviewed: >-
+  e976b42 (vermelho: 7 testes reescritos, 2 mais estritos, 17 novos), a9bdb69 (módulo, duas fichas do /lab,
+  species-label.ts e os quatro pontos do Lab Free) e b7424a5 (story: Dev Agent Record, File List, Ready for Review).
+  51b2718 é a emenda do @po (GO 9/10), lida como régua: os 11 ACs, as Decisões do @po (D11 e D12 prevalecem sobre
+  D1 a D10) e a tabela de mutantes; o Dev Agent Record foi conferido contra a execução, não usado como prova.
+story_status_transition: >-
+  Ready for Review. O @qa não marca Done nem as caixas da story: ficam para depois do merge, com COND-RF54-01
+  cumprida (instrução do orquestrador).
+
+environment:
+  node: 'v22.23.5'
+  plataforma: 'Linux'
+  navegador: 'Chromium 1243 do container (executablePath só por variável de ambiente, em script do @qa fora da árvore)'
+  copias: >-
+    git archive HEAD (b7424a5) em qa-b110/copy (mutantes da story), qa-b110/copy2 (mutantes próprios) e
+    qa-b110/copy-ac8 (prova do AC8), cada uma com git init próprio e web/node_modules por link; depois de cada
+    mutante, git checkout e git clean, com git status --porcelain vazio conferido pelo script. As três cópias foram
+    apagadas no fim. O worktree não recebeu nenhuma mutação (git status vazio antes do commit do gate).
+  evidencias: >-
+    Rascunho qa-b110/ (não versionado): gate-lint.out, gate-tc.out, gate-test.out, gate-mig.out, gate-rc.txt,
+    scan.out, ac8-oldtests-newcode.tap, muts-story.out, muts-qa.out, npmtest-Q08a.out, npmtest-Q04.out,
+    browser.out, browser2.out, lista.png, lista-escuro.png, painel-gato.png, painel-cao-aba-paciente.png,
+    next-dev.log; scripts/muts.py (a lista M parte da do @dev, conferida trecho a trecho contra os ACs; os Q são do
+    @qa), scripts/scan.py, scripts/npmtest_q.py, scripts/browser.mjs, scripts/browser2.mjs. muts-parcial-1.out é
+    uma primeira rodada interrompida pelo próprio @qa para dividir o trabalho em duas cópias.
+
+diff_scope:
+  arquivos: >-
+    git diff 51b2718..HEAD --name-only: exatamente os 12 da File List (especie-paciente.ts, as duas fichas do /lab,
+    species-label.ts novo, pdf-export.ts, FreePatientList.tsx, FreeDashboard.tsx, FreePatientForm.tsx, os três
+    arquivos de teste e a story).
+  intocados: >-
+    0 bytes de diff em .github, supabase, .aiox-core, web/tests/coverage-floor.json, web/tests/e2e,
+    marketing/ProductDemo.tsx, web/src/app/api, lib/lab-free/storage.ts, lib/lab-free/types.ts,
+    lib/lab/clinical-references, lib/lab/local-extraction, app/lab/pacientes/page.tsx, a tela de laudos,
+    app/lab/pacientes/novo, components/lab e docs/plano-conclusao-2026-12.md; em components/ferramentas só os três
+    arquivos do Lab Free previstos. git diff --check limpo.
+  testes: >-
+    Nenhum skip, only nem todo acrescentado. Três títulos de teste removidos, todos previstos: o AC5 de pet.especie
+    (mesmo corpo, lista de permitidos sem ESPECIE_EMOJI[pet.especie], título sem "índice do emoji": mais estrito) e
+    os dois AC9 do avatar, substituídos pelos dois de ausência do AC4 no mesmo arquivo (adjacência exata, sem
+    text-2xl ou h-14 w-14, sem role="img", ESPECIE_EMOJI 0). ROTULOS perde só os dois rótulos antigos;
+    ROTULOS_DO_MODULO acrescenta Cão e Gato na checagem do módulo; EXCECAO_LAB_FREE estreita para FreePatientForm.tsx
+    e passa a ser usada na varredura no lugar do prefixo LAB_FREE. Comparação asserção a asserção: nada afrouxou
+    além do que a tabela da story manda; a perda de alcance de "Canino (Cão)" fora do /lab é consequência do AC6 a
+    (o rótulo saiu do módulo) e é coberta pelo AC3 no /lab.
+  invisiveis: >-
+    Script Python sobre as 473 linhas acrescentadas do diff (astral, U+200B a U+200F, U+2060, U+2B1B, U+FE00 a
+    U+FE0F, U+FEFF, espaços especiais, C0 e C1): 0. Arquivos inteiros especie-paciente.ts, species-label.ts,
+    FreePatientList.tsx, FreeDashboard.tsx e FreePatientForm.tsx: 0. Nenhum emoji literal nas linhas novas; nos
+    testes, emoji só por String.fromCodePoint ou escape.
+
+prova_ac8:
+  metodo: >-
+    Cópia de b7424a5 com web/tests/unit/especie-paciente.test.ts e web/tests/unit/guardrails/especie-paciente.test.ts
+    trocados pelas versões de adfaf79 (idênticas às de 51b2718), suíte unitária inteira (node --test, tap).
+  resultado: >-
+    2181 testes, 2174 passam, falham exatamente 7: AC1 mapa, AC1 ESPECIES_PACIENTE, AC1 especieLabel('canino'), AC1
+    especieLabel('felino'), "AC8: o módulo tem os rótulos; a exceção nomeada do Lab Free ainda existe" e os dois AC9
+    do avatar. Nenhum outro. 2181 + 7 testes novos dos dois arquivos = 2188.
+
+dados:
+  gravacao: >-
+    Nenhum caminho grava "Cão" ou "Gato": freeSpeciesLabel só é importado por FreeDashboard, FreePatientForm,
+    FreePatientList e pdf-export, e só em pontos de exibição (no cadastro, só no texto da <option>, com value={s});
+    storage.ts, types.ts e reviewed-result.ts sem diff (reviewed-result.ts:195 grava patient.species cru); o /lab
+    continua com <option value={e.value}> e o enum canino/felino; exportação e rotas sem diff.
+  legado: >-
+    Paciente salvo com Canino/Felino aparece como "Cão"/"Gato" e mantém a cor (SPECIES_GRADIENTS indexado pelo
+    valor salvo, byte a byte); confirmado no render do teste e no navegador, inclusive depois de recarregar a página.
+  desconhecido: >-
+    freeSpeciesLabel devolve o texto salvo igual para qualquer outro valor (Object.hasOwn: constructor, __proto__,
+    toString, hasOwnProperty, vazio e espaço voltam iguais, sem lançar); no /lab, especieLabel mantém o
+    comportamento da REL-FIX-050 (AC2 dela, verde).
+
+mutations:
+  metodo: >-
+    scripts/muts.py, um por vez. Mutantes da story: primeiro os três arquivos de teste do tema; se vivessem, a suíte
+    unitária inteira (nenhum precisou). Mutantes próprios: sempre a suíte unitária inteira (node --test sobre
+    tests/unit/**), e nos vivos tsc --noEmit e eslint dos arquivos tocados; dois vivos (Q08a e Q04) também pelo
+    runner do npm test com cobertura e piso.
+  da_story: >-
+    57 variantes de M1 a M33 e M36, todas mortas (contagem nos arquivos do tema, total 63; M14b derruba o
+    carregamento do teste do módulo, 45): M1, M2, M3a, M3b 3; M4 4; M5a 4, M5b 3; M6a 3, M6b 2; M7a a M7c 2 cada;
+    M8 2; M9 1; M10 2; M11a a M11d 2 cada; M12a 1, M12b 1, M12c 2; M13 2; M14a 1; M16a 3, M16b 2; M17, M18, M19a,
+    M19b, M20 2 cada; M21a 1, M21b 2, M21c 1, M21d 1; M22a e M22b 1; M23 2; M24a 3, M24b 1; M25 2; M26a e M26b 2;
+    M27 1; M28 1 (pelo trecho exato; equivalente em execução, como a story declara); M29, M30a, M30b 2; M31a 3,
+    M31b 3, M31c 2; M32a 3, M32b 2; M33a 2, M33b 1; M36 1. M15 no gate (0 byte em ProductDemo e no JSON de
+    referências). M34 coberto pela prova do AC8 e pela comparação asserção a asserção (diff_scope.testes). M35
+    medido como Q10 (abaixo): vive, como a story declara.
+  proprios:
+    - 'Q01 emoji do cão por String.fromCodePoint(0x1f415) num <span aria-hidden> depois do nome, no cartão da ficha do tutor: VIVO, 0/2188, tsc 0, eslint 0.'
+    - 'Q02 emoji do gato por String.fromCodePoint no <h2> do painel do Lab Free: VIVO, 0/2188, tsc 0, eslint 0.'
+    - 'Q03 emoji por \u{1F415} dentro de template literal no <h2> do painel: morto, 1 (AC5 decodifica o escape).'
+    - 'Q04 constante com o emoji por escape num módulo novo fora do escopo (src/lib/ui-decor.ts), importada e mostrada na ficha do tutor: VIVO, 0/2188, tsc 0, eslint 0; npm test pelo runner 2188/2188 com "Piso de cobertura: OK.".'
+    - 'Q05 emoji por CSS content (classe Tailwind arbitrária com \1F415) num <span> da ficha do tutor: VIVO, 0/2188, tsc 0, eslint 0.'
+    - 'Q06 PawPrint trocado por Cat para Felino e Dog para os outros (lucide): morto, 2 (trecho exato do AC11 b e render do AC11 c).'
+    - 'Q07a title com "Ca" + "nino" no link do nome, na ficha do tutor: VIVO, 0/2188, tsc 0, eslint 0.'
+    - 'Q07b aria-label com "Fel" + "ino" no <h1> da ficha do paciente: VIVO, 0/2188, tsc 0, eslint 0.'
+    - 'Q08a no cadastro do Lab Free, const exibir = freeSpeciesLabel e species: exibir(form.species) no objeto salvo (grava "Cão" no localStorage): VIVO, 0/2188, tsc 0, eslint 0; npm test pelo runner 2188/2188 com "Piso de cobertura: OK.".'
+    - 'Q08b o mesmo com freeSpeciesLabel(form.species) direto: morto, 1 (AC10 j, uma chamada no arquivo).'
+    - 'Q09 emoji por String.fromCodePoint no fim da linha do PDF do Lab Free: VIVO, 0/2188, tsc 0, eslint 0.'
+    - 'Q10 (M35) classe do AC5 estreitada para os codepoints do autoteste nos dois arquivos de teste, junto do cavalo U+1F434 por escape na ficha do tutor: VIVO, 0/2188, tsc 0, eslint 0 (limite declarado; defesa: revisão do teste).'
+    - 'Q11 emoji do gato por surrogates em minúscula (barra-u d83d e barra-u dc31) no nome da lista do Lab Free: morto, 2.'
+    - 'Q12 String.fromCharCode dos surrogates no nome da lista do Lab Free: morto, 1 (render do AC11 c).'
+    - 'Q13 <option value={e.label}> no cadastro do /lab (gravaria "Cão" na API): morto, 1.'
+    - 'Q14 cor da lista do Lab Free procurada pelo rótulo (paciente salvo perde a cor): morto, 2.'
+    - 'Q15 emoji por String.fromCodePoint no curto de canino, no módulo do /lab: morto, 6.'
+    - 'Q16 emoji por String.fromCodePoint no rótulo do Lab Free: morto, 3.'
+    - 'Q17 emoji por String.fromCodePoint depois da tabela da lista de pacientes do /lab: VIVO, 0/2188, tsc 0, eslint 0.'
+    - 'Q18 <title> com a espécie dentro do PawPrint: morto, 2.'
+  leitura: >-
+    Todos os mutantes "deve morrer" da story morrem. Dos 20 próprios, 10 morrem e 10 vivem; os vivos caem em três
+    famílias que um teste de fonte não lê: valor montado em execução (String.fromCodePoint, concatenação, alias de
+    função), emoji vindo de fora do escopo varrido (import, CSS) e o próprio guardrail afrouxado (M35, declarado).
+    Nenhum aparece no código entregue (conferido por leitura do diff e pelo navegador). Os que só o render pega
+    (Q06, Q11, Q12, Q14, Q18) morrem; as telas do /lab, por serem componentes de servidor com Supabase, não têm render
+    e ficam só com a prova por fonte.
+
+burlas:
+  - id: Q08a
+    o_que: 'Rótulo de exibição gravado no dado do Lab Free por um alias da função (const exibir = freeSpeciesLabel).'
+    resultado: 'npm test 2188/2188, "Piso de cobertura: OK.", lint 0, typecheck 0. O paciente novo seria salvo como "Cão" (perde a cor da lista e o valor de referência). TEST-RF54-02.'
+  - id: Q01, Q02, Q09, Q17
+    o_que: 'Emoji de espécie montado em execução por String.fromCodePoint (ficha do tutor, painel do Lab Free, PDF, lista do /lab).'
+    resultado: 'Suíte 2188/2188, lint 0, typecheck 0. TEST-RF54-01.'
+  - id: Q04, Q05
+    o_que: 'Emoji vindo de fora do escopo varrido: constante importada de src/lib/ e content de CSS por classe Tailwind.'
+    resultado: 'Suíte 2188/2188 (Q04 também pelo runner, piso OK), lint 0, typecheck 0. TEST-RF54-01.'
+  - id: Q07a, Q07b
+    o_que: '"Canino"/"Felino" mostrados no /lab (title e aria-label) por concatenação de pedaços.'
+    resultado: 'Suíte 2188/2188, lint 0, typecheck 0. TEST-RF54-01.'
+  - id: Q10
+    o_que: 'Guardrail do AC5 estreitado junto de um emoji que só a faixa larga pegava (M35).'
+    resultado: 'Suíte 2188/2188, lint 0, typecheck 0. Limite declarado pela story; INFO-RF54-01.'
+
+navegador:
+  o_que: >-
+    next dev na porta 3473 (livre, conferida; não a 3000), variáveis públicas fictícias, Chromium 1243 por
+    executablePath em script do @qa fora da árvore; servidor parado pelo PID que o @qa iniciou (processo filho
+    conferido encerrado, porta livre). Dados fictícios ("Pet Teste A/B/C", "Tutor Ficticio A/B/C").
+  resultados:
+    - 'Cadastro: as 9 opções com value Canino, Felino, Equino, Bovino, Ovino, Caprino, Ave, Réptil, Outro e texto Cão, Gato e os outros iguais; escolha por rótulo "Cão" e "Gato".'
+    - 'Lista: "Cão · Tutor: ..." e "Gato · Tutor: ..."; avatares com from-amber-400 to-orange-500 e from-violet-400 to-purple-600, mesmo <svg> da patinha, sem texto dentro do quadro; nenhum emoji de espécie no texto da página (lista.png; tema escuro em lista-escuro.png).'
+    - 'Painel do gato: o botão Voltar seguido direto do bloco do nome (dois filhos), subtítulo "Gato", sem quadro azul-marinho e sem emoji; "Felino" não aparece (painel-gato.png). Aba Paciente do cão: "Espécie Cão" (painel-cao-aba-paciente.png).'
+    - 'localStorage: só vetdorim_free_state_v2, com species "Canino" e "Felino"; nenhum "Cão" ou "Gato" gravado. Depois de recarregar, os pacientes continuam abrindo.'
+    - 'Console do navegador: nenhum erro.'
+  nao_conferido: 'PDF do Lab Free no navegador (coberto pelo trecho exato do AC10 i); busca da lista (o campo não apareceu com 2 pacientes; coberta pelo AC10 k).'
+
+gates_run_by_qa:
+  lint: 'npm run lint na raiz do worktree: saída 0.'
+  typecheck: 'npm run typecheck: saída 0.'
+  test: >-
+    npm test: 2188/2188 (2186 da story sobre adfaf79 + 2 da REL-FIX-055 que vieram com o main 1d95821), 0 skipped,
+    0 todo, 0 cancelled, saída 0, "Piso de cobertura: OK."; src/lib/** 93/98, 95,05 / 94,40 / 94,87 (piso
+    93/92/92) e src/app/api/** 21/21, 93,95 / 91,94 / 95,12 (piso 91/84/94); especie-paciente.ts e
+    species-label.ts 100/100/100.
+  check_migrations: 'npm run check:migrations: "Migration integrity PASS: 45 active file(s)", saída 0 (nenhum SQL).'
+
+desvios_do_dev:
+  - desvio: 'Prefixo "REL-FIX-054 ACn" nos títulos dos testes novos.'
+    parecer: 'Aceito: separa os ACs desta story dos ACn da REL-FIX-050 no mesmo arquivo; ajudou a revisão.'
+  - desvio: 'Autotestes além do mínimo (U+1F98E e U+1F9AE no detector do AC5; decodificação de C&#97;nino e F\u0065lino no AC3).'
+    parecer: 'Aceito: cobrem a classe inteira declarada; nada afrouxa.'
+  - desvio: 'Import de freeSpeciesLabel depois do import de types (relativo ./species-label em pdf-export.ts).'
+    parecer: 'Aceito: segue o estilo de cada arquivo; lint 0; o AC10 h casa por nome, não por posição.'
+  - desvio: 'Comentário de species-label.ts cita "Canino"/"Felino".'
+    parecer: >-
+      Aceito: o arquivo está em lib/lab-free, fora da varredura do AC3 (que vale para o /lab e para o módulo do /lab),
+      e as palavras ali descrevem o valor salvo, que é de fato Canino/Felino.
+  - desvio: 'Dev Agent Record cita os hashes 9ba6d02 e 8855efb e o total 2186.'
+    parecer: 'Correto antes do rebase; depois dele os commits são e976b42 e a9bdb69 e o total sobre 1d95821 é 2188 (DOC-RF54-01).'
+
+ac_trace:
+  AC1: 'PASS. Cão/Cão e Gato/Gato; os outros sete iguais; ESPECIES_PACIENTE 9 itens; especieLabel inclusive cão -> Cão (testes do módulo verdes); M1 a M4 mortos.'
+  AC2: 'PASS. Object.keys do namespace exatamente os três exports; nenhum rótulo com Extended_Pictographic, U+200D ou U+FE0F; módulo sem import e sem diretiva (M5, M6, M14, Q15 mortos).'
+  AC3: 'PASS. Nenhum "Canino"/"Felino" decodificado no /lab nem no módulo (M12a a M12c mortos). Limite: concatenação em execução (Q07a, Q07b; TEST-RF54-01).'
+  AC4: 'PASS. Adjacência exata nas duas fichas, sem text-2xl, h-14 w-14, role="img" nem ESPECIE_EMOJI; lista, laudos, ManualExamForm e PacienteForm sem diff (M7 a M10 mortos).'
+  AC5: 'PASS. Classe U+1F400 a U+1F43F, U+1F98E e U+1F9AE depois da decodificação, autoteste com as formas pedidas e os três que não casam, alcance conferido (mais de 30 arquivos e os nove nomeados), identificadores de mapa proibidos em web/src. Limites: emoji montado em execução, importado de fora do escopo ou por CSS (TEST-RF54-01); afrouxar o próprio guardrail (M35, Q10).'
+  AC6: 'PASS. a) ROTULOS sem os dois, cinco mantidos, ROTULOS_DO_MODULO com Cão e Gato; b) EXCECAO_LAB_FREE só FreePatientForm.tsx, LAB_FREE removido; c) PET_ESPECIE_PERMITIDO sem o índice do emoji; d) os dois AC9 do avatar trocados pelos do AC4, o AC9 de aria-label mantido; e) total não caiu (2188).'
+  AC7: 'PASS. 0 byte em todos os caminhos listados (diff_scope.intocados); AC10 da REL-FIX-050 verde.'
+  AC8: 'PASS. Versões de adfaf79 sobre o código novo: falham exatamente os 7 (prova_ac8); nenhum skip, only ou todo; status-paciente, paciente-form-idade-exibicao, production-safety, frontend-safety, rotas e E2E sem diff.'
+  AC9: 'PASS. lint, typecheck e test verdes, piso OK, os dois módulos 100/100/100, check:migrations PASS; teste de higiene do AC9 e varredura do @qa sem achado; nenhum console novo.'
+  AC10: 'PASS. Rótulo só de exibição, lista de importadores fechada, trechos exatos, <option value={s}>, busca por valor e rótulo, render do cadastro; localStorage com Canino/Felino no navegador. Limite: alias que grava o rótulo (Q08a; TEST-RF54-02).'
+  AC11: 'PASS. Painel sem o quadro (trecho e navegador); lista com SPECIES_GRADIENTS byte a byte, avatar exato com PawPrint duas vezes no arquivo, render com três cores e o mesmo svg com aria-hidden; navegador confere.'
+
+seven_checks:
+  '1_requisitos': 'PASS. AC1 a AC11 rastreados; D1, D3, D4, D5, D9, D10 (revisto), D11 e D12 seguidas; sem invenção (tamanho e cor da patinha repetem os do arquivo).'
+  '2_padroes_de_codigo': 'PASS. Mudança mínima e local; imports absolutos @/lib/... nos componentes; módulo novo puro, com Object.hasOwn; nenhuma diretiva ou import no módulo do /lab.'
+  '3_testes': 'PASS com ressalva low. 7 reescritos, 2 mais estritos, 17 novos (dois de render); 57 variantes da story mortas; 10 de 20 próprios mortos e 10 vivos nas famílias de limite (TEST-RF54-01, TEST-RF54-02, INFO-RF54-01).'
+  '4_seguranca': 'PASS. Nenhuma rota, consulta, RLS, service role ou log tocados; nenhum dado pessoal; o rótulo não é gravado; no navegador só dados fictícios.'
+  '5_desempenho': 'PASS. Uma consulta de objeto por render (freeSpeciesLabel) e um ícone SVG no lugar de um caractere; sem efeito mensurável.'
+  '6_documentacao': 'PASS com ressalva low. Story, File List e Dev Agent Record conferem com a execução, exceto os hashes e o total de antes do rebase (DOC-RF54-01); o texto proposto da B-110 diz "7 testes de guardrail" onde são 4 do módulo e 3 do guardrail (corrigido em closure_proposals).'
+  '7_regressao': 'PASS. Suíte inteira verde; cobertura igual à do main; valor salvo, enum, exportação e laudo sem diff; paciente antigo abre com a cor de antes.'
+
+texto_em_portugues_simples: >-
+  O /lab e a planilha pública passam a mostrar "Cão" e "Gato". Os desenhos de bicho saíram das fichas do /lab e do
+  painel da planilha; na lista da planilha fica o quadrinho colorido com uma patinha igual para todos. O que fica
+  gravado não mudou (no banco continua canino/felino e no navegador Canino/Felino), então pacientes antigos
+  continuam abrindo com a mesma cor. Os testes travam a volta do texto antigo e do desenho nas formas normais de
+  escrever; quem quiser burlar de propósito (montando o desenho por código ou gravando o rótulo por um apelido da
+  função) ainda passa, e isso fica anotado como limite.
+
+conferencia_no_navegador:
+  feita_pelo_qa: 'Lab Free (público), ver navegador.'
+  roteiro_do_dono: >-
+    Depois do merge e do deploy aceito (B-62), com login no /lab, tema claro e escuro: 1) /lab/pacientes com um cão,
+    um gato e outra espécie: "Cão" e "Gato" na coluna, sem desenho. 2) Ficha de um cão e de um gato: sem quadrinho
+    ao lado do nome, o nome começa no início do cabeçalho; ficha do tutor: cartão de cada pet começa pelo nome, sem
+    desenho. 3) /lab/pacientes/<id>/laudos: subtítulo com "Cão" ou "Gato"; lançamento manual: aviso com "(Cão)" ou
+    "(Gato)". 4) Cadastro de paciente: a lista mostra "Cão" e "Gato" e o paciente salvo aparece como "Cão"/"Gato".
+    5) Planilha pública: um paciente salvo antes do deploy como cão e um como gato abrem, com "Cão"/"Gato" na lista,
+    no painel, na aba Paciente e no PDF; quadro colorido com a patinha branca; painel sem o quadro azul-marinho. 6)
+    Com leitor de tela (NVDA ou VoiceOver), a espécie é lida uma vez e a patinha não é lida. 7) Dizer se a
+    demonstração da página pública (ProductDemo, "Canino") deve acompanhar (D5).
+
+issues:
+  - id: TEST-RF54-01
+    severity: low
+    category: tests
+    owner: '@dev'
+    blocking: false
+    status: open
+    description: >-
+      Os guardrails do AC3 e do AC5 leem o fonte decodificado e não pegam valor montado em execução nem vindo de fora
+      do escopo varrido. Passam com npm test 2188/2188, lint 0 e typecheck 0: emoji por String.fromCodePoint na
+      ficha do tutor, no painel do Lab Free, no PDF e na lista do /lab (Q01, Q02, Q09, Q17); constante com o emoji
+      importada de src/lib/ (Q04, também com piso OK); content de CSS por classe Tailwind (Q05); "Canino"/"Felino"
+      por concatenação em title ou aria-label (Q07a, Q07b). Nada disso está no código entregue. O Risco 6 da story só
+      declara emoji fora das pastas.
+    recommendation: >-
+      Sem linha nova: a defesa é a revisão. Na próxima story que tocar o guardrail, acrescentar ao AC5 a proibição de
+      String.fromCodePoint e String.fromCharCode e de content-[ em src/app/lab, src/components/lab e no Lab Free (hoje
+      sem uso legítimo nesses arquivos; medir antes) e declarar no comentário do teste os limites restantes
+      (concatenação, import de fora do escopo, CSS global).
+  - id: TEST-RF54-02
+    severity: low
+    category: tests
+    owner: '@dev'
+    blocking: false
+    status: open
+    description: >-
+      AC10 j trava a gravação do rótulo contando "freeSpeciesLabel(" uma vez no cadastro; um alias (const exibir =
+      freeSpeciesLabel; species: exibir(form.species) no objeto salvo) grava "Cão" no localStorage com npm test
+      2188/2188, piso OK, lint 0 e typecheck 0 (Q08a). Não há harness de DOM no projeto para um teste de envio do
+      formulário; o código entregue não grava o rótulo (conferido no navegador).
+    recommendation: >-
+      Sem linha nova. Quando o projeto tiver teste de interação do Lab Free (DOM), acrescentar um envio do cadastro
+      com "Cão" escolhido que confira species "Canino" no documento salvo; até lá, revisão.
+  - id: DOC-RF54-01
+    severity: low
+    category: docs
+    owner: '@dev'
+    blocking: false
+    status: open
+    description: >-
+      O Dev Agent Record cita os commits 9ba6d02 e 8855efb e o total 2186, de antes do rebase sobre 1d95821; hoje são
+      e976b42 e a9bdb69, e o total é 2188 (2186 + 2 da REL-FIX-055). O texto proposto da B-110 diz "Reescreve 7
+      testes de guardrail" onde são 4 do teste do módulo e 3 do guardrail.
+    recommendation: 'Sem edição da story pelo @qa; o texto da linha em closure_proposals já sai corrigido. O orquestrador anota os hashes finais no pós-merge.'
+  - id: INFO-RF54-01
+    severity: info
+    category: tests
+    owner: '@qa'
+    blocking: false
+    status: closed
+    description: >-
+      M35 medido (Q10): a classe do AC5 estreitada para os codepoints do autoteste, nos dois arquivos de teste, junto
+      de U+1F434 por escape na ficha do tutor, passa com 2188/2188, lint 0 e typecheck 0. Limite declarado pela
+      story; a classe atual está correta (faixa inteira U+1F400 a U+1F43F mais U+1F98E e U+1F9AE).
+  - id: UX-RF54-01
+    severity: info
+    category: requirements
+    owner: 'dono'
+    blocking: false
+    status: open
+    description: >-
+      Layout das fichas do /lab sem o avatar não visto em navegador (exige login); no Lab Free, conferido: painel e
+      lista alinhados, patinha branca legível nos dois temas. Fica no roteiro da COND-RF54-02.
+
+conditions:
+  - id: COND-RF54-01
+    status: pending
+    owner: '@devops'
+    description: >-
+      CI do PR verde na cabeça mesclada: todos os jobs success (ou skipped previsto), "Quality Gates" com a contagem
+      do main de então mais 17 e "Piso de cobertura: OK.", E2E Public e E2E Smoke verdes, sem repetição de teste.
+  - id: COND-RF54-02
+    status: pending
+    owner: 'dono'
+    blocking_merge: false
+    description: >-
+      Conferência do dono no navegador depois do deploy aceito (B-62), pelo roteiro em
+      conferencia_no_navegador.roteiro_do_dono (inclui leitor de tela). Fecha também a COND-RF50-02.
+
+not_executed:
+  - 'CI do PR, E2E Public e E2E Smoke: sem push nem PR (COND-RF54-01).'
+  - 'npm run build, check:predeploy e E2E locais: não rodados (não exigidos pelos ACs).'
+  - '/lab no navegador: exige login e Supabase; fica com o dono (COND-RF54-02).'
+  - 'PDF do Lab Free aberto no navegador e busca da lista: não conferidos no navegador (cobertos por teste de fonte).'
+  - 'Leitor de tela: não executado.'
+  - 'Mutantes da story na suíte inteira: rodados nos três arquivos do tema (todos morreram ali, o que basta para deixar o npm test vermelho); a suíte inteira só nos próprios.'
+  - 'Runner do npm test com cobertura nos mutantes próprios vivos: só Q08a e Q04 (os outros pela suíte node --test inteira, lint e tsc).'
+  - 'lint e typecheck dos mutantes mortos: não rodados.'
+  - 'CodeRabbit (CLI só no WSL do dono), diagnóstico SYNAPSE e checklist-runner anexados ao pedido: fora da missão de gate, não executados.'
+  - 'Produção: nada visto nem rodado (invariante 6).'
+
+producao:
+  visivel_ao_usuario: 'Sim: "Cão"/"Gato" no /lab e na planilha pública; desenhos de espécie removidos; patinha na lista da planilha.'
+  conferencia: 'COND-RF54-02 depois do deploy aceito. Sem migration, sem runbook novo, sem passo manual; nenhum dado gravado muda.'
+
+next_steps:
+  - '@devops: push, PR e CI (COND-RF54-01).'
+  - 'Depois do merge: orquestrador marca o Status e as caixas da story, troca/insere a linha B-110 do plano por closure_proposals.b_110_implementada, atualiza o STATUS.md e acrescenta closure_proposals.closure_rel_fix_050.bloco ao fim do gate da REL-FIX-050.'
+  - 'Dono: COND-RF54-02 (inclui a pergunta do ProductDemo, D5).'
+  - '@dev (sem bloquear): TEST-RF54-01 e TEST-RF54-02 na próxima story que tocar os guardrails ou o Lab Free.'
+
+closure_proposals:
+  nota: >-
+    Textos para o orquestrador. O @qa NÃO editou o plano nem o gate da REL-FIX-050. A linha tem 6 colunas (id,
+    descrição, responsáveis, dependência, estimativa, critério) e 7 barras, sem barra dentro de célula (conferido por
+    script). Parte do "Texto proposto para o plano" da story (versão do @po), com o começo trocado pelo estado e pelo
+    gate e "7 testes de guardrail" corrigido. Sem linha nova: TEST-RF54-01 e TEST-RF54-02 são low, limites de teste de
+    fonte sem dano no código entregue.
+  b_110_implementada: |-
+    | B-110 | **Implementada em 2026-12-08, aguardando CI do PR e merge** (story `REL-FIX-054`, GO 9/10 do `@po`; gate do `@qa` PASS: AC1 a AC11 cumpridos; as versões de antes dos dois testes editados falham exatamente nos 7 previstos sobre o código novo; 57 variantes dos mutantes da story mortas; 20 mutantes próprios, 10 mortos e 10 vivos nas famílias de limite de teste de fonte, TEST-RF54-01 e TEST-RF54-02, low; Lab Free conferido no Chromium com dados fictícios). Decisão final do dono em 2026-12-08, resposta à pergunta da D1 da `REL-FIX-050`/B-47: "Muda para cão e gato", "Sim muda também na planilha pública por favor" e, depois de ver o desenho, "REMOVE O EMOJIS ... DEIXA APENAS O NOME MESMO POR FAVOR"; na lista da planilha pública, "Manter cor + patinha". No mapa único `web/src/lib/lab/especie-paciente.ts`, "Canino" vira "Cão" e "Felino" vira "Gato" nas telas de leitura e no cadastro (os outros sete rótulos não mudam; o módulo não ganha emoji). Saem os mapas locais `ESPECIE_EMOJI` e os avatares da ficha do tutor e do cabeçalho da ficha do paciente, sem nada no lugar; lista, laudos, aviso do lançamento manual e cadastro do `/lab` sem edição. Planilha pública: novo `web/src/lib/lab-free/species-label.ts`, rótulo só de exibição na lista, no painel, no cadastro (`<option value="Canino">Cão</option>`), na busca e no PDF, sem migrar dado (o valor salvo no navegador continua `Canino`/`Felino`, conferido no `localStorage`); o quadro do emoji do painel e o `SPECIES_EMOJI` saem; na lista o quadro com a cor por espécie fica e o emoji vira o ícone `PawPrint` decorativo, igual para todas as espécies. Guardrail novo: teste de fonte reprova emoji de animal (U+1F400 a U+1F43F, U+1F98E, U+1F9AE, em qualquer escrita de fonte) no `/lab` e no Lab Free. Reescreve 7 testes da `REL-FIX-050` (4 do teste do módulo e 3 do guardrail) e deixa 2 mais estritos, sem perder força; `npm test` 2188/2188 sobre o main `1d95821`, "Piso de cobertura: OK.". Não mudam: o valor gravado (`canino`, `felino`), o enum das rotas e do SQL, a exportação (B-105), o resultado do laudo e a referência clínica; `marketing/ProductDemo.tsx` ("Canino") fica fora (D5; perguntar ao dono). Conferência do dono depois do deploy aceito (B-62), COND-RF54-02, que fecha também a COND-RF50-02 | `@dev` `@qa`; `@devops` no PR; dono na conferência | B-47 | 0,75 d | COND-RF54-01 (CI do PR verde na cabeça mesclada, contagem do main mais 17, piso OK) e merge; depois, COND-RF54-02 (fichas sem avatar, painel do Lab Free sem o quadro, lista com cor e patinha, tema claro e escuro, leitor de tela) |
+  closure_rel_fix_050:
+    arquivo: 'docs/qa/gates/REL-FIX-050-rotulo-unico-de-especie-no-lab.yml (bloco novo no fim do arquivo, depois de post_merge)'
+    item: 'D1 da REL-FIX-050 (pergunta ao dono "Canino"/"Felino" ou "Cão"/"Gato"), linha B-110'
+    bloco: |
+      closure_d1_rel_fix_054:
+        data: '<data do merge>'
+        aplicado_por: 'orquestrador (@devops), depois do merge do PR #<pr> (<sha>), com o texto da D10 do @po na REL-FIX-054, revisto no gate do @qa (PASS)'
+        item: >-
+          D1 da REL-FIX-050, pergunta ao dono ("Canino"/"Felino" ou "Cão"/"Gato"), citada em status_reason,
+          texto_em_portugues_simples.pergunta_ao_dono, next_steps e closure_proposals.closure_lab_fix_009.residual.
+        how: >-
+          Respondida pelo dono (médico veterinário) em 2026-12-08, com decisão final no mesmo dia: "Cão" e "Gato",
+          sem emoji de espécie ("REMOVE O EMOJIS ... DEIXA APENAS O NOME MESMO POR FAVOR"), também na planilha
+          pública. Item B-110, story REL-FIX-054: curto e completo de canino e felino passam a "Cão" e "Gato" (o
+          completo também muda, D1 do @po na REL-FIX-054, o que substitui a nota "o completo do formulário continua
+          'Canino (Cão)'" da D1 desta story); os dois mapas locais de emoji do /lab e os avatares que os mostravam
+          saem (os testes AC9 desses dois pontos viram testes de ausência); 7 testes desta story mudam de esperado
+          sem perder força (4 do teste do módulo e 3 do guardrail) e 2 ficam mais estritos. Gate:
+          docs/qa/gates/REL-FIX-054-especie-cao-e-gato-com-emoji-no-lab.yml (PASS).
+        status: 'D1 respondida e fechada aqui; implementação mesclada pelo PR #<pr> (<sha>).'
+        residual: >-
+          COND-RF50-02 (conferência em navegador e leitor de tela) segue pendente e passa a ser feita junto da
+          COND-RF54-02. A linha B-47 do plano ainda cita a pergunta como aberta: anotar "respondida em 2026-12-08,
+          ver B-110" ao atualizá-la.

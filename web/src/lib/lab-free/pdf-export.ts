@@ -6,6 +6,7 @@
  */
 
 import type { FreePatient, FreeLabExam } from './types'
+import { freeSpeciesLabel } from './species-label'
 import { getParamCategory, CATEGORY_ORDER } from './categories'
 import { getLabReferenceStatus } from './reference-status'
 import { buildCategoryTable } from './pdf-table'
@@ -37,7 +38,7 @@ export async function exportToPdf(
 
   doc.setFontSize(10)
   doc.setFont('helvetica', 'normal')
-  doc.text(`${patient.petName} · ${patient.species}${patient.breed ? ` · ${patient.breed}` : ''} · Tutor: ${patient.tutorName}`, 14, 19)
+  doc.text(`${patient.petName} · ${freeSpeciesLabel(patient.species)}${patient.breed ? ` · ${patient.breed}` : ''} · Tutor: ${patient.tutorName}`, 14, 19)
 
   doc.setFontSize(8)
   doc.setTextColor(180, 195, 220)

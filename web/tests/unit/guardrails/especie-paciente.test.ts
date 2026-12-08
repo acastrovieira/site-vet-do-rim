@@ -5,6 +5,8 @@
 // Tema: rótulo único de espécie do paciente no `/lab` (REL-FIX-050, B-47). Casam por texto, sem
 // número de linha. O enum, os trechos de JSX e os rótulos estão escritos à mão aqui (acento por
 // escape); o teste do módulo (tests/unit/especie-paciente.test.ts) fixa os mesmos nove valores.
+// REL-FIX-054 (B-110): "Cão" e "Gato" no lugar de "Canino" e "Felino"; nenhum emoji de espécie no
+// `/lab` nem na planilha pública (D11); a lista da planilha pública fica com cor e patinha (D12).
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
@@ -215,17 +217,16 @@ test('AC5/AC10: s\u00f3 o formul\u00e1rio e as cinco telas importam o m\u00f3dul
   assert.deepEqual(usamFuncao, Object.keys(USOS).sort())
 })
 
-// Usos permitidos de pet.especie no /lab: argumento de especieLabel, índice do mapa de emoji e prop
-// repassada. Fora deles (consulta e tipo não escrevem `pet.especie`), nenhum: valor cru como texto
+// Usos permitidos de pet.especie no /lab: argumento de especieLabel e prop repassada (o mapa de
+// emoji saiu, REL-FIX-054 D11). Fora deles (consulta e tipo não escrevem `pet.especie`), nenhum: valor cru como texto
 // reprova, inclusive dentro de modelo de string.
 const PET_ESPECIE_PERMITIDO = [
   'especieLabel(pet.especie)',
-  'ESPECIE_EMOJI[pet.especie]',
   'petSpecies={pet.especie}',
   'especie={pet.especie}',
 ]
 
-test('AC5: no /lab, pet.especie s\u00f3 aparece como argumento de especieLabel, \u00edndice do emoji ou prop', () => {
+test('AC5: no /lab, pet.especie s\u00f3 aparece como argumento de especieLabel ou prop', () => {
   const sobras = labFiles.flatMap((rel) => {
     let fonte = read(rel)
     for (const permitido of PET_ESPECIE_PERMITIDO) fonte = fonte.split(permitido).join('')
@@ -313,21 +314,19 @@ function decodificar(texto: string): string {
     .normalize('NFC')
 }
 
+// REL-FIX-054 (AC6 a): "Canino (Cão)" e "Felino (Gato)" saíram do módulo. "Cão" e "Gato" não entram
+// na varredura "só no módulo" (existem em arquivos legítimos, como as calculadoras): ficam fixados no
+// módulo por ROTULOS_DO_MODULO e, fora dele, pelo teste do texto antigo no /lab (AC3).
 const ROTULOS = [
-  'Canino (C\u00e3o)',
-  'Felino (Gato)',
   'Equino (Cavalo)',
   'Bovino (Boi/Vaca)',
   'Su\u00edno (Porco)',
   'Su\u00edno',
   'R\u00e9ptil',
 ]
-const LAB_FREE = 'src/components/ferramentas/lab-free/'
-const EXCECAO_LAB_FREE = [
-  'src/components/ferramentas/lab-free/FreeDashboard.tsx',
-  'src/components/ferramentas/lab-free/FreePatientForm.tsx',
-  'src/components/ferramentas/lab-free/FreePatientList.tsx',
-]
+const ROTULOS_DO_MODULO = [...ROTULOS, 'C\u00e3o', 'Gato']
+// REL-FIX-054 (AC6 b): sem os mapas de emoji do Lab Free, "Réptil" só sobra no cadastro, como valor salvo.
+const EXCECAO_LAB_FREE = ['src/components/ferramentas/lab-free/FreePatientForm.tsx']
 
 test('AC8: a decodifica\u00e7\u00e3o acha r\u00f3tulo escrito em escape, entidade HTML ou forma decomposta', () => {
   assert.equal(decodificar('Su\\u00edno'), 'Su\u00edno')
@@ -344,7 +343,7 @@ test('AC8: a decodifica\u00e7\u00e3o acha r\u00f3tulo escrito em escape, entidad
 
 test('AC8: o m\u00f3dulo tem os r\u00f3tulos; a exce\u00e7\u00e3o nomeada do Lab Free ainda existe', () => {
   const modulo = decodificar(read(MODULO))
-  for (const rotulo of ROTULOS) assert.ok(modulo.includes(rotulo), `${rotulo} fora do m\u00f3dulo`)
+  for (const rotulo of ROTULOS_DO_MODULO) assert.ok(modulo.includes(rotulo), `${rotulo} fora do m\u00f3dulo`)
   for (const rel of EXCECAO_LAB_FREE) {
     assert.ok(srcFiles.includes(rel), `${rel} fora da varredura`)
     assert.ok(
@@ -360,10 +359,16 @@ test('AC8: os r\u00f3tulos de esp\u00e9cie s\u00f3 existem como texto no m\u00f3
     .flatMap((rel) => {
       const texto = decodificar(read(rel))
       return ROTULOS.filter((rotulo) => texto.includes(rotulo))
-        .filter((rotulo) => !(rel.startsWith(LAB_FREE) && rotulo === 'R\u00e9ptil'))
+        .filter((rotulo) => !(EXCECAO_LAB_FREE.includes(rel) && rotulo === 'R\u00e9ptil'))
         .map((rotulo) => `${rel}: ${rotulo}`)
     })
   assert.deepEqual(fora, [], 'r\u00f3tulo de esp\u00e9cie fora de src/lib/lab/especie-paciente.ts')
+})
+
+test('REL-FIX-054 AC3: "Canino" e "Felino" n\u00e3o existem como texto no /lab nem no m\u00f3dulo', () => {
+  assert.equal(decodificar('C&#97;nino F\\u0065lino'), 'Canino Felino', 'autoteste: escape e entidade')
+  const comTextoAntigo = [...labFiles, MODULO].filter((rel) => /Canino|Felino/.test(decodificar(read(rel))))
+  assert.deepEqual(comTextoAntigo, [], '"Canino"/"Felino" de volta como texto (o valor gravado \u00e9 em min\u00fascula)')
 })
 
 test('AC8: ESPECIE_PACIENTE_ROTULOS e ESPECIES_PACIENTE s\u00f3 s\u00e3o declarados no m\u00f3dulo', () => {
@@ -373,30 +378,29 @@ test('AC8: ESPECIE_PACIENTE_ROTULOS e ESPECIES_PACIENTE s\u00f3 s\u00e3o declara
 })
 
 // ---------------------------------------------------------------------------
-// AC9: emoji decorativo
+// AC9 da REL-FIX-050 (o que sobra) e AC4 da REL-FIX-054: as fichas não têm avatar de espécie
 // ---------------------------------------------------------------------------
 
-test('AC9: na ficha do tutor o emoji \u00e9 decorativo (aria-hidden, sem role nem aria-label)', () => {
+test('REL-FIX-054 AC4: no cart\u00e3o do pet da ficha do tutor o nome vem primeiro, sem avatar de esp\u00e9cie', () => {
   const fonte = read(FICHA_TUTOR)
-  assert.equal(
-    ocorrencias(collapse(fonte), '<span className="text-2xl" aria-hidden="true"> {ESPECIE_EMOJI[pet.especie] ?? \'\u{1F43E}\'} </span>'),
-    1,
-  )
+  assert.equal(ocorrencias(collapse(fonte), '<div className="flex items-start gap-3 mb-4"> <div className="flex-1 min-w-0"> <Link'), 1)
+  assert.doesNotMatch(fonte, /className="text-2xl"/)
   assert.doesNotMatch(fonte, /role="img"/)
-  assert.equal(ocorrencias(fonte, 'ESPECIE_EMOJI[pet.especie]'), 1)
+  assert.equal(ocorrencias(fonte, 'ESPECIE_EMOJI'), 0)
 })
 
-test('AC9: no cabe\u00e7alho da ficha do paciente o <div> do emoji tem aria-hidden', () => {
+test('REL-FIX-054 AC4: no cabe\u00e7alho da ficha do paciente o nome vem primeiro, sem avatar (nem s\u00f3 a cor)', () => {
   const fonte = read(FICHA_PACIENTE)
   assert.equal(
     ocorrencias(
       collapse(fonte),
-      '<div className="h-14 w-14 rounded-2xl bg-brand-50 flex items-center justify-center text-2xl shrink-0" aria-hidden="true"> ' +
-        "{ESPECIE_EMOJI[pet.especie] ?? '\u{1F43E}'} </div>",
+      '<div className="flex items-start gap-4"> <div className="flex-1 min-w-0"> <div className="flex items-center gap-3 flex-wrap"> <h1',
     ),
     1,
   )
-  assert.equal(ocorrencias(fonte, 'ESPECIE_EMOJI[pet.especie]'), 1)
+  assert.doesNotMatch(fonte, /h-14 w-14/)
+  assert.doesNotMatch(fonte, /role="img"/)
+  assert.equal(ocorrencias(fonte, 'ESPECIE_EMOJI'), 0)
 })
 
 test('AC9: nenhum aria-label com a esp\u00e9cie em web/src', () => {
@@ -426,4 +430,85 @@ test('AC10: rotas, exporta\u00e7\u00e3o, refer\u00eancia e leitura local n\u00e3
   assert.ok(foraDeEscopo.length > 20, 'varredura fora de escopo vazia ou quebrada')
   const usam = foraDeEscopo.filter((rel) => /especie-paciente|especieLabel|ESPECIE_PACIENTE_ROTULOS|ESPECIES_PACIENTE/.test(read(rel)))
   assert.deepEqual(usam, [])
+})
+
+// ---------------------------------------------------------------------------
+// REL-FIX-054 (B-110), AC5: nenhum emoji de espécie no /lab nem na planilha pública (D11, D12)
+// ---------------------------------------------------------------------------
+
+// Animais: bloco U+1F400 a U+1F43F (tem U+1F408, U+1F415, U+1F429, U+1F431, U+1F436 e U+1F43E),
+// U+1F98E (lagarto) e U+1F9AE (cão-guia). Escrito por escape; a sequência U+1F408 U+200D U+2B1B cai
+// por conter U+1F408. Lido depois de decodificar (literal, \u{...}, surrogates, entidades).
+const EMOJI_DE_ESPECIE = /[\u{1F400}-\u{1F43F}\u{1F98E}\u{1F9AE}]/u
+const DASHBOARD_LAB_FREE = 'src/components/ferramentas/lab-free/FreeDashboard.tsx'
+const LISTA_LAB_FREE = 'src/components/ferramentas/lab-free/FreePatientList.tsx'
+const PDF_LAB_FREE = 'src/lib/lab-free/pdf-export.ts'
+const ROTULO_LAB_FREE = 'src/lib/lab-free/species-label.ts'
+const ESCOPO_SEM_EMOJI = srcFiles.filter(
+  (rel) =>
+    rel.startsWith('src/app/lab/') ||
+    rel.startsWith('src/components/lab/') ||
+    rel.startsWith('src/components/ferramentas/lab-free/') ||
+    rel.startsWith('src/lib/lab-free/') ||
+    rel === MODULO,
+)
+
+test('REL-FIX-054 AC5: autoteste do detector (acha emoji de esp\u00e9cie em qualquer escrita; n\u00e3o acha o resto)', () => {
+  const acha = [
+    String.fromCodePoint(0x1f415),
+    String.fromCodePoint(0x1f408),
+    String.fromCodePoint(0x1f436),
+    String.fromCodePoint(0x1f431),
+    String.fromCodePoint(0x1f408, 0x200d, 0x2b1b),
+    String.fromCodePoint(0x1f415, 0x200d, 0x1f9ba),
+    String.fromCodePoint(0x1f43e),
+    String.fromCodePoint(0x1f98e),
+    String.fromCodePoint(0x1f9ae),
+    "'\\u{1F415}'",
+    "'\\u{1f408}\\u200D\\u2B1B'",
+    "'\\uD83D\\uDC36'",
+    '&#x1F431;',
+    '&#128021;',
+  ]
+  for (const amostra of acha) assert.match(decodificar(amostra), EMOJI_DE_ESPECIE, JSON.stringify(amostra))
+  const naoAcha = [
+    'C\u00e3o',
+    'Gato',
+    String.fromCodePoint(0x1f44b),
+    String.fromCodePoint(0x1f9ea),
+    String.fromCodePoint(0x26a0, 0xfe0f),
+  ]
+  for (const amostra of naoAcha) assert.doesNotMatch(decodificar(amostra), EMOJI_DE_ESPECIE, JSON.stringify(amostra))
+})
+
+test('REL-FIX-054 AC5: nenhum emoji de esp\u00e9cie no /lab, no Lab Free nem no m\u00f3dulo', () => {
+  assert.ok(ESCOPO_SEM_EMOJI.length > 30, 'varredura do escopo vazia ou quebrada')
+  for (const rel of [LISTA, FICHA_TUTOR, FICHA_PACIENTE, LAUDOS, MODULO, ...EXCECAO_LAB_FREE, DASHBOARD_LAB_FREE, LISTA_LAB_FREE, PDF_LAB_FREE]) {
+    assert.ok(ESCOPO_SEM_EMOJI.includes(rel), `${rel} fora da varredura`)
+  }
+  const comEmoji = ESCOPO_SEM_EMOJI.filter((rel) => EMOJI_DE_ESPECIE.test(decodificar(read(rel))))
+  assert.deepEqual(comEmoji, [], 'emoji de esp\u00e9cie de volta (D11)')
+})
+
+test('REL-FIX-054 AC5: nenhum arquivo de web/src declara ou usa mapa ou fun\u00e7\u00e3o de emoji de esp\u00e9cie', () => {
+  const comMapa = srcFiles.filter((rel) => /\b(?:ESPECIE_EMOJI|SPECIES_EMOJI|ESPECIE_PACIENTE_EMOJI|especieEmoji)\b/.test(read(rel)))
+  assert.deepEqual(comMapa, [])
+})
+
+// ---------------------------------------------------------------------------
+// REL-FIX-054 (B-110), AC9: sem caractere astral nem marca invisível literal nos arquivos do tema
+// ---------------------------------------------------------------------------
+
+test('REL-FIX-054 AC9: m\u00f3dulo, r\u00f3tulo do Lab Free e telas do Lab Free sem marca invis\u00edvel literal', () => {
+  const ASTRAL_OU_INVISIVEL = /[\u{10000}-\u{10FFFF}\u200B-\u200F\u2060\u2B1B\uFE00-\uFE0F\uFEFF]/u
+  const INVISIVEL = /[\u200B-\u200F\u2060\uFE00-\uFE0F\uFEFF]/u
+  assert.match(String.fromCodePoint(0x1f415), ASTRAL_OU_INVISIVEL, 'autoteste')
+  assert.match('\u200D', INVISIVEL, 'autoteste')
+  for (const rel of [MODULO, ROTULO_LAB_FREE]) {
+    assert.ok(srcFiles.includes(rel), `${rel} fora da varredura`)
+    assert.doesNotMatch(read(rel), ASTRAL_OU_INVISIVEL, rel)
+  }
+  for (const rel of [DASHBOARD_LAB_FREE, ...EXCECAO_LAB_FREE, LISTA_LAB_FREE]) {
+    assert.doesNotMatch(read(rel), INVISIVEL, rel)
+  }
 })

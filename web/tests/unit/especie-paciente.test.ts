@@ -2,15 +2,18 @@
 // é sem acento e em minúsculas ("suino", "reptil"); as telas de leitura do `/lab` mostram o rótulo
 // curto ("Suíno", "Réptil") e o formulário de cadastro, o completo ("Suíno (Porco)"). Esperados
 // escritos à mão (tabela "Texto exato proposto" da story), com acento por escape `\u`.
+// REL-FIX-054 (B-110), decisão do dono: "canino" e "felino" passam a "Cão" e "Gato" (curto e
+// completo); o módulo não tem emoji de espécie (D11).
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
 import { ESPECIE_PACIENTE_ROTULOS, ESPECIES_PACIENTE, especieLabel } from '../../src/lib/lab/especie-paciente.ts'
+import * as moduloEspecie from '../../src/lib/lab/especie-paciente.ts'
 
 // [valor gravado, curto (telas de leitura), completo (formulário)], na ordem do formulário.
 const ESPERADO: ReadonlyArray<readonly [string, string, string]> = [
-  ['canino', 'Canino', 'Canino (C\u00e3o)'],
-  ['felino', 'Felino', 'Felino (Gato)'],
+  ['canino', 'C\u00e3o', 'C\u00e3o'],
+  ['felino', 'Gato', 'Gato'],
   ['equino', 'Equino', 'Equino (Cavalo)'],
   ['bovino', 'Bovino', 'Bovino (Boi/Vaca)'],
   ['suino', 'Su\u00edno', 'Su\u00edno (Porco)'],
@@ -87,4 +90,24 @@ test('AC2: n\u00e3o lan\u00e7a para nenhuma string, null ou undefined', () => {
     assert.doesNotThrow(() => especieLabel(valor))
     assert.equal(typeof especieLabel(valor), 'string')
   }
+})
+
+// ---------------------------------------------------------------------------
+// REL-FIX-054 (B-110), AC2: módulo sem emoji de espécie (D11)
+// ---------------------------------------------------------------------------
+
+const EMOJI_OU_MARCA = /\p{Extended_Pictographic}|\u200D|\uFE0F/u
+
+test('REL-FIX-054 AC2: o m\u00f3dulo exporta exatamente os r\u00f3tulos, a lista do cadastro e especieLabel', () => {
+  assert.deepEqual(Object.keys(moduloEspecie).sort(), ['ESPECIES_PACIENTE', 'ESPECIE_PACIENTE_ROTULOS', 'especieLabel'])
+})
+
+test('REL-FIX-054 AC2: nenhum curto, completo nem label do cadastro tem emoji, U+200D ou U+FE0F', () => {
+  assert.match('\u{1F415}', EMOJI_OU_MARCA, 'autoteste: o detector acha emoji')
+  assert.doesNotMatch('C\u00e3o Gato R\u00e9ptil', EMOJI_OU_MARCA, 'autoteste: texto comum n\u00e3o casa')
+  for (const rotulo of Object.values(ESPECIE_PACIENTE_ROTULOS)) {
+    assert.doesNotMatch(rotulo.curto, EMOJI_OU_MARCA, rotulo.curto)
+    assert.doesNotMatch(rotulo.completo, EMOJI_OU_MARCA, rotulo.completo)
+  }
+  for (const item of ESPECIES_PACIENTE) assert.doesNotMatch(item.label, EMOJI_OU_MARCA, item.label)
 })

@@ -1,10 +1,10 @@
 # REL-FIX-058 — Guardrail de espécie do `/lab`: fechar as folgas low do gate da `REL-FIX-050` (transformação de texto, valor cru, importadores, localidade)
 
-**Status:** Draft (escrita pelo `@sm` em 2026-12-08; aguarda a validação do `@po`)
+**Status:** Ready (validada pelo `@po` em 2026-12-08, GO 9/10; escrita pelo `@sm`, emendada pelo `@po`). A seção "Decisões do `@po`" prevalece sobre as propostas do `@sm` (D1 a D8 do `@sm`) e sobre o texto anterior dos ACs, das tarefas e das tabelas onde conflitarem.
 **Tipo:** só teste (SDC); **nenhum arquivo de `web/src` muda** · **Data:** 2026-12-08
 **Base da validação:** `main` em `aa03d5a` (Node 22.23.5, o da CI): `npm test` **2197/2197**, `npm run lint` 0, `npm run typecheck` 0, "Piso de cobertura: OK." (cópia de `git archive HEAD`, fora da árvore).
 **Origem:** item **B-106** de `docs/plano-conclusao-2026-12.md:158` (origem: B-47; achados low TEST-RF50-01 a TEST-RF50-04 e DOC-RF50-01 do gate `docs/qa/gates/REL-FIX-050-rotulo-unico-de-especie-no-lab.yml`, mutantes Q1, Q2, Q4, Q9, Q12, Q15, Q16b, Q17, Q18, Q21 e LF14-Q5u, linhas 152 a 162, e `issues` das linhas 235 a 300).
-**Executor:** `@dev` (testes) e `@qa` (mutantes e gate) · **Estimativa:** **0,25 d**, a da linha B-106, mantida (dois arquivos de teste; o protótipo desta story tem cerca de 250 linhas e já roda; o tempo vai nas rodadas de mutante, 11 da linha e cerca de 15 próprios; palpite, não medido; ver R6 e D7).
+**Executor:** `@dev` (testes) e `@qa` (mutantes e gate) · **Estimativa:** **0,5 d** (revista pelo `@po`, D7; era 0,25 d na linha B-106: as três regras a mais das D1, D2, D9 e D10, cerca de 30 linhas e seus autotestes, e cerca de 40 rodadas de mutante; palpite, não medido).
 **Dependência:** `REL-FIX-050` (B-47), Done (PR #115). Interage com a `REL-FIX-054` (B-110), mesclada em `aa03d5a`: ver "O que a `REL-FIX-054` mudou".
 **Numeração:** `REL-FIX-058` indicada pelo orquestrador. Sem linha nova no plano (só a B-106 muda; se fosse preciso, seria B-111).
 
@@ -110,7 +110,7 @@ Rodados com `node --test 'tests/unit/**/*.test.ts'` (o mesmo glob do `npm test`,
 
 Se alguém, por refatoração ou por engano, pôr uma classe de caixa num elemento em volta da espécie, desenhar o valor cru por outro caminho, esconder um importador do módulo de rótulo ou trocar a localidade da maiúscula, o CI (`lint`, `typecheck`, `test`) hoje fica verde e o texto errado chega à tela de um paciente real. Depois da story, cada um desses casos fica vermelho no mesmo guardrail que já protege a espécie. Custo: dois arquivos de teste. Risco para produção: zero (nenhum arquivo de `web/src` muda).
 
-## Desenho (proposta do `@sm`; a decisão é do `@po`, D1 a D8)
+## Desenho (proposta do `@sm`; decidido em "Decisões do `@po`", que prevalece)
 
 Princípio: **ler o código como árvore (AST), não como texto**, nos pontos em que o texto falha (comentário, ancestral, especificador). O guardrail já usa `typescript` (permitido: "só `node:*` e `typescript` para AST", conferido por `guardrails-sem-import.test.ts`); nada de `src/` é importado em tempo de execução. Funções auxiliares ficam **sem `export`** (o arquivo é um guardrail).
 
@@ -161,15 +161,15 @@ O código de hoje está certo; portanto os testes novos **nascem verdes**. O ver
 
 Todos testáveis por unidade. Só `web/tests/unit/guardrails/especie-paciente.test.ts` e `web/tests/unit/especie-paciente.test.ts` mudam (mais a story e a linha do plano).
 
-1. **AC1 — nenhuma classe de caixa num ancestral da espécie ou do selo (TEST-RF50-01a).** Para cada chamada `especieLabel(` ou `statusLabel(` em `labFiles`, e para o `{children}` de `LabShell.tsx` e de `app/lab/layout.tsx`, nenhum elemento JSX no caminho até a raiz do arquivo (o próprio elemento incluso) tem token de `className` cuja última parte (depois dos `:`, sem `[...]` e sem `!`) seja `uppercase`, `lowercase` ou `capitalize`; vale para literal, modelo de string, expressão com literais e `const` do mesmo arquivo. A mensagem de falha diz arquivo, token e tag. O teste afirma que achou ao menos 11 chamadas em ao menos 6 arquivos (varredura vazia não passa; hoje são 11 e 6). `<th>` e `<h2>` com `uppercase` que não envolvem a chamada continuam livres.
-2. **AC2 — autoteste do detector de classes.** Um teste (sem ler arquivo) afirma que o detector acha `uppercase`, `lowercase`, `capitalize`, `sm:uppercase`, `dark:lowercase`, `!uppercase`, `first-letter:uppercase`, `[&_td]:uppercase` e `group-hover:sm:lowercase`, e **não** acha `normal-case`, `uppercased`, `text-uppercase-x`, `bg-[url(a:b)]`, `text-xs`; e, sobre fontes de exemplo, que `<tr className="uppercase"><td>{especieLabel(p.especie)}</td></tr>` reprova, que o mesmo `<tr>` com só `<th>` passa, e que a classe vinda de uma `const` do arquivo reprova.
+1. **AC1 — nenhuma classe de caixa num ancestral da espécie ou do selo (TEST-RF50-01a).** Para cada chamada `especieLabel(` ou `statusLabel(` em `labFiles`, e para **todo** `{children}` de qualquer arquivo de `labFiles` (ajuste do `@po`, D1: não só `LabShell.tsx` e `app/lab/layout.tsx`; um `layout.tsx` novo dentro do `/lab` também conta), nenhum elemento JSX no caminho até a raiz do arquivo (o próprio elemento incluso) tem token de `className` cuja última parte (depois dos `:`, sem `[...]` e sem `!`) seja `uppercase`, `lowercase` ou `capitalize`, **ou** seja uma classe citada no seletor de uma regra de `src/app/globals.css` que tenha `text-transform` (ou `@apply`) com esses valores (ajuste do `@po`, D2; hoje só `badge-clinical`, sem uso no `/lab`); vale para literal, modelo de string, expressão com literais e `const` do mesmo arquivo. A mensagem de falha diz arquivo, token e tag. O teste afirma que achou ao menos 11 chamadas em ao menos 6 arquivos (varredura vazia não passa; hoje são 11 e 6) e ao menos 2 `{children}` (`LabShell.tsx` e `app/lab/layout.tsx`). `<th>` e `<h2>` com `uppercase` que não envolvem a chamada continuam livres. **Limite escrito no teste** (D8): 4 das 11 chamadas (`statusLabel(` em `PacienteForm.tsx:25-28`) estão num array fora de JSX; para elas a subida não acha elemento, e o `<select>` que mostra esses rótulos não é vigiado (P7).
+2. **AC2 — autoteste do detector de classes.** Um teste (sem ler arquivo) afirma que o detector acha `uppercase`, `lowercase`, `capitalize`, `sm:uppercase`, `dark:lowercase`, `!uppercase`, `first-letter:uppercase`, `[&_td]:uppercase` e `group-hover:sm:lowercase`, e **não** acha `normal-case`, `uppercased`, `text-uppercase-x`, `bg-[url(a:b)]`, `text-xs`; e, sobre fontes de exemplo, que `<tr className="uppercase"><td>{especieLabel(p.especie)}</td></tr>` reprova, que o mesmo `<tr>` com só `<th>` passa, e que a classe vinda de uma `const` do arquivo reprova. Ajuste do `@po` (D1, D2): mais três casos de fonte de exemplo: `{children}` dentro de `<div className="uppercase">` num arquivo qualquer reprova; um token igual a uma classe da lista tirada de um CSS de exemplo (`.caixa-x { text-transform: uppercase }` e `dl.grid dd { text-transform: lowercase }`) reprova (`caixa-x`, `grid`); e a extração desse CSS de exemplo devolve exatamente essas classes.
 3. **AC3 — CSS (TEST-RF50-01b).** Nenhum `.css`, `.scss`, `.sass` ou `.less` sob `src/app/lab` e `src/components/lab`, nem importado (relativo ou `@/`) por arquivo de `labFiles`, casa `/text-transform|@apply[^;}]*\b(?:uppercase|lowercase|capitalize)\b/i`; CSS importado que não existe falha com o caminho. Hoje nenhum arquivo é varrido (o teste não pode passar por varredura vazia: usa um autoteste com texto de CSS de exemplo, e afirma que `globals.css`, que tem `text-transform: uppercase` em `.badge-clinical`, **não** entra no conjunto, porque nenhuma tela do `/lab` o importa).
-4. **AC4 — valor cru por AST (TEST-RF50-02).** Em `labFiles`, todo acesso `.especie` (inclusive `?.`), `['especie']` e toda desestruturação **de variável** com `especie` só ocorre como argumento de `especieLabel(` ou como valor de `petSpecies={...}` ou `especie={...}`; qualquer outro reprova com arquivo e trecho. Desestruturação em **parâmetro** de função (`LabEvolutionTable.tsx:57`) não conta. A regra de hoje (AC5, `:223-239`) é **substituída** por esta sem perder nenhum caso: `{pet.especie}` cru, `${pet.especie}`, `pet['especie']`, `p.especie` continuam reprovando (autoteste com fonte de exemplo, inclusive um acesso dentro de comentário, que **não** reprova).
+4. **AC4 — valor cru por AST (TEST-RF50-02).** Em `labFiles`, todo acesso `.especie` (inclusive `?.`), `['especie']` e toda desestruturação **de variável** com `especie` só ocorre como argumento de `especieLabel(` ou como valor de **`petSpecies={...}` no `<ManualExamForm>` ou `especie={...}` na `<LabEvolutionTable>`** (ajuste do `@po`, D9: o par elemento e atributo, não só o nome do atributo; hoje são exatamente esses três usos, `pacientes/[petId]/page.tsx:365` e `:370` e `laudos/page.tsx:146`); qualquer outro reprova com arquivo e trecho (mensagem: para um componente novo que recebe a espécie, acrescentar o par à lista com justificativa). Desestruturação em **parâmetro** de função (`LabEvolutionTable.tsx:57`) não conta. A regra de hoje (AC5, `:223-239`) é **substituída** por esta sem perder nenhum caso: `{pet.especie}` cru, `${pet.especie}`, `pet['especie']`, `p.especie` continuam reprovando (autoteste com fonte de exemplo, inclusive um acesso dentro de comentário, que **não** reprova, e `<Cru especie={pet.especie} />`, que reprova).
 5. **AC5 — trechos e contagens só fora de comentário (TEST-RF50-02).** `PONTOS`, `USOS` e as contagens do AC6 leem `semComentarios(rel)`; um autoteste afirma que um trecho dentro de `//`, `/* */` e `{/* */}` não conta e que `//` dentro de string ou de texto JSX **não** é tratado como comentário; que o texto tem o mesmo tamanho do original (posições preservadas). Os valores esperados de `PONTOS` e `USOS` não mudam.
-6. **AC6 — importadores por AST (TEST-RF50-03).** O teste "só o formulário e as cinco telas importam o módulo" (`:212-218`) usa o detetor de especificadores (importação, reexportação, `import()`, `require`, `import x = require`, `import('...').Tipo`), com resolução de `@/` e relativo e extensão `.js/.cjs/.mjs/.ts/.tsx/.jsx` ignorada, e mantém a lista esperada. Um autoteste afirma que reprovam: `export { a as b } from './especie-paciente.js'`, `` import(`./especie-paciente`) ``, `import('@/lib/lab/especie-paciente.ts')`, `from '../lab/especie-paciente'` em `src/lib/forms/`, `require('./especie-paciente.cjs')`, `import x = require('./especie-paciente')`, `export * from './especie-paciente'`, `import('./especie-paciente').EspeciePaciente`; e que **não** reprovam um comentário com `import x from './especie-paciente'`, uma string com `from './especie-paciente'` e `from './status-paciente'`.
+6. **AC6 — importadores por AST (TEST-RF50-03).** O teste "só o formulário e as cinco telas importam o módulo" (`:212-218`) usa o detetor de especificadores (importação, reexportação, `import()`, `require`, `import x = require`, `import('...').Tipo`), com resolução de `@/` e relativo e extensão `.js/.cjs/.mjs/.ts/.tsx/.jsx` ignorada, e mantém a lista esperada. Um autoteste afirma que reprovam: `export { a as b } from './especie-paciente.js'`, `` import(`./especie-paciente`) ``, `import('@/lib/lab/especie-paciente.ts')`, `from '../lab/especie-paciente'` em `src/lib/forms/`, `require('./especie-paciente.cjs')`, `import x = require('./especie-paciente')`, `export * from './especie-paciente'`, `import('./especie-paciente').EspeciePaciente`; e que **não** reprovam um comentário com `import x from './especie-paciente'`, uma string com `from './especie-paciente'` e `from './status-paciente'`. **AC6 b (ajuste do `@po`, D10):** em `srcFiles`, fora do próprio módulo, nenhum literal de texto (aspas, crase ou parte de modelo) contém `especie-paciente`, a não ser o especificador de uma importação; autoteste: `const nome = './especie-paciente'` reprova, o especificador de `import { a } from '@/lib/lab/especie-paciente'` não reprova, um comentário não reprova. Hoje a única outra menção em `web/src` é um comentário em `src/lib/lab-free/species-label.ts:4` (medido).
 7. **AC7 — localidade da maiúscula (TEST-RF50-04).** (a) Em `especie-paciente.test.ts`, no bloco do AC2: `especieLabel('iguana') === 'Iguana'` com `codePointAt(0) === 0x49`, `'ibis'` → `'Ibis'`, `'i'` → `'I'`, `'\u0131guana'` com primeiro ponto `0x49`. (b) Em `guardrails/especie-paciente.test.ts`, no AC1 do módulo: uma ocorrência de `.toLocaleUpperCase('pt-BR')` e nenhuma de `.toUpperCase(` nem de `toLocaleUpperCase` sem localidade `'pt-BR'` (D3). Escapes `\u` para todo caractere não ASCII.
-8. **AC8 — verde com o código de hoje.** Sem nenhum mutante, os testes de hoje e os novos passam; `npm test` total = 2197 + número de casos novos (o protótipo tem 10; o `@dev` registra o número real), "Piso de cobertura: OK."; **nenhum arquivo de `web/src` com diferença** (`git diff --stat` só lista os arquivos da "File List (prevista)").
-9. **AC9 — vermelho contra os mutantes (TEST-RF50-01 a 04).** Em cópia, com os testes novos, cada mutante marcado "deve morrer" deixa ≥ 1 caso vermelho: em especial **Q1, Q2, Q4, Q9, Q12, Q15, Q16b, Q17, Q18, Q21 e LF14-Q5u** (os 11 da linha B-106; critério da linha), mais os próprios Qw, Q5v, Qc, Q4b, Q4c, Qel, Qtpl, Qd2, Q16c, Q9b, Q9d, Q9f, Q9g, Q18b e Q18c. Todos vivos com o teste de hoje (tabelas da reprodução).
+8. **AC8 — verde com o código de hoje.** Sem nenhum mutante, os testes de hoje e os novos passam; `npm test` total = 2197 + número de casos novos (o protótipo do `@sm` tem 10, mais 1 do AC6 b; o `@dev` registra o número real), "Piso de cobertura: OK."; **nenhum arquivo de `web/src` com diferença** (`git diff --stat` só lista os arquivos da "File List (prevista)").
+9. **AC9 — vermelho contra os mutantes (TEST-RF50-01 a 04).** Em cópia, com os testes novos, cada mutante marcado "deve morrer" deixa ≥ 1 caso vermelho: em especial **Q1, Q2, Q4, Q9, Q12, Q15, Q16b, Q17, Q18, Q21 e LF14-Q5u** (os 11 da linha B-106; critério da linha), mais os próprios Qw, Q5v, Qc, Q4b, Q4c, Qel, Qtpl, Qd2, Q16c, Q9b, Q9d, Q9f, Q9g, Q18b e Q18c, e os do `@po` P1, P3, P5, P6, P8 e P13 e o Q3 do gate (ver "Validação do `@po`"). Todos vivos com o teste de hoje (tabelas da reprodução). Os **limites declarados** (P2, P4, P5c, P7, P9, P10) ficam vivos com o teste novo e escritos num comentário dele (D8); o P9, no ponto medido, já morre hoje pelo `status-paciente.test.ts`.
 10. **AC10 — sem editar o que existe, sem afrouxar (REL-FIX-054 intacta).** Os asserts de hoje ficam como estão, **exceto** os três reescritos sem perder força, que o `@dev` aponta no Dev Agent Record: o AC5 de `pet.especie` (substituído pelo AC4 acima), o teste de importadores (AC6 acima) e as leituras de `PONTOS`/`USOS`/AC6 (AC5 acima). Nenhum teste da `REL-FIX-054` é apagado, desligado nem editado (o AC9 dela, sem marca invisível, segue valendo); nenhum `skip`, `only` ou `todo`; o conjunto de exportações do módulo (`especie-paciente.test.ts:101`) intacto.
 11. **AC11 — gates, escopo e higiene.** `lint`, `typecheck` e `test` (raiz) verdes; `check:migrations` não se aplica; `supabase/`, `.aiox-core/`, `web/src` e `web/tests/coverage-floor.json` com 0 bytes de diferença; o cabeçalho do guardrail ("Guardrails textuais...") e `guardrails-sem-import.test.ts` continuam verdes (só `node:*` e `typescript`); nenhuma função nova com `export`; nenhum caractere invisível, marca combinante, astral nem emoji **literal** nos arquivos de teste e na story (escapes `\u`); nenhum `console.`; sem PII (dados de exemplo sintéticos).
 
@@ -207,6 +207,20 @@ Cada um aplicado **em cópia** (`git archive HEAD` fora da árvore), um por vez.
 | Q18c | `toUpperCase()` | **vivo** (suíte) | morto só por AC7 b (equivalente por comportamento) | morrer (D3) |
 | Q5f | `first-letter:lowercase` no `<td>` da espécie | morto (2) | morto | continuar morrendo |
 | Qs | `uppercase` em `statusColors.ativo` | morto (1) | morto | continuar morrendo |
+| P1 (`@po`) | classe do `<td>` do selo em modelo de string com literal em `${}` | **vivo** | morto (AC1) | morrer |
+| P3 (`@po`) | classe do `<td>` do selo por `['px-5 py-4', 'uppercase'].join(' ')` | **vivo** | morto (AC1) | morrer |
+| P5 (`@po`) | `import(nome)` com `const nome = './especie-paciente'` em `src/lib/lab` | **vivo** | vivo; morto pelo AC6 b (D10) | morrer |
+| P6 (`@po`) | regra `.uppercase-especie { text-transform: uppercase }` em `globals.css` e a classe no `<td>` do selo | **vivo** | vivo; morto pela lista de classes globais (D2) | morrer |
+| Q3 (gate) | `dl.grid dd { text-transform: lowercase }` em `globals.css` | **vivo** | vivo; morto pela lista de classes globais (D2: `grid` está no `<dl>` de "Dados clínicos") | morrer |
+| P8 (`@po`) | `src/app/lab/pacientes/layout.tsx` novo com `<div className="uppercase">{children}</div>` | **vivo** | vivo; morto com `{children}` de todo o `/lab` (D1) | morrer |
+| P13 (`@po`) | `<Cru especie={pet.especie} />` no `<article>` da ficha do tutor (fora do `<p>` travado), com `function Cru({ especie })` que desenha `{especie}` | **vivo** | vivo; morto pelo par elemento e atributo (D9) | morrer |
+| P2 (`@po`) | classe `uppercase` de uma `const` de **outro** arquivo (`src/lib/lab/classes-caixa.ts`) no `<td>` do selo | **vivo** | vivo | limite declarado (D8) |
+| P4 (`@po`) | `<EspecieCrua {...pet} />` no `<article>` da ficha do tutor (fora do `<p>` travado), com `function EspecieCrua({ especie })` | **vivo** | vivo | limite declarado (D8) |
+| P5c (`@po`) | `` import(`./especie-${resto}`) `` com `const resto = 'paciente'` | **vivo** | vivo | limite declarado (D8) |
+| P7 (`@po`) | `uppercase` no `<select>` de status do cadastro (`statusLabel` em array fora de JSX) | **vivo** | vivo | limite declarado (D8) |
+| P9 (`@po`) | `<Selo texto={statusLabel(...)} />` com `function Selo` do mesmo arquivo em `<span className="uppercase">` | morto (1: `status-paciente.test.ts`, trecho do selo) | vivo | limite declarado (D8); neste ponto já travado |
+| P10 (`@po`) | `a[CAMPO]` com `const CAMPO = 'especie' as const` no `.map` da ficha do tutor | **vivo** | vivo | limite declarado (D8) |
+| P11 (`@po`) | `[text-transform:uppercase]` no `<td>` do selo | morto (AC7 de hoje) | vivo no protótipo isolado; morto pelo AC7 de hoje, que fica | continuar morrendo |
 
 ### Mutantes do próprio teste (o detetor enxugado não pode passar)
 
@@ -230,29 +244,29 @@ Aqui o vermelho é contra mutantes (o código de hoje está certo).
 - [ ] **T0 Base.** Na árvore de trabalho: `git status --short` vazio; `npm test` 2197/2197 (`aa03d5a`), "Piso de cobertura: OK." como linha de base. Conferir que a story `REL-FIX-050` não tem marca combinante literal (ver "Divergências"). Registrar `main` e contagem.
 - [ ] **T1 Vermelho (prova de que o buraco existe).** Em cópia fora da árvore, aplicar os 11 mutantes da linha B-106 (e os próprios que quiser) **sem** os testes novos e registrar `npm test`, `lint` e `typecheck` verdes. O `@dev` repete, não confia.
 - [ ] **T2 Detetores com autoteste (AC2, AC5, AC6).** Escrever as funções (token de caixa, classes do elemento, ancestrais, `semComentarios`, especificadores e resolução) e seus autotestes de fonte de exemplo; **ainda sem varrer `web/src`**. Autotestes verdes.
-- [ ] **T3 Ancestral e CSS (AC1, AC3).** Varrer `labFiles` e o casco; varrer os `.css` do `/lab` e os importados. Verdes com o código de hoje (11 chamadas, 6 arquivos).
-- [ ] **T4 Valor cru e comentário (AC4, AC5).** Trocar a regra do AC5 de `pet.especie` pelo AST; trocar `read` por `semComentarios` em `PONTOS`, `USOS` e AC6. Conferir que `LabEvolutionTable.tsx` não vira falso positivo.
-- [ ] **T5 Importadores (AC6).** Trocar a regex do teste de importadores pelo detetor; lista esperada igual.
+- [ ] **T3 Ancestral e CSS (AC1, AC3).** Varrer `labFiles` e todo `{children}` do `/lab` (D1); lista de classes de caixa de `globals.css` (D2); varrer os `.css` do `/lab` e os importados. Verdes com o código de hoje (11 chamadas, 6 arquivos, 2 `{children}`).
+- [ ] **T4 Valor cru e comentário (AC4, AC5).** Trocar a regra do AC5 de `pet.especie` pelo AST, com os pares elemento e atributo da D9; trocar `read` por `semComentarios` em `PONTOS`, `USOS` e AC6. Conferir que `LabEvolutionTable.tsx` não vira falso positivo.
+- [ ] **T5 Importadores (AC6).** Trocar a regex do teste de importadores pelo detetor; lista esperada igual. Acrescentar o AC6 b (literal `especie-paciente` só em especificador, D10).
 - [ ] **T6 Localidade (AC7).** Caso `iguana` no módulo e a regra de texto do AC1 do módulo.
 - [ ] **T7 Verde.** `npm test` sem mutante (2197 + casos novos), piso OK; `lint` e `typecheck` verdes; `git diff --stat` só nos arquivos da File List.
-- [ ] **T8 Vermelho contra mutantes (AC9).** Todos os da tabela (e T1 a T8 do teste), um por vez em cópia; registrar quantos casos falham em cada; restaurar e conferir com `cmp`.
+- [ ] **T8 Vermelho contra mutantes (AC9).** Todos os da tabela (inclusive os do `@po`; e T1 a T8 do teste), um por vez em cópia; os limites declarados (D8) ficam vivos e escritos num comentário do teste; registrar quantos casos falham em cada; restaurar e conferir com `cmp`.
 - [ ] **T9 Higiene (AC10 e AC11).** Nenhum não ASCII literal fora de comentário nos testes; nenhum `export` novo; `guardrails-sem-import.test.ts` verde; o AC9 da `REL-FIX-054` verde.
 - [ ] **T10** `@dev` preenche o "Dev Agent Record" e a "File List (implementada)"; o `@qa` roda o gate e refaz os mutantes por conta própria.
 
 ## Riscos
 
-- **R1. Classe de caixa fora do alcance do AST do mesmo arquivo.** `className={cn(...)}`, classe passada por prop de um pai em **outro** arquivo, regra global de `globals.css` (Q3). O detetor não as vê. Hoje nenhum ancestral tem expressão assim (35 ancestrais medidos). Mitigação opcional (D8): reprovar `className` de ancestral com chamada de função não resolvida, ao custo de uma lista de exceções. Limite escrito no próprio teste.
+- **R1. Classe de caixa fora do alcance do AST do mesmo arquivo.** `className={cn(...)}`, classe passada por prop de um pai em **outro** arquivo, regra global de `globals.css` (Q3). O detetor não as vê. Hoje nenhum ancestral tem expressão assim (35 ancestrais medidos). Mitigação opcional (D8): reprovar `className` de ancestral com chamada de função não resolvida, ao custo de uma lista de exceções. Limite escrito no próprio teste. **Medido pelo `@po`** (D8): também ficam fora o rótulo que passa por variável ou prop antes de chegar ao JSX (P7, P9), o espalhamento `{...pet}` (P4), a chave calculada (P10) e o `import()` com nome montado (P5c). Regra global por **seletor de elemento** (`dd { ... }`, sem classe) segue fora (só navegador vê).
 - **R2. Falso positivo do valor cru (medido uma vez).** `{ laudos, especie }` em parâmetro de `LabEvolutionTable` é nome de prop, não valor; por isso só `const { especie } = x` conta. Futuras comparações legítimas (`pet.especie === 'canino'` para decidir algo) reprovam: a saída é o `@dev` acrescentar a forma à lista de formas permitidas **com justificativa**, como o `PET_ESPECIE_PERMITIDO` faz hoje.
 - **R3. Falso positivo da classe de caixa.** Se alguém pôr `uppercase` num elemento que **envolve** a espécie por uma boa razão (cabeçalho de seção), o teste reprova de propósito: o texto da espécie sairia em maiúsculas. A saída é mover a classe para o elemento que só tem o título. Hoje nenhum.
 - **R4. Comentário e AST.** `semComentarios` procura comentários pelos limites dos nós da árvore; `//` no início de texto de JSX poderia parecer comentário (o protótipo exclui os limites de `JsxText`). O autoteste do AC5 fixa os dois lados. Se a versão do `typescript` mudar o formato dos nós, o autoteste falha antes do teste de varredura.
 - **R5. Tempo e CI.** A varredura por AST de ~250 arquivos custou cerca de 2 s (importadores) e 1 s (ancestrais) no protótipo; aceitável. Se passar de poucos segundos na CI, filtrar por texto **antes** do AST só para descartar arquivos sem a palavra `especie-paciente` **não** serve (uma concatenação de string a esconderia); preferir cache da árvore por arquivo dentro do teste.
-- **R6. Estimativa.** 0,25 d cobre o protótipo adaptado ao estilo do arquivo (escapes, cabeçalho, mensagens) e as rodadas de mutante com `npm test` (cerca de 3 min cada em máquina sem carga, 11 + cerca de 15). Se o `@dev` reescrever os três testes do AC10 com cuidado, pode chegar a 0,4 d; não medido (D7).
+- **R6. Estimativa.** (Revista pelo `@po` para 0,5 d, D7.) 0,25 d cobria o protótipo adaptado ao estilo do arquivo (escapes, cabeçalho, mensagens) e as rodadas de mutante com `npm test` (cerca de 3 min cada em máquina sem carga, 11 + cerca de 15). Se o `@dev` reescrever os três testes do AC10 com cuidado, pode chegar a 0,4 d; não medido (D7).
 - **R7. Localidade do ambiente.** A parte (b) do AC7 é regra de estilo e fixa `'pt-BR'`; trocar por `'pt'` exige editar o teste. Medi que o caso sem localidade **não** segue `LC_ALL`; se uma versão nova do Node mudar isso, o comportamento (parte a) já cobre `tr-TR`.
 
 ## Fora de escopo
 
 - Qualquer mudança em `web/src` (módulo, telas, `LabShell`, `globals.css`) e em `supabase/`, `.aiox-core/`, plano, gates.
-- Q3 (regra global em `globals.css` aplicada por nome de classe), Q7 e Q8 (INFO-RF50-01, já fechados no gate).
+- Q7 e Q8 (INFO-RF50-01, já fechados no gate). Q3 (regra global em `globals.css`) **sai daqui** pela D2 do `@po` na forma do gate (`dl.grid dd`, morta porque `grid` está no ancestral); regra global só por seletor de elemento, sem classe, continua fora.
 - `normal-case`, `font-variant-caps` e `::first-letter` por CSS (a linha não pede; D2).
 - Guardrail de importação para `src/app/api`, exportação e ferramentas (o AC10 da `REL-FIX-050` já os cobre pelos nomes originais).
 - Conferência em navegador (COND-RF50-02 da `REL-FIX-050`, do dono; não muda aqui).
@@ -260,12 +274,12 @@ Aqui o vermelho é contra mutantes (o código de hoje está certo).
 
 ## Não conferido (registro do `@sm`)
 
-- **Mutantes do próprio teste T1 a T6 e T8** são dedução; só T7 foi medido.
+- **Mutantes do próprio teste T1 a T6 e T8** são dedução; só T7 foi medido. (`@po`: T1, T2, T3, T4 e T6 medidos, cada um com 1 vermelho; ver "Validação do `@po`".)
 - **Os mutantes próprios** rodaram com `node --test` do glob do `npm test`, sem cobertura, não com `npm test`.
 - **`npm test` com o protótipo dentro** (2197 + 10): não rodado inteiro; rodei só os arquivos do protótipo e do módulo.
 - **`next build`, E2E e CI do PR:** não rodados (story só de teste; nada de `web/src` muda).
-- **Outras localidades** (`az`, `lt`): só `tr-TR` medido; `az` tem a mesma regra do I pontuado por conhecimento geral, não medido aqui.
-- **Versão do `typescript`** do projeto não conferida; o protótipo roda com a instalada em `web/node_modules`.
+- **Outras localidades** (`az`, `lt`): só `tr-TR` medido; `az` tem a mesma regra do I pontuado por conhecimento geral, não medido aqui. (`@po`: `az` medido, U+0130; `lt` não.)
+- **Versão do `typescript`** do projeto não conferida; o protótipo roda com a instalada em `web/node_modules`. (`@po`: 5.9.3.)
 - **Estimativa:** palpite, não medido.
 
 ## Invariantes respeitados
@@ -283,10 +297,10 @@ Aqui o vermelho é contra mutantes (o código de hoje está certo).
 
 | Arquivo | Mudança |
 |---|---|
-| `web/tests/unit/guardrails/especie-paciente.test.ts` | detetores com autoteste; AC7 (CSS e ancestral) ampliado; AC5 de `pet.especie` por AST; `semComentarios` em `PONTOS`/`USOS`/AC6; importadores por AST; regra de texto da localidade no AC1 do módulo |
+| `web/tests/unit/guardrails/especie-paciente.test.ts` | detetores com autoteste; AC7 (CSS e ancestral) ampliado; AC5 de `pet.especie` por AST; `semComentarios` em `PONTOS`/`USOS`/AC6; importadores por AST e literal `especie-paciente` só em especificador (D10); todo `{children}` do `/lab` (D1); classes de caixa de `globals.css` (D2); props por par elemento e atributo (D9); limites da D8 num comentário; regra de texto da localidade no AC1 do módulo |
 | `web/tests/unit/especie-paciente.test.ts` | caso `iguana` (e `ibis`, `i`, `\u0131guana`) no bloco do AC2 |
 | `docs/stories/REL-FIX-058.guardrail-de-especie-fecha-as-folgas-do-gate-da-rel-fix-050.md` | esta story (File List, caixas, Dev Agent Record) |
-| `docs/plano-conclusao-2026-12.md` | só a linha B-106 (quem edita é o orquestrador ou o `@po`; ver "Texto proposto") |
+| `docs/plano-conclusao-2026-12.md` | só a linha B-106 (quem edita é o orquestrador; ver "Texto proposto para o plano (do `@po`; substitui o do `@sm`)") |
 
 **Sem mudança:** `docs/stories/REL-FIX-050.rotulo-unico-de-especie-no-lab.md` (o DOC-RF50-01 já foi corrigido por escape no commit `eb23645`). Nenhum arquivo de `web/src`, `supabase/`, `.aiox-core/`, `coverage-floor.json` nem gate.
 
@@ -302,7 +316,7 @@ Aqui o vermelho é contra mutantes (o código de hoje está certo).
 | Mutantes "do gate da `REL-FIX-050`" | Os 11 citados continuam aplicáveis ao código de `aa03d5a` (a `REL-FIX-054` não mexeu nos trechos) | Sem divergência |
 | 0,25 d | Compatível com dois arquivos de teste; não medido | Mantida (D7) |
 
-## Decisões abertas para o `@po` (propostas do `@sm`)
+## Decisões abertas para o `@po` (propostas do `@sm`; histórico, decididas em "Decisões do `@po`")
 
 - **D1. Desenho do AC1.** Recomendo **B (AST por ancestral)**. Alternativas: A (texto, falso positivo imediato em `<th>`/`<h2>`) e C (lista fechada por arquivo, trava estilo).
 - **D2. O que conta como "caixa".** Recomendo `uppercase`, `lowercase`, `capitalize` e `text-transform`/`@apply` dessas classes; **`normal-case` fica fora** (desfaz); `font-variant-caps` e `::first-letter` por CSS fora (a linha não pede). Confirmar.
@@ -313,7 +327,7 @@ Aqui o vermelho é contra mutantes (o código de hoje está certo).
 - **D7. Estimativa.** Manter 0,25 d (a da linha), com o aviso de R6 (pode chegar a 0,4 d).
 - **D8. `className` com chamada de função em ancestral.** Recomendo **aceitar o limite** (R1) e escrevê-lo no teste. Alternativa: reprovar `className` com chamada ou identificador não resolvido em ancestral da espécie ou do selo (hoje 0 casos; mais forte, mas obriga lista de exceções quando `cn(...)` entrar).
 
-## Texto proposto para o plano
+## Texto proposto para o plano (do `@sm`; substituído pelo do `@po`, abaixo)
 
 Só a linha B-106 muda; **nenhuma linha nova**. Seis colunas, sete barras, nenhuma barra dentro de célula. Substitui a linha atual (`docs/plano-conclusao-2026-12.md:158`):
 
@@ -342,6 +356,92 @@ Só a linha B-106 muda; **nenhuma linha nova**. Seis colunas, sete barras, nenhu
 
 - **Condição:** COND-RF58-01 (CI do PR verde na cabeça mesclada). Navegador: nada a conferir. Sem linha nova no plano; texto da B-106 acima.
 
+## Validação do `@po` (2026-12-08, Pax)
+
+**Decisão: GO, 9/10. Status: Draft → Ready.** Régua: a linha B-106 (os 11 mutantes do gate da `REL-FIX-050`) e as recomendações das `issues` TEST-RF50-01 a 04 do gate. As "Decisões do `@po`" abaixo prevalecem.
+
+**Checklist de 10 pontos**
+
+| # | Ponto | Resultado | Observação |
+|---|---|---|---|
+| 1 | Título claro | OK | Diz o tema (guardrail de espécie do `/lab`), a origem (gate da `REL-FIX-050`) e as quatro folgas. |
+| 2 | Descrição completa | OK | Linguagem simples e tabela de código com arquivo:linha; linhas do guardrail (`:162`, `:195`, `:223-239`, `:283-291`), do módulo (`:43`), do teste do módulo (`:73-80`, `:101`) e de `LabEvolutionTable.tsx:57` reconferidas em `aa03d5a`; 21 `uppercase` em 6 arquivos e 2 `normal-case` no `/lab`, medidos. |
+| 3 | ACs testáveis | OK depois de ajuste | Todos por unidade, com autoteste de cada detetor. Ajustes: AC1 (todo `{children}`, classes de caixa de `globals.css`, limite das 4 chamadas fora de JSX), AC2 (três casos), AC4 (par elemento e atributo), AC6 b (literal `especie-paciente`), AC8 e AC9 (mutantes do `@po`). |
+| 4 | Escopo dentro e fora | OK depois de ajuste | Só dois arquivos de teste; `web/src` intacto (D5). Q3 sai de "fora de escopo" (morre de graça pela D2); limites medidos escritos (D8). |
+| 5 | Dependências | OK | B-47 no `main` (PR #115); B-110 no `main` (`aa03d5a`), nenhum mutante morreu por ela (refeito, tabela abaixo). |
+| 6 | Estimativa | OK depois de ajuste | 0,25 d para 0,5 d (D7). |
+| 7 | Valor | OK | Proteção contra texto errado ("SUÍNO", "suino") que hoje passaria com o CI verde; risco de produção zero. |
+| 8 | Riscos | OK depois de ajuste | R1 ganha os limites medidos pelo `@po`; R6 com a estimativa nova. Custo de manutenção avaliado abaixo. |
+| 9 | Critério de pronto | OK | Par "vivo sem o teste novo, morto com ele" para cada mutante, em cópia; `lint`, `typecheck`, `test`; diff zero em `web/src`. |
+| 10 | Alinhamento e veracidade | Parcial | Uma afirmação não batia com o artefato: a story diz que o protótipo mata Q18b e Q18c "por texto de `'pt-BR'`", mas `proto/` não tem essa regra (só o caso `iguana`, em `rf50-04.append.ts`); refiz com a regra do AC7 b e os dois morrem (abaixo). O "4 linhas de texto para o guardrail" fica como desenho, não como medida. |
+
+**Executor e gate:** `@dev` executa, `@qa` faz o gate e refaz os mutantes; story só de teste, sem `@architect` nem `@data-engineer`. CodeRabbit: o CLI roda só no WSL do dono; não exigido aqui (mesma prática das stories anteriores do plano).
+
+**Reprodução por execução** (cópias `git archive HEAD` de `08b65b0` fora da árvore, uma por laço, `web/node_modules` por ligação simbólica; Node 22.23.5, `typescript` 5.9.3; scripts e saídas em `/tmp/claude-0/s/933048846366/scratchpad/po-b106/`, não versionados; dados sintéticos)
+
+1. **Base:** `npm test` exit 0, **2197/2197**, "Piso de cobertura: OK."; `tsc --noEmit` 0.
+2. **Os 11 mutantes da linha, com os testes de hoje** (um por cópia; `npm test` completo, `eslint` dos arquivos tocados, `tsc --noEmit`): Q1, Q2, LF14-Q5u, Q21, Q4, Q12, Q15, Q16b, Q17, Q9 e Q18, cada um com `npm test` exit 0, **2197/2197**, "Piso de cobertura: OK.", `eslint` 0 e `tsc` 0: **os 11 vivos**, como o `@sm` mediu.
+3. **Os 11 com o protótipo do `@sm`** (arquivo `proto-b106.test.ts` sem mudança, mais `rf50-04.append.ts` no teste do módulo, mais a regra de texto do AC7 b escrita pelo `@po`): **os 11 morrem**. Q1, Q2, LF14-Q5u e Q21 pelo teste de ancestral; Q4 pelo de CSS; Q12, Q15 e Q17 pelo de valor cru; Q16b por esse e pelo de trecho fora de comentário (2 falhas); Q9 pelo de importadores; Q18 pelo caso `iguana` (1 falha no teste do módulo, 19 passam) e pela regra de texto. Base do protótipo: 9/9, 20/20 no teste do módulo com o caso `iguana`, e a regra de texto verde.
+4. **Q18b e Q18c** (`toLocaleUpperCase()` e `toUpperCase()`): vivos com o protótipo do `@sm` inteiro (9/9 e 20/20) e mortos **só** pela regra de texto do AC7 b. Confirma a D3.
+5. **Sem falso positivo no `/lab` de hoje:** os 9 testes do protótipo passam na base, inclusive com os 21 `uppercase` legítimos (`<th>`, `<h2>`, rótulos de formulário e `LabEvolutionTable`) e com `LabEvolutionTable.tsx:57` (desestruturação de parâmetro). A versão do `@po` (D1, D2, D9, D10; 268 linhas, 19 a mais) também passa 10/10 na base.
+6. **Localidade no Node 22.23.5 (ICU 78.3):** com `LC_ALL` vazio, `tr_TR.UTF-8` e `az_AZ.UTF-8` (a localidade padrão do `Intl` vira `und`, `tr-TR` e `az-AZ`), `'iguana'.toLocaleUpperCase()` e `'iguana'.toUpperCase()` começam com U+0049; `toLocaleUpperCase('tr-TR')` e `toLocaleUpperCase('az')` com U+0130; `'pt-BR'` com U+0049, e `'\u0131guana'` com `'pt-BR'` também U+0049. A afirmação da story confere.
+7. **DOC-RF50-01:** `eb23645` está no histórico de `aa03d5a` e troca exatamente 2 marcas combinantes (U+0301) por escape na story `REL-FIX-050`; hoje ela tem 0 caracteres das categorias `Mn`, `Me`, `Cf`, `Co`, `Cs`, nenhum U+200B a U+200D, U+FEFF nem astral, e está em NFC; as linhas 199, 356, 459 e 467 usam `Sui\u0301no` e `O\u0301bito` entre crases. Confere; D4.
+
+**Mutantes próprios do `@po`** (contra o desenho; "hoje" = `npm test` completo, `eslint` dos tocados e `tsc` com os testes de hoje; "protótipo" = o do `@sm`; "`@po`" = o protótipo com D1, D2, D9 e D10):
+
+| # | Alteração | Hoje | Protótipo do `@sm` | Versão do `@po` | Decisão |
+|---|---|---|---|---|---|
+| P1 | classe do `<td>` do selo em modelo de string com literal em `${}` | `npm test` 2197/2197, piso OK, lint 0, tsc 0 (**vivo**) | morto (ancestral) | morto | morrer |
+| P3 | classe do `<td>` do selo por `['px-5 py-4', 'uppercase'].join(' ')` | `npm test` 2197/2197, piso OK, lint 0, tsc 0 (**vivo**) | morto (ancestral) | morto | morrer |
+| P11 | `[text-transform:uppercase]` no `<td>` do selo | `npm test` 2196/2197, piso OK, lint 0, tsc 0 (morto) | vivo | não rodado (sem regra nova para isso) | continua morrendo pelo AC7 de hoje, que fica |
+| P8 | `src/app/lab/pacientes/layout.tsx` novo com `<div className="uppercase">{children}</div>` | `npm test` 2197/2197, piso OK, lint 0, tsc 0 (**vivo**) | vivo | morto (D1) | morrer |
+| P6 | `.uppercase-especie { text-transform: uppercase }` em `globals.css` e a classe no `<td>` do selo | `npm test` 2197/2197, piso OK, lint 0, tsc 0 (**vivo**) | vivo | morto (D2) | morrer |
+| Q3 | `dl.grid dd { text-transform: lowercase }` em `globals.css` (mutante do gate) | `npm test` 2197/2197, piso OK, lint não se aplica (só CSS), tsc 0 (**vivo**) | vivo | morto (D2) | morrer |
+| P13 | `<Cru especie={pet.especie} />` dentro do `<article>` da ficha do tutor (fora do `<p>` travado por `PONTOS`), com `function Cru({ especie })` que desenha `{especie}` | `npm test` 2197/2197, piso OK, lint 0, tsc 0 (**vivo**) | vivo | morto (D9) | morrer |
+| P5 | `import(nome)` com `const nome = './especie-paciente'` em `src/lib/lab` | `npm test` 2197/2197, piso OK, lint 0, tsc 0 (**vivo**) | vivo | morto (D10) | morrer |
+| P2 | classe `uppercase` de `const` de outro arquivo (`src/lib/lab/classes-caixa.ts`) no `<td>` do selo | `npm test` 2197/2197, piso OK, lint 0, tsc 0 (**vivo**) | vivo | vivo | limite (D8) |
+| P4 | `<EspecieCrua {...pet} />` dentro do `<article>` da ficha do tutor (fora do `<p>` travado), com `function EspecieCrua({ especie })` | `npm test` 2197/2197, piso OK, lint 0, tsc 0 (**vivo**) | vivo | vivo | limite (D8) |
+| P5c | `` import(`./especie-${resto}`) `` com `const resto = 'paciente'` | `npm test` 2197/2197, piso OK, lint 0, tsc 0 (**vivo**) | vivo | vivo | limite (D8) |
+| P7 | `uppercase` no `<select>` de status do cadastro (`statusLabel` em array fora de JSX) | `npm test` 2197/2197, piso OK, lint 0, tsc 0 (**vivo**) | vivo | vivo | limite (D8) |
+| P9 | `<Selo texto={statusLabel(...)} />`, `function Selo` do mesmo arquivo com `<span className="uppercase">` | `npm test` 2196/2197, piso OK, lint 0, tsc 0 (morto) | vivo | vivo | limite (D8); neste ponto o selo já é travado pelo `status-paciente.test.ts` |
+| P10 | `a[CAMPO]` com `const CAMPO = 'especie' as const` no `.map` da ficha do tutor | `npm test` 2197/2197, piso OK, lint 0, tsc 0 (**vivo**) | vivo | vivo | limite (D8) |
+
+P4 e P13 foram medidos primeiro dentro do `<p>` da ficha do tutor e morriam hoje pelo trecho de `PONTOS` (2 falhas cada, sem valor como prova); a tabela traz a segunda posição, dentro do `<article>` e fora do `<p>`. P9 e P11 já morrem hoje (P9 pelo `status-paciente.test.ts`, trecho exato do selo; P11 pelo AC7 de hoje, `text-transform` no texto).
+
+Também refeitos com a versão do `@po`: os 25 mutantes que o protótipo do `@sm` matava (os 11 da linha menos Q18, e Qw, Q5v, Qc, Q4b, Q4c, Qel, Qtpl, Qd2, Q16c, Q9b, Q9d, Q9f, Q9g, P1, P3) **continuam mortos** (25 de 25).
+
+**Mutantes do próprio teste** (sobre a versão do `@po`, na base, um por vez): T1 (subida só até o primeiro elemento), T2 (token sem tirar variante e `!`), T3 (`const` do arquivo ignorada), T4 (`export ... from` ignorado) e T6 (`semComentarios` sem efeito) deixam cada um 1 teste vermelho (autoteste correspondente). T5 (extensão `.js` na resolução) não foi rodado: a comparação pelo nome final cobre o mesmo caso, então o `@qa` deve reduzir as duas juntas. T8 segue dedução.
+
+**Custo de manutenção do guardrail por AST.** Tamanho: o protótipo tem 249 linhas, a versão do `@po` 268; no arquivo de hoje (514 linhas) a entrega deve somar cerca de 250 a 300 linhas, com os três testes reescritos (AC10). Tempo: cada arquivo de protótipo roda em 3 a 4,5 s (inclui subir o Node e o `typescript`; máquina de 4 núcleos com carga entre 5 e 17). Fragilidade a refatoração legítima, medida ou lida: (a) mover `uppercase` de `<th>`/`<h2>` ou mudar estilo que não envolve a espécie: nada reprova; (b) reorganizar JSX em volta da espécie sem classe de caixa: nada reprova; (c) um componente novo que recebe a espécie crua por prop: reprova de propósito, e a saída é acrescentar o par na lista (D9), como o `PET_ESPECIE_PERMITIDO` já faz hoje; (d) um `layout.tsx` novo no `/lab` com `uppercase` em volta de `{children}`: reprova de propósito (D1); (e) trocar `className="..."` por `cn(...)` com literais: segue vigiado (literal dentro da expressão); com constante de outro arquivo: não vigiado (limite, D8); (f) mudar o formato dos nós em versão nova do `typescript`: os autotestes falham antes das varreduras (R4). Avaliação: custo aceitável para um guardrail de tela clínica; a regra mais frágil é a lista de pares da D9, de propósito curta.
+
+`[AUTO-DECISION]` Generalizar o casco para todo `{children}` do `/lab` → mata P8 sem falso positivo medido (motivo: a lista fixa de dois arquivos não vê um layout novo).
+`[AUTO-DECISION]` Classes de caixa de `globals.css` entram no detetor de token → mata P6 e Q3 com cerca de 5 linhas e sem falso positivo (motivo: `badge-clinical` não tem uso no `/lab`; seletor sem classe segue limite).
+`[AUTO-DECISION]` Par elemento e atributo no lugar do nome do atributo → mata P13 (motivo: hoje são três usos, todos conhecidos).
+`[AUTO-DECISION]` Regra de literal `especie-paciente` (AC6 b) → mata P5; é a alternativa que o próprio gate recomendou para a TEST-RF50-03 (motivo: 0 ocorrência fora de especificador e de comentário hoje).
+`[AUTO-DECISION]` Não proibir espalhamento `{...x}` no `/lab` (0 hoje) → seria regra de estilo larga demais para um caso que exige reescrita intencional (motivo: limite declarado, D8).
+`[AUTO-DECISION]` Estimativa 0,5 d → regras a mais e cerca de 40 mutantes (motivo: palpite; R6).
+
+## Decisões do `@po` (prevalecem sobre D1 a D8 do `@sm`)
+
+- **D1. Desenho do AC1: B (AST por ancestral), com o casco generalizado.** Toda expressão `{children}` de qualquer arquivo de `labFiles` entra como alvo da subida, não só `LabShell.tsx` e `app/lab/layout.tsx` (P8 morre; base sem falso positivo). A afirmação de contagem passa a cobrir também os `{children}` (ao menos 2). A e C ficam rejeitadas pelos motivos do `@sm`.
+- **D2. O que conta como caixa:** `uppercase`, `lowercase`, `capitalize` (com variantes, `!` e colchetes, como o `@sm` propôs) **e** toda classe citada no seletor de uma regra de `src/app/globals.css` com `text-transform: uppercase|lowercase|capitalize` ou `@apply` dessas classes (extraída por texto; hoje só `badge-clinical`, sem uso no `/lab`). Mata P6 e o Q3 do gate. `normal-case`, `font-variant-caps`, `::first-letter` por CSS e regra global só por seletor de elemento ficam fora (limite escrito).
+- **D3. Regra de texto da localidade (AC7 b): sim.** Medido: Q18b e Q18c só morrem por ela; o comportamento (AC7 a) mata Q18 (`tr-TR`) e mataria `az` (medido U+0130).
+- **D4. DOC-RF50-01: fechado sem trabalho** (já corrigido em `eb23645`, medido); sai da linha B-106. Sem teste de docs.
+- **D5. `web/src`: nenhuma mudança.** Confirmado: o módulo já fixa `'pt-BR'`; nenhum dos mutantes exige código.
+- **D6. Linha nova no plano: nenhuma.** Só a B-106 muda (texto abaixo); B-111 não é necessária.
+- **D7. Estimativa: 0,5 d** (era 0,25 d): as regras das D1, D2, D9 e D10 (cerca de 30 linhas e autotestes) e cerca de 40 rodadas de mutante. Palpite, não medido.
+- **D8. Limites aceitos e escritos num comentário do teste** (vivos medidos, todos exigem reescrita intencional): classe de caixa vinda de constante de **outro** arquivo ou de chamada de função não resolvida (P2; `cn(...)` com literais segue vigiado); rótulo que passa por variável ou array antes do JSX (P7, as 4 chamadas de `statusLabel` do cadastro) ou por prop a um componente que aplica a caixa (P9); espalhamento `{...pet}` para um componente que desenha a espécie (P4); chave calculada (`a[CAMPO]`, P10); `import()` com nome montado em partes (P5c); regra global só por seletor de elemento. A alternativa "reprovar `className` com chamada não resolvida" fica rejeitada (lista de exceções quando `cn` entrar).
+- **D9. Props permitidas por par elemento e atributo:** o valor cru de `especie` só vale como argumento de `especieLabel` ou em `petSpecies` do `<ManualExamForm>` e `especie` da `<LabEvolutionTable>` (os três usos de hoje). Mata P13. Um componente novo que receba a espécie entra na lista com justificativa (R2).
+- **D10. AC6 b: literal `especie-paciente` só em especificador de importação** (fora do módulo, em `srcFiles`; comentário não conta). Mata P5; P5c fica como limite (D8). É a segunda alternativa da recomendação da TEST-RF50-03 no gate.
+- **Condição:** COND-RF58-01 (CI do PR verde na cabeça mesclada). Navegador: nada a conferir (nenhuma tela muda).
+- **Observação para o orquestrador (sem ação nesta story):** o bloco `closure_d1_rel_fix_054` (proposto no gate da `REL-FIX-054` para o fim do gate da `REL-FIX-050`) ainda não está colado nesse gate em `aa03d5a`; não é trabalho da B-106.
+
+## Texto proposto para o plano (do `@po`; substitui o do `@sm`)
+
+Só a linha B-106 muda; nenhuma linha nova. Seis colunas, sete barras, nenhuma barra dentro de célula (conferido por script). Substitui a linha atual (`docs/plano-conclusao-2026-12.md:158`):
+
+| B-106 | Guardrail de espécie do `/lab` (`web/tests/unit/guardrails/especie-paciente.test.ts` e `web/tests/unit/especie-paciente.test.ts`), pendências low do gate da `REL-FIX-050` (origem: B-47), story `REL-FIX-058` (Ready, GO 9/10 do `@po` em 2026-12-08): hoje os 11 mutantes do gate passam com `npm test` 2197/2197, `lint` e `typecheck` verdes (medido em `aa03d5a` pelo `@sm` e pelo `@po`, depois da `REL-FIX-054`; nenhum morreu por causa dela). Desenho, só teste e por AST: (1) TEST-RF50-01: nenhum ancestral das chamadas de `especieLabel` e `statusLabel` nem de nenhum `{children}` do `/lab` com `uppercase`, `lowercase` ou `capitalize` (com variantes como `sm:` e `first-letter:`, por literal, modelo, expressão ou `const` do arquivo) nem com classe citada em regra de caixa de `globals.css`, e nenhum `.css` do `/lab` (nem importado por ele) com `text-transform` ou `@apply` dessas classes; (2) TEST-RF50-02: `especie` de qualquer objeto (`?.`, `['especie']`, `const { especie } = x`) só como argumento de `especieLabel` ou nas props `petSpecies` do `ManualExamForm` e `especie` da `LabEvolutionTable`, e trechos e contagens de fonte lidos sem comentários; (3) TEST-RF50-03: importadores por AST (importação, reexportação, `import()` com aspas ou crase, `require`, `export *`), com `@/`, relativo e qualquer extensão, e nenhum texto `especie-paciente` fora de especificador; (4) TEST-RF50-04: caso `iguana` no teste do módulo e regra de texto fixando `toLocaleUpperCase('pt-BR')` (sem localidade e `toUpperCase()` não se distinguem por comportamento no Node 22.23.5). Limites escritos no teste: classe vinda de outro arquivo, rótulo passado por variável ou prop, `{...pet}`, chave calculada e `import()` com nome montado. DOC-RF50-01 já corrigido no `main` (`eb23645`), fora desta linha. Nenhum arquivo de `web/src` muda; o código de hoje não tem nenhum dos defeitos. Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-47 | 0,5 d | Testes que falham com os mutantes Q1, Q2, Q4, Q9, Q12, Q15, Q16b, Q17, Q18, Q21 e LF14-Q5u do gate da `REL-FIX-050` (e com os da story) e passam com o código de hoje; `lint`, `typecheck` e `test` verdes |
+
 ## Dev Agent Record
 
 (a preencher pelo `@dev`)
@@ -355,3 +455,4 @@ Só a linha B-106 muda; **nenhuma linha nova**. Seis colunas, sete barras, nenhu
 | Data | Versão | Mudança | Autor |
 |---|---|---|---|
 | 2026-12-08 | 0.1 | Rascunho (Draft): 11 mutantes da linha B-106 reproduzidos vivos com `npm test` 2197/2197, `lint` e `typecheck` verdes (nenhum morreu por causa da `REL-FIX-054`); 15 mutantes próprios; protótipo AST medido (todos mortos, base verde); DOC-RF50-01 já corrigido (`eb23645`); ACs, tarefas TDD, riscos, decisões D1 a D8, texto da linha B-106 | `@sm` (River) |
+| 2026-12-08 | 0.2.0 | Validated GO (9/10) — Status: Draft → Ready. Os 11 mutantes da linha refeitos vivos (`npm test` 2197/2197, piso OK, `lint` 0, `tsc` 0) e mortos pelo protótipo (Q18b e Q18c só pela regra de texto, que faltava no protótipo); 16 mutantes próprios do `@po` e 5 do próprio teste; D1 a D10 (casco em todo `{children}`, classes de caixa de `globals.css`, props por par elemento e atributo, literal `especie-paciente`, limites declarados); ACs 1, 2, 4, 6, 8 e 9, tarefas, riscos, File List e estimativa (0,5 d) ajustados; texto da linha B-106 | `@po` (Pax) |

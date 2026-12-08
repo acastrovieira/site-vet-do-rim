@@ -6,6 +6,7 @@ import {
   exportNothingFoundMessage,
   exportSkippedEmptyMessage,
   exportSkippedNotice,
+  exportTruncatedSearchNotice,
   exportTruncationNotice,
   patientLaudosUnreadableNotice,
   sortExportItemsMostRecentFirst,
@@ -131,5 +132,41 @@ test('LAB-FIX-005 AC2: aviso da ficha no singular e no plural, com a janela vind
   assert.strictEqual(
     patientLaudosUnreadableNotice(2, 7),
     'Atenção: entre os 7 laudos mais recentes deste paciente, 2 laudos concluídos não puderam ser lidos pelo sistema. Os valores desses laudos não aparecem na tabela de evolução nem nos arquivos CSV e Excel. Isso não significa que os exames não existem: confira esses laudos antes de usar os dados.',
+  )
+})
+
+// REL-FIX-051 (B-49): frase somada ao 404 "nada exportado" quando o paciente tem
+// mais laudos concluídos do que o limite lido. Literais da D2 do @po, letra a letra.
+const SEARCH_NOTICE_P1 = 'Atenção: este paciente tem 201 laudos concluídos e a busca leu só os 200 mais recentes (pela data de envio). O laudo mais antigo não foi lido e pode ter resultados no período pedido.'
+const SEARCH_NOTICE_PN = 'Atenção: este paciente tem 250 laudos concluídos e a busca leu só os 200 mais recentes (pela data de envio). Os 50 laudos mais antigos não foram lidos e podem ter resultados no período pedido.'
+const SEARCH_NOTICE_S1 = 'Atenção: este paciente tem 201 laudos concluídos e a busca leu só os 200 mais recentes (pela data de envio). O laudo mais antigo não foi lido e pode ter resultados.'
+const SEARCH_NOTICE_SN = 'Atenção: este paciente tem 250 laudos concluídos e a busca leu só os 200 mais recentes (pela data de envio). Os 50 laudos mais antigos não foram lidos e podem ter resultados.'
+
+test('REL-FIX-051 AC1: total nulo, até o limite ou abaixo dele → null; 201 → singular com e sem período', () => {
+  const nulls: Array<[number | null, number, boolean]> = [
+    [null, 200, true],
+    [null, 200, false],
+    [200, 200, true],
+    [200, 200, false],
+    [0, 200, true],
+    [150, 200, false],
+  ]
+  for (const [total, limit, period] of nulls) {
+    assert.strictEqual(exportTruncatedSearchNotice(total, limit, period), null, `(${total}, ${limit}, ${period})`)
+  }
+  assert.strictEqual(exportTruncatedSearchNotice(201, 200, true), SEARCH_NOTICE_P1)
+  assert.strictEqual(exportTruncatedSearchNotice(201, 200, false), SEARCH_NOTICE_S1)
+})
+
+test('REL-FIX-051 AC2: plural com e sem período; o limite vem do parâmetro', () => {
+  assert.strictEqual(exportTruncatedSearchNotice(250, 200, true), SEARCH_NOTICE_PN)
+  assert.strictEqual(exportTruncatedSearchNotice(250, 200, false), SEARCH_NOTICE_SN)
+  assert.strictEqual(
+    exportTruncatedSearchNotice(7, 5, true),
+    'Atenção: este paciente tem 7 laudos concluídos e a busca leu só os 5 mais recentes (pela data de envio). Os 2 laudos mais antigos não foram lidos e podem ter resultados no período pedido.',
+  )
+  assert.strictEqual(
+    exportTruncatedSearchNotice(6, 5, false),
+    'Atenção: este paciente tem 6 laudos concluídos e a busca leu só os 5 mais recentes (pela data de envio). O laudo mais antigo não foi lido e pode ter resultados.',
   )
 })

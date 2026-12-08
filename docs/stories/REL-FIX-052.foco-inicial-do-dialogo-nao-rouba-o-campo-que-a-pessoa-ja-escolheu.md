@@ -337,6 +337,18 @@ Substituir a linha **B-27** (`docs/plano-conclusao-2026-12.md:87`) inteira (text
 
 Linha nova: **nenhuma** (B-107 não usada).
 
+## QA Results
+
+Quinn (`@qa`), 2026-12-08. **Gate: PASS.** Arquivo: `docs/qa/gates/REL-FIX-052-foco-inicial-do-dialogo-nao-rouba-o-campo-que-a-pessoa-ja-escolheu.yml`. Revisado `5d80f2c..c92f7d2` (branch `local/b27` rebaseada sobre o `main` `adfaf79`) em cópias `git archive` fora da árvore (rascunho `qa-b27/`, não versionado); o worktree não recebeu mutação.
+
+- **Escopo:** `git diff 5d80f2c..HEAD` só com os quatro arquivos da File List real; em `web/src` só o hook, 3 linhas `+` e nenhuma `-`; `.github`, `supabase` e `coverage-floor.json` sem diff; nenhuma linha removida nos testes; nenhum `only`, `skip`, `fixme`, `timeout` ou `console.` novo; 0 caractere invisível nas 433 linhas acrescentadas. **Conflito do rebase** em `tools-functional.spec.ts` conferido: o arquivo de `adfaf79` sem nenhuma linha removida mais exatamente as 86 linhas de `fec012a`; blocos da B-50 (`REL-FIX-047`, 15 testes) e da B-27 (`REL-FIX-052`, 5 testes) passam juntos no arquivo inteiro. Os commits rebaseados têm as mesmas linhas que os originais.
+- **Vermelho e verde:** hook de `5d80f2c` com os testes novos: unidade 7/9, só (b) e (b2) falham; E2E AC8 (1), (2) e (3) falham 5 de 5, "sem toque" e "raiz" passam. Cabeça: unidade 9/9, bloco da story 25/25 e 50/50 (`--retries=0`).
+- **Mutantes:** M1 a M13 refeitos, 13 mortos (M12 também em (e), como o `@dev` registrou). 18 próprios (`activeElement` no agendamento, raiz contando, `document.body.contains`, `queueMicrotask` e `requestAnimationFrame` no lugar do timer, foco nunca inicial, checagem só da raiz, diálogo aninhado por `closest`, filho direto, `instanceof HTMLInputElement`, `tagName`, `body` ou nulo bloqueando, vaivém do foco, `blur`, atraso de 300 ms e outros): 17 mortos; **1 vivo**, Q15 (atraso do timer de 0 para 300 ms) com `npm test` 2178/2178, `lint` e `typecheck` verdes: **TEST-RF52-01 (low)**, sem caminho no código entregue (0 ms) e fora dos ACs. Q06, Q08 e Q12 caem na unidade porque o dublê não tem a API (INFO-RF52-01).
+- **Regressão (Chromium 1243, `next dev`, `--retries=0`):** `tools-functional.spec.ts` inteiro 53/53; `accessibility-keyboard` 9/9, `planilha-pdf-download` 1/1, `accessibility-axe` 62/62; smoke das duas abas (`chromium-tablet-smoke`, `--repeat-each=3`) 9/9, com a espera da B-22/B-32 intacta. Diálogos de `/lab` (óbito e inativação) só pela unidade do hook (D6).
+- **Gate local:** `lint` 0, `typecheck` 0, `npm test` 2178/2178 (base 2169 + 9), `src/lib/**` 94,99 / 94,39 / 94,98, `src/app/api/**` 93,95 / 91,94 / 95,12 (iguais à base), "Piso de cobertura: OK.", `check:migrations` PASS.
+- **Documentação:** DOC-RF52-01 (low): o Dev Agent Record cita os hashes e a base de antes do rebase (`fec012a`, `1c77b32`, `f28badf`, `0e81668`) e contagens da base antiga.
+- **Condição:** COND-RF52-01 (CI do PR verde na cabeça mesclada, com os três "E2E Smoke"). **Navegador:** conferência do dono pendente (cursor no primeiro campo sem toque; tocar logo em "Nome do Tutor" e digitar; números no valor do parâmetro sem mudar a data; Escape devolve o cursor). Sem linha nova no plano.
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |

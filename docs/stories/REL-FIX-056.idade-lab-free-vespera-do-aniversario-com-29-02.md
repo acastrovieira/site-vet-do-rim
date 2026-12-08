@@ -1,6 +1,6 @@
 # REL-FIX-056 — Idade do Lab Free: caso fixo da véspera do primeiro aniversário com um 29/02 no intervalo (fecha a burla "365 dias = 1 ano")
 
-**Status:** Ready (GO 9/10 do `@po` em 2026-12-08; ver "Validação do `@po`")
+**Status:** Ready for Review (implementada pelo `@dev` em 2026-12-08; ver "Dev Agent Record"; GO 9/10 do `@po` em 2026-12-08)
 **Tipo:** só teste (SDC); **nenhum arquivo de `web/src` muda** · **Data:** 2026-12-08
 **Base do levantamento:** `main` em `1d95821` (Node 22.23.5): `npm test` **2171/2171**, "Piso de cobertura: OK.", `lint` 0, `typecheck` 0.
 **Origem:** item **B-103** de `docs/plano-conclusao-2026-12.md:155` (origem: B-43; achado low TEST-RF48-01 do gate `docs/qa/gates/REL-FIX-048-idade-do-lab-free-nascido-em-29-02-no-limite-de-um-ano.yml`, reescrita A11).
@@ -148,14 +148,14 @@ Leitura: P8 e P10 só caem na 34; R15 e P9 só caem na 35. Os dois casos são co
 
 O código de hoje está certo; o "vermelho" é contra reescritas.
 
-- [ ] **T0 Base.** Na árvore de trabalho: `git status --short` vazio; `npm test` com 2171/2171 (ou o número do `main` do dia) e "Piso de cobertura: OK." como linha de base. Registrar `main` e contagem.
-- [ ] **T1 Vermelho (prova de que o buraco existe).** Em cópia fora da árvore, aplicar R1 e R2 **sem** o teste novo e registrar `npm test`, `lint` e `typecheck` verdes (a reprodução desta story serve de referência; o `@dev` repete).
-- [ ] **T2 Teste (AC1, AC2, AC5, AC6).** Acrescentar as linhas 34 e 35 e o comentário, depois da linha 33 e antes do comentário da `REL-FIX-048` sobre o AC4; atualizar o comentário do cabeçalho da tabela.
-- [ ] **T3 Verde.** Arquivo 38/38 em `TZ=UTC` e `TZ=America/Sao_Paulo`; `npm test` sem mutante: base mais 2, piso OK; `lint` e `typecheck` verdes.
-- [ ] **T4 Vermelho contra reescritas (AC3).** R1, R2, R10, R14, R15, P1, P6, P8, P9 e P10 (e R11, R8, R7), um por vez em cópia, nos dois fusos; registrar falhas / testes; restaurar e conferir com `cmp`. R4a, R4b, R5, R6 e P7 **devem** ficar vivos (equivalentes): não é falha do teste. Não rodar mutantes e outras execuções que leiam `age.ts` em paralelo na mesma cópia.
-- [ ] **T5 Fusos (AC6).** Rodar o arquivo em `Pacific/Auckland` e `America/Santiago` (pelo menos) e registrar.
-- [ ] **T6 Escopo (AC7 e AC8).** `git diff --stat`: só o arquivo de teste e a story; conferir caracteres invisíveis por ponto de código.
-- [ ] **T7** `@dev` preenche o "Dev Agent Record" e a "File List (implementada)"; o `@qa` roda o gate e refaz os mutantes por conta própria.
+- [x] **T0 Base.** Na árvore de trabalho: `git status --short` vazio; `npm test` com 2171/2171 (ou o número do `main` do dia) e "Piso de cobertura: OK." como linha de base. Registrar `main` e contagem.
+- [x] **T1 Vermelho (prova de que o buraco existe).** Em cópia fora da árvore, aplicar R1 e R2 **sem** o teste novo e registrar `npm test`, `lint` e `typecheck` verdes (a reprodução desta story serve de referência; o `@dev` repete).
+- [x] **T2 Teste (AC1, AC2, AC5, AC6).** Acrescentar as linhas 34 e 35 e o comentário, depois da linha 33 e antes do comentário da `REL-FIX-048` sobre o AC4; atualizar o comentário do cabeçalho da tabela.
+- [x] **T3 Verde.** Arquivo 38/38 em `TZ=UTC` e `TZ=America/Sao_Paulo`; `npm test` sem mutante: base mais 2, piso OK; `lint` e `typecheck` verdes.
+- [x] **T4 Vermelho contra reescritas (AC3).** R1, R2, R10, R14, R15, P1, P6, P8, P9 e P10 (e R11, R8, R7), um por vez em cópia, nos dois fusos; registrar falhas / testes; restaurar e conferir com `cmp`. R4a, R4b, R5, R6 e P7 **devem** ficar vivos (equivalentes): não é falha do teste. Não rodar mutantes e outras execuções que leiam `age.ts` em paralelo na mesma cópia.
+- [x] **T5 Fusos (AC6).** Rodar o arquivo em `Pacific/Auckland` e `America/Santiago` (pelo menos) e registrar.
+- [x] **T6 Escopo (AC7 e AC8).** `git diff --stat`: só o arquivo de teste e a story; conferir caracteres invisíveis por ponto de código.
+- [x] **T7** (parte do `@dev`; o gate e os mutantes do `@qa` seguem pendentes) `@dev` preenche o "Dev Agent Record" e a "File List (implementada)"; o `@qa` roda o gate e refaz os mutantes por conta própria.
 
 ## Riscos
 
@@ -293,9 +293,39 @@ Incidente de método registrado: uma primeira varredura de fusos rodou em parale
 `[AUTO-DECISION]` Status Draft → Ready → nota 9 >= 7 (motivo: regra do `validate-next-story`).
 `[AUTO-DECISION]` Sem B-111 → o par divergente não é erro do código de hoje (motivo: D5, medido).
 
+## Dev Agent Record
+
+Dex (`@dev`), 2026-12-08, modo YOLO, worktree `local/b103` rebaseada sobre o `main` `aa03d5a`, Node 22.23.5, máquina em UTC. Evidências em `/tmp/claude-0/s/933048846366/scratchpad/dev-b103/` (`base-test.out`, `t1-R1-*.out`, `t1-R2-*.out`, `fusos-sem-mutante.out`, `mutantes.out`, `mutantes-teste.out`, `wt-*.out`). Mutação só em cópias `git archive HEAD` fora da árvore (`web/node_modules` por ligação simbólica), **uma cópia por laço** (`t1` para T1, `mut` para os mutantes de `age.ts` e os fusos, `tm` para os mutantes do teste); `age.ts` e o arquivo de teste restaurados e conferidos com `cmp` (`filecmp.cmp`) após cada mutante; cópias apagadas ao fim.
+
+| Tarefa | Resultado medido |
+|---|---|
+| T0 Base (`aa03d5a` + commits da story, árvore limpa) | `npm test` **2197/2197**, "Piso de cobertura: OK." (a base subiu de 2171 em `1d95821` para 2197) |
+| T1 R1 e R2 sem o teste novo (cópia `t1`, um por vez) | R1: `npm test` 2197/2197, piso OK, `lint` exit 0, `typecheck` exit 0. R2: idem. As reescritas passam hoje |
+| T2 Teste | Linhas 34 e 35 e comentário `REL-FIX-056` entre a linha 33 e o comentário do AC4 da `REL-FIX-048`; cabeçalho "33 linhas" → "35 linhas" citando a `REL-FIX-056`. Datas pelo construtor local com componentes (AC6) |
+| T3 Verde (árvore) | arquivo 38/38; `npm test` **2199/2199** (base + 2), `src/lib/**` 95.05% linhas (piso 93%), `src/app/api/**` 93.95% (piso 91%), "Piso de cobertura: OK."; `lint` exit 0; `typecheck` exit 0; `check:migrations` PASS (45 arquivos) |
+| T4 Vermelho contra reescritas (cópia `mut`, `UTC` e `America/Sao_Paulo`, iguais salvo R7, R8, P5) | R1, R2, R10, R14, P1, P2, P6: 2/38 (linhas 34 e 35). P8, P10: 1/38 (só 34). R15, P9: 1/38 (só 35). R3, R9, P3, P11: 5/38. P4: 4/38. R11: 2/38 (34, AC4). R12, R13: 3/38. R7: 1/38 UTC, 3/38 SP (34 em SP). R8 e P5: 3/38 UTC, 4/38 SP. Vivos como declarado: R4a, R4b, R5, R6, P7 (0/38). Idêntico à tabela do `@po` |
+| Mutantes do teste (cópia `tm`, só linhas 34 e 35, dois fusos) | (a) esperado `'1 ano'` na 34: falha com o código de hoje. (b) 29 → 28: verde com o de hoje; com R1 só a 35 falha. (c) 00:00:00 e 23:59:59: verdes com o de hoje; R1 derruba as duas. (d) `new Date('2024-02-29')`: verde com o de hoje; com R1 a 34 falha em `UTC` e passa em `America/Sao_Paulo` (prova do AC6) |
+| T5 Fusos (cópia `mut`, sem mutante) | 38/38 em `UTC`, `America/Sao_Paulo`, `Pacific/Auckland` e `America/Santiago` |
+| T6 Escopo | `git diff origin/main -- web/src .github supabase .aiox-core web/tests/coverage-floor.json` vazio; varredura por ponto de código do arquivo de teste: nenhum caractere invisível ou de controle (só letras acentuadas, `→`, `º`, `×`, `·`, `–`) |
+
+**Não conferido pelo `@dev`:** Node 22.18.0 e fuso do CI; suíte inteira fora de `UTC`; `lint` e `typecheck` com R10 a R15 e P1 a P11 (só o arquivo de teste); CodeRabbit, diagnóstico SYNAPSE e checklist-runner anexados ao pedido (fora da missão da story; não executados).
+
+`[AUTO-DECISION]` Texto das linhas 34 e 35 e do comentário igual ao protótipo `p3` medido pelo `@sm` e pelo `@po` → os títulos já cumprem AC1 e AC2 (motivo: evitar divergência do que foi validado).
+`[AUTO-DECISION]` T7 marcado só na parte do `@dev` → o gate é do `@qa` (motivo: autoridade de agente).
+
+### File List (implementada)
+
+| Arquivo | Mudança |
+|---|---|
+| `web/tests/unit/lab-free-idade.test.ts` | +2 testes (linhas 34 e 35) e comentário `REL-FIX-056`; cabeçalho da tabela "33 linhas" → "35 linhas" |
+| `docs/stories/REL-FIX-056.idade-lab-free-vespera-do-aniversario-com-29-02.md` | status, caixas, Dev Agent Record, File List, Change Log |
+
+Nenhum arquivo em `web/src`, `supabase/`, `.github/`, `.aiox-core/` nem `web/tests/coverage-floor.json`. O plano (AC9) fica com o orquestrador.
+
 ## Change Log
 
 | Data | Versão | Mudança | Autor |
 |---|---|---|---|
 | 2026-12-08 | 0.1 | Rascunho (Draft): reescritas R1 e R2 verdes com `npm test`, `lint` e `typecheck` em `1d95821` (2171/2171); varredura de 1095 nascimentos afetados em dois fusos e três horários; protótipo `p3` (linhas 34 e 35) verde em 8 fusos e 2173/2173; tabela de reescritas (R1 a R15), equivalentes marcados; ACs, tarefas TDD, riscos, decisões D1 a D4, texto da linha B-103 | River (`@sm`) |
 | 2026-12-08 | 0.2 | Validada GO (9/10) — Status: Draft → Ready. Decisões do `@po` D1 a D6 (dois casos, base + 2; cabeçalho atualizado; 0,05 d; quatro fusos; par divergente explicado; sem linha nova); AC2 a AC4 e AC6 ajustados; reescritas P1 a P11 e mutantes do teste (a) a (d) medidos; R5 "quase equivalente"; T2 a T4 ajustados; texto da linha B-103 corrigido | Pax (`@po`) |
+| 2026-12-08 | 0.3 | Implementada — Status: Ready → Ready for Review. Linhas 34 e 35 e cabeçalho; base 2197 → 2199, piso OK, `lint` e `typecheck` 0; mutantes R e P e do teste iguais à tabela do `@po`; quatro fusos 38/38 | Dex (`@dev`) |

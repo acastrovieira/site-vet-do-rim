@@ -1,6 +1,6 @@
 # REL-FIX-045 — `results-local`: o código do erro do storage só vai para o log se tiver forma de código, e o teste passa a pegar erro com `message` vazia
 
-**Status:** Ready (GO 9/10 do `@po`, 2026-12-08; ver "Validação do `@po`" e "Decisões do `@po`", que prevalecem sobre as propostas do `@sm`)
+**Status:** Ready for Review (implementada pelo `@dev` em 2026-12-08, aguardando o gate do `@qa`; GO 9/10 do `@po`, ver "Validação do `@po`" e "Decisões do `@po`", que prevalecem sobre as propostas do `@sm`)
 **Tipo:** correção pequena de rota (log) + teste (SDC) · **Data:** 2026-12-08
 **Origem:** item **B-58** de `docs/plano-conclusao-2026-12.md:118`; achados **SEC-RF18-01** (low, segurança) e **TEST-RF18-01** (low, testes) do gate `docs/qa/gates/REL-FIX-018-falha-do-storage-no-results-local-vira-503-e-nao-pdf-nao-confirmado.yml` (`issues`, linhas `:183` e `:201`; `post_merge` os mantém abertos).
 **Executor:** `@dev` (rota, função pura e testes) e `@qa` (mutações e gate) · **Estimativa:** **0,25 d** (a da linha B-58; palpite, não medido: uma função de 3 linhas, uma troca de linha na rota, uma tabela de amostras e dois casos novos no laço que já existe).
@@ -180,15 +180,15 @@ Equivalentes: só `[\w.-]` (M5, acima). Qualquer outro que aparecer, o `@dev` ju
 
 ## Tarefas (TDD)
 
-- [ ] Ler `.claude/CLAUDE.md`, `web/AGENTS.md`, esta story inteira, a rota inteira, `api-handlers-laudos.test.ts:700-815`, `tenant-write-rpc.ts:60-70` e o gate da `REL-FIX-018` (SEC-RF18-01, TEST-RF18-01).
-- [ ] Cópia `git archive HEAD` fora da árvore (`web/node_modules` por link); medir a base: `npm test` (1962/1962 em `f1d4375`), `lint`, `typecheck`; anotar o total e a cobertura de `src/lib/**` e `src/app/api/**`.
-- [ ] **Vermelho (função):** criar `web/tests/unit/safe-log-code.test.ts` (AC1 e AC2) com a função ainda inexistente ou devolvendo `''`; ver vermelho pelo motivo certo.
-- [ ] **Vermelho (rota):** acrescentar ao `api-handlers-laudos.test.ts` os casos de AC3, AC4 e AC5; com a rota de hoje, ver vermelhos só os valores estranhos de AC3 e verdes AC4 e AC5 (que caracterizam o comportamento de hoje).
-- [ ] **Verde:** criar `web/src/lib/safe-log-code.ts`; trocar só a linha `:151` e acrescentar o `import`; ver tudo verde.
-- [ ] Aplicar M1 a M15 e M-R1 a M-R8 em cópia, um por vez, restaurando e conferindo com `cmp`; registrar `pass/tests` e o teste vermelho.
-- [ ] Conferir AC6, AC7 e AC11 (`git diff -U0`, contagens, `rg` dos invisíveis).
-- [ ] Da raiz: `npm run lint`, `npm run typecheck`, `npm test` ("Piso de cobertura: OK."); conferir 100% de `safe-log-code.ts` e `coverage-floor.json` sem diff.
-- [ ] Marcar as caixas, preencher a File List e o Dev Agent Record.
+- [x] Ler `.claude/CLAUDE.md`, `web/AGENTS.md`, esta story inteira, a rota inteira, `api-handlers-laudos.test.ts:700-815`, `tenant-write-rpc.ts:60-70` e o gate da `REL-FIX-018` (SEC-RF18-01, TEST-RF18-01).
+- [x] Cópia `git archive HEAD` fora da árvore (`web/node_modules` por link); medir a base: `npm test` (1962/1962 em `f1d4375`), `lint`, `typecheck`; anotar o total e a cobertura de `src/lib/**` e `src/app/api/**`.
+- [x] **Vermelho (função):** criar `web/tests/unit/safe-log-code.test.ts` (AC1 e AC2) com a função ainda inexistente ou devolvendo `''`; ver vermelho pelo motivo certo.
+- [x] **Vermelho (rota):** acrescentar ao `api-handlers-laudos.test.ts` os casos de AC3, AC4 e AC5; com a rota de hoje, ver vermelhos só os valores estranhos de AC3 e verdes AC4 e AC5 (que caracterizam o comportamento de hoje).
+- [x] **Verde:** criar `web/src/lib/safe-log-code.ts`; trocar só a linha `:151` e acrescentar o `import`; ver tudo verde.
+- [x] Aplicar M1 a M15 e M-R1 a M-R8 em cópia, um por vez, restaurando e conferindo com `cmp`; registrar `pass/tests` e o teste vermelho.
+- [x] Conferir AC6, AC7 e AC11 (`git diff -U0`, contagens, `rg` dos invisíveis).
+- [x] Da raiz: `npm run lint`, `npm run typecheck`, `npm test` ("Piso de cobertura: OK."); conferir 100% de `safe-log-code.ts` e `coverage-floor.json` sem diff.
+- [x] Marcar as caixas, preencher a File List e o Dev Agent Record.
 
 ## Riscos
 
@@ -345,9 +345,88 @@ Nota ao orquestrador (sem texto de linha, fora do pedido): ao abrir a B-57, a co
 
 Lista de conferência `story-draft-checklist` (seções 1 a 5; a 6, CodeRabbit, é condicional e as stories deste projeto não a usam): (1) objetivo, origem e dependências: sim; (2) arquivos, interfaces e exceções ao padrão: sim (arquivo novo em `src/lib` e por quê); (3) ACs testáveis e rastreáveis ao gate: sim (AC3 ao SEC-RF18-01, AC5 ao TEST-RF18-01), com a divergência "falha antes" explicada; (4) tarefas em ordem TDD: sim; (5) riscos, fora de escopo e não conferido: sim. Não existe `accumulated-context.md` neste repositório; a coerência com as vizinhas vem da `REL-FIX-018`, da `REL-FIX-040` (formato) e do gate. Reprodução por execução em cópia `git archive HEAD` fora da árvore; a árvore do worktree não foi editada além desta story. `[AUTO-DECISION]` desenho A em `src/lib` (reason: reuso pela B-57 e folga de funções do piso de `src/app/api/**`); `[AUTO-DECISION]` não editar o plano nem criar B-100 agora, só propor o texto (reason: o `@po` decide na D3).
 
+## Dev Agent Record (Dex, `@dev`, 2026-12-08)
+
+**Agente:** Dex (`@dev`), modo YOLO, TDD. Worktree na branch `local/b58`, base `main` `136d8b7`; Node 22.23.5. Saídas em `/tmp/claude-0/s/933048846366/scratchpad/dev-b58/` (`base-test.out`, `red-1-no-module.out`, `red-2-stub.out`, `green.out`, `mutants.out`, `mutants-r7-r8.out`, `mutants-final.out`, `equiv.mjs`, `equiv.out`, `gate-*.out`). Toda mutação em cópia `git archive HEAD` fora da árvore (`dev-b58/copy`, com `git init` próprio para conferir `git status --porcelain`), `web/node_modules` por link.
+
+### Commits
+
+| Hash | Mensagem |
+|---|---|
+| `933f638` | `test(laudos)`: vermelho, AC1 a AC5 |
+| `3a51561` | `fix(laudos)`: `safeLogCode` e a linha do log da rota |
+| `5b9555d` | `test(laudos)`: reforço do AC2 (`'a/b'` e `'a:b'`), mata M5 com `/` e `:` |
+| (este) | `docs(story)`: este registro |
+
+### Base, vermelho e verde (por execução)
+
+- **Base `136d8b7`:** `npm test` **1969/1969**, "Piso de cobertura: OK." (`src/lib/**` 94,92 / 94,35 / 95,02; `src/app/api/**` 93,92 / 91,65 / 95,12). O `main` andou desde o levantamento (`f1d4375`, 1962): os números da base acima são os desta árvore.
+- **Vermelho 1 (sem o módulo):** os dois arquivos, **9 vermelhos em 63**: o arquivo `safe-log-code.test.ts` inteiro (`ERR_MODULE_NOT_FOUND`) e os 8 valores estranhos do AC3 (300 caracteres, path sintético, texto com espaço, quebra de linha, objeto, lista, número `500`, `toString` que lança). Verdes: o controle `NoSuchBucket` (AC4), os dois casos de `message: ''` (AC5) e todos os antigos.
+- **Vermelho 2 (função devolvendo `''`, em cópia):** **42 vermelhos em 97**: os 7 aceitos do AC1, os 27 recusados do AC2 e os mesmos 8 do AC3. É também o AC8 (função presente e rota de hoje = M-R1: exatamente os 8 do AC3 vermelhos).
+- **Verde:** os dois arquivos **97/97** (99/99 depois do reforço).
+
+### Mutantes (um por vez, em cópia; `cmp` igual e `git status --porcelain` limpo depois de cada um; `falhas/testes` dos dois arquivos, 99 testes)
+
+| Id | Mutante | Resultado | Quem matou (resumo) |
+|---|---|---|---|
+| M1 | sem `typeof` | morto 13/99 | AC2 (`undefined`, `null`, `500`, `true`, `['500']`, `toString` `'500'`, `toString` que lança, símbolo), AC3 (número, `toString` que lança), antigos (b) e (c) e AC5 caso 2 (`undefined` vira `'undefined'`) |
+| M2 | sem `^` e `$` / só sem `^` / só sem `$` | mortos 22 / 17 / 21 | AC2 e AC3 (300, path, espaço, quebra, controles) |
+| M3 | `{1,33}` / `{1,31}` | mortos 1 / 1 | AC2 33 caracteres / AC1 32 caracteres |
+| M4 | `{0,32}` / `*` | mortos 2 / 6 | AC2 vazio e o antigo `(AC3) statusCode vazio`; `*` também 300 e 33 |
+| M5 | `+\s` / `+/` / `+:` / `+@` / `\w` sozinho | mortos 6 / 1 / 1 / 1 / 2 | espaço; `'a/b'` (reforço); `'a:b'` (reforço); e-mail; `'a.b-c'` e 32 |
+| M5 | `[\w.-]` | **vivo, equivalente** (0/99) | sem a flag `u`, `\w` é `[A-Za-z0-9_]`; `equiv.mjs`: 0 divergências em 4650 amostras (pontos de código até U+02FF e terminadores de linha, sozinhos, cercados, 32 e 33 vezes) |
+| M6 | sem `_` / sem `.` / sem `-` | mortos 2 / 2 / 2 | `'Not_Found'`, `'a.b-c'`, 32 caracteres |
+| M7 | flag `m` | morto 3 | AC2 (`'500\n'`, linha forjada), AC3 quebra de linha |
+| M7 | flag `s` | **vivo, equivalente** (0/99) | `s` só muda o `.` fora de classe, e a regex não tem nenhum (o `.` está dentro de `[...]`); `equiv.mjs`: 0 divergências |
+| M8 | `.trim()` | morto 3 | `' 500'`, `'500 '`, `'500\n'` |
+| M9 | truncar em 32 | morto 4 | AC2 33 e 300, AC3 300 |
+| M10 | fallback `''` / `'unknown'` / `undefined` | mortos 41 / 41 / 41 | todos os recusados, AC3 e os antigos (b), (c) e vazio |
+| M11 | só maiúsculas | morto 6 | `'NoSuchBucket'` (AC1 e AC4), `'Not_Found'`, `'a.b-c'`, `'x'`, 32 caracteres |
+| M12 | `toLowerCase()` | morto 4 | `'NoSuchBucket'` (AC1 e AC4), `'Not_Found'`, 32 |
+| M13 | `A-z` | morto 4 | `'a[0]'`, `'x^y'`, `` 'a`b' ``, `'a\\b'` |
+| M14 | `String(value)` antes do `typeof` | morto 12 | AC2 (`undefined`, `null`, `500`, `true`, `['500']`, os dois `toString`), AC3 (número, `toString` que lança), antigos (b) e (c), AC5 caso 2 |
+| M15 | inteiro aceito | morto 2 | `500` numérico (AC2 e AC3) |
+| M-R1 | volta ao `\|\| 'UNKNOWN'` | morto 8 | AC3, os 8 |
+| M-R2 | Q20 `storageError && storageError.message` | morto 2 | AC5, os dois casos (409 em vez de 503) |
+| M-R3 | `message !== ''` / `Boolean(message)` / `typeof message === 'string' && message` / `message?.length` | mortos 2 / 2 / 2 / 2 | AC5, os dois casos |
+| M-R4 | `message \|\| statusCode` | morto 1 | só AC5 caso 2 (`StorageUnknownError`, `message: ''`, sem código) |
+| M-R5 | `safeLogCode(message)` / `safeLogCode(name)` | mortos 16 / 16 | laço antigo, AC6 e `invariante 7` da REL-FIX-018 (`'500'`, `'404'`), AC5 caso 1, os 8 do AC3 e AC4 `NoSuchBucket` |
+| M-R6 | segundo `console.error` sem a função | morto 17 | "exatamente uma linha" e o `captured` cru |
+| M-R7 | valor estranho vira 500 / 409 | mortos 8 / 8 | status do AC3 |
+| M-R8 | sem `console.error` | morto 17 | `captured` e `logs` do laço |
+
+Vivos não equivalentes: **nenhum**. Os M5 com `/` e `:` sobreviviam com as amostras do AC2 (o path sintético tem 37 caracteres e caía pelo tamanho; não havia amostra com `:`); reforçados em commit separado (`5b9555d`) com `'a/b'` e `'a:b'`, sem mudar AC. Equivalentes: `[\w.-]` (já previsto) e a flag `s` (nova, justificada acima).
+
+### Gate local (raiz do worktree, depois do `fix` e do reforço)
+
+- `npm run lint` saída 0; `npm run typecheck` saída 0; `npm run check:migrations` saída 0 ("Migration integrity PASS: 45 active file(s)").
+- `npm test`: **2017/2017** (base 1969, +48: 37 da função e 11 da rota; 0 `skipped`, 0 `todo`), "**Piso de cobertura: OK.**"; `src/lib/**` 89/95 arquivos, 94,93 / 94,36 / 95,03 (piso 93/92/92); `src/app/api/**` 21/21, 93,92 / 91,64 / 95,12 (piso 91/84/94); `safe-log-code.ts` **100,00 / 100,00 / 100,00**.
+- AC6: `git diff -U0` da rota contra `136d8b7` = 1 `import` + 1 linha trocada (a do `console.error` do storage); `if (storageError) {` e os outros `console.error` intactos.
+- AC7: `git diff -U0` de `api-handlers-laudos.test.ts` só com `+` (0 linhas removidas); `StorageErrorDouble`, `FakeError` e `web/tests/unit/support/` sem mudança; não string pelo cast local `as never` (D5).
+- `git diff 136d8b7 -- web/src` só a rota e o arquivo novo; `.github`, `supabase`, `web/tests/coverage-floor.json` sem diff (D6).
+- AC11: `rg -nP` de invisíveis e controles (faixa C0, C1, espaços e marcas de largura zero, BOM, seletores de variação) nos cinco arquivos tocados: nenhuma ocorrência; controles e não ASCII das amostras só por escape `\u` (`'café'`, `'５００'`); amostras sintéticas; nenhum `console.*` novo em produção.
+- `check:predeploy`: não rodado (recomendado, não obrigatório no AC10).
+
+### Decisões e desvios
+
+- `[AUTO-DECISION]` Um `test()` por amostra no `safe-log-code.test.ts` (rótulo próprio no nome do teste e na asserção), em vez de um laço dentro de um único teste (reason: o vermelho e o mutante apontam a amostra exata).
+- `[AUTO-DECISION]` AC3 e AC4 num laço irmão (`STRANGE_STATUS_CODES`) com captura crua do `console.error`, como o teste do `invariante 7`; AC5 como duas entradas novas em `LOCAL_STORAGE_ERRORS` (reason: o AC5 pede as mesmas asserções do laço que já existe; diff só com `+`).
+- Desvio de número: a base desta árvore é 1969, não 1962 (o `main` andou entre o levantamento e a implementação).
+- Desvio de amostra: AC2 ganhou `'a/b'` e `'a:b'` (reforço por mutante vivo, permitido pelo AC9); nenhum AC alterado.
+- O `origin/main` local já está em `6e867d3` (PR #107), à frente da base `136d8b7`; não rebaseei (fora do meu escopo). `git diff origin/main -- web/src` também mostra só a rota e o arquivo novo.
+
+### File List (implementada)
+
+- `web/src/lib/safe-log-code.ts` (novo)
+- `web/src/app/api/laudos/[id]/results-local/route.ts` (`import` e a linha do `console.error` do storage)
+- `web/tests/unit/safe-log-code.test.ts` (novo: AC1 e AC2, mais o reforço)
+- `web/tests/unit/api-handlers-laudos.test.ts` (AC3, AC4 e AC5; só acréscimo)
+- `docs/stories/REL-FIX-045.codigo-do-storage-validado-no-log-do-results-local.md` (esta story)
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |
 |---|---|---|---|
 | 2026-12-08 | 0.1 | Rascunho (Draft) a partir do item B-58: reprodução por execução (log aceita texto longo, path, objeto, lista e número; a reescrita Q20 deixa 1962/1962, lint e typecheck verdes e devolve 409), desenho A recomendado, 11 ACs, 12 mutantes da função e 8 da rota, 7 decisões para o `@po` | River (`@sm`) |
 | 2026-12-08 | 0.2 | Validação do `@po`: GO 9/10, Draft → Ready. Reprodução, Q20 (1962/1962, `lint` e `typecheck` 0), `RegExp.test` e o `grep` refeitos por execução; desenho A aplicado em cópia (1975/1975, 100% do arquivo novo); 16 mutantes próprios, `[\w.-]` equivalente e `A-z` vivo até as amostras novas do AC2; D1 a D7 fechadas, D3 abre a B-100 (o `postgrest-js` também entrega o JSON de erro sem conferir); AC2, AC7, AC8, mutantes (M13 a M15), tarefa e File List ajustados; texto do plano para B-58 e B-100 | Pax (`@po`) |
+| 2026-12-08 | 0.3 | Implementação do `@dev`: `safeLogCode` em `web/src/lib/safe-log-code.ts`, `import` e uma linha na rota; testes AC1 a AC5 (vermelho 9/63 sem o módulo, 42/97 com a função devolvendo `''`; verde 99/99); 42 mutantes um por vez, nenhum vivo não equivalente (M5 com `/` e `:` reforçados com `'a/b'` e `'a:b'`; flag `s` declarada equivalente); gate local `lint`, `typecheck`, `check:migrations` 0, `npm test` 2017/2017 e "Piso de cobertura: OK.", `safe-log-code.ts` 100%. Status Ready → Ready for Review | Dex (`@dev`) |

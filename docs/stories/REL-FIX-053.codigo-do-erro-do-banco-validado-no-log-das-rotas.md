@@ -1,0 +1,322 @@
+# REL-FIX-053 — Rotas: o código do erro do banco só vai para o log se tiver forma de código (20 pontos em 11 rotas), e as duas pendências low do gate da `REL-FIX-045`
+
+**Status:** Draft (2026-12-08)
+**Tipo:** correção pequena de rotas (log) + testes (SDC) · **Data:** 2026-12-08
+**Origem:** item **B-100** de `docs/plano-conclusao-2026-12.md:153` (origem: D3 do `@po` na `REL-FIX-045`, mesma classe do SEC-RF18-01 da `REL-FIX-018`); mais **TEST-RF45-01** e **DOC-RF45-01** (low) do gate `docs/qa/gates/REL-FIX-045-codigo-do-storage-validado-no-log-do-results-local.yml` (`issues`; o gate da `REL-FIX-018` os repassa para a B-100, `:370`).
+**Executor:** `@dev` (rotas e testes) e `@qa` (mutações e gate) · **Estimativa:** **0,5 d** (a da linha B-100; palpite, não medido; ver "Estimativa e divisão": a troca é mecânica, o custo está nos testes por ponto).
+**Dependência:** `REL-FIX-045` (B-58), Done e no `main` (`web/src/lib/safe-log-code.ts`). Árvore do levantamento: `main` em `0e81668`, Node 22.23.5.
+**Numeração:** `REL-FIX-053` indicada pelo orquestrador.
+**Sem banco, sem migration, sem E2E, sem tela.** Muda 11 arquivos de rota em `web/src/app/api/**` (uma expressão por ponto, mais um `import` por arquivo) e `web/tests/unit`. **Nenhum texto visível, status HTTP, corpo ou cabeçalho muda.** O que muda é só o conteúdo de uma linha de log em caso anormal (e, em dois casos de borda, o valor logado quando o código vem ausente ou vazio; ver D2).
+
+## Problema
+
+### Em linguagem simples (para o dono)
+
+Quando o servidor fala com o banco de dados e o banco responde com erro (por exemplo ao consultar um laudo, salvar um exame ou registrar óbito), a rota escreve **uma linha no registro técnico (log)** com o **código do erro**, para a equipe saber o que aconteceu. O código normal é curto: `23505`, `42501`, `PGRST116`.
+
+O problema é que a rota **não confere que aquilo é mesmo um código curto**. A biblioteca que fala com o banco (`@supabase/postgrest-js`) pega o texto que o servidor respondeu, lê como JSON e entrega ao nosso código como "o erro", sem conferir nada. Se algo no meio do caminho (um gateway, um proxy) responder com um JSON esquisito no campo `code`, **o que vier vai inteiro para o log**: um texto longo, um endereço de arquivo (path), uma lista, um objeto. O log deve ter só código, nunca endereço de arquivo nem conteúdo (regra do projeto: sem dado pessoal em log, invariante 7).
+
+A `REL-FIX-045` já resolveu isso para o código do **storage** (arquivos) e criou a função `safeLogCode`, que só deixa passar um código curto (letras, números, `_`, `.`, `-`, até 32 caracteres) e põe `UNKNOWN` em todo o resto. Esta story aplica a mesma função nos **20 pontos** de log do código do **banco**, e fecha duas pendências pequenas de teste e documentação que o controle de qualidade deixou na `REL-FIX-045`.
+
+Nada muda para quem usa o site. Não há defeito visível hoje: é uma porta de segurança no log, de baixa prioridade.
+
+### No código (conferido em `0e81668`)
+
+`@supabase/postgrest-js` 2.105.4, `web/node_modules/@supabase/postgrest-js/dist/index.mjs:373`: `error = JSON.parse(body)` para toda resposta não ok, e o objeto é devolvido como `error` sem conferir `code` (`:388-391`). O tipo é só da declaração.
+
+São **20 pontos em 11 arquivos**, todos `console.error` com `{ code: <expressão do erro> }`. As linhas abaixo são as de hoje; a linha B-100 as dá em `f1d4375`. Três famílias, pela forma da expressão:
+
+- **A, `X.code` direto (8 pontos):** `undefined` vai ao log como `{ code: undefined }` (o `JSON.stringify` do harness o omite); qualquer outro valor vai cru.
+- **B, `X?.code ?? 'UNKNOWN'` (10 pontos):** só `null` e `undefined` caem em `UNKNOWN`; `''`, texto longo, objeto, lista e número vão crus.
+- **C, `X.code || 'UNKNOWN'` (2 pontos):** só valor "falso" cai em `UNKNOWN`; texto longo, objeto, lista e número (diferente de zero) vão crus.
+
+| # | Rota (`web/src/app/api/...`) | Linha hoje | Expressão hoje | Fam. | Etiqueta do log (fica igual) | Status de hoje |
+|---|---|---|---|---|---|---|
+| P01 | `laudos/[id]/results-local/route.ts` | `:78` | `laudoError.code` | A | `[POST /api/laudos/:id/results-local] laudo lookup failed` | 503 |
+| P02 | idem | `:117` | `petError.code \|\| 'UNKNOWN'` | C | `... pet lookup failed` | 503 |
+| P03 | idem | `:137` | `tutorError.code` | A | `... tutor lookup failed` | 503 |
+| P04 | idem | `:184` | `saveError?.code ?? 'UNKNOWN'` | B | `... save failed` | 503 |
+| P05 | `laudos/[id]/review/route.ts` | `:84` | `laudoError.code` | A | `[POST /api/laudos/:id/review] laudo lookup failed` | 503 |
+| P06 | idem | `:126` | `rpcError?.code ?? 'UNKNOWN'` | B | `... RPC failed` | 503 |
+| P07 | `laudos/[id]/review/reject/route.ts` | `:64` | `laudoError.code` | A | `[POST /api/laudos/:id/review/reject] laudo lookup failed` | 503 |
+| P08 | idem | `:94` | `rpcError?.code ?? 'UNKNOWN'` | B | `... RPC failed` | 503 |
+| P09 | `laudos/[id]/abandon/route.ts` | `:62` | `error?.code ?? 'UNKNOWN'` | B | `[POST /api/laudos/:id/abandon]` | 500 |
+| P10 | `laudos/reserve/route.ts` | `:65` | `error?.code ?? 'UNKNOWN'` | B | `[POST /api/laudos/reserve]` | 500 |
+| P11 | `laudos/[id]/status/route.ts` | `:40` | `error.code` | A | `[GET /api/laudos/:id/status] lookup failed` | 503 |
+| P12 | `pets/[id]/obito/route.ts` | `:86` | `petLookupError.code ?? 'UNKNOWN'` | B | `[POST /api/pets/:id/obito] Pet lookup failed` | 500 |
+| P13 | idem | `:129` | `rpcError?.code ?? 'UNKNOWN'` | B | `[POST /api/pets/:id/obito] RPC failed` | 500 |
+| P14 | `lab/pacientes/[petId]/exames-manuais/route.ts` | `:77` | `petError.code` | A | `[POST /api/lab/pacientes/:petId/exames-manuais] pet lookup failed` | 503 |
+| P15 | idem | `:94` | `tutorError.code` | A | `... tutor lookup failed` | 503 |
+| P16 | idem | `:122` | `saveError?.code ?? 'UNKNOWN'` | B | `... save failed` | 503 |
+| P17 | `lab/export/route.ts` | `:109` | `petError.code \|\| 'UNKNOWN'` | C | `[Export] pet_lookup_failed` | 503 |
+| P18 | idem | `:131` | `queryError.code` | A | `[Export] query_error` | 500 |
+| P19 | `cron/purge-claim-events/route.ts` | `:56` | `error.code ?? 'UNKNOWN'` | B | `[GET /api/cron/purge-claim-events]` | 503 |
+| P20 | `cron/recover-laudo-claims/route.ts` | `:75` | `error.code ?? 'UNKNOWN'` | B | `[GET /api/cron/recover-laudo-claims]` | 503 |
+
+Nos pontos P12 e P13 (`obito`) o `console.error` começa na linha anterior (`:85`, `:128`) e o `code:` está na linha da tabela. A `obito` também **decide** por `petLookupError.code === '42501'` (`:74`) e `rpcError?.code === '42501'` (`:132`); essas comparações **não** são log e **não mudam** (ver Fora de escopo).
+
+**Quase nenhum ponto tem teste do conteúdo do log hoje:** só P01, P02 (dois testes), P03, P15 e P17 (dois testes) têm asserção sobre a linha (`api-handlers-laudos.test.ts:912, :954, :980, :994`; `api-handlers-lab.test.ts:769, :783, :1040`; `mensagens-de-erro-das-rotas.test.ts:243`), sempre com `XX000` ou vazio. Os outros **15 pontos** só são exercitados com `assertLogsClean` (que olha o texto do `SENTINEL`), nunca com um `code` estranho. Trocar a expressão em qualquer um deles não deixa nenhum teste vermelho hoje.
+
+## Reprodução por execução (2026-12-08, Node 22.23.5, `0e81668`, cópia `git archive HEAD` fora da árvore)
+
+Scripts e saídas em `/tmp/claude-0/s/933048846366/scratchpad/sm-b100/`: `repro-before.out` (180 linhas: 20 pontos x 9 valores), `repro-after.out` (a mesma matriz com a troca aplicada), `apply-fix.py` (a troca, em cópia), `base-test.out` e `fix-test.out` (suíte inteira antes e depois). A reprodução é um teste temporário **acrescentado à cópia** dos quatro arquivos de rota existentes (`api-handlers-laudos`, `-lab`, `-pets-obito`, `-cron`), com o harness real (`support/route-test-harness.ts`, `fake-supabase.ts`, rota real, `sentinelError()` com o campo `code` trocado). O `console.error` é capturado como **argumentos crus** (como no teste `invariante 7` de `api-handlers-laudos.test.ts:804`) e mostrado com `util.inspect`. Dados sintéticos; nada contra banco real; a árvore do worktree não foi editada.
+
+### 1. O que cada ponto loga hoje (os 20 pontos, 9 valores de `code`)
+
+Em **todos os 20 pontos** o resultado foi o mesmo por valor (os 20 respondem o mesmo status de antes e **uma** linha de log):
+
+| `error.code` entregue | O que vai ao log hoje |
+|---|---|
+| `'23505'` (legítimo) | `{ code: '23505' }` |
+| `'PGRST116'` (legítimo) | `{ code: 'PGRST116' }` |
+| ausente (`undefined`) | `{ code: undefined }` em 8 pontos (família A: o log perde o campo); `{ code: 'UNKNOWN' }` nos outros 12 |
+| `''` | `{ code: '' }` em 18 pontos; `{ code: 'UNKNOWN' }` só em P02 e P17 (família C) |
+| 300 vezes `X` | `{ code: 'XXXX... (300 caracteres)' }`, **inteiro**, nos 20 |
+| `'Object not found: clinics/AAAA/laudos/BBBB/original.pdf'` (sintético) | o **path inteiro**, nos 20 |
+| objeto `{ detail: 'texto livre', nested: { a: 1 } }` | `{ code: { detail: 'texto livre', nested: { a: 1 } } }`, nos 20 |
+| lista `['a', 'b']` | `{ code: [ 'a', 'b' ] }`, nos 20 |
+| número `500` | `{ code: 500 }`, nos 20 |
+
+Das 140 combinações (20 pontos x 7 valores fora do legítimo) **126 saem cruas** (100 de texto longo, path, objeto, lista e número; 8 de `undefined` perdido; 18 de `''`); as outras 14 já caíam em `UNKNOWN`. Os dois valores legítimos passam intactos, como devem.
+
+Famílias, uma rota de cada (saída de `repro-before.out`):
+
+| Ponto (família) | status | `'23505'` | 300 `X` | path sintético | objeto | `''` |
+|---|---|---|---|---|---|---|
+| P11 `status :40` (A) | 503 | `'23505'` | 300 caracteres | path inteiro | objeto inteiro | `''` |
+| P10 `reserve :65` (B) | 500 | `'23505'` | 300 caracteres | path inteiro | objeto inteiro | `''` |
+| P02 `results-local :117` (C) | 503 | `'23505'` | 300 caracteres | path inteiro | objeto inteiro | `'UNKNOWN'` |
+| P19 `cron purge :56` (B, cron) | 503 | `'23505'` | 300 caracteres | path inteiro | objeto inteiro | `''` |
+
+Leitura honesta: no Node, o `util.inspect` já escapa quebra de linha e caractere de controle, então "linha forjada" não aparece como linha separada neste caminho (a `REL-FIX-045` mediu o mesmo). O que passa sem barreira é **tamanho, texto livre (inclusive path), objeto, lista e número**. Não medi como o transporte de log da Vercel serializa o segundo argumento (limite declarado).
+
+### 2. A mesma matriz com a troca aplicada (em cópia)
+
+Troca por `safeLogCode(<mesma expressão sem o `??`/`||`>)` nos 20 pontos e um `import` por arquivo (`apply-fix.py`). `repro-after.out`: nos 20 pontos, os sete valores estranhos e `undefined`/`''` viram `{ code: 'UNKNOWN' }`; `'23505'` e `'PGRST116'` seguem iguais; **status HTTP e número de linhas de log idênticos aos de antes nos 180 casos** (`diff` de `repro-before.out` contra `repro-after.out` nas colunas de ponto, valor, status e linhas: vazio).
+
+### 3. Suíte e gate com a troca aplicada (cópia, sem teste novo)
+
+`npm run lint` saída 0; `npm run typecheck` saída 0; `npm test` **2141/2141** com a troca, e **2141/2141** na base (`base-test.out`, `fix-test.out`): **nenhum teste existente fixa `{ code: undefined }` nem `''`**, então a mudança de borda do D2 não quebra nada. "Piso de cobertura: OK." nos dois.
+
+### 4. Piso de cobertura (base `0e81668`, medido; com a troca e sem teste novo)
+
+| Escopo | Linhas | Branches | Funções | Piso (linhas/branches/funções) |
+|---|---|---|---|---|
+| `src/lib/**` (91/97 arquivos), base e com a troca | 94,96% | 94,41% | 95,06% | 93 / 92 / 92 |
+| `src/app/api/**` (21/21 rotas), **base** | 93,92% | 91,64% | 95,12% | 91 / 84 / 94 |
+| `src/app/api/**`, com a troca | 93,95% | 91,94% | 95,12% | 91 / 84 / 94 |
+
+A troca **não cria função** (só substitui expressões), então a folga de funções de `src/app/api/**` (1,12 ponto) não é tocada; os 12 operadores `??` e `||` somem (10 pontos da família B e 2 da C), e as branches **sobem** 0,30 ponto. `src/lib/**` não muda. Os testes novos só somam cobertura. **`tests/coverage-floor.json` não muda.**
+
+### 5. A forma de teste proposta, medida (cópia `copy-assert`, descartável)
+
+Para provar que a forma de teste do AC2 e do AC3 acusa a falha e não é frágil, escrevi na cópia (base limpa) **um teste por ponto** com laço de 10 casos rotulados (os 9 acima mais um texto com espaço), asserindo status e os **argumentos crus** do `console.error`:
+
+- **Antes da troca: 20 de 20 testes vermelhos** (os 11 de `laudos`, 5 de `lab`, 2 de `obito`, 2 de `cron`). O primeiro caso vermelho em P11 é `ausente` (`+ code: undefined`); em P19 é `vazio` (`+ code: ''`); os de forma estranha (300 `X`, path, objeto, lista, número) ficam vermelhos nos 20.
+- **Depois da troca: 20 de 20 verdes.**
+- **Mutantes de ponto, um por vez** (reverter só aquela expressão à forma de hoje, `copy-assert`): **20 de 20 mortos, e cada um mata exatamente o teste do próprio ponto** (`pass=10 fail=1` nos de `laudos`, `4/1` em `lab`, `1/1` em `obito` e `cron`).
+- **Mutante da função:** `safeLogCode` com a regra de `tenantWriteLogFields` (`/^[0-9A-Z]{5}$/`, que recusaria `PGRST116`) mata os 20 pela amostra `'PGRST116'`; função que devolve sempre `'UNKNOWN'` mata os 20 pela amostra `'23505'`.
+
+Isto é medição de desenho em cópia; o código e os testes de verdade são do `@dev`.
+
+### 6. TEST-RF45-01 e DOC-RF45-01 por execução (cópia)
+
+- **TEST-RF45-01:** com `typeof value === 'string' || value instanceof String` no lugar do `typeof` (o mutante Q05 do gate), `safe-log-code.test.ts` fica **37/37 verde** (vivo). Com a amostra `new String('500')` acrescentada a `RECUSADOS`, o mutante morre (**1 vermelho em 39**: `objeto String("500")`); sem o mutante, **39/39 verdes** (a função de hoje já devolve `'UNKNOWN'` para os dois objetos). **Só `new String('500')` mata o Q05**; `new String('a/b')` também devolve `'UNKNOWN'` com o Q05 (a regex o recusa), então ele é controle simétrico previsto na linha, não mata mutante adicional que eu tenha medido.
+- **DOC-RF45-01:** `rg -nP "^\s*\['[^']*', '[^']*[^\x00-\x7F]" web/tests/unit/safe-log-code.test.ts` acha exatamente as duas amostras literais, `:59` (`'café'`) e `:60` (`'<U+FF15 U+FF10 U+FF10>'`, dígitos de largura total), contra o comentário `:10` ("caracteres de controle e não ASCII só por escape `\u`").
+
+## Outros pontos que logam o mesmo tipo de valor (conferidos; só os 20 entram)
+
+`grep` de `console.*` com `code`, `.code}` e `error.code` em `web/src/app/api/**` e `web/src/lib/**`, e dos `console.*` fora da API:
+
+- **Já validados, não entram:** `tenantWriteLogFields` (`web/src/lib/tenant-write-rpc.ts:62-69`), usado por `tutores/route.ts:136`, `tutores/[id]/route.ts:160`, `pets/route.ts:113` e `pets/[id]/route.ts:146`: `code` só passa se casar `/^[0-9A-Z]{5}$/` e a `message` só como token. **Regra diferente da `safeLogCode`** (5 caracteres: recusaria `PGRST116`); fica como está (D6). `results-local/route.ts:152` (`safeLogCode(storageError.statusCode)`, `REL-FIX-045`) e `lib/lab/laudo-pdf-link.ts:27` (`REL-FIX-049`) já usam a função.
+- **Não vêm do JSON do serviço, não entram:** `abandon/route.ts:100` (`removeError.name`: o `storage-js` 2.105.4 fixa o `name` na própria classe, `dist/index.mjs:79, :107, :122`); `safeErrorSummary` (só `error.name` de um `Error`); `keep-alive` (`response.status` numérico e `error.name`); `export/route.ts:203` e `recover-laudo-claims/route.ts:85` (literais `RESULT_MALFORMED`, `INVALID_RESPONSE`); `recordSecurityEvent` (literais; `security-telemetry.ts:239` já valida).
+- **Fora de `src/app/api`:** `RecoverForm.tsx:54` (`error.code ?? 'unknown'`, **cliente**, console do navegador, só fora de produção, código do Supabase Auth); `error.tsx` e `global-error.tsx` (só `digest` e `error.name`). Nenhuma outra rota ou página de servidor loga `error.code`.
+- **Comparações, não log:** `obito/route.ts:74` e `:132` decidem por `'42501'`; não são tocadas.
+
+Conclusão: **os 20 pontos da linha B-100 são exatamente os que faltam**; nenhum ponto novo entra.
+
+## Valor
+
+- Fecha a classe "valor desconhecido de serviço vira linha de log" nos 20 pontos que restam do banco, com a função que já existe (a `REL-FIX-045` a criou para isto). Sem função nova, sem arquivo novo de produção.
+- Dá, pela primeira vez, teste do **conteúdo** do log em 15 dos 20 pontos.
+- Fecha o único mutante vivo (Q05) e a incoerência de comentário da `REL-FIX-045`.
+- Custo: 20 expressões trocadas e 10 `import`, testes. Sem risco de tela, corpo, status ou cabeçalho.
+
+## Desenho (proposta do `@sm`; a decisão é do `@po`)
+
+**Em cada um dos 20 pontos, o valor de `code` do `console.error` passa a ser `safeLogCode(<erro>.code)`**, sem mais nada:
+
+- família A: `{ code: laudoError.code }` vira `{ code: safeLogCode(laudoError.code) }`;
+- família B: `{ code: rpcError?.code ?? 'UNKNOWN' }` vira `{ code: safeLogCode(rpcError?.code) }` (a função já devolve `'UNKNOWN'` para `undefined`);
+- família C: `{ code: petError.code || 'UNKNOWN' }` vira `{ code: safeLogCode(petError.code) }`.
+
+Um `import { safeLogCode } from '@/lib/safe-log-code'` por arquivo, com imports absolutos (Artigo VI); `results-local` **já importa** (`:24`, da `REL-FIX-045`), então são **10 `import` novos**, não 11. Medido em cópia: `lint` e `typecheck` saída 0. **Etiqueta, outros campos do objeto de log, ordem das chamadas, status, corpo e cabeçalhos não mudam.** Nenhuma condição muda (`if (laudoError)`, `if (rpcError || !outcome)`, `rpcError?.code === '42501'`...). A função não é tocada.
+
+Por que `safeLogCode` e não a regra de `tenantWriteLogFields`: a linha manda reusar a `safeLogCode`; a regra de 5 caracteres recusaria `PGRST116` (8 caracteres), código legítimo do PostgREST que a linha exige manter (mutante medido: mata os 20 pontos).
+
+### Forma do teste (por família de arquivo, com justificativa)
+
+- **Um teste por ponto** (20 testes), cada um com um **laço de casos rotulados**: `'23505'` e `'PGRST116'` (saem iguais); `undefined`, `''`, 300 caracteres, path sintético, texto com espaço, objeto, lista, número `500` (viram `'UNKNOWN'`). Em cada caso: **status** de hoje, **corpo** de hoje (`deepEqual` do literal que o ponto devolve hoje, medido antes da troca, caracterização) e os **argumentos crus** do `console.error` iguais a `[etiqueta, { code: esperado }]` (exatamente uma chamada). O rótulo de cada caso vai em toda asserção, para o vermelho apontar o valor.
+- **Um teste por ponto, não por rota:** as rotas com vários pontos (`results-local` tem 4) precisam de um teste por ponto para o mutante "reverter só aquele ponto" morrer sozinho (medido: 20/20, cada um no seu teste). Um teste por ponto e por valor (200) não ganha nada e custa tempo de suíte.
+- **Onde:** nos quatro arquivos que já têm o harness e os auxiliares de cada rota (`api-handlers-laudos.test.ts`, `api-handlers-lab.test.ts`, `api-handlers-pets-obito.test.ts`, `api-handlers-cron.test.ts`), **só com acréscimo**; os valores e a captura crua num **arquivo novo** `web/tests/unit/support/db-error-code-log.ts` (lista de casos e `captureConsoleError`). O harness (`route-test-harness.ts`, `fake-supabase.ts`) **não muda**; o `code` não string entra por cast local `as never` no erro devolvido (precedente D5 da `REL-FIX-045`; `sentinelError(code)` recebe só string). Alternativa: um único arquivo novo de teste (D4).
+- **Cron:** os dois pontos rodam dentro de `withEnv({ CRON_SECRET })` com o `Authorization` que o arquivo já usa (`AUTH`); o caminho de autorização não é tocado.
+
+## O que já existe e fica como está
+
+- Corpo, status, cabeçalhos e texto de erro de toda rota; ordem das consultas; `recordSecurityEvent`; as comparações `'42501'` da `obito`; as condições de `if`.
+- Os testes existentes **sem edição** (incluindo os que fixam `XX000`, `UNKNOWN` e as etiquetas). Só acréscimo.
+- A regra de `tenantWriteLogFields` e as quatro rotas que a usam.
+- O `safe-log-code.ts` (função e regex). Só o **teste** dele ganha amostras e escapes.
+
+## Critérios de Aceitação
+
+1. **AC1 (os 20 pontos usam a função):** o `console.error` de cada ponto da tabela (P01 a P20, identificado pela **etiqueta**, não pelo número de linha) grava `{ code: safeLogCode(<erro>.code) }`; nenhum outro campo, etiqueta, condição, status ou corpo muda. `git diff -U0 0e81668 -- web/src` mostra, por arquivo de rota, uma linha removida e uma adicionada por ponto, mais um `import { safeLogCode } from '@/lib/safe-log-code'` em cada um dos 10 arquivos que ainda não o têm (`results-local` não ganha `import`); nenhuma outra linha de `web/src`. `safe-log-code.ts` sem diff.
+2. **AC2 (forma estranha vira `UNKNOWN`, por ponto):** para cada um dos 20 pontos, com `code` = 300 caracteres, path sintético, texto com espaço, objeto, lista e número `500`: **mesmo status e mesmo corpo de hoje** e argumentos crus do `console.error` iguais a `[etiqueta, { code: 'UNKNOWN' }]`, uma só chamada; o valor bruto não aparece em nenhum argumento nem em `logs`. Um teste por ponto.
+3. **AC3 (código legítimo continua no log):** nos mesmos 20 pontos, `'23505'` e `'PGRST116'` saem iguais (`{ code: '23505' }`, `{ code: 'PGRST116' }`). Prova que a validação não virou "sempre `UNKNOWN`" nem a regra de 5 caracteres.
+4. **AC4 (ausente e vazio, D2):** nos 20 pontos, `code` ausente e `code: ''` saem `{ code: 'UNKNOWN' }` (hoje: `{ code: undefined }` em 8 pontos e `''` em 18). Os testes existentes seguem verdes sem edição (medido: 2141/2141 com a troca).
+5. **AC5 (status e corpo iguais, caracterizados):** em cada ponto o status e o corpo (`deepEqual` do literal) do caso de hoje não mudam; vale para os dez valores de AC2 a AC4. Os literais são medidos **antes** da troca (tarefa 3) e entram no teste.
+6. **AC6 (nada afrouxado):** `git diff -U0 0e81668 -- web/tests/unit` só tem `+` nos quatro arquivos de rota e em `safe-log-code.test.ts`, **exceto** a troca das duas amostras do AC8 (única linha removida admitida, descrita lá); `support/` só ganha o arquivo novo; nenhum `skip`, `todo` ou `only`; a contagem sobe pelo menos 20.
+7. **AC7 (TEST-RF45-01):** `RECUSADOS` de `safe-log-code.test.ts` ganha `new String('500')` e `new String('a/b')`, ambos `'UNKNOWN'` sem lançar, cada um com rótulo próprio. O mutante Q05 (`typeof value === 'string' || value instanceof String`) fica vermelho (hoje 37/37 verde; com a amostra, 1 vermelho em 39, medido).
+8. **AC8 (DOC-RF45-01):** as amostras `'café'` e `'<U+FF15 U+FF10 U+FF10>'` passam a `'café'` e `'<U+FF15 U+FF10 U+FF10>'` (escape `\u`, valores iguais); o comando do "Problema" (`rg -nP "^\s*\['[^']*', '[^']*[^\x00-\x7F]"`) não acha nada em `safe-log-code.test.ts`; os rótulos e o comentário não mudam (a frase passa a ser verdadeira). O Dev Agent Record da `REL-FIX-045` (Done) **não** é editado.
+9. **AC9 (reprodução fecha, por execução):** em cópia `git archive HEAD` fora da árvore, com os testes novos e as rotas **de hoje**: ficam vermelhos exatamente os 20 testes de ponto (AC2 em todos; AC4 em 18) e os dois novos de `safe-log-code.test.ts` ficam verdes com a função de hoje (a função já está certa) e vermelhos só sob o Q05; com a troca, **todos verdes**. Anotar `pass/tests` e o nome de cada teste vermelho.
+10. **AC10 (mutantes):** cada mutante da tabela abaixo, **um por vez**, em cópia `git archive HEAD` fora da árvore, deixa vermelho o teste indicado (e, nos de ponto, só ele), exceto o equivalente declarado. Registrar `pass/tests` e o teste que falhou; `git status --porcelain` limpo depois de cada um.
+11. **AC11 (gate de saída):** da raiz, `npm run lint`, `npm run typecheck` e `npm test` verdes, com "Piso de cobertura: OK."; `tests/coverage-floor.json` **não** muda; `src/app/api/**` e `src/lib/**` não ficam abaixo do piso nem das medidas da base (esperado: api 93,95 / 91,94 / 95,12 ou mais; lib 94,96 / 94,41 / 95,06 ou mais); `check:predeploy` recomendado. `git diff --stat` mostra só os arquivos da File List.
+12. **AC12 (cron e autorização intocados):** nos dois crons, o diff é só o `import` e a linha `code:`; o ramo `CRON_UNAUTHORIZED`/401, a leitura de `CRON_SECRET` e os testes existentes de `api-handlers-cron.test.ts` ficam sem edição e verdes. Nenhum `createServiceClient()` novo nem movido em nenhuma rota.
+13. **AC13 (sem invisível, sem PII):** nenhum arquivo tocado tem caractere invisível ou de controle literal (`rg -nP` da `REL-FIX-031`, AC10); controles e não ASCII das **amostras** só por escape `\u`; amostras sintéticas (nenhum id, nome ou path real); nenhum `console.*` novo em código de produção.
+
+## Mutantes que `@dev` e `@qa` devem matar
+
+| Id | Mutante (um por vez) | Quem mata |
+|---|---|---|
+| M-P01 a M-P20 | reverter **só** o ponto Pnn à forma de hoje (`X.code`, `X?.code ?? 'UNKNOWN'` ou `X.code \|\| 'UNKNOWN'`) | o teste do próprio ponto (AC2; medido 20/20, um vermelho cada, os outros verdes) |
+| M-A1 | `safeLogCode` com `/^[0-9A-Z]{5}$/` (regra de `tenantWriteLogFields`) | amostra `'PGRST116'` (AC3), nos 20 pontos |
+| M-A2 | `safeLogCode` devolve sempre `'UNKNOWN'` | amostra `'23505'` (AC3), nos 20 |
+| M-A3 | o ponto passa `safeLogCode(x.message)`, `x.details` ou `x.hint` no lugar de `x.code` | amostras legítimas (AC3): o `message` do `sentinelError` não é código |
+| M-A4 | o ponto mantém o valor bruto em outro campo (`{ code: safeLogCode(...), raw: x.code }`) | `deepEqual` do objeto cru (AC2) |
+| M-A5 | segundo `console.error` no mesmo ponto | "exatamente uma chamada" (AC2) |
+| M-A6 | etiqueta, status ou corpo alterados no ponto | `deepEqual` da etiqueta, status e corpo (AC2, AC5) |
+| M-A7 | `safeLogCode` aplicado só à família B (ou só à A, ou só à C) | os testes dos pontos das outras famílias (AC2, AC4) |
+| M-A8 | `?? 'UNKNOWN'` mantido por fora (`safeLogCode(x.code) ?? 'UNKNOWN'`) | nenhum teste distingue: **equivalente** (a função nunca devolve nulo); declarar |
+| M-F1 | Q05: `typeof value === 'string' \|\| value instanceof String` | `new String('500')` (AC7; medido 1 vermelho em 39) |
+| M-F2 | amostra do AC8 revertida a literal | o comando `rg` do AC8 (não é teste de unidade) |
+
+Equivalentes: M-A8 (acima). A comparação `=== '42501'` da `obito` trocada por `safeLogCode(x.code) === '42501'` também é equivalente em comportamento (para código estranho dá `'UNKNOWN' !== '42501'`, como o bruto); **não entra** nesta story e o `@dev` não a toca.
+
+## Tarefas (TDD)
+
+- [ ] Ler `.claude/CLAUDE.md`, `web/AGENTS.md`, esta story inteira, as 11 rotas nos pontos da tabela, `safe-log-code.ts` e seu teste, `support/route-test-harness.ts` e o gate da `REL-FIX-045` (TEST-RF45-01, DOC-RF45-01) e o da `REL-FIX-018` (SEC-RF18-01).
+- [ ] Cópia `git archive HEAD` fora da árvore (`web/node_modules` por link); medir a base: `npm test` (2141/2141 em `0e81668`), `lint`, `typecheck`, cobertura dos dois escopos.
+- [ ] **Caracterizar (antes de tudo):** para cada ponto, medir com a rota de hoje o status e o corpo de um erro do banco (usar o `code` `XX000` do `sentinelError`) e escrevê-los como literais no teste (AC5).
+- [ ] **Vermelho (rotas):** criar `support/db-error-code-log.ts` e os 20 testes de ponto nos quatro arquivos; com as rotas de hoje, ver vermelhos exatamente os 20 (AC2; AC4 em 18) e verdes os casos legítimos (AC3). Anotar o nome dos vermelhos.
+- [ ] **Vermelho (função):** acrescentar `new String('500')` e `new String('a/b')` a `RECUSADOS`; ver verde com a função de hoje; ver o Q05 vermelho em cópia (AC7).
+- [ ] **Verde:** trocar os 20 pontos (e 10 `import`); ver tudo verde. Trocar as duas amostras do AC8 por escape; rodar o `rg`.
+- [ ] Aplicar M-P01 a M-P20, M-A1 a M-A7 e M-F1 em cópia, um por vez, restaurando e conferindo com `cmp`; registrar `pass/tests` e o teste vermelho; justificar M-A8.
+- [ ] Conferir AC1, AC6, AC12 e AC13 (`git diff -U0`, contagens, `rg` dos invisíveis).
+- [ ] Da raiz: `npm run lint`, `npm run typecheck`, `npm test` ("Piso de cobertura: OK."); conferir os dois escopos contra as medidas da base e `coverage-floor.json` sem diff.
+- [ ] Marcar as caixas, preencher a File List e o Dev Agent Record.
+
+## Riscos
+
+1. **Falso `UNKNOWN`.** Um código legítimo fora do alfabeto viraria `UNKNOWN` e a equipe perderia a pista. Os códigos do Postgres (5 caracteres de `0-9A-Z`) e do PostgREST (`PGRST` e dígitos) estão no alfabeto; o sentido é o seguro. Mesmo risco da `REL-FIX-045`.
+2. **Mudança de valor logado em dois casos de borda (D2).** `code` ausente deixa de ser `{ code: undefined }` (8 pontos) e `''` deixa de ser `''` (18 pontos): ambos viram `'UNKNOWN'`. Se algum alerta ou consulta de log filtra por `code` vazio ou ausente, muda. **Não encontrei nenhuma** (nada no repositório lê esse log; não conferi o painel da Vercel).
+3. **Teste que passa pela razão errada.** Um valor que vira `UNKNOWN` por exceção passaria se só se olhasse `logs` serializado (que também omite `undefined`); por isso o AC2 pede os argumentos crus e o AC10 o teste que falhou.
+4. **Passar valor não string pelo harness.** `sentinelError(code)` e o `FakeError` declaram `code?: string`; o cast local `as never` não toca o harness (precedente D5 da `REL-FIX-045`).
+5. **Conflito de linha com outras stories.** `results-local` e `export` foram tocadas há pouco (`REL-FIX-045`, `REL-FIX-051`; a linha `:130` do `export` virou `:131`): os ACs se ancoram na **etiqueta** do log, não na linha, e o `@dev` rebaseia antes de começar.
+6. **Contagem de testes** muda sozinha se outra story entrar antes: o AC6 usa "pelo menos".
+7. **Escopo de 0,5 d.** A troca é mecânica (feita em cópia por script, `apply-fix.py`); o custo está nos 20 testes de ponto, que são tabela. Ver divisão abaixo.
+
+## Estimativa e divisão
+
+**0,5 d, mantida** (a da linha): troca dos 20 pontos e 10 `import` (cerca de 0,1 d), 20 testes de ponto com um auxiliar compartilhado em quatro arquivos (cerca de 0,25 d; a forma já foi escrita e rodada em cópia, ver "A forma de teste proposta, medida"), mais as duas pendências low, mutantes e gate (cerca de 0,15 d). É palpite, não medição.
+
+Se o `@po` ou o `@dev` achar que passa de 0,5 d, a divisão natural é por família de arquivo de teste: **B-109 = `lab` (P14 a P18) + `pets/obito` (P12, P13) + os dois crons (P19, P20)**, e a B-100 fica com as rotas de `laudos/` (P01 a P11) mais TEST-RF45-01 e DOC-RF45-01. Não recomendo dividir: o auxiliar de teste é um só e a segunda metade é a mais barata. Sem texto de linha para a B-109 agora (só se a D3 mandar).
+
+## Fora de escopo
+
+- `supabase/`, migrations, `.github/`, `.aiox-core/`, `web/tests/coverage-floor.json`, telas, `web/tests/unit/support/route-test-harness.ts` e `fake-supabase.ts`.
+- `tenantWriteLogFields` e as quatro rotas que o usam (`tutores`, `pets`): já validam, com regra própria (D6).
+- As comparações `=== '42501'` e qualquer decisão da `obito`; os `message`, `details` e `hint` dos erros (nenhum vai ao log hoje).
+- `RecoverForm.tsx` e os componentes de cliente (console do navegador, só fora de produção).
+- Mudar a regra da `safeLogCode`, o texto, o status ou o corpo de qualquer resposta, a autorização das rotas e o `CRON_SECRET`.
+- Prova com banco ou gateway reais e com o transporte de log da Vercel.
+
+## Não conferido
+
+- **Que valor um gateway ou proxy real entrega** em `code`: só a leitura do `postgrest-js` 2.105.4 (`dist/index.mjs:373`) e o harness. Sem credencial (invariante 6).
+- **Como o log do segundo argumento é serializado na Vercel** (objetos aninhados, corte de tamanho): só `util.inspect` do Node 22.23.5.
+- **Se algum alerta ou painel filtra o log por `code` vazio ou ausente** (D2): nada no repositório; o painel da Vercel não foi consultado.
+- Que **só** esses 20 pontos logam código de banco em produção: provado por `grep` em `web/src` no `0e81668`, não por execução.
+- `check:predeploy`, CI do PR e E2E: não rodados nesta fase (só story).
+- Plataformas além de Linux e Node 22.23.5; versões futuras do `postgrest-js`.
+
+## Conferência em produção (o que o dono precisa fazer)
+
+**Nada visível para o usuário muda:** mesmo status, mesmo texto, mesmo corpo, mesmos cabeçalhos; nenhuma tela é tocada. A única diferença é o **conteúdo de uma linha de log** em caso anormal (código estranho, ausente ou vazio vira `UNKNOWN`).
+
+- Depois do merge: o gate normal (CI do PR e do `main`, "Piso de cobertura: OK.", Vercel *Deployment has completed*). Sem runbook novo e sem passo manual. A mudança de log só entra em produção no próximo deploy aceito.
+- Opcional e **fora desta story**: a prova com gateway real não bloqueia o Done.
+
+## Invariantes respeitados
+
+Conferidos contra `.claude/CLAUDE.md`: (1) **migrations append-only**: nenhuma tocada; (2) **tenancy por `clinic_id` e membership**: nenhuma autorização, filtro `.eq('clinic_id', ...)` ou ordem de consulta muda; (3) **service role só depois de autorizar**: nenhum `createServiceClient()` novo nem movido (AC12); (4) **cron exige `CRON_SECRET`**: os dois crons só trocam a linha do `code:` e ganham um `import`; o ramo 401 e a leitura do segredo ficam intocados (AC12); (5) **calculadoras não homologadas**: não tocadas; (6) **nada em produção sem runbook**: só código e teste, sem credencial; (7) **sem PII em logs**: é exatamente o que a story reforça (o log só leva código curto, nunca path, id, nome ou mensagem; as amostras são sintéticas).
+
+## File List (prevista)
+
+- `web/src/app/api/laudos/[id]/results-local/route.ts` (4 linhas de log; **sem** `import` novo)
+- `web/src/app/api/laudos/[id]/review/route.ts` (2 linhas; `import`)
+- `web/src/app/api/laudos/[id]/review/reject/route.ts` (2 linhas; `import`)
+- `web/src/app/api/laudos/[id]/abandon/route.ts` (1 linha; `import`)
+- `web/src/app/api/laudos/reserve/route.ts` (1 linha; `import`)
+- `web/src/app/api/laudos/[id]/status/route.ts` (1 linha; `import`)
+- `web/src/app/api/pets/[id]/obito/route.ts` (2 linhas; `import`)
+- `web/src/app/api/lab/pacientes/[petId]/exames-manuais/route.ts` (3 linhas; `import`)
+- `web/src/app/api/lab/export/route.ts` (2 linhas; `import`)
+- `web/src/app/api/cron/purge-claim-events/route.ts` (1 linha; `import`)
+- `web/src/app/api/cron/recover-laudo-claims/route.ts` (1 linha; `import`)
+- `web/tests/unit/support/db-error-code-log.ts` (novo: casos e captura crua)
+- `web/tests/unit/api-handlers-laudos.test.ts`, `api-handlers-lab.test.ts`, `api-handlers-pets-obito.test.ts`, `api-handlers-cron.test.ts` (20 testes de ponto; só acréscimo)
+- `web/tests/unit/safe-log-code.test.ts` (AC7 e AC8)
+- `docs/stories/REL-FIX-053.codigo-do-erro-do-banco-validado-no-log-das-rotas.md` (esta story: caixas, File List, Dev Agent Record, Change Log, Status)
+- no fim, pelo orquestrador e pelo `@qa`: `docs/qa/gates/REL-FIX-053-...yml`, anotação de fechamento no gate da `REL-FIX-045` (TEST-RF45-01 e DOC-RF45-01) e `docs/plano-conclusao-2026-12.md` (B-100 com o texto proposto abaixo)
+
+Nenhum arquivo de `supabase/`, `.github/`, `.aiox-core/`, `web/tests/coverage-floor.json`, `web/src/lib/` nem do harness (`support/route-test-harness.ts`, `support/fake-supabase.ts`) muda.
+
+## Divergências entre a linha B-100 e o código (conferidas em `0e81668`)
+
+1. **Linhas de `lab/export`:** a linha diz `:108` e `:130`; hoje são `:109` e `:131` (a `REL-FIX-051` acrescentou uma linha). As de `results-local` (`:78`, `:117`, `:137`, `:184`) e todas as outras coincidem com a linha; os crons e a `obito` também.
+2. **`results-local` já importa a `safeLogCode`** (`:24`, da `REL-FIX-045`): são 10 `import` novos em 11 arquivos, não 11.
+3. **"Teste que falha antes e passa depois em cada rota: `code` fora do padrão (texto longo, path, objeto)":** confirmado nos 20 (e também lista e número `500`). Mas a linha **não diz** que `code` ausente e `''` também mudam de valor (8 e 18 pontos): vira o AC4 e a D2. Em P02 e P17 o `''` já era `UNKNOWN`.
+4. **A linha só pensa em texto longo, path e objeto:** o `||` (P02, P17) deixa passar também lista e número diferente de zero; medido.
+5. **Quase nenhum ponto tem teste do log:** 15 dos 20 não têm asserção alguma sobre a linha de log (a linha diz "em cada rota" como se houvesse base); os testes são todos novos.
+6. **TEST-RF45-01:** só `new String('500')` mata o Q05 (medido); `new String('a/b')` não mata mutante adicional medido.
+7. **DOC-RF45-01:** são `:59` e `:60` de `safe-log-code.test.ts` (`'café'`, `'<U+FF15 U+FF10 U+FF10>'`); o comentário é o `:10`. O Dev Agent Record da `REL-FIX-045` repete a frase; ele está Done e **não é editado**.
+8. **Total de testes:** a base é **2141** (a `REL-FIX-045` registrou 2017/2024).
+9. **Famílias de expressão:** a linha trata os 20 como um só padrão; são três (A `X.code`, B `?? 'UNKNOWN'`, C `|| 'UNKNOWN'`), e a troca em cada uma remove o `??` ou o `||`.
+10. **Rotas que já validam e a linha não menciona:** `tutores`/`pets` (4 chamadas, `tenantWriteLogFields`, regra de 5 caracteres) ficam fora.
+
+## Decisões abertas para o `@po` (propostas do `@sm`)
+
+- **D1 (função):** `safeLogCode` da `REL-FIX-045` nos 20 pontos, **recomendado** (a linha o manda; mantém `PGRST116`), contra reusar a regra de `tenantWriteLogFields` (`/^[0-9A-Z]{5}$/`, recusaria `PGRST116`).
+- **D2 (ausente e vazio):** `code` ausente e `''` passam a `'UNKNOWN'` em todos os pontos (uma regra só, **recomendado**; muda o valor logado em 8 e 18 pontos, sem teste existente que o fixe) ou preservar o valor de hoje nesses dois casos (exigiria `code ?? ...` por fora e contraria a função).
+- **D3 (estimativa e divisão):** manter **0,5 d** numa só story (**recomendado**) ou dividir em B-100 (`laudos/`, 11 pontos, mais as duas pendências) e **B-109** (`lab`, `obito`, crons, 9 pontos).
+- **D4 (onde ficam os testes):** nos quatro arquivos de rota que já têm o harness e os auxiliares, mais um auxiliar novo em `support/` (**recomendado**) ou um único arquivo novo que reimporta as rotas (duplica auxiliares de cada arquivo).
+- **D5 (forma):** um teste por ponto com laço rotulado de casos (**recomendado**) ou um teste por ponto e por valor (cerca de 200).
+- **D6 (`tenantWriteLogFields`):** as quatro rotas de `tutores` e `pets` ficam como estão, com regra própria de 5 caracteres (**recomendado**, fora de escopo) ou entram numa story futura que unifique as duas regras (nenhuma linha nova agora).
+- **D7 (DOC-RF45-01):** trocar as duas amostras por escape `\u` (**recomendado**) ou reescrever o comentário `:10` para dizer que só controles entram por escape. O Dev Agent Record da `REL-FIX-045` não é editado em nenhum dos dois.
+- **D8 (piso de cobertura):** `coverage-floor.json` sem mudança (**recomendado**; a troca não cria função e os testes só somam) ou entrada nova.
+
+## Texto proposto para o plano
+
+Linha **B-100** inteira (6 colunas) em `docs/plano-conclusao-2026-12.md:153`. O `@sm` não edita o plano; o orquestrador aplica. Muda o que a conferência de `0e81668` achou (linhas do `export`, 10 `import`, famílias, ausente e vazio, testes de log que não existem, TEST-RF45-01 e DOC-RF45-01 medidos) e acrescenta a story:
+
+| B-100 | Rotas (`web/src/app/api/**`), código do erro do banco no log sem conferir a forma (story `REL-FIX-053`; origem: D3 do `@po` na `REL-FIX-045`, mesma classe do SEC-RF18-01): o `@supabase/postgrest-js` 2.105.4 entrega como `error` o JSON da resposta de erro sem conferir (`dist/index.mjs:373`), então um proxy ou gateway que responda JSON com `code` em texto livre, lista, número ou objeto leva isso ao log (medido nos 20 pontos: texto de 300 caracteres, path, objeto, lista e número saem inteiros; 126 de 140 combinações cruas). Vinte pontos em onze arquivos (linhas em `0e81668`): `laudos/[id]/results-local` `:78`, `:117`, `:137`, `:184`; `laudos/[id]/review` `:84`, `:126`; `laudos/[id]/review/reject` `:64`, `:94`; `laudos/[id]/abandon` `:62`; `laudos/reserve` `:65`; `laudos/[id]/status` `:40`; `pets/[id]/obito` `:86`, `:129`; `lab/pacientes/[petId]/exames-manuais` `:77`, `:94`, `:122`; `lab/export` `:109`, `:131`; `cron/purge-claim-events` `:56`; `cron/recover-laudo-claims` `:75`. Trocar a expressão de cada um por `safeLogCode(<erro>.code)` (função da `REL-FIX-045` em `web/src/lib/safe-log-code.ts`; 10 `import` novos, `results-local` já importa); status, corpo e etiqueta do log não mudam; `code` ausente e `''` passam de `{ code: undefined }` e `''` a `UNKNOWN` (8 e 18 pontos; nenhum teste existente os fixa). Só 5 dos 20 pontos têm teste do conteúdo do log hoje. Junto, pendências low do gate da `REL-FIX-045`: TEST-RF45-01 (amostras `new String('500')` e `new String('a/b')` no `safe-log-code.test.ts`; só a primeira mata o mutante que aceita objeto `String`, hoje 37/37 verde) e DOC-RF45-01 (`'café'` e `'<U+FF15 U+FF10 U+FF10>'` literais em `:59` e `:60` do teste, contra o comentário "não ASCII só por escape"; trocar por `\u`). Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-58 | 0,5 d | Teste que falha antes e passa depois em cada um dos 20 pontos: `code` fora do padrão (texto longo, path, objeto, lista, número) vira `UNKNOWN` no log, com o mesmo status e corpo de hoje; código do Postgres ou do PostgREST (`23505`, `PGRST116`) continua no log; ausente e vazio viram `UNKNOWN`; reverter qualquer ponto deixa vermelho o teste dele; o mutante que aceita objeto `String` na `safeLogCode` fica vermelho; `lint`, `typecheck` e `test` verdes, `coverage-floor.json` sem mudança |
+
+## Registro do `@sm`
+
+Lista de conferência `story-draft-checklist` (seções 1 a 5; a 6, CodeRabbit, é condicional e as stories deste projeto não a usam): (1) objetivo, origem e dependências: sim; (2) arquivos, interfaces e exceções: sim (20 pontos com linha atual, 10 `import`, o auxiliar novo de teste e por quê, a regra de `tenantWriteLogFields` fora); (3) ACs testáveis e rastreáveis (AC2 ao SEC-RF18-01, AC7 ao TEST-RF45-01, AC8 ao DOC-RF45-01), com a divergência do ausente e vazio explicada; (4) tarefas em ordem TDD (caracterizar, vermelho, verde, mutantes, gate): sim; (5) riscos, fora de escopo e não conferido: sim. Não existe `accumulated-context.md` neste repositório; a coerência com as vizinhas vem da `REL-FIX-045` (formato, função e as decisões D3 e D5), da `REL-FIX-018` e do gate. Reprodução e medição de desenho em cópias `git archive HEAD` fora da árvore (`sm-b100/copy`, `copy-fix`, `copy-base`, `copy-assert`); a árvore do worktree não foi editada além desta story. `[AUTO-DECISION]` `safeLogCode` nos 20 pontos (reason: a linha manda e a regra de 5 caracteres perderia `PGRST116`); `[AUTO-DECISION]` não editar o plano, só propor o texto (reason: o orquestrador aplica); `[AUTO-DECISION]` ancorar os ACs na etiqueta do log e não na linha (reason: `results-local` e `export` mudaram duas vezes nesta semana); `[AUTO-DECISION]` manter 0,5 d sem dividir (reason: a troca é mecânica e o auxiliar de teste é um só; divisão descrita na D3).
+
+## Change Log
+
+| Data | Versão | Descrição | Autor |
+|---|---|---|---|
+| 2026-12-08 | 0.1 | Rascunho (Draft) a partir do item B-100: 20 pontos conferidos no código de hoje (11 arquivos, 3 famílias de expressão; 2 linhas do `export` deslocadas), reprodução por execução (126 de 140 combinações cruas; troca em cópia: 180 casos com o mesmo status, suíte 2141/2141, lint e typecheck 0), forma de teste medida em cópia (20/20 vermelhos antes, 20/20 verdes depois, 20/20 mutantes de ponto mortos um a um), TEST-RF45-01 e DOC-RF45-01 medidos, 13 ACs, 8 decisões para o `@po` | River (`@sm`) |

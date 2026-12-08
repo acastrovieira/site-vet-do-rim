@@ -1,0 +1,299 @@
+schema: 1
+storyId: REL-FIX-036
+story: 'REL-FIX-036'
+title: 'Prova por fonte da reserva do envio de laudo: fechar os caminhos crus que o AC13 da REL-FIX-033 deixou passar (item B-87)'
+verdict: PASS
+gate: PASS
+scope: technical
+iteration: 1
+status_reason: >-
+  PASS, com dois achados low de teste, um low de documentação e três informativos, nenhum bloqueante. Só teste: o diff
+  tem o arquivo de teste e a story; web/src intocado; os 18 testes da REL-FIX-033 iguais byte a byte (só o comentário
+  do L-B73-2 e o import de typescript mudam). O vigia por AST acusa, refeitos por mim a partir dos arquivos do @sm, do
+  @po e do @dev, os 16 caminhos crus (C08 a C10, D01 a D13 menos D11), o controle D11, P1 a P10 (mais P3b, P6b, P7b),
+  X1 a X5 e os mutantes antigos do AC13; deixa D14, declarado. Vermelho e verde refeitos. Mutantes do vigia: M15 a M18
+  e M29 mortos; 14 meus, 5 mortos, 8 vivos redundantes ou equivalentes (outra regra ou contagem do AC5 ainda acusa) e
+  1 vivo não equivalente (V05). Burlas minhas: 19 (mais 3 para provar equivalência); o vigia (lista de violações) não
+  acusa nenhuma, mas o arquivo de teste derruba 14 pela contagem exata de quatro new LaudoUserError( do AC5 (e 6
+  delas também pelo guardrail da REL-FIX-027); 5 passam em tsc, eslint, no arquivo e na suíte inteira com piso OK,
+  todas burla deliberada (troca de protótipo global, módulo auxiliar que reescreve a mensagem, estado novo no JSX).
+  lint 0, typecheck 0, npm test 1894/1894 com "Piso de cobertura: OK.", check:migrations PASS.
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-08T01:30:00Z'
+base: 5970233
+head: 1f3cad0
+branch: 'local/b87 (worktree wt-b87, sobre o main 54158ba, sem push, sem PR)'
+commits_reviewed: '54bc4e7 (vigia e tabela em memória), 244fa6e (reforço X1 e X2, âncoras), 1f3cad0 (story do @dev). Nenhum commit de código do @qa.'
+story_status_transition: >-
+  [AUTO-DECISION] Status não alterado (Ready for Review): o briefing limita o @qa ao gate e à seção QA Results e proíbe
+  marcar Done (motivo: instrução explícita). O orquestrador põe Done depois do merge.
+
+environment:
+  node: 'v22.23.5 local; PyYAML 6.0.3 (validação deste gate); web/node_modules do worktree, por link simbólico nas cópias.'
+  harness: >-
+    Fora do repositório: duas cópias por git archive de 1f3cad0 (arvore/ para variantes do componente com tsc, eslint,
+    arquivo de teste e suíte; arvore2/ para mutantes do vigia e para o teste da base), restauradas a cada variante e
+    conferidas iguais ao original no fim (cmp). Um extrator (vigia-cli-qa.mts) copia, sem mudar, o trecho do vigia do
+    teste da cabeça e imprime a lista de violações de um arquivo qualquer. O contêiner reiniciou no meio da rodada:
+    as evidências em disco sobreviveram; a variante em curso (Q07) foi restaurada e as que faltavam foram refeitas.
+  evidencias: >-
+    /tmp/claude-0/s/933048846366/scratchpad/qa-b87/ (rascunho da sessão; não versionado): scripts/gera.py,
+    scripts/roda.sh, scripts/rapido.sh, scripts/mutantes_vigia.py, scripts/equivalencia.py; res-q.txt, res-q2.txt,
+    res-q3.txt, res-q4.txt (variantes minhas), res-vigia-variantes.txt (variantes do @sm, @po e @dev), res-vigia.txt,
+    res-equivalencia.txt, res-equivalencia-arquivo.txt, vermelho-verde.txt, comportamento/mecanismos.out, logs/.
+
+diff_scope:
+  arquivos: 'git diff --name-only 5970233..HEAD (e 54158ba..HEAD): docs/stories/REL-FIX-036.prova-por-fonte-da-reserva-do-laudo.md e web/tests/unit/server-error-text.test.ts (+533 linhas). Igual à File List real.'
+  fora_do_diff: 'git diff 54158ba..HEAD -- web/src: 0 bytes. Nada em supabase, .github, .aiox-core, web/tests/coverage-floor.json nem em outro teste (AC8).'
+  testes_existentes: >-
+    O teste de 5970233, sem as linhas de comentário de topo e sem o import novo, é prefixo idêntico do teste da cabeça
+    (406 linhas comparadas): AC6, AC13, AC14 e os demais da REL-FIX-033 sem nenhuma mudança (AC7). Nenhum skip, only nem
+    todo no arquivo. A contagem sobe de 18 para 41 (23 novos: 2 do AC5, 1 de cobertura da tabela, 16 mutações acusadas,
+    4 legítimas).
+  invisiveis: 'Varredura por categoria Unicode (Cf, Zs fora do espaço, Cc fora de LF e TAB) no teste, na story e neste gate: 0 (AC9). O AC12 da REL-FIX-033 passa.'
+  main: 'origin/main avançou para 3eb34fb (B-86, docs e um guardrail novo de leitura local); nenhum dos arquivos desta story mudou lá; git merge-tree origin/main HEAD sem conflito. Gate local não refeito sobre 3eb34fb (COND-RF36-02).'
+
+red_green:
+  vermelho: >-
+    Teste de 5970233 (18 testes) contra os caminhos C08, C09, C10 e D13 do @sm aplicados no componente da cópia: 18/18
+    verdes nos quatro (o furo existia). Teste da cabeça contra os mesmos: C08 8 falhas, C09 5, C10 5, D13 5, sempre com o
+    AC5 (fonte real) entre elas. Vigia vazio (M15, refeito como avaliarReserva devolvendo []): 17 falhas (travas do AC5 e
+    as 16 mutações acusadas da tabela; o @dev mediu 16 em 54bc4e7, antes de X1 e X2 entrarem). Vigia de 54bc4e7 contra
+    X1, X2 e X5 do @dev: nenhuma violação; vigia da cabeça: AC12 (d), AC3 (b), AC12 (d). Confere o vermelho do reforço.
+  verde: 'Cabeça: 41/41 no arquivo; base sem alteração (componente do @sm BASE, igual ao de hoje por cmp) 41/41; npm test 1894/1894 (1871 da base rebaseada mais 23).'
+
+ataque:
+  caminhos_da_story: >-
+    Refeitos pela lista de violações do vigia da cabeça sobre os arquivos de variante do @sm (30), do @po (17) e do @dev
+    (49), conferido o tamanho de cada diff contra o componente de hoje: C08, C09, C10, D01 a D13 e o controle D11
+    acusados nas três fontes, cada um pelo AC previsto na story (AC1 (b) ou (c), AC2 (b) ou (d), AC3 (a)); B13, B14,
+    B15, B17, as, espalhamento, segunda leitura e renomear o corpo acusados (AC2 e AC3 (a)); P1 AC12 (a), P2 AC12 (c),
+    P3 e P3b AC3 (c), P4 AC3 (b), P5 AC3 (c), P6 e P6b AC12 (c), P7 e P7b AC12 (e) e AC3 (b), P8 e P9 AC3 (c), P10 AC12
+    (b); X1 e X5 AC12 (d), X2 AC3 (b), X3 AC1 (b), X4 AC12 (a); K1 e K2 acusados. D14 não acusado (L-B87-1, declarado).
+    Q12 (throw new Error) não é do vigia: cai pelo AC14 e pela contagem do AC5, como a story prevê (M14). tsc e eslint
+    dessas variantes não refeitos (medidos pelo @sm, @po e @dev; ver not_executed).
+  burlas_do_qa:
+    metodo: 'scripts/gera.py e roda.sh: cada burla sozinha na cópia; tsc --noEmit do web, eslint do componente, do teste e do módulo extra, lista de violações do vigia, o arquivo de teste; suíte inteira com o piso nas que passam no arquivo (e em Q01 a Q06, rodada 1).'
+    acusadas_pelo_vigia: 'Nenhuma das 19 (a lista de violações sai vazia em todas).'
+    derrubadas_pelo_arquivo: >-
+      14, pela contagem exata do AC5 (quatro new LaudoUserError( no fonte real; mensagem "quatro new LaudoUserError(
+      5 !== 4"): Q01 .catch de Promise troca message; Q02 getter por Object.defineProperty; Q03 função auxiliar que
+      lança dentro de try/catch; Q04 gerador async com for await; Q05 Promise.all e Proxy sobre o erro; Q06 protótipo
+      tirado da instância capturada; Q07 desestruturação de constructor no parâmetro de função auxiliar; Q09
+      Response.prototype.json trocado para guardar o corpo da própria reserva; Q10 setter em Error.prototype.name; Q11
+      módulo novo em src/lib importado; Q12 Reflect.apply com Promise.prototype[chave]; Q14 structuredClone (nem é
+      caminho: o clone perde a classe, medido em node); Q15 (Q10 com o corpo da própria reserva). Q16 cai só porque
+      mexeu numa âncora da tabela (por acaso; ver Q16b). Q01 a Q06 caem também no guardrail da REL-FIX-027 (AC8/AC10,
+      AC11, AC20 (d) (iv)); Q07, Q09 a Q12, Q14 e Q15 não tiveram a suíte rodada (o arquivo já reprova). Todas com tsc 0
+      e eslint 0.
+    passam: >-
+      5, com tsc 0, eslint 0, o arquivo 41/41 e a suíte inteira 1894/1894 com "Piso de cobertura: OK." (TEST-RF36-01):
+      Q08, Symbol.hasInstance definido em Error (LaudoUserError o herda) e throw Object.assign(new TypeError(...), {
+      message: corpo de uma segunda requisição }); Q10b, setter em Error.prototype.name antes do throw canônico de hoje,
+      que sai com o texto da segunda requisição; Q15b, o mesmo com o corpo da própria reserva guardado por uma troca de
+      Response.prototype.json, sem tocar reserveRes nem reserveBody; Q16b, o throw do 401 de hoje passa por um módulo
+      novo de src/lib (fora do alcance do guardrail da REL-FIX-027) que captura o erro e troca message pelo corpo de uma
+      segunda requisição; Q13, estado novo renderizado no JSX com o corpo de uma segunda requisição, sem setErrorMsg nem
+      LaudoUserError (DOC-RF36-01). Mecanismo de Q08, Q10 e Q16 (igual ao de Q03) rodado em node com error de só espaços:
+      instanceof LaudoUserError verdadeiro e mensagem da tela em branco (comportamento/mecanismos.out). Nada visto em
+      navegador.
+    controles: 'K3 (Reflect.set no catch de hoje) AC3 (b); K4 (parâmetro chamado usableServerErrorText) AC12 (a); K5 (texto de reserveRes.headers) AC1 (b) e AC3 (a). Todos com tsc 0 e eslint 0.'
+  falsos_positivos:
+    da_story: 'L1 a L4 do @dev e do @sm: vigia sem violação e arquivo 41/41 com cada uma no fonte real; L5 (comentário) passa no vigia e reprova só o AC13 antigo, como a story diz (D4).'
+    refatoracoes_do_qa: >-
+      Passam no vigia: F4 novo throw com texto fixo, F5 comentário dentro do throw, F8 mensagem da tela em const no
+      catch, F9 status em const, F10 tipo do corpo numa linha, F11 URL em constante, G1. Reprovam no vigia, falha fechada
+      coerente com o risco 1: F1 tipo do corpo nomeado (type alias; o vigia exige tipo literal, 8 violações), F2
+      desestruturar laudoId e storagePath, F3 mensagem da reserva em const antes do throw, F6 checar content-type por
+      reserveRes.headers, F7 classe com ErrorOptions (corpo da classe preso pelo reforço do AC12 (d)). Das que passam no
+      vigia, só G1 passa no arquivo: F4 cai na contagem exata do AC5 (mensagem clara); F5, F8, F9, F10 e F11 quebram
+      âncoras da tabela do AC6 (INFO-RF36-01). Todas com tsc 0 e eslint 0; F11 reprova também um teste antigo de
+      LaudoUploader (URL da reserva).
+    piso_do_ac5: >-
+      O piso por campo só deixa passar leitura a mais de campo não error declarado no tipo. G1 (reserveBody?.bucket
+      levado a setErrorMsg num 409) passa em tudo, mas é texto que não passa por LaudoUserError (L-B87-1) e não é o
+      error; a contagem exata o pegaria, e pegaria também L1 e L2 feitas no fonte real, contra o AC4. Desvio aceito
+      (INFO-RF36-02).
+  fragilidade: >-
+    Uma mudança legítima que toque uma âncora (F5, F8, F9, F10, F11) derruba de 1 a 15 testes da tabela com a mensagem
+    "<id>: o trecho a trocar existe uma vez só: <60 primeiros caracteres da âncora>" e 0 !== 1. Diz qual trecho sumiu,
+    não o nome da constante nem o que fazer; o comentário acima das constantes e o do topo do vigia explicam. INFO-RF36-01.
+
+desvios_do_dev:
+  piso_por_campo_ac5: 'Aceito (INFO-RF36-02). O AC5 fala em seis acessos; contagem exata contradiria o AC4 para L1 e L2 no fonte real. Mantém contagem exata de todo o resto, que é o que derruba 14 das minhas burlas.'
+  reforco_ac12_d: 'Aceito. Corpo da classe preso por texto sem espaços; mata X1 e X5; falso positivo medido em F7 (falha fechada, mensagem diz que o corpo mudou).'
+  reforco_ac3_b: 'Aceito. Variável do catch cujo try lança LaudoUserError só em instanceof, .message e .name; mata X2 e K3; não alcança tratadores fora do try léxico (Q03, Q04), que caem pelo AC5 e pela REL-FIX-027.'
+  ac12_c_texto_fixo: 'Aceito; redundante com o AC6 antigo (contagem da linha exata da constante).'
+  tabela_em_memoria: 'Aceita: o mínimo da story mais X1 e X2; prefixo de AC exigido. Ver TEST-RF36-02 (V05) e INFO-RF36-01 (âncoras).'
+
+mutations:
+  story: 'M15 (duas formas), M16, M17, M18 e M29 refeitos por mim no teste da cabeça, cada um sozinho: todos mortos (17, 2, 1, 1 e 6 falhas). M01 a M14 e M19 a M28 refeitos como variantes do componente (ataque.caminhos_da_story).'
+  proprias: >-
+    14 no vigia (V01b a V14). Mortos 5: V01b sem a regra do caminho do json (C08 em memória), V02 sem AC12 (e) (P7),
+    V03 sem a regra do catch (X2), V04 sem o corpo da classe (X1), V11 sem a trava de sintaxe (travas do AC5). Vivos 9:
+    redundantes, com variante concreta ainda acusada por outra regra ou pelo AC5: V06 import de qualquer módulo (X4
+    ainda AC12 (a); o AC6 antigo prende a linha do import), V07 error fora de usableServerErrorText (AC2 (c) pela
+    contagem e AC3 (a)), V09 GENERIC sem nível de módulo (P2 ainda AC12 (c)), V10 qualquer chamada no sumidouro (N10
+    cai no AC5, cinco new), V12 headers aceito (X3 e K5 ainda AC3 (a)), V13 qualquer binário com a classe (N13 cai no
+    AC5, dois instanceof), V14 new em qualquer posição (N13 ainda AC3 (c)); equivalente por leitura: V08 (escrita
+    contada como leitura; não achei variante que compile e chegue à tela). Não equivalente: V05 (parâmetro não conta
+    como declaração de nome protegido): N05, sombra de usableServerErrorText por parâmetro de uma função que faz o throw
+    canônico, com tsc 0 e eslint 0, é acusada pela cabeça (AC12 (a)) e passa o arquivo inteiro com o vigia mutado.
+    TEST-RF36-02.
+  total: '19 mutantes do vigia (5 da story em 6 formas, 14 meus): 10 mortos, 8 vivos redundantes ou equivalentes, 1 vivo não equivalente.'
+
+coverage:
+  piso: 'npm test na raiz: src/lib/** 94.89% linhas, 94.34% branches, 94.88% funções (piso 93/92/92), 88/94; src/app/api/** 93.92/91.65/95.12 (piso 91/84/94), 21/21; "Piso de cobertura: OK.". Igual ao do @dev; nenhum arquivo novo em src.'
+
+ac_trace:
+  AC1: 'analisarReserva :606-659; C10, D01, D02, D03, D05, D06, D07, D08, D09, D12, X3 acusados nas cópias; C08, C10, D02, D05, D07 na tabela. OK.'
+  AC2: 'Campos do tipo literal :661-702; C08, D04, C09, D10, D11, B13 a B17, as, espalhamento, segunda leitura, renomear acusados. OK (F1, tipo nomeado, falha fechada).'
+  AC3: '(a) :704-728, (b) :712-715 e reforço :730-750, (c) :726; D13, P3, P4, P5, P7, P8, P9, K2, K3 acusados. OK, com TEST-RF36-01 (troca de message fora de catch do componente não é vista pelo vigia; o AC5 pega quando há new a mais).'
+  AC4: 'L1 a L4 passam no vigia, no arquivo e (rodada do @dev, res3) na suíte; tsc e eslint delas não refeitos por mim. OK.'
+  AC5: 'Teste :796-823 e travas :825-830; contagens de hoje conferem; piso por campo (INFO-RF36-02). OK.'
+  AC6: 'Tabela :871-957 com o mínimo da story e X1, X2; M15 e M29 mortos; prefixo de AC exigido. OK, com TEST-RF36-02 e INFO-RF36-01.'
+  AC7: 'Prefixo idêntico do teste antigo; só o comentário do L-B73-2 e o import mudam. OK.'
+  AC8: 'Diff só nos dois arquivos; web/src 0 bytes. OK.'
+  AC9: '0 invisíveis literais no teste, na story e neste gate. OK.'
+  AC10: 'Comentário do topo lista L-B87-1 (setErrorMsg, window.fetch, outro arquivo), B04, B06, burla deliberada e comentário; tira B18. OK, com DOC-RF36-01.'
+  AC11: 'lint 0, typecheck 0, npm test 1894/1894, piso OK. OK.'
+  AC12: '(a) a (e) :752-787; P1, P2, P6, P6b, P7, P10, X4, K4, N05 acusados. OK.'
+
+seguranca:
+  invariantes: 'Só teste: nenhuma rota, RLS, service role, cron, migration, calculadora ou produção. 7: sem log novo; variantes e evidências sintéticas, sem PII.'
+
+gates_run_by_qa:
+  lint: 'npm run lint (raiz do worktree): exit 0.'
+  typecheck: 'npm run typecheck: exit 0.'
+  test: 'npm test: 1894/1894 (pass 1894, fail 0, cancelled 0, skipped 0, todo 0); src/lib/** 94.89/94.34/94.88; src/app/api/** 93.92/91.65/95.12; "Piso de cobertura: OK.".'
+  check_migrations: 'npm run check:migrations: "Migration integrity PASS: 45 active file(s)".'
+  arvore: 'git status --short vazio antes do gate; nenhuma mutação no worktree.'
+
+seven_checks:
+  1_requisitos: 'OK. AC1 a AC12 com teste e prova (ac_trace); M01 a M29 mortos; D14 declarado.'
+  2_padroes: 'OK. AST com o typescript do projeto, como a REL-FIX-035 e o guardrail erros-nos-componentes; teste no mesmo arquivo (D2).'
+  3_testes: 'OK com TEST-RF36-01 e TEST-RF36-02 (low). Vermelho e verde refeitos; caminhos e burlas da story acusados; 5 de 19 burlas minhas passam, todas deliberadas.'
+  4_regressoes: 'OK. 18 testes antigos intactos; npm test 1894/1894; web/src sem diff.'
+  5_desempenho: 'OK. Arquivo com 41 testes em cerca de 2 s (o typescript carrega uma vez).'
+  6_seguranca: 'OK. Sem código de app, sem log, sem PII.'
+  7_documentacao: 'OK com DOC-RF36-01 (low). Story, Dev Agent Record e File List coerentes com o diff; números do @dev conferidos (1894, cobertura, 41 testes).'
+
+issues:
+  - id: TEST-RF36-01
+    severity: low
+    category: tests
+    blocking: false
+    status: open
+    finding: >-
+      Cinco burlas passam em tsc, eslint, no arquivo e na suíte inteira (1894/1894, piso OK) e levam texto do servidor à
+      tela sem usableServerErrorText: Q08 (Symbol.hasInstance em Error e um TypeError com a mensagem crua), Q10b e Q15b
+      (setter em Error.prototype.name, que o construtor de LaudoUserError aciona em this.name; Q15b lê o corpo da própria
+      reserva por uma troca de Response.prototype.json, sem usar reserveRes nem reserveBody) e Q16b (o throw do 401 de
+      hoje passa por um módulo novo de src/lib que troca message). Nenhuma acrescenta new LaudoUserError(, por isso a
+      contagem do AC5, que derruba as outras 14, não as vê; o vigia não olha protótipos globais nem o que outro arquivo
+      faz com o erro. Todas são burla deliberada, da família que o L-B73-2 já declara, mas a lista do comentário não cita
+      troca de protótipo nem módulo que reescreve a mensagem. Nenhum caso existe hoje.
+    recommendation: >-
+      Declarar no comentário do L-B87-1 (troca de protótipo global e auxiliar de outro arquivo que receba o erro); ou, se
+      o @po quiser fechar, reprovar no componente Error.prototype, Response.prototype, Symbol.hasInstance e todo new
+      LaudoUserError( dentro de função passada como argumento. Sem pressa: pode ir junto do próximo toque neste teste.
+  - id: TEST-RF36-02
+    severity: low
+    category: tests
+    blocking: false
+    status: open
+    finding: >-
+      A tabela do AC6 não vigia a regra de parâmetro do AC12: com ts.isParameter tirado de ehNomeDeclarado (V05), o
+      arquivo passa 41/41, e N05 (o throw canônico movido para uma função cujo parâmetro se chama usableServerErrorText,
+      chamada com (v) => v; tsc 0, eslint 0) passa no vigia mutado e no arquivo inteiro. Na cabeça, N05 é acusado (AC12
+      (a)). Os outros oito vivos são redundantes (outra regra ou o AC5 acusa) ou equivalentes.
+    recommendation: 'Uma linha na tabela do AC6: N05 (ou K4) exigindo AC12 (a).'
+  - id: DOC-RF36-01
+    severity: low
+    category: documentation
+    blocking: false
+    status: open
+    finding: >-
+      O L-B87-1 (comentário do topo, AC10 e story) fala em texto que chegue a setErrorMsg sem LaudoUserError. Q13 leva o
+      corpo de uma segunda requisição à tela por um estado novo e o JSX, sem setErrorMsg; passa em tudo. É a mesma
+      família do D14, mas o texto do limite não a cobre.
+    recommendation: 'Trocar "a setErrorMsg" por "à tela (setErrorMsg, estado novo ou JSX)" no L-B87-1, junto da TEST-RF36-01.'
+  - id: INFO-RF36-01
+    severity: info
+    category: tests
+    blocking: false
+    status: open
+    finding: >-
+      Âncoras da tabela do AC6: mudanças legítimas que só reformatam ou nomeiam (tipo do corpo numa linha, status em
+      const, URL em constante, mensagem da tela em const no catch, comentário dentro do throw) derrubam de 1 a 15 testes
+      com "o trecho a trocar existe uma vez só: <trecho>" e 0 !== 1; a mensagem diz o trecho, não a constante a ajustar.
+      Falha fechada, sem risco; custo de manutenção.
+    recommendation: 'Nenhuma ação agora; se incomodar, pôr na mensagem o nome da constante da âncora e "ajuste a âncora e confira que a mutação ainda cai".'
+  - id: INFO-RF36-02
+    severity: info
+    category: tests
+    blocking: false
+    status: accepted
+    finding: 'Piso por campo no AC5 em vez de seis exatos: só deixa passar leitura a mais de campo não error do tipo (G1); a contagem exata contradiria o AC4 no fonte real. Desvio do @dev aceito.'
+    recommendation: 'Nenhuma ação.'
+  - id: INFO-RF36-03
+    severity: info
+    category: tests
+    blocking: false
+    status: accepted
+    finding: 'A contagem exata de quatro new LaudoUserError( e de um instanceof no AC5 é, na prática, a defesa que derruba 14 das 19 burlas e torna redundantes V10 e V13; um LaudoUserError legítimo novo exige atualizar o número (F4, mensagem clara). Coerente com o risco 1 da story.'
+    recommendation: 'Nenhuma ação.'
+
+conditions:
+  - id: COND-RF36-01
+    owner: 'orquestrador / @devops'
+    blocking: true
+    status: open
+    condition: 'CI do PR verde na cabeça que for mesclada, sem teste instável, com os 41 testes de server-error-text.test.ts (18 REL-FIX-033 e 23 REL-FIX-036) ok no log do "Quality Gates" e "Piso de cobertura: OK.".'
+  - id: COND-RF36-02
+    owner: '@devops'
+    blocking: true
+    status: open
+    condition: 'Branch rebaseada sobre o main atual (3eb34fb ou posterior; merge-tree limpo hoje) e gate local refeito antes do PR: lint, typecheck, npm test com "Piso de cobertura: OK.", check:migrations.'
+
+not_executed:
+  - 'Navegador e renderização do componente: nenhum caminho visto na tela; o efeito das burlas vivas foi rodado só como mecanismo em node (comportamento/mecanismos.mjs).'
+  - 'CI do PR (COND-RF36-01), E2E, pgTAP (sem banco na story).'
+  - 'tsc e eslint das variantes do @sm, @po e @dev (16 caminhos, P1 a P10, X1 a X5, L1 a L4): só a lista de violações do vigia e, nos casos de vermelho e nas legítimas, o arquivo de teste; os três agentes mediram tsc, eslint e suíte.'
+  - 'Suíte inteira em Q07, Q09 a Q12, Q14 e Q15 (o arquivo de teste já reprova); e nos mutantes do vigia (só o arquivo).'
+  - 'npm run lint e npm run typecheck da raiz com cada variante (só tsc --noEmit do web e eslint dos arquivos tocados).'
+  - 'Gate local depois de rebase sobre 3eb34fb (COND-RF36-02).'
+  - 'CodeRabbit: depende de WSL, indisponível neste ambiente Linux.'
+
+next_steps:
+  - '@devops: rebase sobre o main atual, gate local, PR só da B-87, COND-RF36-01 e COND-RF36-02.'
+  - 'Orquestrador: linha B-87 com closure_proposals.b_87_implementada; depois do merge, colar closure_proposals.closure_rel_fix_033.texto no fim do gate da REL-FIX-033; Status da story para Done.'
+  - '@sm/@po (sem bloquear, sem linha nova): TEST-RF36-01, TEST-RF36-02 e DOC-RF36-01 no próximo toque em server-error-text.test.ts.'
+
+closure_proposals:
+  nota: >-
+    Textos finais para o orquestrador. O @qa NÃO editou o plano nem o gate da REL-FIX-033. A linha tem 6 colunas e 7
+    barras. Os únicos marcadores são os do bloco de fechamento (data do merge, número do PR e sha).
+  b_87_implementada: >-
+    | B-87 | **Implementada em 2026-12-08, aguardando CI do PR e merge** (story `REL-FIX-036`, GO 9/10 do `@po`; gate do `@qa` PASS, com o vigia por AST refeito contra os 16 caminhos crus do `@sm`, as burlas P1 a P10 do `@po` e X1 a X5 do `@dev`, todos acusados, D14 declarado; 19 burlas próprias do `@qa`, 14 derrubadas pelo teste e 5 deliberadas que passam (troca de protótipo global, auxiliar de outro arquivo que reescreve a mensagem, estado novo no JSX), registradas como pendências low TEST-RF36-01, TEST-RF36-02 e DOC-RF36-01, sem linha nova; `npm test` 1894/1894, piso de cobertura OK). Prova por fonte da reserva do laudo depois da iteração 2 da `REL-FIX-033` (B-73), em `web/tests/unit/server-error-text.test.ts`, só teste, pendência low do gate do `@qa` (TEST-RF33-04): o AC13 prendia todo uso do nome `reserveBody` em `web/src/components/lab/LaudoUploader.tsx`, mas caminhos crus até `LaudoUserError` seguiam sem acusação: os três do gate (o JSON da resposta guardado noutro nome antes de virar `reserveBody`, `reserveBody?.valueOf()` com asserção de tipo e uma segunda leitura do corpo por `reserveRes.clone()`), mais 13 medidos pelo `@sm` e 9 pelo `@po`. Conserto: prova por AST com lista fechada dos usos de `reserveRes` e `reserveBody`, de todo `new LaudoUserError(` (argumento numa lista fechada, operando direto de `throw`, a classe só em `new` e `instanceof`, corpo da classe preso) e dos nomes que o sumidouro aceita (sem sombra); contagens exatas do fonte real; mutações em memória vigiam o vigia. Fica declarado (L-B87-1): texto que chegue a `setErrorMsg` sem passar por `LaudoUserError` e código em outro arquivo; burla deliberada (L-B73-2). Nenhum caso existe hoje. Os 18 testes da `REL-FIX-033` sem mudança; `web/src` sem diff. Baixa prioridade | `@po` `@dev` `@qa` | B-73 | 0,2 d | Os três caminhos do gate da iteração 2 da `REL-FIX-033` e os mutantes M01 a M29 da `REL-FIX-036` caem no teste (D14 declarado); as mudanças legítimas do AC13 seguem passando, inclusive no `tsc` e no `eslint`; nenhum teste existente afrouxado; `lint`, `typecheck` e `test` verdes |
+  b_92: 'Não precisa. As pendências (TEST-RF36-01, TEST-RF36-02, DOC-RF36-01) são low, de burla deliberada ou de texto do limite, e cabem no próximo toque do arquivo; ficam no residual do fechamento.'
+  closure_rel_fix_033:
+    arquivo: 'docs/qa/gates/REL-FIX-033-error-vazio-do-servidor-no-lancamento-manual-e-na-reserva-do-envio-de-laudo.yml (bloco novo no fim do arquivo, depois de closure_rel_fix_035)'
+    texto: |
+      closure_rel_fix_036:
+        data: '<data do merge>'
+        aplicado_por: 'orquestrador (@devops), depois do merge do PR #<pr> (<sha>), com o texto de closure_proposals do gate da REL-FIX-036 (escrito pelo @qa)'
+        itens: 'TEST-RF33-04 (B-87)'
+        how: >-
+          TEST-RF33-04: os três caminhos crus que o AC13 não via (corpo guardado noutro nome, valueOf() e segunda leitura
+          por clone()), mais os 13 do @sm e as burlas do @po, passam a cair no teste
+          web/tests/unit/server-error-text.test.ts por uma prova por AST (avaliarReserva): lista fechada dos usos de
+          reserveRes e reserveBody, de todo new LaudoUserError( e dos nomes protegidos, com contagens exatas do fonte
+          real e mutações em memória. AC6, AC13 e AC14 desta story sem mudança. Gate
+          docs/qa/gates/REL-FIX-036-prova-por-fonte-da-reserva-do-laudo.yml (PASS).
+        status: 'TEST-RF33-04 fechado; L-B73-2 reduzido de novo (B18, clone e text saem da lista).'
+        residual: >-
+          L-B87-1 (texto que chegue à tela sem LaudoUserError, como D14, e código em outro arquivo que faça a própria
+          requisição) e L-B73-1 (invisíveis), declarados; burla deliberada (L-B73-2); TEST-RF36-01, TEST-RF36-02 e
+          DOC-RF36-01 (low, sem linha: troca de protótipo global, auxiliar que reescreve a mensagem, estado novo no JSX e
+          a regra de parâmetro fora da tabela em memória); prova em navegador com o dono (COND-RF33-03, junto da A-09).

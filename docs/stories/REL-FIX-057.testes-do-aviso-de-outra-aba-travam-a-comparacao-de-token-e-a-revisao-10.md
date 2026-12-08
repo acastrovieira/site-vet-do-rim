@@ -1,6 +1,6 @@
 # REL-FIX-057 — Planilha pública: testes do aviso "Dados atualizados em outra aba" travam a comparação de token e a revisão 10
 
-**Status:** Ready (2026-12-08; GO 9/10 do `@po`, ver "Decisões do `@po`", que prevalecem sobre o resto da story; escrita pelo `@sm`)
+**Status:** Ready for Review (2026-12-08; implementada pelo `@dev`, commit `b5911e2`, aguardando gate do `@qa`; GO 9/10 do `@po`, ver "Decisões do `@po`", que prevalecem sobre o resto da story; escrita pelo `@sm`)
 **Tipo:** só teste (SDC); **nenhum arquivo de `web/src` muda** · **Data:** 2026-12-08
 **Origem:** item **B-108** de `docs/plano-conclusao-2026-12.md:159` (achados **TEST-RF47-01** e **TEST-RF47-02**, low, do gate `docs/qa/gates/REL-FIX-047-aviso-falso-de-outra-aba-depois-de-salvar-na-propria-aba.yml`; o mecanismo vem da `REL-FIX-015` e da `REL-FIX-047`, ambas Done).
 **Executor:** `@dev` (os dois testes) e `@qa` (mutantes próprios, gate) · **Estimativa:** **0,1 d** (a da linha B-108; os dois testes já foram escritos e medidos em cópia pelo `@sm`, ver "Reprodução por execução").
@@ -206,14 +206,14 @@ O `@dev` e o `@qa` refazem a tabela com os testes commitados (o rascunho do `@sm
 
 ## Tarefas (TDD; o "vermelho" é contra mutantes, porque o código de hoje já está certo)
 
-- [ ] T1 (verde de partida). Escrever o caso unitário (AC2) e o E2E (AC1) e rodá-los contra o código de hoje: verdes. Registrar (unitário do arquivo 31/31; E2E 20/20).
-- [ ] T2 (vermelho unitário). Em cópia, aplicar M6, M7, M9, M10, M8, M12 a M15 um por vez (`storage.ts`, só a linha de `isOwnFreeLabWriteToken`): M6 e M7 caem só no caso novo; M9 cai nos cinco; M8 e M10 caem nos casos de hoje; M11 (`endsWith`) sobrevive, registrar como equivalente com o argumento.
-- [ ] T3 (vermelho E2E). Em cópia, aplicar M1 a M5 um por vez em `FreeLabApp.tsx` (M2 e M3 com um marcador de último gatilho; M4 e M5 desligando o gatilho) e rodar o bloco novo com `--repeat-each=5 --retries=0`: cada um cai onde a tabela diz; M4 e M5 pela pré-condição. Registrar a mensagem de falha.
-- [ ] T4 (variantes inválidas). Rodar V1 (sem recarregar, com M1) e V2 (B só até a 9, com M6): ambas **sobrevivem**; registrar que é o motivo de recarregar e de ir até a revisão 10.
-- [ ] T5 (estabilidade). `--repeat-each=10 --retries=0` do bloco novo, 1 worker e 2 workers; depois o `-g "REL-FIX-(047|052|057)"` junto.
-- [ ] T6 (regressão). `tools-functional.spec.ts` inteiro (Chromium) e o arquivo unitário inteiro, sem edição dos testes anteriores (`git diff -U0`: 0 linhas removidas).
-- [ ] T7 (gate local). `lint`, `typecheck`, `npm test` (base + 1), `check:migrations`, na raiz.
-- [ ] T8. File List e Dev Agent Record (inclusive o `executablePath` do Chromium só por variável de ambiente numa cópia, nunca em arquivo commitado).
+- [x] T1 (verde de partida). Escrever o caso unitário (AC2) e o E2E (AC1) e rodá-los contra o código de hoje: verdes. Registrar (unitário do arquivo 31/31; E2E 20/20).
+- [x] T2 (vermelho unitário). Em cópia, aplicar M6, M7, M9, M10, M8, M12 a M15 um por vez (`storage.ts`, só a linha de `isOwnFreeLabWriteToken`): M6 e M7 caem só no caso novo; M9 cai nos cinco; M8 e M10 caem nos casos de hoje; M11 (`endsWith`) sobrevive, registrar como equivalente com o argumento.
+- [x] T3 (vermelho E2E). Em cópia, aplicar M1 a M5 um por vez em `FreeLabApp.tsx` (M2 e M3 com um marcador de último gatilho; M4 e M5 desligando o gatilho) e rodar o bloco novo com `--repeat-each=5 --retries=0`: cada um cai onde a tabela diz; M4 e M5 pela pré-condição. Registrar a mensagem de falha.
+- [x] T4 (variantes inválidas). Rodar V1 (sem recarregar, com M1) e V2 (B só até a 9, com M6): ambas **sobrevivem**; registrar que é o motivo de recarregar e de ir até a revisão 10.
+- [x] T5 (estabilidade). `--repeat-each=10 --retries=0` do bloco novo, 1 worker e 2 workers; depois o `-g "REL-FIX-(047|052|057)"` junto.
+- [x] T6 (regressão). `tools-functional.spec.ts` inteiro (Chromium) e o arquivo unitário inteiro, sem edição dos testes anteriores (`git diff -U0`: 0 linhas removidas).
+- [x] T7 (gate local). `lint`, `typecheck`, `npm test` (base + 1), `check:migrations`, na raiz.
+- [x] T8. File List e Dev Agent Record (inclusive o `executablePath` do Chromium só por variável de ambiente numa cópia, nunca em arquivo commitado).
 - [ ] T9 (`@qa`). Mutantes próprios do `@qa` (por exemplo: gatilho `storage`, relógio no lugar do sinal, `settled` contando só um `digest`), gate, CI (AC10).
 
 ## Riscos
@@ -248,6 +248,80 @@ Sem migration e sem manifesto; sem service role e sem `NEXT_PUBLIC_*`; sem cron;
 - `web/tests/unit/lab-free-cache-entre-abas.test.ts` (acréscimo no fim: 1 caso, ~48 linhas; 0 linhas removidas)
 - `docs/stories/REL-FIX-057.testes-do-aviso-de-outra-aba-travam-a-comparacao-de-token-e-a-revisao-10.md` (esta story)
 - `docs/plano-conclusao-2026-12.md` (linha B-108, pelo `@po`/`@devops`; **não** editado pelo `@sm`)
+
+## File List (real, `@dev`)
+
+- `web/tests/e2e/tools-functional.spec.ts` (acréscimo no fim: comentário, tipo `DigestWindow`, auxiliares `installDigestCounter`, `settledDigests`, `expectNoNoticeWithoutWrite` e o `describe` `REL-FIX-057` com 2 casos; 70 linhas, 0 removidas)
+- `web/tests/unit/lab-free-cache-entre-abas.test.ts` (acréscimo no fim: comentário e 1 caso `REL-FIX-057 AC2`; 48 linhas, 0 removidas)
+- `docs/stories/REL-FIX-057.testes-do-aviso-de-outra-aba-travam-a-comparacao-de-token-e-a-revisao-10.md` (esta story: status, tarefas, File List, Dev Agent Record, Change Log)
+- `docs/plano-conclusao-2026-12.md`: **não** editado pelo `@dev` (fica com o orquestrador).
+
+## Dev Agent Record
+
+**Agente:** `@dev` (Dex) · **Modo:** YOLO, TDD (vermelho contra reescritas e mutantes) · **Base:** `main` em `490e3af` (branch `local/b108`) · Node 22, Chromium 1243 do Playwright só por variável de ambiente (`DEV_CHROME`) na `playwright.config.ts` de cópias `git archive HEAD` fora da árvore (nada commitado), `PLAYWRIGHT_CHANNEL` vazio, `next dev` nas portas 3951 e 3952 (livres antes e depois), `--retries=0`. Cópias: `head` (código de hoje com os testes), `mue2e` (laço E2E de mutantes) e `muunit` (laço unitário), uma por laço, restauradas a cada mutante e conferidas com `cmp` no fim; apagadas ao terminar. Evidências em `/tmp/claude-0/s/933048846366/scratchpad/dev-b108/`.
+
+### Base (antes de mexer)
+
+`npm test` no `main` `490e3af`: **2199/2199**, "Piso de cobertura: OK." (`npmtest-base.log`). **Nota de contagem:** o AC7 cita 2197 → 2198 (medido pelo `@po` em `aa03d5a`); na base de hoje a régua "base + 1" dá **2199 → 2200**. ACs não alterados.
+
+### Testes (commit `b5911e2`, `test(lab-free)`)
+
+- O código do rascunho do `@sm` foi aplicado como está, com um ajuste: o campo `started` do contador de `digest`, que não era lido, saiu (a story permitia). Bloco E2E novo depois do `REL-FIX-052` (D2) e caso unitário novo no fim (D4); `git diff -U0`: 0 linhas removidas nos dois arquivos.
+- **Verde no código de hoje:** arquivo de abas **31/31** (`unit-head.log`); E2E `REL-FIX-057` **20/20** com 2 workers (`--repeat-each=10`) e **20/20** com 1 worker (`e2e-head-057-w1.log`).
+- **Vermelho (antes do commit):** reescrita (1)/M1 derruba os **dois** casos E2E **20/20** (`--repeat-each=10`, 2 workers), todos na contagem depois do gatilho (`tools-functional.spec.ts:1127`, `Expected: 0`, `Received: 1`), nenhum antes dele (`e2e-mu-M1.log`). Reescrita (2)/M6 e `includes`/M7 derrubam **só** o caso unitário novo (30/31; mensagem `v2:<uuid>:10 é própria em A`).
+
+### Mutantes (um por vez, em cópia; só a linha citada)
+
+| # | Resultado | Onde caiu |
+|---|---|---|
+| M1 (reescrita (1)) | morto | E2E `focus` e `visibilitychange`, 20/20, na contagem |
+| M2 (aviso extra só no `focus`) | morto | E2E só o caso `focus`, 5/5 (`--repeat-each=5`); `visibilitychange` 5/5 verde |
+| M3 (aviso extra só no `visibilitychange`) | morto | E2E só o caso `visibilitychange`, 5/5 |
+| M4 (`handleFocus` não relê) | morto | E2E caso `focus`, 5/5, **pela pré-condição** (`pré-condição: focus provocou uma releitura`, linha 1123) |
+| M5 (`handleVisibility` não relê) | morto | E2E caso `visibilitychange`, 5/5, pela pré-condição |
+| M6 (reescrita (2), `startsWith`) | morto | unitário: só o caso novo (30/31) |
+| M7 (`includes`) | morto | unitário: só o caso novo (30/31) |
+| M8 (só a revisão) | morto (já hoje) | `REL-FIX-047 AC6 (i)` (30/31) |
+| M9 (só o documento) | morto | `AC6 (i)`, `AC6 (iii)`, `AC5`, `AC6 (iv)` e o novo (26/31) |
+| M10 (`own.startsWith(token)`) | morto (já hoje) | `AC6 (iv)` (30/31) |
+| M11 (`endsWith`) | **equivalente** | 31/31: um token `v2:<uuid>:<n>` só termina com outro token inteiro se for igual a ele |
+| M12 (último caractere ignorado) | morto | unitário: só o caso novo (30/31) |
+| M13 (prefixo de um caractere a mais) | morto | unitário: só o caso novo (30/31) |
+| M14 (mesmo documento, revisão menor ou igual) | morto (já hoje) | `AC5` e `AC6 (iv)` (29/31) |
+| M15 (revisão por `parseInt`) | **equivalente** | 31/31 para tokens gerados pelo código |
+| M16 (ref só atualizado em `'remote'`) | morto (já hoje) | E2E `REL-FIX-047` AC4 (a) e (b) (2 de 17 nos blocos 047 e 057) |
+| M17 (M1 com aviso atrasado 600 ms) | **sobrevive, aceito** (D3) | 6/6 verdes (`--repeat-each=3`) |
+| M18 (`focus` relê como `'local'`) | **sobrevive, aceito** (D1) | 17/17 verdes nos blocos 047 e 057 |
+
+Reescrita (1) sem os testes novos continua passando o bloco `REL-FIX-047` (15/15) e a (2) passa os 30 casos anteriores do arquivo de abas: o achado se mantém na base nova.
+
+### Variantes inválidas (T4)
+
+- **V1** (sem recarregar, volta à lista por "Voltar para pacientes", com M1): **sobrevive** 10/10. O token da gravação própria esconde a falta da regra (a); por isso o caso recarrega.
+- **V2** (B só até a revisão 9, com M6): **sobrevive** 31/31. As revisões 2 a 9 não começam com `...:1`; por isso o caso vai até a revisão 10.
+
+### Estabilidade e regressão (T5, T6, código de hoje)
+
+- `REL-FIX-057` `--repeat-each=10 --retries=0`: **20/20** com 2 workers e **20/20** com 1 worker.
+- Blocos `REL-FIX-015`, `047`, `052` e `057` juntos (`--repeat-each=2`, 2 workers): **64/64** (`e2e-head-blocks.log`).
+- `tools-functional.spec.ts` inteiro (Chromium, 2 workers): **55/55** (`e2e-head-full.log`). Arquivo unitário de abas inteiro: 31/31.
+
+### Gate local (T7, na raiz do worktree, depois de `b5911e2`)
+
+- `npm run lint`: exit 0. `npm run typecheck`: exit 0.
+- `npm test`: **2200/2200** (base 2199 + 1); `src/lib/**` 95,05 % linhas / 94,40 % branches / 94,87 % funções; `src/app/api/**` 93,95 % / 91,94 % / 95,12 %; "**Piso de cobertura: OK.**" (`tests/coverage-floor.json` sem mudança).
+- `npm run check:migrations`: PASS (45 arquivos ativos), inalterado.
+- `git diff origin/main -- web/src .github supabase`: vazio. `.aiox-core` e `coverage-floor.json`: sem diferença. Nenhum caractere invisível literal nem emoji (conferido por script). Sem `only`, `skip`, `fixme`, `timeout` novo, `waitForTimeout`, `console.` novo ou PII (dados fictícios: "Rex E2E", "Tutor E2E", "Paciente Aba A", "Paciente Aba B").
+
+### Decisões
+
+- `[AUTO-DECISION]` Tirar `started` do contador de `digest` → sim (motivo: não era lido; a story autorizava; nenhum comportamento muda).
+- `[AUTO-DECISION]` M2 e M3 com marcador do último gatilho em `window` (o mesmo desenho do `@sm`, P1 e P2) → a condição do aviso vira `(regras de hoje) || último gatilho === X`.
+
+### Desvios
+
+- Contagem do `npm test`: 2199 → 2200 em vez de 2197 → 2198 (o `main` andou; ver "Base"). Registrado aqui, AC7 inalterado.
+- Sem Firefox, WebKit, build de produção nem CI (não há local); o AC10 fica para o `@qa` e o `@devops`.
 
 ## Decisões abertas para o `@po` (propostas do `@sm`)
 
@@ -327,3 +401,4 @@ Pendências do `@sm`: nenhuma bloqueante. Decisões D1 a D6 são do `@po`.
 |---|---|---|---|
 | 2026-12-08 | 0.1 | Story criada (Draft) a partir da linha B-108: as duas reescritas reproduzidas por execução (passam `lint`, `typecheck`, `npm test` e o bloco `REL-FIX-047`), dois casos novos escritos e medidos em cópia (E2E 20/20 verde no código de hoje e 0/20 sob a reescrita (1); unitário 31/31 e 30/31 sob a reescrita (2)), mutantes próprios (P1 a P4, `includes`, contador, documento, `endsWith` equivalente) e variantes inválidas (sem recarregar; B só até a 9), sonda no navegador da reescrita (2) com a ressalva de exposição, ACs, tarefas, riscos e decisões D1 a D6. | `@sm` (River) |
 | 2026-12-08 | 0.2 | Validada pelo `@po` (GO 9/10, Ready): decisões D1 a D6; conferência por execução sobre o `main` `aa03d5a` (as duas reescritas passam hoje; com os testes novos, código de hoje verde, `npm test` 2198/2198, E2E 20/20 com 1 e 2 workers, M1 cai no E2E e M6 no unitário); ressalva da reescrita (2) corrigida por sonda (A grava 1 a 9, B grava a 10: aviso escondido 3 de 3); mutantes M12 a M18 do `@po` acrescentados; contagem 2197 → 2198 no AC7 e no Risco 6; texto proposto para o plano reescrito. | `@po` (Pax) |
+| 2026-12-08 | 0.3 | Implementada pelo `@dev` sobre o `main` `490e3af` (commit `b5911e2`): bloco E2E `REL-FIX-057` e caso unitário no fim dos dois arquivos; código de hoje verde (E2E 20/20 com 1 e 2 workers, blocos 015/047/052/057 64/64, arquivo de abas 31/31); M1 derruba o E2E 20/20 e M6/M7 só o caso unitário novo; M2 a M16 como na tabela, M11 e M15 equivalentes, M17 e M18 sobreviventes aceitos; V1 e V2 sobrevivem; gate local `npm test` 2200/2200 (base 2199 + 1), "Piso de cobertura: OK.". Status: Ready for Review. | `@dev` (Dex) |

@@ -158,6 +158,7 @@ Evidência: V-03 e P-11 (seção 2.1). O commit publicado (`dd392a3`) contém o 
 | 2026-12-02 | **IRIS, zero em campo opcional (ITER-005, CLIN-005/CLIN-006):** em SDMA, UPC e pressão arterial, zero digitado mostra "Resultado não é válido" e não classifica; campo em branco é "não avaliado". Negativo e não numérico seguem a regra do zero. Implementado em `web/src/lib/iris-staging.ts`; motor sem mudança. | Dono |
 | 2026-12-02 | **PROD-2 (ITER-003, D14) pendente de identificação:** o dono não sabe qual das duas memberships `vet` vira `clinic_admin`; até decidir, as permissões ficam como estão e o `db push` da `ITER-003` não começa. Ver pendência D14 abaixo. | Dono |
 | 2026-12-05 | **D14 decidida:** a membership que vira `clinic_admin` é a da conta do dono (identificada pela consulta somente leitura do runbook ITER-003 §3.0; os identificadores não são registrados aqui). O dono escreveu "D14 confirmo" na conversa. A promoção (bloco P3) acontece na janela, passo E7 do [adendo](runbooks/ops-001-adendo-janela-iter-003.md) | Dono |
+| 2026-12-08 | **Óbito sem texto próprio (D7 da `REL-FIX-035`, B-84):** quando o servidor recusa o registro de óbito sem explicação, a tela continua usando os avisos gerais de `getMutationErrorCopy` (textos de cadastro); não se abre linha para textos próprios do óbito. | Dono |
 
 ### Pendentes do dono
 

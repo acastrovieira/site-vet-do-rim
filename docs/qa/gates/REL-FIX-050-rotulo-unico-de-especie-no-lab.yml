@@ -437,3 +437,24 @@ post_merge:
     PR #115 mesclado no sha conferido (2fb50ff). Os hashes citados neste gate são os da branch local e mudaram
     no rebase e no transporte para a branch do PR, com o mesmo conteúdo. O campo status das condições acima fica
     como o @qa escreveu; este bloco é o registro do cumprimento.
+
+closure_d1_rel_fix_054:
+  data: '2026-12-08'
+  aplicado_por: 'orquestrador (@devops), depois do merge do PR #120 (aa03d5a), com o texto da D10 do @po na REL-FIX-054, revisto no gate do @qa (PASS)'
+  item: >-
+    D1 da REL-FIX-050, pergunta ao dono ("Canino"/"Felino" ou "Cão"/"Gato"), citada em status_reason,
+    texto_em_portugues_simples.pergunta_ao_dono, next_steps e closure_proposals.closure_lab_fix_009.residual.
+  how: >-
+    Respondida pelo dono (médico veterinário) em 2026-12-08, com decisão final no mesmo dia: "Cão" e "Gato",
+    sem emoji de espécie ("REMOVE O EMOJIS ... DEIXA APENAS O NOME MESMO POR FAVOR"), também na planilha
+    pública. Item B-110, story REL-FIX-054: curto e completo de canino e felino passam a "Cão" e "Gato" (o
+    completo também muda, D1 do @po na REL-FIX-054, o que substitui a nota "o completo do formulário continua
+    'Canino (Cão)'" da D1 desta story); os dois mapas locais de emoji do /lab e os avatares que os mostravam
+    saem (os testes AC9 desses dois pontos viram testes de ausência); 7 testes desta story mudam de esperado
+    sem perder força (4 do teste do módulo e 3 do guardrail) e 2 ficam mais estritos. Gate:
+    docs/qa/gates/REL-FIX-054-especie-cao-e-gato-com-emoji-no-lab.yml (PASS).
+  status: 'D1 respondida e fechada aqui; implementação mesclada pelo PR #120 (aa03d5a).'
+  residual: >-
+    COND-RF50-02 (conferência em navegador e leitor de tela) segue pendente e passa a ser feita junto da
+    COND-RF54-02. A linha B-47 do plano ainda cita a pergunta como aberta: anotar "respondida em 2026-12-08,
+    ver B-110" ao atualizá-la.

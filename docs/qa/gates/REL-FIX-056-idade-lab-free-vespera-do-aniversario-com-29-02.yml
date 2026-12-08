@@ -1,0 +1,237 @@
+schema: 1
+storyId: REL-FIX-056
+story: 'REL-FIX-056'
+title: 'Idade do Lab Free: caso fixo da véspera do primeiro aniversário com um 29/02 no intervalo (item B-103)'
+verdict: PASS
+gate: PASS
+scope: technical
+iteration: 1
+status_reason: >-
+  PASS. AC1 a AC8 cumpridos (AC9, a linha do plano, é do orquestrador), refeitos pelo @qa em cópias git archive fora
+  da árvore: só o teste e a story no diff, a única linha removida do teste é o cabeçalho da tabela; os 27 mutantes R e
+  P da story dão exatamente as contagens da tabela nos dois fusos (R1, R2, R10, R14, P1, P2 e P6 caem nas linhas 34 e
+  35; P8 e P10 só na 34; R15 e P9 só na 35; R4a, R4b, R5, R6 e P7 vivos como equivalentes); dos 13 mutantes próprios
+  do @qa sobre age.ts, 8 estavam vivos com o teste de antes e os 12 não artificiais morrem agora (R1 e Q07 levam a
+  suíte inteira a 2197/2199); arquivo 38/38 em sete fusos; gate local verde (2199/2199, base 2197 + 2, "Piso de
+  cobertura: OK.", cobertura igual à base; check:migrations PASS). Uma burla artificial passa (Q13: R1 restrito a
+  nascimentos fora de março e junho, os meses dos dois casos), limite inerente a casos fixos e ao oráculo descartado
+  no desenho: INFO-RF56-01, sem linha nova.
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-08T13:30:00Z'
+base: 29b3353
+head: 4b7934d
+branch: 'local/b103 (worktree wt-b103, sobre o main aa03d5a, sem push, sem PR; rebase a cargo do orquestrador)'
+commits_reviewed: >-
+  17bbad5 (teste: linhas 34 e 35, comentário REL-FIX-056 e cabeçalho da tabela) e 4b7934d (story do @dev). Nenhum
+  commit de teste do @qa.
+story_status_transition: >-
+  [AUTO-DECISION] Status não alterado (Ready for Review): a missão limita o @qa ao gate e à seção QA Results e
+  proíbe marcar Done (motivo: instrução explícita). O orquestrador põe Done depois do merge.
+
+environment:
+  node: 'v22.23.5 (máquina em UTC, TZ vazio)'
+  copias: >-
+    Cinco cópias git archive HEAD (4b7934d) em /tmp/claude-0/s/933048846366/scratchpad/qa-b103/, web/node_modules por
+    ligação simbólica, uma por laço: mut (mutantes R e P da story), q (mutantes próprios), tm (mutantes do teste),
+    old (mutantes próprios contra o teste de 29b3353), full e full2 (suíte inteira, lint e typecheck com R1, Q07 e
+    Q13). age.ts e o arquivo de teste restaurados e conferidos com filecmp.cmp ou cmp depois de cada mutante; cópias
+    apagadas ao fim. O worktree não recebeu mutação; nele só rodaram o gate local e os fusos.
+  evidencias: >-
+    qa-b103/: gate-lint.out, gate-tc.out, gate-test.out, gate-mig.out, fusos.out, muts-story.out, muts-own.out,
+    muts-own-sem-teste-novo.out, muts-teste.out, full-R1-*.out, full-Q07-*.out, full2-Q13-*.out, scripts/ (fora do
+    repositório, não versionado).
+
+diff_scope:
+  comando: 'git diff 29b3353..HEAD --name-only'
+  arquivos:
+    - 'web/tests/unit/lab-free-idade.test.ts (+14, -2)'
+    - 'docs/stories/REL-FIX-056.idade-lab-free-vespera-do-aniversario-com-29-02.md'
+  protegidos: >-
+    git diff --stat 29b3353..HEAD e aa03d5a..HEAD em web/src, .github, supabase, .aiox-core e
+    web/tests/coverage-floor.json: vazio.
+  linhas_removidas: >-
+    Só as duas linhas do comentário do cabeçalho da tabela ("33 linhas" → "35 linhas" e citação da REL-FIX-056, D2).
+    Nenhuma asserção existente removida, editada ou afrouxada; nenhum skip, todo ou only.
+  datas: >-
+    Os dois now pelo construtor local com componentes (new Date(2024, 1, 29, 12, 0, 0) e new Date(2024, 5, 14, 12,
+    0, 0)); nascimento como cadeia YYYY-MM-DD; nenhum new Date() vazio, Date.now nem Date.UTC nas linhas novas.
+  caracteres: >-
+    Varredura por ponto de código (categorias Cf, Cc, Co, Cn e separadores fora de espaço, tab e nova linha) no
+    teste e na story: 0. Não ASCII só letras acentuadas e os sinais tipográficos já usados no arquivo.
+
+mutations:
+  story:
+    fonte: 'muts-story.out; arquivo de 38 testes; UTC e America/Sao_Paulo; um por vez na cópia mut'
+    resultado: >-
+      Iguais à tabela do @sm e do @po e ao Dev Agent Record. R1, R2, R10, R14, P1, P2, P6: 2/38 (linhas 34 e 35).
+      P8, P10: 1/38 (só 34). R15, P9: 1/38 (só 35). R3, R9, P3, P11: 5/38 (9, 26, 32, 34, 35). P4: 4/38 (9, 26, 32,
+      35). R11: 2/38 (34, AC4). R12, R13: 3/38 (21, 31, AC4). R7: 1/38 UTC (20), 3/38 SP (5, 20, 34). R8 e P5: 3/38
+      UTC (20, 34, 35), 4/38 SP (5, 20, 34, 35). Vivos, como declarado: R4a, R4b, R5, R6, P7 (0/38 nos dois fusos).
+  teste:
+    fonte: 'muts-teste.out; só as linhas 34 e 35 (--test-name-pattern); UTC e America/Sao_Paulo; cópia tm'
+    resultado: >-
+      (a) esperado "1 ano" na 34 e (a2) na 35: vermelho com o código de hoje (o teste olha o valor). (b) 29 → 28 na
+      34: verde com o de hoje; com R1 só a 35 cai. (c) 00:00:00 e 23:59:59: verdes com o de hoje; R1 derruba as
+      duas. (d) now da 34 por new Date('2024-02-29'): verde com o de hoje; com R1 a 34 cai em UTC e passa em
+      America/Sao_Paulo (o AC6 é necessário). Q11 (linha 35 no lugar da 34): P8 e P10 voltam a viver (0/2). Q12
+      (linha 34 no lugar da 35): R15 e P9 voltam a viver (0/2). Os dois casos são complementares (D1 confirmada).
+  proprias:
+    fonte: 'muts-own.out (com o teste novo, 38) e muts-own-sem-teste-novo.out (teste de 29b3353, 36); dois fusos'
+    tabela:
+      - {id: Q01, reescrita: "365 dias = 1 ano só se now ou nascimento caem em ano bissexto", antes: 'viva 0/36', agora: 'morta 2/38 (34, 35)'}
+      - {id: Q02, reescrita: 'nascimento em 29/02 lido como 28/02 (ano bissexto)', antes: 'morta 2/36 (27, 29)', agora: 'morta 2/38 (27, 29)'}
+      - {id: Q03a, reescrita: 'Math.round((now - birth) / dia) >= 365', antes: 'morta 3/36 (9, 26, 32)', agora: 'morta 5/38'}
+      - {id: Q03b, reescrita: 'Math.round((now - birth) / dia) >= 366 (meio dia de folga ao meio-dia)', antes: 'viva 0/36', agora: 'morta 2/38 (34, 35)'}
+      - {id: Q04, reescrita: '!isBefore(now, addDays(birth, 365))', antes: 'viva 0/36', agora: 'morta 2/38 (34, 35)'}
+      - {id: Q05a, reescrita: 'véspera montada por getDate() - 1, sempre "1 ano"', antes: 'morta 2/36 (9, 32)', agora: 'morta 4/38'}
+      - {id: Q05b, reescrita: 'véspera por getDate() - 1 só quando o intervalo tem 29/02', antes: 'viva 0/36', agora: 'morta 2/38 (34, 35)'}
+      - {id: Q06, reescrita: "rótulo '12 meses' no lugar de '11 meses' com 365 dias", antes: 'morta 1/36 (AC4)', agora: 'morta 3/38 (34, 35, AC4)'}
+      - {id: Q07, reescrita: 'getDayOfYear(now) >= getDayOfYear(birth) no ano seguinte', antes: 'viva 0/36', agora: 'morta 2/38; suíte inteira 2197/2199 (lint 0, typecheck 0)'}
+      - {id: Q08, reescrita: '(now - birth) em horas >= 365 * 24', antes: 'viva 0/36', agora: 'morta 2/38 (34, 35)'}
+      - {id: Q09, reescrita: 'R1 só com now de março em diante', antes: 'viva 0/36', agora: 'morta 1/38 (só 35)'}
+      - {id: Q10, reescrita: 'differenceInCalendarDays(now, startOfDay(birth)) >= 365', antes: 'viva 0/36', agora: 'morta 2/38 (34, 35)'}
+      - {id: Q13, reescrita: 'R1 restrito a nascimentos fora de março e junho (artificial: exclui os meses dos dois casos)', antes: 'viva (deduzido: subconjunto de R1)', agora: 'VIVA 0/38 nos dois fusos; suíte 2199/2199, piso OK, lint 0, typecheck 0; escreve "1 ano" em 30/12/2024 para nascido em 31/12/2023. INFO-RF56-01'}
+    placar: >-
+      13 próprios sobre age.ts: 12 mortos (8 deles vivos com o teste de antes: Q01, Q03b, Q04, Q05b, Q07, Q08, Q09,
+      Q10), 1 vivo (Q13, artificial). Mais 2 próprios do teste (Q11, Q12). Q09 só cai na 35, como R15 e P9.
+
+burlas:
+  definicao: 'Reescrita que escreve "1 ano" na véspera e passa a suíte inteira, o lint e o typecheck.'
+  antes: >-
+    R1 (A11 da REL-FIX-048) e R2 passavam (medido pelo @sm, @po e @dev; o @qa não refez a suíte sem o teste novo).
+    Pelo arquivo de 36 testes, também passavam Q01, Q03b, Q04, Q05b, Q07, Q08, Q09 e Q10.
+  agora: >-
+    R1 e Q07 com o teste novo: npm test 2197/2199 (falham só as linhas 34 e 35), exit 1; lint 0; typecheck 0. Só
+    Q13 passa tudo (artificial; INFO-RF56-01). Nenhuma reescrita natural medida passa.
+
+fusos:
+  fonte: 'fusos.out (worktree, sem mutante, só o arquivo)'
+  resultado: >-
+    38/38 em UTC, America/Sao_Paulo, Pacific/Auckland e America/Santiago (D4) e em America/Havana (horário de verão
+    começa à meia-noite em março), Pacific/Chatham (+13:45) e Australia/Lord_Howe (horário de verão de 30 minutos),
+    escolhidos pelo @qa. Suíte inteira só em UTC.
+
+gates_run_by_qa:
+  lint: 'npm run lint: exit 0'
+  typecheck: 'npm run typecheck: exit 0'
+  test: >-
+    npm test: 2199/2199 (base 2197 + 2), exit 0; src/lib/** 95.05 / 94.40 / 94.87 (piso 93/92/92) e
+    src/app/api/** 93.95 / 91.94 / 95.12 (piso 91/84/94), iguais à base do @dev (2197); "Piso de cobertura: OK."
+  check_migrations: 'Migration integrity PASS: 45 active file(s), exit 0'
+  arvore: 'git status --short vazio depois do gate (antes deste commit do @qa)'
+
+desvios_do_dev:
+  - item: 'Base 2197 em vez de 2171 (a story foi escrita em 1d95821; o @dev trabalhou sobre aa03d5a)'
+    avaliacao: 'Aceito: o AC4 prevê "base + 2" se o main do dia tiver outra contagem; medido 2197 → 2199.'
+  - item: 'T7 marcada só na parte do @dev; plano fora da File List'
+    avaliacao: 'Aceito: gate é do @qa (autoridade) e o plano é do orquestrador (AC9, D6).'
+  - item: 'Textos das linhas 34 e 35 copiados do protótipo p3'
+    avaliacao: 'Aceito: os títulos cumprem AC1 (nascimento, now, véspera do 1º aniversário, 365 dias) e AC2 (29/02 no meio).'
+
+ac_trace:
+  AC1: 'PASS. Linha 34: strictEqual literal "11 meses" para 2023-03-01 em new Date(2024, 1, 29, 12, 0, 0); título com nascimento, now, "véspera do 1º aniversário" e "365 dias"; mutante (a) prova que olha o valor.'
+  AC2: 'PASS. Linha 35: strictEqual literal "11 meses" para 2023-06-15 em new Date(2024, 5, 14, 12, 0, 0); título com "29/02 no meio"; (a2) prova que olha o valor.'
+  AC3: 'PASS. R1, R2, R10, R14, P1, P2, P6: 34 e 35; P8, P10: só 34; R15, P9: só 35; nos dois fusos. R4a, R4b, R5, R6, P7 vivos (equivalentes).'
+  AC4: 'PASS. Arquivo 38/38 nos dois fusos (e em mais cinco); npm test 2199/2199 (base 2197 + 2), piso OK; lint e typecheck 0.'
+  AC5: 'PASS. Só o comentário do cabeçalho sai do diff; linhas 1 a 33, propriedade AC4, caracterização e guardrail do FreeDashboard sem diff.'
+  AC6: 'PASS. Construtor local com componentes; sem new Date() vazio, Date.now ou Date.UTC; 38/38 em Pacific/Auckland, America/Santiago e mais três fusos com transição; mutante (d) prova a necessidade.'
+  AC7: 'PASS. Só o teste e a story no diff; web/src, supabase, .aiox-core, .github e coverage-floor.json sem diff.'
+  AC8: 'PASS. Só datas sintéticas; 0 caractere invisível ou de controle no teste e na story.'
+  AC9: 'Com o orquestrador (linha do plano): texto em closure_proposals.b_103_implementada.'
+
+seven_checks:
+  '1_requisitos': 'PASS. AC1 a AC8 rastreados; D1 (dois casos, base + 2), D2 (cabeçalho), D3 (0,05 d), D4 (quatro fusos), D5 (R5 quase equivalente) e D6 (sem linha nova) seguidas.'
+  '2_padroes_de_codigo': 'PASS. Mesmo estilo da tabela (assert.strictEqual, esperado literal, título com datas), comentário com o id da story, construtor local.'
+  '3_testes': 'PASS com INFO-RF56-01. +2 testes; os 27 mutantes da story conferem com a tabela; 12 de 13 próprios mortos (8 vivos antes); Q13 artificial vivo.'
+  '4_seguranca': 'PASS. Só teste; função pura de texto de tela; sem rota, service role, dado gravado nem PII.'
+  '5_desempenho': 'PASS. Dois casos de uma chamada cada; o custo do arquivo segue o da propriedade AC4 da REL-FIX-048.'
+  '6_documentacao': 'PASS. Dev Agent Record, File List e Change Log conferem com a execução (2197 → 2199, contagens, fusos).'
+  '7_regressao': 'PASS. Nenhuma asserção existente mudou; suíte inteira verde; cobertura igual à base.'
+
+conferencia_no_navegador: >-
+  Nada a conferir, confirmado: só muda um arquivo de teste; nenhuma tela, rota ou texto de produção muda. Navegador
+  não aberto. A COND-RF48-02 (pet sintético nascido em 29/02 visto no navegador com o dono) segue da REL-FIX-048,
+  sem mudança.
+
+issues:
+  - id: INFO-RF56-01
+    severity: info
+    category: tests
+    owner: '@qa'
+    blocking: false
+    status: closed
+    description: >-
+      Q13 (R1 só para nascimentos fora de março e junho) escreve "1 ano" na véspera de quem nasceu, por exemplo, em
+      31/12/2023 (em 30/12/2024) e passa npm test 2199/2199, lint 0 e typecheck 0. É uma reescrita feita contra as
+      datas do teste, que a revisão pega; o desenho aceitou esse limite ao descartar o oráculo na propriedade AC4
+      (custo de 3 a 15 s e repete a implementação; INFO-RF48-01). Nenhuma reescrita natural medida (R, P e Q01 a Q10)
+      sobrevive. Sem ação e sem linha nova.
+  - id: INFO-RF56-02
+    severity: info
+    category: documentation
+    owner: '@qa'
+    blocking: false
+    status: closed
+    description: >-
+      O AC4 ainda cita 2173/2173 (base de 1d95821); o próprio AC manda usar base + 2 quando o main do dia muda, e o
+      Dev Agent Record registra 2197 → 2199. Sem ação.
+
+conditions:
+  - id: COND-RF56-01
+    status: pending
+    owner: '@devops'
+    description: >-
+      CI do PR verde na cabeça mesclada (depois do rebase sobre o main atual): todos os jobs success (ou skipped
+      previsto), sem repetição de teste, "Quality Gates" com a contagem do main de então mais 2 e "Piso de cobertura:
+      OK.", e as linhas 34 e 35 ok no relatório (no fuso do executor do CI).
+
+not_executed:
+  - 'CI do PR: sem push nem PR (COND-RF56-01). Fuso e Node 22.18.0 do CI não conferidos.'
+  - 'Suíte inteira fora de UTC: não rodada (o arquivo sim, em sete fusos; D4 não exige).'
+  - 'npm test, lint e typecheck sem o teste novo (R1 e R2 vivos): não refeitos pelo @qa; medidos pelo @sm, @po e @dev.'
+  - 'npm test inteiro, lint e typecheck dos mutantes da story e dos próprios mortos: só o arquivo (o AC3 pede o arquivo); suíte inteira só com R1, Q07 e Q13.'
+  - 'Varredura de pares com os mutantes próprios: não feita; Q13 conferido em um par (31/12/2023 em 30/12/2024).'
+  - 'Q13 com o teste de antes: não rodado (deduzido: subconjunto de R1, que passava).'
+  - 'npm run build, check:predeploy e E2E: não exigidos; não executados.'
+  - 'Navegador: nada a conferir; não aberto.'
+  - 'CodeRabbit (CLI só no WSL do dono), diagnóstico SYNAPSE e checklist-runner anexados ao pedido: fora da missão de gate, não executados.'
+
+producao:
+  visivel_ao_usuario: 'Não. Só um arquivo de teste muda.'
+  conferencia: 'Gate normal depois do merge (CI do PR e do main, "Piso de cobertura: OK."). Sem runbook novo, sem migration, sem passo manual.'
+
+next_steps:
+  - '@devops: push, PR e CI (COND-RF56-01).'
+  - 'Depois do merge: orquestrador marca o Status da story, troca a linha B-103 do plano por closure_proposals.b_103_implementada, atualiza o STATUS.md e acrescenta closure_proposals.closure_rel_fix_048.bloco ao fim do gate da REL-FIX-048.'
+
+closure_proposals:
+  nota: >-
+    Textos para o orquestrador. O @qa NÃO editou o plano nem o gate da REL-FIX-048. A linha tem 6 colunas (id,
+    descrição, responsáveis, dependência, estimativa, critério) e 7 barras, sem barra dentro de célula (conferido por
+    script). Parte do "Texto proposto para o plano" da story (versão do @po), com o começo trocado pelo estado e pelo
+    gate. Sem linha nova (D6 do @po; INFO-RF56-01 é informativo).
+  b_103_implementada: |-
+    | B-103 | **Implementada em 2026-12-08, aguardando CI do PR e merge** (story `REL-FIX-056`, GO 9/10 do `@po`; gate do `@qa` PASS: AC1 a AC8 cumpridos; dois casos fixos novos em `web/tests/unit/lab-free-idade.test.ts`, "nascido em 01/03/2023, em 29/02/2024 → '11 meses'" (linha 34) e "nascido em 15/06/2023, em 14/06/2024 → '11 meses'" (linha 35, 29/02 no meio), e o cabeçalho da tabela de 33 para 35 linhas; mutantes da story refeitos um por vez em cópia, em `UTC` e `America/Sao_Paulo`, iguais à tabela (R1, R2, R10, R14, P1, P2 e P6 caem nas duas linhas; P8 e P10 só na 34; R15 e P9 só na 35; R4a, R4b, R5, R6 e P7 vivos, equivalentes declarados); dos 13 mutantes próprios do `@qa`, 8 vivos com o teste de antes (365 dias só em ano bissexto, `Math.round` dos dias com `>= 366`, `addDays(birth, 365)`, véspera por `getDate() - 1` só com 29/02 no intervalo, dia do ano, horas, R1 só com `now` de março em diante, dias de calendário) e 12 mortos agora; com R1 e com o dia do ano a suíte cai para 2197 de 2199; vive só uma reescrita artificial que exclui os meses dos dois casos (INFO-RF56-01, sem linha nova); arquivo 38 de 38 em sete fusos; `npm test` 2199 de 2199 (base 2197 + 2), `src/lib/**` 95,05 / 94,40 / 94,87 e `src/app/api/**` 93,95 / 91,94 / 95,12 iguais à base, "Piso de cobertura: OK."; `lint` e `typecheck` verdes; `check:migrations` PASS; nada a conferir em navegador), Lab Free, idade (`web/src/lib/lab-free/age.ts`, testes em `web/tests/unit/lab-free-idade.test.ts`), achado TEST-RF48-01 (low) do gate da `REL-FIX-048`: falta um caso fixo de véspera do primeiro aniversário com um 29/02 no intervalo. A reescrita "365 dias = 1 ano" ("1 ano" com `months >= 12` ou `differenceInDays(now, birth) >= 365`, ou só com `differenceInDays(now, birth) >= 365`) passa a suíte inteira, o `lint` e o `typecheck` (2171/2171 em `1d95821`, nas duas formas, medido pelo `@sm` e de novo pelo `@po`) e escreve "1 ano" em vez de "11 meses" na véspera do aniversário de todo nascimento entre 01/03 de um ano e 28/02 do ano bissexto seguinte (1095 nascimentos na varredura de 2018 a 2030, um dia por nascimento, em UTC e em America/Sao_Paulo). O código de hoje está certo. Só teste; **nenhum arquivo de `web/src` muda**: dois casos, decididos pelo `@po` (D1): "nascido em 01/03/2023, em 29/02/2024 → '11 meses'" e "nascido em 15/06/2023, em 14/06/2024 → '11 meses'" (29/02 no meio do intervalo); cada um derruba reescritas que o outro deixa vivas (medido em cópia). Baixa prioridade | `@dev` `@qa` | B-43 | 0,05 d | Os dois casos novos verdes em UTC, America/Sao_Paulo, Pacific/Auckland e America/Santiago; as reescritas "365 dias" caem; testes anteriores verdes (base + 2); `lint`, `typecheck` e `test` verdes |
+  closure_rel_fix_048:
+    arquivo: 'docs/qa/gates/REL-FIX-048-idade-do-lab-free-nascido-em-29-02-no-limite-de-um-ano.yml (bloco novo no fim do arquivo, depois de post_merge)'
+    item: 'TEST-RF48-01 (low), linha B-103'
+    bloco: |
+      closure_rel_fix_056:
+        data: '<data do merge>'
+        aplicado_por: 'orquestrador (@devops), depois do merge do PR #<pr> (<sha>), com o texto de closure_proposals do gate da REL-FIX-056 (escrito pelo @qa)'
+        itens: 'TEST-RF48-01 (low; reescrita A11 "365 dias = 1 ano" viva); linha B-103'
+        how: >-
+          B-103, story REL-FIX-056, só teste (web/tests/unit/lab-free-idade.test.ts; nenhum arquivo de web/src muda).
+          Dois casos fixos de véspera do primeiro aniversário com um 29/02 no intervalo: 2023-03-01 em 29/02/2024 e
+          2023-06-15 em 14/06/2024, ambos "11 meses", com now pelo construtor local. Gate:
+          docs/qa/gates/REL-FIX-056-idade-lab-free-vespera-do-aniversario-com-29-02.yml (PASS).
+        status: >-
+          TEST-RF48-01 fechado: A11 (R1 da REL-FIX-056) e a forma só com dias (R2) ficam vermelhas nas linhas 34 e 35,
+          com a suíte inteira em 2197 de 2199 (medido com R1); as variantes por differenceInCalendarDays, getTime,
+          horas, addDays(birth, 365), dia do ano, Math.round e véspera por getDate() - 1 também caem.
+        residual: >-
+          Equivalentes declarados, que não erram texto e ficam vivos de propósito: R4a e R4b (dias > 365 ou >= 366),
+          R5 (addYears sozinho, quase equivalente: um par a 00:00 em America/Sao_Paulo em 04/11/2018, meia-noite
+          inexistente, D5 da REL-FIX-056), R6 e P7 (now truncado ao dia), e os A03, A04, A07, A12, A16 e A17 deste
+          gate. Reescritas artificiais que excluem as datas dos dois casos seguem possíveis (INFO-RF56-01). Fica com o
+          dono: COND-RF48-02 (navegador) e EVID-LF7-03. Os workflows não fixam TZ (INFO-RF48-02, sem ação).

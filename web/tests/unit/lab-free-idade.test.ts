@@ -24,8 +24,8 @@ const N = new Date(2026, 11, 6, 12, 0, 0)
 const N0 = new Date(2026, 11, 6, 0, 0, 0)
 const N23 = new Date(2026, 11, 6, 23, 59, 59)
 
-// Tabela "Casos de exibição" da story, 33 linhas (25 da LAB-FIX-007; linha 21 reescrita e linhas 26 a
-// 33 da REL-FIX-048), esperados escritos à mão.
+// Tabela "Casos de exibição" da story, 35 linhas (25 da LAB-FIX-007; linha 21 reescrita e linhas 26 a
+// 33 da REL-FIX-048; linhas 34 e 35 da REL-FIX-056), esperados escritos à mão.
 
 test('linha 1: nascido hoje → "menos de 1 mês" (primeiro mês, dia 0)', () => {
   assert.strictEqual(formatLabFreeAge('2026-12-06', N), 'menos de 1 mês')
@@ -161,6 +161,18 @@ test('linha 32: nascido em 31/01, em 30/01 do ano seguinte → "11 meses"', () =
 
 test('linha 33: nascido em 31/01, em 31/01 do ano seguinte → "1 ano"', () => {
   assert.strictEqual(formatLabFreeAge('2025-01-31', new Date(2026, 0, 31, 12, 0, 0)), '1 ano')
+})
+
+// REL-FIX-056 (B-103): véspera do primeiro aniversário com um 29/02 no intervalo. Quem nasceu entre
+// 01/03 de um ano e 28/02 do ano bissexto seguinte completa 365 dias (e não 366) na véspera; "1 ano"
+// aqui seria a reescrita "365 dias = 1 ano". Esperado escrito à mão: ainda "11 meses".
+
+test('linha 34: nascido em 01/03/2023, em 29/02/2024 (véspera do 1º aniversário, 365 dias) → "11 meses"', () => {
+  assert.strictEqual(formatLabFreeAge('2023-03-01', new Date(2024, 1, 29, 12, 0, 0)), '11 meses')
+})
+
+test('linha 35: nascido em 15/06/2023, em 14/06/2024 (29/02 no meio) → "11 meses"', () => {
+  assert.strictEqual(formatLabFreeAge('2023-06-15', new Date(2024, 5, 14, 12, 0, 0)), '11 meses')
 })
 
 // AC4 da REL-FIX-048: nenhum texto novo e nenhuma regressão. Janela fixa: nascimentos de 2023-01-01

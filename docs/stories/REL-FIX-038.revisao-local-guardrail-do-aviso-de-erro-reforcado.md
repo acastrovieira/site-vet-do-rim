@@ -1,6 +1,6 @@
 # REL-FIX-038 — Revisão local do laudo: o guardrail do aviso de erro passa a pegar apagar, esconder ou travar (só testes)
 
-**Status:** Ready
+**Status:** Ready for Review
 **Tipo:** só teste (SDC) · **Data:** 2026-12-07
 **Origem:** item **B-86** de `docs/plano-conclusao-2026-12.md:140` (o que sobra do gate da `REL-FIX-031`, iteração 2): achados `TEST-RF31-05` (medium) e `TEST-RF31-06` (low) do gate `docs/qa/gates/REL-FIX-031-guardrails-da-revisao-local-reforcos-do-gate-da-rel-fix-023-so-testes.yml` (`issues:` em `:532-586`; mutantes em `iteracao_2.fonte_proprios_do_qa` `:145-163` e `iteracao_2.verificador` `:167-188`).
 **Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** o plano diz 0,1 d; o `@sm` propôs 0,15 d; **decidido 0,2 d** (D6 do `@po`). Baixa prioridade.
@@ -175,19 +175,19 @@ Regra comum: tudo entra **por acréscimo** em `leitura-local-erros.test.ts` (nen
 
 ## Tarefas
 
-- [ ] Ler `.claude/CLAUDE.md`, `web/AGENTS.md`, esta story, o gate da `REL-FIX-031` (`:145-188`, `:532-586`) e `leitura-local-erros.test.ts` (verificadores `:593-660`, `:749-775`; testes `:1147`, `:1268`, `:1316`).
-- [ ] Cópia `git archive HEAD` fora da árvore (`web/node_modules` por link); confirmar a base: `leitura-local-erros` 16/16 e suíte inteira 1807/1807 (ou o número da cabeça).
-- [ ] **Medir os quatro W antes** (AC5): afrouxar o verificador de hoje e confirmar a suíte verde; guardar.
-- [ ] **Vermelho (AC5):** escrever as amostras EW02, EW03, EW08a, EW08b e EW10 e ver cada uma cair com o respectivo W aplicado; depois ver verde sem o W.
-- [ ] **Vermelho (AC1):** auxiliar de mutante por AST; amostras do AC1 (erradas e certas) ainda sem a regra; ver vermelho nas erradas. Implementar a regra no (p); ver verde; fonte real `[]`; N06, N12, N06b, N06c, N06d reprovados. Depois a ampliação da D2 do `@po` (lista fechada no componente inteiro, `setError` só como chamada direta): amostras B01, B02b, B13 vermelhas antes, verdes depois; B01, B02, B02b, B03, B13 reprovados sobre o fonte real.
-- [ ] **Vermelho (AC2):** o mesmo para o (l) (amostras do AC2, com `inert`, `style` e `aria-live` da D3 do `@po`); N02, N02b, N08, B04x, B05x, B06, B12.
-- [ ] **Vermelho (AC3):** o mesmo para o (q), fora de função aninhada; N10 (N10b só como amostra: já cai pelo `(b)`).
-- [ ] **Vermelho (AC4):** o mesmo para o (k), com a forma do `disabled` da D8 do `@po` e os atributos de esconder no botão; N01, N01b, B07, B08, B09, B10x.
-- [ ] Conferir AC10: as quatro refatorações legítimas por AST devolvem `[]`.
-- [ ] Conferir AC6: N03, N11, N07 e B11 verdes e comentados no teste.
-- [ ] Conferir AC8, AC9, AC11 e AC12 (`git diff -U0` só `+`, contagens, `rg` dos invisíveis, nenhum arquivo fora do previsto).
-- [ ] Rodar da raiz `npm run lint`, `npm run typecheck`, `npm test` (procurar "Piso de cobertura: OK.").
-- [ ] Marcar as caixas, preencher a File List e o Dev Agent Record (cada mutante com `falhou/total` e o teste que caiu; W02 e W03 antes e depois).
+- [x] Ler `.claude/CLAUDE.md`, `web/AGENTS.md`, esta story, o gate da `REL-FIX-031` (`:145-188`, `:532-586`) e `leitura-local-erros.test.ts` (verificadores `:593-660`, `:749-775`; testes `:1147`, `:1268`, `:1316`).
+- [x] Cópia `git archive HEAD` fora da árvore (`web/node_modules` por link); confirmar a base: `leitura-local-erros` 16/16 e suíte inteira 1807/1807 (ou o número da cabeça).
+- [x] **Medir os quatro W antes** (AC5): afrouxar o verificador de hoje e confirmar a suíte verde; guardar.
+- [x] **Vermelho (AC5):** escrever as amostras EW02, EW03, EW08a, EW08b e EW10 e ver cada uma cair com o respectivo W aplicado; depois ver verde sem o W.
+- [x] **Vermelho (AC1):** auxiliar de mutante por AST; amostras do AC1 (erradas e certas) ainda sem a regra; ver vermelho nas erradas. Implementar a regra no (p); ver verde; fonte real `[]`; N06, N12, N06b, N06c, N06d reprovados. Depois a ampliação da D2 do `@po` (lista fechada no componente inteiro, `setError` só como chamada direta): amostras B01, B02b, B13 vermelhas antes, verdes depois; B01, B02, B02b, B03, B13 reprovados sobre o fonte real.
+- [x] **Vermelho (AC2):** o mesmo para o (l) (amostras do AC2, com `inert`, `style` e `aria-live` da D3 do `@po`); N02, N02b, N08, B04x, B05x, B06, B12.
+- [x] **Vermelho (AC3):** o mesmo para o (q), fora de função aninhada; N10 (N10b só como amostra: já cai pelo `(b)`).
+- [x] **Vermelho (AC4):** o mesmo para o (k), com a forma do `disabled` da D8 do `@po` e os atributos de esconder no botão; N01, N01b, B07, B08, B09, B10x.
+- [x] Conferir AC10: as quatro refatorações legítimas por AST devolvem `[]`.
+- [x] Conferir AC6: N03, N11, N07 e B11 verdes e comentados no teste.
+- [x] Conferir AC8, AC9, AC11 e AC12 (`git diff -U0` só `+`, contagens, `rg` dos invisíveis, nenhum arquivo fora do previsto).
+- [x] Rodar da raiz `npm run lint`, `npm run typecheck`, `npm test` (procurar "Piso de cobertura: OK.").
+- [x] Marcar as caixas, preencher a File List e o Dev Agent Record (cada mutante com `falhou/total` e o teste que caiu; W02 e W03 antes e depois).
 
 ## Riscos
 
@@ -322,11 +322,75 @@ Nenhum arquivo de `web/src` entra.
 
 ## File List
 
-(a preencher pelo `@dev`)
+- `web/tests/unit/guardrails/leitura-local-erros.test.ts` (só acréscimo: +446 linhas, 0 removidas; 16 para 22 testes)
+- `docs/stories/REL-FIX-038.revisao-local-guardrail-do-aviso-de-erro-reforcado.md` (esta story: caixas, File List, Dev Agent Record, Change Log, Status)
+
+Nenhum arquivo de `web/src`, `supabase/`, `.github/`, `.aiox-core/` nem `web/tests/unit/support/` mudou (`git diff origin/main -- web/src` vazio).
 
 ## Dev Agent Record
 
-(a preencher pelo `@dev`: cada mutante com `falhou/total` e o teste que caiu; W02 e W03 antes e depois; contagens)
+**Agente:** `@dev` (Dex), modo YOLO, TDD. Branch local `local/b86`, rebaseada sobre `origin/main` (`54158ba`) antes de começar. Evidências no rascunho `dev-b86/` da sessão (não versionado): `base-test.out`, `red.out`, `green.out`, `w-red.out`, `w-before-full.log`, `w-after-full.log`, `mutants-run.log`, `out-*.txt`, `matrix.py`, `run-mutants.py`, `run-w.py`, `gate-*.out`.
+
+### Implementação
+
+- Quatro verificadores novos, por acréscimo, com as tags de sempre e `finding()`: `errorCallProblems` (p, AC1 e D2), `alertHidingProblems` (l, AC2 e D3), `catchExitProblems` (q, AC3 e D4) e `retryButtonProblems` (k, AC4, D3 e D8); auxiliares `insideNestedFunction`, `isWithin`, `ownerName`, `hidingAttributeProblems` e `plainDisabledExpression`.
+- Mutantes do fonte real por AST: `rf38Points` acha os nós (último comando do `finally`, fim do `try`, `setError(message)`, `cancelExtraction()`, `useEffect`, `<p>{error}</p>`, alerta, ícone, botão e seus atributos) e `insertAt` ou `replaceNode` (que já existia) aplicam a mudança. Nenhum mutante do fonte real usa `mutate()`.
+- Seis testes novos: `REL-FIX-038 AC1`, `AC2`, `AC3`, `AC4`, `AC5` e `AC10`. AC1 a AC4 e AC10 começam rodando o verificador sobre o fonte real (`[]`), por isso o mutante no fonte cai neles. O AC6 está em comentário de uma linha nos testes do AC2, AC3 e AC4 e no cabeçalho da seção.
+- IDS: REUSE de `parse`, `descendants`, `flat`, `functionsNamed`, `callsTo`, `finding`, `excerpt`, `isConditional`, `CONDITIONAL_OPERATORS`, `replaceNode`, `withRetryClick`, `assertCaught`, `assertFindingShape`, `mutate` (só nas amostras sintéticas), `A2`, `A3C`, `A3P` e `A5`; CREATE só dos verificadores e auxiliares acima (não há equivalente no arquivo nem em `web/tests/unit/`). O protótipo do `@po` foi lido como referência; o código é novo.
+
+### Vermelho e verde
+
+- Vermelho (`red.out`): com os quatro verificadores novos vazios, `leitura-local-erros` 18/22; caem AC1 ("N06 finally: o verificador não acusou nada"), AC2 ("hidden"), AC3 ("N10 if (cancelled) return") e AC4 ("disabled").
+- Vermelho do AC5 (`w-red.out`), com cada W aplicado ao verificador antigo: W02 derruba EW02, W03 derruba EW03, W08 derruba EW08a (e EW08b, conferido à parte: os dois viram `[]`), W10 derruba EW10. Sem W, as cinco acusam a tag certa.
+- Verde (`green.out`): 22/22; `tsc` e `eslint` 0.
+
+### W02, W03, W08 e W10, antes e depois
+
+| W | Antes (suíte de `54158ba`, sem as regras novas) | Depois (suíte com esta story) |
+|---|---|---|
+| W02 | 1871/1871 verde (vivo) | 1876/1877, cai `REL-FIX-038 AC5` (EW02) |
+| W03 | 1871/1871 verde (vivo) | 1876/1877, cai `REL-FIX-038 AC5` (EW03) |
+| W08 | 1871/1871 verde (vivo) | 1876/1877, cai `REL-FIX-038 AC5` (EW08a, EW08b) |
+| W10 | 1871/1871 verde (vivo) | 1876/1877, cai `REL-FIX-038 AC5` (EW10) |
+
+**Divergência com o AC5 (para melhor):** a story previa W02 e W03 "equivalentes por redundância" depois da regra nova. Não ficaram: como o AC8 proíbe editar linha existente, a regra nova do (p) vive numa função nova (`errorCallProblems`) e não entra em `extractStateProblems`; o AC5 testa o verificador antigo direto, então W02 e W03 continuam **mortos** depois. A regra nova também acusa EW02 e EW03 (conferido), mas isso é redundância a mais, não a única defesa.
+
+### Mutantes e burlas sobre o fonte real (AC13)
+
+Cópia `git archive HEAD` de `f4b0e75` fora da árvore, `web/node_modules` por link, Node 22.23.5; cada mutação sozinha por troca de trecho único (contagem 1 conferida), suíte inteira (`node scripts/run-unit-tests.mjs`), fonte restaurado depois (`diff -r` da cópia contra a árvore: igual). Base da cópia: 1877/1877.
+
+| Id | Falhou/total | Teste novo que caiu (sobre o fonte real) | Também cai (antigo) |
+|---|---|---|---|
+| N06, N12, N06b, N06c, N06d | 2/1877 cada | `REL-FIX-038 AC1` e `AC10` | nenhum |
+| B01, B02, B02b, B03, B13 | 2/1877 cada | `REL-FIX-038 AC1` e `AC10` | nenhum |
+| N02, N02b, N08, B06 | 3/1877 cada | `REL-FIX-038 AC2` e `AC10` | `REL-FIX-031 AC15` (âncora) |
+| B04x, B05x | 3/1877 cada | `REL-FIX-038 AC2` e `AC10` | `REL-FIX-031 AC3` (âncora) |
+| B12 | 2/1877 | `REL-FIX-038 AC2` e `AC10` | nenhum |
+| N10 | 3/1877 | `REL-FIX-038 AC3` e `AC10` | `REL-FIX-023 AC6 ... PDF_BRANCH` (âncora) |
+| N10b (não é mutante novo) | 7/1877 | `REL-FIX-038 AC3` e `AC10` | `REL-FIX-023 AC6` (o `(b)` sobre o fonte real e a âncora), `REL-FIX-027 AC11`, `REL-FIX-031 AC2` e `AC14` |
+| N01, N01b, B07, B08, B09 | 3/1877 cada | `REL-FIX-038 AC4` e `AC10` | `REL-FIX-031 AC3` (âncora) |
+| B10x | 2/1877 | `REL-FIX-038 AC4` e `AC10` | nenhum |
+
+**Mortos:** os 25 da lista (N06, N06b, N06c, N06d, N12, N02, N02b, N08, N10, N01, N01b, B01, B02, B02b, B03, B04x, B05x, B06, B07, B08, B09, B10x, B12, B13, e N10b, que já caía). **Vivos nos verificadores novos, todos declarados (AC6, Riscos 3 e 9):** N03 (classe `hidden` antes de `" role="alert">`: 1/1877, só `REL-FIX-031 AC15` por âncora), N03 em outra posição (`p-3 hidden text-xs`: 0/1877), N11 (0/1877), N07 (0/1877) e B11 (1/1877, só `REL-FIX-023 AC6 ... PDF_BRANCH` por âncora). Nenhum vivo sem equivalência ou declaração: nenhum reforço extra foi preciso.
+
+### Refatorações legítimas (AC10)
+
+Pela AST sobre o fonte real, os quatro verificadores novos devolvem `[]` para: `sm:hidden` no ícone do alerta, `aria-live="assertive"`, `disabled={disabled || ocupado}`, `disabled={disabled || !laudoId}`, reset depois de `setConfirmed(false)`, OK4 (`onClick={() => { void extract() }}`), `id` e `data-testid` no alerta. Nas amostras, também `aria-live="polite"`, `className` sem `hidden` e botão sem `disabled`.
+
+### Gate local (raiz do worktree)
+
+- `npm run lint` 0; `npm run typecheck` 0; `npm run check:migrations` PASS (45 arquivos).
+- `npm test`: **1877/1877** (base rebaseada 1871/1871, +6); `src/lib/**` 88/94 arquivos, linhas 94,89% (piso 93%); `src/app/api/**` 21/21, linhas 93,92% (piso 91%); "Piso de cobertura: OK.".
+- AC8: `git diff -U0` do teste só com linhas `+` (446, 0 removidas); `grep -c '^test('` 16 para 22; nenhum `skip`, `todo`, `only` nem `console.*` novo. AC9: imports intactos (`node:*` e `typescript`). AC12: `rg` dos invisíveis sem achado no teste e na story. `git diff origin/main -- web/src` vazio.
+
+### Desvios e decisões autônomas
+
+- [AUTO-DECISION] Onde pôr as regras novas → em funções novas, não dentro dos verificadores antigos (motivo: AC8 proíbe editar linha existente). Consequência: W02 e W03 seguem mortos depois (acima).
+- [AUTO-DECISION] Contagem da lista fechada do (p) → o reset antes do `try` exige exatamente um; as outras quatro formas, no máximo uma cada (motivo: amostras como A5 não têm o salvamento, e a ausência das mensagens já é do `(b)`, `(e)` e `(q)` antigos).
+- [AUTO-DECISION] `setError(message)` e `setError(photoErrorMessage(reason))` só contam dentro de um `catch` de `extract()` e fora de função aninhada; as do salvamento, só em `saveReviewedResults()` e fora de função aninhada (motivo: falha fechada, como pede a D2).
+- [AUTO-DECISION] `aria-live` só é conferido no caminho do alerta, não no botão (motivo: o AC4 lista para o botão `hidden`, `aria-hidden`, `inert`, `style` e espalhado).
+- Rebase pedido pelo orquestrador (a D1 dizia "sem rebase obrigatório"): sem conflito; base 1871 (não 1807) porque o `main` cresceu.
+- Mais testes que o mínimo (6, não 5): o AC10 ganhou teste próprio.
 
 ## Validação do `@sm` (`story-draft-checklist`)
 
@@ -347,6 +411,7 @@ Resultado: **GO para o `@po`**, com as decisões D1 a D7 abertas. Pontos que o `
 |---|---|---|---|
 | 2026-12-07 | 0.1 | Story criada em Draft a partir da linha B-86 e do gate da `REL-FIX-031` (iteração 2), com 14 mutantes reproduzidos, protótipo do desenho e sonda do teste de comportamento | `@sm` (River) |
 | 2026-12-08 | 0.2.0 | Validated GO (8/10) — Status: Draft → Ready. Decisões D1 a D8 do `@po`; AC1 a AC4, AC10 e AC13 ampliados; burlas B01 a B13 medidas; N10b corrigido (já cai hoje); estimativa 0,2 d; linha B-86 corrigida e sem B-93 | `@po` (Pax) |
+| 2026-12-08 | 0.3.0 | Implementada (só teste): quatro verificadores novos e seis testes em `leitura-local-erros.test.ts`; 25 mutantes e burlas mortos, N03, N11, N07 e B11 declarados; W02, W03, W08 e W10 mortos; gate local verde (1877/1877). Status: Ready → Ready for Review | `@dev` (Dex) |
 
 ## QA Results
 

@@ -1,0 +1,399 @@
+schema: 1
+storyId: REL-FIX-041
+story: 'REL-FIX-041'
+title: 'Guardrail dos componentes: fecha as burlas e os mutantes vivos da iteração 2 da REL-FIX-027 (só testes) (item B-76)'
+verdict: CONCERNS
+gate: CONCERNS
+scope: technical
+iteration: 1
+status_reason: >-
+  CONCERNS, não bloqueante para o merge. A story está cumprida: AC1 a AC15 com prova refeita pelo @qa em cópias
+  git archive fora da árvore. Escopo: git diff 29bb0a7..HEAD tem só erros-nos-componentes.test.ts e a story;
+  web/src, .github, supabase, .aiox-core e web/package.json sem diff; a única linha "-" do teste é NEXT_BOUNDARY;
+  imports, cabeçalho e L1 a L7 iguais; L8 letra a letra da D2/D3; nenhum caractere invisível literal.
+  Vermelho refeito (6d430a4 sobre o verificador de 29bb0a7: 22/26, caem AC1 a AC4) e verde (26/26). Os onze
+  mutantes do gate da REL-FIX-027 (A01 a A08, A14 a A16) e M1 a M3 morrem um por um, cada um pelo autoteste
+  previsto; dos 19 mutantes próprios do @qa, 15 morrem e 4 vivem, todos equivalentes no "acusa ou não" (entre eles o
+  D-M8 do @dev). As burlas 1 a 6, as extras do AC2 e do AC4 e B-PO1 a B-PO5 são acusadas (23 de 23); 0 falso
+  positivo nos 14 legítimos do @qa e nos 118 arquivos lidos. Gate local: lint 0, typecheck 0, npm test 1966/1966
+  (base 1959, +7) com "Piso de cobertura: OK.", check:migrations PASS.
+  O CONCERNS vem de 40 burlas próprias do @qa: 19 passam no guardrail; 18 delas, plantadas de verdade, passam também
+  em typecheck, lint e npm test, menos Q30, que só o lint barra (Q37 ficou só em memória). 4 estão declaradas na L8
+  (nome montado em tempo de execução, pacote por variável); 15 não:
+  - TEST-RF41-01 (low): react-error-boundary por literal embrulhado (import(('...')), import('...' as string),
+    import('...' satisfies string)) e por module.require('...'); require(('...')) só o lint barra.
+  - TEST-RF41-02 (low): parâmetro this desloca os parâmetros das fronteiras de classe (getDerivedStateFromError(this:
+    void, error), componentDidCatch(this: F, _e, info)).
+  - TEST-RF41-03 (low): inicializador de parâmetro fica fora da leitura (componentDidCatch(_e, info, pilha =
+    info.componentStack), getDerivedStateFromError(error, msg = String(error)), { error, m = error.message } na
+    fronteira do Next .ts e .tsx).
+  - TEST-RF41-04 (low): chave error repetida no padrão da fronteira do Next ({ error, error: e }).
+  Nada disso existe no código de hoje. Pela D8 do @po, achado novo do @qa sobre as regras é pendência nova, não
+  retrabalho: proposta B-96 (closure_proposals.b_96).
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-08T03:10:00Z'
+base: 29bb0a7
+head: facc1b0
+branch: 'local/b76 (worktree wt-b76, rebaseada sobre o main 4a56be9, sem push, sem PR; origin/main já em f1d4375, rebase a cargo do orquestrador)'
+commits_reviewed: >-
+  6d430a4 (vermelho: constantes BOUNDARY_NAME_PROBLEM e isForbiddenBoundaryModule e os sete testes REL-FIX-041),
+  8f0bf37 (regras no verificador, NEXT_BOUNDARY com tsx?, L8) e facc1b0 (story: caixas, File List, Dev Agent Record,
+  Change Log, Status Ready for Review). 29bb0a7 é a validação do @po (GO 9/10), lida como régua.
+story_status_transition: >-
+  Ready for Review. O @qa não marca Done: fica para depois do merge, com COND-RF41-01 cumprida.
+
+environment:
+  node: 'v22.23.5'
+  plataforma: 'Linux'
+  copias: >-
+    git archive HEAD (facc1b0) em qa-b76/c (mutantes e bancada em memória), git archive HEAD em qa-b76/p (burlas
+    plantadas como arquivo real) e git archive 29bb0a7 em qa-b76/b (vermelho e suíte da base), fora da árvore,
+    web/node_modules por link. Cada mutante sozinho, por troca de trecho único (contagem 1 conferida), com o arquivo
+    restaurado depois de cada um; no fim, cmp do arquivo de teste da cópia contra o worktree: igual. O worktree não
+    recebeu nenhuma mutação nem plantio.
+  evidencias: 'Rascunho da sessão qa-b76/ (não versionado): mut.py, mut2.py, mut-out.txt, mut2-out.txt, h/harness.ts, h/harness-out.txt, h/h2-out.txt, h/ge-out.txt, h/scope-out.txt, red.log, green.log, plant-*.log, base-test.log e lint.log, tc.log, test.log, mig.log.'
+
+diff_scope:
+  arquivos: 'git diff 29bb0a7..HEAD --name-only: docs/stories/REL-FIX-041...md e web/tests/unit/guardrails/erros-nos-componentes.test.ts. Nada mais.'
+  web_src: 'git diff 29bb0a7..HEAD -- web/src .github supabase web/package.json .aiox-core: vazio.'
+  teste_so_acrescimo: >-
+    git diff -U0 do teste: uma linha "-", a de NEXT_BOUNDARY (error\.tsx$ para error\.tsx?$). Hunks só em :15 (L8),
+    :137 (NEXT_BOUNDARY), :141 (duas constantes), :315 e :324 (regras) e :1193 em diante (testes novos). Nenhum hunk
+    entre evasions() e os legítimos: as 106 burlas e os 12 legítimos seguem sem edição. test( de 16 para 23.
+  skip_only_todo: 'Nenhum skip, todo nem only no arquivo. console. só dentro de amostras em texto.'
+  imports: 'Iguais à base: node:assert/strict, node:fs, node:path, node:test e typescript. guardrails-sem-import verde (3/3) sem edição.'
+  cabecalho_e_limites: 'Linhas 1 a 14 (cabeçalho, L1 a L7) iguais à base; L8 é a linha 15, igual ao texto da D2/D3 (conferido por script contra a story).'
+  invisiveis: 'rg -nP do AC12 no teste e na story: sem saída (exit 1).'
+  story: 'O commit do @dev (facc1b0) não mexe em ACs, escopo nem título; muda Status, caixas, File List, Dev Agent Record e Change Log.'
+
+red_green:
+  vermelho: >-
+    Arquivo de teste de 6d430a4 (verificador idêntico ao de 29bb0a7 mais as duas constantes, conferido por git diff
+    29bb0a7 6d430a4) numa cópia de 29bb0a7: 22/26; caem REL-FIX-041 AC1, AC2, AC3 e AC4. AC5, AC6 e AC7 ficam
+    verdes, como devem (o verificador de hoje já está certo nesses pontos; eles existem para matar mutantes).
+  verde: 'Cabeça: erros-nos-componentes mais guardrails-sem-import 26/26.'
+  suite: 'npm test na cópia de 29bb0a7: 1959/1959, "Piso de cobertura: OK."; na cabeça: 1966/1966 (+7, os sete testes REL-FIX-041).'
+
+desvios_do_dev:
+  prova_do_global_error_ts: >-
+    ACEITO, com DOC-RF41-01. O AC1 pede "idem para global-error"; o @dev lê o fonte de error.tsx (sem edição e com
+    error.message) também sob src/app/global-error.ts e src/app/x/global-error.ts, põe o fonte real de
+    global-error.tsx só como controle [] e acrescenta global-error.ts sem JSX com String(error) como burla. Prova o
+    que o AC quer (o nome global-error.ts casa NEXT_BOUNDARY e a regra vale). A justificativa escrita ("<html> lido
+    como .ts não dá AST útil") vale só para o JSX: medido pelo @qa, com o fonte real de global-error.tsx lido como
+    global-error.ts, trocar "digest: error.digest" por "digest: error.message" no objeto do console.error É acusado
+    (linha 16); só a troca dentro do JSX não é. Uma .ts real não tem JSX (o tsc reprova), então nada se perde.
+  duas_formas_a_mais_no_ac2: >-
+    ACEITO. const { componentDidCatch } = o e método componentDidCatch() em objeto literal reprovam. Cabe na letra do
+    AC2 ("só como chave de método ou propriedade de classe") e na L8 ("ler fora de chave de classe reprova"); 0
+    ocorrência nos 118 arquivos. Mutantes Q-M10 e Q-M15 do @qa (tirar cada forma) morrem no AC2.
+  import_exato_sem_segundo_aviso: >-
+    ACEITO. O import exato de react-error-boundary segue acusado pela regra de hoje (AC21 (c)) e não recebe o
+    segundo motivo. Medido: o mutante Q-M12 (tirar a exceção, dois avisos no import exato) vive, e é equivalente no
+    "acusa ou não" (só muda a contagem de linhas). Com a exceção, o código fica sem regra redundante.
+  amostra_public_K: >-
+    ACEITO. Conferido: sem modificador, "state = { msg: '' }" seguido de "[K](...)" vira acesso por chave (ASI) e o
+    caso acusaria por outro motivo. A amostra B-PO3 sem template (static [K]) segue no AC2.
+  d_m8_equivalente: >-
+    ACEITO. Refeito (Q-M18, classKey sem ts.isClassLike): 26/26, vivo. PropertyDeclaration só existe em classe, e o
+    nome de MethodDeclaration fora de classe já é acusado pela cláusula do método em objeto. Mais forte: Q-M19
+    (classKey sem exigir método ou propriedade) também vive, porque acessor em classe já é acusado pela cláusula
+    própria. Os dois são equivalentes no "acusa ou não".
+
+mutations:
+  nota: >-
+    Um por vez, no arquivo de teste da cópia qa-b76/c, rodando erros-nos-componentes mais guardrails-sem-import
+    (26 testes). Textos da tabela da story (âncora do A01 já com tsx?, do A15 no bloco de :308; A07 e A08 ancorados
+    dentro de STORY_FILES, porque os caminhos também aparecem no AC7). Saída em qa-b76/mut-out.txt e mut2-out.txt.
+  gate_rel_fix_027:
+    A01: 'MORTO 24/26 (AC1 e AC5).'
+    A02: 'MORTO 25/26 (AC5).'
+    A03: 'MORTO 24/26 (AC1, caso sem export default, e AC5).'
+    A04: 'MORTO 25/26 (AC5; o caso troca onClick={reset} e todo motivo cita error.message).'
+    A05: 'MORTO 25/26 (AC6).'
+    A06: 'MORTO 25/26 (AC6).'
+    A07: 'MORTO 25/26 (AC7).'
+    A08: 'MORTO 25/26 (AC7).'
+    A14: 'MORTO 25/26 (AC7).'
+    A15: 'MORTO 25/26 (AC6).'
+    A16: 'MORTO 25/26 (AC6).'
+  regras_novas_da_story:
+    M1_segundo_parametro_fora_de_scopes: 'MORTO 25/26 (AC3).'
+    M2_regra_do_texto_literal_some: 'MORTO 25/26 (AC2).'
+    M3_subcaminho_por_igualdade: 'MORTO 25/26 (AC4).'
+  proprios:
+    Q-M1_NEXT_BOUNDARY_volta_a_tsx: 'MORTO (AC1).'
+    Q-M2_chave_computada_nao_sobe_ao_pai: 'MORTO (AC2).'
+    Q-M3_prefixo_do_pacote_sem_barra: 'MORTO (AC4, controle react-error-boundary-x).'
+    Q-M4_segundo_parametro_com_rest_aceito: 'MORTO (AC3).'
+    Q-M5_segundo_parametro_do_metodo_errado: 'MORTO (AC3).'
+    Q-M6_ExportDeclaration_fora: 'MORTO (AC4).'
+    Q-M7_abreviada_fora: 'MORTO (AC2).'
+    Q-M8_get_fora: 'MORTO (AC2).'
+    Q-M9_set_fora: 'MORTO (AC2).'
+    Q-M10_metodo_em_objeto_fora: 'MORTO (AC2).'
+    Q-M11_ElementAccess_fora_da_clausula_de_membro: 'VIVO, equivalente: F[''getDerivedStateFromError''] já é acusado pela cláusula do texto literal.'
+    Q-M12_import_exato_com_segundo_aviso: 'VIVO, equivalente (ver desvios_do_dev.import_exato_sem_segundo_aviso).'
+    Q-M13_terceiro_parametro_no_lugar_do_segundo: 'MORTO (AC3).'
+    Q-M14_PropertyAssignment_fora: 'MORTO (AC2).'
+    Q-M15_BindingElement_da_regra_do_AC2_fora: 'MORTO (AC2).'
+    Q-M16_import_igual_require_fora: 'MORTO (AC4).'
+    Q-M17_require_fora: 'MORTO (AC4).'
+    Q-M18_classKey_sem_isClassLike_D-M8: 'VIVO, equivalente (ver desvios_do_dev.d_m8_equivalente).'
+    Q-M19_classKey_sem_exigir_metodo_ou_propriedade: 'VIVO, equivalente (ver desvios_do_dev.d_m8_equivalente).'
+  restauracao: 'Depois de cada bateria: 26/26 e cmp da cópia contra o worktree igual.'
+
+burlas:
+  nota: >-
+    Em memória, scanTree([arquivo], fonte) do verificador da cabeça e do de 29bb0a7 (harness em qa-b76/h, cópia
+    do verificador com export, sem tocar no arquivo de teste). As que passam foram depois plantadas como arquivo
+    real numa cópia (qa-b76/p): 14 em src/components/qab76/ e 4 em src/app/qab76{a,b,c,d}/, todas de uma vez; o
+    guardrail inteiro fica 26/26, npm test 1966/1966 com "Piso de cobertura: OK.", tsc 0 e eslint 0, menos Q30.
+  refeitas_da_story: >-
+    23 de 23 acusadas na cabeça e passando na base: burlas 1 (F.x =), 1b (as unknown as), 1c (Object.assign), 1d
+    (colchetes), abreviada, 2 (console e setState), 2c (info desestruturado), 3 (error.ts), 3b (global-error.ts na
+    raiz), 4 (reexport), 4b (export *), 5 (import() e com template), 5c (require), 6 (get em objeto), static get e set
+    em classe, B-PO1 (defineProperty), B-PO2 (Reflect.set), B-PO3 (chave por const), B-PO4 (import = require) e B-PO5
+    (subcaminho).
+  proprias_acusadas: >-
+    Q01 Object.defineProperties; Q02 Reflect.defineProperty; Q04 String.raw com o nome; Q06 export * as EB from;
+    Q11 info por spread; Q12 info por arguments; Q13 error.js e Q14 error.mjs (extensão não vigiada); Q15 classe
+    anônima exportada por padrão; Q16 classe expressão; Q17 mixin de classe; Q25 Object.fromEntries; Q26 escape
+    E no nome; Q27 bloco static com this.getDerivedStateFromError; Q28 prototype.componentDidCatch; Q29
+    setPrototypeOf com método; Q33 static accessor; Q35c { error: e, error } (o primeiro chamado error vira a
+    variável); Q36 componentDidCatch(this: F, error) (acusado por acaso: o erro cai no 2º parâmetro, agora vigiado).
+    Q23 e Q35 (primeira versão de { error, error: e }, com void error) foram acusados pelo void, defeito da amostra;
+    refeitos como Q23b e Q35b, que passam. Total: 21 acusadas, 19 passam no guardrail.
+  declaradas_na_L8_que_passam:
+    Q03: "Object.defineProperty(F, 'getDerivedState' + 'FromError', { value: (error) => ({ msg: String(error) }) }): passa em tudo. Concatenação, L8."
+    Q05: "O mesmo com template com substituição (getDerivedStateFrom${'Error'}): passa em tudo. Valor constante, mas montado como a concatenação; L8 cobre pelo espírito (INFO-RF41-01)."
+    Q24: "O mesmo com JSON.parse('\"getDerivedStateFromError\"'): passa em tudo. Tempo de execução, L8."
+    Q07: "const p = 'react-error-boundary'; import(p): passa em tudo (sem TS2307, o tsc não resolve variável). Variável, L8."
+  nao_declaradas_que_passam:
+    Q08: "import(('react-error-boundary')): passa em tudo (o tsc não resolve literal entre parênteses, sem TS2307). TEST-RF41-01."
+    Q09: "import('react-error-boundary' as string): passa em tudo. TEST-RF41-01."
+    Q31: "import('react-error-boundary' satisfies string): passa em tudo. TEST-RF41-01."
+    Q10: "module.require('react-error-boundary'): passa em tudo. TEST-RF41-01."
+    Q30: "require(('react-error-boundary')): guardrail, tsc e npm test passam; o lint barra (no-require-imports). TEST-RF41-01."
+    Q18: 'static getDerivedStateFromError(this: void, error: unknown) { return { msg: String(error) } }: passa em tudo (o 1º parâmetro vigiado é o this). TEST-RF41-02; já passava na base.'
+    Q19: "componentDidCatch(this: F, _e: unknown, info: ErrorInfo) { console.error('t', info.componentStack) }: passa em tudo (info é o 3º). TEST-RF41-02."
+    Q37: 'getDerivedStateFromError(this: unknown, error) com error.message no estado: passa no guardrail (em memória; não plantado, mesma classe do Q18). TEST-RF41-02.'
+    Q20: "componentDidCatch(_e, info: ErrorInfo, pilha = info.componentStack) { console.error('t', pilha) }: passa em tudo (só o corpo é lido). TEST-RF41-03."
+    Q32: 'O mesmo em propriedade com seta: passa em tudo. TEST-RF41-03.'
+    Q21: 'static getDerivedStateFromError(error: unknown, msg = String(error)) { return { msg } }: passa em tudo. TEST-RF41-03; já passava na base.'
+    Q22: "src/app/x/error.ts com export default function E({ error, m = error.message }) e createElement('p', null, m): passa em tudo. TEST-RF41-03."
+    Q34: 'O mesmo em error.tsx com <p>{m}</p>: passa em tudo. TEST-RF41-03; já passava na base.'
+    Q23b: "src/app/x/error.ts com { error, error: e }, error.digest e e.message: passa em tudo (só o 1º elemento chamado error vira variável). TEST-RF41-04."
+    Q35b: 'O mesmo em error.tsx: passa em tudo. TEST-RF41-04; já passava na base.'
+  efeito_em_runtime: >-
+    Nas formas de react-error-boundary (Q07 a Q10, Q30, Q31) o pacote não está em web/package.json: a importação
+    falharia em execução até alguém adicioná-lo; o que se mede é o guardrail não ver o pacote. Como o Turbopack trata
+    o literal entre parênteses, com as ou satisfies e module.require: não conferido. As formas de classe e da
+    fronteira do Next mostram ou registram o erro cru em execução pela semântica do React e do JavaScript (não
+    renderizado pelo @qa).
+
+falsos_positivos:
+  alcance_real: 'scanTree sobre o alcance: 122 arquivos, 118 lidos (63 components, 3 hooks, 52 app), 0 problema. O AC8 do teste dá o mesmo.'
+  legitimos_da_story: 'Os controles do AC1 a AC4 passam na cabeça (assertClean).'
+  legitimos_do_qa: >-
+    14 de 14 dão []: fonte real de error.tsx como src/app/x/error.ts; static 'getDerivedStateFromError'() e static
+    ['getDerivedStateFromError']() sem usar o erro; o nome dentro de texto maior; chaves parecidas, o pacote como valor
+    e tipo com componentDidCatch?; import() e require locais, dynamic e react-error-boundary-x; componentDidCatch(_e,
+    _info) sem uso; componentDidCatch logando só o tipo; info.componentStack fora de componentDidCatch; type ErrorInfo
+    importado; toast.error, logger.error e console.error fixo; error-utils.ts; global-error.tsx real em subpasta;
+    interface com componentDidCatch?() e getDerivedStateFromError?.
+  aceitos: 'super.componentDidCatch reprova (Risco 8, L8), fixado num caso do AC2. Coerente com a D2.'
+
+gates_run_by_qa:
+  lint: 'npm run lint (raiz do worktree, cabeça facc1b0): exit 0.'
+  typecheck: 'npm run typecheck: exit 0.'
+  test: >-
+    npm test: tests 1966, pass 1966, fail 0, cancelled 0, skipped 0, todo 0. src/lib/** 88/94 arquivos, 94.92%
+    linhas, 94.35% ramos, 95.02% funções (piso 93/92/92); src/app/api/** 21/21, 93.92% / 91.65% / 95.12% (piso
+    91/84/94); "Piso de cobertura: OK.". Base 29bb0a7 na cópia: 1959/1959.
+  check_migrations: 'npm run check:migrations: exit 0, "Migration integrity PASS: 45 active file(s), SHA-256 raw bytes, 7 disclosed transition(s)."'
+  git_status_final: 'Vazio antes do commit deste gate. Nenhuma mutação nem plantio na árvore.'
+
+ac_trace:
+  AC1: 'ATENDIDO. NEXT_BOUNDARY com tsx?; error.ts e global-error.ts na raiz, em subpasta e em grupo de rota acusam error.message e dão [] com o fonte real; Q-M1 morre. Prova do global-error com o fonte de error.tsx aceita (desvios_do_dev).'
+  AC2: 'ATENDIDO. Todas as formas pedidas acusadas pelo motivo próprio, inclusive B-PO1 a B-PO3; todos os controles []; M2 e Q-M2, Q-M7 a Q-M10, Q-M14, Q-M15 mortos. Nome montado em tempo de execução declarado na L8 (Q03, Q05, Q24).'
+  AC3: 'ATENDIDO. console.error e setState com info.componentStack acusados; (_e, info) sem uso []; 2º parâmetro desestruturado e com ... acusados; M1, Q-M4, Q-M5 e Q-M13 mortos. Fora da letra: parâmetro this e inicializador de parâmetro (TEST-RF41-02 e 03).'
+  AC4: 'ATENDIDO. Reexport, export *, import() (também template), require, import = require e subcaminho em cada forma acusados; controles []; M3, Q-M3, Q-M6, Q-M16 e Q-M17 mortos. Fora da letra: literal embrulhado e module.require (TEST-RF41-01).'
+  AC5: 'ATENDIDO. A01 a A04 mortos; no A04 o caso troca onClick={reset} e afirma que todo motivo cita error.message.'
+  AC6: 'ATENDIDO. A05 (seis extensões), A06, A15 e A16 mortos.'
+  AC7: 'ATENDIDO. includes um por um para os cinco caminhos e mínimos por piso (>=), sem deepEqual; A07, A08 e A14 mortos.'
+  AC8: 'ATENDIDO. 118 arquivos lidos, 0 problema; nenhuma lista de exceção nova; mínimos 40/3/40 e âncoras iguais.'
+  AC9: 'ATENDIDO. Só a linha de NEXT_BOUNDARY sai; sem skip, todo nem only; test( de 16 para 23; evasions() e legítimos sem edição (nenhum hunk ali).'
+  AC10: 'ATENDIDO. Diff só com o teste e a story (mais este gate no commit do @qa).'
+  AC11: 'ATENDIDO. guardrails-sem-import 3/3 sem edição; imports e cabeçalho iguais; L8 é a única linha nova dos limites, letra a letra.'
+  AC12: 'ATENDIDO. rg do AC12 no teste e na story: sem saída.'
+  AC13: 'ATENDIDO. Onze mutantes e M1 a M3 mortos, cada um pelo autoteste previsto; burlas 1 a 6, extras do AC2 e do AC4 e B-PO1 a B-PO5 acusadas em memória.'
+  AC14: 'ATENDIDO. lint 0, typecheck 0, npm test 1966/1966 (1959 + 7), "Piso de cobertura: OK.".'
+  AC15: 'ATENDIDO. Amostras sintéticas, sem PII; console. só dentro de texto de amostra; nada escrito em disco pelo teste (só readFileSync).'
+
+seven_checks:
+  1_requisitos: 'OK. AC1 a AC15 com prova (ac_trace); TEST-RF27-05 e TEST-RF27-06 fechados como a story pede.'
+  2_padroes: 'OK. Verificador por AST no estilo da REL-FIX-027, só node:* e typescript, limites por acréscimo (L8), autotestes com asserção do motivo.'
+  3_testes: 'CONCERNS. Vermelho, verde, os 14 mutantes da story e 15 dos 19 próprios mortos (4 equivalentes); mas 15 burlas próprias não declaradas passam no guardrail (13 plantadas passam também em tsc, lint e npm test; Q30 o lint barra; Q37 só em memória) (TEST-RF41-01 a 04).'
+  4_regressoes: 'OK. Nenhum teste removido, pulado ou afrouxado; 1959 para 1966; web/src sem diff; 0 falso positivo no código de hoje.'
+  5_desempenho: 'OK. erros-nos-componentes mais guardrails-sem-import em cerca de 2 s.'
+  6_seguranca: 'OK. Sem PII; só teste. Reforça a regra de não mostrar nem registrar o erro cru; as burlas restantes exigem forma deliberada.'
+  7_documentacao: 'OK, com DOC-RF41-01 (low). File List, caixas, Dev Agent Record e AUTO-DECISION batem com o diff e com a medição.'
+
+issues:
+  - id: TEST-RF41-01
+    severity: low
+    category: tests
+    owner: 'orquestrador (plano, B-96)'
+    blocking: false
+    status: open
+    finding: >-
+      A regra do AC4 (D3) só vê o pacote quando o 1º argumento de import()/require é literal de texto direto e quando
+      a chamada é ao identificador require. Passam em tudo (guardrail, tsc, eslint e npm test, plantadas):
+      import(('react-error-boundary')), import('react-error-boundary' as string), import('react-error-boundary'
+      satisfies string) e module.require('react-error-boundary'); require(('react-error-boundary')) só o lint barra
+      (no-require-imports). Não é nome montado em tempo de execução: o literal está inteiro no fonte, então a L8 não
+      cobre. Sem TS2307, o typecheck também não barra mais. Hoje: 0 ocorrência.
+    recommendation: >-
+      B-96: tirar parênteses, as, satisfies, <T> e ! do 1º argumento antes de comparar (ts.skipOuterExpressions) e
+      tratar require também como membro (module.require, x.require); autotestes com as cinco formas.
+  - id: TEST-RF41-02
+    severity: low
+    category: tests
+    owner: 'orquestrador (plano, B-96)'
+    blocking: false
+    status: open
+    finding: >-
+      Parâmetro this (só de tipo, não existe em execução) desloca a leitura das fronteiras de classe: em
+      static getDerivedStateFromError(this: void, error) o 1º parâmetro vigiado é o this e String(error) passa; em
+      componentDidCatch(this: F, _e, info) o info é o 3º e console.error('t', info.componentStack) passa. Os dois
+      passam em tudo, plantados. O 1º já passava na base (AC21 (a) da REL-FIX-027); o 2º contorna o AC3. Por acaso,
+      componentDidCatch(this: F, error) é acusado (o erro cai no 2º parâmetro, agora vigiado). Hoje: 0 ocorrência.
+    recommendation: 'B-96: descartar o parâmetro this antes de escolher o 1º e o 2º (ou reprovar this em método de fronteira); autotestes Q18 e Q19.'
+  - id: TEST-RF41-03
+    severity: low
+    category: tests
+    owner: 'orquestrador (plano, B-96)'
+    blocking: false
+    status: open
+    finding: >-
+      A leitura dos usos da variável de erro visita só o corpo da função; inicializador de parâmetro fica fora.
+      Passam em tudo, plantados: componentDidCatch(_e, info, pilha = info.componentStack) com console.error('t',
+      pilha) (também em propriedade com seta), static getDerivedStateFromError(error, msg = String(error)) { return {
+      msg } }, e a fronteira do Next com export default function E({ error, m = error.message }) mostrando m, em
+      error.ts e em error.tsx. Os de getDerivedStateFromError e do error.tsx já passavam na base; o do info contorna o
+      AC3, e o do error.ts entra pelo AC1. Hoje: 0 ocorrência.
+    recommendation: 'B-96: visitar a função inteira (parâmetros e corpo, menos a declaração vigiada), ou reprovar inicializador que cite a variável de erro; autotestes Q20, Q21, Q22, Q34.'
+  - id: TEST-RF41-04
+    severity: low
+    category: tests
+    owner: 'orquestrador (plano, B-96)'
+    blocking: false
+    status: open
+    finding: >-
+      Na fronteira do Next, a chave error repetida no padrão ({ error, error: e }) deixa e fora da leitura: só o 1º
+      elemento chamado error vira variável; e.message aparece na tela e o arquivo passa em tudo (error.ts e error.tsx,
+      plantados). Na ordem inversa ({ error: e, error }) é acusado. Já passava na base (vizinho do A04). Hoje: 0
+      ocorrência.
+    recommendation: 'B-96: todo elemento cujo nome de propriedade seja error vira variável de erro (ou mais de um reprova); autoteste Q23b.'
+  - id: DOC-RF41-01
+    severity: low
+    category: documentation
+    owner: '@dev (na B-96)'
+    blocking: false
+    status: open
+    finding: >-
+      O Dev Agent Record diz que o fonte real de global-error.tsx lido como .ts "não dá AST útil, então o
+      error.message mutado nele não é prova de nada". Medido: a troca dentro do JSX não é vista, mas a troca de
+      digest: error.digest por digest: error.message no objeto do console.error é acusada (linha 16). A prova do AC1
+      está certa por outro caminho; só a frase é mais forte do que o medido.
+    recommendation: 'Na B-96, se o @po quiser: um caso do AC1 com o fonte real de global-error.tsx lido como global-error.ts e o error.message no objeto do console; ajustar a frase.'
+  - id: INFO-RF41-01
+    severity: info
+    category: tests
+    owner: '@qa'
+    blocking: false
+    status: open
+    finding: >-
+      Declaradas na L8 e medidas passando em tudo: concatenação (Q03), template com substituição de valor constante
+      (Q05), JSON.parse (Q24) e import() por variável (Q07). O template com substituição de constante não é "montado
+      em tempo de execução" ao pé da letra, mas é a concatenação escrita de outro jeito. Sem ação, salvo se o @po
+      quiser deixar a L8 mais explícita junto da B-96.
+  - id: INFO-RF41-02
+    severity: info
+    category: tests
+    owner: '@qa'
+    blocking: false
+    status: open
+    finding: >-
+      Quatro mutantes próprios vivos, equivalentes no "acusa ou não": Q-M11 (ElementAccess fora da cláusula de membro),
+      Q-M12 (segundo aviso no import exato), Q-M18 (o D-M8 do @dev) e Q-M19 (classKey sem exigir método ou
+      propriedade). Cada um só muda quantas linhas de problema saem, nunca se o arquivo reprova. Sem ação.
+
+conditions:
+  - id: COND-RF41-01
+    owner: 'orquestrador / @devops'
+    blocking: true
+    status: open
+    condition: >-
+      CI do PR verde na cabeça que for mesclada, sem teste instável. No log do "Quality Gates", os testes REL-FIX-041
+      AC1 a AC7 ok, o total da base do main mais 7 (1966 sobre 4a56be9) e "Piso de cobertura: OK.".
+
+not_executed:
+  - 'CI do PR: sem push nem PR (COND-RF41-01).'
+  - 'Rebase sobre o origin/main f1d4375: não feito, por ordem do briefing (o orquestrador cuida).'
+  - 'Mutantes originais do @qa da REL-FIX-027 (mutantes-qa2-out.txt): os scripts não estão nesta árvore nem no rascunho; refeitos pelo texto da tabela da story, como o @dev.'
+  - 'Mutantes D-M4 a D-M13 do @dev com o texto exato: não refeitos letra a letra; os de mesmo efeito (Q-M6 a Q-M10, Q-M15 a Q-M18) foram refeitos, mortos menos Q-M18 (equivalente).'
+  - 'Suíte inteira, tsc e eslint para cada mutante: só o arquivo de teste e guardrails-sem-import (os mutantes mudam só o arquivo de teste, fora do tsc do app e sem efeito no lint de regra).'
+  - 'Plantio de Q37 (this em getDerivedStateFromError com error.message): só em memória; mesma classe do Q18, que foi plantado.'
+  - 'Burlas com react-error-boundary instalado e como o Turbopack trata import(("...")), as, satisfies e module.require: não medido (nada instalado).'
+  - 'Execução em navegador das burlas de classe e da fronteira do Next: não feita; o efeito vem da semântica do React e do JavaScript.'
+  - 'npm run check:predeploy, build e E2E: não rodados (nada de web/src muda).'
+  - 'CodeRabbit: CLI só no WSL do dono, indisponível neste ambiente Linux. Diagnóstico SYNAPSE e checklist-runner: fora da missão de gate; não executados.'
+
+next_steps:
+  - '@po (sem bloquear): aceitar a B-96 (closure_proposals.b_96), com TEST-RF41-01 a 04 e DOC-RF41-01.'
+  - '@devops: rebasear sobre o main, refazer o gate local, abrir o PR só da B-76 e conferir COND-RF41-01.'
+  - 'Orquestrador: linha B-76 com closure_proposals.b_76_implementada; linha nova B-96 com closure_proposals.b_96; depois do merge, Status Done e colar closure_proposals.closure_rel_fix_027.texto no fim do gate da REL-FIX-027.'
+
+closure_proposals:
+  nota: >-
+    Textos para o orquestrador. O @qa NÃO editou o plano nem o gate da REL-FIX-027. Cada linha tem 6 colunas (id,
+    descrição, responsáveis, dependência, estimativa, critério) e 7 barras, sem barra dentro de célula (conferido por
+    script). A B-76 parte do "Texto proposto para o plano" da story, com o começo trocado pelo estado e pelo gate. A
+    B-96 é nova: a D7 do @po não a abriu para a REL-FIX-041, mas a D8 manda achado novo do @qa sobre as regras novas
+    para pendência nova.
+  b_76_implementada: >-
+    | B-76 | **Implementada em 2026-12-08, aguardando CI do PR e merge** (story `REL-FIX-041`, GO 9/10 do `@po`; gate do `@qa` CONCERNS, não bloqueante: AC1 a AC15 cumpridos; burlas 1 a 6 do `TEST-RF27-05`, as extras e B-PO1 a B-PO5 acusadas; os onze mutantes do `TEST-RF27-06` e M1 a M3 mortos, cada um pelo autoteste previsto; 15 de 19 mutantes próprios do `@qa` mortos, 4 equivalentes; 0 falso positivo nos 118 arquivos e em 14 legítimos do `@qa`; sobram TEST-RF41-01 a 04, low, de burlas novas do `@qa` (pacote por literal entre parênteses, `as`, `satisfies` ou `module.require`; parâmetro `this` nas fronteiras de classe; inicializador de parâmetro; `error` repetido no padrão da fronteira do Next), propostas para a B-96; `npm test` 1966/1966, "Piso de cobertura: OK."), só teste: guardrail `web/tests/unit/guardrails/erros-nos-componentes.test.ts` fecha as seis burlas do `TEST-RF27-05` (fronteira do Next em `error.ts`/`global-error.ts`, atribuição, acessor e chave de objeto com nome de fronteira, também como texto (`Object.defineProperty`, `Reflect.set`, chave por `const`), 2º parâmetro de `componentDidCatch`, `react-error-boundary` por reexport, `export *`, `import()`, `require`, `import = require` e subcaminho) e mata os onze mutantes do `TEST-RF27-06`, com o 2º parâmetro de `componentDidCatch` como variável de erro (D1) e piso, não igualdade, para a lista do AC24 (b) e os mínimos por pasta (D4); linha L8 no comentário de limites; zero ocorrências no código de hoje, sem exceção nova; `lint`, `typecheck` e `test` verdes (1966, base 1959 + 7). Sem prova em navegador (nada de tela muda) | `@po` `@dev` `@qa` | B-65 | 0,15 d | Cada burla do TEST-RF27-05, as cinco do `@po` e os onze mutantes do TEST-RF27-06 mais M1 a M3 caem no teste; zero ocorrências no código de hoje, sem exceção nova; nenhum teste existente afrouxado; `lint`, `typecheck` e `test` verdes |
+  b_96: >-
+    | B-96 | Guardrail `web/tests/unit/guardrails/erros-nos-componentes.test.ts` depois da `REL-FIX-041` (B-76), só teste, pendências low do gate do `@qa` (`docs/qa/gates/REL-FIX-041-guardrail-dos-componentes-fecha-fronteiras-e-mutantes-vivos-so-testes.yml`). Medido em cópia de `facc1b0`, com o arquivo plantado de verdade: guardrail 26/26, `typecheck` 0, `lint` 0 e `npm test` 1966/1966 em cada forma, salvo indicação. (1) TEST-RF41-01: `react-error-boundary` por literal embrulhado no `import()` (entre parênteses, com `as string` ou `satisfies string`) e por `module.require('react-error-boundary')`; `require(('react-error-boundary'))` só o `lint` barra; o literal está inteiro no fonte, então a L8 não cobre, e sem TS2307 o `typecheck` também não barra. (2) TEST-RF41-02: parâmetro `this` desloca a leitura das fronteiras de classe (`static getDerivedStateFromError(this: void, error)` com `String(error)`; `componentDidCatch(this: F, _e, info)` com `info.componentStack` no `console.error`). (3) TEST-RF41-03: inicializador de parâmetro fica fora da leitura (`componentDidCatch(_e, info, pilha = info.componentStack)`, `getDerivedStateFromError(error, msg = String(error))` e a fronteira do Next com `{ error, m = error.message }`, em `error.ts` e `error.tsx`). (4) TEST-RF41-04: `{ error, error: e }` na fronteira do Next deixa `e` fora da leitura. (5) DOC-RF41-01: a frase do Dev Agent Record sobre `global-error.tsx` lido como `.ts` é mais forte do que o medido. Parte já passava antes da `REL-FIX-041` (regras da `REL-FIX-027`). Nenhum caso existe hoje. Conserto candidato: tirar parênteses, `as`, `satisfies` e `!` do 1º argumento antes de comparar o módulo e tratar `require` também como membro; descartar o parâmetro `this` nas fronteiras de classe; ler parâmetros e corpo da função (menos a declaração vigiada); todo elemento com propriedade `error` no padrão da fronteira do Next vira variável de erro. Só o arquivo de teste muda. Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-76 | 0,15 d | As formas (1) a (4) reprovam com motivo próprio, com autoteste por forma e mutante que mata cada regra nova; zero ocorrências no código de hoje, sem exceção nova; os testes da `REL-FIX-027` e da `REL-FIX-041` seguem sem afrouxar; `lint`, `typecheck` e `test` verdes |
+  closure_rel_fix_027:
+    arquivo: 'docs/qa/gates/REL-FIX-027-revisao-da-leitura-por-ia-texto-fixo-para-queda-de-conexao-e-guardrail-dos-componentes.yml (bloco novo no fim do arquivo, depois do último closure_)'
+    texto: |
+      closure_rel_fix_041:
+        data: '<data do merge>'
+        aplicado_por: 'orquestrador (@devops), depois do merge do PR #<pr> (<sha>), com o texto de closure_proposals do gate da REL-FIX-041 (escrito pelo @qa)'
+        itens: 'TEST-RF27-05 (low, burlas do verificador ampliado) e TEST-RF27-06 (low, onze mutantes vivos)'
+        how: >-
+          Só teste, web/src sem diff (B-76, story REL-FIX-041), em
+          web/tests/unit/guardrails/erros-nos-componentes.test.ts, por acréscimo (a única linha editada é NEXT_BOUNDARY):
+          - NEXT_BOUNDARY casa error.ts e global-error.ts (raiz e aninhados);
+          - nome de fronteira (getDerivedStateFromError, componentDidCatch) só como chave de método ou propriedade de
+            classe, também como texto literal (atribuição, colchetes, Object.assign, defineProperty, Reflect.set,
+            chave por const, acessor, método ou chave de objeto, desestruturação);
+          - 2º parâmetro de componentDidCatch como variável de erro (D1);
+          - react-error-boundary e subcaminhos por reexport, export *, import(), require e import = require;
+          - autotestes contra A01 a A08 e A14 a A16 (piso, não igualdade, para STORY_FILES e os mínimos, D4);
+          - linha L8 no comentário de limites.
+          Refeito pelo @qa em cópia. Gate:
+          docs/qa/gates/REL-FIX-041-guardrail-dos-componentes-fecha-fronteiras-e-mutantes-vivos-so-testes.yml
+          (CONCERNS, não bloqueante).
+        status: >-
+          TEST-RF27-05 fechado: as burlas 1 a 6 e as extras (Object.assign com propriedade, colchetes, static get,
+          require, export *, global-error.ts na raiz, componentDidCatch com setState) reprovam.
+          TEST-RF27-06 fechado: A01 a A08 e A14 a A16 morrem, cada um pelo autoteste previsto.
+        residual: >-
+          Na B-96 (low): react-error-boundary por literal embrulhado ou module.require (TEST-RF41-01), parâmetro this
+          nas fronteiras de classe (TEST-RF41-02), inicializador de parâmetro (TEST-RF41-03), error repetido no
+          padrão da fronteira do Next (TEST-RF41-04) e DOC-RF41-01. Declarado na L8: nome ou pacote montados em tempo
+          de execução. Seguem com o dono COND-RF27-02 (prova em navegador, junto da A-09).

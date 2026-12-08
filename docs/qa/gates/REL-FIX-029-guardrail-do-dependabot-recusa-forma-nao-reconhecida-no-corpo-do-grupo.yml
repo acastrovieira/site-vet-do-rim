@@ -630,3 +630,26 @@ post_merge:
     conteúdo é o mesmo (gate local refeito depois do rebase: 1665/1665; o gate mediu 1503/1503 sobre a
     base anterior). O campo status das condições acima fica como o @qa escreveu; este bloco é o registro do
     cumprimento.
+
+closure_rel_fix_040:
+  data: '2026-12-08'
+  pr: '#105'
+  merge: 'f1d4375'
+  story: REL-FIX-040
+  item_do_plano: B-74
+  gate: 'docs/qa/gates/REL-FIX-040-dependabot-padrao-sem-caixa.yml (PASS)'
+  fecha: >-
+    RISK-B53-07 da story e QA-P10 deste gate (b_74_nota): patterns com caixa diferente que casa
+    @playwright/test sem caixa ("@Playwright/*" e outras 30 formas medidas pelo @qa da REL-FIX-040) reprova no
+    G1, com o texto do padrão e o conserto, porque o Dependabot compara sem caixa (dependabot-core d516f7f,
+    WildcardMatcher, downcase). Fecha também o A13 do gate da REL-FIX-017, que o closure_rel_fix_029 tinha
+    mandado para a B-74. O QA-P11 ("?" como curinga, não conferido) fica respondido pela fonte: "?" é literal
+    (Regexp.quote), sem prova no serviço real.
+  resta: >-
+    A exclusão segue comparada com caixa exata de propósito: exclusão com maiúscula reprova mesmo que o
+    Dependabot a aceite (alarme falso de sentido seguro, mensagem explica). Fora da REL-FIX-040, sem linha
+    nova (D6): dependency-type com maiúscula, patterns: [] e escalar na mesma linha (alarmes falsos de sentido
+    seguro); TEST-RF40-01 (o P21 depende do bloco de exclusão do arquivo real) e DOC-RF40-01 (limite de 600
+    caracteres com vários itens), low. Número da linha na mensagem: B-81. Prova com o Dependabot de verdade e
+    o PR individual do @playwright/test: B-13.
+  status_sugerido: 'RISK-B53-07 e QA-P10 closed'

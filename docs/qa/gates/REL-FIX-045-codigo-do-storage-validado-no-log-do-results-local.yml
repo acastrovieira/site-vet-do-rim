@@ -333,3 +333,26 @@ post_merge:
     PR #109 mesclado no sha conferido (ccb425d). Os hashes citados neste gate são os da branch local e mudaram
     no rebase e no transporte para a branch do PR, com o mesmo conteúdo. O campo status das condições acima fica
     como o @qa escreveu; este bloco é o registro do cumprimento.
+
+closure_rel_fix_053:
+  data: '2026-12-08'
+  aplicado_por: 'orquestrador (@devops), depois do merge do PR #116 (4b362e3), com o texto de closure_proposals do gate da REL-FIX-053 (escrito pelo @qa)'
+  itens: 'D3 do @po da REL-FIX-045 (os outros vinte pontos de log de código do banco nas rotas, que viraram a linha B-100), TEST-RF45-01 (low) e DOC-RF45-01 (low)'
+  how: >-
+    B-100, story REL-FIX-053. Nos 20 pontos de console.error das 11 rotas de web/src/app/api/** (laudos
+    results-local, review, review/reject, abandon, reserve, status; pets obito; lab exames-manuais e export; crons
+    purge-claim-events e recover-laudo-claims) o valor de code passa a ser safeLogCode(<erro>.code); 10 import
+    novos; status, corpo, cabeçalhos, etiqueta e autorização (inclusive CRON_SECRET) sem mudança. Um teste por
+    ponto com 11 casos e asserção sobre os argumentos crus do console.error. safe-log-code.test.ts ganha
+    new String('500') e new String('a/b') e troca 'café' e os dígitos de largura total por escape \u. Gate:
+    docs/qa/gates/REL-FIX-053-codigo-do-erro-do-banco-validado-no-log-das-rotas.yml (PASS).
+  status: >-
+    D3 fechada: texto longo, path, texto livre, objeto, lista, número, ausente, null e vazio viram UNKNOWN no log
+    dos 20 pontos; 23505 e PGRST116 seguem iguais. TEST-RF45-01 fechado: o mutante Q05 (aceitar objeto String)
+    fica vermelho pela amostra new String('500'). DOC-RF45-01 fechado: as duas amostras não ASCII estão por
+    escape e o comentário "não ASCII só por escape" passa a ser verdadeiro (rg sem achado).
+  residual: >-
+    Fica no gate da REL-FIX-053: TEST-RF53-01 (low, os casos de rota não têm amostra em forma de e-mail, com
+    dois-pontos nem de 33 caracteres; sem caminho no código entregue). Seguem fora: tenantWriteLogFields nas
+    rotas de tutores e pets (regra própria de 5 caracteres, D6 da REL-FIX-053), a prova com gateway, banco e
+    storage reais (A-09, do dono) e o transporte de log da Vercel.

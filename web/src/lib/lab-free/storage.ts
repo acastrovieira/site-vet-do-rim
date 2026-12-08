@@ -423,6 +423,27 @@ function assertExpectedRevision(expectedRevision: number, actualRevision: number
   if (expectedRevision !== actualRevision) throw new FreeLabStorageError('CONFLICT')
 }
 
+/*
+ * REL-FIX-047: tokens das gravações confirmadas por esta aba nesta carga da página (64, o mais
+ * antigo sai). Registrados antes do primeiro `await` de `commitState`: uma releitura que lê um
+ * token próprio não é mudança vinda de outra aba.
+ */
+const OWN_WRITE_TOKEN_LIMIT = 64
+const ownWriteTokens = new Set<string>()
+
+function registerOwnWriteToken(token: string) {
+  ownWriteTokens.add(token)
+  if (ownWriteTokens.size > OWN_WRITE_TOKEN_LIMIT) {
+    const [oldest] = ownWriteTokens
+    ownWriteTokens.delete(oldest)
+  }
+}
+
+/** Verdadeiro quando o token é de uma gravação confirmada por esta aba. */
+export function isOwnFreeLabWriteToken(token: string): boolean {
+  return ownWriteTokens.has(token)
+}
+
 async function commitState(
   base: InternalFreeLabState,
   patients: FreePatient[],
@@ -462,13 +483,16 @@ async function commitState(
   }
   if (verified !== serialized) throw new FreeLabStorageError('OUTCOME_UNKNOWN')
 
+  const storageToken = `v2:${next.documentId}:${next.revision}`
+  registerOwnWriteToken(storageToken)
+
   await publishCommitMarker(next.documentId, next.revision)
 
   return {
     patients: next.patients,
     exams: next.exams,
     revision: next.revision,
-    storageToken: `v2:${next.documentId}:${next.revision}`,
+    storageToken,
   }
 }
 

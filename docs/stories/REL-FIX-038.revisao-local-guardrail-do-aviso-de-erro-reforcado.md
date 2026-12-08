@@ -415,4 +415,29 @@ Resultado: **GO para o `@po`**, com as decisões D1 a D7 abertas. Pontos que o `
 
 ## QA Results
 
-(a preencher pelo `@qa`)
+**Gate:** CONCERNS, não bloqueante (2026-12-08, Quinn). Arquivo: `docs/qa/gates/REL-FIX-038-revisao-local-guardrail-do-aviso-de-erro-reforcado.yml`. Cabeça revisada: `92e2967` (base `e4f5499`). Status da story não alterado: Done só depois do merge, com a `COND-RF38-01` (CI do PR verde na cabeça mesclada) cumprida.
+
+**Refeito pelo `@qa`**, em cópias `git archive` fora da árvore, com o worktree sem nenhuma mutação:
+
+- **Escopo:** o diff tem só o teste e esta story. O teste tem 446 linhas `+` e 0 `-`, num hunk só. Os 16 testes antigos ficaram intactos; agora são 22. Imports só `node:*` e `typescript`. Nenhum caractere invisível (`rg` do AC12). `web/src` sem diff.
+- **Vermelho e verde:** com os quatro verificadores novos vazios, caem AC1 a AC4 (18/22). W02, W03, W08 e W10 vivem no verificador antigo (16/16 na base `e4f5499`). Na cabeça, cada um derruba o AC5, e o EW08b também foi conferido à parte. Aceito o desvio do `@dev`: W02 e W03 seguem mortos, em vez de equivalentes.
+- **Tabela do AC13:** os 25 mutantes e burlas caem num teste `REL-FIX-038` sobre o fonte real. N03, N11, N07 e B11 ficam vivos e declarados.
+- **Falsos positivos:** 10 refatorações legítimas passam nos verificadores novos (as do AC10 e mais 10 do `@qa`). Reprovados: `disabled ?? false` e `Boolean(disabled)`, por desenho (D8), e `aria-live={'assertive'}` (INFO-RF38-01).
+- **Gate local:** `lint` 0, `typecheck` 0. `npm test` 1877/1877, com "Piso de cobertura: OK." (`src/lib/**` 94.89%, `src/app/api/**` 93.92% em linhas). `check:migrations` PASS.
+
+**Achados** (28 mutantes próprios; 10 morrem):
+
+- **TEST-RF38-01 (medium):** um elemento **acima** da condição esconde o aviso ou trava o botão, com suíte inteira, `tsc` e `eslint` verdes:
+  - `<div hidden>` em volta de `{error && (...)}` (Q22);
+  - `hidden` no `<section>` (Q23);
+  - `<div inert>` (Q24) ou `<fieldset disabled>` (Q25) em volta do botão.
+- **TEST-RF38-02 (low):** a lista negativa de atributos não cobre tudo.
+  - Verdes na suíte inteira: `onClickCapture` com `stopPropagation` (Q11), `ref` que trava o botão (Q12) ou zera o aviso (Q18), e `popover` no botão (Q19).
+  - Caem só por âncora: `popover`, `ref` que remove, `<details>`, `<dialog>` e `aria-busy` no alerta.
+- **TEST-RF38-03 (low):** `disabled={disabled OU !!file}` e `disabled OU !draft` passam na forma da D8 e travam o botão; caem só por âncora.
+- **TEST-RF38-04 (low):** `setPhase` no `finally` que tira a fase de erro some com o botão (Q09), com a suíte inteira verde.
+- **DOC-RF38-01 (low):** `disabled OU !laudoId`, dado como legítimo no AC4, AC10 e D8, travaria o botão no caminho sem `laudoId` (`:303-308`). O teste está certo; a nota é do rótulo.
+
+Nada disso existe no código de hoje, e tudo fica fora da letra dos ACs. Proposta de linha nova **B-93** no gate (`closure_proposals.b_93`), além da linha B-86 (`b_86_implementada`) e do fechamento para o gate da `REL-FIX-031` (`closure_rel_fix_031`).
+
+**Não executado:** CI do PR. Suíte inteira para os mutantes mortos e para os falsos positivos: só nos dois arquivos que leem o componente; da tabela da story, só N06, N12 e N06b na suíte inteira. Navegador e E2E. `check:predeploy`. CodeRabbit, que não existe neste ambiente.

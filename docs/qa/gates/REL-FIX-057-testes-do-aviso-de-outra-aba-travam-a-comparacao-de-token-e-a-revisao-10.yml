@@ -345,3 +345,22 @@ closure_proposals:
           aviso falso a partir do segundo focus) seguem na linha B-111, se aberta. O aviso continua sem fechar até
           recarregar (D5 da REL-FIX-047, sem linha). Firefox e WebKit não rodam os blocos.
         status_sugerido: 'B-108 concluída; TEST-RF47-01 e TEST-RF47-02 fechados; M17 aceito; M18 na B-111'
+
+post_merge:
+  data: '2026-12-08'
+  registrado_por: 'orquestrador (@devops), depois do merge'
+  pr: 122
+  merge: 'e93a42b'
+  ci_do_pr: >-
+    run `48092902196` (`pull_request`, cabeça `754316a`, tentativa 1): 11 jobs success e 1 skipped; nenhuma repetição de teste; "Quality Gates" com 2200 testes, `src/lib/**` 95.05%, 94.40% e 94.87% contra o piso 93/92/92 e `src/app/api/**` 93.95%, 91.94% e 95.12% contra 91/84/94, "Piso de cobertura: OK."; "E2E Public" 215 passed e 4 skipped; "E2E Smoke" 3 passed nos três navegadores
+  ci_do_main: >-
+    CI do `main`, run `48094738654` (`push`, `e93a42b`, tentativa 1): 11 jobs success e 1 skipped, sem repetição de teste, 2200 testes, "Piso de cobertura: OK."; Vercel no commit: *Deployment has completed* em Production (deployment `8382923359`, 2026-12-08 15:32 UTC) e em Preview.
+  COND-RF57-01: >-
+    Cumprida: CI do PR verde na cabeça mesclada (754316a), sem repetição de teste; "Quality Gates" com 2200 testes (base 2199 + 1) e "Piso de cobertura: OK.", cobertura igual à base; "E2E Public" 215 passed (213 + 2 do bloco REL-FIX-057).
+  achados: >-
+    TEST-RF57-01 a 03 (low: três reescritas que passam a suíte, duas escondem o aviso verdadeiro e uma traz de volta o falso no segundo retorno) e o M18 viraram a linha nova B-111; DOC-RF57-01 (o AC7 cita 2197 para 2198; vale base + 1, 2199 para 2200); INFO-RF57-01 (sobreviventes aceitos M17, M18 e equivalentes).
+  closure: 'Bloco closure_rel_fix_057 colado no gate da REL-FIX-047.'
+  nota: >-
+    PR #122 mesclado no sha conferido (754316a). Os hashes citados neste gate são os da branch local e mudaram
+    no rebase e no transporte para a branch do PR, com o mesmo conteúdo. O campo status das condições acima fica
+    como o @qa escreveu; este bloco é o registro do cumprimento.

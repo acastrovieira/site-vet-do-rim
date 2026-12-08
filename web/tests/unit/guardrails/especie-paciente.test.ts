@@ -7,10 +7,15 @@
 // escape); o teste do módulo (tests/unit/especie-paciente.test.ts) fixa os mesmos nove valores.
 // REL-FIX-054 (B-110): "Cão" e "Gato" no lugar de "Canino" e "Felino"; nenhum emoji de espécie no
 // `/lab` nem na planilha pública (D11); a lista da planilha pública fica com cor e patinha (D12).
+// REL-FIX-058 (B-106): onde o texto falha (comentário, ancestral, especificador), lê a árvore do
+// `typescript`: classe de caixa em ancestral da espécie e do selo, CSS do `/lab`, valor cru de
+// `especie` por qualquer caminho, trechos só fora de comentário, importadores e localidade da
+// maiúscula. Cada detetor tem autoteste com fonte de exemplo (sintética).
 import assert from 'node:assert/strict'
-import { readdirSync, readFileSync, statSync } from 'node:fs'
-import { join, relative, resolve } from 'node:path'
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import { dirname, join, relative, resolve } from 'node:path'
 import test from 'node:test'
+import ts from 'typescript'
 
 const webRoot = resolve(import.meta.dirname, '../../..')
 const repoRoot = resolve(webRoot, '..')
@@ -62,6 +67,56 @@ test('varredura: web/src e o /lab alcan\u00e7am o m\u00f3dulo, as telas e as rot
 })
 
 // ---------------------------------------------------------------------------
+// REL-FIX-058: leitura por árvore (AST), sem executar nada de `src/`
+// ---------------------------------------------------------------------------
+
+function arvore(rel: string, fonte: string): ts.SourceFile {
+  const tipo = rel.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS
+  return ts.createSourceFile(rel, fonte, ts.ScriptTarget.Latest, true, tipo)
+}
+
+// Uma árvore por arquivo de web/src (as varreduras abaixo leem os mesmos arquivos mais de uma vez).
+const arvores = new Map<string, ts.SourceFile>()
+function arvoreDe(rel: string): ts.SourceFile {
+  let sf = arvores.get(rel)
+  if (!sf) {
+    sf = arvore(rel, read(rel))
+    arvores.set(rel, sf)
+  }
+  return sf
+}
+
+function* nos(raiz: ts.Node, sf: ts.SourceFile): Generator<ts.Node> {
+  yield raiz
+  for (const filho of raiz.getChildren(sf)) yield* nos(filho, sf)
+}
+
+// Comentários (`//`, `/* */` e `{/* */}` de JSX) trocados por espaços do mesmo tamanho; achados pela
+// árvore, não por regex: `//` dentro de string ou de texto de JSX não é comentário.
+function semComentariosDe(rel: string, fonte: string, sf: ts.SourceFile = arvore(rel, fonte)): string {
+  const textoDeJsx = new Set<number>()
+  for (const n of nos(sf, sf)) if (n.kind === ts.SyntaxKind.JsxText) textoDeJsx.add(n.getFullStart())
+  const faixas: Array<readonly [number, number]> = []
+  const vistos = new Set<number>()
+  for (const n of nos(sf, sf)) {
+    if (ts.isJsxExpression(n) && !n.expression) faixas.push([n.getStart(sf), n.getEnd()])
+    for (const pos of [n.getFullStart(), n.getEnd()]) {
+      if (vistos.has(pos) || textoDeJsx.has(pos)) continue
+      vistos.add(pos)
+      const comentarios = [...(ts.getLeadingCommentRanges(fonte, pos) ?? []), ...(ts.getTrailingCommentRanges(fonte, pos) ?? [])]
+      for (const c of comentarios) faixas.push([c.pos, c.end])
+    }
+  }
+  const saida = fonte.split('')
+  for (const [inicio, fim] of faixas) {
+    for (let i = inicio; i < fim; i++) if (saida[i] !== '\n') saida[i] = ' '
+  }
+  return saida.join('')
+}
+
+const semComentarios = (rel: string) => semComentariosDe(rel, read(rel), arvoreDe(rel))
+
+// ---------------------------------------------------------------------------
 // AC1: módulo puro, sem import e sem diretiva
 // ---------------------------------------------------------------------------
 
@@ -80,6 +135,26 @@ test('AC1: o m\u00f3dulo n\u00e3o importa nada e n\u00e3o tem diretiva', () => {
   assert.match(modulo, /^export function especieLabel\(valor: string \| null \| undefined\): string \{$/m)
   assert.match(modulo, /Object\.hasOwn\(ESPECIE_PACIENTE_ROTULOS, valor\)/, 'consulta ao mapa sem prote\u00e7\u00e3o de prot\u00f3tipo')
   assert.doesNotMatch(modulo, /\bin ESPECIE_PACIENTE_ROTULOS\b/, 'consulta por `in` acha membro herdado')
+})
+
+// REL-FIX-058 AC7 b (D3): sem localidade e `toUpperCase()` dão o mesmo "I" que 'pt-BR' no Node 22
+// (mesmo com LC_ALL=tr_TR), então só o texto os distingue; o caso `iguana` do teste do módulo pega
+// 'tr-TR' e 'az' pelo comportamento.
+function problemasDeLocalidade(fonte: string): string[] {
+  const problemas: string[] = []
+  const comPtBr = ocorrencias(fonte, ".toLocaleUpperCase('pt-BR')")
+  if (comPtBr !== 1) problemas.push("sem uma (e s\u00f3 uma) toLocaleUpperCase('pt-BR')")
+  if ([...fonte.matchAll(/toLocaleUpperCase/g)].length !== comPtBr) problemas.push("toLocaleUpperCase sem 'pt-BR'")
+  if (/\.toUpperCase\s*\(/.test(fonte)) problemas.push('toUpperCase()')
+  return problemas
+}
+
+test('AC1: a mai\u00fascula do valor desconhecido fixa a localidade pt-BR (REL-FIX-058, AC7 b)', () => {
+  assert.deepEqual(problemasDeLocalidade("v.charAt(0).toLocaleUpperCase('pt-BR') + v.slice(1)"), [], 'autoteste')
+  assert.deepEqual(problemasDeLocalidade("v.charAt(0).toLocaleUpperCase('tr-TR')"), ["sem uma (e s\u00f3 uma) toLocaleUpperCase('pt-BR')", "toLocaleUpperCase sem 'pt-BR'"], 'autoteste')
+  assert.deepEqual(problemasDeLocalidade("v.toLocaleUpperCase('pt-BR') + w.toLocaleUpperCase()"), ["toLocaleUpperCase sem 'pt-BR'"], 'autoteste')
+  assert.deepEqual(problemasDeLocalidade("v.toLocaleUpperCase('pt-BR') + w.toUpperCase()"), ['toUpperCase()'], 'autoteste')
+  assert.deepEqual(problemasDeLocalidade(semComentarios(MODULO)), [], MODULO)
 })
 
 // ---------------------------------------------------------------------------
@@ -187,9 +262,28 @@ const PONTOS: ReadonlyArray<readonly [string, string]> = [
 
 for (const [rel, trecho] of PONTOS) {
   test(`AC5: ${rel} desenha a esp\u00e9cie por especieLabel(pet.especie): ${trecho.slice(0, 60)}`, () => {
-    assert.equal(ocorrencias(collapse(read(rel)), trecho), 1, `trecho n\u00e3o encontrado: ${trecho}`)
+    assert.equal(ocorrencias(collapse(semComentarios(rel)), trecho), 1, `trecho n\u00e3o encontrado (fora de coment\u00e1rio): ${trecho}`)
   })
 }
+
+// REL-FIX-058 AC5 (TEST-RF50-02): PONTOS, USOS e as contagens do AC6 leem o arquivo sem comentários;
+// um trecho certo guardado em comentário não conta como presente.
+test('REL-FIX-058 AC5: autoteste de semComentarios (coment\u00e1rio sai; string e texto de JSX ficam; mesmo tamanho)', () => {
+  const fonte = [
+    '// linha {especieLabel(pet.especie)}',
+    '/* bloco {especieLabel(pet.especie)} */',
+    "const url = 'https://exemplo.invalid/a'",
+    'const a = <p className="x">http://exemplo.invalid/b {/* {especieLabel(pet.especie)} */}{especieLabel(pet.especie)}</p>',
+  ].join('\n')
+  const limpo = semComentariosDe('x.tsx', fonte)
+  assert.equal(limpo.length, fonte.length, 'posi\u00e7\u00f5es preservadas')
+  assert.equal(limpo.split('\n').length, fonte.split('\n').length, 'linhas preservadas')
+  assert.equal(ocorrencias(limpo, 'especieLabel(pet.especie)'), 1, 's\u00f3 o trecho fora de coment\u00e1rio conta')
+  assert.ok(!limpo.includes('linha') && !limpo.includes('bloco'), '// e /* */ saem')
+  assert.ok(limpo.includes("'https://exemplo.invalid/a'"), '// dentro de string n\u00e3o \u00e9 coment\u00e1rio')
+  assert.ok(limpo.includes('http://exemplo.invalid/b'), '// em texto de JSX n\u00e3o \u00e9 coment\u00e1rio')
+  assert.ok(limpo.includes('</p>'))
+})
 
 // Contagem exata de especieLabel( por arquivo; o import é a única outra menção do módulo.
 const USOS: Readonly<Record<string, number>> = {
@@ -202,40 +296,207 @@ const USOS: Readonly<Record<string, number>> = {
 
 test('AC5: contagem de especieLabel( por arquivo e import de @/lib/lab/especie-paciente', () => {
   for (const [rel, esperadas] of Object.entries(USOS)) {
-    const fonte = read(rel)
+    const fonte = semComentarios(rel)
     assert.match(fonte, /^import \{ especieLabel \} from '@\/lib\/lab\/especie-paciente'$/m, rel)
     assert.equal(ocorrencias(fonte, 'especieLabel('), esperadas, rel)
     assert.equal(ocorrencias(fonte, 'especieLabel(pet.especie)'), rel === MANUAL ? 0 : esperadas, rel)
   }
 })
 
+// REL-FIX-058 AC6 (TEST-RF50-03): importadores pela árvore. Junta os especificadores de `import`,
+// `export ... from`, `export * from`, `import()`, `require()`, `import x = require()` e
+// `import('...').Tipo` (literal entre aspas ou crase; modelo com `${}`: o trecho antes do primeiro
+// `${`), resolve `@/` e caminho relativo, tira `?query` e a extensão (.js, .cjs, .mjs, .ts, .tsx,
+// .jsx) e compara com o módulo; compara também o nome final (uma cópia do módulo noutra pasta).
+// Comentário e texto dentro de string não são importação.
+const MODULO_SEM_EXTENSAO = MODULO.replace(/\.ts$/, '')
+const NOME_DO_MODULO = /(?:^|\/)especie-paciente(?:\.[cm]?[jt]sx?)?$/
+
+function resolverEspecificador(especificador: string, de: string): string | null {
+  const limpo = especificador.split('?')[0]
+  let alvo: string
+  if (limpo.startsWith('@/')) alvo = `src/${limpo.slice(2)}`
+  else if (limpo.startsWith('.')) alvo = relative(webRoot, resolve(webRoot, dirname(de), limpo)).split('\\').join('/')
+  else return null
+  return alvo.replace(/\.[cm]?[jt]sx?$/, '')
+}
+
+function especificadores(sf: ts.SourceFile): string[] {
+  const out: string[] = []
+  for (const n of nos(sf, sf)) {
+    if ((ts.isImportDeclaration(n) || ts.isExportDeclaration(n)) && n.moduleSpecifier && ts.isStringLiteralLike(n.moduleSpecifier)) {
+      out.push(n.moduleSpecifier.text)
+    } else if (
+      ts.isCallExpression(n) &&
+      (n.expression.kind === ts.SyntaxKind.ImportKeyword || (ts.isIdentifier(n.expression) && n.expression.text === 'require'))
+    ) {
+      const [argumento] = n.arguments
+      if (argumento && ts.isStringLiteralLike(argumento)) out.push(argumento.text)
+      else if (argumento && ts.isTemplateExpression(argumento)) out.push(argumento.head.text)
+    } else if (
+      ts.isImportEqualsDeclaration(n) &&
+      ts.isExternalModuleReference(n.moduleReference) &&
+      ts.isStringLiteralLike(n.moduleReference.expression)
+    ) {
+      out.push(n.moduleReference.expression.text)
+    } else if (ts.isImportTypeNode(n) && ts.isLiteralTypeNode(n.argument) && ts.isStringLiteralLike(n.argument.literal)) {
+      out.push(n.argument.literal.text)
+    }
+  }
+  return out
+}
+
+function importaOModulo(rel: string, sf: ts.SourceFile): boolean {
+  return especificadores(sf).some(
+    (especificador) =>
+      resolverEspecificador(especificador, rel) === MODULO_SEM_EXTENSAO || NOME_DO_MODULO.test(especificador.split('?')[0]),
+  )
+}
+
+// REL-FIX-058 AC6 b (D10): fora do módulo, o texto `especie-paciente` só existe em literal como
+// especificador de um `import` (um nome guardado em variável e passado a `import()` escaparia do
+// detetor acima). Comentário não conta. O `import()` com o nome montado em partes é limite (D8).
+function literaisComOModulo(rel: string, sf: ts.SourceFile): string[] {
+  const out: string[] = []
+  for (const n of nos(sf, sf)) {
+    const literal =
+      ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n) || ts.isTemplateHead(n) || ts.isTemplateMiddle(n) || ts.isTemplateTail(n)
+    if (!literal || !n.text.includes('especie-paciente')) continue
+    if (ts.isImportDeclaration(n.parent) && n.parent.moduleSpecifier === n) continue
+    out.push(`${rel}: ${n.getText(sf)}`)
+  }
+  return out
+}
+
+test('REL-FIX-058 AC6: autoteste do detetor de importadores e da resolu\u00e7\u00e3o (fonte de exemplo)', () => {
+  const importa = (rel: string, fonte: string) => importaOModulo(rel, arvore(rel, fonte))
+  const reprovam: ReadonlyArray<readonly [string, string]> = [
+    ['src/lib/lab/x.ts', "export { especieLabel as r } from './especie-paciente.js'"],
+    ['src/lib/lab/x.ts', 'export const m = () => import(`./especie-paciente`)'],
+    ['src/lib/x.ts', "export const m = () => import('@/lib/lab/especie-paciente.ts')"],
+    ['src/lib/forms/x.ts', "import { a } from '../lab/especie-paciente'"],
+    ['src/lib/lab/x.ts', "export const m = require('./especie-paciente.cjs')"],
+    ['src/lib/lab/x.ts', "import x = require('./especie-paciente')"],
+    ['src/lib/lab/x.ts', "export * from './especie-paciente'"],
+    ['src/lib/lab/x.ts', "type T = import('./especie-paciente').EspeciePaciente"],
+  ]
+  for (const [rel, fonte] of reprovam) assert.equal(importa(rel, fonte), true, fonte)
+  const passam: ReadonlyArray<readonly [string, string]> = [
+    ['src/lib/lab/x.ts', "// import x from './especie-paciente'\nconst a = 1"],
+    ['src/lib/lab/x.ts', 'const s = "from \'./especie-paciente\'"'],
+    ['src/lib/lab/x.ts', "import { a } from './status-paciente'"],
+  ]
+  for (const [rel, fonte] of passam) assert.equal(importa(rel, fonte), false, fonte)
+  assert.equal(resolverEspecificador('@/lib/lab/especie-paciente.js', 'src/app/lab/x.tsx'), MODULO_SEM_EXTENSAO)
+  assert.equal(resolverEspecificador('../lab/especie-paciente.mjs?x=1', 'src/lib/forms/x.ts'), MODULO_SEM_EXTENSAO)
+  assert.equal(resolverEspecificador('./a.tsx', 'src/app/lab/x.tsx'), 'src/app/lab/a')
+  assert.equal(resolverEspecificador('react', 'src/app/lab/x.tsx'), null)
+})
+
+test('REL-FIX-058 AC6 b: autoteste do texto especie-paciente fora de especificador (fonte de exemplo)', () => {
+  const literais = (fonte: string) => literaisComOModulo('src/lib/lab/x.ts', arvore('src/lib/lab/x.ts', fonte))
+  assert.deepEqual(literais("const nome = './especie-paciente'"), ["src/lib/lab/x.ts: './especie-paciente'"])
+  assert.deepEqual(literais('const nome = `./especie-paciente`'), ['src/lib/lab/x.ts: `./especie-paciente`'])
+  assert.deepEqual(literais("import { a } from '@/lib/lab/especie-paciente'"), [])
+  assert.deepEqual(literais("// const nome = './especie-paciente'\nconst a = 1"), [])
+})
+
+test('REL-FIX-058 AC6 b: fora do m\u00f3dulo, o texto especie-paciente s\u00f3 aparece como especificador de import', () => {
+  const achados = srcFiles.filter((rel) => rel !== MODULO).flatMap((rel) => literaisComOModulo(rel, arvoreDe(rel)))
+  assert.deepEqual(achados, [], 'nome do m\u00f3dulo guardado em texto (import() com vari\u00e1vel escapa da lista de importadores)')
+})
+
 test('AC5/AC10: s\u00f3 o formul\u00e1rio e as cinco telas importam o m\u00f3dulo de esp\u00e9cie', () => {
-  const importa = /\bfrom\s*['"][^'"]*\/especie-paciente(?:\.ts)?['"]|\bimport\s*\(\s*['"][^'"]*\/especie-paciente/
-  const importam = srcFiles.filter((rel) => rel !== MODULO && importa.test(read(rel)))
+  const importam = srcFiles.filter((rel) => rel !== MODULO && importaOModulo(rel, arvoreDe(rel)))
   assert.deepEqual(importam, [FICHA_PACIENTE, LAUDOS, FORMULARIO, LISTA, FICHA_TUTOR, MANUAL].sort())
   const usamFuncao = srcFiles.filter((rel) => rel !== MODULO && /\bespecieLabel\s*\(/.test(read(rel)))
   assert.deepEqual(usamFuncao, Object.keys(USOS).sort())
 })
 
-// Usos permitidos de pet.especie no /lab: argumento de especieLabel e prop repassada (o mapa de
-// emoji saiu, REL-FIX-054 D11). Fora deles (consulta e tipo não escrevem `pet.especie`), nenhum: valor cru como texto
-// reprova, inclusive dentro de modelo de string.
-const PET_ESPECIE_PERMITIDO = [
-  'especieLabel(pet.especie)',
-  'petSpecies={pet.especie}',
-  'especie={pet.especie}',
+// REL-FIX-058 AC4 (TEST-RF50-02, D9; substitui a regra de texto de `pet.especie` sem perder caso):
+// valor cru de `especie` pela árvore, de qualquer objeto. Todo acesso `.especie` (inclusive `?.`),
+// `['especie']` e desestruturação de variável com `especie` só vale como argumento de
+// especieLabel(...) (atravessando parênteses, `!`, `as` e `satisfies`) ou como valor de um destes
+// pares elemento.atributo. Desestruturação em parâmetro (nome de prop, como em LabEvolutionTable)
+// não conta. Um componente novo que receba a espécie crua entra aqui, com justificativa (R2).
+const PROPS_COM_ESPECIE_CRUA = [
+  'ManualExamForm.petSpecies', // o componente aplica especieLabel(petSpecies) no aviso (AC6)
+  'LabEvolutionTable.especie', // repassa o valor gravado a transformLaudosToEvolution; não desenha
 ]
 
-test('AC5: no /lab, pet.especie s\u00f3 aparece como argumento de especieLabel ou prop', () => {
-  const sobras = labFiles.flatMap((rel) => {
-    let fonte = read(rel)
-    for (const permitido of PET_ESPECIE_PERMITIDO) fonte = fonte.split(permitido).join('')
-    return /\b(?:pet|p)\s*\.\s*especie\b|\bpet\s*\[\s*['"`]especie['"`]\s*\]/.test(fonte) ? [rel] : []
-  })
-  assert.deepEqual(sobras, [], 'pet.especie cru fora dos usos permitidos')
-  for (const rel of labFiles) {
-    assert.doesNotMatch(read(rel), /(?<!=)\{\s*pet\.especie\s*\}/, `${rel}: {pet.especie} como texto`)
+function atravessa(n: ts.Node): ts.Node {
+  let topo = n
+  while (
+    topo.parent &&
+    (ts.isParenthesizedExpression(topo.parent) ||
+      ts.isNonNullExpression(topo.parent) ||
+      ts.isAsExpression(topo.parent) ||
+      ts.isSatisfiesExpression(topo.parent))
+  ) {
+    topo = topo.parent
   }
+  return topo
+}
+
+function usosDeEspecie(rel: string, sf: ts.SourceFile): { crus: string[]; permitidos: number } {
+  const crus: string[] = []
+  let permitidos = 0
+  for (const n of nos(sf, sf)) {
+    const acesso =
+      (ts.isPropertyAccessExpression(n) && n.name.text === 'especie') ||
+      (ts.isElementAccessExpression(n) && ts.isStringLiteralLike(n.argumentExpression) && n.argumentExpression.text === 'especie') ||
+      (ts.isBindingElement(n) && (n.propertyName ?? n.name).getText(sf) === 'especie' && !ts.isParameter(n.parent.parent))
+    if (!acesso) continue
+    const topo = atravessa(n)
+    const pai = topo.parent
+    const comoArgumento =
+      ts.isCallExpression(pai) && ts.isIdentifier(pai.expression) && pai.expression.text === 'especieLabel' && pai.arguments[0] === topo
+    const atributo = ts.isJsxExpression(pai) && ts.isJsxAttribute(pai.parent) ? pai.parent : null
+    const comoProp =
+      atributo !== null &&
+      PROPS_COM_ESPECIE_CRUA.includes(`${atributo.parent.parent.tagName.getText(sf)}.${atributo.name.getText(sf)}`)
+    if (comoArgumento || comoProp) permitidos++
+    else crus.push(`${rel}: ${n.getText(sf)}`)
+  }
+  return { crus, permitidos }
+}
+
+test('REL-FIX-058 AC4: autoteste do detetor de valor cru de especie (fonte de exemplo)', () => {
+  const crus = (fonte: string) => usosDeEspecie('x.tsx', arvore('x.tsx', fonte)).crus
+  const reprovam: ReadonlyArray<readonly [string, string]> = [
+    ['const a = <p>{pet.especie}</p>', 'x.tsx: pet.especie'],
+    ['const a = <p>{pet?.especie}</p>', 'x.tsx: pet?.especie'],
+    ['const a = <p>{p.especie}</p>', 'x.tsx: p.especie'],
+    ['const a = lista.map((a) => a.especie)', 'x.tsx: a.especie'],
+    ["const a = <p>{pet['especie']}</p>", "x.tsx: pet['especie']"],
+    ['const a = `${pet.especie}`', 'x.tsx: pet.especie'],
+    ['const { especie } = pet', 'x.tsx: especie'],
+    ['const a = <div title={pet?.especie} />', 'x.tsx: pet?.especie'],
+    ['const a = <Cru especie={pet.especie} />', 'x.tsx: pet.especie'],
+    ['const a = <ManualExamForm especie={pet.especie} />', 'x.tsx: pet.especie'],
+    ['const a = <p>{especieLabel(x, pet.especie)}</p>', 'x.tsx: pet.especie'],
+  ]
+  for (const [fonte, achado] of reprovam) assert.deepEqual(crus(fonte), [achado], fonte)
+  const passam = [
+    'const a = <p>{especieLabel(pet.especie)}</p>',
+    'const a = <p>{especieLabel(pet?.especie)}</p>',
+    'const a = <p>{especieLabel((pet as P).especie!)}</p>',
+    'const a = <ManualExamForm petId={id} petSpecies={pet.especie} />',
+    'const a = <LabEvolutionTable laudos={l} especie={pet.especie} />',
+    'function T({ laudos, especie }: Props) { return laudos ?? especie }',
+    'const a = <p>{/* {pet?.especie} */}</p>\n// pet.especie',
+  ]
+  for (const fonte of passam) assert.deepEqual(crus(fonte), [], fonte)
+})
+
+test('AC5: no /lab, o valor cru de especie s\u00f3 aparece como argumento de especieLabel ou nas props listadas (REL-FIX-058, AC4)', () => {
+  const usos = labFiles.map((rel) => usosDeEspecie(rel, arvoreDe(rel)))
+  assert.ok(usos.reduce((total, uso) => total + uso.permitidos, 0) >= 8, 'varredura do valor de especie vazia ou quebrada')
+  assert.deepEqual(
+    usos.flatMap((uso) => uso.crus),
+    [],
+    'valor cru de especie fora dos usos permitidos (componente novo que recebe a esp\u00e9cie: par em PROPS_COM_ESPECIE_CRUA, com justificativa)',
+  )
 })
 
 test('AC5: fora do m\u00f3dulo e do formul\u00e1rio, nenhuma tela usa o mapa, a lista, .completo ou .curto', () => {
@@ -250,7 +511,7 @@ test('AC5: fora do m\u00f3dulo e do formul\u00e1rio, nenhuma tela usa o mapa, a 
 // ---------------------------------------------------------------------------
 
 test('AC6: o aviso do ManualExamForm usa especieLabel(petSpecies)', () => {
-  const fonte = read(MANUAL)
+  const fonte = semComentarios(MANUAL)
   assert.equal(ocorrencias(fonte, "{petSpecies ? ` (${especieLabel(petSpecies)})` : ''}"), 1)
   assert.equal(
     ocorrencias(
@@ -267,12 +528,12 @@ test('AC6: o aviso do ManualExamForm usa especieLabel(petSpecies)', () => {
 test('AC6: as duas chamadas petSpecies={pet.especie} ficam byte a byte (ficha e laudos)', () => {
   const CHAMADA = '<ManualExamForm petId={petId} petSpecies={pet.especie} />'
   for (const rel of [FICHA_PACIENTE, LAUDOS]) {
-    const fonte = read(rel)
+    const fonte = semComentarios(rel)
     assert.equal(ocorrencias(fonte, CHAMADA), 1, rel)
     assert.equal(ocorrencias(fonte, '<ManualExamForm'), 1, rel)
     assert.equal(ocorrencias(fonte, 'petSpecies='), 1, rel)
   }
-  const chamadores = srcFiles.filter((rel) => read(rel).includes('petSpecies='))
+  const chamadores = srcFiles.filter((rel) => semComentarios(rel).includes('petSpecies='))
   assert.deepEqual(chamadores, [FICHA_PACIENTE, LAUDOS].sort())
 })
 
@@ -288,6 +549,218 @@ test('AC7: nenhum arquivo de src/app/lab nem de src/components/lab tem capitaliz
 test('AC7: nenhum text-transform por style no /lab', () => {
   const comTransform = labFiles.filter((rel) => /textTransform|text-transform/.test(read(rel)))
   assert.deepEqual(comTransform, [])
+})
+
+// REL-FIX-058 AC1 a AC3 (TEST-RF50-01, D1, D2): nenhuma classe de caixa em volta da espécie nem do
+// selo. Para cada chamada especieLabel(...) ou statusLabel(...) e cada `{children}` do /lab, sobe
+// pelos pais até a raiz do arquivo e lê o className de cada elemento JSX do caminho: literal, modelo
+// de string, literais dentro de expressão e os literais da `const` do mesmo arquivo citada ali.
+// Reprova token cuja última parte (depois dos `:`, sem `[...]` e sem `!`) seja uppercase, lowercase
+// ou capitalize, ou seja classe citada no seletor de uma regra de caixa de src/app/globals.css.
+// normal-case fica livre (desfaz a transformação), e também <th> e <h2> em maiúsculas que não
+// envolvem a chamada.
+//
+// Limites aceitos (REL-FIX-058, D8; vivos medidos, todos exigem reescrita intencional):
+// - classe de caixa vinda de constante de OUTRO arquivo ou de chamada de função não resolvida
+//   (`cn(...)` com literais segue vigiado);
+// - rótulo que passa por variável ou array antes do JSX (as 4 chamadas de statusLabel do cadastro,
+//   em PacienteForm.tsx: a subida não acha elemento, e o <select> que as mostra não é vigiado) ou
+//   por prop a um componente que aplica a caixa (no selo da lista, status-paciente.test.ts trava o
+//   trecho);
+// - espalhamento `{...pet}` para um componente que desenha a espécie;
+// - chave calculada (`a[CAMPO]`, com CAMPO = 'especie');
+// - `import()` com o nome montado em partes (`./especie-${resto}`);
+// - regra de CSS global só por seletor de elemento (`dd { ... }`, sem classe): só o navegador vê;
+//   `normal-case`, `font-variant-caps` e `::first-letter` por CSS ficam fora.
+const CAIXA = /^(?:uppercase|lowercase|capitalize)$/
+const REGRA_DE_CAIXA = /text-transform\s*:\s*(?:uppercase|lowercase|capitalize)\b|@apply[^;}]*\b(?:uppercase|lowercase|capitalize)\b/i
+const CSS_QUE_TRANSFORMA = /text-transform|@apply[^;}]*\b(?:uppercase|lowercase|capitalize)\b/i
+const EXTENSAO_CSS = /\.(?:css|scss|sass|less)$/
+
+// Classes citadas no seletor de uma regra que transforma a caixa (lidas como texto).
+function classesDeCaixa(css: string): string[] {
+  const classes = new Set<string>()
+  for (const regra of css.replace(/\/\*[\s\S]*?\*\//g, ' ').matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    if (!REGRA_DE_CAIXA.test(regra[2])) continue
+    for (const classe of regra[1].matchAll(/\.(-?[A-Za-z_][\w-]*)/g)) classes.add(classe[1])
+  }
+  return [...classes].sort()
+}
+
+const CLASSES_GLOBAIS_DE_CAIXA = classesDeCaixa(readFileSync(resolve(srcDir, 'app/globals.css'), 'utf8'))
+
+function ultimaParte(token: string): string {
+  const partes = token.replace(/\[[^\]]*\]/g, '[]').split(':')
+  return partes[partes.length - 1].replace(/^!|!$/g, '')
+}
+
+function tokensDeCaixa(classes: string, globais: ReadonlyArray<string>): string[] {
+  return classes.split(/\s+/).filter((token) => {
+    const parte = ultimaParte(token)
+    return token !== '' && (CAIXA.test(parte) || globais.includes(parte))
+  })
+}
+
+function literaisDe(raiz: ts.Node, sf: ts.SourceFile): string[] {
+  const out: string[] = []
+  for (const n of nos(raiz, sf)) {
+    if (ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n) || ts.isTemplateHead(n) || ts.isTemplateMiddle(n) || ts.isTemplateTail(n)) {
+      out.push(n.text)
+    }
+  }
+  return out
+}
+
+function constantesDoArquivo(sf: ts.SourceFile): Map<string, ts.Expression> {
+  const constantes = new Map<string, ts.Expression>()
+  for (const n of nos(sf, sf)) {
+    if (ts.isVariableDeclaration(n) && ts.isIdentifier(n.name) && n.initializer) constantes.set(n.name.text, n.initializer)
+  }
+  return constantes
+}
+
+function aberturaDe(no: ts.Node): ts.JsxOpeningLikeElement | null {
+  if (ts.isJsxElement(no)) return no.openingElement
+  return ts.isJsxSelfClosingElement(no) ? no : null
+}
+
+function classesDoElemento(abertura: ts.JsxOpeningLikeElement, sf: ts.SourceFile, constantes: Map<string, ts.Expression>): string[] {
+  const out: string[] = []
+  for (const atributo of abertura.attributes.properties) {
+    if (!ts.isJsxAttribute(atributo) || atributo.name.getText(sf) !== 'className' || !atributo.initializer) continue
+    out.push(...literaisDe(atributo.initializer, sf))
+    for (const n of nos(atributo.initializer, sf)) {
+      const valor = ts.isIdentifier(n) ? constantes.get(n.text) : undefined
+      if (valor) out.push(...literaisDe(valor, sf))
+    }
+  }
+  return out
+}
+
+const CHAMADAS_DE_ROTULO = ['especieLabel', 'statusLabel']
+
+function caixaEmVolta(
+  rel: string,
+  sf: ts.SourceFile,
+  globais: ReadonlyArray<string> = CLASSES_GLOBAIS_DE_CAIXA,
+): { chamadas: number; filhos: number; achados: string[] } {
+  const constantes = constantesDoArquivo(sf)
+  const achados = new Set<string>()
+  let chamadas = 0
+  let filhos = 0
+  for (const n of nos(sf, sf)) {
+    const chamada = ts.isCallExpression(n) && ts.isIdentifier(n.expression) && CHAMADAS_DE_ROTULO.includes(n.expression.text)
+    const filho = ts.isJsxExpression(n) && n.expression !== undefined && ts.isIdentifier(n.expression) && n.expression.text === 'children'
+    if (!chamada && !filho) continue
+    if (chamada) chamadas++
+    else filhos++
+    for (let ancestral: ts.Node | undefined = n.parent; ancestral; ancestral = ancestral.parent) {
+      const abertura = aberturaDe(ancestral)
+      if (!abertura) continue
+      for (const token of tokensDeCaixa(classesDoElemento(abertura, sf, constantes).join(' '), globais)) {
+        achados.add(`${rel}: ${token} em <${abertura.tagName.getText(sf)}> (em volta de ${n.getText(sf)})`)
+      }
+    }
+  }
+  return { chamadas, filhos, achados: [...achados] }
+}
+
+// CSS importado (relativo ou `@/`) por um arquivo, como caminho a partir de web/.
+function cssImportado(rel: string, sf: ts.SourceFile): string[] {
+  return especificadores(sf)
+    .map((especificador) => especificador.split('?')[0])
+    .filter((especificador) => EXTENSAO_CSS.test(especificador))
+    .map((especificador) => resolverEspecificador(especificador, rel))
+    .filter((alvo): alvo is string => alvo !== null)
+}
+
+// CSS lido pelo AC3: o das pastas do /lab e o importado pelos arquivos dados.
+function cssVigiado(arquivos: ReadonlyArray<readonly [string, ts.SourceFile]>, dasPastas: ReadonlyArray<string>): string[] {
+  return [...new Set([...dasPastas, ...arquivos.flatMap(([rel, sf]) => cssImportado(rel, sf))])].sort()
+}
+
+function walkCss(dir: string): string[] {
+  return readdirSync(dir).flatMap((name) => {
+    const full = join(dir, name)
+    if (statSync(full).isDirectory()) return walkCss(full)
+    return EXTENSAO_CSS.test(name) ? [relative(webRoot, full).split('\\').join('/')] : []
+  })
+}
+
+test('REL-FIX-058 AC2: autoteste do detetor de classes de caixa (tokens, ancestrais, const, {children}, CSS global)', () => {
+  const acha = [
+    'uppercase',
+    'lowercase',
+    'capitalize',
+    'sm:uppercase',
+    'dark:lowercase',
+    '!uppercase',
+    'uppercase!',
+    'first-letter:uppercase',
+    '[&_td]:uppercase',
+    'group-hover:sm:lowercase',
+  ]
+  for (const token of acha) assert.deepEqual(tokensDeCaixa(token, []), [token], token)
+  for (const token of ['normal-case', 'uppercased', 'text-uppercase-x', 'bg-[url(a:b)]', 'text-xs']) {
+    assert.deepEqual(tokensDeCaixa(token, []), [], token)
+  }
+  const achados = (fonte: string, globais: ReadonlyArray<string> = []) => caixaEmVolta('x.tsx', arvore('x.tsx', fonte), globais).achados
+  assert.deepEqual(achados('const a = <table><tr className="uppercase"><td>{especieLabel(p.especie)}</td></tr></table>'), [
+    'x.tsx: uppercase em <tr> (em volta de especieLabel(p.especie))',
+  ])
+  assert.deepEqual(achados('const a = <table><tr className="uppercase"><th>Esp\u00e9cie</th></tr></table>'), [])
+  assert.deepEqual(achados("const CELULA = 'px-5 py-4 uppercase'\nconst a = <td className={CELULA}>{statusLabel(s)}</td>"), [
+    'x.tsx: uppercase em <td> (em volta de statusLabel(s))',
+  ])
+  assert.deepEqual(achados("const a = <td className={`px-5 ${'md:uppercase'}`}>{statusLabel(s)}</td>"), [
+    'x.tsx: md:uppercase em <td> (em volta de statusLabel(s))',
+  ])
+  assert.deepEqual(achados("const a = <td className={['px-5', 'lowercase'].join(' ')}><b>{statusLabel(s)}</b></td>"), [
+    'x.tsx: lowercase em <td> (em volta de statusLabel(s))',
+  ])
+  assert.deepEqual(achados('export function L({ children }: P) { return <main><div className="uppercase">{children}</div></main> }'), [
+    'x.tsx: uppercase em <div> (em volta de {children})',
+  ])
+  const css = '.caixa-x { text-transform: uppercase }\ndl.grid dd { text-transform: lowercase }\n.outra { color: red; text-transform: none }'
+  const globais = classesDeCaixa(css)
+  assert.deepEqual(globais, ['caixa-x', 'grid'])
+  assert.deepEqual(classesDeCaixa('@layer c { /* .nao */ .com-apply { @apply px-2 sm:capitalize; } }'), ['com-apply'])
+  assert.deepEqual(achados('const a = <dl className="grid gap-4"><dd>{especieLabel(p.especie)}</dd></dl>', globais), [
+    'x.tsx: grid em <dl> (em volta de especieLabel(p.especie))',
+  ])
+  assert.deepEqual(achados('const a = <td className="px-5 caixa-x">{statusLabel(s)}</td>', globais), [
+    'x.tsx: caixa-x em <td> (em volta de statusLabel(s))',
+  ])
+  assert.ok(CLASSES_GLOBAIS_DE_CAIXA.includes('badge-clinical'), 'a leitura de src/app/globals.css n\u00e3o achou .badge-clinical')
+})
+
+test('AC7: nenhum ancestral da esp\u00e9cie, do selo nem de {children} do /lab transforma a caixa (REL-FIX-058, AC1)', () => {
+  const porArquivo = labFiles.map((rel) => caixaEmVolta(rel, arvoreDe(rel)))
+  const chamadas = porArquivo.reduce((total, arquivo) => total + arquivo.chamadas, 0)
+  const arquivosComChamada = porArquivo.filter((arquivo) => arquivo.chamadas > 0).length
+  const filhos = porArquivo.reduce((total, arquivo) => total + arquivo.filhos, 0)
+  assert.ok(chamadas >= 11 && arquivosComChamada >= 6, `varredura de especieLabel/statusLabel vazia ou quebrada (${chamadas} em ${arquivosComChamada})`)
+  assert.ok(filhos >= 2, `varredura de {children} do /lab vazia ou quebrada (${filhos})`)
+  assert.deepEqual(porArquivo.flatMap((arquivo) => arquivo.achados), [], 'classe de caixa em volta da esp\u00e9cie ou do selo')
+})
+
+test('AC7: nenhum CSS do /lab, nem importado por ele, transforma a caixa (REL-FIX-058, AC3)', () => {
+  assert.match('.m {\n  text-transform: lowercase;\n}', CSS_QUE_TRANSFORMA, 'autoteste: text-transform')
+  assert.match('.m {\n  @apply px-2 lowercase;\n}', CSS_QUE_TRANSFORMA, 'autoteste: @apply')
+  assert.doesNotMatch('.m { color: red; font-weight: 700 }', CSS_QUE_TRANSFORMA, 'autoteste: CSS sem caixa')
+  const exemplo = "import a from './lista.module.css'\nimport b from '@/components/ui/m.module.scss?x'\nimport c from './x'"
+  assert.deepEqual(cssVigiado([['src/app/lab/pacientes/page.tsx', arvore('src/app/lab/pacientes/page.tsx', exemplo)]], ['src/app/lab/a.css']), [
+    'src/app/lab/a.css',
+    'src/app/lab/pacientes/lista.module.css',
+    'src/components/ui/m.module.scss',
+  ])
+  const doLab = ['src/app/lab', 'src/components/lab'].flatMap((dir) => walkCss(resolve(webRoot, dir)))
+  const conjunto = cssVigiado(labFiles.map((rel) => [rel, arvoreDe(rel)] as const), doLab)
+  assert.ok(!conjunto.includes('src/app/globals.css'), 'globals.css importado por tela do /lab: revise o guardrail')
+  for (const rel of conjunto) {
+    assert.ok(existsSync(resolve(webRoot, rel)), `${rel}: CSS importado n\u00e3o encontrado`)
+    assert.doesNotMatch(read(rel), CSS_QUE_TRANSFORMA, `${rel}: transforma a caixa`)
+  }
 })
 
 // ---------------------------------------------------------------------------

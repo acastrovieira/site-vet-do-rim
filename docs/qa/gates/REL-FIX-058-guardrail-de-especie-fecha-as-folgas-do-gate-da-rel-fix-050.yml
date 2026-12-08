@@ -1,0 +1,320 @@
+schema: 1
+storyId: REL-FIX-058
+story: 'REL-FIX-058'
+title: 'Guardrail de espécie do /lab: fechar as folgas low do gate da REL-FIX-050 (transformação de texto, valor cru, importadores, localidade) (item B-106)'
+verdict: CONCERNS
+gate: CONCERNS
+scope: technical
+iteration: 1
+status_reason: >-
+  CONCERNS, sem bloqueio. AC1 a AC11 cumpridos e refeitos pelo @qa em cópias git archive fora da árvore, uma por
+  laço: só os dois testes e a story no diff (web/src, .github, supabase, .aiox-core e coverage-floor.json intactos);
+  as linhas removidas são só as das três reescritas que o AC10 autoriza, sem perder caso; os 11 mutantes da linha
+  B-106 e mais 22 "deve morrer" da story morrem com npm test completo (1 a 4 testes vermelhos cada), os limites da
+  D8 seguem vivos, e os detetores novos têm autoteste (9 reduções do próprio teste feitas pelo @qa: 8 mortas, a
+  única viva é a guarda de varredura, que só pega detetor quebrado); gate local verde (2209/2209, piso OK, lint,
+  typecheck, check:migrations). Dos 14 mutantes próprios do @qa, 7 morrem e 7 passam a suíte inteira, o lint e o
+  typecheck: 3 na família dos limites declarados (INFO-RF58-01) e 4 fora dela, todos low e sem defeito no código de
+  hoje: desestruturação em parâmetro de callback (.map(({ especie }) => especie), variante do Q17, TEST-RF58-01),
+  @utility do Tailwind 4 e text-transform por var() em globals.css (TEST-RF58-02) e CSS global novo importado pelo
+  layout raiz (TEST-RF58-03). Proposta de linha nova B-112. Sem falso positivo em três refatorações legítimas.
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-08T17:00:00Z'
+base: c7eea7d
+head: 073313c
+main: 490e3af
+branch: 'local/b106 (worktree wt-b106, sobre o main 490e3af, sem push, sem PR; rebase a cargo do orquestrador)'
+commits_reviewed: >-
+  dfcd04f (testes: guardrail por AST e caso iguana) e 073313c (story do @dev). Nenhum commit de teste do @qa.
+story_status_transition: >-
+  [AUTO-DECISION] Status não alterado (Ready for Review): a missão limita o @qa ao gate e à seção QA Results e
+  proíbe marcar Done (motivo: instrução explícita). O orquestrador põe Done depois do merge.
+
+environment:
+  node: 'v22.23.5; typescript 5.9.3 e tailwindcss 4.3.0 de web/node_modules'
+  maquina: 'carga média entre 8 e 16 durante as rodadas (outros agentes); npm test de 62 a 141 s por cópia'
+  copias: >-
+    Uma cópia git archive HEAD (073313c) por laço em /tmp/claude-0/s/933048846366/scratchpad/qa-b106/c/<id>,
+    web/node_modules por ligação simbólica, mutante aplicado por mut.py (patches do @po e do @dev reaproveitados
+    para a amostra da story, mais os 14 próprios e os 3 de falso positivo do @qa) ou umut.py (reduções do teste), apagada no fim do laço. O
+    worktree não recebeu mutação; nele só rodaram o gate local e as três medidas de tempo.
+  evidencias: >-
+    qa-b106/: batch.log, res/<id>.summary|test.log|lint.log|tsc.log|patch.log, gate-lint.log, gate-tc.log,
+    gate-test.log, gate-mig.log, tempo-*.log, tw/tw.mjs (Tailwind compile), mut.py, umut.py, run.sh, urun.sh
+    (fora do repositório, não versionado).
+
+diff_scope:
+  comando: 'git diff c7eea7d..HEAD --name-only (e 490e3af..HEAD: os mesmos três)'
+  arquivos:
+    - 'web/tests/unit/guardrails/especie-paciente.test.ts (+523, -36)'
+    - 'web/tests/unit/especie-paciente.test.ts (+9)'
+    - 'docs/stories/REL-FIX-058.guardrail-de-especie-fecha-as-folgas-do-gate-da-rel-fix-050.md'
+  protegidos: 'git diff --stat c7eea7d..HEAD -- web/src .github supabase .aiox-core web/tests/coverage-floor.json: vazio.'
+  linhas_removidas:
+    - 'Imports de node:fs e node:path: ampliados (existsSync, dirname), nada sai.'
+    - 'PONTOS: ocorrencias(collapse(read(rel))) → semComentarios(rel). Mais estrito: trecho em comentário não conta (Q16b, Q16c).'
+    - 'Regex de importadores → importaOModulo por AST; lista esperada igual. Superconjunto: .js, crase, export *, require, import x = require, import type, nome final sem barra.'
+    - 'PET_ESPECIE_PERMITIDO e o teste "AC5: no /lab, pet.especie só aparece..." (com a regex de {pet.especie} como texto) → usosDeEspecie por AST. Superconjunto: qualquer objeto, ?., [''especie''], const { especie }; especie={pet.especie} só vale na LabEvolutionTable (antes, em qualquer elemento). O autoteste mantém {pet.especie}, ${pet.especie}, pet[''especie''] e p.especie reprovando.'
+    - 'AC6 (aviso do ManualExamForm e chamadas petSpecies=): read → semComentarios. Afrouxa só para texto em comentário (um petSpecies ou ${petSpecies} comentado deixa de contar), que não chega à tela; a leitura do import do USOS fica mais estrita (import comentado não conta). Aceito (INFO-RF58-02).'
+  higiene: >-
+    Varredura por ponto de código nos dois testes e na story: 0 caracteres das categorias Mn, Me, Cf, Co, Cs, So,
+    separadores fora do espaço, U+200B a U+200D, U+2060, U+FE00 a U+FE0F, U+FEFF e astrais; os três em NFC. Nos
+    testes, não ASCII só em comentários (letras acentuadas); strings com escape \u. Nenhum only, skip, todo,
+    console. nem export novo.
+
+mutations:
+  story:
+    fonte: 'batch.log; npm test completo (web/), um por cópia, com os testes novos'
+    deve_morrer: >-
+      33 de 33 da amostra mortos, iguais ao Dev Agent Record. Ancestral (AC1), 1 vermelho cada: Q1, Q2, LF14-Q5u,
+      Q21, Qw, Q5v, Qc, P1, P3, P6, P8 e o Q3 do gate. CSS (AC3), 1: Q4, Q4b, Q4c. Valor cru (AC4), 1: Q12, Q15,
+      Q17, Qel, Qtpl, Qd2, P13 (na posição final, dentro do <article> e fora do <p>). Q16b e Q16c: 4 (PONTOS, USOS,
+      valor cru e contagem de chamadas). Importadores: Q9, Q9b, Q9d, Q9f, Q9g, 2 (lista e AC6 b); P5, 1 (AC6 b).
+      Localidade: Q18, 2 (iguana e regra de texto); Q18b, Q18c, 1 (regra de texto).
+    continuam_morrendo: 'Q5f (3), Qs (2), P11 (1, AC7 de text-transform), P9 (1, status-paciente.test.ts).'
+    limites_d8_vivos: 'P2, P4 (posição final), P5c, P7, P10: 2209/2209, piso OK. Escritos no comentário do teste (linhas 563 a 574).'
+    base: 'Cópia sem mutante: 2209/2209, piso OK.'
+  teste:
+    fonte: 'umut.py/urun.sh; só o arquivo do guardrail (43 testes), um por cópia'
+    resultado: >-
+      U1 (atravessa não sobe parênteses, ! e as): vermelho no autoteste do AC4. U2 (ignora [''especie'']): idem.
+      U3 (classes globais sem @apply): autoteste do AC2. U4 (AC6 b ignora crase): autoteste do AC6 b. U5 (require
+      ignorado): autoteste do AC6. U6 (cssVigiado sem as pastas do /lab): teste do AC3. U7 (localidade: qualquer
+      toLocaleUpperCase conta como pt-BR): teste da localidade. U8 (className só literal direto): autoteste do AC2.
+      U9 (guarda "ao menos 8 usos" trocada por 0): vivo, como esperado (a guarda só pega detetor quebrado; U1 e U2
+      mostram que reduzir o detetor cai no autoteste).
+  proprias:
+    fonte: 'batch.log; npm test completo, mais eslint dos .ts/.tsx tocados e tsc --noEmit (npx, em web/), um por cópia'
+    tabela:
+      - {id: A1, alteracao: '<span>{String(pet.especie)}</span> no <article> da ficha do tutor', resultado: 'morto, 1 (valor cru); lint 0, tsc 0'}
+      - {id: A2, alteracao: "<p>{petsVivos.map(({ especie }) => especie).join(', ')}</p> na ficha do tutor", resultado: 'VIVO: 2209/2209, piso OK, lint 0, tsc 0 (TEST-RF58-01)'}
+      - {id: A3, alteracao: '<span>{pet.especie.toUpperCase()}</span> no <article>', resultado: 'morto, 1 (valor cru); lint 0, tsc 0'}
+      - {id: A4, alteracao: "style={{ textTransform: 'uppercase' }} no <td> do selo", resultado: 'morto, 1 (AC7 de text-transform, de antes); lint 0, tsc 0'}
+      - {id: A5, alteracao: "className={cn('px-5 py-4', 'uppercase')} no <td> do selo, cn local", resultado: 'morto, 1 (ancestral); lint 0, tsc 0'}
+      - {id: A5b, alteracao: 'className={`px-5 py-4 ${caixa()}`} com function caixa() { return ''uppercase'' }', resultado: 'vivo: 2209/2209, lint 0, tsc 0; limite declarado (chamada não resolvida, D8)'}
+      - {id: A6, alteracao: '<span className="tracking-wide uppercase"> em volta da <table> da lista', resultado: 'morto, 1 (ancestral distante); lint 0, tsc 0'}
+      - {id: A7, alteracao: '.divide-y td { @apply uppercase; } em globals.css (classe já no <tbody>)', resultado: 'morto, 1 (classes de globals.css); tsc 0'}
+      - {id: A8, alteracao: '@utility caixa-alta { text-transform: uppercase; } em globals.css e caixa-alta no <td> do selo', resultado: 'VIVO: 2209/2209, piso OK, lint 0, tsc 0; o Tailwind 4.3.0 gera .caixa-alta { text-transform: uppercase } (tw/tw.mjs, API compile) (TEST-RF58-02)'}
+      - {id: A9, alteracao: ':root { --caixa: uppercase } e .divide-y td { text-transform: var(--caixa) } em globals.css', resultado: 'VIVO: 2209/2209, piso OK, tsc 0 (só CSS, lint não se aplica) (TEST-RF58-02)'}
+      - {id: A10, alteracao: "src/app/caixa.css com .divide-y td { text-transform: uppercase }, importado por src/app/layout.tsx", resultado: 'VIVO: 2209/2209, piso OK, lint 0, tsc 0 (TEST-RF58-03)'}
+      - {id: A11, alteracao: 'src/components/ui/EspecieTexto.tsx desenha {pet.especie}; <EspecieTexto pet={pet} /> no <article>', resultado: 'vivo: 2209/2209, lint 0, tsc 0; família do P4 (componente de outro arquivo; INFO-RF58-01)'}
+      - {id: A12, alteracao: "<span>{String(Reflect.get(pet, 'especie'))}</span> no <article>", resultado: 'vivo: 2209/2209, lint 0, tsc 0; família do P10 (chave fora de acesso; INFO-RF58-01)'}
+      - {id: A13, alteracao: '.tabela-lab td { @apply uppercase; } em globals.css e tabela-lab na <table>', resultado: 'morto, 1 (classes de globals.css); lint 0, tsc 0'}
+    placar: '14 próprios: 7 mortos (A1, A3, A4, A5, A6, A7, A13; A4 já morria pela regra de text-transform de antes), 7 vivos (A2, A8, A9, A10 fora dos limites; A5b, A11, A12 na família dos limites).'
+  falso_positivo:
+    fonte: 'batch.log; npm test completo, lint e tsc'
+    resultado: >-
+      Sem falso positivo: FP1 (uppercase tracking-wide no <p> de lista vazia, sem espécie), FP2 (normal-case e
+      hover:bg-slate-100 no <tr> e divide-slate-100 no <tbody> em volta da espécie e do selo) e FP3 (uppercase
+      movido do <th> Espécie para o <thead>, que não envolve a chamada): 2209/2209, piso OK, lint 0, tsc 0.
+
+burlas:
+  definicao: 'Forma de mostrar a espécie crua ou em caixa alta (ou baixa) no /lab que passa npm test, lint e typecheck.'
+  antes: 'Os 33 "deve morrer" da story passavam (medido pelo @sm, @po e @dev; o @qa não refez a suíte com o teste de antes).'
+  agora: >-
+    A2, A8, A9 e A10 passam tudo e estão fora dos limites declarados (TEST-RF58-01 a 03). A5b, A11 e A12 passam e
+    são da família dos limites da D8 (INFO-RF58-01). Nenhum dos 33 da story passa.
+
+custo:
+  tempo: >-
+    Arquivo do guardrail no worktree, três medidas com carga média de 8 a 9: 3393, 3069 e 3030 ms (43/43; inclui
+    subir o Node e carregar o typescript). O arquivo de antes (c7eea7d, 34 testes, sem typescript), na mesma hora e
+    numa cópia: 269, 285 e 325 ms. Cerca de 2,8 s a mais por npm test (o @dev mediu 2,6 s); aceitável.
+  legibilidade: >-
+    +523 linhas (987 no total), em funções pequenas sem export, cada detetor com autoteste e comentário de
+    propósito; mensagens de falha dizem arquivo, token e tag (ou trecho). A lista de pares da D9
+    (PROPS_COM_ESPECIE_CRUA) tem 2 entradas com justificativa em comentário e é o único ponto que um componente
+    novo obriga a editar (mensagem da falha diz isso). A guarda "ao menos 8" é folgada para cima (uso novo
+    legítimo não quebra). Manutenção aceitável.
+
+desvios_do_dev:
+  - item: '(a) Regra da localidade como função problemasDeLocalidade com autoteste'
+    avaliacao: 'Aceito e melhor que o desenho: U7 cai no autoteste; Q18, Q18b e Q18c morrem; lê o módulo sem comentários.'
+  - item: '(b) Conjunto de CSS do AC3 como função cssVigiado com autoteste'
+    avaliacao: 'Aceito: U6 (sem as pastas) cai; o autoteste cobre relativo, @/ e ?query; Q4, Q4b e Q4c morrem.'
+  - item: '(c) Guarda de varredura do AC4 "ao menos 8 usos permitidos" (hoje 8: 5 argumentos e 3 props)'
+    avaliacao: 'Aceito: U9 (guarda a 0) vive por natureza; reduzir o detetor (U1, U2) cai no autoteste; Q16b e Q16c também a derrubam.'
+  - item: '(d) Primeira rodada do lote interrompida pelos PIDs do @dev e refeita'
+    avaliacao: 'Aceito: os números do Dev Agent Record batem com os do @qa (33 de 33, mesmas contagens de vermelho).'
+  - item: '(e) Caso iguana como teste próprio no bloco do AC2 do módulo (AUTO-DECISION), não dentro de um teste existente'
+    avaliacao: 'Aceito: cumpre o AC7 a e o AC10 (nenhum assert de hoje editado); 19 → 20 testes no arquivo.'
+
+ac_trace:
+  AC1: 'PASS. caixaEmVolta sobe de cada especieLabel/statusLabel e de todo {children} do /lab; afirma >= 11 chamadas em >= 6 arquivos e >= 2 {children}; mensagem com arquivo, token e tag; limite do PacienteForm no comentário. Q1, Q2, LF14-Q5u, Q21, Qw, Q5v, Qc, P1, P3, P6, P8 e Q3 morrem.'
+  AC2: 'PASS. Autoteste com os 10 tokens que acham e os 5 que não; <tr> com <td> reprova e com <th> passa; const do arquivo; {children}; CSS de exemplo devolve caixa-x e grid. U3 e U8 caem nele.'
+  AC3: 'PASS. Pastas do /lab e CSS importado (relativo e @/); existsSync falha com o caminho; globals.css fora do conjunto, afirmado; autoteste de texto de CSS. Q4, Q4b, Q4c morrem. Lacunas fora do texto do AC: TEST-RF58-02 e 03.'
+  AC4: 'PASS. Pares ManualExamForm.petSpecies e LabEvolutionTable.especie; parâmetro livre, como o AC manda; autoteste com comentário e <Cru especie>. Q12, Q15, Q17, Qel, Qtpl, Qd2, P13 morrem. A2 vive pela própria regra do parâmetro: TEST-RF58-01.'
+  AC5: 'PASS. semComentarios por AST; autoteste com //, /* */, {/* */}, // em string e em texto de JSX e mesmo tamanho; PONTOS e USOS iguais. Q16b e Q16c morrem (4 cada).'
+  AC6: 'PASS. Os 8 casos que reprovam e os 3 que passam, mais a resolução; AC6 b com autoteste. Q9, Q9b, Q9d, Q9f, Q9g e P5 morrem; U4 e U5 caem.'
+  AC7: 'PASS. iguana, ibis, i e \u0131guana com 0x49; regra de texto de uma toLocaleUpperCase(''pt-BR'') e nenhuma outra forma. Q18 (2), Q18b e Q18c (1) morrem.'
+  AC8: 'PASS. Sem mutante: 2209/2209 (base 2199 do main 490e3af + 10), piso OK; web/src sem diferença.'
+  AC9: 'PASS. Os 11 da linha e os 22 demais "deve morrer" com >= 1 vermelho; limites P2, P4, P5c, P7, P10 vivos e no comentário; P9 morre pelo status-paciente.test.ts.'
+  AC10: 'PASS. Só as três reescritas autorizadas, sem perder caso (diff_scope.linhas_removidas); testes da REL-FIX-054 e o conjunto de exportações intactos; sem skip, only ou todo.'
+  AC11: 'PASS. lint, typecheck, test verdes; check:migrations PASS; protegidos com 0 bytes; cabeçalho e guardrails-sem-import verdes; sem export, console. nem caractere invisível; dados sintéticos.'
+
+seven_checks:
+  '1_requisitos': 'PASS. AC1 a AC11 rastreados; D1 a D10 do @po seguidas (D6: sem linha nova da story; a B-112 vem de achado do gate).'
+  '2_padroes_de_codigo': 'PASS. Estilo do arquivo (escapes \u, cabeçalho, mensagens), funções sem export, árvore em cache, só node:* e typescript.'
+  '3_testes': 'CONCERNS. 33 de 33 da story mortos, 8 de 9 reduções do teste mortas (a viva é a guarda), sem falso positivo; 4 burlas próprias fora dos limites (TEST-RF58-01 a 03, low).'
+  '4_seguranca': 'PASS. Só teste; nada executa código de src/; sem rota, service role, dado nem PII.'
+  '5_desempenho': 'PASS. Arquivo de 0,3 s para 3,0 a 3,4 s (typescript e AST de web/src), aceitável (custo.tempo).'
+  '6_documentacao': 'PASS com DOC-RF58-01. Dev Agent Record, File List e Change Log conferem com a execução; o cabeçalho do teste diz "por qualquer caminho".'
+  '7_regressao': 'PASS. Suíte inteira verde, cobertura igual à base do main (src/lib/** 95.05/94.40/94.87, src/app/api/** 93.95/91.94/95.12); asserts de antes mantidos ou superconjunto.'
+
+conferencia_no_navegador: >-
+  Nada a conferir, confirmado: só mudam dois arquivos de teste; nenhuma tela, rota, CSS ou texto de produção muda.
+  Navegador não aberto. COND-RF50-02 e COND-RF54-02 (com o dono) seguem sem mudança.
+
+issues:
+  - id: TEST-RF58-01
+    severity: low
+    category: tests
+    owner: '@dev'
+    blocking: false
+    status: open
+    description: >-
+      Desestruturação em parâmetro de callback passa: A2, <p>{petsVivos.map(({ especie }) => especie).join(', ')}</p>
+      na ficha do tutor (variante natural do Q17, um dos 11 da linha), desenha "suino" e passa npm test 2209/2209,
+      lint 0 e typecheck 0. Causa: usosDeEspecie livra toda desestruturação em parâmetro (!ts.isParameter), e só a
+      da LabEvolutionTable precisa. Não está entre os limites da D8.
+    recommendation: >-
+      Livrar parâmetro só para componentes listados (ex.: 'LabEvolutionTable' ao lado de PROPS_COM_ESPECIE_CRUA,
+      pelo nome da função ou da const do componente) e reprovar os demais; autoteste com o .map de A2 e com a
+      LabEvolutionTable passando. Linha B-112.
+  - id: TEST-RF58-02
+    severity: low
+    category: tests
+    owner: '@dev'
+    blocking: false
+    status: open
+    description: >-
+      A lista de classes de caixa de globals.css (D2) não vê duas formas: A8, @utility caixa-alta { text-transform:
+      uppercase; } (sintaxe do Tailwind 4; o 4.3.0 do projeto gera .caixa-alta, conferido com a API compile) com a
+      classe no <td> do selo; A9, .divide-y td { text-transform: var(--caixa) } com --caixa: uppercase. As duas
+      passam npm test, lint e typecheck e põem o selo ou a lista em maiúsculas.
+    recommendation: >-
+      classesDeCaixa: ler @utility <nome> como classe; REGRA_DE_CAIXA: tratar text-transform com var( (ou qualquer
+      valor que não seja none) como caixa; autoteste com os dois. Linha B-112.
+  - id: TEST-RF58-03
+    severity: low
+    category: tests
+    owner: '@dev'
+    blocking: false
+    status: open
+    description: >-
+      A10: um CSS global novo (src/app/caixa.css, .divide-y td { text-transform: uppercase }) importado por
+      src/app/layout.tsx vale no /lab e não é lido: o AC3 olha só as pastas do /lab e o CSS importado por elas, e a
+      D2 só globals.css. Passa npm test, lint e typecheck.
+    recommendation: >-
+      Tirar a lista de classes de caixa de todo CSS importado pelos layout.tsx acima do /lab (src/app/layout.tsx e
+      os de src/app/lab), não só de globals.css; afirmar que globals.css está entre eles. Linha B-112.
+  - id: DOC-RF58-01
+    severity: low
+    category: documentation
+    owner: '@dev'
+    blocking: false
+    status: open
+    description: >-
+      O cabeçalho do guardrail (linha 12) diz "valor cru de especie por qualquer caminho"; os limites da D8 (P4,
+      P10) e os achados acima mostram que não é qualquer caminho.
+    recommendation: 'Trocar por "pelos caminhos que a árvore vê (limites abaixo)" junto da B-112.'
+  - id: INFO-RF58-01
+    severity: info
+    category: tests
+    owner: '@qa'
+    blocking: false
+    status: open
+    description: >-
+      Vivos na família dos limites da D8, sem palavra própria no comentário do teste: A5b (function declarada que
+      devolve a classe; D8 cita "chamada de função não resolvida"), A11 (componente de fora do /lab que recebe o
+      objeto pet inteiro e desenha pet.especie; parente do P4) e A12 (Reflect.get(pet, 'especie'); parente do P10).
+      Todos exigem reescrita intencional.
+    recommendation: 'Acrescentar os três ao comentário da D8 na B-112; sem regra nova.'
+  - id: INFO-RF58-02
+    severity: info
+    category: tests
+    owner: '@qa'
+    blocking: false
+    status: closed
+    description: >-
+      As contagens do AC6 (petSpecies, ${petSpecies}, chamadores de petSpecies=) passaram a ler sem comentários: um
+      petSpecies comentado deixou de contar. Texto em comentário não chega à tela; o AC5 manda essa leitura. Sem ação.
+  - id: INFO-RF58-03
+    severity: info
+    category: performance
+    owner: '@qa'
+    blocking: false
+    status: closed
+    description: 'Arquivo do guardrail de cerca de 0,3 s para 3,0 a 3,4 s (custo.tempo). Aceito; a story previu R5.'
+
+conditions:
+  - id: COND-RF58-01
+    status: pending
+    owner: '@devops'
+    description: >-
+      CI do PR verde na cabeça mesclada (depois do rebase sobre o main atual): todos os jobs success (ou skipped
+      previsto), sem repetição de teste, "Quality Gates" com a contagem do main de então mais 10 e "Piso de
+      cobertura: OK.".
+
+not_executed:
+  - 'CI do PR: sem push nem PR (COND-RF58-01). Node 22.18.0 do CI não conferido.'
+  - 'Suíte com o teste de antes para os mutantes da amostra e os próprios: não refeita (os 33 da story vivos antes foram medidos pelo @sm, @po e @dev; para A2, A8, A9 e A10 o vivo com o teste novo basta).'
+  - 'lint e typecheck dos 33 mutantes da story e dos limites: não refeitos (só npm test; medidos pelo @sm e pelo @po); feitos para os 14 próprios (A2 numa rodada isolada antes do lote) e os 3 de falso positivo.'
+  - 'Amostra: Q4nodts, Qd, Q16, P4 e P13 na primeira posição (dentro do <p>) e os T1 a T13 do @dev não refeitos; o @qa fez U1 a U9 próprios.'
+  - 'A8, A9 e A10 na tela: não vistos em navegador nem em next build; A8 conferido só pela API compile do Tailwind; A9 e A10 por comportamento padrão de CSS e do App Router (CSS importado no layout raiz é global).'
+  - 'npm run build, check:predeploy e E2E: não exigidos; não executados.'
+  - 'Navegador: nada a conferir; não aberto.'
+  - 'CodeRabbit (CLI só no WSL do dono), diagnóstico SYNAPSE e checklist-runner anexados ao pedido: fora da missão de gate, não executados.'
+
+producao:
+  visivel_ao_usuario: 'Não. Só dois arquivos de teste mudam.'
+  conferencia: 'Gate normal depois do merge (CI do PR e do main, "Piso de cobertura: OK."). Sem runbook novo, sem migration, sem passo manual.'
+
+next_steps:
+  - '@devops: push, PR e CI (COND-RF58-01).'
+  - 'Depois do merge: orquestrador marca o Status da story, troca a linha B-106 do plano por closure_proposals.b_106_implementada, acrescenta closure_proposals.b_112_nova depois da B-111 (ou da última linha), atualiza o STATUS.md e cola closure_proposals.closure_rel_fix_050.bloco no fim do gate da REL-FIX-050.'
+  - 'B-112 (TEST-RF58-01 a 03, DOC-RF58-01, INFO-RF58-01): story nova pelo @sm, baixa prioridade; não bloqueia este merge.'
+
+closure_proposals:
+  nota: >-
+    Textos para o orquestrador. O @qa NÃO editou o plano nem o gate da REL-FIX-050. Cada linha tem 6 colunas (id,
+    descrição, responsáveis, dependência, estimativa, critério) e 7 barras, sem barra dentro de célula (conferido
+    por script). A B-106 parte do "Texto proposto para o plano (do @po)" da story, com o começo trocado pelo estado e
+    pelo gate. [AUTO-DECISION] Linha nova B-112 → quatro burlas naturais fora dos limites declarados, com lint e
+    typecheck verdes, justificam uma linha (motivo: o brief permite linha nova com achado que a justifique; o código
+    de hoje está certo, por isso low e sem bloquear o merge).
+  b_106_implementada: |-
+    | B-106 | **Implementada em 2026-12-08, aguardando CI do PR e merge** (story `REL-FIX-058`, GO 9/10 do `@po`; gate do `@qa` CONCERNS, sem bloqueio: AC1 a AC11 cumpridos; só os dois testes e a story no diff, `web/src` intacto; `npm test` 2209 de 2209 (base 2199 + 10), "Piso de cobertura: OK.", cobertura igual à base; `lint`, `typecheck` verdes; `check:migrations` PASS; refeitos pelo `@qa` em cópia, um por vez, com `npm test` completo: os 11 mutantes da linha e mais 22 da story (Qw, Q5v, Qc, Q4b, Q4c, Qel, Qtpl, Qd2, Q16c, Q9b, Q9d, Q9f, Q9g, Q18b, Q18c, P1, P3, P5, P6, P8, P13 e o Q3 do gate) morrem; os limites da D8 (P2, P4, P5c, P7, P10) seguem vivos e escritos no teste; dos 14 mutantes próprios do `@qa`, 7 morrem e 7 passam a suíte, o `lint` e o `typecheck`: 3 na família dos limites (função declarada que devolve a classe, componente de fora do `/lab` que recebe o objeto inteiro, `Reflect.get`) e 4 fora dela, abertos na linha nova B-112 (desestruturação em parâmetro de callback `.map(({ especie }) => especie)`, `@utility` do Tailwind 4 em `globals.css`, `text-transform: var(...)` e CSS global novo importado pelo layout raiz); sem falso positivo em três refatorações legítimas de estilo; nada a conferir em navegador). Guardrail de espécie do `/lab` (`web/tests/unit/guardrails/especie-paciente.test.ts` e `web/tests/unit/especie-paciente.test.ts`), pendências low do gate da `REL-FIX-050` (origem: B-47): antes da story os 11 mutantes do gate passavam com `npm test` 2197/2197, `lint` e `typecheck` verdes (medido em `aa03d5a` pelo `@sm` e pelo `@po`, depois da `REL-FIX-054`; nenhum morreu por causa dela). Entregue, só teste e por AST: (1) TEST-RF50-01: nenhum ancestral das chamadas de `especieLabel` e `statusLabel` nem de nenhum `{children}` do `/lab` com `uppercase`, `lowercase` ou `capitalize` (com variantes como `sm:` e `first-letter:`, por literal, modelo, expressão ou `const` do arquivo) nem com classe citada em regra de caixa de `globals.css`, e nenhum `.css` do `/lab` (nem importado por ele) com `text-transform` ou `@apply` dessas classes; (2) TEST-RF50-02: `especie` de qualquer objeto (`?.`, `['especie']`, `const { especie } = x`) só como argumento de `especieLabel` ou nas props `petSpecies` do `ManualExamForm` e `especie` da `LabEvolutionTable`, e trechos e contagens de fonte lidos sem comentários; (3) TEST-RF50-03: importadores por AST (importação, reexportação, `import()` com aspas ou crase, `require`, `export *`), com `@/`, relativo e qualquer extensão, e nenhum texto `especie-paciente` fora de especificador; (4) TEST-RF50-04: caso `iguana` no teste do módulo e regra de texto fixando `toLocaleUpperCase('pt-BR')` (sem localidade e `toUpperCase()` não se distinguem por comportamento no Node 22.23.5). Limites escritos no teste: classe vinda de outro arquivo, rótulo passado por variável ou prop, `{...pet}`, chave calculada e `import()` com nome montado. DOC-RF50-01 já corrigido no `main` (`eb23645`), fora desta linha. Nenhum arquivo de `web/src` muda; o código de hoje não tem nenhum dos defeitos. Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-47 | 0,5 d | Testes que falham com os mutantes Q1, Q2, Q4, Q9, Q12, Q15, Q16b, Q17, Q18, Q21 e LF14-Q5u do gate da `REL-FIX-050` (e com os da story) e passam com o código de hoje; `lint`, `typecheck` e `test` verdes |
+  b_112_nova: |-
+    | B-112 | Guardrail de espécie do `/lab` (`web/tests/unit/guardrails/especie-paciente.test.ts`), pendências low do gate da `REL-FIX-058` (origem: B-106): quatro burlas medidas pelo `@qa` em cópia passam `npm test` 2209 de 2209, `lint` e `typecheck` com o guardrail novo: (1) TEST-RF58-01: `<p>{petsVivos.map(({ especie }) => especie).join(', ')}</p>` na ficha do tutor desenha o valor cru (variante do Q17), porque toda desestruturação em parâmetro fica livre (só a da `LabEvolutionTable` precisa); (2) TEST-RF58-02: em `src/app/globals.css`, `@utility caixa-alta { text-transform: uppercase; }` (o Tailwind 4.3.0 gera `.caixa-alta`, conferido pela API `compile`) com a classe no `<td>` do selo, e `.divide-y td { text-transform: var(--caixa) }` com `--caixa: uppercase`, não entram na lista de classes de caixa; (3) TEST-RF58-03: um CSS global novo importado por `src/app/layout.tsx` (fora de `globals.css` e do `/lab`) com `.divide-y td { text-transform: uppercase }` não é lido. Desenho sugerido: desestruturação em parâmetro só livre no par componente e prop listado (como `PROPS_COM_ESPECIE_CRUA`); `@utility nome` e `text-transform` com `var(` na leitura de classes de caixa; lista de classes tirada de todo CSS importado pelos `layout.tsx` acima do `/lab`, não só de `globals.css`; cada um com autoteste. Junto: DOC-RF58-01 (o cabeçalho do guardrail diz "por qualquer caminho") e INFO-RF58-01 (acrescentar ao comentário da D8 a função declarada que devolve a classe, o componente de fora do `/lab` que recebe o objeto inteiro e `Reflect.get`). Só teste; nenhum arquivo de `web/src` muda; o código de hoje não tem nenhum dos defeitos. Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-106 | 0,25 d | Os quatro mutantes da `REL-FIX-058` (A2, A8, A9 e A10 do gate) falham e o código de hoje passa; sem falso positivo na `LabEvolutionTable`; `lint`, `typecheck` e `test` verdes |
+  closure_rel_fix_050:
+    arquivo: 'docs/qa/gates/REL-FIX-050-rotulo-unico-de-especie-no-lab.yml (bloco novo no fim do arquivo, depois do closure_d1_rel_fix_054)'
+    item: 'TEST-RF50-01 a TEST-RF50-04 (low), achados abertos na linha B-106 (post_merge.achados)'
+    bloco: |
+      closure_rel_fix_058:
+        data: '<data do merge>'
+        aplicado_por: 'orquestrador (@devops), depois do merge do PR #<pr> (<sha>), com o texto de closure_proposals do gate da REL-FIX-058 (escrito pelo @qa)'
+        itens: 'TEST-RF50-01 a TEST-RF50-04 (low), linha B-106; mutantes Q1, Q2, Q4, Q9, Q12, Q15, Q16b, Q17, Q18, Q21, LF14-Q5u e o Q3 deste gate'
+        how: >-
+          B-106, story REL-FIX-058, só teste (web/tests/unit/guardrails/especie-paciente.test.ts e
+          web/tests/unit/especie-paciente.test.ts; nenhum arquivo de web/src muda). O guardrail lê a árvore do typescript:
+          nenhuma classe de caixa (uppercase, lowercase, capitalize, com variantes, ou classe de regra de caixa de
+          globals.css) em ancestral de especieLabel, statusLabel ou {children} do /lab, nem CSS do /lab ou importado por
+          ele com text-transform (TEST-RF50-01); valor cru de especie de qualquer objeto só como argumento de
+          especieLabel ou nos pares ManualExamForm.petSpecies e LabEvolutionTable.especie, e PONTOS, USOS e as contagens
+          lidos sem comentários (TEST-RF50-02); importadores por AST (import, export from, export *, import(), require,
+          import x = require, import type) com @/ e relativo, e o texto especie-paciente só em especificador
+          (TEST-RF50-03); caso iguana no teste do módulo e regra de texto fixando toLocaleUpperCase('pt-BR')
+          (TEST-RF50-04). Gate: docs/qa/gates/REL-FIX-058-guardrail-de-especie-fecha-as-folgas-do-gate-da-rel-fix-050.yml
+          (CONCERNS, sem bloqueio).
+        status: >-
+          TEST-RF50-01 a TEST-RF50-04 fechados: os 11 mutantes da linha B-106 e o Q3 deste gate falham com npm test
+          completo (medido pelo @dev e de novo pelo @qa, um por cópia). DOC-RF50-01 já estava fechado (eb23645).
+        residual: >-
+          Limites aceitos (D8 da REL-FIX-058), vivos e escritos no teste: classe de caixa de constante de outro arquivo
+          ou de chamada não resolvida (P2), rótulo por variável, array ou prop antes do JSX (P7, P9), espalhamento
+          {...pet} (P4), chave calculada (P10), import() com nome montado (P5c), regra global só por seletor de elemento;
+          normal-case, font-variant-caps e ::first-letter por CSS fora. Novos achados do gate da REL-FIX-058
+          (TEST-RF58-01 a 03: desestruturação em parâmetro de callback, @utility e var() em globals.css, CSS global
+          importado pelo layout raiz) seguem na linha B-112. COND-RF50-02 (navegador e leitor de tela com o dono) segue
+          pendente, junto da COND-RF54-02.

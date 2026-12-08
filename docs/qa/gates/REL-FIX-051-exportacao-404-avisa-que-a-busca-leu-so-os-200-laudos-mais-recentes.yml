@@ -334,3 +334,24 @@ closure_proposals:
           com mais de 200 laudos concluídos e que precisa do período antigo. Fica no gate da REL-FIX-051: TEST-RF51-01
           (low, cabeçalho X-Export-* novo no 404 não fixado por teste) e a conferência opcional em produção
           (COND-RF51-02).
+
+post_merge:
+  data: '2026-12-08'
+  registrado_por: 'orquestrador (@devops), depois do merge'
+  pr: 114
+  merge: '0d697c7'
+  ci_do_pr: >-
+    run `47996016429` (`pull_request`, cabeça `9e4de03`, tentativa 1): 11 jobs success e 1 skipped; nenhuma repetição de teste; "Quality Gates" com 2094 testes, `src/lib/**` 94.95%, 94.40% e 95.05% contra o piso 93/92/92 e `src/app/api/**` 93.92%, 91.64% e 95.12% contra 91/84/94, "Piso de cobertura: OK."; "E2E Public" 193 passed e 4 skipped; "E2E Smoke" 3 passed nos três navegadores
+  ci_do_main: >-
+    CI do `main`, run `47996881063` (`push`, `0d697c7`, tentativa 1): 11 jobs success e 1 skipped, sem repetição de teste, 2094 testes, "Piso de cobertura: OK."; Vercel no commit: *Deployment rate limited — retry in 24 hours* (05:46 UTC), sem publicação; **produção segue em `6e867d3`, sem esta mudança nem as dos PRs #109, #111, #112 e #113**; o preview do PR #114 publicou (Ready).
+  COND-RF51-01: >-
+    Cumprida: CI do PR verde na cabeça mesclada (9e4de03), sem repetição de teste; "Quality Gates" com 2094 testes (base 2086 + 8) e "Piso de cobertura: OK.".
+  COND-RF51-02: >-
+    Aberta e opcional: conferência do dono em produção depois do deploy (JSON do 404 num paciente com mais de 200 laudos, se existir); não bloqueia.
+  achados: >-
+    TEST-RF51-01 (low) sem linha nova, como decidiu o @qa; INFO-RF51-01 a 03 informativos.
+  closure: 'Bloco closure_rel_fix_051 colado no gate da LAB-FIX-010.'
+  nota: >-
+    PR #114 mesclado no sha conferido (9e4de03). Os hashes citados neste gate são os da branch local e mudaram
+    no rebase e no transporte para a branch do PR, com o mesmo conteúdo. O campo status das condições acima fica
+    como o @qa escreveu; este bloco é o registro do cumprimento.

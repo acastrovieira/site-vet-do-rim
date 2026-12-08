@@ -494,6 +494,31 @@ Em cópia da base (`6e867d3`) e da cabeça, 129 fontes (grupos B, P, B2, Q, K, i
 - `web/tests/unit/guardrails/dependabot.test.ts` (modificado): `REASON`, `Detail`, `fileShapeDetails`, `fileShapeProblems` derivado, `analyze().details` com a junção numerada, `detailList`, `unrecognizedShapeMessage(lines, details?)`, `WEB_ITEM_FIX`, `webItemLines`, `g1(text)` e o teste G1 que só a chama, as sete peças do AC8, duas frases do cabeçalho, `realVariants`, `J1`, `g1Failure` e seis testes novos (AC1/AC2 com J2 e J3, AC3, AC4, AC5, AC6/AC7, ligação).
 - `docs/stories/REL-FIX-044.guardrail-dependabot-mensagem-numero-e-motivo.md` (esta story: Status, caixas, Dev Agent Record, Change Log).
 
+## QA Results
+
+**Gate do `@qa` (Quinn, 2026-12-08): CONCERNS, não bloqueante.** Arquivo: `docs/qa/gates/REL-FIX-044-guardrail-dependabot-mensagem-numero-e-motivo.yml`. Base `4ff003d`, cabeça `15dda55`. Evidências fora da árvore em `/tmp/claude-0/s/933048846366/scratchpad/qa-b81/` (cópias `git archive` da cabeça e da base, `web/node_modules` por link; a árvore nunca foi mutada).
+
+**A story está cumprida (AC1 a AC13).**
+
+- **Escopo:** `git diff 4ff003d..HEAD` só com o teste e esta story; `web/src`, `.github/`, `supabase/` e `.aiox-core/` sem diff. Linhas removidas só nas que o AC9 libera; as seis asserções do G1 em `g1` com a mesma condição e a mesma ordem (D2). `unrecognized`, `fileShapeProblems`, `webItems`, `capturing`, `unquoted`, `groups` e `multiEcosystem` iguais aos da base, em tipo e conteúdo, nos 209 textos que o arquivo de teste lê (fontes da `REL-FIX-029`, G2, P1 a P21 da `REL-FIX-040`, K, J1 a J3, R1 a R12). Só os quatro `node:*`; sem invisível literal; `test(` 16 para 22, `assert.` 37 para 80, sem `skip`, `todo`, `only` ou `console`.
+- **Vermelho/verde:** o arquivo de `6a3fe5c` sobre a árvore de `4ff003d` dá 16/22, com os 6 novos vermelhos pelo motivo certo; a cabeça, 22/22.
+- **Mutantes:** MB1 a MB20 (com variantes), Y30d, Y30f, Y30f\*, as cinco irmãs, Y30d2, Y30f2 e os de regressão (Y30a a Y30c, MR-m, N10, M12a, M12b, M13, M18) refeitos: todos mortos, salvo MB7 (equivalente; a sonda dá 22/22) e M12b de uma ocorrência (já vivo na base, 16/16).
+- **Ataque:** 18 entradas próprias (CRLF, CR sozinho, U+2028 no meio e como quebra, tabulação, linha vazia e só com espaços, comentário no fim, linhas iguais em itens diferentes, `/web` duplicado antes do real, recuo de 5, de 9 e com tabulação, BOM, NEL em comentário, junção com CR, chave repetida, espaço no fim) dão número e motivo certos. Exceção: com `- x` sob `ignore:` do mesmo item antes de `groups:`, a junção aponta a linha de `ignore:` (TEST-RF44-02). R1 a R13 pelo teste G1 real: como no Dev Agent Record (R4 com 8 entradas a partir da 13; R13 com 60 e 8.440 caracteres).
+- **Gate local (raiz):** `lint` 0, `typecheck` 0, `npm test` **1978/1978** (base `4ff003d` refeita: 1972) com "Piso de cobertura: OK." (`src/lib/**` 94,92%, `src/app/api/**` 93,92% em linhas), `check:migrations` PASS.
+
+**Desvios do `@dev`:** erro J2 consertado com teste (aceito); MB7 equivalente (aceito); M12b vivo (aceito como anterior); limite da junção aceito com ressalva (TEST-RF44-02); mutantes de regressão reconstruídos pela descrição (aceito, refeitos e mortos).
+
+**Achados (nenhum bloqueante), para a B-99:**
+
+- **TEST-RF44-01 (low):** a lista da mensagem pode perder linhas com o arquivo de teste verde: na falha de (i) o teste confere só a primeira entrada (cortar a lista na primeira, nas duas primeiras ou sem a última vive 22/22; em R4 somem sete das oito linhas); na recusa, teto de 3 ou de 8 entradas vive 22/22 (contra a D4). O código atual está certo.
+- **TEST-RF44-02 (low):** o número da linha que só a junção da regra do nome recusa pode ser o de outra chave do mesmo item (fora do limite declarado); a busca sem o filtro de 6 espaços vive 22/22.
+- **INFO-RF44-01 (low):** asserções 3, 4 e 6 do G1 sem teste com texto ruim (anterior; `g1` agora permite); `skip`/`todo` na linha do `test(` do G1 passa na ligação.
+- **INFO-RF44-02 (info):** M12b de uma ocorrência (mensagem da `REL-FIX-040`).
+
+**Condição:** COND-RF44-01 (CI do PR verde na cabeça mesclada). **Não executado:** CI, Dependabot real, numeração dos editores, alguns mutantes extras do `@dev`, `check:predeploy`, CodeRabbit (ver `not_executed` no gate). Status não alterado (Ready for Review).
+
+Gate: CONCERNS → docs/qa/gates/REL-FIX-044-guardrail-dependabot-mensagem-numero-e-motivo.yml
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |

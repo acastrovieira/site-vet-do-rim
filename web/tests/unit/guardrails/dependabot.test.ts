@@ -296,13 +296,13 @@ function caseNote(group: Group): string {
     notes.push(
       ` No grupo ${group.name}, patterns tem ${shownItems(patterns)}, que casa ${PACKAGE} sem caixa: o Dependabot compara ` +
         'sem caixa (WildcardMatcher, dependabot-core d516f7f). Conserto: escreva o padrão ' +
-        `para que não case ${PACKAGE}, ou exclua - "${PACKAGE}" em exclude-patterns (minúsculas, entre aspas).`,
+        `para que não case ${PACKAGE}, ou exclua - "${PACKAGE}" (minúsculas, entre aspas).`,
     )
   if (excludes.length > 0)
     notes.push(
       ` No grupo ${group.name}, exclude-patterns tem ${shownItems(excludes)}, que só exclui ${PACKAGE} sem caixa: o teste ` +
-        'compara a exclusão com caixa exata, de propósito (alarme falso aceito; story REL-FIX-040); não afrouxe o teste. ' +
-        `Conserto: escreva - "${PACKAGE}" em minúsculas, entre aspas.`,
+        'compara a exclusão com caixa exata, de propósito (alarme falso aceito); não afrouxe o teste. ' +
+        `Conserto: escreva - "${PACKAGE}" em minúsculas.`,
     )
   return notes.join('')
 }
@@ -784,9 +784,11 @@ test('REL-FIX-040 AC4: a mensagem do G1 acrescenta o padrão ou a exclusão com 
     assert.deepEqual(missing, [], `o acréscimo da exclusão ${item} tem de trazer cada peça: ${added}`)
     assert.ok(added.length > 0 && added.length <= 600, `acréscimo do grupo com até 600 caracteres (${added.length}): ${added}`)
   }
-  // As duas partes no mesmo grupo, ainda com até 600 caracteres.
-  const both = note(sample(dev(flow('patterns', ['"@Playwright/*"']) + block('exclude-patterns', ['"@Playwright/Test"']))))
-  assert.deepEqual(both.capturing, ['dev'], 'captura com padrão e exclusão com maiúscula')
+  // As duas partes no mesmo grupo, com o nome do grupo real, ainda com até 600 caracteres.
+  const both = note(
+    sample(dev(flow('patterns', ['"@Playwright/*"']) + block('exclude-patterns', ['"@Playwright/Test"']))).replace('      dev:', '      development-minor-patch:'),
+  )
+  assert.deepEqual(both.capturing, ['development-minor-patch'], 'captura com padrão e exclusão com maiúscula')
   const missingBoth = ['sem caixa', 'caixa exata', '"@Playwright/*"', '"@Playwright/Test"'].filter((piece) => !both.added.includes(piece))
   assert.deepEqual(missingBoth, [], `o acréscimo traz as duas partes: ${both.added}`)
   assert.ok(both.added.length <= 600, `acréscimo do grupo com até 600 caracteres (${both.added.length}): ${both.added}`)

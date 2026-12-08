@@ -496,3 +496,14 @@ Quem altera o plano é o orquestrador. 6 colunas e 7 barras em cada linha.
 | 2026-12-07 | 0.1 | Draft: levantamento do B-85 com reprodução por execução (parte pura, Chrome, mutantes R03a a R11 e Q07a a Q07c), desenho recomendado experimentado numa segunda cópia, 16 ACs, mutantes, tarefas em ordem TDD, 11 decisões para o `@po`, 3 perguntas ao dono. Base `main` em `377fb51`. | `@sm` |
 | 2026-12-08 | 0.2 | Validated GO (9/10) — Status: Draft → Ready. Decisões D1 a D11 do `@po`; AC1, AC4, AC5, AC7, AC8, AC10 e AC15 ajustados; mutantes P1 a P8; tarefas 3 e 8; linha B-85 corrigida e B-91 nova. | `@po` |
 | 2026-12-08 | 0.3 | Implementada (desenho A; D1 a D11): testes vermelhos, correção, 52 mutantes (51 mortos; E1/R01 vivo, como previsto), gate local verde, spec 6 vezes seguidas verde. Status: Ready → Ready for Review. | `@dev` |
+
+## QA Results
+
+**Revisor:** Quinn (`@qa`), 2026-12-08 · **Veredito: PASS** (não bloqueante: dois achados low de força de teste; uma condição de CI) · Gate: `docs/qa/gates/REL-FIX-037-controle-de-peso-limpar-tudo-avisa-e-aviso-a-vista.yml` · Base `89b6984`, cabeça `2c6460c`.
+
+- **Escopo:** diff exatamente nos 7 arquivos previstos; `peso-controller.ts` só com linhas `+`; o teste da `REL-FIX-034` com 4 linhas `-` e 4 `+` no primeiro teste (D9). 18 mutantes do `handleDeletar` mortos pelo teste editado, os 11 da validação também pelo original na base: a edição não afrouxa. Sem diff em `.github/`, migrations, `docs/clinical/`, `e2e-groups.json`, `playwright.config.ts`, `erros-nos-componentes.test.ts`; zero caractere invisível.
+- **Navegador:** na base, AC8 e os dois AC10 falham (AC7, AC9 e os 3 antigos passam); na cabeça, 8/8. Instabilidade: zero falha e zero repetição em 5 rodadas seguidas sob carga (load average 11 a 17 em 4 CPUs), 80 execuções com `--workers=2 --repeat-each=10` e 5 rodadas contra o build de produção.
+- **Mutantes:** 69 refeitos em cópia (53 da lista do `@dev`, inclusive P1 a P8, N1 a N13 e os R da `REL-FIX-034`, e 16 próprios); 62 mortos. Vivos: E1/R01 (previsto) e 6 próprios que escondem o motivo no filho do aviso (opacidade, transparência, recorte, fora da tela, `aria-hidden`): TEST-RF37-01 e TEST-RF37-02 (low), propostos para a B-94.
+- **Acessibilidade (DOM):** a segunda falha desconecta o nó antigo e insere um novo `role="alert"`; leitor de tela não executado.
+- **Gate local:** `lint` 0, `typecheck` 0, `npm test` 1884/1884, "Piso de cobertura: OK.", `limparHistoricoComAviso` 100%, `check:migrations` PASS.
+- **Condições:** COND-RF37-01 (CI do PR verde, sem repetição nos testes novos); COND-RF37-02 (perguntas ao dono, não bloqueante). A B-91 foi confirmada por execução (duas falhas do salvar, uma inserção).

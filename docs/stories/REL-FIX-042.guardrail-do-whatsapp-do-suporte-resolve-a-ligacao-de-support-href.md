@@ -1,11 +1,11 @@
 # REL-FIX-042 — Guardrail do WhatsApp do suporte passa a resolver a ligação de `SUPPORT_HREF` (só teste)
 
-**Status:** Draft
+**Status:** Ready (GO 8/10 do `@po`, 2026-12-08)
 **Tipo:** só teste (SDC) · **Data:** 2026-12-08
 **Origem:** item **B-77** de `docs/plano-conclusao-2026-12.md:135` (o que sobra do gate da `LAB-FIX-015`): achado `TEST-LF15-01` (low) de `docs/qa/gates/LAB-FIX-015-texto-do-whatsapp-do-suporte-do-envio-de-laudo-com-acento.yml` (`issues:` em `:169-189`; mutantes vivos Q15, Q16 e Q17 em `mutantes.proprios_vivos`, `:127-133`).
-**Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** o plano diz 0,05 d; o `@sm` propõe **0,1 d** (D5; ver "Estimativa"). Baixa prioridade.
-**Dependência:** `LAB-FIX-015` (B-64, Done, no `main`). Árvore do levantamento: `main` em `ea9bc4c`, worktree `wt-b77`, branch `local/b77`.
-**Numeração:** `REL-FIX-042` indicada pelo orquestrador. Linha nova no plano: só a **B-97**, se o `@po` quiser (ver "Texto proposto para o plano").
+**Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** o plano diz 0,05 d; o `@sm` propôs 0,1 d; **decidido 0,15 d** (D5 do `@po`). Baixa prioridade.
+**Dependência:** `LAB-FIX-015` (B-64, Done, no `main`). Árvore do levantamento: `main` em `ea9bc4c`, worktree `wt-b77`, branch `local/b77`. **Nota do `@po`:** o `main` remoto está em `ea9bc4c` ou adiante; o `@dev` rebaseia sobre `origin/main` e usa como base a contagem de `npm test` da cabeça rebaseada (1913 em `ea9bc4c`).
+**Numeração:** `REL-FIX-042` indicada pelo orquestrador. Linha nova no plano: **nenhuma** (D6 do `@po`: a B-97 não é aberta); só a B-77 muda (ver "Texto proposto para o plano").
 **Sem banco, sem migration, sem rota, sem E2E, sem tela, sem código do app (`web/src`).** O componente `LaudoUploader.tsx` está certo e NÃO muda. Só cresce um arquivo de teste: `web/tests/unit/guardrails/suporte-whatsapp-com-acento.test.ts`.
 **Como foi conferido:** leitura mais **execução** em cópias `git archive HEAD` de `ea9bc4c` fora da árvore (`web/node_modules` por link; Node v22.23.5, TypeScript 5.9.3; evidências no rascunho `sm-b77/` da sessão, não versionado): 20 mutantes e variações do componente rodados contra o arquivo de teste de hoje; Q15, Q16 e Q17 também na suíte inteira, com `lint` e `typecheck`; dois desenhos prototipados fora da árvore (um deles aplicado de verdade ao arquivo de teste de uma cópia).
 
@@ -98,18 +98,18 @@ Medido no protótipo B aplicado ao arquivo de teste real (cópia; `lerSuporte` t
 
 Regra comum: o arquivo de teste cresce **por acréscimo de teste novo**; o que muda no existente é só o corpo de `lerSuporte` (e, se preciso, o cabeçalho de comentário). Nenhum `test(...)` existente é editado. Cada AC novo tem um teste cujo nome começa por `REL-FIX-042 ACn`.
 
-1. **AC1 (TEST-LF15-01; Q15, S01, S02, S06, S07):** `lerSuporte` reprova com problema `AC2 (a): ...` quando `SUPPORT_HREF` não é declarada com `const` (`let`, `var`). Amostras erradas: `let SUPPORT_HREF = ...` sem atribuição; `let` com `SUPPORT_HREF = ...` em função de nível de módulo; `var` com atribuição; `let` com atribuição por desestruturação; `let` com `+=`.
-2. **AC2 (TEST-LF15-01; Q16, Q17, S03, S04, S05):** `lerSuporte` resolve o identificador do `href={SUPPORT_HREF}` pelo `TypeChecker` e reprova com `AC2 (a): ...` quando a declaração a que ele se liga não é uma `VariableDeclaration` com nome identificador de nível superior, ou quando há mais de uma. Amostras erradas: `const { SUPPORT_HREF } = {...}` no corpo do componente (Q16); `{ petId, SUPPORT_HREF = '...' }` nos parâmetros desestruturados (Q17); `const [SUPPORT_HREF] = [...]`; `function SUPPORT_HREF() {}` no corpo; parâmetro posicional; `import { SUPPORT_HREF } from './x'`; segunda `const SUPPORT_HREF` no corpo.
-3. **AC3 (sem falso positivo):** amostras certas, cada uma devolvendo `[]` no trecho de declaração e uso: `export const SUPPORT_HREF` (forma do template igual); `const SUPPORT_HREF: string = ...`; `{ const SUPPORT_HREF = 'x'; void SUPPORT_HREF }` em bloco que não envolve o `<a>`; função interna com parâmetro `SUPPORT_HREF` fora do `<a>`; uma segunda leitura `void SUPPORT_HREF`; objeto com propriedade `SUPPORT_HREF`.
-4. **AC4 (teste novo, amostras do AC1 a AC3):** as amostras entram em **teste novo** (`REL-FIX-042 AC4`, com a lista de amostras e o problema esperado de cada uma), com **12 amostras erradas** (5 do AC1: Q15, S01, S02, S06, S07; 7 do AC2: Q16, Q17, S03, S04, S05, o import e a segunda `const`) e, em teste ao lado (`REL-FIX-042 AC4b`), as **6 amostras certas** do AC3. Cada amostra errada afirma o **prefixo** `AC2 (a)` e não só "deu problema". O `test('AC6 ...')` existente fica **sem edição** (D1).
+1. **AC1 (TEST-LF15-01; Q15, S01, S02, S06, S07, P01):** `lerSuporte` reprova com problema `AC2 (a): ...` quando a declaração a que o `href` se liga não é `const` (`let`, `var`). Amostras erradas: `let SUPPORT_HREF = ...` sem atribuição; `let` com `SUPPORT_HREF = ...` em função de nível de módulo; `var` com atribuição; `let` com atribuição por desestruturação; `let` com `+=`; `export let` com atribuição numa função exportada (P01, burla do `@po`).
+2. **AC2 (TEST-LF15-01; Q16, Q17, S03, S04, S05, P02 a P07):** `lerSuporte` resolve o identificador do `href={SUPPORT_HREF}` pelo `TypeChecker` e reprova com `AC2 (a): ...` quando o símbolo tem mais de uma declaração ou quando a declaração não é uma `VariableDeclaration` com nome identificador, `const`, em instrução de nível superior; e reprova também com `AC2 (a): ...` quando o arquivo tem mais de uma declaração de nível superior chamada `SUPPORT_HREF` (variável, função, classe, enum ou import), porque o símbolo da segunda declaração no topo é outro e o `TypeChecker` sozinho aprova (P05, medido; hoje o detector reprova). E reprova com `AC2 (c): ...` quando `encodeURIComponent` se liga a uma declaração do próprio arquivo (função, constante ou import com esse nome): no programa em memória com `noLib`, o global não tem símbolo, então qualquer símbolo é sombra (P07). Amostras erradas: `const { SUPPORT_HREF } = {...}` no corpo do componente (Q16); `{ petId, SUPPORT_HREF = '...' }` nos parâmetros desestruturados (Q17); `const [SUPPORT_HREF] = [...]`; `function SUPPORT_HREF() {}` no corpo; parâmetro posicional; `import { SUPPORT_HREF } from './x'`; `import { OUTRO as SUPPORT_HREF } from './x'` (P02); segunda `const SUPPORT_HREF` no corpo; o `<a>` dentro de uma função cujo parâmetro se chama `SUPPORT_HREF` (P03, sombra dentro do `<a>`); `function SUPPORT_HREF` no topo depois da constante (P04); segunda `const SUPPORT_HREF` no topo (P05); `namespace SUPPORT_HREF` ao lado da constante (P06, reprovação conservadora: não muda o link, mas o símbolo ganha duas declarações); `function encodeURIComponent` no topo, `const encodeURIComponent = ...` no topo e `import { x as encodeURIComponent }` (P07a, P07b, P07c).
+3. **AC3 (sem falso positivo):** amostras certas, cada uma devolvendo `[]` no trecho de declaração e uso: `export const SUPPORT_HREF` (forma do template igual); `const SUPPORT_HREF: string = ...`; `{ const SUPPORT_HREF = 'x'; void SUPPORT_HREF }` em bloco que não envolve o `<a>`; função interna com parâmetro `SUPPORT_HREF` fora do `<a>`; uma segunda leitura `void SUPPORT_HREF`; objeto com propriedade `SUPPORT_HREF`; `export { SUPPORT_HREF }` no fim do arquivo; atributo espalhado **antes** do `href` no `<a>` (`{...{ href: ... }}` e depois `href={SUPPORT_HREF}`: o `href` vence).
+4. **AC4 (teste novo, amostras do AC1 a AC3):** as amostras entram em **teste novo** (`REL-FIX-042 AC4`, com a lista de amostras e o problema esperado de cada uma), com **todas as amostras erradas do AC1 e do AC2** (6 do AC1 e 15 do AC2: Q16, Q17, S03, S04, S05, o import, P02, a segunda `const` no corpo, P03, P04, P05, P06, P07a, P07b, P07c; 21 no total) e, em teste ao lado (`REL-FIX-042 AC4b`), as **8 amostras certas** do AC3. Cada amostra errada afirma o **prefixo** esperado (`AC2 (a)`; nas três do P07, `AC2 (c)`) e não só "deu problema". O `test('AC6 ...')` existente fica **sem edição** (D1).
 5. **AC5 (fonte real, nada existente editado):** os 5 testes de hoje seguem verdes sem edição; `lerSuporte` sobre `LaudoUploader.tsx` devolve `problemas` vazio e o mesmo `href` de hoje; `git diff -U0` do arquivo de teste não remove nem edita linha de `test(...)` (o corpo de `lerSuporte` é o único trecho existente que muda).
-6. **AC6 (cada mutante morre, medido):** aplicados **um por vez** ao componente em cópia `git archive HEAD` fora da árvore (por AST ou por substituição exata, como o gate), deixam vermelho no arquivo de teste, por causa do `AC2` (e não por erro de leitura): Q15, Q16, Q17, S01 a S07, e os dois controles que já caem hoje (duplicata no corpo; import no lugar da constante), que **têm de continuar caindo**.
-7. **AC7 (equivalentes ficam verdes):** `{ const SUPPORT_HREF }` em bloco, `for (const SUPPORT_HREF of ...)` e `catch (SUPPORT_HREF)` fora do `<a>` devolvem `[]` (hoje reprovam; passam a aprovar porque o link não muda); S08 (atributo espalhado) fica **verde e declarado** (Riscos 3); nenhum teste finge prendê-lo.
+6. **AC6 (cada mutante morre, medido):** aplicados **um por vez** ao componente em cópia `git archive HEAD` fora da árvore (por AST ou por substituição exata, como o gate), deixam vermelho no arquivo de teste, por causa do `AC2` (e não por erro de leitura): Q15, Q16, Q17, S01 a S07, P01 e P03 a P07 (tabela "Mutantes"), e os controles que já caem hoje (duplicata no corpo; duplicata no topo; import no lugar da constante; dois usos), que **têm de continuar caindo**.
+7. **AC7 (equivalentes ficam verdes; limites declarados):** `{ const SUPPORT_HREF }` em bloco, `for (const SUPPORT_HREF of ...)` e `catch (SUPPORT_HREF)` fora do `<a>` devolvem `[]` (hoje reprovam; passam a aprovar porque o link não muda). Limites declarados (D6), sem teste que finja prendê-los: **S08** na forma literal (`{...{ href: BAD }}` depois do `href`) fica verde no guardrail, mas cai no `typecheck` (`TS2783`, medido pelo `@po`); **S08b** (atributo espalhado de objeto tipado com `href?: string`, depois do `href`) e **S09** (`onClick` com `preventDefault` e `window.open`) ficam verdes no guardrail, no `eslint` e no `tsc` (medido); `href` duplicado no `<a>` cai no `eslint` (`react/jsx-no-duplicate-props`, erro) e no `tsc` (`TS17001`).
 8. **AC8 (regra da casa):** `guardrails-sem-import.test.ts` verde sem edição; o arquivo continua importando só `node:assert/strict`, `node:fs`, `node:path`, `node:test` e `typescript`, mantém o cabeçalho de guardrail (`:1-4`) e **não** importa nada de `src/`. O programa do `TypeChecker` é em memória (nenhuma leitura de disco além das duas que o teste já faz; nada de rede).
 9. **AC9 (mensagens e PII):** os problemas novos dizem o tipo do nó achado (`ts.SyntaxKind`), nunca o valor da constante, o link, o texto nem o número; as amostras usam número fictício (`0`, como o AC6 de hoje); nenhum `console.*` novo; o número de telefone não aparece na story, no teste novo nem na saída.
 10. **AC10 (nada em `web/src`):** `git diff --stat` mostra só `web/tests/unit/guardrails/suporte-whatsapp-com-acento.test.ts`, esta story e, no fim, o gate do `@qa` e o plano (do orquestrador). Nenhum arquivo de `web/src`, `supabase/`, `.aiox-core/` nem outro teste muda.
-11. **AC11 (sem caractere invisível literal):** nenhum dos arquivos tocados tem caractere invisível literal. Verificação: `rg -nP '[\x{00A0}\x{00AD}\x{034F}\x{061C}\x{115F}\x{1160}\x{17B4}\x{17B5}\x{180E}\x{2000}-\x{200F}\x{2028}-\x{202F}\x{205F}-\x{206F}\x{2800}\x{3000}\x{3164}\x{FEFF}\x{FFA0}]'` sobre os dois arquivos sem achado. Os escapes `á`, `ã`, `́` e `̃` do teste existente ficam como estão.
-12. **AC12 (gate de saída):** da raiz, `npm run lint`, `npm run typecheck` e `npm test` verdes, com "Piso de cobertura: OK." na saída; contagem de `npm test` de 1913 para 1913 mais os testes novos; `git status --porcelain` limpo ao fim. `npm run check:predeploy` recomendado antes de entregar.
+11. **AC11 (sem caractere invisível literal):** nenhum dos arquivos tocados tem caractere invisível literal. Verificação: `rg -nP '[\x{00A0}\x{00AD}\x{034F}\x{061C}\x{115F}\x{1160}\x{17B4}\x{17B5}\x{180E}\x{2000}-\x{200F}\x{2028}-\x{202F}\x{205F}-\x{206F}\x{2800}\x{3000}\x{3164}\x{FEFF}\x{FFA0}]'` sobre os dois arquivos sem achado. Os escapes `\u00e1`, `\u00e3`, `\u0301` e `\u0303` do teste existente ficam como estão (escritos como escape no fonte, nunca como caractere literal).
+12. **AC12 (gate de saída):** da raiz, `npm run lint`, `npm run typecheck` e `npm test` verdes, com "Piso de cobertura: OK." na saída; contagem de `npm test` igual à da base da cabeça rebaseada (1913 em `ea9bc4c`) mais os testes novos (pelo menos 2); `git status --porcelain` limpo ao fim. `npm run check:predeploy` recomendado antes de entregar.
 
 ## Mutantes que `@dev` e `@qa` devem matar
 
@@ -127,23 +127,28 @@ Regra comum: o arquivo de teste cresce **por acréscimo de teste novo**; o que m
 | S05 | parâmetro posicional | verde | AC1 a AC4 |
 | S06 | atribuição por desestruturação (com `let`) | verde | AC2, AC4 |
 | S07 | `+=` (com `let`) | verde | AC2, AC4 |
+| P01 (`@po`) | `export let` e função exportada que reatribui | verde | AC2, AC4 e o novo AC1 |
+| P03 (`@po`) | o `<a>` dentro de `((SUPPORT_HREF: string) => <a href={SUPPORT_HREF}>...</a>)(BAD)` (sombra dentro do `<a>`) | verde | AC1 a AC4 e o novo AC2 |
+| P04 (`@po`) | `function SUPPORT_HREF` no topo depois da constante (o `tsc` reprova, `TS2300`) | verde | AC2 e o novo AC2 |
+| P07a (`@po`) | `function encodeURIComponent(_t: string) { return 'Ola' }` no topo (`eslint` só avisa; `tsc` 0; suíte 1913/1913) | verde | AC2 e o novo AC2 (`AC2 (c)`) |
+| P07b (`@po`) | `const encodeURIComponent = (_t: string) => 'Ola'` no topo | verde | AC2 e o novo AC2 (`AC2 (c)`) |
 
-**Controles que já caem hoje e continuam caindo:** duplicata `const SUPPORT_HREF` no corpo; `import` no lugar da constante; dois `href={SUPPORT_HREF}`.
+**Controles que já caem hoje e continuam caindo:** duplicata `const SUPPORT_HREF` no corpo; duplicata `const SUPPORT_HREF` no topo (P05: o desenho B sem a contagem de nível superior a aprova, medido pelo `@po`; o `tsc` reprova com `TS2451`); `import` no lugar da constante; dois `href={SUPPORT_HREF}`.
 
-**Equivalentes ou declarados (têm de ficar verdes):** bloco interno, `for-of` e `catch` fora do `<a>`; `export const`; anotação de tipo; segunda leitura; parâmetro de função interna fora do `<a>`; propriedade com o nome; **S08** (atributo espalhado que sobrescreve o `href`, limite declarado).
+**Equivalentes ou declarados (têm de ficar verdes no guardrail):** bloco interno, `for-of` e `catch` fora do `<a>`; `export const`; anotação de tipo; segunda leitura; parâmetro de função interna fora do `<a>`; propriedade com o nome; `export { SUPPORT_HREF }`; atributo espalhado antes do `href`; **S08** (cai no `typecheck`, `TS2783`), **S08b** e **S09** (vivos em tudo; limites declarados, D6).
 
-**Do verificador:** o `@dev` mede, **antes** do desenho novo, que o detector de hoje deixa passar Q15, Q16, Q17 e S01 a S07 (amostras do AC4 vermelhas) e, depois, que cada uma cai com o motivo certo. Afrouxamentos do próprio verificador a testar: trocar `NodeFlags.Const` por outra bandeira, trocar a checagem do tipo da declaração por `true`, e resolver o símbolo de outro identificador que não o do `href`; cada um deve deixar pelo menos uma amostra vermelha.
+**Do verificador:** o `@dev` mede, **antes** do desenho novo, que o detector de hoje deixa passar Q15, Q16, Q17 e S01 a S07 (amostras do AC4 vermelhas) e, depois, que cada uma cai com o motivo certo. Afrouxamentos do próprio verificador a testar: trocar `NodeFlags.Const` por outra bandeira, trocar a checagem do tipo da declaração por `true`, resolver o símbolo de outro identificador que não o do `href`, tirar a contagem de nível superior e tirar a checagem de `encodeURIComponent`; cada um deve deixar pelo menos uma amostra vermelha (as duas últimas: P05 e P07).
 
 ## Tarefas
 
 - [ ] Ler `.claude/CLAUDE.md`, `web/AGENTS.md`, esta story, o gate da `LAB-FIX-015` (`:127-133`, `:169-189`) e o teste inteiro.
 - [ ] Cópia `git archive HEAD` fora da árvore (`web/node_modules` por link); confirmar a base (arquivo isolado 5/5; suíte inteira com o número da cabeça).
-- [ ] **Medir antes (vermelho do mundo real):** aplicar Q15, Q16, Q17 e S01 a S07 ao componente da cópia e confirmar o arquivo de teste verde (os 5 casos); guardar.
+- [ ] **Medir antes (vermelho do mundo real):** aplicar Q15, Q16, Q17, S01 a S07, P01, P03, P04 e P07a/P07b ao componente da cópia e confirmar o arquivo de teste verde (os 5 casos); guardar.
 - [ ] **Vermelho (AC4):** escrever o teste novo `REL-FIX-042 AC4` com as amostras erradas do AC1 e AC2 sobre o `lerSuporte` de hoje e ver cada uma cair por falta de problema; escrever o `AC4b` (certas, AC3) e ver o que já passa e o que reprova hoje (bloco, `for-of`, `catch`).
 - [ ] **Verde (AC1, AC2, AC3):** reescrever o trecho de declaração e uso de `lerSuporte` com `ts.createProgram` em memória, `getSymbolAtLocation` e a exigência de `const`; manter o prefixo `AC2 (a)`, as mensagens e o retorno de `Suporte`. Ver as amostras verdes e os 5 testes existentes verdes.
 - [ ] Conferir AC5: `lerSuporte` no fonte real sem problemas e `href` igual; `git diff -U0` do teste sem remoção de `test(`.
 - [ ] Rodar os mutantes (AC6) um por vez em cópia, com o arquivo isolado; depois os controles e os equivalentes (AC7). Registrar `falhou/total` e o teste que caiu.
-- [ ] Afrouxar o verificador de três jeitos (Mutantes, "Do verificador") e confirmar amostra vermelha em cada um.
+- [ ] Afrouxar o verificador de cinco jeitos (Mutantes, "Do verificador") e confirmar amostra vermelha em cada um.
 - [ ] Conferir AC8 a AC11 (imports, mensagens sem valor, `git diff --stat`, `rg` dos invisíveis).
 - [ ] Rodar da raiz `npm run lint`, `npm run typecheck`, `npm test` (procurar "Piso de cobertura: OK."); `git status --porcelain` limpo.
 - [ ] Marcar as caixas, preencher a File List e o Dev Agent Record.
@@ -152,17 +157,19 @@ Regra comum: o arquivo de teste cresce **por acréscimo de teste novo**; o que m
 
 1. **Falso positivo em refatoração legítima.** Mover `SUPPORT_HREF` para outro módulo (D-04) faz o detector reprovar com `declarations` do tipo `ImportSpecifier`; é o aviso que o cabeçalho do teste já dá ("migrar este teste para importar o módulo novo"). Anotar o template com `as const`/`satisfies` já reprova hoje por AC2 (b) e continua. Sombra do nome que não alcança o `<a>` passa a ser aceita (hoje reprova): é a única mudança que **afrouxa**, e só onde o link não muda (D4).
 2. **Programa do `TypeChecker` em teste de guardrail.** Mais pesado que `createSourceFile` (10 a 25 ms por programa, medido), e depende de API pública de `typescript` 5.9.3. Mitigação: um arquivo, `noLib`, `noResolve`, nenhum acesso a disco; `guardrails-sem-import` continua verde.
-3. **S08 e `onClick` ficam vivos.** Um atributo espalhado depois do `href` (`{...{ href: ... }}`) ou um `onClick` que redireciona não são vistos por nenhum dos dois desenhos. O S08 foi medido (verde); o `onClick` **não foi medido**. Declarados; sem teste que finja prendê-los.
+3. **S08b e `onClick` ficam vivos (correção do `@po`).** O S08 literal (`{...{ href: ... }}` depois do `href`) cai no `typecheck` com `TS2783` (medido pelo `@po`; o `@sm` só o mediu no guardrail). Ficam vivos no guardrail, no `eslint` e no `tsc`: atributo espalhado de objeto tipado com `href?: string` depois do `href` (S08b) e `onClick` que chama `preventDefault` e `window.open` (S09), ambos medidos. Declarados (D6); sem teste que finja prendê-los.
 4. **Teste que passa pela razão errada.** Cada amostra errada afirma o prefixo `AC2 (a)`, para não passar por "erro de leitura" ou por problema de outra regra.
 5. **Número no log.** As mensagens citam o tipo do nó, não o valor; o AC9 confere.
 6. **Caractere invisível.** Edição futura; o AC11 pede conferência por comando.
+7. **Reprovação conservadora (`@po`).** `namespace SUPPORT_HREF` ou `interface SUPPORT_HREF` ao lado da constante dão ao símbolo duas declarações e o desenho B reprova, embora o link não mude (P06, medido com `namespace`). Aceito: falha fechada, forma improvável.
+8. **Atualização do `typescript` (`@po`).** Se uma versão nova mudar `getSymbolAtLocation` em JSX, o símbolo vem vazio e o guardrail reprova ("0 declarações"): falha fechada, não aprovação silenciosa.
 
 ## Fora de escopo
 
 - Qualquer mudança em `LaudoUploader.tsx`, `WhatsAppFloat.tsx` ou outro arquivo de `web/src`; o texto, o número e o `encodeURIComponent` não mudam.
 - O limite do número trocado nos dois arquivos (Q06 e INFO-LF15-01 do gate; pergunta 2 ao dono).
 - Refatorar ou dividir `LaudoUploader.tsx` (D-04) e migrar o guardrail para um módulo extraído.
-- Pegar atributo espalhado ou `onClick` que desvia o link (S08); teste de comportamento (clicar e ver o link); conferência em navegador ou no WhatsApp (COND-LF15-02, com o dono).
+- Pegar atributo espalhado ou `onClick` que desvia o link (S08b, S09; D6 do `@po`, sem B-97); teste de comportamento (clicar e ver o link); conferência em navegador ou no WhatsApp (COND-LF15-02, com o dono).
 - Os demais guardrails do diretório; qualquer teste existente.
 
 ## Não conferido (registro do `@sm`)
@@ -178,7 +185,7 @@ Regra comum: o arquivo de teste cresce **por acréscimo de teste novo**; o que m
 
 Nenhuma migration, rota, autorização, dado clínico, segredo ou `service role` tocado (nada de `supabase/`, `web/src/app/api/` nem `web/src/lib/`); tenancy e RLS intactos; sem PII em log (o número de telefone fica fora da story, do teste novo e das mensagens); calculadoras e produção intocadas; nenhum arquivo de `.aiox-core/` editado; story só de teste, `web/src` sem diff.
 
-## Decisões abertas para o `@po` (propostas do `@sm`)
+## Decisões abertas para o `@po` (propostas do `@sm`; decididas em "Decisões do `@po`", que prevalece)
 
 - **D1 (onde entram as amostras).** Proposta: teste novo `REL-FIX-042 AC4` (e `AC4b`), sem editar `test('AC6 ...')`, porque a linha pede "nenhum teste existente editado" e "amostras novas no AC6" ao mesmo tempo. Alternativa: aceitar edição do AC6 e relaxar a regra "nada editado". Recomendo teste novo.
 - **D2 (desenho).** Proposta: B (`TypeChecker`), limites declarados. Alternativa: A (AST endurecido, lista fechada de ocorrências), com 4 falsos positivos medidos. Recomendo B.
@@ -187,21 +194,104 @@ Nenhuma migration, rota, autorização, dado clínico, segredo ou `service role`
 - **D5 (estimativa).** Proposta: 0,1 d, não 0,05 d (ver abaixo). Se o `@po` fixar 0,05 d, cortar S05 a S07 e o afrouxamento do verificador.
 - **D6 (S08 e `onClick`).** Proposta: declarar e não prender. Alternativa: abrir linha própria se o `@po` quiser prender atributo espalhado (B-97, abaixo, seria o lugar).
 
+## Validação do `@po`
+
+**Veredito: GO, 8/10** (2026-12-08, Pax). Story só de teste, bem levantada: o estado medido do `@sm` confere por execução (Q15 a Q17 e S01 a S07 verdes hoje, o falso positivo da sombra fora do `<a>`, o desenho B matando tudo sem falso positivo nas amostras dele, o custo por programa). O `@po` achou duas burlas que o desenho B como escrito deixava passar (`encodeURIComponent` sombreada, P07; segunda `const` no topo, P05, que hoje cai e voltaria a passar no guardrail), corrigiu o S08 (cai no `typecheck`) e um caractere combinante literal no AC11; ACs, mutantes, tarefas e estimativa ajustados.
+
+### Checklist de 10 pontos (`validate-next-story`)
+
+| # | Ponto | Resultado | Nota |
+|---|---|---|---|
+| 1 | Título claro e objetivo | PASS | Diz o que muda (o guardrail passa a resolver a ligação) e que é só teste |
+| 2 | Descrição completa | PASS | Problema em linguagem simples e no código com arquivo:linha conferidos nesta árvore (`LaudoUploader.tsx:41-43` e `:888`; detector `:48-80`; 5 testes) |
+| 3 | ACs testáveis | PARCIAL (corrigido pelo `@po`) | Testáveis, mas o AC2 aprovava P05 e P07 (medido no protótipo B), o AC7 dava o S08 como vivo em tudo (cai no `tsc`, `TS2783`) e o AC11 tinha `U+0301` e `U+0303` literais. Corrigidos AC1, AC2, AC3, AC4, AC6, AC7, AC11 e AC12 |
+| 4 | Escopo (dentro e fora) | PASS | Um arquivo de teste; `web/src` e testes existentes fora; S08b e `onClick` fora (D6) |
+| 5 | Dependências | PASS | B-64 Done no `main`; `@dev` rebaseia sobre `origin/main` |
+| 6 | Estimativa | PASS (ajustada) | 0,15 d (D5) |
+| 7 | Valor | PASS | Único atalho do veterinário quando o envio falha; tira também um falso positivo |
+| 8 | Riscos | PASS (ampliados) | Riscos 3 corrigido; 7 e 8 novos |
+| 9 | Critério de pronto | PASS | `lint`, `typecheck`, `test` com "Piso de cobertura: OK.", mutante por mutante, `git diff -U0` sem linha de `test(` removida |
+| 10 | Alinhamento com o plano | PARCIAL (corrigido) | Divergências 1 a 7 do `@sm` confirmadas; a linha B-77 precisa de texto novo (desenho, amostras em teste novo, estimativa): ver "Texto proposto para o plano" |
+
+Executor `@dev`, gate `@qa`. Sem UI, sem segurança nova, sem banco, sem PII. CodeRabbit: não se aplica.
+
+### Conferido por execução
+
+Cópia `git archive HEAD` de `3fca7d5` (`local/b77`, base `ea9bc4c`) fora da árvore, `web/node_modules` por link, Node 22.23.5, TypeScript 5.9.3; scripts e saídas no rascunho `po-b77/` da sessão (não versionado): `scripts/mut.py` (mutantes por troca de trecho único, com asserção de unicidade), `scripts/run.sh`, `scripts/lt.sh`, `scripts/tempo.mjs`, `variants/B.ts`, `variants/Bplus.ts`, `variants/Bfinal.ts`, `out/`. Componente e teste restaurados depois de cada mutante e conferidos por `diff -r` contra a base; a árvore ficou limpa. O número de telefone não aparece em nenhuma saída guardada pelo `@po` (mascarado).
+
+1. **Base:** arquivo isolado 5/5; suíte inteira com o teste de hoje 1913/1913, "Piso de cobertura: OK." Confere com o `@sm`.
+2. **Hoje (detector atual), arquivo isolado:** Q15, Q16, Q17, S01 a S08 **verdes** (confere). Q15, Q16, Q17 e P07a também na **suíte inteira: 1913/1913** cada, com "Piso de cobertura: OK." (confere). Falso positivo confirmado: bloco interno, `for-of` e `catch` fora do `<a>` reprovados por "2 declarações". Controles: duplicata no corpo, import, dois usos e P02 caem (confere).
+3. **Burlas do `@po` contra o detector de hoje:** P01 (`export let`), P03 (sombra dentro do `<a>`), P04 (`function` no topo), P06 (`namespace`), P07a, P07b, P07c (`encodeURIComponent` sombreada), S08b e S09 (`onClick`) **verdes**; já caem no guardrail: `as const` e `satisfies` no template e `declare const` sozinho (`AC2 (b)`), `declare const` antes da constante (`AC2 (a)`, 2 declarações) e valor calculado no template (`String.fromCharCode(79) + ...`, `AC2 (c)`). O `href` duplicado no `<a>` fica verde no guardrail e cai no `eslint` e no `tsc` (item 6).
+4. **Protótipo B do `@po`** (`lerSuporte` reescrito na cópia como o AC2 do `@sm`, nenhum `test(` editado): fonte real 5/5. Mata Q15, Q16, Q17, S01 a S07, P01, P02, P03, P04, P06 e os controles; aprova os 9 equivalentes (bloco, `for-of`, `catch`, `export const`, anotação, segunda leitura, parâmetro fora do `<a>`, propriedade, `export { SUPPORT_HREF }`). **Deixa passar P05** (segunda `const` no topo: o símbolo da segunda declaração é outro; hoje cai; o `tsc` reprova com `TS2451`) e **P07a, P07b, P07c** (o desenho não olha a ligação de `encodeURIComponent`; P07a: `eslint` 0 erros e 1 aviso, `tsc` 0, suíte 1913/1913).
+5. **Protótipo B com as decisões do `@po`** (`variants/Bfinal.ts`: mais a contagem de declarações de nível superior com o nome e `encodeURIComponent` sem símbolo no programa `noLib`): mata tudo do item 4 mais P05 e P07a a P07c, com as mensagens `AC2 (a)` e `AC2 (c)`; os 9 equivalentes e o espalhado antes do `href` verdes. Na cópia: `eslint src/ scripts/ tests/` 0, `tsc --noEmit` 0, `npm test` (`web/`) **1913/1913**, "Piso de cobertura: OK." (sem testes novos; só o detector trocado).
+6. **S08 e vizinhos** (`eslint` no componente e `tsc --noEmit`): S08 literal: guardrail verde, `tsc` **`TS2783`** (cai no gate); S08b (espalhado de objeto tipado `{ href?: string }` depois do `href`): verde, `eslint` 0, `tsc` 0; S09 (`onClick` com `window.open`): verde, 0, 0; espalhado **antes** do `href`: verde e equivalente; `href` duplicado: `react/jsx-no-duplicate-props` (erro) e `TS17001`.
+7. **Custo:** mediana de 19 repetições sobre o componente real: `createSourceFile` 8,4 ms; `createProgram` com `getTypeChecker` 16,2 ms (36 ms na primeira). Arquivo de teste isolado: 535 ms hoje, 584 ms com `Bfinal`.
+8. **Desenho A** (protótipo do `@sm`, `sm-b77/proto.mjs`, rodado de novo): reprova 4 das 6 amostras legítimas (parâmetro interno, segunda leitura, propriedade, bloco), aprova S08. Confere.
+
+### Burlas testadas pelo `@po`
+
+| Id | Burla | Hoje | B do `@sm` | B do `@po` | `eslint` / `tsc` |
+|---|---|---|---|---|---|
+| P01 | `export let` + reatribuição em função exportada | verde | cai (`const`) | cai | 0 / 0 |
+| P02 | `import { OUTRO as SUPPORT_HREF }` (reexport com alias) | cai | cai (`ImportSpecifier`) | cai | não medido |
+| P03 | sombra **dentro** do `<a>` (parâmetro de função que envolve o `<a>`) | verde | cai (`Parameter`) | cai | aviso / 0 |
+| P04 | `function SUPPORT_HREF` no topo depois da constante | verde | cai (`FunctionDeclaration`) | cai | 0 / `TS2300` |
+| P05 | segunda `const SUPPORT_HREF` no topo | cai | **verde** | cai | 0 / `TS2451` |
+| P06 | `namespace SUPPORT_HREF` ao lado (não muda o link) | verde | cai (2 declarações) | cai (conservador) | não medido |
+| P07a | `function encodeURIComponent` no topo | verde | **verde** | cai (`AC2 (c)`) | aviso / 0 |
+| P07b | `const encodeURIComponent = ...` no topo | verde | **verde** | cai | aviso / 0 |
+| P07c | `import { x as encodeURIComponent }` | verde | **verde** | cai | não medido |
+| P08 | `as const` no template | cai (`AC2 (b)`) | cai | cai | não medido |
+| P09 | `satisfies string` no template | cai (`AC2 (b)`) | cai | cai | não medido |
+| P10 | `declare const SUPPORT_HREF: string` (sozinho ou antes) | cai | cai | cai | não medido |
+| P11 | valor calculado no template (`String.fromCharCode(79) + ...`) | cai (`AC2 (c)`) | cai | cai | não medido |
+| S08b | espalhado tipado `{ href?: string }` depois do `href` | verde | verde | verde (D6) | 0 / 0 |
+| S09 | `onClick` com `preventDefault` e `window.open` | verde | verde | verde (D6) | 0 / 0 |
+
+### Não conferido pelo `@po`
+
+- A implementação: só protótipos descartáveis; mensagens, ordem das regras e o texto das amostras são do `@dev`.
+- Os afrouxamentos do verificador (Mutantes, "Do verificador"): não rodados pelo `@po`.
+- `npm run lint` e `npm run typecheck` da raiz por mutante (só `eslint` no componente e `tsc --noEmit` em `web/`); `lint` e `tsc` de P02, P06, P07c e P08 a P11.
+- S01 a S07 na suíte inteira (só no arquivo isolado, como o `@sm`).
+- CI, outras plataformas além de Linux, outras versões de Node e `typescript`.
+
+## Decisões do `@po`
+
+Prevalecem sobre as propostas do `@sm` e sobre o texto antigo da story onde houver conflito.
+
+| # | Decisão | Motivo |
+|---|---|---|
+| D1 | **Teste novo** (`REL-FIX-042 AC4` e `AC4b`); `test('AC6 ...')` sem edição | A linha pede ao mesmo tempo "amostras no AC6" e "nenhum teste existente editado"; vale a segunda, que é a regra da casa e permite ao `@qa` provar por `git diff -U0` |
+| D2 | **B (`TypeChecker`), com dois acréscimos**: (i) uma só declaração de nível superior chamada `SUPPORT_HREF` (variável, função, classe, enum ou import), `AC2 (a)`; (ii) `encodeURIComponent` sem símbolo no programa em memória (`noLib`), `AC2 (c)`. Host do compilador escrito à mão, só em memória (`getSourceFile`, `fileExists` e `readFile` só para o arquivo; nenhum `ts.sys`) | Medido: B faz a pergunta certa e não tem os 4 falsos positivos do A; mas, como escrito, aprova P05 (que hoje cai, regressão de controle; só o `tsc` pegaria) e P07 (mesmo defeito do TEST-LF15-01, "pelo nome e não pela ligação", em `encodeURIComponent`). Os dois acréscimos custam umas 15 linhas e foram medidos. Custo de manter `createProgram`: ~8 ms a mais por programa, ~50 ms no arquivo; API pública e estável; se mudar, o guardrail falha fechado (Riscos 8). A fica descartado |
+| D3 | **Não varrer atribuição** | Com `const` exigido na declaração ligada ao `href`, atribuição só existe para `let`/`var` (reprovados, inclusive `export let`, P01) ou quebra o `tsc` (`TS2588`) |
+| D4 | **Aprovar sombra fora do `<a>`** e reprovar sombra dentro dele | O link não muda fora; dentro, o B pega (P03 medido). Tira o falso positivo de hoje |
+| D5 | **0,15 d** | O `@sm` mediu 0,1 d para 18 amostras e 10 mutantes; os acréscimos da D2 somam 2 regras, ~11 amostras e 7 mutantes a medir, mais 2 afrouxamentos do verificador |
+| D6 | **Declarar S08b e S09; não abrir a B-97** | O S08 literal já cai no `typecheck` (`TS2783`), então o caso que o `@sm` queria levar à B-97 não está vivo no gate. Os que vivem (espalhado tipado opcional e `onClick`) exigem mudar o comportamento do botão de propósito, fora do risco de manutenção que este guardrail vigia (perder o acento); prendê-los por AST seria uma lista de atributos proibidos sempre incompleta (outros eventos, `ref`, componente envolvente). A prova de comportamento é a COND-LF15-02, com o dono |
+
+**Arquivo que o `@dev` toca:** `web/tests/unit/guardrails/suporte-whatsapp-com-acento.test.ts` (corpo de `lerSuporte` e um auxiliar do programa em memória; 5 → pelo menos 7 testes; nenhuma linha de `test(` existente removida ou editada), mais esta story (caixas, File List, Dev Agent Record).
+
 ## Estimativa
 
-O plano diz 0,05 d (cerca de 25 minutos de um dia de 8 h). **Não cabe**: o trabalho tem teste novo com 18 amostras (12 erradas e 6 certas), reescrita do detector com `TypeChecker`, 10 mutantes mais controles e equivalentes rodados um por vez, três afrouxamentos do verificador e o gate (a suíte inteira leva cerca de 65 s com `lint` e `typecheck` na cópia de medição). Proposta: **0,1 d**. O protótipo de B (medição acima) é a parte barata; o que pesa é a prova por mutante.
+O plano diz 0,05 d (cerca de 25 minutos de um dia de 8 h). **Não cabe**: o trabalho tem teste novo com 18 amostras (12 erradas e 6 certas), reescrita do detector com `TypeChecker`, 10 mutantes mais controles e equivalentes rodados um por vez, três afrouxamentos do verificador e o gate (a suíte inteira leva cerca de 65 s com `lint` e `typecheck` na cópia de medição). Proposta: **0,1 d**. O protótipo de B (medição acima) é a parte barata; o que pesa é a prova por mutante. **Decidido pelo `@po`: 0,15 d** (D5).
 
 ## Texto proposto para o plano
 
-Alteração na linha B-77 (feita pelo orquestrador, não pelo `@sm`): estimativa 0,1 d; "três amostras novas no autoteste (AC6)" passa a "amostras novas em teste novo, sem editar o AC6"; "(ou resolve o símbolo do `href` pelo `TypeChecker`)" vira o desenho recomendado; história: `REL-FIX-042`.
+**Decisão do `@po`:** a linha B-77 precisa de correção (desenho B com dois acréscimos, amostras em teste novo, burlas a mais, estimativa 0,15 d). **Nenhuma linha nova** (D6: sem B-97).
 
-Linha nova, só se o `@po` aprovar a D6:
+**Linha B-77 corrigida** (substitui a de `docs/plano-conclusao-2026-12.md:135` no `main`; 6 colunas e 7 barras, nenhuma barra dentro de célula):
 
-> | B-97 | Guardrail do WhatsApp do suporte não vê atributo espalhado nem `onClick` que desvia o link do botão (resíduo da `REL-FIX-042`, só teste): `<a href={SUPPORT_HREF} {...{ href: ... }}>` abre outro texto com o guardrail e o `lint` verdes (medido); `onClick` que redireciona não foi medido. Baixa prioridade | `@dev` `@qa` | B-77 | 0,05 d | Detector reprova atributo espalhado e `onClick` no `<a>` de `SUPPORT_HREF`; cada mutante citado morre; nenhum teste existente editado; `lint`, `typecheck` e `test` verdes |
+```
+| B-77 | Guardrail do texto do WhatsApp do suporte não resolve a ligação de `SUPPORT_HREF`, o que sobra depois da `LAB-FIX-015` (gate do `@qa`; só teste, sem mudar código; story `REL-FIX-042`, GO 8/10 do `@po`): TEST-LF15-01, o detector de `web/tests/unit/guardrails/suporte-whatsapp-com-acento.test.ts` acha `SUPPORT_HREF` e `encodeURIComponent` pelo nome e não exige `const`; sobrevivem, com os 5 casos verdes, a suíte inteira verde e o `lint` sem erro, `let` reatribuída em nível de módulo, `const { SUPPORT_HREF } = {...}` no corpo de `LaudoUploader`, `SUPPORT_HREF` com valor padrão nos parâmetros desestruturados do componente, o `<a>` dentro de função com parâmetro `SUPPORT_HREF` e `encodeURIComponent` sombreada por função ou constante do arquivo (medido pelo `@po`); em todos o botão abre outro texto. Limites declarados, sem linha nova: atributo espalhado de objeto com `href` opcional depois do `href` e `onClick` que desvia o link (o espalhado literal cai no `typecheck`, `TS2783`). Código atual certo. Origem: gate da `LAB-FIX-015`. Baixa prioridade | `@dev` `@qa` | B-64 | 0,15 d | O detector resolve o identificador do `href` pelo `TypeChecker` (programa em memória, `noLib`) e exige uma `VariableDeclaration` `const` de nível superior, uma só declaração com o nome no topo e `encodeURIComponent` sem declaração no arquivo; sombra fora do `<a>` passa a ser aprovada; amostras erradas e certas em testes novos (`REL-FIX-042 AC4` e `AC4b`), sem editar o AC6 nem outro teste existente; cada mutante citado morre; `lint`, `typecheck` e `test` verdes |
+```
+
+**Quando implementada:** o `@qa` preenche o veredito e o `N/N` do `npm test` no início da primeira célula, como nas demais linhas; as outras colunas ficam como acima.
+
+O texto que o `@sm` propôs para a B-97 **não foi aceito** (D6 do `@po`) e saiu desta seção; está na versão 0.1 da story (commit `3fca7d5`), só como histórico.
 
 ## File List (prevista)
 
-- `web/tests/unit/guardrails/suporte-whatsapp-com-acento.test.ts` (corpo de `lerSuporte`; testes novos `REL-FIX-042 AC4` e `AC4b`; cabeçalho de comentário se preciso)
+- `web/tests/unit/guardrails/suporte-whatsapp-com-acento.test.ts` (corpo de `lerSuporte` e auxiliar do programa em memória; testes novos `REL-FIX-042 AC4` e `AC4b`; cabeçalho de comentário se preciso, citando os limites S08b e S09)
 - `docs/stories/REL-FIX-042.guardrail-do-whatsapp-do-suporte-resolve-a-ligacao-de-support-href.md` (esta story: caixas, File List, Dev Agent Record)
 - No fim, pelo orquestrador: o gate do `@qa` e o plano.
 
@@ -231,3 +321,4 @@ Resultado: **GO para o `@po`**, com D1 a D6 abertas. Olhar primeiro a divergênc
 | Data | Versão | Descrição | Autor |
 |---|---|---|---|
 | 2026-12-08 | 0.1 | Story criada em Draft a partir da linha B-77 e do gate da `LAB-FIX-015`, com 10 mutantes e 1 limite reproduzidos, dois desenhos prototipados e o escolhido aplicado ao teste de uma cópia | `@sm` (River) |
+| 2026-12-08 | 0.2 | Validada pelo `@po`: GO 8/10, Ready. Decisões D1 a D6; acréscimos ao desenho B (contagem no topo, `encodeURIComponent` sem declaração); burlas P01 a P11 medidas; S08 corrigido (cai no `typecheck`); AC1 a AC4, AC6, AC7, AC11 e AC12, mutantes, tarefas, riscos, estimativa (0,15 d) e texto do plano ajustados; sem B-97 | `@po` (Pax) |

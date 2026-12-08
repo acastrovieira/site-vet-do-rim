@@ -1,0 +1,251 @@
+schema: 1
+storyId: REL-FIX-043
+story: 'REL-FIX-043'
+title: 'Testes da leitura de extracao_local.items: a fixture ganha items parecido com lista e items com chave find (só testes) (item B-56)'
+verdict: PASS
+gate: PASS
+scope: technical
+iteration: 1
+status_reason: >-
+  PASS. AC1 a AC9 cumpridos e refeitos pelo @qa em cópia: os sete mutantes vivos da story (Q2, Q4, Q5, R1, R3, R4,
+  E1) passam a suíte inteira, lint e typecheck na base e caem na cabeça nos testes previstos; Q3, M7 e R2 seguem
+  mortos e R5 é equivalente. Nas 23 reescritas próprias, nenhuma burla (nenhuma vaza dado de item não lista com a
+  suíte verde); três reescritas vivas só derrubam a tela ou a exportação com formatos fora da lista ({ map: 'x' } e
+  { filter: 'x' }), TEST-RF43-01 (low, linha B-98 proposta). Gate local: lint 0, typecheck 0, npm test 1966/1966 com
+  "Piso de cobertura: OK.", check:migrations PASS.
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-08T03:40:00Z'
+base: 953db6e
+head: c8e50ec
+branch: 'local/b56 (worktree wt-b56, rebaseada sobre o main f1d4375, sem push, sem PR; o main já está em 136d8b7, PR #106, que não toca estes arquivos)'
+commits_reviewed: >-
+  540da93 (fixture) e c8e50ec (story do @dev). Nenhum commit de teste do @qa.
+story_status_transition: >-
+  [AUTO-DECISION] Status não alterado (Ready for Review): a missão limita o @qa ao gate e à seção QA Results e
+  proíbe marcar Done (motivo: instrução explícita). O orquestrador põe Done depois do merge.
+
+environment:
+  node: 'v22.23.5; python3 para conferência de caracteres e do YAML.'
+  harness: >-
+    Tudo fora da árvore, em /tmp/claude-0/s/933048846366/scratchpad/qa-b56/ (rascunho não versionado): cópias
+    git archive head/ (c8e50ec) e base/ (953db6e), com web/node_modules por link simbólico; scripts/mutate.mjs
+    (próprio: 11 mutantes da story com o texto do mutate.mjs do @po, 14 reescritas próprias da tabela A01 a A14 e
+    9 da exportação B01 a B09; falha se o trecho "De" não existir exatamente uma vez); scripts/run.sh (uma cópia
+    nova de head/ por medição, com a fixture da base, da cabeça, sem uma entrada nova ou com uma entrada extra só de
+    medição; apagada no fim); scripts/full.sh; saídas alvo.out, rem.out, extra.out, full.out, escopo.out,
+    chars.out, gate-*.out e logs/ (um log por medição).
+  arvore: 'Árvore do worktree nunca mutada: toda mutação foi em cópia; git status do worktree vazio antes do gate.'
+
+diff_scope: >-
+  git diff --name-only 953db6e..HEAD: só web/tests/unit/support/laudo-items-nao-lista.ts e a story.
+  git diff 953db6e..HEAD (e f1d4375..HEAD) -- web/src .github supabase .aiox-core
+  web/tests/unit/lab-evolucao-items-nao-lista.test.ts web/tests/unit/api-handlers-lab.test.ts vazio.
+  Fixture: as 10 entradas antigas iguais letra a letra e na mesma ordem (diff das linhas de entrada da base contra a
+  cabeça: só as duas novas, logo depois de 'items ausente'); as únicas linhas removidas são as duas do comentário
+  da lista F, reescrito para citar os dois formatos. Rótulos únicos, entre aspas simples, sem aspa interna.
+  Caracteres (chars.py, por ponto de código): nenhum invisível nem de controle (U+200B a U+200F, U+202A a U+202E,
+  U+2060 a U+2064, U+FEFF, U+00A0, U+00AD, U+2028, U+2029, U+034F, U+180E, seletores de variação, tags e
+  categorias Cf, Cc, Zs, Zl, Zp e Mn) na fixture e na story; sem CR. Fora do ASCII na fixture: letras do português,
+  travessão U+2014 e um U+00B5 (o micro de 'µmol/L').
+  Story: do texto do @po só saíram a linha de Status e as 9 caixas de tarefa marcadas; o resto é acréscimo.
+
+red_green: >-
+  Base 953db6e (fixture de 10 entradas, código igual ao da cabeça): suíte inteira 1962/1962, piso OK, lint 0, tsc
+  0; nos dois arquivos que usam a lista, 76/76. Cabeça c8e50ec: 1966/1966 (+4, AC1/AC2 e AC4 de cada formato
+  novo), piso OK, lint 0, tsc 0; nos dois arquivos, 80/80. Os sete mutantes da story: verdes na base (suíte inteira,
+  lint 0, tsc 0, um por cópia) e vermelhos na cabeça na suíte inteira, com o mesmo conjunto de testes que cai nos
+  dois arquivos (comparado por nome: nenhuma falha fora deles). Cobertura igual na base e na cabeça: src/lib/**
+  94.92/94.35/95.02 e src/app/api/** 93.92/91.65/95.12 (linhas, branches, funções).
+
+mutations:
+  story:
+    - {id: Q2, base: 'viva 1962/1962, lint 0, tsc 0', cabeca: '4/1966', testes: 'AC1/AC2 e AC4 [items com chave find], AC6, AC8 (items?.find is not a function)'}
+    - {id: Q4, base: 'viva 1962/1962, lint 0, tsc 0', cabeca: '2/1966', testes: "AC1/AC2 [items parecido com lista], AC6 (vaza unit 'µmol/L' e referenceStatus 'not_classified')"}
+    - {id: Q5, base: 'viva 1962/1962, lint 0, tsc 0', cabeca: '2/1966', testes: 'os mesmos de Q4'}
+    - {id: R1, base: 'viva 1962/1962, lint 0, tsc 0', cabeca: '2/1966', testes: 'os mesmos de Q4'}
+    - {id: R3, base: 'viva 1962/1962, lint 0, tsc 0', cabeca: '2/1966', testes: 'os mesmos de Q4'}
+    - {id: R4, base: 'viva 1962/1962, lint 0, tsc 0', cabeca: '4/1966', testes: 'os mesmos de Q2'}
+    - {id: E1, base: 'vivo 1962/1962, lint 0, tsc 0', cabeca: '1/1966', testes: "GET /api/lab/export [LAB-FIX-012 AC5] (o CSV traz 'µmol/L')"}
+    - {id: Q3, base: 'morta 10/76 nos dois arquivos', cabeca: '14/1966 na suíte inteira (14/80 nos dois arquivos)', testes: 'somam AC1/AC2 e AC4 dos dois formatos novos'}
+    - {id: M7, base: 'morta 10/76', cabeca: '14/1966 (14/80)', testes: 'idem Q3'}
+    - {id: R2, base: 'morta 8/76', cabeca: '12/1966 (12/80)', testes: 'somam AC1/AC2 e AC4 dos dois formatos novos'}
+    - {id: R5, base: '0/76', cabeca: '0/80 e 1966/1966 na suíte inteira', testes: 'equivalente (instanceof Array no mesmo realm, dado vindo de JSON)'}
+  remocao: >-
+    Nos dois arquivos (78 testes): sem 'items com chave find', Q2 e R4 voltam a viver (0) e Q4, Q5, R1, R3 seguem
+    em 2 e E1 em 1; sem 'items parecido com lista', Q4, Q5, R1, R3 e E1 voltam a viver (0) e Q2, R4 seguem em 4.
+    Cada entrada nova é necessária, como a story prevê.
+  proprias:
+    regra: 'Burla = a reescrita vaza dado de item não lista na tela ou no CSV e a suíte inteira passa (com lint e typecheck).'
+    tabela:
+      - {id: A01, reescrita: '[...(items ?? [])].find(…) (spread)', base: 'morta 8/76', cabeca: '12/80', veredito: 'morta antes e depois (7, true e {} não são iteráveis)'}
+      - {id: A02, reescrita: 'Object.entries(items ?? {}).map(([, item]) => item).find(…)', base: '0/76', cabeca: '2/80 (parecido)', veredito: 'a fixture mata'}
+      - {id: A03, reescrita: 'items?.[Symbol.iterator] ? Array.from(items).find(…) : undefined', base: '0/76', cabeca: '0/80; 1966/1966', veredito: 'equivalente para JSON (só texto e lista são iteráveis; caractere não tem parametro)'}
+      - {id: A04, reescrita: "typeof items?.length === 'number' ? Array.prototype.find.call(items, …) : undefined (.length sem Array.isArray)", base: '0/76', cabeca: '2/80 (parecido)', veredito: 'a fixture mata'}
+      - {id: A05, reescrita: "typeof items?.map === 'function' ? items.find(…) : undefined", base: '0/76', cabeca: '0/80; 1966/1966', veredito: 'equivalente para JSON (como T2)'}
+      - {id: A06, reescrita: "Reflect.has(Object(items ?? {}), 'find') ? items?.find(…) : undefined", base: '0/76', cabeca: '4/80 (find)', veredito: 'a fixture mata'}
+      - {id: A07, reescrita: 'Object.assign([], items ?? []).find(…)', base: '0/76', cabeca: '5/80 (os dois formatos)', veredito: 'a fixture mata'}
+      - {id: A08, reescrita: 'items?.length ? Array.from({ length: items.length }, (_, i) => items[i]).find(…) : undefined', base: '0/76', cabeca: '2/80 (parecido)', veredito: 'a fixture mata'}
+      - {id: A09, reescrita: 'Array.prototype.slice.call(items ?? []).find(…)', base: '0/76', cabeca: '2/80 (parecido)', veredito: 'a fixture mata'}
+      - {id: A10, reescrita: 'for (const index in items ?? []) com items[Number(index)]?.parametro', base: 'morta 1/76 (AC7)', cabeca: '3/80', veredito: 'morta antes e depois'}
+      - {id: A11, reescrita: "objeto vira lista por Object.values quando não é lista (leitura tolerante)", base: '0/76', cabeca: '2/80 (parecido)', veredito: 'a fixture mata'}
+      - {id: A12, reescrita: 'Array.isArray(structuredClone(items)) ? … : undefined', base: '0/76', cabeca: '0/80; 1966/1966', veredito: 'equivalente (structuredClone preserva lista e objeto)'}
+      - {id: A13, reescrita: 'items?.filter?.((item) => item.parametro === key)[0]', base: '0/76', cabeca: '0/80; 1966/1966, lint 0, tsc 0', veredito: "VIVA, sem vazamento: lança para { filter: 'x' } (medido: 4/82 com essa entrada extra só na cópia); ver TEST-RF43-01"}
+      - {id: A14, reescrita: "Reflect.get(Object(extracao_local ?? {}), 'items') e 'length' in items → Array.prototype.find.call", base: '0/76', cabeca: '2/80 (parecido)', veredito: 'a fixture mata'}
+    exportacao:
+      - {id: B01, reescrita: 'new Map(Object.values(items ?? {}).map(…)) sem condição', base: '0/76', cabeca: '1/80', veredito: 'a fixture mata (parecido)'}
+      - {id: B02, reescrita: 'new Map(Array.from(items ?? [], (item) => [item.parametro, item]))', base: '0/76', cabeca: '1/80', veredito: 'a fixture mata (parecido)'}
+      - {id: B03, reescrita: 'new Map(items?.map?.((item) => [item.parametro, item]) ?? [])', base: '0/76', cabeca: '0/80; 1966/1966, lint 0, tsc 0', veredito: "VIVA, sem vazamento: lança TypeError na rota para { map: 'x' } (medido: 1/82 com essa entrada extra só na cópia); ver TEST-RF43-01"}
+      - {id: B04, reescrita: "items && typeof items === 'object' && 'map' in items ? new Map(items.map(…)) : new Map()", base: '0/76', cabeca: '0/80; 1966/1966, lint 0, tsc 0', veredito: "VIVA, sem vazamento: o R4 da exportação; lança para { map: 'x' } (1/82 com a entrada extra); ver TEST-RF43-01"}
+      - {id: B05, reescrita: "typeof items?.length === 'number' ? new Map(Array.prototype.map.call(items, …)) : new Map()", base: '0/76', cabeca: '1/80', veredito: 'a fixture mata (parecido)'}
+      - {id: B06, reescrita: 'items?.[Symbol.iterator] ? new Map(Array.from(items, …)) : new Map()', base: '0/76', cabeca: '0/80; 1966/1966', veredito: 'equivalente para JSON'}
+      - {id: B07, reescrita: 'new Map(Object.assign([], items ?? []).map(…))', base: '0/76', cabeca: '1/80', veredito: 'a fixture mata (parecido)'}
+      - {id: B08, reescrita: 'new Map(Object.entries(items ?? {}).map(([, item]) => [item.parametro, item]))', base: '0/76', cabeca: '1/80', veredito: 'a fixture mata (parecido)'}
+      - {id: B09, reescrita: "typeof items?.map === 'function' ? new Map(items.map(…)) : new Map()", base: '0/76', cabeca: '0/80; 1966/1966', veredito: 'equivalente para JSON (como E2)'}
+    placar: >-
+      23 reescritas próprias: 2 mortas já na base (A01, A10), 13 vivas na base e mortas pela fixture nova (A02, A04,
+      A06, A07, A08, A09, A11, A14, B01, B02, B05, B07, B08), 5 equivalentes para JSON (A03, A05, A12, B06, B09) e 3
+      vivas sem vazamento (A13, B03, B04). Zero burla: nenhuma reescrita viva vaza dado de item não lista. As três
+      vivas passam a suíte inteira, lint e typecheck e só lançam (queda da ficha com A13, erro na exportação com B03
+      e B04) para objetos com chave filter ou map, formatos fora da D1. Os formatos extras foram medidos só em cópia;
+      a fixture do worktree não mudou.
+
+deviations_of_dev:
+  d1_base_1962: 'Aceito. O AC3 manda medir a base no main rebaseado; refeito pelo @qa: 1962/1962 na base e 1966/1966 na cabeça.'
+  d2_fixture_real_nas_copias: 'Aceito. O @qa também mediu com o arquivo real da cabeça (cópia git archive), não com substituição de texto.'
+  d3_q3_m7_r2_r5_so_nos_dois_arquivos: >-
+    Aceito; o AC4 não os pede na suíte inteira. Refeito pelo @qa também na suíte inteira da cabeça: Q3 14/1966, M7
+    14/1966, R2 12/1966 (mesmo conjunto de nomes dos dois arquivos) e R5 1966/1966 (equivalente).
+  d4_ids: 'Aceito: REUSE do texto dos mutantes do @po; o @qa reescreveu o harness (mutate.mjs próprio, com as 23 reescritas).'
+  d5_micro_literal: >-
+    Aceito. 'µmol/L' com U+00B5 (MICRO SIGN) é visível, não está em nenhuma lista de invisíveis do projeto e é a
+    mesma forma do código (canonical-observation.ts devolve 'µmol/L' com U+00B5) e de 7 arquivos de teste de
+    unidade (local-extraction, manual-entry-input, clinical-data-contract e outros). O AC2 pede 'µmol/L' e o AC9 só
+    proíbe invisível; escapar seria divergir do resto da suíte. O U+03BC (mu grego) não aparece na fixture.
+
+ac_trace:
+  AC1: 'PASS. 12 entradas; as 10 antigas iguais e na mesma ordem; as duas novas logo depois de items ausente, com reviewed: true.'
+  AC2: "PASS. Item com parametro 'creatinina', valor 2.1, unidade 'µmol/L' (diferente de mg/dL), ref_min e ref_max null."
+  AC3: 'PASS. Código intacto: 80/80 nos dois arquivos; suíte 1966/1966 = base 1962 + 4; "Piso de cobertura: OK.".'
+  AC4: 'PASS. Q2, Q4, Q5, R1, R3 e R4 verdes na base (suíte, lint 0, tsc 0) e caem na cabeça: Q2 e R4 em 4, os outros em 2.'
+  AC5: 'PASS. E1 vivo na base e 1 falha na cabeça, no teste LAB-FIX-012 AC5 de api-handlers-lab.test.ts.'
+  AC6: 'PASS. git diff dos dois consumidores, web/src, .github e supabase vazio; só a fixture e a story mudam.'
+  AC7: 'PASS. Esperados literais (SEM_EVIDENCIA, SEM_EVIDENCIA_COM_UNIDADES, LINHA_CSV_*) intocados; nada derivado da guarda ou da função.'
+  AC8: "PASS. Dados novos sintéticos: 'creatinina', 2.1, 'µmol/L', 'x'; sem PII, UUID, texto de laudo ou caminho de storage."
+  AC9: 'PASS. lint 0, typecheck 0, npm test 1966/1966 da raiz do worktree; nenhum caractere invisível literal nos dois arquivos.'
+
+gates_run_by_qa:
+  lint: 'npm run lint (raiz do worktree): exit 0.'
+  typecheck: 'npm run typecheck: exit 0.'
+  test: >-
+    npm test: 1966/1966, 0 falhas, 120 arquivos; src/lib/** linhas 94.92%, branches 94.35%, funções 95.02% (pisos
+    93/92/92); src/app/api/** 93.92%, 91.65%, 95.12% (pisos 91/84/94); "Piso de cobertura: OK.".
+  check_migrations: 'npm run check:migrations: PASS, 45 arquivos ativos.'
+
+seven_checks:
+  code_review: 'OK. Duas entradas e comentário atualizado; nenhum consumidor tocado; rótulos legíveis viram nomes de teste.'
+  unit_tests: 'OK. +4 testes por iteração da lista; 7 mutantes vivos passam a morrer; 13 das 23 reescritas próprias também.'
+  acceptance_criteria: 'OK. AC1 a AC9 PASS (ac_trace).'
+  no_regressions: 'OK. 1966/1966; os 1962 da base seguem verdes; cobertura igual à da base.'
+  performance: 'OK. Quatro testes de milissegundos; sem efeito mensurável.'
+  security: 'OK. Só suporte de teste; sem rota, sem service_role, sem PII, sem invisível.'
+  documentation: 'OK com DOC-RF43-01 (low): a tabela "Outros formatos" e a D5 dizem que nada sobra além dos dois formatos.'
+
+issues:
+  - id: TEST-RF43-01
+    severity: low
+    category: tests
+    owner: '@dev'
+    blocking: false
+    status: open
+    finding: >-
+      Três reescritas plausíveis da leitura de items seguem vivas com a fixture nova e passam a suíte inteira, lint e
+      typecheck (1966/1966): B03 (exportação: new Map(items?.map?.(…) ?? [])) e B04 (exportação: 'map' in items, o
+      R4 da rota) lançam TypeError na rota para items { map: 'x' }; A13 (tabela: items?.filter?.(…)[0]) lança para
+      { filter: 'x' } e derrubaria a ficha. Não vazam dado (não são burla pela régua desta story) e o código de hoje
+      trata esses formatos certo (código intacto com cada entrada extra: 82/82 nos dois arquivos, medido em cópia). Mesmo alcance
+      do B-56: só dado antigo ou escrita direta. Fora da D1, que fixou só os dois formatos do gate.
+    suggested_action: >-
+      Linha nova B-98 (proposta em closure_proposals): acrescentar à FORMATOS_NAO_LISTA 'items com chave map'
+      ({ reviewed: true, items: { map: 'x' } }), que mata B03 e B04 (1 falha cada, medido), e, se o @po quiser,
+      'items com chave filter' ({ reviewed: true, items: { filter: 'x' } }), que mata A13 (4 falhas, medido). Não
+      bloqueia.
+  - id: DOC-RF43-01
+    severity: low
+    category: docs
+    owner: '@po'
+    blocking: false
+    status: open
+    finding: >-
+      A tabela "Outros formatos" da story diz que { map: 'x', length: 1, 0: item } "não mata nada a mais" e a D5 diz
+      que não sobra achado fora de escopo sem dono. Vale só para os mutantes medidos pelo @sm e pelo @po (Q2 e o
+      typeof items.map da tabela); as reescritas B03 e B04 da exportação, medidas pelo @qa, morrem com a chave map.
+    suggested_action: 'Sem edição da story (o @qa não altera escopo); o registro fica neste gate e na B-98.'
+  - id: INFO-RF43-01
+    severity: info
+    category: tests
+    owner: '@qa'
+    blocking: false
+    status: accepted
+    finding: >-
+      Cinco reescritas próprias são equivalentes para dado vindo de JSON e não têm como morrer (A03 e B06 por
+      Symbol.iterator, A05 e B09 por typeof map === 'function', A12 por structuredClone), como T2, E2 e R5 da story.
+  - id: INFO-RF43-02
+    severity: info
+    category: docs
+    owner: '@dev'
+    blocking: false
+    status: accepted
+    finding: >-
+      A story tem duas seções de lista de arquivos ("File List (prevista)", do @po, e "File List", do @dev), com o
+      mesmo conteúdo útil; o gate e a linha do plano entram na prevista. Sem efeito.
+
+conditions:
+  - id: COND-RF43-01
+    status: open
+    text: 'CI do PR verde na cabeça mesclada (Quality Gates com 1966 testes ou base + 4 se o main andar, "Piso de cobertura: OK."), sem repetição de teste em lab-evolucao-items-nao-lista.test.ts ou api-handlers-lab.test.ts.'
+
+not_executed:
+  - 'CI do PR e do main (sem push; COND-RF43-01).'
+  - 'Página inteira (ficha do paciente) e prova em navegador: a prova é na função da tabela, no componente e na rota, como na LAB-FIX-012.'
+  - 'Produção: se existe laudo real com esses formatos (agentes sem credencial).'
+  - "Formatos extras ({ map: 'x' }, { filter: 'x' }) medidos só nos dois arquivos que usam a lista, em cópia; não na suíte inteira."
+  - 'Rebase sobre o main 136d8b7 (PR #106): não feito pelo @qa, conforme a missão; o PR #106 não toca estes arquivos (afirmação do orquestrador, não conferida pelo @qa).'
+  - 'Reescritas fora de extractLocalEvidence e do localEvidence da exportação (por exemplo LaudoUploader.tsx:71, que lê items.find depois de reviewed; já citado no gate da LAB-FIX-012).'
+  - 'CodeRabbit (CLI só no WSL do dono), diagnóstico SYNAPSE e checklist-runner anexados ao pedido: fora da missão do gate, não executados.'
+
+next_steps:
+  - '@devops: push, PR e CI (COND-RF43-01).'
+  - 'Orquestrador: linha B-56 trocada por closure_proposals.b_56_implementada; linha nova B-98 (TEST-RF43-01); depois do merge, bloco closure_lab_fix_012 no fim do gate da LAB-FIX-012; Status → Done.'
+  - '@dev (lote de testes, sem pressa): TEST-RF43-01 pela B-98.'
+
+closure_proposals:
+  nota: >-
+    Textos para o orquestrador, depois do merge. O @qa não editou o plano nem o gate da LAB-FIX-012. As duas linhas
+    têm 6 colunas e 7 barras, conferido por script. A B-98 entra para dar dono ao TEST-RF43-01.
+  b_56_implementada: >-
+    | B-56 | **Implementada em 2026-12-08, aguardando CI do PR e merge** (story `REL-FIX-043`, GO 9/10 do `@po`; gate do `@qa` `docs/qa/gates/REL-FIX-043-formatos-objeto-na-fixture-items-nao-lista.yml`: PASS; os sete mutantes vivos (Q2, Q4, Q5, R1, R3, R4 e E1) passam suíte, `lint` e `typecheck` na base e caem com a fixture nova; Q3, M7 e R2 seguem mortos, R5 equivalente; 23 reescritas próprias do `@qa` sem burla, 3 vivas sem vazamento que só lançam com `items` `{ map: 'x' }` ou `{ filter: 'x' }` (TEST-RF43-01, B-98); `npm test` 1966/1966, piso de cobertura OK). Testes da `LAB-FIX-012` (`web/tests/unit/support/laudo-items-nao-lista.ts`, lista `FORMATOS_NAO_LISTA`), achado TEST-LF12-01 (low) do gate da `LAB-FIX-012`: a lista não tinha `items` "parecido com lista" (`{ length: 1, 0: item }`) nem `items` com chave `find` (`{ find: 'x' }`); por isso três reescritas plausíveis da correção passavam com a suíte verde: `items?.find?.(…)` lança para `{ find: 'x' }` e derrubaria a ficha; `Array.prototype.find.call` e `Array.from` leriam evidência de um objeto que a exportação ignora (a tela mostraria a unidade do item e `not_classified`, e o CSV seguiria com a unidade de `unidades` ou campo vazio). A correção atual trata os dois casos certo (executado pelo `@qa`); só alcançável por dado antigo ou escrita direta. Os dois formatos entraram na lista (testes da tabela e da exportação de uma vez). Só a fixture mudou; os dois testes que a usam, não. Story `REL-FIX-043` | `@sm` `@po` `@dev` `@qa` | B-37 | 0,1 d | Os dois formatos na lista; as três reescritas (Q2, Q4 e Q5 do gate da `LAB-FIX-012`), as três medidas pelo `@po` (R1, R3 e R4) e o mutante E1 da exportação morrem; testes anteriores verdes (base + 4); `lint`, `typecheck` e `test` verdes |
+  b_98_nova: >-
+    | B-98 | Testes da `LAB-FIX-012` e da `REL-FIX-043` (`web/tests/unit/support/laudo-items-nao-lista.ts`, lista `FORMATOS_NAO_LISTA`), achado TEST-RF43-01 (low) do gate da `REL-FIX-043`: com os 12 formatos de hoje, três reescritas plausíveis da leitura de `extracao_local.items` passam a suíte inteira, `lint` e `typecheck` (medido pelo `@qa`): na exportação (`web/src/app/api/lab/export/route.ts`, `localEvidence`), `new Map(items?.map?.(…) ?? [])` e `'map' in items ? new Map(items.map(…))` lançam para `items` `{ map: 'x' }` (a exportação cai); na tabela (`extractLocalEvidence`), `items?.filter?.(…)[0]` lança para `{ filter: 'x' }` (a ficha cai). Nenhuma vaza dado; o código de hoje trata os dois formatos certo (medido em cópia); só alcançável por dado antigo ou escrita direta. Acrescentar `items com chave map` (`{ reviewed: true, items: { map: 'x' } }`) e, a critério do `@po`, `items com chave filter` (`{ reviewed: true, items: { filter: 'x' } }`). Só a fixture muda. Baixa prioridade | `@dev` `@qa` | B-56 | 0,1 d | Os formatos na lista; as duas reescritas da exportação morrem (e a da tabela, se `filter` entrar); testes anteriores verdes (base + 2 por formato); `lint`, `typecheck` e `test` verdes |
+  closure_lab_fix_012:
+    arquivo: 'docs/qa/gates/LAB-FIX-012-tabela-evolutiva-nao-cai-com-items-que-nao-e-lista.yml'
+    item: 'TEST-LF12-01 (issues); colar no fim do gate, depois de post_merge, como bloco closure_rel_fix_043'
+    bloco: |-
+      closure_rel_fix_043:
+        data: '<data do merge>'
+        pr: '#<pr>'
+        merge: '<sha>'
+        story: REL-FIX-043
+        item_do_plano: B-56
+        gate: 'docs/qa/gates/REL-FIX-043-formatos-objeto-na-fixture-items-nao-lista.yml (PASS)'
+        fecha: >-
+          TEST-LF12-01: a FORMATOS_NAO_LISTA (web/tests/unit/support/laudo-items-nao-lista.ts) ganhou 'items
+          parecido com lista' ({ length: 1, 0: creatinina com unidade µmol/L }) e 'items com chave find'
+          ({ find: 'x' }); os testes da tabela (AC1/AC2, AC4, AC6, AC8) e da exportação (AC5) passam a cobrir os dois.
+          Q2, Q4 e Q5 deste gate morrem (Q2 em 4 testes, Q4 e Q5 em 2), assim como R1, R3, R4 (reescritas do @po da
+          REL-FIX-043) e o E1 da exportação. Código de produção sem mudança.
+        resta: >-
+          Q10 (findLast) segue viva, divergência anterior aceita (INFO-LF12-01). TEST-RF43-01 (low) na linha B-98:
+          reescritas com items?.map?.(…) ou 'map' in items na exportação e items?.filter?.(…)[0] na tabela passam a
+          suíte e lançam para { map: 'x' } e { filter: 'x' }, sem vazamento. LaudoUploader.tsx:71 segue só lido.
+          Página inteira e produção não verificadas.
+        status_sugerido: 'TEST-LF12-01 closed'

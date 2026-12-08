@@ -403,3 +403,22 @@ Confere com o previsto: cada entrada nova é necessária.
 
 - `web/tests/unit/support/laudo-items-nao-lista.ts` (modificado: duas entradas e comentário)
 - `docs/stories/REL-FIX-043.formatos-objeto-na-fixture-items-nao-lista.md` (esta story: status, tarefas, Dev Agent Record, File List)
+
+## QA Results
+
+### Review Date: 2026-12-08
+
+### Reviewed By: Quinn (`@qa`)
+
+Gate independente na cabeça `c8e50ec` contra a base `953db6e` (story validada). Tudo em cópia fora da árvore, em `/tmp/claude-0/s/933048846366/scratchpad/qa-b56/` (`mutate.mjs` e `run.sh` próprios, um log por medição). A árvore do worktree não foi mutada.
+
+- **Escopo:** só a fixture e a story mudam; `web/src`, `.github/`, `supabase/` e os dois testes consumidores intocados; as 10 entradas antigas iguais e na mesma ordem; nenhum caractere invisível (conferido por ponto de código). O `µ` é U+00B5, visível, a mesma forma do código (`canonical-observation.ts`) e de 7 testes de unidade: desvio aceito.
+- **Vermelho e verde:** base 1962/1962 e cabeça 1966/1966 (+4), piso de cobertura OK nas duas, cobertura igual. Q2, Q4, Q5, R1, R3, R4 e E1 vivos na base (suíte inteira, `lint` 0, `typecheck` 0) e mortos na cabeça (Q2 e R4 em 4, Q4, Q5, R1 e R3 em 2, E1 em 1, só nos dois arquivos da lista). Q3 e M7 em 14 e R2 em 12 também na suíte inteira; R5 equivalente. Teste de remoção confere: cada entrada nova é necessária.
+- **Ataque:** 23 reescritas próprias (14 na tabela, 9 na exportação). Zero burla: nenhuma vaza dado de item não lista com a suíte verde. 13 vivas na base morrem com a fixture; 2 já morriam; 5 são equivalentes para JSON. Três seguem vivas e passam suíte, `lint` e `typecheck`, sem vazamento: `items?.map?.(…)` e `'map' in items` na exportação lançam para `{ map: 'x' }`, e `items?.filter?.(…)[0]` na tabela lança para `{ filter: 'x' }` (TEST-RF43-01, low, linha B-98 proposta).
+- **Gate local (raiz do worktree):** `lint` 0, `typecheck` 0, `npm test` 1966/1966 (`src/lib/**` 94.92/94.35/95.02; `src/app/api/**` 93.92/91.65/95.12; "Piso de cobertura: OK."), `check:migrations` PASS.
+- **Achados:** TEST-RF43-01 (low), DOC-RF43-01 (low: "Outros formatos" e D5 dizem que nada sobra), INFO-RF43-01 e 02. Condição COND-RF43-01: CI do PR verde na cabeça mesclada.
+- `[AUTO-DECISION]` Status não alterado (Ready for Review) → a missão proíbe marcar Done (motivo: instrução explícita); o orquestrador põe Done depois do merge.
+
+### Gate Status
+
+Gate: PASS → docs/qa/gates/REL-FIX-043-formatos-objeto-na-fixture-items-nao-lista.yml

@@ -1,6 +1,6 @@
 # REL-FIX-049 — Revisão do laudo lido pela IA: se o link do PDF original não puder ser gerado, a página avisa e registra só o código do erro
 
-**Status:** Ready (2026-12-08; GO 9/10 do `@po`, ver "Validação do `@po`")
+**Status:** Ready for Review (2026-12-08; implementada pelo `@dev`, aguardando gate do `@qa`; GO 9/10 do `@po`, ver "Validação do `@po`")
 **Tipo:** correção pequena de página (aviso visível + log) + testes (SDC) · **Data:** 2026-12-08
 **Origem:** item **B-57** de `docs/plano-conclusao-2026-12.md:117` (origem: D6 (ii) da `REL-FIX-018`, `docs/stories/REL-FIX-018.falha-do-storage-no-results-local-vira-503-e-nao-pdf-nao-confirmado.md:269-271`).
 **Executor:** `@dev` (função, componente, página e testes) e `@qa` (mutações e gate) · **Estimativa:** **0,4 d** (D7 do `@po`: D3 = opção A, execução da página real com suporte de teste novo; a linha B-57 dizia 0,25 d; palpite, não medido).
@@ -196,13 +196,13 @@ Cada um, aplicado **em cópia** (`git archive HEAD`), deve deixar pelo menos um 
 
 ## Tarefas (TDD)
 
-- [ ] **T1 (vermelho, sobre o `main` `9fdbaf9`).** Gravar o **golden** do HTML do sucesso e, se D3 for a opção A, criar o suporte que executa a página real em `web/tests/unit/support/pagina/` (hooks e quatro stubs: `@/lib/server-lab-context`, `AiReviewStandalone`, `next/navigation`, `next/link`; React real; sem tocar `render/`, `componente/` nem `route-module-hooks.mjs`). Fixar o fuso no teste (AC4). O duplo do storage depende do `this` (M24) sem `const self = this` (a regra `@typescript-eslint/no-this-alias` reprova; o protótipo do `@po` caiu nela). Escrever `web/tests/unit/lab-revisao-link-do-pdf.test.ts` com os ACs 1 a 8 e rodar contra o código de hoje: os de erro (AC1 a AC3) devem falhar pelo motivo certo (sem aviso, sem log); AC4 a AC6 devem passar; registrar números no Dev Agent Record.
-- [ ] **T2.** Criar `web/src/lib/lab/laudo-pdf-link.ts` (forma mínima do storage, bucket `laudos`, 300 s, `safeLogCode`). Testes de função com objeto simples (não usar o harness `fake-supabase`), capturando `console`.
-- [ ] **T3.** Criar `PdfOriginalIndisponivelAviso.tsx` (sem props, `role="note"`, `AlertTriangle` com `aria-hidden`, classes do `LaudoIlegivelAviso`).
-- [ ] **T4.** Editar `page.tsx`: trocar o bloco `:54-62` pela função, e `:92-102` por "botão ou aviso"; atualizar o comentário de `:54-55`. Sem mudar mais nada.
-- [ ] **T5.** Verde: `lint`, `typecheck`, `npm test` na raiz; medir `src/lib/**` e conferir "Piso de cobertura: OK."; rodar por nome os guardrails citados no AC10.
-- [ ] **T6.** Mutantes M1 a M29 em cópia (M19, M20 com `=== 'unavailable'` e M28 são equivalentes declarados); registrar `falhas/testes` por mutante; `cmp` igual e `git status --porcelain` limpo depois de cada um.
-- [ ] **T7.** Atualizar File List, checkboxes e Dev Agent Record. **Não** editar o plano nem o gate (cabem ao `@po`/`@qa`/orquestrador).
+- [x] **T1 (vermelho, sobre o `main` `9fdbaf9`).** Gravar o **golden** do HTML do sucesso e, se D3 for a opção A, criar o suporte que executa a página real em `web/tests/unit/support/pagina/` (hooks e quatro stubs: `@/lib/server-lab-context`, `AiReviewStandalone`, `next/navigation`, `next/link`; React real; sem tocar `render/`, `componente/` nem `route-module-hooks.mjs`). Fixar o fuso no teste (AC4). O duplo do storage depende do `this` (M24) sem `const self = this` (a regra `@typescript-eslint/no-this-alias` reprova; o protótipo do `@po` caiu nela). Escrever `web/tests/unit/lab-revisao-link-do-pdf.test.ts` com os ACs 1 a 8 e rodar contra o código de hoje: os de erro (AC1 a AC3) devem falhar pelo motivo certo (sem aviso, sem log); AC4 a AC6 devem passar; registrar números no Dev Agent Record.
+- [x] **T2.** Criar `web/src/lib/lab/laudo-pdf-link.ts` (forma mínima do storage, bucket `laudos`, 300 s, `safeLogCode`). Testes de função com objeto simples (não usar o harness `fake-supabase`), capturando `console`.
+- [x] **T3.** Criar `PdfOriginalIndisponivelAviso.tsx` (sem props, `role="note"`, `AlertTriangle` com `aria-hidden`, classes do `LaudoIlegivelAviso`).
+- [x] **T4.** Editar `page.tsx`: trocar o bloco `:54-62` pela função, e `:92-102` por "botão ou aviso"; atualizar o comentário de `:54-55`. Sem mudar mais nada.
+- [x] **T5.** Verde: `lint`, `typecheck`, `npm test` na raiz; medir `src/lib/**` e conferir "Piso de cobertura: OK."; rodar por nome os guardrails citados no AC10.
+- [x] **T6.** Mutantes M1 a M29 em cópia (M19, M20 com `=== 'unavailable'` e M28 são equivalentes declarados); registrar `falhas/testes` por mutante; `cmp` igual e `git status --porcelain` limpo depois de cada um.
+- [x] **T7.** Atualizar File List, checkboxes e Dev Agent Record. **Não** editar o plano nem o gate (cabem ao `@po`/`@qa`/orquestrador).
 
 ## Riscos
 
@@ -255,6 +255,7 @@ Cada um, aplicado **em cópia** (`git archive HEAD`), deve deixar pelo menos um 
 - `web/tests/unit/lab-revisao-link-do-pdf.test.ts` (novo)
 - `web/tests/unit/support/pagina/` (novo, D3 = A: hooks de módulo, carregador e quatro stubs; nomes finais a critério do `@dev`)
 - `docs/stories/REL-FIX-049.aviso-e-log-quando-o-link-do-pdf-na-revisao-do-laudo-nao-e-gerado.md` (esta story)
+- Arquivos reais da pasta de suporte (`@dev`): `web/tests/unit/support/pagina/pagina-hooks.mjs`, `web/tests/unit/support/pagina/pagina.ts`, `web/tests/unit/support/pagina/stubs/server-lab-context.mjs`, `web/tests/unit/support/pagina/stubs/ai-review-standalone.mjs`, `web/tests/unit/support/pagina/stubs/next-navigation.mjs`, `web/tests/unit/support/pagina/stubs/next-link.mjs`. O golden do sucesso fica como literal dentro do teste (sem arquivo à parte).
 - Depois do merge, com autoria de outros agentes: gate do `@qa` em `docs/qa/gates/` e fechamento da linha B-57 em `docs/plano-conclusao-2026-12.md`.
 
 ## Divergências entre a linha B-57 e o código (conferidas em `9fdbaf9`)
@@ -374,9 +375,86 @@ Linha **B-57** de `docs/plano-conclusao-2026-12.md` (`:117`) corrigida (dependê
 
 | B-57 | Revisão do laudo lido pela IA (`web/src/app/lab/pacientes/[petId]/laudos/[laudoId]/revisao/page.tsx:54-62`, link em `:92`): se o link temporário do PDF original não puder ser gerado (`createSignedUrl` com erro, inclusive falha de rede, que o `storage-js` 2.105.4 devolve como erro sem código; ou resposta sem link), a página segue sem o link, sem aviso e sem log (o `error` nem é lido); quem revisa não sabe que o PDF existia e não pôde ser aberto. Manter a página funcionando, mas mostrar um aviso curto ("Não foi possível abrir o PDF original agora. Recarregue a página para tentar de novo.") e registrar log só com o código do erro, sem path nem id, com a forma do código validada pela `safeLogCode` da `REL-FIX-045` (SEC-RF18-01) (origem: D6 da `REL-FIX-018`). Story `REL-FIX-049`, GO 9/10 do `@po`. Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-58 | 0,4 d | Teste que executa a página real e falha antes e passa depois com erro do storage: aviso visível e log só do código; com link gerado, página igual à de hoje (HTML literal); `lint`, `typecheck` e `test` verdes |
 
+## Dev Agent Record (`@dev`, Dex, 2026-12-08)
+
+Worktree `local/b57` rebaseada sobre o `main` `47b1831` (o `page.tsx` é o mesmo de `9fdbaf9`). Node 22.23.5. Evidências em `/tmp/claude-0/s/933048846366/scratchpad/dev-b57/` (`base-npmtest.out`, `golden-base.json`, `gen-golden.ts`, `red.out`, `green.out`, `mutants.py`, `mutants.out`, `gate-*.out`, `guardrails.out`).
+
+### Base (antes de mexer)
+
+`npm test` na raiz: 122 arquivos, **2038/2038**, "Piso de cobertura: OK."; `src/lib/**` 94.93% linhas, 94.37% branches, 95.03% funções; `src/app/api/**` 93.92/91.64/95.12.
+
+### T1 (vermelho), commit `3e2f7de`
+
+- Suporte novo `web/tests/unit/support/pagina/` (hooks no padrão de `componente-hooks.mjs`, com erro de transpilação explícito; quatro stubs). Não mexi em `render/`, `componente/` nem `route-module-hooks.mjs`.
+- Golden: HTML da página de hoje com o link gerado, gravado por `gen-golden.ts` (fora da árvore) contra o `page.tsx` da base, com `TZ=UTC`; ficou igual, byte a byte, ao do protótipo do `@po`. Entrou no teste como literal (o `·` escrito como `\u00b7`).
+- Duplo do storage: classe cujo `createSignedUrl` é uma *arrow function* que lê `this` do `from` (sem `const self = this`; `eslint` limpo). Desestruturar o storage, na função ou na página, quebra a chamada (M24a e M24b mortos).
+- `process.env.TZ = 'UTC'` no teste; conferido também com `TZ=Pacific/Kiritimati` e `TZ=Etc/GMT+12` no processo: 39/39 nos dois.
+- `lab-revisao-link-do-pdf.test.ts` com 39 casos (função: 16; página: AC1/AC2 11, AC3 3, AC4 1, AC5 4, AC6 1, AC11 1; AC7 1; AC8 1). Contra o código de hoje: **32 vermelhos, 7 verdes**. Vermelhos pelo motivo certo: AC1 a AC3 falham na primeira asserção (o HTML sai sem o aviso; sem log); função e componente falham por módulo inexistente (import dinâmico dentro de cada teste, para não derrubar o arquivo); AC8 falha em "chamada direta ao storage na página". Verdes, como a story prevê: AC4 (golden), AC5 (4), AC6 e AC11.
+
+### T2 a T4 (verde), commit `9479f3d`
+
+- `web/src/lib/lab/laudo-pdf-link.ts`: `createLaudoPdfLink(storage, storagePath)` com a forma mínima `SignedUrlStorage`; bucket `laudos`, 300 s; `if (error)` loga `{ code: safeLogCode(error.statusCode) }`; sem `error` e sem `signedUrl` texto não vazio loga `{ code: 'UNKNOWN' }` (D2); etiqueta exatamente a da D8; sem `try/catch` (D6). Import relativo com `.ts`, como os demais de `src/lib`.
+- `web/src/components/lab/PdfOriginalIndisponivelAviso.tsx`: sem props, `role="note"`, `AlertTriangle` com `aria-hidden` explícito, classes do `LaudoIlegivelAviso` sem o `mb-4`, texto exatamente o da D1.
+- `page.tsx`: o bloco do link virou `const pdfLink = ... ? await createLaudoPdfLink(supabase.storage, laudo.storage_path) : null` (condição do ramo mantida na página; `supabase.storage` passado inteiro, sem cast; `typecheck` aceitou) e o botão passou a `pdfLink?.status === 'ready' && (...)`, seguido de `pdfLink?.status === 'unavailable' && <PdfOriginalIndisponivelAviso />`; comentário atualizado. Nada mais mudou na página.
+- Teste do arquivo: **39/39**; `laudo-pdf-link.ts` 100/100/100.
+
+### T6, mutantes (um por vez, em cópia fora da árvore em `dev-b57/mut/`, restaurando e conferindo com `cmp` contra o worktree)
+
+Formato `falhas/testes` do arquivo de teste; "quem matou" pelo prefixo dos testes vermelhos.
+
+| Mutante | Resultado | Quem matou |
+|---|---|---|
+| M1 sem `console.error` no erro | morto 22/39 | AC1/AC2, função |
+| M2 `message` junto / `error` inteiro / `storagePath` junto / `storagePath` no lugar | mortos 22/39 cada | AC1/AC2, função |
+| M3 `String(statusCode)` / `statusCode` cru | mortos 18/39 cada | AC1/AC2, função |
+| M4 `error.status` | morto 20/39 | AC1/AC2, função |
+| M5 chave renomeada / segunda chave | mortos 22/39 cada | AC1/AC2, função |
+| M6 `console.warn` / `console.log` | mortos 22/39 cada | AC1/AC2, função |
+| M7 dois logs | morto 22/39 | AC1/AC2, função |
+| M8 não lê `error` | morto 4/39 | AC1/AC2, função |
+| M9 ignora `data` nulo (URL vazia como pronta) | morto 6/39 | AC3, função |
+| M10 `url === undefined` | morto 2/39 | AC3, função |
+| M11 aviso também no sucesso | morto 1/39 | AC4 |
+| M12 botão e aviso juntos | morto 14/39 | AC1/AC2, AC3 |
+| M13 aviso com `!== 'ready'` (sem chamar o storage) | morto 2/39 | AC5 |
+| M14 chama com `storage_path` vazio / em qualquer status | mortos 2/39 cada | AC5 |
+| M15 bucket / 3600 s / caminho trocado | mortos 13/39 cada | AC1/AC2, AC6, função |
+| M16 classe / `rel` / texto do botão | mortos 1/39 cada | AC4 (golden) |
+| M17 sem acento / sem ponto final / palavra trocada | mortos 15/39 cada | AC1/AC2, AC3, AC7 |
+| M18 `role="alert"` / sem `role` | mortos 15/39 cada | AC1/AC2, AC3, AC7 |
+| M19 sem `aria-hidden` | **vivo, equivalente** (declarado na story; `lucide-react` 1.16.0 põe o atributo) | — |
+| M20 aviso acima do ternário com `=== 'unavailable'` | **vivo, equivalente** (declarado na story) | — |
+| M20 aviso acima do ternário com `!== 'ready'` | morto 4/39 | AC5 |
+| M21 aviso removido da página | morto 15/39 | AC1/AC2, AC3, AC8 |
+| M22 `AiReviewStandalone` some no erro | morto 14/39 | AC1/AC2, AC3 |
+| M23 função lança no erro | morto 22/39 | AC1/AC2, função |
+| M24 desestruturar o storage na função / na página | mortos 33/39 e 17/39 | AC1 a AC6, AC11, função |
+| M25 `console.error` movido para a página | morto 17/39 | AC1/AC2, AC8, função |
+| M26 `mb-4` de volta no aviso | morto 15/39 | AC1/AC2, AC3, AC7 |
+| M27 `try/catch` que vira `unavailable` | morto 2/39 | AC11, função |
+| M28 `if (error && error.statusCode)` | **vivo, equivalente** (declarado na story) | — |
+| M29 etiqueta diferente | morto 28/39 | AC1/AC2, AC3, função |
+
+Nenhum vivo sem equivalência declarada; sem reforço necessário.
+
+### T5, gate local (raiz do worktree, depois do commit `9479f3d`)
+
+- `npm run lint`: saída 0. `npm run typecheck`: saída 0. `npm run check:migrations`: PASS (45 arquivos ativos).
+- `npm test`: 123 arquivos, **2077/2077** (base 2038 + 39), "Piso de cobertura: OK."; `src/lib/**` **94.94%** linhas, **94.38%** branches, **95.04%** funções (base 94.93/94.37/95.03; sem queda); `src/app/api/**` 93.92/91.64/95.12 (igual à base); `src/lib/lab/laudo-pdf-link.ts` **100/100/100**. `coverage-floor.json` sem mudança.
+- Guardrails por nome: `guardrails/erros-nos-componentes` 23/23, `guardrails/ui-e-textos` 25/25, `guardrails/mensagens-de-erro-com-acento` 7/7.
+- `git diff origin/main -- web/src`: só os três arquivos da File List; `.github` e `supabase` sem diferença. Nenhum caractere invisível literal nos arquivos alterados (conferido por script, categorias Unicode Cf/Zs/Zl/Zp/Cc além de espaço, tab e quebra de linha).
+
+### Desvios e notas
+
+- Nenhum desvio de escopo. Os nomes finais da pasta de suporte estão na File List.
+- A story falava em `carregarTsx` para o componente; usei `carregarModulo` do suporte novo (mesmos hooks da página), para o teste registrar um só conjunto de hooks.
+- `[AUTO-DECISION]` golden como literal no teste, e não como arquivo `.html` à parte (o protótipo do `@po` usava arquivo) → literal (razão: a File List prevê só o teste e a pasta de suporte; o literal deixa a comparação visível no próprio teste).
+- PII: os testes usam caminho, mensagem, ids e nome de arquivo sintéticos e reconhecíveis e conferem que nenhum aparece no log serializado; nada disso entra neste relatório.
+
 ## Change Log
 
 | Data | Quem | O que |
 |---|---|---|
 | 2026-12-08 | `@sm` (River) | Story criada em Draft a partir da linha B-57 (`docs/plano-conclusao-2026-12.md:117`), com reprodução por execução da página real (cinco retornos de `createSignedUrl`, três bordas), texto proposto, ACs, mutantes M1 a M25 e decisões D1 a D8. Sem alteração de código, plano ou gate. |
 | 2026-12-08 | `@po` (Pax) | Validação: GO 9/10, Draft → Ready. Fatos refeitos por execução (tabela, única chamada, sem teste), protótipo descartável da opção A (16/23 vermelhos na base, 23/23 e suíte 2053/2053 com a correção), mutantes do `@po`, D1 a D8 decididas, ACs 4, 7, 8 e 10 ajustados, AC11 e M26 a M29 novos, estimativa 0,4 d, texto proposto para a linha B-57. Sem alteração de código, plano ou gate. |
+| 2026-12-08 | `@dev` (Dex) | Implementação em TDD: teste da página real (39 casos; 32 vermelhos na base), função, componente e página; mutantes M1 a M29 (vivos só M19, M20 com `=== 'unavailable'` e M28, equivalentes declarados); gate local verde (2077/2077, piso OK, arquivo novo 100%). Ready → Ready for Review. Sem alteração de ACs, escopo, título, plano ou gate. |

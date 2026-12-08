@@ -6,7 +6,7 @@ import {
   listarPesos,
   deletarPesoComAviso,
   downloadCSV,
-  limparHistorico,
+  limparHistoricoComAviso,
   obterErroStorage,
   RegistroPesoError,
   type RegistroPeso,
@@ -198,6 +198,7 @@ export function ControlePesoTool() {
   const [form, setForm] = useState<FormState>(criarFormInicial)
   const [erros, setErros] = useState<Partial<Record<keyof FormState, string>>>({})
   const [erroStorage, setErroStorage] = useState<string | null>(null)
+  const [falhasDoHistorico, setFalhasDoHistorico] = useState(0)
   const [mostrarForm, setMostrarForm] = useState(false)
   const [confirmLimpar, setConfirmLimpar] = useState(false)
   const [confirmDeletar, setConfirmDeletar] = useState<string | null>(null)
@@ -267,6 +268,7 @@ export function ControlePesoTool() {
     const resultado = deletarPesoComAviso(id)
     if (resultado.aviso) {
       setErroStorage(resultado.aviso)
+      setFalhasDoHistorico((n) => n + 1)
       return
     }
     setConfirmDeletar(null)
@@ -274,7 +276,12 @@ export function ControlePesoTool() {
   }
 
   function handleLimpar() {
-    limparHistorico()
+    const resultado = limparHistoricoComAviso()
+    if (resultado.aviso) {
+      setErroStorage(resultado.aviso)
+      setFalhasDoHistorico((n) => n + 1)
+      return
+    }
     setConfirmLimpar(false)
     carregarRegistros()
   }
@@ -498,7 +505,7 @@ export function ControlePesoTool() {
       )}
 
       {erroStorage && (
-        <div role="alert" className="flex gap-3 rounded-2xl border border-amber-200 dark:border-amber-800/60 bg-amber-50 dark:bg-amber-950/40 p-4 text-sm text-amber-900 dark:text-amber-200">
+        <div key={falhasDoHistorico} role="alert" className="flex gap-3 rounded-2xl border border-amber-200 dark:border-amber-800/60 bg-amber-50 dark:bg-amber-950/40 p-4 text-sm text-amber-900 dark:text-amber-200">
           <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden />
           <div>
             <p className="font-semibold">O histórico local precisa de atenção</p>

@@ -281,3 +281,22 @@ export function deletarPesoComAviso(id: string): { removido: boolean; aviso: str
     return { removido: false, aviso: avisoDeFalhaDoHistorico(error) }
   }
 }
+
+/** REL-FIX-037 (B-85): texto fixo quando o navegador recusa apagar o histórico. */
+export const AVISO_FALHA_AO_APAGAR =
+  'O navegador não permitiu apagar o histórico. Verifique as configurações de armazenamento antes de tentar novamente.'
+
+/**
+ * REL-FIX-037 (B-85): apaga o histórico sem lançar. Se o navegador recusar a remoção,
+ * devolve o aviso para a tela e o histórico gravado fica como estava (nada é regravado).
+ *
+ * @returns `limpo` verdadeiro se apagou; `aviso` nulo, ou o texto da falha
+ */
+export function limparHistoricoComAviso(): { limpo: boolean; aviso: string | null } {
+  try {
+    limparHistorico()
+    return { limpo: true, aviso: null }
+  } catch {
+    return { limpo: false, aviso: AVISO_FALHA_AO_APAGAR }
+  }
+}

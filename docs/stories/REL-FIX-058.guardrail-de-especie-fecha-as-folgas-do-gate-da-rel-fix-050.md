@@ -481,7 +481,19 @@ Nenhum arquivo em `web/src`, `supabase/`, `.github/`, `.aiox-core/` nem `web/tes
 
 ## QA Results
 
-(a preencher pelo `@qa`)
+**Gate: CONCERNS, sem bloqueio** (Quinn, `@qa`, 2026-12-08). Arquivo: `docs/qa/gates/REL-FIX-058-guardrail-de-especie-fecha-as-folgas-do-gate-da-rel-fix-050.yml`. Base `c7eea7d`, cabeça `073313c`, `main` `490e3af`. Status da story não alterado (o orquestrador põe Done depois do merge).
+
+- **Escopo:** `git diff c7eea7d..HEAD` só nos dois testes e nesta story; `web/src`, `.github`, `supabase`, `.aiox-core` e `coverage-floor.json` com 0 bytes. Linhas removidas só nas três reescritas do AC10, cada uma superconjunto da regra de antes (a única folga é texto em comentário nas contagens de `petSpecies`, que não chega à tela: INFO-RF58-02). Nenhum caractere invisível, combinante, astral nem emoji literal; nenhum `only`, `skip`, `todo`, `console.` nem `export` novo.
+- **Gate local (raiz do worktree):** `npm run lint` 0; `npm run typecheck` 0; `npm test` **2209/2209** (base 2199 + 10), "Piso de cobertura: OK.", cobertura igual à base; `npm run check:migrations` PASS (45).
+- **Mutantes da story** (cópia `git archive` por laço, `npm test` completo): **33 de 33 "deve morrer" mortos**, com as mesmas contagens do Dev Agent Record (os 11 da linha, Qw, Q5v, Qc, Q4b, Q4c, Qel, Qtpl, Qd2, Q16c, Q9b, Q9d, Q9f, Q9g, Q18b, Q18c, P1, P3, P5, P6, P8, P13 e o Q3 do gate). Limites da D8 (P2, P4, P5c, P7, P10) vivos, 2209/2209, e escritos no teste; Q5f, Qs, P11 e P9 continuam morrendo.
+- **Reduções do próprio teste (U1 a U9, do `@qa`):** 8 caem no autoteste ou no teste correspondente; U9 (guarda "ao menos 8" zerada) vive por natureza. Os 5 desvios do `@dev` (localidade e CSS como funções com autoteste, guarda de 8 usos, lote refeito, caso `iguana` como teste próprio) aceitos.
+- **Mutantes próprios (14, com `npm test`, `eslint` e `tsc`):** 7 mortos (`String(pet.especie)`, `pet.especie.toUpperCase()`, `style={{ textTransform }}`, `cn()` local com literais, `uppercase` numa `<span>` distante, dois `@apply uppercase` em `globals.css`). **7 burlas** passam a suíte, o `lint` e o `typecheck`: fora dos limites, **A2** `.map(({ especie }) => especie)` na ficha do tutor (TEST-RF58-01), **A8** `@utility caixa-alta` do Tailwind 4 e **A9** `text-transform: var(--caixa)` em `globals.css` (TEST-RF58-02), **A10** CSS global novo importado pelo layout raiz (TEST-RF58-03); na família dos limites, função declarada que devolve a classe, componente de fora do `/lab` que recebe `pet` inteiro e `Reflect.get(pet, 'especie')` (INFO-RF58-01). Todos low; o código de hoje não tem nenhum desses defeitos.
+- **Sem falso positivo:** `uppercase` num `<p>` sem espécie, classes não-caixa e `normal-case` no `<tr>`/`<tbody>`, `uppercase` movido do `<th>` para o `<thead>`: 2209/2209, `lint` e `tsc` 0.
+- **Custo:** arquivo do guardrail 3393, 3069 e 3030 ms (antes, 269 a 325 ms, sem `typescript`); +523 linhas em funções sem `export`, cada detetor com autoteste; a lista de pares da D9 tem 2 entradas com justificativa. Aceitável.
+- **Navegador:** nada a conferir (só testes mudam).
+- **Condição:** COND-RF58-01 (CI do PR verde na cabeça mesclada, main + 10 testes, piso OK).
+- **Plano:** textos em `closure_proposals` do gate: linha B-106 implementada, **linha nova B-112** para TEST-RF58-01 a 03, DOC-RF58-01 e INFO-RF58-01 (`[AUTO-DECISION]` quatro burlas naturais fora dos limites justificam a linha; baixa prioridade, não bloqueia este merge), e o bloco `closure_rel_fix_058` para o fim do gate da `REL-FIX-050`.
+- **Não executado:** CI do PR; `lint`/`typecheck` dos 33 mutantes da story (só `npm test`); A8, A9 e A10 em navegador ou `next build` (A8 conferido pela API `compile` do Tailwind 4.3.0); CodeRabbit, SYNAPSE e checklist-runner (fora da missão).
 
 ## Change Log
 

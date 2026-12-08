@@ -17,6 +17,7 @@ import { buildReviewedLocalResult, idadeParaLaudo } from '@/lib/lab/local-extrac
 import { toRpcJson } from '@/lib/json'
 import { mapLabSubmissionError, takeIdempotencyKey } from '@/lib/lab/lab-submission'
 import { CLINICAL_RATE_LIMIT_SCOPES, consumeClinicalRateLimit } from '@/lib/server-rate-limit'
+import { safeLogCode } from '@/lib/safe-log-code'
 
 interface Params {
   params: Promise<{ petId: string }>
@@ -74,7 +75,7 @@ export async function POST(request: Request, { params }: Params) {
       .maybeSingle()
 
     if (petError) {
-      console.error('[POST /api/lab/pacientes/:petId/exames-manuais] pet lookup failed', { code: petError.code })
+      console.error('[POST /api/lab/pacientes/:petId/exames-manuais] pet lookup failed', { code: safeLogCode(petError.code) })
       return privateApiJson({ ok: false, error: 'Não foi possível verificar o paciente', code: 'LOOKUP_FAILED' }, { status: 503 })
     }
     if (!pet) {
@@ -91,7 +92,7 @@ export async function POST(request: Request, { params }: Params) {
     // LAB-FIX-003 (REQ-002): sem o tutor o resultado seria gravado com
     // `tutor: ''` para sempre; falha fechado antes de qualquer escrita.
     if (tutorError) {
-      console.error('[POST /api/lab/pacientes/:petId/exames-manuais] tutor lookup failed', { code: tutorError.code })
+      console.error('[POST /api/lab/pacientes/:petId/exames-manuais] tutor lookup failed', { code: safeLogCode(tutorError.code) })
       return privateApiJson(
         { ok: false, error: 'Não foi possível consultar o cadastro do tutor. Nada foi salvo nesta tentativa: tente salvar de novo.', code: 'LOOKUP_FAILED' },
         { status: 503 },
@@ -119,7 +120,7 @@ export async function POST(request: Request, { params }: Params) {
 
     const outcome = rows?.[0]
     if (saveError || !outcome) {
-      console.error('[POST /api/lab/pacientes/:petId/exames-manuais] save failed', { code: saveError?.code ?? 'UNKNOWN' })
+      console.error('[POST /api/lab/pacientes/:petId/exames-manuais] save failed', { code: safeLogCode(saveError?.code) })
       const mapped = mapLabSubmissionError(saveError?.message)
       return privateApiJson({ ok: false, error: mapped.error, code: mapped.code }, { status: mapped.status })
     }

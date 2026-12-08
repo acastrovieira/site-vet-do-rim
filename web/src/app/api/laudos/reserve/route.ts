@@ -18,6 +18,7 @@ import {
 import { isUuid } from '@/lib/identifiers'
 import { mapReserveLaudoUploadError } from '@/lib/lab/laudo-reservation'
 import { CLINICAL_RATE_LIMIT_SCOPES, consumeClinicalRateLimit } from '@/lib/server-rate-limit'
+import { safeLogCode } from '@/lib/safe-log-code'
 
 function badRequest(error: string) {
   return privateApiJson({ ok: false, error, code: 'VALIDATION' }, { status: 400 })
@@ -62,7 +63,7 @@ export async function POST(request: Request) {
     const reservation = data?.[0]
 
     if (error || !reservation) {
-      console.error('[POST /api/laudos/reserve]', { code: error?.code ?? 'UNKNOWN' })
+      console.error('[POST /api/laudos/reserve]', { code: safeLogCode(error?.code) })
       const mapped = mapReserveLaudoUploadError(error?.message)
       return privateApiJson(
         { ok: false, error: mapped.error, code: mapped.code },

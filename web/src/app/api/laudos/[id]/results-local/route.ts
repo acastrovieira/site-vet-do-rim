@@ -75,7 +75,7 @@ export async function POST(request: Request, { params }: Params) {
       .maybeSingle()
 
     if (laudoError) {
-      console.error('[POST /api/laudos/:id/results-local] laudo lookup failed', { code: laudoError.code })
+      console.error('[POST /api/laudos/:id/results-local] laudo lookup failed', { code: safeLogCode(laudoError.code) })
       return privateApiJson({ ok: false, error: 'Não foi possível verificar o laudo', code: 'LOOKUP_FAILED' }, { status: 503 })
     }
     if (!laudo || laudo.clinic_id !== authorization.clinicId) {
@@ -114,7 +114,7 @@ export async function POST(request: Request, { params }: Params) {
     // REL-FIX-011 (REL-002): falha da consulta é 503 antes de qualquer escrita;
     // pet ausente ou escondido pela RLS segue no mesmo 404 de sempre.
     if (petError) {
-      console.error('[POST /api/laudos/:id/results-local] pet lookup failed', { code: petError.code || 'UNKNOWN' })
+      console.error('[POST /api/laudos/:id/results-local] pet lookup failed', { code: safeLogCode(petError.code) })
       return privateApiJson(
         { ok: false, error: 'Não foi possível consultar o cadastro do paciente. Nada foi salvo nesta tentativa: tente salvar de novo.', code: 'LOOKUP_FAILED' },
         { status: 503 },
@@ -134,7 +134,7 @@ export async function POST(request: Request, { params }: Params) {
     // LAB-FIX-003 (REQ-002): sem o tutor o resultado seria gravado com
     // `tutor: ''` para sempre; falha fechado antes de qualquer escrita.
     if (tutorError) {
-      console.error('[POST /api/laudos/:id/results-local] tutor lookup failed', { code: tutorError.code })
+      console.error('[POST /api/laudos/:id/results-local] tutor lookup failed', { code: safeLogCode(tutorError.code) })
       return privateApiJson(
         { ok: false, error: 'Não foi possível consultar o cadastro do tutor. Nada foi salvo nesta tentativa: tente salvar de novo.', code: 'LOOKUP_FAILED' },
         { status: 503 },
@@ -181,7 +181,7 @@ export async function POST(request: Request, { params }: Params) {
 
     const outcome = rows?.[0]
     if (saveError || !outcome) {
-      console.error('[POST /api/laudos/:id/results-local] save failed', { code: saveError?.code ?? 'UNKNOWN' })
+      console.error('[POST /api/laudos/:id/results-local] save failed', { code: safeLogCode(saveError?.code) })
       const mapped = mapLabSubmissionError(saveError?.message)
       return privateApiJson({ ok: false, error: mapped.error, code: mapped.code }, { status: mapped.status })
     }

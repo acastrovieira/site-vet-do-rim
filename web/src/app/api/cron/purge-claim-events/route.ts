@@ -6,6 +6,7 @@ import { privateApiJson } from '@/lib/server-api-response'
 import { createServiceClient } from '@/lib/supabase/service'
 import { checkIpRateLimit } from '@/lib/ip-rate-limit'
 import { recordSecurityEvent } from '@/lib/security-telemetry'
+import { safeLogCode } from '@/lib/safe-log-code'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -53,7 +54,7 @@ export async function GET(request: Request) {
 
     if (error) {
       console.error('[GET /api/cron/purge-claim-events]', {
-        code: error.code ?? 'UNKNOWN',
+        code: safeLogCode(error.code),
       })
       return privateApiJson(
         { ok: false, message: 'Não foi possível executar o expurgo de eventos de claim.' },

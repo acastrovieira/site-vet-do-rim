@@ -16,6 +16,7 @@ const useAccessibleDialog = mod.useAccessibleDialog as (opcoes: Record<string, u
 type DocumentoFalso = {
   activeElement: Elemento | null
   body: Elemento
+  contains(no: Elemento | null): boolean
   addEventListener(): void
   removeEventListener(): void
 }
@@ -102,6 +103,7 @@ function cenario(opcoes: { comInitialFocusRef?: boolean; focoNaMontagem?: 'abrid
   documento = {
     activeElement: opcoes.focoNaMontagem === 'segundo' ? segundo : abridor,
     body,
+    contains: (no: Elemento | null) => body.contains(no),
     addEventListener() {},
     removeEventListener() {},
   }

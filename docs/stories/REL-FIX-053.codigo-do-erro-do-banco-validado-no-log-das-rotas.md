@@ -487,6 +487,17 @@ Vivos não equivalentes: **nenhum**; nenhum reforço foi preciso. Equivalente: s
 - `web/tests/unit/safe-log-code.test.ts` (AC7: duas amostras; AC8: duas amostras por escape)
 - `docs/stories/REL-FIX-053.codigo-do-erro-do-banco-validado-no-log-das-rotas.md` (esta story)
 
+## QA Results
+
+Quinn (`@qa`), 2026-12-08. **Gate: PASS.** Arquivo: `docs/qa/gates/REL-FIX-053-codigo-do-erro-do-banco-validado-no-log-das-rotas.yml`. Revisado `9a6e9de..7452711` em cópias `git archive` fora da árvore (rascunho `qa-b100/`, não versionado); o worktree não recebeu mutação.
+
+- **Escopo e segurança:** em `web/src` só as 11 rotas da File List, 30 linhas `+` e 20 `-` (20 pontos e 10 `import`); `web/src/lib`, `.github`, `supabase`, `coverage-floor.json`, E2E, harness e `fake-supabase.ts` sem diff. Crons só com o `import` e a linha `code:`; `CRON_SECRET`, 401 e 503 intocados; nenhum `createServiceClient` no diff. Nos 20 pontos o log leva só `{ code: safeLogCode(...) }` (nada de `message`, `details`, `hint`, path, id ou erro inteiro). `grep` refeito: não há 21º ponto. Nos testes, as únicas linhas removidas são as duas amostras do AC8. 0 caractere invisível nas 419 linhas acrescentadas.
+- **Vermelho e verde:** testes da cabeça sobre as rotas de `9a6e9de`: 188/208, vermelhos exatamente os 20 testes de ponto, todos na asserção dos argumentos crus (8 em `ausente`, 10 em `vazio`, 2 em `300 caracteres`); cabeça 258/258 nos seis arquivos.
+- **Mutantes:** todos os da story refeitos um por vez; mortos, cada mutante de ponto só no teste do próprio ponto, salvo o equivalente M-A8. 20 próprios de código: 19 mortos; **1 vivo** (Q12, validador escrito à mão num ponto no lugar da `safeLogCode`, que deixa passar texto em forma de e-mail) com `npm test` 2163/2163, `lint` sem erro e `typecheck` 0: **TEST-RF53-01 (low)**, sem caminho no código entregue (os 20 pontos chamam a `safeLogCode`, AC1). 5 mutantes do auxiliar de teste mostram que a asserção crua é a única barreira dos 20 pontos (INFO-RF53-01).
+- **Gate local:** `lint` 0, `typecheck` 0, `npm test` 2163/2163 (+22), "Piso de cobertura: OK.", `src/app/api/**` 93,95 / 91,94 / 95,12 (base 93,92 / 91,64 / 95,12), `src/lib/**` 94,96 / 94,41 / 95,06 (igual à base), `check:migrations` PASS.
+- **Desvios do `@dev`:** aceitos (não ASCII só em comentários do auxiliar; acentos nos títulos e corpos dos arquivos de rota; asserção crua centralizada em `assertDbErrorCodePoint`).
+- **Condição:** COND-RF53-01 (CI do PR verde na cabeça mesclada). Navegador: nada a conferir. Sem linha nova no plano.
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |

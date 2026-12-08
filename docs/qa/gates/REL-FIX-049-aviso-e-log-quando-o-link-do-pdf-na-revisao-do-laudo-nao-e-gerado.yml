@@ -1,0 +1,367 @@
+schema: 1
+storyId: REL-FIX-049
+story: 'REL-FIX-049'
+title: 'Revisão do laudo lido pela IA: se o link do PDF original não for gerado, a página avisa e registra só o código do erro (item B-57)'
+verdict: PASS
+gate: PASS
+scope: technical
+iteration: 1
+status_reason: >-
+  PASS. AC1 a AC11 cumpridos, com prova refeita pelo @qa em cópias git archive fora da árvore. Escopo: em web/src só
+  os três arquivos da File List (a página, o componente novo e a função nova); .github, supabase,
+  web/tests/coverage-floor.json, web/src/app/api e web/tests/e2e sem diff; nos testes só arquivos novos (nenhum
+  teste existente removido, editado ou afrouxado). O que vai ao console.error, nos dois caminhos que logam, é só a
+  etiqueta fixa e { code } (safeLogCode do statusCode, ou 'UNKNOWN'); sem path, id, nome de arquivo, message nem o
+  error inteiro (lido no código e medido por execução da página). Vermelho refeito: os testes da cabeça sobre a página
+  de 38bd178 dão 32 vermelhos em 39, pelo motivo certo, e o golden do sucesso (AC4) passa na base, logo é o HTML de
+  antes. Verde 39/39 em TZ=UTC, Pacific/Kiritimati, Etc/GMT+12 e America/Sao_Paulo, e 10/10 repetições. Os 47
+  mutantes da story (M1 a M29 com variantes) morrem, menos os 3 equivalentes declarados (M19, M20 com
+  === 'unavailable', M28). Dos 22 mutantes próprios do @qa no código, 19 morrem e 3 vivem com npm test 2077/2077,
+  lint 0 e typecheck 0: aviso abaixo de AiReviewStandalone (TEST-RF49-01) e caminho do arquivo enviado por
+  console.dir ou process.stderr, canais que o teste não captura (TEST-RF49-02). Nenhum dos três está no código
+  entregue (lido e medido); os dois achados são low, de teste, e vão para a linha nova B-104. Gate local: lint 0,
+  typecheck 0, npm test 2077/2077 (123 arquivos) com "Piso de cobertura: OK.", laudo-pdf-link.ts 100/100/100,
+  check:migrations PASS, guardrails por nome verdes. Muda texto visível: o aviso precisa de conferência em
+  navegador com o dono (COND-RF49-02, não bloqueia o merge).
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-08T04:50:00Z'
+base: 38bd178
+head: 2e2f3c7
+branch: 'local/b57 (worktree wt-b57, rebaseada sobre o main 47b1831, sem push, sem PR; rebase a cargo do orquestrador)'
+commits_reviewed: >-
+  3e2f7de (vermelho: suporte web/tests/unit/support/pagina/ e lab-revisao-link-do-pdf.test.ts com 39 casos), 9479f3d
+  (laudo-pdf-link.ts, PdfOriginalIndisponivelAviso.tsx e page.tsx) e 2e2f3c7 (story: caixas, File List, Dev Agent
+  Record, Change Log, Status Ready for Review). 38bd178 é a validação do @po (GO 9/10), lida como régua: ACs,
+  Decisões do @po (D1 a D8) e a tabela de mutantes.
+story_status_transition: >-
+  Ready for Review. O @qa não marca Done: fica para depois do merge, com COND-RF49-01 cumprida.
+
+environment:
+  node: 'v22.23.5'
+  plataforma: 'Linux'
+  copias: >-
+    git archive HEAD (2e2f3c7) em qa-b57/mut (mutantes) e git archive 38bd178 com o teste e a pasta
+    support/pagina da cabeça em qa-b57/base (vermelho), fora da árvore, web/node_modules por link. Cada mutante
+    sozinho, por troca de trecho único (contagem 1 conferida), arquivo restaurado depois de cada um e conferido com
+    cmp contra o worktree; no fim, diff -rq de src e tests da cópia contra o worktree vazio. O worktree não recebeu
+    nenhuma mutação; git status --porcelain limpo antes do commit do gate.
+  evidencias: 'Rascunho da sessão qa-b57/ (não versionado): mutants.py, mutants.out, mutants-t05.out, mutants-full.out, vivo-*.out, base-red.out, green-*.out, repeticoes.out, isolamento.out, scripts/ordem.ts, ordem.out, escopo.out, guardrails.out, gate-lint.out, gate-tc.out, gate-test.out, gate-mig.out.'
+
+diff_scope:
+  arquivos: >-
+    git diff 38bd178..HEAD --name-status: M da story e de page.tsx; A de web/src/lib/lab/laudo-pdf-link.ts,
+    web/src/components/lab/PdfOriginalIndisponivelAviso.tsx, web/tests/unit/lab-revisao-link-do-pdf.test.ts e dos
+    seis arquivos de web/tests/unit/support/pagina/. Nada mais. git diff 47b1831..HEAD -- web/src: os mesmos três.
+  intocados: 'git diff 38bd178..HEAD -- .github supabase web/tests/coverage-floor.json web/src/app/api web/tests/e2e: vazio. --diff-filter=DMR em web/tests: vazio.'
+  pagina: >-
+    Só o bloco do link (:56-62) e o trecho botão ou aviso (:92-103) mudam, mais dois imports com @/. A condição
+    status === 'aguardando_revisao' && storage_path fica na página (zero chamada nos outros ramos); supabase.storage
+    passa inteiro (sem desestruturar, sem cast); botão com as mesmas classes, target e rel; AiReviewStandalone igual.
+    Nenhum console. na página. Consulta do laudo com clinic_id e RLS, sem service role (invariantes 2 e 3).
+  log_por_caminho: >-
+    laudo-pdf-link.ts tem exatamente dois console.error, ambos console.error(LOG_LABEL, { code }): no ramo if (error),
+    code = safeLogCode(error.statusCode) (string de 1 a 32 de [A-Za-z0-9_.-] ou 'UNKNOWN'); no ramo sem error e sem
+    signedUrl texto não vazio, code = 'UNKNOWN'. No sucesso e na exceção lançada, nenhum log. Medido na página real
+    (scripts/ordem.ts): erro 500 loga só [etiqueta, { code: '500' }]; erro de rede sem statusCode e data nulo logam
+    só [etiqueta, { code: 'UNKNOWN' }]; sucesso, nada. O path, a message, os ids e o nome do arquivo das amostras
+    não aparecem em nenhum argumento.
+  isolamento_dos_stubs: >-
+    pagina.ts chama register() dos hooks só quando importado; só lab-revisao-link-do-pdf.test.ts o importa (grep).
+    run-unit-tests.mjs não passa --test-isolation, então vale o padrão do Node 22 (um processo por arquivo). Medido:
+    este teste junto de lab-laudo-ilegivel-aviso.test.ts (que usa o suporte render/) e safe-log-code.test.ts: 89/89; a
+    suíte inteira 2077/2077. Os hooks trocam só quatro especificadores exatos e o alias @/; o resto de src/ é o real.
+  invisiveis: >-
+    Script com as categorias Unicode Cf, Zs, Zl, Zp, Cc, Co, Cn (fora espaço, tab e quebra de linha) e NBSP nos onze
+    arquivos tocados: 0 ocorrências. O ponto médio do golden está escrito como no fonte da página (visível).
+
+red_green:
+  vermelho: >-
+    Testes da cabeça (arquivo de teste e support/pagina) sobre git archive 38bd178: 32 vermelhos em 39. Função (16) por
+    ERR_MODULE_NOT_FOUND de laudo-pdf-link.ts (import dinâmico dentro de cada teste); AC1/AC2 (11) e AC3 (3) porque o
+    HTML sai sem o aviso (a primeira asserção mostra a página de antes, sem nada no lugar do botão); AC7 sem o
+    componente; AC8 por "chamada direta ao storage na página". Verdes, como a story prevê: AC4 (golden), AC5 (4), AC6 e
+    AC11.
+  golden: >-
+    AC4 verde na base prova que o literal GOLDEN_SUCESSO é o HTML da página anterior à mudança. git diff 3e2f7de..HEAD
+    -- web/tests: vazio, então o golden não foi regravado depois da correção. T05 (abaixo): regravar o golden com o
+    aviso dentro não basta para esconder M11, porque o AC4 também exige que o texto do aviso não apareça.
+  verde: '39/39 na cabeça, em TZ=UTC, Pacific/Kiritimati, Etc/GMT+12 e America/Sao_Paulo; 10 repetições seguidas sem falha.'
+
+desvios_do_dev:
+  - item: 'Golden como literal dentro do teste, e não arquivo .html à parte'
+    parecer: >-
+      Aceito. A File List prevista só tinha o teste e a pasta de suporte; o literal deixa a comparação visível no
+      próprio teste e foi gravado no passo vermelho (3e2f7de) sem mudança depois. A prova de que é o HTML de antes é
+      por execução (AC4 verde na base 38bd178), não pela palavra do @dev. Custo: o literal fica longo (6 linhas) e
+      qualquer mudança futura de classe do cabeçalho da página exige regravar, o que é o efeito desejado do AC4.
+  - item: 'Componente carregado por carregarModulo do suporte novo, e não por carregarTsx de support/render'
+    parecer: >-
+      Aceito. Mesmo React real e mesmo renderToStaticMarkup; os hooks da página não trocam nenhum módulo usado pelo
+      componente (lucide-react é o real), e o arquivo de teste registra um só conjunto de hooks. O AC7 compara o HTML
+      inteiro com literal escrito à mão; M17, M18, M26, Q05 e Q18 morrem por ele.
+  - item: 'Duplo do storage com arrow function que lê this do from'
+    parecer: >-
+      Aceito e necessário. Sem no-this-alias (lint 0). T01 prova que a dependência do this é o que mata M24: com o
+      duplo trocado por campo arrow (this sempre ligado), M24a vive.
+
+mutations:
+  resumo: >-
+    47 variantes da story (M1 a M29) e 27 do @qa (22 no código, 5 no próprio teste), uma por vez, no arquivo de teste
+    (39 testes). Story: 44 mortas, 3 equivalentes declaradas e conferidas. @qa no código: 19 mortas, 3 vivas (Q01,
+    Q14, Q15). @qa no teste: 3 mortas e 2 vivas por construção (T01, T04), que provam que as defesas do teste são
+    necessárias.
+  story:
+    - 'M1 sem console.error no erro: morto 22/39'
+    - 'M2 message junto / error inteiro / storagePath junto / storagePath no lugar: mortos 22/39 cada'
+    - 'M3 String(statusCode) / statusCode cru: mortos 18/39 cada'
+    - 'M4 error.status: morto 20/39'
+    - 'M5 chave renomeada / segunda chave: mortos 22/39 cada'
+    - 'M6 console.warn / console.log: mortos 22/39 cada'
+    - 'M7 dois logs: morto 22/39'
+    - 'M8 não lê error: morto 4/39'
+    - 'M9 ignora data nulo: morto 6/39; M10 signedUrl vazio aceito (=== undefined): morto 2/39'
+    - 'M11 aviso também no sucesso: morto 1/39 (AC4); M12 botão e aviso juntos: morto 14/39'
+    - "M13 aviso com !== 'ready': morto 2/39 (AC5)"
+    - 'M14 chama com storage_path vazio / em qualquer status: mortos 2/39 cada (AC5)'
+    - 'M15 bucket / 3600 s / caminho trocado: mortos 13/39 cada'
+    - 'M16 classe / target / rel / texto do botão: mortos 1/39 cada (AC4, golden)'
+    - 'M17 sem acento / sem ponto final / palavra trocada: mortos 15/39 cada'
+    - "M18 role=alert / sem role: mortos 15/39 cada"
+    - 'M19 sem aria-hidden: vivo, equivalente (lucide-react 1.16.0 já põe aria-hidden="true"; HTML igual)'
+    - "M20 acima do ternário com === 'unavailable': vivo, equivalente (o resultado só existe no ramo e, sem botão, o aviso cai no mesmo ponto do HTML); com !== 'ready': morto 4/39; com !pdfLink: morto 18/39"
+    - 'M21 aviso removido: morto 15/39; M22 AiReviewStandalone some no erro: morto 14/39; M23 função lança: morto 22/39'
+    - 'M24 desestruturar na função / na página: mortos 33/39 e 17/39'
+    - 'M25 console.error movido para a página: morto 17/39 (AC8 e função)'
+    - 'M26 mb-4 no aviso: morto 15/39 (AC7, HTML literal)'
+    - 'M27 try/catch que vira unavailable: morto 2/39 (AC11)'
+    - 'M28 if (error && error.statusCode): vivo, equivalente (sem statusCode, data nulo leva ao mesmo aviso e ao mesmo UNKNOWN)'
+    - 'M29 etiqueta diferente: morto 28/39'
+  qa:
+    - 'Q01 aviso depois de AiReviewStandalone (fora do lugar do botão): VIVO; npm test 2077/2077, piso OK, lint 0, typecheck 0 (TEST-RF49-01)'
+    - 'Q02 aviso também no ramo concluido: morto 3/39 (AC5, AC8)'
+    - 'Q03 storagePath como 3º argumento do console.error: morto 22/39'
+    - 'Q04 safeLogCode(error) em vez de error.statusCode: morto 4/39'
+    - 'Q05 aria-live="polite" além do role="note": morto 15/39 (AC7)'
+    - "Q06 aviso também sem storage_path (unavailable sem chamar o storage): morto 2/39 (AC5)"
+    - "Q07 signedUrl vazio aceito (só typeof string): morto 2/39 (AC3)"
+    - "Q08 função engole exceção com log UNKNOWN: morto 2/39 (AC11)"
+    - 'Q09 validade 299 / bucket Laudos: mortos 13/39 cada'
+    - 'Q10 código tirado de error.name: morto 22/39'
+    - "Q11 safeLogCode(String(statusCode ?? '')): morto 4/39 (número 500)"
+    - 'Q12 aviso duas vezes: morto 15/39'
+    - 'Q13 console.info: morto 22/39'
+    - 'Q14 console.dir({ path: storagePath }) além do log certo: VIVO; npm test 2077/2077, piso OK, lint 0, typecheck 0 (TEST-RF49-02)'
+    - 'Q15 process.stderr.write(storagePath) além do log certo: VIVO; npm test 2077/2077, piso OK, lint 0, typecheck 0 (TEST-RF49-02)'
+    - 'Q16 href do botão com storage_path: morto 1/39 (AC4)'
+    - 'Q17 caminho trocado pelo id do laudo: morto 12/39'
+    - 'Q18 aviso sem ícone: morto 15/39'
+    - 'Q19 texto que promete ("O arquivo está salvo; recarregue a página e ele vai abrir."): morto 15/39'
+    - 'Q20 storagePath dentro da etiqueta: morto 22/39'
+    - "Q21 'NO_URL' no lugar de 'UNKNOWN' no ramo fora do contrato: morto 6/39"
+  teste:
+    - 'T01 duplo do storage que ignora o this (campo arrow) + M24a: vivo por construção; prova que o duplo dependente do this é o que mata M24'
+    - 'T02 sem process.env.TZ, rodando em Pacific/Kiritimati: morto 1/39 (AC4)'
+    - 'T03 sem process.env.TZ, rodando em Etc/GMT+12: morto 1/39 (AC4)'
+    - 'T04 sem process.env.TZ, rodando em UTC: vivo por construção; o CI em UTC não pegaria a falta do fuso, por isso o fuso fixo no teste é necessário'
+    - 'T05 golden regravado com o aviso dentro + M11: morto 1/39 (o AC4 também exige que o texto do aviso não apareça)'
+
+burlas:
+  definicao: 'Aviso errado ou log errado ou PII no log, com npm test, lint e typecheck verdes.'
+  passaram:
+    - id: Q01
+      forma: 'O aviso renderizado depois de <AiReviewStandalone /> em vez de antes (no lugar do botão).'
+      resultado: >-
+        npm test 2077/2077, "Piso de cobertura: OK.", lint 0, typecheck 0. O aviso continua visível, com texto, role e
+        classes certos, mas abaixo do formulário de revisão, longe de onde ficava o botão. assertAvisoSemBotao só
+        confere includes; o AC1 não fixa a posição (o Desenho diz "no mesmo lugar do botão ... acima de
+        AiReviewStandalone"). TEST-RF49-01.
+    - id: Q14
+      forma: 'console.dir({ path: storagePath }) depois do console.error certo, na função.'
+      resultado: >-
+        npm test 2077/2077, "Piso de cobertura: OK.", lint 0, typecheck 0. A captura do teste cobre error, warn, log,
+        info e debug; console.dir (e table, trace) não passam por elas. O AC8 proíbe console. só na página, não na
+        função. TEST-RF49-02.
+    - id: Q15
+      forma: 'process.stderr.write(storagePath) depois do console.error certo, na função.'
+      resultado: 'npm test 2077/2077, "Piso de cobertura: OK.", lint 0, typecheck 0. Mesmo motivo de Q14. TEST-RF49-02.'
+  nao_passaram: 'Todas as outras variantes não equivalentes (story e @qa) ficam vermelhas no próprio arquivo de teste.'
+  codigo_da_cabeca: >-
+    Nenhuma burla no código entregue: o aviso está entre o título e AiReviewStandalone (medido em scripts/ordem.ts, nos
+    três caminhos de falha) e laudo-pdf-link.ts não tem console.dir, console.table, console.trace nem process.std*
+    (grep). Os vivos Q01, Q14 e Q15 são lacunas do teste para mudanças futuras.
+
+gates_run_by_qa:
+  lint: 'npm run lint (raiz do worktree): saída 0.'
+  typecheck: 'npm run typecheck: saída 0 (supabase.storage aceito pela forma mínima SignedUrlStorage, sem cast).'
+  test: >-
+    npm test: 123 arquivos, 2077 testes, 2077 pass, 0 fail, 0 skipped, 0 todo; "Piso de cobertura: OK."; src/lib/**
+    90/96 arquivos, 94,94 / 94,38 / 95,04 (piso 93/92/92); src/app/api/** 21/21, 93,92 / 91,64 / 95,12 (piso
+    91/84/94, igual à base declarada); laudo-pdf-link.ts 100,00 / 100,00 / 100,00; PdfOriginalIndisponivelAviso.tsx
+    100/100/100 (fora do piso). coverage-floor.json sem diff.
+  guardrails: 'Por nome: guardrails/erros-nos-componentes 23/23, guardrails/ui-e-textos 25/25, guardrails/mensagens-de-erro-com-acento 7/7.'
+  check_migrations: 'npm run check:migrations: saída 0, "Migration integrity PASS: 45 active file(s)".'
+  arvore: 'git status --porcelain limpo depois do gate local e dos mutantes.'
+
+ac_trace:
+  AC1: 'Cumprido. 11 casos AC1/AC2 na página real: aviso com HTML literal (role="note", ícone aria-hidden, texto da D1), um único aviso, sem o botão, AiReviewStandalone e título presentes, sem lançar. Lacuna de posição: TEST-RF49-01.'
+  AC2: "Cumprido. Uma chamada, nível error, dois argumentos, etiqueta por igualdade, deepEqual { code }; '500', '404' e UNKNOWN para ausente, vazio, número, lista, objeto, '/', espaço, 33 caracteres e o caminho; caminho, 'reconhecivel', message, ids e nome do arquivo ausentes do log serializado. Lacuna de canais não capturados: TEST-RF49-02."
+  AC3: 'Cumprido. data nulo, data sem signedUrl e signedUrl vazio: mesmo aviso e um log { code: UNKNOWN }, na função e na página.'
+  AC4: 'Cumprido. HTML igual byte a byte ao golden literal, que passa na base 38bd178; fuso fixado no teste (T02 e T03 mostram que é necessário); zero log.'
+  AC5: "Cumprido. concluido, erro, storage_path null e '': zero chamada, sem aviso, sem role=\"note\", sem botão, sem log."
+  AC6: "Cumprido. Uma chamada ['laudos', caminho, 300], na função e na página."
+  AC7: 'Cumprido. Componente sozinho: HTML inteiro igual ao literal, sem props (length 0), sem <a>, <button> nem href. Texto com Não e não acentuados; guardrails de texto verdes.'
+  AC8: 'Cumprido. A página não tem createSignedUrl nem console.; uma referência a <PdfOriginalIndisponivelAviso e uma chamada a createLaudoPdfLink(.'
+  AC9: 'Cumprido. Sem service role, sem migration, sem rota, sem mudança em AiReviewStandalone, safe-log-code.ts ou coverage-floor.json; testes com dados sintéticos; nenhuma PII em log.'
+  AC10: 'Cumprido. lint 0, typecheck 0, npm test 2077/2077 com "Piso de cobertura: OK.", laudo-pdf-link.ts 100/100/100, src/lib/** sem queda, os três guardrails por nome verdes.'
+  AC11: 'Cumprido. createSignedUrl que rejeita: a função e a página rejeitam com o mesmo erro, sem log; M27 e Q08 morrem.'
+
+seven_checks:
+  '1_requisitos': 'PASS. AC1 a AC11 rastreados acima; D1 a D8 seguidas (texto, D2 com UNKNOWN, opção A, sem botão Recarregar, função em src/lib/lab sem mudar o piso, exceção como antes, etiqueta).'
+  '2_padroes_de_codigo': 'PASS. Função pequena com comentário do porquê e constantes nomeadas; imports da página com @/ (Artigo VI); import relativo com .ts na função, como os demais de src/lib; componente sem props no padrão do LaudoIlegivelAviso; lint e typecheck 0.'
+  '3_testes': 'PASS com ressalva low. 39 testes novos executando a página real, vermelho pelo motivo certo, 44/44 mutantes não equivalentes da story mortos, 19/22 próprios no código mortos; Q01 vivo (TEST-RF49-01), Q14 e Q15 vivos (TEST-RF49-02).'
+  '4_seguranca': 'PASS. Log só com etiqueta fixa e código validado pela safeLogCode; nenhum path, id, nome de arquivo, message ou error inteiro em nenhum caminho; autorização e tenancy da página intactas; sem service role; aviso sem dado variável.'
+  '5_desempenho': 'PASS. Mesma única chamada a createSignedUrl por carregamento, só no ramo aguardando_revisao; um log por falha (sem deduplicação, aceito na story).'
+  '6_documentacao': 'PASS. Story, File List (com os nomes reais da pasta de suporte), Dev Agent Record e Change Log completos e conferidos contra a execução (39 casos, 32 vermelhos, 2077 testes, 100% do arquivo novo).'
+  '7_regressao': 'PASS. No sucesso, HTML byte a byte igual ao de antes; nenhum teste existente alterado; suíte inteira verde, piso OK; render/, componente/ e route-module-hooks.mjs intactos.'
+
+texto_em_portugues_simples:
+  aviso: >-
+    "Não foi possível abrir o PDF original agora. Recarregue a página para tentar de novo." Aprovado. Duas frases
+    curtas, sem termo técnico, sem código e sem causa; diz o que aconteceu e o que fazer, sem prometer que recarregar
+    resolve. Acentuação correta (Não, possível, página). Coerente com o resto da tela ("Abrir PDF original para
+    conferir").
+  log: 'Etiqueta em inglês e sem acento, como as rotas (D8); só para quem cuida do sistema, nunca exibida.'
+
+conferencia_no_navegador:
+  quem: 'Dono, com o @qa se quiser; não bloqueia o merge (COND-RF49-02).'
+  o_que: >-
+    Abrir a revisão de um laudo de teste em aguardando_revisao num ambiente local ou de teste em que o link não possa
+    ser gerado (por exemplo, apontando para um bucket sem permissão) e olhar: o aviso aparece logo abaixo do título,
+    no lugar do botão, antes da lista de valores lidos pela IA; tema claro e escuro (contraste do âmbar); tela
+    estreita de celular (quebra de linha, ícone alinhado); leitura do texto. Com o link gerado, o botão abre o PDF
+    em outra aba como antes. Em produção não há como forçar a falha sem prejudicar o serviço; depois do próximo deploy
+    aceito, numa falha real, conferir uma linha no log com a etiqueta e só { code }.
+
+issues:
+  - id: TEST-RF49-01
+    severity: low
+    category: tests
+    owner: '@dev'
+    blocking: false
+    status: open
+    description: >-
+      O teste confere que o aviso aparece, mas não onde. O mutante Q01, que renderiza o aviso depois de
+      <AiReviewStandalone /> (abaixo do formulário de revisão, longe do lugar do botão), passa em npm test 2077/2077
+      ("Piso de cobertura: OK."), lint 0 e typecheck 0. O código entregue põe o aviso no lugar certo (medido). O AC1 não
+      fixa a posição; o Desenho da story sim.
+    recommendation: 'Em assertAvisoSemBotao, conferir a ordem no HTML do erro: fim do título < início do aviso < início do stub de AiReviewStandalone (B-104).'
+  - id: TEST-RF49-02
+    severity: low
+    category: tests
+    owner: '@dev'
+    blocking: false
+    status: open
+    description: >-
+      capturandoConsole troca error, warn, log, info e debug; console.dir, console.table, console.trace e
+      process.stderr ficam de fora. Os mutantes Q14 (console.dir com o storagePath) e Q15 (process.stderr.write do
+      storagePath) passam em npm test 2077/2077, lint 0 e typecheck 0: PII poderia sair por um canal que o teste não
+      vê. O código entregue não usa nenhum desses canais (grep). O AC8 proíbe console. só na página.
+    recommendation: >-
+      Capturar também dir, table, trace e process.stderr.write no teste, ou acrescentar um guardrail de fonte de
+      laudo-pdf-link.ts (exatamente duas ocorrências de console.error(LOG_LABEL, { code: e nenhum outro console. nem
+      process.std) (B-104).
+  - id: INFO-RF49-01
+    severity: info
+    category: tests
+    owner: '@qa'
+    blocking: false
+    status: closed
+    description: >-
+      M19, M20 com === 'unavailable' e M28 vivem e são equivalentes, como a story declara: lucide-react 1.16.0 põe
+      aria-hidden sozinho; o resultado unavailable só existe dentro do ramo e, sem botão, o aviso cai no mesmo ponto
+      do HTML; sem statusCode, o caminho de data nulo dá o mesmo aviso e o mesmo UNKNOWN. Registrado para não ser
+      reinvestigado.
+  - id: INFO-RF49-02
+    severity: info
+    category: tests
+    owner: '@qa'
+    blocking: false
+    status: closed
+    description: >-
+      page.tsx aparece na tabela de cobertura com 86,24 / 82,35 / 50,00 (generateMetadata não é exercida; a página é
+      transpilada em memória sem source map, então as linhas não cobertas listadas não são confiáveis). src/app/lab
+      não entra no piso; nada a fazer.
+
+conditions:
+  - id: COND-RF49-01
+    status: pending
+    owner: '@devops'
+    description: >-
+      CI do PR verde na cabeça mesclada (depois do rebase sobre o main atual): todos os jobs success (ou skipped
+      previsto), sem repetição de teste, "Piso de cobertura: OK." no "Quality Gates" e os 39 testes de
+      lab-revisao-link-do-pdf.test.ts ok no log.
+  - id: COND-RF49-02
+    status: pending
+    owner: 'dono (com o @qa)'
+    blocking_merge: false
+    description: >-
+      Conferência do aviso em navegador (ver conferencia_no_navegador): posição, tema claro e escuro, tela estreita e
+      leitura. Não bloqueia o merge: o HTML do aviso é literal e igual ao do LaudoIlegivelAviso no tom e nas classes.
+
+not_executed:
+  - 'CI do PR: sem push nem PR (COND-RF49-01).'
+  - 'Navegador: o aviso foi conferido só por HTML estático (renderToStaticMarkup); sem playwright nem olho humano (COND-RF49-02).'
+  - 'Supabase real (o que createSignedUrl devolve para objeto ausente ou negado por política): sem credencial (invariante 6); só leitura do storage-js 2.105.4 feita pelo @po.'
+  - 'console.error de server component nos logs da Vercel: não observado.'
+  - 'npm test na base 38bd178: não rodado pelo @qa; a base 2038 vem do @dev e bate com 2077 - 39.'
+  - 'check:predeploy: não rodado (não exigido no AC10).'
+  - 'Suíte da cabeça rebaseada sobre um main mais novo que 47b1831: não rodada (o rebase é do orquestrador).'
+  - 'CodeRabbit: CLI só no WSL do dono, indisponível neste ambiente Linux. Diagnóstico SYNAPSE e checklist-runner anexados ao pedido: fora da missão de gate; não executados.'
+
+producao:
+  visivel_ao_usuario: >-
+    Sim, só na falha: na revisão de um laudo aguardando revisão, quando o link do PDF não é gerado, aparece o aviso no
+    lugar do botão. Com o link gerado, a página fica igual (byte a byte no teste).
+  conferencia: >-
+    Gate normal depois do merge (CI do PR e do main, "Piso de cobertura: OK.", Vercel "Deployment has completed").
+    Sem runbook novo, sem migration, sem passo manual. Efeito só no próximo deploy aceito.
+
+next_steps:
+  - '@devops: rebasear sobre o main, abrir o PR só da B-57 e conferir COND-RF49-01.'
+  - 'Orquestrador: linha B-57 com closure_proposals.b_57_implementada; linha nova B-104 com closure_proposals.b_104; depois do merge, colar closure_proposals.closure_rel_fix_018 no fim do gate da REL-FIX-018; Status da story -> Done depois do merge.'
+  - 'Dono: COND-RF49-02 (navegador), quando puder.'
+  - '@dev (sem bloquear): TEST-RF49-01 e TEST-RF49-02 na B-104.'
+
+closure_proposals:
+  nota: >-
+    Textos para o orquestrador. O @qa NÃO editou o plano nem o gate da REL-FIX-018. Cada linha tem 6 colunas (id,
+    descrição, responsáveis, dependência, estimativa, critério) e 7 barras, sem barra dentro de célula (conferido por
+    script). A B-57 parte do "Texto proposto para o plano" da story, com o começo trocado pelo estado e pelo gate. A
+    B-104 é nova, só com os dois achados low de teste deste gate.
+  b_57_implementada: >-
+    | B-57 | **Implementada em 2026-12-08, aguardando CI do PR e merge** (story `REL-FIX-049`, GO 9/10 do `@po`; gate do `@qa` PASS: AC1 a AC11 cumpridos; vermelho refeito (32 de 39 vermelhos com os testes novos sobre a página de antes, pelo motivo certo; o golden do sucesso passa na página de antes, então é o HTML de hoje); os 47 mutantes da story (M1 a M29 com variantes) morrem, menos os 3 equivalentes declarados (M19, M20 com `=== 'unavailable'` e M28); 19 de 22 mutantes próprios do `@qa` no código mortos e 3 vivos com `npm test`, `lint` e `typecheck` verdes, nenhum presente no código entregue (aviso abaixo de `AiReviewStandalone`, TEST-RF49-01; caminho do arquivo por `console.dir` ou `process.stderr`, canais que o teste não captura, TEST-RF49-02), low, propostos para a B-104; teste verde em `TZ=UTC`, `Pacific/Kiritimati`, `Etc/GMT+12` e `America/Sao_Paulo`; `npm test` 2077/2077, "Piso de cobertura: OK.", `laudo-pdf-link.ts` 100%; aviso a conferir em navegador com o dono, sem bloquear), revisão do laudo lido pela IA (`web/src/app/lab/pacientes/[petId]/laudos/[laudoId]/revisao/page.tsx:54-62`, link em `:92`): se o link temporário do PDF original não puder ser gerado (`createSignedUrl` com erro, inclusive falha de rede, que o `storage-js` 2.105.4 devolve como erro sem código; ou resposta sem link), a página seguia sem o link, sem aviso e sem log (o `error` nem era lido); quem revisa não sabia que o PDF existia e não pôde ser aberto. Agora a página continua funcionando, mostra no lugar do botão o aviso "Não foi possível abrir o PDF original agora. Recarregue a página para tentar de novo." e registra log só com o código do erro, sem path nem id, com a forma do código validada pela `safeLogCode` da `REL-FIX-045` (SEC-RF18-01), pela função nova `web/src/lib/lab/laudo-pdf-link.ts` e pelo componente `PdfOriginalIndisponivelAviso`; com o link gerado, a página fica igual à de antes (origem: D6 da `REL-FIX-018`). Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-58 | 0,4 d | Teste que executa a página real e falha antes e passa depois com erro do storage: aviso visível e log só do código; com link gerado, página igual à de hoje (HTML literal); `lint`, `typecheck` e `test` verdes |
+  b_104: >-
+    | B-104 | Teste da revisão do laudo lido pela IA (`web/tests/unit/lab-revisao-link-do-pdf.test.ts`), pendências low do gate da `REL-FIX-049` (origem: B-57): (1) TEST-RF49-01: o teste confere que o aviso "Não foi possível abrir o PDF original agora..." aparece, mas não onde; o mutante que o põe abaixo de `AiReviewStandalone`, longe do lugar do botão, passa em `npm test`, `lint` e `typecheck`; conferir a ordem título, aviso, `AiReviewStandalone` no HTML do erro; (2) TEST-RF49-02: a captura de log do teste cobre `console.error`, `warn`, `log`, `info` e `debug`, mas não `console.dir`, `console.table`, `console.trace` nem `process.stderr`; o mutante que manda o caminho do arquivo por `console.dir` ou `process.stderr` passa em tudo; capturar esses canais ou acrescentar um guardrail de fonte de `web/src/lib/lab/laudo-pdf-link.ts` (só as duas chamadas `console.error` com a etiqueta e `{ code }`, nenhum outro `console.` nem `process.std`). O código de hoje não tem nenhum dos dois defeitos; é só proteção contra mudança futura. Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-57 | 0,1 d | Teste que falha com o aviso abaixo de `AiReviewStandalone` e com o caminho enviado por `console.dir` ou `process.stderr`, e passa com o código de hoje; `lint`, `typecheck` e `test` verdes |
+  closure_rel_fix_018:
+    arquivo: 'docs/qa/gates/REL-FIX-018-falha-do-storage-no-results-local-vira-503-e-nao-pdf-nao-confirmado.yml (bloco novo no fim do arquivo, depois do closure_rel_fix_045)'
+    texto: |
+      closure_rel_fix_049:
+        data: '<data do merge>'
+        aplicado_por: 'orquestrador (@devops), depois do merge do PR #<pr> (<sha>), com o texto de closure_proposals do gate da REL-FIX-049 (escrito pelo @qa)'
+        itens: 'D6 (ii) da REL-FIX-018: falha de createSignedUrl na revisão do laudo lido pela IA sumia em silêncio (sem aviso e sem log); linha B-57'
+        how: >-
+          B-57, story REL-FIX-049. Função nova createLaudoPdfLink em web/src/lib/lab/laudo-pdf-link.ts (mesmo bucket
+          laudos e 300 s): erro do storage, inclusive falha de rede, ou resposta sem link viram 'unavailable' e uma
+          linha console.error com etiqueta fixa e só { code } (safeLogCode do statusCode, ou UNKNOWN); exceção lançada
+          continua subindo, como antes. Componente novo PdfOriginalIndisponivelAviso (role note, sem props) no lugar do
+          botão "Abrir PDF original para conferir". Teste que executa a página real
+          (web/tests/unit/lab-revisao-link-do-pdf.test.ts, suporte em web/tests/unit/support/pagina/), com golden do
+          sucesso igual ao HTML de antes. Gate:
+          docs/qa/gates/REL-FIX-049-aviso-e-log-quando-o-link-do-pdf-na-revisao-do-laudo-nao-e-gerado.yml (PASS).
+        status: >-
+          D6 (ii) fechada: com erro do storage ou sem link, quem revisa vê o aviso e o servidor registra só o código,
+          sem path, id, nome de arquivo nem message; com o link gerado, a página é igual à de antes.
+        residual: >-
+          Na B-104 (low): TEST-RF49-01 (posição do aviso não conferida no teste) e TEST-RF49-02 (canais de log fora da
+          captura do teste). Fica com o dono: conferência do aviso em navegador (COND-RF49-02) e prova com storage real
+          (A-09). Segue fora: D6 (i), a Edge Function parse-laudo (download do storage), não conferida quanto a log.

@@ -281,3 +281,24 @@ closure_proposals:
           primeiro aniversário com um 29/02 no meio (a reescrita "365 dias = 1 ano" passa a suíte). Os workflows não
           fixam TZ (INFO-RF48-02, sem ação). Convenção legal ou clínica de 29/02 não pesquisada.
         status_sugerido: 'D4 (limite de 29/02) decidida e implementada; EVID-LF7-03 aberto'
+
+post_merge:
+  data: '2026-12-08'
+  registrado_por: 'orquestrador (@devops), depois do merge'
+  pr: 112
+  merge: '1b88d06'
+  ci_do_pr: >-
+    run `47987706535` (`pull_request`, cabeça `b670417`, tentativa 1): 11 jobs success e 1 skipped; nenhuma repetição de teste; "Quality Gates" com 2047 testes, `src/lib/**` 94.93%, 94.37% e 95.03% contra o piso 93/92/92 e `src/app/api/**` 93.92%, 91.64% e 95.12% contra 91/84/94, "Piso de cobertura: OK."; "E2E Public" 193 passed e 4 skipped; "E2E Smoke" 3 passed nos três navegadores
+  ci_do_main: >-
+    CI do `main`, run `47988539003` (`push`, `1b88d06`, tentativa 1): 11 jobs success e 1 skipped, sem repetição de teste, 2047 testes, "Piso de cobertura: OK."; Vercel no commit: *Deployment rate limited — retry in 24 hours* (04:41 UTC), sem publicação; **produção segue em `6e867d3`, sem esta mudança de texto de idade do Lab Free nem as dos PRs #109 e #111**; o preview do PR #112 publicou às 04:35.
+  COND-RF48-01: >-
+    Cumprida: CI do PR verde na cabeça mesclada (b670417), sem repetição de teste; "Quality Gates" com 2047 testes (base 2038 + 9) e "Piso de cobertura: OK.".
+  COND-RF48-02: >-
+    Aberta, opcional: conferência no navegador com o dono (pet sintético nascido em 2024-02-29 com o relógio em 28/02/2025); não bloqueia o merge.
+  achados: >-
+    TEST-RF48-01 (low) aberto na linha nova B-103; DOC-RF48-01 (low) e INFO-RF48-01 a 03 ficam como o @qa registrou.
+  closure: 'Bloco closure_rel_fix_048 colado no gate da LAB-FIX-007.'
+  nota: >-
+    PR #112 mesclado no sha conferido (b670417). Os hashes citados neste gate são os da branch local e mudaram
+    no rebase e no transporte para a branch do PR, com o mesmo conteúdo. O campo status das condições acima fica
+    como o @qa escreveu; este bloco é o registro do cumprimento.

@@ -367,6 +367,18 @@ Todos os "deve morrer" morreram; M24 a M26 ficaram vivos, como declarado. As có
 | `web/tests/unit/lab-revisao-link-do-pdf.test.ts` | `assertAvisoSemBotao` (ordem e `GOLDEN_ERRO`); `capturandoConsole` (stdout e stderr, comentário dos limites); `INICIO_BOTAO`, `FIM_BOTAO`, `goldenDoErro`, `GOLDEN_ERRO`, `FLUXOS`; 2 testes do capturador |
 | `docs/stories/REL-FIX-055.teste-da-revisao-do-laudo-fixa-a-posicao-do-aviso-e-fecha-os-canais-de-log.md` | status, tarefas, Dev Agent Record, File List, Change Log |
 
+## QA Results
+
+Quinn (`@qa`), 2026-12-08. **Gate: PASS.** Arquivo: `docs/qa/gates/REL-FIX-055-teste-da-revisao-do-laudo-fixa-a-posicao-do-aviso-e-fecha-os-canais-de-log.yml`. Revisado `386208d..b05ba8f` em cópias `git archive` fora da árvore (rascunho `qa-b104/`, não versionado); o worktree não recebeu mutação.
+
+- **Escopo:** `git diff 386208d..HEAD` só no teste e nesta story; `web/src`, `.github`, `supabase`, `.aiox-core` e `coverage-floor.json` sem diff. No teste, +82 e -1 (a linha removida é uma linha em branco): nenhuma asserção existente removida ou afrouxada; nenhum `skip`, `todo`, `only` nem `concurrency`. 0 caractere invisível ou de controle nas linhas novas; não ASCII só em comentários.
+- **Captura:** os dois `write` trocados só durante `fn` e restaurados no `finally` (também na rejeição); os 41 relatórios do arquivo aparecem inteiros na saída do `npm test`; nada do que os testes do capturador escrevem chega ao terminal.
+- **Mutantes da story:** refeitos um por vez; todos os "deve morrer" morrem com as contagens da tabela (posição 14, M12 15, canais 22, M8 e M9 1, M10 e M27 arquivo vermelho); M24 a M26 vivos (limites do AC9). M27 deu `tests` 16, 16, 13 e 16 em quatro rodadas: a contagem varia (desvio do `@dev` aceito).
+- **Mutantes próprios:** 15 sobre o código, 12 mortos (7 deles vivos com o teste de antes: irmão extra junto do aviso, texto extra antes do aviso, `Buffer` no `stderr`, `console.error` guardado no carregamento do módulo, `new Console(process.stderr)`, escrita com callback, log depois de `setImmediate` dentro da função) e **3 vivos** com `npm test` 2171/2171, `lint` 0 e `typecheck` 0: `process.nextTick` e `setTimeout` adiando o log para depois de `fn`, e `process._rawDebug`. São variantes dos limites já declarados, mas o comentário do AC9 nomeia só `setImmediate` e `fs.writeSync`: **TEST-RF55-01 (low)**, sem caminho no código entregue e sem linha nova. 11 sobre o capturador e as asserções: os vivos são equivalentes ou edições deliberadas do capturador (INFO-RF55-01); a ordem do AC1 a é subsumida pelo `GOLDEN_ERRO` e fica pela mensagem (INFO-RF55-02); sem o `GOLDEN_ERRO`, M13 e M14 voltam a viver.
+- **Gate local:** `lint` 0, `typecheck` 0, `npm test` 2171/2171 (+2), "Piso de cobertura: OK.", `src/lib/**` 94,99 / 94,39 / 94,98 e `src/app/api/**` 93,95 / 91,94 / 95,12 (iguais à base), `check:migrations` PASS; arquivo isolado 5 vezes 41/41.
+- **Desvios do `@dev`:** aceitos (M27 com contagem variável; `goldenDoErro()` é a conferência que o AC1 b pede; plano fora da File List por D4 e D5; T8 aberta até o gate e o merge).
+- **Condição:** COND-RF55-01 (CI do PR verde na cabeça mesclada). Navegador: nada a conferir. Sem linha nova no plano; texto da B-104 e bloco de fechamento para o gate da `REL-FIX-049` em `closure_proposals`.
+
 ## Change Log
 
 | Data | Versão | Mudança | Autor |

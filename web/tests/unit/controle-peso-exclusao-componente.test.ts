@@ -78,7 +78,7 @@ test('REL-FIX-034 AC5: handleDeletar chama deletarPesoComAviso, sem try, e o ram
   // A forma inteira, na ordem: chamar, tratar a falha e retornar, fechar, recarregar.
   assert.deepEqual(body.statements.map(flat), [
     'constresultado=deletarPesoComAviso(id)',
-    'if(resultado.aviso){setErroStorage(resultado.aviso)return}',
+    'if(resultado.aviso){setErroStorage(resultado.aviso)setFalhasDoHistorico((n)=>n+1)return}',
     'setConfirmDeletar(null)',
     'carregarRegistros()',
   ])
@@ -88,9 +88,9 @@ test('REL-FIX-034 AC5: handleDeletar chama deletarPesoComAviso, sem try, e o ram
   assert.equal(flat(ramo.expression), 'resultado.aviso', 'a condição é exatamente resultado.aviso (D1/M18)')
   assert.equal(ramo.elseStatement, undefined)
   assert.ok(ts.isBlock(ramo.thenStatement))
-  assert.deepEqual(ramo.thenStatement.statements.map(flat), ['setErroStorage(resultado.aviso)', 'return'])
-  assert.ok(ts.isReturnStatement(ramo.thenStatement.statements[1]))
-  assert.equal(ramo.thenStatement.statements[1].expression, undefined)
+  assert.deepEqual(ramo.thenStatement.statements.map(flat), ['setErroStorage(resultado.aviso)', 'setFalhasDoHistorico((n)=>n+1)', 'return'])
+  assert.ok(ts.isReturnStatement(ramo.thenStatement.statements[2]))
+  assert.equal(ramo.thenStatement.statements[2].expression, undefined)
   assert.equal(callsTo(ramo, 'setConfirmDeletar').length, 0, 'o ramo de falha não fecha a confirmação (D2)')
   assert.equal(callsTo(ramo, 'carregarRegistros').length, 0, 'o ramo de falha não recarrega (zeraria o aviso)')
 })

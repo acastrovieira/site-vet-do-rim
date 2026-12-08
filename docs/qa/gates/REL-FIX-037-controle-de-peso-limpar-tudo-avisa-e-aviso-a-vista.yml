@@ -1,0 +1,307 @@
+schema: 1
+storyId: REL-FIX-037
+story: 'REL-FIX-037'
+title: 'Controle de peso: "Limpar tudo" avisa quando o navegador recusa apagar e o aviso é reanunciado a cada falha (item B-85)'
+verdict: PASS
+gate: PASS
+scope: technical
+iteration: 1
+status_reason: >-
+  PASS, com dois achados low não bloqueantes de força de teste (TEST-RF37-01 e TEST-RF37-02) e uma condição de CI.
+  Os 16 ACs estão cumpridos e provados por execução: na base (89b6984) o spec tem 3 vermelhos (AC8, AC10 excluir, AC10
+  limpar) e 11 testes de unidade e forma falham; na cabeça (2c6460c) tudo verde. "Limpar tudo" com removeItem que lança
+  mostra o texto de apagar, sem pageerror, com a confirmação aberta, as 30 linhas e o gravado idêntico, e tentar de novo
+  apaga quando o navegador libera; a segunda falha reinsere o alerta (2 inserções). Escopo exato: peso-controller.ts só
+  com linhas +, componente com as 5 mudanças previstas, a edição da D9 tem 4 linhas - e 4 + e não afrouxa (18 mutantes
+  do handleDeletar mortos, os 11 da validação também pelo teste original na base). Dos 69 mutantes refeitos em cópia
+  (53 da lista do @dev, inclusive P1 a P8, N1 a N13 e os R da REL-FIX-034, mais 16 próprios), 62 morrem; vivos: E1/R01
+  (previsto, posição não é contrato) e 6 próprios que escondem o texto do motivo sem tocar no bloco (opacidade,
+  transparência, recorte, fora da tela, aria-hidden no filho): a medida "legível" do spec é mais fraca do que o nome
+  diz. Instabilidade medida: zero falha e zero repetição em 5 rodadas seguidas sob carga, 80 execuções com dois workers
+  e 5 rodadas contra o build de produção. lint 0, typecheck 0, npm test 1884/1884, "Piso de cobertura: OK.",
+  check:migrations PASS.
+reviewer: 'Quinn (@qa)'
+updated: '2026-12-08T01:40:28Z'
+base: 89b6984
+head: 2c6460c
+branch: 'local/b85 (worktree wt-b85, rebaseada sobre o main 54158ba; sem push, sem PR)'
+commits_reviewed: 'c22f2f7 (testes, vermelho), 32175d4 (correção), 2c6460c (story do @dev). Nenhum commit de código do @qa.'
+story_status_transition: >-
+  [AUTO-DECISION] Status não alterado (segue Ready for Review): o briefing limita o @qa ao gate e à seção QA Results e
+  proíbe marcar Done (motivo: instrução explícita). O orquestrador põe Done depois do merge.
+
+environment:
+  node: 'v22; Playwright 1.61.1, canal chrome local (Chrome for Testing), projeto chromium; PyYAML 6.0.3 (validação do gate).'
+  harness: >-
+    Tudo fora da worktree, em qa-b85/: base/ (git archive 89b6984 com os 4 arquivos de teste da cabeça, para o
+    vermelho), head/ e head2/ (git archive HEAD, web/node_modules por hard link, um mutante por vez, arquivos
+    restaurados no finally e conferidos por md5 a cada mutante), d9base/ e d9head/ (só o teste da forma do
+    handleDeletar), exp/ (sonda de navegador e build de produção). Portas 3611 a 3616. O gate local rodou na raiz da
+    worktree.
+  incidente: >-
+    O contêiner reiniciou no meio da rodada de mutantes. Os resultados já gravados sobreviveram; head/ e head2/ ficaram
+    com um mutante aplicado cada (N6 e L7), foram restaurados a partir da worktree e conferidos por diff -rq de web/src
+    e web/tests (iguais); os mutantes interrompidos e os seguintes foram refeitos; a 5a rodada contra o build de
+    produção foi refeita. Nenhum processo meu ficou rodando (portas 3611 a 3616 livres).
+  evidencias: >-
+    /tmp/claude-0/s/933048846366/scratchpad/qa-b85/ (rascunho da sessão; não versionado): gate-lint.log,
+    gate-typecheck.log, gate-test.log, gate-migrations.log, base-unit.log, base-e2e.log, carga-1..5.log, estresse.log,
+    prod-build.log, prod-1..5.log, exp-x.log, d9.py, d9-resultado.txt, mut.py, mut-run-A.log, mut-run-B.log,
+    mut-resultados.jsonl, mut-logs/ (log de unidade, de navegador e o arquivo mutado de cada mutante).
+
+diff_scope:
+  arquivos: >-
+    git diff 89b6984..HEAD --stat: exatamente os 7 previstos (story; ControlePesoTool.tsx 13 linhas; peso-controller.ts
+    19+; weight-history-safety.spec.ts 227+/0-; controle-peso-exclusao-componente.test.ts 4+/4-; os dois testes novos).
+  modulo: 'peso-controller.ts: git diff -U0 sem nenhuma linha removida; só AVISO_FALHA_AO_APAGAR e limparHistoricoComAviso no fim.'
+  componente: >-
+    Só o import (limparHistorico trocado por limparHistoricoComAviso), o estado falhasDoHistorico (useState(0)), a linha
+    setFalhasDoHistorico((n) => n + 1) no ramo de falha do handleDeletar, o handleLimpar no formato do handleDeletar e
+    key={falhasDoHistorico} no bloco role="alert". handleSalvar, validar, carregarRegistros, o efeito de carga, textos e
+    classes sem diff.
+  d9: >-
+    controle-peso-exclusao-componente.test.ts: numstat 4/4, só no primeiro teste (texto do if, lista do ramo e os dois
+    índices do return); os outros 7 testes do arquivo intactos. Prova de que não afrouxa (d9.py, d9-resultado.txt): 11
+    mutantes do handleDeletar (sem return, fechar no ramo, recarregar no ramo, condição !resultado.removido, condição
+    com && a mais, sem setErroStorage, return undefined, else vazio, return antes do setErroStorage, return aninhado R06,
+    try em volta) mortos pelo teste original na base e pelo editado na cabeça; mais 7 só da cabeça (sem contador,
+    contador depois do return, (n)=>n, contador fora do ramo, contador duplicado, falhasDoHistorico + 1, contador antes
+    do setErroStorage), todos mortos pelo editado. Sem mutante, os dois passam.
+  sem_diff: >-
+    git diff 89b6984..HEAD vazio para .github, supabase (migrations), docs/clinical, web/tests/e2e-groups.json,
+    web/playwright.config.ts, web/tests/unit/guardrails (erros-nos-componentes.test.ts), peso-controller-erros.test.ts,
+    e2e-groups.test.ts e .aiox-core.
+  testes_existentes: >-
+    Nenhum teste existente removido, pulado ou afrouxado: o spec só ganha linhas (0 linhas -; os 3 testes antigos
+    iguais); npm test com skipped 0 e todo 0; a única edição de teste existente é a da D9.
+  invisiveis: >-
+    Varredura própria (python, classe INVISIBLE do guardrail mais categorias Cf, Zs e Cc fora de espaço e tabulação)
+    nos 7 arquivos do diff e neste gate: zero. A expressão INVISIBLE do teste novo está escrita com escapes \u, sem
+    caractere literal.
+
+invariante_5:
+  resultado: >-
+    Nada de cálculo, validação, texto clínico, ClinicalReviewNotice, noindex ou homologação mudou: docs/clinical sem
+    diff (a linha 16 do checklist segue "Liberada (armazenamento local do navegador)"); validar e handleSalvar sem diff;
+    clinical-homologation-gates.test.ts e peso-controller-erros.test.ts verdes sem edição dentro do npm test.
+
+red_green:
+  base_unidade: >-
+    base/ (código 89b6984, testes da cabeça), 6 arquivos do controle de peso: 51 testes, 11 falham (AC1 x2, AC2 x3,
+    AC3 reforço, AC4 forma e import, AC6 x2, AC5 editado da REL-FIX-034), como o AC16 prevê.
+  base_navegador: >-
+    Spec na base: 3 falham (AC8: o alerta com o texto de apagar não aparece; AC10 excluir: contagem fica em 1; AC10
+    limpar: alerta não aparece) e 5 passam (os 3 antigos, AC7 e AC9). Falha reproduzida.
+  cabeca: 'Os mesmos 51 verdes; spec 8/8 em todas as rodadas abaixo.'
+
+comportamento_em_navegador:
+  limpar_com_falha: >-
+    AC8 na cabeça: alerta com o título e o texto de apagar, zero pageerror, pergunta "Apagar todos os 30 registros?"
+    visível, "Apagar tudo" habilitado e clicável de novo, 30 linhas, gravado idêntico, legível depois de runFor(10000);
+    com removeItem restaurado, o terceiro clique deixa zero linhas, a chave some e o alerta some.
+  excluir_com_falha: 'AC7: idem para a lixeira com setItem que lança; tentar de novo apaga só a linha (29).'
+  reanuncio: 'AC10: 2 inserções do alerta com o título em duas falhas (excluir e limpar), e continua 2 depois de runFor(1000).'
+  sonda_qa: >-
+    exp-x.log (spec temporário só na cópia, apagado depois): X2, depois da segunda falha do "Apagar tudo" o nó do
+    primeiro alerta fica desconectado (isConnected false) e o novo tem role="alert", sem aria-hidden, hidden ou inert
+    em volta, um só alerta com o título. X3, depois de "Confirmar" na última de 30 linhas (1280 x 720): aviso com
+    intersectionRatio 0 e Confirmar 1, ou seja, o aviso segue fora da vista, como a D10 aceita até a resposta do dono
+    (pergunta 1). X1, duas falhas seguidas do salvar: 1 inserção só, o defeito da B-91 confirmado por execução.
+
+instabilidade:
+  metodo: 'Comando do briefing (PORT própria, PLAYWRIGHT_HOST=127.0.0.1, PLAYWRIGHT_REUSE_EXISTING_SERVER=0, --project=chromium); localmente retries 0, então qualquer falha apareceria.'
+  sob_carga: >-
+    5 rodadas seguidas em next dev na worktree, com dois executores de mutantes meus e outros agentes na máquina (load
+    average de 11 a 17 em 4 CPUs): 8/8 nas 5 (26 a 34 s).
+  estresse: '--workers=2 --repeat-each=10, load average de 16 a 29: 80/80, nenhuma falha.'
+  producao: 'npm run build da cópia e 5 rodadas com PLAYWRIGHT_USE_PRODUCTION_SERVER=1 (como o job "E2E Public"): 8/8 nas 5.'
+  mutantes: 'As duas rodadas ORIGINAL dos executores de mutantes, sob carga: 8/8.'
+  conclusao: 'Zero falha e zero repetição em 5 + 80 + 5 + 2 execuções do spec. Não é prova de CI: o Chromium da imagem do CI fica na COND-RF37-01.'
+
+mutations:
+  metodo: >-
+    mut.py: um mutante por vez em head/ ou head2/, os 6 arquivos de unidade e forma do controle de peso (node --test) e
+    o spec inteiro em Chrome, arquivo restaurado e md5 conferido depois de cada um. Definições da lista do @dev
+    (dev-b85/mut.py, conferidas contra a tabela da story) mais 16 próprias (Q01 a Q16).
+  lista_do_dev: >-
+    53 refeitos (L1 a L8 com L3a/b e L4a/b, C1 a C12b, N1 a N13, P1 e P3 a P8, E1): 52 mortos, resultado igual ao do
+    Dev Agent Record mutante a mutante. Navegador mata N1 a N11 (R03a, R03b, R03c, R05a, R05b, R06 a R11 da REL-FIX-034),
+    N12a a N12h, N13, P1, P3 a P8 e todos os C e L que mudam a tela. Vivos no navegador e mortos na unidade, equivalentes
+    na tela: L2, L4a, L4b, L7, C1, C6, C8. Vivo nos dois: E1/R01 (INFO-RF37-01).
+  proprios:
+    total: 16
+    mortos: >-
+      Q01 setFalhasDoHistorico(falhasDoHistorico + 1) (AC4, AC6); Q02 contador também no sucesso (AC4, AC6); Q07
+      role="status" na repetição (AC13 da REL-FIX-034, AC6, spec); Q08 key booleana (AC6, AC10); Q09 localStorage.clear()
+      no catch (AC1, AC8); Q10 tentar de novo dentro da função (AC1, AC3); Q12 contador só quando não havia aviso (AC5
+      editado, AC6, AC10); Q13 setErroStorage(null) no início do handleLimpar (AC4); Q14 bloco condicional a
+      !confirmLimpar (AC13 da REL-FIX-034, AC8, AC10); Q15 key={erroStorage} (AC6, AC10).
+    vivos: >-
+      Q03 aria-hidden no filho do bloco com a confirmação de excluir aberta; Q04 opacity-0 no filho com a de limpar
+      aberta; Q05 max-h-0 overflow-hidden no filho; Q06 e Q16 text-transparent no parágrafo do motivo (limpar e
+      excluir); Q11 filho em absolute -left-[9999px]. Todos passam no lint, typecheck, unidade, forma e spec, e deixam o
+      texto do motivo ilegível (Q04, Q05, Q06, Q11, Q16) ou mudo para o leitor de tela (Q03). TEST-RF37-01 e 02.
+    equivalentes: 'Q01, Q02, Q10 e Q13 são equivalentes na tela; morrem pela forma.'
+  d9: '18 mutantes do handleDeletar, todos mortos (ver diff_scope.d9).'
+  total: '69 mutantes de código e spec mais 18 da D9; 62 dos 69 mortos; vivos: E1/R01 (previsto) e Q03, Q04, Q05, Q06, Q11, Q16.'
+
+coverage:
+  limparHistoricoComAviso: 'lcov da worktree: FNDA 5, linhas 295 a 302 todas cobertas, BRDA 295 e 299 cobertos: 100% de linhas, branches e funções.'
+
+acessibilidade:
+  role_alert: 'Um só elemento role="alert" com o título (DOM, X2 e AC10); o ícone tem aria-hidden; o bloco não tem aria-hidden, hidden nem inert (AST da REL-FIX-034 e X2).'
+  reanuncio_por_key: 'A cada falha o nó antigo sai e um novo é inserido (X2: isConnected false; AC10: 2 inserções), o que é a condição para um leitor de tela anunciar de novo. Que ele de fato fale: não executado.'
+  limite: 'Nada prende o texto do motivo na árvore de acessibilidade (Q03 vivo): TEST-RF37-02.'
+
+ac_trace:
+  AC1: 'OK. peso-controller-limpar.test.ts, teste 1: sem lançar, texto à mão, sem sentinela nem nome do erro, gravado idêntico, setItem 0, segunda chamada limpa (P7 morto). L1, L2, L3, L5, L6, P6, P7, Q09, Q10 mortos.'
+  AC2: 'OK. Três testes (normal, chave ausente, sem window sem tocar). L4a e L4b mortos.'
+  AC3: 'OK. erros-nos-componentes.test.ts sem diff e verde; L7 morto pelo AC13 da REL-FIX-027.'
+  AC4: 'OK. Forma do handleLimpar, import e botão "Apagar tudo" (atributos e onClick exatos). C1 a C9, N12b, P3, P4, Q01, Q02, Q13 mortos.'
+  AC5: 'OK. 4 linhas - e 4 +, só no primeiro teste; 18 mutantes do handleDeletar mortos (D9).'
+  AC6: 'OK. key={falhasDoHistorico} no bloco, useState(0), duas chamadas (n)=>n+1 nos ramos de falha. C10 a C12, P1, Q08, Q12, Q15 mortos.'
+  AC7: 'OK. Spec AC7; N1 a N11 mortos. Limite da medida "legível": TEST-RF37-01.'
+  AC8: 'OK. Spec AC8; N12a a N12h, P5, P8, P7 mortos; falha na base.'
+  AC9: 'OK. Spec AC9; C3 morto.'
+  AC10: 'OK. Spec AC10 excluir e limpar, observador filtrado pelo título; falha na base (1 inserção).'
+  AC11: 'N/A. Condicional à pergunta 1 (sem resposta); o spec não o contém, como decidido. X3 mede o aviso fora da vista.'
+  AC12: 'OK. Vermelho por mutante refeito pelo @qa (53 da lista, 52 mortos, E1 previsto vivo).'
+  AC13: 'OK. diff restrito conferido (diff_scope); docs/clinical sem diff.'
+  AC14: 'OK. Sem console. novo, textos fixos, registros sintéticos ("Paciente sintético N"), zero invisível.'
+  AC15: 'OK localmente: lint 0, typecheck 0, npm test 1884/1884, "Piso de cobertura: OK.", função nova 100%, spec 8/8, e2e-groups.test.ts sem diff. Parte de CI na COND-RF37-01.'
+  AC16: 'OK. Vermelho na base reproduzido (11 de unidade e forma; AC8 e os dois AC10 no navegador; AC7 e AC9 passam).'
+
+seguranca:
+  resultado: 'Sem console., sem PII, sem texto do navegador na tela (catch sem variável), nada de servidor, rota, banco ou credencial.'
+
+gates_run_by_qa:
+  lint: 'npm run lint: exit 0.'
+  typecheck: 'npm run typecheck: exit 0.'
+  test: >-
+    npm test: 1884/1884 (pass 1884, fail 0, cancelled 0, skipped 0, todo 0); src/lib/** linhas 94.92%, branches 94.35%,
+    funções 95.02% (pisos 93/92/92); src/app/api/** 93.92/91.65/95.12 (pisos 91/84/94); "Piso de cobertura: OK.".
+  check_migrations: '"Migration integrity PASS: 45 active file(s)", exit 0.'
+  arvore: 'git status --short vazio depois do gate local e antes do commit do gate.'
+
+issues:
+  - id: TEST-RF37-01
+    severity: low
+    category: tests
+    blocking: false
+    status: open
+    finding: >-
+      A medida "visível e legível" do spec (toBeVisible do parágrafo do motivo e caixa maior que 50 x 10 px) não pega
+      formas de esconder o texto sem tocar no próprio bloco role="alert": opacity-0 (Q04) ou max-h-0 overflow-hidden
+      (Q05) no div filho, text-transparent no parágrafo do motivo (Q06 no limpar, Q16 no excluir) e o filho jogado para
+      fora da tela com absolute -left-[9999px] (Q11), todos condicionais à confirmação aberta. Os cinco passam no lint,
+      typecheck, npm test e no spec inteiro; o usuário fica com um bloco amarelo sem o motivo. O reforço do AC13 da
+      REL-FIX-034 proíbe essas classes só no próprio bloco. Não é regressão nem existe no código; é a mesma família do
+      TEST-RF34-04, agora no filho.
+    recommendation: >-
+      No esperarAvisoLegivel do spec: conferir que document.elementFromPoint no centro da caixa do motivo devolve o
+      próprio parágrafo ou um descendente (pega Q05 e Q11), que a opacidade computada do parágrafo e dos ancestrais até
+      o bloco é maior que 0 (Q04) e que a cor computada do texto não é transparente (Q06, Q16). Não executado pelo @qa.
+      Proposta: linha B-94.
+  - id: TEST-RF37-02
+    severity: low
+    category: tests
+    blocking: false
+    status: open
+    finding: >-
+      Nada prende o texto do aviso na árvore de acessibilidade: aria-hidden no div filho do bloco (Q03, com a
+      confirmação de excluir aberta) passa em tudo, porque getByText e a caixa medem o DOM, não o que o leitor de tela
+      recebe. O alerta é reinserido, mas seria anunciado sem título nem motivo.
+    recommendation: >-
+      No mesmo ponto do spec, expect(aviso).toMatchAriaSnapshot com o título e o texto do motivo (a árvore de
+      acessibilidade exclui aria-hidden). Não executado pelo @qa. Proposta: linha B-94.
+  - id: INFO-RF37-01
+    severity: info
+    category: tests
+    blocking: false
+    status: accepted
+    finding: >-
+      E1/R01 (bloco do aviso movido para o fim da página) segue vivo, como a story declara: posição não é contrato, só o
+      AC11 condicional o mataria. Medido (X3): hoje, depois de Confirmar na última de 30 linhas, o aviso fica com
+      intersectionRatio 0 e o Confirmar com 1.
+    recommendation: 'Nenhuma até a resposta do dono à pergunta 1.'
+  - id: INFO-RF37-02
+    severity: info
+    category: tests
+    blocking: false
+    status: info
+    finding: >-
+      B-91 confirmado por execução (X1): duas falhas seguidas do salvar dão uma só inserção do alerta. A story dizia
+      "por leitura, não visto no salvar"; a linha proposta em closure_proposals.b_91 já traz a correção.
+    recommendation: 'Usar closure_proposals.b_91.'
+
+seven_checks:
+  1_code_review: 'OK. Função pequena em src/lib, componente com as 5 mudanças previstas, mesmo formato do handleDeletar.'
+  2_unit_tests: 'OK com TEST-RF37-01 e TEST-RF37-02 (low). 12 testes novos de unidade e forma, 5 de navegador; função nova 100/100/100.'
+  3_acceptance_criteria: 'OK. AC1 a AC10 e AC12 a AC16 cumpridos; AC11 condicional, fora do escopo; AC15 com a parte de CI na COND-RF37-01.'
+  4_no_regressions: 'OK. npm test 1884/1884; 3 testes antigos do spec verdes; nenhum teste removido, pulado ou afrouxado; D9 provada.'
+  5_performance: 'N/A no app. CI: 5 testes de navegador a mais, 14 s o spec inteiro contra o build de produção.'
+  6_security: 'OK. Sem console., sem PII, sem texto do navegador na tela, nada de servidor.'
+  7_documentation: 'OK. Dev Agent Record, File List e tabela de mutantes coerentes com o diff e com a minha execução.'
+
+conditions:
+  - id: COND-RF37-01
+    owner: 'orquestrador / @devops'
+    blocking: true
+    status: open
+    condition: >-
+      CI do PR verde na cabeça que for mesclada: job "E2E Public" (projeto chromium, Chromium da imagem do Playwright)
+      com os 5 testes REL-FIX-037 de weight-history-safety.spec.ts verdes sem repetição (o CI tem retries: 2; uma
+      repetição verde num teste novo é flaky e volta ao @dev, AC15) e "Quality Gates" com os testes REL-FIX-037 ok e
+      "Piso de cobertura: OK.".
+  - id: COND-RF37-02
+    owner: 'dono'
+    blocking: false
+    status: open
+    condition: >-
+      Perguntas ao dono da story, sem bloquear: (1) visibilidade do aviso numa lista longa (padrão (a), como está; só (b)
+      ativa o AC11); (2) conferência em navegador real (Safari em modo privado, navegador com dados de sites bloqueados):
+      excluir e "Limpar tudo" mostram o aviso? a lista muda?; (3) o texto do aviso ao apagar (padrão da D2).
+
+not_executed:
+  - 'Leitor de tela: que o role="alert" reinserido seja falado de novo (só a reinserção no DOM foi vista).'
+  - 'Firefox, WebKit, Safari (inclusive modo privado) e navegadores com armazenamento bloqueado: qual operação lança em cada um; todo o spec sobrescreve Storage.prototype no Chrome.'
+  - 'CI do PR e o Chromium da imagem do CI (COND-RF37-01); o grupo E2E public inteiro; npm run check:predeploy (não exigido).'
+  - 'As recomendações de TEST-RF37-01 e 02 (elementFromPoint, opacidade, cor, toMatchAriaSnapshot) não foram experimentadas.'
+  - 'Telas pequenas e mobile; modo escuro e contraste.'
+  - 'AC11 (rolagem), condicional à pergunta 1.'
+  - 'CodeRabbit: depende de WSL, indisponível neste ambiente Linux.'
+  - 'Outras branches abertas que toquem os mesmos arquivos: não comparadas.'
+
+next_steps:
+  - '@devops: abrir o PR só da B-85 a partir de local/b85 e conferir a COND-RF37-01.'
+  - 'Orquestrador: linha B-85 com closure_proposals.b_85_implementada; linha nova B-91 com closure_proposals.b_91; linha nova B-94 com closure_proposals.b_94; colar closure_proposals.closure_rel_fix_034.texto no fim do gate da REL-FIX-034; Status da story para Done depois do merge.'
+
+closure_proposals:
+  nota: 'Textos finais para o orquestrador. O @qa NÃO editou o plano nem o gate de origem. Cada linha tem 6 colunas e 7 barras.'
+  b_85_implementada: '| B-85 | **Implementada em 2026-12-08, aguardando CI do PR e merge** (story `REL-FIX-037`, GO 9/10 do `@po`; gate do `@qa` PASS, com dois achados low de força de teste para a B-94: vermelho na base e verde na cabeça por execução; 69 mutantes refeitos em cópia, 62 mortos, inclusive todos os R03a a R11 da `REL-FIX-034` e P1 a P8 do `@po`, com E1/R01 vivo como previsto; a edição do teste da `REL-FIX-034` são 4 linhas e não afrouxa, 18 mutantes do `handleDeletar` mortos; spec sem falha nem repetição em 5 rodadas sob carga, 80 execuções com dois workers e 5 rodadas contra o build de produção; `npm test` 1884/1884, piso de cobertura OK, `limparHistoricoComAviso` com 100% de linhas, branches e funções). Controle de peso (`web/src/components/ferramentas/ControlePesoTool.tsx`, `handleLimpar`): "Limpar tudo" com o navegador recusando apagar agora mostra, no aviso de armazenamento, "O navegador não permitiu apagar o histórico. Verifique as configurações de armazenamento antes de tentar novamente.", sem erro na página; a confirmação "Apagar tudo" continua aberta, o histórico gravado não muda e, com o navegador liberado, tentar de novo apaga; o tratamento mora em `limparHistoricoComAviso` (`web/src/lib/peso-controller.ts`), com o guardrail `erros-nos-componentes.test.ts` verde sem edição. Um contador usado como `key` do bloco `role="alert"` reinsere o aviso a cada falha de excluir ou limpar. Cinco testes de navegador em `web/tests/e2e/weight-history-safety.spec.ts` (relógio falso, `Storage.prototype` sobrescrito depois da carga) fecham TEST-RF34-02, 03 e 04 da `REL-FIX-034` por comportamento. Cálculo, validação, textos clínicos e homologação "Liberada" intactos. Fica de fora: o aviso segue no alto e fora da vista numa lista longa (medido; AC11 condicional à pergunta ao dono), o salvar com falha repetida (B-91), burlas no filho do aviso (B-94) e navegadores reais (Safari, Firefox, leitor de tela). Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-75 | 0,25 d | Teste que falha antes e passa depois: com `removeItem` que lança, "Limpar tudo" mostra o aviso com texto próprio para apagar, a confirmação continua aberta, o histórico gravado não muda e, com o navegador liberado, tentar de novo apaga; forma do `handleLimpar` presa por teste; spec de navegador com `setItem` que lança: depois de Confirmar, o aviso fica visível e legível, conferido com relógio falso e pela caixa do texto do motivo (e, se o dono escolher levar a pessoa até ele na pergunta deixada pela `REL-FIX-034`, à vista mesmo longe do topo), o registro continua, o Confirmar segue clicável e a segunda falha seguida, ao excluir ou ao limpar, insere o aviso de novo (mata os mutantes R03a, R03b, R05a, R05b e R06 a R11 do gate da `REL-FIX-034`); guardrail `erros-nos-componentes.test.ts` verde sem edição; no teste da forma do `handleDeletar` da `REL-FIX-034`, só o acréscimo do contador; `lint`, `typecheck` e `test` verdes |'
+  b_91: '| B-91 | Controle de peso, salvar com falha repetida sem reanúncio (origem: `REL-FIX-037`, D5). `ControlePesoTool.tsx`, `handleSalvar` (`catch` de `salvarPeso`): se o navegador recusar gravar duas vezes seguidas com o mesmo texto, o estado não muda e o aviso `role="alert"` não é inserido de novo (mesmo defeito que a `REL-FIX-037` corrige para excluir e limpar; executado pelo `@qa` no gate da `REL-FIX-037`: duas falhas seguidas do salvar, com `setItem` que lança, dão uma só inserção do alerta no Chrome). Aplicar o contador `falhasDoHistorico` também no `catch` do salvar, sem mexer na chamada condicional de `setErroStorage` que o AC13 da `REL-FIX-027` conta, e acrescentar o teste de navegador ao spec do controle de peso. Sem mudar cálculo, validação nem a homologação "Liberada". Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-85 | 0,05 d | Teste que falha antes e passa depois: duas falhas seguidas do salvar dão 2 inserções do alerta; guardrail `erros-nos-componentes.test.ts` verde sem edição; `lint`, `typecheck` e `test` verdes |'
+  b_94: '| B-94 | Controle de peso, prova de que o motivo do aviso é legível e chega ao leitor de tela (origem: gate da `REL-FIX-037`, TEST-RF37-01 e TEST-RF37-02, low). A medida "visível e legível" de `web/tests/e2e/weight-history-safety.spec.ts` (`toBeVisible` do parágrafo do motivo e caixa maior que 50 por 10 px) não pega formas de esconder o texto no filho do bloco `role="alert"`: `opacity-0` ou `max-h-0 overflow-hidden` no `div` filho, `text-transparent` no parágrafo do motivo, o filho fora da tela (`absolute -left-[9999px]`) e `aria-hidden` no filho (executado: os seis mutantes passam no lint, typecheck, `npm test` e no spec). Nenhum existe no código; é a mesma família do TEST-RF34-04, agora no filho. Fortalecer o `esperarAvisoLegivel` do spec, sem travas novas por AST. Sem mudar código de aplicação, cálculo, validação nem a homologação "Liberada". Baixa prioridade | `@sm` `@po` `@dev` `@qa` | B-85 | 0,05 d | Os seis mutantes do gate da `REL-FIX-037` (Q03, Q04, Q05, Q06, Q11 e Q16) mortos pelo spec, por exemplo com `document.elementFromPoint` no centro da caixa do motivo, opacidade e cor computadas e `toMatchAriaSnapshot` com o título e o motivo; os testes atuais do spec verdes sem afrouxar e sem repetição; `lint`, `typecheck` e `test` verdes |'
+  closure_rel_fix_034:
+    arquivo: 'docs/qa/gates/REL-FIX-034-controle-de-peso-excluir-registro-avisa-quando-o-navegador-recusa-gravar.yml (bloco novo no fim do arquivo, depois de post_merge)'
+    texto: |
+      closure_rel_fix_037:
+        data: '<data do merge>'
+        aplicado_por: 'orquestrador (@devops), depois do merge do PR #<pr> (<sha>), com o texto de closure_proposals do gate da REL-FIX-037 (escrito pelo @qa)'
+        itens: 'B-85 (TEST-RF34-02, TEST-RF34-03, TEST-RF34-04 e INFO-RF34-03 deste gate, mais os residuais do @po: aviso fora da vista e falha repetida sem reanúncio)'
+        how: >-
+          handleLimpar passa a usar limparHistoricoComAviso (web/src/lib/peso-controller.ts): com removeItem que lança,
+          mostra o texto de apagar, a confirmação fica aberta e o gravado não muda; a forma do handleLimpar é presa por
+          AST (web/tests/unit/controle-peso-limpar-componente.test.ts). Um contador usado como key do bloco role="alert"
+          reinsere o aviso a cada falha de excluir ou limpar. Cinco testes de navegador em
+          web/tests/e2e/weight-history-safety.spec.ts (relógio falso, Storage.prototype sobrescrito depois da carga)
+          provam por comportamento o aviso visível, o registro intacto, o botão clicável, tentar de novo e o reanúncio.
+          O teste do AC5 deste gate ganhou só as 4 linhas do contador (D9 da REL-FIX-037), provado sem afrouxar.
+        status: >-
+          TEST-RF34-02 fechado (C1 a C9 mortos por AST). TEST-RF34-03 fechado (R03a, R03b e R03c mortos no navegador).
+          TEST-RF34-04 fechado (R05a, R05b e R06 a R11 mortos no navegador, também no ramo do "Limpar tudo"). Reanúncio
+          da falha repetida fechado para excluir e limpar.
+        residual: >-
+          INFO-RF34-03/R01 segue vivo: a posição do aviso não é contrato e, numa lista longa, ele fica fora da vista
+          (medido: intersectionRatio 0), até a resposta do dono (pergunta 1, AC11 condicional). Salvar com falha
+          repetida sem reanúncio vai para a B-91. Burlas no filho do aviso que o escondem sem tocar no bloco (TEST-RF37-01
+          e 02, low) vão para a B-94. COND-RF34-03 segue com o dono (navegador real).

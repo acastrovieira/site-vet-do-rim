@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import type { Page } from '@playwright/test'
 
 const STORAGE_KEY = 'vetdorim:peso-historico'
 
@@ -70,5 +71,231 @@ test.describe('weight history safety', () => {
     })
     await expect(warning).toContainText('O histórico local precisa de atenção')
     await expect(warning).toContainText('não pôde ser lido')
+  })
+})
+
+// REL-FIX-037 (B-85): falha de armazenamento ao excluir e ao "Limpar tudo", provada em
+// navegador. Preparo: relógio falso antes do goto (D7: espera fixa deixa passar um
+// efeito que apaga o aviso depois dela), 30 registros sintéticos semeados por
+// addInitScript e, só depois de a lista aparecer (N13), Storage.prototype.setItem ou
+// removeItem sobrescrito para lançar. O aviso tem de ficar visível e legível (caixa do
+// texto do motivo medida: R10 e R11 passam em toBeVisible do bloco), a confirmação fica
+// aberta para tentar de novo, e cada falha insere o aviso de novo na página.
+const TITULO_AVISO = 'O histórico local precisa de atenção'
+const TEXTO_GRAVACAO =
+  'O navegador não permitiu salvar o histórico. Verifique o espaço disponível e as configurações de armazenamento antes de tentar novamente.'
+const TEXTO_APAGAR =
+  'O navegador não permitiu apagar o histórico. Verifique as configurações de armazenamento antes de tentar novamente.'
+const TOTAL = 30
+const LIXEIRA = /^Solicitar remoção do registro/
+
+type MetodoStorage = 'setItem' | 'removeItem'
+
+function registrosSinteticos() {
+  return Array.from({ length: TOTAL }, (_, i) => ({
+    id: `sint-${String(i).padStart(2, '0')}`,
+    nomePaciente: `Paciente sintético ${i + 1}`,
+    especie: 'gato',
+    pesoKg: 4 + i / 100,
+    ecc: 5,
+    data: '2026-01-01',
+    criadoEm: 1000 + i,
+  }))
+}
+
+/** Abre a ferramenta com 30 registros e, se pedido, faz o método do Storage lançar. */
+async function abrirComHistorico(page: Page, metodo?: MetodoStorage) {
+  const errosDaPagina: string[] = []
+  page.on('pageerror', (error) => errosDaPagina.push(error.name))
+  await page.clock.install()
+  await page.addInitScript(
+    ({ key, registros }) => localStorage.setItem(key, JSON.stringify(registros)),
+    { key: STORAGE_KEY, registros: registrosSinteticos() },
+  )
+  await page.goto('/ferramentas/controle-de-peso')
+  // N13: a semeadura terminou (30 linhas) antes de o método passar a lançar.
+  await expect(page.getByRole('button', { name: LIXEIRA })).toHaveCount(TOTAL)
+  if (metodo) {
+    await page.evaluate((nome) => {
+      const proto = Storage.prototype as unknown as Record<string, unknown>
+      const janela = window as unknown as { __storageOriginal?: unknown }
+      janela.__storageOriginal = proto[nome]
+      proto[nome] = function recusa() {
+        throw new DOMException('recusado no teste', 'SecurityError')
+      }
+    }, metodo)
+  }
+  return errosDaPagina
+}
+
+async function liberarStorage(page: Page, metodo: MetodoStorage) {
+  await page.evaluate((nome) => {
+    const proto = Storage.prototype as unknown as Record<string, unknown>
+    proto[nome] = (window as unknown as { __storageOriginal?: unknown }).__storageOriginal
+  }, metodo)
+}
+
+const gravado = (page: Page) => page.evaluate((key) => localStorage.getItem(key), STORAGE_KEY)
+const avisoDoHistorico = (page: Page) => page.getByRole('alert').filter({ hasText: TITULO_AVISO })
+const linhas = (page: Page) => page.locator('div.divide-y > div')
+
+/** Visível e legível: o bloco está visível e o parágrafo do motivo tem caixa de texto real. */
+async function esperarAvisoLegivel(page: Page, texto: string) {
+  const aviso = avisoDoHistorico(page)
+  await expect(aviso).toBeVisible()
+  await expect(aviso).toContainText(TITULO_AVISO)
+  const motivo = aviso.getByText(texto, { exact: true })
+  await expect(motivo).toBeVisible()
+  const caixa = await motivo.boundingBox()
+  expect(caixa, 'o parágrafo do motivo tem caixa').not.toBeNull()
+  expect(caixa?.width ?? 0).toBeGreaterThan(50)
+  expect(caixa?.height ?? 0).toBeGreaterThan(10)
+}
+
+/** Conta inserções de role="alert" com o título do aviso (o anunciador de rotas do Next também é alert). */
+async function contarInsercoesDoAviso(page: Page) {
+  await page.evaluate((titulo) => {
+    const janela = window as unknown as { __insercoesDoAviso: number }
+    janela.__insercoesDoAviso = 0
+    new MutationObserver((mutacoes) => {
+      for (const mutacao of mutacoes) {
+        for (const no of mutacao.addedNodes) {
+          if (!(no instanceof Element)) continue
+          const candidatos = [no, ...no.querySelectorAll('[role="alert"]')]
+          janela.__insercoesDoAviso += candidatos.filter(
+            (el) => el.getAttribute('role') === 'alert' && (el.textContent ?? '').includes(titulo),
+          ).length
+        }
+      }
+    }).observe(document.body, { childList: true, subtree: true })
+  }, TITULO_AVISO)
+}
+
+const insercoesDoAviso = (page: Page) =>
+  page.evaluate(() => (window as unknown as { __insercoesDoAviso: number }).__insercoesDoAviso)
+
+test.describe('REL-FIX-037: falha do armazenamento ao excluir e ao limpar tudo', () => {
+  test('AC7: excluir com setItem que lança mostra o aviso legível, mantém o registro e deixa tentar de novo', async ({ page }) => {
+    const errosDaPagina = await abrirComHistorico(page, 'setItem')
+    const antes = await gravado(page)
+
+    await page.getByRole('button', { name: LIXEIRA }).last().click()
+    const grupo = page.getByRole('group', { name: 'Confirmar remoção' })
+    const confirmar = grupo.getByRole('button', { name: 'Confirmar' })
+    await confirmar.click()
+
+    await expect(avisoDoHistorico(page)).toContainText(TEXTO_GRAVACAO)
+    await page.clock.runFor(10_000)
+    await esperarAvisoLegivel(page, TEXTO_GRAVACAO)
+    await expect(linhas(page)).toHaveCount(TOTAL)
+    await expect(page.getByRole('button', { name: LIXEIRA })).toHaveCount(TOTAL - 1)
+    await expect(grupo).toBeVisible()
+    await expect(confirmar).toBeEnabled()
+
+    await confirmar.click({ timeout: 3_000 })
+    await esperarAvisoLegivel(page, TEXTO_GRAVACAO)
+    await page.clock.runFor(10_000)
+    await esperarAvisoLegivel(page, TEXTO_GRAVACAO)
+    await expect(linhas(page)).toHaveCount(TOTAL)
+    expect(await gravado(page)).toBe(antes)
+    expect(errosDaPagina).toEqual([])
+
+    // D3: com o navegador liberado, tentar de novo na mesma confirmação apaga a linha.
+    await liberarStorage(page, 'setItem')
+    await confirmar.click({ timeout: 3_000 })
+    await expect(page.getByRole('button', { name: LIXEIRA })).toHaveCount(TOTAL - 1)
+    await expect(linhas(page)).toHaveCount(TOTAL - 1)
+    await expect(grupo).toHaveCount(0)
+    await expect(avisoDoHistorico(page)).toHaveCount(0)
+    expect(JSON.parse((await gravado(page)) ?? '[]')).toHaveLength(TOTAL - 1)
+    expect(errosDaPagina).toEqual([])
+  })
+
+  test('AC8: "Limpar tudo" com removeItem que lança mostra o aviso de apagar, sem erro na página, e deixa tentar de novo', async ({ page }) => {
+    const errosDaPagina = await abrirComHistorico(page, 'removeItem')
+    const antes = await gravado(page)
+
+    await page.getByRole('button', { name: 'Limpar tudo' }).click()
+    const apagar = page.getByRole('button', { name: 'Apagar tudo' })
+    const pergunta = page.getByText(`Apagar todos os ${TOTAL} registros? Esta ação não pode ser desfeita.`)
+    await apagar.click()
+
+    await expect(avisoDoHistorico(page)).toContainText(TEXTO_APAGAR)
+    expect(errosDaPagina).toEqual([])
+    await expect(pergunta).toBeVisible()
+    await expect(apagar).toBeEnabled()
+    await expect(page.getByRole('button', { name: LIXEIRA })).toHaveCount(TOTAL)
+    await expect(linhas(page)).toHaveCount(TOTAL)
+    expect(await gravado(page)).toBe(antes)
+
+    await page.clock.runFor(10_000)
+    await esperarAvisoLegivel(page, TEXTO_APAGAR)
+    await expect(pergunta).toBeVisible()
+    await expect(apagar).toBeEnabled()
+
+    await apagar.click({ timeout: 3_000 })
+    await esperarAvisoLegivel(page, TEXTO_APAGAR)
+    await page.clock.runFor(10_000)
+    await esperarAvisoLegivel(page, TEXTO_APAGAR)
+    await expect(pergunta).toBeVisible()
+    await expect(page.getByRole('button', { name: LIXEIRA })).toHaveCount(TOTAL)
+    expect(await gravado(page)).toBe(antes)
+    expect(errosDaPagina).toEqual([])
+
+    // D3 (mata P7): com o navegador liberado, tentar de novo apaga tudo.
+    await liberarStorage(page, 'removeItem')
+    await apagar.click({ timeout: 3_000 })
+    await expect(page.getByRole('button', { name: LIXEIRA })).toHaveCount(0)
+    await expect(avisoDoHistorico(page)).toHaveCount(0)
+    expect(await gravado(page)).toBeNull()
+    expect(errosDaPagina).toEqual([])
+  })
+
+  test('AC9: com o armazenamento normal, excluir e "Limpar tudo" funcionam como antes, sem aviso', async ({ page }) => {
+    const errosDaPagina = await abrirComHistorico(page)
+
+    await page.getByRole('button', { name: LIXEIRA }).last().click()
+    await page.getByRole('group', { name: 'Confirmar remoção' }).getByRole('button', { name: 'Confirmar' }).click()
+    await expect(page.getByRole('button', { name: LIXEIRA })).toHaveCount(TOTAL - 1)
+    await expect(page.getByRole('group', { name: 'Confirmar remoção' })).toHaveCount(0)
+    await expect(avisoDoHistorico(page)).toHaveCount(0)
+    expect(JSON.parse((await gravado(page)) ?? '[]')).toHaveLength(TOTAL - 1)
+
+    await page.getByRole('button', { name: 'Limpar tudo' }).click()
+    await page.getByRole('button', { name: 'Apagar tudo' }).click()
+    await expect(page.getByRole('button', { name: LIXEIRA })).toHaveCount(0)
+    expect(await gravado(page)).toBeNull()
+    await expect(avisoDoHistorico(page)).toHaveCount(0)
+    expect(errosDaPagina).toEqual([])
+  })
+
+  test('AC10: duas falhas seguidas do mesmo "Confirmar" inserem o aviso duas vezes', async ({ page }) => {
+    await abrirComHistorico(page, 'setItem')
+    await contarInsercoesDoAviso(page)
+
+    await page.getByRole('button', { name: LIXEIRA }).last().click()
+    const confirmar = page.getByRole('group', { name: 'Confirmar remoção' }).getByRole('button', { name: 'Confirmar' })
+    await confirmar.click()
+    await expect(avisoDoHistorico(page)).toBeVisible()
+    await expect.poll(() => insercoesDoAviso(page)).toBe(1)
+    await confirmar.click({ timeout: 3_000 })
+    await expect.poll(() => insercoesDoAviso(page)).toBe(2)
+    await page.clock.runFor(1_000)
+    expect(await insercoesDoAviso(page)).toBe(2)
+  })
+
+  test('AC10: duas falhas seguidas do mesmo "Apagar tudo" inserem o aviso duas vezes', async ({ page }) => {
+    await abrirComHistorico(page, 'removeItem')
+    await contarInsercoesDoAviso(page)
+
+    await page.getByRole('button', { name: 'Limpar tudo' }).click()
+    const apagar = page.getByRole('button', { name: 'Apagar tudo' })
+    await apagar.click()
+    await expect(avisoDoHistorico(page)).toBeVisible()
+    await expect.poll(() => insercoesDoAviso(page)).toBe(1)
+    await apagar.click({ timeout: 3_000 })
+    await expect.poll(() => insercoesDoAviso(page)).toBe(2)
+    await page.clock.runFor(1_000)
+    expect(await insercoesDoAviso(page)).toBe(2)
   })
 })

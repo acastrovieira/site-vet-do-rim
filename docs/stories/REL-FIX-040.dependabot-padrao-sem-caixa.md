@@ -400,6 +400,30 @@ AC6: `git diff -U0` do teste tem `-` só em `:11`, `:26`, `:35`, `:251` e nas du
 - `web/tests/unit/guardrails/dependabot.test.ts` (modificado)
 - `docs/stories/REL-FIX-040.dependabot-padrao-sem-caixa.md` (esta story: Status, caixas, Dev Agent Record, Change Log)
 
+## QA Results
+
+**Gate do `@qa` (Quinn, 2026-12-08): PASS.** Arquivo: `docs/qa/gates/REL-FIX-040-dependabot-padrao-sem-caixa.yml`. Base `5eb8840`, cabeça `fcf72f9`. Evidências fora da árvore em `/tmp/claude-0/s/933048846366/scratchpad/qa-b74/` (cópias `git archive` da cabeça e da base, `web/node_modules` por link; a árvore nunca foi mutada).
+
+**A story está cumprida (AC1 a AC10).**
+
+- **Escopo:** `git diff 5eb8840..HEAD` só com o teste e esta story; `web/src`, `.github/`, `supabase/` e `.aiox-core/` sem diff. No teste, 6 linhas removidas, todas liberadas pelo AC6 (`:11`, `:26`, `:35`, `:251` e as duas de texto da asserção `capturing` do G1); `test(` 13 para 16, `assert.` 18 para 37; nenhum `skip`, `todo`, `only` ou `console`; só os quatro `node:*`; sem invisível e sem caractere fora do ASCII além das letras do português (P16 a P18 só por escape).
+- **Ataque:** 64 casos no `.yml` da cópia (34 da story e 29 próprios, Q1 a Q29, mais a Q23 refeita), cada um com o arquivo de teste inteiro na cabeça e na base, contra um oráculo Ruby com a cópia literal do `WildcardMatcher` e do `contains?` do `dependabot-core` `d516f7f`. O Ruby captura em 31: **todos reprovam no G1 da cabeça, nenhuma burla**; 21 deles passavam na base. Casos próprios: curinga no meio e intercalado, fluxo com aspas mistas, comentário entre itens, segundo grupo de desenvolvimento, grupo sem `dependency-type`, grupo de produção e outro diretório (legítimos, verdes), padrão e exclusão com maiúscula, Unicode (`I` com ponto, i sem ponto, sigma, arroba de largura total, Kelvin: o Ruby não captura e o G1 fica verde), escape entre aspas duplas e chaves com maiúscula (recusados pela forma da `REL-FIX-029`).
+- **Falsos positivos:** o arquivo real passa (16/16); nenhum caso legítimo deixa o G1 vermelho além dos alarmes falsos documentados (exclusão com caixa diferente, D1/AC2; escalar e `dependency-type` com maiúscula, D6).
+- **Mutantes:** M1 a M19 (22 variantes) refeitos: 20 mortos, M2 e M15 equivalentes, como no Dev Agent Record. Próprios: 11, com 8 mortos e 3 vivos só na mensagem (INFO-RF40-01); a ligação do G1 ao acréscimo, que nenhum teste vê com o arquivo real verde, foi conferida por execução.
+- **Gate local (raiz):** `lint` 0, `typecheck` 0, `npm test` **1903/1903** com "Piso de cobertura: OK." (`src/lib/**` 94.89%, `src/app/api/**` 93.92% em linhas), `check:migrations` PASS.
+
+**Desvios do `@dev`:** os seis aceitos. A mensagem em função (`capturingMessage`) é o que o AC4 pede e mantém o prefixo de hoje por igualdade; o limite de 600 caracteres só vale com um item por parte (DOC-RF40-01).
+
+**Achados (nenhum bloqueante):**
+
+- **TEST-RF40-01 (low):** o P21 depende do bloco exato de exclusão do `development-minor-patch` no arquivo real; 18 edições legítimas desse bloco (por exemplo exclusão por curinga, E3) deixam o arquivo 15/16 só no P21, com mensagem que não diz o conserto. Sem linha nova (critério da D6).
+- **DOC-RF40-01 (low):** com 3 padrões e 1 exclusão de caixa diferente, o acréscimo tem 611 caracteres.
+- INFO-RF40-01 a 03: mutantes vivos só na mensagem; o `FIX` de hoje cita sempre o `development-minor-patch`; chaves com maiúscula já recusadas pela forma.
+
+**Condição:** COND-RF40-01 (CI do PR verde na cabeça mesclada). **Não executado:** CI, Dependabot real, nova leitura da fonte, diferencial em massa, `npm test` da base, `check:predeploy`, CodeRabbit (ver `not_executed` no gate). Status não alterado (Ready for Review).
+
+Gate: PASS → docs/qa/gates/REL-FIX-040-dependabot-padrao-sem-caixa.yml
+
 ## Change Log
 
 | Data | Versão | Descrição | Autor |

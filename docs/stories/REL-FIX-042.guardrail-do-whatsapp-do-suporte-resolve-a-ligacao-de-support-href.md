@@ -1,6 +1,6 @@
 # REL-FIX-042 — Guardrail do WhatsApp do suporte passa a resolver a ligação de `SUPPORT_HREF` (só teste)
 
-**Status:** Ready (GO 8/10 do `@po`, 2026-12-08)
+**Status:** Ready for Review (implementada pelo `@dev`, 2026-12-08; GO 8/10 do `@po`)
 **Tipo:** só teste (SDC) · **Data:** 2026-12-08
 **Origem:** item **B-77** de `docs/plano-conclusao-2026-12.md:135` (o que sobra do gate da `LAB-FIX-015`): achado `TEST-LF15-01` (low) de `docs/qa/gates/LAB-FIX-015-texto-do-whatsapp-do-suporte-do-envio-de-laudo-com-acento.yml` (`issues:` em `:169-189`; mutantes vivos Q15, Q16 e Q17 em `mutantes.proprios_vivos`, `:127-133`).
 **Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** o plano diz 0,05 d; o `@sm` propôs 0,1 d; **decidido 0,15 d** (D5 do `@po`). Baixa prioridade.
@@ -141,17 +141,17 @@ Regra comum: o arquivo de teste cresce **por acréscimo de teste novo**; o que m
 
 ## Tarefas
 
-- [ ] Ler `.claude/CLAUDE.md`, `web/AGENTS.md`, esta story, o gate da `LAB-FIX-015` (`:127-133`, `:169-189`) e o teste inteiro.
-- [ ] Cópia `git archive HEAD` fora da árvore (`web/node_modules` por link); confirmar a base (arquivo isolado 5/5; suíte inteira com o número da cabeça).
-- [ ] **Medir antes (vermelho do mundo real):** aplicar Q15, Q16, Q17, S01 a S07, P01, P03, P04 e P07a/P07b ao componente da cópia e confirmar o arquivo de teste verde (os 5 casos); guardar.
-- [ ] **Vermelho (AC4):** escrever o teste novo `REL-FIX-042 AC4` com as amostras erradas do AC1 e AC2 sobre o `lerSuporte` de hoje e ver cada uma cair por falta de problema; escrever o `AC4b` (certas, AC3) e ver o que já passa e o que reprova hoje (bloco, `for-of`, `catch`).
-- [ ] **Verde (AC1, AC2, AC3):** reescrever o trecho de declaração e uso de `lerSuporte` com `ts.createProgram` em memória, `getSymbolAtLocation` e a exigência de `const`; manter o prefixo `AC2 (a)`, as mensagens e o retorno de `Suporte`. Ver as amostras verdes e os 5 testes existentes verdes.
-- [ ] Conferir AC5: `lerSuporte` no fonte real sem problemas e `href` igual; `git diff -U0` do teste sem remoção de `test(`.
-- [ ] Rodar os mutantes (AC6) um por vez em cópia, com o arquivo isolado; depois os controles e os equivalentes (AC7). Registrar `falhou/total` e o teste que caiu.
-- [ ] Afrouxar o verificador de cinco jeitos (Mutantes, "Do verificador") e confirmar amostra vermelha em cada um.
-- [ ] Conferir AC8 a AC11 (imports, mensagens sem valor, `git diff --stat`, `rg` dos invisíveis).
-- [ ] Rodar da raiz `npm run lint`, `npm run typecheck`, `npm test` (procurar "Piso de cobertura: OK."); `git status --porcelain` limpo.
-- [ ] Marcar as caixas, preencher a File List e o Dev Agent Record.
+- [x] Ler `.claude/CLAUDE.md`, `web/AGENTS.md`, esta story, o gate da `LAB-FIX-015` (`:127-133`, `:169-189`) e o teste inteiro.
+- [x] Cópia `git archive HEAD` fora da árvore (`web/node_modules` por link); confirmar a base (arquivo isolado 5/5; suíte inteira com o número da cabeça).
+- [x] **Medir antes (vermelho do mundo real):** aplicar Q15, Q16, Q17, S01 a S07, P01, P03, P04 e P07a/P07b ao componente da cópia e confirmar o arquivo de teste verde (os 5 casos); guardar.
+- [x] **Vermelho (AC4):** escrever o teste novo `REL-FIX-042 AC4` com as amostras erradas do AC1 e AC2 sobre o `lerSuporte` de hoje e ver cada uma cair por falta de problema; escrever o `AC4b` (certas, AC3) e ver o que já passa e o que reprova hoje (bloco, `for-of`, `catch`).
+- [x] **Verde (AC1, AC2, AC3):** reescrever o trecho de declaração e uso de `lerSuporte` com `ts.createProgram` em memória, `getSymbolAtLocation` e a exigência de `const`; manter o prefixo `AC2 (a)`, as mensagens e o retorno de `Suporte`. Ver as amostras verdes e os 5 testes existentes verdes.
+- [x] Conferir AC5: `lerSuporte` no fonte real sem problemas e `href` igual; `git diff -U0` do teste sem remoção de `test(`.
+- [x] Rodar os mutantes (AC6) um por vez em cópia, com o arquivo isolado; depois os controles e os equivalentes (AC7). Registrar `falhou/total` e o teste que caiu.
+- [x] Afrouxar o verificador de cinco jeitos (Mutantes, "Do verificador") e confirmar amostra vermelha em cada um.
+- [x] Conferir AC8 a AC11 (imports, mensagens sem valor, `git diff --stat`, `rg` dos invisíveis).
+- [x] Rodar da raiz `npm run lint`, `npm run typecheck`, `npm test` (procurar "Piso de cobertura: OK."); `git status --porcelain` limpo.
+- [x] Marcar as caixas, preencher a File List e o Dev Agent Record.
 
 ## Riscos
 
@@ -297,11 +297,84 @@ O texto que o `@sm` propôs para a B-97 **não foi aceito** (D6 do `@po`) e saiu
 
 ## File List
 
-(a preencher pelo `@dev`)
+- `web/tests/unit/guardrails/suporte-whatsapp-com-acento.test.ts` (modificado: cabeçalho de comentário com os limites S08b e S09; corpo de `lerSuporte` reescrito; auxiliares novos `programa`, `nomesDeLigacao`, `nomesNoTopo` e `PALAVRA_DA_DECLARACAO`; testes novos `REL-FIX-042 AC4`, `AC4b` e `AC9`; nenhum `test(...)` existente editado)
+- `docs/stories/REL-FIX-042.guardrail-do-whatsapp-do-suporte-resolve-a-ligacao-de-support-href.md` (esta story: status, caixas, File List, Dev Agent Record, Change Log)
 
 ## Dev Agent Record
 
-(a preencher pelo `@dev`)
+**Agente:** `@dev` (Dex), modo YOLO, TDD. Worktree `wt-b77`, branch `local/b77`, rebaseada sobre `origin/main` em `4a56be9` (base da medição). Node v22, TypeScript 5.9.3. Evidências (não versionadas) no rascunho `dev-b77/` da sessão: `out/vermelho.txt`, `out/diag-amostras.txt`, `out/resumo-hoje.txt`, `out/resumo-final.txt`, `out/resumo-verificador-final.txt`, `out/tempo.txt`, `out/gate-*.txt`; scripts `scripts/mut.py` (adaptado do `po-b77/`, troca de trecho único com asserção), `scripts/vmut.py` e `scripts/run.sh`. Mutações só na cópia `git archive HEAD` (`dev-b77/copia`), restauradas a cada rodada; `diff -r` de `web/src` da cópia contra o worktree vazio no fim.
+
+### Commits
+
+- `5f263d4` `test(guardrails): ...` detector com `TypeChecker` e testes `REL-FIX-042 AC4` e `AC4b`.
+- `5f65921` `test(guardrails): ...` reforço `REL-FIX-042 AC9` (afrouxamento do verificador que ficava vivo).
+- Este commit de story.
+
+### Vermelho (detector de hoje, antes da troca)
+
+- `REL-FIX-042 AC4`: **17 de 21** amostras erradas sem problema (S01, Q15, S02, S06, S07, P01, Q16, Q17, S03, S04, S05, P03, P04, P06, P07a, P07b, P07c); as 4 que já caíam são os controles (import, P02, segunda `const` no corpo, P05).
+- `REL-FIX-042 AC4b`: 7 de 8 certas passavam; o bloco interno fora do `<a>` reprovava ("2 declarações"), o falso positivo do D4.
+- O vermelho não foi commitado sozinho: o primeiro commit leva teste e detector juntos, para nenhum commit da branch ficar com a suíte vermelha. A saída do vermelho está em `out/vermelho.txt`.
+
+### Verde (implementação)
+
+- `programa()`: `ts.createProgram` de um arquivo, com `noLib`, `noResolve`, `types: []`, `jsx: preserve` e host escrito à mão (`getSourceFile`, `fileExists` e `readFile` só para o arquivo em memória; nenhum `ts.sys`, nenhuma leitura de disco nem rede).
+- `lerSuporte`: acha os `href={SUPPORT_HREF}` (1 exigido, `AC2 (e)`); conta os nomes de valor `SUPPORT_HREF` no nível superior (variável, também por desestruturação, função, classe, enum, namespace, import, `import =`), 1 exigido, `AC2 (a)`; resolve o identificador do `href` com `getSymbolAtLocation` e exige 1 declaração, `VariableDeclaration` com nome identificador (`AC2 (a): o href se liga a <SyntaxKind>`), `const` exato pela máscara `BlockScoped` (`let`, `var`, `using` e `await using` reprovam) e instrução de nível superior; `encodeURIComponent` sem símbolo no programa `noLib` (`AC2 (c): encodeURIComponent se liga a <SyntaxKind> do arquivo`). O resto (template, número, texto, NFC) não mudou.
+- Fonte real: `problemas` vazio e `href` idêntico ao do detector antigo (comparado na cópia, sem imprimir o link). Os 5 testes existentes verdes sem edição; `git diff -U0` do teste contra a base só remove linhas do corpo de `lerSuporte` (nenhuma linha de `test(`).
+
+### Mutantes no componente (arquivo de teste isolado, `pass/tests`)
+
+| Grupo | Mutantes | Hoje (5 testes) | Depois (8 testes) | Testes que caem / motivo |
+|---|---|---|---|---|
+| `let`/`var` | Q15, S01, S02, S06, S07, P01 | 5/5 | 6/8 | AC2, AC4; `AC2 (a): SUPPORT_HREF é let` (ou `var`), esperado const |
+| Ligação errada | Q16, Q17, S03 (`BindingElement`), S04 (`FunctionDeclaration`), S05 e P03 (`Parameter`) | 5/5 | 4/8 | AC1, AC2, AC3, AC4; `AC2 (a): o href se liga a <tipo>` |
+| Topo | P04 (`function` no topo) | 5/5 | 4/8 | AC1 a AC4; 2 declarações no topo e `FunctionDeclaration` |
+| Topo | P06 (`namespace`) | 5/5 | 4/8 | AC1 a AC4; 2 no topo e 2 ligadas (`VariableDeclaration`, `ModuleDeclaration`) |
+| `encodeURIComponent` | P07a, P07b, P07c | 5/5 | 6/8 | AC2, AC4; `AC2 (c): encodeURIComponent se liga a FunctionDeclaration` (`VariableDeclaration`, `ImportSpecifier`) |
+| Controles | P05 (segunda `const` no topo) | 1/5 | 6/8 | AC2, AC4; 2 declarações no topo |
+| Controles | duplicata no corpo | 1/5 | 5/8 | AC1, AC2, AC4; não é nível superior |
+| Controles | import, P02 | 1/5 | 4/8 | AC1 a AC4; `ImportSpecifier` |
+| Controles | dois usos | 3/5 | 6/8 | AC2, AC4; `AC2 (e)` |
+| Extras | `using`, `await using` no lugar de `const` | não medido | 6/8 | AC2, AC4; `é using` / `é await using` |
+| Já caíam | P08, P09, P10 (`declare` sozinho e antes), P11, `href` com `.map` sombreado | 1/5 ou 3/5 | 4/8 | AC1 a AC4 (`AC2 (b)`, `(a)`, `(c)`, `(e)`) |
+
+Equivalentes e legítimos verdes **8/8**: bloco, `for-of` e `catch` fora do `<a>` (hoje 1/5, o falso positivo removido), `export const`, anotação de tipo, segunda leitura, parâmetro de função fora do `<a>`, propriedade, `export { SUPPORT_HREF }`, espalhado antes do `href`. Limites declarados (D6) verdes 8/8 no guardrail: S08 (cai no `typecheck`, `TS2783`, medido pelo `@po`), S08b, S09 e `href` duplicado (cai no `eslint` e no `tsc`, medido pelo `@po`).
+
+### Afrouxamentos do verificador (aplicados ao teste na cópia, componente real)
+
+| Id | Afrouxamento | `pass/tests` | Teste que cai |
+|---|---|---|---|
+| V1a | `NodeFlags.Const` trocado por `NodeFlags.Let` | 3/8 | AC2, AC4, AC6 existentes; `REL-FIX-042 AC4` e `AC4b` |
+| V1b | trocado por `NodeFlags.None` | 3/8 | idem |
+| V1c | qualquer bandeira de bloco aceita como `const` | 7/8 | `REL-FIX-042 AC4` (S01, Q15, S06, S07, P01) |
+| V1d | máscara `NodeFlags.Const` no lugar de `BlockScoped` | **8/8 (vivo)** | ver abaixo |
+| V2 | checagem do tipo da declaração trocada por `true` | 8/8 antes do reforço; **7/8** depois | `REL-FIX-042 AC9` |
+| V3 | resolver o primeiro `SUPPORT_HREF` do arquivo em vez do do `href` | 6/8 | `REL-FIX-042 AC4` (Q16, Q17, S03, S04, S05, segunda `const` no corpo, P03) e `AC9` |
+| V4 | sem a contagem de nível superior | 7/8 | `REL-FIX-042 AC4` (P05) |
+| V5 | sem a checagem de `encodeURIComponent` | 6/8 | `REL-FIX-042 AC4` (P07a a P07c) e `AC9` |
+| Vx | sem a checagem de nível superior da declaração ligada | 7/8 | `REL-FIX-042 AC4` (segunda `const` no corpo) |
+
+- **V2 reforçado** (commit `5f65921`): era vivo só pelo prefixo, porque, quando o `href` se liga a outro nó, as checagens de `const` e de nível superior também dão `AC2 (a)`; o teste novo `REL-FIX-042 AC9` exige que a mensagem cite o tipo do nó (`BindingElement`, `FunctionDeclaration`, `Parameter`, `ImportSpecifier`, `ModuleDeclaration`) e que nenhuma mensagem cite link ou texto.
+- **V1d declarado, não reforçado:** com a máscara `Const`, só `await using` (bandeiras `Const | Using`) passaria no guardrail afrouxado. O detector real reprova `await using` (medido, 6/8). E o `typecheck` reprova o mutante no componente (`TS2851`, medido na cópia: o inicializador de `await using` tem de ser descartável). Não acrescentei amostra porque o AC4 fixa 21 amostras.
+
+### Tempo
+
+Arquivo de teste isolado, mediana de 5 rodadas: **428 ms** antes, **540 ms** depois (o `@po` mediu 535 ms e 584 ms).
+
+### Gate local (raiz do worktree)
+
+- `npm run lint`: exit 0, sem aviso. `npm run typecheck`: exit 0.
+- `npm test`: **1962/1962** (base rebaseada 1959/1959, mais 3 testes novos), `src/lib/**` 88/94 arquivos, `src/app/api/**` 21/21, "**Piso de cobertura: OK.**" (`guardrails-sem-import` verde, sem edição).
+- `npm run check:migrations`: PASS (45 arquivos ativos).
+- `git diff origin/main -- web/src .github supabase`: vazio. AC11: o `rg` do AC11 (mais a faixa `\x{0300}-\x{036F}`) sem achado nos dois arquivos; o número de telefone não aparece no teste nem na story.
+
+### Decisões e desvios
+
+- `[AUTO-DECISION]` Contagem no topo inclui nomes por desestruturação, namespace e `import =` além do que o protótipo `Bfinal` do `@po` contava → incluídos (motivo: `const { SUPPORT_HREF } = ...` no topo ao lado da constante tem símbolo próprio, como o P05; `interface` e `type` ficam fora porque não são valor).
+- `[AUTO-DECISION]` `const` exato por `flags & BlockScoped === Const`, não `flags & Const` → máscara (motivo: `await using` tem a bandeira `Const`; V1d).
+- `[AUTO-DECISION]` Reforço do V2 em teste novo `REL-FIX-042 AC9` (mensagem com o tipo do nó, AC9), em commit separado, sem mudar o número de amostras do AC4.
+- Durante a implementação o `origin/main` avançou de `4a56be9` para `f1d4375` (PR #105: B-74 e REL-FIX-040, sem tocar estes dois arquivos). Não rebaseei de novo; o diff contra `f1d4375` em `web/src`, `.github` e `supabase` também é vazio.
+- `npm run check:predeploy` não rodado (recomendado, não exigido).
 
 ## Validação do `@sm` (`story-draft-checklist`)
 
@@ -322,3 +395,4 @@ Resultado: **GO para o `@po`**, com D1 a D6 abertas. Olhar primeiro a divergênc
 |---|---|---|---|
 | 2026-12-08 | 0.1 | Story criada em Draft a partir da linha B-77 e do gate da `LAB-FIX-015`, com 10 mutantes e 1 limite reproduzidos, dois desenhos prototipados e o escolhido aplicado ao teste de uma cópia | `@sm` (River) |
 | 2026-12-08 | 0.2 | Validada pelo `@po`: GO 8/10, Ready. Decisões D1 a D6; acréscimos ao desenho B (contagem no topo, `encodeURIComponent` sem declaração); burlas P01 a P11 medidas; S08 corrigido (cai no `typecheck`); AC1 a AC4, AC6, AC7, AC11 e AC12, mutantes, tarefas, riscos, estimativa (0,15 d) e texto do plano ajustados; sem B-97 | `@po` (Pax) |
+| 2026-12-08 | 0.3 | Implementada: detector com `TypeChecker` em memória, testes novos `REL-FIX-042 AC4`, `AC4b` e `AC9`; mutantes e afrouxamentos medidos; gate local verde (1962/1962); Ready for Review | `@dev` (Dex) |

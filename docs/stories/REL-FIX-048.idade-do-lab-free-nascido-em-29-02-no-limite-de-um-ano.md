@@ -1,9 +1,9 @@
 # REL-FIX-048 — Lab Free: idade de pet nascido em 29/02 não pode sair "12 meses" no dia anterior a "1 ano" (decisão escrita; regra de limite proposta)
 
-**Status:** Draft
+**Status:** Ready (validada pelo `@po` em 2026-12-08, GO 9/10; opção B decidida, ver "Decisões do `@po`", que prevalecem)
 **Tipo:** correção pequena de texto visível (SDC) · **Data:** 2026-12-08
 **Origem:** item **B-43** de `docs/plano-conclusao-2026-12.md:103` (origem: D4 da `LAB-FIX-007`, `docs/stories/LAB-FIX-007.idade-do-paciente-do-lab-free-singular-e-primeiro-mes.md:310`; pergunta Q4 em `:186`).
-**Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** 0,25 d (a do plano), vale para a opção B; a opção A (manter) custa só a decisão registrada, cerca de 0,05 d. Baixa prioridade.
+**Executor:** `@dev` · **Gate:** `@qa` · **Estimativa:** 0,25 d (a do plano; opção B decidida pelo `@po`, D5). Baixa prioridade.
 **Dependência:** `LAB-FIX-007` (B-20, Done, no `main`). Árvore do levantamento: `main` em `fea3791`. Nenhuma migration, rota ou dado gravado.
 
 ## Problema
@@ -137,22 +137,23 @@ C é descartada: afirma "11 meses" no dia em que o `date-fns` já conta 12 meses
 
 ## Critérios de Aceitação
 
-Aplicam-se à **opção B**. Se o `@po` decidir pela opção A, vale só o AC8 (e o AC5, AC6, AC7 como verificação de que nada mudou); os demais não se aplicam.
+Aplicam-se à **opção B**, decidida pelo `@po` (D1). Ajustes do `@po` no AC2, AC3, AC4 e AC7 (D3, D7 e D8).
 
 - [ ] **AC1. Limite.** `formatLabFreeAge('2024-02-29', new Date(2025, 1, 28, 12, 0, 0))` devolve `'1 ano'` (hoje `'12 meses'`). Literal escrito à mão, `assert.strictEqual`.
-- [ ] **AC2. Casos novos no mesmo arquivo** (`lab-free-idade.test.ts`, tabela "Casos de exibição", numeração a partir da linha 26), esperados literais:
+- [ ] **AC2. Casos novos no mesmo arquivo** (`lab-free-idade.test.ts`, tabela "Casos de exibição", **oito** testes novos numerados "linha 26" a "linha 33" na ordem abaixo, um `assert.strictEqual` por teste, `now` ao meio-dia local como nas linhas existentes), esperados literais:
   - `2024-02-29` em `2025-02-27` → `'11 meses'` (véspera continua em meses);
   - `2024-02-29` em `2026-02-28` → `'1 ano'`; em `2026-03-01` → `'2 anos'` (regra não vaza para o segundo ano);
   - `2024-02-29` em `2028-02-28` → `'3 anos'`; em `2028-02-29` → `'4 anos'` (ano bissexto);
   - `2020-02-29` em `2021-02-28` → `'1 ano'` (outro ano bissexto de nascimento);
   - `2025-01-31` em `2026-01-30` → `'11 meses'` e em `2026-01-31` → `'1 ano'` (nascido em 31, sem salto);
-  - `2026-01-31` em `2026-02-28` continua `'1 mês'` (linha 23 intacta).
-- [ ] **AC3. Linha 21 reescrita; linha 22 e linhas 1 a 20 e 23 a 25 intactas.** O título da linha 21 deixa de dizer "12 meses (número do date-fns)" e passa a citar a decisão do `@po`. Nenhuma outra linha existente muda de valor (diff do arquivo conferido).
-- [ ] **AC4. Nenhum texto novo.** Todo retorno possível de `formatLabFreeAge` continua um destes: `null`, `menos de 1 mês`, `1 mês`, `N meses` (2 a 11), `1 ano`, `N anos` (N >= 2). Teste de propriedade pequeno: para nascimentos de 2018 a 2030 e `now` até 3 anos depois (passo diário), nenhum texto casa `/^(1[2-9]|[2-9]\d) meses$/`, e o texto nunca regride (chave de ordem calculada à parte, como na medição).
+  - `2026-01-31` em `2026-02-28` continua `'1 mês'` (é a linha 23 existente, intacta; não é caso novo).
+  - Obrigatórios por mutante (medido pelo `@po`): `2026-02-28` e `2028-02-28` são os **únicos** que matam M8 e M15; `2020-02-29` em `2021-02-28` mata M7 junto com a linha 21; `2025-02-27` e `2026-01-30` matam M4 junto com a linha 9.
+- [ ] **AC3. Linha 21 reescrita; linha 22 e linhas 1 a 20 e 23 a 25 intactas.** O título da linha 21 deixa de dizer "12 meses (número do date-fns)" e passa a citar a decisão do `@po` (REL-FIX-048). O comentário `// Tabela "Casos de exibição" da story, 25 linhas` (`:27`) passa a dizer 33 linhas e citar a REL-FIX-048. Nenhuma outra linha existente muda de valor (diff do arquivo conferido: só a linha 21, o comentário `:27` e os acréscimos no fim; a caracterização do antes e o guardrail de fonte intactos).
+- [ ] **AC4. Nenhum texto novo.** Todo retorno possível de `formatLabFreeAge` continua um destes: `null`, `menos de 1 mês`, `1 mês`, `N meses` (2 a 11), `1 ano`, `N anos` (N >= 2). Teste de propriedade **com janela fixa** (D3): nascimentos de **2023-01-01 a 2024-12-31**, um por dia ao meio-dia local (731 nascimentos; inclui 2024-02-29 e os fins de mês de um ano comum e de um bissexto), `now` ao meio-dia local de cada dia até 3 × 366 dias depois (803.369 pares). Para cada par: o texto casa o conjunto fechado `/^(menos de 1 mês|1 mês|([2-9]|1[01]) meses|1 ano|([2-9]|[1-9]\d+) anos)$/`; nenhum texto casa `/^(1[2-9]|[2-9]\d) meses$/`; e o texto nunca regride, com a chave de ordem **lida do texto** ("menos de 1 mês" → 0, "N mês/meses" → N, "N ano/anos" → 12N), não do `date-fns`. A janela de 2018 a 2030 do rascunho levou 17 s sem cobertura (medido); a fixa leva 3,8 s a 4,6 s **com** cobertura (medido, `UTC` e `America/Sao_Paulo`) e mata o mesmo conjunto de mutantes. Não alargar a janela.
 - [ ] **AC5. Só `age.ts` e o teste mudam.** `FreeDashboard.tsx`, `paciente-form.ts`, `reviewed-result.ts`, as rotas e `.aiox-core/` ficam sem diff (`git diff --stat` conferido). Guardrail de fonte do `FreeDashboard` (`:148-164`) passa sem edição.
 - [ ] **AC6. Fusos.** O arquivo roda verde com `TZ=UTC` e `TZ=America/Sao_Paulo`.
-- [ ] **AC7. Gate de saída** na raiz: `npm run lint`, `npm run typecheck` e `npm test` verdes, contagem de testes antes e depois registrada (cresce só pelos casos do AC2/AC4; nenhum teste existente some); piso de cobertura aprovado; `age.ts` mantém 100% de linhas, branches e funções.
-- [ ] **AC8. Decisão registrada.** A decisão do `@po` (A ou B, e a Q2 se for C) fica escrita em "Decisões do `@po`" desta story; o plano `B-43` ganha o texto de "Concluída" por quem atualiza o plano (`@po`/orquestrador), citando A ou B.
+- [ ] **AC7. Gate de saída** na raiz: `npm run lint`, `npm run typecheck` e `npm test` verdes, contagem de testes antes e depois registrada (cresce **exatamente 9**: os 8 casos do AC2 e o teste do AC4; o arquivo vai de 27 para 36 testes; nenhum teste existente some); piso de cobertura aprovado; `age.ts` mantém 100% de linhas, branches e funções.
+- [ ] **AC8. Decisão registrada.** A decisão do `@po` (opção B, "1 ano") está escrita em "Decisões do `@po`" desta story (feito na validação); o plano `B-43` ganha o texto de "Concluída" por quem atualiza o plano (orquestrador), citando a opção B. O `@dev` não edita o plano.
 - [ ] **AC9. Sem PII e sem invisíveis.** Só datas sintéticas; nenhum caractere invisível literal nos arquivos tocados (conferido por ponto de código).
 
 ## Mutantes e reescritas que `@dev` e `@qa` devem matar
@@ -164,15 +165,29 @@ Medidos em cópia fora da árvore (código de B aplicado; "mata" = falha com os 
 | M1 | remover a regra (código de hoje) | passa o arquivo atual; só o caso novo `2025-02-28 → "1 ano"` falha. Morto por AC1 |
 | M2 | `months > 12` | passa o arquivo atual (linha 21 antiga); falha só o caso novo. Morto por AC1 |
 | M3 | `months >= 13` | idem M2 |
-| M4 | `months >= 11` | falha 3 testes (inclui a linha 9, `2025-12-07` → "11 meses"). Morto já pela linha 9 |
+| M4 | `months >= 11` | arquivo de hoje: falham **2** testes (linhas 9 e 21; corrigido pelo `@po`). Morto já pela linha 9 |
 | M5 | devolve `'12 meses'` ou `` `${months} meses` `` no limite | idem M2 |
 | M6 | devolve `'1 anos'` (plural errado) | falha a linha 21 antiga e o caso novo |
-| M7 | `Math.min(months, 11)` (opção C) | não medido; devolve "11 meses" em 28/02, logo falha o AC1 |
+| M7 | `Math.min(months, 11)` (opção C) | medido pelo `@po`: morto pela linha 21 nova e pelo caso `2020-02-29` em `2021-02-28`; o AC4 não o mata ("11 meses" é texto válido e não regride) |
 | M8 | reescrever `years` como `Math.floor(differenceInMonths(now, birth) / 12)` | medido: o arquivo atual falha só a linha 21 antiga (devolve "1 ano" em 28/02/2025); `2024-02-29` em `2026-02-28` devolve "2 anos" e só os casos de 2 e 4 anos do AC2 o matam |
-| M9 | regra antes de `if (years >= 1)` (ordem trocada) | não medido; pode trocar "N anos" por "1 ano". Os casos de 2026 e 2028 do AC2 devem matar |
-| M10 | regra só quando o nascimento é `MM-DD === '02-29'` | não medido; o caso `2025-01-31` não o distingue (11 meses e 1 ano não passam por `months >= 12` antes de 12 meses). Equivalente nos dados alcançáveis hoje, pois só 29/02 chega a `months >= 12` com `anos = 0` (varredura) |
+| M9 | regra antes de `if (years >= 1)` (ordem trocada) | medido pelo `@po`: morto já pelo arquivo de hoje (linhas 13, 14 e 25) e pelos casos `2026-03-01`, `2028-02-28` e `2028-02-29` |
+| M10 | regra só quando o nascimento é `MM-DD === '02-29'` | medido pelo `@po`: **sobrevive** a tudo (0 falhas). Equivalente nos dados alcançáveis: só 29/02 chega a `months >= 12` com `anos = 0` (varredura refeita pelo `@po`). Declarado equivalente (D3), sem teste |
 
-M2, M3, M5, M7 e M8 só ficam mortos **depois** que a linha 21 é reescrita e os casos do AC2 entram: com o arquivo de hoje, passam. Esse é o ponto do AC1 e do AC2.
+M2, M3 e M5 só ficam mortos **depois** que a linha 21 é reescrita e os casos do AC2 entram: com o arquivo de hoje, passam. M8 é morto pelo arquivo de hoje (linha 21 antiga), mas **passa** na linha 21 nova: depois da mudança, só os casos `2026-02-28` e `2028-02-28` o matam. Esse é o ponto do AC1 e do AC2.
+
+**Mutantes do `@po`** (medidos em cópia com a linha 21 reescrita, os 8 casos do AC2 e o AC4 de janela fixa; `UTC` e `America/Sao_Paulo`, mesmo resultado):
+
+| ID | Reescrita | Resultado |
+|---|---|---|
+| M11 | `months === 12` em vez de `>= 12` | **sobrevive**; equivalente (a varredura nunca dá `meses > 12` com `anos = 0`). Declarado, sem teste |
+| M12 | regra dentro do ramo de anos (`years >= 1 \|\| months >= 12`), devolvendo `${years} anos` | morto: linha 21, caso `2021-02-28` e AC4 ("0 anos") |
+| M13 | regra só quando `now` está em fevereiro | **sobrevive**; equivalente (o limite só ocorre em 28/02). Declarado, sem teste |
+| M14 | anos contados um dia adiantado (`now + 24 h`) | morto: linhas 9 e 12 de hoje e casos `2026-02-28`, `2028-02-28`, `2026-01-30` |
+| M15 | M8 mais a regra B | morto só pelos casos `2026-02-28` e `2028-02-28` |
+| M16 | regra B mais "1 ano" com 11 meses em 28/02 de qualquer nascimento | morto **só pelo AC4** (nascidos no fim de março saem "1 ano" em 28/02 e voltam a "11 meses" em 01/03: regressão); por isso o AC4 fica |
+| M17 | `null` no limite | morto: linha 21, caso `2021-02-28` e AC4 |
+
+M1 a M9, M12, M14 a M17 morrem; M10, M11 e M13 sobrevivem como equivalentes declarados (D3).
 
 ## Tarefas (ordem TDD)
 
@@ -180,9 +195,9 @@ M2, M3, M5, M7 e M8 só ficam mortos **depois** que a linha 21 é reescrita e os
 - [ ] T2. **Vermelho:** reescrever a linha 21 (`'1 ano'`) e acrescentar os casos do AC2 e o teste do AC4 em `web/tests/unit/lab-free-idade.test.ts`; rodar e ver falhar só a linha 21 nova (e nenhum outro caso existente).
 - [ ] T3. **Verde:** a linha do limite em `web/src/lib/lab-free/age.ts` (opção B) e atualizar o comentário da função (`:3-10`) para dizer o limite.
 - [ ] T4. Rodar o arquivo com `TZ=UTC` e `TZ=America/Sao_Paulo`; conferir 100% de `age.ts`.
-- [ ] T5. Mutar M1 a M9 em cópia fora da árvore; registrar quais morreram.
+- [ ] T5. Mutar M1 a M17 em cópia fora da árvore; registrar quais morreram (esperado: todos menos M10, M11 e M13, equivalentes declarados).
 - [ ] T6. Gate de saída (AC7), `git diff --stat` (AC5), conferência de invisíveis (AC9). Atualizar File List e Change Log.
-- [ ] T7. **Se a decisão for A:** só registrar a decisão, deixar o teste como está e marcar AC8; nenhuma outra tarefa.
+- [x] T7. ~~Se a decisão for A~~: não se aplica; o `@po` decidiu B (D1).
 
 ## Riscos
 
@@ -217,7 +232,7 @@ M2, M3, M5, M7 e M8 só ficam mortos **depois** que a linha 21 é reescrita e os
 - Sem PII em logs, eventos ou relatórios: só datas sintéticas (invariante 7).
 - Texto visível só muda se a opção B for escolhida, e só para um dia em quatro anos por pet.
 
-## Decisões abertas para o `@po`
+## Decisões abertas para o `@po` (rascunho do `@sm`; respondidas em "Decisões do `@po`")
 
 1. **Q1. A ou B?** Recomendação do `@sm`: **B**, pela coerência com a linha 23 (fim de mês) e por não existir "12 meses" em nenhum outro lugar. A é aceitável: o custo é um dia em quatro anos, o número já está fixado no teste como comportamento aceito, e não mexe em nada.
 2. **Q2. Se B, texto "1 ano" (recomendado) ou "11 meses" (opção C)?** Recomendação: "1 ano".
@@ -228,15 +243,72 @@ M2, M3, M5, M7 e M8 só ficam mortos **depois** que a linha 21 é reescrita e os
 
 ## Decisões do `@po`
 
-_(a preencher na validação)_
+**Validação de 2026-12-08, `@po` (Pax). Nota 9/10: GO. Status: Draft → Ready.** Esta seção prevalece sobre o resto da story.
+
+### Checklist de 10 pontos
+
+| # | Ponto | Resultado |
+|---|---|---|
+| 1 | Título | OK: diz o quê (idade do Lab Free), o caso (29/02) e o limite (um ano). |
+| 2 | Descrição | OK: linguagem simples, tabela de código com arquivo:linha conferida pelo `@po` em `d83b184` (`age.ts:17-21`, `FreeDashboard.tsx:75`, `:126`, `:220`, `:267`). |
+| 3 | ACs testáveis | OK depois do ajuste: AC2 com numeração e casos obrigatórios por mutante; AC4 com janela fixa e chave lida do texto (D3); AC7 com contagem exata (+9). |
+| 4 | Escopo | OK: `age.ts` e um arquivo de teste; `/lab`, laudo, `FreeDashboard.tsx` e rotas barrados (AC5). |
+| 5 | Dependências | OK: B-20 (`LAB-FIX-007`) Done no `main`; base `fea3791`. |
+| 6 | Estimativa | OK: 0,25 d (D5). |
+| 7 | Valor | OK: pequeno e declarado como pequeno; o ganho certo é a decisão escrita. |
+| 8 | Riscos | OK: convenção de exibição, reescritas M8/M9, escopo. |
+| 9 | Critério de pronto | OK: AC7 (gate da raiz, contagem, piso, 100% de `age.ts`), AC5 e AC9. |
+| 10 | Alinhamento com o plano | Parcial: divergências da linha B-43 achadas e corretas; mas a tabela de mutantes tinha um número errado (M4), três mutantes "não medidos" e o AC4 numa janela de 17 s. Desconto de 1 ponto. |
+
+### Conferência por execução (cópias `git archive HEAD` de `d83b184` fora da árvore, `node_modules` por link, Node 22.23.5; evidências em `po-b43/` do rascunho da sessão, não versionado)
+
+- **Salto "11 meses" → "12 meses" → "1 ano":** confirmado. `2024-02-29` em 2025-02-27, 02-28 e 03-01 (meio-dia local): anos 0/0/1, meses 11/12/12, textos "11 meses", "12 meses", "1 ano"; `2020-02-29` em `2021-02-28`: "12 meses". Com a opção B, 28/02 vira "1 ano" e os vizinhos não mudam. Igual em `UTC` e `America/Sao_Paulo`.
+- **Força bruta:** confirmada. Nascimentos de 2018-01-01 a 2030-12-31 (4748), cada dia até 3 × 366 dias depois: **5.218.052 pares nos dois fusos**; anos 0 com meses >= 12 só em 3 pares (29/02 de 2020, 2024 e 2028 → 28/02 seguinte, sempre meses = 12); com B, exatamente esses 3 textos mudam; 0 regressões **lidas do texto** (hoje e com B; o script do `@sm` media a regressão nos números do `date-fns`, não no texto); 0 textos "12 meses" ou mais com B.
+- **Diferença de contagem do `@sm` (5.216.953 em `America/Sao_Paulo`), explicada:** são 1099 pares a menos, um nascimento inteiro. O laço do `@sm` avança o nascimento com `setDate` a partir da meia-noite; em `America/Sao_Paulo` a meia-noite de 2018-11-04 não existe (horário de verão), o relógio passa a 01:00 e o último nascimento (2030-12-31 01:00) fica fora da condição `<= 2030-12-31 00:00` (medido: 4747 iterações). Artefato do laço, sem efeito no resultado. Montando o nascimento ao meio-dia, os dois fusos dão 4748 e 5.218.052.
+- **Chamador único:** confirmado por `grep` em `web/src`: só `FreeDashboard.tsx:5` (import) e `:75`; `age` usado em `:126`, `:220`, `:267`.
+- **Nenhum laudo gravado afetado:** confirmado. `idadeParaLaudo` (`reviewed-result.ts:169-174`) delega a `formatIdadePaciente(anos, meses)` (`paciente-form.ts:51-59`), com inteiros, sem data e sem `date-fns`; `storage.ts:161` valida e grava `birthDate`, não o texto da idade.
+- **Base:** `lab-free-idade.test.ts` 27/27 em `UTC` e `America/Sao_Paulo`. Com B e o arquivo de hoje: 26/27, falha só a linha 21. Com B, a linha 21 nova, os 8 casos do AC2 e o AC4 de janela fixa: 36/36, `age.ts` 100/100/100 com `--experimental-test-coverage`, nos dois fusos.
+- **Mutantes:** M1 a M17 medidos (tabela "Mutantes e reescritas", inclusive M7, M8, M9 e M10 pedidos no briefing). Mortos: todos menos M10, M11 e M13, equivalentes nos dados alcançáveis.
+
+### Divergências 1 a 3 do `@sm`
+
+1. **Confirmada.** "Linhas 21 e 22" são as linhas da tabela, que coincidem com os títulos "linha 21" e "linha 22" do teste (`:109`, `:113`). Só a 21 muda; a 22 já é "1 ano". Os outros casos da tabela ficam iguais: **24**, não 23 (25 menos a linha 21). Corrigido no texto do plano abaixo.
+2. **Confirmada.** 0,5 d era o custo estimado na Q4 da `LAB-FIX-007` para incluir a regra dentro daquela story; 0,25 d basta aqui (D5).
+3. **Confirmada.** O texto da linha B-43 ("meses >= 12 com anos 0 → \"1 ano\"") é a opção B, letra a letra.
+
+### Decisões
+
+| # | Decisão do `@po` | Motivo |
+|---|---|---|
+| D1 (Q1) | **Opção B.** Com `anos = 0` e `meses >= 12`, o texto é `1 ano`. | Em 28/02 o `date-fns` já conta 12 meses completos; a linha 23 aceita a mesma convenção de fim de mês ("1 mês" de 31/01 a 28/02); "12 meses" não aparece em nenhum outro lugar do sistema; uma linha, sem import, sem tocar o cálculo, sem laudo nem `/lab`. Não é regra clínica nem afirma convenção legal; é convenção de exibição. |
+| D2 (Q2) | **`1 ano`.** Opção C ("11 meses") descartada. | C afirma menos meses do que o `date-fns` conta e contradiz a linha 23. M7 (C) morre pela linha 21 nova e pelo caso `2021-02-28`. |
+| D3 (Q3) | **Manter todos os casos do AC2** e o AC4, **com janela fixa 2023–2024** em vez de 2018–2030. M10, M11 e M13 ficam declarados equivalentes, sem teste. | Os casos de 2026-02-28 e 2028-02-28 são os únicos que matam M8 e M15; os de 31/01 matam M4 junto com a linha 9 e documentam o fim de mês; o AC4 é o único que mata M16. A janela larga custou 17 s sem cobertura; a fixa mata o mesmo conjunto em menos de 5 s com cobertura. M10, M11 e M13 só diferem da B em dados inalcançáveis (varredura). |
+| D4 (Q4) | **Linha 22 fica como está.** | É "1 ano" nas duas opções; mudá-la seria mudança sem motivo. |
+| D5 (Q5) | **0,25 d.** | Uma linha de código, um literal, 8 casos, um teste de propriedade e mutantes já desenhados. |
+| D6 (Q6) | **Não abrir a B-103.** | A conferência em navegador com relógio simulado repete o que a função pura prova; a `LAB-FIX-007` aceitou cobertura de unidade e nenhum job do CI lê esse texto. Nada medido fica adiado. |
+| D7 | **AC2 e AC3 precisados:** oito testes "linha 26" a "linha 33"; comentário `:27` atualizado para 33 linhas. | Evita a tabela do teste e a da story divergirem. |
+| D8 | **AC7 com contagem exata:** o arquivo vai de 27 para 36 testes, `npm test` cresce 9. | Prova que nenhum teste sumiu e nenhum foi acrescentado fora do pedido. |
+
+### `[AUTO-DECISION]`
+
+- `[AUTO-DECISION]` Janela do AC4 → 2023-01-01 a 2024-12-31 (motivo: menor janela que contém 29/02 e os fins de mês de um ano comum e um bissexto; mata o mesmo conjunto que a de 2018–2030, medido).
+- `[AUTO-DECISION]` Desconto da nota → 1 ponto no item 10 (motivo: afirmações de mutantes não medidas e uma contagem errada, corrigidas aqui; nada no desenho precisou mudar).
+
+## Texto proposto para o plano
+
+Linha B-43 corrigida (6 colunas, 7 barras; o orquestrador aplica):
+
+| B-43 | Lab Free, idade de pet nascido em 29/02: em 28/02 de ano não bissexto o texto sai "12 meses" e no dia seguinte "1 ano", porque `differenceInMonths` e `differenceInYears` do `date-fns` divergem nesse limite (linha 21 da tabela e do teste da `LAB-FIX-007`). **Decidido pelo `@po` em 2026-12-08 (`REL-FIX-048`, GO 9/10): opção B**, regra de limite de calendário (meses >= 12 com anos 0 → "1 ano"); não é regra clínica e não toca `/lab` nem laudo gravado. Um dia a cada quatro anos por pet afetado (origem: D4 da `LAB-FIX-007`) | `@sm` `@po` `@dev` `@qa` | B-20 | 0,25 d | Decisão escrita (feita); só a linha 21 do teste muda ("1 ano"), a linha 22 já é "1 ano" e os outros 24 casos da tabela ficam iguais; 8 casos novos e um teste de propriedade com janela fixa; `lint`, `typecheck` e `npm test` verdes |
+
+Linhas novas: nenhuma (D6).
 
 ## File List (prevista)
 
-| Arquivo | Opção B | Opção A |
-|---|---|---|
-| `web/src/lib/lab-free/age.ts` | modificado (1 linha + comentário) | sem mudança |
-| `web/tests/unit/lab-free-idade.test.ts` | modificado (linha 21 e casos novos do AC2 e AC4) | sem mudança |
-| `docs/stories/REL-FIX-048.idade-do-lab-free-nascido-em-29-02-no-limite-de-um-ano.md` | esta story: status, tarefas, File List, Change Log | idem |
+| Arquivo | Mudança (opção B, decidida) |
+|---|---|
+| `web/src/lib/lab-free/age.ts` | modificado (1 linha + comentário da função) |
+| `web/tests/unit/lab-free-idade.test.ts` | modificado (linha 21, comentário `:27`, 8 casos do AC2 e o teste do AC4) |
+| `docs/stories/REL-FIX-048.idade-do-lab-free-nascido-em-29-02-no-limite-de-um-ano.md` | esta story: status, tarefas, File List, Change Log |
 
 ## Validação do `@sm` (`story-draft-checklist`)
 
@@ -260,3 +332,4 @@ _(a preencher na validação)_
 | Data | Versão | Mudança | Autor |
 |---|---|---|---|
 | 2026-12-08 | 0.1 | Rascunho (Draft) a partir de B-43; reprodução por execução em cópia (`fea3791`); duas opções e uma descartada; ACs, mutantes e decisões abertas | `@sm` (River) |
+| 2026-12-08 | 0.2 | Validada GO (9/10) — Status: Draft → Ready. Reprodução, força bruta, chamador único e laudo refeitos; diferença de contagem em `America/Sao_Paulo` explicada (artefato do laço); M1 a M17 medidos (M4 corrigido; M7, M9, M10 medidos; M11 a M17 novos); Q1 a Q6 decididas (opção B, "1 ano"); AC2, AC3, AC4 (janela fixa) e AC7 (+9 testes) ajustados; T5, T7 e File List atualizados; linha B-43 corrigida, sem B-103 | Pax (`@po`) |

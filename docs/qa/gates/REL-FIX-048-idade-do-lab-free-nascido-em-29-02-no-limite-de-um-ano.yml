@@ -302,3 +302,23 @@ post_merge:
     PR #112 mesclado no sha conferido (b670417). Os hashes citados neste gate são os da branch local e mudaram
     no rebase e no transporte para a branch do PR, com o mesmo conteúdo. O campo status das condições acima fica
     como o @qa escreveu; este bloco é o registro do cumprimento.
+
+closure_rel_fix_056:
+  data: '2026-12-08'
+  aplicado_por: 'orquestrador (@devops), depois do merge do PR #121 (490e3af), com o texto de closure_proposals do gate da REL-FIX-056 (escrito pelo @qa)'
+  itens: 'TEST-RF48-01 (low; reescrita A11 "365 dias = 1 ano" viva); linha B-103'
+  how: >-
+    B-103, story REL-FIX-056, só teste (web/tests/unit/lab-free-idade.test.ts; nenhum arquivo de web/src muda).
+    Dois casos fixos de véspera do primeiro aniversário com um 29/02 no intervalo: 2023-03-01 em 29/02/2024 e
+    2023-06-15 em 14/06/2024, ambos "11 meses", com now pelo construtor local. Gate:
+    docs/qa/gates/REL-FIX-056-idade-lab-free-vespera-do-aniversario-com-29-02.yml (PASS).
+  status: >-
+    TEST-RF48-01 fechado: A11 (R1 da REL-FIX-056) e a forma só com dias (R2) ficam vermelhas nas linhas 34 e 35,
+    com a suíte inteira em 2197 de 2199 (medido com R1); as variantes por differenceInCalendarDays, getTime,
+    horas, addDays(birth, 365), dia do ano, Math.round e véspera por getDate() - 1 também caem.
+  residual: >-
+    Equivalentes declarados, que não erram texto e ficam vivos de propósito: R4a e R4b (dias > 365 ou >= 366),
+    R5 (addYears sozinho, quase equivalente: um par a 00:00 em America/Sao_Paulo em 04/11/2018, meia-noite
+    inexistente, D5 da REL-FIX-056), R6 e P7 (now truncado ao dia), e os A03, A04, A07, A12, A16 e A17 deste
+    gate. Reescritas artificiais que excluem as datas dos dois casos seguem possíveis (INFO-RF56-01). Fica com o
+    dono: COND-RF48-02 (navegador) e EVID-LF7-03. Os workflows não fixam TZ (INFO-RF48-02, sem ação).

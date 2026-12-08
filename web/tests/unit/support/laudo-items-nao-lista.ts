@@ -2,14 +2,19 @@
 // "não-lista" (lista F da story), compartilhada pelo teste da tabela evolutiva
 // (`lab-evolucao-items-nao-lista.test.ts`) e pela caracterização da exportação
 // (`api-handlers-lab.test.ts`), para que um formato novo entre nos dois (AC6).
+// Story REL-FIX-043 (B-56): acrescenta os dois formatos de objeto que mais parecem
+// lista (`items` parecido com lista e `items` com chave `find`).
 // Dados sintéticos: nenhum nome real, UUID real, texto de laudo ou caminho de storage.
 
 /** Marca "sem a chave `extracao_local`" (diferente de `extracao_local: undefined`). */
 export const SEM_EXTRACAO_LOCAL = Symbol('sem-extracao-local')
 
 /**
- * Lista F: `items` que não é lista (texto, número, booleano, `null`, objeto e
- * ausente) e `extracao_local` que não é objeto (texto, número, booleano e lista).
+ * Lista F: `items` que não é lista (texto, número, booleano, `null`, objeto,
+ * ausente, objeto parecido com lista `{ length: 1, 0: item }` e objeto com chave
+ * `find`) e `extracao_local` que não é objeto (texto, número, booleano e lista).
+ * O item do formato parecido com lista é uma creatinina com unidade diferente de
+ * `mg/dL`, para que uma leitura que o trate como lista apareça na tabela.
  * A guarda `isStoredResultadoIA` aceita todos; a exportação os trata como "sem
  * evidência local".
  */
@@ -20,6 +25,8 @@ export const FORMATOS_NAO_LISTA: ReadonlyArray<readonly [rotulo: string, extraca
   ['items: null', { reviewed: true, items: null }],
   ['items: {}', { reviewed: true, items: {} }],
   ['items ausente', { reviewed: true }],
+  ['items parecido com lista', { reviewed: true, items: { length: 1, 0: { parametro: 'creatinina', valor: 2.1, unidade: 'µmol/L', ref_min: null, ref_max: null } } }],
+  ['items com chave find', { reviewed: true, items: { find: 'x' } }],
   ["extracao_local: 'x'", 'x'],
   ['extracao_local: 7', 7],
   ['extracao_local: true', true],

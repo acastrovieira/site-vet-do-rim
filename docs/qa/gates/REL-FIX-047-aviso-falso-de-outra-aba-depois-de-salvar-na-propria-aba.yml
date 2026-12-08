@@ -331,3 +331,24 @@ post_merge:
     PR #117 mesclado no sha conferido (6b86faa). Os hashes citados neste gate são os da branch local e mudaram
     no rebase e no transporte para a branch do PR, com o mesmo conteúdo. O campo status das condições acima fica
     como o @qa escreveu; este bloco é o registro do cumprimento.
+
+closure_rel_fix_057:
+  data: '2026-12-08'
+  aplicado_por: 'orquestrador (@devops), depois do merge do PR #122 (e93a42b), com o texto de closure_proposals do gate da REL-FIX-057 (escrito pelo @qa)'
+  story: REL-FIX-057
+  item_do_plano: B-108
+  gate: 'docs/qa/gates/REL-FIX-057-testes-do-aviso-de-outra-aba-travam-a-comparacao-de-token-e-a-revisao-10.yml (PASS)'
+  fecha: >-
+    TEST-RF47-01: o bloco REL-FIX-057 de tools-functional.spec.ts (cadastrar, recarregar, focus e
+    visibilitychange sem gravação, contagem 0 do aviso, com a pré-condição de que a releitura do gatilho
+    terminou) derruba a Q12 (tirar appliedStorageTokenRef.current !== snapshot.storageToken) 20 de 20 e o
+    gatilho morto pela pré-condição. TEST-RF47-02: o caso REL-FIX-057 AC2 de lab-free-cache-entre-abas.test.ts
+    (A grava a revisão 1, B grava até a 10, a 10 não é própria em A) derruba a Q08a (startsWith), includes, o
+    último caractere ignorado e o prefixo de um caractere, e só ele. Código de hoje verde; npm test base + 1.
+  resta: >-
+    M17 (aviso atrasado por relógio sobrevive à asserção negativa, decisão D3 do @po da REL-FIX-057, sem espera
+    fixa) e M18 (o focus relê como local: aviso verdadeiro que só chega pelo focus sem teste, D1). O M18 e os
+    achados TEST-RF57-01 a 03 (aviso verdadeiro escondido na passagem 9 -> 10 e depois de cadastrar paciente;
+    aviso falso a partir do segundo focus) seguem na linha B-111, se aberta. O aviso continua sem fechar até
+    recarregar (D5 da REL-FIX-047, sem linha). Firefox e WebKit não rodam os blocos.
+  status_sugerido: 'B-108 concluída; TEST-RF47-01 e TEST-RF47-02 fechados; M17 aceito; M18 na B-111'

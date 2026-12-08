@@ -984,3 +984,214 @@ test('REL-FIX-008 T8: documento diferente gravado em outra chave (v1 ou alheia) 
     restore()
   }
 })
+
+// ---------------------------------------------------------------------------
+// REL-FIX-047 (B-50): cada aba registra o token `v2:<documentId>:<revision>` das gravações que
+// ela mesma confirmou (`commitState`, depois da conferência e antes do primeiro `await`), e o app
+// não mostra "Dados atualizados em outra aba" para um token próprio. Registro por instância do
+// módulo (por aba), limitado a 64, o mais antigo sai primeiro. Dados fictícios.
+// ---------------------------------------------------------------------------
+
+function storedToken(browser: BrowserStorage) {
+  const state = JSON.parse(browser.values.get(STATE_KEY) ?? 'null') as { documentId: string; revision: number }
+  return `v2:${state.documentId}:${state.revision}`
+}
+
+function tokenParts(token: string) {
+  const separator = token.lastIndexOf(':')
+  return { prefix: token.slice(0, separator + 1), revision: Number(token.slice(separator + 1)) }
+}
+
+test('REL-FIX-047 AC6 (i): as quatro gravações registram o token devolvido; leitura sem gravação não registra', async () => {
+  const restore = saveGlobals()
+  try {
+    const browser = new BrowserStorage()
+    const locks = new FakeLockManager()
+    const tab = await loadTabModule()
+    installTab(new FakeTab(browser), locks)
+
+    const initial = await tab.getFreeLabSnapshot()
+    assert.equal(tab.isOwnFreeLabWriteToken(initial.storageToken), false, 'leitura inicial, sem gravação')
+
+    const saved = await tab.savePatient(patientA, 0)
+    assert.equal(saved.storageToken, storedToken(browser))
+    assert.equal(tab.isOwnFreeLabWriteToken(saved.storageToken), true, 'savePatient')
+
+    const withExam = await tab.saveExam(exam('exam-047', patientA.id), saved.revision)
+    assert.equal(withExam.storageToken, storedToken(browser))
+    assert.equal(tab.isOwnFreeLabWriteToken(withExam.storageToken), true, 'saveExam')
+
+    const withoutExam = await tab.deleteExam('exam-047', withExam.revision)
+    assert.equal(withoutExam.storageToken, storedToken(browser))
+    assert.equal(tab.isOwnFreeLabWriteToken(withoutExam.storageToken), true, 'deleteExam')
+
+    const withoutPatient = await tab.deletePatient(patientA.id, withoutExam.revision)
+    assert.equal(withoutPatient.storageToken, storedToken(browser))
+    assert.equal(withoutPatient.revision, 4)
+    assert.equal(tab.isOwnFreeLabWriteToken(withoutPatient.storageToken), true, 'deletePatient')
+
+    const { prefix, revision } = tokenParts(withoutPatient.storageToken)
+    assert.equal(tab.isOwnFreeLabWriteToken(`${prefix}${revision + 1}`), false, 'revisão seguinte')
+    assert.equal(tab.isOwnFreeLabWriteToken(`v2:documento-alheio:${revision}`), false, 'outro documento')
+  } finally {
+    restore()
+  }
+})
+
+test('REL-FIX-047 AC6 (ii): exclusão que não grava, em aba que não gravou a revisão atual, não registra o token', async () => {
+  const restore = saveGlobals()
+  try {
+    const browser = new BrowserStorage()
+    const locks = new FakeLockManager()
+    const moduleA = await loadTabModule()
+    const moduleB = await loadTabModule()
+    installTab(new FakeTab(browser), locks)
+    const savedByA = await moduleA.savePatient(patientA, 0)
+
+    installTab(new FakeTab(browser), locks)
+    const noopPatient = await moduleB.deletePatient('patient-inexistente', savedByA.revision)
+    const noopExam = await moduleB.deleteExam('exam-inexistente', savedByA.revision)
+    assert.equal(noopPatient.storageToken, savedByA.storageToken, 'pré-condição: nada gravado')
+    assert.equal(noopExam.storageToken, savedByA.storageToken, 'pré-condição: nada gravado')
+    assert.equal(storedToken(browser), savedByA.storageToken)
+    assert.equal(moduleB.isOwnFreeLabWriteToken(noopPatient.storageToken), false, 'deletePatient sem gravação')
+    assert.equal(moduleB.isOwnFreeLabWriteToken(noopExam.storageToken), false, 'deleteExam sem gravação')
+  } finally {
+    restore()
+  }
+})
+
+test('REL-FIX-047 AC6 (iii): WRITE_FAILED e OUTCOME_UNKNOWN não registram o token da revisão seguinte', async () => {
+  const restore = saveGlobals()
+  try {
+    const browser = new BrowserStorage()
+    const locks = new FakeLockManager()
+    const tab = await loadTabModule()
+    const fakeTab = new FakeTab(browser)
+    installTab(fakeTab, locks)
+    const saved = await tab.savePatient(patientA, 0)
+    const { prefix } = tokenParts(saved.storageToken)
+    const nextToken = `${prefix}2`
+    const originalSetItem = fakeTab.storage.setItem
+    const originalGetItem = fakeTab.storage.getItem
+
+    fakeTab.storage.setItem = () => { throw new Error('cota') }
+    await assert.rejects(tab.savePatient(patientB, 1), { code: 'WRITE_FAILED' })
+    fakeTab.storage.setItem = originalSetItem
+    assert.equal(storedToken(browser), saved.storageToken, 'pré-condição: nada gravado')
+    assert.equal(tab.isOwnFreeLabWriteToken(nextToken), false, 'WRITE_FAILED registrou o token')
+
+    for (const verification of ['outro valor', 'exceção'] as const) {
+      const before = browser.values.get(STATE_KEY)
+      let written = false
+      fakeTab.storage.setItem = (key: string, value: string) => {
+        originalSetItem.call(fakeTab.storage, key, value)
+        if (key === STATE_KEY) written = true
+      }
+      fakeTab.storage.getItem = (key: string) => {
+        if (!written || key !== STATE_KEY) return originalGetItem.call(fakeTab.storage, key)
+        if (verification === 'exceção') throw new Error('leitura indisponível')
+        return '{"outro":"valor"}'
+      }
+      await assert.rejects(tab.savePatient(patientB, 1), { code: 'OUTCOME_UNKNOWN' })
+      fakeTab.storage.setItem = originalSetItem
+      fakeTab.storage.getItem = originalGetItem
+      assert.equal(storedToken(browser), nextToken, `pré-condição (${verification}): a revisão seguinte foi gravada`)
+      assert.equal(tab.isOwnFreeLabWriteToken(nextToken), false, `OUTCOME_UNKNOWN (${verification}) registrou o token`)
+      // Volta ao estado confirmado para a próxima variante.
+      if (before !== undefined) originalSetItem.call(fakeTab.storage, STATE_KEY, before)
+    }
+  } finally {
+    restore()
+  }
+})
+
+test('REL-FIX-047 AC5: duas abas; a gravação de uma não é própria na outra, também na mesma releitura', async () => {
+  const restore = saveGlobals()
+  try {
+    const browser = new BrowserStorage()
+    const locks = new FakeLockManager()
+    const moduleA = await loadTabModule()
+    const moduleB = await loadTabModule()
+    const tabA = new FakeTab(browser)
+    installTab(tabA, locks)
+    const savedByA = await moduleA.savePatient(patientA, 0)
+
+    installTab(new FakeTab(browser), locks)
+    const savedByB = await moduleB.savePatient(patientB, savedByA.revision)
+    assert.equal(savedByB.revision, 2)
+
+    installTab(tabA, locks)
+    tabA.deliver()
+    const readByA = await moduleA.getFreeLabSnapshot()
+    assert.equal(readByA.storageToken, savedByB.storageToken, 'pré-condição: A lê a gravação de B')
+    assert.equal(moduleA.isOwnFreeLabWriteToken(readByA.storageToken), false, 'gravação de B é própria em A')
+    assert.equal(moduleA.isOwnFreeLabWriteToken(savedByA.storageToken), true, 'gravação de A em A')
+    assert.equal(moduleB.isOwnFreeLabWriteToken(savedByA.storageToken), false, 'gravação de A é própria em B')
+    assert.equal(moduleB.isOwnFreeLabWriteToken(savedByB.storageToken), true, 'gravação de B em B')
+  } finally {
+    restore()
+  }
+})
+
+test('REL-FIX-047 AC7: o token é registrado antes do primeiro await (marcador da gravação pendente)', async () => {
+  const restore = saveGlobals()
+  try {
+    const browser = new BrowserStorage()
+    const locks = new FakeLockManager()
+    const tab = await loadTabModule()
+    const fakeTab = new FakeTab(browser)
+    installTab(fakeTab, locks)
+    // Sinal da gravação da chave v2 (sem relógio): o teste espera o `setItem`, não um número de voltas.
+    let markWritten!: () => void
+    const written = new Promise<void>((resolve) => { markWritten = resolve })
+    const originalSetItem = fakeTab.storage.setItem
+    fakeTab.storage.setItem = (key: string, value: string) => {
+      originalSetItem.call(fakeTab.storage, key, value)
+      if (key === STATE_KEY) markWritten()
+    }
+    // O lock exclusivo da mutação é concedido; o pedido `shared` do marcador nunca é.
+    const request = locks.request.bind(locks)
+    locks.request = ((name: string, optionsOrCallback: LockOptions | LockCallback, maybeCallback?: LockCallback) => {
+      if (typeof optionsOrCallback === 'object' && optionsOrCallback.mode === 'shared') {
+        return new Promise(() => {})
+      }
+      return request(name, optionsOrCallback, maybeCallback)
+    }) as FakeLockManager['request']
+
+    let settled = false
+    void tab.savePatient(patientA, 0).then(() => { settled = true }, () => { settled = true })
+    await written
+    // A conferência, o registro e o pedido do marcador rodam nas microtarefas seguintes.
+    await nextMacrotask()
+
+    assert.ok(browser.values.has(STATE_KEY), 'pré-condição: a gravação já está no armazenamento')
+    assert.equal(settled, false, 'pré-condição: savePatient ainda pendente no marcador')
+    assert.equal(tab.isOwnFreeLabWriteToken(storedToken(browser)), true, 'token registrado só depois do await')
+  } finally {
+    restore()
+  }
+})
+
+test('REL-FIX-047 AC6 (iv): limite de 64; na 65ª gravação o token mais antigo sai e os demais ficam', async () => {
+  const restore = saveGlobals()
+  try {
+    const browser = new BrowserStorage()
+    const locks = new FakeLockManager()
+    const tab = await loadTabModule()
+    installTab(new FakeTab(browser), locks)
+    const tokens: string[] = []
+    let revision = 0
+    for (let write = 0; write < 65; write += 1) {
+      const saved = await tab.savePatient({ ...patientA, petName: `Paciente Aba A ${write}` }, revision)
+      revision = saved.revision
+      tokens.push(saved.storageToken)
+    }
+    assert.equal(new Set(tokens).size, 65, 'pré-condição: 65 tokens distintos')
+    assert.equal(tab.isOwnFreeLabWriteToken(tokens[0]), false, '1ª gravação continua registrada')
+    assert.equal(tab.isOwnFreeLabWriteToken(tokens[1]), true, '2ª gravação saiu antes da hora')
+    assert.equal(tab.isOwnFreeLabWriteToken(tokens[64]), true, '65ª gravação não ficou registrada')
+  } finally {
+    restore()
+  }
+})

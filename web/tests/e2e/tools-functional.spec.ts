@@ -723,3 +723,254 @@ test.describe('REL-FIX-015 diálogo de cadastro com a releitura ultrapassada', (
     expect(errors).toEqual([])
   })
 })
+
+// ---------------------------------------------------------------------------
+// REL-FIX-047 (B-50): salvar ou excluir na própria aba não pode mostrar "Dados atualizados em
+// outra aba". O gatilho (`focus`, `visibilitychange` ou `storage` sintético) é disparado logo
+// depois do `setItem` da chave v2, por microtarefa ou `setTimeout(0)`, sem esperar relógio
+// (janela 1); a janela 2 usa a retenção por sinal da REL-FIX-015. A contagem do aviso é
+// afirmada depois do estado final (diálogo fechado e dashboard ou lista visível): o aviso nasce
+// na mesma aplicação que abre o dashboard. Dados fictícios.
+// ---------------------------------------------------------------------------
+
+const OTHER_TAB_NOTICE = 'Dados atualizados em outra aba'
+const OTHER_TAB_NOTICE_FULL = /Dados atualizados em outra aba\. Esta tela foi recarregada às \d{2}:\d{2}\./
+
+type CommitTrigger = 'none' | 'focus' | 'focus-timeout' | 'visibilitychange' | 'storage'
+
+type CommitTriggerWindow = Window & {
+  __relFix047CommitTrigger: { arm: () => void; fired: number }
+}
+
+// Arma, na próxima gravação da chave v2, o gatilho pedido. Só a gravação armada dispara, uma vez.
+async function installCommitTrigger(page: import('@playwright/test').Page, trigger: CommitTrigger) {
+  await page.addInitScript(({ stateKey, kind }) => {
+    const scope = window as unknown as CommitTriggerWindow
+    const originalSetItem = Storage.prototype.setItem
+    let armed = false
+    const state = { arm: () => { armed = true }, fired: 0 }
+    scope.__relFix047CommitTrigger = state
+    const fire = () => {
+      state.fired += 1
+      if (kind === 'visibilitychange') document.dispatchEvent(new Event('visibilitychange'))
+      else if (kind === 'storage') window.dispatchEvent(new StorageEvent('storage', { key: stateKey, storageArea: localStorage }))
+      else window.dispatchEvent(new Event('focus'))
+    }
+    Storage.prototype.setItem = function setItem(this: Storage, key: string, value: string) {
+      originalSetItem.call(this, key, value)
+      if (key !== stateKey || this !== window.localStorage || !armed) return
+      armed = false
+      if (kind === 'none') return
+      if (kind === 'focus-timeout') setTimeout(fire, 0)
+      else queueMicrotask(fire)
+    }
+  }, { stateKey: FREE_LAB_STATE_KEY, kind: trigger })
+}
+
+async function armCommitTrigger(page: import('@playwright/test').Page) {
+  await page.evaluate(() => { (window as unknown as CommitTriggerWindow).__relFix047CommitTrigger.arm() })
+}
+
+async function expectTriggerFired(page: import('@playwright/test').Page, trigger: CommitTrigger) {
+  const fired = await page.evaluate(() => (window as unknown as CommitTriggerWindow).__relFix047CommitTrigger.fired)
+  expect(fired, 'pré-condição: o gatilho disparou uma vez depois da gravação armada').toBe(trigger === 'none' ? 0 : 1)
+}
+
+async function expectNoOtherTabNotice(page: import('@playwright/test').Page) {
+  await expect(
+    page.getByRole('status').filter({ hasText: OTHER_TAB_NOTICE }),
+    'aviso "Dados atualizados em outra aba" depois de gravar na própria aba',
+  ).toHaveCount(0)
+}
+
+async function openSondaPatientWithExam(page: import('@playwright/test').Page) {
+  const patientDialog = await fillSondaPatient(page)
+  await patientDialog.getByRole('button', { name: 'Salvar Paciente' }).click()
+  await expect(patientDialog).toBeHidden()
+  await expect(page.getByRole('heading', { name: 'Pet Sonda', exact: true })).toBeVisible()
+  const examDialog = await fillUreiaExam(page)
+  await examDialog.getByRole('button', { name: /Salvar Exame/i }).click()
+  await expect(examDialog).toBeHidden()
+  await expect(page.getByRole('rowheader', { name: /Ureia/ })).toBeVisible()
+}
+
+test.describe('REL-FIX-047 aviso de outra aba depois de gravar na própria aba', () => {
+  const patientTriggers: Array<{ trigger: CommitTrigger; label: string }> = [
+    { trigger: 'none', label: 'controle sem gatilho' },
+    { trigger: 'focus', label: 'focus em microtarefa' },
+    { trigger: 'focus-timeout', label: 'focus em setTimeout(0)' },
+    { trigger: 'visibilitychange', label: 'visibilitychange em microtarefa' },
+    { trigger: 'storage', label: 'storage sintético em microtarefa' },
+  ]
+
+  for (const { trigger, label } of patientTriggers) {
+    test(`AC1: salvar paciente sem aviso de outra aba (${label})`, async ({ page }) => {
+      const errors = collectPageErrors(page)
+      await installCommitTrigger(page, trigger)
+      await openFreeLab(page)
+      const dialog = await fillSondaPatient(page)
+
+      await armCommitTrigger(page)
+      await dialog.getByRole('button', { name: 'Salvar Paciente' }).click()
+
+      await expect(dialog).toBeHidden()
+      await expect(page.getByRole('heading', { name: 'Pet Sonda', exact: true })).toBeVisible()
+      await expectTriggerFired(page, trigger)
+      await expectNoOtherTabNotice(page)
+      expect(errors).toEqual([])
+    })
+  }
+
+  const retentionCases: Array<{ trigger: RereadTrigger; record: 'paciente' | 'exame' }> = [
+    { trigger: 'focus', record: 'paciente' },
+    { trigger: 'storage', record: 'paciente' },
+    { trigger: 'visibilitychange', record: 'paciente' },
+    { trigger: 'focus', record: 'exame' },
+  ]
+
+  for (const { trigger, record } of retentionCases) {
+    test(`AC2: salvar ${record} com a releitura ultrapassada por ${trigger} sem aviso de outra aba`, async ({ page }) => {
+      const errors = collectPageErrors(page)
+      await installRereadHold(page)
+      await openFreeLab(page)
+      if (record === 'exame') await createFreePatient(page)
+      const dialog = record === 'exame' ? await fillUreiaExam(page) : await fillSondaPatient(page)
+
+      await armOnCommit(page)
+      await dialog.getByRole('button', { name: record === 'exame' ? /Salvar Exame/i : 'Salvar Paciente' }).click()
+      await expectHeld(page, 2, 'releitura do salvamento retida (2 digest)')
+      await fireTrigger(page, trigger)
+      await expectHeld(page, 4, 'releitura nova começou (ultrapassagem)')
+      await releaseAll(page)
+
+      await expect(dialog).toBeHidden()
+      if (record === 'exame') await expect(page.getByRole('rowheader', { name: /Ureia/ })).toBeVisible()
+      else await expect(page.getByRole('heading', { name: 'Pet Sonda', exact: true })).toBeVisible()
+      await expectNoOtherTabNotice(page)
+      expect(errors).toEqual([])
+    })
+  }
+
+  test('AC3: salvar exame sem aviso de outra aba (focus em microtarefa)', async ({ page }) => {
+    const errors = collectPageErrors(page)
+    await installCommitTrigger(page, 'focus')
+    await openFreeLab(page)
+    await createFreePatient(page)
+    const dialog = await fillUreiaExam(page)
+
+    await armCommitTrigger(page)
+    await dialog.getByRole('button', { name: /Salvar Exame/i }).click()
+
+    await expect(dialog).toBeHidden()
+    await expect(page.getByRole('rowheader', { name: /Ureia/ })).toBeVisible()
+    await expectTriggerFired(page, 'focus')
+    await expectNoOtherTabNotice(page)
+    expect(errors).toEqual([])
+  })
+
+  test('AC3: excluir paciente sem aviso de outra aba (focus em microtarefa)', async ({ page }) => {
+    const errors = collectPageErrors(page)
+    await installCommitTrigger(page, 'focus')
+    await openFreeLab(page)
+    const patientDialog = await fillSondaPatient(page)
+    await patientDialog.getByRole('button', { name: 'Salvar Paciente' }).click()
+    await expect(page.getByRole('heading', { name: 'Pet Sonda', exact: true })).toBeVisible()
+    await page.getByRole('button', { name: 'Voltar para pacientes' }).click()
+    await page.getByRole('button', { name: 'Excluir paciente Pet Sonda', exact: true }).click()
+    const confirm = page.getByRole('dialog')
+    await expect(confirm).toBeVisible()
+
+    await armCommitTrigger(page)
+    await confirm.getByRole('button', { name: 'Excluir', exact: true }).click()
+
+    await expect(confirm).toBeHidden()
+    await expect(page.getByRole('button', { name: 'Abrir paciente Pet Sonda', exact: true })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: /Cadastrar Primeiro Paciente/i })).toBeVisible()
+    await expectTriggerFired(page, 'focus')
+    await expectNoOtherTabNotice(page)
+    expect(errors).toEqual([])
+  })
+
+  test('AC3: excluir exame sem aviso de outra aba (focus em microtarefa)', async ({ page }) => {
+    const errors = collectPageErrors(page)
+    await installCommitTrigger(page, 'focus')
+    await openFreeLab(page)
+    await openSondaPatientWithExam(page)
+    await page.getByRole('button', { name: 'Excluir exame de 2025-01-10', exact: true }).click()
+    const confirm = page.getByRole('dialog')
+    await expect(confirm).toBeVisible()
+
+    await armCommitTrigger(page)
+    await confirm.getByRole('button', { name: 'Excluir', exact: true }).click()
+
+    await expect(confirm).toBeHidden()
+    await expect(page.getByRole('rowheader', { name: /Ureia/ })).toHaveCount(0)
+    await expect(page.getByRole('heading', { name: 'Pet Sonda', exact: true })).toBeVisible()
+    await expectTriggerFired(page, 'focus')
+    await expectNoOtherTabNotice(page)
+    expect(errors).toEqual([])
+  })
+
+  // AC4: aviso verdadeiro entre duas abas do mesmo contexto, com os eventos do navegador (sem
+  // `dispatchEvent` do teste). No caso (b) a aba A já gravou o mesmo documento antes (token
+  // próprio da revisão 1) e a aba B grava a revisão 2.
+  for (const aWritesFirst of [false, true]) {
+    const label = aWritesFirst ? '(b) A gravou antes no mesmo documento' : '(a) A só abriu a planilha'
+    test(`AC4: a outra aba mostra o aviso verdadeiro e a que gravou não ${label}`, async ({ context, page: pageA }) => {
+      const errors = collectPageErrors(pageA)
+      await context.addInitScript(() => {
+        localStorage.setItem('vetdorim_analytics_consent', 'declined')
+      })
+      await openFreeLab(pageA)
+      if (aWritesFirst) {
+        await createFreePatient(pageA)
+        await pageA.getByRole('button', { name: 'Voltar para pacientes' }).click()
+        await expect(pageA.getByRole('button', { name: 'Abrir paciente Rex E2E', exact: true })).toBeVisible()
+      }
+
+      const pageB = await context.newPage()
+      const errorsB = collectPageErrors(pageB)
+      await openFreeLab(pageB)
+      const dialog = await fillSondaPatient(pageB)
+      await dialog.getByRole('button', { name: 'Salvar Paciente' }).click()
+      await expect(dialog).toBeHidden()
+      await expect(pageB.getByRole('heading', { name: 'Pet Sonda', exact: true })).toBeVisible()
+
+      await expect(pageA.getByRole('status').filter({ hasText: OTHER_TAB_NOTICE_FULL })).toBeVisible()
+      await expect(pageA.getByRole('button', { name: 'Abrir paciente Pet Sonda', exact: true })).toBeVisible()
+      await expectNoOtherTabNotice(pageB)
+      expect(errors).toEqual([])
+      expect(errorsB).toEqual([])
+    })
+  }
+
+  // AC10 (TEST-RF15-02 da REL-FIX-015): roteiro do AC16 com as quatro leituras retidas
+  // rejeitadas. A releitura ultrapassada do salvamento não pode abrir o dashboard depois de
+  // "Tentar carregar novamente": a tela volta à lista.
+  test('AC10: com as duas releituras falhando, "Tentar carregar novamente" mostra a lista e não o dashboard', async ({ page }) => {
+    const errors = collectPageErrors(page)
+    await installRereadHold(page)
+    await openFreeLab(page)
+    const dialog = await fillSondaPatient(page)
+
+    await armOnCommit(page)
+    await dialog.getByRole('button', { name: 'Salvar Paciente' }).click()
+    await expectHeld(page, 2, 'releitura do salvamento retida (2 digest)')
+    await fireTrigger(page, 'focus')
+    await expectHeld(page, 4, 'releitura nova começou (ultrapassagem)')
+    await page.evaluate(() => (window as unknown as HoldWindow).__relFix015Hold.failNewest(4))
+
+    const protectedAlert = page.getByRole('alert').filter({ hasText: 'Dados locais protegidos' })
+    await expect(protectedAlert).toBeVisible()
+    await expect(dialog).toBeHidden()
+
+    await page.getByRole('button', { name: 'Tentar carregar novamente' }).click()
+    await expect(protectedAlert).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Abrir paciente Pet Sonda', exact: true })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Pet Sonda', exact: true })).toHaveCount(0)
+    await expect(dialog).toHaveCount(0)
+
+    await expectSingleRecordAfterReload(page, 'Pet Sonda', 0)
+    expect(errors).toEqual([])
+  })
+})
